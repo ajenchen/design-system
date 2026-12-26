@@ -59,6 +59,7 @@ import { GOVERNANCE_DEPENDENCY_REGISTRY } from '../../lib/governance-dependency-
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
+import { createMemberTerminator } from '../../lib/member-process.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -507,7 +508,8 @@ if (isMain) {
       let text = ''
       // 逾時 = 紅(不是略過):程序掛住不結束本身就是這棵樹上的問題,或量具的問題 —— 兩者都不准讀成綠
       let timedOut = false
-      const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL') }, GATE_TIMEOUT_S * 1000)
+      // 閘開的 Chromium 自成行程群組:頁面卡住時只砍閘,它會留著吃 CPU、拖慢同時在跑的另外幾支
+      const timer = setTimeout(() => { timedOut = true; createMemberTerminator(child).terminate('SIGKILL') }, GATE_TIMEOUT_S * 1000)
       child.stdout.on('data', (d) => { text += d })
       child.stderr.on('data', (d) => { text += d })
       child.on('close', (exitCode) => {

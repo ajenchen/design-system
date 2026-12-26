@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:ae7906957ebc8e614c71c35f3f39a0aa6574538bf49a9b79c2faa61a6eb5a9e3",
+      "hash": "sha256:a4097ed81b5b3faa9d18db725c8ca18e5e266b4b0ee001820e22867370f8bec8",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e2484cad1f5c6c8d40ba92f616a0e70977f69c2306e0b37a34d0eaa6e101ecf7",
+      "hash": "sha256:d386f2d0288bb8577c01dafac1d1aad821de55b2dcbff9a31cd5ac86b9aa6e6d",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:5c73ef59c5cdeb0dd727564e2de45dd9afe97fb82942ad4418ae6c44cd8b3610",
+  "inputDigest": "sha256:7c7b8336a46b5fe304129d09a20206017aa0ace99a19bc2f40fe867b7fea3caa",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:7930e66bd85f5b2b6a270922491478afe5993aef8a0ab90808d7ef3e4dbd453d",
+  "snapshotDigest": "sha256:f70b98792d71eda7b11b5f3b7f04b04ad87fc639ff09bcb8b6defe939f6a55a5",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -1979,21 +1979,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:9762a5de02c2d4b885578a58f6959f69b224a787a3e2dfad223da74a1e67e376",
+      "hash": "sha256:bbf3cdd8e48192988c292231ecfb546dd42b997ea120ac7159e5a00fe7d2f2dd",
       "id": "gate-meta-test-isolation-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-run-gate-meta-tests-isolation.mjs",
-      "size": 52367,
+      "size": 52410,
       "type": "file"
     },
     {
-      "hash": "sha256:f9ab2343a9df37435f4e49a42a97716ba5cfd916ad387ad5db041fe6e0bcadce",
+      "hash": "sha256:242a8d0fda17822f71b4c41cea06efca32dffb62ffb67c645b58317586b33622",
       "id": "gate-meta-test-runner",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/run-gate-meta-tests.mjs",
-      "size": 46771,
+      "size": 39184,
       "type": "file"
     },
     {
@@ -3377,8 +3377,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 873,
-      "hash": "sha256:dd67b3909359b8b52729b04cd447c5fafb9a4cf619e216771d4e90bc2ae4f38d",
+      "files": 874,
+      "hash": "sha256:16a6dbe3386219933170b70c7377b56caeeaa0a2b0b065f9e0474ebc0a64b8d4",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
