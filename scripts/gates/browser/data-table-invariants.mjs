@@ -65,7 +65,6 @@ import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRo
 import { evaluateDsDevWarnings, loadDsDevWarningRegistry, parseDsDevWarningClaims, validateDsDevWarningRecords } from '../../audit-consumer-a11y.mjs'
 // T 段判定表:樹狀搬移的純函式(拖曳與列選單共用的那一份,2026-12-04 BL-084)
 import * as rowMove from '../../../packages/design-system/src/components/DataTable/lib/row-move.ts'
-import ts from 'typescript'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -5071,36 +5070,34 @@ for (const [storyName, label, steps] of [
   // 現行:**先剝註解、再找錨點**,而且找不到錨點就當場 FAIL(fail closed)。
   const code = codeLines(src)
   // 2026-12-26 起觀察交給共用的 `watchStackRoom(看誰, 重算)`(avatar-stack-overflow.ts):看它的第一個參數。守的是「不得量自己」,
-  // 所以頭像串自己不論寫成 `el` 還是 `containerRef.current` 都算;那一支真的有觀察第一個參數,也一起看
+  // 所以頭像串自己不論寫成 `el` 還是 `containerRef.current` 都算。那一支有沒有真的觀察它,不看寫法(一搬家就認不得),在下面擠窄再放寬量
   const roomOf = (text) => text.match(/\bwatchStackRoom\(\s*([^,()]+?)\s*,/)?.[1] ?? ''
   const watchesSelf = (text) => /^(el|containerRef\.current)!?$/.test(roomOf(text))
-  // 觀察住在 `lib/hug-room.ts` 的 `watchBeside`:沿著 watchStackRoom → watchBeside → observe 一段一段看,回傳斷在哪(空字串 = 真的有觀察)
-  const readSource = (file) => readFileSync(join(ROOT, 'packages/design-system/src', file), 'utf8')
-  const roomSrc = readSource('components/PeoplePicker/avatar-stack-overflow.ts'), besideSrc = readSource('lib/hug-room.ts')
-  const all = (root, is) => { const found = []; const walk = (node) => { if (is(node)) found.push(node); node.forEachChild(walk) }; walk(root); return found }
-  const brokenAt = (room, beside) => {
-    const [outer, inner] = [[room, 'watchStackRoom'], [beside, 'watchBeside']].map(([text, name]) => ts.createSourceFile('x.ts', text, ts.ScriptTarget.Latest, true).statements.find((n) => ts.isFunctionDeclaration(n) && n.name?.text === name))
-    if (!outer || !inner) return '找不到 watchStackRoom 或 watchBeside'
-    const rest = inner.parameters.at(-1), first = outer.parameters[0].name.getText()
-    const [call] = all(outer.body, (n) => ts.isCallExpression(n) && n.expression.getText() === 'watchBeside')
-    if (!rest.dotDotDotToken || !call?.arguments.slice(inner.parameters.length - 1).some((arg) => arg.getText() === first)) return 'watchStackRoom 沒有把第一個參數交給 watchBeside 去看'
-    const observers = all(inner.body, (n) => ts.isVariableDeclaration(n) && !!n.initializer && ts.isNewExpression(n.initializer) && n.initializer.expression.getText() === 'ResizeObserver').map((n) => `${n.name.getText()}.observe`)
-    const loop = all(inner.body, (n) => ts.isForOfStatement(n) && ts.isArrayLiteralExpression(n.expression) && n.expression.elements.some((el) => ts.isSpreadElement(el) && el.expression.getText() === rest.name.getText())
-      && all(n.statement, (c) => ts.isCallExpression(c) && observers.includes(c.expression.getText()) && c.arguments[0]?.getText() === n.initializer.declarations[0].name.getText()).length > 0)[0]
-    if (!loop) return 'watchBeside 沒有觀察另外交給它的那幾個'
-    const holder = inner.body.statements.find((n) => n.pos <= loop.pos && n.end >= loop.end), name = ts.isVariableStatement(holder) && holder.declarationList.declarations[0].name.getText()
-    return !name || inner.body.statements.some((n) => ts.isExpressionStatement(n) && n.getText() === `${name}()`) ? '' : `watchBeside 沒有一開始就叫 ${name}()`
-  }
-  const broken = brokenAt(roomSrc, besideSrc)
-  record('I27a', '找得到 ResizeObserver 觀察的對象(找不到 = 這條閘根本沒驗到東西)',
-    roomOf(code) !== '' && broken === '', roomOf(code) === '' ? 'person-display.tsx 內找不到 watchStackRoom(…, …)' : broken || 'ok')
-  for (const [what, room, beside] of [
-    ['watchStackRoom 不把第一個參數交下去', roomSrc.replace(/(= watchBeside\([^\n]*?), slot, /, '$1, '), besideSrc],
-    ['watchBeside 不觀察另外交給它的', roomSrc, besideSrc.replace(/, \.\.\.also\]\) if/, ']) if')],
-    ['watchBeside 一開始沒有開始看', roomSrc, besideSrc.replace(/\n  watch\(\)\n/, '\n')],
+  // 擠窄再放寬,顆數要回到原本(8 個人、欄位那一格 400 → 80 → 400px;範例每列最多 2 人,擠不出來,直接從原始碼打包一頁)。
+  // 兩個弄壞的對照:那一格不看了(擠窄沒人叫醒,照畫 8 顆、超出去)、改成看頭像串自己(修前:少畫一顆就更窄,放寬也回不來)→ 都不能算跟上。
+  const STACK_PAGE = `
+    import * as React from 'react'; import { createRoot } from 'react-dom/client'
+    import { MultiPersonDisplay } from './components/PeoplePicker/person-display'; import { TooltipProvider } from './components/Tooltip/tooltip'
+    const PEOPLE = ['王小明', '陳怡君', '林志豪', '張雅婷', '黃建宏', '吳佩珊', '劉家豪', '蔡宜庭'].map((name, i) => ({ id: String(i), name }))
+    createRoot(document.getElementById('root')).render(<TooltipProvider><div data-room="" style={{ display: 'flex', width: 400 }}><MultiPersonDisplay value={PEOPLE} measured /></div></TooltipProvider>)`
+  const stackCss = await compileDsCss({ root: REPO_ROOT, extraSources: [STACK_PAGE] })
+  for (const [who, file, breakIt] of [
+    ['擠窄再放寬,畫幾顆頭像回到原本', null, null],
+    ['對照組|那一格變寬變窄沒有人看 → 顆數不跟著變', 'lib/hug-room.ts', (text) => replaceOnce(text, /: \[\]\), \.\.\.also\]\) if \(el\) sizes\.observe\(el\)/, ': [])]) if (el) sizes.observe(el)')],
+    ['對照組|改成看頭像串自己 → 放寬也回不來', 'components/PeoplePicker/person-display.tsx', (text) => replaceOnce(text, /return watchStackRoom\(box, calc\)/, 'return watchStackRoom(el, calc)')],
   ]) {
-    const applied = room !== roomSrc || beside !== besideSrc, at = brokenAt(room, beside)
-    record('I27a', `對照組|${what}必須判錯`, applied && at !== '', applied ? at || '沒有判錯' : '改壞的替換沒有命中(對照組空轉)')
+    const mutate = breakIt ? mutantFor(REPO_ROOT, file, breakIt) : undefined
+    const bundle = await bundleDsHarness({ root: REPO_ROOT, harness: STACK_PAGE, harnessName: 'avatar-stack-room.tsx', mutate }); mutate?.assertApplied()
+    await page.goto('about:blank'); await page.setContent('<!doctype html><html data-theme="light"><body><div id="root"></div></body></html>')
+    await page.addStyleTag({ content: stackCss }); await page.addScriptTag({ content: bundle }); await page.waitForSelector('[data-room] [data-avatar-size]')
+    const seen = []
+    for (const width of [400, 80, 400]) {
+      await page.evaluate((w) => { document.querySelector('[data-room]').style.width = `${w}px` }, width); await settleAfterInteraction(page, { frames: 10, capMs: 4000 })
+      seen.push(await page.evaluate(() => document.querySelectorAll('[data-room] [data-avatar-size]').length))
+    }
+    const [wide, narrow, back] = seen
+    const follows = narrow < wide && back === wide
+    record('I27a', who, wide === 8 && follows === !breakIt, `400 / 80 / 400px 各畫 ${seen.join(' / ')} 顆`)
   }
   record('I27a', '顯示路徑的 ResizeObserver 不得觀察頭像串自己(那會形成單向棘輪)',
     roomOf(code) !== '' && !watchesSelf(code), `watchStackRoom(${roomOf(code) || '找不到'}, …)`)
