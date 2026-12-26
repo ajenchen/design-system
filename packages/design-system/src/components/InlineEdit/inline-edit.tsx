@@ -39,6 +39,7 @@ import { editSettleKeyProps, isDraftChanged } from '@/design-system/components/F
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
+import { markFocusWithin } from '@/design-system/lib/radix-open-guard'
 import { useTruncated, watchTruncateInside } from '@/design-system/hooks/use-truncated'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
@@ -496,8 +497,9 @@ function InlineEditImpl<T = string>(
     // 截斷 tooltip:trigger = 整個 view 容器(隱形 Pressable 吞掉內層 hover,故不能掛在值 span);
     // 純值路徑量內層值 span、委派路徑量 wrapper 子樹(見上方兩段 useTruncated 註解);
     // 恆 wrap 保 DOM 生命週期穩定(truncated-text 檔頭 always-wrap 教訓),未截斷時 open={false} 靜默。
+    // 鍵盤焦點停在裡面的隱形 Pressable、不在容器身上 → markFocusWithin 讓它一樣看得到全文(同 <TruncatedText>;BL-1324)。
     <Tooltip open={truncationTooltipActive ? undefined : false}>
-      <TooltipTrigger asChild>
+      <TooltipTrigger asChild onFocus={markFocusWithin}>
         <div
           ref={ref}
           data-editing={false}

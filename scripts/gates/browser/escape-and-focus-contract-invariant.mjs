@@ -69,6 +69,7 @@
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「點 / Tab 到下一欄 — 提交,焦點在那一欄;輸入框等焦點落定才換回連結(`../../lib/focus-landing.ts`,InlineEdit 同一支)」
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「點的是別的欄位時,輸入框等焦點落到那一欄才換回 view(`../../lib/focus-landing.ts`;失焦當下就換,放在 Dialog 裡焦點會落到對話框外框)」
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「還沒改 → 編輯的內容跟著換,離開不提交;正在改 → 留著使用者打的,離開提交打完的那一份」
+ * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#A11y 預設 「值放不下時同時出全文提示」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#驗證 「正在打的字留著、輸入框不換成連結,離開時提交打完的那一份;沒有要改就換成新值,不提交」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#InfoPanel 規則 「正在改時外面換了說明(晚存完、別人改了),先留使用者打的字;沒有要改就換成新的」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「焦點在常駐區域內時的 Esc 也不關對話框,留給那一區的控件;焦點回到這一層再按才關」
@@ -338,6 +339,8 @@
  *   F-read-after-edit  InlineEdit 進編輯又按 Esc(檢視的字是新畫的一格),欄位再變窄到放不下 → 停在上面看得到全文(2026-12-26)
  *   F-read-tip-text    InlineEdit 用 renderRead 畫的值一直放不下:換了值、或進編輯又按 Esc 之後,提示的字 = 現在的值(不是上一個值、不是空的);
  *                      人員那一欄 = 只有名字,不夾頭像的字母(2026-12-26)
+ *   F-read-keyboard    InlineEdit 的字放不下(直接給的字、renderRead 畫的都算),Tab 停到它 → 看得到全文;放得下 → 不出;用滑鼠點進去、再點外面離開 → 不出;
+ *                      鍵盤進編輯再按 Esc 回來 → 看得到全文(BL-1324)
  *   F-unfolded-menu    分頁、膠囊的「⌄」(或它打開的選單)握著焦點時變寬、「⌄」不見了 → 焦點交給那一排,不掉到 body(BL-1223)
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
  *   F-list-active      不可打字的 Select 打開 → 握著焦點的元素帶 aria-activedescendant、指到反白那一項(select-menu.spec.md「A11y 預設」Focus;修前要先按一次方向鍵)
@@ -2095,6 +2098,13 @@ const MUTANTS = [
     file: 'components/InlineEdit/inline-edit.tsx',
     expectRed: ['F-read-after-edit'],
     apply: (src) => replaceOnce(src, /String\(value\) : '', editing\]/, "String(value) : '']"),
+  },
+  {
+    id: 'read-keyboard-no-tip',
+    what: 'InlineEdit 的字放不下,鍵盤停到它時不出全文(BL-1324 修前:焦點在裡面的檢視鈕,提示只認觸發點自己的焦點)',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['F-read-keyboard'],
+    apply: (src) => replaceOnce(src, / onFocus=\{markFocusWithin\}/, ''),
   },
   {
     id: 'truncation-ignores-font-load',
@@ -7751,6 +7761,24 @@ async function runChecks(page, only, claim = () => true) {
   await cancelEdit('plain'); await readWidth('plain', null); edited.narrow = await readTip('plain')
   needs(edited.before.on && !edited.before.cut && edited.narrow.on && edited.narrow.cut, 'lateRead:標題欄沒停到,或變窄後字沒有放不下', edited)
   check('F-read-after-edit', 'contract', 'InlineEdit 進編輯又取消後,欄位變窄到放不下 → 停在上面看得到全文(修前還看著進編輯前那一格)', !edited.before.tip && edited.narrow.tip === READ_TEXT, edited)
+
+  // ── F-read-keyboard(BL-1324)── 指標先移到空白處,量到的只會是鍵盤帶出來的提示
+  await scene('lateRead'); await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1); await readTimers()
+  const focusTip = async (name, key) => {
+    await d.settle(); await page.evaluate((name) => document.querySelector(`[data-before="${name}"]`).focus(), name); await d.press('Tab'); if (key) { await d.press('Enter'); await d.press(key) }
+    await d.settle()
+    return page.evaluate((name) => { const box = document.querySelector(`[data-read="${name}"]`), text = box.querySelector('.truncate'); return { on: box.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON', cut: text.scrollWidth > text.clientWidth, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null } }, name)
+  }
+  const keyed = { fits: await focusTip('plain') }
+  await readWidth('plain', null); await readWidth('icon', null)
+  keyed.plain = await focusTip('plain'); keyed.icon = await focusTip('icon'); keyed.plainBack = await focusTip('plain', 'Escape'); keyed.iconBack = await focusTip('icon', 'Escape')
+  await page.evaluate(() => document.activeElement?.blur())
+  await page.click('[data-read="plain"] button'); await d.settle(); await page.mouse.click(VIEWPORT.width - 1, VIEWPORT.height - 1); await readTimers()
+  keyed.mouse = await page.evaluate(() => ({ editing: document.querySelector('[data-read="plain"] input') !== null, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }))
+  const cutKeys = ['plain', 'icon', 'plainBack', 'iconBack']
+  needs(keyed.fits.on && !keyed.fits.cut && cutKeys.every((k) => keyed[k].on && keyed[k].cut) && !keyed.mouse.editing, 'lateRead:沒停到檢視鈕、字的長短不是預期的,或點外面後還在編輯', keyed)
+  check('F-read-keyboard', 'contract', 'InlineEdit 的字放不下 → 鍵盤停到它(含按 Esc 離開編輯後)看得到全文;放得下、或用滑鼠點進點出 → 不出(修前鍵盤一律不出)',
+    !keyed.fits.tip && cutKeys.every((k) => keyed[k].tip === READ_TEXT) && !keyed.mouse.tip, keyed)
 
   await scene('foldedRows')
   const rows = []

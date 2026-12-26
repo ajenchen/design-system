@@ -197,7 +197,7 @@ InlineEdit 不含 async loading state。若 commit 需要 async 儲存,consumer 
 **Keyboard**:
 | 鍵 | view 態 | edit 態 |
 |----|---------|---------|
-| `Tab` | focus view 按鈕(僅 editable;外框染 `border-primary` 藍框,**非** ring;對齊本 spec 其餘段) | 依控件內部 focus 行為 |
+| `Tab` | focus view 按鈕(僅 editable;外框染 `border-primary` 藍框,**非** ring;對齊本 spec 其餘段);值放不下時同時出全文提示(同滑過,`../../patterns/element-anatomy/truncated-text.spec.md`「A11y 預設」) | 依控件內部 focus 行為 |
 | `Enter` / `Space` | 進 edit | 單行 `Enter` commit(焦點回 view 按鈕);多行 `Enter` 換行、`Cmd/Ctrl+Enter` commit |
 | `Esc` | — | cancel(還原不 commit,焦點回 view 按鈕);自訂控件的彈出層開著時這一下只關彈出層,下一下才 cancel |
 
