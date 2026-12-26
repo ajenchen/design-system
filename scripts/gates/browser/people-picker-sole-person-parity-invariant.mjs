@@ -3,7 +3,7 @@
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「互動:滑過 / 聚焦頭像只出名片,**不出移除 ×**」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到就用值自己帶的資料(頭像加名字;沒有照片用姓名縮寫),不報錯(`people-picker-helpers.ts#indexPeople`)。在名單裡出現過的人照 `id` 記住:選了他之後,清單清空、換成別人或換成同名的另一位,欄位都是他本人的名字與頭像。同一位的名字在值與名單(或記住的)不同時,欄位、表單與移除播報照值,值沒寫的頭像等用名單的補;選單那一列照名單、照樣打勾,點它就換成名單那一筆。選單選項即時跟隨 props 重渲。」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**同名的人**:名單裡有兩位以上同名時,每一位都要給 `PersonData.id`,才選得到、也才標得出已選的是哪一位;沒給 `id` 的同名項目無法分辨(比姓名,取第一位)。只有同名的那幾位改用 `id` 當選項的識別值,`name` 表單送出的也是它;其他人照舊是姓名。」
- * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。」
+ * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡。依內容寬(`width="hug"`)時改用容器的內容寬,不扣同排的東西(`avatar-stack-overflow.ts` `measureStackAvailablePx`);旁邊有會縮的標題、整排又放不下時,頭像可能凸出欄位(BL-1120)。」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Count badge 實作 「**右邊那一項(頭像或 `+N`)同時挖同一個圓,底與字一起挖**,× 四周的縫一樣寬」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#頭像堆疊(疊在一起時) 「× 顯示時,右邊那一項(頭像或 `+N`)的底與字一起讓出 × 與 2px 的縫」
  * @implements packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#底色與 circle 形狀在頭像堆疊裡 「**底讓左邊那顆頭像的縫與它的移除 ×,字只讓移除 ×**」
@@ -36,6 +36,7 @@
  *         同名、id 不同的人點到誰產品就收到誰、只有那一列打勾;已選的人不在名單時,欄位是頭像加名字、移除播報是名字(名單裡有同名的別人也一樣,不是編號);
  *         從搜尋結果選過的人,之後清單清空、換成別人、換成同名的另一位再清空,欄位都是他本人的名字與照片(單選、頭像堆疊、標籤);同一位的名字在值與名單(在用、清掉或換掉)不同時,欄位、表單與移除播報照值,沒帶的照片用名單的,選單那一列照名單並打勾;頭像堆疊的「+N」不超出欄位(容器有內距 / 同排有標籤 / 固定寬 / 依內容寬)
  *         (people-picker.spec.md「邊界案例」);移除 × 出現時,× 跟右邊那顆頭像或「+N」之間也露出底(avatar.spec.md「編輯態人員標籤的移除 ×」);平常「+N」的字一個像素都不少(同檔「頭像堆疊」表「哪一層讓」)。
+ *         依內容寬的頭像欄位旁邊有標題、按鈕或另一個這種欄位時,每一格完整看得到的頭像不比 0.1.0-beta.167 少、凸出不比它多,放著不會一直跳(BL-1120 重做前的底線)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
@@ -267,6 +268,7 @@ async function measure() {
 const SOURCE_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 
@@ -337,6 +339,17 @@ const CASES: Record<string, () => React.ReactNode> = {
   'hug-roomy': () => box({ width: 600 }, stack({ width: 'hug' })),
   'fill-roomy': () => box({ width: 600 }, stack()),
 }
+// 依內容寬的多人欄位旁邊放各種東西(值與 HUG_BESIDE 對)
+const LONG = '結帳頁送出訂單後沒有導向付款完成頁,使用者重複付款三次以上的處理方式與後續追蹤'
+const cutText = (minWidth: number, text = LONG) => <span style={{ minWidth, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
+const hug = (n: number, mode = 'edit') => stack({ width: 'hug', initial: TEAM.slice(0, n), mode })
+const BESIDE: Record<string, () => React.ReactNode> = {
+  none: () => null, long: () => cutText(0), min120: () => cutText(120), short: () => cutText(0, '結帳頁'),
+  button: () => <button type="button" style={{ flex: 'none', width: 88 }}>建立議題</button>, two: () => hug(5), titletwo: () => <>{cutText(0)}{hug(5)}</>,
+}
+w.__beside = (beside: string, mode: string, n: number, width: number) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="hug-167">{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{BESIDE[beside]()}{hug(n, mode)}</>)}</div></TooltipProvider>)) }
+CASES['hug-pair-still'] = () => box({ width: 600, display: 'flex', gap: 8 }, <>{hug(5)}{hug(8)}</>)
+CASES['hug-167'] = () => box({ width: 600 }, hug(8))
 const root = createRoot(document.getElementById('root')!)
 w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; w.__emitted = []; root.render(<TooltipProvider key={w.__n}><div data-case={id} style={{ width: 600, padding: 20 }}>{CASES[id]()}</div></TooltipProvider>) }
 root.render(<p data-harness-ready="">ready</p>)
@@ -525,7 +538,112 @@ const focusRemove = async (page, at, size) => {
   await page.locator(`[data-size="${size}"] [data-field-mode] [data-collection-remove]`).first().focus()
 }
 
+/** 依內容寬的多人欄位 × 旁邊的東西 × 模式 × 人數 × 整排的寬(px) */
+const HUG_BESIDE = ['none', 'long', 'min120', 'short', 'button', 'two', 'titletwo']
+const HUG_WIDTHS = [120, 180, 240, 300, 360, 420, 600]
+const HUG_KEYS = HUG_BESIDE.flatMap((beside) => ['edit', 'readonly', 'disabled'].flatMap((mode) => [3, 8].map((n) => `${beside} ${mode} ${n}`)))
+/**
+ * 0.1.0-beta.167 的原始碼用同一份量法量到的(2026-12-26;`--root=<167 的原始碼> --source` 這一列是綠的)。每一格 = 整個落在欄位裡的頭像數 / 頭像或「+N」凸出欄位外幾 px(取整數);
+ * 有兩個欄位時兩個都寫,用 + 接。照 HUG_WIDTHS 的順序。
+ */
+const HUG_167 = {
+  'none edit 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
+  'none edit 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
+  'none readonly 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
+  'none readonly 8': '3/0 5/0 8/0 8/0 8/0 8/0 8/0',
+  'none disabled 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
+  'none disabled 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
+  'long edit 3': '1/26 1/18 2/9 3/0 2/7 3/0 3/0',
+  'long edit 8': '1/22 2/54 3/109 3/92 4/76 5/59 7/10',
+  'long readonly 3': '0/45 1/39 1/32 1/25 2/18 2/12 3/0',
+  'long readonly 8': '1/60 1/88 2/114 3/99 4/84 4/69 6/24',
+  'long disabled 3': '1/42 1/34 1/25 2/16 2/7 3/0 3/0',
+  'long disabled 8': '1/38 1/65 3/109 3/92 4/76 5/59 7/10',
+  'min120 edit 3': '0/39 1/18 2/9 3/0 2/7 3/0 3/0',
+  'min120 edit 8': '0/49 2/65 3/109 3/92 4/76 5/59 7/10',
+  'min120 readonly 3': '0/55 1/39 1/32 1/25 2/18 2/12 3/0',
+  'min120 readonly 8': '0/73 1/91 2/114 3/99 4/84 4/69 6/24',
+  'min120 disabled 3': '0/55 1/34 1/25 2/16 2/7 3/0 3/0',
+  'min120 disabled 8': '0/73 1/69 3/109 3/92 4/76 5/59 7/10',
+  'short edit 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
+  'short edit 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
+  'short readonly 3': '2/2 3/0 3/0 3/0 3/0 3/0 3/0',
+  'short readonly 8': '3/14 5/6 8/0 8/0 8/0 8/0 8/0',
+  'short disabled 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
+  'short disabled 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
+  'button edit 3': '0/39 3/0 3/0 3/0 3/0 3/0 3/0',
+  'button edit 8': '0/49 3/37 5/47 8/0 8/0 8/0 8/0',
+  'button readonly 3': '0/55 3/0 3/0 3/0 3/0 3/0 3/0',
+  'button readonly 8': '0/73 3/59 5/47 8/0 8/0 8/0 8/0',
+  'button disabled 3': '0/55 3/0 3/0 3/0 3/0 3/0 3/0',
+  'button disabled 8': '0/73 3/37 5/47 8/0 8/0 8/0 8/0',
+  'two edit 3': '2/15+2/12 3/27+2/7 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
+  'two edit 8': '2/15+2/8 3/39+3/35 3/27+5/57 4/2+7/22 5/0+8/0 5/0+8/0 5/0+8/0',
+  'two readonly 3': '2/1+1/30 4/19+2/15 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
+  'two readonly 8': '2/5+1/43 3/39+3/57 4/21+5/63 5/0+6/29 5/0+8/0 5/0+8/0 5/0+8/0',
+  'two disabled 3': '2/15+1/28 3/27+2/7 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
+  'two disabled 8': '2/15+1/24 3/39+3/35 3/27+5/57 4/2+7/22 5/0+8/0 5/0+8/0 5/0+8/0',
+  'titletwo edit 3': '0/41+0/33 1/47+1/26 2/36+1/18 3/31+2/11 2/47+2/4 3/36+2/1 4/4+3/0',
+  'titletwo edit 8': '0/41+0/41 1/49+1/67 2/40+3/69 2/31+2/111 2/43+3/98 3/44+4/84 4/16+6/42',
+  'titletwo readonly 3': '0/40+0/50 1/46+0/45 2/35+1/39 2/35+1/34 2/45+1/28 3/34+1/23 4/1+2/6',
+  'titletwo readonly 8': '0/40+0/66 1/48+1/98 2/39+2/129 2/30+2/116 2/47+3/104 3/43+3/91 4/14+5/54',
+  'titletwo disabled 3': '0/41+0/49 1/47+1/42 2/36+1/34 3/31+1/27 2/47+2/20 3/36+2/13 4/4+3/0',
+  'titletwo disabled 8': '0/41+0/45 1/49+1/96 2/40+2/125 2/31+2/111 2/43+3/98 3/44+4/84 4/16+6/42',
+}
+/** 兩邊都取整數再比,各差半個像素就會差 1 */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容許多 1px」
+const HUG_OUT_TOL_PX = 1
+const measureHugBeside = (page) => page.evaluate(async ([keys, widths]) => {
+  const frame = () => new Promise((next) => requestAnimationFrame(next)), rect = (e) => e.getBoundingClientRect()
+  const visible = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
+  const read = () => [...document.querySelectorAll('[data-t="box"] > [data-field-mode]')].map((f) => {
+    const avatars = [...f.querySelectorAll('[data-avatar-size]')].filter(visible), plus = [...f.querySelectorAll('*')].filter((e) => !e.children.length && /^\+\d+$/.test(e.textContent.trim()) && visible(e))
+    const edge = rect(f).right, out = Math.max(0, ...[...avatars, ...plus].map((e) => rect(e).right - edge))
+    return { whole: avatars.filter((e) => rect(e).right <= edge + 0.5).length, out: Math.round(out), total: avatars.length + Number(plus[0]?.textContent.trim().slice(1) ?? 0) }
+  })
+  const cells = {}, moving = [], miscounted = []
+  for (const key of keys) {
+    const [beside, mode, n] = key.split(' ')
+    cells[key] = []
+    for (const width of widths) {
+      window.__beside(beside, mode, Number(n), width); await frame(); await frame(); await frame()
+      const first = JSON.stringify(read()); await frame(); const now = read()
+      if (JSON.stringify(now) !== first) moving.push(`${key} ${width}px`)
+      if (now.length === 0 || now.at(-1).total !== Number(n)) miscounted.push(`${key} ${width}px(${now.at(-1)?.total ?? '沒有欄位'})`)
+      cells[key].push(now.map((f) => `${f.whole}/${f.out}`).join('+'))
+    }
+  }
+  window.__show('hug-167'); await frame()
+  return { cells, moving, miscounted }
+}, [HUG_KEYS, HUG_WIDTHS])
+
 const SOURCE_ROWS = [
+  { id: 'hug-pair-still', group: 'hug', show: 'hug-pair-still', what: '兩個依內容寬的多人欄位並排,放不下全部時放著不動:連看 30 格都是同一個樣子', run: async ({ page }) => {
+    // 這一格自己換上擠的那一組、看完換回放得下的:跳不停的畫面等不到靜止,由量具來開會判成儀器失效而不是紅
+    const looks = await page.evaluate(async () => {
+      const seen = [], frame = () => new Promise((next) => requestAnimationFrame(next))
+      window.__beside('two', 'edit', 8, 300); await frame(); await frame()
+      for (let i = 0; i < 30; i++) {
+        await frame()
+        seen.push([...document.querySelectorAll('[data-case] [data-field-mode]')].map((f) => `${[...f.querySelectorAll('[data-avatar-size]')].filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible').length} 顆 ${Math.round(f.getBoundingClientRect().width)}px`).join('、'))
+      }
+      window.__show('hug-pair-still'); await frame()
+      return [...new Set(seen)]
+    })
+    return [looks.length === 1 && looks[0].includes('、'), `30 格看到 ${looks.length} 種:${looks.join(' | ')}`]
+  } },
+  { id: 'hug-not-worse-than-167', group: 'hug', show: 'hug-167', what: `依內容寬的多人欄位旁邊放各種東西(${HUG_KEYS.length * HUG_WIDTHS.length} 格):每一格完整看得到的頭像不比 0.1.0-beta.167 少、凸出欄位外不比它多,而且「+N」對得上、放著不動`, run: async ({ page }) => {
+    const { cells, moving, miscounted } = await measureHugBeside(page)
+    const missing = HUG_KEYS.filter((key) => HUG_167[key]?.split(' ').length !== HUG_WIDTHS.length)
+    if (missing.length) throw new InstrumentError(`hug-not-worse-than-167:沒有基準(${missing.slice(0, 3).join('、')})`)
+    const parse = (cell) => cell.split('+').map((f) => f.split('/').map(Number))
+    const worse = HUG_KEYS.flatMap((key) => HUG_167[key].split(' ').flatMap((was, i) => {
+      const before = parse(was), now = parse(cells[key][i])
+      return now.length === before.length && now.every(([whole, out], k) => whole >= before[k][0] && out <= before[k][1] + HUG_OUT_TOL_PX) ? [] : [`${key} ${HUG_WIDTHS[i]}px 原本 ${was}、現在 ${cells[key][i]}`]
+    }))
+    const say = (list, what) => (list.length ? `${what} ${list.length} 格:${list.slice(0, 4).join(';')}` : '')
+    return [!worse.length && !moving.length && !miscounted.length, [say(worse, '比 167 差'), say(moving, '在跳'), say(miscounted, '「+N」對不上')].filter(Boolean).join('。') || '沒有一格比 167 差']
+  } },
   gapRow('gap-avatars', 'gap-avatars', '滑過第一顆:× 跟右邊那顆頭像之間也有縫(三種尺寸)', 0, hoverOwn),
   gapRow('gap-focus', 'gap-avatars', '鍵盤焦點停在第一顆的 ×:同上', 0, focusRemove),
   gapRow('gap-more', 'gap-more', '滑過最後一顆看得見的(中間隔著收起來的人):× 跟「+N」之間也有縫', -2, hoverOwn),
@@ -578,7 +696,7 @@ const SOURCE_ROWS = [
 const HELPERS = 'components/PeoplePicker/people-picker-helpers.ts'
 const PICKER = 'components/PeoplePicker/people-picker.tsx'
 const OVERFLOW = 'components/PeoplePicker/avatar-stack-overflow.ts'
-const byContainerWidth = (s) => replaceOnce(s, /containerRoomPx\(container, wrapper\) - cache/, 'container.clientWidth - cache')
+const byContainerWidth = (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - cache/, 'container.clientWidth - cache')
 const SOURCE_MUTANTS = [
   { id: 'next-avatar-not-cut', group: 'gap', what: '右邊那顆頭像不讓(2026-12-26 前:× 貼著右邊那顆)', file: 'components/Avatar/avatar.tsx', red: ['gap-avatars', 'gap-focus'],
     apply: (s) => replaceOnce(s, /isStackItem && AVATAR_STACK_PREV_DISMISS_CLASS,/, '') },
@@ -613,6 +731,8 @@ const SOURCE_MUTANTS = [
   { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded'],
     apply: (s) => byContainerWidth(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper')) },
   { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: OVERFLOW, red: ['hug-padded'], apply: byContainerWidth },
+  { id: 'beside-deducted', group: 'hug', what: '依內容寬時扣掉旁邊的東西現在的寬(少畫一顆、標題就長進來,下一次扣更多,收到只剩「+N」;兩個並排時一直在跳)', file: OVERFLOW, red: ['hug-not-worse-than-167', 'hug-pair-still'],
+    apply: (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - cache/, 'layoutContentInlineSize(container) - Array.from(container.children).reduce((taken, el) => (el === wrapper ? taken : taken + layoutBorderBox(el).width + (parseFloat(getComputedStyle(container).columnGap) || 0)), 0) - cache') },
 ]
 const runSource = (selftestMode) => runSourceRows({ name: 'people-picker', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: selftestMode })
 

@@ -788,7 +788,7 @@ function controlIdleSearchJoinsWrap() {
 }
 // F3K:可用寬又變成「量自己那一格」(= 修前編輯態 tagArea.clientWidth:欄位依內容寬時,那一格的寬就是上一輪畫出來的頭像,
 // 再扣掉搜尋框那一格 → 每輪少一顆的棘輪)。做法:讓欄位外框所在容器的版面內容寬等於欄位自己的寬
-//(PeoplePicker/avatar-stack-overflow.ts 的 containerRoomPx 經 lib/layout-box.ts 讀 getComputedStyle 的 width)。
+//(PeoplePicker/avatar-stack-overflow.ts 的 measureStackAvailablePx 經 lib/layout-box.ts 讀 getComputedStyle 的 width)。
 function controlStackMeasuresItself() {
   const real = window.getComputedStyle.bind(window)
   window.getComputedStyle = (el, pseudo) => {
