@@ -4055,9 +4055,10 @@ function DataTableInner<TData extends RowData>(
       // 產品改了外框的 display(`hidden md:block`):外框不是直排,裡面那一層不會自己縮 → 同一種量法(撐這一層的內距、讀外框真的拿到多少)直接壓在它身上
       if (paged || column) {
         const loose = getComputedStyle(table).display !== 'flex'
-        if (loose) body.style.paddingBottom = '99999px'
+        // 上限先壓成 0:清掉的話捲動盒整個攤開,捲動位置被夾回最上面。撐的是框線不是內距:直捲軸絕對定位在這一層裡,內距變高它也變高、位置歸 0
+        if (loose) Object.assign(body.style, { maxHeight: '0px', borderBottom: '99999px solid' })
         body.style.maxHeight = loose ? `${table.clientHeight}px` : ''
-        body.style.paddingBottom = ''
+        body.style.borderBottom = ''
       }
       if (!loadingBody) return
       // 載入中的骨架要填滿:先撐到比視窗高、讀這一層真的拿到多少;沒有人壓著它(讀回來一樣高)就照預設列數。變數會往下繼承,只在載入中寫(這時沒有資料列)
