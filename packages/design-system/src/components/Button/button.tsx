@@ -259,27 +259,21 @@ const buttonVariants = cva(
         ],
       },
       // ── 2026-05-21 v12 Toggle pressed(variant × pressedTone)──────────────────
-      // 視覺由 data-[state=on] + aria-pressed(Radix overlay trigger fallback)觸發
+      // 只認 `aria-pressed`,不認 `data-state=on`(2026-12-26 起;原本兩套逐條相同):兩個是同一行一起寫上去的,而當浮層觸發鈕時
+      // Radix 會把 `data-state` 改寫成開 / 關、`aria-pressed` 不會動 —— 只有它在每一種情形都對。
       //
       // emphasis tone:藍底(primary-subtle / primary 字)— functional toggle
       {
         variant: ['secondary', 'tertiary', 'text'],
         pressedTone: 'emphasis',
         class: [
-          'data-[state=on]:bg-primary-subtle data-[state=on]:text-primary data-[state=on]:border-transparent',
+          'aria-pressed:bg-primary-subtle aria-pressed:text-primary aria-pressed:border-transparent',
           // 按下的 hover / active 只換字(primary-hover / -active),底色與邊框顯式釘住 —— 照 sidebar.tsx
           // `data-[active=true]:hover:bg-neutral-selected` 寫法,釘住 (0,3,0) > variant 的 hover / active (0,2,0)。
           // 之前底色只是靠 CSS 產出順序(data-* 排在 hover 之後)才沒被 text 的 neutral-hover 換掉(button.spec.md「狀態疊加」表 pressed × hover / active 列)
-          'data-[state=on]:hover:bg-primary-subtle data-[state=on]:hover:border-transparent data-[state=on]:hover:text-primary-hover',
-          'data-[state=on]:active:bg-primary-subtle data-[state=on]:active:border-transparent data-[state=on]:active:text-primary-active',
-          'data-[state=on]:disabled:bg-disabled data-[state=on]:disabled:text-fg-disabled data-[state=on]:disabled:border-transparent',
-          'data-[state=on]:disabled:hover:bg-disabled data-[state=on]:disabled:hover:text-fg-disabled data-[state=on]:disabled:hover:border-transparent data-[state=on]:disabled:active:bg-disabled data-[state=on]:disabled:active:text-fg-disabled data-[state=on]:disabled:active:border-transparent',
-          // aria-pressed fallback(Radix overlay trigger override data-state 時仍生效)—— 逐條鏡像上方 data-[state=on] 分支
-          'aria-pressed:bg-primary-subtle aria-pressed:text-primary aria-pressed:border-transparent',
           'aria-pressed:hover:bg-primary-subtle aria-pressed:hover:border-transparent aria-pressed:hover:text-primary-hover',
-          // 2026-07-07 補齊第三階:fallback 分支與 data-[state=on] 分支同拼寫(選中之上按壓 = active 階)
           'aria-pressed:active:bg-primary-subtle aria-pressed:active:border-transparent aria-pressed:active:text-primary-active',
-          // pressed + disabled:disabled 視覺優先(button.spec.md「狀態 › disabled」pressed + disabled 條);fallback 分支原本缺這條,鏡像 data-[state=on]:disabled
+          // pressed + disabled:disabled 視覺優先(button.spec.md「狀態 › disabled」pressed + disabled 條)
           'aria-pressed:disabled:bg-disabled aria-pressed:disabled:text-fg-disabled aria-pressed:disabled:border-transparent',
           'aria-pressed:disabled:hover:bg-disabled aria-pressed:disabled:hover:text-fg-disabled aria-pressed:disabled:hover:border-transparent aria-pressed:disabled:active:bg-disabled aria-pressed:disabled:active:text-fg-disabled aria-pressed:disabled:active:border-transparent',
           // 按下的觸發鈕開啟中 = 按下自己的 hover(底色與邊框不動、字 primary-hover),不是 variant 的開啟樣式
@@ -287,7 +281,6 @@ const buttonVariants = cva(
           // Radix 會把 data-state 改寫成 open,所以只走 aria-pressed;(0,3,0) > variant 的 data-[state=open] (0,2,0)
           'aria-pressed:data-[state=open]:bg-primary-subtle aria-pressed:data-[state=open]:border-transparent aria-pressed:data-[state=open]:text-primary-hover',
           // 按下 + aria-disabled:hover / active 釘在按下的靜止字色(底色與邊框已由上方釘住)
-          'data-[state=on]:aria-disabled:hover:text-primary data-[state=on]:aria-disabled:active:text-primary',
           'aria-pressed:aria-disabled:hover:text-primary aria-pressed:aria-disabled:active:text-primary',
         ],
       },
@@ -300,23 +293,15 @@ const buttonVariants = cva(
         variant: ['tertiary', 'text'],
         pressedTone: 'neutral',
         class: [
-          'data-[state=on]:bg-neutral-selected data-[state=on]:text-foreground data-[state=on]:border-transparent',
           // 字與邊框在 hover / active 顯式釘住(secondary / tertiary 的 hover 會把字與框轉 primary;同 emphasis 分支註解)
-          'data-[state=on]:hover:bg-neutral-selected-hover data-[state=on]:hover:text-foreground data-[state=on]:hover:border-transparent',
-          'data-[state=on]:active:bg-neutral-selected-active data-[state=on]:active:text-foreground data-[state=on]:active:border-transparent',
-          'data-[state=on]:disabled:bg-transparent data-[state=on]:disabled:text-fg-disabled',
-          'data-[state=on]:disabled:hover:bg-transparent data-[state=on]:disabled:hover:text-fg-disabled data-[state=on]:disabled:active:bg-transparent data-[state=on]:disabled:active:text-fg-disabled',
-          // aria-pressed fallback —— 逐條鏡像上方 data-[state=on] 分支
           'aria-pressed:bg-neutral-selected aria-pressed:text-foreground aria-pressed:border-transparent',
           'aria-pressed:hover:bg-neutral-selected-hover aria-pressed:hover:text-foreground aria-pressed:hover:border-transparent',
-          // 補齊第三階(按壓):fallback 原本缺,data-[state=on] 分支與 emphasis 分支都有(同 emphasis 2026-07-07 註解)
           'aria-pressed:active:bg-neutral-selected-active aria-pressed:active:text-foreground aria-pressed:active:border-transparent',
           'aria-pressed:disabled:bg-transparent aria-pressed:disabled:text-fg-disabled',
           'aria-pressed:disabled:hover:bg-transparent aria-pressed:disabled:hover:text-fg-disabled aria-pressed:disabled:active:bg-transparent aria-pressed:disabled:active:text-fg-disabled',
           // 按下的觸發鈕開啟中 = 按下自己的 hover(neutral-selected-hover),不是 variant 的 neutral-hover / primary-hover(同 emphasis 分支註解)
           'aria-pressed:data-[state=open]:bg-neutral-selected-hover aria-pressed:data-[state=open]:text-foreground aria-pressed:data-[state=open]:border-transparent',
           // 按下 + aria-disabled:hover / active 釘在按下的靜止底色
-          'data-[state=on]:aria-disabled:hover:bg-neutral-selected data-[state=on]:aria-disabled:active:bg-neutral-selected',
           'aria-pressed:aria-disabled:hover:bg-neutral-selected aria-pressed:aria-disabled:active:bg-neutral-selected',
         ],
       },
@@ -329,18 +314,12 @@ const buttonVariants = cva(
         pressedTone: 'neutral',
         class: [
           // 底寫明 `bg-surface`(與 variant 相同,不換底):疊層是疊在「底」上,hover-own-pair 閘據此判定,不必去別的 compound 找靜止底
-          'data-[state=on]:bg-surface data-[state=on]:bg-interaction-selected data-[state=on]:text-foreground data-[state=on]:border-transparent',
-          'data-[state=on]:hover:bg-interaction-selected-hover data-[state=on]:hover:text-foreground data-[state=on]:hover:border-transparent',
-          'data-[state=on]:active:bg-interaction-selected-active data-[state=on]:active:text-foreground data-[state=on]:active:border-transparent',
-          'data-[state=on]:disabled:bg-none data-[state=on]:disabled:text-fg-disabled',
-          'data-[state=on]:disabled:hover:bg-none data-[state=on]:disabled:hover:text-fg-disabled data-[state=on]:disabled:active:bg-none data-[state=on]:disabled:active:text-fg-disabled',
           'aria-pressed:bg-surface aria-pressed:bg-interaction-selected aria-pressed:text-foreground aria-pressed:border-transparent',
           'aria-pressed:hover:bg-interaction-selected-hover aria-pressed:hover:text-foreground aria-pressed:hover:border-transparent',
           'aria-pressed:active:bg-interaction-selected-active aria-pressed:active:text-foreground aria-pressed:active:border-transparent',
           'aria-pressed:disabled:bg-none aria-pressed:disabled:text-fg-disabled',
           'aria-pressed:disabled:hover:bg-none aria-pressed:disabled:hover:text-fg-disabled aria-pressed:disabled:active:bg-none aria-pressed:disabled:active:text-fg-disabled',
           'aria-pressed:data-[state=open]:bg-interaction-selected-hover aria-pressed:data-[state=open]:text-foreground aria-pressed:data-[state=open]:border-transparent',
-          'data-[state=on]:aria-disabled:hover:bg-interaction-selected data-[state=on]:aria-disabled:active:bg-interaction-selected',
           'aria-pressed:aria-disabled:hover:bg-interaction-selected aria-pressed:aria-disabled:active:bg-interaction-selected',
         ],
       },
@@ -500,7 +479,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 // 誰勝由產出順序決定 —— 2026-10-07 前只拿掉了不透明度,滑過 / 按住的填色釘子仍在,忙碌鈕與存檔後的送出鈕一滑過就變成互動色藍底配 25% 黑字
 // (獨立驗證抓到;Tailwind 4.2 實測:覆寫 `aria-disabled` 變體會把它註冊成新的靜態變體、整組從 aria-* 那一段搬到 data-* 之後產出,所以也不改 CSS)。
 // 擋觸發與 consumer handler 的取捨:`lib/focusable-disabled.ts` `blockActivation` / `stripActivationHandlers`。
-/** 可聚焦的停用時拿掉 `aria-disabled:` 那一整組長相(含 `data-[state=on]:aria-disabled:…` 這類疊在後面的),只剩原生停用那一組(見上方「長相」段)。 */
+/** 可聚焦的停用時拿掉 `aria-disabled:` 那一整組長相(含 `aria-pressed:aria-disabled:…` 這類疊在後面的),只剩原生停用那一組(見上方「長相」段)。 */
 const withoutAriaDisabledLook = (classes: string) => classes.split(/\s+/).filter((c) => !/(^|:)aria-disabled:/.test(c)).join(' ')
 
 // ── asChild 的 label 層(button.spec.md「間距機制」label 兩側隱性 `px-1`;「選元素」asChild 包 `<a href>`「外觀與三種一致」)──
@@ -681,7 +660,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     // Toggle 狀態：pressed 定義時自動寫入 aria-pressed + data-state。
     // 未定義時不寫入任何 toggle 屬性（按鈕為一般 action button）。
-    // 樣式由 cva data-[state=on] compoundVariants（variant × pressedTone）套用——
+    // 樣式由 cva aria-pressed compoundVariants（variant × pressedTone）套用——
     // secondary/tertiary/text 預設 pressedTone='emphasis' 走 primary-subtle，
     // pressedTone='neutral' 才走 neutral-selected family；primary/link 不定義 on 分支，傳入無效果。
     // 沒有盒子的連結不收 pressed(見上方警告),不寫 toggle 屬性
@@ -900,7 +879,7 @@ export const buttonMeta = {
     md: { fieldHeight: 32, iconSize: 16, typography: 'body' },
     lg: { fieldHeight: 36, iconSize: 20, typography: 'body-lg' },
   },
-  // 'pressed' = toggle on 持續態(data-[state=on],emphasis 淡藍底/neutral 灰底;2026-07-07 meta 詞彙統一補列)
+  // 'pressed' = toggle on 持續態(aria-pressed,emphasis 淡藍底/neutral 灰底;2026-07-07 meta 詞彙統一補列)
   // 'loading' = CircularProgress spinner 取代 startIcon + aria-busy + click guard(2026-07-14 deep-audit
   // 補列,原漏 → auto-compile 生成矩陣缺 loading;對齊 anatomy StateBehavior Loading 行 + tsx loading 分支)
   states: ['default', 'hover', 'active', 'pressed', 'loading', 'focus-visible', 'disabled'],
