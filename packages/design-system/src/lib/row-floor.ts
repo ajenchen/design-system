@@ -8,7 +8,7 @@
  */
 import { useLayoutEffect, useRef, type Ref } from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { layoutInlineSize } from '@/design-system/lib/layout-box'
+import { keepTyping, layoutInlineSize } from '@/design-system/lib/layout-box'
 
 /** 橫排的 flex 容器 */
 export const inRow = (el: HTMLElement | null): boolean => {
@@ -40,7 +40,7 @@ export function useRowFloor(ref?: Ref<HTMLDivElement>) {
     for (let row = el.parentElement!; inRow(row); row = row.parentElement!) rows.push(row)
     if (!rows[0] || !getComputedStyle(el).minWidth.includes(',')) return
     /** 先還給使用端(中途自己改過的不蓋掉);`on` 有值才重算 */
-    const fit = (on?: unknown) => {
+    const fit = (on?: unknown) => keepTyping(() => {
       for (const [style, own, wrote] of was.splice(0)) if (style.minWidth === wrote) style.minWidth = own
       if (!on) return
       // 兩樣的由 field.css 判斷。沒變就不寫:整排變寬變窄時這個字串不變
@@ -55,7 +55,7 @@ export function useRowFloor(ref?: Ref<HTMLDivElement>) {
         style.minWidth = `min(100% - ${leastPx(row.parentElement!, row)}px, ${Math.min(full, leastPx(row))}px)`
         was.push([style, own, style.minWidth])
       }
-    }
+    })
     // 旁邊的東西之後變寬變窄、多一個少一個都重算;藏著掛上、後來才顯示的那一次也由大小的變動叫醒
     const sizes = new ResizeObserver(fit)
     const watch = () => {

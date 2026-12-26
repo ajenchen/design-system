@@ -34,7 +34,7 @@
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
 import { inFlow } from '@/design-system/lib/row-floor'
 import { canShare, dropShare, rowsAround, setFillFloor, takeShare, watchBeside } from '@/design-system/lib/hug-room'
-import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
+import { keepTyping, layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /**
  * Pure deterministic visible-count formula for avatar stack with overlap + overflow chip.
@@ -142,7 +142,7 @@ const holdWidth = (wrapper: HTMLElement, width?: number) => {
 export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() => void) | undefined {
   const slot = wrapper.querySelector<HTMLElement>(':scope > .flex-1')
   if (!slot || inCell(slot)) return undefined
-  const hold = () => {
+  const hold = () => keepTyping(() => {
     if (!hugWrapperOf(slot)) { setFillFloor(wrapper, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md); return }
     holdWidth(wrapper)
     if (!canShare(wrapper)) { dropShare(wrapper); return }
@@ -155,7 +155,7 @@ export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() =
       return [withinOwn(wrapper, Math.min(full, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md)), full]
     }, 0, true)
     holdWidth(wrapper, Math.min(full, share))
-  }
+  })
   hold()
   return watchStackRoom(slot, hold, also)
 }
@@ -184,7 +184,8 @@ const releaseStackClaim = (slot: HTMLElement, wrapper = slot.closest<HTMLElement
  * 「這一格的內容寬」扣掉它自己的 padding(編輯態那一格帶焦點框的留位內距)。
  * 回 0 = 版面還沒好(呼叫端不要拿 0 去算,會鎖進收縮態)。
  */
-export function measureStackAvailablePx(slot: HTMLElement, total: number, avatarPx: number): number {
+export const measureStackAvailablePx = (...args: Parameters<typeof stackPx>): number => keepTyping(() => stackPx(...args))
+function stackPx(slot: HTMLElement, total: number, avatarPx: number): number {
   const wrapper = hugWrapperOf(slot)
   if (!wrapper) {
     // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。

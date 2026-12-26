@@ -12,7 +12,7 @@
  */
 
 import { inFlow, inRow } from '@/design-system/lib/row-floor'
-import { layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
+import { keepTyping, layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 
 // 標題沒寫下限時留多寬:action-bar.spec.md「搜尋框 / 標題」
 const TITLE_FLOOR_PX = 160
@@ -154,7 +154,8 @@ export function dropHugRoom(frame: HTMLElement): void {
 }
 
 /** 標籤欄位分得到多寬,寫在外框上(寫 `max-inline-size`:使用端寫在 `style` 上的 `max-width` 不會被清掉)。`tagsPx` = 看得見 0、1、2… 個標籤時各多寬,在外框撐到最寬那一刻量;只有一個標籤時不給:它不收成「+N」,字縮到剩一個字寬。回傳有沒有分 */
-export function takeHugRoom(frame: HTMLElement, tagsPx?: () => number[], spare = 0): boolean {
+export const takeHugRoom = (...args: Parameters<typeof takeRoom>): boolean => keepTyping(() => takeRoom(...args))
+function takeRoom(frame: HTMLElement, tagsPx?: () => number[], spare = 0): boolean {
   const { style } = frame
   clearRoom(frame)
   if (!canShare(frame)) { dropShare(frame); return false }

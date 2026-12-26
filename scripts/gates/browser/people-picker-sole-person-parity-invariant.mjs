@@ -49,6 +49,7 @@
  *         並排兩個標籤欄位:剛好放得下就多露一個標籤(BL-1374);並排的多人欄位一個變了,另一個在畫出來的第一格就對(BL-1356)。
  *         移除 × 滑過換一階、按住再深一階(color.spec.md「現有配對一覽」反相底上的透明子元素)。
  *         依內容寬的頭像欄位旁邊有標題、按鈕或另一個這種欄位時,每一格完整看得到的頭像不比 0.1.0-beta.167 少、凸出不比它多,放著不會一直跳(BL-1120 重做前的底線)。
+ *         長標題旁邊的輸入框字比框長時,打字、旁邊的東西變寬變窄,游標都看得到(lib/layout-box.ts keepTyping)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
@@ -432,6 +433,13 @@ const Kept = React.memo(({ kind, more }: any) => <>{(FIELDS[kind] ?? FILL_FIELDS
 const stiff = (width?: number) => width ? <i data-stiff style={{ display: 'block', flexShrink: 0, width, height: 20 }} /> : null
 w.__inRow = (c: any, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; const row = <div data-inner style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: c.own ?? 0 }}>{c.fields.map(([kind, more]: any, i: number) => kind ? <Kept key={i} kind={kind} more={more} /> : null)}{stiff(c.stiff)}</div>
   flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="inrow">{box({ width: c.width, display: c.hide ? 'none' : 'flex', alignItems: 'center', gap: 8 }, <>{cutBox(0)}{c.rows === 2 ? inside(<>{row}{stiff(c.outer)}</>) : row}</>)}</div></TooltipProvider>)) }
+// 正在打字的輸入框:自己記著字,打一個字整排重畫一次
+function Typing({ c }: any) {
+  const [url, setUrl] = React.useState('https://example.com/reports/2026/q3/suppliers/reconciliation?view=all'), beside = { width: 'hug', 'aria-label': '旁邊' } as const
+  const row = <><Input data-typing aria-label="網址" width={c.own} value={url} onChange={(e) => setUrl(e.target.value)} />{c.beside ? ({ '下拉': <Select {...beside} options={TAGS} value="t-00" onChange={() => {}} />, '標籤': <Combobox {...beside} options={TAGS} value={['t-00', 't-01']} onChange={() => {}} />, '多人': <PeoplePicker {...beside} multiple people={TEAM} value={TEAM.slice(0, 3)} onChange={() => {}} />, '一個人': <PeoplePicker {...beside} multiple people={TEAM} value={TEAM.slice(0, 1)} onChange={() => {}} /> } as any)[c.beside] : null}{stiff(c.stiff)}</>
+  return box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{cutBox(0)}{c.nested ? inside(row) : row}</>)
+}
+w.__typing = (c: any, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="typing"><Typing c={c} /></div></TooltipProvider>)) }
 w.__nest = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="nest">{cells.map((c, i) => { const width = c.fill ? undefined : 'hug', field = c.kind === 'tags' ? <Combobox width={width as any} mode={c.mode} loading={c.loading} options={TAGS} value={TAGS.slice(0, c.n).map((o) => o.value)} onChange={() => {}} aria-label="標籤" /> : stack({ width, initial: TEAM.slice(0, c.n), mode: c.mode, loading: c.loading })
   return <React.Fragment key={i}>{box({ width: c.width, display: c.hide ? 'none' : 'flex', alignItems: 'center', gap: 8 }, <>{c.title ? <span data-title className="min-w-0 truncate">{'很長的標題'.repeat(c.words ?? 20)}</span> : null}{c.button ? <span style={{ flex: 'none', width: 88, height: 20 }} /> : null}{c.nested ? inside(c.twice ? inside(field) : field) : field}{c.pair ? inside(field) : null}{c.people ? hug(c.people, c.mode) : null}{c.rigid ? <span style={{ flex: 'none', width: c.rigid, height: 20 }} /> : null}</>)}</React.Fragment> })}</div></TooltipProvider>)) }
 // 一排裡幾種欄位混著放:標籤、多人、下拉、空的、填滿寬的輸入框。標籤的字長短不一;v = 選了哪幾個
@@ -1148,7 +1156,30 @@ const fieldsInRowRow = { id: 'fields-in-row', group: 'floor', show: 'late-inside
   return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => `${c.at}:${why(c).join('、')}`).join(';')}` : `${seen.length} 格都對`]
 } }
 
+/** 打字會讓整排重算寬度,重算時那一排先撐開再收回來。0.1.0-beta.167 沒有這套重算,這些排法游標都看得到 */
+const typingRow = { id: 'typing-keeps-caret', group: 'typing', show: 'late-inside', what: '長標題旁邊的輸入框,字比框長:在尾端繼續打字,游標一直看得到;沒打字、旁邊的按鈕變寬再變回來,也停在原處', run: async ({ page }) => {
+  const frames = () => page.evaluate(async () => { for (let i = 0; i < 2; i++) await new Promise((next) => requestAnimationFrame(next)) })
+  const look = () => page.evaluate(() => { const e = document.querySelector('[data-case="typing"] input'); return { at: e.scrollLeft, end: e.scrollWidth - e.clientWidth, room: e.clientWidth } })
+  const seen = []
+  for (const width of [180, 260]) for (const own of ['hug', 'fill']) for (const nested of [true, false]) for (const beside of [null, '下拉', '標籤', '多人', '一個人']) {
+    const c = { width, own, nested, beside, stiff: 12 }, at = `${width}px ${own === 'hug' ? '依內容寬' : '填滿寬'}${nested ? '、包在一排裡' : ''}${beside ? `、旁邊是${beside}` : ''}`
+    await page.evaluate((c) => window.__typing(c, true), c); await frames()
+    await page.focus('[data-case="typing"] input'); await page.keyboard.press('End'); await page.keyboard.type('&a=12'); await frames()
+    const typed = await look()
+    // 框被壓到放不下幾個字時,游標本來就看不清楚,不算
+    if (typed.room < 20 || typed.end < 20) continue
+    seen.push({ at: `${at}:打完字`, off: typed.end - typed.at })
+    for (const stiff of [28, 12]) { await page.evaluate((c) => window.__typing(c, false), { ...c, stiff }); await frames() }
+    seen.push({ at: `${at}:旁邊變寬再變回來`, off: Math.abs((await look()).at - typed.at) })
+  }
+  await page.evaluate(() => window.__show('late-inside')); await frames()
+  if (seen.length < 30) throw new InstrumentError(`typing-keeps-caret:只量到 ${seen.length} 格,字沒有比框長`)
+  const bad = seen.filter((c) => c.off > 4)
+  return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格游標不在原處:${bad.slice(0, 4).map((c) => `${c.at} 差 ${Math.round(c.off)}px`).join(';')}` : `${seen.length} 格都看得到`]
+} }
+
 const SOURCE_ROWS = [
+  typingRow,
   fillBesideRow,
   nestedRow,
   mixedRow,
@@ -1371,7 +1402,18 @@ const TAG_LIST = 'components/OverflowIndicator/overflow-tag-list.tsx'
 const HUG_ROOM = 'lib/hug-room.ts'
 const ROW_FLOOR = 'lib/row-floor.ts'
 const byContainerWidth = (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - chromePx/, 'container.clientWidth - chromePx')
+const LAYOUT_BOX = 'lib/layout-box.ts'
 const SOURCE_MUTANTS = [
+  { id: 'typing-scroll-lost', group: 'typing', what: '重算寬度時不還原打字中的輸入框捲到哪裡(修前)', file: LAYOUT_BOX, red: ['typing-keeps-caret'],
+    apply: (s) => replaceOnce(s, /  if \(at\) typing!\.scrollLeft = at\n/, '') },
+  { id: 'typing-lost-in-row', group: 'typing', what: '包著欄位的那一排重算時沒包 keepTyping', file: ROW_FLOOR, red: ['typing-keeps-caret'],
+    apply: (s) => replaceOnce(s, /=> keepTyping\(\(\) => \{/, '=> ((run: () => void) => run())(() => {') },
+  { id: 'typing-lost-beside-tags', group: 'typing', what: '標籤欄位分寬時沒包 keepTyping', file: HUG_ROOM, red: ['typing-keeps-caret'],
+    apply: (s) => replaceOnce(s, /=> keepTyping\(\(\) => takeRoom\(\.\.\.args\)\)/, '=> takeRoom(...args)') },
+  { id: 'typing-lost-beside-people', group: 'typing', what: '頭像堆疊分寬時沒包 keepTyping', file: OVERFLOW, red: ['typing-keeps-caret'],
+    apply: (s) => replaceOnce(s, /=> keepTyping\(\(\) => stackPx\(\.\.\.args\)\)/, '=> stackPx(...args)') },
+  { id: 'typing-lost-beside-one', group: 'typing', what: '只有一個人的多人欄位分寬時沒包 keepTyping', file: OVERFLOW, red: ['typing-keeps-caret'],
+    apply: (s) => replaceOnce(s, /const hold = \(\) => keepTyping\(\(\) => \{/, 'const hold = () => ((run: () => void) => run())(() => {') },
   { id: 'next-avatar-not-cut', group: 'gap', what: '右邊那顆頭像不讓(2026-12-26 前:× 貼著右邊那顆)', file: 'components/Avatar/avatar.tsx', red: ['gap-avatars', 'gap-focus'],
     apply: (s) => replaceOnce(s, /isStackItem && AVATAR_STACK_PREV_DISMISS_CLASS,/, '') },
   { id: 'more-not-cut', group: 'gap', what: '「+N」不讓', file: 'components/OverflowIndicator/overflow-indicator.tsx', red: ['gap-more', 'gap-label', 'gap-nine'],
