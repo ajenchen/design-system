@@ -37,7 +37,7 @@ import {
   type Column,
 } from '@tanstack/react-table'
 import { dataTableFeatures, type DataTableFeatures } from './lib/table-features'
-import { elementScroll, measureElement, observeElementOffset, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
+import { elementScroll, measureElement, observeElementOffset, observeElementRect, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
 import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
@@ -71,6 +71,7 @@ import { useHeldWhileEditing } from './lib/use-held-while-editing'
 import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
 import { watchShift } from '@/design-system/lib/watch-shift'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { OWN_ROW, ownAll, ownCell, ownClosest } from './lib/own-table'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
@@ -818,6 +819,11 @@ function readTableRowPx(el: Element, size: TableSize): number | null {
     : parseFloat(raw)
   return Number.isFinite(px) && px > 0 ? px : null
 }
+
+/** 虛擬化器看捲動盒多大:藏起來時不回報(高 0 不是真的 0),再出現的那一格就照當下的高掛好列(`lib/when-laid-out.ts`) */
+const observeBodyRect = (v: Virtualizer<HTMLDivElement, Element>, cb: (rect: { width: number; height: number }) => void) =>
+  observeElementRect(v, v.scrollElement ? whenLaidOut(v.scrollElement, cb) : cb)
+
 /**
  * 清虛擬捲動的尺寸快取、**保留已掛上的列的真實高度**(本檔唯一可以呼叫 `measure()` 的地方;BL-172,閘 data-table-invariants I53)。
  * TanStack Virtual 的 `measure()` 只把尺寸快取清空,不重量已掛上的列(3.13.23 起;2026-12-13 BL-011 升到 virtual-core 3.20.0 重讀 `@tanstack/virtual-core/src/index.ts` 的 `measure` 仍是清快取 + notify):列沒有重畫(ref 不會再呼叫 measureElement)、
@@ -3178,20 +3184,11 @@ function DataTableInner<TData extends RowData>(
   const [centerScrollable, setCenterScrollable] = useMeasuredState<boolean>(true)
   // 橫向單一寫入口(applyScrollX,宣告在下方三區那一段)的參照:量測這支是穩定的 callback,透過 ref 呼叫,不必把它掛進依賴
   const applyScrollXRef = React.useRef<(raw: number) => void>(() => {})
-  const wasHiddenRef = React.useRef(false)
   const measureScrollbarGutters = React.useCallback(() => {
     const body = centerBodyRef.current
     // 整張表藏起來(分頁籤 / 收合區塊切走、產品設 display:none):寬量到 0 不是真的 0。照著量會把最大橫捲量變成 0、橫向位置夾回最左邊,
-    // 再打開就回不去;各欄寬與直向捲軸也會白算兩輪。留著藏之前的值,再出現時寬變回來,下面的觀察者會重量(2026-12-24)
-    if (!body) return
-    if (body.clientWidth === 0) { wasHiddenRef.current = true; return }
-    if (wasHiddenRef.current) {
-      wasHiddenRef.current = false
-      // 藏著時捲動位置也讀到 0:剛捲完就藏起來,虛擬化器在藏著的時候才讀那一次「停在哪」,記成停在最上面 → 再打開掛的是最上面那幾列,
-      // 看得到的那一段停在灰色佔位。瀏覽器還原位置不送捲動事件,對不上就補發一次,當場換成內容(同切密度那一段)
-      const known = virtualizerRef.current?.scrollOffset
-      if (known != null && Math.abs(known - body.scrollTop) > 1) body.dispatchEvent(new Event('scroll'))
-    }
+    // 再打開就回不去;各欄寬與直向捲軸也會白算兩輪。留著藏之前的值,再出現時下面的觀察者會重量(2026-12-24)
+    if (!body || body.clientWidth === 0) return
     const centerHeader = centerHeaderRef.current
     const headerGroup = centerHeader?.parentElement ?? null
     const empty = isEmptyRef.current
@@ -3260,7 +3257,13 @@ function DataTableInner<TData extends RowData>(
     const body = centerBodyRef.current
     if (!body) return
     // padding 只加在 header 與 pinned 區,不會回頭改變 center body 的尺寸 → 不會形成量測迴圈。
-    const ro = new ResizeObserver(measureScrollbarGutters)
+    const measure = whenLaidOut(body, measureScrollbarGutters, () => {
+      // 藏著時捲動位置也讀到 0:剛捲完就藏起來,虛擬化器在藏著的時候才讀那一次「停在哪」,記成停在最上面 → 再打開掛的是最上面那幾列,
+      // 看得到的那一段停在灰色佔位。瀏覽器還原位置不送捲動事件,對不上就補發一次,當場換成內容(同切密度那一段)
+      const known = virtualizerRef.current?.scrollOffset
+      if (known != null && Math.abs(known - body.scrollTop) > 1) body.dispatchEvent(new Event('scroll'))
+    })
+    const ro = new ResizeObserver(measure)
     ro.observe(body)
     // header 自己的尺寸變(視窗寬、面板拖曳)也要重量,否則只有 body 端的變化會被看到。
     const header = centerHeaderRef.current
@@ -3281,7 +3284,7 @@ function DataTableInner<TData extends RowData>(
     // **第二支:看表身的外框**(2026-12-08,BL-362;上方「更正」那段)。表身不限高時水平捲軸出現 / 消失只改外框高,
     // 上面那支(預設看內容盒)看不到。同一支觀察者對同一個元素只能用一種盒(再 observe 一次只會換掉選項),所以另開一支。
     // 不會形成量測迴圈:量完寫回的是釘選面板的讓位邊框與凹槽(都不在表身裡),表身的外框高只跟自己的內容與捲軸有關。
-    const roBorder = new ResizeObserver(measureScrollbarGutters)
+    const roBorder = new ResizeObserver(measure)
     roBorder.observe(body, { box: 'border-box' })
     return () => { ro.disconnect(); roBorder.disconnect() }
   }, [measureScrollbarGutters])
@@ -3933,6 +3936,8 @@ function DataTableInner<TData extends RowData>(
     // 捲動盒早就在,直接給它此刻的高與位置;量到之後就用量到的,這兩個不再讀。第一次掛載時盒還不在 = 照預設
     initialRect: { width: 0, get height() { return centerBodyRef.current?.clientHeight ?? 0 } },
     initialOffset: () => centerBodyRef.current?.scrollTop ?? 0,
+    // 整張表藏起來時捲動盒的高量到 0:照著算就一列都不掛,切回來第一格只有灰色佔位、操作欄的表頭縮成空表那麼窄
+    observeElementRect: observeBodyRect,
     // 整張表藏起來時每一列都量到 0:當成真的 0,再打開時上方的列一列列「長回來」,直向位置就被補償推走 —— 沿用藏之前的高(2026-12-24)
     measureElement: (el, entry, instance) => {
       const size = measureElement(el, entry, instance)
@@ -4779,7 +4784,7 @@ function DataTableInner<TData extends RowData>(
       setMeasuredRightWidth(w)
     }
     measure()
-    const obs = new ResizeObserver(measure)
+    const obs = new ResizeObserver(whenLaidOut(el, measure))
     obs.observe(el)
     return () => obs.disconnect()
   }, [hasRowActions, rightCols, rows.length, actionsPlaceholderIdxKey, setMeasuredRightWidth])
@@ -4802,7 +4807,7 @@ function DataTableInner<TData extends RowData>(
     if (!el || !hasRequestedLeftPins) { setFrameWidth(0); return }
     const measure = () => { const w = el.clientWidth; if (w > 0) setFrameWidth(w) } // 0 = 整張表藏著,留著藏之前的
     measure()
-    const obs = new ResizeObserver(measure)
+    const obs = new ResizeObserver(whenLaidOut(el, measure))
     obs.observe(el)
     return () => obs.disconnect()
   }, [hasRequestedLeftPins, setFrameWidth])

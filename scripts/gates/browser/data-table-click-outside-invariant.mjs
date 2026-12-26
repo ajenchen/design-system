@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「filter 套用 → filtered-out 的 selected rows 預設清掉」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**格子內容自己改高**(格子裡展開明細、圖片晚載入、多行輸入框打字)也不經 render」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「剛捲完就藏起來也一樣:再出現時照當下的位置畫列」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「再出現的第一格就是對的樣子」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「虛擬捲動的表看掛著的列:列比寫回的 min-height 高才重量,捲動中只量新掛上的列」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「只重量那一列,編輯時撐高的列縮回」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「收合父列、換頁也會讓列離開畫面,但那不是篩選,選取照留」
@@ -69,6 +70,8 @@
  *   P-hide-keeps-x           橫捲 200、直捲 100 → 藏起來 → 打開 → 橫向還在 200,橫向捲軸也在 200
  *   P-hide-keeps-y           同上 → 藏著時列高總和不變、直向還在 100
  *   P-hide-mid-scroll        剛捲 1200 就藏起來(還沒判定停住)→ 打開 → 看得到的每一段都是內容,沒有停在灰色佔位
+ *   P-first-frame-rows       藏起來 → 打開 → 真正畫出來的第一格就有列,沒有一段停在灰色佔位(2026-12-26)
+ *   P-first-frame-width      藏著時換寬度 → 打開 → 第一格的欄寬、列、捲軸就跟停下後一樣
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
  *   D-row-edges / -sides     拖列停在上下左右 → 每一下捲多少照公式,上下從表身算起(2026-12-25;修前從捲動盒頂端算,往上只剩四成)
@@ -91,8 +94,10 @@
  *   列換了第幾列不重量(ref 固定成同一支)→ H-moved-delete / H-moved-insert / H-moved-sort
  *   「字型載完」量過之後不等寫回畫面(2026-12-24 的寫法)→ H-font-once
  *   藏著時照樣量寬、把橫向夾回最左邊(2026-12-14 → 12-24 的寫法)→ P-hide-keeps-x
- *   藏著時把每一列量成 0 高 → P-hide-keeps-y
+ *   藏著時把每一列量成 0 高 → P-hide-keeps-y / P-hide-mid-scroll / P-first-frame-rows / P-first-frame-width
  *   再打開時不對捲動位置(2026-12-25 前的寫法)→ P-hide-mid-scroll
+ *   藏著時虛擬捲動照量到的 0 高算(修前)→ P-first-frame-rows;表頭的操作欄由 Q-actions-keep-width 判
+ *   再出現時等下一格才改(修前)→ P-first-frame-width
  *   網址格不回報正在打的字(修前的寫法)→ E-url-tab-commits
  *   點外清除回到「按在任何一張表的外框裡都不是外面」(修前的寫法)→ T-a-range-click-b / T-b-range-click-a / T-inner-range-click-outer
  *   Shift+點格不擋瀏覽器的延伸選字(修前的寫法)→ X-shift-click-no-text
@@ -303,13 +308,15 @@ const MUTANTS = [
     what: '藏著(寬 0)時最大橫捲量照量到的變 0、橫向位置夾回最左邊(2026-12-14 → 12-24 的寫法)',
     file: DATA_TABLE,
     expectRed: ['P-hide-keeps-x'],
-    apply: (src) => replaceOnce(src, /(wasHiddenRef\.current = true; )return \}/, '$1maxScrollXRef.current = 0; applyScrollXRef.current(0); return }'),
+    apply: (src) => replaceOnce(
+      replaceOnce(src, /if \(!body \|\| body\.clientWidth === 0\) return/, 'if (!body) return\n    if (body.clientWidth === 0) { maxScrollXRef.current = 0; applyScrollXRef.current(0); return }'),
+      /new ResizeObserver\(measure\)\n(\s+)ro\.observe\(body\)/, 'new ResizeObserver(() => { if (body.clientWidth) measure(); else measureScrollbarGutters() })\n$1ro.observe(body)'),
   },
   {
     id: 'hidden-rows-measured-zero',
     what: '藏著時把每一列量成 0 高,打開後直向位置被補償推走',
     file: DATA_TABLE,
-    expectRed: ['P-hide-keeps-y'],
+    expectRed: ['P-hide-keeps-y', 'P-hide-mid-scroll', 'P-first-frame-rows', 'P-first-frame-width'],
     apply: (src) => replaceOnce(src, /if \(size > 0 \|\| \(instance\.scrollElement\?\.clientWidth \?\? 0\) > 0\) return size/, 'return size'),
   },
   {
@@ -318,6 +325,20 @@ const MUTANTS = [
     file: DATA_TABLE,
     expectRed: ['P-hide-mid-scroll'],
     apply: (src) => replaceOnce(src, /if \(known != null && Math\.abs\(known - body\.scrollTop\) > 1\) body\.dispatchEvent\(new Event\('scroll'\)\)/, ''),
+  },
+  {
+    id: 'hidden-rows-dropped',
+    what: '藏著時虛擬捲動照量到的 0 高算,一列都不掛(修前)',
+    file: DATA_TABLE,
+    expectRed: ['P-first-frame-rows'],
+    apply: (src) => replaceOnce(src, /\n {4}observeElementRect: observeBodyRect,/, ''),
+  },
+  {
+    id: 'shown-one-frame-late',
+    what: '再出現時量完等下一格才畫(修前)',
+    file: 'lib/when-laid-out.ts',
+    expectRed: ['P-first-frame-width'],
+    apply: (src) => replaceOnce(src, /flushSync\(\(\) => measure\(\.\.\.args\)\)/, 'measure(...args)'),
   },
   {
     id: 'url-no-draft',
@@ -475,8 +496,10 @@ const FAR_COLS = [TASK_COLS[0], ...['一月', '二月', '三月', '四月'].map(
 const FarTable = React.memo(() => <DataTable columns={FAR_COLS} data={FAR_ROWS} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} pinnedLeftColumns={LEFT_TITLE} />)
 function Far() {
   const [hidden, setHidden] = React.useState(false)
+  const [width, setWidth] = React.useState()
   window.__hideFar = setHidden
-  return <section data-sheet="far" aria-label="租金" style={{ display: hidden ? 'none' : 'block' }}><FarTable /></section>
+  window.__sizeFar = setWidth
+  return <section data-sheet="far" aria-label="租金" style={{ display: hidden ? 'none' : 'block', width }}><FarTable /></section>
 }
 
 // ── (H)虛擬捲動、離開編輯 ──
@@ -1061,8 +1084,9 @@ async function runChecks(page, label) {
   await fresh()
   {
     await page.evaluate(() => new Promise((done) => {
-      document.querySelector('[data-sheet="far"] [data-datatable-hscroll]').scrollTop = 1200
-      requestAnimationFrame(() => requestAnimationFrame(() => { window.__hideFar(true); done() }))
+      const box = document.querySelector('[data-sheet="far"] [data-datatable-hscroll]')
+      box.scrollTop = 1200
+      requestAnimationFrame(() => requestAnimationFrame(() => { window.__farY = Math.round(box.scrollTop); window.__hideFar(true); done() }))
     }))
     await page.waitForTimeout(400) // 固定等待:停住的判定(150ms 的計時器加一個畫面更新)要在藏著的時候跑完
     if ((await page.evaluate(() => document.querySelector('[data-sheet="far"]').offsetWidth)) !== 0) throw new InstrumentError('租金表沒有藏起來')
@@ -1074,10 +1098,46 @@ async function runChecks(page, label) {
       const rows = [...box.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].map((row) => row.getBoundingClientRect())
       let blank = 0
       for (let y = top + 2; y < bottom - 2; y += 4) if (!rows.some((b) => y >= b.top - 1 && y <= b.bottom + 1)) blank += 4
-      return { y: Math.round(box.scrollTop), visible: Math.round(bottom - top), blank }
+      return { before: window.__farY, y: Math.round(box.scrollTop), visible: Math.round(bottom - top), blank }
     })
-    if (seen.y < 600 || seen.visible < 100) throw new InstrumentError(`租金表沒有捲下去、或看不到列:${JSON.stringify(seen)}`)
-    check('P-hide-mid-scroll', 'contract', '剛捲完就藏起來 → 打開 → 看得到的每一段都是內容', seen.blank === 0, seen)
+    if (seen.before < 600 || seen.visible < 100) throw new InstrumentError(`租金表沒有捲下去、或看不到列:${JSON.stringify(seen)}`)
+    check('P-hide-mid-scroll', 'contract', '剛捲完就藏起來 → 打開 → 還在原處,看得到的每一段都是內容', seen.blank === 0 && seen.y === seen.before, seen)
+  }
+
+  // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀
+  for (const [id, what, width] of [['P-first-frame-rows', '藏起來 → 打開 → 第一格就有列', null], ['P-first-frame-width', '藏著時換寬度 → 打開 → 第一格就跟停下後一樣', 1400]]) {
+    await fresh()
+    await page.evaluate(() => { document.querySelector('[data-sheet="far"] [data-datatable-hscroll]').scrollTop = 600 })
+    await page.waitForTimeout(400) // 固定等待:停住的判定要在藏起來之前跑完(藏著時才跑的那一種由 P-hide-mid-scroll 判)
+    await d.settle()
+    await page.evaluate(() => window.__hideFar(true))
+    await d.settle()
+    if (width) await page.evaluate((px) => window.__sizeFar(px), width)
+    await d.settle()
+    const read = () => {
+      const box = document.querySelector('[data-sheet="far"] [data-datatable-hscroll]')
+      const at = (el) => { const b = el.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join() }
+      const top = box.querySelector('.dtHeaderRowGroup').getBoundingClientRect().bottom, bottom = box.getBoundingClientRect().bottom
+      const rows = [...box.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].map((row) => row.getBoundingClientRect())
+      let blank = 0
+      for (let y = top + 2; y < bottom - 2; y += 4) if (!rows.some((b) => y >= b.top - 1 && y <= b.bottom + 1)) blank += 4
+      return { y: Math.round(box.scrollTop), blank, visible: Math.round(bottom - top), box: at(box), header: [...box.querySelectorAll('[role="columnheader"]')].map(at).join(' ') }
+    }
+    const first = await page.evaluate((source) => new Promise((done) => {
+      const now = new Function(`return (${source})()`)
+      window.__hideFar(false)
+      const step = () => {
+        if (!document.querySelector('[data-sheet="far"]').offsetWidth) { requestAnimationFrame(step); return }
+        const painted = new MessageChannel()
+        painted.port1.onmessage = () => done(now())
+        painted.port2.postMessage(0)
+      }
+      step()
+    }), read.toString())
+    await d.settle()
+    const end = await page.evaluate(read)
+    if (end.visible < 100 || !end.header) throw new InstrumentError(`租金表停下後看不到列:${JSON.stringify(end)}`)
+    check(id, 'contract', what, first.y === 600 && first.blank === 0 && JSON.stringify(first) === JSON.stringify(end), { first, end })
   }
 
   // ── (E)打字的格按 Tab 離開 = 存檔 ──
@@ -1243,6 +1303,7 @@ const CASES: any = {
   segmented: () => <Around><T columns={SEG} data={R3} /></Around>,
   menus: () => <Around><T columns={MENUS} data={R8} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={200} /></Around>,
   actions: () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R3} rowActions={actions} /></Hide>,
+  'actions-far': () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R40} rowActions={actions} maxHeight={300} /></Hide>,
   fill: () => <Hide style={{ width: 700, height: 420 }}><div style={{ display: 'flex', flexDirection: 'column', height: 420 }}><div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></div></Hide>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
@@ -1505,6 +1566,8 @@ const SOURCE_ROWS = [
   hideRow('Q-actions-keep-x', 'actions', '有列尾操作的表捲到最右 → 藏 → 打開 → 還在最右',
     () => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollLeft = 1e6 },
     () => Math.round(document.querySelector('[data-datatable-hscroll]').scrollLeft)),
+  hideRow('Q-actions-keep-width', 'actions-far', '有列尾操作的虛擬捲動表 → 藏 → 打開 → 操作欄的表頭沒有先變窄', noop,
+    () => Math.round(document.querySelector('[data-datatable-header-panel="right"]').getBoundingClientRect().width)),
   hideRow('Q-fill-keep-height', 'fill', '填滿高度的表 → 藏 → 打開 → 高度沒有先塌下去', noop,
     () => Math.round(document.querySelector('[data-data-table-outer]').getBoundingClientRect().height)),
   hideRow('Q-pins-keep', 'pins', '釘選欄放不下、自動解除一部分的表 → 藏 → 打開 → 解除的還是解除', noop,
@@ -1526,11 +1589,13 @@ const SOURCE_MUTANTS = [
   { id: 'focus-request-kept', group: 'focus', what: 'focusCell 的請求用完沒記下,換尺寸時再放一次', file: DATA_TABLE, red: ['F-focus-once', 'F-focus-sheet-once'],
     apply: (src) => replaceOnce(src, / \|\| handledCellFocusRef\.current === cellFocusRequest\) return/, ') return') },
   { id: 'hidden-actions-zero', group: 'actions', what: '藏著時把操作欄寬記成 0', file: DATA_TABLE, red: ['Q-actions-keep-x'],
-    apply: (src) => replaceOnce(src, /if \(w === 0 && !tableRef\.current\?\.offsetWidth\) return/, '') },
+    apply: (src) => replaceOnce(replaceOnce(src, /if \(w === 0 && !tableRef\.current\?\.offsetWidth\) return/, ''), /(setMeasuredRightWidth\(w\)\n {4}\}\n {4}measure\(\)\n {4}const obs = new ResizeObserver\()whenLaidOut\(el, measure\)/, '$1measure') },
+  { id: 'hidden-rows-dropped-actions', group: 'actions-far', what: '藏著時一列都不掛,操作欄的表頭縮成空表那麼窄(修前)', file: DATA_TABLE, red: ['Q-actions-keep-width'],
+    apply: (src) => replaceOnce(src, /\n {4}observeElementRect: observeBodyRect,/, '') },
   { id: 'hidden-fill-zero', group: 'fill', what: '藏著時把可用高度記成 0', file: DATA_TABLE, red: ['Q-fill-keep-height'],
     apply: (src) => replaceOnce(src, /if \(!tableRef\.current \|\| tableRef\.current\.offsetWidth === 0\) return/, 'if (!tableRef.current) return') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
-    apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)/, 'setFrameWidth(w)') },
+    apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)([^\n]*\n {4}measure\(\)\n {4}const obs = new ResizeObserver\()whenLaidOut\(el, measure\)/, 'setFrameWidth(w)$1measure') },
   { id: 'drag-scroll-whole-box', group: 'drag', what: '自動捲動整個交回 dnd-kit(從捲動盒四邊量;2026-12-25 前的寫法)', file: DRAG_SCROLL, red: ['D-row-edges', 'D-row-sides', 'D-column-sideways-only', 'D-pinned-order', 'D-stops'],
     apply: (src) => replaceOnce(src, /if \(!area \|\| element !== area\.box\) return true/, 'if (area || !area) return true') },
   { id: 'drag-scroll-column-vertical', group: 'drag', what: '拖欄時也捲上下', file: DRAG_SCROLL, red: ['D-column-sideways-only', 'D-pinned-order'],
