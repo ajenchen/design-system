@@ -52,6 +52,7 @@
  *         旁邊沒有東西的欄位掛上時不逼瀏覽器一個一個排版(lib/row-floor.ts)。
  *         長標題旁邊的輸入框字比框長時,打字、旁邊的東西變寬變窄,游標都看得到(lib/layout-box.ts keepTyping)。
  *         依內容寬的標籤與多人欄位在欄位內搜尋打字、整排拖寬時,頁面收到 0 次「ResizeObserver loop」錯誤(lib/hug-room.ts watchTyped;BL-1375)。
+ *         多人欄位在欄位內搜尋打字:那一排放得下時頭像都在、欄位跟著字變寬(BL-1408)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
@@ -1345,10 +1346,36 @@ const dragQuietRow = { id: 'drag-quiet', group: 'typing', show: 'late-inside', w
   return [!loops, `60 步 ${loops} 次`]
 } }
 
+/** 打的字也佔欄位的寬:跟同排要寬時沒算它,旁邊明明有空位,頭像還是一顆一顆收掉 */
+const typingRoomRow = { id: 'typing-room', group: 'typing', show: 'late-inside', what: '多人欄位依內容寬、欄位內搜尋:那一排放得下時,打再長頭像都在、欄位跟著字變寬;放不下才收,那一排不凸出', run: async ({ page }) => {
+  const bad = [], looks = []
+  for (const [width, roomy] of [[1100, true], [330, false]]) {
+    await page.evaluate(async (width) => { window.__inline({ people: 5, width }); for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, width)
+    await page.locator('[data-case="inline"] input').first().focus()
+    for (const text of ['', 'abcd', 'efgh', 'ijklmnop']) {
+      if (text) await page.keyboard.type(text)
+      looks.push({ roomy, ...await page.evaluate(async () => {
+        for (let i = 0; i < 2; i++) await new Promise((next) => requestAnimationFrame(next))
+        const field = document.querySelector('[data-case="inline"] [data-field-mode]'), row = field.parentElement
+        const typed = field.querySelector('[data-inline-search-mirror]').getBoundingClientRect().width
+        return { text: field.querySelector('input').value, faces: [...field.querySelectorAll('[data-avatar-size]')].filter((el) => el.getBoundingClientRect().width > 1).length, rest: field.getBoundingClientRect().width - typed, out: row.scrollWidth - row.clientWidth }
+      }) })
+    }
+    await page.keyboard.press('Escape')
+  }
+  await page.evaluate(() => window.__show('late-inside'))
+  const wide = looks.filter((look) => look.roomy), tight = looks.filter((look) => !look.roomy)
+  if (wide.at(-1).text.length !== 16 || !tight.some((look) => look.faces < 5)) throw new InstrumentError(`typing-room:字沒打進去,或窄的那一排全放得下(${looks.map((look) => look.text + ':' + look.faces).join('、')})`)
+  for (const look of wide) if (look.faces !== 5 || Math.abs(look.rest - wide[0].rest) > 1) bad.push(`打「${look.text}」只剩 ${look.faces} 顆頭像、欄位扣掉字寬 ${Math.round(look.rest)}px(沒打字時 ${Math.round(wide[0].rest)}px)`)
+  for (const look of tight) if (look.out > 1) bad.push(`窄的那一排打「${look.text}」凸出 ${look.out}px`)
+  return [!bad.length, bad.join(';') || `${looks.length} 個樣子都對`]
+} }
+
 const SOURCE_ROWS = [
   typingRow,
   typingQuietRow,
   dragQuietRow,
+  typingRoomRow,
   fillBesideRow,
   nestedRow,
   mixedRow,
@@ -1591,6 +1618,8 @@ const LAYOUT_BOX = 'lib/layout-box.ts'
 const SOURCE_MUTANTS = [
   { id: 'typing-waits-for-notice', group: 'typing', what: '修前:打的字變寬了,等尺寸通知才重算', file: HUG_ROOM, red: ['typing-quiet'],
     apply: (s) => replaceOnce(s, /if \(mirror\) typed\.observe\(.*\n/, '\n') },
+  { id: 'typing-room-unclaimed', group: 'typing', what: '修前:跟同排要寬時沒算打的字', file: OVERFLOW, red: ['typing-room'],
+    apply: (s) => replaceOnce(replaceOnce(s, /chromePx\(wrapper, slot\) \+ typed/, 'chromePx(wrapper, slot)'), /circlesPx\(avatarPx, circles\) \+ typed/, 'circlesPx(avatarPx, circles)') },
   { id: 'drag-leaves-measured-width', group: 'typing', what: '修前:標籤欄位在通知裡量完,沒有當場排完版', file: TAG_LIST, red: ['drag-quiet'],
     apply: (s) => replaceOnce(s, /    rows\[0\]\[1\]\.getBoundingClientRect\(\).*\n/, '') },
   { id: 'typing-scroll-lost', group: 'typing', what: '重算寬度時不還原打字中的輸入框捲到哪裡(修前)', file: LAYOUT_BOX, red: ['typing-keeps-caret'],

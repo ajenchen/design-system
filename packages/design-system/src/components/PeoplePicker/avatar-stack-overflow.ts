@@ -187,18 +187,19 @@ const releaseStackClaim = (slot: HTMLElement, wrapper: HTMLElement | null) => {
  * 跟標題、按鈕、另一個多人欄位同一橫排時,先由 `takeShare` 跟同排的分,再決定畫幾顆,外框的寬也由這裡寫。
  *
  * 「這一格的內容寬」扣掉它自己的 padding(編輯態那一格帶焦點框的留位內距)。
+ * 欄位內搜尋時,打的字(`mirror` = 量它多寬的那一格)也佔這一格:依內容寬的連它一起跟同排要寬,要得到就變寬、不收頭像;回傳的寬包含它。
  * 回 0 = 版面還沒好(呼叫端不要拿 0 去算,會鎖進收縮態)。
  */
 export const measureStackAvailablePx = (...args: Parameters<typeof stackPx>): number => keepTyping(() => stackPx(...args))
-function stackPx(slot: HTMLElement, total: number, avatarPx: number): number {
-  const wrapper = hugWrapperOf(slot)
+function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: Element | null): number {
+  const wrapper = hugWrapperOf(slot), typed = mirror ? layoutBorderBox(mirror).width : 0
   if (!wrapper) {
     // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。
     const width = Math.max(0, layoutContentInlineSize(slot)), frame = slot.closest<HTMLElement>('[data-field-mode]')
     if (!frame || inCell(slot)) return width
     setFillFloor(frame, chromePx(frame, slot) + avatarPx)
     // 跟標題、按鈕同排:多用掉空隙就能多露的才用,跟依內容寬同一條(BL-1297)
-    const shown = (availablePx: number) => getAvatarStackVisibleCount({ availablePx, total, avatarPx })
+    const shown = (px: number) => getAvatarStackVisibleCount({ availablePx: px - typed, total, avatarPx })
     const squeezed = width + sparePx(frame), squeeze = canShare(frame) && shown(squeezed) > shown(width)
     slot.style.overflow = squeeze ? 'visible' : ''
     return squeeze ? squeezed : width
@@ -208,13 +209,13 @@ function stackPx(slot: HTMLElement, total: number, avatarPx: number): number {
   if (rowsAround(wrapper)[0].clientWidth <= 0) return 0
   if (total > 1 && canShare(wrapper, 1)) {
     // 欄位完整是前提,不夠的寬由標題讓
-    const chrome = chromePx(wrapper, slot), spare = sparePx(wrapper)
+    const chrome = chromePx(wrapper, slot) + typed, spare = sparePx(wrapper)
     holdWidth(wrapper)
     const share = takeShare(wrapper, () => Array.from({ length: total + 1 }, (_, circles) => withinOwn(wrapper, chrome + circlesPx(avatarPx, circles || 1))), spare, true)
     const circles = Math.min(total, getAvatarStackVisibleCount({ availablePx: share - chrome + spare, total, avatarPx }) + 1)
     holdWidth(wrapper, Math.min(share, chrome + circlesPx(avatarPx, circles)))
     slot.style.overflow = 'visible' // 編輯態那一格原本會裁切:用掉空隙時,最後那顆圓不該被削掉一邊
-    return circlesPx(avatarPx, circles)
+    return circlesPx(avatarPx, circles) + typed
   }
   releaseStackClaim(slot, wrapper)
   return Math.max(0, layoutContentInlineSize(container) - chromePx(wrapper, slot))

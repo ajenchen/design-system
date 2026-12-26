@@ -312,10 +312,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // 這一格的內容寬扣掉它自己的 padding(單行 Tag 列帶焦點框留位內距,combobox.tsx `tagRowFocusRoomClass`)。
       // 欄位內搜尋框(`searchIn='trigger'`)的位先扣掉:頭像不擠到搜尋框身上,打的字看得見(與 Combobox 的 DOM 量測同一支量尺,
       // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變
-      const slotW = tagArea ? measureStackAvailablePx(tagArea, selectedKeys.length, AVATAR_STACK_AVATAR_PX[size]) : (trigger?.clientWidth ?? 0)
+      const mirror = findInlineSearchMirror(tagArea)
+      const slotW = tagArea ? measureStackAvailablePx(tagArea, selectedKeys.length, AVATAR_STACK_AVATAR_PX[size], mirror) : (trigger?.clientWidth ?? 0)
       if (slotW <= 0) return
       // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小
-      const mirror = findInlineSearchMirror(tagArea)
       const available = slotW - (mirror ? layoutBorderBox(mirror).width : 0)
       const visible = getAvatarStackVisibleCount({
         availablePx: available,
