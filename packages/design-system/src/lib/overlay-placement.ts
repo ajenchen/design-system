@@ -127,10 +127,11 @@ export function resolvePlacement(o: Options, reference: OverlayReference, size: 
 }
 
 /**
- * Content 用:回傳要改交給 Radix 的擺法(null = 原樣)與要掛在內容根元素上的 callback ref。
+ * Content 用:回傳展開在 Radix Content 上的那一包(`contentProps`:不必改擺 → 使用端的值原樣;要改 → 判出來的值,左右都放不下時
+ * 掛 `data-side-fallback` = 改到哪一側)與要掛在內容根元素上的 callback ref。`placement` = 判出來的擺法(null = 原樣),給自己組屬性的子選單用。
  * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點),每次重掛都重判一次;值沒變不重繪。
  */
-export function useOverlayPlacement<T extends HTMLElement>(options: Options): { placement: ResolvedOverlayPlacement | null; attach: (node: T | null) => void } {
+export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   const active = options.enabled && (!!options.fieldAlign || mayLeaveSide(options))
   const [placement, setPlacement] = React.useState<ResolvedOverlayPlacement | null>(null)
   const latest = React.useRef({ ...options, active })
@@ -168,5 +169,13 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options): { 
     else evaluate()
   }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, attach, evaluate])
   React.useEffect(() => () => { release.current?.() }, [])
-  return { placement: active ? placement : null, attach }
+  const moved = active ? placement : null
+  return {
+    placement: moved,
+    attach,
+    contentProps: {
+      side: moved?.side ?? side, align: moved?.align ?? align, sideOffset: moved?.sideOffset ?? sideOffset,
+      avoidCollisions, collisionPadding: options.collisionPadding, 'data-side-fallback': moved?.fallbackSide,
+    },
+  }
 }

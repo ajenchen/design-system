@@ -104,7 +104,7 @@ benchmark:
 | `--motion-easing-exit` | `cubic-bezier(0.3,0,1,1)` | 出場(加速) | Material standard-accelerate([來源](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/v0_192/_md-sys-motion.scss#L49-L50)) |
 | `--motion-easing-standard` | `cubic-bezier(0.2,0,0,1)` | 開始與結束都在畫面上的變化(兩頭緩);有哪些見兩段「在畫面上變化」 | Material standard「Easing used for utility focused animations that begin and end on screen.」([來源](https://github.com/material-components/material-components-android/blob/66b0eeb53afeb6025ffbbd37734b08e5bce197ed/docs/theming/Motion.md#L122-L124)) |
 
-**滑入距離與縮放不開 token**(2026-11-15):滑入 8px(`slide-in-from-*-2`)、縮放 95%(`zoom-in-95`)由各浮層的幾何 class 帶,數值照 shadcn([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/popover.tsx#L32))。原本的 `--motion-enter-distance` / `--motion-enter-scale` 沒有任何讀者、改了什麼都不會變,所以退場;不改成讓 7 個浮層讀 token,因為要動 7 個元件的動畫 class,靜態量測又驗不到動畫中間格【AI 推導】。
+**滑入距離與縮放不開 token**(2026-11-15):滑入 8px(`slide-in-from-*-2`)、縮放 95%(`zoom-in-95`)由各浮層的幾何 class 帶(貼在錨點旁的四種輕量浮層共用 `anchored-geometry.ts` 一份),數值照 shadcn([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/popover.tsx#L32))。原本的 `--motion-enter-distance` / `--motion-enter-scale` 沒有任何讀者、改了什麼都不會變,所以退場;不改成讓 7 個浮層讀 token,因為要動 7 個元件的動畫 class,靜態量測又驗不到動畫中間格【AI 推導】。
 
 **幾何原型分層(正當差異,不強行抹平)**:新的浮層看它屬於哪一種,照那一列:
 

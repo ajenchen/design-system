@@ -10,7 +10,7 @@
  *        `collisionPadding = 12`、DropdownMenu 修前的 `align = 'start'`)、沒有預設值的參數(= Radix 預設)都紅;`.Content` 一定要寫出 side / align /
  *        sideOffset / collisionPadding,`.SubContent` 一定要寫出 sideOffset / collisionPadding(修前子選單沒寫 collisionPadding = Radix 預設 0)。
  *        alignOffset 例外:不寫、或寫 0(= 不位移,等同 Radix 預設)都可以。
- *     P2 實作只一份:(a) 每個內容元素的 sideOffset 要讀到 `useOverlayPlacement` 的結果(改擺真的接上),而且檔裡 `useOverlayPlacement(` 呼叫數 = 內容元素數;
+ *     P2 實作只一份:(a) 每個內容元素的 sideOffset 要讀到 `useOverlayPlacement` 的結果(改擺真的接上;展開它的 `contentProps` 也算,P1 改追交進去的參數),而且檔裡 `useOverlayPlacement(` 呼叫數 = 內容元素數;
  *        (b) 擺放算式 sideFallbackPlacement / fieldMenuAlign / anchorAlign / lockedSideOffsets 只准在 `lib/overlay-placement.ts` 呼叫(定義住 overlay-geometry.ts);
  *        (c) 匯入 Radix 錨定浮層套件的 DS 檔只准是本檔 POLICY 列的那幾個,內容元素數照 POLICY(新的錨定浮層要先進本表);
  *        (d) 欄位類選單(SelectMenu / DatePicker / TimePicker)的每一個 `<PopoverContent>` 都包在 `<FieldMenuAlignScope>` 裡(擺放第 2 條「由 DS 判的」)。
@@ -92,6 +92,25 @@ function importsOf(sf) {
     if (clause?.name) target.set(clause.name.text, target === radix ? mod : 'default')
   }
   return { geometry, placement, radix }
+}
+
+/**
+ * 內容元素上 `{...X.contentProps}` 展開的那一包,X = 同檔 `useOverlayPlacement({ … })` 的結果 → 交給它的參數(name → 式子);沒有展開 = null。
+ * 那一包「不必改擺 → 使用端的值原樣」(lib/overlay-placement.ts),所以 P1 追的來源就是交進去的這些參數。
+ */
+function spreadPlacementOptions(el, sf, imports) {
+  for (const a of el.attributes.properties) {
+    if (!ts.isJsxSpreadAttribute(a)) continue
+    const e = unwrap(a.expression)
+    if (!ts.isPropertyAccessExpression(e) || e.name.text !== 'contentProps' || !ts.isIdentifier(unwrap(e.expression))) continue
+    const call = resolveName(unwrap(e.expression), sf)?.initializer
+    const callee = call && ts.isCallExpression(call) ? unwrap(call.expression) : null
+    if (!callee || !ts.isIdentifier(callee) || imports.placement.get(callee.text) !== 'useOverlayPlacement') continue
+    const options = unwrap(call.arguments[0])
+    if (!options || !ts.isObjectLiteralExpression(options)) continue
+    return new Map(options.properties.flatMap((o) => (ts.isShorthandPropertyAssignment(o) ? [[o.name.text, o.name]] : ts.isPropertyAssignment(o) && ts.isIdentifier(o.name) ? [[o.name.text, o.initializer]] : [])))
+  }
+  return null
 }
 
 /** 名字的宣告(由內往外):函式參數的解構 / 函式內的 const / 檔頂層的 const。回 { kind, initializer, node } 或 null */
@@ -255,18 +274,18 @@ export function scanSource(src, rel) {
       contents++
       const sub = short === 'SubContent' || /SubContent$/.test(tag)
       const required = sub ? ['sideOffset', 'collisionPadding'] : ['side', 'align', 'sideOffset', 'collisionPadding']
-      for (const name of required) if (!jsxAttr(el, name)) violations.push({ line: lineOf(sf, el), rule: 'P1', msg: `<${tag}> 沒寫 ${name} —— 交給 Radix 的是它的預設值${name === 'collisionPadding' ? '(0,可以貼死視窗邊)' : ''},不是 overlay-geometry.ts 的值` })
-      for (const name of ATTRS) {
-        const a = jsxAttr(el, name)
-        if (!a) continue
-        const r = sourceOf(attrExpr(a), sf, imports, name)
+      const spread = spreadPlacementOptions(el, sf, imports)
+      for (const name of required) if (!jsxAttr(el, name) && !spread?.has(name)) violations.push({ line: lineOf(sf, el), rule: 'P1', msg: `<${tag}> 沒寫 ${name} —— 交給 Radix 的是它的預設值${name === 'collisionPadding' ? '(0,可以貼死視窗邊)' : ''},不是 overlay-geometry.ts 的值` })
+      for (const name of ATTRS) for (const from of [jsxAttr(el, name) && attrExpr(jsxAttr(el, name)), spread?.get(name)]) {
+        if (!from) continue
+        const r = sourceOf(from, sf, imports, name)
         const lits = name === 'alignOffset' ? r.literals.filter((l) => l.value !== '0') : r.literals
         for (const l of lits) violations.push({ line: lineOf(sf, l.node), rule: 'P1', msg: `<${tag}> 的 ${name} 讀到字面值 ${JSON.stringify(l.value)}(${relDs}:${lineOf(sf, l.node)})—— 只准從 overlay-geometry.ts 的常數 / 函式或 useOverlayPlacement 的結果來` })
         for (const u of r.unknown) violations.push({ line: lineOf(sf, u), rule: 'P1', msg: `<${tag}> 的 ${name} 讀到看不出來源的式子 ${u.getText(sf).slice(0, 60)} —— 只准從 overlay-geometry.ts 的常數 / 函式或 useOverlayPlacement 的結果來` })
         if (name !== 'alignOffset') for (const p of r.passthrough) violations.push({ line: lineOf(sf, p), rule: 'P1', msg: `<${tag}> 的 ${name} 讀到沒有預設值的參數 ${p.getText(sf)} —— 使用端沒傳時交給 Radix 的是它的預設值,預設值要寫 overlay-geometry.ts 的常數` })
       }
       const so = jsxAttr(el, 'sideOffset')
-      if (so && !sourceOf(attrExpr(so), sf, imports, 'sideOffset').placement) violations.push({ line: lineOf(sf, el), rule: 'P2', msg: `<${tag}> 的 sideOffset 沒有讀 useOverlayPlacement 的結果 —— 這一層浮層沒接上擺放判定(左右都放不下不會改擺)` })
+      if (so ? !sourceOf(attrExpr(so), sf, imports, 'sideOffset').placement : !spread) violations.push({ line: lineOf(sf, el), rule: 'P2', msg: `<${tag}> 的 sideOffset 沒有讀 useOverlayPlacement 的結果 —— 這一層浮層沒接上擺放判定(左右都放不下不會改擺)` })
       continue
     }
     // P3:使用處
@@ -400,9 +419,12 @@ function selftest() {
   const reds = [
     ['P1 HoverCard 的 collisionPadding 改回 12(修前)', () => judge({ files, read: real(HC, (s) => mustChange(s, s.replace('collisionPadding = OVERLAY_COLLISION_PADDING', 'collisionPadding = 12'), 'hover-card.tsx collisionPadding 預設')) }), 'P1', HC],
     ["P1 DropdownMenu 的 align 預設改回字面值 'start'(修前)", () => judge({ files, read: real(DD, (s) => mustChange(s, s.replace('align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align', "align = 'start'"), 'dropdown-menu.tsx align 預設')) }), 'P1', DD],
-    ['P1 子選單拿掉 collisionPadding(修前 = Radix 預設 0)', () => judge({ files, read: real(DD, (s) => mustChange(s, s.replace(/\n\s*collisionPadding=\{collisionPadding\}\n(\s*data-side-fallback=\{placement\?\.fallbackSide\}\n\s*\/\/ 錨點失去版面)/, '\n$1').replace(/(\/\/ 碰撞邊距與主選單同一個值[^\n]*\n)\s*collisionPadding=\{collisionPadding\}\n/, '$1'), 'dropdown-menu.tsx SubContent 的 collisionPadding')) }), 'P1', DD],
+    ['P1 子選單拿掉 collisionPadding(修前 = Radix 預設 0)', () => judge({ files, read: real(DD, (s) => mustChange(s, s.replace(/(\/\/ 碰撞邊距與主選單同一個值[^\n]*\n)\s*collisionPadding=\{collisionPadding\}\n/, '$1'), 'dropdown-menu.tsx SubContent 的 collisionPadding')) }), 'P1', DD],
     ['P1 Tooltip 的 side 改成沒有預設值的參數(= Radix 預設)', () => judge({ files, read: real(TT, (s) => mustChange(s, s.replace('side = OVERLAY_PREFERRED_PLACEMENT.tooltip.side, ', 'side, '), 'tooltip.tsx side 預設')) }), 'P1', TT],
-    ['P2 Tooltip 的 sideOffset 不再讀 useOverlayPlacement 的結果(沒接上擺放判定)', () => judge({ files, read: real(TT, (s) => mustChange(s, s.replace('sideOffset={placement?.sideOffset ?? sideOffset}', 'sideOffset={sideOffset}'), 'tooltip.tsx 的 sideOffset')) }), 'P2', TT],
+    ['P2 Tooltip 的 sideOffset 不再讀 useOverlayPlacement 的結果(沒接上擺放判定)', () => judge({ files, read: real(TT, (s) => mustChange(s, s.replace('{...overlayPlacement.contentProps}', 'side={side} align={align} sideOffset={sideOffset} collisionPadding={collisionPadding}'), 'tooltip.tsx 的 contentProps')) }), 'P2', TT],
+    ['P2 Tooltip 展開之後又寫死 sideOffset(蓋掉判定)', () => judge({ files, read: real(TT, (s) => mustChange(s, s.replace('{...overlayPlacement.contentProps}', '{...overlayPlacement.contentProps} sideOffset={sideOffset}'), 'tooltip.tsx 的 contentProps')) }), 'P2', TT],
+    ['P1 HoverCard 沒有展開、也沒寫擺法參數(= Radix 預設)', () => judge({ files, read: real(HC, (s) => mustChange(s, s.replace('{...overlayPlacement.contentProps}', ''), 'hover-card.tsx 的 contentProps')) }), 'P1', HC],
+    ['P1 Popover 交給 useOverlayPlacement 的 side 寫死', () => judge({ files, read: real(POP, (s) => mustChange(s, s.replace('enabled: !coverAnchor, side, align,', "enabled: !coverAnchor, side: 'bottom', align,"), 'popover.tsx 交給 useOverlayPlacement 的 side')) }), 'P1', POP],
     ['P2 HoverCard 多掛一次 useOverlayPlacement(呼叫數 ≠ 內容元素數)', () => judge({ files, read: real(HC, (s) => mustChange(s, s.replace(/(\n(\s*)const overlayPlacement = useOverlayPlacement)/, '\n$2useOverlayPlacement({ enabled: false, side: "top", align: "center", sideOffset: 0, collisionPadding: 0, reference: () => null })$1'), 'hover-card.tsx 的 useOverlayPlacement')) }), 'P2', HC],
     ['P2 Popover 另寫一套左右放不下(直接呼叫 sideFallbackPlacement)', () => judge({ files, read: real(POP, (s) => mustChange(s, s.replace('import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"', 'import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"\nimport { sideFallbackPlacement as fallback2 } from "@/design-system/tokens/elevation/overlay-geometry"\nexport const again = () => fallback2({ anchor: { left: 0, top: 0, width: 1, height: 1 }, size: { width: 1, height: 1 }, viewport: { width: 1, height: 1 }, side: "right", align: "start", sideOffset: 8 })'), 'popover.tsx 的匯入')) }), 'P2', POP],
     ['P2 新檔匯入 Radix 錨定浮層套件(不在 POLICY)', () => judge(withFake('import * as SelectPrimitive from "@radix-ui/react-select"\nexport const X = () => <SelectPrimitive.Content />')), 'P2', FAKE],

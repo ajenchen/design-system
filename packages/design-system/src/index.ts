@@ -975,6 +975,7 @@ export type {
 //   - lib/watch-shift.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/when-laid-out.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/windowed-rows.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - tokens/motion/anchored-geometry.ts(每個出口都標 @internal;subpath 仍有)
 //   - tokens/motion/closed-end-state.ts(每個出口都標 @internal;subpath 仍有)
 
 // ─── Tokens(JS mirrors — token SSOT 程式面)──────────────────────────────

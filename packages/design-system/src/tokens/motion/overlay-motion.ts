@@ -5,7 +5,7 @@
  * 變數綁定 → 7 浮層時長/曲線/無障礙守衛單一 SSOT,改 token 一處傳播全部(M17)。
  *
  * 幾何(fade / zoom / slide 距離方向)per-prototype 各自帶:
- *   - 輕量浮層(Tooltip/Popover/HoverCard/DropdownMenu):fade + 縮到 95% + slide-side-2(8px)
+ *   - 輕量浮層(Tooltip/Popover/HoverCard/DropdownMenu):fade + 縮到 95% + slide-side-2(8px),四支共用 `anchored-geometry.ts`
  *   - 模態面板置中(Dialog/FileViewer):fade + 縮到 95%,**不位移**(2026-09-09 修:shadcn v3 的 slide-center 在 Tailwind v4 下與置中
  *     translate 相加,變成從左上角飛入;canonical 見 dialog.spec.md「動畫」)
  *   - 邊緣抽屜(Sheet):slide-edge(100%),正當地無 zoom;Sheet 的遮罩與 Dialog / FileViewer 的遮罩同樣吃 surfaceMotion

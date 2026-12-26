@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_POSITION_STRATEGY, OVERLAY_PREFERRED_PLACEMENT } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_SKIP_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { anchoredFadeZoom, anchoredSlide } from "@/design-system/tokens/motion/anchored-geometry"
 import { composeRefs, useComposedRefs } from "@/design-system/lib/compose-refs"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { hideFromRadixOpen, matchesFocusVisible, isMarkedFocusWithin } from "@/design-system/lib/radix-open-guard"
@@ -602,7 +603,6 @@ const TooltipContentImpl = React.forwardRef<
     reference: () => placementReferenceOf(registry, "tooltip"),
   })
   const attachPlacement = overlayPlacement.attach
-  const placement = overlayPlacement.placement
   const releaseScrollRef = React.useRef<(() => void) | null>(null)
   const contentRef = React.useCallback((node: HTMLDivElement | null) => {
     contentNodeRef.current = node
@@ -623,13 +623,8 @@ const TooltipContentImpl = React.forwardRef<
     <TooltipPrimitive.Content
       updatePositionStrategy={OVERLAY_POSITION_STRATEGY}
       ref={contentRef}
-      // 不必改擺 → 使用端的值原樣;左右都放不下 → useOverlayPlacement 判的值,內容掛 data-side-fallback = 改到哪一側
-      side={placement?.side ?? side}
-      align={placement?.align ?? align}
-      sideOffset={placement?.sideOffset ?? sideOffset}
-      avoidCollisions={avoidCollisions}
-      collisionPadding={collisionPadding}
-      data-side-fallback={placement?.fallbackSide}
+      // side / align / sideOffset / 碰撞與 data-side-fallback:不必改擺 → 使用端的值原樣;要改 → DS 判的值(lib/overlay-placement.ts)
+      {...overlayPlacement.contentProps}
       // 錨點失去版面(被 display:none 藏起來 / 卸載 / 回收)時不畫:否則 Radix 拿 0×0 量測值把它定位到視窗左上角
       // (0, sideOffset),關閉動畫還會讓它在那裡閃一下(2026-09-16 user 回報);詳 overlay-geometry.ts
       hideWhenDetached={hideWhenDetached}
@@ -667,8 +662,8 @@ const TooltipContentImpl = React.forwardRef<
         // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何。
         // 進場幾何用「不是 closed」當打開判準:Radix Tooltip 打開時是 delayed-open / instant-open,從來不是 open
         // (2026-10-13 前寫 data-[state=open],進場動畫一次都沒播過;判準的住所 = overlay-motion.ts 檔頭)
-        "not-data-[state=closed]:fade-in-0 not-data-[state=closed]:zoom-in-95 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
-        "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        anchoredFadeZoom,
+        anchoredSlide,
         "origin-[var(--radix-tooltip-content-transform-origin)]",
         // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
         ANCHOR_VISIBILITY_CLASS,

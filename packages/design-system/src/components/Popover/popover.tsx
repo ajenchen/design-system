@@ -12,6 +12,7 @@ import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncate
 import { Button } from "@/design-system/components/Button/button"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_POSITION_STRATEGY, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_COVER_PLACEMENT, OVERLAY_PREFERRED_PLACEMENT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { anchoredFadeZoom, anchoredSlide } from "@/design-system/tokens/motion/anchored-geometry"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
 import { isHandingBackToastFocus } from "@/design-system/lib/toast-focus"
@@ -338,7 +339,7 @@ const POPOVER_SURFACE_CLASS = [
   "flex flex-col overflow-hidden min-h-0",
   overlayMotion,
   // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何
-  "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0 data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
+  anchoredFadeZoom,
 ]
 
 /**
@@ -419,7 +420,6 @@ const PopoverContent = React.forwardRef<
     reference: () => placementReferenceOf(anchorRegistry, "popover"),
   })
   const attachSideFallback = overlayPlacement.attach
-  const placement = overlayPlacement.placement
   const innerRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
     attachExitFocus(node)
@@ -453,13 +453,8 @@ const PopoverContent = React.forwardRef<
         <PopoverPrimitive.Content
           updatePositionStrategy={coverAnchor ? 'optimized' : OVERLAY_POSITION_STRATEGY}
           ref={composedRef}
-          // 不必改擺 → consumer 傳的值原樣;左右都放不下 / 欄位類選單 → 改交 useOverlayPlacement 判的值,左右都放不下時內容掛 data-side-fallback = 改到哪一側
-          side={placement?.side ?? side}
-          align={placement?.align ?? align}
-          sideOffset={placement?.sideOffset ?? sideOffset}
-          avoidCollisions={avoidCollisions}
-          collisionPadding={collisionPadding}
-          data-side-fallback={placement?.fallbackSide}
+          // side / align / sideOffset / 碰撞與 data-side-fallback:不必改擺 → 使用端的值原樣;要改 → DS 判的值(lib/overlay-placement.ts)
+          {...overlayPlacement.contentProps}
           // 錨點失去版面時不畫(同 Tooltip;詳 tokens/elevation/overlay-geometry.ts)
           hideWhenDetached={hideWhenDetached}
           // 控制項大小跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;lib/overlay-density.tsx):
@@ -483,7 +478,7 @@ const PopoverContent = React.forwardRef<
             // 蓋在錨點上:沒有「從哪一側滑進來」,從自己的中心(= 錨點中心)縮放展開
             coverAnchor
               ? "origin-center"
-              : ["data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+              : [anchoredSlide,
                 "origin-[var(--radix-popover-content-transform-origin)]"],
             // 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts)
             ANCHOR_VISIBILITY_CLASS,
