@@ -6600,7 +6600,7 @@ const edge = root.getBoundingClientRect().bottom
 
   // 父層是一般區塊、高由表格撐著、只有 max-height(60vh):CSS 分不出來,由程式量。量的必須是「最多給多高」,不是「現在多高」,
   // 不然列變多、視窗放大都長不回來;有分頁列時要塞進父層的是外面那一層。範例沒有這種父層,直接從原始碼打包一頁量。
-  // 兩個弄壞的對照:量父層現在的高(列變多、視窗來回要紅)、外面那一層不寫上限(兩種分頁要紅);其餘照樣綠。
+  // 三個弄壞的對照:量父層現在的高(列變多、視窗與外面來回要紅)、外面那一層不寫上限(兩種分頁要紅)、外框不是直排時不壓裡面那一層;其餘照樣綠。
   const FILL_PAGE = `
     import * as React from 'react'; import { createRoot } from 'react-dom/client'
     import { DataTable } from './components/DataTable/data-table'; import { TooltipProvider } from './components/Tooltip/tooltip'
@@ -6608,16 +6608,17 @@ const edge = root.getBoundingClientRect().bottom
     const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i), name: '棉質上衣 ' + i, stock: 40 + i }))
     function App() {
       const [s, set] = React.useState({ n: 4, paged: false, fixed: false }); window.__set = set
-      return <div style={{ height: s.outside }}><div data-parent="" style={{ width: 700, ...(s.fixed ? { height: 500 } : { maxHeight: s.outside ? '100%' : '60vh' }) }}>
+      return <div style={{ height: s.outside }}><div data-parent="" style={{ width: 700, ...(s.fixed ? { height: 500 } : { maxHeight: s.outside ? '100%' : '60vh' }), ...(s.column && { display: 'flex', flexDirection: 'column' }) }}>
         {s.fixed && <div style={{ height: 60 }}>工具列</div>}
-        <DataTable columns={COLS} data={rows(s.n)} maxHeight="100%" getRowId={(r) => r.id} aria-label="庫存" pagination={s.paged || undefined} />
+        <DataTable className={s.cls} columns={COLS} data={rows(s.n)} maxHeight="100%" getRowId={(r) => r.id} aria-label="庫存" pagination={s.paged || undefined} />
       </div></div>
     }
     createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)`
   const FILL_BREAKS = [
     ['正式', null, []],
-    ['對照:量父層現在的高', (src) => replaceOnce(src, /box\.style\.paddingBottom = '99999px'/, ''), ['列由 4 筆變 60 筆', '視窗 900 → 400 → 900', '上限 100%:列變多、外面 500 → 220 → 500']],
+    ['對照:量父層現在的高', (src) => replaceOnce(src, /if \(!fixed\) box\.style\.paddingBottom = '99999px'/, ''), ['列由 4 筆變 60 筆', '視窗 900 → 400 → 900', '上限 100%:列變多、外面 500 → 220 → 500']],
     ['對照:外面那一層不寫上限', (src) => replaceOnce(src, /;\(paged \?\? body\)\.style\.maxHeight = /, ';body.style.maxHeight = '), ['分頁列出現', '固定高 + 工具列 + 分頁']],
+    ['對照:外框不是直排時不壓裡面那一層', (src) => replaceOnce(src, /getComputedStyle\(table\)\.display !== 'flex'/, 'false'), ['外框寫 hidden md:block']],
   ]
   const fillCss = await compileDsCss({ root: REPO_ROOT, extraSources: [FILL_PAGE] })
   const viewBefore = page.viewportSize()
@@ -6641,6 +6642,12 @@ const edge = root.getBoundingClientRect().bottom
     const outside = [await ask({ n: 4, paged: false, fixed: false, outside: 500 })]; const roomy = await tab.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); return box.scrollHeight - box.clientHeight })
     for (const height of [500, 220, 500]) outside.push(await ask({ n: 60, paged: false, fixed: false, outside: height }))
     got['上限 100%:列變多、外面 500 → 220 → 500'] = [roomy <= 0 && outside.slice(1).every((r, i) => fits(r, [500, 220, 500][i])), [roomy, ...outside]]
+    // 產品改了外框的 display(手機藏、桌面顯示):外框不是直排了,捲動盒照樣不畫到外框外、4 筆變 60 筆照樣長
+    const loose = []; for (const more of [{ column: true, paged: false }, { column: false, paged: true }]) for (const n of [4, 60]) {
+      await ask({ n, fixed: true, cls: 'hidden md:block', ...more })
+      loose.push(await tab.evaluate(() => { const [table, box] = ['[data-data-table-outer]', '[data-datatable-hscroll]'].map((s) => document.querySelector(s).getBoundingClientRect()); return [table.height, box.bottom - table.bottom].map((v) => Math.round(v * 10) / 10) }))
+    }
+    got['外框寫 hidden md:block'] = [loose.every(([, over]) => over <= 0.5) && loose[1][0] === 440 && loose[3][0] > loose[2][0], loose]
     if (!breakIt) for (const [name, [ok, seen]] of Object.entries(got)) rec(`一般區塊的父層 ${name}:填滿、不超出父層`, ok, JSON.stringify(seen))
     else rec(`一般區塊的父層 ${who} → 只紅「${mustFail.join('」「')}」`, Object.entries(got).every(([name, [ok]]) => ok !== mustFail.includes(name)), JSON.stringify(got))
   }
