@@ -910,6 +910,7 @@ export type {
 //   - patterns/element-anatomy:useRowEndTall
 //   - patterns/header-canonical:ChromeHeaderDefaultRoleContext
 //   - patterns/header-canonical:HeaderSizeRegion
+//   - tokens/elevation/overlay-geometry.ts:OVERLAY_AVAILABLE_HEIGHT_VAR(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_COVER_PLACEMENT(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POINTER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:OVERLAY_POSITION_STRATEGY(subpath 仍有)

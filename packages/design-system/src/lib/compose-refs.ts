@@ -12,7 +12,10 @@
  */
 
 import type * as React from 'react'
+import * as Radix from '@radix-ui/react-compose-refs'
 
-export { composeRefs, useComposedRefs } from '@radix-ui/react-compose-refs'
+// 用常數接出來、不直接轉出口:產生根入口的工具不跟外部套件的轉出口
+export const composeRefs = Radix.composeRefs
+export const useComposedRefs = Radix.useComposedRefs
 
 export type ComposableRef<T> = React.Ref<T> | ((node: T | null) => void) | undefined
