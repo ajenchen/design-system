@@ -8235,9 +8235,9 @@ function DataTableInner<TData extends RowData>(
   // isFillHeight 並用:外層接管高度(h-full min-h-0),tableContent 的 maxHeight cap 在內層照常生效
   // 有分頁的表一直留著這一層,不看分頁列此刻在不在(沒有資料、載入中時不畫):時有時無的話,資料晚到、篩到 0 筆那一刻整張表連根節點一起重掛,
   // 焦點掉了,盯著根節點的那幾支也還盯著舊的(BL-1347)。它一直是真的盒子,外面用 margin 排的間距才有效(`contents` 沒有盒子);
-  // 分頁列不在時用單格的格線、可以縮到 0,裡面的表格照樣被外面拉滿、壓矮,畫面跟沒有這一層一樣;`data-dt-solo` = 這一層只包著表格,量撐滿高度時跳過它
+  // 分頁列不在時是一般區塊,產品寫在表格上的上下外距照樣跟外層的合併(BL-1370),表格撐滿它(data-table.css);`data-dt-solo` = 這一層只包著表格,量撐滿高度時跳過它
   const composedContent = paginationEnabled ? (
-    <div data-dt-solo={paginationBar ? undefined : ''} className={cn(paginationBar ? 'flex flex-col gap-[var(--layout-space-tight)]' : 'grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] min-w-0 min-h-0', isFillHeight && (paginationBar ? 'h-full min-h-0' : 'max-h-full'), fillsFieldControl && 'w-full')}>
+    <div data-dt-solo={paginationBar ? undefined : ''} className={cn(paginationBar ? 'flex flex-col gap-[var(--layout-space-tight)]' : 'min-w-0 min-h-0', isFillHeight && (paginationBar ? 'h-full min-h-0' : 'max-h-full'), fillsFieldControl && 'w-full')}>
       {tableContent}
       {paginationBar}
     </div>

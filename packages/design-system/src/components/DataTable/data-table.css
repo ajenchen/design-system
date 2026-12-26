@@ -744,3 +744,11 @@
 [data-dt-select-first] [data-bool-stretch]::before {
   display: none;
 }
+
+/* 分頁列不在時,外面那一層只包著表格(data-table.tsx composedContent):外面把它拉滿、壓矮,表格跟著。
+   三句由舊到新,瀏覽器用它認得的最後一句;都不認得時停在 100%(只有表格自己又寫上下外距時會多算那一段;BL-1370)。 */
+[data-dt-solo] > * {
+  height: 100%;
+  height: -webkit-fill-available;
+  height: stretch;
+}
