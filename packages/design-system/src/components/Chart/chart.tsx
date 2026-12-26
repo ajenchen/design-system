@@ -502,7 +502,9 @@ export interface ChartLabelListProps extends RechartsPrimitive.LabelListProps {}
  * 長條、扇形、漏斗上的資料標籤。用法同 Recharts 的 `LabelList`,差別只在沒給 `fill` 時的字色:
  * 站在色塊上 → 跟那個色塊配對的字色(同主要按鈕的白字;黃色用深字);在旁邊 → 主要文字色。自己給了 `fill` 或 `content` 就照自己的。
  *
- * 在色塊上還是旁邊由 Recharts 判(看 `position`),不另寫一份。它一次只肯說一件事,所以排兩份:
+ * 在色塊上還是旁邊由 Recharts 判(看 `position`)。它只漏一種:`<Bar>` 沒寫 `fill`、逐條用 `<Cell fill>` 換色時,它看 `<Bar>` 自己與資料列的顏色,
+ * 當成空心、不給字色(3.11.3 `cartesian/Bar.js` `getShapeColors`)→ 只有這時自己看位置,名單同它的 `absolutePositions`,對不上檢查會紅。
+ * 折線、面積、雷達、散佈交過來的那一筆沒有顏色,不會走到。它一次只肯說一件事,所以排兩份:
  * 第一份帶 `halo`,拿到每一筆色塊的顏色、不畫東西;第二份拿到在不在色塊上,畫字。長條用 `<Cell>` 或資料列的 `fill` 換色時,
  * `halo` 給的仍是系列色,那一筆自己的顏色在 `valueAccessor` 收到的那一筆裡 → 有就先用它。
  * 主題只包這一層:包到整張圖,座標軸與格線的預設值會一起不見。
@@ -530,13 +532,12 @@ function ChartLabelList(props: ChartLabelListProps) {
       />
       <RechartsPrimitive.LabelList
         {...props}
-        content={(label: RechartsPrimitive.LabelProps) => (
-          <RechartsPrimitive.Label
-            {...label}
-            content={undefined}
-            fill={label.fill === ON_SHAPE ? onFillColor(shapeColors.get(label.index), config) : 'var(--foreground)'}
-          />
-        )}
+        content={(label: RechartsPrimitive.LabelProps) => {
+          const shape = shapeColors.get(label.index)
+          // Recharts 沒給字色、那一條卻有自己的顏色 = `<Bar>` 沒寫 `fill`、逐條用 `<Cell>` 換色(上方說明):`top`／`left`／`right`／`bottom` 與 `{ x, y }`(轉成字串是 `[object Object]`)在旁邊,其餘都在長條裡。空心的不算色塊
+          const onShape = shape && !/^(none|transparent)$/.test(shape) && (label.fill ?? (/^[tlrb[]/.test(`${label.position}`) ? '' : ON_SHAPE)) === ON_SHAPE
+          return <RechartsPrimitive.Label {...label} content={undefined} fill={onShape ? onFillColor(shape, config) : 'var(--foreground)'} />
+        }}
       />
     </RechartsPrimitive.RechartsThemeProvider>
   )

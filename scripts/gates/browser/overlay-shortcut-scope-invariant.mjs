@@ -133,6 +133,9 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-own-height': () => <>{BOX_LAYOUTS.flatMap((layout) => [inRatio(1, layout, { className: 'h-[200px]' }, layout + 'h'), inRatio(1, layout, { style: { height: 200 } }, layout + 's'), inRatio(1, layout, { className: 'max-h-[200px]' }, layout + 'm')])}</>,
   'chart-axis-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', { fill: 'rgb(200, 0, 0)' }], ['產品用 style 給色', 'light', { style: { fill: 'rgb(200, 0, 0)' } }], ['產品給軸 stroke', 'light', undefined, 'rgb(200, 0, 0)']].map(([cell, theme, tick, stroke]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" tick={tick} stroke={stroke} /><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer></div>)}<div data-cell="半徑刻度"><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div><div data-cell="產品用 style 給半徑刻度色"><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis tick={{ style: { fill: 'rgb(200, 0, 0)' } }} /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div></div>,
   'chart-label-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', 'rgb(200, 0, 0)']].map(([cell, theme, fill]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" label={{ value: '月份', position: 'insideBottom', ...(fill && { fill }) }} /><ReferenceLine y={1} label={{ value: '目標', ...(fill && { fill }) }} /><Bar dataKey="amount" isAnimationActive={false}><LabelList dataKey="amount" fill="rgb(1, 2, 3)" /></Bar></BarChart></ChartContainer><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarAngleAxis dataKey="month" tick={fill && { fill }} /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div>)}</div>,
+  // 逐條用 Cell 換色(第三條空心),<Bar> 有給、沒給 fill 各一張,每一種位置都畫
+  'chart-label-cell': () => <div style={{ width: 300 }}><span data-fg className="text-foreground">字</span><span data-light className="text-on-emphasis">字</span><span data-dark className="text-on-emphasis-dark">字</span>
+    {[undefined, 'inside', 'center', 'middle', 'insideTop', 'insideBottom', 'insideLeft', 'insideRight', 'centerTop', 'centerBottom', 'outside', 'end', 'top', 'bottom', 'left', 'right', { x: 5, y: 5 }].map((position: any, i) => [true, false].map((given) => <div key={i + String(given)} data-pos={typeof position === 'object' ? '{x,y}' : String(position)} data-given={String(given)}><ChartContainer config={{ v: { color: 'var(--chart-1)' } }}><BarChart data={['1', '2', '3'].map((name) => ({ name, value: 40 }))}><Bar dataKey="value" {...(given && { fill: 'var(--color-v)' })} isAnimationActive={false}>{['var(--chart-1)', 'var(--chart-4)', 'none'].map((fill) => <Cell key={fill} fill={fill} />)}<ChartLabelList dataKey="name" position={position} /></Bar></BarChart></ChartContainer></div>))}</div>,
   'chart-data-label': () => {
     const five = [1, 2, 3, 4, 5].map((n) => ({ name: String(n), value: 40 + n * 8, fill: 'var(--chart-' + n + ')' }))
     const box = (cell: string, on: string, chart: any) => <div data-cell={cell} data-on={on}><span data-fg className="text-foreground">字</span><span data-light className="text-on-emphasis">字</span><span data-dark className="text-on-emphasis-dark">字</span><ChartContainer config={{ a: { color: 'var(--chart-1)' }, b: { color: 'var(--chart-4)' } }}>{chart}</ChartContainer></div>
@@ -462,6 +465,16 @@ const MEDIA_ROWS = [
     }))
     const bad = cells.filter((c) => c.titles.length !== 2 || c.angles.length === 0 || [...c.titles, ...c.angles].some((v) => v !== c.want))
     return [cells.length === 3 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」標題與參考線 ${c.titles.join('、') || '找不到'},外圈 ${c.angles.join('、') || '找不到'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
+  } },
+  { id: 'chart-label-cell', group: 'chart-label-cell', show: 'chart-label-cell', what: '長條逐條用 Cell 換色:<Bar> 沒給 fill 時,每一種位置的字色都跟有給時一樣;裡面 = 藍白字、黃深字,四邊與指定座標 = 主要文字色,空心的那一條一律主要文字色(BL-1344)', run: async ({ page }) => {
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-pos]')].every((el) => el.querySelectorAll('.recharts-label-list text').length === 3), null, { timeout: 10000 })
+    const got = await page.evaluate(() => {
+      const color = (s) => getComputedStyle(document.querySelector(s)).color, name = { [color('[data-fg]')]: '一般', [color('[data-light]')]: '白', [color('[data-dark]')]: '深' }, out = {}
+      for (const el of document.querySelectorAll('[data-pos]')) (out[el.dataset.pos] ??= {})[el.dataset.given] = ['1', '2', '3'].map((n) => { const t = [...el.querySelectorAll('.recharts-label-list text')].find((x) => x.textContent === n); return name[getComputedStyle(t).fill] ?? getComputedStyle(t).fill }).join('')
+      return out
+    })
+    const wrong = Object.entries(got).filter(([at, g]) => g.true !== g.false || g.false !== (['top', 'bottom', 'left', 'right', '{x,y}'].includes(at) ? '一般一般一般' : '白深一般'))
+    return [wrong.length === 0 && Object.keys(got).length === 17, wrong.length ? wrong.map(([at, g]) => `${at}:有給 ${g.true}、沒給 ${g.false}`).join(';') : '17 種位置都對']
   } },
   { id: 'chart-data-label', group: 'chart-data-label', show: 'chart-data-label', what: '資料標籤:站在色塊上 → 白字、黃色用深字;在旁邊 → 主要文字色;產品自己給色就照產品的', run: async ({ page }) => {
     const cells = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => {
@@ -998,7 +1011,13 @@ const MEDIA_MUTANTS = [
   { id: 'chart-label-package-grey', group: 'chart-axis', what: '軸標題、參考線、雷達外圈的字留著套件自己的灰(修前)', file: CHART, red: ['chart-label-text'],
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_.recharts-label>tspan]:!fill-[#808080] [&_.recharts-polar-angle-axis-tick-value>tspan]:!fill-[#808080]') },
   { id: 'chart-data-label-one-color', group: 'chart-data-label', what: '資料標籤不分在不在色塊上,一律主要文字色', file: CHART, red: ['chart-data-label'],
-    apply: (s) => replaceOnce(s, /label\.fill === ON_SHAPE \? /, 'false ? ') },
+    apply: (s) => replaceOnce(s, /onShape \? /, 'false ? ') },
+  { id: 'chart-label-cell-unseen', group: 'chart-label-cell', what: '<Bar> 沒給 fill 時不認 Cell 的顏色(修前)', file: CHART, red: ['chart-label-cell'],
+    apply: (s) => replaceOnce(s, /\(label\.fill \?\? \([^\n]*\)\) === ON_SHAPE/, 'label.fill === ON_SHAPE') },
+  { id: 'chart-label-cell-beside', group: 'chart-label-cell', what: '不看位置,放在長條旁邊的字也配色塊', file: CHART, red: ['chart-label-cell'],
+    apply: (s) => replaceOnce(s, /\/\^\[tlrb\[\]\/\.test\([^)]*\)/, 'false') },
+  { id: 'chart-label-cell-hollow', group: 'chart-label-cell', what: '空心的長條上也寫白字(修前)', file: CHART, red: ['chart-label-cell'],
+    apply: (s) => replaceOnce(s, / && !\/\^\(none\|transparent\)\$\/\.test\(shape\)/, '') },
   { id: 'chart-data-label-yellow-white', group: 'chart-data-label', what: '黃色長條上也用白字', file: CHART, red: ['chart-data-label'],
     apply: (s) => replaceOnce(s, /'chart-4': 'yellow'/, "'chart-4': 'blue'") },
   { id: 'chart-data-label-series-color', group: 'chart-data-label', what: '逐條換色時字仍配系列色', file: CHART, red: ['chart-data-label'],
