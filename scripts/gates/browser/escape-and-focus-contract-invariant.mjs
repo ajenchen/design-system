@@ -1823,8 +1823,8 @@ const MUTANTS = [
     id: 'virtual-scroll-not-followed',
     what: 'virtualScroll:捲動時不補畫(捲到哪裡都是空白)',
     file: 'lib/windowed-rows.tsx',
-    // 捲到中間是空白 → 沒有「看到的第一筆」可以留,連帶紅 V-virtual-place
-    expectRed: ['V-virtual-scroll', 'V-virtual-place'],
+    // 看到的是哪幾筆是捲動時記的:不聽捲動就記不到,資料變動後補不回去,連帶紅 V-virtual-place、V-virtual-moved、V-virtual-grown
+    expectRed: ['V-virtual-scroll', 'V-virtual-place', 'V-virtual-moved', 'V-virtual-grown'],
     apply: (src) => replaceOnce(src, /viewport\.addEventListener\('scroll', onScroll, \{ passive: true \}\)/, 'void onScroll'),
   },
   {
