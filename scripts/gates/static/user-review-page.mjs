@@ -2305,6 +2305,7 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
     if (none) problems.push(`「${c.id}」${none}`)
   }
   for (const c of [...asked, ...all, ...fyiSpec]) if (c.against && !(String(c.against.label ?? '').trim() && /^[0-9a-f]{7,40}$/.test(c.against.commit ?? ''))) problems.push(`「${c.id}」的 against 要有 label(跟哪一份比,一句白話)與 commit(拍那張圖的提交)`)
+  for (const c of [...asked, ...all, ...fyiSpec]) if (c.against && (c.shots ?? []).some((s) => String(s.beforeLabel ?? '').includes('上一版'))) problems.push(`「${c.id}」寫了 against(不是上一版),左邊圖的標籤 beforeLabel 又寫「上一版」—— 兩句對不上,拿掉 beforeLabel 就會照 against 寫`)
   if (choicesOnly) problems.push(...[...asked, ...fyiSpec].filter((c) => c.against).map((c) => `「${c.id}」選擇題的頁不用 against:左邊寫的是「現在」,不說是上一版`))
   const decisions = asked.map((d) => place(d))
   const fyi = fyiSpec.map((c) => place(c))
@@ -3562,6 +3563,9 @@ function selftest() {
     const other = make({ against }, midway)
     eq(check(other), [], '寫明跟哪一份比、圖也是那一份 → 綠')
     eq([other.html.includes('改之前(這一版開發途中的畫面'), other.html.includes('改之前(上一版)'), other.html.includes('不是上一版。</p>'), other.html.includes('那張卡片上會寫明'), make().html.includes('那張卡片上會寫明')], [true, false, true, true, false], '卡片、圖的標籤與頁首都照寫;沒有這種卡片時頁首不變')
+    const labelled = (beforeLabel) => make({ against, shots: [{ ...good.shots[0], beforeLabel }] }, midway)
+    red(labelled('改之前(上一版)'), '兩句對不上', '寫了 against、圖的標籤又自己寫上一版 → 紅')
+    eq(check(labelled('改之前(開發途中)')), [], '標籤自己寫、沒說是上一版 → 綠')
     // 沒有左邊的圖:有開發途中的操作紀錄 → 同一條規則;什麼都沒有 → 不准寫(頁上會照印「不是上一版」,沒東西可核對)
     const rightOnly = { shots: [{ story: S, after: 'b.png', caption: '同一個範例' }] }
     const midwayRun = { recs: { 'old-run': { at: 'earlier', commit: 'd'.repeat(40) } } }
