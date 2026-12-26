@@ -40,11 +40,13 @@
  *       整串在同一個工作裡送完,React 一定還沒畫,快慢機器同一個順序。修前建置 P7 必紅
  *   P8  滑鼠停在把手上捲表格 → 再移到別列 → 只有那一列一顆把手。把手收起 = 滑鼠離開把手 → 重設監聽時若把排著的補量丟掉,
  *       舊把手就再也沒人收(平常速度 24 次 9 次;0.1.0-beta.167 停在把手上捲不動表格,碰不到)。修前建置 P8 必紅
+ *   P9  捲動與滑鼠移動落在同一個工作裡(收起來、馬上又放開)→ 把手還在、可以點,在同一列再動也在。收起是直接改 DOM,放開太快時 React
+ *       前後算出來的值一樣、不寫回去,把手就停在看不見,離開那一列再回來才有。修前建置 P9 必紅(5 次 5 次;0.1.0-beta.167 也是)
  *   P11 停在列上一次捲很多、整批列換掉,指標不動 → 沒有把手;指標再動 → 底下那一列的把手出來。舊列全部卸下的那一刻若把「正在捲」清掉,
  *       新的一列就冒出把手(真滾輪捲 700–900px 會碰到)。修前建置 P11 必紅
  *   P12 停在列上用真滾輪一次捲 300 / 486 / 600px,指標不動 → 沒有把手。瀏覽器先補發滑鼠事件(列先熄)、再送捲動事件;只在「捲動那一刻有列亮著」
  *       才收的話會漏(把「一捲就收」改回只認亮著的列實跑:三種距離至少紅一種)
- * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 必須紅(儀器先證明會紅);P11 / P12 捲完那一刻舊列都卸下、沒有把手可以強制,對照 = 修前建置與改壞的建置(見各條),這一車道照判綠;
+ * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 必須紅(儀器先證明會紅);P11 / P12 捲完那一刻舊列都卸下、沒有把手可以強制,對照 = 修前建置與改壞的建置(見各條),這一車道照判綠;P9 量的是「把手在」,強制顯示弄不紅,對照組把把手壓成看不見。
  *   node scripts/gates/browser/data-table-handle-clip-invariant.mjs [--static=<dir>] [--selftest]
  *
  * 開 story(2026-09-25 起)走 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):Storybook 回報渲染完成(含 play)
@@ -304,6 +306,27 @@ createRoot(document.getElementById('root')).render(<App />)
   if (!onGrip || scrolled8 <= 0) check('P8:儀器', false, `INSTRUMENT-FAIL 滑鼠在把手上 = ${onGrip}、表格捲了 ${scrolled8}px(兩件都要成立)`)
   expect('P8 滑鼠停在把手上捲表格、再移到別列 → 只有那一列有把手', hs.length === 1 && Math.abs(hs[0].cy - next8.cy) <= 1, true, JSON.stringify({ hs, next: next8.cy }))
 
+  // ── P9 捲動與滑鼠移動落在同一個工作裡 ──
+  await reopen()
+  g = await geometry()
+  const r9 = fullyVisibleRow(g, 1)
+  const at9 = () => page.evaluate(({ sel, y }) => {
+    const hit = [...document.querySelectorAll(sel)].filter((b) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b); return Math.abs((r.top + r.bottom) / 2 - y) <= 1 && Number(s.opacity) === 1 && s.pointerEvents !== 'none' })
+    return hit.length
+  }, { sel: handleSel, y: r9.cy })
+  await page.mouse.move(r9.x, r9.cy); await untilSettled(page)
+  if (await at9() !== 1) check('P9:儀器', false, 'INSTRUMENT-FAIL 滑到列上沒有把手,量不到「收起後回不回來」')
+  await page.evaluate(({ x, y }) => {
+    document.querySelector('[data-datatable-hscroll]').dispatchEvent(new Event('scroll'))
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: x + 2, clientY: y }))
+  }, { x: r9.x, y: r9.cy })
+  if (SELFTEST) await page.addStyleTag({ content: '[data-row-drag-handle]{opacity:0!important}' })
+  await untilSettled(page)
+  const back9 = await at9()
+  await page.mouse.move(r9.x + 6, r9.cy); await untilSettled(page)
+  const again9 = await at9()
+  expect('P9 捲完在同一個工作裡就動滑鼠 → 把手還在、同一列再動也在', back9 === 1 && again9 === 1, true, JSON.stringify({ back9, again9 }))
+
   // ── P11 / P12 一次捲很多,指標不動(200 列、每一列都有把手的那一則)──
   for (const [name, by, wheel] of [['P11 整批列換掉', 3000, false], ['P12 真滾輪一次捲 300px', 300, true], ['P12 真滾輪一次捲 486px', 486, true], ['P12 真滾輪一次捲 600px', 600, true]]) {
     await page.mouse.move(1, 1)
@@ -338,5 +361,5 @@ if (instrumentFailure) {
   process.exit(1)
 }
 if (fail) printNotFound()
-console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 / P7 / P8 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
+console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 / P7 / P8 / P9 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
 process.exit(fail ? 1 : 0)

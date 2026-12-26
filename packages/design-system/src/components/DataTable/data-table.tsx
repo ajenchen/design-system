@@ -1814,8 +1814,8 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   const overlayHost = React.useContext(DataTableOverlayHostCtx)
   const [rowEl, setRowEl] = React.useState<HTMLDivElement | null>(null)
   const [portalTarget, setPortalTarget] = React.useState<HTMLElement | null>(null)
-  // fits = 24px 把手整顆落在所屬 body 面板的可視帶(client box,不含水平捲軸)內;放不下就不顯示(見 update())
-  const [pos, setPos] = React.useState<{ top: number; left: number; rowHovered: boolean; fits: boolean } | null>(null)
+  // fits = 24px 把手整顆落在所屬 body 面板的可視帶(client box,不含水平捲軸)內;放不下就不顯示(見 update())。座標只記在 positionRef(排 pos 之前一定先寫好)
+  const [pos, setPos] = React.useState<{ rowHovered: boolean; fits: boolean } | null>(null)
   // Portal 逃逸 row DOM → cursor 移到 button 上時 row mouseleave → button hide → cycle flicker(2026-05-05)。
   // Fix:button 自帶 hover state,visibility = rowHovered || buttonHovered || isDragging。
   const [buttonHovered, setButtonHovered] = React.useState(false)
@@ -1869,8 +1869,14 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
     if (!probe) return
     originRef.current = originFromProbe(probe)
   }, [])
+  // 這一次畫面要的 opacity / pointerEvents(下方 render 寫入)。捲動時收起是直接改 DOM,React 不知道;同一個工作裡又放開的話,
+  // 前後兩次算出來的值一樣、React 就不寫回去,把手停在看不見。所以每次畫完照這一份寫一次;還閂著就不寫(直接改的那一份才是對的)
+  const paintRef = React.useRef<Pick<React.CSSProperties, 'opacity' | 'pointerEvents'>>({})
   // A render caused by hover/DnD must not restore an earlier scroll position.
-  React.useLayoutEffect(syncHandlePosition)
+  React.useLayoutEffect(() => {
+    syncHandlePosition()
+    if (handleRef.current && !rowDragScrollLatch.active) Object.assign(handleRef.current.style, paintRef.current)
+  })
 
   // Anchor span ref callback finds the parent row element(自身位置 = row 內部,parentElement = row div)。
   // 用 useState 觸發 effect re-run(child ref callback 會 fire 在 commit phase,early enough for layout effect)
@@ -1928,7 +1934,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
       // Position belongs to the scroll event, not to a later React render/rAF.
       // React still owns reveal/fade state and the original Button styling.
       syncHandlePosition()
-      setPos((prev) => prev && prev.rowHovered === rowHovered && prev.fits === fits ? prev : { top, left, rowHovered, fits })
+      setPos((prev) => prev && prev.rowHovered === rowHovered && prev.fits === fits ? prev : { rowHovered, fits })
     }
     updateRef.current = update
 
@@ -2013,7 +2019,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   //     鍵盤搬列走列尾 ⋯「上移 / 下移」;滑過 + 鍵盤焦點在第一格控件時,把手蓋住那個焦點框左緣 3px(user 接受)
   const visible = ctx.isDragging || (!anyDragActive && !latched && pos.fits && !hostBlocked && (pos.rowHovered || buttonHovered))
   // 寫進 style 的座標 = 視窗座標換算到 fixed 定位基準(與 syncHandlePosition 同一份換算;沒有會產生基準的祖先時逐字等於視窗座標)
-  const styleAt = toLocal(originRef.current, positionRef.current?.left ?? pos.left, positionRef.current?.top ?? pos.top)
+  const styleAt = toLocal(originRef.current, positionRef.current!.left, positionRef.current!.top)
 
   // 2026-05-12 fix(user 抓 image 1):
   //   (a) tooltip 偶爾不出 — root cause:`disabled={!canDrag}` HTML attribute 阻 pointer events
@@ -2081,10 +2087,10 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         // 鍵盤焦點也不帶出把手(2026-12-05 定案,見上方 `visible` 註解;12-04 加的「聚焦時出現」已撤)。
         //
         // priority order:invisible 0 → **拖曳中 0**(本次)→ canDrag=false(sort active / 這一列不能搬 BL-316)0.45 → idle 1。
-        opacity: visible
-          ? (ctx.isDragging ? 0 : (canDrag ? 1 : 'var(--opacity-disabled)' as unknown as number))
-          : 0,
-        pointerEvents: visible ? 'auto' : 'none',
+        ...(paintRef.current = {
+          opacity: !visible || ctx.isDragging ? 0 : canDrag ? 1 : 'var(--opacity-disabled)',
+          pointerEvents: visible ? 'auto' : 'none',
+        }),
       }}
       className={cn(
         // 2026-05-12 debug fix(user 抓:hover 還是透明(轉述))— Round 4.5 我未授權加
