@@ -22,7 +22,7 @@
  * 做法:Radix 照開 `hideWhenDetached`(錨點 0×0 時「錯位那一幀不畫」的保證留給它,`OVERLAY_HIDE_WHEN_DETACHED`),
  * DS 在 Radix 每次寫 popper 外殼樣式(定位 / 藏)之後、捲動與縮放視窗時再判一次,結果寫在**內容根元素**:
  * `data-anchor-hidden`(DS 判看不到 → 藏)、`data-anchor-shown`(DS 判看得到但 Radix 藏了外殼 → 內容自己蓋回可見;
- * visibility / pointer-events 是繼承的,子元素寫回 visible / auto 就蓋得掉)。樣式 = `ANCHOR_VISIBILITY_CLASS`。
+ * visibility / pointer-events 是繼承的,子元素寫回 visible / auto 就蓋得掉)。樣式 = `ANCHOR_VISIBILITY_CLASS`;焦點在裡面時改用全透明藏,不把焦點丟掉(BL-1234)。
  * **蓋回可見的前提 = DS 判的就是 Radix 定位用的那一個**(2026-12-18,BL-665;`radixAnchorLost`):Radix 的錨點(context)不外露,DS 讀的是登記處。
  * 兩者分開時(BL-665 修前:React 19 重掛 ref 後 Radix 的錨點停在已脫離的舊觸發鈕;BL-667 修前:元素 PopoverAnchor 寫在 PopoverTrigger 前面,popper 1.4.3 / 1.5.0;
  * 浮層開著時 consumer 只改 virtualRef.current、沒有重畫 —— Radix 只在 PopoverAnchor 重畫時讀它),
@@ -36,11 +36,12 @@
 
 import * as React from "react"
 import { coverAnchorHidden, type OverlayClipEdges, type OverlayRect, type OverlaySize } from "@/design-system/tokens/elevation/overlay-geometry"
+import { isKeyboardModalityKey } from "@/design-system/lib/pointer-focus-guard"
+import { isTextEntryElement } from "@/design-system/lib/roving-list-keyboard"
 import { elementOfVirtual, useOverlayAnchorRegistry, type OverlayFamily } from "@/design-system/lib/overlay-density"
 
-/** 內容根元素上的兩個記號的樣式(四個使用者的 className 都放這一串) */
-export const ANCHOR_VISIBILITY_CLASS =
-  "data-[anchor-hidden]:invisible data-[anchor-hidden]:pointer-events-none data-[anchor-shown]:visible data-[anchor-shown]:pointer-events-auto"
+/** 內容根元素上的兩個記號的樣式(四個使用者的 className 都放;怎麼藏寫在 styles/base.css `@utility anchor-visibility`) */
+export const ANCHOR_VISIBILITY_CLASS = "anchor-visibility"
 
 /** 浮層的 `collisionPadding`(Radix 的形狀:數字 = 四邊同值;物件 = 沒給的邊 0) */
 type CollisionPadding = number | Partial<Record<"top" | "right" | "bottom" | "left", number>>
@@ -176,6 +177,14 @@ export function placementReferenceOf(registry: Registry | null, family: OverlayF
 
 const HIDDEN = "data-anchor-hidden"
 const SHOWN = "data-anchor-shown"
+/** 錨點看不到、藏起來的浮層(一般擺法與蓋在錨點上) */
+export const HIDDEN_LAYER = `[${HIDDEN}],[data-cover-anchor-hidden]`
+
+/** 這個元素此刻整個看不到(在視窗外,或被捲動區等裁切祖先整個裁掉) */
+export const isOutOfSight = (el: Element): boolean => {
+  const root = el.ownerDocument.documentElement
+  return coverAnchorHidden(el.getBoundingClientRect(), { width: root.clientWidth, height: root.clientHeight }, clipEdgesOf(el))
+}
 
 interface Settings { enabled: boolean; collisionPadding: CollisionPadding }
 
@@ -200,12 +209,23 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     node.toggleAttribute(HIDDEN, hidden)
     node.toggleAttribute(SHOWN, !hidden && !lost && wrapper?.style.visibility === "hidden")
   }
+  // 看不到時不能執行看不到的東西:Esc、Tab 照常,其他鍵只把錨點捲回畫面、這一下不往裡送(文字欄裡打的字照收,Enter 除外)。
+  // 掛原生的 capture:要在選單項目自己的 Enter 之前擋下
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!node.matches(HIDDEN_LAYER) || event.key === "Escape" || event.key === "Tab" || !isKeyboardModalityKey(event)) return
+    anchorOf(registry)?.element?.scrollIntoView({ block: "nearest", inline: "nearest" })
+    if (event.key !== "Enter" && event.target instanceof Element && isTextEntryElement(event.target)) return
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  node.addEventListener("keydown", onKeyDown, true)
   judge()
   const observer = wrapper && typeof MutationObserver !== "undefined" ? new MutationObserver(judge) : null
   if (observer && wrapper) observer.observe(wrapper, { attributes: true, attributeFilter: ["style"] })
   view?.addEventListener("scroll", judge, { capture: true, passive: true })
   view?.addEventListener("resize", judge)
   return () => {
+    node.removeEventListener("keydown", onKeyDown, true)
     observer?.disconnect()
     view?.removeEventListener("scroll", judge, { capture: true })
     view?.removeEventListener("resize", judge)

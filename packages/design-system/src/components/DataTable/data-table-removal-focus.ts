@@ -26,6 +26,7 @@
  * (https://unpkg.com/react-stately@3.51.0/dist/private/grid/useGridState.mjs)。
  */
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
 import { handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 格裡可聚焦的東西(與 data-table.tsx 的格內控件同一類;停用的照樣數,位置才不會因停用而錯開 —— 停用的落點由 removalRelayTarget 跳過) */
@@ -86,6 +87,8 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   const target = () => removalRelayTarget(all, index, root)
   const landing = () => { const to = target(); return to === root ? focusableContainer(root) : to }
   const doc = row.ownerDocument
+  // 那一列本來就捲在畫面外(別人刪的、資料重抓後不見了)→ 接焦點不捲,使用者正在看別處
+  const preventScroll = isOutOfSight(row)
 
   if (resting.layers.length > 0 && isRowGone()) {
     // 浮層關閉那一步來問時才算落點;焦點已被別處接走 → 不搶
@@ -102,6 +105,6 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
     // 掉了 = body / 已卸載 / 落在包著表格的浮層外殼上(Radix FocusScope 在對話框裡把焦點搬到容器;同 isFocusLost 的 H16 判準)。
     // 還在浮層裡(確認框還沒收完)→ 上面登記過了,由浮層關閉那一步還;已被別處接走 → 不搶
     const to = isFocusLost(doc.activeElement, root) ? landing() : null
-    if (to) handFocusTo(to)
+    if (to) handFocusTo(to, { preventScroll })
   })
 }

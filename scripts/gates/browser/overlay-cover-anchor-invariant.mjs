@@ -312,7 +312,7 @@ async function runChecks(page) {
     const box = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height, b: r.bottom } }
     const header = el.querySelector('[data-slot="surface-header"], header, [data-popover-header]') ?? el.firstElementChild
     const body = el.querySelector('[data-body]')
-    return { c: box(el), cell: box(document.getElementById(id)), header: header ? box(header) : null, body: body ? { ...box(body), sh: body.scrollHeight, ch: body.clientHeight } : null, visible: getComputedStyle(el).visibility !== 'hidden', clickable: getComputedStyle(el).pointerEvents !== 'none' }
+    return { c: box(el), cell: box(document.getElementById(id)), header: header ? box(header) : null, body: body ? { ...box(body), sh: body.scrollHeight, ch: body.clientHeight } : null, visible: getComputedStyle(el).visibility !== 'hidden' && Number(getComputedStyle(el).opacity) > 0, clickable: getComputedStyle(el).pointerEvents !== 'none' }
   }, anchorId)
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi))
 
@@ -413,7 +413,7 @@ async function runChecks(page) {
     return page.evaluate(() => {
       const el = document.getElementById('menu')
       const point = document.querySelector('[data-context-menu-anchor]')?.getBoundingClientRect()
-      return { visible: getComputedStyle(el).visibility !== 'hidden', clickable: getComputedStyle(el).pointerEvents !== 'none',
+      return { visible: getComputedStyle(el).visibility !== 'hidden' && Number(getComputedStyle(el).opacity) > 0, clickable: getComputedStyle(el).pointerEvents !== 'none',
         inside: (({ left, top, right, bottom }) => left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight)(el.getBoundingClientRect()),
         point: point ? { l: point.left, t: point.top, w: point.width, h: point.height } : null }
     })
@@ -447,7 +447,7 @@ async function runChecks(page) {
   try {
     await page.setViewportSize({ width: 800, height: H })
     await settle('menu')
-    const gone = await page.evaluate(() => getComputedStyle(document.getElementById('menu')).visibility)
+    const gone = await page.evaluate(() => { const c = getComputedStyle(document.getElementById('menu')); return Number(c.opacity) > 0 ? c.visibility : 'hidden' }) // 焦點在裡面時用全透明藏(BL-1234)
     check('P-context-point-gone', 'contract', '右鍵選單:開著時視窗縮小、按下的那一點不在畫面上了 → 選單藏起來', gone === 'hidden', { visibility: gone })
   } finally { await page.setViewportSize(VIEWPORT) }
 

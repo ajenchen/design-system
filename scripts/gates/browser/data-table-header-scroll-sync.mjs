@@ -1236,7 +1236,7 @@ async function runProxyLane(page, name, { touch = false } = {}) {
   await sabotage('covered')
   await boxTo(page, 0, 0)
   const statusCell = cells.find((c) => c.col === 'status')
-  const menu = () => page.evaluate(() => { const m = document.querySelector('[data-radix-popper-content-wrapper] > *'); return m ? getComputedStyle(m).visibility : 'none' })
+  const menu = () => page.evaluate(() => { const m = document.querySelector('[data-radix-popper-content-wrapper] > *'); if (!m) return 'none'; const c = getComputedStyle(m); return c.visibility === 'visible' && Number(c.opacity) > 0 ? 'visible' : 'hidden' }) // 焦點在裡面時用全透明藏(BL-1234)
   if (!statusCell) instrument(`B9 ${lane}`, '找不到狀態欄的格')
   else {
     await page.mouse.click(statusCell.l + 30, statusCell.y)

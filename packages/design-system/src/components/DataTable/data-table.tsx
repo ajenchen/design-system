@@ -93,7 +93,7 @@ import { RadioGroupItem } from '@/design-system/components/RadioGroup/radio-grou
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
-import { claimLanding, isFocusLost } from '@/design-system/lib/overlay-focus-return'
+import { claimLanding, isFocusLost, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import { createDragReleaseGuard, isOwnPointerTarget, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 
 // 格的 click 略過落在格裡「另有自己動作」的零件上的點擊(2026-12-04 BL-214 同族:零件不擋冒泡 —— 擋了,頁面上別的非 modal 浮層「點外面關閉」會失效)。
@@ -2424,6 +2424,12 @@ function DndContentSlot() {
 }
 const DND_CONTENT_SLOT = <DndContentSlot />
 
+/** 閘用的讀數與開關(只有 scripts/gates/browser 的檢查會在頁面上放這個物件;正常執行沒有它) */
+const renderStats = () => typeof window === 'undefined' ? undefined : (window as unknown as { __dtRowRenderStats?: {
+  fresh: number; renders?: number; missIdx: Record<number, number>; epochIdx?: Record<number, number>
+  scrollBatch?: boolean; noScrollBatch?: boolean; liteOnSlowScroll?: boolean; dropCellStateDep?: boolean
+} }).__dtRowRenderStats
+
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 function DataTableInner<TData extends RowData>(
   {
@@ -3473,7 +3479,7 @@ function DataTableInner<TData extends RowData>(
   const mountedRowIndexesRef = React.useRef<ReadonlySet<number>>(new Set())
   {
     const S = shellRef.current
-    const now = typeof performance !== 'undefined' ? performance.now() : 0
+    const now = performance.now()
     // 基準一律讀「上一次真的 commit 的 render」留下的值;這一次 render 只寫 pending,layout effect 才提升為 committed ——
     // StrictMode 雙 render、或被 TanStack flushSync 打斷而丟棄的 render 不會把基準蓋掉(多代理審查 P2)。
     const prevRenderStart = S.committedRenderStart
@@ -3582,7 +3588,7 @@ function DataTableInner<TData extends RowData>(
       S.speedNext = sampled ? moved / elapsed : S.batch && !S.batchStop ? S.speed : 0
       S.rowMsNext = nextRowCostMs(S.rowMs, S.busyMs, S.paintedRows)
       // 閘用開關(2026-12-25;data-table-fast-scroll.mjs (d) 的對照組;正常執行沒有這個物件):設了 = 落後時照舊整窗重畫,用來證明那條檢查會紅
-      const batchOff = typeof window !== 'undefined' && (window as unknown as { __dtRowRenderStats?: { noScrollBatch?: boolean } }).__dtRowRenderStats?.noScrollBatch === true
+      const batchOff = renderStats()?.noScrollBatch === true
       S.batchNext = nextScrollBatch(S.batch, {
         // 拖直捲軸時表格由主執行緒帶著走,列畫好才動,整窗重畫一定落在畫面上 —— 不分批
         scrolling: scrolling && useVirtual && activeDragId == null && !S.batchStop && !batchOff && now - S.barDrivenAt > SCROLL_END_MS,
@@ -3702,14 +3708,20 @@ function DataTableInner<TData extends RowData>(
   const scrollingNow = shellRef.current.scrolling
   // 表頭在捲動盒裡黏頂,虛擬化器的可視高含表頭那一段:最下面有幾列其實在可視窗下緣之外(被表頭頂下去),它們本來就是緩衝,從緩衝裡扣掉。
   const rowsBelowFold = Math.floor(agHeaderH / Math.max(1, resolvedEstimate))
-  const laneRangeExtractor = React.useMemo(() => (range: { startIndex: number; endIndex: number; overscan: number; count: number }) => {
+  const rowsRef = React.useRef(rows)
+  const laneRangeExtractor = React.useCallback((range: { startIndex: number; endIndex: number; overscan: number; count: number }) => {
     const S = shellRef.current
+    // 握著焦點的那一列也留著(焦點在它開出來的選單裡也算):拆掉它,焦點就掉到頁面最外層(BL-1234)
+    const held = tableRef.current && restingFocusOf(document.activeElement, tableRef.current)?.element.closest<HTMLElement>('[data-row-index]')
+    // 列號讀的是上一次畫的順序,用列 id 換成這一次的(資料重抓、前面插了一列也找得到)
+    const heldId = held && rowsRef.current[Number(held.dataset.rowIndex)]?.id
+    const always = [...editingRowIndexes, heldId == null ? -1 : rows.findIndex((r) => r.id === heldId)]
     if (batchNow) {
       S.lead = 0; S.trail = 0
       return batchRowIndexes({
         startIndex: range.startIndex, endIndex: range.endIndex, count: range.count, down: S.aheadDir >= 0,
         aheadRows: Math.round((S.speedNext * (SCROLL_BATCH_ROWS * S.rowMsNext + 16)) / Math.max(1, resolvedEstimate)),
-        batchRows: SCROLL_BATCH_ROWS, mounted: mountedRowIndexesRef.current, always: editingRowIndexes,
+        batchRows: SCROLL_BATCH_ROWS, mounted: mountedRowIndexesRef.current, always,
       })
     }
     const lead = !scrollingNow ? range.overscan : outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER)
@@ -3722,16 +3734,14 @@ function DataTableInner<TData extends RowData>(
     S.lead = lead; S.trail = trail
     const from = Math.max(0, range.startIndex - (S.aheadDir < 0 ? lead : trail))
     const to = Math.min(range.count - 1, range.endIndex + Math.max(0, (S.aheadDir >= 0 ? lead : trail) - rowsBelowFold))
-    const out: number[] = []
-    // 編輯列在範圍前 / 後就補在前 / 後(TanStack 要求索引遞增)
-    for (const i of editingRowIndexes) if (i < from && i < range.count) out.push(i)
-    for (let i = from; i <= to; i++) out.push(i)
-    for (const i of editingRowIndexes) if (i > to && i < range.count) out.push(i)
-    return out
-  }, [editingRowIndexes, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate])
+    const out = new Set(always)
+    for (let i = from; i <= to; i++) out.add(i)
+    // TanStack 要求索引遞增
+    return [...out].filter((i) => i >= 0 && i < range.count).sort((a, b) => a - b)
+  }, [editingRowIndexes, rows, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate])
   React.useLayoutEffect(() => {
     const S = shellRef.current
-    const cost = (typeof performance !== 'undefined' ? performance.now() : 0) - S.renderStart
+    const cost = performance.now() - S.renderStart
     // 成本模型:commit 時間 = 固定成本 + 新畫列數 × 每列成本。固定成本從「沒新畫任何列」的 commit 學(純快取命中),
     // 每列成本 =(總時間 − 固定成本)÷ 這次真的新畫的真列數(新進 + 殼升級)。都指數平滑並夾範圍;初次掛載那一次不學(含表頭等一次性成本)。
     const painted = S.newFull + S.promoted
@@ -3763,7 +3773,7 @@ function DataTableInner<TData extends RowData>(
     // 實測(user 的機器,真實瀏覽器):停止捲動 3 秒後仍是 `slow=1 behind=5.00`、畫面上還留著 30 列骨架。
     // 改成不論 `scrollCommit` 與否,只要不在捲動就重設。
     if (!S.scrolling) { S.behind = 0; S.slow = false }
-    S.lastCommitAt = typeof performance !== 'undefined' ? performance.now() : 0
+    S.lastCommitAt = performance.now()
     const renderedAtNewOffset = S.committedRenderOffset !== S.renderOffset
     S.committedRenderOffset = S.renderOffset
     S.committedRenderStart = S.renderStart
@@ -3774,7 +3784,7 @@ function DataTableInner<TData extends RowData>(
     S.outrun = S.outrunNext
     S.batch = S.batchNext; S.batchStop = false
     // 閘用讀數(2026-12-25;同上一個物件,正常執行沒有它):這一次是不是分批
-    const stats = typeof window !== 'undefined' ? (window as unknown as { __dtRowRenderStats?: { scrollBatch?: boolean } }).__dtRowRenderStats : undefined
+    const stats = renderStats()
     if (stats) stats.scrollBatch = S.batch
     S.speed = S.speedNext; S.rowMs = S.rowMsNext; S.paintedRows = S.newFull
     // 這一次重畫真的忙多久:從 render 開始,到這個畫面更新排版、繪製完(rAF 之後的第一個工作)。不用兩次重畫的間隔:那裡面有閒著等下一格的時間
@@ -3828,7 +3838,7 @@ function DataTableInner<TData extends RowData>(
     let quietTimer = 0
     let confirmFrame = 0
     let handledAt = 0
-    const wallMs = () => (typeof performance !== 'undefined' ? performance.now() : 0)
+    const wallMs = () => performance.now()
     // 時間到了再等一個畫面更新才算停(BL-905):主執行緒被別的工作卡住超過 150ms 時,計時器會搶在下一筆捲動事件之前跑,還在捲卻被當成停住。
     // 捲動事件排在同一個畫面更新的 rAF 之前 —— 還在捲的話那一筆先到,這裡就作廢。分頁在背景時沒有畫面更新,當場算停。
     const settle = (offset: number) => {
@@ -3955,7 +3965,7 @@ function DataTableInner<TData extends RowData>(
     for (const item of rowVirtualItems) { indexes.add(item.index); if (!before.has(item.index)) entering += 1 }
     // 閘用開關(scripts/gates/browser/data-table-scroll-cost.mjs S1 對照組三;同 `__dtRowRenderStats` 其他欄位,正常執行沒有這個物件):
     // 設了 = 慢速捲動也先畫輕量版(= 拿掉這條規則),用來證明那條檢查在規則被拿掉時會紅。
-    const liteOnSlow = typeof window !== 'undefined' && (window as unknown as { __dtRowRenderStats?: { liteOnSlowScroll?: boolean } }).__dtRowRenderStats?.liteOnSlowScroll === true
+    const liteOnSlow = renderStats()?.liteOnSlowScroll === true
     rowMountFullRef.current = !liteOnSlow && entering <= SLOW_SCROLL_MAX_ENTERING_ROWS
     mountedRangeRef.current = { items: rowVirtualItems, indexes }
   }
@@ -3981,7 +3991,6 @@ function DataTableInner<TData extends RowData>(
    *  把手 portal 在表格外,`table.contains()` 認不出它;而只有本表的把手會經 React portal 把 mouseover 冒泡到本表,
    *  所以「在這裡記到的」就等於「確認是本表的」,不必另外給把手掛表格身分。 */
   const hoverHandleRef = React.useRef<HTMLElement | null>(null)
-  const rowsRef = React.useRef(rows)
   rowsRef.current = rows
 
   /**
@@ -6559,7 +6568,7 @@ function DataTableInner<TData extends RowData>(
   const rowCellStateKey = (rowId: string): string => {
     // 量測用的對照組開關(scripts/gates/browser/data-table-scroll-cost.mjs R6「把每列依賴拿掉一項」):頁面在診斷物件上設了 dropCellStateDep 時
     // 這一項恆為空字串 = 等於沒有這一項每列依賴(格游標 / 範圍變了,列不重畫)。只有那支閘會設;沒設時多一次全域屬性讀取。
-    if (typeof window !== 'undefined' && (window as unknown as { __dtRowRenderStats?: { dropCellStateDep?: boolean } }).__dtRowRenderStats?.dropCellStateDep) return ''
+    if (renderStats()?.dropCellStateDep) return ''
     const hasRange = spreadsheetMode && rangeCellIdSet.size > 0
     const hasCursor = spreadsheetMode && selectedCellId != null
     if (editingCellId == null && !hasCursor && !hasRange) return ''
@@ -6638,7 +6647,7 @@ function DataTableInner<TData extends RowData>(
   const prevEpochDepsRef = React.useRef<unknown[] | null>(null)
   {
     // 閘用的計數器,只有 scripts/gates/browser/data-table-scroll-cost.mjs 設了 window.__dtRowRenderStats 才計
-    const stats = typeof window !== 'undefined' ? (window as Window & { __dtRowRenderStats?: { epochIdx?: Record<number, number>; renders?: number } }).__dtRowRenderStats : undefined
+    const stats = renderStats()
     if (stats) stats.renders = (stats.renders ?? 0) + 1 // 這個元件函式跑了幾次(含最後沒有更新畫面的空跑,commit 數看不到;同閘 S4)
     if (stats && prevEpochDepsRef.current) epochDeps.forEach((d, i) => { if (!Object.is(d, prevEpochDepsRef.current![i])) { stats.epochIdx ??= {}; stats.epochIdx[i] = (stats.epochIdx[i] ?? 0) + 1 } })
     prevEpochDepsRef.current = epochDeps
@@ -6736,7 +6745,7 @@ function DataTableInner<TData extends RowData>(
       }
       // 閘用的計數器(scripts/gates/browser/data-table-scroll-cost.mjs 設 window.__dtRowRenderStats 後才計;正常執行零成本)。
       // missIdx 記「是哪一個依賴變了」—— 沒有它,快取失效的原因只能用猜的(2026-09-08 抓分頁 state 物件就是靠它)。
-      const stats = typeof window !== 'undefined' ? (window as unknown as { __dtRowRenderStats?: { fresh: number; missIdx: Record<number, number> } }).__dtRowRenderStats : undefined
+      const stats = renderStats()
       if (stats) {
         stats.fresh += 1
         if (hit) deps.forEach((d, i) => { if (!Object.is(d, hit.deps[i])) stats.missIdx[i] = (stats.missIdx[i] ?? 0) + 1 })

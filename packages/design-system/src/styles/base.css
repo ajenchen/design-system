@@ -253,6 +253,18 @@
     linear-gradient(black 0 0) no-clip;
 }
 
+/* 錨點看不到時浮層怎麼藏(記號由 lib/overlay-anchor-visibility.ts 與 Popover 的蓋上擺法掛;蓋過 Radix 寫在外殼上的 visibility)。
+   焦點在浮層裡時改用全透明藏:瀏覽器會把 visibility:hidden 裡的焦點丟到頁面最外層,捲回來浮層還在、鍵盤卻接不回去(BL-1234)。 */
+@utility anchor-visibility {
+  &[data-anchor-hidden],
+  &[data-cover-anchor-hidden] {
+    pointer-events: none;
+    visibility: hidden;
+    &:focus-within { visibility: visible; opacity: 0; }
+  }
+  &[data-anchor-shown] { visibility: visible; pointer-events: auto; }
+}
+
 /* 成組切換:滑過才出現的列尾出現時,同一列的行尾藏起(2026-12-20,BL-370)。
  *
  * SSOT:`patterns/element-anatomy/row-suffix.spec.md`「一條限制:行尾和列尾不以不同的基準同時出現」與「怎麼寫」。
