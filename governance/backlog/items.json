@@ -51742,7 +51742,7 @@
         "component": "quality-regress"
       },
       "orderReason": "排 0.1.0-beta.169(這些檢查現在都判得對,漏的是以後被改壞時沒人提醒;要一支一支弄壞證明)",
-      "suggestion": "(1) 對照組除了要紅,還要指名紅在哪幾格、其餘照綠;(2) 表格捲動的兩個參數由 ci-workflow-scope.test.mjs 釘住;(3) 共用的自測入口先確認那支檢查認得 --selftest,不認得就紅;(4) 只在夜間跑的對照組改成「改到相關檔就在 PR 跑」;(5) npm 發了、GitHub Release 沒建成時,由每天的排程列出來",
+      "suggestion": "(1) 對照組除了要紅,還要指名紅在哪幾格、其餘照綠;(2) 表格捲動的兩個參數由 ci-workflow-scope.test.mjs 釘住;(3) 共用的自測入口先確認那支檢查認得 --selftest,不認得就紅;(4) 只在夜間跑的對照組改成「改到相關檔就在 PR 跑」;(5) npm 發了、GitHub Release 沒建成時,由每天的排程列出來;(6) 弄壞的對照還套不套得上(只換原始碼的字、不開瀏覽器)接進作者交件前既有的便宜檢查,不另立一支",
       "evidence": [
         "scripts/gates/browser/overlay-header-title-area-invariant.mjs 的 watchTooltips(停用原因與清除鈕 9 格):把「提示看不看得見」改成永遠成立,六種對照組照樣全綠(2026-12-23 在兩台機器各跑一次,結束碼都是 0)。原因:「提示藏掉」時舊提示都留在頁面上,那 9 格因為「多出別的提示」而紅,不是因為該出的沒出。補完之後可以再把固定等待改成等條件成立,整支自測 519 → 441 秒",
         "2026-12-23 對照組只要求「有紅」的還有六支:data-table-scroll-cost.mjs:1667、menu-message-row-invariant.mjs:602、overlay-footer-gutter-invariant.mjs:753、field-text-left-edge-invariant.mjs:440、searchable-field-keys-invariant.mjs:1397、select-all-footer-invariant.mjs:370(都在 scripts/gates/browser/)",
@@ -51757,9 +51757,10 @@
         "「焦點放到外面會被拉回對話框」只由 AI 面板示範頁的檢查順帶守著,一般對話框自己沒有一格",
         "2026-12-24(從 BL-980 接過來):scripts/gates/browser/row-suffix-first-line-invariant.mjs 防的是「外層字級跟標籤不同時,開關偏 1.5px」,但量的範例外層字級都是 14/21,拿掉元件裡設字級的那一行也照綠。可以加一種自測:量的時候把外層改成 16/24,現在的元件照綠,拿掉那一行 6 處全紅(低 1.5px)",
         "2026-12-25 做完:標題列提示要紅在「該出的沒出」;四支對照組指名紅在哪(頁尾內距、欄位文字左緣、選單訊息列、全選頁尾);ci.yml 的參數、不讀 --selftest、快滾空白幀判最差一趟;列尾多量外層 16/24",
-        "沒做:data-table-scroll-cost.mjs 十幾個預算一起判、分不出是哪一個讓它紅;searchable-field-keys-invariant.mjs 只指名到哪一族,缺逐列;npm 發了、Release 沒建成要每天列出來;test-visual-audit 改到相關檔就在 PR 跑"
+        "沒做:data-table-scroll-cost.mjs 十幾個預算一起判、分不出是哪一個讓它紅;searchable-field-keys-invariant.mjs 只指名到哪一族,缺逐列;npm 發了、Release 沒建成要每天列出來;test-visual-audit 改到相關檔就在 PR 跑",
+        "2026-12-26 改了表格格子的程式,只跑判定、沒有照規則跑 --selftest,一個弄壞的對照找不到要改的那一行,推上去前預跑才抓到。那天用快掃對過全部檢查的 1,233 加 1,074 個錨點,不用開瀏覽器"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-944",
@@ -65664,7 +65665,8 @@
       "status": "open",
       "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣,值沒有錯、點進編輯看得到時間;補上之後字會變長,產品現有的欄寬可能截字,要連產品的表格一起量(AI 判斷)",
       "evidence": [
-        "2026-12-26 修日期格的寫法時看到:欄位設 includeTime 時,編輯那一段有帶「含時間」,檢視那一段沒有;0.1.0-beta.167 的編輯那一段也是這樣寫"
+        "2026-12-26 修日期格的寫法時看到:欄位設 includeTime 時,編輯那一段有帶「含時間」,檢視那一段沒有;0.1.0-beta.167 的編輯那一段也是這樣寫",
+        "2026-12-26 實測成立:欄位設 includeTime、沒有設日期寫法,值含 14:30,檢視只有 2026/07/08,點進去才看得到「下午2:30」;0.1.0-beta.167 也一樣。要顧到欄位只寫時、分的情形:現在檢視只剩「14:30」、沒有日期"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -65676,14 +65678,15 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "手機寬(390)時,Combobox「檢閱器」範例的結構圖右邊兩格被切掉",
+      "title": "手機寬(390)時,Combobox、Select、DropdownMenu「檢閱器」的結構圖右邊 1 到 3 格被切掉,也捲不到",
       "rootCause": "combobox-inspector-diagram-clipped-narrow",
       "valueGate": "recordOnly",
       "suggestion": "結構圖放進會捲的框,或窄的時候換行",
       "status": "open",
       "orderReason": "排 0.1.0-beta.169:只在手機寬看這一則範例才碰得到,元件沒有錯;本來就這樣",
       "evidence": [
-        "2026-12-26 複查時看到"
+        "2026-12-26 複查時看到",
+        "2026-12-26 全庫 1,061 則各開 1280 與 390 兩種寬,是這三個元件的檢閱器"
       ],
       "verifiedAt": "c31c1d5e1"
     }
