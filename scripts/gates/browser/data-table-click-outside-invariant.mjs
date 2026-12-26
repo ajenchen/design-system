@@ -183,7 +183,7 @@ const MUTANTS = [
     id: 'row-height-width-only',
     what: '列容器只認寬變,格子內容自己長高不重量(2026-12-14 → 12-24 的寫法)',
     file: ROW_HEIGHT_WATCH,
-    expectRed: ['H-pinned-expand', 'H-select-image', 'H-actions-typing'],
+    expectRed: ['H-pinned-expand', 'H-select-image', 'H-actions-typing', 'H-late-rows', 'H-empty-and-back'],
     apply: (src) => replaceOnce(src, LANES_ANCHOR, ' && false) stale = true'),
   },
   {
@@ -218,7 +218,7 @@ const MUTANTS = [
     id: 'virtual-rows-not-watched',
     what: '虛擬捲動時不看掛著的列:格子內容自己長高,別區停在舊高(2026-12-25 前的寫法)',
     file: ROW_HEIGHT_WATCH,
-    expectRed: ['H-virtual-expand'],
+    expectRed: ['H-virtual-expand', 'H-virtual-toggle'],
     apply: (src) => replaceOnce(src, /if \(!isVirtual\(\)\) return/, 'if (rows) return'),
   },
   {
