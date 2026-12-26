@@ -9,7 +9,7 @@ import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/me
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_POSITION_STRATEGY, repositionSubMenus, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
-import { anchoredFadeZoom, anchoredSlide } from "@/design-system/tokens/motion/anchored-geometry"
+import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"

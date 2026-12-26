@@ -1,6 +1,6 @@
 /**
- * 貼在錨點旁的四種輕量浮層(Tooltip / Popover / HoverCard / DropdownMenu)進出場的幾何:淡入 + 縮到 95% + 朝觸發點方向滑 8px
- * (motion.spec.md「進出場動畫 token」幾何表「輕量浮層」列)。何時播、時長、曲線、收尾住 `overlay-motion.ts`,這裡只有起點與終點。
+ * @internal — 貼在錨點旁的四種輕量浮層(Tooltip / Popover / HoverCard / DropdownMenu)進出場的幾何:淡入 + 縮到 95% + 朝觸發點方向滑 8px
+ * (motion.spec.md「進出場動畫 token」幾何表「輕量浮層」列)。何時播、時長、曲線、收尾住 `tokens/motion/overlay-motion.ts`,這裡只有起點與終點。
  * 2026-12-26(BL-1365)前四支各抄一份同樣的字;數值沒有變。
  */
 
