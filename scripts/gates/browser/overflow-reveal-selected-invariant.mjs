@@ -1616,6 +1616,7 @@ const pushRow = (id, what, { wheel = 0, push, stays, hold, motion }) => ({ motio
     const look = async () => {
       const at = await page.evaluate(([i, a, v]) => [...document.querySelectorAll(`[data-overflow-scroller] ${i}`)].findIndex((el) => el.getAttribute(a) === v), [item, attr, on])
       const g = await page.evaluate(measureInPage, [0, item, at])
+      if (!g) return { ok: false, offset: '沒有選中的' }
       return { ...g, ...judge({ ...g, obstruction: maskObstruction(g.mask, g.width) }) }
     }
     if (wheel) {
@@ -1634,9 +1635,16 @@ const pushRow = (id, what, { wheel = 0, push, stays, hold, motion }) => ({ motio
     }), [push])
     await d.settle()
     const after = await look()
-    if (hold) { await page.mouse.move(1, 1); await page.mouse.up() }
+    let back = true
+    if (hold) {
+      await page.mouse.up(); await d.settle()
+      const freed = await look() // 按住時捲回指標底下的話,放開等於點它,膠囊會被取消選中
+      back = hold === 'release' ? freed.ok : true
+      after.offset = `${after.offset}、放開後 ${freed.offset}`
+      await page.mouse.move(1, 1)
+    }
     const kept = await page.evaluate((el) => document.activeElement === el, focus)
-    seen.push([strip, kept && (stays ? Math.abs(after.scrollLeft - before.scrollLeft) <= 1 : after.ok && moves <= 1), `${before.scrollLeft} → ${after.scrollLeft}、離中心 ${after.offset}、動 ${moves} 次${kept ? '' : '、焦點變了'}`])
+    seen.push([strip, kept && back && (stays ? Math.abs(after.scrollLeft - before.scrollLeft) <= 1 : after.ok && moves <= 1), `${before.scrollLeft} → ${after.scrollLeft}、離中心 ${after.offset}、動 ${moves} 次${kept ? '' : '、焦點變了'}`])
   }
   return [seen.every(([, ok]) => ok), seen.map(([strip, ok, text]) => `${ok ? '' : '✗'}${strip} ${text}`).join(';')]
 } })
@@ -1645,6 +1653,7 @@ const MOTION_ROWS = [
   pushRow('push-near', '推了一點、還整顆看得到 → 不動', { push: 1, stays: true }),
   pushRow('push-left-alone', '使用者自己捲走之後 → 不拉回來', { wheel: -900, push: 6, stays: true }),
   pushRow('push-held', '按住的時候 → 不捲', { push: 6, stays: true, hold: true }),
+  pushRow('push-release', '按住時被推走、原地放開 → 放開那一刻捲回中間', { push: 6, stays: true, hold: 'release' }),
   pushRow('push-still-seen', '使用者捲了一點、還整顆看得到,之後才被推出去 → 捲回中間', { wheel: 30, push: 6 }),
   indicesRow('indices-added', '後來加兩項、再拿掉', ['__setCount(5)', '__setCount(3)'], ['', '3,4', '']),
   indicesRow('indices-from-empty', '一開始是空的,資料到了才有五項', ['__setCount(5)'], ['', '3,4'], 'indices-empty'),
@@ -1684,11 +1693,12 @@ const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "�
 const INDICES_FILE = 'hooks/use-overflow-items.ts'
 const REVEAL_FILE = 'patterns/horizontal-overflow/horizontal-overflow.tsx'
 const MOTION_MUTANTS = [
-  { id: 'push-unwatched', group: 'push', what: '修前:只看容器自己的尺寸', file: REVEAL_FILE, red: ['push-out', 'push-still-seen'], apply: (s) => replaceOnce(s, /watchChildSizes\(scroller\.firstElementChild \?\? scroller,/, "watchChildSizes(document.createElement('i'),") },
+  { id: 'push-unwatched', group: 'push', what: '修前:只看容器自己的尺寸', file: REVEAL_FILE, red: ['push-out', 'push-release', 'push-still-seen'], apply: (s) => replaceOnce(s, /watchChildSizes\(scroller\.firstElementChild \?\? scroller,/, "watchChildSizes(document.createElement('i'),") },
   { id: 'push-always', group: 'push', what: '一變寬就置中,不管看不看得到', file: REVEAL_FILE, red: ['push-near'], apply: (s) => replaceOnce(s, /if \(readable\(now\)\) last = now/, 'if (!last) last = now') },
   { id: 'push-grabs-back', group: 'push', what: '推出去就捲回來,不看是不是使用者捲走的', file: REVEAL_FILE, red: ['push-left-alone'], apply: (s) => replaceOnce(s, /if \(seen \|\| !userScrolledSinceReveal\)/, 'if (true)') },
   { id: 'push-any-scroll', group: 'push', what: '使用者捲過一次就再也不捲回來', file: REVEAL_FILE, red: ['push-still-seen'], apply: (s) => replaceOnce(s, /if \(seen \|\| !userScrolledSinceReveal\)/, 'if (!userScrolledSinceReveal)') },
-  { id: 'push-while-held', group: 'push', what: '按住的時候也捲', file: REVEAL_FILE, red: ['push-held'], apply: (s) => replaceOnce(s, /else if \(!scroller\.matches\(':active'\)\)/, 'else') },
+  { id: 'push-while-held', group: 'push', what: '按住的時候也捲', file: REVEAL_FILE, red: ['push-held', 'push-release'], apply: (s) => replaceOnce(s, /else if \(scroller\.matches\(':active'\)\)/, 'else if (false)') },
+  { id: 'push-forgets-release', group: 'push', what: '放開之後不再判,要等下一次變動', file: REVEAL_FILE, red: ['push-release'], apply: (s) => replaceOnce(s, /frame = requestAnimationFrame\(judge\)/, 'frame = 0') },
   { id: 'push-slides', group: 'push', what: '補回去用動畫', file: REVEAL_FILE, red: ['push-out'], apply: (s) => replaceOnce(s, /reveal\(item, !seen\)/, 'reveal(item, true)') },
   { id: 'indices-no-late-items', group: 'indices', what: '掛上之後不再跟上加進來、拿掉的項目', file: INDICES_FILE, red: ['indices-from-empty'], apply: (s) => replaceOnce(s, /new MutationObserver\(\(\) => \{ watch\(\); compute\(\) \}\)/, 'new MutationObserver(() => {})') },
   { id: 'indices-container-only', group: 'indices', what: '只看容器那一層', file: INDICES_FILE, red: ['indices-added', 'indices-from-empty', 'indices-inner', 'indices-outer'], apply: (s) => replaceOnce(replaceOnce(s, /(for \(let row = el\.parentElement; row) && !rows/, '$1 && !row && !rows'), /new MutationObserver\(\(\) => \{ watch\(\); compute\(\) \}\)/, 'new MutationObserver(() => {})') },

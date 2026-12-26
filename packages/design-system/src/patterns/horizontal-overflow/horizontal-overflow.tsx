@@ -229,7 +229,7 @@ function matchesSafe(el: Element, selector: string): boolean {
  * 3. **容器尺寸改變**(含掛載後第一次排版):揭露「上一次揭露的項目」,還沒有就揭露唯一的選中項;多選且沒動過 → 不捲;
  *    上一次揭露之後使用者自己捲過 → 不捲(不搶回使用者的位置)。
  *    尺寸改變與掛載不用動畫(拖拉視窗時每一格都在變)。
- * 4. **被前面的項目推出去**(前面變寬、多了幾個):同 3 的項目,被推之前整顆看得到、之後看不到才揭露;使用者捲走的不拉回來,按住時不捲。
+ * 4. **被前面的項目推出去**(前面變寬、多了幾個):同 3 的項目,被推之前整顆看得到、之後看不到才揭露;使用者捲走的不拉回來;按住時不捲,放開再判。
  * 1 / 2 用 smooth,`prefers-reduced-motion: reduce` 時改瞬間。
  * 只捲這個容器本身(`scrollTo`),不用 `scrollIntoView` —— 後者會連帶捲動外層頁面與任何可捲動的祖先。
  */
@@ -310,25 +310,42 @@ export function useRevealSelected<T extends HTMLElement>(
     scroller.addEventListener('focusin', onFocusIn)
 
     // 3. 容器尺寸改變(掛上之後的第一次回呼 = 掛載後第一次排版)→ 使用者在上一次揭露之後自己捲過就不搶回他的位置
-    // 4. 容器沒變、裡面有誰變寬、增減、換順序(BL-1320)→ 本來整顆看得到、現在看不到才捲,在繪製前補好、不用動畫;使用者捲走的不拉回來,按住時不捲
-    const stopSizes = watchChildSizes(scroller.firstElementChild ?? scroller, () => {
+    // 4. 容器沒變、裡面有誰變寬、增減、換順序(BL-1320)→ 本來整顆看得到、現在看不到才捲,在繪製前補好、不用動畫;使用者捲走的不拉回來;按住時不捲,放開那一刻再判一次
+    const page = scroller.ownerDocument
+    let frame = 0
+    const judge = () => {
       const item = isItem(anchor) ? anchor : selected.length === 1 ? selected[0] : null
       if (!item) return
       const now = measure(item)
       if (last && last.box === now.box) {
         if (readable(now)) last = now
-        else if (!scroller.matches(':active')) {
+        else if (scroller.matches(':active')) {
+          page.addEventListener('pointerup', onRelease)
+          page.addEventListener('dragend', onRelease)
+        } else {
           // 本來就看不到、使用者又沒捲過 = 上一次揭露的平順捲動還在路上:照樣平順地改去新的位置
           const seen = readable(last)
           if (seen || !userScrolledSinceReveal) reveal(item, !seen)
         }
       } else if (userScrolledSinceReveal) last = now
       else reveal(item, false)
-    }, [scroller])
+    }
+    // 下一格才判:放開的當下瀏覽器還算按著
+    const onRelease = () => {
+      stopWaiting()
+      frame = requestAnimationFrame(judge)
+    }
+    const stopWaiting = () => {
+      page.removeEventListener('pointerup', onRelease)
+      page.removeEventListener('dragend', onRelease)
+      cancelAnimationFrame(frame)
+    }
+    const stopSizes = watchChildSizes(scroller.firstElementChild ?? scroller, judge, [scroller])
 
     return () => {
       mo.disconnect()
       stopSizes()
+      stopWaiting()
       scroller.removeEventListener('focusin', onFocusIn)
       scroller.removeEventListener('wheel', markUserScroll)
       scroller.removeEventListener('touchstart', markUserScroll)
