@@ -48,7 +48,7 @@ export interface FilterColumn {
   /** date 欄的一週從哪天開始(已解析:`meta.weekStartsOn` ?? 由 `meta.locale` 推;panel 的 extractColumns 算一次) */
   weekStartsOn?: WeekStartsOn
   /** date 欄的日期寫法、語言、含不含時間(`lib/date-format.ts`;panel 的 extractColumns 算一次) */
-  dateFormat?: ReturnType<typeof dateFilterFormat>
+  dateFormat?: (value: unknown) => ReturnType<typeof dateFilterFormat>
 }
 
 // 運算子的字:labels.operatorLabels[op](依 op 覆寫,最優先)→ I18nProvider / 預設解析後的 operatorText[labelKey](data-table-filter-labels.ts)
