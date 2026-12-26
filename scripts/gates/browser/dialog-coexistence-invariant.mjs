@@ -25,7 +25,7 @@
  * 只驗 (B) 的話,「把預設路徑一起弄壞」不會被發現 —— 那正是 user 說的「不要改壞既有東西」。
  *
  * 判準用「真的能不能聚焦」而不是「有沒有 aria-hidden 屬性」:
- * `inertOutside`(lib/overlay-coexistence.ts)在支援 inert 的瀏覽器用原生 inert、不支援才退回 aria-hidden 套件的 hideOthers,
+ * `inertOutside`(lib/overlay-coexistence.ts)在支援 inert 的瀏覽器用原生 inert、不支援才退回 aria-hidden 屬性(同一套上鎖),
  * 驗屬性會綁死實作;驗行為才是驗契約(M32)。
  *
  * ── M 進場第一幀(2026-09-09,user 抓到「dialog 從左上角飛到中間」)──

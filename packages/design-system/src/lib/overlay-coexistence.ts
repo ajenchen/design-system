@@ -14,7 +14,7 @@
  * `inertOutside([...保留節點])`(本檔下方)—— 保留節點以外的整棵樹設原生 `inert`(一次處理鍵盤、指標、無障礙樹),
  * 保留節點自己完全不受影響;頁面上**不屬於任何控件**的播報區(`[aria-live]`,例:Toast 區、DS 的 polite / assertive 播報)也保留,
  * 和 Radix 一般 modal 用的 `hideOthers` 同一個目的;
- * 不支援 `inert` 的瀏覽器才退回 `aria-hidden` 套件的 `hideOthers`。
+ * 不支援 `inert` 的瀏覽器才退回 `aria-hidden`(同一套上鎖,只換屬性)。
  * 2026-10-07 前用的是 `aria-hidden` 套件的 `suppressOthers`,為什麼換掉見 `inertOutside` 的說明(它和 Radix 共用一份計數)。
  *
  * ── 刻意不做的事 ──────────────────────────────────────────────────────
@@ -26,7 +26,6 @@
 import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { createPortal, flushSync } from 'react-dom'
-import { hideOthers } from 'aria-hidden'
 import { cn } from '@/lib/utils'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { maskShape, yieldStrips, type MaskHole, type MaskRect, type MaskShape } from './overlay-mask-geometry'
@@ -64,11 +63,12 @@ const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) =>
  * 播報區**自己裡面**的互動元素(例:Toast 的「復原」)保持可用,與一般 modal 下 Toast 仍可點的行為相同。
  *
  * ── 這份怎麼記 ──
- * 只數**本實作**自己的鎖(`inertLocks`),只控制 `inert`;Radix 的 `aria-hidden` 鎖由 `aria-hidden` 套件自己數,兩邊互不相干,
+ * 只數**本實作**自己的鎖(`inertLocks`),只控制 `inert`;Radix 的 `aria-hidden` 鎖由它自己數,兩邊互不相干,
  * 解鎖順序怎麼交錯都各自歸零。同一個節點被多個並存浮層(並存對話框 + AI agent 浮層)同時 inert 時,最後一個解開才拿掉。
  * 第一次上鎖時節點**已經**是 inert(不是本實作設的)→ 記下來,歸零時不拿掉(不碰別人的屬性;與 `aria-hidden` 套件同一條)。
  * 回傳的解鎖函式**冪等**:呼叫第二次什麼都不做(不會把別的鎖的計數多減一次)。
- * 不支援 `inert` 時退回 `hideOthers`:那時控制的是同一個 `aria-hidden` 屬性,與 Radix 共用計數反而正確(同一個屬性、誰最後解誰拿掉)。
+ * 不支援 `inert` 時改設 `aria-hidden`,走同一套上鎖與計數。原本退回 `aria-hidden` 套件的 `hideOthers`,理由是與 Radix 共用一份計數;
+ * Radix 後來改用自己包裡的那一份(`@radix-ui/utils/dist/aria-hidden.mjs`),早就不共用了,只剩每個有浮層的產品多帶一整個套件(2026-12-26 BL-1365)。
  */
 /** 控件:鍵盤或指標可操作的元素。祖先鏈上有它的播報區屬於那個控件,不單獨保留(見 inertOutside「不屬於控件的播報區保留」)。 */
 const CONTROL_SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable=""], [contenteditable="true"], [role="button"], [role="link"], [role="combobox"], [role="textbox"], [role="searchbox"], [role="listbox"], [role="option"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="slider"], [role="spinbutton"], [role="gridcell"], [role="treeitem"]'
@@ -82,9 +82,10 @@ function inertOutside(targets: Element[]): () => void {
   const body = targets[0]?.ownerDocument.body
   const kept = body ? targets.filter((el) => body.contains(el)) : []
   if (!body || kept.length === 0) return () => {}
-  if (!Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'inert')) return hideOthers(kept, body)
-  // 不屬於控件的播報區保留(見上方說明);已在保留節點裡面的不必重複
-  const live = Array.from(body.querySelectorAll('[aria-live]')).filter((el) => !kept.some((k) => k.contains(el)) && !insideControl(el, body))
+  // 不支援 `inert` 的瀏覽器退回 `aria-hidden`(只擋讀屏);上鎖、計數、解鎖同一套
+  const attr = 'inert' in HTMLElement.prototype ? 'inert' : 'aria-hidden'
+  // 不屬於控件的播報區保留(見上方說明;`aria-hidden` 不擋鍵盤,控件裡的也保留);已在保留節點裡面的不必重複
+  const live = Array.from(body.querySelectorAll('[aria-live]')).filter((el) => !kept.some((k) => k.contains(el)) && (attr !== 'inert' || !insideControl(el, body)))
   const keepAll = [...kept, ...live]
   // 保留節點與它們到 body 的祖先鏈:這條鏈上的節點往下走,鏈外的兄弟整棵 inert;保留節點本身不往下走
   const path = new Set<Element>()
@@ -98,8 +99,8 @@ function inertOutside(targets: Element[]): () => void {
       const count = (inertLocks.get(child) ?? 0) + 1
       inertLocks.set(child, count)
       if (count === 1) {
-        if (child.hasAttribute('inert')) inertBeforeLock.add(child)
-        else child.setAttribute('inert', '')
+        if (attr === 'inert' ? child.hasAttribute(attr) : child.getAttribute(attr) === 'true') inertBeforeLock.add(child)
+        else child.setAttribute(attr, attr === 'inert' ? '' : 'true')
       }
       locked.push(child)
     }
@@ -114,7 +115,7 @@ function inertOutside(targets: Element[]): () => void {
       if (count > 0) { inertLocks.set(el, count); continue }
       inertLocks.delete(el)
       if (inertBeforeLock.has(el)) inertBeforeLock.delete(el)
-      else el.removeAttribute('inert')
+      else el.removeAttribute(attr)
     }
   }
 }
