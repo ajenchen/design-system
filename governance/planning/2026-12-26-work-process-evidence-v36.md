@@ -1,7 +1,7 @@
 <!-- Authority/status: governance/planning/registry.json -->
 # 多包 / 多步工作流程 v36 的證據(2026-12-26)
 
-> 用途:`packages/design-system/ds-canonical/rules/work-process.md` v36 在「派工單」加一句:只讀的工作派不載專案規則的唯讀代理(BL-1382)。
+> 用途:`packages/design-system/ds-canonical/rules/work-process.md` v36 在「派工單」加一句:只讀的工作派不載專案規則的唯讀代理(BL-1382)。每次載入的總量已經到上限,所以同時拿掉「合回點」一句理由「本機全套抓得到的 CI 都抓得到」;數字與出處照舊在 `packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`「多包 / 多步工作流程的依據與舊版本列」v18 那一段。
 > 證據類別:官方文件,加同一題各跑 3 次的實測。token 從子代理的對話紀錄讀,不是代理自己報的。
 
 ## 官方怎麼說
