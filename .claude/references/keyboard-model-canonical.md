@@ -408,7 +408,7 @@ import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
 
 | 元件 | 焦點在 | `Enter` | `F2` | 出格 |
 |---|---|---|---|---|
-| `DataTable`(inline edit / spreadsheet)| **格** | 進編輯 | 進編輯 | `Escape`(取消)/ `F2`(存下打的字、回格導覽;只有單行文字與網址的編輯器有做,其他按了沒反應 = 待修) |
+| `DataTable`(inline edit / spreadsheet)| **格** | 進編輯 | 進編輯 | `Escape`(取消)/ `F2`(存下打的字、收起浮層,回格導覽) |
 | `DataTable` 試算表模式,連結格 / 開關格 | **格**(連結格裝連結 + 鉛筆;開關格只有一個勾選框,是例外)| 進格,焦點落到第一個控件;進去之後 `Enter` 是那個控件自己的動作 | 進格(同左)| `Escape` / `F2`(回格導覽、格游標停在原格) |
 | `Calendar` 月檢視 | **日期鈕**(例外,見「規則」)| 在這一天新增(`onDateClick`)| 進格,焦點落到這一天的第一個事件方塊(由上而下,含從前幾天橫跨過來的長條;「+N」排在最後)| `Escape` / `F2`,回進格那一天 |
 | `Calendar` 月檢視,日期格唯讀(`readOnlyDates`)| **格**(日期數字不是按鈕)| 進格(格沒有主要動作)| 進格 | 同上 |

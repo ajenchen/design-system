@@ -5,6 +5,8 @@
  * @implements packages/design-system/src/components/Tag/tag.spec.md#A11y 預設 「握著焦點時變寬、不再截斷 → 焦點留到使用者離開,那之後不進 Tab 序」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「照樣離開編輯、還原選取,只是不呼叫 `onCellCommit`」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「還停在清單打開時選著的那一項(清單開著時外面換了值」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「`F2` = 收起,跟 Escape 同一條收尾」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#本 DS 的兩個消費者 「存下打的字、收起浮層,回格導覽」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「焦點在列裡的控件、格,或在那一列開出來的選單、`Popover` 裡時,那一列留在虛擬範圍裡」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「捲動不搬焦點、不改捲動位置;產品把焦點移走了,那一列就照常拆」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「資料重抓、前面插了列,照列 id 認得同一列;那一列在畫面外被拿掉時,焦點照「刪除一列後焦點去哪」接到別列,畫面不捲」
@@ -121,6 +123,8 @@
  *                      (2026-12-26 BL-1080 同族;修前沒改就離開也送出進編輯時的舊值,把新的蓋掉)
  *   E-table-cell-late  同一條,DataTable 打字的格(文字、換行、網址、數字)點外面 / Enter 離開;單選格清單開著、別人改了值、沒動方向鍵就按 Tab → 不送,
  *                      動過方向鍵才按 Tab → 送反白那一項(2026-12-26 BL-1275;修前沒改也送出進編輯時的舊值,把別人剛存的蓋掉)
+ *   E-table-cell-f2    可編輯的格 F2 進編輯 → 再按一次 F2 = 結算、回到格導覽:文字、換行、數字、金額、單選、多選、人員、多人、日期、時間,一般與試算表模式各一輪
+ *                      (2026-12-26 BL-1275 同一輪;修前只有單行文字與網址會,其餘按了沒反應)
  *   E-link-late        LinkInput 打字中產品換了網址:正在打 → 輸入框不被換成連結、字留著、離開送打完的那一份;沒在改、或改了又改回來 → 換成新值
  *                      (2026-12-26 BL-1080 同族;修前空欄位打到一半,整個輸入框換成連結、打的字不見)
  *   E-inline-edit-custom Dialog 裡的 InlineEdit 用 renderEdit = Select(進編輯即開選單,inline-edit.stories.tsx「狀態」同一個寫法;選了只改草稿、不提交):
@@ -909,6 +913,20 @@ const MUTANTS = [
     file: 'components/DataTable/cell-registry.tsx',
     expectRed: ['E-table-cell-late'],
     apply: (src) => replaceOnce(src, /if \(base !== shown && draft === base\) setState/, 'if (base !== shown) setState'),
+  },
+  {
+    id: 'cell-f2-number-stays',
+    what: 'DataTable 數字格編輯中按 F2 沒反應(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-f2'],
+    apply: (src) => replaceOnce(src, /(onBlur=\{settle\}\n[^\n]*\n\s*\{\.\.\.editSettleKeyProps\(\{ onCommit: settle, onCancel: cancel), commitOnF2: true/, '$1'),
+  },
+  {
+    id: 'cell-f2-overlay-stays',
+    what: 'DataTable 選項、人員、日期、時間格編輯中按 F2 沒反應(修前)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['E-table-cell-f2'],
+    apply: (src) => replaceOnce(src, /: isEditingThisCell \? \(e\) => leaveOverlayEditorOnF2\([^\n]*\) : undefined\}/, ': undefined}'),
   },
   {
     id: 'select-tab-restores-old',
@@ -2678,6 +2696,16 @@ function CellLateScene() {
   window.__lateCell = { change: () => setRow(LATE_NEW), row }
   return <><DataTable aria-label="工作項目" columns={LCOLS} data={[row]} getRowId={(r) => r.id} maxHeight="none"
     onCellCommit={(_, colId, v) => { count('cellLate'); setRow((r) => ({ ...r, [colId]: v })) }} /><p data-late-out>外面</p></>
+}
+// E-table-cell-f2(2026-12-26):每一種編輯器一欄
+const F2_ROW = { id: 'r1', title: 'Q3 roadmap', note: 'Draft', qty: 5, cost: 100, status: 'todo', tags: ['todo'], owner: PCREW[0], crew: [PCREW[0]], due: '2026-03-12', at: '09:30' }
+const F2_META = { title: { type: 'string' }, note: { type: 'string', wrap: true }, qty: { type: 'number' }, cost: { type: 'currency' }, status: { type: 'select', options: ESTATUS }, tags: { type: 'multiSelect', options: ESTATUS }, owner: { type: 'person', people: PCREW }, crew: { type: 'multiPerson', people: PCREW }, due: { type: 'date' }, at: { type: 'time' } }
+const F2_COLS = Object.entries(F2_META).map(([key, meta]) => ({ accessorKey: key, header: key, meta: { ...meta, editable: true, width: 120 } }))
+function CellF2Scene({ sheet = false }) {
+  const [row, setRow] = React.useState(F2_ROW)
+  window.__f2Cell = row
+  return <DataTable aria-label="工作項目" columns={F2_COLS} data={[row]} getRowId={(r) => r.id} maxHeight="none" spreadsheetMode={sheet}
+    onCellCommit={(_, colId, v) => { count('cellF2'); setRow((r) => ({ ...r, [colId]: v })) }} />
 }
 function CalendarScene() {
   return (
@@ -4480,6 +4508,8 @@ const SCENES = {
   editNext: () => <EditNextScene />,
   inline: () => <InlineScene />,
   'cell-late': () => <CellLateScene />,
+  'cell-f2': () => <CellF2Scene />,
+  'cell-f2-sheet': () => <CellF2Scene sheet />,
   inlineSelect: () => <InlineSelectScene openOnEdit />,
   inlineSelectClosed: () => <InlineSelectScene openOnEdit={false} />,
   inlineDate: () => <InlineDateScene />,
@@ -5128,6 +5158,29 @@ async function runChecks(page, only, claim = () => true) {
       title: lateWant('Q3 roadmap', 'Q4 roadmap', 'Q3 roadmap8'), note: lateWant('Draft', 'Final', 'Draft8'), link: lateWant('https://a.example', 'https://b.example', 'https://a.example8'), qty: lateWant(5, 7, 58),
       status: [['done', 0], ['doing', 1]],
     }), cellLate)
+
+  // ── E-table-cell-f2 ──(進去、改一下、再按一次 F2:回傳 [進得去, 還在編輯, 焦點, 送了幾次, 值])
+  const f2Cell = async (sheet, col, keys) => {
+    await scene(sheet ? 'cell-f2-sheet' : 'cell-f2')
+    const cell = `[data-cell-id="r1:${col}"]`
+    if (sheet) { await d.click(cell); await d.settle() } else await page.evaluate((sel) => document.querySelector(sel).focus(), cell)
+    const state = () => page.evaluate((sel) => {
+      const c = document.querySelector(sel), a = document.activeElement
+      return [!!c.querySelector('input,textarea,[role="combobox"]') || !!document.querySelector('[data-radix-popper-content-wrapper]'), a === c ? '格' : a?.getAttribute('role') === 'grid' ? '表格' : `${a?.tagName} ${a?.getAttribute('role') ?? ''}`]
+    }, cell)
+    await page.keyboard.press('F2'); await d.settle()
+    const [entered] = await state()
+    for (const key of keys) await page.keyboard.press(key)
+    await d.settle(); await page.keyboard.press('F2'); await d.settle()
+    return [entered, ...(await state()), ...(await page.evaluate((c) => [window.__calls.cellF2 ?? 0, JSON.stringify(window.__f2Cell[c])], col))]
+  }
+  const F2_WANT = { title: [['End', '8'], 1, 'Q3 roadmap8'], note: [['End', '8'], 1, 'Draft8'], qty: [['End', '8'], 1, 58], cost: [['End', '8'], 1, 1008], status: [[], 0, 'todo'], tags: [['ArrowDown', 'Enter'], 1, ['todo', 'doing']], owner: [[], 0, { id: 'u1', name: 'Alice Wang' }], crew: [[], 0, [{ id: 'u1', name: 'Alice Wang' }]], due: [[], 0, '2026-03-12'], at: [[], 0, '09:30'] }
+  const cellF2 = [], cellF2Wrong = []
+  for (const sheet of [false, true]) for (const [col, [keys, calls, value]] of Object.entries(F2_WANT)) {
+    const got = await f2Cell(sheet, col, keys); const want = [true, false, sheet ? '表格' : '格', calls, JSON.stringify(value)]
+    ;(JSON.stringify(got) === JSON.stringify(want) ? cellF2 : cellF2Wrong).push(`${sheet ? '試算表 ' : ''}${col} ${got.join('、')}`)
+  }
+  check('E-table-cell-f2', 'contract', 'DataTable 編輯中再按一次 F2 = 結算、回到格導覽(十種格 × 一般 / 試算表):打的字送出、選過的留著、焦點回那一格', cellF2Wrong.length === 0, cellF2Wrong.length ? cellF2Wrong : cellF2)
 
   // ── E-link-late ──(BL-1080 同族:LinkInput)
   const lateLink = async (name, edit, typed, undo = 0) => {

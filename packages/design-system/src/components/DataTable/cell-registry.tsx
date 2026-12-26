@@ -206,8 +206,8 @@ function TextEditor(props: CellComponentProps & { wrap?: boolean }) {
         autoSize
         onChange={(e) => setDraft(e.target.value)}
         // 多行:走 edit-in-place 鍵盤結算 SSOT(IME guard + Esc 分層 + Cmd/Ctrl+Enter commit;
-        // plain Enter=換行)。commitOnEnter:false → 純 Enter 不攔。
-        {...editSettleKeyProps({ onCommit: settle, onCancel: cancel, commitOnEnter: false })}
+        // plain Enter=換行)。commitOnEnter:false → 純 Enter 不攔。commitOnF2 同下面的單行。
+        {...editSettleKeyProps({ onCommit: settle, onCancel: cancel, commitOnEnter: false, commitOnF2: true })}
       />
     )
   }
@@ -266,8 +266,8 @@ function NumberEditor(props: CellComponentProps & { prefix?: string }) {
       suffix={meta?.suffix}
       precision={meta?.precision}
       onBlur={settle}
-      // 單行:走 edit-in-place 鍵盤結算 SSOT(IME guard + Esc 分層 + Enter commit)。
-      {...editSettleKeyProps({ onCommit: settle, onCancel: cancel })}
+      // 單行:走 edit-in-place 鍵盤結算 SSOT(IME guard + Esc 分層 + Enter commit + 再按一次 F2,同 TextEditor)。
+      {...editSettleKeyProps({ onCommit: settle, onCancel: cancel, commitOnF2: true })}
     />
   )
 }

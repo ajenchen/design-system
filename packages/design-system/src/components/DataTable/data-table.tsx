@@ -2261,6 +2261,16 @@ const RowActionsSlot = React.memo(function RowActionsSlot({ original }: { origin
   return <>{render?.(original as never)}</>
 })
 
+/**
+ * 編輯中再按一次 F2 = 結算、回到格導覽(keyboard-model-canonical.md「進格用什麼鍵」)。打字的格自己結算(cell-registry.tsx `commitOnF2`,已 preventDefault);
+ * 走到這裡的是浮層型(選項、人員、日期、時間):值在選的那一下已經送出,收起就好,跟 Esc 同一條收尾。浮層裡的按鍵沿元件樹冒到包著編輯器的那一層。
+ */
+const leaveOverlayEditorOnF2 = (e: React.KeyboardEvent, leave: () => void) => {
+  if (e.key !== 'F2' || e.defaultPrevented || isImeComposing(e)) return
+  e.preventDefault()
+  leave()
+}
+
 interface MemoCellSlotProps {
   Cell: React.ComponentType<CellComponentProps>
   rowId: string
@@ -5732,7 +5742,7 @@ function DataTableInner<TData extends RowData>(
             e.preventDefault()
             setEditingCellId(cellEditId(cellRowId, cellColId))
           }
-        } : undefined}
+        } : isEditingThisCell ? (e) => leaveOverlayEditorOnF2(e, () => cancelCellEdit(cellRowId, cellColId)) : undefined}
       >
         {/* Issue 9 cell error(2026-05-10):有 error → cell 內外結構切 flex-col,
             上 row 渲既有 nested + content,下 row 渲 error message `text-body text-error-text`(與 FieldError 同一個顏色)。
@@ -7914,7 +7924,7 @@ function DataTableInner<TData extends RowData>(
             // 2026-07-05 D4 fix:key={cellId} 強制 per-cell remount — 相鄰同型欄位 Tab 過去時
             // uncontrolled Input / NumberCell localValue 原封不動(上一格的字跑到下一格)。
             // 對齊 cell-registry「mode-keyed remount canonical」(per-cell edit session 是不同 mount cycle)。
-            <div key={cellId} onKeyDownCapture={handleEditTab} className={cn('group/cell flex', fieldDisplayTextClass(size))} data-row-mode="auto" style={{ width: '100%', height: '100%' }}>
+            <div key={cellId} onKeyDownCapture={handleEditTab} onKeyDown={(e) => leaveOverlayEditorOnF2(e, () => cancelCellEdit(rowId, colId))} className={cn('group/cell flex', fieldDisplayTextClass(size))} data-row-mode="auto" style={{ width: '100%', height: '100%' }}>
               <span className={cn('flex-1 min-w-0 flex self-stretch', rowVerticalAlign(row) === 'middle' ? 'items-center' : 'items-start')}>
               <Cell
                 value={value}
