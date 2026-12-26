@@ -1894,12 +1894,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:99f1fd4ccb74d95998c8d15403e2860949b3dd3573efc85e13280f0b0983062c",
+      "hash": "sha256:5715ac22461df699e4282aac1c3a77a5e2c333020e146a40f6368f5d663cb008",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 40911,
+      "size": 40994,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 873,
-      "hash": "sha256:1bff0a1f3fa04537a96e405a1a0981f3c6209a025d14ac14ec606f9ba514a074",
+      "hash": "sha256:704666a63b039e1841c49c54277e1f6462c1e49aeb30491e17bc30da7dea213e",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

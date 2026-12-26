@@ -1,6 +1,6 @@
 // code-quality-allow: file-size — foundational composite(SidebarProvider / Sidebar / SidebarMenu / SidebarGroup / SidebarMenuButton 等 10+ primitives 共享 context + 20+ sidebar-specific features;已是 foundational SSOT spec cap 800)
 import * as React from "react"
-import { createPortal } from "react-dom"
+import { createPortal, flushSync } from "react-dom"
 import { Slot } from "@radix-ui/react-slot"
 import * as CollapsiblePrimitive from "@radix-ui/react-collapsible"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -29,6 +29,7 @@ import { captureFocusOrigin, returnFocusToOpener } from "@/design-system/lib/ove
 import { CoveredCopyProvider } from "@/design-system/lib/overlay-portal"
 import { ResizeHandle } from "@/design-system/patterns/resize-handle/resize-handle"
 import { pressLandedInDom, ROW_OWN_CLICK_TAKES_POINTER } from "@/design-system/lib/pointer-press"
+import { watchChildSizes } from "@/design-system/lib/watch-child-sizes"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
@@ -1842,24 +1843,24 @@ const SidebarMenuButton = React.forwardRef<
       const el = suffixRef.current
       if (!hasSlot || !el) return
       const measure = () => {
+        if (el.getClientRects().length === 0) return // 收成細列時整段不畫:留著上一次的寬,展開就對
         const kids = Array.from(el.children).filter((c) => c.getClientRects().length > 0)
-        if (kids.length === 0) return
+        if (kids.length === 0 && el.childElementCount > 0) return // 有東西但量不到(例:包了一層 `display: contents`)
         const gap = parseFloat(getComputedStyle(el).columnGap) || 0
-        const width = kids.reduce((sum, c) => sum + layoutOuterInlineSize(c), 0) + gap * (kids.length - 1)
-        if (width > 0) setSlotWidth(width)
+        setSlotWidth(kids.reduce((sum, c) => sum + layoutOuterInlineSize(c), 0) + gap * Math.max(0, kids.length - 1))
       }
       measure()
-      if (typeof ResizeObserver === "undefined") return
-      const ro = new ResizeObserver(measure)
-      for (const child of Array.from(el.children)) ro.observe(child)
-      return () => ro.disconnect()
+      // 插槽裡的元件自己多畫、少畫幾顆時插槽沒換,只看原有的那幾顆收不到。同步畫:中間不會有一格字壓在動作鈕上
+      return watchChildSizes(el, () => flushSync(measure))
     }, [hasSlot, inlineActionsSlot])
     const n = hasSlot ? 1 : (inlineActions?.length ?? 0)
     const suffixContentWidth = hasSlot && slotWidth !== null ? slotWidth : n > 0 ? n * iconSz + (n - 1) * 8 : 0
     // Button 的 paddingRight = loose(後綴到列右緣)+ suffix 寬度 + loose(後綴到 label 的最小距離 = 列的右內距,
     // 2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」—— 修前最後一段是 gap-2 = 8)
     // 用 CSS calc 表達 loose token,不硬寫 px(loose 會隨 density 變)
-    const buttonPaddingRight = hasActions
+    // 插槽量到一顆都沒有(元件自己收光了)= 沒有後綴,右邊回到列自己的內距
+    const reserves = hasActions && !(hasSlot && slotWidth === 0)
+    const buttonPaddingRight = reserves
       ? `calc(var(--layout-space-loose) + ${suffixContentWidth}px + var(--layout-space-loose))`
       : undefined
     // 滑過才出現(actionsReveal="hover")的列尾動作**沒出現不佔位**(2026-12-03 user,BL-221;row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」):
@@ -1867,7 +1868,7 @@ const SidebarMenuButton = React.forwardRef<
     // 出現條件 = 後綴 ItemSuffix hoverGroup="menu-item" 那三條(滑過這一列 / 列裡有鍵盤焦點 / 後綴裡的選單開著),逐字同
     // item-anatomy.tsx SUFFIX_HOVER_REVEAL_BY_GROUP["menu-item"] + SUFFIX_HOVER_REVEAL_BASE(兩邊不同步 = 動作蓋到字或字讓出空位;
     // scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs 量側欄這一列兩態的字寬)。值走 CSS 變數:同一個 calc,出現時才由 class 套上。
-    const revealReserve = hasActions && actionsReveal === "hover"
+    const revealReserve = reserves && actionsReveal === "hover"
 
     const button = (
       <Comp
@@ -1902,7 +1903,7 @@ const SidebarMenuButton = React.forwardRef<
           // 常駐的列尾動作:一直讓出;滑過才出現的:值放變數,出現時才由上面的 class 讓出(見 revealReserve)
           ...(revealReserve
             ? { ['--sidebar-inline-actions-reserve' as string]: buttonPaddingRight }
-            : hasActions ? { paddingRight: buttonPaddingRight } : null),
+            : reserves ? { paddingRight: buttonPaddingRight } : null),
           ...style,
         }}
         onClick={handleClick}
