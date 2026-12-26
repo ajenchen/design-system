@@ -31,6 +31,7 @@ import { returnFocusToOpener, setAnchorOpener } from '@/design-system/lib/overla
 import { useRegisterOverlayNode } from '@/design-system/lib/overlay-density'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
+import { watchShift } from '@/design-system/lib/watch-shift'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 
 /** 觸控 / 筆按住多久算長按(Radix ContextMenuTrigger 同值,見檔頭出處 #L190)。 */
@@ -187,10 +188,14 @@ function spotOf(el: Element): number[] {
   return [r.left + r.width / 2, r.top + r.height / 2, offsetWidth, offsetHeight]
 }
 
+/** 連續幾個影格沒動算停下(約 0.2 秒):過場收尾每格移不到 0.1px,早一格停會差那一點 */
+const STILL_FRAMES = 12
+
 /**
  * 錨在元素上的選單(`anchor="trigger"` 的觸發區、鍵盤打開時的焦點元素):開著的期間,透明錨點跟著那個元素現在的框
  * (BL-1310;上方內容變高、視窗縮放把它推走時,選單照樣貼著它,同左鍵開的 DropdownMenu)。
- * 版面被推走沒有事件可聽 → 每個影格讀一次,只在開著時跑、位置變了才寫;錨點一動,Floating UI 自己重新定位
+ * 停著不動時不讀位置;被推走(`lib/watch-shift.ts`,同 DataTable 的選取框)、自己變寬變窄、頁面被捲動時才醒來,醒著就逐格跟,連續 `STILL_FRAMES` 格沒動再睡 ——
+ * 只靠通知的話,收尾那不到 1px 收不到,停下後會差 1px。錨點一動,Floating UI 自己重新定位
  * (`autoUpdate` 的 `layoutShift`,預設開:「Whether to update the position when the reference relocated on the screen due to layout shift.」,
  * https://github.com/floating-ui/floating-ui/blob/799dfa3c01a50f6e777ea5bf543e5d9865f4cc9c/packages/dom/src/autoUpdate.ts#L33-L38)。
  * 收起就停:收起動畫中觸發區換了地方(浮動鈕選「縮小按鈕」會縮到邊上),選單留在原處淡出。那個元素沒有版面了 → 停在最後的位置。
@@ -200,16 +205,32 @@ function useFollowElement(open: boolean, place: AnchorPlace | null, anchorRef: R
     if (!open || !place?.on) return
     const { el } = place.on
     let last = place.on.spot
-    let frame = requestAnimationFrame(function follow() {
+    let still = 0
+    let frame = 0
+    const follow = () => {
       const spot = spotOf(el)
+      still++
       if (anchorRef.current && el.getClientRects().length && spot.some((v, i) => Math.abs(v - last[i]) > 0.1)) {
         last = spot
+        still = 0
         const { left, top, width, height } = el.getBoundingClientRect()
         Object.assign(anchorRef.current.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
       }
-      frame = requestAnimationFrame(follow)
-    })
-    return () => cancelAnimationFrame(frame)
+      frame = still < STILL_FRAMES ? requestAnimationFrame(follow) : 0
+    }
+    // 醒著時照影格走、不插隊,每一格慢的才一樣多(插隊的話忽快忽慢,看起來在抖)
+    const wake = () => { still = 0; if (!frame) follow() }
+    const size = new ResizeObserver(wake)
+    size.observe(el)
+    const stopShift = watchShift(el, null, wake)
+    const scroll: AddEventListenerOptions = { capture: true, passive: true }
+    document.addEventListener('scroll', wake, scroll)
+    return () => {
+      cancelAnimationFrame(frame)
+      size.disconnect()
+      stopShift()
+      document.removeEventListener('scroll', wake, scroll)
+    }
   }, [open, place, anchorRef])
 }
 

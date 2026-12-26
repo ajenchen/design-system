@@ -20,7 +20,7 @@
 
 import * as React from 'react'
 import { originFromInsetLayer, toLocalRect, VIEWPORT_ORIGIN } from '@/design-system/lib/fixed-layer-origin'
-import { watchShift } from './lib/watch-shift'
+import { watchShift } from '@/design-system/lib/watch-shift'
 import { ownCell, ownClosest } from './lib/own-table'
 import { POINTER_FOCUS_ATTR } from '@/design-system/lib/pointer-focus-guard'
 import { cellRowHasDivider, rowDividerAttr } from './lib/row-divider'
@@ -251,7 +251,7 @@ function useReactiveRect(containerRef: React.RefObject<HTMLElement | null>, enab
 
 /**
  * 看住正在畫框的那幾格,跟畫的時候不在同一處了就重畫(BL-1308)。旁邊的內容變高、左邊的面板變寬、前面的欄變寬,格子都會移動,但沒有捲動、
- * 視窗與表格外框也沒有變大小,上面那支聽不到。移動由 `lib/watch-shift.ts` 看;自己變寬變窄由 ResizeObserver 看。
+ * 視窗與表格外框也沒有變大小,上面那支聽不到。移動由 `../../lib/watch-shift.ts` 看;自己變寬變窄由 ResizeObserver 看。
  * 沒有框時一個觀察者都不留;剛捲動過先不掛(每一格畫面都會重畫),停下來才掛。
  */
 function useRedrawWhenMoved(

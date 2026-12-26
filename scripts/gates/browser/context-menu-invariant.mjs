@@ -19,7 +19,7 @@
 //   E  「檢視分頁右鍵」真滑鼠右鍵第二個分頁鈕再按 Esc → 選單關、焦點 = 那顆分頁鈕(右鍵當下的開啟者;Radix Tabs 右鍵按下不會自己聚焦)
 //   A  `anchor="trigger"`(「檢視分頁右鍵」的分頁、AgentPanel「展示 › Fab」的浮動鈕):真滑鼠右鍵(點在偏左上的位置)與 Shift+F10 都對齊觸發區 ——
 //      分頁:選單上緣 = 分頁底 + 8、左緣 = 分頁左緣;浮動鈕(視窗右下,下面放不下):選單底 = 鈕頂 − 8、右緣 = 鈕右緣(各 ±1.5)
-//   AM 選單開著時把觸發區推走(BL-1310):分頁 = 頁面上方插進 50px;浮動鈕 = 視窗矮 60px 檔案列用 Shift+F10 開(錨點 = 焦點那顆鈕)= 上方插進 50px ——
+//   AM 選單開著時把觸發區推走(BL-1310):分頁 = 頁面上方插進 50px;浮動鈕 = 視窗矮 60px、再拉大 120×120px 檔案列用 Shift+F10 開(錨點 = 焦點那顆鈕)= 上方插進 50px ——
 //      選單跟著,離錨點元素現在的框仍是 8px、同一邊對齊(各 ±1.5);再把分頁、檔案列推出畫面 → 選單藏起(同 DropdownMenu)。
 //      對照:檔案列用右鍵開(錨在那一點)同樣插進 50px,選單停在原位(±1.5)。觸發區沒有真的移動 = 儀器失效,判紅
 //   K  焦點在第二列「開啟 …」鈕按 Shift+F10 → 選單開、焦點在第一項、選單上緣 = 鈕底 + 8(±1.5)、左緣 = 鈕左(±1.5);
@@ -82,7 +82,7 @@
 //       Z3 另以現行 file-item.tsx 改回 0.1.0-beta.158 的寫法(拿掉 style 解構、style 只寫自己的)必紅兩處、現行檔 0 筆;
 //       修前的建置(94439a2f 以前)FP 必紅 —— 列左右留白 0;--control 在真建置上把錨點釘到 (0,0) → P / K 必紅;24a0b4ff 的建置 TS 必紅;
 //       修前的建置(a715c2b9、0.1.0-beta.160 都是)B 必紅 —— 定位後放開就中,升版只是讓「按下立刻放開」也落在定位後;
-//       修前的建置(a6bb9dc2,`--static-dir` 指過去)AM 必紅 5 條:分頁、浮動鈕、檔案列鍵盤的選單都留在原位,分頁、檔案列推出畫面後選單還看得到;修前的建置(2c9adbfb)KE 必紅 2 條:選單離邊 3px、列往左捲出 100px 時選單看不到;
+//       修前的建置(a6bb9dc2,`--static-dir` 指過去)AM 必紅 6 條:分頁、浮動鈕(視窗變矮、拉大各一條)、檔案列鍵盤的選單都留在原位,分頁、檔案列推出畫面後選單還看得到;修前的建置(2c9adbfb)KE 必紅 2 條:選單離邊 3px、列往左捲出 100px 時選單看不到;
 //       現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 現行建置必綠;每個情境重開 story、先等元素本身(openStory waitFor)與選單 data-state=open 再量,長按等 800ms(> 700ms 門檻)後才判,
 //       量的是 getBoundingClientRect 的像素與 activeElement,重跑結果相同;等不到元素 = 儀器失效(exit 1),不算通過。
@@ -335,7 +335,7 @@ export function judge(m) {
     }
   }
   if (!m.anchorTrigger) bad.push('A 儀器失效:沒量 anchor="trigger"')
-  if (m.anchorMoved !== NOT_MEASURED) for (const name of ['分頁', '浮動鈕', '檔案列鍵盤', '檔案列右鍵']) {
+  if (m.anchorMoved !== NOT_MEASURED) for (const name of ['分頁', '浮動鈕', '浮動鈕視窗拉大', '檔案列鍵盤', '檔案列右鍵']) {
     const { from, to, menuFrom, menu, side, edge, offscreen } = m.anchorMoved?.[name] ?? {}
     if (!from || !to || !menuFrom || !menu) { bad.push(`AM 儀器失效:${name} 沒有量到推走前後的位置`); continue }
     if (Math.abs(to.top - from.top) < 40) bad.push(`AM 儀器失效:${name} 沒有被推走(${from.top} → ${to.top})`)
@@ -398,6 +398,7 @@ const GOOD = {
   anchorMoved: {
     分頁: { side: 'bottom', edge: 'left', from: { left: 80, right: 140, top: 10, bottom: 42 }, to: { left: 80, right: 140, top: 60, bottom: 92 }, menuFrom: { left: 80, right: 240, top: 50, bottom: 180 }, menu: { left: 80, right: 240, top: 100, bottom: 230 }, offscreen: 'hidden' },
     浮動鈕: { side: 'top', edge: 'right', from: { left: 1200, right: 1240, top: 700, bottom: 740 }, to: { left: 1200, right: 1240, top: 640, bottom: 680 }, menuFrom: { left: 1080, right: 1240, top: 640, bottom: 692 }, menu: { left: 1080, right: 1240, top: 580, bottom: 632 } },
+    浮動鈕視窗拉大: { side: 'top', edge: 'right', from: { left: 1200, right: 1240, top: 640, bottom: 680 }, to: { left: 1200, right: 1240, top: 760, bottom: 800 }, menuFrom: { left: 1080, right: 1240, top: 580, bottom: 632 }, menu: { left: 1080, right: 1240, top: 700, bottom: 752 } },
     檔案列鍵盤: { side: 'bottom', edge: 'left', from: { left: 24, right: 500, top: 80, bottom: 112 }, to: { left: 24, right: 500, top: 130, bottom: 162 }, menuFrom: { left: 24, right: 204, top: 120, bottom: 283 }, menu: { left: 24, right: 204, top: 170, bottom: 333 }, offscreen: 'hidden' },
     檔案列右鍵: { from: { left: 24, right: 500, top: 80, bottom: 112 }, to: { left: 24, right: 500, top: 130, bottom: 162 }, menuFrom: { left: 302, right: 462, top: 96, bottom: 256 }, menu: { left: 302, right: 462, top: 96, bottom: 256 } },
   },
@@ -434,6 +435,7 @@ const TABLE = [
     return [
       ['AM 分頁被推走,選單留在原位蓋住它(BL-1310 修前的形狀)', am('分頁', { menu: M.分頁.menuFrom }), false],
       ['AM 視窗變矮,浮動鈕上移、選單留在原位', am('浮動鈕', { menu: M.浮動鈕.menuFrom }), false],
+      ['AM 視窗拉大,浮動鈕下移、選單留在原位(BL-1334 複查抓到的形狀)', am('浮動鈕視窗拉大', { menu: M.浮動鈕視窗拉大.menuFrom }), false],
       ['AM Shift+F10 開的,焦點元素被推走、選單留在原位', am('檔案列鍵盤', { menu: M.檔案列鍵盤.menuFrom }), false],
       ['AM 觸發區被推出畫面,選單還浮著', am('分頁', { offscreen: 'visible' }), false],
       ['AM 開在指標旁的選單也跟著跑(那一點不該跟)', am('檔案列右鍵', { menu: { left: 302, right: 462, top: 146, bottom: 306 } }), false],
@@ -822,6 +824,7 @@ try {
     if (await waitMenu(true)) { await settle(); cell.keyboard = await boxOf(OPEN_MENU) }
     // AM:就著開著的這一份,把觸發區推走(分頁:上方插 50px;浮動鈕貼著視窗右下 → 視窗矮 60px)
     if (cell.keyboard) m.anchorMoved[name] = { side, edge, ...await pushAway(sel, storyId ? null : { width: 1280, height: 740 }), offscreen: storyId ? await pushOut() : undefined }
+    if (cell.keyboard && !storyId) m.anchorMoved.浮動鈕視窗拉大 = { side, edge, ...await pushAway(sel, { width: 1400, height: 860 }) }
     await pg.keyboard.press('Escape')
     await waitMenu(false)
     if (!storyId) await pg.setViewportSize({ width: 1280, height: 800 })

@@ -54,7 +54,7 @@
  *       那次「滑進來」在拖曳中不算,Esc 後瀏覽器不會補送,那一列要離開再回來才會亮。前提(指標真的先壓到那一列、拖影還蓋著指標)每次都驗。
  *       修前建置 P13 必紅(20 次 20 次;0.1.0-beta.167 也是)
  *   P14 停在列上不動,旁邊的內容把表格推走(上方多 10 / 1px、左邊多 12px)→ 把手還在那一列中線、表格左緣上。推動不發捲動、也不發視窗改大小,
- *       只聽那兩種就停在舊位置。P14b 量「停著不動時不重新掛」,含整個被裁掉。修前建置 P14 必紅(0.1.0-beta.167 也是)
+ *       只聽那兩種就停在舊位置。P14b 量「停著不動時不重新掛」,含整個被裁掉;也量視窗變大(右、下邊的圈會跟著變大,不重圈就收不到)與只露一點時整塊被推 —— BL-1334 第一版沒有這兩件,這兩類都紅。修前建置 P14 必紅(0.1.0-beta.167 也是)
  * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 / P13(另把亮著的標記拿掉)/ P14(另把 IntersectionObserver 換成不動作的)必須紅(儀器先證明會紅);P11 / P12 捲完那一刻舊列都卸下、沒有把手可以強制,對照 = 修前建置與改壞的建置(見各條),這一車道照判綠;P9 / P10 量的是「把手在、捲得動」,強制顯示弄不紅,對照組另跑一次把那件事弄壞(P9 把手壓成看不見、P10 滾輪在把手上先被吃掉)。
  *   node scripts/gates/browser/data-table-handle-clip-invariant.mjs [--static=<dir>] [--selftest]
  *
@@ -299,23 +299,46 @@ createRoot(document.getElementById('root')).render(<App />)
 
   // ── P14b 看有沒有被推動的那一支:停著不動就安靜,被裁到一點都不露再推回來也知道 ──
   await mountHarness(page, await bundleDsHarness({ root: REPO, harnessName: 'watch-shift-probe.tsx', harness: `
-import { watchShift } from '@/design-system/components/DataTable/lib/watch-shift'
+import { watchShift } from '@/design-system/lib/watch-shift'
 const Native = window.IntersectionObserver; window.__made = 0
 window.IntersectionObserver = class extends Native { constructor(...args) { super(...args); window.__made++ } }
 const box = document.createElement('div'), el = document.createElement('div')
 box.style.cssText = 'position:fixed;left:10.3px;top:10.3px;width:200.7px;height:60.3px;overflow:hidden'; el.style.cssText = 'width:700.9px;height:33.3px'
-box.append(el); document.body.append(box); window.__shifts = 0; watchShift(el, box, () => { window.__shifts++ })
+box.append(el); document.body.append(box); window.__shifts = window.__free = 0; watchShift(el, box, () => { window.__shifts++ }); watchShift(el, null, () => { window.__free++ })
 document.body.insertAdjacentHTML('beforeend', '<i data-watching>.</i>')
 ` }), '[data-watching]')
-  /** 推到 y,等穩了再看:通知了幾次、之後 40 格裡又重新掛了幾次 */
+  /** 推到 y,等穩了再看:通知了幾次(`free` = 沒給 `within` 的那一種,右鍵選單用的)、之後 40 格裡又重新掛了幾次 */
   const pushTo = (y) => page.evaluate(async (y) => {
     const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame) }
-    window.__shifts = 0; document.querySelector('[data-watching]').previousElementSibling.firstElementChild.style.marginTop = `${y}px`; await frames(10)
-    const made = window.__made; await frames(40); return { shifts: window.__shifts, idle: window.__made - made }
+    window.__shifts = window.__free = 0; document.querySelector('[data-watching]').previousElementSibling.firstElementChild.style.marginTop = `${y}px`; await frames(10)
+    const made = window.__made; await frames(40); return { shifts: window.__shifts, free: window.__free, idle: window.__made - made }
   }, y)
   // 起點先等它掛好;不到 1px 的推動可以不通知(watch-shift.ts)
   const pushed = { 原地: await pushTo(0), 小數: await pushTo(0.37), 露一點: await pushTo(50.6), 完全裁掉: await pushTo(300), 推回來: await pushTo(12.4) }
-  check('P14b 推動時通知、停著不動時一次都不重新掛(原地、小數位置、只露一點、完全裁掉、再推回來)', Object.values(pushed).every((p) => p.idle === 0) && Object.entries(pushed).every(([k, p]) => k === '原地' ? p.shifts === 0 : k === '小數' ? p.shifts <= 1 : p.shifts === 1), JSON.stringify(pushed))
+  // 外面整塊被推(元素只露一點,露出的比例不變)、視窗拉大之後再推(圈跟著視窗變大的話就收不到)
+  await pushTo(50.6)
+  pushed.只露一點時整塊推 = await page.evaluate(async () => {
+    const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame) }
+    window.__shifts = window.__free = 0; document.querySelector('[data-watching]').previousElementSibling.style.top = '20.3px'; await frames(10)
+    const made = window.__made; await frames(40); return { shifts: window.__shifts, free: window.__free, idle: window.__made - made }
+  })
+  await pushTo(12.4)
+  const size14b = page.viewportSize()
+  await page.setViewportSize({ width: size14b.width + 300, height: size14b.height + 200 })
+  pushed.視窗拉大後再推 = await pushTo(18.4)
+  // 貼著視窗右下角的東西:視窗變寬、變高、一起變大都會把它帶走
+  await page.setViewportSize(size14b)
+  await page.evaluate(async () => { const { style } = document.querySelector('[data-watching]').previousElementSibling; style.left = style.top = 'auto'; style.right = style.bottom = '20.3px'; for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame) })
+  for (const [name, w, h] of [['貼右下變寬', 200, 0], ['貼右下變高', 200, 150], ['貼右下一起變大', 400, 300]]) {
+    await page.evaluate(() => { window.__shifts = window.__free = 0 })
+    await page.setViewportSize({ width: size14b.width + w, height: size14b.height + h })
+    pushed[name] = await page.evaluate(async () => {
+      const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame) }
+      await frames(10); const made = window.__made; await frames(40); return { shifts: window.__shifts, free: window.__free, idle: window.__made - made }
+    })
+  }
+  await page.setViewportSize(size14b)
+  check('P14b 推動時通知、停著不動時一次都不重新掛(原地、小數位置、只露一點、完全裁掉、再推回來、只露一點時整塊推、視窗拉大後再推、貼右下時視窗變寬 / 變高 / 一起變大)', Object.values(pushed).every((p) => p.idle === 0) && Object.entries(pushed).every(([k, p]) => k === '原地' ? p.shifts === 0 : k === '小數' ? p.shifts <= 1 : p.shifts === 1 && p.free === 1), JSON.stringify(pushed))
 
   // ── P7 把手排了還沒畫,就捲動並換到別列 ──
   await reopen()

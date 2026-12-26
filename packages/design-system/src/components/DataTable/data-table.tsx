@@ -69,7 +69,7 @@ import { columnAllowsFilter, columnAllowsResize, columnMenuGroups, type ColumnMe
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
-import { watchShift } from './lib/watch-shift'
+import { watchShift } from '@/design-system/lib/watch-shift'
 import { OWN_ROW, ownAll, ownCell, ownClosest } from './lib/own-table'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
