@@ -91,7 +91,7 @@ run(real.nextScrollOutrun, 'real')
     ['可視高度讀捲動盒的幾何', /viewportPx: viewportHeight,/.test(src)],
     ['多掛的高度 = 捲動方向多掛的列數 × 列高估計', /leadPx: SCROLL_LEAD_ROW_BUFFER \* resolvedEstimate,/.test(src)],
     ['commit 後才提升', /S\.outrun = S\.outrunNext\n/.test(src)],
-    ['列範圍函式讀這一次要套用的狀態,而且把它當依賴', /const outrunNow = shellRef\.current\.outrunNext\n/.test(src) && /\}, \[editingRowIndexes, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate\]\)/.test(src)],
+    ['列範圍函式讀這一次要套用的狀態,而且把它當依賴', /const outrunNow = shellRef\.current\.outrunNext\n/.test(src) && /\}, \[editingRowIndexes, rows, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate\]\)/.test(src)],
     ['進入後捲動方向那一側只掛 2 列(不超過基本緩衝);停住與沒進入時照舊', /const lead = !scrollingNow \? range\.overscan : outrunNow \? Math\.min\(range\.overscan, SCROLL_OUTRUN_ROW_BUFFER\) : Math\.max\(range\.overscan, SCROLL_LEAD_ROW_BUFFER\)\n/.test(src) && /\n\s+const SCROLL_OUTRUN_ROW_BUFFER = 2\n/.test(src)],
     ['進入後反向那一側不掛', /const trailMax = scrollingNow && outrunNow \? 0 : range\.overscan\n/.test(src)],
     ['除錯出口回報的是這一次套用的狀態(與 lead / trail 同一次)', /outrun=\$\{shellRef\.current\.outrunNext \? 1 : 0\}/.test(src)],
