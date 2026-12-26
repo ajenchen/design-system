@@ -1,9 +1,10 @@
 'use strict';
 
 /**
- * repo 根目錄 eslint.config.mjs 裡 no-restricted-syntax 兩條的兩面對照(check:react-hooks 實跑時用的就是那份設定)。
+ * repo 根目錄 eslint.config.mjs 裡 no-restricted-syntax 兩條與 no-undef 的兩面對照(check:react-hooks 實跑時用的就是那份設定)。
  * 1 點得到卻不是按鈕:只有字或圖、又沒有鍵盤操作的元素接 onClick → 紅;真的按鈕、補了鍵盤操作、外框裡面有元件 → 綠。
  * 2 浮層不直接用 Radix 的 Portal:直接用、或具名匯入 → 紅;經 createOverlayPortal 包過、拖曳影像那類 createPortal → 綠。
+ * 3 腳本不用沒宣告的名字(BL-1394):匯入被刪掉、用的地方還在,或忘了宣告的全小寫名字 → 紅;Node 與頁面裡真的有的名字 → 綠。
  */
 
 const test = require('node:test');
@@ -55,3 +56,23 @@ for (const jsx of CLICK_RED) test(`紅:${jsx}`, async () => assert.equal(await c
 for (const jsx of CLICK_GREEN) test(`綠:${jsx}`, async () => assert.equal(await clickHits(jsx), 0));
 for (const code of PORTAL_RED) test(`紅:${code.split('\n').at(-1)}`, async () => assert.ok(await portalHits(code) > 0));
 for (const code of PORTAL_GREEN) test(`綠:${code.split('\n').at(-1)}`, async () => assert.equal(await portalHits(code), 0));
+
+const UNDEF_RED = [
+  ['scripts/probe.mjs', "import { validateProvenanceStatement } from './x.mjs'\nexport const check = (a) => validateProvenanceStatement(a.predicateType === provenanceType)"],
+  ['scripts/probe.mjs', "export const readName = () => name"], // 瀏覽器也有 name、status,不能因此放過
+  ['scripts/probe.mjs', "export const load = () => require('node:fs')"], // .mjs 沒有 require
+  ['packages/storybook-config/probe.cjs', "module.exports = () => provenanceType"],
+  ['packages/governance/probe.js', "module.exports = () => provenanceType"],
+];
+const UNDEF_GREEN = [
+  ['scripts/probe.mjs', "export const run = (page) => page.evaluate(() => getComputedStyle(document.body).color + CSS.escape(location.hash))"],
+  ['scripts/probe.mjs', "export const sum = async (url) => Buffer.from(await (await fetch(url)).arrayBuffer()).length + process.argv.length"],
+  ['packages/storybook-config/probe.cjs', "module.exports = require('node:path').join(__dirname, __filename)"],
+];
+async function undefHits([file, code]) {
+  const [result] = await eslint.lintText(`${code}\n`, { filePath: path.join(ROOT, file) });
+  assert.equal(result.messages.filter((m) => m.fatal).length, 0, JSON.stringify(result.messages));
+  return result.messages.filter((m) => m.ruleId === 'no-undef').length;
+}
+for (const probe of UNDEF_RED) test(`紅:${probe.join(' ')}`, async () => assert.equal(await undefHits(probe), 1));
+for (const probe of UNDEF_GREEN) test(`綠:${probe.join(' ')}`, async () => assert.equal(await undefHits(probe), 0));

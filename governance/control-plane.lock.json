@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:3059935d9257e5ad424233f6cf746786c01e03af3ee880a510ff6ad99083ec78",
+      "hash": "sha256:52a51466d60fec5855ca965315ee701b0956d8d0123ee2295748273a384c13d2",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:dcf79aa5c986f8f2dfa97d6bea149cf9056f3c79b14c7b27274f773d65afd74c",
+      "hash": "sha256:9f176caebd561086c59055e2f743100852db81f59509e88191d2fbc36e0d5908",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:e5f60a928faec9a3732931862a1f0564f7be2f81d68188eca98a54dbbb42e319",
+  "inputDigest": "sha256:1ef26ea037678432b5dfb4c37493d1eb8b4e0ea7761280350bdfe902b72a8f24",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:84b2b03063d8223aa8894f437e5e035e3357af54c8da29aac5ce9481f8332644",
+  "snapshotDigest": "sha256:1b5c340ab4e0d1ea520149a8a23f9f0dedad5bee03efa20847142b4944ea3632",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -1168,7 +1168,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 34,
-      "hash": "sha256:a96fda349f75854efa2a5d039951f949be1a12929b617acd43ba2cc262f45ae8",
+      "hash": "sha256:5621c4b4ba29423eee4285f25cd37e74326815235fb93ab618f4a82e22531436",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2406,12 +2406,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fbb78c940150c90716159c6cb3880888412c2eb4da832ff82b8cacc3a6e7be9a",
+      "hash": "sha256:87815272e23f7b2f3792efd2119952b96748b815218ca617245a7d1db3a80641",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 41001,
+      "size": 41023,
       "type": "file"
     },
     {
@@ -2846,12 +2846,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e18317ab58b6e5a9f49827d39ce4359fad7d9b6c162c70555bdf1c6116a8c157",
+      "hash": "sha256:334a336c5a00b6ddb57daa15144588cdb3ab91161f20173b0f8a0850dc10a26e",
       "id": "protected-root-classification-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/protected-root-classification.json",
-      "size": 56974,
+      "size": 57006,
       "type": "file"
     },
     {

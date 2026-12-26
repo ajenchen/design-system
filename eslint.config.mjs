@@ -1,7 +1,7 @@
-// ESLint 只開六條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)
+// ESLint 只開七條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)
 // + 不准手寫 ref 轉交一條(2026-12-22,BL-295:手寫的會丟掉 React 19 callback ref 回傳的清理函式)、點得到卻不是按鈕一條(2026-12-22)
-// + 浮層不直接用 Radix 的 Portal 一條(2026-12-22)。
-// 範圍刻意只到 DS 原始碼與 apps;其他規則不開(型別由 build:lib / tsc 守,格式由既有閘守)。
+// + 浮層不直接用 Radix 的 Portal 一條(2026-12-22)+ 腳本不用沒宣告的名字一條(no-undef,2026-12-26,BL-1394)。
+// 前六條的範圍刻意只到 DS 原始碼與 apps,最後一條是全部的 .mjs / .cjs / .js;其他規則不開(型別由 build:lib / tsc 守,格式由既有閘守)。
 // 為什麼要:exhaustive-deps 抓的是 effect / callback / memo 漏掉相依造成的過期閉包 —— 那種 bug 在畫面上是「有時候不更新」,
 // 沒有任何像素閘量得到。stale-closure 的修法要逐處判斷(補相依 / 改成 ref / 真的刻意只跑一次要寫理由),不准整批 disable。
 // no-undefined-tailwind-utility(packages/design-system/tools/eslint-plugin,同一份外掛 recommended 裡的那條):class 裡看起來是 utility、
@@ -9,6 +9,8 @@
 // 判定 = Tailwind 編譯器實測(入口 .storybook/storybook.css = Storybook 建置的同一份),範圍含 stories;首掃抓到 2 處真錯並已修。
 // alwaysClass:沒註冊成 utility 的 layout-space 名字(px-loose / gap-tight)寫在哪個字串都判,單字常數也算;合法寫法是 px-[var(--layout-space-loose)]。
 // 外掛用相對路徑載入:node_modules 裡的 workspace 連結可能指到別的工作樹,相對路徑永遠是這份原始碼。
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
 import designSystem from './packages/design-system/tools/eslint-plugin/index.js'
@@ -31,7 +33,27 @@ const RAW_OVERLAY_PORTAL = "MemberExpression[property.name=/^(?!create).*Portal$
   'JSXMemberExpression[property.name=/Portal$/],' +
   "ImportDeclaration[source.value=/^@radix-ui./] > ImportSpecifier[imported.name=/Portal$/],ImportDeclaration[source.value='@radix-ui/react-portal']"
 
+// 腳本用到沒宣告的名字,要真的走到那一行才會停 —— 發布後讀回的函式就這樣在正式流程才第一次被執行(BL-1394)。型別檢查不管 .mjs,由這條守。
+// 認得的名字 = 這個 Node 真的有的 + 瀏覽器的(腳本裡有交給頁面執行的函式),瀏覽器那份從 TypeScript 的 lib.dom 讀,不手抄。
+// 全小寫的瀏覽器名字(name、status、event、top…)跟一般變數撞名,忘了宣告會被當成瀏覽器的而放過,所以只收列出的幾個。
+const BROWSER_WORDS = new Set(['document', 'window', 'location', 'history'])
+const DOM_TYPES = readFileSync(createRequire(import.meta.url).resolve('typescript/lib/lib.dom.d.ts'), 'utf8')
+const BROWSER_NAMES = [...DOM_TYPES.matchAll(/^declare (?:var|function|const|namespace) (\w+)/gm)].map((match) => match[1])
+  .filter((name) => /[A-Z]/.test(name) || BROWSER_WORDS.has(name))
+const readonly = (names) => Object.fromEntries(names.map((name) => [name, 'readonly']))
+const SCRIPT_GLOBALS = readonly([...Object.getOwnPropertyNames(globalThis), ...BROWSER_NAMES])
+const scripts = (files, sourceType, globals) => ({
+  files,
+  languageOptions: { ecmaVersion: 'latest', sourceType, globals },
+  linterOptions: { reportUnusedDisableDirectives: 'off' },
+  rules: { 'no-undef': 'error' },
+})
+
 export default [
+  // 建置產物不是腳本(.gitignore 列的同一批)
+  { ignores: ['**/dist/**', '**/build/**', '**/storybook-static*/**', '**/tmp/**'] },
+  scripts(['**/*.mjs'], 'module', SCRIPT_GLOBALS),
+  scripts(['**/*.cjs', '**/*.js'], 'commonjs', { ...SCRIPT_GLOBALS, ...readonly(['__dirname', '__filename']) }),
   {
     files: ['packages/design-system/src/**/*.{ts,tsx}', 'apps/**/src/**/*.{ts,tsx}'],
     ignores: ['**/*.stories.tsx', '**/dist/**', '**/storybook-static/**'],

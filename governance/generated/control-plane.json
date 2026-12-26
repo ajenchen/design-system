@@ -656,7 +656,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 34,
-      "hash": "sha256:a96fda349f75854efa2a5d039951f949be1a12929b617acd43ba2cc262f45ae8",
+      "hash": "sha256:5621c4b4ba29423eee4285f25cd37e74326815235fb93ab618f4a82e22531436",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1894,12 +1894,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fbb78c940150c90716159c6cb3880888412c2eb4da832ff82b8cacc3a6e7be9a",
+      "hash": "sha256:87815272e23f7b2f3792efd2119952b96748b815218ca617245a7d1db3a80641",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 41001,
+      "size": 41023,
       "type": "file"
     },
     {
@@ -2334,12 +2334,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e18317ab58b6e5a9f49827d39ce4359fad7d9b6c162c70555bdf1c6116a8c157",
+      "hash": "sha256:334a336c5a00b6ddb57daa15144588cdb3ab91161f20173b0f8a0850dc10a26e",
       "id": "protected-root-classification-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/protected-root-classification.json",
-      "size": 56974,
+      "size": 57006,
       "type": "file"
     },
     {

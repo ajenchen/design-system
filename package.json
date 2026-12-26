@@ -246,7 +246,7 @@
     "gen-ds-story-manifest": "node scripts/gates/static/gen-ds-story-manifest.mjs",
     "gen-llms-txt": "node scripts/gates/static/gen-llms-txt.mjs",
     "check:llms-txt": "node scripts/gates/static/gen-llms-txt.mjs --check && node scripts/gates/static/gen-llms-txt.mjs --selftest",
-    "check:react-hooks": "eslint --config eslint.config.mjs --max-warnings=0 packages/design-system/src apps",
+    "check:react-hooks": "eslint --config eslint.config.mjs --max-warnings=0 packages/design-system/src apps \"**/*.{mjs,cjs,js}\"",
     "check:bundle-size": "node scripts/gates/static/check-bundle-size.mjs --check",
     "check:naming-structure": "node scripts/gates/static/naming-structure-invariant.mjs",
     "governance:snapshot:generate": "node scripts/tools/governance-snapshot.mjs --generate",

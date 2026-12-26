@@ -536,7 +536,7 @@ try {
       window.swaps = []
       new MutationObserver((list) => {
         for (const { target: el } of list)
-          swaps.push({ ready: el.complete && el.naturalWidth > 0, decoding: el.decoding })
+          window.swaps.push({ ready: el.complete && el.naturalWidth > 0, decoding: el.decoding })
       }).observe(document.querySelector('.uf-world'), { subtree: true, attributeFilter: ['src'] })
     })
     // Wires, labels and notes stay sharp and would pass for the picture. Hide them
@@ -582,7 +582,7 @@ try {
       await image.elementHandle(),
     )
     await page.waitForTimeout(300) // 固定等待：換上清晰圖之後還會不會再換一次
-    for (const swap of await page.evaluate(() => swaps))
+    for (const swap of await page.evaluate(() => window.swaps))
       assert.deepEqual(swap, { ready: true, decoding: 'sync' }, '清晰圖還沒解碼就換上，會閃一格空白')
     // Read the frame the browser is really presenting. A screenshot may repaint
     // a blurred layer, or keep it. The capture itself, drawn at the same size,
