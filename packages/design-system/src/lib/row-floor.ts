@@ -9,42 +9,9 @@
  */
 
 import { useLayoutEffect, useRef, type Ref } from 'react'
+import { capWrapped, inFlow, inRow, SQUEEZED } from '@/design-system/lib/hug-room'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { keepTyping, layoutBorderBox, layoutInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
-
-/** 橫排的 flex 容器 */
-export const inRow = (el: HTMLElement | null): boolean => {
-  if (!el) return false
-  const cs = getComputedStyle(el)
-  return cs.display.endsWith('flex') && !cs.flexDirection.startsWith('column')
-}
-
-/** 排在同一排裡、佔位的直屬子元素 */
-export const inFlow = (row: HTMLElement): HTMLElement[] =>
-  (Array.from(row.children) as HTMLElement[]).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).position !== 'absolute')
-
-/** 暫時加上樣式、讀一個寬、放回去 */
-const under = (row: HTMLElement, css: string, read: () => number): number => {
-  const { style } = row, was = style.cssText
-  style.cssText += css
-  const px = read()
-  style.cssText = was
-  return px
-}
-const SQUEEZED = ';flex:none;width:0;min-width:0'
-/**
- * 哪個東西自己的寬都沒算到的:外距,與直接寫在排裡的字(沒有包元素)連它的間隔。`wordsPx` = 字最多留多寬,0 = 壓到底(自己折行)。
- * 外距要壓到底才讀:`auto` 的外距平常把空位都吃掉
- */
-export const loosePx = (row: HTMLElement, gap: number, wordsPx: number): number => {
-  const words = Array.from(row.childNodes).filter((node) => node.nodeType === 3 && node.textContent!.trim()), range = document.createRange()
-  const margins = () => inFlow(row).reduce((sum, el) => sum + layoutOuterInlineSize(el) - layoutBorderBox(el).width, 0)
-  return (margins() && under(row, SQUEEZED, margins)) + (words[0] ? under(row, wordsPx ? ';white-space:nowrap' : SQUEEZED, () => words.reduce((sum, node) => {
-    range.selectNode(node)
-    // 畫面上的寬換回版面上的(正在縮放進場時兩個不同)
-    return sum + gap + Math.min(wordsPx || Infinity, range.getBoundingClientRect().width * row.offsetWidth / (row.getBoundingClientRect().width || 1) || 0)
-  }, 0)) : 0)
-}
+import { keepTyping, layoutInlineSize } from '@/design-system/lib/layout-box'
 
 /**
  * 那一排壓到底時:[`but` 旁邊的東西連間隔與外距最少佔多寬, 整排最少多寬(含自己的內距)]。一次壓、一次讀完:每多壓一次就多排版一次,欄位多的頁面掛上會變慢。
@@ -90,6 +57,7 @@ export function useRowFloor(ref?: Ref<HTMLDivElement>) {
         floors.delete(row)
       }
       if (!on) return
+      capWrapped(el)
       let kid: HTMLElement = el, need = 0
       for (const row of rows) {
         const { style } = row, { minWidth, overflowX, flexShrink } = getComputedStyle(row), css = style.cssText

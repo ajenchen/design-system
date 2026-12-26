@@ -11,16 +11,54 @@
  * 只動欄位自己的外框,不碰旁邊的東西;一排包在另一排裡時,裡面那幾排也撐到裝得下(`takeShare`)。
  */
 
-import { inFlow, inRow, loosePx } from '@/design-system/lib/row-floor'
-import { keepTyping, layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
+import { keepTyping, layoutBorderBox, layoutContentInlineSize, layoutInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 // 標題沒寫下限時留多寬:action-bar.spec.md「搜尋框 / 標題」
 const TITLE_FLOOR_PX = 160
 // 箭頭右邊的內距(`--field-px`):擠的時候箭頭可以貼到框線
 const ARROW_INSET_PX = 12
+// 可以換行的一塊最窄留多寬(8rem):收成「+N」、有轉圈與清除鈕的欄位
+const WRAPPED_PX = 128
 
-/** 一排包在另一排裡,而且自己多寬由內容決定:它現在的寬 = 現在畫了幾個,不能拿來算放得下幾個(BL-1297) */
-const isNestedRow = (row: HTMLElement): boolean => inRow(row.parentElement) && getComputedStyle(row).flexGrow === '0'
+/** 橫排的 flex 容器 */
+export const inRow = (el: HTMLElement | null): boolean => {
+  if (!el) return false
+  const cs = getComputedStyle(el)
+  return cs.display.endsWith('flex') && !cs.flexDirection.startsWith('column')
+}
+
+/** 排在同一排裡、佔位的直屬子元素 */
+export const inFlow = (row: HTMLElement): HTMLElement[] =>
+  (Array.from(row.children) as HTMLElement[]).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).position !== 'absolute')
+
+/** 暫時加上樣式、讀、放回去 */
+export const under = <T,>(row: HTMLElement, css: string, read: () => T): T => {
+  const { style } = row, was = style.cssText
+  style.cssText += css
+  const got = read()
+  style.cssText = was
+  return got
+}
+export const SQUEEZED = ';flex:none;width:0;min-width:0'
+/**
+ * 哪個東西自己的寬都沒算到的:外距,與直接寫在排裡的字(沒有包元素)連它的間隔。`wordsPx` = 字最多留多寬,0 = 壓到底(自己折行)。
+ * 外距要壓到底才讀:`auto` 的外距平常把空位都吃掉
+ */
+const loosePx = (row: HTMLElement, gap: number, wordsPx: number): number => {
+  const words = Array.from(row.childNodes).filter((node) => node.nodeType === 3 && node.textContent!.trim()), range = document.createRange()
+  const margins = () => inFlow(row).reduce((sum, el) => sum + layoutOuterInlineSize(el) - layoutBorderBox(el).width, 0)
+  return (margins() && under(row, SQUEEZED, margins)) + (words[0] ? under(row, wordsPx ? ';white-space:nowrap' : SQUEEZED, () => words.reduce((sum, node) => {
+    range.selectNode(node)
+    // 畫面上的寬換回版面上的(正在縮放進場時兩個不同)
+    return sum + gap + Math.min(wordsPx || Infinity, range.getBoundingClientRect().width * row.offsetWidth / (row.getBoundingClientRect().width || 1) || 0)
+  }, 0)) : 0)
+}
+
+/** 一排包在另一排裡,而且自己多寬由內容決定:它現在的寬 = 現在畫了幾個,不能拿來算放得下幾個(BL-1297)。可以換行的一塊跟標題同排時,撐滿的(`flex-1`)也算:它多寬要看標題 */
+const isNestedRow = (row: HTMLElement): boolean => {
+  const { flexGrow, flexWrap } = getComputedStyle(row)
+  return inRow(row.parentElement) && (flexGrow === '0' || flexWrap !== 'nowrap')
+}
 /** 欄位外面的每一排,由外到裡(最後一個 = 欄位所在的那一排) */
 export function rowsAround(frame: Element): HTMLElement[] {
   const rows: HTMLElement[] = []
@@ -39,7 +77,7 @@ const ownPx = (el: HTMLElement): number => layoutBorderBox(el).width - layoutCon
 const besideFloorPx = (el: HTMLElement, titleFloor: number): number => {
   const cs = getComputedStyle(el)
   // 短標題留它自己的寬。讓它少 1px 以內:看不出來,差這一點就多收一個不值得(0.1.0-beta.167 也是這樣分)。`min(100% - 8px, 50px)` = 別種依內容寬的欄位,箭頭要在框裡(fieldWidthStyle)
-  return cs.flexShrink === '0' ? layoutBorderBox(el).width : Math.max(ownPx(el), parseFloat(cs.minWidth) || Math.max(parseFloat(cs.minWidth.split(',')[1]) || 0, Math.min(titleFloor, el.scrollWidth + el.offsetWidth - el.clientWidth - 1)))
+  return cs.flexShrink === '0' ? layoutBorderBox(el).width : el.style.getPropertyValue('--field-block') ? WRAPPED_PX : Math.max(ownPx(el), parseFloat(cs.minWidth) || Math.max(parseFloat(cs.minWidth.split(',')[1]) || 0, Math.min(titleFloor, el.scrollWidth + el.offsetWidth - el.clientWidth - 1)))
 }
 
 /**
@@ -98,9 +136,23 @@ const wakeRow = (frame: HTMLElement, self?: boolean) => {
 /** 裝著它們的那幾小排是使用端的:寫之前記住它自己的行內值,放掉時還給它 */
 const rowShrink = new WeakMap<HTMLElement, string>()
 /** 一排連內距與間隔最少佔多寬。一起分寬的欄位照 `got`,沒給 = 0;裝著它們的小排往裡加 */
-const needPx = (row: HTMLElement, titleFloor = TITLE_FLOOR_PX, got?: Map<Element, number>): number => {
+const needPx = (row: HTMLElement, titleFloor = TITLE_FLOOR_PX, got?: (el: HTMLElement) => number): number => {
   const gap = parseFloat(getComputedStyle(row).columnGap) || 0
-  return inFlow(row).reduce((sum, el) => sum + gap + (claims.has(el) ? got?.get(el) ?? 0 : rowShrink.has(el) ? needPx(el, titleFloor, got) : besideFloorPx(el, titleFloor)), loosePx(row, gap, titleFloor) - gap + ownPx(row))
+  return inFlow(row).reduce((sum, el) => sum + gap + (claims.has(el) ? got?.(el) ?? 0 : rowShrink.has(el) ? needPx(el, titleFloor, got) : besideFloorPx(el, titleFloor)), loosePx(row, gap, titleFloor) - gap + ownPx(row))
+}
+
+/**
+ * 欄位直接放在可以換行的一塊裡、那一塊又跟標題同排:那一塊最寬到標題留住 160(短的留它自己的寬;一起分寬的欄位照現在的寬)為止,寫在那一塊上由 `field.css` 取用。
+ * 標題先讓到那裡,一行還放不下欄位才收。寫成百分比:整排變寬變窄不必重寫。外面那一排也可以換行 = 最寬一整行。回傳寫了什麼,不是這種排法 = 空字串
+ */
+export const capWrapped = (field: Element): string => {
+  const box = field.parentElement!, row = box.parentElement!
+  const write = (css: string) => { box.style.setProperty('--field-block', css); return css }
+  write('') // 換了排法(例:窄畫面改直排)就不留
+  if (getComputedStyle(box).flexWrap === 'nowrap' || !inRow(row)) return ''
+  const room = (titleFloor: number) => `100% - ${needPx(row, titleFloor, layoutInlineSize) - besideFloorPx(box, titleFloor) - ownPx(row)}px`
+  // 排成一欄才量:`flex-1` 的標題在橫排裡會撐滿,量不到它自己的字多寬
+  return write(getComputedStyle(row).flexWrap === 'nowrap' ? under(row, ';display:grid;justify-items:start', () => `max(min(8rem, ${room(0)}), ${room(TITLE_FLOOR_PX)})`) : '100%')
 }
 
 /** 登記這個欄位要多寬(`measure`),回傳它分到多寬。只看整排的寬、旁邊的下限與各欄位要的寬,不看現在畫成什麼樣:走到同一個寬的路不同,結果也相同 */
@@ -132,13 +184,13 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
   }
   const used = shares.reduce((sum, share) => sum + share, 0)
   // 分出去的比「標題留住下限」剩的還多 = 標題讓過下限:沒用到的寬,裡外每一排的標題平均留
-  const titleFloor = used > left + 0.05 ? (most - used) / all.length : undefined, got = new Map(fields.map((el, i) => [el, shares[i]]))
+  const titleFloor = used > left + 0.05 ? (most - used) / all.length : undefined, got = (el: HTMLElement) => shares[fields.indexOf(el)]
   /** 一排還剩多寬:不比外面那一排剩的多 */
   const freePx = (row: HTMLElement): number => Math.min(row === top ? Infinity : freePx(row.parentElement!), maxPx(row) - needPx(row, titleFloor, got))
   const caps = rows.map((row) => freePx(row) + needPx(row, titleFloor, got))
   fields.forEach(({ style }, i) => { style.cssText = held[i] })
   rows.forEach((row, i) => { row.style.maxInlineSize = `calc(${caps[i]}px)` }) // 可能是負的:`calc` 收在 0
-  return got.get(frame)!
+  return got(frame)
 }
 
 /** 填滿寬與固定寬的外框最窄多寬(讓標題讓,不讓那一排凸出:最多到 `--field-room`,跟沒有標籤的欄位同一個上限;固定寬不超過它自己寫的寬)。寫成變數由外框的 class 取用,使用端自己的 `min-w-*` 照樣勝過它(BL-1297) */
@@ -209,7 +261,7 @@ export function watchBeside(frame: Element | null, refit: () => void, ...also: (
   // 整排的寬、旁邊平常佔的、旁邊壓到底佔的,三個分開比:沒有標籤的欄位讀到的是它現在(被壓窄)的寬,跟整排一起變(直排、拖寬)或只換了尺寸時,相減看不出來
   const room = () => {
     const [top] = hug ? rowsAround(hug) : []
-    return top && `${layoutBorderBox(top).width},${needPx(top)},${needPx(top, 0)}`
+    return top && `${layoutBorderBox(top).width},${capWrapped(hug as Element)},${needPx(top)},${needPx(top, 0)}`
   }
   let seen = room()
   const fit = () => { seen = room(); refit() }

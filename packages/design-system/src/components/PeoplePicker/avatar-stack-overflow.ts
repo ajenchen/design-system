@@ -33,8 +33,7 @@
 
 import { flushSync } from 'react-dom'
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
-import { inFlow } from '@/design-system/lib/row-floor'
-import { canShare, dropShare, rowsAround, setFillFloor, takeShare, watchBeside, watchTyped } from '@/design-system/lib/hug-room'
+import { canShare, capWrapped, dropShare, inFlow, rowsAround, setFillFloor, takeShare, under, watchBeside, watchTyped } from '@/design-system/lib/hug-room'
 import { keepTyping, layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /**
@@ -219,5 +218,7 @@ function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: El
     return circlesPx(avatarPx, circles) + typed
   }
   releaseStackClaim(slot, wrapper)
-  return Math.max(0, layoutContentInlineSize(container) - chromePx(wrapper, slot))
+  const room = () => Math.max(0, layoutContentInlineSize(container) - chromePx(wrapper, slot))
+  // 可以換行的一塊:先撐到它最寬再量,不然量到的是自己現在畫了幾顆
+  return capWrapped(wrapper) ? under(container, ';flex:none;width:100%', room) : room()
 }
