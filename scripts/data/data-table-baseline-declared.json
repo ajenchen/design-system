@@ -1830,6 +1830,11 @@
       "key": "stories-lg|design-system-components-datatable-展示--loading",
       "change": "0.1.0-beta.168 BL-1347 分頁表沒資料時外面那一層一直在",
       "reason": "有分頁的表外面那一層改成一直在,資料到了整張表不重掛;載入中的那張表因此多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面不變。實量:元素 779 → 780 幾何 74 class 54 style 52 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--fab",
+      "change": "0.1.0-beta.168 BL-1237 填滿高度、父層是直排時上限交給 CSS",
+      "reason": "有分頁列、填滿高度的表格放在直排的父層裡,高度改由 CSS 分,不再寫量到的上限(data-table.tsx 填滿高度那一段),所以沒有那個數字可以對;畫面不變。實量:位置 0、像素 0,只有表身外面那一層的 style 少了 max-height"
     }
   ],
   "rewrites": [
@@ -2092,11 +2097,18 @@
       "replacement": "",
       "change": "0.1.0-beta.168 BL-1237 填滿高度的表格,高度上限由外面那一層拿著",
       "reason": "橫向捲軸寫明不縮;它是絕對定位,本來就不會被縮,只有 class 字串變。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^flex min-w-0 flex-col (?=gap-\\[var\\(--layout-space-tight\\)\\])",
+      "replacement": "flex flex-col ",
+      "change": "0.1.0-beta.168 BL-1400 有分頁列的寬表格放在橫排裡,不撐出父層",
+      "reason": "有分頁列時外面那一層寫明可以縮(data-table.tsx),放在橫排裡、比父層寬時才起作用;範例裡的都放得下,只有 class 字串變。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
     }
   ],
   "added": [
     {
-      "selector": "[data-dt-pinned-backing]",
+      "selector": "[aria-hidden].dtStickyLane",
       "change": "0.1.0-beta.168 BL-1209 右側固定欄底下墊一條同底色的",
       "reason": "右側固定欄那一整塊在縮放下有時少畫一個裝置像素,底下墊一條同底色的、露出來的就是它(data-table.tsx)。墊條對讀屏藏起來、裡面沒有東西、寬度用負的外距抵掉不佔位,表頭與表身各一條;略過它再對位置,其他元素與截圖照比"
     }

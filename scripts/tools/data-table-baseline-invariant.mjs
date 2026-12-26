@@ -14,7 +14,7 @@
  * 宣告清單 = scripts/data/data-table-baseline-declared.json(預設空);每一個會改畫面的 commit 連同理由一起加筆數:
  *   { "schemaVersion": 1, "entries": [ { "key": "<組>|<範例 id 或夾具標籤>", "change": "<哪一件,例:BL-168 (1)>", "reason": "<為什麼會變、變多少>" } ],
  *     "rewrites": [ { "attr": "class" | "style", "pattern": "<正規式>", "replacement": "<基準的寫法>", "change": "…", "reason": "…" } ],
- *     "added": [ { "selector": "[data-…]", "change": "…", "reason": "…" } ] }
+ *     "added": [ { "selector": "[data-…]" | "[aria-hidden].<class>", "change": "…", "reason": "…" } ] }
  * rewrites(選填,2026-12-04)= 寫法換了、畫面不變的機械式替換:比 class / style 前先套在候選那一邊(加 "moved": "to-parent" = 那一段
  * 原封不動搬到爸爸身上,把基準的也搬過去再逐字比);added(選填,2026-12-26)= 候選新加、看不見的裝飾元素,對位置之前先略過,後面的元素才不會全部錯開一格。
  * 兩種都只動「怎麼對起來」,位置大小與截圖照比;一次都沒套到 = 清單過期(理由見 lib/data-table-baseline-judge.mjs parseRewrites / parseAdded)。--class-map 是同一件事的命令列舊寫法(手動比任意兩份建置時用)。
@@ -252,7 +252,7 @@ if (SELFTEST) {
     ['moved 寫別的、pattern 沒從頭認起、replacement 有字 → 丟例外', [{ moved: 'to-child' }, { pattern: 'max-height: [^;]+;' }, { replacement: 'x' }].every((bad) => throwsOf(() => parseRewrites({ rewrites: [{ ...V(), ...bad }] }, 't')))],
     // 新加的裝飾元素(added)
     ['沒有 added → 空', parseAdded({ schemaVersion: 1, entries: [] }, 't').length === 0],
-    ['新元素只認一個 data 屬性:寫 div、寫 * → 丟例外', ['div', '*', '[data-a] *', '.x'].every((selector) => throwsOf(() => parseAdded({ added: [{ ...N(), selector }] }, 't')))],
+    ['新元素只認一個 data 屬性、或 [aria-hidden] 加一個 class:寫 div、*、只寫 class → 丟例外', ['div', '*', '[data-a] *', '.x', '[aria-hidden]', '[aria-hidden].x *'].every((selector) => throwsOf(() => parseAdded({ added: [{ ...N(), selector }] }, 't')))],
     ['新元素少理由 → 丟例外', throwsOf(() => parseAdded({ added: [{ ...N(), reason: ' ' }] }, 't'))],
     ['基準已有同一種新元素 → 不生效;換一件改動 → 生效', activeAdded([N(), N('BL-201')], [N()]).map((a) => a.change).join() === 'BL-201'],
   ]

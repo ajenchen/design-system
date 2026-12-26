@@ -124,7 +124,7 @@ export function parseAdded(doc, label) {
     const keys = Object.keys(entry).sort()
     if (JSON.stringify(keys) !== JSON.stringify(ADDED_KEYS)) throw new Error(`${label}:added[${i}] 的欄位要正好是 ${ADDED_KEYS.join(' / ')}(收到 ${keys.join(' / ')})`)
     for (const k of ADDED_KEYS) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:added[${i}].${k} 要是非空字串`)
-    if (!/^\[data-[a-z0-9-]+\]$/.test(entry.selector)) throw new Error(`${label}:added[${i}].selector 只能是一個 data 屬性(例:[data-dt-pinned-backing]),指名到那一種元素`)
+    if (!/^(\[data-[a-z0-9-]+\]|\[aria-hidden\]\.[A-Za-z][\w-]*)$/.test(entry.selector)) throw new Error(`${label}:added[${i}].selector 只能是一個 data 屬性、或 [aria-hidden] 加一個 class(例:[aria-hidden].dtStickyLane),指名到那一種元素`)
     return { ...entry }
   })
 }
