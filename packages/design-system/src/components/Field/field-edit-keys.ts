@@ -88,6 +88,12 @@ export function makeEditSettleKeyHandler(opts: EditSettleKeyOptions) {
   }
 }
 
+/**
+ * 離開編輯時要不要送出:草稿跟進編輯時的值(`base`)一樣 = 沒有要改(編輯中外面換了值、改了又改回來也算),送出去會把別人剛存的蓋掉;
+ * 跟此刻的值一樣 = 已經是這個值。InlineEdit 與 DataTable 打字的格同一條(inline-edit.spec.md「編輯中外面換了值」)。
+ */
+export const isDraftChanged = <T>(draft: T, base: T, current: T) => draft !== base && draft !== current
+
 export interface EditSettleKeyProps extends EscapeLayerProps {
   onKeyDown: (e: React.KeyboardEvent) => void
 }

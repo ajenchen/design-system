@@ -35,7 +35,7 @@ import { Textarea } from '@/design-system/components/Textarea/textarea'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
 import { useFieldContext, useResolvedFieldSize, useRegisterFieldPreferredSize, useFieldEmptyDisplay, fieldEmptyColorClass, FieldSurfaceProvider } from '@/design-system/components/Field/field-context'
 import { fieldDisplayTextClass, fieldViewGeometry } from '@/design-system/components/Field/field-wrapper'
-import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-keys'
+import { editSettleKeyProps, isDraftChanged } from '@/design-system/components/Field/field-edit-keys'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
@@ -199,8 +199,7 @@ function InlineEditImpl<T = string>(
       returnFocusRef.current = returnFocus
       // `next` = 失焦時焦點要去的元素:輸入框等它拿到焦點才卸載(lib/focus-landing.ts)
       afterFocusLands(next, () => setEditing(false))
-      // 跟進編輯時一樣 = 沒有要改(編輯中外面換了值、改了又改回來也算),不把舊的值送出去
-      if (draftRef.current !== value && draftRef.current !== baseRef.current) onCommit(draftRef.current)
+      if (isDraftChanged(draftRef.current, baseRef.current, value)) onCommit(draftRef.current)
     },
     [value, onCommit],
   )

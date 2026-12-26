@@ -3,6 +3,8 @@
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「焦點在「+N」上、全部放得下而「+N」不見了 → 交給這次放回來的第一顆(它的移除鈕或頭像),放回來的都沒有東西可停(唯讀的純文字標籤)→ 交給欄位」
  * @implements packages/design-system/src/components/Tag/tag.spec.md#A11y 預設 「握著焦點時變寬、不再截斷 → 焦點留到使用者離開,那之後不進 Tab 序」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「照樣離開編輯、還原選取,只是不呼叫 `onCellCommit`」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「還停在清單打開時選著的那一項(清單開著時外面換了值」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「焦點在列裡的控件、格,或在那一列開出來的選單、`Popover` 裡時,那一列留在虛擬範圍裡」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「捲動不搬焦點、不改捲動位置;產品把焦點移走了,那一列就照常拆」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「資料重抓、前面插了列,照列 id 認得同一列;那一列在畫面外被拿掉時,焦點照「刪除一列後焦點去哪」接到別列,畫面不捲」
@@ -117,6 +119,8 @@
  *   E-inline-edit      Dialog 裡的 InlineEdit 進編輯 → Esc 回檢視(焦點回檢視鈕)→ 第 2 下關
  *   E-inline-edit-late 編輯中別人改了值:沒在改 → 框裡換成新值、離開不送;正在改 → 字留著、離開送打完的那一份
  *                      (2026-12-26 BL-1080 同族;修前沒改就離開也送出進編輯時的舊值,把新的蓋掉)
+ *   E-table-cell-late  同一條,DataTable 打字的格(文字、換行、網址、數字)點外面 / Enter 離開;單選格清單開著、別人改了值、沒動方向鍵就按 Tab → 不送,
+ *                      動過方向鍵才按 Tab → 送反白那一項(2026-12-26 BL-1275;修前沒改也送出進編輯時的舊值,把別人剛存的蓋掉)
  *   E-link-late        LinkInput 打字中產品換了網址:正在打 → 輸入框不被換成連結、字留著、離開送打完的那一份;沒在改、或改了又改回來 → 換成新值
  *                      (2026-12-26 BL-1080 同族;修前空欄位打到一半,整個輸入框換成連結、打的字不見)
  *   E-inline-edit-custom Dialog 裡的 InlineEdit 用 renderEdit = Select(進編輯即開選單,inline-edit.stories.tsx「狀態」同一個寫法;選了只改草稿、不提交):
@@ -869,7 +873,7 @@ const MUTANTS = [
     what: 'InlineEdit 改了又改回來,離開時把進編輯時的舊值送出去、蓋掉新的',
     file: 'components/InlineEdit/inline-edit.tsx',
     expectRed: ['E-inline-edit-late'],
-    apply: (src) => replaceOnce(src, / && draftRef\.current !== baseRef\.current\) onCommit/, ') onCommit'),
+    apply: (src) => replaceOnce(src, /isDraftChanged\(draftRef\.current, baseRef\.current, value\)/, 'draftRef.current !== value'),
   },
   {
     id: 'inline-edit-late-overwrites-new',
@@ -884,6 +888,34 @@ const MUTANTS = [
     file: 'components/InlineEdit/inline-edit.tsx',
     expectRed: ['E-inline-edit-late'],
     apply: (src) => replaceOnce(src, /if \(!editing \|\| draftRef\.current !== baseRef\.current\) return\n/, 'if (!editing) return\n'),
+  },
+  {
+    id: 'cell-late-sends-unchanged',
+    what: 'DataTable 打字的格沒改就離開也送出進編輯時的值(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-late'],
+    apply: (src) => replaceOnce(src, /isDraftChanged\(draft, base, shown\) \?/, 'true ?'),
+  },
+  {
+    id: 'cell-late-overwrites-new',
+    what: 'DataTable 編輯中別人改了值、使用者還沒改,框裡停在進編輯時的舊值',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-late'],
+    apply: (src) => replaceOnce(src, /if \(base !== shown && draft === base\) setState/, 'if (false) setState'),
+  },
+  {
+    id: 'cell-late-drops-typing',
+    what: 'DataTable 編輯中別人改了值,正在打的字被換掉',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-late'],
+    apply: (src) => replaceOnce(src, /if \(base !== shown && draft === base\) setState/, 'if (base !== shown) setState'),
+  },
+  {
+    id: 'select-tab-restores-old',
+    what: '單選清單開著時別人換了值,沒動反白就按 Tab 也把舊的選回去(修前)',
+    file: 'components/SelectMenu/select-menu-keyboard.ts',
+    expectRed: ['E-table-cell-late'],
+    apply: (src) => replaceOnce(src, / && !selectedAtOpenRef\.current\(value\)/, ''),
   },
   {
     id: 'fileviewer-description-no-escape-layer',
@@ -2632,6 +2664,20 @@ function TableEditScene({ sheet, people = false }) {
         onCellCommit={(rowId, colId, v) => { count('tableEdit'); setRows((rs) => rs.map((r) => (r.id === rowId ? { ...r, [colId]: v } : r))) }} />
     </Shell>
   )
+}
+// E-table-cell-late(2026-12-26 BL-1275):編輯中別人改了同一格
+const LATE_ROW = { id: 'r1', title: 'Q3 roadmap', note: 'Draft', link: 'https://a.example', qty: 5, status: 'todo' }
+const LATE_NEW = { id: 'r1', title: 'Q4 roadmap', note: 'Final', link: 'https://b.example', qty: 7, status: 'done' }
+const LCOLS = [
+  { accessorKey: 'title', header: '標題', meta: { type: 'string', editable: true, width: 160 } }, { accessorKey: 'note', header: '備註', meta: { type: 'string', wrap: true, editable: true, width: 160 } },
+  { accessorKey: 'link', header: '連結', meta: { type: 'url', editable: true, width: 180 } }, { accessorKey: 'qty', header: '數量', meta: { type: 'number', editable: true, width: 100 } },
+  { accessorKey: 'status', header: '狀態', meta: { type: 'select', editable: true, options: ESTATUS, width: 140 } },
+]
+function CellLateScene() {
+  const [row, setRow] = React.useState(LATE_ROW)
+  window.__lateCell = { change: () => setRow(LATE_NEW), row }
+  return <><DataTable aria-label="工作項目" columns={LCOLS} data={[row]} getRowId={(r) => r.id} maxHeight="none"
+    onCellCommit={(_, colId, v) => { count('cellLate'); setRow((r) => ({ ...r, [colId]: v })) }} /><p data-late-out>外面</p></>
 }
 function CalendarScene() {
   return (
@@ -4433,6 +4479,7 @@ const SCENES = {
   linkPage: () => <LinkPageScene />,
   editNext: () => <EditNextScene />,
   inline: () => <InlineScene />,
+  'cell-late': () => <CellLateScene />,
   inlineSelect: () => <InlineSelectScene openOnEdit />,
   inlineSelectClosed: () => <InlineSelectScene openOnEdit={false} />,
   inlineDate: () => <InlineDateScene />,
@@ -5055,6 +5102,32 @@ async function runChecks(page, only, claim = () => true) {
   const inlineLate = { idle: await lateInline(''), typing: await lateInline(' v2'), undone: await lateInline('x', 1) }
   check('E-inline-edit-late', 'contract', 'InlineEdit 編輯中別人改了值:沒在改 → 框裡換成新值、離開不送;正在改 → 字留著、離開送打完的那一份',
     JSON.stringify(inlineLate) === JSON.stringify({ idle: ['Q4 roadmap', 'Q4 roadmap', 0, false], typing: ['Q3 roadmap v2', 'Q3 roadmap v2', 1, false], undone: ['Q3 roadmapx', 'Q4 roadmap', 0, false] }), inlineLate)
+
+  // ── E-table-cell-late ──(BL-1275:DataTable 的編輯格)
+  const lateCell = async (col, typed, undo, leave) => {
+    await scene('cell-late')
+    const cellSel = `[role="row"][data-row-index="0"] > :nth-child(${['title', 'note', 'link', 'qty', 'status'].indexOf(col) + 1} of [role="cell"], [role="gridcell"])`
+    if (col === 'link') await page.evaluate((sel) => document.querySelector(sel).querySelector('button').click(), cellSel)
+    else await d.click(cellSel)
+    await d.settle()
+    if (typed) { await page.keyboard.press(col === 'status' ? typed : 'End'); if (col !== 'status') await d.type(typed) }
+    await page.evaluate(() => window.__lateCell.change()); await d.settle()
+    const text = await page.evaluate(() => document.activeElement?.value ?? null)
+    if (undo) await page.keyboard.press('Backspace')
+    if (leave) await page.keyboard.press(leave); else await d.click('[data-late-out]')
+    await d.settle()
+    return page.evaluate(([c, text]) => [text, window.__lateCell.row[c], window.__calls.cellLate ?? 0], [col, text])
+  }
+  const cellLate = {}
+  for (const [col, enter] of [['title', 'Enter'], ['note', 'Control+Enter'], ['link', 'Enter'], ['qty', 'Enter']])
+    cellLate[col] = [await lateCell(col, '', 0), await lateCell(col, '', 0, enter), await lateCell(col, '8', 0), await lateCell(col, '8', 1, enter)]
+  cellLate.status = [await lateCell('status', '', 0, 'Tab'), await lateCell('status', 'ArrowDown', 0, 'Tab')].map((x) => x.slice(1))
+  const lateWant = (old, now, typed) => [[String(now), now, 0], [String(now), now, 0], [`${old}8`, typed, 1], [`${old}8`, now, 0]]
+  check('E-table-cell-late', 'contract', 'DataTable 編輯中別人改了同一格:沒在改 → 框裡換成新值、離開不送;正在改 → 字留著、離開送打完的;單選格沒動反白就按 Tab 不送',
+    JSON.stringify(cellLate) === JSON.stringify({
+      title: lateWant('Q3 roadmap', 'Q4 roadmap', 'Q3 roadmap8'), note: lateWant('Draft', 'Final', 'Draft8'), link: lateWant('https://a.example', 'https://b.example', 'https://a.example8'), qty: lateWant(5, 7, 58),
+      status: [['done', 0], ['doing', 1]],
+    }), cellLate)
 
   // ── E-link-late ──(BL-1080 同族:LinkInput)
   const lateLink = async (name, edit, typed, undo = 0) => {

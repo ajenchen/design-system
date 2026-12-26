@@ -525,7 +525,7 @@ export interface DataTableProps<TData extends RowData>
 
   // ── L4 Inline edit ──
   /**
-   * Cell value commit callback。User 編完(blur/Enter/select-option)→ 觸發本 callback。
+   * Cell value commit callback。User 改完(blur/Enter/select-option)→ 觸發本 callback;打字的格沒有改就離開,不觸發。
    * Consumer 自管 data update + persistence。
    * 啟用條件:該 column `meta.editable` 為 true 或 fn 回傳 true。詳 `column-types.ts`。
    * 可以傳行內函式:只在送出當下呼叫最新的那一個,換身分不會讓列重畫。
@@ -695,7 +695,7 @@ export interface DataTablePaginationOptions {
 //   - url:read = LinkInput view(連結盒子只有網址文字寬,點擊範圍延伸到整格)+ 滑過 / 聚焦出現的 Pencil;格裡 Pencil 以外開連結,Pencil 進 edit
 //
 // Cell id format: `${rowId}__${columnId}`(編輯狀態 keying)
-// Commit: blur OR Enter OR overlay close → 呼叫 onCellCommit
+// Commit: blur OR Enter OR overlay close → 值有改才呼叫 onCellCommit
 // Cancel: Esc → 退出 edit mode 不 commit
 //
 // World-class source(@benchmark-unverified):AG Grid cellRendererSelector / Material X-Grid
@@ -7835,12 +7835,11 @@ function DataTableInner<TData extends RowData>(
           const row = table.getRowModel().rowsById[rowId]
           if (!row) return null
           const cellEditable = isCellEditable(meta, row.original)
-          // Phase 7 virtualizer unmount preserve draft:portal Field value 從 lifted editingDraft 取
-          // (若 user 編輯中字 → draft 持有);未編輯時 fallback row.value(全新 edit session 顯示原值)
+          // Phase 7 virtualizer unmount preserve draft:使用者改過的字留在 editingDraft,另外交給編輯器(`draft`);
+          // `value` 一律是這一列此刻的值,編輯器才分得出改了沒(BL-1275)
           // 原值照欄定義取(`row.getValue`,與就地編輯那條路的 `cell.getValue()` 同源):2026-12-04 量到修前拿欄 id 當資料鍵
           //(`row.original[colId]`),欄 id 跟 accessorKey 不同的欄(夾具 t_date → accessorKey 'date')浮層編輯器一打開是空值(BL-168 (6) 驗證時發現)。
-          const rowValue = row.getValue(colId)
-          const value = editingDraft !== undefined ? editingDraft : rowValue
+          const value = row.getValue(colId)
           // Per codex Q6.2 invariant test:nested popovers register inside editor;
           // outside-click excludes them(future ActiveEditorController 接管 lifecycle scope)。
           // 當前 MVP:reuse cell-registry Cell mode="edit" + bound onCommit/onCancel。
@@ -7926,6 +7925,7 @@ function DataTableInner<TData extends RowData>(
                 onCommit={(next) => commitCell(rowId, colId, next)}
                 onCommitLive={(next) => onCellCommit?.(rowId, colId, next)}
                 onCancel={() => cancelCellEdit(rowId, colId)}  // 2026-07-05 D4:cancel 還原 selection(Contract 11)
+                draft={editingDraft}
                 onDraft={setEditingDraft}  // Phase 7:每 keystroke 寫 draft → preserve across virtualizer unmount
                 ariaLabel={colDef ? cellAccessibleName(colDef, row.original) : colId}  // 浮層編輯器同一個名字(meta.ariaLabel > 欄標題;2026-10-13 Q3d J、2026-11-29 H9,兩條路同源)
                 row={row.original}  // select 欄依列可選項(meta.getRowOptions),與 MemoCellSlot 那條路同源
