@@ -617,7 +617,7 @@ function ReadonlyDisplay({
 
   return (
     // 停用:Tag 自帶 cursor-text,指到 tag 上會蓋掉外框的 cursor-not-allowed(2026-09-29 全站掃出)→ 整塊釘成禁止符號(同 Combobox 非 edit 分支)
-    <div ref={frameRef} className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), value && tagPadding[sz], resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' }, Number(showIndicator))} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
+    <div ref={frameRef} className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), value && tagPadding[sz], resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' }, Number(showIndicator) * (value ? 1 : 1.3) /* 空值的字多 8px 內距 */)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
       {value ? (resolvedMode === 'disabled'
         ? <Tag size={sz} className={FIELD_DISABLED_TAG_CLASS}>{label}</Tag>
         : <Tag size={sz} color={optionTagColor(selectedOpt)}>{label}</Tag>) : <span className={emptyColorCls}>{emptyDisplay}</span>}

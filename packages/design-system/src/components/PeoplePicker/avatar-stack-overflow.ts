@@ -31,6 +31,7 @@
  * Primer Truncate(parent-constrained max width)。
  */
 
+import { flushSync } from 'react-dom'
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
 import { inFlow } from '@/design-system/lib/row-floor'
 import { canShare, dropShare, rowsAround, setFillFloor, takeShare, watchBeside } from '@/design-system/lib/hug-room'
@@ -112,8 +113,10 @@ const besideSlotPx = (wrapper: HTMLElement, slot: HTMLElement): number => {
  * `measureStackAvailablePx` 算的是容器寬與同排的東西,同樣的輸入同樣的答案,不會一直來回。
  */
 export function watchStackRoom(slot: HTMLElement, onChange: () => void, ...also: (Element | null)[]): () => void {
-  const wrapper = hugWrapperOf(slot), unwatch = watchBeside(wrapper, onChange, slot, wrapper, ...also)
-  return () => { unwatch(); releaseStackClaim(slot) }
+  // 收尾時可能已經換成填滿寬、這一格也離開頁面了,現在就記住寫過寬的是哪一個
+  const frame = slot.closest<HTMLElement>('[data-field-mode]'), wrapper = hugWrapperOf(slot)
+  const unwatch = watchBeside(wrapper, () => flushSync(onChange), slot, wrapper, ...also) // 外框這一格就換了寬,畫幾顆不能等到下一格
+  return () => { unwatch(); releaseStackClaim(slot, frame) }
 }
 
 /** 表格格子的寬 = 欄寬,不必寫下限 */
@@ -149,9 +152,10 @@ export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() =
     let full = 0
     const share = takeShare(wrapper, () => {
       const was = wrapper.style.cssText
-      wrapper.style.cssText += ';width:max-content;flex:none' // 整個寫全要多寬
+      wrapper.style.cssText += ';width:max-content;flex:none;max-inline-size:none' // 整個寫全要多寬,不看這一排現在多寬
       full = layoutBorderBox(wrapper).width
       wrapper.style.cssText = was
+      full = withinOwn(wrapper, full)
       return [withinOwn(wrapper, Math.min(full, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md)), full]
     }, 0, true)
     holdWidth(wrapper, Math.min(full, share))
@@ -164,7 +168,7 @@ export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() =
 const circlesPx = (avatarPx: number, circles: number) => avatarPx + (avatarPx - AVATAR_STACK_OVERLAP_PX) * (circles - 1)
 
 /** 拿掉 `measureStackAvailablePx` 寫上的寬:人數變成一個(頭像 + 名字)、模式換了,就不再是頭像堆疊 */
-const releaseStackClaim = (slot: HTMLElement, wrapper = slot.closest<HTMLElement>('[data-field-mode]')) => { // 這時可能已經改成填滿寬
+const releaseStackClaim = (slot: HTMLElement, wrapper: HTMLElement | null) => {
   if (!wrapper) return
   slot.style.overflow = ''
   holdWidth(wrapper)

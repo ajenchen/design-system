@@ -122,18 +122,20 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
     }
     plusW.set(totalCount, indicator ? layoutBorderBox(indicator).width : 0)
   }
-  /** 看得見 0、1、2… 顆時外框各多寬(跟同排分寬時,外框撐開那一刻量;「+N」照位數算:兩位數照「+總數」,一位數照「+9」) */
+  /** 看得見 0、1、2… 顆時外框各多寬(跟同排分寬時,外框撐開那一刻量)。「+N」每個數字各量一次:字型的數字不一定等寬,照「+7」估「+6」會少 1px,放不下就整個收起來 */
   const tagsPx = () => {
     measureTags()
-    const most = plusWidth(totalCount)
-    let digit = most
-    if (countNode && totalCount > 9) {
-      countNode.data = '+9'
-      digit = layoutBorderBox(indicator!).width
-      countNode.data = `+${totalCount}`
-    }
     const chrome = layoutBorderBox(frame!).width - layoutContentInlineSize(container) + besideTagsWidth(container, list, gap, reserveEl) + reserve
-    return prefix.map((width, c) => chrome + width + (c < totalCount ? (c && gap) + (totalCount - c > 9 ? most : digit) : 0))
+    const px = prefix.map((width, c) => {
+      const n = totalCount - c
+      if (countNode && width < innerWidth && !plusW.has(n)) {
+        countNode.data = `+${n}`
+        plusW.set(n, layoutBorderBox(indicator!).width)
+      }
+      return chrome + width + (n && (c && gap) + plusWidth(n))
+    })
+    if (countNode) countNode.data = `+${totalCount}`
+    return px
   }
 
   return {
@@ -431,8 +433,9 @@ function useOverflowCount({
         return
       }
       // 只剩一個:不必決定看得見幾個,但跟標題同排時還是要算分得到多寬,不然會被壓到看不見(BL-1270)
-      takeHugRoom(frame)
-      const unwatch = watchBeside(frame, () => takeHugRoom(frame), ...frame.children) // 填滿寬時裡面多一個轉圈,最窄寬也要重算
+      const fit = () => takeHugRoom(frame)
+      fit()
+      const unwatch = watchBeside(frame, fit)
       return () => { unwatch(); dropHugRoom(frame) }
     }
     if (!list?.parentElement) return
