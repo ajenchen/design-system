@@ -2044,6 +2044,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, / \|\| fitsNow\(el\.querySelector\([^\n]*\)\)$/m, ''),
   },
   {
+    id: 'unfolded-next-skips-own-stop',
+    what: '找下一站、上一站時連標籤列外面、產品自己設了停點的標籤也略過',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, /\[data-overflow-list\] :scope/, ':scope'),
+  },
+  {
     id: 'untruncated-tag-focus-dropped',
     what: '截斷的標籤握著焦點、變寬到放得下就拿掉停點(BL-1223 修前:焦點掉到 body)',
     file: 'components/Tag/tag.tsx',
@@ -4334,6 +4341,7 @@ function FoldedRowsScene() {
     <div style={{ width }}>
       <DataTable aria-label="任務" columns={ROW_COLUMNS} data={ROW_DATA} getRowId={(row) => row.id} maxHeight="none" />
       <button type="button" aria-label="新增備註">新增備註</button>
+      <Tag tabIndex={0}>待確認</Tag>
       {['a', 'b', 'c'].map((key) => <div key={key} style={{ width: width / 2 }}><Combobox mode="disabled" aria-label={'標籤 ' + key} options={ROW_TAGS} value={ROW_TAGS.map((t) => t.value)} onChange={() => {}} /></div>)}
     </div>
   )
@@ -7644,8 +7652,8 @@ async function runChecks(page, only, claim = () => true) {
     }))
   }
   needs(rows.every((r) => r.left === 0), 'foldedRows:變寬後「+N」還在', rows)
-  check('F-unfolded-rows', 'contract', '好幾列同時變寬、「+N」一起不見:只能看的表格格 → 焦點留在同一列同一格放回來的第一顆、不進 Tab 序;停用的欄位後面沒有停點 → 前面那顆按鈕(修前都跳去隔壁列的標籤)',
-    rows.slice(0, 3).every((r) => r.sameCell && r.tabIndex === -1) && rows.slice(3).every((r) => r.at === '新增備註'), rows)
+  check('F-unfolded-rows', 'contract', '好幾列同時變寬、「+N」一起不見:只能看的表格格 → 焦點留在同一列同一格放回來的第一顆、不進 Tab 序;停用的欄位後面沒有停點 → 前面那一站,產品自己設了停點的標籤也算(修前都跳去隔壁列的標籤)',
+    rows.slice(0, 3).every((r) => r.sameCell && r.tabIndex === -1) && rows.slice(3).every((r) => r.at === '待確認'), rows)
   })
 
   await part(STYLED, async () => {
