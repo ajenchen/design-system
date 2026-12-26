@@ -945,7 +945,8 @@ const MUTANTS = [
     id: 'cell-f2-overlay-stays',
     what: 'DataTable 選項、人員、日期、時間格編輯中按 F2 沒反應(修前)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['E-table-cell-f2'],
+    // E-table-cell-time 連帶:那一列也驗「F2 結束時間格的編輯」
+    expectRed: ['E-table-cell-f2', 'E-table-cell-time'],
     apply: (src) => replaceOnce(src, /: isEditingThisCell \? \(e\) => leaveOverlayEditorOnF2\([^\n]*\) : undefined\}/, ': undefined}'),
   },
   {
