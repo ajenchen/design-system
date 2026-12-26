@@ -58,33 +58,10 @@ if (!huesBlock) { console.error('✗ 無法解析 CATEGORICAL_HUES'); process.ex
 const HUES = [...huesBlock[1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1])
 rec('I2', `CATEGORICAL_HUES 解析出 12 色相`, HUES.length === 12, `got ${HUES.length}: ${HUES.join(',')}`)
 
-// ── 解析每個 map 的 block(export const NAME...= { ... }) ──
+// ── 逐張表比對(讀算出來的值,見上方 maps)──
 // 8 個 categorical map:CAT_SUBTLE / CAT_SOLID / CAT_INTERACT / CAT_SUBTLE_TOKENS /
 // CAT_SOLID_TOKENS / CAT_EVENT / CAT_EVENT_OPEN(Calendar 詳情開著的那一段維持滑過色,2026-11-26 加)/ CAT_ACCENT。neutral 非色相,不在 map(consumer 自處理),不檢查。
 const MAP_NAMES = ['CAT_SUBTLE', 'CAT_SOLID', 'CAT_INTERACT', 'CAT_SUBTLE_TOKENS', 'CAT_SOLID_TOKENS', 'CAT_EVENT', 'CAT_EVENT_OPEN', 'CAT_ACCENT']
-
-function extractMapBlock(name) {
-  // 從 `export const NAME` 到該宣告的第一個 top-level `}` 收尾(map 內無巢狀 { 除了 CAT_INTERACT 的 { hover, active })。
-  const start = src.indexOf(`export const ${name}`)
-  if (start === -1) return null
-  // 找該 const 的 `= {` 起點,然後配對大括號
-  const eq = src.indexOf('= {', start)
-  if (eq === -1) return null
-  let depth = 0, i = eq + 2
-  for (; i < src.length; i++) {
-    if (src[i] === '{') depth++
-    else if (src[i] === '}') { depth--; if (depth === 0) { i++; break } }
-  }
-  return src.slice(eq + 3, i - 1)
-}
-
-// 取某 hue 在 map block 內的「該行 / 該 entry」原始字串
-function entryFor(block, hue) {
-  // key 可能是 `blue:` 或 `'deep-orange':`
-  const re = new RegExp(`(?:^|\\n)\\s*(?:'${hue}'|${hue})\\s*:\\s*([^\\n]*)`, 'g')
-  const m = re.exec(block)
-  return m ? m[1] : null
-}
 
 for (const name of MAP_NAMES) {
   const map = maps[name]
@@ -180,8 +157,6 @@ const registered = {}
 for (const m of src.matchAll(/^\s*\*\s*\|\s*([a-z-]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*(白|深)/gm)) {
   registered[m[1]] = { light: +m[2], dark: +m[3], bucket: m[4] === '白' ? 'white' : 'dark' }
 }
-const solidBlock = extractMapBlock('CAT_SOLID')
-const solidTokensBlock = extractMapBlock('CAT_SOLID_TOKENS')
 const tagSpec = readFileSync(TAG_SPEC, 'utf8')
 const tagTableStart = tagSpec.indexOf('### Subtle vs Solid 色彩對照')
 const tagTable = tagTableStart === -1 ? '' : tagSpec.slice(tagTableStart, tagSpec.indexOf('\n\n**', tagTableStart))
@@ -213,8 +188,8 @@ for (const h of HUES) {
   }
 
   // 實作:兩張 map 的字色 = 現算的桶
-  for (const [mapName, block] of [['CAT_SOLID', solidBlock], ['CAT_SOLID_TOKENS', solidTokensBlock]]) {
-    const actual = textBucket(entryFor(block ?? '', h) ?? '')
+  for (const [mapName, map] of [['CAT_SOLID', maps.CAT_SOLID], ['CAT_SOLID_TOKENS', maps.CAT_SOLID_TOKENS]]) {
+    const actual = textBucket(JSON.stringify(map?.[h]) ?? '')
     rec('I4', `${mapName}.${h} 字色 = ${bucketWord(bucket)}字`, actual === bucket,
       moved
         ? `${mapName}.${h} 是${actual === 'unknown' ? '無法辨識的' : bucketWord(actual)}字;現算${bucketWord(bucket)}字,但這是換桶(見同色相換桶格)。${BUCKET_CHANGE_NOTE}`

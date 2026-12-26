@@ -15,12 +15,12 @@
  *
  * ⚠️ Tailwind v4 掃描限制:class 字串**必須以字面形式出現在被掃描的 source**(本檔在 src/,會被掃),
  * 不可用 runtime function 拼字串(否則 `bg-[var(--color-orange-1)]` 不被生成 → silent 失效)。
- * 故樣式名以**字面 const map** 提供(CSS 變數值不必被掃,`CAT_INTERACT` / `CAT_SUBTLE_TOKENS` 由 `perHue` 產生);consumer `import` 後索引(cva 列 key 取值,保 VariantProps 型別)。
+ * 故樣式名以**字面 const map** 提供(CSS 變數值不必被掃,`CAT_INTERACT` / `CAT_SUBTLE_TOKENS` / `CAT_SOLID_TOKENS` 由 `perHue` 產生);consumer `import` 後索引(cva 列 key 取值,保 VariantProps 型別)。
  *
  * 互動 state(solid dismiss hover/active)用 semantic `--{hue}-hover` / `--{hue}-active`
  * (dark-mode 方向 pre-computed,**不可**用 primitive step-5,否則 dark mode 反向)。12 色相皆已定義。
  *
- * **加色相**:加進 `CATEGORICAL_HUES` + 下列逐字寫的 map 各補一行字面值(key X 用 `--color-X-*`,1:1);用 `perHue` 產生的兩張不用補。
+ * **加色相**:加進 `CATEGORICAL_HUES` + 下列逐字寫的 map 各補一行字面值(key X 用 `--color-X-*`,1:1);用 `perHue` 產生的三張不用補。
  * **機械防線**:`scripts/gates/static/categorical-color-invariants.mjs` I1(current required CI / deterministic audit chain)強制 map 的 key X 的值含 `--color-X-`(名實一致,禁 offset;原引 hook 名不存在,2026-07-04 修)。
  */
 
@@ -98,7 +98,7 @@ export const CAT_SUBTLE: Record<CategoricalHue, string> = {
  *   | lime | 1.73 | 1.57 | 深 |
  *   | yellow | 1.49 | 1.42 | 深 |
  * 深字桶的深字對比照舊要 ≥ 3:1(2026-06-04 user「以最低為原則」的大粗字門檻;同一支閘驗)。
- * **換桶**(primitives 改了某色相亮度,讓它跨過門檻)= 畫面變化:閘只會紅、不會自動換,要 user 確認後才同時改上表與兩張 solid map。
+ * **換桶**(primitives 改了某色相亮度,讓它跨過門檻)= 畫面變化:閘只會紅、不會自動換,要 user 確認後才同時改上表與 `CAT_SOLID`(另一張跟著它算)。
  * **原則本身要改**(換基準色、改門檻)= 產品／UI／UX 決策(AGENTS.md#canonical-decision-authority)。
  * 沿革:2026-06-04 起是「白字 ≥ 3:1 → 白,green 列 documented exception」;2026-07-16 commit 7bbeac58 把 turquoise 切成深字 ——
  * 那次 user 核准的是深色 turquoise 的色相修正(「照設計語言推導自動調整」),切字色是 AI 連帶改動、沒有 user 原話。
@@ -137,21 +137,11 @@ export const CAT_SUBTLE_TOKENS: Record<CategoricalHue, { bg: string; text: strin
   bg: `var(--color-${hue}-1)`,
   text: `var(--color-${hue}-7)`,
 }))
-// 同 CAT_SOLID 的文字分桶(白 / 深,依上方「實心底字色原則」),raw token 版供 Avatar style 物件用。
-export const CAT_SOLID_TOKENS: Record<CategoricalHue, { bg: string; text: string }> = {
-  blue: { bg: 'var(--color-blue-6)', text: 'var(--on-emphasis)' },
-  green: { bg: 'var(--color-green-6)', text: 'var(--on-emphasis)' },
-  'deep-orange': { bg: 'var(--color-deep-orange-6)', text: 'var(--on-emphasis)' },
-  yellow: { bg: 'var(--color-yellow-6)', text: 'var(--on-emphasis-dark)' },
-  red: { bg: 'var(--color-red-6)', text: 'var(--on-emphasis)' },
-  orange: { bg: 'var(--color-orange-6)', text: 'var(--on-emphasis)' },
-  amber: { bg: 'var(--color-amber-6)', text: 'var(--on-emphasis-dark)' },
-  lime: { bg: 'var(--color-lime-6)', text: 'var(--on-emphasis-dark)' },
-  turquoise: { bg: 'var(--color-turquoise-6)', text: 'var(--on-emphasis)' },
-  indigo: { bg: 'var(--color-indigo-6)', text: 'var(--on-emphasis)' },
-  purple: { bg: 'var(--color-purple-6)', text: 'var(--on-emphasis)' },
-  magenta: { bg: 'var(--color-magenta-6)', text: 'var(--on-emphasis)' },
-}
+// 同 CAT_SOLID,raw token 版供 Avatar style 物件用。字色直接讀 CAT_SOLID 那一格(白 / 深只在那張表決定一次,依上方「實心底字色原則」)。
+export const CAT_SOLID_TOKENS: Record<CategoricalHue, { bg: string; text: string }> = /* @__PURE__ */ perHue((hue) => ({
+  bg: `var(--color-${hue}-6)`,
+  text: `var(--${CAT_SOLID[hue].split(' text-')[1]})`,
+}))
 
 /**
  * Calendar 全天 / 跨日長條(可點):淡底 step-1 + 字 step-7 + 滑過 step-2(1:1;calendar.spec.md「事件的兩種長相」左欄)。
