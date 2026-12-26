@@ -543,7 +543,7 @@ const MUTANTS = [
     what: 'LinkInput 收到新的 value 時只換字、不清錯誤,也不退出沒人在改的編輯(2026-12-22 前)',
     file: 'components/LinkInput/use-link-draft-sync.ts',
     expectRed: ['L-external'],
-    apply: (src) => replaceOnce(src, /    if \(editing && !\(changed && localError && !focused\)\) return\n[^\n]*\n[^\n]*\n    setLocalValue\(value \?\? ''\)\n    setLocalError\(false\)\n    setEditing\(false\)\n    setTyping\(false\)\n/, "    if (!editing) setLocalValue(value ?? '')\n"),
+    apply: (src) => replaceOnce(src, /    if \(editing && !\(changed && localError && !focused\)\) return\n[^\n]*\n[^\n]*\n    setLocalValue\(value \?\? ''\)\n    setLocalError\(false\)\n    setEditing\(false\)\n    setTyping\(false\)\n/, "    if (!editing) { baseRef.current = { text: value ?? '', held: false }; setLocalValue(value ?? '') }\n"), // 「上次換進框裡的字」照記:沒改就不送靠它(BL-1392),一起拿掉的話同一個網址打第二次不會送,連 L-late 也壞
   },
   {
     id: 'link-input-leave-borrows-editing',
