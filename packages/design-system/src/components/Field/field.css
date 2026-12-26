@@ -125,12 +125,13 @@
 }
 
 /* 欄位最窄多寬(field-wrapper.tsx fieldWidthStyle 寫的 --field-min)最多到「那一排給得出的寬」。
-   預設幾乎不留:旁邊沒有東西能讓時,撐住只會讓那一排凸出。旁邊有會縮的標題才留,最多到整排扣掉一段間隔(標題讓到 0 時間隔還在)
-   (不寫 0:lib/hug-room.ts besideFloorPx 要從算出來的 min() 讀到第二個值)。
+   預設幾乎不留:旁邊沒有會縮的標題(按鈕、包一層的按鈕、不折行的字、別的欄位)時,撐住只會讓那一排凸出
+   (不寫 0:lib/hug-room.ts besideFloorPx 要從算出來的 min() 讀到第二個值)。旁邊有會縮的標題才留,最多到整排扣掉一段間隔(標題讓到 0 時間隔還在)。
+   會縮的標題 = 寫了截斷、`min-width` 或 `flex-1` 的;認不出來就當沒有,跟 0.1.0-beta.167 一樣,不會凸出。
    規則 field-controls.spec.md「寬度軸」;閘 people-picker-sole-person-parity-invariant.mjs fields-beside-title。 */
 [data-field-mode] {
   --hug-room: 1%;
-  &:is(:is(.truncate, .min-w-0, .flex-1, [class*="line-clamp-"]):not(.shrink-0, [data-field-mode]) ~ *, :has(~ :is(.truncate, .min-w-0, .flex-1, [class*="line-clamp-"]):not(.shrink-0, [data-field-mode]))) {
+  &:is(:is(.truncate, .flex-1, [class*="min-w-"], [class*="line-clamp-"], [style*="min-width"]):not(.shrink-0, [data-field-mode]) ~ *, :has(~ :is(.truncate, .flex-1, [class*="min-w-"], [class*="line-clamp-"], [style*="min-width"]):not(.shrink-0, [data-field-mode]))) {
     --hug-room: 100% - 8px;
   }
 }

@@ -325,9 +325,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       setStackVisibleCount(visible)
     }
     calc()
+    // 多了轉圈或清除鈕要自己重算(相依清單的 `loading`、`clearable`):很窄時頭像那一格只剩內距,寬不變,觀察收不到
     // 外框、頭像那一格、同排的東西都看(`watchStackRoom`);欄位內搜尋框的量尺打字變寬也重算(外框尺寸不變,只觀察外框收不到)
     return watchStackRoom(cachedTagArea ?? root, calc, root, findInlineSearchMirror(root))
-  }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn, width])
+  }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn, width, loading, clearable])
   // Merge ref:forward to parent + capture for ResizeObserver
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, useRowFloor(ref))
 
