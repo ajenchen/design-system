@@ -386,112 +386,114 @@ const InspectorInner = () => {
     <div className="flex flex-col gap-6">
       {/* Controls — 互斥切換消費 SegmentedControl(segmented-control.spec.md「何時用」2–5 個互斥選項;
           取代手刻 Tab:它靜止借 neutral-hover、hover 借 neutral-active,是 color.spec.md 成對 token 的錯配) */}
-      {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-      <div className="flex flex-col gap-2.5">
+      <WideFigure aria-label="檢閱器的切換">
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-24 shrink-0">情境</SpecLabel>
-          <SegmentedControl size="sm" aria-label="情境" value={consumer} onValueChange={(v) => setConsumer(v as ConsumerKey)}>
-            {(Object.keys(CONSUMERS) as ConsumerKey[]).map((c) => (
-              <SegmentedControlItem key={c} value={c}>{CONSUMER_DISPLAY[c].tab}</SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-          <SpecLabel mono>{CONSUMER_DISPLAY[consumer].sub}</SpecLabel>
-        </div>
-        {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-24 shrink-0">尺寸</SpecLabel>
-          <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
-            {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
-          </SegmentedControl>
-        </div>
-        {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-24 shrink-0">有無前綴</SpecLabel>
-          <SegmentedControl size="sm" aria-label="有無前綴" value={hasPrefix ? 'on' : 'off'} onValueChange={(v) => setHasPrefix(v === 'on')}>
-            <SegmentedControlItem value="on">on</SegmentedControlItem>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-          </SegmentedControl>
-          {consumer === 'SelectionItem' && (
-            <SpecLabel>
-              SelectionItem 的 prefix 是<strong>除了 control 之外</strong>的視覺輔助
-            </SpecLabel>
-          )}
-        </div>
-        {hasPrefix && (
-          // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
+        <div className="flex flex-col gap-2.5">
+          {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="flex items-center gap-2">
-            <SpecLabel className="w-24 shrink-0">前綴類型</SpecLabel>
-            <SegmentedControl size="sm" aria-label="前綴類型" value={prefixType} onValueChange={(v) => setPrefixType(v as PrefixType)}>
-              <SegmentedControlItem value="icon">icon</SegmentedControlItem>
-              <SegmentedControlItem value="avatar">avatar</SegmentedControlItem>
+            <SpecLabel className="w-24 shrink-0">情境</SpecLabel>
+            <SegmentedControl size="sm" aria-label="情境" value={consumer} onValueChange={(v) => setConsumer(v as ConsumerKey)}>
+              {(Object.keys(CONSUMERS) as ConsumerKey[]).map((c) => (
+                <SegmentedControlItem key={c} value={c}>{CONSUMER_DISPLAY[c].tab}</SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+            <SpecLabel mono>{CONSUMER_DISPLAY[consumer].sub}</SpecLabel>
+          </div>
+          {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-24 shrink-0">尺寸</SpecLabel>
+            <SegmentedControl size="sm" aria-label="尺寸" value={size} onValueChange={(v) => setSize(v as SizeKey)}>
+              {SIZES.map((sz) => <SegmentedControlItem key={sz} value={sz}>{sz}</SegmentedControlItem>)}
             </SegmentedControl>
           </div>
-        )}
-        {/* SelectionItem avatar 沒有 block 模式(left checkbox + block avatar = 歪斜) */}
-        {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-24 shrink-0">標籤長度</SpecLabel>
-          <SegmentedControl size="sm" aria-label="標籤長度" value={labelLength} onValueChange={(v) => setLabelLength(v as ContentLength)}>
-            <SegmentedControlItem value="short">short</SegmentedControlItem>
-            <SegmentedControlItem value="medium">medium</SegmentedControlItem>
-            <SegmentedControlItem value="long">long</SegmentedControlItem>
-          </SegmentedControl>
-        </div>
-        {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-24 shrink-0">標籤截斷</SpecLabel>
-          {/* 值有數字(1 / 2)也有字串(preset / unbounded);SegmentedControl 的 value 是字串 → 轉 String、回寫時還原型別 */}
-          <SegmentedControl size="sm" aria-label="標籤截斷" value={String(labelClampOverride)} onValueChange={(v) => setLabelClampOverride(v === '1' ? 1 : v === '2' ? 2 : (v as 'preset' | 'unbounded'))}>
-            <SegmentedControlItem value="preset">
-              preset({preset.labelMaxLines ?? '∞'})
-            </SegmentedControlItem>
-            <SegmentedControlItem value="1">1</SegmentedControlItem>
-            <SegmentedControlItem value="2">2</SegmentedControlItem>
-            <SegmentedControlItem value="unbounded">∞</SegmentedControlItem>
-          </SegmentedControl>
-        </div>
-        {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-24 shrink-0">說明</SpecLabel>
-          <SegmentedControl size="sm" aria-label="說明" value={descContent} onValueChange={(v) => setDescContent(v as DescContent)}>
-            <SegmentedControlItem value="none">none</SegmentedControlItem>
-            <SegmentedControlItem value="short">short</SegmentedControlItem>
-            <SegmentedControlItem value="medium">medium</SegmentedControlItem>
-            <SegmentedControlItem value="long">long</SegmentedControlItem>
-          </SegmentedControl>
-        </div>
-        {hasDescription && (
-          // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
+          {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="flex items-center gap-2">
-            <SpecLabel className="w-24 shrink-0">說明截斷</SpecLabel>
+            <SpecLabel className="w-24 shrink-0">有無前綴</SpecLabel>
+            <SegmentedControl size="sm" aria-label="有無前綴" value={hasPrefix ? 'on' : 'off'} onValueChange={(v) => setHasPrefix(v === 'on')}>
+              <SegmentedControlItem value="on">on</SegmentedControlItem>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+            </SegmentedControl>
+            {consumer === 'SelectionItem' && (
+              <SpecLabel>
+                SelectionItem 的 prefix 是<strong>除了 control 之外</strong>的視覺輔助
+              </SpecLabel>
+            )}
+          </div>
+          {hasPrefix && (
+            // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
+            <div className="flex items-center gap-2">
+              <SpecLabel className="w-24 shrink-0">前綴類型</SpecLabel>
+              <SegmentedControl size="sm" aria-label="前綴類型" value={prefixType} onValueChange={(v) => setPrefixType(v as PrefixType)}>
+                <SegmentedControlItem value="icon">icon</SegmentedControlItem>
+                <SegmentedControlItem value="avatar">avatar</SegmentedControlItem>
+              </SegmentedControl>
+            </div>
+          )}
+          {/* SelectionItem avatar 沒有 block 模式(left checkbox + block avatar = 歪斜) */}
+          {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-24 shrink-0">標籤長度</SpecLabel>
+            <SegmentedControl size="sm" aria-label="標籤長度" value={labelLength} onValueChange={(v) => setLabelLength(v as ContentLength)}>
+              <SegmentedControlItem value="short">short</SegmentedControlItem>
+              <SegmentedControlItem value="medium">medium</SegmentedControlItem>
+              <SegmentedControlItem value="long">long</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
+          {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-24 shrink-0">標籤截斷</SpecLabel>
             {/* 值有數字(1 / 2)也有字串(preset / unbounded);SegmentedControl 的 value 是字串 → 轉 String、回寫時還原型別 */}
-            <SegmentedControl size="sm" aria-label="說明截斷" value={String(descClampOverride)} onValueChange={(v) => setDescClampOverride(v === '1' ? 1 : v === '2' ? 2 : (v as 'preset' | 'unbounded'))}>
+            <SegmentedControl size="sm" aria-label="標籤截斷" value={String(labelClampOverride)} onValueChange={(v) => setLabelClampOverride(v === '1' ? 1 : v === '2' ? 2 : (v as 'preset' | 'unbounded'))}>
               <SegmentedControlItem value="preset">
-                preset({preset.descMaxLines ?? '∞'})
+                preset({preset.labelMaxLines ?? '∞'})
               </SegmentedControlItem>
               <SegmentedControlItem value="1">1</SegmentedControlItem>
               <SegmentedControlItem value="2">2</SegmentedControlItem>
               <SegmentedControlItem value="unbounded">∞</SegmentedControlItem>
             </SegmentedControl>
           </div>
-        )}
-        {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex items-center gap-2">
-          <SpecLabel className="w-24 shrink-0">有無後綴</SpecLabel>
-          <SegmentedControl size="sm" aria-label="有無後綴" value={hasSuffix ? 'on' : 'off'} onValueChange={(v) => setHasSuffix(v === 'on')}>
-            <SegmentedControlItem value="on">on</SegmentedControlItem>
-            <SegmentedControlItem value="off">off</SegmentedControlItem>
-          </SegmentedControl>
+          {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-24 shrink-0">說明</SpecLabel>
+            <SegmentedControl size="sm" aria-label="說明" value={descContent} onValueChange={(v) => setDescContent(v as DescContent)}>
+              <SegmentedControlItem value="none">none</SegmentedControlItem>
+              <SegmentedControlItem value="short">short</SegmentedControlItem>
+              <SegmentedControlItem value="medium">medium</SegmentedControlItem>
+              <SegmentedControlItem value="long">long</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
+          {hasDescription && (
+            // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
+            <div className="flex items-center gap-2">
+              <SpecLabel className="w-24 shrink-0">說明截斷</SpecLabel>
+              {/* 值有數字(1 / 2)也有字串(preset / unbounded);SegmentedControl 的 value 是字串 → 轉 String、回寫時還原型別 */}
+              <SegmentedControl size="sm" aria-label="說明截斷" value={String(descClampOverride)} onValueChange={(v) => setDescClampOverride(v === '1' ? 1 : v === '2' ? 2 : (v as 'preset' | 'unbounded'))}>
+                <SegmentedControlItem value="preset">
+                  preset({preset.descMaxLines ?? '∞'})
+                </SegmentedControlItem>
+                <SegmentedControlItem value="1">1</SegmentedControlItem>
+                <SegmentedControlItem value="2">2</SegmentedControlItem>
+                <SegmentedControlItem value="unbounded">∞</SegmentedControlItem>
+              </SegmentedControl>
+            </div>
+          )}
+          {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
+          <div className="flex items-center gap-2">
+            <SpecLabel className="w-24 shrink-0">有無後綴</SpecLabel>
+            <SegmentedControl size="sm" aria-label="有無後綴" value={hasSuffix ? 'on' : 'off'} onValueChange={(v) => setHasSuffix(v === 'on')}>
+              <SegmentedControlItem value="on">on</SegmentedControlItem>
+              <SegmentedControlItem value="off">off</SegmentedControlItem>
+            </SegmentedControl>
+          </div>
         </div>
-      </div>
+      </WideFigure>
 
       {/* Preview + Panel */}
       {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-      <div className="flex gap-8 items-start max-sm:flex-col">
+      <div className="flex gap-8 items-start max-lg:flex-col max-lg:items-stretch">
         {/* Left: live preview + blueprint */}
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-        <div className="flex flex-col gap-6 min-w-[440px]">
+        <div className="flex flex-col gap-6 lg:min-w-[440px]">
           {/* Live preview */}
           {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
           <div className="p-[var(--layout-space-loose)] rounded-md bg-canvas border border-divider flex items-center justify-center">
@@ -511,7 +513,7 @@ const InspectorInner = () => {
               </MenuFrame>
             )}
             {consumer === 'SelectionItem' && (
-              <div className="w-[360px]">
+              <div className="w-[360px] max-w-full">
                 <SelectionItem
                   size={size}
                   htmlFor="item-anatomy-inspector-checkbox"
@@ -526,7 +528,7 @@ const InspectorInner = () => {
               </div>
             )}
             {consumer === 'ListItem' && (
-              <div className="w-[360px] rounded-md border border-divider overflow-hidden bg-surface">
+              <div className="w-[360px] max-w-full rounded-md border border-divider overflow-hidden bg-surface">
                 <ListItemPreview
                   size={size}
                   startIcon={effectiveHasPrefix && effectivePrefixType === 'icon' ? Mail : undefined}
@@ -576,156 +578,158 @@ const InspectorInner = () => {
               Label box 高度由「真實字串 + 容器寬 + line-clamp」共同決定,
               padding-y 區域固定 PY_ZONE(20px),演示「padding 不變,內容自然撐高」的 calc() 公式。
             */}
-            <div className="flex items-start">
-              <div className="flex flex-col rounded-md overflow-hidden" style={{ width: 520, outline: `2px solid ${Z.dim.outline}` }}>
-                {/* Top padding zone */}
-                <div className="flex items-center justify-center"
-                  style={{ height: PY_ZONE, background: Z.pad.bg, borderBottom: `1.5px dashed ${Z.pad.border}` }}>
-                  <span className="text-caption font-mono font-bold" style={{ color: Z.pad.text }}>padding-y</span>
-                </div>
-                {/*
-                  Horizontal content row — 高度由 Label box 內容決定(text 自然 wrap)
-                  items-stretch:讓 prefix / spacer / suffix / px 都跟 Label box 同高
-                */}
-                <div className="flex items-stretch">
-                  {hasPx && (
-                    <div className="flex items-center justify-center shrink-0"
-                      style={{ width: 48, background: Z.pad.bg, borderRight: `1.5px dashed ${Z.pad.border}` }}>
-                      <span className="text-caption font-mono font-bold" style={{ color: Z.pad.text }}>{pxLabel}</span>
-                    </div>
-                  )}
-                  {hasControl && (
-                    <>
-                      <div
-                        className="flex shrink-0 items-center justify-center"
-                        style={{
-                          width: 50,
-                          background: Z.control.bg,
-                          borderLeft: `1.5px dashed ${Z.control.border}`,
-                          borderRight: `1.5px dashed ${Z.control.border}`,
-                        }}
-                      >
-                        <span className="text-caption font-mono font-bold text-center" style={{ color: Z.control.text, whiteSpace: 'pre-line' }}>
-                          {`control\n${spec.iconPx}px`}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-center shrink-0"
-                        style={{ width: 32, background: Z.gap.bg, borderRight: `1.5px dashed ${Z.gap.border}` }}>
-                        <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap-2</span>
-                      </div>
-                    </>
-                  )}
-                  {effectiveHasPrefix && (
-                    <>
-                      <div
-                        className="flex shrink-0 items-center justify-center"
-                        style={{
-                          width: 52,
-                          background: Z.icon.bg,
-                          borderLeft: `1.5px dashed ${Z.icon.border}`,
-                          borderRight: `1.5px dashed ${Z.icon.border}`,
-                        }}
-                      >
-                        <span className="text-caption font-mono font-bold text-center" style={{ color: Z.icon.text, whiteSpace: 'pre-line' }}>
-                          {effectivePrefixType === 'icon'
-                            ? `icon\n${spec.iconPx}px`
-                            : isBlockAlign
-                              ? `avatar\n${size === 'lg' ? '40' : '32'}px`
-                              : `avatar\n${size === 'sm' ? '20' : '24'}px`}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-center shrink-0"
-                        style={{ width: 38, background: Z.gap.bg, borderRight: `1.5px dashed ${Z.gap.border}` }}>
-                        <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>{gapLabel}</span>
-                      </div>
-                    </>
-                  )}
+            <WideFigure aria-label="結構圖">
+              <div className="flex items-start">
+                <div className="flex flex-col rounded-md overflow-hidden" style={{ width: 520, outline: `2px solid ${Z.dim.outline}` }}>
+                  {/* Top padding zone */}
+                  <div className="flex items-center justify-center"
+                    style={{ height: PY_ZONE, background: Z.pad.bg, borderBottom: `1.5px dashed ${Z.pad.border}` }}>
+                    <span className="text-caption font-mono font-bold" style={{ color: Z.pad.text }}>padding-y</span>
+                  </div>
                   {/*
-                    Label / description box:固定寬度 220px,**渲染真實字串**讓 wrap 自然發生。
-                    行數是 emergent(內容長度 + 容器寬度 + clamp 三者決定),不是寫死的離散值。
-                    line-clamp class 演示 max-lines 截斷;若內容超過 clamp,瀏覽器自動加 ellipsis。
+                    Horizontal content row — 高度由 Label box 內容決定(text 自然 wrap)
+                    items-stretch:讓 prefix / spacer / suffix / px 都跟 Label box 同高
                   */}
-                  <div
-                    // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-                    className="flex flex-col shrink-0 justify-center py-1"
-                    style={{
-                      width: 220,
-                      background: Z.label.bg,
-                      borderLeft: `1.5px dashed ${Z.label.border}`,
-                      borderRight: `1.5px dashed ${Z.label.border}`,
-                    }}
-                  >
-                    <span
-                      // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-                      className={cn('text-caption font-mono font-bold px-2 break-words', labelClampClass)}
-                      style={{ color: Z.label.text }}
-                    >
-                      {labelText}
-                    </span>
-                    {hasDescription && (
+                  <div className="flex items-stretch">
+                    {hasPx && (
+                      <div className="flex items-center justify-center shrink-0"
+                        style={{ width: 48, background: Z.pad.bg, borderRight: `1.5px dashed ${Z.pad.border}` }}>
+                        <span className="text-caption font-mono font-bold" style={{ color: Z.pad.text }}>{pxLabel}</span>
+                      </div>
+                    )}
+                    {hasControl && (
                       <>
-                        <div className="h-0.5" />
-                        <span
-                          // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
-                          className={cn('text-caption font-mono px-2 text-fg-secondary break-words', descClampClass)}
+                        <div
+                          className="flex shrink-0 items-center justify-center"
+                          style={{
+                            width: 50,
+                            background: Z.control.bg,
+                            borderLeft: `1.5px dashed ${Z.control.border}`,
+                            borderRight: `1.5px dashed ${Z.control.border}`,
+                          }}
                         >
-                          {descText}
-                        </span>
+                          <span className="text-caption font-mono font-bold text-center" style={{ color: Z.control.text, whiteSpace: 'pre-line' }}>
+                            {`control\n${spec.iconPx}px`}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-center shrink-0"
+                          style={{ width: 32, background: Z.gap.bg, borderRight: `1.5px dashed ${Z.gap.border}` }}>
+                          <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap-2</span>
+                        </div>
                       </>
                     )}
-                  </div>
-                  {/* flex-1 spacer:斜紋背景,撐開 Label 與 suffix(或右 padding)之間的剩餘寬度 */}
-                  <div
-                    className="flex items-center justify-center"
-                    style={{
-                      flex: '1 1 0',
-                      minWidth: 24,
-                      background: Z.spacer.bg,
-                      borderRight: `1.5px dashed ${Z.spacer.border}`,
-                    }}
-                  >
-                    <span className="text-caption font-mono font-bold text-center" style={{ color: Z.spacer.text, whiteSpace: 'pre-line' }}>
-                      {'flex-1\npush →'}
-                    </span>
-                  </div>
-                  {effectiveHasSuffix && (
-                    <div className="flex items-center justify-center shrink-0"
-                      style={{ width: 50, background: Z.suffix.bg, borderRight: `1.5px dashed ${Z.suffix.border}` }}>
-                      <span className="text-caption font-mono font-bold" style={{ color: Z.suffix.text }}>suffix</span>
+                    {effectiveHasPrefix && (
+                      <>
+                        <div
+                          className="flex shrink-0 items-center justify-center"
+                          style={{
+                            width: 52,
+                            background: Z.icon.bg,
+                            borderLeft: `1.5px dashed ${Z.icon.border}`,
+                            borderRight: `1.5px dashed ${Z.icon.border}`,
+                          }}
+                        >
+                          <span className="text-caption font-mono font-bold text-center" style={{ color: Z.icon.text, whiteSpace: 'pre-line' }}>
+                            {effectivePrefixType === 'icon'
+                              ? `icon\n${spec.iconPx}px`
+                              : isBlockAlign
+                                ? `avatar\n${size === 'lg' ? '40' : '32'}px`
+                                : `avatar\n${size === 'sm' ? '20' : '24'}px`}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-center shrink-0"
+                          style={{ width: 38, background: Z.gap.bg, borderRight: `1.5px dashed ${Z.gap.border}` }}>
+                          <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>{gapLabel}</span>
+                        </div>
+                      </>
+                    )}
+                    {/*
+                      Label / description box:固定寬度 220px,**渲染真實字串**讓 wrap 自然發生。
+                      行數是 emergent(內容長度 + 容器寬度 + clamp 三者決定),不是寫死的離散值。
+                      line-clamp class 演示 max-lines 截斷;若內容超過 clamp,瀏覽器自動加 ellipsis。
+                    */}
+                    <div
+                      // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
+                      className="flex flex-col shrink-0 justify-center py-1"
+                      style={{
+                        width: 220,
+                        background: Z.label.bg,
+                        borderLeft: `1.5px dashed ${Z.label.border}`,
+                        borderRight: `1.5px dashed ${Z.label.border}`,
+                      }}
+                    >
+                      <span
+                        // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
+                        className={cn('text-caption font-mono font-bold px-2 break-words', labelClampClass)}
+                        style={{ color: Z.label.text }}
+                      >
+                        {labelText}
+                      </span>
+                      {hasDescription && (
+                        <>
+                          <div className="h-0.5" />
+                          <span
+                            // @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值)
+                            className={cn('text-caption font-mono px-2 text-fg-secondary break-words', descClampClass)}
+                          >
+                            {descText}
+                          </span>
+                        </>
+                      )}
                     </div>
-                  )}
-                  {hasPx && (
-                    <div className="flex items-center justify-center shrink-0"
-                      style={{ width: 48, background: Z.pad.bg, borderLeft: `1.5px dashed ${Z.pad.border}` }}>
-                      <span className="text-caption font-mono font-bold" style={{ color: Z.pad.text }}>{pxLabel}</span>
+                    {/* flex-1 spacer:斜紋背景,撐開 Label 與 suffix(或右 padding)之間的剩餘寬度 */}
+                    <div
+                      className="flex items-center justify-center"
+                      style={{
+                        flex: '1 1 0',
+                        minWidth: 24,
+                        background: Z.spacer.bg,
+                        borderRight: `1.5px dashed ${Z.spacer.border}`,
+                      }}
+                    >
+                      <span className="text-caption font-mono font-bold text-center" style={{ color: Z.spacer.text, whiteSpace: 'pre-line' }}>
+                        {'flex-1\npush →'}
+                      </span>
                     </div>
-                  )}
+                    {effectiveHasSuffix && (
+                      <div className="flex items-center justify-center shrink-0"
+                        style={{ width: 50, background: Z.suffix.bg, borderRight: `1.5px dashed ${Z.suffix.border}` }}>
+                        <span className="text-caption font-mono font-bold" style={{ color: Z.suffix.text }}>suffix</span>
+                      </div>
+                    )}
+                    {hasPx && (
+                      <div className="flex items-center justify-center shrink-0"
+                        style={{ width: 48, background: Z.pad.bg, borderLeft: `1.5px dashed ${Z.pad.border}` }}>
+                        <span className="text-caption font-mono font-bold" style={{ color: Z.pad.text }}>{pxLabel}</span>
+                      </div>
+                    )}
+                  </div>
+                  {/* Bottom padding zone */}
+                  <div className="flex items-center justify-center"
+                    style={{ height: PY_ZONE, background: Z.pad.bg, borderTop: `1.5px dashed ${Z.pad.border}` }}>
+                    <span className="text-caption font-mono font-bold" style={{ color: Z.pad.text }}>padding-y</span>
+                  </div>
                 </div>
-                {/* Bottom padding zone */}
-                <div className="flex items-center justify-center"
-                  style={{ height: PY_ZONE, background: Z.pad.bg, borderTop: `1.5px dashed ${Z.pad.border}` }}>
-                  <span className="text-caption font-mono font-bold" style={{ color: Z.pad.text }}>padding-y</span>
-                </div>
-              </div>
 
-              {/* Height annotation — 文字版,不再需要精確 px(高度由 Label box 內容決定) */}
-              {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-              <div className="ml-4 flex items-start pt-2">
-                <ExampleGroup>
-                  <SpecLabel as="div" strong mono>高度公式</SpecLabel>
-                  <SpecLabel as="div" mono>
-                    <div>= padding-y × 2</div>
-                    <div>+ label content height</div>
-                    {hasDescription && <div>+ 2px(label-desc gap)</div>}
-                    {hasDescription && <div>+ desc content height</div>}
-                  </SpecLabel>
-                  <SpecLabel as="div" mono>
-                    <div>內容多行 → 自然撐高</div>
-                    <div>padding-y 不變</div>
-                  </SpecLabel>
-                </ExampleGroup>
+                {/* Height annotation — 文字版,不再需要精確 px(高度由 Label box 內容決定) */}
+                {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
+                <div className="ml-4 flex items-start pt-2">
+                  <ExampleGroup>
+                    <SpecLabel as="div" strong mono>高度公式</SpecLabel>
+                    <SpecLabel as="div" mono>
+                      <div>= padding-y × 2</div>
+                      <div>+ label content height</div>
+                      {hasDescription && <div>+ 2px(label-desc gap)</div>}
+                      {hasDescription && <div>+ desc content height</div>}
+                    </SpecLabel>
+                    <SpecLabel as="div" mono>
+                      <div>內容多行 → 自然撐高</div>
+                      <div>padding-y 不變</div>
+                    </SpecLabel>
+                  </ExampleGroup>
+                </div>
               </div>
-            </div>
+            </WideFigure>
 
             {/* 對齊規則 annotation */}
             {effectiveHasPrefix && (
@@ -896,7 +900,7 @@ export const Inspector = {
         title="切換情境，比較同一列的排法"
         note="先選情境，再加上圖示或說明。各元件的間距不同，但都按同一套規則對齊。"
       >
-        <WideFigure aria-label="檢閱器"><InspectorInner /></WideFigure>
+        <InspectorInner />
       </TutorialRule>
     </TutorialPage>
   ),
@@ -1098,7 +1102,7 @@ export const ReadingModes = {
       />
       {/* 並排兩個有標題的區段放在規則之後:規則說明 → 區段小標 = loose × 2(同上方「對齊容器」那則,A42) */}
         {/* Side-by-side at all sizes */}
-        <div className="flex gap-[var(--layout-space-loose)] items-start max-sm:flex-col">
+        <div className="flex gap-[var(--layout-space-loose)] items-start max-md:flex-col">
           {/* Scanning */}
           {/* A4:小標 ↔ 說明 2px、小標區 → 底下的三列 loose(ExampleSection);列 ↔ 列、列 ↔ 註記維持 tight */}
           <ExampleSection title="快速找" description="從摘要類型辨認通知">

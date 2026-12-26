@@ -315,6 +315,9 @@ const STORIES = [
   ['行事曆「多個來源」(視窗寬 390)', 'design-system-components-calendar-展示--workspace-event-sources', true, null, { width: 390, axis: 'x', phone: true }],
   ['標題列「溢出機制」(視窗寬 390)', 'design-system-patterns-action-bar--overflow', true, null, { width: 390, axis: 'x', phone: true }],
   ['Item Anatomy「檢閱器」(視窗寬 390)', 'design-system-patterns-item-anatomy--inspector', true, null, { width: 390, axis: 'x', phone: true }],
+  // 中間寬度也量:整塊包進捲動區時,900 寬的右側面板會被擠出去(BL-1274)
+  ['Item Anatomy「檢閱器」(視窗寬 768)', 'design-system-patterns-item-anatomy--inspector', false, null, { width: 768, phone: true, mustFit: true }],
+  ['Item Anatomy「檢閱器」(視窗寬 900)', 'design-system-patterns-item-anatomy--inspector', false, null, { width: 900, phone: true, mustFit: true }],
   ['Item Anatomy「對齊容器」(視窗寬 390)', 'design-system-patterns-item-anatomy--alignment-threshold', true, null, { width: 390, axis: 'x', phone: true }],
   ['樹「步驟引導」(視窗寬 390)', 'design-system-components-treeview-展示--stepper', true, null, { width: 390, axis: 'x', phone: true }],
   ['表格「選取 + 批次操作」的工具列(視窗寬 390)', 'design-system-components-datatable-展示--with-bulk-actions', true, null, { width: 390, axis: 'x', phone: true }],
@@ -324,6 +327,7 @@ const STORIES = [
   ['分頁「權限改變後換到可用的分頁」(視窗寬 390)', 'design-system-components-tabs-展示--permission-change', false, null, { width: 390, phone: true, shrinks: true }],
   ['就地編輯「任務標題」(視窗寬 390)', 'design-system-components-inlineedit-展示--task-title', false, null, { width: 390, phone: true, shrinks: true }],
   ['Item Anatomy「閱讀模式比較」(視窗寬 390)', 'design-system-patterns-item-anatomy--reading-modes', false, null, { width: 390, phone: true, shrinks: true }],
+  ['Item Anatomy「閱讀模式比較」(視窗寬 640)', 'design-system-patterns-item-anatomy--reading-modes', false, null, { width: 640, phone: true, shrinks: true }],
   ['Item Anatomy「列後面的三個位置」(視窗寬 390)', 'design-system-patterns-item-anatomy--row-end-positions', false, null, { width: 390, phone: true, shrinks: true }],
   ['Item Anatomy 說明頁的教學表格(視窗寬 1440)', TABLE_DOCS, false, null, { width: 1440, bothWays: true, docs: true }],
 ]
