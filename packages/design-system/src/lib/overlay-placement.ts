@@ -12,7 +12,7 @@
  *
  * 何時判:內容掛上的那一刻(提交階段,畫出來之前 —— setState 在同一輪同步重繪)、Radix 每次重算位置(寫在 popper 外殼 style 上 —— 捲動、縮放視窗、
  * 錨點或浮層變大小都會)、浮層自己變大小、視窗縮放。判定只看錨點、寬、自然高、視窗與容器,與改到哪一側無關,不會來回跳。
- * 裡面正在捲的時候先不判,停下 100ms 後再判,最多等 1 秒(BL-1361)。
+ * 裡面正在捲(含平滑捲動)時照判,不會打斷它(BL-1361;`naturalHeightOf`)。
  * 沒有啟用的浮層不掛任何監聽、不讀 DOM(Tooltip 包在表格每一格裡,關著時只多幾個 hook)。
  */
 
@@ -46,19 +46,24 @@ export function viewportOf(node: Element): OverlaySize {
 }
 
 /**
- * 不設高度上限時的高(同一個工作階段內暫時拿掉 max-height 量完放回,畫面不會畫出中間狀態;不改 React 管的值)。
- * 拿掉的那一刻裡面的捲動區變高、瀏覽器把捲動位置夾回 0 —— 所以**要用到才量**(下方 `evaluate`:左右有一側放得下就用不到),
- * 真的量了就把每個捲過的地方放回去(BL-1339)。被壓住時的自然高沒有唯讀的量法:React Aria 也是先改上限再量、量完補捲動
- *(https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/overlays/useOverlayPosition.ts 「scroll anchor」);
- * Floating UI 與 Radix 只讀壓過的高,判不出「放不下」。
+ * 不設高度上限時的高(同一個工作階段內暫時放寬 max-height 量完放回,畫面不會畫出中間狀態;不改 React 管的值)。
+ * 整個拿掉上限,裡面的捲動區會變高、瀏覽器把捲動位置夾回 0,放回去那一下又會打斷正在播的平滑捲動(BL-1339、BL-1361)——
+ * 所以**只放寬到每個捲過的地方都還留得住**(沒露出的高 − 已經捲的量),捲動位置從頭到尾沒動,不必放回。沒有東西捲過就全部放開。
+ * - 放寬之後沒有跟著長滿 = 量到的就是實際的高。
+ * - 長滿了 = 還沒攤開完,加上這時還沒露出的高。內文自己另有上限、又捲得很深時會偏高:先換到空間最大的一側,那裡壓不到、再判一次就是實際的高。
+ * 至少放寬 1px:捲到底時也分得出「剛好放得下」與「被壓住」。分不出來會在兩側之間一直重判、整頁卡死。只有這時捲動位置會被夾掉 1px,才放回去(有捲動錨定的瀏覽器自己會補回來,Safari 不會)。
  */
 export function naturalHeightOf(node: HTMLElement): number {
-  const read = [node, ...node.querySelectorAll("*")].filter((el) => el.scrollTop).map((el) => [el, el.scrollLeft, el.scrollTop] as const)
+  const hidden = (el: Element) => el.scrollHeight - el.clientHeight
+  const scrolled = [node, ...node.querySelectorAll("*")].filter((el) => el.scrollTop).map((el) => [el, el.scrollTop] as const)
+  const room = Math.min(1e6, ...scrolled.map(([el, top]) => Math.max(1, Math.floor(hidden(el) - Math.abs(top)) - 1))) // 倒著排的捲動區位置是負的;多留 1px 給小數
+  const limit = node.offsetHeight + room
   const previous = node.style.maxHeight
-  node.style.maxHeight = "none"
-  const height = node.offsetHeight
+  node.style.maxHeight = `${limit}px`
+  let height = node.offsetHeight
+  if (height >= limit) height += Math.max(...scrolled.map(([el]) => hidden(el)))
   node.style.maxHeight = previous
-  for (const [el, left, top] of read) el.scrollTo({ left, top, behavior: "instant" }) // instant:捲動區寫了 scroll-behavior: smooth 時也不變成一段動畫
+  for (const [el, top] of scrolled) if (el.scrollTop !== top) el.scrollTo({ top, behavior: "instant" }) // instant:捲動區寫了 scroll-behavior: smooth 時也不變成一段動畫
   return height
 }
 
@@ -132,14 +137,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options): { 
   latest.current = { ...options, active }
   const release = React.useRef<(() => void) | null>(null)
   const nodeRef = React.useRef<HTMLElement | null>(null)
-  // 裡面正在捲就先不重判,停下 100ms 再判(BL-1361):左右都放不下時要量高、量完把捲動位置放回去,會讓捲到一半的平滑捲動停在半路。
-  // 一直捲不停時最多等 1 秒(瀏覽器的平滑捲動不到 1 秒)
-  const wait = React.useRef({ scrolledAt: 0, since: 0, retry: 0 })
   const evaluate = React.useCallback(() => {
-    const w = wait.current, now = Date.now()
-    clearTimeout(w.retry)
-    if (now - w.scrolledAt < 100 && now - (w.since ||= now) < 1000) { w.retry = window.setTimeout(evaluate, 100); return }
-    w.since = 0
     const node = nodeRef.current
     const o = latest.current
     const reference = o.active && node?.isConnected ? o.reference(node) : null
@@ -155,13 +153,10 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options): { 
     release.current = null
     nodeRef.current = node
     if (!node || !latest.current.active) return
-    wait.current.scrolledAt = 0 // 剛捲完就關掉、又在別處打開:新的一份從頭判,不等上一份的捲動停下
     const stop = watchPopper(node, evaluate)
-    const onScroll = () => { wait.current.scrolledAt = Date.now() }
-    node.addEventListener("scroll", onScroll, true)
     const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(evaluate)
     resized?.observe(node)
-    release.current = () => { stop(); resized?.disconnect(); node.removeEventListener("scroll", onScroll, true) }
+    release.current = () => { stop(); resized?.disconnect() }
     evaluate()
   }, [evaluate])
   // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣
