@@ -32,7 +32,7 @@ import { Checkbox as CheckboxPublic } from '@/design-system/components/Checkbox/
 import { Switch as SwitchPublic } from '@/design-system/components/Switch/switch'
 import type { PersonValue } from '@/design-system/components/PeoplePicker/person-display'
 import { FieldSurfaceProvider, FieldSurfaceSizeProvider, FieldSurfaceEditableProvider } from '@/design-system/components/Field/field-context'
-import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-keys'
+import { editSettleKeyProps, isDraftChanged } from '@/design-system/components/Field/field-edit-keys'
 import type { WithFieldVariantInternal } from '@/design-system/components/Field/field-types'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { rowSelectOptions } from './lib/row-select-options'
@@ -118,33 +118,33 @@ export interface CellComponentProps {
   /** Per-keystroke draft propagation(2026-05-10 Phase 7 D.3 portal Field virtualizer unmount preserve draft):
    *  Edit mode 內部 input onChange/onValueChange 每 keystroke 呼叫 onDraft,讓 lifted draft state(in
    *  data-table.tsx)持有 user 編輯中字。Cell DOM unmount(virtualizer scroll out)時 draft 在
-   *  parent state 不丟;mount-back 時 portal Field value 從 draft 取,user 字保留。
-   *  非 portal mode(inline edit)不傳此 prop,各 Cell 走原 uncontrolled defaultValue 路徑。 */
+   *  parent state 不丟;mount-back 時從下方 `draft` 接回,user 字保留。改回進編輯時的樣子 = 交 undefined(沒有草稿)。
+   *  非 portal mode(inline edit)不傳此 prop。 */
   onDraft?: (next: unknown) => void
+  /** 浮層編輯器捲走再捲回來時,表格手上還留著的草稿(`onDraft` 收到的那一份);沒有 = 從 `value` 開始 */
+  draft?: unknown
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-/** 鍵盤 commit / cancel — string / number cell edit mode 共用 */
-function makeKeyHandler(
-  onCommit?: (v: unknown) => void,
-  onCancel?: () => void,
-  parseValue?: (raw: string) => unknown,
-) {
-  // 消費 edit-in-place 鍵盤結算 SSOT(field-edit-keys.ts):IME guard + Enter/Esc dispatch 統一
-  // (2026-07-09 抽出;原本 InlineEdit 漏 IME guard = bug,現同源)。value 讀取為 input-specific,留本地。
-  // commitOnF2:格子裡的編輯器再按一次 F2 = 結算、回到格導覽(keyboard-model-canonical.md「F2 恆為進到格裡的控件,
-  // 再按一次回到格導覽」;2026-09-29 前 F2 只有進格的一半,出格只剩 Escape / Enter)。
-  // 2026-10-01 回傳的是一組 props(onKeyDown + data-escape-layer):格編輯中是焦點所在控件自己的一層,表格放在 Dialog / Sheet 裡時
-  // 第一下 Esc 只取消編輯、不關浮層(lib/overlay-escape.ts;keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)
-  return editSettleKeyProps({
-    onCommit: (e) => {
-      const raw = (e.target as HTMLInputElement).value
-      onCommit?.(parseValue ? parseValue(raw) : raw)
+/**
+ * 打字的格(文字 / 換行 / 網址 / 數字)編輯中的草稿。`shown` = 這一格的值照這種格的寫法(沒有值的文字格 = '')。
+ * 規則同 `../InlineEdit/inline-edit.spec.md`「編輯中外面換了值」:還沒改 → 框裡跟著換,離開不送;正在改 → 留著使用者打的,離開送打完的那一份;
+ * 改了又改回進編輯時的樣子 = 沒改。沒改就離開照取消走(離開編輯、還原選取),只是不呼叫 `onCellCommit` ——
+ * 送出去的話,編輯中別人剛存的值會被進編輯時的舊值蓋掉(BL-1275)。
+ */
+function useCellDraft<T>(shown: T, { draft: kept, onCommit, onCancel, onDraft }: CellComponentProps) {
+  const [{ base, draft }, setState] = React.useState({ base: shown, draft: kept === undefined ? shown : (kept as T) })
+  if (base !== shown && draft === base) setState({ base: shown, draft: shown })
+  return {
+    draft,
+    setDraft: (next: T) => {
+      setState({ base, draft: next })
+      onDraft?.(next === base ? undefined : next)
     },
-    onCancel: () => onCancel?.(),
-    commitOnF2: true,
-  })
+    settle: () => (isDraftChanged(draft, base, shown) ? onCommit?.(draft) : onCancel?.()),
+    cancel: () => onCancel?.(),
+  }
 }
 
 const sizeForInput = (size: CellSize): CellSize => size
@@ -157,7 +157,8 @@ const sizeForInput = (size: CellSize): CellSize => size
 
 // `startContent`:只有 TitleCell 傳(title 欄的前置節點,BL-201)—— 只在檢視畫(Input / Textarea 外框裡的前置槽;換行照 `meta.wrap`、對第一行);
 // 編輯 = 打字狀態不畫,所以編輯器不傳(link-input.spec.md「值的前綴圖示」打字狀態;data-table.spec.md「可開啟的文字欄」的「前置節點」)
-function StringCell({ value, meta, mode, size, onCommit, onCancel, onDraft, ariaLabel, startContent }: CellComponentProps & { startContent?: React.ReactNode }) {
+function StringCell(props: CellComponentProps & { startContent?: React.ReactNode }) {
+  const { value, meta, mode, size, ariaLabel, startContent } = props
   // 2026-05-14 I9 fix(per codex+Layer A 共識):meta.maxLines opt-in line-clamp。
   // view autoRow 用 Tailwind arbitrary line-clamp 支援 N rows;edit textarea field-sizing
   // 已 auto-grow to content,natural match clamp。
@@ -183,6 +184,14 @@ function StringCell({ value, meta, mode, size, onCommit, onCancel, onDraft, aria
       ? <Textarea variant="naked" mode="view" value={v} size={size} className={clampClass} aria-label={ariaLabel} startContent={startContent} />
       : <Input variant="naked" mode="view" value={v} size={size} aria-label={ariaLabel} startContent={startContent} />
   }
+  return <TextEditor {...props} wrap={wrap} />
+}
+
+/** 文字格與網址格的編輯器(`wrap` = 換行的文字欄,Textarea;其餘 Input) */
+function TextEditor(props: CellComponentProps & { wrap?: boolean }) {
+  const { value, wrap, size, ariaLabel } = props
+  const { draft, setDraft, settle, cancel } = useCellDraft(value != null ? String(value) : '', props)
+  const shared = { autoFocus: true, variant: 'naked', 'aria-label': ariaLabel, size: sizeForInput(size), value: draft, onBlur: settle } as const
   if (wrap) {
     // 2026-05-14 I8 fix(per codex verdict + user 抓:edit cell shrink(轉述)):
     // 原 `wrapRows = value.length / 40` 字元估算不準(對應實際 column width 不同
@@ -191,49 +200,37 @@ function StringCell({ value, meta, mode, size, onCommit, onCancel, onDraft, aria
     // Fallback rows 仍保留給舊 browser(rows attr 在 field-sizing 支援時被覆蓋)。
     return (
       <Textarea
-        autoFocus
-        variant="naked"
-        aria-label={ariaLabel}
-        size={sizeForInput(size)}
+        {...shared}
         // 2026-07-28:原本 field-sizing + rows 估算是本檔的呼叫端膠水,只有 cell 有、InlineEdit 沒有
         // → 兩者 edit 高度漂移。已提升為 Textarea `autoSize` 能力,兩個語境共用同一份實作。
         autoSize
-        defaultValue={v}
-        onChange={(e) => onDraft?.((e.target as HTMLTextAreaElement).value)}
-        onBlur={(e) => onCommit?.((e.target as HTMLTextAreaElement).value)}
+        onChange={(e) => setDraft(e.target.value)}
         // 多行:走 edit-in-place 鍵盤結算 SSOT(IME guard + Esc 分層 + Cmd/Ctrl+Enter commit;
         // plain Enter=換行)。commitOnEnter:false → 純 Enter 不攔。
-        {...editSettleKeyProps({
-          onCommit: (e) => onCommit?.((e.target as HTMLTextAreaElement).value),
-          onCancel: () => onCancel?.(),
-          commitOnEnter: false,
-        })}
+        {...editSettleKeyProps({ onCommit: settle, onCancel: cancel, commitOnEnter: false })}
       />
     )
   }
   return (
     <Input
-      autoFocus
-      variant="naked"
-      aria-label={ariaLabel}
-      size={sizeForInput(size)}
-      defaultValue={v}
-      onChange={(e) => onDraft?.(e.target.value)}
-      onBlur={(e) => onCommit?.(e.target.value)}
-      {...makeKeyHandler(onCommit, onCancel)}
+      {...shared}
+      onChange={(e) => setDraft(e.target.value)}
+      // 消費 edit-in-place 鍵盤結算 SSOT(field-edit-keys.ts):IME guard + Enter/Esc dispatch 統一
+      // (2026-07-09 抽出;原本 InlineEdit 漏 IME guard = bug,現同源)。
+      // commitOnF2:格子裡的編輯器再按一次 F2 = 結算、回到格導覽(keyboard-model-canonical.md「F2 恆為進到格裡的控件,
+      // 再按一次回到格導覽」;2026-09-29 前 F2 只有進格的一半,出格只剩 Escape / Enter)。
+      // 2026-10-01 回傳的是一組 props(onKeyDown + data-escape-layer):格編輯中是焦點所在控件自己的一層,表格放在 Dialog / Sheet 裡時
+      // 第一下 Esc 只取消編輯、不關浮層(lib/overlay-escape.ts;keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)
+      {...editSettleKeyProps({ onCommit: settle, onCancel: cancel, commitOnF2: true })}
     />
   )
 }
 
-function NumberCell({ value, meta, mode, size, onCommit, onCancel, onDraft, ariaLabel }: CellComponentProps) {
+function NumberCell(props: CellComponentProps) {
+  const { value, meta, mode, size, ariaLabel } = props
   // currency 透過 columnType-aware prefix:type='currency' → 預設 '$'(可 override)
   const isCurrency = meta?.type === 'currency'
   const prefix = isCurrency ? (meta?.prefix ?? '$') : meta?.prefix
-  // React #310 fix:useState 必在 view early-return 前無條件呼叫。同一 memo'd cell instance
-  // 在 view↔edit 切換時被重用(render site = data-table.tsx `MemoCellSlot`,無 key={mode}),hook 數量不可變,
-  // 否則 Rules of Hooks violation → React #310 crash。對齊 combobox/select hoist pattern。
-  const initial = typeof value === 'number' ? value : null
-  const [localValue, setLocalValue] = React.useState<number | null>(initial)
   if (mode === 'view') {
     return (
       <NumberInput
@@ -250,29 +247,27 @@ function NumberCell({ value, meta, mode, size, onCommit, onCancel, onDraft, aria
       />
     )
   }
-  // Edit mode value pre-fill canonical(2026-05-05):NumberInput edit 強制 controlled
-  // (`value={value ?? ''}`)— 若 NumberCell 以 `defaultValue` 傳入,NumberInput value=undefined → ''
-  // empty。對齊 cell-as-input「edit mode 自動帶入 view 值」,
-  // 改用 local state controlled。User typing → setLocalValue;blur/Enter → onCommit(localValue)。
-  // (initial + useState 已 hoist 到 view-return 前 — 見上方 React #310 fix。)
+  return <NumberEditor {...props} prefix={prefix} />
+}
+
+/** 數字格的編輯器。自己一個元件:每次進編輯都重新掛載、從目前的值開始(草稿住在 NumberCell 裡時,同一格第二次進編輯會拿到第一次的) */
+function NumberEditor(props: CellComponentProps & { prefix?: string }) {
+  const { value, meta, size, ariaLabel, prefix } = props
+  const { draft, setDraft, settle, cancel } = useCellDraft<number | null>(typeof value === 'number' ? value : null, props)
   return (
     <NumberInput
       autoFocus
       variant="naked"
       aria-label={ariaLabel}
       size={sizeForInput(size)}
-      value={localValue}
-      onChange={(v) => { setLocalValue(v); onDraft?.(v) }}
+      value={draft}
+      onChange={setDraft}
       prefix={prefix}
       suffix={meta?.suffix}
       precision={meta?.precision}
-      onBlur={() => onCommit?.(localValue)}
+      onBlur={settle}
       // 單行:走 edit-in-place 鍵盤結算 SSOT(IME guard + Esc 分層 + Enter commit)。
-      // commit localValue(controlled state,非 e.target.value)。
-      {...editSettleKeyProps({
-        onCommit: () => onCommit?.(localValue),
-        onCancel: () => onCancel?.(),
-      })}
+      {...editSettleKeyProps({ onCommit: settle, onCancel: cancel })}
     />
   )
 }
@@ -544,7 +539,8 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
  *   edit branch = plain `<Input variant="naked">`(LinkInput edit 預設顯示成連結,格子需要直接打字 —— data-table.spec.md 編輯表 url 列寫明);
  *   URL 驗證留給 consumer 的 onCellCommit(data-table.spec.md cellErrors,表格不另加內建驗證)。
  */
-function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit, onCancel, onDraft, ariaLabel }: CellComponentProps) {
+function UrlCell(props: CellComponentProps) {
+  const { value, meta, mode, size, isEditable, onRequestEdit } = props
   if (mode === 'view') {
     // showDisplayEndIcon ← D path Phase 2(2026-05-08):Field naked wrapper 包 anchor,與 Input edit 同 chrome。
     // 修 I1:原無條件 true 違反「= isEditable」knob 等式(field-controls.spec.md cell 例外),改等式。
@@ -570,24 +566,9 @@ function UrlCell({ value, meta, mode, size, isEditable, onRequestEdit, onCommit,
       />
     )
   }
-  // edit mode value pre-fill canonical(2026-05-05):LinkInput edit `value` prop 強制 controlled
-  // (line 113 `useState(value ?? '')`)+ `showLink = !editing && hasValidValue` 預設顯 link 不顯 input
-  // → cell-as-input editing 場景需要 input 直接 focus 編輯。改用 plain `<Input>`(uncontrolled
-  // `defaultValue` 正確 pre-fill,Input.tsx `value={value}` 是 undefined → uncontrolled 走 defaultValue)。
+  // 編輯中用文字格的編輯器,不用 LinkInput:它有合法網址時預設畫連結、不是輸入框,這裡要一進來就能打字。
   // URL 驗證等 deferred 到 commit phase(consumer 可在 onCommit 時 validate)。
-  return (
-    <Input
-      autoFocus
-      variant="naked"
-      aria-label={ariaLabel}
-      size={sizeForInput(size)}
-      defaultValue={value != null ? String(value) : ''}
-      // 按 Tab 換格時存的是表格手上的草稿(不是 onBlur)—— 沒接這一條,打的字會被舊值蓋回去
-      onChange={(e) => onDraft?.(e.target.value)}
-      onBlur={(e) => onCommit?.(e.target.value)}
-      {...makeKeyHandler(onCommit, onCancel)}
-    />
-  )
+  return <TextEditor {...props} />
 }
 
 /**

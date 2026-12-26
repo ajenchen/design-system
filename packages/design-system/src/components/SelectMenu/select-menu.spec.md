@@ -369,7 +369,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 - Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項,單選、多選都一樣(閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` `E-menu-footer-enter` / `E-menu-footer-space`)
 - Tab(清單寫著「選項載入失敗，請重試」)— 先到「重試」,見「載入失敗」
 - Tab / Shift+Tab(menu 開啟 + **單選**)— **選定反白那一項** → **收起** → 焦點落到**觸發欄位的下一個 / 上一個**可 Tab 元素,也就是選單關著時從觸發欄位按會到的同一格(往下、開了 `clearable` 而且有值時,就是清除 ×;這一下 Tab 剛選定的也算有值)。收起時不回觸發欄位:`onCloseAutoFocus` 擋掉 Radix 還焦點那一步
-  - 反白的已是目前值 → 不重發 `onValueChange`;反白在建立列、或沒有反白 → 只收起(Tab 不替使用者建立新選項)
+  - 反白的已是目前值、或還停在清單打開時選著的那一項(清單開著時外面換了值【AI 推導 2026-12-26】)→ 不重發 `onValueChange`;反白在建立列、或沒有反白 → 只收起(Tab 不替使用者建立新選項)
   - 觸發欄位在對話框 / 小面板(`role="dialog"`)裡 → 只在那一層裡走、到邊緣繞回(`../Popover/popover.spec.md`「A11y 預設」);頁面上已經沒有下一格 → 焦點留在觸發欄位(「下一格」與選單同一份 `../../lib/focus-after-trigger.ts`)
 - Tab / Shift+Tab(menu 開啟 + **多選**)— **行為不變:Tab 在面板裡繞圈**(浮層內搜尋框(有的話)→ 清單捲動區(選項多到要捲動時才是一格)→ 底部的按鈕(全選、`footer`,有的話)→ 回到第一格);選項不是 Tab 的一格,用方向鍵走。離開面板用 `Esc` 或點外面。理由:面板裡有搜尋框和按鈕、焦點會進到面板,是對話框型的彈出
   - 焦點停在開啟時的程式落點(清單 `[cmdk-list]`,tabIndex -1)時也一樣留在面板裡
