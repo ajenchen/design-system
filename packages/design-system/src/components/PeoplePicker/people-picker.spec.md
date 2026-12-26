@@ -182,7 +182,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | open + inline-search、**未選**(length=0)| input cursor + placeholder「請選擇人員」(trigger empty placeholder,**不**用「搜尋…」)|
 | open + inline-search、**已選**(length≥2)| **avatar stack + 圓形 +N + input cursor 在 +N 的右側**(空的搜尋框只佔一個插入點寬,stack 跟 +N 不動;打的字放不下時頭像收進 +N 讓出打字的位置,`../Combobox/combobox.spec.md`「欄位內搜尋框的寬度」;empty search 不顯 placeholder,純 cursor)|
 | open + panel-search、已選 | avatar stack + 圓形 +N(searchbox 在 panel 內,trigger 視覺不變)|
-| 互動(編輯態,各 state 皆同) | **滑過 / 鍵盤聚焦頭像**:那顆的移除 × 現身,停一下出名片(延遲住 `../HoverCard/hover-card.spec.md`)。**點頭像 = 點欄位**(`../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」一):關著就打開清單,焦點隨之離開頭像、名片不出來。**點 ×** = 移除那一位,清單開關不變。**觸控**:點一下頭像同樣是打開清單、名片不出來,那顆的 × 現身、留到點別處;按住頭像超過同一段延遲才出名片,抬手收起(`../Tooltip/tooltip.spec.md`「出現時機」的「觸控」)。單人與多人剩 1 位時除了沒有 ×,其餘相同。【照程式讀(`../../lib/touch-hover.ts`、`../SelectMenu/select-menu.tsx` `handleTriggerClick`),這個組合未在觸控上量過】|
+| 互動(編輯態,各 state 皆同) | **滑過 / 鍵盤聚焦頭像**:那顆的移除 × 現身,跟自己與右邊那一項之間都留縫(`../Avatar/avatar.spec.md`「編輯態人員標籤的移除 ×」),停一下出名片(延遲住 `../HoverCard/hover-card.spec.md`)。**點頭像 = 點欄位**(`../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」一):關著就打開清單,焦點隨之離開頭像、名片不出來。**點 ×** = 移除那一位,清單開關不變。**觸控**:點一下頭像同樣是打開清單、名片不出來,那顆的 × 現身、留到點別處;按住頭像超過同一段延遲才出名片,抬手收起(`../Tooltip/tooltip.spec.md`「出現時機」的「觸控」)。單人與多人剩 1 位時除了沒有 ×,其餘相同。【照程式讀(`../../lib/touch-hover.ts`、`../SelectMenu/select-menu.tsx` `handleTriggerClick`),這個組合未在觸控上量過】|
 
 `MultiPersonDisplay`(頭像疊)放在 PeoplePicker 以外、直接放進一段文字的行框裡時(例:水平 DescriptionList 的值),整個頭像疊靠行頂、佔滿第一行、不撐高那一行(`person-display.tsx` 根元素 `align-top`;規則見 `../DescriptionList/description-list.spec.md`「標籤與值的對齊」做法第 2 點)。
 

@@ -245,6 +245,12 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 
 **編輯態人員標籤的移除 ×**(`PeoplePicker` 堆疊模式,`person-display.tsx` AvatarDismissOverlay)也疊在頭像右上,同樣挖空:Avatar `dismissCutout`(`@internal`)在標籤被滑過 / 焦點在標籤內時(與 × 顯示的條件相同)才打開那個洞,平常頭像完整;× 的位置與大小只有一個住所 `AVATAR_DISMISS_OVERLAY_PX`。
 
+× 凸出自己那顆 4px,會壓到右邊那一項,所以**右邊那一項(頭像或 `+N`)同時挖同一個圓,底與字一起挖**,× 四周的縫一樣寬(user 2026-12-26 逐字:「多選人員上 avatar 上的x的底色感覺應該除了會與觸發的avatar有邊框的距離之外，感覺跟相鄰的avatar也要有」)。
+
+機制 `avatar.tsx` `AVATAR_STACK_PREV_DISMISS_CLASS`:由結構決定,跟 × 顯示的條件成對;平常不加這一層,沒滑過時畫面不變。檢查 `scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` 的 gap 三列。
+
+狀態圓點與計數徽章疊在一起時也會蓋到右邊那一項(圓點約 2–3px、徽章凸 4px),但 DS 沒有把帶圓點或徽章的頭像疊在一起的用法(堆疊只給 PeoplePicker,不傳這兩個),所以沒有做;哪天要疊,照這一段的做法讓右邊那一項挖同一個形狀。
+
 **為什麼固定 `critical`**(深橘底白字,`../Badge/badge.spec.md`「層級（Variant）」):頭像上的計數就是「待處理未讀」,用最醒目的那一級(我們的做法)。只有這一級、不開 prop:縫要從圓上挖,只有元件內建的計數做得到;自己疊一顆 `<Badge>` 沒有縫,不要這樣做。
 
 ## 頭像堆疊(疊在一起時)
@@ -256,6 +262,8 @@ Avatar `badgeCount` 內部消費 DS `<Badge variant="critical" max={99}>`,加上
 | 順序 | 第一顆在最上面,依序往下;`+N`(OverflowIndicator `shape="circle"`)是最後一項,在最下面。每項同尺寸 |
 | 重疊 | 第 2 項起往左疊 2px(`AVATAR_STACK_OVERLAP_PX`) |
 | 分開方式 | **挖空**:後面那顆被前面那顆蓋住的地方,連同外面 2px 的縫(`AVATAR_STACK_GAP_PX`),整片從畫面上拿掉。縫裡露出的是真正在後面的東西(畫布、唯讀欄位、滑過的表格列、深色欄位)。**不畫外圈** |
+| 前一項的移除 × | × 顯示時,右邊那一項(頭像或 `+N`)的底與字一起讓出 × 與 2px 的縫(「Count badge 實作」段「編輯態人員標籤的移除 ×」) |
+| 一項只有一層「面」 | 底色、圓角、內容(照片 / 字 / 圖示 / `+N`)畫在同一層,挖空只掛在這一層、只掛一次 —— 分成兩層就會有一層沒挖到,字伸進縫裡。接焦點的外層不掛(遮罩會裁掉焦點框)。狀態圓點、徽章、移除 × 是疊在面上面的東西,不在這一層 |
 | 半透明底色 | 不會疊到別人身上:重疊的地方只剩上面那顆(neutral `--muted` 底、深色主題的彩色淡底、`+N` 的 `--secondary` 底都是半透明,見「背景色」段與 `../OverflowIndicator/overflow-indicator.spec.md`) |
 | 鍵盤焦點 | 某一項裡有東西拿到鍵盤焦點時,整項升到最上層 —— 全域外描邊往外畫,左半圈不被上一顆蓋住(`ds-canonical/references/focus-canonical.md` 判準表「疊層/徽章不算鄰居」→ 往外) |
 | 名片 | 重疊那 2px 屬於上面那顆(滑過開上面那顆的 ProfileCard);挖空不改變任何一顆的觸發範圍 |

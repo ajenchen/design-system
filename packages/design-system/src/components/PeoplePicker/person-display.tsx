@@ -376,6 +376,7 @@ function MultiPersonDisplay({
               person={person}
               size={size}
               stacked
+              dismissCutout={!!handleDismiss}
               disabled={disabled}
             />
             {handleDismiss && <AvatarDismissOverlay onRemove={handleDismiss} label={person.name} />}
@@ -427,7 +428,8 @@ MultiPersonDisplay.displayName = 'MultiPersonDisplay'
 // **Visual canonical**(跟同一排的「+N」同一組灰):
 //   - **12×12 圓**(固定,不隨 field size 變)
 //   - **內層圓 `--secondary`**,hover → `--secondary-hover`(下一階,color.spec.md「Hover 換色配對總則」);淺 #F0F0F0→#E8E8E8、深約 #3A3A3A→#404040。
-//     **外層墊 `--surface-raised`**:× 有一截壓在隔壁頭像的照片上,半透明的灰會透出照片。
+//     **外層墊 `--surface-raised`**:`--secondary` 在深色是半透明的,不墊的話 × 的灰會跟著底色變。
+//     × 凸到右邊那一項身上的那一截,由那一項讓開(avatar.tsx `AVATAR_STACK_PREV_DISMISS_CLASS`,2026-12-26)。
 //   - **text-foreground**(深 ×;深色主題自動變淺)。user 2026-12-23 要求試「灰底黑字的版本」、底「可能可以選淺一點的」、「灰底還是維持一樣的面積，但看x需不需要調小」,
 //     看過對照表與圖解後在那一頁回「照你建議」= 這一組。沿革:0.1.0-beta.161 以前中灰底白 ×(淺色看不清楚);162 到 167 中灰底深 ×
 //     (AI 把只講類別色的「實心底字色原則」套過來,沒問過 user;深色看不清楚)。要再換 = 產品 / UI / UX 決策,先問 user。
@@ -461,7 +463,7 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         'inline-flex items-center justify-center',
         // **12×12,與底下頭像之間的縫是從頭像上挖出來的**(Avatar `dismissCutout`,由 PersonAvatarTag 傳;2026-09-26 待辦總帳 N49):
         // 此前是 `[box-shadow:0 0 0 2px var(--surface)]` 畫一圈當縫,深色 `--surface` 半透明 → 在頁面 / 卡片 / 滑過列上各是一圈錯色;
-        // 挖空露出真正的底,不需要知道底色(同 avatar.tsx 狀態圓點 / 計數徽章 / 頭像堆疊)。
+        // 挖空露出真正的底,不需要知道底色(同 avatar.tsx 狀態圓點 / 計數徽章 / 頭像堆疊);右邊那一項挖同一個圓(`AVATAR_STACK_PREV_DISMISS_CLASS`)。
         // 聚焦時的藍框由全域 `:focus-visible` 外描邊畫,不再與白環搶同一個 box-shadow 屬性。
         'rounded-full',
         // 配色見上方「Visual canonical」

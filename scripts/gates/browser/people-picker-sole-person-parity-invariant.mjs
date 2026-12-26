@@ -30,7 +30,8 @@
  *   原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置;`--source` 只跑這段):
  *         同名、id 不同的人點到誰產品就收到誰、只有那一列打勾;已選的人不在名單時,欄位是頭像加名字、移除播報是名字(名單裡有同名的別人也一樣,不是編號);
  *         從搜尋結果選過的人,之後清單清空、換成別人、換成同名的另一位再清空,欄位都是他本人的名字與照片(單選、頭像堆疊、標籤);同一位的名字在值與名單(在用、清掉或換掉)不同時,欄位、表單與移除播報照值,沒帶的照片用名單的,選單那一列照名單並打勾;頭像堆疊的「+N」不超出欄位(容器有內距 / 同排有標籤 / 固定寬 / 依內容寬)
- *         (people-picker.spec.md「邊界案例」)。--selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
+ *         (people-picker.spec.md「邊界案例」);移除 × 出現時,× 跟右邊那顆頭像或「+N」之間也露出底(avatar.spec.md「編輯態人員標籤的移除 ×」)。
+ *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
@@ -293,7 +294,13 @@ function Changing({ start = 'none', ...rest }: any) {
 }
 const box = (style: React.CSSProperties, node: React.ReactNode) => <div style={{ boxSizing: 'border-box', ...style }} data-t="box">{node}</div>
 const stack = (props: any = {}) => <Picker multiple people={TEAM} initial={TEAM} {...props} />
+const FACES = TEAM.map((p, i) => ({ ...p, avatarUrl: photo(['navy', 'black', 'green'][i % 3]) }))
+const MANY = Array.from({ length: 14 }, (_, i) => ({ ...FACES[i % 8], id: 'm-' + i, name: FACES[i % 8].name + ' ' + i }))
+const gaps = (width: number, many = false) => <div>{['sm', 'md', 'lg'].map((size) => <div key={size} data-size={size} style={{ width, marginBottom: 16 }}><Picker multiple size={size} people={many ? MANY : FACES} initial={many ? MANY : width > 200 ? FACES.slice(0, 3) : FACES} /></div>)}</div>
 const CASES: Record<string, () => React.ReactNode> = {
+  'gap-avatars': () => gaps(300),
+  'gap-more': () => gaps(112),
+  'gap-nine': () => gaps(112, true),
   'same-single': () => <Picker people={SAME} initial={null} />,
   'same-stack': () => <Picker multiple people={SAME} initial={[]} />,
   'same-pill': () => <Picker multiple multiDisplay="pill" people={SAME} initial={[]} />,
@@ -439,7 +446,57 @@ const allRow = (id, what) => ({ id, group: 'fit', show: id, what, control: true,
   const s = await stackState(page); return [s.shown === 8 && s.plus === '' && s.over <= 0.5, `${s.shown} 顆、「${s.plus}」`]
 } })
 
+/**
+ * × 與右邊那一項之間的縫(avatar.spec.md「編輯態人員標籤的移除 ×」):從截圖讀 × 外面那一環(半徑 6–8,取靠內側:8 以外是 × 聚焦時的焦點框)落在右邊那一項身上的像素 ——
+ * × 沒出現時是那一項自己的顏色,出現時露出欄位的底。平常就是那一項底色的點少於 3 個 = 沒量到。
+ * 「+N」的字平常落在縫裡的那幾點也要露出底(字與底一起挖);`label` = 這一列就是要看字,三種尺寸加起來沒有半點字 = 沒量到
+ */
+const gapRow = (id, show, what, nth, reveal, label = false) => ({ id, group: 'gap', show, what, run: async ({ page, d }) => {
+  const shot = async () => PNG.sync.read(await page.screenshot())
+  const seen = []
+  for (const size of ['sm', 'md', 'lg']) {
+    await page.mouse.move(1, 1); await page.evaluate(() => document.activeElement?.blur()); await d.settle()
+    const at = await page.evaluate(([size, nth]) => {
+      const field = document.querySelector(`[data-size="${size}"] [data-field-mode]`), shown = (e) => e.getClientRects().length > 0
+      const items = [...field.querySelectorAll('[data-avatar-stack]')].map((e) => e.parentElement).filter(shown)
+      const circle = (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 } }
+      const own = items.at(nth), next = items[items.indexOf(own) + 1], x = own?.querySelector(':scope > [data-collection-remove]')
+      const f = field.getBoundingClientRect()
+      return own && next && x && { own: circle(own.querySelector('[data-avatar-stack]')), next: circle(next.querySelector('[data-avatar-stack]')), x: circle(x), ground: [f.right - 40, f.y + f.height / 2], label: next.textContent.trim() }
+    }, [size, nth])
+    if (!at) throw new InstrumentError(`${id} ${size}:找不到有 × 的那一顆與它右邊那一項`)
+    const px = (img, x, y) => [0, 1, 2].map((k) => img.data[(Math.floor(y) * img.width + Math.floor(x)) * 4 + k])
+    const same = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 6)
+    const rest = await shot(), ground = px(rest, ...at.ground), fill = px(rest, at.next.x, at.next.y - at.next.r + 2)
+    if (same(ground, fill)) throw new InstrumentError(`${id} ${size}:右邊那一項跟底同色,看不出縫`)
+    const dist = (c, x, y) => Math.hypot(x - c.x, y - c.y), ring = [], text = []
+    for (let y = Math.floor(at.x.y - 9); y < at.x.y + 9; y++) for (let x = Math.floor(at.x.x - 9); x < at.x.x + 9; x++) {
+      const [cx, cy] = [x + 0.5, y + 0.5]
+      const away = dist(at.x, cx, cy), dark = Math.max(...px(rest, x, y)) < Math.min(...ground, ...fill) - 20
+      if (Math.abs(away - 6.8) <= 0.4 && dist(at.next, cx, cy) < at.next.r - 1 && dist(at.own, cx, cy) > at.own.r + 3 && same(px(rest, x, y), fill)) ring.push([x, y])
+      if (away > 6.4 && away < 7.6 && dist(at.own, cx, cy) > at.own.r + 1 && dark) text.push([x, y])
+    }
+    if (ring.length < 3) throw new InstrumentError(`${id} ${size}:× 外圈落在右邊那一項身上的點只有 ${ring.length} 個`)
+    await reveal(page, at, size, nth); await d.settle()
+    const on = await shot(), openOf = (points) => points.filter(([x, y]) => same(px(on, x, y), ground)).length
+    const watch = label ? text : ring, open = openOf(watch)
+    seen.push({ ok: open === watch.length, text: text.length, say: `${size}(右邊是${at.label ? `「${at.label}」` : '頭像'})${label ? '字' : ''}${open}/${watch.length} 點露出底` })
+  }
+  if (label && !seen.some((s) => s.text)) throw new InstrumentError(`${id}:三種尺寸都沒有字落在縫裡,看不出字有沒有一起挖`)
+  return [seen.every((s) => s.ok), seen.map((s) => s.say).join(';')]
+} })
+const hoverOwn = (page, at) => page.mouse.move(at.own.x - at.own.r / 2, at.own.y)
+const focusRemove = async (page, at, size) => {
+  await page.keyboard.press('Shift') // 上一個輸入是鍵盤:程式聚焦才算看得見的焦點
+  await page.locator(`[data-size="${size}"] [data-field-mode] [data-collection-remove]`).first().focus()
+}
+
 const SOURCE_ROWS = [
+  gapRow('gap-avatars', 'gap-avatars', '滑過第一顆:× 跟右邊那顆頭像之間也有縫(三種尺寸)', 0, hoverOwn),
+  gapRow('gap-focus', 'gap-avatars', '鍵盤焦點停在第一顆的 ×:同上', 0, focusRemove),
+  gapRow('gap-more', 'gap-more', '滑過最後一顆看得見的(中間隔著收起來的人):× 跟「+N」之間也有縫', -2, hoverOwn),
+  gapRow('gap-label', 'gap-more', '同上:「+N」的字伸進縫裡的那一截也一起挖', -2, hoverOwn, true),
+  gapRow('gap-nine', 'gap-nine', '同上,收起 10 位以上寫「9+」', -2, hoverOwn),
   sameNameRow('same-single', '單選:點第二位同名的人 → 產品收到第二位、只有那一列打勾'),
   sameNameRow('same-stack', '多選(頭像堆疊):同上'),
   sameNameRow('same-pill', '多選(標籤):同上'),
@@ -488,6 +545,14 @@ const PICKER = 'components/PeoplePicker/people-picker.tsx'
 const OVERFLOW = 'components/PeoplePicker/avatar-stack-overflow.ts'
 const byContainerWidth = (s) => replaceOnce(s, /containerRoomPx\(container, wrapper\) - cache/, 'container.clientWidth - cache')
 const SOURCE_MUTANTS = [
+  { id: 'next-avatar-not-cut', group: 'gap', what: '右邊那顆頭像不讓(2026-12-26 前:× 貼著右邊那顆)', file: 'components/Avatar/avatar.tsx', red: ['gap-avatars', 'gap-focus'],
+    apply: (s) => replaceOnce(s, /isStackItem && AVATAR_STACK_PREV_DISMISS_CLASS,/, '') },
+  { id: 'more-not-cut', group: 'gap', what: '「+N」不讓', file: 'components/OverflowIndicator/overflow-indicator.tsx', red: ['gap-more', 'gap-label', 'gap-nine'],
+    apply: (s) => replaceOnce(s, /AVATAR_STACK_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS\)/, 'AVATAR_STACK_CUTOUT_CLASS)') },
+  { id: 'more-label-not-cut', group: 'gap', what: '「+N」的字畫在面的外面、沒一起挖(字伸進縫裡)', file: 'components/OverflowIndicator/overflow-indicator.tsx', red: ['gap-label'],
+    apply: (s) => replaceOnce(s, /\{\.\.\.props\}\n      >\n        <CircleFace count=\{count\} size=\{size\} \/>/, "{...props}\n      >\n        <CircleFace count={count} size={size} /><span style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center' }}><CircleCount count={count} /></span>") },
+  { id: 'hole-without-gap', group: 'gap', what: '只挖 × 自己的圓、沒留縫', file: 'components/Avatar/avatar.tsx', red: ['gap-avatars', 'gap-focus', 'gap-more', 'gap-label', 'gap-nine'],
+    apply: (s) => replaceOnce(s, /AVATAR_DISMISS_OVERLAY_PX\.size \/ 2 \+ STACK_GAP_PX/, 'AVATAR_DISMISS_OVERLAY_PX.size / 2') },
   { id: 'key-is-name', group: 'same-name', what: '識別值一律用姓名', file: HELPERS, red: ['same-single', 'same-stack', 'same-pill'],
     apply: (s) => replaceOnce(s, /return id && \(idsByName\.get\(name\)\?\.size \?\? 0\) > 1 \? id : name/, 'return name') },
   { id: 'unlisted-not-forwarded', group: 'gone', what: '不在名單的人沒把名字與頭像帶給欄位', file: HELPERS, red: ['gone-single', 'gone-remote', 'gone-twins', 'gone-stack', 'gone-pill', 'gone-unique', 'gone-name-only', 'own-photo', 'picked-empty', 'picked-other', 'picked-namesake'],
