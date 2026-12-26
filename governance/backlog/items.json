@@ -1056,8 +1056,8 @@
               "anchor": "**以整組為基準**"
             },
             {
-              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:241",
-              "anchor": "alignOffset={groupAlignOffset(geometry?.triggerInset ?? 0)} minWidth={geometry?.width}"
+              "at": "packages/design-system/src/components/SplitButton/split-button.tsx:247",
+              "anchor": "alignOffset={groupAlignOffset(align === 'end' ? 0 : geometry?.triggerInset ?? 0)} minWidth={geometry?.width}"
             }
           ],
           "reason": "「選單可以與整組為定為基準」:選單量整組的位置,往回移到整組起始邊(alignOffset)、最窄 = 整組寬(minWidth)",
