@@ -340,9 +340,9 @@ export function fieldWidthVariant(width: FieldWidth | null | undefined): SizingM
 export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties, parts?: number): CSSProperties | undefined {
   const fixed = typeof width === 'number' ? { width } : undefined
   if (parts === undefined) return fixed ? { ...fixed, ...style } : style
-  // 依內容寬以外的:留 8 給跟標題的間隔,不把那一排撐出去;固定寬本來就比最窄寬小 → 照固定寬
-  const row = width === 'hug' ? '100%' : fixed ? `100% - 8px, ${width}px` : '100% - 8px'
-  return { ...fixed, '--field-min': `min(${row}, ${26 + parts * 24}px)`, ...style } as CSSProperties
+  // 依內容寬以外的:留 8 給跟標題的間隔,不把那一排撐出去;固定寬本來就比最窄寬小 → 照固定寬。第二個值 = 最窄寬(lib/hug-room.ts besideFloorPx 讀它)
+  const min = `${26 + parts * 24}px${fixed ? `, ${width}px` : ''}`
+  return { ...fixed, '--field-min': `min(100%${width === 'hug' ? '' : ' - 8px'}, ${min})`, ...style } as CSSProperties
 }
 
 // ── Bare Input Styles ───────────────────────────────────────────────────────
