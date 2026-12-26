@@ -111,7 +111,7 @@ const MUTANTS = [
     file: 'components/Popover/popover.tsx',
     // 依賴版本:鎖檔(範圍內最新)的 popper ≥ 1.4 才紅;拿範圍下緣 1.2.8 的樹(--root)跑,這個突變不紅(那版只比視窗)
     expectRed: ['P-plain-sliver', 'P-plain-edge-inside'],
-    apply: (src) => replaceOnce(src, /useAnchorVisibility<HTMLDivElement>\("popover", !coverAnchor && hideWhenDetached, collisionPadding\)/, 'useAnchorVisibility<HTMLDivElement>("popover", false, collisionPadding)'),
+    apply: (src) => replaceOnce(src, /useAnchorVisibility<HTMLDivElement>\("popover", !coverAnchor && hideWhenDetached, collisionPadding, guardUnseenKeys\)/, 'useAnchorVisibility<HTMLDivElement>("popover", false, collisionPadding, guardUnseenKeys)'),
   },
   {
     id: 'plain-shown-off-anchor',

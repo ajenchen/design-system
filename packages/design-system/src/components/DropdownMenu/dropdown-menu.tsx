@@ -11,7 +11,7 @@ import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/el
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
-import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
@@ -255,7 +255,7 @@ const DropdownMenuContent = React.forwardRef<
   const anchorRegistry = useOverlayAnchorRegistry("dropdown-menu")
   const layerRef = useOverlayLayer<React.ElementRef<typeof DropdownMenuPrimitive.Content>>(() => regionSourceNode(anchorRegistry), menuKeyboard.ref)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
-  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof DropdownMenuPrimitive.Content>>("dropdown-menu", hideWhenDetached, collisionPadding)
+  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof DropdownMenuPrimitive.Content>>("dropdown-menu", hideWhenDetached, collisionPadding, guardUnseenKeys)
   // 擺放(全 DS 一支,lib/overlay-placement.ts;elevation.spec.md「擺放」):side 是 left / right(右鍵選單從指標那一點往右開)兩側都放不下 → 改擺
   // 包在 FieldMenuAlignScope 裡(右鍵選單對齊觸發區)→ align 由 DS 量了判;只管這一層,不往選單裡面的浮層傳
   const fieldAlign = React.useContext(FieldMenuAlignContext)

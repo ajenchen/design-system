@@ -186,9 +186,24 @@ export const isOutOfSight = (el: Element): boolean => {
   return coverAnchorHidden(el.getBoundingClientRect(), { width: root.clientWidth, height: root.clientHeight }, clipEdgesOf(el))
 }
 
+/** 浮層裡按下的鍵先給它看(`useAnchorVisibility` 第 4 個參數);`anchor` = 錨點元素 */
+type LayerKeyGuard = (event: KeyboardEvent, node: HTMLElement, anchor: Element | null | undefined) => void
+
+/**
+ * 看不到時不能執行看不到的東西:Esc、Tab 照常,其他鍵只把錨點捲回畫面、這一下不往裡送(文字欄裡打的字照收,Enter 除外)。
+ * 只給拿得到鍵盤焦點的浮層(Popover、選單);提示與名片裡面沒有焦點,不帶這一段(每顆 Button 都含提示,體積算在它頭上)。
+ */
+export const guardUnseenKeys: LayerKeyGuard = (event, node, anchor) => {
+  if (!node.matches(HIDDEN_LAYER) || event.key === "Escape" || event.key === "Tab" || !isKeyboardModalityKey(event)) return
+  anchor?.scrollIntoView({ block: "nearest", inline: "nearest" })
+  if (event.key !== "Enter" && event.target instanceof Element && isTextEntryElement(event.target)) return
+  event.preventDefault()
+  event.stopPropagation()
+}
+
 interface Settings { enabled: boolean; collisionPadding: CollisionPadding }
 
-function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: OverlayFamily, settings: () => Settings): () => void {
+function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: OverlayFamily, settings: () => Settings, guardKeys?: LayerKeyGuard): () => void {
   const parent = node.parentElement
   const wrapper = parent?.hasAttribute("data-radix-popper-content-wrapper") ? parent : null
   const view = node.ownerDocument.defaultView
@@ -209,15 +224,8 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     node.toggleAttribute(HIDDEN, hidden)
     node.toggleAttribute(SHOWN, !hidden && !lost && wrapper?.style.visibility === "hidden")
   }
-  // 看不到時不能執行看不到的東西:Esc、Tab 照常,其他鍵只把錨點捲回畫面、這一下不往裡送(文字欄裡打的字照收,Enter 除外)。
   // 掛原生的 capture:要在選單項目自己的 Enter 之前擋下
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (!node.matches(HIDDEN_LAYER) || event.key === "Escape" || event.key === "Tab" || !isKeyboardModalityKey(event)) return
-    anchorOf(registry)?.element?.scrollIntoView({ block: "nearest", inline: "nearest" })
-    if (event.key !== "Enter" && event.target instanceof Element && isTextEntryElement(event.target)) return
-    event.preventDefault()
-    event.stopPropagation()
-  }
+  const onKeyDown = (event: KeyboardEvent) => guardKeys?.(event, node, anchorOf(registry)?.element)
   node.addEventListener("keydown", onKeyDown, true)
   judge()
   const observer = wrapper && typeof MutationObserver !== "undefined" ? new MutationObserver(judge) : null
@@ -234,11 +242,11 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
 
 /**
  * Content 用:回傳要掛在內容根元素上的 callback ref。`enabled` = 這一刻交給 Radix 的 `hideWhenDetached`(關著 = 不判、拿掉記號);
- * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它)。
+ * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它);`guardKeys` = 拿得到鍵盤焦點的浮層給 `guardUnseenKeys`。
  * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點;overlay-density.tsx `useTriggerRegionDensity` 同一段說明)—— 同一個節點不重掛觀察者;
  * 收到 null 之後節點已不在文件裡(真的卸載)才拆。
  */
-export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean, collisionPadding: CollisionPadding): (node: T | null) => void {
+export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean, collisionPadding: CollisionPadding, guardKeys?: LayerKeyGuard): (node: T | null) => void {
   const registry = useOverlayAnchorRegistry(family)
   const settingsRef = React.useRef<Settings>({ enabled, collisionPadding })
   settingsRef.current = { enabled, collisionPadding }
@@ -259,6 +267,6 @@ export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily
     }
     if (watching.current?.node === node) return
     watching.current?.stop()
-    watching.current = registry ? { node, stop: watchAnchorVisibility(node, registry, family, () => settingsRef.current) } : null
-  }, [registry, family])
+    watching.current = registry ? { node, stop: watchAnchorVisibility(node, registry, family, () => settingsRef.current, guardKeys) } : null
+  }, [registry, family, guardKeys])
 }
