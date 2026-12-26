@@ -416,7 +416,7 @@ export const LoadingFirstOpen: Story = {
   ),
 }
 
-// 只供量測(menu-message-row、tag-overflow-room 量儲存中的欄位):讀者看 Select 設計規格「元件檢閱器」的 Loading
+// 只供量測(menu-message-row、tag-overflow-room 量儲存中的欄位):讀者看設計規格「元件檢閱器」的 Loading
 export const ValueLoading: Story = {
   name: '值處理中(儲存)',
   tags: ['test-only'],
