@@ -50290,9 +50290,11 @@
         "defense-health/schedule-cause/verify-published-consumer.yml/Published template mirror + storybook config parity(L1 + L2)/Install locked dependencies once",
         "defense-health/schedule-cause/verify-published-consumer.yml/Verify published consumer(npm exact version → wait → shared install verification)/Install locked dependencies once",
         "defense-health/schedule-cause/visual-regression.yml/Monitor visual regression drift(curated scenarios)/Visual regression diff(scope=all)",
-        "defense-health/schedule-cause/visual-regression.yml/Monitor visual regression drift(curated scenarios)/Install and audit with the lock-verified npm runtime"
+        "defense-health/schedule-cause/visual-regression.yml/Monitor visual regression drift(curated scenarios)/Install and audit with the lock-verified npm runtime",
+        "2026-12-26 已發布版的安裝驗證又紅在另一步(run 51925170336,協調者讀紀錄):它驗的是 npm 上的 0.1.0-beta.167,全新專案跑 setup:all 停在弱點稽核(29 個)。根因是 0.1.0-beta.167 已經發布的內容,改這一版的程式不會讓它變綠;0.1.0-beta.168 的候選包用同一套四格驗過都綠。讀回條件:0.1.0-beta.168 發布之後,這支排程驗 0.1.0-beta.168 讀到一次綠(跟 BL-220 同一步讀)",
+        "defense-health/schedule-cause/verify-published-consumer.yml/Verify published consumer(npm exact version → wait → shared install verification)/Fresh consumer from the published npm version(shared install verification)"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-910",
@@ -51812,7 +51814,8 @@
         "2026-12-24 在 9d60bed6c 上照夜間那一段的指令(HARNESS_PART=core)在雲端容器跑:131 支過 129 支,GitHub 同一顆是 131 支全過。紅的兩支都是環境造成:一支就是上面第一條的深度稽核計畫;另一支是 scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs —— 以最高權限帳號跑時,它會改用一般帳號再跑一次自己,但夜間工具的暫存夾只有最高權限進得去,所以報「找不到檔」。換成一般的暫存夾就過(結束碼 0);深度稽核計畫那支放進會馬上收掉結束行程的環境,14 條全過",
         "根因:四處都是對環境的假設錯:已結束的行程算成還在、最高權限複製檔案會留著原擁有者、最高權限不受唯讀限制、暫存夾一般帳號進不去",
         "做完:run-deterministic-deep-audit.mjs 與三支測試;還有行程活著、或讀不到狀態,照舊紅",
-        "檢查:scripts/tests/tools/test-run-deterministic-deep-audit.mjs 等四支:雲端容器裡修前紅、修後全過"
+        "檢查:scripts/tests/tools/test-run-deterministic-deep-audit.mjs 等四支:雲端容器裡修前紅、修後全過",
+        "2026-12-26 補修一處:受管主機那組測試經夜間執行器、用最高權限帳號跑時還是固定紅,原因是執行器另設了 GIT_CONFIG_GLOBAL;換帳號時一起指到那份暫存設定。修後 23 題全過"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
@@ -59422,7 +59425,8 @@
         "根因:欄寬到多少才寫時間,門檻 134 是照中文「上午10:00」的寬定的;韓文、馬來文、墨西哥西文的時間字更長",
         "做完:calendar-month-measure.ts:門檻照當下語言、時制的時間字加寬,只加不減;跟事件詳情的標籤欄共用同一支量法",
         "檢查:scripts/gates/browser/calendar-month-invariant.mjs:修前紅、修後綠;中、英、日、德與 24 小時制的門檻照舊 134",
-        "2026-12-26 補一種:同樣是中文,電腦上的字型比較寬時也會擠到標題;門檻改成照實際字寬加寬。字型晚載入時不會重量,另外配號"
+        "2026-12-26 補一種:同樣是中文,電腦上的字型比較寬時也會擠到標題;門檻改成照實際字寬加寬。字型晚載入時不會重量,另外配號",
+        "2026-12-26 檢查跟著修:GitHub 的機器沒有泰文字型、檢查又把掃的欄寬寫死 180,所以在那裡會誤紅。產品沒有改"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
@@ -61076,7 +61080,8 @@
         "2026-12-26 實量證實:退回的那支算法遇到標題寫 transition: all,或用 CSS 變數寫 flex,會算錯(整排 320px、8 位:應為 4 顆、標題 174、欄 138,實得 8 顆、108、204;整排 640px 標題應為 65.5,實得 194)。現在的程式沒有這兩種錯;重做時兩種都要量",
         "2026-12-26 這一版的算寬改回跟 0.1.0-beta.167 一樣(同排的東西都不扣):不再只剩「+N」,兩個並排也不再一直跳(128 種寬 0 種在跳)。1,188 種排法看得見幾顆與「+N」的數字跟 0.1.0-beta.167 完全相同;旁邊有會縮的標題時頭像凸出欄位,也跟 0.1.0-beta.167 一樣,留給重做版解",
         "一排裡再包一排的多人欄位跟 0.1.0-beta.167 比有好有差:量 4,380 種,276 種比較好、120 種比較差;一般只有一層的排法沒有差",
-        "重做版做到第三版、沒有收:一排一個分配器,一次算完整排,輸入都跟上一次的決定無關。量過的表裡切到的從 622 格降到 394 格、102 格沒有頭像的全部有了;鍵盤與操作那一份複查附在這一批的複查檔,下一版從這裡接"
+        "重做版做到第三版、沒有收:一排一個分配器,一次算完整排,輸入都跟上一次的決定無關。量過的表裡切到的從 622 格降到 394 格、102 格沒有頭像的全部有了;鍵盤與操作那一份複查附在這一批的複查檔,下一版從這裡接",
+        "2026-12-26 「每種排法都不比上一個發布版差」那一列補一份 React strict 模式的基準:0.1.0-beta.167 自己在 strict 模式就是同一組數字,少了這一份才誤紅。產品沒有改"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -65281,13 +65286,19 @@
       "rootCause": "table-underlay-double-style-pass",
       "valueGate": "recordOnly",
       "suggestion": "跟 BL-1219 一起做。試過最有用的是顏色只直接寫在墊實底的那幾塊(算樣式的時間 46–50 → 32–36 毫秒,什麼都不做是 28–30)",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:只在換主題那一下多約 0.04 秒,放在一般頁面底色上幾乎沒差;修法要動量底色那一支,跟 BL-1219 是同一支程式,一起做才不會改兩次",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
         "2026-12-26 量主執行緒最長停頓的中位數:自訂底色 43 → 85 毫秒、灰底 45 → 86、卡片 43 → 56、一般頁面 42 → 48;減速 4 倍時自訂底色 296 → 542。跟列數無關",
-        "根因:量底色那一支讓瀏覽器把整張表的樣式算兩趟,0.1.0-beta.167 只算一趟;關掉它就回到 46 毫秒"
+        "根因:量底色那一支讓瀏覽器把整張表的樣式算兩趟,0.1.0-beta.167 只算一趟;關掉它就回到 46 毫秒",
+        "根因:表格墊的底色寫成往下繼承的變數,換主題那一下整張表的樣式重算兩趟",
+        "做完:packages/design-system/src/lib/use-table-underlay.ts",
+        "檢查:scripts/gates/browser/data-table-scrollbar-color.mjs S9、S11",
+        "2026-12-26 複查抓到兩件:拿掉的釘選欄留在記憶體裡,已補;深色下外層直接換底色時停在舊色,同一個根因的另一半,同一次修好(檢查加 S11)",
+        "換主題時仍比 0.1.0-beta.167 多約 3–4 毫秒,不是這一支重算造成的;另開一項記著"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1287",
@@ -65446,12 +65457,16 @@
       "rootCause": "avatar-dismiss-no-active-step",
       "valueGate": "recordOnly",
       "suggestion": "person-display.tsx 的 × 補按住時的 --inverse-neutral-active,跟標籤中性實心款的 × 一樣",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:以前就這樣,按下去照常移除,只少了按住那一瞬間的深淺",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 複查反相配色時找到;color.spec.md 的反相配對有按住這一階"
+        "2026-12-26 複查反相配色時找到;color.spec.md 的反相配對有按住這一階",
+        "根因:移除 × 內層只寫了滑過那一階,沒寫按住那一階,按住跟滑過同色;color.spec.md 本來就把它登記成滑過、按住一對",
+        "做完:packages/design-system/src/components/PeoplePicker/person-display.tsx",
+        "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs(remove-press 那一列:三種尺寸、淺色深色;弄壞對照拿掉按住那一階會紅)"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1292",
@@ -65461,17 +65476,22 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "月曆量字寬的字型晚載入時不會重量:換成更寬的字後,欄窄時標題可能只剩一個字",
+      "title": "字型檔晚載入時,月曆、分頁列與截斷提示都不會重量:換成更寬的字後,標題可能看不到、分頁列超出容器",
       "rootCause": "calendar-text-measure-ignores-font-load",
       "valueGate": "recordOnly",
       "suggestion": "字型載完再量一次;月格、週與日的全天列、「+N」的寬用同一處",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:設計系統不自己載入網頁字型,要產品自己換成更寬的字才碰得到",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
         "2026-12-26 實測:欄寬 138,載好後把同名字型換成較寬的字,時間字加間隔 76.3 → 83,時間照舊寫著",
-        "原因(讀程式):calendar-month-measure.ts 與 calendar-time-grid.tsx 存的是字型字串,字串沒變就不重算"
+        "原因(讀程式):calendar-month-measure.ts 與 calendar-time-grid.tsx 存的是字型字串,字串沒變就不重算",
+        "根因:月曆拿字型的名稱當要不要重算的依據,檔案到了名稱沒變;分頁列記下的寬沒有人清;截斷判斷只在框的寬變了才重做",
+        "做完:packages/design-system/src/lib/font-load.ts(全庫共用的「字型檔載完」訊號),月曆、分頁列、hooks/use-truncated.ts 與表格三區等高都用它",
+        "檢查:scripts/gates/browser/calendar-month-invariant.mjs NT8、分頁列 P9、焦點與 Esc F-tag-late-font,各一個弄壞的對照",
+        "複查第三版必修 0,結論附在這一批的複查檔"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1293",
@@ -65481,16 +65501,65 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "圖表座標軸的字沒有套上設計系統的顏色",
+      "title": "圖表座標軸與半徑刻度的字沒有套上設計系統的顏色,深色主題看不清楚",
       "rootCause": "chart-axis-selector-stale",
       "valueGate": "recordOnly",
       "suggestion": "先把前後圖給使用者看:規格寫的是 fg-muted,換別的顏色只要改一個變數名。定了再改:選擇器要對得到現在的座標字,而且 Recharts 把顏色寫在元素上,只改選擇器畫面不會變",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣;照規格改回來,深色變清楚、淺色反而變淡(對比 5.74 → 3.36),要不要維持那個顏色由使用者定",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 量到:chart.tsx 的規則是 .recharts-cartesian-axis-tick text,現在的座標字換了一層結構,對到 0 個;有座標軸的範例 4 則。其他 9 條覆寫套件樣式的規則逐條量過,都對得到"
+        "2026-12-26 量到:chart.tsx 的規則是 .recharts-cartesian-axis-tick text,現在的座標字換了一層結構,對到 0 個;有座標軸的範例 4 則。其他 9 條覆寫套件樣式的規則逐條量過,都對得到",
+        "根因:樣式規則的選擇器對不到現在的座標字(對到 0 個),而且 Recharts 把顏色寫在元素的 style 上",
+        "做完:packages/design-system/src/components/Chart/chart.css(只換套件的預設灰,產品自己給的顏色照產品的)",
+        "檢查:scripts/gates/browser/overlay-shortcut-scope-invariant.mjs 座標字那一列",
+        "對比:淺色 #666 → #595959;深色 3.44 → 14.18。複查必修 0、視覺基準不用換(結論由訊息轉述)"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "圖表的座標字用乙，並放進 168，可以嗎？",
+          "state": "landed",
+          "reason": "「圖表的座標字用乙，並放進 168，可以嗎？」:用次要文字色(乙案),放進這一版",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Chart/chart.spec.md:114",
+              "anchor": "| Axis tick（含雷達、放射圖的半徑刻度） | `text-fg-secondary`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0;結論由訊息轉述"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "可以",
+          "state": "landed",
+          "reason": "「可以」:用次要文字色(乙案),放進這一版",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Chart/chart.spec.md:114",
+              "anchor": "| Axis tick（含雷達、放射圖的半徑刻度） | `text-fg-secondary`"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0;結論由訊息轉述"
+          }
+        }
+      ],
+      "source": [
+        {
+          "date": "2026-12-26",
+          "quote": "圖表的座標字用乙，並放進 168，可以嗎？可以",
+          "ref": "協調者對話 2026-12-26T09:58:08.509Z(promptId e54ba3ee-c76b-49d4-84bf-23e49f07f938);題目是協調者寫的,答是使用者接在後面的「可以」;題目前附了三種灰的對照圖與雷達圖半徑刻度圖",
+          "goal": {
+            "notTaken": "只決定座標字用哪一個顏色、放進這一版"
+          }
+        }
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1294",
@@ -65526,12 +65595,16 @@
       "rootCause": "carousel-dot-forced-colors-dark",
       "valueGate": "recordOnly",
       "suggestion": "base.css 強制高對比那一段,裡面沒有東西的那條選擇器加上圓點用的 class(留原來的白色),color-scheme-invariant.mjs C5 那一格的預期值一起改",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:以前就這樣;左右按鈕與鍵盤照樣能換頁",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 複查 BL-847 時看到"
+        "2026-12-26 複查 BL-847 時看到",
+        "根因:強制高對比下圓點的底變成系統的按鈕底色,深色配色是黑的,疊在深色照片上或放在外側時跟周圍同色",
+        "做完:packages/design-system/src/components/Carousel/carousel.tsx(圓點掛上高對比邊線)",
+        "檢查:scripts/gates/browser/color-scheme-invariant.mjs(輪播的指示點有輪廓)"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1296",
@@ -65545,12 +65618,16 @@
       "rootCause": "forced-colors-disabled-crosses-nested-row",
       "valueGate": "recordOnly",
       "suggestion": "base.css 強制高對比那一段,停用的字色改成只認自己那一列,先省出樣式檔的空間",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:只有顏色不對,點得動;範例頁與看過的產品都沒有這種組法。是這一版補高對比時帶進來的,樣式檔也已經沒有空間",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 複查 BL-847 時找到;一般模式是對的"
+        "2026-12-26 複查 BL-847 時找到;一般模式是對的",
+        "根因:高對比那一段的停用規則把說明裡能用的那一列也一起塗成停用色",
+        "做完:packages/design-system/src/styles/base.css 最後一段",
+        "檢查:scripts/gates/browser/color-scheme-invariant.mjs C5(說明裡放能用的一列,三列)"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1297",
@@ -65583,12 +65660,16 @@
       "rootCause": "focus-next-station-crosses-rows",
       "valueGate": "recordOnly",
       "suggestion": "lib/focus-after-trigger.ts 找下一站時,只看同一列或同一個欄位外面的",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:要焦點剛好停在「+N」、好幾列又同時變寬才碰得到;焦點還在頁面上,沒有掉",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 複查停用欄位那一件(BL-1278)與依內容寬欄位的鍵盤操作時找到"
+        "2026-12-26 複查停用欄位那一件(BL-1278)與依內容寬欄位的鍵盤操作時找到",
+        "根因:好幾列同時變寬時,找下一站把隔壁剛放回來、停點正要拿掉的標籤當成停點",
+        "做完:packages/design-system/src/lib/focus-after-trigger.ts(略過這種標籤)、components/OverflowIndicator/overflow-tag-list.tsx(只能看的格,焦點留在這一格放回來的第一顆)",
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs F-unfolded-rows"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1299",
@@ -65643,12 +65724,16 @@
       "rootCause": "table-filter-date-ignores-format",
       "valueGate": "recordOnly",
       "suggestion": "data-table-filter-value-picker.tsx 的日期欄位帶上欄位的 formatOptions、locale;先實測",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣,選到的日期是對的,只有顯示的寫法不同(AI 判斷)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 修時間格與日期格的時制時讀程式看到"
+        "2026-12-26 修時間格與日期格的時制時讀程式看到",
+        "根因:篩選面板收欄位資料時,沒帶欄位設的日期寫法與語言",
+        "做完:packages/design-system/src/components/DataTable/data-table-filter-panel.tsx、data-table-filter-value-picker.tsx,寫法跟格子用同一份 lib/date-format.ts",
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs E-table-cell-format(六列篩選值)"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1302",
@@ -65662,13 +65747,17 @@
       "rootCause": "table-datetime-cell-hides-time",
       "valueGate": "recordOnly",
       "suggestion": "column-types.ts 的 includeTime 寫的是格子要顯示日期加時間,照它做:cell-registry.tsx 日期格檢視那一段補上對應的參數,先量產品的欄寬",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣,值沒有錯、點進編輯看得到時間;補上之後字會變長,產品現有的欄寬可能截字,要連產品的表格一起量(AI 判斷)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
         "2026-12-26 修日期格的寫法時看到:欄位設 includeTime 時,編輯那一段有帶「含時間」,檢視那一段沒有;0.1.0-beta.167 的編輯那一段也是這樣寫",
-        "2026-12-26 實測成立:欄位設 includeTime、沒有設日期寫法,值含 14:30,檢視只有 2026/07/08,點進去才看得到「下午2:30」;0.1.0-beta.167 也一樣。要顧到欄位只寫時、分的情形:現在檢視只剩「14:30」、沒有日期"
+        "2026-12-26 實測成立:欄位設 includeTime、沒有設日期寫法,值含 14:30,檢視只有 2026/07/08,點進去才看得到「下午2:30」;0.1.0-beta.167 也一樣。要顧到欄位只寫時、分的情形:現在檢視只剩「14:30」、沒有日期",
+        "根因:檢視那一段沒有把「含時間」交給日期欄位;只寫時、分的欄檢視與編輯都看不到日期",
+        "做完:packages/design-system/src/components/DataTable/cell-registry.tsx、lib/date-format.ts(檢視與編輯用同一份寫法)",
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs E-table-cell-format(含時間三格、含秒的時間格)"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1303",
@@ -65687,6 +65776,553 @@
       "evidence": [
         "2026-12-26 複查時看到",
         "2026-12-26 全庫 1,061 則各開 1280 與 390 兩種寬,是這三個元件的檢閱器"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1304",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "換深淺主題時,大表格比 0.1.0-beta.167 多花約 3–4 毫秒",
+      "rootCause": "theme-switch-repaints-scroll-layers",
+      "valueGate": "recordOnly",
+      "suggestion": "維持現狀。要再省,只剩量底色那一支約 0.4–0.8 毫秒,小於各趟的起伏。重開條件:有人在自己的電腦上感覺得到換主題變慢",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:不改:多出來的是讓快速捲動不閃白、頁面忙時仍捲得動的那些底與圖層,拿掉會讓快速捲動變差。要不要維持這個取捨,列給使用者決定",
+      "evidence": [
+        "2026-12-26 逐段量(1,000 列 × 16 欄,每趟換 20 次、各 4 趟):一般頁面底色多約 2.6 毫秒、自訂底色多約 4.3 毫秒。先前記的 7–12 毫秒量的是兩格畫面的間隔,高估了",
+        "多的時間:畫約 1 毫秒(一半是捲動用的骨架底)、圖層 0.8、表格自己的程式一般 0.3、自訂底色與灰底約 1.5;樣式都只算一趟",
+        "減速 4 倍時多約 22 毫秒(208.6 → 230.5);真實的慢電腦沒有量"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1305",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格篩選面板的「介於」,起訖兩格都放不下一個完整日期,只看得到「2026/…」",
+      "rootCause": "filter-between-dates-truncated",
+      "valueGate": "recordOnly",
+      "suggestion": "複查必修 0 就結案",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:改好了,複查結論還沒到。到齊就結案",
+      "evidence": [
+        "2026-12-26 複查 BL-1301 時看到;修前修後面板都是 206px 寬",
+        "2026-12-26 使用者看過「日期移到第二行」的圖,逐字回「先不要這樣改，我認為更妥善的分配運算元、運算子等輸入框的寬度也是一種方式」(出處:協調者對話 2026-12-26T10:28:26.350Z,promptId bc151af0-d85b-4191-8ca0-dfe8bc094be0;回的是「表格篩選的「介於」改成日期在下一行，並放進 168，可以嗎？」)。只決定不用這個做法,沒有說這一項留到哪一版"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1306",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "Windows 強制高對比下,停用選項的說明裡還有三種東西顏色不對",
+      "rootCause": "forced-colors-disabled-paints-all-descendants",
+      "valueGate": "recordOnly",
+      "suggestion": "三種:(1) 停用的選項裡有能用的一列、那一列裡又有停用的,最裡面那個顯示成能用;(2) 說明裡直接放的按鈕或連結明明能用,卻是停用色;(3) 說明裡能用那一列的連結不是系統的連結色。方向:styles/base.css 高對比那段的停用色只塗到下一個能用的東西為止(CSS 的 @scope … to …),先查支援的瀏覽器。不要改成停用色不塗到裡面:試過,1,061 則範例裡 129 種停用的字會變回能用的樣子。樣式檔離上限只剩幾十位元組。檢查加在 color-scheme-invariant.mjs C5,三格",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案。先前的判斷:只有顏色不對,都點得動;一般模式是對的,範例與產品都沒有這種組法。修得成,但樣式檔會剛好用到上限,還得把變數名縮成看不懂的代號,所以這一版不收;樣式檔騰出空間後,用看得懂的名字做",
+      "evidence": [
+        "2026-12-26 複查 BL-1296 時找到;(1)是那次修法帶來的,之前是整塊全灰;(2)之前就這樣",
+        "2026-12-26 試做過一次,三種都對:用看得懂的名字,樣式檔要從 33,098 變成 33,135 位元組,超過上限 33,100 共 35。下一版收的時候,高對比那支檢查要整支重跑"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1307",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "分頁旁的小按鈕(inlineAction)在前面的分頁變寬或變窄時留在舊位置,壓到字",
+      "rootCause": "tab-inline-action-stale-position",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/Tabs/tabs-inline-action-row.ts(整列一起量)、lib/watch-child-sizes.ts(共用的監看)、hooks/use-overflow-items.ts(內容變寬到放不下時,箭頭與「⌄」也會出現)",
+      "evidence": [
+        "根因:位置量一次就存著,只在自己的尺寸、捲動或視窗變了才重算,旁邊或上方的內容推動它時沒有重算",
+        "做完:packages/design-system/src/components/Tabs/tabs-inline-action-row.ts(整列一起量)、lib/watch-child-sizes.ts(共用的監看)、hooks/use-overflow-items.ts(內容變寬到放不下時,箭頭與「⌄」也會出現)",
+        "檢查:scripts/gates/browser/header-tabs-slot-invariants.mjs「W3-跟著移動」七條,弄壞的對照都紅",
+        "同一種寫法全庫找過一次,一起修"
+      ]
+    },
+    {
+      "id": "BL-1308",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "試算表模式的選取框與滑過框,表格上方的內容變高時留在舊位置",
+      "rootCause": "sheet-selection-frame-stale-position",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/DataTable/data-table-interaction-layer.tsx(有框時看住畫著框的那幾格)",
+      "evidence": [
+        "根因:位置量一次就存著,只在自己的尺寸、捲動或視窗變了才重算,旁邊或上方的內容推動它時沒有重算",
+        "做完:packages/design-system/src/components/DataTable/data-table-interaction-layer.tsx(有框時看住畫著框的那幾格)",
+        "檢查:scripts/gates/browser/data-table-invariants.mjs I32 步驟 7",
+        "同一種寫法全庫找過一次,一起修"
+      ]
+    },
+    {
+      "id": "BL-1309",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格列首的拖曳把手,表格上方的內容變高時留在舊位置",
+      "rootCause": "row-handle-stale-position",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/DataTable/lib/watch-shift.ts、data-table.tsx",
+      "evidence": [
+        "根因:位置量一次就存著,只在自己的尺寸、捲動或視窗變了才重算,旁邊或上方的內容推動它時沒有重算",
+        "做完:packages/design-system/src/components/DataTable/lib/watch-shift.ts、data-table.tsx",
+        "檢查:scripts/gates/browser/data-table-handle-clip-invariant.mjs P14、P14b",
+        "同一種寫法全庫找過一次,一起修"
+      ]
+    },
+    {
+      "id": "BL-1310",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "右鍵選單錨在元素上(anchor=\"trigger\"、Shift+F10)開著時,元素被推走,選單留在舊位置",
+      "rootCause": "context-menu-trigger-anchor-stale-position",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/ContextMenu/context-menu.tsx(開著時錨點跟著元素現在的框)",
+      "evidence": [
+        "根因:位置量一次就存著,只在自己的尺寸、捲動或視窗變了才重算,旁邊或上方的內容推動它時沒有重算",
+        "做完:packages/design-system/src/components/ContextMenu/context-menu.tsx(開著時錨點跟著元素現在的框)",
+        "檢查:scripts/gates/browser/context-menu-invariant.mjs AM 格",
+        "同一種寫法全庫找過一次,一起修"
+      ]
+    },
+    {
+      "id": "BL-1311",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "換頁列(Pagination)換密度再換回來,少顯示一階",
+      "rootCause": "pagination-ladder-stale-after-density",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/Pagination/pagination.tsx(換密度時清掉記下的寬)",
+      "evidence": [
+        "根因:位置量一次就存著,只在自己的尺寸、捲動或視窗變了才重算,旁邊或上方的內容推動它時沒有重算",
+        "做完:packages/design-system/src/components/Pagination/pagination.tsx(換密度時清掉記下的寬)",
+        "檢查:scripts/gates/browser/pagination-narrow-ladder-invariant.mjs P10",
+        "同一種寫法全庫找過一次,一起修"
+      ]
+    },
+    {
+      "id": "BL-1312",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "多人欄位裡後來才出現轉圈時,最後一顆頭像壓到它",
+      "rootCause": "avatar-stack-ignores-late-spinner",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/PeoplePicker/avatar-stack-overflow.ts、person-display.tsx(也看頭像那一格的寬)",
+      "evidence": [
+        "根因:位置量一次就存著,只在自己的尺寸、捲動或視窗變了才重算,旁邊或上方的內容推動它時沒有重算",
+        "做完:packages/design-system/src/components/PeoplePicker/avatar-stack-overflow.ts、person-display.tsx(也看頭像那一格的寬)",
+        "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs 的 late-fill、late-hug",
+        "同一種寫法全庫找過一次,一起修"
+      ]
+    },
+    {
+      "id": "BL-1313",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "側欄項目右邊的按鈕變多時,字跟按鈕重疊",
+      "rootCause": "sidebar-item-end-width-stale",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/Sidebar/sidebar.tsx(改用共用的監看)",
+      "evidence": [
+        "根因:位置量一次就存著,只在自己的尺寸、捲動或視窗變了才重算,旁邊或上方的內容推動它時沒有重算",
+        "做完:packages/design-system/src/components/Sidebar/sidebar.tsx(改用共用的監看)",
+        "檢查:scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs 側欄那一列的兩種:多兩顆、收光",
+        "同一種寫法全庫找過一次,一起修"
+      ]
+    },
+    {
+      "id": "BL-1314",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "圖示或移除鈕後來才出現,被擠短的字沒有完整文字提示(標籤、就地編輯)",
+      "rootCause": "tag-truncation-stale-after-remove",
+      "valueGate": "recordOnly",
+      "suggestion": "複查必修 0 就結案",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:標籤那一半可收;就地編輯還有一條必修,修著。到齊就結案",
+      "evidence": [
+        "同一種寫法全庫找過一次,一起修"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1315",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "useOverflowIndices 後加的項目沒有重算,選中的可能被推到看不見",
+      "rootCause": "overflow-indices-ignores-added-items",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/hooks/use-overflow-items.ts(項目往外到容器,每一層都看)",
+      "evidence": [
+        "根因:位置量一次就存著,只在自己的尺寸、捲動或視窗變了才重算,旁邊或上方的內容推動它時沒有重算",
+        "做完:packages/design-system/src/hooks/use-overflow-items.ts(項目往外到容器,每一層都看)",
+        "檢查:scripts/gates/browser/overflow-reveal-selected-invariant.mjs 原始碼段四列",
+        "同一種寫法全庫找過一次,一起修"
+      ]
+    },
+    {
+      "id": "BL-1316",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "輪播停在最後一張時,產品中途改每張的內外距或間距,位置會偏 40–120px",
+      "rootCause": "carousel-position-stale-after-spacing-change",
+      "valueGate": "recordOnly",
+      "suggestion": "carousel.tsx 量位置的地方也跟著每張的外距與間距重算;加一列改間距後停在最後一張的檢查",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案。先前的判斷:0.1.0-beta.167 就這樣;張數與內容寬都沒變、只有產品自己中途改間距才碰得到,預設用法不會",
+      "evidence": [
+        "2026-12-26 量到偏 40–120px"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1317",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "圖表的網頁字型晚載入時,座標軸的字照舊字寬排,可能互相疊到",
+      "rootCause": "recharts-text-width-cache-late-font",
+      "valueGate": "recordOnly",
+      "suggestion": "先用產品常掛的字型量實際會不會疊;會的話,字型檔載完時讓圖表重新掛上,或等 Recharts 提供清除口",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案。先前的判斷:0.1.0-beta.167 就這樣;舊字寬記在 Recharts 裡,沒有對外的清除口;真實字型差多少還沒量",
+      "evidence": [
+        "2026-12-26 用放大 150% 的測試字型量到 x 軸標籤互疊"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1318",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "AI agent 決策卡下面的內容變高時,卡片高度上限不會重算,標題與第一個選項跑出面板上緣",
+      "rootCause": "decision-card-max-height-stale",
+      "valueGate": "recordOnly",
+      "suggestion": "AgentPanel 的 agent-decision-card-bounds.ts:下面的內容變高時也重算上限",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案。先前的判斷:重現用的面板是另外拼的,正式的 AgentPanel 會不會碰到還沒試;0.1.0-beta.167 沒量",
+      "evidence": [
+        "2026-12-26 實拍重現:面板 420 高、一題 12 個選項,卡片下面的內容變高 80px,上限不變,整張被往上推 80px"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1319",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "分頁露出來之後,旁邊的小按鈕(inlineAction)沒有出現",
+      "rootCause": "tab-inline-action-missing-after-reveal",
+      "valueGate": "recordOnly",
+      "suggestion": "先重現:分頁從看不到變成看得到(捲動、展開)時,小按鈕要跟著畫;修好後在 header-tabs-slot-invariants.mjs 加一列",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案。先前的判斷:小按鈕要等下一次重畫才出現;分頁本身能用",
+      "evidence": [
+        "2026-12-26 複查 BL-1307 時看到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1320",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "橫捲的一列裡,旁邊的項目變寬,會把選中的那一個推出看得見的範圍,不會自己回來",
+      "rootCause": "scroll-row-selected-pushed-out",
+      "valueGate": "recordOnly",
+      "suggestion": "useRevealSelected 比照容器尺寸改變再露出一次;使用者自己捲過就不捲。分頁、籌碼、檔案檢視器的縮圖列一起做",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案。先前的判斷:選中的那一個還在,捲一下就看得到;要不要自己捲回來會改變使用者正在看的位置,做法要先試",
+      "evidence": [
+        "2026-12-26 複查 BL-1315 時看到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1321",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "側欄一列的徽章與右邊的按鈕會疊在一起",
+      "rootCause": "sidebar-badge-overlaps-actions",
+      "valueGate": "recordOnly",
+      "suggestion": "先重現:同一列又有徽章又有按鈕;確認是錯就讓徽章照按鈕的寬讓位",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案。先前的判斷:先確認是不是錯、什麼組法會疊",
+      "evidence": [
+        "2026-12-26 修 BL-1313 時同一塊看到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1322",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "按 Shift+F10 打開右鍵選單時,焦點那一列貼邊,選單沒有推回離邊 8px;那一列往左捲出一截時,選單點不到",
+      "rootCause": "context-menu-keyboard-anchor-one-pixel",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/ContextMenu/context-menu.tsx(錨點 = 整個焦點元素,跟左鍵開的下拉一樣)",
+      "evidence": [
+        "根因:鍵盤打開時,透明錨點只有焦點元素起始邊的 1px 寬",
+        "做完:packages/design-system/src/components/ContextMenu/context-menu.tsx(錨點 = 整個焦點元素,跟左鍵開的下拉一樣)",
+        "檢查:scripts/gates/browser/context-menu-invariant.mjs KE",
+        "2026-12-26 複查 BL-1310 時找到"
+      ]
+    },
+    {
+      "id": "BL-1323",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "同一頁兩張表,滑鼠一步跳到另一張,前一張的那一列與拖曳把手一直亮著",
+      "rootCause": "row-hover-stuck-across-tables",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/DataTable/data-table.tsx(只認自己這張表裡的列)",
+      "evidence": [
+        "根因:離開一列時只比列號,列號每張表都從 0 起,把另一張表的列當成自己的",
+        "做完:packages/design-system/src/components/DataTable/data-table.tsx(只認自己這張表裡的列)",
+        "檢查:scripts/gates/browser/data-table-hover-exclusivity-invariant.mjs「同頁兩張表」四種",
+        "2026-12-26 複查 BL-1309 時量到:移出兩張表也不熄;慢慢移過中間的空隙不會"
+      ]
+    },
+    {
+      "id": "BL-1324",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "用鍵盤 Tab 到被截斷的就地編輯欄位,不出全文提示",
+      "rootCause": "inline-edit-tooltip-not-on-keyboard-focus",
+      "valueGate": "recordOnly",
+      "suggestion": "焦點在觸發點裡面的東西上時也打開提示(tooltip.tsx 只認觸發點自己拿到焦點),只在鍵盤焦點時",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案。先前的判斷:滑鼠看得到全文,進到編輯也看得到;焦點在裡面的隱形按鈕上",
+      "evidence": [
+        "2026-12-26 複查 BL-1314 時看到;修之前也是這樣"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1325",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "外層把密度重寫成同一個值時,換頁列會清掉量過的寬,下一頁鈕可能移位",
+      "rootCause": "pagination-same-density-rewrite-resets",
+      "valueGate": "recordOnly",
+      "suggestion": "pagination.tsx 換密度那個監看,先比「畫著的這一階寬沒變就不動」,同字型那一段",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案。先前的判斷:要停在寬的頁、翻到窄的頁、外層又重寫同一個密度才碰得到",
+      "evidence": [
+        "2026-12-26 複查 BL-1311 時量到:120 種寬裡 70 種換了階"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1326",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "就地編輯被截斷時,全文提示夾到不該有的字(頭像字母、「+1」)",
+      "rootCause": "inline-edit-tooltip-uses-whole-text",
+      "valueGate": "recordOnly",
+      "suggestion": "inline-edit.tsx 只取真正的字,略過頭像與「+N」",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案。先前的判斷:提示裡的全文看得到,只多了頭像字母或「+1」;0.1.0-beta.167 就這樣",
+      "evidence": [
+        "2026-12-26 複查 BL-1314 時看到:單人是「AAlexandria…」,兩個標籤其中一個被截是「…修訂+1」"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1327",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "useOverflowIndices 照範例把「…」鈕放在容器旁邊時,多的項目拿掉後鈕收不掉",
+      "rootCause": "overflow-indices-button-keeps-itself",
+      "valueGate": "recordOnly",
+      "suggestion": "先算沒有「…」鈕時放不放得下,放得下就回報沒有被收;或把範例改成鈕不佔容器的寬",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣;設計系統自己沒有元件用這個 hook",
+      "evidence": [
+        "2026-12-26 複查 BL-1315 時量到:三項各 100、可視 300、鈕 40,拿掉多的項目後還剩最後一項被算成放不下"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1328",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "就地編輯裡的控件自己換字、格寬不變時,截斷沒有重量",
+      "rootCause": "inline-edit-delegated-text-change",
+      "valueGate": "recordOnly",
+      "suggestion": "先查有沒有控件會這樣;有的話,量字的地方也看內容的變動",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:要控件自己換字、就地編輯沒有跟著重畫才碰得到,元件庫裡有沒有這種控件還沒查",
+      "evidence": [
+        "2026-12-26 複查 BL-1314 時讀程式看到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1329",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "多人欄位很窄時,後來才出現的轉圈、清除鈕仍會被頭像壓到幾像素",
+      "rootCause": "avatar-stack-narrow-field-residue",
+      "valueGate": "recordOnly",
+      "suggestion": "三種:(1) 依內容寬、只剩約 90–96px,清除鈕與轉圈同時出現時壓 10px,因為可用寬算出 0 被當成「版面還沒好」;(2) 旁邊有東西時顆數可能跟重新打開差幾顆;(3) 只有一個人、欄位約 90–120px 時,頭像壓到清除鈕或轉圈 8–16px。先分清楚哪一種要改版面、哪一種只是算錯",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:欄寬只剩約 90 到 120px 才會;0.1.0-beta.168 補修前就這樣,而且更多",
+      "evidence": [
+        "2026-12-26 複查 BL-1312 時量到:(2) 4,860 次裡 156 次不同(修前 1,004 次),8 次多壓一顆;(1)(3) 修前相同"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1330",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格放在另一張表的格子裡時,滑過內層的列,外層會亮起同一個列號的列",
+      "rootCause": "row-hover-nested-table-index",
+      "valueGate": "recordOnly",
+      "suggestion": "data-table.tsx 標記亮著的列時只找自己這張表裡的列,不找整棵子樹",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣;一般產品不會把表格放進表格的格子裡",
+      "evidence": [
+        "2026-12-26 複查 BL-1323 時量到,修前修後相同"
       ],
       "verifiedAt": "c31c1d5e1"
     }
