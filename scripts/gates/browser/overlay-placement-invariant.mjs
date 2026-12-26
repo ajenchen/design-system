@@ -235,7 +235,8 @@ const MUTANTS = [
     //(react-dom 19.3.1 getHighestPriorityLanes 的 `lanes & 42`;18.3.1 同名函式三級各自回傳),沒有「跳過再重放」這一步 —— 2026-12-22 CI 實測照綠。
     // React 19 那一列由 tooltip-suppressed-open-not-live 證明會紅
     react18Only: true,
-    expectRed: ['T-suppressed-open'],
+    // T-late-link-focused:截斷的字也是先壓住、焦點進來才活過來,走同一段轉接 → 同樣停不下來、整棵樹卸掉
+    expectRed: ['T-late-link-focused', 'T-suppressed-open'],
     apply: (src) => replaceOnce(src, /      const prev = lastRelayed\.current\n      if \(prev && sameRelayed\(prev, attrs, handlerKeys\)\) return\n      const changed = \{ attrs, handlerKeys \}\n      lastRelayed\.current = changed\n      setRelayed\(changed\)\n/,
       '      setRelayed((prev) => (prev && sameRelayed(prev, attrs, handlerKeys) ? prev : { attrs, handlerKeys }))\n'),
   },
@@ -1049,21 +1050,30 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     const lateRuns = []
     for (const strict of [false, true]) for (const how of ['tab', 'layout', 'effect', 'auto']) {
       const id = await page.evaluate(([w, s]) => window.__tMount(w, s), [`late-${how}`, strict])
+      await page.waitForFunction((h) => window.__tLate[h], id, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:harness 沒有渲染出來`) })
       await frames(6)
       consoleErrors.length = 0
-      await page.evaluate((h) => window.__tLate[h](), id)
-      await frames(6)
+      const errorsBefore = await page.evaluate(() => window.__tErrors.length)
+      // 等到條件成立,或 React 丟了例外(整棵樹已卸掉,等不到了)
+      const until = (check, arg) => page.waitForFunction(([src, a, n]) => window.__tErrors.length > n || new Function('a', `return ${src}`)(a), [check, arg, errorsBefore], { timeout: WAIT_CAP_MS }).then(() => true, () => false)
       const at = `[data-t-host="${id}"]`
-      const onIt = () => page.evaluate((h) => document.activeElement === document.querySelector(`${h} [data-t]`), at)
+      await page.evaluate((h) => window.__tLate[h](), id)
+      await until('document.querySelector(a + " [data-t]") !== null', at)
       let tip = null
       if (how === 'tab') {
-        await page.evaluate((h) => document.querySelector(`${h} button`).focus(), at)
+        await page.evaluate((h) => document.querySelector(`${h} button`)?.focus(), at)
         await page.keyboard.press('Tab')
-        tip = await page.waitForFunction(() => [...document.querySelectorAll('[role="tooltip"]')].some((n) => n.textContent.includes('北區門市三年期設備維護合約')), null, { timeout: WAIT_CAP_MS }).then(() => true, () => false)
-      }
-      if (!await onIt()) throw new InstrumentError(`${id}:焦點沒有停到換出來的那一個`)
+        tip = await until('[...document.querySelectorAll("[role=tooltip]")].some((n) => n.textContent.includes(a))', '北區門市三年期設備維護合約')
+      } else await until('document.activeElement === document.querySelector(a + " [data-t]")', at)
+      await frames(6)
+      const end = await page.evaluate(([h, n]) => {
+        const target = document.querySelector(`${h} [data-t]`)
+        return { crashed: window.__tErrors.slice(n).map((e) => e.slice(0, 120)), present: target !== null, focused: target !== null && document.activeElement === target }
+      }, [at, errorsBefore])
+      // 樹被卸掉 = 產品壞了(這一掛判紅);東西還在、焦點卻不在它身上 = 這一趟沒量到
+      if (end.present && !end.crashed.length && !end.focused) throw new InstrumentError(`${id}:焦點沒有停到換出來的那一個`)
       await unmount(id)
-      lateRuns.push({ id, tip, errors: [...consoleErrors], ok: consoleErrors.length === 0 && tip !== false })
+      lateRuns.push({ id, tip, ...end, errors: [...consoleErrors], ok: end.present && !end.crashed.length && consoleErrors.length === 0 && tip !== false })
     }
     page.off('console', onConsole)
     check('T-late-link-focused', 'contract', '截斷的字掛上之後才換成連結 / 輸入框:換好當場由程式放焦點(layout effect、effect、autoFocus)→ 主控台沒有錯誤;按 Tab 停上去 → 提示出全文(一般模式與 StrictMode;BL-1241)',
