@@ -125,12 +125,16 @@ export interface DataTableSortLabels {
   announcementSeparator: string
 }
 
+/** 表頭與排序面板共用。寫成獨立的字,不從下面那份物件讀:讀物件欄位的那份打包時去不掉,只用表格也會帶進排序面板整份文字 */
+const ASCENDING = '升冪'
+const DESCENDING = '降冪'
+
 export const DATA_TABLE_SORT_DEFAULT_LABELS: DataTableSortLabels = {
   sortAscending: '升冪排序',
   sortDescending: '降冪排序',
   cancelSort: '取消排序',
-  ascending: '升冪',
-  descending: '降冪',
+  ascending: ASCENDING,
+  descending: DESCENDING,
   priorityDescription: (priority) => `排序順位 ${formatCount(priority)}`,
   announceSorted: (column, direction) => `已依 ${column} ${direction}排序`,
   announceRemoved: (column) => `已取消 ${column} 的排序`,
@@ -192,8 +196,8 @@ export const DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS: DataTableSortManagerLabels 
   addSort: '加排序',
   fieldAriaLabel: '排序欄位',
   directionAriaLabel: '排序方向',
-  ascending: DATA_TABLE_SORT_DEFAULT_LABELS.ascending,
-  descending: DATA_TABLE_SORT_DEFAULT_LABELS.descending,
+  ascending: ASCENDING,
+  descending: DESCENDING,
   deleteCondition: '刪除',
   dragToReorder: '拖曳重排',
 }
