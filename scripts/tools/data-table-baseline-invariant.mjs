@@ -81,7 +81,7 @@ import { appendFileSync, createReadStream, existsSync, mkdirSync, readFileSync, 
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, launchBrowser, openStory, prepareStableScreenshot, requireFreshStorybookBuild, settleAfterInteraction } from '../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, launchBrowser, openStory, prepareStableScreenshot, requireFreshStorybookBuild, untilSettled } from '../lib/launch-browser.mjs'
 import { installShiftedDate } from '../lib/shifted-date.mjs'
 import { activeDeclarations, activeRewrites, judgeBaselineRun, parseDeclarations, readExpectedChanges, parseRewrites, resolveBaseBuild } from '../lib/data-table-baseline-judge.mjs'
 import { printSelftestLine } from '../lib/gate-selftest-meta.mjs'
@@ -477,7 +477,9 @@ const signature = () => page.evaluate(() => {
 async function open(side, it, inject) {
   await cleanSlate()
   servedRoot = side.root
-  await openStory(page, urlOf(server.origin, it), { settleFrames: 10, timeoutMs: 45000 })
+  // 連排隊中的短計時器一起等:範例的操作停在被截斷的字上,完整文字的提示 0.5 秒後才出現;只等版面靜止時,一邊拍在出現前、一邊拍在出現後,
+  // 就判成有變(2026-12-26,run 51867924977 stories-lg|…--row-drag-handle-instant,兩邊元件相同、只差那張提示)
+  await openStory(page, urlOf(server.origin, it), { settleFrames: 10, timeoutMs: 45000, pendingTimers: true })
   if (it.click) {
     await page.click(it.click, { position: { x: 20, y: 12 } })
     // 點完把滑鼠移到頁面外緣:停在頭像上,人員名片(HoverCard)過一陣子才冒出來,截圖時機不同就判成有變
@@ -498,7 +500,7 @@ async function open(side, it, inject) {
         }).catch(() => '')
         throw new Error(`滑鼠移到頁面外緣 5 秒後,列的滑過狀態(data-hovered)還沒清掉 —— 截圖時機不定,不比(${where})`)
       })
-    await settleAfterInteraction(page, { frames: 10 })
+    await untilSettled(page, '點進編輯、滑鼠移開')
   }
   if (inject) { await page.addStyleTag({ content: inject }); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))) }
   return page.evaluate(() => document.querySelectorAll('[data-data-table-outer]').length)
