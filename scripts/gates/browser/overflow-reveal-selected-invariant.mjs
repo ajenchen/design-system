@@ -15,6 +15,7 @@
  *         選中的被前面的項目推出去(同一段,BL-1320):五排都捲回中間、焦點不動;還整顆看得到、或使用者自己捲走的不動。
  *         哪幾項放不下(同一段,`useOverflowIndices`,BL-1315):後來才加或拿掉的項目、沒登記的鄰居(同一排、外面一層)變寬,都當場跟上。
  *         只換間距、每一項的尺寸都不變(同一段,BL-1316):輪播停的位置、捲不捲得動、哪幾項放不下、工具列收起哪幾顆,都當場跟上。
+ *         很多列一起看密度(同一段,BL-1333):一千列整頁只有一個看密度的觀察,全部拿掉就停、再放回來又有;叫的途中重新掛上的不再叫一次、一個出錯不連累後面的。
  *         門檻附近(同一段,BL-1335):分頁 menu / scroll / none × 尾端沒有 / 一直在 / 放不下就不畫、膠囊 menu / scroll,同一個寬不管變窄、變寬、重新掛上都是同一個樣子,停住後不再動。
  *         側欄群組標題(同一段):長的截成一行、滑過出全文,短的不出;可收合與不可收合同一種。
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
@@ -1526,8 +1527,10 @@ import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
+import { ItemContent, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Star } from 'lucide-react'
 import { useOverflowCollapse, useOverflowIndices, useScrollEdges } from '@/design-system/hooks/use-overflow-items'
+import { watchDensity } from '@/design-system/lib/watch-density'
 import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 
@@ -1584,6 +1587,13 @@ function Spaced() {
   const View = SPACED[kind]
   return <div data-layout-space={tier ?? 'md'} style={{ width }}><View key={p.k} {...p} /></div>
 }
+// 有說明又有列尾的列(BL-1333):每一列都看密度
+w.__watchDensity = watchDensity
+function DensityRows() {
+  const [count, setCount] = React.useState(0)
+  w.__rows = (n: number) => flushSync(() => setCount(n))
+  return <>{Array.from({ length: count }, (_, n) => <div key={n} data-density-row="" className="flex items-start"><ItemContent label="任務" description="說明" /><ItemSuffix><i>1</i></ItemSuffix></div>)}</>
+}
 // 「…」鈕自己佔的寬(BL-1327):容器 + 鈕 = 300,鈕 40,每項 100 → 三項剛好放得下。beside = 照檔頭範例放在容器旁邊、nested = 容器外面多包一層、inside = 放在容器裡
 function Beside({ place }: { place: string }) {
   const [names, setNames] = React.useState(NAMES.slice(0, 5))
@@ -1635,6 +1645,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   ...Object.fromEntries(['menu', 'scroll', 'none'].map((mode) => ['edge-tabs-' + mode, () => <Edge view={EDGE_TABS(mode)} ends={Object.keys(ENDS_OF)} />])),
   ...Object.fromEntries(['menu', 'scroll'].map((mode) => ['edge-chips-' + mode, () => <Edge view={EDGE_CHIPS(mode)} ends={['bare']} />])),
   spaced: () => <Spaced />,
+  'density-rows': () => <DensityRows />,
   indices: () => <Indices start={3} />,
   'indices-empty': () => <Indices start={0} />,
   tabs: () => <div style={{ width: 320 }}><Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="scroll">{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>,
@@ -1750,6 +1761,36 @@ const SPACED_ROWS = [
   spacedRow('spaced-indices', '哪幾項放不下', 'listed', gaps(480, 8, 40, 460), GOT),
   spacedRow('spaced-collapse', '收起哪幾顆', 'folded', gaps(480, 8, 40, 460), GOT),
 ]
+// 很多列一起看密度(BL-1333):看密度要看整份文件的屬性,一列各掛一個的話,頁面任何一處改屬性都逐個比對
+const DENSITY_ROW_STEPS = [[1000, 1], [500, 1], [0, 0], [1000, 1]]
+const SHARED_ROWS = [{ id: 'density-shared', group: 'shared', show: 'density-rows', what: '一千列看密度:整頁一個觀察,全部拿掉就停、再放回來又有', run: async ({ page }) => {
+  const got = await page.evaluate((steps) => {
+    const { observe, disconnect } = MutationObserver.prototype, live = new Set()
+    MutationObserver.prototype.observe = function (target, options) { if (target === document.documentElement && options.attributeFilter?.includes('data-density')) live.add(this); return observe.call(this, target, options) }
+    MutationObserver.prototype.disconnect = function () { live.delete(this); return disconnect.call(this) }
+    try { return steps.map(([rows]) => { window.__rows(rows); return [document.querySelectorAll('[data-density-row]').length, live.size] }) }
+    finally { Object.assign(MutationObserver.prototype, { observe, disconnect }) }
+  }, DENSITY_ROW_STEPS)
+  if (got.some(([rows], i) => rows !== DENSITY_ROW_STEPS[i][0])) throw new InstrumentError(`density-shared:列數不對 ${JSON.stringify(got)}`)
+  return [JSON.stringify(got) === JSON.stringify(DENSITY_ROW_STEPS), got.map(([rows, n], i) => `${rows} 列 ${n} 個(應為 ${DENSITY_ROW_STEPS[i][1]})`).join('、')]
+} }, { id: 'density-callbacks', group: 'shared', show: 'density-rows', what: '看密度的人:叫的途中重新掛上只叫一次、停掉的不叫、前一個出錯後面的照樣叫到、錯有丟出來', run: async ({ page }) => {
+  const got = await page.evaluate(async () => {
+    const calls = { again: 0, stopped: 0, last: 0, errors: 0 }, CAP = 50, stops = [], watch = window.__watchDensity
+    const onError = (event) => { calls.errors++; event.preventDefault() }
+    window.addEventListener('error', onError)
+    let stopAgain, stopStopped
+    const again = () => { stopAgain = watch(() => { stopStopped(); if (++calls.again < CAP) { stopAgain(); again() } }) }
+    again()
+    stopStopped = watch(() => { calls.stopped++ })
+    stops.push(watch(() => { throw new Error('density-callbacks') }), watch(() => { calls.last++ }))
+    document.documentElement.setAttribute('data-density', 'md')
+    await new Promise((done) => setTimeout(done, 50))
+    for (const stop of [stopAgain, ...stops]) stop()
+    document.documentElement.removeAttribute('data-density'); window.removeEventListener('error', onError)
+    return calls
+  })
+  return [Object.values(got).join() === '1,0,1,1', `重新掛上 ${got.again} 次、停掉的 ${got.stopped} 次、後面的 ${got.last} 次、丟出 ${got.errors} 個錯(應為 1、0、1、1)`]
+} }]
 // 門檻附近(BL-1335):「⌄」、箭頭、「+」自己佔位,放不放得下的答案會改變自己的前提。一路變窄、一路變寬、那個寬重新掛上,三條路要是同一個樣子;停住之後不再動
 const EDGE_SPAN = 60, EDGE_STEP = 4, EDGE_STILL = 60
 const edgeRow = (show, what, control) => ({ id: show, group: 'edge', show, control, what: `門檻 ±${EDGE_SPAN}px,同一個寬只有一種樣子、停住後 ${EDGE_STILL} 格不再動:${what}`, run: async ({ page }) => {
@@ -1865,6 +1906,7 @@ const MOTION_ROWS = [
   pushRow('push-still-seen', '使用者捲了一點、還整顆看得到,之後才被推出去 → 捲回中間', { wheel: 30, push: 6 }),
   ...EDGE_ROWS,
   ...SPACED_ROWS,
+  ...SHARED_ROWS,
   indicesRow('indices-added', '後來加兩項、再拿掉', ['__setCount(5)', '__setCount(3)'], ['', '3,4', '']),
   indicesRow('indices-from-empty', '一開始是空的,資料到了才有五項', ['__setCount(5)'], ['', '3,4'], 'indices-empty'),
   indicesRow('indices-inner', '同一排沒登記的鄰居變寬、再變回來', ["document.querySelector('[data-inner]').style.width = '120px'", "document.querySelector('[data-inner]').style.width = '0'"], ['', '2', '']),
@@ -1922,6 +1964,10 @@ const MOTION_MUTANTS = [
   { id: 'edge-row-unwatched', group: 'edge', what: '外框變寬、捲動區跟著內容寬時沒有人通知', file: ROOM_FILE, red: ['edge-tabs-scroll'], apply: (s) => replaceOnce(s, /watch\?\.observe\(outer\)/, '') },
   { id: 'edge-none-unchecked', group: 'edge', what: 'none 模式換回「放得下」之後不再量一次', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-density-all'], apply: (s) => replaceOnce(s, /if \(!overflowing\) recheck\.current\(\)/, '') },
   noSpacing('collapse-no-spacing', INDICES_FILE, 'spaced-collapse', /watchSpacing\((?=\[container\])/),
+  { id: 'density-each-own', group: 'shared', what: '修前:一列各掛一個', file: 'lib/watch-density.ts', red: ['density-shared', 'density-callbacks'], apply: (s) => replaceOnce(s, /if \(watchers\.size === 0\) \{/, 'if (true) {') },
+  { id: 'density-never-stops', group: 'shared', what: '全部拿掉還留著', file: 'lib/watch-density.ts', red: ['density-shared', 'density-callbacks'], apply: (s) => replaceOnce(s, /observer\?\.disconnect\(\)/, 'void 0') },
+  { id: 'density-live-set', group: 'shared', what: '叫的時候走活的名單,重新掛上的同一輪又被叫', file: 'lib/watch-density.ts', red: ['density-callbacks'], apply: (s) => replaceOnce(s, /\[\.\.\.watchers\]/, 'watchers') },
+  { id: 'density-error-stops-rest', group: 'shared', what: '一個出錯,後面的都收不到', file: 'lib/watch-density.ts', red: ['density-callbacks'], apply: (s) => replaceOnce(s, /catch \(error\) \{ queueMicrotask\(\(\) => \{ throw error \}\) \}/, 'finally {}') },
   { id: 'spacing-ignores-density', group: 'spaced', what: '不看密度', file: 'lib/watch-child-sizes.ts', red: ['spaced-carousel', 'spaced-edges', 'spaced-indices', 'spaced-collapse'], apply: (s) => replaceOnce(s, /watchDensity\((?=\(\) => onMaybe)/, '(() => () => {})(') },
   { id: 'more-counts-itself', group: 'indices', what: '修前:鈕自己佔的寬也算,收不掉', file: INDICES_FILE, red: ['more-beside', 'more-nested', 'more-inside'], apply: (s) => replaceOnce(s, /const fitsWithoutTrigger = shown\.current &&/, 'const fitsWithoutTrigger = false &&') },
   { id: 'more-next-door', group: 'indices', what: '只看緊鄰的外面一層', file: ROOM_FILE, red: ['more-nested'], apply: (s) => replaceOnce(s, /el = el\.parentElement\) \{/, 'el = document.body) {') },
