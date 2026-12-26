@@ -30,6 +30,9 @@
 //   G. 鍵盤聚焦時只看得到一圈框(2026-12-25):框圖層跟 Viewport 同一個位置、同一個大小 —— ScrollArea 沒有內距、有內距(class / 行內)、有貼底線、
 //      內容有底色、使用端寫 `[&>*]:p-*`、`[&_span]:p-*` 都一樣。Viewport 自己的框就是 0.1.0-beta.167 的那一圈。
 //
+//   H. SurfaceBody(2026-12-26 BL-1126):聚焦、捲到一半時四邊每一點都畫在有定位的列上面 —— 有定位的外殼、沒有定位的外殼、Popover、使用端自己寫了
+//      `after:`;沒有焦點時不多一個元素,聚焦前後版面不動;外面隔著另一個捲動區、使用端把內文縮放時不放框(會畫到標題列上、會看到兩圈)。
+//
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
 //
@@ -41,6 +44,7 @@
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 裡的一個元素,Viewport 有焦點時才放進來,z 1,疊在 z 1 以內的捲動內容上面;不佔 Root 的 `::after`,使用端自己寫的 `after:` 照寫的位置畫;Viewport 自己不 `isolate`,放在捲動區裡的全螢幕層才蓋得過旁邊的面板),內容的 z 值在 1 以內時四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「ScrollArea 本身有內距時,框圖層跟 Viewport 一樣退在內距裡,只看得到一圈」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「內文有焦點時,在 SurfaceBody 前面放一個跟它同位置、同大小的框元素」
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
 // @gate-contract
@@ -53,6 +57,7 @@
 //       --selftest 判定表另三格(被蓋、量不到、一則都沒量)必紅。
 //       (F)對照組 = 框圖層用 Root 的 `::after` 畫的原始碼(0.1.0-beta.168 修前):貼底的色條跑到頂端(離頂端 0px),紅;--selftest 判定表五格必紅。
 //       (G)對照組 = 框圖層直接貼 Root 內緣的原始碼(0.1.0-beta.168 修前):有內距的三格框比 Viewport 大一圈,紅;--selftest 判定表三格必紅。
+//       (H)對照組 = 0.1.0-beta.168 沒有 BodyFocusRing 的原始碼:四種外殼的框都整圈沒畫出,紅;--selftest 判定表四格必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -190,6 +195,27 @@ const ONE_RING_TABLE = [
   ['正確', [{ name: '有內距', d: [0, 0, 0, 0] }], true],
 ]
 
+/**
+ * (H)SurfaceBody 的框元素:`rest` = 沒有焦點時的框元素數、`shown` = 聚焦時畫出來的數、`moved` = 聚焦前後版面有沒有動、`none` = 這一格不該有框
+ * @param {{ name: string, rest?: number, shown?: number, moved?: boolean, none?: boolean }[]} rows
+ */
+export function judgeSurfaceRing(rows) {
+  if (!rows.length) return ['SurfaceBody 的框:一格都沒量到,儀器失效不算通過']
+  return rows.flatMap(({ name, rest, shown, moved, none }) => rest === undefined ? [`SurfaceBody「${name}」:沒量到,儀器失效不算通過`] : [
+    rest > 0 && `SurfaceBody「${name}」:沒有焦點時就有框元素 ${rest} 個(會改到使用端 [&>*]、first: 選到的東西)`,
+    moved && `SurfaceBody「${name}」:聚焦之後版面動了`,
+    shown !== (none ? 0 : 1) && `SurfaceBody「${name}」:聚焦時框元素畫了 ${shown} 個(應 ${none ? 0 : 1})`,
+  ].filter(Boolean))
+}
+const SURFACE_RING_TABLE = [
+  ['修前形狀:沒有框元素', [{ name: 'Popover', rest: 0, shown: 0, moved: false }], false],
+  ['沒有焦點時就多一個元素', [{ name: 'Popover', rest: 1, shown: 1, moved: false }], false],
+  ['聚焦之後版面動了', [{ name: 'Popover', rest: 0, shown: 1, moved: true }], false],
+  ['外面隔著捲動區還畫', [{ name: '隔著捲動區', rest: 0, shown: 1, moved: false, none: true }], false],
+  ['沒量到 = 紅', [{ name: 'Popover' }], false],
+  ['正確', [{ name: 'Popover', rest: 0, shown: 1, moved: false }, { name: '隔著捲動區', rest: 0, shown: 0, moved: false, none: true }], true],
+]
+
 function selftest() {
   let fail = 0
   for (const [name, cases, wantPass] of RING_SELFTEST_TABLE) {
@@ -209,6 +235,12 @@ function selftest() {
     const ok = pass === wantPass
     if (!ok) fail++
     console.log(`${ok ? '✓' : '✗'} selftest(自己的 after:)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
+  for (const [name, rows, wantPass] of SURFACE_RING_TABLE) {
+    const pass = judgeSurfaceRing(rows).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(SurfaceBody 的框)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
   }
   for (const [name, cases, wantPass] of SELFTEST_TABLE) {
     const pass = judge(cases).length === 0
@@ -337,6 +369,28 @@ const ONE_RING = [
 ]
 createRoot(document.getElementById('rings')!).render(<>{ONE_RING.map(([name, { className = '', style }]: any) => <ScrollArea key={name} data-ring-case={name} className={'h-40 ' + className} style={style}>{filled}</ScrollArea>)}</>)`
 const [afterCode, afterCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: AFTER_HARNESS, harnessName: 'own-after.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [AFTER_HARNESS] })])
+const SURFACE_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { SurfaceHeader, SurfaceBody, SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody } from '@/design-system/components/Popover/popover'
+const rows = Array.from({ length: 30 }, (_, i) => <div key={i} className="relative -mx-[var(--layout-space-loose)] h-8 bg-secondary">任務 {i}</div>)
+const body = { id: 'body', tabIndex: 0, role: 'region', 'aria-label': '任務清單' }
+const shell = 'flex h-[280px] w-[360px] flex-col overflow-hidden rounded-lg border border-border bg-surface-raised'
+const Shell = ({ className = '', bodyClass = '', footer = false }) => <div data-shell="" className={shell + ' ' + className}><SurfaceHeader>任務</SurfaceHeader><SurfaceBody {...body} className={bodyClass}>{rows}</SurfaceBody>{footer && <SurfaceFooter>共 30 筆</SurfaceFooter>}</div>
+const CASES: any = {
+  '有定位的外殼,後面接頁尾': <Shell className="relative" footer />,
+  '沒有定位的外殼': <Shell />,
+  'Popover': <Popover defaultOpen><PopoverTrigger asChild><button>開</button></PopoverTrigger><PopoverContent data-shell="" maxHeight={260}><PopoverHeader><PopoverTitle>任務</PopoverTitle></PopoverHeader><PopoverBody {...body}>{rows}</PopoverBody></PopoverContent></Popover>,
+  '使用端自己寫了 after:': <Shell bodyClass="after:block after:h-1 after:bg-error" />,
+  '使用端給了圓角': <Shell bodyClass="rounded-lg" />,
+  '不該有框:使用端縮小內文': <Shell bodyClass="scale-95" />,
+  '不該有框:外面隔著另一個捲動區': <div className="relative w-fit"><div className="h-[200px] overflow-auto"><div className="flex h-[320px] w-[340px] flex-col"><SurfaceHeader>任務</SurfaceHeader><SurfaceBody {...body}>{rows}</SurfaceBody></div></div></div>,
+}
+const w = window as any
+w.__surfaces = Object.keys(CASES).map((name) => ({ name, none: name.startsWith('不該有框') }))
+const root = createRoot(document.getElementById('root')!)
+w.__mount = (name: string) => root.render(<div key={name} style={{ padding: 40 }}>{CASES[name]}</div>)`
+const [surfaceCode, surfaceCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: SURFACE_HARNESS, harnessName: 'surface-ring.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [SURFACE_HARNESS] })])
 await pg.setContent('<!doctype html><html><body><div id="root"></div><div id="rings"></div></body></html>')
 await pg.addStyleTag({ content: afterCss }); await pg.addScriptTag({ content: afterCode })
 await pg.waitForSelector(`[data-bar] > ${VP}[tabindex="0"]`, { timeout: 10000 }).catch(() => {})
@@ -368,9 +422,30 @@ for (const name of await pg.evaluate(() => [...document.querySelectorAll('[data-
   }, [name, VP]))
 }
 console.log(`  一圈框:${JSON.stringify(oneRing)}`)
+// (H)SurfaceBody:每一格單獨掛(Popover 開著會搶焦點),捲到一半再聚焦
+const surfaceRows = []
+await pg.setContent('<!doctype html><html><body><div id="root"></div></body></html>')
+await pg.addStyleTag({ content: surfaceCss + '*{animation-duration:0s!important}' }); await pg.addScriptTag({ content: surfaceCode })
+for (const { name, none } of await pg.evaluate(() => window.__surfaces ?? [])) {
+  await pg.evaluate((n) => window.__mount(n), name)
+  await pg.waitForSelector('#body', { timeout: 10000 }).catch(() => {})
+  await settle()
+  const look = () => pg.evaluate(() => { const b = document.querySelector('#body'); return b && { boxes: [...document.querySelectorAll('[data-slot^="surface-"], [data-shell]')].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join() }).join('|'), rings: [...document.querySelectorAll('[data-surface-ring]')].map((e) => e.getClientRects().length) } })
+  await pg.evaluate(() => { document.activeElement?.blur(); const b = document.querySelector('#body'); if (b) b.scrollTop = 50 })
+  await settle()
+  const rest = await look()
+  if (!rest) { surfaceRows.push({ name }); continue }
+  await pg.keyboard.press('Shift')
+  await pg.evaluate(() => document.querySelector('#body').focus({ preventScroll: true }))
+  await settle()
+  const now = await look()
+  surfaceRows.push({ name, none, rest: rest.rings.length, shown: now.rings.filter(Boolean).length, moved: rest.boxes !== now.boxes })
+  if (!none) ringRows.push({ name: `SurfaceBody「${name}」`, ...await ringEdgeGaps(pg, { selector: '#body', settle }) })
+}
+console.log(`  SurfaceBody 的框:${JSON.stringify(surfaceRows)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing)]
+const bad = [...judge(cases), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows)]
 for (const b of bad) console.log(`✗ ${b}`)
 console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框)`)
 process.exit(bad.length ? 1 : 0)

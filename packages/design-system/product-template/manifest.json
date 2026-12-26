@@ -370,7 +370,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "d97b20411be8f3dc5c3145eb9993ad1c2554d4b87c04a369279461c836ae219a",
+      "sha256": "1fd6e9b51f1d11eb9e06df2a413da6d2d49e7d5e7272f7b3f00567175c7a80d4",
       "mode": "644"
     },
     {
@@ -485,7 +485,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
-      "sha256": "49d74e7ec14fcf05562e0b612e27d3cb83747d83b4ad47586349eb17de8bfb9c",
+      "sha256": "b6f5358817a16facafad8be8ab0cb2ae66a2a5263a38fe96d1686441efb66cd4",
       "mode": "644"
     },
     {
@@ -980,7 +980,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/self_clocked/check_self_clocked.py",
-      "sha256": "d97b20411be8f3dc5c3145eb9993ad1c2554d4b87c04a369279461c836ae219a",
+      "sha256": "1fd6e9b51f1d11eb9e06df2a413da6d2d49e7d5e7272f7b3f00567175c7a80d4",
       "mode": "644"
     },
     {
@@ -1095,7 +1095,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/test_self_clocked_judge.py",
-      "sha256": "49d74e7ec14fcf05562e0b612e27d3cb83747d83b4ad47586349eb17de8bfb9c",
+      "sha256": "b6f5358817a16facafad8be8ab0cb2ae66a2a5263a38fe96d1686441efb66cd4",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "1ab2ccd7a3d478495a3ba0eeaffd7e377525c409eb27a11106ad173088955df5",
+      "sha256": "e81b86264a97a1aa4d7e7cf04a22935626c790084461f10cb1ffc1c8654d8637",
       "mode": "644"
     },
     {
