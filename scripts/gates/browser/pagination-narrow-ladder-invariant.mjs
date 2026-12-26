@@ -44,7 +44,7 @@
  *      量的是位置:把手、座標軸、長條與圖例,切回來的第一格要跟一直看得到的那份相同;圖例、提示框與圖的先後也要一樣(排錯的話圖例會疊在提示框上面)。
  *   P19 同一件事在檔案檢視的圖片上(BL-1387):縮放套件與我們自己都在容器變 0 時搬圖,切回來會滑一段,手動放大過的還會停在錯的地方。
  *   P20 放不下就收起來的東西,畫好之後字型檔才到、字變窄了:工具列只剩圖示的換回字、收進「⋯」的放回來、行事曆的檢視切換、頁籤的尾端插槽、
- *      分頁列的總筆數,都要跟一開始就用這個字的那份一樣。字沒變時不重量:工具列的浮層裡正在打字的游標不能不見,按鈕換過一樣寬的字也一樣。收著的、只剩圖示的沒有尺寸通知,只有「字型載完」叫得到。寬現算:舊的字放不下、窄的字放得下的中間。
+ *      分頁列的總筆數,都要跟一開始就用這個字的那份一樣。不相干的字型不重量(按鈕不重掛);工具列的浮層裡正在打字時不量(按鈕換掉重掛,游標可能不見),關上再補。收著的、只剩圖示的沒有尺寸通知,只有「字型載完」叫得到。寬現算:舊的字放不下、窄的字放得下的中間。
  *
  * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
@@ -599,7 +599,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/compone
 import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 const DAY = new Date(2026, 6, 15)
 const icon = (name) => <Button variant="text" size="sm" iconOnly startIcon={Star} aria-label={name} />
-const HELD = ['工具列的浮層開著', '工具列的浮層開著,按鈕換過一樣寬的字']
+const TYPING = '工具列的浮層裡在打字'
+// 載完的是不相干的字型
+const UNRELATED = ['工具列,不相干的字型', '工具列,換過一樣寬的字再載不相干的字型']
 // 畫好之後按鈕換成同樣幾個字母、另一種順序:寬一樣,沒有尺寸通知
 const Held = ({ rename }) => {
   const [name, setName] = React.useState('Rates Billing')
@@ -614,8 +616,9 @@ const LateItem = () => {
   return <Toolbar aria-label="Tools"><ToolbarItem priority={2} menuItem={<DropdownMenuItem>復原</DropdownMenuItem>}>{icon('復原')}</ToolbarItem>{ready && rates}</Toolbar>
 }
 const CASES = {
-  [HELD[0]]: <Held />,
-  [HELD[1]]: <Held rename />,
+  [TYPING]: <Held />,
+  [UNRELATED[0]]: <Held />,
+  [UNRELATED[1]]: <Held rename />,
   '工具列,只剩圖示': <Toolbar aria-label="Tools">{icon('Undo')}{rates}</Toolbar>,
   '工具列,晚載入的按鈕': <LateItem />,
   '工具列,收進選單': <Toolbar aria-label="Tools">{icon('Undo')}{icon('Redo')}<ToolbarItem priority={1} menuItem={<DropdownMenuItem>Fulfillment rates</DropdownMenuItem>}><Button variant="text" size="sm">Fulfillment rates</Button></ToolbarItem></Toolbar>,
@@ -627,8 +630,9 @@ const CASES = {
 function App() {
   const [shown, setShown] = React.useState(null)
   window.__show = setShown
-  window.__names = Object.keys(CASES).filter((name) => !HELD.includes(name))
-  window.__held = HELD
+  window.__names = Object.keys(CASES).filter((name) => name !== TYPING && !UNRELATED.includes(name))
+  window.__typing = TYPING
+  window.__unrelated = UNRELATED
   return <main id="ready" style={{ minHeight: 1 }}>{shown && <div key={shown.key} data-late style={{ width: shown.width }}>{CASES[shown.name]}</div>}</main>
 }
 createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
@@ -640,7 +644,7 @@ async function measureLateNarrow(page, mutate, widths) {
   const { dispose } = await mountHarness(page, code, '#ready')
   try {
     await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [LATE_NARROW_HARNESS] }) })
-    const { out: rows, blindHeld, held } = await page.evaluate(async ({ data, widths }) => {
+    const { out: rows, blind: unseen, wrong, typing } = await page.evaluate(async ({ data, widths }) => {
       const settle = () => new Promise((done) => { let n = 6; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() })
       let face, key = 0
       const narrow = async (on) => {
@@ -659,12 +663,13 @@ async function measureLateNarrow(page, mutate, widths) {
         return high
       }
       const out = []
+      const between = async (name) => {
+        if (widths) return widths[name]
+        await narrow(false); const wide = await roomFor(name)
+        await narrow(true); return Math.round((wide + await roomFor(name)) / 2)
+      }
       for (const name of window.__names) {
-        let width = widths?.[name]
-        if (!width) {
-          await narrow(false); const wide = await roomFor(name)
-          await narrow(true); width = Math.round((wide + await roomFor(name)) / 2)
-        }
+        const width = await between(name)
         await narrow(true)
         const want = await draw(name, width)
         await narrow(false); const before = await draw(name, width)
@@ -673,31 +678,44 @@ async function measureLateNarrow(page, mutate, widths) {
       }
       await narrow(false)
       // 不相干的字型載完、字沒變:浮層裡正在打字的游標還在,觸發鈕沒有被換掉重掛
-      const held = [], blind = []
-      for (const [i, name] of window.__held.entries()) {
+      const button = () => document.querySelector('[data-late] [aria-haspopup]')
+      const wrong = [], blind = []
+      for (const [i, name] of window.__unrelated.entries()) {
         await draw(name, [60, 600][i])
-        const button = () => document.querySelector('[data-late] [aria-haspopup]'), was = button()
-        was?.click(); await settle(); document.querySelector('[data-held]')?.focus()
-        const typing = () => document.activeElement?.hasAttribute('data-held') ?? false
-        if (!typing() || Boolean(was.getAttribute('aria-label')) !== (i === 0) || (i === 1 && was.textContent !== 'Billing Rates')) { blind.push(name); continue }
+        const was = button()
+        if (Boolean(was.getAttribute('aria-label')) !== (i === 0) || (i === 1 && was.textContent !== 'Billing Rates')) { blind.push(name); continue }
         document.fonts.dispatchEvent(new Event('loadingdone')); await settle()
-        const wrong = [!typing() && '輸入框的游標不見了', button() !== was && '觸發鈕被換掉重掛'].filter(Boolean).join('、')
-        if (wrong) held.push(`${name}(${[60, 600][i]}px):${wrong}`)
+        if (button() !== was) wrong.push(`${name}(${[60, 600][i]}px):按鈕被換掉重掛`)
       }
-      return { out, blindHeld: blind, held }
+      // 正在打字時字型才到:游標不動;關上之後補量,跟一開始就用這個字的一樣,焦點回按鈕
+      const name = window.__typing, width = await between(name)
+      await narrow(true); const want = await draw(name, width)
+      await narrow(false); const before = await draw(name, width)
+      button().click(); await settle(); document.querySelector('[data-held]')?.focus()
+      const typing = () => document.activeElement?.hasAttribute('data-held') ?? false
+      if (before === want || !typing()) blind.push(name)
+      const held = button()
+      await narrow(true); const kept = typing(), same = button() === held
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await settle(); await settle()
+      const bad = [!kept && '輸入框的游標不見了', !same && '打字時按鈕被換掉重掛', look() !== want && `關上之後「${look()}」,應為「${want}」`, document.activeElement !== button() && '焦點沒回按鈕'].filter(Boolean).join('、')
+      if (bad) wrong.push(`${name}(${width}px):${bad}`)
+      await narrow(false)
+      return { out, blind, wrong, typing: { [name]: width } }
     }, { data: wideTestFont(), widths })
     const blind = rows.filter((r) => r.before === r.want)
     if (blind.length) throw new InstrumentError(`P20:${blind.map((r) => `${r.name} ${r.width}px:「${r.before}」→「${r.want}」`).join('、')} —— 換了字也沒有東西放回來,量不到`)
-    if (blindHeld.length) throw new InstrumentError(`P20:${blindHeld.join('、')} —— 浮層沒打開、游標沒放進輸入框,或那一顆的樣子不對,量不到`)
-    return { bad: [...rows.filter((r) => r.after !== r.want).map((r) => `${r.name}(${r.width}px):「${r.after}」,應為「${r.want}」`), ...held], widths: Object.fromEntries(rows.map((r) => [r.name, r.width])) }
+    if (unseen.length) throw new InstrumentError(`P20:${unseen.join('、')} —— 浮層沒打開、游標沒放進輸入框,或那一顆的樣子不對,量不到`)
+    return { bad: [...rows.filter((r) => r.after !== r.want).map((r) => `${r.name}(${r.width}px):「${r.after}」,應為「${r.want}」`), ...wrong], widths: { ...Object.fromEntries(rows.map((r) => [r.name, r.width])), ...typing } }
   } finally { dispose() }
 }
 const LATE_NARROW_HOOK = 'hooks/use-overflow-items.ts'
 const LATE_NARROW = [
-  ['收合沒有聽字型載完(修前)', LATE_NARROW_HOOK, (src) => replaceOnce(src, /onFontsLoaded\(\(\) => \{\n {6}const was = textPx\.current\n/, '((_: () => void) => () => {})(() => {\n      const was = textPx.current\n'), ['工具列,只剩圖示', '工具列,晚載入的按鈕', '工具列,收進選單', '行事曆的檢視切換']],
-  ['重量時照用記著的寬', LATE_NARROW_HOOK, (src) => replaceOnce(src, / {6}formWidths\.current\.clear\(\)\n/, ''), ['工具列,只剩圖示', '工具列,晚載入的按鈕', '行事曆的檢視切換']],
-  ['字沒有變寬變窄也重量', LATE_NARROW_HOOK, (src) => replaceOnce(src, / {6}if \(\[\.\.\.textPx\.current\]\.every\([^\n]+\) return\n/, ''), ['工具列的浮層開著', '工具列的浮層開著,按鈕換過一樣寬的字']],
-  ['換過一樣寬的字也當成變了', LATE_NARROW_HOOK, (src) => replaceOnce(src, /!was\.has\(text\) \|\| /, ''), ['工具列的浮層開著,按鈕換過一樣寬的字']],
+  ['收合沒有聽字型載完(修前)', LATE_NARROW_HOOK, (src) => replaceOnce(src, /onFontsLoaded\(\(\) => \{\n {6}const was = textPx\.current\n/, '((_: () => void) => () => {})(() => {\n      const was = textPx.current\n'), ['工具列,只剩圖示', '工具列,晚載入的按鈕', '工具列,收進選單', '行事曆的檢視切換', '工具列的浮層裡在打字']],
+  ['重量時照用記著的寬', LATE_NARROW_HOOK, (src) => replaceOnce(src, / {6}formWidths\.current\.clear\(\)\n/, ''), ['工具列,只剩圖示', '工具列,晚載入的按鈕', '行事曆的檢視切換', '工具列的浮層裡在打字']],
+  ['在浮層裡打字也馬上重量', LATE_NARROW_HOOK, (src) => replaceOnce(src, / {6}if \(restingFocusOf\([^\n]+\n/, ''), ['工具列的浮層裡在打字']],
+  ['關上浮層之後沒有補量', LATE_NARROW_HOOK, (src) => replaceOnce(src, /return document\.addEventListener\('focusout', refitLater, \{ once: true \}\)/, 'return'), ['工具列的浮層裡在打字']],
+  ['字沒有變寬變窄也重量', LATE_NARROW_HOOK, (src) => replaceOnce(src, / {6}if \(\[\.\.\.textPx\.current\]\.every\([^\n]+\) return\n/, ''), ['工具列,不相干的字型', '工具列,換過一樣寬的字再載不相干的字型']],
+  ['換過一樣寬的字也當成變了', LATE_NARROW_HOOK, (src) => replaceOnce(src, /!was\.has\(text\) \|\| /, ''), ['工具列,換過一樣寬的字再載不相干的字型']],
   ['字的寬只在第一次記', LATE_NARROW_HOOK, (src) => replaceOnce(src, / {4}textPx\.current = readText\(textPx\.current\)\n/, '    if (!textPx.current.size) textPx.current = readText(textPx.current)\n'), ['工具列,晚載入的按鈕']],
   ['頁籤插槽沒有聽字型載完(修前)', 'components/Tabs/tabs-trailing.tsx', (src) => replaceOnce(src, /stops\.push\(onFontsLoaded\(\(\) => \{ tier = ''; sizes\.again\(\) \}\)\)/, ''), ['頁籤的尾端插槽']],
   ['頁籤插槽重量時照用記著的寬', 'components/Tabs/tabs-trailing.tsx', (src) => replaceOnce(src, /tier = ''; sizes\.again/, 'sizes.again'), ['頁籤的尾端插槽']],

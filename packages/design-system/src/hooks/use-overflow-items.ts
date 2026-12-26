@@ -6,6 +6,7 @@ import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { inStep, ownSizes, sharedSizes, type Run } from '@/design-system/lib/in-step'
 import { overflowJudge, overflowRoom } from '@/design-system/lib/overflow-judge'
+import { restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import { watchChildSizes, watchSpacing } from '@/design-system/lib/watch-child-sizes'
 
 /**
@@ -1192,15 +1193,22 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     })
     // 字型檔晚到:收起來的、只剩圖示的那幾顆同樣沒有尺寸通知,記著的寬是備用字型的 → 忘掉重量。
     // 這幾顆的字真的變寬變窄才做:重量要把每一顆換個樣子重掛,打開著的浮層裡正在打字的游標會不見(分段載入的字型,打到新的字就會載一段)
+    // 焦點在從這一列打開的浮層裡(正在打字)→ 先不量,焦點離開那一格之後再補
+    let owed = 0
+    const refit = () => {
+      if (restingFocusOf(document.activeElement, container)?.layers.length) return document.addEventListener('focusout', refitLater, { once: true })
+      formWidths.current.clear()
+      commit(decide(), true)
+    }
+    const refitLater = () => { cancelAnimationFrame(owed); owed = requestAnimationFrame(refit) }
     const stopFonts = onFontsLoaded(() => {
       const was = textPx.current
       textPx.current = readText(new Map())
       // 沒記過的 = 換了字、寬剛好一樣(計數 12 → 13):不算
       if ([...textPx.current].every(([text, px]) => !was.has(text) || was.get(text) === px)) return
-      formWidths.current.clear()
-      commit(decide(), true)
+      refit()
     })
-    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing(); stopFonts() }
+    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing(); stopFonts(); cancelAnimationFrame(owed); document.removeEventListener('focusout', refitLater) }
   }, [axis, commit, decide, readText, registeredElements])
 
   const overflowIndicesOf = React.useCallback(
