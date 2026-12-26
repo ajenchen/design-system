@@ -1834,8 +1834,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                       // 2026-08-11 修偏移:「!bg-primary」 連 hover 也壓死 → 端點 hover 零回饋,違反
                       // date-grid.spec.md「選中日 hover 底色升階」(端點可再點
                       // 重選範圍 = 可取消家族,依 user 原則該有回饋)。補顯式 hover 升階(同 !important,
-                      // hover 變體更特定故 hover 時勝出;ring-0 壓制照舊,date-grid.spec.md「組合狀態(state stacking order)」)。
-                      '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis [&>button]:hover:!ring-0',
+                      // hover 變體更特定故 hover 時勝出;不畫滑過的圈照舊,date-grid.spec.md「組合狀態(state stacking order)」)。
+                      '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis day-no-hover-ring',
                       // 藍底上的鍵盤焦點 = 1px 白線退 3px(同 DateGrid selected;端點不掛 RDP selected,要自己帶)
                       EMPHASIS_FOCUS_RING_CLASSNAME,
                       // track 的 stadium class 只住在 DateGrid(2026-09-23 收斂;先前這裡各抄一份 = 假 SSOT)
@@ -1843,7 +1843,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                     ),
                     rangeEnd: cn(
                       // 2026-08-11:同 rangeStart — 補 hover 升階(date-grid.spec.md「組合狀態(state stacking order)」),鏡像。
-                      '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis [&>button]:hover:!ring-0',
+                      '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis day-no-hover-ring',
                       EMPHASIS_FOCUS_RING_CLASSNAME,
                       RANGE_TRACK_CLASSNAMES.end,
                     ),

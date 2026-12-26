@@ -248,7 +248,7 @@ async function runSuite() {
   // 所以「停留會有框」= 每一個可點的格;disabled 格不算進來,「不是無條件壓制」由下面「沒上膛」對照組證明。
   await blurFocus(); await page.mouse.move(2, 2); await untilSettled(page)
   const armed = await page.evaluate(() => [...document.querySelectorAll('td[data-day]:not([data-outside]):not([data-disabled])')]
-    .map((td) => ({ day: td.getAttribute('data-day'), armed: td.className.includes('hover:!ring-0') })))
+    .map((td) => ({ day: td.getAttribute('data-day'), armed: td.classList.contains('day-no-hover-ring') })))
   const notArmed = armed.filter(({ armed: a }) => !a).map(({ day }) => day)
   ok(armed.length > 0 && notArmed.length === 0, `上膛:每一個可點的格(${armed.length} 格)在任何停留之前就已壓制單格圈(漏掉:${notArmed.join(',') || '無'})`)
   const before = await page.evaluate(() => document.querySelector('[data-day="2026-05-03"]:not([data-outside])')?.hasAttribute('data-disabled'))

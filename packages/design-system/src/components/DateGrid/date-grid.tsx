@@ -86,21 +86,21 @@ export const RANGE_TRACK_CLASSNAMES = Object.freeze({
 
 // 框的顏色與粗細逐字沿用單日 hover 圈(day_button 的 hover:ring-[1.5px] 「hover:ring-primary-hover」):同一套語言,
 // 不新增第二種「暫定」表達(user 2026-09-23 Q2 拍板選實線,不用虛線)。
-// **用 ring(box-shadow)畫、不用 border**:瀏覽器把 border-width 1.5px 在 DPR 1 取整成 1px(閘實測 computed 1px),
+// **用 box-shadow 畫、不用 border**:瀏覽器把 border-width 1.5px 在 DPR 1 取整成 1px(閘實測 computed 1px),
 // box-shadow 不取整 —— 只有這樣才跟 hover 圈同一種筆觸(同色、同粗、同反鋸齒),不是「看起來差不多」。
 const PREVIEW_FRAME = cn(
   "after:content-[''] after:absolute after:inset-y-0 after:pointer-events-none",
   // 停留日的單格圈讓位給框的端點(preview 的四種格都可能是停留日)
-  '[&>button]:hover:!ring-0',
+  'day-no-hover-ring',
 )
 // 端點與單格:整圈內描邊(沿弧線等粗)。端點再把朝區間內側那 2px(外擴接縫區)裁到只剩上下兩條 1.5px 帶,
 // 直邊消失、半圓的缺口就朝向區間(user Q5)。裁切形狀在 date-grid.css;裡面的 2px = 外擴量,1.5px = 筆觸寬 —— 兩個數字都不是獨立的。
-const PREVIEW_STROKE = 'after:ring-inset after:ring-[1.5px] after:ring-primary-hover'
+const PREVIEW_STROKE = 'after:range-outline'
 const CLIP_INNER_RIGHT = 'after:range-clip-start'
 const CLIP_INNER_LEFT = 'after:range-clip-end'
 export const RANGE_PREVIEW_CLASSNAMES = Object.freeze({
   start: cn(PREVIEW_FRAME, PREVIEW_STROKE, 'after:left-0 after:-right-[2px] after:rounded-l-full', CLIP_INNER_RIGHT),
-  // 中段只有上下兩條線:兩個各 1.5px 的 inset 陰影(ring 畫不了單邊)
+  // 中段只有上下兩條線:兩個各 1.5px 的 inset 陰影
   middle: cn(PREVIEW_FRAME, 'after:-inset-x-[2px] after:range-lines'),
   end: cn(PREVIEW_FRAME, PREVIEW_STROKE, 'after:-left-[2px] after:right-0 after:rounded-r-full', CLIP_INNER_LEFT),
   single: cn(PREVIEW_FRAME, PREVIEW_STROKE, 'after:inset-x-0 after:rounded-full'),
@@ -118,7 +118,7 @@ const drawsPreviewEnd = (cell: Element | null) =>
 // preview modifier 上),每次停留都會先閃一圈整圓、再變成半圓(user 2026-09-23:「hover 到日期都會先看到一圈圓形藍色外框,
 // 閃了一下,才會變成半圓」)。壓制不能依賴慢的那一邊 —— 由 consumer 用「這一天停留會不會有框」當 modifier,停留前就掛好;
 // 順序不合的日子(不會有框)與對面那端還空時(沒東西可接)不掛,單格圈照畫。
-export const RANGE_PREVIEW_ARMED_CLASSNAME = '[&>button]:hover:!ring-0'
+export const RANGE_PREVIEW_ARMED_CLASSNAME = 'day-no-hover-ring'
 // 藍底格(選中日 / 區間端點)上的鍵盤焦點:1px 白線退 3px(styles/base.css `focus-ring-inset-emphasis`;
 // focus-canonical「填色元素上的內描邊」,2026-09-23 user 拍板 D)。`[&>button]:focus-visible:` 的特異性高過
 // day_button 自己的 `focus-visible:focus-ring-inset`,藍底格由這條勝出。
@@ -410,12 +410,12 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
   // Selected(single 或 range 端點):button 藍底白字圓
   selected: cn(
     '[&>button]:bg-primary [&>button]:text-on-emphasis',
-    '[&>button]:hover:bg-primary-hover [&>button]:hover:!ring-0',
+    '[&>button]:hover:bg-primary-hover day-no-hover-ring',
     EMPHASIS_FOCUS_RING_CLASSNAME,
   ),
   disabled: cn(
     '[&>button]:bg-disabled [&>button]:text-fg-disabled [&>button]:cursor-not-allowed',
-    '[&>button]:hover:!ring-0 [&>button]:hover:bg-disabled',
+    'day-no-hover-ring [&>button]:hover:bg-disabled',
   ),
   // ── Range track(canonical 2026-05-03 v6,Ant stadium pattern)──
   // v5 用 pseudo 矩形蓋全 cell 修「白色破圖」,但新副作用:button 圓比矩形小,4 個
@@ -439,7 +439,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     '[&>button]:after:!bg-primary',
     // button 透明顯露 track。2026-07-05 對齊 RDP v9 真實行為(deep-audit A.1b):
     // range 中段日同樣掛 selected modifier(useRange rangeIncludesDate 不排除中段)→
-    // 上方 selected 的 `[&>button]:hover:!ring-0` 一併壓制 hover ring(與 selected 一致
+    // 上方 selected 的 `day-no-hover-ring` 一併壓制 hover ring(與 selected 一致
     // 的 hover 抑制),非原註解宣稱的「hover ring 仍顯示」;today bar 亦被 data-selected
     // selector 切 on-emphasis(見 spec「組合狀態」段)。
     '[&>button]:!bg-transparent [&>button]:!text-foreground',

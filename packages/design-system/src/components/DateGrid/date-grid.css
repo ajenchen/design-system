@@ -8,6 +8,11 @@
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - 1.5px), 2px calc(100% - 1.5px), 2px 1.5px, 0 1.5px);
 }
 
+/* 區間預覽框的端點與單格:整圈內描邊,粗細與顏色 = 滑過的圈(day_button 的 「hover:ring-[1.5px]」) */
+@utility range-outline {
+  box-shadow: inset 0 0 0 1.5px var(--primary-hover);
+}
+
 /* 區間預覽框的中段:只有上下兩條線 */
 @utility range-lines {
   box-shadow: inset 0 1.5px 0 0 var(--primary-hover), inset 0 -1.5px 0 0 var(--primary-hover);
@@ -17,5 +22,13 @@
 @utility day-outside {
   &:not([data-selected]) > button:not(:disabled):not([aria-disabled="true"]) {
     color: var(--fg-muted);
+  }
+}
+
+/* 不畫滑過的圈(選中、停用、正要畫預覽框的那幾格)。圈是 box-shadow 畫的(day_button 的 「hover:ring-[1.5px]」),直接不畫;
+   寫成 「ring-0」 會展開成一整串空的陰影組合,樣子相同、樣式檔大得多 */
+@utility day-no-hover-ring {
+  & > button:hover {
+    box-shadow: none !important;
   }
 }
