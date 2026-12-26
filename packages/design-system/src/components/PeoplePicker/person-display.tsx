@@ -16,7 +16,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
-  stackObserveTargets,
+  watchStackRoom,
   type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
@@ -306,7 +306,7 @@ function MultiPersonDisplay({
     let lastAvailable = -1
     const calc = () => {
       // 版面還沒好(story 切換過渡、display:none、圖未載入)→ 0:不量外框開銷、不快取垃圾值,下次回呼再量
-      const availablePx = measureStackAvailablePx(box, chrome)
+      const availablePx = measureStackAvailablePx(box, chrome, value.length, AVATAR_STACK_AVATAR_PX[size])
       // (用 0 去算會鎖進收縮態且不再復原。)
       if (availablePx <= 0) { lastAvailable = -1; return }
       // 寬度沒變就不必再跑分配計算與 setState(觀察對象是儲存格父層,一次欄寬變動會同時
@@ -323,10 +323,8 @@ function MultiPersonDisplay({
       setMeasuredCount(visible)
     }
     calc()
-    // 觀察誰與為什麼不會繞圈,見 `stackObserveTargets`。
-    const ro = new ResizeObserver(calc)
-    for (const target of stackObserveTargets(box)) ro.observe(target)
-    return () => ro.disconnect()
+    // 觀察誰與為什麼不會繞圈,見 `watchStackRoom`。
+    return watchStackRoom(box, calc)
   }, [measured, size, value])
 
   // 握著焦點的那一個卸載了 → 焦點交給接替它的那一個,不掉到 body:頭像被收進「+N」→「+N」(最後一個停點);「+N」不見了 → 這次放回來的第一個

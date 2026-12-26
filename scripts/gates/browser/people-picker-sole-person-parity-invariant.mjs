@@ -345,13 +345,14 @@ const CASES: Record<string, () => React.ReactNode> = {
 }
 // 依內容寬的多人欄位旁邊放各種東西(值與 HUG_BESIDE 對)
 // 會縮的標題用固定寬的盒子、不靠文字撐寬:欄位分到多寬要看標題原本多寬,靠文字的話換一種字型數字就變
-const cutBox = (minWidth: number, width = 560) => <span style={{ width, minWidth, height: 20 }} />
+// 裡面放一塊一樣寬的內容:元件讀標題「原本多寬」時才讀得到(真的標題裡有字)
+const cutBox = (minWidth: number, width = 560) => <span data-title style={{ width, minWidth, height: 20, overflow: 'hidden' }}><i style={{ display: 'block', width, height: 20 }} /></span>
 const hug = (n: number, mode = 'edit') => stack({ width: 'hug', initial: TEAM.slice(0, n), mode })
 const BESIDE: Record<string, () => React.ReactNode> = {
   none: () => null, long: () => cutBox(0), min120: () => cutBox(120), short: () => cutBox(0, 42),
   button: () => <button type="button" style={{ flex: 'none', width: 88 }} aria-label="建立議題" />, two: () => hug(5), titletwo: () => <>{cutBox(0)}{hug(5)}</>,
 }
-w.__beside = (beside: string, mode: string, n: number, width: number) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="hug-167">{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{BESIDE[beside]()}{hug(n, mode)}</>)}</div></TooltipProvider>)) }
+w.__beside = (beside: string, mode: string, n: number, width: number, fresh = true) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="hug-167">{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{BESIDE[beside]()}{hug(n, mode)}</>)}</div></TooltipProvider>)) }
 // 欄位開好之後,裡面才多一個轉圈(或停用才出現的箭頭)。fresh = 整個重新掛上
 const LATE: Record<string, (on: boolean) => any> = {
   'fill loading': (on) => ({ loading: on }), 'fixed loading': (on) => ({ loading: on, width: '100%' }), 'hug loading': (on) => ({ loading: on, width: 'hug' }),
@@ -585,74 +586,83 @@ const HUG_BESIDE = ['none', 'long', 'min120', 'short', 'button', 'two', 'titletw
 const HUG_WIDTHS = [120, 180, 240, 300, 360, 420, 600]
 const HUG_KEYS = HUG_BESIDE.flatMap((beside) => ['edit', 'readonly', 'disabled'].flatMap((mode) => [3, 8].map((n) => `${beside} ${mode} ${n}`)))
 /**
- * 0.1.0-beta.167 的原始碼用同一份量法量到的(2026-12-26;`--root=<167 的原始碼> --source` 這一列是綠的)。每一格 = 整個落在欄位裡的頭像數 / 頭像或「+N」凸出欄位外幾 px(取整數);
+ * 0.1.0-beta.167 的原始碼用同一份量法量到的(2026-12-26;`--root=<167 的原始碼> --source` 這一列是綠的)。每一格 = 完整的頭像數 / 頭像或「+N」超過箭頭左緣(沒有箭頭 = 外框內緣)幾 px / 箭頭超出外框幾 px ~ 標題的寬(取整數)。
+ * BL-1120 前只看有沒有超出外框:被箭頭壓住的那一顆也算完整,看不出 0.1.0-beta.167 靠壓住來多放一顆;
  * 有兩個欄位時兩個都寫,用 + 接。照 HUG_WIDTHS 的順序。
  * 跟字型無關:標題是固定寬的盒子、「+N」量那顆圓;預設、很寬、很窄三種字型量出來每一格相同(2026-12-26)。
  */
 const HUG_167 = {
-  'none edit 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
-  'none edit 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
-  'none readonly 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
-  'none readonly 8': '3/0 5/0 8/0 8/0 8/0 8/0 8/0',
-  'none disabled 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
-  'none disabled 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
-  'long edit 3': '1/27 1/18 2/10 2/1 2/5 2/1 3/0',
-  'long edit 8': '1/27 2/59 3/110 3/94 4/79 5/63 7/15',
-  'long readonly 3': '0/46 1/39 1/33 1/26 2/20 2/13 3/0',
-  'long readonly 8': '1/65 1/93 2/115 3/101 4/86 4/72 6/28',
-  'long disabled 3': '1/43 1/34 1/26 2/17 2/9 2/1 3/0',
-  'long disabled 8': '1/43 1/70 3/110 3/94 4/79 5/63 7/15',
-  'min120 edit 3': '0/39 1/18 2/10 2/1 2/5 2/1 3/0',
-  'min120 edit 8': '0/53 2/69 3/110 3/94 4/79 5/63 7/15',
-  'min120 readonly 3': '0/55 1/39 1/33 1/26 2/20 2/13 3/0',
-  'min120 readonly 8': '0/77 1/95 2/115 3/101 4/86 4/72 6/28',
-  'min120 disabled 3': '0/55 1/34 1/26 2/17 2/9 2/1 3/0',
-  'min120 disabled 8': '0/77 1/73 3/110 3/94 4/79 5/63 7/15',
-  'short edit 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
-  'short edit 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
-  'short readonly 3': '2/2 3/0 3/0 3/0 3/0 3/0 3/0',
-  'short readonly 8': '3/18 5/10 8/0 8/0 8/0 8/0 8/0',
-  'short disabled 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
-  'short disabled 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
-  'button edit 3': '0/39 3/0 3/0 3/0 3/0 3/0 3/0',
-  'button edit 8': '0/53 3/41 5/47 8/0 8/0 8/0 8/0',
-  'button readonly 3': '0/55 3/0 3/0 3/0 3/0 3/0 3/0',
-  'button readonly 8': '0/77 3/63 5/47 8/0 8/0 8/0 8/0',
-  'button disabled 3': '0/55 3/0 3/0 3/0 3/0 3/0 3/0',
-  'button disabled 8': '0/77 3/41 5/47 8/0 8/0 8/0 8/0',
-  'two edit 3': '2/20+2/12 3/27+2/7 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
-  'two edit 8': '2/20+2/12 3/39+3/39 3/27+5/57 4/2+7/22 5/0+8/0 5/0+8/0 5/0+8/0',
-  'two readonly 3': '2/5+1/30 4/19+2/15 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
-  'two readonly 8': '2/9+1/47 3/39+3/61 4/21+5/63 5/0+6/29 5/0+8/0 5/0+8/0 5/0+8/0',
-  'two disabled 3': '2/20+1/28 3/27+2/7 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
-  'two disabled 8': '2/20+1/28 3/39+3/39 3/27+5/57 4/2+7/22 5/0+8/0 5/0+8/0 5/0+8/0',
-  'titletwo edit 3': '0/45+0/33 1/48+1/26 2/37+1/19 3/27+2/12 2/49+2/5 3/38+3/0 4/7+3/0',
-  'titletwo edit 8': '0/45+0/45 1/50+1/72 2/41+3/70 2/32+2/113 2/40+3/99 2/46+4/86 4/18+5/45',
-  'titletwo readonly 3': '0/45+0/50 1/47+0/45 2/36+1/40 3/31+1/34 2/47+1/29 3/36+1/24 4/4+2/8',
-  'titletwo readonly 8': '0/45+0/71 1/49+1/103 2/40+2/130 2/31+2/118 2/43+3/106 3/44+3/93 4/16+5/57',
-  'titletwo disabled 3': '0/45+0/49 1/48+1/42 2/37+1/35 3/27+1/28 2/49+2/21 3/38+2/14 4/7+3/0',
-  'titletwo disabled 8': '0/45+0/49 1/49+1/100 2/41+2/126 2/32+2/113 2/40+3/99 2/46+4/86 4/18+5/45',
+  'none edit 3': '3/0/0 3/0/0 3/0/0 3/0/0 3/0/0 3/0/0 3/0/0',
+  'none edit 8': '2/0/0 4/0/0 8/0/0 8/0/0 8/0/0 8/0/0 8/0/0',
+  'none readonly 3': '3/0/0 3/0/0 3/0/0 3/0/0 3/0/0 3/0/0 3/0/0',
+  'none readonly 8': '3/0/0 5/0/0 8/0/0 8/0/0 8/0/0 8/0/0 8/0/0',
+  'none disabled 3': '3/0/0 3/0/0 3/0/0 3/0/0 3/0/0 3/0/0 3/0/0',
+  'none disabled 8': '2/0/0 4/0/0 8/0/0 8/0/0 8/0/0 8/0/0 8/0/0',
+  'long edit 3': '1/28/23~74 1/19/14~125 1/16/6~177 1/16/0~228 2/10/7~280 2/8/5~332 2/4/0~486',
+  'long edit 8': '1/28/15~74 2/60/41~110 2/111/114~151 3/95/98~195 4/80/83~240 5/64/67~284 7/16/19~416',
+  'long readonly 3': '0/47/0~77 1/40/0~130 1/34/0~184 1/27/0~237 2/21/0~291 2/14/0~344 3/0/0~505',
+  'long readonly 8': '1/66/0~74 1/94/0~118 2/116/0~156 3/102/0~202 4/87/0~247 4/73/0~293 6/29/0~429',
+  'long disabled 3': '0/60/0~74 0/60/0~125 0/55/0~177 0/46/0~228 1/38/0~280 1/30/0~332 2/4/0~486',
+  'long disabled 8': '0/60/0~74 0/99/0~117 1/139/0~151 2/123/0~195 3/108/0~240 3/92/0~284 6/44/0~416',
+  'min120 edit 3': '0/40/35~120 1/19/14~125 1/16/6~177 1/16/0~228 2/10/7~280 2/8/5~332 2/4/0~486',
+  'min120 edit 8': '0/54/35~120 2/70/51~120 2/111/114~151 3/95/98~195 4/80/83~240 5/64/67~284 7/16/19~416',
+  'min120 readonly 3': '0/56/0~120 1/40/0~130 1/34/0~184 1/27/0~237 2/21/0~291 2/14/0~344 3/0/0~505',
+  'min120 readonly 8': '0/78/0~120 1/96/0~120 2/116/0~156 3/102/0~202 4/87/0~247 4/73/0~293 6/29/0~429',
+  'min120 disabled 3': '0/60/11~120 0/60/0~125 0/55/0~177 0/46/0~228 1/38/0~280 1/30/0~332 2/4/0~486',
+  'min120 disabled 8': '0/82/11~120 0/102/0~120 1/139/0~151 2/123/0~195 3/108/0~240 3/92/0~284 6/44/0~416',
+  'short edit 3': '2/8/0~27 3/0/0~42 3/0/0~42 3/0/0~42 3/0/0~42 3/0/0~42 3/0/0~42',
+  'short edit 8': '1/25/0~27 4/16/0~34 7/8/0~35 8/0/0~42 8/0/0~42 8/0/0~42 8/0/0~42',
+  'short readonly 3': '2/3/0~33 3/0/0~42 3/0/0~42 3/0/0~42 3/0/0~42 3/0/0~42 3/0/0~42',
+  'short readonly 8': '3/19/0~27 5/11/0~35 8/0/0~39 8/0/0~42 8/0/0~42 8/0/0~42 8/0/0~42',
+  'short disabled 3': '1/25/0~27 3/0/0~42 3/0/0~42 3/0/0~42 3/0/0~42 3/0/0~42 3/0/0~42',
+  'short disabled 8': '1/25/0~27 4/16/0~34 6/23/0~35 8/0/0~42 8/0/0~42 8/0/0~42 8/0/0~42',
+  'button edit 3': '0/40/35 2/8/1 3/0/0 3/0/0 3/0/0 3/0/0 3/0/0',
+  'button edit 8': '0/54/35 3/42/23 5/48/51 7/8/0 8/0/0 8/0/0 8/0/0',
+  'button readonly 3': '0/56/0 3/0/0 3/0/0 3/0/0 3/0/0 3/0/0 3/0/0',
+  'button readonly 8': '0/78/0 3/64/0 5/48/0 8/0/0 8/0/0 8/0/0 8/0/0',
+  'button disabled 3': '0/60/11 1/26/0 3/0/0 3/0/0 3/0/0 3/0/0 3/0/0',
+  'button disabled 8': '0/82/11 1/70/0 4/76/0 7/16/0 8/0/0 8/0/0 8/0/0',
+  'two edit 3': '1/30/2+1/16/8 3/28/31+2/8/11 4/8/0+2/11/0 5/0/0+3/0/0 5/0/0+3/0/0 5/0/0+3/0/0 5/0/0+3/0/0',
+  'two edit 8': '1/30/2+1/28/0 3/40/43+3/40/21 3/28/31+5/58/61 4/8/6+7/23/26 4/7/0+7/8/0 5/0/0+8/0/0 5/0/0+8/0/0',
+  'two readonly 3': '1/28/0+1/31/0 4/20/23+2/16/0 4/8/0+3/0/0 5/0/0+3/0/0 5/0/0+3/0/0 5/0/0+3/0/0 5/0/0+3/0/0',
+  'two readonly 8': '1/28/0+1/48/0 3/40/43+3/62/0 4/22/25+5/64/0 4/8/0+6/30/0 5/0/0+8/0/0 5/0/0+8/0/0 5/0/0+8/0/0',
+  'two disabled 3': '1/30/2+0/57/0 3/28/31+1/36/0 4/8/0+2/11/0 5/0/0+3/0/0 5/0/0+3/0/0 5/0/0+3/0/0 5/0/0+3/0/0',
+  'two disabled 8': '1/30/2+0/57/0 3/40/43+1/68/0 3/28/31+4/86/0 4/8/6+5/51/0 4/7/0+7/15/0 5/0/0+8/0/0 5/0/0+8/0/0',
+  'titletwo edit 3': '0/46/27+0/34/29~38 1/49/44+1/27/22~80 2/38/33+1/20/15~122 3/28/23+1/16/8~165 2/50/53+1/16/1~208 3/39/42+2/15/0~250 4/8/11+2/8/0~378',
+  'titletwo edit 8': '0/46/27+0/46/27~37 1/51/46+1/73/54~72 2/42/37+2/71/66~107 2/33/28+2/114/117~145 2/41/40+3/100/103~182 2/47/50+4/87/90~220 4/19/22+5/46/49~332',
+  'titletwo readonly 3': '0/46/27+0/51/0~39 1/48/43+0/46/0~82 2/37/32+1/41/0~126 2/32/28+1/35/0~170 2/48/51+1/30/0~214 3/37/40+1/25/0~258 4/8/8+2/9/0~390',
+  'titletwo readonly 8': '0/46/27+0/72/0~38 1/50/45+1/104/0~76 2/41/36+2/131/0~110 2/32/27+2/119/0~149 2/44/45+3/107/0~187 2/45/48+3/94/0~226 4/17/20+5/58/0~341',
+  'titletwo disabled 3': '0/46/27+0/60/5~38 1/49/44+0/60/0~80 2/38/33+0/60/0~122 3/28/23+0/57/0~165 2/50/53+0/50/0~208 3/39/42+1/43/0~250 4/8/11+2/22/0~378',
+  'titletwo disabled 8': '0/46/27+0/60/5~38 1/50/45+0/126/0~73 2/42/37+0/155/0~107 2/33/28+1/142/0~145 2/41/40+2/128/0~182 2/47/50+2/115/0~220 4/19/22+4/74/0~332',
 }
 /**
  * `--react19-strict`(React 19 開發版 + StrictMode)時,0.1.0-beta.167 自己量出來就不一樣的格,整列換成它在那個模式下的值:strict 只跟 strict 比。
  * 錄法同上再加 `--react19-strict`(2026-12-26,294 格全倒出來、連錄 3 次相同);跟一般模式不同的只有 120px 的 3 格,1 格凸得多、2 格凸得少,沒列的都相同。
  */
 const HUG_167_STRICT = {
-  'long edit 8': '1/38 2/59 3/110 3/94 4/79 5/63 7/15',
-  'two edit 3': '2/9+2/9 3/27+2/7 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
-  'two edit 8': '2/9+2/9 3/39+3/39 3/27+5/57 4/2+7/22 5/0+8/0 5/0+8/0 5/0+8/0',
+  'long edit 8': '1/39/20~71 2/60/41~110 2/111/114~151 3/95/98~195 4/80/83~240 5/64/67~284 7/16/19~416',
+  'two edit 3': '1/28/0+1/16/5 3/28/31+2/8/11 4/8/0+2/11/0 5/0/0+3/0/0 5/0/0+3/0/0 5/0/0+3/0/0 5/0/0+3/0/0',
+  'two edit 8': '1/28/0+1/28/0 3/40/43+3/40/21 3/28/31+5/58/61 4/8/6+7/23/26 4/7/0+7/8/0 5/0/0+8/0/0 5/0/0+8/0/0',
 }
 const HUG_BASELINE = REACT19_STRICT ? { ...HUG_167, ...HUG_167_STRICT } : HUG_167
 /** 兩邊都取整數再比,各差半個像素就會差 1 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容許多 1px」
 const HUG_OUT_TOL_PX = 1
+/** 開好之後才變的 [從, 到]:每一格 = 旁邊的東西、模式、人數、整排的寬。編輯態 200px 還有 2 格差幾 px(外框開銷是第一次量的,BL-1312),解掉後補回來 */
+const HUG_LATER = ['long', 'two', 'titletwo'].flatMap((beside) => ['edit', 'readonly', 'disabled'].flatMap((mode) => (mode === 'edit' ? [300, 420] : [200, 300, 420]).flatMap((w) => [
+  [[beside, mode, 8, 640], [beside, mode, 8, w]], [[beside, mode, 8, 120], [beside, mode, 8, w]], [[beside, mode, 3, 640], [beside, mode, 3, w]],
+  ...(beside === 'long' ? [[['short', mode, 8, w], [beside, mode, 8, w]], [[beside, mode, 8, w], ['short', mode, 8, w]]] : []),
+])))
 const measureHugBeside = (page) => page.evaluate(async ([keys, widths]) => {
   const frame = () => new Promise((next) => requestAnimationFrame(next)), rect = (e) => e.getBoundingClientRect()
   const visible = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
   const read = () => [...document.querySelectorAll('[data-t="box"] > [data-field-mode]')].map((f) => {
     const avatars = [...f.querySelectorAll('[data-avatar-size]')].filter(visible), plus = [...f.querySelectorAll('*')].filter((e) => !e.children.length && /^\+\d+$/.test(e.textContent.trim()) && visible(e))
-    const edge = rect(f).right, out = Math.max(0, ...[...avatars, ...plus.map((e) => e.closest('[data-overflow-indicator]') ?? e)].map((e) => rect(e).right - edge)) // 「+N」量那顆圓,不量字
-    return { whole: avatars.filter((e) => rect(e).right <= edge + 0.5).length, out: Math.round(out), total: avatars.length + Number(plus[0]?.textContent.trim().slice(1) ?? 0) }
+    // 頭像只能畫到箭頭左緣;沒有箭頭 = 外框內緣。箭頭自己被推出外框時,看外框
+    const arrow = [...f.querySelectorAll('svg')].filter(visible).map(rect).sort((m, n) => n.right - m.right)[0]
+    const edge = Math.min(rect(f).right - 1, arrow && arrow.left > rect(f).left + 20 ? arrow.left : Infinity)
+    const out = Math.max(0, ...[...avatars, ...plus.map((e) => e.closest('[data-overflow-indicator]') ?? e)].map((e) => rect(e).right - edge)) // 「+N」量那顆圓,不量字
+    return { whole: avatars.filter((e) => rect(e).right <= edge + 0.6).length, out: Math.round(out), pushed: Math.round(Math.max(0, arrow ? arrow.right - rect(f).right : 0)), total: avatars.length + Number(plus[0]?.textContent.trim().slice(1) ?? 0) }
   })
   const cells = {}, moving = [], miscounted = []
   for (const key of keys) {
@@ -663,7 +673,8 @@ const measureHugBeside = (page) => page.evaluate(async ([keys, widths]) => {
       const first = JSON.stringify(read()); await frame(); const now = read()
       if (JSON.stringify(now) !== first) moving.push(`${key} ${width}px`)
       if (now.length === 0 || now.at(-1).total !== Number(n)) miscounted.push(`${key} ${width}px(${now.at(-1)?.total ?? '沒有欄位'})`)
-      cells[key].push(now.map((f) => `${f.whole}/${f.out}`).join('+'))
+      const title = document.querySelector('[data-t="box"] > [data-title]')
+      cells[key].push(now.map((f) => `${f.whole}/${f.out}/${f.pushed}`).join('+') + (title ? `~${Math.round(rect(title).width)}` : ''))
     }
   }
   window.__show('hug-167'); await frame()
@@ -774,13 +785,42 @@ const SOURCE_ROWS = [
     const { cells, moving, miscounted } = await measureHugBeside(page)
     const missing = HUG_KEYS.filter((key) => HUG_BASELINE[key]?.split(' ').length !== HUG_WIDTHS.length)
     if (missing.length) throw new InstrumentError(`hug-not-worse-than-167:沒有基準(${missing.slice(0, 3).join('、')})`)
-    const parse = (cell) => cell.split('+').map((f) => f.split('/').map(Number))
+    const parse = (cell) => { const [fields, title] = cell.split('~'); return { fields: fields.split('+').map((f) => f.split('/').map(Number)), title: title ? Number(title) : null } }
     const worse = HUG_KEYS.flatMap((key) => HUG_BASELINE[key].split(' ').flatMap((was, i) => {
-      const before = parse(was), now = parse(cells[key][i])
-      return now.length === before.length && now.every(([whole, out], k) => whole >= before[k][0] && out <= before[k][1] + HUG_OUT_TOL_PX) ? [] : [`${key} ${HUG_WIDTHS[i]}px 原本 ${was}、現在 ${cells[key][i]}`]
+      const before = parse(was), now = parse(cells[key][i]), tol = HUG_OUT_TOL_PX
+      const lost = (cell) => cell.fields.reduce((sum, [, out, pushed]) => sum + out + pushed, 0) // 被切、壓到箭頭、箭頭被推出外框,一共多寬
+      const clean = (cell) => cell.fields.every(([, out, pushed]) => out <= tol && pushed <= tol)
+      const floor = key.startsWith('min120') ? 120 : TITLE_FLOOR // 自己寫了下限的照它
+      const why = []
+      if (now.fields.length !== before.fields.length) return [`${key} ${HUG_WIDTHS[i]}px 欄位數不同`]
+      now.fields.forEach(([whole, out, pushed], k) => {
+        // 原本就被切或壓到箭頭的那一排,換成放得下的顆數不算少
+        if (clean(before) && whole < before.fields[k][0]) why.push('頭像變少')
+        if (out > before.fields[k][1] + tol) why.push('被切或壓到箭頭')
+        if (pushed > before.fields[k][2] + tol) why.push('箭頭被推出外框')
+      })
+      // 標題的下限沒寫 = 160,原本更窄的照原本。唯一例外:原本那一排被切了,標題讓出的寬不超過補足那一段
+      if (now.title !== null && now.title < Math.min(floor, before.title) - tol
+        && !(before.title < floor && !clean(before) && clean(now) && before.title - now.title <= lost(before) + tol)) why.push('標題窄於下限')
+      return why.length ? [`${key} ${HUG_WIDTHS[i]}px ${[...new Set(why)].join('、')}:原本 ${was}、現在 ${cells[key][i]}`] : []
     }))
     const say = (list, what) => (list.length ? `${what} ${list.length} 格:${list.slice(0, 4).join(';')}` : '')
     return [!worse.length && !moving.length && !miscounted.length, [say(worse, '比 167 差'), say(moving, '在跳'), say(miscounted, '「+N」對不上')].filter(Boolean).join('。') || '沒有一格比 167 差']
+  } },
+  { id: 'hug-later', group: 'hug', show: 'hug-167', what: '同上,開好之後才變(整排變寬、變窄,標題變長、變短):跟一開始就那樣相同(BL-1120)', run: async ({ page }) => {
+    const { bad, cells } = await page.evaluate(async (steps) => {
+      const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }
+      const look = () => [...document.querySelectorAll('[data-t="box"] > *')].map((e) => `${Math.round(e.getBoundingClientRect().width)}px${e.matches('[data-field-mode]') ? `「${[...e.querySelectorAll('[data-avatar-size]')].filter((a) => a.getClientRects().length > 0 && getComputedStyle(a).visibility === 'visible').length} 顆 ${e.innerText.replace(/\s+/g, ' ').trim()}」` : ''}`).join(' ')
+      const bad = []
+      for (const [from, to] of steps) {
+        window.__beside(...to); await settle(); const want = look()
+        window.__beside(...from); await settle(); window.__beside(...to, false); await settle(); const got = look()
+        if (got !== want) bad.push(`${from.join(' ')} → ${to.join(' ')}:${got},一開始就這樣是 ${want}`)
+      }
+      window.__show('hug-167'); await settle()
+      return { bad, cells: steps.length }
+    }, HUG_LATER)
+    return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都相同`]
   } },
   gapRow('gap-avatars', 'gap-avatars', '滑過第一顆:× 跟右邊那顆頭像之間也有縫(三種尺寸)', 0, hoverOwn),
   gapRow('gap-focus', 'gap-avatars', '鍵盤焦點停在第一顆的 ×:同上', 0, focusRemove),
@@ -888,6 +928,14 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /stackObserveTargets\(cachedTagArea \?\? root\)/, 'stackObserveTargets(root)') },
   { id: 'late-chrome-once', group: 'late', what: '依內容寬的外框開銷量一次就不管後來多了什麼(修前)', file: OVERFLOW, red: ['late-hug'],
     apply: (s) => replaceOnce(s, / - \(beside - \(cache\.besidePx \?\? beside\)\)/, '') },
+  { id: 'count-ignores-room', group: 'hug', what: '畫幾顆只看容器、不看欄位分到多寬(修前):頭像被切', file: OVERFLOW, red: ['hug-not-worse-than-167'],
+    apply: (s) => replaceOnce(s, /return Math\.min\(roomy, Math\.max\(1, better \?.*\)\)/, 'return roomy') },
+  { id: 'room-over-arrow', group: 'hug', what: '可以畫到外框右緣,壓在箭頭上', file: OVERFLOW, red: ['hug-not-worse-than-167'],
+    apply: (s) => replaceOnce(s, /next \? next\.getBoundingClientRect\(\)\.left : /, '') },
+  { id: 'title-no-floor', group: 'hug', what: '標題沒有下限,一路讓給頭像', file: HUG_ROOM, red: ['hug-not-worse-than-167'],
+    apply: (s) => replaceOnce(s, /TITLE_FLOOR_PX = 160/, 'TITLE_FLOOR_PX = 0') },
+  { id: 'fold-one-short', group: 'hug', what: '該收的少收一顆', file: OVERFLOW, red: ['hug-not-worse-than-167'],
+    apply: (s) => replaceOnce(s, /return Math\.max\(0, slots - 1\)/, 'return slots') },
   { id: 'beside-deducted', group: 'hug', what: '依內容寬時扣掉旁邊的東西現在的寬(少畫一顆、標題就長進來,下一次扣更多,收到只剩「+N」;兩個並排時一直在跳)', file: OVERFLOW, red: ['hug-not-worse-than-167', 'hug-pair-still'],
     apply: (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - cache/, 'layoutContentInlineSize(container) - Array.from(container.children).reduce((taken, el) => (el === wrapper ? taken : taken + layoutBorderBox(el).width + (parseFloat(getComputedStyle(container).columnGap) || 0)), 0) - cache') },
 ]

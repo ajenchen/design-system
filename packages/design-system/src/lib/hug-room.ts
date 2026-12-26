@@ -15,10 +15,21 @@ import { layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/la
 // 標題沒寫下限時留多寬:action-bar.spec.md「搜尋框 / 標題」
 const TITLE_FLOOR_PX = 160
 
-const inRow = (el: HTMLElement | null): boolean => {
+/** 橫排的 flex 容器 */
+export const inRow = (el: HTMLElement | null): boolean => {
   if (!el) return false
   const cs = getComputedStyle(el)
   return cs.display.endsWith('flex') && !cs.flexDirection.startsWith('column')
+}
+
+/** 一排包在另一排裡,而且自己多寬由內容決定:量不到可靠的寬 */
+export const isNestedRow = (row: HTMLElement): boolean => inRow(row.parentElement) && getComputedStyle(row).flexGrow === '0'
+
+/** 旁邊那個東西最少留多寬。`hard` = 它縮到底的寬 */
+export const besideFloorPx = (el: HTMLElement, hard: number): number => {
+  const cs = getComputedStyle(el)
+  // 短標題留它自己的寬。讓它少 1px 以內:看不出來,差這一點就多收一個不值得(0.1.0-beta.167 也是這樣分)
+  return cs.flexShrink === '0' || parseFloat(cs.minWidth) > 0 ? hard : Math.max(hard, Math.min(TITLE_FLOOR_PX, el.scrollWidth - 1))
 }
 
 /**
@@ -27,7 +38,7 @@ const inRow = (el: HTMLElement | null): boolean => {
  */
 export function besideHugField(frame: HTMLElement): HTMLElement[] | null {
   const row = frame.parentElement
-  if (!row || !frame.classList.contains('w-fit') || !inRow(row) || (inRow(row.parentElement) && getComputedStyle(row).flexGrow === '0')) return null
+  if (!row || !frame.classList.contains('w-fit') || !inRow(row) || isNestedRow(row)) return null
   const beside = (Array.from(row.children) as HTMLElement[]).filter((el) => el !== frame && el.getClientRects().length > 0 && getComputedStyle(el).position !== 'absolute')
   return beside.length === 0 || beside.some((el) => el.matches('.w-fit[data-field-mode]')) ? null : beside
 }
@@ -50,12 +61,7 @@ export function takeHugRoom(frame: HTMLElement, least: () => number): boolean {
   const was = frame.style.cssText
   frame.style.cssText += ';flex:none;max-width:none;min-width:0;width:fit-content'
   const min = least()
-  const room = beside.reduce((left, el) => {
-    const cs = getComputedStyle(el)
-    const floor = layoutBorderBox(el).width
-    // 短標題留它自己的寬。讓它少 1px 以內:看不出來,差這一點就多收一個不值得(0.1.0-beta.167 也是這樣分)
-    return left - (cs.flexShrink === '0' || parseFloat(cs.minWidth) > 0 ? floor : Math.max(floor, Math.min(TITLE_FLOOR_PX, el.scrollWidth - 1)))
-  }, layoutContentInlineSize(row) - (parseFloat(getComputedStyle(row).columnGap) || 0) * beside.length)
+  const room = beside.reduce((left, el) => left - besideFloorPx(el, layoutBorderBox(el).width), layoutContentInlineSize(row) - (parseFloat(getComputedStyle(row).columnGap) || 0) * beside.length)
   frame.style.cssText = was
   if (room < min) return false
   frame.style.flexShrink = '0'

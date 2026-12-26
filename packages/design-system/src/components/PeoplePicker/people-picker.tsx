@@ -16,7 +16,7 @@ import { PersonDisplay, MultiPersonDisplay, PersonAvatarTag, buildPersonProfileC
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
-  stackObserveTargets,
+  watchStackRoom,
   type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
@@ -310,7 +310,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // 這一格的內容寬扣掉它自己的 padding(單行 Tag 列帶焦點框留位內距,combobox.tsx `tagRowFocusRoomClass`)。
       // 欄位內搜尋框(`searchIn='trigger'`)的位先扣掉:頭像不擠到搜尋框身上,打的字看得見(與 Combobox 的 DOM 量測同一支量尺,
       // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變
-      const slotW = tagArea ? measureStackAvailablePx(tagArea, chrome) : (trigger?.clientWidth ?? 0)
+      const slotW = tagArea ? measureStackAvailablePx(tagArea, chrome, selectedKeys.length, AVATAR_STACK_AVATAR_PX[size]) : (trigger?.clientWidth ?? 0)
       if (slotW <= 0) return
       // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小
       const mirror = findInlineSearchMirror(tagArea)
@@ -323,14 +323,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       setStackVisibleCount(visible)
     }
     calc()
-    const ro = new ResizeObserver(calc)
-    ro.observe(root)
-    // 外框不變、裡面的分配變了(多一個轉圈),與依內容寬時容器變寬,看外框都收不到 → 另外看頭像那一格與容器
-    for (const el of stackObserveTargets(cachedTagArea ?? root)) ro.observe(el)
-    // 欄位內搜尋框的量尺:打字變寬就重算(外框尺寸不變,只觀察外框收不到)
-    const mirror = findInlineSearchMirror(root)
-    if (mirror) ro.observe(mirror)
-    return () => ro.disconnect()
+    // 外框、頭像那一格、同排的東西都看(`watchStackRoom`);欄位內搜尋框的量尺打字變寬也重算(外框尺寸不變,只觀察外框收不到)
+    return watchStackRoom(cachedTagArea ?? root, calc, root, findInlineSearchMirror(root))
   }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn])
   // Merge ref:forward to parent + capture for ResizeObserver
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)
