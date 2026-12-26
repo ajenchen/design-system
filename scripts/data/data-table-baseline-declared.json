@@ -2226,6 +2226,38 @@
       "seenOn": "ci",
       "change": "0.1.0-beta.168 BL-1365 四種浮層共用的進出場寫法只留一份",
       "reason": "提示改用四種浮層共用的那一份(lib/anchored-geometry.ts),同樣四個 class、只有前後順序不同,畫面一樣。CI 的字比較寬,品名被截斷才跳出提示,本機看不到。比之前先換回基準的順序,只認提示那一種;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "aria-pressed:bg-primary-subtle(?= aria-pressed:text-primary )",
+      "replacement": "data-[state=on]:bg-primary-subtle data-[state=on]:text-primary data-[state=on]:border-transparent data-[state=on]:hover:bg-primary-subtle data-[state=on]:hover:border-transparent data-[state=on]:hover:text-primary-hover data-[state=on]:active:bg-primary-subtle data-[state=on]:active:border-transparent data-[state=on]:active:text-primary-active data-[state=on]:disabled:bg-disabled data-[state=on]:disabled:text-fg-disabled data-[state=on]:disabled:border-transparent data-[state=on]:disabled:hover:bg-disabled data-[state=on]:disabled:hover:text-fg-disabled data-[state=on]:disabled:hover:border-transparent data-[state=on]:disabled:active:bg-disabled data-[state=on]:disabled:active:text-fg-disabled data-[state=on]:disabled:active:border-transparent aria-pressed:bg-primary-subtle",
+      "seenIn": "stories|design-system-components-datatable-展示--row-actions",
+      "change": "0.1.0-beta.168 BL-1365 按鈕「按下」的樣式只寫一套",
+      "reason": "按下的樣子原本認 data-state=on 與認 aria-pressed 各寫一套、逐條相同,現在只留後一套(button.tsx)。比之前把拿掉的那一套補回原來的位置;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "aria-pressed:aria-disabled:hover:text-primary(?= )",
+      "replacement": "data-[state=on]:aria-disabled:hover:text-primary data-[state=on]:aria-disabled:active:text-primary aria-pressed:aria-disabled:hover:text-primary",
+      "seenIn": "stories|design-system-components-datatable-展示--row-actions",
+      "change": "0.1.0-beta.168 BL-1365 按鈕「按下」的樣式只寫一套",
+      "reason": "同上,按下又標停用的那兩個 class(忙碌的按鈕沒有這兩個,所以分開一條)。幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "data-\\[state=checked\\]:bg-primary data-\\[state=checked\\]:text-on-emphasis data-\\[state=checked\\]:border-primary data-\\[state=indeterminate\\]:bg-primary data-\\[state=indeterminate\\]:text-on-emphasis data-\\[state=indeterminate\\]:border-primary data-\\[readonly=true\\]:enabled:data-\\[state=checked\\]:hover:bg-primary data-\\[readonly=true\\]:enabled:data-\\[state=indeterminate\\]:hover:bg-primary disabled:cursor-not-allowed disabled:bg-disabled disabled:border-transparent disabled:data-\\[state=checked\\]:bg-disabled disabled:data-\\[state=checked\\]:text-fg-disabled disabled:data-\\[state=checked\\]:border-transparent disabled:data-\\[state=indeterminate\\]:bg-disabled disabled:data-\\[state=indeterminate\\]:text-fg-disabled disabled:data-\\[state=indeterminate\\]:border-transparent hover:border-border-hover data-\\[state=checked\\]:hover:bg-primary-hover data-\\[state=checked\\]:hover:border-primary-hover data-\\[state=indeterminate\\]:hover:bg-primary-hover data-\\[state=indeterminate\\]:hover:border-primary-hover disabled:hover:border-transparent data-\\[readonly=true\\]:pointer-events-none data-\\[readonly=true\\]:cursor-default data-\\[readonly=true\\]:enabled:data-\\[state=unchecked\\]:hover:border-border data-\\[readonly=true\\]:enabled:data-\\[state=checked\\]:hover:border-primary",
+      "replacement": "hover:border-border-hover data-[state=checked]:bg-primary data-[state=checked]:text-on-emphasis data-[state=checked]:border-primary data-[state=checked]:hover:bg-primary-hover data-[state=checked]:hover:border-primary-hover data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-on-emphasis data-[state=indeterminate]:border-primary data-[state=indeterminate]:hover:bg-primary-hover data-[state=indeterminate]:hover:border-primary-hover disabled:cursor-not-allowed disabled:bg-disabled disabled:border-transparent disabled:hover:border-transparent disabled:data-[state=checked]:bg-disabled disabled:data-[state=checked]:text-fg-disabled disabled:data-[state=checked]:border-transparent disabled:data-[state=indeterminate]:bg-disabled disabled:data-[state=indeterminate]:text-fg-disabled disabled:data-[state=indeterminate]:border-transparent data-[readonly=true]:pointer-events-none data-[readonly=true]:cursor-default data-[readonly=true]:enabled:data-[state=unchecked]:hover:border-border data-[readonly=true]:enabled:data-[state=checked]:hover:bg-primary data-[readonly=true]:enabled:data-[state=checked]:hover:border-primary data-[readonly=true]:enabled:data-[state=indeterminate]:hover:bg-primary",
+      "seenIn": "matrix|md|fixed|nested+select",
+      "change": "0.1.0-beta.168 BL-1365 勾選框滑過與唯讀的樣式搬到真的勾選框",
+      "reason": "滑過與唯讀那幾個 class 從共用的框搬到 checkbox.tsx,真的勾選框 class 一個不少、只有前後順序不同。比之前先換回基準的順序;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "data-\\[state=checked\\]:bg-primary data-\\[state=checked\\]:text-on-emphasis data-\\[state=checked\\]:border-primary data-\\[state=indeterminate\\]:bg-primary data-\\[state=indeterminate\\]:text-on-emphasis data-\\[state=indeterminate\\]:border-primary data-\\[readonly=true\\]:enabled:data-\\[state=checked\\]:hover:bg-primary data-\\[readonly=true\\]:enabled:data-\\[state=indeterminate\\]:hover:bg-primary disabled:cursor-not-allowed disabled:bg-disabled disabled:border-transparent disabled:data-\\[state=checked\\]:bg-disabled disabled:data-\\[state=checked\\]:text-fg-disabled disabled:data-\\[state=checked\\]:border-transparent disabled:data-\\[state=indeterminate\\]:bg-disabled disabled:data-\\[state=indeterminate\\]:text-fg-disabled disabled:data-\\[state=indeterminate\\]:border-transparent(?= h-[45] )",
+      "replacement": "hover:border-border-hover data-[state=checked]:bg-primary data-[state=checked]:text-on-emphasis data-[state=checked]:border-primary data-[state=checked]:hover:bg-primary-hover data-[state=checked]:hover:border-primary-hover data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-on-emphasis data-[state=indeterminate]:border-primary data-[state=indeterminate]:hover:bg-primary-hover data-[state=indeterminate]:hover:border-primary-hover disabled:cursor-not-allowed disabled:bg-disabled disabled:border-transparent disabled:hover:border-transparent disabled:data-[state=checked]:bg-disabled disabled:data-[state=checked]:text-fg-disabled disabled:data-[state=checked]:border-transparent disabled:data-[state=indeterminate]:bg-disabled disabled:data-[state=indeterminate]:text-fg-disabled disabled:data-[state=indeterminate]:border-transparent data-[readonly=true]:pointer-events-none data-[readonly=true]:cursor-default data-[readonly=true]:enabled:data-[state=unchecked]:hover:border-border data-[readonly=true]:enabled:data-[state=checked]:hover:bg-primary data-[readonly=true]:enabled:data-[state=checked]:hover:border-primary data-[readonly=true]:enabled:data-[state=indeterminate]:hover:bg-primary data-[readonly=true]:enabled:data-[state=indeterminate]:hover:border-primary",
+      "seenIn": "edit|md|fixed|t_multi",
+      "change": "0.1.0-beta.168 BL-1365 勾選框滑過與唯讀的樣式搬到真的勾選框",
+      "reason": "選單列裡的勾選框只是畫面(整列才是控件,不收指標、不會唯讀),滑過與唯讀那幾個 class 拿掉(checkbox-box.tsx)。比之前補回基準的寫法,只認後面直接接尺寸的那一種;幾何 0、像素 0。其餘差異照算"
     }
   ],
   "added": [
