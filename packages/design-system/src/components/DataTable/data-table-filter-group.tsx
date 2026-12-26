@@ -2,7 +2,7 @@
 // helpers;GroupBlock 為 nested-group renderer,FilterRow / ConjunctionLabel 為其 row 構件、
 // flat mode 共用。只被 data-table-filter-panel.tsx 消費);不隨 index.ts re-export 進 npm public surface。
 // ────────────────────────────── 消費的 SSOT ──────────────────────────────
-// - FieldControlGroup:field + op + value 「border-collapse」 接合(field-control-group.spec.md;
+// - FieldControlGroup:field + op + value 「邊框相接」 接合(field-control-group.spec.md;
 //   FilterValuePicker 為 direct child,className forward 不開 wrapper div — 2026-05-04 #2 fix)
 // - Button(variant="text" iconOnly)row meta trash / Select(size="sm")conjunction・field・op
 //   (data-table.spec.md「四、UI canonical」:trash = form-control row text Button;A6 conjunction)

@@ -260,7 +260,7 @@ export interface DragAnnouncementArgs {
 }
 
 /** 位置 / 總數只收正整數(其他 = 算不出來,不念) */
-const ordinal = (n: number | undefined) => (typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : undefined)
+const positiveInt = (n: number | undefined) => (typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : undefined)
 
 /**
  * 建立一組 dnd-kit 播報(字 = `labels`,不傳 = 繁中預設;`useDragAccessibility` 傳的是經 I18nProvider 解析好的那一份)。
@@ -278,8 +278,8 @@ const ordinal = (n: number | undefined) => (typeof n === 'number' && Number.isIn
  */
 /** 已重排的那一句(放下後與鍵盤每按即移共用) */
 function movedText(outcome: DragOutcome, labels: DragAnnouncementLabels): string {
-  const position = ordinal(outcome.position)
-  const count = ordinal(outcome.count)
+  const position = positiveInt(outcome.position)
+  const count = positiveInt(outcome.count)
   const placed = position !== undefined && count !== undefined && position <= count
   const base = { kind: kindText(outcome.kind, labels), name: nameOf(outcome), position: placed ? position : undefined, count: placed ? count : undefined }
   // `destination` 一個欄位兩種寫法(見 DragOutcome):`{ parent }` = 樹狀搬移換了上層、字串 = 另一個容器的名字
@@ -303,8 +303,8 @@ export function createDragAnnouncements({ getOutcome, kind, describe, sortable =
       // 修前念「移到『自己』上方」,把剛念的「已提起…,用方向鍵移動」蓋掉(BL-171 (a))
       if (String(over.id) === String(active.id)) return undefined
       const target = info(over)
-      const here = sortable ? ordinal(info(active)?.position) : undefined
-      const there = ordinal(target?.position)
+      const here = sortable ? positiveInt(info(active)?.position) : undefined
+      const there = positiveInt(target?.position)
       const placement = here !== undefined && there !== undefined ? (here < there ? 'after' : 'before') : undefined
       return labels.movedOver({ name: nameOf(target), position: there, placement })
     },

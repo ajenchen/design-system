@@ -491,7 +491,14 @@
    下瀏覽器對「陰影」與「背景色盒」的柵格化取整不同,同規格的線會出現 1 vs 2 實體像素、上下接不起來。
    這正是 spec「全表 1px 線一律元素/border 機制、禁用陰影」那條鐵律要防的情形(2026-08-20 立)。
    機制與 `.dtLeftBoundary::before` / `.dtHeaderRowGroup::after` 完全同型。 */
-.dtCellGrid {
+.dtCellGrid,
+.dtHeaderColDivider,
+[data-datatable-vscroll-start],
+.dtPanelBoundaryRight,
+.dtPanelBoundaryLeft,
+.dtLeftBoundary,
+.dtRightBoundary,
+.dtHeaderRowGroup {
   position: relative;
 }
 
@@ -522,10 +529,6 @@
    有自己的 early-return 分支、到不了畫線那一段**(與可不可調寬無關)。2026-09-24 補選取欄的線時我一度直接套
    `.dtCellGrid`(列身的全高畫法),實測表頭出現 30px 全高線、隔壁欄是 21px 短線,同一列兩種長度
    —— 正是本規格要避免的。 */
-.dtHeaderColDivider {
-  position: relative;
-}
-
 .dtHeaderColDivider::after {
   content: '';
   position: absolute;
@@ -638,10 +641,6 @@
    一條線橫貫整表,也天生涵蓋讓給垂直捲軸的那條 strip,不會有分段接縫。
    線寬 = 列的下分隔線同一個值 --table-row-divider-width(2026-12-12 BL-447,本檔「格子的上下內距」段);
    表頭列在底部留同一個寬給它(data-table.tsx 表頭列的下內距),表頭格在留下來的那一塊裡置中 = 看得到的區域置中,跟資料列同一條規則。 */
-.dtHeaderRowGroup {
-  position: relative;
-}
-
 .dtHeaderRowGroup::after {
   content: '';
   position: absolute;
@@ -658,10 +657,6 @@
 
 /* 直捲軸上面那一格(單盒結構:直向代理從表頭下緣開始,這一格疊在捲動盒右上角、蓋住表頭列群組最右那一段):
    自己補上同一條表頭下分隔線,線才橫貫到整表最右(同上一條:1px 偽元素,不佔盒模型、不用陰影)。 */
-[data-datatable-vscroll-start] {
-  position: relative;
-}
-
 [data-datatable-vscroll-start]::after {
   content: '';
   position: absolute;
@@ -676,10 +671,6 @@
 /* ── 凍結邊界線 ──
    表頭段畫在 header panel 上(panel 高度就是 40,沒有捲軸帶要跨,`bottom:0` 即到底);
    列區段畫在**列區外層** `.dtLeftBoundary` / `.dtRightBoundary` 上(見下)。 */
-.dtPanelBoundaryRight {
-  position: relative;
-}
-
 .dtPanelBoundaryRight::after {
   content: '';
   position: absolute;
@@ -689,10 +680,6 @@
   width: 1px;
   background: var(--divider);
   pointer-events: none;
-}
-
-.dtPanelBoundaryLeft {
-  position: relative;
 }
 
 .dtPanelBoundaryLeft::after {
@@ -714,11 +701,6 @@
    外層不裁切也不捲動,高度就是三個面板的 border-box 高,線因此真的從頂到底。
    `--table-pinned-left-w` / `--table-pinned-right-w` 由 tsx 寫上,與釘選面板寬同一個 state,線與面板邊緣必然同一像素。
    (元件內變數用主人開頭 --table-;2026-11-15 前叫 --dt-left-w / --dt-right-w,稽核 P20 反查。) */
-.dtLeftBoundary,
-.dtRightBoundary {
-  position: relative;
-}
-
 .dtLeftBoundary::before {
   content: '';
   position: absolute;

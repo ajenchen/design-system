@@ -196,7 +196,7 @@ interface PreparedCondition {
   filterPersonIds: string[] | null
   /** 文字 ops 用:String(filterValue).toLowerCase() */
   filterTextLower: string | null
-  /** is / is_not 陣列(多值 OR 語意)逐元素 lowercase */
+  /** is / is_not 陣列(多值 OR 語意)逐元素轉小寫 */
   filterTextLowerArr: string[] | null
   /** 單值 date ops(is_before 家族;is / is_not 的日期比對)— datePrecision 已套 */
   filterDateMs: number | null
@@ -403,7 +403,7 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
     }
   }
 
-  // (date 精度 helper 已提升為 top-level `toDateMs`;文字 ops 的 filterValue 「lowercase」 消費
+  // (date 精度 helper 已提升為 top-level `toDateMs`;文字 ops 的 filterValue 「轉小寫」 消費
   //  prepared 快取,快取裡沒有該欄位時 inline 算 — D3 perf)
 
   switch (op) {

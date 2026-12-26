@@ -364,7 +364,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(String\(over\.id\) === String\(active\.id\)\) return undefined/, '') },
   { id: 'sortable-no-placement', what: '可排序清單不分之前 / 之後(= 2026-12-01 前:一律同一個方向詞)', file: DRAG,
     expectRed: ['SORTABLE-PLACEMENT'],
-    apply: (src) => replaceOnce(src, /const here = sortable \? ordinal\(info\(active\)\?\.position\) : undefined/, 'const here = undefined as number | undefined') },
+    apply: (src) => replaceOnce(src, /const here = sortable \? positiveInt\(info\(active\)\?\.position\) : undefined/, 'const here = undefined as number | undefined') },
   { id: 'tab-list-pickup-keyboard-sentence', what: "分頁列(keyboard: 'tab-list')提起時照念抓取模式的鍵(= 61b5989c:「用方向鍵移動,按空白鍵或 Enter 放下」)", file: DRAG,
     expectRed: ['TAB-LIST-PICKUP', 'POINTER-ONLY-PICKUP'],
     apply: (src) => replaceOnce(src, /const pickedUp = labels\[KEYBOARD_WORDING\[keyboard\]\.pickedUp\]/, 'const pickedUp = labels.pickedUp') },
