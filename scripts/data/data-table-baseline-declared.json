@@ -1790,6 +1790,36 @@
       "key": "stories|design-system-components-datatable-展示--header-actions-fixture",
       "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
       "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 355 幾何 0 class 10 style 4 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--group-action",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 420 → 421 幾何 270 class 263 style 134 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--nav-count-badge",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 415 → 416 幾何 264 class 259 style 131 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--nav-badge-truncation-probe",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 374 → 379 幾何 242 class 220 style 106 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--mixed-content",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 474 → 475 幾何 326 class 303 style 160 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--account-menu-open",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 514 → 515 幾何 365 class 337 style 174 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--favorite-menu-open",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 492 → 493 幾何 343 class 317 style 170 像素 0"
     }
   ],
   "rewrites": [
@@ -1967,6 +1997,20 @@
       "replacement": "$1h-[var(--field-height-sm)] ",
       "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
       "reason": "日期格星期與日子那一格的高(date-grid.tsx)h-[var(--field-height-sm)] 改成 h-field-sm,算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)day-no-hover-ring(?=\\s|$)",
+      "replacement": "$1[&>button]:hover:!ring-0",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "日期格不畫滑過的圈(date-grid.tsx)長選擇器取名叫 day-no-hover-ring(date-grid.css),算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(\\[aria-busy=true\\]\\]/menu-item:pr-\\[var\\(--sidebar-menu-action-reserve\\)\\]) (?=group-data-\\[collapsible=icon\\]:)",
+      "replacement": "$1 group-has-[[data-sidebar=menu-badge]]/menu-item:pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))] ",
+      "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
+      "reason": "側欄一列替數量徽章讓位的寬改寫在列的 style(sidebar.tsx),class 裡那一條拿掉;沒有徽章的列本來就沒有套到它,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
     }
   ]
 }
