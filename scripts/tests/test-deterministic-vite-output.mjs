@@ -98,14 +98,16 @@ test('找得到執行時會讀的名字;只寫不讀的檔、註解裡提到的�
   assert.deepEqual([...displayNamesReadAtRuntime(['if (type?.displayName === "Tag") draw()'])], ['Tag'])
 })
 
-test('只在行首加上判斷,行數不變;執行時會讀的、縮排在函式裡的不動', () => {
+test('只在同一行加上判斷,行數不變;執行時會讀的、`named()` 自己那一行不動', () => {
   const plugin = devDisplayNamesPlugin(root)
   plugin.buildStart()
   const run = (code) => plugin.transform(code, path.join(root, 'src/x.tsx'))?.code
   assert.equal(run("a\nButton.displayName = 'Button'\nb"), "a\nif (process.env.NODE_ENV !== 'production') Button.displayName = 'Button'\nb")
   assert.equal(run(";(Table as { displayName?: string }).displayName = 'Table'"), ";if (process.env.NODE_ENV !== 'production') (Table as { displayName?: string }).displayName = 'Table'")
   assert.equal(run("Close.displayName = Primitive.Close.displayName\nFieldLabel.displayName = 'FieldLabel'"), "if (process.env.NODE_ENV !== 'production') Close.displayName = Primitive.Close.displayName\nFieldLabel.displayName = 'FieldLabel'")
-  assert.equal(run("  Inner.displayName = 'Inner'"), undefined)
+  assert.equal(run("  Inner.displayName = `Inner(${size})`"), "  if (process.env.NODE_ENV !== 'production') Inner.displayName = `Inner(${size})`")
+  assert.equal(run("const Icon = named('ItemIcon', () => null)"), "const Icon = named(process.env.NODE_ENV !== 'production' ? 'ItemIcon' : undefined, () => null)")
+  assert.equal(run("const Hint = named('FieldDescription', () => null)\n  component.displayName = displayName"), undefined)
   assert.equal(plugin.transform("X.displayName = 'X'", '/elsewhere/x.tsx'), null)
 })
 
@@ -126,7 +128,7 @@ test('打包好的元件庫:開發時有名字,正式版只剩執行時會讀的
   for (const out of [dev, prod]) assert.match(out, /\bFieldLabel\.displayName = "FieldLabel"/)
   // 執行時會讀的每一個名字,在出貨檔裡都沒有被加上判斷
   const shipped = globSync('dist/**/*.js', { cwd: root }).map((file) => readFileSync(path.join(root, file), 'utf8')).join('\n')
-  const guarded = new Set([...shipped.matchAll(/^if \(process\.env\.NODE_ENV !== "production"\) .*displayName = "(\w+)"/gm)].map(([, name]) => name))
+  const guarded = new Set([...shipped.matchAll(/^\s*if \(process\.env\.NODE_ENV !== "production"\) .*displayName = "(\w+)"|named\(process\.env\.NODE_ENV !== "production" \? "(\w+)"/gm)].map(([, assigned, named]) => assigned ?? named))
   assert.ok(guarded.size > 100)
   assert.deepEqual([...displayNamesReadAtRuntime(sources)].filter((name) => guarded.has(name)), [])
 })

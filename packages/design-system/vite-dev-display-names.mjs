@@ -1,8 +1,10 @@
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-/** 行首的 `X.displayName = …`、`;(X as …).displayName = …`(縮排的在函式裡面,不動) */
-const ASSIGNMENT = /^(;?)((?:\w+|\(\w+ as [^\n]+?\))\.displayName = (.*))$/gm
+/** 整行的 `X.displayName = …`、`;(X as …).displayName = …`;`named()` 自己那一行(右邊是參數 `displayName`)不算 */
+const ASSIGNMENT = /^(\s*;?)((?:\w+|\(\w+ as [^\n]+?\))\.displayName = (?!displayName$)(.*))$/gm
+/** `named('X', …)`(lib/named-component.ts)的名字 */
+const NAMED = /\bnamed\((['"])(\w+)\1/g
 /** 讀 `displayName` 的地方,不是寫進去的 */
 const READ = /\?\.displayName\b|\.displayName\b(?! = )/
 
@@ -28,9 +30,11 @@ export function devDisplayNamesPlugin(root) {
     },
     transform(code, id) {
       if (!id.startsWith(path.join(root, 'src'))) return null
-      const next = code.replace(ASSIGNMENT, (line, semicolon, assign, value) => (
-        keep.has(value.match(/^['"](\w+)['"]/)?.[1]) ? line : `${semicolon}if (process.env.NODE_ENV !== 'production') ${assign}`))
-      return next === code ? null : { code: next, map: null } // 只在行首加字,行號不變,沿用原本的對照表
+      const next = code
+        .replace(ASSIGNMENT, (line, before, assign, value) => (
+          keep.has(value.match(/^['"](\w+)['"]/)?.[1]) ? line : `${before}if (process.env.NODE_ENV !== 'production') ${assign}`))
+        .replace(NAMED, (call, quote, name) => (keep.has(name) ? call : `named(process.env.NODE_ENV !== 'production' ? '${name}' : undefined`))
+      return next === code ? null : { code: next, map: null } // 只在同一行加字,行號不變,沿用原本的對照表
     },
   }
 }
