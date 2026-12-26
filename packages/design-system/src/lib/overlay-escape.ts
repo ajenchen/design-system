@@ -225,6 +225,13 @@ export function rejudgeLayersOnEscape(doc: Document): void {
   listeningDocuments.add(doc)
   doc.defaultView?.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return
+    // 上一層剛當場卸下(減少動態、產品直接拿掉):焦點要下一個工作才還回去,此刻在 body。現在就交給下面那層,它打開的「要放棄修改?」會記成從 body 開的,
+    // 關掉後焦點就掉到頁面 → 等焦點回來再派。只留使用者按的那一下,補派的不再留
+    if (event.isTrusted && doc.activeElement === doc.body && doc.querySelector('[data-radix-focus-guard]')) {
+      holdEscape(event)
+      redeliverEscape(doc, null, () => {})
+      return
+    }
     rejudgeLayers(doc)
     // 沒有控件認領才重派的那一下:控件與頁面已經收過原本的,這一下只給浮層 —— 現在才掛,排在各層後面
     if (unclaimedRedispatch.has(event)) doc.addEventListener('keydown', (again) => again.stopPropagation(), { capture: true, once: true })

@@ -2739,7 +2739,7 @@ const MUTANTS = [
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-coexist-child-esc'],
     // 2026-12-26 起不必辨認是不是自己開出來的:Esc 交給各層之前先請它們重判,那一層自己收到(BL-1396);弄壞 = 拿掉那一次重判
-    apply: (src) => replaceOnce(src, /( {4}if \(event\.key !== 'Escape'\) return\n) {4}rejudgeLayers\(doc\)\n/, '$1'),
+    apply: (src) => replaceOnce(src, /( {4})rejudgeLayers\(doc\)\n( {4}\/\/ 沒有控件認領)/, '$2'),
   },
   {
     id: 'coexist-launcher-escape-stuck',
