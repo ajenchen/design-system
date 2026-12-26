@@ -349,7 +349,7 @@ const watchTagRow = (row: TagRow, list: HTMLElement): (() => void) =>
  * **誰會叫它重算**:ResizeObserver 看容器、每顆 Tag、「+N」、搜尋框量尺,**再加欄位外框(`[data-field-mode]`)的父層**。
  * 依內容寬的欄位,容器的寬是自己的內容決定的:父層變寬時容器、Tag、「+N」一個都不會變,沒有任何通知 —— 「+N」就卡住,空間回來也放不回去
  *(2026-10-13 獨立驗證:窄容器 192 → 400px 仍是「Electronics +2」;縮到 120 再放大永遠停在「+3」)。所以要看那個**限制它寬度的人**:
- * 欄位外框的父層(PeoplePicker 頭像堆疊也看這一層,`../PeoplePicker/avatar-stack-overflow.ts` `stackObserveTargets`)。父層寬變了就重算 —— 重算時照樣攤開量,
+ * 欄位外框的父層(PeoplePicker 頭像堆疊也看這一層,`../PeoplePicker/avatar-stack-overflow.ts` `watchStackRoom`)。父層寬變了就重算 —— 重算時照樣攤開量,
  * 攤開的欄位被父層擋在哪裡,可用寬就是多少(不另算「父層寬 − 外框開銷」:攤開量到的就是那個數,而且連欄位自己若另有寬上限也一併算進去)。
  *
  * **決定與「+N」的數字在同一次畫面更新前定案**:在 layout effect(畫面更新前)量、寫 Tag 的 `hidden` 與量尺屬性、setState ——

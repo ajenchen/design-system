@@ -2,7 +2,6 @@ import * as React from 'react'
 
 /** 中間那一層(tint)的兩種寫法;直接上色的那幾塊要關掉 */
 const TINT = [['--dt-underlay-tint', 'none'], ['--dt-underlay-tint-color', 'transparent']] as const
-const SURFACE = '--dt-surface'
 const INSET = '--dt-outer-inset'
 const OWN_FRAME = 'data-own-frame'
 const STATE_EVENTS = ['pointerenter', 'pointerleave', 'focusin', 'focusout'] as const
@@ -83,7 +82,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
         // 捲動盒裡是整張表,變數不能寫在它身上;它自己也不疊 tint
         if ('datatableHscroll' in dataset) continue
         for (const [name, value] of TINT) style.setProperty(name, off ? value : '')
-        style.setProperty(SURFACE, top)
+        style.setProperty('--dt-surface', top)
       }
     }
     /** 換顏色;null = 還給樣式表。`tint` = 外層有中間那一層要關掉;`face` = 產品換掉的底色 */
