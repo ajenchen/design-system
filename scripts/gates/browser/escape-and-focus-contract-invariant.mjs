@@ -211,6 +211,7 @@
  *   F-table-pager-gone(2026-12-26,BL-1358)DataTable 篩到 0 筆、載入中時分頁列整條收掉:焦點在分頁列(或「N 筆/頁」打開的清單)裡 → 表格本身;在別處不搶
  *   F-remove-same-dialog(2026-12-26,BL-1368)同一次更新裡拿掉握著焦點的那一項、又打開對話框(表格的列、分頁列、樹的列;直接按、從 ⋯ 選單、由程式):
  *                      對話框關掉 → 下一項 → 上一項 → 表格本身,不跑到元件後面的東西;樹的列只是搬到別層 → 搬過去之後那一列的同一顆(修前:表格最後一列、樹的中間與最後一項、從選單與由程式的都錯)
+ *   F-return-loop(2026-12-26,BL-1368)對話框與 Alert 互相記著對方、又同一刻不見 → 焦點到 Alert 原來位置的下一站,頁面不丟錯(修前無限問下去)
  *   F-remove-table-dialog / F-remove-tree-dialog(2026-12-24)DataTable / TreeView 在對話框裡、× 開確認框按「移除」(產品只更新資料):確認框一收焦點就到
  *                      下一列(表格再移除最後一列 → 上一列),逐格看從不落 body 或對話框外框(修前落點晚一步登記:先掉到 body,這時對話框裡有節點被拿掉就停在外框)
  *   F-remove-table-dialog-undo 同一張表從 ⋯ 選單移除、產品同時把焦點放到剛出現的「復原」→ 停在「復原」,內建接力不搶
@@ -507,7 +508,8 @@ const MUTANTS = [
     // F-select-pick-in-dialog:2026-12-04 起 returnFocusToOpener 也經 isFocusLost 判「焦點掉了沒」(Dialog 裡可搜尋 Select 選定後停在外框)
     // F-datatable-person-landing:那一列的表格也放在對話框裡,名單收起、握著焦點的搜尋框卸載後焦點同樣停在對話框外框
     // F-opener-gone:「對話框裡的清單刪到空」(BL-1083)—— 從列上的 ⋯ 選單刪掉最後一列,觸發鈕跟著不見,對話框的焦點鎖先把焦點停在外框;不認外框 = 沒人接
-    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-bulk-remove', 'F-opener-gone'],
+    // F-bulk-remove 不連帶(BL-1368 起):對話框裡全部移除時,表格沒認出焦點掉了,也會替拿掉的那一列留落點(relayRemovedFocus),批次動作列收掉時問得到;兩處一起拿掉才會紅
+    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-opener-gone'],
     apply: (src) => replaceOnce(src, /return !!host && now !== host && now\.contains\(host\)/, 'return false'),
   },
   {
@@ -831,7 +833,8 @@ const MUTANTS = [
     id: 'opener-gone-first-in-block',
     what: '不見了的開啟者不記排在它前面的是誰,改給還在的那一塊裡第一個(自己做的清單刪掉中間一列,焦點跳回第一列)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-alert-return', 'F-opener-gone'],
+    // F-return-loop 連帶(BL-1368):Alert 原來位置的下一站同樣由這裡找
+    expectRed: ['F-alert-return', 'F-opener-gone', 'F-return-loop'],
     apply: (src) => replaceOnce(src, /const after = opener\.isConnected \? opener : prev\?\.isConnected \? prev : null/, 'const after = opener.isConnected ? opener : null as Element | null; void prev'),
   },
   {
@@ -872,14 +875,15 @@ const MUTANTS = [
   },
   {
     id: 'overlay-opener-unrecorded',
-    what: '浮層打開時不記「打開它的是哪一顆」(從那一層裡同一下關掉它、打開下一個的,兩條往回問的路都斷)',
+    what: '浮層打開時不記「打開它的是哪一顆」(從那一層裡同一下關掉它、打開下一個的,往回問的路都斷)',
     file: 'lib/overlay-focus-return.ts',
     // 用到這份紀錄的都紅:同一下關掉自己、打開下一個的(選單、對話框、右側面板);從對話框裡移除清單的一項,要靠它認出「這個對話框是從哪一列開的」;
     // 批次動作列、Alert 裡開的確認框同理。
     // F-scroll-away:開著 Popover 把那一列捲走,表格要認出它是從哪一列開的才留得住那一列(BL-1234);產品自己給了浮層 id,觸發鈕的 aria-controls 對不上,只剩這份紀錄
     // F-self-focus-return(BL-1367):彈出面板裡的按鈕打開對話框、面板跟著關,要從這份紀錄找回打開面板的那一顆
+    // 打開時記在兩處:開啟者(layerOpeners)與觸發鈕(triggerAtOpen)。BL-1368 起往回找時兩處都認,只拿掉一處 F-menu-select 不會紅 → 兩處一起拿掉
     expectRed: ['F-self-focus-return', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away'],
-    apply: (src) => replaceOnce(src, /\n {4}if \(content && openerRef\.current\.some\([^\n]+\) layerOpeners\.set\(content, openerRef\.current\)\n/, '\n'),
+    apply: (src) => replaceOnce(replaceOnce(src, /\n {4}if \(content && openerRef\.current\.some\([^\n]+\) layerOpeners\.set\(content, openerRef\.current\)\n/, '\n'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
     id: 'opener-lost-with-layer',
@@ -1250,6 +1254,13 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-remove-same-dialog'],
     apply: (src) => replaceOnce(src, /\n {4}const target = entry\.resolve\(\)\n/, '\n    for (const k of entry.keys) removedOpenerReplacements.delete(k)\n    const target = entry.resolve()\n'),
+  },
+  {
+    id: 'replacement-asks-itself',
+    what: '問登記的落點時繞回同一筆也照問:兩塊互相記著對方、又一起不見 → 無限問下去(BL-1368 第一版)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-return-loop'],
+    apply: (src) => replaceOnce(src, /if \(!entry \|\| entry\.asking\) continue/, 'if (!entry) continue'),
   },
   {
     id: 'table-relay-no-table-fallback',
@@ -1835,7 +1846,8 @@ const MUTANTS = [
     what: '焦點困在另一層收起中(inert)的浮層裡時,仍當成「已被別的東西接走」不還(2026-12-11 BL-430 前的判準:疊在對話框上的確認框關掉整個外層後焦點落 body);對話框收完再還一次的那一步也一起拿掉(只拿前一道,那一步會接回來)',
     file: 'lib/overlay-focus-return.ts',
     // F-menu-closes-host:「更多」從說明裡開出來、兩層一起收,焦點困在「更多」裡;不算困住,說明就不接手
-    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host'],
+    // F-return-loop 連帶(BL-1368):進 Alert 之前的那一顆在正在收起的對話框裡,收完再還一次那一步才到得了下一站
+    expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host', 'F-return-loop'],
     apply: (src) => replaceOnce(
       replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn: Element | null = null'),
       /if \(!\(latest\.current\.modal && lost\)\) \{/, 'if (true) {'),
@@ -1982,7 +1994,8 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // F-menu-delete-parent、F-menu-closes-host 2026-12-25 起不紅:等內容卸載才還時,也認得按的那一層是從這一層開出來的(closedLayerOfLastInput),焦點照樣還得到,只是晚一點
     // 三列 -dialog:確認框卸載到 Radix 還焦點之間隔一個計時器,焦點在 body;trackFocus 微任務排空時都看,快慢機器都看得到
-    expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog'],
+    // F-return-loop 連帶(BL-1368):收起動畫播完才還焦點,就來不及在播完之前從 Alert 再打開同一個對話框
+    expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-return-loop'],
     apply: (src) => replaceOnce(src, /if \(closed && !handledRef\.current && node\.isConnected\) \{/, 'if (false) {'),
   },
   {
@@ -2513,8 +2526,9 @@ const MUTANTS = [
     file: 'components/Popover/popover.tsx',
     // F-menu-closes-host:說明是錨點開的那一種也靠這一支還;F-menu-opened-side:打開時的最後一下由這一支記,沒記就把打開它的那一下當成關掉它的
     // F-self-focus-return(BL-1367):它的彈出面板那幾格沒有觸發鈕,同樣靠這一支還
-    // F-menu-select、F-menu-select-still、F-scroll-away、F-aside-return:彈出面板打開時的紀錄也在這一支(同 overlay-opener-unrecorded);以前就會紅,跟它沒有共用的列時量不到
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-menu-select', 'F-menu-select-still', 'F-scroll-away', 'F-aside-return'],
+    // F-scroll-away、F-aside-return:彈出面板打開時的紀錄也在這一支(同 overlay-opener-unrecorded);以前就會紅,跟它沒有共用的列時量不到
+    // F-menu-select、F-menu-select-still 不連帶(BL-1368 起):有觸發鈕的彈出面板,觸發鈕另外由 useExitStartFocusReturn 記(triggerAtOpen),這一支沒記也找得回來;兩處都拿掉由 overlay-opener-unrecorded 守
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-scroll-away', 'F-aside-return'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
@@ -3851,6 +3865,25 @@ function AlertScene({ stays }) {
     </div>
   )
 }
+// F-return-loop(BL-1368):對話框關閉時產品把焦點放到 Alert 的按鈕,收起動畫還沒播完又從那顆按鈕打開 → 兩塊互相記著對方;再按「完成」,兩塊同一刻不見
+function AlertReopenScene() {
+  const [open, setOpen] = React.useState(false)
+  const [done, setDone] = React.useState(false)
+  const update = React.useRef(null)
+  window.__closeScene = () => setOpen(false)
+  return (
+    <div>
+      <Button data-open onClick={() => setOpen(true)}>付款設定</Button>
+      {!done && <Alert variant="warning" dismissible={false} title="付款方式快到期" endContent={<Button ref={update} size="xs" variant="tertiary" data-act="update" onClick={() => setOpen(true)}>更新</Button>} />}
+      <Button>下載帳單</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent id="scene-dialog" height="hug" width={400} onCloseAutoFocus={(e) => { if (update.current) { e.preventDefault(); update.current.focus() } }}><DialogHeader><DialogTitle>更新付款方式</DialogTitle></DialogHeader>
+          <DialogBody>之後的帳單改用新的信用卡。</DialogBody>
+          <DialogFooter><Button data-act="done" onClick={() => { setDone(true); setOpen(false) }}>完成</Button></DialogFooter></DialogContent>
+      </Dialog>
+    </div>
+  )
+}
 // 移除失敗 → 對話框裡多一條帶「重試」的 Alert;按了重試,「移除」鈕就拿掉 = 進 Alert 之前的那一顆不在了。再按一次 = 成功(移除那一列、收起對話框)
 function AlertRetryScene() {
   const [rows, setRows] = React.useState(RECIPIENTS)
@@ -5156,6 +5189,7 @@ const SCENES = {
   alertAsk: () => <AlertScene stays="ask" />,
   alertStays: () => <AlertScene stays />,
   alertRetry: () => <AlertRetryScene />,
+  alertReopen: () => <AlertReopenScene />,
   composer: () => <ComposerScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
@@ -7311,6 +7345,30 @@ async function runChecks(page, only, claim = () => true) {
   await page.emulateMedia({ reducedMotion: null })
   check('F-alert-return', 'contract', '按 Alert 的 ×、或按裡面讓它消失的動作 → 焦點回進 Alert 之前的那一顆,它停用了、不見了 → 它的下一站,跟 Alert 整段換掉 → 不搬;滑鼠的不畫框(修前都掉到 body);對話框一打開焦點就在它的按鈕上 → 按了只有 Alert 不見:焦點到對話框裡下一個接得住的(不停在外框、不跑到底下的頁面),進 Alert 之前的那一顆已經拿掉的也一樣;從它移除最後一列:照樣接到上一列的 ⋯,不是表格後面那一顆',
     JSON.stringify(alerts) === JSON.stringify({ '右側動作,整段換掉': 'BODY', '×,之前那一顆停用了': 'DIV:姓名|框', '×,之前那一顆不見了': 'DIV:姓名|框', '×': 'BUTTON:上一步|框', '×,滑鼠': 'BUTTON:上一步', '右側動作': 'BUTTON:上一步|框', '對話框還開著': 'BUTTON:取消|框 → Esc → BUTTON:更多動作:陳大文|框', '對話框還開著,先問過一次': 'BUTTON:取消|框 → Esc → BUTTON:更多動作:陳大文|框', '重試後移除一列': 'BUTTON:更多動作:陳大文|框', '重試後按 ×': 'BUTTON:取消|框', '減少動態,移除一列': 'BUTTON:更多動作:陳大文|框' }), alerts)
+  })
+
+  // ── F-return-loop(BL-1368)──
+  await part(STYLED, async () => {
+  await scene('alertReopen')
+  // 收起動畫拉長:機器再忙,第二次打開也趕在它播完之前(對話框沿用同一個節點,才會改記成從 Alert 打開的)
+  const slow = await page.addStyleTag({ content: '#scene-dialog[data-state="closed"] { animation-duration: 5s !important }' })
+  // 弄壞時頁面會丟「Maximum call stack」:這裡自己收下來判,不讓它變成整趟的頁面例外
+  await page.evaluate(() => { window.__loopErrors = []; window.addEventListener('error', window.__onLoopError = (e) => { window.__loopErrors.push(e.message); e.preventDefault() }) })
+  await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
+  await d.focus('[data-act="done"]')
+  await page.evaluate(() => { window.__loopNode = document.querySelector('#scene-dialog') })
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => document.activeElement.matches('[data-act="update"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框關閉後,產品沒有把焦點放到 Alert 的按鈕') })
+  await page.keyboard.press('Enter')
+  await waitSel(`${DIALOG}[data-state="open"]`, '從 Alert 的按鈕沒有再打開對話框')
+  const reopened = await page.evaluate(() => window.__loopNode === document.querySelector('#scene-dialog')) // 收起那一刻就還焦點,才趕得上在動畫播完之前再打開
+  await slow.evaluate((el) => el.remove())
+  await d.focus('[data-act="done"]'); await d.press('Enter')
+  await page.waitForSelector(`${DIALOG}, [data-act="update"]`, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「完成」之後對話框或 Alert 還在') })
+  await d.settle(); await d.focusStable()
+  const loop = { reopened, ...await page.evaluate(() => { window.removeEventListener('error', window.__onLoopError); return { at: window.__describe(document.activeElement), errors: window.__loopErrors } }) }
+  check('F-return-loop', 'contract', '對話框與 Alert 互相記著對方、又同一刻不見(關閉時產品把焦點放到 Alert 的按鈕,收起動畫還沒播完又從它打開,再按「完成」)→ 焦點到 Alert 原來位置的下一站,頁面不丟錯(修前無限問下去:Maximum call stack)',
+    loop.reopened && loop.at === 'BUTTON:下載帳單' && loop.errors.length === 0, loop)
   })
 
   await part(async () => {
