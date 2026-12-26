@@ -5,13 +5,14 @@ import type { TabsInlineActionClipRect, TabsInlineActionRect } from './tabs-inli
 
 // 一列分頁的 inlineAction 共用一份監看(BL-1307)。
 // 小鈕畫在 tablist 外、照量到的座標擺;分頁被鄰居推開時自己的尺寸不變,各看各的就收不到。所以看的是整列:
-// 每個分頁的尺寸、增減與順序、分頁列自己的內距與間距、密度、疊放層與捲動容器、捲動與視窗。任何一個動了,整列一次量完、同一格畫好。
+// 每個分頁的尺寸、增減與順序、分頁列自己的內距與間距、密度、疊放層、分頁列自己的捲動。任何一個動了,整列一次量完、同一格畫好。
 
 const CLIPPING_OVERFLOW = new Set(['auto', 'scroll', 'hidden', 'clip', 'overlay'])
 
-function clippingAncestors(list: HTMLElement): HTMLElement[] {
+/** 分頁列到外框之間會裁切的(scroll / menu 模式的捲動容器)。外框以外不看:小鈕就畫在外框裡,瀏覽器會連分頁一起裁切(BL-1319) */
+function clippingAncestors(list: HTMLElement, wrapper: HTMLElement): HTMLElement[] {
   const ancestors: HTMLElement[] = []
-  for (let el: HTMLElement | null = list; el; el = el.parentElement) {
+  for (let el: HTMLElement | null = list; el && el !== wrapper; el = el.parentElement) {
     const style = window.getComputedStyle(el)
     if (CLIPPING_OVERFLOW.has(style.overflowX) || CLIPPING_OVERFLOW.has(style.overflowY)) ancestors.push(el)
   }
@@ -36,7 +37,8 @@ const rows = new WeakMap<HTMLElement, Row>()
 
 function watchRow(overlay: HTMLElement, list: HTMLElement): Row {
   const places = new Set<Place>()
-  const clips = clippingAncestors(list)
+  const wrapper = overlay.parentElement as HTMLElement
+  const clips = clippingAncestors(list, wrapper)
   const read = () => ({ overlay: overlay.getBoundingClientRect(), clips: clips.map(toClipRect) })
   // flushSync:觀察者與捲動都在繪製前送達,同一格就畫對,不會先看到小鈕停在舊位置
   const update = () => {
@@ -49,7 +51,7 @@ function watchRow(overlay: HTMLElement, list: HTMLElement): Row {
   change.observe(list, { attributes: true, attributeFilter: ['class', 'style'] })
   change.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
   window.addEventListener('resize', update)
-  window.addEventListener('scroll', update, true) // capture:含 scroll-mode 捲動容器內部捲動
+  wrapper.addEventListener('scroll', update, true) // capture:外框裡的捲動容器捲了
   return {
     places,
     read,
@@ -57,7 +59,7 @@ function watchRow(overlay: HTMLElement, list: HTMLElement): Row {
       stopSizes()
       change.disconnect()
       window.removeEventListener('resize', update)
-      window.removeEventListener('scroll', update, true)
+      wrapper.removeEventListener('scroll', update, true)
     },
   }
 }

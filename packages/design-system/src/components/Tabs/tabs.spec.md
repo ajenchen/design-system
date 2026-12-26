@@ -105,7 +105,7 @@ TabsContent ← 對應被選中的 trigger
 `inlineAction` 的規則:
 
 - **放在 tablist 外**:portal 到 `TabsList` 的 overlay 層(`role=tablist` 之外的 sibling),照 trigger 的量測座標定位在 trigger 右緣預留的 paddingRight 區(none / scroll / menu 都一樣);分頁被推開就跟著走(別的分頁變寬、增減、換順序,或間距跟著密度換,BL-1307);原因是下面的 ARIA 鐵律。代價:鍵盤 Tab 序 = 全部 tab 之後才到 action【AI 推導】。
-- **看得到整顆才畫**:可視範圍 = overlay 與 trigger 所有 overflow-clipping ancestors 的交集。trigger 完全不相交時不 render action；部分相交時僅在 canonical trailing action slot 完整可見才 render。**禁 clamp** action 到 viewport 內，否則會侵入 label/suffix 並破壞 8px content→action gap。consumer `style` 可合併其他 key,不可覆寫那段 padding 預留。
+- **看得到整顆才畫**:可視範圍 = overlay 與分頁列自己的捲動容器(scroll / menu 模式)的交集。更外層的容器(頁面主內容區的捲動等)不算:action 就畫在它們裡面,由瀏覽器連分頁一起裁切 —— 分頁露出一半,action 也露出一半,露出來的部分點得到【AI 推導】(BL-1319;原本連外層一起算,外層捲 1px 就整顆消失,分頁列從視窗外露出來也不會回來)。在分頁列自己的捲動容器裡,trigger 完全不相交時不 render action；部分相交時僅在 canonical trailing action slot 完整可見才 render。**禁 clamp** action 到 viewport 內，否則會侵入 label/suffix 並破壞 8px content→action gap。consumer `style` 可合併其他 key,不可覆寫那段 padding 預留。
 - **指標在 `inlineAction` 上時,分頁保留自己的 hover 字色(`foreground`)、action 再亮自己那一層**;停用的分頁仍是 `fg-disabled`。依據:user 2026-09-25 對可點卡片裡的按鈕選『卡片保留、按鈕再亮一層 (Recommended)』,套到 Tabs 是【AI 推導】。
 - **只有 action 本身接指標**:action 只有 icon 高、外層 span 與 trigger 同高,span `pointer-events-none`、action `pointer-events-auto`。上下多出的兩塊落回 trigger,點了切分頁,不會「看到亮起來卻點不到」(`../../../ds-canonical/references/hit-area-canonical.md`)。
 

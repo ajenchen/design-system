@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「分頁露出一半,action 也露出一半,露出來的部分點得到」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「分頁被推開就跟著走(別的分頁變寬、增減、換順序,或間距跟著密度換,BL-1307)」
 // @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Hook re-export 「容器或內容的寬變了就重算」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」
@@ -45,7 +46,7 @@
 //   A「灰線畫回遮罩內」—— 注入 CSS 把 [data-tabs-baseline] 藏起來、把灰線顏色還給捲動容器裡的 TabsList border
 //     (= 修法前的根因:線畫在帶 mask-image 的捲動容器裡)→ scroll / menu 兩則的 W1-連續都必須變紅(印出斷開範圍)。
 //   B「灰線蓋到選中底線上」—— 注入 CSS 把 [data-tabs-baseline] 的 z-index 拉高 → scroll / menu 兩則的 W1-選中底線都必須變紅。
-//   W3「清空 overlay」(見 W3 段)→ W3-a / W3-b 都必須變紅;「觀察者收不到鄰居的變化」(BL-1307 修前)→ W3-跟著移動 每一條都必須變紅;「尺寸只看內容寬」→ 只有「前一個分頁多了自己的小鈕」變紅。
+//   W3「清空 overlay」(見 W3 段)→ W3-a / W3-b 都必須變紅;「觀察者收不到鄰居的變化」(BL-1307 修前)→ W3-跟著移動 每一條都必須變紅;「尺寸只看內容寬」→ 只有「前一個分頁多了自己的小鈕」變紅;「在外層視窗外把小鈕拿掉」(BL-1319 修前)→ W3-外層裁切 三條都必須變紅。
 //   W4 尾端插槽(2026-11-29;見 W4 段):E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報 各自必須變紅。
 //   D「內距搬回 tablist」(2026-11-29;見 W2-溢出 段)→ scroll / menu 兩則的 W2-溢出 都必須變紅。
 //   任一組沒有如期變紅 = 那一段的綠燈不算證據,exit 1。
@@ -826,6 +827,42 @@ if (!SELFTEST) {
     ResizeObserver.prototype.observe = function (el, options) { if (!inRow(el)) size.call(this, el, options) }
     MutationObserver.prototype.observe = function (el, options) { if (!inRow(el) && !options.attributeFilter?.includes('data-layout-space')) tree.call(this, el, options) }
   }, W3_CONTROLS)
+  // W3-外層裁切(BL-1319):分頁列在外層捲動區的視窗外、後來露出來,小鈕要在;露出一半時小鈕跟著分頁被切,露出的部分點得到、切掉的點不到。
+  // 修前程式替外層也算「看不看得到」、算完存著:看不到就拿掉,露出來時沒有人通知就一直不在;外層捲 1px 也整顆拿掉。
+  // 對照組(`--selftest`):在視窗外那一刻把小鈕拿掉(= 修前的可觀測狀態)→ 三條都必須紅。
+  // 外層要在分頁掛上之前就是捲動區(掛上時才認外層),所以樣式在文件一開始就放。
+  const OUTER = 'tabs-outer-scroller'
+  await page.addInitScript((flag) => {
+    if (!location.search.includes(flag)) return
+    const add = () => {
+      if (!document.head || document.getElementById(flag)) return
+      const style = document.createElement('style')
+      style.id = flag
+      style.textContent = '#storybook-root{margin-top:40px!important;height:300px!important;overflow:auto!important}#storybook-root::before{content:"";display:block;height:var(--above,500px)}#storybook-root::after{content:"";display:block;height:900px}'
+      document.head.append(style)
+    }
+    new MutationObserver(add).observe(document, { childList: true, subtree: true })
+  }, OUTER)
+  if (await loadStory(story.id, `${story.label} 外層裁切`, { query: `&${OUTER}` })) {
+    const c = await page.evaluate(async ({ sel, selftest }) => {
+      const settle = () => new Promise((done) => { let n = 0; const tick = () => (++n > 10 ? done() : requestAnimationFrame(tick)); tick() })
+      const outer = document.querySelector('#storybook-root')
+      const button = () => document.querySelector(`${sel} button`)
+      const host = [...document.querySelectorAll('[role="tab"]')].find((t) => t.style.paddingRight)
+      const top = outer.getBoundingClientRect().top
+      const hidden = host.getBoundingClientRect().top > outer.getBoundingClientRect().bottom
+      if (selftest) document.querySelector(sel).replaceChildren()
+      outer.style.setProperty('--above', '20px'); await settle()
+      const shown = host.getBoundingClientRect().top >= top && !!button()
+      outer.scrollTop = host.getBoundingClientRect().top - top + host.offsetHeight / 2; await settle()
+      const b = button()?.getBoundingClientRect(), hit = (y) => b && !!document.elementFromPoint(b.left + b.width / 2, y)?.closest('button:not([role="tab"])')
+      return { hidden, shown, cut: b ? Math.min(b.bottom, top) - b.top : null, inside: hit(top + 2) ?? null, outside: hit(top - 2) ?? null }
+    }, { sel: OVERLAY, selftest: SELFTEST })
+    if (!c.hidden) instrumentFailures.push('✗ W3-外層裁切 | 分頁列一開始沒有在外層視窗外,量不到')
+    record('W3-外層裁切', '分頁列從外層視窗外露出來 → 小鈕在', c.shown, '露出來了,小鈕不在')
+    record('W3-外層裁切', '外層切到一半 → 小鈕跟著分頁被切', c.cut > 0, `小鈕被切掉 ${fmt(c.cut)}px(null = 整顆不在)`)
+    record('W3-外層裁切', '露出的部分點得到、切掉的點不到', c.inside === true && c.outside === false, `露出的點得到=${fmt(c.inside)}、切掉的點得到=${fmt(c.outside)}`)
+  }
   for (const control of SELFTEST ? Object.values(W3_CONTROLS) : ['']) {
     const tag = control && `〔對照 ${control}〕`
     if (!await loadStory(story.id, `${story.label} 跟著移動${tag}`, { query: control && `&${control}` })) continue
@@ -1463,6 +1500,8 @@ if (SELFTEST) {
   }
   const w3 = failures.filter((f) => /W3-[ab]/.test(f))
   if (w3.length < 2) missing.push(`W3-a / W3-b | 清空 overlay(只紅了 ${w3.length} 條)`)
+  const w3Clip = failures.filter((f) => f.includes('W3-外層裁切'))
+  if (w3Clip.length !== 3) missing.push(`W3-外層裁切 | 在視窗外把小鈕拿掉(只紅了 ${w3Clip.length} / 3 條)`)
   const w3Move = (list, control) => list.filter((x) => x.includes('W3-跟著移動') && x.includes(control))
   const deafGreen = w3Move(passes, W3_CONTROLS.DEAF), boxRed = w3Move(failures, W3_CONTROLS.CONTENT_BOX)
   if (deafGreen.length > 0 || w3Move(failures, W3_CONTROLS.DEAF).length === 0) missing.push(`W3-跟著移動 | 觀察者收不到鄰居的變化(還綠 ${deafGreen.length} 條:${deafGreen.join(';')})`)
@@ -1473,7 +1512,7 @@ if (SELFTEST) {
   missing.push(...xControlMisses)
   if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
   if (missing.length === 0) {
-    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;觀察者收不到鄰居的變化 → W3-跟著移動 每一條都紅;尺寸只看內容寬 → 只紅「多了自己的小鈕」;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
+    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;觀察者收不到鄰居的變化 → W3-跟著移動 每一條都紅;尺寸只看內容寬 → 只紅「多了自己的小鈕」;在外層視窗外把小鈕拿掉 → W3-外層裁切 三條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
     process.exit(0)
   }
   console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)
