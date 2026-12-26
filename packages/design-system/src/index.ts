@@ -874,6 +874,7 @@ export type {
 //   - hooks/use-overflow-items.ts:FIT_EPSILON_PX(subpath 仍有)
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)
 //   - hooks/use-overflow-items.ts:useOverflowMenuOpen(subpath 仍有)
+//   - hooks/use-truncated.ts:useFieldFocusTruncated(subpath 仍有)
 //   - hooks/use-truncated.ts:watchTruncateInside(subpath 仍有)
 //   - lib/collection-removal-focus.ts:focusableContainer(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:removalRelayTarget(lib 沒有 subpath,只供 DS 內部相對 import)
