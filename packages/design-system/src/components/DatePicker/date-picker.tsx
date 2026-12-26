@@ -1194,16 +1194,18 @@ DatePicker.displayName = 'DatePicker'
 const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'
 
 // 有框的三種(編輯、唯讀、停用)起訖怎麼排(date-picker.spec.md「結構」):
-//   · 三段間距(開始的字 → 箭頭 → 結束的字 → 後面的圖示)都 = 欄位內距 `--field-px`,只寫在這一處(2026-12-26);
+//   · 三段間距(開始的字 → 箭頭 → 結束的字 → 後面的圖示)都 = 8,就是欄位裡字與圖示共用的 `gap-2`(field-wrapper.tsx),外框自己帶,這裡不另寫(2026-12-26);
 //   · 起訖兩格等寬(1fr);欄寬依內容時,1fr 照比較寬的那一段算,兩段都完整(2026-12-26 前是彈性排列:欄寬 = 兩段相加,再平分,較寬的那段被截);
 //     外層太窄時兩格一起縮、字自己截斷(minmax 下限 0)。後面的圖示幾個就幾格,沒有就不佔位。
-// 純文字的檢視沒有框也沒有圖示,箭頭兩邊照舊 8。
-const RANGE_ROW_CLASS = 'grid grid-flow-col grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-[var(--field-px)]'
+// 純文字的檢視沒有框也沒有圖示,箭頭兩邊也是 8。
+const RANGE_ROW_CLASS = 'grid grid-flow-col grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'
 
 // 作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;2026-11-26 RANGE-FOCUS-BAR 那條線由它取代):
 //   · 幾何 = 欄位裡 Tag 的四邊等距矩形:高 = `--tag-height-*`(欄位 items-center → 上下離框 = 內縮),離框 / 離箭頭 / 離右側圖示的距離 = 內縮
 //     `--range-end-inset` = (欄位高 − 2 × 框寬 − Tag 高) / 2(field-wrapper.tsx `fieldTagInsetX` 同一個式子:小 3 / 中 3 / 大 5);圓角同 Tag(`rounded-md`)。
-//     做法:字的左右到隔壁都是 `--field-px`(上方 RANGE_ROW_CLASS)→ 盒子左右各往外撐「欄位內距 − 內縮」、再用同量內距把字推回原位。
+//     離箭頭那一側從看得到的線量,不從圖示的方框量(線左右各空一截,照方框量的話眼睛看到的比離框遠,字也會貼到底色的邊;2026-12-26)。
+//     做法:字到隔壁多遠,盒子就往外撐「那段距離 − 內縮」、再用同量內距把字推回原位。離框那一側是欄位內距,其餘是外框的元素間距(`gap-2`;
+//     CSS 讀不到外框的 gap,這裡寫同一個算式,對不上時下方那支閘會紅)。
 //   · 面板開著那一端(`data-active-end`)= 狀態 → 鋪 `--primary-subtle`(focus-canonical.md「底色只有兩個主人:滑鼠 hover 與『選中』」);
 //     欄位錯誤時換 `--error-subtle`(作用端指示的顏色跟外框走,同 2026-11-26 線色 = 框色的原則)【AI 推導】。
 //   · 面板關著、鍵盤停在那一顆 = 規則二畫框:`focus-visible:not-data-pointer-focus:focus-ring-inset`(淨空 = 內縮 < 4 → 往內;一個元件一種畫法,大尺寸 5 也往內);
@@ -1221,7 +1223,12 @@ const RANGE_END_INSET = {
 } as const
 const RANGE_END_HEIGHT = { sm: 'h-[var(--tag-height-sm)]', md: 'h-[var(--tag-height-md)]', lg: 'h-[var(--tag-height-lg)]' } as const
 const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset'
-const RANGE_END_BOX_PAD = '-mx-[calc(var(--field-px)_-_var(--range-end-inset))] px-[calc(var(--field-px)_-_var(--range-end-inset))]'
+const RANGE_END_BOX_PAD = {
+  start: '-ms-[calc(var(--field-px)_-_var(--range-end-inset))] ps-[calc(var(--field-px)_-_var(--range-end-inset))] -me-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] pe-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))]',
+  end: '-ms-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] ps-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] -me-[calc(var(--spacing)_*_2_-_var(--range-end-inset))] pe-[calc(var(--spacing)_*_2_-_var(--range-end-inset))]',
+} as const
+/** 箭頭圖示(lucide ArrowRight)的線畫在 24 格的第 5 到 19 格,左右各空 5 格:盒子離箭頭多遠要從看得到的線量 */
+const RANGE_ARROW_BLANK = 5 / 24
 
 export interface DatePickerRangeProps
   extends DateFormatOptions,
@@ -1682,7 +1689,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               openWithActive(which)
             }}
             {...props}
-            style={fieldWidthStyle(width, props.style)}
+            style={{ '--range-arrow-blank': `${iconSize * RANGE_ARROW_BLANK}px`, ...fieldWidthStyle(width, props.style) } as React.CSSProperties}
             // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...props}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
             {...fieldOpenProps(open)}
           >
@@ -1710,7 +1717,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                     bareInputStyles,
                     // 作用端盒子(RANGE_END_BOX):Tag 內縮矩形、面板開著鋪淺藍底、鍵盤停在這一顆畫往內焦點框;字的位置不變
                     'flex items-center text-left cursor-pointer',
-                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD,
+                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD.start,
                     error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
                     !startIso && 'text-fg-muted',
                   )}
@@ -1742,7 +1749,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                     bareInputStyles,
                     // 作用端盒子:同起始端那顆(靠箭頭那側撐到箭頭 + 內縮、右側撐到右側圖示 − 內縮)
                     'flex items-center text-left cursor-pointer',
-                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD,
+                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD.end,
                     error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
                     !endIso && 'text-fg-muted',
                   )}
@@ -1752,20 +1759,17 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               </TooltipTrigger>
               <TooltipContent>{endTooltipActive ? endText : null}</TooltipContent>
             </Tooltip>
-            {/* 清除鈕與日曆圖示之間照欄位共用的圖示間距(gap-2),所以自成一格 */}
-            <span className="flex items-center gap-2">
-              {showClear && (
-                <FieldClearButton
-                  size={size ?? 'md'}
-                  label={labels.clearRange}
-                  focusOwner={() => startBtnRef.current}
-                  onClear={handleClearRange}
-                />
-              )}
-              <ItemSuffix className="pointer-events-none">
-                <CalendarIcon size={iconSize} className="text-fg-muted" aria-hidden />
-              </ItemSuffix>
-            </span>
+            {showClear && (
+              <FieldClearButton
+                size={size ?? 'md'}
+                label={labels.clearRange}
+                focusOwner={() => startBtnRef.current}
+                onClear={handleClearRange}
+              />
+            )}
+            <ItemSuffix className="pointer-events-none">
+              <CalendarIcon size={iconSize} className="text-fg-muted" aria-hidden />
+            </ItemSuffix>
           </div>
         </PopoverAnchor>
         {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}

@@ -2,15 +2,16 @@
 // @font-independent: Range 只取起訖兩端字的左緣,定出盒子左側取像素的位置與字離欄左的距離;字靠左排,左緣不隨字寬變。長日期截斷那一格的字是日期時間(數字與標點),不依賴中文字寬;依內容寬(U)那幾格自己掛固定的英數字型(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「離箭頭那一側從**看得到的線**量,不從圖示的方框量」
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「面板關著、鍵盤 Tab 到一端:那一顆畫自己的焦點框 `focus-visible:not-data-pointer-focus:focus-ring-inset`」
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#結構 「三段間距都 = 欄位內距 `--field-px`」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#結構 「**三段間距都 = 欄位元素間距**(`fieldWrapperStyles` 的 `gap-2` = 8,外框自己帶,這裡不另寫)」
  * @gate-contract
  *   保證: `DatePicker.Range` 起訖兩顆按鈕「現在在選哪一端」的作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;
  *        取代 2026-11-26 RANGE-FOCUS-BAR 那條線)**畫出來**是:
- *        (G 幾何)盒子 = 欄位裡 Tag 的四邊等距矩形:高 = --tag-height-*;上下離框內緣、開始端離框左內緣、到中間箭頭、結束端離箭頭、到右側下一個元素都 = 內縮
+ *        (G 幾何)盒子 = 欄位裡 Tag 的四邊等距矩形:高 = --tag-height-*;上下離框內緣、開始端離框左內緣、到右側下一個元素都 = 內縮;離箭頭那一側從看得到的線量(圖示 24 格裡線在 5–19),也 = 內縮
  *          (欄位高 − 2 × 框寬 − Tag 高)/ 2(小 3 / 中 3 / 大 5,由頁面上的 token 現算);開始端字左緣 = 框內緣 + --field-px;
- *          三段間距都 = --field-px:開始的字 → 箭頭 → 結束的字 → 右側下一個元素(可清除而且有值 = 清除鈕,其餘 = 日曆圖示);
- *        (S 其他模式)唯讀、停用的間距也都 = --field-px(唯讀右側沒有圖示,只量箭頭兩側);純文字的檢視箭頭兩邊 = 8;
+ *          三段間距都 = 外框自己的 column-gap(欄位元素間距,8):開始的字 → 箭頭 → 結束的字 → 右側下一個元素(可清除而且有值 = 清除鈕,其餘 = 日曆圖示);
+ *        (S 其他模式)唯讀、停用、純文字的檢視,間距也都 = 8(唯讀與檢視右側沒有圖示,只量箭頭兩側);
  *        (W 寬度)欄寬 220–900、有無清除鈕、含時間:起訖兩段可用寬度相同;編輯與停用同寬時,兩段的字、箭頭、日曆圖示位置都相同(切換狀態不位移);
  *        (U 依內容寬)`width="hug"`:放得下時起訖兩段都不截、可用寬度相同(欄寬照比較寬的那一段算);外層只有 200 時兩段一起縮、字自己截,圖示不超出外框;
  *        (O 面板開著那一端)盒子鋪 --primary-subtle(欄位錯誤時 --error-subtle),另一顆不鋪;作用端沒有焦點框(焦點在日曆裡);
@@ -25,7 +26,7 @@
  *        標準 / 寬鬆密度 × sm / md / lg × 帶 / 不帶時間、錯誤態(兩種密度)、長日期,起訖兩端;裝置像素比 1 與 2。(2026-12-08 BL-353 前另量 Calendar 詳情的時間欄;起訖拆成「開始」「結束」兩個 DatePicker 後 Calendar 不再用 DatePicker.Range,那一段拿掉)
  *   紅: 任一列不符 → 逐列點名(案例 / 端點 / 出現方式 / 像素比,量到的值)exit 1。`--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),
  *        每個突變必須**剛好**紅它負責的那幾列,契約列每一條都要被某個突變弄紅過:拿掉焦點框、兩顆都畫焦點框 → K / FK 列;開著不鋪底 → 非高對比的 O 列與 H 列;
- *        錯誤時仍鋪淺藍 → 錯誤態 O 列;高對比不換系統色 → F 列;盒子撐滿欄位高 → G 列;箭頭兩側退回 16 → G 與唯讀、停用的 S 列;檢視跟著改成 12 → 檢視的 S 列;結束的字到右側退回 8 → 結束端 G 與 W 列;停用時退回 8 → 停用那幾列 S 與 W 列;開始那一段分到比較多的寬 → W 與 U 列;欄寬退回「兩段相加再平分」→ 放得下的 U 列;兩段不縮 → 外層只有 200 的 U 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
+ *        錯誤時仍鋪淺藍 → 錯誤態 O 列;高對比不換系統色 → F 列;盒子撐滿欄位高 → G 列;箭頭兩側變成 12 → G 與唯讀、停用的 S 列;檢視跟著改成 12 → 檢視的 S 列;結束的字到右側變成 12 → 結束端 G、W 與 U 列;停用時變成 12 → 停用那幾列 S 與 W 列;開始那一段分到比較多的寬 → W 與 U 列;欄寬退回「兩段相加再平分」→ 放得下的 U 列;兩段不縮 → 外層只有 200 的 U 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
  *        起訖兩半加滑過底色 → H 列;文字段水平不裁 → T 列。
  *   綠: 現行原始碼每列都量到且符合;對照列(C-)在現行原始碼與每個突變上都綠:沒聚焦、面板沒開時兩顆都不鋪底、不畫框、外框是一般框色
  *        (顏色辨認是活的:同一張圖上框線那一列數得到框色)。harness 載不起來 / 焦點沒落到該落的那一顆 / 面板沒開 / 底色與欄位底色分不出來 /
@@ -143,7 +144,8 @@ const EDIT_ARROW_ANCHOR = /className="shrink-0 text-fg-muted" aria-hidden/
 const OFF_ARROW_ANCHOR = /<ArrowRight size=\{iconSize\} className=\{cn\('shrink-0', /
 const ROW_ANCHOR = /const RANGE_ROW_CLASS = '[^']*'/
 const COLUMNS_ANCHOR = /grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\]/
-const EDIT_SUFFIX_ANCHOR = /<span className="flex items-center gap-2">\n(?= {14}\{showClear)/
+const EDIT_SUFFIX_ANCHOR = /RANGE_END_BOX_PAD\.end,/
+const ARROW_BLANK_ANCHOR = /const RANGE_ARROW_BLANK = 5 \/ 24/
 const VIEW_ARROW_ANCHOR = /className="shrink-0 text-fg-muted mx-2"/
 const DISABLED_SUFFIX_ANCHOR = /(?<=\{resolvedMode === 'disabled' && \(\n {12}<ItemSuffix className=")pointer-events-none(?=">\n {14}<CalendarIcon size=\{iconSize\} className="text-fg-disabled" aria-hidden \/>\n {12}<\/ItemSuffix>\n {10}\)\}\n {8}<\/div>\n {8}<\/TooltipTrigger>)/
 const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
@@ -193,14 +195,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, HEIGHT_ANCHOR, "const RANGE_END_HEIGHT = { sm: 'self-stretch', md: 'self-stretch', lg: 'self-stretch' } as const"),
   },
   {
-    id: 'arrow-gap-16', file: MUTANT_FILE,
-    what: '箭頭兩側退回 16(比字到框、字到圖示寬;2026-12-26 改前)',
+    id: 'arrow-gap-12', file: MUTANT_FILE,
+    what: '箭頭兩側變成 12(比字到圖示寬)',
     redWhen: (row) => row.kind === 'geom' || (row.kind === 'gap' && row.mode !== 'view'),
     apply: (src) => replaceOnce(replaceOnce(src, EDIT_ARROW_ANCHOR, 'className="shrink-0 mx-1 text-fg-muted" aria-hidden'), OFF_ARROW_ANCHOR, "<ArrowRight size={iconSize} className={cn('shrink-0 mx-1', "),
   },
   {
+    id: 'box-from-icon-frame', file: MUTANT_FILE,
+    what: '離箭頭那一側從圖示的方框量(字貼到淺藍底的邊;寬鬆密度大尺寸只剩 1)',
+    redWhen: kindIs('geom'),
+    apply: (src) => replaceOnce(src, ARROW_BLANK_ANCHOR, 'const RANGE_ARROW_BLANK = 0'),
+  },
+  {
     id: 'view-arrow-12', file: MUTANT_FILE,
-    what: '純文字的檢視也跟著改成 12(表格裡的日期變寬)',
+    what: '純文字的檢視箭頭兩邊變成 12(表格裡的日期變寬)',
     redWhen: (row) => row.kind === 'gap' && row.mode === 'view',
     apply: (src) => replaceOnce(src, VIEW_ARROW_ANCHOR, 'className="shrink-0 text-fg-muted mx-3"'),
   },
@@ -211,18 +219,16 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, COLUMNS_ANCHOR, 'grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)]'),
   },
   {
-    id: 'end-to-suffix-8', file: MUTANT_FILE,
-    what: '編輯時結束的字到右側(清除鈕、日曆圖示)退回 8(2026-12-26 改前)',
-    redWhen: (row) => (row.kind === 'geom' && row.end === 'end') || (row.kind === 'width' && !row.clear),
-    apply: (src) => replaceOnce(src, EDIT_SUFFIX_ANCHOR, '<span className="flex items-center gap-2 -ml-1">\n'),
-    // 圖示拉近 4 之後,盒子貼上圖示、長日期那一格要數墨點的縫不見了 → 只跳過那一格
-    scope: { cases: CASES.filter((c) => !c.long).map((c) => c.id), modes: true, widths: true, hug: true },
+    id: 'end-to-suffix-12', file: MUTANT_FILE,
+    what: '編輯時結束的字到右側(清除鈕、日曆圖示)變成 12(比箭頭兩側寬)',
+    redWhen: (row) => (row.kind === 'geom' && row.end === 'end') || row.kind === 'width' || (row.kind === 'hug' && row.editable),
+    apply: (src) => replaceOnce(src, EDIT_SUFFIX_ANCHOR, "RANGE_END_BOX_PAD.end, 'mr-[calc(var(--range-end-inset)_-_4px)]',"),
   },
   {
     id: 'hug-split-by-sum', file: MUTANT_FILE,
     what: '依內容寬時欄寬 = 兩段相加再平分(2026-12-26 改前的彈性排列)—— 比較寬的那一段被截',
     redWhen: (row) => row.kind === 'hug' && !row.narrow,
-    apply: (src) => replaceOnce(src, ROW_ANCHOR, "const RANGE_ROW_CLASS = 'gap-[var(--field-px)]'"),
+    apply: (src) => replaceOnce(src, ROW_ANCHOR, "const RANGE_ROW_CLASS = ''"),
     scope: { cases: ['md-md'], hug: true },
   },
   {
@@ -233,10 +239,10 @@ const MUTANTS = [
     scope: { cases: ['md-md'], hug: true },
   },
   {
-    id: 'disabled-end-to-suffix-8', file: MUTANT_FILE,
-    what: '停用時結束的字到日曆圖示退回 8(2026-12-26 改前)',
+    id: 'disabled-end-to-suffix-12', file: MUTANT_FILE,
+    what: '停用時結束的字到日曆圖示變成 12',
     redWhen: (row) => (row.kind === 'gap' && row.mode === 'disabled') || (row.kind === 'width' && !row.clear),
-    apply: (src) => replaceOnce(src, DISABLED_SUFFIX_ANCHOR, 'pointer-events-none -ml-1'),
+    apply: (src) => replaceOnce(src, DISABLED_SUFFIX_ANCHOR, 'pointer-events-none ml-1'),
   },
   {
     id: 'bar-back', file: MUTANT_FILE,
@@ -378,7 +384,7 @@ const GEOMETRY = ({ scope, end, fillProbe, forced }) => {
     defaultBorderRgb: over(tok['--border']), canvasRgb, bgRgb,
     outlineRgb: toRgba(bcs.outlineColor).slice(0, 3), outlineStyle: bcs.outlineStyle, outlineWidth: parseFloat(bcs.outlineWidth), outlineOffset: parseFloat(bcs.outlineOffset),
     expectInset: (fieldH - 2 * B - tagH) / 2, expectTagH: tagH,
-    fieldPx: probeLen('var(--field-px)'), gap2: probeLen('calc(var(--spacing) * 2)'),
+    fieldPx: probeLen('var(--field-px)'), gap: parseFloat(wcs.columnGap), arrowBlank: (arrow.getBoundingClientRect().width * 5) / 24,
     activeEnd: btn.getAttribute('data-active-end'),
     focused: document.activeElement === btn, focusVisible: btn.matches(':focus-visible'),
     scrollWidth: spans[i].scrollWidth, clientWidth: spans[i].clientWidth, textOverflow: scs.textOverflow,
@@ -390,10 +396,8 @@ const MODE_GAPS = (id) => {
   const root = document.querySelector(`[data-mode-case="${id}"]`), arrow = root?.querySelector('svg.lucide-arrow-right')
   const from = arrow?.previousElementSibling, to = arrow?.nextElementSibling, icon = to?.nextElementSibling
   if (!from || !to) return { missing: `${id}:找不到箭頭或它兩側的字` }
-  const r = (el) => el.getBoundingClientRect(), p = document.createElement('div')
-  p.style.cssText = 'position:absolute;visibility:hidden;height:0;width:var(--field-px)'; root.appendChild(p)
-  const fieldPx = r(p).width; p.remove()
-  return { want: root.querySelector('[data-field-mode]') ? fieldPx : 8, gaps: { 到箭頭: r(arrow).left - r(from).right, 離箭頭: r(to).left - r(arrow).right, ...(icon ? { 到右側: r(icon).left - r(to).right } : {}) } }
+  const r = (el) => el.getBoundingClientRect()
+  return { want: 8, gaps: { 到箭頭: r(arrow).left - r(from).right, 離箭頭: r(to).left - r(arrow).right, ...(icon ? { 到右側: r(icon).left - r(to).right } : {}) } }
 }
 
 /** 頁面端:依內容寬的那一欄,兩段的可用寬度、有沒有截、有沒有東西超出外框 */
@@ -459,10 +463,11 @@ function ratio(png, clip, dpr, rect, rgb, tol) {
   return px.filter((i) => isColor(png, i, rgb, tol)).length / px.length
 }
 
-/** 截圖數「盒子右緣 → 下一個元素左緣」那條縫裡的墨點 */
+/** 截圖數「盒子右緣 → 下一個元素」那條縫裡的墨點 */
 async function countSpill(page, g) {
   if (!g.next) throw new InstrumentError('按鈕後面沒有下一個元素,量不到溢出縫')
-  const x0 = g.box.right + 0.5, x1 = g.next.left - 0.5
+  // 隔壁是箭頭時,縫到看得到的線為止(線頭是圓的,比端點再出來 0.875 格)
+  const x0 = g.box.right + 0.5, x1 = (g.next.left === g.arrow.left ? g.arrow.left + g.arrowBlank * (5 - 0.875) / 5 : g.next.left) - 0.5
   if (x1 - x0 < 1) throw new InstrumentError(`溢出縫太窄(${fmt(x1 - x0)}px)`)
   const png = PNG.sync.read(await page.screenshot({ clip: { x: x0, y: g.box.top, width: x1 - x0, height: g.box.bottom - g.box.top } }))
   let ink = 0
@@ -501,8 +506,8 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
         if (!g.size) throw new InstrumentError(`${scope}:外框高對不上任何一檔 --field-height-*`)
         return g
       }
-      /** 盒子裡、字左邊那一段(焦點框帶之內 0.5px 起、到字前 0.5px,最多 2.5px 寬):量底色 */
-      const fillRect = (b, textLeft) => [b.left + 2.5, b.top + 4, Math.min(b.left + 5, textLeft - 0.5), b.bottom - 4]
+      /** 盒子裡、字下方那一條(焦點框帶之內 0.5px 起、1.5px 高;左右避開圓角):量底色。寬鬆密度的大尺寸,字左邊只剩 1px,量不到 */
+      const fillRect = (b) => [b.left + 6, b.bottom - 4, b.right - 6, b.bottom - 2.5]
       /** 焦點框帶(往內 2px 那一圈的左邊;上下避開圓角):量框 */
       const ringRect = (b) => [b.left + 0.25, b.top + 4, b.left + 1.75, b.bottom - 4]
       /** 外框上框線那一列(避開圓角) */
@@ -513,7 +518,7 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
       const idle = async (id, scope, end, { error = false } = {}) => {
         const g = await geo(scope, end)
         const { png, clip } = await shotField(page, g)
-        const noFill = ratio(png, clip, dpr, fillRect(g.box, g.textLeft), g.bgRgb, FILL_TOLERANCE) >= COVERAGE
+        const noFill = ratio(png, clip, dpr, fillRect(g.box), g.bgRgb, FILL_TOLERANCE) >= COVERAGE
         const noRing = ratio(png, clip, dpr, ringRect(g.box), g.bgRgb, FILL_TOLERANCE) >= COVERAGE
         const frameOk = ratio(png, clip, dpr, frameRect(g), error ? g.errorRgb : g.defaultBorderRgb, FRAME_TOLERANCE) >= COVERAGE
         checks.push({ id: tag(`C-${id}-${end}-idle`), kind: 'control', pass: noFill && noRing && frameOk,
@@ -521,15 +526,16 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
         if (g.afterEnd?.isButton !== (CASES.find((c) => c.id === id)?.clear === true)) throw new InstrumentError(`${id}:結束端右側${g.afterEnd?.isButton ? '是' : '不是'}清除鈕,跟案例設定不符`)
         const B = g.borderWidth, inset = g.expectInset
         const sides = end === 'start'
-          ? { 左: g.box.left - (g.wrap.left + B), 到箭頭: g.arrow.left - g.box.right }
-          : { 離箭頭: g.box.left - g.arrow.right, 到右側: g.afterEnd ? g.afterEnd.left - g.box.right : NaN }
+          ? { 左: g.box.left - (g.wrap.left + B), 到箭頭的線: g.arrow.left + g.arrowBlank - g.box.right }
+          : { 離箭頭的線: g.box.left - (g.arrow.right - g.arrowBlank), 到右側: g.afterEnd ? g.afterEnd.left - g.box.right : NaN }
         const vert = { 上: g.box.top - (g.wrap.top + B), 下: (g.wrap.bottom - B) - g.box.bottom }
         const gaps = end === 'start'
-          ? { 字到框: g.textLeft - (g.wrap.left + B), 字到箭頭: g.arrow.left - g.textEnd }
+          ? { 字到箭頭: g.arrow.left - g.textEnd }
           : { 箭頭到字: g.textLeft - g.arrow.right, 字到右側: g.afterEnd ? g.afterEnd.left - g.textEnd : NaN }
-        const pass = Object.values(gaps).every((v) => nearPx(v, g.fieldPx)) && [...Object.values(sides), ...Object.values(vert)].every((v) => nearPx(v, inset)) && nearPx(g.box.bottom - g.box.top, g.expectTagH)
+        const toFrame = end === 'start' ? g.textLeft - (g.wrap.left + B) : g.fieldPx
+        const pass = nearPx(toFrame, g.fieldPx) && Object.values(gaps).every((v) => nearPx(v, g.gap)) && [...Object.values(sides), ...Object.values(vert)].every((v) => nearPx(v, inset)) && nearPx(g.box.bottom - g.box.top, g.expectTagH)
         checks.push({ id: tag(`G-${id}-${end}`), kind: 'geom', end, pass,
-          detail: `${g.size} 內縮應 ${fmt(inset)}:${Object.entries({ ...vert, ...sides }).map(([k, v]) => `${k} ${fmt(v)}`).join('、')};盒高 ${fmt(g.box.bottom - g.box.top)}(應 Tag 高 ${fmt(g.expectTagH)});間距應 ${fmt(g.fieldPx)}:${Object.entries(gaps).map(([k, v]) => `${k} ${fmt(v)}`).join('、')}` })
+          detail: `${g.size} 內縮應 ${fmt(inset)}:${Object.entries({ ...vert, ...sides }).map(([k, v]) => `${k} ${fmt(v)}`).join('、')};盒高 ${fmt(g.box.bottom - g.box.top)}(應 Tag 高 ${fmt(g.expectTagH)});字到框 ${fmt(toFrame)}(應 ${fmt(g.fieldPx)});間距應 ${fmt(g.gap)}:${Object.entries(gaps).map(([k, v]) => `${k} ${fmt(v)}`).join('、')}` })
       }
 
       /** N:盒子底 → 框線之間(內縮那幾列,含舊線位置)沒有主色 / 錯誤色 / 焦點色;框線那一列數得到當下框色(顏色辨認是活的) */
@@ -551,8 +557,8 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
         const fillRgb = composite(g.fillRgba, g.bgRgb)
         if (sameColor(fillRgb, g.bgRgb, FILL_TOLERANCE * 2)) throw new InstrumentError(`${id}:底色 ${fmtRgb(fillRgb)} 與欄位底色 ${fmtRgb(g.bgRgb)} 分不出來 —— 量不到`)
         const { png, clip } = await shotField(page, g)
-        const filled = ratio(png, clip, dpr, fillRect(g.box, g.textLeft), fillRgb, FILL_TOLERANCE)
-        const otherBare = ratio(png, clip, dpr, fillRect(g.otherBox, g.otherTextLeft), g.bgRgb, FILL_TOLERANCE)
+        const filled = ratio(png, clip, dpr, fillRect(g.box), fillRgb, FILL_TOLERANCE)
+        const otherBare = ratio(png, clip, dpr, fillRect(g.otherBox), g.bgRgb, FILL_TOLERANCE)
         const noRing = g.outlineStyle === 'none' || g.outlineWidth === 0
         checks.push({ id: tag(`${forced ? 'F' : 'O'}-${id}-${end}`), kind: 'fill', error, forced,
           pass: filled >= COVERAGE && otherBare >= COVERAGE && noRing,
@@ -575,8 +581,8 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
         await d.settle()
         const g = await geo(scope, end)
         const { png, clip } = await shotField(page, g)
-        const still = ratio(png, clip, dpr, fillRect(g.box, g.textLeft), fillRgb, FILL_TOLERANCE)
-        const otherBare = ratio(png, clip, dpr, fillRect(g.otherBox, g.otherTextLeft), g.bgRgb, FILL_TOLERANCE)
+        const still = ratio(png, clip, dpr, fillRect(g.box), fillRgb, FILL_TOLERANCE)
+        const otherBare = ratio(png, clip, dpr, fillRect(g.otherBox), g.bgRgb, FILL_TOLERANCE)
         const lit = ratio(png, clip, dpr, frameRect(g), g.primaryRgb, LINE_TOLERANCE) >= COVERAGE
         checks.push({ id: tag(`H-${id}-${end}`), kind: 'hover', pass: still >= COVERAGE && otherBare >= COVERAGE && lit,
           detail: `開著 ${end} 端、滑到另一端:作用端底色覆蓋 ${fmt(still)}、被滑過那一顆沒鋪 ${fmt(otherBare)}、外框${lit ? '' : '不'}是主色` })
@@ -593,7 +599,7 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
         // 一般模式:框帶像素 = computed outline 顏色;高對比模式:outline 顏色由瀏覽器換成系統色,量「框帶不是底色」
         const band = (b) => (forced ? 1 - ratio(png, clip, dpr, ringRect(b), g.bgRgb, LINE_TOLERANCE) : ratio(png, clip, dpr, ringRect(b), g.outlineRgb, LINE_TOLERANCE))
         const ring = band(g.box), otherRing = band(g.otherBox)
-        const bare = ratio(png, clip, dpr, fillRect(g.box, g.textLeft), g.bgRgb, FILL_TOLERANCE)
+        const bare = ratio(png, clip, dpr, fillRect(g.box), g.bgRgb, FILL_TOLERANCE)
         const shape = g.outlineStyle === 'solid' && nearPx(g.outlineWidth, 2) && nearPx(g.outlineOffset, -2)
         checks.push({ id: tag(`${forced ? 'FK' : 'K'}-${id}-${end}`), kind: 'ring', forced,
           pass: shape && ring >= COVERAGE && otherRing < OTHER_MAX && bare >= COVERAGE,
@@ -677,7 +683,7 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
         const m = await page.evaluate(HUG_SPOTS, c.id)
         if (m.missing) throw new InstrumentError(m.missing)
         const narrow = c.outer === 200, even = nearPx(m.start.room, m.end.room), inside = m.over <= GEOM_TOLERANCE_PX
-        checks.push({ id: tag(`U-${c.id}`), kind: 'hug', narrow, pass: even && inside && (narrow || (!m.start.cut && !m.end.cut)),
+        checks.push({ id: tag(`U-${c.id}`), kind: 'hug', narrow, editable: c.mode === 'edit' || c.mode === 'clear', pass: even && inside && (narrow || (!m.start.cut && !m.end.cut)),
           detail: `兩段可用 ${fmt(m.start.room)} / ${fmt(m.end.room)}(應相同)、${m.start.cut || m.end.cut ? '有截' : '都沒截'}(${narrow ? '外層 200,可以截' : '應都沒截'})、${inside ? '沒有' : '有'}東西超出外框` })
       }
       await latinOff?.()
