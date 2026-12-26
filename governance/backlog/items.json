@@ -48802,12 +48802,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:446",
               "anchor": "function AvatarDismissOverlay("
             },
             {
-              "at": "packages/design-system/src/tokens/color/color.spec.md:572",
-              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+              "at": "packages/design-system/src/tokens/color/color.spec.md:379",
+              "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
           "reason": "「多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x」:就是頭像移除鈕",
@@ -48822,12 +48822,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:446",
               "anchor": "function AvatarDismissOverlay("
             },
             {
-              "at": "packages/design-system/src/tokens/color/color.spec.md:572",
-              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+              "at": "packages/design-system/src/tokens/color/color.spec.md:379",
+              "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
           "reason": "「看要不要嘗試一下灰底黑字的版本」:淺灰底配深色 ×",
@@ -48842,12 +48842,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:446",
               "anchor": "function AvatarDismissOverlay("
             },
             {
-              "at": "packages/design-system/src/tokens/color/color.spec.md:572",
-              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+              "at": "packages/design-system/src/tokens/color/color.spec.md:379",
+              "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
           "reason": "「然後底可能可以選淺一點的」:跟同一排的「+N」同一組灰",
@@ -48862,12 +48862,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:446",
               "anchor": "function AvatarDismissOverlay("
             },
             {
-              "at": "packages/design-system/src/tokens/color/color.spec.md:572",
-              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+              "at": "packages/design-system/src/tokens/color/color.spec.md:379",
+              "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
           "reason": "「然後那個x的灰底還是維持一樣的面積，但看x需不需要調小」:圓底 12px 不變,× 由 12 改 10",
@@ -48882,12 +48882,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:446",
               "anchor": "function AvatarDismissOverlay("
             },
             {
-              "at": "packages/design-system/src/tokens/color/color.spec.md:572",
-              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+              "at": "packages/design-system/src/tokens/color/color.spec.md:379",
+              "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
           "reason": "「整體看怎樣比較符合ds一致的設計語言，查證一下給我建議表和圖解」:做成建議頁,三種並排,他選建議的那一種",
@@ -48902,12 +48902,12 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:427",
+              "at": "packages/design-system/src/components/PeoplePicker/person-display.tsx:446",
               "anchor": "function AvatarDismissOverlay("
             },
             {
-              "at": "packages/design-system/src/tokens/color/color.spec.md:572",
-              "anchor": "PeoplePicker 頭像移除鈕(墊在 `--surface-raised` 上"
+              "at": "packages/design-system/src/tokens/color/color.spec.md:379",
+              "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
           "reason": "「照你建議」:建議的是甲(淺灰底、深色 ×、× 10px)",
