@@ -188,6 +188,7 @@
  *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文(BL-1048)
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
+ *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
  *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
  *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
@@ -1275,6 +1276,13 @@ const MUTANTS = [
     file: 'patterns/element-anatomy/truncated-text.tsx',
     expectRed: ['T-truncated-host'],
     apply: (src) => replaceOnce(src, /waitingForKey\.forEach\(\(wake\) => wake\(\)\)/, 'void 0'),
+  },
+  {
+    id: 'truncated-host-own-dropped',
+    what: '量測的處理蓋掉產品寫在連結上的同名處理',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-truncated-host-own'],
+    apply: (src) => replaceOnce(replaceOnce(src, /onPointerMoveCapture\?\.\(event\); /, ''), /onFocusCapture\?\.\(event\); /, ''),
   },
   {
     id: 'truncated-field-no-tip',
@@ -3194,7 +3202,7 @@ function TruncatedHostScene() {
     <div>
       <button data-host-before>前</button>
       <div style={{ width: 120 }} data-host="link"><LinkInput mode="view" aria-label="網址" value="https://a-very-long-subdomain-name.internal-portal.example.com/x" /></div>
-      <div style={{ width: 120 }} data-host="crumb"><Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="#crumb">{LONG_LINK}</BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb></div>
+      <div style={{ width: 120 }} data-host="crumb"><Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="#crumb" onPointerMoveCapture={() => { window.__crumbGot.push('move') }} onFocusCapture={() => { window.__crumbGot.push('focus') }}>{LONG_LINK}</BreadcrumbLink></BreadcrumbItem></BreadcrumbList></Breadcrumb></div>
       <div style={{ width: 120 }} data-host="single"><PeoplePicker multiple={false} aria-label="負責人" people={[LONG_PERSON]} value={LONG_PERSON} onChange={() => {}} /></div>
       <div style={{ width: 120 }} data-host="sole"><PeoplePicker multiple aria-label="參與者" people={[LONG_PERSON]} value={[LONG_PERSON]} onChange={() => {}} /></div>
       <div style={{ width: 400 }} data-host="table"><DataTable maxHeight="none" columns={TRUNC_COLS} data={TRUNC_ROWS} getRowId={(row) => row.id} /></div>
@@ -6337,7 +6345,17 @@ async function runChecks(page, only, claim = () => true) {
   check('T-truncated-inner-link', 'contract', '交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 提示顯示全文(修前:不出提示)', onInner.tip === LONG_LINK_TEXT, onInner)
 
   // ── T-truncated-host / T-truncated-field ──(一路 Tab 走完,每一站都是第一次停上去;clipped = 那一站裡真的有字被截)
-  await scene('truncatedHost')
+  // T-truncated-host-own:產品寫在連結上的處理,第一次滑過、第一次由程式放焦點也收得到(各自從剛掛上、沒按過鍵的畫面量)
+  const crumbGets = async (act) => {
+    await scene('truncatedLink'); await away(); await scene('truncatedHost'); await page.evaluate(() => { window.__crumbGot = [] })
+    await act(await page.$('[data-host="crumb"] a')); await d.settle()
+    return page.evaluate(() => ({ got: window.__crumbGot, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }))
+  }
+  const crumbMove = await crumbGets(async (link) => { const b = await link.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2) })
+  const crumbFocus = await crumbGets((link) => link.evaluate((el) => el.focus()))
+  await away()
+  check('T-truncated-host-own', 'contract', '產品在麵包屑連結上寫的 onPointerMoveCapture / onFocusCapture,第一次滑過、第一次拿到焦點就收得到(BL-1336)', crumbMove.got.includes('move') && crumbFocus.got.join() === 'focus', { crumbMove, crumbFocus })
+  await scene('truncatedLink'); await scene('truncatedHost'); await page.evaluate(() => { window.__crumbGot = [] })
   await d.focus('[data-host-before]')
   const hostStops = []
   for (let i = 0; i < 24; i++) {
