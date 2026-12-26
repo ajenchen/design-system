@@ -688,9 +688,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const [inputInvalid, setInputInvalid] = React.useState(false)
     // 框裡此刻的字、元件自己最後寫進去的字:兩個一樣 = 使用者沒改過字(handleInputCommit 的判準)。用 ref 不用 state:onChange 裡把焦點
     // 移到下一格時,失焦會在重畫之前就進來,讀 state 會拿到舊的字、同一次輸入送兩次
-    const typedText = React.useRef({ now: displayLive, written: displayLive })
+    // held = 使用者正在打字時到的新值還沒寫進框裡,等離開欄位、Enter 或 Esc 再對
+    const typedText = React.useRef({ now: displayLive, written: displayLive, held: false })
     const writeInput = React.useCallback((text: string) => {
-      typedText.current = { now: text, written: text }
+      typedText.current = { now: text, written: text, held: false }
       setInputDraft(text)
       setInputInvalid(false)
     }, [])
@@ -714,17 +715,19 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 擋掉 Popover 的開啟落點(onOpenAutoFocus),焦點從頭到尾不離開輸入框;其餘由 focusDayOnOpen 進日期格。初值 true:defaultOpen 不是指標打開的。
     const [openFocusInGrid, setOpenFocusInGrid] = React.useState(true)
     const typedInputRef = React.useRef<HTMLInputElement | null>(null)
-    // Sync input draft from committed displayLive(value change from outside)— 不要在 user
-    // 打字期間覆寫。透過 ref 比較:committed vs current draft 是否從相同 source。
+    // 外面的值變了 → 框裡跟著換。使用者正在框裡改字(焦點在、字跟元件上次寫的不同)時先不換,不然打到一半的字被晚到的值蓋掉;
+    // 打錯後已經離開的不算正在改,照換(同 LinkInput use-link-draft-sync.ts)
     const lastDisplayLiveRef = React.useRef(displayLive)
     // 打字送出、產品還沒收下的日期:值還是空的時按 ×,也要送一次清除,不然產品晚一點存完,剛清掉的日期又回來(2026-12-25)
     const unsettledRef = React.useRef<string | null>(null)
     React.useEffect(() => { unsettledRef.current = null }, [value])
     React.useEffect(() => {
-      if (lastDisplayLiveRef.current !== displayLive) {
-        writeInput(displayLive)
-        lastDisplayLiveRef.current = displayLive
-      }
+      if (lastDisplayLiveRef.current === displayLive) return
+      lastDisplayLiveRef.current = displayLive
+      const { now, written } = typedText.current
+      const typing = now !== written && typedInputRef.current !== null && typedInputRef.current === document.activeElement
+      if (typing) typedText.current.held = true
+      else writeInput(displayLive)
     }, [displayLive, writeInput])
     const handleInputCommit = React.useCallback(() => {
       const raw = typedText.current.now
@@ -735,7 +738,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       // date-picker.spec.md「格式化」日期段寫法)
       // 比的是元件自己最後寫進框裡的字,不是目前值的寫法:提交後框裡馬上換成新值的寫法,產品存完才換值(或不收)時目前值還是舊的 ——
       // 拿目前值比,離開欄位會把自己寫的字當成使用者打的、多送一次讀錯的日期(2026-12-24)
-      if (raw === typedText.current.written) { setInputInvalid(false); return }
+      const { written, held } = typedText.current
+      // 打字時有新值先等著:字改回原本的、或打成新值的寫法 = 沒有要改,框裡換成新值
+      if (held && (raw === written || raw === displayLive)) { writeInput(displayLive); return }
+      if (raw === written) { setInputInvalid(false); return }
       // 產品還沒換值,使用者又把字改回目前值的寫法(或清空)= 要目前這個值:直接送它,不解析
       const { iso, valid } = raw === displayLive
         ? { iso: displayValue || null, valid: true }
@@ -846,15 +852,17 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       ? displayLive
       : <span className="text-fg-muted">{resolvedPlaceholder}</span>
 
-    const commitDraft = (next: string | null) => {
-      if (needConfirm) setDraft(next)
-      else {
-        // 產品沒收下打的日期,又點回目前那一天:值沒變、上方的同步不會跑,框裡自己換回來(2026-12-25)
-        if (next === value) writeInput(displayLive)
-        onChange?.(next ?? '')
-      }
+    // 面板送出的值也要換掉框裡打的字(產品沒收下的、打錯的):值沒變時上方的同步不會跑。先寫框、再送值,同 handleInputCommit;
+    // 框裡本來就是目前的值時不寫,由值帶著走(產品不收,框裡就不變)
+    const replaceTyped = (next: string | null) => {
+      if (typedText.current.now !== displayLive) writeInput(formatDateOrDateTime(next, showTime, showSeconds, { formatOptions, locale, format }))
     }
-    const handleConfirm = () => { onChange?.(draft ?? ''); setOpen(false) }
+    const commitDraft = (next: string | null) => {
+      replaceTyped(next)
+      if (needConfirm) setDraft(next)
+      else onChange?.(next ?? '')
+    }
+    const handleConfirm = () => { replaceTyped(draft); onChange?.(draft ?? ''); setOpen(false) }
     const handleNow = () => {
       const now = showTime ? nowIsoDateTime({ minuteStep, secondStep, showSeconds }) : dateToIso(new Date())
       commitDraft(now)

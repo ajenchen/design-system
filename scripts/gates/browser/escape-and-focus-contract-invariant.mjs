@@ -55,6 +55,9 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「不可打字時清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`),讓 cmdk 內建方向鍵 / Enter / Home / End 導覽生效,而且反白的 `aria-activedescendant` 就寫在握著焦點的這個元素上,讀屏一打開就念得出反白的是哪一項」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「點 / Tab 到下一欄 — 提交,焦點在那一欄;輸入框等焦點落定才換回連結(`../../lib/focus-landing.ts`,InlineEdit 同一支)」
  * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「點的是別的欄位時,輸入框等焦點落到那一欄才換回 view(`../../lib/focus-landing.ts`;失焦當下就換,放在 Dialog 裡焦點會落到對話框外框)」
+ * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#互動模型（view ↔ edit 二態 canonical;hover 是 view 子態） 「還沒改 → 編輯的內容跟著換,離開不提交;正在改 → 留著使用者打的,離開提交打完的那一份」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#驗證 「正在打的字留著、輸入框不換成連結,離開時提交打完的那一份;沒有要改就換成新值,不提交」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#InfoPanel 規則 「正在改時外面換了說明(晚存完、別人改了),先留使用者打的字;沒有要改就換成新的」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「焦點在常駐區域內時的 Esc 也不關對話框,留給那一區的控件;焦點回到這一層再按才關」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#並存(`persistentElements`) 「AI agent 的入口鈕除外:面板收起後焦點在它上面,按了照舊關這一層」
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著;手指點一下拿到的焦點照開」
@@ -106,6 +109,10 @@
  *   E-link-edit        Dialog 裡的 LinkInput 按鉛筆進編輯 → Esc 取消編輯(焦點給鉛筆)→ 再 1–2 下關(鉛筆的 Tooltip 若開著算一層)
  *   E-link-typed       Dialog 裡沒有值的 LinkInput 打了字 → Esc 丟草稿、焦點留在輸入框 → 第 2 下關
  *   E-inline-edit      Dialog 裡的 InlineEdit 進編輯 → Esc 回檢視(焦點回檢視鈕)→ 第 2 下關
+ *   E-inline-edit-late 編輯中別人改了值:沒在改 → 框裡換成新值、離開不送;正在改 → 字留著、離開送打完的那一份
+ *                      (2026-12-26 BL-1080 同族;修前沒改就離開也送出進編輯時的舊值,把新的蓋掉)
+ *   E-link-late        LinkInput 打字中產品換了網址:正在打 → 輸入框不被換成連結、字留著、離開送打完的那一份;沒在改、或改了又改回來 → 換成新值
+ *                      (2026-12-26 BL-1080 同族;修前空欄位打到一半,整個輸入框換成連結、打的字不見)
  *   E-inline-edit-custom Dialog 裡的 InlineEdit 用 renderEdit = Select(進編輯即開選單,inline-edit.stories.tsx「狀態」同一個寫法;選了只改草稿、不提交):
  *                      選「已完成」→ 再開選單 → 第一下 Esc 只關選單、草稿不動、仍在編輯 → 第二下取消編輯(值不變、onCommit 0 次、焦點回檢視鈕)、
  *                      對話框不關 → 第三下關(2026-11-25,calendar.spec.md「Esc(一次少一層)」;修前第二下就連對話框一起關)
@@ -120,6 +127,8 @@
  *   E-datepicker-draft Dialog 裡可打字的 DatePicker:點欄位(日曆開)打字 → Esc 只關日曆、草稿不動 → Esc 還原草稿 → 第 3 下關
  *   E-viewer-description FileViewer「詳細資訊」的說明打了字還沒存 → Esc 回到存著的那一份、焦點留在說明欄、檢視器不關、onDescriptionChange 0 次
  *                      → 第 2 下關(2026-12-24 BL-966;修前第一下就關掉整個檢視器)
+ *   E-viewer-description-late 說明:產品晚一點才存完、別人改了 → 正在打的字不被蓋掉、離開時送打完的那一份;沒在改就換成新的;
+ *                      改了又改回來再離開 = 換成新的、不送(2026-12-26 BL-1080 同族;修前一律蓋掉)
  *   E-viewer-zoom      FileViewer 工具列的縮放比例打了數字、還沒按 Enter → Esc 回到目前的比例、焦點留在輸入框、檢視器不關 → 第 2 下關
  *   E-datatable-cursor Dialog 裡試算表模式的 DataTable:點格(格游標)→ Esc 清游標、焦點留在表格 → 第 2 下關
  *   E-calendar-tile    Dialog 裡的 Calendar:從跨日長條的第 2 天 F2 進格內(焦點在長條;DOM 在第 1 天那格)→ Esc 出格回第 2 天的日期鈕 → 第 2 下關
@@ -365,7 +374,7 @@
  *   DatePicker 收起日曆不還焦點給輸入框 → F-date-return;共用的可聚焦停用握著焦點時仍轉原生 disabled → F-pagination / F-look / F-label-action;FieldLabelAction 不接共用那一份 → F-label-action;改名「儲存」空白仍可按 / 有字也按不了 → F-rename
  *   選值清單搜尋不去頭尾空白 → V-search-trim;打字重排、清空沒還原(各自一個)→ V-search-order;Command 不去空白 → V-command-trim,清空沒還原(清單、群組裡面各一個)→ V-command-order,
  *   還原時整份重掛 → V-command-row;0 筆的內容不能捲 → V-command-empty;
- *   FileViewer 說明改過不宣告 Esc 層 / 宣告了卻不還原 → E-viewer-description;縮放比例同樣兩種 → E-viewer-zoom;
+ *   FileViewer 說明改過不宣告 Esc 層 / 宣告了卻不還原 → E-viewer-description;晚到的值直接蓋掉 / 改回來仍送舊的 → E-viewer-description-late;縮放比例同樣兩種 → E-viewer-zoom;
  *   DataTable 游標的有效性不看欄是否可見 → E-datatable-hidden-col;守門不驗收(沒人認領也不重新派)→ E-unchained;
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
@@ -793,6 +802,41 @@ const MUTANTS = [
       'const privateOpenerRef = React.useRef<HTMLElement | null>(null)\n  const focusReturn = { onOpenAutoFocus: () => { privateOpenerRef.current = captureFocusOrigin() }, onCloseAutoFocus: (event: Event) => { const opener = privateOpenerRef.current; privateOpenerRef.current = null; returnFocusToOpener(event, opener, { noTrigger: true, modal: !persistentElements }) } }'),
   },
   {
+    id: 'link-late-overwrites-typing',
+    what: 'LinkInput 打字中產品換了網址,直接換掉(修前)',
+    file: 'components/LinkInput/use-link-draft-sync.ts',
+    expectRed: ['E-link-late'],
+    apply: (src) => replaceOnce(src, /if \(changed && focused && !localError\) \{/, 'if (false) {'),
+  },
+  {
+    id: 'link-late-undone-sends-old',
+    what: 'LinkInput 改了又改回來,離開時把舊的網址送出去、蓋掉新的',
+    file: 'components/LinkInput/link-input.tsx',
+    expectRed: ['E-link-late'],
+    apply: (src) => replaceOnce(src, /if \(baseRef\.current\.held && localValue === baseRef\.current\.text\) \{/, 'if (false) {'),
+  },
+  {
+    id: 'inline-edit-late-undone-sends-old',
+    what: 'InlineEdit 改了又改回來,離開時把進編輯時的舊值送出去、蓋掉新的',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['E-inline-edit-late'],
+    apply: (src) => replaceOnce(src, / && draftRef\.current !== baseRef\.current\) onCommit/, ') onCommit'),
+  },
+  {
+    id: 'inline-edit-late-overwrites-new',
+    what: 'InlineEdit 編輯中別人改了值、使用者還沒改,框裡停在進編輯時的舊值(修前)',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['E-inline-edit-late'],
+    apply: (src) => replaceOnce(src, /if \(!editing \|\| draftRef\.current !== baseRef\.current\) return\n/, 'return\n'),
+  },
+  {
+    id: 'inline-edit-late-drops-typing',
+    what: 'InlineEdit 編輯中別人改了值,正在打的字被換掉',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['E-inline-edit-late'],
+    apply: (src) => replaceOnce(src, /if \(!editing \|\| draftRef\.current !== baseRef\.current\) return\n/, 'if (!editing) return\n'),
+  },
+  {
     id: 'fileviewer-description-no-escape-layer',
     what: 'FileViewer 的說明改過、還沒存時不宣告 Esc 層(2026-12-24 前的形狀:第一下 Esc 就關掉整個檢視器)',
     file: 'components/FileViewer/file-viewer.tsx',
@@ -805,6 +849,20 @@ const MUTANTS = [
     file: 'components/FileViewer/file-viewer.tsx',
     expectRed: ['E-viewer-description'],
     apply: (src) => replaceOnce(src, /\n    setDraft\(saved\)\n/, '\n'),
+  },
+  {
+    id: 'fileviewer-description-late-overwrites',
+    what: 'FileViewer 的說明正在改時,晚到的值直接蓋掉(修前)',
+    file: 'components/FileViewer/file-viewer.tsx',
+    expectRed: ['E-viewer-description-late'],
+    apply: (src) => replaceOnce(src, /const typing = id === file\.id && .*\n/, 'const typing = false\n'),
+  },
+  {
+    id: 'fileviewer-description-late-dropped',
+    what: 'FileViewer 的說明改了又改回來,離開時把舊的那一份送出去、蓋掉新的',
+    file: 'components/FileViewer/file-viewer.tsx',
+    expectRed: ['E-viewer-description-late'],
+    apply: (src) => replaceOnce(src, /if \(held && draft === base\) \{.*\}\n\s+else if/, 'if'),
   },
   {
     id: 'fileviewer-zoom-no-escape-layer',
@@ -2233,6 +2291,7 @@ function Shell({ title, children, footer }) {
 
 function LinkScene({ initial }) {
   const [url, setUrl] = React.useState(initial)
+  window.__setUrl = setUrl // 產品晚存完、別人改了網址(E-link-late)
   return (
     <Shell title="連結">
       <label>文件<LinkInput aria-label="文件網址" value={url} onChange={(v) => { count('link'); setUrl(v) }} /></label>
@@ -2293,6 +2352,7 @@ function EndActionScene() {
 }
 function InlineScene() {
   const [v, setV] = React.useState('Q3 roadmap')
+  window.__setInline = setV // 別人改了這個值(E-inline-edit-late)
   return <Shell title="就地編輯"><InlineEdit label="標題" value={v} onCommit={(n) => { count('inline'); setV(n) }} /><p data-inline>{v}</p></Shell>
 }
 // E-inline-edit-custom / F-inline-edit-enter-focus:自訂編輯控件 = Select(工作項目「狀態」);選了只改草稿、不提交 ——「草稿不動」才量得到
@@ -2536,13 +2596,14 @@ function MenuFileViewerScene() {
 function ViewerDescriptionScene() {
   const [open, setOpen] = React.useState(false)
   const [saved, setSaved] = React.useState('封面用這張')
+  window.__setDescription = setSaved // 產品晚一點才存完、或別人改了說明(E-viewer-description-late)
   window.__closeScene = () => setOpen(false)
   return (
     <div>
       <Button data-open onClick={() => setOpen(true)}>看附件</Button>
       <FileViewer id="scene-dialog" open={open} onOpenChange={setOpen}
         files={[{ id: 'f1', url: 'about:blank', name: '商品頁素材.zip', mimeType: 'application/zip', size: 2048, description: saved }]}
-        onDescriptionChange={(_id, next) => { window.__calls.viewer = (window.__calls.viewer ?? 0) + 1; setSaved(next) }} />
+        onDescriptionChange={(_id, next) => { window.__calls.viewer = (window.__calls.viewer ?? 0) + 1; window.__lastDescription = next; if (!window.__lateDescription) setSaved(next) }} />
     </div>
   )
 }
@@ -4730,6 +4791,40 @@ async function runChecks(page, only, claim = () => true) {
   })
 
   await part(async () => {
+  // ── E-inline-edit-late ──(BL-1080 同族:編輯中別人改了值)
+  const lateInline = async (typed, undo = 0) => {
+    await scene('inline'); await openDialog(); await d.click('button[aria-label="編輯 標題"]')
+    if (typed) { await page.keyboard.press('End'); await d.type(typed) }
+    await page.evaluate(() => window.__setInline('Q4 roadmap')); await d.settle()
+    const text = await page.evaluate((sel) => document.querySelector(`${sel} input`)?.value, DIALOG)
+    for (let i = 0; i < undo; i++) await page.keyboard.press('Backspace')
+    await d.click('[data-inline]'); await d.settle()
+    const after = await snap('inline')
+    return [text, after.value, after.calls, after.editing]
+  }
+  const inlineLate = { idle: await lateInline(''), typing: await lateInline(' v2'), undone: await lateInline('x', 1) }
+  check('E-inline-edit-late', 'contract', 'InlineEdit 編輯中別人改了值:沒在改 → 框裡換成新值、離開不送;正在改 → 字留著、離開送打完的那一份',
+    JSON.stringify(inlineLate) === JSON.stringify({ idle: ['Q4 roadmap', 'Q4 roadmap', 0, false], typing: ['Q3 roadmap v2', 'Q3 roadmap v2', 1, false], undone: ['Q3 roadmapx', 'Q4 roadmap', 0, false] }), inlineLate)
+
+  // ── E-link-late ──(BL-1080 同族:LinkInput)
+  const lateLink = async (name, edit, typed, undo = 0) => {
+    await scene(name); await openDialog()
+    if (edit) { await d.click('button[aria-label="編輯連結"]'); await page.keyboard.press('End') } else await d.click(`${DIALOG} input`)
+    if (typed) await d.type(typed)
+    await page.evaluate(() => window.__setUrl('https://acme.com/new')); await d.settle()
+    const text = await page.evaluate((sel) => document.querySelector(`${sel} input`)?.value ?? '連結', DIALOG)
+    for (let i = 0; i < undo; i++) await page.keyboard.press('Backspace')
+    await d.click('[data-plain-button]'); await d.settle()
+    const after = await snap('link')
+    return [text, after.url, !!after.input]
+  }
+  const linkLate = { blankTyping: await lateLink('linkEmpty', false, 'https://acme.com/mine'), typing: await lateLink('link', true, '/mine'), idle: await lateLink('link', true, ''), undone: await lateLink('link', true, 'x', 1) }
+  const linkFull = 'https://acme.com/docs'
+  check('E-link-late', 'contract', 'LinkInput 打字中產品換了網址:正在打 → 輸入框不被換成連結、字留著、離開送打完的那一份;沒在改、或改了又改回來 → 換成新值,不送舊的',
+    JSON.stringify(linkLate) === JSON.stringify({ blankTyping: ['https://acme.com/mine', 'https://acme.com/mine', false], typing: [`${linkFull}/mine`, `${linkFull}/mine`, false], idle: ['https://acme.com/new', 'https://acme.com/new', false], undone: [`${linkFull}x`, 'https://acme.com/new', false] }), linkLate)
+  })
+
+  await part(async () => {
   // ── E-inline-edit-custom(自訂編輯控件 = Select,進編輯即開選單)──
   await scene('inlineSelect'); await openDialog()
   await d.click('#scene-dialog button[aria-label="編輯 狀態"]')
@@ -5148,6 +5243,27 @@ async function runChecks(page, only, claim = () => true) {
   steps = await escapeUntilClosed('viewer')
   check('E-viewer-description', 'contract', 'FileViewer 的說明打了字還沒存 → 第一下 Esc 回到存著的那一份、焦點留在說明欄、檢視器不關、沒有存 → 第二下關',
     steps.length === 2 && steps[0].dialog && steps[0].text === '封面用這張' && steps[0].active.startsWith('TEXTAREA') && !steps[1].dialog && steps[1].calls === 0 && neverBody(steps), { viewerTyped, steps })
+  })
+
+  await part(async () => {
+  // ── E-viewer-description-late ──(BL-1080 同族:正在打的說明不被晚到的值蓋掉)
+  await scene('viewerDescription'); await openDialog()
+  await page.evaluate(() => { window.__lateDescription = true })
+  const lateField = page.locator(`${DIALOG} textarea`)
+  const lateLeave = async () => { await lateField.evaluate((el) => el.blur()); await d.settle() }
+  const lateArrive = async (text) => { await page.evaluate((t) => window.__setDescription(t), text); await d.settle() }
+  const lateRead = () => page.evaluate((sel) => ({ text: document.querySelector(`${sel} textarea`)?.value, calls: window.__calls.viewer ?? 0, last: window.__lastDescription ?? null }), DIALOG)
+  await d.press('i')
+  await waitSel(`${DIALOG} textarea`, '按 I 沒打開「詳細資訊」')
+  await lateField.focus(); await page.keyboard.press('End'); await page.keyboard.type('一'); await lateLeave()
+  await lateField.focus(); await page.keyboard.press('End'); await page.keyboard.type('二'); await lateArrive('封面用這張一')
+  const lateTyping = await lateRead(); await lateLeave(); const lateSent = await lateRead(); await lateArrive('封面用這張一二')
+  await lateField.focus(); await lateArrive('換成新版封面'); const lateIdle = await lateRead()
+  await page.keyboard.press('End'); await page.keyboard.type('三'); await lateArrive('改用白底'); await page.keyboard.press('Backspace'); await lateLeave(); const lateUndone = await lateRead()
+  await page.evaluate(() => { window.__lateDescription = false })
+  const lateGot = [lateTyping.text, lateSent.last, lateSent.calls, lateIdle.text, lateUndone.text, lateUndone.calls]
+  check('E-viewer-description-late', 'contract', 'FileViewer 的說明:產品晚一點才存完時,正在打的字不被蓋掉、離開時送出打完的那一份;沒在改就換成新值;改了又改回來再離開 = 換成新值、不送',
+    JSON.stringify(lateGot) === JSON.stringify(['封面用這張一二', '封面用這張一二', 2, '換成新版封面', '改用白底', 2]), { lateGot })
   })
 
   await part(async () => {

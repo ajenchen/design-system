@@ -158,6 +158,8 @@ function InlineEditImpl<T = string>(
   const [draft, setDraft] = React.useState<T>(value)
   // draft 最新值 ref —— commit 從事件 handler 呼叫時避免 stale closure
   const draftRef = React.useRef(draft)
+  // 上次從外面換進草稿的值;草稿跟它一樣 = 使用者還沒改
+  const baseRef = React.useRef(value)
   // 單次結算 guard —— Enter/Esc 已結算後,unmount 觸發的 onBlur 不再重複 commit
   const finalizedRef = React.useRef(false)
   // 鍵盤結算後把 focus 送回 view 按鈕(a11y:焦點不遺失);滑鼠 blur 不送回(不搶焦)
@@ -177,9 +179,17 @@ function InlineEditImpl<T = string>(
 
   const enterEdit = React.useCallback(() => {
     finalizedRef.current = false
+    baseRef.current = value
     setDraftValue(value)
     setEditing(true)
   }, [value, setDraftValue])
+
+  // 編輯中外面換了值、使用者還沒改 → 草稿跟著換;不換的話,沒改就離開也會把進編輯時的舊值送出去、蓋掉新的
+  React.useEffect(() => {
+    if (!editing || draftRef.current !== baseRef.current) return
+    baseRef.current = value
+    setDraftValue(value)
+  }, [editing, value, setDraftValue])
 
   // commit(returnFocus):鍵盤結算傳 true(焦點回 view 按鈕);滑鼠 blur 傳 false(不搶焦、純 view)
   const commit = React.useCallback(
@@ -189,7 +199,8 @@ function InlineEditImpl<T = string>(
       returnFocusRef.current = returnFocus
       // `next` = 失焦時焦點要去的元素:輸入框等它拿到焦點才卸載(lib/focus-landing.ts)
       afterFocusLands(next, () => setEditing(false))
-      if (draftRef.current !== value) onCommit(draftRef.current)
+      // 跟進編輯時一樣 = 沒有要改(編輯中外面換了值、改了又改回來也算),不把舊的值送出去
+      if (draftRef.current !== value && draftRef.current !== baseRef.current) onCommit(draftRef.current)
     },
     [value, onCommit],
   )

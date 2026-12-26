@@ -376,6 +376,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 否則 mode 於 render 間切換 view↔edit 會改變 hook 呼叫數 → React #310 crash
     // (同 beta.76 Combobox 同款修法;僅搬位置,hook 邏輯不變)。
     const [editing, setEditing] = React.useState(false)
+    const [typing, setTyping] = React.useState(false) // 打了字還沒結算:這時產品換成網址,輸入框也不換成連結
     const [leaving, setLeaving] = React.useState(false) // 送出後等焦點落定的那一下:輸入框先不卸載
     const [localValue, setLocalValue] = React.useState(value ?? '')
     const [localError, setLocalError] = React.useState(false)
@@ -388,7 +389,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const inputRef = React.useRef<HTMLInputElement | null>(null)
     const pencilRef = React.useRef<HTMLButtonElement | null>(null)
     // 草稿跟外部值同步、鍵盤結算後焦點去哪(use-link-draft-sync.ts)
-    const returnFocusRef = useLinkDraftSync({ value, valueIsLink: !!value && toWebUrl(value) != null, editing, setEditing, setLocalValue, localError, setLocalError, inputRef, pencilRef })
+    const { returnFocusRef, baseRef } = useLinkDraftSync({ value, valueIsLink: !!value && toWebUrl(value) != null, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef })
 
     // ── 錯誤說明(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)──
     // 自己驗出不合法(紅框那一態)時框下一行字:`errorText` → I18nProvider `link-input.errorText` → 預設 LINK_INPUT_DEFAULT_ERROR_TEXT。
@@ -495,7 +496,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     }
 
     const hasValidValue = !!value && toWebUrl(value) != null
-    const showLink = isEditable && hasValidValue && !editing && !leaving && !localError
+    const showLink = isEditable && hasValidValue && !editing && !typing && !leaving && !localError
     const error = fieldInvalid || errorShown
 
     const handleEdit = () => {
@@ -510,10 +511,18 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     /** 結算草稿(blur / Enter 共用;`next` = 離開時焦點要去的元素):空白 = 清值;合法 = 提交;不合法 = 紅框、留在輸入框。回傳是否離開了編輯態。 */
     const settleDraft = (next?: EventTarget | null) => {
       const trimmed = localValue.trim()
+      setTyping(false)
+      // 改字時有新值先等著、又改回原本的字 = 沒有要改:換成新值,不提交
+      if (baseRef.current.held && localValue === baseRef.current.text) {
+        setLocalValue(value ?? '')
+        setEditing(false)
+        return true
+      }
       if (!trimmed) {
         // Empty is OK — clear value
         setLocalError(false)
         setEditing(false)
+        baseRef.current = { text: localValue, held: false }
         onChange?.('')
         return true
       }
@@ -525,6 +534,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         // 會把框換回目前的值,產品晚換值或不收時打的字就不見了(2026-12-24)
         setEditing(false)
         setLeaving(!!next)
+        baseRef.current = { text: localValue, held: false }
         onChange?.(webUrl)
         afterFocusLands(next, () => setLeaving(false))
         return true
@@ -554,6 +564,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       setLocalValue(e.target.value)
+      setTyping(true)
       // Clear error on edit (blur validation)
       if (localError) setLocalError(false)
     }
@@ -569,6 +580,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         setLocalValue(value ?? '')
         setLocalError(false)
         setEditing(false)
+        setTyping(false)
       },
       escapeLayer: ownsEscape,
     })

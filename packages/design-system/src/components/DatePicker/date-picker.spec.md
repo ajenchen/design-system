@@ -123,6 +123,10 @@ Partial input allow;`Enter`/`Blur` commit(字沒改就不解析、不送 `onChan
 
 IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing` —— 2026-09-30 前這裡只看 `compositionstart/end` 記的旗標,Safari 注音按 `Enter` 選字時 `compositionend` 先到,那一下被當成提交;失焦不是鍵盤事件,仍靠那個旗標)。
 
+在面板選日期、時間或按「確定」,框裡打的字(產品沒收下的、打錯的)一樣換成那個值的寫法。
+
+**打字途中外面換了值**(產品晚一點才存完、別人改了):框裡先留使用者打的字,離開欄位或 `Enter` 時送打完的那一份;沒有要改(改回原本的字、打成新值的寫法)或按 `Esc`,就換成新的值、不送。焦點不在框裡、或在框裡但沒改字時,當下就換【AI 推導 2026-12-26;Blueprint [`DateInput`](https://github.com/palantir/blueprint/blob/develop/packages/datetime/src/components/date-input/dateInput.tsx) 輸入框有焦點時不同步外面的值】。
+
 **還不支援**:照語系讀數字日期 —— 斜線日期一律照美式「月/日/年」讀,日在前的 `31/12/2026` 不合法;TimePicker 也還不能打字(分欄選的操作不同)。
 
 **預設 `false` 的理由**:要不要能直接打字,由消費者依情境開 —— user 2026-11-17 原話「我要選甲，維持，這開關本來就是由消費者自行評斷情境決定開與否，改成乙並不是在所有情境都比較方便」。

@@ -237,7 +237,7 @@ registerFileRenderer({
   - 「說明」Textarea:edit mode = 可編輯 native textarea,空值顯 `descriptionPlaceholderEdit`;**readOnly mode** 有值 → native `<textarea readOnly>`(仍可聚焦 / 選取 / 複製),**空值** → display `<div>` 顯 `-`(emptyDisplay,field-controls readonly canonical)—— **placeholder(含 `descriptionPlaceholderReadOnly`「尚無說明」)在 readonly 不會顯示**
   - 「檔案資訊」`<dl>`:檔名 / 類型 / 大小 / 自訂 metadata 條目
 - **預設關閉**,user 主動 toggle(I 鍵 or Info 按鈕);切檔案時 InfoPanel 保持同步顯示下一個 file 的資訊
-- **Description 變化持久化**:onBlur 時若 draft 與原值不同,呼叫 `onDescriptionChange(fileId, description)`,consumer 負責寫後端;readonly 時不觸發
+- **Description 變化持久化**:onBlur 時若 draft 與原值不同,呼叫 `onDescriptionChange(fileId, description)`,consumer 負責寫後端;readonly 時不觸發。正在改時外面換了說明(晚存完、別人改了),先留使用者打的字;沒有要改就換成新的,規則同 `../DatePicker/date-picker.spec.md`「Typed input」
 
 ---
 

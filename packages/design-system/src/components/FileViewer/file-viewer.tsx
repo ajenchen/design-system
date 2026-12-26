@@ -581,23 +581,35 @@ const InfoPanel = React.memo(function InfoPanel({
   onClose,
   labels,
 }: InfoPanelProps) {
-  const [draft, setDraft] = React.useState(file.description ?? '')
-
-  React.useEffect(() => {
-    setDraft(file.description ?? '')
-  }, [file.id, file.description])
-
   const saved = file.description ?? ''
+  const [draft, setDraft] = React.useState(saved)
+  const inputRef = React.useRef<HTMLTextAreaElement>(null)
+  // base = 上次換進框裡、或上次送出的說明;held = 使用者正在改時到的新說明還沒換進框裡(做法同 DatePicker 可打字的那一格)
+  const sync = React.useRef({ id: file.id, base: saved, held: false })
+
+  // 存著的說明變了 → 框裡跟著換;同一個檔、使用者正在改時先不換,不然打到一半的字被晚存完的那一份蓋掉
+  React.useEffect(() => {
+    const { id, base } = sync.current
+    const typing = id === file.id && inputRef.current?.value !== base && document.activeElement === inputRef.current
+    sync.current = { id: file.id, base: typing ? base : saved, held: typing }
+    if (!typing) setDraft(saved)
+  }, [file.id, saved])
+
   const dirty = !readOnly && draft !== saved
 
   const commit = () => {
-    if (dirty) onDescriptionChange?.(file.id, draft)
+    const { base, held } = sync.current
+    sync.current = { id: file.id, base: draft, held: false }
+    // 改了又改回來 = 沒有要改:換成等著的那一份,不送
+    if (held && draft === base) { sync.current.base = saved; setDraft(saved) }
+    else if (dirty) onDescriptionChange?.(file.id, draft)
   }
 
   // 改過還沒存的說明是輸入框自己的一層:第一下 Esc 回到存著的那一份、檢視器不關,第二下才關
   //(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)。組字中的 Esc 是取消選字,不還原。
   const restoreOnEscape = (e: React.KeyboardEvent) => {
     if (e.key !== 'Escape' || !dirty || isImeComposing(e) || !isEscapeForControl(e)) return
+    sync.current = { id: file.id, base: saved, held: false }
     setDraft(saved)
   }
 
@@ -647,6 +659,7 @@ const InfoPanel = React.memo(function InfoPanel({
         <Field>
           <FieldLabel>{labels.descriptionLabel}</FieldLabel>
           <Textarea
+            ref={inputRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
