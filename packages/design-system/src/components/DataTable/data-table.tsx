@@ -17,6 +17,7 @@
 import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
+import { scrollFromOwner } from '@/design-system/lib/overlay-scroll-handoff'
 import { createPortal, flushSync } from 'react-dom'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
@@ -4371,7 +4372,10 @@ function DataTableInner<TData extends RowData>(
             release = null
           }
         }
-        const onWheel = (e: WheelEvent) => { if (forward(e, own) && sticky) hold(e) }
+        const onWheel = (e: WheelEvent) => {
+          if (forward(e, own)) { if (sticky) hold(e) }
+          else if (sticky) scrollFromOwner(e, centerBodyRef.current) // 表格這個方向沒得捲 → 外面那一層(對話框內容)
+        }
         el.addEventListener('wheel', onWheel, { passive: false })
         off = () => { release?.(); el.removeEventListener('wheel', onWheel) }
       }
@@ -8125,7 +8129,7 @@ function DataTableInner<TData extends RowData>(
   React.useEffect(() => {
     if (!dragging) return
     // 接指標的是 dnd-kit 包在影子外面的定位層(掛在 body)
-    const onWheel = (e: WheelEvent) => { if (pointerDragRef.current || dragGhostRef.current?.parentElement?.contains(e.target as Node)) forwardWheel(e, null) }
+    const onWheel = (e: WheelEvent) => { if (pointerDragRef.current || dragGhostRef.current?.parentElement?.contains(e.target as Node)) forwardWheel(e, null) || scrollFromOwner(e, centerBodyRef.current) }
     window.addEventListener('wheel', onWheel, { passive: false, capture: true })
     return () => window.removeEventListener('wheel', onWheel, true)
   }, [dragging, forwardWheel])

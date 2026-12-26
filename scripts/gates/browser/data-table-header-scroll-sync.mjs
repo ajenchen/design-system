@@ -4,7 +4,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「header 與表身在同一個捲動盒裡,scrollLeft 只有一個」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**代理捲軸用起來要跟長在捲動盒上的原生捲軸一樣**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「中間區裡再高的層級(編輯格)都留在 lane 裡,直捲軸不靠瀏覽器的軌道顏色遮住底下」
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「整張表照樣捲,距離與停在表身上相同;表已經捲到底就輪到頁面」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「整張表照樣捲,距離與停在表身上相同;這個方向沒得捲(已經到底,或表格沒有自己的捲軸)就輪到外面那一層:對話框內容或頁面」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「用指標拖著時,指標在表格外面也一樣」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「焦點交給捲動區停點,之後 ↓ / → / PageDown 捲整張表;不畫焦點框」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「指標停在上面就不收,移開才收」

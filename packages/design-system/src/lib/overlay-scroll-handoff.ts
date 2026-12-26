@@ -109,11 +109,8 @@ function watchEdge(doc: Document, current: Watch): void {
     if (event.defaultPrevented || event.ctrlKey || !event.cancelable) return
     if (!onEdge(event, current.boxes)) { leave(); return }
     const { axis, raw } = mainDelta(event)
-    for (let el = event.target as Element | null; raw && el && el !== doc.body && el !== doc.documentElement; el = el.parentElement) {
-      if (!overflows(el, axis)) continue
-      if (canScroll(el, axis, raw)) { take(event, current.gesture, el, axis, raw); return }
-      if (containsOverscroll(el, axis)) return
-    }
+    const scroller = scrollerFrom(event.target as Element, axis, raw)
+    if (scroller) take(event, current.gesture, scroller, axis, raw)
   }
   const leave = () => {
     doc.removeEventListener('wheel', onWheel, { capture: true })
@@ -236,6 +233,30 @@ function staysInside(target: Element, root: Element, axis: Axis): boolean {
     if (overflows(el, 'y') || overflows(el, axis)) return true
   }
   return false
+}
+
+/** 從 `start`(含)沿 DOM 祖先往外,第一個這個方向還捲得動的捲動區。整頁不算:那個由瀏覽器自己捲 */
+function scrollerFrom(start: Element, axis: Axis, delta: number): Element | null {
+  const { body, documentElement } = start.ownerDocument
+  for (let el: Element | null = start; delta && el && el !== body && el !== documentElement; el = el.parentElement) {
+    if (!overflows(el, axis)) continue
+    if (canScroll(el, axis, delta)) return el
+    if (containsOverscroll(el, axis)) return null
+  }
+  return null
+}
+
+/**
+ * 滾輪落在一顆浮在 `owner` 旁邊的零件上(`position: fixed` 或 portal 出去:DataTable 的列首把手、拖曳影子)→ 捲 `owner` 或它外面還捲得動的那一個。
+ * 瀏覽器往外找捲動範圍時走的是定位的祖先,固定定位的零件會跳過中間的捲動區(對話框內容),停在上面就捲不動。外面只剩整頁時不接手,瀏覽器自己捲得到。
+ */
+export function scrollFromOwner(event: WheelEvent, owner: Element | null): void {
+  if (!owner || event.defaultPrevented || event.ctrlKey || !event.cancelable) return
+  const { axis, raw } = mainDelta(event)
+  const scroller = scrollerFrom(owner, axis, raw)
+  if (!scroller) return
+  event.preventDefault()
+  scrollAxis(scroller, axis, raw * wheelUnit(event, scroller, axis))
 }
 
 /** 從錨點往外第一個這個方向還捲得動的捲動區 */

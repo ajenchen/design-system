@@ -42,11 +42,13 @@
  *       舊把手就再也沒人收(平常速度 24 次 9 次;0.1.0-beta.167 停在把手上捲不動表格,碰不到)。修前建置 P8 必紅
  *   P9  捲動與滑鼠移動落在同一個工作裡(收起來、馬上又放開)→ 把手還在、可以點,在同一列再動也在。收起是直接改 DOM,放開太快時 React
  *       前後算出來的值一樣、不寫回去,把手就停在看不見,離開那一列再回來才有。修前建置 P9 必紅(5 次 5 次;0.1.0-beta.167 也是)
+ *   P10 對話框裡沒有自己捲軸的表格,停在把手上滾 → 對話框內容照捲,距離跟停在列上一樣;表格有自己的捲軸、已經捲到底時也輪到外面。
+ *       把手是 position: fixed,瀏覽器往外找捲動範圍時跳過對話框內容。修前建置兩條必紅(捲 0px)
  *   P11 停在列上一次捲很多、整批列換掉,指標不動 → 沒有把手;指標再動 → 底下那一列的把手出來。舊列全部卸下的那一刻若把「正在捲」清掉,
  *       新的一列就冒出把手(真滾輪捲 700–900px 會碰到)。修前建置 P11 必紅
  *   P12 停在列上用真滾輪一次捲 300 / 486 / 600px,指標不動 → 沒有把手。瀏覽器先補發滑鼠事件(列先熄)、再送捲動事件;只在「捲動那一刻有列亮著」
  *       才收的話會漏(把「一捲就收」改回只認亮著的列實跑:三種距離至少紅一種)
- * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 必須紅(儀器先證明會紅);P11 / P12 捲完那一刻舊列都卸下、沒有把手可以強制,對照 = 修前建置與改壞的建置(見各條),這一車道照判綠;P9 量的是「把手在」,強制顯示弄不紅,對照組把把手壓成看不見。
+ * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 必須紅(儀器先證明會紅);P11 / P12 捲完那一刻舊列都卸下、沒有把手可以強制,對照 = 修前建置與改壞的建置(見各條),這一車道照判綠;P9 / P10 量的是「把手在、捲得動」,強制顯示弄不紅,對照組另跑一次把那件事弄壞(P9 把手壓成看不見、P10 滾輪在把手上先被吃掉)。
  *   node scripts/gates/browser/data-table-handle-clip-invariant.mjs [--static=<dir>] [--selftest]
  *
  * 開 story(2026-09-25 起)走 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):Storybook 回報渲染完成(含 play)
@@ -347,6 +349,34 @@ createRoot(document.getElementById('root')).render(<App />)
     check(`${name},指標不動 → 沒有把手`, hs.length === 0, JSON.stringify(hs))
   }
 
+  // ── P10 對話框裡,停在把手上滾 ──
+  // 視窗壓矮讓對話框內容捲得動;第二輪把表格的捲動盒壓矮、先捲到底,量「輪到外面」
+  await page.setViewportSize({ width: 1400, height: 340 })
+  for (const [name, css] of [['表格沒有自己的捲軸', ''], ['表格已經捲到底', '[data-datatable-hscroll]{max-height:200px!important}']]) {
+    await page.mouse.move(1, 1)
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent('design-system-components-datatable-展示--row-drag-in-dialog')}&viewMode=story`, {
+      waitFor: `[role="dialog"] ${ROW_READY}`, beforeSettle: async (p) => { if (css) await p.addStyleTag({ content: css }) }, settleFrames: 10, notFound: server.notFound,
+    })
+    if (css) { await page.evaluate(() => { const e = document.querySelector('[data-datatable-hscroll]'); e.scrollTop = e.scrollHeight }); await untilSettled(page) }
+    // 對話框內容 = 表格往外第一個捲得動的
+    const outer = () => page.evaluate(() => { for (let e = document.querySelector('[data-data-table-outer]').parentElement; e; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return { top: e.scrollTop, room: e.scrollHeight - e.clientHeight - e.scrollTop }; return null })
+    const seen = await page.evaluate(() => { const b = document.querySelector('[role="dialog"]').getBoundingClientRect(); return { top: b.top, bottom: b.bottom } })
+    const pick = async () => { g = await geometry(); return g.rows.filter((r) => r.top >= Math.max(g.bandTop, seen.top) && r.bottom <= Math.min(g.bandBottom, seen.bottom) && r.bottom < 340).at(-1) }
+    const step = async (x, y) => { const from = await outer(); await page.mouse.move(x, y); await untilSettled(page); await page.mouse.wheel(0, 20); await untilSettled(page); return (await outer()).top - from.top }
+    let row = await pick()
+    const room = await outer()
+    if (!row || !(room?.room >= 40)) { check(`P10 ${name}:儀器`, false, `INSTRUMENT-FAIL 列 ${JSON.stringify(row)}、外面還能捲 ${JSON.stringify(room)}(要有完整看得到的列、外面至少還能捲 40px)`); continue }
+    await page.mouse.move(row.x, row.cy); await untilSettled(page)
+    const [grip10] = (await painted()).filter((h) => Math.abs(h.cy - row.cy) <= 1)
+    if (!grip10?.hit) { check(`P10 ${name}:儀器`, false, `INSTRUMENT-FAIL 滑到列上沒有點得到的把手 ${JSON.stringify(grip10)}`); continue }
+    if (SELFTEST) await page.evaluate((sel) => window.addEventListener('wheel', (e) => { if (e.target.closest?.(sel)) { e.preventDefault(); e.stopImmediatePropagation() } }, { capture: true, passive: false }), handleSel)
+    const onGrip10 = await step(grip10.cx, grip10.cy)
+    row = await pick()
+    const onRow10 = await step(row.x + 100, row.cy)
+    if (!(onRow10 > 0)) check(`P10 ${name}:儀器`, false, `INSTRUMENT-FAIL 停在列上滾,外面也沒捲(${onRow10}px)`)
+    expect(`P10 對話框裡,${name}:停在把手上滾 → 外面照捲,跟停在列上一樣`, onGrip10 === onRow10 && onGrip10 > 0, true, JSON.stringify({ onGrip10, onRow10 }))
+  }
+
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) { printNotFound(); throw error }
   instrumentFailure = error
@@ -361,5 +391,5 @@ if (instrumentFailure) {
   process.exit(1)
 }
 if (fail) printNotFound()
-console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 / P7 / P8 / P9 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
+console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 / P7 / P8 / P9 / P10 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
 process.exit(fail ? 1 : 0)
