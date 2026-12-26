@@ -150,7 +150,7 @@ const Slider = React.forwardRef<
         rest 跟 Tag neutral / Badge low 同家族。
       */}
       <SliderPrimitive.Track className={cn(
-        'relative grow overflow-hidden rounded-full h-1',
+        'hc-edge relative grow overflow-hidden rounded-full h-1',
         // Rest:bg-secondary(n-3,「微淡可辨」的 subtle fill,跟 Tag neutral / Badge low 同級)
         // Disabled:bg-disabled(n-2)。2026-09-25 由 bg-muted 改(待辦總帳 C2 / R12 W3):這層底只在元件停用時出現,
         // 是元件的停用狀態色,依 color.spec.md「Static Subtle Background」段邊界句「component disabled bg 不走 muted」

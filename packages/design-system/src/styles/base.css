@@ -423,9 +423,29 @@
       color: inherit !important;
     }
     /* 裡面什麼都沒有、只用主色畫出來的線與塊(拖曳的落點線、拖拉中的寬度把手、現在時間線、進度、通知圓點),以及可放下的那一塊 */
-    :is(.bg-notification, .bg-primary, .bg-info):empty,
+    :is(.bg-notification, .bg-primary, .bg-info, .bg-success, .bg-error):empty,
     .bg-drop-target {
       background: Highlight !important;
+    }
+    /* 平常就看得見的分隔線 */
+    .bg-divider {
+      background: CanvasText !important;
+    }
+    /* 只靠底色說「從哪裡到哪裡」的(進度條與滑桿的軌道、行事曆有底色的事件):底色會不見,改畫輪廓。這個 class 只在這裡有樣式 */
+    .hc-edge {
+      outline: 1px solid;
+    }
+    /* 停用:用 `aria-disabled` 的(停得到、能說原因的那種)瀏覽器不會自己換停用色,看起來跟能按的一樣;滑桿已選的那一段也跟著 */
+    [aria-disabled='true'],
+    [aria-disabled='true'] * {
+      color: GrayText !important;
+    }
+    [aria-disabled='true'] .bg-primary {
+      background: GrayText !important;
+    }
+    /* 表格格子裡替對齊留的透明邊框:那個模式會把透明邊框也畫出來;改用透明的圖畫,就照樣看不見 */
+    [class*='border-y-[length'] {
+      border-image: linear-gradient(#0000 0 0);
     }
     /* 畫在偽元素上的線(表頭的落點線、日期的今天底線、日期區間的預覽框):換主色,不換全域的 `--primary` —— 那會讓主要按鈕也長得像選中 */
     [class*='before:bg-primary'],
@@ -434,8 +454,9 @@
       --primary: Highlight;
       --primary-hover: Highlight;
     }
-    /* 預覽框是陰影,不關掉強制換色就整個不畫 */
-    td::after {
+    /* 預覽框是陰影,不關掉強制換色就整個不畫;行內寫了底色又沒有內容的 = 色塊(圖表圖例),顏色本身就是要說的事 */
+    td::after,
+    [style*='background-color']:empty {
       forced-color-adjust: none;
     }
     /* 只靠邊框換色或滑過色說的兩種,畫 2px 框、不填底:

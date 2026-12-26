@@ -115,7 +115,7 @@ const FORCED_CASES = [
   { name: '指令清單剛打開的反白', story: 'design-system-internal-command-展示--conversation-switcher', on: '[cmdk-item][aria-selected=true]' },
   { name: '進度條', story: `${DS}progressbar-展示--default`, on: '[role=progressbar] > *', hide: true },
 ]
-/** 填底連帶的幾條:計算後的值要等於指定的系統色(或像素值、none)。`focus` = 先讓誰拿到鍵盤焦點(true = 量的那一個)。`broke` = 對照組放回去的錯(蓋得過這一段的要寫進更前面的 `@layer theme`:帶 !important 時前面的圖層贏);沒寫 = 拿掉整段規則 */
+/** 填底連帶的幾條:計算後的值要等於指定的系統色(大寫開頭)或那個值本身(像素、none、solid、漸層)。`focus` = 先讓誰拿到鍵盤焦點(true = 量的那一個)。`broke` = 對照組放回去的錯(蓋得過這一段的要寫進更前面的 `@layer theme`:帶 !important 時前面的圖層贏);沒寫 = 拿掉整段規則 */
 const FORCED_PAIRS = [
   { name: '側欄目前項右邊的動作:圖示換成 HighlightText', story: `${DS}sidebar-展示--row-sync`, sel: '[data-active=true] ~ [data-sidebar=menu-inline-actions] button', prop: 'color', want: 'HighlightText', broke: null },
   { name: '側欄目前項右邊的動作:焦點框換成 HighlightText', story: `${DS}sidebar-展示--row-sync`, sel: '[data-active=true] ~ [data-sidebar=menu-inline-actions] button', prop: '--ring', want: 'HighlightText', broke: null },
@@ -136,6 +136,17 @@ const FORCED_PAIRS = [
   { name: '選中又有鍵盤焦點:框往內 4px(側欄目前項)', story: `${DS}sidebar-展示--row-sync`, focus: true, sel: '[data-sidebar=menu-button][data-active=true]', prop: 'outlineOffset', want: '-4px', broke: '@layer theme{[data-active=true]{outline-offset:-2px!important}}' },
   { name: '已選又反白的那一列:框往內 4px', story: `${DS}select-展示--clearable`, press: '[role=combobox]', sel: '[cmdk-item].bg-neutral-selected[aria-selected=true]', prop: 'outlineOffset', want: '-4px', broke: '@layer theme{[cmdk-item]{outline-offset:-2px!important}}' },
   { name: '選中日期的焦點框換成 HighlightText', story: 'design-system-internal-dategrid-展示--single', sel: '[role=gridcell][aria-selected=true]', prop: '--on-emphasis', want: 'HighlightText', broke: '[role=gridcell]{--on-emphasis:Highlight!important}' },
+  { name: '成功的進度條畫得出來', story: `${DS}progressbar-設計規格--color-matrix`, sel: '.bg-success:empty', prop: 'backgroundColor', want: 'Highlight', broke: null },
+  { name: '失敗的進度條畫得出來', story: `${DS}progressbar-設計規格--color-matrix`, sel: '.bg-error:empty', prop: 'backgroundColor', want: 'Highlight', broke: null },
+  { name: '進度條的軌道有輪廓', story: `${DS}progressbar-設計規格--color-matrix`, sel: '[role=progressbar]', prop: 'outlineStyle', want: 'solid', broke: null },
+  { name: '滑桿的軌道有輪廓', story: `${DS}slider-設計規格--state-behavior`, sel: '[data-orientation]:has(> .bg-primary)', prop: 'outlineStyle', want: 'solid', broke: null },
+  { name: '停用的滑桿跟能用的分得開', story: `${DS}slider-設計規格--state-behavior`, sel: '[aria-disabled=true] .bg-primary', prop: 'backgroundColor', want: 'GrayText', broke: null },
+  { name: '停用的選項跟能按的分得開(分段切換)', story: `${DS}segmentedcontrol-展示--view-switcher`, sel: '[role=radio][aria-disabled=true]', prop: 'color', want: 'GrayText', broke: null },
+  { name: '停用的選項跟能按的分得開(裡面的字)', story: `${DS}segmentedcontrol-展示--view-switcher`, sel: '[role=radio][aria-disabled=true] *', prop: 'color', want: 'GrayText', broke: null },
+  { name: '圖表圖例的色塊留原色', story: `${DS}chart-展示--donut-chart-traffic-source`, sel: '[style*="background-color"]:empty', prop: 'forcedColorAdjust', want: 'none', broke: null },
+  { name: '時間格的事件有輪廓', story: `${DS}calendar-展示--team-day-view`, sel: '[data-calendar-block]', prop: 'outlineStyle', want: 'solid', broke: null },
+  { name: '分隔線畫得出來', story: `${DS}separator-設計規格--overview`, sel: '.bg-divider', prop: 'backgroundColor', want: 'CanvasText', broke: null },
+  { name: '表格格子的透明邊框不變成實線', story: `${DS}datatable-展示--row-actions`, sel: '[class*="border-y-[length"]', prop: 'borderImageSource', want: 'linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 0px)', broke: null },
   { name: '藍色徽章不填底(跟選中無關)', story: `${DS}badge-設計規格--color-matrix`, sel: '.bg-info', prop: 'color', want: 'CanvasText', broke: '.bg-info{forced-color-adjust:none;color:HighlightText!important}' },
 ]
 /** 把一個元素(含裡面)的狀態撥回「沒有」;`window.__restoreState()` 還原。頁面內執行。 */
@@ -376,7 +387,7 @@ try {
     const [got, target] = await page.evaluate(([s, k, color]) => {
       const el = document.querySelector(s)
       if (!el) return [null, null]
-      if (color.endsWith('px') || color === 'none') return [getComputedStyle(el)[k], color]
+      if (!/^[A-Z]/.test(color)) return [getComputedStyle(el)[k], color]
       const probe = document.createElement('i')
       probe.style.cssText = `forced-color-adjust:none;color:${color}`
       document.body.append(probe)

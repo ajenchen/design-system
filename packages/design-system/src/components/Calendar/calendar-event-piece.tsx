@@ -36,6 +36,7 @@ import type { CalendarEvent } from './calendar-props'
 // 離方塊左 / 上 / 下各 --calendar-accent-inset(2)、高 = 方塊高 − 4(flex 子項 self-stretch + 上下外距)、圓角 rounded-sm(寬 2 時兩端半圓)。
 // 色條後面接間隔 4 → 字左緣 2 + 2 + 4 = --calendar-text-inset(8),與沒有色條的長條同一條線(calendar-geometry.ts「離左 + 色條寬 + 間隔 = 文字內距」)。
 // 色條內縮後完全落在方塊的 4px 圓角裡面,方塊那一層裁不裁都碰不到它(四角對稱不再靠「那一層不裁切」,時間格方塊還原成那一層裁切;實量見 SS8 / SS9)。
+const HC_EDGE_INSIDE = { outlineOffset: -1 } // 強制高對比的輪廓(styles/base.css `.hc-edge`)往內畫:清單第一筆貼著捲動區上緣,畫在外面會被裁掉;平常沒有輪廓
 const CALENDAR_BAR_GEOMETRY = 'shrink-0 self-stretch w-[var(--calendar-accent-w)] my-[var(--calendar-accent-inset)] ms-[var(--calendar-accent-inset)] rounded-sm'
 // 色表在 MonthEventPiece 裡直接按名字取(不先包成物件再當 prop 傳下去):hover class 住在 .ts 的色表裡,scripts/gates/static/hover-instant-invariant.mjs
 // 靠名字追「帶著 hover class 的識別字」進到同一個 cn() —— 包一層 prop 就追不到,有人在那裡加 transition-colors 也不會紅。
@@ -332,7 +333,7 @@ export function MonthEventPiece({
       <Tooltip open={isTruncated ? undefined : false}>
         <TooltipTrigger asChild>
           <MonthEventPieceShell {...shell} underlay>
-            <div {...openMark} data-calendar-block="" className={cn('h-full rounded-[inherit] overflow-hidden text-body font-normal', fillBar ? 'flex pe-[var(--calendar-text-inset)]' : 'px-[var(--calendar-text-inset)]', blockClass)}>
+            <div {...openMark} data-calendar-block="" style={HC_EDGE_INSIDE} className={cn('hc-edge h-full rounded-[inherit] overflow-hidden text-body font-normal', fillBar ? 'flex pe-[var(--calendar-text-inset)]' : 'px-[var(--calendar-text-inset)]', blockClass)}>
               {fillBar}
               {fillBar ? <div className="min-w-0 flex-1 ps-[var(--calendar-gap)]">{lines}</div> : lines}
             </div>
@@ -381,7 +382,7 @@ export function MonthEventPiece({
             // 文字左右內距 8 用 Tag 的兩層結構表示(外層 4 + 文字 4,同 tag.tsx 的 size md 與 data-tag-text 那兩層),兩層都讀 --calendar-gap;
             // 有色條時色條佔外層左邊那 4(離左 2 + 寬 2,外層左內距 0),字的起點一樣是 8。
             // 顏色畫在內層(圓角跟外層 rounded-[inherit]):外層是長條墊底那一層(深色主題不透出格線),內層疊類別淡底與滑過。
-            <div {...openMark} className={cn('flex items-center h-full rounded-[inherit] text-body font-normal', fillBar ? 'pe-[var(--calendar-gap)]' : 'px-[var(--calendar-gap)]', barClass)}>
+            <div {...openMark} style={HC_EDGE_INSIDE} className={cn('hc-edge flex items-center h-full rounded-[inherit] text-body font-normal', fillBar ? 'pe-[var(--calendar-gap)]' : 'px-[var(--calendar-gap)]', barClass)}>
               {fillBar}
               <span ref={truncationRef} className="min-w-0 truncate px-[var(--calendar-gap)]">{timeSpan}{event.title}</span>
             </div>

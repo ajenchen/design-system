@@ -10,7 +10,12 @@ Windows「對比佈景主題」(`@media (forced-colors: active)`)會把作者寫
 | 選中、目前、按下、開著、今天(月曆的藍底日期) | 底 `Highlight`、字與圖示 `HighlightText`;停用 = 底 `GrayText`、字 `Canvas` |
 | 這些東西的焦點框 | 往內 4px 畫在填色上,`HighlightText`:框的內外兩側都是填色(只退 2px 會跟頁面底同色,看起來只是色塊小一圈) |
 | 日期面板的今天底線、區間預覽框 | `Highlight`;落在選中的格子上換 `HighlightText`(今天、選中、焦點疊在同一天時三個都看得見) |
-| 只用主色畫出來的線與塊:拖曳的落點線、拖拉中的寬度把手、現在時間線、進度、滑桿已選的那一段、通知圓點 | `Highlight`(認「裡面什麼都沒有的 `bg-primary` / `bg-info` / `bg-notification`」) |
+| 只用主色畫出來的線與塊:拖曳的落點線、拖拉中的寬度把手、現在時間線、進度(含成功、失敗)、滑桿已選的那一段、通知圓點 | `Highlight`(認「裡面什麼都沒有的 `bg-primary` / `bg-info` / `bg-notification` / `bg-success` / `bg-error`」) |
+| 只靠底色說「從哪裡到哪裡」的:進度條與滑桿的軌道、行事曆有底色的事件 | 畫 1px 輪廓(class `hc-edge`,只在這個模式有樣式)。軌道不填實心:填了跟進度幾乎同色,看不出到哪 |
+| 停用但停得到的(`aria-disabled`,能說原因的那種) | 字與圖示 `GrayText`、滑桿已選的那一段 `GrayText`(原生 `disabled` 瀏覽器自己會換) |
+| 圖表圖例的色塊(行內寫了底色、裡面沒有內容) | 留原色:顏色就是要說的事 |
+| 分隔線(`bg-divider`) | `CanvasText` |
+| 表格格子裡替對齊留的透明邊框 | 不畫(那個模式會把透明邊框也畫成實線) |
 | 拖曳時可放下的那一塊(`bg-drop-target`) | 底 `Highlight`,字由瀏覽器在字後面墊底色 |
 | 試算表的格游標框 | `CanvasText` 框,裡面多一圈 `Canvas`(底下是填色的區間格或一般格都看得清) |
 | 欄位的鍵盤焦點、欄位開著、就地編輯的檢視鈕有焦點 | 2px 框,畫在邊框上(一般模式只換邊框顏色,那個模式下所有邊框同一色) |
@@ -26,6 +31,6 @@ Windows「對比佈景主題」(`@media (forced-colors: active)`)會把作者寫
 - 沒有狀態屬性可認的,在同一段補一個選擇器:月曆的今天、日期區間的格子、表格的區間格、詳情開著的事件、下拉已選的那一列。下拉與指令清單的 `aria-selected` 是反白游標、不是選中,**不填底**、畫框。
 - **不換全域的 `--primary`**:換了,主要按鈕、連結也會填成選中的樣子,而且按鈕上的圖示看不見。
 - 不掛在底色 class 上:每個 class 的每種變體都會展開一整段,樣式檔多一成多。
-- 不蓋:滑過、分區的底(`bg-muted`、`bg-surface`)、類別色、錯誤 / 警告 / 成功 / 一般訊息的底(徽章、提示條、通知:旁邊一定有字或圖示;只填一種會把輕重倒過來)、麵包屑目前頁(是文字,位置可辨)、勾選框 / 單選鈕 / 開關 / 步驟(自己有形狀)、輪播的指示點(疊在照片上,靠長短分辨)。一般模式不受影響。
-- 出處:Fluent 按下的按鈕 `backgroundColor: 'Highlight'`、`color: 'HighlightText'`、`forcedColorAdjust: 'none'`([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-button/library/src/components/ToggleButton/useToggleButtonStyles.styles.ts));React Spectrum 選單 `forcedColors: 'Highlight'`([來源](https://unpkg.com/@react-spectrum/s2@1.0.0/src/Menu.tsx));Primer 目前項改用外框 `outline: 2px solid transparent`([來源](https://raw.githubusercontent.com/primer/react/main/packages/react/src/ActionList/ActionList.module.css))。填底取 Fluent / Spectrum,因為外框留給焦點。
+- 不蓋:行事曆的類別色條(裝飾,旁邊有時間與標題)、滑過、分區的底(`bg-muted`、`bg-surface`)、類別色、錯誤 / 警告 / 成功 / 一般訊息的底(徽章、提示條、通知:旁邊一定有字或圖示;只填一種會把輕重倒過來)、麵包屑目前頁(是文字,位置可辨)、勾選框 / 單選鈕 / 開關 / 步驟(自己有形狀)、輪播的指示點(疊在照片上,靠長短分辨)。一般模式不受影響。
+- 出處:Fluent 按下的按鈕 `backgroundColor: 'Highlight'`、`color: 'HighlightText'`、`forcedColorAdjust: 'none'`([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-button/library/src/components/ToggleButton/useToggleButtonStyles.styles.ts));React Spectrum 選單 `forcedColors: 'Highlight'`([來源](https://unpkg.com/@react-spectrum/s2@1.0.0/src/Menu.tsx));Primer 目前項改用外框 `outline: 2px solid transparent`([來源](https://raw.githubusercontent.com/primer/react/main/packages/react/src/ActionList/ActionList.module.css))。軌道畫輪廓、進度才實心取 React Spectrum 的滑桿([來源](https://github.com/adobe/react-spectrum/blob/main/packages/%40react-spectrum/s2/src/Slider.tsx));停用換 `GrayText` 取 Fluent 的滑桿([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-slider/library/src/components/Slider/useSliderStyles.styles.ts))。填底取 Fluent / Spectrum,因為外框留給焦點。
 - 閘:`scripts/gates/browser/color-scheme-invariant.mjs` C5。
