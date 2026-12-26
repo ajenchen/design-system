@@ -1820,6 +1820,16 @@
       "key": "stories|design-system-components-sidebar-展示--favorite-menu-open",
       "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
       "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 492 → 493 幾何 343 class 317 style 170 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--loading",
+      "change": "0.1.0-beta.168 BL-1347 分頁表沒資料時外面那一層一直在",
+      "reason": "有分頁的表外面那一層改成一直在,資料到了整張表不重掛;載入中的那張表因此多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面不變。實量:元素 779 → 780 幾何 74 class 54 style 52 像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--loading",
+      "change": "0.1.0-beta.168 BL-1347 分頁表沒資料時外面那一層一直在",
+      "reason": "有分頁的表外面那一層改成一直在,資料到了整張表不重掛;載入中的那張表因此多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面不變。實量:元素 779 → 780 幾何 74 class 54 style 52 像素 0"
     }
   ],
   "rewrites": [
@@ -2025,6 +2035,34 @@
       "replacement": "$1hover:scale-[1.04] motion-reduce:hover:scale-100",
       "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
       "reason": "懸浮入口鈕滑過放大:「放大,減少動態時再改回 1」兩條改成「沒有要求減少動態才放大」一條(agent-panel-fab.tsx),兩種系統設定下的結果相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^truncate min-w-0 text-body-lg font-medium$",
+      "replacement": "truncate min-w-0 inline-block max-w-full overflow-x-clip overflow-y-visible text-body-lg font-medium",
+      "change": "0.1.0-beta.168 BL-1353 截斷提示掛在標題鈕上",
+      "reason": "代理面板標題的提示改掛在標題鈕上(agent-panel.tsx),字的那一層不再帶行內方塊那幾個 class;它是 flex 的子項,本來就不照行內方塊排,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^flex-1 min-w-0 (bg-transparent outline-none border-none p-0 text-\\[inherit\\] .*) truncate tabular-nums$",
+      "replacement": "inline-block max-w-full flex-1 min-w-0 truncate $1 tabular-nums",
+      "change": "0.1.0-beta.168 BL-1353 截斷提示掛在整個欄位上",
+      "reason": "時間欄位的提示改掛在整個欄位上(time-picker.tsx),字的那一層不再帶行內方塊那幾個 class;它是 flex 的子項,本來就不照行內方塊排,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": "min-width: min\\(100%, \\d+(?:\\.\\d+)?px\\);\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1350 依內容寬的欄位在窄的一排裡保持完整",
+      "reason": "依內容寬的欄位在外框寫一個最小寬,排在一起放不下時才起作用;分頁列的「每頁筆數」本來就放得下。實量:幾何 / class / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^min-w-0 (?=max-w-full flex z-\\[var\\(--overflow-tag-stack-z\\)\\])",
+      "replacement": "shrink-0 ",
+      "change": "0.1.0-beta.168 BL-1356 只有一個標籤時可以縮",
+      "reason": "多選欄位只有一個標籤時,標籤外層由不縮改成可以縮(overflow-tag-list.tsx),放不下才看得出來;表格裡這幾格都放得下。實量:幾何 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
     }
   ]
 }
