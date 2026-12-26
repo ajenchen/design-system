@@ -2263,7 +2263,7 @@ const RowActionsSlot = React.memo(function RowActionsSlot({ original }: { origin
 
 /**
  * 編輯中再按一次 F2 = 結算、回到格導覽(keyboard-model-canonical.md「進格用什麼鍵」)。打字的格自己結算(cell-registry.tsx `commitOnF2`,已 preventDefault);
- * 走到這裡的是浮層型(選項、人員、日期、時間):值在選的那一下已經送出,收起就好,跟 Esc 同一條收尾。浮層裡的按鍵沿元件樹冒到包著編輯器的那一層。
+ * 走到這裡的是浮層型(選項、人員、日期、時間):值在選的那一下已經送出(日期加時間要按「確定」才送,還沒確定的不留),收起就好,跟 Esc 同一條收尾。浮層裡的按鍵沿元件樹冒到包著編輯器的那一層。
  */
 const leaveOverlayEditorOnF2 = (e: React.KeyboardEvent, leave: () => void) => {
   if (e.key !== 'F2' || e.defaultPrevented || isImeComposing(e)) return
