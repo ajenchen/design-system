@@ -449,7 +449,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
       {value
         // 表格自動行高的格裡:Tag 只佔編輯框框內一行字的高(nakedCellTagAreaInsetEdit;進編輯不位移、列不長高)
         ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{selectedLabel}</Tag>
-        : <span className="text-fg-muted">{placeholder ?? defaultPlaceholder}</span>
+        : <span className="min-w-0 truncate text-fg-muted">{placeholder ?? defaultPlaceholder}</span>
       }
       <span className="flex-1" />
     </>
@@ -576,7 +576,7 @@ function ReadonlyDisplay({
   // aria-disabled:styled-disabled(非 native disabled 元素)需明告 AT「inactive」,同時讓 axe 正確
   // 豁免 disabled 文字的 color-contrast(WCAG 1.4.3 inactive UI 例外)。
   const showIndicator = variant === 'naked' ? !!showDisplayEndIcon : resolvedMode === 'disabled'
-  const parts = Number(!!StartIcon) + Number(showIndicator)
+  const parts = Number(!!StartIcon || !!valuePrefix) + Number(showIndicator)
   const ariaDisabled = resolvedMode === 'disabled' ? true : undefined
   const formValue = <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={name} form={form} value={value ?? ''} />
 
@@ -586,7 +586,7 @@ function ReadonlyDisplay({
   // disabled 時 wrapper span 帶 text-fg-disabled 供未自帶色的文字繼承(M24 disabled > muted)。
   if (selectedItemRenderer && value && selectedOpt) {
     return (
-      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width, undefined, parts + 1)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
+      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width, undefined, 1 + Number(!!StartIcon) + Number(showIndicator))} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>}
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {selectedItemRenderer(selectedOpt)}
@@ -887,7 +887,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           'relative cursor-pointer',
           className,
         )}
-        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined, 1 + Number(!!StartIcon) + Number(showClear) + Number(!!value && (!isTextDisplay || !!selectedItemRenderer)))}
+        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined, 1 + Number(!!StartIcon) + Number(showClear) + Number(!!loading) + (!value ? 0 : selectedItemRenderer || (isTextDisplay && !StartIcon && (SelectedIcon || SelectedStartContent)) ? 1 : isTextDisplay ? 0 : 0.9 /* 標籤最窄 = 兩側內距與一個字 */))}
         data-field-mode="edit"
         data-error={error ? '' : undefined}
         // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...rest}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)

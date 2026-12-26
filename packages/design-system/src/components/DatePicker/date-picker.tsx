@@ -1609,7 +1609,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
           {...readonlyText.focusProps}
           {...props}
-          style={fieldWidthStyle(width, props.style, 1 + 2 * Number(resolvedMode === 'disabled'))}
+          style={fieldWidthStyle(width, props.style, startIso || endIso ? 1 + 2 * Number(resolvedMode === 'disabled') : Number(resolvedMode === 'disabled'))}
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑 */}
           {/* 兩端都空 = 這一欄沒有值 → 只畫一個空值符號(field-controls.spec.md「null / undefined 值」,同單日版);只空一端照兩段畫,空的那端也是「-」 */}

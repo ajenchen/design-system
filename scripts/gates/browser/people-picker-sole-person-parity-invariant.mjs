@@ -277,6 +277,7 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { ChevronDown } from 'lucide-react'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { DatePicker, DatePickerRange } from '@/design-system/components/DatePicker/date-picker'
 import { Input } from '@/design-system/components/Input/input'
@@ -379,10 +380,11 @@ const FIELDS: Record<string, (p: any) => React.ReactNode> = {
   '下拉(空)': (p) => <Select options={TAGS} value={null} onChange={() => {}} {...p} />, '下拉(可清除)': (p) => <Select clearable options={TAGS} value="t-00" onChange={() => {}} {...p} />, '下拉(標籤)': (p) => <Select display="tag" options={TAGS} value="t-00" onChange={() => {}} {...p} />,
   '多人(空)': (p) => <PeoplePicker people={TEAM} value={[]} onChange={() => {}} {...p} />, '單人': (p) => <PeoplePicker multiple={false} people={TEAM} value={TEAM[0]} onChange={() => {}} {...p} />,
   '日期(空)': (p) => <DatePicker value={null} onChange={() => {}} {...p} />, '日期': (p) => <DatePicker value="2026-07-15" onChange={() => {}} {...p} />, '日期區間': (p) => <DatePickerRange value={['2026-07-15', '2026-08-09']} onChange={() => {}} {...p} />,
+  '下拉(帶圖示、載入中)': (p) => <Select loading options={[{ ...TAGS[0], icon: ChevronDown }]} value="t-00" onChange={() => {}} {...p} />, '下拉(標籤,空)': (p) => <Select display="tag" options={TAGS} value={null} onChange={() => {}} {...p} />, '下拉(標籤,短字)': (p) => <Select display="tag" options={[{ value: 'x', label: '1' }]} value="x" onChange={() => {}} {...p} />, '標籤欄位(空、載入中)': (p) => <Combobox loading options={TAGS} value={[]} onChange={() => {}} {...p} />,
   '日期區間(空)': (p) => <DatePickerRange value={[null, null]} onChange={() => {}} {...p} />, '時間': (p) => <TimePicker value="09:30" onChange={() => {}} {...p} />, '輸入框(可清除)': (p) => <Input clearable value="第三季" onChange={() => {}} {...p} />,
 }
 w.__fields = Object.keys(FIELDS)
-w.__field = (kind: string, mode: string, width: number, title: boolean, fresh = true) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{title ? cutBox(0) : null}{FIELDS[kind]({ 'aria-label': '欄位', width: 'hug', mode })}</>)}</div></TooltipProvider>)) }
+w.__field = (kind: string, mode: string, width: number, title: boolean, fresh = true, more: any = {}) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{title ? cutBox(0) : null}{FIELDS[kind]({ 'aria-label': '欄位', width: 'hug', mode, ...more })}</>)}</div></TooltipProvider>)) }
 CASES['late-inside'] = () => box({ width: 200 }, stack())
 CASES['hug-pair-still'] = () => box({ width: 600, display: 'flex', gap: 8 }, <>{hug(5)}{hug(8)}</>)
 CASES['hug-167'] = () => box({ width: 600 }, hug(8))
@@ -832,12 +834,14 @@ const tagsTightRow = { id: 'tags-tight-row', group: 'tags', show: 'late-inside',
 } }
 
 /** 沒有標籤的欄位依內容寬、旁邊有長標題:箭頭、圖示、頭像、標籤不超出外框的內距;自己一個放得下時外框不留下限 */
-const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late-inside', what: '各種欄位依內容寬、旁邊有長標題:箭頭、圖示、頭像與標籤都在外框裡;拖窄再放寬跟重新掛上一樣寬(BL-1350)', run: async ({ page }) => {
+const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late-inside', what: '各種欄位依內容寬、旁邊有長標題:箭頭、圖示、頭像與標籤都在外框裡;拖窄再放寬跟重新掛上一樣寬;自己一個時不被下限撐寬、使用端寫的 min-w-* 勝過它(BL-1350)', run: async ({ page }) => {
   const seen = await page.evaluate(async () => {
     const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)) }, out = []
     const look = () => { const f = document.querySelector('[data-case="field"] [data-field-mode]'), r = f.getBoundingClientRect(), cs = getComputedStyle(f); return { width: r.width, edge: parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth), held: f.style.minWidth, room: Math.min(...[...f.querySelectorAll('svg, [data-avatar-size], [data-tag-root]')].filter((e) => e.getClientRects().length > 0).map((e) => r.right - e.getBoundingClientRect().right)) } }
     for (const kind of window.__fields) for (const mode of ['edit', 'readonly', 'disabled']) {
       window.__field(kind, mode, 700, false); await settle(); const alone = look()
+      window.__field(kind, mode, 700, false, true, { style: { '--field-min': '0px' } }); await settle(); alone.free = look().width
+      window.__field(kind, mode, 700, false, true, { className: 'min-w-[260px]' }); await settle(); alone.own = look().width
       const found = {}
       for (const width of [120, 200, 300]) { window.__field(kind, mode, width, true); await settle(); found[width] = { at: `${kind} ${mode} ${width}px`, alone, beside: look(), dragged: [] }; out.push(found[width]) }
       // 同一個不重新掛上,一路變窄再一路放寬:每一種寬都要跟剛剛重新掛上的一樣
@@ -849,8 +853,9 @@ const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late
   })
   if (!seen.some((c) => c.beside.width < c.alone.width - 20)) throw new InstrumentError('fields-beside-title:旁邊的標題沒有把任何欄位壓窄,量不到')
   const drift = (c) => Math.max(...c.dragged.map((w) => Math.abs(w - c.beside.width)))
-  const bad = seen.filter((c) => drift(c) > 1 || c.beside.room < -0.5)
-  return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => (drift(c) > 1 ? `${c.at}:拖過來 ${c.dragged.map(Math.round).join('/')}px,重新掛上 ${Math.round(c.beside.width)}px` : `${c.at}:超出外框 ${(-c.beside.room).toFixed(1)}px`)).join(';')}` : `${seen.length} 格都對`]
+  const why = (c) => [drift(c) > 1 && `拖過來 ${c.dragged.map(Math.round).join('/')}px,重新掛上 ${Math.round(c.beside.width)}px`, c.beside.room < -0.5 && `超出外框 ${(-c.beside.room).toFixed(1)}px`, c.alone.width > c.alone.free + 0.5 && `自己一個時被下限撐寬 ${Math.round(c.alone.free)} → ${Math.round(c.alone.width)}px`, c.alone.own < 259.5 && `使用端自己寫的最窄寬沒有用(${Math.round(c.alone.own)}px)`].filter(Boolean)
+  const bad = seen.filter((c) => why(c).length)
+  return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => `${c.at}:${why(c).join('、')}`).join(';')}` : `${seen.length} 格都對`]
 } }
 
 const SOURCE_ROWS = [
@@ -1071,6 +1076,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\n      dropSizes\(sizedRef\.current\)\n/, '\n') },
   { id: 'fields-no-floor', group: 'floor', what: '欄位可以被壓到比內距加箭頭還窄(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /if \(width === 'hug' && parts !== undefined\) return/, 'if (parts === -1) return') },
+  { id: 'fields-floor-inline', group: 'floor', what: '下限寫成行內 min-width,蓋過使用端的 class', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
+    apply: (s) => replaceOnce(s, /return \{ '--field-min': /, 'return { minWidth: ') },
   { id: 'tags-room-not-taken', group: 'tags', what: '欄位跟標題照比例一起壓窄(修前)', file: HUG_ROOM, red: ['tags-beside-title', 'tags-tight-row'],
     apply: (s) => replaceOnce(s, /\n  frame\.style\.maxWidth = `\$\{takeShare/, '\n  if (frame) return false\n  frame.style.maxWidth = `${takeShare') },
   { id: 'tags-arrow-not-counted', group: 'tags', what: '最少的寬沒算箭頭(唯讀 / 停用,修前)', file: TAG_LIST, red: ['tags-tight-row'],
