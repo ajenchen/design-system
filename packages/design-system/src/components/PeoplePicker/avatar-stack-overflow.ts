@@ -32,7 +32,7 @@
  */
 
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
-import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
+import { layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 
 /**
  * Pure deterministic visible-count formula for avatar stack with overlap + overflow chip.
@@ -107,20 +107,6 @@ const hugWrapperOf = (slot: HTMLElement): HTMLElement | null => {
  */
 export const stackObserveTarget = (slot: HTMLElement): HTMLElement => hugWrapperOf(slot)?.parentElement ?? slot
 
-/** 容器裡能分給外框的寬 = 容器的內容寬(不含內距),橫排時再扣同排的兄弟與間距。會長的兄弟(flex-grow)吃的是剩下的空間,不扣。 */
-function containerRoomPx(container: HTMLElement, wrapper: HTMLElement): number {
-  const content = layoutContentInlineSize(container)
-  const cs = getComputedStyle(container)
-  if (!cs.display.endsWith('flex') || !cs.flexDirection.startsWith('row') || cs.flexWrap !== 'nowrap') return content
-  const siblings = Array.from(container.children).filter((el) => {
-    if (el === wrapper) return false
-    const s = getComputedStyle(el)
-    return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed'
-  })
-  const taken = siblings.reduce((sum, el) => (parseFloat(getComputedStyle(el).flexGrow) > 0 ? sum : sum + layoutOuterInlineSize(el)), 0)
-  return content - taken - siblings.length * (parseFloat(cs.columnGap) || 0)
-}
-
 /**
  * 頭像堆疊「被分配到的寬」—— **不隨畫了幾顆變**(view 與 edit 兩條路徑共用這一支,2026-10-28 前 edit 另量自己那一格)。
  *
@@ -129,8 +115,10 @@ function containerRoomPx(container: HTMLElement, wrapper: HTMLElement): number {
  * 依內容寬(`width="hug"`)的欄位外框是 `w-fit`,寬度由內容決定:量外框、或量外框裡那一格,都是在量自己的輸出 ——
  * 少畫一顆 → 變窄 → 再少畫一顆,最後停在「1 顆 + +N」(2026-09-07 B1 在檢視態拆過;編輯態一直沒拆,r-F3 缺陷 K:
  * 依內容寬的編輯欄位 2 人只剩「+2」、6 人只畫 4 顆)。拆法是找一個不隨內容變的量:
- *     可用寬 = 外框所在容器分得給它的寬(`containerRoomPx`)− 外框開銷
+ *     可用寬 = 外框所在容器的內容寬 − 外框開銷
  *     外框開銷 = 外框現在的寬 − 這一格的內容寬
+ * 同排的標題、按鈕、另一個欄位都**不扣**(同 0.1.0-beta.167):它們此刻多寬是上一次畫幾顆的結果,扣了會一路收到只剩「+N」,兩個並排還會互相追、停不下來。
+ * 代價是旁邊有會縮的標題時,頭像可能凸出欄位;要整排一起分寬才解得掉。
  * 兩個減數在同一幀量,內容多寡同時影響兩者、相減抵消。這條算式只給依內容寬用:它看不到容器裡其他東西怎麼分空間,
  * 拿去量填滿寬的欄位,容器有內距或同排有標籤時就會多算、把「+N」擠出欄位外。
  *
@@ -146,5 +134,5 @@ export function measureStackAvailablePx(slot: HTMLElement, cache: StackChromeCac
   // 容器還沒有寬 = 版面沒好:不量外框開銷、不快取
   if (container.clientWidth <= 0) { cache.chromePx = null; return 0 }
   if (cache.chromePx === null) cache.chromePx = layoutBorderBox(wrapper).width - slotContentW()
-  return Math.max(0, containerRoomPx(container, wrapper) - cache.chromePx)
+  return Math.max(0, layoutContentInlineSize(container) - cache.chromePx)
 }
