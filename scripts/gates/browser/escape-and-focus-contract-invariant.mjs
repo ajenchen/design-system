@@ -1090,7 +1090,8 @@ const MUTANTS = [
     what: '程式放焦點時不說是滑鼠造成的(接力的落點、還給開啟者都畫出鍵盤框)',
     file: 'lib/overlay-focus-return.ts',
     // F-bulk-remove 連帶:滑鼠移除後落在輸入框的那一種 —— 瀏覽器對輸入框一律畫鍵盤框,不明說就會畫
-    expectRed: ['F-remove-ring-mouse', 'F-bulk-remove', 'F-return-ring-key'],
+    // F-opener-gone 連帶(BL-1083):用滑鼠刪掉的那一輪,落點不該有鍵盤框
+    expectRed: ['F-remove-ring-mouse', 'F-bulk-remove', 'F-return-ring-key', 'F-opener-gone'],
     apply: (src) => replaceOnce(src, /  if \(getLastUserInput\(\)\.kind !== 'pointer'\) return target\.focus\(options\)\n/, '  if (target) return target.focus(options)\n'),
   },
   {
@@ -1139,7 +1140,8 @@ const MUTANTS = [
     id: 'table-relay-plain-focus',
     what: 'DataTable 內建接力直接 focus()(2026-12-24 前:滑鼠從 ⋯ 選單移除一列,下一列的按鈕畫出鍵盤框)',
     file: 'components/DataTable/data-table-removal-focus.ts',
-    expectRed: ['F-remove-ring-mouse'],
+    // F-scroll-away 連帶(BL-1234):直接 focus() 也沒帶「不捲動」,捲走的那一列被刪時畫面會被拉回去
+    expectRed: ['F-remove-ring-mouse', 'F-scroll-away'],
     apply: (src) => replaceOnce(src, /if \(to\) handFocusTo\(to, \{ preventScroll \}\)/, 'to?.focus()'),
   },
   {
