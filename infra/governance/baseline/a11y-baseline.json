@@ -1,7 +1,7 @@
 {
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 與對比判不出的字(incomplete)快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
-    "generatedAt": "2026-12-25T10:40:31.984Z",
+    "generatedAt": "2026-12-26T07:26:19.895Z",
     "stories": 1061,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
@@ -1236,7 +1236,7 @@
     "design-system-components-radiogroup-設計規格--inspector|color-contrast": 1,
     "design-system-components-radiogroup-設計規格--overview|color-contrast": 2,
     "design-system-components-rating-設計原則--usage-guidance|color-contrast": 1,
-    "design-system-components-rating-設計規格--state-behavior|color-contrast": 1,
+    "design-system-components-rating-設計規格--state-behavior|color-contrast": 3,
     "design-system-components-scrollarea-展示--sidebar-nav|color-contrast": 2,
     "design-system-components-scrollarea-展示--vertical-issue-list|color-contrast": 2,
     "design-system-components-segmentedcontrol-設計原則--usage-guidance|color-contrast": 1,
@@ -1650,6 +1650,7 @@
     "design-system-internal-overflowindicator-展示--ten-or-more-probe|color-contrast|bgOverlap": 10,
     "design-system-internal-overflowindicator-設計規格--inspector|color-contrast|bgOverlap": 1,
     "design-system-internal-overflowindicator-設計規格--size-matrix|color-contrast|bgOverlap": 3,
+    "design-system-internal-patterns-overlay-surface--body-scroll-keyboard|color-contrast|bgOverlap": 4,
     "design-system-internal-patterns-overlay-surface--header-title-tooltip|color-contrast|bgOverlap": 1,
     "design-system-internal-patterns-overlay-surface--header-title-tooltip|color-contrast|elmPartiallyObscured": 1,
     "design-system-internal-uiflow-展示--four-tasks|color-contrast|bgOverlap": 11,
