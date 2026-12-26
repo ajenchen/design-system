@@ -3066,7 +3066,7 @@ for (const [label, base] of I54_CONFIGS) {
 // 每組:由寬變窄過兩欄各自的「門檻 / 門檻 − 1」邊界 → 由窄變寬過同樣邊界(恢復同門檻、無遲滯)→ 窄到全解後直接回最寬(全部恢復)。
 // 焦點(2026-12-26,BL-1337;規格同一句的「焦點留在同一顆」):換區 = 那一欄整格重新掛上。每一步之前把鍵盤焦點放在兩個凍結欄之一的表頭控件上
 //   (輪流),換完焦點要還在同一欄的同一顆;最後產品自己取消凍結、再凍結各一次,同一條。
-// 編輯中(BL-1346):凍結欄的格子打字打到一半時變窄、變寬、產品取消凍結,編輯器不能重新掛上(字還在、可以接著打),那一欄等編輯結束才換區。
+// 編輯中(BL-1346):凍結欄的格子打字打到一半時變窄、變寬、產品取消凍結,編輯器不能重新掛上(字還在、可以接著打),那一欄等編輯結束才換區。用點另一格結束時,等那一下按完才換,被點的那一格照樣進編輯。
 //   沒有一步真的換了區 = 沒驗到東西 → 儀器失效。
 // 儀器(不成立 = 儀器失效,紅但不指控產品):框寬真的是要的值;最寬時兩欄都凍結、左面板寬 = 選取欄寬 + 兩欄寬。
 // 對照組(實跑,2026-12-04):原始碼門檻改 101 且拿掉恢復的突變建置 → 「變窄」邊界紅(門檻)、「窄到全解後回最寬」紅(恢復);修前建置:夾具沒有 colWidth(欄寬不是 I55_COL_W)→ 三組都是儀器失效(不是產品判定);門檻下緣(可捲動區 99 必須解凍)沒有突變紅,兩面靠同一建置相鄰兩步(100 → 兩欄凍、99 → 一欄凍)讀到兩種狀態。
@@ -3165,6 +3165,19 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
     if ((await editor()) != null) { await page.keyboard.press('Escape'); await settleAfterInteraction(page) }
     const done = (await i55Read()).ids
     record('I55', `編輯中${phase}:編輯結束就換區`, done.join() === after.join(), `凍結 [${done.join(', ') || '無'}](要 [${after.join(', ') || '無'}])`)
+    // 用「點另一格」結束:編輯在滑鼠按下那一刻就結束,當場換區會把被按著的那一格換掉 → 這一下點擊落空、焦點掉到 body
+    await page.evaluate((patch) => window.__tblPatch(patch), from)
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    await cell.click(); await settleAfterInteraction(page)
+    if ((await editor()) == null) { record('I55', `編輯中${phase}後點另一格:儀器(點得進凍結欄的編輯)`, false, '儀器失效:點了沒有進編輯'); continue }
+    await page.evaluate((patch) => window.__tblPatch(patch), to)
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    await page.locator(`[data-first-line-fixture] [data-row-index="2"] [data-column-id="${col}"]`).first().click()
+    await settleAfterInteraction(page); await settleAfterInteraction(page)
+    const next = await page.evaluate(() => { const a = document.activeElement; return { row: a?.closest('[data-row-index]')?.getAttribute('data-row-index') ?? null, tag: a?.tagName ?? null } })
+    const moved = (await i55Read()).ids
+    record('I55', `編輯中${phase}後點另一格:那一格進編輯、欄也換區`, next.row === '2' && /^(INPUT|TEXTAREA)$/.test(next.tag) && moved.join() === after.join(), `焦點在第 ${next.row ?? '?'} 列的 ${next.tag}(要第 2 列的編輯器)、凍結 [${moved.join(', ') || '無'}](要 [${after.join(', ') || '無'}])`)
+    await page.keyboard.press('Escape'); await settleAfterInteraction(page)
   }
 }
 

@@ -67,6 +67,7 @@ import { columnTypeDefaults, type ColumnType } from './column-types'
 import { nextSorting, columnMenuSortItems, sortPriorityLabel, sortPriorityDescription, sortChangeAnnouncement, DATA_TABLE_SORT_DEFAULT_LABELS, type DataTableSortLabels, type SortAction } from './lib/sort-cycle'
 import { columnAllowsFilter, columnAllowsResize, columnMenuGroups, type ColumnMenuItem } from './lib/column-menu'
 import { cellEditId, editingCellMovesRegion, editingRowIndexesOf } from './lib/editing-rows'
+import { useHeldWhileEditing } from './lib/use-held-while-editing'
 import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
 import { watchShift } from '@/design-system/lib/watch-shift'
@@ -2811,10 +2812,7 @@ function DataTableInner<TData extends RowData>(
   )
   // 正在編輯的那一格屬於要換區的欄(自動解凍 / 恢復、產品改凍結欄)→ 先照舊的畫、等編輯結束再換(BL-1346):換區會把整格重新掛上,
   // 打到一半的字就丟了、之後存下的也是錯的(同「編輯中不會被捲走」)。換到下一格的那一刻也算結束:新的編輯器還沒有字,直接在新的區掛上
-  const drawnPinning = React.useRef({ pinning: wantedPinning, editing: editingCellId })
-  const stillTyping = editingCellId != null && drawnPinning.current.editing === editingCellId
-  const columnPinningState = stillTyping && editingCellMovesRegion(editingCellId, drawnPinning.current.pinning, wantedPinning) ? drawnPinning.current.pinning : wantedPinning
-  drawnPinning.current = { pinning: columnPinningState, editing: editingCellId }
+  const columnPinningState = useHeldWhileEditing(wantedPinning, editingCellId, editingCellMovesRegion)
   // 這一欄在哪一區;欄只在自己那一區裡換位(凍結區的順序由釘選清單決定,換到別區畫面不會動)
   const columnZoneOf = React.useCallback(
     (id: string) => (columnPinningState.start.includes(id) ? 'start' : columnPinningState.end.includes(id) ? 'end' : 'center'),
