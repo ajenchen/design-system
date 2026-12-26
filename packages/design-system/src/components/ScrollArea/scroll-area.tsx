@@ -142,8 +142,12 @@ function useViewportOverflows(viewport: HTMLElement | null) {
       setOverflows(false)
       return
     }
-    const measure = () =>
+    const measure = () => {
+      // 整塊藏著時四個大小都是 0,不是放得下:留著藏之前的,切回來第一格就在 Tab 路上(BL-1373;同 lib/when-laid-out.ts 的「藏著時不量」)。
+      // 不包 whenLaidOut:它一建立就同步讀版面,下面那段說明為什麼這裡不讀
+      if (!viewport.getClientRects().length) return
       setOverflows(viewport.scrollHeight - viewport.clientHeight > 1 || viewport.scrollWidth - viewport.clientWidth > 1)
+    }
     // 首次量測交給 ResizeObserver 的首次回呼(observe 之後、下一幀版面算完才送),不在掛載當下同步讀:
     // 浮層開啟時這個 layout effect 夾在 Radix 兩批整頁失效中間,同步讀 scrollHeight = 整頁樣式重算多一次
     // (governance/planning/2026-12-13-bl481-dialog-open-close-performance.md H1)。overflows 只決定 viewport 進不進 Tab 路,

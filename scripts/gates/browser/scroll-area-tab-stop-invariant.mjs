@@ -34,6 +34,8 @@
 //   H. SurfaceBody(2026-12-26 BL-1126):聚焦、捲到一半時四邊每一點都畫在有定位的列上面 —— 有定位的外殼、沒有定位的外殼、Popover、使用端自己寫了
 //      `after:`;沒有焦點時不多一個元素,聚焦前後版面不動;外面隔著另一個捲動區、使用端把內文縮放時不放框(會畫到標題列上、會看到兩圈)。
 //
+//   I. 整塊藏起來再切回來(BL-1373):切回來畫完的第一格,`tabindex` 與名稱就跟藏之前一樣,不晚一格才掛回去。
+//
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
 //
@@ -59,6 +61,7 @@
 //       (F)對照組 = 框圖層用 Root 的 `::after` 畫的原始碼(0.1.0-beta.168 修前):貼底的色條跑到頂端(離頂端 0px),紅;--selftest 判定表五格必紅。
 //       (G)對照組 = 框圖層直接貼 Root 內緣的原始碼(0.1.0-beta.168 修前):有內距的三格框比 Viewport 大一圈,紅;--selftest 判定表三格必紅。
 //       (H)對照組 = 0.1.0-beta.168 沒有 BodyFocusRing 的原始碼:四種外殼的框都整圈沒畫出,紅;--selftest 判定表四格必紅。
+//       (I)對照組 = 0.1.0-beta.168 修前的原始碼(藏著也量):切回來第一格沒有 tabindex、沒有名稱,紅;--selftest 判定表三格必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -237,8 +240,29 @@ const SURFACE_RING_TABLE = [
   ['正確', [{ name: 'Popover', rest: 0, shown: 1, moved: false }, { name: '隔著捲動區', rest: 0, shown: 0, moved: false, none: true }], true],
 ]
 
+/**
+ * (I)藏起來再切回來。三個讀數都是 `tabindex / role / 名稱`:`before` = 藏之前、`hidden` = 真的藏住了、`first` = 切回來畫完的第一格
+ * @param {{ before?: string, hidden?: boolean, first?: string }} m
+ */
+export function judgeReshow({ before, hidden, first }) {
+  if (!hidden || before !== '0 / region / 任務清單') return [`藏起來再切回來:沒量到(藏之前 ${before}、藏住 ${hidden}),儀器失效不算通過`]
+  return first === before ? [] : [`藏起來再切回來:第一格是「${first}」,應跟藏之前一樣「${before}」(scroll-area.tsx useViewportOverflows:藏著時不量)`]
+}
+const RESHOW_TABLE = [
+  ['修前形狀:第一格不是停點、沒有名稱', { before: '0 / region / 任務清單', hidden: true, first: 'null / null / null' }, false],
+  ['沒真的藏住 = 紅', { before: '0 / region / 任務清單', hidden: false, first: '0 / region / 任務清單' }, false],
+  ['沒量到 = 紅', {}, false],
+  ['正確', { before: '0 / region / 任務清單', hidden: true, first: '0 / region / 任務清單' }, true],
+]
+
 function selftest() {
   let fail = 0
+  for (const [name, m, wantPass] of RESHOW_TABLE) {
+    const pass = judgeReshow(m).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(藏起來再切回來)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
   for (const [name, cases, wantPass] of RING_SELFTEST_TABLE) {
     const pass = judgeRing(cases).length === 0
     const ok = pass === wantPass
@@ -451,7 +475,7 @@ const ONE_RING = [
   ['沒有內距', {}], ['有內距(class)', { className: 'p-6' }], ['有內距(行內,四邊不同)', { style: { padding: '8px 24px 16px 12px' } }],
   ['有內距,使用端寫 [&>*]:p-* 與 [&_span]:p-*', { className: 'p-6 [&>*]:p-2 [&_span]:p-1' }], ['貼底線', { className: 'border-b-4 border-error' }], ['貼底線 + 有內距', { className: 'border-b-4 border-error p-6' }],
 ]
-createRoot(document.getElementById('rings')!).render(<>{ONE_RING.map(([name, { className = '', style }]: any) => <ScrollArea key={name} data-ring-case={name} className={'h-40 ' + className} style={style}>{filled}</ScrollArea>)}</>)`
+createRoot(document.getElementById('rings')!).render(<>{ONE_RING.map(([name, { className = '', style }]: any) => <ScrollArea key={name} data-ring-case={name} className={'h-40 ' + className} style={style}>{filled}</ScrollArea>)}<div id="reshow"><ScrollArea aria-label="任務清單" className="h-40">{filled}</ScrollArea></div></>)`
 const [afterCode, afterCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: AFTER_HARNESS, harnessName: 'own-after.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [AFTER_HARNESS] })])
 const SURFACE_HARNESS = `import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -506,6 +530,22 @@ for (const name of await pg.evaluate(() => [...document.querySelectorAll('[data-
   }, [name, VP]))
 }
 console.log(`  一圈框:${JSON.stringify(oneRing)}`)
+// (I)藏起來再切回來:直接改 DOM 的 display(不經 React),第一格 = 那一格畫完之後、下一格之前讀
+await pg.waitForSelector(`#reshow ${VP}[tabindex="0"]`, { timeout: 10000 }).catch(() => {})
+const reshow = await pg.evaluate(async (vp) => {
+  const box = document.querySelector('#reshow'), v = box?.querySelector(vp)
+  if (!v) return {}
+  const read = () => ['tabindex', 'role', 'aria-label'].map((a) => v.getAttribute(a)).join(' / ')
+  const painted = () => new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0) }))
+  const before = read()
+  box.style.display = 'none'
+  for (let i = 0; i < 4; i++) await painted()
+  const hidden = v.getClientRects().length === 0
+  box.style.display = ''
+  await painted()
+  return { before, hidden, first: read() }
+}, VP)
+console.log(`  藏起來再切回來:${JSON.stringify(reshow)}`)
 // (H)SurfaceBody:每一格單獨掛(Popover 開著會搶焦點),捲到一半再聚焦
 const surfaceRows = []
 await pg.setContent('<!doctype html><html><body><div id="root"></div></body></html>')
@@ -529,7 +569,7 @@ for (const { name, none } of await pg.evaluate(() => window.__surfaces ?? [])) {
 console.log(`  SurfaceBody 的框:${JSON.stringify(surfaceRows)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows)]
+const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeReshow(reshow)]
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點)`)
 process.exit(bad.length ? 1 : 0)
