@@ -728,18 +728,20 @@ const R29_CASES = [
   ['名稱 12、提示 2', '<button>12</button>', '2', false],
   ['名稱 1,200、提示 200', '<button>1,200</button>', '200', false],
   ['名稱接著還有字', '<button>已退款項目</button>', '已退款', false],
+  ['同樣的字、前後顛倒', '<div tabindex="0"><span>結帳</span><span>改版</span></div>', '改版 結帳', false],
   ['日期區間,中間只有藏起來的箭頭', '<div tabindex="0"><span>2026/06/10</span><svg aria-hidden="true"></svg><span>2026/06/20</span></div>', '2026/06/10<svg aria-hidden="true"></svg>2026/06/20', true],
   ['停用原因已經常駐', '<button aria-describedby="why">送出<span id="why" hidden>請先填寫請假日期</span></button>', '請先填寫請假日期', true],
   ['有字又有自己的描述,title 沒有人念', '<button title="退款說明" aria-describedby="why">退款<span id="why" hidden>會寄給主管</span></button>', '退款說明', false],
   ['名稱另外寫、提示是別的話', '<button aria-label="欄位設定"></button>', '顯示與排序', false],
 ]
-/** 各自對到上面的格:收太寬(三格 + 表格的一列)、不看有沒有畫出來(兩格)、不看前後還有沒有字(三格)、跳過的不隔開(一格) */
+/** 各自對到上面的格:收太寬(三格 + 表格的一列)、不看有沒有畫出來(兩格)、不看前後還有沒有字(三格)、跳過的不隔開(一格)、沒有另外的名稱時裡面的字接兩次(一格) */
 const R29_BREAKS = [
   [/div\[tabindex\],span\[tabindex\]/, '[tabindex]'],
   [/\|radio\|switch\|/, '|radio|row|switch|'],
   [/ \|\| visibility !== shown \|\| \(display !== "contents" && node\.checkVisibility\?\.\(\) === false\)/, ''],
   [/ && !\/\[\\p\{L\}[^\n]*?words\.slice\(-1\)\}`\)\)/, ''],
   [/return " "/, 'return ""'],
+  [/\$\{label && inside \|\| /, '${inside || '],
 ]
 async function runRuntime({ mutateRow = null } = {}) {
   const { closeBrowserBetweenRounds, launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } = await import('../../lib/launch-browser.mjs')
@@ -1932,7 +1934,7 @@ if (!STATIC_ONLY) {
   const rt = await runRuntime({ mutateRow: 'ALL' })
   if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL(對照組)${l}`); process.exit(2) }
   // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R26:該念一次的八格 + 兩個都念的兩格,拆法對兩種格各自反過來)
-  const MIN_RED_CELLS = { R26: 10, R27: 3, R28: 2, R29: 10 }
+  const MIN_RED_CELLS = { R26: 10, R27: 3, R28: 2, R29: 11 }
   for (const row of Object.keys(MUTATIONS)) {
     const r = rt.get(row)
     const ok = r && !r.ok && r.detail.length >= (MIN_RED_CELLS[row] ?? 1)

@@ -37,7 +37,7 @@ export function alreadySaid(trigger: HTMLElement, tip: Element): boolean {
   const reads = role ? CONTENT_ROLES.test(role) && (!label || /^(combo|text)box/.test(role)) : !label && trigger.matches(CONTENT_TAGS)
   const inside = reads && contentText(trigger).trim()
   const words = flatText(contentText(tip))
-  const said = flatText(`${label || inside || trigger.title} ${inside || (trigger instanceof HTMLInputElement ? trigger.value : "")} ${byIds("aria-describedby")}`)
+  const said = flatText(`${label || inside || trigger.title} ${label && inside || (trigger instanceof HTMLInputElement ? trigger.value : "")} ${byIds("aria-describedby")}`)
   // 還接著 = 緊鄰的是字或數字,或兩個數字中間只隔一個符號(「1,200」「12:30」)。
   // 把那一句換成它的頭尾兩個字、中間隔一個換行(flatText 之後不會有換行),前後一次看完
   return !!words && said.includes(words) && !/[\p{L}\p{N}].\n|\n.[\p{L}\p{N}]|\d\S\d\n|\n\d\S\d/u.test(said.replace(words, () => `${words[0]}\n${words.slice(-1)}`))
