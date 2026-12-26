@@ -190,7 +190,9 @@ function spotOf(el: Element): number[] {
 /**
  * 錨在元素上的選單(`anchor="trigger"` 的觸發區、鍵盤打開時的焦點元素):開著的期間,透明錨點跟著那個元素現在的框
  * (BL-1310;上方內容變高、視窗縮放把它推走時,選單照樣貼著它,同左鍵開的 DropdownMenu)。
- * 版面被推走沒有事件可聽 → 每個影格讀一次,只在開著時跑、位置變了才寫;錨點一動,Floating UI 自己重新定位(`autoUpdate` 看著錨點)。
+ * 版面被推走沒有事件可聽 → 每個影格讀一次,只在開著時跑、位置變了才寫;錨點一動,Floating UI 自己重新定位
+ * (`autoUpdate` 的 `layoutShift`,預設開:「Whether to update the position when the reference relocated on the screen due to layout shift.」,
+ * https://github.com/floating-ui/floating-ui/blob/799dfa3c01a50f6e777ea5bf543e5d9865f4cc9c/packages/dom/src/autoUpdate.ts#L33-L38)。
  * 收起就停:收起動畫中觸發區換了地方(浮動鈕選「縮小按鈕」會縮到邊上),選單留在原處淡出。那個元素沒有版面了 → 停在最後的位置。
  */
 function useFollowElement(open: boolean, place: AnchorPlace | null, anchorRef: React.RefObject<HTMLElement | null>) {
