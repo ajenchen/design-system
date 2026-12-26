@@ -2746,8 +2746,11 @@ function globMatchesOnlyExempt(glob) {
 }
 // 引號外有重導(`2>/dev/null` 除外)、指令替換 → true:讀到的檔或寫出的檔不是管線交過來的那些(`xargs … < 清單` 會改清單裡的檔)
 const hasRedirectOrSubstitution = (raw) => /[<>`]|\$\(/u.test(raw.replaceAll(/'[^']*'/gu, '').replaceAll(/\s2>\s*\/dev\/null(?=\s|$)/gu, ''))
-// 指令改掉 PATH、或把這幾個指令名重新定義 → 字面上的 grep / sed 不一定是那一支
-const REDEFINES_LISTING_COMMANDS = /\bPATH=|(?:^|[\s;|&(])alias\s|\b(?:grep|find|git|sed|xargs)\s*\(\s*\)|\bfunction\s+(?:grep|find|git|sed|xargs)\b/u
+// 同一則指令的其他段可能把 grep / sed 換成別支(改 PATH、別名、函式、`source` / `.` / eval / `hash -p` / trap …),字面上的名字就不算數。
+// 不逐一列舉換法:其他段只准「看得懂的唯讀指令」與切換目錄(下面 exemptFilePipelines),這裡只補唯讀清單裡仍改得動變數的兩種:
+// 提到 PATH、`printf -v`(BL-1260)
+const CHANGES_COMMAND_LOOKUP = /\bPATH\b|\bprintf\s+-v/u
+const CHANGES_DIRECTORY_ONLY = /^cd(?:\s+[\w./@~-]+)?$/u
 function listsOnlyExemptFiles(raw) {
   const text = raw.trim()
   if (hasRedirectOrSubstitution(text)) return false
@@ -4123,12 +4126,15 @@ export function bashCommandWriteAnalysis(command, cwd, { isDirectory = isExistin
   // BL-870:`grep -rl … --include='*.stories.tsx' | xargs sed -i …` 這種管線只會改列出來的那幾個檔,而列出來的全是範例 / 測試檔
   // → 兩段都不寫受管檔。只認「列檔 | xargs sed」剛好兩段;多一段或讀不懂 → 照舊算。
   const exemptFilePipelines = new Set()
-  for (let index = 0; reliable && !REDEFINES_LISTING_COMMANDS.test(text) && index + 1 < rawSegments.length; index += 1) {
+  for (let index = 0; reliable && !CHANGES_COMMAND_LOOKUP.test(text) && index + 1 < rawSegments.length; index += 1) {
     if (separators[index] !== '|' || separators[index - 1] === '|' || separators[index + 1] === '|') continue
     if (listsOnlyExemptFiles(rawSegments[index]) && xargsSedEditsListedOnly(rawSegments[index + 1])) {
       exemptFilePipelines.add(index).add(index + 1)
     }
   }
+  // 其他段有一段不是唯讀指令或切換目錄 → 不知道 grep / sed 還是不是原來那支 → 整則照舊算
+  if (!segments.every((segment, index) => !segment || exemptFilePipelines.has(index) || CHANGES_DIRECTORY_ONLY.test(segment.trim())
+    || (isXargsSegment(index) ? xargsRunsNonWriting(rawSegments[index]) : nonWritingSegment(segment)))) exemptFilePipelines.clear()
   const segmentNonWriting = (index) => {
     if (!segments[index] || readOnlyWhileHeaders.has(index) || exemptFilePipelines.has(index)) return true
     return isXargsSegment(index) ? xargsRunsNonWriting(rawSegments[index]) : nonWritingSegment(segments[index])

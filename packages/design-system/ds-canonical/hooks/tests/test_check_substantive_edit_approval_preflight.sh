@@ -2402,7 +2402,7 @@ EOF
 
 # 20. BL-870(2026-12-26):每個寫入目標都解得出來、而且都不是受管檔時放行。
 #   20a* = 列檔時已用檔名過濾成只剩範例 / 測試檔,再 `| xargs sed -i`;20b* = `for i in $(seq …)` 等檔案出現 + 寫暫存檔。
-#   20c* / 20d* = 同樣形狀少一個條件(過濾會中元件檔、輸出不是檔名、sed 另寫別的檔、迴圈本體寫受管檔…)→ 照擋。
+#   20c* / 20d* = 同樣形狀少一個條件(過濾會中元件檔、輸出不是檔名、sed 另寫別的檔、同一則先把 grep / sed 換掉(BL-1260)、迴圈本體寫受管檔…)→ 照擋。
 W_N=0
 while IFS= read -r case_cmd; do
   [ -z "$case_cmd" ] && continue
@@ -2415,6 +2415,8 @@ grep -rlZ Foo packages/design-system/src --include='*.stories.tsx' --include='*.
 find packages/design-system/src -type f -name '*.stories.tsx' -print0 | xargs -0 -n 20 sed -i 's/a/b/'
 git ls-files -z -- '*.stories.tsx' | xargs -0 sed -i 's/a/b/'
 grep -rl Foo apps --include=*.stories.tsx 2>/dev/null | xargs sed -i.bak 's/a/b/'
+cd apps && grep -rl Foo . --include=*.stories.tsx | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'; git diff --stat
 EOF
 W_N=0
 for case_cmd in \
@@ -2455,6 +2457,14 @@ grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/' <<< x
 grep -rl Foo apps --include=*.stories.tsx | xargs sed -i.tsx 's/a/b/'
 PATH=$W_OUT:\$PATH; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
 grep() { ls apps/demo/src/App.tsx; }; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+source $W_OUT/env.sh; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+. $W_OUT/env.sh && grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+hash -p $W_OUT/evil sed; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+eval x; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+command . $W_OUT/env.sh; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+BASH_CMDS[sed]=$W_OUT/evil; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+printf -v X y; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+if source $W_OUT/env.sh; then grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'; fi
 EOF
 W_N=0
 while IFS= read -r case_cmd; do
