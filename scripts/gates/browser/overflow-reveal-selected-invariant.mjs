@@ -2101,13 +2101,13 @@ const togetherRow = { id: 'edge-together', group: 'edge', show: TOGETHER_SHOWS[0
   const cdp = await page.context().newCDPSession(page), grew = [], size = page.viewportSize()
   await cdp.send('Performance.enable')
   const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value
-  for (const show of TOGETHER_SHOWS.filter((id) => !/none|turns|toolbar/.test(id))) {
+  for (const show of TOGETHER_SHOWS.filter((id) => !/none|turns-slot|toolbar/.test(id))) {
     const per = {}
     for (const rows of [TOGETHER_FEW, TOGETHER_MANY]) {
       const wide = (width) => page.evaluate(async ([show, rows, width]) => {
         if (width === null) window.__show(show)
         while (!document.querySelector(`[data-case="${show}"] [data-edge]`)) await new Promise(requestAnimationFrame)
-        if (width !== undefined) window.__edge(Array.from({ length: rows }, (_, i) => ({ id: i, end: 'bare', width: width ?? 900 })))
+        if (width !== undefined) window.__edge(Array.from({ length: rows }, (_, i) => ({ id: i, end: show === 'edge-turns-title' ? 'title' : 'bare', width: width ?? 900 })))
         await window.__painted(() => [])
       }, [show, rows, width])
       await wide(null)
@@ -2352,7 +2352,8 @@ const MOTION_MUTANTS = [
   { id: 'edge-turns-forever', group: 'edge', what: '換回去放不下,不記著,同樣的寬又換回去', file: ROOM_FILE, red: ['edge-quiet', 'edge-turns-title', 'edge-turns-slot', 'edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(doubt && overflows\) refuted\.add\(doubt\)/, '') },
   // 上面兩個弄壞也會讓 edge-quiet 紅:那一列也掛了「插槽放不下就變窄」,一格內一直互換(任何一列有停不下來的都算紅)
   { id: 'edge-row-unwatched', group: 'edge', what: '外框變寬、捲動區跟著內容寬時沒有人通知', file: ROOM_FILE, red: ['edge-tabs-scroll', 'edge-slot-returns'], apply: (s) => replaceOnce(s, /watch\.observe\(\w+\)/, '') },
-  { id: 'edge-narrowed-unwatched', group: 'edge', what: '修前:旁邊只是變窄的那一層沒有看著', file: ROOM_FILE, red: ['edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(!was \|\| resized\(kid, was\[1\]\)\)/, 'if (!was)') },
+  { id: 'edge-narrowed-unwatched', group: 'edge', what: '修前:旁邊只是變窄的那一層沒有看著', file: ROOM_FILE, red: ['edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(extra\.every/, 'if (false && extra.every') },
+  { id: 'edge-squeezed-counted', group: 'edge', what: '「⌄」佔位時,被它擠窄的標題也算:一直放不下的每一步都重量', file: ROOM_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /if \(extra\.every/, 'if (true || extra.every') },
   { id: 'edge-one-by-one', group: 'edge', what: '修前:一排一排各自量、各自重畫', file: STEP_FILE, red: ['edge-together', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => \{ if \(inStep\(runs\)\) before = /, 'for (const run of runs) flushSync(() => { if (inStep([run])) before = before.length ? before : ') },
   { id: 'edge-next-frame', group: 'edge', what: '收到通知等下一格才做', file: STEP_FILE, red: ['edge-revealed', 'edge-slot-returns', 'edge-density-all', 'edge-density'], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
   { id: 'edge-resize-each', group: 'edge', what: '視窗改寬時一排收到就做一排', file: STEP_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /window\.event\?\.type === 'resize'/, 'false') },

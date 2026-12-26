@@ -38,17 +38,19 @@ export function overflowRoom(inner: Element, onRowResize: Run) {
       rows = new Map()
       watch.disconnect()
       const differs = (row: HTMLElement, lost: number) => { rows.set(row, (rows.get(row) ?? 0) + lost) }
-      const { top, bottom } = inner.getBoundingClientRect()
-      // 同一行、還在、只是變了寬(同一顆按鈕收掉字):捲動區跟著內容寬時,外框變寬沒有別人會通知,會一直停在變窄的樣子。上下疊著的不擠這一排,不算
-      const resized = (kid: HTMLElement, width: number) => kid.offsetWidth !== width && !kid.contains(inner) && kid.getBoundingClientRect().top < bottom && kid.getBoundingClientRect().bottom > top
       eachRow(inner, (row) => {
-        for (const kid of row.children) if (kid instanceof HTMLElement) {
-          const was = before.get(kid)
-          if (!was) extra.push(kid)
-          if (!was || resized(kid, was[1])) differs(row, 0)
-        }
+        for (const kid of row.children) if (!before.has(kid) && kid instanceof HTMLElement) { extra.push(kid); differs(row, 0) }
       })
       before.forEach(([row, width], kid) => { if (!kid.isConnected && row.contains(inner)) differs(row, width) })
+      // 多出來的都疊在內容上(箭頭)、也沒有誰拿掉:旁邊還可能只是變窄(同一顆按鈕收掉字)。那一層也看著,不然捲動區跟著內容寬、外框變寬沒有人通知,會一直停在變窄的樣子。
+      // 上下疊著的不擠這一排,不算;「⌄」佔位時那一層上面已經看著
+      if (extra.every((el) => getComputedStyle(el).position === 'absolute') && ![...rows.values()].some(Boolean)) {
+        const { top, bottom } = inner.getBoundingClientRect()
+        before.forEach(([row, width], kid) => {
+          const box = kid.getBoundingClientRect()
+          if ((kid as HTMLElement).offsetWidth !== width && row.contains(inner) && !kid.contains(inner) && box.top < bottom && box.bottom > top) differs(row, 0)
+        })
+      }
       rows.forEach((_, row) => { watch.observe(row) })
     },
     /** 現在是「放不下」的樣子:換回去量一次 */
