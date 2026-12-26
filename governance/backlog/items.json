@@ -38321,9 +38321,12 @@
         "defense-health/false-red/Verify browser(overlay + theme gates)",
         "2026-12-25 上一條:CI run 51824891255 第 1 次,「Verify browser(overlay + theme gates) (b)」(job 160220694005)的 theme-switch --selftest 沒量到(INSTRUMENT-FAIL:管理介面 undeclared-probe 等 30 秒沒等到渲染完成,最後看到的狀態卻是 finished);換機器重跑的第 2 次整輪綠。原因還沒證實",
         "2026-12-25:合併後 main 的 CI run 51838443221「Build reference artifact」每次必紅(lock 相同時參考樹的 node_modules 是整個 symlink,@qijenchen/* 解到候選的 packages/、沒有 dist → TS2307;2026-12-22 起參考建置自成一個 job、候選在那裡沒有 dist;PR 上參考是上一版、lock 不同走重裝,所以合併前看不到);改用硬連結,ci.yml 與 governance-harnesses.yml 兩處,本機重現舊寫法 rc=2、新寫法 build:lib 與 build-storybook rc=0",
-        "2026-12-26 CI 排在最後才開始的幾個長格提早建立、再拆半:檢查指令 798 條改前改後逐條相同,必過檢查的名稱不變。模擬估計每輪中位數省 0.3 到 3.6 分,還沒在 GitHub 上量過"
+        "2026-12-26 CI 排在最後才開始的幾個長格提早建立、再拆半:檢查指令 798 條改前改後逐條相同,必過檢查的名稱不變。模擬估計每輪中位數省 0.3 到 3.6 分,還沒在 GitHub 上量過",
+        "2026-12-26 無障礙基準多登記兩處既有設計(評分的載入中、內文聚焦時的焦點框),名單變長;這一版改過的範例還沒有整批跑一次範例寫作技能,併進這裡收斂",
+        "defense-health/list-growth/infra/governance/baseline/a11y-baseline.json#fingerprints/708",
+        "defense-health/skill-due/story-writing"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-805",
@@ -44917,15 +44920,15 @@
       "id": "BL-847",
       "oldIds": [],
       "kind": "consumer-report",
-      "status": "open",
+      "status": "done",
       "valueGate": "①",
-      "title": "Windows 強制高對比(forced-colors)下,側欄、檔案樹、月曆今天、App Bar 看不出選中哪一個",
+      "title": "Windows 強制高對比(forced-colors)下,選中、目前、今天、開著、拖曳中的項目看不出來",
       "rootCause": "forced-colors-selected-state-lost",
       "goalLink": {
         "block": "quality",
         "component": "quality-classes"
       },
-      "orderReason": "排 0.1.0-beta.168(這一版做中):做法已試出來,現在把樣式檔壓小到上限內再收。先前不進這一版的原因是樣式檔超過大小上限",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "suggestion": "DS 基底樣式一份:forced-colors: active 時選中 / 目前項用系統色(Highlight / HighlightText 或外框),各元件不各寫;先查 Fluent、Primer、Radix 的做法並附出處。一般模式一個像素都不變。驗法:Playwright forcedColors: 'active' 下選中與沒選中要分得出來,修前紅",
       "evidence": [
         "2026-12-22 產品端升到候選版後的逐頁檢查回報:App Bar 目前的 app、側欄選中列、文件樹選中列、月曆的今天共 18 個,forced-colors 下跟沒選的一樣;167 也是,不是 168 弄壞的",
@@ -44934,7 +44937,12 @@
         "使用者先說「反正不要留 bug 到下一版」(2026-12-26T03:48Z),後來指名這一件說「第二題不會很久的話就做一做」(04:14Z);照後面這句開始做,解除暫緩。根因:那個模式下瀏覽器把作者寫的底色、字色、框色換掉,只靠它們說「選中」的就消失;掃了 226 則範例、73 種帶狀態的元素,33 種看不出來",
         "做法已試出來:base.css 一段認元素自己的狀態屬性,用系統選取色,元件程式不改;14 種狀態修前都紅、修後都綠,一般模式逐字相同。沒有收的原因:疊上這一版其他修正後,樣式檔超過大小上限,上限不調高,要先壓小",
         "0.1.0-beta.168 合回點 bugs168b 草稿解除暫緩(userHold):依 source[1] user 原話「第二題不會很久的話就做一做」;原暫緩 2026-12-22「其他標記為債」",
-        "2026-12-26 使用者又說一次「反正不要留 bug 到下一版」,改回這一版做"
+        "2026-12-26 使用者又說一次「反正不要留 bug 到下一版」,改回這一版做",
+        "根因:那個模式下瀏覽器換掉作者寫的底色與邊框色、拿掉陰影,只靠這些表示選中、焦點、開著的地方就看不出來;圖示自帶的字色沒被換掉,深色底上看不見",
+        "做完:styles/base.css 最後一段全庫一份,認元素自己的狀態屬性,填系統選取色;停用又選中用系統的停用色。元件不各寫",
+        "檢查:scripts/gates/browser/color-scheme-invariant.mjs C5:拿掉規則會紅、修後綠,弄壞的對照各自紅",
+        "全庫 1,061 則範例掃過一次高對比;還相同的七種是滑鼠反白這類不用標的",
+        "先前樣式檔放不下,是先把長選擇器取名字、省出空間才放進來;上限沒有動"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -44959,16 +44967,37 @@
         {
           "source": 0,
           "sentence": "五個裡修這兩個就好，其他標記為債",
-          "state": "open",
-          "reason": "「五個裡修這兩個就好，其他標記為債」:要修的兩處在產品端,已修;其餘裡設計系統的就是本項,當時先記著,後來依 source[1] 開始做。接手 BL-847(本項)"
+          "state": "landed",
+          "reason": "「五個裡修這兩個就好，其他標記為債」:產品端那兩處已修;其餘裡設計系統的就是本項,當時先記著,這一版做完",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:4",
+              "anchor": "## 強制高對比(forced-colors)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0,結論附在這一批的複查檔"
+          }
         },
         {
           "source": 1,
           "sentence": "第一題可以，第二題不會很久的話就做一做",
-          "state": "open",
-          "reason": "「第一題可以，第二題不會很久的話就做一做」:第二題就是本項,做法試出來了,樣式檔超過大小上限還沒收;第一題是 BL-1042,另外登記。接手 BL-847(本項)"
+          "state": "landed",
+          "reason": "「第一題可以，第二題不會很久的話就做一做」:第二題就是本項,做完了;第一題是 BL-1042,另外登記",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:4",
+              "anchor": "## 強制高對比(forced-colors)"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0,結論附在這一批的複查檔"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-848",
@@ -48793,7 +48822,8 @@
         "found-by/user-followup",
         "跟使用者看過的那張圖逐像素比:淺色與深色、靜止與滑過,差超過 8 / 255 的像素是 0",
         "原本改的是 `--surface-strong` 的值,檢查抓到會連帶改到產品的分組底色,所以改用既有的兩層灰",
-        "結案核對 2026-12-23:頭像移除鈕換成淺灰底、深色 ×,照使用者選的那一組"
+        "結案核對 2026-12-23:頭像移除鈕換成淺灰底、深色 ×,照使用者選的那一組",
+        "2026-12-26 配色改成深底白 ×(BL-1287);圓底一樣大、× 小一號照留"
       ],
       "quoteCoverage": [
         {
@@ -48810,7 +48840,7 @@
               "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
-          "reason": "「多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x」:就是頭像移除鈕",
+          "reason": "「多選人員輸入框內的avatar stack 的avatar右上角的那個delete的x」:就是頭像移除鈕;2026-12-26 使用者說合理就直接改,AI 判合理後改成深底白 ×,這裡的灰底由它取代(BL-1287),大小不變",
           "review": {
             "verdict": "做到",
             "by": "規格核對代理(沒參與實作,2026-12-23):改的是這一顆"
@@ -48830,7 +48860,7 @@
               "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
-          "reason": "「看要不要嘗試一下灰底黑字的版本」:淺灰底配深色 ×",
+          "reason": "「看要不要嘗試一下灰底黑字的版本」:淺灰底配深色 ×;2026-12-26 使用者說合理就直接改,AI 判合理後改成深底白 ×,這裡的灰底由它取代(BL-1287),大小不變",
           "review": {
             "verdict": "做到",
             "by": "規格核對代理(沒參與實作,2026-12-23):底與 × 都換了"
@@ -48850,7 +48880,7 @@
               "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
-          "reason": "「然後底可能可以選淺一點的」:跟同一排的「+N」同一組灰",
+          "reason": "「然後底可能可以選淺一點的」:跟同一排的「+N」同一組灰;2026-12-26 使用者說合理就直接改,AI 判合理後改成深底白 ×,這裡的灰底由它取代(BL-1287),大小不變",
           "review": {
             "verdict": "做到",
             "by": "規格核對代理(沒參與實作,2026-12-23):靜止與滑過各一階"
@@ -48870,7 +48900,7 @@
               "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
-          "reason": "「然後那個x的灰底還是維持一樣的面積，但看x需不需要調小」:圓底 12px 不變,× 由 12 改 10",
+          "reason": "「然後那個x的灰底還是維持一樣的面積，但看x需不需要調小」:圓底 12px 不變,× 由 12 改 10;2026-12-26 使用者說合理就直接改,AI 判合理後改成深底白 ×,這裡的灰底由它取代(BL-1287),大小不變",
           "review": {
             "verdict": "做到",
             "by": "規格核對代理(沒參與實作,2026-12-23):面積沒變"
@@ -48890,7 +48920,7 @@
               "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
-          "reason": "「整體看怎樣比較符合ds一致的設計語言，查證一下給我建議表和圖解」:做成建議頁,三種並排,他選建議的那一種",
+          "reason": "「整體看怎樣比較符合ds一致的設計語言，查證一下給我建議表和圖解」:做成建議頁,三種並排,他選建議的那一種;2026-12-26 使用者說合理就直接改,AI 判合理後改成深底白 ×,這裡的灰底由它取代(BL-1287),大小不變",
           "review": {
             "verdict": "做到",
             "by": "規格核對代理(沒參與實作,2026-12-23):頁面的圖與成品一致"
@@ -48910,7 +48940,7 @@
               "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上,用同色的實色版 `--color-neutral-9-opaque`"
             }
           ],
-          "reason": "「照你建議」:建議的是甲(淺灰底、深色 ×、× 10px)",
+          "reason": "「照你建議」:建議的是甲(淺灰底、深色 ×、× 10px);2026-12-26 使用者說合理就直接改,AI 判合理後改成深底白 ×,這裡的灰底由它取代(BL-1287),大小不變",
           "review": {
             "verdict": "做到",
             "by": "規格核對代理(沒參與實作,2026-12-23):三個值都照甲"
@@ -53266,20 +53296,21 @@
       "oldIds": [],
       "kind": "engineering",
       "status": "open",
-      "title": "三處規格先照現況寫,等有產品真的用到再定:側欄群組同時有動作與收合箭頭、標題列最右側的分裂按鈕選單、照片上疊字與單一大數字",
+      "title": "兩處規格先照現況寫,等有產品真的用到再定:側欄群組同時有動作與收合箭頭、照片上疊字與單一大數字",
       "rootCause": "spec-waits-for-first-real-use",
       "valueGate": "recordOnly",
       "goalLink": {
         "none": "元件的版面細節;八塊量的是治理與檢查本身,沒有這個組成"
       },
       "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在沒有產品這樣用,畫面沒有錯;規格已寫明現況)",
-      "suggestion": "有產品用到時拿它的畫面看過再定。側欄群組:現在收合箭頭在最右、動作在它左邊。分裂按鈕:現在選單的左緣對齊整組按鈕的左緣,放在標題列最右側時要不要改對齊右緣。照片疊字:離箭頭多遠沒有數字;單一大數字用哪一級字也沒有規則,兩個都要先看圖",
+      "suggestion": "有產品用到時拿它的畫面看過再定。側欄群組:現在收合箭頭在最右、動作在它左邊。照片疊字:離箭頭多遠沒有數字;單一大數字用哪一級字也沒有規則,兩個都要先看圖",
       "evidence": [
         "packages/design-system/src/components/Sidebar/sidebar.spec.md:592(群組動作與收合箭頭的順序,AI 推導)",
         "packages/design-system/src/components/SplitButton/split-button.spec.md:79(選單對齊)",
-        "packages/design-system/src/tokens/typography/typography.spec.md:57(單一大數字還沒有規則)"
+        "packages/design-system/src/tokens/typography/typography.spec.md:57(單一大數字還沒有規則)",
+        "2026-12-26 分裂按鈕選單那一件做完:層級規格早就要求按鈕靠右時選單對齊右緣,元件沒有這個參數,公開範例的選單因此跑出卡片 24px;加 align=\"end\",split-button-invariant.mjs 新增一組修前紅、修後綠;前後圖使用者看過,說沒問題"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-968",
@@ -53553,7 +53584,7 @@
       "oldIds": [],
       "title": "只能看的對話框,頁尾要不要放「關閉」:Dialog 有放,Sheet 說可以省略",
       "kind": "engineering",
-      "status": "open",
+      "status": "dropped",
       "rootCause": "readonly-dialog-footer-not-specified",
       "valueGate": "recordOnly",
       "goalLink": {
@@ -53565,31 +53596,81 @@
         "Dialog 有放:packages/design-system/src/components/Dialog/dialog.stories.tsx 的「查看成員」頁尾只有一顆「關閉」",
         "Sheet 說可以省略:packages/design-system/src/components/Sheet/sheet.principles.stories.tsx「只讀詳情可以省略頁尾」",
         "dialog.spec.md 沒有寫只能看的對話框頁尾怎麼放",
-        "2026-12-24:設定類範例改完再看一次,公開範例裡只剩「查看成員」這種只能看的還放一顆「關閉」。協調者判定不問使用者、這一版維持現在;先例多一則:分享名單拿掉底部按鈕列(BL-448)"
+        "2026-12-24:設定類範例改完再看一次,公開範例裡只剩「查看成員」這種只能看的還放一顆「關閉」。協調者判定不問使用者、這一版維持現在;先例多一則:分享名單拿掉底部按鈕列(BL-448)",
+        "做過一版(只能看的對話框拿掉底部「關閉」),看圖後撤回"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "我覺得本來有放關閉的footer比較好啊，為何要拿掉？",
+          "state": "landed",
+          "reason": "「我覺得本來有放關閉的footer比較好啊，為何要拿掉？」:不拿掉,成員名單底部的「關閉」照留",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Dialog/dialog.stories.tsx:294",
+              "anchor": "名單比畫面高時只捲中間，標題和頁尾留在原位"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):規格、範例、檢查裡都沒有殘留,底部的「關閉」跟 0.1.0-beta.167 逐像素相同,必修 0;結論附在這一批的複查檔"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "又不違規",
+          "state": "landed",
+          "reason": "「又不違規」:規格不加規則",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Dialog/dialog.stories.tsx:294",
+              "anchor": "名單比畫面高時只捲中間，標題和頁尾留在原位"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):規格、範例、檢查裡都沒有殘留,底部的「關閉」跟 0.1.0-beta.167 逐像素相同,必修 0;結論附在這一批的複查檔"
+          }
+        }
+      ],
+      "source": [
+        {
+          "date": "2026-12-26",
+          "quote": "我覺得本來有放關閉的footer比較好啊，為何要拿掉？又不違規",
+          "ref": "協調者對話 session 71c7bed4-6266-54e1-8b91-8bf919ffb006 2026-12-26T07:36:55Z;答的是成員名單對話框拿掉底部「關閉」的前後圖",
+          "goal": {
+            "notTaken": "只決定這一種對話框的頁尾"
+          }
+        }
+      ],
+      "droppedReason": "使用者 2026-12-26 看過前後圖,決定保留底部的「關閉」;範例維持 0.1.0-beta.167 的樣子,規格不加規則"
     },
     {
       "id": "BL-975",
       "oldIds": [],
       "title": "對話框或側板改到一半就關,要不要先問,規格沒寫",
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "unsaved-close-rule-not-specified",
       "valueGate": "recordOnly",
       "goalLink": {
         "none": "元件的操作行為;八塊量的是治理與檢查本身,沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在的行為沒有壞,只是沒有規則可以查;這一版維持現在)",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "suggestion": "編輯既有資料、有改過才問;短的新增表單直接關。規則寫在 dialog.spec.md 與 sheet.spec.md 共用的一處,範例用 Dialog 現有的「並排編輯面板:任務類型設定」",
       "evidence": [
         "現在只有 Dialog 展示「並排編輯面板:任務類型設定」會先問,其他有表單的對話框與側板直接丟掉改到一半的內容;dialog.spec.md、sheet.spec.md 都沒有寫",
         "Apple HIG Sheets:「If people have unsaved changes in the sheet when they begin swiping to dismiss it, use an action sheet to let them confirm their action.」https://developer.apple.com/design/human-interface-guidelines/sheets",
         "Cloudscape:「When there are unsaved changes on the page, and users attempt to navigate away or initiate any action that will discard unsaved data, launch a modal for users to confirm or cancel the action.」https://cloudscape.design/patterns/general/unsaved-changes/",
         "Shopify save bar:「Guard programmatic navigation when unsaved changes exist.」https://shopify.dev/docs/api/app-home/apis/save-bar",
-        "2026-12-24:Dialog 展示「標頭內含分頁:專案設定」與「並排編輯面板:任務類型設定」還沒存就按 ×、Esc、點外面也會先問;建立專案、新增成員、Sheet 編輯成員仍直接關。dialog.spec.md「Footer 按鈕」只寫沒有頁尾的設定對話框,本項的範圍沒變"
+        "2026-12-24:Dialog 展示「標頭內含分頁:專案設定」與「並排編輯面板:任務類型設定」還沒存就按 ×、Esc、點外面也會先問;建立專案、新增成員、Sheet 編輯成員仍直接關。dialog.spec.md「Footer 按鈕」只寫沒有頁尾的設定對話框,本項的範圍沒變",
+        "根因:「離開不儲存要確認」只落在兩則範例;有頁尾、做完就關的那種,規格寫「還沒定」,其他表單直接丟掉改到一半的內容",
+        "做完:dialog.spec.md「還沒存就關」(對話框與側板共用),多欄表單的範例接上同一份確認框;元件與參數沒有動",
+        "檢查:scripts/gates/browser/overlay-story-contract-invariant.mjs S19:修前紅 11 處、修後綠"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-976",
@@ -53806,9 +53887,10 @@
       "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:現在由產品自己選 cols,畫面沒有錯)",
       "suggestion": "先量現有範例與產品用到的寬度,再把「多寬用幾欄」寫進 description-list.spec.md 的 cols 那一段,範例用同一組數字",
       "evidence": [
-        "核對的人出題時看出來的:packages/design-system/src/components/DescriptionList/description-list.spec.md「`cols`:grid 欄數(vertical 才生效)」只寫有哪幾種,沒寫多寬用哪一種"
+        "核對的人出題時看出來的:packages/design-system/src/components/DescriptionList/description-list.spec.md「`cols`:grid 欄數(vertical 才生效)」只寫有哪幾種,沒寫多寬用哪一種",
+        "2026-12-26 欄數表把名片寫在一欄與兩欄兩列,看不出照哪一個;已寫清楚狀態訊息用一欄、資訊欄位用兩欄。多寬該用幾欄仍沒有定數字"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-980",
@@ -59338,7 +59420,8 @@
         "同族查過:BL-1056(詳情名稱欄的上限,已改成照語言量)、BL-1059(同一個時間兩種說法,不同的事)、BL-966 第 3 題(這個門檻原本的決定,使用者 2026-12-24T00:58:06Z:「不違背世界級的設計的話就照你建議」)",
         "根因:欄寬到多少才寫時間,門檻 134 是照中文「上午10:00」的寬定的;韓文、馬來文、墨西哥西文的時間字更長",
         "做完:calendar-month-measure.ts:門檻照當下語言、時制的時間字加寬,只加不減;跟事件詳情的標籤欄共用同一支量法",
-        "檢查:scripts/gates/browser/calendar-month-invariant.mjs:修前紅、修後綠;中、英、日、德與 24 小時制的門檻照舊 134"
+        "檢查:scripts/gates/browser/calendar-month-invariant.mjs:修前紅、修後綠;中、英、日、德與 24 小時制的門檻照舊 134",
+        "2026-12-26 補一種:同樣是中文,電腦上的字型比較寬時也會擠到標題;門檻改成照實際字寬加寬。字型晚載入時不會重量,另外配號"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
@@ -60972,13 +61055,13 @@
       "kind": "engineering",
       "status": "open",
       "valueGate": "recordOnly",
-      "title": "依內容寬的多人欄位跟會縮的長標題排在同一橫排時,只剩「+3」、一位都看不到",
+      "title": "依內容寬的多人欄位跟會縮的長標題排在同一橫排時,頭像凸出欄位外",
       "rootCause": "avatar-overflow-counts-shrinkable-sibling",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.168(這一版做中):做過一次又退回:新算法只在剛開好時是對的,開好之後旁邊的東西才變就會出錯,比原本的錯多;跟 BL-1270、BL-1272、BL-1277 一次重做",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 0.1.0-beta.167 也壞(頭像凸到欄位外),目前沒有產品用依內容寬的多人欄位;② 檢查沒有紅;比 0.1.0-beta.167 差的(只剩「+N」、兩個並排一直跳)已經修好;③ 使用者沒有單獨說過這一件;他 2026-12-26 說過「反正不要留 bug 到下一版」,這一版做過三版重做,最後一版沒有趕上複查與檢查,AI 判斷留到下一版",
       "suggestion": "跟 BL-1270、BL-1272、BL-1277 一次重做。做完的條件 7 條:①剛開好的 1,188 格都對 ②人數變少時欄寬跟著變,不停在舊值 ③旁邊多一顆、少一顆、標題換長短都跟著重算,並排時一個變少、另一個要放回來 ④從依內容改成填滿寬,欄寬跟著變 ⑤兩個並排不跳 ⑥不用新的 CSS 變數 ⑦大小在上限內。旁邊的標題用 CSS 變數寫 flex、或寫 transition: all 也要量。先給使用者看圖再改",
       "evidence": [
         "2026-12-24 容器 420、長標題(會省略)加 width=\"hug\" 的三位:0.1.0-beta.167 三顆都畫,但凸到欄位外(編輯時第三顆被箭頭切掉一半、唯讀時凸出約 78px);0.1.0-beta.168 不再凸出,只剩「+3」,標題佔滿",
@@ -60989,9 +61072,12 @@
         "那一次的檢查只看剛開好的樣子,所以沒抓到開好之後才變的錯;檢查也一起退回了",
         "420px 一排、3 位:現在只剩「+3」;0.1.0-beta.167 三顆都畫但凸到欄位外 15px",
         "2026-12-26 退回的原因:開好之後旁邊多一顆按鈕、標題換長短、從依內容改成填滿寬,複查量 96 種,10 種跟重新開好的不一樣(標題被擠到 0 寬、整排超出容器,或停在「+N」),0.1.0-beta.167 是 0 種;人數變少時欄寬停在舊值;標題旁並排兩個多人欄位時,一個變少、另一個不會放回來",
-        "2026-12-26 實量證實:退回的那支算法遇到標題寫 transition: all,或用 CSS 變數寫 flex,會算錯(整排 320px、8 位:應為 4 顆、標題 174、欄 138,實得 8 顆、108、204;整排 640px 標題應為 65.5,實得 194)。現在的程式沒有這兩種錯;重做時兩種都要量"
+        "2026-12-26 實量證實:退回的那支算法遇到標題寫 transition: all,或用 CSS 變數寫 flex,會算錯(整排 320px、8 位:應為 4 顆、標題 174、欄 138,實得 8 顆、108、204;整排 640px 標題應為 65.5,實得 194)。現在的程式沒有這兩種錯;重做時兩種都要量",
+        "2026-12-26 這一版的算寬改回跟 0.1.0-beta.167 一樣(同排的東西都不扣):不再只剩「+N」,兩個並排也不再一直跳(128 種寬 0 種在跳)。1,188 種排法看得見幾顆與「+N」的數字跟 0.1.0-beta.167 完全相同;旁邊有會縮的標題時頭像凸出欄位,也跟 0.1.0-beta.167 一樣,留給重做版解",
+        "一排裡再包一排的多人欄位跟 0.1.0-beta.167 比有好有差:量 4,380 種,276 種比較好、120 種比較差;一般只有一層的排法沒有差",
+        "重做版做到第三版、沒有收:一排一個分配器,一次算完整排,輸入都跟上一次的決定無關。量過的表裡切到的從 622 格降到 394 格、102 格沒有頭像的全部有了;鍵盤與操作那一份複查附在這一批的複查檔,下一版從這裡接"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-1121",
@@ -63781,7 +63867,7 @@
     {
       "id": "BL-1230",
       "kind": "engineering",
-      "status": "open",
+      "status": "blocked",
       "oldIds": [],
       "valueGate": "recordOnly",
       "rootCause": "drag-handle-wheel-forwarded-on-main-thread",
@@ -63790,16 +63876,46 @@
         "component": "quality-regress"
       },
       "title": "滑鼠剛好停在列首拖曳把手上、網頁正忙時滾,表格約 0.3 秒後才動(空閒時約 0.05 秒)",
-      "orderReason": "排 0.1.0-beta.169:把手有一半在表格外框外面。瀏覽器決定「滾輪給誰捲」與「誰裁切它」走同一條鏈,兩件不能同時成立:要由瀏覽器直接捲,把手露在外面那一半就會被切掉,或是儲存格的字跑到外框外面;要完全修好得改表格的讀屏結構,會多一條嚴重的無障礙違規。現在網頁忙時約 0.3 秒後才捲,0.1.0-beta.167 停在把手上完全不捲",
-      "suggestion": "可能的原因(看程式推的,未做對照):把手是浮在捲動盒外面的一顆按鈕,停在上面滾不會落到表格,由 data-table.tsx 的 forward 用程式把滾動轉過去(監聽是 passive: false),所以要等主執行緒有空。先做對照:拿掉把手的轉發、或把把手暫時改成不接指標,各量一次,確定等的是這一段。確定後的方向(AI 推導,做的時候可以改):讓把手成為捲動盒的後代,滾輪由瀏覽器直接捲;要一起守住的是把手不被表格裁切、拖曳與提示照舊、停在把手上不會讓整張表的滾輪都變成要等。做完的條件:同一種量法(網頁正忙,停在把手上滾一格,直接讀螢幕)1 / 1.25 / 1.5 倍各 5 輪 × 3 下,最長不超過 50 毫秒;停在列上、勾選框上的數字不變差;拖曳、提示、鍵盤行為不變。做不到就把數字寫進證據檔,寫明不做的理由",
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「確定沒有兩全其美可以追根究柢並確保是最佳實務的修正的方式的話，就暫緩」(出處:協調者對話 session 71c7bed4-6266-54e1-8b91-8bf919ffb006 2026-12-26T06:27:31.408Z;問的就是這一件)。現在網頁忙的時候停在把手上滾,要等網頁空下來才動;0.1.0-beta.167 停在把手上完全不捲",
+      "suggestion": "從做好的那一顆接著做:只在滑鼠停在把手上時,捲動盒往左多 12px、放一塊看不見的 24px 區接滑鼠,內容照舊裁在盒子裡面的左緣,滑鼠事件送一份給把手。先補複查與沒跑完的檢查。重開條件(任一):瀏覽器有標準方法讓盒外的元素把滾輪直接交給指定的捲動盒;找到成熟元件庫同樣做法的一手資料",
       "evidence": [
         "2026-12-25 雲端 Linux 四核、沒有顯示卡、瀏覽器 147、網頁一直忙(每件 200 毫秒),滾一格到螢幕換掉,每格 5 輪 × 3 下。停在把手上:9ae857856 中位 / 最長 = 1 倍 280 / 438、1.25 倍 285 / 318、1.5 倍 300 / 377 毫秒;0.1.0-beta.167 同樣 15 輪表格都沒有捲",
         "同一批停在勾選框上:9ae857856 = 13 / 35、15 / 32、20 / 38 毫秒;0.1.0-beta.167 = 286 / 312、303 / 329、343 / 382",
         "只試一輪 3 下的:空閒時停在把手上 45–54 毫秒;忙的時候停在同一張表的列中間 7–10 毫秒",
         "2026-12-26 用最小頁面與真的表格試了六種擺法:只有撐大捲動盒同時點得到外側那一半、滾輪又由瀏覽器捲,但沒有左釘選欄的表橫捲 60px 就有字跑到外框外面。只試了 Chromium;速度沿用 2026-12-25 的數字,沒有重量",
-        "已告知使用者這一件這一版做不到"
+        "已告知使用者這一件這一版做不到",
+        "2026-12-26 量到:網頁卡 0.9 秒時停在把手上滾,776–780 → 22 毫秒;平常不忙 36–40 → 40–42 毫秒;剛滑進把手就滾 846–851 → 877,仍要等",
+        "還沒解的:表格捲到最左或最右、頁面又能橫捲時,停在把手上往外橫滾,頁面不動;自動化測試直接點把手會點到透明區(推論,沒試);套件大小只剩約 40 位元組",
+        "0.1.0-beta.168 合回點 bugs168e 草稿加上暫緩(userHold):依 source[0] user 原話「確定沒有兩全其美可以追根究柢並確保是最佳實務的修正的方式的話，就暫緩」"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1",
+      "blockedReason": "使用者 2026-12-26 說確定沒有兩全其美、又確保是最佳實務的做法就暫緩(userHold),這是有條件的。AI 判斷條件算成立,理由:找到一種做法能避開原本三個代價(字跑出外框、把手被切掉、多一條無障礙違規),但它要把滑鼠事件複製一份送給把手,查不到別家同樣做法的一手資料,還不能說是最佳實務;那一顆也還沒複查、檢查沒跑完",
+      "source": [
+        {
+          "date": "2026-12-26",
+          "quote": "確定沒有兩全其美可以追根究柢並確保是最佳實務的修正的方式的話，就暫緩",
+          "ref": "協調者對話 session 71c7bed4-6266-54e1-8b91-8bf919ffb006 2026-12-26T06:27:31.408Z;問的就是這一件:停在拖曳把手上、網頁忙時滾動慢約 0.3 秒;那時告訴他六種擺法都有代價",
+          "goal": {
+            "notTaken": "只決定這一件要不要暫緩"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "確定沒有兩全其美可以追根究柢並確保是最佳實務的修正的方式的話，就暫緩",
+          "state": "open",
+          "reason": "「確定沒有兩全其美可以追根究柢並確保是最佳實務的修正的方式的話，就暫緩」:暫緩,條件與判斷寫在本項;重開條件寫在做法那一欄。接手 BL-1230(本項)"
+        }
+      ],
+      "userHold": {
+        "date": "2026-12-26",
+        "quote": "確定沒有兩全其美可以追根究柢並確保是最佳實務的修正的方式的話，就暫緩",
+        "ref": "協調者對話 session 71c7bed4-6266-54e1-8b91-8bf919ffb006 2026-12-26T06:27:31.408Z;問的就是這一件:停在拖曳把手上、網頁忙時滾動慢約 0.3 秒;那時告訴他六種擺法都有代價(source[0])",
+        "goal": {
+          "notTaken": "只決定這一件要不要暫緩"
+        }
+      }
     },
     {
       "id": "BL-1231",
@@ -63865,9 +63981,10 @@
       "evidence": [
         "2026-12-25 同一題(重寫 Rating 展示頁)新舊兩版各考 3 份:新版 3 份裡有 2 份寫「設計規格頁已經有」載入的對照,沒有補;另 1 份沒提。舊版 3 份裡 2 份自己補上畫面、1 份照實寫三頁都沒有。兩邊都沒有被扣分,所以從分數看不出來",
         "打開看過:packages/design-system/src/components/Rating/rating.anatomy.stories.tsx「狀態行為」的「儲存中與停用」只有標題與一句說明,沒有畫出元件;三頁都沒有帶 loading 的評分",
-        "規則是有寫的:packages/design-system/ds-canonical/rules/story-rules.md「範例最高準則」寫著「原本看得到的參數、狀態與變體，也要仍看得到畫面、查得到名稱，家在別的元件頁就連過去。」沒有檢查在看這一句"
+        "規則是有寫的:packages/design-system/ds-canonical/rules/story-rules.md「範例最高準則」寫著「原本看得到的參數、狀態與變體，也要仍看得到畫面、查得到名稱，家在別的元件頁就連過去。」沒有檢查在看這一句",
+        "2026-12-26 逐則核過這一版合併的範例,補回兩處少掉的畫面:Combobox 的儲存中、ProfileCard 單顆動作停用。還沒做的是讓檢查看得出來"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-1234",
@@ -64549,12 +64666,17 @@
       "rootCause": "approval-check-trusts-redefined-command",
       "valueGate": "recordOnly",
       "suggestion": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs 判斷重新定義指令的那一段補上 source 與 hash -p",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:要刻意做才會發生;修前是不是也放行沒有比過",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 複查 BL-870 時找到"
+        "2026-12-26 複查 BL-870 時找到",
+        "根因:這一版放行「列出範例檔再交給 sed 改」時,只認得幾種把 grep、sed 換掉的寫法,漏了先載入設定檔、hash -p、eval 等;0.1.0-beta.167 這些都擋",
+        "做完:packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs:同一則的其他段只准看得懂的唯讀指令與 cd,其餘照舊擋",
+        "檢查:hooks/tests/test_check_substantive_edit_approval_preflight.sh 的 20c21–20c27:舊程式紅 7 格、新程式全綠",
+        "還有三種要刻意寫才會出現的寫法放得過去,記在 BL-1268"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1261",
@@ -64723,9 +64845,10 @@
       "status": "open",
       "orderReason": "排 0.1.0-beta.169:0.1.0-beta.168 之前就這樣,不是這一版放寬的;補的時候要一起想會不會多擋對的指令",
       "evidence": [
-        "2026-12-26 複查 BL-870 的補洞時找到"
+        "2026-12-26 複查 BL-870 的補洞時找到",
+        "2026-12-26 複查 BL-1260 時又試出三種放得過去的寫法(printf 帶大括號、[[ ]] 裡的算式、變數展開裡的算式),都要刻意寫才會出現。建議換方向:其他段出現 $、{、(、[、反引號就照舊擋,不再逐一列舉"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-1269",
@@ -64762,12 +64885,13 @@
       "valueGate": "recordOnly",
       "suggestion": "跟 BL-1120 用同一套算法重做,驗收同那 7 條",
       "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這一版做中):0.1.0-beta.167 就這樣,不是這一版弄壞的;試過一次,複查量到開好之後旁邊才變會卡住,沒有收,跟 BL-1120 一次重做",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 0.1.0-beta.167 就這樣,不是這一版弄壞的;② 檢查沒有紅;③ 使用者沒有單獨說過這一件;他 2026-12-26 說過「反正不要留 bug 到下一版」,這一版做過三版重做,最後一版沒有趕上複查與檢查,AI 判斷留到下一版",
       "evidence": [
         "2026-12-26 修 BL-1120 時找到:一排 420px,一個標籤都沒有",
-        "2026-12-26 試過一次沒有收:跟多人欄位同一種錯,開好之後旁邊才變時不會更新"
+        "2026-12-26 試過一次沒有收:跟多人欄位同一種錯,開好之後旁邊才變時不會更新",
+        "2026-12-26 重做版(BL-1120)一起解,這一版沒有收;下一版起點是重做版第三版,還有兩條必修"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-1271",
@@ -64801,12 +64925,13 @@
       "valueGate": "recordOnly",
       "suggestion": "BL-1120 重做時分寬度不看現在畫了幾顆,只照兩邊各自要的寬",
       "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這一版做中):兩種結果都放得下、都不凸出,一直就這樣;跟 BL-1120 一次重做",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 兩種結果都放得下、都不凸出,一直就這樣;② 檢查沒有紅;③ 使用者沒有單獨說過這一件;他 2026-12-26 說過「反正不要留 bug 到下一版」,這一版做過三版重做,最後一版沒有趕上複查與檢查,AI 判斷留到下一版",
       "evidence": [
         "2026-12-26 複查 BL-1120 時量到",
-        "2026-12-26 BL-1120 的新算法退回了,這一項仍要在重做時一起驗"
+        "2026-12-26 BL-1120 的新算法退回了,這一項仍要在重做時一起驗",
+        "2026-12-26 重做版(BL-1120)一起解,這一版沒有收;下一版起點是重做版第三版,還有兩條必修"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-1273",
@@ -64840,12 +64965,16 @@
       "title": "手機寬(390)時,還有 12 則公開範例整頁會左右捲",
       "rootCause": "story-fixed-width-demo-not-framed-round-two",
       "suggestion": "比照 BL-1071:固定寬的示範包進會捲的框,或讓那一排換行;scroll-area-tab-stop-invariant.mjs 的手機寬那一段把這 12 則加進去",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:只在手機寬看範例頁才碰得到,元件與寬 1280 的畫面都沒有錯",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 複查 BL-1071 時掃 390 寬找到,做的人自己列的也是同樣 12 則"
+        "2026-12-26 複查 BL-1071 時掃 390 寬找到,做的人自己列的也是同樣 12 則",
+        "根因:12 則範例的外框寫死寬度,寬 390 時整頁被撐寬 28–522px;不是元件的錯",
+        "做完:六支範例檔改成跟著容器縮,照 story-rules.md「手機寬(390)時整頁不橫向捲」;元件沒動",
+        "檢查:scripts/gates/browser/scroll-area-tab-stop-invariant.mjs 加了這 12 則:修前 12 則都紅,修後全綠"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1275",
@@ -64858,13 +64987,19 @@
       },
       "title": "表格的編輯格沒改也送值:編輯中別人改了那一格,離開時會用舊的蓋回去",
       "rootCause": "table-edit-commits-unchanged-value",
-      "suggestion": "先決定離開時沒改要不要送(會改變產品收到的次數),再照 InlineEdit 這次的做法:跟進編輯時一樣就不送",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣,是既有約定;改了產品收到的次數會變,要先決定",
+      "suggestion": "已有規則,照規則修:草稿有變更才送值",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 修 BL-1080 時讀程式與操作時記下;複查沒有另外重現"
+        "2026-12-26 修 BL-1080 時讀程式與操作時記下;複查沒有另外重現",
+        "根因:表格的編輯格離開時不看有沒有改過,一律送值;規格早就寫就地編輯「草稿有變更才觸發 onCommit」,也寫表格的格子跟 InlineEdit 是同一份語義,表格沒有照做",
+        "做完:DataTable/cell-registry.tsx、Field/field-edit-keys.ts:有沒有改過跟 InlineEdit 用同一支判斷,沒改就不送;單選與人員格清單開著時別人換了值,沒動方向鍵按 Tab 也不再選回舊的",
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 新增一列 E-table-cell-late:修前紅、修後綠,五個弄壞的對照各自紅",
+        "依據是 0.1.0-beta.167 就有的兩條規則:inline-edit.spec.md「滑鼠 blur」那一條、field-controls.spec.md「軸二 就地編輯 host」段;沒有改規則",
+        "沒改也送的後果:編輯中別人改了那一格,離開時會用舊的值蓋回去"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1276",
@@ -64875,21 +65010,26 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "時間面板、日期加時間不需確認的面板:連續選兩欄而產品晚存完時,草稿可能被前一次的值換掉",
+      "title": "時間面板、日期加時間不需確認的面板:連續選兩欄而產品晚存完時,先選的那欄會不見",
       "rootCause": "time-panel-draft-overwritten-by-late-value",
       "suggestion": "先重現:產品 0.4 秒後才換值,連續選時與分;成立再照 BL-1080 的做法",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:只讀程式看到,沒有量過;先重現才知道是不是錯",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 複查 BL-1080 時讀程式看到:TimePicker/time-picker.tsx 打開面板時抄值的那一段,值一變也會抄"
+        "2026-12-26 複查 BL-1080 時讀程式看到:TimePicker/time-picker.tsx 打開面板時抄值的那一段,值一變也會抄",
+        "根因:選了就送出的面板,下一次接著哪個值改,時間、單日、區間三處各看產品目前的值或自己的草稿,沒有記住「送出了、還沒換上」的那幾次",
+        "做完:新的 TimePicker/use-late-pick.ts,time-picker.tsx 與 date-picker.tsx 共用",
+        "檢查:scripts/gates/browser/datepicker-typeable-open.mjs 的 H-pick-late:修前 7 種情境紅、修後 11 種全綠,5 個弄壞的對照各自紅",
+        "行為有一處變了:產品不收時,日期加時間與區間的面板停在使用者選的,收起再開才回到產品的值;時間欄一直就是這樣"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1277",
       "oldIds": [],
       "kind": "engineering",
-      "valueGate": "①",
+      "valueGate": "recordOnly",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
@@ -64898,11 +65038,12 @@
       "rootCause": "hug-tag-field-stale-floor-width",
       "suggestion": "跟 BL-1120、BL-1270 一次重做;先查 OverflowIndicator/overflow-tag-list.tsx 寫在外框上的最小寬,項數變少後有沒有清掉",
       "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這一版做中)。①:產品看得到的錯,0.1.0-beta.167 就這樣,差最多 14px;跟 BL-1120 一次重做",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 0.1.0-beta.167 就這樣,最多差 14px;② 檢查沒有紅;③ 使用者沒有單獨說過這一件;他 2026-12-26 說過「反正不要留 bug 到下一版」,這一版做過三版重做,最後一版沒有趕上複查與檢查,AI 判斷留到下一版",
       "evidence": [
-        "2026-12-26 複查時量到:走 128 條,20 處有差,0.1.0-beta.167 與這一版的三個版本逐一相同;來源只讀過程式"
+        "2026-12-26 複查時量到:走 128 條,20 處有差,0.1.0-beta.167 與這一版的三個版本逐一相同;來源只讀過程式",
+        "2026-12-26 重做版(BL-1120)一起解,這一版沒有收;下一版起點是重做版第三版,還有兩條必修"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "c31c1d5e1"
     },
     {
       "id": "BL-1278",
@@ -64913,15 +65054,20 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "停用的多人欄位,焦點在「+N」上時欄位變寬、「+N」不見,焦點會掉到頁面最外層",
+      "title": "停用的多人欄位或標籤欄位,焦點在「+N」上時欄位變寬、「+N」不見,焦點會掉到頁面最外層",
       "rootCause": "disabled-people-overflow-focus-lost",
       "suggestion": "比照可以操作的欄位,「+N」不見時把焦點移到欄位上;停用的欄位接不到焦點時,先查別家怎麼做",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:要停用、焦點剛好停在「+N」、欄位又剛好變寬,三件同時才碰得到",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 複查多人欄位時找到"
+        "2026-12-26 複查多人欄位時找到",
+        "根因:「+N」不見後,焦點先找裡面放回來的那一個,再找欄位;停用時兩個都停不住,就沒有人接",
+        "做完:lib/focus-after-trigger.ts:欄位停不住就給原來位置的下一站,沒有下一站給上一站;person-display.tsx、overflow-tag-list.tsx 共用",
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 F-unfolded-off(停用的人員、標籤各一格)與兩個弄壞的對照",
+        "量具走一遍:0.1.0-beta.167 停用時掉 4 次,修後 0 次。整頁只有這一個停用欄位時沒有地方可以給,仍會掉"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1279",
@@ -65028,7 +65174,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "複查者(沒參與實作,2026-12-26):248 格量過,兩側的縫最窄 1.75px,字跟底一起讓開,必修 0;結論附在這一批的複查檔"
+            "by": "複查者兩位(沒參與實作,2026-12-26):兩側的縫最窄 1.75px、字跟底一起讓開,沒滑過時逐像素相同,定版必修 0;結論附在這一批的複查檔"
           }
         },
         {
@@ -65044,7 +65190,7 @@
           ],
           "review": {
             "verdict": "做到",
-            "by": "複查者(沒參與實作,2026-12-26):248 格量過,兩側的縫最窄 1.75px,字跟底一起讓開,必修 0;結論附在這一批的複查檔"
+            "by": "複查者兩位(沒參與實作,2026-12-26):兩側的縫最窄 1.75px、字跟底一起讓開,沒滑過時逐像素相同,定版必修 0;結論附在這一批的複查檔"
           }
         }
       ],
@@ -65091,13 +65237,455 @@
       "rootCause": "table-underlay-rewrites-root-variable-every-frame",
       "valueGate": "②",
       "suggestion": "根因:表格為了捲動墊了一塊實底,外面的底色漸變時每一格都把算好的顏色寫成根節點上的變數;變數往下繼承,每寫一次整張表的樣式就重算,大表跟不上。不能只退掉每一格重算那一段,那樣漸變時表格會停在舊顏色",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這一版做中)。②:0.1.0-beta.167 跟外面同步,這一版墊了實底之後才有",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
         "1,000 列 × 16 欄、深色、漸變 400 毫秒:0.1.0-beta.167 跟外面同步 25 階;修前只換 7 階、一次最多跳 20 階,電腦慢 4 倍時漸變完約 250 毫秒才一次跳過去",
-        "走完那一刻仍整張表重算一次,約 0.09 秒,畫面看不出來"
+        "走完那一刻仍整張表重算一次,約 0.09 秒,畫面看不出來",
+        "根因:表格為了捲動墊了一塊實底,外面的底色漸變時每一格都把算好的顏色寫成根節點上的變數;變數往下繼承,每寫一次整張表的樣式就重算,大表跟不上",
+        "做完:lib/use-table-underlay.ts:漸變期間只直接寫在墊實底的那幾塊,走完才寫回根節點一次",
+        "檢查:scripts/gates/browser/data-table-scrollbar-color.mjs 新增 S7(每次重算的元素數:修前 5,106 個、紅,修後 43 個、綠)與 S8(外框線那一圈跟著走)"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
+    },
+    {
+      "id": "BL-1285",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "複選清單連著選兩項、產品晚一點才換值時,只剩後選的那一項",
+      "rootCause": "multi-select-late-controlled-value",
+      "valueGate": "recordOnly",
+      "suggestion": "不改。產品要在 onChange 當下換值;存檔失敗再換回來",
+      "status": "dropped",
+      "droppedReason": "值由產品給的約定就是這樣:0.1.0-beta.167 相同,Ant、MUI、React Aria 實跑也相同;改了會把產品不收的那一項存進去。有產品真的要晚換值又碰到時再開",
+      "evidence": [
+        "2026-12-26 五個複選元件滑鼠與鍵盤各量一次:當下換值都對;晚 0.4 秒換值,選甲再選乙只剩乙",
+        "試改過:產品最多收 1 項、不收乙時,使用者拿掉甲,乙反而被存進去"
+      ]
+    },
+    {
+      "id": "BL-1286",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格放在自訂底色或灰底上時,換深淺主題那一下多停約 0.04 秒",
+      "rootCause": "table-underlay-double-style-pass",
+      "valueGate": "recordOnly",
+      "suggestion": "跟 BL-1219 一起做。試過最有用的是顏色只直接寫在墊實底的那幾塊(算樣式的時間 46–50 → 32–36 毫秒,什麼都不做是 28–30)",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:只在換主題那一下多約 0.04 秒,放在一般頁面底色上幾乎沒差;修法要動量底色那一支,跟 BL-1219 是同一支程式,一起做才不會改兩次",
+      "evidence": [
+        "2026-12-26 量主執行緒最長停頓的中位數:自訂底色 43 → 85 毫秒、灰底 45 → 86、卡片 43 → 56、一般頁面 42 → 48;減速 4 倍時自訂底色 296 → 542。跟列數無關",
+        "根因:量底色那一支讓瀏覽器把整張表的樣式算兩趟,0.1.0-beta.167 只算一趟;關掉它就回到 46 毫秒"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1287",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "多選人員頭像上的移除 ×,改成深底白 ×(深色主題是白底深 ×)",
+      "rootCause": "avatar-dismiss-low-contrast-fill",
+      "valueGate": "③",
+      "source": [
+        {
+          "date": "2026-12-26",
+          "quote": "好奇這個x和其底色的配色如果跟solid toast 那個黑底配白字的樣子如何？SSOT嗎？如果合理可以直接改，反正就是樣式改變而已，dark mode也是SSOT?",
+          "ref": "協調者對話 session 71c7bed4-6266-54e1-8b91-8bf919ffb006 2026-12-26T07:04:59Z;他附著 × 留縫前後的圖。有條件:合理才改;判合理的是 AI",
+          "goal": {
+            "notTaken": "只決定這個 × 的配色"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "好奇這個x和其底色的配色如果跟solid toast 那個黑底配白字的樣子如何？",
+          "state": "landed",
+          "reason": "「好奇這個x和其底色的配色如果跟solid toast 那個黑底配白字的樣子如何？」:照既有的反相配對改",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/color.spec.md:379",
+              "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):定版必修 0,結論附在這一批的複查檔"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "SSOT嗎？",
+          "state": "landed",
+          "reason": "「SSOT嗎？」:用的是既有的反相底與反相字,沒有新顏色",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/color.spec.md:379",
+              "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):定版必修 0,結論附在這一批的複查檔"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "如果合理可以直接改，反正就是樣式改變而已，dark mode也是SSOT?",
+          "state": "landed",
+          "reason": "「如果合理可以直接改，反正就是樣式改變而已，dark mode也是SSOT?」:他附的條件是合理才改,判合理的是 AI:現成的中性實心底配對,比灰底清楚;深色主題自動反過來",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/color.spec.md:379",
+              "anchor": "PeoplePicker 頭像的移除鈕疊在頭像邊緣上"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):定版必修 0,結論附在這一批的複查檔"
+          }
+        }
+      ],
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "person-display.tsx:底用反相底的實色版,× 用反相字;圓底 12、× 10 不變",
+      "evidence": [
+        "根因:淺灰底配深色 ×,疊在照片上不夠清楚",
+        "做完:person-display.tsx:底用反相底的實色版,× 用反相字;圓底 12、× 10 不變",
+        "檢查:scripts/gates/static/token-creation-invariant.mjs:這個元件只登記開放那一顆反相底的實色版,換成別的原料色就紅"
+      ]
+    },
+    {
+      "id": "BL-1288",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "產品用 Tailwind 4.1、4.2 時,檔案檢視器的縮圖列在 Firefox 會多一條捲軸",
+      "rootCause": "class-needs-newer-tailwind",
+      "valueGate": "①",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "file-viewer.tsx 改成別處都用的 [scrollbar-width:none]",
+      "evidence": [
+        "根因:縮圖列藏捲軸用的 class 是 Tailwind 4.3 才有的,4.1、4.2 產不出來",
+        "做完:file-viewer.tsx 改成別處都用的 [scrollbar-width:none]",
+        "檢查:全部元件的 class 用 Tailwind 4.1.0 與 4.3.5 各編一次,只有這一個在 4.1.0 產不出來;改完沒有"
+      ]
+    },
+    {
+      "id": "BL-1289",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格編輯中再按一次 F2,九種格沒有反應",
+      "rootCause": "table-cell-f2-toggle-missing",
+      "valueGate": "①",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "DataTable/cell-registry.tsx、data-table.tsx:每一種格都會存下並回到那一格",
+      "evidence": [
+        "根因:規格早就寫「再按一次 F2 回到格導覽」,只有單行文字、可開啟的文字、網址有做,其餘九種格沒有",
+        "做完:DataTable/cell-registry.tsx、data-table.tsx:每一種格都會存下並回到那一格",
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 E-table-cell-f2:修前紅、修後綠,兩種弄壞的對照各自紅"
+      ]
+    },
+    {
+      "id": "BL-1290",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格的時間格一次只能選一欄,選完時就收起,分要再打開一次",
+      "rootCause": "table-time-cell-commits-per-column",
+      "valueGate": "①",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "DataTable/cell-registry.tsx:時間格改走跟多選格同一條,選了就送、不結束編輯;確定、此刻、點外面、Esc、F2 才結束",
+      "evidence": [
+        "根因:時間格接成「送出就結束編輯」,所以選了「時」就收起;0.1.0-beta.167 就有",
+        "做完:DataTable/cell-registry.tsx:時間格改走跟多選格同一條,選了就送、不結束編輯;確定、此刻、點外面、Esc、F2 才結束",
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 E-table-cell-time(滑鼠與鍵盤、一般與試算表模式):修前紅、修後綠,一種弄壞的對照紅",
+        "照既有規格修回來,不是新行為:data-table.spec.md「Inline Edit」浮層型那一條寫「值在選的那一下已經送出,浮層收起 = 結束編輯」,date-picker.spec.md「行為」寫時間選擇器「每選一格就送出」"
+      ]
+    },
+    {
+      "id": "BL-1291",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "多選人員頭像的移除 ×,按住時沒有比滑過再深一階",
+      "rootCause": "avatar-dismiss-no-active-step",
+      "valueGate": "recordOnly",
+      "suggestion": "person-display.tsx 的 × 補按住時的 --inverse-neutral-active,跟標籤中性實心款的 × 一樣",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:以前就這樣,按下去照常移除,只少了按住那一瞬間的深淺",
+      "evidence": [
+        "2026-12-26 複查反相配色時找到;color.spec.md 的反相配對有按住這一階"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1292",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "月曆量字寬的字型晚載入時不會重量:換成更寬的字後,欄窄時標題可能只剩一個字",
+      "rootCause": "calendar-text-measure-ignores-font-load",
+      "valueGate": "recordOnly",
+      "suggestion": "字型載完再量一次;月格、週與日的全天列、「+N」的寬用同一處",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:設計系統不自己載入網頁字型,要產品自己換成更寬的字才碰得到",
+      "evidence": [
+        "2026-12-26 實測:欄寬 138,載好後把同名字型換成較寬的字,時間字加間隔 76.3 → 83,時間照舊寫著",
+        "原因(讀程式):calendar-month-measure.ts 與 calendar-time-grid.tsx 存的是字型字串,字串沒變就不重算"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1293",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "圖表座標軸的字沒有套上設計系統的顏色",
+      "rootCause": "chart-axis-selector-stale",
+      "valueGate": "recordOnly",
+      "suggestion": "先把前後圖給使用者看:規格寫的是 fg-muted,換別的顏色只要改一個變數名。定了再改:選擇器要對得到現在的座標字,而且 Recharts 把顏色寫在元素上,只改選擇器畫面不會變",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣;照規格改回來,深色變清楚、淺色反而變淡(對比 5.74 → 3.36),要不要維持那個顏色由使用者定",
+      "evidence": [
+        "2026-12-26 量到:chart.tsx 的規則是 .recharts-cartesian-axis-tick text,現在的座標字換了一層結構,對到 0 個;有座標軸的範例 4 則。其他 9 條覆寫套件樣式的規則逐條量過,都對得到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1294",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "產品安裝用的 npm 會放過少了發布證明的套件",
+      "rootCause": "npm-provenance-check-differs-by-version",
+      "valueGate": "recordOnly",
+      "suggestion": "三個方向:產品路徑補一條「宣告有證明就要有發布證明」;範圍內最新依賴那兩格改用鎖定的 npm(會把紅變綠,不能只當成修 CI);證明不是 JSON 那一件一起想。產品路徑不可以加「改要另一份證明」的重跑",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:簽章照樣驗,少的是另一份發布證明;要先看有沒有合法的例外才能決定要不要擋",
+      "evidence": [
+        "2026-12-26 用真的 npm 對本機假節點量:少了帶金鑰編號的那一筆,npm 11.9.0 會紅,11.21.3 會放過。前者是 Node 內附、CI 兩格在用,後者是產品安裝與升級在用",
+        "原始碼:pacote 21.1.0 的 lib/registry.js 第 259 行、21.5.2 的第 331 行",
+        "2026-12-26 CI 範圍內最新依賴那一格紅過一次:npm 的節點少回一筆 @radix-ui/react-arrow@1.1.22 的證明(EMISSINGSIGNATUREKEY)",
+        "defense-health/false-red/Verify browser(range-latest dependencies)"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1295",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "Windows 強制高對比的深色配色下,輪播的圓點是黑的,疊在深色照片上看不清楚",
+      "rootCause": "carousel-dot-forced-colors-dark",
+      "valueGate": "recordOnly",
+      "suggestion": "base.css 強制高對比那一段,裡面沒有東西的那條選擇器加上圓點用的 class(留原來的白色),color-scheme-invariant.mjs C5 那一格的預期值一起改",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:以前就這樣;左右按鈕與鍵盤照樣能換頁",
+      "evidence": [
+        "2026-12-26 複查 BL-847 時看到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1296",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "Windows 強制高對比下,停用的選項說明裡又放了能用的選項時,能用的那一個也變成停用色",
+      "rootCause": "forced-colors-disabled-crosses-nested-row",
+      "valueGate": "recordOnly",
+      "suggestion": "base.css 強制高對比那一段,停用的字色改成只認自己那一列,先省出樣式檔的空間",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:只有顏色不對,點得動;範例頁與看過的產品都沒有這種組法。是這一版補高對比時帶進來的,樣式檔也已經沒有空間",
+      "evidence": [
+        "2026-12-26 複查 BL-847 時找到;一般模式是對的"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1297",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "標題旁邊再包一小排、小排裡放依內容寬的多人欄位時,一顆完整的頭像都看不到,箭頭跑到框外",
+      "rootCause": "hug-field-nested-inner-row",
+      "valueGate": "recordOnly",
+      "suggestion": "先查原因。做完的條件:標題還縮得動時,欄位至少一顆完整頭像、箭頭在框內、不凸出容器;剛掛上與改過寬度的結果相同",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就有;原因還沒查,標題與欄位放同一層就不會",
+      "evidence": [
+        "2026-12-26 量 25 個寬度(96 到 480px):完整的頭像 0.1.0-beta.167 與這一版都是 0;箭頭出框 0.1.0-beta.167 有 23 個寬度、這一版 25 個。480 到 336px 寬時 0.1.0-beta.167 稍好,還看得到半顆"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1298",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格好幾列的標籤欄位同時變寬時,焦點的下一站會誤認成隔壁列剛放回來的標籤",
+      "rootCause": "focus-next-station-crosses-rows",
+      "valueGate": "recordOnly",
+      "suggestion": "lib/focus-after-trigger.ts 找下一站時,只看同一列或同一個欄位外面的",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:要焦點剛好停在「+N」、好幾列又同時變寬才碰得到;焦點還在頁面上,沒有掉",
+      "evidence": [
+        "2026-12-26 複查停用欄位那一件(BL-1278)與依內容寬欄位的鍵盤操作時找到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1299",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "列滑過延遲的檢查,滑過前的畫面偶爾是 253 而不是 255,原因沒查到",
+      "rootCause": "row-hover-baseline-off-by-two",
+      "valueGate": "recordOnly",
+      "suggestion": "再出現時記下是哪一層畫的,先查中間那一塊的底色",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:只在人為延遲時看過 3 次,修好檢查之後取樣 126 次沒有再出現;不影響產品",
+      "evidence": [
+        "2026-12-26 修 hover 檢查拿舊畫面當基準時看到:3 次都在中間那一塊、都是人為延遲時"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1300",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格的時間格看的時候照欄位設定的時制,打開編輯的面板卻一律用預設的 12 小時制",
+      "rootCause": "table-time-cell-editor-ignores-format",
+      "valueGate": "①",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "DataTable/cell-registry.tsx:編輯那一段照檢視那一段補上;沒設這兩個參數的欄不變",
+      "evidence": [
+        "根因:cell-registry.tsx 的時間格與日期格,看的那一支有傳 formatOptions 與 locale,編輯的那一支沒有傳",
+        "做完:DataTable/cell-registry.tsx:編輯那一段照檢視那一段補上;沒設這兩個參數的欄不變",
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 E-table-cell-format:修前紅、修後綠,一種弄壞的對照紅",
+        "欄位設 24 小時制、值 14:30:修前點進去變「下午2:30」、面板是 12 小時制;Mar 12, 2026 點進去變 2026/03/12"
+      ]
+    },
+    {
+      "id": "BL-1301",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格篩選面板的日期欄位,沒有照欄位設的日期寫法與語言",
+      "rootCause": "table-filter-date-ignores-format",
+      "valueGate": "recordOnly",
+      "suggestion": "data-table-filter-value-picker.tsx 的日期欄位帶上欄位的 formatOptions、locale;先實測",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣,選到的日期是對的,只有顯示的寫法不同(AI 判斷)",
+      "evidence": [
+        "2026-12-26 修時間格與日期格的時制時讀程式看到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1302",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格裡日期加時間的格,看的時候看不到時間",
+      "rootCause": "table-datetime-cell-hides-time",
+      "valueGate": "recordOnly",
+      "suggestion": "column-types.ts 的 includeTime 寫的是格子要顯示日期加時間,照它做:cell-registry.tsx 日期格檢視那一段補上對應的參數,先量產品的欄寬",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣,值沒有錯、點進編輯看得到時間;補上之後字會變長,產品現有的欄寬可能截字,要連產品的表格一起量(AI 判斷)",
+      "evidence": [
+        "2026-12-26 修日期格的寫法時看到:欄位設 includeTime 時,編輯那一段有帶「含時間」,檢視那一段沒有;0.1.0-beta.167 的編輯那一段也是這樣寫"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1303",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "手機寬(390)時,Combobox「檢閱器」範例的結構圖右邊兩格被切掉",
+      "rootCause": "combobox-inspector-diagram-clipped-narrow",
+      "valueGate": "recordOnly",
+      "suggestion": "結構圖放進會捲的框,或窄的時候換行",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:只在手機寬看這一則範例才碰得到,元件沒有錯;本來就這樣",
+      "evidence": [
+        "2026-12-26 複查時看到"
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [
