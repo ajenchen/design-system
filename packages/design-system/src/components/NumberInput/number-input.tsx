@@ -6,7 +6,7 @@ import type { InlineActionConfig } from '@/design-system/patterns/element-anatom
 import { readonlyTabStopProps, readonlyFieldAria, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
-import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { inlineActionList, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -217,7 +217,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           FIELD_TEXT_ENTRY_CURSOR,
           className,
         )}
-        style={fieldWidthStyle(width)}
+        style={fieldWidthStyle(width, undefined, endSlot ? 1 : inlineActionList(endAction).length)}
         onMouseDown={focusFieldInputFromChrome}
         data-field-mode="edit"
         data-error={error ? '' : undefined}

@@ -632,7 +632,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           // 見 renderLinkAnchor `coverBorder`),游標 = 連結的手形;Pencil(ItemInlineAction 自己 `relative`)畫在上面 = 滑鼠唯一的編輯入口。
           // 2026-09-26 – 11-06 這裡是「外框空白處 = 按 Pencil」(文字游標 + onClick 進編輯)。外框滑過變深是 Field 家族共用外觀,照留(變色的地方點得開)。
           className={cn(fieldWrapperStyles({ mode: 'edit', variant: resolvedVariant, size, error, width: fieldWidthVariant(width) }), 'relative', className)}
-          style={fieldWidthStyle(width)}
+          style={fieldWidthStyle(width, undefined, 1)}
           id={controlId}
           data-field-mode="edit"
           data-error={error ? '' : undefined}
@@ -684,7 +684,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           FIELD_TEXT_ENTRY_CURSOR,
           className,
         )}
-        style={fieldWidthStyle(width)}
+        style={fieldWidthStyle(width, undefined, Number(showClear))}
         onMouseDown={focusFieldInputFromChrome}
         // 焦點從清除 × 離開整個欄位(Tab 走、點別處)= 離開欄位,照既有規則結算、轉呼叫 consumer 的 onBlur(輸入框自己的 blur 由 handleBlur 處理;× 只有開了 clearable 才有)
         onBlur={showClear ? (e) => {

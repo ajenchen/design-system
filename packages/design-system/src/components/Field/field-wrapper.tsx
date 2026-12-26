@@ -211,9 +211,10 @@ export const fieldWrapperStyles = cva(
       // fixed(2026-11-15,「尺寸:甲」):`width` 傳數字 = 固定寬,寬度由行內 `width: Npx` 給(本檔 fieldWidthVariant / fieldWidthStyle),
       //   這裡只留 `max-w-full` —— 窄容器裡不超出容器(與 hug 同一條保證)。
       width: {
-        fill: 'w-full',
+        // `--field-min` = 被旁邊的長標題壓窄時最窄多寬(fieldWidthStyle);沒給就是 0。使用端自己的 `min-w-*` 勝過它
+        fill: 'w-full min-w-[var(--field-min,0px)]',
         hug: 'w-fit max-w-full min-w-[var(--field-min,0px)]',
-        fixed: 'max-w-full',
+        fixed: 'max-w-full min-w-[var(--field-min,0px)]',
       },
       // error(2026-07-04 Q1 拍板,SSOT 集中):原散在各控件的 error border classes 因
       // focus-within:!border-primary(!important)被蓋 = dead code(聚焦永遠藍)。
@@ -333,13 +334,15 @@ export function fieldWidthVariant(width: FieldWidth | null | undefined): SizingM
 /**
  * 數字寬的行內樣式;與元件自己 / consumer 的 `style` 合併 —— 後者放後面,明寫的 style 照舊勝出。不是數字 → 原樣回傳 `style`
  *(沒有 style 就是 undefined,DOM 不多一個空的 style 屬性)。
- * `parts` = 依內容寬時外框裡有幾個縮不了的零件(圖示、頭像、清除鈕、箭頭):旁邊有長標題把它壓窄時,外框最窄是左右內距、框(26)
- * 加每個零件連間隔(16 + 8),箭頭才不會跑到框外(BL-1350)。寫成變數由 `hug` 的 class 取用,使用端自己寫的 `min-w-*` 照樣勝過它。大尺寸的圖示是 20,會用掉一點右內距。
+ * `parts` = 外框裡有幾個縮不了的零件(圖示、頭像、清除鈕、箭頭):旁邊有長標題把它壓窄時,外框最窄是左右內距、框(26)
+ * 加每個零件連間隔(16 + 8),箭頭才不會跑到框外(BL-1350)。寫成變數由三種寬度的 class 取用,使用端自己寫的 `min-w-*` 照樣勝過它。大尺寸的圖示是 20,會用掉一點右內距。
  */
 export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties, parts?: number): CSSProperties | undefined {
-  if (width === 'hug' && parts !== undefined) return { '--field-min': `min(100%, ${26 + parts * 24}px)`, ...style } as CSSProperties
-  if (typeof width !== 'number') return style
-  return { width, ...style }
+  const fixed = typeof width === 'number' ? { width } : undefined
+  if (parts === undefined) return fixed ? { ...fixed, ...style } : style
+  // 依內容寬以外的:留 8 給跟標題的間隔,不把那一排撐出去;固定寬本來就比最窄寬小 → 照固定寬
+  const row = width === 'hug' ? '100%' : fixed ? `100% - 8px, ${width}px` : '100% - 8px'
+  return { ...fixed, '--field-min': `min(${row}, ${26 + parts * 24}px)`, ...style } as CSSProperties
 }
 
 // ── Bare Input Styles ───────────────────────────────────────────────────────

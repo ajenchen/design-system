@@ -282,6 +282,8 @@ import { ChevronDown } from 'lucide-react'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { DatePicker, DatePickerRange } from '@/design-system/components/DatePicker/date-picker'
 import { Input } from '@/design-system/components/Input/input'
+import { NumberInput } from '@/design-system/components/NumberInput/number-input'
+import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { Select } from '@/design-system/components/Select/select'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
@@ -394,7 +396,13 @@ const FIELDS: Record<string, (p: any) => React.ReactNode> = {
   '日期區間(空)': (p) => <DatePickerRange value={[null, null]} onChange={() => {}} {...p} />, '時間': (p) => <TimePicker value="09:30" onChange={() => {}} {...p} />, '輸入框(可清除)': (p) => <Input clearable value="第三季" onChange={() => {}} {...p} />,
 }
 w.__fields = Object.keys(FIELDS)
-w.__field = (kind: string, mode: string, width: number, title: boolean, fresh = true, more: any = {}) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{title ? cutBox(0) : null}{FIELDS[kind]({ 'aria-label': '欄位', width: 'hug', mode, ...more })}</>)}</div></TooltipProvider>)) }
+// 只有填滿寬與固定寬的欄位
+const MARK = { icon: ChevronDown, label: '動作', onClick: () => {} }
+const FILL_FIELDS: Record<string, (p: any) => React.ReactNode> = {
+  '輸入框(圖示、動作)': (p) => <Input startIcon={ChevronDown} endAction={MARK} value="第三季" onChange={() => {}} {...p} />, '數字(兩個動作)': (p) => <NumberInput endAction={[MARK, { ...MARK, label: '另一個' }]} value={1200} onChange={() => {}} {...p} />, '連結': (p) => <LinkInput value="https://example.com/order" onChange={() => {}} {...p} />,
+}
+w.__fillFields = Object.keys(FILL_FIELDS)
+w.__field = (kind: string, mode: string, width: number, title: boolean, fresh = true, more: any = {}) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{title ? cutBox(0) : null}{(FIELDS[kind] ?? FILL_FIELDS[kind])({ 'aria-label': '欄位', width: 'hug', mode, ...more })}</>)}</div></TooltipProvider>)) }
 CASES['late-inside'] = () => box({ width: 200 }, stack())
 CASES['hug-pair-still'] = () => box({ width: 600, display: 'flex', gap: 8 }, <>{hug(5)}{hug(8)}</>)
 CASES['hug-167'] = () => box({ width: 600 }, hug(8))
@@ -872,10 +880,32 @@ const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late
   return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => `${c.at}:${why(c).join('、')}`).join(';')}` : `${seen.length} 格都對`]
 } }
 
+/** 填滿寬、固定寬的欄位(沒有標籤)旁邊有長標題:同一個最窄寬;那一排不凸出;旁邊沒有東西時、固定寬本來就很窄時,寬不變 */
+const fieldsFillRow = { id: 'fields-fill-beside-title', group: 'floor', show: 'late-inside', what: '各種沒有標籤的欄位用填滿寬或固定寬、旁邊有長標題:箭頭與圖示都在外框裡、不凸出那一排;自己一個時寬不變(BL-1381)', run: async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 2; i++) await new Promise((next) => requestAnimationFrame(next)) }, out = []
+    const look = () => { const f = document.querySelector('[data-case="field"] [data-field-mode]'), r = f.getBoundingClientRect()
+      return { width: r.width, title: document.querySelector('[data-title]')?.getBoundingClientRect().width, past: r.right - document.querySelector('[data-case="field"] [data-t="box"]').getBoundingClientRect().right, room: Math.min(...[...f.querySelectorAll('svg, [data-avatar-size]')].filter((e) => e.getClientRects().length > 0).map((e) => r.right - e.getBoundingClientRect().right)) } }
+    for (const kind of [...window.__fields, ...window.__fillFields]) for (const mode of ['edit', 'readonly', 'disabled']) for (const own of ['fill', 160]) {
+      for (const width of [120, 240]) { window.__field(kind, mode, width, true, true, { width: own }); await settle(); out.push({ at: `${kind} ${mode} ${own} ${width}px`, ...look() }) }
+    }
+    // 零件最多的放在更窄的一排:標題已經是 0,外框讓出跟標題的間隔;固定寬 40 照 40
+    for (const own of ['fill', 160]) { window.__field('下拉(帶圖示、載入中)', 'edit', 90, true, true, { width: own }); await settle(); out.push({ at: `最多零件 ${own} 90px`, ...look(), room: 0 }) }
+    for (const [own, want] of [['fill', 300], [160, 160], [40, 40]]) { window.__field('日期', 'edit', 300, false, true, { width: own }); await settle(); out.push({ at: `自己一個 ${own}`, want, ...look(), room: 0, past: 0 }) }
+    window.__show('late-inside'); await settle()
+    return out
+  })
+  if (!seen.some((c) => c.title > 1 && c.title < 200)) throw new InstrumentError('fields-fill-beside-title:標題沒有被壓窄,量不到')
+  const why = (c) => [c.room < -0.5 && `超出外框 ${(-c.room).toFixed(1)}px`, c.past > 0.5 && `凸出那一排 ${c.past.toFixed(1)}px`, c.want && Math.abs(c.width - c.want) > 0.5 && `寬 ${c.width.toFixed(1)}px,該是 ${c.want}`].filter(Boolean)
+  const bad = seen.filter((c) => why(c).length)
+  return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => `${c.at}:${why(c).join('、')}`).join(';')}` : `${seen.length} 格都對`]
+} }
+
 const SOURCE_ROWS = [
   tagsBesideRow,
   tagsTightRow,
   fieldsBesideRow,
+  fieldsFillRow,
   tagsLaterRow('tags-fewer', '標籤欄位依內容寬:項目變少、清空、換成換行之後,欄寬與標籤跟一開始就那樣相同(BL-1277)', FEWER_STEPS),
   tagsLaterRow('tags-beside-later', '標籤欄位依內容寬:旁邊多一顆或少一顆按鈕、標題換長短、整排變寬變窄、換唯讀或停用、多一個轉圈之後,同上(BL-1270)', BESIDE_STEPS),
   lateRow('late-fill', ['fill loading', 'fixed loading', 'fill disabled'], '填滿寬與固定寬:欄位裡後來多一個轉圈(或停用的箭頭)→ 少畫一顆、不壓到它;不見了 → 放回來(BL-1312)'),
@@ -1105,10 +1135,16 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => \(\) => dropSizes\(sizedRef\.current\), \[\]\)/, '') },
   { id: 'tags-floor-kept-sole', group: 'tags', what: '剩一個或換成換行之後,寬下限還在(修前)', file: TAG_LIST, red: ['tags-fewer', 'tags-tight-row'],
     apply: (s) => replaceOnce(s, /\n      dropSizes\(sizedRef\.current\)\n/, '\n') },
-  { id: 'fields-no-floor', group: 'floor', what: '欄位可以被壓到比內距加箭頭還窄(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
-    apply: (s) => replaceOnce(s, /if \(width === 'hug' && parts !== undefined\) return/, 'if (parts === -1) return') },
+  { id: 'fields-no-floor', group: 'floor', what: '欄位可以被壓到比內距加箭頭還窄(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title'],
+    apply: (s) => replaceOnce(s, /if \(parts === undefined\) return/, 'if (parts !== -1) return') },
+  { id: 'fields-fill-no-floor', group: 'floor', what: '最窄寬只給依內容寬的(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-fill-beside-title'],
+    apply: (s) => replaceOnce(s, /if \(parts === undefined\) return/, "if (parts === undefined || width !== 'hug') return") },
+  { id: 'fields-fill-no-gap', group: 'floor', what: '填滿寬沒有讓出跟標題的間隔', file: 'components/Field/field-wrapper.tsx', red: ['fields-fill-beside-title'],
+    apply: (s) => replaceOnce(s, /: '100% - 8px'/, ": '100%'") },
+  { id: 'fields-fixed-widened', group: 'floor', what: '固定寬比最窄寬還小時被撐寬', file: 'components/Field/field-wrapper.tsx', red: ['fields-fill-beside-title'],
+    apply: (s) => replaceOnce(s, /, \$\{width\}px`/, '`') },
   { id: 'fields-floor-inline', group: 'floor', what: '下限寫成行內 min-width,蓋過使用端的 class', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
-    apply: (s) => replaceOnce(s, /return \{ '--field-min': /, 'return { minWidth: ') },
+    apply: (s) => replaceOnce(s, /'--field-min': `/, 'minWidth: `') },
   { id: 'fields-range-extra', group: 'floor', what: '日期區間多算一個圖示的寬(修前)', file: 'components/DatePicker/date-picker.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /7 \/ 3 /, '3 ') },
   { id: 'fields-drawn-counted', group: 'floor', what: '自己畫的內容照一個圖示算,寬敞處也被撐寬(修前)', file: 'components/Select/select.tsx', red: ['fields-beside-title'],

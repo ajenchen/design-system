@@ -13,7 +13,7 @@ import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { FieldError } from '@/design-system/components/Field/field'
-import { ItemPrefix, RowSizeProvider, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemPrefix, RowSizeProvider, inlineActionList, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -279,7 +279,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           hug && 'inline-flex w-auto',
           className,
         )}
-        style={fieldWidthStyle(width)}
+        style={fieldWidthStyle(width, undefined, Number(!!startSlot) + (loading || endSlot ? 1 : inlineActionList(isEditable ? endAction : undefined).length))}
         onMouseDown={focusFieldInputFromChrome}
         data-field-mode={resolvedMode}
         data-error={isEditable && resolvedError ? '' : undefined}
