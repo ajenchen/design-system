@@ -422,6 +422,8 @@ const FILL_FIELDS: Record<string, (p: any) => React.ReactNode> = {
   '輸入框(圖示、動作)': (p) => <Input startIcon={ChevronDown} endAction={MARK} value="第三季" onChange={() => {}} {...p} />, '數字(兩個動作)': (p) => <NumberInput endAction={[MARK, { ...MARK, label: '另一個' }]} value={1200} onChange={() => {}} {...p} />, '連結': (p) => <LinkInput value="https://example.com/order" onChange={() => {}} {...p} />,
   // 單獨用時,元件自己在外框外面多包一層直排(錯誤說明、字數)
   '連結(還沒填)': (p) => <LinkInput value="" onChange={() => {}} {...p} />, '輸入框(圖示、動作、字數)': (p) => <Input startIcon={ChevronDown} endAction={MARK} showCount maxLength={20} value="第三季" onChange={() => {}} {...p} />,
+  // 沒有圖示:左右內距與框縮不了,那一排照樣要留給它
+  '輸入框(沒有圖示)': (p) => <Input value="第三季" onChange={() => {}} {...p} />, '輸入框(沒有圖示、字數)': (p) => <Input showCount maxLength={20} value="第三季" onChange={() => {}} {...p} />,
 }
 w.__fillFields = Object.keys(FILL_FIELDS)
 // 只畫一種
@@ -447,7 +449,13 @@ const MIXED = ['急', '文件', '需要後端', 'Alice Chen', '很長很長的�
 w.__mix = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="mix">{cells.map((c, i) => <React.Fragment key={i}>{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{c.f.map(([k, v, mode = c.mode]: any, j: number) => k === 'button' ? <Button key={j} className="shrink-0">建立議題</Button> : k === 'input' ? <Input key={j} mode={mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select key={j} width="hug" mode={mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
   : k === 'people' ? <PeoplePicker key={j} multiple width="hug" mode={mode} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" /> : <Combobox key={j} width="hug" mode={mode} options={MIXED} value={v.map((n: number) => 'o' + n)} onChange={() => {}} aria-label="標籤" />)}</>)}</React.Fragment>)}</div></TooltipProvider>)) }
 // 每一種各自一排、同一頁一起畫(一種一種畫要一分鐘)
-w.__field = (mode: string, width: number, title: boolean | 'button' | 'wrapped' | 'short' | 'three', fresh = true, more: any = {}) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{w.__fields.map((kind: string) => <div key={kind} data-kind={kind}>{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{title === 'button' ? <Button>建立議題</Button> : title === 'wrapped' ? <div><Button>建立議題</Button></div> : title === 'short' ? cutBox(0, 42) : title ? cutBox(0) : null}{title === 'three' ? <Button>建立議題</Button> : null}<Kept key="field" kind={kind} more={{ mode, ...more }} /></>)}</div>)}</div></TooltipProvider>)) }
+// 縮不到 0 的東西:按鈕、包一層的按鈕、自己寫了下限的標題(class 與行內)、只寫 flex-1 而裡面不折行的標題
+const STUCK: Record<string, () => React.ReactNode> = {
+  button: () => <Button>建立議題</Button>, wrapped: () => <div><Button>建立議題</Button></div>,
+  floor: () => <span className="min-w-20 flex-1 truncate">季度目標與進度</span>, floorInline: () => <span className="truncate" style={{ minWidth: 80 }}>季度目標與進度</span>, flex: () => <div className="flex-1"><i style={{ display: 'block', width: 80 }} /></div>,
+}
+w.__stuck = Object.keys(STUCK)
+w.__field = (mode: string, width: number, title: boolean | keyof typeof STUCK | 'short' | 'three', fresh = true, more: any = {}) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{w.__fields.map((kind: string) => <div key={kind} data-kind={kind}>{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{STUCK[title as string]?.() ?? (title === 'short' ? cutBox(0, 42) : title ? cutBox(0) : null)}{title === 'three' ? <Button>建立議題</Button> : null}<Kept key="field" kind={kind} more={{ mode, ...more }} /></>)}</div>)}</div></TooltipProvider>)) }
 CASES['late-inside'] = () => box({ width: 200 }, stack())
 CASES['hug-pair-still'] = () => box({ width: 600, display: 'flex', gap: 8 }, <>{hug(5)}{hug(8)}</>)
 CASES['hug-167'] = () => box({ width: 600 }, hug(8))
@@ -942,7 +950,7 @@ const tagsPairRow = { id: 'tags-pair-tight', group: 'tags', show: 'late-inside',
 } }
 
 /** 沒有標籤的欄位依內容寬、多選的欄位填滿寬,旁邊有長標題:箭頭、圖示、頭像、標籤不超出外框的內距;很寬、放得下時外框不被下限撐寬 */
-const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late-inside', what: '各種欄位旁邊有長標題(沒有標籤的依內容寬,標籤與多人的填滿寬):箭頭、圖示、頭像與標籤都在外框裡,「+N」不壓到箭頭,字放不下就截斷、不折行;拖窄再放寬跟重新掛上一樣寬;很寬時不被下限撐寬、日期區間的下限剛好放得下、旁邊只有按鈕、標題加按鈕或整排很窄時不凸出那一排、使用端寫的 min-w-* 勝過它(BL-1350、BL-1297、BL-1374、BL-1377、BL-1378)', run: async ({ page }) => {
+const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late-inside', what: '各種欄位旁邊有長標題(沒有標籤的依內容寬,標籤與多人的填滿寬):箭頭、圖示、頭像與標籤都在外框裡,「+N」不壓到箭頭,字放不下就截斷、不折行;拖窄再放寬跟重新掛上一樣寬;很寬時不被下限撐寬、日期區間的下限剛好放得下、旁邊只有按鈕、自己寫了下限的標題、標題加按鈕,或整排很窄時不凸出那一排、使用端寫的 min-w-* 勝過它(BL-1350、BL-1297、BL-1374、BL-1377、BL-1378)', run: async ({ page }) => {
   const seen = await page.evaluate(async () => {
     const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)) }, out = []
     const read = (f) => { const rect = (e) => e.getBoundingClientRect(), r = rect(f), cs = getComputedStyle(f), shown = (what) => [...f.querySelectorAll(what)].filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'), arrows = shown('svg').filter((e) => !e.closest('[data-tag-root], [data-overflow-list]')); const texts = [...f.querySelectorAll('*')].flatMap((e) => [...e.childNodes]).filter((n) => n.nodeType === 3 && n.textContent.trim()); return { width: r.width, lines: Math.max(1, ...texts.map((n) => { const range = document.createRange(); range.selectNodeContents(n); return new Set([...range.getClientRects()].map((x) => Math.round(x.top))).size })), past: r.right - rect(f.parentElement).right, edge: parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth), room: Math.min(...shown('svg, [data-avatar-size], [data-tag-root], [data-overflow-indicator]').map((e) => r.right - rect(e).right)), over: Math.max(0, rect(f).right - rect(f.parentElement).right, ...arrows.flatMap((a) => shown('[data-overflow-indicator]').map((e) => rect(e).right - rect(a).left))), letter: Math.min(99, ...shown('[data-tag-text]').map((e) => rect(e).width)) } }
@@ -951,11 +959,12 @@ const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late
     for (const mode of ['edit', 'readonly', 'disabled']) {
       // 很寬的一排、旁邊只有短標題:下限不撐寬。自己一個時下限不作用,看不出來
       const alone = await look(mode, 700, 'short'), free = await look(mode, 700, 'short', true, { style: { '--field-min': '0px' } }), own = await look(mode, 700, 'short', true, { className: 'min-w-[260px]' })
-      // 很窄的一排:標題讓完剩下多寬就多寬;旁邊只有不讓寬的按鈕時,不比沒有下限時多凸出那一排
-      const bare = { style: { '--field-min': '0px' } }, tight = await look(mode, 90, true), button = await look(mode, 120, 'button'), buttonBare = await look(mode, 120, 'button', true, bare), wrapped = await look(mode, 120, 'wrapped'), wrappedBare = await look(mode, 120, 'wrapped', true, bare)
+      // 很窄的一排:標題讓完剩下多寬就多寬;旁邊只有縮不到 0 的東西時,不比沒有下限時多凸出那一排
+      const bare = { style: { '--field-min': '0px' } }, tight = await look(mode, 90, true), stuck = []
+      for (const beside of window.__stuck) { const now = await look(mode, 120, beside), free = await look(mode, 120, beside, true, bare); stuck.push(now.map((f, i) => f.past - free[i].past)) }
       // 標題加按鈕:標題讓完還不夠,欄位只拿剩下的寬。按鈕後來才出現(欄位沒有重畫)也一樣
       const three = await look(mode, 160, 'three'), threeBare = await look(mode, 160, 'three', true, bare); await look(mode, 160, true); const later = await look(mode, 160, 'three', false)
-      const found = {}, rows = window.__fields.map((kind, i) => ({ kind, alone: { ...alone[i], free: free[i].width, own: own[i].width, past: tight[i].past, letter: alone[i].letter, button: Math.max(button[i].past - buttonBare[i].past, wrapped[i].past - wrappedBare[i].past, three[i].past - threeBare[i].past), later: Math.abs(later[i].width - three[i].width) } }))
+      const found = {}, rows = window.__fields.map((kind, i) => ({ kind, alone: { ...alone[i], free: free[i].width, own: own[i].width, past: tight[i].past, letter: alone[i].letter, stuck: Math.max(...stuck.map((f) => f[i]), three[i].past - threeBare[i].past), later: Math.abs(later[i].width - three[i].width) } }))
       for (const width of [120, 200, 300]) { const beside = await look(mode, width, true); found[width] = rows.map(({ kind, alone }, i) => ({ at: `${kind} ${mode} ${width}px`, alone, beside: beside[i], dragged: [] })); out.push(...found[width]) }
       // 日期區間被壓到下限時,再少 6px 圖示就會用到右內距;還用不到 = 下限留多了,標題多讓(BL-1356)
       const range = window.__fields.indexOf('日期區間'), lean = mode === 'readonly' ? [] : await look(mode, 120, true, true, { style: { '--field-min': `${found[120][range].beside.width - 6}px` } })
@@ -969,7 +978,7 @@ const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late
   })
   if (!seen.some((c) => c.beside.width < c.alone.width - 20)) throw new InstrumentError('fields-beside-title:旁邊的標題沒有把任何欄位壓窄,量不到')
   const drift = (c) => Math.max(...c.dragged.map((w) => Math.abs(w - c.beside.width)))
-  const why = (c) => [drift(c) > 1 && `拖過來 ${c.dragged.map(Math.round).join('/')}px,重新掛上 ${Math.round(c.beside.width)}px`, c.beside.over > 1 && `「+N」壓到箭頭,或那一排凸出 ${c.beside.over.toFixed(1)}px`, c.beside.room < -0.5 && `超出外框 ${(-c.beside.room).toFixed(1)}px`, c.beside.lines > 1 && `字折成 ${c.beside.lines} 行`, c.alone.width > c.alone.free + 0.5 && `很寬時被下限撐寬 ${Math.round(c.alone.free)} → ${Math.round(c.alone.width)}px`, c.extra && '下限比放得下的還多', /換行.* disabled/.test(c.at) && c.beside.letter < Math.min(c.alone.letter, 12) - 0.5 && `停用、換行的標籤一個字都看不到(連內距剩 ${c.beside.letter.toFixed(1)}px)`, c.alone.past > 0.5 && `整排 90px 時凸出那一排 ${c.alone.past.toFixed(1)}px`, c.alone.button > 0.5 && `旁邊只有按鈕(直接放或包一層)、或標題加按鈕,整排很窄時多凸出 ${c.alone.button.toFixed(1)}px`, c.alone.later > 0.5 && `標題旁邊後來多一顆按鈕,寬跟一開始就有差 ${c.alone.later.toFixed(1)}px`, c.alone.own < 259.5 && `使用端自己寫的最窄寬沒有用(${Math.round(c.alone.own)}px)`].filter(Boolean)
+  const why = (c) => [drift(c) > 1 && `拖過來 ${c.dragged.map(Math.round).join('/')}px,重新掛上 ${Math.round(c.beside.width)}px`, c.beside.over > 1 && `「+N」壓到箭頭,或那一排凸出 ${c.beside.over.toFixed(1)}px`, c.beside.room < -0.5 && `超出外框 ${(-c.beside.room).toFixed(1)}px`, c.beside.lines > 1 && `字折成 ${c.beside.lines} 行`, c.alone.width > c.alone.free + 0.5 && `很寬時被下限撐寬 ${Math.round(c.alone.free)} → ${Math.round(c.alone.width)}px`, c.extra && '下限比放得下的還多', /換行.* disabled/.test(c.at) && c.beside.letter < Math.min(c.alone.letter, 12) - 0.5 && `停用、換行的標籤一個字都看不到(連內距剩 ${c.beside.letter.toFixed(1)}px)`, c.alone.past > 0.5 && `整排 90px 時凸出那一排 ${c.alone.past.toFixed(1)}px`, c.alone.stuck > 0.5 && `旁邊只有縮不到 0 的東西(按鈕、自己寫了下限的標題),整排 120px 時多凸出 ${c.alone.stuck.toFixed(1)}px`, c.alone.later > 0.5 && `標題旁邊後來多一顆按鈕,寬跟一開始就有差 ${c.alone.later.toFixed(1)}px`, c.alone.own < 259.5 && `使用端自己寫的最窄寬沒有用(${Math.round(c.alone.own)}px)`].filter(Boolean)
   const bad = seen.filter((c) => why(c).length)
   return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => `${c.at}:${why(c).join('、')}`).join(';')}` : `${seen.length} 格都對`]
 } }
@@ -1145,6 +1154,8 @@ const fieldsInRowRow = { id: 'fields-in-row', group: 'floor', show: 'late-inside
       out.push({ at: `${kind} ${mode} ${own} 包 ${rows} 排 120px`, ...fresh })
       if (mode === 'edit') { await show(c(640), true); out.push({ at: `${kind} ${own} 包 ${rows} 排 640 → 120px`, want: fresh, ...await show(c(120), false) }) }
     }
+    // 同一排兩個欄位、最窄寬不一樣:那一排已經撐到裝得下,裡面照樣各守各的(field.css 不能當成「旁邊沒有東西能讓」)
+    for (const own of ['hug', 'fill']) for (const width of [180, 260]) out.push({ at: `最窄寬不同的兩個 ${own} ${width}px`, ...await show({ width, rows: 1, fields: [['下拉(帶圖示、載入中)', { width: own }], ['下拉(空)', { width: own }]] }, true) })
     for (const [from, to, name] of steps) { const want = await show(to, true); await show(from, true); out.push({ at: `${name} ${to.width}px`, want, ...await show(to, false) }) }
     window.__show('late-inside'); await settle()
     return out
@@ -1469,6 +1480,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /const frameRef = useRowFloor\(\)/, 'const frameRef = undefined') },
   { id: 'fields-room-unmeasured', group: 'floor', what: '標題加按鈕時沒扣掉按鈕的寬,欄位照最窄寬把那一排推出去(修前)', file: ROW_FLOOR, red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /inFlow\(rows\[0\]\)\[2\] \?/, 'false ?') },
+  { id: 'fields-row-inner-dropped', group: 'floor', what: '那一排已經撐到裝得下,裡面的欄位卻當成旁邊沒有東西能讓、不守最窄寬', file: ROW_FLOOR, red: ['fields-in-row'],
+    apply: (s) => replaceOnce(s, /style\.minWidth = `(min\(.*)`\n/, 'style.minWidth = `max(0px, $1)`\n') },
+  { id: 'fields-input-bare', group: 'floor', what: '沒有圖示的輸入框不留內距與框,那一排凸出(修前)', file: 'components/Input/input.tsx', red: ['fields-fill-beside-title', 'fields-in-row'],
+    apply: (s) => replaceOnce(s, /isView \? undefined : 0\)/, 'undefined)') },
   { id: 'fields-row-own-lost', group: 'floor', what: '還原時把使用端後來自己寫的下限蓋掉', file: ROW_FLOOR, red: ['fields-in-row'],
     apply: (s) => replaceOnce(s, /if \(style\.minWidth === wrote\) style\.minWidth = own/, 'style.minWidth = own') },
   { id: 'fields-floor-inline', group: 'floor', what: '下限寫成行內 min-width,蓋過使用端的 class', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
@@ -1489,7 +1504,7 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /min-w-0 truncate text-fg-muted/, 'text-fg-muted') },
   { id: 'fields-undrawn-counted', group: 'floor', what: '標籤樣式沒畫出來的起始圖示也算,寬敞處被撐寬(修前)', file: 'components/Select/select.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /: value \? 0\.9 : 0 /, ': Number(!!StartIcon) + (value ? 0.9 : 0) ') },
-  { id: 'fields-input-no-floor', group: 'floor', what: '輸入框的圖示與尾端鈕沒算進最窄寬(修前)', file: 'components/Input/input.tsx', red: ['fields-beside-title', 'fields-fill-beside-title'],
+  { id: 'fields-input-no-floor', group: 'floor', what: '輸入框的圖示與尾端鈕沒算進最窄寬(修前)', file: 'components/Input/input.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /ends \? ends \+ Number\(!!startSlot\)/, 'ends ? 0') },
   { id: 'fields-view-no-floor', group: 'floor', what: '檢視態帶箭頭時沒有最窄寬(修前)', file: 'components/Select/select.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /value && !isTextDisplay \? 1\.4 : 0\.5 \+ Number\(!!valuePrefix\)/, '0') },

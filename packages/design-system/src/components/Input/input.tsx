@@ -234,9 +234,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     }, [overLimit.standaloneError])
     const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
 
-    // 被壓窄時最窄多寬:尾端每一顆加前置圖示;尾端沒有東西時,只要前置圖示自己不跑出右框(用得到右內距),什麼都沒有就只留內距與框
+    // 被壓窄時最窄多寬:尾端每一顆加前置圖示;尾端沒有東西時,只要前置圖示自己不跑出右框(用得到右內距),連圖示都沒有就留內距與框
     const ends = showDisplaySpan ? 0 : [loading || (isEditable && (endSlot || endAction))].flat().filter(Boolean).length
-    const sized = fieldWidthStyle(width, undefined, ends ? ends + Number(!!startSlot) : startSlot ? 0.25 : 0)
+    const sized = fieldWidthStyle(width, undefined, ends ? ends + Number(!!startSlot) : startSlot ? 0.3 : isView ? undefined : 0)
     if (showDisplaySpan) {
       const spanMode = isView ? 'view' : 'readonly'
       return (

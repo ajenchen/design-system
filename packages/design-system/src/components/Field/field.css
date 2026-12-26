@@ -124,14 +124,12 @@
   column-gap: calc(var(--spacing) * 3);
 }
 
-/* 欄位最窄多寬(field-wrapper.tsx fieldWidthStyle 寫的 --field-min)最多到「那一排給得出的寬」。
-   預設幾乎不留:旁邊沒有會縮的標題(按鈕、包一層的按鈕、不折行的字、別的欄位)時,撐住只會讓那一排凸出
-   (不寫 0:lib/hug-room.ts besideFloorPx 要從算出來的 min() 讀到第二個值)。旁邊有會縮的標題才留,最多到整排扣掉一段間隔(標題讓到 0 時間隔還在)。
-   會縮的標題 = 寫了截斷、`min-width` 或 `flex-1` 的;認不出來就當沒有,跟 0.1.0-beta.167 一樣,不會凸出。
-   規則 field-controls.spec.md「寬度軸」;閘 people-picker-sole-person-parity-invariant.mjs fields-beside-title。 */
-[data-field-mode] {
+/* 欄位最窄多寬(field-wrapper.tsx fieldWidthStyle 寫的 --field-min)最多到「那一排給得出的寬」,平常是整排扣掉一段間隔(標題讓到 0 時間隔還在)。
+   旁邊沒有能一路縮到 0 的標題(按鈕、包一層的按鈕、不折行的字、別的欄位、自己寫了下限的標題)時,撐住只會讓那一排凸出 → 幾乎不留
+   (不寫 0:lib/hug-room.ts besideFloorPx 要從算出來的 min() 讀到第二個值)。
+   能縮到 0 的標題 = 寫了截斷或 `min-width: 0`、沒有再寫別的下限;認不出來就當沒有,跟 0.1.0-beta.167 一樣,不會凸出。
+   外面那一排已經由 lib/row-floor.ts 撐到裝得下(行內 `min-width: min(…)`)的,裡面照樣守。元件在外框外面多包的那一層也讀 --field-min,所以認變數、不認外框。
+   規則 field-controls.spec.md「寬度軸」;閘 people-picker-sole-person-parity-invariant.mjs fields-beside-title、fields-in-row。 */
+[style*="--field-min"]:not(:is(.truncate, .min-w-0, [class*="line-clamp-"], [style*="min-width: 0px"]):not(.shrink-0, [data-field-mode], [style*="--field-min"], [class*="min-w-"]:not(.min-w-0), [style*="min-width"]:not([style*="min-width: 0px"])) ~ *, :has(~ :is(.truncate, .min-w-0, [class*="line-clamp-"], [style*="min-width: 0px"]):not(.shrink-0, [data-field-mode], [style*="--field-min"], [class*="min-w-"]:not(.min-w-0), [style*="min-width"]:not([style*="min-width: 0px"]))), [style*="min-width: min("] > *) {
   --hug-room: 1%;
-  &:is(:is(.truncate, .flex-1, [class*="min-w-"], [class*="line-clamp-"], [style*="min-width"]):not(.shrink-0, [data-field-mode]) ~ *, :has(~ :is(.truncate, .flex-1, [class*="min-w-"], [class*="line-clamp-"], [style*="min-width"]):not(.shrink-0, [data-field-mode]))) {
-    --hug-room: 100% - 8px;
-  }
 }
