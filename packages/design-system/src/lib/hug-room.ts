@@ -122,15 +122,19 @@ export function splitHugRoom(left: number, most: number, wants: HugWant[], besid
 /** 同一排的欄位各要多寬,互相要知道;要的寬變了就叫醒同排的重算(`refits`) */
 const claims = new WeakMap<Element, HugWant>()
 const refits = new WeakMap<Element, () => void>()
+const hugsIn = (top?: HTMLElement): HTMLElement[] => [...(top?.querySelectorAll<HTMLElement>('.w-fit[data-field-mode]') ?? [])]
 /** 最外面那一排裡一起分寬的欄位,不管各包在哪一小排;藏起來的不算 */
 const fieldsIn = (top?: HTMLElement): HTMLElement[] =>
-  [...(top?.querySelectorAll<HTMLElement>('.w-fit[data-field-mode]') ?? [])].filter((el) => claims.has(el) && inFlow(el.parentElement!).includes(el) && rowsAround(el)[0] === top)
+  hugsIn(top).filter((el) => claims.has(el) && inFlow(el.parentElement!).includes(el) && rowsAround(el)[0] === top)
 /** 正在叫醒的那一輪:被叫醒的只重算自己,不再叫醒別人 —— 一次改動最多叫醒整排一輪,一定停得下來 */
 let waking = false
 const wakeRow = (frame: HTMLElement, self?: boolean) => {
   if (!waking) queueMicrotask(() => {
+    let [top] = rowsAround(frame)
+    // 自己分寬的那一小排(`flex-1`)外面還有一排:那裡的欄位照這裡登記的寬算,一起叫。已經離開頁面的沒有外面
+    while (top && inRow(top.parentElement)) top = top.parentElement!
     waking = true
-    try { for (const el of fieldsIn(rowsAround(frame)[0])) if (self || el !== frame) refits.get(el)?.() } finally { waking = false }
+    try { for (const el of hugsIn(top)) if (el.getClientRects()[0] && (self || el !== frame)) refits.get(el)?.() } finally { waking = false }
   })
 }
 /** 裝著它們的那幾小排是使用端的:寫之前記住它自己的行內值,放掉時還給它 */

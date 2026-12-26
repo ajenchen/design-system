@@ -454,7 +454,7 @@ w.__nest = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) +
 // 一排裡幾種欄位混著放:標籤、多人、下拉、空的、填滿寬的輸入框。標籤的字長短不一;v = 選了哪幾個
 const MIXED = ['急', '文件', '需要後端', 'Alice Chen', '很長很長的一個標籤名字', 'QA', '行動版 Safari', '法'].map((label, i) => ({ value: 'o' + i, label }))
 const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <span className="min-w-0 truncate px-4">供應商對帳與付款排程總表</span> : k === 'wrapped' ? <div className="min-w-0"><div className="truncate">第三季華東區供應商對帳與付款排程總表</div></div>
-  : k === 'row' ? <div className={'flex min-w-0 items-center gap-2 ' + (size ? 'max-w-[180px]' : '')}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
+  : k === 'row' ? <div className={'flex min-w-0 items-center gap-2 ' + (size === '撐開' ? 'flex-1' : size ? 'max-w-[180px]' : '')}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'button' ? <Button className="shrink-0">建立議題</Button> : k === 'input' ? <Input mode={mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select width="hug" size={size} mode={mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
   : k === 'people' ? <PeoplePicker multiple width="hug" mode={mode} loading={loading} className={className} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" /> : <Combobox width="hug" size={size} mode={mode} className={className} options={MIXED} value={v.map((n: number) => 'o' + n)} onChange={() => {}} aria-label="標籤" />
 w.__mix = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="mix">{cells.map((c, i) => <React.Fragment key={i}>{box({ width: c.width, minHeight: 40 /* 比最大的欄位高:欄位換尺寸時整排不變高,不會順便叫醒 */, display: 'flex', flexDirection: c.column ? 'column' : 'row', alignItems: c.column ? 'stretch' : 'center', gap: 8 }, <>{c.f.map(([k, v, mode = c.mode, ...more]: any, j: number) => <React.Fragment key={j}>{Mixed([k, v, mode, ...more])}</React.Fragment>)}</>)}</React.Fragment>)}</div></TooltipProvider>)) }
@@ -1091,19 +1091,22 @@ const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', 
       ['兩小排各寫了最大寬,縮窄', ...Array(2).fill([['row', [['tags', [1, 3, 5, 2, 6]]], undefined, false, '最寬 180'], ['row', [['tags', [0, 4, 7]]], undefined, false, '最寬 180']]), { was: 8 }],
       ['一小排標籤、一小排下拉,縮窄', ...Array(2).fill([['row', [['tags', [1, 3, 5, 2, 6]]]], ['row', [['select', 4]]]]), { least: 100, was: 8 }],
       ['兩小排各一個,拉寬', ...Array(2).fill([['row', [['people', 5]]], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { was: 200 }],
+      ['左邊一小排撐開、裝著標題與多人,右邊一小排標籤,拉寬', ...Array(2).fill([['row', [['title'], ['people', 8]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { least: 280, was: 160 }],
+      ['直排變成橫排之後才拉寬,兩小排各一個', ...Array(2).fill([['title'], ['row', [['people', 8]]], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { least: 400, was: 240, turned: true }],
+      ['左邊一小排撐開、只有多人 8→1,右邊一小排標籤', [['row', [['people', 8]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]], [['row', [['people', 1]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]], { least: 120 }],
       ['輸入框 + 多人 2→5 + 多人', [['input'], ['people', 2], ['people', 1]], [['input'], ['people', 5], ['people', 1]]],
       ['下拉換尺寸 + 標籤', [['select', 3, undefined, undefined, 'sm'], ['tags', [1, 2]]], [['select', 3, undefined, undefined, 'lg'], ['tags', [1, 2]]]],
       ['一個標籤換尺寸 + 標籤', [['tags', [4], undefined, undefined, 'sm'], ['tags', [1, 2]]], [['tags', [4], undefined, undefined, 'lg'], ['tags', [1, 2]]]],
       ['三個標籤欄位', [['tags', [7, 0, 1, 3, 2]], ['tags', [0, 1, 2, 3]], ['tags', [1, 4, 7, 3, 0]]], [['tags', [7, 0, 1, 3, 2]], ['tags', [0, 1, 2, 3]], ['tags', [0, 1, 2]]]],
     ]
-    const list = changes.flatMap(([what, from, to, { least = 200, same = to, was } = {}]) => ['edit', 'disabled'].flatMap((mode, k) => Array.from({ length: 21 }, (_, i) => ({ what, from, to, same, was, mode, width: least + i * 16 + k * 8 })))), got = [], want = []
+    const list = changes.flatMap(([what, from, to, { least = 200, same = to, was, turned } = {}]) => ['edit', 'disabled'].flatMap((mode, k) => Array.from({ length: 21 }, (_, i) => ({ what, from, to, same, was, turned, mode, width: least + i * 16 + k * 8 })))), got = [], want = []
     // 剛打開的那幾格不該有「ResizeObserver 沒送完」的頁面錯誤(0.1.0-beta.167 沒有)
     let opening = false, unsent = 0; const count = (e) => { if (opening && /ResizeObserver loop/.test(e.message)) unsent++ }, open = async (f) => { opening = true; window.__mix(f, true); await settle(); opening = false }
     window.addEventListener('error', count)
     // 一批 60 排:一頁放太多排,每個欄位量寬都逼整頁重排
     for (let i = 0; i < list.length; i += 60) {
-      const at = (key) => list.slice(i, i + 60).map((c) => ({ ...c, f: c[key], width: key !== 'from' || !c.was ? c.width : c.was < 100 ? c.width + c.was : c.was })) // `was` = 原本多寬(小於 100 = 比現在寬多少)
-      await open(at('from')); window.__mix(at('to'), false); await settle(); got.push(...read())
+      const at = (key, column) => list.slice(i, i + 60).map((c) => ({ ...c, f: c[key], column: column && c.turned, width: key !== 'from' || !c.was ? c.width : c.was < 100 ? c.width + c.was : c.was })) // `was` = 原本多寬(小於 100 = 比現在寬多少)
+      await open(at('from', true)); if (list.slice(i, i + 60).some((c) => c.turned)) { window.__mix(at('from'), false); await settle() } window.__mix(at('to'), false); await settle(); got.push(...read())
       await open(at('same')); want.push(...read())
     }
     const bad = list.flatMap((c, i) => [got[i].look !== want[i].look && `改過來 ${got[i].look},一開始就這樣是 ${want[i].look}`, Math.max(got[i].past, want[i].past) > 1 && `那一排凸出 ${Math.max(got[i].past, want[i].past).toFixed(1)}px`].filter(Boolean).map((why) => `${c.what} ${c.mode} ${c.width}px:${why}`))
@@ -1769,7 +1772,7 @@ const SOURCE_MUTANTS = [
   { id: 'beside-padding-ignored', group: 'later', what: '旁邊的東西當成縮得到 0,沒留它自己的內距與框:那一排凸出(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /Math\.max\(ownPx\(el\), parseFloat/, 'Math.max(0, parseFloat') },
   { id: 'inner-rows-not-woken', group: 'later', what: '只叫醒同一小排的,另一小排裡的不知道(修前)', file: HUG_ROOM, red: ['mixed-later'],
-    apply: (s) => replaceOnce(s, /fieldsIn\(rowsAround\(frame\)\[0\]\)\)/, 'frame.parentElement?.children ?? [])') },
+    apply: (s) => replaceOnce(s, /of hugsIn\(top\)\) if/, 'of ([...(frame.parentElement?.children ?? [])] as HTMLElement[])) if') },
   { id: 'hidden-counted', group: 'later', what: '藏起來的欄位還替它留寬', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, / && inFlow\(el\.parentElement!\)\.includes\(el\)/, '') },
   { id: 'want-clamped', group: 'later', what: '要多寬被當時那一排夾住:拉寬時旁邊拿到舊的數字,那一排凸出(修前)', file: HUG_ROOM, red: ['mixed-later'],
@@ -1780,6 +1783,12 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\[\.\.\.rows\.reverse\(\), top\]\n/, '[top]\n') },
   { id: 'layout-unread', group: 'later', what: '重算完沒有排版:瀏覽器拿舊的寬通知下一個,多出一則「沒送完」的頁面錯誤(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /\n    room\(\) \/\/ .*\n/, '\n') },
+  { id: 'turned-unheard', group: 'later', what: '掛上時外面還是直排,變成橫排之後沒有改看外面那一排:拉寬放不回來(修前)', file: HUG_ROOM, red: ['mixed-later'],
+    apply: (s) => replaceOnce(s, /if \(row === top && deep === across\) return/, 'if (top) return') },
+  { id: 'apart-not-woken', group: 'later', what: '自己分寬的那一小排登記了,外面那一排的欄位不知道(修前)', file: HUG_ROOM, red: ['mixed-later'],
+    apply: (s) => replaceOnce(s, /while \(top && inRow\(top\.parentElement\)\)/, 'while (!frame)') },
+  { id: 'apart-as-drawn', group: 'later', what: '旁邊那一小排自己分寬,讀它現在畫成多寬當下限:拖寬後跟重新打開不同(修前)', file: HUG_ROOM, red: ['mixed-later'],
+    apply: (s) => replaceOnce(s, /inRow\(el\) && fieldsIn\(el\)\[0\]/, 'fieldsIn()[0]') },
   { id: 'leftover-lost', group: 'hug', what: '並排時放不下整步就把剩的寬丟掉,名字截短、旁邊空著', file: HUG_ROOM, red: ['hug-few'],
     apply: (s) => replaceOnce(s, /\n  give\(next, rest\)\n/, '\n') },
   { id: 'spare-not-counted', group: 'nest', what: '算放得下幾個時,沒算進擠的時候用得掉的空隙:明明放得下卻少露一個', file: HUG_ROOM, red: ['mixed-leftover'],
@@ -1803,7 +1812,7 @@ const SOURCE_MUTANTS = [
   { id: 'tags-claim-kept', group: 'tags', what: '清空之後登記沒清掉,旁邊的還替它留寬', file: HUG_ROOM, red: ['tags-tight-row'],
     apply: (s) => replaceOnce(s, /if \(!claims\.delete\(frame\)\)/, 'if (!claims.has(frame))') },
   { id: 'row-not-woken', group: 'hug', what: '旁邊那個要的寬變了,沒有叫醒這一個重算:兩個的寬對不起來', file: HUG_ROOM, red: ['hug-few'],
-    apply: (s) => replaceOnce(s, /if \(self \|\| el !== frame\) refits/, 'if (el === null) refits') },
+    apply: (s) => replaceOnce(s, /\(self \|\| el !== frame\)\) refits/, '!el) refits') },
   { id: 'tags-one-each', group: 'tags', what: '一欄多露幾個、另一欄整個空著(修前):先給差最少的,不管誰還沒露', file: HUG_ROOM, red: ['tags-pair-tight'],
     apply: (s) => replaceOnce(s, /\(!even && px\[2\] && widths\[i\] === px\[0\] \? 0 : 1e4\) \+ /, '') },
   { id: 'tags-pair-not-lent', group: 'tags', what: '還沒露標籤的欄位,空隙不借給旁邊那個(修前)', file: HUG_ROOM, red: ['tags-pair-tight'],
