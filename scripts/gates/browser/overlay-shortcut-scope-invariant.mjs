@@ -182,23 +182,35 @@ async function viewerReady(page) {
   throw new InstrumentError('檢視器的縮放一直沒有停')
 }
 const viewerPress = async (page, ...keys) => { for (const k of keys) { await page.keyboard.press(k); await viewerReady(page) } return viewerReady(page) }
-/** 指標移到圖中央,回傳「送帶 ctrlKey 的捲動、但鍵盤沒按 Ctrl」:瀏覽器把觸控板捏合送成這樣(真的觸控板量不到) */
+/** 把頁面的時鐘放慢 10 倍(計時器與動畫讀的時間一起),`__realClock()` 還原:要落在 200 毫秒動畫半路的事,不靠機器夠快 */
+const SLOW_CLOCK = () => {
+  const { getTime } = Date.prototype, { setTimeout: later } = window, t0 = Date.now()
+  Date.prototype.getTime = function () { return t0 + (getTime.call(this) - t0) / 10 }
+  window.setTimeout = (fn, ms = 0, ...args) => later(fn, ms * 10, ...args)
+  window.__realClock = () => { Date.prototype.getTime = getTime; window.setTimeout = later; delete window.__realClock }
+}
+/**
+ * 指標移到圖中央,回傳「送帶 ctrlKey 的捲動、但鍵盤沒按 Ctrl」:瀏覽器把觸控板捏合送成這樣(真的觸控板量不到)。
+ * 每送一下等畫面停:不等的話,機器慢時下一下會追上還沒畫完的上一下,變成「頁面忙」那一種(由 viewer-pinch-busy 自己排死先後去量),對照組會多紅。
+ */
 const ctrlWheel = async (page) => {
   const pane = await page.locator('.react-transform-wrapper').first().boundingBox()
   const at = { x: pane.x + pane.width / 2, y: pane.y + pane.height / 2 }
   await page.mouse.move(at.x, at.y)
   const cdp = await page.context().newCDPSession(page)
-  return async (deltaY, times) => { for (let i = 0; i < times; i++) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY, modifiers: 2 }) }
+  return async (deltaY, times) => { for (let i = 0; i < times; i++) { await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY, modifiers: 2 }); await untilSettled(page) } }
 }
 /**
  * 在頁面裡連捏(合成事件,游標在檢視區由左算起 at 的位置;跟畫面更新的先後要排死,從外面送、或放慢 CPU 去撞都不一定撞得到)。
  * afterPaint:下一下落在「這次畫好了、React 的 effect 還沒跑」中間 = 頁面忙時的捏合;不給就全部擠在同一格。
  *   先後由這裡排死:檔名每讀一次空轉 3 毫秒,每次畫都超過 React 排程器一輪的 5 毫秒,effect 一定留到下一則訊息才跑;捏合一則訊息一下,就排在兩者中間。
  *   不能等工具列的數字變才捏:那個數字是輸入框自己的 effect 抄上去的,變的時候這一次的 effect 早就跑完了(等它的寫法 20 次只抓到 4 次)。
- * thenKey:捏完同一刻按這個鍵。
+ * thenKey:捏完同一刻按這個鍵,並把頁面的時鐘放慢 10 倍到套件「滾輪停下 100 毫秒後的對齊」響過為止:機器再忙,它也一定落在 200 毫秒的置中動畫半路
+ *   (不放慢時,慢機器還沒開始置中它就響了,弄壞也不紅)。
  * 回傳捏完的狀態;left = 工具列不再更新、沒捏完的下數。
  */
 async function pinchInPage(page, deltas, { afterPaint = false, at = 0.5, thenKey } = {}) {
+  if (thenKey) await page.evaluate(SLOW_CLOCK)
   const left = await page.evaluate(async ({ deltas, afterPaint, at, thenKey }) => {
     const pane = document.querySelector('.react-transform-wrapper'), r = pane.getBoundingClientRect()
     const point = { clientX: r.left + r.width * at, clientY: r.top + r.height / 2 }
@@ -211,18 +223,27 @@ async function pinchInPage(page, deltas, { afterPaint = false, at = 0.5, thenKey
       turn.port1.onmessage = () => { if (deltas.length) { pinch(); turn.port2.postMessage(0) } else { window.__slowRead = 0; done() } }
       turn.port2.postMessage(0)
     })
-    if (thenKey) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: thenKey, bubbles: true, cancelable: true }))
+    if (thenKey) {
+      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: thenKey, bubbles: true, cancelable: true }))
+      await new Promise((done) => window.setTimeout(done, 120)) // 固定等待:等套件 100 毫秒的那一下響過(兩者走同一個放慢的時鐘)
+    }
+    window.__realClock?.()
     return deltas.length
   }, { deltas, afterPaint, at, thenKey })
   return { ...await viewerReady(page), left }
 }
-/** 按一個鍵,等圖開始動就回來(置中動畫還在走) */
+/**
+ * 按一個鍵,等圖動了一段就回來(置中動畫還在走)。頁面的時鐘一直放慢著,下一個動作不管機器多忙都落在動畫半路;
+ * 那個動作做完要叫 `__realClock()` 還原。
+ */
 const pressUntilMoving = async (page, key) => {
+  await page.evaluate(SLOW_CLOCK)
   const moved = await page.evaluate(async (key) => {
     const img = document.querySelector('.react-transform-wrapper img'), width = () => img.getBoundingClientRect().width, start = width()
     ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-    for (let i = 0; i < 300 && width() === start; i++) await new Promise(requestAnimationFrame)
-    return width() !== start
+    const far = () => Math.abs(width() / start - 1) > 0.04
+    for (let i = 0; i < 300 && !far(); i++) await new Promise(requestAnimationFrame)
+    return far()
   }, key)
   if (!moved) throw new InstrumentError(`按 ${key} 之後置中動畫沒有開始`)
 }
@@ -474,8 +495,12 @@ const MEDIA_ROWS = [
     const a = await viewerReady(page)
     await viewerPress(page, '+', '+', '+')
     await pressUntilMoving(page, 'f')
-    await page.evaluate(() => {
-      document.querySelector('.react-transform-wrapper img').dispatchEvent(new WheelEvent('wheel', { deltaX: 24, deltaY: 0, bubbles: true, cancelable: true }))
+    await page.evaluate(async () => {
+      const img = document.querySelector('.react-transform-wrapper img'), width = () => img.getBoundingClientRect().width, from = width()
+      img.dispatchEvent(new WheelEvent('wheel', { deltaX: 24, deltaY: 0, bubbles: true, cancelable: true }))
+      // 動畫再走一段才還原時鐘:馬上還原會一格跳到底,「剩下的動畫被當成使用者縮放」就沒有機會發生
+      for (let i = 0; i < 300 && Math.abs(width() / from - 1) < 0.04; i++) await new Promise(requestAnimationFrame)
+      window.__realClock()
     })
     const fit = await viewerReady(page)
     await page.setViewportSize({ width: 760, height: 620 })
