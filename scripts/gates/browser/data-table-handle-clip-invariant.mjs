@@ -30,8 +30,15 @@
  *   P6  把手掛進 DOM 那一刻多花 20ms,再於同一個工作結束時送出捲動事件 → 沒有把手。React 的排程器一個工作做滿 5ms 才讓出
  *       (react-dom 帶的 scheduler,frameYieldMs = 5):沒滿,useEffect 緊接著跑完、看不到空檔;滿了就留到下一個工作,捲動便先到。
  *       固定讓它做滿,快慢機器都是同一個順序
+ *       兩個底層條件:0.1.0-beta.167 的 Radix(tooltip 1.4.x)每次掛上都多排一次同步重畫,React 順手把 useEffect 一起跑完,這個空檔被蓋住;
+ *       1.5.x 不再多畫才露出來。所以裝的要是鎖檔的版本 —— 裝到舊版 Radix,修前建置也會綠
  *   P6b 指標再動 → 把手回來、中心 = 列中心(證明 P6 不是把手從沒出現過)。修前建置 P6 必紅
- * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 必須紅(儀器先證明會紅)。
+ *   P7  滑到甲列(把手排了、還沒畫)→ 捲動 → 滑到乙列 → 指標再動 → 只有乙列一顆把手。補「收起來」時若看的是「已經畫上去沒有」,
+ *       甲列會被略過,它的把手隨後畫出來就再也沒人收(平常速度連續移動、捲動,16 次約 2 次;0.1.0-beta.167 就有)。
+ *       整串在同一個工作裡送完,React 一定還沒畫,快慢機器同一個順序。修前建置 P7 必紅
+ *   P8  滑鼠停在把手上捲表格 → 再移到別列 → 只有那一列一顆把手。把手收起 = 滑鼠離開把手 → 重設監聽時若把排著的補量丟掉,
+ *       舊把手就再也沒人收(平常速度 24 次 9 次;0.1.0-beta.167 停在把手上捲不動表格,碰不到)。修前建置 P8 必紅
+ * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 必須紅(儀器先證明會紅)。
  *   node scripts/gates/browser/data-table-handle-clip-invariant.mjs [--static=<dir>] [--selftest]
  *
  * 開 story(2026-09-25 起)走 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):Storybook 回報渲染完成(含 play)
@@ -192,12 +199,14 @@ try {
   await handleOnRowAt('P5 DS Dialog 裡的表格(size="sm"、跟內容長)', 'design-system-components-datatable-展示--row-drag-in-dialog', `[role="dialog"] ${ROW_READY}`, null)
 
   // ── P6 把手剛出現就捲動 ──
-  // 重開 story:要量的是「第一次畫出把手」那一刻,前面滑過的列早就聽著了
-  await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
+  // 重開 story:要量的是「第一次畫出把手」那一刻,前面滑過的列早就聽著了(P7 同)。
+  // 滑鼠先移開:停在列的位置上重開,畫面一出來那一列就被滑到、先畫了一顆
+  const reopen = async () => { await page.mouse.move(1, 1); await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
     waitFor: ROW_READY,
     beforeSettle: async (p) => { if (SELFTEST) await p.addStyleTag({ content: '[data-row-drag-handle]{opacity:1!important;pointer-events:auto!important}' }) },
     settleFrames: 10, notFound: server.notFound,
-  })
+  }) }
+  await reopen()
   await page.evaluate((sel) => {
     window.__shownAtScroll = []
     const handleIn = (n) => n?.nodeType !== 1 ? null : n.matches(sel) ? n : n.querySelector(sel)
@@ -220,7 +229,6 @@ try {
   }, handleSel)
   g = await geometry()
   const r6 = fullyVisibleRow(g, 1)
-  await page.mouse.move(1, 1)
   await page.mouse.move(r6.x, r6.cy); await untilSettled(page)
   hs = await painted()
   const shownAtScroll = await page.evaluate(() => window.__shownAtScroll)
@@ -230,6 +238,43 @@ try {
   await page.mouse.move(r6.x + 2, r6.cy); await untilSettled(page)
   hs = await painted()
   check('P6b 指標再動 → 把手回來、中心 = 該列中心', SELFTEST ? hs.some((h) => Math.abs(h.cy - r6.cy) <= 1) : hs.length === 1 && hs[0].opacity === 1 && Math.abs(hs[0].cy - r6.cy) <= 1, JSON.stringify({ hs, row: r6.cy }))
+
+  // ── P7 把手排了還沒畫,就捲動並換到別列 ──
+  await reopen()
+  g = await geometry()
+  const [from, to] = [fullyVisibleRow(g, 1), fullyVisibleRow(g, 3)]
+  const drawnAtRelease = await page.evaluate(async ({ sel, from, to }) => {
+    // 每步之後讓一次微任務:列的 hover 標記由 MutationObserver 讀,跟真的滑過去一樣
+    const hover = async (p) => { document.elementFromPoint(p.x, p.cy).dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: p.x, clientY: p.cy })); await null }
+    await hover(from)
+    document.querySelector('[data-datatable-hscroll]').dispatchEvent(new Event('scroll'))
+    await hover(to)
+    const drawn = document.querySelectorAll(sel).length
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: to.x + 2, clientY: to.cy }))
+    return drawn
+  }, { sel: handleSel, from, to })
+  await untilSettled(page)
+  hs = await painted()
+  if (drawnAtRelease !== 0) check('P7:儀器', false, `INSTRUMENT-FAIL 指標再動之前已經畫出 ${drawnAtRelease} 顆把手(應為 0;不然量到的不是「排了還沒畫」)`)
+  expect('P7 把手還沒畫就捲動並換列 → 只有新的那一列有把手', hs.length === 1 && Math.abs(hs[0].cy - to.cy) <= 1, true, JSON.stringify({ hs, to: to.cy, from: from.cy }))
+
+  // ── P8 滑鼠停在把手上捲表格,再移到別列 ──
+  await reopen()
+  g = await geometry()
+  const r8 = fullyVisibleRow(g, 3)
+  await page.mouse.move(r8.x, r8.cy); await untilSettled(page)
+  const [grip] = (await painted()).filter((h) => Math.abs(h.cy - r8.cy) <= 1)
+  await page.mouse.move(grip.cx + 4, grip.cy); await untilSettled(page)
+  const onGrip = await page.evaluate((sel) => !!document.querySelector(`${sel}:hover`), handleSel)
+  const before8 = (await sc()).top
+  await page.mouse.wheel(0, 45); await untilSettled(page)
+  const scrolled8 = (await sc()).top - before8
+  g = await geometry()
+  const next8 = fullyVisibleRow(g, 5)
+  await page.mouse.move(next8.x, next8.cy); await untilSettled(page)
+  hs = await painted()
+  if (!onGrip || scrolled8 <= 0) check('P8:儀器', false, `INSTRUMENT-FAIL 滑鼠在把手上 = ${onGrip}、表格捲了 ${scrolled8}px(兩件都要成立)`)
+  expect('P8 滑鼠停在把手上捲表格、再移到別列 → 只有那一列有把手', hs.length === 1 && Math.abs(hs[0].cy - next8.cy) <= 1, true, JSON.stringify({ hs, next: next8.cy }))
 
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) { printNotFound(); throw error }
@@ -245,5 +290,5 @@ if (instrumentFailure) {
   process.exit(1)
 }
 if (fail) printNotFound()
-console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
+console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 / P7 / P8 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
 process.exit(fail ? 1 : 0)

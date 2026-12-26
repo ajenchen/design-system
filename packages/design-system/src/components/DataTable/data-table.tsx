@@ -1815,10 +1815,6 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   const [portalTarget, setPortalTarget] = React.useState<HTMLElement | null>(null)
   // fits = 24px 把手整顆落在所屬 body 面板的可視帶(client box,不含水平捲軸)內;放不下就不顯示(見 update())
   const [pos, setPos] = React.useState<{ top: number; left: number; rowHovered: boolean; fits: boolean } | null>(null)
-  /** 這個實例現在有沒有畫出把手。延後佇列要用它判「這一筆補量能不能省」——
-   *  有畫出來的那顆即使已經不是 hover 中的列,也必須補量,否則它會停在舊位置不消失(裁切閘 P1b/P3 抓到)。 */
-  const hasPosRef = React.useRef(false)
-  hasPosRef.current = pos != null
   // Portal 逃逸 row DOM → cursor 移到 button 上時 row mouseleave → button hide → cycle flicker(2026-05-05)。
   // Fix:button 自帶 hover state,visibility = rowHovered || buttonHovered || isDragging。
   const [buttonHovered, setButtonHovered] = React.useState(false)
@@ -1897,11 +1893,13 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
     // Portal target = 表格的浮層宿主(DataTableOverlayHostCtx;跟 table outer 同一個 parent、排在外框之前 → 同樣的 CSS variable / theme scope
     // 與同一個 fixed 定位基準;沒有宿主時退回 table outer 的 parent)。不 portal 到 document.body — body 沒 theme tokens 會使 Button tertiary 變透明
     const tableEl = rowEl.closest<HTMLElement>('[data-data-table-outer]')
+    // 要量的列 = 正被滑到的,或排過把手的(還沒畫上去的也算,所以看 positionRef 不看 pos)。後者不再被滑到也要量一次,不然沒有人叫它的把手收起來
+    const needsUpdate = () => rowEl.hasAttribute('data-hovered') || positionRef.current !== null
     const update = () => {
       if (!tableEl) return
       // 閂上(= 把手隱藏中)且不是正在拖曳:整段量測延後到閂鎖放開,理由見 `rowDragScrollLatch.deferred`。
       if (rowDragScrollLatch.active && !ctxDragging) {
-        rowDragScrollLatch.deferred.set(update, () => rowEl.isConnected && (rowEl.hasAttribute('data-hovered') || hasPosRef.current))
+        rowDragScrollLatch.deferred.set(update, () => rowEl.isConnected && needsUpdate())
         return
       }
       setPortalTarget(overlayHost ?? tableEl.parentElement)
@@ -1937,7 +1935,8 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
     }
     updateRef.current = update
 
-    if (rowEl.hasAttribute('data-hovered') || buttonHovered || ctxDragging) update()
+    // 重跑(例:捲動把滑鼠底下的把手收掉 → buttonHovered 變)時,上一輪排著的補量已被清理丟掉,在這裡重排
+    if (needsUpdate() || ctxDragging) update()
 
     // Observe row data-hovered changes(cross-region hover delegation 設置 dataset.hovered)
     const observer = new MutationObserver(update)
