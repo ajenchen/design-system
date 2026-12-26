@@ -11,6 +11,7 @@
  * @gate-contract
  *   原始碼段(2026-12-22;`--source` 只跑這段):系統設「減少動態」時,分頁溢出箭頭翻頁與時間欄把選到的那格捲到中間都直接到位;
  *         一般設定照樣平順地捲(對照)。--selftest 把兩處各自還原成一律 smooth,必須剛好紅那一列。
+ *         哪幾項放不下(同一段,`useOverflowIndices`,BL-1315):後來才加或拿掉的項目、沒登記的鄰居(同一排、外面一層)變寬,都當場跟上。
  *         側欄群組標題(同一段):長的截成一行、滑過出全文,短的不出;可收合與不可收合同一種。
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
  *         horizontal-overflow.spec.md「選到就露出來」對齊 B(user 2026-11-11「都先B」):四種輸入
@@ -1518,14 +1519,37 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
 import { Star } from 'lucide-react'
+import { useOverflowIndices } from '@/design-system/hooks/use-overflow-items'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 
+const w = window as any
 const NAMES = ['總覽', '需求單', '排程', '附件', '簽核紀錄', '留言', '相關工單', '變更歷程', '通知設定', '權限', '匯出', '封存']
 function Time() {
   const [value, setValue] = React.useState({ hours: 3, minutes: 0, seconds: 0 })
   return <div style={{ height: 163, display: 'flex' }}><TimeColumns value={value} onChange={setValue} /></div>
 }
+// 每項 80、可視 300:三項放得下,第四項起放不下。每一層的寬高都寫死:跟著內容變寬的話,量到的是它的尺寸變了,不是「多了幾項」「鄰居變寬」
+function Indices({ start }: { start: number }) {
+  const [names, setNames] = React.useState(NAMES.slice(0, start))
+  const { containerRef, registerItem, overflowIndices } = useOverflowIndices<HTMLDivElement>()
+  w.__setCount = (n: number) => setNames(NAMES.slice(0, n))
+  const row = { display: 'flex', flex: 'none', width: 300, height: 24 } as const
+  return <div>
+    <div ref={containerRef} style={{ width: 300, height: 40, overflowX: 'auto', position: 'relative' }}>
+      <div style={row}>
+        <span data-outer="" style={{ flex: 'none' }} />
+        <div style={row}>
+          <span data-inner="" style={{ flex: 'none' }} />
+          {names.map((n, i) => <span key={n} ref={registerItem(i)} style={{ flex: 'none', width: 80 }}>{n}</span>)}
+        </div>
+      </div>
+    </div>
+    <output data-hidden-items="">{overflowIndices.join(',')}</output>
+  </div>
+}
 const CASES: Record<string, () => React.ReactNode> = {
+  indices: () => <Indices start={3} />,
+  'indices-empty': () => <Indices start={0} />,
   tabs: () => <div style={{ width: 320 }}><Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="scroll">{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>,
   time: () => <Time />,
   // 群組標題:可收合 / 不可收合各一個長的、各一個短的
@@ -1536,7 +1560,6 @@ const CASES: Record<string, () => React.ReactNode> = {
     <SidebarGroup><SidebarGroupLabel data-label="rich"><Star data-rich-icon="" size={16} aria-hidden /><span data-rich-text="">收藏</span><span data-rich-end="" className="ml-auto">12</span></SidebarGroupLabel><SidebarGroupContent>內容</SidebarGroupContent></SidebarGroup>
   </SidebarContent></Sidebar></SidebarProvider>,
 }
-const w = window as any
 const root = createRoot(document.getElementById('root')!)
 w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{CASES[id]()}</div></TooltipProvider>) }
 root.render(<p data-harness-ready="">ready</p>)
@@ -1552,7 +1575,20 @@ const markScroller = async (page, inner, axis) => {
   }, [inner, axis === 'x'])
   if (!found) throw new InstrumentError(`找不到 ${inner} 的捲動容器`)
 }
+// 放不下的是哪幾項(BL-1315):項目後來才加、拿掉,或鄰居變寬把它們推走,都要當場跟上
+const indicesRow = (id, what, act, want, show = 'indices') => ({ id, group: 'indices', show, what: `哪幾項放不下:${what}`, run: async ({ page }) => {
+  const read = () => page.locator('[data-hidden-items]').textContent()
+  const settle = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))))
+  await settle()
+  const got = [await read()]
+  for (const step of act) { await page.evaluate(step); await settle(); got.push(await read()) }
+  return [JSON.stringify(got) === JSON.stringify(want), `${got.map((v) => v || '無').join(' → ')}(應為 ${want.map((v) => v || '無').join(' → ')})`]
+} })
 const MOTION_ROWS = [
+  indicesRow('indices-added', '後來加兩項、再拿掉', ['__setCount(5)', '__setCount(3)'], ['', '3,4', '']),
+  indicesRow('indices-from-empty', '一開始是空的,資料到了才有五項', ['__setCount(5)'], ['', '3,4'], 'indices-empty'),
+  indicesRow('indices-inner', '同一排沒登記的鄰居變寬、再變回來', ["document.querySelector('[data-inner]').style.width = '120px'", "document.querySelector('[data-inner]').style.width = '0'"], ['', '2', '']),
+  indicesRow('indices-outer', '外面一層的鄰居變寬、再變回來', ["document.querySelector('[data-outer]').style.width = '120px'", "document.querySelector('[data-outer]').style.width = '0'"], ['', '2', '']),
   ...motionRows({ id: 'arrow-motion', group: 'motion', show: 'tabs', what: '分頁的溢出箭頭翻頁', move: async ({ page }) => {
     await markScroller(page, '[role="tab"]', 'x')
     return traceMove(page, '[data-traced]', 'scrollLeft', () => page.click('button[aria-label="向右捲動"]'))
@@ -1584,7 +1620,11 @@ const MOTION_ROWS = [
   } },
 ]
 const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "一律 smooth(不看減少動態)", file, red: [red], apply: (s) => replaceOnce(s, re, to) })
+const INDICES_FILE = 'hooks/use-overflow-items.ts'
 const MOTION_MUTANTS = [
+  { id: 'indices-no-late-items', group: 'indices', what: '掛上之後不再跟上加進來、拿掉的項目', file: INDICES_FILE, red: ['indices-from-empty'], apply: (s) => replaceOnce(s, /new MutationObserver\(\(\) => \{ watch\(\); compute\(\) \}\)/, 'new MutationObserver(() => {})') },
+  { id: 'indices-container-only', group: 'indices', what: '只看容器那一層', file: INDICES_FILE, red: ['indices-added', 'indices-from-empty', 'indices-inner', 'indices-outer'], apply: (s) => replaceOnce(replaceOnce(s, /(for \(let row = el\.parentElement; row) && !rows/, '$1 && !row && !rows'), /new MutationObserver\(\(\) => \{ watch\(\); compute\(\) \}\)/, 'new MutationObserver(() => {})') },
+  { id: 'indices-one-level', group: 'indices', what: '只看 item 自己那一排,不看外面一層', file: INDICES_FILE, red: ['indices-outer'], apply: (s) => replaceOnce(s, /; row = row\.parentElement\) rows\.add\(row\)/, '; row = null) rows.add(row)') },
   alwaysSmooth('patterns/horizontal-overflow/horizontal-overflow.tsx', 'arrow-ignores-motion', 'arrow-motion', /(SCROLL_PAGE_RATIO \* \(direction === 'left' \? -1 : 1\),\s*behavior: )smoothUnlessReduced\(\)/, "$1'smooth'"),
   alwaysSmooth('components/TimePicker/time-columns.tsx', 'time-ignores-motion', 'time-motion', /\? 'auto' : smoothUnlessReduced\(\)/, "? 'auto' : 'smooth'"),
   { id: 'label-plain-wraps', group: 'label', what: '修前:可收合的只截斷沒有提示、不可收合的換行', file: 'components/Sidebar/sidebar.tsx', red: ['label-collapsible', 'label-plain'],

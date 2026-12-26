@@ -161,7 +161,8 @@ export interface UseOverflowIndicesResult<C extends HTMLElement> {
  *   - 靜態 overflow (只算原始佈局) 會造成 scroll 後無法回到前面的 items。
  *
  * ── 觸發重算 ──
- *   - ResizeObserver: 容器寬度變化 / item 尺寸變化
+ *   - 尺寸變化: 容器、item、會推走它們的鄰居(沒登記的也算)
+ *   - 增減: item 或鄰居加進來、拿掉、換順序
  *   - scroll event: scroll 位置變化
  *
  * ── 前提 ──
@@ -249,15 +250,26 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
     }
 
     compute()
-    const ro = new ResizeObserver(compute)
-    ro.observe(container)
-    // 也觀察每個 item 的尺寸變化（字體載入、label 更新等）
-    itemRefsMap.current.forEach((el) => ro.observe(el))
+    // 看容器,以及從 item 往外到容器的每一層:鄰居變寬會把 item 推走,item 自己的寬不變(BL-1315)
+    const stops = new Map<Element, () => void>()
+    const watch = () => {
+      const rows = new Set<Element>([container])
+      itemRefsMap.current.forEach((el) => {
+        for (let row = el.parentElement; row && !rows.has(row); row = row.parentElement) rows.add(row)
+      })
+      for (const [row, stop] of stops) if (!rows.has(row)) { stop(); stops.delete(row) }
+      for (const row of rows) if (!stops.has(row)) stops.set(row, watchChildSizes(row, compute))
+    }
+    watch()
+    // 之後才加進來或拿掉的:跟上要看的那幾層,當場重算
+    const mo = new MutationObserver(() => { watch(); compute() })
+    mo.observe(container, { childList: true, subtree: true })
     // Scroll event: overflow 集合隨 scroll 位置變化
     container.addEventListener('scroll', compute, { passive: true })
 
     return () => {
-      ro.disconnect()
+      stops.forEach((stop) => stop())
+      mo.disconnect()
       container.removeEventListener('scroll', compute)
     }
   }, [reserveTriggerWidth])
