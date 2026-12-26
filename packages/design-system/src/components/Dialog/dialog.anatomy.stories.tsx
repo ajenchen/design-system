@@ -138,6 +138,7 @@ export const StateBehavior: Story = {
               <tr><Td>右上角 ×(DialogHeader)</Td><Td>永遠可用</Td></tr>
               <tr><Td>Esc</Td><Td>每次關閉一層。改過的表單欄位先還原成原本的內容，再按一次才關閉對話框。</Td></tr>
               <tr><Td>點遮罩</Td><Td>關閉 = 返回</Td></tr>
+              <tr><Td>表單改過還沒儲存</Td><Td>以上三種關法都先問要不要放棄修改。按「取消」，或只有一個短欄位時，直接關閉。由產品接上，見<StoryLink kind="Design System/Components/Dialog/展示" name="表單">建立專案</StoryLink>。</Td></tr>
               <tr><Td>程式關閉</Td><Td mono>setOpen(false)</Td></tr>
             </tbody>
           </DocTable>

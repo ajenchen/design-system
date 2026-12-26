@@ -19,6 +19,7 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Empty } from '@/design-system/components/Empty/empty'
 import { FolderGit2, History } from 'lucide-react'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 const meta: Meta = {
   title: 'Design System/Components/Sheet/展示',
@@ -37,6 +38,7 @@ type Story = StoryObj
  */
 function EditUserSheet() {
   const [open, setOpen] = useState(false)
+  const [discardOpen, setDiscardOpen] = useState(false)
   // 標題 = 存下的顯示名稱(2026-10-20 前寫死「Ada Chen」:改名存檔後再打開,欄位是新名字、標題還是舊名字;獨立驗證 OV-V04)
   const [savedName, setSavedName] = useState('Ada Chen')
   // 進階權限也是表單值(勾選改過也算改過,才能存):Checkbox 走 setFieldValue 自接(checkbox.spec.md「表單驗證接線」)
@@ -62,6 +64,7 @@ function EditUserSheet() {
   })
   const handleOpenChange = (next: boolean) => {
     if (next) form.reset()
+    else if (form.isDirty) return setDiscardOpen(true) // 還沒存就關 → 先問(dialog.spec.md「還沒存就關」)
     setOpen(next)
   }
   return (
@@ -104,11 +107,12 @@ function EditUserSheet() {
           </Field>
         </SheetBody>
         <SheetFooter>
-          <SheetClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </SheetClose>
+          <Button variant="tertiary" onClick={() => setOpen(false)}>取消</Button>
           <Button variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled} onClick={() => void form.handleSubmit()}>儲存變更</Button>
         </SheetFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => setOpen(false)}>
+          「{savedName}」的修改還沒儲存,關閉會遺失這些修改。
+        </DiscardChangesDialog>
       </SheetContent>
     </Sheet>
   )
@@ -117,7 +121,7 @@ function EditUserSheet() {
 export const EditUserRight: Story = {
   name: '編輯成員詳情（右側滑入）',
   parameters: {
-    docs: { description: { story: '改過資料才能按「儲存變更」。存完面板關閉並跳出通知，標題和按鈕也換成新名字。把 Email 改成 ada@ 再儲存，錯誤會留在欄位下方。這時按第一下 Esc 只還原欄位，第二下才關閉面板。' } },
+    docs: { description: { story: '改過資料才能按「儲存變更」。存完面板關閉並跳出通知，標題和按鈕也換成新名字。把 Email 改成 ada@ 再儲存，錯誤會留在欄位下方。這時按第一下 Esc 只還原欄位，第二下才關閉面板。改過還沒儲存就按 × 或點外面，會先問要不要放棄；按「取消」直接關閉。' } },
   },
   render: () => (
     <>
@@ -136,8 +140,9 @@ export const EditUserRight: Story = {
  */
 function CreateProjectSheet() {
   const [open, setOpen] = useState(false)
+  const [discardOpen, setDiscardOpen] = useState(false)
   const form = useFormValidation({
-    initialValues: { name: '', description: '' },
+    initialValues: { name: '', description: '', viewContent: true, editTasks: true, manageMembers: false },
     validate: { name: (v) => (String(v).trim() ? undefined : '專案名稱必填') },
     onSubmit: () => {
       toast({ variant: 'success', title: '專案已建立' })
@@ -146,6 +151,7 @@ function CreateProjectSheet() {
   })
   const handleOpenChange = (next: boolean) => {
     if (next) form.reset()
+    else if (form.isDirty) return setDiscardOpen(true) // 還沒存就關 → 先問(dialog.spec.md「還沒存就關」)
     setOpen(next)
   }
   return (
@@ -179,18 +185,19 @@ function CreateProjectSheet() {
             <FieldLabel>初始成員權限</FieldLabel>
             <FieldDescription>可勾選多項,所有成員預設獲得這些權限</FieldDescription>
             <CheckboxGroup>
-              <Checkbox defaultChecked label="檢視專案內容" />
-              <Checkbox defaultChecked label="新增與編輯任務" />
-              <Checkbox label="管理成員與設定" />
+              <Checkbox label="檢視專案內容" checked={form.values.viewContent} onCheckedChange={(c) => form.setFieldValue('viewContent', c === true)} />
+              <Checkbox label="新增與編輯任務" checked={form.values.editTasks} onCheckedChange={(c) => form.setFieldValue('editTasks', c === true)} />
+              <Checkbox label="管理成員與設定" checked={form.values.manageMembers} onCheckedChange={(c) => form.setFieldValue('manageMembers', c === true)} />
             </CheckboxGroup>
           </Field>
         </SheetBody>
         <SheetFooter>
-          <SheetClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </SheetClose>
+          <Button variant="tertiary" onClick={() => setOpen(false)}>取消</Button>
           <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>建立專案</Button>
         </SheetFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => setOpen(false)}>
+          「建立新專案」填的內容還沒儲存,關閉會遺失這些內容。
+        </DiscardChangesDialog>
       </SheetContent>
     </Sheet>
   )

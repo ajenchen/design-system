@@ -243,9 +243,20 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 - 為了一件事打開的(建立、新增、編輯一筆、確認)→ 做完就關,另一顆是「取消」。
 - 留著接著改的(分頁或左導覽設定的某一頁、並排面板、右側面板、頁面)→ 不關、Toast 回報,另一顆是「還原」;沒改過時「儲存」「還原」都停用。
 - 「還原」= 回到上次儲存的值,不是回到產品的預設值【AI 推導】。
-- **沒有頁尾的設定對話框**,關閉靠標題列的 × 與 Esc(點外面同)。還有沒存的修改 → 先問(「何時用」的「離開不儲存」);並排面板關掉或換一筆時也先問;切到別頁不問,改到一半的值要留著【AI 推導】。有頁尾、做完就關的要不要問,還沒定(BL-975)。
+- **沒有頁尾的設定對話框**,關閉靠標題列的 × 與 Esc(點外面同)。
+
+**還沒存就關**(對話框、側滑面板、並排面板同一條,新增與編輯同一條;其他規格指過來)—— **表單改過還沒存 → 先問;沒改過 → 直接關**:
+- 算「關」的:標題列的 ×、Esc、點外面、關掉並排面板或換一筆。問法 = 疊一層 `sm` 確認框(「何時用」的「離開不儲存」):標題「要放棄未儲存的修改?」,內文寫哪一筆、會遺失什麼,按鈕「取消」與「不儲存並關閉」;按「取消」回到原處,填的都還在。
+- **要問的**:兩個以上的欄位,或一大段要打的字(多行文字、一整份名單)—— 重填很費事。
+- **不問**【AI 推導】:
+  - 整個對話框只有一個短的控制項(「寬度檔位」的「一個控制項」:改一個名稱、填一個 Email、選一個位置、勾一份清單)→ 直接關 = 放棄這次,重做一次很快。例:展示「長內容」的「選擇標籤」、AgentPanel 的改名、DataTable 的「移動列」;同 `../DatePicker/date-picker.spec.md` 要確認時的關法。
+  - 按「取消」(使用者自己選了放棄)、存成功後自動關、切到同一個對話框的別頁(改到一半的值要留著)。
+- 「改過」= 現在的值跟打開時不同;改回原樣就不算,打開時產品先帶進去的值也不算。
+- Esc 照舊先還原游標所在那一欄(「A11y 預設」Esc 關閉);還原後別的欄位還有修改,下一次 Esc 才會問。
+- DS 不代管:有沒有改過只有產品知道,在 `onOpenChange(false)` 那一刻判。表單接 `useFormValidation` 的看 `isDirty`。「取消」寫成直接關的一般按鈕,不包 `DialogClose` / `SheetClose` —— 包了會走同一個 `onOpenChange`,分不出來。範例:展示「表單」、Sheet 展示「編輯成員詳情」。
 
 **依據**:
+- 還沒存就關先問【AI 推導:把「離開不儲存」要確認這一條,用到每一種還沒存就關】。世界級:Apple「If people have unsaved changes in the sheet when they begin swiping to dismiss it, use an action sheet to let them confirm their action.」(<https://developer.apple.com/design/human-interface-guidelines/sheets>);Cloudscape「The confirmation modal should be launched irrespective of the size or severity of changes on the page」,沒改過不問(<https://cloudscape.design/patterns/general/unsaved-changes/>)。按「取消」與只有一個短控制項的取直接關:Primer SelectPanel「The secondary action button (Cancel), or the x button, closes the panel without applying changes.」(<https://primer.style/product/components/select-panel/guidelines/>)、Material 選一個值再按確認的對話框「If the user confirms a choice, it’s carried out. Otherwise, the user can dismiss the dialog.」(<https://m2.material.io/components/dialogs>);「一個短控制項」這條線是把這兩家的挑選推到短的輸入框;Cloudscape 相反,不分改動大小、表單按「取消」也問(同上一則網址)。
 - 整個區塊放頁尾、短的可以拿掉:user 2026-12-24 逐字「如果是整個區塊的 submit/reset 等按鈕還是預設放在 footer,但消費者還是可以合理地調整是否改成拿掉 footer 緊跟在表單內容之後，例如表單內容非常短的時候」。
 - 只管某一頁的接在下方:同日逐字「應該是在form下方緊接著 Submit/reset 按鈕吧？然後每個 tab 看是即時存還是要多按按鈕才存，如果即時存就不會有submit/reset」「這種tabs型的設定對話框不應該直接關閉吧？因為使用者可能還有其他的事情要做？」(問句,讀成照這樣做)。「管整個還是管一部分」這個判準由這兩則合起來推【AI 推導】。附兩種放法的圖問過,同日逐字「「儲存／還原」就照甲(接在欄位下方)嗎?照你建議」(前半是 AI 擬的題目)。
 - 世界級,同一條線:Carbon「The primary button will be left-aligned and positioned to the left of the secondary/tertiary button on in-page forms」、「The primary button will be right-aligned and appear to the right of the secondary/tertiary button within progressive forms, wizards, and forms in structured containers like dialog windows or side panels.」(<https://carbondesignsystem.com/patterns/forms-pattern/>);Primer「Default to placing the submit button at the bottom left of the form.」「If the save button is used in a dialog, place the button at the bottom right of the dialog.」(<https://primer.style/product/ui-patterns/saving/>)。

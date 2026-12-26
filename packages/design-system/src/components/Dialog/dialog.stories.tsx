@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Archive, ChevronUp, ChevronDown, MoreVertical, Pencil, Plus, User, Bell, BellOff, Palette, Globe, Search, SearchX, Trash2, Users, Webhook, X } from 'lucide-react'
 import {
@@ -25,6 +25,7 @@ import type { PersonData } from '@/design-system/components/PeoplePicker/person-
 import { demoPersonData, samplePersonCard, demoPersonPhoto, type DemoPersonName } from '@/design-system/stories-helpers/scene/person-card'
 import { MEMBER_ACCESS_OPTIONS, PROJECT_MEMBERS, RemoveMemberConfirm, type MemberAccess, type ProjectMember } from '@/design-system/stories-helpers/scene/project-members'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 import { SaveButtons, SaveFooter } from '@/design-system/stories-helpers/scene/save-buttons'
 
 /**
@@ -182,6 +183,7 @@ export default meta
  */
 function CreateProjectDialogForm() {
   const [open, setOpen] = useState(false)
+  const [discardOpen, setDiscardOpen] = useState(false)
   const form = useFormValidation({
     initialValues: { name: '', description: '' },
     validate: { name: (v) => (String(v).trim() ? undefined : '專案名稱必填') },
@@ -192,6 +194,7 @@ function CreateProjectDialogForm() {
   })
   const handleOpenChange = (next: boolean) => {
     if (next) form.reset()
+    else if (form.isDirty) return setDiscardOpen(true) // 還沒存就關 → 先問(dialog.spec.md「還沒存就關」)
     setOpen(next)
   }
   return (
@@ -219,11 +222,12 @@ function CreateProjectDialogForm() {
           </div>
         </DialogBody>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </DialogClose>
+          <Button variant="tertiary" onClick={() => setOpen(false)}>取消</Button>
           <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>建立</Button>
         </DialogFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => setOpen(false)}>
+          「建立專案」填的內容還沒儲存,關閉會遺失這些內容。
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )
@@ -233,7 +237,7 @@ export const WithForm = {
   name: '表單',
   parameters: {
     docs: {
-      description: { story: '名稱留白時，離開欄位或按「建立」都會在下方說明原因。改過的欄位按一次 Esc 先還原，再按一次才關閉。建立成功後對話框關閉，並跳出提示。' },
+      description: { story: '名稱留白時，離開欄位或按「建立」都會在下方說明原因。改過的欄位按一次 Esc 先還原，再按一次才關閉。填了內容就按 × 或點外面，會先問要不要放棄；按「取消」直接關閉。建立成功後對話框關閉，並跳出提示。' },
     },
   },
   // Toast 的 Toaster:每個獨立 story root 掛一個(toast.spec.md「app-level-one 是強制合約」允許 Storybook 各 story root 一個)
@@ -1034,50 +1038,6 @@ function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, on
   )
 }
 
-/**
- * 放棄修改的確認框(「離開不儲存」;疊在正在編輯的對話框上,「並排編輯面板」與「標頭內含分頁」共用一份)。
- * 按「取消」焦點回到剛才按的那一顆(DialogContent 預設還給開啟者),修改原樣留著;按「不儲存並…」等它收起(焦點不再鎖在它裡面)才呼叫 onConfirm
- * 做原本那件事,焦點照那件事原本的去處走。children = 後果句,綁成說明(dialog.spec.md「A11y 預設」)。
- */
-function DiscardChangesDialog({ open, onOpenChange, confirmLabel = '不儲存並關閉', onConfirm, children }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  confirmLabel?: string
-  onConfirm: () => void
-  children: ReactNode
-}) {
-  const confirmed = useRef(false)
-  const consequenceId = useId()
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        height="hug"
-        width="sm"
-        aria-describedby={consequenceId}
-        onCloseAutoFocus={(e) => {
-          if (!confirmed.current) return
-          confirmed.current = false
-          e.preventDefault()
-          onConfirm()
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>要放棄未儲存的修改?</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <p id={consequenceId} className="text-body">{children}</p>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </DialogClose>
-          <Button variant="primary" danger onClick={() => { confirmed.current = true; onOpenChange(false) }}>{confirmLabel}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 /** 會丟掉面板裡未儲存修改的三種動作;from = 正在編輯的那個狀態(確認框的 body 要寫出是哪一筆) */
 type PendingDiscard =
   | { kind: 'switch'; from: string; to: WorkflowStatus }
@@ -1417,6 +1377,7 @@ const MEMBER_COLUMNS: DataTableColumnDef<MemberRow>[] = [
 /** 新增成員:從設定對話框再疊一層(dialog.spec.md「疊層(對話框再開對話框)」)。做完就關 → 頁尾;一定要填的只有「成員」,沒選人時「新增」停用 */
 function AddMembersDialog({ members, onAdd }: { members: ProjectMember[]; onAdd: (added: ProjectMember[]) => void }) {
   const [open, setOpen] = useState(false)
+  const [discardOpen, setDiscardOpen] = useState(false)
   const formId = useId()
   const candidates = COLLEAGUES.filter((c) => !members.some((m) => m.name === c.name))
   const form = useFormValidation({
@@ -1428,8 +1389,13 @@ function AddMembersDialog({ members, onAdd }: { members: ProjectMember[]; onAdd:
       setOpen(false)
     },
   })
+  const handleOpenChange = (next: boolean) => {
+    if (next) form.reset()
+    else if (form.isDirty) return setDiscardOpen(true) // 還沒存就關 → 先問(dialog.spec.md「還沒存就關」)
+    setOpen(next)
+  }
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (next) form.reset(); setOpen(next) }}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="primary" size="sm" startIcon={Plus}>新增成員</Button>
       </DialogTrigger>
@@ -1459,11 +1425,12 @@ function AddMembersDialog({ members, onAdd }: { members: ProjectMember[]; onAdd:
           </form>
         </DialogBody>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="tertiary">取消</Button>
-          </DialogClose>
+          <Button variant="tertiary" onClick={() => setOpen(false)}>取消</Button>
           <Button type="submit" form={formId} variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting}>新增</Button>
         </DialogFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => setOpen(false)}>
+          選好的同事還沒加入專案,關閉會遺失這些選擇。
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )

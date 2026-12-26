@@ -39,7 +39,7 @@ import { AcmeSidebar, PageHeader, navLabel } from '@/design-system/components/Ap
 import { SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 import { DatePicker, type DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter } from '@/design-system/components/Dialog/dialog'
 import { Field, FieldLabel, FieldError, useFormValidation } from '@/design-system/components/Field/field'
 import { Input } from '@/design-system/components/Input/input'
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
@@ -51,6 +51,7 @@ import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 const meta: Meta<typeof Calendar> = {
   title: 'Design System/Components/Calendar/展示',
@@ -1004,6 +1005,7 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
   sources: CalendarEventSource[]
   onAdd: (source: CalendarEventSource) => void
 }) {
+  const [discardOpen, setDiscardOpen] = React.useState(false)
   const form = useFormValidation({
     // 顏色預設 = 第一個還沒被用掉的(全用過就回第一個):新來源一加進來就跟現有的分得開
     initialValues: { name: '', color: CATEGORICAL_HUES.find((hue) => !sources.some((s) => (s.color ?? 'blue') === hue)) ?? CATEGORICAL_HUES[0] },
@@ -1016,7 +1018,7 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
     },
   })
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => (!next && form.isDirty ? setDiscardOpen(true) : onOpenChange(next))}>
       {/* 兩個欄位的短表單,開著時高度不變 → hug;寬度 = 預設 md(同 _calendar-demo.tsx 新增事件) */}
       <DialogContent height="hug">
         <DialogHeader><DialogTitle>新增來源</DialogTitle></DialogHeader>
@@ -1034,9 +1036,12 @@ function AddEventSourceDialog({ open, onOpenChange, sources, onAdd }: {
           </div>
         </DialogBody>
         <DialogFooter>
-          <DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose>
+          <Button variant="tertiary" onClick={() => onOpenChange(false)}>取消</Button>
           <Button variant="primary" loading={form.isSubmitting} disabled={form.submitDisabled} onClick={() => void form.handleSubmit()}>新增</Button>
         </DialogFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => onOpenChange(false)}>
+          「新增來源」填的內容還沒儲存,關閉會遺失這些內容。
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )
@@ -1563,6 +1568,7 @@ const PLATFORM_EVENTS: CalendarEvent[] = [
 function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: DateFormatOptions }) {
   const [events, setEvents] = React.useState<CalendarEvent[]>(PLATFORM_EVENTS)
   const [createOpen, setCreateOpen] = React.useState(false)
+  const [discardOpen, setDiscardOpen] = React.useState(false)
   const todayIso = `${thisMonth}-15`
   const form = useFormValidation({
     initialValues: { title: '', date: todayIso },
@@ -1598,7 +1604,7 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
         eventDetail={{ onEventChange: (event, patch) => setEvents((prev) => prev.map((e) => (e.id === event.id ? { ...e, ...patch } : e))) }}
         onCreateEvent={() => { form.reset(); form.setFieldValue('date', todayIso); setCreateOpen(true) }}
       />
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog open={createOpen} onOpenChange={(next) => (!next && form.isDirty ? setDiscardOpen(true) : setCreateOpen(next))}>
         <DialogContent height="hug">
           <DialogHeader><DialogTitle>New event</DialogTitle></DialogHeader>
           <DialogBody>
@@ -1615,9 +1621,12 @@ function PlatformDateFormatCalendar({ eventDateFormat }: { eventDateFormat?: Dat
             </div>
           </DialogBody>
           <DialogFooter>
-            <DialogClose asChild><Button variant="tertiary">Cancel</Button></DialogClose>
+            <Button variant="tertiary" onClick={() => setCreateOpen(false)}>Cancel</Button>
             <Button variant="primary" loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>Add</Button>
           </DialogFooter>
+          <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={() => setCreateOpen(false)} title="Discard unsaved changes?" cancelLabel="Cancel" confirmLabel="Discard and close">
+            You haven’t added this event yet. Closing will discard what you entered.
+          </DiscardChangesDialog>
         </DialogContent>
       </Dialog>
     </I18nProvider>

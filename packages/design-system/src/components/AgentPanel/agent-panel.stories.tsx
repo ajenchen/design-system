@@ -54,6 +54,7 @@ import {
 } from '@/design-system/stories-helpers/scene/agent-demo'
 import { ORDER_ROWS, orderColumns } from '@/design-system/stories-helpers/data/order-table'
 import { openOverlayDocsStory } from '@/design-system/stories-helpers/overlay/open-overlay-docs'
+import { DiscardChangesDialog } from '@/design-system/stories-helpers/scene/discard-changes-dialog'
 
 const meta: Meta<typeof AgentPanel> = {
   title: 'Design System/Components/AgentPanel/展示',
@@ -958,9 +959,11 @@ function TaskListView({ tab, tasks, onOpen, onCreate }: {
  * (dialog.spec.md「Header actions slot」:`<Button variant="text" iconOnly>`;button.spec.md「danger prop」=
  * 按下去還會再跳確認 → 預設黑字);body 照 DS 表單版面放四個 Field;footer 只有取消(tertiary)與儲存(primary)。
  */
-function TaskDialog({ task, portalContainer, persistentElements, onSave, onCancel, onDelete, onCloseAutoFocus, onDirtyChange, initialDraft }: {
+function TaskDialog({ task, portalContainer, confirmContainer, persistentElements, onSave, onCancel, onDelete, onCloseAutoFocus, onDirtyChange, initialDraft }: {
   task: Task | null
   portalContainer: HTMLElement
+  /** 確認框傳送到畫布:蓋住一切含代理(同 ConfirmLeaveDialog) */
+  confirmContainer: HTMLElement | null
   persistentElements: () => Element[]
   onSave: (draft: TaskDraft) => void
   onCancel: () => void
@@ -976,6 +979,7 @@ function TaskDialog({ task, portalContainer, persistentElements, onSave, onCance
   // 表單走 useFormValidation(2026-10-01;form-validation.spec.md 可執行層):改過的欄位第一下 Esc 回復、第二下才關對話框
   //(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」;2026-10-01 前一下就關、打到一半的標題跟著丟掉)。
   // 比對基準 = 已儲存的內容(saved);OpenSnapshot 帶進來的未儲存修改(initialDraft)掛上後逐格寫入,所以一開就是 dirty。
+  const [discardOpen, setDiscardOpen] = React.useState(false)
   const form = useFormValidation({
     initialValues: saved,
     intent: task ? 'update' : 'create',
@@ -996,7 +1000,7 @@ function TaskDialog({ task, portalContainer, persistentElements, onSave, onCance
   React.useEffect(() => { onDirtyChange(dirty) }, [dirty, onDirtyChange])
   React.useEffect(() => () => onDirtyChange(false), [onDirtyChange])
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onCancel() }} persistentElements={persistentElements}>
+    <Dialog open onOpenChange={(open) => { if (open) return; if (dirty) setDiscardOpen(true); else onCancel() }} persistentElements={persistentElements}>
       {/* 寬 = 預設 md:四個欄位疊成一欄(dialog.spec.md「寬度檔位」) */}
       <DialogContent height="hug" portalContainer={portalContainer} aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader
@@ -1033,6 +1037,9 @@ function TaskDialog({ task, portalContainer, persistentElements, onSave, onCance
               送出走 hook 的 handleSubmit(規則 7 / 8)。2026-10-07 起這裡寫成「標題空白就停用」並附一句「漂移棘輪已記這一筆」—— 棘輪其實沒有這一筆(稽核 H10) */}
           <Button id="demo-task-save" variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting} onClick={() => void form.handleSubmit()}>儲存</Button>
         </DialogFooter>
+        <DiscardChangesDialog open={discardOpen} onOpenChange={setDiscardOpen} onConfirm={onCancel} portalContainer={confirmContainer}>
+          {task ? `${taskLabel(task)} 的修改還沒儲存,關閉會遺失這些修改。` : '「新增任務」填的內容還沒儲存,關閉會遺失這些內容。'}
+        </DiscardChangesDialog>
       </DialogContent>
     </Dialog>
   )
@@ -1324,6 +1331,7 @@ function UrlRegistryScene({ initial }: { initial?: SceneInitial }) {
                 key={cur.url}
                 task={openTaskModal}
                 portalContainer={stage}
+                confirmContainer={canvas}
                 persistentElements={keepForDialog}
                 onCloseAutoFocus={returnFocus}
                 onDirtyChange={onDirtyChange}

@@ -7,6 +7,7 @@
  * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」
  * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**說明跟觸發點的讀屏名稱同字時不掛描述**」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「分頁 / 左導覽的設定對話框因此沒有頁尾:每一頁各自存,沒有一顆按鈕管整個對話框」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「**表單改過還沒存 → 先問;沒改過 → 直接關**」
  * @gate-contract
  *   保證: 浮層家族(Toast / Tooltip / Popover / Dialog / Sheet / FileViewer / Coachmark / HoverCard / DropdownMenu)的
  *         元件與範例遵守 2026-10-20 獨立驗證(r1b overlays)抓到的 22 條裡、沒有別的閘看得到的那幾條 ——
@@ -45,6 +46,8 @@
  *         為什麼擴這支:浮層範例的契約只住這裡,S15 已經在讀 Popover 的 JSX;
  *         按鈕只管其中一頁的對話框沒有頁尾(S18;dialog.spec.md「Footer 按鈕」):標題列帶分頁(`<DialogHeader tabsSlot>`)的 DialogContent 不放 DialogFooter / SurfaceFooter / SaveFooter ——
  *         釘在對話框底下會讀成存整個對話框。管一整塊的按鈕才放那一塊的頁尾:裡面能單獨關掉的並排面板(<aside>)、疊在上面的對話框各有自己的頁尾,不算;左導覽那一種左欄包在子元件裡,這裡看不出來。
+ *         還沒存就關先問(2026-12-26,S19,BL-975):畫出 DialogContent / SheetContent、又接 useFormValidation 的元件,有兩個以上的 Field 或有 Textarea 時要畫 DiscardChangesDialog,或把 isDirty 回報給外層(onDirtyChange);只有一個短欄位的直接關,不判;
+ *         畫了確認框的元件裡「取消」不包 DialogClose / SheetClose(包了會走同一個 onOpenChange,按「取消」也被問)。要不要問只看原始碼有沒有接;沒接表單引擎的草稿這裡看不出來。
  *         按鈕彈出的清單(2026-12-03,S15,BL-213;popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」):DS 原始碼裡每個 PopoverContent,
  *         內容是一份清單(CommandItem / MenuItem / CommandList)時至少要有一樣做不成選單項的東西(提交鈕 / 輸入框 / 拖曳 / 列內按鈕),
  *         否則就是勾了就生效、只有選單項的清單 → 該用 DropdownMenu 或 SelectMenu。對照:修前的樹(本包基底 b70c5f2d)只紅行事曆「來源」那一個,
@@ -523,6 +526,37 @@ function runStatic(files, { quiet = false } = {}) {
     }
     visitS18(sf)
   }
+  // S19 改過還沒存就關先問(dialog.spec.md「還沒存就關」)。逐一看檔案頂層的宣告
+  let modalForms = 0
+  for (const [rel, src] of files) {
+    if (!/\.tsx$/.test(rel) || !rel.startsWith('packages/design-system/src/') || !/<(?:Dialog|Sheet)Content\b/.test(src)) continue
+    const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+    const at = (n) => `${rel}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`
+    for (const st of sf.statements) {
+      const owner = st.name?.text ?? (ts.isVariableStatement(st) ? st.declarationList.declarations[0]?.name.getText() : null) ?? '(檔案頂層)'
+      const seen = { content: null, fields: 0, long: false, form: false, discard: false, report: false, closes: [] }
+      const look = (n) => {
+        const o = ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
+        const tag = o?.tagName.getText()
+        if (tag === 'DialogContent' || tag === 'SheetContent') seen.content ??= n
+        if (tag === 'Field') seen.fields += 1
+        if (tag === 'Textarea') seen.long = true
+        if (tag === 'DiscardChangesDialog') seen.discard = true
+        if (tag === 'DialogClose' || tag === 'SheetClose') seen.closes.push(n)
+        if (ts.isCallExpression(n) && n.expression.getText() === 'useFormValidation') seen.form = true
+        if (ts.isCallExpression(n) && n.expression.getText() === 'onDirtyChange') seen.report = true
+        ts.forEachChild(n, look)
+      }
+      look(st)
+      if (seen.content && seen.form) {
+        modalForms += 1
+        // 整個對話框只有一個短的控制項 → 直接關(同一段「不問」)
+        const short = seen.fields <= 1 && !seen.long
+        if (!short && !seen.discard && !seen.report) add('S19', `${at(seen.content)} ${owner}:有表單的對話框 / 側板,改過還沒存就關會直接丟掉 —— 用 isDirty 判、疊 DiscardChangesDialog(stories-helpers/scene/discard-changes-dialog.tsx)先問(dialog.spec.md「還沒存就關」)`)
+      }
+      if (seen.content && seen.discard) for (const c of seen.closes) add('S19', `${at(c)} ${owner}:畫了 DiscardChangesDialog,「取消」卻包在 ${c.openingElement?.tagName.getText()} 裡 —— 會走同一個 onOpenChange,按「取消」也被問;改成 onClick 直接關`)
+    }
+  }
   // S5 退役名稱只以歷史出現
   for (const [rel, src] of files) {
     if (!rel.startsWith('packages/design-system/src/')) continue
@@ -605,7 +639,7 @@ function runStatic(files, { quiet = false } = {}) {
     visit(sf)
   }
   if (currentDefaultLabels.length !== 2 && !quiet) add('INSTRUMENT', `S8 從 ${PROFILE_CARD_SRC} 讀不到 DEFAULT_LABELS 的 id / employeeNumber —— 量具對不上元件`)
-  const counts = { commandGroups, popoverRoots, tabbedDialogs, themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
+  const counts = { commandGroups, popoverRoots, tabbedDialogs, modalForms, themeBoundaries, hoverContents, buttons, profileCardFields, labelledComponents, labelledPropsTables: labelledPropsTables.size, listPopovers: s15Popovers }
   if (!quiet) for (const [k, v] of Object.entries(counts)) if (v === 0) add('INSTRUMENT', `靜態掃描 ${k} = 0 —— 什麼都沒掃到`)
   return { red, counts }
 }
@@ -630,6 +664,7 @@ const ROWS = {
   S16: '兩個 CommandGroup 之間不手插 CommandSeparator(線由 CommandGroup 自己畫;command.spec.md「分隔線」)',
   S17: '<Popover> 的子樹有 PopoverContent(沒有就沒有浮層,× 與 Esc 都關不掉;刻意攤開的逐處登記;popover.spec.md「A11y 預設」Esc 關閉)',
   S18: '標題列帶分頁的對話框沒有頁尾(按鈕只管其中一頁,接在那一頁的欄位下方;dialog.spec.md「Footer 按鈕」)',
+  S19: '兩個以上欄位或有多行文字的 Dialog / Sheet 表單:改過還沒存就關先問,按「取消」直接關(dialog.spec.md「還沒存就關」)',
   S11: 'story 裡 Button 的 variant 不用三元式隨狀態切換(目前 / 選中不是 variant;覆核 2026-10-21,Coachmark 錨點同族)',
   R1: '深色溢出清單(OverflowIndicator / HoverCard 深色殼)的文字在淺 / 深兩種頁面對比 ≥ 4.5:1(OV-02)',
   R2: '亮色 HoverCard 卡有 elevation-200 陰影(OV-V03)',
@@ -1663,6 +1698,10 @@ const STATIC_MUTANTS = [
   ['S17', 'packages/design-system/src/__selftest__/popover-root-only-before.stories.tsx', 'function ProjectViewsPanel() {\n  return (\n    <Popover>\n      <div className="flex w-72 flex-col"><PopoverHeader><PopoverTitle>檢視</PopoverTitle></PopoverHeader><PopoverBody>產品路線圖</PopoverBody></div>\n    </Popover>\n  )\n}'],
   // S17 同族:有觸發鈕、沒有內容(按了什麼都不會出現)
   ['S17', 'packages/design-system/src/__selftest__/popover-trigger-only-before.stories.tsx', 'const a = <Popover><PopoverTrigger asChild><Button variant="tertiary">調整欄位順序</Button></PopoverTrigger></Popover>'],
+  // S19:dialog.stories.tsx「表單」2026-12-26 前的形狀;接了確認框、「取消」還包在 DialogClose 裡
+  ['S19', 'packages/design-system/src/__selftest__/form-dialog-no-ask-before.stories.tsx', 'function CreateProjectDialog() {\n  const form = useFormValidation({ initialValues: { name: "" }, onSubmit: () => setOpen(false) })\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent>\n        <DialogBody><Field><Input {...form.getInputProps("name")} /></Field><Field><Input {...form.getInputProps("note")} /></Field></DialogBody>\n        <DialogFooter><DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose><Button variant="primary">建立</Button></DialogFooter>\n      </DialogContent>\n    </Dialog>\n  )\n}'],
+  ['S19', 'packages/design-system/src/__selftest__/form-dialog-long-text.stories.tsx', 'function CreateProjectDialog() {\n  const form = useFormValidation({ initialValues: { name: "" }, onSubmit: () => setOpen(false) })\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent>\n        <DialogBody><Field><Textarea {...form.getInputProps("name")} /></Field></DialogBody>\n        <DialogFooter><DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose><Button variant="primary">建立</Button></DialogFooter>\n      </DialogContent>\n    </Dialog>\n  )\n}'],
+  ['S19', 'packages/design-system/src/__selftest__/form-dialog-cancel-asks.stories.tsx', 'function CreateProjectDialog() {\n  const form = useFormValidation({ initialValues: { name: "" }, onSubmit: () => setOpen(false) })\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent>\n        <DialogBody><Field><Input {...form.getInputProps("name")} /></Field><Field><Input {...form.getInputProps("note")} /></Field></DialogBody>\n        <DialogFooter><DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose><Button variant="primary">建立</Button></DialogFooter><DiscardChangesDialog open={ask} onOpenChange={setAsk} onConfirm={() => setOpen(false)}>還沒儲存</DiscardChangesDialog>\n      </DialogContent>\n    </Dialog>\n  )\n}'],
   // S18 同族:並排面板的頁尾(「還原 / 儲存」)搬到分頁的對話框 —— 只存「一般」那一頁,卻釘在整個對話框底下
   ['S18', 'packages/design-system/src/__selftest__/tabbed-settings-save-footer.stories.tsx', 'const a = (\n  <DialogContent>\n    <Tabs value={page} onValueChange={setPage}>\n      <DialogHeader tabsSlot={<TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>}><DialogTitle>專案設定</DialogTitle></DialogHeader>\n      <DialogBody><TabsContent value="general"><form id="general">欄位</form></TabsContent></DialogBody>\n      <SaveFooter form={form} formId="general" />\n    </Tabs>\n  </DialogContent>\n)'],
   // S18:dialog.stories.tsx「標頭內含分頁」2026-12-24 前的形狀 —— 分頁底下一顆頁尾「儲存」,存完就關
@@ -1680,6 +1719,10 @@ const STATIC_CLEAN = [
   // S17 乾淨對照:同一塊面板接成真的浮層(sortable-list.stories.tsx 2026-12-22 後的形狀)、內容由外面給的轉手殼 → 不紅
   ['packages/design-system/src/__selftest__/clean-popover-with-content.stories.tsx', 'function ProjectViewsPanel({ defaultOpen }: { defaultOpen: boolean }) {\n  return (\n    <Popover defaultOpen={defaultOpen}>\n      <PopoverTrigger asChild><Button variant="tertiary">檢視：產品路線圖</Button></PopoverTrigger>\n      <PopoverContent align="start"><PopoverHeader><PopoverTitle>檢視</PopoverTitle></PopoverHeader><PopoverBody>產品路線圖</PopoverBody></PopoverContent>\n    </Popover>\n  )\n}'],
   ['packages/design-system/src/__selftest__/clean-popover-passthrough.tsx', 'function FilterShell({ children }: { children: React.ReactNode }) { return <Popover>{children}</Popover> }'],
+  // S19 乾淨對照:接了確認框、「取消」直接關;頁面上的表單(沒有對話框)→ 不紅
+  ['packages/design-system/src/__selftest__/clean-one-short-field.stories.tsx', 'function CreateProjectDialog() {\n  const form = useFormValidation({ initialValues: { name: "" }, onSubmit: () => setOpen(false) })\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent>\n        <DialogBody><Field><Input {...form.getInputProps("name")} /></Field></DialogBody>\n        <DialogFooter><DialogClose asChild><Button variant="tertiary">取消</Button></DialogClose><Button variant="primary">建立</Button></DialogFooter>\n      </DialogContent>\n    </Dialog>\n  )\n}'],
+  ['packages/design-system/src/__selftest__/clean-form-dialog-asks.stories.tsx', 'function CreateProjectDialog() {\n  const form = useFormValidation({ initialValues: { name: "" }, onSubmit: () => setOpen(false) })\n  return (\n    <Dialog open={open} onOpenChange={onOpenChange}>\n      <DialogContent>\n        <DialogBody><Field><Input {...form.getInputProps("name")} /></Field><Field><Input {...form.getInputProps("note")} /></Field></DialogBody>\n        <DialogFooter><Button variant="tertiary" onClick={() => setOpen(false)}>取消</Button><Button variant="primary">建立</Button></DialogFooter><DiscardChangesDialog open={ask} onOpenChange={setAsk} onConfirm={() => setOpen(false)}>還沒儲存</DiscardChangesDialog>\n      </DialogContent>\n    </Dialog>\n  )\n}'],
+  ['packages/design-system/src/__selftest__/clean-page-form.stories.tsx', 'function PageForm() { const form = useFormValidation({ initialValues: { name: "" } }); return <form onSubmit={form.handleSubmit} /> }'],
   // S18 乾淨對照:分頁的設定對話框沒有頁尾、頁尾在疊上去的確認框裡 → 不紅
   ['packages/design-system/src/__selftest__/clean-tabbed-settings.stories.tsx', 'const a = (\n  <DialogContent>\n    <Tabs defaultValue="general">\n      <DialogHeader tabsSlot={<TabsList><TabsTrigger value="general">一般</TabsTrigger></TabsList>}><DialogTitle>專案設定</DialogTitle></DialogHeader>\n      <DialogBody><TabsContent value="general"><form><Button type="submit" variant="primary">儲存</Button></form></TabsContent></DialogBody>\n    </Tabs>\n    <Dialog><DialogContent><DialogFooter><Button variant="primary" danger>不儲存並關閉</Button></DialogFooter></DialogContent></Dialog>\n  </DialogContent>\n)'],
   // S18 乾淨對照:分頁裡打開的並排面板,按鈕管整個面板 → 放面板自己的頁尾,不算對話框的 → 不紅
@@ -1729,7 +1772,7 @@ const report = (title, res) => {
 const staticRes = (fs) => {
   const { red, counts } = runStatic(fs)
   const m = new Map()
-  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
+  for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S19']) m.set(id, { ok: !red[id], detail: red[id] ?? [] })
   for (const msg of red.INSTRUMENT ?? []) instrument.push(msg)
   return { m, counts }
 }
