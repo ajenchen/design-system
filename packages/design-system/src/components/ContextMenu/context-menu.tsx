@@ -39,13 +39,15 @@ const LONG_PRESS_MS = 700
 /** 能拿焦點的元素(還焦點的對象;tabindex=-1 的列 / 格也算 —— 程式聚焦得到) */
 const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]'
 
-/** 這一次打開的錨點:`point` = 指標位置(0×0);`element` = 焦點元素的起始邊(0 寬 × 元素高);`trigger` = 整個觸發區(`anchor="trigger"`)。後兩種選單都開在它下方 */
+/** 這一次打開的錨點:`point` = 指標位置(0×0);`element` = 焦點元素的起始邊(1 寬 × 元素高;Floating UI 看不到 0 寬的錨點移動);`trigger` = 整個觸發區(`anchor="trigger"`)。後兩種選單都開在它下方 */
 interface AnchorPlace {
   by: 'point' | 'element' | 'trigger'
   left: number
   top: number
   width?: number
   height: number
+  /** 錨在哪個元素上,和打開當下它在哪裡:開著時它移動,錨點跟著(`useFollowElement`)。`point` 沒有:停在按下的那一點 */
+  on?: { el: Element; spot: number[] }
 }
 
 interface ContextMenuContextValue {
@@ -178,16 +180,50 @@ const ContextMenu = ({ children, onOpenChange, modal = false, dir }: ContextMenu
 }
 ContextMenu.displayName = 'ContextMenu'
 
+/** 元素的中心與版面大小。原地放大縮小(transform)兩樣都不變:浮動鈕懸停放大 1.04 倍,指標移進選單時縮回去,選單不該跟著抖 */
+function spotOf(el: Element): number[] {
+  const r = el.getBoundingClientRect()
+  const { offsetWidth = 0, offsetHeight = 0 } = el as HTMLElement
+  return [r.left + r.width / 2, r.top + r.height / 2, offsetWidth, offsetHeight]
+}
+
+/**
+ * 錨在元素上的選單(`anchor="trigger"` 的觸發區、鍵盤打開時的焦點元素):開著的期間,透明錨點跟著那個元素現在的框
+ * (BL-1310;上方內容變高、視窗縮放把它推走時,選單照樣貼著它,同左鍵開的 DropdownMenu)。
+ * 版面被推走沒有事件可聽 → 每個影格讀一次,只在開著時跑、位置變了才寫;錨點一動,Floating UI 自己重新定位(`autoUpdate` 看著錨點)。
+ * 收起就停:收起動畫中觸發區換了地方(浮動鈕選「縮小按鈕」會縮到邊上),選單留在原處淡出。那個元素沒有版面了 → 停在最後的位置。
+ */
+function useFollowElement(open: boolean, place: AnchorPlace | null, anchorRef: React.RefObject<HTMLElement | null>) {
+  React.useEffect(() => {
+    if (!open || !place?.on) return
+    const { el } = place.on
+    let last = place.on.spot
+    let frame = requestAnimationFrame(function follow() {
+      const spot = spotOf(el)
+      if (anchorRef.current && el.getClientRects().length && spot.some((v, i) => Math.abs(v - last[i]) > 0.1)) {
+        last = spot
+        const { left, top, width, height } = place.by === 'trigger' ? triggerPlace(el) : elementPlace(el)
+        Object.assign(anchorRef.current.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
+      }
+      frame = requestAnimationFrame(follow)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [open, place, anchorRef])
+}
+
 /**
  * Radix 的觸發點 = 一個放在指標位置的透明錨點(0×0;鍵盤打開時是焦點元素的起始邊)。傳送到 body、`position: fixed`,
  * 所以觸發區在哪一層容器、有沒有 transform 都不影響位置;密度與浮層疊改從觸發區讀(ContextMenuTrigger 把自己登記成 anchor)。
  * 從沒打開過就不畫(一頁有很多列各自一個右鍵選單時,不多掛一堆節點)。
  */
 function ContextMenuAnchor() {
-  const { place, resolveOpener } = useContextMenu('ContextMenu')
+  const { open, place, resolveOpener } = useContextMenu('ContextMenu')
+  const anchorRef = React.useRef<HTMLSpanElement | null>(null)
+  useFollowElement(open, place, anchorRef)
   const [host, setHost] = React.useState<HTMLElement | null>(null)
   React.useEffect(() => setHost(document.body), [])
   const register = React.useCallback((node: HTMLSpanElement | null) => {
+    anchorRef.current = node
     if (node) setAnchorOpener(node, resolveOpener)
   }, [resolveOpener])
   if (!host || !place) return null
@@ -237,13 +273,13 @@ function activeOpener(doc: Document): HTMLElement | null {
 function elementPlace(el: Element): AnchorPlace {
   const r = el.getBoundingClientRect()
   const rtl = getComputedStyle(el).direction === 'rtl'
-  return { by: 'element', left: rtl ? r.right : r.left, top: r.top, height: r.height }
+  return { by: 'element', left: rtl ? r.right - 1 : r.left, top: r.top, width: 1, height: r.height, on: { el, spot: spotOf(el) } }
 }
 
-/** `anchor="trigger"`:整個觸發區當錨點(左右對齊由 DS 量了判,見 ContextMenuContent 的 FieldMenuAlignScope) */
+/** `anchor="trigger"`:觸發區此刻的框當錨點(左右對齊由 DS 量了判,見 ContextMenuContent 的 FieldMenuAlignScope) */
 function triggerPlace(el: Element): AnchorPlace {
   const { left, top, width, height } = el.getBoundingClientRect()
-  return { by: 'trigger', left, top, width, height }
+  return { by: 'trigger', left, top, width, height, on: { el, spot: spotOf(el) } }
 }
 
 const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerProps>(

@@ -91,6 +91,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 | 右鍵 / 觸控長按 | 指標那一個點 | 選單左上角在指標右邊 2px、上緣對齊指標;右邊放不下翻到左邊,左右都放不下照 `../../tokens/elevation/elevation.spec.md`「擺放」第 3 條,下面放不下往上推進視窗(Radix ContextMenu 預設 `side="right"` `sideOffset={2}` `align="start"`,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L254-L256>;常數 `tokens/elevation/overlay-geometry.ts` `OVERLAY_POINTER_OFFSET`) |
 | `Shift+F10` / 選單鍵 | 焦點元素的起始邊 | 焦點元素左下方,間距同一般浮層(`OVERLAY_SIDE_OFFSET`;MDN:「the context menu is displayed at the bottom left of the focused element」,<https://developer.mozilla.org/en-US/docs/Web/API/Element/contextmenu_event>) |
 
+- **開著時錨點元素被推走(上方內容變高、視窗縮放、捲動容器由程式捲動),選單跟著它**,推出畫面就藏起,同左鍵開的 DropdownMenu(2026-12-26,BL-1310)。錨點元素 = `trigger` 的觸發區、`Shift+F10` 打開時的焦點元素;右鍵與長按開在指標旁的錨在那一點,不跟。元素不見了停在最後的位置;開始收起就不再跟。Floating UI 的錨定浮層預設就跟:「Whether to update the position of the floating element if the reference element moved on the screen as the result of layout shift.」(<https://floating-ui.com/docs/autoupdate#layoutshift>)。
 - **貼著視窗邊按也看得到**(2026-12-26):選單只錨在一個點,那一點在視窗裡就照畫,不管離邊多近;選單自己推回視窗內、離邊 8(判法與理由:`../Popover/popover.spec.md`「錨點只露一小條」①;閘 `scripts/gates/browser/overlay-cover-anchor-invariant.mjs` P-context-viewport-edge)。視窗縮小到那一點不在畫面上 → 藏起來,不浮在別處。
 - 選單開著時在觸發區別處再按右鍵:先收起,再打開(`pointer` 時在新的位置)。
 - 寬度、高度上限、捲動、密度(跟觸發區那一區)、深淺色全照 DropdownMenu。
