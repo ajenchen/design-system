@@ -697,7 +697,8 @@ const MUTANTS = [
     id: 'table-landing-unclaimed',
     what: '表格不先說好編輯結束的落點:找下一站的那一步比表格自己還焦點早,停在格裡重新畫出來的大頭貼、名片自己打開(2026-12-24 前)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['F-datatable-person-landing'],
+    // E-table-cell-f2 連帶(BL-1275):選項、人員這幾種格再按一次 F2 = 收起浮層,走的是同一條收尾,一樣靠這個落點回到那一格
+    expectRed: ['F-datatable-person-landing', 'E-table-cell-f2'],
     apply: (src) => replaceOnce(src, /if \(el\) claimLanding\(el, home\)/, 'void el'),
   },
   {
