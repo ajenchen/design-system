@@ -93,8 +93,6 @@ interface Options {
   reference: (node: HTMLElement) => OverlayReference | null
 }
 
-const samePlacement = (a: ResolvedOverlayPlacement | null, b: ResolvedOverlayPlacement | null) => JSON.stringify(a) === JSON.stringify(b)
-
 /** 左右兩側都放不下要不要改擺:只有 side 是左右、consumer 沒有關掉避讓、也沒有各邊各給的才判 */
 const mayLeaveSide = (o: Options) => (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number" && (o.side === "left" || o.side === "right")
 
@@ -150,7 +148,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options): { 
     const next = node && reference?.laidOut
       ? resolvePlacement(o, reference, { width: node.offsetWidth, get height() { return (height ??= naturalHeightOf(node)) } }, viewportOf(node))
       : null
-    setPlacement((prev) => (samePlacement(prev, next) ? prev : next))
+    setPlacement((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
   }, [])
   const attach = React.useCallback((node: T | null) => {
     release.current?.()
