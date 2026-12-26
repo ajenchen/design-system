@@ -126,7 +126,7 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
   let out
   try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
-    // 打開可觀測出口(`data-shell-state`)。產品每次 render 讀一次這個旗標(data-table.tsx「殼列決策的可觀測出口」),
+    // 打開可觀測出口(`data-shell-state`)。產品每次 render 讀一次這個旗標(data-table.tsx「捲動決策的可觀測出口」),
     // 所以做成 getter 就能讓「每一次表格重畫固定多花 N ms」—— A7 慢重畫那一趟用(只在逐步量測時設成 > 0,開 story 不受影響)。
     await page.addInitScript(({ forceTrail }) => {
       const slowRedraw = { ms: 0 }

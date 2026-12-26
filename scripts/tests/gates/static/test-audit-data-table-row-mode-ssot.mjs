@@ -19,8 +19,8 @@
 //   (k) 第二份內距公式(data-table.css 另一個選擇器宣告 --table-cell-py: 4px)→ ①
 //   (l) 退場名回流(field-wrapper.tsx 讀回 --table-cell-pb)→ ②
 //   (m) 列上直接畫線(data-table.tsx 真的列 className 加回 showBorder && 'border-b border-divider',修前的寫法)→ ③
-//   (n) 第二個旗標寫入處(列殼另寫 data-row-divider='')→ ④
-//   (o) 列殼不帶旗標(拿掉列殼的 {...rowDividerAttr(showBorder)})→ ⑤
+//   (n) 第二個旗標寫入處(列上另寫 data-row-divider='')→ ④
+//   (o) 列不帶旗標(拿掉列的 {...rowDividerAttr(showBorder)})→ ⑤
 //   (p) 試算表浮層不讀所在列的旗標(getCellRect 的 divider 寫死 false)→ ⑥
 //   (q) 公式寫死 1px(扣分隔線那一項換成 1px)→ ⑦
 //   (r) 第二個線寬值(表頭列群組另宣告 --table-row-divider: 1px)→ ⑧
