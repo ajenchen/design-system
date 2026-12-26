@@ -3,7 +3,7 @@
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「互動:滑過 / 聚焦頭像只出名片,**不出移除 ×**」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到就用值自己帶的資料(頭像加名字;沒有照片用姓名縮寫),不報錯(`people-picker-helpers.ts#indexPeople`)。在名單裡出現過的人照 `id` 記住:選了他之後,清單清空、換成別人或換成同名的另一位,欄位都是他本人的名字與頭像。同一位的名字在值與名單(或記住的)不同時,欄位、表單與移除播報照值,值沒寫的頭像等用名單的補;選單那一列照名單、照樣打勾,點它就換成名單那一筆。選單選項即時跟隨 props 重渲。」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**同名的人**:名單裡有兩位以上同名時,每一位都要給 `PersonData.id`,才選得到、也才標得出已選的是哪一位;沒給 `id` 的同名項目無法分辨(比姓名,取第一位)。只有同名的那幾位改用 `id` 當選項的識別值,`name` 表單送出的也是它;其他人照舊是姓名。」
- * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。」
+ * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `fitAvatarStack`)。」
  * @gate-contract
  *   保證: PeoplePicker「多人只選 1 位」降階成單人樣子,**互動也跟單人一樣** —— 編輯態滑過頭像只出名片、沒有移除 ×
  *         (people-picker.spec.md §C「互動」列、§E「互動」列;BL-098。user 2026-11-30 逐字:「為何這個 people picker 明明只有顯示一個人，
@@ -336,7 +336,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'hug-pair': () => box({ width: 204, display: 'flex', gap: 8 }, <>{title(20)}{stack({ width: 'hug', initial: TEAM.slice(0, 5) })}{stack({ width: 'hug' })}</>),
   'hug-pair-still': () => pair(600),
   'hug-pair-crowded': () => pair(300),
-  'hug-tiny': () => box({ width: 60 }, stack({ width: 'hug' })),
+  'hug-too-narrow': () => box({ width: 100, display: 'flex', gap: 8 }, <>{title(40)}{stack({ width: 'hug' })}</>),
 }
 const root = createRoot(document.getElementById('root')!)
 w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; w.__emitted = []; root.render(<TooltipProvider key={w.__n}><div data-case={id} style={{ width: 600, padding: 20 }}>{CASES[id]()}</div></TooltipProvider>) }
@@ -533,13 +533,13 @@ const SOURCE_ROWS = [
     })
     return [looks.length === 1 && looks[0].includes('、'), `30 格看到 ${looks.length} 種:${looks.join(' | ')}`]
   } },
-  insideRow('hug-tiny', '容器比「+N」加外框還窄:欄位不超出容器', false),
+  insideRow('hug-too-narrow', '標題(下限 40)旁邊放不下「+N」:欄位不超出容器', false),
 ]
 const HELPERS = 'components/PeoplePicker/people-picker-helpers.ts'
 const PICKER = 'components/PeoplePicker/people-picker.tsx'
 const OVERFLOW = 'components/PeoplePicker/avatar-stack-overflow.ts'
 const ROOM = 'lib/hug-field-room.ts'
-const byContainerWidth = (s) => replaceOnce(s, /cache\.roomPx = hugFieldRoomPx\([^\n]*/, 'cache.chromePx ??= layoutBorderBox(wrapper).width - slotContentW(); cache.roomPx = container.clientWidth')
+const byContainerWidth = (s) => replaceOnce(s, /const availablePx = hugFieldRoomPx\([^\n]*/, 'chrome = layoutBorderBox(wrapper).width - layoutContentInlineSize(slot); const availablePx = container.clientWidth - chrome')
 const SOURCE_MUTANTS = [
   { id: 'key-is-name', group: 'same-name', what: '識別值一律用姓名', file: HELPERS, red: ['same-single', 'same-stack', 'same-pill'],
     apply: (s) => replaceOnce(s, /return id && \(idsByName\.get\(name\)\?\.size \?\? 0\) > 1 \? id : name/, 'return name') },
@@ -561,24 +561,24 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /key \? \[directory\.listedOf\(key\)\]/, 'key ? [directory.personOf(key)]') },
   { id: 'same-name-uses-value', group: 'renamed', what: '名字相同時也照值(名單在用名單的照片、清掉就換成值的)', file: HELPERS, red: ['same-name-photo'],
     apply: (s) => replaceOnce(s, / \|\| value\.name === resolvePerson\(listed\)\.name/, '') },
-  { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded', 'hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-short-title', 'hug-beside-floor', 'hug-pair'],
+  { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded', 'hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-short-title', 'hug-beside-floor', 'hug-pair', 'hug-too-narrow'],
     apply: (s) => byContainerWidth(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper')) },
-  { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: ROOM, red: ['hug-padded'], apply: (s) => replaceOnce(s, /const content = layoutContentInlineSize\(parent\)/, 'const content = parent.clientWidth') },
+  { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: ROOM, red: ['hug-padded'], apply: (s) => replaceOnce(s, /let room = layoutContentInlineSize\(parent\)/, 'let room = parent.clientWidth') },
   { id: 'sibling-current-width', group: 'fit', what: '會縮的標題照現在的寬扣(修前:標題長進讓出來的空間,只剩「+N」)', file: ROOM, red: ['hug-beside-title', 'hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-floor', 'hug-pair'],
-    apply: (s) => replaceOnce(replaceOnce(s, /field\.style\.flex = '0 0 100%'/, ''), /el\.style\.flexShrink = '0'/, 'void el') },
+    apply: (s) => replaceOnce(replaceOnce(s, /field\.style\.flex = '0 0 100%'/, ''), /el\.style\.flexShrink = '0'/, '') },
   { id: 'sibling-to-nothing', group: 'fit', what: '標題沒寫下限就讓它縮到底(短標題只剩幾 px)', file: ROOM, red: ['hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-short-title'],
     apply: (s) => replaceOnce(s, /DEFAULT_SIBLING_FLOOR_PX = 160/, 'DEFAULT_SIBLING_FLOOR_PX = 0') },
   { id: 'floor-never-yields', group: 'fit', what: '標題守住 160 不再讓(「+N」被切掉)', file: ROOM, red: ['hug-beside-title-tight'],
     apply: (s) => replaceOnce(s, /return room < collapsed && [^\n]*/, 'return room') },
-  { id: 'hug-squeezed', group: 'fit', what: '欄位跟標題一起被壓窄(頭像凸到欄位外)', file: OVERFLOW, red: ['hug-beside-title', 'hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-floor', 'hug-pair'],
-    apply: (s) => replaceOnce(s, /'min-w-\[var\(--avatar-stack-floor,0px\)\]'/, "'--avatar-stack-floor'") },
-  { id: 'pair-no-claim', group: 'fit', what: '另一個欄位照它現在的寬扣(被標題壓窄、或同一次更新裡還是舊的)', file: OVERFLOW, red: ['hug-pair'],
-    apply: (s) => replaceOnce(s, /wrapper\.style\.setProperty\(STACK_CLAIM_VAR, `\$\{px\}px`\)/, '') },
+  { id: 'hug-squeezed', group: 'fit', what: '欄位跟標題一起被壓窄(頭像凸到欄位外)', file: OVERFLOW, red: ['hug-beside-title', 'hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-floor', 'hug-pair', 'hug-pair-still'],
+    apply: (s) => replaceOnce(s, /const fits = [^\n]*/, 'const fits = false') },
+  { id: 'pair-sees-stale', group: 'fit', what: '算完不馬上寫寬(同一次更新裡,另一個欄位看到的是舊的寬,兩個一直互相追)', file: OVERFLOW, red: ['hug-pair-still'],
+    apply: (s) => replaceOnce(s, /wrapper\.style\.width = [^\n]*/, '') },
   { id: 'pair-watch-each-other', group: 'fit', what: '還原修前:兄弟一律照現在的寬扣,外框可以被壓窄(兩個並排時一直在兩種樣子間跳)', file: OVERFLOW, red: ['hug-pair-still', 'hug-beside-title', 'hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-floor', 'hug-pair'],
-    apply: (s) => replaceOnce(replaceOnce(s, /cache\.roomPx = hugFieldRoomPx\([^\n]*/, `cache.chromePx ??= layoutBorderBox(wrapper).width - slotContentW()
-  cache.roomPx = Array.from(container.children).reduce((room, el) => (el === wrapper ? room : room - layoutOuterInlineSize(el) - parseFloat(getComputedStyle(container).columnGap || '0')), layoutContentInlineSize(container))`), /'min-w-\[var\(--avatar-stack-floor,0px\)\]'/, "'--avatar-stack-floor'") },
-  { id: 'floor-when-no-room', group: 'fit', what: '放不下「+N」時也不准縮(欄位比容器寬)', file: OVERFLOW, red: ['hug-tiny'],
-    apply: (s) => replaceOnce(s, /px <= roomPx \? `\$\{px\}px` : '0px'/, '`${px}px`') },
+    apply: (s) => replaceOnce(replaceOnce(replaceOnce(s, /import \{ layoutBorderBox, layoutContentInlineSize \}/, 'import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize }'), /const availablePx = hugFieldRoomPx\([^\n]*/, `chrome = layoutBorderBox(wrapper).width - layoutContentInlineSize(slot)
+  const availablePx = Array.from(container.children).reduce((room, el) => (el === wrapper ? room : room - layoutOuterInlineSize(el) - parseFloat(getComputedStyle(container).columnGap || '0')), layoutContentInlineSize(container)) - chrome`), /const fits = [^\n]*/, 'const fits = false') },
+  { id: 'floor-when-no-room', group: 'fit', what: '放不下「+N」時也不准縮(欄位比容器寬)', file: OVERFLOW, red: ['hug-too-narrow'],
+    apply: (s) => replaceOnce(s, /const fits = [^\n]*/, 'const fits = true') },
 ]
 const runSource = (selftestMode) => runSourceRows({ name: 'people-picker', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: selftestMode })
 

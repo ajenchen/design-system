@@ -4992,16 +4992,17 @@ for (const [storyName, label, steps] of [
   const observed = roBlock.match(/ro\.observe\(([^)]*)\)/)?.[1]?.trim() ?? ''
   record('I27a', '顯示路徑的 ResizeObserver 不得觀察頭像串自己(那會形成單向棘輪)',
     observed !== '' && observed !== 'el', `ro.observe(${observed || '找不到'})`)
-  record('I27a', 'availablePx 不得取自頭像串自己的寬度',
-    /availablePx\b/.test(code) && !/availablePx[\s:=]+el\.clientWidth/.test(code),
-    /availablePx[\s:=]+el\.clientWidth/.test(code) ? '仍在量自己(棘輪未拆)' : 'ok')
-  // 2026-11-04(fields FL-f3 把守衛改成 `if (availablePx <= 0) { lastAvailable = -1; return }` —— 重設上次量到的值再早退,
-  // 版面回來時才會重量)後這條假紅:守的是「≤ 0 就不拿去算、直接離開」,不是「return 緊接在 if 後面」這個寫法。
-  // 現在接受單行 return 與「區塊裡最後是 return」兩種寫法;區塊裡若在 return 前就拿 availablePx 去算(呼叫函式),照樣紅。
-  const guard = code.match(/if\s*\(availablePx\s*<=\s*0\)\s*(return\b|\{([^{}]*)\})/)
-  const guardOk = Boolean(guard) && (guard[1] === 'return' || (/\breturn\b\s*;?\s*$/.test(guard[2].trim()) && !/availablePx\s*[,)]/.test(guard[2])))
+  const fitted = roBlock.match(/fitAvatarStack\(\s*([^,)]*)/)?.[1]?.trim() ?? ''
+  record('I27a', '放得下幾顆不得照頭像串自己的寬度算',
+    fitted !== '' && fitted !== 'el' && !/\bel\.clientWidth/.test(roBlock), `fitAvatarStack(${fitted || '找不到'})`)
+  // 2026-12-26 算法收進 avatar-stack-overflow.ts `fitAvatarStack`(顯示與編輯兩條路共用):量到 ≤ 0 時第一件事就是回 null,呼叫端見 null 就離開、不改顆數。
+  const fit = codeLines(readFileSync(join(ROOT, 'packages/design-system/src/components/PeoplePicker/avatar-stack-overflow.ts'), 'utf8'))
+  const fitBody = fit.slice(Math.max(0, fit.indexOf('export function fitAvatarStack')))
+  const guard = fitBody.match(/if\s*\(layoutContentInlineSize\([^)]*\)\s*<=\s*0\)\s*return null\b/)
+  const guardFirst = Boolean(guard) && !/getAvatarStackVisibleCount\(|hugFieldRoomPx\(/.test(fitBody.slice(0, guard.index))
   record('I27a', '寬度 ≤ 0(尚未佈局)時不得拿去算,否則會鎖進收縮態',
-    guardOk, guard ? `守衛寫法:${guard[0].replace(/\s+/g, ' ').slice(0, 80)}` : '缺少 <=0 早退守衛')
+    fit.includes('export function fitAvatarStack') && guardFirst && /if\s*\(visible === null\b[^)]*\)\s*return\b/.test(roBlock),
+    guard ? `守衛寫法:${guard[0].replace(/\s+/g, ' ').slice(0, 80)}` : '缺少 <=0 早退守衛')
 }
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--inline-edit&viewMode=story`, ':is([role="cell"], [role="gridcell"])')
 {
