@@ -89,7 +89,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/design-system/components/Command/command'
-import { captureFocusOrigin, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { canTakeFocus, captureFocusOrigin, isFocusLost, persistentOpenerOf, restingFocusOf, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { isOwnPointerTarget, keepFieldFocusOnPointerPress, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
@@ -240,6 +240,12 @@ function openLayersAbove(panel: Element | null): Element[] {
     .filter((el) => !panel.contains(el) && rootStackLevel(el) > panelLevel)
 }
 
+/** 焦點進面板:輸入盒;沒有輸入盒就面板本身 */
+function focusIntoPanel(root: HTMLElement) {
+  const target = root.querySelector<HTMLElement>('textarea:not([disabled])') ?? root
+  target.focus({ preventScroll: true })
+}
+
 /** 單獨使用時:往上找到**第一個有盒子的**祖先(宿主)。 */
 function resolveHostElement(panel: HTMLElement | null): HTMLElement | null {
   // 直接抓 parentElement 會踩到兩種「沒有盒子」的包層:
@@ -363,8 +369,11 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     )
     // 開關紀錄 = Dock 的開關 × 本元件的 `open`;§4 連帶關閉時 AppShell 代為關閉(有 Dock 走 Dock,沒有走 onClose)
     const effectiveOpen = open && (dock ? dock.open : true)
+    /** 並排變成浮層那一刻,焦點停在主畫面的哪一顆(關掉浮層時還給它) */
+    const coveredFocusRef = React.useRef<HTMLElement | null>(null)
     useAppShellPanelOpen('agent', effectiveOpen, (next) => {
       if (next) return
+      coveredFocusRef.current = null // 版面代為關閉:焦點由 AppShell 給(回 Main)
       if (dock) dock.setOpen(false)
       else onClose()
     })
@@ -481,7 +490,8 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       [persistentElements],
     )
     // **算出形態之前不要動手**:不知道是不是浮層時先抑制整頁,會讓同時開著的對話框帶著 inert 卡住(2026-09-08 實測)。
-    const overlayActive = isOverlay && visible
+    // 關閉的那一次提交就放開主畫面(不等版面再算一輪),下面才還得了焦點
+    const overlayActive = isOverlay && visible && effectiveOpen
     // 抑制時另外保留「此刻已開著、疊在浮層上面的層」(上方 `openLayersAbove`);遮罩挖洞仍只看 keepPanel(上面那些層本來就畫在遮罩上方)
     const keepForInert = React.useCallback(() => [...keepPanel(), ...openLayersAbove(rootRef.current)], [keepPanel])
     useOverlayCoexistence(overlayActive, keepForInert)
@@ -494,7 +504,8 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     useEscapeRegion(rootRef, { onEscapeClose: overlayActive ? onClose : undefined })
 
     // **開啟時焦點進面板**,並排與浮層同一條(同 Dialog / Sheet;spec「Esc 與關閉語意」焦點段,出處也在那裡;WCAG 2.4.3)。
-    // 「開啟」= 面板從看不到變看得到;已開著、只因版面變窄而變成浮層的不算。
+    // 「開啟」= 面板從看不到變看得到,或已開著、因版面變窄而由並排變成浮層:主畫面這一刻才被蓋住、不能操作,留在那裡的焦點會掉到 body(2026-12-26)。
+    // 由浮層變回並排不搬。
     // 並排另外要求是**從關到開**:頁面載入時就開著、版面讓它重新露出來,都不搶頁面的焦點。
     // 產品程式打開、而使用者正在頁面的欄位裡打字也不搶(`isTypingInPage`);浮層照搬:底下那個欄位已經不能用。
     // 掛上時就開著的也不算 —— 分不出是使用者按的還是換頁帶進來的;開關交給 AgentPanelDock(關著也掛著)就看得到「關」。
@@ -512,20 +523,59 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       })
       return () => view.cancelAnimationFrame(frame)
     }, [effectiveOpen])
-    const wasVisibleRef = React.useRef(false)
+    /** 變成浮層那一刻,焦點在疊在面板上面的那一層裡 */
+    const [focusAbove, setFocusAbove] = React.useState(false)
+    const wasRef = React.useRef({ visible: false, isOverlay: false })
     React.useEffect(() => {
-      const was = wasVisibleRef.current
-      wasVisibleRef.current = visible
-      if (!visible || was) return
+      const was = wasRef.current
+      wasRef.current = { visible, isOverlay }
+      const justCovered = was.visible && !was.isOverlay && isOverlay
+      if (!isOverlay) coveredFocusRef.current = null
+      if (!isOverlay || !visible) setFocusAbove(false)
+      if (!visible || (was.visible && !justCovered)) return
       const justOpened = justOpenedRef.current
       justOpenedRef.current = false
       if (!isOverlay && !justOpened) return
       const root = rootRef.current
       if (!root || root.contains(document.activeElement)) return
       if (!isOverlay && isTypingInPage()) return
-      const target = root.querySelector<HTMLElement>('textarea:not([disabled])') ?? root
-      target.focus({ preventScroll: true })
-    }, [visible, isOverlay])
+      if (justCovered) {
+        const at = captureFocusOrigin(), host = hostRef.current
+        coveredFocusRef.current = (host && restingFocusOf(at, host)?.element) ?? persistentOpenerOf(at)
+        // 焦點在沒被蓋住的地方(疊在浮層上面的對話框、宿主外常駐區)→ 不搬,那一層關掉時再接(下一段)
+        if (keepForInert().some((el) => el.contains(at))) { setFocusAbove(true); return }
+      }
+      focusIntoPanel(root)
+    }, [visible, isOverlay, keepForInert])
+    // 疊在上面的那一層(對話框、下拉選單)關掉時要還的那一顆已經被蓋住、接不住 → 焦點進面板,不掉到 body
+    React.useEffect(() => {
+      const root = rootRef.current
+      if (!focusAbove || !overlayActive || !root) return
+      let timer = 0
+      const check = () => {
+        timer = 0
+        const active = document.activeElement
+        if (openLayersAbove(root).length || !isFocusLost(active, root)) return
+        focusIntoPanel(root)
+        setFocusAbove(false)
+      }
+      // 等 Radix 自己那一輪(卸載後的 setTimeout)還完再看
+      const layers = new MutationObserver(() => { timer ||= window.setTimeout(check) })
+      layers.observe(document.body, { childList: true, subtree: true })
+      return () => { layers.disconnect(); window.clearTimeout(timer) }
+    }, [focusAbove, overlayActive])
+    // 關掉浮層 → 焦點還給被蓋住時停的那一顆;它不在了、或沒有記到 → 照原本的(鍵盤關閉回入口鈕,`AgentPanelDock`)
+    React.useEffect(() => {
+      const covered = coveredFocusRef.current
+      if (effectiveOpen || !covered) return
+      coveredFocusRef.current = null
+      if (!canTakeFocus(covered)) return
+      const closing = new Event('ds.agentPanelCloseAutoFocus', { cancelable: true })
+      const giveBack = (event: Event) => returnFocusToOpener(event, covered, { noTrigger: true, modal: true })
+      const surface: EventTarget = rootRef.current ?? new EventTarget()
+      surface.addEventListener(closing.type, giveBack, { once: true })
+      surface.dispatchEvent(closing)
+    }, [effectiveOpen])
 
     if (!open) return null
     // 浮層態的遮罩(2026-09-16 user:「且此時該agent panel底下會有滿版的遮罩，若點擊到該遮罩不會有任何反應故點擊遮罩不會關閉agent panel,其單純只是用來讓使用者知道agent panel底下還有東西」;2026-09-17 改為點擊關閉):

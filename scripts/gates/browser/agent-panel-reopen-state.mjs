@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「間距、項目符號、引用線由代理那一側給,產品不自己加。」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「我方氣泡不套這組(使用者打的字照原樣顯示)」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**已開著、因版面變窄由並排變成浮層 → 焦點也進面板**」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**產品程式打開並排面板、焦點正在頁面的文字欄位裡 → 不搶**」
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -67,6 +68,7 @@ import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { AgentPanel, AgentPromptInput } from '@/design-system/components/AgentPanel/agent-panel'
 import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { Popover, PopoverAnchor, PopoverContent } from '@/design-system/components/Popover/popover'
 import { CommandDialog, CommandInput, CommandItem, CommandList } from '@/design-system/components/Command/command'
 
 // 給突變用的 class(樣式照這份來源編):duration-[var(--motion-duration-surface)]
@@ -81,11 +83,14 @@ function DockCase({ defaultOpen }: { defaultOpen: boolean }) {
   const [hidden, setHidden] = React.useState(false)
   const [open, setOpen] = React.useState(defaultOpen)
   const [palette, setPalette] = React.useState(false) // 指令面板
-  ;(window as any).__openAgent = () => setOpen(true) // 產品程式自己打開
+  const [gone, setGone] = React.useState(false)
+  const [asking, setAsking] = React.useState(false) // 頁面上的篩選浮層
+  Object.assign(window as any, { __openAgent: () => setOpen(true), __narrow: setNarrow, __dropField: () => setGone(true), __ask: () => setAsking(true) }) // 產品程式自己打開;版面自己變窄變寬(沒有人按)
   return <div data-t="host" style={{ position: 'relative', display: 'flex', width: narrow ? 420 : 1180, height: 600 }}>
-    <div style={{ flex: 1 }}><button type="button" data-t="outside" onClick={() => setNarrow((v) => !v)}>切換寬度</button><button type="button" data-t="area" onClick={() => setHidden((v) => !v)}>藏起右側</button><button type="button" data-t="ask" onClick={() => setOpen(true)}>問代理</button><input data-t="field" aria-label="搜尋工單" onKeyDown={(e) => { if (e.ctrlKey && e.key === 'j') { e.preventDefault(); setOpen(true) } if (e.ctrlKey && e.key === 'k') { e.preventDefault(); setPalette(true) } }} /></div>
+    <div style={{ flex: 1 }}><button type="button" data-t="outside" onClick={() => setNarrow((v) => !v)}>切換寬度</button><button type="button" data-t="area" onClick={() => setHidden((v) => !v)}>藏起右側</button><button type="button" data-t="ask" onClick={() => setOpen(true)}>問代理</button>{!gone && <input data-t="field" aria-label="搜尋工單" onKeyDown={(e) => { if (e.ctrlKey && e.key === 'j') { e.preventDefault(); setOpen(true) } if (e.ctrlKey && e.key === 'k') { e.preventDefault(); setPalette(true) } }} />}</div>
+    <Popover open={asking} onOpenChange={setAsking}><PopoverAnchor><span>篩選</span></PopoverAnchor><PopoverContent aria-label="篩選"><button type="button" data-t="filter">只看我的</button></PopoverContent></Popover>
     <CommandDialog open={palette} onOpenChange={setPalette} title="指令"><CommandInput placeholder="搜尋指令" /><CommandList><CommandItem onSelect={() => { setPalette(false); if (!(window as any).__openAfter) setOpen(true) }}>問智慧代理</CommandItem></CommandList></CommandDialog>
-    <div style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
+    <div style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><button type="button" data-t="close" onClick={close}>關閉</button><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
   </div>
 }
 const w = window as any
@@ -141,6 +146,15 @@ const openWhileTyping = (how, narrow) => async ({ page }) => {
   const stays = how === 'program' && !narrow
   return [s.mode === (narrow ? 'overlay' : 'side-by-side') && s.at === (stays ? 'field' : 'textarea') && s.field === (stays ? 'abcd' : 'ab'), JSON.stringify(s)]
 }
+const twoFrames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))))
+const atMode = async (page, mode) => { await page.waitForFunction((m) => document.querySelector('[data-t="panel"]')?.getAttribute('data-agent-panel-mode') === m, mode); await twoFrames(page) }
+const setNarrow = async (page, narrow) => { await page.evaluate((v) => window.__narrow(v), narrow); await atMode(page, narrow ? 'overlay' : 'side-by-side') }
+/** 面板並排、焦點在頁面欄位 → 版面變窄成浮層(這時焦點要在輸入框)→ 再做 after */
+const coveredRow = (id, what, after) => ({ id, group: 'dock', show: 'dock-open', what, run: async ({ page }) => {
+  await atMode(page, 'side-by-side'); await page.click('[data-t="field"]'); await setNarrow(page, true)
+  const covered = await panelState(page), ok = await after(page)
+  return [covered.at === 'textarea' && ok, JSON.stringify({ covered, then: await panelState(page) })]
+} })
 const FOCUS_ROWS = [
   { id: 'dock-typing-program', group: 'dock', show: 'dock-typing-program', what: 'F 並排:正在頁面欄位打字、產品程式打開 → 不搶,接著打的字留在原欄位', run: openWhileTyping('program') },
   { id: 'dock-typing-shortcut', group: 'dock', show: 'dock-typing-shortcut', what: 'F 並排:從欄位裡按快捷鍵打開 → 焦點在輸入框', run: openWhileTyping('shortcut') },
@@ -150,18 +164,34 @@ const FOCUS_ROWS = [
   { id: 'dock-typing-overlay', group: 'dock', show: 'dock-typing-overlay', what: 'F 浮層:正在頁面欄位打字、產品程式打開 → 照搬(底下的欄位不能用)', run: openWhileTyping('program', true) },
   { id: 'dock-key', group: 'dock', show: 'dock-key', what: 'F 並排:鍵盤打開 → 焦點在輸入框', run: openDock('keyboard') },
   { id: 'dock-mouse', group: 'dock', show: 'dock-mouse', what: 'F 並排:滑鼠打開 → 焦點在輸入框', run: openDock('mouse') },
-  { id: 'dock-loaded-open', group: 'dock', show: 'dock-open', what: 'F 並排:載入時就開著 → 不搶焦點;縮成浮層再拉寬也不搶', run: async ({ page }) => {
-    await page.waitForFunction(() => document.querySelector('[data-t="panel"]')?.getAttribute('data-agent-panel-mode') === 'side-by-side')
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-    const first = await panelState(page)
-    await page.focus('[data-t="outside"]')
-    await page.evaluate(() => document.querySelector('[data-t="outside"]').click())
-    await page.waitForFunction(() => document.querySelector('[data-t="panel"]').getAttribute('data-agent-panel-mode') === 'overlay')
-    await page.evaluate(() => document.querySelector('[data-t="outside"]').click())
-    await page.waitForFunction(() => document.querySelector('[data-t="panel"]').getAttribute('data-agent-panel-mode') === 'side-by-side')
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-    const back = await panelState(page)
-    return [first.at === 'body' && back.at !== 'textarea', JSON.stringify({ first, back })]
+  { id: 'dock-loaded-open', group: 'dock', show: 'dock-open', what: 'F 並排:載入時就開著 → 不搶焦點', run: async ({ page }) => {
+    await atMode(page, 'side-by-side'); const s = await panelState(page)
+    return [s.at === 'body', JSON.stringify(s)]
+  } },
+  coveredRow('dock-covered', 'F 並排變浮層:焦點原本在頁面欄位 → 進輸入框;變回並排不動', async (page) => {
+    await setNarrow(page, false); return (await panelState(page)).at === 'textarea'
+  }),
+  coveredRow('dock-covered-escape', 'F 並排變浮層之後按 Esc 關掉 → 焦點回原本那個欄位', async (page) => {
+    await page.keyboard.press('Escape'); await twoFrames(page); return (await panelState(page)).at === 'field'
+  }),
+  coveredRow('dock-covered-scrim', 'F 並排變浮層之後點遮罩關掉 → 同上', async (page) => {
+    const box = await page.locator('[data-t="host"]').boundingBox(); await page.mouse.click(box.x + 8, box.y + 300); await twoFrames(page); return (await panelState(page)).at === 'field'
+  }),
+  coveredRow('dock-covered-gone', 'F 並排變浮層之後,原本那個欄位不見了 → 按 Esc 關掉,焦點回入口鈕', async (page) => {
+    await page.evaluate(() => window.__dropField()); await page.keyboard.press('Escape'); await twoFrames(page); return page.evaluate((fab) => document.activeElement?.matches(fab), DOCK_FAB)
+  }),
+  coveredRow('dock-covered-widened', 'F 並排變浮層又變回並排,再用鍵盤按 × 的那條路關掉 → 焦點回入口鈕', async (page) => {
+    await setNarrow(page, false); await page.locator('[data-t="close"]').focus(); await page.keyboard.press('Enter'); await twoFrames(page); return page.evaluate((fab) => document.activeElement?.matches(fab), DOCK_FAB)
+  }),
+  { id: 'dock-covered-above', group: 'dock', show: 'dock-open', what: 'F 並排變浮層時,頁面上開著一層疊在面板上面的浮層、焦點在裡面 → 留在那裡、那一層不收;它關掉後進輸入框', run: async ({ page }) => {
+    await atMode(page, 'side-by-side'); await page.click('[data-t="field"]'); await page.evaluate(() => window.__ask()); await page.focus('[data-t="filter"]')
+    await setNarrow(page, true)
+    const during = (await panelState(page)).at
+    // 那一層關掉後,開它的那一顆已經被蓋住 → 進輸入框;再關掉面板 → 還給頁面上那一顆
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('[data-t="filter"]')); await twoFrames(page)
+    const closed = (await panelState(page)).at
+    await page.keyboard.press('Escape'); await twoFrames(page); const back = (await panelState(page)).at
+    return [during === 'filter' && closed === 'textarea' && back === 'field', JSON.stringify({ during, closed, back })]
   } },
   { id: 'dock-revealed-later', group: 'dock', show: 'dock-hidden', what: 'F 並排:藏著的時候打開 → 之後露出來不搶焦點', run: async ({ page }) => {
     const frames = () => page.evaluate(() => new Promise((done) => { let n = 6; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
@@ -174,13 +204,20 @@ const FOCUS_ROWS = [
   } },
 ]
 const PANEL_FILE = 'components/AgentPanel/agent-panel.tsx'
+const COVERED = ['dock-covered', 'dock-covered-escape', 'dock-covered-scrim', 'dock-covered-gone', 'dock-covered-widened']
 const FOCUS_MUTANTS = [
   { id: 'dock-steals-typing', group: 'dock', what: '產品程式打開也搶走正在打的字(修前)', file: PANEL_FILE, red: ['dock-typing-program'], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, '') },
   { id: 'dock-shortcut-stays', group: 'dock', what: '分不出快捷鍵與打字', file: PANEL_FILE, red: ['dock-typing-shortcut'], apply: (s) => replaceOnce(s, /return !last\.shortcut/, 'return true') },
   { id: 'dock-palette-closed', group: 'dock', what: '指令面板收掉後,當成還在原欄位打字(修前)', file: PANEL_FILE, red: ['dock-typing-palette', 'dock-typing-palette-after'], apply: (s) => replaceOnce(s, /if \(last\.target !== active && /, 'if (false && ') },
-  { id: 'dock-overlay-stays', group: 'dock', what: '浮層也不移', file: PANEL_FILE, red: ['dock-typing-overlay'], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, 'if (isTypingInPage()) return') },
+  { id: 'dock-overlay-stays', group: 'dock', what: '浮層也不移', file: PANEL_FILE, red: ['dock-typing-overlay', ...COVERED], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, 'if (isTypingInPage()) return') },
   { id: 'dock-no-focus', group: 'dock', what: '並排不移焦(修前)', file: PANEL_FILE, red: ['dock-key', 'dock-mouse', 'dock-typing-shortcut', 'dock-typing-palette', 'dock-typing-palette-after', 'dock-typing-entry'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, 'if (!isOverlay) return') },
   { id: 'dock-steals-on-load', group: 'dock', what: '看得到就搶焦點,不分是不是剛打開', file: PANEL_FILE, red: ['dock-loaded-open', 'dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!isOverlay && !justOpened\) return/, '') },
+  { id: 'dock-covered-not-moved', group: 'dock', what: '並排變浮層不移焦(修前)', file: PANEL_FILE, red: [...COVERED, 'dock-covered-above'], apply: (s) => replaceOnce(s, /\(was\.visible && !justCovered\)/, 'was.visible') },
+  { id: 'dock-covered-not-returned', group: 'dock', what: '關掉浮層不還給原本那一顆', file: PANEL_FILE, red: ['dock-covered-escape', 'dock-covered-scrim', 'dock-covered-above'], apply: (s) => replaceOnce(s, /if \(effectiveOpen \|\| !covered\) return/, 'return') },
+  { id: 'dock-covered-released-late', group: 'dock', what: '關閉時主畫面晚一輪才放開(焦點還不回去)', file: PANEL_FILE, red: ['dock-covered-escape', 'dock-covered-scrim', 'dock-covered-above'], apply: (s) => replaceOnce(s, /isOverlay && visible && effectiveOpen/, 'isOverlay && visible') },
+  { id: 'dock-covered-never-forgets', group: 'dock', what: '變回並排還記得', file: PANEL_FILE, red: ['dock-covered-widened'], apply: (s) => replaceOnce(s, /if \(!isOverlay\) coveredFocusRef\.current = null/, '') },
+  { id: 'dock-covered-steals-above', group: 'dock', what: '不看焦點是不是在沒被蓋住的地方', file: PANEL_FILE, red: ['dock-covered-above'], apply: (s) => replaceOnce(s, /if \(keepForInert\(\)\.some\([^\n]*/, '') },
+  { id: 'dock-covered-layer-closed', group: 'dock', what: '上面那一層關掉後沒人接焦點(修前)', file: PANEL_FILE, red: ['dock-covered-above'], apply: (s) => replaceOnce(s, /if \(!focusAbove \|\| /, 'if (focusAbove || ') },
   { id: 'dock-open-never-expires', group: 'dock', what: '藏著時打開的那一次不作廢(修前)', file: PANEL_FILE, red: ['dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!rootRef\.current\?\.clientWidth\) justOpenedRef\.current = false/, '') },
 ]
 
