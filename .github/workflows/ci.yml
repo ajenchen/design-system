@@ -135,15 +135,15 @@ jobs:
           retention-days: 14
 
   build-reference-artifact:
-    # DataTable 要比 main 的三個 job(逐像素基準六片、verify-browser-datatable 的 b 格、-pinned)共用這一份參考 Storybook:建一次、各自下載。
-    # 它在共用建置之後不到兩分鐘就好,後兩個 job 不會因此晚開始。建的是合併基底(git merge-base HEAD origin/main),各 job 放回時用同一個算法核對:main 在這一輪中途前進,兩邊還是同一個 commit。
-    # 三個都沒選到的那一輪:job 照樣成功、每一步都略過。條件不寫在 job 的 if —— fan-in 把沒被 ci-scope 點名的 skipped 判紅。
+    # DataTable 要比 main 的兩個 job(逐像素基準六片、verify-browser-datatable-pinned 兩格)共用這一份參考 Storybook:建一次、各自下載。
+    # 等它的格比只等共用建置的晚建立、排隊也排在後面,所以用不到參考建置的 job 不要等它。建的是合併基底(git merge-base HEAD origin/main),各 job 放回時用同一個算法核對:main 在這一輪中途前進,兩邊還是同一個 commit。
+    # 兩個都沒選到的那一輪:job 照樣成功、每一步都略過。條件不寫在 job 的 if —— fan-in 把沒被 ci-scope 點名的 skipped 判紅。
     name: Build reference artifact(main Storybook,shared by the pixel baseline shards)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: ci-scope
     env:
-      REFERENCE_WANTED: ${{ contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable') || contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-pinned') || contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-baseline') }}
+      REFERENCE_WANTED: ${{ contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-pinned') || contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-baseline') }}
     steps:
       - name: Checkout reviewed source
         if: env.REFERENCE_WANTED == 'true'
@@ -793,20 +793,88 @@ jobs:
   verify-browser-datatable:
     name: Verify browser(DataTable pixel gates)
     runs-on: ubuntu-24.04
-    # DataTable 的表格閘(a 格)、快速捲動比值閘(b 格)、捲動成本(c 格)。
-    # 拆兩格:合在一格遇到慢機器會撞 25 分上限 —— PR #187 ab585208(2026-12-05,run 47528992749)跑滿被取消,每一步都比前兩輪慢約三成
-    #(準備 5 分 38 秒、表格閘那段 10 分 04 秒),沒有加量重跑;正常時 18.7 / 21.4 分。切法照那一輪的時間戳:
-    # a = data-table-invariants + 欄間線 + 捲軸可見(不需要參考建置);b = 快速捲動比值閘三步。
-    # 2026-12-24 捲動成本移到 c 格:它要單獨跑完、別支才能開始,跟 a 疊在一起到 20.5 / 21.6 分(run 51604497777、51618605680;
-    # a 剩下的三支同時跑 12.3 分、捲動成本 8.1 分)。拆完每格(含準備約 1 分)估 13.4 / 8.2 / 9.2 分。
+    # DataTable 的表格閘(a 格)、捲動成本(c 格)。跟 main 比的快速捲動比值閘(原 b 格)在 verify-browser-datatable-pinned 的 b 格。
+    # 分格是因為合在一格遇到慢機器會撞 25 分上限(PR #187 ab585208,2026-12-05,run 47528992749 跑滿被取消)。
+    # 捲動成本自己一格:它要單獨跑完、別支才能開始,跟 a 疊在一起到 20.5 / 21.6 分(run 51604497777、51618605680)。
+    # 2026-12-26 b 格搬走:只有它要參考建置,三格卻共用同一個 needs → a、c 也等到第 3.4 分才建立。GitHub 同時最多 40 格、先建立的先跑,
+    # 所以 a(12.7 分)排到第 21.4 分才開始,整輪等它(run 51877931432,34.8 分)。格名照舊叫 a / c,不改名。
     # 超時就拆格,不調高上限(infra/governance/test/ci-workflow-scope.test.mjs);被上限砍掉的那一輪不是品質訊號。
     timeout-minutes: 25
-    needs: [ci-scope, build-browser-artifact, build-reference-artifact]
+    needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable')
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c']
+        part: ['a', 'c']
+    env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
+
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/gates/static/ci-install-cjk-font.mjs
+
+      # 不管改到的是哪個元件都要跑:beta.100 多人儲存格置中的回歸活了一個月,因為唯一的像素閘在 pre-commit hook —— 作者端沙箱起不了 Chromium,
+      # 又只在 DataTable 自己的檔改了才觸發,而回歸來自 PeoplePicker。
+      # 2026-08-20 user directive: 「所有 table-cell 內容都要合規,閘門要夠通用」
+      - name: DataTable pixel invariants (browser)
+        if: matrix.part == 'a'
+        run: |
+          # 三支同時跑(規則:scripts/lib/ci-parallel-lines.mjs);量時間的捲動成本不能跟別的瀏覽器搶處理器,自己在 c 格。
+          # ci-parallel: 3
+          node scripts/gates/browser/data-table-invariants.mjs
+          # 表頭欄間線一致性:選取欄整條欄間線曾經不見(2026-09-24;理由見 scripts/gates/browser/data-table-column-divider-invariant.mjs 檔頭)。
+          npm run test:datatable-column-divider
+          node scripts/gates/browser/data-table-scrollbar-visibility.mjs --quick
+
+      - name: DataTable scroll cost (browser)
+        if: matrix.part == 'c'
+        run: |
+          # 量時間,不能跟別的瀏覽器搶處理器,所以這一格只跑它
+          node scripts/gates/browser/data-table-scroll-cost.mjs
+
+  verify-browser-datatable-pinned:
+    # 要跟 main 比的捲動閘都在這裡:指標停在釘選欄上捲動的比值閘(a 格)、合成手勢與真滾輪的比值閘 + 釘選欄與中央區的錯位閘(b 格)。
+    # 自己一個 job:這一步除了 A/A 多量的那一份,還有 9 趟計分追蹤與 3 次開跑前判定(規則 G-P),跟 verify-browser-datatable 放一起會超過 22 分的拆 job 線
+    #(25 分上限留 3 分)。只搬 pinned、不三步全搬:全搬的新 job 最壞 ≈ 23.5 分,同樣越線。上限 25 沿用原 job,不是調高。
+    # 時間重估(2026-11-16,不含 2026-12-13 加的錯位閘):期望 ≈ 11.8 分;最壞 ≈ 17.2 分(準備 156 秒 + 量測 9、追蹤 9、開跑前判定 3 全落慢峰 37.3 秒
+    # + 追蹤開銷 9 × 10 秒),再加 60 秒加量 ≈ 18.2 分。都是估算,要讀實際時長回頭驗;不拆時的估法見 data-table-scroll-performance.spec.md「CI 證據」。
+    # 2026-12-26 拆兩格:要參考建置的格最晚建立、排在最後才開始,這一格 11.2 分就是整輪的尾巴(run 51877931432)。
+    # b 格 = verify-browser-datatable 原 b 格的兩步比值(6.7 分)+ 錯位閘(1.2 分);每一步照舊單獨跑、同一台機器不並行。估 a 10.0 / b 9.0 分(含準備)。
+    # 加量帳本的 key 含 GITHUB_JOB → 每格自己一份 60 秒預算(lib EXTRA_ROUNDS_JOB_BUDGET_MS)。
+    name: Verify browser(DataTable pinned wheel ratio gate)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: [ci-scope, build-browser-artifact, build-reference-artifact]
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-pinned')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -836,44 +904,41 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      - name: Install Chromium + pinned CJK font
-        run: |
-          npx --no-install playwright install chromium
-          node scripts/gates/static/ci-install-cjk-font.mjs
-
       # 參考建置(main)。CI 機器自己會漂:同一份元件邏輯量到的空白中位是 162–687ms,4 倍散佈,絕對門檻只是在量那台機器 →
       # 同一個 job 裡 main 與分支交錯量,判比值。不能拿固定工作量(每個 scroll 忙等 120ms)當分母:它會飽和,把真實差距壓掉
       #(數字見 scripts/lib/fast-scroll-gate-policy.mjs「跟同一個 job 裡的參考建置比」那一段)。
       # 要同 job 的是**量**,不是建:建置用 build-reference-artifact 那一份。
       - name: Download the shared reference Storybook artifact
-        if: matrix.part == 'b'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: reference-storybook
           path: ${{ runner.temp }}/reference-storybook
 
       - name: Restore the shared reference Storybook
-        if: matrix.part == 'b'
         run: node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook" --expect-commit="$(git merge-base HEAD origin/main)"
 
-      # 不管改到的是哪個元件都要跑:beta.100 多人儲存格置中的回歸活了一個月,因為唯一的像素閘在 pre-commit hook —— 作者端沙箱起不了 Chromium,
-      # 又只在 DataTable 自己的檔改了才觸發,而回歸來自 PeoplePicker。
-      # 2026-08-20 user directive: 「所有 table-cell 內容都要合規,閘門要夠通用」
-      - name: DataTable pixel invariants (browser)
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/gates/static/ci-install-cjk-font.mjs
+
+      - name: DataTable pinned wheel ratio gate (browser)
         if: matrix.part == 'a'
         run: |
-          # 三支同時跑(規則:scripts/lib/ci-parallel-lines.mjs);量時間的捲動成本不能跟別的瀏覽器搶處理器,自己在 c 格。
-          # ci-parallel: 3
-          node scripts/gates/browser/data-table-invariants.mjs
-          # 表頭欄間線一致性:選取欄整條欄間線曾經不見(2026-09-24;理由見 scripts/gates/browser/data-table-column-divider-invariant.mjs 檔頭)。
-          npm run test:datatable-column-divider
-          node scripts/gates/browser/data-table-scrollbar-visibility.mjs --quick
-
-      - name: DataTable scroll cost (browser)
-        if: matrix.part == 'c'
-        run: |
-          # 量時間,不能跟別的瀏覽器搶處理器,所以這一格只跑它
-          node scripts/gates/browser/data-table-scroll-cost.mjs
+          # **釘選區的滾輪路徑**(待辦總帳 OE7):滑鼠停在左釘選欄(ID / 選取框)上捲 —— gesture / mouse 都對準中央區,走不到這條路。閘住兩件事:
+          # (1) 釘選欄上的滾輪必須捲得動表格:腳本在 pinned 模式不補 scrollTop,沒動就紅,訊息印這一趟量到的是哪一種捲動結構。
+          # (2) 空白、長工合計與幀距不比 main 差(判準與 mouse 同一份 lib);參考與受測的捲動機制不同時依規則 G-P 只比同一種(data-table-scroll-performance.spec.md)。
+          # 輸入是 CDP 真滾輪(與 mouse 同一條管線),空白偵測才有效;頁內合成事件、JS 寫 scrollTop 的寫法結構上不會有空白。
+          # --assert-max-blank-ms=600(與 mouse 同一個值):空白走「比值 + 白幀張數地板」(lib blankDecision),參考為 0 時另判這個絕對門檻。
+          # --tick-ms=64:預設 16ms × 40 刻 = 0.65 秒手勢,CI 的 screencast 約 6 fps,一趟只收到 8–9 張呈現幀,低於「呈現幀 < 10 = 儀器失效作廢」的地板,
+          # 三趟全作廢 → 假紅(2026-09-29 297b22be)。放慢到 64ms(同一段 18000px、2.5 秒)取樣窗才夠長;兩個 build 同參數,比值仍公平。
+          # --trace **計分**:三份建置(含 A/A 那份)各 3 趟另跑的 CDP Tracing(Tracing 有開銷,不跟量測趟混),用有缺圖的合成幀數判「持續空白」——
+          # 截圖串流不重送相同的畫面,持續的白只算 1 張,白幀張數地板數不到(lib checkerboardDecision)。追蹤資料缺 → 儀器失效紅。
+          # **拿掉 --trace = 這一項整個不判**(scripts/tests/lib/test-fast-scroll-gate-policy.mjs 檢查這一行)。
+          node scripts/gates/browser/data-table-fast-scroll.mjs --mode=pinned --runs=3 --tick-ms=64 \
+            --ref=main --builds=main=tmp/ref-storybook,branch=storybook-static \
+            --assert-max-blank-ms=600 --assert-max-long-task-ms=300 --assert-max-frame-gap-ms=600 \
+            --json=tmp/datatable-fast-scroll/pinned.json --trace=tmp/datatable-fast-scroll/trace-pinned
 
       - name: DataTable fast-scroll ratio gates (browser)
         if: matrix.part == 'b'
@@ -913,87 +978,8 @@ jobs:
           # 釘選區的滾輪路徑在 verify-browser-datatable-pinned,CDP 追蹤(--trace)也只在那一步開(那裡計分):gesture / mouse 的追蹤只是診斷,
           # 每一步多 2 趟(CI 一趟 6 或 36 秒),時間讓給 A/A。
 
-      - name: Preserve DataTable fast-scroll evidence
-        # 比值紅的當下要看得到每趟數字與 A/A 欄;沒有 artifact 就只剩 log(2026-11-06 擋下 Q2b 的那一跑就是)。
-        if: always() && matrix.part == 'b'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: datatable-fast-scroll
-          path: tmp/datatable-fast-scroll/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  verify-browser-datatable-pinned:
-    # 指標停在釘選欄上捲動的比值閘,加釘選欄與中央區的錯位閘。
-    # 自己一個 job:這一步除了 A/A 多量的那一份,還有 9 趟計分追蹤與 3 次開跑前判定(規則 G-P),跟 verify-browser-datatable 放一起會超過 22 分的拆 job 線
-    #(25 分上限留 3 分)。只搬 pinned、不三步全搬:全搬的新 job 最壞 ≈ 23.5 分,同樣越線。上限 25 沿用原 job,不是調高。
-    # 時間重估(2026-11-16,不含 2026-12-13 加的錯位閘):期望 ≈ 11.8 分;最壞 ≈ 17.2 分(準備 156 秒 + 量測 9、追蹤 9、開跑前判定 3 全落慢峰 37.3 秒
-    # + 追蹤開銷 9 × 10 秒),再加 60 秒加量 ≈ 18.2 分。都是估算,要讀實際時長回頭驗;不拆時的估法見 data-table-scroll-performance.spec.md「CI 證據」。
-    # 加量帳本的 key 含 GITHUB_JOB → 本 job 自己一份 60 秒預算(lib EXTRA_ROUNDS_JOB_BUDGET_MS)。
-    name: Verify browser(DataTable pinned wheel ratio gate)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    needs: [ci-scope, build-browser-artifact, build-reference-artifact]
-    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-datatable-pinned')
-    env:
-      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
-      GOVERNANCE_BROWSER_REQUIRED: '1'
-    steps:
-      - name: Checkout reviewed source
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          persist-credentials: false
-          # 完整歷史:理由同 verify-browser-datatable 的簽出(放回參考與快速捲動閘 --ref 都讀 git)
-          fetch-depth: 0
-
-      - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      - name: Install locked dependencies once
-        run: npm run --silent setup:dependencies
-
-      - name: Download the shared browser build artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: browser-build
-          path: ${{ runner.temp }}/browser-build
-
-      - name: Restore the shared browser build
-        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      # 參考建置(main):build-reference-artifact 建的那一份(為什麼要比 main 寫在 verify-browser-datatable 同一步)。
-      - name: Download the shared reference Storybook artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: reference-storybook
-          path: ${{ runner.temp }}/reference-storybook
-
-      - name: Restore the shared reference Storybook
-        run: node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook" --expect-commit="$(git merge-base HEAD origin/main)"
-
-      - name: DataTable pinned wheel ratio gate (browser)
-        run: |
-          npx --no-install playwright install chromium
-          node scripts/gates/static/ci-install-cjk-font.mjs
-          # **釘選區的滾輪路徑**(待辦總帳 OE7):滑鼠停在左釘選欄(ID / 選取框)上捲 —— gesture / mouse 都對準中央區,走不到這條路。閘住兩件事:
-          # (1) 釘選欄上的滾輪必須捲得動表格:腳本在 pinned 模式不補 scrollTop,沒動就紅,訊息印這一趟量到的是哪一種捲動結構。
-          # (2) 空白、長工合計與幀距不比 main 差(判準與 mouse 同一份 lib);參考與受測的捲動機制不同時依規則 G-P 只比同一種(data-table-scroll-performance.spec.md)。
-          # 輸入是 CDP 真滾輪(與 mouse 同一條管線),空白偵測才有效;頁內合成事件、JS 寫 scrollTop 的寫法結構上不會有空白。
-          # --assert-max-blank-ms=600(與 mouse 同一個值):空白走「比值 + 白幀張數地板」(lib blankDecision),參考為 0 時另判這個絕對門檻。
-          # --tick-ms=64:預設 16ms × 40 刻 = 0.65 秒手勢,CI 的 screencast 約 6 fps,一趟只收到 8–9 張呈現幀,低於「呈現幀 < 10 = 儀器失效作廢」的地板,
-          # 三趟全作廢 → 假紅(2026-09-29 297b22be)。放慢到 64ms(同一段 18000px、2.5 秒)取樣窗才夠長;兩個 build 同參數,比值仍公平。
-          # --trace **計分**:三份建置(含 A/A 那份)各 3 趟另跑的 CDP Tracing(Tracing 有開銷,不跟量測趟混),用有缺圖的合成幀數判「持續空白」——
-          # 截圖串流不重送相同的畫面,持續的白只算 1 張,白幀張數地板數不到(lib checkerboardDecision)。追蹤資料缺 → 儀器失效紅。
-          # **拿掉 --trace = 這一項整個不判**(scripts/tests/lib/test-fast-scroll-gate-policy.mjs 檢查這一行)。
-          node scripts/gates/browser/data-table-fast-scroll.mjs --mode=pinned --runs=3 --tick-ms=64 \
-            --ref=main --builds=main=tmp/ref-storybook,branch=storybook-static \
-            --assert-max-blank-ms=600 --assert-max-long-task-ms=300 --assert-max-frame-gap-ms=600 \
-            --json=tmp/datatable-fast-scroll/pinned.json --trace=tmp/datatable-fast-scroll/trace-pinned
-
       - name: DataTable pinned alignment gate (browser)
+        if: matrix.part == 'b'
         run: |
           # 釘選欄與中央區的錯位幀數(BL-011;量法與對照組見腳本檔頭):合成器送出的每一幀裡,釘選欄(左、右)畫的列號必須跟中央區捲到的那一列相同。
           # 對分支斷言 0(--assert-zero=branch),三種手勢都要:停中央 / 停釘選欄 / 合成手勢;main 只量不判。對照組每次都跑,不成立 = 儀器失效紅。
@@ -1003,11 +989,21 @@ jobs:
             --json=tmp/datatable-fast-scroll/pinned-alignment.json
 
       - name: Preserve DataTable pinned fast-scroll evidence
-        if: always()
+        if: always() && matrix.part == 'a'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          # 與 verify-browser-datatable 的 datatable-fast-scroll 不同名(同名第二個上傳會失敗或互蓋)
+          # 與 b 格的 datatable-fast-scroll 不同名(同名第二個上傳會失敗或互蓋)
           name: datatable-fast-scroll-pinned
+          path: tmp/datatable-fast-scroll/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Preserve DataTable fast-scroll evidence
+        # 比值紅的當下要看得到每趟數字與 A/A 欄;沒有 artifact 就只剩 log(2026-11-06 擋下 Q2b 的那一跑就是)。
+        if: always() && matrix.part == 'b'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: datatable-fast-scroll
           path: tmp/datatable-fast-scroll/
           if-no-files-found: ignore
           retention-days: 14
@@ -1436,7 +1432,7 @@ jobs:
           dpr2_run wheel tmp/datatable-content-wheel-2 node scripts/gates/browser/data-table-scroll-perception.mjs --dpr=2 --peak=4500 --profile=bursts --input=wheel --assert=on --latency-assert=off --out=tmp/datatable-content-wheel-2
 
       - name: DataTable fast-scroll detector controls (browser)
-        # 快速捲動閘的對照組。判定(跟 main 比的比值步驟)在 verify-browser-datatable 與 verify-browser-datatable-pinned;
+        # 快速捲動閘的對照組。判定(跟 main 比的比值步驟)在 verify-browser-datatable-pinned;
         # 對照組不需要參考建置,放這裡把那邊的時間讓給比值步驟(A28)。
         run: |
           node scripts/gates/browser/data-table-fast-scroll.mjs --mode=gesture --selftest --gesture-speed=6000
@@ -2060,9 +2056,11 @@ jobs:
     # 擋:Field / Dialog / 頁首分頁 / 選單訊息列 / Steps 的真瀏覽器契約,加「改到的元件」視覺稽核。2026-10-14 自 verify-browser-interaction 拆出
     #(待辦總帳 G10:照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
     # 側欄鍵盤(2026-11-05)、版面間距 / 密度 / 浮層標題區(2026-11-12)再拆出去,是因為放在一起各撞過一次 25 分上限被取消(= 沒有裁決);現在在 verify-browser-sidebar-keyboard、verify-browser-layout。
-    # 兩格(BL-046;job id 不變,verify 的 needs 等兩格都成功):不分格時 21.8 分 = 上限 87%(main a40acfca,run 46263205935)。
+    # 三格(BL-046;job id 不變,verify 的 needs 等每一格都成功):不分格時 21.8 分 = 上限 87%(main a40acfca,run 46263205935)。
     # 切法照實測耗時、不照支數(2026-11-29 本機同一份建置逐支計時,秒;CI ≈ 本機 2.4 倍):
-    #   a = openStory 對照組 81、Radio 停留點 61、Dialog 並存 29、view 字級 28、並存捲動鎖 8、Tag 內距 5、快捷鍵作用域 4(合計 216,CI 估約 9 分)
+    #   a = openStory 對照組 81、view 字級 28、Tag 內距 5、攔截版供檔(合計約 115)
+    #   c = Radio 停留點 61、Dialog 並存 29、並存捲動鎖 8、快捷鍵作用域 4(合計 102)
+    #   a、c 原本是一格(估約 9 分,實測 16 分);2026-12-26 拆開:它排得晚,兩輪裡是最後跑完的幾格之一(run 51867924977、51877931432)
     #   b = Steps 連接線 55、分頁插槽 37、Steps 內容 36、選單訊息列 35、虛擬捲動壓力 15(合計 178)+ 視覺稽核(CI 估約 7–11 分)
     # 視覺稽核跟著 diff 走:88 個場景本機 88 秒,只改一個元件時 4 秒。
     name: Verify browser(field, dialog and steps gates + changed-component visual audit)
@@ -2073,7 +2071,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2108,7 +2106,7 @@ jobs:
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
 
-      - name: Field and dialog invariants (browser)
+      - name: Field and story-render invariants (browser)
         if: matrix.part == 'a'
         run: |
           # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
@@ -2122,6 +2120,12 @@ jobs:
           npm run test:static-route-fallback
           # Field 家族 view 字級 = edit 字級 = 規格值(2026-09-15,user 抓 RadioGroup view 裸 span 吃到 16px;field-controls.spec.md (e))
           npm run test:field-view-font-size
+
+      - name: Radio group and dialog coexistence invariants (browser)
+        if: matrix.part == 'c'
+        run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
           # RadioGroup 整組一個 Tab 停留點,真按 Tab / Shift+Tab 數(radio-group.spec.md「Focus」、WAI-ARIA APG Radio Group);同一支量排列方向(checkbox.spec.md「Orientation」,Radio 共用)
           npm run test:radio-group-tab-stop
           # Dialog 並存:預設路徑照舊隔離、並存路徑指定區域仍可用,兩條都驗 —— 只驗後者的話「把預設路徑一起弄壞」不會被發現

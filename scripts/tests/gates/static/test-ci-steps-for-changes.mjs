@@ -1668,9 +1668,9 @@ for (const [list, bad] of [
     assert.deepEqual(picks('template/ds-product-template/src/app/page.tsx'), ['verify-browser-overlay'])
     // 會逐支讀 scripts 底下程式內容的三支(overlay 契約找 DialogContent 帶已移除的高度屬性、range-latest 的 lane 歸類、openStory 找寫基準圖的程式):改任一支 .mjs 照選
     assert.deepEqual(picks('scripts/tools/release-orchestrator.mjs').sort(), ['verify-browser-control-groups', 'verify-browser-field-dialog-steps', 'verify-browser-range-latest'])
-    // DataTable 的閘本身(跑它的三個 job)與參考建置用的候選程式(--root 那一行的 import 閉包;它在 build-reference-artifact,等它的 DataTable 三個 job 都要選到)
-    for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-dpr2']) assert.ok(picks('scripts/gates/browser/data-table-fast-scroll.mjs').includes(job), job)
-    for (const job of ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline']) {
+    // DataTable 的閘本身(跑它的兩個 job)與參考建置用的候選程式(--root 那一行的 import 閉包;它在 build-reference-artifact,等它的 DataTable 兩個 job 都要選到)
+    for (const job of ['verify-browser-datatable-pinned', 'verify-browser-datatable-dpr2']) assert.ok(picks('scripts/gates/browser/data-table-fast-scroll.mjs').includes(job), job)
+    for (const job of ['verify-browser-datatable-pinned', 'verify-browser-datatable-baseline']) {
       assert.ok(sel(['infra/governance/lib/harness-registry.mjs']).reasons[job]?.some((w) => /腳本本身或它 import 的 infra\/governance\/lib\/harness-registry\.mjs/.test(w)), `${job}:--root 那一行的程式閉包照算`)
     }
   })
@@ -1795,7 +1795,7 @@ for (const [list, bad] of [
   check('真 ci.yml(BL-499):還原共用建置的 job 都等 build-browser-artifact、都是可略過的瀏覽器 job;建置 job 自己沒有 needs / if、不裝瀏覽器', () => {
     assert.ok(consumers.length >= 29, `還原共用建置的 job 只有 ${consumers.length} 個 —— 量具沒拿到資料`)
     for (const key of consumers) {
-      assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs[key]), ['verify-browser-datatable', 'verify-browser-datatable-pinned', 'verify-browser-datatable-baseline'].includes(key) ? [BUILD_JOB, 'build-reference-artifact'] : [BUILD_JOB], key)
+      assert.deepEqual(buildUpstreams(ciDoc, ciDoc.jobs[key]), ['verify-browser-datatable-pinned', 'verify-browser-datatable-baseline'].includes(key) ? [BUILD_JOB, 'build-reference-artifact'] : [BUILD_JOB], key)
       assert.ok(selectable.includes(key), `${key} 不是可略過的瀏覽器 job`)
       // 候選自己的建置行(整行就是 npm run build:lib / build-storybook);參考(main)建置在 tmp/ref-src 裡 `(cd … && npm run build:lib …)`,不算
       assert.ok(!(ciDoc.jobs[key].steps ?? []).some((step) => commandLines(step.run).some((line) => /^npm run (build:lib|build-storybook)$/.test(line))), `${key} 還自己建置`)

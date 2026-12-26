@@ -183,10 +183,11 @@ export function ratioLimitsFor({ checkKey, mode, refStructure, mineStructure } =
  * 上面「代價照實說」那一條照舊成立(A/A 不進加量,見 `extraRoundPlan`)。
  * **同日 A25 覆核二修補**:pinned 的追蹤改成計分(持續空白,`checkerboardDecision`),2 趟 → 9 趟(三份 × 3 輪,不記帳、不加量)。pinned job 重估:
  * 期望 ≈ 11.8 分、最壞(全落慢峰、追蹤開銷每趟 10 秒)≈ 17.2 分 + 60 秒 ≈ 18.2 分,仍在 22 分線以下(ci.yml 該 job 檔頭)。
+ * 2026-12-26 gesture / mouse 搬進 `verify-browser-datatable-pinned` 的 b 格(pinned = a 格):兩格各在自己的機器上,分帳跟原本兩個 job 時一樣。
  */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「快的那一群一趟最慢 11 秒,一輪量兩份建置 = 22 秒,整個 job 的加量預算 60 秒放得下 2 輪(數字讀自程式註解的 CI 紀錄,沒有重量)」
 export const MAX_EXTRA_ROUNDS = 2
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:458 「兩個 job 各自一份 60 秒預算」
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:296 「兩格各自一份 60 秒預算」
 export const EXTRA_ROUNDS_JOB_BUDGET_MS = 60 * 1000
 
 /** 一輪加量的牆鐘估計 = 這種跑法目前最慢那一趟 × build 數(理由見上);沒有任何一趟的時間 → NaN(呼叫端不得開輪)。 */

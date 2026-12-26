@@ -286,12 +286,10 @@ for (const [name, mine, ref, canAddMore, want, opt] of DECISION_CASES) {
   }
   // 常數之間的關係與加量預算。預算是**整個 job** 共用的(同一個 job 裡的幾次呼叫一起扣),要放得進「那個 job 最慢的情況」離上限剩下的時間 ——
   // 上限直接讀 ci.yml 裡呼叫這支閘(帶 --ref 的比值步驟)的那幾個 job(有人調低上限,這條就紅)。
-  //   · verify-browser-datatable(gesture / mouse):23.6 分 = e6c88132(job 115285931534),DataTable 像素 job 74 份 log 的時間戳、成功 33 次裡最長
-  //     (中位數 15.3、p90 18.6)。那是 A/A 之前、pinned 與兩支 selftest 都還在這個 job 的時候 —— 拆出 pinned 之後只會更短,保守沿用。
-  //   · verify-browser-datatable-pinned(2026-11-16 拆出,覆核二 SF-R3):還沒有 CI 實測,用 2026-11-15 兩份像素 job log 的時間戳估的最壞值
-  //     (2026-11-16 A25 覆核二修補,追蹤改計分 2 → 9 趟:準備 156 秒 + 量測 9 + 追蹤 9 + 開跑前判定 3 全落慢峰 37.3 秒 + 追蹤開銷 9 × 10 秒
-  //     ≈ 17.2 分;改前 11.5 分)。推送後換成實測。
-  const SLOWEST_MS = { 'verify-browser-datatable': 23.6 * 60_000, 'verify-browser-datatable-pinned': 17.2 * 60_000 }
+  //   · verify-browser-datatable-pinned:兩格取估得比較長的 a 格。a = 釘選區滾輪(CI 實測單步 9.2 分、整格 11.2 分,run 51877931432 還沒拆的時候);
+  //     這裡用的是 2026-11-16 估的最壞值(準備 156 秒 + 量測 9 + 追蹤 9 + 開跑前判定 3 全落慢峰 37.3 秒 + 追蹤開銷 9 × 10 秒 ≈ 17.2 分),比實測寬、沿用。
+  //     b = gesture / mouse / 錯位(同一輪 6.7 + 1.2 分,加準備約 9 分)。它們還在 verify-browser-datatable 時記的 23.6 分含表格閘與兩支 selftest,那個組合已經不存在。
+  const SLOWEST_MS = { 'verify-browser-datatable-pinned': 17.2 * 60_000 }
   const ciYml = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
   const jobBlockOf = (id) => ciYml.split(/\n {2}(?=[a-z0-9-]+:\n)/).find((b) => b.startsWith(`${id}:\n`)) ?? ''
   const budgetRows = Object.entries(SLOWEST_MS).map(([id, slowest]) => {

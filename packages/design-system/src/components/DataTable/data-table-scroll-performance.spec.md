@@ -291,9 +291,9 @@ A/A 那份量不到或兩份參考機制不同 → 地板只看 ref。
 
 ### CI 證據(2026-11-16,A25 / A28)
 
-- 三個比值步驟都帶 `--json=tmp/datatable-fast-scroll/<跑法>.json`(每趟原始資料、A/A 欄、runner 指紋 —— nproc、CPU 型號、load average、Chromium 版本、單行程;`--inject-runs` 吃得下同一個檔,可原樣重算判定)。gesture / mouse 在 `verify-browser-datatable`,證據在 artifact `datatable-fast-scroll`;pinned 在 `verify-browser-datatable-pinned`,證據在 artifact `datatable-fast-scroll-pinned`(都保留 14 天)。
+- 三個比值步驟都帶 `--json=tmp/datatable-fast-scroll/<跑法>.json`(每趟原始資料、A/A 欄、runner 指紋 —— nproc、CPU 型號、load average、Chromium 版本、單行程;`--inject-runs` 吃得下同一個檔,可原樣重算判定)。三步都在 `verify-browser-datatable-pinned`(兩格):pinned 在 a 格,證據在 artifact `datatable-fast-scroll-pinned`;gesture / mouse 與錯位閘在 b 格,證據在 artifact `datatable-fast-scroll`(都保留 14 天)。
 - `--trace=tmp/datatable-fast-scroll/trace-pinned` **只留在 pinned**,而且在那一步**計分**(三份建置含 A/A 各 3 趟,checkerboard 次數判「持續空白」,見上一節;每條執行緒忙碌 / 合成幀 / EventLatency 與第一輪的 gzip 原始 trace、LayerTree 是診斷)。gesture / mouse 不帶追蹤,時間讓給 A/A(覆核二 SF-R3)。
-- **pinned 是自己的 job**(覆核二 SF-R3):放在同一個 job 會超過 22 分的拆 job 線(估算,推送後讀實際時長回頭驗);加量帳本的 key 含 job 名,兩個 job 各自一份 60 秒預算。
+- **pinned 自己一格**(覆核二 SF-R3):跟 gesture / mouse 放在同一格會超過 22 分的拆 job 線(估算,推送後讀實際時長回頭驗);每格是各自的機器,兩格各自一份 60 秒預算。
 - 感知閘(`scripts/gates/browser/data-table-scroll-perception.mjs`)每次嘗試各存 `<out>/attempt-N/`,父行程寫 `<out>/attempts.json`(每次的擷取幀數、截圖時間戳、缺口分布、最長缺口的位置);artifact 是 `datatable-scroll-perception-controls` / `datatable-scroll-perception-dpr1`。兩支 `--selftest`(gesture / pinned)在 `verify-browser-datatable-dpr2`。
 - 追蹤摘要的判定式是 `scripts/lib/cdp-trace-summary.mjs`,判定表 + 三個突變對照組在 `scripts/tests/lib/test-cdp-trace-summary.mjs --selftest`(CI 與快速捲動判定表同一步)。
 
