@@ -55,7 +55,7 @@ export const StateBehavior: Story = {
             <tbody>
               <tr><Td>右鍵</Td><Td>指標位置</Td><Td mono>side=right · sideOffset=2 · align=start</Td><Td>選單本身，未選取任何項目</Td></tr>
               <tr><Td>觸控 / 筆長按 700ms</Td><Td>按下位置</Td><Td>同右鍵</Td><Td>同右鍵。放開時不觸發點擊。</Td></tr>
-              <tr><Td>Shift+F10 / 選單鍵</Td><Td>焦點元素的起始邊</Td><Td mono>side=bottom · sideOffset=8 · align=start</Td><Td>第一項</Td></tr>
+              <tr><Td>Shift+F10 / 選單鍵</Td><Td>焦點元素</Td><Td mono>side=bottom · sideOffset=8 · align=start</Td><Td>第一項</Td></tr>
             </tbody>
           </DocTable>
           <DocText>上表是 <code>anchor="pointer"</code>。按鈕、分頁用 <code>anchor="trigger"</code>，不論怎麼打開，選單都對齊它自己。</DocText>

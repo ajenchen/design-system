@@ -2,6 +2,7 @@
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#開在哪裡 「右鍵、長按、`Shift+F10` 都開在同一個位置 —— 觸發區下方(下面放不下開上方)」
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#開在哪裡 「左緣對齊,觸發區在容器右三分之一時改右緣對齊」
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#開在哪裡 「開著時錨點元素被推走(上方內容變高、視窗縮放、捲動容器由程式捲動),選單跟著它」
+// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#開在哪裡 「貼著視窗邊時推回離邊 8,同左鍵開的 DropdownMenu」
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#禁止事項 「- ❌ 動作**只**放在右鍵裡 —— 觸控、鍵盤、不知道有右鍵的人都找不到;同一組動作另有看得到的入口」
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#邊界案例 「- **打開選單的那一下放開,不選項目**」
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#怎麼收起 「同 DropdownMenu「鍵盤操作」與「A11y 預設」(`Esc` 只關最內層、`Tab` 收起全部並往下走、選了項目收起、點外面收起)」
@@ -25,6 +26,7 @@
 //      反白剛好 1 項、焦點不在選單本身 —— 同一支落點探針在 K 量到「有反白、在項目上」,P 的「反白 0 項、在選單本身」才是證據(儀器對照,M32)
 //   O  DropdownMenu 觸發鈕(第二列的 ⋯,dropdown-menu.spec.md「A11y 預設」Focus;BL-386 2026-12-10 補寫,行為 = Radix 預設):
 //      滑鼠點 → 焦點在選單本身、反白 0 項;Esc 後焦點在 ⋯ 上按 Enter → 焦點在第一項、反白 1 項
+//   KE 同一顆鈕離視窗左緣 2px 時按 Shift+F10(BL-1322;貼左緣的整列清單)→ 選單左緣離視窗 8px(±1)、寬 180(±1,不跟著整列變寬)、點得到;那一列往左捲出 100px、還露著一大截時也一樣(同 DropdownMenu)
 //   T  接著按 Tab → 選單關、焦點 = 選單關著時在那顆鈕上按 Tab 的落點(瀏覽器自己走的那一站;答案不由本閘算)
 //   S  右鍵打開後,在選單外面滾一下滾輪 → 選單關
 //   L  觸控長按(pointerType=touch,按住 800ms)→ 選單開;放開後的 click 被吞(列的 onClick 沒跑:沒有「開啟」提示);
@@ -59,7 +61,7 @@
 // Run: `node scripts/gates/browser/context-menu-invariant.mjs [--selftest | --control] [--static-dir <Storybook 建置>]`(要 storybook-static;`--static-dir` 預設 ./storybook-static)
 //
 // @gate-contract
-//   保證: ContextMenu 右鍵開在指標右邊 2px、上緣對齊指標並擋掉瀏覽器自己的選單;`anchor="trigger"`(分頁、浮動鈕)右鍵與 Shift+F10 都對齊觸發區自己;開著時觸發區(Shift+F10 開的是焦點元素)被推走選單跟著、推出畫面就藏、右鍵開在指標旁的停在原位;Shift+F10 開在焦點元素左下、第一項取得焦點;
+//   保證: ContextMenu 右鍵開在指標右邊 2px、上緣對齊指標並擋掉瀏覽器自己的選單;`anchor="trigger"`(分頁、浮動鈕)右鍵與 Shift+F10 都對齊觸發區自己;開著時觸發區(Shift+F10 開的是焦點元素)被推走選單跟著、推出畫面就藏、右鍵開在指標旁的停在原位;Shift+F10 開在焦點元素左下(貼著視窗邊時推回離邊 8、寬度不跟著整列)、第一項取得焦點;
 //         Esc 焦點回開啟者、Tab 走到開啟者的下一站;在選單外面滾動收起;觸控長按打開且吞掉放開後的 click、移動超過拖曳門檻不開;
 //         產品在 onContextMenu 裡 preventDefault 時不開;打開選單的那一下放開不選項目、按住拖過門檻再放開照樣選;
 //         DS 裡沒有第二份自組的右鍵選單(onContextMenu 只住 components/ContextMenu/);
@@ -80,7 +82,7 @@
 //       Z3 另以現行 file-item.tsx 改回 0.1.0-beta.158 的寫法(拿掉 style 解構、style 只寫自己的)必紅兩處、現行檔 0 筆;
 //       修前的建置(94439a2f 以前)FP 必紅 —— 列左右留白 0;--control 在真建置上把錨點釘到 (0,0) → P / K 必紅;24a0b4ff 的建置 TS 必紅;
 //       修前的建置(a715c2b9、0.1.0-beta.160 都是)B 必紅 —— 定位後放開就中,升版只是讓「按下立刻放開」也落在定位後;
-//       修前的建置(a6bb9dc2,`--static-dir` 指過去)AM 必紅 5 條:分頁、浮動鈕、檔案列鍵盤的選單都留在原位,分頁、檔案列推出畫面後選單還看得到;
+//       修前的建置(a6bb9dc2,`--static-dir` 指過去)AM 必紅 5 條:分頁、浮動鈕、檔案列鍵盤的選單都留在原位,分頁、檔案列推出畫面後選單還看得到;修前的建置(2c9adbfb)KE 必紅 2 條:選單離邊 3px、列往左捲出 100px 時選單看不到;
 //       現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 現行建置必綠;每個情境重開 story、先等元素本身(openStory waitFor)與選單 data-state=open 再量,長按等 800ms(> 700ms 門檻)後才判,
 //       量的是 getBoundingClientRect 的像素與 activeElement,重跑結果相同;等不到元素 = 儀器失效(exit 1),不算通過。
@@ -316,6 +318,13 @@ export function judge(m) {
     if (!near(k.menuTop, k.btnBottom + 8, 1.5)) bad.push(`K 選單上緣 ${k.menuTop} ≠ 焦點元素底 ${k.btnBottom} + 8`)
     if (!near(k.menuLeft, k.btnLeft, 1.5)) bad.push(`K 選單左緣 ${k.menuLeft} ≠ 焦點元素左緣 ${k.btnLeft}`)
   }
+  if (m.keyEdge !== NOT_MEASURED) for (const [name, left] of [['貼邊', 2], ['捲出', -100]]) {
+    const { btn, menu, hit } = m.keyEdge?.[name] ?? {}
+    if (!menu || !near(btn?.left, left, 0.5) || !(btn.width > 200)) { bad.push(`KE 儀器失效:焦點元素左緣沒有停在 ${left}px、不夠寬,或選單沒開`); continue }
+    if (hit !== true) bad.push(`KE ${name}:選單開著但看不到或點不到(焦點元素左緣 ${left}px,露著 ${left + btn.width}px)`)
+    else if (!near(menu.left, 8, 1)) bad.push(`KE ${name}:選單離視窗左緣 ${menu.left}px,應推回 8px`)
+    if (!near(menu.width, 180, 1)) bad.push(`KE ${name}:選單寬 ${menu.width},應是 180(焦點元素寬 ${btn.width},不該跟著變寬)`)
+  }
   for (const [name, a] of Object.entries(m.anchorTrigger ?? {})) {
     if (a === NOT_MEASURED) continue // --control:錨點釘在 (0,0),這一格不量
     const { trigger, pointer, keyboard } = a ?? {}
@@ -385,6 +394,7 @@ const GOOD = {
     分頁: { side: 'bottom', edge: 'left', trigger: { left: 80, right: 140, top: 10, bottom: 42 }, pointer: { left: 80, right: 240, top: 50, bottom: 180 }, keyboard: { left: 80, right: 240, top: 50, bottom: 180 } },
     浮動鈕: { side: 'top', edge: 'right', trigger: { left: 1200, right: 1240, top: 700, bottom: 740 }, pointer: { left: 1080, right: 1240, top: 640, bottom: 692 }, keyboard: { left: 1080, right: 1240, top: 640, bottom: 692 } },
   },
+  keyEdge: { 貼邊: { btn: { left: 2, width: 448 }, menu: { left: 8, width: 180 }, hit: true }, 捲出: { btn: { left: -100, width: 448 }, menu: { left: 8, width: 180 }, hit: true } },
   anchorMoved: {
     分頁: { side: 'bottom', edge: 'left', from: { left: 80, right: 140, top: 10, bottom: 42 }, to: { left: 80, right: 140, top: 60, bottom: 92 }, menuFrom: { left: 80, right: 240, top: 50, bottom: 180 }, menu: { left: 80, right: 240, top: 100, bottom: 230 }, offscreen: 'hidden' },
     浮動鈕: { side: 'top', edge: 'right', from: { left: 1200, right: 1240, top: 700, bottom: 740 }, to: { left: 1200, right: 1240, top: 640, bottom: 680 }, menuFrom: { left: 1080, right: 1240, top: 640, bottom: 692 }, menu: { left: 1080, right: 1240, top: 580, bottom: 632 } },
@@ -469,6 +479,17 @@ const TABLE = [
       ['CX 對照組:等卸載後按 Enter 沒執行開啟者的動作(Enter 沒落到開啟者,儀器失效)', cx({ afterGoneEnter: { toasts: [] } }), false],
       ['CX 對照組:等卸載後按 Tab 量不到下一站', cx({ afterGoneTab: { toasts: [], landed: 'BODY' } }), false],
       ['CX ContextMenu 自己的選單收起動畫中的鍵盤沒量(儀器失效)', cx(undefined), false],
+    ]
+  })(),
+  ...(() => {
+    const ke = (name, patch) => ({ ...GOOD, keyEdge: { ...GOOD.keyEdge, [name]: patch && { ...GOOD.keyEdge[name], ...patch } } })
+    return [
+      ['KE 貼左緣時選單沒推回(BL-1322 修前的形狀)', ke('貼邊', { menu: { left: 3, width: 180 } }), false],
+      ['KE 列往左捲出一截,選單看不到(BL-1322 修前的形狀)', ke('捲出', { menu: { left: -99, width: 180 }, hit: false }), false],
+      ['KE 選單跟著整列變寬', ke('貼邊', { menu: { left: 8, width: 448 } }), false],
+      ['KE 焦點元素沒貼邊(儀器失效)', ke('貼邊', { btn: { left: 16, width: 448 } }), false],
+      ['KE 少量一種(儀器失效)', ke('捲出', undefined), false],
+      ['KE 整格沒量(儀器失效)', { ...GOOD, keyEdge: undefined }, false],
     ]
   })(),
   ['Shift+F10 開在指標舊位置', { ...GOOD, key: { ...GOOD.key, menuTop: 120, menuLeft: 302 } }, false],
@@ -860,6 +881,22 @@ try {
   await pg.keyboard.press('Tab')
   await waitMenu(false)
   m.tab = { open: await isOpen(), landed: await activeKey(), expected: expectedTab }
+  // KE:整份內容往左移到那一列左緣在視窗的 2px / -100px,再按 Shift+F10
+  m.keyEdge = CONTROL ? NOT_MEASURED : {}
+  for (const [name, left] of CONTROL ? [] : [['貼邊', 2], ['捲出', -100]]) {
+    await open('file-list', btnSel(FILE2))
+    await pg.evaluate(([q, x]) => {
+      const root = document.getElementById('storybook-root'), btn = document.querySelector(q)
+      root.style.marginLeft = `${x - btn.getBoundingClientRect().left + parseFloat(getComputedStyle(root).marginLeft)}px`
+      btn.focus({ preventScroll: true })
+    }, [btnSel(FILE2), left])
+    await pg.keyboard.press('Shift+F10')
+    await waitMenu(true)
+    await settle()
+    m.keyEdge[name] = { btn: await rectOf(btnSel(FILE2)), menu: await rectOf(OPEN_MENU), hit: await pg.evaluate((q) => { const el = document.querySelector(q), r = el?.getBoundingClientRect(); return !!r && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 20)) }, OPEN_MENU) }
+    await pg.keyboard.press('Escape')
+    await waitMenu(false)
+  }
 
   // R:鍵盤(Shift+F10)從右鍵選單刪掉第二個檔案 → 選單關閉後焦點接到下一列的 ⋯(範例用 focusAfterCollectionRemoval)
   await open('file-list', btnSel(FILE2))

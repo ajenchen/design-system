@@ -23,7 +23,7 @@ import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { Slot } from '@radix-ui/react-slot'
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DROPDOWN_MENU_MIN_WIDTH_PX, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { MenuOpenerOverrideContext } from '@/design-system/components/DropdownMenu/dropdown-menu-keyboard'
 import { OVERLAY_POINTER_OFFSET, OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -39,7 +39,7 @@ const LONG_PRESS_MS = 700
 /** 能拿焦點的元素(還焦點的對象;tabindex=-1 的列 / 格也算 —— 程式聚焦得到) */
 const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [contenteditable]:not([contenteditable="false"]), [tabindex]'
 
-/** 這一次打開的錨點:`point` = 指標位置(0×0);`element` = 焦點元素的起始邊(1 寬 × 元素高;Floating UI 看不到 0 寬的錨點移動);`trigger` = 整個觸發區(`anchor="trigger"`)。後兩種選單都開在它下方 */
+/** 這一次打開的錨點:`point` = 指標位置(0×0);`element` = 整個焦點元素;`trigger` = 整個觸發區(`anchor="trigger"`)。後兩種選單都開在它下方 */
 interface AnchorPlace {
   by: 'point' | 'element' | 'trigger'
   left: number
@@ -202,7 +202,7 @@ function useFollowElement(open: boolean, place: AnchorPlace | null, anchorRef: R
       const spot = spotOf(el)
       if (anchorRef.current && el.getClientRects().length && spot.some((v, i) => Math.abs(v - last[i]) > 0.1)) {
         last = spot
-        const { left, top, width, height } = place.by === 'trigger' ? triggerPlace(el) : elementPlace(el)
+        const { left, top, width, height } = el.getBoundingClientRect()
         Object.assign(anchorRef.current.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
       }
       frame = requestAnimationFrame(follow)
@@ -212,7 +212,7 @@ function useFollowElement(open: boolean, place: AnchorPlace | null, anchorRef: R
 }
 
 /**
- * Radix 的觸發點 = 一個放在指標位置的透明錨點(0×0;鍵盤打開時是焦點元素的起始邊)。傳送到 body、`position: fixed`,
+ * Radix 的觸發點 = 一個放在指標位置的透明錨點(0×0;鍵盤打開時是焦點元素、`anchor="trigger"` 時是觸發區)。傳送到 body、`position: fixed`,
  * 所以觸發區在哪一層容器、有沒有 transform 都不影響位置;密度與浮層疊改從觸發區讀(ContextMenuTrigger 把自己登記成 anchor)。
  * 從沒打開過就不畫(一頁有很多列各自一個右鍵選單時,不多掛一堆節點)。
  */
@@ -269,17 +269,14 @@ function activeOpener(doc: Document): HTMLElement | null {
   const active = doc.activeElement
   return active instanceof HTMLElement && active !== doc.body && !active.closest('[role="menu"]') ? active : null
 }
-/** 焦點元素的起始邊(MDN contextmenu:「the context menu is displayed at the bottom left of the focused element」) */
-function elementPlace(el: Element): AnchorPlace {
-  const r = el.getBoundingClientRect()
-  const rtl = getComputedStyle(el).direction === 'rtl'
-  return { by: 'element', left: rtl ? r.right - 1 : r.left, top: r.top, width: 1, height: r.height, on: { el, spot: spotOf(el) } }
-}
-
-/** `anchor="trigger"`:觸發區此刻的框當錨點(左右對齊由 DS 量了判,見 ContextMenuContent 的 FieldMenuAlignScope) */
-function triggerPlace(el: Element): AnchorPlace {
+/**
+ * 整個元素當錨點,位置跟左鍵開的 DropdownMenu 一樣:貼著視窗邊、只露一截時推回離邊 8px(BL-1322;只錨起始邊那一條線的話推不回來)。
+ * `element` = 焦點元素(MDN contextmenu:「the context menu is displayed at the bottom left of the focused element」);
+ * `trigger` = 觸發區(左右對齊由 DS 量了判,見 ContextMenuContent 的 FieldMenuAlignScope)。
+ */
+function placeOn(el: Element, by: 'element' | 'trigger'): AnchorPlace {
   const { left, top, width, height } = el.getBoundingClientRect()
-  return { by: 'trigger', left, top, width, height, on: { el, spot: spotOf(el) } }
+  return { by, left, top, width, height, on: { el, spot: spotOf(el) } }
 }
 
 const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerProps>(
@@ -299,9 +296,9 @@ const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerP
     const openAtPoint = (x: number, y: number, target: Element, region: Element, how: 'pointer' | 'touch') => {
       const opener = closestFocusableWithin(target, region) ?? activeOpener(region.ownerDocument)
       // 帶上按下的位置:打開它的那一下放開時不選項目(ignoreOpeningRelease)
-      ctx.openAt(anchor === 'trigger' ? triggerPlace(region) : { by: 'point', left: x, top: y, height: 0 }, opener, target, how, { x, y })
+      ctx.openAt(anchor === 'trigger' ? placeOn(region, 'trigger') : { by: 'point', left: x, top: y, height: 0 }, opener, target, how, { x, y })
     }
-    const openAtElement = (el: HTMLElement, region: Element) => ctx.openAt(anchor === 'trigger' ? triggerPlace(region) : elementPlace(el), el, el, 'keyboard')
+    const openAtElement = (el: HTMLElement, region: Element) => ctx.openAt(anchor === 'trigger' ? placeOn(region, 'trigger') : placeOn(el, 'element'), el, el, 'keyboard')
 
     const handleContextMenu = (event: React.MouseEvent<HTMLSpanElement>) => {
       onContextMenu?.(event)
@@ -408,7 +405,7 @@ ContextMenuTrigger.displayName = 'ContextMenuTrigger'
 type ContextMenuContentProps = Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuContent>, 'side' | 'sideOffset' | 'align' | 'alignOffset'>
 
 const ContextMenuContent = React.forwardRef<React.ElementRef<typeof DropdownMenuContent>, ContextMenuContentProps>(
-  ({ onCloseAutoFocus, ...props }, forwardedRef) => {
+  ({ onCloseAutoFocus, minWidth, style, ...props }, forwardedRef) => {
     const ctx = useContextMenu('ContextMenuContent')
     const contentRef = React.useRef<HTMLDivElement | null>(null)
     const { contentNodeRef } = ctx
@@ -456,6 +453,9 @@ const ContextMenuContent = React.forwardRef<React.ElementRef<typeof DropdownMenu
         // 錨點是視窗上的一點、在外面捲動就收起(上方)→ 在選單上捲也不帶著背景跑(lib/overlay-scroll-handoff.ts)
         data-scroll-handoff="off"
         {...props}
+        minWidth={minWidth}
+        // 鍵盤打開時錨點是整列:最小寬不跟著它(DropdownMenu 的「不比觸發鈕窄」是給按鈕的,一整列會撐出一整列寬的選單)
+        style={ctx.place?.by === 'element' ? { minWidth: Math.max(DROPDOWN_MENU_MIN_WIDTH_PX, minWidth ?? 0), ...style } : style}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event)
           if (event.defaultPrevented) return
