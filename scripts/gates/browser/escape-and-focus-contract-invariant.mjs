@@ -19,6 +19,7 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「方向鍵、`Home` / `End` 走到真正的下一列與真正的頭尾(停用的列照樣跳過)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「選單打字跳到項目」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「每一列都標 `aria-posinset` / `aria-setsize`」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#長清單只畫看得到的列(`virtualScroll`) 「上面多出或少掉幾筆,看到的那幾筆留在原處」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「`Tab` 停在清單,`↑` / `↓` 換列,`Enter` 或空白鍵選這一列(勾選清單 = 勾 / 取消),再按 `Tab` 離開到底部按鈕;浮層打開時焦點也落在清單」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「沒有一列 `↑` / `↓` 停得到時(空的、載入中、全部停用)也不佔,浮層打開時焦點照「開啟落點」往下找。」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「全部停用但帶 `disabledReason` 的停得到,照樣佔一站,打開時焦點一樣不落在清單。」
@@ -301,10 +302,12 @@
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
  *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
  *                      2026-12-22 產品端回報:修前輸出沒有 href 的 <a>,焦點鎖把它當第一格、放不上去,Tab 停住)
- *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data
+ *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data / V-virtual-place / V-virtual-moved / V-virtual-grown
  *                      長清單開 `virtualScroll`(DropdownMenu 與 Select 各 600 項、頭尾停用):DOM 裡不到 200 列,而 End / Home / ↑ 走到真正的頭尾與前一項、
  *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505);
- *                      開著時前面多出 30 筆,焦點留在同一筆、↑ 走到它的前一筆(2026-12-25 修前選單的焦點掉到 body)。
+ *                      開著時前面多出 30 筆,焦點留在同一筆、↑ 走到它的前一筆(2026-12-25 修前選單的焦點掉到 body);
+ *                      捲到中間(選單那一趟是先走到最後一筆再跳回來),前面多出 30 筆、再多 1 筆、少 1 筆、少 30 筆,看到的第一筆每次都在原處(2026-12-26 修前 Select 換成別筆);
+ *                      只有看到的第一筆被移到最後,其餘幾筆在原處;50 筆變 80 筆(從全部都畫改成只畫看得到的)也在原處。
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
  *   F-folded-tag       多選的標籤、人員的頭像放不下收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動(2026-12-25 修前掉到 body)
  *   F-unfolded-tag     反過來:焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像;唯讀的純文字標籤沒有停點 → 交給欄位),不掉到 body(BL-1223)
@@ -1816,7 +1819,8 @@ const MUTANTS = [
     id: 'virtual-scroll-not-followed',
     what: 'virtualScroll:捲動時不補畫(捲到哪裡都是空白)',
     file: 'lib/windowed-rows.tsx',
-    expectRed: ['V-virtual-scroll'],
+    // 捲到中間是空白 → 沒有「看到的第一筆」可以留,連帶紅 V-virtual-place
+    expectRed: ['V-virtual-scroll', 'V-virtual-place'],
     apply: (src) => replaceOnce(src, /viewport\.addEventListener\('scroll', onScroll, \{ passive: true \}\)/, 'void onScroll'),
   },
   {
@@ -1825,6 +1829,27 @@ const MUTANTS = [
     file: 'lib/windowed-rows.tsx',
     expectRed: ['V-virtual-position'],
     apply: (src) => replaceOnce(src, /, 'aria-posinset': position\.posInSet, 'aria-setsize': position\.setSize \}/, ' }'),
+  },
+  {
+    id: 'virtual-place-not-kept',
+    what: 'virtualScroll:資料變動後不把捲動位置補回去(看到的內容換成別筆;2026-12-26 前)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-place', 'V-virtual-moved', 'V-virtual-grown'],
+    apply: (src) => replaceOnce(src, /if \(Math\.abs\(shift\) >= 1\) \{/, 'if (false) {'),
+  },
+  {
+    id: 'virtual-place-follows-first',
+    what: 'virtualScroll:只認看到的第一筆(它被移到最後,畫面就跟著跳到底)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-moved'],
+    apply: (src) => replaceOnce(src, /if \(lastWas < 0\) shift = first = by/, 'if (was <= Math.min(...seen.current.values())) { shift = by; break }'),
+  },
+  {
+    id: 'virtual-place-all-drawn-skipped',
+    what: 'virtualScroll:全部都畫的那幾次不記看得到哪幾筆(剛好多到只畫看得到的,看到的內容就換成別筆)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-grown'],
+    apply: (src) => replaceOnce(src, /if \(scrolledTo\.current > 0 && top >= 0/, 'if (!all && scrolledTo.current > 0 && top >= 0'),
   },
   {
     id: 'virtual-focus-by-index',
@@ -4040,8 +4065,9 @@ function LongListScene({ virtual }) {
   const [bin, setBin] = React.useState(null)
   // 開著的時候前面多出幾筆(V-virtual-data)
   const [added, setAdded] = React.useState(0)
-  React.useEffect(() => { window.__addBins = setAdded }, [])
-  const bins = React.useMemo(() => [...Array.from({ length: added }, (_, i) => ({ value: 'n' + (i + 1), label: 'N' + (i + 1) + ' 貨位', disabled: false })), ...BINS], [added])
+  const [shape, setShape] = React.useState({ count: BINS.length, toEnd: null }) // toEnd = 哪一筆移到最後
+  React.useEffect(() => { window.__addBins = setAdded; window.__shapeBins = (next) => setShape({ count: BINS.length, toEnd: null, ...next }) }, [])
+  const bins = React.useMemo(() => [...Array.from({ length: added }, (_, i) => ({ value: 'n' + (i + 1), label: 'N' + (i + 1) + ' 貨位', disabled: false })), ...[false, true].flatMap((last) => BINS.slice(0, shape.count).filter((b) => (b.label === shape.toEnd) === last))], [added, shape])
   return (
     <div>
       <DropdownMenu modal={false}>
@@ -7048,7 +7074,8 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   // ── V-virtual-*(長清單只畫看得到的列;select-menu.spec.md「長清單只畫看得到的列(`virtualScroll`)」;BL-505)──
   // 要真的 DS 樣式:列高與捲動區高度決定畫哪幾列。前提(needs):清單真的能捲、頭尾那兩個停用項真的停用。
-  const listState = () => page.evaluate(() => {
+  // follow = 另外回報這一筆現在在哪裡(看不到 = null)
+  const listState = (follow = null) => page.evaluate((followed) => {
     const list = document.querySelector('[role="menu"],[role="listbox"]')
     const viewport = list.closest('[data-radix-scroll-area-viewport]') ?? list.querySelector('[data-radix-scroll-area-viewport]')
     const rows = Array.from(document.querySelectorAll('[role="menuitem"],[role="option"]'))
@@ -7062,10 +7089,19 @@ async function runChecks(page, only, claim = () => true) {
     return {
       drawn: rows.length, scrollable: viewport.scrollHeight - viewport.clientHeight, active: active?.textContent.trim() ?? null,
       activeSeen: !!active && seen.some((s) => s.text === active.textContent.trim()),
-      seen: seen.length, blank: Math.round(blank), first: seen[0]?.text ?? null,
+      seen: seen.length, blank: Math.round(blank), first: seen[0]?.text ?? null, firstAt: seen.length ? seen[0].box.top - port.top : null,
+      second: seen[1]?.text ?? null, secondAt: seen[1] ? seen[1].box.top - port.top : null, followedAt: (seen.find((s) => s.text === followed)?.box.top ?? NaN) - port.top,
       placed: seen.every((s) => s.at[1] === '600' && Number(s.at[0]) === Number(s.text.match(/\d+/)[0])), unplaced: seen.every((s) => s.at[0] === null && s.at[1] === null),
     }
-  })
+  }, follow)
+  const scrollToMiddle = async () => {
+    await page.evaluate(() => {
+      const list = document.querySelector('[role="menu"],[role="listbox"]')
+      const viewport = list.closest('[data-radix-scroll-area-viewport]') ?? list.querySelector('[data-radix-scroll-area-viewport]')
+      viewport.scrollTop = viewport.scrollHeight / 2
+    })
+    await d.settle()
+  }
   const long = {}
   const longStyle = await page.addStyleTag({ content: STYLE })
   try {
@@ -7084,17 +7120,30 @@ async function runChecks(page, only, claim = () => true) {
         await d.press('ArrowUp'); got.beforeEnd = await listState()
         await d.press('Home'); got.home = await listState()
         if (kind === 'menu') { await page.keyboard.type('e59', { delay: 30 }); await d.settle(); got.typed = await listState() }
-        await page.evaluate(() => {
-          const list = document.querySelector('[role="menu"],[role="listbox"]')
-          const viewport = list.closest('[data-radix-scroll-area-viewport]') ?? list.querySelector('[data-radix-scroll-area-viewport]')
-          viewport.scrollTop = viewport.scrollHeight / 2
-        })
-        await d.settle(); got.middle = await listState()
+        await scrollToMiddle(); got.middle = await listState()
+        got.edited = []
+        for (const n of [30, 31, 30, 0]) { await page.evaluate((count) => window.__addBins(count), n); await d.settle(); got.edited.push(await listState()) }
+        await page.evaluate((text) => window.__shapeBins({ toEnd: text }), got.middle.first); await d.settle(); got.moved = await listState(got.middle.second)
+        await page.evaluate(() => window.__shapeBins({})); await d.settle()
         await page.evaluate(() => window.__addBins(30)); await d.settle(); got.added = await listState()
         await d.press('ArrowUp'); got.addedUp = await listState()
         await page.evaluate(() => window.__addBins(0)); await d.settle()
-        await d.press('Escape')
-        await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${sceneName}:${kind} 收不掉`) })
+        const close = async () => {
+          await d.press('Escape')
+          await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${sceneName}:${kind} 收不掉`) })
+        }
+        await close()
+        // 50 筆(不到 60、全部都畫)開著時變 80 筆(改成只畫看得到的)
+        await page.evaluate(() => window.__shapeBins({ count: 50 })); await d.settle()
+        await d.focus(kind === 'menu' ? '[data-long="menu"]' : '[data-long="select"] [role="combobox"]')
+        await d.press('Enter')
+        await waitSel(kind === 'menu' ? '[role="menuitem"]' : '[role="option"]', `${sceneName}:${kind} 50 筆沒開`)
+        await scrollToMiddle(); got.few = await listState()
+        needs(got.few.drawn === 50 && got.few.firstAt !== null, `${sceneName}:${kind} 50 筆時應該全部都在 DOM`, got.few)
+        await page.evaluate(() => window.__addBins(30)); await d.settle(); got.grown = await listState()
+        await page.evaluate(() => window.__shapeBins({})); await d.settle(); got.refilled = await listState()
+        await page.evaluate(() => { window.__addBins(0); window.__shapeBins({}) }); await d.settle()
+        await close()
       }
     }
   } finally {
@@ -7118,8 +7167,18 @@ async function runChecks(page, only, claim = () => true) {
   const keepsRow = (mode) => everyLong(mode, ({ middle, added, addedUp }) => middle.active !== null && !middle.activeSeen && added.active === middle.active && addedUp.active === previousOf(middle.active))
   check('V-virtual-data', 'contract', '開了 virtualScroll、清單開著時前面多出 30 筆:焦點 / 反白留在同一筆,↑ 走到它的前一筆',
     keepsRow('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, { before: long[key].middle.active, added: long[key].added.active, up: long[key].addedUp.active }])))
+  const keepsPlace = (mode) => everyLong(mode, ({ middle, edited }) => middle.firstAt !== null && edited.every((s) => s.first === middle.first && Math.abs(s.firstAt - middle.firstAt) < 1.5 && s.blank <= 8))
+  check('V-virtual-place', 'contract', '開了 virtualScroll、捲到中間時,前面依序多 30 筆、多 1 筆、少 1 筆、少 30 筆:看到的第一筆都在原處、沒有空白',
+    keepsPlace('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, [long[key].middle, ...long[key].edited].map((s) => `${s.first} ${s.firstAt === null ? '' : s.firstAt.toFixed(1)}`)])))
+  // 只有看到的第一筆被移走:其餘幾筆還在原處,畫面不跟著它跑到最後
+  const keepsRest = (mode) => everyLong(mode, ({ middle, moved }) => middle.secondAt !== null && Math.abs(moved.followedAt - middle.secondAt) < 1.5 && moved.blank <= 8)
+  check('V-virtual-moved', 'contract', '開了 virtualScroll、捲到中間時,看到的第一筆被移到清單最後:其餘看到的幾筆都在原處,畫面不跟著它跳到底',
+    keepsRest('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, { before: `${long[key].middle.second} ${long[key].middle.secondAt}`, after: long[key].moved.followedAt, first: long[key].moved.first }])))
+  const keepsWhenGrown = (mode) => everyLong(mode, ({ few, grown }) => grown.first === few.first && Math.abs(grown.firstAt - few.firstAt) < 1.5 && grown.blank <= 8)
+  check('V-virtual-grown', 'contract', '開了 virtualScroll、50 筆(全部都畫)捲到中間時,前面多 30 筆變成 80 筆(只畫看得到的):看到的第一筆在原處;再變回 600 多筆,DOM 裡照樣不到 200 列',
+    keepsWhenGrown('on') && everyLong('on', ({ refilled }) => refilled.drawn < 200), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, [long[key].few, long[key].grown, long[key].refilled].map((s) => `${s.first} ${s.firstAt} 共畫 ${s.drawn}`)])))
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
-    everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位' && keepsRow('off'), long)
+    everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位' && keepsRow('off') && keepsPlace('off') && keepsRest('off') && keepsWhenGrown('off'), long)
   })
 
   await part(STYLED, async () => {
