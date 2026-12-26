@@ -2517,7 +2517,7 @@ function stashRestoreTargets(segment, directories, before, isDirectory) {
     if (!top) continue
     let paths = []
     const known = git('stash', 'list', '--format=%gd')
-    if (!known || /\bstash\s+store\b|\bupdate-ref\b/u.test(before)) paths = null
+    if (!known || /\bstash\s+store\b|\bupdate-ref\b|\brefs\/stash\b/u.test(before)) paths = null
     else {
       const wanted = /[$*?`]/u.test(entry ?? '') || STASH_REORDERS.test(before) ? known : known.length || entry ? [entry ?? 'stash@{0}'] : []
       const files = wanted.map((name) => git('stash', 'show', '--name-only', '--include-untracked', name, '--'))
@@ -2811,8 +2811,9 @@ function mayAssignWhileExpanding(raw, segment) {
   const text = segment.replace(/^\[\[?(?=\s)/u, 'test')
   const evaluates = !/^(?!(?:test|printf)\b)[\w./+-]+(?:\s|$)/u.test(text)
   if (evaluates) return /[$`{([]/u.test(text.replace(PLAIN_EXPANSION, ''))
+  if (/`/u.test(raw.replace(/'[^']*'/gu, ''))) return true // 反引號裡的跳脫規則不一樣,不拆
   const substitutions = commandSubstitutions(raw)
-  return !substitutions || /[$`]/u.test(substitutions.stripped.replace(/'[^']*'/gu, '').replace(PLAIN_EXPANSION, ''))
+  return !substitutions || /\$/u.test(substitutions.stripped.replace(/'[^']*'/gu, '').replace(PLAIN_EXPANSION, ''))
 }
 const CHANGES_DIRECTORY_ONLY = /^cd(?:\s+[\w./@~-]+)?$/u
 function listsOnlyExemptFiles(raw) {
@@ -3492,7 +3493,7 @@ function withoutLeadingNeutralStatements(text) {
 const SHELL_OPENING_STATEMENT = /^(?:(?:if|for|while|until|case|select|function)\b|[({]|[A-Za-z_][\w-]*\s*\(\s*\))/u
 const SHELL_CLOSING_STATEMENT = /^(?:fi|done|esac)\b|^[)}]|[)}]\s*$/u
 function inlineLiteralAssignments(text, { anywhere = false } = {}) {
-  if (!(anywhere ? /(?:^|[\s;&|({])[A-Za-z_]\w*=/u : /(?:^|[\n;&])\s*(?:export\s+)?[A-Za-z_]\w*=/u).test(text) || !anywhere && /(?:^|[\s;|&(])(?:eval|source|\.)\s/u.test(text)) return text
+  if (!(anywhere ? /(?:^|[\s;&|({])[A-Za-z_]\w*\+?=|\bprintf\s+-v\s/u : /(?:^|[\n;&])\s*(?:export\s+)?[A-Za-z_]\w*=/u).test(text) || !anywhere && /(?:^|[\s;|&(])(?:eval|source|\.)\s/u.test(text)) return text
   const split = splitShellSegments(text)
   if (!split) return text
   const joined = split.segments.map((segment, index) => segment + (split.separators[index] ?? '')).join('')
@@ -3527,12 +3528,18 @@ function inlineLiteralAssignments(text, { anywhere = false } = {}) {
     if (anywhere) {
       const body = statement.replace(/^(?:(?:then|do|else|if|while|until|!|[({]|\w[\w-]*\s*\(\s*\)|(?:export|readonly|local|typeset|declare)(?:\s+-\w+)*)(?:\s+|(?<=[({)])))+/u, '')
       for (let cursor = 0; ;) {
-        const name = /^\s*([A-Za-z_]\w*)=/u.exec(body.slice(cursor))
+        const name = /^\s*([A-Za-z_]\w*)(\+?)=/u.exec(body.slice(cursor))
         const read = name && readShellWord(body, cursor + name[0].length)
         if (!read) break
         const word = read.word.replace(/[)}]+$/u, '')
-        if (!read.expands && /^[\w./@:+,% -]+$/u.test(word)) values.set(name[1], word)
+        if (!read.expands && /^[\w./@:+,% -]+$/u.test(word)) values.set(name[1], (name[2] ? values.get(name[1]) ?? '' : '') + word)
         cursor = read.end
+      }
+      // `printf -v F '%s' x.tsx`:printf 算唯讀指令,後面的字不會被當成寫入目標,所以也要在這裡記下來
+      const [command, option, target, format, ...rest] = /^printf\s/u.test(body) && shellWords(body) || []
+      if (command && option === '-v' && /^[A-Za-z_]\w*$/u.test(target)) {
+        const word = (format ?? '').replace(/%[sbq]/gu, () => rest.shift() ?? '')
+        if (/^[\w./@:+,% -]+$/u.test(word)) values.set(target, word)
       }
       return segment
     }

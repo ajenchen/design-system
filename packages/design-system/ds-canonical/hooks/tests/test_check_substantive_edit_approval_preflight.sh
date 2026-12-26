@@ -2578,6 +2578,10 @@ printf {-v,'BASH_CMDS[sed]',/x}; $S_LIST
 echo "\${a[BASH_CMDS[sed]=1]}"; $S_LIST
 echo "\${x:BASH_CMDS[sed]=1}"; $S_LIST
 test -v 'a[\$(x)]'; $S_LIST
+echo \`date\`; $S_LIST
+printf -v F '%s' $S_BUTTON; sed -i 's/a/b/' "\$F"
+D=packages/design-system/src/components/Button; D+=/button.tsx; sed -i 's/a/b/' "\$D"
+git fetch . HEAD:refs/stash; git stash pop
 EOF
 W_N=0
 while IFS= read -r case_cmd; do
@@ -2614,7 +2618,7 @@ S_NONE="$TMP_DIR/s-none"; mkdir -p "$S_NONE/packages/design-system/src"; git -C 
 run_hook_bash_cwd 'git stash pop' "$TX_NEUTRAL" "$S_NONE"
 expect_pass_silent "21b24. 沒有任何暫存 → 沒東西可寫 → 放行"
 run_hook_bash_cwd 'git stash pop' "$TX_NEUTRAL" "$O_REAL"
-expect_block "21a27. git 問不出來(壞掉的庫)→ 保守擋" "BLOCKER"
+expect_block "21a31. git 問不出來(壞掉的庫)→ 保守擋" "BLOCKER"
 
 echo ""
 echo "=== Summary ==="
