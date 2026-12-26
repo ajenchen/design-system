@@ -1564,7 +1564,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /const hold = row !== /, 'const hold = !row && row !== ') },
   { id: 'fields-row-unwatched', group: 'floor', what: '旁邊的東西後來變了、藏著掛上後來才顯示時沒有重算', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /\n    watch\(\)\n/, '\n    fit(rows)\n') },
-  { id: 'fields-row-input-unwired', group: 'floor', what: '輸入框的外框沒有接上(修前)', file: 'components/Input/input.tsx', red: ['fields-in-row'],
+  // 沒接上就沒有人量旁邊,最窄寬退到幾乎不留(field.css `--field-room`),直接跟標題同排的輸入框也塌進外框裡,不只包在一排裡的那幾種
+  { id: 'fields-row-input-unwired', group: 'floor', what: '輸入框的外框沒有接上(修前)', file: 'components/Input/input.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /const frameRef = useRowFloor\(\)/, 'const frameRef = undefined') },
   { id: 'fields-room-unmeasured', group: 'floor', what: '標題加按鈕時沒扣掉按鈕的寬,欄位照最窄寬把那一排推出去(修前)', file: ROW_FLOOR, red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /setProperty\('--field-room', room\)/, "setProperty('--field-room', '100% - 8px')") },
@@ -1700,7 +1701,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(least > left\) \{\n[\s\S]*?\n  \}\n/, 'if (least > left) return wants.map(() => left / wants.length)\n') },
   { id: 'fold-one-short', group: 'hug', what: '該收的少收一顆', file: OVERFLOW, red: ['hug-not-worse-than-167'],
     apply: (s) => replaceOnce(s, /return Math\.max\(0, slots - 1\)/, 'return slots') },
-  { id: 'beside-current-width', group: 'hug', what: '旁邊的下限拿它現在的寬(跟著上一次分到多寬變)', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-title-floor', 'hug-few', 'hug-later'],
+  // `hug-later` 不會紅:整排的寬一變就一定重算(hug-room.ts `watchBeside` 三個寬分開比),分錯也是每次都錯成同一個樣子;那一段改回「只比剩多寬」再加上這一道,它就紅 28/99 格
+  { id: 'beside-current-width', group: 'hug', what: '旁邊的下限拿它現在的寬,不是它最多能縮到多窄', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-title-floor', 'hug-few'],
     apply: (s) => replaceOnce(s, /return cs\.flexShrink === '0' \? layoutBorderBox\(el\)\.width : .*/, 'return layoutBorderBox(el).width') },
   { id: 'share-from-own-width', group: 'hug', what: '分寬時拿欄位自己現在的寬當起點:每重算一次就再窄一點,放著也一直在變', file: OVERFLOW, red: ['hug-pair-still', 'hug-not-worse-than-167', 'hug-title-floor', 'hug-few', 'hug-later', 'hug-beside-first-frame'],
     apply: (s) => replaceOnce(s, /holdWidth\(wrapper\)\n    const share = (takeShare\(wrapper, .*\))\n/, 'const own = layoutBorderBox(wrapper).width\n    holdWidth(wrapper)\n    const share = Math.min(own, $1) - 1\n') },
