@@ -40,18 +40,24 @@ export const under = <T,>(row: HTMLElement, css: string, read: () => T): T => {
   return got
 }
 export const SQUEEZED = ';flex:none;width:0;min-width:0'
+/** 直接寫在排裡、沒有包元素的字,連它的間隔。畫面上的寬換回版面上的(正在縮放進場時兩個不同) */
+export const wordsPx = (row: HTMLElement, gap: number, most = Infinity): number => {
+  const range = document.createRange()
+  let sum = 0
+  for (const node of row.childNodes) if (node.nodeType === 3 && node.textContent!.trim()) {
+    range.selectNode(node)
+    sum += gap + Math.min(most, range.getBoundingClientRect().width * row.offsetWidth / (row.getBoundingClientRect().width || 1) || 0)
+  }
+  return sum
+}
+export const marginPx = (el: HTMLElement): number => layoutOuterInlineSize(el) - layoutBorderBox(el).width
 /**
- * 哪個東西自己的寬都沒算到的:外距,與直接寫在排裡的字(沒有包元素)連它的間隔。`wordsPx` = 字最多留多寬,0 = 壓到底(自己折行)。
+ * 哪個東西自己的寬都沒算到的:外距,與直接寫在排裡的字。`most` = 字最多留多寬,0 = 壓到底(自己折行)。
  * 外距要壓到底才讀:`auto` 的外距平常把空位都吃掉
  */
-const loosePx = (row: HTMLElement, gap: number, wordsPx: number): number => {
-  const words = Array.from(row.childNodes).filter((node) => node.nodeType === 3 && node.textContent!.trim()), range = document.createRange()
-  const margins = () => inFlow(row).reduce((sum, el) => sum + layoutOuterInlineSize(el) - layoutBorderBox(el).width, 0)
-  return (margins() && under(row, SQUEEZED, margins)) + (words[0] ? under(row, wordsPx ? ';white-space:nowrap' : SQUEEZED, () => words.reduce((sum, node) => {
-    range.selectNode(node)
-    // 畫面上的寬換回版面上的(正在縮放進場時兩個不同)
-    return sum + gap + Math.min(wordsPx || Infinity, range.getBoundingClientRect().width * row.offsetWidth / (row.getBoundingClientRect().width || 1) || 0)
-  }, 0)) : 0)
+const loosePx = (row: HTMLElement, gap: number, most: number): number => {
+  const margins = () => inFlow(row).reduce((sum, el) => sum + marginPx(el), 0)
+  return (margins() && under(row, SQUEEZED, margins)) + (wordsPx(row, gap) && under(row, most ? ';white-space:nowrap' : SQUEEZED, () => wordsPx(row, gap, most || Infinity)))
 }
 
 /** 一排包在另一排裡,而且自己多寬由內容決定:它現在的寬 = 現在畫了幾個,不能拿來算放得下幾個(BL-1297)。可以換行的一塊跟標題同排時,撐滿的(`flex-1`)也算:它多寬要看標題 */
@@ -219,6 +225,7 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
 /** 填滿寬與固定寬的外框最窄多寬(讓標題讓,不讓那一排凸出:最多到 `--field-room`,跟沒有標籤的欄位同一個上限;固定寬不超過它自己寫的寬)。寫成變數由外框的 class 取用,使用端自己的 `min-w-*` 照樣勝過它(BL-1297) */
 export const setFillFloor = (frame: HTMLElement, px: number): void => {
   frame.style.setProperty('--field-min', `min(var(--field-room), ${withinWidth(frame, px)}px)`)
+  frame.dispatchEvent(new Event('field-min')) // 包著它的那一排跟著重算(`lib/row-floor.ts`):只換了最窄寬,沒有誰的大小會變
 }
 
 /** 不再跟同排分寬:清掉登記,裡面那幾排還原,叫醒同排的 */
