@@ -730,7 +730,8 @@ const MUTANTS = [
     // FileViewer 2026-10-20 起消費同一支 hook(useTriggerlessFocusReturn)→ 兩列一起紅,證明它們吃的是同一份
     // F-menu-select、F-menu-select-still、F-popover-titled 不連帶:記到的那一顆跟著選單 / Popover 不見後,landingNear 會問打開那一層的是哪一顆,一樣找得回來(BL-1052)
     // F-self-focus-return 連帶(BL-1367):它的「選單項」那幾格同樣靠這裡找到觸發鈕
-    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-self-focus-return', 'F-alert-return', 'F-bulk-remove', 'F-remove-same-dialog'],
+    // F-bulk-remove 不連帶(BL-1368 起):只剩選單項那一顆時,清單往回找選單是誰開的,還認得打開那一刻的按鈕(openerOfLayer);那一條一起拿掉才會紅
+    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-self-focus-return', 'F-alert-return', 'F-remove-same-dialog'],
     // 2026-12-24 起由裡往外每一層都記 → 只留最裡面那一顆
     apply: (src) => replaceOnce(src, /openerRef\.current = openerChainOf\(opener \?\? openerJustRemoved\(\)\)/, 'openerRef.current = openerChainOf(opener ?? openerJustRemoved()).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
   },
@@ -882,7 +883,8 @@ const MUTANTS = [
     // F-scroll-away:開著 Popover 把那一列捲走,表格要認出它是從哪一列開的才留得住那一列(BL-1234);產品自己給了浮層 id,觸發鈕的 aria-controls 對不上,只剩這份紀錄
     // F-self-focus-return(BL-1367):彈出面板裡的按鈕打開對話框、面板跟著關,要從這份紀錄找回打開面板的那一顆
     // 打開時記在兩處:開啟者(layerOpeners)與觸發鈕(triggerAtOpen)。BL-1368 起往回找時兩處都認,只拿掉一處 F-menu-select 不會紅 → 兩處一起拿掉
-    expectRed: ['F-self-focus-return', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away'],
+    // F-menu-closes-side、F-remove-same-dialog 連帶:只靠觸發鈕那一處找回來的(單獨拿掉那一處的是 stranded-trigger-by-label-only)
+    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away'],
     apply: (src) => replaceOnce(replaceOnce(src, /\n {4}if \(content && openerRef\.current\.some\([^\n]+\) layerOpeners\.set\(content, openerRef\.current\)\n/, '\n'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
@@ -1193,7 +1195,8 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // 只弄壞選單以外的那一半(BL-1083):⋯ 選單關閉現在也走這一句,整句拿掉會連選單移除的列一起紅;選單那一半由 menu-close-no-relay 守
     // F-bulk-return、F-bulk-remove 不連帶(BL-1049):landingNear 往回問「進批次動作列之前是哪一顆」時,自己會問清單登記的接力
-    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return', 'F-remove-same-dialog'],
+    // F-table-pager-gone 連帶(BL-1358):「N 筆/頁」清單開著時分頁列整條收掉,清單關閉那一步同樣靠這裡問到表格
+    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return', 'F-remove-same-dialog', 'F-table-pager-gone'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface instanceof Element \? surface : null\)\) : null\)\n/,
       "\n    ?? (opener && surface instanceof Element && surface.getAttribute('role') === 'menu' ? connected(takeRemovedOpenerReplacement(opener, surface)) : null)\n"),
   },
