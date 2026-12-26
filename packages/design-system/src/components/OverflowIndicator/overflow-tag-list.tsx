@@ -415,8 +415,8 @@ function useOverflowCount({
     if (fixedCount !== undefined) {
       if (list && enabled && totalCount > 0) showTags(list, fixedCount, totalCount)
       setVisibleCount(fixedCount)
-      if (visibleCountOverride !== undefined) return
-      // 不收了(剩一個、換成換行):上一次寫的寬拿掉(BL-1277)。頭像堆疊除外:顆數由公式給,「+N」照樣要那個寬下限
+      if (visibleCountOverride !== undefined && totalCount > 1) return
+      // 不收了(剩一個、換成換行):上一次寫的寬拿掉(BL-1277)。兩個以上的頭像堆疊除外:顆數由公式給,「+N」照樣要那個寬下限
       dropSizes(sizedRef.current)
       const container = list?.parentElement
       if (!container || !list || !enabled || totalCount === 0 || inTableCell(list)) return

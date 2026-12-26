@@ -3,7 +3,7 @@
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「互動:滑過 / 聚焦頭像只出名片,**不出移除 ×**」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到就用值自己帶的資料(頭像加名字;沒有照片用姓名縮寫),不報錯(`people-picker-helpers.ts#indexPeople`)。在名單裡出現過的人照 `id` 記住:選了他之後,清單清空、換成別人或換成同名的另一位,欄位都是他本人的名字與頭像。同一位的名字在值與名單(或記住的)不同時,欄位、表單與移除播報照值,值沒寫的頭像等用名單的補;選單那一列照名單、照樣打勾,點它就換成名單那一筆。選單選項即時跟隨 props 重渲。」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**同名的人**:名單裡有兩位以上同名時,每一位都要給 `PersonData.id`,才選得到、也才標得出已選的是哪一位;沒給 `id` 的同名項目無法分辨(比姓名,取第一位)。只有同名的那幾位改用 `id` 當選項的識別值,`name` 表單送出的也是它;其他人照舊是姓名。」
- * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡。依內容寬(`width="hug"`)時改用容器的內容寬,不扣同排的東西(`avatar-stack-overflow.ts` `measureStackAvailablePx`);旁邊有會縮的標題、整排又放不下時,頭像可能凸出欄位(BL-1120)。」
+ * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡。依內容寬(`width="hug"`)的欄位跟標題、按鈕或另一個多人欄位同一排時,欄位完整是前提(頭像不半顆、箭頭在框內),不夠的寬由標題讓:標題先讓到自己寫的 `min-width`,沒寫就讓到 160px(`../../patterns/action-bar/action-bar.spec.md`「搜尋框 / 標題」),剩下放得下幾顆就畫幾顆,其餘收進 `+N`;連 `+N` 與箭頭都放不下時標題再往下讓。要別的寬,在標題上寫 `min-width`(BL-1120;`avatar-stack-overflow.ts` `measureStackAvailablePx`)。一排包在另一排裡還沒做到:旁邊有會縮的標題、整排又放不下時,頭像可能凸出欄位。欄位開好之後裡面才多出或少掉東西(轉圈、停用的箭頭),這一格的寬變了就重算:少畫一顆讓出位置,東西不見了再放回來,跟一開始就那樣相同(BL-1312)。」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Count badge 實作 「**右邊那一項(頭像或 `+N`)同時挖同一個圓,底與字一起挖**,× 四周的縫一樣寬」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#頭像堆疊(疊在一起時) 「× 顯示時,右邊那一項(頭像或 `+N`)的底與字一起讓出 × 與 2px 的縫」
  * @implements packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#底色與 circle 形狀在頭像堆疊裡 「**底讓左邊那顆頭像的縫與它的移除 ×,字只讓移除 ×**」
@@ -360,7 +360,7 @@ const LATE: Record<string, (on: boolean) => any> = {
   'fill disabled': (on) => ({ mode: on ? 'disabled' : 'readonly' }), 'hug disabled': (on) => ({ mode: on ? 'disabled' : 'readonly', width: 'hug' }),
 }
 // 旁邊那個欄位只有 0 或 1 個人;先給 3 個人再變少,或一開始就這麼少
-w.__few = (c: any, n: number, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="few">{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{c.title ? cutBox(0) : null}<PeoplePicker multiple width="hug" mode={c.mode} showDisplayEndIcon people={TEAM} value={TEAM.slice(0, n)} onChange={() => {}} aria-label="審核人" />{c.pair ? hug(3, c.mode) : null}</>)}</div></TooltipProvider>)) }
+w.__few = (c: any, n: number, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="few">{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{c.title ? cutBox(0) : null}<PeoplePicker multiple width="hug" mode={c.mode} showDisplayEndIcon people={TEAM} value={TEAM.slice(0, n)} onChange={() => {}} aria-label="審核人" />{c.pair ? hug(3, c.mode) : null}{c.button ? BESIDE.button() : null}</>)}</div></TooltipProvider>)) }
 w.__late = (kind: string, width: number, on: boolean, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="late">{box({ width }, stack(LATE[kind](on)))}</div></TooltipProvider>)) }
 // 標籤欄位(Combobox)依內容寬,跟標題、按鈕同一排;fresh = 整個重新掛上,不然就在原本那個上面改
 const TAGS = TEAM.map((p) => ({ value: p.id, label: p.name }))
@@ -825,7 +825,7 @@ const SOURCE_ROWS = [
     return [small.whole > none.whole && none.whole > large.whole && small.title >= 64 && none.title >= TITLE_FLOOR && large.title >= 240 && narrow.title < TITLE_FLOOR && kept.title >= 120 && Object.values(seen).every((c) => c.out === 0),
       Object.entries(seen).map(([k, c]) => `${k}:標題 ${c.title}px、${c.whole} 顆、凸出 ${c.out}px`).join(';')]
   } },
-  { id: 'hug-few', group: 'hug', show: 'hug-167', what: '欄位只有 0 或 1 個人(自己跟標題排,或旁邊還有另一個多人欄位):箭頭在框內、欄位不凸出整排,從 3 人變少跟一開始就這麼少相同(BL-1329)', run: async ({ page }) => {
+  { id: 'hug-few', group: 'hug', show: 'hug-167', what: '欄位只有 0 或 1 個人(自己跟標題排,或旁邊還有另一個多人欄位):箭頭在框內、欄位不凸出整排;旁邊有按鈕、按鈕不讓寬時也算,從 3 人變少跟一開始就這麼少相同(BL-1329)', run: async ({ page }) => {
     const { bad, cells } = await page.evaluate(async () => {
       const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((next) => requestAnimationFrame(next)) }, bad = []
       let cells = 0
@@ -836,13 +836,13 @@ const SOURCE_ROWS = [
           return { w: Math.round(r.width), out: Math.round(Math.max(0, r.right - right, ...icons)) }
         })
       }
-      for (const mode of ['edit', 'readonly', 'disabled']) for (const n of [0, 1]) for (const c of [{ title: true, width: 160 }, { title: true, width: 260 }, { title: true, pair: true, width: 200 }, { pair: true, width: 200 }, { pair: true, width: 260 }]) {
-        const at = `${mode} ${n} 人${c.title ? ' 有標題' : ''}${c.pair ? ' 兩個並排' : ''} ${c.width}px`
+      for (const mode of ['edit', 'readonly', 'disabled']) for (const n of [0, 1]) for (const c of [{ title: true, width: 160 }, { title: true, width: 260 }, { title: true, pair: true, width: 200 }, { pair: true, width: 200 }, { pair: true, width: 260 }, { button: true, width: 120 }, { button: true, width: 200 }, { button: true, pair: true, width: 200 }]) {
+        const at = `${mode} ${n} 人${c.title ? ' 有標題' : ''}${c.pair ? ' 兩個並排' : ''}${c.button ? ' 旁邊有按鈕' : ''} ${c.width}px`
         cells++
         window.__few({ ...c, mode }, n, true); await settle(); const fresh = look()
         window.__few({ ...c, mode }, 3, true); await settle(); window.__few({ ...c, mode }, n, false); await settle(); const later = look()
-        if (fresh.some((e) => e.out > 0)) bad.push(`${at} 凸出 ${fresh.map((e) => e.out).join('/')}px`)
-        if (JSON.stringify(fresh) !== JSON.stringify(later)) bad.push(`${at} 從 3 人變少是 ${later.map((e) => e.w).join('/')}px,一開始就這麼少是 ${fresh.map((e) => e.w).join('/')}px`)
+        if (!c.button && fresh.some((e) => e.out > 0)) bad.push(`${at} 凸出 ${fresh.map((e) => e.out).join('/')}px`)
+        if (JSON.stringify(fresh) !== JSON.stringify(later)) bad.push(`${at} 從 3 人變少是寬 ${later.map((e) => e.w).join('/')}、凸出 ${later.map((e) => e.out).join('/')}px,一開始就這麼少是寬 ${fresh.map((e) => e.w).join('/')}、凸出 ${fresh.map((e) => e.out).join('/')}px`)
       }
       window.__show('hug-167')
       return { bad, cells }
@@ -972,7 +972,7 @@ const SOURCE_MUTANTS = [
   { id: 'same-name-uses-value', group: 'renamed', what: '名字相同時也照值(名單在用名單的照片、清掉就換成值的)', file: HELPERS, red: ['same-name-photo'],
     apply: (s) => replaceOnce(s, / \|\| value\.name === resolvePerson\(listed\)\.name/, '') },
   { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded'],
-    apply: (s) => byContainerWidth(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper')) },
+    apply: (s) => byContainerWidth(replaceOnce(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper'), /total > 1 && inRow\(container\)/, 'false')) },
   { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: OVERFLOW, red: ['hug-padded'], apply: byContainerWidth },
   { id: 'tags-floor-kept-empty', group: 'tags', what: '清空之後,替「+N」留的寬下限還在(修前)', file: TAG_LIST, red: ['tags-fewer'],
     apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => \(\) => dropSizes\(sizedRef\.current\), \[\]\)/, '') },
@@ -988,10 +988,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /watchStackRoom\(cachedTagArea \?\? root,/, 'watchStackRoom(root,') },
   { id: 'late-chrome-once', group: 'late', what: '依內容寬時不算欄位裡同排的東西(後來多了轉圈也不讓)', file: OVERFLOW, red: ['late-hug'],
     apply: (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - chromePx\(wrapper, slot\)\)/, 'layoutContentInlineSize(container) - chromePx(wrapper, slot) + besideSlotPx(wrapper, slot))') },
-  { id: 'count-ignores-room', group: 'hug', what: '畫幾顆只看整排、不看欄位分到多寬(修前):頭像被切', file: OVERFLOW, red: ['hug-not-worse-than-167', 'hug-title-floor'],
+  { id: 'count-ignores-room', group: 'hug', what: '畫幾顆只看整排、不看欄位分到多寬(修前):頭像被切', file: OVERFLOW, red: ['hug-not-worse-than-167', 'hug-title-floor', 'hug-few'],
     apply: (s) => replaceOnce(s, /return circlesPx\(avatarPx, circles\)/, 'return layoutContentInlineSize(container) - chrome') },
   { id: 'room-over-arrow', group: 'hug', what: '可以多畫 24px,壓在箭頭上', file: OVERFLOW, red: ['hug-not-worse-than-167'],
-    apply: (s) => replaceOnce(s, /beside \? 8 : 11/, '24') },
+    apply: (s) => replaceOnce(s, /length > 1 \? 8 : 11/, 'length * 0 + 24') },
   { id: 'slot-still-clips', group: 'hug', what: '編輯態那一格照舊裁切:最後那顆圓少一邊', file: OVERFLOW, red: ['hug-last-whole'],
     apply: (s) => replaceOnce(s, /slot\.style\.overflow = 'visible'/, '') },
   { id: 'title-no-floor', group: 'hug', what: '標題沒有下限,一路讓給頭像', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-title-floor'],
@@ -1000,8 +1000,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(least > left\) return .*\n/, 'if (least > left) return wants.map(() => left / wants.length)\n') },
   { id: 'fold-one-short', group: 'hug', what: '該收的少收一顆', file: OVERFLOW, red: ['hug-not-worse-than-167'],
     apply: (s) => replaceOnce(s, /return Math\.max\(0, slots - 1\)/, 'return slots') },
-  { id: 'beside-current-width', group: 'hug', what: '旁邊的下限拿它現在的寬(跟著上一次分到多寬變)', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-later', 'hug-title-floor'],
+  { id: 'beside-current-width', group: 'hug', what: '旁邊的下限拿它現在的寬(跟著上一次分到多寬變)', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-later', 'hug-title-floor', 'hug-few'],
     apply: (s) => replaceOnce(s, /return cs\.flexShrink === '0' \|\| written \? hard : .*/, 'return layoutBorderBox(el).width') },
+  { id: 'few-keeps-floor', group: 'hug', what: '從 2 人以上變成 1 人,替「+N」留的寬下限還在(修前)', file: TAG_LIST, red: ['hug-few'],
+    apply: (s) => replaceOnce(s, /visibleCountOverride !== undefined && totalCount > 1/, 'visibleCountOverride !== undefined') },
   { id: 'few-not-split', group: 'hug', what: '0 或 1 個人的欄位不跟同排的一起分寬(修前)', file: PICKER, red: ['hug-few'],
     apply: (s) => replaceOnce(s, /holdSoleField\(root, findInlineSearchMirror\(root\)\)/, 'undefined') },
 ]
