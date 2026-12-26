@@ -319,7 +319,7 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
   React.useLayoutEffect(() => {
     const was = shown.current
     shown.current = overflowIndices.length > 0
-    if (shown.current && !was) room.current?.swap()
+    if (shown.current && !was) { room.current?.swap(); room.current?.follow() }
     if (!shown.current) recompute.current() // 剛收掉鈕:畫出來之前再量一次,放不下就當場放回去
   }, [overflowIndices])
 
