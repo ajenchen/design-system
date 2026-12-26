@@ -119,30 +119,13 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
             'flex aspect-[var(--chart-ratio,16/9)] w-[var(--chart-width,auto)] justify-center text-caption',
             '[--chart-ratio:initial] [--chart-width:initial]',
             '[[data-ds-aspect-ratio]>&]:[--chart-ratio:var(--aspect-ratio-value)] [[data-ds-aspect-ratio]>&]:[--chart-width:100%]',
-            // recharts 內部預設樣式覆寫:grid / axis / tooltip 陰影等
-            "[&_.recharts-cartesian-grid_line]:stroke-divider",
-            "[&_.recharts-cartesian-axis-tick_text]:fill-fg-muted",
-            "[&_.recharts-polar-grid_[stroke='#ccc']]:stroke-divider",
-            "[&_.recharts-reference-line_[stroke='#ccc']]:stroke-divider",
-            "[&_.recharts-dot[stroke='#fff']]:stroke-transparent",
-            // 滑過指示(Recharts 叫 tooltip cursor):Recharts 3.8.1 把它寫死成 #ccc —— 長條圖的帶是
-            // fill '#ccc'(getCursorRectangle.ts:22),折線 / 面積 / 散佈 / 雷達的線是 stroke '#ccc'(Cursor.tsx:107)。
-            // 深色主題下是一條亮灰直條,不是 DS 的顏色。只換 Recharts 的預設值(看屬性值),consumer 自己傳的 cursor 樣式不蓋。
-            // 帶 = 資料表格列的滑過色 --neutral-hover(半透明,疊在圖表所在的底上,兩個主題方向都對);
-            // 線 = --border,比網格線 --divider 高一階,才看得出「這條是滑過指示、不是網格」。
-            // 為什麼可以有這條帶 → hit-area-canonical.md「滑過原則」三-2 例外清單②;顏色與實測 → chart.spec.md「滑過指示」。
-            "[&_.recharts-tooltip-cursor[fill='#ccc']]:fill-neutral-hover",
-            "[&_.recharts-tooltip-cursor[stroke='#ccc']]:stroke-border",
-            // @focus-suppress N — 不適用(不可操作 → 問題一);承擔者:SVG 內層 group,不是 tab stop(tab stop 是 .recharts-surface)
-            "[&_.recharts-layer]:outline-none",
-            "[&_.recharts-sector[stroke='#fff']]:stroke-transparent",
-            // @focus-suppress N — 不適用(不可操作 → 問題一);承擔者:同上,SVG 扇形不是 tab stop
-            "[&_.recharts-sector]:outline-none",
+            // recharts 內部預設樣式覆寫(格線、座標軸、滑過指示、不畫焦點框的兩處):每一條與理由住 chart.css
+            'chart-recharts',
             // 2026-09-07 刪:recharts 3.x 的 accessibilityLayer 預設為 true,
         // RootSurface.js:54 `tabIndex = hasAccessibilityLayer ? 0 : undefined`、:59 `role = 'application'`
         // → surface 可 Tab、可用方向鍵瀏覽資料點 = 可操作,依 focus-canonical 必須有可見焦點指示。
-        // 原本這行把全域 base.css `:focus-visible` 的焦點框關掉 = WCAG 2.4.7 違規。
-        // 保留上一行的 .recharts-sector(扇形不可聚焦,那行是防禦性的)。
+        // 原本那一條把全域 base.css `:focus-visible` 的焦點框關掉 = WCAG 2.4.7 違規。
+        // 保留 chart.css 的 .recharts-sector(扇形不可聚焦,那條是防禦性的)。
             className,
           )}
           {...props}

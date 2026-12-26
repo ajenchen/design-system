@@ -67,7 +67,7 @@ import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-syste
 // 負 my 公式:(slot - native) / 2,density-aware(寫法 = styles/base.css `line-bleed`,錨線 = --surface-chrome-slot-h,子層 = --field-height-sm):
 //   Dialog md: (24 - 28) / 2 = -2px;  lg: (24 - 32) / 2 = -4px
 //   Popover md: (21 - 28) / 2 = -3.5px(sub-pixel,可接受)
-const CHROME_UNBOUNDED_SLOT = '[&_[data-unbounded]:not([data-slot=surface-header-actions]_*)]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]' // 右側操作區裡的改由整區縮位(見檔尾 ACTIONS_GROUP_SLOT)
+const CHROME_UNBOUNDED_SLOT = 'surface-unbounded-slot' // 右側操作區裡的改由整區縮位(見檔尾 ACTIONS_GROUP_SLOT)
 
 /**
  * 輕量浮層 header 的 slot override —— **SSOT,禁各自 inline**(2026-06-16 收斂)。
@@ -273,7 +273,7 @@ export interface SurfaceHeaderProps {
 // 區整體佔位縮回標題行高(公式同 CHROME_UNBOUNDED_SLOT,× 與操作的位置、標題列高度都不變)。理由:分隔線長 = 同列最高元件 − 8,
 // 基準要在「自動高度的操作區」裡才成立(action-bar.spec.md「分隔線幾何」前提);每顆鈕各自縮成 24 時,區高 24 → 線 16(Popover 21 → 13 → 地板 16),
 // 比常駐標題列(AI 面板 / FileViewer,同樣 sm 鈕)的 20 短。區裡有外框按鈕時不縮(有外框的不縮,標題列自然長高 —— overlay-chrome-sizing.spec.md「Bounded」列)。
-const ACTIONS_GROUP_SLOT = '[&:not(:has(button:not([data-unbounded])))]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]'
+const ACTIONS_GROUP_SLOT = 'surface-actions-slot'
 
 // 返回鈕(back)在左欄之前、同一列最前面;包一層 self-start 同 ×(DISMISS_FIRST_LINE):標題區有小標 / 說明時仍對齊標題第一行。
 // 返回鈕是無框鈕(data-unbounded),由 CHROME_UNBOUNDED_SLOT 縮回標題一行高 → 標題列高度不變(overlay-surface.spec.md「SurfaceHeader」標題前的返回鈕位)。

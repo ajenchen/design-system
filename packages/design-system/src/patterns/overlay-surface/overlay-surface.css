@@ -1,0 +1,12 @@
+/* 浮層頁首:比標題一行高的鈕上下往外溢出,標題列高度不變(給名字而不寫成任意值:任意值會在樣式檔裡把整串寫兩次)。
+   溢出的式子只有 styles/base.css `line-bleed` 那一份;理由住 overlay-surface.tsx 的 CHROME_UNBOUNDED_SLOT / ACTIONS_GROUP_SLOT。 */
+@utility surface-unbounded-slot {
+  & [data-unbounded]:not([data-slot="surface-header-actions"] *) {
+    @apply line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))];
+  }
+}
+@utility surface-actions-slot {
+  &:not(:has(button:not([data-unbounded]))) {
+    @apply line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))];
+  }
+}
