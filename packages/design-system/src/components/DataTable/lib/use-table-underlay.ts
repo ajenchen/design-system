@@ -23,25 +23,18 @@ function flatten(layers: string[]): string | null {
 
 /**
  * 產品有沒有自己改外框:沒有回 null(預設那一圈由最上層畫);有的話回最上層焦點框要往外推多少(四邊框寬的負值)。
- * 預設 = 四邊 1px 實線、框色是記號色、圓角不大於 `rounded-md`;框寬照瀏覽器取整到裝置像素之後的值比。
+ * 預設 = 四邊 1px 實線、框色是記號色(`hold`)、圓角不大於 `rounded-md`;框寬照瀏覽器取整到裝置像素之後的值比。
  */
-function ownFrame(own: CSSStyleDeclaration): string | null {
+function ownFrame(own: CSSStyleDeclaration, hold: string): string | null {
   if (!own.getPropertyValue('--dt-outer-bw')) return null // bordered={false}:本來就由根節點自己畫
   const line = Math.max(1, Math.floor(devicePixelRatio)) / devicePixelRatio
   const width = SIDES.map((side) => parseFloat(own[`border${side}Width`]))
   const plain = SIDES.every((side, i) => Math.abs(width[i] - line) < 0.02 && own[`border${side}Style`] === 'solid'
-    && own[`border${side}Color`] === 'rgba(255, 255, 255, 0)')
+    && own[`border${side}Color`] === hold)
   const radius = [own.borderTopLeftRadius, own.borderTopRightRadius, own.borderBottomRightRadius, own.borderBottomLeftRadius]
   if (plain && radius.every((r) => parseFloat(r) <= parseFloat(own.getPropertyValue('--radius-md')))) return null
   return width.map((w) => `${-w}px`).join(' ')
 }
-
-/** 外框此刻的樣子(只讀)。跟上次一樣 = `ownFrame` 的答案不會變,不用拿掉記號重判 */
-const frameLook = (own: CSSStyleDeclaration) => [
-  devicePixelRatio, own.getPropertyValue('--dt-outer-bw'), own.getPropertyValue('--radius-md'),
-  ...SIDES.flatMap((side) => [own[`border${side}Width`], own[`border${side}Style`], own[`border${side}Color`]]),
-  own.borderTopLeftRadius, own.borderTopRightRadius, own.borderBottomRightRadius, own.borderBottomLeftRadius,
-].join('|')
 
 /**
  * 捲動盒、黏頂表頭、釘選欄、直捲軸都墊實底(data-table.css `--dt-underlay`),實底要跟「表格根節點的半透明底疊在它底下那幾層」同色。
@@ -56,16 +49,28 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     const root = rootRef.current
     if (!root) return
     let last = ''
-    let seen = ''
     let inset: string | null = null
     const sync = () => {
       const own = getComputedStyle(root)
-      // 標記一拿一放,整張表的樣式要重算兩次(它管裁切,也管往下傳的框色):滑過、焦點進出、漸變走完都會進來,外框的樣子真的變了才重判
-      if (frameLook(own) !== seen) {
-        root.removeAttribute(OWN_FRAME) // 先拿掉再讀:記號的顏色在有這個標記時會換成 --divider
-        inset = ownFrame(own)
-        root.toggleAttribute(OWN_FRAME, inset !== null)
-        seen = frameLook(own) // 放回標記之後的樣子,下次才比得到
+      // 記號色在有標記、沒標記時不同,由最上層那一圈(同一個變數、不會漸變)讀此刻是哪一個;不必拿掉標記重讀,整張表的樣式也就不用重算
+      const hold = getComputedStyle(root, '::after')
+      // 正在走的漸變先當成走完了再讀,讀完放回原來的時間(同一個工作裡做完,畫面與漸變事件都不受影響)。直接讀會讀到途中的顏色,
+      // 跟記號色怎麼比都不一樣;漸變的關鍵格也不能用,瀏覽器在那裡把所有全透明的顏色寫成同一個
+      const fades = root.getAnimations().filter((a) => /^border/.test((a as CSSTransition).transitionProperty))
+      const times = fades.map((fade) => fade.currentTime)
+      for (const fade of fades) fade.currentTime = 1e9
+      const settled = ownFrame(own, hold.borderTopColor)
+      fades.forEach((fade, i) => { fade.currentTime = times[i] })
+      const marked = inset
+      // 正在漸變回預設:外框還是產品的,走完(`transitionend`)再還原,途中的顏色才看得到
+      if (settled || !fades.length) inset = settled
+      root.toggleAttribute(OWN_FRAME, !!inset)
+      // 剛交給根節點畫:漸變是從透明的記號色起步的,換成平常看得到的那個框色,產品的漸變才跟外框一直由根節點畫時一樣
+      if (inset && !marked) for (const fade of fades) {
+        const effect = fade.effect as KeyframeEffect
+        const [from, to] = effect.getKeyframes()
+        for (const key in from) if (/Color$/.test(key)) from[key] = hold.borderTopColor
+        effect.setKeyframes([from, to])
       }
       const behind: string[] = []
       let image = false
@@ -101,6 +106,8 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     }
     sync()
     // 自己與外面每一層的屬性(class、style、data-theme、`data-invalid` 這類狀態屬性)變了就重看;自己寫的標記與顏色也會進來一次,看到沒變就停
+    const stop = new AbortController()
+    const { signal } = stop
     const observer = new MutationObserver(sync)
     observer.observe(root, { attributes: true })
     // 產品的外觀也可能跟著斷點(「max-md:border-x-0」)、滑過或聚焦(「hover:border-error」)換,class 不變。等到下一格畫面之前再讀,那時狀態已經定了。
@@ -109,18 +116,18 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     const lookAgain = () => { look ||= requestAnimationFrame(() => { look = 0; sync() }) }
     const size = new ResizeObserver(lookAgain)
     size.observe(root)
-    window.addEventListener('resize', lookAgain)
-    root.addEventListener('transitionend', lookAgain)
+    window.addEventListener('resize', lookAgain, { signal })
+    root.addEventListener('transitionend', lookAgain, { signal })
     const outer: Element[] = []
     for (let el = root.parentElement; el; el = el.parentElement) {
       outer.push(el)
       observer.observe(el, { attributes: true })
     }
     // 外面那幾層也可能滑過、聚焦才換底色(深色的表看得到),它們的底不經過表格也會變
-    for (const el of [root, ...outer]) for (const type of STATE_EVENTS) el.addEventListener(type, lookAgain)
+    for (const el of [root, ...outer]) for (const type of STATE_EVENTS) el.addEventListener(type, lookAgain, { signal })
     // 外面有任何一層的底色在漸變,每一格重看一次,全部走完才停(只在走完時看,漸變期間表格會停在舊顏色:亮換暗時整張表一片白)。
     // 停不停看瀏覽器當下還有沒有在走的漸變,不數事件:幾層一起變、同一層中途改去別的顏色,事件的先後都不影響。平常不跑。
-    const fading = (el: Element) => el.getAnimations().some((a) => a.playState === 'running' && 'transitionProperty' in a && a.transitionProperty === 'background-color')
+    const fading = (el: Element) => el.getAnimations().some((a) => a.playState === 'running' && (a as CSSTransition).transitionProperty === 'background-color')
     let frame = 0
     const follow = () => {
       sync()
@@ -129,18 +136,14 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     const onFade = (e: TransitionEvent) => {
       if (!frame && e.propertyName === 'background-color' && outer.includes(e.target as Element)) follow()
     }
-    document.addEventListener('transitionrun', onFade)
-    document.addEventListener('transitionend', onFade)
+    document.addEventListener('transitionrun', onFade, { signal })
+    document.addEventListener('transitionend', onFade, { signal })
     return () => {
+      stop.abort()
       observer.disconnect()
       cancelAnimationFrame(frame)
       cancelAnimationFrame(look)
       size.disconnect()
-      window.removeEventListener('resize', lookAgain)
-      root.removeEventListener('transitionend', lookAgain)
-      for (const el of [root, ...outer]) for (const type of STATE_EVENTS) el.removeEventListener(type, lookAgain)
-      document.removeEventListener('transitionrun', onFade)
-      document.removeEventListener('transitionend', onFade)
     }
   }, [rootRef])
 }

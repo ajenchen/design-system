@@ -392,7 +392,7 @@
 /* 產品自己改了外框(框寬、框線、框色、比 `rounded-md` 大的圓角):外框由根節點自己畫,內容照圓角裁切,最上層那一圈只留焦點框。
    有圓角時捲動開始會回主執行緒問一次,同 `bordered={false}`(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。 */
 [data-data-table-outer][data-own-frame] {
-  /* 顏色同 --divider,只是讀回來的寫法不同:產品自己寫 `border-divider` 跟沒寫,`frameLook` 才分得出來 */
+  /* 顏色同 --divider,只是讀回來的寫法不同:產品自己寫 `border-divider` 跟沒寫,`ownFrame` 才分得出來 */
   --dt-outer-hold: color-mix(in oklab, var(--divider) 100%, transparent);
   overflow: hidden;
   background-clip: border-box;
@@ -409,6 +409,7 @@
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-surface),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay-tint-color, transparent),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay, var(--canvas));
+  border-color: var(--dt-outer-hold); /* 框寬 0、不畫;只給 lib/use-table-underlay.ts 讀「產品沒給框色」此刻是哪個值 */
   outline: inherit;
   outline-offset: inherit;
   /* 自己一個合成層:這一圈蓋滿整張表、不接指標,瀏覽器會把相鄰的小東西併進來;併進來的只要接指標,合成執行緒就判不出要捲哪一個盒,

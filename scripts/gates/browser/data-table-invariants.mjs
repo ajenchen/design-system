@@ -6153,6 +6153,38 @@ await loadStory(FRAME_URL, '[role="row"]')
   else record('I66', '外框帶漸變:離開後標記停下來', idle === 0, `靜止 300 毫秒內寫了 ${idle} 次(應為 0)`)
   record('I66', '對照:一直重寫的,數得到', looped > 0, `${looped} 次`)
   await fade.evaluate((el) => el.remove())
+  // 漸變途中與走完的框色都要跟「外框一直由根節點自己畫」的元素一樣(BL-1159):旁邊放一個一般元素,同樣的框、同樣的漸變、一起換色,
+  // 兩邊停在同一個時間點比。修前走完標記還留著(拿掉標記再讀,讀到的是漸變的起點)。停在固定的時間點量,不看牆鐘。
+  for (const [name, over] of [['紅色', 'rgb(200, 0, 0)'], ['透明', 'transparent']]) {
+    const tint = await page.addStyleTag({ content: `[data-data-table-outer], #i66-probe { transition: border-color 400ms linear !important } #i66-probe { border: 1px solid color-mix(in oklab, var(--divider) 100%, transparent) } [data-data-table-outer][data-i66], #i66-probe[data-i66] { border-color: ${over} !important }` })
+    const seen = await page.evaluate(async () => {
+      const root = document.querySelector('[data-data-table-outer]'); const probe = document.createElement('div'); probe.id = 'i66-probe'; root.parentElement.append(probe)
+      const frames = (n) => new Promise((ok) => { const step = () => (n-- > 0 ? requestAnimationFrame(step) : ok()); step() })
+      const both = [root, probe]; const own = () => root.hasAttribute('data-own-frame'); const colors = () => both.map((el) => getComputedStyle(el).borderTopColor)
+      const turn = async (on) => {
+        for (const el of both) el.toggleAttribute('data-i66', on)
+        await frames(3)
+        const running = both.map((el) => el.getAnimations().filter((a) => a.transitionProperty === 'border-top-color'))
+        for (const a of running.flat()) { a.pause(); a.currentTime = 200 }
+        const mid = { colors: colors(), own: own(), moving: running.map((a) => a.length) }
+        for (const el of both) for (const a of el.getAnimations()) a.finish()
+        await frames(6)
+        for (const el of both) for (const a of el.getAnimations()) a.finish()
+        await frames(6)
+        return { mid, end: { colors: colors(), own: own() } }
+      }
+      await frames(2); const calm = own(); const into = await turn(true); const out = await turn(false); probe.remove()
+      return { calm, into, out }
+    })
+    const moved = [seen.into, seen.out].every((t) => t.mid.moving.every((n) => n === 1))
+    if (!moved) record('I66', `外框漸變成${name}`, false, `INSTRUMENT-FAIL 兩邊沒有各走一段漸變(${JSON.stringify(seen)})`)
+    else {
+      const same = ({ colors: [a, b] }) => a === b
+      record('I66', `外框漸變成${name}:進去途中、停住、離開途中的框色,都跟一般元素一樣`, seen.into.mid.own && same(seen.into.mid) && seen.into.end.own && same(seen.into.end) && seen.out.mid.own && same(seen.out.mid), JSON.stringify(seen))
+      record('I66', `外框漸變成${name}:離開走完就還原`, !seen.calm && !seen.out.end.own, JSON.stringify(seen.out.end))
+    }
+    await tint.evaluate((el) => el.remove())
+  }
   // 用 `data-*` 屬性換外框(`data-[invalid=true]:border-…`):屬性一變就換,不用等滑過(2026-12-25;原本只看 class 與 style)
   const invalid = await page.addStyleTag({ content: '[data-data-table-outer][data-invalid="true"] { border-color: rgb(200, 0, 0) !important }' })
   const setInvalid = (on) => page.evaluate((on) => { const root = document.querySelector('[data-data-table-outer]'); if (on) root.setAttribute('data-invalid', 'true'); else root.removeAttribute('data-invalid') }, on)
