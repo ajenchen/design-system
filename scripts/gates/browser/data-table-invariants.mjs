@@ -1344,6 +1344,37 @@ const firstLineCases = (size) => [
   ['空的多行文字格', { size, hug: true, cols: ['t_wrap'], rows: 'single', rowCount: 2, emptyNote: true, editable: true, inlineEdit: true }, { single: true }],
   ['錯誤訊息列', { size, hug: true, cols: ['t_string', 't_select', 't_currency', 'c_span'], rows: 'single', rowCount: 4, errors: true, editable: true, inlineEdit: true }],
 ]
+/** 把手掛上的那一顆現在按不按得到:畫著、而且它中心點底下最上面的就是它。回中心座標或 null */
+const gripAt = (idx) => page.evaluate((idx) => {
+  for (const h of document.querySelectorAll(`[data-row-drag-handle][data-hover-row-index="${idx}"]`)) {
+    const b = h.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2
+    const top = document.elementFromPoint(x, y)
+    if (Number(getComputedStyle(h).opacity) > 0 && top && h.contains(top)) return { x, y }
+  }
+  return null
+}, String(idx))
+/**
+ * 用滑鼠拖起一列,回按下去的那一點(= 把手中心)。`at` = 列上的一點、`by` = 按住之後每一步移多少。
+ * 每一步都等到「真的可以做下一步」才做,不看把手掛上沒有:列高第一次量到時表格會補一次捲動,把手跟著收起、滑鼠再動才出來
+ * (data-table.spec.md「捲動即藏、真實移動才顯」)。慢機器上那一次捲動落在「滑到列上」與「按下」之間,只等掛上就按 = 按在列上、拖不起來(2026-12-26,6 倍減速 24 次 11 次)。
+ * 上限只防永遠等不到(那時丟例外 = 儀器失效),不決定結果。
+ */
+const grabRow = async (idx, at, by = { x: 2, y: 2 }, steps = 6) => {
+  const until = Date.now() + 30_000
+  for (let k = 0; ; k++) {
+    if (Date.now() > until) throw new Error(`列 ${idx} 的把手 30 秒內按不到`)
+    await page.mouse.move(at.x + (k % 2), at.y); await settleAfterInteraction(page)
+    const grip = await gripAt(idx)
+    if (!grip) continue
+    await page.mouse.move(grip.x, grip.y); await settleAfterInteraction(page)
+    const still = await gripAt(idx)
+    if (!still || Math.abs(still.x - grip.x) > 1 || Math.abs(still.y - grip.y) > 1) continue
+    await page.mouse.down()
+    for (let i = 1; i <= steps; i++) await page.mouse.move(grip.x + i * by.x, grip.y + i * by.y)
+    await page.waitForFunction(() => [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.querySelector(':scope > [role="row"]') && !el.closest('[data-data-table-outer]')), null, { timeout: 30_000 })
+    return grip
+  }
+}
 const firstLineUrl = (cfg, base = BASE) => `${base}/iframe.html?id=${encodeURIComponent(FIRST_LINE_STORY)}&viewMode=story&tblcfg=${encodeURIComponent(JSON.stringify(cfg))}`
 /**
  * 「字」的第一行中線量**行盒**中線,不量字面盒中線(2026-12-02,驗證者 fable-r7/framing-i50.md;CI Linux 第一次跑 I50 紅 2 條的根因之一)。
@@ -1783,14 +1814,7 @@ for (const [label, cfg] of [
   let g = null
   try {
     const rowBox = await page.evaluate(() => { const b = document.querySelector('[data-first-line-fixture] [role="row"][data-row-index="1"]').getBoundingClientRect(); return { x: b.x, y: b.y, h: b.height } })
-    await page.mouse.move(rowBox.x + 200, rowBox.y + rowBox.h / 2)
-    await page.mouse.move(rowBox.x + 210, rowBox.y + rowBox.h / 2 + 1)
-    const handle = await page.waitForSelector('[data-hover-row-index="1"]', { state: 'visible', timeout: 5000 })
-    const hb = await handle.boundingBox()
-    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2)
-    await page.mouse.down()
-    for (let i = 1; i <= 8; i++) await page.mouse.move(hb.x + hb.width / 2 + i * 6, hb.y + hb.height / 2 + i * 6)
-    await page.waitForFunction(() => [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.querySelector(':scope > [role="row"]') && !el.closest('[data-data-table-outer]')), null, { timeout: 5000 })
+    await grabRow(1, { x: rowBox.x + 210, y: rowBox.y + rowBox.h / 2 }, { x: 6, y: 6 }, 8)
     g = await page.evaluate(() => {
       const r2 = (n) => Math.round(n * 100) / 100
       const src = document.querySelector('[data-first-line-fixture] [role="row"][data-row-index="1"]')
@@ -2747,14 +2771,7 @@ const recordNoOverlap = (label, t) => {
   let during = null; let after = null; let error = null
   try {
     const rowBox = await page.evaluate(() => { const b = document.querySelector('[data-first-line-fixture] [role="row"][data-row-index="1"]').getBoundingClientRect(); return { x: b.x, y: b.y, h: b.height } })
-    await page.mouse.move(rowBox.x + 200, rowBox.y + rowBox.h / 2)
-    await page.mouse.move(rowBox.x + 210, rowBox.y + rowBox.h / 2 + 1)
-    const handle = await page.waitForSelector('[data-hover-row-index="1"]', { state: 'visible', timeout: 5000 })
-    const hb = await handle.boundingBox()
-    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2)
-    await page.mouse.down()
-    for (let i = 1; i <= 8; i++) await page.mouse.move(hb.x + hb.width / 2 + i * 2, hb.y + hb.height / 2 + i * 3)
-    await page.waitForFunction(() => [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.querySelector(':scope > [role="row"]') && !el.closest('[data-data-table-outer]')), null, { timeout: 5000 })
+    await grabRow(1, { x: rowBox.x + 210, y: rowBox.y + rowBox.h / 2 }, { x: 2, y: 3 }, 8)
     await settleAfterInteraction(page)
     during = (await measureRowOverlap(scope))[0]
     await page.keyboard.press('Escape')
@@ -2815,19 +2832,12 @@ for (const [label, fromBottom, delta] of [['拖曳中往下捲(虛擬捲動 + �
       return r ? { i: r.i, id: r.id, x: r.b.x, y: r.b.y, h: r.b.height } : null
     }, [body, rowsHost])
     if (!target) throw new Error('視窗裡找不到可以拖的列')
-    await page.mouse.move(target.x + 200, target.y + target.h / 2)
-    await page.mouse.move(target.x + 210, target.y + target.h / 2 + 1)
-    const handle = await page.waitForSelector(`[data-hover-row-index="${target.i}"]`, { state: 'visible', timeout: 5000 })
-    const hb = await handle.boundingBox()
-    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2)
-    await page.mouse.down()
-    for (let i = 1; i <= 8; i++) await page.mouse.move(hb.x + hb.width / 2 + i * 2, hb.y + hb.height / 2 + i * 1)
-    await page.waitForFunction(() => [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.querySelector(':scope > [role="row"]') && !el.closest('[data-data-table-outer]')), null, { timeout: 5000 })
+    const grip = await grabRow(target.i, { x: target.x + 210, y: target.y + target.h / 2 }, { x: 2, y: 1 }, 8)
     await settleAfterInteraction(page)
     const before = new Set((await measureRowOverlap(scope))[0]?.ids ?? [])
     const topBefore = await page.evaluate((sel) => document.querySelector(sel).scrollTop, body)
     await page.evaluate(([sel, d]) => { document.querySelector(sel).scrollTop += d }, [body, delta])
-    const ptr = { x: hb.x + hb.width / 2 + 17, y: hb.y + hb.height / 2 + 9 }
+    const ptr = { x: grip.x + 17, y: grip.y + 9 }
     await page.mouse.move(ptr.x, ptr.y)
     await settleAfterInteraction(page)
     const t = (await measureRowOverlap(scope))[0]
@@ -7511,14 +7521,7 @@ function i61Measure(scope) {
   const gGrab = async (i) => {
     const rb = await page.evaluate((i) => { const b = document.querySelector(`[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-row-index="${i}"]`)?.getBoundingClientRect(); return b ? { x: b.x, y: b.y, h: b.height } : null }, i)
     if (!rb) throw new Error(`列 ${i} 沒掛上`)
-    await page.mouse.move(rb.x + 200, rb.y + rb.h / 2)
-    await page.mouse.move(rb.x + 210, rb.y + rb.h / 2 + 1)
-    const handle = await page.waitForSelector(`[data-hover-row-index="${i}"]`, { state: 'visible', timeout: 5000 })
-    const hb = await handle.boundingBox()
-    const c = { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2 }
-    await page.mouse.move(c.x, c.y); await page.mouse.down()
-    for (let k = 1; k <= 6; k++) await page.mouse.move(c.x + k * 2, c.y + k * 2)
-    await page.waitForFunction(() => [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.querySelector(':scope > [role="row"]') && !el.closest('[data-data-table-outer]')), null, { timeout: 5000 })
+    const c = await grabRow(i, { x: rb.x + 210, y: rb.y + rb.h / 2 })
     return { x: c.x + 12, y: c.y + 12 }
   }
   const gGlide = async (from, to, steps = 8) => { for (let k = 1; k <= steps; k++) await page.mouse.move(from.x + (to.x - from.x) * k / steps, from.y + (to.y - from.y) * k / steps) }
@@ -7931,13 +7934,7 @@ function i61Measure(scope) {
   const tGrab = async (id) => {
     const r = tRow(await tState(), id)
     if (!r) throw new Error(`列 ${id} 沒掛上`)
-    await tHover(r)
-    const handle = await page.waitForSelector(`[data-hover-row-index="${r.idx}"]`, { state: 'visible', timeout: 5000 })
-    const hb = await handle.boundingBox()
-    const c = { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2 }
-    await page.mouse.move(c.x, c.y); await page.mouse.down()
-    for (let k = 1; k <= 6; k++) await page.mouse.move(c.x + k * 2, c.y + k * 2)
-    await page.waitForFunction(() => [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.querySelector(':scope > [role="row"]') && !el.closest('[data-data-table-outer]')), null, { timeout: 5000 })
+    const c = await grabRow(r.idx, { x: r.left + 210, y: (r.top + r.bottom) / 2 })
     return { x: c.x + 12, y: c.y + 12 }
   }
   // 拖到目標列的某個高度比例(0 = 列頂、1 = 列底),等落點判定與重畫穩定後讀狀態;放開、等穩定後再讀一次
