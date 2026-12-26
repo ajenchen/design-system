@@ -427,6 +427,7 @@ function ReadonlyMultiSelect({
     }
     return (
       <div
+        ref={frameRef}
         className={cn(fieldWrapperStyles({ mode: 'view', variant, width: fieldWidthVariant(width), size: sz }), hasTags && tagPadding[sz],
           // wrap 幾何跟 edit / readonly / disabled 全 mode 一致(2026-09-15 補漏):items-start + 同一個內距公式 + 高度放開,
           // 否則 view 態 wrap 的 tag 會被固定的 h-field-* 裁掉;第一行 y 仍 = 單行 y(field.spec.md「Control area:Inline vs Block」中線錨在 field-height/2)。

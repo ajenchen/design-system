@@ -38,7 +38,7 @@ export function layoutBorderBox(el: Element): { width: number; height: number } 
  */
 export function layoutInlineSize(el: HTMLElement): number {
   const cs = getComputedStyle(el)
-  return (cs.boxSizing === 'border-box' && parseFloat(cs.width)) || el.offsetWidth
+  return (cs.boxSizing === 'border-box' && parseFloat(cs.width)) || el.offsetWidth || 0 // svg 沒有 `offsetWidth`
 }
 
 /** 元素連左右外距的版面寬(小數 px):工具列分隔線兩端的 4px 是外距(`ButtonDivider` `mx-1`) */

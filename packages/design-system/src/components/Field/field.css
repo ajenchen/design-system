@@ -124,8 +124,9 @@
   column-gap: calc(var(--spacing) * 3);
 }
 
-/* 欄位最窄寬(field-wrapper.tsx fieldWidthStyle)的上限:平常是整排扣掉一段間隔(標題讓到 0 時間隔還在);排在一排裡時由 lib/row-floor.ts 量旁邊真的佔多寬,寫在外框上。
-   寫成 `100% - …` 直接放進 min():`%` 要在用它的那個元素上才算。規則 field-controls.spec.md「寬度軸」 */
+/* 欄位最窄寬(field-wrapper.tsx fieldWidthStyle)的上限:排在一排裡時由 lib/row-floor.ts 量「整排扣掉旁邊真的佔多寬」,寫在外框上。
+   沒量到的(不在橫排裡)幾乎不留,跟 0.1.0-beta.167 一樣;不寫 0:lib/hug-room.ts 要從算出來的 min() 讀到第二個值。
+   寫成百分比直接放進 min():要在用它的那個元素上才算。規則 field-controls.spec.md「寬度軸」 */
 :root {
-  --field-room: 100% - 8px;
+  --field-room: 1%;
 }

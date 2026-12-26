@@ -194,12 +194,12 @@ function takeRoom(frame: HTMLElement, tagsPx?: () => number[], spare = 0): boole
 export function watchBeside(frame: Element | null, refit: () => void, ...also: (Element | null)[]): () => void {
   const hug = frame?.classList.contains('w-fit') && frame
   // 兩個都比:旁邊沒有標籤的欄位讀到的是它現在(被壓窄)的寬,整排跟它一起變窄時第一個看不出來
-  const room = () => hug && `${roomPx(hug)},${roomPx(hug, 0)}`
+  const room = () => hug && `${roomPx(hug)},${roomPx(hug, 0)}`, outer = hug && rowsAround(hug)[0]
   let seen = room()
   const fit = () => { seen = room(); refit() }
   const sizes = new ResizeObserver((entries) => {
-    // 自己分到的寬一變,標題也跟著變寬變窄,但不影響答案:剩多寬沒變就不重算
-    if (room() === seen && !entries.some(({ target }) => also.includes(target))) return
+    // 自己分到的寬一變,標題也跟著變寬變窄,但不影響答案:剩多寬沒變就不重算。最外面那一排自己變了一律重算:直排時旁邊的東西跟著它一起變寬,剩多寬永遠一樣
+    if (room() === seen && !entries.some(({ target }) => target === outer || also.includes(target))) return
     fit()
     room() // 當場排完版:不然同一格裡瀏覽器拿舊的寬通知同排下一個,排完又變了,就報「ResizeObserver loop」
   })
