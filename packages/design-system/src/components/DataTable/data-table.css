@@ -318,7 +318,7 @@
    但瀏覽器對**每一個**目標都套,包括自己就黏在那條邊上的 —— 表頭裡的按鈕永遠在「被蓋住」的那一段裡,於是一路往回捲到最上面;
    Tab 到釘選欄的控件則把橫向捲走。黏住的東西捲到哪都在原位,所以用同寬的負 `scroll-margin` 抵掉它那一條邊的 `scroll-padding`
    (兩者都只影響「捲進畫面」要對齊的框,不影響版面:https://www.w3.org/TR/css-scroll-snap-1/#scroll-margin )。
-   scroll-margin 不繼承,要寫在會拿到焦點的元素上。 */
+   scroll-margin 不繼承,要寫在會拿到焦點的元素上。輸入框不吃這一招,編輯中另外處理(data-table.tsx `editingLane`)。 */
 [data-covered-edges] {
   scroll-padding: var(--dt-cover-top) var(--dt-cover-right) 0 var(--dt-cover-left);
 }

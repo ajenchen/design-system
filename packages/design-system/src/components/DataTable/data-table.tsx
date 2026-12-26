@@ -2821,6 +2821,11 @@ function DataTableInner<TData extends RowData>(
   // 正在編輯的那一格屬於要換區的欄(自動解凍 / 恢復、產品改凍結欄)→ 先照舊的畫、等編輯結束再換(BL-1346):換區會把整格重新掛上,
   // 打到一半的字就丟了、之後存下的也是錯的(同「編輯中不會被捲走」)。換到下一格的那一刻也算結束:新的編輯器還沒有字,直接在新的區掛上
   const columnPinningState = useHeldWhileEditing(wantedPinning, editingCellId, editingCellMovesRegion)
+  // 編輯釘選欄的格子時,捲動盒那一側的 scroll-padding 歸零(BL-1355):輸入框拿到焦點與打字時,瀏覽器會把**游標**捲進來,這一步不看
+  // scroll-margin(實測:掛著負的 scroll-margin 照樣捲;聚焦時叫它不捲,打字時也捲)→ 橫向整個捲走。這一格黏在邊上、本來就看得到,不必讓。
+  // 跟編輯器同一次 commit 寫上去:瀏覽器先捲才發聚焦事件,等事件來不及。不寫成 :has(:focus):捲動盒上的 :has() 會讓每插 / 拔一列都重算整張表的樣式。
+  const editingIn = (side: 'start' | 'end') => editingCellId != null && columnPinningState[side].some((id) => editingCellId.endsWith(cellEditId('', id)))
+  const editingLane = editingIn('start') ? 'scrollPaddingLeft' : editingIn('end') ? 'scrollPaddingRight' : null
   // 這一欄在哪一區;欄只在自己那一區裡換位(凍結區的順序由釘選清單決定,換到別區畫面不會動)
   const columnZoneOf = React.useCallback(
     (id: string) => (columnPinningState.start.includes(id) ? 'start' : columnPinningState.end.includes(id) ? 'end' : 'center'),
@@ -7321,8 +7326,10 @@ function DataTableInner<TData extends RowData>(
     const c = (t.closest<HTMLElement>('[data-cell-id]') ?? t).getBoundingClientRect()
     const viewLeft = b.left + (body.clientLeft + leftWidthRef.current) * kx
     const viewRight = b.left + (body.clientLeft + body.clientWidth - rightWidthRef.current - vScrollbarSpacer) * kx
-    if (c.left < viewLeft) applyScrollX(scrollXRef.current - (viewLeft - c.left) / kx)
-    else if (c.right > viewRight) applyScrollX(scrollXRef.current + Math.min(c.right - viewRight, c.left - viewLeft) / kx)
+    // 從捲動盒此刻的位置算,不讀 scrollXRef:瀏覽器先替焦點捲過才發這個事件,scroll 事件還沒到,那份記的是捲之前的 ——
+    // 拿它算會把瀏覽器剛讓出來的又捲回去(點進編輯 100 → 12 → 88,格子照樣被蓋住;BL-1355)
+    if (c.left < viewLeft) applyScrollX(body.scrollLeft - (viewLeft - c.left) / kx)
+    else if (c.right > viewRight) applyScrollX(body.scrollLeft + Math.min(c.right - viewRight, c.left - viewLeft) / kx)
   }
   // ── 公開的 focusCell(`apiRef`,2026-11-29 工作區 H12;data-table.spec.md「Focus」段)──
   // 不另存一份「被聚焦的格」:試算表模式寫的就是格游標(selectedCellId,同點一下那一格),一般模式直接把 DOM 焦點放到那一格的
@@ -7694,6 +7701,7 @@ function DataTableInner<TData extends RowData>(
               '--dt-cover-left': `${hasLeft ? leftWidth : 0}px`,
               '--dt-cover-right': `${(hasRight ? rightWidth : 0) + vScrollbarSpacer}px`,
             } as React.CSSProperties),
+            ...(editingLane && { [editingLane]: 0 }),
           }}
           onScroll={onCenterBodyScroll}
           onKeyDown={onBodyTabKey}

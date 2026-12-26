@@ -7,6 +7,8 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「只重量那一列,編輯時撐高的列縮回」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「收合父列、換頁也會讓列離開畫面,但那不是篩選,選取照留」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag(v3 已 ship) 「上下從表頭下緣量起,黏住的表頭不算在範圍裡」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「橫向捲動位置不動(左右兩側都是)」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「被遮到一段時整格橫捲出來」
 /**
  * @gate-contract
  *   保證: DataTable 試算表模式(`spreadsheetMode`)的「點外清除」認的是**這一張表**:滑鼠按在本表以外 —— 頁面空白、同一頁的另一張試算表、
@@ -26,6 +28,7 @@
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
  *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
  *        編輯結束才換,焦點不掉到頁面(BL-1347)。
+ *        (B)橫捲之後進編輯:釘選欄的格不動、中間欄被蓋住的格整格讓出來(data-table.spec.md「捲軸」)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
  *   綠: 現行原始碼每列都量到且符合;對照列(點頁面空白清掉、Shift+點本表延伸區間 —— 修前就對)在現行原始碼與每個突變上都綠 ——
@@ -72,7 +75,7 @@
  *   D-column-sideways-only   拖欄 → 只捲左右(修前指標在表頭上,整張表一直往上跑)
  *   D-pinned-order           在釘選欄之間換順序 → 中間那一塊的橫向位置不動
  *   D-outer-first / D-stops  外層頁面要捲時表不動;放開、取消、拿掉都停下來
- *   (K)(F)(Q)(D)的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
+ *   (K)(F)(Q)(D)(B)的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源)──
  *   清選取改回比「此刻畫出來的列」(分頁後、收合後;修前的寫法)→ S-collapse-keeps-child / S-page-keeps-selection
@@ -1220,6 +1223,9 @@ const Menu = ({ id }: any) => <DropdownMenu><DropdownMenuTrigger asChild><button
 const actions = (r: any) => <Menu id={'end-' + r.id} />
 const RADIO = cols({ 1: Radio }), SEG = cols({ 1: Seg }), PLAIN = cols(), LINKS = cols({ 1: (c: any) => <button type="button">查看 {c.row.id}</button> }), MENUS = cols({ 0: (c: any) => <Menu id={'start-' + c.row.id} /> })
 const NO_SORT = { enableSorting: false }
+const EDIT_NAMES = [...names, '備註', '建立日']
+const EDIT: any = EDIT_NAMES.map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, meta: { type: 'string', width: i > 1 && i < 6 ? 160 : 100, editable: true } }))
+const PINS_RIGHT = ['c6', 'c7']
 const PINS = ['c0'], PINS2 = ['c0', 'c1'], PINS3 = ['c0', 'c1', 'c2']
 const Around = ({ wide, children }: any) => <div style={{ width: wide ? 1500 : 700 }}><button type="button" id="before">前</button>{children}<button type="button" id="after">後</button></div>
 const T = React.memo((p: any) => <DataTable getRowId={rowId} {...p} />)
@@ -1241,6 +1247,9 @@ const CASES: any = {
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
   'drag-pins': () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS2} maxHeight={400} enableColumnReorder onColumnReorder={noop} /></Around>,
+  // 左右各兩個釘選欄、中間欄捲得動,每一格都能就地編輯;中間第一欄(c2)左半會被釘選欄蓋住、c4 右半在畫面外
+  edit: () => <Around><T columns={EDIT} data={R8} pinnedLeftColumns={PINS2} pinnedRightColumns={PINS_RIGHT} maxHeight={200} inlineEdit onCellCommit={noop} /></Around>,
+  'edit-sheet': () => <Around><T columns={EDIT} data={R8} pinnedLeftColumns={PINS2} pinnedRightColumns={PINS_RIGHT} maxHeight={200} inlineEdit spreadsheetMode onCellCommit={noop} /></Around>,
   'drag-page': () => <div id="page" style={{ height: 500, width: 760, overflow: 'auto' }}><div style={{ height: 600 }} /><T columns={PLAIN} data={R400} maxHeight={400} enableRowDrag onRowReorder={noop} /><div style={{ height: 600 }} /></div>,
 }
 const root = createRoot(document.getElementById('root')!)
@@ -1410,7 +1419,43 @@ const dragRow = (id, what, column, places, hold) => ({
   },
 })
 const noop = () => {}
+/**
+ * 先橫捲 90、直捲 40 再進編輯:釘選欄的格本來就看得到 → 位置不動(進編輯、打字、Enter / Esc 之後都是);
+ * 中間欄被釘選欄蓋住或右半在畫面外的格 → 整格讓出來(BL-1355)。
+ */
+const editRow = (id, show, what, cols, how) => ({
+  id, group: 'edit', show, what,
+  run: async ({ page, d }) => {
+    const out = []
+    let ok = true
+    for (const col of cols) for (const end of ['Escape', 'Enter']) {
+      await page.evaluate((s) => window.__show(s), show); await d.settle()
+      await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollLeft = 90; box.scrollTop = 40 }); await d.settle()
+      const read = () => page.evaluate((col) => {
+        const box = document.querySelector('[data-datatable-hscroll]'), cell = document.querySelector(`[data-cell-id="r2:${col}"]`), r = cell.getBoundingClientRect(), a = document.activeElement
+        const l = document.querySelector('[data-datatable-rows] > [data-datatable-panel="left"]').getBoundingClientRect(), g = document.querySelector('[data-datatable-rows] > [data-datatable-panel="right"]').getBoundingClientRect()
+        return { at: `${Math.round(box.scrollLeft)}/${Math.round(box.scrollTop)}`, hidden: Math.round(Math.max(0, l.right - r.left, r.right - g.left)), x: Math.max(r.left, l.right) + 12, x2: Math.min(r.right, g.left) - 12, left: r.left, y: r.top + r.height / 2, editing: a.tagName === 'INPUT' && cell.contains(a), pad: getComputedStyle(box).scrollPaddingLeft + '/' + getComputedStyle(box).scrollPaddingRight }
+      }, col)
+      const before = await read(), pinned = !['c2', 'c4'].includes(col)
+      if (before.at !== '90/40' || (!pinned && before.hidden < 40)) throw new InstrumentError(`${col} 進編輯前的位置不是要量的情境:${JSON.stringify(before)}`)
+      const x = pinned ? before.left + 20 : (before.x + before.x2) / 2
+      if (how === 'click') await page.mouse.click(x, before.y)
+      else { await page.mouse.click(x, before.y); await d.settle(); await page.keyboard.press('Enter') }
+      await d.settle(); const open = await read()
+      await page.keyboard.type('ab'); await d.settle(); const typed = await read()
+      await page.keyboard.press(end); await d.settle(); const shut = await read()
+      if (!open.editing) throw new InstrumentError(`${col} 沒有進編輯:${JSON.stringify(open)}`)
+      const good = (pinned ? [open, typed, shut].every((s) => s.at === before.at) : [open, typed].every((s) => s.hidden === 0)) && shut.pad === before.pad
+      ok &&= good
+      if (!good) out.push(`${col} ${end} ${before.at} → 進編輯 ${open.at} → 打字 ${typed.at} → 結束 ${shut.at},被蓋住 ${open.hidden}/${typed.hidden}px,讓位 ${before.pad} → ${shut.pad}`)
+    }
+    return [ok, out.join(';') || `${cols.length * 2} 種都對`]
+  },
+})
 const SOURCE_ROWS = [
+  editRow('B-edit-pinned', 'edit', '橫捲之後點釘選欄(左、右)的格子進編輯、打字、結束 → 捲動位置不動', ['c0', 'c1', 'c6', 'c7'], 'click'),
+  editRow('B-edit-pinned-sheet', 'edit-sheet', '同上,試算表模式選到再按 Enter', ['c0', 'c1', 'c6', 'c7'], 'enter'),
+  editRow('B-edit-covered', 'edit', '點中間欄被蓋住一段的格子進編輯 → 整格讓出來,打字時也是', ['c2', 'c4'], 'click'),
   dragRow('D-row-edges', '拖列停在上下緣 → 觸發區與每一下的量從表身算起(表頭不算在內)', undefined, (g) => [
     { at: '表頭正中', y: (g.head + g.top) / 2 }, { at: '表頭下 24', y: g.top + 24 }, { at: '表頭下 60', y: g.top + 60 }, { at: '中間', y: (g.top + g.bottom) / 2 }, { at: '底上 24', y: g.bottom - 24 }]),
   dragRow('D-row-sides', '拖列停在左右 → 捲左右;斜著停,上下左右一起捲', undefined, (g) => [
@@ -1466,6 +1511,10 @@ const SOURCE_ROWS = [
     () => document.querySelector('[data-datatable-panel="left"]').querySelectorAll('[role="row"]:first-child [role="cell"], [role="row"]:first-child [role="gridcell"]').length),
 ]
 const SOURCE_MUTANTS = [
+  { id: 'edit-keeps-cover', group: 'edit', what: '編輯釘選欄時捲動盒那一側照樣讓位(BL-1355 修前)', file: DATA_TABLE, red: ['B-edit-pinned', 'B-edit-pinned-sheet'],
+    apply: (src) => replaceOnce(src, /\n {12}\.\.\.\(editingLane && \{ \[editingLane\]: 0 \}\),/, '') },
+  { id: 'edit-reveal-from-stale', group: 'edit', what: '把被蓋住的格讓出來時,從捲之前記下的位置算(BL-1355 修前:瀏覽器剛讓出來的又捲回去)', file: DATA_TABLE, red: ['B-edit-covered'],
+    apply: (src) => replaceOnce(src, /applyScrollX\(body\.scrollLeft - \(viewLeft - c\.left\) \/ kx\)/, 'applyScrollX(scrollXRef.current - (viewLeft - c.left) / kx)') },
   { id: 'group-root-counts', group: 'group', what: '往回走時把目前這一項的群組根當成上一站', file: DATA_TABLE, red: ['K-radio-back', 'K-segmented-back', 'K-first-back'],
     apply: (src) => replaceOnce(src, /compositeRootOf\(document\.activeElement\) : null/, 'null : null') },
   { id: 'menu-uses-dom-order', group: 'menu', what: '從選單離開時照整頁 DOM 的先後算', file: 'lib/focus-after-trigger.ts', red: ['K-menu-last-tab', 'K-menu-first-back', 'K-menu-to-scroll-stop'],
