@@ -141,8 +141,11 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
   return got.get(frame)!
 }
 
-/** 填滿寬的外框最窄多寬(讓標題讓,不讓那一排凸出:最多到 `--field-room`,跟沒有標籤的欄位同一個上限)。寫成變數由外框的 class 取用,使用端自己的 `min-w-*` 照樣勝過它(BL-1297) */
-export const setFillFloor = (frame: HTMLElement, px: number): void => frame.style.setProperty('--field-min', `min(var(--field-room), ${px}px)`)
+/** 填滿寬與固定寬的外框最窄多寬(讓標題讓,不讓那一排凸出:最多到 `--field-room`,跟沒有標籤的欄位同一個上限;固定寬不超過它自己寫的寬)。寫成變數由外框的 class 取用,使用端自己的 `min-w-*` 照樣勝過它(BL-1297) */
+export const setFillFloor = (frame: HTMLElement, px: number): void => {
+  const { width } = frame.style
+  frame.style.setProperty('--field-min', `min(var(--field-room), ${width.endsWith('px') ? Math.min(px, parseFloat(width)) : px}px)`)
+}
 
 /** 不再跟同排分寬:清掉登記,裡面那幾排還原,叫醒同排的 */
 export function dropShare(frame: HTMLElement): void {

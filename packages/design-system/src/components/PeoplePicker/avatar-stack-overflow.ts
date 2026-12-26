@@ -193,6 +193,7 @@ const releaseStackClaim = (slot: HTMLElement, wrapper: HTMLElement | null) => {
 export const measureStackAvailablePx = (...args: Parameters<typeof stackPx>): number => keepTyping(() => stackPx(...args))
 function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: Element | null): number {
   const wrapper = hugWrapperOf(slot), typed = mirror ? layoutBorderBox(mirror).width : 0
+  const lend = (frame: HTMLElement) => (mirror?.textContent?.trim() ? 0 : sparePx(frame)) // 箭頭前的空隙只借給頭像;輸入框伸不進去,打了字再借,字會被切掉
   if (!wrapper) {
     // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。
     const width = Math.max(0, layoutContentInlineSize(slot)), frame = slot.closest<HTMLElement>('[data-field-mode]')
@@ -200,7 +201,7 @@ function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: El
     setFillFloor(frame, chromePx(frame, slot) + avatarPx)
     // 跟標題、按鈕同排:多用掉空隙就能多露的才用,跟依內容寬同一條(BL-1297)
     const shown = (px: number) => getAvatarStackVisibleCount({ availablePx: px - typed, total, avatarPx })
-    const squeezed = width + sparePx(frame), squeeze = canShare(frame) && shown(squeezed) > shown(width)
+    const squeezed = width + lend(frame), squeeze = canShare(frame) && shown(squeezed) > shown(width)
     slot.style.overflow = squeeze ? 'visible' : ''
     return squeeze ? squeezed : width
   }
@@ -209,7 +210,7 @@ function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: El
   if (rowsAround(wrapper)[0].clientWidth <= 0) return 0
   if (total > 1 && canShare(wrapper, 1)) {
     // 欄位完整是前提,不夠的寬由標題讓
-    const chrome = chromePx(wrapper, slot) + typed, spare = sparePx(wrapper)
+    const chrome = chromePx(wrapper, slot) + typed, spare = lend(wrapper)
     holdWidth(wrapper)
     const share = takeShare(wrapper, () => Array.from({ length: total + 1 }, (_, circles) => withinOwn(wrapper, chrome + circlesPx(avatarPx, circles || 1))), spare, true)
     const circles = Math.min(total, getAvatarStackVisibleCount({ availablePx: share - chrome + spare, total, avatarPx }) + 1)
