@@ -270,17 +270,17 @@
     },
     {
       "file": "datepicker-error.png",
-      "reviewedAfterSha256": "16064ba55d0a82faf81a397e25b5e8abb05d2dc65fd546c1053c9260a901ac54",
-      "reviewedBeforeSha256": "d5ecba824648380700bdbf7310c41f529ea7e0ade203ef1362596aff7d99af01",
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
+      "reviewedAfterSha256": "9d015ccc30720a8ed60b384bf2ea758bec2e3cc38ad3d6fad33d28ec1fba8751",
+      "reviewedBeforeSha256": "16064ba55d0a82faf81a397e25b5e8abb05d2dc65fd546c1053c9260a901ac54",
+      "userVerbatim": "欄位寬度很大的時候，兩個日期就是等比撐滿剩餘空間，基本上兩個日期可用寬度都是一樣的，對嗎？若是的話就照你建議",
+      "approvedAt": "2026-12-26T19:38:30+08:00"
     },
     {
       "file": "datepicker-range.png",
-      "reviewedAfterSha256": "358c444b931eea9d3d4a6927f427cd1fa2e372e241c2f6588213bd9a14da2aaf",
-      "reviewedBeforeSha256": "5218cf7a5a3a9f1f7e16f90ef2d167be1fd63f1413a112f01ec10e5b6674944d",
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
+      "reviewedAfterSha256": "6e1a9b0805289ecc5e372901da71514671f9730bade235bd46c34a4fb2db6705",
+      "reviewedBeforeSha256": "358c444b931eea9d3d4a6927f427cd1fa2e372e241c2f6588213bd9a14da2aaf",
+      "userVerbatim": "欄位寬度很大的時候，兩個日期就是等比撐滿剩餘空間，基本上兩個日期可用寬度都是一樣的，對嗎？若是的話就照你建議",
+      "approvedAt": "2026-12-26T19:38:30+08:00"
     },
     {
       "file": "datepicker-show-time.png",
@@ -575,6 +575,41 @@
       "reviewedBeforeSha256": null,
       "userVerbatim": "可以改",
       "approvedAt": "2026-12-25T00:38:05+08:00"
+    },
+    {
+      "file": "datepicker-range-popover-open.png",
+      "reviewedAfterSha256": "3205028a53899dfe3e4579ff669110b7f9a366299934b97b3c15a9b3d7eab94a",
+      "reviewedBeforeSha256": "bee2b3dc38eafd7e3bd89146633ad1b62750676895b65ce110431465299fd1b7",
+      "userVerbatim": "欄位寬度很大的時候，兩個日期就是等比撐滿剩餘空間，基本上兩個日期可用寬度都是一樣的，對嗎？若是的話就照你建議",
+      "approvedAt": "2026-12-26T19:38:30+08:00"
+    },
+    {
+      "file": "datepicker-show-time-range-popover-open.png",
+      "reviewedAfterSha256": "8b666a7c525ac99ecd400bf8bea3863c27ac8d3810190f24d9eac2b9a17febc8",
+      "reviewedBeforeSha256": "f8ec5613b96bf9a14f23675fba4a02eb0bd195ee15d8fe1ebb4cff9b8c9b8698",
+      "userVerbatim": "欄位寬度很大的時候，兩個日期就是等比撐滿剩餘空間，基本上兩個日期可用寬度都是一樣的，對嗎？若是的話就照你建議",
+      "approvedAt": "2026-12-26T19:38:30+08:00"
+    },
+    {
+      "file": "datepicker-range-preview-start.png",
+      "reviewedAfterSha256": "b5072dd67e4d6ee7fecc33f1519c9e0cf84eef925cd2f81b278e0a65e2f289a5",
+      "reviewedBeforeSha256": "7fd23d079142c386cd7efda3ecc1d1bef37d6af353b3f7d300c59c295cd18f97",
+      "userVerbatim": "欄位寬度很大的時候，兩個日期就是等比撐滿剩餘空間，基本上兩個日期可用寬度都是一樣的，對嗎？若是的話就照你建議",
+      "approvedAt": "2026-12-26T19:38:30+08:00"
+    },
+    {
+      "file": "datepicker-range-preview-extend.png",
+      "reviewedAfterSha256": "20894e8c4eccb3b97dd78fb86eca758c2ee91d829198ad99723d77b054ce995f",
+      "reviewedBeforeSha256": "2f324b4c4f5333b15fc25b470c58e7b36c04b5e1f7fdd1f14b7ae582cd1c56bc",
+      "userVerbatim": "欄位寬度很大的時候，兩個日期就是等比撐滿剩餘空間，基本上兩個日期可用寬度都是一樣的，對嗎？若是的話就照你建議",
+      "approvedAt": "2026-12-26T19:38:30+08:00"
+    },
+    {
+      "file": "datepicker-range-preview-shrink.png",
+      "reviewedAfterSha256": "8044bfc5bdad97ff4841770b4d0e5c0c16b36a8d15ff13c56b7f5099590eba11",
+      "reviewedBeforeSha256": "2f27fc3b349d45721f4d61a43febe7f942f774947ad2964d79d2fbd65f64b17d",
+      "userVerbatim": "欄位寬度很大的時候，兩個日期就是等比撐滿剩餘空間，基本上兩個日期可用寬度都是一樣的，對嗎？若是的話就照你建議",
+      "approvedAt": "2026-12-26T19:38:30+08:00"
     }
   ]
 }
