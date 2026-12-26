@@ -431,9 +431,13 @@ const stiff = (width?: number) => width ? <i data-stiff style={{ display: 'block
 w.__inRow = (c: any, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; const row = <div data-inner style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: c.own ?? 0 }}>{c.fields.map(([kind, more]: any, i: number) => kind ? <Kept key={i} kind={kind} more={more} /> : null)}{stiff(c.stiff)}</div>
   flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="inrow">{box({ width: c.width, display: c.hide ? 'none' : 'flex', alignItems: 'center', gap: 8 }, <>{cutBox(0)}{c.rows === 2 ? inside(<>{row}{stiff(c.outer)}</>) : row}</>)}</div></TooltipProvider>)) }
 w.__nest = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="nest">{cells.map((c, i) => { const width = c.fill ? undefined : 'hug', field = c.kind === 'tags' ? <Combobox width={width as any} mode={c.mode} loading={c.loading} options={TAGS} value={TAGS.slice(0, c.n).map((o) => o.value)} onChange={() => {}} aria-label="標籤" /> : stack({ width, initial: TEAM.slice(0, c.n), mode: c.mode, loading: c.loading })
-  return <React.Fragment key={i}>{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{c.title ? <span data-title className="min-w-0 truncate">{'很長的標題'.repeat(c.words ?? 20)}</span> : null}{c.button ? <span style={{ flex: 'none', width: 88, height: 20 }} /> : null}{c.nested ? inside(c.twice ? inside(field) : field) : field}{c.pair ? inside(field) : null}{c.people ? hug(c.people, c.mode) : null}{c.rigid ? <span style={{ flex: 'none', width: c.rigid, height: 20 }} /> : null}</>)}</React.Fragment> })}</div></TooltipProvider>)) }
+  return <React.Fragment key={i}>{box({ width: c.width, display: c.hide ? 'none' : 'flex', alignItems: 'center', gap: 8 }, <>{c.title ? <span data-title className="min-w-0 truncate">{'很長的標題'.repeat(c.words ?? 20)}</span> : null}{c.button ? <span style={{ flex: 'none', width: 88, height: 20 }} /> : null}{c.nested ? inside(c.twice ? inside(field) : field) : field}{c.pair ? inside(field) : null}{c.people ? hug(c.people, c.mode) : null}{c.rigid ? <span style={{ flex: 'none', width: c.rigid, height: 20 }} /> : null}</>)}</React.Fragment> })}</div></TooltipProvider>)) }
 // 每一種各自一排、同一頁一起畫(一種一種畫要一分鐘)
 w.__field = (mode: string, width: number, title: boolean | 'button' | 'short', fresh = true, more: any = {}) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{w.__fields.map((kind: string) => <div key={kind} data-kind={kind}>{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{title === 'button' ? <Button>建立議題</Button> : title === 'short' ? cutBox(0, 42) : title ? cutBox(0) : null}{FIELDS[kind]({ 'aria-label': '欄位', width: 'hug', mode, ...more })}</>)}</div>)}</div></TooltipProvider>)) }
+// 一排裡幾種欄位混著放:標籤、多人、下拉、空的、填滿寬的輸入框。標籤的字長短不一;v = 選了哪幾個
+const MIXED = ['急', '文件', '需要後端', 'Alice Chen', '很長很長的一個標籤名字', 'QA', '行動版 Safari', '法'].map((label, i) => ({ value: 'o' + i, label }))
+w.__mix = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="mix">{cells.map((c, i) => <React.Fragment key={i}>{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{c.f.map(([k, v]: any, j: number) => k === 'input' ? <Input key={j} mode={c.mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select key={j} width="hug" mode={c.mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
+  : k === 'people' ? <PeoplePicker key={j} multiple width="hug" mode={c.mode} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" /> : <Combobox key={j} width="hug" mode={c.mode} options={MIXED} value={v.map((n: number) => 'o' + n)} onChange={() => {}} aria-label="標籤" />)}</>)}</React.Fragment>)}</div></TooltipProvider>)) }
 CASES['late-inside'] = () => box({ width: 200 }, stack())
 CASES['hug-pair-still'] = () => box({ width: 600, display: 'flex', gap: 8 }, <>{hug(5)}{hug(8)}</>)
 CASES['hug-167'] = () => box({ width: 600 }, hug(8))
@@ -984,7 +988,7 @@ const fillBesideRow = { id: 'fill-beside', group: 'fill', show: 'late-inside', w
 } }
 
 /** 一排包在另一排裡:跟直接放在那一排相同,之後才改的也一樣 */
-const nestedRow = { id: 'hug-nested', group: 'nest', show: 'late-inside', what: '一排包在另一排裡的標籤欄位與多人欄位,旁邊有沒有長標題都一樣:箭頭與「+N」完整,有標題時看得到幾個、欄位多寬都跟直接放在那一排相同,沒有標題時不比它少(剛打開、變寬、變窄、標題換短、少一顆按鈕、出現轉圈、填滿寬與依內容寬互換)(BL-1297)', run: async ({ page }) => {
+const nestedRow = { id: 'hug-nested', group: 'nest', show: 'late-inside', what: '一排包在另一排裡的標籤欄位與多人欄位,旁邊有沒有長標題都一樣:箭頭與「+N」完整,有標題時看得到幾個、欄位多寬都跟直接放在那一排相同,沒有標題時不比它少(剛打開、變寬、變窄、標題換短、少一顆按鈕、出現轉圈、填滿寬與依內容寬互換、藏起來再出現)(BL-1297)', run: async ({ page }) => {
   const { bad, cells } = await page.evaluate(async () => {
     const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }, rect = (e) => e.getBoundingClientRect()
     const read = () => [...document.querySelectorAll('[data-case="nest"] > [data-t="box"]')].map((box) => {
@@ -994,7 +998,7 @@ const nestedRow = { id: 'hug-nested', group: 'nest', show: 'late-inside', what: 
         out: Math.max(0, r.right - rect(box).right, ...arrows.map((e) => rect(e).right - r.right), ...arrows.flatMap((a) => plus.map((e) => rect(e).right - rect(a).left))) }
     })
     const bad = []; let cells = 0
-    const ways = [['剛打開', {}, null], ['由窄變寬', {}, { width: 60 }], ['由寬變窄', {}, { width: 700 }], ['少一顆按鈕', {}, { button: true }], ['標題換短', { words: 1 }, { words: 20 }], ['出現轉圈', { loading: true }, { loading: false }], ['由填滿寬改成依內容寬', {}, { fill: true }], ['由依內容寬改成填滿寬', { fill: true }, { fill: false }], ['填滿寬時出現轉圈', { fill: true, loading: true }, { fill: true, loading: false }]]
+    const ways = [['剛打開', {}, null], ['由窄變寬', {}, { width: 60 }], ['由寬變窄', {}, { width: 700 }], ['少一顆按鈕', {}, { button: true }], ['標題換短', { words: 1 }, { words: 20 }], ['出現轉圈', { loading: true }, { loading: false }], ['由填滿寬改成依內容寬', {}, { fill: true }], ['由依內容寬改成填滿寬', { fill: true }, { fill: false }], ['藏起來再出現', {}, { hide: true }], ['填滿寬時出現轉圈', { fill: true, loading: true }, { fill: true, loading: false }]]
     for (const kind of ['tags', 'people']) for (const [what, to, from] of ways) {
       const list = []
       for (const mode of ['edit', 'readonly', 'disabled']) for (const width of [120, 200, 320, 480]) for (const n of [1, 3, 8]) for (const title of [true, false]) {
@@ -1017,6 +1021,32 @@ const nestedRow = { id: 'hug-nested', group: 'nest', show: 'late-inside', what: 
     return { bad, cells }
   })
   return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 5).join(';')}` : `${cells} 格都相同`]
+} }
+/** 同排有沒有標籤的欄位(下拉、空的、輸入框),之後才改其中一個的內容 */
+const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', what: '一排裡標籤、多人、下拉、空的、輸入框混著放,改其中一個的內容之後:每一個都跟一開始就那樣相同,那一排不凸出(BL-1297)', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }, rect = (e) => e.getBoundingClientRect(), shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
+    const read = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => { const fields = [...box.children]; return { past: Math.max(...fields.map((f) => rect(f).right - rect(box).right)), look: fields.map((f) => `${Math.round(rect(f).width)}px ${[...f.querySelectorAll('[data-tag-root], [data-avatar-size]')].filter(shown).length} 個`).join('、') } })
+    const changes = [
+      ['空的 + 多人 4→6 + 標籤', [['tags', []], ['people', 4], ['tags', [1, 3, 5, 2, 6, 7]]], [['tags', []], ['people', 6], ['tags', [1, 3, 5, 2, 6, 7]]]],
+      ['多人 + 標籤清空', [['people', 5], ['tags', [3]]], [['people', 5], ['tags', []]]],
+      ['標籤 + 下拉換成長的字', [['tags', [1, 0, 6]], ['select', 1]], [['tags', [1, 0, 6]], ['select', 4]]],
+      ['多人 + 標籤 + 空的', [['people', 6], ['tags', [1, 0, 7, 2]], ['tags', []]], [['people', 6], ['tags', [0, 4, 5, 1, 3]], ['tags', []]]],
+      ['輸入框 + 多人 2→5 + 多人', [['input'], ['people', 2], ['people', 1]], [['input'], ['people', 5], ['people', 1]]],
+      ['三個標籤欄位', [['tags', [7, 0, 1, 3, 2]], ['tags', [0, 1, 2, 3]], ['tags', [1, 4, 7, 3, 0]]], [['tags', [7, 0, 1, 3, 2]], ['tags', [0, 1, 2, 3]], ['tags', [0, 1, 2]]]],
+    ]
+    const list = changes.flatMap(([what, from, to]) => ['edit', 'disabled'].flatMap((mode) => Array.from({ length: 41 }, (_, i) => ({ what, from, to, mode, width: 200 + i * 8 })))), got = [], want = []
+    // 一批 60 排:一頁放太多排,每個欄位量寬都逼整頁重排
+    for (let i = 0; i < list.length; i += 60) {
+      const at = (key) => list.slice(i, i + 60).map((c) => ({ ...c, f: c[key] }))
+      window.__mix(at('from'), true); await settle(); window.__mix(at('to'), false); await settle(); got.push(...read())
+      window.__mix(at('to'), true); await settle(); want.push(...read())
+    }
+    const bad = list.flatMap((c, i) => [got[i].look !== want[i].look && `改過來 ${got[i].look},一開始就這樣是 ${want[i].look}`, Math.max(got[i].past, want[i].past) > 1 && `那一排凸出 ${Math.max(got[i].past, want[i].past).toFixed(1)}px`].filter(Boolean).map((why) => `${c.what} ${c.mode} ${c.width}px:${why}`))
+    window.__show('late-inside'); await settle()
+    return { bad, cells: list.length }
+  })
+  return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(0, 4).join(';')}` : `${cells} 格都相同`]
 } }
 /** 標籤欄位旁邊是多人欄位:頭像全部露出來時,標籤露的不比「旁邊換成一塊同樣寬、不會變的東西」少(那時整排剩的寬全歸標籤) */
 const mixedRow = { id: 'mixed-leftover', group: 'nest', show: 'late-inside', what: '標籤欄位與多人欄位並排:剩下的寬放得下下一個標籤時不收進「+N」(跟旁邊換成一塊同樣寬的東西比),那一排不凸出(BL-1297)', run: async ({ page }) => {
@@ -1100,6 +1130,7 @@ const SOURCE_ROWS = [
   fillBesideRow,
   nestedRow,
   mixedRow,
+  mixedLaterRow,
   tagsBesideRow,
   tagsTightRow,
   tagsPairRow,
@@ -1353,7 +1384,7 @@ const SOURCE_MUTANTS = [
   { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded'],
     apply: (s) => byContainerWidth(replaceOnce(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper'), /total > 1 && canShare\(wrapper, 1\)/, 'false')) },
   { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: OVERFLOW, red: ['hug-padded'], apply: byContainerWidth },
-  { id: 'tags-floor-kept-empty', group: 'tags', what: '清空之後,替「+N」留的寬下限還在(修前)', file: TAG_LIST, red: ['tags-fewer', 'tags-tight-row'],
+  { id: 'tags-floor-kept-empty', group: 'tags', what: '清空之後,替「+N」留的寬下限還在(修前)', file: TAG_LIST, red: ['tags-tight-row'],
     apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => \(\) => dropSizes\(sizedRef\.current\), \[\]\)/, '') },
   { id: 'tags-floor-kept-sole', group: 'tags', what: '剩一個或換成換行之後,寬下限還在(修前)', file: TAG_LIST, red: ['tags-fewer', 'tags-tight-row'],
     apply: (s) => replaceOnce(s, /\n      dropSizes\(sizedRef\.current\)\n/, '\n') },
@@ -1411,6 +1442,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /canShare\(frame\) && shown\(squeezed\) > shown\(width\)/, 'false') },
   { id: 'fill-gap-clipped', group: 'fill', what: '用掉空隙的那一段被頭像那一格裁掉', file: OVERFLOW, red: ['fill-beside'],
     apply: (s) => replaceOnce(s, /squeeze \? 'visible' : ''/, "''") },
+  { id: 'beside-read-squeezed', group: 'later', what: '旁邊沒有標籤的欄位拿它現在(被壓窄)的寬當下限,答案跟著上一次變(修前)', file: HUG_ROOM, red: ['mixed-later'],
+    apply: (s) => replaceOnce(s, /  for \(const el of fields\) el\.style\.cssText \+= .*\n/, '') },
+  { id: 'beside-field-unheard', group: 'later', what: '旁邊的下拉換了字,沒有人知道(修前)', file: HUG_ROOM, red: ['mixed-later'],
+    apply: (s) => replaceOnce(s, /!refits\.has\((.*?)\?\.closest\('\[data-field-mode\]'\) as Element\)/, "!$1?.closest('.w-fit[data-field-mode]')") },
   { id: 'leftover-lost', group: 'nest', what: '並排時放不下整步就把剩的寬丟掉,標籤少露一個', file: HUG_ROOM, red: ['mixed-leftover'],
     apply: (s) => replaceOnce(replaceOnce(s, /\n  if \(rest > 0 && cost < rest \+ 4 .*\n/, '\n'), /\n  give\(next, rest\)\n/, '\n') },
   { id: 'nested-own-width', group: 'nest', what: '一排包在另一排裡:拿裡面那一排現在的寬當可用寬(修前),很空也收', file: HUG_ROOM, red: ['hug-nested'],

@@ -54,7 +54,7 @@ export interface HugWant { px: number[]; spare: number; even?: boolean }
  * 剩下的一次多露一步,給差最少的那一個(有頭像時給目前多拿最少的那一個),放得下的都給完,最後補回少留的空隙。
  */
 export function splitHugRoom(left: number, most: number, wants: HugWant[]): number[] {
-  const widths = wants.map(({ px }) => px[0]), least = widths.reduce((sum, width) => sum + width)
+  const widths = wants.map(({ px }) => px[0]), least = widths.reduce((sum, width) => sum + width, 0)
   if (least > left) return widths.map((width) => width * Math.min(1, Math.max(0, most) / least))
   if (!wants[1]) return [left]
   const even = wants.some((want) => want.even)
@@ -111,8 +111,12 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
   const want = { px: measure().map((width, c) => (c ? width - spare : width)), spare, even }
   claims.set(frame, want)
   if (`${was?.px}` !== `${want.px}`) wakeRow(frame)
-  const fields = inFlow(frame.parentElement!).filter((el) => claims.has(el)), left = roomPx(frame), most = roomPx(frame, 0)
-  const shares = splitHugRoom(left, most, fields.map((el) => claims.get(el)!)), used = shares.reduce((sum, share) => sum + share)
+  const fields = inFlow(frame.parentElement!).filter((el) => claims.has(el)), held = fields.map((el) => el.style.cssText)
+  // 大家都先回到完整的寬、由瀏覽器一起縮,再讀旁邊的下限:沒有標籤的欄位會把自己的字截短,讀得到的寬會跟著大家現在分到多寬變
+  for (const el of fields) el.style.cssText += `;flex:0 1 ${Math.max(...claims.get(el)!.px)}px;min-inline-size:0;max-inline-size:none`
+  const left = roomPx(frame), most = roomPx(frame, 0)
+  fields.forEach((el, i) => { el.style.cssText = held[i] })
+  const shares = splitHugRoom(left, most, fields.map((el) => claims.get(el)!)), used = shares.reduce((sum, share) => sum + share, 0)
   // 分出去的比「標題留住下限」剩的還多 = 標題讓過下限:沒用到的寬,裡外每一排的標題平均留
   const titleFloor = used > left + 0.05 ? (most - used) / (inner.length + 1) : undefined
   for (const row of inner) row.style.maxInlineSize = `calc(${rowCapPx(row, titleFloor)}px)` // 可能是負的:`calc` 收在 0
@@ -173,7 +177,7 @@ export function watchBeside(frame: Element | null, refit: () => void, ...also: (
   watch()
   if (!hug) return () => sizes.disconnect()
   const observer = new MutationObserver((records) => {
-    if (records.some(({ target }) => !(target instanceof Element ? target : target.parentElement)?.closest('.w-fit[data-field-mode]'))) { watch(); refit() }
+    if (records.some(({ target }) => !refits.has((target instanceof Element ? target : target.parentElement)?.closest('[data-field-mode]') as Element))) { watch(); refit() }
   })
   const [row] = rowsAround(hug), deep = inRow(row)
   observer.observe(row, { childList: true, characterData: deep, subtree: deep })
