@@ -8,13 +8,16 @@ import { flushSync } from 'react-dom'
  * `onShown` = 再出現時先做的事(例:補一次捲動位置)。`el` 要有自己的盒子,不能是 `display: contents`。
  */
 export function whenLaidOut<A extends unknown[]>(el: Element, measure: (...args: A) => void, onShown?: () => void): (...args: A) => void {
-  let hidden = el.getClientRects().length === 0
+  let hidden = !isLaidOut(el)
   return (...args) => {
     const wasHidden = hidden
-    hidden = el.getClientRects().length === 0
+    hidden = !isLaidOut(el)
     if (hidden) return
     if (!wasHidden) { measure(...args); return }
     onShown?.()
     flushSync(() => measure(...args))
   }
 }
+
+/** @internal 此刻有沒有版面(沒有 = 自己或外層 `display: none`) */
+export const isLaidOut = (el: Element): boolean => el.getClientRects().length > 0

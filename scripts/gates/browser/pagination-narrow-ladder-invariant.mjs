@@ -571,7 +571,7 @@ async function measureHiddenOthers(page, mutate) {
   } finally { dispose() }
 }
 const HIDDEN_OTHERS = [
-  ['輪播的圓點', 'components/Carousel/carousel.tsx', /watchResize: isLaidOut, /, /=> flushSync\(\(\) => onReInit\(a\)\)/, '=> onReInit(a)', ['輪播']],
+  ['輪播的圓點', 'components/Carousel/carousel.tsx', /watchResize: \(embla\) => isLaidOut\(embla\.rootNode\(\)\), /, /=> flushSync\(\(\) => onReInit\(a\)\)/, '=> onReInit(a)', ['輪播']],
   ['捲動箭頭與選單鈕', 'hooks/use-overflow-items.ts', /if \(el\.clientWidth === 0\) return/, /\(\) => flushSync\(update\)/, 'update', ['頁籤,捲動', '頁籤,選單', '標籤列']],
   ['月曆的月檢視', 'components/Calendar/calendar-month-measure.ts', /if \(size\.width === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,月']],
   ['月曆的日檢視', 'components/Calendar/calendar-time-grid.tsx', /if \(outer === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,日']],

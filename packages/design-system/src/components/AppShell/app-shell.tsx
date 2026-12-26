@@ -27,6 +27,7 @@ import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-hand
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { CONTENT_BLOCK_WIDTH_MIN } from '@/design-system/lib/content-block-width'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import {
@@ -377,8 +378,7 @@ function useAppShellLayoutEngine(options: {
     const probe = probeRef.current
     if (!root) return
     const measureRoot = () => {
-      const w = root.clientWidth
-      // 沒有版面時量到的 0 不代表任何事(同 AgentPanel / AgentConversation 的守衛)
+      const w = root.clientWidth // 沒有版面時量到的 0 不代表任何事(同 AgentPanel / AgentConversation 的守衛)
       if (w > 0 && w !== stateRef.current.availableWidth) dispatch({ type: 'resize', availableWidth: w })
     }
     const measureTokens = () => {
@@ -393,10 +393,10 @@ function useAppShellLayoutEngine(options: {
     }
     measureTokens()
     measureRoot()
-    const ro = new ResizeObserver((entries) => {
+    const ro = new ResizeObserver(whenLaidOut(root, (entries: ResizeObserverEntry[]) => {
       if (entries.some((e) => e.target === root)) measureRoot()
       if (entries.some((e) => e.target !== root)) measureTokens()
-    })
+    }))
     ro.observe(root)
     // token 隨密度變,細列寬還隨側欄的 size 變(48 / 52 / 64 / 68,sidebar.spec.md「尺寸規範」):探針的尺寸一變就重量
     if (probe) for (const el of Array.from(probe.children)) ro.observe(el)

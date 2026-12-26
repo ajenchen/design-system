@@ -10,6 +10,7 @@ import { isTextEntryElement, nestedCompositeOf } from '@/design-system/lib/rovin
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
 import { watchSpacing } from '@/design-system/lib/watch-child-sizes'
+import { isLaidOut } from '@/design-system/lib/when-laid-out'
 
 /**
  * Carousel — 圖片 / 內容水平(或垂直)輪播
@@ -83,9 +84,6 @@ const onlyMoved = ({ target, attributeName, oldValue }: MutationRecord) => attri
 const ownsArrowKeys = (root: Element, el: Element) =>
   !root.contains(el) || nestedCompositeOf(root, el) !== null || el.matches('input[type="radio"], input[type="range"], [role="combobox"], [role="menu"], [role="menu"] *')
 
-/** 整塊藏著(例:切到別的分頁)時尺寸全是 0,不重算:圓點與停的那一張留著,切回來第一格就對 */
-const isLaidOut = (embla: NonNullable<CarouselApi>) => embla.rootNode().getClientRects().length > 0
-
 const Carousel = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & CarouselProps
@@ -105,7 +103,8 @@ const Carousel = React.forwardRef<
   ) => {
     const [carouselRef, api] = useEmblaCarousel(
       // 減少動態:換張直接到位、不滑(motion.spec.md);使用端自己的斷點照留
-      { watchResize: isLaidOut, ...opts, axis: orientation === 'horizontal' ? 'x' : 'y', breakpoints: { ...opts?.breakpoints, '(prefers-reduced-motion: reduce)': { ...opts?.breakpoints?.['(prefers-reduced-motion: reduce)'], duration: 0 } } },
+      // 整塊藏著(例:切到別的分頁)時尺寸全是 0,不重算:圓點與停的那一張留著,切回來第一格就對
+      { watchResize: (embla) => isLaidOut(embla.rootNode()), ...opts, axis: orientation === 'horizontal' ? 'x' : 'y', breakpoints: { ...opts?.breakpoints, '(prefers-reduced-motion: reduce)': { ...opts?.breakpoints?.['(prefers-reduced-motion: reduce)'], duration: 0 } } },
       plugins,
     )
     const [canScrollPrev, setCanScrollPrev] = React.useState(false)

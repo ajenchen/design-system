@@ -2017,7 +2017,13 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   // 把手畫著、指標沒動,表格上方的內容變了:列被推走,把手要跟過去。捲動中(閂上)與拖曳中把手藏著,不看
   const follows = mayShow && !ctxDragging && !rowDragScrollLatch.active
   React.useEffect(() => {
-    if (follows && rowEl) return watchShift(rowEl, () => updateRef.current?.())
+    if (!follows || !rowEl) return
+    // 整張表藏起來時列的位置量到 0,把手會跟到左上角:藏著時不跟,再出現的那一格就擺好
+    const follow = whenLaidOut(rowEl, () => updateRef.current?.())
+    const stop = watchShift(rowEl, follow)
+    const shown = new ResizeObserver(follow)
+    shown.observe(rowEl)
+    return () => { stop(); shown.disconnect() }
   }, [follows, rowEl])
 
   // 永遠 render anchor span(讓 anchorRef 可拿到 row element)。

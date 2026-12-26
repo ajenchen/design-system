@@ -4,9 +4,10 @@ import { watchDensity } from '@/design-system/lib/watch-density'
  * @internal — 一排東西裡「有誰變寬變窄、增減、換順序、換間距」的共用監看(BL-1307、BL-1316)。
  * 給量了位置或放不放得下、又把結果留著用的地方:鄰居變寬時,被推開的那一個與外面的容器尺寸都不變,只看它們收不到。
  * 看容器、每一個直屬子元素,以及 `others`(例:疊放層、捲動容器);一輪只叫一次 `onChange`。掛上之後會先叫一次(ResizeObserver 的第一次回呼),在繪製前。
+ * `others` 給 `null` = 連容器自己的大小都不看:呼叫端在通知裡當場重畫、會改到容器自己的高時用,不然瀏覽器會往頁面送一次「ResizeObserver loop」錯誤。
  * 子元素沒有自己的盒子(`display: contents` 的包裝)→ 看它裡面的,增減也算。
  */
-export function watchChildSizes(container: Element, onChange: () => void, others: Iterable<Element> = []): () => void {
+export function watchChildSizes(container: Element, onChange: () => void, others: Iterable<Element> | null = []): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {}
   const sizes = new ResizeObserver(onChange)
   // 子元素看外框:只有內距變(分頁替自己的小按鈕留位)時內容寬不變,鄰居照樣被推開。容器看內容寬:它自己的內距變了也會推
@@ -18,7 +19,7 @@ export function watchChildSizes(container: Element, onChange: () => void, others
     }
   }
   const members = new MutationObserver(() => { watchAll(); onChange() })
-  for (const el of [container, ...others]) sizes.observe(el)
+  if (others) for (const el of [container, ...others]) sizes.observe(el)
   watchAll()
   const stopSpacing = watchSpacing([container], () => onChange())
   return () => { sizes.disconnect(); members.disconnect(); stopSpacing() }

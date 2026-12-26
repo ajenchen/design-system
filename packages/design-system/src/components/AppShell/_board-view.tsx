@@ -119,7 +119,7 @@ export function BoardView({
   const [boardHeight, setBoardHeight] = useState<number | undefined>(undefined)
   useEffect(() => {
     if (!boardFrame) return
-    const observer = new ResizeObserver(() => setBoardHeight(boardFrame.clientHeight))
+    const observer = new ResizeObserver(() => { if (boardFrame.clientHeight > 0) setBoardHeight(boardFrame.clientHeight) }) // 0 = 整頁藏著,留著藏之前的
     observer.observe(boardFrame)
     return () => observer.disconnect()
   }, [boardFrame])

@@ -15,6 +15,7 @@ import {
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { formatCount } from '@/design-system/lib/format-count'
 import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { readRegionDensity } from '@/design-system/lib/overlay-density'
 
 /**
@@ -106,7 +107,7 @@ export function useRowOverflowing(row: HTMLElement | null): boolean {
     recheck.current = update
     update()
     // 內容變寬或變窄不改變這一列自己的大小 → 一併看列裡的每一塊(分頁列、尾端插槽)與每個分頁
-    const stops = [row, list].map((el) => watchChildSizes(el, update))
+    const stops = [row, list].map((el) => watchChildSizes(el, whenLaidOut(el, update)))
     return () => stops.forEach((stop) => stop())
   }, [row])
   return overflowing

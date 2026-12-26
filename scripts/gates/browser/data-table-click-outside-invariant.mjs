@@ -74,6 +74,7 @@
  *   P-first-frame-width      藏著時換寬度 → 打開 → 第一格的欄寬、列、捲軸就跟停下後一樣
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
+ *   Q-handle-stays / -follows 列首把手畫著 → 藏 → 打開 → 第一格就在自己那一列旁;藏著時列往下移也一樣
  *   D-row-edges / -sides     拖列停在上下左右 → 每一下捲多少照公式,上下從表身算起(2026-12-25;修前從捲動盒頂端算,往上只剩四成)
  *   D-column-sideways-only   拖欄 → 只捲左右(修前指標在表頭上,整張表一直往上跑)
  *   D-pinned-order           在釘選欄之間換順序 → 中間那一塊的橫向位置不動
@@ -1464,6 +1465,7 @@ const CASES: any = {
   menus: () => <Around><T columns={MENUS} data={R8} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={200} /></Around>,
   actions: () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R3} rowActions={actions} /></Hide>,
   'actions-far': () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R40} rowActions={actions} maxHeight={300} /></Hide>,
+  handle: () => <Hide style={{ width: 700, paddingTop: 40 }}><T columns={PLAIN} data={R8} enableRowDrag onRowReorder={noop} /></Hide>,
   fill: () => <Hide style={{ width: 700, height: 420 }}><div style={{ display: 'flex', flexDirection: 'column', height: 420 }}><div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></div></Hide>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
@@ -1545,6 +1547,35 @@ const hideRow = (id, show, what, prepare, read) => ({
     seen.push(await page.evaluate(read))
     const bad = seen.filter((v) => v !== before)
     return [before > 0 && bad.length === 0, `藏之前 ${before},打開後 ${[...new Set(seen)].join(' → ')}`]
+  },
+})
+/** 列首把手畫著(列標成滑過)→ 藏 → 打開 → 真正畫出來的第一格就在自己那一列旁;move = 藏著時上方的內容變高,列往下移 */
+const handleRow = (id, what, move) => ({
+  id, group: 'handle', show: 'handle', what,
+  run: async ({ page, d }) => {
+    const read = () => {
+      const [row, handle] = ['[data-datatable-panel="center"] [data-row-index="2"]', '[data-row-drag-handle]'].map((s) => document.querySelector(s)?.getBoundingClientRect())
+      return row && handle ? [handle.left - row.left, handle.top - row.top].map(Math.round).join() : '沒有把手'
+    }
+    await page.evaluate(() => { for (const row of document.querySelectorAll('[data-row-index="2"]')) row.closest('[role="presentation"]').setAttribute('data-hovered', ''), row.setAttribute('data-hovered', '') })
+    await d.settle()
+    const before = await page.evaluate(read)
+    if (before === '沒有把手') throw new InstrumentError('列首把手沒有出現')
+    // 直接改樣式:經過 React 的話,它排著的工作會搶在「讀第一格」之前把後續也畫完
+    await page.evaluate(() => { document.querySelector('[data-hide]').style.display = 'none' })
+    await d.settle()
+    const first = await page.evaluate(([source, px]) => new Promise((done) => {
+      const now = new Function(`return (${source})()`)
+      requestAnimationFrame(() => {
+        Object.assign(document.querySelector('[data-hide]').style, { display: 'block', paddingTop: px + 'px' })
+        const painted = new MessageChannel()
+        painted.port1.onmessage = () => done(now())
+        painted.port2.postMessage(0)
+      })
+    }), [read.toString(), move ? 100 : 40])
+    await d.settle()
+    const end = await page.evaluate(read)
+    return [first === before && end === before, `離自己那一列:藏之前 ${before},第一格 ${first},停下後 ${end}`]
   },
 })
 /** focusCell 真的把焦點放進表格 → 使用者改去搜尋欄打字 → 換尺寸 → 接著打的字還在搜尋欄 */
@@ -1728,6 +1759,8 @@ const SOURCE_ROWS = [
     () => Math.round(document.querySelector('[data-datatable-hscroll]').scrollLeft)),
   hideRow('Q-actions-keep-width', 'actions-far', '有列尾操作的虛擬捲動表 → 藏 → 打開 → 操作欄的表頭沒有先變窄', noop,
     () => Math.round(document.querySelector('[data-datatable-header-panel="right"]').getBoundingClientRect().width)),
+  handleRow('Q-handle-stays', '列首把手畫著 → 藏 → 打開 → 第一格就在自己那一列旁', false),
+  handleRow('Q-handle-follows', '同上,藏著時列往下移 60 → 第一格就跟到', true),
   hideRow('Q-fill-keep-height', 'fill', '填滿高度的表 → 藏 → 打開 → 高度沒有先塌下去', noop,
     () => Math.round(document.querySelector('[data-data-table-outer]').getBoundingClientRect().height)),
   hideRow('Q-pins-keep', 'pins', '釘選欄放不下、自動解除一部分的表 → 藏 → 打開 → 解除的還是解除', noop,
@@ -1752,6 +1785,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /if \(w === 0 && !tableRef\.current\?\.offsetWidth\) return/, ''), /(setMeasuredRightWidth\(w\)\n {4}\}\n {4}measure\(\)\n {4}const obs = new ResizeObserver\()whenLaidOut\(el, measure\)/, '$1measure') },
   { id: 'hidden-rows-dropped-actions', group: 'actions-far', what: '藏著時一列都不掛,操作欄的表頭縮成空表那麼窄(修前)', file: DATA_TABLE, red: ['Q-actions-keep-width'],
     apply: (src) => replaceOnce(src, /\n {4}observeElementRect: observeBodyRect,/, '') },
+  { id: 'hidden-handle-follows', group: 'handle', what: '藏著時把手照跟,跟到左上角(修前)', file: DATA_TABLE, red: ['Q-handle-stays', 'Q-handle-follows'],
+    apply: (src) => replaceOnce(replaceOnce(src, /const follow = whenLaidOut\(rowEl, (\(\) => updateRef\.current\?\.\(\))\)/, 'const follow = $1'), /shown\.observe\(rowEl\)/, '') },
   { id: 'hidden-fill-zero', group: 'fill', what: '藏著時把可用高度記成 0', file: DATA_TABLE, red: ['Q-fill-keep-height'],
     apply: (src) => replaceOnce(src, /if \(!tableRef\.current \|\| tableRef\.current\.offsetWidth === 0\) return/, 'if (!tableRef.current) return') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
