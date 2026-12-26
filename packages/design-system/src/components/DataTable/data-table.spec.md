@@ -703,7 +703,7 @@ Row drag + column reorder + TreeView 共用 `lib/drag-visual.ts`:source `opacity
 
 - **共用模式(原記 user 拍板,查無原話 —— 2026-12-19 改標 AI 推導,BL-269)**:頁碼視覺的主人是獨立公開元件 `Pagination`(`../Pagination/pagination.spec.md`);DataTable 加 `pagination` prop 內建消費它 —— 內部接 TanStack 分頁列模型(v9 `createPaginatedRowModel()`,v8 名 `getPaginationRowModel()`),在表格下方畫分頁列。同 Ant Table(https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/table/index.en-US.md#L138 )與 Atlassian DynamicTable(`rowsPerPage`,https://cdn.jsdelivr.net/npm/@atlaskit/dynamic-table@19.3.8/dist/types/types.d.ts )的內建做法。
 - **API**:`pagination?: boolean | DataTablePaginationOptions`。v1 = **client-side only**(全量 data 進來由 TanStack 切頁);server-side(`manualPagination` + 外部 total)列 v2。
-  - `pageSize?`:**uncontrolled 初始值**,預設 20;之後由使用者操作「N 筆/頁」選單驅動、經 `onPageSizeChange` 回報,動態改這個欄位不生效(Pagination 元件的 `pageSize` 是 controlled,語意不同;controlled 需求列 v2)
+  - `pageSize?`:**uncontrolled 初始值**,預設 20,取打開分頁那一刻的(執行中才打開也算);之後由使用者操作「N 筆/頁」選單驅動、經 `onPageSizeChange` 回報,動態改這個欄位不生效(Pagination 元件的 `pageSize` 是 controlled,語意不同;controlled 需求列 v2)
   - `pageSizeOptions?`:傳了才渲染「N 筆/頁」選單(Select sm);`showTotal?`:傳 true 才渲染 range 資訊(同 Ant 預設不顯示,https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/index.en-US.md#L61 )
   - `page?` / `defaultPage?` / `onPageChange?`:1-based,受控與非受控都可以
 - **與虛擬滾動互斥**:啟用分頁 → `useVirtual` 強制關閉,兩者是互相替代的做法(分頁 = 每頁固定筆數主動換頁;虛擬滾動 = 連續滾動只渲可視列)。分頁時無虛擬化保護,建議 `pageSize ≤ 100`。

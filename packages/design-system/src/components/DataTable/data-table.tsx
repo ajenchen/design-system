@@ -666,7 +666,7 @@ export interface DataTableProps<TData extends RowData>
 
 /** L5 分頁 config(頁碼 1-based 對外,對齊 Pagination;詳 data-table.spec.md「L5:分頁」段) */
 export interface DataTablePaginationOptions {
-  /** 每頁筆數(預設 20) */
+  /** 每頁筆數(預設 20)。初始值:取打開分頁那一刻的;之後改不生效 */
   pageSize?: number
   /** 每頁筆數選項;傳了才渲染「每頁 N 筆」Select(消費既有 Select size="sm") */
   pageSizeOptions?: number[]
@@ -2802,6 +2802,12 @@ function DataTableInner<TData extends RowData>(
   const paginationEnabled = !!pagination
   const paginationOpts = typeof pagination === 'object' ? pagination : undefined
   const [pageSizeState, setPageSizeState] = React.useState(paginationOpts?.pageSize ?? 20)
+  // `pageSize` 是初始值 = 打開分頁那一刻的值:執行中才打開也算,不是表格第一次掛上時的(BL-1364)
+  const [wasPaged, setWasPaged] = React.useState(paginationEnabled)
+  if (wasPaged !== paginationEnabled) {
+    setWasPaged(paginationEnabled)
+    setPageSizeState(paginationOpts?.pageSize ?? 20)
+  }
   // 1-based 對外(對齊 Pagination);餵 TanStack state 時換算 0-based
   const [currentPage, setCurrentPage] = useControllable<number>({
     value: paginationOpts?.page,
