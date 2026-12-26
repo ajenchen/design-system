@@ -11,6 +11,7 @@
  * 只動欄位自己的外框,不碰旁邊的東西;一排包在另一排裡時,裡面那幾排也撐到裝得下(`takeShare`)。
  */
 
+import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { keepTyping, layoutBorderBox, layoutContentInlineSize, layoutInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 // 標題沒寫下限時留多寬:action-bar.spec.md「搜尋框 / 標題」
@@ -126,15 +127,24 @@ const hugsIn = (top?: HTMLElement): HTMLElement[] => [...(top?.querySelectorAll<
 /** 最外面那一排裡一起分寬的欄位,不管各包在哪一小排;藏起來的不算 */
 const fieldsIn = (top?: HTMLElement): HTMLElement[] =>
   hugsIn(top).filter((el) => claims.has(el) && inFlow(el.parentElement!).includes(el) && rowsAround(el)[0] === top)
-/** 正在叫醒的那一輪:被叫醒的只重算自己,不再叫醒別人 —— 一次改動最多叫醒整排一輪,一定停得下來 */
-let waking = false
-const wakeRow = (frame: HTMLElement, self?: boolean) => {
+/** 一路都是橫排的最外面那一排:自己分寬的那一小排(`flex-1`)外面還有一排,那裡的欄位照這裡登記的寬算。中間隔著直排的(旁邊一大塊表單)互不影響,不算。已經離開頁面的沒有外面 */
+const outerRow = (frame: HTMLElement): HTMLElement | undefined => {
+  let [top] = rowsAround(frame)
+  while (top && inRow(top.parentElement)) top = top.parentElement!
+  return top
+}
+/**
+ * 正在叫醒的那一輪:被叫醒的只重算自己,不再叫醒別人。但它自己要的寬也變了(`missed`:字型晚到、同一刻改了好幾個)時,先算的那個用的是舊的寬,
+ * 兩個加起來會超過整排 —— 這一輪完再整排走一輪(`last`)。要的寬只看內容,第二輪不會再變;一次改動最多兩輪,一定停得下來
+ */
+let waking = false, missed = false
+const wakeRow = (frame: HTMLElement, self?: boolean, last?: boolean) => {
+  missed = waking
   if (!waking) queueMicrotask(() => {
-    let [top] = rowsAround(frame)
-    // 自己分寬的那一小排(`flex-1`)外面還有一排:那裡的欄位照這裡登記的寬算,一起叫。已經離開頁面的沒有外面
-    while (top && inRow(top.parentElement)) top = top.parentElement!
+    const top = outerRow(frame)
     waking = true
-    try { for (const el of hugsIn(top)) if (el.getClientRects()[0] && (self || el !== frame)) refits.get(el)?.() } finally { waking = false }
+    try { for (const el of hugsIn(top)) if (claims.has(el) && el.getClientRects()[0] && (self || el !== frame) && outerRow(el) === top) refits.get(el)?.() } finally { waking = false }
+    if (missed && !last) wakeRow(frame, true, true)
   })
 }
 /** 裝著它們的那幾小排是使用端的:寫之前記住它自己的行內值,放掉時還給它 */
@@ -263,7 +273,7 @@ export function watchTyped(mirror: Element | null | undefined, refit: () => void
 }
 
 /**
- * 分到的寬一直跟著同排走(連外面那幾排):誰變寬變窄、多一個少一個、標題換了字、同排的欄位要的寬變了,都叫 `refit`。`also` = 另外要看的。
+ * 分到的寬一直跟著同排走(連外面那幾排):誰變寬變窄、多一個少一個、標題換了字、同排的欄位要的寬變了、字型載完,都叫 `refit`。`also` = 另外要看的。
  * 欄位的寬寫死之後,多一個少一個與換字時沒有誰的寬會變,`ResizeObserver` 收不到,所以另外看。依內容寬的欄位裡面的變動不看(重算時會暫時改自己的字)。
  */
 export function watchBeside(frame: Element | null, refit: () => void, ...also: (Element | null)[]): () => void {
@@ -301,5 +311,6 @@ export function watchBeside(frame: Element | null, refit: () => void, ...also: (
   }
   hear(hug)
   refits.set(hug, fit)
-  return () => { sizes.disconnect(); observer.disconnect(); refits.delete(hug) }
+  const stopFonts = onFontsLoaded(fit) // 收在「+N」裡的標籤變寬變窄,沒有尺寸通知
+  return () => { stopFonts(); sizes.disconnect(); observer.disconnect(); refits.delete(hug) }
 }
