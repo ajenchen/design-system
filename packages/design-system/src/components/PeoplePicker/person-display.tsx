@@ -16,6 +16,8 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
+  joinStack,
+  type Stack,
   watchStackRoom,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
@@ -260,10 +262,10 @@ function MultiPersonDisplay({
   const [measuredCount, setMeasuredCount] = React.useState<number | null>(null)
   /** 重算可見數那一刻,焦點在這疊頭像裡的哪裡:在「+N」上 = 前面有幾個停點(放回來的從這一個起);在頭像上 = -1;不在裡面 = null */
   const heldFocus = React.useRef<number | null>(null)
-  React.useLayoutEffect(() => {
-    if (!measured || !value || value.length === 0) return
-    const el = containerRef.current
-    if (!el) return
+  const stackId = React.useId(), stacks = measured && !!value && value.length > 1 // 只有一個人時不畫堆疊
+  /** 量誰,與怎麼算放得下幾顆 */
+  const stackOf = React.useCallback((el: HTMLElement): Stack | undefined => {
+    if (!value?.length) return
     // **2026-09-06 修:量測對象必須是「被分配到的空間」,不是「自己畫多寬」**。
     //
     // 原本 `ro.observe(el)` + `availablePx: el.clientWidth` 量的是 stack 自己 —— 它是
@@ -296,28 +298,37 @@ function MultiPersonDisplay({
     //
     // 寬度沒變就直接返回,連 getAvatarStackVisibleCount 與 setState 都不必跑。
     let lastAvailable = -1
-    const calc = () => {
+    return [box, () => {
       // 版面還沒好(story 切換過渡、display:none、圖未載入)→ 0:不量外框開銷、不快取垃圾值,下次回呼再量
-      const availablePx = measureStackAvailablePx(box, value.length, AVATAR_STACK_AVATAR_PX[size])
+      const [availablePx, write] = measureStackAvailablePx(box, value.length, AVATAR_STACK_AVATAR_PX[size])
       // (用 0 去算會鎖進收縮態且不再復原。)
-      if (availablePx <= 0) { lastAvailable = -1; return }
+      if (availablePx <= 0) { lastAvailable = -1; write?.(); return }
       // 寬度沒變就不必再跑分配計算與 setState(觀察對象是儲存格父層,一次欄寬變動會同時
       // 喚醒畫面上每一格)。
-      if (availablePx === lastAvailable) return
+      if (availablePx === lastAvailable) return write
       lastAvailable = availablePx
       const visible = getAvatarStackVisibleCount({
         availablePx,
         total: value.length,
         avatarPx: AVATAR_STACK_AVATAR_PX[size],
       })
-      const active = document.activeElement
-      heldFocus.current = !el.contains(active) ? null : active?.matches('[data-overflow-indicator]') ? focusStopsOf(el).length - 1 : -1
-      setMeasuredCount(visible)
-    }
-    calc()
+      return () => {
+        write?.()
+        const active = document.activeElement
+        heldFocus.current = !el.contains(active) ? null : active?.matches('[data-overflow-indicator]') ? focusStopsOf(el).length - 1 : -1
+        setMeasuredCount(visible)
+      }
+    }]
+  }, [size, value])
+  // 掛上時在 insertion effect 登記,第一個跑到的 layout effect 替大家一起算(avatar-stack-overflow.ts `joinStack`)
+  React.useInsertionEffect(() => (stacks ? joinStack(stackId, stackOf) : undefined), [stackId, stacks, stackOf])
+  React.useLayoutEffect(() => {
+    const el = containerRef.current, stack = stacks && el && stackOf(el)
+    if (!stack) return
+    const [box, calc] = stack
     // 觀察誰與為什麼不會繞圈,見 `watchStackRoom`。
     return watchStackRoom(box, calc)
-  }, [measured, size, value])
+  }, [stacks, stackOf])
 
   // 握著焦點的那一個卸載了 → 焦點交給接替它的那一個,不掉到 body:頭像被收進「+N」→「+N」(最後一個停點);「+N」不見了 → 這次放回來的第一個
   React.useLayoutEffect(() => {
@@ -351,7 +362,7 @@ function MultiPersonDisplay({
   // (比錨線高的東西置中、不撐高那一列,description-list.spec.md「標籤與值的對齊」;寫法同 LinkInput 連結的 `align-top`)。
   // 父層是 flex / grid 時 vertical-align 不起作用,其他呼叫處不變。
   return (
-    <span ref={containerRef} className="inline-flex items-start min-w-0 align-top">
+    <span ref={containerRef} data-stack-id={stacks ? stackId : undefined} className="inline-flex items-start min-w-0 align-top">
       <ItemPrefix className="!justify-start"><span className={cn('inline-flex items-center min-w-0', AVATAR_STACK_CLASS)}>
       {visible.map((person, i) => {
         // **2026-05-07 v15.11 Bug D 升級 SSOT**:visible avatar 也支援 inline dismiss

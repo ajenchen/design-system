@@ -5082,7 +5082,7 @@ for (const [storyName, label, steps] of [
   const stackCss = await compileDsCss({ root: REPO_ROOT, extraSources: [STACK_PAGE] })
   for (const [who, file, breakIt] of [
     ['擠窄再放寬,畫幾顆頭像回到原本', null, null],
-    ['對照組|那一格變寬變窄沒有人看 → 顆數不跟著變', 'lib/hug-room.ts', (text) => replaceOnce(text, /: \[\]\), \.\.\.also\]\) if \(el\) sizes\.observe\(el\)/, ': [])]) if (el) sizes.observe(el)')],
+    ['對照組|那一格變寬變窄沒有人看 → 顆數不跟著變', 'components/PeoplePicker/avatar-stack-overflow.ts', (text) => replaceOnce(text, /; fillSizes\.observe\(el\)/, '')],
     ['對照組|改成看頭像串自己 → 放寬也回不來', 'components/PeoplePicker/person-display.tsx', (text) => replaceOnce(text, /return watchStackRoom\(box, calc\)/, 'return watchStackRoom(el, calc)')],
   ]) {
     const mutate = breakIt ? mutantFor(REPO_ROOT, file, breakIt) : undefined

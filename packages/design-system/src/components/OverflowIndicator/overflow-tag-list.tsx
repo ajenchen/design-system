@@ -70,7 +70,7 @@ const besideTagsWidth = (container: HTMLElement, list: HTMLElement, gap: number,
 const FOLDED_FOCUS_ATTR = 'data-overflow-folded-focus'
 
 /** 只顯示前 count 顆,「+N」在有東西收進去時才顯示(否則是量尺) */
-function showTags(list: HTMLElement, count: number, totalCount: number): void {
+export function showTags(list: HTMLElement, count: number, totalCount: number): void {
   // 握著焦點的那一顆要收起來:一收瀏覽器就拿掉焦點,先記著,「+N」畫好再交給它(OverflowTagList)
   const cells = tagCellsOf(list)
   const indicator = indicatorCellOf(list)
@@ -81,7 +81,7 @@ function showTags(list: HTMLElement, count: number, totalCount: number): void {
     if (count < totalCount) list.removeAttribute(FOLDED_FOCUS_ATTR)
     else if (back >= 0) list.setAttribute(FOLDED_FOCUS_ATTR, `${back}`)
   }
-  cells.forEach((el, i) => { el.hidden = i >= count })
+  cells.forEach((el, i) => { if (el.hidden !== i >= count) el.hidden = i >= count }) // 一樣就不寫:寫了瀏覽器就得重排
   indicator?.toggleAttribute(OVERFLOW_MEASURE_ATTR, count >= totalCount)
 }
 
@@ -261,13 +261,13 @@ const pendingRows = new Map<string, TagRow>()
 const inTableCell = (list: HTMLElement): boolean => list.closest('[data-column-id]') !== null
 
 /**
- * 寬不隨自己與別列的內容變,可以跟別列一起量:表格的格子,或填滿寬、那一排只有自己的欄位(`Field` 裡的都是)。
+ * 寬不隨自己與別列的內容變,可以跟別列一起量:表格的格子,或填滿寬、那一排只有自己的欄位(`Field` 裡的都是)。頭像堆疊旁邊有別的也算:顆數由 PeoplePicker 給,這裡只量「+N」多寬。
  * 一張表單幾十個多選欄位各量各的,每一個都逼瀏覽器重排;標籤在左、整組對齊時,一次要重排整組(2026-12-26)。
  * 外層的寬其實隨內容變的(兩欄各依內容寬),由 `holds` 認出來、退回一列一列量。
  */
 const standsAlone = (list: HTMLElement): boolean => {
-  const frame = ownFrameOf(list)
-  return inTableCell(list) || (!!frame && !frame.classList.contains('w-fit') && !canShare(frame))
+  const frame = frameOf(list)
+  return inTableCell(list) || (!!frame && !frame.classList.contains('w-fit') && (list.hasAttribute('data-overflow-circle') || !canShare(frame)))
 }
 
 /** 登記中可以跟自己一起量的每一列(連同自己);其餘的留給它自己的 layout effect。表格配表格、欄位配欄位:一批裡有一列對不上就整批退回,不能讓一張小表單連累整張表格 */

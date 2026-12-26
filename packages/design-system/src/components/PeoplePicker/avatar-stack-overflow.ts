@@ -106,16 +106,56 @@ const besideSlotPx = (wrapper: HTMLElement, slot: HTMLElement): number => {
   return inFlow(wrapper).reduce((sum, el) => (el === slot ? sum : sum + layoutBorderBox(el).width + gap), 0)
 }
 
+/** 讀這一刻的版面,回傳要寫的(沒有就不回)。讀跟寫分開:很多個一起走時先全部讀完、再一起寫,瀏覽器只排版一次(依內容寬的要先寫才量得到,讀的時候就寫) */
+export type Read = () => (() => void) | void
+/** 頭像那一格,與怎麼算 */
+export type Stack = [slot: HTMLElement, read: Read]
+const goAll = (reads: Read[]): void => { reads.map((read) => read()).forEach((write) => write?.()) }
+
+/** 這次畫面更新掛上的:insertion effect 登記,那時還沒有元素;鍵 = 畫面上的 `data-stack-id` */
+const joining = new Map<string, (el: HTMLElement) => Stack | undefined>()
+/** 登記過、一起算好了的那一格 */
+const joined = new WeakSet<HTMLElement>()
+export const joinStack = (id: string, of: (el: HTMLElement) => Stack | undefined): (() => void) => {
+  joining.set(id, of)
+  return () => { joining.delete(id) }
+}
+/** 第一個跑到的 layout effect 替大家一起算,外層的 layout effect 看到的一樣是定案的樣子 */
+const arrive = (el: HTMLElement): void => {
+  if (joining.size) goAll([...(el.getRootNode() as Document | ShadowRoot | Element).querySelectorAll<HTMLElement>('[data-stack-id]')].flatMap((each) => {
+    const id = each.dataset.stackId!, stack = joining.get(id)?.(each)
+    joining.delete(id)
+    return stack ? (joined.add(stack[0]), stack[1]) : []
+  }))
+}
+
+const fills = new Map<Element, Read>()
+let fillSizes: ResizeObserver | undefined
+/** 填滿寬、旁邊沒有別的欄位的(表單、清單裡幾十個)共用一個觀察:一次改很多個的寬時一次收齊,一起量、只重畫一次 */
+const watchFill = (read: Read, els: (Element | null)[]): (() => void) => {
+  fillSizes ??= new ResizeObserver((entries) => {
+    const stale = new Set(entries.flatMap(({ target }) => fills.get(target) ?? []))
+    if (!stale.size) return
+    flushSync(() => goAll([...stale]))
+    layoutBorderBox(entries[0].target) // 當場排完版(同 lib/hug-room.ts `watchBeside`)
+  })
+  for (const el of els) if (el) { fills.set(el, read); fillSizes.observe(el) }
+  return () => { for (const el of els) if (el && fills.get(el) === read) { fills.delete(el); fillSizes!.unobserve(el) } }
+}
+
 /**
- * 看著會改變「放得下幾顆」的元素,回傳停止函式。每一種都看頭像那一格:欄位裡多一個轉圈,外框不變、只有這一格變窄(2026-12-26 BL-1312;修前最後一顆壓到轉圈)。
+ * 掛上時跟大家一起算,之後看著會改變「放得下幾顆」的元素,回傳停止函式。每一種都看頭像那一格:欄位裡多一個轉圈,外框不變、只有這一格變窄(2026-12-26 BL-1312;修前最後一顆壓到轉圈)。
  * 依內容寬再看外框(轉圈不見時這一格不變、外框變窄)、它的容器(空間回來)與同排的東西(標題換長短、多一顆按鈕)。外框與這一格的寬跟著畫了幾顆變,但只拿來叫醒:
- * `measureStackAvailablePx` 算的是容器寬與同排的東西,同樣的輸入同樣的答案,不會一直來回。
+ * 算的是容器寬與同排的東西,同樣的輸入同樣的答案,不會一直來回。
  */
-export function watchStackRoom(slot: HTMLElement, onChange: () => void, mirror?: Element | null, ...also: (Element | null)[]): () => void {
+export function watchStackRoom(slot: HTMLElement, read: Read, mirror?: Element | null, ...also: (Element | null)[]): () => void {
+  arrive(slot)
+  if (!joined.delete(slot)) goAll([read]) // 沒有跟大家一起登記到(開發時的嚴格模式會把這一段收掉再跑一次)
   // 收尾時可能已經換成填滿寬、這一格也離開頁面了,現在就記住寫過寬的是哪一個
-  const frame = slot.closest<HTMLElement>('[data-field-mode]'), wrapper = hugWrapperOf(slot)
-  const refit = () => flushSync(onChange) // 外框這一格就換了寬,畫幾顆不能等到下一格
-  const unwatch = watchBeside(wrapper, refit, slot, wrapper, mirror ?? null, ...also), unwatchTyped = watchTyped(mirror, refit)
+  const frame = slot.closest<HTMLElement>('[data-field-mode]'), wrapper = hugWrapperOf(slot), els = [slot, wrapper, mirror ?? null, ...also]
+  const refit = () => flushSync(() => goAll([read])) // 外框這一格就換了寬,畫幾顆不能等到下一格
+  const alone = !frame || !wrapper && (!canShare(frame) || rowsAround(frame)[0].querySelectorAll('[data-field-mode]').length < 2)
+  const unwatch = alone ? watchFill(read, els) : watchBeside(wrapper, refit, ...els), unwatchTyped = watchTyped(mirror, refit)
   return () => { unwatchTyped(); unwatch(); releaseStackClaim(slot, frame) }
 }
 
@@ -141,10 +181,10 @@ const holdWidth = (wrapper: HTMLElement, width?: number) => {
   if (width !== undefined) wrapper.style.minInlineSize = wrapper.style.maxInlineSize = `${withinOwn(wrapper, width)}px`
 }
 
-/** 依內容寬的多人欄位只有 0 或 1 個人(字會自己截斷):一樣跟同排的一起分寬,箭頭才留在框內。回傳停止函式 */
-export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() => void) | undefined {
+/** 依內容寬的多人欄位只有 0 或 1 個人(字會自己截斷):一樣跟同排的一起分寬,箭頭才留在框內。表格格子裡的不必;填滿寬的最窄寬由 PeoplePicker 畫的時候就給 */
+export function soleStack(wrapper: HTMLElement): Stack | undefined {
   const slot = wrapper.querySelector<HTMLElement>(':scope > .flex-1')
-  if (!slot || inCell(slot) || !hugWrapperOf(slot)) return undefined // 填滿寬的最窄寬由 PeoplePicker 畫的時候就給
+  if (!slot || inCell(slot) || !hugWrapperOf(slot)) return undefined
   const hold = () => keepTyping(() => {
     holdWidth(wrapper)
     if (!canShare(wrapper)) {
@@ -165,8 +205,7 @@ export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() =
     }, 0, face || 'text')
     holdWidth(wrapper, Math.min(full, share))
   })
-  hold()
-  return watchStackRoom(slot, hold, also)
+  return [slot, hold]
 }
 
 /** 幾個圓疊起來多寬 */
@@ -192,25 +231,24 @@ const releaseStackClaim = (slot: HTMLElement, wrapper: HTMLElement | null) => {
  *
  * 「這一格的內容寬」扣掉它自己的 padding(編輯態那一格帶焦點框的留位內距)。
  * 欄位內搜尋時,打的字(`mirror` = 量它多寬的那一格)也佔這一格:依內容寬的連它一起跟同排要寬,要得到就變寬、不收頭像;回傳的寬包含它。
- * 回 0 = 版面還沒好(呼叫端不要拿 0 去算,會鎖進收縮態)。
+ * 回 0 = 版面還沒好(呼叫端不要拿 0 去算,會鎖進收縮態)。第二個 = 還要寫什麼。
  */
-export const measureStackAvailablePx = (...args: Parameters<typeof stackPx>): number => keepTyping(() => stackPx(...args))
-function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: Element | null): number {
+export const measureStackAvailablePx = (...args: Parameters<typeof stackPx>): [px: number, write?: () => void] => keepTyping(() => stackPx(...args))
+function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: Element | null): [px: number, write?: () => void] {
   const wrapper = hugWrapperOf(slot), typed = mirror ? layoutBorderBox(mirror).width : 0
   const lend = (frame: HTMLElement) => (mirror?.textContent?.trim() ? 0 : sparePx(frame)) // 箭頭前的空隙只借給頭像;輸入框伸不進去,打了字再借,字會被切掉
   if (!wrapper) {
     // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。
     const width = Math.max(0, layoutContentInlineSize(slot)), frame = slot.closest<HTMLElement>('[data-field-mode]')
-    if (!frame || inCell(slot)) return width
+    if (!frame || inCell(slot)) return [width]
     // 跟標題、按鈕同排:多用掉空隙就能多露的才用,跟依內容寬同一條(BL-1297)
     const shown = (px: number) => getAvatarStackVisibleCount({ availablePx: px - typed, total, avatarPx })
     const squeezed = width + lend(frame), squeeze = canShare(frame) && shown(squeezed) > shown(width)
-    slot.style.overflow = squeeze ? 'visible' : ''
-    return squeeze ? squeezed : width
+    return [squeeze ? squeezed : width, () => { slot.style.overflow = squeeze ? 'visible' : '' }]
   }
   const container = wrapper.parentElement!
   // 容器還沒有寬 = 版面沒好(包在另一排裡的那一排可能只是被壓到沒有寬,看最外面那一排)
-  if (rowsAround(wrapper)[0].clientWidth <= 0) return 0
+  if (rowsAround(wrapper)[0].clientWidth <= 0) return [0]
   if (total > 1 && canShare(wrapper, 1)) {
     // 欄位完整是前提,不夠的寬由標題讓
     const chrome = chromePx(wrapper, slot) + typed, spare = lend(wrapper)
@@ -219,13 +257,13 @@ function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: El
     const circles = Math.min(total, getAvatarStackVisibleCount({ availablePx: share - chrome + spare, total, avatarPx }) + 1)
     holdWidth(wrapper, Math.min(share, chrome + circlesPx(avatarPx, circles)))
     slot.style.overflow = 'visible' // 編輯態那一格原本會裁切:用掉空隙時,最後那顆圓不該被削掉一邊
-    return circlesPx(avatarPx, circles) + typed
+    return [circlesPx(avatarPx, circles) + typed]
   }
   releaseStackClaim(slot, wrapper)
   const room = () => Math.max(0, layoutContentInlineSize(container) - chromePx(wrapper, slot))
   // 可以換行的一塊:先撐到它最寬再量,不然量到的是自己現在畫了幾顆
-  if (!capWrapped(wrapper)) return room()
+  if (!capWrapped(wrapper)) return [room()]
   setFillFloor(wrapper, chromePx(wrapper, slot) + avatarPx)
   capWrapped(wrapper)
-  return under(container, ';flex:none;width:100%', room)
+  return [under(container, ';flex:none;width:100%', room)]
 }
