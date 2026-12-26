@@ -188,6 +188,16 @@ function takeRoom(frame: HTMLElement, tagsPx?: () => number[], spare = 0): boole
 }
 
 /**
+ * 在欄位內搜尋打字:字一進量尺(`mirror`)就當場重算,在畫面更新前、也在尺寸通知之前。等通知才算的話,欄位跟著變寬、旁邊的標題跟著變窄,
+ * 它們都比量尺淺,瀏覽器那一輪送不出去,每打一個字就往頁面丟一次「ResizeObserver loop」
+ */
+export function watchTyped(mirror: Element | null | undefined, refit: () => void): () => void {
+  const typed = new MutationObserver(refit)
+  if (mirror) typed.observe(mirror, { characterData: true, childList: true, subtree: true })
+  return () => typed.disconnect()
+}
+
+/**
  * 分到的寬一直跟著同排走(連外面那幾排):誰變寬變窄、多一個少一個、標題換了字、同排的欄位要的寬變了,都叫 `refit`。`also` = 另外要看的。
  * 欄位的寬寫死之後,多一個少一個與換字時沒有誰的寬會變,`ResizeObserver` 收不到,所以另外看。依內容寬的欄位裡面的變動不看(重算時會暫時改自己的字)。
  */

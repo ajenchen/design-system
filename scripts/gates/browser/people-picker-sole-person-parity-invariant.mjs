@@ -50,6 +50,7 @@
  *         移除 × 滑過換一階、按住再深一階(color.spec.md「現有配對一覽」反相底上的透明子元素)。
  *         依內容寬的頭像欄位旁邊有標題、按鈕或另一個這種欄位時,每一格完整看得到的頭像不比 0.1.0-beta.167 少、凸出不比它多,放著不會一直跳(BL-1120 重做前的底線)。
  *         長標題旁邊的輸入框字比框長時,打字、旁邊的東西變寬變窄,游標都看得到(lib/layout-box.ts keepTyping)。
+ *         依內容寬的標籤與多人欄位在欄位內搜尋打字、整排拖寬時,頁面收到 0 次「ResizeObserver loop」錯誤(lib/hug-room.ts watchTyped;BL-1375)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
@@ -443,6 +444,9 @@ function Typing({ c }: any) {
   return box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{cutBox(0)}{c.nested ? inside(row) : row}</>)
 }
 w.__typing = (c: any, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="typing"><Typing c={c} /></div></TooltipProvider>)) }
+// 在欄位內搜尋的多選欄位,跟長標題、按鈕同一排
+w.__inline = (c: any) => { w.__n = (w.__n ?? 0) + 1; const field = { width: 'hug', searchIn: 'trigger', onChange: () => {} } as const
+  flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="inline">{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{cutBox(0)}{c.tags === undefined ? null : <Combobox {...field} searchable clearable aria-label="標籤" options={TAGS} value={TAGS.slice(0, c.tags).map((o) => o.value)} />}{c.people === undefined ? null : <PeoplePicker {...field} multiple aria-label="審核人" people={TEAM} value={TEAM.slice(0, c.people)} />}<Button className="shrink-0">建立議題</Button></>)}</div></TooltipProvider>)) }
 w.__nest = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="nest">{cells.map((c, i) => { const width = c.fill ? undefined : 'hug', field = c.kind === 'tags' ? <Combobox width={width as any} mode={c.mode} loading={c.loading} options={TAGS} value={TAGS.slice(0, c.n).map((o) => o.value)} onChange={() => {}} aria-label="標籤" /> : stack({ width, initial: TEAM.slice(0, c.n), mode: c.mode, loading: c.loading })
   return <React.Fragment key={i}>{box({ width: c.width, display: c.hide ? 'none' : 'flex', alignItems: 'center', gap: 8 }, <>{c.title ? <span data-title className="min-w-0 truncate">{'很長的標題'.repeat(c.words ?? 20)}</span> : null}{c.button ? <span style={{ flex: 'none', width: 88, height: 20 }} /> : null}{c.nested ? inside(c.twice ? inside(field) : field) : field}{c.pair ? inside(field) : null}{c.people ? hug(c.people, c.mode) : null}{c.rigid ? <span style={{ flex: 'none', width: c.rigid, height: 20 }} /> : null}</>)}</React.Fragment> })}</div></TooltipProvider>)) }
 // 一排裡幾種欄位混著放:標籤、多人、下拉、空的、填滿寬的輸入框。標籤的字長短不一;v = 選了哪幾個
@@ -1265,8 +1269,48 @@ const typingRow = { id: 'typing-keeps-caret', group: 'typing', show: 'late-insid
   return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格游標不在原處:${bad.slice(0, 4).map((c) => `${c.at} 差 ${Math.round(c.off)}px`).join(';')}` : `${seen.length} 格都看得到`]
 } }
 
+/** 打的字讓欄位變寬、旁邊的標題變窄,這兩個都比量字寬的那一格淺:等尺寸通知才重算,瀏覽器那一輪送不完,每打一個字往頁面丟一次錯誤 */
+const typingQuietRow = { id: 'typing-quiet', group: 'typing', show: 'late-inside', what: '欄位內搜尋打字、刪字時欄位跟著變寬變窄,頁面收到 0 次「ResizeObserver loop」錯誤', run: async ({ page }) => {
+  const bad = [], still = [], cases = [[{ tags: 4 }, '四個標籤'], [{ tags: 1 }, '一個標籤'], [{ people: 1 }, '一個人'], [{ people: 0 }, '沒有人'], [{ tags: 4, people: 5 }, '標籤與多人']]
+  for (const width of [900, 560]) for (const [c, name] of cases) {
+    await page.evaluate(async (c) => { window.__inline(c); for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, { ...c, width })
+    await page.locator('[data-case="inline"] input').first().focus()
+    await page.evaluate(() => { window.__loops = 0; window.__wide = new Set(); window.__hear = (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }; window.addEventListener('error', window.__hear) })
+    for (const key of [...'abcdefghijkl', ...Array(12).fill('Backspace')]) {
+      await page.keyboard.press(key)
+      await page.evaluate(async () => { for (let i = 0; i < 2; i++) await new Promise((next) => requestAnimationFrame(next)); window.__wide.add(Math.round(document.querySelector('[data-case="inline"] [data-field-mode]').getBoundingClientRect().width)) })
+    }
+    const { loops, wide } = await page.evaluate(() => { window.removeEventListener('error', window.__hear); return { loops: window.__loops, wide: window.__wide.size } })
+    if (wide < 3) still.push(`${name} ${width}px 只有 ${wide} 種寬`)
+    if (loops) bad.push(`${name} ${width}px ${loops} 次`)
+    await page.keyboard.press('Escape')
+  }
+  await page.evaluate(() => window.__show('late-inside'))
+  if (still.length) throw new InstrumentError(`typing-quiet:打字沒有讓欄位變寬(${still.join(';')})`)
+  return [!bad.length, bad.join(';') || `${cases.length * 2} 種都是 0 次`]
+} }
+
+/** 瀏覽器輪到下一個觀察時才讀寬:標籤欄位在通知裡量完沒有當場排完版,同排的下一個就讀到量的時候撐開的寬 */
+const dragQuietRow = { id: 'drag-quiet', group: 'typing', show: 'late-inside', what: '標籤與多人欄位同一排,整排一路變窄再變寬,頁面收到 0 次「ResizeObserver loop」錯誤', run: async ({ page }) => {
+  const [loops, wide] = await page.evaluate(async () => {
+    const frame = () => new Promise((next) => requestAnimationFrame(next)), wide = new Set()
+    window.__inline({ tags: 4, people: 5, width: 900 }); for (let i = 0; i < 4; i++) await frame()
+    const field = document.querySelector('[data-case="inline"] [data-field-mode]'), row = field.parentElement
+    let loops = 0; const hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
+    window.addEventListener('error', hear)
+    for (let i = 1; i <= 60; i++) { row.style.width = (i <= 30 ? 900 - i * 10 : 600 + (i - 30) * 10) + 'px'; await frame(); await frame(); wide.add(Math.round(field.getBoundingClientRect().width)) }
+    window.removeEventListener('error', hear)
+    return [loops, wide.size]
+  })
+  await page.evaluate(() => window.__show('late-inside'))
+  if (wide < 3) throw new InstrumentError(`drag-quiet:一路拖,標籤欄位只有 ${wide} 種寬`)
+  return [!loops, `60 步 ${loops} 次`]
+} }
+
 const SOURCE_ROWS = [
   typingRow,
+  typingQuietRow,
+  dragQuietRow,
   fillBesideRow,
   nestedRow,
   mixedRow,
@@ -1505,6 +1549,10 @@ const ROW_FLOOR = 'lib/row-floor.ts'
 const byContainerWidth = (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - chromePx/, 'container.clientWidth - chromePx')
 const LAYOUT_BOX = 'lib/layout-box.ts'
 const SOURCE_MUTANTS = [
+  { id: 'typing-waits-for-notice', group: 'typing', what: '修前:打的字變寬了,等尺寸通知才重算', file: HUG_ROOM, red: ['typing-quiet'],
+    apply: (s) => replaceOnce(s, /if \(mirror\) typed\.observe\(.*\n/, '\n') },
+  { id: 'drag-leaves-measured-width', group: 'typing', what: '修前:標籤欄位在通知裡量完,沒有當場排完版', file: TAG_LIST, red: ['drag-quiet'],
+    apply: (s) => replaceOnce(s, /    rows\[0\]\[1\]\.getBoundingClientRect\(\).*\n/, '') },
   { id: 'typing-scroll-lost', group: 'typing', what: '重算寬度時不還原打字中的輸入框捲到哪裡(修前)', file: LAYOUT_BOX, red: ['typing-keeps-caret'],
     apply: (s) => replaceOnce(s, /  if \(at\) typing!\.scrollLeft = .*\n/, '') },
   { id: 'typing-lost-in-row', group: 'typing', what: '包著欄位的那一排重算時沒包 keepTyping', file: ROW_FLOOR, red: ['typing-keeps-caret'],

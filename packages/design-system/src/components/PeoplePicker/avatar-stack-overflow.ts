@@ -34,7 +34,7 @@
 import { flushSync } from 'react-dom'
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
 import { inFlow } from '@/design-system/lib/row-floor'
-import { canShare, dropShare, rowsAround, setFillFloor, takeShare, watchBeside } from '@/design-system/lib/hug-room'
+import { canShare, dropShare, rowsAround, setFillFloor, takeShare, watchBeside, watchTyped } from '@/design-system/lib/hug-room'
 import { keepTyping, layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /**
@@ -112,11 +112,12 @@ const besideSlotPx = (wrapper: HTMLElement, slot: HTMLElement): number => {
  * 依內容寬再看外框(轉圈不見時這一格不變、外框變窄)、它的容器(空間回來)與同排的東西(標題換長短、多一顆按鈕)。外框與這一格的寬跟著畫了幾顆變,但只拿來叫醒:
  * `measureStackAvailablePx` 算的是容器寬與同排的東西,同樣的輸入同樣的答案,不會一直來回。
  */
-export function watchStackRoom(slot: HTMLElement, onChange: () => void, ...also: (Element | null)[]): () => void {
+export function watchStackRoom(slot: HTMLElement, onChange: () => void, mirror?: Element | null, ...also: (Element | null)[]): () => void {
   // 收尾時可能已經換成填滿寬、這一格也離開頁面了,現在就記住寫過寬的是哪一個
   const frame = slot.closest<HTMLElement>('[data-field-mode]'), wrapper = hugWrapperOf(slot)
-  const unwatch = watchBeside(wrapper, () => flushSync(onChange), slot, wrapper, ...also) // 外框這一格就換了寬,畫幾顆不能等到下一格
-  return () => { unwatch(); releaseStackClaim(slot, frame) }
+  const refit = () => flushSync(onChange) // 外框這一格就換了寬,畫幾顆不能等到下一格
+  const unwatch = watchBeside(wrapper, refit, slot, wrapper, mirror ?? null, ...also), unwatchTyped = watchTyped(mirror, refit)
+  return () => { unwatchTyped(); unwatch(); releaseStackClaim(slot, frame) }
 }
 
 /** 表格格子的寬 = 欄寬,不必寫下限 */

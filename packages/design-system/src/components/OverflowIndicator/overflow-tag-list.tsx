@@ -7,7 +7,7 @@
  * 規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`(逐格畫面、兩種時序)。
  */
 import * as React from 'react'
-import { dropHugRoom, takeHugRoom, watchBeside } from '@/design-system/lib/hug-room'
+import { dropHugRoom, takeHugRoom, watchBeside, watchTyped } from '@/design-system/lib/hug-room'
 import { flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { Tag } from '@/design-system/components/Tag/tag'
@@ -295,11 +295,12 @@ function createTagRowWatcher(): (row: TagRow, list: HTMLElement) => () => void {
     // 回呼在下一格畫面之前跑:Tag 的 hidden 與「+N」的數字都要在這一格定案 → 同步提交
     const rows = Array.from(stale)
     const settled = fitTagRows(startFits(rows))
-    if (settled.length > 0) { flushSync(() => showDecisions(settled)); return }
-    for (const [row, list] of rows) {
+    if (settled.length > 0) flushSync(() => showDecisions(settled))
+    else for (const [row, list] of rows) {
       const decision = fitTagRow(row, list)
       flushSync(() => showDecisions(decision))
     }
+    rows[0][1].getBoundingClientRect() // 當場排完版:瀏覽器輪到下一個觀察時才讀寬,不排完它會讀到量的時候撐開的寬,之後又不同,就報「ResizeObserver loop」
   })
   return (row, list) => {
     // 容器、每顆 Tag、「+N」、欄位內搜尋框的量尺(打字變寬 / 刪字變窄都重算)。欄位外面的東西由 `watchBeside` 看
@@ -445,11 +446,15 @@ function useOverflowCount({
     if (!row.used) showDecisions(fitTagRow(row, list)) // 一起量的前提不成立 → 自己量
     const unwatch = watchTagRow(row, list), frame = sharingFrameOf(list)
     // 依內容寬的欄位:空間回來、同排的東西變寬變窄時,自己裡面沒有誰會變
-    const unwatchBeside = watchBeside(ownFrameOf(list), () => {
+    const refit = () => {
       const decision = fitTagRow(row, list)
       flushSync(() => showDecisions(decision))
+    }
+    const unwatchBeside = watchBeside(ownFrameOf(list), refit), unwatchTyped = watchTyped(getReserveEl?.(list.parentElement), () => {
+      refit()
+      row.used?.set(list.parentElement, layoutContentInlineSize(list.parentElement!)) // 收完之後的寬:隨後的尺寸通知帶的就是它,不必再量一趟
     })
-    return () => { unwatchBeside(); unwatch(); row.used = null; if (frame) dropHugRoom(frame) }
+    return () => { unwatchTyped(); unwatchBeside(); unwatch(); row.used = null; if (frame) dropHugRoom(frame) }
   // 2026-09-29 exhaustive-deps:listRef 是 OverflowTagList 自己 useRef 出來的 ref 物件,身分整個生命週期不變;
   // getReserveEl 由呼叫端傳模組層函式(身分不變)或 undefined。
   }, [listRef, listId, totalCount, contentKey, enabled, gap, fixedCount, getReserveEl, visibleCountOverride])
