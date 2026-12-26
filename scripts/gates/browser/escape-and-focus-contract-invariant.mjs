@@ -1846,7 +1846,7 @@ const MUTANTS = [
     what: 'virtualScroll:只認看到的第一筆(它被移到最後,畫面就跟著跳到底)',
     file: 'lib/windowed-rows.tsx',
     expectRed: ['V-virtual-moved'],
-    apply: (src) => replaceOnce(src, /if \(lastWas < 0\) shift = first = by/, 'if (was <= Math.min(...seen.current.values())) { shift = by; break }'),
+    apply: (src) => replaceOnce(src, /if \(was === undefined\) continue/, 'if (was === undefined || was > Math.min(...seen.current.values())) continue'),
   },
   {
     id: 'virtual-place-all-drawn-skipped',
