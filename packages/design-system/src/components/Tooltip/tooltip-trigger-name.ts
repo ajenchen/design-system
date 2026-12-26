@@ -2,8 +2,8 @@
 // (tooltip.tsx「說明跟觸發點的讀屏名稱同字時不掛描述」;tooltip.spec.md「A11y 預設」)。
 
 /** 名稱(或值)就是裡面的字的角色:ARIA 1.2「Roles Supporting Name from Content」裡提示觸發點會用到的,加上值 = 裡面的字的下拉欄位、輸入框。
- *  沒有 row:放在 role="table" 裡的,瀏覽器不給名稱 */
-const CONTENT_ROLES = /^(button|(grid)?cell|checkbox|(column|row)header|combobox|heading|link|listitem|menuitem\w*|option|radio|switch|tab|textbox|treeitem)\b/
+ *  縮寫的對到:cell、gridcell;columnheader、rowheader;listitem、treeitem、menuitem 三種;checkbox、combobox、textbox。沒有 row:放在 role="table" 裡的,瀏覽器不給名稱 */
+const CONTENT_ROLES = /^(button|\w*cell|\w+header|\w+item\w*|(check|combo|text)box|heading|link|option|radio|switch|tab)\b/
 /** 沒寫 role 的:原生就是那些角色的,與停得到焦點的 <div>、<span>,鍵盤停上去時瀏覽器拿裡面的字當名稱(例:截斷的 Tag;Chromium 147 實測,BL-1363)。
  *  <article>、<figure>、<fieldset> 這些有自己角色的,加了 tabindex 名稱還是空的,不能算;<li> 給不給要看外層清單,寧可多念,也不算 */
 const CONTENT_TAGS = "a[href],button,h1,h2,h3,h4,h5,h6,option,td,th,div[tabindex],span[tabindex]"
@@ -23,7 +23,7 @@ function contentText(root: Element): string {
 }
 
 /** 比對用的字:連續空白(含換行、不換行空白、全形空白,即 JS `\s`)併成一個半形空白、去掉頭尾;其餘逐字比(大小寫、標點不同 = 不同字) */
-const flatText = (text: string) => text.replace(/\s+/g, " ").trim()
+const flatText = (text: string) => text.split(/\s+/).join(" ").trim()
 
 /**
  * 不靠提示,讀屏停在觸發點上也會念出提示的整句嗎:名稱(accname 1.2 的先後:aria-labelledby → aria-label → 裡面的字 → title)、值、自己常駐的描述(例:停用原因)接成一串,
@@ -37,9 +37,8 @@ export function alreadySaid(trigger: HTMLElement, tip: Element): boolean {
   const reads = role ? CONTENT_ROLES.test(role) && (!label || /^(combo|text)box/.test(role)) : !label && trigger.matches(CONTENT_TAGS)
   const inside = reads && contentText(trigger).trim()
   const words = flatText(contentText(tip))
-  const said = flatText([label || inside || trigger.title, label && inside, trigger instanceof HTMLInputElement && trigger.value, byIds("aria-describedby")].filter(Boolean).join(" "))
-  const at = said.indexOf(words)
-  // 還接著 = 緊鄰的是字或數字,或兩個數字中間只隔一個符號(「1,200」「12:30」;前面那一側倒過來看)
-  const joined = (from: string) => /^(.[\p{L}\p{N}]|\d\S\d)/u.test(from)
-  return !!words && at >= 0 && !joined(said.slice(at + words.length - 1)) && !joined([...said.slice(0, at + 1)].reverse().join(""))
+  const said = flatText(`${label || inside || trigger.title} ${inside || (trigger instanceof HTMLInputElement ? trigger.value : "")} ${byIds("aria-describedby")}`)
+  // 還接著 = 緊鄰的是字或數字,或兩個數字中間只隔一個符號(「1,200」「12:30」)。
+  // 把那一句換成它的頭尾兩個字、中間隔一個換行(flatText 之後不會有換行),前後一次看完
+  return !!words && said.includes(words) && !/[\p{L}\p{N}].\n|\n.[\p{L}\p{N}]|\d\S\d\n|\n\d\S\d/u.test(said.replace(words, () => `${words[0]}\n${words.slice(-1)}`))
 }

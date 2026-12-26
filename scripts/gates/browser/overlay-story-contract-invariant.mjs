@@ -738,7 +738,7 @@ const R29_BREAKS = [
   [/div\[tabindex\],span\[tabindex\]/, '[tabindex]'],
   [/\|radio\|switch\|/, '|radio|row|switch|'],
   [/ \|\| visibility !== shown \|\| \(display !== "contents" && node\.checkVisibility\?\.\(\) === false\)/, ''],
-  [/ && !joined\(said\.slice[\s\S]*?join\(""\)\)/, ''],
+  [/ && !\/\[\\p\{L\}[^\n]*?words\.slice\(-1\)\}`\)\)/, ''],
   [/return " "/, 'return ""'],
 ]
 async function runRuntime({ mutateRow = null } = {}) {
