@@ -30,7 +30,7 @@
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
  *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素、外面排的間距不變(表格自己寫的外距照樣跟外層的合併、自己寫的高照樣有效)、空著時照樣被格線拉滿、撐滿高度時外框壓矮再放高會長回來、剛掛上的第一格就在外框裡;
  *        沒資料、載入中時產品寫什麼 class、外層怎麼排,都跟沒開分頁的同一張表一樣(每種寫法只算一次;BL-1370);字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
- *        編輯結束才換,焦點不掉到頁面;執行中打開分頁照產品給的每頁筆數與起始頁,使用者選過的留著(BL-1364);換完焦點跟著同一筆資料,那一筆不在這一頁就停在表格(BL-1347);在分頁列上的留在同一顆(BL-1358)。
+ *        編輯結束才換,換的同一刻焦點就在剛編輯的那一格、沒有一格落在頁面;執行中打開分頁照產品給的每頁筆數與起始頁,使用者選過的留著(BL-1364);換完焦點跟著同一筆資料,那一筆不在這一頁就停在表格(BL-1347);在分頁列上的留在同一顆(BL-1358)。
  *        (B)橫捲之後進編輯:釘選欄的格不動、中間欄被蓋住的格整格讓出來(data-table.spec.md「捲軸」)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
@@ -182,7 +182,7 @@ const MUTANTS = [
     id: 'focus-lost-with-whole-table',
     what: '整張表重新掛上時不把焦點接回來:編輯結束時點到的那一顆換掉了,焦點掉到頁面',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['W-toggle-pagination', 'W-toggle-row-drag', 'W-toggle-column-reorder', 'W-toggle-record', 'W-toggle-pager', 'W-toggle-elsewhere'],
+    expectRed: ['W-toggle-pagination', 'W-toggle-row-drag', 'W-toggle-column-reorder', 'W-toggle-record', 'W-toggle-pager', 'W-toggle-elsewhere', 'W-toggle-at-once'],
     apply: (src) => replaceOnce(src, / \|\| heldFocus\.current\.frame !== frame\)/, ')'),
   },
   {
@@ -210,8 +210,22 @@ const MUTANTS = [
     id: 'focus-no-table-fallback',
     what: '同一顆不在了就不接:那一筆在別頁時焦點掉到頁面',
     file: 'components/DataTable/data-table-removal-focus.ts',
-    expectRed: ['W-toggle-elsewhere'],
-    apply: (src) => replaceOnce(src, /\n    else toTable\(now\)/, ''),
+    expectRed: ['W-toggle-elsewhere', 'W-toggle-at-once'], // 編輯器收掉後,格裡同一個位置也不是同一顆,一樣走這一行
+    apply: (src) => replaceOnce(src, /\n    else handFocusTo\(claimedLanding\(cell\)[^\n]*/, ''),
+  },
+  {
+    id: 'focus-table-not-cell',
+    what: '編輯結束、整張表重新掛上時不問那一格登記的落點,一律退到表格:焦點離開剛編輯的那一格',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['W-toggle-at-once'],
+    apply: (src) => replaceOnce(src, /claimedLanding\(cell\) \?\? /, ''),
+  },
+  {
+    id: 'focus-table-one-frame-late',
+    what: '編輯結束、整張表重新掛上後等下一格才接(修前):中間那一格焦點在頁面',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['W-toggle-at-once'],
+    apply: (src) => replaceOnce(src, /else (handFocusTo\(claimedLanding\(cell\)[^\n]*)/, 'else requestAnimationFrame(() => { if (isLost(now)) $1 })'),
   },
   {
     id: 'scroll-providers-only-virtual',
@@ -1127,6 +1141,30 @@ async function runChecks(page, label) {
       if (got.lost) errs.push(`${name}:焦點掉到頁面`)
     }
     check(id, 'contract', `字打到一半開、關${title} → 先照舊的畫,存進去的是整串;編輯結束才換,焦點留在表格`, errs.length === 0, errs)
+  }
+  // 編輯結束、整張表重新掛上的同一刻就接好:每一格都看焦點在哪,不能有一格落在頁面
+  {
+    const seen = {}
+    for (const [name, sheet, want] of [['就地編輯', false, 'FAR-2:title'], ['試算表', true, '表格']]) {
+      await fresh()
+      await page.evaluate((x) => window.__draft(x), { sheet }); await d.settle()
+      await d.click('[data-sheet="draft"] [data-cell-id="FAR-2:title"]')
+      if (sheet) await page.keyboard.press('Enter')
+      await d.settle()
+      if (!(await page.evaluate(() => document.activeElement?.matches('[data-sheet="draft"] input')))) throw new InstrumentError(`(W)${name}:格子沒有進編輯`)
+      await page.evaluate(() => window.__draft({ rowDrag: true })); await d.settle()
+      await page.evaluate(() => {
+        const at = () => { const a = document.activeElement; return a?.closest('[data-cell-id]')?.getAttribute('data-cell-id') ?? (a?.matches('[data-sheet="draft"] [data-data-table-outer]') ? '表格' : a === document.body ? '頁面' : a?.tagName) }
+        const seen = window.__seen = []
+        const tick = () => { if (seen.at(-1) !== at()) seen.push(at()); window.__tick = requestAnimationFrame(tick) }
+        tick()
+      })
+      await page.keyboard.press('Enter'); await d.settle()
+      seen[name] = await page.evaluate(() => { cancelAnimationFrame(window.__tick); return window.__seen.join(' → ') })
+      if (!(await page.evaluate(() => !!document.querySelector('[data-sheet="draft"] [data-sortable-row-id]')))) throw new InstrumentError(`(W)${name}:編輯結束沒有換`)
+      seen[name] = seen[name] === [...new Set(['FAR-2:title', want])].join(' → ') ? '對' : seen[name]
+    }
+    check('W-toggle-at-once', 'contract', '編輯結束、整張表重新掛上 → 同一刻焦點就在那一格(試算表 = 表格),沒有一格落在頁面', Object.values(seen).every((v) => v === '對'), seen)
   }
   // 換完焦點跟著那一筆:第 2 頁關分頁 → 同一筆(列號變了);編輯中 / 沒在編輯,那一筆在別頁 → 停在表格
   {

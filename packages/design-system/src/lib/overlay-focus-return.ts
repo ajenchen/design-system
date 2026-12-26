@@ -330,6 +330,12 @@ export function claimLanding(container: Element, resolve: () => HTMLElement | nu
   landingClaims.set(container, resolve)
 }
 
+/** @internal 這個容器登記的落點現在是哪一顆(容器自己已經換掉也問得到);沒登記、或那一顆接不住 → null。 */
+export function claimedLanding(container: Element): HTMLElement | null {
+  const claimed = landingClaims.get(container)?.()
+  return claimed && canTakeFocus(claimed) ? claimed : null
+}
+
 /**
  * 開啟者不見了、或停用了(從對話框裡按「確定」清空,「清空」自己停用)→ 它原來位置的下一站(同按 `Tab`),沒有才上一站(同「鍵盤移除接力」的順序);
  * 規則住 keyboard-model-canonical.md「關了之後焦點去哪」。不見了的,原來的位置 = 打開那一刻排在它(或跟它一起不見的那一整塊)前面的那一個後面:
@@ -346,8 +352,8 @@ export function claimLanding(container: Element, resolve: () => HTMLElement | nu
 function landingNear(opener: HTMLElement, asked: ReadonlySet<Element> = new Set()): HTMLElement | null {
   const place = openerPlaces.get(opener) ?? []
   for (const { el } of place) {
-    const claimed = landingClaims.get(el)?.()
-    if (claimed && canTakeFocus(claimed)) return claimed
+    const claimed = claimedLanding(el)
+    if (claimed) return claimed
   }
   const gone = opener.isConnected ? [] : place.slice(0, place.findIndex(({ el }) => el.isConnected))
   for (const { el } of gone) {
