@@ -3420,12 +3420,12 @@ function withoutLeadingNeutralStatements(text) {
 // BL-764 / BL-796(2026-12-22):同一條指令裡先給字面值、後面再用的變數(`SC=/tmp/…; cd "$SC" && cat > apps/x.tsx`、
 // `D=/tmp/x.diff; git apply "$D"`)原本當成「沒展開的字」:cd 不算數 → 後面的相對路徑照 session 專案解析而誤擋;補丁檔讀不到 →
 // 退回整批寫入。這裡把那個值代回去再判。只代「判得準」的:整段就是一個 `名稱=值`(前面可有 export)、在最外層(不在 if / 迴圈 /
-// 函式 / 子 shell / 管線裡,前一個分隔是 `;` 或換行)、值沒有展開而且只有一般路徑字元、整條指令只指派這一次、名稱沒被
+// 函式 / 子 shell / 管線裡,前一個分隔是 `;`、換行或背景 `&`)、值沒有展開而且只有一般路徑字元、整條指令只指派這一次、名稱沒被
 // read / for / printf -v / unset 這類動到、整條沒有 eval / source。只代到它後面的段;單引號裡的不代。其餘照舊當沒展開的字。
 const SHELL_OPENING_STATEMENT = /^(?:(?:if|for|while|until|case|select|function)\b|[({]|[A-Za-z_][\w-]*\s*\(\s*\))/u
 const SHELL_CLOSING_STATEMENT = /^(?:fi|done|esac)\b|^[)}]|[)}]\s*$/u
 function inlineLiteralAssignments(text) {
-  if (!/(?:^|[\n;])\s*(?:export\s+)?[A-Za-z_]\w*=/u.test(text) || /(?:^|[\s;|&(])(?:eval|source|\.)\s/u.test(text)) return text
+  if (!/(?:^|[\n;&])\s*(?:export\s+)?[A-Za-z_]\w*=/u.test(text) || /(?:^|[\s;|&(])(?:eval|source|\.)\s/u.test(text)) return text
   const split = splitShellSegments(text)
   if (!split) return text
   const joined = split.segments.map((segment, index) => segment + (split.separators[index] ?? '')).join('')
@@ -3459,7 +3459,7 @@ function inlineLiteralAssignments(text) {
     const statement = segment.trim()
     if (SHELL_OPENING_STATEMENT.test(statement)) depth += 1
     const before = index ? split.separators[index - 1] : '\n'
-    const assignment = depth === 0 && (before === ';' || before === '\n') && !['|', '&'].includes(split.separators[index])
+    const assignment = depth === 0 && [';', '\n', '&'].includes(before) && !['|', '&'].includes(split.separators[index])
       ? /^(?:export\s+)?([A-Za-z_]\w*)=/u.exec(statement) : null
     if (assignment) {
       const [prefix, name] = assignment
