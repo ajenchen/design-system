@@ -5068,17 +5068,20 @@ for (const [storyName, label, steps] of [
   //       「原本 `ro.observe(el)` …」的**註解**騙走錨點,三條斷言一起假紅。
   // 現行:**先剝註解、再找錨點**,而且找不到錨點就當場 FAIL(fail closed)。
   const code = codeLines(src)
-  const roIdx = code.indexOf('ro.observe')
-  record('I27a', '找得到 ResizeObserver 的 observe 呼叫(找不到 = 這條閘根本沒驗到東西)',
-    roIdx >= 0, roIdx < 0 ? 'person-display.tsx 內找不到 ro.observe' : 'ok')
-  const winStart = roIdx < 0 ? 0 : Math.max(0, code.lastIndexOf('React.useLayoutEffect', roIdx))
-  const roBlock = roIdx < 0 ? '' : code.slice(winStart, Math.min(code.length, roIdx + 400))
-  // 斷言改成**與寫法無關**:守的是「不得量自己」這個不變條件,不是某一版的變數名。
-  // (2026-09-07:B1 把量測改成「容器寬 − 外框開銷」之後,原本寫死 `ro.observe(box)`
-  //  的斷言就假紅了 —— 閘綁死實作寫法,實作一改進就擋路。)
-  const observed = roBlock.match(/ro\.observe\(([^)]*)\)/)?.[1]?.trim() ?? ''
+  // 2026-12-26 起觀察交給共用的 `watchStackRoom(看誰, 重算)`(avatar-stack-overflow.ts):看它的第一個參數。守的是「不得量自己」,
+  // 所以頭像串自己不論寫成 `el` 還是 `containerRef.current` 都算;那一支真的有觀察第一個參數,也一起看
+  const roomOf = (text) => text.match(/\bwatchStackRoom\(\s*([^,()]+?)\s*,/)?.[1] ?? ''
+  const watchesSelf = (text) => /^(el|containerRef\.current)!?$/.test(roomOf(text))
+  const roomSrc = codeLines(readFileSync(join(ROOT, 'packages/design-system/src/components/PeoplePicker/avatar-stack-overflow.ts'), 'utf8'))
+  const observesRoom = /export function watchStackRoom\((\w+): HTMLElement[\s\S]{0,400}?for \(const el of \[\1,[^\n]*ro\.observe\(el\)/.test(roomSrc)
+  record('I27a', '找得到 ResizeObserver 觀察的對象(找不到 = 這條閘根本沒驗到東西)',
+    roomOf(code) !== '' && observesRoom, roomOf(code) === '' ? 'person-display.tsx 內找不到 watchStackRoom(…, …)' : observesRoom ? 'ok' : 'avatar-stack-overflow.ts 的 watchStackRoom 沒有觀察第一個參數')
   record('I27a', '顯示路徑的 ResizeObserver 不得觀察頭像串自己(那會形成單向棘輪)',
-    observed !== '' && observed !== 'el', `ro.observe(${observed || '找不到'})`)
+    roomOf(code) !== '' && !watchesSelf(code), `watchStackRoom(${roomOf(code) || '找不到'}, …)`)
+  for (const self of ['el', 'containerRef.current']) {
+    const broken = code.replace(/\bwatchStackRoom\(\s*box\s*,/, `watchStackRoom(${self},`)
+    record('I27a', `對照組|改成觀察頭像串自己(${self})必須判錯`, broken !== code && watchesSelf(broken), broken === code ? '改壞的替換沒有命中(對照組空轉)' : `watchStackRoom(${roomOf(broken)}, …)`)
+  }
   record('I27a', 'availablePx 不得取自頭像串自己的寬度',
     /availablePx\b/.test(code) && !/availablePx[\s:=]+el\.clientWidth/.test(code),
     /availablePx[\s:=]+el\.clientWidth/.test(code) ? '仍在量自己(棘輪未拆)' : 'ok')
