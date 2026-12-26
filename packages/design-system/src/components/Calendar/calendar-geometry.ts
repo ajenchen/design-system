@@ -93,6 +93,8 @@ export const CALENDAR_TITLE_ONLY_COLUMN_MAX_PX = 134
 const TITLE_ONLY_TIME_TEXT = '上午10:00' // i18n-dev-only: 只拿去量寬度當基準,不會畫出來也不會念出來
 /** 它的寬(上方 68 − 間隔 4)。沒有中文字型的機器會把「上午」畫得更窄,那時照這個數字比 */
 const TITLE_ONLY_TIME_PX = 64
+/** 標題的刪節號留的寬(上方的 14) */
+const TITLE_ONLY_ELLIPSIS_PX = 14
 
 /**
  * 這一段寫不寫開始時間(calendar.spec.md「窄寬度」先留標題):月格與週 / 日的全天列同一支。`columnWidthPx` = 欄寬、`columns` = 橫跨幾欄;
@@ -155,10 +157,14 @@ export function calendarWidestTimePx(font: string | null, formatter: Intl.DateTi
 /**
  * 這個語言、這個時制只留標題的門檻(calendar.spec.md「窄寬度」):時間字比「上午10:00」寬多少,134 就加多少(BL-1061;修前每種語言都是 134,
  * 韓文、馬來文、墨西哥西文在 135 到 138 之間標題只剩一個字)。只加不減:時間字比較短的(24 小時制、英文)維持 134。
+ * 134 是照一般系統字型推的;使用者那台的字型把「上午10:00」或刪節號畫得更寬(例:只有 DejaVu Sans 的 Linux 多 5px),每種語言一樣再加那麼多。
+ * 差不到半個 px 不算:瀏覽器排字本來就差這麼多。
  */
 export function calendarTitleOnlyMaxPx(font: string | null, time: Intl.DateTimeFormat): number {
   const extra = calendarWidestTimePx(font, time) - Math.max(TITLE_ONLY_TIME_PX, widestDigitRuler(font)(TITLE_ONLY_TIME_TEXT))
-  return CALENDAR_TITLE_ONLY_COLUMN_MAX_PX + Math.max(0, Math.ceil(extra))
+  const text = calendarTextRuler(font)
+  const widerFont = text(TITLE_ONLY_TIME_TEXT) + text('…') - TITLE_ONLY_TIME_PX - TITLE_ONLY_ELLIPSIS_PX
+  return CALENDAR_TITLE_ONLY_COLUMN_MAX_PX + Math.max(0, Math.ceil(extra)) + Math.max(0, Math.ceil(widerFont - 0.5))
 }
 
 /**

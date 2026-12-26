@@ -421,6 +421,14 @@ const TITLE_SWEEP = async ({ cols, titles }) => {
   }
   return out
 }
+/** 這台的字型比門檻假設的寬多少(px):「上午10:00」+ 刪節號比 78 多出來的,差不到半個 px 不算(calendar.spec.md「窄寬度」字型比較寬時)。一般系統字型 = 0,門檻就是 134;在頁面裡跑 */
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「「上午10:00」加刪節號比上面算的 78 寬多少,每種語言的門檻就再加多少」
+const STANDARD_TIME_TEXT_PX = 78
+const FONT_EXTRA = (standard) => {
+  const at = getComputedStyle(document.querySelector('[role="grid"] [role="gridcell"]')), c = document.createElement('canvas').getContext('2d')
+  c.font = `${at.fontStyle} ${at.fontWeight} ${at.fontSize} ${at.fontFamily}`
+  return Math.max(0, Math.ceil(c.measureText('上午10:00').width + c.measureText('…').width - standard - 0.5))
+}
 /** NT6 / NT7 量的語言與時制(網址 args 的 language、hours)。長 = 時間字比「上午10:00」長 */
 const TIME_LANGS = { long: [['ko-KR', 'auto'], ['ms-MY', 'auto'], ['es-MX', 'auto'], ['th-TH', '12'], ['fr-CA', '12']], short: [['zh-TW', 'auto'], ['en-US', 'auto'], ['ja-JP', 'auto'], ['de-DE', 'auto'], ['ko-KR', '24'], ['th-TH', '24']] }
 /** NT6 / NT7 掃的欄寬:135 起逐格看到短的語言切換,往上到最長的語言(泰文 12 小時制)也寫得下 */
@@ -3047,11 +3055,12 @@ const BLOCKS = {
     const sweep = await page.evaluate(TITLE_SWEEP, { cols: TITLE_SWEEP_COLS, titles: { one: '上線前審查', long: '資料搬移' } })
     const off = sweep.filter((w) => Math.abs(w.col - w.target) > 0.5), lost = sweep.filter((w) => !w.one || !w.long)
     if (off.length || lost.length || !long0) { instrumentFails.push({ cell: 'NT2', detail: `前提沒成立:欄寬沒照設定 ${off.map((w) => `${w.target}→${w.col}`).join('、') || '0 個'}、找不到事件的寬度 ${lost.map((w) => w.target).join('、') || '0 個'}、最窄時找到「資料搬移」長條 ${Boolean(long0)}` }); return }
-    const wrong = sweep.filter((w) => (w.one.time !== null) !== (w.col > TITLE_ONLY_MAX) || (w.one.time !== null && w.one.time !== '下午2:00'))
+    const titleOnlyMax = TITLE_ONLY_MAX + await page.evaluate(FONT_EXTRA, STANDARD_TIME_TEXT_PX)
+    const wrong = sweep.filter((w) => (w.one.time !== null) !== (w.col > titleOnlyMax) || (w.one.time !== null && w.one.time !== '下午2:00'))
     const squeezed = sweep.filter((w) => w.one.time !== null && w.one.chars < TITLE_MIN_CHARS)
     check('NT2', wrong.length === 0 && squeezed.length === 0,
       `掃 ${sweep.length} 個欄寬(${TITLE_SWEEP_COLS[0]}–${TITLE_SWEEP_COLS.at(-1)}):「上線前審查」時間有無不符 ${wrong.map((w) => `${w.target}(${w.one.time ?? '無'})`).join('、') || '0 個'}、`
-      + `寫了時間但標題不到 ${TITLE_MIN_CHARS} 個字 ${squeezed.map((w) => `${w.target}(${w.one.chars} 字)`).join('、') || '0 個'}(規格:一段的寬 ≤ ${TITLE_ONLY_MAX} 只留標題、${TITLE_ONLY_MAX + 1} 起寫開始時間)`)
+      + `寫了時間但標題不到 ${TITLE_MIN_CHARS} 個字 ${squeezed.map((w) => `${w.target}(${w.one.chars} 字)`).join('、') || '0 個'}(規格:一段的寬 ≤ ${titleOnlyMax} 只留標題、${titleOnlyMax + 1} 起寫開始時間${titleOnlyMax > TITLE_ONLY_MAX ? `;這台字型比標準寬 ${titleOnlyMax - TITLE_ONLY_MAX}px` : ''})`)
     const longWrong = sweep.filter((w) => w.long.time !== '上午9:00')
     check('NT3', long0.time === null && longWrong.length === 0,
       `「資料搬移」(滿 24 小時、橫跨三欄):欄寬 ${fmtPx(c0)} 時間 ${long0.time?.text ?? '無'}、欄寬 ${TITLE_SWEEP_COLS[0]} 起沒寫時間的寬度 ${longWrong.map((w) => `${w.target}(${w.long.time ?? '無'})`).join('、') || '0 個'}(規格:跨日長條看自己那一段的寬;欄寬 ≤ ${NARROW_MAX} 一律不寫)`)
@@ -3063,6 +3072,7 @@ const BLOCKS = {
       for (const [language, hours] of langs.filter(([l]) => !mutate?.langs || mutate.langs.includes(l))) {
         const what = `${language}${hours === 'auto' ? '' : ` ${hours} 小時制`}`
         if (!(await open(STORY.timeText, { label: `時間字長短 ${what}`, args: `language:${language};hours:${hours}`, mutate }))) return
+        const titleOnlyMax = TITLE_ONLY_MAX + await page.evaluate(FONT_EXTRA, STANDARD_TIME_TEXT_PX)
         const sweep = await page.evaluate(TITLE_SWEEP, { cols: TIME_LANG_COLS, titles: { one: '設計討論會議', long: '上線前審查會議' } })
         if (sweep.some((w) => Math.abs(w.col - w.target) > 0.5 || !w.one || !w.long)) { instrumentFails.push({ cell, detail: `${what}:欄寬沒照設定,或找不到兩筆事件` }); continue }
         for (const [title, key] of [['設計討論會議', 'one'], ['上線前審查會議', 'long']]) {
@@ -3070,7 +3080,7 @@ const BLOCKS = {
           seen.push(`${what} ${first ? `${first.target} 起「${first[key].time}」` : '都沒寫'}`)
           if (!first) { bad.push(`${what}「${title}」寬到 ${TIME_LANG_COLS.at(-1)} 還沒寫時間`); continue }
           if (shown.length !== sweep.filter((w) => w.target >= first.target).length) bad.push(`${what}「${title}」時間忽有忽無`)
-          if (cell === 'NT7' ? first.target !== TITLE_ONLY_MAX + 1 : first.target <= TITLE_ONLY_MAX) bad.push(`${what}「${title}」${first.target} 就開始寫`)
+          if (cell === 'NT7' ? first.target !== TIME_LANG_COLS.find((c) => c > titleOnlyMax) : first.target <= titleOnlyMax) bad.push(`${what}「${title}」${first.target} 就開始寫`)
           for (const w of shown) if (w[key].chars < TITLE_MIN_CHARS) bad.push(`${what}「${title}」欄寬 ${w.target} 只看得到 ${w[key].chars} 個字`)
           if (cell === 'NT6' && first[key].chars > TITLE_MIN_CHARS + 1) bad.push(`${what}「${title}」${first.target} 才寫,標題早就看得到 ${first[key].chars} 個字`)
         }

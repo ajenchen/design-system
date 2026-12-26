@@ -5,7 +5,7 @@ import { addDays, format } from 'date-fns'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { CALENDAR_TITLE_ONLY_COLUMN_MAX_PX } from './calendar-geometry'
+import { calendarFontOf, calendarTitleOnlyMaxPx } from './calendar-geometry'
 import { CalendarPlus, ChevronDown, Download, Filter, Layers, ListTodo, Plus, Settings } from 'lucide-react'
 import {
   Calendar,
@@ -1877,10 +1877,10 @@ export const EnglishLabelsOverride: Story = {
     await waitFor(() => {
       const cell = canvasElement.querySelector('[role="gridcell"]')
       const width = cell && layoutBorderBox(cell).width
-      if (!width) throw new Error('日曆欄寬尚未就緒')
+      if (!cell || !width) throw new Error('日曆欄寬尚未就緒')
       const review = canvas.getByRole('button', { name: 'Design review, 10:00' })
       const time = review.querySelector('[data-calendar-time]')
-      return width <= CALENDAR_TITLE_ONLY_COLUMN_MAX_PX
+      return width <= calendarTitleOnlyMaxPx(calendarFontOf(cell), new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }))
         ? expect(time).not.toBeInTheDocument()
         : expect(time).toHaveTextContent(/^10:00$/)
     })
