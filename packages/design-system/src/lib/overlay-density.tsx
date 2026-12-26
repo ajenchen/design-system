@@ -28,6 +28,7 @@
 
 import * as React from "react"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { watchDensity } from "@/design-system/lib/watch-density"
 
 export type DensityTier = "md" | "lg"
 
@@ -38,9 +39,6 @@ export interface OverlayDensityAttrs {
 }
 
 type Axis = "data-ui-size" | "data-layout-space"
-
-/** 會改變「某一區密度」的三個屬性(讀的時候看、開著的期間盯的也是這三個)。 */
-export const DENSITY_ATTRIBUTES = ["data-density", "data-ui-size", "data-layout-space"] as const
 
 const tierOf = (v: string | null): DensityTier | undefined => (v === "md" || v === "lg" ? v : undefined)
 
@@ -182,10 +180,8 @@ export function useTriggerRegionDensity<T extends Element>(
     setMounted(node)
   }, [read]), forwardedRef)
   React.useEffect(() => {
-    if (!mounted || typeof MutationObserver === "undefined") return
-    const observer = new MutationObserver(read)
-    observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
-    return () => observer.disconnect()
+    if (!mounted) return
+    return watchDensity(read)
   }, [mounted, read])
   return { attrs, ref }
 }

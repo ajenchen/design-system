@@ -1,4 +1,4 @@
-import { DENSITY_ATTRIBUTES } from '@/design-system/lib/overlay-density'
+import { watchDensity } from '@/design-system/lib/watch-density'
 
 /**
  * @internal — 一排東西裡「有誰變寬變窄、增減、換順序、換間距」的共用監看(BL-1307、BL-1316)。
@@ -31,8 +31,8 @@ export function watchChildSizes(container: Element, onChange: () => void, others
 export function watchSpacing(els: Element[], onMaybe: (records?: MutationRecord[]) => void): () => void {
   const styles = new MutationObserver((records) => onMaybe(records))
   for (const el of els) styles.observe(el, { attributeFilter: ['class', 'style'], attributeOldValue: true })
-  styles.observe(document.documentElement, { subtree: true, attributeFilter: [...DENSITY_ATTRIBUTES], attributeOldValue: true })
+  const stopDensity = watchDensity(() => onMaybe())
   const onResize = () => onMaybe()
   window.addEventListener('resize', onResize)
-  return () => { styles.disconnect(); window.removeEventListener('resize', onResize) }
+  return () => { styles.disconnect(); stopDensity(); window.removeEventListener('resize', onResize) }
 }

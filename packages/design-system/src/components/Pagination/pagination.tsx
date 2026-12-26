@@ -95,6 +95,8 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const measure = React.useCallback(() => {
     if (!nav) return
     if (nav.children.length === 0) return
+    // 整塊藏著(例:切到別的分頁)時量到的全是 0:不量、留著原本的階,切回來第一格才不會用錯的階畫
+    if (nav.clientWidth === 0) return
     // 密度換了 = 每一階的寬都變了,記下的是舊密度的。清掉重量,不然換回較窄的密度時放不回來
     const layout = `${getComputedStyle(nav).columnGap}|${nav.querySelector('button')?.offsetHeight}`
     if (layout !== layoutRef.current) { layoutRef.current = layout; needRef.current = [] }
