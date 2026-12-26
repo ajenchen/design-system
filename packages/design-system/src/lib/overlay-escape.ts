@@ -293,6 +293,7 @@ export function withOverlayEscape<E extends KeyboardEvent>(
  *   2. 區裡開著 Tooltip → 交給 Radix 關 Tooltip(上面那條);
  *   3. 焦點所在控件宣告了自己還有一層(改過、還沒存的欄位)→ 先給控件;派送完沒有控件認領 → 照常關這一區(不困住使用者,同 `withOverlayEscape` 的重新派);
  *   4. 其餘 → 關這一區。
+ * 剛打開、焦點還沒進來就按:下一個工作焦點到了才關(BL-1396);底下另有對話框時由 `rejudgeLayersOnEscape` 先收下、焦點到了再派,對話框不關。
  * 不傳 = 並排(常駐 app UI):Esc 永遠不關這一區。
  */
 export function useEscapeRegion(
@@ -306,7 +307,12 @@ export function useEscapeRegion(
       if (event.key !== 'Escape') return
       const region = rootRef.current
       const active = document.activeElement
-      if (!region || !active || !region.contains(active)) return
+      if (!region || !active) return
+      if (!region.contains(active)) {
+        // 剛打開、焦點還在 body,下一個工作才進來:到了才算這一區的。不先收下這一下 —— 角落的導覽卡片不搶焦點,頁面照樣要收到使用者按的那一下
+        if (active === document.body) setTimeout(() => { if (!event.defaultPrevented && region.contains(document.activeElement)) closeRef.current?.() }, 0)
+        return
+      }
       if (document.querySelector('[role="tooltip"]')) return
       markEscapeHandled(event)
       const close = closeRef.current
