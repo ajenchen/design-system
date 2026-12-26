@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { maskComments } from '../../scripts/lib/source-comments.mjs'
 
 /** 整行的 `X.displayName = …`、`;(X as …).displayName = …`;`named()` 自己那一行(右邊是參數 `displayName`)不算 */
 const ASSIGNMENT = /^(\s*;?)((?:\w+|\(\w+ as [^\n]+?\))\.displayName = (?!displayName$)(.*))$/gm
@@ -10,7 +11,7 @@ const READ = /\?\.displayName\b|\.displayName\b(?! = )/
 
 /** 原始碼裡會讀 `displayName` 的檔提到的元件名:Field 用它認標籤與錯誤訊息、選單用它認哪些不是列。這些名字正式版也要留 */
 export function displayNamesReadAtRuntime(sources) {
-  const read = sources.map((code) => code.replace(/^\s*(\/\/|\/?\*).*$/gm, '')).filter((code) => READ.test(code.replace(/^.*\.displayName = .*$/gm, '')))
+  const read = sources.map((code) => maskComments(code)).filter((code) => READ.test(code.replace(/^.*\.displayName = .*$/gm, '')))
   return new Set(read.flatMap((code) => [...code.matchAll(/(['"])([A-Z]\w+)\1/g)].map(([, , name]) => name)))
 }
 
