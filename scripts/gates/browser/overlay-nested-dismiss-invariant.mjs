@@ -1659,7 +1659,10 @@ const pageSignals = new WeakMap()
 const listenNow = async (page) => {
   if (!pageSignals.has(page)) await page.exposeFunction('__now', () => pageSignals.get(page)())
   const seen = new Promise((done) => pageSignals.set(page, () => done(true)))
-  return async () => { if (!await Promise.race([seen, page.waitForTimeout(WAIT_CAP_MS)])) throw new InstrumentError('等不到要按下一鍵的時刻') }
+  return async () => {
+    const late = page.waitForTimeout(WAIT_CAP_MS) // 固定等待:只是上限,通知一到就往下走;等滿 = 儀器失效
+    if (!await Promise.race([seen, late])) throw new InstrumentError('等不到要按下一鍵的時刻')
+  }
 }
 const mustBeHeld = async (page, what) => { if (!await page.evaluate(() => window.__held)) throw new InstrumentError(`${what} Esc 沒有排在頁面忙的那一段裡`) }
 /** opens = 依序打開的每一步(按鈕名 = 聚焦它按 Enter;'→' = 開下一層子選單;'程式' = 計時器到了由程式打開,不是使用者按的),最後一步剛打開就按 presses 下 Esc;heard = 各層的 onEscapeKeyDown 依序該被叫到的(每一下剛好一次) */
