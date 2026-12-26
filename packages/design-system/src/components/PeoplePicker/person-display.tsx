@@ -16,6 +16,7 @@ import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
   stackObserveTarget,
+  claimStackWidth,
   type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
@@ -305,7 +306,7 @@ function MultiPersonDisplay({
     let lastAvailable = -1
     const calc = () => {
       // 版面還沒好(story 切換過渡、display:none、圖未載入)→ 0:不量外框開銷、不快取垃圾值,下次回呼再量
-      const availablePx = measureStackAvailablePx(box, chrome)
+      const availablePx = measureStackAvailablePx(box, chrome, AVATAR_STACK_AVATAR_PX[size])
       // (用 0 去算會鎖進收縮態且不再復原。)
       if (availablePx <= 0) { lastAvailable = -1; return }
       // 寬度沒變就不必再跑分配計算與 setState(觀察對象是儲存格父層,一次欄寬變動會同時
@@ -317,6 +318,7 @@ function MultiPersonDisplay({
         total: value.length,
         avatarPx: AVATAR_STACK_AVATAR_PX[size],
       })
+      claimStackWidth(box, chrome, { visible, total: value.length, avatarPx: AVATAR_STACK_AVATAR_PX[size] })
       const active = document.activeElement
       heldFocus.current = !el.contains(active) ? null : active?.matches('[data-overflow-indicator]') ? focusStopsOf(el).length - 1 : -1
       setMeasuredCount(visible)

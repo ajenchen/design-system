@@ -17,6 +17,8 @@ import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
   stackObserveTarget,
+  hugStackWrapperClass,
+  claimStackWidth,
   type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
@@ -310,7 +312,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // 這一格的內容寬扣掉它自己的 padding(單行 Tag 列帶焦點框留位內距,combobox.tsx `tagRowFocusRoomClass`)。
       // 欄位內搜尋框(`searchIn='trigger'`)的位先扣掉:頭像不擠到搜尋框身上,打的字看得見(與 Combobox 的 DOM 量測同一支量尺,
       // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變
-      const slotW = tagArea ? measureStackAvailablePx(tagArea, chrome) : (trigger?.clientWidth ?? 0)
+      const slotW = tagArea ? measureStackAvailablePx(tagArea, chrome, AVATAR_STACK_AVATAR_PX[size]) : (trigger?.clientWidth ?? 0)
       if (slotW <= 0) return
       // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小
       const mirror = findInlineSearchMirror(tagArea)
@@ -320,6 +322,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         total: selectedKeys.length,
         avatarPx: AVATAR_STACK_AVATAR_PX[size],
       })
+      if (tagArea) claimStackWidth(tagArea, chrome, { visible, total: selectedKeys.length, avatarPx: AVATAR_STACK_AVATAR_PX[size] })
       setStackVisibleCount(visible)
     }
     calc()
@@ -371,7 +374,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         // 2026-07-17 Dim 9 修:D-path view root 補 ref / aria-label / {...rest} 轉發(原只套 className,
         // 遺失 root props;對齊 readonly/disabled 分支與 spec root props 契約)。
         ref={ref}
-        className={cn(fieldWrapperStyles({ mode: 'view', variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
+        className={cn(fieldWrapperStyles({ mode: 'view', variant: resolvedVariant, width: fieldWidthVariant(width), size }), isMulti && hugStackWrapperClass(width, selectedKeys.length), className)}
         data-field-mode="view"
         aria-label={ariaLabel}
         {...rest}
@@ -399,7 +402,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       <div
         ref={ref}
         id={controlId}
-        className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
+        className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), isMulti && hugStackWrapperClass(width, selectedKeys.length), className)}
         data-field-mode={resolvedMode}
         aria-disabled={resolvedMode === 'disabled' ? true : undefined}
         // 外框自己不收焦點、裡面是頭像與人名:有名字時是帶名字的群組(同 RadioGroup 唯讀灰框),讀屏念「負責人 群組 王小明」。
@@ -617,7 +620,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // - table-cell + 有 tag → 不 inject:無框款內距 = --table-cell-px − --field-border-width,頭像在格子左緣往內 --table-cell-px = 表頭字
       //   (2026-11-25;之前內距 --table-cell-px、頭像在 13。people-picker.spec.md §E「Avatar 左 inset」那列;field-controls.spec.md「軸二 variant」)✓
       // - isEmpty → 不 inject,走 Combobox 預設文字 inset(`tagPadding[size]` 公式自然 vertical center)
-      className={cn(className, !isEmpty && surface === 'form' && '!px-[var(--field-px)]')}
+      className={cn(hugStackWrapperClass(width, selectedKeys.length), className, !isEmpty && surface === 'form' && '!px-[var(--field-px)]')}
       aria-label={ariaLabel}
       // 2026-05-15 Bug 1 fix(Claude+Codex Step 5 比稿 consensus,user verbatim「就 A」):per-length 動態
       // wrapper class — length=1 降階單人視覺需要 width constraint chain(`flex-1 min-w-0 overflow-hidden`),
