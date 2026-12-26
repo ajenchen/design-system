@@ -16,6 +16,7 @@
  *        標籤不被切:上面每一則範例的每一個欄位(單行只有一顆 / 多顆 / 換行 / 單選標籤,含 AgentPanel 附件列)在原寬、200、122px,
  *        原字與 24 個字的長字下,看得見的標籤右緣都不超出裝它的那一列、也不壓到同一列的圖示 —— 放不下由標籤自己縮、字省略。
  *        只有一顆也讓位(BL-931):欄位內搜尋、只留一顆標籤、欄寬 122px —— 沒打字時標籤在、插入點看得見;打一個字,字看得全;字刪光標籤回來。
+ *        一張表單很多個多選欄位掛上時一起量(2026-12-26):標籤在左、整組對齊的 `FieldGroup` 裡放 2 個與 20 個,瀏覽器排版的次數一樣多(原始碼打包,不看建置)。
  *   紅: 任一格畫面違反 → 點名 story / 格子 / 第幾格 / 看得見幾顆 / +N / 空位多寬 / 下一顆要多寬,exit 1。
  *        建置裡有單行 Tag 列、卻不在 `STORIES` 清單裡的 story → 紅(清單漏了;清單只是「這些一定要有 Tag 列」的釘子,不是取樣)。
  *        0fe34e2e(修前)實跑:DataTable「專案排程全功能整合」標籤格 RDM-101 / RDM-105 點進編輯 —— 一般時序先畫一格空白、再畫「+2」才變對;
@@ -28,6 +29,7 @@
  *        (3) 強制時序真的生效(被改走同一個工作的排程訊息 > 0),沒生效 = 儀器失效,不是綠。
  *        (5) 標籤改回不能縮(`flex-shrink: 0`,修前寫法)→ 只有一顆、換行、單選三種各自必紅(2026-12-23 修前 122px 時只有一顆的 18 顆切掉 15 顆)。
  *        (6) 搜尋框要的寬不算數(量尺藏掉)→ 只有一顆那一段必紅(39f4f5f28 修前實跑:122px 時輸入框寬 0,打什麼都看不到)。
+ *        (7) 欄位改回各量各的(`standsAlone` 只認表格)→ 排版次數跟著欄位數變多,必紅。
  *        story 沒渲染 / 等不到靜止 / 一格都沒取樣到 / 找不到要量的格子 / 清單裡的 story 沒有 Tag 列 / 掃描沒看到預期的三種狀態
  *        = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *
@@ -55,6 +57,7 @@ import { fileURLToPath } from 'node:url'
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import ts from 'typescript'
 import { closeBrowserBetweenRounds, launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { bundleDsHarness, compileDsCss, InstrumentError, mountHarness, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
@@ -307,7 +310,6 @@ const SAMPLER_SCRIPT = `(() => {
 // ═══════════════════════════════════════════════════════════════════════════
 // 量測
 // ═══════════════════════════════════════════════════════════════════════════
-class InstrumentError extends Error {}
 
 /** 讀一段觀測窗的取樣並判定;回傳 { frames, findings[], lists } */
 async function collect(page, { label, sinceFrame = 0, sinceRecord = 0, requireKeys = [] }) {
@@ -604,6 +606,44 @@ async function soleSearch(page) {
   return { empty, typed, cleared: await read() }
 }
 
+// ── 很多個多選欄位掛上時一起量 ──────────────────────────────────────────
+const BATCH_COUNTS = Object.freeze([2, 20])
+const BATCH_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from './components/Tooltip/tooltip'
+import { Field, FieldGroup, FieldLabel } from './components/Field/field'
+import { Combobox } from './components/Combobox/combobox'
+const OPTIONS = ['規劃中', '進行中', '待簽核'].map((label) => ({ value: label, label })), VALUE = OPTIONS.map((o) => o.value)
+const root = createRoot(document.getElementById('root'))
+window.__fields = (n) => flushSync(() => root.render(<TooltipProvider><p data-harness-ready>審核條件</p><FieldGroup orientation="horizontal" style={{ width: 480 }}>{Array.from({ length: n }, (_, i) => <Field key={i}><FieldLabel>{'第 ' + (i + 1) + ' 關狀態'}</FieldLabel><Combobox options={OPTIONS} value={VALUE} onChange={() => {}} /></Field>)}</FieldGroup></TooltipProvider>))
+window.__fields(0)`
+/** 掛上 n 個多選欄位,瀏覽器排版幾次 */
+async function batchLayouts(mutate) {
+  const [code, css] = await Promise.all([bundleDsHarness({ root: ROOT, harness: BATCH_HARNESS, harnessName: 'tag-rows-batch.tsx', mutate }), compileDsCss({ root: ROOT, extraSources: [BATCH_HARNESS] })])
+  const browser = await launchBrowser()
+  try {
+    const page = await browser.newPage()
+    await mountHarness(page, code, '[data-harness-ready]')
+    await page.addStyleTag({ content: css })
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Performance.enable')
+    const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value
+    const out = []
+    for (const n of BATCH_COUNTS) {
+      await page.evaluate(() => { window.__fields(0); document.body.getBoundingClientRect() })
+      const before = await layouts()
+      const lists = await page.evaluate((count) => { window.__fields(count); return document.querySelectorAll('[data-overflow-list]').length }, n)
+      if (lists !== n) throw new InstrumentError(`一起量:掛 ${n} 個多選欄位,只找到 ${lists} 條 Tag 列`)
+      out.push((await layouts()) - before)
+    }
+    return out
+  } finally {
+    await closeBrowserBetweenRounds(browser)
+  }
+}
+const batchProblem = ([few, many]) => (many > few ? `很多個多選欄位掛上:${BATCH_COUNTS[0]} 個排版 ${few} 次、${BATCH_COUNTS[1]} 個 ${many} 次(每個各逼瀏覽器排版一次,整組對齊時每次都重排整組)` : null)
+
 async function run({ build }) {
   requireStorybookBuild(build)
   const server = await startA11yStaticServer({ rootDirectory: build, defaultFile: 'iframe.html' })
@@ -674,6 +714,11 @@ async function run({ build }) {
         const bad = soleSearchProblems(m)
         findings.push(...bad.map((b) => `${label}(欄寬 ${SOLE_SEARCH.width}px):${b}`))
         lines.push(`  ${bad.length ? '✗' : '✓'} ${label}:欄寬 ${SOLE_SEARCH.width}px,沒打字標籤 ${m.empty.tags} 顆、輸入框露出 ${m.empty.shown}px;打「${SOLE_SEARCH.typed}」字寬 ${m.typed.need}px、露出 ${m.typed.shown}px、標籤 ${m.typed.tags} 顆 ${m.typed.plus}`)
+      }
+      if (order === 'normal') {
+        const counts = await batchLayouts(), problem = batchProblem(counts)
+        if (problem) findings.push(`[normal] ${problem}`)
+        lines.push(`  ${problem ? '✗' : '✓'} [normal] 多選欄位一起量:${BATCH_COUNTS.map((n, i) => `${n} 個排版 ${counts[i]} 次`).join('、')}`)
       }
       // 改容器寬的兩段:決定只由 ResizeObserver → flushSync 這條路做,與 React 排程訊息無關,所以只跑一般時序
       if (order !== 'normal') continue
@@ -837,6 +882,12 @@ async function selftest({ build }) {
       if (css && !problems.some((x) => x.startsWith('打了字'))) bad.push(`(6) 搜尋框要的寬不算數之後,只有一顆沒紅(${problems.join(' / ') || '0 筆'})`)
       else if (css) console.log(`(6) 搜尋框要的寬不算數 → 紅:${problems.find((x) => x.startsWith('打了字'))}`)
     }
+    // (7) 一起量的對照組:只認表格 → 欄位各量各的,次數跟著變多
+    {
+      const counts = await batchLayouts((path, src) => (path.endsWith('overflow-tag-list.tsx') ? replaceOnce(src, /return inTableCell\(list\) \|\| \(/, 'return inTableCell(list) || (false && ') : src))
+      if (!batchProblem(counts)) bad.push(`(7) 欄位改回各量各的之後沒紅(排版 ${counts.join('、')} 次)`)
+      else console.log(`(7) 欄位改回各量各的 → 紅:${BATCH_COUNTS.map((n, i) => `${n} 個排版 ${counts[i]} 次`).join('、')}`)
+    }
   } finally {
     await closeBrowserBetweenRounds(browser)
     await server.stop?.()
@@ -858,7 +909,7 @@ try {
   if (SELFTEST) {
     const bad = await selftest({ build })
     if (bad.length) { console.log(`\n✗ --selftest 失敗:\n  ${bad.join('\n  ')}`); process.exit(1) }
-    console.log('\n✓ --selftest:判定表全對、疊上修前畫面兩種時序都紅、強制時序有生效、標籤改回不能縮時三種列都紅、搜尋框要的寬不算數時只有一顆紅')
+    console.log('\n✓ --selftest:判定表全對、疊上修前畫面兩種時序都紅、強制時序有生效、標籤改回不能縮時三種列都紅、搜尋框要的寬不算數時只有一顆紅、多選欄位各量各的時紅')
   } else {
     const { findings, lines } = await run({ build })
     console.log(lines.join('\n'))
@@ -868,7 +919,7 @@ try {
       if (findings.length > 60) console.log(`  …另 ${findings.length - 60} 筆`)
       process.exit(1)
     }
-    console.log(`\n✓ ${ORDERS.join(' / ')} 時序、上界內全部 story(清單 ${STORIES.length} 則有 Tag 列)與兩段改寬的每一格畫面都沒有「還有空位卻顯示 +N」`)
+    console.log(`\n✓ ${ORDERS.join(' / ')} 時序、上界內全部 story(清單 ${STORIES.length} 則有 Tag 列)與兩段改寬的每一格畫面都沒有「還有空位卻顯示 +N」,很多個多選欄位掛上時一起量`)
   }
 } catch (error) {
   if (error instanceof InstrumentError) {

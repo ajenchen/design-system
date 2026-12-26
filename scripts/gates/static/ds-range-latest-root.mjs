@@ -111,6 +111,7 @@ export const RANGE_LATEST_LANE = [
 export const NOT_IN_LANE = {
   'ds-range-latest-root.mjs': '本檔(造樹與跑 lane 的工具,不是閘)',
   'test-audit-consumer-a11y.mjs': '借 ds-source-harness 把元件原始碼打包成靜態 HTML,對「已接受對比」清單的選擇器還對不對得到;看的是 DS 自己寫的標籤與 class,不經依賴的版本行為,也不認 --root',
+  'tag-overflow-room-invariant.mjs': '主段要 storybook 建置;原始碼段(2026-12-26)只數 DS 自己的 Tag 列掛上時逼瀏覽器排版幾次,不經任何依賴的版本相關行為,也不認 --root',
   'section-gap-invariant.mjs': '要 storybook 建置(讀 storybook-static/index.json 找範例),不是只讀原始碼就能量的閘',
   // 2026-12-08(0.1.0-beta.162 合回點 4):BL-351 新閘沒歸類 → CI 48010296584 verify-static「Focused governance and release SSOT checks」與 verify-browser-range-latest 同紅
   'data-table-invariants.mjs': '主段量 storybook-static(要先 build-storybook);只有 I37 填滿高度那幾列用 ds-source-harness 打包本 repo 的原始碼,不認 --root',

@@ -7,7 +7,7 @@
  * 規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`(逐格畫面、兩種時序)。
  */
 import * as React from 'react'
-import { dropHugRoom, takeHugRoom, watchBeside, watchTyped } from '@/design-system/lib/hug-room'
+import { canShare, dropHugRoom, takeHugRoom, watchBeside, watchTyped } from '@/design-system/lib/hug-room'
 import { flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { Tag } from '@/design-system/components/Tag/tag'
@@ -229,7 +229,7 @@ type TagRowFit = ReturnType<typeof startFit>
 /**
  * 決定幾列各看得見幾顆:每個步驟先替每一列做完,才進下一步 —— 讀與寫不交錯,強制版面的次數與列數無關。
  *
- * 一起量的前提是列與列互不影響,所以只有表格格子裡的列一起量(`inTableCell`)。格子裡又並排兩個依內容寬的欄位時前提不成立
+ * 一起量的前提是列與列互不影響,所以只有表格格子裡的列、與那一排只有自己的填滿寬欄位一起量(`standsAlone`)。格子裡又並排兩個依內容寬的欄位時前提不成立
  *(全部攤開時量到的寬,比旁邊收好之後窄,會明明有空位卻多收):收好後再看一次寬還成不成立(`holds`),有一列不成立就全部放回原樣、
  * 一個都不決定(`used` = null),由呼叫端照原本的時點與順序一列一列來(`fitTagRow`)。
  */
@@ -260,16 +260,26 @@ const pendingRows = new Map<string, TagRow>()
  */
 const inTableCell = (list: HTMLElement): boolean => list.closest('[data-column-id]') !== null
 
+/**
+ * 寬不隨自己與別列的內容變,可以跟別列一起量:表格的格子,或填滿寬、那一排只有自己的欄位(`Field` 裡的都是)。
+ * 一張表單幾十個多選欄位各量各的,每一個都逼瀏覽器重排;標籤在左、整組對齊時,一次要重排整組(2026-12-26)。
+ * 外層的寬其實隨內容變的(兩欄各依內容寬),由 `holds` 認出來、退回一列一列量。
+ */
+const standsAlone = (list: HTMLElement): boolean => {
+  const frame = ownFrameOf(list)
+  return inTableCell(list) || (!!frame && !frame.classList.contains('w-fit') && !canShare(frame))
+}
+
 /** 登記中可以跟自己一起量的每一列(連同自己);其餘的留給它自己的 layout effect */
 function takePendingRows(id: string, row: TagRow, list: HTMLElement): [TagRow, HTMLElement][] {
   const rows: [TagRow, HTMLElement][] = [[row, list]]
   pendingRows.delete(id)
-  if (pendingRows.size === 0 || !inTableCell(list)) return rows
+  if (pendingRows.size === 0 || !standsAlone(list)) return rows
   const root = list.getRootNode() as Document | ShadowRoot | Element
   for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-overflow-list]'))) {
     const key = el.dataset.overflowList ?? ''
     const pending = pendingRows.get(key)
-    if (!pending || !inTableCell(el)) continue
+    if (!pending || !standsAlone(el)) continue
     rows.push([pending, el])
     pendingRows.delete(key)
   }
@@ -367,7 +377,7 @@ const watchTagRow = (row: TagRow, list: HTMLElement): (() => void) =>
  * 所以填滿寬的儲存格掛載只跑一趟。2026-10-13 修前是「不分青紅皂白吞掉第一發」:第一發剛好是決定之後版面變了的那一發時(例如「+N」從 0 變 35px),
  * 該改正的機會就被吞掉 —— 判斷「這次量測可不可信」時也沒把「+N 的寬是猜的」算進去。
  *
- * **同一次畫面更新裡,表格格子裡的列一起量**(2026-12-23):一次掛上、換掉很多列(排序、篩選、換頁)或一次改很多列的寬(拖欄寬)時,
+ * **同一次畫面更新裡,表格格子裡的列、單獨一排的填滿寬欄位一起量**(2026-12-23;欄位 2026-12-26):一次掛上、換掉很多列(排序、篩選、換頁)或一次改很多列的寬(拖欄寬)時,
  * 先把每一列都攤開、再一次讀完、最後才一起收(`fitTagRows`)—— 強制版面的次數不隨列數變多。那之前是一列量完就寫、下一列一讀又重排一次。
  * 順序:要重量的列在 insertion effect 登記(這次畫面更新的所有 DOM 都換好之前,任何 layout effect 都還沒跑),
  * 第一個跑到 layout effect 的列替登記的每一列做完決定 —— 所以外層的 layout effect 看到的一樣是已經定案的樣子。
