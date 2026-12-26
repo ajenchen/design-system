@@ -49,8 +49,8 @@ import {
   getTabsInlineActionPaddingRight,
   mergeTabsInlineActionStyle,
   resolveTabsInlineActionPosition,
-  type TabsInlineActionClipRect,
 } from './tabs-inline-action-geometry'
+import { followTabsRow } from './tabs-inline-action-row'
 
 /**
  * Tabs — 基於 Radix Tabs，橋接設計系統 token
@@ -128,37 +128,6 @@ const TabsContext = React.createContext<TabsContextValue>({ size: 'md' })
 // aria-owns 不可行:axe required-children 計 DOM-owned 子代,不因 aria-owns 排除。
 // 代價(user 2026-07-18 接受):鍵盤 Tab 序 = 全部 tab 後才到 action(action 現為 overlay 內獨立 tab stop)。
 const TabsActionOverlayContext = React.createContext<HTMLDivElement | null>(null)
-
-const TABS_ACTION_CLIPPING_OVERFLOW = new Set(['auto', 'scroll', 'hidden', 'clip', 'overlay'])
-
-function getTabsActionClippingAncestors(triggerEl: HTMLElement): HTMLElement[] {
-  const ancestors: HTMLElement[] = []
-  let current = triggerEl.parentElement
-  while (current) {
-    const style = window.getComputedStyle(current)
-    if (
-      TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowX) ||
-      TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowY)
-    ) {
-      ancestors.push(current)
-    }
-    current = current.parentElement
-  }
-  return ancestors
-}
-
-function toTabsActionClipRect(element: HTMLElement): TabsInlineActionClipRect {
-  const rect = element.getBoundingClientRect()
-  const style = window.getComputedStyle(element)
-  return {
-    left: rect.left,
-    right: rect.right,
-    top: rect.top,
-    bottom: rect.bottom,
-    clipX: TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowX),
-    clipY: TABS_ACTION_CLIPPING_OVERFLOW.has(style.overflowY),
-  }
-}
 
 // ── Root ──
 // Wrap Radix Tabs 以支援 value/onValueChange 的 context pass-through
@@ -794,7 +763,7 @@ const TabsTriggerBase = React.forwardRef<
     const el = triggerElRef.current
     return el && registry ? registry.register(tabValue, { el, disabled, hadFocus: focusedBeforeDisable.current }) : undefined
   }, [registry, tabValue, disabled])
-  // 拖曳中分頁以 transform 移動(ResizeObserver / scroll 都量不到)→ 位移一變就重算 inlineAction 位置,action 跟著分頁走
+  // 拖曳中分頁以 transform 移動(整列的監看 tabs-inline-action-row.ts 量不到)→ 位移一變就重擺 inlineAction,action 跟著分頁走
   const sortableTransform = sortable?.style.transform
   const [actionPos, setActionPos] = React.useState<{ left: number; top: number; height: number } | null>(null)
 
@@ -823,34 +792,14 @@ const TabsTriggerBase = React.forwardRef<
   }, [actionWrapEl])
 
   React.useLayoutEffect(() => {
-    if (!hasAction || !overlayEl) return
-    const el = triggerElRef.current
-    if (!el) return
-    const clippingAncestors = getTabsActionClippingAncestors(el)
-    const compute = () => {
-      const t = triggerElRef.current?.getBoundingClientRect()
-      const o = overlayEl.getBoundingClientRect()
-      if (!t) return
-      setActionPos(resolveTabsInlineActionPosition({
-        trigger: t,
-        overlay: o,
-        clips: clippingAncestors.map(toTabsActionClipRect),
-        actionWidth: iconSize,
-        endInset: TABS_FOCUS_ROOM_PX,
-      }))
-    }
-    compute()
-    const ro = new ResizeObserver(compute)
-    ro.observe(el)
-    ro.observe(overlayEl)
-    for (const clippingAncestor of clippingAncestors) ro.observe(clippingAncestor)
-    window.addEventListener('resize', compute)
-    window.addEventListener('scroll', compute, true) // capture:含 scroll-mode 捲動容器內部捲動
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('resize', compute)
-      window.removeEventListener('scroll', compute, true)
-    }
+    const list = triggerElRef.current?.closest<HTMLElement>('[data-slot="tabs-list"]')
+    if (!hasAction || !overlayEl || !list) return
+    return followTabsRow(overlayEl, list, ({ overlay, clips }) => {
+      const trigger = triggerElRef.current?.getBoundingClientRect()
+      if (!trigger) return
+      const next = resolveTabsInlineActionPosition({ trigger, overlay, clips, actionWidth: iconSize, endInset: TABS_FOCUS_ROOM_PX })
+      setActionPos((prev) => (prev?.left === next?.left && prev?.top === next?.top && prev?.height === next?.height ? prev : next))
+    })
   }, [hasAction, iconSize, overlayEl, sortableTransform])
 
   const trigger = (

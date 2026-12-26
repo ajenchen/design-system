@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W2 「**捲動區撐到邊、兩端內距放進捲動內容**」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「menu 模式的捲動區左邊撐到容器邊」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「右邊撐到 ⌄ / 尾端插槽的左緣」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「分頁被推開就跟著走(別的分頁變寬、增減、換順序,或間距跟著密度換,BL-1307)」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)」
@@ -43,7 +44,7 @@
 //   A「灰線畫回遮罩內」—— 注入 CSS 把 [data-tabs-baseline] 藏起來、把灰線顏色還給捲動容器裡的 TabsList border
 //     (= 修法前的根因:線畫在帶 mask-image 的捲動容器裡)→ scroll / menu 兩則的 W1-連續都必須變紅(印出斷開範圍)。
 //   B「灰線蓋到選中底線上」—— 注入 CSS 把 [data-tabs-baseline] 的 z-index 拉高 → scroll / menu 兩則的 W1-選中底線都必須變紅。
-//   W3「清空 overlay」(見 W3 段)→ W3 兩條都必須變紅。
+//   W3「清空 overlay」(見 W3 段)→ W3-a / W3-b 都必須變紅;「觀察者收不到鄰居的變化」(BL-1307 修前)→ W3-跟著移動 每一條都必須變紅。
 //   W4 尾端插槽(2026-11-29;見 W4 段):E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報 各自必須變紅。
 //   D「內距搬回 tablist」(2026-11-29;見 W2-溢出 段)→ scroll / menu 兩則的 W2-溢出 都必須變紅。
 //   任一組沒有如期變紅 = 那一段的綠燈不算證據,exit 1。
@@ -805,6 +806,43 @@ if (!SELFTEST) {
       a.rightAligned != null && Math.abs(a.rightAligned) <= 1 && a.insideTab === true,
       `右緣差 ${fmt(a.rightAligned)}px / 垂直在內=${fmt(a.insideTab)}`)
   }
+
+  // W3-跟著移動(BL-1307):小鈕的位置是量出來的,分頁自己的尺寸沒變、只是被推開時也要重量。
+  // 修前只看自己的尺寸:前一個分頁的計數變長,小鈕留在舊位置、壓到字(差 15.7px)。
+  // 對照組(`--selftest`):這一次載入讓觀察者收不到鄰居、分頁列與密度的變化(= 修前)→ 每一條都必須紅。
+  const DEAF = 'tabs-row-deaf'
+  if (SELFTEST) await page.addInitScript((flag) => {
+    if (!location.search.includes(flag)) return
+    const inRow = (el) => el instanceof Element && (el.matches('[data-slot="tabs-list"]') || (el.matches('[role="tab"]') && !el.style.paddingRight))
+    const size = ResizeObserver.prototype.observe, tree = MutationObserver.prototype.observe
+    ResizeObserver.prototype.observe = function (el, options) { if (!inRow(el)) size.call(this, el, options) }
+    MutationObserver.prototype.observe = function (el, options) { if (!inRow(el) && !options.attributeFilter?.includes('data-layout-space')) tree.call(this, el, options) }
+  }, DEAF)
+  if (await loadStory(story.id, `${story.label} 跟著移動`, { query: SELFTEST ? `&${DEAF}` : '' })) {
+    const steps = await page.evaluate(async (sel) => {
+      const settle = () => new Promise((done) => { let n = 0; const tick = () => (++n > 10 ? done() : requestAnimationFrame(tick)); tick() })
+      const list = document.querySelector('[data-slot="tabs-list"]')
+      const host = [...list.children].find((t) => t.style.paddingRight)
+      const off = () => { const act = document.querySelector(`${sel} button`); return act ? host.getBoundingClientRect().right - parseFloat(getComputedStyle(host).paddingLeft) - act.getBoundingClientRect().right : null }
+      const out = []
+      const step = async (what, change) => {
+        const from = host.getBoundingClientRect(); change(); await settle(); const to = host.getBoundingClientRect()
+        out.push({ what, moved: to.left - from.left, grew: to.width - from.width, off: off() })
+      }
+      const text = document.createTreeWalker(list.children[1], NodeFilter.SHOW_TEXT)
+      while (text.nextNode() && !/^\d+$/.test(text.currentNode.data));
+      await step('前一個分頁的計數 12 → 1,248', () => { text.currentNode.data = '1,248' })
+      await step('前面多一個分頁', () => list.prepend(list.children[0].cloneNode(true)))
+      await step('換到最前面', () => list.prepend(host))
+      await step('換回最後面', () => list.append(host))
+      await step('只有分頁間距換成寬鬆', () => document.documentElement.setAttribute('data-layout-space', 'lg'))
+      return out
+    }, OVERLAY)
+    for (const m of steps) {
+      if (Math.abs(m.moved) < 2 || Math.abs(m.grew) > 0.5) instrumentFailures.push(`✗ W3-跟著移動 | ${m.what}:分頁移了 ${fmt(m.moved)}px、自己寬變了 ${fmt(m.grew)}px(要移動而且自己的寬不變才量得到)`)
+      record('W3-跟著移動', m.what, m.off != null && Math.abs(m.off) <= 1, `分頁移了 ${fmt(m.moved)}px,小鈕離該在的位置 ${fmt(m.off)}px`)
+    }
+  }
 }
 
 // ── W4:尾端插槽(endContent)與 ⌄ 同幾何、灰線延伸、overflowing 照實、[插槽][⌄](2026-11-29,0.1.0-beta.154)────────
@@ -1408,15 +1446,17 @@ if (SELFTEST) {
     const key = `W2-溢出 | ${story.label}${INSET_CONTROL.tag}`
     if (!failures.some((f) => f.startsWith(`✗ ${key}`))) missing.push(key)
   }
-  const w3 = failures.filter((f) => f.includes('W3-'))
+  const w3 = failures.filter((f) => /W3-[ab]/.test(f))
   if (w3.length < 2) missing.push(`W3-a / W3-b | 清空 overlay(只紅了 ${w3.length} 條)`)
+  const w3Move = passes.filter((p) => p.includes('W3-跟著移動'))
+  if (w3Move.length > 0 || !failures.some((f) => f.includes('W3-跟著移動'))) missing.push(`W3-跟著移動 | 觀察者收不到鄰居的變化(還綠 ${w3Move.length} 條:${w3Move.join(';')})`)
   missing.push(...w4ControlMisses)
   missing.push(...menuEdgeControlMisses)
   missing.push(...hControlMisses)
   missing.push(...xControlMisses)
   if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
   if (missing.length === 0) {
-    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
+    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;觀察者收不到鄰居的變化 → W3-跟著移動 每一條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
     process.exit(0)
   }
   console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)
