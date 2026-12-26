@@ -11,6 +11,7 @@
 //   Pagination 本體 = 完整功能 SSOT —— showTotal / 每頁筆數皆本元件 own,Table 轉發 config 消費)
 // 設計規則:./pagination.spec.md
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
@@ -129,7 +130,8 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   })
   React.useEffect(() => {
     if (!nav) return
-    const ro = new ResizeObserver(() => measure())
+    const ro = new ResizeObserver(() => flushSync(measure))
+    // flushSync:尺寸通知在繪製前送達,同一格就收好,不會先畫一格超出容器的(例:一開始藏著、第一次打開)
     ro.observe(nav)
     // 字型檔晚到:每一階記下的寬都是用備用字型量的,清掉重量。畫著的這一階寬沒變 = 字沒變,不動
     const stopFonts = onFontsLoaded(() => {
