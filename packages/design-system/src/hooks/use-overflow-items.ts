@@ -1134,12 +1134,13 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     let recheck = 0
     // 選單開著時收合,選單跟著變高變矮;看著選單外框的是 Floating UI,那一層比工具列淺 → 在尺寸通知裡收,瀏覽器那一輪送不完,會往頁面丟錯誤。
     // 所以選單開著時,每一格開頭先比一次、變了就收:尺寸通知在這之後才送,照樣同一格畫好(同 Floating UI autoUpdate 的 `animationFrame`)
+    // 只認「⋯」自己的選單:工具列裡一直展開著的開關(例:側欄開關)不會跟著收合變,不能讓它每一格白跑
     let ahead = 0
     let seen = ''
     const sizes = () => [axis.content(container), ...[...registeredElements(), ...watched.current.keys()].map(axis.box)].join()
     const whileOpen = () => {
       cancelAnimationFrame(ahead)
-      if (!container.querySelector('[aria-expanded="true"]')) { seen = ''; return }
+      if (![...triggers.current.values()].some((el) => el.getAttribute('aria-expanded') === 'true')) { seen = ''; return }
       if (seen && seen !== sizes()) commit(decide(), true)
       seen = sizes()
       ahead = requestAnimationFrame(whileOpen)
