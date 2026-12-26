@@ -42,6 +42,7 @@
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, wideTestFont } from '../../lib/ds-source-harness.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -293,6 +294,9 @@ try {
   // P5 的量測定義本身:隔兩個影格再量一次,看階梯有沒有來回跳
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
   const second = await snap()
+  // 資訊文字、每頁筆數選單都是中文,字多寬決定降到哪一階(BL-276)。量完兩次才確認,不擋在 P5 的兩次量測之間
+  const font = await probeCjkFont(page)
+  if (!font.ok) throw new InstrumentError(describeCjkFont(font))
 
   record('P0', `找到 ${first.length} 個分頁列(story 應有 5 個)`, first.length >= 5, JSON.stringify(first.map((f) => f.container)))
 
