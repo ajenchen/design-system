@@ -554,6 +554,12 @@ const waitMenu = async (want) => {
   try { await pg.waitForFunction(([sel, w]) => !!document.querySelector(sel) === w, [OPEN_MENU, want], { timeout: 3000, polling: 'raf' }); return true } catch { return false }
 }
 const isOpen = () => pg.evaluate((sel) => !!document.querySelector(sel), OPEN_MENU)
+// 選單裡按 ↓ / End 後,等焦點真的落在那一項才按下一鍵:Radix 把移焦點排在下一個計時器(react-roving-focus),慢機器上緊接著按 Enter
+// 會按在原本那一項(減速 6 倍實測:要按「刪除」按到「開啟」)。等不到就照原樣往下按,由後面的判定紅。
+const pressToItem = async (key, index) => {
+  await pg.keyboard.press(key)
+  await pg.waitForFunction(([sel, i]) => { const items = [...document.querySelectorAll(`${sel} [role="menuitem"]`)]; return items.length > 0 && document.activeElement === items.at(i) }, [OPEN_MENU, index], { timeout: 3000, polling: 'raf' }).catch(() => {})
+}
 // 選單停穩:沒有在跑的動畫、而且位置連續 3 個影格不變(開啟動畫的 slide-in 在 data-state=open 出現後才建立,
 // 只看 getAnimations 會在動畫還沒開始的那一格就放行、量到位移中的 -8px —— 2026-12-02 實跑抓到;M32 等穩態)
 const settle = () => pg.evaluate(() => { window.__cmSettle = { k: "", n: 0 } }).then(() => pg.waitForFunction((sel) => {
@@ -644,7 +650,7 @@ try {
     await pg.keyboard.press('Enter')
     const opened = await waitMenu(true)
     await settle()
-    await pg.keyboard.press('ArrowDown')
+    await pressToItem('ArrowDown', 1)
     return opened
   }
   const menusMounted = () => pg.evaluate(() => document.querySelectorAll('[role="menu"]').length)
@@ -692,7 +698,7 @@ try {
     await pg.keyboard.press('Shift+F10')
     const opened = await waitMenu(true)
     await settle()
-    await pg.keyboard.press('ArrowDown')
+    await pressToItem('ArrowDown', 1)
     return opened
   }
   const anyToast = () => pg.waitForFunction(() => window.__cmToastNodes.size > 0, null, { timeout: 1500, polling: 'raf' }).then(() => true, () => false)
@@ -794,7 +800,7 @@ try {
   await pg.keyboard.press('Shift+F10')
   await waitMenu(true)
   await settle()
-  await pg.keyboard.press('End')
+  await pressToItem('End', -1)
   await pg.keyboard.press('Enter')
   await waitMenu(false)
   const NEXT = '客戶訪談逐字稿.docx 的更多動作'
@@ -814,7 +820,7 @@ try {
     }
     if (!(await waitMenu(true))) break
     await settle()
-    await pg.keyboard.press('End')
+    await pressToItem('End', -1)
     await pg.keyboard.press('Enter')
     await waitMenu(false)
     await pg.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 1500 }).catch(() => {})

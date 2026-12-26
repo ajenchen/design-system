@@ -566,16 +566,24 @@ async function checkPanelStart(origin) {
       const { width } = await page.locator('#storybook-panel-root').boundingBox()
       if (Math.abs(width - 400) > 2) throw new AddonStepError(`${name}，打開的面板應該寬 400 px，實得 ${width}`)
       if (await inspect.getAttribute('aria-checked') === 'true') {
-        // 分頁列兩端的箭頭晚一點才出現，會再擠掉一截。連續兩次量到同一個位置才算數。
-        const tab = await page.waitForFunction(() => {
+        // 分頁列放不下時，兩端的箭頭晚一點才出現，又擠掉一截，分頁再自己捲回來。中間那一下本來就會被切到，
+        // 所以等到箭頭在、位置停住、整個露出來；一直沒露出來才算沒過（2026-12-26 run 51872726511：慢機器量到中間那一下）。
+        const settled = await page.waitForFunction(() => {
           const el = [...document.querySelectorAll('[role="tab"]')].find((one) => one.textContent.trim() === 'DS Devmode')
+          if (!el) return false
+          const list = el.closest('[role="tablist"]'), room = list.parentElement
           const { x, y, width, height } = el.getBoundingClientRect(), spot = [x, y, width].join()
-          const still = window.tabSpot === spot
-          window.tabSpot = spot
+          const still = window.tabState?.spot === spot
           const cut = [1, width / 2, width - 1].filter((at) => !el.contains(document.elementFromPoint(x + at, y + height / 2))).length
-          return still && { selected: el.ariaSelected === 'true', cut }
-        }, null, { polling: 500, timeout: STEP_TIMEOUT_MS }).then((handle) => handle.jsonValue())
-        if (!tab.selected || tab.cut) throw new AddonStepError(`${name}，DS Devmode 分頁${tab.selected ? '沒有整個露出來' : '沒有被選中'}`)
+          const arrows = list.scrollWidth <= room.clientWidth || !!room.parentElement.querySelector('[aria-label^="Scroll "]')
+          window.tabState = { spot, selected: el.ariaSelected === 'true', cut, arrows }
+          return still && arrows && window.tabState.selected && !cut
+        }, null, { polling: 500, timeout: STEP_TIMEOUT_MS }).then(() => true, () => false)
+        if (!settled) {
+          const tab = await page.evaluate(() => window.tabState)
+          if (!tab?.arrows) throw new InstrumentStepError(tab ? `${name}，分頁列放不下，兩端的箭頭卻一直沒有出現` : `${name}，找不到 DS Devmode 分頁`)
+          throw new AddonStepError(`${name}，DS Devmode 分頁${!tab.selected ? '沒有被選中' : tab.cut ? '沒有整個露出來' : '的位置一直停不下來'}`)
+        }
       }
       if (story !== NAMED_STORY) continue
       await nextStory()
