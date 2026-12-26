@@ -26,6 +26,8 @@
  *            D-narrow-inside = 面板離視窗四邊 ≥ 8,月曆、每一欄時間、「確定」左右都在面板裡(修前右緣 494、「確定」按不到);
  *            D-narrow-reachable = 打開停在最上面看得到月曆,點一個時面板不跳(只捲時間那一欄,不得連外層一起捲),捲到底每一欄時間都看得到、「確定」不用捲就在畫面裡。
  *            對照列 C-wide-side-by-side:1280 寬時間欄照樣在月曆右邊、上下同高(一般寬度不變)。
+ *         S  左右側的浮層捲到一半、視窗改大小(2026-12-26,BL-1339):S-scrolled-stays = 右側放得下 → 捲動位置不變(用不到不設上限時的高,不量);
+ *            S-scrolled-stays-narrow = 左右都放不下、改開在上下側 → 捲動位置不變。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
  *         T  Tooltip 觸發點轉接收斂(2026-12-13 BL-481 第二輪規格核對必修 1、2):tooltip.tsx 的觸發點把 Radix 給的 props 轉接到自己畫的那一層,
  *            轉接必須收斂 —— 同一組 props 不得一直觸發重繪(否則 React「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失)。
@@ -135,6 +137,29 @@ const SIDE_IDS = SIDE_FAMILIES.flatMap((f) => [`V-${f}`, `P-${f}`])
 const F_END_IDS = FIELD_ROWS.filter((r) => r.want === 'end').map((r) => r.id)
 
 const MUTANTS = [
+  {
+    id: 'height-always-measured',
+    what: '修前(BL-1339):每次重判都暫時拿掉高度上限量一次,量完不把捲動位置放回去',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-scrolled-stays', 'S-scrolled-stays-narrow'],
+    apply: (src) => replaceOnce(
+      replaceOnce(src, /get height\(\) \{ return \(height \?\?= naturalHeightOf\(node\)\) \}/, 'height: naturalHeightOf(node)'),
+      /\n {2}for \(const \[el, left, top\] of read\) .*/, ''),
+  },
+  {
+    id: 'height-loses-scroll',
+    what: '左右都放不下、非量不可時,量完不把捲動位置放回去',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-scrolled-stays-narrow'],
+    apply: (src) => replaceOnce(src, /\n {2}for \(const \[el, left, top\] of read\) .*/, ''),
+  },
+  {
+    id: 'height-restores-smooth',
+    what: '量完用一般的寫法放回捲動位置:捲動區寫了 scroll-behavior: smooth 時變成一段動畫',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-scrolled-stays-narrow'],
+    apply: (src) => replaceOnce(src, /, behavior: "instant" \}/, ' }'),
+  },
   {
     id: 'field-align-off',
     what: '欄位類選單不判 align(PopoverContent 不讀 FieldMenuAlignScope)= 修前:一律左緣對齊',
@@ -346,7 +371,7 @@ const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
@@ -502,6 +527,12 @@ function Scene() {
     <Popover open>
       <PopoverTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: 200, top: 200, width: 80, height: 32 }}>開</button></PopoverTrigger>
       <PopoverContent side="right" width={300} data-probe="content" onOpenAutoFocus={(e) => e.preventDefault()}>{rows(3)}</PopoverContent>
+    </Popover>
+  )
+  if (s.kind === 'scrolled') return (
+    <Popover open>
+      <PopoverTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: s.left, top: 200, width: 40, height: 32 }}>開</button></PopoverTrigger>
+      <PopoverContent side="right" width={300} data-probe="content" onOpenAutoFocus={(e) => e.preventDefault()}><PopoverBody>{rows(60)}</PopoverBody></PopoverContent>
     </Popover>
   )
   return null
@@ -1261,6 +1292,34 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     const m = await page.evaluate(() => ({ c: document.querySelector('[data-probe="content"]').getBoundingClientRect().toJSON(), a: document.querySelector('[data-anchor]').getBoundingClientRect().toJSON(), fallback: document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') }))
     const c = rect(m.c), a = rect(m.a)
     check('C-popover-fits', 'control', '首選側放得下 → 照 Radix:開在右側、左緣 = 錨點右緣 + 8,沒有 data-side-fallback', Math.abs(c.l - (a.r + GAP)) <= TOL && m.fallback == null, { content: c, anchor: a, fallback: m.fallback })
+  }
+
+  // ── S:左右側的浮層捲到一半,視窗改大小 → 留在原本讀到的地方(BL-1339)──
+  for (const [id, width, left, title] of [
+    ['S-scrolled-stays', 1280, 200, '右側放得下的浮層捲到一半、視窗變矮再變高 → 捲動位置不變,中途也沒捲過(修前彈回最上面)'],
+    ['S-scrolled-stays-narrow', SMALL.width, 180, '左右都放不下、改開在上下側的浮層:同上,捲動位置不變(要量不設上限時的高,量完放回)'],
+  ]) {
+    await scene({ kind: 'scrolled', left }, { width, height: 420 })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    await settle('[data-probe="content"]')
+    const start = await page.evaluate(() => {
+      const area = document.querySelector('[data-probe="content"] [data-slot="surface-body"]')
+      area.scrollTop = 90
+      area.style.scrollBehavior = 'smooth' // 產品寫了平滑捲動:放回去也不能變成一段動畫
+      window.__moved = 0
+      requestAnimationFrame(() => requestAnimationFrame(() => area.addEventListener('scroll', () => { window.__moved += 1 })))
+      return area.scrollTop
+    })
+    if (start !== 90) throw new InstrumentError(`${id}:內文捲不到 90(${start})—— 情境沒造出來`)
+    await settle('[data-probe="content"]')
+    const at = []
+    for (const height of [360, 460]) {
+      await page.setViewportSize({ width, height })
+      await settle('[data-probe="content"]')
+      at.push(await page.evaluate(() => document.querySelector('[data-probe="content"] [data-slot="surface-body"]').scrollTop))
+    }
+    const m = await page.evaluate(() => ({ moved: window.__moved, fallback: document.querySelector('[data-probe="content"]').getAttribute('data-side-fallback') }))
+    check(id, 'contract', title, at.every((top) => top === 90) && m.moved === 0, { at, ...m }) // 有沒有改開到上下側由別的列判
   }
   return checks
 }

@@ -44,12 +44,20 @@ export function viewportOf(node: Element): OverlaySize {
   return { width: root.clientWidth, height: root.clientHeight }
 }
 
-/** 不設高度上限時的高(同一個工作階段內暫時拿掉 max-height 量完放回,畫面不會畫出中間狀態;不改 React 管的值) */
+/**
+ * 不設高度上限時的高(同一個工作階段內暫時拿掉 max-height 量完放回,畫面不會畫出中間狀態;不改 React 管的值)。
+ * 拿掉的那一刻裡面的捲動區變高、瀏覽器把捲動位置夾回 0 —— 所以**要用到才量**(下方 `evaluate`:左右有一側放得下就用不到),
+ * 真的量了就把每個捲過的地方放回去(BL-1339)。被壓住時的自然高沒有唯讀的量法:React Aria 也是先改上限再量、量完補捲動
+ *(https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/overlays/useOverlayPosition.ts 「scroll anchor」);
+ * Floating UI 與 Radix 只讀壓過的高,判不出「放不下」。
+ */
 export function naturalHeightOf(node: HTMLElement): number {
+  const read = [node, ...node.querySelectorAll("*")].filter((el) => el.scrollTop).map((el) => [el, el.scrollLeft, el.scrollTop] as const)
   const previous = node.style.maxHeight
   node.style.maxHeight = "none"
   const height = node.offsetHeight
   node.style.maxHeight = previous
+  for (const [el, left, top] of read) el.scrollTo({ left, top, behavior: "instant" }) // instant:捲動區寫了 scroll-behavior: smooth 時也不變成一段動畫
   return height
 }
 
@@ -87,17 +95,17 @@ interface Options {
 const samePlacement = (a: ResolvedOverlayPlacement | null, b: ResolvedOverlayPlacement | null) =>
   a === b || (!!a && !!b && a.side === b.side && a.align === b.align && a.sideOffset === b.sideOffset && a.alignOffset === b.alignOffset && a.fallbackSide === b.fallbackSide)
 
-/** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣 */
-export function resolvePlacement(o: Options, reference: OverlayReference, size: { width: number; naturalHeight: number }, viewport: OverlaySize): ResolvedOverlayPlacement | null {
+/** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣。`size.height` = 不設高度上限時的高,左右兩側都放不下才讀 */
+export function resolvePlacement(o: Options, reference: OverlayReference, size: OverlaySize, viewport: OverlaySize): ResolvedOverlayPlacement | null {
   const container = placementContainerOf(reference.element, viewport)
   const align = o.fieldAlign ? fieldMenuAlign(reference.rect, size.width, container) : o.align
   const padding = typeof o.collisionPadding === "number" ? o.collisionPadding : OVERLAY_COLLISION_PADDING
   const sideAllowed = (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number" && (o.side === "left" || o.side === "right")
   const fallback = sideAllowed
-    ? sideFallbackPlacement({ anchor: reference.rect, size: { width: size.width, height: size.naturalHeight }, viewport, side: o.side, align, sideOffset: o.sideOffset, padding, container })
+    ? sideFallbackPlacement({ anchor: reference.rect, size, viewport, side: o.side, align, sideOffset: o.sideOffset, padding, container })
     : null
   if (fallback && o.lockedSide) {
-    const offsets = lockedSideOffsets({ placement: fallback, locked: o.lockedSide, anchor: reference.rect, size: { width: size.width, height: size.naturalHeight }, viewport, padding })
+    const offsets = lockedSideOffsets({ placement: fallback, locked: o.lockedSide, anchor: reference.rect, size, viewport, padding })
     return { side: o.side, align: o.align, ...offsets, fallbackSide: fallback.side }
   }
   if (fallback) return { ...fallback, fallbackSide: fallback.side }
@@ -120,8 +128,9 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options): { 
     const o = latest.current
     const reference = o.active && node?.isConnected ? o.reference(node) : null
     // 錨點沒有版面(量到 0×0)時不拿來做決定(overlay-geometry.ts OVERLAY_HIDE_WHEN_DETACHED)
+    let height: number | undefined
     const next = node && reference?.laidOut
-      ? resolvePlacement(o, reference, { width: node.offsetWidth, naturalHeight: naturalHeightOf(node) }, viewportOf(node))
+      ? resolvePlacement(o, reference, { width: node.offsetWidth, get height() { return (height ??= naturalHeightOf(node)) } }, viewportOf(node))
       : null
     setPlacement((prev) => (samePlacement(prev, next) ? prev : next))
   }, [])
