@@ -63812,6 +63812,174 @@
         "2026-12-25 核對截斷提示的修法時量到:交給 TruncatedText 的內容沒變、裡面的子元件自己換出連結,鍵盤停上去沒有提示;0.1.0-beta.167 也一樣。規格「A11y 預設」已寫明現在的範圍"
       ],
       "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1242",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "title": "電腦稍慢時連續快捲、中間小幅動滑鼠,表格列首的拖曳把手沒有立刻收起來",
+      "rootCause": "scroll-latch-subscribed-after-paint",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.168:這一版量得到、0.1.0-beta.167 量不到的退步(work-process「每一包」第 3 點)",
+      "suggestion": "「閂鎖訂閱」改用 useLayoutEffect:把手一畫出來就已經訂閱,捲動時收得到通知",
+      "evidence": [
+        "規格 data-table.spec.md「捲動即藏、真實移動才顯」寫任何捲動一發生就立即隱藏;把手剛出現的那一下做不到",
+        "根因:data-table.tsx「閂鎖訂閱」寫在 useEffect,畫面畫完才開始聽。「畫出來」與「開始聽」通常在同一個工作裡做完;React 的排程器做滿 5 毫秒會讓出去,兩件事就被拆開。捲動插進中間時沒有人叫把手收,它停在原處、離開自己那一列最遠 216px,到滑鼠下一次移動才收",
+        "為什麼 0.1.0-beta.167 沒有:同一段程式 0.1.0-beta.167 也是 useEffect,但舊版 Radix 掛上時多一次同步重畫,React 順手把 useEffect 一起跑完,空檔被蓋住。BL-911 把 Radix 升版(react-tooltip 1.4.4→1.5.1、react-popper 1.4.3→1.5.1、react-presence 1.1.13→1.1.15、react-id 1.1.6→1.1.7)後不再多畫,空檔才露出來。只換一個條件的對照(降速 6 倍):0.1.0-beta.167 的程式配新 Radix,捲動落進空檔 6 次、把手最長多留 1.9 秒;修前的程式配舊 Radix,0 次",
+        "量測(連續快捲中間小幅動滑鼠,每格 3 次):不降速,修前 0 次;降速 2 倍,修前 1 次,最遠 216px;降速 3 倍,0.1.0-beta.167 0 次、修前 2 次、修後 0 次;降速 6 倍,0 次、3 次、0 次。修後兩輪合計 12 次都是 0。一般操作(移到一列馬上捲)80 次,0.1.0-beta.167 與修前都是 0 次",
+        "防線:data-table-handle-clip-invariant.mjs 的 P6、P6b 固定讓排程器把「畫出來」與「開始聽」拆成兩個工作,不靠機器快慢;改回 useEffect 每次都紅。修前的建置紅、修後的建置兩次綠",
+        "同族掃描(兩個人分頭逐處看元件、lib、patterns、hooks 裡「畫面畫完才開始聽」的地方):因為升 Radix 才漏、使用者看得到的只有把手這一處。跟 Radix 無關、量得到永久漏掉的三處另開 BL-1247、BL-1248。data-table-interaction-layer.tsx 也是畫面畫完才開始聽捲動;它靠 ResizeObserver 一開始觀察就會叫一次,最多慢一格(修正那一筆提交說明寫的理由不準,以這裡為準)"
+      ]
+    },
+    {
+      "id": "BL-1243",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "捲動停下後馬上動滑鼠,表格列首的拖曳把手可能收起後不回來,要離開那一列再移回來才出現",
+      "rootCause": "drag-handle-inline-opacity-not-restored-after-latch",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(AI 推導,使用者還沒看過):這一版修把手之前就這樣;要在捲動後、畫面還沒重畫前就動滑鼠才會碰到,用真的滾輪加滑鼠試 120 次沒有出現",
+      "suggestion": "閂鎖放開時,把收起時直接寫在把手上的 opacity、pointerEvents 還原成收起前的值(packages/design-system/src/components/DataTable/data-table.tsx「閂鎖訂閱」);檢查加一列:同一個工作裡先送捲動再送滑鼠移動,把手要回來",
+      "evidence": [
+        "2026-12-26 核對把手修法時量到:同一個工作裡先送捲動、再送滑鼠移動,修前修後都會出現;收起時直接改畫面上的 opacity,放開太快時 React 前後兩次算出來的值相同,就不會寫回去",
+        "同一天用真的滾輪加真的滑鼠試 120 次,0 次出現;修後降速 6 倍那一組被時限切斷,沒有結果",
+        "加上 BL-1245 的修法之後重試,2 次 2 次仍然收起不回來,在同一列再動也不回來"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1244",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "拖曳把手的固定檢查 P6:React 改了排程門檻會變成永遠通過",
+      "rootCause": "drag-handle-gate-assumes-scheduler-threshold",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(AI 推導,使用者還沒看過):現在的 React 版本下有效,修前的建置紅、修後的建置綠",
+      "suggestion": "data-table-handle-clip-invariant.mjs 加一個一定要紅的對照:訂閱寫在 useEffect 的小元件要量得到空檔,量不到就報儀器失效",
+      "evidence": [
+        "2026-12-26 核對固定檢查時指出:P6 靠固定多花 20 毫秒超過 React 排程器的 5 毫秒門檻,門檻改了就分不出好壞",
+        "同一次核對也指出重開畫面前滑鼠還停在列上、很慢時可能多記一筆;這一版已改成先把滑鼠移開再重開,不用再做"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1245",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "valueGate": "①",
+      "title": "捲動後把滑鼠移到別列,上一列的拖曳把手有時留在原處,同時看到兩顆以上",
+      "rootCause": "drag-handle-deferred-measure-dropped",
+      "orderReason": "排 0.1.0-beta.168:使用者看得到把手留在別列;其中停在把手上捲的那一種是這一版才有的退步(work-process「每一包」第 3 點)",
+      "suggestion": "補量要不要做改成一個判斷(needsUpdate):正被滑到的列,或排過把手的列(排的當下就算,不等畫上去);延後佇列與重設監聽兩處都用它,拿掉等畫完才更新的那份記錄",
+      "evidence": [
+        "停在把手上捲表格、再移到別列:平常速度 24 次有 9 次舊把手留著。把手收起等於滑鼠離開把手,監聽重設時把排著的補量清掉,新的一輪只在那一列還被滑到時才量。0.1.0-beta.167 停在把手上捲不動表格,碰不到",
+        "連續移動、捲動:平常速度 16 次約 2 次留下多顆,0.1.0-beta.167 就有。補量的條件看「已經畫上去沒有」,排了還沒畫的那一顆被略過,隨後畫出來就沒有人收",
+        "產品端(任務產品,程式把動作排在同一刻):滑到甲列、把手還沒畫就捲、換到乙列,0.1.0-beta.167 與修前各 10 次都留兩顆,修後 10 次都是一顆。用真的滑鼠快速照做,修前 20 次、0.1.0-beta.167 4 次都沒有碰到",
+        "防線:data-table-handle-clip-invariant.mjs 的 P7(排了還沒畫就捲動換列)、P8(停在把手上捲,再移到別列):修前的建置紅、修後的建置綠,把手強制顯示的對照組也會紅",
+        "獨立核對(沒參與實作):隨機操作後只能有滑鼠那一列一顆,修前 45 輪有 5 輪多一顆,修後平常速度 110 輪、降速 6 倍 22 輪都是 0;只改補量條件、不改重設監聽那一處不夠,停在把手上捲仍是 10 次 9 次",
+        "修前修後各用真的滑鼠照做(停在把手上滾一格、再移到別列):兩張表、1 倍與 2 倍各 12 次,修前 48 次都留兩顆,修後 48 次都是一顆;其他前後畫面 0 不同"
+      ]
+    },
+    {
+      "id": "BL-1246",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "對話框裡的表格拖列到一半按 Esc,整個對話框關掉,不是只取消拖曳",
+      "rootCause": "row-drag-escape-outside-table-layer-in-dialog",
+      "orderReason": "排 0.1.0-beta.169(AI 推導,使用者還沒看過):0.1.0-beta.167 就這樣,不是這一版弄壞的;要在對話框裡、用把手拖到一半按 Esc 才遇得到",
+      "suggestion": "按下把手,焦點就移到把手那顆鈕;把手畫在表格外框的外面,而「拖曳中 Esc 只取消拖曳」(packages/design-system/src/lib/drag-announcements.ts 的 escapeLayer)掛在表格根節點,蓋不到它(由焦點位置與程式推得,沒有改碼驗證)。先改碼確認,再讓把手所在的那一層也宣告拖曳中;檢查 escape-and-focus-contract-invariant.mjs 加一列:對話框裡用把手拖列、按 Esc,對話框還在、列回原位",
+      "evidence": [
+        "規格 drag-canonical.md 第 8 點:拖曳中的 Esc 只取消拖曳,不關外層浮層",
+        "2026-12-26 前後畫面對照時用真的滑鼠量到:範例「row-drag-in-dialog」拖列到一半按 Esc,對話框關掉;修把手前後與 0.1.0-beta.167 都一樣",
+        "同一天印出焦點:拖曳中焦點在「拖曳重排此列」那顆鈕,在對話框裡、不在表格裡;先點一下表格的格子再拖,結果一樣。所以只要是對話框裡的表格、用把手拖列就會遇到"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1247",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "頁面一打開就發的 Toast,畫面看得到、讀屏聽不到",
+      "rootCause": "toast-announcement-before-toaster-mounted-dropped",
+      "orderReason": "排 0.1.0-beta.169(AI 推導,使用者還沒看過):0.1.0-beta.167 就這樣,不是這一版弄壞的;只有頁面在 <Toaster> 開始聽之前就發通知才遇得到",
+      "suggestion": "播報比照 sonner:還沒有人聽時先留著,Toaster 開始聽的當下補播最後一則(packages/design-system/src/components/Toast/toast.tsx);檢查加一列:寫在 Toaster 前面的頁面一掛上就發通知,播報區要有字",
+      "evidence": [
+        "2026-12-26 逐處查「畫面畫完才開始聽」時量到:頁面在自己的 useEffect 發通知、又寫在 <Toaster> 前面,畫面 1 則、播報空白;等頁面穩定再發就正常。0.1.0-beta.167 相同"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1248",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "Textarea、Input 從純顯示切回編輯的那幾毫秒剛好表單重設,欄位留著改過的字",
+      "rootCause": "form-reset-listener-attached-after-paint",
+      "orderReason": "排 0.1.0-beta.169(AI 推導,使用者還沒看過):要在切換後幾毫秒內重設,實際上很難碰到;Textarea 在 0.1.0-beta.167 就這樣,Input 在 0.1.0-beta.167 沒有量",
+      "suggestion": "packages/design-system/src/components/Textarea/textarea.tsx、packages/design-system/src/components/Input/input.tsx 的 reset 監聽改用 useLayoutEffect;檢查加一列:切回編輯的空檔裡送 reset,兩個都要回到預設值",
+      "evidence": [
+        "2026-12-26 逐處查「畫面畫完才開始聽」時量到:切回編輯的空檔裡送表單 reset,Textarea 與 Input 都留著改過的字;等頁面穩定再送就回到預設值。Textarea 在 0.1.0-beta.167 相同,Input 沒有量那一版",
+        "同一種寫法的 Checkbox、Switch、RadioGroup 量過,沒有空檔"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1249",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "對話框裡的表格沒有自己的捲軸時,滑鼠停在列首拖曳把手上滾,對話框不捲",
+      "rootCause": "drag-handle-wheel-does-not-chain-to-outer-scroller",
+      "orderReason": "排 0.1.0-beta.169(AI 推導,使用者還沒看過):0.1.0-beta.167 就這樣,不是這一版弄壞的;滑鼠移開把手就捲得動",
+      "suggestion": "可能的原因(看程式推的,未做對照):表格捲不動時 data-table.tsx 的 forward 交回瀏覽器,但把手是 position: fixed,瀏覽器往外找捲動範圍時跳過對話框內容。先確認;確認後在表格捲不動時由 forward 轉給外層最近還捲得動的那一個。表格捲到底、該輪到外層那一種也要一起量。檢查加一列:對話框裡沒有捲軸的表格,停在把手上滾,外層要捲",
+      "evidence": [
+        "2026-12-26 在任務產品的狀態分頁量到:停在把手上滾,外層對話框捲 0px;移到同一列中間同樣滾是 45px。0.1.0-beta.167、修把手前、修把手後三版相同"
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
