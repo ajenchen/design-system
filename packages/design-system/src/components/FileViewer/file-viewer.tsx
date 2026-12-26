@@ -258,18 +258,8 @@ const ZOOM_FIT_OPTIONS: { value: ZoomFit; labelKey: 'fitWidth' | 'fitPage' }[] =
   { value: 'fit-page', labelKey: 'fitPage' },
 ]
 
-function nextZoomIn(current: number): number {
-  for (const p of ZOOM_PRESETS) {
-    if (p > current) return p
-  }
-  return ZOOM_PRESETS[ZOOM_PRESETS.length - 1]
-}
-function nextZoomOut(current: number): number {
-  for (let i = ZOOM_PRESETS.length - 1; i >= 0; i--) {
-    if (ZOOM_PRESETS[i] < current) return ZOOM_PRESETS[i]
-  }
-  return ZOOM_PRESETS[0]
-}
+const nextZoomIn = (current: number): number => ZOOM_PRESETS.find((p) => p > current) ?? ZOOM_PRESETS[ZOOM_PRESETS.length - 1]
+const nextZoomOut = (current: number): number => ZOOM_PRESETS.filter((p) => p < current).pop() ?? ZOOM_PRESETS[0]
 
 // ─── ZoomInput ────────────────────────────────────────────────────────────────
 
@@ -1193,40 +1183,21 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       // 帶修飾鍵的組合留給瀏覽器與應用程式(尋找、縮放頁面、上一頁);Shift 不擋,多數鍵盤的 `+` 要按它
       if (e.ctrlKey || e.metaKey || e.altKey) return
 
-      if (e.key === 'ArrowLeft' && files.length > 1) {
-        e.preventDefault()
-        setIndex(activeIndex - 1)
-      } else if (e.key === 'ArrowRight' && files.length > 1) {
-        e.preventDefault()
-        setIndex(activeIndex + 1)
-      } else if (e.key === '+' || e.key === '=') {
-        if (capabilities.zoom) {
-          e.preventDefault()
-          setZoom((z) => nextZoomIn(z))
-        }
-      } else if (e.key === '-') {
-        if (capabilities.zoom) {
-          e.preventDefault()
-          setZoom((z) => nextZoomOut(z))
-        }
-      } else if (e.key === '0') {
-        if (capabilities.zoom) {
-          e.preventDefault()
-          setZoom(100)
-        }
-      } else if (e.key === 'f' || e.key === 'F') {
-        if (capabilities.zoom) {
-          e.preventDefault()
-          handleFit('fit-page')
-        }
-      } else if (e.key === 'i' || e.key === 'I') {
-        e.preventDefault()
-        setInfoOpen((o) => !o)
+      let act: (() => void) | false = false
+      switch (e.key) {
+        case 'ArrowLeft': act = files.length > 1 && (() => setIndex(activeIndex - 1)); break
+        case 'ArrowRight': act = files.length > 1 && (() => setIndex(activeIndex + 1)); break
+        case '+': case '=': act = capabilities.zoom && (() => setZoom(nextZoomIn)); break
+        case '-': act = capabilities.zoom && (() => setZoom(nextZoomOut)); break
+        case '0': act = capabilities.zoom && (() => setZoom(100)); break
+        case 'f': case 'F': act = capabilities.zoom && (() => handleFit('fit-page')); break
+        case 'i': case 'I': act = handleInfoToggle
       }
+      if (act) { e.preventDefault(); act() }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [open, activeIndex, files.length, setIndex, capabilities.zoom, handleFit])
+  }, [open, activeIndex, files.length, setIndex, capabilities.zoom, handleFit, handleInfoToggle])
 
   // 這一下是不是從預覽內容上按下的(下方 backdrop click-to-close 用)
   const pressStartedOnContentRef = React.useRef(false)
@@ -1265,19 +1236,8 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     () => (persistentElements ? createPersistentGuard(persistentElements, () => contentRef.current) : () => false),
     [persistentElements],
   )
-  const coexistGuards = persistentElements
-    ? {
-        onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-        },
-        onFocusOutside: (e: CustomEvent<{ originalEvent: FocusEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-        },
-        onInteractOutside: (e: CustomEvent<{ originalEvent: Event }>) => {
-          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-        },
-      }
-    : {}
+  const keepInside = (e: CustomEvent<{ originalEvent: Event }>) => { if (insidePersistent(e.detail.originalEvent)) e.preventDefault() }
+  const coexistGuards = persistentElements ? { onPointerDownOutside: keepInside, onFocusOutside: keepInside, onInteractOutside: keepInside } : {}
 
   if (!file || !Renderer) {
     // files 為空或 index 超界 — 不渲染
@@ -1285,7 +1245,32 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   }
 
   const showFilmstripResolved = showFilmstrip && files.length > 1
-  const showArrows = files.length > 1
+  /** 上一個 / 下一個檔案的箭頭,左右只差位置、圖示、字與到底的那一端 */
+  const stepArrow = (place: string, startIcon: typeof ChevronLeft, label: string, step: 1 | -1) => files.length > 1 && (
+    <div
+      className={cn(
+        place,
+        'top-1/2 -translate-y-1/2 z-10',
+        'transition-opacity duration-150 motion-reduce:duration-0',
+        // armVisible state 控制,或鍵盤聚焦時 a11y 強制顯示 —— 用 has-[:focus-visible] 不用 focus-within:
+        // 滑鼠點箭頭 focus-within 就成立,2.5 秒沒動滑鼠也不淡出(file-viewer.spec.md「Prev/Next 檔案切換」;理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
+        armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
+        'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
+        // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
+        HIDE_AT_END_UNLESS_KEYBOARD,
+      )}
+    >
+      <Button
+        variant="text"
+        size="md"
+        iconOnly
+        startIcon={startIcon}
+        aria-label={label}
+        disabled={step < 0 ? activeIndex <= 0 : activeIndex >= files.length - 1}
+        onClick={() => setIndex(activeIndex + step)}
+      />
+    </div>
+  )
 
   // Root 永遠餵 mirror(Radix 視角 controlled);uncontrolled 的 defaultOpen 由
   // useControllable internal state 承載,Radix Esc / dismiss 經 setOpen 同步回 mirror。
@@ -1403,30 +1388,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                   setOpen(false)
                 }}
               >
-                {showArrows && (
-                  <div
-                    className={cn(
-                      'absolute left-[var(--layout-space-loose)] top-1/2 -translate-y-1/2 z-10',
-                      'transition-opacity duration-150 motion-reduce:duration-0',
-                      // armVisible state 控制,或鍵盤聚焦時 a11y 強制顯示 —— 用 has-[:focus-visible] 不用 focus-within:
-                      // 滑鼠點箭頭 focus-within 就成立,2.5 秒沒動滑鼠也不淡出(file-viewer.spec.md「Prev/Next 檔案切換」;理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
-                      armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
-                      'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
-                      // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
-                      HIDE_AT_END_UNLESS_KEYBOARD,
-                    )}
-                  >
-                    <Button
-                      variant="text"
-                      size="md"
-                      iconOnly
-                      startIcon={ChevronLeft}
-                      aria-label={labels.previousFile}
-                      disabled={activeIndex <= 0}
-                      onClick={() => setIndex(activeIndex - 1)}
-                    />
-                  </div>
-                )}
+                {stepArrow('absolute left-[var(--layout-space-loose)]', ChevronLeft, labels.previousFile, -1)}
                 <div className="w-full h-full">
                   {/* Suspense 兜 React.lazy renderer(ImageRenderer)chunk 載入。fallback=null
                       = 既有 loading 行為——spec「Loading」段:shell 不提供全頁 loading state,
@@ -1445,28 +1407,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                     </FileViewerLabelsContext.Provider>
                   </React.Suspense>
                 </div>
-                {showArrows && (
-                  <div
-                    className={cn(
-                      'absolute right-[var(--layout-space-loose)] top-1/2 -translate-y-1/2 z-10',
-                      'transition-opacity duration-150 motion-reduce:duration-0',
-                      armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
-                      'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
-                      // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
-                      HIDE_AT_END_UNLESS_KEYBOARD,
-                    )}
-                  >
-                    <Button
-                      variant="text"
-                      size="md"
-                      iconOnly
-                      startIcon={ChevronRight}
-                      aria-label={labels.nextFile}
-                      disabled={activeIndex >= files.length - 1}
-                      onClick={() => setIndex(activeIndex + 1)}
-                    />
-                  </div>
-                )}
+                {stepArrow('absolute right-[var(--layout-space-loose)]', ChevronRight, labels.nextFile, 1)}
               </div>
               {infoOpen && (
                 <InfoPanel
