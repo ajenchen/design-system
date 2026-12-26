@@ -400,7 +400,7 @@ export const auditRegions = (exSel = []) => {
   // 清單在捲(CommandList / SelectMenu 有上限)時,第一列量「捲到頂」、最後一列量「捲到底」—— 看的是清單自己的上下留白,不是此刻看得到的範圍
   const scrollers = (el) => [el, ...el.querySelectorAll('*')].filter((n) => n.scrollHeight - n.clientHeight > 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY))
   // 外框線畫在自己最上層的區塊(2026-12-18):表格的外框線由 data-table.css `[data-data-table-outer]::after` 畫(蓋滿整個外框、往內一圈 inset box-shadow),
-  // 元素自己的 border 是透明的、只佔位 —— pageKit feat 只看元素自己的邊框 / 底色 / 陰影,量不到這一圈,「標 unbounded 但它有框」就看不見它。
+  // 元素自己的 border 只佔位、不畫 —— pageKit feat 只看元素自己的邊框 / 底色 / 陰影,量不到這一圈,「標 unbounded 但它有框」就看不見它。
   // 這裡另量:::before / ::after 絕對定位、四邊 inset ≤ 0(蓋滿外框),而且四邊都有看得見的線(邊框 ≥ 3 邊,或往內、不位移、spread > 0、顏色看得見的 box-shadow)。
   const clear = (c) => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c) || /\/\s*0(\.0+)?%?\s*\)$/.test(c)
   const ringOf = (el) => ['::before', '::after'].some((pseudo) => {
@@ -2485,12 +2485,13 @@ async function selftestBrowser(browser, server, ex) {
     const fRed = judgeRegions(fake.regions)
     if (!(fRed.some((s) => s.includes('標 bounded') && s.includes('量不到完整外框')) && fRed.some((s) => s.includes('標 unbounded') && s.includes('它有框')))) problems.push(`標記造假應各紅一種;實得 ${JSON.stringify(fRed)}`)
     else out('  ✓ 標記造假:Sidebar 群組改標 bounded → 紅「量不到完整外框」;表格外框改標 unbounded → 紅「它有框」')
-    // 對照組(2026-12-18):表格的外框線畫在自己最上層(::after),元素自己的 border 透明。同一張表改標 unbounded 之外再把那一圈線的寬設 0(= 沒有外框線)
+    // 對照組(2026-12-18):表格的外框線畫在自己最上層(::after),元素自己的 border 不畫。同一張表改標 unbounded 之外再把那一圈線的寬設 0(= 沒有外框線)
     // → 不再紅「它有框」:量到的是那一圈線本身,不是「它是表格」
     const fakeOff = await measureStory(page, server.origin, server.notFound, SIDEBAR_STORY, 'md', {
       exSel, triggers: false, beforeMeasure: (p) => p.evaluate(() => {
         const t = document.querySelector('[data-data-table-outer][data-layout-region]')
         t?.setAttribute('data-layout-region', 'unbounded')
+        if (t) t.style.borderWidth = '0px' // 根節點的框有寬有色、只是不畫(data-table.css `border-image`),只關最上層那一圈的話,讀元素自己的框仍會讀到
         t?.style.setProperty('--dt-outer-bw', '0px')
       }),
     })

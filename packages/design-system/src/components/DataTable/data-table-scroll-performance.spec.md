@@ -358,7 +358,7 @@ CI 的參考那一欄(兩容器)只剩骨架底恆為 0:CI 的合成器跑不到
 
 **做法**(`data-table.tsx` `dataTableVariants`、`data-table.css` `[data-data-table-outer]::after`):
 
-- 根節點有外框時**不裁切**:只留外框的位置(透明的 border)與圓角底色(只畫到外框內緣),另補 `min-width: 0; min-height: 0`(原本的裁切順帶讓根節點在 flex / grid 父層裡可以被壓得比內容小,拿掉後由這兩個補回)。
+- 根節點有外框時**不裁切**:只留外框的位置(有色、不畫的 border)與圓角底色(只畫到外框內緣),另補 `min-width: 0; min-height: 0`(原本的裁切順帶讓根節點在 flex / grid 父層裡可以被壓得比內容小,拿掉後由這兩個補回)。
 - 內容由 body-viewport 做**方形**裁切(`overflow: clip`,不產生捲動盒),裁切範圍 = 根節點的內容盒,與原本只差四個圓角。根節點是直排 flex、body-viewport 可以縮(`min-height: 0`):根節點被壓矮時裁切的這一層跟著矮(2026-12-24;不縮的話列會畫到外框外)。
 - 看得見的外框那一圈改由根節點最上層畫(與根節點焦點框的疊畫同一層):先墊回表格底下原本的底(`--dt-underlay` → `--dt-underlay-tint-color` → `--surface`,與黏住的面板同一套),再畫 `--divider`。內容方形四角壓到外框弧線的那幾個像素被這一圈蓋住。這一圈只由這一層畫一次 —— `--divider` 與深色的 `--surface` 是半透明色,根節點再畫一次會疊深。
 - 產品自己改外框(框寬、框線、框色、比預設大的圓角)的表不走這個做法:根節點自己畫框、照圓角裁切(`[data-own-frame]`;`lib/use-table-underlay.ts` `ownFrame`),捲動開始會回主執行緒一次【AI 推導 2026-12-24】。圓角設成 0 的不會回。

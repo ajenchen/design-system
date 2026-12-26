@@ -27,16 +27,16 @@ function flatten(layers: string[]): string | null {
 
 /**
  * 產品有沒有自己改外框:沒有回 null(預設那一圈由最上層畫);有的話回最上層焦點框要往外推多少(四邊框寬的負值)。
- * 預設 = 四邊 1px 實線、框色是記號色(`hold`)、圓角不大於 `rounded-md`;框寬照瀏覽器取整到裝置像素之後的值比。
+ * 預設 = 沒有正在漸變(`fading`)、四邊 1px 實線、框色是記號色(`hold`)、圓角不大於 `rounded-md`;框寬照瀏覽器取整到裝置像素之後的值比。
  */
-function ownFrame(own: CSSStyleDeclaration, hold: string): string | null {
+function ownFrame(own: CSSStyleDeclaration, hold: string, fading: boolean): string | null {
   if (!own.getPropertyValue('--dt-outer-bw')) return null // bordered={false}:本來就由根節點自己畫
   const line = Math.max(1, Math.floor(devicePixelRatio)) / devicePixelRatio
   const width = SIDES.map((side) => parseFloat(own[`border${side}Width`]))
   const plain = SIDES.every((side, i) => Math.abs(width[i] - line) < 0.02 && own[`border${side}Style`] === 'solid'
     && own[`border${side}Color`] === hold)
   const radius = [own.borderTopLeftRadius, own.borderTopRightRadius, own.borderBottomRightRadius, own.borderBottomLeftRadius]
-  if (plain && radius.every((r) => parseFloat(r) <= parseFloat(own.getPropertyValue('--radius-md')))) return null
+  if (!fading && plain && radius.every((r) => parseFloat(r) <= parseFloat(own.getPropertyValue('--radius-md')))) return null
   return width.map((w) => `${-w}px`).join(' ')
 }
 
@@ -105,26 +105,10 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     paintRef.current = () => { if (color || skin) paint() }
     const sync = () => {
       const own = getComputedStyle(root)
-      // 記號色在有標記、沒標記時不同,由最上層那一圈(同一個變數、不會漸變)讀此刻是哪一個;不必拿掉標記重讀,整張表的樣式也就不用重算
-      const hold = getComputedStyle(root, '::after')
-      // 正在走的漸變先當成走完了再讀,讀完放回原來的時間(同一個工作裡做完,畫面與漸變事件都不受影響)。直接讀會讀到途中的顏色,
-      // 跟記號色怎麼比都不一樣;漸變的關鍵格也不能用,瀏覽器在那裡把所有全透明的顏色寫成同一個
-      const fades = root.getAnimations().filter((a) => /^border/.test((a as CSSTransition).transitionProperty))
-      const times = fades.map((fade) => fade.currentTime)
-      for (const fade of fades) fade.currentTime = 1e9
-      const settled = ownFrame(own, hold.borderTopColor)
-      fades.forEach((fade, i) => { fade.currentTime = times[i] })
-      const marked = inset
-      // 正在漸變回預設:外框還是產品的,走完(`transitionend`)再還原,途中的顏色才看得到
-      if (settled || !fades.length) inset = settled
+      const mark = getComputedStyle(root, '::after') // 記號色與 `--surface` 此刻的值:最上層那一圈照抄一份,不會漸變
+      // 外框正在漸變就先由根節點畫,走完(`transitionend`)再看:途中的顏色一路看得到,也不必猜它要去哪裡
+      inset = ownFrame(own, mark.borderTopColor, root.getAnimations().some((a) => /^border/.test((a as CSSTransition).transitionProperty)))
       root.toggleAttribute(OWN_FRAME, !!inset)
-      // 剛交給根節點畫:漸變是從透明的記號色起步的,換成平常看得到的那個框色,產品的漸變才跟外框一直由根節點畫時一樣
-      if (inset && !marked) for (const fade of fades) {
-        const effect = fade.effect as KeyframeEffect
-        const [from, to] = effect.getKeyframes()
-        for (const key in from) if (/Color$/.test(key)) from[key] = hold.borderTopColor
-        effect.setKeyframes([from, to])
-      }
       const behind: string[] = []
       let image = false
       if (translucent(own.backgroundColor)) {
@@ -136,7 +120,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
           if (!translucent(color)) break
         }
       }
-      const surface = hold.columnRuleColor // 此刻的 `--surface`:最上層那一圈照抄一份,不必拿掉覆蓋重讀
+      const surface = mark.columnRuleColor
       // 樣式表推的底與中間那一層也要比:深色的灰底與卡片顏色字串一樣,只比顏色會以為沒變
       const key = `${image}|${surface}|${own.backgroundColor}|${inset}|${own.getPropertyValue('--dt-underlay')}|${own.getPropertyValue(TINT[0][0])}|${behind.join('|')}`
       if (key === last) return

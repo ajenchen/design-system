@@ -387,18 +387,24 @@
    內緣 = 內容盒的圓角),由下往上疊四層:`--dt-underlay` 實底 → `--dt-underlay-tint-color` → `--surface` → `--divider`。
    前三層 = 表格底下原本的底(與上方 `.dtStickyLane` 同一套,只是寫成顏色),把壓到弧線的內容角蓋回去;最上面那層是外框線
    (色 = `--divider`,與列分隔線同一顆,color.spec.md「T-junction connectivity」)。
-   根節點自己的 border 透明、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
+   根節點自己的 border 不畫(下方 `border-image`)、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
    沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一圈寬 0、什麼都不畫。 */
 [data-data-table-outer] {
-  /* 「產品沒給框色」的記號;產品改了外框時由下面那一條覆蓋 */
-  --dt-outer-hold: rgb(255 255 255 / 0);
+  /* 「產品沒給框色」的記號:顏色同 --divider,只是讀回來的寫法不同,產品自己寫 `border-divider` 跟沒寫,`ownFrame` 才分得出來 */
+  --dt-outer-hold: color-mix(in oklab, var(--divider) 100%, transparent);
   --dt-outer-inset: initial; /* 格子裡的表格不繼承外層那張的框寬 */
+}
+/* 沒改外框時,那一圈由最上層畫,根節點自己的不畫:換成一張寬 0 的空圖。框色照舊是真的那一個,產品加的漸變才跟一般元素一樣從看得見的框色起步(BL-1159)。
+   沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一條不成立,產品自己加的框照畫。
+   高對比模式不換:內陰影在那裡不畫,看得到的外框就是根節點這一條。 */
+@media (forced-colors: none) {
+  [data-data-table-outer]:not([data-own-frame]) {
+    border-image: linear-gradient(transparent, transparent) 1 / calc(0 * var(--dt-outer-bw));
+  }
 }
 /* 產品自己改了外框(框寬、框線、框色、比 `rounded-md` 大的圓角):外框由根節點自己畫,內容照圓角裁切,最上層那一圈只留焦點框。
    有圓角時捲動開始會回主執行緒問一次,同 `bordered={false}`(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。 */
 [data-data-table-outer][data-own-frame] {
-  /* 顏色同 --divider,只是讀回來的寫法不同:產品自己寫 `border-divider` 跟沒寫,`ownFrame` 才分得出來 */
-  --dt-outer-hold: color-mix(in oklab, var(--divider) 100%, transparent);
   overflow: hidden;
   background-clip: border-box;
 }
