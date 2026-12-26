@@ -311,6 +311,8 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 
 跟 W3C 樹狀表格原文不同的一格(**AI 推導**):`←` 在收著的資料夾 / 葉節點上回上一層 —— 樹的語意,Adobe 同([useGridListItem.ts#L501-L519](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/gridlist/useGridListItem.ts#L501-L519));W3C 在這兩種列上是「不動」。
 
+焦點在**列上的滑桿或可打分的評分**上:`↑` `↓`、`Home` / `End` 調值、不換列,其餘同按鈕(`../../../ds-canonical/references/keyboard-model-canonical.md`「列上有小按鈕的一串」)。
+
 實作 = `../../lib/roving-list-keyboard.ts`(與 Sidebar / FileUpload / Command 同一份),本元件只讀樹自己的狀態(哪一列、展開與否、上一層)與重排。鍵盤處理掛在捕獲階段,所以選單鈕自己的 `↓` 搶不到。
 
 重排鍵位在 modifier 層,與導覽鍵完全正交(W3C 沒有拖放 pattern,重排屬 application-level 鍵位)。

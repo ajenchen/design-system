@@ -30,6 +30,7 @@ import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 // 「列上有小按鈕的一串」鍵盤路線的唯一判定(與 Sidebar / TreeView / FileUpload 共用;見下方 routeCommandRowKeys)
 import {
+  adjustsWithVerticalKeys,
   isTextEntryElement,
   listRovingControls,
   resolveRovingKey,
@@ -89,6 +90,7 @@ function routeCommandRowKeys(event: React.KeyboardEvent<HTMLDivElement>) {
     controlCount: controls.length,
     controlIndex: itemEl ? controls.indexOf(target) : -1,
     controlIsTextEntry: !!itemEl && isTextEntryElement(target),
+    controlAdjustsVertically: !!itemEl && adjustsWithVerticalKeys(target),
     itemIsTextEntry: onInput,
     caretAtEnd: onInput ? input!.selectionStart === input!.value.length && input!.selectionEnd === input!.value.length : true,
     defaultPrevented: event.defaultPrevented,

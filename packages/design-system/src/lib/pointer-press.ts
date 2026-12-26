@@ -88,6 +88,14 @@ export const ROW_OWN_CLICK =
   'button, a[href], input, textarea, select, label, [role="button"], [role="link"], [role="switch"], [role="checkbox"], [role="combobox"], [role="slider"], [data-orientation]:has([role="slider"]), [contenteditable="true"], [data-field-mode="edit"], [data-field-mode="readonly"], [data-field-mode="disabled"], [aria-disabled="true"], [aria-busy="true"]'
 
 /**
+ * 列尾那一格蓋在列上、自己不接指標時(側欄:空隙與只給人看的字要點到底下的列),讓 `ROW_OWN_CLICK` 的控件整顆接回指標的 class。
+ * 名單 = `ROW_OWN_CLICK` 加 `[tabindex]`(產品自己做的可聚焦元素);Tailwind 要看得到整串字,所以寫成字面,兩份不同就紅
+ *(scripts/tests/test-roving-list-keyboard.mjs)。
+ */
+export const ROW_OWN_CLICK_TAKES_POINTER =
+  '[&_:is(button,a[href],input,textarea,select,label,[role=button],[role=link],[role=switch],[role=checkbox],[role=combobox],[role=slider],[data-orientation]:has([role=slider]),[contenteditable=true],[data-field-mode=edit],[data-field-mode=readonly],[data-field-mode=disabled],[aria-disabled=true],[aria-busy=true],[tabindex])]:pointer-events-auto'
+
+/**
  * 拖過之後(放下,或按 Esc 取消後才放開)的那一下 click 不算點擊(ds-canonical/references/drag-canonical.md「共同 invariant」第 8 點)。
  * 拖曳套件只擋結束後 50ms 內的 click,過了才放開,瀏覽器照樣算成點一下。旗標由下一次按下清掉、不靠計時器;鍵盤與讀屏合成的 click(detail 0)放行。
  */

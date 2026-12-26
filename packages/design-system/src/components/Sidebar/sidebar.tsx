@@ -28,7 +28,7 @@ import { layoutBorderBox, layoutOuterInlineSize } from "@/design-system/lib/layo
 import { captureFocusOrigin, returnFocusToOpener } from "@/design-system/lib/overlay-focus-return"
 import { CoveredCopyProvider } from "@/design-system/lib/overlay-portal"
 import { ResizeHandle } from "@/design-system/patterns/resize-handle/resize-handle"
-import { pressLandedInDom } from "@/design-system/lib/pointer-press"
+import { pressLandedInDom, ROW_OWN_CLICK_TAKES_POINTER } from "@/design-system/lib/pointer-press"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
@@ -1933,9 +1933,10 @@ const SidebarMenuButton = React.forwardRef<
           // 兩顆動作鈕之間的空隙歸列(2026-09-26,待辦總帳 N53 ①,user:「這些看起來幾乎都是bug」;修法 = R20「讓亮著的地方點得到」):
           // 空隙在滑過時讓列亮著(sidebar.spec.md「Inline actions」段「兩顆動作鈕之間的空隙也算在內」),
           // 點下去卻落在這個容器、列不導覽 —— 看得到亮卻點不到(hit-area-canonical.md「看到亮起來卻點不到」)。
-          // 容器本身不接指標,只有裡面可以按的東西接;空隙、以及插槽裡不能按的裝飾都穿到底下的列鈕(列鈕 paddingRight 已讓出這一段)。
+          // 容器本身不接指標,只有裡面有自己動作的控件整顆接(跟別的列同一份名單,含滑桿的軌道、欄位外框、停用的控件);空隙、以及插槽裡不能按的裝飾都穿到底下的列鈕(列鈕 paddingRight 已讓出這一段)。
           // 指到按鈕上時容器仍是 :hover 的祖先,列的巢狀滑過(上方 cva 的 `~` 選擇器)照舊。
-          "pointer-events-none [&_:is(button,a[href],[role=button],[tabindex])]:pointer-events-auto",
+          "pointer-events-none",
+          ROW_OWN_CLICK_TAKES_POINTER,
         )}
       >
         {hasSlot

@@ -12,6 +12,7 @@ import { fieldEmptyColorClass, useFieldContext, useFieldControlIdentity, useFiel
 import {
   ROVING_CONTROL_SELECTOR,
   applyRovingAction,
+  adjustsWithVerticalKeys,
   isTextEntryElement,
   listRovingControls,
   pickRovingTabStop,
@@ -329,6 +330,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         controlCount: controls.length,
         controlIndex: onRow ? -1 : controls.indexOf(target),
         controlIsTextEntry: !onRow && isTextEntryElement(target),
+        controlAdjustsVertically: !onRow && adjustsWithVerticalKeys(target),
         defaultPrevented: event.defaultPrevented,
         metaKey: event.metaKey,
         ctrlKey: event.ctrlKey,

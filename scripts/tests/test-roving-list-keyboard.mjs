@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「| `Tab` / `Shift+Tab` | **一下就離開這一串**(往下 / 往上一站) |」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「焦點在它上面時,`↑` `↓`、`Home` / `End`、`PageUp` / `PageDown` 歸它調值;`←` `→` 照上表在這一項的東西之間走,`Tab` 照樣一下離開」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」
@@ -38,6 +39,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  adjustsWithVerticalKeys,
   applyRovingAction,
   isTextEntryElement,
   pickCompositeTabStop,
@@ -47,6 +49,7 @@ import {
   resolveToolbarKey,
   TOOLBAR_MIN_CONTROLS,
 } from '../../packages/design-system/src/lib/roving-list-keyboard.ts'
+import { ROW_OWN_CLICK, ROW_OWN_CLICK_TAKES_POINTER } from '../../packages/design-system/src/lib/pointer-press.ts'
 import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -105,6 +108,15 @@ const TABLE = [
   ['列裡的輸入框上 ↓ → 屬於它自己', ctl('ArrowDown', 0, 2, { controlIsTextEntry: true }), 'none'],
   ['列裡的輸入框上 空白鍵 → 打字', ctl(' ', 0, 2, { controlIsTextEntry: true }), 'none'],
   ['列裡的輸入框上 Tab → 仍一下離開', ctl('Tab', 0, 2, { controlIsTextEntry: true }), 'leave'],
+  // ── 列裡的滑桿、可打分的評分(BL-1236:↑ ↓ 留給它調值,← → 照舊在這一列的東西之間走)──
+  ['滑桿上 ↑ → 屬於它自己', ctl('ArrowUp', 0, 2, { controlAdjustsVertically: true }), 'none'],
+  ['滑桿上 ↓ → 屬於它自己', ctl('ArrowDown', 0, 2, { controlAdjustsVertically: true }), 'none'],
+  ['滑桿上 Home → 屬於它自己(最小值)', ctl('Home', 0, 2, { controlAdjustsVertically: true }), 'none'],
+  ['滑桿上 End → 屬於它自己(最大值)', ctl('End', 0, 2, { controlAdjustsVertically: true }), 'none'],
+  ['滑桿上 PageUp → 屬於它自己', ctl('PageUp', 0, 2, { controlAdjustsVertically: true }), 'none'],
+  ['滑桿上 → → 走到後面那顆鈕(⋯ 到得了)', ctl('ArrowRight', 0, 2, { controlAdjustsVertically: true }), 'control#1'],
+  ['滑桿上 ← → 第一顆回項目', ctl('ArrowLeft', 0, 2, { controlAdjustsVertically: true }), 'item'],
+  ['滑桿上 Tab → 仍一下離開', ctl('Tab', 0, 2, { controlAdjustsVertically: true }), 'leave'],
   // ── 樹(只列跟平面清單不同的格;完整樹表在 test-tree-keyboard-route.mjs)──
   ['收著的資料夾按 → → 先展開', item('ArrowRight', { controlCount: 2, ...tree(true, false) }), 'expand'],
   ['展開的資料夾按 → → 進第一顆按鈕', item('ArrowRight', { controlCount: 2, ...tree(true, true) }), 'control#0'],
@@ -259,7 +271,12 @@ for (const host of HOSTS) {
   const imports = /from ["']@\/design-system\/lib\/roving-list-keyboard["']/.test(src)
   const calls = /resolveRovingKey\(/.test(src)
   ck(`${host} 的按鍵處理呼叫共用的 resolveRovingKey`, imports && calls, `import=${imports} call=${calls}`)
+  // 側欄列上的滑桿自己佔一站、不歸判定管(keyboard-model-canonical.md「列上有小按鈕的一串」)
+  if (!host.includes('Sidebar')) ck(`${host} 告訴判定「這顆控件用 ↑ ↓ 調值」`, /controlAdjustsVertically: [^\n]*adjustsWithVerticalKeys\(/.test(maskComments(src)))
 }
+// ── 側欄列尾讓哪些東西接指標 = 整列可點的共用名單(BL-1236:兩份各寫各的,滑桿軌道與輸入框點了變成點那一項)──
+const takesPointer = (selector) => `[&_:is(${selector.replaceAll(', ', ',').replaceAll('"', '')},[tabindex])]:pointer-events-auto`
+ck('ROW_OWN_CLICK_TAKES_POINTER = ROW_OWN_CLICK 加 [tabindex]', ROW_OWN_CLICK_TAKES_POINTER === takesPointer(ROW_OWN_CLICK), `應為 ${takesPointer(ROW_OWN_CLICK)}`)
 const legacy = 'packages/design-system/src/components/TreeView/tree-keyboard-route.ts'
 ck(`舊的平行實作 ${legacy} 已移除(合併進 lib/roving-list-keyboard.ts)`, !existsSync(join(ROOT, legacy)))
 
@@ -281,6 +298,15 @@ for (const [name, el, expected] of [
   ['<div> 不是', fakeEl('DIV'), false],
 ]) {
   ck(`isTextEntryElement:${name}`, isTextEntryElement(el) === expected, `得到 ${isTextEntryElement(el)}`)
+}
+for (const [selectorHit, el, expected] of [
+  ['[role="slider"]', '滑桿把手、可打分的評分', true],
+  ['input[type="range"]', '原生 range', true],
+  ['[role="switch"]', '開關', false],
+  ['input[type="number"]', '數字欄(文字輸入,走 isTextEntryElement)', false],
+]) {
+  const matches = (selector) => selector.split(', ').includes(selectorHit)
+  ck(`adjustsWithVerticalKeys:${el} ${expected ? '是' : '不是'}`, adjustsWithVerticalKeys({ matches }) === expected)
 }
 const carouselPath = 'packages/design-system/src/components/Carousel/carousel.tsx'
 export function carouselGuardsTextEntry(src) {

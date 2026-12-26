@@ -125,6 +125,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 - **從外面 Tab 回來,落在上次停的那一項**;沒停過 → 目前這一頁那一項(有 `aria-current` 時;樹是選中的那一列)或第一項
   (W3C 通則 <https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/practices/keyboard-interface/keyboard-interface-practice.html#L270-L277>;導覽樹範例 "when tabbing into the tree, focus always lands on the item representing the current page." <https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/treeview/examples/treeview-navigation.html#L344-L345>)。
 - 宿主在**捕獲階段**接鍵,所以項目裡選單鈕自己的 `↓` 搶不到;項目裡的輸入框保留自己的方向鍵與打字,`Tab` 仍一下離開。
+- **`TreeView`、`FileUpload`、`Command` 的列上放滑桿或可打分的評分**:焦點在它上面時,`↑` `↓`、`Home` / `End`、`PageUp` / `PageDown` 歸它調值;`←` `→` 照上表在這一項的東西之間走,`Tab` 照樣一下離開【AI 推導:W3C 工具列「can be reserved for operating controls」,見一手依據;左右也讓出去的話,排在它後面的 ⋯ 鍵盤到不了】。`SidebarMenu` 不走這條:那一列的滑桿自己佔一個 Tab 停靠點,四個方向鍵都調值,`→` 直接到 ⋯。
 - **實作只有一份**:按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`;各宿主只讀自己的 DOM(誰是項目、項目裡有哪些東西)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`。
 
 ### 適用範圍 —— 只有這些
@@ -142,6 +143,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 - W3C grid(列上有滑過才出現的按鈕):"If elements in a list like this were in the tab sequence, keyboard users are effectively trapped in the list. If any elements in the group also have associated elements that appear on hover, the `grid` pattern is also useful for providing keyboard access to those contextual elements"(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/grid/grid-pattern.html#L157-L158>)
 - Adobe(樹 / 清單的預設就是乙):"By default, TreeView uses arrow key navigation to move focus into rows."(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/dev/s2-docs/pages/s2/TreeView.mdx#L391-L392>);測試:`→` 進列內按鈕、`↓` 換列、`Tab` 整串離開(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria-components/test/GridList.test.js#L1090-L1130>)。
 - Fluent List:"`Right arrow` enters the first focusable element inside the current list item"、"`Tab` goes to the next focusable item after the List"(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-list/stories/src/List/ListDescription.md#L66-L75>)。
+- W3C 工具列(方向鍵走動、裡面有要用方向鍵調值的控件時怎麼分):"Up Arrow and Down Arrow can duplicate Left Arrow and Right Arrow, respectively, or can be reserved for operating controls, such as spin buttons that require vertical arrow keys to operate."、"Avoid including controls whose operation requires the pair of arrow keys used for toolbar navigation. If unavoidable, include only one such control and make it the last element in the toolbar."(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/toolbar/toolbar-pattern.html#L34>)
 - **反例**:IBM Carbon 側欄 "All items can be reached by Tab"(<https://carbondesignsystem.com/components/UI-shell-left-panel/accessibility/>);GitHub、Atlassian 的側欄也是每項一站。
 
 ### `TreeView` 改用樹狀表格(treegrid)身分
