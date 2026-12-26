@@ -465,8 +465,8 @@ function onFillColor(fill: string | undefined, config: ChartConfig): string {
   return hue ? CAT_SOLID_TOKENS[hue].text : 'var(--on-emphasis)'
 }
 
-/** 記號,不會真的畫出來:Recharts 判定「這個字站在色塊上」時,會把主題的 `pageBackground` 當字色交過來 */
-const ON_SHAPE = 'var(--chart-label-on-shape)'
+/** 站在色塊上的預設字色。Recharts 判定「這個字站在色塊上」時,會把主題的 `pageBackground` 當字色交過來;拿到它再依色塊的色相細分(黃色改深字) */
+const ON_SHAPE = 'var(--on-emphasis)'
 const LABEL_THEME: RechartsPrimitive.RechartsTheme = { graphicalItems: [], pageBackground: ON_SHAPE }
 
 /** `ChartLabelList` 的 props:與 Recharts 的 `LabelList` 完全相同,沒有新增,也沒有必填的 */
