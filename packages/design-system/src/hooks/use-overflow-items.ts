@@ -1132,10 +1132,24 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // 收起來的、只剩圖示的那幾顆換了字:前者不佔位、後者畫面上沒有字,ResizeObserver 都看不到 → 自己看內容,變了就在下一格畫面之前重量
     //(BL-1223 修前:字變短、放得下了也留在「⋯」裡)。只剩圖示的那一顆換的是讀屏名稱:原本樣子的寬跟著作廢,重畫一次再量。
     let recheck = 0
+    // 選單開著時收合,選單跟著變高變矮;看著選單外框的是 Floating UI,那一層比工具列淺 → 在尺寸通知裡收,瀏覽器那一輪送不完,會往頁面丟錯誤。
+    // 所以選單開著時,每一格開頭先比一次、變了就收:尺寸通知在這之後才送,照樣同一格畫好(同 Floating UI autoUpdate 的 `animationFrame`)
+    let ahead = 0
+    let seen = ''
+    const sizes = () => [axis.content(container), ...[...registeredElements(), ...watched.current.keys()].map(axis.box)].join()
+    const whileOpen = () => {
+      cancelAnimationFrame(ahead)
+      if (!container.querySelector('[aria-expanded="true"]')) { seen = ''; return }
+      if (seen && seen !== sizes()) commit(decide(), true)
+      seen = sizes()
+      ahead = requestAnimationFrame(whileOpen)
+    }
+    whileOpen()
     const relabeled = new MutationObserver((records) => {
       const { indices, iconOnly } = decisionRef.current
       let changed = false
-      for (const { type, target, oldValue } of records) {
+      for (const { type, target, oldValue, attributeName } of records) {
+        if (attributeName === 'aria-expanded') { whileOpen(); continue }
         if (indices.some((i) => items.current.get(i)?.el.contains(target))) changed = true
         const i = type === 'attributes' && oldValue ? iconOnly.find((n) => items.current.get(n)?.el === target) : undefined
         const label = (target as Element).getAttribute?.('aria-label')
@@ -1147,7 +1161,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       cancelAnimationFrame(recheck)
       recheck = requestAnimationFrame(() => commit(decide(), true))
     })
-    relabeled.observe(container, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label'], attributeOldValue: true })
+    relabeled.observe(container, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'aria-expanded'], attributeOldValue: true })
     // 標題的下限隨視窗斷點變(例 `「min-w-30」 「md:min-w-40」`):跨過斷點時容器可能不變寬窄(固定寬、被側欄撐住),項目也沒變,
     // ResizeObserver 不會叫 —— 視窗尺寸變了就直接比對下限本身,變了才重量(2026-12-04 BL-183 實測:修前停在舊的那一階 ——
     // 跨到下限較大的一側,標題被撐到新下限、列溢出;跨到下限較小的一側,多收、放不回去;閘 action-bar-toolbar-invariant「標題列」斷點案)
@@ -1156,7 +1170,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       const u = used.current
       if (u && (axis.gap(getComputedStyle(container)) !== u.gap || floorsChanged(u.floors, axis))) commit(decide(), true)
     })
-    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing() }
+    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing() }
   }, [axis, commit, decide, registeredElements])
 
   const overflowIndicesOf = React.useCallback(

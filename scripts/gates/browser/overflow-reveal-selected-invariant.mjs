@@ -1545,6 +1545,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/design-syste
 import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { ItemContent, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 
@@ -1747,6 +1748,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   // 收合之前按鈕先折到第二行,收好後變回一行:工具列自己的高跟著變
   'edge-toolbar': () => <Edge view={() => <Toolbar aria-label="工單">{EDGE_NAMES.map((n, i) => <ToolbarItem key={n} priority={i} menuItem={{ label: n, onSelect: noop } as any}><Button size="sm" variant="tertiary">{n}</Button></ToolbarItem>)}</Toolbar>} ends={['bare']} />,
   'edge-rem': () => <Rem />,
+  // 「⋯」的選單開著時收合:選單跟著變高變矮
+  'edge-toolbar-open': () => <Edge view={() => <Toolbar aria-label="工單">{EDGE_NAMES.map((n, i) => <ToolbarItem key={n} priority={i} menuItem={<DropdownMenuItem>{n}</DropdownMenuItem>}><Button size="sm" variant="tertiary">{n}</Button></ToolbarItem>)}</Toolbar>} ends={['bare']} />,
   'edge-chips-pair': () => <Edge view={() => <div style={{ display: 'flex', gap: 8 }}>{[0, 1].map((n) => <div key={n} style={{ flex: '0 1 auto', minWidth: 0 }}>{EDGE_CHIPS('menu')()}</div>)}</div>} ends={['bare']} />,
   spaced: () => <Spaced />,
   'density-rows': () => <DensityRows />,
@@ -2093,6 +2096,34 @@ const quietRow = { id: 'edge-quiet', group: 'edge', show: TOGETHER_SHOWS[0], wha
   if (crossed.length < TOGETHER_SHOWS.length - 1) throw new InstrumentError(`edge-quiet:只有 ${crossed.join('、')} 跨過門檻`) // none 模式沒有「⌄」、尾端不換的看不出來
   return [!loud.length, loud.join(';') || `${TOGETHER_SHOWS.length} 種都是 0 次`]
 } }
+// 看著選單外框的是定位用的那一支,那一層又比工具列淺:在尺寸通知裡收合,瀏覽器那一輪送不完。先收也不能晚一格:每一格「收起來的」都要跟選單列的一樣多
+const openRow = { id: 'edge-open', group: 'edge', show: 'edge-toolbar-open', what: '「⋯」的選單開著時改寬、藏著改寬再放回來,頁面收到 0 次「ResizeObserver loop」錯誤,收起來的當格就列進選單', run: async ({ page }) => {
+  await page.evaluate(async () => { window.__edge([{ id: 'bare', end: 'bare', width: 260 }]); await window.__painted(() => []) })
+  await page.click('[data-edge] [aria-haspopup="menu"]')
+  const got = await page.evaluate(async () => {
+    const listed = () => document.querySelectorAll('[role="menuitem"]').length, folded = () => document.querySelectorAll('[data-edge] button[hidden]:not([aria-haspopup])').length
+    const box = document.querySelector('[data-case]'), wide = (width) => window.__edge([{ id: 'bare', end: 'bare', width }]), loud = {}, late = [], looks = new Set()
+    let at = ''
+    const hear = (event) => { if (/ResizeObserver loop/.test(event.message)) loud[at] = (loud[at] ?? 0) + 1 }
+    await window.__painted(() => [])
+    window.addEventListener('error', hear)
+    for (const hidden of [false, true]) for (const width of [180, 260, 140, 300]) {
+      at = `${hidden ? '藏著改到' : '改到'} ${width}`
+      if (hidden) { box.style.display = 'none'; await window.__painted(() => []) }
+      wide(width)
+      if (hidden) { await window.__painted(() => []); box.style.display = '' }
+      const passed = await window.__painted(() => [listed(), folded()])
+      looks.add(listed())
+      const wrong = passed.findIndex(([a, b]) => a !== b || a !== passed.at(-1)[0])
+      if (wrong >= 0) late.push(`${at} 第 ${wrong + 1} 格選單 ${passed[wrong][0]} 列、收起來 ${passed[wrong][1]} 顆`)
+    }
+    window.removeEventListener('error', hear)
+    return { loud, late, looks: [...looks] }
+  })
+  if (got.looks.length < 3 || got.looks.includes(0)) throw new InstrumentError(`edge-open:選單的列數只出現過 ${got.looks.join('、')}`)
+  const loud = Object.entries(got.loud).map(([at, n]) => `${at} ${n} 次`)
+  return [!loud.length && !got.late.length, [...loud, ...got.late].join(';') || `選單 ${got.looks.join('、')} 列之間換,都是 0 次、當格就對`]
+} }
 // 一排各自「換樣子、量、放回、重畫」的話,瀏覽器的排版次數跟著排數長(修前每多一排多 2–8 次);一起做就跟排數無關
 const TOGETHER_FEW = 5, TOGETHER_MANY = 25
 // 改寬本身 1 次。結論不會變(內容沒變、空間只變小)就不該再換樣子量、也不該再放探針
@@ -2161,7 +2192,7 @@ const remRow = { id: 'edge-rem', group: 'edge', show: 'edge-rem', what: '改了�
   return [!wrong.length, got.map(([size, live, fresh]) => `${size} 捲到 ${live}(重新掛上 ${fresh})`).join('、')]
 } }
 const EDGE_ROWS = [
-  quietRow, togetherRow, revealedRow, remRow,
+  quietRow, openRow, togetherRow, revealedRow, remRow,
   turnsRow('edge-turns-title', '膠囊「⌄」跟會縮的標題同一排', [430, 530]), turnsRow('edge-turns-slot', '尾端插槽放不下就變窄', [230, 420]),
   reachRow('edge-reach-end', '分頁 menu、scroll,尾端有插槽', 'edge-changes', Array.from({ length: 32 }, (_, i) => ({ id: i, width: 120 + i * 3, slot: 28, tier: 'md' })), '[data-overflow-scroller]', 'edge'),
   changeRow('edge-slot-changes', '尾端插槽自己變窄變寬', ['menu', 'scroll'], [[{ slot: 200 }, { slot: 28 }], [{ slot: 28 }, { slot: 200 }]]),
@@ -2363,6 +2394,7 @@ const MOTION_MUTANTS = [
   { id: 'sizes-keeps-removed', group: 'shared', what: '拿掉的還留著', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /if \(!el\.parentNode\)/, 'if (false)') },
   { id: 'sizes-drops-shadow', group: 'shared', what: '把 shadow root 最外層的當成拿掉了', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /!el\.parentNode/, '!el.parentElement') },
   { id: 'edge-toolbar-watching', group: 'edge', what: '工具列收合時還看著', file: INDICES_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /rest\.current\(\); /, '') },
+  { id: 'edge-open-in-notice', group: 'edge', what: '修前:選單開著時也等尺寸通知才收', file: INDICES_FILE, red: ['edge-open'], apply: (s) => replaceOnce(s, /if \(attributeName === 'aria-expanded'\) \{ whileOpen\(\); continue \}/, '') },
   { id: 'edge-toolbar-first', group: 'edge', what: '工具列的鍵盤排在收合前面看', file: 'lib/toolbar-keyboard.ts', red: ['edge-quiet'], apply: (s) => replaceOnce(s, /queueMicrotask\(\(\) => \{([\s\S]*?)\n {4}\}\)/, ';(() => {$1\n    })()') },
   { id: 'edge-watch-now', group: 'edge', what: '通知送到一半時就開始看', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(!late\.size\) requestAnimationFrame\(\(\) => \{([\s\S]*?late\.clear\(\)\n) {2}\}\)\n(.*)\n/, '$2\n  {$1  }\n') },
   { id: 'edge-none-as-drawn', group: 'edge', what: '修前:none 模式收掉插槽之後,拿收掉後的寬去判', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-quiet', 'edge-tabs-none', 'edge-density-none'], apply: (s) => replaceOnce(s, /if \(slotted\) \{/, 'if (true) {') },
