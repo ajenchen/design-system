@@ -2258,6 +2258,14 @@
       "seenIn": "edit|md|fixed|t_multi",
       "change": "0.1.0-beta.168 BL-1365 勾選框滑過與唯讀的樣式搬到真的勾選框",
       "reason": "選單列裡的勾選框只是畫面(整列才是控件,不收指標、不會唯讀),滑過與唯讀那幾個 class 拿掉(checkbox-box.tsx)。比之前補回基準的寫法,只認後面直接接尺寸、最後不收指標的那一種,真的勾選框弄丟這幾個時照樣算有變;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "rounded-lg border border-border bg-surface-raised (text-foreground \\S+ outline-none flex flex-col) overflow-hidden (min-h-0 .*--radix-popover-content-transform-origin.* p-0 w-auto)(?= |$)",
+      "replacement": "$1 $2 rounded-lg border border-border bg-surface-raised overflow-hidden",
+      "seenIn": "edit|md|fixed|t_select",
+      "change": "0.1.0-beta.168 BL-1365 下拉浮層不再重寫一次外殼的 class",
+      "reason": "下拉浮層把 Popover 外殼本來就有的五個 class 又寫一次,現在不寫了(select-menu.tsx);class 一個不少、只有前後順序不同。比之前先換回基準的順序;幾何 0、像素 0。其餘差異照算"
     }
   ],
   "added": [
