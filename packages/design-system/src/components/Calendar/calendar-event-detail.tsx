@@ -6,7 +6,7 @@ import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, Pop
 import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/field'
 import { Switch } from '@/design-system/components/Switch/switch'
-import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { SingleDatePicker as DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { dateSegmentSlotOptions } from '@/design-system/components/DatePicker/range-format'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { useFieldContext, type FieldSize } from '@/design-system/components/Field/field-context'

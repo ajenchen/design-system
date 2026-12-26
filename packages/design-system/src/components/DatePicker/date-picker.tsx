@@ -1285,7 +1285,7 @@ export interface DatePickerRangeProps
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
-const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
+const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
   (
     {
       mode,
@@ -1967,7 +1967,10 @@ DatePickerRange.displayName = 'DatePickerRange'
 
 // Attach Range as namespace:consumer 用 <DatePicker.Range ...>
 // 走 Object.assign 確保 TS 型別帶上 Range 屬性,而非只做 runtime 附掛
-const DatePickerWithRange = Object.assign(DatePicker, { Range: DatePickerRange })
+// 標「沒有副作用」:只用單日的入口(下面 SingleDatePicker)打包時才丟得掉整支區間選擇器
+const DatePickerWithRange = /* @__PURE__ */ Object.assign(DatePicker, { Range: DatePickerRange })
+/** @internal 只選單日的 DS 元件(DataTable 的日期欄、Calendar 的活動內容)用:跟 `DatePicker` 是同一支元件,只是不從這個名字帶到 `.Range`(BL-1365)。 */
+export const SingleDatePicker = DatePicker
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

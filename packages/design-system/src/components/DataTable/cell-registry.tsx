@@ -24,7 +24,7 @@ import { Textarea as TextareaPublic } from '@/design-system/components/Textarea/
 import { NumberInput as NumberInputPublic } from '@/design-system/components/NumberInput/number-input'
 import { Select as SelectPublic } from '@/design-system/components/Select/select'
 import { Combobox as ComboboxPublic } from '@/design-system/components/Combobox/combobox'
-import { DatePicker as DatePickerPublic } from '@/design-system/components/DatePicker/date-picker'
+import { SingleDatePicker as DatePickerPublic } from '@/design-system/components/DatePicker/date-picker'
 import { TimePicker as TimePickerPublic } from '@/design-system/components/TimePicker/time-picker'
 import { PeoplePicker as PeoplePickerPublic } from '@/design-system/components/PeoplePicker/people-picker'
 import { LinkInput as LinkInputPublic, LINK_INPUT_EDIT_ENTRY_ATTR } from '@/design-system/components/LinkInput/link-input'

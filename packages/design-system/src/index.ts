@@ -847,6 +847,7 @@ export type {
 //   - components/Avatar:presenceDotSizeOnAvatar
 //   - components/Button:ButtonGroupContext
 //   - components/Combobox:findInlineSearchMirror
+//   - components/DatePicker:SingleDatePicker
 //   - components/DropdownMenu:DROPDOWN_MENU_MIN_WIDTH_PX
 //   - components/DropdownMenu:floatingLayerClass
 //   - components/Field:FieldVariantInternal
