@@ -65,24 +65,27 @@ const SETTLE_FRAMES = 10;
  *
  * 毫秒那一種量法把兩件事混在一起:表格晚了幾格,和這台機器一格要多久。中等慢的機器會誤紅;真的慢的機器一次跳太遠,就改走不看內容延遲的判準,
  * 連每一列都晚 50 毫秒才有字也放行。這裡把機器快慢拿掉:頁面的時鐘停住,一次只走一格(16 毫秒),這一格的捲動、重畫、截圖都做完才走下一格。
- * 判的是同一條規則:p95 ≤ 兩格、單列最長 ≤ 6 格(3 × 兩格)。截圖裡數得到字才算有內容,不看 DOM。
- * 量不到:每一格要算多久(多吃處理器的變慢)。那一種由 data-table-fast-scroll.mjs 的長工合計與幀距判,跟 main 同一台機器、同一跑交錯比。
- * 對照組(--frames --selftest):每一列晚 50 毫秒(= 第 3 格才有字)、每 25 列有一列晚 200 毫秒,都必須紅;不弄壞必須綠。
+ * CSS 動畫與漸變不歸頁面時鐘管,另外停住、每一格自己往前 16 毫秒;不停的話,每一格真正花掉的時間夠它走完,淡入多久都量成 0 格。
+ * 判的是同一條規則:p95 ≤ 兩格、單列最長 ≤ 6 格(3 × 兩格)。截圖裡的字要跟靜止時一樣深(差一成二以內)才算有內容,不看 DOM。
+ * 量不到:圖片或網路晚到(範例沒有);每一格要算多久(多吃處理器的變慢)。那一種由 data-table-fast-scroll.mjs 的長工合計與幀距判,跟 main 同一台機器、同一跑交錯比。
+ * 對照組(--frames --selftest):每一列晚 50 毫秒(= 第 3 格才有字)、每 25 列有一列晚 200 毫秒、新的列淡入 300 毫秒,都必須紅;不弄壞必須綠。
  */
 const FRAME_MS = 16; // 頁面時鐘的一格;Playwright 的假時鐘以整毫秒推進
 async function runFrames() {
   const selftest = process.argv.includes("--selftest"), rate = +arg("cpu-throttle", "1"), frameLimit = 2;
   const cases = selftest
-    ? [{ name: "不弄壞", red: false }, { name: "每一列晚 50 毫秒", every: 1, lateMs: 50, red: true }, { name: "每 25 列有一列晚 200 毫秒", every: 25, lateMs: 200, red: true }]
+    ? [{ name: "不弄壞", red: false }, { name: "每一列晚 50 毫秒", every: 1, lateMs: 50, red: true }, { name: "每 25 列有一列晚 200 毫秒", every: 25, lateMs: 200, red: true },
+      { name: "新的列淡入 300 毫秒", css: "@keyframes __in{from{opacity:0}}[data-datatable-hscroll] [data-row-index]{animation:__in 300ms}", red: true }]
     : [{ name: "內容晚幾格", every: { every: 1, late: 25 }[arg("sabotage", "off")], lateMs: +arg("sabotage-ms", "50"), red: false }];
   const server = await startA11yStaticServer({ rootDirectory: dir, defaultFile: "iframe.html" });
   let bad = 0;
+  const say = (n) => (n === Infinity ? "到捲走都沒有字" : `晚 ${n} 格`);
   try {
     for (const c of cases) {
       const r = await frameLatency(server, c, rate);
       const red = r.p95 > frameLimit || r.max > 3 * frameLimit, ok = red === c.red;
       if (!ok) bad++;
-      console.log(`${ok ? "✓" : "✗"} ${c.name}:${r.rows} 列進到畫面,p95 晚 ${r.p95} 格、最晚 ${r.max === Infinity ? "到捲走都沒有字" : `${r.max} 格`}(線 ${frameLimit} / ${3 * frameLimit})${selftest ? `,${red ? "紅" : "綠"}${ok ? "" : ",預期相反 —— 這支分不出好壞"}` : ""}`);
+      console.log(`${ok ? "✓" : "✗"} ${c.name}:${r.rows} 列進到畫面,p95 ${say(r.p95)}、最晚 ${say(r.max)}(線 ${frameLimit} / ${3 * frameLimit})${selftest ? `,${red ? "紅" : "綠"}${ok ? "" : ",預期相反 —— 這支分不出好壞"}` : ""}`);
     }
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error;
@@ -93,7 +96,7 @@ async function runFrames() {
   }
   return bad ? 1 : 0;
 }
-async function frameLatency(server, { every = 0, lateMs = 0 }, rate) {
+async function frameLatency(server, { every = 0, lateMs = 0, css }, rate) {
   const browser = await launchBrowser({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   try {
     const page = await browser.newPage({ viewport: { width: 1203, height: 592 }, deviceScaleFactor: 1 });
@@ -104,6 +107,7 @@ async function frameLatency(server, { every = 0, lateMs = 0 }, rate) {
     await openStory(page, `${server.origin}/iframe.html?id=design-system-components-datatable-展示--roadmap-all-in-one&viewMode=story`, {
       waitFor: "[data-datatable-hscroll] [data-row-index]", settleFrames: SETTLE_FRAMES, notFound: server.notFound, timeoutMs: 60_000, healthTimeoutMs: 30_000, settleTimeoutMs: 30_000,
     });
+    if (css) await page.addStyleTag({ content: css });
     const box = await page.evaluate(dtVisibleBand, 0);
     if (!box) throw new StoryRenderInstrumentError("INSTRUMENT-FAIL:量不到表身看得見的範圍");
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
@@ -124,6 +128,17 @@ async function frameLatency(server, { every = 0, lateMs = 0 }, rate) {
           else if (b.bottom > box.top && b.top < box.bottom) { waiting.delete(r); setTimeout(() => { r.style.opacity = ""; }, lateMs); }
         }
       };
+      // 動畫與漸變:第一次看到就停在開頭,之後每一格往前 step 毫秒,到底就結束
+      const known = new Set();
+      window.__animate = (step) => {
+        for (const a of document.getAnimations()) {
+          if (a.timeline !== document.timeline) continue;
+          if (!known.has(a)) { known.add(a); a.pause(); a.currentTime = 0; }
+          else if (step) { const t = a.currentTime + step; if (t >= a.effect.getComputedTiming().endTime) a.finish(); else a.currentTime = t; }
+        }
+      };
+      for (const a of document.getAnimations()) if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); // 捲動前就在走的先走完
+      window.__animate(0);
       for (const r of rows()) r.dataset.seen = "";
       new MutationObserver(window.__late).observe(cb, { childList: true, subtree: true });
       return rows()[0].getBoundingClientRect().height;
@@ -131,22 +146,35 @@ async function frameLatency(server, { every = 0, lateMs = 0 }, rate) {
     // 真的畫一格、再讓排著的重畫做完:捲動事件在畫格時送出,React 的重畫排在 MessageChannel
     const flush = () => page.evaluate(() => new Promise((done) => { const c = new MessageChannel(); c.port1.onmessage = () => done(); window.__realFrame(() => c.port2.postMessage(0)); }));
     const clip = { x: box.centerLeft, y: box.top, width: 400, height: box.bottom - box.top, scale: 1 };
+    /** 截圖裡,第 i 列第 8 深的那一點有多深(0 = 黑);整列沒露出來 = null */
+    const INK_PIXELS = 8;
+    const shoot = async () => {
+      const { data } = await cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true, clip });
+      const png = PNG.sync.read(Buffer.from(data, "base64")), top = await page.evaluate(() => window.__cb.scrollTop);
+      const depth = new Map();
+      for (let i = Math.ceil(top / rowHeight); (i + 1) * rowHeight - top <= clip.height; i++) {
+        const darkest = [];
+        for (let y = Math.ceil(i * rowHeight - top) + 4; y < (i + 1) * rowHeight - top - 4; y++)
+          for (let x = 8; x < png.width; x++) { const o = (y * png.width + x) * 4; darkest.push(Math.max(png.data[o], png.data[o + 1], png.data[o + 2])); }
+        depth.set(i, darkest.sort((a, b) => a - b)[INK_PIXELS - 1]);
+      }
+      return depth;
+    };
+    await flush();
+    const rest = Math.max(...(await shoot()).values()), solid = rest + 0.12 * (255 - rest); // 白底:不透明度 88% 以上才會比這條深
+    if (!(rest < 130)) throw new StoryRenderInstrumentError(`INSTRUMENT-FAIL:捲動前的列量不到深色的字(第 ${INK_PIXELS} 深的點 = ${rest})`);
     const entered = new Map(), shown = new Map(), step = (4500 * FRAME_MS) / 1000;
     // 40 格 = 2880px(約 72 列)用最快的那一段速度捲,再停 14 格(最慢的線 6 格 + 晚 200 毫秒的 13 格)
     for (let k = 0; k < 54; k++) {
-      await page.evaluate((d) => { window.__cb.scrollTop += d; window.__late(); }, k < 40 ? step : 0);
+      await page.evaluate(({ d, ms }) => { window.__animate(ms); window.__cb.scrollTop += d; window.__late(); }, { d: k < 40 ? step : 0, ms: FRAME_MS });
       await flush();
+      await page.evaluate(() => window.__animate(0));
       await page.clock.runFor(FRAME_MS);
       await flush();
-      const { data } = await cdp.send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true, clip });
-      const png = PNG.sync.read(Buffer.from(data, "base64")), top = await page.evaluate(() => window.__cb.scrollTop);
-      for (let i = Math.ceil(top / rowHeight); (i + 1) * rowHeight - top <= clip.height; i++) {
+      await page.evaluate(() => window.__animate(0));
+      for (const [i, depth] of await shoot()) {
         if (!entered.has(i)) entered.set(i, k);
-        if (shown.has(i)) continue;
-        let ink = 0;
-        for (let y = Math.ceil(i * rowHeight - top) + 4; y < (i + 1) * rowHeight - top - 4; y++)
-          for (let x = 8; x < png.width; x += 2) { const o = (y * png.width + x) * 4; if (Math.min(png.data[o], png.data[o + 1], png.data[o + 2]) < 130) ink++; }
-        if (ink > 4) shown.set(i, k);
+        if (!shown.has(i) && depth <= solid) shown.set(i, k);
       }
     }
     if (entered.size < 60) throw new StoryRenderInstrumentError(`INSTRUMENT-FAIL:只有 ${entered.size} 列進到畫面,捲動沒有送到`);
