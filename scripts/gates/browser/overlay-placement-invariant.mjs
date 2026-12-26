@@ -374,7 +374,7 @@ const MUTANTS = [
     what: '「Radix 的錨點量不到」改成寬或高任一邊是 0:游標類的虛擬錨點(寬 0)被誤判成量不到,只露一小條時不再蓋回可見',
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: ['A-caret-anchor-shown'],
-    apply: (src) => replaceOnce(src, /radix\.width === 0 && radix\.height === 0/, '(radix.width === 0 || radix.height === 0)'),
+    apply: (src) => replaceOnce(src, /radix\("width"\) === 0 && radix\("height"\) === 0/, '(radix("width") === 0 || radix("height") === 0)'),
   },
   {
     id: 'hovercard-padding-12',

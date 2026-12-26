@@ -62,8 +62,11 @@ export const MODAL_VIEWPORT_INSET = 'var(--layout-space-viewport-inset)'
  */
 const MODAL_BLOCK_HEIGHT = 'min(100svh, 100%)'
 
-/** Modal(Dialog;CommandDialog 經它)的可用高 = 所在區塊高 − 上下 inset(`dialog.spec.md`「最大高度(上限)」)。 */
-export const MODAL_AVAILABLE_HEIGHT = `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEWPORT_INSET} * 2)`
+/**
+ * Modal(Dialog;CommandDialog 經它)的可用高 = 所在區塊高 − 上下 inset(`dialog.spec.md`「最大高度(上限)」)。
+ * 包成標了 `@__PURE__` 的函式:直接寫樣板字串打包工具不敢丟,每個有提示、選單的入口都會帶到這條只有對話框用的式子。
+ */
+export const MODAL_AVAILABLE_HEIGHT = /* @__PURE__ */ (() => `calc(${MODAL_BLOCK_HEIGHT} - ${MODAL_VIEWPORT_INSET} * 2)`)()
 
 /**
  * @internal —— 只給 DS 的 Coachmark 用,不進 root barrel(下面兩個同)。

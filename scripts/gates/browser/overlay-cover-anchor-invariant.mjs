@@ -173,7 +173,7 @@ const MUTANTS = [
     what: '「沒有版面 / 裁切祖先」那一關判定位用的那一個、不判登記處的 anchor —— 右鍵選單判成指標打開時寬高 0 的那一點 → 一律判沒有版面,滑鼠打開的選單隱形',
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: ['P-context-pointer', 'P-context-viewport-edge'],
-    apply: (src) => replaceOnce(src, /if \(anchor\) return \{ rect: anchor\.getBoundingClientRect\(\), element: anchor \}/, 'if (anchor && false) return { rect: anchor.getBoundingClientRect(), element: anchor }'),
+    apply: (src) => replaceOnce(src, /const anchor = registry\.anchor\.current\n/, 'const anchor = null as Element | null\n'),
   },
   {
     id: 'cover-not-computed',
