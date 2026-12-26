@@ -1125,12 +1125,12 @@ const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', 
 const peopleKeepRow = { id: 'people-beside-tags', group: 'people-tags', show: 'late-inside', what: '多人旁邊是標籤:頭像不為了讓標籤先露一個而收起來;兩個都是標籤時各露一個(BL-1374)', run: async ({ page }) => {
   const seen = await page.evaluate(async () => {
     const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }, shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
-    window.__mix([{ f: [['tags', [1, 0, 5]], ['people', 6]], mode: 'edit', width: 260 }, { f: [['tags', [2, 3, 5]], ['tags', [2, 3, 5]]], mode: 'edit', width: 380 }], true); await settle()
+    window.__mix([{ f: [['tags', [1, 0, 5]], ['people', 6]], mode: 'edit', width: 268 }, { f: [['tags', [2, 3, 5]], ['tags', [2, 3, 5]]], mode: 'edit', width: 380 }], true); await settle()
     const out = [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => [...box.querySelectorAll('[data-field-mode]')].map((f) => [...f.querySelectorAll('[data-tag-root], [data-avatar-size]')].filter(shown).length))
     window.__show('late-inside'); await settle()
     return out
   })
-  return [`${seen}` === '0,6,1,1', `標籤 + 多人 260px:${seen[0]};兩個標籤 380px:${seen[1]}(要 0,6 與 1,1)`]
+  return [`${seen}` === '0,6,1,1', `標籤 + 多人 268px:${seen[0]};兩個標籤 380px:${seen[1]}(要 0,6 與 1,1)`]
 } }
 /** 箭頭與「+N」都在外框裡、互不壓到,那一排不凸出 */
 const tidy = async (page, list) => page.evaluate(async (list) => {
