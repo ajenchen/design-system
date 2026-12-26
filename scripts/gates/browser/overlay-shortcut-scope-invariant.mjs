@@ -213,7 +213,7 @@ const viewerState = (page) => page.evaluate(() => {
   }
 })
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-/** 等檢視器把圖載好、置中動畫(280ms 內)走完、連續兩次讀到同一個狀態 */
+/** 等檢視器把圖載好、置中動畫(200ms)走完、連續兩次讀到同一個狀態 */
 async function viewerReady(page) {
   await page.waitForFunction(() => [...document.querySelectorAll('.react-transform-wrapper img')].some((i) => i.complete && i.naturalWidth > 0), null, { timeout: 10_000 })
     .catch(() => { throw new InstrumentError('檢視器的圖沒有載入') })
@@ -292,15 +292,15 @@ const pressUntilMoving = async (page, key) => {
   }, key)
   if (!moved) throw new InstrumentError(`按 ${key} 之後置中動畫沒有開始`)
 }
-/** 按 + 之後置中動畫走到一半,做 act(指標在圖中央),再還原時鐘等畫面停;回傳前後的狀態 */
-const whileCentering = async (page, act) => {
+/** 按 + 之後置中動畫走到一半,做 act(指標在圖中央),再還原時鐘等畫面停;回傳前後的狀態。stays = 圖要留在半路的倍率(這張圖 + 的目標是 100%),不准自己走完 */
+const whileCentering = async (page, act, { stays = false } = {}) => {
   const a = await viewerReady(page)
   const pane = await page.locator('.react-transform-wrapper').first().boundingBox()
   await pressUntilMoving(page, '+')
   const held = await act({ x: pane.x + pane.width / 2, y: pane.y + pane.height / 2 })
   await page.evaluate(() => window.__realClock())
   const after = await viewerReady(page)
-  return [held !== false && after.zoom >= a.zoom && after.scale === after.zoom, `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%)${held === false ? ';按著的時候數字跟圖不同' : ''}`]
+  return [held !== false && after.zoom >= a.zoom && after.scale === after.zoom && !(stays && after.zoom >= 100), `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%)${held === false ? ';按著的時候數字跟圖不同' : ''}`]
 }
 /** 手指(合成的觸控事件):每一筆是「這一刻按著的手指」,空的 = 全部放開。兩指同時落下由這裡排死,真的觸控螢幕兩種都會發生 */
 const touches = (page, ...frames) => page.evaluate(async (frames) => {
@@ -601,14 +601,14 @@ const MEDIA_ROWS = [
   } },
   { id: 'viewer-drag-while-centering', group: 'centering', show: 'viewer', what: '按 + 之後置中動畫還沒走完就用滑鼠拖:工具列的百分比跟圖一致', run: ({ page }) => whileCentering(page, async ({ x, y }) => {
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 40, y - 20, { steps: 4 }); await page.mouse.up()
-  }) },
+  }, { stays: true }) },
   { id: 'viewer-press-while-centering', group: 'centering', show: 'viewer', what: '同上,只按著不拖:按著的時候就一致(按下去圖就停住)', run: ({ page }) => whileCentering(page, async ({ x, y }) => {
     await page.mouse.move(x, y); await page.mouse.down()
     const ok = await agrees(page)
     await page.mouse.up()
     return ok
-  }) },
-  { id: 'viewer-touch-while-centering', group: 'centering', show: 'viewer', what: '同上,用一根手指拖', run: ({ page }) => whileCentering(page, async ({ x, y }) => { await touches(page, [[x, y]], [[x - 20, y - 10]], [[x - 40, y - 20]], []) }) },
+  }, { stays: true }) },
+  { id: 'viewer-touch-while-centering', group: 'centering', show: 'viewer', what: '同上,用一根手指拖', run: ({ page }) => whileCentering(page, async ({ x, y }) => { await touches(page, [[x, y]], [[x - 20, y - 10]], [[x - 40, y - 20]], []) }, { stays: true }) },
   { id: 'viewer-touch-pinch-while-centering', group: 'centering', show: 'viewer', what: '同上,兩指同時落下捏開(圖跟著放大)', run: async ({ page }) => {
     const width = () => page.evaluate(() => document.querySelector('.react-transform-wrapper img').getBoundingClientRect().width)
     let grew = 0
@@ -618,6 +618,75 @@ const MEDIA_ROWS = [
     })
     return [ok && grew > 1.2, `${detail},捏開 ${grew.toFixed(2)} 倍`]
   } },
+  // 不是手勢停掉的(版面變了、放開滑鼠時被套件丟掉、三指同時落下):圖要走到使用者要的倍率,不能停在半路、工具列卻寫著目標
+  { id: 'viewer-shorter-while-fitting', group: 'centering', show: 'viewer', what: '放大後按 F,置中動畫還在走視窗就變矮:走完,整張可見', run: async ({ page }) => {
+    await viewerPress(page, '+', '+', '+')
+    await pressUntilMoving(page, 'f')
+    const { width, height } = page.viewportSize()
+    await page.setViewportSize({ width, height: height - 20 })
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => { window.__realClock(); done() }))))
+    const after = await viewerReady(page)
+    return [after.scale === after.zoom && after.fits, `${after.zoom}%(實際 ${after.scale}%),整張可見 ${after.fits}`]
+  } },
+  { id: 'viewer-info-while-switching', group: 'centering', show: 'viewer', what: '放大後換檔,置中動畫還在走就開詳細資訊:新檔走完,整張可見', run: async ({ page }) => {
+    await viewerPress(page, '+', '+', '+')
+    await page.evaluate(SLOW_CLOCK)
+    await page.keyboard.press('ArrowRight')
+    // 新的圖載入、工具列已經換成符合頁面的百分比、圖還沒到:動畫一定在走
+    await page.waitForFunction(() => {
+      const img = document.querySelector('.react-transform-wrapper img'), pct = parseInt(document.querySelector('[role="dialog"] input').value, 10)
+      return img.alt.includes('立面圖') && pct < 100 && img.getBoundingClientRect().width / img.naturalWidth * 100 > pct + 5
+    }, null, { timeout: 5000, polling: 'raf' }).catch(() => { throw new InstrumentError('換檔後的置中動畫沒有等到') })
+    await page.keyboard.press('i')
+    await page.waitForFunction(() => !!document.querySelector('[role="dialog"] textarea'))
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => { window.__realClock(); done() }))))
+    const after = await viewerReady(page)
+    return [after.info && after.scale === after.zoom && after.fits, `${after.title} ${after.zoom}%(實際 ${after.scale}%),整張可見 ${after.fits}`]
+  } },
+  { id: 'viewer-plus-while-held', group: 'centering', show: 'viewer', what: '按著圖時按 +,慢慢拖一下就放開:走到要的倍率', run: async ({ page }) => {
+    await viewerPress(page, '+', '+') // 圖比檢視區大:放開時套件不必把圖推回邊界內,不會再起一段動畫
+    const pane = await page.locator('.react-transform-wrapper').first().boundingBox()
+    const x = pane.x + pane.width / 2, y = pane.y + pane.height / 2
+    await page.mouse.move(x, y); await page.mouse.down()
+    await pressUntilMoving(page, '+')
+    await page.mouse.move(x - 9, y); await page.mouse.up()
+    await page.evaluate(() => window.__realClock())
+    const after = await viewerReady(page)
+    return [after.zoom === 150 && after.scale === 150, `${after.zoom}%(實際 ${after.scale}%)`]
+  } },
+  { id: 'viewer-fit-before-moving', group: 'centering', show: 'viewer', what: '按 + 之後圖還沒動到就按 F:回到符合頁面,工具列的百分比跟圖一致', run: async ({ page }) => {
+    const a = await viewerReady(page)
+    // 兩下是兩個工作(真的按鍵不會擠在同一個工作裡),中間不等畫面:這一刻圖的倍率還是舊的,剛好等於 F 要的。
+    // 時鐘放慢 10 倍:機器忙、中間插進一兩格時,動畫也走不到下一個百分比
+    await page.evaluate(SLOW_CLOCK)
+    await page.evaluate(async () => {
+      const press = (key) => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      press('+')
+      await new Promise((done) => { const turn = new MessageChannel(); turn.port1.onmessage = done; turn.port2.postMessage(0) })
+      press('f')
+      window.__realClock()
+    })
+    const after = await viewerReady(page)
+    return [after.zoom === a.zoom && after.scale === a.zoom, `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%)`]
+  } },
+  { id: 'viewer-small-keeps-center', group: 'centering', show: 'viewer', what: '縮小後開詳細資訊(檢視區變窄):畫出來的每一格圖都在中央,停下來也是', run: async ({ page }) => {
+    await viewerPress(page, '-')
+    const seen = await page.evaluate(async () => {
+      const img = document.querySelector('.react-transform-wrapper img'), pane = document.querySelector('.react-transform-wrapper'), from = pane.clientWidth, seen = []
+      // 讀的是「這一格畫完」:在一格的開頭排一則訊息,輪到它時這一格的 ResizeObserver 與繪製都過了。按鍵也在一格的開頭,版面就在同一格變
+      const painted = (first) => new Promise((done) => requestAnimationFrame(() => { first?.(); const turn = new MessageChannel(); turn.port1.onmessage = done; turn.port2.postMessage(0) }))
+      for (let i = 0; i < 40; i++) {
+        await painted(i ? undefined : () => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'i', bubbles: true, cancelable: true })))
+        const r = img.getBoundingClientRect(), p = pane.getBoundingClientRect()
+        seen.push(Math.round((r.left + r.right - p.left - p.right) / 2))
+      }
+      return { narrower: pane.clientWidth < from, off: seen }
+    })
+    if (!seen.narrower) throw new InstrumentError('開了詳細資訊,檢視區沒有變窄 —— 情境沒造出來')
+    const after = await viewerReady(page)
+    return [seen.off.every((x) => Math.abs(x) <= 1) && Math.abs(after.offX) <= 1, `途中最多偏 ${Math.max(...seen.off.map(Math.abs))}px,停下偏 ${after.offX}px`]
+  } },
+  { id: 'viewer-three-fingers-while-centering', group: 'centering', show: 'viewer', what: '按 + 之後置中動畫還沒走完,三指同時落下(套件停掉動畫、也不當成手勢):走到要的倍率', run: ({ page }) => whileCentering(page, async ({ x, y }) => { await touches(page, [[x - 60, y], [x, y], [x + 60, y]], []) }) },
   { id: 'viewer-zoom-one-update', group: 'zoom-draft', show: 'viewer', what: '縮放時畫面每更新一次,工具列的數字都已經跟圖一致(不先畫舊數字再補一次)', run: async ({ page }) => {
     const send = await ctrlWheel(page)
     await viewerReady(page)
@@ -907,6 +976,8 @@ const FILE_ICON = 'lib/file-type-icon.ts'
 const CAROUSEL = 'components/Carousel/carousel.tsx'
 const UPLOAD = 'components/FileUpload/file-upload.tsx'
 const CHART = 'components/Chart/chart.tsx'
+/** 修前(BL-1240):不聽套件的通知,動畫何時結束用猜的 —— 固定 280 毫秒後才解除,這之間滾的、拖的都不回報,被停掉的也不接著走完 */
+const guessCenteringEnd = (s) => replaceOnce(s, /void api\.centerView\(scale, 200\)\.then\(\(\) => \{/, 'api.centerView(scale, 200); void new Promise<void>((done) => { window.setTimeout(done, 280) }).then(() => {\n if (centeringRef.current === run) centeringRef.current = null\n return\n')
 const MEDIA_MUTANTS = [
   { id: 'chart-fixed-ratio', group: 'chart-ratio', what: '圖表寫死 16:9(0.1.0-beta.167)', file: CHART, red: ['chart-fills', 'chart-own-height'],
     apply: (src) => replaceOnce(src, /aspect-\[var\(--chart-ratio,16\/9\)\] w-\[var\(--chart-width,auto\)\]/, 'aspect-video') },
@@ -936,8 +1007,6 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
   { id: 'viewer-forgets-manual', group: 'viewer', what: '只有滾輪 / 捏合 / 雙擊算手動縮放', file: IMAGE, red: ['viewer-key-zoom-info', 'viewer-fast-zoom-info', 'viewer-zero-resize'],
     apply: (s) => replaceOnce(s, /if \(zoom !== emittedZoomRef\.current\) lastFitModeRef\.current = 'manual'/, '') },
-  { id: 'viewer-resize-mid-center', group: 'viewer', what: '置中動畫沒停就照 resize 搬位置', file: IMAGE, red: ['viewer-fast-zoom-info'],
-    apply: (s) => replaceOnce(s, /if \(centeringRef\.current\) \{\s*centerOn/, 'if (false) {\n centerOn') },
   { id: 'viewer-replays-fit', group: 'viewer', what: '換檔後把上一個檔的 fit 指令再跑一次', file: IMAGE, red: ['viewer-fit-width-next'],
     apply: (s) => replaceOnce(s, / \|\| handledFitRef\.current === fitRequest\) return/, ') return') },
   { id: 'viewer-wheel-coarse', group: 'wheel', what: '滾輪步進當成每格 3%(套件其實會乘上捲動量)', file: IMAGE, red: ['viewer-wheel', 'viewer-ctrl-wheel', 'viewer-two-finger'],
@@ -948,20 +1017,28 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, / \|\| fromGesture\) return/, ') return') },
   { id: 'viewer-drops-unrendered-report', group: 'wheel', what: '還沒畫出來的回報不算,只跟畫面上的百分比比', file: IMAGE, red: ['viewer-pinch-same-frame'],
     apply: (s) => replaceOnce(s, /nextZoom !== \(reported && reported !== handledGestureRef\.current \? reported\.zoom : zoom\)/, 'nextZoom !== zoom') },
-  { id: 'viewer-deaf-while-centering', group: 'wheel', what: '置中動畫期間的滾動不回報', file: IMAGE, red: ['viewer-pinch-while-centering'],
-    apply: (s) => replaceOnce(s, /if \(e\.deltaY\) stopCentering\(\)/, '') },
-  { id: 'viewer-deaf-to-drag', group: 'centering', what: '拖曳開始時不解掉置中中', file: IMAGE, red: ['viewer-drag-while-centering', 'viewer-press-while-centering', 'viewer-touch-while-centering'],
-    apply: (s) => replaceOnce(s, /onPanningStart=\{handleGestureStart\}/, '') },
-  { id: 'viewer-deaf-to-touch-pinch', group: 'centering', what: '兩指捏開始時不解掉置中中', file: IMAGE, red: ['viewer-touch-pinch-while-centering'],
-    apply: (s) => replaceOnce(s, /onPinchStart=\{handleGestureStart\}/, '') },
-  { id: 'viewer-press-waits-for-move', group: 'centering', what: '按下去只解掉置中中、不當場回報', file: IMAGE, red: ['viewer-press-while-centering'],
-    apply: (s) => replaceOnce(s, /if \(stopCentering\(\)\) handleTransformed\(ref, ref\.state\)/, 'stopCentering()') },
+  ...[['centering', ['viewer-drag-while-centering', 'viewer-press-while-centering', 'viewer-touch-while-centering', 'viewer-touch-pinch-while-centering', 'viewer-shorter-while-fitting', 'viewer-info-while-switching', 'viewer-three-fingers-while-centering']], ['wheel', ['viewer-pinch-while-centering', 'viewer-key-after-pinch']], ['viewer', ['viewer-fast-zoom-info']]].map(([group, red]) => ({
+    id: `viewer-guesses-centering-end-${group}`, group, what: '置中動畫何時結束用猜的(固定 280 毫秒)', file: IMAGE, red,
+    apply: guessCenteringEnd })),
+  { id: 'viewer-trusts-passing-scale', group: 'centering', what: '置中動畫經過的倍率剛好等於新的數字,就當成已經到了', file: IMAGE, red: ['viewer-fit-before-moving'],
+    apply: (s) => replaceOnce(s, /centeringRef\.current\?\.scale \?\? api\.state\.scale/, 'api.state.scale') },
+  { id: 'viewer-moves-next-frame', group: 'centering', what: '檢視區變大小時排到下一格才搬圖(讀到套件搬了一半的位置)', file: IMAGE, red: ['viewer-small-keeps-center'],
+    apply: (s) => replaceOnce(s, /if \((api && lastFitModeRef\.current === 'manual' && !centeringRef\.current)\) \{\n\s*api\.setTransform\(api\.state\.positionX \+ \(w - prevW\) \/ 2, api\.state\.positionY \+ \(h - prevH\) \/ 2, [^\n]*\n\s*\}/,
+      'const dw = w - prevW, dh = h - prevH\n if ($1) requestAnimationFrame(() => { api.setTransform(api.state.positionX + dw / 2, api.state.positionY + dh / 2, api.state.scale, 0) })') },
+  { id: 'viewer-takes-back-the-picture', group: 'centering', what: '使用者動手停掉的置中又自己走完', file: IMAGE, red: ['viewer-drag-while-centering', 'viewer-press-while-centering', 'viewer-touch-while-centering', 'viewer-touch-pinch-while-centering'],
+    apply: (s) => replaceOnce(s, /if \(lib\.isPanning \|\| lib\.isPinching \|\| lib\.wheelAnimationTimer\)/, 'if (false)') },
+  { id: 'viewer-leaves-halfway', group: 'centering', what: '版面變了被套件停掉的置中沒有接著走完', file: IMAGE, red: ['viewer-shorter-while-fitting', 'viewer-info-while-switching', 'viewer-three-fingers-while-centering'],
+    apply: (s) => replaceOnce(s, /\n\s*else centerOn\(scale\)/, '') },
+  { id: 'viewer-leaves-halfway-info', group: 'viewer', what: '同上,開詳細資訊那一列', file: IMAGE, red: ['viewer-fast-zoom-info'],
+    apply: (s) => replaceOnce(s, /\n\s*else centerOn\(scale\)/, '') },
+  { id: 'viewer-release-drops-centering', group: 'centering', what: '放開滑鼠時被套件丟掉的置中沒有接著走完', file: IMAGE, red: ['viewer-plus-while-held'],
+    apply: (s) => replaceOnce(s, /onPanningStop=\{[^\n]*\}\n/, '\n') },
   { id: 'viewer-draft-by-effect', group: 'zoom-draft', what: '縮放比例的草稿改回用 effect 抄', file: VIEWER, red: ['viewer-zoom-one-update'],
     apply: (s) => replaceOnce(s, /if \(draftOf !== shown\) \{ setDraftOf\(shown\); setDraft\(shown\) \}/, 'React.useEffect(() => { setDraftOf(shown); setDraft(shown) }, [shown])') },
   { id: 'viewer-sideways-frees-centering', group: 'wheel', what: '橫滑也當成停掉了置中', file: IMAGE, red: ['viewer-sideways-while-centering'],
-    apply: (s) => replaceOnce(s, /if \(e\.deltaY\) stopCentering/, 'stopCentering') },
-  { id: 'viewer-wheel-end-beats-centering', group: 'wheel', what: '滾輪停下後套件自己的對齊蓋掉置中', file: IMAGE, red: ['viewer-key-after-pinch'],
-    apply: (s) => replaceOnce(s, /if \(lib\?\.wheelAnimationTimer\)/, 'if (false && lib?.wheelAnimationTimer)') },
+    apply: (s) => replaceOnce(s, /(?=const pinch = e\.ctrlKey)/, 'centeringRef.current = null\n') },
+  { id: 'viewer-leaves-halfway-wheel', group: 'wheel', what: '滾輪停下後套件自己的對齊蓋掉置中,沒有接著走完', file: IMAGE, red: ['viewer-key-after-pinch'],
+    apply: (s) => replaceOnce(s, /\n\s*else centerOn\(scale\)/, '') },
   { id: 'viewer-held-ctrl-as-pinch', group: 'wheel', what: '不看鍵盤有沒有真的按著 Ctrl', file: IMAGE, red: ['viewer-ctrl-wheel'],
     apply: (s) => replaceOnce(s, / && !ctrlHeld/, '') },
   { id: 'viewer-notch-as-pinch', group: 'wheel', what: '一下的量再大也當捏合', file: IMAGE, red: ['viewer-ctrl-wheel'],
@@ -971,8 +1048,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => [
       [/ \|\| fromGesture\) return/, ') return'],
       [/if \(Math\.round\(currentScale \* 100\) === zoom\) return/, 'if (Math.abs(currentScale - zoom / 100) < 0.005) return'],
-      [/if \(e\.deltaY\) stopCentering/, 'if (false) stopCentering'],
-    ].reduce((code, [from, to]) => replaceOnce(code, from, to), s) },
+    ].reduce((code, [from, to]) => replaceOnce(code, from, to), guessCenteringEnd(s)) },
   { id: 'carousel-outside-keeps-room', group: 'carousel-outside', what: '只有一張時外側仍讓位', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],
     apply: (s) => replaceOnce(s, / && scrollSnaps\.length !== 1 && \(orientation/, ' && (orientation') },
   { id: 'carousel-outside-keeps-arrows', group: 'carousel-outside', what: '只有一張時外側兩顆箭頭還在', file: CAROUSEL, red: ['carousel-outside-one', 'carousel-outside-one-vertical'],

@@ -58,9 +58,6 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   // Q2 RWD:track「user 最後一次的 zoom 意圖」— fit-page / fit-width 自動 reflow,manual 不動。
   // resize 時若 user 在 fit mode → recompute,manual zoom → 維持。
   const lastFitModeRef = React.useRef<FitMode | 'manual'>('fit-page')
-  // 區分「user wheel/pinch」vs「programmatic centerView」— lib onTransform 兩者都觸發,
-  // 用 flag 防 programmatic 的 onTransform 誤標 mode = manual。
-  const programmaticZoomRef = React.useRef(false)
   // 本元件自己回報的最後一個百分比;zoom 變成別的值 = 使用者在 shell 改的(± / 選單 / 打字 / 快捷鍵)→ 手動。
   const emittedZoomRef = React.useRef<number | null>(null)
   const seenZoomRef = React.useRef(zoom)
@@ -74,37 +71,36 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     seenZoomRef.current = zoom
     if (zoom !== emittedZoomRef.current) lastFitModeRef.current = 'manual'
   }, [zoom])
-  // 置中動畫進行中 = 計時器的 id(0 = 沒有)。這時容器變大小不能照動畫半路的倍率搬位置,要對新容器重新置中到目標倍率
-  const centeringRef = React.useRef(0)
-  // 使用者一動手,套件就停掉置中動畫,圖停在半路的倍率。這裡一起解掉「置中中」,不然接下來的倍率都不會回報,工具列停在按 + 的數字
-  const stopCentering = React.useCallback(() => {
-    if (!centeringRef.current) return false
-    window.clearTimeout(centeringRef.current)
-    centeringRef.current = 0
-    programmaticZoomRef.current = false
-    return true
-  }, [])
-  const centerOn = React.useCallback((scale: number) => {
-    window.clearTimeout(centeringRef.current)
-    // 滾輪停下 100ms 後,套件會自己對齊一次邊界;這時正在置中的話,它會蓋掉置中動畫,圖停在半路的倍率
-    const lib = apiRef.current?.instance
-    if (lib?.wheelAnimationTimer) {
-      clearTimeout(lib.wheelAnimationTimer)
-      lib.wheelAnimationTimer = null
-    }
-    // 標記 programmatic — onTransform 期間不要被誤標 manual mode
-    programmaticZoomRef.current = true
-    apiRef.current?.centerView(scale, 200)
-    // 動畫 ~200ms + buffer 後解 flag
-    centeringRef.current = window.setTimeout(() => { programmaticZoomRef.current = false; centeringRef.current = 0 }, 280)
-  }, [])
-  React.useEffect(() => () => window.clearTimeout(centeringRef.current), [])
-  // 處理過的 fit 指令:同一個指令只跑一次,換檔後不再套用上一個檔的「符合寬度」
-  const handledFitRef = React.useRef(fitRequest)
   // 滾輪 / 捏合的回報,跟 onZoomChange 同一批更新:這次畫面更新帶著新的一筆 = zoom 是圖自己縮放出來的,不是使用者在 shell 改的
   const [gesture, setGesture] = React.useState<{ zoom: number } | null>(null)
   const reportedGestureRef = React.useRef(gesture)
   const handledGestureRef = React.useRef(gesture)
+  const reportGesture = React.useCallback((pct: number) => {
+    lastFitModeRef.current = 'manual'
+    reportedGestureRef.current = { zoom: pct }
+    setGesture(reportedGestureRef.current)
+    emitZoom(pct)
+  }, [emitZoom])
+  // 正在置中到多少(null = 沒有):動畫途中的倍率不是使用者縮放的,不回報;容器這時變大小也不照半路的倍率搬位置
+  const centeringRef = React.useRef<{ scale: number } | null>(null)
+  const centerOn = React.useCallback((scale: number) => {
+    const api = apiRef.current
+    if (!api) return
+    const run = (centeringRef.current = { scale })
+    // 動畫走完或被停掉,套件都會通知(react-zoom-pan-pinch 4.4.0 animate():被別的動畫、手勢打斷也 resolve),不用猜多久、也不用逐種手勢解除
+    void api.centerView(scale, 200).then(() => {
+      if (centeringRef.current !== run) return // 又開始了下一次置中
+      centeringRef.current = null
+      const pct = Math.round(api.state.scale * 100)
+      if (pct === Math.round(scale * 100)) return
+      // 停在半路:使用者動手停的 → 圖留在那裡,當場回報;被套件自己停掉(版面變了、滾輪停下 100ms 後的邊界對齊)→ 接著走完
+      const lib = api.instance
+      if (lib.isPanning || lib.isPinching || lib.wheelAnimationTimer) reportGesture(pct)
+      else centerOn(scale)
+    })
+  }, [reportGesture])
+  // 處理過的 fit 指令:同一個指令只跑一次,換檔後不再套用上一個檔的「符合寬度」
+  const handledFitRef = React.useRef(fitRequest)
 
   // 宣告 capability — shell 用此決定 toolbar 內容。
   React.useEffect(() => {
@@ -166,59 +162,40 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     })
   }, [computeFitScale, clampToPct, emitZoom])
 
-  // Q2 RWD:container resize 時若在 fit mode 重算
-  // rAF debounce:drag window edge 期間 ResizeObserver 連續 fire 數十次,
-  // 合併到下一 frame 只觸發一次 → 避免 race / 過多 centerView animation 互相打斷。
+  // Q2 RWD:容器變大小(InfoPanel 開合 / Filmstrip 增減 / 視窗 RWD / 裝置旋轉 — 同一咽喉點全涵蓋)
   React.useEffect(() => {
     if (!loaded) return
     const container = containerRef.current
     if (!container) return
     let rafId = 0
-    // manual mode 視覺中心保持需要前次容器尺寸(比對 delta 反推新 position)
     let prevW = container.clientWidth
     let prevH = container.clientHeight
     const obs = new ResizeObserver(() => {
-      if (rafId) cancelAnimationFrame(rafId)
+      const w = container.clientWidth
+      const h = container.clientHeight
+      const api = apiRef.current
+      // 手動倍率:scale 不變、視覺中心點保持(2026-07-08 Q2 補洞,user:畫布在各種情況都能完美適應(轉述))= 位置移動寬高差的一半。
+      // 當場搬,不等下一格:套件自己也在對齊邊界,下一格就先把圖搬了一段,那時再讀到的是半路的位置,圖會停在偏一邊。
+      // 正在置中的由 centerOn 收尾:套件停掉動畫,它就對新的大小重新走完
+      if (api && lastFitModeRef.current === 'manual' && !centeringRef.current) {
+        api.setTransform(api.state.positionX + (w - prevW) / 2, api.state.positionY + (h - prevH) / 2, api.state.scale, 0) // 倍率沒變,不會回報
+      }
+      prevW = w
+      prevH = h
+      // 符合頁面 / 符合寬度:照新大小重算。拖視窗邊時連續響,合併到下一格只算一次
+      cancelAnimationFrame(rafId)
       rafId = requestAnimationFrame(() => {
-        rafId = 0
         const mode = lastFitModeRef.current
-        const newW = container.clientWidth
-        const newH = container.clientHeight
-        if (mode === 'manual') {
-          // 2026-07-08 Q2 補洞(user:畫布在各種情況都能完美適應(轉述)):manual zoom 下容器 resize
-          //(InfoPanel 開合 / Filmstrip 增減 / 視窗 RWD / 裝置旋轉 — 同一咽喉點全涵蓋)
-          // = **scale 不變、視覺中心點保持**(原本 early-return
-          // 什麼都不做 → transform 座標絕對值,容器變窄內容偏移)。
-          // 幾何:舊容器中心對到的內容點 (cx,cy),resize 後把同一內容點放到新容器中心。
-          const api = apiRef.current
-          if (centeringRef.current) {
-            centerOn(seenZoomRef.current / 100)
-          } else if (api && (newW !== prevW || newH !== prevH)) {
-            const { positionX, positionY, scale } = api.state
-            const cx = (prevW / 2 - positionX) / scale
-            const cy = (prevH / 2 - positionY) / scale
-            programmaticZoomRef.current = true
-            api.setTransform(newW / 2 - cx * scale, newH / 2 - cy * scale, scale, 0)
-            // setTransform 同步無動畫;下一 frame 解 flag(防 onTransform 誤標 manual→已是 manual,保守處理)
-            requestAnimationFrame(() => { programmaticZoomRef.current = false })
-          }
-          prevW = newW
-          prevH = newH
-          return
-        }
-        prevW = newW
-        prevH = newH
-        const scale = computeFitScale(mode)
-        if (scale == null) return
-        emitZoom(clampToPct(scale))
+        const scale = mode === 'manual' ? null : computeFitScale(mode)
+        if (scale != null) emitZoom(clampToPct(scale))
       })
     })
     obs.observe(container)
     return () => {
       obs.disconnect()
-      if (rafId) cancelAnimationFrame(rafId)
+      cancelAnimationFrame(rafId)
     }
-  }, [loaded, computeFitScale, clampToPct, emitZoom, centerOn])
+  }, [loaded, computeFitScale, clampToPct, emitZoom])
 
   // 觸控板捏合與滾輪各用各的 step。瀏覽器把捏合送成 ctrlKey 的 wheel;分法跟 Storybook 流程畫布同一套
   //(storybook-config addons/ui-flow/gestures.ts keepPage):鍵盤沒有真的按著 Ctrl、一下的量不到 50(滑鼠一格是 100 以上)。
@@ -231,8 +208,6 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     const pickStep = (e: WheelEvent) => {
       const setup = apiRef.current?.instance.setup
       if (!setup) return
-      // 橫滑(deltaY 0)套件不理、動畫照走:不能解,不然剩下的動畫會被當成使用者縮放,之後改大小就不再符合頁面
-      if (e.deltaY) stopCentering()
       const pinch = e.ctrlKey && !ctrlHeld && Math.hypot(e.deltaX, e.deltaY) < 50
       setup.wheel.step = pinch ? PINCH_STEP : WHEEL_STEP
     }
@@ -243,7 +218,7 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     window.addEventListener('pointermove', watch, opt)
     container.addEventListener('wheel', pickStep, opt)
     return () => scope.abort()
-  }, [stopCentering])
+  }, [])
 
   // Q3 雙擊 toggle fit ↔ 100%
   const handleDoubleClick = React.useCallback(() => {
@@ -262,11 +237,12 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   // library canonical `centerView` 同時處理 scale + 置中 + animation + bounds。
   React.useEffect(() => {
     const api = apiRef.current
-    // 頁面忙時畫面慢半拍:這一筆回報畫出來,圖早就又縮放了好幾下。照它置中,圖會被拉回去,之後 280ms 的回報也全被略過(工具列停在舊數字)
+    // 頁面忙時畫面慢半拍:這一筆回報畫出來,圖早就又縮放了好幾下。照它置中,圖會被拉回去,置中途中的回報也全被略過(工具列停在舊數字)
     const fromGesture = gesture !== handledGestureRef.current && gesture?.zoom === zoom
     handledGestureRef.current = gesture
     if (!api || !loaded || fromGesture) return
-    const currentScale = api.state.scale
+    // 正在置中時看它要去的倍率:動畫可能剛好經過新的數字(按 + 後圖還沒動就按 F),那不是已經到了
+    const currentScale = centeringRef.current?.scale ?? api.state.scale
     // 滾輪 / 捏合停在 66.5% 時回報的是四捨五入後的 67:畫面已經是這個百分比,不能再置中到 67 ——
     // 置中動畫會吃掉接著來的捲動,連續滾就卡住
     if (Math.round(currentScale * 100) === zoom) return
@@ -286,26 +262,17 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   }, [fitRequest, loaded, computeFitScale, clampToPct, emitZoom])
 
   // 內部 wheel / pinch zoom → 同步回 shell + 標記為 manual mode(打破 fit auto-reflow)
-  // programmatic centerView 期間 lib 也會 fire onTransform → 用 flag 跳過,避免誤標 manual。
+  // 置中動畫的每一格套件也會叫這裡 → 跳過,避免誤標 manual(動畫停下時由 centerOn 收尾)。
   const handleTransformed = React.useCallback(
     (_ref: ReactZoomPanPinchRef, state: { scale: number }) => {
-      if (programmaticZoomRef.current) return  // programmatic update,不標 manual
+      if (centeringRef.current) return
       const nextZoom = Math.round(state.scale * 100)
       // 上一筆回報還沒畫出來時 zoom 是舊的:捏出去又捏回來,只跟 zoom 比會漏報最後一下
       const reported = reportedGestureRef.current
-      if (nextZoom !== (reported && reported !== handledGestureRef.current ? reported.zoom : zoom)) {
-        lastFitModeRef.current = 'manual'
-        reportedGestureRef.current = { zoom: nextZoom }
-        setGesture(reportedGestureRef.current)
-        emitZoom(nextZoom)
-      }
+      if (nextZoom !== (reported && reported !== handledGestureRef.current ? reported.zoom : zoom)) reportGesture(nextZoom)
     },
-    [zoom, emitZoom],
+    [zoom, reportGesture],
   )
-  // 按下 / 手指放上去(拖曳與兩指捏的開頭):倍率在這一刻就停住,只按一下不拖也是,所以當場回報,不等下一次移動
-  const handleGestureStart = (ref: ReactZoomPanPinchRef) => {
-    if (stopCentering()) handleTransformed(ref, ref.state)
-  }
 
   return (
     <div ref={containerRef} className="w-full h-full overflow-hidden" onDoubleClick={handleDoubleClick}>
@@ -330,8 +297,8 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
         // 失去 fit ↔ 100% toggle UX。disabled lib 預設 + 自定 onDoubleClick。
         doubleClick={{ disabled: true }}
         onTransform={handleTransformed}
-        onPanningStart={handleGestureStart}
-        onPinchStart={handleGestureStart}
+        // 按著圖時從鍵盤或工具列縮放:放開那一下套件直接丟掉動畫、不通知(handlePanningEnd),這裡接著走完
+        onPanningStop={() => { if (centeringRef.current) centerOn(centeringRef.current.scale) }}
       >
         {/* 2026-04-23 debug fix:contentClass 不設 `!w-full !h-full`。
             設 `!w-full !h-full` 會讓 `.react-transform-component` 強制 1280×752 容器尺寸,
