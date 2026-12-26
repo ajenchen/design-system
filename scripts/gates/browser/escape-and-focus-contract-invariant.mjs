@@ -1655,7 +1655,7 @@ const MUTANTS = [
     what: '收起動畫期間不提早還焦點(等內容卸載才由 Radix 還;T11 之後 2026-10-21 r1b fields N1 前的形狀;Dialog / Sheet 到 2026-10-27 都是這樣)',
     file: 'lib/overlay-focus-return.ts',
     // F-menu-delete-parent、F-menu-closes-host 2026-12-25 起不紅:等內容卸載才還時,也認得按的那一層是從這一層開出來的(closedLayerOfLastInput),焦點照樣還得到,只是晚一點
-    // 三列 -dialog:確認框卸載到 Radix 還焦點之間隔一個計時器,焦點在 body;trackFocus 每個任務結束時都看,快慢機器都看得到
+    // 三列 -dialog:確認框卸載到 Radix 還焦點之間隔一個計時器,焦點在 body;trackFocus 微任務排空時都看,快慢機器都看得到
     expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog'],
     apply: (src) => replaceOnce(src, /if \(closed && !handledRef\.current && node\.isConnected\) \{/, 'if (false) {'),
   },
@@ -4739,8 +4739,9 @@ async function runChecks(page, only, claim = () => true) {
   const TABLE_X = (name) => '[data-table-remove] [data-row-index] button[aria-label="移除 ' + name + '"]'
   /**
    * 從現在起記焦點(連著同一個落點只記一次),回傳的函式停下來、給一路經過的落點 —— 收起動畫期間的空窗,只看最後停在哪看不到。
-   * 每一格看一次之外,DOM 或焦點有變的那個任務結束時也看一次:只逐格看時,夾在兩格之間的空窗要機器慢到跨過一格才看得到
-   *(減速 6 倍時突變 exit-start-focus-return-off 才多出 body 那一段,平常看不到)。同一個任務裡的中間狀態不算(等微任務排完才看)。
+   * 每一格看一次之外,DOM 或焦點有變之後、微任務排空時也看一次:只逐格看時,夾在兩格之間的空窗要機器慢到跨過一格才看得到
+   *(減速 6 倍時突變 exit-start-focus-return-off 才多出 body 那一段,平常看不到)。微任務排空之前的中間狀態不算。
+   * 同一個按鍵事件有好幾個監聽時,每個監聽跑完都會排空一次:哪天沒弄壞的版本在這幾列多出 body,先查是不是前一個監聽拿掉節點、後一個才還焦點。
    */
   const trackFocus = async () => {
     await page.evaluate(() => {
@@ -4750,18 +4751,18 @@ async function runChecks(page, only, claim = () => true) {
         if (seen.at(-1) !== at) seen.push(at)
       }
       let waiting = false
-      const atTaskEnd = () => {
+      const afterMicrotasks = () => {
         if (waiting) return
         waiting = true
         let hops = 20
         const hop = () => { if (hops-- > 0) queueMicrotask(hop); else { waiting = false; note() } }
         hop()
       }
-      const observer = new MutationObserver(atTaskEnd)
+      const observer = new MutationObserver(afterMicrotasks)
       observer.observe(document, { childList: true, subtree: true, attributes: true })
       const EVENTS = ['focusin', 'focusout']
-      for (const type of EVENTS) document.addEventListener(type, atTaskEnd, true)
-      const track = window.__focusTrack = { seen, stop: () => { cancelAnimationFrame(track.frame); observer.disconnect(); for (const type of EVENTS) document.removeEventListener(type, atTaskEnd, true) } }
+      for (const type of EVENTS) document.addEventListener(type, afterMicrotasks, true)
+      const track = window.__focusTrack = { seen, stop: () => { cancelAnimationFrame(track.frame); observer.disconnect(); for (const type of EVENTS) document.removeEventListener(type, afterMicrotasks, true) } }
       const tick = () => { note(); track.frame = requestAnimationFrame(tick) }
       tick()
     })
@@ -5286,6 +5287,8 @@ async function runChecks(page, only, claim = () => true) {
     if (sheet || how === 'mouse') await d.click(`${DIALOG} [data-cell-id="${cell}"]`); else await d.focus(`${DIALOG} [data-cell-id="${cell}"]`)
     if (sheet || how !== 'mouse') await d.press('Enter')
     needs((await snap('tableEdit')).editing, `${key}:沒進編輯`)
+    // 這一列只量收起之後:滑鼠留在格子上會停在頭像上,慢的機器等得到名片打開,第一下 Esc 就只關名片(減速 6 倍時 sheet:owner:Escape 因此誤紅)
+    await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1); await d.settle()
     if (how === 'Escape') await d.press('Escape')
     else if (how === 'pick') await pickNext()
     else await d.click('[role="option"]:not([aria-selected="true"])')
@@ -6874,14 +6877,14 @@ async function runChecks(page, only, claim = () => true) {
       if (document.activeElement === shell) window.__parked += 1
     }).observe(shell, { childList: true, subtree: true })
   }, DIALOG)
-  const pickOption = async (kind, how, pick) => {
+  const pickOption = async (kind, how, pick, parked = true) => {
     await waitSel('[data-radix-popper-content-wrapper] [role="option"]', `${kind}:清單沒開(${how})`)
     await page.evaluate(() => { window.__parked = 0 })
     await pick()
     await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS })
       .catch(() => { throw new InstrumentError(`${kind}:選定後清單一直沒收掉(${how})`) })
     await d.settle(); await d.focusStable()
-    needs(await page.evaluate(() => window.__parked) > 0, `${kind}:選定後焦點沒有先停到外框(${how};量不到「停在外框」那一種)`, await landingState())
+    if (parked) needs(await page.evaluate(() => window.__parked) > 0, `${kind}:選定後焦點沒有先停到外框(${how};量不到「停在外框」那一種)`, await landingState())
     const got = await landingState()
     return { field: got.field, role: got.role, tag: got.tag, value: await page.$eval(projectTrigger, (el) => el.textContent?.trim() ?? '') }
   }
@@ -6892,6 +6895,10 @@ async function runChecks(page, only, claim = () => true) {
       await d.focus('[data-open]')
       await d.press('Enter')
       await waitSel(`${DIALOG}[data-state="open"]`, `${kind} 沒開`)
+      // 先照瀏覽器自己的先後選一次(清單先還、或焦點只掉在 body 沒停到外框),再固定成先停到外框:兩種先後,正確的程式都要還到欄位
+      await d.focus(projectTrigger)
+      await d.press('Enter')
+      const natural = await pickOption(kind, '鍵盤,先後不固定', async () => { await d.type('行動'); await d.press('Enter') }, false)
       await parkFirst()
       await d.focus(projectTrigger)
       await d.press('Enter')
@@ -6902,8 +6909,8 @@ async function runChecks(page, only, claim = () => true) {
       })
       await d.click(projectTrigger)
       const mouse = await pickOption(kind, '滑鼠', () => d.click('[data-radix-popper-content-wrapper] [role="option"]:has-text("行動 App 改版")'))
-      needs(keyboard.value.includes('會員系統') && mouse.value.includes('行動 App 改版'), `${kind}:選定沒有換到值(不是在量選定後的焦點)`, { keyboard, mouse })
-      pickRows.push({ kind, keyboard, mouse })
+      needs(natural.value.includes('行動 App 改版') && keyboard.value.includes('會員系統') && mouse.value.includes('行動 App 改版'), `${kind}:選定沒有換到值(不是在量選定後的焦點)`, { natural, keyboard, mouse })
+      pickRows.push({ kind, natural, keyboard, mouse })
       await closeOverlay()
     }
   } finally {
@@ -6911,7 +6918,7 @@ async function runChecks(page, only, claim = () => true) {
   }
   await d.settle()
   check('F-select-pick-in-dialog', 'contract', 'Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤(Enter 開、打字、Enter 選)與滑鼠(點欄位、點選項)選定後,焦點都回到那個欄位的觸發區(修前停在對話框 / 側板外框,頁面上的同一個 Select 本來就對)',
-    pickRows.length === 2 && pickRows.every((r) => [r.keyboard, r.mouse].every((s) => s.field === 'project' && s.role === 'combobox')), pickRows)
+    pickRows.length === 2 && pickRows.every((r) => [r.natural, r.keyboard, r.mouse].every((s) => s.field === 'project' && s.role === 'combobox')), pickRows)
   })
 
   await part(STYLED, async () => {
