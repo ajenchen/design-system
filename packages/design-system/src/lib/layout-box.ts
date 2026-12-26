@@ -17,21 +17,28 @@
 
 const px = (v: string): number => parseFloat(v) || 0
 
-/** 元素的版面外框寬(border-box,CSS px、含小數),不受祖先 transform 影響 */
-export function layoutInlineSize(el: Element): number {
-  const cs = getComputedStyle(el), width = parseFloat(cs.width)
-  if (Number.isNaN(width)) return (el as HTMLElement).offsetWidth ?? 0
-  return cs.boxSizing === 'border-box' ? width : width + px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth)
-}
-
 /** 元素的版面外框寬與高(border-box,CSS px、含小數),不受祖先 transform 影響 */
 export function layoutBorderBox(el: Element): { width: number; height: number } {
-  const cs = getComputedStyle(el), height = parseFloat(cs.height)
+  const cs = getComputedStyle(el)
+  const width = parseFloat(cs.width)
+  const height = parseFloat(cs.height)
+  const html = el instanceof HTMLElement ? el : null
+  const contentBox = cs.boxSizing !== 'border-box'
   return {
-    width: layoutInlineSize(el),
-    height: Number.isNaN(height) ? ((el as HTMLElement).offsetHeight ?? 0)
-      : cs.boxSizing === 'border-box' ? height : height + px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth),
+    width: !Number.isFinite(width) ? (html?.offsetWidth ?? 0)
+      : contentBox ? width + px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth) : width,
+    height: !Number.isFinite(height) ? (html?.offsetHeight ?? 0)
+      : contentBox ? height + px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth) : height,
   }
+}
+
+/**
+ * 只要寬、而且不想把整支帶進去的地方用(`lib/row-floor.ts`:每個輸入框都帶著它)。跟 `layoutBorderBox().width` 同一個值;
+ * 使用端把 box-sizing 蓋成 content-box 時取 `offsetWidth`(同樣是版面上的外框,只是取整數)。
+ */
+export function layoutInlineSize(el: HTMLElement): number {
+  const cs = getComputedStyle(el)
+  return (cs.boxSizing === 'border-box' && parseFloat(cs.width)) || el.offsetWidth
 }
 
 /** 元素連左右外距的版面寬(小數 px):工具列分隔線兩端的 4px 是外距(`ButtonDivider` `mx-1`) */
