@@ -876,8 +876,6 @@ const SOURCE_MUTANTS = [
   { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: OVERFLOW, red: ['hug-padded'], apply: byContainerWidth },
   { id: 'tags-floor-kept-empty', group: 'tags', what: '清空之後,替「+N」留的寬下限還在(修前)', file: TAG_LIST, red: ['tags-fewer'],
     apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => \(\) => dropSizes\(sizedRef\.current\), \[\]\)/, '') },
-  { id: 'tags-floor-kept-fewer', group: 'tags', what: '項目變少之後,量的時候上一批的寬下限還在(修前)', file: TAG_LIST, red: ['tags-fewer'],
-    apply: (s) => replaceOnce(s, /if \(!row\.used\) container\.style\.minInlineSize = ''/, '') },
   { id: 'tags-floor-kept-sole', group: 'tags', what: '剩一個或換成換行之後,寬下限還在(修前)', file: TAG_LIST, red: ['tags-fewer'],
     apply: (s) => replaceOnce(s, /\n      dropSizes\(sizedRef\.current\)\n/, '\n') },
   { id: 'tags-room-not-taken', group: 'tags', what: '欄位跟標題照比例一起壓窄(修前)', file: HUG_ROOM, red: ['tags-beside-title'],

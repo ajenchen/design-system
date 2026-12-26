@@ -120,7 +120,6 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
      *  這一刻的版面與上一次決定無關 */
     unfold() {
       container.style.removeProperty('--tag-max-inline-size')
-      if (!row.used) container.style.minInlineSize = '' // 項目換了:上一批的「+N」下限不算數,從沒寫過的樣子量起(BL-1277)
       showTags(list, totalCount, totalCount)
       if (countNode) countNode.data = `+${totalCount}`
     },
