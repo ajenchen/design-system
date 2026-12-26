@@ -462,7 +462,8 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // F-select-pick-in-dialog:2026-12-04 起 returnFocusToOpener 也經 isFocusLost 判「焦點掉了沒」(Dialog 裡可搜尋 Select 選定後停在外框)
     // F-datatable-person-landing:那一列的表格也放在對話框裡,名單收起、握著焦點的搜尋框卸載後焦點同樣停在對話框外框
-    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-bulk-remove'],
+    // F-opener-gone:「對話框裡的清單刪到空」(BL-1083)—— 從列上的 ⋯ 選單刪掉最後一列,觸發鈕跟著不見,對話框的焦點鎖先把焦點停在外框;不認外框 = 沒人接
+    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-bulk-remove', 'F-opener-gone'],
     apply: (src) => replaceOnce(src, /return !!host && now !== host && now\.contains\(host\)/, 'return false'),
   },
   {
@@ -1012,9 +1013,10 @@ const MUTANTS = [
     id: 'removal-ignores-layer',
     what: '公開做法不認浮層裡的焦點(焦點在 ⋯ 選單 / 確認框裡 → 當成焦點不在清單裡、不動;2026-11-29 前的寫法)',
     file: 'lib/collection-removal-focus.ts',
-    // F-remove-table-own 的第二步、「混合內容」範例的取消收藏、F-remove-ring-* 的產品清單也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅。
+    // F-remove-table-own 的第二步、「混合內容」範例的取消收藏也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅。
+    // F-remove-ring-* 不連帶(BL-1083):觸發鈕跟著列不見時,⋯ 選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式;落在哪一顆由 F-remove-menu 判,照樣紅
     // F-bulk-remove 不連帶(BL-1049):產品自組清單從批次動作列移除時,沒登記接力也會找「原來位置的下一站」,在那幾種情形剛好是同一顆
-    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key'],
+    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus'],
     apply: (src) => replaceOnce(src, /const viaLayer = !!resting && resting\.layers\.length > 0 && /, 'const viaLayer = false && '),
   },
   {
@@ -1074,7 +1076,9 @@ const MUTANTS = [
     id: 'tree-relay-drops-moved-row',
     what: 'TreeView 的列只是搬到別層時,接力不給落點(移入 / 移出、或產品的對話框搬走後焦點掉到 body)',
     file: 'components/TreeView/tree-view.tsx',
-    expectRed: ['F-move-tree-dialog', 'F-remove-ring-mouse', 'F-remove-ring-key'],
+    // F-remove-ring-* 的「移出到上一層」不連帶(BL-1083):是從 ⋯ 選單搬的,接力沒給落點時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式;
+    // 落在哪一列由 tree-view-move-menu-invariant.mjs 的 F-focus 量。對話框搬走的沒有這一步 → F-move-tree-dialog 照樣紅
+    expectRed: ['F-move-tree-dialog'],
     apply: (src) => replaceOnce(src, /return to \? \(getActionButtons\(to\)\[buttonIndex\] \?\? to\) : landing\(\)/, 'return to ? null : landing()'),
   },
   {
