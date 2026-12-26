@@ -76,9 +76,9 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 ## 選單
 
 - **只有箭頭那一半開選單**;主鈕永遠做主動作,不開選單、也不因為「上次選了哪一項」改成開選單。開關狀態(`aria-haspopup` / `aria-expanded` / `data-state`)只在箭頭鈕上。
-- **以整組為基準**:DS 動作選單的預設方向(下方、起始邊對齊,`OVERLAY_PREFERRED_PLACEMENT.dropdownMenu`),**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8;空間不夠照 DropdownMenu 既有的翻轉與推回視窗內。沒有 `align` 參數:放在標題列右側時一樣對齊起始邊,不照 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條的對齊表【現況,AI 推導】;要不要改對右緣,等產品真的這樣放、看過畫面再定(BL-967)。
+- **以整組為基準**:開在整組下方(`OVERLAY_PREFERRED_PLACEMENT.dropdownMenu`),預設(`align="start"`)**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8;空間不夠照 DropdownMenu 既有的翻轉與推回視窗內。**整組在容器右側時傳 `align="end"`**(標題列、工具列、卡片頁首的最右邊):選單的結束邊對齊整組的結束邊。照 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條,由使用端看整組靠哪一邊傳;本元件只收 `start` / `end`,不置中。同一型的做法:Ant `Dropdown.Button` 不傳時就是 `bottomRight`([來源](https://github.com/ant-design/ant-design/blob/5.29.1/components/dropdown/dropdown-button.tsx#L115-L119))、Fluent v9 SplitButton 的範例傳 `positioning="below-end"`([來源](https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-button/stories/src/SplitButton/SplitButtonDefault.stories.tsx#L13))、Carbon ComboButton 有 `menuAlignment="bottom-end"` 可傳([來源](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L264-L271));MUI 的範例置中於整組、Primer 的範例對齊起始邊,不採。
 - **寬度照 DS 動作選單的規則、基準換成整組**:最窄 = max(180, 整組寬),內容長再變寬(180 = `DROPDOWN_MENU_MIN_WIDTH_PX`,規則住 `../DropdownMenu/dropdown-menu.spec.md`「浮層規格」最小寬度那一列)。【AI 推導:「寬度就是按照ds規則」+「與整組為定為基準」合起來的讀法;Carbon 同一型的做法是選單寬 = 整組寬、整組最窄 160([來源](https://github.com/carbon-design-system/carbon/blob/main/packages/react/src/components/ComboButton/index.tsx#L120-L131)、[來源](https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/combo-button/_combo-button.scss#L30-L35))】
-- **實作**:Radix 選單只能拿觸發鈕(箭頭)定位,本元件量整組與箭頭鈕的位置,用 DS 動作選單的預設對齊(`start`),再傳 `alignOffset` = −(箭頭鈕離整組起始邊的距離;`../../tokens/elevation/overlay-geometry.ts` `groupAlignOffset`)、`minWidth` = 整組寬給 `DropdownMenuContent`;整組大小一變(字變長、版面縮)就重量。
+- **實作**:Radix 選單只能拿觸發鈕(箭頭)定位,本元件量整組與箭頭鈕的位置,照 `align` 對齊,再傳 `alignOffset` = −(箭頭鈕離整組起始邊的距離;`../../tokens/elevation/overlay-geometry.ts` `groupAlignOffset`;`align="end"` 時箭頭鈕已經在整組的結束邊,給 0)、`minWidth` = 整組寬給 `DropdownMenuContent`;整組大小一變(字變長、版面縮)就重量。
 - 選單裡放 `DropdownMenuItem` / `DropdownMenuRadioGroup` 等,規則照 DropdownMenu。工具列「換樣式」那一型用 `DropdownMenuRadioGroup`,勾選目前的樣式。
 
 ## 何時用
@@ -139,6 +139,7 @@ SplitButton 是**一顆做主動作的鈕 + 一顆開選單的箭頭鈕,併成�
 | `menu` | 選單內容(`DropdownMenuContent` 的 children) |
 | `menuLabel` | 箭頭鈕的名字(讀屏念、滑過提示),寫這組選單是什麼;不傳 = 字表 `split-button.more`(預設「更多選項」、英文 More options) |
 | `open` / `defaultOpen` / `onOpenChange` | 選單開關(同 DropdownMenu) |
+| `align` | 選單對齊整組的 `start`(預設)或 `end`;整組在容器右側時傳 `end`(「選單」) |
 | `disabled` / `disabledReason` | 整組停用(兩半一起);有原因時兩半都停得到、滑過說原因(同 Button `disabledReason`) |
 
 ref 指向整組的外層 `div`。外層 `className` 給整組(例:放進標題列時 `shrink-0`)。
