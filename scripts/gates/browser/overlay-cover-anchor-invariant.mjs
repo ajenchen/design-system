@@ -113,7 +113,7 @@ const MUTANTS = [
   {
     id: 'submenu-not-repositioned',
     what: '選單進場動畫結束時不叫子選單重算 —— 動畫中算好的位置差一條框線(1px)',
-    file: 'components/DropdownMenu/dropdown-menu.tsx',
+    file: 'tokens/elevation/overlay-geometry.ts',
     expectRed: ['F-submenu-while-entering'],
     apply: (src) => replaceOnce(src, /event\.currentTarget\.dispatchEvent\(new Event\('resize'\)\)/, 'void 0'),
   },
