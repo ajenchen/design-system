@@ -340,12 +340,12 @@ const CASES: Record<string, () => React.ReactNode> = {
   'fill-roomy': () => box({ width: 600 }, stack()),
 }
 // 依內容寬的多人欄位旁邊放各種東西(值與 HUG_BESIDE 對)
-const LONG = '結帳頁送出訂單後沒有導向付款完成頁,使用者重複付款三次以上的處理方式與後續追蹤'
-const cutText = (minWidth: number, text = LONG) => <span style={{ minWidth, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
+// 會縮的標題用固定寬的盒子、不靠文字撐寬:欄位分到多寬要看標題原本多寬,靠文字的話換一種字型數字就變
+const cutBox = (minWidth: number, width = 560) => <span style={{ width, minWidth, height: 20 }} />
 const hug = (n: number, mode = 'edit') => stack({ width: 'hug', initial: TEAM.slice(0, n), mode })
 const BESIDE: Record<string, () => React.ReactNode> = {
-  none: () => null, long: () => cutText(0), min120: () => cutText(120), short: () => cutText(0, '結帳頁'),
-  button: () => <button type="button" style={{ flex: 'none', width: 88 }}>建立議題</button>, two: () => hug(5), titletwo: () => <>{cutText(0)}{hug(5)}</>,
+  none: () => null, long: () => cutBox(0), min120: () => cutBox(120), short: () => cutBox(0, 42),
+  button: () => <button type="button" style={{ flex: 'none', width: 88 }} aria-label="建立議題" />, two: () => hug(5), titletwo: () => <>{cutBox(0)}{hug(5)}</>,
 }
 w.__beside = (beside: string, mode: string, n: number, width: number) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="hug-167">{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{BESIDE[beside]()}{hug(n, mode)}</>)}</div></TooltipProvider>)) }
 CASES['hug-pair-still'] = () => box({ width: 600, display: 'flex', gap: 8 }, <>{hug(5)}{hug(8)}</>)
@@ -545,6 +545,7 @@ const HUG_KEYS = HUG_BESIDE.flatMap((beside) => ['edit', 'readonly', 'disabled']
 /**
  * 0.1.0-beta.167 的原始碼用同一份量法量到的(2026-12-26;`--root=<167 的原始碼> --source` 這一列是綠的)。每一格 = 整個落在欄位裡的頭像數 / 頭像或「+N」凸出欄位外幾 px(取整數);
  * 有兩個欄位時兩個都寫,用 + 接。照 HUG_WIDTHS 的順序。
+ * 跟字型無關:標題是固定寬的盒子、「+N」量那顆圓;預設、很寬、很窄三種字型量出來每一格相同(2026-12-26)。
  */
 const HUG_167 = {
   'none edit 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
@@ -553,42 +554,42 @@ const HUG_167 = {
   'none readonly 8': '3/0 5/0 8/0 8/0 8/0 8/0 8/0',
   'none disabled 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
   'none disabled 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
-  'long edit 3': '1/26 1/18 2/9 3/0 2/7 3/0 3/0',
-  'long edit 8': '1/22 2/54 3/109 3/92 4/76 5/59 7/10',
-  'long readonly 3': '0/45 1/39 1/32 1/25 2/18 2/12 3/0',
-  'long readonly 8': '1/60 1/88 2/114 3/99 4/84 4/69 6/24',
-  'long disabled 3': '1/42 1/34 1/25 2/16 2/7 3/0 3/0',
-  'long disabled 8': '1/38 1/65 3/109 3/92 4/76 5/59 7/10',
-  'min120 edit 3': '0/39 1/18 2/9 3/0 2/7 3/0 3/0',
-  'min120 edit 8': '0/49 2/65 3/109 3/92 4/76 5/59 7/10',
-  'min120 readonly 3': '0/55 1/39 1/32 1/25 2/18 2/12 3/0',
-  'min120 readonly 8': '0/73 1/91 2/114 3/99 4/84 4/69 6/24',
-  'min120 disabled 3': '0/55 1/34 1/25 2/16 2/7 3/0 3/0',
-  'min120 disabled 8': '0/73 1/69 3/109 3/92 4/76 5/59 7/10',
+  'long edit 3': '1/27 1/18 2/10 2/1 2/5 2/1 3/0',
+  'long edit 8': '1/27 2/59 3/110 3/94 4/79 5/63 7/15',
+  'long readonly 3': '0/46 1/39 1/33 1/26 2/20 2/13 3/0',
+  'long readonly 8': '1/65 1/93 2/115 3/101 4/86 4/72 6/28',
+  'long disabled 3': '1/43 1/34 1/26 2/17 2/9 2/1 3/0',
+  'long disabled 8': '1/43 1/70 3/110 3/94 4/79 5/63 7/15',
+  'min120 edit 3': '0/39 1/18 2/10 2/1 2/5 2/1 3/0',
+  'min120 edit 8': '0/53 2/69 3/110 3/94 4/79 5/63 7/15',
+  'min120 readonly 3': '0/55 1/39 1/33 1/26 2/20 2/13 3/0',
+  'min120 readonly 8': '0/77 1/95 2/115 3/101 4/86 4/72 6/28',
+  'min120 disabled 3': '0/55 1/34 1/26 2/17 2/9 2/1 3/0',
+  'min120 disabled 8': '0/77 1/73 3/110 3/94 4/79 5/63 7/15',
   'short edit 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
   'short edit 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
   'short readonly 3': '2/2 3/0 3/0 3/0 3/0 3/0 3/0',
-  'short readonly 8': '3/14 5/6 8/0 8/0 8/0 8/0 8/0',
+  'short readonly 8': '3/18 5/10 8/0 8/0 8/0 8/0 8/0',
   'short disabled 3': '3/0 3/0 3/0 3/0 3/0 3/0 3/0',
   'short disabled 8': '2/0 4/0 8/0 8/0 8/0 8/0 8/0',
   'button edit 3': '0/39 3/0 3/0 3/0 3/0 3/0 3/0',
-  'button edit 8': '0/49 3/37 5/47 8/0 8/0 8/0 8/0',
+  'button edit 8': '0/53 3/41 5/47 8/0 8/0 8/0 8/0',
   'button readonly 3': '0/55 3/0 3/0 3/0 3/0 3/0 3/0',
-  'button readonly 8': '0/73 3/59 5/47 8/0 8/0 8/0 8/0',
+  'button readonly 8': '0/77 3/63 5/47 8/0 8/0 8/0 8/0',
   'button disabled 3': '0/55 3/0 3/0 3/0 3/0 3/0 3/0',
-  'button disabled 8': '0/73 3/37 5/47 8/0 8/0 8/0 8/0',
-  'two edit 3': '2/15+2/12 3/27+2/7 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
-  'two edit 8': '2/15+2/8 3/39+3/35 3/27+5/57 4/2+7/22 5/0+8/0 5/0+8/0 5/0+8/0',
-  'two readonly 3': '2/1+1/30 4/19+2/15 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
-  'two readonly 8': '2/5+1/43 3/39+3/57 4/21+5/63 5/0+6/29 5/0+8/0 5/0+8/0 5/0+8/0',
-  'two disabled 3': '2/15+1/28 3/27+2/7 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
-  'two disabled 8': '2/15+1/24 3/39+3/35 3/27+5/57 4/2+7/22 5/0+8/0 5/0+8/0 5/0+8/0',
-  'titletwo edit 3': '0/41+0/33 1/47+1/26 2/36+1/18 3/31+2/11 2/47+2/4 3/36+2/1 4/4+3/0',
-  'titletwo edit 8': '0/41+0/41 1/49+1/67 2/40+3/69 2/31+2/111 2/43+3/98 3/44+4/84 4/16+6/42',
-  'titletwo readonly 3': '0/40+0/50 1/46+0/45 2/35+1/39 2/35+1/34 2/45+1/28 3/34+1/23 4/1+2/6',
-  'titletwo readonly 8': '0/40+0/66 1/48+1/98 2/39+2/129 2/30+2/116 2/47+3/104 3/43+3/91 4/14+5/54',
-  'titletwo disabled 3': '0/41+0/49 1/47+1/42 2/36+1/34 3/31+1/27 2/47+2/20 3/36+2/13 4/4+3/0',
-  'titletwo disabled 8': '0/41+0/45 1/49+1/96 2/40+2/125 2/31+2/111 2/43+3/98 3/44+4/84 4/16+6/42',
+  'button disabled 8': '0/77 3/41 5/47 8/0 8/0 8/0 8/0',
+  'two edit 3': '2/20+2/12 3/27+2/7 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
+  'two edit 8': '2/20+2/12 3/39+3/39 3/27+5/57 4/2+7/22 5/0+8/0 5/0+8/0 5/0+8/0',
+  'two readonly 3': '2/5+1/30 4/19+2/15 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
+  'two readonly 8': '2/9+1/47 3/39+3/61 4/21+5/63 5/0+6/29 5/0+8/0 5/0+8/0 5/0+8/0',
+  'two disabled 3': '2/20+1/28 3/27+2/7 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0 5/0+3/0',
+  'two disabled 8': '2/20+1/28 3/39+3/39 3/27+5/57 4/2+7/22 5/0+8/0 5/0+8/0 5/0+8/0',
+  'titletwo edit 3': '0/45+0/33 1/48+1/26 2/37+1/19 3/27+2/12 2/49+2/5 3/38+3/0 4/7+3/0',
+  'titletwo edit 8': '0/45+0/45 1/50+1/72 2/41+3/70 2/32+2/113 2/40+3/99 2/46+4/86 4/18+5/45',
+  'titletwo readonly 3': '0/45+0/50 1/47+0/45 2/36+1/40 3/31+1/34 2/47+1/29 3/36+1/24 4/4+2/8',
+  'titletwo readonly 8': '0/45+0/71 1/49+1/103 2/40+2/130 2/31+2/118 2/43+3/106 3/44+3/93 4/16+5/57',
+  'titletwo disabled 3': '0/45+0/49 1/48+1/42 2/37+1/35 3/27+1/28 2/49+2/21 3/38+2/14 4/7+3/0',
+  'titletwo disabled 8': '0/45+0/49 1/49+1/100 2/41+2/126 2/32+2/113 2/40+3/99 2/46+4/86 4/18+5/45',
 }
 /** 兩邊都取整數再比,各差半個像素就會差 1 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「容許多 1px」
@@ -598,7 +599,7 @@ const measureHugBeside = (page) => page.evaluate(async ([keys, widths]) => {
   const visible = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
   const read = () => [...document.querySelectorAll('[data-t="box"] > [data-field-mode]')].map((f) => {
     const avatars = [...f.querySelectorAll('[data-avatar-size]')].filter(visible), plus = [...f.querySelectorAll('*')].filter((e) => !e.children.length && /^\+\d+$/.test(e.textContent.trim()) && visible(e))
-    const edge = rect(f).right, out = Math.max(0, ...[...avatars, ...plus].map((e) => rect(e).right - edge))
+    const edge = rect(f).right, out = Math.max(0, ...[...avatars, ...plus.map((e) => e.closest('[data-overflow-indicator]') ?? e)].map((e) => rect(e).right - edge)) // 「+N」量那顆圓,不量字
     return { whole: avatars.filter((e) => rect(e).right <= edge + 0.5).length, out: Math.round(out), total: avatars.length + Number(plus[0]?.textContent.trim().slice(1) ?? 0) }
   })
   const cells = {}, moving = [], miscounted = []
