@@ -67202,13 +67202,17 @@
       "rootCause": "hug-empty-field-arrow-overflow",
       "valueGate": "recordOnly",
       "suggestion": "照同一批的做法:會變的那一個也要看",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
         "2026-12-26 找同一種寫法時找到",
-        "已修大半;還差:日期區間旁邊有按鈕、整排 160px 時,欄位凸出那一排 10 到 34px"
+        "已修大半;還差:日期區間旁邊有按鈕、整排 160px 時,欄位凸出那一排 10 到 34px",
+        "根因:最窄寬沒有算進縮不了的圖示與箭頭,被旁邊的長標題按比例壓到更窄",
+        "做完:packages/design-system/src/components/Field/field-wrapper.tsx 的 fieldWidthStyle(最窄寬 = 內距、框與每個零件)、lib/row-floor.ts(最多到整排扣掉旁邊還佔的寬)",
+        "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs 的 fields-beside-title、fields-fill-beside-title"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1351",
@@ -67338,13 +67342,21 @@
       "rootCause": "tagged-multiselect-arrow-overflow",
       "valueGate": "recordOnly",
       "suggestion": "照同一批的做法:會變的那一個也要看",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
         "2026-12-26 找同一種寫法時找到",
-        "已修大半;還差:兩個標籤欄位只把模式從唯讀換成停用時,寬沒有重算,箭頭凸出 7px 被切掉(重新打開就對)"
+        "已修大半;還差:兩個標籤欄位只把模式從唯讀換成停用時,寬沒有重算,箭頭凸出 7px 被切掉(重新打開就對)",
+        "根因:零件數跟畫出來的不一致,分寬又拿現在的寬當可用寬",
+        "做完:packages/design-system/src/lib/hug-room.ts(標題先讓,欄位的寬只看內容與整排)、components/OverflowIndicator/overflow-tag-list.tsx",
+        "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs 的 fields-beside-title、tags-tight-row、later",
+        "比 0.1.0-beta.167 差的(1):空的標籤欄位旁邊有按鈕、整排 120px 時,欄位凸出那一排多了 2 到 24px(例 4 → 28px),量到 10 格;0.1.0-beta.167 這幾格的箭頭本來就在外框外 15 到 46px",
+        "比 0.1.0-beta.167 差的(2):整排只差兩三 px 就放得下時,箭頭超出外框 2 到 6px,量到 4 格(寫在規格)",
+        "比 0.1.0-beta.167 差的(3):沒有標籤的欄位、整排 90 到 120px 時,欄位往右凸出 8px,量到 27 格;0.1.0-beta.167 這 27 格的箭頭或圖示全部在外框外 42 到 76px,現在剩 4 格、3 到 15px",
+        "並排兩個標籤欄位有 16 格少看到 1 個標籤"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1357",
@@ -67705,15 +67717,19 @@
       "title": "沒有標籤的欄位包在寫了 min-w-0 的一排裡、旁邊有長標題、整排很窄時,箭頭跑出外框",
       "rootCause": "unlabelled-field-in-shrinkable-row-arrow-overflow",
       "valueGate": "recordOnly",
-      "status": "blocked",
-      "blockedReason": "使用者 2026-12-26 說查過根因、照最佳實務仍收不了、有合理理由的列為暫緩(原話掛在 BL-1304)。這一件的理由:0.1.0-beta.167 就有。根因:那一排寫了 min-w-0,等於使用端說好可以縮到比內容窄;固定的最窄寬寫在欄位自己身上,管不到外面那一排。要救得在外面那一排另外量,表格與多選兩個入口的大小都已逼近上限(列為暫緩是 AI 的判斷)。重開條件:有產品這樣排",
-      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「無法收的基於上述有合理理由即可列為暫緩的待辦」(出處:轉述自協調者對話 2026-12-26T12:36:36.185Z(promptId 330660df-cf5d-4930-a786-48ce1eaca5f4);同一則前半是「確保所有相關的 bug 修正都是追根究柢並確保是最佳實務的修正，上面應該已經說過一次了，單純提醒您而已」)。0.1.0-beta.167 就有。根因:那一排寫了 min-w-0,等於使用端說好可以縮到比內容窄;固定的最窄寬寫在欄位自己身上,管不到外面那一排。要救得在外面那一排另外量,表格與多選兩個入口的大小都已逼近上限(列為暫緩是 AI 的判斷)。重開條件:有產品這樣排",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "suggestion": "等真的有產品這樣排,再替包在外面的那一排也分寬",
       "evidence": [
         "2026-12-26 量到:整排 120 到 300px 時,下拉、日期、單人等欄位的箭頭超出外框 5 到 24px;0.1.0-beta.167 就有",
-        "使用端那一排不寫 min-w-0 就不會"
+        "使用端那一排不寫 min-w-0 就不會",
+        "根因:那一排寫了可以縮到 0,先被旁邊的長標題按比例壓到比欄位窄,欄位跟著縮",
+        "做完:packages/design-system/src/lib/row-floor.ts 的 useRowFloor(那一排的下限換成裡面每個東西的下限加起來,由標題讓)",
+        "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs 的 fields-in-row",
+        "先前列為暫緩,2026-12-26 找到做法後收回:外面那一排的下限由裡面算好寫上去,標題改讓"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1373",
@@ -67821,12 +67837,16 @@
       "rootCause": "hug-field-busy-icon-not-counted",
       "valueGate": "recordOnly",
       "suggestion": "把轉圈圖示算進最窄寬",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 量到:箭頭超出外框 8 到 11px"
+        "2026-12-26 量到:箭頭超出外框 8 到 11px",
+        "根因:最窄寬算零件時漏了轉圈",
+        "做完:packages/design-system/src/components/Field/field-wrapper.tsx、components/Select/select.tsx、components/Combobox/combobox.tsx(轉圈、清除鈕、箭頭都算進最窄寬)",
+        "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs 的 fields-beside-title"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1378",
@@ -67840,12 +67860,16 @@
       "rootCause": "select-tag-display-placeholder-wraps",
       "valueGate": "recordOnly",
       "suggestion": "提示字不折行、放不下就截斷",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 量到:箭頭超出外框 15 到 21px"
+        "2026-12-26 量到:箭頭超出外框 15 到 21px",
+        "根因:標籤樣式的提示字沒有設成不折行,最窄寬又少算一段間隔",
+        "做完:packages/design-system/src/components/Select/select.tsx、components/Combobox/combobox.tsx(標籤樣式沒選值時單行、零件數跟畫出來的一致)",
+        "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs 的 fields-beside-title"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1379",
@@ -67968,12 +67992,16 @@
       "rootCause": "input-icon-overflow-in-shrinkable-row",
       "valueGate": "recordOnly",
       "suggestion": "讓最窄寬也算進圖示",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 做 BL-1372 時量到"
+        "2026-12-26 做 BL-1372 時量到",
+        "根因:外面那一排的下限是 0,先被長標題壓到比欄位窄;這三種欄位沒有接上修正",
+        "做完:packages/design-system/src/lib/row-floor.ts 的 useRowFloor,Input、NumberInput、LinkInput 的外框各接一次",
+        "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs 的 fields-in-row"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1385",
@@ -68549,6 +68577,47 @@
       "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
       "evidence": [
         "2026-12-26 量到:200 列、每列一個下拉,第一次打開 402 → 1,358 毫秒"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1411",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "字型晚到時,頁籤列、分頁列、工具列與行事曆量到的寬停在舊的",
+      "rootCause": "late-font-stale-widths",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/hooks/use-overflow-items.ts(工具列、行事曆工具列共用)、components/Tabs/tabs-trailing.tsx、components/Pagination/pagination.tsx:字型載完就忘掉記著的寬、重量一次",
+      "evidence": [
+        "根因:放不下就收起來的東西會記著收掉前的寬;收著的沒有尺寸通知,字型晚到之後記著的還是備用字型的寬",
+        "做完:packages/design-system/src/hooks/use-overflow-items.ts(工具列、行事曆工具列共用)、components/Tabs/tabs-trailing.tsx、components/Pagination/pagination.tsx:字型載完就忘掉記著的寬、重量一次",
+        "檢查:scripts/gates/browser/pagination-narrow-ladder-invariant.mjs 的 P20:五種弄壞各自剛好紅",
+        "2026-12-26 找同一種寫法時一起收"
+      ]
+    },
+    {
+      "id": "BL-1412",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "沒有 ResizeObserver 的環境(例:產品的 jsdom 測試)掛輸入框會丟錯",
+      "rootCause": "input-throws-without-resize-observer",
+      "valueGate": "recordOnly",
+      "suggestion": "沒有 ResizeObserver 就不聽大小",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修:0.1.0-beta.167 沒有",
+      "evidence": [
+        "2026-12-26 用產品的 jsdom 測試掛元件時找到"
       ],
       "verifiedAt": "c31c1d5e1"
     }
