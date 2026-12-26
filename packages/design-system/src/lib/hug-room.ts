@@ -198,8 +198,8 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
     row.style.flexShrink = '0'
     row.style.maxInlineSize = ''
   }
-  // 旁邊的東西常把字截短在裡面那一層(下拉、包了一層的標題),讀得到的寬跟著大家現在分到多寬變:大家先回到完整的寬、由瀏覽器一起縮,全部算完再放回去。旁邊都不會縮、或只是一行已經截短的字(讀得到原本多寬)的不必
-  const held = (rows[0] || inFlow(top).some((el) => !claims.has(el) && getComputedStyle(el).flexShrink !== '0' && (el.scrollWidth <= el.clientWidth || getComputedStyle(el).textOverflow !== 'ellipsis')) ? fields : []).map(({ style }, i) => { const css = style.cssText; style.cssText += `;flex:0 1 auto;width:${Math.max(...wants[i].px)}px;min-inline-size:0;max-inline-size:none`; return css })
+  // 旁邊的東西常把字截短在裡面那一層(下拉、包了一層的標題),讀得到的寬跟著大家現在分到多寬變;整排的寬也可能看內容(自動寬的格線、表格):大家先回到完整的寬、由瀏覽器一起縮,全部算完再放回去
+  const held = fields.map(({ style }, i) => { const css = style.cssText; style.cssText += `;flex:0 1 auto;width:${Math.max(...wants[i].px)}px;min-inline-size:0;max-inline-size:none`; return css })
   /** 一排的寬最多到哪:最外面的 = 現在的寬,小排 = 使用端自己寫的最寬(px) */
   const maxPx = (row: HTMLElement): number => { const { maxWidth } = getComputedStyle(row); return row === top ? layoutBorderBox(top).width : maxWidth.endsWith('px') ? parseFloat(maxWidth) : Infinity }
   // 由裡到外,每一排在自己的寬裡分給裝著的那幾個:裡面分到的就是外面再分時的上限,最後一次是整排

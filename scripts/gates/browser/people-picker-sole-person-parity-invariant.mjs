@@ -1743,6 +1743,25 @@ const fixedBesideRow = { id: 'fixed-beside', group: 'fill', show: 'late-inside',
   return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => `${c.at}:${c.got},應該是 ${c.want}`).join(';')}` : `${seen.length} 格都相同`]
 } }
 
+/** 整排的寬看內容決定(自動寬的格線、兩欄並排、表格):量之前沒有先讓大家回到完整的寬,讀到的是收著時的寬,明明有空位卻收起來 */
+const contentRowRow = { id: 'row-by-content', group: 'later', show: 'late-inside', what: '整排的寬看內容決定(兩欄並排、自動寬的格線):外面放得下時,每個欄位跟單獨一排時看得見的一樣多,換過內容也一樣(BL-1297)', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }, bad = [], all = [1, 3, 5, 2, 6, 7, 0, 4], tags = (n) => ['tags', all.slice(0, n)]
+    const list = [[tags(8), tags(4)], [tags(4), tags(3)], [['people', 3], tags(8)], [['people', 8], ['people', 6]], ...[1, 2, 3, 4].flatMap((n) => [5, 6, 7, 8].map((m) => [tags(n), ['people', m]]))].flatMap((f) => ['edit', 'readonly', 'disabled'].map((mode) => ({ mode, width: 'auto', f })))
+    const css = document.head.appendChild(document.createElement('style')), read = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((row) => [...row.querySelectorAll('[data-field-mode]')].map((el) => `${[...el.querySelectorAll('[data-tag-root], [data-avatar-size]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible').length} 個`).join(' + '))
+    window.__mix(list.map((c) => ({ ...c, width: 2400 })), true); await settle(); const want = read()
+    for (const [name, outer] of [['格線', 'display: grid; grid-template-columns: auto 1fr; justify-items: start'], ['兩欄並排', 'display: flex; flex-wrap: wrap']]) {
+      css.textContent = `[data-case="mix"] { width: 2400px; ${outer} }`
+      const look = (at) => read().forEach((got, i) => { if (got !== want[i]) bad.push(`${name} ${at} ${list[i].mode}:${got},單獨一排是 ${want[i]}`) })
+      window.__mix(list, true); await settle(); look('剛打開')
+      window.__mix(list.map((c) => ({ ...c, f: c.f.map(([k, v]) => [k, k === 'tags' ? v.slice(0, 2) : 2]) })), false); await settle(); window.__mix(list, false); await settle(); look('變少再變多')
+    }
+    css.remove(); window.__show('late-inside'); await settle()
+    return { bad, cells: list.length * 4 }
+  })
+  return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都相同`]
+} }
+
 /** CI 的 Linux 字寬多半是整數,Mac 是小數:剛好放得下時差 1/64px 或加減的誤差,就無故少一顆頭像、標籤收成「+N」。用 `geometricPrecision` 讓字寬變小數來量 */
 const fractionRow = { id: 'fraction-widths', group: 'typing', show: 'late-inside', what: '字寬是小數時(Mac),旁邊空著一大片:多人欄位打每一個字頭像都在;標籤欄位放在依內容寬的一排裡,一個都不收', run: async ({ page }) => {
   const settle = () => page.evaluate(async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) })
@@ -1776,6 +1795,7 @@ const SOURCE_ROWS = [
   arriveRow,
   typingRow,
   fractionRow,
+  contentRowRow,
   typingQuietRow,
   dragQuietRow,
   typingRoomRow,
@@ -2241,8 +2261,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /wakeRow\(frame, !was && .*\)\n/, 'wakeRow(frame)\n') },
   { id: 'row-max-ignored', group: 'later', what: '使用端在小排上寫的最大寬沒有先算,欄位撐出那一小排(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /\[\.\.\.rows\.reverse\(\), top\]\n/, '[top]\n') },
-  { id: 'squeezed-taken-as-text', group: 'later', what: '旁邊的欄位被壓窄時也會溢出,當成一行截短的字、沒有先放開就讀', file: HUG_ROOM, red: ['mixed-later'],
-    apply: (s) => replaceOnce(s, / \|\| getComputedStyle\(el\)\.textOverflow !== 'ellipsis'\)/, ')') },
+  { id: 'row-width-while-folded', group: 'later', what: '旁邊都不會縮、或只是一行截短的字時,沒有先讓大家回到完整的寬就讀:整排的寬看內容時,讀到的是收著時的寬', file: HUG_ROOM, red: ['row-by-content'],
+    apply: (s) => replaceOnce(s, /const held = fields\.map/, "const held = (rows[0] || inFlow(top).some((el) => !claims.has(el) && getComputedStyle(el).flexShrink !== '0' && (el.scrollWidth <= el.clientWidth || getComputedStyle(el).textOverflow !== 'ellipsis')) ? fields : []).map") },
   { id: 'layout-unread', group: 'typing', what: '重算完沒有排版:瀏覽器拿舊的寬通知下一個,拖寬時多出「沒送完」的頁面錯誤(修前)', file: HUG_ROOM, red: ['drag-quiet'],
     apply: (s) => replaceOnce(s, /refit\(\)\n    seen = look\(\)/, 'seen = look()\n    refit()') },
   { id: 'empty-keeps-face', group: 'people-tags', what: '還沒選人的照一個頭像留寬(修前):旁邊那一位的頭像被切掉', file: OVERFLOW, red: ['crush-order'],
