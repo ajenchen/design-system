@@ -1988,7 +1988,7 @@ const reachRow = (id, what, show, before, scroller, group) => ({ id, group, show
   return [!bad.length, `${got.length} 個、距離 ${Math.min(...far)}–${Math.max(...far)}px,${bad.length ? `${bad.length} 個被打斷:` : '都到底、途中沒人改寫位置'}${bad.slice(0, 4).map(([at, max, writes]) => `停在 ${at}、尾端 ${max}、途中改寫 ${writes} 次`).join(';')}`]
 } })
 // 量的時候放得下、換回去卻放不下:不記著就在同一格裡一直互換,整頁卡死。每個寬各掛一排,一起一 px 一 px 拖過去,每一步要在限時內畫出下一格,停住後不再動
-const TURN_MS = 3000
+const TURN_MS = WAIT_CAP_MS
 const turnsRow = (id, what, [from, to]) => ({ id, group: 'edge', show: id, what: `逐 px 拖過門檻,每一步都停得住:${what}`, run: async ({ page }) => {
   const step = (more) => page.evaluate(async ([from, to, more]) => {
     const at = performance.now(), ends = [...new Set([...document.querySelectorAll('[data-edge]')].map((box) => box.dataset.edge))]
