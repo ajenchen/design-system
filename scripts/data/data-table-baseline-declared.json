@@ -2011,6 +2011,20 @@
       "replacement": "$1 group-has-[[data-sidebar=menu-badge]]/menu-item:pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))] ",
       "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排",
       "reason": "側欄一列替數量徽章讓位的寬改寫在列的 style(sidebar.tsx),class 裡那一條拿掉;沒有徽章的列本來就沒有套到它,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)\\[&>li\\+li\\]:mt-1(?=\\s|$)",
+      "replacement": "$1space-y-1",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "儲存格多則錯誤的清單,列與列之間的 4px 由 space-y-1 改成後一列自己寫 margin-top,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)motion-safe:hover:scale-\\[1\\.04\\]$",
+      "replacement": "$1hover:scale-[1.04] motion-reduce:hover:scale-100",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "懸浮入口鈕滑過放大:「放大,減少動態時再改回 1」兩條改成「沒有要求減少動態才放大」一條(agent-panel-fab.tsx),兩種系統設定下的結果相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
     }
   ]
 }
