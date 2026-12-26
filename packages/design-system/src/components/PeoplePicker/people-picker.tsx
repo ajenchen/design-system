@@ -42,6 +42,7 @@ import {
 import type { SelectMenuFilterOption } from '@/design-system/components/SelectMenu/select-menu-option'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
@@ -282,7 +283,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     if (resolvedMode !== 'edit' || !isMulti || multiDisplay !== 'stack' || selectedKeys.length <= 1) {
       setStackVisibleCount(undefined)
       // 0 或 1 個人(哪種模式都一樣):不收頭像,寬照樣跟同排的一起分
-      return root && width === 'hug' && isMulti && multiDisplay === 'stack' && selectedKeys.length <= 1 ? holdSoleField(root, findInlineSearchMirror(root)) : undefined
+      return root && isMulti && multiDisplay === 'stack' && selectedKeys.length <= 1 ? holdSoleField(root, findInlineSearchMirror(root)) : undefined
     }
     if (!root) return
     // 2026-05-15 ROOT CAUSE FIX(user 指出之前說的問題都還是存在):
@@ -324,11 +325,12 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       setStackVisibleCount(visible)
     }
     calc()
+    // 多了轉圈或清除鈕要自己重算(相依清單的 `loading`、`clearable`):很窄時頭像那一格只剩內距,寬不變,觀察收不到
     // 外框、頭像那一格、同排的東西都看(`watchStackRoom`);欄位內搜尋框的量尺打字變寬也重算(外框尺寸不變,只觀察外框收不到)
     return watchStackRoom(cachedTagArea ?? root, calc, root, findInlineSearchMirror(root))
-  }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn, width])
+  }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn, width, loading, clearable])
   // Merge ref:forward to parent + capture for ResizeObserver
-  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)
+  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, useRowFloor(ref))
 
   // ── mode='view' ────────────────────────────────────────────────────────
   // Default(showDisplayEndIcon=false):裸 PersonDisplay / MultiPersonDisplay(理由:檢視態只顯示值,見 prop docblock)。
@@ -370,13 +372,13 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         data-field-mode="view"
         aria-label={ariaLabel}
         {...rest}
-        style={fieldWidthStyle(width, rest.style)}
+        style={fieldWidthStyle(width, rest.style, isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign)}>
           {isEmpty
             ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             : isMulti
-              ? <MultiPersonDisplay value={value as PersonValue[]} size={size} measured />
+              ? <MultiPersonDisplay key={String(width)} value={value as PersonValue[]} size={size} measured />
               : <PersonDisplay value={value as PersonValue} size={size} />}
         </span>
         <ItemSuffix className="pointer-events-none">
@@ -404,7 +406,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         aria-labelledby={labelledBy}
         {...groupAria}
         {...rest}
-        style={fieldWidthStyle(width, rest.style, isMulti ? undefined : Number(selectedKeys.length > 0) + Number(resolvedMode === 'disabled'))}
+        style={fieldWidthStyle(width, rest.style, isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + Number(resolvedMode === 'disabled'))}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {/* 2026-07-14 deep-audit 修:disabled 傳入 → 抑制 Avatar ProfileCard hoverCard + avatar dim
@@ -412,7 +414,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
           {isEmpty
             ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             : isMulti
-              ? <MultiPersonDisplay value={value as PersonValue[]} size={size} measured disabled={resolvedMode === 'disabled'} />
+              ? <MultiPersonDisplay key={String(width)} value={value as PersonValue[]} size={size} measured disabled={resolvedMode === 'disabled'} />
               : <PersonDisplay value={value as PersonValue} size={size} disabled={resolvedMode === 'disabled'} />}
         </span>
         {/* 只有單選可以改時送得出值(背後是 Select);多選的 `name` 只用來定位錯誤欄位 */}

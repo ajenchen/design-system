@@ -16,6 +16,7 @@ import * as React from 'react'
 import { escapeLayerProps, isEscapeForControl, isEscapeTakenElsewhere } from '@/design-system/lib/overlay-escape'
 import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { Calendar as CalendarIcon, ArrowRight } from 'lucide-react'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { readonlyTabStopProps, readonlyFieldAria, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, fieldDisplayTextClass, focusFieldInputFromChrome } from '@/design-system/components/Field/field-wrapper'
@@ -628,8 +629,9 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       'aria-errormessage': ariaErrorMessageProp,
       ...props
     },
-    ref
+    forwardedRef,
   ) => {
+    const ref = useRowFloor(forwardedRef)
     const fieldCtx = useFieldContext()
     const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix:<Field size>/cell surface-size 對 DatePicker 生效
     const error = useResolvedFieldInvalid(errorProp)
@@ -815,7 +817,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           ref={ref}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
           className={cn(fieldWrapperStyles({ mode: 'view', variant, width: fieldWidthVariant(width), size }), className)}
-          style={fieldWidthStyle(width, props.style)}
+          style={fieldWidthStyle(width, props.style, 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
           data-field-mode="view"
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30;data-table.spec.md「十一、Cell 單行截斷原則」view 態元件自管 truncation) */}
@@ -1198,7 +1200,7 @@ const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'
 //   · 起訖兩格等寬(1fr);欄寬依內容時,1fr 照比較寬的那一段算,兩段都完整(2026-12-26 前是彈性排列:欄寬 = 兩段相加,再平分,較寬的那段被截);
 //     外層太窄時兩格一起縮、字自己截斷(minmax 下限 0)。後面的圖示幾個就幾格,沒有就不佔位。
 // 純文字的檢視沒有框也沒有圖示,箭頭兩邊也是 8。
-const RANGE_ROW_CLASS = 'grid grid-flow-col grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'
+const RANGE_ROW_CLASS = 'inline-grid grid-flow-col grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'
 
 // 作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;2026-11-26 RANGE-FOCUS-BAR 那條線由它取代):
 //   · 幾何 = 欄位裡 Tag 的四邊等距矩形:高 = `--tag-height-*`(欄位 items-center → 上下離框 = 內縮),離框 / 離箭頭 / 離右側圖示的距離 = 內縮
@@ -1316,8 +1318,9 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
       onBlur: onBlurProp,
       ...props
     },
-    ref,
+    forwardedRef,
   ) => {
+    const ref = useRowFloor(forwardedRef)
     const fieldCtx = useFieldContext()
     const size = useResolvedFieldSize(sizeProp)  // B 組 cascade fix:<Field size>/cell surface-size 對 DatePicker 生效
     const error = useResolvedFieldInvalid(errorProp)

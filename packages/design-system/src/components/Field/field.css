@@ -123,3 +123,9 @@
 [data-field-columns]:has(> [data-field-label-auto]):not(:has(> :is([data-field-fill], [data-field-own-layout], [data-field-group]:not([data-field-columns=""]), .absolute, .fixed, .contents, [style*="contents"], .flex-1, .flex-2, .flex-3, .flex-auto, [class*="flex-["], .grow, [class*="grow-"]:not(.grow-0), [class*="basis-"], .mt-auto, .mb-auto, .my-auto, .m-auto, .h-full, .min-h-full, .size-full, [class*="h-1/"], [class*="h-2/"], [class*="h-3/"], [class*=":self-"], [class*="justify-self-"], [class*="place-self-"], [class*="col-span-"], [class*="col-start-"], [class*="row-start-"], [class*="!self-"], [class*="self-start!"], [class*="self-center!"], [class*="self-end!"], [class*="align-self:"], [style*="align-self:"], [style*="justify-self:"], [style*="grid-"], [class*=":flex-1"]))) {
   column-gap: calc(var(--spacing) * 3);
 }
+
+/* 欄位最窄寬(field-wrapper.tsx fieldWidthStyle)的上限:平常是整排扣掉一段間隔(標題讓到 0 時間隔還在);排在一排裡時由 lib/row-floor.ts 量旁邊真的佔多寬,寫在外框上。
+   寫成 `100% - …` 直接放進 min():`%` 要在用它的那個元素上才算。規則 field-controls.spec.md「寬度軸」 */
+:root {
+  --field-room: 100% - 8px;
+}

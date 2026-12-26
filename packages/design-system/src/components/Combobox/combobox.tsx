@@ -5,6 +5,7 @@ import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-remo
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ChevronDown, Search } from 'lucide-react'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
+import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
@@ -96,11 +97,11 @@ type ComboboxOverflowShape = 'circle' | 'tag'
 // Phase B2(2026-05-05):原 ComboboxDisplay sub-component 已 retire,改 inline `<Combobox mode="view">`。
 // 本 helper 只負責 tag-stack 內容渲染(OverflowTagList 消費),不包 Field wrapper。
 function ComboboxTagStack({
-  value, options, tagSize = 'md', wrap = false, bare = false, hug, mode, tagRenderer, renderHiddenTag,
+  value, options, tagSize = 'md', wrap = false, bare = false, refit, mode, tagRenderer, renderHiddenTag,
 }: {
   value?: string[] | null; options?: ComboboxOption[]; tagSize?: 'sm' | 'md' | 'lg'
   /** true = 不自己包一層:呼叫端的欄位外框就是 Tag 列的容器(唯讀 / 停用欄位) */
-  wrap?: boolean; bare?: boolean; hug?: false | FieldMode; mode: FieldMode
+  wrap?: boolean; bare?: boolean; refit?: string; mode: FieldMode
 } & Pick<ComboboxProps, 'tagRenderer' | 'renderHiddenTag'>) {
   const disabled = mode === 'disabled'
   const emptyDisplay = useFieldEmptyDisplay()
@@ -109,7 +110,7 @@ function ComboboxTagStack({
   const disabledClass = disabled ? FIELD_DISABLED_TAG_CLASS : undefined
 
   const content = (
-    <OverflowTagList hug={hug} items={items} size={tagSize} wrap={wrap}
+    <OverflowTagList refit={refit} items={items} size={tagSize} wrap={wrap}
       // 2026-05-18 7B' fix(per user 拍板「執行」+ Codex Round 3 共識)— 移除 `unbounded`,Tag 回預設
       // 「max-w-40」 cap(160px)+ 內建 `[data-tag-text] truncate min-w-0` 自帶 ellipsis。原 unbounded 是
       // 「cell-as-input narrow cell < 160px」設計(`tag.tsx:88-93`),但 generic Combobox tag display
@@ -394,6 +395,7 @@ function ReadonlyMultiSelect({
   aria?: ReadonlyFieldAria
 }) {
   const resolvedMode = mode ?? 'readonly'
+  const frameRef = useRowFloor()
   // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
   const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy, id, aria })
   const emptyDisplay = useFieldEmptyDisplay()
@@ -429,7 +431,7 @@ function ReadonlyMultiSelect({
           // wrap 幾何跟 edit / readonly / disabled 全 mode 一致(2026-09-15 補漏):items-start + 同一個內距公式 + 高度放開,
           // 否則 view 態 wrap 的 tag 會被固定的 h-field-* 裁掉;第一行 y 仍 = 單行 y(field.spec.md「Control area:Inline vs Block」中線錨在 field-height/2)。
           hasTags && wrap && cn('items-start', tagPaddingY[sz]), className)}
-        style={fieldWidthStyle(width, hasTags ? { paddingRight: 'var(--field-px)', ...(wrap ? { height: 'auto' } : undefined) } : undefined)}
+        style={fieldWidthStyle(width, hasTags ? { paddingRight: 'var(--field-px)', ...(wrap ? { height: 'auto' } : undefined) } : undefined, hasTags ? undefined : 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
         data-field-mode="view"
       >
         {hasTags ? (
@@ -450,6 +452,7 @@ function ReadonlyMultiSelect({
   // 唯讀時焦點停在外框:「不限」放不下時由外框當提示的觸發點(TruncatedText `host`)
   const frame = (unrestrictedText?: React.ReactElement) => (
     <div
+      ref={frameRef}
       className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), hasTags && tagPadding[sz],
         // 欄位外框就是 Tag 列的容器(ComboboxTagStack bare):TAG_ROW_CONTAINER_CLASS(`relative` =「+N」量尺的定位容器、
         // `isolate` = Tag 的疊放值只在這一列裡比;OverflowTagList 檔頭)。換行時不經 OverflowTagList 的單行路徑,沒有疊放值也沒有量尺
@@ -465,10 +468,10 @@ function ReadonlyMultiSelect({
         //(2026-09-29 全站掃出);停用的欄位整塊都是禁止符號(field-controls.spec.md「游標指引」disabled → cursor-not-allowed)
         resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed',
         className)}
-      style={fieldWidthStyle(width, { gap: GAP, paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags ? undefined : Number(resolvedMode === 'disabled'))} data-field-mode={resolvedMode}
+      style={fieldWidthStyle(width, { gap: GAP, paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags && !wrap ? undefined : Number(resolvedMode === 'disabled'))} data-field-mode={resolvedMode}
       aria-disabled={resolvedMode === 'disabled' ? true : undefined} {...readonlyStop}>
       {hasTags ? (
-        <ComboboxTagStack hug={width === 'hug' && resolvedMode} value={value} options={options} tagSize={sz} wrap={wrap}
+        <ComboboxTagStack refit={width + resolvedMode} value={value} options={options} tagSize={sz} wrap={wrap}
           bare mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
       ) : (
         unrestrictedText ?? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
@@ -589,7 +592,7 @@ function CustomCombobox({
   // `searchIn='trigger'` 但沒開搜尋:沒有搜尋框,焦點留在欄位本身 → 同一份關係寫在欄位上(combobox.spec.md「A11y 預設」)。
   // 清單收起時 aria-controls 還給浮層 id:那是 JSX 寫的固定值,拿掉之後 React 不會補回來。
   const fieldRef = React.useRef<HTMLDivElement>(null)
-  const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, __triggerRef)
+  const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, useRowFloor(__triggerRef))
   const onFieldActiveOptionChange = React.useCallback((active: CommandActiveOption | undefined) => {
     applyListboxRelation(fieldRef.current, active)
     if (!active) fieldRef.current?.setAttribute('aria-controls', listboxId)
@@ -741,7 +744,7 @@ function CustomCombobox({
         // 2026-05-06 v13.3 SSOT retire:per-control `open && 'border-primary'` 移除。Field default
         // 統一處理 — 自己的浮層開著(data-field-open)= focus = 藍;2026-07-04 Q1:error 亦收進 error variant。
         className)}
-      style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags ? undefined : 1 + Number(showClear) + Number(!!loading))}
+      style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags && !wrap ? undefined : 1 + Number(showClear) + Number(!!loading) + (hasTags && lastRemovable && !tagRenderer ? 1.17 : 0) /* 換行時不分寬,自己留最窄的標籤:內距、一個字與 × */)}
       data-field-mode="edit" data-error={error ? '' : undefined}
       // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 consumer 的 data-* 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
       {...fieldOpenProps(open)}
@@ -811,7 +814,7 @@ function CustomCombobox({
         {/* 有 Tag / 只選「不限」(純文字,同 placeholder 的盒與字級,只是不套灰)/ 空(placeholder)。
             三選一的第一個條件就是上面那個 `hasTags`,與欄位內距**同一個判斷式**。*/}
         {hasTags ? (
-          <OverflowTagList hug={width === 'hug' && 1 + Number(showClear) + Number(!!loading)} items={items} size={size} wrap={wrap}
+          <OverflowTagList refit={`${width}${showClear}${loading}`} items={items} size={size} wrap={wrap}
             tagWrapperClassName={tagWrapperClassName}
             overflowWrapperClassName={overflowWrapperClassName}
             gap={tagAreaGap}

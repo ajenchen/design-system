@@ -154,6 +154,9 @@ export const fieldChromeVariants = /* @__PURE__ */ cva('', {
   defaultVariants: { mode: 'edit', variant: 'default', error: false },
 })
 
+/** @internal — 最窄多寬:`fieldWidthStyle` 給了就照它,沒給是 0。使用端自己的 `min-w-*` 勝過它。元件自己在外框外面多包的那一層也要用,不然會比外框先縮 */
+export const fieldFloorClass = 'min-w-[var(--field-min,0px)]'
+
 export const fieldWrapperStyles = cva(
   [
     // K10 fix(2026-05-04):`group/field` 讓 inner placeholder/text 可透過 `group-data-[field-mode=...]/field:` 變體
@@ -211,9 +214,9 @@ export const fieldWrapperStyles = cva(
       // fixed(2026-11-15,「尺寸:甲」):`width` 傳數字 = 固定寬,寬度由行內 `width: Npx` 給(本檔 fieldWidthVariant / fieldWidthStyle),
       //   這裡只留 `max-w-full` —— 窄容器裡不超出容器(與 hug 同一條保證)。
       width: {
-        fill: 'w-full',
-        hug: 'w-fit max-w-full min-w-[var(--field-min,0px)]',
-        fixed: 'max-w-full',
+        fill: `w-full ${fieldFloorClass}`,
+        hug: `w-fit max-w-full ${fieldFloorClass}`,
+        fixed: `max-w-full ${fieldFloorClass}`,
       },
       // error(2026-07-04 Q1 拍板,SSOT 集中):原散在各控件的 error border classes 因
       // focus-within:!border-primary(!important)被蓋 = dead code(聚焦永遠藍)。
@@ -333,13 +336,16 @@ export function fieldWidthVariant(width: FieldWidth | null | undefined): SizingM
 /**
  * 數字寬的行內樣式;與元件自己 / consumer 的 `style` 合併 —— 後者放後面,明寫的 style 照舊勝出。不是數字 → 原樣回傳 `style`
  *(沒有 style 就是 undefined,DOM 不多一個空的 style 屬性)。
- * `parts` = 依內容寬時外框裡有幾個縮不了的零件(圖示、頭像、清除鈕、箭頭):旁邊有長標題把它壓窄時,外框最窄是左右內距、框(26)
- * 加每個零件連間隔(16 + 8),箭頭才不會跑到框外(BL-1350)。寫成變數由 `hug` 的 class 取用,使用端自己寫的 `min-w-*` 照樣勝過它。大尺寸的圖示是 20,會用掉一點右內距。
+ * `parts` = 外框裡有幾個縮不了的零件(圖示、頭像、轉圈、清除鈕、箭頭;沒畫出來的不算):旁邊有長標題把它壓窄時,外框最窄是左右內距、框(26)
+ * 加每個零件連間隔(16 + 8;大尺寸 20 + 8),箭頭才不會跑到框外(BL-1350、BL-1377)。圖示的大小跟著欄位字級(字 14 → 16、字 16 → 20),所以寫成 `2em - 4px`。
+ * 寫成變數由外框的 class 取用,使用端自己寫的 `min-w-*` 照樣勝過它。
+ * 最多到整排扣掉一段間隔(標題讓到 0 時間隔還在)與旁邊壓到底還佔的寬(`--field-room`,lib/row-floor.ts 量),那一排不凸出(BL-1374)。
  */
 export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties, parts?: number): CSSProperties | undefined {
-  if (width === 'hug' && parts !== undefined) return { '--field-min': `min(100%, ${26 + parts * 24}px)`, ...style } as CSSProperties
-  if (typeof width !== 'number') return style
-  return { width, ...style }
+  const fixed = typeof width === 'number' ? { width } : undefined
+  if (parts === undefined) return fixed ? { ...fixed, ...style } : style
+  // 固定寬本來就比最窄寬小 → 照固定寬。第二個值 = 最窄寬(lib/hug-room.ts besideFloorPx 讀它)
+  return { ...fixed, '--field-min': `min(var(--field-room), 26px + ${parts} * (2em - 4px)${fixed ? `, ${width}px` : ''})`, ...style } as CSSProperties
 }
 
 // ── Bare Input Styles ───────────────────────────────────────────────────────

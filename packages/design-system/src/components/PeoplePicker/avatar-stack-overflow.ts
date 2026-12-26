@@ -31,9 +31,11 @@
  * Primer Truncate(parent-constrained max width)。
  */
 
+import { flushSync } from 'react-dom'
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
-import { dropShare, inFlow, inRow, isNestedRow, takeShare, watchBesideChildren } from '@/design-system/lib/hug-room'
-import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
+import { inFlow } from '@/design-system/lib/row-floor'
+import { canShare, dropShare, rowsAround, setFillFloor, takeShare, watchBeside } from '@/design-system/lib/hug-room'
+import { keepTyping, layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /**
  * Pure deterministic visible-count formula for avatar stack with overlap + overflow chip.
@@ -111,18 +113,21 @@ const besideSlotPx = (wrapper: HTMLElement, slot: HTMLElement): number => {
  * `measureStackAvailablePx` 算的是容器寬與同排的東西,同樣的輸入同樣的答案,不會一直來回。
  */
 export function watchStackRoom(slot: HTMLElement, onChange: () => void, ...also: (Element | null)[]): () => void {
-  const wrapper = hugWrapperOf(slot), container = wrapper?.parentElement
-  const ro = new ResizeObserver(onChange)
-  const watch = () => { for (const el of [slot, wrapper, container, ...(container?.children ?? []), ...also]) if (el) ro.observe(el) }
-  watch()
-  // 同排多一個、少一個、標題換字
-  const unwatch = wrapper && watchBesideChildren(wrapper, () => { watch(); onChange() })
-  return () => { ro.disconnect(); unwatch?.(); releaseStackClaim(slot) }
+  // 收尾時可能已經換成填滿寬、這一格也離開頁面了,現在就記住寫過寬的是哪一個
+  const frame = slot.closest<HTMLElement>('[data-field-mode]'), wrapper = hugWrapperOf(slot)
+  const unwatch = watchBeside(wrapper, () => flushSync(onChange), slot, wrapper, ...also) // 外框這一格就換了寬,畫幾顆不能等到下一格
+  return () => { unwatch(); releaseStackClaim(slot, frame) }
 }
+
+/** 表格格子的寬 = 欄寬,不必寫下限 */
+const inCell = (el: Element) => el.closest('[data-column-id]') !== null
 
 /** 頭像那一格以外的寬:內距、箭頭、清除鈕、間隔 */
 const chromePx = (wrapper: HTMLElement, slot: HTMLElement) =>
   besideSlotPx(wrapper, slot) + layoutOuterInlineSize(slot) - layoutContentInlineSize(slot) + layoutBorderBox(wrapper).width - layoutContentInlineSize(wrapper)
+
+/** 擠的時候可以用掉多寬:箭頭前的間隔 8px;沒有箭頭 = 右內距 12px,留 1px */
+const sparePx = (frame: HTMLElement) => (inFlow(frame).length > 1 ? 8 : 11)
 
 /** 把一個寬收進使用端自己寫的最小、最大寬(px;寫在 class 或 `style` 都算)。先放掉 `holdWidth` 寫的再呼叫 */
 const withinOwn = (wrapper: HTMLElement, width: number): number => {
@@ -138,17 +143,23 @@ const holdWidth = (wrapper: HTMLElement, width?: number) => {
 
 /** 依內容寬的多人欄位只有 0 或 1 個人(字會自己截斷):一樣跟同排的一起分寬,箭頭才留在框內。回傳停止函式 */
 export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() => void) | undefined {
-  const container = wrapper.parentElement, slot = wrapper.querySelector<HTMLElement>(':scope > .flex-1')
-  if (!slot || !container || !hugWrapperOf(slot)) return undefined
-  const hold = () => {
+  const slot = wrapper.querySelector<HTMLElement>(':scope > .flex-1')
+  if (!slot || inCell(slot)) return undefined
+  const hold = () => keepTyping(() => {
+    if (!hugWrapperOf(slot)) { setFillFloor(wrapper, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md); return }
     holdWidth(wrapper)
-    if (!inRow(container) || isNestedRow(container) || inFlow(container).length < 2) { dropShare(wrapper); return }
-    const was = wrapper.style.cssText
-    wrapper.style.cssText += ';width:max-content;flex:none' // 整個寫全要多寬
-    const full = layoutBorderBox(wrapper).width
-    wrapper.style.cssText = was
-    holdWidth(wrapper, takeShare(wrapper, { least: withinOwn(wrapper, Math.min(full, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md)), full, spare: 0 }))
-  }
+    if (!canShare(wrapper)) { dropShare(wrapper); return }
+    let full = 0
+    const share = takeShare(wrapper, () => {
+      const was = wrapper.style.cssText
+      wrapper.style.cssText += ';width:max-content;flex:none;max-inline-size:none' // 整個寫全要多寬,不看這一排現在多寬
+      full = layoutBorderBox(wrapper).width
+      wrapper.style.cssText = was
+      full = withinOwn(wrapper, full)
+      return [withinOwn(wrapper, Math.min(full, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md)), full]
+    }, 0, true)
+    holdWidth(wrapper, Math.min(full, share))
+  })
   hold()
   return watchStackRoom(slot, hold, also)
 }
@@ -157,10 +168,11 @@ export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() =
 const circlesPx = (avatarPx: number, circles: number) => avatarPx + (avatarPx - AVATAR_STACK_OVERLAP_PX) * (circles - 1)
 
 /** 拿掉 `measureStackAvailablePx` 寫上的寬:人數變成一個(頭像 + 名字)、模式換了,就不再是頭像堆疊 */
-const releaseStackClaim = (slot: HTMLElement, wrapper = hugWrapperOf(slot)) => {
-  if (!wrapper || !dropShare(wrapper)) return
+const releaseStackClaim = (slot: HTMLElement, wrapper: HTMLElement | null) => {
+  if (!wrapper) return
   slot.style.overflow = ''
   holdWidth(wrapper)
+  dropShare(wrapper)
 }
 
 /**
@@ -176,25 +188,33 @@ const releaseStackClaim = (slot: HTMLElement, wrapper = hugWrapperOf(slot)) => {
  * 「這一格的內容寬」扣掉它自己的 padding(編輯態那一格帶焦點框的留位內距)。
  * 回 0 = 版面還沒好(呼叫端不要拿 0 去算,會鎖進收縮態)。
  */
-export function measureStackAvailablePx(slot: HTMLElement, total: number, avatarPx: number): number {
-  // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。
-  const slotContentW = () => layoutContentInlineSize(slot)
+export const measureStackAvailablePx = (...args: Parameters<typeof stackPx>): number => keepTyping(() => stackPx(...args))
+function stackPx(slot: HTMLElement, total: number, avatarPx: number): number {
   const wrapper = hugWrapperOf(slot)
-  const container = wrapper?.parentElement ?? null
-  if (!wrapper || !container) return Math.max(0, slotContentW())
-  // 容器還沒有寬 = 版面沒好
-  if (container.clientWidth <= 0) return 0
-  if (total > 1 && inRow(container) && !isNestedRow(container)) {
-    // 欄位完整是前提,不夠的寬由標題讓。擠的時候可以用掉箭頭前的間隔(8px;沒有箭頭 = 右內距 12px,留 1px)
-    const chrome = chromePx(wrapper, slot), spare = inFlow(wrapper).length > 1 ? 8 : 11
+  if (!wrapper) {
+    // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。
+    const width = Math.max(0, layoutContentInlineSize(slot)), frame = slot.closest<HTMLElement>('[data-field-mode]')
+    if (!frame || inCell(slot)) return width
+    setFillFloor(frame, chromePx(frame, slot) + avatarPx)
+    // 跟標題、按鈕同排:多用掉空隙就能多露的才用,跟依內容寬同一條(BL-1297)
+    const shown = (availablePx: number) => getAvatarStackVisibleCount({ availablePx, total, avatarPx })
+    const squeezed = width + sparePx(frame), squeeze = canShare(frame) && shown(squeezed) > shown(width)
+    slot.style.overflow = squeeze ? 'visible' : ''
+    return squeeze ? squeezed : width
+  }
+  const container = wrapper.parentElement!
+  // 容器還沒有寬 = 版面沒好(包在另一排裡的那一排可能只是被壓到沒有寬,看最外面那一排)
+  if (rowsAround(wrapper)[0].clientWidth <= 0) return 0
+  if (total > 1 && canShare(wrapper, 1)) {
+    // 欄位完整是前提,不夠的寬由標題讓
+    const chrome = chromePx(wrapper, slot), spare = sparePx(wrapper)
     holdWidth(wrapper)
-    const share = takeShare(wrapper, { least: withinOwn(wrapper, chrome + avatarPx), full: withinOwn(wrapper, chrome + circlesPx(avatarPx, total)), spare })
+    const share = takeShare(wrapper, () => Array.from({ length: total + 1 }, (_, circles) => withinOwn(wrapper, chrome + circlesPx(avatarPx, circles || 1))), spare, true)
     const circles = Math.min(total, getAvatarStackVisibleCount({ availablePx: share - chrome + spare, total, avatarPx }) + 1)
     holdWidth(wrapper, Math.min(share, chrome + circlesPx(avatarPx, circles)))
     slot.style.overflow = 'visible' // 編輯態那一格原本會裁切:用掉空隙時,最後那顆圓不該被削掉一邊
     return circlesPx(avatarPx, circles)
   }
-  // 一排包在另一排裡:裡面那一排自己多寬也由內容決定,照原本的畫
   releaseStackClaim(slot, wrapper)
   return Math.max(0, layoutContentInlineSize(container) - chromePx(wrapper, slot))
 }
