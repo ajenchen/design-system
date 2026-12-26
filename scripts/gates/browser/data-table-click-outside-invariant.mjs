@@ -28,7 +28,7 @@
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab);
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
  *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
- *        編輯結束才換,焦點不掉到頁面(BL-1347)。
+ *        編輯結束才換,焦點不掉到頁面;換完焦點跟著同一筆資料,那一筆不在這一頁就停在表格(BL-1347)。
  *        (B)橫捲之後進編輯:釘選欄的格不動、中間欄被蓋住的格整格讓出來(data-table.spec.md「捲軸」)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
@@ -174,8 +174,22 @@ const MUTANTS = [
     id: 'focus-lost-with-whole-table',
     what: '整張表重新掛上時不把焦點接回來:編輯結束時點到的那一顆換掉了,焦點掉到頁面',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['W-toggle-pagination', 'W-toggle-row-drag', 'W-toggle-column-reorder'],
+    expectRed: ['W-toggle-pagination', 'W-toggle-row-drag', 'W-toggle-column-reorder', 'W-toggle-record', 'W-toggle-elsewhere'],
     apply: (src) => replaceOnce(src, / \|\| heldFocus\.current\.frame !== frame\)/, ')'),
+  },
+  {
+    id: 'focus-follows-row-number',
+    what: '換完認第幾列、不認那一筆:第 2 頁關掉分頁,焦點跑到別筆上',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['W-toggle-record'],
+    apply: (src) => replaceOnce(src, /`\[data-row-index="\$\{row\}"\] `/, '`[data-row-index="${rowIndex}"] `'),
+  },
+  {
+    id: 'focus-no-table-fallback',
+    what: '同一顆不在了就不接:那一筆在別頁時焦點掉到頁面',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['W-toggle-elsewhere'],
+    apply: (src) => replaceOnce(src, /\n    else toTable\(now\)/, ''),
   },
   {
     id: 'scroll-providers-only-virtual',
@@ -523,10 +537,10 @@ const LateTable = () => {
 // (W)字打到一半切換。window.__draft({ n, max }) 改列數 / 高度上限;存進去的值記在 window.__drafts
 const DRAFT_COLS = [{ accessorKey: 'title', header: '期別', meta: { type: 'string', editable: true, width: 200 } }, TASK_COLS[1]]
 const DraftTable = () => {
-  const [{ n, max, sheet, paged, rowDrag, reorder }, set] = React.useState({ n: 4, max: 240, sheet: false, paged: false, rowDrag: false, reorder: false })
+  const [{ n, max, sheet, paged, page, rowDrag, reorder }, set] = React.useState({ n: 4, max: 240, sheet: false, paged: false, page: 1, rowDrag: false, reorder: false })
   window.__draft = (next) => set((prev) => ({ ...prev, ...next }))
   const data = React.useMemo(() => FAR_ROWS.slice(0, n), [n])
-  return <DataTable columns={DRAFT_COLS} data={data} maxHeight={max} inlineEdit spreadsheetMode={sheet} pagination={paged ? { pageSize: 50 } : undefined}
+  return <DataTable columns={DRAFT_COLS} data={data} maxHeight={max} inlineEdit spreadsheetMode={sheet} pagination={paged ? { page } : undefined}
     enableRowDrag={rowDrag} onRowReorder={noop} enableColumnReorder={reorder} onColumnReorder={noop}
     onCellCommit={(...args) => { window.__drafts.push(args.at(-1)) }} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
 }
@@ -1020,6 +1034,24 @@ async function runChecks(page, label) {
       if (got.lost) errs.push(`${name}:焦點掉到頁面`)
     }
     check(id, 'contract', `字打到一半開、關${title} → 先照舊的畫,存進去的是整串;編輯結束才換,焦點留在表格`, errs.length === 0, errs)
+  }
+  // 換完焦點跟著那一筆:第 2 頁關分頁 → 同一筆(列號變了);編輯中 / 沒在編輯,那一筆在別頁 → 停在表格
+  {
+    const toggled = async (from, to, typing) => {
+      await fresh()
+      await page.evaluate((x) => window.__draft(x), { n: 60, max: 'none', ...from }); await d.settle()
+      const cell = '[data-sheet="draft"] [data-cell-id="FAR-25:title"]'
+      if (typing) await d.click(cell); else await page.evaluate((s) => document.querySelector(s)?.focus(), cell)
+      await d.settle()
+      if (!(await page.evaluate((s) => document.querySelector(s)?.contains(document.activeElement), cell))) throw new InstrumentError('(W)焦點沒有放到那一筆上')
+      await page.evaluate((x) => window.__draft(x), to); await d.settle()
+      if (typing) { await page.keyboard.press('Enter'); await d.settle() }
+      return page.evaluate(() => { const a = document.activeElement; return a?.closest('[data-cell-id]')?.getAttribute('data-cell-id') ?? (a?.matches('[data-sheet="draft"] [data-data-table-outer]') ? '表格' : a === document.body ? '頁面' : a?.tagName) })
+    }
+    const record = await toggled({ paged: true, page: 2 }, { paged: false })
+    check('W-toggle-record', 'contract', '焦點在第 2 頁的格上,關掉分頁 → 焦點還在同一筆的同一格', record === 'FAR-25:title', record)
+    const away = { 編輯中: await toggled({}, { paged: true }, true), 沒在編輯: await toggled({}, { paged: true }, false) }
+    check('W-toggle-elsewhere', 'contract', '打開分頁後那一筆不在這一頁 → 焦點停在表格,不掉到頁面', Object.values(away).every((v) => v === '表格'), away)
   }
   {
     await fresh()
