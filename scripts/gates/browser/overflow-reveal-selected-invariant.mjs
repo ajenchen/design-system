@@ -1686,7 +1686,7 @@ function Edge({ view, ends }: any) {
 const NARROWS = ({ overflowing }: any) => <button style={{ width: overflowing ? 28 : 120, flex: 'none' }} />
 const TURNS: Record<string, () => React.ReactNode> = {
   title: () => <div style={{ display: 'flex' }}><span style={{ flex: '0 1 auto', minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}>旁邊的標題文字</span><div style={{ flex: '0 1 auto', minWidth: 0 }}>{EDGE_CHIPS('menu')()}</div></div>,
-  ...Object.fromEntries((['menu', 'scroll'] as const).map((mode) => [mode, () => <Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow={mode} endContent={NARROWS}>{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>])),
+  ...Object.fromEntries((['menu', 'scroll', 'none'] as const).map((mode) => [mode, () => <Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow={mode} endContent={NARROWS}>{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>])),
 }
 // 錯的那一欄整個看得到、但不在中間:聚焦不會捲,捲到中間的是 useFormValidation 自己
 function LongForm() {
@@ -1726,7 +1726,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   form: () => <LongForm />,
   ...Object.fromEntries(Object.keys(HIDDEN).flatMap((kind) => [['hide-' + kind, () => <Hidden kind={kind} />], ['hide-' + kind + '-off', () => <Hidden kind={kind} off />]])),
   'edge-turns-title': () => <Edge view={(end: string) => TURNS[end]()} ends={['title']} />,
-  'edge-turns-slot': () => <Edge view={(end: string) => TURNS[end]()} ends={['menu', 'scroll']} />,
+  'edge-turns-slot': () => <Edge view={(end: string) => TURNS[end]()} ends={['menu', 'scroll', 'none']} />,
   ...Object.fromEntries(['beside', 'nested', 'inside', 'fixed', 'capped', 'narrows'].map((place) => ['more-' + place, () => <Beside place={place} />])),
   ...Object.fromEntries(['tabs-scroll', 'tabs-menu', 'chip-scroll', 'chip-menu', 'film'].map((strip) => ['push-' + strip, () => <Push strip={strip} />])),
   'edge-changes': () => <EdgeChanges />,
@@ -1906,7 +1906,7 @@ const SHARED_ROWS = [{ id: 'density-shared', group: 'shared', show: 'density-row
     out.丟出錯 = errors; out.放回來 = good.offsetWidth
     // 同一件事看兩個地方,停掉其中一個:另一個照樣收得到
     const [one, two] = [box(), box()]; let told = 0
-    const run = function* () { told++ }, first = watch(one, run); stops.push(watch(two, run))
+    const run = function* () { told++; return true }, first = watch(one, run); stops.push(watch(two, run))
     await frames(3); first.disconnect(); told = 0
     two.style.width = '150px'; await frames(3)
     out.另一個照樣 = told
@@ -2076,8 +2076,9 @@ const quietRow = { id: 'edge-quiet', group: 'edge', show: TOGETHER_SHOWS[0], wha
         ['換密度', () => document.documentElement.setAttribute('data-density', 'lg')], ['換回來', () => document.documentElement.removeAttribute('data-density')],
         ['藏起來', () => { document.querySelector('[data-case]').style.display = 'none' }], ['藏著改寬', () => wide(-60)], ['放回來', () => { document.querySelector('[data-case]').style.display = '' }]]) { hear.step = step; act(); await painted(); looks.add(tools()) }
       window.removeEventListener('error', hear)
-      return { count, looks: looks.size }
+      return { count, looks: looks.size, endless: window.__endless.length } // 換案例會清掉,所以每個案例自己收
     }, show)
+    if (got.endless) loud.push(`${show}:${got.endless} 處同一格內一直互換`)
     if (got.looks > 1) crossed.push(show)
     if (Object.keys(got.count).length) loud.push(`${show}:${Object.entries(got.count).map(([step, n]) => `${step} ${n} 次`).join('、')}`)
   }
@@ -2102,7 +2103,8 @@ const togetherRow = { id: 'edge-together', group: 'edge', show: TOGETHER_SHOWS[0
         await window.__painted(() => [])
       }, [show, rows, width])
       await wide(null)
-      for (const [step, act] of [['變窄', () => wide(200)], ['還是窄', () => wide(190)], ['視窗改寬', async () => { await page.setViewportSize({ ...size, width: size.width - 10 }); await wide(190) }], ['變寬', () => wide(900)]]) {
+      for (const [step, act, before] of [['變窄', () => wide(200)], ['還是窄', () => wide(190)], ['視窗變窄', async () => { await page.setViewportSize({ ...size, width: 400 }); await wide() }, () => wide('50vw')], ['變寬', () => wide(900)]]) {
+        if (before) await before()
         const from = await layouts()
         await act();
         (per[step] ??= []).push(await layouts() - from)
@@ -2320,7 +2322,7 @@ const MOTION_MUTANTS = [
   { id: 'edge-turns-forever', group: 'edge', what: '換回去放不下,不記著,同樣的寬又換回去', file: ROOM_FILE, red: ['edge-quiet', 'edge-turns-title', 'edge-turns-slot'], apply: (s) => replaceOnce(s, /if \(doubt && overflows\) refuted\.add\(doubt\)/, '') },
   // 上面兩個弄壞也會讓 edge-quiet 紅:那一列也掛了「插槽放不下就變窄」,一格內一直互換(任何一列有停不下來的都算紅)
   { id: 'edge-row-unwatched', group: 'edge', what: '外框變寬、捲動區跟著內容寬時沒有人通知', file: ROOM_FILE, red: ['edge-tabs-scroll'], apply: (s) => replaceOnce(s, /watch\.observe\(\w+\)/, '') },
-  { id: 'edge-one-by-one', group: 'edge', what: '修前:一排一排各自量、各自重畫', file: STEP_FILE, red: ['edge-together', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => \{ if \(inStep\(runs\)\)/, 'for (const run of runs) flushSync(() => { if (inStep([run]))') },
+  { id: 'edge-one-by-one', group: 'edge', what: '修前:一排一排各自量、各自重畫', file: STEP_FILE, red: ['edge-together', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => \{ if \(inStep\(runs\)\) before = /, 'for (const run of runs) flushSync(() => { if (inStep([run])) before = before.length ? before : ') },
   { id: 'edge-next-frame', group: 'edge', what: '收到通知等下一格才做', file: STEP_FILE, red: ['edge-revealed', 'edge-density-all', 'edge-density'], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
   { id: 'edge-resize-each', group: 'edge', what: '視窗改寬時一排收到就做一排', file: STEP_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /window\.event\?\.type === 'resize'/, 'false') },
   { id: 'edge-still-watching', group: 'edge', what: '修前:重畫改到的還看著,瀏覽器那一輪送不完', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(sizeOf\(el\) !== was\) \{/, 'if (false) {') },
@@ -2331,8 +2333,8 @@ const MOTION_MUTANTS = [
   { id: 'edge-toolbar-watching', group: 'edge', what: '工具列收合時還看著', file: INDICES_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /rest\.current\(\); /, '') },
   { id: 'edge-toolbar-first', group: 'edge', what: '工具列的鍵盤排在收合前面看', file: 'lib/toolbar-keyboard.ts', red: ['edge-quiet'], apply: (s) => replaceOnce(s, /queueMicrotask\(\(\) => \{([\s\S]*?)\n {4}\}\)/, ';(() => {$1\n    })()') },
   { id: 'edge-watch-now', group: 'edge', what: '通知送到一半時就開始看', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(!late\.size\) requestAnimationFrame\(\(\) => \{([\s\S]*?late\.clear\(\)\n) {2}\}\)\n(.*)\n/, '$2\n  {$1  }\n') },
-  { id: 'edge-none-as-drawn', group: 'edge', what: '修前:none 模式收掉插槽之後,拿收掉後的寬去判', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-tabs-none'], apply: (s) => replaceOnce(s, /if \(slotted\) \{/, 'if (true) {') },
-  { id: 'edge-none-unchecked', group: 'edge', what: 'none 模式換回「放得下」之後不再量一次', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-density-none'], apply: (s) => replaceOnce(s, /if \(!overflowing\) recheck\.current\(\)/, '') },
+  { id: 'edge-none-as-drawn', group: 'edge', what: '修前:none 模式收掉插槽之後,拿收掉後的寬去判', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-quiet', 'edge-tabs-none', 'edge-density-none'], apply: (s) => replaceOnce(s, /if \(slotted\) \{/, 'if (true) {') },
+  { id: 'edge-none-unchecked', group: 'edge', what: 'none 模式換回「放得下」之後不再量一次', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-turns-slot'], apply: (s) => replaceOnce(s, /if \(!overflowing\) recheck\.current\(\)/, '') },
   noSpacing('collapse-no-spacing', INDICES_FILE, 'spaced-collapse', /watchSpacing\((?=\[container\])/),
   { id: 'density-each-own', group: 'shared', what: '修前:一列各掛一個', file: 'lib/watch-density.ts', red: ['density-shared', 'density-callbacks'], apply: (s) => replaceOnce(s, /if \(watchers\.size === 0\) \{/, 'if (true) {') },
   { id: 'density-never-stops', group: 'shared', what: '全部拿掉還留著', file: 'lib/watch-density.ts', red: ['density-shared', 'density-callbacks'], apply: (s) => replaceOnce(s, /observer\?\.disconnect\(\)/, 'void 0') },
