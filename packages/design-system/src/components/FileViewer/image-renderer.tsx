@@ -1,10 +1,12 @@
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import {
   TransformWrapper,
   TransformComponent,
   type ReactZoomPanPinchRef,
   type ReactZoomPanPinchContentRef,
 } from 'react-zoom-pan-pinch'
+import { hasSize } from '@/design-system/lib/when-laid-out'
 import type { FileRendererProps } from './file-viewer-types'
 
 /**
@@ -83,13 +85,14 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   }, [emitZoom])
   // 正在置中到多少(null = 沒有):動畫途中的倍率不是使用者縮放的,不回報;容器這時變大小也不照半路的倍率搬位置
   const centeringRef = React.useRef<{ scale: number } | null>(null)
-  const centerOn = React.useCallback((scale: number) => {
+  const centerOn = React.useCallback((scale: number, duration = 200) => {
     const api = apiRef.current
     if (!api) return
     const run = (centeringRef.current = { scale })
     // 動畫走完或被停掉,套件都會通知(react-zoom-pan-pinch 4.4.0 animate():被別的動畫、手勢打斷也 resolve),不用猜多久、也不用逐種手勢解除
-    void api.centerView(scale, 200).then(() => {
-      if (centeringRef.current !== run) return // 又開始了下一次置中
+    void api.centerView(scale, duration).then(() => {
+      // 又開始了下一次置中;或容器藏起來了 → 一直算「正在置中」,再出現時直接到位(下方容器觀察)
+      if (centeringRef.current !== run || !hasSize(containerRef.current)) return
       centeringRef.current = null
       const pct = Math.round(api.state.scale * 100)
       if (pct === Math.round(scale * 100)) return
@@ -162,6 +165,8 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     })
   }, [computeFitScale, clampToPct, emitZoom])
 
+  // 看得到時圖最後停在哪(藏著時不記)。不能等藏的那一刻才記:套件正在滑的話,已經先照 0 走了一步
+  const restRef = React.useRef<{ scale: number; positionX: number; positionY: number } | null>(null)
   // Q2 RWD:容器變大小(InfoPanel 開合 / Filmstrip 增減 / 視窗 RWD / 裝置旋轉 — 同一咽喉點全涵蓋)
   React.useEffect(() => {
     if (!loaded) return
@@ -170,32 +175,46 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     let rafId = 0
     let prevW = container.clientWidth
     let prevH = container.clientHeight
+    // 寬或高是 0 = 藏起來或收起來了,不是容器真的變那麼小:不搬圖
+    let gone = !hasSize(container)
     const obs = new ResizeObserver(() => {
+      cancelAnimationFrame(rafId)
+      const api = apiRef.current
+      const back = gone
+      gone = !hasSize(container)
+      if (gone || !api) return
       const w = container.clientWidth
       const h = container.clientHeight
-      const api = apiRef.current
       // 手動倍率:scale 不變、視覺中心點保持(2026-07-08 Q2 補洞,user:畫布在各種情況都能完美適應(轉述))= 位置移動寬高差的一半。
       // 當場搬,不等下一格:套件自己也在對齊邊界,下一格就先把圖搬了一段,那時再讀到的是半路的位置,圖會停在偏一邊。
-      // 正在置中的由 centerOn 收尾:套件停掉動畫,它就對新的大小重新走完
-      if (api && lastFitModeRef.current === 'manual' && !centeringRef.current) {
-        api.setTransform(api.state.positionX + (w - prevW) / 2, api.state.positionY + (h - prevH) / 2, api.state.scale, 0) // 倍率沒變,不會回報
+      // 正在置中的由 centerOn 收尾:套件停掉動畫,它就對新的大小重新走完;藏過的直接到位
+      if (centeringRef.current) {
+        if (back) centerOn(centeringRef.current.scale, 0)
+      } else if (lastFitModeRef.current === 'manual') {
+        // 藏著時套件自己照 0 把圖移走了,從看得到時最後停的地方接回去
+        const { positionX, positionY, scale } = (back && restRef.current) || api.state
+        api.setTransform(positionX + (w - prevW) / 2, positionY + (h - prevH) / 2, scale, 0) // 倍率沒變,不會回報
       }
       prevW = w
       prevH = h
-      // 符合頁面 / 符合寬度:照新大小重算。拖視窗邊時連續響,合併到下一格只算一次
-      cancelAnimationFrame(rafId)
-      rafId = requestAnimationFrame(() => {
+      // 符合頁面 / 符合寬度:照新大小重算,滑過去。拖視窗邊時連續響,合併到下一格只算一次;藏過的在畫之前就到位
+      const refit = () => {
         const mode = lastFitModeRef.current
         const scale = mode === 'manual' ? null : computeFitScale(mode)
-        if (scale != null) emitZoom(clampToPct(scale))
-      })
+        if (scale == null) return
+        const pct = clampToPct(scale)
+        if (back) centerOn(pct / 100, 0)
+        emitZoom(pct)
+      }
+      if (back) flushSync(refit)
+      else rafId = requestAnimationFrame(refit)
     })
     obs.observe(container)
     return () => {
       obs.disconnect()
       cancelAnimationFrame(rafId)
     }
-  }, [loaded, computeFitScale, clampToPct, emitZoom])
+  }, [loaded, computeFitScale, clampToPct, emitZoom, centerOn])
 
   // 觸控板捏合與滾輪各用各的 step。瀏覽器把捏合送成 ctrlKey 的 wheel;分法跟 Storybook 流程畫布同一套
   //(storybook-config addons/ui-flow/gestures.ts keepPage):鍵盤沒有真的按著 Ctrl、一下的量不到 50(滑鼠一格是 100 以上)。
@@ -264,7 +283,8 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   // 內部 wheel / pinch zoom → 同步回 shell + 標記為 manual mode(打破 fit auto-reflow)
   // 置中動畫的每一格套件也會叫這裡 → 跳過,避免誤標 manual(動畫停下時由 centerOn 收尾)。
   const handleTransformed = React.useCallback(
-    (_ref: ReactZoomPanPinchRef, state: { scale: number }) => {
+    (_ref: ReactZoomPanPinchRef, state: { scale: number; positionX: number; positionY: number }) => {
+      if (hasSize(containerRef.current)) restRef.current = state
       if (centeringRef.current) return
       const nextZoom = Math.round(state.scale * 100)
       // 上一筆回報還沒畫出來時 zoom 是舊的:捏出去又捏回來,只跟 zoom 比會漏報最後一下

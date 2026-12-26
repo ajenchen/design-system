@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { CATEGORICAL_HUES, CAT_SOLID_TOKENS, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { hasSize } from '@/design-system/lib/when-laid-out'
 import { useShownKeys } from '@/design-system/lib/shown-keys'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 
@@ -142,9 +143,6 @@ function useRemeasureOnFontsLoaded() {
     ) : null,
   }
 }
-
-/** 圖表算不算看得到:外層用寬度收成 0 來收合時,Recharts 一樣把整張圖拿掉 */
-const hasSize = (el: Element) => el.clientWidth > 0 && el.clientHeight > 0
 
 const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
   ({ id, className, children, config, ...props }, ref) => {

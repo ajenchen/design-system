@@ -21,3 +21,6 @@ export function whenLaidOut<A extends unknown[]>(el: Element, measure: (...args:
 
 /** @internal 此刻有沒有版面(沒有 = 自己或外層 `display: none`) */
 export const isLaidOut = (el: Element): boolean => el.getClientRects().length > 0
+
+/** @internal 寬高都不是 0。比 `isLaidOut` 嚴:外層用寬度收成 0 來收合時也算看不到,給遇到寬 0 就會壞的東西用(圖表、可縮放的圖) */
+export const hasSize = (el: Element | null): boolean => !!el && el.clientWidth > 0 && el.clientHeight > 0

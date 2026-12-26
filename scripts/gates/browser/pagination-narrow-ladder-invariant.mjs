@@ -42,6 +42,7 @@
  *   P17 同一件事(P15)在捲動箭頭 / 選單鈕(Tabs、ChipGroup)、輪播圓點與月曆的「+N」上:切走再切回、一開始就藏著,畫出來的第一格就對;藏著的期間不重畫。
  *   P18 同一件事在滑桿的把手與圖表上(BL-1360):兩個都是第三方零件自己量大小,藏著時記成 0、切回來晚一格才改(把手偏最多半顆、整張圖不見、圖例不留位置)。
  *      量的是位置:把手、座標軸、長條與圖例,切回來的第一格要跟一直看得到的那份相同;圖例、提示框與圖的先後也要一樣(排錯的話圖例會疊在提示框上面)。
+ *   P19 同一件事在檔案檢視的圖片上(BL-1387):縮放套件與我們自己都在容器變 0 時搬圖,切回來會滑一段,手動放大過的還會停在錯的地方。
  *
  * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
@@ -53,6 +54,7 @@
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「外層換了密度也清掉重量:先前的寬是照舊密度量的」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「字型檔比圖表晚到時,座標字照新的字寬重排」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「切回來的第一格就畫好座標、格線與圖例」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「圖留在藏之前的倍率與位置;再出現的第一格就在那裡」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#視覺規格(單一組,不隨 size 變) 「整塊藏起來(分頁、收合區塊)再切回來:切回來的第一格把手就在該在的位置。」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**焦點停在被收掉的那一顆上**」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**產品從外面換頁(或筆數變少),握著焦點的頁碼不見了**」
@@ -650,6 +652,88 @@ const HIDDEN_PARTS = [
   ['不知道系列時不再掛一次', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /if \(mounting && changed\) remount\(\)/, ''), cells([OPENED], LEGEND_PARTS)],
   ['晚一格才重新掛上', 'lib/shown-keys.ts', (src) => replaceOnce(src, /flushSync\(step\); flushSync\(step\)/, 'step(); step()'), [...SLIDER_CELLS, ...CHART_CELLS]],
 ]
+// P19:P15 同一件事在檔案檢視的圖片上。檢視器開在可以藏起來的容器裡;拿掉開啟動畫,位置要停著才比得出來
+const HIDDEN_IMAGE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
+const PICTURE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900"><rect width="100%" height="100%" fill="#8ac"/></svg>')
+const FILES = [{ id: 'a', url: PICTURE, name: '桌面俯視.svg', mimeType: 'image/svg+xml', size: 1000 }]
+function App() {
+  const [host, setHost] = React.useState(null)
+  const [epoch, setEpoch] = React.useState(0)
+  window.__remount = () => setEpoch((n) => n + 1)
+  return <main id="ready" style={{ minHeight: 10 }}><div id="host" ref={setHost} style={{ position: 'fixed', inset: '0 auto auto 0', width: 900, height: 700, transform: 'translateZ(0)' }} />{host && <FileViewer key={epoch} files={FILES} defaultOpen portalContainer={host} />}</main>
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
+`
+/** 回傳不對的 [說明]:每一種藏法,再出現的第一格(尺寸通知之後、繪製之前)圖的位置與大小要跟停下來之後的相同,也要在該在的地方 */
+async function measureHiddenImage(page, mutate) {
+  const css = await compileDsCss({ root: REPO_ROOT, extraSources: [HIDDEN_IMAGE_HARNESS] })
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: HIDDEN_IMAGE_HARNESS, harnessName: 'hidden-image-harness.tsx', mutate })
+  mutate?.assertApplied()
+  // 樣式要一開始就在:晚到會讓容器在開啟置中的途中變大小
+  const { dispose } = await mountHarness(page, `document.head.appendChild(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(`${css}\n*,*::before,*::after{animation:none!important}`)} }));${code}`, '#ready')
+  try {
+    await page.waitForSelector('.react-transform-component img', { state: 'attached' })
+    const look = () => page.evaluate(() => new Promise((done) => {
+      const at = () => { const r = document.querySelector('.react-transform-component img').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(',') }
+      window.__at = at
+      let last = '', same = 0
+      const tick = () => { const now = at(); same = now === last ? same + 1 : 0; last = now; if (same > 20) done(now); else requestAnimationFrame(tick) }
+      tick()
+    }))
+    const frames = (n) => page.evaluate((k) => new Promise((done) => { const tick = () => (k-- > 0 ? requestAnimationFrame(tick) : done()); tick() }), n)
+    const hide = (css) => page.evaluate((style) => Object.assign(document.getElementById('host').style, style), css)
+    const show = (width) => page.evaluate((w) => new Promise((done) => { const host = document.getElementById('host'); Object.assign(host.style, { display: '', width: w }); const last = new ResizeObserver(() => { last.disconnect(); done(window.__at()) }); last.observe(host) }), width)
+    const bad = []
+    const cycle = async (name, { gone = { display: 'none' }, width = '900px', want } = {}) => {
+      const before = await look()
+      await hide(gone); await frames(20)
+      const first = await show(width), end = await look()
+      if (first !== end) bad.push(`${name}:第一格 ${first},停下 ${end}`)
+      else if (end !== (want ?? before)) bad.push(`${name}:停在 ${end},應為 ${want ?? before}`)
+      return end
+    }
+    const fit = await look()
+    if (Math.round(+fit.split(',')[2]) !== 893) throw new InstrumentError(`P19:開啟時圖寬 ${fit},應為符合頁面的 893 —— 量不到`)
+    await cycle('符合頁面')
+    await cycle('符合頁面,藏著時變窄', { width: '640px', want: '3.2,176,633.6,396' })
+    await cycle('符合頁面,藏著時變回', { want: fit })
+    await page.keyboard.press('+'); await page.keyboard.press('+'); await look(); await frames(20)
+    if (await look() === fit) throw new InstrumentError('P19:按 + 沒有放大 —— 量不到')
+    await cycle('放大過')
+    await cycle('放大過,寬收成 0', { gone: { width: '0px' } })
+    // 圖比畫布小、容器變窄:套件開始把圖往範圍裡滑;下一格一開始就藏,套件已經照 0 走了一步
+    await page.keyboard.press('-'); await page.keyboard.press('-'); await look(); await frames(20)
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => { const { style } = document.getElementById('host'); style.width = '640px'; setTimeout(() => { style.display = 'none'; done() }, 0) })))
+    await cycle('剛變窄、圖還在滑就藏', { width: '640px', want: '-40,149,720,450' })
+    await hide({ width: '900px' }); await look(); await page.keyboard.press('+'); await page.keyboard.press('+'); await look(); await frames(20)
+    // 100% 的下一檔是 125%:置中到一半就藏,再出現要停在 125% 的正中。在頁面裡按、數影格、藏,途中的寬要真的在兩檔之間
+    const half = await page.evaluate(() => new Promise((done) => {
+      const wide = () => document.querySelector('.react-transform-component img').getBoundingClientRect().width
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true }))
+      let n = 0
+      const tick = () => { const w = wide(); if ((w > 1450 && w < 1790) || n++ > 30) { document.getElementById('host').style.display = 'none'; done(w) } else requestAnimationFrame(tick) }
+      requestAnimationFrame(tick)
+    }))
+    if (!(half > 1450 && half < 1790)) throw new InstrumentError(`P19:沒有停在置中的途中(寬 ${half})—— 量不到`)
+    await cycle('按 + 置中到一半就藏', { want: '-450,-188.5,1800,1125' })
+    await hide({ display: 'none' }); await page.evaluate(() => window.__remount()); await page.waitForSelector('.react-transform-component img', { state: 'attached' }); await frames(20)
+    await cycle('一開始就藏著、第一次打開', { want: fit })
+    return bad
+  } finally { dispose() }
+}
+const HIDDEN_IMAGE_FILE = 'components/FileViewer/image-renderer.tsx'
+const HIDDEN_IMAGE = [
+  ['藏著也照 0 搬圖(修前)', (src) => replaceOnce(src, /gone = !hasSize\(container\)\n(\s+if \(gone)/, 'gone = false\n$1'), ['符合頁面', '符合頁面,藏著時變窄', '符合頁面,藏著時變回', '放大過', '放大過,寬收成 0', '剛變窄、圖還在滑就藏', '按 + 置中到一半就藏', '一開始就藏著、第一次打開']],
+  ['下一格才符合頁面', (src) => replaceOnce(src, /if \(back\) flushSync\(refit\)\n\s+else rafId/, 'rafId'), ['符合頁面', '符合頁面,藏著時變窄', '符合頁面,藏著時變回', '一開始就藏著、第一次打開']],
+  // 「放大過,寬收成 0」不會紅:套件照寬 0 算,原本的位置還在它的範圍內,沒有被搬走
+  ['不接回藏之前的位置', (src) => replaceOnce(src, /\(back && restRef\.current\) \|\| api\.state/, 'api.state'), ['放大過', '剛變窄、圖還在滑就藏']],
+  ['藏著時也當成最後停的地方', (src) => replaceOnce(src, /if \(hasSize\(containerRef\.current\)\) restRef/, 'restRef'), ['放大過', '剛變窄、圖還在滑就藏']],
+  ['藏著時解除置中', (src) => replaceOnce(src, / \|\| !hasSize\(containerRef\.current\)/, ''), ['按 + 置中到一半就藏']],
+]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -797,6 +881,8 @@ try {
   record('P17', '捲動箭頭、選單鈕、輪播圓點與月曆藏起來再切回來:畫出來的第一格就對,藏著的期間不重畫', othersBad.length === 0, othersBad.join(' / ') || '頁籤兩種、標籤列、輪播、月曆兩種檢視')
   const partsBad = await measureHiddenParts(page)
   record('P18', '滑桿的把手與圖表藏起來再切回來:畫出來的第一格位置就對', partsBad.length === 0, partsBad.join(' / ') || '滑桿三種、圖表四種 × 切走再切回 / 一開始就藏著 / 寬收成 0 再打開 / 藏著時變寬')
+  const imageBad = await measureHiddenImage(page)
+  record('P19', '檔案檢視的圖片藏起來再切回來:第一格就在藏之前的位置與倍率', imageBad.length === 0, imageBad.join(' / ') || '符合頁面三種、放大過兩種、剛變窄就藏、置中到一半、一開始就藏著')
   if (SELFTEST) {
     const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
     for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
@@ -814,6 +900,10 @@ try {
     for (const [name, file, apply, want] of HIDDEN_PARTS) {
       const bad = await measureHiddenParts(page, mutantFor(REPO_ROOT, file, apply))
       p8Selftest.push({ name, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(w))), detail: bad.join(' / ') || '沒有紅' })
+    }
+    for (const [name, apply, want] of HIDDEN_IMAGE) {
+      const bad = await measureHiddenImage(page, mutantFor(REPO_ROOT, HIDDEN_IMAGE_FILE, apply))
+      p8Selftest.push({ name: `圖片:${name}`, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(`${w}:`))), detail: bad.join(' / ') || '沒有紅' })
     }
     const hiddenBad = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HIDDEN_MUTANT))).hidden
     const lateShow = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_SHOW_MUTANT))).hidden
@@ -840,7 +930,7 @@ try {
   }
 } catch (error) {
   if (error instanceof InstrumentError) {
-    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P18)—— ${error.message}`)
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P19)—— ${error.message}`)
     await browser.close()
     await server.stop()
     process.exit(2)
@@ -865,12 +955,12 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
-  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P18 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 + HIDDEN_OTHERS.length * 2 + HIDDEN_PARTS.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18'].includes(f.id))
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P19 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 + HIDDEN_OTHERS.length * 2 + HIDDEN_PARTS.length + HIDDEN_IMAGE.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18', 'P19'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到、滑桿與圖表不重新掛上被 P18 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6–P18 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到、滑桿與圖表不重新掛上被 P18 抓到、藏著也搬圖被 P19 抓到,量具會紅'
+    : `\n✗ selftest:P1 / P6–P19 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }

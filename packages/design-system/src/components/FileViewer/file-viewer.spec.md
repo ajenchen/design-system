@@ -193,6 +193,7 @@ registerFileRenderer({
 **Resize 時的行為分流**(rAF 合併連續觸發):
 - **fit mode(fit-page / fit-width)** → 重算 fit scale 並套用(使用者選的是「放得下」這個意圖)
 - **manual zoom** → **scale 不變 + 視覺中心點保持**(使用者正在看某個細節,不該被移走):以「舊容器中心對到的內容點」反推新 position(`setTransform` 同步無動畫);禁什麼都不做 —— 座標是絕對值,容器變窄內容就偏左
+- **容器寬或高變成 0**(整塊藏起來、外層收起來)→ 不算變小,圖留在藏之前的倍率與位置;再出現的第一格就在那裡。藏著時容器變了大小,照上面兩條一次到位,不滑動
 
 **Mode 追蹤**:`lastFitModeRef`(fit-page / fit-width / manual)— fit 請求與雙擊設定之;使用者自己改倍率一律打破為 manual —— wheel / pinch,以及由 shell 改的 ± 按鈕、倍率選單、輸入框打字、`+` `-` `0` 鍵(判法:`zoom` 變成的值不是 renderer 自己回報的那一個);一個 fit 請求只套用一次,換檔後新檔照「重 fit-page」,不沿用上一個檔的符合寬度;programmatic `centerView`/`setTransform` 期間以 flag 防誤標。
 
