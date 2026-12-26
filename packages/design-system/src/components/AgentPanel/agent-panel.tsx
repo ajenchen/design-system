@@ -93,6 +93,7 @@ import {
   CommandList,
 } from '@/design-system/components/Command/command'
 import { FOCUS_RETURN_EVENTS, canTakeFocus, captureFocusOrigin, isFocusLost, persistentOpenerOf, restingFocusOf, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { isOwnPointerTarget, keepFieldFocusOnPointerPress, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
@@ -573,6 +574,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       const root = rootRef.current
       if (!overlayActive || !root) return
       const off = new AbortController()
+      const openedFromPage = !root.contains(coveredFocusRef.current)
       const listen = () => {
         const layers = openLayersAbove(root)
         for (const layer of layers) for (const type of FOCUS_RETURN_EVENTS) layer.addEventListener(type, returned, { signal: off.signal })
@@ -580,8 +582,10 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       }
       const returned = ({ currentTarget }: Event) => queueMicrotask(() => {
         const now = document.activeElement
+        // 主畫面那一顆不見了,找它的下一站一路找進面板的第一個零件(寬度把手)= 主畫面沒有一顆接得住,不是要去那裡(BL-1389);使用者自己按在那一顆上的不算
+        const strayed = openedFromPage && now === tabbableOrder(root)[0] && !getLastUserInput().path.some(({ el }) => el === now)
         // 還有一層開著(從收起的這一層開出來的確認框)→ 換聽它
-        if (listen() || !(isFocusLost(now, root) || (currentTarget as Element).contains(now))) return
+        if (listen() || !(strayed || isFocusLost(now, root) || (currentTarget as Element).contains(now))) return
         focusIntoPanel(root)
       })
       listen()
