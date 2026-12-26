@@ -2012,7 +2012,7 @@ const MUTANTS = [
     id: 'unfolded-focus-on-tag',
     what: '「+N」不見了,焦點交給標籤本身(剛放回來時還記成截斷、重量完停點就拿掉)',
     file: 'components/OverflowIndicator/overflow-tag-list.tsx',
-    expectRed: ['F-unfolded-tag', 'F-unfolded-off'],
+    expectRed: ['F-unfolded-tag', 'F-unfolded-off', 'F-unfolded-rows'],
     apply: (src) => replaceOnce(src, /:not\(\[data-tag-root\]\)/, ''),
   },
   {
