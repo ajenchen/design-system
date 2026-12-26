@@ -2287,7 +2287,8 @@ const MUTANTS = [
     id: 'unfolded-focus-on-tag',
     what: '「+N」不見了,焦點交給標籤本身(剛放回來時還記成截斷、重量完停點就拿掉)',
     file: 'components/OverflowIndicator/overflow-tag-list.tsx',
-    expectRed: ['F-unfolded-tag', 'F-unfolded-off', 'F-unfolded-rows'],
+    // F-unfolded-tag、F-unfolded-off 不連帶(BL-1373 起):那兩列的標籤從頭就放得下,不再被記成截斷,放回來沒有停點可以停錯
+    expectRed: ['F-unfolded-rows'],
     apply: (src) => replaceOnce(src, /:not\(\[data-tag-root\]\)/, ''),
   },
   {
@@ -4875,22 +4876,24 @@ function LateReadScene() {
   )
 }
 
-// F-unfolded-rows:只能看的表格三列、停用的標籤欄位三個(後面沒有停點),一起變寬
+// F-unfolded-rows:只能看的表格三列、停用的標籤欄位三個(後面沒有停點),一起變寬。標籤的名字原本太長(寬處也截斷),收進「+N」之後改短:
+// 放回來那一刻還記著收起來前的截斷(BL-1373 起收著的標籤不重量,從頭就放得下的不會記成截斷)
 const ROW_TAGS = ['供應商對帳', '季度結算表', '合約審查中', '庫存盤點單'].map((label, i) => ({ value: 't' + i, label }))
-const ROW_COLUMNS = [
+const ROW_NAMES = [ROW_TAGS.map((t) => ({ ...t, label: t.label + '(2026 年第三季,含補件與重開的單據)' })), ROW_TAGS].map((options) => ({ options, columns: [
   { id: 'name', accessorKey: 'name', header: '任務', meta: { type: 'string', width: 80 } },
-  { id: 'tags', accessorKey: 'tags', header: '標籤', meta: { type: 'multiSelect', options: ROW_TAGS, width: 80 } },
-]
+  { id: 'tags', accessorKey: 'tags', header: '標籤', meta: { type: 'multiSelect', options, width: 80 } },
+] }))
 const ROW_DATA = ['對帳', '出貨', '盤點'].map((name) => ({ id: name, name, tags: ROW_TAGS.map((t) => t.value) }))
 function FoldedRowsScene() {
   const [width, setWidth] = React.useState(240)
-  React.useEffect(() => { window.__foldWidth = setWidth }, [])
+  const [step, setStep] = React.useState(0)
+  React.useEffect(() => { window.__foldWidth = setWidth; window.__foldNames = setStep }, [])
   return (
     <div style={{ width }}>
-      <DataTable aria-label="任務" columns={ROW_COLUMNS} data={ROW_DATA} getRowId={(row) => row.id} maxHeight="none" />
+      <DataTable aria-label="任務" columns={ROW_NAMES[step].columns} data={ROW_DATA} getRowId={(row) => row.id} maxHeight="none" />
       <button type="button" aria-label="新增備註">新增備註</button>
       <Tag tabIndex={0}>待確認</Tag>
-      {['a', 'b', 'c'].map((key) => <div key={key} style={{ width: width / 2 }}><Combobox mode="disabled" aria-label={'標籤 ' + key} options={ROW_TAGS} value={ROW_TAGS.map((t) => t.value)} onChange={() => {}} /></div>)}
+      {['a', 'b', 'c'].map((key) => <div key={key} style={{ width: width / 2 }}><Combobox mode="disabled" aria-label={'標籤 ' + key} options={ROW_NAMES[step].options} value={ROW_TAGS.map((t) => t.value)} onChange={() => {}} /></div>)}
     </div>
   )
 }
@@ -8537,7 +8540,11 @@ async function runChecks(page, only, claim = () => true) {
   await scene('foldedRows')
   const rows = []
   for (const index of [0, 1, 2, 3, 4, 5]) { // 0–2 = 表格三列,3–5 = 停用的三個欄位
+    await page.evaluate(() => { window.__foldNames(0); window.__foldWidth(1400) }); await d.settle()
+    const cut = await page.evaluate(() => Array.from(document.querySelectorAll('[data-overflow-list]')).filter((list) => list.querySelector('[data-tag-root][tabindex="0"]')?.getClientRects().length > 0).length)
+    needs(cut === 6, 'foldedRows:名字太長的標籤在寬處沒有截斷', cut)
     await page.evaluate(() => window.__foldWidth(240)); await d.settle()
+    await page.evaluate(() => window.__foldNames(1)); await d.settle()
     const before = await page.evaluate((index) => {
       const shown = Array.from(document.querySelectorAll('[data-overflow-indicator]')).filter((el) => el.getClientRects().length > 0)
       const more = shown[index]
