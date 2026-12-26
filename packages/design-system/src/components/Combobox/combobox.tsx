@@ -100,7 +100,7 @@ function ComboboxTagStack({
 }: {
   value?: string[] | null; options?: ComboboxOption[]; tagSize?: 'sm' | 'md' | 'lg'
   /** true = 不自己包一層:呼叫端的欄位外框就是 Tag 列的容器(唯讀 / 停用欄位) */
-  wrap?: boolean; bare?: boolean; hug?: boolean; mode: FieldMode
+  wrap?: boolean; bare?: boolean; hug?: false | FieldMode; mode: FieldMode
 } & Pick<ComboboxProps, 'tagRenderer' | 'renderHiddenTag'>) {
   const disabled = mode === 'disabled'
   const emptyDisplay = useFieldEmptyDisplay()
@@ -109,7 +109,7 @@ function ComboboxTagStack({
   const disabledClass = disabled ? FIELD_DISABLED_TAG_CLASS : undefined
 
   const content = (
-    <OverflowTagList hug={hug && mode} items={items} size={tagSize} wrap={wrap}
+    <OverflowTagList hug={hug} items={items} size={tagSize} wrap={wrap}
       // 2026-05-18 7B' fix(per user 拍板「執行」+ Codex Round 3 共識)— 移除 `unbounded`,Tag 回預設
       // 「max-w-40」 cap(160px)+ 內建 `[data-tag-text] truncate min-w-0` 自帶 ellipsis。原 unbounded 是
       // 「cell-as-input narrow cell < 160px」設計(`tag.tsx:87-92`),但 generic Combobox tag display
@@ -468,7 +468,7 @@ function ReadonlyMultiSelect({
       style={fieldWidthStyle(width, { gap: GAP, paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags ? undefined : Number(resolvedMode === 'disabled'))} data-field-mode={resolvedMode}
       aria-disabled={resolvedMode === 'disabled' ? true : undefined} {...readonlyStop}>
       {hasTags ? (
-        <ComboboxTagStack hug={width === 'hug'} value={value} options={options} tagSize={sz} wrap={wrap}
+        <ComboboxTagStack hug={width === 'hug' && resolvedMode} value={value} options={options} tagSize={sz} wrap={wrap}
           bare mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
       ) : (
         unrestrictedText ?? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
@@ -811,7 +811,7 @@ function CustomCombobox({
         {/* 有 Tag / 只選「不限」(純文字,同 placeholder 的盒與字級,只是不套灰)/ 空(placeholder)。
             三選一的第一個條件就是上面那個 `hasTags`,與欄位內距**同一個判斷式**。*/}
         {hasTags ? (
-          <OverflowTagList hug={width === 'hug' && `${loading}${showClear}`} items={items} size={size} wrap={wrap}
+          <OverflowTagList hug={width === 'hug' && 1 + Number(showClear) + Number(!!loading)} items={items} size={size} wrap={wrap}
             tagWrapperClassName={tagWrapperClassName}
             overflowWrapperClassName={overflowWrapperClassName}
             gap={tagAreaGap}

@@ -1113,7 +1113,7 @@ const SOURCE_MUTANTS = [
   { id: 'fields-drawn-counted', group: 'floor', what: '自己畫的內容照一個圖示算,寬敞處也被撐寬(修前)', file: 'components/Select/select.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /selectedItemRenderer && !selectedOptions/, 'false') },
   { id: 'tags-mode-unmeasured', group: 'tags', what: '唯讀換成停用、多了箭頭時沒有重算(修前)', file: 'components/Combobox/combobox.tsx', red: ['tags-beside-later'],
-    apply: (s) => replaceOnce(s, /hug=\{hug && mode\}/, 'hug={hug}') },
+    apply: (s) => replaceOnce(s, /width === 'hug' && resolvedMode/, "width === 'hug' && 'view'") },
   { id: 'tags-room-not-taken', group: 'tags', what: '欄位跟標題照比例一起壓窄(修前)', file: HUG_ROOM, red: ['tags-beside-title', 'tags-tight-row'],
     apply: (s) => replaceOnce(s, /\n  frame\.style\.maxInlineSize = `\$\{Math\.min\(full, takeShare/, '\n  if (frame) return false\n  frame.style.maxInlineSize = `${Math.min(full, takeShare') },
   { id: 'tags-arrow-not-counted', group: 'tags', what: '最少的寬沒算箭頭(唯讀 / 停用,修前)', file: TAG_LIST, red: ['tags-tight-row'],
