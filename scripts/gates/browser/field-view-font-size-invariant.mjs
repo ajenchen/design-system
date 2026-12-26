@@ -293,6 +293,7 @@ import { FieldGroupOrientationContext } from '@/design-system/components/Field/f
 import { Input } from '@/design-system/components/Input/input'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Button } from '@/design-system/components/Button/button'
+import { ChartContainer } from '@/design-system/components/Chart/chart'
 import { cn } from '@/lib/utils'
 const w = window as any
 const F = ({ label = '姓名', ...p }: any) => <Field data-m="" {...p}><FieldLabel>{label}</FieldLabel><Input /></Field>
@@ -352,6 +353,8 @@ w.__show = (id: string) => root.render(id === 'label-word' ? <TooltipProvider ke
 const Served = ({ id }: any) => <TooltipProvider><div style={{ width: 500 }}>{CASES[id].map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}>{make(Real)}</section>)}</div></TooltipProvider>
 let served: any
 w.__serve = (id: string) => { served?.root?.unmount(); served?.box.remove(); const box = document.body.appendChild(document.createElement('div')); box.dataset.served = ''; box.innerHTML = renderToString(<Served id={id} />); served = { box, id } }
+// 會把 <style> 放進自己子層的元件(全庫就這兩個),伺服器先畫的 HTML
+w.__withStyle = () => renderToString(<TooltipProvider><div data-name="水平欄位組">{CASES.hidden[0][1](Real)}</div><div data-name="圖表"><ChartContainer config={{ amount: { label: '金額', color: 'var(--chart-1)' } }}><div /></ChartContainer></div></TooltipProvider>)
 w.__mismatch = 0 // 接手時 React 發現跟伺服器的 HTML 不一致、整段重畫的次數
 w.__takeOver = () => flushSync(() => { served.root = hydrateRoot(served.box, <Served id={served.id} />, { onRecoverableError: () => { w.__mismatch++ } }) })
 root.render(<p data-harness-ready="">ready</p>)
@@ -402,6 +405,19 @@ const firstPaintRow = { id: 'columns-first-paint', group: 'field-columns', show:
   })
   return [bad.length === 0 && after === 0 && mismatch === 0, bad.length ? `${bad.length}/${seen} 種會跳:${bad.slice(0, 2).join(';')}` : after ? `接手後還留著 ${after} 段暫時的樣式` : mismatch ? `接手時 React 有 ${mismatch} 次跟伺服器的 HTML 不一致` : `${seen} 種都不跳`]
 } }
+/** 產品把子層的 display 全改掉(連 `!important`)時,元件放在子層裡的 `<style>` 不把原始碼顯示在頁面上 */
+const styleSourceRow = { id: 'style-source-hidden', group: 'field-columns', show: 'aligned', what: '產品把每個子層都改成 display: flex:伺服器先畫的 HTML 裡,元件附帶的樣式不把原始碼顯示在頁面上', run: async ({ page }) => {
+  const seen = await page.evaluate(() => {
+    const box = document.body.appendChild(document.createElement('div')), product = document.head.appendChild(document.createElement('style'))
+    box.dataset.leak = ''; box.innerHTML = window.__withStyle(); product.textContent = '[data-leak] * { display: flex !important }'
+    const seen = [...box.querySelectorAll('[data-name]')].map((part) => ({ name: part.dataset.name, styles: part.querySelectorAll('style').length, shown: [...part.querySelectorAll('style')].filter((e) => e.getClientRects().length).length }))
+    box.remove(); product.remove(); return seen
+  })
+  // 沒有合成兩欄的組本來就沒有那一段(有沒有真的量到,由弄壞對照保證);兩個都沒有才是量不到
+  if (seen.length !== 2 || seen.every((part) => !part.styles)) throw new InstrumentError('style-source-hidden:頁面上沒有元件附帶的樣式 —— 量不到')
+  const bad = seen.filter((part) => part.shown).map((part) => part.name)
+  return [bad.length === 0, bad.length ? `${bad.join('、')}的樣式原始碼露在頁面上` : `${seen.map((part) => part.name).join('、')}都看不到`]
+} }
 /** 樣式檔的 `:has()` 裡不認行內樣式:只要有一條,頁面上每改一次行內樣式,瀏覽器就回頭重查,沒用到那條的頁面也付。看的是這一頁真的載入的樣式(產品拿到的整份,加範例頁的) */
 const hasStyleRow = { id: 'styles-has-inline', group: 'field-columns', show: 'aligned', what: '樣式檔的 :has() 裡沒有認行內樣式的 [style…](每改一次行內樣式整頁重查)', run: async ({ page }) => {
   const { bad, seen } = await page.evaluate(() => {
@@ -449,7 +465,7 @@ const columnsExit = sliderExit || await runSourceRows({
     columnsRow('aligned', '都沒有自己排:標籤欄同寬,其他東西跟一般直欄一樣', true),
     columnsRow('group', '組自己寫了排法、寬或靠法:照一般直欄'), columnsRow('row', '有一列自己寫了排法、寬或靠法:照一般直欄'),
     columnsRow('item', '組裡其他東西自己寫了寬、靠法、位置或高:照一般直欄'), columnsRow('hidden', '同上,包在產品元件裡、看不到 class'),
-    columnsRow('late', '同上,之後才寫或才有,外面的組沒有重畫'), columnsRow('late-aligned', '之後拿掉了:標籤欄回到同寬', true), firstPaintRow, hasStyleRow, columnsCostRow,
+    columnsRow('late', '同上,之後才寫或才有,外面的組沒有重畫'), columnsRow('late-aligned', '之後拿掉了:標籤欄回到同寬', true), firstPaintRow, styleSourceRow, hasStyleRow, columnsCostRow,
     labelWordRow,
   ],
   mutants: [
@@ -469,6 +485,9 @@ const columnsExit = sliderExit || await runSourceRows({
     { id: 'first-paint-kept', group: 'field-columns', what: '暫時的樣式接手後沒有拿掉', file: COLUMNS, red: ['columns-first-paint', 'styles-has-inline'], apply: (s) => replaceOnce(replaceOnce(s, /\(never, \(\) => false, \(\) => true\)/, '(never, () => true, () => true)'), /own\.media = 'not all'/, '') },
     { id: 'first-paint-last', group: 'field-columns', what: '暫時的樣式插在最後:伺服器先畫的那一格,產品寫的 last: 認不到最後一列', file: COLUMNS, red: ['columns-first-paint'], apply: (s) => replaceOnce(s, /splice\(1, 0,/, 'splice(list.length, 0,') },
     { id: 'first-paint-first', group: 'field-columns', what: '暫時的樣式插在最前:產品寫的 first: 認不到第一列', file: COLUMNS, red: ['columns-first-paint'], apply: (s) => replaceOnce(s, /splice\(1, 0,/, 'splice(0, 0,') },
+    { id: 'first-paint-source-shown', group: 'field-columns', what: '欄位組暫時的樣式沒有藏起來(修前)', file: COLUMNS, red: ['style-source-hidden'], apply: (s) => replaceOnce(s, /id, hidden: true, /, 'id, ') },
+    { id: 'first-paint-source-inline', group: 'field-columns', what: '改用行內的 display: none:蓋不過產品的 !important', file: COLUMNS, red: ['style-source-hidden'], apply: (s) => replaceOnce(s, /id, hidden: true, /, "id, style: { display: 'none' }, ") },
+    { id: 'chart-source-shown', group: 'field-columns', what: '圖表的樣式沒有藏起來(修前)', file: 'components/Chart/chart.tsx', red: ['style-source-hidden'], apply: (s) => replaceOnce(s, /\n {6}hidden [^\n]*/, '') },
     { id: 'styles-has-inline-back', group: 'field-columns', what: '樣式檔的 :has() 又認行內樣式(修前)', red: ['styles-has-inline'], css: '\n[data-field-columns]:has(> :is(.never, [style*="grid-"])) { column-gap: 1px; }\n' },
     { id: 'columns-asked-per-row', group: 'field-columns', what: '條件寫在每一個小孩身上(修前)', red: ['columns-cost'], css: `\n${mergedSelector()} > * { order: 0; }\n` },
     { id: 'columns-group-reads-own', group: 'field-columns', what: '內層的組拿自己設的值決定在外層佔幾欄:外層被產品排成兩欄時各佔一整排', red: ['columns-group'], css: '\n[data-field-columns] > [data-field-group] { grid-column: var(--group-span, auto); }\n' },

@@ -223,6 +223,7 @@ function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
 
   return (
     <style
+      hidden // 產品改了每個子層的 display 時,樣式的原始碼不會顯示在頁面上
       dangerouslySetInnerHTML={{
         __html: Object.entries(THEMES)
           .map(([theme, prefix]) => {

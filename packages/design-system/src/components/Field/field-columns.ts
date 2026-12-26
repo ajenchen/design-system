@@ -70,6 +70,7 @@ const never = () => () => {}
 /**
  * 伺服器先畫好的那一格還沒有記號:這段樣式跟著 HTML 送出去,照行內樣式判,接手前後畫面相同。
  * 接手時用 insertion effect(同一次提交裡最早的一步)先補記號、再關掉自己:欄位接著寫行內樣式時,頁面上已經沒有認它的 `:has()`。只在瀏覽器畫的從頭到尾沒有這段。
+ * `hidden`:產品把組裡每個東西都改成 `display: flex` 時,樣式的原始碼不會顯示在頁面上。不寫行內 `display: none` —— 嚴格的 CSP 會擋掉它,也蓋不過產品的 `!important`。
  */
 function FirstPaintStyle() {
   const server = React.useSyncExternalStore(never, () => false, () => true), id = React.useId()
@@ -79,7 +80,7 @@ function FirstPaintStyle() {
     markInlineLayout(own.parentElement!)
     own.media = 'not all'
   }, [id])
-  return server ? React.createElement('style', { id, dangerouslySetInnerHTML: { __html: firstPaintCss() } }) : null
+  return server ? React.createElement('style', { id, hidden: true, dangerouslySetInnerHTML: { __html: firstPaintCss() } }) : null
 }
 /** 組裡有 props 看不到樣式的東西(不是原生標籤,也不是 `known` 那幾個元件)時,插進 `FirstPaintStyle`。插在第二個:產品寫的 `first:`、`last:` 照樣認得到頭尾 */
 export function withFirstPaint(children: React.ReactNode, columns: string | undefined, known: unknown[]): React.ReactNode {
