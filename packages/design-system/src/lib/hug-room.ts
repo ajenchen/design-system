@@ -1,5 +1,5 @@
 /**
- * @internal 依內容寬的欄位(`width="hug"`)跟標題、按鈕排在同一橫排時,真的分得到多寬。
+ * @internal — 依內容寬的欄位(`width="hug"`)跟標題、按鈕排在同一橫排時,真的分得到多寬。
  *
  * 不處理的話,瀏覽器照兩邊原本的寬按比例壓:標題有幾百 px,欄位只分到幾十 px,標籤一個都看不到(BL-1270)。
  * 規則同 `patterns/action-bar/action-bar.spec.md`「搜尋框 / 標題」:標題先讓,讓到自己寫的 `min-width`,沒寫就讓到 160px;
@@ -9,6 +9,7 @@
  * 答案只看排的寬、旁邊的下限與各欄位要的寬,不看現在收了幾個,所以走到同一個寬的路不同,答案也相同,不會來回跳。
  * 只動欄位自己的外框,不碰旁邊的東西。
  */
+
 import { layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 
 // 標題沒寫下限時留多寬:action-bar.spec.md「搜尋框 / 標題」
