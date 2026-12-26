@@ -15,12 +15,12 @@
  *
  * ⚠️ Tailwind v4 掃描限制:class 字串**必須以字面形式出現在被掃描的 source**(本檔在 src/,會被掃),
  * 不可用 runtime function 拼字串(否則 `bg-[var(--color-orange-1)]` 不被生成 → silent 失效)。
- * 故本 SSOT 以**字面 const map** 提供;consumer `import` 後索引(cva 列 key 取值,保 VariantProps 型別)。
+ * 故樣式名以**字面 const map** 提供(CSS 變數值不必被掃,`CAT_INTERACT` / `CAT_SUBTLE_TOKENS` 由 `perHue` 產生);consumer `import` 後索引(cva 列 key 取值,保 VariantProps 型別)。
  *
  * 互動 state(solid dismiss hover/active)用 semantic `--{hue}-hover` / `--{hue}-active`
  * (dark-mode 方向 pre-computed,**不可**用 primitive step-5,否則 dark mode 反向)。12 色相皆已定義。
  *
- * **加色相**:加進 `CATEGORICAL_HUES` + 下列 5 個 map 各補一行字面值(key X 用 `--color-X-*`,1:1)。
+ * **加色相**:加進 `CATEGORICAL_HUES` + 下列逐字寫的 map 各補一行字面值(key X 用 `--color-X-*`,1:1);用 `perHue` 產生的兩張不用補。
  * **機械防線**:`scripts/gates/static/categorical-color-invariants.mjs` I1(current required CI / deterministic audit chain)強制 map 的 key X 的值含 `--color-X-`(名實一致,禁 offset;原引 hook 名不存在,2026-07-04 修)。
  */
 
@@ -119,37 +119,24 @@ export const CAT_SOLID: Record<CategoricalHue, string> = {
   magenta: 'bg-[var(--color-magenta-6)] text-on-emphasis',
 }
 
+/**
+ * 每個色相照同一個樣子寫的 CSS 變數值:key X 一律對 X 自己的 token(1:1),加色相不用補。
+ * 只給「值」用 —— 樣式名不可以這樣拼(檔頭「掃描限制」)。
+ */
+const perHue = <T>(valueOf: (hue: CategoricalHue) => T) =>
+  Object.fromEntries(CATEGORICAL_HUES.map((hue) => [hue, valueOf(hue)])) as Record<CategoricalHue, T>
+
 /** solid 互動(dismiss hover/active)— semantic dark-mode-aware token。 */
-export const CAT_INTERACT: Record<CategoricalHue, { hover: string; active: string }> = {
-  blue: { hover: 'var(--blue-hover)', active: 'var(--blue-active)' },
-  green: { hover: 'var(--green-hover)', active: 'var(--green-active)' },
-  'deep-orange': { hover: 'var(--deep-orange-hover)', active: 'var(--deep-orange-active)' },
-  yellow: { hover: 'var(--yellow-hover)', active: 'var(--yellow-active)' },
-  red: { hover: 'var(--red-hover)', active: 'var(--red-active)' },
-  orange: { hover: 'var(--orange-hover)', active: 'var(--orange-active)' },
-  amber: { hover: 'var(--amber-hover)', active: 'var(--amber-active)' },
-  lime: { hover: 'var(--lime-hover)', active: 'var(--lime-active)' },
-  turquoise: { hover: 'var(--turquoise-hover)', active: 'var(--turquoise-active)' },
-  indigo: { hover: 'var(--indigo-hover)', active: 'var(--indigo-active)' },
-  purple: { hover: 'var(--purple-hover)', active: 'var(--purple-active)' },
-  magenta: { hover: 'var(--magenta-hover)', active: 'var(--magenta-active)' },
-}
+export const CAT_INTERACT: Record<CategoricalHue, { hover: string; active: string }> = /* @__PURE__ */ perHue((hue) => ({
+  hover: `var(--${hue}-hover)`,
+  active: `var(--${hue}-active)`,
+}))
 
 /** Avatar style 物件用:subtle / solid 的 raw token { bg, text }(非 class)。 */
-export const CAT_SUBTLE_TOKENS: Record<CategoricalHue, { bg: string; text: string }> = {
-  blue: { bg: 'var(--color-blue-1)', text: 'var(--color-blue-7)' },
-  green: { bg: 'var(--color-green-1)', text: 'var(--color-green-7)' },
-  'deep-orange': { bg: 'var(--color-deep-orange-1)', text: 'var(--color-deep-orange-7)' },
-  yellow: { bg: 'var(--color-yellow-1)', text: 'var(--color-yellow-7)' },
-  red: { bg: 'var(--color-red-1)', text: 'var(--color-red-7)' },
-  orange: { bg: 'var(--color-orange-1)', text: 'var(--color-orange-7)' },
-  amber: { bg: 'var(--color-amber-1)', text: 'var(--color-amber-7)' },
-  lime: { bg: 'var(--color-lime-1)', text: 'var(--color-lime-7)' },
-  turquoise: { bg: 'var(--color-turquoise-1)', text: 'var(--color-turquoise-7)' },
-  indigo: { bg: 'var(--color-indigo-1)', text: 'var(--color-indigo-7)' },
-  purple: { bg: 'var(--color-purple-1)', text: 'var(--color-purple-7)' },
-  magenta: { bg: 'var(--color-magenta-1)', text: 'var(--color-magenta-7)' },
-}
+export const CAT_SUBTLE_TOKENS: Record<CategoricalHue, { bg: string; text: string }> = /* @__PURE__ */ perHue((hue) => ({
+  bg: `var(--color-${hue}-1)`,
+  text: `var(--color-${hue}-7)`,
+}))
 // 同 CAT_SOLID 的文字分桶(白 / 深,依上方「實心底字色原則」),raw token 版供 Avatar style 物件用。
 export const CAT_SOLID_TOKENS: Record<CategoricalHue, { bg: string; text: string }> = {
   blue: { bg: 'var(--color-blue-6)', text: 'var(--on-emphasis)' },

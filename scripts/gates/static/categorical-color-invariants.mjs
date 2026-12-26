@@ -35,6 +35,7 @@
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { loadCategoricalMaps } from '../../lib/categorical-color-maps.mjs'
 import { realMarkers } from '../../lib/real-marker.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -44,6 +45,8 @@ const PRIMITIVES = process.env.CATEGORICAL_COLOR_PRIMITIVES ?? join(ROOT, 'packa
 const SEMANTIC = process.env.CATEGORICAL_COLOR_SEMANTIC ?? join(ROOT, 'packages/design-system/src/tokens/color/semantic.css')
 
 const src = readFileSync(SSOT, 'utf8')
+// 色表實際算出來的值(逐字寫的與 perHue 產生的都在);I1–I3 與 I4「單一來源」讀這一份
+const maps = loadCategoricalMaps(src)
 const failures = []
 const passes = []
 const rec = (id, label, pass, detail = '') =>
@@ -84,12 +87,12 @@ function entryFor(block, hue) {
 }
 
 for (const name of MAP_NAMES) {
-  const block = extractMapBlock(name)
-  if (block === null) { rec('parse', `map ${name} 存在`, false, '找不到 export const'); continue }
+  const map = maps[name]
+  if (!map) { rec('parse', `map ${name} 存在`, false, '找不到 export const'); continue }
 
   // I2 完整性:12 色相皆在
   for (const h of HUES) {
-    const entry = entryFor(block, h)
+    const entry = h in map ? JSON.stringify(map[h]) : null
     rec('I2', `${name} 含色相 ${h}`, entry !== null)
     if (entry === null) continue
 
@@ -116,7 +119,7 @@ for (const f of [PRIMITIVES, SEMANTIC]) {
   const css = readFileSync(f, 'utf8')
   for (const m of css.matchAll(/(--[a-z0-9-]+)\s*:/g)) cssDefs.add(m[1])
 }
-const referenced = new Set([...src.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))
+const referenced = new Set([...JSON.stringify(maps).matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))
 // neutral / 通用 semantic token(--secondary 等)亦在 CSS;若有不在 CSS 的 → 漏定義
 for (const tok of referenced) {
   rec('I3', `引用 token ${tok} 已在 CSS 定義`, cssDefs.has(tok), '未在 primitives.css / semantic.css 找到定義')
@@ -256,6 +259,11 @@ for (const m of src.matchAll(/^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\b[^=\n]*
   const body = src.slice(m.index + m[0].length, i)
   const hueKeys = HUES.filter((h) => new RegExp(`^\\s*(?:'${h}'|${h.includes('-') ? `'${h}'` : h})\\s*:`, 'm').test(body)).length
   if (hueKeys >= 2 && foregroundRe.test(body) && !SOLID_FOREGROUND_MAPS.includes(name)) extraForegroundMaps.push(`${name}(${hueKeys} 個色相)`)
+}
+// 用函式產生的表沒有字面的色相鍵,看算出來的值
+for (const [name, map] of Object.entries(maps)) {
+  const hueKeys = HUES.filter((h) => map && typeof map === 'object' && h in map).length
+  if (hueKeys >= 2 && foregroundRe.test(JSON.stringify(map)) && !SOLID_FOREGROUND_MAPS.includes(name) && !extraForegroundMaps.some((s) => s.startsWith(`${name}(`))) extraForegroundMaps.push(`${name}(${hueKeys} 個色相)`)
 }
 rec('I4', `單一來源:categorical-color.ts 決定實心底前景的表只有 ${SOLID_FOREGROUND_MAPS.join(' / ')}`, extraForegroundMaps.length === 0,
   `多出 ${extraForegroundMaps.join('、')} —— ${FOREGROUND_NOTE}`)

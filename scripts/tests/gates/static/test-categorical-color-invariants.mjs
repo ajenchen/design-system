@@ -76,6 +76,25 @@ const thresholdLine = (out) => (out.match(/^I4 門檻 = .*$/m) ?? [''])[0]
 const baselineThreshold = thresholdLine(runOut().out)
 if (!/淺 \d\.\d\d \/ 深 \d\.\d\d/.test(baselineThreshold)) { console.error(`✗ 現況印不出門檻行(拿到「${baselineThreshold}」)`); process.exit(1) }
 
+// 2b) 由色相清單產生的兩張表(`perHue`):閘讀的是算出來的值,寫錯一樣要紅 —— 換成別的色相、token 不存在、產生出第三張前景表
+for (const [label, needle, poison, expect] of [
+  ['產生的淡底表全部接到紅色', '`var(--color-${hue}-1)`', "'var(--color-red-1)'", /✗ I1 \| CAT_SUBTLE_TOKENS\.blue/],
+  ['產生的互動表 token 打錯字', '`var(--${hue}-hover)`', '`var(--${hue}-hovr)`', /✗ I3 \| 引用 token --blue-hovr/],
+  ['產生出第三張前景表', '/** Avatar style 物件用', "export const CAT_SOLID_INDICATOR = perHue(() => 'var(--on-emphasis-dark)')\n/** Avatar style 物件用", /✗ I4 \| 單一來源.*CAT_SOLID_INDICATOR/],
+]) {
+  const before = readFileSync(target, 'utf8')
+  try {
+    const mutated = before.replace(needle, () => poison)
+    if (mutated === before) { console.error(`✗ ${label}:注入 no-op(NEEDLE 未命中)`); process.exit(1) }
+    writeFileSync(target, mutated)
+    const r = runOut()
+    if (r.status === 0 || !expect.test(r.out)) { console.error(`✗ ${label} 後閘沒有紅在那一格`); ok = false }
+    else console.log(`✓ ${label} → 紅並點名`)
+  } finally {
+    writeFileSync(target, before)
+  }
+}
+
 // 5a/5b) 字色放錯桶:turquoise 放回深字(2026-07-16 的錯)、amber 改白字 —— 寫回原檔、finally 還原
 for (const [label, needle, poison, expect] of [
   ['turquoise 放回深字', "turquoise: 'bg-[var(--color-turquoise-6)] text-on-emphasis',", "turquoise: 'bg-[var(--color-turquoise-6)] text-on-emphasis-dark',", /✗ I4 \| CAT_SOLID\.turquoise 字色 = 白字/],
