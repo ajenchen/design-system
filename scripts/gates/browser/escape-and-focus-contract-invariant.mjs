@@ -5461,7 +5461,8 @@ async function runChecks(page, only, claim = () => true) {
     const style = options.styled ? await page.addStyleTag({ content: STYLE }) : null
     if (style) await d.settle()
     const before = out.length
-    await run()
+    // 儀器失效要說得出是哪一段(訊息本身只知道在等什麼,不知道在量哪幾列)
+    await run().catch((error) => { if (error instanceof InstrumentError) error.message = `${rows.join(' / ')}:${error.message}`; throw error })
     const got = new Set(out.slice(before).map((c) => c.id))
     const missing = rows.filter((row) => !got.has(row))
     if (missing.length) throw new InstrumentError(`這一段沒有量到 ${missing.join(' / ')}`)

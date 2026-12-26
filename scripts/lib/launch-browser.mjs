@@ -868,7 +868,7 @@ async function settleImagesAndFrames(target, { images, ledger, origin, imagesTim
       if (verdict.pending.length) throw fail('image-timeout', `${imagesTimeoutMs / 1000} 秒內圖片等不到:${describeImages(verdict.pending)}`)
     }
     if (!(settleFrames > 0 || probe)) return { verdict, settle: null, probe: undefined }
-    const args = { frames: settleFrames, capMs: settleTimeoutMs, includeParent, timers: pendingTimers ? PENDING_TIMER_LEDGER_KEY : null }
+    const args = { frames: settleFrames, capMs: settleTimeoutMs, includeParent, timers: pendingTimers ? PENDING_TIMER_LEDGER_KEY : null, ledgerKey: PENDING_TIMER_LEDGER_KEY }
     // 把頁面函式接成同一個運算式,probe 才會在最後一個靜止影格的同一個 task 裡執行(Playwright 本身也是以原始碼序列化頁面函式)
     const pendingCheck = images ? `const pendingImages = (${framePendingImages.toString()})(); if (pendingImages.length) return { ...s, pendingImages };` : ''
     const finish = probe ? `{ ...s, probe: await (${probe.toString()})(${JSON.stringify(probeArg ?? null)}) }` : 's'
@@ -878,7 +878,7 @@ async function settleImagesAndFrames(target, { images, ledger, origin, imagesTim
     }
     if (result.timerLedgerMissing) throw fail('timer-ledger', TIMER_LEDGER_MISSING_REASON)
     if (!result.ok) {
-      throw fail('dom-not-settled', `${stage} ${settleTimeoutMs / 1000} 秒內版面沒有連續靜止 ${settleFrames} 個影格(等了 ${result.framesWaited} 格,期間變動 ${result.lateChanges} 次${describePendingTimers(result.pendingTimers)})`)
+      throw fail('dom-not-settled', `${stage} ${settleTimeoutMs / 1000} 秒內版面沒有連續靜止 ${settleFrames} 個影格(${describeUnsettled(result)})`)
     }
     const stillLoading = images ? [...new Set([...(result.pendingImages ?? []), ...(ledger ? ledger.pending() : [])])] : []
     if (stillLoading.length) {
@@ -1105,7 +1105,9 @@ function storybookErrorText() {
 // timers(計時器帳本的全域名,見「計時器帳本」區塊;null = 不看):每一格另看帳本 —— 還有排隊中的短計時器 = 這一格不算靜止
 //(計時器到點前 DOM 完全不動,只看 DOM 與動畫的話,Tooltip 的 500ms 延遲開啟會被當成「已經停了」)。
 // 要求看帳本、文件裡卻沒有帳本 → timerLedgerMissing(證明不了沒有排隊中的反應,不得當成「沒有計時器」)。
-function waitForQuietFrames({ frames, capMs, includeParent = false, timers = null }) {
+// 等不到時另回 moving(最近一直在變的是誰、還在跑的動畫)與 pendingTimers(ledgerKey 指的帳本在的話,不管這一次有沒有要求看):
+// 只用來寫訊息,不進判定(2026-12-26:訊息只說「等不到靜止」,分不出是機器慢還是頁面停不下來)。
+function waitForQuietFrames({ frames, capMs, includeParent = false, timers = null, ledgerKey = null }) {
   const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
   const docs = [document]
   if (includeParent && window.parent !== window) {
@@ -1124,9 +1126,29 @@ function waitForQuietFrames({ frames, capMs, includeParent = false, timers = nul
   }))
   return (async () => {
     let quiet = 0, longestBrokenQuiet = 0, lateChanges = 0, framesWaited = 0, timerFrames = 0
-    const done = (ok) => ({ ok, framesWaited, lateChanges, longestBrokenQuiet, ...(timers ? { timerFrames, ...(ok ? {} : { pendingTimers: pendingTimers() }) } : {}) })
+    let recent = []
+    const nameOf = (node, changing) => {
+      const el = node?.nodeType === 1 ? node : node?.parentElement
+      if (!el) return '(已拿掉的節點)'
+      const mark = [...el.attributes].filter((a) => a.name !== changing && (a.name === 'id' || a.name === 'role' || a.name.startsWith('data-'))).slice(0, 3).map((a) => `[${a.name}${a.value ? `=${a.value.slice(0, 24)}` : ''}]`).join('')
+      return `${el.localName}${mark}`
+    }
+    const moving = () => {
+      const seen = new Map()
+      for (const r of recent) { const key = `${nameOf(r.target, r.attributeName)} ${r.type === 'attributes' ? r.attributeName : r.type === 'characterData' ? '文字' : '子節點'}`; seen.set(key, (seen.get(key) ?? 0) + 1) }
+      const nodes = [...seen].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([key, n]) => `${key} ×${n}`)
+      const animations = docs.flatMap((doc) => doc.getAnimations()).filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming?.().endTime))
+        .slice(0, 5).map((a) => `動畫 ${a.animationName ?? a.transitionProperty ?? a.id ?? ''}(${nameOf(a.effect?.target)})`)
+      return [...nodes, ...animations]
+    }
+    const waiting = () => (timers ? ledgers : docs.map((doc) => ledgerKey && doc.defaultView?.[ledgerKey]).filter(Boolean)).flatMap((ledger) => ledger.pending())
+    const done = (ok) => ({ ok, framesWaited, lateChanges, longestBrokenQuiet, ...(timers ? { timerFrames } : {}), ...(ok ? {} : { moving: moving(), pendingTimers: waiting() }) })
     if (frames <= 0) return done(true)
-    const reset = () => { if (quiet > longestBrokenQuiet) longestBrokenQuiet = quiet; quiet = 0; lateChanges++ }
+    const reset = (records) => {
+      if (records) recent = [...recent, ...records].slice(-60)
+      if (quiet > longestBrokenQuiet) longestBrokenQuiet = quiet
+      quiet = 0; lateChanges++
+    }
     const observer = new MutationObserver(reset)
     for (const doc of docs) observer.observe(doc.documentElement, { subtree: true, childList: true, characterData: true, attributes: true })
     const start = performance.now()
@@ -1174,6 +1196,9 @@ const TIMER_LEDGER_MISSING_REASON = '要求等排隊中的計時器,但這份文
 const describePendingTimers = (delays) => (Array.isArray(delays) && delays.length
   ? `;仍有 ${delays.length} 個計時器在排隊(延遲 ${[...new Set(delays)].slice(0, 5).map((ms) => `${ms}ms`).join(' / ')})`
   : '')
+/** 等不到靜止時的說明(各檢查共用一份):走了幾格、變了幾次、最近一直在變的是誰、還有哪些計時器。格數少 = 機器慢;格數多又一直是同幾個 = 頁面停不下來 */
+export const describeUnsettled = ({ framesWaited, lateChanges, longestBrokenQuiet, moving = [], pendingTimers }) =>
+  `走了 ${framesWaited} 格、變動 ${lateChanges} 次、最長連續靜止 ${longestBrokenQuiet} 格${moving.length ? `;最近在變:${moving.join('、')}` : ''}${describePendingTimers(pendingTimers)}`
 
 // 頁面端:裝帳本(init script 與 evaluate 共用)。**序列化傳入,不得引用外部變數。** 同一份文件裝第二次不重包。
 function installTimerLedgerInPage({ key, horizonMs }) {
@@ -1330,15 +1355,15 @@ export async function installPendingTimerLedger(page, { currentDocument = false 
  * 圖片也不在這個保證裡(下載完成不改 DOM):互動之後要截圖 / 量圖片的,互動前開 trackImageRequests、互動後再 waitForImages(「圖片就緒」區塊)。
  * @param {object} target  Playwright 的 Page 或 Frame
  * @param {{ frames?: number, capMs?: number, pendingTimers?: boolean }} [options]  capMs 只是「等不到」的天花板
- * @returns {Promise<{ ok: boolean, framesWaited: number, lateChanges: number, longestBrokenQuiet: number, timerFrames?: number, pendingTimers?: number[], timerLedgerMissing?: true }>}
- *   ok:false = capMs 內等不到靜止(pendingTimers = 那一刻還在排隊的延遲)或要求看帳本卻沒有帳本(timerLedgerMissing)——
+ * @returns {Promise<{ ok: boolean, framesWaited: number, lateChanges: number, longestBrokenQuiet: number, timerFrames?: number, moving?: string[], pendingTimers?: number[], timerLedgerMissing?: true }>}
+ *   ok:false = capMs 內等不到靜止(moving = 最近在變的節點與動畫、pendingTimers = 那一刻還在排隊的延遲;訊息用 describeUnsettled 寫)或要求看帳本卻沒有帳本(timerLedgerMissing)——
  *   呼叫端必須當**儀器失效**,不得當成「沒開」也不得當成「已開」
  */
 export async function settleAfterInteraction(target, { frames = 10, capMs = 10_000, pendingTimers = false } = {}) {
   if (!target || typeof target.evaluate !== 'function') throw new TypeError('settleAfterInteraction:target 必須是 Playwright 的 Page 或 Frame')
   if (!Number.isInteger(frames) || frames < 1) throw new TypeError(`settleAfterInteraction:frames 必須是 ≥ 1 的整數,實得 ${JSON.stringify(frames)}`)
   if (typeof pendingTimers !== 'boolean') throw new TypeError(`settleAfterInteraction:pendingTimers 必須是 true / false,實得 ${JSON.stringify(pendingTimers)}`)
-  return target.evaluate(waitForQuietFrames, { frames, capMs, timers: pendingTimers ? PENDING_TIMER_LEDGER_KEY : null })
+  return target.evaluate(waitForQuietFrames, { frames, capMs, timers: pendingTimers ? PENDING_TIMER_LEDGER_KEY : null, ledgerKey: PENDING_TIMER_LEDGER_KEY })
 }
 
 /**
@@ -1352,7 +1377,7 @@ export async function settleAfterInteraction(target, { frames = 10, capMs = 10_0
 export async function untilSettled(target, what = '互動', { frames = 10, capMs = 10_000, pendingTimers = true } = {}) {
   const r = await settleAfterInteraction(target, { frames, capMs, pendingTimers })
   if (r.ok) return r
-  const why = r.timerLedgerMissing ? TIMER_LEDGER_MISSING_REASON : `${capMs}ms 內版面沒有停下來${describePendingTimers(r.pendingTimers)}`
+  const why = r.timerLedgerMissing ? TIMER_LEDGER_MISSING_REASON : `${capMs}ms 內版面沒有停下來(${describeUnsettled(r)})`
   const url = typeof target.url === 'function' ? target.url() : ''
   throw new StoryRenderInstrumentError({ storyId: storyIdOf(url) ?? '(畫面)', url, kind: r.timerLedgerMissing ? 'timer-ledger' : 'dom-not-settled', reason: `${what}之後${why}` })
 }

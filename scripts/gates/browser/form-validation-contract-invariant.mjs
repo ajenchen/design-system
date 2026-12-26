@@ -173,6 +173,7 @@ import {
   INSTRUMENT_FAIL_MARKER,
   closeBrowsersAtExit,
   launchBrowserOrSkip,
+  describeUnsettled,
   settleAfterInteraction,
   waitForFocusStable,
 } from '../../lib/launch-browser.mjs'
@@ -1481,7 +1482,7 @@ const inputSel = (label, name) => `${formSel(label)} input[name="${name}"]`
 async function settle(page) {
   // 版面靜止的影格數用共用 helper 的預設(scripts/lib/launch-browser.mjs settleAfterInteraction,全庫同一個值)
   const r = await settleAfterInteraction(page, { capMs: WAIT_CAP_MS })
-  if (!r.ok) throw new InstrumentError(`版面 ${WAIT_CAP_MS}ms 內等不到靜止`)
+  if (!r.ok) throw new InstrumentError(`版面 ${WAIT_CAP_MS}ms 內等不到靜止(${describeUnsettled(r)})`)
 }
 async function focusStable(page) {
   const r = await waitForFocusStable(page, { frames: FOCUS_FRAMES, capMs: WAIT_CAP_MS })

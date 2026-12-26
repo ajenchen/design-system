@@ -33,7 +33,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 import { managedScriptPathsOnDisk } from '../lib/script-placement.mjs'
-import { classifyImageFailure, demoImagePng, demoImageRoute, demoImageSize, describeDeterministicImageFailures, installPendingTimerLedger, launchBrowser, openStory, ownSurfacePosition, parkPointer, PENDING_TIMER_HORIZON_MS, prepareStableScreenshot, serveDemoImagesLocally, settleAfterInteraction, StoryRenderInstrumentError, trackImageRequests, untilSettled, waitForDocsRender, waitForFocusStable, waitForImages, waitForStoryRender } from '../lib/launch-browser.mjs'
+import { classifyImageFailure, demoImagePng, demoImageRoute, demoImageSize, describeDeterministicImageFailures, describeUnsettled, installPendingTimerLedger, launchBrowser, openStory, ownSurfacePosition, parkPointer, PENDING_TIMER_HORIZON_MS, prepareStableScreenshot, serveDemoImagesLocally, settleAfterInteraction, StoryRenderInstrumentError, trackImageRequests, untilSettled, waitForDocsRender, waitForFocusStable, waitForImages, waitForStoryRender } from '../lib/launch-browser.mjs'
 import { maskComments } from '../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -496,21 +496,27 @@ try {
     const noopSettle = await settleAfterInteraction(interactionPage, { frames: 10, capMs: 10_000 })
     const noopState = await overlayState()
     // (d)
+    // 等不到時說得出是誰一直在變;動畫另說(判定不看這些,只寫進訊息)
+    await reset()
+    await interactionPage.evaluate(() => { const again = () => { document.getElementById('progress').animate([{ opacity: 0 }, { opacity: 1 }], 300); setTimeout(again, 100) }; again() })
+    const animatingSettle = await settleAfterInteraction(interactionPage, { frames: 10, capMs: 1500 })
+    await interactionPage.goto('about:blank') // 收掉重跑動畫的迴圈
     await reset(); await interactionPage.click('#busy')
     const busySettle = await settleAfterInteraction(interactionPage, { frames: 10, capMs: 1500 })
     // (e)
     const badTarget = await throwsTypeError(() => settleAfterInteraction(null))
     const badFrames = await throwsTypeError(() => settleAfterInteraction(interactionPage, { frames: 0 }))
     await interactionPage.goto('about:blank') // 收掉「一直變」的 rAF 迴圈,不留給後面的題目
-    check('settleAfterInteraction:慢慢開的浮層固定睡 260ms 看不到、helper 等得到;淡入過渡固定睡量到中途、helper 等到跑完;沒反應 → ok 且沒有浮層;永遠在變 → ok:false;寫錯參數 → TypeError',
+    check('settleAfterInteraction:慢慢開的浮層固定睡 260ms 看不到、helper 等得到;淡入過渡固定睡量到中途、helper 等到跑完;沒反應 → ok 且沒有浮層;永遠在變 → ok:false 並說出是哪個節點、哪個動畫;寫錯參數 → TypeError',
       lateBySleep === null && lateSettle.ok && lateByHelper === 1
         && fadeBySleep !== null && fadeBySleep < 1 && fadeSettle.ok && fadeByHelper === 1
         && noopSettle.ok && noopState === null
-        && busySettle.ok === false
+        && busySettle.ok === false && describeUnsettled(busySettle).includes('最近在變:body data-t')
+        && animatingSettle.ok === false && describeUnsettled(animatingSettle).includes('動畫') && describeUnsettled(animatingSettle).includes('div[id=progress]')
         && badTarget && badFrames,
       `慢慢開:睡=${lateBySleep} helper=${lateByHelper}(${lateSettle.ok ? `ok,等 ${lateSettle.framesWaited} 格` : 'ok:false'});`
       + `淡入:睡=${fadeBySleep} helper=${fadeByHelper};沒反應:${noopSettle.ok ? 'ok' : 'ok:false'} 浮層=${noopState};`
-      + `一直變:${busySettle.ok ? 'ok(錯)' : 'ok:false'};TypeError=${badTarget}/${badFrames}`)
+      + `一直變:${busySettle.ok ? 'ok(錯)' : `ok:false(${describeUnsettled(busySettle)})`};一直跑動畫:${animatingSettle.ok ? 'ok(錯)' : `ok:false(${describeUnsettled(animatingSettle)})`};TypeError=${badTarget}/${badFrames}`)
   }
 
   // ── 計時器帳本:排隊中的短計時器也算「還沒停」(2026-10-14,visual-audit 滑過後固定睡 250ms / 開完固定睡 1200ms 的替代)──────

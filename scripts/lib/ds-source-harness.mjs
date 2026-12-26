@@ -22,7 +22,7 @@ import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { compile } from 'tailwindcss'
-import { settleAfterInteraction, waitForFocusStable } from './launch-browser.mjs'
+import { describeUnsettled, settleAfterInteraction, waitForFocusStable } from './launch-browser.mjs'
 import { SELFTEST_STALE_MARKER } from './selftest-stale-marker.mjs'
 import { foreignModulesInMeta } from './repo-scratch.mjs'
 
@@ -58,7 +58,7 @@ export const FOCUS_FRAMES = 6
 export function makeDriver(page) {
   const settle = async () => {
     const r = await settleAfterInteraction(page, { capMs: WAIT_CAP_MS })
-    if (!r.ok) throw new InstrumentError(`版面 ${WAIT_CAP_MS}ms 內等不到靜止`)
+    if (!r.ok) throw new InstrumentError(`版面 ${WAIT_CAP_MS}ms 內等不到靜止(${describeUnsettled(r)})`)
   }
   const focusStable = async () => {
     const r = await waitForFocusStable(page, { frames: FOCUS_FRAMES, capMs: WAIT_CAP_MS })
