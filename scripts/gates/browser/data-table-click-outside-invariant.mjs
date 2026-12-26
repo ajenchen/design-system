@@ -457,6 +457,7 @@ const MUTANTS = [
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 
@@ -588,7 +589,7 @@ const FarTable = React.memo(() => <DataTable columns={FAR_COLS} data={FAR_ROWS} 
 function Far() {
   const [hidden, setHidden] = React.useState(false)
   const [width, setWidth] = React.useState()
-  window.__hideFar = setHidden
+  window.__hideFar = (next) => flushSync(() => setHidden(next)) // 呼叫完就真的藏好 / 打開,後面數畫面更新才不受機器快慢影響
   window.__sizeFar = setWidth
   return <section data-sheet="far" aria-label="租金" style={{ display: hidden ? 'none' : 'block', width }}><FarTable /></section>
 }
@@ -715,6 +716,12 @@ async function runChecks(page, label) {
     }, before, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景重掛後等不到三張表都渲染出來') })
     await parkPointer(page)
     await d.settle()
+  }
+  /** 要搶在表格的計時器之前做完的一段:機器剛好慢、沒搶到(回 missed)就整段重來;八次都沒搶到才算儀器失效 */
+  const inTime = async (id, act) => {
+    let got
+    for (let turn = 0; turn < 8; turn++) if (!(got = await act()).missed) return got
+    throw new InstrumentError(`${id}:八次都沒有趕在表格的計時器之前做完(${got.missed})`)
   }
   /** 真滑鼠按某張表的某一格(交給 Playwright 可操作性檢查:看得見、不動、按下那點確實落在它身上);被蓋住 = 儀器失效 */
   const pressCell = async (id, cellId, { shift = false } = {}) => {
@@ -1250,13 +1257,16 @@ async function runChecks(page, label) {
   }
 
   // 剛捲完就藏起來:停住的判定要等 150ms,到的時候表已經藏著、捲動位置讀到 0
-  await fresh()
   {
-    await page.evaluate(() => new Promise((done) => {
-      const box = document.querySelector('[data-sheet="far"] [data-datatable-hscroll]')
-      box.scrollTop = 1200
-      requestAnimationFrame(() => requestAnimationFrame(() => { window.__farY = Math.round(box.scrollTop); window.__hideFar(true); done() }))
-    }))
+    await inTime('P-hide-mid-scroll', async () => {
+      await fresh()
+      const took = await page.evaluate(() => new Promise((done) => {
+        const box = document.querySelector('[data-sheet="far"] [data-datatable-hscroll]'), start = performance.now()
+        box.scrollTop = 1200
+        requestAnimationFrame(() => requestAnimationFrame(() => { window.__farY = Math.round(box.scrollTop); window.__hideFar(true); done(Math.round(performance.now() - start)) }))
+      }))
+      return { missed: took > 120 ? `捲完 ${took}ms 才藏` : null }
+    })
     await page.waitForTimeout(400) // 固定等待:停住的判定(150ms 的計時器加一個畫面更新)要在藏著的時候跑完
     if ((await page.evaluate(() => document.querySelector('[data-sheet="far"]').offsetWidth)) !== 0) throw new InstrumentError('租金表沒有藏起來')
     await page.evaluate(() => window.__hideFar(false))
@@ -1275,14 +1285,6 @@ async function runChecks(page, label) {
 
   // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀
   for (const [id, what, width, atOnce, fling] of [['P-first-frame-rows', '藏起來 → 打開 → 第一格就有列', null], ['P-first-frame-width', '藏著時換寬度 → 打開 → 第一格就跟停下後一樣', 1400], ['P-first-frame-at-once', '捲的同一刻就藏、停住的判定還沒到就打開 → 第一格就有列', null, true], ['P-first-frame-mid-fling', '連續快捲途中藏一下就打開 → 第一格就有列', null, true, true]]) {
-    await fresh()
-    if (!atOnce) await page.evaluate(() => { document.querySelector('[data-sheet="far"] [data-datatable-hscroll]').scrollTop = 600 })
-    await page.waitForTimeout(400) // 固定等待:停住的判定要在藏起來之前跑完(藏著時才跑的那一種由 P-hide-mid-scroll 判)
-    await d.settle()
-    if (!atOnce) await page.evaluate(() => window.__hideFar(true))
-    await d.settle()
-    if (width) await page.evaluate((px) => window.__sizeFar(px), width)
-    await d.settle()
     const read = () => {
       const box = document.querySelector('[data-sheet="far"] [data-datatable-hscroll]')
       const at = (el) => { const b = el.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join() }
@@ -1292,48 +1294,50 @@ async function runChecks(page, label) {
       for (let y = top + 2; y < bottom - 2; y += 4) if (!rows.some((b) => y >= b.top - 1 && y <= b.bottom + 1)) blank += 4
       return { y: Math.round(box.scrollTop), blank, visible: Math.round(bottom - top), box: at(box), header: [...box.querySelectorAll('[role="columnheader"]')].map(at).join(' ') }
     }
-    const first = await page.evaluate(async ([source, atOnce, fling]) => {
-      const now = new Function(`return (${source})()`)
-      if (fling) {
-        const sheet = document.querySelector('[data-sheet="far"]'), box = sheet.querySelector('[data-datatable-hscroll]'), frame = () => new Promise(requestAnimationFrame)
-        const stats = window.__dtRowRenderStats = { renders: 0, fresh: 0, missIdx: {}, epochIdx: {} }
-        // 分批補列要在「位置 60ms 沒變」之前藏完再打開,量具才量得到;機器剛好慢就從頭再捲一次
-        let missed = '沒有開始'
-        for (let turn = 0; missed && turn < 8; turn++) {
-          box.scrollTop = 0
-          await new Promise((done) => setTimeout(done, 300)) // 固定等待:停住的判定(150ms 的計時器加一個畫面更新)
+    const first = await inTime(id, async () => {
+      await fresh()
+      if (!atOnce) await page.evaluate(() => { document.querySelector('[data-sheet="far"] [data-datatable-hscroll]').scrollTop = 600 })
+      await page.waitForTimeout(400) // 固定等待:停住的判定要在藏起來之前跑完(藏著時才跑的那一種由 P-hide-mid-scroll 判)
+      await d.settle()
+      if (!atOnce) await page.evaluate(() => window.__hideFar(true))
+      await d.settle()
+      if (width) await page.evaluate((px) => window.__sizeFar(px), width)
+      await d.settle()
+      return page.evaluate(async ([source, atOnce, fling]) => {
+        const now = new Function(`return (${source})()`), frame = () => new Promise(requestAnimationFrame)
+        const sheet = document.querySelector('[data-sheet="far"]'), box = sheet.querySelector('[data-datatable-hscroll]')
+        if (fling) {
+          const stats = window.__dtRowRenderStats = { renders: 0, fresh: 0, missIdx: {}, epochIdx: {} }
           for (let i = 1; i <= 3; i++) { box.scrollTop = Math.round(i * 1.2 * box.clientHeight); await frame() }
           window.__flingY = Math.round(box.scrollTop)
           const batch = stats.scrollBatch, start = performance.now()
           window.__hideFar(true)
           await frame(); await frame()
+          delete window.__dtRowRenderStats
+          // 分批補列要在「位置 60ms 沒變」之前藏完再打開,量具才量得到
           const took = Math.round(performance.now() - start)
-          missed = batch && !sheet.offsetWidth && took < 55 ? null : `分批中 ${batch},藏了 ${took}ms`
-          if (missed) { window.__hideFar(false); await frame() }
+          if (!batch || sheet.offsetWidth || took >= 55) return { missed: `分批中 ${batch},藏了 ${took}ms` }
+        } else if (atOnce) {
+          const start = performance.now()
+          box.scrollTop = 600
+          window.__hideFar(true)
+          // 三個畫面更新:那一筆捲動在藏著時送到;要在停住的判定(150ms)之前打開
+          let hid = true
+          for (let i = 0; i < 3; i++) { await frame(); if (sheet.offsetWidth) hid = false }
+          if (!hid || performance.now() - start > 120) return { missed: `藏著 ${hid},${Math.round(performance.now() - start)}ms` }
         }
-        delete window.__dtRowRenderStats
-        if (missed) return { missed }
-      } else if (atOnce) {
-        const sheet = document.querySelector('[data-sheet="far"]'), start = performance.now()
-        sheet.querySelector('[data-datatable-hscroll]').scrollTop = 600
-        window.__hideFar(true)
-        // 三個畫面更新:那一筆捲動在藏著時送到;要在停住的判定(150ms)之前打開
-        let hid = true
-        for (let i = 0; i < 3; i++) { await new Promise(requestAnimationFrame); if (sheet.offsetWidth) hid = false }
-        if (!hid || performance.now() - start > 120) return { missed: `藏著 ${hid},${Math.round(performance.now() - start)}ms` }
-      }
-      return new Promise((done) => {
-      window.__hideFar(false)
-      const step = () => {
-        if (!document.querySelector('[data-sheet="far"]').offsetWidth) { requestAnimationFrame(step); return }
-        const painted = new MessageChannel()
-        painted.port1.onmessage = () => done(now())
-        painted.port2.postMessage(0)
-      }
-      step()
-      })
-    }, [read.toString(), !!atOnce, !!fling])
-    if (first.missed) throw new InstrumentError(`${id}:沒有趕在停住的判定之前打開(${first.missed})`)
+        // 離開畫面更新的回呼再打開:在回呼裡打開,那一格這一次就畫掉了,接著讀到的是第二格
+        await new Promise((done) => setTimeout(done, 0))
+        return new Promise((done) => {
+          window.__hideFar(false)
+          requestAnimationFrame(() => {
+            const painted = new MessageChannel()
+            painted.port1.onmessage = () => done(now())
+            painted.port2.postMessage(0)
+          })
+        })
+      }, [read.toString(), !!atOnce, !!fling])
+    })
     await d.settle()
     const end = await page.evaluate(read)
     if (end.visible < 100 || !end.header) throw new InstrumentError(`租金表停下後看不到列:${JSON.stringify(end)}`)
