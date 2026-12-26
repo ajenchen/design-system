@@ -2656,7 +2656,7 @@ function DataTableInner<TData extends RowData>(
     }
     document.addEventListener('pointerdown', handler, true)
     return () => document.removeEventListener('pointerdown', handler, true)
-  }, [spreadsheetMode, selectedCellId, rangeAnchor])
+  }, [spreadsheetMode, selectedCellId, rangeAnchor, moveCellCursor])
   // 2026-07-05 D4 fix:edit 退出(commit / cancel)後還原 spreadsheet selection 到該 cell +
   // 收回焦點到 table root — 原本只清 editingCellId,editor unmount 後 document.activeElement
   // 掉到 body、selection 不還原 → 每次編輯後鍵盤導覽死巷(方向鍵全滅、必須滑鼠重點),違反
@@ -2695,7 +2695,7 @@ function DataTableInner<TData extends RowData>(
       if (!el) return
       if (isFocusLost(document.activeElement, el)) el.focus({ preventScroll: true })
     })
-  }, [spreadsheetMode])
+  }, [spreadsheetMode, moveCellCursor])
   const commitCell = React.useCallback(
     (rowId: string, colId: string, next: unknown) => {
       onCellCommit?.(rowId, colId, next)
@@ -5898,7 +5898,7 @@ function DataTableInner<TData extends RowData>(
     // 非 isCellEditable — 原 deps 列 isCellEditable 是靠 canEditCell identity-stable 才無實害的
     // stale-closure 地雷;改列真實依賴 canEditCell(其 useCallback deps 已含 isCellEditable)。
     [enabled, selectAllEnabled, hasAnySelection, selectableVisibleIds, setSelection,
-     spreadsheetMode, selectedCellId, rangeFocus, editingCellId, table, canEditCell]
+     spreadsheetMode, selectedCellId, rangeFocus, editingCellId, table, canEditCell, moveCellCursor]
   )
 
   // ── Header cell ──
@@ -7017,7 +7017,7 @@ function DataTableInner<TData extends RowData>(
   React.useEffect(() => {
     if (selectedCellId == null || cursorDrawable) return
     moveCellCursor(null)
-  }, [selectedCellId, cursorDrawable])
+  }, [selectedCellId, cursorDrawable, moveCellCursor])
   // 游標格捲進可視範圍(鍵盤移動、Tab 進表、編輯退出還原)——
   // 游標到了看不到的地方等於沒有游標。只動 centerBody 的 scrollTop / scrollLeft(兩側釘住的面板由 onCenterBodyScroll 同步,
   // 不對格子呼叫 scrollIntoView —— 那會直接捲 overflow:hidden 的側面板,繞過同步)。
@@ -7104,7 +7104,7 @@ function DataTableInner<TData extends RowData>(
       setCellFocusRequest({ cellId, rowIndex })
       return true
     },
-  }), [rowIndexById, table, spreadsheetMode])
+  }), [rowIndexById, table, spreadsheetMode, moveCellCursor])
   // 焦點此刻在不在「格線區」:表格根節點本身、某一格裡(含格內控件,例:勾選框;控件自己畫框時格游標框由 data-table.css 收起)、或浮層編輯器裡。
   // 表頭控件(排序區、⌄ 欄位選單)雖在根節點底下,但不算 —— 焦點到那裡時格游標框要收起(見根節點 onFocus / onBlur)。
   const isGridFocusTarget = (root: HTMLElement, el: EventTarget | null): boolean =>
