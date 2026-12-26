@@ -59,11 +59,9 @@ type CommandSize = 'sm' | 'md' | 'lg'
 //     瀏覽器接著從 home 往下 / 往上走一站 = 一下離開這一串(同 Sidebar 的 Tab)。
 //   - Enter / Space 在列裡的東西上屬於那個東西(按鈕照常啟動),不是「選這一列」—— cmdk 根的 Enter 要看 defaultPrevented 才不選列,
 //     所以這裡擋預設後自己 click 按鈕 / 連結(全 DS 唯一一處;AgentPanel 歷史列原本另寫一份,2026-09-26 收回這裡)。
-//     列以外、同一個面板裡的按鈕 / 連結(SelectMenu 底部的全選鈕與 `footer`)同一件事:2026-12-22 前 Enter 被 cmdk 拿去勾反白的那一列,
-//     按鈕沒被按到(空白鍵正常,cmdk 不收空白鍵)。
+//     列以外、同一個面板裡的按鈕 / 連結(SelectMenu 底部的全選鈕與 `footer`)同一件事:不擋,Enter 會被 cmdk 拿去勾反白的那一列(空白鍵 cmdk 不收)。
 //   - Esc 不接(規範「本檔不規定」),照舊由外殼(Popover / Dialog)處理。
 // 只有列裡真的有可聚焦東西的清單才受影響;今天全 DS 只有 AgentPanel 歷史列與 SelectMenu 帶名片頭像的人員選項(PeoplePicker)。
-
 function routeCommandRowKeys(event: React.KeyboardEvent<HTMLDivElement>) {
   if (isImeComposing(event)) return // 判準唯一住所 lib/ime-composition.ts(2026-09-30 前只看 isComposing)
   const root = event.currentTarget

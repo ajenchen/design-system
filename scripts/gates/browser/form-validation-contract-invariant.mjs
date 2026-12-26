@@ -346,7 +346,7 @@ const MUTANTS = [
     what: '朗讀區一放進頁面就寫字(Safari 不念)',
     file: 'components/Toast/toast.tsx',
     expectRed: ['T-early'],
-    apply: (src) => replaceOnce(src, /const LIVE_REGION_READY_MS = 100/, 'const LIVE_REGION_READY_MS = 0'),
+    apply: (src) => replaceOnce(src, /\}, LIVE_REGION_READY_MS\)/, '}, 0)'),
   },
   {
     id: 'toast-old-region-swallows',

@@ -78,7 +78,7 @@ function publishToastAnnouncement(id: string | number, options: ToastOptions) {
   else toastAnnouncementListeners.forEach((listener) => listener(announcement))
 }
 
-/** 朗讀區放進頁面後,等這麼久才開始寫字:一放進去就有字,Safari 不會念(react-aria `LiveAnnouncer.tsx` 同樣等 100ms) */
+/** 朗讀區放進頁面後,等這麼久才開始寫字:一放進去就有字,Safari 不會念(react-aria 同樣等 100ms:https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/live-announcer/LiveAnnouncer.tsx#L32-L50) */
 const LIVE_REGION_READY_MS = 100
 
 function ToastLiveRegions() {

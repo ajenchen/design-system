@@ -90,7 +90,7 @@ export const CALENDAR_NARROW_COLUMN_MAX_PX = 60
  */
 export const CALENDAR_TITLE_ONLY_COLUMN_MAX_PX = 134
 /** 134 是照這一串時間字推的 */
-const TITLE_ONLY_TIME_TEXT = '上午10:00'
+const TITLE_ONLY_TIME_TEXT = '上午10:00' // i18n-dev-only: 只拿去量寬度當基準,不會畫出來也不會念出來
 /** 它的寬(上方 68 − 間隔 4)。沒有中文字型的機器會把「上午」畫得更窄,那時照這個數字比 */
 const TITLE_ONLY_TIME_PX = 64
 

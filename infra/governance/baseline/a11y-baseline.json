@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 與對比判不出的字(incomplete)快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-12-25T10:40:31.984Z",
-    "stories": 1060,
+    "stories": 1061,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -185,6 +185,7 @@
       "design-system-components-calendar-展示--team-day-view",
       "design-system-components-calendar-展示--team-week-view",
       "design-system-components-calendar-展示--ticket-tiles",
+      "design-system-components-calendar-展示--time-text-by-language",
       "design-system-components-calendar-展示--toolbar-parts-default-composition",
       "design-system-components-calendar-展示--views-coming-soon",
       "design-system-components-calendar-展示--workspace-event-sources",
@@ -1065,8 +1066,8 @@
       "design-system-tokens-uisize--overview",
       "design-system-tokens-uisize--product-alignment"
     ],
-    "storyIdsSha256": "f86778ce323dd25c05406fcf8fb4009577cc7851929a95be24dc73478444b69b",
-    "fingerprints": 265,
+    "storyIdsSha256": "90175e8c712e2a3e5f9ef0d099ecd729916413fd4914855b4368814d6027d638",
+    "fingerprints": 266,
     "linuxOnly": {
       "design-system-components-calendar-展示--team-week-view|color-contrast": "週檢視「宏達工業電話」事件方塊(data-calendar-event-id=w10)裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>:前景 #c36100(orange-7)/ 背景 #fff3e7(orange-1)/ 對比 3.82、14px normal —— 與同一則已登記的 6 個節點同一類(CAL154 登記的 U10:淺色淡底 + 第 7 階字;同一個方塊的外層字「宏達工業電話上午9:30」已是其中一個)。macOS 本機 axe 只計外層、不另計這個內層 span,Linux(CI)另計 —— 只有 Linux 量得到(原因推測是字寬,未在本機重現)。值 7 = dd6a92e4 的 CI 實測(run 46197925071,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2,全是這一類)",
       "design-system-components-calendar-展示--toolbar-parts-default-composition|color-contrast": "與 team-week-view 同一個 Linux 量差:「宏達工業電話」事件方塊裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>(前景 #c36100 orange-7 / 背景 #fff3e7 orange-1 / 對比 3.82、14px normal),與同一則其餘 6 個節點同一類(U10:淺色淡底 + 第 7 階字,calendar.spec.md 已知例外);macOS 本機 axe 只計外層、Linux(CI)另計內層。值 7 = 3e02a5b2 的 CI 實測(run 46633927792,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2)",
@@ -1124,6 +1125,7 @@
     "design-system-components-calendar-展示--team-day-view|color-contrast": 6,
     "design-system-components-calendar-展示--team-week-view|color-contrast": 6,
     "design-system-components-calendar-展示--ticket-tiles|color-contrast": 6,
+    "design-system-components-calendar-展示--time-text-by-language|color-contrast": 4,
     "design-system-components-calendar-展示--toolbar-parts-default-composition|color-contrast": 6,
     "design-system-components-calendar-展示--views-coming-soon|color-contrast": 6,
     "design-system-components-calendar-展示--workspace-event-sources|color-contrast": 7,

@@ -867,6 +867,7 @@ export type {
 //   - hooks/use-input-modality.ts:isRelayedKey(subpath 仍有)
 //   - hooks/use-overflow-items.ts:FIT_EPSILON_PX(subpath 仍有)
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)
+//   - hooks/use-overflow-items.ts:useOverflowMenuOpen(subpath 仍有)
 //   - lib/collection-removal-focus.ts:focusableContainer(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:removalRelayTarget(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:CompositeFieldParts(lib 沒有 subpath,只供 DS 內部相對 import)
@@ -909,6 +910,7 @@ export type {
 //   - tokens/elevation/overlay-geometry.ts:lockedSideOffsets(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
+//   - hooks/use-form-reset.ts(每個出口都標 @internal;subpath 仍有)
 //   - lib/compose-refs.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/content-block-width.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/date-locale.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -979,8 +981,10 @@ export { COLLECTION_REMOVE_SELECTOR, focusAfterCollectionRemoval } from './lib/c
 export type { CollectionRemovalFocusOptions } from './lib/collection-removal-focus'
 export { fieldOpenProps } from './lib/composite-field-focus'
 export * from './lib/drag-announcements'
+export * from './lib/drag-auto-scroll'
 export * from './lib/drag-sortable-list'
 export * from './lib/drag-visual'
+export * from './lib/hug-field-room'
 export * from './lib/i18n/en-us'
 export { I18nProvider, useI18n } from './lib/i18n/i18n-context'
 export type { I18nHookResult, I18nLabelValue, I18nLabels, I18nProviderProps, I18nTranslate } from './lib/i18n/i18n-context'

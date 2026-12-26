@@ -39,7 +39,7 @@
  *         (6) DS 原始碼(不含範例)裡讀 `var(--status-*)` 畫點的只有 avatar-presence.tsx(沒有第二份畫法)。
  *         (8) 公開零件 PresenceDot:外框 = 圖示格 ICON_SIZE[列尺寸](sm / md 16、lg 20)、aria-hidden,裡面的點 = 圖示格 − 2(14 / 18)
  *             且內容逐字等於 PresenceDotShape;不傳 size 跟 RowSizeProvider,沒有 provider = md。
- *         (7) 狀態文字:ProfileCard 狀態列的字 = 規格表那組(線上 / 忙碌 / 請勿打擾 / 離開 / 離線),AccountMenu 觸發鈕名稱 = 「帳號與設定,<那組字>」;
+ *         (7) 狀態文字:ProfileCard 狀態列的字 = 規格表那組(線上 / 忙碌 / 請勿打擾 / 離開 / 離線),AccountMenu 觸發鈕名稱 = 「帳號與設定，<那組字>」;
  *             I18nProvider 給 `profile-card.status*` 之後兩處一起換(AccountMenu 沿用 ProfileCard 的鍵,不另開)。
  *   紅: 對照組 —— 改前的畫法(五種都是一個實心圓、只差顏色;Avatar 是 `<span class="rounded-full">` 不是 PresenceDot)必須被 (2)(3)(5) 指名;
  *       請勿打擾拿掉橫槓 / 離線填色 / 時鐘改白色 / semantic.css 把 online 改指 blue-6 / Avatar 點改大小 / 原始碼多一份畫法 /
@@ -74,7 +74,7 @@ export const PROFILE_CARD_CELL = ICON_CELL.md
 export const PROFILE_CARD_DOT = inlineDot('md')
 /** 量的公開零件情境 → 預期的列尺寸(none = 不傳、不在 provider 裡 → md;ctx-lg = 不傳、包在 RowSizeProvider lg 裡;ctx-lg-md = provider lg 但明寫 md) */
 export const INLINE_CASES = { sm: 'sm', md: 'md', lg: 'lg', none: 'md', 'ctx-lg': 'lg', 'ctx-lg-md': 'md' }
-/** 狀態文字(DS 預設)與 I18nProvider 鍵:avatar.spec.md「Status 形狀(五態)」表的「文字」欄;AccountMenu 觸發鈕名稱 = 「帳號與設定」+「,」+ 這組字(account-menu.spec.md「A11y 預設」) */
+/** 狀態文字(DS 預設)與 I18nProvider 鍵:avatar.spec.md「Status 形狀(五態)」表的「文字」欄;AccountMenu 觸發鈕名稱 = 「帳號與設定」+「，」+ 這組字(account-menu.spec.md「A11y 預設」) */
 export const DEFAULT_LABELS = { online: '線上', busy: '忙碌', 'do-not-disturb': '請勿打擾', away: '離開', offline: '離線' }
 export const LABEL_KEYS = { online: 'statusOnline', busy: 'statusBusy', 'do-not-disturb': 'statusDoNotDisturb', away: 'statusAway', offline: 'statusOffline' }
 export const TRIGGER_LABEL = '帳號與設定'
@@ -297,12 +297,12 @@ export function judge(m, { css, sources }) {
     const row = statusRowText(m.profileCard?.[s] ?? '')
     if (row !== want) fails.push(`(7) ProfileCard status=${s}:狀態列的字應為「${want}」,實際 ${row === null ? '(找不到狀態列)' : `「${row}」`}`)
     const name = triggerName(m.accountMenu?.[s] ?? '')
-    if (name !== `${TRIGGER_LABEL},${want}`) fails.push(`(7) AccountMenu status=${s}:觸發鈕名稱應為「${TRIGGER_LABEL},${want}」,實際 ${name === null ? '(找不到觸發鈕)' : `「${name}」`}`)
+    if (name !== `${TRIGGER_LABEL}，${want}`) fails.push(`(7) AccountMenu status=${s}:觸發鈕名稱應為「${TRIGGER_LABEL}，${want}」,實際 ${name === null ? '(找不到觸發鈕)' : `「${name}」`}`)
     const key = `P:${s}`
     const rowI18n = statusRowText(m.profileCardI18n?.[s] ?? '')
     if (rowI18n !== key) fails.push(`(7) ProfileCard status=${s}:I18nProvider 給 profile-card.${LABEL_KEYS[s]} 後狀態列應換成「${key}」,實際 ${rowI18n === null ? '(找不到)' : `「${rowI18n}」`} —— 沒接上鍵`)
     const nameI18n = triggerName(m.accountMenuI18n?.[s] ?? '')
-    if (nameI18n !== `${TRIGGER_LABEL},${key}`) fails.push(`(7) AccountMenu status=${s}:I18nProvider 給 profile-card.${LABEL_KEYS[s]} 後觸發鈕名稱應換成「${TRIGGER_LABEL},${key}」,實際 ${nameI18n === null ? '(找不到)' : `「${nameI18n}」`} —— 沒沿用 ProfileCard 的鍵`)
+    if (nameI18n !== `${TRIGGER_LABEL}，${key}`) fails.push(`(7) AccountMenu status=${s}:I18nProvider 給 profile-card.${LABEL_KEYS[s]} 後觸發鈕名稱應換成「${TRIGGER_LABEL}，${key}」,實際 ${nameI18n === null ? '(找不到)' : `「${nameI18n}」`} —— 沒沿用 ProfileCard 的鍵`)
   }
   // (6) 沒有第二份畫法
   for (const [file, text] of Object.entries(sources)) {

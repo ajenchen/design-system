@@ -44,5 +44,5 @@ export function useFormReset(node: React.RefObject<Element | null>, onReset: (()
   }, [node, enabled, remountKey, formId])
 }
 
-/** 正在處理表單 reset 事件嗎 —— Radix 在這時候回報的值用它擋掉(見上) */
+/** @internal 正在處理表單 reset 事件嗎 —— Radix 在這時候回報的值用它擋掉(見上) */
 export const isFormResetting = () => typeof window !== 'undefined' && window.event?.type === 'reset'

@@ -6357,7 +6357,7 @@ await loadStory(FRAME_URL, '[role="row"]')
       const painted = () => new Promise((ok) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0) }))
       const worst = { grow: 0, shrink: 0 }
       const steps = 20, low = Math.round(full * 0.6)
-      parent.style.height = `${low}px`; await new Promise((ok) => setTimeout(ok, 400)) // 讓修前的版本也先停穩,起點一樣
+      parent.style.height = `${low}px`; await new Promise((ok) => setTimeout(ok, 400)) // 固定等待:起點要在外框停住之後;修前的版本隔一段時間才跟上,沒有「跟完了」的訊號可等
       for (const way of ['grow', 'shrink']) for (let i = 1; i <= steps; i++) {
         const t = way === 'grow' ? i / steps : 1 - i / steps
         parent.style.height = `${low + (full - low) * t}px`; await painted()

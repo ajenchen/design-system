@@ -396,6 +396,7 @@
         "scripts/tests/lib/test-visual-audit-interaction.mjs",
         "scripts/tests/test-2-scenario-architecture.mjs",
         "scripts/tests/test-action-divider-placement.mjs",
+        "scripts/tests/test-agent-decision-card-authoring-rules.mjs",
         "scripts/tests/test-agent-fab-drag-zones.mjs",
         "scripts/tests/test-app-shell-layout-model.mjs",
         "scripts/tests/test-authority-decision-evidence.mjs",
