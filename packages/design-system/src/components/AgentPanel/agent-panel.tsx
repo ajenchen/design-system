@@ -1758,13 +1758,13 @@ function warnDecisionRules(questions: AgentDecisionQuestion[]) {
   const warn = (msg: string) => { if (process.env.NODE_ENV !== 'production') dsDevWarn('agent-decision-card/authoring-rule', `[AgentDecisionCard] 產題守則:${msg}`) }
   if (questions.length === 0 || questions.length > 3) warn(`題數 1–3(收到 ${questions.length})。`)
   for (const q of questions) {
-    if (!/[??]$/.test(q.label.trim())) warn(`題目必是完整問句、以「?」結尾(${q.id}:「${q.label}」)。`)
+    if (!/[?？]$/.test(q.label.trim())) warn(`題目必是完整問句、以「?」結尾(${q.id}:「${q.label}」)。`)
     if (/\(選填\)|（選填）|\(optional\)/i.test(q.label)) warn(`「(選填)」由元件依 optional 標,勿寫進題目(${q.id}:「${q.label}」)。`)
     if (q.options.length < 2 || q.options.length > 4) warn(`每題 2–4 個具名選項(${q.id} 有 ${q.options.length})。`)
     for (const o of q.options) {
       if (/\n/.test(o.label) || o.label.length > 10) warn(`選項標籤單行且 ≤10 字(${q.id}:「${o.label}」)。`)
-      if (/[,,;;.。!!]$/.test(o.label)) warn(`選項標籤無句尾標點(${q.id}:「${o.label}」)。`)
-      if (/\(建議\)|\(建議\)|\(Recommended\)/i.test(o.label)) warn(`「(建議)」由元件標,勿寫進標籤(${q.id}:「${o.label}」)。`)
+      if (/[,，;；.。!！]$/.test(o.label)) warn(`選項標籤無句尾標點(${q.id}:「${o.label}」)。`)
+      if (/\(建議\)|（建議）|\(Recommended\)/i.test(o.label)) warn(`「(建議)」由元件標,勿寫進標籤(${q.id}:「${o.label}」)。`)
       if (!o.description?.trim()) warn(`每個具名選項必附一行差異描述(${q.id}:「${o.label}」)。`)
       else if (/\n/.test(o.description) || /[。.]$/.test(o.description.trim())) warn(`描述單句、無句號(${q.id}:「${o.label}」)。`)
       if (/^(其他|other)$/i.test(o.label.trim()) || o.value === OTHER_VALUE) warn(`「其他」由元件附加,勿自列(${q.id})。`)

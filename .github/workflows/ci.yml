@@ -360,6 +360,8 @@ jobs:
           node --test scripts/tests/test-presence-dot-shapes.mjs
           # ReactNode 位置傳 false = 沒傳(BL-766;lib/slot-content.ts hasSlotContent):沒排掉 false 的 != null 判斷必紅。
           node --test scripts/tests/test-slot-content-false.mjs
+          # 決策卡開發期的產題提醒,全形、半形標點都要認得(BL-1060;agent-decision-card.spec.md「產題守則」)。
+          node --test scripts/tests/test-agent-decision-card-authoring-rules.mjs
           # 「第一行中線」兩份底層寫法(styles/base.css line-slot / line-bleed,BL-599):展開值與 tailwind-merge 登記。
           node scripts/tests/test-line-anchor-utilities.mjs
           # 上面那道只驗「index.ts = 產生器輸出」,產生器的規則錯了照樣綠;這支守規則本身(@internal 不從 npm root 對外)。
