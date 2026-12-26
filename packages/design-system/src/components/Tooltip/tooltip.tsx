@@ -16,7 +16,7 @@ import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { attachOverlayScrollHandoff } from "@/design-system/lib/overlay-scroll-handoff"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { accessibleNameOf, flatText } from "./tooltip-trigger-name"
+import { alreadySaid } from "./tooltip-trigger-name"
 
 // ── 外層完全沒有 TooltipProvider 時就地補一份(2026-12-22,BL-816;tooltip.spec.md「邊界狀態」)──
 // Radix Root 找不到 Provider 就丟錯、整棵樹卸掉。愈來愈多元件自己帶提示(圖示鈕、截斷文字、唯讀與停用的 Input),
@@ -89,9 +89,10 @@ const FocusScrollGuardContext = React.createContext<React.MutableRefObject<Focus
 
 // ── 說明跟觸發點的讀屏名稱同字時不掛描述(2026-11-28,tooltip.spec.md「A11y 預設」)──
 // Radix 在提示開著時一律替觸發點掛 aria-describedby = 提示的 id(react-tooltip 1.4.4 dist/index.mjs:187;consumer 自己傳的會跟它串在一起)。
-// 圖示鈕(aria-label = 提示字)、InfoTooltip(aria-label = 說明)這類觸發點,讀屏會先念名稱、再把同一句當描述念一次。
-// 做法:提示內容掛上去的那一刻(與內容換字時),拿 Radix 給讀屏的那份(`role="tooltip"` 的節點)比觸發點的讀屏名稱;
-// 同字 → 觸發點不掛;不同字(截斷字的全文 vs 欄位名稱、有補充的說明)照 Radix 掛。consumer 自己傳的 aria-describedby 一律照留。
+// 圖示鈕(aria-label = 提示字)、InfoTooltip(aria-label = 說明)、截斷的 Tag(名稱 = 裡面的字)這類觸發點,讀屏會先念名稱、再把同一句當描述念一次。
+// 做法:提示內容掛上去的那一刻(與內容換字時),拿 Radix 給讀屏的那份(`role="tooltip"` 的節點)比讀屏停在觸發點上本來就會念的字
+// (名稱、值、常駐的描述;tooltip-trigger-name.ts alreadySaid):整句已經在裡面 → 觸發點不掛;念不到的(截斷字的全文 vs 欄位名稱、有補充的說明)
+// 照 Radix 掛。consumer 自己傳的 aria-describedby 一律照留。
 // 判不出來(找不到觸發點 / 內容節點)= 照 Radix 掛 —— 錯也只錯在「多念一次」,不會把該念的描述拿掉。
 // Radix 兩種形狀都認(BL-233 依賴升版回歸;0.1.0-beta.165 起 DS package.json 是 ^1.4.4,只裝得到 1.4.2 起的那一種;1.2.8 是升版前的形狀):
 // - 給讀屏的那份:1.2.8 一律是內容裡的 VisuallyHidden(dist/index.mjs:350);1.4.2 起沒有 aria-label 時 role / id 掛在內容本身(1.4.4 dist/index.mjs:351-352),
@@ -584,15 +585,8 @@ const TooltipContentImpl = React.forwardRef<
     // 1.4.2 起沒有 aria-label 時就是內容本身,其餘(有 aria-label,或升版前的 1.2.8)是內容裡的 VisuallyHidden(見檔上方同名段落)
     const forScreenReader = node.getAttribute("role") === "tooltip" ? node : node.querySelector(':scope > [role="tooltip"]')
     if (!forScreenReader) return
-    const description = flatText(forScreenReader.textContent ?? "")
     // 同值時 React 不重繪(useState 的 bail-out),所以每次都設不必先比
-    // 觸發點是輸入框時,讀屏念完名稱接著念整個值 → 提示就是那個值(唯讀 Input 放不下時的全文)也算同字
-    // 角色是輸入框、下拉欄位的那一格,值 = 裡面全部的字 → 提示就是全部(日期區間 = 兩段,DOM 裡中間沒有空白)、或就是其中截斷的那一段(人員欄位 = 頭像 + 名字)
-    // 也算;不看「有沒有包含」:值「12」、提示「2」是兩回事
-    const isWhole = (text: string | null) => (text ?? "").replace(/\s/g, "") === description.replace(/\s/g, "")
-    const valueSaid = trigger instanceof HTMLInputElement ? description === flatText(trigger.value)
-      : trigger.matches('[role="combobox"],[role="textbox"]') && [trigger, ...trigger.querySelectorAll(".truncate")].some((part) => isWhole(part.textContent))
-    setEchoed(description !== "" && (description === flatText(accessibleNameOf(trigger)) || valueSaid))
+    setEchoed(alreadySaid(trigger, forScreenReader))
   }, [registry, setEchoed])
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
   const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("tooltip", hideWhenDetached, collisionPadding)

@@ -164,10 +164,10 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 
 **說明跟觸發點的讀屏名稱同字時不掛描述**(2026-11-28;觸發點是輸入框時,跟它的值同字也不掛,2026-12-22;角色是輸入框、下拉欄位的那一格,值 = 裡面的字,提示就是全部、或就是其中截斷的那一段時不掛,例:人員欄位的頭像 + 名字,2026-12-26):圖示鈕(`aria-label` = 提示字)、`InfoTooltip`(讀屏名稱 = 說明)這類觸發點,讀屏念完名稱會再把同一句當描述念一次。
 
-- **規則**:提示給讀屏的那一份字與觸發點的讀屏名稱同字 → 觸發點不掛 `aria-describedby`;不同字(截斷字的全文 vs 欄位名稱、有補充的說明)照掛;consumer 自己傳的 `aria-describedby` 一律照留。
-- **「同字」** = 兩邊都把連續空白(含換行、不換行空白、全形空白)併成一個半形空白、去掉頭尾後逐字相等(大小寫、標點不同算不同字)。
-- **讀屏名稱**照 accname 的先後取 `aria-labelledby` → `aria-label` → 按鈕 / 連結等「名稱取自內容」角色自己的文字(略過 `aria-hidden` 與沒畫出來的子孫)→ `title`,沒有角色的 `<span>` / `<div>` 不算有名稱。
-- **依據**:APG 把提示定為觸發點的描述(<https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/>);HTML 原生 `title` 用來當名稱就不再當描述(HTML-AAM「Accessible Description Computation」,<https://www.w3.org/TR/html-aam-1.0/#accdesc-computation>);MUI Tooltip 同一句話只擔一個角色(<https://mui.com/material-ui/react-tooltip/>)。
+- **規則**:讀屏停在觸發點上,本來就會念出提示的整句(在名稱、值、或觸發點自己常駐的描述裡)→ 觸發點不掛 `aria-describedby`;念不到的(截斷字的全文 vs 欄位名稱、有補充的說明)照掛;consumer 自己傳的 `aria-describedby` 一律照留。例:截斷的 Tag(名稱「全文 移除 全文」)、新分頁的連結(「標題 （在新分頁開啟）」)、行事曆事件(「標題，時間」)、停用原因(常駐的描述就是原因)。
+- **「同字」** = 兩邊都把連續空白(含換行、不換行空白、全形空白)併成一個半形空白、去掉頭尾後,提示整句一字不差(大小寫、標點不同算不同字),前後沒有還接著的字或數字(值「12」、提示「2」是兩回事)。
+- **讀屏名稱**照 accname 的先後取 `aria-labelledby` → `aria-label` → 按鈕 / 連結等「名稱取自內容」角色自己的文字(略過 `aria-hidden` 與沒畫出來的子孫)→ `title`。沒有角色的 `<span>` / `<div>`:停得到焦點的(Tag)也取自己的文字,鍵盤停上去時瀏覽器就是這樣給名稱;停不到的不算有名稱。
+- **依據**:APG 把提示定為觸發點的描述(<https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/>);HTML 原生 `title` 用來當名稱就不再當描述(HTML-AAM「Accessible Description Computation」,<https://www.w3.org/TR/html-aam-1.0/#accdesc-computation>);MUI Tooltip 同一句話只擔一個角色(<https://mui.com/material-ui/react-tooltip/>);Atlassian Tooltip 提示字跟觸發點一樣時關掉給讀屏的那一份,免得念兩次(`isScreenReaderAnnouncementDisabled`,<https://cdn.jsdelivr.net/npm/@atlaskit/tooltip@24.4.11/dist/types/types.d.ts>);Fluent Tooltip 提示字別處已經念得到時不掛(`relationship="inaccessible"`,<https://cdn.jsdelivr.net/npm/@fluentui/react-tooltip@9.10.9/dist/index.d.ts>)。
 - **實作**:Radix 一律替觸發點掛 `aria-describedby`、傳值蓋不掉,所以 DS 在 Radix 的觸發點底下多包一層、最後才寫(`tooltip.tsx`「說明跟觸發點的讀屏名稱同字時不掛描述」);機械閘:`scripts/gates/browser/overlay-story-contract-invariant.mjs` R26。
 
 **Keyboard 行為**:
