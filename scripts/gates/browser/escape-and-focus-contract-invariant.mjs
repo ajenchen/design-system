@@ -419,7 +419,7 @@
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
  *   頁尾那一步退回自寫選擇器(Dialog / Sheet)→ F-open-landing-footer
  *   公開做法不認浮層裡的焦點 → F-remove-menu / F-remove-confirm / F-remove-table-own;選單關閉不問移除接力 → F-remove-menu / F-remove-table-own;對話框還焦點不問移除接力 → F-remove-confirm;
- *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo(連帶 F-bulk-remove / F-alert-return);TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
+ *   內建接力晚一步才登記落點 → F-remove-table-dialog(DataTable)/ F-remove-tree-dialog(TreeView);登記的落點不看焦點已被接走 → F-remove-table-dialog-undo(連帶 F-alert-return);TreeView 的列搬到別層時不給落點 → F-move-tree-dialog;
  *   接力放焦點時不說是滑鼠造成的(共用那一支、DataTable、TreeView 各一個)→ F-remove-ring-mouse(共用那一支連帶 F-bulk-remove);鍵盤造成的也說不畫 → F-remove-ring-key;
  *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;往回找選單是誰開的時不看打開那一刻記下的按鈕 → F-bulk-return / F-menu-closes-side;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
  *   錨點看不到時一律用 visibility 藏 / 虛擬捲動拆掉握著焦點的列 / 那一列用物件找不用列 id / 看不到的選單、名片照樣執行 Enter / 被刪時把畫面捲過去 → F-scroll-away;
@@ -728,7 +728,7 @@ const MUTANTS = [
     // FileViewer 2026-10-20 起消費同一支 hook(useTriggerlessFocusReturn)→ 兩列一起紅,證明它們吃的是同一份
     // F-menu-select、F-menu-select-still、F-popover-titled 不連帶:記到的那一顆跟著選單 / Popover 不見後,landingNear 會問打開那一層的是哪一顆,一樣找得回來(BL-1052)
     // F-self-focus-return 連帶(BL-1367):它的「選單項」那幾格同樣靠這裡找到觸發鈕
-    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-self-focus-return', 'F-alert-return', 'F-bulk-remove'],
+    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-self-focus-return', 'F-alert-return', 'F-bulk-remove', 'F-remove-same-dialog'],
     // 2026-12-24 起由裡往外每一層都記 → 只留最裡面那一顆
     apply: (src) => replaceOnce(src, /openerRef\.current = openerChainOf\(opener \?\? openerJustRemoved\(\)\)/, 'openerRef.current = openerChainOf(opener ?? openerJustRemoved()).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
   },
@@ -885,7 +885,7 @@ const MUTANTS = [
     id: 'opener-lost-with-layer',
     what: '開啟者比對話框早一步拿掉時不往回找(減少動態時的選單、Alert 的動作、按了自己就不畫的按鈕:焦點已在 body,記不到開啟者)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-menu-select-still', 'F-opener-gone', 'F-alert-return'],
+    expectRed: ['F-menu-select-still', 'F-opener-gone', 'F-alert-return', 'F-remove-same-dialog'],
     apply: (src) => replaceOnce(src, /opener \?\? openerJustRemoved\(\)/, 'opener'),
   },
   {
@@ -1095,7 +1095,7 @@ const MUTANTS = [
     what: '移除接力先找上一項、才找下一項(順序反了)',
     file: 'lib/collection-removal-focus.ts',
     // 順序判斷只有一支(removalRelayTarget):浮層關閉的延後接力與 DataTable 內建同一個根因連帶紅(2026-11-29 --only 實跑)
-    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove'],
+    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
   },
   {
@@ -1189,7 +1189,7 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // 只弄壞選單以外的那一半(BL-1083):⋯ 選單關閉現在也走這一句,整句拿掉會連選單移除的列一起紅;選單那一半由 menu-close-no-relay 守
     // F-bulk-return、F-bulk-remove 不連帶(BL-1049):landingNear 往回問「進批次動作列之前是哪一顆」時,自己會問清單登記的接力
-    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return'],
+    expectRed: ['F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-alert-return', 'F-remove-same-dialog'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener \? connected\(takeRemovedOpenerReplacement\(opener, surface instanceof Element \? surface : null\)\) : null\)\n/,
       "\n    ?? (opener && surface instanceof Element && surface.getAttribute('role') === 'menu' ? connected(takeRemovedOpenerReplacement(opener, surface)) : null)\n"),
   },
@@ -1199,21 +1199,21 @@ const MUTANTS = [
     file: 'components/DataTable/data-table.tsx',
     // F-scroll-away:捲走後那一列被別人刪掉,接到別列靠的就是這一步(BL-1234)。
     // F-remove-ring-* 不連帶(BL-1083):從 ⋯ 選單移除時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式
-    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away'],
+    expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog'],
     apply: (src) => replaceOnce(src, /\n {12}else if \(attachedRow\) relayFocusFromDetachingRow\([^\n]*\n/, '\n'),
   },
   {
     id: 'table-pager-gone-no-relay',
     what: 'DataTable 分頁列收掉時不接力(修前:焦點掉到 body;BL-1358)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['F-table-pager-gone'],
+    expectRed: ['F-table-pager-gone', 'F-remove-same-dialog'],
     apply: (src) => replaceOnce(src, /\n {4}if \(!bar && barRef\.current\) relayFocusFromDetachingBar\([^\n]*\n/, '\n'),
   },
   {
     id: 'table-pager-gone-steals',
     what: 'DataTable 分頁列收掉時不看焦點在哪,一律搬到表格(BL-1358)',
     file: 'components/DataTable/data-table-removal-focus.ts',
-    expectRed: ['F-table-pager-gone'],
+    expectRed: ['F-table-pager-gone', 'F-remove-same-dialog'],
     apply: (src) => replaceOnce(replaceOnce(src, /const resting = restingFocusOf\(doc\.activeElement, bar\)/, 'const resting = (restingFocusOf(doc.activeElement, bar) ?? { element: bar, layers: [] })'), /if \(root && !bar\.isConnected\) relayRemovedFocus\([^\n]*/, 'const to = root && landing(); if (to) handFocusTo(to)'),
   },
   {
@@ -1271,9 +1271,11 @@ const MUTANTS = [
     id: 'table-relay-steals',
     what: '浮層關閉時改還給登記的落點,不看焦點是不是已被別處接走(產品把焦點放到「復原」,選單一收又被搶回表格)',
     // 擋的地方在這裡(BL-1083):⋯ 選單關閉也走 returnFocusToOpener。只弄壞 DataTable 登記的那一句不會紅,這裡還會再擋一次。
-    // F-bulk-remove、F-alert-return 連帶:選單或確認框關閉那一步來問之前,批次動作列 / Alert 拿掉時焦點已經放好了 → 再搬一次就跑掉
+    // F-alert-return 連帶:確認框關閉那一步來問之前,Alert 拿掉時焦點已經放好了 → 再搬一次就跑掉。
+    // F-bulk-remove 不連帶(BL-1368):列拿掉時焦點已經放好的,照樣替那一列留落點 → 選單關閉再問一次,問到的就是同一顆,搬了等於沒搬。
+    // 量過:這個弄壞再加上「不替那一列留落點」(relayRemovedFocus 的 replaceRemovedOpener),它就又紅。「搶走」由這裡兩列守。
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-remove-table-dialog-undo', 'F-bulk-remove', 'F-alert-return'],
+    expectRed: ['F-remove-table-dialog-undo', 'F-alert-return'],
     apply: (src) => replaceOnce(src, /const lost = isFocusLost\(active, target\)\n/, 'const lost = isFocusLost(active, target) || (!!opener && target !== opener)\n'),
   },
   {
@@ -1440,14 +1442,14 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     // F-scroll-away 連帶(BL-1234):直接 focus() 也沒帶「不捲動」,捲走的那一列被刪時畫面會被拉回去
     expectRed: ['F-remove-ring-mouse', 'F-scroll-away'],
-    apply: (src) => replaceOnce(src, /\n {4}relayRemovedFocus\(resting, root, landing, \{ preventScroll \}\)/, '\n    if (isFocusLost(doc.activeElement, root)) landing()?.focus()'),
+    apply: (src) => replaceOnce(src, /\n {4}relayRemovedFocus\(resting, root, landing, \{ preventScroll \}\)/, '\n    if (isFocusLost(doc.activeElement, root)) landing()?.focus(); else relayRemovedFocus(resting, root, landing)'),
   },
   {
     id: 'tree-relay-plain-focus',
     what: 'TreeView 內建接力直接 focus()(同 table-relay-plain-focus)',
     file: 'components/TreeView/tree-view.tsx',
     expectRed: ['F-remove-ring-mouse'],
-    apply: (src) => replaceOnce(src, /relayRemovedFocus\(resting, tree, landing, \{ preventScroll: true \}\)/, 'if (isFocusLost(document.activeElement, tree)) landing().focus({ preventScroll: true })'),
+    apply: (src) => replaceOnce(src, /relayRemovedFocus\(resting, tree, landing, \{ preventScroll: true \}\)/, 'if (isFocusLost(document.activeElement, tree)) landing().focus({ preventScroll: true }); else relayRemovedFocus(resting, tree, landing)'),
   },
   {
     id: 'menu-row-gone-forgets-trigger',
@@ -1870,7 +1872,7 @@ const MUTANTS = [
     id: 'stranded-trigger-by-label-only',
     what: '找困住焦點的選單是誰開的,只看選單的名字:觸發鈕自己寫了 id 就找不到,旁邊的浮層又搶(修這一條時的第一版)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-menu-closes-side', 'F-bulk-return'],
+    expectRed: ['F-menu-closes-side', 'F-remove-same-dialog', 'F-bulk-return'],
     apply: (src) => replaceOnce(src, /if \(trigger\) triggerAtOpen\.set\(node, trigger\)/, ''),
   },
   {
