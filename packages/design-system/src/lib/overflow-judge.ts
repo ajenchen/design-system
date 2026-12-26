@@ -98,6 +98,9 @@ export function overflowJudge(container: Element, onRowResize: () => void) {
   let seen = ''
   let answer = false
   let need = 0
+  /** 量的時候說放得下、換回去卻放不下的那一次的寬:同樣的寬不再換回去。插槽放不下就變窄、差不到 1px 時,不記著會在同一格裡一直互換,頁面卡死 */
+  let doubt = ''
+  const refuted = new Set<string>()
   const look = () => [tier, need = naturalWidth(container) + padding, container.clientWidth, ...room.around()].join()
   return {
     overflows(): boolean {
@@ -109,14 +112,17 @@ export function overflowJudge(container: Element, onRowResize: () => void) {
           padding = container.scrollWidth - naturalWidth(container)
           tier = density
           need = container.scrollWidth
+          if (doubt) refuted.add(doubt)
         }
+        doubt = ''
         return overflows
       }
       const now = look()
       if (now !== seen || tier !== density) {
         seen = now
         // 現在就放得下、又沒有收掉東西:鈕移出去只會更寬,不必量
-        answer = tier === density && (need > container.clientWidth + 1 || room.gave()) && room.measure(() => need > container.clientWidth + 1)
+        answer = refuted.has(now) || (tier === density && (need > container.clientWidth + 1 || room.gave()) && room.measure(() => need > container.clientWidth + 1))
+        doubt = answer ? '' : now
       }
       // 還要捲的時候外框變寬它自己也會變寬,收得到;已經不必捲、鈕卻還在,才要看外框
       if (answer && container.scrollWidth <= container.clientWidth + 1) room.follow()
