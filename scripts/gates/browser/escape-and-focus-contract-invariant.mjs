@@ -1209,7 +1209,7 @@ const MUTANTS = [
     what: 'DataTable 分頁列收掉時不看焦點在哪,一律搬到表格(BL-1358)',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-table-pager-gone'],
-    apply: (src) => replaceOnce(replaceOnce(src, /restingFocusOf\(doc\.activeElement, bar\)/, '(restingFocusOf(doc.activeElement, bar) ?? { element: bar, layers: [] })'), / && \(now === root \|\| isFocusLost\(now, root\)\) \?/, ' ?'),
+    apply: (src) => replaceOnce(replaceOnce(src, /const resting = restingFocusOf\(doc\.activeElement, bar\)/, 'const resting = (restingFocusOf(doc.activeElement, bar) ?? { element: bar, layers: [] })'), / && \(now === root \|\| isFocusLost\(now, root\)\) \?/, ' ?'),
   },
   {
     id: 'table-pager-gone-list-unregistered',
