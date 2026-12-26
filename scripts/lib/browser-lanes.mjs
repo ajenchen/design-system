@@ -90,3 +90,28 @@ export function pageLanes({ launch, openPage }) {
     closeLane: ({ browser }) => browser.close(),
   }
 }
+
+/**
+ * 回傳一個函式:把頁面停下來,說出停在哪幾個函式(由裡往外)。
+ * 頁面卡在停不下來的迴圈時,`page.evaluate` 沒有上限、永遠不回來,整支等到外層逾時被砍,連是哪一件都沒印(2026-12-26 夜間的 overlay-cover-anchor)。
+ * 除錯通道要在卡住**之前**接好(開頁就叫這支):卡住之後才接,它也等不到回應。
+ */
+export async function stuckLocator(page) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Debugger.enable')
+  return async (capMs = 3_000) => {
+    let timer
+    const paused = new Promise((resolve) => cdp.once('Debugger.paused', ({ callFrames }) => resolve(callFrames.slice(0, 12).map((f) => f.functionName || '(匿名)').join(' < '))))
+    cdp.send('Debugger.pause').catch(() => {})
+    const silent = new Promise((resolve) => { timer = setTimeout(() => resolve('說不出來(沒有程式在跑,或除錯通道也不回應)'), capMs) })
+    // 問到就終止那段程式:卡在算版面的頁面收到關閉指令也不理,關瀏覽器要等滿 30 秒
+    return Promise.race([paused, silent]).finally(() => { clearTimeout(timer); for (const method of ['Runtime.terminateExecution', 'Debugger.resume']) cdp.send(method).catch(() => {}) })
+  }
+}
+
+/** 一件工作最多做 `capMs`;超過 → 丟 `fail(停在哪)`。`where` = `stuckLocator` 回的那個 */
+export async function finishWithin(work, { capMs, where, fail }) {
+  let timer
+  const cap = new Promise((_, reject) => { timer = setTimeout(() => { where().then((at) => reject(fail(at)), reject) }, capMs) })
+  try { return await Promise.race([work(), cap]) } finally { clearTimeout(timer) }
+}

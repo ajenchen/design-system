@@ -51,7 +51,7 @@
  *   node scripts/gates/browser/overlay-cover-anchor-invariant.mjs --root=<dir> 改量另一棵原始碼(例:修改前的基準樹 —— 那裡沒有 coverAnchor,C / H 列全紅;
  *        範圍內最新依賴的樹 —— scripts/gates/static/ds-range-latest-root.mjs,CI verify-browser-range-latest)
  */
-import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { finishWithin, lanesFromArgs, pageLanes, runLanes, stuckLocator } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
@@ -616,7 +616,20 @@ async function runChecks(page) {
   return checks
 }
 
-async function runVariant(page, label, mutate) {
+/** 一趟最多多久:平常 13–24 秒,超過就是頁面卡死。說出是哪一趟、停在哪個函式再結束;不等外層 180 秒砍掉(砍掉就什麼都沒印) */
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「一趟平常實量 285 次最慢 23.5 秒;等 60000 毫秒還沒結束就當頁面卡死,約 2.5 倍(倍數是 AI 推導)」
+const RUN_CAP_MS = 60_000
+const whereOf = new WeakMap()
+const openPage = async (b) => {
+  const page = await (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  whereOf.set(page, await stuckLocator(page))
+  return page
+}
+const runVariant = (page, label, mutate) => finishWithin(() => walkVariant(page, label, mutate), {
+  capMs: RUN_CAP_MS, where: whereOf.get(page),
+  fail: (at) => new InstrumentError(`「${label}」跑了 ${RUN_CAP_MS / 1000} 秒沒有結束,頁面停在:${at}`),
+})
+async function walkVariant(page, label, mutate) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-cover-anchor-harness.tsx', mutate })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
@@ -646,13 +659,13 @@ const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const LANES = lanesFromArgs()
 const mutantLanes = pageLanes({
   launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
-  openPage: async (b) => (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage(),
+  openPage,
 })
 
 let browser
 try {
   browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const page = await (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
+  const page = await openPage(browser)
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   if (!SELFTEST) {
     const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)
