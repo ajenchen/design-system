@@ -59,11 +59,11 @@
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
-import { InstrumentError, WAIT_CAP_MS, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { EXPECTED_CHANGE_CAP_MS, FOCUS_FRAMES, InstrumentError, WAIT_CAP_MS, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import { holdForKey, listenNow, mustBeHeld } from '../../lib/key-in-gap.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, waitForFocusStable } from '../../lib/launch-browser.mjs'
 // ── W 系列(原始碼段,2026-12-22;`--source` 只跑這段,不需要 storybook 建置):拖曳調寬時面板邊緣跟著指標,不起寬度過渡 ──
 // 修前進場動畫的 duration-* 同時給了 transition-duration,寬度每次改都滑 0.25 秒。`--selftest` 還原那個寫法,兩列都必須紅。
 const WIDTH_HARNESS = `
@@ -169,6 +169,12 @@ const openWhileTyping = (how, narrow) => async ({ page }) => {
   return [s.mode === (narrow ? 'overlay' : 'side-by-side') && s.at === (stays ? 'field' : 'textarea') && s.field === (stays ? 'abcd' : 'ab'), JSON.stringify(s)]
 }
 const twoFrames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))))
+/** 關掉一層、點完或按完之後要讀焦點:等焦點離開頁面本身(換手途中會短暫停在那裡)、再連續幾格不動才讀。固定等三格在很忙的機器上會讀到換手途中;一直沒有落點就等滿上限,照樣讀到頁面本身、判紅 */
+const landed = async (page) => {
+  await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: EXPECTED_CHANGE_CAP_MS }).catch(() => {})
+  const r = await waitForFocusStable(page, { frames: FOCUS_FRAMES, capMs: WAIT_CAP_MS })
+  if (!r.ok) throw new InstrumentError(`焦點 ${WAIT_CAP_MS}ms 內一直在跳`)
+}
 const atMode = async (page, mode) => { await page.waitForFunction((m) => document.querySelector('[data-t="panel"]')?.getAttribute('data-agent-panel-mode') === m, mode); await twoFrames(page) }
 const setNarrow = async (page, narrow) => { await page.evaluate((v) => window.__narrow(v), narrow); await atMode(page, narrow ? 'overlay' : 'side-by-side') }
 /** 面板並排、焦點在頁面欄位 → 版面變窄成浮層(這時焦點要在輸入框)→ 再做 after */
@@ -222,25 +228,25 @@ const FOCUS_ROWS = [
     await setNarrow(page, false); return (await panelState(page)).at === 'textarea'
   }),
   coveredRow('dock-covered-escape', 'F 並排變浮層之後按 Esc 關掉 → 焦點回原本那個欄位', async (page) => {
-    await page.keyboard.press('Escape'); await twoFrames(page); return (await panelState(page)).at === 'field'
+    await page.keyboard.press('Escape'); await landed(page); return (await panelState(page)).at === 'field'
   }),
   coveredRow('dock-covered-scrim', 'F 並排變浮層之後點遮罩關掉 → 同上', async (page) => {
-    const box = await page.locator('[data-t="host"]').boundingBox(); await page.mouse.click(box.x + 8, box.y + 300); await twoFrames(page); return (await panelState(page)).at === 'field'
+    const box = await page.locator('[data-t="host"]').boundingBox(); await page.mouse.click(box.x + 8, box.y + 300); await landed(page); return (await panelState(page)).at === 'field'
   }),
   coveredRow('dock-covered-gone', 'F 並排變浮層之後,原本那個欄位不見了 → 按 Esc 關掉,焦點回入口鈕', async (page) => {
-    await page.evaluate(() => window.__dropField()); await page.keyboard.press('Escape'); await twoFrames(page); return page.evaluate((fab) => document.activeElement?.matches(fab), DOCK_FAB)
+    await page.evaluate(() => window.__dropField()); await page.keyboard.press('Escape'); await landed(page); return page.evaluate((fab) => document.activeElement?.matches(fab), DOCK_FAB)
   }),
   coveredRow('dock-covered-widened', 'F 並排變浮層又變回並排,再用鍵盤按 × 的那條路關掉 → 焦點回入口鈕', async (page) => {
-    await setNarrow(page, false); await page.locator('[data-t="close"]').focus(); await page.keyboard.press('Enter'); await twoFrames(page); return page.evaluate((fab) => document.activeElement?.matches(fab), DOCK_FAB)
+    await setNarrow(page, false); await page.locator('[data-t="close"]').focus(); await page.keyboard.press('Enter'); await landed(page); return page.evaluate((fab) => document.activeElement?.matches(fab), DOCK_FAB)
   }),
   { id: 'dock-covered-above', group: 'dock', show: 'dock-open', what: 'F 並排變浮層時,頁面上開著一層疊在面板上面的浮層、焦點在裡面 → 留在那裡、那一層不收;它關掉後進輸入框', run: async ({ page }) => {
     await atMode(page, 'side-by-side'); await page.click('[data-t="field"]'); await page.evaluate(() => window.__ask()); await page.focus('[data-t="filter"]')
     await setNarrow(page, true)
     const during = (await panelState(page)).at
     // 那一層關掉後,開它的那一顆已經被蓋住 → 進輸入框;再關掉面板 → 還給頁面上那一顆
-    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('[data-t="filter"]')); await twoFrames(page)
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('[data-t="filter"]')); await landed(page)
     const closed = (await panelState(page)).at
-    await page.keyboard.press('Escape'); await twoFrames(page); const back = (await panelState(page)).at
+    await page.keyboard.press('Escape'); await landed(page); const back = (await panelState(page)).at
     return [during === 'filter' && closed === 'textarea' && back === 'field', JSON.stringify({ during, closed, back })]
   } },
   // 有收起動畫:收起的那一刻就要接到,動畫還沒播完就打的字要進輸入框(播完才接的話,這段時間焦點在頁面本身,打的字不見)。
@@ -249,7 +255,7 @@ const FOCUS_ROWS = [
     await atMode(page, 'side-by-side'); await page.focus('[data-t="sort"]'); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.activeElement?.matches('[data-t="reset"]'))
     await setNarrow(page, true)
     if ((await panelState(page)).at !== 'reset') return [false, `變窄時焦點沒有留在上面那一層:${JSON.stringify(await panelState(page))}`]
-    await page.keyboard.press('Escape'); if (id === 'motion') await page.keyboard.type('hi'); await page.waitForFunction(() => !document.querySelector('[data-t="reset"]')); await twoFrames(page)
+    await page.keyboard.press('Escape'); if (id === 'motion') await page.keyboard.type('hi'); await page.waitForFunction(() => !document.querySelector('[data-t="reset"]')); await landed(page)
     const s = { ...await panelState(page), typed: await page.inputValue('[data-t="panel"] textarea') }
     return [s.at === 'textarea' && s.typed === (id === 'motion' ? 'hi' : ''), JSON.stringify(s)]
   } })),
@@ -259,7 +265,7 @@ const FOCUS_ROWS = [
     if ((await panelState(page)).at !== 'reset') return [false, `變窄時焦點沒有留在上面那一層:${JSON.stringify(await panelState(page))}`]
     await page.keyboard.press('Enter'); await page.waitForSelector('[data-t="confirm"]'); await twoFrames(page)
     const during = (await panelState(page)).at
-    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('[data-t="confirm"]')); await twoFrames(page)
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('[data-t="confirm"]')); await landed(page)
     const closed = (await panelState(page)).at
     return [closed === 'textarea', JSON.stringify({ during, closed })]
   } },
