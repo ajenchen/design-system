@@ -549,6 +549,11 @@ export function yieldToOtherLayer(event: Event, target: HTMLElement): void {
   yieldedTo.set(layer, () => { if (target.isConnected) target.focus() })
 }
 
+/** 開著就整份被拿掉、沒有人要它關的那一層 */
+const leftOpen = new WeakSet<Element>()
+/** @internal 選單開著時,那一列被虛擬列表捲走:開啟者不見了,但不是被刪掉 → 只認登記過的接力,不猜落點(焦點跑去別列會把使用者正在捲的畫面拉走) */
+export const noteLayerLeftOpen = (layer: Element): void => { leftOpen.add(layer) }
+
 export interface ReturnFocusOptions {
   /** Radix 沒有觸發點可還(快捷鍵 / 普通按鈕 / 錨點 / 受控開啟):鍵盤收起也由這裡還。預設 false = Radix 有觸發點,只接手指標造成的收起。 */
   noTrigger?: boolean
@@ -556,15 +561,13 @@ export interface ReturnFocusOptions {
   modal?: boolean
   /** 開啟者已不在畫面上、或停用了時的退路(AppShell:主內容區);沒有 → 從它原來的位置找(`landingNear`)。 */
   fallback?: () => HTMLElement | null | undefined
-  /** 開啟者不見了時只認登記過的接力,不從它原來的位置找(選單開著、那一列被虛擬列表捲走:不是被刪掉)。 */
-  relayOnly?: boolean
 }
 
 /**
  * 掛在浮層的 `onCloseAutoFocus`(PopoverContent / DialogContent / SheetContent / DropdownMenuContent)。
  * `event.currentTarget` = 正在關的浮層;前面的 handler 已經 `preventDefault()`(例:Tab 收起、焦點已走到下一格)→ 不動。
  */
-export function returnFocusToOpener(event: Event, opener: HTMLElement | null | undefined, { noTrigger = false, modal = false, fallback, relayOnly = false }: ReturnFocusOptions = {}): void {
+export function returnFocusToOpener(event: Event, opener: HTMLElement | null | undefined, { noTrigger = false, modal = false, fallback }: ReturnFocusOptions = {}): void {
   if (event.defaultPrevented) return
   const connected = (el: HTMLElement | null | undefined) => (el?.isConnected && el !== el.ownerDocument.body ? el : null)
   const surface = event.currentTarget instanceof Node ? event.currentTarget : null
@@ -574,7 +577,7 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   const target = (live && canTakeFocus(live) ? live : null)
     ?? (opener ? connected(takeRemovedOpenerReplacement(opener, surface instanceof Element ? surface : null)) : null)
     ?? connected(fallback?.())
-    ?? (opener && !relayOnly ? landingNear(opener) : null)
+    ?? (opener && !(surface instanceof Element && leftOpen.has(surface)) ? landingNear(opener) : null)
     ?? live
   if (!target) return
   const doc = target.ownerDocument

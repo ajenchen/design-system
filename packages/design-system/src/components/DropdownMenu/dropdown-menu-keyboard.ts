@@ -19,7 +19,7 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
-import { returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+import { noteLayerLeftOpen, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
 import { ESCAPE_LISTENER_PROPS, passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
@@ -71,7 +71,7 @@ export interface DropdownMenuKeyboard {
   contentRef: React.MutableRefObject<HTMLElement | null>
   /** 這次關閉是 Tab 離開 → 焦點已由使用者帶走,關閉時不再自動聚焦(不還觸發點、也不呼叫 consumer 的 onCloseAutoFocus) */
   tabbedOutRef: React.MutableRefObject<boolean>
-  /** 有人要它關(選了項目、Esc、點外面);開著就整份被拿掉的不算 —— 虛擬列表把那一列捲走,資料還在、使用者正在捲 */
+  /** 有人要它關,或選了一項(產品擋掉預設、自己關或直接刪的也算);之後又在外面捲動、開著就整份被拿掉的不算 —— 虛擬列表把那一列捲走,資料還在、使用者正在捲 */
   closedRef: React.MutableRefObject<boolean>
   /** 這棵選單此刻掛著的各層內容(根 + 子選單,含收合動畫中的)→ 該層的 Esc 處理;判「誰是真正的最上層」用(見 `routeEscapeToTopLayer`) */
   escapeLayers: Map<Element, MenuEscapeLayer>
@@ -378,6 +378,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   const exitFocus = useExitStartFocusReturn({
     // 關閉時的判斷鏈(Tab 離開 → consumer → 移除接力),關閉那一刻由這支 hook 呼叫一次
     onCloseAutoFocus: (event: Event) => {
+      if (keyboard && !keyboard.closedRef.current && event.currentTarget instanceof Element) noteLayerLeftOpen(event.currentTarget)
       if (keyboard?.tabbedOutRef.current) {
         keyboard.tabbedOutRef.current = false
         event.preventDefault()
@@ -390,9 +391,8 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       // 鍵盤收起、按在外面收起它不動(不 preventDefault),由 radixDefault 還(Radix 原樣)。修前滑鼠點選項後觸發鈕畫框(BL-415 前後都是,0.1.0-beta.162 實測)。
       // 觸發鈕跟著被移除的那一項走了(列上 ⋯ 選單的「刪除」):Radix 照常還給它 = 還給不在文件裡的元素、焦點掉到 body → 一律由它找落點:
       // 登記過的移除接力(BL-064)→ 沒登記就從觸發鈕原來的位置找下一站(BL-1083;keyboard-model-canonical.md「關了之後焦點去哪」)。
-      // 沒有人要它關、整份跟著那一列被捲走的(產品自己的虛擬列表)不猜落點:焦點跑去別列,會把使用者正在捲的畫面拉走
       const trigger = keyboard?.triggerRef.current ?? openedFromRef.current
-      returnFocusToOpener(event, trigger, { noTrigger: !trigger?.isConnected, relayOnly: !keyboard?.closedRef.current })
+      returnFocusToOpener(event, trigger, { noTrigger: !trigger?.isConnected })
     },
     // 開啟落點不傳:Radix Menu 的 onOpenAutoFocus 是私有參數(react-menu 2.2.2 dist/index.d.ts:63-64 MenuContentImplPrivateProps),
     // 它自己的落點就是「聚焦選單本身」(dist/index.mjs:302-305)= 這支的預設 node.focus();而且每次打開換一份新內容,收起中重開走不到那條路
@@ -404,6 +404,22 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     modal,
   })
   const attachExitFocus = exitFocus.ref
+  // 選了一項、在外面捲動,照先後記:最後一件是捲動 = 那一列是被捲走的(closedRef)。打開時歸零:上一次關過、這次由程式打開的也算
+  React.useEffect(() => {
+    if (!keyboard || !open) return
+    const { closedRef, contentRef } = keyboard
+    closedRef.current = false
+    const doc = contentRef.current?.ownerDocument ?? document
+    const inMenu = (event: Event) => event.target instanceof Node && !!contentRef.current?.contains(event.target)
+    const onSelect = (event: Event) => { if (inMenu(event)) closedRef.current = true }
+    const onScroll = (event: Event) => { if (!inMenu(event)) closedRef.current = false }
+    doc.addEventListener('menu.itemSelect', onSelect, true)
+    doc.addEventListener('scroll', onScroll, true)
+    return () => {
+      doc.removeEventListener('menu.itemSelect', onSelect, true)
+      doc.removeEventListener('scroll', onScroll, true)
+    }
+  }, [keyboard, open])
   const mountedNodeRef = React.useRef<T | null>(null)
   // 打開它的那一顆:觸發鈕跟著列一起卸載時 triggerRef 已經清空,關閉時還要從它原來的位置找落點
   const openedFromRef = React.useRef<HTMLElement | null>(null)
