@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -1171,7 +1172,9 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       const u = used.current
       if (u && (axis.gap(getComputedStyle(container)) !== u.gap || floorsChanged(u.floors, axis))) commit(decide(), true)
     })
-    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing() }
+    // 字型檔晚到:收起來的、只剩圖示的那幾顆同樣沒有尺寸通知,記著的寬是備用字型的 → 忘掉重量
+    const stopFonts = onFontsLoaded(() => { formWidths.current.clear(); commit(decide(), true) })
+    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing(); stopFonts() }
   }, [axis, commit, decide, registeredElements])
 
   const overflowIndicesOf = React.useCallback(

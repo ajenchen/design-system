@@ -84,8 +84,6 @@ function widthOf(nav: HTMLElement): number {
 function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const [tier, setTier] = React.useState(0)
   const needRef = React.useRef<number[]>([])
-  /** 畫著的這一階,最近一次量到的寬 */
-  const drawnRef = React.useRef(0)
   /** 記下那些寬時的排版條件(間距、上一頁鈕的高):換了密度才會不同,換階、翻頁都不會變 */
   const layoutRef = React.useRef('')
   /** 換階那一刻整列的控件(原順序),與握著焦點的是第幾顆(不在這一列 = -1) */
@@ -107,7 +105,6 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     const layout = `${getComputedStyle(nav).columnGap}|${nav.querySelector('button')?.offsetHeight}`
     if (layout !== layoutRef.current) { layoutRef.current = layout; needRef.current = [] }
     const need = widthOf(nav)
-    drawnRef.current = need
     const avail = nav.clientWidth
     const t = tierRef.current
     needRef.current[t] = Math.max(needRef.current[t] ?? 0, need)
@@ -141,9 +138,8 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     const ro = new ResizeObserver(() => flushSync(measure))
     // flushSync:尺寸通知在繪製前送達,同一格就收好,不會先畫一格超出容器的(例:一開始藏著、第一次打開)
     ro.observe(nav)
-    // 字型檔晚到:每一階記下的寬都是用備用字型量的,清掉重量。畫著的這一階寬沒變 = 字沒變,不動
+    // 字型檔晚到:每一階記下的寬都是用備用字型量的,清掉重量。不能只看畫著的這一階:頁碼鈕有最小寬,字變窄了它也不變
     const stopFonts = onFontsLoaded(() => {
-      if (Math.abs(widthOf(nav) - drawnRef.current) <= 0.5) return
       needRef.current = []
       measure()
     })

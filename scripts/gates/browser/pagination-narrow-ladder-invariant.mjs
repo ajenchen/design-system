@@ -43,6 +43,8 @@
  *   P18 同一件事在滑桿的把手與圖表上(BL-1360):兩個都是第三方零件自己量大小,藏著時記成 0、切回來晚一格才改(把手偏最多半顆、整張圖不見、圖例不留位置)。
  *      量的是位置:把手、座標軸、長條與圖例,切回來的第一格要跟一直看得到的那份相同;圖例、提示框與圖的先後也要一樣(排錯的話圖例會疊在提示框上面)。
  *   P19 同一件事在檔案檢視的圖片上(BL-1387):縮放套件與我們自己都在容器變 0 時搬圖,切回來會滑一段,手動放大過的還會停在錯的地方。
+ *   P20 放不下就收起來的東西,畫好之後字型檔才到、字變窄了:工具列只剩圖示的換回字、收進「⋯」的放回來、行事曆的檢視切換、頁籤的尾端插槽、
+ *      分頁列的總筆數,都要跟一開始就用這個字的那份一樣。收著的、只剩圖示的沒有尺寸通知,只有「字型載完」叫得到。寬現算:舊的字放不下、窄的字放得下的中間。
  *
  * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
@@ -582,6 +584,90 @@ const HIDDEN_OTHERS = [
   ['月曆的月檢視', 'components/Calendar/calendar-month-measure.ts', /if \(size\.width === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,月']],
   ['月曆的日檢視', 'components/Calendar/calendar-time-grid.tsx', /if \(outer === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,日']],
 ]
+// P20:放不下就收起來的東西,畫好之後字型檔才到、字變窄了。收著的、只剩圖示的沒有尺寸通知。字用英文:換的那套字型只有英文
+const LATE_NARROW_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { Star } from 'lucide-react'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { Button } from '@/design-system/components/Button/button'
+import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
+import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+const DAY = new Date(2026, 6, 15)
+const icon = (name) => <Button variant="text" size="sm" iconOnly startIcon={Star} aria-label={name} />
+const CASES = {
+  '工具列,只剩圖示': <Toolbar aria-label="Tools">{icon('Undo')}<ToolbarItem priority={1} fallback="iconOnly" menuItem={<DropdownMenuItem>Fulfillment rates</DropdownMenuItem>}>{({ iconOnly, itemProps }) => <Button {...itemProps} variant="text" size="sm" startIcon={Star} iconOnly={iconOnly} aria-label={iconOnly ? 'Fulfillment rates' : undefined}>{iconOnly ? null : 'Fulfillment rates'}</Button>}</ToolbarItem></Toolbar>,
+  '工具列,收進選單': <Toolbar aria-label="Tools">{icon('Undo')}{icon('Redo')}<ToolbarItem priority={1} menuItem={<DropdownMenuItem>Fulfillment rates</DropdownMenuItem>}><Button variant="text" size="sm">Fulfillment rates</Button></ToolbarItem></Toolbar>,
+  '行事曆的檢視切換': <div style={{ height: 500 }}><Calendar defaultReferenceDate={DAY} today={DAY} events={[]} views={['month', 'week', 'agenda']} locale="en-US" todayLabel="Today" createLabel="New event" labels={{ viewMonth: 'Month grid', viewWeek: 'Week timeline', viewAgenda: 'Agenda list' }} /></div>,
+  '頁籤的尾端插槽': <Tabs defaultValue="All"><TabsList endContent={({ overflowing }) => (overflowing ? null : <Button size="xs" variant="text">Create new view</Button>)}>{['All', 'Mine'].map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>,
+  // 只有五頁:頁碼鈕都是最小寬,字變窄了畫著的那一排寬不變
+  '分頁列的總筆數': <Pagination total={90} showTotal labels={{ range: (a, b, n) => 'Showing ' + a + ' to ' + b + ' of ' + n + ' fulfillment records' }} />,
+}
+function App() {
+  const [shown, setShown] = React.useState(null)
+  window.__show = setShown
+  window.__names = Object.keys(CASES)
+  return <main id="ready" style={{ minHeight: 1 }}>{shown && <div key={shown.key} data-late style={{ width: shown.width }}>{CASES[shown.name]}</div>}</main>
+}
+createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
+`
+/** 回傳 { bad, widths }:在「舊的字放不下、窄的字放得下」的寬上畫好,窄的字才到,看得到的字要跟一開始就用窄的字的那份一樣。寬由兩種字各自全部攤開要多寬現算,不寫死;對照組沿用原始碼那一趟算好的 */
+async function measureLateNarrow(page, mutate, widths) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: LATE_NARROW_HARNESS, harnessName: 'late-narrow-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [LATE_NARROW_HARNESS] }) })
+    const rows = await page.evaluate(async ({ data, widths }) => {
+      const settle = () => new Promise((done) => { let n = 6; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() })
+      let face, key = 0
+      const narrow = async (on) => {
+        if (face) document.fonts.delete(face)
+        face = on && new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '60%' })
+        if (on) { document.fonts.add(face); await face.load() }
+        await settle()
+      }
+      const look = () => (document.querySelector('[data-late] [data-calendar-toolbar]') ?? document.querySelector('[data-late]')).innerText.replace(/\s+/g, ' ').trim()
+      const draw = async (name, width) => { window.__show({ name, width, key: ++key }); await settle(); return look() }
+      // 全部攤開要多寬:每次都重新掛一份,不受先寬後窄影響
+      const roomFor = async (name) => {
+        const all = await draw(name, 1600)
+        let [low, high] = [60, 1600]
+        while (high - low > 4) { const mid = Math.round((low + high) / 2); if (await draw(name, mid) === all) high = mid; else low = mid }
+        return high
+      }
+      const out = []
+      for (const name of window.__names) {
+        let width = widths?.[name]
+        if (!width) {
+          await narrow(false); const wide = await roomFor(name)
+          await narrow(true); width = Math.round((wide + await roomFor(name)) / 2)
+        }
+        await narrow(true)
+        const want = await draw(name, width)
+        await narrow(false); const before = await draw(name, width)
+        await narrow(true)
+        out.push({ name, width, before, after: look(), want })
+      }
+      await narrow(false)
+      return out
+    }, { data: wideTestFont(), widths })
+    const blind = rows.filter((r) => r.before === r.want)
+    if (blind.length) throw new InstrumentError(`P20:${blind.map((r) => `${r.name} ${r.width}px:「${r.before}」→「${r.want}」`).join('、')} —— 換了字也沒有東西放回來,量不到`)
+    return { bad: rows.filter((r) => r.after !== r.want).map((r) => `${r.name}(${r.width}px):「${r.after}」,應為「${r.want}」`), widths: Object.fromEntries(rows.map((r) => [r.name, r.width])) }
+  } finally { dispose() }
+}
+const LATE_NARROW_HOOK = 'hooks/use-overflow-items.ts'
+const LATE_NARROW = [
+  ['收合沒有聽字型載完(修前)', LATE_NARROW_HOOK, (src) => replaceOnce(src, /onFontsLoaded\(\(\) => \{ formWidths\.current\.clear\(\); commit\(decide\(\), true\) \}\)/, '() => {}'), ['工具列,只剩圖示', '工具列,收進選單', '行事曆的檢視切換']],
+  ['重量時照用記著的寬', LATE_NARROW_HOOK, (src) => replaceOnce(src, /formWidths\.current\.clear\(\); commit/, 'commit'), ['工具列,只剩圖示', '行事曆的檢視切換']],
+  ['頁籤插槽沒有聽字型載完(修前)', 'components/Tabs/tabs-trailing.tsx', (src) => replaceOnce(src, /stops\.push\(onFontsLoaded\(\(\) => \{ tier = ''; sizes\.again\(\) \}\)\)/, ''), ['頁籤的尾端插槽']],
+  ['頁籤插槽重量時照用記著的寬', 'components/Tabs/tabs-trailing.tsx', (src) => replaceOnce(src, /tier = ''; sizes\.again/, 'sizes.again'), ['頁籤的尾端插槽']],
+  ['分頁列只看畫著的那一階變了沒有(修前)', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, /(onFontsLoaded\(\(\) => \{\n)( {6}needRef\.current = \[\]\n)/, '$1      if (Math.abs(widthOf(nav) - (needRef.current[tierRef.current] ?? 0)) <= 0.5) return\n$2'), ['分頁列的總筆數']],
+]
 // P18:P15 同一件事在滑桿與圖表上。圖表關掉進場動畫:動畫照樣從頭播,位置要停著才比得出來
 const HIDDEN_PARTS_HARNESS = `
 import * as React from 'react'
@@ -883,6 +969,8 @@ try {
   record('P18', '滑桿的把手與圖表藏起來再切回來:畫出來的第一格位置就對', partsBad.length === 0, partsBad.join(' / ') || '滑桿三種、圖表四種 × 切走再切回 / 一開始就藏著 / 寬收成 0 再打開 / 藏著時變寬')
   const imageBad = await measureHiddenImage(page)
   record('P19', '檔案檢視的圖片藏起來再切回來:第一格就在藏之前的位置與倍率', imageBad.length === 0, imageBad.join(' / ') || '符合頁面三種、放大過兩種、剛變窄就藏、置中到一半、一開始就藏著')
+  const lateNarrow = await measureLateNarrow(page)
+  record('P20', '收起來的東西,畫好之後字型檔才到、字變窄了:放得下就放回來(與一開始就用這個字的那份相同)', lateNarrow.bad.length === 0, lateNarrow.bad.join(' / ') || Object.entries(lateNarrow.widths).map(([name, width]) => `${name} @${width}`).join('、'))
   if (SELFTEST) {
     const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
     for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
@@ -919,6 +1007,10 @@ try {
       const bad = p12Problems(await measureChartLateFont(page, mutantFor(REPO_ROOT, 'components/Chart/chart.tsx', apply)))
       p8Selftest.push({ name: `圖表:${name}`, caught: bad.length === count, detail: bad.join(' / ') || '沒有紅' })
     }
+    for (const [name, file, apply, want] of LATE_NARROW) {
+      const { bad } = await measureLateNarrow(page, mutantFor(REPO_ROOT, file, apply), lateNarrow.widths)
+      p8Selftest.push({ name, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(`${w}(`))), detail: bad.join(' / ') || '沒有紅' })
+    }
     const lateBad = p9Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_FONT_MUTANT)))
     p8Selftest.push({ name: '字型檔晚到不重量(修前)', caught: !!lateBad, detail: lateBad || '沒有紅' })
     const spacingBad = p13Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', NO_SPACING_MUTANT)))
@@ -930,7 +1022,7 @@ try {
   }
 } catch (error) {
   if (error instanceof InstrumentError) {
-    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P19)—— ${error.message}`)
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P20)—— ${error.message}`)
     await browser.close()
     await server.stop()
     process.exit(2)
@@ -955,12 +1047,12 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
-  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P19 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 + HIDDEN_OTHERS.length * 2 + HIDDEN_PARTS.length + HIDDEN_IMAGE.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18', 'P19'].includes(f.id))
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P20 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 + HIDDEN_OTHERS.length * 2 + HIDDEN_PARTS.length + HIDDEN_IMAGE.length + LATE_NARROW.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18', 'P19', 'P20'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到、滑桿與圖表不重新掛上被 P18 抓到、藏著也搬圖被 P19 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6–P19 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到、滑桿與圖表不重新掛上被 P18 抓到、藏著也搬圖被 P19 抓到、字型載完不重量與照用舊的寬被 P20 抓到,量具會紅'
+    : `\n✗ selftest:P1 / P6–P20 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }
