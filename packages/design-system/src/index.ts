@@ -874,6 +874,7 @@ export type {
 //   - hooks/use-overflow-items.ts:FIT_EPSILON_PX(subpath 仍有)
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)
 //   - hooks/use-overflow-items.ts:useOverflowMenuOpen(subpath 仍有)
+//   - hooks/use-overflow-items.ts:useOverlaidScrollEdges(subpath 仍有)
 //   - hooks/use-truncated.ts:useFieldFocusTruncated(subpath 仍有)
 //   - hooks/use-truncated.ts:watchTruncateInside(subpath 仍有)
 //   - lib/collection-removal-focus.ts:focusableContainer(lib 沒有 subpath,只供 DS 內部相對 import)
@@ -939,6 +940,7 @@ export type {
 //   - lib/layout-box.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/max-lines-class.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/named-component.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overflow-judge.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-anchor-visibility.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-density.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-description.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -966,6 +968,7 @@ export type {
 //   - lib/watch-child-sizes.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/watch-density.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/watch-shift.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/when-laid-out.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/windowed-rows.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - tokens/motion/closed-end-state.ts(每個出口都標 @internal;subpath 仍有)
 
