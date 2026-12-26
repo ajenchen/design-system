@@ -14,7 +14,7 @@
  *   C2 無跳幀:**等速段**相鄰取樣的角度差必須 ≡ ω × 兩格之間經過的動畫時間(mod 360,殘差 ≤ 1.5 格的量)——
  *      雙邊一致性,沒有「取樣間隔太長就看不見」的盲區;**加速 / 減速段**(沒有封閉式的期望角度)只驗上限
  *      (≤ 該對取樣之間該轉的量 × 1.5,上限夾 3 格),間隔超過 3 格的那一對是盲區 → INSTRUMENT-FAIL(儀器失效),
- *      不指控產品。形狀/亮度差 ≤ 容差。ω 由 C8 從原始碼算出,不寫死。時間用 rAF 的影格時間戳(與 SMIL 取樣同一個時鐘),
+ *      不指控產品。只有盲區、沒有任何一條不過時換一趟重量,最多 MAX_ATTEMPTS 趟;任何一條不過 = 當趟就紅。形狀/亮度差 ≤ 容差。ω 由 C8 從原始碼算出,不寫死。時間用 rAF 的影格時間戳(與 SMIL 取樣同一個時鐘),
  *      不用 performance.now()(回呼晚跑幾毫秒就對不上角度)。細節見下方 C2 區塊(2026-09-27)。
  *   C3 減速起點基底 = 當下角度:SpinDecel 起跑前一影格的 <g transform> 與 <linearGradient gradientTransform> 基底
  *      等於離開思考瞬間的角度(否則會先閃回 0°)。
@@ -36,12 +36,14 @@
  * 對照組(M32「儀器要先有對照組」):
  *   --selftest        靜態半邊:轉心偏移 / 627 殘留 / 寫死轉速 → C7+C8 必須同時紅(不開瀏覽器)
  *   --stall=steady    在等速段的一個 rAF 回呼裡同步忙 120ms(重現「機器卡住、掉 7 格」)→ 角度仍 ≡ ω×經過時間,**必須綠**
- *   --stall=exit      同一種卡頓落在減速段 → 那一對取樣是盲區 → **必須 INSTRUMENT-FAIL**(exit 1),不得指控產品也不得放行
+ *   --stall=exit      同一種卡頓落在減速段 → 那一對取樣是盲區 → **必須 INSTRUMENT-FAIL**(exit 1),不得指控產品也不得放行;
+ *                     重量的每一趟都照樣注入,所以重量不會把它放行
  *   (三者由 test-agent-logo-continuity-invariant.mjs 逐一跑;2026-09-27 實測:純 CPU 忙迴圈負載(16 執行緒、load 17)
  *    完全擾動不到 headless 的 rAF,能重現誤紅的只有頁面主執行緒本身的長工作,所以對照組注入在頁內。)
  */
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -339,6 +341,17 @@ record('C6', '減速起跑第一格無孤兒動畫(每個 animate 都有 current
 record('C5', '減速段結束落在正位後才切靜止(最後一個 exit 影格角度 ≡ 0)', !!lastExit && wrapDelta(lastExit.body, 0) <= maxStep && wrapDelta(lastExit.grad, 0) <= maxStep, lastExit ? `last exit body ${lastExit.body.toFixed(1)} grad ${lastExit.grad.toFixed(1)}` : 'no exit frame')
 const failed = findings.filter((f) => !f.pass)
 if (failed.length) console.log(`✗ agent-logo-continuity ${failed.length} 條失敗`)
+// 慢機器上加速 / 減速段偶爾掉 3 格以上(2026-12-26 減速 6 倍實測 6 趟有 2 趟),換一趟就量得到。整支重跑:每一趟都是新的瀏覽器、從靜止起跑。
+// 還要重量的那幾趟不印儀器失效的字樣:外層測試與自動重跑都認那個字樣,印了就等於這一支沒量到;最後一趟才由下面印
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「連 5 趟都有盲區大約千分之四,取 5 趟(位置是 AI 推導)」
+const MAX_ATTEMPTS = 5
+const attempt = Number(process.env.AGENT_LOGO_ATTEMPT ?? 1)
+if (blind.length && !failed.length && attempt < MAX_ATTEMPTS) {
+  for (const line of blind) console.log(`   · ${line}`)
+  console.log(`   ⟳ 第 ${attempt} 趟有盲區,重量(最多 ${MAX_ATTEMPTS} 趟)`)
+  const again = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, AGENT_LOGO_ATTEMPT: String(attempt + 1) } })
+  process.exit(again.status ?? 1)
+}
 // 盲區:儀器在加速 / 減速段沒看到的那幾段。不是產品裁決、也不算通過(M37:沒量到 ≠ 沒發生);跟產品失敗並列印出,
 // 讓「這次紅是機器卡住」與「這次紅是產品跳幀」在輸出上分得開。
 if (blind.length) {
