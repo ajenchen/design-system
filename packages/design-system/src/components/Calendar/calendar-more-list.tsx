@@ -128,7 +128,7 @@ export function CalendarMoreList({ day, open, onOpenChange, onTriggerPress, trig
           </button>
         </PopoverTrigger>
       )}
-      {trigger && !block && 'gridRow' in trigger && (
+      {trigger && block === null && 'gridRow' in trigger && (
         <PopoverTrigger asChild>
           {/* 「+N」= 原生 <button>(calendar.spec.md「每格筆數與「+N」」「+N」那一列):佔第 k 列、與事件列同高(h-[var(--tag-height-md)])、左右內距 8(--calendar-text-inset)、
               rounded-md、靜止透明、滑過 --neutral-hover(透明底的配對,color.spec.md「Hover 換色配對總則」;瞬間切換)、手形、字色 text-fg-secondary、

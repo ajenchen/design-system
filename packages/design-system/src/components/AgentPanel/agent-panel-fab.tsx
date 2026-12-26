@@ -153,7 +153,7 @@ const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
           className={cn(
             'inline-flex size-10 cursor-pointer items-center justify-center rounded-full border-none p-[2px]',
             'shadow-[var(--elevation-200)] transition-[transform,box-shadow] duration-[var(--motion-duration-overlay)]',
-            'hover:scale-[1.04] hover:shadow-[var(--elevation-200-hover)] motion-reduce:transition-none motion-reduce:hover:scale-100',
+            'motion-safe:hover:scale-[1.04] hover:shadow-[var(--elevation-200-hover)] motion-reduce:transition-none',
             className,
           )}
           style={{ background: RING_GRADIENT, ...style /* 外面的 style 合併進來;留在 ...props 會整個取代漸層環 */ }}
@@ -739,7 +739,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
                   'transition-[width,height,transform] duration-[var(--motion-duration-overlay)] ease-[var(--motion-easing-enter)] motion-reduce:transition-none',
                   // 懸停微放大掛在**按鈕**上:命中盒與可視形狀一起放大,兩者永遠同步
                   // (掛在內層的話,放大後可視會比命中盒大一圈)。值與獨立 AgentFab 同一組。
-                  !dragging && 'hover:scale-[1.04] motion-reduce:hover:scale-100',
+                  !dragging && 'motion-safe:hover:scale-[1.04]',
                   // 2026-09-07:拿掉 `focus-visible:outline-none` + 內層 span 的 group-ring。
                   // 舊註解說「焦點圈要畫在可視形狀上,不是那個沒有圓角的按鈕盒」——
                   // 但按鈕上面第 3 行就有 `spec.radius`,而且 `p-0` 讓按鈕盒與可視形狀是**同一個框**,

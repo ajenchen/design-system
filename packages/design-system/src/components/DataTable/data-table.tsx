@@ -2114,7 +2114,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         //
         // priority order:invisible 0 → **拖曳中 0**(本次)→ canDrag=false(sort active / 這一列不能搬 BL-316)0.45 → idle 1。
         ...(paintRef.current = {
-          opacity: !visible || ctx.isDragging ? 0 : canDrag ? 1 : 'var(--opacity-disabled)',
+          opacity: ctx.isDragging || !visible ? 0 : canDrag ? 1 : 'var(--opacity-disabled)',
           pointerEvents: visible ? 'auto' : 'none',
         }),
       }}
@@ -5784,7 +5784,7 @@ function DataTableInner<TData extends RowData>(
                 // 多則錯誤 = DS 清單既有值:圓點在外、左縮排 20、項目之間 4,換行接在文字底下(不回到圓點底下)。
                 // 出處 ../AgentPanel/agent-panel.spec.md「代理回覆的內文」清單列 + ../../stories-helpers/examples/tutorial-page.tsx `TutorialList`
                 // (圓點清單、左縮排 20、間距 4);Field 的 FieldError 一個欄位只畫一行,沒有更近的多則清單。0.1.0-beta.160 前圓點放在文字裡面。
-                <ul className="list-disc ps-5 space-y-1">
+                <ul className="list-disc ps-5 [&>li+li]:mt-1">
                   {cellErrorMessages!.map((m, i) => <li key={i}>{m}</li>)}
                 </ul>
               )}

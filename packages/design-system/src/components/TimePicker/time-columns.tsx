@@ -89,8 +89,8 @@ function buildRange(max: number, step: number): number[] {
 
 /** 「此刻」的分 / 秒對齊步進;進位到 60 時退回最後一格(不跨小時),值才一定落在欄裡列出來的那一格 */
 export function alignTimeToStep(raw: number, step: number): number {
-  const rounded = Math.round(raw / step) * step
-  return rounded > 59 ? Math.floor(59 / step) * step : rounded
+  const aligned = Math.round(raw / step) * step
+  return aligned > 59 ? Math.floor(59 / step) * step : aligned
 }
 
 /** 現在的時刻,對齊步進;沒有秒欄時秒 = 0(TimePicker 與 DatePicker showTime 的「此刻」同一支) */

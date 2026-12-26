@@ -219,7 +219,7 @@ const CLICKABLE_DAY = 'button:not(:disabled):not([aria-disabled="true"])'
 // 格陣自己的判斷(`grid.contains(cell)`):整張 DateGrid 若被放進別的表格的格子裡,`closest('td,th')` 會找到外面那一格,
 // 那仍是本格陣的縫,不是「離開」。
 function isGapOrCorner(node: EventTarget | null, grid: Element | null): boolean {
-  if (!(node instanceof Element) || !grid || !grid.contains(node)) return false
+  if (!(node instanceof Element) || !grid?.contains(node)) return false
   const cell = node.closest('td,th')
   if (!cell || !grid.contains(cell)) return true // (a) 縫
   if (cell.tagName !== 'TD') return false // 星期列

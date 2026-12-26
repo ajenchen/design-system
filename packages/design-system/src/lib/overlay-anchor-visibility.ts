@@ -222,7 +222,7 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     // 蓋回可見只限 DS 判的就是 Radix 定位用的那一個(檔頭「蓋回可見的前提」);Radix 的錨點量不到時讓它藏著,不畫在 (0, sideOffset)
     const lost = reference !== null && radixAnchorLost(radixAnchorSize(wrapper), reference)
     node.toggleAttribute(HIDDEN, hidden)
-    node.toggleAttribute(SHOWN, !hidden && !lost && wrapper?.style.visibility === "hidden")
+    node.toggleAttribute(SHOWN, !(hidden || lost) && wrapper?.style.visibility === "hidden")
   }
   // 掛原生的 capture:要在選單項目自己的 Enter 之前擋下
   const onKeyDown = (event: KeyboardEvent) => guardKeys?.(event, node, anchorOf(registry)?.element)

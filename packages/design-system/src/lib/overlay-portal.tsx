@@ -64,7 +64,7 @@ NextPass.displayName = "OverlayPortalNextPass"
 const mapChildren = (children: React.ReactNode, wrap: (child: React.ReactNode) => React.ReactNode) =>
   React.isValidElement(children) ? wrap(children) : React.Children.map(children, wrap)
 type PortalProps = { children?: React.ReactNode; container?: Element | DocumentFragment | null }
-const onNextPass = (child: React.ReactNode, { container }: PortalProps) => (React.isValidElement(child) && !container ? <NextPass>{child}</NextPass> : child)
+const onNextPass = (child: React.ReactNode, { container }: PortalProps) => (container || !React.isValidElement(child) ? child : <NextPass>{child}</NextPass>)
 
 function CopyAwarePortal<P extends PortalProps>({ Portal, covered, portalProps }: { Portal: React.ComponentType<P>; covered: boolean; portalProps: P }) {
   const [drawn, setDrawn] = React.useState(0)
