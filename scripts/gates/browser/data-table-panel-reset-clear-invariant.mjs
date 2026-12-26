@@ -542,7 +542,7 @@ const MUTANTS = [
     id: 'width-default-is-floor',
     what: '不傳 width 時把下限當寬寫上去(預設寬變了 = 畫面變了)',
     file: WIDTH_LIB,
-    expectRed: ['sort-w-default', 'filter-w-default', 'filter-w-nested-default', 'vis-w-default'],
+    expectRed: ['sort-w-default', 'filter-w-default', 'filter-w-nested-default', 'vis-w-default', 'filter-cells-range-fits'],
     apply: (src) => replaceOnce(src, /\n {2}return style\n/, '\n  if (width == null) style.width = base\n  return style\n'),
   },
   {
@@ -867,7 +867,7 @@ const EVERY_OP = EVERY_OP_COLS.flatMap(({ accessorKey, meta }) => OPERATOR_REGIS
 const RANGE = [{ kind: 'cond', id: 'r1', field: 'date', op: 'is_between', value: ['2020-02-02', '2020-02-02'] }, { kind: 'cond', id: 'r2', field: 'multiSelect', op: 'has_any_of', value: [] }]
 const NAME_LIKE = { kind: 'cond', id: 'r3', field: 'string', op: 'contains', value: '客訴' }
 const EN_COLS = EVERY_OP_COLS.map((c) => (c.accessorKey === 'date' ? { ...c, header: 'Due date' } : c))
-const EN_CONJUNCTION = { where: 'Where', and: 'And', or: 'Or' }
+const EN_CONJUNCTION = { where: 'Where', and: 'And', or: 'Or', operatorLabels: { is_between: 'is between' } }
 // (9) 篩選求值:回傳命中的列名
 window.__matched = (tree, rows, meta) => { const columns = meta && [{ id: 'v', meta }]; return rows.filter((row) => evaluateTree(tree, row, columns)).map((row) => row.row) }
 window.__everyOp = EVERY_OP.map((c) => c.id)
@@ -1684,8 +1684,8 @@ async function runChecks(page) {
       await page.evaluate((d) => document.documentElement.setAttribute('data-density', d), density)
       for (const [name, words] of [['filter-range', ['且', '含其中之一']], ['filter-range-nested', ['且', '含其中之一']], ['filter-range-en', ['And']], ['filter-range-nested-en', ['And']]]) {
         const rows = await cellsOf(name)
-        // 寬鬆密度的英文平鋪只剩 107,「Due date」差 3px(規格寫明欄位先讓)
-        const want = ['2020/02/02', ...words, ...(density === 'md' && name.endsWith('-en') ? ['Due date'] : [])]
+        // 寬鬆密度的英文平鋪,條件只剩 117,「is between」差 4px(規格寫明條件最少 116)
+        const want = ['2020/02/02', ...words, ...(name.endsWith('-en') ? ['Due date', ...(density === 'md' ? ['is between'] : [])] : [])]
         const seen = rows.flatMap((r) => r.texts).filter((x) => want.includes(x.text))
         if (want.some((t) => !seen.some((x) => x.text === t))) throw new InstrumentError(`寬度場景 ${name}(${density}):要量到 ${want.join('、')},實得 ${JSON.stringify(rows.map((r) => r.texts))}`)
         for (const x of seen) if (x.needs > x.has) cut.push({ name, density, ...x, cells: rows[0].cells })
@@ -1694,7 +1694,7 @@ async function runChecks(page) {
   } finally {
     await page.evaluate(() => document.documentElement.removeAttribute('data-density'))
   }
-  check('filter-cells-range-fits', 'contract', '面板預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」):日期「介於」的兩個日期、「含其中之一」、「且 / 或」、標準密度的「Due date」都沒被截', cut.length === 0, cut.slice(0, 4))
+  check('filter-cells-range-fits', 'contract', '面板預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」):日期「介於」的兩個日期、「含其中之一」、「且 / 或」、「Due date」、標準密度的「is between」都沒被截', cut.length === 0, cut.slice(0, 4))
   const uneven = []
   for (const sc of ['filter-w-every-op', 'filter-w-every-op-nested', 'filter-range-wide-where']) {
     const rows = await cellsOf(sc)

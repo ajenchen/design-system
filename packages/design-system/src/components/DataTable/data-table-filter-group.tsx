@@ -77,20 +77,20 @@ export const weekStartsOnOf = (col: FilterColumn | undefined): WeekStartsOn | un
  * 整個面板只有兩種排法,由 `filterRowLayout` 一處決定,每一列都用同一種 → 上下對齊。
  *
  * 平常:「且 / 或」80、欄位 160、條件 120,值拿剩下的。
- * 有任何一條的值是兩個日期(「介於」):平常那種寬放不下兩個日期,整個面板換成下面這一種 —— 「且 / 或」縮到剛好,值先拿夠,欄位再拿到 110,條件拿到 120,還有剩的都給欄位;連 110 都不夠時欄位先讓。六個數:
- *   值   = 兩端各 82(2020–2030 最寬的一天)+ 箭頭、月曆圖示、內距與框 98
- *   條件 = 多選的預設條件「含其中之一」70 + 左右內距、箭頭與框 50;最窄 = 英文「is none of」66 + 50(中文四個字 56 也放得下)
+ * 有任何一條的值是兩個日期(「介於」):平常那種寬放不下兩個日期,整個面板換成下面這一種 —— 「且 / 或」縮到剛好,值先拿夠,欄位再拿到 110,條件拿到 121,還有剩的都給欄位;連 110 都不夠時欄位先讓。六個數:
+ *   值   = 兩端各 82(2020–2030 最寬的一天)+ 箭頭、月曆圖示、內距與框 94
+ *   條件 = 英文「is between」71 + 左右內距、箭頭與框 50(多選的預設條件「含其中之一」70 也放得下);最窄 = 英文「is none of」66 + 50(中文四個字 56 也放得下)
  *   欄位 = 最寬 160;先拿到的 110 = 英文「Due date」60 + 50;最窄 = 四個中文字 56 + 50
- * 中文:面板 640 → 120 / 120 / 262(寬鬆密度 116 / 120 / 262),巢狀 760 → 152 / 120 / 262,最窄 560 與手機寬 → 106 / 116 / 200。
- * 英文「And」比「且」寬 13:640 → 110 / 117 / 262(寬鬆密度 107 / 116 / 262)。
+ * 中文:面板 640 → 123 / 121 / 258(寬鬆密度 119 / 121 / 258),巢狀 760 → 155 / 121 / 258,最窄 560 與手機寬 → 106 / 116 / 200。
+ * 英文「And」比「且」寬 13:640 → 110 / 121 / 258(寬鬆密度 110 / 117 / 258)。
  * 寫成 rem:使用者把瀏覽器字級調大時跟著變寬。
  */
 const FIELD_MAX = '10rem' // 160
 const FIELD_FIT = '6.875rem' // 110
 const FIELD_MIN = '6.625rem' // 106
-const OPERATOR_MAX = '7.5rem' // 120
+const OPERATOR_MAX = '7.5625rem' // 121
 const OPERATOR_MIN = '7.25rem' // 116
-const VALUE_FIT = '16.375rem' // 262
+const VALUE_FIT = '16.125rem' // 258
 // 相鄰兩格共用一道框線(FieldControlGroup 往左疊 1px):三格的寬加起來比整排多 2px,第二格的軌道比畫出來的窄 1px
 const FIELD_TRACK = `clamp(${FIELD_MIN}, max(100% - ${OPERATOR_MAX} - ${VALUE_FIT} + 2px, min(${FIELD_FIT}, 100% - ${OPERATOR_MIN} - ${VALUE_FIT} + 2px)), ${FIELD_MAX})`
 const OPERATOR_TRACK = `calc(clamp(${OPERATOR_MIN}, 100% - ${FIELD_FIT} - ${VALUE_FIT} + 2px, ${OPERATOR_MAX}) - 1px)`
@@ -105,7 +105,7 @@ interface FilterRowLayout {
 const PLAIN_LAYOUT: FilterRowLayout = {
   conjunction: { width: '5rem', alignContent: 'center' },
   fit: false,
-  tracks: `${FIELD_MAX} calc(${OPERATOR_MAX} - 1px) minmax(0, 1fr)`,
+  tracks: `${FIELD_MAX} calc(7.5rem - 1px) minmax(0, 1fr)`,
   tracksNoValue: `${FIELD_MAX} minmax(0, 1fr)`,
 }
 const RANGE_LAYOUT: FilterRowLayout = {
