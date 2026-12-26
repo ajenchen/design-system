@@ -27,7 +27,7 @@
  *        (D)拖列、拖欄到邊緣時自動捲動的範圍與速度(data-table.spec.md「Row drag」);
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab);
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
- *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素、外面排的間距不變(表格自己寫的外距照樣跟外層的合併)、空著時照樣被格線拉滿、撐滿高度時外框壓矮再放高會長回來;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
+ *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素、外面排的間距不變(表格自己寫的外距照樣跟外層的合併、自己寫的高照樣有效)、空著時照樣被格線拉滿、撐滿高度時外框壓矮再放高會長回來;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
  *        編輯結束才換,焦點不掉到頁面;執行中打開分頁照產品給的每頁筆數與起始頁,使用者選過的留著(BL-1364);換完焦點跟著同一筆資料,那一筆不在這一頁就停在表格(BL-1347);在分頁列上的留在同一顆(BL-1358)。
  *        (B)橫捲之後進編輯:釘選欄的格不動、中間欄被蓋住的格整格讓出來(data-table.spec.md「捲軸」)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
@@ -262,11 +262,16 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /'min-w-0 min-h-0'/, "'grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] min-w-0 min-h-0'"),
   },
   {
+    id: 'pagination-frame-stretch-beats-product',
+    what: '撐滿那一段不放在 @layer base:產品在表格上寫的固定高被蓋掉(BL-1370)',
+    expectRed: ['W-paged-own-height'],
+    css: (style) => replaceOnce(style, /@layer base \{\s*(\[data-dt-solo\] > \* \{[^}]*\})\s*\}/, '$1'),
+  },
+  {
     id: 'pagination-frame-does-not-stretch',
     what: '分頁列不在時表格不撐滿外面那一層:空著的表不再被格線拉滿',
-    file: 'components/DataTable/data-table.tsx',
     expectRed: ['W-paged-spacing'],
-    apply: (src) => replaceOnce(src, /'min-w-0 min-h-0'/, "'min-w-0 min-h-0 [&>*]:h-auto!'"),
+    css: (style) => replaceOnce(style, /@layer base \{\s*\[data-dt-solo\] > \* \{[^}]*\}\s*\}/, ''),
   },
   {
     id: 'pagination-frame-measured-as-slot',
@@ -608,12 +613,12 @@ const DraftTable = () => {
     onCellCommit={(...args) => { window.__drafts.push(args.at(-1)) }} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
 }
 // 有分頁的表放在用 margin 排間距的容器、固定高的格線裡(BL-1347)
-// 突變用的樣式要先編得到: [&>*]:h-auto! grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]
+// 突變用的樣式要先編得到: grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]
 const PagedSpots = () => {
   const [state, set] = React.useState({ n: 0, loading: false })
   window.__paged = set
   const table = <DataTable columns={DRAFT_COLS} data={FAR_ROWS.slice(0, state.n)} loading={state.loading} pagination maxHeight="none" getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
-  return <><div data-spot="spaced" className="space-y-4">{table}<p>下一段</p></div><div data-spot="own-margin" className="space-y-4">{React.cloneElement(table, { className: 'mb-6' })}<p>下一段</p></div><div data-spot="stretched" style={{ display: 'grid', height: 400 }}>{table}</div><div data-spot="filled" style={{ height: 420 }}><p>上一段</p>{React.cloneElement(table, { maxHeight: '100%' })}</div></>
+  return <><div data-spot="spaced" className="space-y-4">{table}<p>下一段</p></div><div data-spot="own-margin" className="space-y-4">{React.cloneElement(table, { className: 'mb-6' })}<p>下一段</p></div><div data-spot="own-height">{React.cloneElement(table, { className: 'h-80' })}</div><div data-spot="stretched" style={{ display: 'grid', height: 400 }}>{table}</div><div data-spot="filled" style={{ height: 420 }}><p>上一段</p>{React.cloneElement(table, { maxHeight: '100%' })}</div></>
 }
 const MEMO_ROWS = INVOICES.map((row) => ({ ...row, memo: '月結' }))
 
@@ -1176,10 +1181,11 @@ async function runChecks(page, label) {
         const box = (s) => document.querySelector(`[data-sheet="paged-spots"] ${s}`)?.getBoundingClientRect()
         const end = box('[data-spot="spaced"] [data-layout-region="control-row"]') ?? box('[data-spot="spaced"] [data-data-table-outer]')
         const own = box('[data-spot="own-margin"] [data-data-table-outer]')
-        return { 自己有外距: Math.round(box('[data-spot="own-margin"] > p').top - own.bottom), 間距: Math.round(box('[data-spot="spaced"] > p').top - end.bottom), 高: Math.round(box('[data-spot="stretched"] [data-data-table-outer]').height) }
+        return { 自己有高: Math.round(box('[data-spot="own-height"] [data-data-table-outer]').height), 自己有外距: Math.round(box('[data-spot="own-margin"] > p').top - own.bottom), 間距: Math.round(box('[data-spot="spaced"] > p').top - end.bottom), 高: Math.round(box('[data-spot="stretched"] [data-data-table-outer]').height) }
       })
     }
     check('W-paged-own-margin', 'contract', '有分頁的表自己寫了下外距(mb-6)、外層也用外距排:沒資料、載入中時取大的那個(24),不相加', spots.沒資料.自己有外距 === 24 && spots.載入中.自己有外距 === 24, spots)
+    check('W-paged-own-height', 'contract', '有分頁的表自己寫了固定高(h-80):沒資料、載入中、有資料都是 320', Object.values(spots).every((s) => s.自己有高 === 320), spots)
     check('W-paged-spacing', 'contract', '有分頁的表:沒資料、載入中、有資料,跟下一段的間距都是 16;沒資料、載入中時照樣填滿固定高的格線',
       Object.values(spots).every((s) => s.間距 === 16) && spots.沒資料.高 === 400 && spots.載入中.高 === 400, spots)
     await page.evaluate(() => window.__paged({ n: 0, loading: false })); await d.settle()
@@ -1317,12 +1323,12 @@ async function runChecks(page, label) {
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1280, height: 960 }
 
-async function runVariant(page, label, mutate) {
+async function runVariant(page, label, mutate, style = STYLE) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'data-table-click-outside-harness.tsx', mutate })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]')
   try {
-    await page.addStyleTag({ content: STYLE })
+    await page.addStyleTag({ content: style })
     const result = await runChecks(page, label)
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return result
@@ -1387,7 +1393,7 @@ try {
       run: async (m, { page }) => {
         if (!m) return runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)
         try {
-          return await runVariant(page, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply))
+          return await runVariant(page, `突變 ${m.id}:${m.what}`, m.css ? null : mutantFor(SOURCE_ROOT, m.file, m.apply), m.css?.(STYLE))
         } catch (error) {
           if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
           throw error
