@@ -555,8 +555,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     const [reflowing, setReflowing] = React.useState(false)
     React.useLayoutEffect(() => {
       if (typeof ResizeObserver === 'undefined') return
-      let ro: ResizeObserver | null = null
-      let retry: ResizeObserver | null = null
+      let ro: ResizeObserver | null = null, retry: ResizeObserver | null = null
       let reflowTimer = 0
       let first = true
       const attach = () => {
