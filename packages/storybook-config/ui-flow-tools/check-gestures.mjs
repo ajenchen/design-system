@@ -1077,7 +1077,14 @@ try {
     await page.keyboard.press('+')
     await box()
     await hint.waitFor()
-    assert.ok(await pin.evaluate((el) => el.getAttribute('aria-describedby')), '縮放後讀屏讀不到備註提示')
+    // 讀屏念名稱與描述，有一個含備註全文就念得到。名稱已經含全文時，提示不再掛成描述（tooltip.spec.md「A11y 預設」）
+    const session = await page.context().newCDPSession(page)
+    const { root } = await session.send('DOM.getDocument')
+    const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector: '.uf-pin:focus' })
+    const { nodes } = await session.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false })
+    const said = [nodes[0].name, nodes[0].description].map((part) => part?.value ?? '')
+    const note = (await hint.innerText()).trim()
+    assert.ok(note && said.some((part) => part.includes(note)), '縮放後讀屏讀不到備註全文「' + note + '」，只讀到 ' + JSON.stringify(said))
   })
   for (const key of ['Control', 'Meta']) {
     await test(key + ' + 滾輪以指標放大', async ({ page, box }) => {
