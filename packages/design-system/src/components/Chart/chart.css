@@ -6,8 +6,10 @@
   & .recharts-reference-line [stroke="#ccc"] {
     stroke: var(--divider);
   }
-  & .recharts-cartesian-axis-tick text {
-    fill: var(--fg-muted);
+  /* 座標軸與半徑刻度的字:Recharts 3 把顏色寫在 <text> 的 style 上,規則寫在 <text> 會輸;<tspan> 沒有自己的顏色,寫在它上面就蓋得過。 */
+  & .recharts-cartesian-axis-tick-value[fill="#666"] > tspan,
+  & .recharts-polar-radius-axis-tick-value[fill="#ccc"] > tspan {
+    fill: var(--fg-secondary);
   }
   & .recharts-dot[stroke="#fff"],
   & .recharts-sector[stroke="#fff"] {

@@ -111,7 +111,7 @@ const config = {
 | Tooltip 類別文字 | `text-fg-secondary` |
 | Legend 文字 | `text-fg-secondary` |
 | Cartesian grid line | `stroke-divider` |
-| Axis tick | `text-fg-muted`（填 `fill-fg-muted`） |
+| Axis tick（含雷達、放射圖的半徑刻度） | `text-fg-secondary`（填 `fill-fg-secondary`;產品在 `tick` 傳了 `fill`、或給軸 `stroke`,就照產品的） |
 | Dot fill | 依 series color |
 | 面積圖填色 / 外框線 | `fillOpacity` 0.3 / `strokeWidth` 2(user 2026-10-21 09:25 回覆:甲案符合設計規格就用甲;展示與設計規格兩層共用 `_chart-style.ts`) |
 | 滑過指示帶(長條圖) | `fill-neutral-hover`(見下節) |

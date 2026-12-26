@@ -212,7 +212,7 @@ export const ColorMatrix: Story = {
               <tr><Td>Tooltip 類別</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>類別名稱(Desktop / Mobile...)</Td></tr>
               <tr><Td>Legend 文字</Td><Td><TokenCell token="--fg-secondary" display="text-fg-secondary" /></Td><Td>與 Tooltip 類別同</Td></tr>
               <tr><Td>Grid line</Td><Td><TokenCell token="--divider" display="stroke-divider" /></Td><Td>Cartesian 網格線(比 border 更淡,不搶視覺)</Td></tr>
-              <tr><Td>Axis tick</Td><Td><TokenCell token="--fg-muted" display="fill-fg-muted" /></Td><Td>軸刻度標籤色</Td></tr>
+              <tr><Td>Axis tick</Td><Td><TokenCell token="--fg-secondary" display="fill-fg-secondary" /></Td><Td>軸刻度標籤色</Td></tr>
               <tr><Td>滑過指示(長條圖的帶)</Td><Td><TokenCell token="--neutral-hover" display="fill-neutral-hover" /></Td><Td>與資料表格列的滑過同色</Td></tr>
               <tr><Td>滑過指示(折線等的線)</Td><Td><TokenCell token="--border" display="stroke-border" /></Td><Td>比網格線高一階,看得出是滑過指示、不是網格</Td></tr>
             </tbody>

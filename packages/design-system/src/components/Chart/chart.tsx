@@ -21,7 +21,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
  * Tooltip: bg-surface-raised / border-border / shadow-[var(--elevation-200)] / rounded-md(+ 記號 lifted-item:不是浮層外殼,radius.spec.md「四檔」的「其餘」)
  * Legend text: text-fg-secondary / text-caption
  * Grid: 「stroke-divider」
- * Axis tick: text-fg-muted / text-caption
+ * Axis tick: text-fg-secondary / text-caption
  * 滑過指示(Recharts tooltip cursor):長條圖的帶 「fill-neutral-hover」 / 折線等的直線 「stroke-border」
  */
 
