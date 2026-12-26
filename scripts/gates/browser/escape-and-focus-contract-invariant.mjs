@@ -1867,7 +1867,7 @@ const MUTANTS = [
     what: '沒有控件認領而重派的那一下照樣傳到控件(2026-12-24 前:按一次 Esc,consumer 自己的鍵盤處理被叫兩次)',
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-unchained'],
-    apply: (src) => replaceOnce(src, /\n    if \(unclaimedRedispatch\.has\(event\)\) \{ event\.stopPropagation\(\); return \}\n/, '\n'),
+    apply: (src) => replaceOnce(src, /\n {4}if \(unclaimedRedispatch\.has\(event\)\) doc\.addEventListener\([^\n]*\n/, '\n'),
   },
   {
     id: 'datepicker-claims-for-consumer',
