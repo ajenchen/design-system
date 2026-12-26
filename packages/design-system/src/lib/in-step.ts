@@ -66,14 +66,19 @@ function later(el: Element) {
 /** 用法同 ResizeObserver;`again` = 不是大小變的(增減、改字、換間距)也要做 */
 export type Sizes = Pick<ResizeObserver, 'observe' | 'disconnect'> & { again: () => void }
 
+/** 沒有 `ResizeObserver` 的環境(產品的單元測試):那裡沒有版面,不看 */
+const unwatched: Sizes = { observe() {}, disconnect() {}, again() {} }
+
 /** @internal 一頁只會有一排的(檢視器縮圖列):自己看、自己重畫,不必帶著整頁一起走的那一套 */
 export function ownSizes(run: Run): Sizes {
+  if (typeof ResizeObserver === 'undefined') return unwatched
   const again = () => queueMicrotask(() => flushSync(() => inStep([run()])))
   return Object.assign(new ResizeObserver(again), { again })
 }
 
 /** @internal 整頁共用一個:一輪通知裡有事的一起做、只重畫一次 */
 export function sharedSizes(run: Run): Sizes {
+  if (typeof ResizeObserver === 'undefined') return unwatched
   observer ??= new ResizeObserver((entries) => {
     for (const { target } of entries) told.get(target)?.forEach((again) => again())
   })

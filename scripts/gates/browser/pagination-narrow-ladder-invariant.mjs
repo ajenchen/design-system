@@ -898,6 +898,9 @@ const PARTS = {
   表格: () => <DS.DataTable data={[{ id: '1', a: '採購單' }]} columns={[{ accessorKey: 'a', header: '單據' }]} getRowId={(row) => row.id} />,
   批次操作列: () => <DS.BulkActionBar selection={['1', '2']} onClearSelection={idle} actions={<><DS.Button>核准</DS.Button><DS.Button>退回</DS.Button></>} />,
   代理標誌: () => <DS.AgentLogo />,
+  捲動的頁籤: () => <DS.Tabs defaultValue="a"><DS.TabsList overflow="scroll"><DS.TabsTrigger value="a">明細</DS.TabsTrigger><DS.TabsTrigger value="b">紀錄</DS.TabsTrigger></DS.TabsList></DS.Tabs>,
+  捲動的標籤列: () => <DS.ChipGroup type="multiple" layout="scroll" value={['a']} onValueChange={idle}><DS.Chip value="a">進行中</DS.Chip><DS.Chip value="b">待簽核</DS.Chip></DS.ChipGroup>,
+  檔案檢視: () => <div><DS.FileViewer files={[{ id: 'a', url: 'data:,', name: '合約.pdf', mimeType: 'application/pdf', size: 1 }, { id: 'b', url: 'data:,', name: '附件.pdf', mimeType: 'application/pdf', size: 1 }]} defaultOpen showFilmstrip /></div>,
 }
 class Boundary extends React.Component { state = { error: null }; static getDerivedStateFromError(error) { return { error } } render() { return this.state.error ? null : this.props.children } componentDidCatch(error) { this.props.onError(error) } }
 window.__mountAll = () => Object.entries(PARTS).map(([name, Part]) => {
@@ -928,11 +931,13 @@ async function measureBare(page, mutate) {
 }
 const GUARD = / \|\| typeof ResizeObserver === 'undefined'/
 const BARE = [
-  ['截斷提示照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function observeShared[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['輸入框', '欄位裡的輸入框', '下拉', '日期', '時間', '人員', '標籤', '提醒', '選單']],
+  ['截斷提示照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function observeShared[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['輸入框', '欄位裡的輸入框', '下拉', '日期', '時間', '人員', '標籤', '提醒', '選單', '捲動的標籤列']],
   ['就地編輯照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function watchTruncateInside[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['就地編輯']],
   ['工具列照樣看尺寸(修前)', 'hooks/use-overflow-items.ts', (src) => replaceOnce(src, GUARD, ''), ['批次操作列']],
   ['分頁照樣看尺寸(修前)', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, GUARD, ''), ['分頁']],
   ['表格的底照樣看尺寸(修前)', 'components/DataTable/lib/use-table-underlay.ts', (src) => replaceOnce(src, GUARD, ''), ['表格']],
+  ['頁籤與標籤列照樣看尺寸(修前)', 'lib/in-step.ts', (src) => replaceOnce(src, /(function sharedSizes[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['捲動的頁籤', '捲動的標籤列']],
+  ['縮圖列照樣看尺寸(修前)', 'lib/in-step.ts', (src) => replaceOnce(src, /(function ownSizes[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['檔案檢視']],
   ['標誌照樣問動畫偏好(修前)', 'components/AgentPanel/agent-panel-logo.tsx', (src) => replaceOnce(src, / {4}if \(typeof window\.matchMedia[^\n]*\n/, ''), ['代理標誌']],
 ]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
@@ -1087,7 +1092,7 @@ try {
   const lateNarrow = await measureLateNarrow(page)
   record('P20', '收起來的東西,畫好之後字型檔才到、字變窄了:放得下就放回來(與一開始就用這個字的那份相同)', lateNarrow.bad.length === 0, lateNarrow.bad.join(' / ') || Object.entries(lateNarrow.widths).map(([name, width]) => `${name} @${width}`).join('、'))
   const bareBad = await measureBare(page)
-  record('P21', '沒有尺寸通知的環境(產品的單元測試):元件掛得上,不丟錯', bareBad.length === 0, bareBad.join(' / ') || '輸入類、標籤、提醒、選單、分頁、表格、操作列')
+  record('P21', '沒有尺寸通知的環境(產品的單元測試):元件掛得上,不丟錯', bareBad.length === 0, bareBad.join(' / ') || '輸入類、標籤、提醒、選單、分頁、表格、操作列、頁籤、檔案檢視')
   if (SELFTEST) {
     const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
     for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
