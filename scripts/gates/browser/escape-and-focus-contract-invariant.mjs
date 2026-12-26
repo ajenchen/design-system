@@ -191,7 +191,8 @@
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
- *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、日期、日期區間、數字的唯讀,時間的編輯,表格可排序的表頭,智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
+ *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、日期、日期區間、數字的唯讀,時間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
+ *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
  *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
  *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
@@ -1324,6 +1325,34 @@ const MUTANTS = [
     file: 'hooks/use-truncated.ts',
     expectRed: ['T-truncated-field', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /isTruncated: focused && isTruncated/, 'isTruncated: false'),
+  },
+  {
+    id: 'truncated-cell-no-tip',
+    what: '就地編輯的格子被截、鍵盤停在格子上不出全文(BL-1366 修前)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['T-truncated-cell'],
+    apply: (src) => replaceOnce(src, /stops="\[data-cell-id\],/, 'stops="'),
+  },
+  {
+    id: 'truncated-header-no-tip',
+    what: '可排序表頭被截、鍵盤停在排序區上不出全文(BL-1353 修前)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /,\[role=columnheader\]>\[role=button\]"/, '"'),
+  },
+  {
+    id: 'truncated-cell-nested-stop',
+    what: '格子的提示連裡面另一個停點(標籤)的字也出,同一句出兩次',
+    file: 'patterns/element-anatomy/focused-text-tip.tsx',
+    expectRed: ['T-truncated-cell'],
+    apply: (src) => replaceOnce(src, / && text\.closest\('\[tabindex\],a,button'\) === stop/, ''),
+  },
+  {
+    id: 'truncated-cell-scrolled-lost',
+    what: '焦點到了當下就開:把格子捲進畫面的那一下捲動又把提示關掉',
+    file: 'patterns/element-anatomy/focused-text-tip.tsx',
+    expectRed: ['T-truncated-cell'],
+    apply: (src) => replaceOnce(src, /raf = requestAnimationFrame\(\(\) =>\n/, 'raf = ((run) => { run(); return 0 })(() =>\n'),
   },
   {
     id: 'truncated-time-no-tip',
@@ -3317,8 +3346,25 @@ function TruncatedStopsScene() {
       {box('number', <NumberInput mode="readonly" aria-label="金額" value={123456789012} />, 70)}
       {box('time', <TimePicker aria-label="開始" showSeconds value="14:30:25" onChange={() => {}} />, 70)}
       {box('header', <DataTable maxHeight="none" columns={[{ accessorKey: 'name', header: LONG_LINK, meta: { type: 'string', width: 110 } }]} data={[]} getRowId={(row) => row.id} />, 112)}
+      {box('squeezed', <DataTable maxHeight="none" columns={[{ accessorKey: 'name', header: '預計交貨日', meta: { type: 'string', width: 110 } }]} data={[]} getRowId={(row) => row.id} />, 112)}
       {box('agent', <AgentPanelHeader title={LONG_LINK} conversations={[]} onNewConversation={() => {}} onClose={() => {}} />, 240)}
       {box('fits', <Select mode="readonly" aria-label="狀態" value="a" options={[{ value: 'a', label: '完成' }]} />)}
+      <button data-host-after>後</button>
+    </div>
+  )
+}
+// 就地編輯的表格:停點是格子自己,字由格裡的元件畫(BL-1366);寬 240 → 後面幾欄要捲進來才看得到
+const CELL_COLS = [
+  { accessorKey: 'name', header: '品項', meta: { type: 'string', width: 110, editable: true } }, { accessorKey: 'step', header: '階段', meta: { type: 'select', width: 110, editable: true, options: [{ value: 'a', label: LONG_LINK }, { value: 'b', label: '完成' }] } },
+  { accessorKey: 'total', header: '金額', meta: { type: 'number', width: 110, editable: true } }, { accessorKey: 'owner', header: '負責人', meta: { type: 'person', width: 110, editable: true, people: [LONG_PERSON] } },
+  { accessorKey: 'tags', header: '標籤', meta: { type: 'multiSelect', width: 110, editable: true, options: [{ value: 'a', label: LONG_LINK }] } },
+]
+const CELL_ROWS = [{ id: 'r1', name: LONG_LINK, step: 'a', total: 123456789012345, owner: LONG_PERSON, tags: ['a'] }, { id: 'r2', name: '螺絲', step: 'b', total: 12, owner: null, tags: [] }]
+function TruncatedCellsScene() {
+  return (
+    <div>
+      <button data-host-before>前</button>
+      <div style={{ width: 240 }}><DataTable inlineEdit maxHeight="none" columns={CELL_COLS} data={CELL_ROWS} getRowId={(row) => row.id} onCellCommit={() => {}} /></div>
       <button data-host-after>後</button>
     </div>
   )
@@ -4988,6 +5034,7 @@ const SCENES = {
   truncatedLink: () => <TruncatedLinkScene />,
   truncatedHost: () => <TruncatedHostScene />,
   truncatedStops: () => <TruncatedStopsScene />,
+  truncatedCells: () => <TruncatedCellsScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
   ...Object.fromEntries(['dialog', 'sheet', 'popover'].flatMap((kind) => ['auto', 'effect'].map((how) => ['selfFocus-' + kind + '-' + how, () => <SelfFocusScene kind={kind} how={how} />]))),
   popoverNamedByHeading: () => <PopoverOpensDialogScene heading />,
@@ -6538,6 +6585,8 @@ async function runChecks(page, only, claim = () => true) {
   // ── T-truncated-stops ──(每一欄第一個有字被截的停點;said = 說明指到的字,跟畫面上的提示同一句就是念兩次)
   await scene('truncatedStops'); await d.focus('[data-host-before]')
   const stops = {}
+  // 這一格表頭平常放得下,鍵盤停上去、⌄ 出現才被擠窄(BL-1366)
+  const squeezedBefore = await page.evaluate(() => { const text = document.querySelector('[data-host="squeezed"] [role="columnheader"] .truncate'); return text.scrollWidth > text.clientWidth })
   for (let i = 0; i < 24; i++) {
     await d.press('Tab')
     const stop = await page.evaluate(() => {
@@ -6547,10 +6596,35 @@ async function runChecks(page, only, claim = () => true) {
     if (stop.end) break
     if (stop.at && (stop.clipped || stop.at === 'fits')) stops[stop.at] ??= stop
   }
-  needs(Object.keys(stops).join() === 'select,date,range,number,time,header,agent,fits' && !stops.fits.clipped, 'truncatedStops:沒有依序停到八個欄位,或字的長短不是預期的', stops)
+  needs(Object.keys(stops).join() === 'select,date,range,number,time,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到九個欄位,或字的長短不是預期的', { squeezedBefore, stops })
   const { fits: fitsStop, range: rangeStop, ...cutStops } = stops
   check('T-truncated-stops', 'contract', '欄位或按鈕自己是停點、字放不下 → 鍵盤停上去只有一個提示、寫的是全文(日期區間 = 兩端),讀屏不再當說明念一次;放得下 → 不出(修前:只有滑過看得到)',
     Object.values(cutStops).every((s) => s.tips.length === 1 && s.tips[0] === s.clipped && !s.said) && rangeStop.tips.length === 1 && rangeStop.tips[0].startsWith(rangeStop.clipped) && rangeStop.tips[0].length > rangeStop.clipped.length && !rangeStop.said && !fitsStop.tips.length, stops)
+
+  // ── T-truncated-cell ──(clipped = 格裡被截、而且不在另一個停點(頭像、標籤)裡的字;hidden = 停上去之前沒有整格露出來,要捲)
+  await scene('truncatedCells'); await d.focus('[data-host-before]')
+  const cells = []
+  for (let i = 0; i < 40; i++) {
+    const before = await page.evaluate(() => { const right = document.querySelector('[data-host-before]').getBoundingClientRect().left + 240; return [...document.querySelectorAll('[data-cell-id]')].filter((c) => c.getBoundingClientRect().right > right + 1).map((c) => c.dataset.cellId) })
+    await d.press('Tab'); await d.settle()
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement
+      const part = [...el.querySelectorAll('.truncate')].find((node) => node.scrollWidth > node.clientWidth && node.closest('[tabindex]') === el), tips = [...document.querySelectorAll('[role="tooltip"]')]
+      return { end: el.hasAttribute('data-host-after'), cell: el.dataset.cellId ?? null, inCell: !!el.closest('[data-cell-id]'), clipped: part?.textContent ?? null, tips: tips.map((t) => t.textContent), said: tips.some((t) => (el.getAttribute('aria-describedby') ?? '').split(' ').includes(t.id)) }
+    })
+    if (stop.end) break
+    if (stop.inCell) cells.push({ ...stop, hidden: before.includes(stop.cell) })
+  }
+  const cellStops = cells.filter((s) => s.cell), cutCells = cellStops.filter((s) => s.clipped)
+  needs(cellStops.length === 10 && cutCells.map((s) => s.cell).join() === 'r1:name,r1:step,r1:total,r1:owner' && cutCells.some((s) => s.hidden) && cells.length > 10, 'truncatedCells:沒有依序停到十格,或被截的不是前四格,或沒有一格是捲進來的', cells)
+  await scene('truncatedStops'); await scene('truncatedCells'); await page.evaluate(() => { document.querySelector('[data-host-before]').focus() })
+  let escStop = null
+  for (let i = 0; i < 12 && !escStop; i++) { await d.press('Tab'); if (await page.evaluate(() => document.activeElement.dataset.cellId === 'r1:name')) escStop = true }
+  await d.settle(); const tipCount = () => page.evaluate(() => document.querySelectorAll('[role="tooltip"]').length)
+  const beforeEsc = await tipCount(); await d.press('Escape'); await d.settle()
+  const afterEsc = { tips: await tipCount(), on: await page.evaluate(() => document.activeElement.dataset.cellId ?? null) }
+  check('T-truncated-cell', 'contract', '就地編輯的格子、字放不下 → 鍵盤停上去只有一個提示、寫的是全文,捲進來的格也有,讀屏不多念;放得下 → 不出;Esc 收掉提示、焦點不動(修前:只有滑過看得到)',
+    cellStops.every((s) => s.tips.join('|') === (s.clipped ?? '') && !s.said) && beforeEsc === 1 && afterEsc.tips === 0 && afterEsc.on === 'r1:name', { cells, beforeEsc, afterEsc })
   })
 
   await part(async () => {

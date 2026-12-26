@@ -83,7 +83,8 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
   - 連結欄位、麵包屑、表格的網址格與標題格 → `<TruncatedText>` 的內部參數 `host`(DS 內部用):觸發點換成連結或按鈕,量的照舊是字。滑過連結的任何一處都出,跟滑過字相同。
   - 人員欄位(頭像 + 名字)→ `useFieldFocusTruncated`:鍵盤停在欄位上才由欄位出全名。滑過照舊由名字自己出、頭像出名片,兩個不一起開。
   - 表格這類在按鍵處理裡自己搬焦點的地方,第一次停上去也要出 → 按下導覽鍵的那一刻先量好。
-  - 唯讀的 Select、Combobox「不限」、DatePicker、NumberInput(焦點停在外框)、DataTable 可排序的表頭(焦點停在排序區)→ `host`。
+  - 唯讀的 Select、Combobox「不限」、DatePicker、NumberInput(焦點停在外框)→ `host`。
+  - 表格的可編輯格與可排序表頭:停點是格子、排序區自己 → 整張表一個 `FocusedTextTip`(BL-1366),停上去的下一格才量、才出;不一格掛一個,捲動不多花時間。表頭平常放得下、焦點到了才被 ⌄ 擠窄的也算。格裡自己是停點的(標籤、連結、頭像)由它自己出。試算表模式停的是整張表、格上只有游標,不出;進編輯看得到全文。
   - 日期區間的唯讀:一個停點、兩段字 → `useFieldFocusTruncated`,鍵盤停上去出兩端;滑過照舊各段自己出。
   - TimePicker 的編輯、AgentPanel 的標題鈕:觸發點同時打開浮層 → 觸發欄位包 `TooltipTrigger`、`useTruncated` 量裡面的字(同 DatePicker 的編輯);浮層開著時不出。
   - 人員欄位的唯讀不加:欄位自己不是停點,停的是頭像,名片上已有全名;再加會兩層一起開。

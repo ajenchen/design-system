@@ -59,6 +59,7 @@ import { nakedCellEditableDisplayHover, nakedCellViewBorderY, fieldDisplayTextCl
 import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigateValuedType } from './lib/navigate-valued'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
+import { FocusedTextTip } from '@/design-system/patterns/element-anatomy/focused-text-tip'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ItemAvatar, ItemContent, ItemIcon, ItemInlineActionButton, ItemPrefix, ItemSuffix, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import type { AvatarData } from '@/design-system/components/Avatar/avatar'
@@ -6052,8 +6053,6 @@ function DataTableInner<TData extends RowData>(
       >
         {/* 左區:label + sort indicator(整區點擊:沒排序的欄 → 只剩這一欄、升冪;已排序的欄 → 只翻這一欄的方向,其他欄不動;
             Shift+點擊沒排序的欄 → 加到多重排序最後,enableMultiSort 啟用時。取消只走 ⌄ 選單「取消排序」或排序面板) */}
-        {/* `host` = 提示的觸發點是整個排序區:鍵盤焦點停在它身上,不會經過裡面的字 */}
-        <TruncatedText className="min-w-0" host={(text) => (
         <div
           role={canSort ? 'button' : undefined}
           tabIndex={canSort ? 0 : undefined}
@@ -6093,7 +6092,9 @@ function DataTableInner<TData extends RowData>(
             canSort && 'rounded-md',
           )}
         >
-          {text}
+          <TruncatedText className="min-w-0">
+            {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+          </TruncatedText>
           {canSort && sortDir && (
             // 排序指示 = 箭頭 + (多重排序時)順位數字,一個單位、同進同出,佔原本單一箭頭的位置(label 之後、gap-2 = 8px);
             // 寬高由「箭頭 + 數字」決定(2026-11-03;user 2026-10-30 規格,data-table.spec.md「Multi-sort header」列)。
@@ -6117,9 +6118,6 @@ function DataTableInner<TData extends RowData>(
               (accname 1.2 §4.3.2 step 2A「not directly referenced by aria-labelledby or aria-describedby」)。 */}
           {priorityDescription && <span id={priorityDescriptionId} hidden>{priorityDescription}</span>}
         </div>
-        )}>
-          {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-        </TruncatedText>
         {/* 右區:⌄ menu(滑過整格 / 格裡有鍵盤焦點 / 選單開著才顯;**不顯示時不佔位**)
             **Layout canonical**(2026-05-06 v3 user explicit rule):不顯示時不佔位,label 取得整個 header width;顯示時 label 截斷讓位。
             2026-12-03 起整個 DS 的「滑過才出現的列尾後綴」同一條規則、同一份實作(BL-221):這裡改用 `ItemSuffix hoverReveal hoverGroup="column-header"`,
@@ -7587,6 +7585,9 @@ function DataTableInner<TData extends RowData>(
       {hasVOverflow && hScrollThickness > 0 && (
         <div ref={vStartBind} aria-hidden data-datatable-vscroll-start-hit="" className="absolute right-0 top-0 z-[5]" style={{ width: hScrollThickness, height: agHeaderH, willChange: 'transform' }} />
       )}
+      {/* 鍵盤停在可編輯的格、可排序的表頭上,字放不下就出全文(BL-1366)。表頭要等焦點到了、⌄ 出現讓字變窄之後才量,所以跟格子用同一個。
+          試算表模式停的是整張表、不是格,格上不出 */}
+      <FocusedTextTip within={tableRef} stops="[data-cell-id],[role=columnheader]>[role=button]" />
       {/* Slice D Step 1B(2026-05-10):Interaction Layer singleton(`governance/planning/datatable-spreadsheet-rfc.md`)。
           預設關(實驗中的功能,experimentalSpreadsheetOverlay【AI 推導 2026-11-16:讀行為推出來的理由,原文只寫了相容】)。Enable 後 hover/editor/selected/range 由 layer 統一畫,
           per Contract 8 「one geometry owner, two paint owners」。
