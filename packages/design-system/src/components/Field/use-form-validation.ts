@@ -58,6 +58,7 @@ import type { FieldValues, Path, PathValue, DefaultValues } from 'react-hook-for
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, type EscapeLayerScope } from '@/design-system/lib/overlay-escape'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
+import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
 
 export interface UseFormValidationOptions<T extends FieldValues> {
   /** 表單初始值(Update 場景 = 現有資料;dirty 比對基準) */
@@ -208,7 +209,7 @@ function focusFirstError(errorNames: string[], owner: string, scope: HTMLFormEle
   const el = els[0]
   if (el) {
     el.focus()
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.scrollIntoView({ block: 'center', behavior: smoothUnlessReduced() })
   }
 }
 

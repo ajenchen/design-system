@@ -8,10 +8,11 @@
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**被推之前整顆看得到、之後看不到** → 揭露;還整顆看得到 → 不動;使用者自己捲走、本來就看不到 → 不拉回來」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers 「含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)」
  * @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正) 「後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)」
+ * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「捲動是平滑的;系統設「減少動態」時直接到位」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 2：純分組 header 不可用 SidebarMenuItem 「**標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種」
  * @gate-contract
- *   原始碼段(2026-12-22;`--source` 只跑這段):系統設「減少動態」時,分頁溢出箭頭翻頁與時間欄把選到的那格捲到中間都直接到位;
- *         一般設定照樣平順地捲(對照)。--selftest 把兩處各自還原成一律 smooth,必須剛好紅那一列。
+ *   原始碼段(2026-12-22;`--source` 只跑這段):系統設「減少動態」時,分頁溢出箭頭翻頁、時間欄把選到的那格捲到中間、表單送出後捲到第一個錯誤,都直接到位;
+ *         一般設定照樣平順地捲(對照)。--selftest 把三處各自還原成一律 smooth,必須剛好紅那一列。
  *         選中的被前面的項目推出去(同一段,BL-1320):五排都捲回中間、焦點不動;還整顆看得到、或使用者自己捲走的不動。
  *         哪幾項放不下(同一段,`useOverflowIndices`,BL-1315):後來才加或拿掉的項目、沒登記的鄰居(同一排、外面一層)變寬,都當場跟上。
  *         只換間距、每一項的尺寸都不變(同一段,BL-1316):輪播停的位置、捲不捲得動、哪幾項放不下、工具列收起哪幾顆,都當場跟上。
@@ -1527,6 +1528,8 @@ import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Button } from '@/design-system/components/Button/button'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
+import { Input } from '@/design-system/components/Input/input'
+import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { ItemContent, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Star } from 'lucide-react'
 import { useOverflowCollapse, useOverflowIndices, useScrollEdges } from '@/design-system/hooks/use-overflow-items'
@@ -1638,7 +1641,13 @@ function Edge({ view, ends }: any) {
   w.__edge = (next: any) => flushSync(() => set((now) => ({ ...now, ...next })))
   return <>{ends.map((end: string) => <div key={end + mount} data-edge={end} style={{ width }}>{view(end)}</div>)}</>
 }
+// 錯的那一欄整個看得到、但不在中間:聚焦不會捲,捲到中間的是 useFormValidation 自己
+function LongForm() {
+  const form = useFormValidation({ initialValues: { vendor: '' }, validate: { vendor: (v: string) => (v ? undefined : '請填供應商') }, onSubmit: () => {} })
+  return <div style={{ height: 300, overflowY: 'auto' }}><form data-long-form="" onSubmit={form.handleSubmit}><button type="submit">送出</button><div style={{ height: 180 }} /><Input aria-label="供應商" {...form.getInputProps('vendor')} /><div style={{ height: 600 }} /></form></div>
+}
 const CASES: Record<string, () => React.ReactNode> = {
+  form: () => <LongForm />,
   ...Object.fromEntries(['beside', 'nested', 'inside', 'fixed', 'capped'].map((place) => ['more-' + place, () => <Beside place={place} />])),
   ...Object.fromEntries(['tabs-scroll', 'tabs-menu', 'chip-scroll', 'chip-menu', 'film'].map((strip) => ['push-' + strip, () => <Push strip={strip} />])),
   'edge-changes': () => <EdgeChanges />,
@@ -1923,6 +1932,10 @@ const MOTION_ROWS = [
     await markScroller(page, '[role="option"]', 'y')
     return traceMove(page, '[data-traced]', 'scrollTop', () => page.locator('[role="listbox"]').first().locator('[role="option"]').nth(5).click())
   } }),
+  ...motionRows({ id: 'form-motion', group: 'motion', show: 'form', what: '送出後把第一個錯誤的欄位捲到中間', move: async ({ page }) => {
+    await markScroller(page, '[data-long-form]', 'y')
+    return traceMove(page, '[data-traced]', 'scrollTop', () => page.click('button[type="submit"]'))
+  } }),
   ...['collapsible', 'plain'].map((kind) => ({ id: `label-${kind}`, group: 'label', show: 'labels', what: `側欄群組標題(${kind === 'plain' ? '不可收合' : '可收合'}):長的截成一行、滑過出全文;短的不出`, run: async ({ page }) => {
     const box = (k) => page.locator(`[data-label="${k}-${kind}"]`).boundingBox()
     const tip = async (k) => {
@@ -1982,6 +1995,7 @@ const MOTION_MUTANTS = [
   { id: 'indices-one-level', group: 'indices', what: '只看 item 自己那一排,不看外面一層', file: INDICES_FILE, red: ['indices-outer'], apply: (s) => replaceOnce(s, /; row = row\.parentElement\) rows\.add\(row\)/, '; row = null) rows.add(row)') },
   alwaysSmooth('patterns/horizontal-overflow/horizontal-overflow.tsx', 'arrow-ignores-motion', 'arrow-motion', /(SCROLL_PAGE_RATIO \* \(direction === 'left' \? -1 : 1\),\s*behavior: )smoothUnlessReduced\(\)/, "$1'smooth'"),
   alwaysSmooth('components/TimePicker/time-columns.tsx', 'time-ignores-motion', 'time-motion', /\? 'auto' : smoothUnlessReduced\(\)/, "? 'auto' : 'smooth'"),
+  alwaysSmooth('components/Field/use-form-validation.ts', 'form-ignores-motion', 'form-motion', /block: 'center', behavior: smoothUnlessReduced\(\)/, "block: 'center', behavior: 'smooth'"),
   { id: 'label-plain-wraps', group: 'label', what: '修前:可收合的只截斷沒有提示、不可收合的換行', file: 'components/Sidebar/sidebar.tsx', red: ['label-collapsible', 'label-plain'],
     apply: (s) => replaceOnce(replaceOnce(s, /\{isPlainText\(children\) \? <SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText> : children\}/, '{children}'), /<SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText>/, '<span className="min-w-0 flex-1 truncate">{children}</span>') },
   { id: 'label-rich-wrapped', group: 'label', what: '改動前:不可收合的標題一律包進一段截斷文字', file: 'components/Sidebar/sidebar.tsx', red: ['label-rich'], apply: (s) => replaceOnce(s, /isPlainText\(children\) \?/, 'true ?') },
