@@ -1190,11 +1190,17 @@ DatePicker.displayName = 'DatePicker'
 // 文字段不撐滿按鈕(按鈕是 flex、文字段沒有 flex-1):量截斷用的是文字段本身。
 const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'
 
+// 有框的三種(編輯、唯讀、停用)起訖三段的間距(2026-12-26;date-picker.spec.md「結構」):開始的字 → 箭頭 → 結束的字 → 後面那一個
+// (清除鈕、日曆圖示)都 = 欄位內距 `--field-px`。外框已經排了 gap-2,差額只寫在這一處:箭頭左右各補、停用時結束的字右邊補;
+// 編輯時結束的字右邊由下方作用端盒子的內距補。純文字的檢視沒有框也沒有圖示,箭頭兩邊照舊 8。
+const RANGE_ARROW_CLASS = 'shrink-0 mx-[calc(var(--field-px)_-_var(--spacing)_*_2)]'
+const RANGE_END_TO_SUFFIX_CLASS = 'mr-[calc(var(--field-px)_-_var(--spacing)_*_2)]'
+
 // 作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;2026-11-26 RANGE-FOCUS-BAR 那條線由它取代):
 //   · 幾何 = 欄位裡 Tag 的四邊等距矩形:高 = `--tag-height-*`(欄位 items-center → 上下離框 = 內縮),離框 / 離箭頭 / 離右側圖示的距離 = 內縮
 //     `--range-end-inset` = (欄位高 − 2 × 框寬 − Tag 高) / 2(field-wrapper.tsx `fieldTagInsetX` 同一個式子:小 3 / 中 3 / 大 5);圓角同 Tag(`rounded-md`)。
-//     做法:按鈕用負外距把盒子往外撐、再用同量內距把字推回原位 —— 字的位置與改前相同(外側撐到「欄位內距 − 內縮」;靠箭頭那側撐到
-//     「gap-2 + 箭頭 mx-2 − 內縮」;結束端右側撐到「gap-2 − 內縮」,不碰右側圖示)。
+//     做法:字的四個側邊到隔壁都是 `--field-px`,盒子留出內縮 → 內距一律「欄位內距 − 內縮」;再用負外距把盒子往外撐到離隔壁剛好 = 內縮
+//     (外框與箭頭那幾側 = 同一個量;結束端右側隔壁只隔 gap-2 → 「gap-2 − 內縮」,不碰右側圖示)。
 //   · 面板開著那一端(`data-active-end`)= 狀態 → 鋪 `--primary-subtle`(focus-canonical.md「底色只有兩個主人:滑鼠 hover 與『選中』」);
 //     欄位錯誤時換 `--error-subtle`(作用端指示的顏色跟外框走,同 2026-11-26 線色 = 框色的原則)【AI 推導】。
 //   · 面板關著、鍵盤停在那一顆 = 規則二畫框:`focus-visible:not-data-pointer-focus:focus-ring-inset`(淨空 = 內縮 < 4 → 往內;一個元件一種畫法,大尺寸 5 也往內);
@@ -1212,8 +1218,9 @@ const RANGE_END_INSET = {
 } as const
 const RANGE_END_HEIGHT = { sm: 'h-[var(--tag-height-sm)]', md: 'h-[var(--tag-height-md)]', lg: 'h-[var(--tag-height-lg)]' } as const
 const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset'
-const RANGE_END_BOX_START = '-ml-[calc(var(--field-px)_-_var(--range-end-inset))] pl-[calc(var(--field-px)_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))]'
-const RANGE_END_BOX_END = '-ml-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pl-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))]'
+const RANGE_END_BOX_PAD = '-ml-[calc(var(--field-px)_-_var(--range-end-inset))] pl-[calc(var(--field-px)_-_var(--range-end-inset))] pr-[calc(var(--field-px)_-_var(--range-end-inset))]'
+const RANGE_END_BOX_START = '-mr-[calc(var(--field-px)_-_var(--range-end-inset))]'
+const RANGE_END_BOX_END = '-mr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))]'
 
 export interface DatePickerRangeProps
   extends DateFormatOptions,
@@ -1599,8 +1606,8 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               <TruncatedText className={cn('flex-1', !startIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>
                 {startIso ? formatDateOrDateTime(startIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}
               </TruncatedText>
-              <ArrowRight size={iconSize} className={cn('shrink-0 mx-2', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
-              <TruncatedText className={cn('flex-1', !endIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>
+              <ArrowRight size={iconSize} className={cn(RANGE_ARROW_CLASS, resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
+              <TruncatedText className={cn('flex-1', !endIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && ['text-fg-disabled', RANGE_END_TO_SUFFIX_CLASS])}>
                 {endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}
               </TruncatedText>
             </>
@@ -1690,7 +1697,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                     bareInputStyles,
                     // 作用端盒子(RANGE_END_BOX):Tag 內縮矩形、面板開著鋪淺藍底、鍵盤停在這一顆畫往內焦點框;字的位置不變
                     'flex items-center text-left cursor-pointer',
-                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_START,
+                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD, RANGE_END_BOX_START,
                     error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
                     !startIso && 'text-fg-muted',
                   )}
@@ -1700,7 +1707,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               </TooltipTrigger>
               <TooltipContent>{startTooltipActive ? startText : null}</TooltipContent>
             </Tooltip>
-            <ArrowRight size={iconSize} className="shrink-0 text-fg-muted mx-2" aria-hidden />
+            <ArrowRight size={iconSize} className={cn(RANGE_ARROW_CLASS, 'text-fg-muted')} aria-hidden />
             <Tooltip open={endTooltipActive ? undefined : false}>
               <TooltipTrigger asChild>
                 <button
@@ -1722,7 +1729,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
                     bareInputStyles,
                     // 作用端盒子:同起始端那顆(靠箭頭那側撐到箭頭 + 內縮、右側撐到右側圖示 − 內縮)
                     'flex items-center text-left cursor-pointer',
-                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_END,
+                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD, RANGE_END_BOX_END,
                     error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
                     !endIso && 'text-fg-muted',
                   )}
