@@ -8252,11 +8252,12 @@ function DataTableInner<TData extends RowData>(
   // 焦點掉了,盯著根節點的那幾支也還盯著舊的(BL-1347)。
   // 分頁列不在時(`data-dt-solo`)這一層沒有盒子,外層排版看到的就是表格自己;產品的 class 也寫在這一層,外層寫給子元素的規則才有同一個東西可以比先後,
   // 算出來的結果由表格拿去用(data-table.css `[data-dt-solo]`;BL-1370)。style 只帶變數(class 可能用到),其他的寫在表格上本來就最優先;
-  // 底色拿掉:找「表格底下是什麼底色」的那一支會往上讀每一層(lib/use-table-underlay.ts)
+  // 前面那幾個 = 表格預設的(dataTableVariants),少帶一個,表格就少一樣(閘 W-paged-outside 逐一比每個算好的樣式);不帶 `flex`(這一層不能有盒子)與底色
+  //(class 與算出來的底色都有人往上讀,拿來推「表格底下是什麼底色」:data-table.css `--dt-underlay`、lib/use-table-underlay.ts)
   const composedContent = paginationEnabled ? (
     <div {...(paginationBar
       ? { className: cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full') }
-      : { 'data-dt-solo': '', className: cn('min-w-0 min-h-0 rounded-md', bordered !== false && 'border', fillsFieldControl && 'w-full', className), style: { background: 'none', ...Object.fromEntries(Object.entries(style ?? {}).filter(([name]) => name.startsWith('--'))) } })}>
+      : { 'data-dt-solo': '', className: cn('relative isolate flex-col rounded-md min-w-0 min-h-0', bordered === false ? 'overflow-hidden' : 'border', fillsFieldControl && 'w-full', className), style: { background: 'none', ...Object.fromEntries(Object.entries(style ?? {}).filter(([name]) => name.startsWith('--'))) } })}>
       {tableContent}
       {paginationBar}
     </div>

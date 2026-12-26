@@ -752,34 +752,26 @@
 }
 
 /* 分頁列不在時,外面那一層只包著表格(data-table.tsx composedContent):它沒有盒子,撐滿、對齊、合併外距都跟沒有這一層一樣(BL-1370)。
-   產品的 class 與外層寫給子元素的規則(`space-y-*`、`[&>*]:mb-4`)在那一層上比先後,表格拿算好的結果:
-   位置、大小、內外距、框寬、圓角一定照那一層;其他的(顏色、透明度)表格自己沒寫才照它。產品沒放進 @layer 的樣式與 style 照樣最優先。 */
+   產品的 class 與外層寫給子元素的規則(`space-y-*`、`[&>*]:mb-4`)在那一層上比先後,表格整份照比出來的結果;
+   只有底色、框色、焦點框照表格自己的 class(看得到這幾樣的只有表格)。產品沒放進 @layer 的樣式與 style 照樣最優先。 */
+:where([data-dt-solo] > *) {
+  all: inherit;
+  display: revert-layer;
+  background: revert-layer;
+  border-color: revert-layer;
+  outline: revert-layer;
+  outline-offset: revert-layer;
+}
 @layer base {
   [data-dt-solo] {
     display: contents;
   }
+  /* `bordered={false}` 自己沒有框色:外層分隔線的顏色照給 */
   [data-dt-solo] > * {
-    all: inherit;
+    border-color: inherit;
   }
 }
 /* 產品 class 裡的 `md:block` 只管表格,不讓這一層長出盒子;外層的 class 有藏子元素的寫法(`[&>*]:hidden`)時讓它藏得到 */
-:where(:not([class*=':hidden']) > [data-dt-solo]) {
+:where(:not([class*='*'][class*=':hidden']) > [data-dt-solo]) {
   display: contents;
-}
-:where([data-dt-solo] > *) {
-  flex: inherit;
-  place-self: inherit;
-  order: inherit;
-  grid-area: inherit;
-  margin: inherit;
-  padding: inherit;
-  border-width: inherit;
-  border-radius: inherit;
-  width: inherit;
-  min-width: inherit;
-  max-width: inherit;
-  height: inherit;
-  min-height: inherit;
-  max-height: inherit;
-  translate: inherit;
 }
