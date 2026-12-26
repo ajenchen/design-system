@@ -233,7 +233,7 @@
 }
 .dtScrollBackdrop {
   min-height: 100%;
-  background-color: var(--dt-surface);
+  background-color: var(--surface);
   box-shadow: inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
 }
 [data-datatable-hscroll-proxy],
@@ -331,6 +331,12 @@
 [data-covered-edges] :is([data-datatable-panel="right"], [data-datatable-header-panel="right"]) :is(a, button, input, select, textarea, [tabindex]) {
   scroll-margin-right: calc(-1 * var(--dt-cover-right));
 }
+/* 產品換掉的表格底色,由 lib/use-table-underlay.ts 只寫在墊實底的那幾塊上;沒寫就是 `--surface`。
+   註冊成不往下繼承:會繼承的話,換主題時表頭與釘選欄裡每一格的樣式都要跟著重算(BL-1340)。 */
+@property --dt-surface {
+  syntax: '*';
+  inherits: false;
+}
 /* 佔版面的直捲軸疊在捲動盒最右那一條上,中間區橫捲時從它底下過去,所以它自己要墊實底:軌道不透不透明由瀏覽器決定(Chromium 畫實心;
    Safari 的傳統捲軸軌道是透明的),沒有實底就透出底下的內容(2026-12-23 使用者回報)。
    自動隱藏的捲軸(data-overlay)不墊:它本來就疊在內容上,而且捲動元素自己有底色時 Chromium 改用底色的亮度決定滑塊黑白。 */
@@ -338,14 +344,14 @@
 .dtHeaderBand,
 .dtStickyLane {
   background-color: var(--dt-underlay, var(--canvas));
-  background-image: linear-gradient(var(--dt-surface), var(--dt-surface)), var(--dt-underlay-tint, none);
+  background-image: linear-gradient(var(--dt-surface, var(--surface)), var(--dt-surface, var(--surface))), var(--dt-underlay-tint, none);
 }
 [data-datatable-header-panel].dtStickyLane,
 [data-datatable-vscroll-start] {
   /* 表頭面板的 `bg-muted` 那一層(color.spec.md「Static Subtle Background」登記的就是這個自訂屬性;值與原本直接寫在 background-image 裡的同一條漸層,畫面不變) */
   --dt-header-panel-tint: linear-gradient(var(--muted), var(--muted));
   background-color: var(--dt-underlay, var(--canvas));
-  background-image: var(--dt-header-panel-tint), linear-gradient(var(--dt-surface), var(--dt-surface)), var(--dt-underlay-tint, none);
+  background-image: var(--dt-header-panel-tint), linear-gradient(var(--dt-surface, var(--surface)), var(--dt-surface, var(--surface))), var(--dt-underlay-tint, none);
 }
 /* 列區的兩塊釘選面板畫的是同樣那幾層,只是換一種畫法(2026-12-19,BL-011):實底照舊用 background-color,
    上面兩層(`--surface`、中間那層 `--dt-underlay-tint-color`)改用鋪滿整個盒子的內陰影實心填,不用同色漸層。
@@ -367,7 +373,7 @@
 .dtMountedGround {
   background-image: none;
   box-shadow:
-    inset 0 0 0 100000px var(--dt-surface),
+    inset 0 0 0 100000px var(--dt-surface, var(--surface)),
     inset 0 0 0 100000px var(--dt-underlay-tint-color, transparent);
 }
 /* 表格根節點的焦點框(試算表模式沒有格游標時由根節點畫 `focus-ring-inset`,data-table.spec.md「試算表模式」)要四邊完整 2px。
@@ -384,8 +390,7 @@
    根節點自己的 border 透明、底色只畫到外框內緣(`bg-clip-padding`):這一圈只由這一層畫一次,半透明色不會疊深。
    沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一圈寬 0、什麼都不畫。 */
 [data-data-table-outer] {
-  /* 表格自己的底色(產品換掉時由 lib/use-table-underlay.ts 覆蓋在用到它的那幾塊上,不覆蓋這裡)與「產品沒給框色」的記號 */
-  --dt-surface: var(--surface);
+  /* 「產品沒給框色」的記號;產品改了外框時由下面那一條覆蓋 */
   --dt-outer-hold: rgb(255 255 255 / 0);
   --dt-outer-inset: initial; /* 格子裡的表格不繼承外層那張的框寬 */
 }
@@ -406,7 +411,7 @@
   border-radius: inherit;
   box-shadow:
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--divider),
-    inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-surface),
+    inset 0 0 0 var(--dt-outer-bw, 0px) var(--surface),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay-tint-color, transparent),
     inset 0 0 0 var(--dt-outer-bw, 0px) var(--dt-underlay, var(--canvas));
   border-color: var(--dt-outer-hold); /* 框寬 0、不畫;只給 lib/use-table-underlay.ts 讀「產品沒給框色」此刻是哪個值 */

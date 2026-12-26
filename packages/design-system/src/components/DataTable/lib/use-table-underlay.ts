@@ -98,7 +98,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
       ring?.cancel()
       ring = undefined
       if ((!next && !face) || inset) return
-      const edge = ['var(--divider)', face ?? `var(${SURFACE})`, ...(next ? [next] : [`var(${TINT[1][0]}, transparent)`, 'var(--dt-underlay, var(--canvas))'])].map((c) => `inset 0 0 0 var(--dt-outer-bw, 0px) ${c}`).join()
+      const edge = ['var(--divider)', face ?? 'var(--surface)', ...(next ? [next] : [`var(${TINT[1][0]}, transparent)`, 'var(--dt-underlay, var(--canvas))'])].map((c) => `inset 0 0 0 var(--dt-outer-bw, 0px) ${c}`).join()
       // 起點、終點都給:只給一格 = 終點,停在起點時顯示的還是樣式表的舊顏色
       ring = root.animate({ boxShadow: [edge, edge] }, { duration: 1, fill: 'both', pseudoElement: '::after' })
       ring.pause()

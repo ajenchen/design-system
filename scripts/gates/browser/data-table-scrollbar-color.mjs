@@ -55,7 +55,8 @@
  *      兩個底色在暗色是同一個字串,只比顏色會以為沒變、停在舊的底(差 17 到 19 階)。同樣用 DS 原始碼直接打包量
  *
  *   S12 表格自己換了底色(產品給 `bg-muted`),深淺主題各換一次(2026-12-26,BL-1340):同 S9,每換一次整張表只准重算一趟。
- *      修前產品的底色寫在根節點上往下繼承的 `--dt-surface`,換主題時拿掉、讀、再寫,整張表算兩趟
+ *      修前產品的底色寫在根節點上往下繼承的 `--dt-surface`,換主題時拿掉、讀、再寫,整張表算兩趟。
+ *      產品的底色也只能停在寫的那幾塊(表頭、釘選欄…)上:裡面的格子讀得到,換主題時就要跟著多算一次
  *
  * 對照組(十三組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
  * 不為每一組重開頁面(2026-12-23 前判定開 11 次頁、對照組另開 25 次,GitHub 上 246 秒 + 656 秒;現在一共 14 次)。
@@ -73,7 +74,7 @@
  *   (癸) 換主題時讀完再寫一次根節點的 `--dt-underlay`(= 修前的寫法)→ S9 必須紅;
  *   (子) 寫過的塊改用一般集合記(只加不刪)→ S10 必須紅;
  *   (丑) 判斷底色有沒有變時只比顏色 → S11 必須紅;
- *   (寅) 換主題時讀完再把產品的底色寫進根節點的 `--dt-surface`(= 修前的寫法)→ S12 必須紅。
+ *   (寅) `--dt-surface` 改回會往下繼承(= 拿掉樣式表的 `@property`)→ S12 必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
@@ -290,15 +291,17 @@ async function walkFading(browser, page, broken) {
   ]
 }
 
-/** 深淺主題來回各換一次,每次有幾趟重算超過半張表。`broken`(癸、寅)= 換完馬上讀,再把顏色寫進根節點的這個變數;`id` = S12 時表格自己先換成灰底 */
-async function switchTheme(browser, page, id, broken) {
+/** 深淺主題來回各換一次,每次有幾趟重算超過半張表。`broken`(癸)= 換完馬上讀,再把顏色寫進根節點的這個變數;`id` = S12 時表格自己先換成灰底 */
+async function switchTheme(browser, page, id, broken, inherit) {
   const own = id === 'S12'
   if (own) await page.evaluate(async () => {
     document.querySelector('[data-data-table-outer]').style.backgroundColor = 'var(--muted)'
     for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done))
   })
   const passes = []
-  let total = 0
+  let total = 0, written = 0, leaked = 0
+  // `inherit`(寅)= 產品的底色改回會往下繼承的變數(程式註冊的蓋過樣式表的 `@property`;註冊了收不回,所以這一組最後做)
+  if (inherit) await page.evaluate((name) => CSS.registerProperty({ name, syntax: '*', inherits: true }), inherit)
   for (const theme of ['light', 'dark']) {
     await browser.startTracing(page, { categories: ['devtools.timeline'] })
     total = await page.evaluate(async ([theme, broken]) => {
@@ -310,16 +313,23 @@ async function switchTheme(browser, page, id, broken) {
     }, [theme, broken])
     const { traceEvents } = JSON.parse((await browser.stopTracing()).toString())
     passes.push(traceEvents.filter((e) => e.name === 'UpdateLayoutTree' && e.args?.elementCount * 2 > total).length)
+    // 在淺色時看:暗色的灰底與預設底色是同一個字串,那時沒有東西要寫
+    if (own && theme === 'light') [written, leaked] = await page.evaluate(() => {
+      const has = [...document.querySelectorAll('[data-data-table-outer] *')].filter((el) => getComputedStyle(el).getPropertyValue('--dt-surface'))
+      const written = has.filter((el) => el.style.getPropertyValue('--dt-surface')).length
+      return [written, has.length - written]
+    })
   }
   await page.evaluate(([own, broken]) => {
     const { style } = document.querySelector('[data-data-table-outer]')
     if (broken) style.removeProperty(broken)
     if (own) style.backgroundColor = ''
   }, [own, broken])
+  if (own && !written) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: `${id}:沒有任何一塊寫著產品的底色,量不到有沒有往下繼承` })
   // 換主題一定要整張重算一趟;一趟都沒讀到 = 沒量到
   if (passes.includes(0)) throw new StoryRenderInstrumentError({ storyId: STORY, kind: 'wait-for-timeout', reason: `${id}:換主題沒有讀到整張表的重算(${passes.join('、')} 趟)` })
-  const ok = passes.every((n) => n === 1)
-  return [{ id, ok, line: `${ok ? '✓' : '✗'} ${id} ${own ? '表格自己換了底色' : '自訂底色'},換深淺主題:整張表(${total} 個元素)重算 ${passes.join('、')} 趟(深換淺、淺換深,都要 1 趟)` }]
+  const ok = passes.every((n) => n === 1) && !leaked
+  return [{ id, ok, line: `${ok ? '✓' : '✗'} ${id} ${own ? '表格自己換了底色' : '自訂底色'},換深淺主題:整張表(${total} 個元素)重算 ${passes.join('、')} 趟(深換淺、淺換深,都要 1 趟)${own ? `;寫了產品底色的 ${written} 塊裡面,有 ${leaked} 個元素跟著繼承(要 0)` : ''}` }]
 }
 
 /** 釘選欄拿掉再加回 10 次,回收之後還有幾塊拿掉的欄留在記憶體裡。`broken`(子)= 寫過的塊改用一般集合記 */
@@ -508,7 +518,7 @@ async function measureGrounds({ grounds = GROUNDS, blockRun = false, sabotage = 
         results.switched.push(...await switchTheme(browser, page, 'S9'), ...await switchTheme(browser, page, 'S12'))
         if (SELFTEST) {
           results.癸.push(...await switchTheme(browser, page, 'S9', '--dt-underlay'))
-          results.寅.push(...await switchTheme(browser, page, 'S12', '--dt-surface'))
+          results.寅.push(...await switchTheme(browser, page, 'S12', undefined, '--dt-surface'))
         }
       }
     } catch (error) {
@@ -574,7 +584,7 @@ try {
       right.push(settle('壬', redOf(grounds.壬), ['S8']))
       title('癸 換主題時讀完再寫根節點的變數(修前)')
       right.push(settle('癸', redOf(grounds.癸), ['S9']))
-      title('寅 換主題時讀完再把產品的底色寫進根節點(修前)')
+      title('寅 產品的底色改回會往下繼承')
       right.push(settle('寅', redOf(grounds.寅), ['S12']))
       title('子 寫過的塊改用一般集合記(只加不刪)')
       right.push(settle('子', redOf(await measurePins(true)), ['S10']))
