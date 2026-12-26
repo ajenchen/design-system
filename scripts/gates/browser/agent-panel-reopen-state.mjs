@@ -231,9 +231,12 @@ const FOCUS_ROWS = [
     await atMode(page, 'side-by-side'); await setNarrow(page, true)
     // 每一格畫完才讀(requestAnimationFrame 排的訊息在這一格畫完之後才到)
     const seen = await page.evaluate(async () => {
-      const host = document.querySelector('[data-t="host"]'), wait = (ms) => new Promise((r) => setTimeout(r, ms))
-      const read = () => (document.querySelector('[data-agent-panel-scrim]')?.getClientRects().length ? '遮罩' : '沒遮罩') + (document.querySelector('[data-t="field"]').closest('[inert]') ? '、不能操作' : '、能操作')
-      const before = read(); host.style.display = 'none'; await wait(200); host.style.display = 'flex'
+      const host = document.querySelector('[data-t="host"]'), off = () => document.querySelector('[data-t="field"]').closest('[inert]')
+      const read = () => (document.querySelector('[data-agent-panel-scrim]')?.getClientRects().length ? '遮罩' : '沒遮罩') + (off() ? '、不能操作' : '、能操作')
+      const before = read(); host.style.display = 'none'
+      for (let i = 0; off() && i < 120; i++) await new Promise(requestAnimationFrame) // 藏著時會放開背後;放開了才切回來,不然量的是沒放開過
+      if (off()) return { before, shown: ['藏起來沒有放開背後,量不到'] }
+      host.style.display = 'flex'
       const out = []
       for (let i = 0; i < 12; i++) await new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => { const now = read(); if (out.at(-1) !== now) out.push(now); done() }; c.port2.postMessage(0) }))
       return { before, shown: out }
