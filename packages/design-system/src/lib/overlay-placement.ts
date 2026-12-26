@@ -31,7 +31,7 @@ export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAli
 export interface OverlayReference { rect: OverlayRect; element: Element | null; laidOut: boolean }
 
 /** 包在這裡面的 PopoverContent(欄位類選單)/ DropdownMenuContent(右鍵選單對齊觸發區)的 align 跟著觸發點位置(`fieldMenuAlign`)。Content 對自己的內容重設成 false,不往下傳。 */
-export const FieldMenuAlignContext = React.createContext(false)
+export const FieldMenuAlignContext = /* @__PURE__ */ React.createContext(false)
 
 /** SelectMenu / DatePicker / TimePicker / ContextMenu 用:把自己的 Content 包起來(`enabled={false}` = 使用端指定了 align,照指定) */
 export function FieldMenuAlignScope({ enabled = true, children }: { enabled?: boolean; children?: React.ReactNode }) {
@@ -93,15 +93,26 @@ interface Options {
 }
 
 const samePlacement = (a: ResolvedOverlayPlacement | null, b: ResolvedOverlayPlacement | null) =>
-  a === b || (!!a && !!b && a.side === b.side && a.align === b.align && a.sideOffset === b.sideOffset && a.alignOffset === b.alignOffset && a.fallbackSide === b.fallbackSide)
+  (["side", "align", "sideOffset", "alignOffset", "fallbackSide"] as const).every((key) => a?.[key] === b?.[key])
+
+/** 左右兩側都放不下要不要改擺:只有 side 是左右、consumer 沒有關掉避讓、也沒有各邊各給的才判 */
+const mayLeaveSide = (o: Options) => (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number" && (o.side === "left" || o.side === "right")
+
+/** 定位框被 Radix 挪動(寫在外殼的 style)、或視窗換大小 → 呼叫 `onChange`。擺放與「錨點看不看得到」(lib/overlay-anchor-visibility.ts)同一支 */
+export function watchPopper(node: HTMLElement, onChange: () => void): () => void {
+  const win = node.ownerDocument.defaultView
+  const moved = typeof MutationObserver === "undefined" ? null : new MutationObserver(onChange)
+  if (node.parentElement) moved?.observe(node.parentElement, { attributes: true, attributeFilter: ["style"] })
+  win?.addEventListener("resize", onChange)
+  return () => { moved?.disconnect(); win?.removeEventListener("resize", onChange) }
+}
 
 /** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣。`size.height` = 不設高度上限時的高,左右兩側都放不下才讀 */
 export function resolvePlacement(o: Options, reference: OverlayReference, size: OverlaySize, viewport: OverlaySize): ResolvedOverlayPlacement | null {
   const container = placementContainerOf(reference.element, viewport)
   const align = o.fieldAlign ? fieldMenuAlign(reference.rect, size.width, container) : o.align
   const padding = typeof o.collisionPadding === "number" ? o.collisionPadding : OVERLAY_COLLISION_PADDING
-  const sideAllowed = (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number" && (o.side === "left" || o.side === "right")
-  const fallback = sideAllowed
+  const fallback = mayLeaveSide(o)
     ? sideFallbackPlacement({ anchor: reference.rect, size, viewport, side: o.side, align, sideOffset: o.sideOffset, padding, container })
     : null
   if (fallback && o.lockedSide) {
@@ -117,7 +128,7 @@ export function resolvePlacement(o: Options, reference: OverlayReference, size: 
  * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點),每次重掛都重判一次;值沒變不重繪。
  */
 export function useOverlayPlacement<T extends HTMLElement>(options: Options): { placement: ResolvedOverlayPlacement | null; attach: (node: T | null) => void } {
-  const active = options.enabled && (!!options.fieldAlign || ((options.avoidCollisions ?? true) && typeof options.collisionPadding === "number" && (options.side === "left" || options.side === "right")))
+  const active = options.enabled && (!!options.fieldAlign || mayLeaveSide(options))
   const [placement, setPlacement] = React.useState<ResolvedOverlayPlacement | null>(null)
   const latest = React.useRef({ ...options, active })
   latest.current = { ...options, active }
@@ -139,15 +150,10 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options): { 
     release.current = null
     nodeRef.current = node
     if (!node || !latest.current.active) return
-    const win = node.ownerDocument.defaultView
-    const wrapper = node.parentElement
-    const onChange = () => evaluate()
-    const moved = typeof MutationObserver === "undefined" ? null : new MutationObserver(onChange)
-    if (moved && wrapper) moved.observe(wrapper, { attributes: true, attributeFilter: ["style"] })
-    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onChange)
+    const stop = watchPopper(node, evaluate)
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(evaluate)
     resized?.observe(node)
-    win?.addEventListener("resize", onChange)
-    release.current = () => { moved?.disconnect(); resized?.disconnect(); win?.removeEventListener("resize", onChange) }
+    release.current = () => { stop(); resized?.disconnect() }
     evaluate()
   }, [evaluate])
   // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣

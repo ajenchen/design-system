@@ -108,14 +108,14 @@ export function useFieldContext(): FieldContextValue | null {
  * v2 修:**完全分離** FieldSurfaceContext;FieldContext 不被污染;non-FieldWrapper hosts
  * 只能影響 surface signal,不能假冒 Field wrapper 身份。
  */
-const FieldSurfaceContext = React.createContext<FieldSurface | null>(null)
+const FieldSurfaceContext = /* @__PURE__ */ React.createContext<FieldSurface | null>(null)
 
 /**
  * 在 Field 裡面、但裡面的控件不算這個 Field 的控件的那一層:放在 Field 裡的表格與排序清單的列、從 Field 裡打開的浮層(field.spec.md「一個 Field 放一組控件」)。
  * `id` = 那個 Field(這一層裡自己再放一個 Field 時對不上,照那個新的 Field 走);`table` = 連 Field 的 id 也不領。
  */
 type FieldInnerLayer = { id: string; table: boolean }
-const FieldInnerLayerContext = React.createContext<FieldInnerLayer | null>(null)
+const FieldInnerLayerContext = /* @__PURE__ */ React.createContext<FieldInnerLayer | null>(null)
 
 /** 現在在不在上面說的那一層裡 */
 function useFieldInnerLayer(): FieldInnerLayer | null {
@@ -199,7 +199,7 @@ export function FieldInnerLayerProvider({ table = false, children }: { table?: b
  * 不放在 FieldSurfaceContext 內(避免 value object identity drift on scroll → 全 cell 重渲)
  * — 用獨立 Context,value = boolean primitive(stable when unchanged)。
  */
-const TableScrollContext = React.createContext<boolean>(false)
+const TableScrollContext = /* @__PURE__ */ React.createContext<boolean>(false)
 
 export function useTableIsScrolling(): boolean {
   return React.useContext(TableScrollContext)
@@ -429,10 +429,10 @@ export function FieldSurfaceSizeProvider({
  * FieldGroup `orientation` 給整組的排法(field-group.spec.md「方向由組往下帶」):組裡沒有自己寫 orientation 的 Field 用這一種。
  * 只到這一層:從組裡打開的對話框、面板是另一張表單,不跟著變(下方 FieldSurfaceSizeBoundary 在浮層內容的根清掉)。
  */
-export const FieldGroupOrientationContext = React.createContext<FieldOrientation | undefined>(undefined)
+export const FieldGroupOrientationContext = /* @__PURE__ */ React.createContext<FieldOrientation | undefined>(undefined)
 
 /** FieldGroup `labelWidth` 給整組的標籤欄寬(field-group.spec.md「標籤欄寬」):內層的組沒寫就沿用外層寫死的寬;範圍同上,浮層裡不收 */
-export const FieldGroupLabelWidthContext = React.createContext<number | string | undefined>(undefined)
+export const FieldGroupLabelWidthContext = /* @__PURE__ */ React.createContext<number | string | undefined>(undefined)
 
 /**
  * 浮層內容的根掛這一層:外面 FieldGroup 給的排法與標籤欄寬(上方兩個 context)不往裡傳;
@@ -455,7 +455,7 @@ export function FieldSurfaceSizeBoundary({ children }: { children?: React.ReactN
  * value = boolean primitive(stable when unchanged),不破壞 cell memo identity(同 TableScrollContext /
  * FieldSurfaceSizeContext L119-121 canonical);絕不污染 FieldContext(useFieldContext() 在 cell 內仍 null)。
  */
-const FieldSurfaceEditableContext = React.createContext<boolean>(false)
+const FieldSurfaceEditableContext = /* @__PURE__ */ React.createContext<boolean>(false)
 
 export function FieldSurfaceEditableProvider({
   isEditable,
@@ -607,7 +607,7 @@ export function useFieldControlIdentity(
 export interface NestedFieldDescription { key: string; own: string | undefined; el: HTMLElement }
 
 /** 直接放在 Field 底下的說明由 Field 給 id(畫的時候就看得到,伺服器先畫的那一版就接好),不用登記。 */
-export const FieldDirectDescriptionContext = React.createContext<string | undefined>(undefined)
+export const FieldDirectDescriptionContext = /* @__PURE__ */ React.createContext<string | undefined>(undefined)
 
 /**
  * `<FieldDescription>` 用哪個 id(規則 field.spec.md「驗證與 aria 屬性」:有放說明,控件就接到它 —— 直接放、包在自己的小元件或 `div` 裡都一樣)。

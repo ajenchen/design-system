@@ -981,6 +981,7 @@ export { MODAL_AVAILABLE_HEIGHT, MODAL_VIEWPORT_INSET, OVERLAY_AVAILABLE_HEIGHT,
 export type { OverlayAlign, OverlayClipEdges, OverlayPlacement, OverlayRect, OverlaySide, OverlaySize } from './tokens/elevation/overlay-geometry'
 export * from './tokens/motion/disclosure-motion'
 export * from './tokens/motion/motion'
+export * from './tokens/motion/overlay-indicator-motion'
 export * from './tokens/motion/overlay-motion'
 export * from './tokens/uiSize/icon-size'
 export * from './tokens/uiSize/stack-gap'

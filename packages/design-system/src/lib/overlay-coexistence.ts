@@ -31,6 +31,8 @@ import { cn } from '@/lib/utils'
 import { maskShape, yieldStrips, type MaskHole, type MaskRect, type MaskShape } from './overlay-mask-geometry'
 
 export type CoexistenceTargets = () => Element[]
+/** 此刻真的在畫面上的保留節點(使用端給的清單可能含還沒掛上或已卸下的) */
+const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) => el?.isConnected)
 
 /**
  * 「保留這些節點、其餘全部 inert」的唯一實作,**自己記帳**,不借 `aria-hidden` 套件的 `suppressOthers` / `inertOthers`。
@@ -138,7 +140,7 @@ function logicalPath(path: readonly EventTarget[]): Element[] {
   for (const t of out.slice()) {
     const stage = maskStageOf.get(t)
     if (!stage) continue
-    for (let cur: Element | null = stage; cur; cur = cur.parentElement) if (!out.includes(cur)) out.push(cur)
+    for (const el of ancestorsOf(stage)) if (!out.includes(el)) out.push(el)
   }
   return out
 }
@@ -166,7 +168,7 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
     let frame = 0
     const apply = () => {
       frame = 0
-      const targets = withMaskHostSegments(keep().filter((el): el is Element => !!el && el.isConnected))
+      const targets = withMaskHostSegments(mountedOf(keep))
       // 一個保留節點都沒有時什麼都不做:抑制「除了空集合以外的一切」等於抑制整頁。
       if (targets.length === 0) return
       undo = inertOutside(targets)
@@ -347,9 +349,9 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       // 圓形入口鈕原本挖 40×40 的方洞,四個角露出沒被遮的底色 = 那個「白方塊」。四個角各讀實際 border-radius(px / %;
       // `rounded-full` 的 9999px 依 CSS 規則夾到邊長一半,相鄰兩角相加超過邊長時等比縮),用弧線畫子路徑;直角元素路徑與舊版相同。
       type Hole = { r: DOMRect; radii: [number, number, number, number] }
-      const radiusPx = (value: string, w: number, h: number, axis: 'w' | 'h') => {
+      const radiusPx = (value: string, w: number) => {
         const v = value.trim().split(/\s+/)[0] ?? '0' // 「a / b」橢圓角只取水平值(DS 沒有橢圓角)
-        if (v.endsWith('%')) return (parseFloat(v) / 100) * (axis === 'w' ? w : h)
+        if (v.endsWith('%')) return (parseFloat(v) / 100) * w
         return parseFloat(v) || 0
       }
       const boxes = (el: Element): Hole[] => {
@@ -362,18 +364,14 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
         const cs = getComputedStyle(el)
         const hitTestable = cs.pointerEvents !== 'none'
         if (!(hitTestable || PAINTS.has(el.tagName.toLowerCase()))) return [...el.children].flatMap(boxes)
-        let radii: [number, number, number, number] = [
-          radiusPx(cs.borderTopLeftRadius, r.width, r.height, 'w'), radiusPx(cs.borderTopRightRadius, r.width, r.height, 'w'),
-          radiusPx(cs.borderBottomRightRadius, r.width, r.height, 'w'), radiusPx(cs.borderBottomLeftRadius, r.width, r.height, 'w'),
-        ].map((v) => Math.max(0, Math.min(v, r.width / 2, r.height / 2))) as [number, number, number, number]
+        let radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
+          .map((v) => Math.max(0, Math.min(radiusPx(v, r.width), r.width / 2, r.height / 2))) as [number, number, number, number]
         // CSS「相鄰圓角相加不得超過該邊長」:超過就全體等比縮(css-backgrounds-3 §5.5 corner-overlap)
         const f = Math.min(1, r.width / ((radii[0] + radii[1]) || 1), r.width / ((radii[2] + radii[3]) || 1), r.height / ((radii[0] + radii[3]) || 1), r.height / ((radii[1] + radii[2]) || 1))
         if (f < 1) radii = radii.map((v) => v * f) as [number, number, number, number]
         return [{ r, radii }]
       }
-      const holesData = keep()
-        .filter((el): el is Element => !!el && el.isConnected)
-        .flatMap(boxes)
+      const holesData = mountedOf(keep).flatMap(boxes)
       // 洞換成某個盒子的座標(左上 = (ox, oy));形狀(畫法、命中區、夾進外框、圓角收斂)交給 overlay-mask-geometry.ts
       const holesAt = (ox: number, oy: number): MaskHole[] => holesData.map(({ r, radii }) => ({ x1: r.left - ox, y1: r.top - oy, x2: r.right - ox, y2: r.bottom - oy, radii }))
       let next: MaskState
@@ -396,7 +394,7 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       // 保留元素正在動畫 / 過渡(入口鈕拖放後 250ms 飛回家、貼邊形態過渡)時,洞要每幀跟著算到動畫結束;
       // 否則洞停在算的那一刻的位置(2026-09-09 user:「當我把 fab推到邊緣去變成小fab之後又再拖回原本的地方,會在遮罩上挖出另一個圓形的洞？」:
       // 實測洞心停在飛行途中 1364,766、鈕心已到 1387,847)。ResizeObserver / MutationObserver 都看不到位置過渡。
-      const animating = keep().some((el) => !!el && el.isConnected && typeof el.getAnimations === 'function'
+      const animating = mountedOf(keep).some((el) => typeof el.getAnimations === 'function'
         && el.getAnimations({ subtree: true }).some((a) => a.playState === 'running'))
       if (animating) frame = requestAnimationFrame(compute)
     }
@@ -410,21 +408,14 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
     // ResizeObserver 觀察不到它;子樹增減走 MutationObserver。
     const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(schedule) : null
     for (const el of keep()) if (el && mo) mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] })
-    window.addEventListener('resize', schedule)
-    window.addEventListener('scroll', schedule, true)
     // 過渡 / 動畫結束再算最後一次(playState 掃描與結束事件互為保險)
-    document.addEventListener('transitionend', schedule, true)
-    document.addEventListener('transitioncancel', schedule, true)
-    document.addEventListener('animationend', schedule, true)
+    const events = ['resize', 'scroll', 'transitionend', 'transitioncancel', 'animationend']
+    for (const type of events) window.addEventListener(type, schedule, true)
     return () => {
-      document.removeEventListener('transitionend', schedule, true)
-      document.removeEventListener('transitioncancel', schedule, true)
-      document.removeEventListener('animationend', schedule, true)
+      for (const type of events) window.removeEventListener(type, schedule, true)
       if (frame) cancelAnimationFrame(frame)
       ro?.disconnect()
       mo?.disconnect()
-      window.removeEventListener('resize', schedule)
-      window.removeEventListener('scroll', schedule, true)
     }
   }, [keep, selfRef, stageRef])
   return state
@@ -440,9 +431,10 @@ function recordPressPaths() {
   window.addEventListener('pointerdown', (event) => { pressPaths.set(event, logicalPath(event.composedPath())) }, { capture: true, passive: true })
 }
 
-function ancestorsOf(el: Element): Element[] {
+/** 由自己往外的祖先鏈(含自己) */
+function ancestorsOf(el: Element | null): Element[] {
   const chain: Element[] = []
-  for (let cur: Element | null = el; cur; cur = cur.parentElement) chain.push(cur)
+  for (let cur = el; cur; cur = cur.parentElement) chain.push(cur)
   return chain
 }
 
@@ -539,10 +531,7 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
     // 祖先鏈:按下當時的傳遞路徑(由目標往外,同 parentElement 鏈的順序);沒有記錄(焦點事件、傳節點)= 此刻的祖先鏈。
     // 兩者都是邏輯路徑:經過遮罩宿主那段時接上舞台那段的祖先鏈(`logicalPath`,BL-218)
     const pressed = event ? pressPaths.get(event) : undefined
-    const start = node instanceof Element ? node : node.parentElement
-    const here: Element[] = []
-    if (!pressed) for (let cur: Element | null = start; cur; cur = cur.parentElement) here.push(cur)
-    const chain: readonly Element[] = pressed ? pressed.filter((t): t is Element => t instanceof Element) : logicalPath(here)
+    const chain: readonly Element[] = pressed ? pressed.filter((t): t is Element => t instanceof Element) : logicalPath(ancestorsOf(node instanceof Element ? node : node.parentElement))
     // (1) 保留節點在祖先鏈上 = 目標(按下當時)在保留節點子樹裡
     if (kept.some((el) => chain.includes(el))) return true
     if (findKeptOverlay(chain, kept)) return true

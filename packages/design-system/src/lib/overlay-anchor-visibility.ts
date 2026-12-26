@@ -38,6 +38,7 @@ import * as React from "react"
 import { coverAnchorHidden, type OverlayClipEdges, type OverlayRect, type OverlaySize } from "@/design-system/tokens/elevation/overlay-geometry"
 import { isKeyboardModalityKey } from "@/design-system/lib/pointer-focus-guard"
 import { isTextEntryElement } from "@/design-system/lib/roving-list-keyboard"
+import { viewportOf, watchPopper } from "@/design-system/lib/overlay-placement"
 import { elementOfVirtual, useOverlayAnchorRegistry, type OverlayFamily } from "@/design-system/lib/overlay-density"
 
 /** 內容根元素上的兩個記號的樣式(四個使用者的 className 都放;怎麼藏寫在 styles/base.css `@utility anchor-visibility`) */
@@ -181,10 +182,7 @@ const SHOWN = "data-anchor-shown"
 export const HIDDEN_LAYER = `[${HIDDEN}],[data-cover-anchor-hidden]`
 
 /** 這個元素此刻整個看不到(在視窗外,或被捲動區等裁切祖先整個裁掉) */
-export const isOutOfSight = (el: Element): boolean => {
-  const root = el.ownerDocument.documentElement
-  return coverAnchorHidden(el.getBoundingClientRect(), { width: root.clientWidth, height: root.clientHeight }, clipEdgesOf(el))
-}
+export const isOutOfSight = (el: Element): boolean => coverAnchorHidden(el.getBoundingClientRect(), viewportOf(el), clipEdgesOf(el))
 
 /** 浮層裡按下的鍵先給它看(`useAnchorVisibility` 第 4 個參數);`anchor` = 錨點元素 */
 type LayerKeyGuard = (event: KeyboardEvent, node: HTMLElement, anchor: Element | null | undefined) => void
@@ -201,6 +199,8 @@ export const guardUnseenKeys: LayerKeyGuard = (event, node, anchor) => {
   event.stopPropagation()
 }
 
+const unmark = (node: HTMLElement) => { node.removeAttribute(HIDDEN); node.removeAttribute(SHOWN) }
+
 interface Settings { enabled: boolean; collisionPadding: CollisionPadding }
 
 function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: OverlayFamily, settings: () => Settings, guardKeys?: LayerKeyGuard): () => void {
@@ -209,11 +209,10 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   const view = node.ownerDocument.defaultView
   const judge = () => {
     const { enabled, collisionPadding } = settings()
-    if (!enabled) { node.removeAttribute(HIDDEN); node.removeAttribute(SHOWN); return }
+    if (!enabled) { unmark(node); return }
     const anchor = anchorOf(registry)
     if (!anchor) return
-    const root = node.ownerDocument.documentElement
-    const viewport = { width: root.clientWidth, height: root.clientHeight }
+    const viewport = viewportOf(node)
     // DS 認定的「Radix 定位用的那一個」(第 1 關判它;也拿來跟 Radix 自己量到的錨點比,見下方)
     const reference = positionRectOf(registry, family)
     const position = reference ?? anchor.rect
@@ -228,15 +227,12 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   const onKeyDown = (event: KeyboardEvent) => guardKeys?.(event, node, anchorOf(registry)?.element)
   node.addEventListener("keydown", onKeyDown, true)
   judge()
-  const observer = wrapper && typeof MutationObserver !== "undefined" ? new MutationObserver(judge) : null
-  if (observer && wrapper) observer.observe(wrapper, { attributes: true, attributeFilter: ["style"] })
+  const stop = watchPopper(node, judge)
   view?.addEventListener("scroll", judge, { capture: true, passive: true })
-  view?.addEventListener("resize", judge)
   return () => {
     node.removeEventListener("keydown", onKeyDown, true)
-    observer?.disconnect()
+    stop()
     view?.removeEventListener("scroll", judge, { capture: true })
-    view?.removeEventListener("resize", judge)
   }
 }
 
@@ -255,7 +251,7 @@ export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily
   // 開著的期間改成不判(例:PopoverContent 切到 coverAnchor)→ 當下拿掉記號,不等下一次捲動 / 定位
   React.useLayoutEffect(() => {
     const node = watching.current?.node
-    if (node && !enabled) { node.removeAttribute(HIDDEN); node.removeAttribute(SHOWN) }
+    if (node && !enabled) unmark(node)
   }, [enabled])
   return React.useCallback((node: T | null) => {
     if (!node) {
