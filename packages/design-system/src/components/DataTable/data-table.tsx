@@ -4093,6 +4093,8 @@ function DataTableInner<TData extends RowData>(
     bind()
     const childList = new MutationObserver(() => { bind(); compute() })
     childList.observe(parentEl, { childList: true })
+    // 執行中換 class(展開 / 收合:`absolute inset-0` ↔ 一般):沒有東西變大小,觀察器不響,上限會停在舊的。只看 class:量的時候會動外框的 style,看 style 會自己叫自己
+    childList.observe(table, { attributeFilter: ['class'] })
     window.addEventListener('resize', compute) // 父層只有 max-height(vh、斷點)時,視窗變高它自己不會變大,觀察器不響
     return () => {
       obs.disconnect()
@@ -4104,7 +4106,7 @@ function DataTableInner<TData extends RowData>(
       body.style.removeProperty('--dt-fill-h')
     }
     // 分頁列出現 / 收掉時,外面那一層換了排法(composedContent):格子高跟著變,重綁一次
-  }, [isFillHeight, paginationEnabled, showsPaginationBar, loadingBody])
+  }, [isFillHeight, paginationEnabled, showsPaginationBar, loadingBody, style?.position])
 
   /**
    * 捲動結構(單盒結構,照 AG Grid 37.0.0;data-table.spec.md「三、三區域架構」):表身與表頭在**同一個**原生捲動盒裡
