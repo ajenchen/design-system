@@ -12,6 +12,7 @@ import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { named } from "@/design-system/lib/named-component"
 import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
@@ -527,7 +528,8 @@ const DialogTitle = React.forwardRef<
 ))
 DialogTitle.displayName = DialogPrimitive.Title.displayName
 
-const DialogDescription = React.forwardRef<
+// 下面三個零件用 `named()`:分開寫一行 displayName 會讓只用對話框外框的入口(例:表格)也整支帶著它們
+const DialogDescription = /* @__PURE__ */ named('DialogDescription', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => {
@@ -542,8 +544,7 @@ const DialogDescription = React.forwardRef<
       {...props}
     />
   )
-})
-DialogDescription.displayName = DialogPrimitive.Description.displayName
+}))
 
 // 標題字樣只有一份:DialogTitle(對話框標題列)與 DialogPaneTitle(欄內標頭)共用。標題列高度 = 標題行高 + 上下 tight,
 // 行高由這個字級撐(overlay-surface.tsx CHROME_UNBOUNDED_SLOT 的佔位也衍生自 --font-body-lg-size),兩處字樣不同,兩條標頭就不同高。
@@ -579,7 +580,7 @@ export type DialogPaneHeaderProps = Omit<SurfaceHeaderProps, "dismiss" | "back">
   backAriaLabel?: string
 }
 
-const DialogPaneHeader = React.forwardRef<
+const DialogPaneHeader = /* @__PURE__ */ named('DialogPaneHeader', /* @__PURE__ */ React.forwardRef<
   HTMLDivElement,
   DialogPaneHeaderProps
 >(({ children, closable, onClose, closeAriaLabel, onBack, backAriaLabel, ...props }, ref) => {
@@ -595,8 +596,7 @@ const DialogPaneHeader = React.forwardRef<
       {children}
     </SurfaceHeader>
   )
-})
-DialogPaneHeader.displayName = "DialogPaneHeader"
+}))
 
 // 欄內標頭的標題:字樣同 DialogTitle(DIALOG_TITLE_CLASS),單行截斷、截斷時滑過出全文(同 DialogTitle 的 TruncatedText)。
 // 用 <h3> 不用 Radix Title:對話框的名稱只有一個(DialogTitle 是 h2、綁 aria-labelledby),欄標題是它底下的一節。
@@ -605,15 +605,14 @@ DialogPaneHeader.displayName = "DialogPaneHeader"
 // 產品只要 ref.focus();產品自己傳 tabIndex 時以產品的為準(props 在後)。不加新參數:標題平常沒人聚焦,多一個 -1 不改變 Tab 順序與讀屏。
 // @focus-suppress N — 不適用(不可操作 → 問題一):標題只是焦點交接的程式落點,不能按、不在 Tab 順序 —— 鍵盤進來時也不畫焦點框
 const DIALOG_PANE_TITLE_LANDING_CLASS = "focus-visible:outline-none"
-const DialogPaneTitle = React.forwardRef<
+const DialogPaneTitle = /* @__PURE__ */ named('DialogPaneTitle', /* @__PURE__ */ React.forwardRef<
   HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, children, ...props }, ref) => (
   <h3 ref={ref} tabIndex={-1} className={cn(DIALOG_TITLE_CLASS, DIALOG_PANE_TITLE_LANDING_CLASS, className)} {...props}>
     <TruncatedText display="block">{children}</TruncatedText>
   </h3>
-))
-DialogPaneTitle.displayName = "DialogPaneTitle"
+)))
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs
