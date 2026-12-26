@@ -275,7 +275,7 @@ function useRedrawWhenMoved(
         // 掛上的第一次也會叫:這一次跟著表格一起重畫時,量的是改之前的位置
         const size = new ResizeObserver(check)
         size.observe(cell)
-        stops.push(watchShift(cell, table, redraw), () => size.disconnect())
+        stops.push(watchShift(cell, redraw), () => size.disconnect())
       }
     }, performance.now() - scrolledAtRef.current < 150 ? 150 : 0)
     return () => {

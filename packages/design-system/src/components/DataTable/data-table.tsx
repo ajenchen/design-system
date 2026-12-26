@@ -2013,8 +2013,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   // 把手畫著、指標沒動,表格上方的內容變了:列被推走,把手要跟過去。捲動中(閂上)與拖曳中把手藏著,不看
   const follows = mayShow && !ctxDragging && !rowDragScrollLatch.active
   React.useEffect(() => {
-    const tableEl = follows ? rowEl?.closest<HTMLElement>('[data-data-table-outer]') : null
-    if (rowEl && tableEl) return watchShift(rowEl, tableEl, () => updateRef.current?.())
+    if (follows && rowEl) return watchShift(rowEl, () => updateRef.current?.())
   }, [follows, rowEl])
 
   // 永遠 render anchor span(讓 anchorRef 可拿到 row element)。

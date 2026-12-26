@@ -216,13 +216,17 @@ function useFollowElement(open: boolean, place: AnchorPlace | null, anchorRef: R
         const { left, top, width, height } = el.getBoundingClientRect()
         Object.assign(anchorRef.current.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
       }
-      frame = still < STILL_FRAMES ? requestAnimationFrame(follow) : 0
+      if (still < STILL_FRAMES) { frame = requestAnimationFrame(follow); return }
+      frame = 0
+      // 睡前照現在的位置重新看:醒著時可能是捲動帶走的,那一段監看沒看到
+      stopShift()
+      stopShift = watchShift(el, wake)
     }
     // 醒著時照影格走、不插隊,每一格慢的才一樣多(插隊的話忽快忽慢,看起來在抖)
     const wake = () => { still = 0; if (!frame) follow() }
     const size = new ResizeObserver(wake)
     size.observe(el)
-    const stopShift = watchShift(el, null, wake)
+    let stopShift = watchShift(el, wake)
     const scroll: AddEventListenerOptions = { capture: true, passive: true }
     document.addEventListener('scroll', wake, scroll)
     return () => {
