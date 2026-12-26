@@ -296,14 +296,13 @@ interface ZoomInputProps {
  * primitive 時,再依「建立前必查既有 pattern」原則從 FileViewer 抽出升級。
  */
 const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels }) => {
-  const [draft, setDraft] = React.useState<string>(`${value}%`)
-  const [menuOpen, setMenuOpen] = React.useState(false)
   const shown = `${value}%`
+  const [draft, setDraft] = React.useState(shown)
+  const [draftOf, setDraftOf] = React.useState(shown)
+  // 縮放變了:畫的當下就換,不用 effect 抄(那會先用舊數字畫一次,縮放每一下都多畫一次)
+  if (draftOf !== shown) { setDraftOf(shown); setDraft(shown) }
+  const [menuOpen, setMenuOpen] = React.useState(false)
   const typing = draft !== shown
-
-  React.useEffect(() => {
-    setDraft(`${value}%`)
-  }, [value])
 
   const commitDraft = () => {
     const parsed = parseInt(draft.replace(/[^0-9]/g, ''), 10)

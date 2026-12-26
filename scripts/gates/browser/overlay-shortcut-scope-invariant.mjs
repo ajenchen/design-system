@@ -142,6 +142,8 @@ root.render(<p data-harness-ready="">ready</p>)
 const askedOnce = new Set()
 /** 圖檔由網址裡的寬高現畫;每次 __show 換新網址 = 一定沒快取(#12 只在沒快取時發生) */
 const mediaPage = async (page) => { page.on('filechooser', () => {})
+  // React 每更新一次畫面就叫 window.__onCommit。發行版的 React 只通知開發者工具的掛鉤,所以在它載入前先放一個
+  await page.addInitScript(() => { window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, inject: () => 1, onCommitFiberRoot: () => window.__onCommit?.(), onCommitFiberUnmount() {}, onPostCommitFiberRoot() {} } })
   await page.route('https://media.example.com/**', (route) => {
   const size = new URL(route.request().url()).pathname.split('/')[1]
   if (size === 'pending') return // 一直載入中
@@ -205,7 +207,7 @@ const ctrlWheel = async (page) => {
  * 在頁面裡連捏(合成事件,游標在檢視區由左算起 at 的位置;跟畫面更新的先後要排死,從外面送、或放慢 CPU 去撞都不一定撞得到)。
  * afterPaint:下一下落在「這次畫好了、React 的 effect 還沒跑」中間 = 頁面忙時的捏合;不給就全部擠在同一格。
  *   先後由這裡排死:檔名每讀一次空轉 3 毫秒,每次畫都超過 React 排程器一輪的 5 毫秒,effect 一定留到下一則訊息才跑;捏合一則訊息一下,就排在兩者中間。
- *   不能等工具列的數字變才捏:那個數字是輸入框自己的 effect 抄上去的,變的時候這一次的 effect 早就跑完了(等它的寫法 20 次只抓到 4 次)。
+ *   不能等工具列的數字變才捏:從外面看到它變,這一次的 effect 多半已經跑完了。
  * thenKey:捏完同一刻按這個鍵,並把頁面的時鐘放慢 10 倍到套件「滾輪停下 100 毫秒後的對齊」響過為止:機器再忙,它也一定落在 200 毫秒的置中動畫半路
  *   (不放慢時,慢機器還沒開始置中它就響了,弄壞也不紅)。
  * 回傳捏完的狀態;left = 工具列不再更新、沒捏完的下數。
@@ -530,6 +532,19 @@ const MEDIA_ROWS = [
     })
     return [ok && grew > 1.2, `${detail},捏開 ${grew.toFixed(2)} 倍`]
   } },
+  { id: 'viewer-zoom-one-update', group: 'zoom-draft', show: 'viewer', what: '縮放時畫面每更新一次,工具列的數字都已經跟圖一致(不先畫舊數字再補一次)', run: async ({ page }) => {
+    const send = await ctrlWheel(page)
+    await viewerReady(page)
+    await page.evaluate(() => {
+      const img = document.querySelector('.react-transform-wrapper img'), input = document.querySelector('[role="dialog"] input')
+      window.__seen = []
+      window.__onCommit = () => window.__seen.push(`${Math.round(img.getBoundingClientRect().width / img.naturalWidth * 100)}/${parseInt(input.value, 10)}`)
+    })
+    await send(-6.9, 5)
+    const seen = await page.evaluate(() => { delete window.__onCommit; return window.__seen })
+    const off = seen.filter((t) => t.split('/')[0] !== t.split('/')[1])
+    return [new Set(seen).size >= 5 && !off.length, `圖 / 數字:${seen.join('、')}`]
+  } },
   { id: 'viewer-key-after-pinch', group: 'wheel', show: 'viewer', what: '直式的圖捏大到偏一邊,馬上按 0:停在 100%、回到中央(套件停下後的對齊不蓋掉置中)', run: async ({ page }) => {
     const a = await viewerPress(page, 'ArrowRight') // 直式:縮回 100% 比檢視區窄,置中途中會超出套件算的邊界,它的對齊才會動手
     const after = await pinchInPage(page, Array(10).fill(-6.9), { at: 0.02, thenKey: '0' })
@@ -830,6 +845,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /onPinchStart=\{handleGestureStart\}/, '') },
   { id: 'viewer-press-waits-for-move', group: 'centering', what: '按下去只解掉置中中、不當場回報', file: IMAGE, red: ['viewer-press-while-centering'],
     apply: (s) => replaceOnce(s, /if \(stopCentering\(\)\) handleTransformed\(ref, ref\.state\)/, 'stopCentering()') },
+  { id: 'viewer-draft-by-effect', group: 'zoom-draft', what: '縮放比例的草稿改回用 effect 抄', file: VIEWER, red: ['viewer-zoom-one-update'],
+    apply: (s) => replaceOnce(s, /if \(draftOf !== shown\) \{ setDraftOf\(shown\); setDraft\(shown\) \}/, 'React.useEffect(() => { setDraftOf(shown); setDraft(shown) }, [shown])') },
   { id: 'viewer-sideways-frees-centering', group: 'wheel', what: '橫滑也當成停掉了置中', file: IMAGE, red: ['viewer-sideways-while-centering'],
     apply: (s) => replaceOnce(s, /if \(e\.deltaY\) stopCentering/, 'stopCentering') },
   { id: 'viewer-wheel-end-beats-centering', group: 'wheel', what: '滾輪停下後套件自己的對齊蓋掉置中', file: IMAGE, red: ['viewer-key-after-pinch'],
