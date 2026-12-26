@@ -1361,7 +1361,7 @@ const MUTANTS = [
     id: 'truncated-cell-no-tip',
     what: '就地編輯的格子被截、鍵盤停在格子上不出全文(BL-1366 修前)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['T-truncated-cell'],
+    expectRed: ['T-truncated-cell', 'T-truncated-cell-live'],
     apply: (src) => replaceOnce(src, /stops="\[data-cell-id\],/, 'stops="'),
   },
   {
