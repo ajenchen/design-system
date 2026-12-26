@@ -291,7 +291,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:a841d7bee2de24b78f6f2840e58d0c14cd24f6a01c9e624debb9f5d276d44bef` |
 | provider-neutral-memory | `governance/memory` | `sha256:a0dc684537a7b4c119abd3e9672c20a90988de67b21acd4d18610b2590acb58b` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:d422c1ba1c19ff0548d6f6db3dc2b69e6c5cb71019272f451f32341b96ca9f70` |
-| provider-neutral-planning-ledger | `governance/planning` | `sha256:49254d776005f3401d18c0a0c558ce3f8a28fd9941e98470a69c7e1251714a9a` |
+| provider-neutral-planning-ledger | `governance/planning` | `sha256:e8d4b0ddcdff9b1c5d730ea12a7a400e34c5d5d991a2d62da8e0a6cba71aac4a` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:63ca63dd96ad417c5147dcb4b9f96e1d43d065cbf91a9be5b17f9c08579b74db` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:079e80277af627ef477ad265d85ac7acb46e79707ff6da4b3622c988377bbbf8` |
 | provider-review-binding-library | `packages/governance/src/provider-review-binding.mjs` | `sha256:c9bcc9d4d525eafd4cdd1bc91be43fafb339fe96df22d960e04825e8be5f1f25` |

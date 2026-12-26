@@ -34,7 +34,7 @@
 | 3 | `CLAUDE.md`「Hooks」裡退役鏡像的註記 | 沿革,不影響現在怎麼做,每次開場都載入 | **處理**:拿掉;兩份 README 仍留著這段沿革 |
 | 4 | `meta-patterns.md` M7 / M8 / M20 / M22 / M32 的「哪天併進來」註記 5 處 | 同上;併入經過另記在 `meta-pattern-history.md` 與 `historical-bugs.md` | **處理**:只拿掉註記,規則句一字不動 |
 | 5 | 規則裡其他日期、「user 拍板」與「AI 推導」標記 | 官方建議不寫沿革 | 不處理:M36(a) 要靠它分清誰決定的 |
-| 6 | 「必 / 禁 / 強制」這類重字(`meta-patterns.md` 109 處、`AGENTS.md` 46 處) | 官方說加重語氣會讓模型套過頭 | 不處理:多半寫明對象與理由,也有出自使用者原話的;要減照 BL-1043 先對照 |
+| 6 | 重字(數「必、禁、強制、鐵律、不得、❌」六種:`meta-patterns.md` 109 處、`AGENTS.md` 46 處) | 官方原文「piling on emphasis mostly makes Claude over-apply the rule」(<https://code.claude.com/docs/en/best-practices> 的對照表,加 IMPORTANT 或全大寫那一列) | 不處理:多半寫明對象與理由,也有出自使用者原話的;要減照 BL-1043 先對照 |
 | 7 | `AGENTS.md` 32 KiB「超過會靜默截斷」 | 官方頁兩種說法都有(不再加檔 / 截斷) | 不處理:要做的事一樣 |
 | 8 | 開場固定載入 | 改前 71,500、改後 71,330(上限 71,505 bytes) | **處理**:只減不加,上限不動;還是接近滿,之後要加規則得先減 |
 | 9 | 25 份技能描述 | 最長 771 字元,都沒有 XML 標籤;合計約 7,900 字元 | 不處理:單份都在上限內。總量有沒有超過清單預算,要在實際 session 用 `/doctor` 看,這次沒量 |
