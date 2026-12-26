@@ -467,7 +467,8 @@ const CarouselDots = React.forwardRef<
           className={cn(
             // hover 底色瞬間切換,不做過渡(user 2026-09-10 拍板「第三題改成全部瞬間」;SSOT = tokens/motion/motion.spec.md「hover 回饋不做過渡」);只留選中指示點的寬度變化 —— 在畫面上變化的兩頭緩曲線(motion.spec.md「在畫面上變化」,BL-083);150ms = 改前 Tailwind 預設時長、只有指示點讀,不開 token;只在 motion-safe 底下過渡
             // 點用畫圖示的方式上色(字色 + bg-current),三階字色:現張 foreground(繼承)、滑過 fg-secondary、其他 fg-muted
-            'rounded-full bg-current',
+            // `hc-edge`:點是拿底色畫的,強制高對比會換成按鈕底色(深色配色 = 黑),疊在深色照片或同色的頁面底上看不見 → 那個模式加一圈輪廓(forced-colors.spec.md)
+            'hc-edge rounded-full bg-current',
             orientation === 'horizontal'
               ? 'h-1.5 motion-safe:[transition:width_150ms_var(--motion-easing-standard)]'
               : 'w-1.5 motion-safe:[transition:height_150ms_var(--motion-easing-standard)]',

@@ -431,7 +431,7 @@
     .bg-divider {
       background: CanvasText !important;
     }
-    /* 只靠底色說「從哪裡到哪裡」的(進度條與滑桿的軌道、行事曆有底色的事件):底色會不見,改畫輪廓。這個 class 只在這裡有樣式 */
+    /* 只靠底色說「從哪裡到哪裡」的(進度條與滑桿的軌道、行事曆有底色的事件、輪播的指示點):底色會不見,改畫輪廓。這個 class 只在這裡有樣式 */
     .hc-edge {
       outline: 1px solid;
     }
@@ -468,7 +468,7 @@
       outline: 2px solid var(--ring) !important;
       outline-offset: -2px !important;
     }
-    /* 選中、目前、按下、開著、今天:填 `Highlight`、字 `HighlightText`。輪播的指示點(`bg-current`)除外:疊在照片上,填了反而看不清,它靠長短分辨 */
+    /* 選中、目前、按下、開著、今天:填 `Highlight`、字 `HighlightText`。輪播的指示點(`bg-current`)除外:疊在照片上,填了反而看不清,它靠長短與輪廓(`hc-edge`)分辨 */
     :is([aria-selected='true']:not([cmdk-item]), .bg-neutral-selected, [class*='before:bg-neutral-selected'], [role='menuitemradio'][aria-checked='true'], [aria-haspopup][aria-expanded='true']:not([role='combobox']), [aria-pressed='true'], [data-state='on'], [data-active='true'], [data-range-cell], [data-detail-open], .bg-info[class*='tag-height'], :is(a, button, [role='row'])[aria-current]:not([aria-current='false'], [aria-current='date'], .bg-current), [data-active='true'] ~ [data-sidebar^='menu-']) {
       forced-color-adjust: none;
       /* 焦點框往內 4px、用填色的字色:框的內外兩側都留填色。只退 2px 的話框剛好是色塊最外緣,跟頁面底同色,看起來只是色塊小一圈。
