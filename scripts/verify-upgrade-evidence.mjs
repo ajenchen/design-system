@@ -48,6 +48,10 @@ import {
   isCriticalAuditFinding,
   runAuditFindingsJson,
   probeMirrorAdvisoryEndpoint,
+  GOVERNANCE_SIGNATURE_AUDIT_ARGS,
+  confirmMissingPublishAttestations,
+  missingPublishAttestationNotice,
+  readVerifiedAttestations,
   runPolicyRegistrySignatureAudit,
   runPolicyVulnerabilityAudit,
 } from './lib/governance-dependency-bootstrap.mjs'
@@ -938,7 +942,7 @@ export async function reconstructExpectedUpgrade({
         let signatureJson
         try {
           signatureJson = run(process.execPath, verifiedNpmNodeArgv(cli, [
-            'audit', 'signatures', '--json', `--registry=${auditRegistry}`,
+            ...GOVERNANCE_SIGNATURE_AUDIT_ARGS, `--registry=${auditRegistry}`,
           ]), { cwd: sandbox, env: npmEnv, label: 'protected-base npm signature audit' })
         } catch (error) {
           // 與 setup 同一支判定(BL-485):attestations 端點讀不成 JSON → 讀回那個網址、換成具名的儀器失效;照舊不跳過
@@ -950,7 +954,11 @@ export async function reconstructExpectedUpgrade({
           if (diagnosis) throw new Error(`${diagnosis}\n  (${String(error?.message || error)})`)
           throw error
         }
-        try { return JSON.parse(signatureJson) } catch { throw new Error('protected-base npm signature audit did not produce closed JSON') }
+        // 宣告有證明卻一份都沒回 → 擋;只少發布證明 → 列出來(BL-1294)。回傳照舊是封閉的 { invalid, missing }
+        const { invalid, missing, lackingPublish } = readVerifiedAttestations(signatureJson, { errorPrefix: 'GOV-UPGRADE-DEPENDENCY-001' })
+        const notice = missingPublishAttestationNotice(await confirmMissingPublishAttestations(lackingPublish, { registryPolicy, authorization: registryCredential?.header ?? null }))
+        if (notice) console.error(notice)
+        return { invalid, missing }
       },
     })
     const auditReport = signatureAudit.result

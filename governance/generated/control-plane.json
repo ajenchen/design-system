@@ -738,12 +738,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:11f4673e3dfe7550953406c13c1919982d25883f5e228f58e93a4e0ef7277ee8",
+      "hash": "sha256:934f63eba5f8c571e607ebcbc03297f31388b33e7239bd3f02d67368f56746d3",
       "id": "exact-candidate-dependency-installer",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/install-candidate-dependencies.mjs",
-      "size": 7224,
+      "size": 7732,
       "type": "file"
     },
     {
@@ -990,12 +990,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e364d3b077ebd846cf2699d4623f72ba751c4e8965097d785a6461820318f2ce",
+      "hash": "sha256:86393b56a1358b3948cf879ae43ec400c5aefc3b2544fc6cc10507e8164165be",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 154864,
+      "size": 163871,
       "type": "file"
     },
     {
@@ -1368,12 +1368,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4c333db617fb2f6b30a9caea0ec554337d0d4e995300fcb4c358eae2fbba8b1d",
+      "hash": "sha256:a5d2c57fa046310b3bd18af0c3f6388962798d984edb08af021ebcfcc32cb1e7",
       "id": "exact-upgrade-evidence-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "size": 77944,
+      "size": 78485,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 873,
-      "hash": "sha256:5837fc00e62e13908baeba5e0aec20f8a19672ff120da2abad845e30bc6dcddc",
+      "hash": "sha256:78a2f2111ed7774c9f3a0f1ab5e6271b441ba3f60dbfe8cd3403360fe8c73edd",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

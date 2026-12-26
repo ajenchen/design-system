@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:b5662bbe605ed99021127490dbdd28351bc74c423306189a67cc2e7562bf0aff",
+      "hash": "sha256:762705136236a6063f4dc401c17a0c5dd98236eec840233cb4974f9fddc62365",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:dc084f04d472c1edd42fa310e78590ae7343d05bb7b3045bc6fbf797f8aa39ac",
+      "hash": "sha256:a6acf8e5b84854ec13f56584bd0a9aadb47792bccbdd13759caeca116223144c",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:baadcafaebe30790a2bb69392bfd94204f74ac2b476c5412912efebdd27f6aa7",
+  "inputDigest": "sha256:02e9803dc76e4c78b780896b73d5a1b77cdfbfdf2c0f0b4360c0b2d4137b597a",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:670c12e56c9a2bf672f2667169ac6478c28629a362a2846910faa0bcaa3decc3",
+  "snapshotDigest": "sha256:3a64320b5030be079ecf0f615c831252bd5100d0e4526d39463eedfad3ad52b7",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -1250,12 +1250,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:11f4673e3dfe7550953406c13c1919982d25883f5e228f58e93a4e0ef7277ee8",
+      "hash": "sha256:934f63eba5f8c571e607ebcbc03297f31388b33e7239bd3f02d67368f56746d3",
       "id": "exact-candidate-dependency-installer",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/install-candidate-dependencies.mjs",
-      "size": 7224,
+      "size": 7732,
       "type": "file"
     },
     {
@@ -1502,12 +1502,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e364d3b077ebd846cf2699d4623f72ba751c4e8965097d785a6461820318f2ce",
+      "hash": "sha256:86393b56a1358b3948cf879ae43ec400c5aefc3b2544fc6cc10507e8164165be",
       "id": "exact-governance-dependency-bootstrap-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "size": 154864,
+      "size": 163871,
       "type": "file"
     },
     {
@@ -1880,12 +1880,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4c333db617fb2f6b30a9caea0ec554337d0d4e995300fcb4c358eae2fbba8b1d",
+      "hash": "sha256:a5d2c57fa046310b3bd18af0c3f6388962798d984edb08af021ebcfcc32cb1e7",
       "id": "exact-upgrade-evidence-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "size": 77944,
+      "size": 78485,
       "type": "file"
     },
     {
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 873,
-      "hash": "sha256:5837fc00e62e13908baeba5e0aec20f8a19672ff120da2abad845e30bc6dcddc",
+      "hash": "sha256:78a2f2111ed7774c9f3a0f1ab5e6271b441ba3f60dbfe8cd3403360fe8c73edd",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

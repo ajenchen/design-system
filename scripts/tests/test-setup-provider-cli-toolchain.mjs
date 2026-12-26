@@ -385,7 +385,7 @@ function harness(root, {
         materializeFakeInstall(options.cwd, JSON.parse(readFileSync(manifestPath, 'utf8')), { platformId })
         if (mutateTrackedOnCi) write(join(root, 'tracked.txt'), 'mutated by subprocess\n')
       }
-      return { status: 0, stdout: '', stderr: '' }
+      return { status: 0, stdout: npmArgsOf(args)[1] === 'signatures' ? '{"invalid":[],"missing":[],"verified":[]}' : '', stderr: '' }
     }
     if (
       (String(command).endsWith('/claude') && args[0] === '--version')

@@ -263,13 +263,11 @@ if (process.argv[2] === '--version') {
 const mode = fixture.FAKE_NPM_MODE
 const DS = '@qijenchen/design-system'
 const SB = '@qijenchen/storybook-config'
-// npm 11.19 的 \`audit signatures --json\` 只吐封閉的 {invalid, missing} 失敗集合,沒有 verified
-// bundle 陣列(verify-upgrade-provenance.mjs:417-422)。SLSA provenance 改由 registry 的
-// attestations endpoint 讀回,由 fakeFetchSource 提供 —— 這裡刻意不再偽造 verified,否則 fixture
-// 會比真 npm 多給資訊,掩蓋 readback 路徑的回歸。
+// 帶 --include-attestations 時真的 npm 另外回 verified(每個有證明的套件與它的證明,BL-1294);這棵假樹沒有帶證明的套件。SLSA provenance 改由 registry 的
+// attestations endpoint 讀回,由 fakeFetchSource 提供 —— 這裡刻意不偽造 verified 的內容,掩蓋不了 readback 路徑的回歸。
 if (process.argv[2] === 'audit' && process.argv[3] === 'signatures') {
   if (mode === 'signature-failure') process.exit(19)
-  process.stdout.write(JSON.stringify({ invalid: [], missing: [] }))
+  process.stdout.write(JSON.stringify({ invalid: [], missing: [], verified: [] }))
   process.exit(0)
 }
 if (process.argv[2] === 'audit' && process.argv.includes('--audit-level=high')) {
