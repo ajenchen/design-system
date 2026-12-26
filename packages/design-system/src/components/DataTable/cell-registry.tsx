@@ -35,6 +35,7 @@ import { FieldSurfaceProvider, FieldSurfaceSizeProvider, FieldSurfaceEditablePro
 import { editSettleKeyProps, isDraftChanged } from '@/design-system/components/Field/field-edit-keys'
 import type { WithFieldVariantInternal } from '@/design-system/components/Field/field-types'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
+import { dateCellFormat } from './lib/date-format'
 import { rowSelectOptions } from './lib/row-select-options'
 import { cellHasOpenTarget, cellStartContent, titleCellText, titleRowHref } from './lib/navigate-valued'
 
@@ -284,6 +285,7 @@ const dismissOnClose = (onCancel?: () => void) => (open: boolean) => { if (!open
 // view 跟 edit 是不同的 mount cycle。
 
 function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel, row }: CellComponentProps) {
+  const format = dateCellFormat(meta)
   if (mode === 'view') {
     return (
       <DatePicker
@@ -292,8 +294,7 @@ function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel, row 
         mode="view"
         value={value as string | null}
         size={size}
-        formatOptions={meta?.formatOptions}
-        locale={meta?.locale}
+        {...format}
         // 2026-07-08 user 拍板 A 案(推翻 2026-05-10/06-26 兩次拍板):
         // view 態零恆顯型別 icon;editable
         // affordance 統一 = hover outline(field.spec.md L4)。showDisplayEndIcon 不再傳
@@ -309,9 +310,7 @@ function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel, row 
       aria-label={ariaLabel}
       size={sizeForInput(size)}
       value={typeof value === 'string' ? value : null}
-      showTime={meta?.includeTime === true}
-      formatOptions={meta?.formatOptions}
-      locale={meta?.locale}
+      {...format}
       // 日曆面的週起始日跟這一欄的「本週」篩選同一個值(meta.weekStartsOn ?? 由 meta.locale 推;filter-operators.spec.md「8. 邊界案例」)
       weekStartsOn={resolveWeekStartsOn(meta?.locale, meta?.weekStartsOn)}
       // 不可選日期(BL-142;meta.disabledDate(date, row)):轉給 DatePicker 既有的 disabledDate,長相與行為沿用 date-picker.spec.md「不可選日期」
@@ -332,6 +331,7 @@ function TimeCell({ value, meta, mode, size, onCommitLive, onCancel, ariaLabel }
         mode="view"
         value={value as string | null}
         size={size}
+        showSeconds={meta?.showSeconds === true}
         formatOptions={meta?.formatOptions}
         locale={meta?.locale}
         // showDisplayEndIcon 不傳 — 2026-07-08 A 案:view 態零恆顯 icon(同 DateCell 註)

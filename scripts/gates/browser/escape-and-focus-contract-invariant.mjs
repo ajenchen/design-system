@@ -126,7 +126,7 @@
  *                      動過方向鍵才按 Tab → 送反白那一項(2026-12-26 BL-1275;修前沒改也送出進編輯時的舊值,把別人剛存的蓋掉)
  *   E-table-cell-time  時間格:選了一欄繼續編輯,時、分、上下午都選得到(滑鼠、鍵盤 Tab + ↑↓);確定 / 點外面 / Esc / F2 才結束、焦點回那一格;沒選就離開不送;
  *                      產品晚一點才存完也留最後選的(2026-12-26;修前選一欄就收起,改一個時間要進出好幾次,0.1.0-beta.167 也是)
- *   E-table-cell-format 欄位設了 24 小時制或自己的日期寫法:點進編輯跟檢視同一種,時間面板也是(2026-12-26;修前編輯一律照預設,24 小時制的欄點進去變上午 / 下午)
+ *   E-table-cell-format 欄位設了 24 小時制或自己的日期寫法:點進編輯跟檢視同一種,時間面板也是;含時間的日期欄檢視也看得到時間(2026-12-26;修前編輯一律照預設,24 小時制的欄點進去變上午 / 下午)
  *   E-table-cell-f2    可編輯的格 F2 進編輯 → 再按一次 F2 = 結算、回到格導覽:文字、換行、數字、金額、單選、多選、人員、多人、日期、時間,一般與試算表模式各一輪
  *                      (2026-12-26 BL-1275 同一輪;修前只有單行文字與網址會,其餘按了沒反應)
  *   E-link-late        LinkInput 打字中產品換了網址:正在打 → 輸入框不被換成連結、字留著、離開送打完的那一份;沒在改、或改了又改回來 → 換成新值
@@ -933,6 +933,27 @@ const MUTANTS = [
     file: 'components/DataTable/cell-registry.tsx',
     expectRed: ['E-table-cell-format'],
     apply: (src) => replaceOnce(src, /(24 小時制\n\s*)formatOptions=\{meta\?\.formatOptions\}/, '$1'),
+  },
+  {
+    id: 'cell-date-view-hides-time',
+    what: 'DataTable 含時間的日期格檢視時看不到時間(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /(size=\{size\}\n\s*\{\.\.\.format\})/, '$1 showTime={false}'),
+  },
+  {
+    id: 'cell-time-view-hides-seconds',
+    what: 'DataTable 含秒的時間格檢視時看不到秒(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /(size=\{size\}\n\s*)showSeconds=\{meta\?\.showSeconds === true\}/, '$1'),
+  },
+  {
+    id: 'cell-date-clock-only-drops-date',
+    what: 'DataTable 含時間的日期欄只寫時分,格子只剩時間、沒有日期(修前)',
+    file: 'components/DataTable/lib/date-format.ts',
+    expectRed: ['E-table-cell-format'],
+    apply: (src) => replaceOnce(src, /withDate\(formatOptions\)/, 'formatOptions'),
   },
   {
     id: 'cell-f2-number-stays',
@@ -2739,8 +2760,11 @@ const F2_COLS = Object.entries(F2_META).map(([key, meta]) => ({ accessorKey: key
 // E-table-cell-time(2026-12-26):時間格。lag = 產品晚多久才把送出的值存回來
 const TIME_COLS = [F2_COLS[0], { accessorKey: 'at', header: 'at', meta: { type: 'time', editable: true, width: 120 } }, F2_COLS[2]]
 // E-table-cell-format(2026-12-26):欄位自己的時制與日期寫法,檢視與編輯要同一種
-const FMT_ROW = { id: 'r1', title: 'Q3 roadmap', at: '14:30', due: '2026-03-12' }
-const FMT_COLS = [F2_COLS[0], { accessorKey: 'at', header: 'at', meta: { type: 'time', editable: true, width: 140, formatOptions: { hour: '2-digit', minute: '2-digit', hour12: false } } }, { accessorKey: 'due', header: 'due', meta: { type: 'date', editable: true, width: 160, locale: 'en-US', formatOptions: { year: 'numeric', month: 'short', day: 'numeric' } } }]
+const FMT_ROW = { id: 'r1', title: 'Q3 roadmap', at: '14:30', sec: '14:30:45', due: '2026-03-12', plain: '2026-07-08T14:30:00', styled: '2026-07-08T14:30:00', clock: '2026-07-08T14:30:00' }
+const FMT_HM = { hour: '2-digit', minute: '2-digit', hour12: false }
+// plain / styled / clock(BL-1302):含時間的日期欄,沒設寫法 / 設了日期寫法 / 只寫時分
+const FMT_COLS = [F2_COLS[0], { accessorKey: 'at', header: 'at', meta: { type: 'time', editable: true, width: 140, formatOptions: FMT_HM } }, { accessorKey: 'sec', header: 'sec', meta: { type: 'time', editable: true, width: 160, showSeconds: true } }, { accessorKey: 'due', header: 'due', meta: { type: 'date', editable: true, width: 160, locale: 'en-US', formatOptions: { year: 'numeric', month: 'short', day: 'numeric' } } },
+  ...Object.entries({ plain: {}, styled: { locale: 'en-US', formatOptions: { year: 'numeric', month: 'short', day: 'numeric' } }, clock: { formatOptions: FMT_HM } }).map(([key, meta]) => ({ accessorKey: key, header: key, meta: { type: 'date', editable: true, width: 200, includeTime: true, ...meta } }))]
 function CellFormatScene() { return <DataTable aria-label="工作項目" columns={FMT_COLS} data={[FMT_ROW]} getRowId={(r) => r.id} maxHeight="none" onCellCommit={() => {}} /> }
 function CellTimeScene({ sheet = false }) {
   const [row, setRow] = React.useState(F2_ROW)
@@ -5273,7 +5297,7 @@ async function runChecks(page, only, claim = () => true) {
   check('E-table-cell-time', 'contract', 'DataTable 時間格:選了一欄繼續編輯、時與分都選得到,確定 / 點外面 / Esc / F2 才結束、焦點回那一格;沒選就離開不送;產品晚存也留最後選的(滑鼠與鍵盤 × 一般 / 試算表)', Object.keys(timeWrong).length === 0, Object.keys(timeWrong).length ? timeWrong : timeGot)
   // ── E-table-cell-format ──(每格回 [檢視的字, 編輯中欄位的字, 面板有幾欄可選的時間])
   const cellFormat = {}
-  for (const col of ['at', 'due']) {
+  for (const col of ['at', 'sec', 'due', 'plain', 'styled', 'clock']) {
     await scene('cell-format')
     const cell = `[data-cell-id="r1:${col}"]`
     const text = () => page.evaluate((sel) => document.querySelector(sel).textContent.trim(), cell)
@@ -5281,8 +5305,8 @@ async function runChecks(page, only, claim = () => true) {
     await page.evaluate((sel) => document.querySelector(sel).focus(), cell); await page.keyboard.press('F2'); await d.settle()
     cellFormat[col] = [view, await text(), await page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] [role="listbox"]')].map((l) => l.querySelectorAll('[role="option"]').length).join())]
   }
-  check('E-table-cell-format', 'contract', 'DataTable 欄位自己的時制(24 小時)與日期寫法(英文):點進編輯跟檢視同一種,時間面板也是 24 小時',
-    JSON.stringify(cellFormat) === JSON.stringify({ at: ['14:30', '14:30', '24,60'], due: ['Mar 12, 2026', 'Mar 12, 2026', ''] }), cellFormat)
+  check('E-table-cell-format', 'contract', 'DataTable 欄位自己的時制(24 小時)與日期寫法(英文):點進編輯跟檢視同一種,時間面板也是 24 小時;含時間的日期欄,檢視與編輯都是日期加時間',
+    JSON.stringify(cellFormat) === JSON.stringify({ at: ['14:30', '14:30', '24,60'], sec: ['下午2:30:45', '下午2:30:45', '12,60,60,2'], due: ['Mar 12, 2026', 'Mar 12, 2026', ''], plain: ['2026/07/08 下午2:30', '2026/07/08 下午2:30', '12,60,2'], styled: ['Jul 8, 2026, 2:30 PM', 'Jul 8, 2026, 2:30 PM', '12,60,2'], clock: ['2026/07/08 14:30', '2026/07/08 14:30', '24,60'] }), cellFormat)
   check('E-table-cell-f2', 'contract', 'DataTable 編輯中再按一次 F2 = 結算、回到格導覽(十種格 × 一般 / 試算表):打的字送出、選過的留著、焦點回那一格', cellF2Wrong.length === 0, cellF2Wrong.length ? cellF2Wrong : cellF2)
 
   // ── E-link-late ──(BL-1080 同族:LinkInput)
