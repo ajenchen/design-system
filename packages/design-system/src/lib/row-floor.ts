@@ -105,18 +105,21 @@ export function useRowFloor(ref?: Ref<HTMLDivElement>) {
         need = Math.min(full, whole)
       }
     })
+    // 外面沒有別排、現在又比最窄寬多 8 以上(沒量到時的預設就是扣 8):怎麼算都碰不到最窄寬,不量也不寫。只讀不寫,一頁幾十個欄位才共用同一次排版;之後變窄了由大小的變動叫醒。
+    // 可以換行的一排照量:換不換到下一行看的是最窄寬,換下去之後變寬,就再也不會重算
+    const check = () => { if (rows[1] || getComputedStyle(rows[0]).flexWrap !== 'nowrap' || !(layoutInlineSize(el) >= parseFloat(getComputedStyle(el).minWidth.split(',')[1]) + 8)) fit(rows) }
     // 旁邊的東西之後變寬變窄、多一個少一個都重算;藏著掛上、後來才顯示的那一次也由大小的變動叫醒
-    const sizes = new ResizeObserver(() => { fit(rows); layoutInlineSize(el) })
+    const sizes = new ResizeObserver(() => { check(); layoutInlineSize(el) })
     const watch = () => {
       for (const row of rows) {
         kids.observe(row, { childList: true })
         for (const kid of row.children) sizes.observe(kid)
       }
-      fit(rows)
+      check()
     }
     const kids = new MutationObserver(watch)
     watch()
-    return () => { sizes.disconnect(); kids.disconnect(); fit() }
+    return () => { sizes.disconnect(); kids.disconnect(); if (rows[1]) fit() }
   })
   return useComposedRefs<HTMLDivElement>(frame, ref)
 }

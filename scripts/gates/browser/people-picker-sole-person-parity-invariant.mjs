@@ -49,6 +49,7 @@
  *         並排兩個標籤欄位:剛好放得下就多露一個標籤(BL-1374);並排的多人欄位一個變了,另一個在畫出來的第一格就對(BL-1356)。
  *         移除 × 滑過換一階、按住再深一階(color.spec.md「現有配對一覽」反相底上的透明子元素)。
  *         依內容寬的頭像欄位旁邊有標題、按鈕或另一個這種欄位時,每一格完整看得到的頭像不比 0.1.0-beta.167 少、凸出不比它多,放著不會一直跳(BL-1120 重做前的底線)。
+ *         旁邊沒有東西的欄位掛上時不逼瀏覽器一個一個排版(lib/row-floor.ts)。
  *         長標題旁邊的輸入框字比框長時,打字、旁邊的東西變寬變窄,游標都看得到(lib/layout-box.ts keepTyping)。
  *         依內容寬的標籤與多人欄位在欄位內搜尋打字、整排拖寬時,頁面收到 0 次「ResizeObserver loop」錯誤(lib/hug-room.ts watchTyped;BL-1375)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
@@ -465,6 +466,10 @@ const STUCK: Record<string, () => React.ReactNode> = {
 w.__stuck = Object.keys(STUCK)
 w.__field = (mode: string, width: number, title: boolean | keyof typeof STUCK | 'short' | 'three', fresh = true, more: any = {}) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{w.__fields.map((kind: string) => <div key={kind} data-kind={kind}>{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{STUCK[title as string]?.() ?? (title === 'short' ? cutBox(0, 42) : title ? cutBox(0) : null)}{title === 'three' ? <Button>建立議題</Button> : null}<Kept key="field" kind={kind} more={{ mode, ...more }} /></>)}</div>)}</div></TooltipProvider>)) }
 CASES['late-inside'] = () => box({ width: 200 }, stack())
+CASES['fields-wrap'] = () => box({ width: 240 }, [<Select key="a" className="flex-1" aria-label="狀態" options={[{ value: 'a', label: '進行中' }]} value="a" onChange={() => {}} />, <Input key="b" className="flex-1" aria-label="單號" defaultValue="PO-118" />, <DatePicker key="c" className="flex-1" aria-label="日期" value="2026-12-26" onChange={() => {}} />]
+  .map((field, k) => <div key={k} data-wrap style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><span style={{ flex: 'none', width: 184 }}>華東區供應商對帳總表</span>{field}</div>))
+CASES['fields-alone'] = () => box({ width: 400 }, Array.from({ length: 8 }, (_, i) => [<Input key="a" aria-label="單號" defaultValue="PO-118" />, <Select key="b" aria-label="狀態" options={[{ value: 'a', label: '進行中' }]} value="a" onChange={() => {}} />, <DatePicker key="c" aria-label="日期" value="2026-12-26" onChange={() => {}} />]
+  .map((field, k) => <div key={i + '-' + k} style={{ display: 'flex' }}>{field}</div>)))
 CASES['hug-pair-still'] = () => box({ width: 600, display: 'flex', gap: 8 }, <>{hug(5)}{hug(8)}</>)
 CASES['hug-167'] = () => box({ width: 600 }, hug(8))
 const root = createRoot(document.getElementById('root')!)
@@ -1221,6 +1226,39 @@ const IN_ROW_STEPS = [160, 260].flatMap((width) => {
     [{ ...one, stiff: 30 }, { ...one, stiff: 70 }, '按鈕變寬'], [one, { ...one, stiff: 50 }, '後來才有按鈕'], [{ ...deep, outer: 20 }, { ...deep, outer: 60 }, '外面那一排的按鈕變寬'], [deep, { ...deep, outer: 40 }, '外面那一排後來才有按鈕'],
     [{ ...two, hide: true }, two, '先藏著'], [one, { ...one, own: 120 }, '使用端改寫自己的下限']]
 })
+/** 旁邊沒有東西的欄位(`Field` 的控件區就是一排只有它自己)不必壓扁那一排來量:量一次就逼瀏覽器排版幾次,一頁幾十個欄位打開就慢 */
+const fieldsAloneRow = { id: 'fields-alone', group: 'floor', show: 'late-inside', what: '一頁 24 個欄位各自單獨一排:一起掛上時瀏覽器只排版幾次,不隨欄位數增加', run: async ({ page, d }) => {
+  const cdp = await page.context().newCDPSession(page); await cdp.send('Performance.enable')
+  const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value
+  const before = await layouts(), count = await page.evaluate(async () => { window.__show('fields-alone'); for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)); return document.querySelectorAll('[data-field-mode]').length }), used = await layouts() - before
+  await cdp.detach(); await page.evaluate(() => window.__show('late-inside')); await d.settle()
+  if (count !== 24 || !used) throw new InstrumentError(`fields-alone:掛上 ${count} 個欄位、排版 ${used} 次,量不到`)
+  return [used <= 6, `${count} 個欄位排版 ${used} 次`]
+} }
+/** 可以換行的一排,換不換行看的是最窄寬、不是現在多寬:欄位換到下一行就變寬,不能因為它現在寬就不量 */
+const fieldsWrapRow = { id: 'fields-wrap', group: 'floor', show: 'late-inside', what: '可以換行的一排裡旁邊有標題:剩下的寬放得下圖示時欄位留在標題那一行,剛好補滿;拖過來跟直接打開都一樣', run: async ({ page, d }) => {
+  const seen = await page.evaluate(async () => {
+    const frame = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    const read = () => [...document.querySelectorAll('[data-wrap]')].map((row) => { const f = row.querySelector('[data-field-mode]').getBoundingClientRect(); return `${Math.round(f.width)}@${Math.round(f.top - row.getBoundingClientRect().top)}` })
+    const widths = [600, 260, 250, 240, 230, 220, 210], out = []
+    for (const width of widths) for (const from of [null, 600, 200]) {
+      window.__show('late-inside'); window.__show('fields-wrap'); await frame()
+      const el = document.querySelector('[data-wrap]').parentElement
+      if (from) { el.style.width = `${from}px`; await frame() } else el.style.width = `${width}px`
+      el.style.width = `${width}px`; await frame()
+      out.push([width, from, read()])
+    }
+    window.__show('late-inside'); return out
+  })
+  await d.settle()
+  const fresh = Object.fromEntries(seen.filter(([, from]) => !from).map(([width, , at]) => [width, at]))
+  const bad = seen.flatMap(([width, from, at]) => at.map((x, i) => (from && x !== fresh[width][i] ? `${width} 第 ${i + 1} 排從 ${from} 拖過來 ${x},直接打開 ${fresh[width][i]}` : '')).filter(Boolean))
+  // 標題 184、間隔 8:剩 28 以上(左右內距與框)的寬都要留在標題那一行
+  for (const [width, from, at] of seen) at.forEach((x, i) => { if (width - 192 >= 28 && x !== `${width - 192}@0`) bad.push(`${width} 第 ${i + 1} 排${from ? `從 ${from} 拖過來` : '直接打開'} ${x},應該是 ${width - 192}@0`) })
+  const lines = new Set(Object.values(fresh).flat().map((x) => !x.endsWith('@0')))
+  if (lines.size < 2) throw new InstrumentError(`fields-wrap:沒有同時看到同一行與換到下一行(${JSON.stringify(fresh)}),量不到`)
+  return [bad.length === 0, bad.length ? `${bad.length} 格:${bad.slice(0, 4).join(';')}` : `${seen.length * 3} 格都相同`]
+} }
 const fieldsInRowRow = { id: 'fields-in-row', group: 'floor', show: 'late-inside', what: '各種沒有標籤的欄位包在寫了 min-width: 0 的一排或兩排裡、旁邊有長標題:箭頭與圖示都在外框裡、不凸出那一排;旁邊的東西後來變了、先藏著再顯示、拖過來都跟重新掛上一樣,使用端自己後來寫的下限留著(BL-1372、BL-1384)', run: async ({ page }) => {
   const seen = await page.evaluate(async (steps) => {
     const settle = async () => { for (let i = 0; i < 2; i++) await new Promise((next) => requestAnimationFrame(next)) }, out = []
@@ -1325,6 +1363,8 @@ const SOURCE_ROWS = [
   fieldsBesideRow,
   fieldsFillRow,
   fieldsInRowRow,
+  fieldsAloneRow,
+  fieldsWrapRow,
   tagsLaterRow('tags-fewer', '標籤欄位依內容寬:項目變少、清空、換成換行之後,欄寬與標籤跟一開始就那樣相同(BL-1277)', FEWER_STEPS),
   tagsLaterRow('tags-beside-later', '標籤欄位依內容寬:旁邊多一顆或少一顆按鈕、標題換長短、整排變寬變窄、換唯讀或停用、多一個轉圈之後,同上(BL-1270)', BESIDE_STEPS),
   lateRow('late-fill', ['fill loading', 'fixed loading', 'fill disabled', 'fill clearable'], '填滿寬與固定寬:欄位裡後來多一個轉圈(或停用的箭頭、清除鈕)→ 少畫一顆、不壓到它;不見了 → 放回來(BL-1312)'),
@@ -1612,11 +1652,17 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /`, \$\{width\}px`/, "''") },
   { id: 'fields-row-no-floor', group: 'floor', what: '外面那一排寫了 min-width: 0 就照它縮(修前)', file: ROW_FLOOR, red: ['fields-in-row'],
     apply: (s) => replaceOnce(s, /const hold = row !== /, 'const hold = !row && row !== ') },
+  { id: 'fields-alone-measured', group: 'floor', what: '最窄寬碰不到時也照樣壓扁那一排來量(修前)', file: ROW_FLOOR, red: ['fields-alone'],
+    apply: (s) => replaceOnce(s, /if \(rows\[1\] \|\| .*\) fit\(rows\) \}/, 'fit(rows) }') },
+  { id: 'fields-alone-wrap', group: 'floor', what: '可以換行的一排也照「碰不到最窄寬」跳過', file: ROW_FLOOR, red: ['fields-wrap'],
+    apply: (s) => replaceOnce(s, /getComputedStyle\(rows\[0\]\)\.flexWrap !== 'nowrap' \|\| /, '') },
+  { id: 'fields-alone-never', group: 'floor', what: '外面沒有別排就一律不量,很窄時旁邊的按鈕把那一排推出去', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-wrap'],
+    apply: (s) => replaceOnce(s, /if \(rows\[1\] \|\| .*\) fit\(rows\) \}/, 'if (rows[1]) fit(rows) }') },
   { id: 'fields-row-unwatched', group: 'floor', what: '旁邊的東西後來變了、藏著掛上後來才顯示時沒有重算', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-in-row'],
-    apply: (s) => replaceOnce(s, /\n    watch\(\)\n/, '\n    fit(rows)\n') },
+    apply: (s) => replaceOnce(s, /\n    watch\(\)\n/, '\n    check()\n') },
   { id: 'fields-row-input-unwired', group: 'floor', what: '輸入框的外框沒有接上(修前)', file: 'components/Input/input.tsx', red: ['fields-in-row'],
     apply: (s) => replaceOnce(s, /const frameRef = useRowFloor\(\)/, 'const frameRef = undefined') },
-  { id: 'fields-room-unmeasured', group: 'floor', what: '標題加按鈕時沒扣掉按鈕的寬,欄位照最窄寬把那一排推出去(修前)', file: ROW_FLOOR, red: ['fields-beside-title'],
+  { id: 'fields-room-unmeasured', group: 'floor', what: '標題加按鈕時沒扣掉按鈕的寬,欄位照最窄寬把那一排推出去(修前)', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-wrap'],
     apply: (s) => replaceOnce(s, /setProperty\('--field-room', room\)/, "setProperty('--field-room', '100% - 8px')") },
   { id: 'fields-row-inner-dropped', group: 'floor', what: '那一排已經撐到裝得下,裡面的欄位卻當成旁邊沒有東西能讓、不守最窄寬', file: ROW_FLOOR, red: ['fields-in-row'],
     apply: (s) => replaceOnce(s, /setProperty\('--field-room', room\)/, "setProperty('--field-room', hold ? '1%' : room)") },
