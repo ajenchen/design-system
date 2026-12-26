@@ -580,7 +580,7 @@ const InspectorInner = () => {
             */}
             <WideFigure aria-label="結構圖">
               <div className="flex items-start">
-                <div className="flex flex-col rounded-md overflow-hidden" style={{ width: 520, outline: `2px solid ${Z.dim.outline}` }}>
+                <div className="flex min-w-min max-lg:shrink-0 flex-col rounded-md overflow-hidden" style={{ width: 520, outline: `2px solid ${Z.dim.outline}` }}>
                   {/* Top padding zone */}
                   <div className="flex items-center justify-center"
                     style={{ height: PY_ZONE, background: Z.pad.bg, borderBottom: `1.5px dashed ${Z.pad.border}` }}>
@@ -713,7 +713,7 @@ const InspectorInner = () => {
 
                 {/* Height annotation — 文字版,不再需要精確 px(高度由 Label box 內容決定) */}
                 {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <div className="ml-4 flex items-start pt-2">
+                <div className="ml-4 flex max-lg:shrink-0 items-start pt-2">
                   <ExampleGroup>
                     <SpecLabel as="div" strong mono>高度公式</SpecLabel>
                     <SpecLabel as="div" mono>

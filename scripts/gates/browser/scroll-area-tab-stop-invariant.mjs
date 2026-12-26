@@ -90,6 +90,7 @@ export function judge(cases) {
       if (!Number.isFinite(c.pageDx) || !Array.isArray(c.squeezed)) bad.push(`${c.name}:整頁寬或擠扁的格子沒量到`)
       else {
         if (c.pageDx > SLACK) bad.push(`${c.name}:整頁被撐寬 ${c.pageDx}px,應該只有捲動區自己捲`)
+        if (c.clipped?.length) bad.push(`${c.name}:結構圖自己被壓窄、右邊切掉,捲到最右也看不到 —— ${c.clipped.slice(0, 3).join(' / ')}`)
         if (c.squeezed.length) bad.push(`${c.name}:文字被擠成窄條,應該先橫向捲 —— ${c.squeezed.slice(0, 3).join(' / ')}`)
       }
     }
@@ -135,6 +136,7 @@ const SELFTEST_TABLE = [
   ['手機寬:整頁寬沒量到 = 紅', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
   ['手機寬:結構圖沒包進捲動區,只有上面的切換捲得動(BL-1303 修前形狀)', [{ name: '下拉選單「元件檢閱器」(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], named: { index: 1, label: '尺寸示意圖' }, viewports: [{ tabindex: '0', dy: 0, dx: 91, role: 'region', label: '檢閱器的切換' }] }], false],
   ['手機寬:結構圖旁的高度標註被壓到折行,上下也捲得動', [{ name: '下拉選單「元件檢閱器」(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], named: { index: 0, label: '尺寸示意圖' }, viewports: [{ tabindex: '0', dy: 10, dx: 181, role: 'region', label: '尺寸示意圖' }] }], false],
+  ['手機寬:包進捲動區了,結構圖自己還是被壓窄切掉(BL-1303)', [{ name: 'Item Anatomy「檢閱器」(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], clipped: ['453px 裝 489px'], viewports: [{ tabindex: '0', dy: 0, dx: 250, role: 'region', label: '結構圖' }] }], false],
   ['正確:手機寬只有捲動區自己捲', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], viewports: [{ tabindex: '0', dy: 0, dx: 400 }] }], true],
   ['手機寬:跟著窄的示範把整頁撐寬(BL-1274 修前)', [{ name: '分頁「預設」(390)', mustScroll: false, phone: true, shrinks: true, pageDx: 226, squeezed: [], viewports: [] }], false],
   ['正確:跟著窄的示範沒有捲動區、整頁沒被撐寬', [{ name: '分頁「預設」(390)', mustScroll: false, phone: true, shrinks: true, pageDx: 0, squeezed: [], viewports: [] }], true],
@@ -329,6 +331,7 @@ const STORIES = [
   ['行事曆「多個來源」(視窗寬 390)', 'design-system-components-calendar-展示--workspace-event-sources', true, null, { width: 390, axis: 'x', phone: true }],
   ['標題列「溢出機制」(視窗寬 390)', 'design-system-patterns-action-bar--overflow', true, null, { width: 390, axis: 'x', phone: true }],
   ['Item Anatomy「檢閱器」(視窗寬 390)', 'design-system-patterns-item-anatomy--inspector', true, null, { width: 390, axis: 'x', phone: true }],
+  ['Item Anatomy「檢閱器」前綴與後綴都開(視窗寬 390)', 'design-system-patterns-item-anatomy--inspector', true, ['[aria-label="有無後綴"] [role=radio]:first-child'], { width: 390, axis: 'x', phone: true }],
   // 中間寬度也量:整塊包進捲動區時,900 寬的右側面板會被擠出去(BL-1274)
   ['Item Anatomy「檢閱器」(視窗寬 768)', 'design-system-patterns-item-anatomy--inspector', false, null, { width: 768, phone: true, mustFit: true }],
   ['Item Anatomy「檢閱器」(視窗寬 900)', 'design-system-patterns-item-anatomy--inspector', false, null, { width: 900, phone: true, mustFit: true }],
@@ -375,6 +378,8 @@ for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...e
   // 手機寬另量兩件:整頁有沒有被撐寬、說明表格的格子有沒有被擠成窄條(6 字以上、寬 60px 以下、4 行以上)
   const phone = extra.phone ? await pg.evaluate(() => ({
     pageDx: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    // 結構圖的外框(行內樣式畫一圈 outline、自己會裁切)
+    clipped: [...document.querySelectorAll('#storybook-root [style*="outline"]')].flatMap((e) => (/hidden|clip/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1 ? [`${e.clientWidth}px 裝 ${e.scrollWidth}px`] : [])),
     squeezed: [...document.querySelectorAll('#storybook-root .document-table :is(td, th)')].flatMap((e) => {
       const range = document.createRange(); range.selectNodeContents(e)
       const b = range.getBoundingClientRect(), text = e.textContent.trim()
