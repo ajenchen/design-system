@@ -479,6 +479,8 @@ const ContextMenuContent = React.forwardRef<React.ElementRef<typeof DropdownMenu
         align="start"
         // 錨點是視窗上的一點、在外面捲動就收起(上方)→ 在選單上捲也不帶著背景跑(lib/overlay-scroll-handoff.ts)
         data-scroll-handoff="off"
+        // 錨點自己會跟(上方 useFollowElement:停著不讀位置),不必再每個影格讀
+        updatePositionStrategy="optimized"
         {...props}
         minWidth={minWidth}
         // 鍵盤打開時錨點是整列:最小寬不跟著它(DropdownMenu 的「不比觸發鈕窄」是給按鈕的,一整列會撐出一整列寬的選單)

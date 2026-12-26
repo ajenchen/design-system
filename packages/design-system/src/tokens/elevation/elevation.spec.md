@@ -75,6 +75,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 
 錨定浮層(從觸發點彈出的 Popover、DropdownMenu 與子選單、HoverCard、Tooltip;ContextMenu、SelectMenu 與經它的 Select / Combobox / PeoplePicker、DatePicker、TimePicker、Coachmark、行事曆事件詳情都經它們)開在觸發點哪一側、怎麼對齊、放不下時怎麼改擺,**只寫在本段**;元件規格只寫自己選哪一側並指回本段。**實作只有一份**:數字與算式住 `overlay-geometry.ts`(`OVERLAY_PREFERRED_PLACEMENT`、`anchorAlign`、`fieldMenuAlign`、`sideFallbackPlacement`、`lockedSideOffsets`,純函式),量測與掛法住 `../../lib/overlay-placement.ts` `useOverlayPlacement`(每個 Radix `*Content` 都經它)。
 - **來源**:user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」;workspace 同日轉述 owner「為何 task detail 的 general info 選單不是與觸發點置右對齊?SSOT 是怎樣?」 → 欄位類選單改由 DS 量了判(第 2 條)。
+- **開著時觸發元素被推走,浮層跟著它**(2026-12-26,BL-1359):上方多了一行、旁邊的面板打開、觸發元素在捲動區裡只露出一部分,都算。開著時每個影格讀一次觸發元素的位置,變了才重算(`overlay-geometry.ts` `OVERLAY_POSITION_STRATEGY`)。Radix 預設的跟法靠瀏覽器通知,觸發元素只露一部分、整塊被推時收不到,浮層留在原地。Floating UI 說每個影格看要少用(「should be used sparingly」,<https://floating-ui.com/docs/autoupdate#animationframe>);這裡仍選它,因為只在開著時讀、一次通常只開一兩個,放慢 4 倍的機器上每格多約 0.1 毫秒。例外:`coverAnchor` 照 Radix 預設;右鍵選單自己跟(`../../components/ContextMenu/context-menu.spec.md`「開在哪裡」)。
 
 **1. 首選擺法**(`OVERLAY_PREFERRED_PLACEMENT`):使用端沒傳 `side` / `align` 時各家族的值:
 

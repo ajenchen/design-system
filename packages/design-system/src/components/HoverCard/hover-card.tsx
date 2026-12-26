@@ -6,7 +6,7 @@ import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 
 import { cn } from "@/lib/utils"
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_POSITION_STRATEGY, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
@@ -147,6 +147,7 @@ const HoverCardContent = React.forwardRef<
   // 理由寫「Radix / browser rounding 讓 visual padding 少 1-2px」—— 實測不成立(scripts/gates/browser/overlay-placement-invariant.mjs E 列量貼邊的卡片離視窗邊 = 8)。
   <HoverCardPortal>
     <HoverCardPrimitive.Content
+      updatePositionStrategy={OVERLAY_POSITION_STRATEGY}
       ref={contentRef}
       {...regionDensity}
       // 不必改擺 → 使用端的值原樣;左右都放不下 → useOverlayPlacement 判的值,內容掛 data-side-fallback = 改到哪一側

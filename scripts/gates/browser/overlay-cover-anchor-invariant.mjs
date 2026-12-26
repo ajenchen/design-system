@@ -4,6 +4,7 @@
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「兩關任一關看不到就藏(看不到、點不到)」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「右鍵選單判**整個觸發區**(ContextMenuTrigger 為了密度登記的),不是定位用的那一點(`../ContextMenu/context-menu.tsx` `ContextMenuAnchor`)—— 指標打開時那一點寬高都是 0,判它會被「沒有版面」判成看不到,滑鼠打開的選單就一律隱形」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「所以 consumer 把 `virtualRef` 改指另一個元素時,交給 Radix 的包裝也跟著換一個 —— 浮層開著(含收起動畫中又被打開)時換錨點,浮層跟到新錨點,開不開 `coverAnchor` 都一樣」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**開著時觸發元素被推走,浮層跟著它**」
  * @gate-contract
  *   保證: `PopoverContent coverAnchor`(蓋在錨點上 / 展開型;`packages/design-system/src/components/Popover/popover.spec.md`「蓋在錨點上(展開型)」)
  *         的浮層,畫面上:
@@ -28,6 +29,8 @@
  *            右鍵選單(P-context):視窗那一關判定位用的那一點(視窗縮小、那一點不在畫面上了 → 藏);「沒有版面」那一關判整個觸發區
  *            (在觸發區中間按右鍵 → 看得到、點得到;定位點寬高 0,改判它 = 滑鼠打開的選單全隱形,`plain-judges-position-point` 突變)。
  *            「看得到」量的是浮層內容自己的 computed visibility / pointer-events(DS 的判定寫在內容上、蓋過 Radix 寫在外殼的 visibility:hidden)。
+ *         F  觸發元素被捲動區裁到只露一部分、整塊被上方內容往下推 50px(BL-1359)→ 選單 / Popover / 名片 / 提示 / Select 離觸發元素的距離都不變(±1)。
+ *            Radix 預設靠瀏覽器通知,露出的比例沒變就收不到,浮層留在原地差 50px(`follow-optimized` 突變)。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
  *       之後,沒開 coverAnchor 的浮層畫面不得變)在現行原始碼與每個突變上都綠。M 列的對照突變 = 266ec7ae 的寫法原文(交給 Radix 一個永遠不變的
@@ -104,7 +107,15 @@ const STABLE_WRAPPER_266EC7AE = `function useCoverAwareAnchor(virtualRef: React.
   }
   return virtualRef ? stable.current : undefined
 }`
+const FOLLOW_KINDS = ['menu', 'popover', 'hover-card', 'tooltip', 'select']
 const MUTANTS = [
+  {
+    id: 'follow-optimized',
+    what: '錨定浮層改回 Radix 預設的跟法(靠瀏覽器通知)—— 觸發元素只露一部分、整塊被推走時收不到,浮層留在原地',
+    file: 'tokens/elevation/overlay-geometry.ts',
+    expectRed: FOLLOW_KINDS.map((k) => `F-clipped-push-${k}`),
+    apply: (src) => replaceOnce(src, /OVERLAY_POSITION_STRATEGY = 'always'/, "OVERLAY_POSITION_STRATEGY = 'optimized'"),
+  },
   {
     id: 'plain-hide-radix-judges',
     what: '一般擺法的「錨點看不到」整個交給 Radix 判(修前寫法)—— @radix-ui/react-popper 1.4 起對裁切祖先判、扣 collisionPadding 8,錨點只露 6px 就藏',
@@ -168,10 +179,12 @@ const MUTANTS = [
     id: 'reanchor-stable-wrapper',
     what: '換錨點時交給 Radix 的還是同一個包裝(266ec7ae 的寫法原文 —— Radix 只在 virtualRef.current 換了物件時才重算,浮層停在舊錨點)',
     file: 'components/Popover/popover.tsx',
-    // D 兩列一起紅:266ec7ae 的原文還沒有 DS 自己判「錨點看不到」(那時交給 Radix 的 hideWhenDetached)
-    expectRed: [...REANCHOR_IDS, 'D-clip-scrolled-out', 'D-no-layout'],
-    // 函式寫成回呼:原文裡若有 $ 不會被當成替換樣式
-    apply: (src) => replaceOnce(src, /function useCoverAwareAnchor\([\s\S]*?\n {2}return virtualRef \? handle\.current : undefined\n\}/, () => STABLE_WRAPPER_266EC7AE),
+    // D 兩列一起紅:266ec7ae 的原文還沒有 DS 自己判「錨點看不到」(那時交給 Radix 的 hideWhenDetached);F 兩列一起紅:跟法也放回舊的(Select 經 Popover)
+    expectRed: [...REANCHOR_IDS, 'D-clip-scrolled-out', 'D-no-layout', 'F-clipped-push-popover', 'F-clipped-push-select'],
+    // 函式寫成回呼:原文裡若有 $ 不會被當成替換樣式。跟法也一起放回那時候的(Radix 預設):現在每個影格都讀位置,
+    // 沒開 coverAnchor 時就算包裝不換,下一格也讀得到新錨點(BL-1359),只放回包裝的話那兩列不會紅
+    apply: (src) => replaceOnce(replaceOnce(src, /function useCoverAwareAnchor\([\s\S]*?\n {2}return virtualRef \? handle\.current : undefined\n\}/, () => STABLE_WRAPPER_266EC7AE),
+      /updatePositionStrategy=\{coverAnchor \? 'optimized' : OVERLAY_POSITION_STRATEGY\}/, 'updatePositionStrategy="optimized"'),
   },
   {
     id: 'cover-no-clamp',
@@ -228,10 +241,12 @@ const MUTANTS = [
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
-import { Popover, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody } from '@/design-system/components/Popover/popover'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
+import { Select } from '@/design-system/components/Select/select'
+import { Popover, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
-import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 
 const cellStyle = (x, y) => ({ position: 'fixed', left: x, top: y, width: ${CELL.width}, height: ${CELL.height}, outline: '1px solid' })
 function Scene() {
@@ -243,6 +258,24 @@ function Scene() {
   window.__reanchor = (id, open) => { cellRef.current = document.getElementById(id); setS((p) => ({ ...p, open })) }
   window.__setOpen = (open) => setS((p) => ({ ...p, open }))
   if (!s) return <p id="idle">待命</p>
+  // F:觸發元素高 100、捲動區只露出 40
+  if (s.follow) {
+    const trigger = <button data-follow-trigger="" style={{ display: 'block', width: 160, height: 100 }}>狀態</button>
+    return (
+      <div style={{ paddingTop: 60 }}>
+        <style>{'#follow-clip [role=combobox] { height: 100px; width: 160px }'}</style>
+        <div id="follow-push" style={{ height: 0 }} />
+        <div id="follow-clip" style={{ height: 80, overflow: 'auto', padding: '40px 0 0 300px' }}>
+          {s.follow === 'menu' ? <DropdownMenu open><DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>重新命名</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+            : s.follow === 'popover' ? <Popover open><PopoverTrigger asChild>{trigger}</PopoverTrigger><PopoverContent aria-label="篩選">篩選條件</PopoverContent></Popover>
+            : s.follow === 'hover-card' ? <HoverCard open><HoverCardTrigger asChild>{trigger}</HoverCardTrigger><HoverCardContent>陳雅婷</HoverCardContent></HoverCard>
+            : s.follow === 'tooltip' ? <Tooltip open><TooltipTrigger asChild>{trigger}</TooltipTrigger><TooltipContent>更新狀態</TooltipContent></Tooltip>
+            : <Select defaultOpen aria-label="狀態" value="doing" onChange={() => {}} options={[{ value: 'doing', label: '進行中' }, { value: 'done', label: '完成' }]} />}
+          <div style={{ height: 300 }} />
+        </div>
+      </div>
+    )
+  }
   // P-context:右鍵選單(觸發區 = 檔案清單,貼到視窗底;選單由本閘在觸發區裡按右鍵打開)
   if (s.context) return (
     <ContextMenu>
@@ -450,6 +483,30 @@ async function runChecks(page) {
     const gone = await page.evaluate(() => { const c = getComputedStyle(document.getElementById('menu')); return Number(c.opacity) > 0 ? c.visibility : 'hidden' }) // 焦點在裡面時用全透明藏(BL-1234)
     check('P-context-point-gone', 'contract', '右鍵選單:開著時視窗縮小、按下的那一點不在畫面上了 → 選單藏起來', gone === 'hidden', { visibility: gone })
   } finally { await page.setViewportSize(VIEWPORT) }
+
+  // F:觸發元素只露一部分,整塊被推走 50px
+  const FOLLOW_PUSH_PX = 50
+  for (const kind of FOLLOW_KINDS) {
+    await page.evaluate(() => window.__scene(null))
+    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+    await page.evaluate((x) => window.__scene(x), { follow: kind })
+    const at = () => page.evaluate(() => new Promise((res) => {
+      let last = '', same = 0, n = 0
+      const tick = () => {
+        const t = document.querySelector('[data-follow-trigger], #follow-clip [role=combobox]')?.getBoundingClientRect(), w = document.querySelector('[data-radix-popper-content-wrapper]')?.getBoundingClientRect()
+        const k = t && w ? [t.top, t.height, w.top].join() : ''
+        same = k && k === last ? same + 1 : 0; last = k
+        if (same >= 12) res({ trigger: t.top, height: t.height, gap: w.top - t.top, shown: document.getElementById('follow-clip').getBoundingClientRect().bottom - t.top }); else if (++n > 600) res(null); else requestAnimationFrame(tick)
+      }
+      tick()
+    }))
+    const before = await at()
+    if (!before || Math.abs(before.height - 100) > 1 || !(before.shown > 0 && before.shown < before.height)) throw new InstrumentError(`F-clipped-push-${kind} 前提沒成立:浮層要開著、觸發元素高 100 而且只露一部分(實得 ${JSON.stringify(before)})`)
+    await page.evaluate((px) => { document.getElementById('follow-push').style.height = `${px}px` }, FOLLOW_PUSH_PX)
+    const after = await at()
+    if (!after || Math.abs(after.trigger - before.trigger - FOLLOW_PUSH_PX) > 1) throw new InstrumentError(`F-clipped-push-${kind}:觸發元素沒有被推走 ${FOLLOW_PUSH_PX}px(${JSON.stringify(after)})`)
+    check(`F-clipped-push-${kind}`, 'contract', `${kind}:觸發元素只露一部分、整塊被推走 ${FOLLOW_PUSH_PX}px → 浮層跟著它(離觸發元素的距離不變)`, Math.abs(after.gap - before.gap) <= 1, { before, after })
+  }
 
   // R(對照):沒開 coverAnchor 的 virtualRef 浮層照舊 —— 貼在錨點下方 8、水平置中(PopoverAnchor 改交包過一層的虛擬錨點給 Radix,畫面不得變)
   await scene({ cover: false, x: 570, y: 300, rows: ROWS.short })

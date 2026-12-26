@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { named } from '@/design-system/lib/named-component'
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"; import { hasSlotContent } from "@/design-system/lib/slot-content" // 同一行:本檔超過 800 行上限,只准不變長
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_POSITION_STRATEGY, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
@@ -276,6 +276,7 @@ const DropdownMenuContent = React.forwardRef<
   return (
   <DropdownMenuPortal>
     <DropdownMenuPrimitive.Content
+      updatePositionStrategy={OVERLAY_POSITION_STRATEGY}
       key={menuKeyboard.contentKey}
       ref={contentRef}
       {...regionDensity}
@@ -351,6 +352,7 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
   }, [attachPlacement, layerRef])
   return (
     <DropdownMenuPrimitive.SubContent
+      updatePositionStrategy={OVERLAY_POSITION_STRATEGY}
       ref={contentRef}
       // 不必改擺 → 預設擺法原樣(右側、上緣對齊,放不下由 Radix 翻到左側);左右都放不下 → useOverlayPlacement 換成的位移
       sideOffset={placement?.sideOffset ?? sideOffset}
