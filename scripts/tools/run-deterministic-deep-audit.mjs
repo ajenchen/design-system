@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#When to run 「PR CI 已跑過的維度用 `run-deterministic-deep-audit.mjs --from-ci` 讀同一個 commit 的 CI 結果、不在本機重跑」
 import { spawn, spawnSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   buildDeepAuditEvidenceEnvelope,
@@ -188,10 +189,46 @@ function commandProcessGroupExists(pid) {
   if (!pid || process.platform === 'win32') return false
   try {
     process.kill(-pid, 0)
-    return true
   } catch (error) {
     if (error?.code === 'ESRCH') return false
     throw error
+  }
+  return !onlyDeadProcessesInGroup(pid)
+}
+
+/**
+ * 這一組是不是只剩已經結束、還沒被收走的行程(BL-945)。kill(-pid, 0) 對殭屍也算成功;父行程先走的孤兒要等 1 號行程來收,
+ * 有的容器要快 2 秒才收 —— 它們已經不能執行任何東西。主執行緒先結束、別的執行緒還在跑時,行程的狀態也寫成殭屍,所以每一條執行緒都要看。
+ * 只有 Linux 的 /proc 讀得到狀態;讀不到、或一個成員都沒看到 → 當成還在(掃的途中剛好走掉的那個不算讀不到)。
+ */
+function onlyDeadProcessesInGroup(pid) {
+  const gone = (error) => error?.code === 'ENOENT' || error?.code === 'ESRCH'
+  // 名字在括號裡、可能有空白與括號:從最後一個右括號之後切 → 狀態 / 父行程 / 行程組。走掉了 → null
+  const statOf = (path) => {
+    try {
+      const stat = readFileSync(path, 'utf8')
+      const [state, , group] = stat.slice(stat.lastIndexOf(')') + 2).split(' ')
+      return { dead: state === 'Z' || state === 'X', group: Number(group) }
+    } catch (error) {
+      if (gone(error)) return null
+      throw error
+    }
+  }
+  try {
+    let dead = 0
+    for (const entry of readdirSync('/proc')) {
+      if (!/^\d+$/.test(entry)) continue
+      const member = statOf(`/proc/${entry}/stat`)
+      if (!member || member.group !== pid) continue
+      if (!member.dead) return false
+      let threads = []
+      try { threads = readdirSync(`/proc/${entry}/task`) } catch (error) { if (!gone(error)) throw error }
+      if (threads.some((thread) => statOf(`/proc/${entry}/task/${thread}/stat`)?.dead === false)) return false
+      dead += 1
+    }
+    return dead > 0
+  } catch {
+    return false
   }
 }
 

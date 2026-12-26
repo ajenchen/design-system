@@ -93,7 +93,9 @@ if (typeof process.getuid === 'function' && process.getuid() === 0) {
   // 所以以 root 跑時(雲端工作階段就是),(B) 整段交給一般帳號:把本檔、靜態閘與 hooks 樹複製進暫存目錄、換擁有者,用那個帳號跑同一支檔。
   // 不直接用那個帳號跑 repo 裡這一份:repo 的上層目錄可能是 0700,一般帳號進不去。
   const ORDINARY = 65534 // nobody / nogroup
-  const box = mkdtempSync(join(tmpdir(), 'hook-fixture-guard-ordinary-'))
+  // 目前的暫存夾可能只有最高權限進得去(夜間工具給每一支一個 0700 的家目錄)→ 那時改放一般帳號進得去的 /tmp(BL-945)。
+  const reachable = (dir) => { for (let at = realpathSync(dir); ; at = dirname(at)) { if (!(statSync(at).mode & 0o001)) return false; if (at === dirname(at)) return true } }
+  const box = mkdtempSync(join(reachable(tmpdir()) ? tmpdir() : '/tmp', 'hook-fixture-guard-ordinary-'))
   try {
     const self = 'scripts/tests/gates/static/test-hook-test-fixture-guard-invariant.mjs'
     for (const path of [self, GATE, HOOKS, 'scripts/lib']) cpSync(join(ROOT, path), join(box, path), { recursive: true })

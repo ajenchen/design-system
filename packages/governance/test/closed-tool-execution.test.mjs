@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   chmodSync,
+  chownSync,
   copyFileSync,
   existsSync,
   linkSync,
@@ -89,6 +90,8 @@ test('foreign node candidates that are not the running interpreter keep blessed 
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const copy = resolve(root, 'node-copy')
   copyFileSync(process.execPath, copy)
+  // copyFileSync as root keeps the source owner; the case under test is a copy the current user owns.
+  if (process.getuid) chownSync(copy, process.getuid(), process.getgid())
   chmodSync(copy, 0o777)
   assert.throws(
     () => materializeClosedHookToolProfile({ nodeExecutable: copy }),
