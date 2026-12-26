@@ -75,9 +75,9 @@ Overlay family 的 header title typography 依「modal vs non-modal」分級,**�
 | HoverCard 內容(`HoverCardContent` 裡的整張卡,含 ProfileCard 的動作位;2026-12-20 BL-688)| **sm** | 上表 HoverCard 列 body / footer | `../../components/HoverCard/hover-card.tsx` `HOVER_CARD_REGION_SIZE` |
 | 標頭(`ChromeHeader` / `SurfaceHeader`,經它們畫的各種 *Header 的標題欄、動作位、左軌與分頁列;2026-12-20 BL-689)| **sm** | `../header-canonical/header-canonical.spec.md`「4. Dismiss icon button」header 內 field-height 控件一律 sm | `../header-canonical/chrome-header.tsx` `HeaderSizeRegion` |
 
-- **機制只有一份**:`../../components/Field/field-context.ts` 的 `FieldSurfaceSizeContext`(表格格子 `cell` 之外多一種 `region`);上表每一種區域各包一層 `FieldSurfaceSizeProvider kind="region"`。沒寫 size 的 `<Field>` 收它當自己的尺寸,標籤列、控件列、控件一起跟(順序 → `../../components/Field/field.spec.md`「Control 偏好尺寸」);不在 Field 裡的控件與按鈕在控件自己的預設之前收它(順序 → `../../components/Field/field-controls.spec.md`「Field context cascade」表 size 列)。
+- **機制只有一份**:`../../components/Field/field-context.ts` 的 `FieldSurfaceSizeContext`(表格內建格子 `cell`、表格裡產品自己寫的內容 `content` 之外多一種 `region`);上表每一種區域各包一層 `FieldSurfaceSizeProvider kind="region"`。沒寫 size 的 `<Field>` 收它當自己的尺寸,標籤列、控件列、控件一起跟(順序 → `../../components/Field/field.spec.md`「Control 偏好尺寸」);不在 Field 裡的控件與按鈕在控件自己的預設之前收它(順序 → `../../components/Field/field-controls.spec.md`「Field context cascade」表 size 列)。
 - **只到這一層**:從區域裡打開的另一層浮層(Select / DatePicker 的面板、DropdownMenu、Dialog、Sheet、FileViewer、另一個 Popover)不繼承 —— 各浮層內容的根掛 `FieldSurfaceSizeBoundary`,用各自在本表的規格;HoverCard 內容的根本身就是區域(最近一層勝),外面的區域到不了卡片裡。
-- **表格格子也照最近一層勝**:區域裡的 DataTable,格子裡的控件照格子;反過來,從格子裡打開的懸浮卡片,卡片裡沒寫 size 的控件 = 卡片的 sm。
+- **表格格子也照最近一層勝**:區域裡的 DataTable,格子裡的控件照格子(產品自己寫的 cell 也一樣;那裡面不接表格尺寸的按鈕、開關與真的 `<Field>` 照區域);從產品自己寫的 cell 打開的浮層不跟表格;反過來,從格子裡打開的懸浮卡片,卡片裡沒寫 size 的控件 = 卡片的 sm。
 - **內文與標題列各是各的**:`PopoverBody` 的區域不到標題列;標題列是標頭區域(同為 sm),× 照下方「Chrome dismiss size canonical」與 `overlay-surface.spec.md`「SurfaceHeader」。
 - **Tabs 不讀區域**(自己的 `size`;標頭裡的例外照 `../header-canonical/header-canonical.spec.md`「4. Dismiss icon button」)。
 - **其他列不用**:Dialog / Sheet 的 body / footer md 就是 Field 家族沒寫 size 時的預設,不另給(它們的標題列是上表的標頭區域)。

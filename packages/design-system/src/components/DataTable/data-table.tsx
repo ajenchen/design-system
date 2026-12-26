@@ -37,7 +37,7 @@ import {
 } from '@tanstack/react-table'
 import { dataTableFeatures, type DataTableFeatures } from './lib/table-features'
 import { elementScroll, measureElement, observeElementOffset, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
-import { FieldInnerLayerProvider, TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
+import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
 // **v15.0 Path B**(對齊 user:source 留原位 / indicator 為 drop preview / 不 auto-shift(轉述)directive):
@@ -1477,7 +1477,7 @@ function SourceRowProvider({
     style: { ...dragSourceStyle(isDragging) },
     attributes: {},
     isDragging,
-    // row 不接 listeners(button-only),baseRowDiv `{...(extra?.listeners ?? {})}` 自動 noop
+    // row 不接 listeners(button-only),baseRowDiv `{...extra?.listeners}` 自動 noop
     rowListeners: undefined,
     rowAttributes: {},
     // Button activator + listener:portal'd RowDragHandle Button 走這條 ctx,
@@ -5035,8 +5035,6 @@ function DataTableInner<TData extends RowData>(
       },
     }
   }, [enableHover, setHoveredRow])
-  // 維持 API:hoverProps(idx) 仍存在但 no-op,實際邏輯搬到 table 層 delegation
-  const hoverProps = (_idx: number): Record<string, never> => ({})
 
   // ── Cell render(Phase C 2026-05-05 — type-keyed registry SSOT)──
   // 命中 columnType → 走 cellRegistry(view / edit mode 同元件 with `mode` prop);
@@ -5126,6 +5124,8 @@ function DataTableInner<TData extends RowData>(
 
   // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
   const iconSize = ICON_SIZE[size as 'sm' | 'md' | 'lg']
+  // 傳了 standardRowHeight 時蓋掉 data-table.css 的預設;表格根元素與在它外面的拖曳影子讀同一份(BL-159 / BL-170)
+  const standardRowStyle = standardRowHeight != null ? { '--table-standard-row': dataTableStandardRowHeight(size, standardRowHeight) } as React.CSSProperties : undefined
 
   // 2026-05-09 D-path retired:`getEditIndicator(colType)` parallel system 移除。
   // Indicator authority 從 DataTable cellEl 移交 **Field naked-view branch via `showDisplayEndIcon` opt-in**
@@ -6886,9 +6886,8 @@ function DataTableInner<TData extends RowData>(
             ...(sharedRowHeights.has(idx) ? { minHeight: sharedRowHeights.get(idx) } : {}),
             ...(extra?.style ?? {}),
           }}
-          {...hoverProps(idx)}
-          {...(extra?.attributes ?? {})}
-          {...(extra?.listeners ?? {})}
+          {...extra?.attributes}
+          {...extra?.listeners}
         >
           {showDragHandle && <RowDragHandle disabled={dragDisabled} disabledReason={rowDragLockedReason} anyDragActive={anyDragActive} hoverRowIndex={idx} labels={tableLabels} />}
           {/* 2026-05-06 v14.6 row drop indicator(SSOT 對齊 TreeView):水平 2px primary line at top/bottom edge */}
@@ -6921,7 +6920,7 @@ function DataTableInner<TData extends RowData>(
               style: ctx.style,
               isDragging: ctx.isDragging,
               // v15.6 button-only:rowListeners 恆 undefined(activator = RowDragHandle Button),
-              // baseRowDiv spread `{...(extra?.listeners ?? {})}` 自動 noop;attributes 留空 = row 純 container
+              // baseRowDiv spread `{...extra?.listeners}` 自動 noop;attributes 留空 = row 純 container
               listeners: ctx.rowListeners,
               attributes: ctx.rowAttributes,
             })}
@@ -7170,7 +7169,7 @@ function DataTableInner<TData extends RowData>(
         ))}
       </>
     )
-    const body = (
+    const rowgroup = (
       // 載入中這個 rowgroup 裡還沒有列(只有 aria-hidden 的骨架帶):標忙碌 = 「還沒有必要的子節點」是正在載入
       //(WAI-ARIA 1.2 aria-busy;axe-core 4.11 aria-required-children 對 aria-busy="true" 的元素放行)
       <div ref={rowsContainerRef} role="rowgroup" aria-busy={loadingBody || undefined} data-datatable-rows="" className="relative flex" style={{ isolation: 'isolate', height: useVirtual ? virtualizer.getTotalSize() : loadingBody ? loadingHeight : undefined }}>
@@ -7185,6 +7184,8 @@ function DataTableInner<TData extends RowData>(
         )}
       </div>
     )
+    // 自訂格裡沒寫 size 的欄位控件與評分跟表格尺寸(BL-1228);內建型別的格自己有一層(cell-registry.tsx buildCellWithSurface)
+    const body = <FieldSurfaceSizeProvider size={size} kind="content">{rowgroup}</FieldSurfaceSizeProvider>
     return useVirtual
       ? <RowScrollMountFullContext.Provider value={rowMountFullRef}><RowScrollOpenCardContext.Provider value={scrollOpenCardRowId}><TableScrollProvider isScrolling={virtualizer.isScrolling}>{body}</TableScrollProvider></RowScrollOpenCardContext.Provider></RowScrollMountFullContext.Provider>
       : body
@@ -7399,7 +7400,6 @@ function DataTableInner<TData extends RowData>(
       // 2026-11-06:捲軸可見閘的 E(格子縮 1–3px 後不得裁切)原本用「捲動盒有 inline maxHeight」代認填滿高度 ——
       // 固定 px 的上限也掛在中央表身的 inline maxHeight,E 於是量到固定高度的表(契約外)。
       data-dt-fill-height={isFillHeight ? '' : undefined}
-      data-active-editor-controller={experimentalActiveEditorController ? 'enabled' : undefined}  // Slice D Step 3.2 scaffold marker
       // 2026-05-12 fix(user 抓:為什麼按 shift 那麼容易會在 table 外圈出現一層藍色邊框(轉述)):
       // table outer tabIndex=0(spreadsheet keyboard nav needs)→ click 取得 focus →
       // browser default `:focus-visible` 來自 globals.css L63「outline: 2px solid var(--ring)」
@@ -7456,13 +7456,7 @@ function DataTableInner<TData extends RowData>(
       // 傳了 standardRowHeight 才用行內樣式蓋(資料列的內距、列高與估計值讀它;表頭不讀 —— headerRowHeight、data-table.css「表頭格的上下內距」)。沒傳時行內樣式不變、畫面與改前相同
       // (列的 class 改成讀這個變數,DOM 的 class 字串跟改前不同)。
       // 每張表各自宣告 → 表格格子裡的表格不繼承外層的值。
-      style={isFillHeight || standardRowHeight != null
-        ? {
-          ...(isFillHeight ? { maxHeight: height } : {}),
-          ...(standardRowHeight != null ? { '--table-standard-row': dataTableStandardRowHeight(size, standardRowHeight) } as React.CSSProperties : {}),
-          ...style,
-        }
-        : style}
+      style={{ ...(isFillHeight && { maxHeight: height }), ...standardRowStyle, ...style }}
       // L5 分頁:aria-rowcount = 全集筆數非當頁(ARIA 規範;getPrePaginationRowModel = filter 後全集)+ 表頭一列;空表再 + 空狀態那一列(見 renderBodyRows)
       // 2026-09-07:**`spreadsheetMode` 時才宣稱 grid**。
       // ARIA 的 `grid` 是「容器管理鍵盤導覽、儲存格可聚焦」的複合元件;
@@ -8261,7 +8255,8 @@ function DataTableInner<TData extends RowData>(
     handleDragOver(e)
   }, [handleDragOver])
 
-  const handleDragCancel = React.useCallback(() => {
+  // 拖曳收尾,放下與取消同一份
+  const resetDrag = React.useCallback(() => {
     dragScroll.stop()
     rejectedDropRef.current = null // Esc 取消 ≠ 放下被擋(BL-257 (c):onRowDropRejected 只在放開時)
     setActiveDragId(null)
@@ -8314,18 +8309,12 @@ function DataTableInner<TData extends RowData>(
   }, [table, allRowIds, parentMap, rowNameOf])
 
   const handleDragEnd = React.useCallback((e: DragEndEvent) => {
-    dragScroll.stop()
     reorderOutcomeRef.current = null
     const { active, over } = e
     const type = (active.data?.current as { type?: 'row' | 'column' } | undefined)?.type ?? 'row'
     // 放開那一刻指標底下那一列不能放(rowDropCollisionDetection 最後一次記的;BL-257 (c))
     const rejectedTargetId = rejectedDropRef.current
-    rejectedDropRef.current = null
-    setActiveDragId(null)
-    setActiveDragColId(null)
-    setDragOverlayHtml(null)
-    setDragOverlayWidth(null)
-    setDropIndicator(null)
+    resetDrag()
     if (!over && type === 'row' && rejectedTargetId != null) onRowDropRejected?.(String(active.id), rejectedTargetId)
     if (!over || active.id === over.id) return
     const sourceId = String(active.id)
@@ -8369,7 +8358,7 @@ function DataTableInner<TData extends RowData>(
     if (isReorderNoop(oldIdx, newIdx, position)) return
     // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
     reorderOutcomeRef.current = afterRowWrite(onRowReorder?.(sourceId, targetId, position), { kind: 'row', name: describeDragItem(active).name, position: newIdx + 1, count: siblings.length })
-  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, announceMoved, announceUnchanged, rowWriteTrips, dragScroll])
+  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, announceMoved, announceUnchanged, rowWriteTrips, resetDrag])
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
   // 只保留 column id(避免 over 觸發 row);drag row 走 rowDropCollisionDetection。
@@ -8509,7 +8498,7 @@ function DataTableInner<TData extends RowData>(
               data-table-size={size}
               style={{
                 width: dragOverlayWidth ?? undefined,
-                ...(standardRowHeight != null ? { '--table-standard-row': dataTableStandardRowHeight(size, standardRowHeight) } as React.CSSProperties : {}),
+                ...standardRowStyle,
               }}
               className={cn(dragGhostClass, 'pointer-events-none') /* 拖影外殼只住 lib/drag-visual.ts(值同修前這裡寫的那一串,另多一個沒有樣式的記號 lifted-item) */}
               dangerouslySetInnerHTML={{ __html: dragOverlayHtml }}
@@ -8550,7 +8539,7 @@ function DataTableInner<TData extends RowData>(
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
           onDragMove={treeMove ? handleDragMove : undefined}
-          onDragCancel={handleDragCancel}
+          onDragCancel={resetDrag}
           onDragEnd={handleDragEnd}
           // 繁中播報 + 誠實回報結果(C1/B2 修,2026-09-07)。
           // 先前四個 DndContext 全都沒傳 accessibility(全 DS grep = 0 命中),於是吃 dnd-kit

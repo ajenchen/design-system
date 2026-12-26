@@ -42,7 +42,6 @@ const ALLOW_ROW = {
   cellEl: 'render-time helper,本閘已展開其自由變數',
   colsToIds: 'render-time helper,本閘已展開其自由變數',
   getRegionCells: 'render-time helper,本閘已展開其自由變數',
-  hoverProps: 'render-time helper(回傳空物件),本閘已展開其自由變數',
   isLastInRegion: 'render-time helper,本閘已展開其自由變數',
   renderCellContent: 'render-time helper,本閘已展開其自由變數',
   inFirstLineSlot: 'render-time helper(BL-045 第一行盒包裝,只讀模組常數 FIRST_LINE_SLOT),本閘已展開其自由變數',
