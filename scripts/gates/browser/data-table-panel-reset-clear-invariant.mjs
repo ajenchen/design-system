@@ -102,6 +102,7 @@ import {
   resolveSourceRoot,
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
@@ -1676,6 +1677,9 @@ async function runChecks(page) {
   }
   const roomy = [...await filterRows('filter-w-floor'), ...await filterRows('filter-w-nested-default')]
   check('filter-w-row-free', 'contract', '視窗放得下篩選面板的下限時,條件列與群組不設最窄寬', roomy.every((r) => r.rowMin === '0px'), roomy.map((r) => r.rowMin))
+  // 「含其中之一」、「且 / 或」放不放得下看中文字寬:先確認中文真的由中文字型畫(BL-276)
+  const font = await probeCjkFont(page)
+  if (!font.ok) throw new InstrumentError(describeCjkFont(font))
   // 三格的寬:值先拿夠,每一條同一組寬
   const cellsOf = async (name) => { await scene(name); return page.evaluate(() => window.__probeCells()) }
   const cut = []
