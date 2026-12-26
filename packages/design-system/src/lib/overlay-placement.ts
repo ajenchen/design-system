@@ -12,11 +12,15 @@
  *
  * 何時判:內容掛上的那一刻(提交階段,畫出來之前 —— setState 在同一輪同步重繪)、Radix 每次重算位置(寫在 popper 外殼 style 上 —— 捲動、縮放視窗、
  * 錨點或浮層變大小都會)、浮層自己變大小、視窗縮放。判定只看錨點、寬、自然高、視窗與容器,與改到哪一側無關,不會來回跳。
- * 裡面正在捲(含平滑捲動)時照判,不會打斷它(BL-1361;`naturalHeightOf`)。
+ *
+ * 高怎麼量(2026-12-26,BL-1361):左右都放不下時擺法由這裡決定,可用高就不用 Radix 按「現在擺在哪」算的,固定成視窗高 − 上下邊距(擺放第 3 條的高度上限),
+ * `offsetHeight` 就是該用的高。Radix 那個數字跟著擺法變:浮層剛好貼到邊時它等於現在的高,內容變長外框也不長、沒有東西通知重判;
+ * 裡面的東西自己拿它當上限(ProfileCard)時,擺法與高還會互相追。暫時放寬上限再量也不行:捲動位置會被夾掉,打斷正在播的平滑捲動。
  * 沒有啟用的浮層不掛任何監聽、不讀 DOM(Tooltip 包在表格每一格裡,關著時只多幾個 hook)。
  */
 
 import * as React from "react"
+import { flushSync } from "react-dom"
 import {
   OVERLAY_AVAILABLE_HEIGHT_VAR, OVERLAY_COLLISION_PADDING, fieldMenuAlign, lockedSideOffsets, sideFallbackPlacement,
   type OverlayAlign, type OverlayRect, type OverlaySide, type OverlaySize,
@@ -43,42 +47,6 @@ export function FieldMenuAlignScope({ enabled = true, children }: { enabled?: bo
 export function viewportOf(node: Element): OverlaySize {
   const root = node.ownerDocument.documentElement
   return { width: root.clientWidth, height: root.clientHeight }
-}
-
-/**
- * 不受可用高限制時的高(同一個工作階段內暫時放寬上限量完放回,畫面不會畫出中間狀態;不改 React 管的值)。回傳 = 實際的高;還沒攤開完 = 使用端自己給的 `maxHeight`(最高就那麼高),沒給就是 1e6。
- * - **只放寬到每個捲過的地方都還留得住**(沒露出的高 − 已經捲的量);沒有東西捲過就全部放開。整個拿掉的話,捲動區變高、瀏覽器把捲動位置夾回 0,
- *   放回去那一下會打斷正在播的平滑捲動(BL-1339、BL-1361)。
- * - 放寬後沒有跟著長滿 = 量到的就是實際的高。長滿了 = 還沒攤開完,照最高的那個數字判;沒有那個數字 = 當作哪裡都放不下 → 換到空間最大、上限也最高(視窗高 − 上下邊距)的一側,在那裡再量一次。
- *   不拿看得到的部分去估:估低了會在那一側一點一點長高。
- * - **Radix 給的可用高也一起放開**:裡面的東西可以自己拿它當上限(ProfileCard)。不放開的話,量到的高會跟著擺在哪裡變,擺法與高互相追,整頁卡死。
- *   捲過時同樣先只放寬留得住的量,到了外框的上限(長滿了、或使用端自己給的)就有答案;還沒到才全部放開。
- *   不能看「有沒有長高」:裡面拿可用高的一半當上限時,放寬 1px 看起來就是沒長高。
- * - 使用端自己給的 `maxHeight` 留著:換到哪一側都一樣矮,浮層最高就是那麼高。
- * - 至少放寬 1px:捲到底時也分得出「剛好放得下」與「被壓住」。只有這時捲動位置會被夾掉 1px,才放回去(有捲動錨定的瀏覽器自己會補回來,Safari 不會)。
- */
-export function naturalHeightOf(node: HTMLElement): number {
-  const scrolled = [node, ...node.querySelectorAll("*")].filter((el) => el.scrollTop).map((el) => [el, el.scrollTop] as const)
-  // 倒著排的捲動區位置是負的;多留 1px 給小數
-  const room = Math.min(1e6, ...scrolled.map(([el, top]) => Math.max(1, Math.floor(el.scrollHeight - el.clientHeight - Math.abs(top)) - 1)))
-  const limit = node.offsetHeight + room
-  const available = getComputedStyle(node).getPropertyValue(OVERLAY_AVAILABLE_HEIGHT_VAR) || "100vh" // 剛掛上、Radix 還沒寫:照 OVERLAY_AVAILABLE_HEIGHT 的後備值
-  const previous = node.style.maxHeight
-  node.style.maxHeight = `min(${limit}px, ${previous})` // 使用端自己給的 maxHeight 留著;沒有上限的(Tooltip)這一句無效,等於不動
-  let height = 0, capped = false
-  for (const more of scrolled.length ? [room, 1e6] : [1e6]) if (!capped) {
-    node.style.setProperty(OVERLAY_AVAILABLE_HEIGHT_VAR, `calc(${available} + ${more}px)`)
-    height = node.offsetHeight
-    capped = height >= Math.floor(parseFloat(getComputedStyle(node).maxHeight))
-  }
-  node.style.maxHeight = previous
-  if (height >= limit) {
-    node.style.setProperty(OVERLAY_AVAILABLE_HEIGHT_VAR, "1e6px") // 只讀樣式、不排版,捲動位置不會動
-    height = parseFloat(getComputedStyle(node).maxHeight) || 1e6
-  }
-  node.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR)
-  for (const [el, top] of scrolled) if (el.scrollTop !== top) el.scrollTo({ top, behavior: "instant" }) // instant:捲動區寫了 scroll-behavior: smooth 時也不變成一段動畫
-  return height
 }
 
 /** 容器的選擇器:對話框 / 側板(Dialog、Sheet、AlertDialog)與浮層面板(PopoverContent 也是 role="dialog")—— 擺放第 2 條「容器」 */
@@ -124,7 +92,7 @@ export function watchPopper(node: HTMLElement, onChange: () => void): () => void
   return () => { moved?.disconnect(); win?.removeEventListener("resize", onChange) }
 }
 
-/** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣。`size.height` = 不設高度上限時的高,左右兩側都放不下才讀 */
+/** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣。`size.height` 左右兩側都放不下才讀 */
 export function resolvePlacement(o: Options, reference: OverlayReference, size: OverlaySize, viewport: OverlaySize): ResolvedOverlayPlacement | null {
   const container = placementContainerOf(reference.element, viewport)
   const align = o.fieldAlign ? fieldMenuAlign(reference.rect, size.width, container) : o.align
@@ -157,10 +125,19 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     const o = latest.current
     const reference = o.active && node?.isConnected ? o.reference(node) : null
     // 錨點沒有版面(量到 0×0)時不拿來做決定(overlay-geometry.ts OVERLAY_HIDE_WHEN_DETACHED)
-    let height: number | undefined
-    const next = node && reference?.laidOut
-      ? resolvePlacement(o, reference, { width: node.offsetWidth, get height() { return (height ??= naturalHeightOf(node)) } }, viewportOf(node))
+    const viewport = reference?.laidOut ? viewportOf(node!) : null
+    let ownCap = false
+    const next = node && reference && viewport
+      ? resolvePlacement(o, reference, {
+          width: node.offsetWidth,
+          get height() {
+            ownCap = true
+            node.style.setProperty(OVERLAY_AVAILABLE_HEIGHT_VAR, `${viewport.height - 2 * (o.collisionPadding as number)}px`)
+            return node.offsetHeight
+          },
+        }, viewport)
       : null
+    if (!ownCap) node?.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR) // 交回 Radix 擺 → 上限也交回
     setPlacement((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
   }, [])
   const attach = React.useCallback((node: T | null) => {
@@ -169,7 +146,8 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     nodeRef.current = node
     if (!node || !latest.current.active) return
     const stop = watchPopper(node, evaluate)
-    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(evaluate)
+    // 自己變大小的那一格就換好位置:等 React 排到下一格的話,那一格會畫出「已經變長、還在舊位置」。只有這裡同步換 —— ResizeObserver 一格只通知一輪,不會在同一格裡追個沒完
+    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => flushSync(evaluate))
     resized?.observe(node)
     release.current = () => { stop(); resized?.disconnect() }
     evaluate()
@@ -178,7 +156,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   const { side, align, sideOffset, avoidCollisions, fieldAlign, lockedSide } = options
   const padding = typeof options.collisionPadding === "number" ? options.collisionPadding : "object"
   React.useLayoutEffect(() => {
-    if (!active) { release.current?.(); release.current = null; setPlacement(null); return }
+    if (!active) { release.current?.(); release.current = null; evaluate(); return } // 沒啟用 → 不讀 DOM,只把擺法與上限交回
     if (nodeRef.current && !release.current) attach(nodeRef.current as T)
     else evaluate()
   }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, attach, evaluate])

@@ -48,7 +48,7 @@ export const OVERLAY_VIEWPORT_MAX_WIDTH = 'calc(100vw - 2rem)'
  */
 export const OVERLAY_AVAILABLE_HEIGHT = 'var(--radix-popper-available-height, 100vh)'
 
-/** @internal —— 上面那個變數的名字。量「不設高度上限時的高」時要暫時放開它(`lib/overlay-placement.ts` `naturalHeightOf`),不進 root barrel。 */
+/** @internal —— 上面那個變數的名字。左右都放不下、擺法由 DS 決定時,可用高也由 DS 寫在內容元素上(`lib/overlay-placement.ts`),不進 root barrel。 */
 export const OVERLAY_AVAILABLE_HEIGHT_VAR = '--radix-popper-available-height'
 
 /**
