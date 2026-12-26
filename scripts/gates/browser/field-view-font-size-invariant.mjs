@@ -19,7 +19,7 @@
  *        展示頁的「四模式」範例(MODES_STORIES)原樣從原始碼畫出來,連同範例頁自己的樣式(.storybook/storybook.css):檢視段的值 = 編輯段的值 ——
  *        範例或範例頁的樣式另外蓋掉元件的字級,只有這幾列會紅。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字。
- *        自己帶文字的勾選框、單選、開關(原始碼段 cursor-on-text):文字上的游標,唯讀是一般箭頭、停用是禁止符號、可以改是手形;單選另有一格整組停用、選項列自己沒寫停用;可以改的一列、說明裡放了另一列停用的,外層仍是手形、一般字色。
+ *        自己帶文字的勾選框、單選、開關(原始碼段 cursor-on-text):文字上的游標,唯讀是一般箭頭、停用是禁止符號、可以改是手形;單選另有一格整組停用、選項列自己沒寫停用;可以改的一列、說明裡放了另一列停用的,外層仍是手形、一般字色;反過來外層停用、裡面那一列可用時,裡面的仍是手形、一般字色。
  *        單選與分段選擇的選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起(原始碼段 selected-text):唯讀與純顯示都只有選中那一項的字、一行高。
  *        Field 裡的檢視態放在兩種外層裡量:頁面預設(= body 的字級,住在 base.css、吃 `--font-body-size`,
  *        現為 14px;使用者實際看到的情形)與故意設成 23px 的外層 —— 值的字級是元件自己給的,不是從外面繼承的(規格值剛好等於頁面預設的
@@ -87,13 +87,13 @@ const root = createRoot(document.getElementById('root')!)
 const CELLS = { mixed: <Checkbox checked="indeterminate" />, on: <Checkbox checked />, off: <Checkbox checked={false} />, 'switch-on': <Switch checked />, 'switch-off': <Switch checked={false} /> }
 // 不在 Field 裡、自己帶文字的那一種:控件照畫,只鎖互動
 const OWN_LABEL: Record<string, any> = { readonly: { readOnly: true }, disabled: { disabled: true }, edit: {} }
-// 突變 nested-disabled-leaks 用的 class 原始碼裡沒有,寫在這裡才編得出樣式: group-has-[[data-selection-control]_[data-disabled]]/selection-item:text-fg-disabled group-has-[[data-selection-control]_[data-disabled]]/selection-item:cursor-not-allowed
+// 突變 nested-disabled-leaks、outer-disabled-leaks 用的 class 原始碼裡沒有,寫在這裡才編得出樣式: group-has-[>[data-selection-control]_[data-disabled]]/selection-item:text-fg-disabled group-has-[>[data-selection-control]_[data-disabled]]/selection-item:cursor-not-allowed group-has-[[data-selection-control]_[data-disabled]]/selection-item:text-fg-disabled group-has-[[data-selection-control]_[data-disabled]]/selection-item:cursor-not-allowed
 const Ways = () => <>{Object.entries(OWN_LABEL).map(([way, own]) => <section key={way} data-way={way}>
   <div data-kind="Checkbox"><Checkbox checked label="每週寄送摘要" {...own} /></div>
   <div data-kind="Radio"><RadioGroup value="mail" mode={way as any}><SelectionItem htmlFor={way + '-mail'} label="電子郵件" disabled={way === 'disabled'} control={<RadioGroupItem id={way + '-mail'} value="mail" />} /></RadioGroup></div>
   <div data-kind="RadioByGroup"><RadioGroup value="sms" mode={way as any}><SelectionItem htmlFor={way + '-sms'} label="簡訊" control={<RadioGroupItem id={way + '-sms'} value="sms" />} /></RadioGroup></div>
   <div data-kind="Switch"><Switch checked label="到期前提醒" {...own} /></div>
-</section>)}<div data-nested><SelectionItem htmlFor="ship" label="寄送通知" description={<Checkbox disabled checked label="同時寄副本" />} control={<Checkbox id="ship" checked />} /></div></>
+</section>)}<div data-nested="outer-off"><RadioGroup value="mail"><RadioGroupItem disabled value="mail" label="電子郵件" description={<Checkbox checked label="附上明細" />} /></RadioGroup></div><div data-nested="inner-off"><SelectionItem htmlFor="ship" label="寄送通知" description={<Checkbox disabled checked label="同時寄副本" />} control={<Checkbox id="ship" checked />} /></div></>
 // 選項不是直接寫的:包在產品自己的元件裡、卡片、組裡有小標題、標籤分開寫、值不在選項裡
 const NAMES: Record<string, string> = { mail: '電子郵件', sms: '簡訊' }
 const Way = ({ value }: { value: string }) => <RadioGroupItem value={value} label={NAMES[value]} />
@@ -127,10 +127,14 @@ const booleanRow = (id, mode, what, want) => ({ id: `${id}-${mode}`, group: 'boo
 const cursorRow = { id: 'cursor-on-text', group: 'boolean', show: 'cursor', what: '自己帶文字的勾選框、單選、開關,文字上的游標:唯讀是一般箭頭、停用是禁止符號(字色也換成停用)、可以改是手形', run: async ({ page }) => {
   const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-way]')].map((way) => [way.dataset.way, Object.fromEntries([...way.querySelectorAll('[data-kind]')].map((kind) => [kind.dataset.kind, getComputedStyle(kind.querySelector('label')).cursor]))])))
   const colors = await page.evaluate(() => [...document.querySelectorAll('[data-way="disabled"] label')].map((label) => getComputedStyle(document.createTreeWalker(label, NodeFilter.SHOW_TEXT).nextNode().parentElement).color)) // 開關的 label 是整列,字色在裡面那一層
-  // 可以改的一列,說明裡放了另一列停用的:外層的字不跟著變
-  const nested = await page.evaluate(() => { const label = document.querySelector('[data-nested] label[for="ship"]'); const plain = document.querySelector('[data-way="edit"] [data-kind="Checkbox"] label'); const [a, b] = [label, plain].map((el) => getComputedStyle(el)); return { cursor: a.cursor, sameColor: a.color === b.color } })
+  // 說明裡再放一列:一列停用不影響另一列(外層可用、裡面停用;外層停用、裡面可用),各看可用的那一列的字
+  const nested = await page.evaluate(() => {
+    const plain = getComputedStyle(document.querySelector('[data-way="edit"] [data-kind="Checkbox"] label')).color
+    const read = (at, text) => { const label = [...document.querySelectorAll(`[data-nested="${at}"] label`)].find((el) => el.textContent === text); const style = getComputedStyle(label); return { cursor: style.cursor, sameColor: style.color === plain } }
+    return { innerOff: read('inner-off', '寄送通知'), outerOff: read('outer-off', '附上明細') }
+  })
   const want = { readonly: 'default', disabled: 'not-allowed', edit: 'pointer' }
-  return [Object.entries(want).every(([way, cursor]) => ['Checkbox', 'Radio', 'RadioByGroup', 'Switch'].every((kind) => got[way]?.[kind] === cursor)) && colors.length === 4 && new Set(colors).size === 1 && nested.cursor === 'pointer' && nested.sameColor, JSON.stringify({ ...got, nested, disabledColors: [...new Set(colors)] })]
+  return [Object.entries(want).every(([way, cursor]) => ['Checkbox', 'Radio', 'RadioByGroup', 'Switch'].every((kind) => got[way]?.[kind] === cursor)) && colors.length === 4 && new Set(colors).size === 1 && Object.values(nested).every((way) => way.cursor === 'pointer' && way.sameColor), JSON.stringify({ ...got, nested, disabledColors: [...new Set(colors)] })]
 } }
 /** 唯讀 / 純顯示的單選與分段選擇:只有選中那一項的字、只有一行;說不出字的才是值本身 */
 const selectedTextRow = { id: 'selected-text', group: 'boolean', show: 'texts', what: '選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起:唯讀與純顯示都只有選中那一項的字、一行高', run: async ({ page }) => {
@@ -158,11 +162,13 @@ const booleanExit = await runSourceRows({
     { id: 'readonly-text-pointer', group: 'boolean', what: '唯讀的選項文字上仍是手形(修前)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
       apply: (s) => replaceOnce(s, / group-has-\[\[data-readonly=true\]\]\/selection-item:cursor-default/, '') },
     { id: 'group-disabled-text-pointer', group: 'boolean', what: '整組停用、選項列自己沒寫停用:文字上仍是手形(修前)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
-      apply: (s) => replaceOnce(s, / group-has-\[>\[data-selection-control\]_\[data-disabled\]\]\/selection-item:cursor-not-allowed/, '') },
+      apply: (s) => replaceOnce(s, / \[\[data-selection-control\]:has\(\[data-disabled\]\)~\*>&\]:cursor-not-allowed/, '') },
     { id: 'group-disabled-text-color', group: 'boolean', what: '整組停用、選項列自己沒寫停用:文字沒換成停用字色(修前)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
       apply: (s) => replaceOnce(s, /\n\s*!disabled && DISABLED_BY_CONTROL_TEXT,/, '') },
+    { id: 'outer-disabled-leaks', group: 'boolean', what: '外層停用,說明裡可用的那一列也變成停用的樣子(只限定看哪個控件、沒限定改誰的字)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
+      apply: (s) => { const next = s.replaceAll('[[data-selection-control]:has([data-disabled])~*>&]', 'group-has-[>[data-selection-control]_[data-disabled]]/selection-item'); if (next === s) throw new Error('SELFTEST-STALE outer-disabled-leaks'); return next } },
     { id: 'nested-disabled-leaks', group: 'boolean', what: '說明裡放了停用的一列,外層也變成停用的樣子', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
-      apply: (s) => { const next = s.replaceAll('group-has-[>[data-selection-control]_[data-disabled]]', 'group-has-[[data-selection-control]_[data-disabled]]'); if (next === s) throw new Error('SELFTEST-STALE nested-disabled-leaks'); return next } },
+      apply: (s) => { const next = s.replaceAll('[[data-selection-control]:has([data-disabled])~*>&]', 'group-has-[[data-selection-control]_[data-disabled]]/selection-item'); if (next === s) throw new Error('SELFTEST-STALE nested-disabled-leaks'); return next } },
     { id: 'mixed-as-false', group: 'boolean', what: '部分勾選畫成叉(修前)', file: 'components/SelectionControl/boolean-value.tsx', red: ['mixed-view', 'mixed-readonly'],
       apply: (s) => replaceOnce(s, /checked === 'indeterminate' \? Minus : checked \? Check : X/, 'checked === true ? Check : X') },
     { id: 'switch-view-no-icon', group: 'boolean', what: 'Switch 檢視態沒有圖示', file: 'components/Switch/switch.tsx', red: ['switch-view'],

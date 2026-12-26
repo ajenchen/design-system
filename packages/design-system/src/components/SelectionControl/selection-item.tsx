@@ -64,8 +64,8 @@ export function selectionGroupLayoutClass(orientation: SelectionGroupOrientation
 type SizeKey = 'sm' | 'md' | 'lg'
 
 // 控件停用、這一列自己沒寫 `disabled`(整組停用、或只寫在控件上):文字與圖示照控件的停用記號變,跟唯讀同一種做法。
-// 只看這一列自己的控件那一格(直接子層 `data-selection-control`):說明裡放了另一列停用的,這一列照舊。
-const DISABLED_BY_CONTROL_TEXT = 'group-has-[>[data-selection-control]_[data-disabled]]/selection-item:text-fg-disabled'
+// 只認「自己前面那一格控件」:字與圖示的父層緊跟在 `data-selection-control` 後面。說明裡再放一列時,內外兩列各看各的控件(寫成 group 的話,外層停用會連裡面可用的那一列一起變灰)。
+const DISABLED_BY_CONTROL_TEXT = '[[data-selection-control]:has([data-disabled])~*>&]:text-fg-disabled'
 
 // Avatar 尺寸 + Icon 尺寸從 item-layout module 共用,不在此 re-declare(避免漂移)
 // AVATAR_SIZE / ICON_SIZE 都是 item-layout 的 canonical 常數。
@@ -194,7 +194,7 @@ function ContentSlot({ mode, htmlFor, disabled, label, description, sizeKey, lab
           'block break-words',
           labelClampClass,
           // 唯讀點了不會變,游標是一般箭頭(selection-item.spec.md「唯讀」)。唯讀記號在控件上(整組唯讀由 RadioGroup 往下傳),這裡看它,不用每個使用端再說一次
-          disabled ? 'text-fg-disabled cursor-not-allowed' : 'text-foreground cursor-pointer group-has-[[data-readonly=true]]/selection-item:cursor-default group-has-[>[data-selection-control]_[data-disabled]]/selection-item:cursor-not-allowed',
+          disabled ? 'text-fg-disabled cursor-not-allowed' : 'text-foreground cursor-pointer group-has-[[data-readonly=true]]/selection-item:cursor-default [[data-selection-control]:has([data-disabled])~*>&]:cursor-not-allowed',
           !disabled && DISABLED_BY_CONTROL_TEXT,
         )}
       >
