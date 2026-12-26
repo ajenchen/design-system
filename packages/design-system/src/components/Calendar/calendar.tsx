@@ -48,6 +48,7 @@ import {
   CALENDAR_TITLE_MIN_WIDTH_PX,
   calendarFitsTime,
   calendarTitleOnlyMaxPx,
+  calendarTitleOnlyTexts,
 } from './calendar-geometry'
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
 import {
@@ -413,7 +414,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const gridTemplateColumns = `${showWeekNumbers ? 'var(--calendar-week-number-w) ' : ''}repeat(${weekdays.length}, minmax(0, 1fr))`
 
   // 量欄寬與格高(窄寬旗標、每格放得下幾列 k):ResizeObserver 掛在週列格陣上,量法與理由見 ./calendar-month-measure.ts(BL-018 拆出)
-  const { weeksGridRef, columnWidth, font, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
+  const measuredTexts = React.useMemo(() => calendarTitleOnlyTexts(eventFormatters.time), [eventFormatters.time])
+  const { weeksGridRef, columnWidth, font, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view, measuredTexts)
   const titleOnlyMaxPx = React.useMemo(() => calendarTitleOnlyMaxPx(font, eventFormatters.time), [font, eventFormatters.time])
   // 窄:星期縮一字、1 號只顯示「1」。有時段的事件拿掉時間更早開始(下方 eventText)。還沒量到(SSR / 第一次 render)= 寬版。
   const narrow = columnWidth !== null && columnWidth <= CALENDAR_NARROW_COLUMN_MAX_PX

@@ -17,7 +17,7 @@ benchmark:
 
 | 層 | 物件 | 職責 | 對標 |
 |----|------|------|------|
-| 底層量測引擎 | **`useTruncated(options?)` hook**(public,`hooks/use-truncated`)| 全 DS 共用單一 `ResizeObserver`(dispatch 到 per-element callback,`WeakMap`)+ `isTruncated` 狀態機 + 二次量測時序。回 `{ ref, isTruncated }` | DS 自建(跨元件共用一個 observer) |
+| 底層量測引擎 | **`useTruncated(options?)` hook**(public,`hooks/use-truncated`)| 全 DS 共用單一 `ResizeObserver`(dispatch 到 per-element callback)與單一「字型檔載完」的監聽(框的寬沒變、字變寬時觀察者不響;BL-1292)+ `isTruncated` 狀態機 + 二次量測時序。回 `{ ref, isTruncated }` | DS 自建(跨元件共用一個 observer) |
 | 上層組合 | **`<TruncatedText>` component**(public,root 出口,本檔)| 消費 hook + 封裝「永遠 wrap Tooltip、`open` 控制可見」的截斷 span 呈現 | Ant `Typography.Text ellipsis` 高階元件([來源](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/typography/index.en-US.md#L195)) |
 
 ## 公開與用法(2026-12-05)
@@ -47,7 +47,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 **「靜默」包含不碰別的提示**【AI 推導:由上一句與 `../../components/Tooltip/tooltip.spec.md`「出現時機」的時間參數推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲。由 `tooltip.tsx` 的 `TooltipSuppressedContext` 保證(`open === false` 且沒傳 `onOpenChange` 才算);機械閘 `scripts/tools/open-close-motion-invariant.mjs` N0。
 
 **指標進到那段字之前不量截斷、不掛提示的觸發層**(2026-12-22;`TruncatedText` 經 `useTruncated` 的 `enabled`)【AI 推導,依同機實測】:表格首次渲染、篩選、排序、捲動會一次掛上幾百段字,而大多數字從來沒有人滑過。
-- 指標在那段字上動的那一下同步量完、掛好,之後照舊(字換了、寬度變了都重量),所以提示的長相、出現時機、讀屏內容都不變;觸控走同一條路。
+- 指標在那段字上動的那一下同步量完、掛好,之後照舊(字換了、寬度變了、字型檔載完都重量),所以提示的長相、出現時機、讀屏內容都不變;觸控走同一條路。
 - 指標不動、字從底下捲過去不算(捲動中不重畫)。
 - 裡面有元素(例:連結)的,第一次畫完就量 —— 鍵盤聚焦進來沒有指標可等。掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好;程式放的焦點不強制同步重畫(可能還在 React 的 effect 裡),那一次不出提示。
 - 閘 `scripts/gates/browser/data-table-scroll-cost.mjs` S6(數讀寬度的次數)。

@@ -50,6 +50,7 @@ import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-hand
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { registerTabOrder, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { compositeRootOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -4972,10 +4973,8 @@ function DataTableInner<TData extends RowData>(
     // 之後才載入的字型(unicode-range 分段字型、晚掛上的 web font)換上時同一列三區錯開(中間 59 / 釘選 40)。
     // 不再另聽 fonts.ready:掛載時已經載完的字型,掛載那次全量重量就量到了;在這個 effect 跑之前才載完、錯過事件的,
     // 由觀察者 observe 之後必送的第一次回呼補量(watchRowHeights 的第一次回呼必量)—— 字型一開始就在時不多量一次。
-    const fonts = typeof document === 'undefined' ? undefined : document.fonts
-    const onFontsLoaded = () => { syncSharedRowHeights(); watch.hold() }
-    fonts?.addEventListener('loadingdone', onFontsLoaded)
-    return () => { fonts?.removeEventListener('loadingdone', onFontsLoaded); watch.disconnect(); rowHeightWatchRef.current = null }
+    const stopFonts = onFontsLoaded(() => { syncSharedRowHeights(); watch.hold() })
+    return () => { stopFonts(); watch.disconnect(); rowHeightWatchRef.current = null }
   }, [rowsMayGrow, multiRegion, syncSharedRowHeights])
 
   // 2026-07-09 root-cause fix(user 以線上站對比抓出 regression):

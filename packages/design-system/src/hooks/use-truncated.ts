@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { onFontsLoaded } from '@/design-system/lib/font-load'
 
 // ── useTruncated — 單行文字截斷偵測引擎(SSOT)─────────────────────────────────
 // 收斂 Breadcrumb TruncatedLabel / DataTable TruncateCell(兩處 module-level shared ResizeObserver 引擎
@@ -14,10 +15,10 @@ import * as React from 'react'
 //   - Tag:trigger≠量測元素(observe root、量測內層 span)+ Canvas measureText(flex 內 scrollWidth
 //     不可靠)+ useLayoutEffect(避免 paint flash)+ deps=[children] → 全走 options。
 
-type RoCallback = (entry: ResizeObserverEntry) => void
+type RoCallback = () => void
 
 let sharedRO: ResizeObserver | null = null
-const sharedROCallbacks = new WeakMap<Element, RoCallback>()
+const sharedROCallbacks = new Map<Element, RoCallback>()
 
 // 全 DS 共用單一 ResizeObserver,dispatch 到 per-element callback(2026-04-22 DataTable D3 perf audit
 // 成果:10 col × 100 row = 1 RO 而非 1000)。element 卸載時 cleanup,singleton RO 本身不 disconnect。
@@ -25,10 +26,11 @@ function getSharedRO(): ResizeObserver {
   if (sharedRO) return sharedRO
   sharedRO = new ResizeObserver((entries) => {
     entries.forEach((e) => {
-      const cb = sharedROCallbacks.get(e.target)
-      if (cb) cb(e)
+      sharedROCallbacks.get(e.target)?.()
     })
   })
+  // 字型檔晚到:字變寬,框的寬不一定變(寬由容器決定的欄位、事件方塊),觀察者不會響(BL-1292)。跟觀察者一樣全 DS 只掛一支
+  onFontsLoaded(() => sharedROCallbacks.forEach((cb) => cb()))
   return sharedRO
 }
 

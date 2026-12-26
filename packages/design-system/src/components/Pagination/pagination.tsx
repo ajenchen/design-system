@@ -19,6 +19,7 @@ import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { formatCount } from '@/design-system/lib/format-count'
 
 // MUI usePagination 預設同款(boundaryCount/siblingCount = 1/1;https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L18 )。內部常數不開 props(M21
@@ -69,20 +70,26 @@ type PaginationSlot = number | 'ellipsis-start' | 'ellipsis-end'
  */
 const NARROW_TIERS = 5 // 0 full / 1 no-sizer / 2 compact-pages / 3 pages-only / 4 no-boundary(砍頭尾)
 
+/** 這一階需要多寬。跟可用寬(clientWidth)同一種單位 = 版面盒;量畫面上的寬在 Dialog 開場縮放時會偏小、降階降少了(lib/layout-box.ts,2026-11-29 BL-040) */
+function widthOf(nav: HTMLElement): number {
+  const kids = Array.from(nav.children)
+  return kids.reduce((sum, kid) => sum + layoutBorderBox(kid).width, 0) + (parseFloat(getComputedStyle(nav).columnGap || '0') || 0) * (kids.length - 1)
+}
+
 /** `nav` 是元素本身(state),不是 ref 物件:0 筆時沒有 nav,資料到了才出現 —— 換了元素,量測器才會重掛 */
 function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const [tier, setTier] = React.useState(0)
   const needRef = React.useRef<number[]>([])
+  /** 畫著的這一階,最近一次量到的寬 */
+  const drawnRef = React.useRef(0)
   const tierRef = React.useRef(tier)
   tierRef.current = tier
 
   const measure = React.useCallback(() => {
     if (!nav) return
-    const kids = Array.from(nav.children) as HTMLElement[]
-    if (kids.length === 0) return
-    const gap = parseFloat(getComputedStyle(nav).columnGap || '0') || 0
-    // 需要的寬與可用寬(clientWidth)同一種單位 = 版面盒;量畫面上的寬在 Dialog 開場縮放時會偏小、降階降少了(lib/layout-box.ts,2026-11-29 BL-040)
-    const need = kids.reduce((a, k) => a + layoutBorderBox(k).width, 0) + gap * (kids.length - 1)
+    if (nav.children.length === 0) return
+    const need = widthOf(nav)
+    drawnRef.current = need
     const avail = nav.clientWidth
     const t = tierRef.current
     needRef.current[t] = Math.max(needRef.current[t] ?? 0, need)
@@ -98,7 +105,13 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     if (!nav) return
     const ro = new ResizeObserver(() => measure())
     ro.observe(nav)
-    return () => ro.disconnect()
+    // 字型檔晚到:每一階記下的寬都是用備用字型量的,清掉重量。畫著的這一階寬沒變 = 字沒變,不動
+    const stopFonts = onFontsLoaded(() => {
+      if (Math.abs(widthOf(nav) - drawnRef.current) <= 0.5) return
+      needRef.current = []
+      measure()
+    })
+    return () => { ro.disconnect(); stopFonts() }
   }, [nav, measure])
 
   return tier

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#兩層架構(對齊世界級聯集) 「單一「字型檔載完」的監聽(框的寬沒變、字變寬時觀察者不響;BL-1292)」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「焦點在「+N」上、全部放得下而「+N」不見了 → 交給這次放回來的第一顆(它的移除鈕或頭像),放回來的都沒有東西可停(唯讀的純文字標籤)→ 交給欄位;停用的欄位自己也停不住 → 交給它原來位置的下一站,沒有才上一站」
  * @implements packages/design-system/src/components/Tag/tag.spec.md#A11y 預設 「握著焦點時變寬、不再截斷 → 焦點留到使用者離開,那之後不進 Tab 序」
@@ -328,6 +329,7 @@
  *   F-unfolded-rows    好幾列同時變寬、「+N」一起不見(BL-1298):只能看的表格格 → 留在同一列同一格放回來的第一顆,不進 Tab 序;
  *                      停用的標籤欄位、後面沒有停點 → 前面那一站(修前兩種都落到隔壁列剛放回來、正要拿掉停點的標籤)
  *   F-tag-untruncated  截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,離開之後不進 Tab 序(BL-1223)
+ *   F-tag-late-font    寬由容器決定的標籤,畫好之後字型檔才到、換成更寬的字 → 框的寬沒變也要重判截斷:變成停得住、有提示(BL-1292)
  *   F-unfolded-menu    分頁、膠囊的「⌄」(或它打開的選單)握著焦點時變寬、「⌄」不見了 → 焦點交給那一排,不掉到 body(BL-1223)
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
  *   F-list-active      不可打字的 Select 打開 → 握著焦點的元素帶 aria-activedescendant、指到反白那一項(select-menu.spec.md「A11y 預設」Focus;修前要先按一次方向鍵)
@@ -437,6 +439,7 @@ import {
   POINTERDOWN_OUTSIDE_ENV,
   FOCUS_SCOPE_BRANCH_FLOOR_ENV,
   REPO_ROOT,
+  wideTestFont,
   WAIT_CAP_MS,
   bundleDsHarness,
   compileDsCss,
@@ -2046,6 +2049,13 @@ const MUTANTS = [
     file: 'components/Tag/tag.tsx',
     expectRed: ['F-tag-untruncated'],
     apply: (src) => replaceOnce(src, /ownRef\.current && ownRef\.current === document\.activeElement \? -1 : undefined/, 'undefined'),
+  },
+  {
+    id: 'truncation-ignores-font-load',
+    what: '字型檔晚到時不重判截斷(BL-1292 修前)',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['F-tag-late-font'],
+    apply: (src) => replaceOnce(src, /\n {2}onFontsLoaded\(.*\)\n/, '\n'),
   },
   {
     id: 'overflow-menu-focus-dropped',
@@ -4300,6 +4310,7 @@ function FoldedTagScene() {
       <div data-fold="readonly"><PeoplePicker mode="readonly" aria-label="成員" people={FOLDED} value={FOLDED} /></div>
       <div data-fold="readonlyTags"><Combobox mode="readonly" aria-label="標籤" options={FOLDED} value={FOLDED.map((p) => p.value)} onChange={() => {}} /></div>
       <div data-fold="tag" className="flex"><Tag>第三季供應商對帳</Tag></div>
+      <div data-fold="tagFull"><Tag className="w-full max-w-full">Q3 supplier 2026</Tag></div>
       <div data-fold="tabs"><Tabs defaultValue="p0"><TabsList overflow="menu" aria-label="負責人">{FOLDED.map((p) => <TabsTrigger key={p.id} value={p.id}>{p.name}</TabsTrigger>)}</TabsList></Tabs></div>
       <div data-fold="chips"><ChipGroup type="single" layout="menu" aria-label="負責人" defaultValue="p0">{FOLDED.map((p) => <Chip key={p.id} value={p.id}>{p.name}</Chip>)}</ChipGroup></div>
       <div data-fold="off"><PeoplePicker mode="disabled" aria-label="成員" people={FOLDED} value={FOLDED} /></div>
@@ -7561,6 +7572,16 @@ async function runChecks(page, only, claim = () => true) {
   solo.wide = await soloTag(); solo.left = await soloTag('blur')
   needs(solo.narrow.on, 'foldedTag:窄的時候標籤沒有截斷(停不住焦點)', solo)
   check('F-tag-untruncated', 'contract', '截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,而且不再進 Tab 序(修前掉到 body)', solo.wide.on && !solo.wide.stop && !solo.left.stop, solo)
+
+  // ── F-tag-late-font(BL-1292;框的寬剛好放得下現在的字,換上放大到 150% 的字就放不下)──
+  const lateTag = () => page.evaluate(() => { const tag = document.querySelector('[data-fold="tagFull"] [data-tag-root]'); return { stop: tag.tabIndex === 0, width: tag.getBoundingClientRect().width } })
+  await page.evaluate(() => { const range = document.createRange(), box = document.querySelector('[data-fold="tagFull"]'); range.selectNodeContents(box.querySelector('[data-tag-text]')); box.style.width = `${Math.ceil(range.getBoundingClientRect().width) + 24}px` }); await d.settle()
+  const lateFont = { before: await lateTag() }
+  await page.evaluate(async (data) => { window.__lateFont = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' }); document.fonts.add(window.__lateFont); await window.__lateFont.load() }, wideTestFont()); await d.settle()
+  lateFont.after = await lateTag()
+  await page.evaluate(() => document.fonts.delete(window.__lateFont))
+  needs(!lateFont.before.stop && lateFont.before.width === lateFont.after.width, 'foldedTag:換字之前標籤就截斷了,或框的寬跟著變', lateFont)
+  check('F-tag-late-font', 'contract', '寬由容器決定的標籤,畫好之後字型檔才到、換成更寬的字 → 重判成截斷(停得住、有提示)', lateFont.after.stop, lateFont)
 
   // ── F-unfolded-tag / F-unfolded-menu(焦點在「+N」「⌄」上,變寬到它不見了)──
   const unfolded = {}

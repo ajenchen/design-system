@@ -11,6 +11,7 @@ import { dateSegmentSlotOptions } from '@/design-system/components/DatePicker/ra
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { useFieldContext, type FieldSize } from '@/design-system/components/Field/field-context'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
+import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { CALENDAR_EVENT_DETAIL_WIDTH_PX, calendarDetailLabelMaxPx, calendarFontOf, calendarWidestTimePx } from './calendar-geometry'
 import { endChangePatch, parseEventDate, startChangePatch } from './calendar-layout'
 
@@ -288,7 +289,9 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
   const groupRef = React.useRef<HTMLDivElement | null>(null)
   const [labelMax, setLabelMax] = React.useState(0)
   React.useLayoutEffect(() => {
-    if (groupRef.current) setLabelMax(calendarDetailLabelMaxPx(calendarWidestTimePx(calendarFontOf(groupRef.current), new Intl.DateTimeFormat(locale, dateSegmentSlotOptions(readFormat.timed)))))
+    const fit = () => { if (groupRef.current) setLabelMax(calendarDetailLabelMaxPx(calendarWidestTimePx(calendarFontOf(groupRef.current), new Intl.DateTimeFormat(locale, dateSegmentSlotOptions(readFormat.timed))))) }
+    fit()
+    return onFontsLoaded(fit)
   }, [locale, readFormat])
   // 開始那一天(本地 00:00;結束欄 disabledDate 比的是日曆日)—— 只取日期那一段,與事件資料同一支解析(calendar-layout.ts parseEventDate)
   const startDay = parseEventDate(range[0].slice(0, 10))

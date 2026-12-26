@@ -416,6 +416,12 @@ export async function compileDsCss({ root, extraSources = [], cssVars = true, en
   return compiler.build([...candidates])
 }
 
+/**
+ * 量「畫好之後字型檔才到」用的寬字(base64):Storybook 自帶的一套,掛的時候 `sizeAdjust: '150%'`、名字用 DS 字型清單的第一個。
+ * 掛的時候用網址(`url(data:font/woff2;base64,…)`):直接給位元組時,瀏覽器不發「載完」的通知(loadingdone)。
+ */
+export const wideTestFont = () => readFileSync(join(REPO_ROOT, 'node_modules/storybook/assets/browser/nunito-sans-regular.woff2')).toString('base64')
+
 /** 突變錨點必須剛好命中一次:命中 0 次 = 原始碼改了、突變沒套上(儀器失效,不得讓「沒突變」看起來像「突變也綠」)。
  *  訊息帶 SELFTEST-STALE:每次都紅、重跑沒用(BL-403;ci-instrument-rerun 據此不自動重跑)。 */
 export function replaceOnce(src, pattern, replacement) {

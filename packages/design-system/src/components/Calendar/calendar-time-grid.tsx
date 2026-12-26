@@ -9,6 +9,7 @@ import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { onFontsLoaded } from '@/design-system/lib/font-load'
 import {
   CALENDAR_ALL_DAY_MAX_ROWS,
   CALENDAR_DEFAULT_SCROLL_TIME,
@@ -18,11 +19,13 @@ import {
   CALENDAR_SLOT_MINUTES,
   CALENDAR_SLOTS_PER_DAY,
   CALENDAR_TIME_EVENT_MIN_MINUTES,
+  type CalendarFont,
   calendarFontOf,
   calendarMoreBlockWidth,
   calendarPastMidnightPx,
   calendarTextRuler,
   calendarTitleOnlyMaxPx,
+  calendarTitleOnlyTexts,
   calendarTimeBlockBox,
 } from './calendar-geometry'
 import {
@@ -156,7 +159,11 @@ export function TimeGridView({
   const bodyRef = React.useRef<HTMLDivElement | null>(null)
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
   const [column, setColumn] = React.useState<{ inner: number; outer: number } | null>(null)
-  const [font, setFont] = React.useState<string | null>(null)
+  const [font, setFont] = React.useState<CalendarFont | null>(null)
+  /** 會用 `font` 量寬的字(「+N」每個數字各一次);字寬變了 `font` 才換一份。放 ref:`moreLabel` 可能每次重畫都是新函式,不能因此重掛觀察者 */
+  const measuredTexts = React.useRef<string[]>([])
+  const titleOnlyTexts = React.useMemo(() => calendarTitleOnlyTexts(timeFormat), [timeFormat])
+  measuredTexts.current = [...titleOnlyTexts, ...Array.from({ length: 10 }, (_, n) => moreLabel(n))]
   React.useLayoutEffect(() => {
     const body = bodyRef.current
     if (!body) return
@@ -165,14 +172,16 @@ export function TimeGridView({
       if (!cell) return
       const style = getComputedStyle(cell)
       const outer = layoutBorderBox(cell).width
-      setColumn({ inner: outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth), outer })
-      setFont(calendarFontOf(cell)) // canvas 量字用同一個字型
+      const inner = outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth)
+      setColumn((prev) => (prev?.inner === inner && prev.outer === outer ? prev : { inner, outer }))
+      setFont((prev) => calendarFontOf(cell, measuredTexts.current, prev)) // canvas 量字用同一個字型
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
     observer.observe(body)
-    return () => observer.disconnect()
+    const stopFonts = onFontsLoaded(measure) // 字型檔晚到:時間欄跟著字變寬、日期欄跟著變窄,整個格陣的寬沒變,觀察者不響
+    return () => { observer.disconnect(); stopFonts() }
   }, [days.length])
   const narrow = column !== null && column.outer <= CALENDAR_NARROW_COLUMN_MAX_PX
   const titleOnlyMaxPx = React.useMemo(() => calendarTitleOnlyMaxPx(font, timeFormat), [font, timeFormat])

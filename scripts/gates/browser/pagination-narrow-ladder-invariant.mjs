@@ -27,18 +27,20 @@
  *
  *   P8 內容變短要放回來、翻頁不換階(「門檻不寫死」):總筆數變少、每頁筆數變大、換成較短的字之後,同一個寬度的那一列要跟一開始就短的那份一樣;
  *      反過來,只翻頁(每一頁的寬本來就差一點)不換階,下一頁鈕才不會在指標底下移走。同 P7 用原始碼現場打包;容器寬由兩份的自然寬現算,不寫死。
+ *   P9 畫好之後字型檔才到、換成更寬的字(BL-1292):容器沒動,要跟一開始就用這個字的那份一樣(降同一階)。
  *
- * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半。
+ * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前)。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**量的是容器不是視窗。**」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄」
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「字型檔載完也清掉重量:先前的寬是用備用字型量的」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「- **每頁筆數選單依內容寬**(2026-12-20 BL-751):寬度軸 = `width="hug"`(`../Field/field-controls.spec.md`「寬度軸」),觸發鈕寬 = 目前那一項的字 + 箭頭 + 內距,經下方「換字」換成英 / 德 / 日等較長的字也不截斷、不出省略號;修前寫死 112px(`w-28`),長字被省略號吃掉。」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#邊界案例 「| 先 0 筆、資料到了才出現 | 照「窄容器階梯」量容器:出現那一刻開始量,之後容器變窄變寬照樣換階,跟一開始就有資料的相同 |」
  */
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
-import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, wideTestFont } from '../../lib/ds-source-harness.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -119,7 +121,7 @@ async function measureLateData(page, mutate) {
 /** 修前的寫法:量測器拿 ref 物件,只在第一次掛載時掛得上(ref 換了元素不會重跑 effect) */
 const refObjectMutant = (src) => [
   [/function useNarrowTier\(nav: HTMLElement \| null, /, 'function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, '],
-  [/if \(!nav\) return\n(\s*)const kids/, 'const nav = navRef.current\n$1if (!nav) return\n$1const kids'],
+  [/if \(!nav\) return\n(\s*)if \(nav\.children/, 'const nav = navRef.current\n$1if (!nav) return\n$1if (nav.children'],
   [/if \(!nav\) return\n(\s*)const ro/, 'const nav = navRef.current\n$1if (!nav) return\n$1const ro'],
   [/\}, \[nav\]\)/, '}, [navRef])'],
   [/\}, \[nav, measure\]\)/, '}, [navRef, measure])'],
@@ -192,6 +194,17 @@ async function measureContentChange(page, mutate) {
       await set({ name, changed: true })
       shrink.push({ name, width, after: await read('long'), want: await read('short') })
     }
+    // P9:畫好之後字型檔才到。short 在字到了之後重新掛一份 = 一開始就用這個字
+    await set({ name: '換成較短的字', changed: true })
+    const lateWidth = Math.ceil(await natural('long')) + 8
+    await setWidth(lateWidth)
+    const lateBefore = await read('long')
+    await page.evaluate(async (data) => { const face = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' }); document.fonts.add(face); window.__lateFont = face; await face.load() }, wideTestFont())
+    await settle()
+    const late = { width: lateWidth, before: lateBefore, after: await read('long') }
+    await page.evaluate(() => window.__set(null)); await settle(); await set({ name: '換成較短的字', changed: true }); await setWidth(lateWidth)
+    late.want = await read('long')
+    await page.evaluate(() => document.fonts.delete(window.__lateFont)); await settle()
     await set({ name: 'turn' })
     const width = await between('翻頁')
     await setWidth(width)
@@ -200,9 +213,14 @@ async function measureContentChange(page, mutate) {
     const after = (await read('long')).length + ' 塊、' + (await page.evaluate(() => document.querySelectorAll('#long nav [data-field-mode]').length)) + ' 個選單'
     const fits = await page.evaluate(() => document.querySelectorAll('#short nav [data-field-mode]').length) === 1
     if (!fits || !before.includes('0 個選單')) throw new InstrumentError(`P8「翻頁」:容器 ${width}px 時第一頁放得下完整形態 = ${fits}、中間頁 = ${before} —— 量不到翻頁會不會換階`)
-    return { shrink, turn: { width, before, after } }
+    return { shrink, late, turn: { width, before, after } }
   } finally { dispose() }
 }
+const p9Problem = ({ late }) => {
+  if (JSON.stringify(late.before) === JSON.stringify(late.want)) throw new InstrumentError(`P9:容器 ${late.width}px 換上寬字之後該有的樣子跟之前一樣 —— 量不到`)
+  return JSON.stringify(late.after) === JSON.stringify(late.want) ? '' : `容器 ${late.width}:子元素寬 ${JSON.stringify(late.after)},應為 ${JSON.stringify(late.want)}`
+}
+const LATE_FONT_MUTANT = (src) => replaceOnce(src, /onFontsLoaded\(\(\) => \{\n[\s\S]*?\n {4}\}\)/, '() => {}')
 const p8Problems = ({ shrink, turn }) => ({
   shrink: shrink.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `${r.name}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`),
   turn: turn.before === turn.after ? [] : [`翻頁(容器 ${turn.width}):${turn.before} → ${turn.after}`],
@@ -333,7 +351,11 @@ try {
   const p8Bad = p8Problems(content)
   record('P8', '內容變短會放回完整形態;只翻頁不換階', p8Bad.shrink.length + p8Bad.turn.length === 0,
     [...p8Bad.shrink, ...p8Bad.turn].join(' / ') || [...content.shrink.map((r) => `${r.name} @${r.width}`), `翻頁 @${content.turn.width}`].join('、'))
+  const p9Bad = p9Problem(content)
+  record('P9', '畫好之後字型檔才到:照新的字寬降階(與一開始就用這個字的那份相同)', !p9Bad, p9Bad || `容器 ${content.late.width}:${content.late.before.length} 塊 → ${content.late.after.length} 塊`)
   if (SELFTEST) {
+    const lateBad = p9Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_FONT_MUTANT)))
+    p8Selftest.push({ name: '字型檔晚到不重量(修前)', caught: !!lateBad, detail: lateBad || '沒有紅' })
     for (const [name, apply, expect] of P8_MUTANTS) {
       const bad = p8Problems(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', apply)))
       p8Selftest.push({ name, caught: expect(bad), detail: [...bad.shrink, ...bad.turn].join(' / ') || '沒有紅' })
@@ -366,12 +388,12 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
-  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => f.id === 'P8')
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8 / P9 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + 1 && p8Selftest.every((m) => m.caught) && !failed.some((f) => f.id === 'P8' || f.id === 'P9')
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
     ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6 / P7 / P8 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    : `\n✗ selftest:P1 / P6 / P7 / P8 / P9 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }

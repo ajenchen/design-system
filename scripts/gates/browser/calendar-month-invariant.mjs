@@ -8,6 +8,7 @@
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「- 時間(開始時間或區間)放不下就整個不寫,刪節號只會是標題的」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#日期格與事件方塊:可點或唯讀 「- **事件一律點得開**【EVENT-OPEN(定)】:畫得出來的事件就有資訊可看,點了就要看得到」
 /**
+ * @implements packages/design-system/src/components/Calendar/calendar.spec.md#窄寬度(桌機 RWD) 「產品自己掛的字型檔晚到時,載完就照新的字寬重算,不用等容器變寬變窄」
  * @gate-contract
  *   保證: Calendar 月檢視畫出來的骨架與間距照 calendar.spec.md(量像素與讀屏樹,不看 class —— M32):
  *         T 外殼與工具列(calendar.spec.md「外殼」「工具列」,2026-11-27 起框只圍格子區):T1 工具列 = 一列 sm 控件(高 = --field-height-sm);
@@ -76,6 +77,7 @@
  *           NT3 滿 24 小時的有時段長條(「資料搬移」,橫跨三欄)看自己那一段的寬:欄寬 61 起就寫時間,≤ 60 照樣不寫。
  *           時間字的長短各語言不同(test-only「時間字長短(各語言)」,BL-1061):NT6 韓文、馬來文、墨西哥西文、12 小時制的泰文與加拿大法文 —— 134 以下不寫;
  *           寫了時間,標題至少兩個字;只切一次;剛開始寫的那一格標題不超過三個字(沒有白白晚寫);NT7 中 / 英 / 日 / 德與 24 小時制照舊 135 起寫。
+ *           NT8 畫好之後字型檔才到、換成更寬的字(BL-1292):容器沒動,原本寫著的時間要拿掉,標題仍看得到兩個字。
  *           唯讀的與可以改的同一條規則(元件檢閱器,欄寬 55 / 61 / 100 / 134 / 140 / 200 × 唯讀、可以改):NT4 畫面不寫時間時,讀屏名稱照樣念得到時間;
  *           NT5 滑過的提示只在標題被截短時出現、內容 = 完整標題(月格有時段的列、月格長條「公司創立紀念日」、週檢視的方塊;有沒有被截短由頁面的幾何現算)。
  *         EL 有刪節號的一定是標題(calendar-views.spec.md「事件方塊」內容;月 / 週 / 日 × 寬 1280 / 1024 / 760):EL1 看得見的時間一定整段畫完(放不下就整個不寫),提示 = 標題有沒有被截短。
@@ -236,6 +238,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { PNG } from 'pngjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { wideTestFont } from '../../lib/ds-source-harness.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -3111,6 +3114,21 @@ const BLOCKS = {
       }
       check(cell, bad.length === 0, `${bad.slice(0, 6).join(';') || seen.join('、')}${bad.length > 6 ? `;…共 ${bad.length} 處` : ''}(規格:${cell === 'NT6' ? '時間字較長的語言,寫了時間標題仍看得到兩個字' : `時間字不比中文長的,${TITLE_ONLY_MAX + 1} 起寫`})`)
     }
+    // ── NT8:畫好之後字型檔才到(BL-1292)──
+    if (mutate && !mutate.lateFont) return
+    if (!(await open(STORY.timeText, { label: '時間字長短 字型晚到', args: 'language:zh-TW;hours:auto', mutate }))) return
+    const extra = () => page.evaluate(FONT_EXTRA, STANDARD_TIME_TEXT_PX), before = await extra(), col = TITLE_ONLY_MAX + before + 1
+    const read = async () => (await page.evaluate(TITLE_SWEEP, { cols: [col], titles: { one: '設計討論會議', long: '上線前審查會議' } }))[0].one
+    const first = await read()
+    // 對照組直接給位元組:瀏覽器不發「載完」的通知(wideTestFont 檔頭),等於沒有人聽
+    await page.evaluate(async ({ data, silent }) => {
+      const face = new FontFace('Roboto', silent ? Uint8Array.from(atob(data), (c) => c.charCodeAt(0)) : `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' })
+      document.fonts.add(face); await face.load()
+      for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(() => r()))
+    }, { data: wideTestFont(), silent: !!mutate })
+    const after = await extra(), late = await read()
+    if (!first?.time || !late || after <= before) { instrumentFails.push({ cell: 'NT8', detail: `前提沒成立:換字之前欄寬 ${col} 時間「${first?.time ?? '無'}」、字寬多出來的 ${before} → ${after}` }); return }
+    check('NT8', late.time === null && late.chars >= TITLE_MIN_CHARS, `欄寬 ${col}:換字之前「${first.time}」+ 標題 ${first.chars} 個字,換上寬 ${after - before}px 的字之後「${late.time ?? '沒寫時間'}」+ 標題 ${late.chars} 個字(規格:門檻照當下的字型,時間放不下就拿掉,標題看得到兩個字)`)
   },
   // ── 欄窄時,唯讀的與可以改的同一條規則(calendar.spec.md「窄寬度」寬度不夠時先留標題那一條【EVENT-OPEN(定)】)──
   // NT4 讀屏:每個欄寬的名稱都一樣「設計審查，上午10:00」—— 畫面不寫時間時照樣念得到時間(瀏覽器算好的讀屏名稱,不讀屬性)。
@@ -4627,6 +4645,7 @@ const MUTANTS = [
     const strip = () => document.querySelectorAll('[role="grid"] [data-calendar-time]').forEach((t) => { if (/\D{3}/.test(t.textContent)) t.removeAttribute('data-calendar-time') })
     new MutationObserver(strip).observe(document.querySelector('[role="grid"]'), { childList: true, subtree: true }); strip()
   } },
+  { name: '字型檔晚到,門檻不重算', block: 'timeLang', expect: ['NT8'], langs: [], lateFont: true },
   // 欄窄時唯讀的那一筆名稱也跟著少了時間(畫面沒有、讀屏也聽不到)
   { name: '唯讀的事件欄窄時讀屏聽不到時間', block: 'narrowReadOnly', expect: ['NT4'], dom: () => {
     const fix = () => document.querySelectorAll('[role="grid"] [data-calendar-event-id="e1"]').forEach((el) => { if (!el.querySelector('[data-calendar-time]')) el.setAttribute('aria-label', '設計審查') })

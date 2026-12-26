@@ -3986,23 +3986,28 @@ const measureSharedInvariant = () => page.evaluate(() => {
       !instrument4 && first.passes === none.passes, instrument4 ? `儀器失效:${instrument4}` : '')
   }
   await page.setViewportSize(prevViewport)
-  // 原始碼:字型那條只聽 loadingdone(加在觀察者同一個 effect、cleanup 移除),不另聽 fonts.ready、不輪詢
+  // 原始碼:字型那條只聽 loadingdone(加在觀察者同一個 effect、cleanup 移除),不另聽 fonts.ready、不輪詢。
+  // 加與移除住共用的 lib/font-load.ts `onFontsLoaded`(BL-1292),兩個檔一起看
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const fontHolds = (t) => {
+  const fontLoadSrc = readFileSync(join(ROOT, 'packages/design-system/src/lib/font-load.ts'), 'utf8')
+  const fontHolds = (t, lib = fontLoadSrc) => {
+    const signal = maskComments(lib, { kind: 'ts' })
     // 只看程式、不看註解(註解會寫「修前只聽 fonts.ready」這種沿革)
     // 三區觀察者那個 effect = 依賴 [rowsMayGrow, multiRegion, syncSharedRowHeights] 的那一個;單盒結構(BL-011 B)觀察者帶 entries 只認寬變,不綁觀察者寫法、只取 effect 範圍
     const effect = (maskComments(t, { kind: 'tsx' }).match(/React\.useEffect\(\(\) => \{\n\s*if \(!rowsMayGrow \|\| !multiRegion\) return[\s\S]*?\}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)/)?.[0] ?? '')
-    return /fonts\?\.addEventListener\('loadingdone', onFontsLoaded\)/.test(effect) && /fonts\?\.removeEventListener\('loadingdone', onFontsLoaded\)/.test(effect)
-      && !/fonts\??\.ready/.test(effect) && !/requestAnimationFrame|setInterval|setTimeout/.test(effect)
+    return /const stopFonts = onFontsLoaded\(/.test(effect) && /return \(\) => \{ stopFonts\(\);/.test(effect)
+      && /fonts\?\.addEventListener\('loadingdone', callback\)/.test(signal) && /return \(\) => fonts\?\.removeEventListener\('loadingdone', callback\)/.test(signal)
+      && ![effect, signal].some((text) => /fonts\??\.ready|requestAnimationFrame|setInterval|setTimeout/.test(text))
   }
   record('I15', '字型晚到|原始碼:三區觀察者那個 effect 聽 loadingdone、cleanup 移除;不另聽 fonts.ready、不輪詢', fontHolds(src))
-  for (const [name, broken] of [
-    ['拿掉 cleanup 的 removeEventListener', src.replace("fonts?.removeEventListener('loadingdone', onFontsLoaded); ", '')],
-    ['改回只聽 fonts.ready', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", 'void document.fonts?.ready.then(onFontsLoaded)')],
+  for (const [name, broken, brokenLib = fontLoadSrc] of [
+    ['拿掉 cleanup 的停止', src.replace('return () => { stopFonts(); watch.disconnect()', 'return () => { watch.disconnect()')],
+    ['共用那一支不移除', src, fontLoadSrc.replace("return () => fonts?.removeEventListener('loadingdone', callback)", 'return () => {}')],
+    ['共用那一支改回只聽 fonts.ready', src, fontLoadSrc.replace("fonts?.addEventListener('loadingdone', callback)", 'void fonts?.ready.then(callback)')],
     // 註解記號在字串裡、違規在後面(BL-817 同族):以前從 'image/*' 剝到 effect 裡下一個註解結尾,多聽的那一條看不到
-    ['字串裡有註解記號、後面另聽 fonts.ready', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", "fonts?.addEventListener('loadingdone', onFontsLoaded); const accept = 'image/*'; void document.fonts?.ready.then(onFontsLoaded); /* 說明 */")],
-    ['改成每幀輪詢', src.replace("fonts?.addEventListener('loadingdone', onFontsLoaded)", "fonts?.addEventListener('loadingdone', onFontsLoaded); const poll = () => { onFontsLoaded(); requestAnimationFrame(poll) }")],
-  ]) record('I15', `字型晚到|原始碼對照組|${name}後規則式必須不成立`, broken !== src && !fontHolds(broken), broken === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+    ['字串裡有註解記號、後面另聽 fonts.ready', src.replace('const stopFonts = onFontsLoaded(', "const accept = 'image/*'; void document.fonts?.ready.then(syncSharedRowHeights); /* 說明 */ const stopFonts = onFontsLoaded(")],
+    ['改成每幀輪詢', src.replace('const stopFonts = onFontsLoaded(', 'const poll = () => { syncSharedRowHeights(); requestAnimationFrame(poll) }; const stopFonts = onFontsLoaded(')],
+  ]) record('I15', `字型晚到|原始碼對照組|${name}後規則式必須不成立`, (broken !== src || brokenLib !== fontLoadSrc) && !fontHolds(broken, brokenLib), broken === src && brokenLib === fontLoadSrc ? '改壞的替換沒有命中(對照組空轉)' : '')
   console.log('\n--- I15 字型晚到(BL-513)---')
   console.log([...passes, ...failures].filter((l) => l.includes(' I15 | 字型晚到')).join('\n'))
 }
@@ -4628,7 +4633,7 @@ for (const [storyName, label] of [['virtual-scroll', '大量資料'], ['pinned-c
  * 這條路徑在一天內修了三次(fa2541ed → 7a8a2c3a → b38bb5d3),每次都是手動抓到,沒有任何閘。
  * 這裡真的打開欄位選單、點「自動調整寬度」,然後:
  *   (a) 該欄每個 cell 與 header 內任何 `text-overflow: ellipsis` 載體都 `scrollWidth <= clientWidth`
- *       (與 hooks/use-truncated.ts:72 的截斷判準同一條式子)—— 前提守衛:調整前至少一格是真的被截斷;
+ *       (與 hooks/use-truncated.ts `defaultMeasure` 的截斷判準同一條式子)—— 前提守衛:調整前至少一格是真的被截斷;
  *   (b) 新欄寬與內容右緣之間的餘裕落在 [0, AUTO_FIT_BUFFER + 6](+6 = view×naked 載體 1px 透明框 + 取整):上限擋「把 hover ⌄ / 開著的選單也算進去」
  *       (7a8a2c3a 那類 +24px),下限擋「還是被裁」;
  *   (c) 新欄寬 ≤ center body 可視寬 + buffer(b38bb5d3 的 pre-wrap 上限);
@@ -4644,7 +4649,7 @@ const measureAutoFitColumn = (colId) => {
   const cells = [...root.querySelectorAll(`:is([role="cell"], [role="gridcell"])[data-column-id="${colId}"]`)]
   if (!head || cells.length === 0) return null
   const centerBody = root.querySelector('[data-datatable-panel="center"]')
-  // 截斷判準 = hooks/use-truncated.ts:72 `el.scrollWidth > el.clientWidth`,套在每個 ellipsis 載體上
+  // 截斷判準 = hooks/use-truncated.ts `defaultMeasure` `el.scrollWidth > el.clientWidth`,套在每個 ellipsis 載體上
   const truncatedIn = (el) => [...el.querySelectorAll('*')].some((e) => {
     const cs = getComputedStyle(e)
     return cs.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth
