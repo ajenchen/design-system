@@ -281,8 +281,8 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
         .filter(({ left, right }) => left < visibleStart - tolerance || right > visibleEnd + tolerance)
         .map(({ i }) => i)
       if (!shown.current) around.saw(overflow.length > 0)
-      // 收掉鈕就又放不下(旁邊的東西跟著變寬):鈕留著,照上一次的
-      else if (!scrolling && !fitsWithoutTrigger && !overflow.length) return
+      // 收掉鈕就又放不下(旁邊的東西跟著變寬):鈕留著,列最後一項。不照上一次的,那幾項可能已經拿掉
+      else if (!scrolling && !fitsWithoutTrigger && !overflow.length && indices.length) overflow.push(indices[indices.length - 1])
 
       setOverflowIndices((prev) => {
         if (prev.length === overflow.length && prev.every((v, i) => v === overflow[i])) {

@@ -1623,13 +1623,13 @@ function Beside({ place }: { place: string }) {
     before.current = hasOverflow
   }, [hasOverflow])
   const button = hasOverflow && <button data-more="" style={{ flex: 'none', width: size.button, padding: 0 }}>…</button>
-  // fixed = 容器寬固定、外框跟著內容長;capped = 容器有上限:鈕收掉之後,容器拿不回外框多出來的寬
-  const own = place === 'fixed' ? { flex: 'none', width: 300 } : place === 'capped' ? { flex: '0 1 auto', maxWidth: 300 } : { flex: '1 1 0' }
+  // fixed = 容器寬固定、外框跟著內容長;capped = 容器有上限:鈕收掉之後,容器拿不回外框多出來的寬;narrows = 旁邊的東西在鈕出現時變窄,鈕收掉就又放不下
+  const own = place === 'fixed' ? { flex: 'none', width: 300 } : place === 'capped' ? { flex: '0 1 auto', maxWidth: 300 } : { flex: place === 'narrows' ? '0 1 auto' : '1 1 0' }
   const list = <div ref={containerRef} style={{ ...own, minWidth: 0, overflowX: 'auto', position: 'relative', display: 'flex' }}>
     {names.map((n, i) => <span key={n} ref={registerItem(i)} style={{ flex: 'none', width: size.item }}>{n}</span>)}{inside && button}
   </div>
   return <div style={{ width: size.row * 2 }}>
-    <div style={place === 'fixed' ? { display: 'inline-flex' } : { display: 'flex', width: size.row }}>{place === 'nested' ? <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex' }}>{list}</div> : list}{!inside && button}</div>
+    <div style={place === 'fixed' ? { display: 'inline-flex' } : { display: 'flex', width: size.row }}>{place === 'nested' ? <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex' }}>{list}</div> : list}{!inside && button}{place === 'narrows' && <i style={{ flex: 'none', width: hasOverflow ? 28 : 120 }} />}</div>
     <output data-hidden-items="">{overflowIndices.join(',') + blinked}</output>
   </div>
 }
@@ -1723,7 +1723,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   ...Object.fromEntries(Object.keys(HIDDEN).flatMap((kind) => [['hide-' + kind, () => <Hidden kind={kind} />], ['hide-' + kind + '-off', () => <Hidden kind={kind} off />]])),
   'edge-turns-title': () => <Edge view={(end: string) => TURNS[end]()} ends={['title']} />,
   'edge-turns-slot': () => <Edge view={(end: string) => TURNS[end]()} ends={['menu', 'scroll']} />,
-  ...Object.fromEntries(['beside', 'nested', 'inside', 'fixed', 'capped'].map((place) => ['more-' + place, () => <Beside place={place} />])),
+  ...Object.fromEntries(['beside', 'nested', 'inside', 'fixed', 'capped', 'narrows'].map((place) => ['more-' + place, () => <Beside place={place} />])),
   ...Object.fromEntries(['tabs-scroll', 'tabs-menu', 'chip-scroll', 'chip-menu', 'film'].map((strip) => ['push-' + strip, () => <Push strip={strip} />])),
   'edge-changes': () => <EdgeChanges />,
   ...Object.fromEntries(['menu', 'scroll', 'none'].map((mode) => ['edge-tabs-' + mode, () => <Edge view={EDGE_TABS(mode)} ends={Object.keys(ENDS_OF)} />])),
@@ -2106,6 +2106,7 @@ const MOTION_ROWS = [
   reachRow('more-reach-end', '「…」放在容器旁邊', 'more-beside', null, '[data-case] div[style*="overflow-x"]', 'indices'),
   indicesRow('more-fixed', '容器寬固定、外框跟著內容長:項目超出不到一顆鈕的寬,鈕還是要在', ['__setSize({ item: 110 }); __setCount(3)', '__setSize({ item: 100 })'], ['3,4', '2', ''], 'more-fixed'),
   indicesRow('more-capped', '容器有上限:外框變寬,鈕還是要在', ['__setSize({ item: 103 }); __setCount(3)', '__setSize({ row: 345 })', '__setSize({ row: 420 })', '__setSize({ item: 100 })'], ['2,3,4', '2', '2', '2', ''], 'more-capped'),
+  indicesRow('more-narrows', '鈕收掉就又放不下:鈕留著列最後一項,不列已經拿掉的', ['__setSize({ row: 400 }); __setCount(3)', '__setCount(5)', '__setCount(3)'], ['2,3,4', '2', '3,4', '2'], 'more-narrows'),
   ...['beside', 'nested', 'inside'].map((place) => indicesRow(`more-${place}`, `「…」${{ beside: '放在容器旁邊', nested: '放在旁邊、容器外面多包一層', inside: '放在容器裡' }[place]},多的拿掉、鈕變寬、外框變寬之後收得掉`,
     ['__setCount(3)', '__setCount(5)', '__setSize({ button: 60 })', '__setCount(3)', '__setCount(4)', '__setSize({ row: 400 })', '__setSize({ row: 390 })', '__setSize({ row: 396 })'],
     ['2,3,4', '', '2,3,4', '2,3,4', '', '2,3', '', '3', '3'], `more-${place}`)),
@@ -2202,6 +2203,7 @@ const MOTION_MUTANTS = [
   { id: 'spacing-ignores-density', group: 'spaced', what: '不看密度', file: 'lib/watch-child-sizes.ts', red: ['spaced-carousel', 'spaced-edges', 'spaced-indices', 'spaced-collapse'], apply: (s) => replaceOnce(s, /watchDensity\((?=\(\) => onMaybe)/, '(() => () => {})(') },
   { id: 'more-counts-itself', group: 'indices', what: '修前:鈕自己佔的寬也算,收不掉', file: INDICES_FILE, red: ['more-fixed', 'more-capped', 'indices-added', 'indices-inner', 'indices-outer', 'more-beside', 'more-nested', 'more-inside'], apply: (s) => replaceOnce(s, /const fitsWithoutTrigger = shown\.current &&/, 'const fitsWithoutTrigger = false &&') },
   { id: 'more-next-door', group: 'indices', what: '只看緊鄰的外面一層', file: ROOM_FILE, red: ['more-nested'], apply: (s) => replaceOnce(s, /= \w+\.parentElement\) \{/, '= document.body) {') },
+  { id: 'more-keeps-gone', group: 'indices', what: '鈕留著的時候照上一次的列', file: INDICES_FILE, red: ['more-narrows'], apply: (s) => replaceOnce(s, /overflow\.push\(.*\)$/m, 'return') },
   { id: 'more-first-width', group: 'indices', what: '只看內容總寬,鈕放在容器裡時它自己也算進去', file: INDICES_FILE, red: ['more-inside'], apply: (s) => replaceOnce(s, /\(scrollLeft <= 0 && boxes/, '(false && boxes') },
   { id: 'more-guesses-room', group: 'indices', what: '不當場量,把鈕的寬直接算還給容器', file: INDICES_FILE, red: ['more-fixed', 'more-capped', 'more-beside', 'more-nested'], apply: (s) => replaceOnce(replaceOnce(s, /container\.scrollWidth <= container\.clientWidth \+ tolerance\n/, 'container.scrollWidth <= container.clientWidth + tolerance + 40\n'), /if \(!shown\.current\) recompute\.current\(\)/, '') },
   { id: 'indices-no-late-items', group: 'indices', what: '掛上之後不再跟上加進來、拿掉的項目', file: INDICES_FILE, red: ['indices-from-empty'], apply: (s) => replaceOnce(s, /new MutationObserver\(\(\) => \{ watch\(\); compute\(\) \}\)/, 'new MutationObserver(() => {})') },
