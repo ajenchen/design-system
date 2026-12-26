@@ -1,4 +1,4 @@
-import { flushSync } from 'react-dom'
+import { sharedSizes } from '@/design-system/lib/in-step'
 import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 import type { TabsInlineActionClipRect, TabsInlineActionRect } from './tabs-inline-action-geometry'
 
@@ -39,19 +39,20 @@ function watchRow(overlay: HTMLElement, list: HTMLElement): Row {
   const wrapper = overlay.parentElement as HTMLElement
   const clips = clippingAncestors(list, wrapper)
   const read = () => ({ overlay: overlay.getBoundingClientRect(), clips: clips.map(toClipRect) })
-  // flushSync:觀察者與捲動都在繪製前送達,同一格就畫對,不會先看到小鈕停在舊位置
-  const update = () => {
+  // 觀察者與捲動都在繪製前送達,整頁一起量、一起重畫,同一格就畫對,不會先看到小鈕停在舊位置
+  const update = function* () {
     const frame = read()
-    flushSync(() => places.forEach((place) => place(frame)))
+    places.forEach((place) => place(frame))
   }
-  const stopSizes = watchChildSizes(list, update, [overlay, ...clips])
-  wrapper.addEventListener('scroll', update, true) // capture:外框裡的捲動容器捲了
+  const sizes = sharedSizes(update)
+  const stopSizes = watchChildSizes(list, sizes.again, [overlay, ...clips], sizes)
+  wrapper.addEventListener('scroll', sizes.again, true) // capture:外框裡的捲動容器捲了
   return {
     places,
     read,
     stop: () => {
       stopSizes()
-      wrapper.removeEventListener('scroll', update, true)
+      wrapper.removeEventListener('scroll', sizes.again, true)
     },
   }
 }

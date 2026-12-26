@@ -30,11 +30,12 @@ import {
   OverflowMenuTriggerButton,
   type HorizontalOverflowLabels,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { sharedSizes } from '@/design-system/lib/in-step'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { formatCount } from '@/design-system/lib/format-count'
 
 // 「選到就露出來」(horizontal-overflow.spec.md):Chip 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
-const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { name: 'data-state', value: 'on' } } as const
+const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { name: 'data-state', value: 'on' }, sizesOf: sharedSizes } as const
 
 /**
  * Chip — Material Design Chips(filter + assist 兩分支)

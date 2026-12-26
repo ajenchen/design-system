@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { inStep, ownSizes, sharedSizes } from '@/design-system/lib/in-step'
 import { overflowJudge, overflowRoom } from '@/design-system/lib/overflow-judge'
 import { watchChildSizes, watchSpacing } from '@/design-system/lib/watch-child-sizes'
 
@@ -78,17 +79,17 @@ export interface UseScrollEdgesResult<T extends HTMLElement> {
  * ```
  */
 export function useScrollEdges<T extends HTMLElement = HTMLElement>(): UseScrollEdgesResult<T> {
-  return useScrollEdgesBy<T>(overflowJudge)
+  return useScrollEdgesBy<T>(overflowJudge, sharedSizes)
 }
 
 /** 直接量,不管放不下才出現的東西佔不佔寬 */
-const measuredAsDrawn: typeof overflowJudge = (el) => ({ overflows: () => el.scrollWidth > el.clientWidth + 1, drawn() {}, stop() {} })
+const measuredAsDrawn: typeof overflowJudge = (el) => ({ *overflows() { return el.scrollWidth > el.clientWidth + 1 }, drawn() {}, stop() {} })
 /** @internal 放不下時旁邊不會多出或少掉東西的(箭頭疊在內容上:FileViewer 縮圖列)用這支,不必帶著 `overflowJudge` */
 export function useOverlaidScrollEdges<T extends HTMLElement = HTMLElement>(): UseScrollEdgesResult<T> {
-  return useScrollEdgesBy<T>(measuredAsDrawn)
+  return useScrollEdgesBy<T>(measuredAsDrawn, ownSizes)
 }
 
-function useScrollEdgesBy<T extends HTMLElement>(judgeOf: typeof overflowJudge): UseScrollEdgesResult<T> {
+function useScrollEdgesBy<T extends HTMLElement>(judgeOf: typeof overflowJudge, sizesOf: typeof ownSizes): UseScrollEdgesResult<T> {
   const scrollRef = React.useRef<T | null>(null)
   const [state, setState] = React.useState({ atStart: true, atEnd: true, canScroll: false })
   const judge = React.useRef<ReturnType<typeof overflowJudge> | null>(null)
@@ -102,13 +103,13 @@ function useScrollEdgesBy<T extends HTMLElement>(judgeOf: typeof overflowJudge):
     const el = scrollRef.current
     if (!el) return
 
-    const fit = (judge.current ??= judgeOf(el, () => update()))
     let canScroll = false
-    const update = () => {
+    const update = function* (): Generator<void> {
       if (el.clientWidth === 0) return // 整塊藏著(例:切到別的分頁):量到的全是 0,留著原本的,切回來第一格箭頭才還在
-      canScroll = fit.overflows()
+      canScroll = yield* fit.overflows()
       edges()
     }
+    const fit = (judge.current ??= judgeOf(el, update))
     // 捲動只影響停在哪一端,不會改變放不放得下,不重判
     const edges = () => {
       const atStart = el.scrollLeft <= 0
@@ -120,14 +121,15 @@ function useScrollEdgesBy<T extends HTMLElement>(judgeOf: typeof overflowJudge):
       )
     }
 
-    recheck.current = update
-    update()
+    const sizes = sizesOf(update)
+    recheck.current = sizes.again
+    sizes.again()
     el.addEventListener('scroll', edges, { passive: true })
     // 內容也看:字型晚到、間距跟著密度換時內容變寬,容器的尺寸不變、節點也沒動(BL-1307)
-    // flushSync:尺寸通知在繪製前送達,同一格就畫對(一開始藏著、第一次打開)
-    const stopSizes = watchChildSizes(el, () => flushSync(update))
+    // 尺寸通知在繪製前送達,整頁一起量、一起重畫,同一格就畫對(一開始藏著、第一次打開)
+    const stopSizes = watchChildSizes(el, sizes.again, [], sizes)
     // 監聽 children 變化（items 增減、改字）
-    const mo = new MutationObserver(update)
+    const mo = new MutationObserver(sizes.again)
     mo.observe(el, { childList: true, subtree: true, characterData: true })
     // 標記捲動容器(2026-09-29,待辦總帳 OE26):OverflowScrollArrow 卸載時若焦點在它身上、另一側箭頭也不在,
     // 就把焦點交給這個容器 —— 靠這個屬性找到它,消費者不用多傳 ref。
@@ -141,7 +143,7 @@ function useScrollEdgesBy<T extends HTMLElement>(judgeOf: typeof overflowJudge):
       mo.disconnect()
       el.removeAttribute('data-overflow-scroller')
     }
-  }, [judgeOf])
+  }, [judgeOf, sizesOf])
 
   return { scrollRef, ...state }
 }
@@ -251,8 +253,7 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
     const container = containerRef.current
     if (!container) return
 
-    const around = (room.current ??= overflowRoom(container, () => recompute.current()))
-    const compute = (scrolling = false) => {
+    const compute = function* (scrolling = false): Generator<void> {
       const containerWidth = container.clientWidth
       if (containerWidth === 0) return
 
@@ -274,8 +275,8 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
       if (!shown.current) around.remember()
       // 沒有鈕就全部放得下 → 收掉鈕(BL-1327)。鈕放在容器裡時它自己也撐寬內容,所以另看每一項的右緣(沒捲開時才算數)
       // 捲到一半不量:寬沒變、答案不會變,量的瞬間捲動位置會被夾住,平順捲動會停在半路
-      const fitsWithoutTrigger = shown.current && !(scrolling && scrollLeft > 0) && around.fits([containerWidth, container.scrollWidth, ...boxes.map(({ right }) => right), ...around.around()].join(), () => container.scrollWidth <= container.clientWidth + tolerance
-        || (scrollLeft <= 0 && boxes.every(({ right }) => right <= container.clientWidth + tolerance)))
+      const fitsWithoutTrigger = shown.current && !(scrolling && scrollLeft > 0) && (yield* around.fits([containerWidth, container.scrollWidth, ...boxes.map(({ right }) => right), ...around.around()].join(), () => container.scrollWidth <= container.clientWidth + tolerance
+        || (scrollLeft <= 0 && boxes.every(({ right }) => right <= container.clientWidth + tolerance))))
       // 完全可見條件: item 的左右邊都在可視窗口內
       const overflow = fitsWithoutTrigger ? [] : boxes
         .filter(({ left, right }) => left < visibleStart - tolerance || right > visibleEnd + tolerance)
@@ -292,22 +293,24 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
       })
     }
 
-    recompute.current = compute
-    const onScroll = () => compute(true)
-    compute()
+    const around = (room.current ??= overflowRoom(container, compute))
+    recompute.current = () => inStep([compute()])
+    const onScroll = () => inStep([compute(true)])
+    recompute.current()
     // 看容器,以及從 item 往外到容器的每一層:鄰居變寬會把 item 推走,item 自己的寬不變(BL-1315)
     const stops = new Map<Element, () => void>()
+    const { again } = sharedSizes(compute)
     const watch = () => {
       const rows = new Set<Element>([container])
       itemRefsMap.current.forEach((el) => {
         for (let row = el.parentElement; row && !rows.has(row); row = row.parentElement) rows.add(row)
       })
       for (const [row, stop] of stops) if (!rows.has(row)) { stop(); stops.delete(row) }
-      for (const row of rows) if (!stops.has(row)) stops.set(row, watchChildSizes(row, () => compute()))
+      for (const row of rows) if (!stops.has(row)) stops.set(row, watchChildSizes(row, again, [], sharedSizes(compute)))
     }
     watch()
     // 之後才加進來或拿掉的:跟上要看的那幾層,當場重算
-    const mo = new MutationObserver(() => { watch(); compute() })
+    const mo = new MutationObserver(() => { watch(); again() })
     mo.observe(container, { childList: true, subtree: true })
     // Scroll event: overflow 集合隨 scroll 位置變化
     container.addEventListener('scroll', onScroll, { passive: true })
@@ -322,7 +325,7 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
   React.useLayoutEffect(() => {
     const was = shown.current
     shown.current = overflowIndices.length > 0
-    if (shown.current && !was) { room.current?.swap(); room.current?.follow() }
+    if (shown.current && !was) room.current?.swap()
     if (!shown.current) recompute.current() // 剛收掉鈕:畫出來之前再量一次,放不下就當場放回去
   }, [overflowIndices])
 
