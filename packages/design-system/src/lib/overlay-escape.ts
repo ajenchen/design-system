@@ -233,8 +233,9 @@ export function rejudgeLayersOnEscape(doc: Document): void {
       return
     }
     rejudgeLayers(doc)
-    // 沒有控件認領才重派的那一下:控件與頁面已經收過原本的,這一下只給浮層 —— 現在才掛,排在各層後面
-    if (unclaimedRedispatch.has(event)) doc.addEventListener('keydown', (again) => again.stopPropagation(), { capture: true, once: true })
+    // 沒有控件認領才重派的那一下:控件與頁面已經收過原本的,這一下只給浮層 —— 現在才掛,排在各層後面。
+    // 要認是不是同一下:頁面在 window 先擋下的話它會留著,不認就吃掉使用者的下一個按鍵
+    if (unclaimedRedispatch.has(event)) doc.addEventListener('keydown', (again) => { if (again === event) again.stopPropagation() }, { capture: true, once: true })
   }, { capture: true })
 }
 
