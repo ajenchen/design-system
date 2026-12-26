@@ -432,12 +432,12 @@ w.__inRow = (c: any, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; c
   flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="inrow">{box({ width: c.width, display: c.hide ? 'none' : 'flex', alignItems: 'center', gap: 8 }, <>{cutBox(0)}{c.rows === 2 ? inside(<>{row}{stiff(c.outer)}</>) : row}</>)}</div></TooltipProvider>)) }
 w.__nest = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="nest">{cells.map((c, i) => { const width = c.fill ? undefined : 'hug', field = c.kind === 'tags' ? <Combobox width={width as any} mode={c.mode} loading={c.loading} options={TAGS} value={TAGS.slice(0, c.n).map((o) => o.value)} onChange={() => {}} aria-label="標籤" /> : stack({ width, initial: TEAM.slice(0, c.n), mode: c.mode, loading: c.loading })
   return <React.Fragment key={i}>{box({ width: c.width, display: c.hide ? 'none' : 'flex', alignItems: 'center', gap: 8 }, <>{c.title ? <span data-title className="min-w-0 truncate">{'很長的標題'.repeat(c.words ?? 20)}</span> : null}{c.button ? <span style={{ flex: 'none', width: 88, height: 20 }} /> : null}{c.nested ? inside(c.twice ? inside(field) : field) : field}{c.pair ? inside(field) : null}{c.people ? hug(c.people, c.mode) : null}{c.rigid ? <span style={{ flex: 'none', width: c.rigid, height: 20 }} /> : null}</>)}</React.Fragment> })}</div></TooltipProvider>)) }
-// 每一種各自一排、同一頁一起畫(一種一種畫要一分鐘)
-w.__field = (mode: string, width: number, title: boolean | 'button' | 'short', fresh = true, more: any = {}) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{w.__fields.map((kind: string) => <div key={kind} data-kind={kind}>{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{title === 'button' ? <Button>建立議題</Button> : title === 'short' ? cutBox(0, 42) : title ? cutBox(0) : null}{FIELDS[kind]({ 'aria-label': '欄位', width: 'hug', mode, ...more })}</>)}</div>)}</div></TooltipProvider>)) }
 // 一排裡幾種欄位混著放:標籤、多人、下拉、空的、填滿寬的輸入框。標籤的字長短不一;v = 選了哪幾個
 const MIXED = ['急', '文件', '需要後端', 'Alice Chen', '很長很長的一個標籤名字', 'QA', '行動版 Safari', '法'].map((label, i) => ({ value: 'o' + i, label }))
-w.__mix = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="mix">{cells.map((c, i) => <React.Fragment key={i}>{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{c.f.map(([k, v]: any, j: number) => k === 'input' ? <Input key={j} mode={c.mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select key={j} width="hug" mode={c.mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
-  : k === 'people' ? <PeoplePicker key={j} multiple width="hug" mode={c.mode} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" /> : <Combobox key={j} width="hug" mode={c.mode} options={MIXED} value={v.map((n: number) => 'o' + n)} onChange={() => {}} aria-label="標籤" />)}</>)}</React.Fragment>)}</div></TooltipProvider>)) }
+w.__mix = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="mix">{cells.map((c, i) => <React.Fragment key={i}>{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{c.f.map(([k, v, mode = c.mode]: any, j: number) => k === 'button' ? <Button key={j} className="shrink-0">建立議題</Button> : k === 'input' ? <Input key={j} mode={mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select key={j} width="hug" mode={mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
+  : k === 'people' ? <PeoplePicker key={j} multiple width="hug" mode={mode} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" /> : <Combobox key={j} width="hug" mode={mode} options={MIXED} value={v.map((n: number) => 'o' + n)} onChange={() => {}} aria-label="標籤" />)}</>)}</React.Fragment>)}</div></TooltipProvider>)) }
+// 每一種各自一排、同一頁一起畫(一種一種畫要一分鐘)
+w.__field = (mode: string, width: number, title: boolean | 'button' | 'short', fresh = true, more: any = {}) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="field">{w.__fields.map((kind: string) => <div key={kind} data-kind={kind}>{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{title === 'button' ? <Button>建立議題</Button> : title === 'short' ? cutBox(0, 42) : title ? cutBox(0) : null}{FIELDS[kind]({ 'aria-label': '欄位', width: 'hug', mode, ...more })}</>)}</div>)}</div></TooltipProvider>)) }
 CASES['late-inside'] = () => box({ width: 200 }, stack())
 CASES['hug-pair-still'] = () => box({ width: 600, display: 'flex', gap: 8 }, <>{hug(5)}{hug(8)}</>)
 CASES['hug-167'] = () => box({ width: 600 }, hug(8))
@@ -1048,6 +1048,22 @@ const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', 
   })
   return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(0, 4).join(';')}` : `${cells} 格都相同`]
 } }
+/** 同排幾個欄位互相叫醒:一定要停得下來。監看換字的回呼數得完;停不下來時不再放行,頁面才不會真的卡死 */
+const settlesRow = { id: 'row-settles', group: 'later', show: 'late-inside', what: '一排裡有不讓寬的按鈕與三個依內容寬的標籤欄位(其中一個可能是空的):互相叫醒停得下來,整頁不凍住(BL-1297)', run: async ({ page }) => {
+  const { most, limit, cells } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, Real = window.MutationObserver, limit = 4000
+    let calls = 0, most = 0, cells = 0
+    window.MutationObserver = class extends Real { constructor(run) { super((records, self) => { if (++calls <= limit) run(records, self) }) } }
+    try {
+      for (const f of [[['tags', [1, 2, 3], 'disabled'], ['tags', [1, 2], 'edit'], ['tags', [], 'edit']], [['tags', [1, 2, 3], 'edit'], ['tags', [1, 2], 'edit'], ['tags', [], 'edit']], [['tags', [1, 3, 5], 'readonly'], ['tags', [3, 5], 'edit'], ['tags', [], 'edit']]]) for (let from = 440; from < 740; from += 60) {
+        calls = 0; window.__mix(Array.from({ length: 30 }, (_, i) => ({ width: from + i * 2, f: [...f, ['button']] })), true); await settle(); most = Math.max(most, calls); cells += 30
+      }
+    } finally { window.MutationObserver = Real }
+    window.__show('late-inside'); await settle()
+    return { most, limit, cells }
+  })
+  return [most < limit, `${cells} 格,一批 30 排最多叫了 ${most} 次(${limit} 次就算停不下來)`]
+} }
 /** 標籤欄位旁邊是多人欄位:頭像全部露出來時,標籤露的不比「旁邊換成一塊同樣寬、不會變的東西」少(那時整排剩的寬全歸標籤) */
 const mixedRow = { id: 'mixed-leftover', group: 'nest', show: 'late-inside', what: '標籤欄位與多人欄位並排:剩下的寬放得下下一個標籤時不收進「+N」(跟旁邊換成一塊同樣寬的東西比),那一排不凸出(BL-1297)', run: async ({ page }) => {
   const { bad, cells } = await page.evaluate(async () => {
@@ -1131,6 +1147,7 @@ const SOURCE_ROWS = [
   nestedRow,
   mixedRow,
   mixedLaterRow,
+  settlesRow,
   tagsBesideRow,
   tagsTightRow,
   tagsPairRow,
@@ -1442,8 +1459,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /canShare\(frame\) && shown\(squeezed\) > shown\(width\)/, 'false') },
   { id: 'fill-gap-clipped', group: 'fill', what: '用掉空隙的那一段被頭像那一格裁掉', file: OVERFLOW, red: ['fill-beside'],
     apply: (s) => replaceOnce(s, /squeeze \? 'visible' : ''/, "''") },
+  { id: 'own-paint-heard', group: 'later', what: '自己換掉的節點(已經離開頁面)當成外面變了,又叫大家重算;加上旁邊讀到被壓窄的寬,整頁凍住(修前)', file: HUG_ROOM, red: ['row-settles', 'mixed-later'],
+    apply: (s) => replaceOnce(replaceOnce(s, /target\.isConnected && /, ''), /const freed = .*\n/, 'const freed: HTMLElement[] = []\n') },
   { id: 'beside-read-squeezed', group: 'later', what: '旁邊沒有標籤的欄位拿它現在(被壓窄)的寬當下限,答案跟著上一次變(修前)', file: HUG_ROOM, red: ['mixed-later'],
-    apply: (s) => replaceOnce(s, /  for \(const el of fields\) el\.style\.cssText \+= .*\n/, '') },
+    apply: (s) => replaceOnce(s, /const freed = .*\n/, 'const freed: HTMLElement[] = []\n') },
   { id: 'beside-field-unheard', group: 'later', what: '旁邊的下拉換了字,沒有人知道(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /!refits\.has\((.*?)\?\.closest\('\[data-field-mode\]'\) as Element\)/, "!$1?.closest('.w-fit[data-field-mode]')") },
   { id: 'leftover-lost', group: 'nest', what: '並排時放不下整步就把剩的寬丟掉,標籤少露一個', file: HUG_ROOM, red: ['mixed-leftover'],

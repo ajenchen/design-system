@@ -112,7 +112,7 @@ const besideSlotPx = (wrapper: HTMLElement, slot: HTMLElement): number => {
  * `measureStackAvailablePx` 算的是容器寬與同排的東西,同樣的輸入同樣的答案,不會一直來回。
  */
 export function watchStackRoom(slot: HTMLElement, onChange: () => void, ...also: (Element | null)[]): () => void {
-  const unwatch = watchBeside(hugWrapperOf(slot), onChange, slot, ...also)
+  const wrapper = hugWrapperOf(slot), unwatch = watchBeside(wrapper, onChange, slot, wrapper, ...also)
   return () => { unwatch(); releaseStackClaim(slot) }
 }
 

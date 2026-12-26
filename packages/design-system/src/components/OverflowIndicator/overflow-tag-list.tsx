@@ -54,8 +54,10 @@ const tagCellsOf = (list: HTMLElement): HTMLElement[] => (Array.from(list.childr
 const indicatorCellOf = (list: HTMLElement): HTMLElement | null => list.lastElementChild as HTMLElement | null
 /** 限制欄位寬度的那一層:欄位外框(`[data-field-mode]`,編輯態的 Tag 區在它裡面、唯讀 / 停用時容器就是它)的父層(見下方「誰會叫它重算」) */
 const frameOf = (list: HTMLElement): HTMLElement | null => list.closest<HTMLElement>('[data-field-mode]')
-/** 要跟同排的標題、按鈕分寬的外框(lib/hug-room.ts)。表格格子的寬 = 欄寬,不必;頭像堆疊(圓形)的寬由 PeoplePicker 自己算 */
-const sharingFrameOf = (list: HTMLElement): HTMLElement | null => (inTableCell(list) || list.hasAttribute('data-overflow-circle') ? null : frameOf(list))
+/** 寬由這一列決定的外框。頭像堆疊(圓形)的寬由 PeoplePicker 自己算,也由它自己看外面 */
+const ownFrameOf = (list: HTMLElement): HTMLElement | null => (list.hasAttribute('data-overflow-circle') ? null : frameOf(list))
+/** 要跟同排的標題、按鈕分寬的外框(lib/hug-room.ts)。表格格子的寬 = 欄寬,不必 */
+const sharingFrameOf = (list: HTMLElement): HTMLElement | null => (inTableCell(list) ? null : ownFrameOf(list))
 /** 同一格裡不是 Tag 的東西(唯讀 / 停用欄位的箭頭)連同間距佔多寬;`skip` = 另外算的(欄位內搜尋框) */
 const besideTagsWidth = (container: HTMLElement, list: HTMLElement, gap: number, skip?: HTMLElement | null): number =>
   Array.from(container.children).reduce((sum, child) => {
@@ -440,7 +442,7 @@ function useOverflowCount({
     if (!row.used) showDecisions(fitTagRow(row, list)) // 一起量的前提不成立 → 自己量
     const unwatch = watchTagRow(row, list), frame = sharingFrameOf(list)
     // 依內容寬的欄位:空間回來、同排的東西變寬變窄時,自己裡面沒有誰會變
-    const unwatchBeside = watchBeside(frameOf(list), () => {
+    const unwatchBeside = watchBeside(ownFrameOf(list), () => {
       const decision = fitTagRow(row, list)
       flushSync(() => showDecisions(decision))
     })

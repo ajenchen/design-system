@@ -78,7 +78,14 @@ export function splitHugRoom(left: number, most: number, wants: HugWant[]): numb
 /** 同一排的欄位各要多寬,互相要知道;要的寬變了就叫醒同排的重算(`refits`) */
 const claims = new WeakMap<Element, HugWant>()
 const refits = new WeakMap<Element, () => void>()
-const wakeRow = (frame: HTMLElement) => queueMicrotask(() => { for (const el of frame.parentElement?.children ?? []) if (el !== frame) refits.get(el)?.() })
+/** 正在叫醒的那一輪:被叫醒的只重算自己,不再叫醒別人 —— 一次改動最多叫醒同排一輪,一定停得下來 */
+let waking = false
+const wakeRow = (frame: HTMLElement) => {
+  if (!waking) queueMicrotask(() => {
+    waking = true
+    try { for (const el of frame.parentElement?.children ?? []) if (el !== frame) refits.get(el)?.() } finally { waking = false }
+  })
+}
 /** 裡面那幾排是使用端的:寫之前記住它自己的行內值,放掉時還給它 */
 const rowShrink = new WeakMap<HTMLElement, string>()
 /** 一排裡旁邊的東西連間隔最少佔多寬(`frame` 自己不算;登記過的欄位只算間隔) */
@@ -91,10 +98,10 @@ const roomPx = (el: Element, titleFloor?: number): number => {
   const row = el.parentElement!
   return (goesOut(row) ? rowCapPx(row, titleFloor) - layoutBorderBox(row).width : 0) + layoutContentInlineSize(row) - besidePx(row, el, titleFloor)
 }
-/** 裡面那一排最多撐到多寬;使用端自己寫了最寬(px)的照它 */
+/** 裡面那一排最多撐到多寬;使用端自己寫了最寬(px)的照它(行內那個是我們上次寫的,不算) */
 const rowCapPx = (row: HTMLElement, titleFloor?: number): number => {
   const max = getComputedStyle(row).maxWidth, room = roomPx(row, titleFloor)
-  return max.endsWith('px') ? Math.min(room, parseFloat(max)) : room
+  return max.endsWith('px') && !row.style.maxInlineSize ? Math.min(room, parseFloat(max)) : room
 }
 
 /**
@@ -111,15 +118,17 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
   const want = { px: measure().map((width, c) => (c ? width - spare : width)), spare, even }
   claims.set(frame, want)
   if (`${was?.px}` !== `${want.px}`) wakeRow(frame)
-  const fields = inFlow(frame.parentElement!).filter((el) => claims.has(el)), held = fields.map((el) => el.style.cssText)
-  // 大家都先回到完整的寬、由瀏覽器一起縮,再讀旁邊的下限:沒有標籤的欄位會把自己的字截短,讀得到的寬會跟著大家現在分到多寬變
-  for (const el of fields) el.style.cssText += `;flex:0 1 ${Math.max(...claims.get(el)!.px)}px;min-inline-size:0;max-inline-size:none`
+  const kids = inFlow(frame.parentElement!), fields = kids.filter((el) => claims.has(el))
+  // 旁邊沒有標籤的欄位會把自己的字截短,讀得到的寬跟著大家現在分到多寬變:大家先回到完整的寬、由瀏覽器一起縮,讀完再放回去
+  const freed = kids.some((el) => !claims.has(el) && el.matches('[data-field-mode]')) ? fields : []
+  const held = freed.map(({ style }, i) => { const was = style.cssText; style.cssText += `;flex:0 1 ${Math.max(...claims.get(fields[i])!.px)}px;min-inline-size:0;max-inline-size:none`; return was })
   const left = roomPx(frame), most = roomPx(frame, 0)
-  fields.forEach((el, i) => { el.style.cssText = held[i] })
+  freed.forEach(({ style }, i) => { style.cssText = held[i] })
   const shares = splitHugRoom(left, most, fields.map((el) => claims.get(el)!)), used = shares.reduce((sum, share) => sum + share, 0)
   // 分出去的比「標題留住下限」剩的還多 = 標題讓過下限:沒用到的寬,裡外每一排的標題平均留
   const titleFloor = used > left + 0.05 ? (most - used) / (inner.length + 1) : undefined
-  for (const row of inner) row.style.maxInlineSize = `calc(${rowCapPx(row, titleFloor)}px)` // 可能是負的:`calc` 收在 0
+  const caps = inner.map((row) => rowCapPx(row, titleFloor))
+  inner.forEach((row, i) => { row.style.maxInlineSize = `calc(${caps[i]}px)` }) // 可能是負的:`calc` 收在 0
   return shares[fields.indexOf(frame)]
 }
 
@@ -172,15 +181,22 @@ export function takeHugRoom(frame: HTMLElement, tagsPx?: () => number[], spare =
  * 欄位的寬寫死之後,多一個少一個與換字時沒有誰的寬會變,`ResizeObserver` 收不到,所以另外看。依內容寬的欄位裡面的變動不看(重算時會暫時改自己的字)。
  */
 export function watchBeside(frame: Element | null, refit: () => void, ...also: (Element | null)[]): () => void {
-  const hug = frame?.classList.contains('w-fit') && frame, sizes = new ResizeObserver(refit)
+  const hug = frame?.classList.contains('w-fit') && frame, room = () => hug && roomPx(hug)
+  let seen = room()
+  const fit = () => { seen = room(); refit() }
+  const sizes = new ResizeObserver((entries) => {
+    // 自己分到的寬一變,標題也跟著變寬變窄,但不影響答案:剩多寬沒變就不重算
+    if (room() === seen && !entries.some(({ target }) => also.includes(target))) return
+    fit()
+  })
   const watch = () => { for (const el of [...(hug ? rowsAround(hug).flatMap((row) => [row, ...row.children]) : []), ...also]) if (el) sizes.observe(el) }
   watch()
   if (!hug) return () => sizes.disconnect()
-  const observer = new MutationObserver((records) => {
-    if (records.some(({ target }) => !refits.has((target instanceof Element ? target : target.parentElement)?.closest('[data-field-mode]') as Element))) { watch(); refit() }
-  })
+  // 欄位自己畫的不算外面變了:還在頁面上的看它在不在會重算的欄位裡;已經離開頁面的,離開那一刻自己有另一筆紀錄
+  const outside = (target: Node) => target.isConnected && !refits.has((target instanceof Element ? target : target.parentElement)?.closest('[data-field-mode]') as Element)
+  const observer = new MutationObserver((records) => { if (records.some(({ target }) => outside(target))) { watch(); fit() } })
   const [row] = rowsAround(hug), deep = inRow(row)
   observer.observe(row, { childList: true, characterData: deep, subtree: deep })
-  refits.set(hug, refit)
+  refits.set(hug, fit)
   return () => { sizes.disconnect(); observer.disconnect(); refits.delete(hug) }
 }
