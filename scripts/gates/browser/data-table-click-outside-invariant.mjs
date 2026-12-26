@@ -22,7 +22,9 @@
  *        (F)產品呼叫過 `focusCell` 之後換表格尺寸,不把焦點從別處搶回來(一次請求只放一次焦點);
  *        (Q)有列尾操作、填滿高度、釘選欄放不下的表藏起來再打開 → 位置、高度、釘選欄數都不變(同(P));
  *        (D)拖列、拖欄到邊緣時自動捲動的範圍與速度(data-table.spec.md「Row drag」);
- *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab)。
+ *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab);
+ *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
+ *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素(BL-1347)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *        契約列每一條都要被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(108a736f 基準樹:三條「另一張表」列紅,其餘綠)。
  *   綠: 現行原始碼每列都量到且符合;對照列(點頁面空白清掉、Shift+點本表延伸區間 —— 修前就對)在現行原始碼與每個突變上都綠 ——
@@ -151,6 +153,34 @@ const LANES_ANCHOR = / && !lanesLevel\(container\)\) stale = true/
 const URL_DRAFT_ANCHOR = /return <TextEditor \{\.\.\.props\} \/>/
 
 const MUTANTS = [
+  {
+    id: 'scroll-providers-only-virtual',
+    what: '列容器外那三層只在虛擬捲動時才包:過門檻那一刻每一列都重掛(BL-1347 修前)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-inline-draft', 'W-sheet-draft'],
+    apply: (src) => replaceOnce(src, /return (<RowScrollMountFullContext\.Provider value=\{rowMountFullRef\}>)/, 'return !useVirtual ? body : $1'),
+  },
+  {
+    id: 'row-gate-only-virtual',
+    what: '每一列外那一層只在虛擬捲動時才包',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-inline-draft', 'W-sheet-draft'],
+    apply: (src) => replaceOnce(src, /const el = (<RowScrollGate key=\{row\.id\})/, 'const el = !opts?.indexAttr ? inner : $1'),
+  },
+  {
+    id: 'virtual-starts-empty',
+    what: '剛變成虛擬捲動時不給捲動盒的高:那一次重畫一列都不畫',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-inline-draft', 'W-sheet-draft'],
+    apply: (src) => replaceOnce(src, /initialRect: \{ width: 0, get height\(\) \{[^\n]*\n/, '\n'),
+  },
+  {
+    id: 'pagination-frame-comes-and-goes',
+    what: '分頁列在才有外面那一層:資料晚到、篩到 0 筆時整張表換掉',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-paged-same-table'],
+    apply: (src) => replaceOnce(src, /const composedContent = paginationEnabled \?/, 'const composedContent = paginationBar ?'),
+  },
   {
     id: 'watch-rows-from-table-mount',
     what: '看列高的那一支寫回表格自己的 effect:列容器不在時就結束,晚出現、整個換掉之後沒人看(BL-1343 修前)',
@@ -448,6 +478,15 @@ const LateTable = () => {
   const data = React.useMemo(() => FAR_ROWS.slice(0, n), [n])
   return <DataTable columns={GROW_FAR_COLS} data={data} maxHeight={240} pinnedLeftColumns={LEFT_MORE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
 }
+// (W)字打到一半切換。window.__draft({ n, max }) 改列數 / 高度上限;存進去的值記在 window.__drafts
+const DRAFT_COLS = [{ accessorKey: 'title', header: '期別', meta: { type: 'string', editable: true, width: 200 } }, TASK_COLS[1]]
+const DraftTable = () => {
+  const [{ n, max, sheet, paged }, set] = React.useState({ n: 4, max: 240, sheet: false, paged: false })
+  window.__draft = (next) => set((prev) => ({ ...prev, ...next }))
+  const data = React.useMemo(() => FAR_ROWS.slice(0, n), [n])
+  return <DataTable columns={DRAFT_COLS} data={data} maxHeight={max} inlineEdit spreadsheetMode={sheet} pagination={paged ? { defaultPageSize: 50 } : undefined}
+    onCellCommit={(...args) => { window.__drafts.push(args.at(-1)) }} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
+}
 const MEMO_ROWS = INVOICES.map((row) => ({ ...row, memo: '月結' }))
 
 function App() {
@@ -475,6 +514,7 @@ function App() {
           <DataTable columns={GROW_FAR_COLS} data={FAR_ROWS} maxHeight={240} selectable rowActions={rowActions} pinnedLeftColumns={LEFT_MORE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
         </section>
         <section data-sheet="grow-late" aria-label="grow-late"><LateTable /></section>
+        <section data-sheet="draft" aria-label="draft"><DraftTable /></section>
         <section data-sheet="grow-edit" aria-label="grow-edit">
           <DataTable columns={MEMO_COLS} data={MEMO_ROWS} maxHeight="none" inlineEdit pinnedLeftColumns={LEFT_TITLE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} onCellCommit={noop} />
         </section>
@@ -887,6 +927,40 @@ async function runChecks(page, label) {
     const { z, count } = await fontDone('90px')
     if (idle.count === 0) throw new InstrumentError('發了「字型載完」,一張表都沒有重量')
     check('H-font-once', 'contract', '「字型載完」先到、換好的排版後到 → 每張表照樣只重量一次、三區等高', count === idle.count && z.level && z.tallest > 60, { count, idle: idle.count, z: z.z })
+  }
+
+  // ── (W)字打到一半切換 → 存進去的是打的那幾個字 ──
+  for (const [id, title, sheet] of [['W-inline-draft', '就地編輯', false], ['W-sheet-draft', '試算表', true]]) {
+    const saved = {}
+    for (const [name, from, to] of [
+      ['4 → 60 列', { n: 4, max: 240 }, { n: 60 }], ['60 → 4 列', { n: 60, max: 240 }, { n: 4 }],
+      ['60 列,有高度上限 → 沒有', { n: 60, max: 240 }, { max: 'none' }], ['60 列,沒有高度上限 → 有', { n: 60, max: 'none' }, { max: 240 }],
+    ]) {
+      await fresh()
+      await page.evaluate((x) => { window.__drafts = []; window.__draft(x) }, { ...from, sheet }); await d.settle()
+      await d.click('[data-sheet="draft"] [data-cell-id="FAR-2:title"]')
+      if (sheet) await page.keyboard.press('Enter')
+      await d.settle()
+      if (!(await page.evaluate(() => document.activeElement?.matches('[data-sheet="draft"] input')))) throw new InstrumentError(`(W)${title}:格子沒有進編輯`)
+      await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type('打到')
+      await page.evaluate((x) => window.__draft(x), to); await d.settle()
+      await page.keyboard.type('一半'); await page.keyboard.press('Enter'); await d.settle()
+      saved[name] = await page.evaluate(() => window.__drafts.join('、') || '沒有存')
+    }
+    check(id, 'contract', `${title}:字打到一半,列數或高度上限變了 → 接著打、按 Enter,存進去的是整串`, Object.values(saved).every((v) => v === '打到一半'), saved)
+  }
+  {
+    await fresh()
+    await page.evaluate(() => window.__draft({ n: 0, paged: true })); await d.settle()
+    const same = []
+    for (const n of [4, 0, 4]) {
+      await page.evaluate(() => { window.__root = document.querySelector('[data-sheet="draft"] [data-data-table-outer]') })
+      await page.evaluate((x) => window.__draft({ n: x }), n); await d.settle()
+      const seen = await page.evaluate(() => ({ same: window.__root === document.querySelector('[data-sheet="draft"] [data-data-table-outer]'), rows: document.querySelectorAll('[data-sheet="draft"] [data-row-index]').length }))
+      if ((seen.rows > 0) !== (n > 0)) throw new InstrumentError(`(W)分頁的表換成 ${n} 列沒有生效`)
+      same.push(seen.same)
+    }
+    check('W-paged-same-table', 'contract', '有分頁的表:0 → 4 → 0 → 4 筆,表格都是同一個元素', same.every(Boolean), same)
   }
 
   // ── (P)捲到一半藏起來再打開 → 停在原處 ──

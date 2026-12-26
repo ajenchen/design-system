@@ -2934,6 +2934,8 @@ function DataTableInner<TData extends RowData>(
   // 所以載入完列換進來時表頭與欄位不動。有資料列時 `loading` 不改畫面(data-table.spec.md「十三、狀態處理職責邊界」)。
   const loadingBody = loading && rows.length === 0
   const isEmpty = rows.length === 0 && !loadingBody
+  /** 分頁列此刻畫不畫:空表、載入中還沒有資料列時不畫(BL-723) */
+  const showsPaginationBar = paginationEnabled && !isEmpty && !loadingBody
 
   // L5 分頁:filter / data 縮小時 TanStack 不自動 clamp 當前頁(會停在空頁),這裡自己夾回有效頁
   const pageCount = paginationEnabled ? table.getPageCount() : 0
@@ -3912,6 +3914,10 @@ function DataTableInner<TData extends RowData>(
     overscan: shellRef.current.overscan,
     enabled: useVirtual, rangeExtractor: laneRangeExtractor,
     observeElementOffset: observeRowOffset,
+    // 剛從「整張都畫」變成虛擬捲動的那一次重畫,虛擬化器還沒量到捲動盒,預設當高 0 = 一列都不畫 → 每一列卸掉再掛,正在打的字就不見(BL-1347)。
+    // 捲動盒早就在,直接給它此刻的高與位置;量到之後就用量到的,這兩個不再讀。第一次掛載時盒還不在 = 照預設
+    initialRect: { width: 0, get height() { return centerBodyRef.current?.clientHeight ?? 0 } },
+    initialOffset: () => centerBodyRef.current?.scrollTop ?? 0,
     // 整張表藏起來時每一列都量到 0:當成真的 0,再打開時上方的列一列列「長回來」,直向位置就被補償推走 —— 沿用藏之前的高(2026-12-24)
     measureElement: (el, entry, instance) => {
       const size = measureElement(el, entry, instance)
@@ -4253,7 +4259,8 @@ function DataTableInner<TData extends RowData>(
       childList?.disconnect()
       clearTimeout(stableTimer)
     }
-  }, [isFillHeight, setBodyMaxHeight])
+    // 分頁列出現 / 收掉時,外面那一層從不參與排版變成參與(composedContent):要量的父層換了,重綁一次
+  }, [isFillHeight, setBodyMaxHeight, showsPaginationBar])
 
   /**
    * 捲動結構(單盒結構,照 AG Grid 37.0.0;data-table.spec.md「三、三區域架構」):表身與表頭在**同一個**原生捲動盒裡
@@ -6797,8 +6804,8 @@ function DataTableInner<TData extends RowData>(
       }
       const reads: WholeTableReads = { used: false }
       const inner = shell ? renderShellRow(row, idx, opts) : renderRowFresh(row, idx, opts, siblingExpand, reads)
-      // 虛擬捲動的列(indexAttr)外面包一層 RowScrollGate:畫過完整版的列不因為開始捲動而降回輕量版(見 RowScrollGate)
-      const el = opts?.indexAttr ? <RowScrollGate key={row.id} rowId={row.id}>{inner}</RowScrollGate> : inner
+      // 外面包一層 RowScrollGate:畫過完整版的列不因為開始捲動而降回輕量版(見 RowScrollGate)。只有虛擬捲動用得到,但一直包著,理由見 renderLaneBody 結尾
+      const el = <RowScrollGate key={row.id} rowId={row.id}>{inner}</RowScrollGate>
       rowElCacheRef.current.set(cacheKey, { deps, tick: rowRenderTickRef.current, el, row, data: rowDataSnapshot(row.original), rows, reads })
       return el
     }
@@ -7232,9 +7239,8 @@ function DataTableInner<TData extends RowData>(
     )
     // 自訂格裡沒寫 size 的欄位控件與評分跟表格尺寸(BL-1228);內建型別的格自己有一層(cell-registry.tsx buildCellWithSurface)
     const body = <FieldSurfaceSizeProvider size={size} kind="content">{rowgroup}</FieldSurfaceSizeProvider>
-    return useVirtual
-      ? <RowScrollMountFullContext.Provider value={rowMountFullRef}><RowScrollOpenCardContext.Provider value={scrollOpenCardRowId}><TableScrollProvider isScrolling={virtualizer.isScrolling}>{body}</TableScrollProvider></RowScrollOpenCardContext.Provider></RowScrollMountFullContext.Provider>
-      : body
+    // 三層一直包著(不是虛擬捲動時 = 沒在捲):只在虛擬捲動時才包的話,列數過門檻那一刻是另一棵樹,每一列都重掛,正在打的字就不見(BL-1347)
+    return <RowScrollMountFullContext.Provider value={rowMountFullRef}><RowScrollOpenCardContext.Provider value={scrollOpenCardRowId}><TableScrollProvider isScrolling={useVirtual && virtualizer.isScrolling}>{body}</TableScrollProvider></RowScrollOpenCardContext.Provider></RowScrollMountFullContext.Provider>
   }
 
   // 試算表模式此刻有沒有格游標 —— 有:焦點框由格游標畫(interaction layer 的 SelectionRing),根節點不畫;
@@ -8451,7 +8457,7 @@ function DataTableInner<TData extends RowData>(
   // page/pageSize 狀態在本層、定義在 Pagination)。
   const totalRowCount = paginationEnabled ? table.getPrePaginatedRowModel().rows.length : 0
   // 載入中還沒有資料列(loadingBody)時不畫:筆數還不知道,與空表同(BL-723)
-  const paginationBar = paginationEnabled && !isEmpty && !loadingBody ? (
+  const paginationBar = showsPaginationBar ? (
     // 無條件 justify-end(2026-07-07 C16:原 paginationHasExtras 判斷式 = 平行重複 Pagination
     // 內部 hasExtras 拼寫,未來加 extra 必 drift)——完整形態 Pagination 自帶 w-full
     // justify-between,justify-end 對其為 no-op;純頁碼形態靠右 = 拍板 #6。
@@ -8478,8 +8484,10 @@ function DataTableInner<TData extends RowData>(
     </div>
   ) : null
   // isFillHeight 並用:外層接管高度(h-full min-h-0),tableContent 的 maxHeight cap 在內層照常生效
-  const composedContent = paginationBar ? (
-    <div className={cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full')}>
+  // 有分頁的表一直留著這一層,不看分頁列此刻在不在(沒有資料、載入中時不畫):時有時無的話,資料晚到、篩到 0 筆那一刻整張表連根節點一起重掛,
+  // 焦點掉了,盯著根節點的那幾支也還盯著舊的(BL-1347)。分頁列不在時 `contents`:這一層不參與排版,畫面跟沒有它一樣
+  const composedContent = paginationEnabled ? (
+    <div className={paginationBar ? cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full') : 'contents'}>
       {tableContent}
       {paginationBar}
     </div>
