@@ -109,10 +109,11 @@ const isDocsRendererChunk = (url) => { try { return DOCS_RENDERER_CHUNKS.has(new
 console.log(`DocsRenderer chunk:${[...DOCS_RENDERER_CHUNKS].join(', ')}`)
 try {
   /** 開管理介面並等到要點的側欄節點本身出現(openStory,document 模式:根節點有內容、無關鍵資源失敗、無頁面例外)。
+   *  健康檢查給到它允許的上限 30 秒:預設 5 秒在慢機器上不夠 —— 側欄節點已經出現,管理介面還在畫,檢查自己排不到執行,就被判成空白頁(2026-12-26 減速 6 倍實測,對照組兩次紅一次)。
    *  原本是 networkidle + 固定睡 800ms —— 代理量;缺檔時一路點下去,最後被讀成「守衛誤殺 docs」。 */
   const openManager = async (page) => {
     try {
-      await openStory(page, server.origin + `/index.html?path=/story/${TASK}`, { storybook: false, waitFor: sel(P), notFound: server.notFound, label: `管理介面(${TASK})` })
+      await openStory(page, server.origin + `/index.html?path=/story/${TASK}`, { storybook: false, waitFor: sel(P), notFound: server.notFound, label: `管理介面(${TASK})`, healthTimeoutMs: 30_000 })
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       throw new DocsRaceInstrumentError(error.message)
