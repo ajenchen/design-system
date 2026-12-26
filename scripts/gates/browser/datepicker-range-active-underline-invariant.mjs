@@ -12,6 +12,7 @@
  *          三段間距都 = --field-px:開始的字 → 箭頭 → 結束的字 → 右側下一個元素(可清除而且有值 = 清除鈕,其餘 = 日曆圖示);
  *        (S 其他模式)唯讀、停用的間距也都 = --field-px(唯讀右側沒有圖示,只量箭頭兩側);純文字的檢視箭頭兩邊 = 8;
  *        (W 寬度)欄寬 220–900、有無清除鈕、含時間:起訖兩段可用寬度相同;編輯與停用同寬時,兩段的字、箭頭、日曆圖示位置都相同(切換狀態不位移);
+ *        (U 依內容寬)`width="hug"`:放得下時起訖兩段都不截、可用寬度相同(欄寬照比較寬的那一段算);外層只有 200 時兩段一起縮、字自己截,圖示不超出外框;
  *        (O 面板開著那一端)盒子鋪 --primary-subtle(欄位錯誤時 --error-subtle),另一顆不鋪;作用端沒有焦點框(焦點在日曆裡);
  *          (OF)外框 = 主色(浮層開著,field.spec.md「Field state machine SSOT」;錯誤態不分開著關著都是紅框,由對照列量,不另立 OF 列);
  *        (H 滑過)面板開著時滑鼠滑到另一端:另一端不鋪底、作用端照鋪、外框照舊(起訖兩半自己沒有滑過樣式);
@@ -24,7 +25,7 @@
  *        標準 / 寬鬆密度 × sm / md / lg × 帶 / 不帶時間、錯誤態(兩種密度)、長日期,起訖兩端;裝置像素比 1 與 2。(2026-12-08 BL-353 前另量 Calendar 詳情的時間欄;起訖拆成「開始」「結束」兩個 DatePicker 後 Calendar 不再用 DatePicker.Range,那一段拿掉)
  *   紅: 任一列不符 → 逐列點名(案例 / 端點 / 出現方式 / 像素比,量到的值)exit 1。`--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),
  *        每個突變必須**剛好**紅它負責的那幾列,契約列每一條都要被某個突變弄紅過:拿掉焦點框、兩顆都畫焦點框 → K / FK 列;開著不鋪底 → 非高對比的 O 列與 H 列;
- *        錯誤時仍鋪淺藍 → 錯誤態 O 列;高對比不換系統色 → F 列;盒子撐滿欄位高 → G 列;箭頭兩側退回 16 → G 與唯讀、停用的 S 列;檢視跟著改成 12 → 檢視的 S 列;結束的字到右側退回 8 → 結束端 G 與 W 列;停用時退回 8 → 停用那幾列 S 與 W 列;開始那一段分到比較多的寬 → W 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
+ *        錯誤時仍鋪淺藍 → 錯誤態 O 列;高對比不換系統色 → F 列;盒子撐滿欄位高 → G 列;箭頭兩側退回 16 → G 與唯讀、停用的 S 列;檢視跟著改成 12 → 檢視的 S 列;結束的字到右側退回 8 → 結束端 G 與 W 列;停用時退回 8 → 停用那幾列 S 與 W 列;開始那一段分到比較多的寬 → W 與 U 列;欄寬退回「兩段相加再平分」→ 放得下的 U 列;兩段不縮 → 全部 U 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
  *        起訖兩半加滑過底色 → H 列;文字段水平不裁 → T 列。
  *   綠: 現行原始碼每列都量到且符合;對照列(C-)在現行原始碼與每個突變上都綠:沒聚焦、面板沒開時兩顆都不鋪底、不畫框、外框是一般框色
  *        (顏色辨認是活的:同一張圖上框線那一列數得到框色)。harness 載不起來 / 焦點沒落到該落的那一顆 / 面板沒開 / 底色與欄位底色分不出來 /
@@ -108,6 +109,12 @@ const ENDS = ['start', 'end']
 const WIDTH_CASES = [220, 260, 320, 480, 900].flatMap((width) => [
   { id: `${width}`, width, value: VALUE_DATE }, { id: `${width}-clear`, width, value: VALUE_DATE, clear: true }, { id: `${width}-time`, width, value: VALUE_TIME, time: true },
 ])
+/** U 列:依內容寬。兩段需要的寬不同(日期、提示字長短差很多),外層夠寬與只有 200 各一次 */
+const HUG_CASES = [700, 200].flatMap((outer) => ['edit', 'clear', 'disabled', 'readonly'].flatMap((mode) => [
+  { id: `${mode}-date`, value: VALUE_DATE }, { id: `${mode}-time`, value: VALUE_TIME, time: true },
+  ...(mode === 'edit' ? [{ id: 'edit-placeholder', value: null }] : []),
+].map((c) => ({ ...c, id: `${outer === 200 ? 'narrow-' : ''}${c.id}`, mode, outer }))))
+const HUG_PLACEHOLDER = ['起', '預計退房的日期']
 /** 不能編輯的三種模式:沒有作用端盒子,只量三段間距 */
 const MODES = ['view', 'readonly', 'disabled']
 const MODE_CASES = ['md', 'lg'].flatMap((density) => ['sm', 'md', 'lg'].flatMap((size) => MODES.map((mode) => ({ id: `${density}-${size}-${mode}`, density, size, mode }))))
@@ -131,10 +138,13 @@ const FILL_ANCHOR = /error \? 'data-\[active-end=true\]:bg-error-subtle' : 'data
 const FORCED_ANCHOR = /\[aria-haspopup\]\[aria-expanded=['"]?true['"]?\]:not\(\[role=['"]?combobox['"]?\]\),\s*/g
 const HEIGHT_ANCHOR = /const RANGE_END_HEIGHT = \{ sm: 'h-\[var\(--tag-height-sm\)\]', md: 'h-\[var\(--tag-height-md\)\]', lg: 'h-\[var\(--tag-height-lg\)\]' \} as const/
 const TEXT_CLASS_ANCHOR = /const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'/
-const ARROW_ANCHOR = /const RANGE_ARROW_CLASS = '[^']*'/
-const END_PAD_ANCHOR = /const RANGE_END_BOX_END = '/
+const EDIT_ARROW_ANCHOR = /className="shrink-0 text-fg-muted" aria-hidden/
+const OFF_ARROW_ANCHOR = /<ArrowRight size=\{iconSize\} className=\{cn\('shrink-0', /
+const ROW_ANCHOR = /const RANGE_ROW_CLASS = '[^']*'/
+const COLUMNS_ANCHOR = /grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\]/
+const EDIT_SUFFIX_ANCHOR = /<span className="flex items-center gap-2">\n(?= {14}\{showClear)/
 const VIEW_ARROW_ANCHOR = /className="shrink-0 text-fg-muted mx-2"/
-const DISABLED_GAP_ANCHOR = /const RANGE_END_TO_SUFFIX_CLASS = '[^']*'/
+const DISABLED_SUFFIX_ANCHOR = /(?<=\{resolvedMode === 'disabled' && \(\n {12}<ItemSuffix className=")pointer-events-none(?=">\n {14}<CalendarIcon size=\{iconSize\} className="text-fg-disabled" aria-hidden \/>\n {12}<\/ItemSuffix>\n {10}\)\}\n {8}<\/div>\n {6}\)\n {4}\}\n\n {4}return \(\n {6}<Popover open=\{open\} onOpenChange=\{setOpen\}>)/
 const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
 /** Range 外框那一處(12 格縮排;單日 DatePicker 那一處縮排不同,不會命中) */
 const OPEN_MARK_ANCHOR = /\n {12}\{\.\.\.fieldOpenProps\(open\)\}/
@@ -185,7 +195,7 @@ const MUTANTS = [
     id: 'arrow-gap-16', file: MUTANT_FILE,
     what: '箭頭兩側退回 16(比字到框、字到圖示寬;2026-12-26 改前)',
     redWhen: (row) => row.kind === 'geom' || (row.kind === 'gap' && row.mode !== 'view'),
-    apply: (src) => replaceOnce(src, ARROW_ANCHOR, "const RANGE_ARROW_CLASS = 'shrink-0 mx-2'"),
+    apply: (src) => replaceOnce(replaceOnce(src, EDIT_ARROW_ANCHOR, 'className="shrink-0 mx-1 text-fg-muted" aria-hidden'), OFF_ARROW_ANCHOR, "<ArrowRight size={iconSize} className={cn('shrink-0 mx-1', "),
   },
   {
     id: 'view-arrow-12', file: MUTANT_FILE,
@@ -195,21 +205,35 @@ const MUTANTS = [
   },
   {
     id: 'ends-uneven', file: MUTANT_FILE,
-    what: '編輯時開始那一段分到比較多的寬(兩段可用寬度不同)',
-    redWhen: kindIs('width'),
-    apply: (src) => replaceOnce(src, /const RANGE_END_BOX_START = '/, "const RANGE_END_BOX_START = 'grow-2 "),
+    what: '開始那一段分到比較多的寬(兩段可用寬度不同)',
+    redWhen: kindIs('width', 'hug'),
+    apply: (src) => replaceOnce(src, COLUMNS_ANCHOR, 'grid-cols-[minmax(0,2fr)_auto_minmax(0,1fr)]'),
   },
   {
     id: 'end-to-suffix-8', file: MUTANT_FILE,
     what: '編輯時結束的字到右側(清除鈕、日曆圖示)退回 8(2026-12-26 改前)',
     redWhen: (row) => (row.kind === 'geom' && row.end === 'end') || (row.kind === 'width' && !row.clear),
-    apply: (src) => replaceOnce(src, END_PAD_ANCHOR, "const RANGE_END_BOX_END = '!pr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))] "),
+    apply: (src) => replaceOnce(src, EDIT_SUFFIX_ANCHOR, '<span className="flex items-center gap-2 -ml-1">\n'),
+  },
+  {
+    id: 'hug-split-by-sum', file: MUTANT_FILE,
+    what: '依內容寬時欄寬 = 兩段相加再平分(2026-12-26 改前的彈性排列)—— 比較寬的那一段被截',
+    redWhen: (row) => row.kind === 'hug' && !row.narrow,
+    apply: (src) => replaceOnce(src, ROW_ANCHOR, "const RANGE_ROW_CLASS = 'gap-[var(--field-px)]'"),
+    scope: { cases: ['md-md'], hug: true },
+  },
+  {
+    id: 'hug-no-shrink', file: MUTANT_FILE,
+    what: '兩段各照自己的字寬、不等寬也不縮 —— 外層太窄時圖示被擠出外框',
+    redWhen: kindIs('hug'),
+    apply: (src) => replaceOnce(src, COLUMNS_ANCHOR, 'grid-cols-[max-content_auto_max-content]'),
+    scope: { cases: ['md-md'], hug: true },
   },
   {
     id: 'disabled-end-to-suffix-8', file: MUTANT_FILE,
     what: '停用時結束的字到日曆圖示退回 8(2026-12-26 改前)',
     redWhen: (row) => (row.kind === 'gap' && row.mode === 'disabled') || (row.kind === 'width' && !row.clear),
-    apply: (src) => replaceOnce(src, DISABLED_GAP_ANCHOR, "const RANGE_END_TO_SUFFIX_CLASS = ''"),
+    apply: (src) => replaceOnce(src, DISABLED_SUFFIX_ANCHOR, 'pointer-events-none -ml-1'),
   },
   {
     id: 'bar-back', file: MUTANT_FILE,
@@ -258,6 +282,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 const CASES = ${JSON.stringify(CASES)}
 const MODE_CASES = ${JSON.stringify(MODE_CASES)}
 const WIDTH_CASES = ${JSON.stringify(WIDTH_CASES)}
+const HUG_CASES = ${JSON.stringify(HUG_CASES)}
 function Case({ c }) {
   const [range, setRange] = React.useState(c.value)
   return (
@@ -278,6 +303,11 @@ function App() {
           {WIDTH_CASES.map((c) => (
             <div key={c.id} data-width-case={c.id} style={{ gridColumn: '1 / -1', width: c.width, display: 'grid', gap: 4 }}>
               {[false, true].map((off) => <DatePicker.Range key={String(off)} aria-label="入住期間" value={c.value} onChange={() => {}} showTime={!!c.time} clearable={!!c.clear} disabled={off} />)}
+            </div>
+          ))}
+          {HUG_CASES.map((c) => (
+            <div key={c.id} data-hug-case={c.id} style={{ gridColumn: '1 / -1', width: c.outer }}>
+              <DatePicker.Range width="hug" aria-label="入住期間" placeholder={${JSON.stringify(HUG_PLACEHOLDER)}} value={c.value} onChange={() => {}} showTime={!!c.time} clearable={c.mode === 'clear'} disabled={c.mode === 'disabled'} mode={c.mode === 'readonly' ? 'readonly' : undefined} />
             </div>
           ))}
           {MODE_CASES.map((c) => (
@@ -363,6 +393,15 @@ const MODE_GAPS = (id) => {
   return { want: root.querySelector('[data-field-mode]') ? fieldPx : 8, gaps: { 到箭頭: r(arrow).left - r(from).right, 離箭頭: r(to).left - r(arrow).right, ...(icon ? { 到右側: r(icon).left - r(to).right } : {}) } }
 }
 
+/** 頁面端:依內容寬的那一欄,兩段的可用寬度、有沒有截、有沒有東西超出外框 */
+const HUG_SPOTS = (id) => {
+  const outer = document.querySelector(`[data-hug-case="${id}"]`), field = outer?.querySelector('[data-field-mode]'), arrow = field?.querySelector('svg.lucide-arrow-right')
+  if (!arrow) return { missing: `U-${id}:找不到欄位或箭頭` }
+  const part = (el) => { const cs = getComputedStyle(el), text = el.matches('button') ? el.querySelector('span') : el; return { room: el.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), cut: text.scrollWidth > text.clientWidth } }
+  const inner = field.getBoundingClientRect().right - parseFloat(getComputedStyle(field).borderRightWidth)
+  const over = Math.max(field.getBoundingClientRect().right - outer.getBoundingClientRect().right, ...[...field.querySelectorAll('svg')].map((el) => el.getBoundingClientRect().right - inner))
+  return { start: part(arrow.previousElementSibling), end: part(arrow.nextElementSibling), over }
+}
 /** 頁面端:同寬的編輯與停用兩欄,兩段可用寬度與每個東西的位置(離欄位左緣) */
 const WIDTH_SPOTS = (id) => {
   const fields = [...document.querySelectorAll(`[data-width-case="${id}"] [data-field-mode]`)]
@@ -429,7 +468,7 @@ const loadStyle = async () => {
 async function runOnce(dpr, mutate, only = null, style = STYLE) {
   const browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   try {
-    const context = await browser.newContext({ viewport: { width: 1180, height: 5200 }, deviceScaleFactor: dpr, colorScheme: 'light', reducedMotion: 'reduce' })
+    const context = await browser.newContext({ viewport: { width: 1180, height: 6400 }, deviceScaleFactor: dpr, colorScheme: 'light', reducedMotion: 'reduce' })
     const page = await context.newPage()
     const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'datepicker-range-active-end-harness.tsx', mutate })
     mutate?.assertApplied?.()
@@ -614,6 +653,15 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
           detail: `編輯兩段 ${fmt(edit.start.width)} / ${fmt(edit.end.width)}、停用兩段 ${fmt(off.start.width)} / ${fmt(off.end.width)}(應相同);編輯與停用位置差 ${Object.entries(moved).map(([k, v]) => `${k} ${fmt(v)}`).join('、')}(應 0)` })
       }
 
+      // 依內容寬:放得下就兩段都完整,放不下兩段一起縮
+      if (!only || only.hug) for (const c of HUG_CASES) {
+        const m = await page.evaluate(HUG_SPOTS, c.id)
+        if (m.missing) throw new InstrumentError(m.missing)
+        const narrow = c.outer === 200, even = nearPx(m.start.room, m.end.room), inside = m.over <= GEOM_TOLERANCE_PX
+        checks.push({ id: tag(`U-${c.id}`), kind: 'hug', narrow, pass: even && inside && (narrow || (!m.start.cut && !m.end.cut)),
+          detail: `兩段可用 ${fmt(m.start.room)} / ${fmt(m.end.room)}(應相同)、${m.start.cut || m.end.cut ? '有截' : '都沒截'}(${narrow ? '外層 200,可以截' : '應都沒截'})、${inside ? '沒有' : '有'}東西超出外框` })
+      }
+
       // 高對比模式(forced-colors):開著那一端鋪 Highlight;鍵盤那一顆照畫焦點框
       if (!only || only.forced) {
         const scope = caseScope(FORCED_CASE)
@@ -678,7 +726,7 @@ try {
     } else {
       const contract = result.checks.filter((c) => c.kind !== 'control')
       const by = (k) => contract.filter((c) => c.kind === k).length
-      console.log(`\n✓ 日期區間作用端:${contract.length} 列全綠(幾何 ${by('geom')}、其他模式間距 ${by('gap')}、寬度 ${by('width')}、開著底色 ${by('fill')}、開著外框 ${by('oframe')}、滑過 ${by('hover')}、鍵盤焦點框 ${by('ring')}、`
+      console.log(`\n✓ 日期區間作用端:${contract.length} 列全綠(幾何 ${by('geom')}、其他模式間距 ${by('gap')}、寬度 ${by('width')}、依內容寬 ${by('hug')}、開著底色 ${by('fill')}、開著外框 ${by('oframe')}、滑過 ${by('hover')}、鍵盤焦點框 ${by('ring')}、`
         + `鍵盤外框 ${by('kframe')}、沒有線 ${by('noline')}、截斷 ${by('truncate')};像素比 ${DPRS.join(' / ')}),對照 ${result.checks.length - contract.length} 列綠`)
     }
   } else {
