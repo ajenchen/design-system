@@ -726,10 +726,17 @@ const MUTANTS = [
   },
   {
     id: 'filter-operator-keeps-width',
-    what: '條件 120 不讓:寬鬆密度、英文「且 / 或」時值少 3px,日期被截',
+    what: '條件 120 不讓:寬鬆密度、英文「且 / 或」時值少幾 px,日期被截',
     file: FILTER_GROUP,
     expectRed: ['filter-cells-range-fits'],
     apply: (src) => replaceOnce(src, /const OPERATOR_MIN = '7\.25rem'/, "const OPERATOR_MIN = '7.5rem'"),
+  },
+  {
+    id: 'filter-field-fit-dropped',
+    what: '條件先拿到 120 才輪到欄位:英文「Due date」差 3px 被截',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-range-fits'],
+    apply: (src) => replaceOnce(src, /const FIELD_FIT = '6\.875rem'/, "const FIELD_FIT = '6.625rem'"),
   },
   {
     id: 'filter-conjunction-fixed-width',
@@ -851,6 +858,7 @@ const EVERY_OP_COLS = [...Object.keys(OPERATOR_REGISTRY).map((type) => ({ access
   { accessorKey: 'datetime', header: 'datetime', meta: { type: 'date', includeTime: true, filterable: true } }]
 const EVERY_OP = EVERY_OP_COLS.flatMap(({ accessorKey, meta }) => OPERATOR_REGISTRY[meta.type].map(({ op }) => ({ kind: 'cond', id: accessorKey + ':' + op, field: accessorKey, op, value: '' })))
 const RANGE = [{ kind: 'cond', id: 'r1', field: 'date', op: 'is_between', value: ['2020-02-02', '2020-02-02'] }, { kind: 'cond', id: 'r2', field: 'multiSelect', op: 'has_any_of', value: [] }]
+const EN_COLS = EVERY_OP_COLS.map((c) => (c.accessorKey === 'date' ? { ...c, header: 'Due date' } : c))
 const EN_CONJUNCTION = { where: 'Where', and: 'And', or: 'Or' }
 // (9) 篩選求值:回傳命中的列名
 window.__matched = (tree, rows, meta) => { const columns = meta && [{ id: 'v', meta }]; return rows.filter((row) => evaluateTree(tree, row, columns)).map((row) => row.row) }
@@ -956,8 +964,8 @@ const SCENES = {
     { kind: 'group', id: 'g1', conjunction: 'and', children: [NAME_COND('甲')] }, { kind: 'group', id: 'g2', conjunction: 'and', children: [{ kind: 'cond', id: 'd', field: 'date', op: 'is', value: '2026-03-12' }, NAME_COND('乙')] }] } },
   'filter-range':           { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE } },
   'filter-range-nested':    { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'and', children: RANGE }] } },
-  'filter-range-en':        { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE }, labels: EN_CONJUNCTION },
-  'filter-range-nested-en': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'and', children: RANGE }] }, labels: EN_CONJUNCTION },
+  'filter-range-en':        { panel: 'filter', cols: EN_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE }, labels: EN_CONJUNCTION },
+  'filter-range-nested-en': { panel: 'filter', cols: EN_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'and', children: RANGE }] }, labels: EN_CONJUNCTION },
   'vis-w-default': { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS },
   'vis-w-param':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 360 } },
   'vis-w-floor':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 120 } },
@@ -1665,7 +1673,8 @@ async function runChecks(page) {
       await page.evaluate((d) => document.documentElement.setAttribute('data-density', d), density)
       for (const [name, words] of [['filter-range', ['且', '含其中之一']], ['filter-range-nested', ['且', '含其中之一']], ['filter-range-en', ['And']], ['filter-range-nested-en', ['And']]]) {
         const rows = await cellsOf(name)
-        const want = ['2020/02/02', ...words]
+        // 寬鬆密度的英文平鋪只剩 107,「Due date」差 3px(規格寫明欄位先讓)
+        const want = ['2020/02/02', ...words, ...(density === 'md' && name.endsWith('-en') ? ['Due date'] : [])]
         const seen = rows.flatMap((r) => r.texts).filter((x) => want.includes(x.text))
         if (want.some((t) => !seen.some((x) => x.text === t))) throw new InstrumentError(`寬度場景 ${name}(${density}):要量到 ${want.join('、')},實得 ${JSON.stringify(rows.map((r) => r.texts))}`)
         for (const x of seen) if (x.needs > x.has) cut.push({ name, density, ...x, cells: rows[0].cells })
@@ -1674,7 +1683,7 @@ async function runChecks(page) {
   } finally {
     await page.evaluate(() => document.documentElement.removeAttribute('data-density'))
   }
-  check('filter-cells-range-fits', 'contract', '面板預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」):日期「介於」的兩個日期、「含其中之一」、「且 / 或」都沒被截', cut.length === 0, cut.slice(0, 4))
+  check('filter-cells-range-fits', 'contract', '面板預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」):日期「介於」的兩個日期、「含其中之一」、「且 / 或」、標準密度的「Due date」都沒被截', cut.length === 0, cut.slice(0, 4))
   const uneven = []
   for (const sc of ['filter-w-every-op', 'filter-w-every-op-nested']) {
     const rows = await cellsOf(sc)
