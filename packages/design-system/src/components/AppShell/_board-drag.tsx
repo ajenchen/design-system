@@ -180,7 +180,8 @@ export function useBoardDrag({
     const own = createDragAutoScroll(() => {
       const header = headerRef.current
       const box = header?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
-      return header && box ? { box, headerHeight: header.offsetHeight } : null
+      // 觸發區 = 盒高的 20%(dnd-kit 的預設):往下的範圍照舊,往上從欄頭列下緣起一樣大
+      return header && box ? { box, headerHeight: header.offsetHeight, edgeHeight: box.offsetHeight * 0.2 } : null
     })
     return { ...own, options: { canScroll: own.canScroll } }
   })

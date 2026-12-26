@@ -49,8 +49,8 @@
 //      距離 ≥ 2px 紅:正的 = 邊界外先空一段全透明才接淡出(修前 md 箭頭 28px、遮罩卻預留寫死的 32 → 4px);負的 = 箭頭底下 / 容器外看得到內容。
 //      目標:ChipGroup scroll / menu、Tabs scroll / menu(單獨使用與頁首裡各一)、FileViewer 縮圖列(視窗 400 寬才溢出)。
 //      ChipGroup menu 另量捲到底時最後一顆 chip 右緣到 ⌄ 左緣 = chip 之間的間距(column-gap 實際值;留白搬進捲動內容後,捲到底的位置照舊)。
-//   F. 分泳道拖卡片往上捲(BL-1212):欄頭列黏在捲動盒頂端,拖到離它下緣「觸發區的 0.75」要往上捲,拖到 1.3 要停(觸發區 = 欄頭列下緣到盒底的 20%,
-//      lib/drag-auto-scroll.ts)。只看有沒有捲,等到捲動真的發生,不量速度、不靠固定時間。
+//   F. 分泳道拖卡片往上捲(BL-1212):欄頭列黏在捲動盒頂端,拖到離它下緣「觸發區的 0.75」要往上捲,拖到 1.3 要停(觸發區 = 盒高的 20%,跟 dnd-kit
+//      往下的範圍一樣大;lib/drag-auto-scroll.ts)。往下拖到離盒底「觸發區的 0.9」也要捲:往下的範圍不准因為扣掉欄頭列而變小。只看有沒有捲,等到捲動真的發生,不量速度、不靠固定時間。
 // 判定是純函式 judge / judgeEdge / judgeMaskEdge / judgeDrag;`--selftest` 跑判定表(修前實量的形狀、欄最大高沒扣 loose、泳道底少了 loose、空狀態多出捲動區、
 //   縮圖列修前左右各空一份 loose 必紅;E 段修前 md 箭頭外 4px 全透明、箭頭底下看得到內容必紅;量不到 = 儀器失效)。
 //
@@ -152,13 +152,15 @@ export function judgeDrag(m) {
   const bad = []
   if (!m.scrolledNear) bad.push(`${at}:往上拖不會捲 —— 卡片離欄頭列下緣 ${r1(m.near)}px(觸發區 ${r1(m.zone)}px 裡),看板沒有往上捲:上緣的觸發區被黏住的欄頭列佔掉`)
   if (m.scrolledFar) bad.push(`${at}:離欄頭列下緣 ${r1(m.far)}px(觸發區 ${r1(m.zone)}px 外)還在捲`)
+  if (!m.scrolledDown) bad.push(`${at}:往下的範圍變小了 —— 離盒底 ${r1(m.down)}px(觸發區 ${r1(m.zone)}px 裡)沒有往下捲`)
   return { bad, instrument: [] }
 }
-const DRAG_OK = { density: 'md', zone: 91, near: 68, far: 118, scrolledNear: true, scrolledFar: false }
+const DRAG_OK = { density: 'md', zone: 101, near: 76, far: 132, down: 91, scrolledNear: true, scrolledFar: false, scrolledDown: true }
 const DRAG_TABLE = [
   ['拖卡片往上:修後形狀', DRAG_OK, 'green'],
   ['拖卡片往上:修前形狀(觸發區被欄頭列佔掉)', { ...DRAG_OK, scrolledNear: false }, 'red'],
   ['拖卡片往上:離開觸發區還在捲', { ...DRAG_OK, scrolledFar: true }, 'red'],
+  ['拖卡片往下:範圍扣掉欄頭列而變小', { ...DRAG_OK, scrolledDown: false }, 'red'],
   ['拖卡片往上:沒拖起來 = 量不到', { ...DRAG_OK, missing: '卡片沒拖起來' }, 'instrument'],
 ]
 /** E 段:底色紅與沒紅兩張逐欄相減(三個色版差的和)到這個值以上 = 這一欄看得到內容(淡出第一欄約 3% 不透明:白底差約 16、深底約 8) */
@@ -578,12 +580,12 @@ async function measureDragUp() {
   const box = await found.evaluate(({ vp, header }) => {
     if (!vp || !header) return null
     vp.scrollTop = (vp.scrollHeight - vp.clientHeight) / 2
-    return { top: header.getBoundingClientRect().bottom, bottom: vp.getBoundingClientRect().bottom, half: vp.scrollTop }
+    return { top: header.getBoundingClientRect().bottom, bottom: vp.getBoundingClientRect().bottom, height: vp.getBoundingClientRect().height, half: vp.scrollTop }
   })
   if (!box) return { missing: '找不到黏在上面的欄頭列' }
   if (!(box.half > 50)) return { missing: `看板只能捲 ${box.half * 2}px,量不到往上捲` }
   await settleAfterInteraction(pg, { frames: 6 })
-  const zone = (box.bottom - box.top) * 0.2, near = zone * 0.75, far = zone * 1.3
+  const zone = box.height * 0.2, near = zone * 0.75, far = zone * 1.3, down = zone * 0.9
   const card = await pg.evaluate(({ top, bottom }) => {
     const all = [...document.querySelectorAll('[data-work-item-card]')].map((e) => e.getBoundingClientRect()).filter((r) => r.left >= 0 && r.right <= innerWidth)
       .map((r) => ({ x: r.left + 8, y: r.top + r.height / 2 })).filter((p) => p.y > top && p.y < bottom)
@@ -607,13 +609,20 @@ async function measureDragUp() {
     const scrolledFar = Math.abs((await top()) - before) > 1
     const start = await top()
     await pg.mouse.move(card.x, box.top + near, { steps: 5 })
-    let scrolledNear = true
-    try { await found.evaluate(({ vp }, from) => new Promise((done, fail) => {
+    // 等到真的往那邊捲了;8 秒都沒動 = 不會捲
+    const scrolls = (from, sign) => found.evaluate(({ vp }, { from, sign }) => new Promise((done) => {
       const until = performance.now() + 8000
-      const look = () => vp.scrollTop < from - 1 ? done() : performance.now() > until ? fail(new Error('沒捲')) : requestAnimationFrame(look)
+      const look = () => (vp.scrollTop - from) * sign > 1 ? done(true) : performance.now() > until ? done(false) : requestAnimationFrame(look)
       look()
-    }), start) } catch { scrolledNear = false }
-    return { zone, near, far, scrolledNear, scrolledFar }
+    }), { from, sign })
+    const scrolledNear = await scrolls(start, -1)
+    await pg.mouse.move(card.x, box.top + far, { steps: 5 })
+    await settleAfterInteraction(pg, { frames: 6 })
+    await found.evaluate(({ vp }, half) => { vp.scrollTop = half }, box.half)
+    await settleAfterInteraction(pg, { frames: 6 })
+    await pg.mouse.move(card.x, box.bottom - down, { steps: 5 })
+    const scrolledDown = await scrolls(box.half, 1)
+    return { zone, near, far, down, scrolledNear, scrolledFar, scrolledDown }
   } finally { await pg.keyboard.press('Escape'); await pg.mouse.up() }
 }
 /** B 段深色:欄頭列往下捲這幾段距離(px),每一段都跟沒捲時逐像素比;色版差超過這個值才算不同(留給算圖的抖色) */

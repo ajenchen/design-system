@@ -19,6 +19,8 @@ export interface DragScrollArea {
   box: HTMLElement
   /** 黏在盒頂的標題列有多高 */
   headerHeight: number
+  /** 上下兩端的觸發區各多高;不給 = 標題列下緣到盒底的 20%。給盒高的 20% = 往下的範圍跟 dnd-kit 一樣大,往上也一樣大 */
+  edgeHeight?: number
 }
 type Point = { x: number; y: number }
 type Intent = { back: boolean; forward: boolean }
@@ -33,8 +35,7 @@ export interface DragAutoScroll {
 }
 
 /** 一個方向上每一下捲多少(負 = 往上 / 往左)。這一趟真的往那邊移過才捲(同 dnd-kit 的 scroll intent):從邊緣附近拖起不會自己動 */
-function stepOf(at: number, start: number, end: number, intent: Intent, scrolled: number, max: number): number {
-  const zone = (end - start) * EDGE
+function stepOf(at: number, start: number, end: number, intent: Intent, scrolled: number, max: number, zone = (end - start) * EDGE): number {
   if (zone <= 0) return 0
   if (intent.back && scrolled > 0 && at <= start + zone) return (-SPEED * (start + zone - at)) / zone
   if (intent.forward && scrolled < max && at >= end - zone) return (SPEED * (at - end + zone)) / zone
@@ -58,11 +59,11 @@ export function createDragAutoScroll(getArea: () => DragScrollArea | null): Drag
       halt()
       const area = getArea()
       if (!area || element !== area.box) return true
-      const { box, headerHeight } = area
+      const { box, headerHeight, edgeHeight } = area
       const rect = box.getBoundingClientRect()
       const scroll = () => {
         const x = pointer ? stepOf(pointer.x, rect.left, rect.right, intent.x, box.scrollLeft, box.scrollWidth - box.clientWidth) : 0
-        const y = pointer && !sideways ? stepOf(pointer.y, rect.top + headerHeight, rect.bottom, intent.y, box.scrollTop, box.scrollHeight - box.clientHeight) : 0
+        const y = pointer && !sideways ? stepOf(pointer.y, rect.top + headerHeight, rect.bottom, intent.y, box.scrollTop, box.scrollHeight - box.clientHeight, edgeHeight) : 0
         // 指標位置每一下重讀:被拖的列捲出去卸下之後,dnd-kit 找不到捲動盒、不會再問,離開觸發區要自己停
         if (x === 0 && y === 0) return halt()
         box.scrollBy(x, y)
