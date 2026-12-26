@@ -5,6 +5,7 @@
 // @font-independent: R13 / R14 先把英文探針寫進欄位(長 email、「Engineering / Platform」「Senior Product Designer」)再量換行與溢出,沒換行就報失敗;截斷的標籤那一格也是英文長標籤,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#高度與捲動 「**最高到可用高度**:上限沿用 Popover 外殼」
+ * @implements packages/design-system/src/components/Tag/tag.spec.md#A11y 預設 「**例外:字被截斷時 `tabIndex=0`**」
  * @implements packages/design-system/src/components/Tooltip/tooltip.spec.md#A11y 預設 「**說明跟觸發點的讀屏名稱同字時不掛描述**」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「分頁 / 左導覽的設定對話框因此沒有頁尾:每一頁各自存,沒有一顆按鈕管整個對話框」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「**表單改過還沒存 → 先問;沒改過 → 直接關**」
@@ -42,6 +43,8 @@
  *         浮層裡勾選清單的讀屏狀態(2026-12-01,R27,BL-162;command.spec.md「A11y 預設」勾選列):Popover「依狀態篩選」、SelectMenu 多選、
  *         行事曆「來源」浮層各點一列切換後讀無障礙樹,每一列的 checked = 勾選框畫的狀態(cmdk 的 aria-selected 跟游標,不算)。
  *         為什麼擴這支:三格都是浮層範例、R26 已在這裡讀無障礙樹,小修不另開閘(AGENTS.md「分診與預算」)。
+ *         截斷標籤的停點(2026-12-26,R28,BL-1373;tag.spec.md「A11y 預設」Keyboard):整塊藏起來再切回來,真正畫出來的第一格,只有放不下的標籤是停點(鍵盤要到得了它的提示)。
+ *         為什麼擴這支:R26 已在這裡量同一批截斷的標籤。
  *         群組之間的分隔線(2026-12-22,S16;command.spec.md「A11y 預設」分隔線):CommandGroup 自己畫,兩個 CommandGroup 之間不手插 CommandSeparator(會變兩條線);
  *         Popover 要有浮層(2026-12-22,S17;popover.spec.md「A11y 預設」Esc 關閉):DS 原始碼裡每個 `<Popover>` 的子樹都要有 PopoverContent。只放根、把面板直接擺在頁面上時
  *         × 按了沒反應、Esc 也關不掉(2026-12-22 真瀏覽器實測:DataTable 四則面板頁、SortableList 三則)。刻意攤開的逐處登記在 STATIC_POPOVER_OK(處數 + 理由),登記對不上實際處數也紅。
@@ -694,6 +697,7 @@ const ROWS = {
   R24: '兩欄 dialog:右欄沒有第二條標題列 —— 沒有 SurfaceHeader / <header>,捲動區從右欄頂端開始,欄內標題在捲動區裡隨內容捲(overlay-surface.spec.md「左導覽 + 右內容」+ header-canonical.spec.md「何時不用」)',
   R25: '兩欄 dialog:右欄內容上方 = tight(右欄照 layoutSpace 規則 2,第一個是標題 / 屬性清單等一般元素;兩欄頂端不要求對齊 —— overlay-surface.spec.md「左導覽 + 右內容」,user 2026-11-27 H24a)',
   R26: '開著的提示:整句已經在名稱或常駐的描述裡時不再當描述念一次,念不到時描述 = 提示全文(tooltip.spec.md「A11y 預設」2026-11-28)',
+  R28: '整塊藏起來再切回來,第一格只有放不下的標籤是 Tab 停點(tag.spec.md「A11y 預設」Keyboard;BL-1373)',
   R27: '浮層裡的勾選清單(CommandItem checkbox):點一列切換後,讀屏的 checked 每一列都等於勾選框畫的狀態 —— 依狀態篩選、SelectMenu 多選、行事曆「來源」(command.spec.md「A11y 預設」2026-12-01,BL-162)',
 }
 const results = new Map()
@@ -1087,6 +1091,29 @@ async function runRuntime({ mutateRow = null } = {}) {
         await page.mouse.move(0, 0)
       }
       await cdp.detach().catch(() => {})
+    }
+
+    // R28 整塊藏起來再切回來,第一格的停點就對(BL-1373;tag.spec.md「A11y 預設」Keyboard:只有放不下的標籤停得到):
+    // 藏著時放字的那一格寬 0,被當成放不下的話,切回來第一格每一顆都是停點,下一格才拿掉。
+    // 第一格 = 那一格裡最後一個尺寸觀察的回呼才讀(元件自己的先跑完、畫面還沒更新);沒真的藏住、範例裡沒有兩種標籤 = 儀器失效。
+    for (const [id, what] of [['design-system-components-tag-展示--dismissable', 'Tag 展示「可移除」'], ['design-system-components-tag-展示--truncation', 'Tag 展示「截斷 + Tooltip」']]) {
+      await open(id)
+      const hide = await page.evaluate(async () => {
+        const root = document.querySelector('#storybook-root')
+        window.__tagStops = () => [...document.querySelectorAll('[data-tag-root]')].map((t) => { const x = t.querySelector('[data-tag-text]'); return { name: x.textContent, cut: x.scrollWidth > x.clientWidth, stop: t.tabIndex === 0 } })
+        const before = window.__tagStops()
+        root.style.setProperty('display', 'none', 'important')
+        for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done)) // 讓尺寸觀察與重畫都跑過
+        return { before, gone: root.getClientRects().length === 0 }
+      })
+      if (!hide.gone || !hide.before.some((t) => t.cut) || !hide.before.some((t) => !t.cut)) fail(`R28 ${what}:沒真的藏住,或沒有同時有放得下與放不下的標籤(${JSON.stringify(hide)})`)
+      await mutate('R28')
+      const first = await page.evaluate(() => new Promise((done) => {
+        document.querySelector('#storybook-root').style.removeProperty('display')
+        requestAnimationFrame(() => { const mark = document.createElement('i'); document.body.append(mark); const last = new ResizeObserver(() => { last.disconnect(); mark.remove(); done(window.__tagStops()) }); last.observe(mark) })
+      }))
+      const wrong = first.filter((t) => t.stop !== t.cut)
+      rec('R28', wrong.length === 0, `${what}切回來第一格:${wrong.map((t) => `「${t.name}」${t.cut ? '放不下卻不是停點' : '放得下卻是停點'}`).join('、')}`)
     }
 
     // R27 浮層裡的勾選清單,讀屏拿得到每一列勾了沒(2026-12-01,BL-162;command.spec.md「A11y 預設」勾選列):
@@ -1638,6 +1665,8 @@ const MUTATIONS = {
     if (t.getAttribute('aria-describedby')?.split(' ').includes(tip.id)) t.removeAttribute('aria-describedby')
     else t.setAttribute('aria-describedby', [...own, tip.id].join(' '))
   },
+  // R28:拿掉修法 = 藏著時寬 0 被當成放不下 —— 每一顆標籤都掛上停點
+  R28: () => { for (const t of document.querySelectorAll('[data-tag-root]')) t.tabIndex = 0 },
   // R27:拿掉修法 = 回到 2026-12-01 前 —— 選項上沒有 aria-checked,只剩 cmdk 跟著游標走的 aria-selected
   R27: () => { for (const o of document.querySelectorAll('[cmdk-item][role="option"]')) o.removeAttribute('aria-checked') },
   // R16:照 action-bar :109「沒有標題 → 靠左」的錯誤推論把頁腳改成靠左(單步卡)
@@ -1844,7 +1873,7 @@ if (!STATIC_ONLY) {
   const rt = await runRuntime({ mutateRow: 'ALL' })
   if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL(對照組)${l}`); process.exit(2) }
   // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R26:該念一次的八格 + 兩個都念的兩格,拆法對兩種格各自反過來)
-  const MIN_RED_CELLS = { R26: 10, R27: 3 }
+  const MIN_RED_CELLS = { R26: 10, R27: 3, R28: 2 }
   for (const row of Object.keys(MUTATIONS)) {
     const r = rt.get(row)
     const ok = r && !r.ok && r.detail.length >= (MIN_RED_CELLS[row] ?? 1)

@@ -10,6 +10,7 @@ import { ItemInlineActionButton } from "@/design-system/patterns/element-anatomy
 import { CAT_SUBTLE, CAT_SOLID, CAT_INTERACT } from "@/design-system/tokens/categorical-color"
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
+import { isLaidOut } from "@/design-system/lib/when-laid-out"
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 // ── Tag（inline label）─────────────────────────────────────────────────────
@@ -173,7 +174,8 @@ function TagInner(
       // 原因:每次呼叫要組兩個字串當鍵再各查一次 Map,其中一個鍵含 Tag 的 Tailwind class
       // (數百字元)—— 組字串加雜湊兩次,比它想省的那兩個瀏覽器呼叫還貴。
       const ctx = getMeasureCtx()
-      if (!ctx) return undefined
+      // 整塊藏起來時寬是 0,不是被截斷:不量、留著藏之前的,不然切回來第一格每一顆都多一個 Tab 停點(BL-1373)
+      if (!ctx || !isLaidOut(textSpan)) return undefined
       const text = textSpan.textContent || ''
       const cs = getComputedStyle(textSpan)
       ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
