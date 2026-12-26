@@ -31,6 +31,7 @@
  *            「看得到」量的是浮層內容自己的 computed visibility / pointer-events(DS 的判定寫在內容上、蓋過 Radix 寫在外殼的 visibility:hidden)。
  *         F  觸發元素被捲動區裁到只露一部分、整塊被上方內容往下推 50px(BL-1359)→ 選單 / Popover / 名片 / 提示 / Select 離觸發元素的距離都不變(±1)。
  *            Radix 預設靠瀏覽器通知,露出的比例沒變就收不到,浮層留在原地差 50px(`follow-optimized` 突變)。
+ *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
  *       之後,沒開 coverAnchor 的浮層畫面不得變)在現行原始碼與每個突變上都綠。M 列的對照突變 = 266ec7ae 的寫法原文(交給 Radix 一個永遠不變的
@@ -109,6 +110,13 @@ const STABLE_WRAPPER_266EC7AE = `function useCoverAwareAnchor(virtualRef: React.
 }`
 const FOLLOW_KINDS = ['menu', 'popover', 'hover-card', 'tooltip', 'select']
 const MUTANTS = [
+  {
+    id: 'submenu-not-repositioned',
+    what: '選單進場動畫結束時不叫子選單重算 —— 動畫中算好的位置差一條框線(1px)',
+    file: 'components/DropdownMenu/dropdown-menu.tsx',
+    expectRed: ['F-submenu-while-entering'],
+    apply: (src) => replaceOnce(src, /event\.currentTarget\.dispatchEvent\(new Event\('resize'\)\)/, 'void 0'),
+  },
   {
     id: 'follow-optimized',
     what: '錨定浮層改回 Radix 預設的跟法(靠瀏覽器通知)—— 觸發元素只露一部分、整塊被推走時收不到,浮層留在原地',
@@ -246,7 +254,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/c
 import { Select } from '@/design-system/components/Select/select'
 import { Popover, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 
 const cellStyle = (x, y) => ({ position: 'fixed', left: x, top: y, width: ${CELL.width}, height: ${CELL.height}, outline: '1px solid' })
 function Scene() {
@@ -259,6 +267,14 @@ function Scene() {
   window.__setOpen = (open) => setS((p) => ({ ...p, open }))
   if (!s) return <p id="idle">待命</p>
   // F:觸發元素高 100、捲動區只露出 40
+  if (s.submenu) return (
+    <div style={{ padding: '100px 0 0 200px' }}>
+      <DropdownMenu open><DropdownMenuTrigger asChild><button>檔案</button></DropdownMenuTrigger><DropdownMenuContent>
+        <DropdownMenuItem>重新命名</DropdownMenuItem>
+        <DropdownMenuSub open={s.submenu === 'open'}><DropdownMenuSubTrigger id="sub-row">移動到</DropdownMenuSubTrigger><DropdownMenuSubContent id="sub-menu"><DropdownMenuItem>專案甲</DropdownMenuItem></DropdownMenuSubContent></DropdownMenuSub>
+      </DropdownMenuContent></DropdownMenu>
+    </div>
+  )
   if (s.follow) {
     const trigger = <button data-follow-trigger="" style={{ display: 'block', width: 160, height: 100 }}>狀態</button>
     return (
@@ -507,6 +523,35 @@ async function runChecks(page) {
     if (!after || Math.abs(after.trigger - before.trigger - FOLLOW_PUSH_PX) > 1) throw new InstrumentError(`F-clipped-push-${kind}:觸發元素沒有被推走 ${FOLLOW_PUSH_PX}px(${JSON.stringify(after)})`)
     check(`F-clipped-push-${kind}`, 'contract', `${kind}:觸發元素只露一部分、整塊被推走 ${FOLLOW_PUSH_PX}px → 浮層跟著它(離觸發元素的距離不變)`, Math.abs(after.gap - before.gap) <= 1, { before, after })
   }
+
+  // F:進場動畫中就開了子選單。停歪與否看最後一格算到哪,不是每次都歪(修前約一半)→ 開 15 次,次次都要對
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  try {
+    const gaps = []
+    for (let i = 0; i < 15; i++) {
+      await page.evaluate(() => window.__scene(null))
+      await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+      await page.evaluate(async (frames) => { // 選單打開後第 0 / 2 / 4 / 6 / 8 格開子選單
+        window.__scene({ submenu: frames ? 'closed' : 'open' })
+        for (let k = 0; k < frames; k++) await new Promise(requestAnimationFrame)
+        window.__scene({ submenu: 'open' })
+      }, (i % 5) * 2)
+      gaps.push(await page.evaluate(() => new Promise((res) => {
+        let same = 0, last = '', seen = false, n = 0
+        const tick = () => {
+          const row = document.getElementById('sub-row'), menu = document.getElementById('sub-menu')
+          const moving = !!row && document.getAnimations().some((a) => a.playState === 'running')
+          seen ||= moving
+          const a = row?.getBoundingClientRect(), b = menu?.getBoundingClientRect(), k = a && b && !moving ? [b.left - a.right, b.top - a.top].join() : ''
+          same = k && k === last ? same + 1 : 0; last = k
+          if (same >= 6) res({ x: b.left - a.right, y: b.top - a.top, seen }); else if (++n > 600) res(null); else requestAnimationFrame(tick)
+        }
+        tick()
+      })))
+    }
+    if (gaps.some((g) => !g?.seen)) throw new InstrumentError(`F-submenu-while-entering 前提沒成立:要在進場動畫中打開、停下後量得到(${JSON.stringify(gaps)})`)
+    check('F-submenu-while-entering', 'contract', '選單進場動畫中就開了子選單(打開後第 0 到 8 格,共 15 次)→ 停下後離觸發列 8、上緣對齊', gaps.every((g) => Math.abs(g.x - 8) < 0.5 && Math.abs(g.y) < 0.5), gaps.map((g) => `${g.x},${g.y}`))
+  } finally { await page.emulateMedia({ reducedMotion: 'reduce' }) }
 
   // R(對照):沒開 coverAnchor 的 virtualRef 浮層照舊 —— 貼在錨點下方 8、水平置中(PopoverAnchor 改交包過一層的虛擬錨點給 Radix,畫面不得變)
   await scene({ cover: false, x: 570, y: 300, rows: ROWS.short })
