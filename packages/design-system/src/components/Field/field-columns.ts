@@ -31,8 +31,17 @@ const plain = (allowed: RegExp, { className, style }: OwnProps) =>
 /** 行內樣式裡會影響怎麼排的寫法 */
 const OWN_LAYOUT_STYLE = /contents|(?:align|justify)-self:|grid-/
 
+/** 子層的行內樣式寫了排法 → 補 `data-field-own-layout`(值 `style` = 這裡補的;空的 = React 掛的,不碰);不寫了就拿掉 */
+const markInlineLayout = (group: Element) => {
+  for (const child of group.children) {
+    const own = OWN_LAYOUT_STYLE.test(child.getAttribute('style') ?? ''), marked = child.getAttribute('data-field-own-layout')
+    if (own && marked === null) child.setAttribute('data-field-own-layout', 'style')
+    else if (!own && marked === 'style') child.removeAttribute('data-field-own-layout')
+  }
+}
+
 /**
- * 包在產品元件裡、用行內樣式寫排法的子層,React 的 props 看不到:掛上之後看真的 DOM,補上 `data-field-own-layout`(值 `style` = 這裡補的;空的 = React 掛的,不碰)。
+ * 包在產品元件裡、用行內樣式寫排法的子層,React 的 props 看不到:掛上之後看真的 DOM 補記號。
  * 之後才多出來的、自己改了行內樣式的,在畫出來之前就重看。不寫成 css 的 `[style*=…]`,理由見 ./field.css「標籤欄」。
  */
 export function useMarkInlineLayout(columns: string | undefined, ref: React.Ref<HTMLDivElement>) {
@@ -42,18 +51,42 @@ export function useMarkInlineLayout(columns: string | undefined, ref: React.Ref<
     if (!el || columns === undefined) return undefined
     const mark = () => {
       observer.observe(el, { childList: true })
-      for (const child of el.children) {
-        observer.observe(child, { attributes: true, attributeFilter: ['style'] })
-        const own = OWN_LAYOUT_STYLE.test(child.getAttribute('style') ?? ''), marked = child.getAttribute('data-field-own-layout')
-        if (own && marked === null) child.setAttribute('data-field-own-layout', 'style')
-        else if (!own && marked === 'style') child.removeAttribute('data-field-own-layout')
-      }
+      for (const child of el.children) observer.observe(child, { attributes: true, attributeFilter: ['style'] })
+      markInlineLayout(el)
     }
     const observer = new MutationObserver(mark)
     mark()
     return () => observer.disconnect()
   }, [columns])
   return useComposedRefs<HTMLDivElement>(group, ref)
+}
+
+// 寫成函式:沒用 FieldGroup 的產品,打包時整段拿得掉。記號重複寫是為了蓋過 ./field.css「標籤欄」那條(同一層,優先度不能比它低)
+const firstPaintCss = () => {
+  const own = '[data-field-columns]'.repeat(5) + ':has(>:is([style*="contents"],[style*="align-self:"],[style*="justify-self:"],[style*="grid-"]))'
+  return `@layer base{${own}{display:flex}${own}>:is([data-field-label-auto],[data-field-group]){grid-template-columns:var(--group-label-column,auto) minmax(0,1fr)}${own}>[data-field-label-auto]>*{grid-column:auto}}`
+}
+const never = () => () => {}
+/**
+ * 伺服器先畫好的那一格還沒有記號:這段樣式跟著 HTML 送出去,照行內樣式判,接手前後畫面相同。
+ * 接手時用 insertion effect(同一次提交裡最早的一步)先補記號、再關掉自己:欄位接著寫行內樣式時,頁面上已經沒有認它的 `:has()`。只在瀏覽器畫的從頭到尾沒有這段。
+ */
+function FirstPaintStyle() {
+  const server = React.useSyncExternalStore(never, () => false, () => true), id = React.useId()
+  React.useInsertionEffect(() => {
+    const own = document.getElementById(id) as HTMLStyleElement | null // 這時 ref 還沒接上
+    if (!own) return
+    markInlineLayout(own.parentElement!)
+    own.media = 'not all'
+  }, [id])
+  return server ? React.createElement('style', { id, dangerouslySetInnerHTML: { __html: firstPaintCss() } }) : null
+}
+/** 組裡有 props 看不到樣式的東西(不是原生標籤,也不是 `known` 那幾個元件)時,插進 `FirstPaintStyle`。插在第二個:產品寫的 `first:`、`last:` 照樣認得到頭尾 */
+export function withFirstPaint(children: React.ReactNode, columns: string | undefined, known: unknown[]): React.ReactNode {
+  const list = React.Children.toArray(children)
+  if (columns !== undefined && flattenChildren(children).some((child) => React.isValidElement(child) && typeof child.type !== 'string' && !known.includes(child.type)))
+    list.splice(1, 0, React.createElement(FirstPaintStyle, { key: 'first-paint' }))
+  return list
 }
 
 /** 這一列沒有自己寫排法與寬 */

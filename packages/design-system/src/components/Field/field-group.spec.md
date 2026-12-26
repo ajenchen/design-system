@@ -42,7 +42,7 @@
 - **有一個自己寫了排法或寬,整組就照一般直欄**:位置與大小照它寫的,標籤各算各的寬;要對齊就寫死 `labelWidth`。看的是組、每一列、組裡其他東西(按鈕、連結、區塊)自己寫的 `className` 與 `style`,含斷點,也含寫在產品自己 CSS 檔裡的 class。組裡有撐滿高度的欄位(`data-field-fill`)也一樣。
 - **這些寫法不影響對齊**:顏色、邊框、圓角、內距、上下間隔、`w-full`、`max-w-full`、`min-w-0`、`relative`、`hidden`;組另外可以寫 `gap-*`、`w-80`、`max-w-[400px]`;其他東西另外可以寫 `self-start` / `self-center` / `self-end`(不帶斷點)與自己裡面的排法(`flex`、`justify-end` …)。清單住 `field-columns.ts`,只列確定不影響的;沒列到的一律當成自己排,因為少對齊一組不會弄壞版面,反過來會(0.1.0-beta.168)。
 - 單一 Field 自己寫的 `labelWidth` 只管那一列(寫 `"auto"` = 跟自己的標籤一樣寬)。群組與單一 Field 同一個名字,因為管的是同一個值【AI 推導 2026-11-15】;舊名 `horizontalLabelWidth` 已移除(`ds-canonical/references/props-naming.md`「相容政策」)。
-- 機制:純 CSS(`./field.css`「標籤欄」,subgrid),不用 JS 量寬。包在產品元件裡的行內樣式,由 `field-columns.ts` 掛上之後看 DOM 補記號,之後改了也跟著;樣式檔的 `:has()` 不認行內樣式(`[style*=…]`):有一條在,頁面上每改一次行內樣式瀏覽器就回頭重查。
+- 機制:純 CSS(`./field.css`「標籤欄」,subgrid),不用 JS 量寬。包在產品元件裡的行內樣式,由 `field-columns.ts` 掛上之後看 DOM 補記號,之後改了也跟著;樣式檔的 `:has()` 不認行內樣式(`[style*=…]`):有一條在,頁面上每改一次行內樣式瀏覽器就回頭重查。伺服器先畫好的頁面,那一組的 HTML 暫時帶一段同樣意思的樣式,React 接手後拿掉,接手前後畫面不跳。
 - **出處**:AI 建議(BL-1056),user 2026-12-24 看過前後圖:「1，2，3確認是最佳實務就照你建議」(1 = 本節)。最佳實務:React Spectrum 的表單把標籤放旁邊時,標籤欄是 `auto`,整張表單共用一條(`side: ['[label] auto', '[field] 1fr']`,<https://unpkg.com/@react-spectrum/s2@1.9.0/src/Form.tsx>);Elastic EUI 說明清單的欄式是 `minmax(auto, max-content)`(<https://unpkg.com/@elastic/eui@124.1.0/es/components/description_list/description_list.styles.js>)。兩家的共用層都沒有上限數字。
 
 ### 方向由組往下帶
