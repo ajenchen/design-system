@@ -541,7 +541,7 @@ const MUTANTS = [
     what: 'LinkInput 收到新的 value 時只換字、不清錯誤,也不退出沒人在改的編輯(2026-12-22 前)',
     file: 'components/LinkInput/use-link-draft-sync.ts',
     expectRed: ['L-external'],
-    apply: (src) => replaceOnce(src, /    if \(editing && !\(changed && localError && !focused\)\) return\n[^\n]*\n    setLocalValue\(value \?\? ''\)\n    setLocalError\(false\)\n    setEditing\(false\)\n/, "    if (!editing) setLocalValue(value ?? '')\n"),
+    apply: (src) => replaceOnce(src, /    if \(editing && !\(changed && localError && !focused\)\) return\n[^\n]*\n[^\n]*\n    setLocalValue\(value \?\? ''\)\n    setLocalError\(false\)\n    setEditing\(false\)\n    setTyping\(false\)\n/, "    if (!editing) setLocalValue(value ?? '')\n"),
   },
   {
     id: 'link-input-leave-borrows-editing',
