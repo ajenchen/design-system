@@ -495,7 +495,8 @@ const MUTANTS = [
     id: 'width-param-ignored',
     what: '三個面板共用的寬度算式不理產品給的 width(畫成預設寬)',
     file: WIDTH_LIB,
-    expectRed: ['sort-w-param', 'sort-w-floor', 'sort-w-max', 'filter-w-param', 'filter-w-nested-param', 'filter-w-floor', 'filter-w-max', 'vis-w-param', 'vis-w-floor', 'vis-w-max'],
+    // 三格的寬那一列有一段量「產品把面板設成最窄的 560」:寬度不理就畫成 640,條件列不會讓到底
+    expectRed: ['sort-w-param', 'sort-w-floor', 'sort-w-max', 'filter-w-param', 'filter-w-nested-param', 'filter-w-floor', 'filter-w-max', 'filter-cells-range-fits', 'vis-w-param', 'vis-w-floor', 'vis-w-max'],
     apply: (src) => replaceOnce(src, /if \(width != null\) style\.width = /, 'if (false) style.width = '),
   },
   {
@@ -565,7 +566,8 @@ const MUTANTS = [
     id: 'filter-pre-fix-width',
     what: '篩選面板修前:只有預設 class 的 640 / 760(有視窗夾限),沒有寬度參數',
     file: FILTER,
-    expectRed: ['filter-w-param', 'filter-w-nested-param', 'filter-w-floor', 'filter-w-max', 'filter-w-min'],
+    // 三格的寬那一列同上:最窄 560 那一段畫成 640
+    expectRed: ['filter-w-param', 'filter-w-nested-param', 'filter-w-floor', 'filter-w-max', 'filter-w-min', 'filter-cells-range-fits'],
     apply: (src) => replaceOnce(src, /style=\{\{ \.\.\.panelWidthStyle\(\{ width, minWidth, maxWidth \}, widthFloor, .*?, \.\.\.style \}\}/, 'style={style}'),
   },
   {
