@@ -32,6 +32,8 @@
  *       固定讓它做滿,快慢機器都是同一個順序
  *       兩個底層條件:0.1.0-beta.167 的 Radix(tooltip 1.4.x)每次掛上都多排一次同步重畫,React 順手把 useEffect 一起跑完,這個空檔被蓋住;
  *       1.5.x 不再多畫才露出來。所以裝的要是鎖檔的版本 —— 裝到舊版 Radix,修前建置也會綠
+ *   P6c 空檔本身還在(對照,每次都跑):同一套拖慢放在只有 React 的小元件上 —— 用 useEffect 開始聽的必須晚到,用 useLayoutEffect 的必須趕上。
+ *       React 改了讓出的門檻、或這裡拖得不夠久,useEffect 那個也會趕上:P6 從此分不出好壞、永遠綠,所以報儀器失效(紅)
  *   P6b 指標再動 → 把手回來、中心 = 列中心(證明 P6 不是把手從沒出現過)。修前建置 P6 必紅
  *   P7  滑到甲列(把手排了、還沒畫)→ 捲動 → 滑到乙列 → 指標再動 → 只有乙列一顆把手。補「收起來」時若看的是「已經畫上去沒有」,
  *       甲列會被略過,它的把手隨後畫出來就再也沒人收(平常速度連續移動、捲動,16 次約 2 次;0.1.0-beta.167 就有)。
@@ -52,6 +54,7 @@ import { join, dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, requireFreshStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { bundleDsHarness, mountHarness } from '../../lib/ds-source-harness.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3)
@@ -206,27 +209,48 @@ try {
     beforeSettle: async (p) => { if (SELFTEST) await p.addStyleTag({ content: '[data-row-drag-handle]{opacity:1!important;pointer-events:auto!important}' }) },
     settleFrames: 10, notFound: server.notFound,
   }) }
-  await reopen()
-  await page.evaluate((sel) => {
-    window.__shownAtScroll = []
-    const handleIn = (n) => n?.nodeType !== 1 ? null : n.matches(sel) ? n : n.querySelector(sel)
+  // sel 掛進 DOM 那一刻多花 20ms,同一個工作結束時(微任務)叫 window.__onInserted。P6 與 P6c 用同一份
+  const stallOnInsert = (sel) => {
+    const find = (n) => n?.nodeType !== 1 ? null : n.matches(sel) ? n : n.querySelector(sel)
     for (const name of ['appendChild', 'insertBefore']) {
       const insert = Node.prototype[name]
       Node.prototype[name] = function (...args) {
         const inserted = insert.apply(this, args)
-        if (this.isConnected && handleIn(args[0])) for (const until = performance.now() + 20; performance.now() < until;);
+        if (this.isConnected && find(args[0])) for (const until = performance.now() + 20; performance.now() < until;);
         return inserted
       }
     }
     new MutationObserver((list) => {
-      for (const n of list.flatMap((m) => [...m.addedNodes])) {
-        const handle = handleIn(n)
-        if (!handle) continue
-        window.__shownAtScroll.push(handle.style.opacity)
-        document.querySelector('[data-datatable-hscroll]').dispatchEvent(new Event('scroll'))
-      }
+      for (const n of list.flatMap((m) => [...m.addedNodes])) { const el = find(n); if (el) window.__onInserted(el) }
     }).observe(document.body, { childList: true, subtree: true })
-  }, handleSel)
+  }
+  // ── P6c 空檔本身還在 ──(同一頁換成小元件;下面的 reopen 會換回來。沙箱裡的瀏覽器開不了第二個分頁)
+  await mountHarness(page, await bundleDsHarness({ root: REPO, harnessName: 'listen-gap-probe.tsx', harness: `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+const Listener = ({ effect }) => { React[effect](() => { window.__listening = true }, []); return <b data-probe="" /> }
+const App = () => { const [effect, setEffect] = React.useState(null); React.useEffect(() => { window.__show = setEffect; document.body.insertAdjacentHTML('beforeend', '<i data-ready>.</i>') }, []); return effect && <Listener key={effect} effect={effect} /> }
+createRoot(document.getElementById('root')).render(<App />)
+` }), '[data-ready]')
+  await page.evaluate(stallOnInsert, '[data-probe]')
+  /** 掛上的那個工作結束時,開始聽了沒有。從計時器排重畫:點擊、按鍵引起的重畫 React 會當場把 useEffect 跑完,量不到空檔 */
+  const listeningAtInsert = (effect) => page.evaluate((e) => new Promise((done) => {
+    window.__listening = false
+    window.__onInserted = () => done(window.__listening)
+    setTimeout(() => window.__show(e), 0)
+  }), effect)
+  const [late, early] = [await listeningAtInsert('useEffect'), await listeningAtInsert('useLayoutEffect')]
+  check('P6c 對照:拖慢之後,useEffect 晚到、useLayoutEffect 趕上', !late && early, late ? 'INSTRUMENT-FAIL useEffect 也趕上了:空檔沒出現,P6 分不出好壞(先看 React 排程器讓出的門檻,再把拖慢的時間調到超過它)' : early ? '' : 'INSTRUMENT-FAIL useLayoutEffect 也晚到:量的時機不對')
+
+  await reopen()
+  await page.evaluate(() => {
+    window.__shownAtScroll = []
+    window.__onInserted = (handle) => {
+      window.__shownAtScroll.push(handle.style.opacity)
+      document.querySelector('[data-datatable-hscroll]').dispatchEvent(new Event('scroll'))
+    }
+  })
+  await page.evaluate(stallOnInsert, handleSel)
   g = await geometry()
   const r6 = fullyVisibleRow(g, 1)
   await page.mouse.move(r6.x, r6.cy); await untilSettled(page)
