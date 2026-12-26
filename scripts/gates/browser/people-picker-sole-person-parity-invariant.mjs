@@ -12,6 +12,7 @@
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「標題預設先縮到 160px」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「外框最窄 = 內距 + 框 + 間距 + 縮不了的東西」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「欄位不比「外框 + 『+N』 + 箭頭」窄」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「還沒露標籤的那個先少留右邊的空隙」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「那一排不凸出,比箭頭留在框裡優先」
  * @gate-contract
  *   保證: PeoplePicker「多人只選 1 位」降階成單人樣子,**互動也跟單人一樣** —— 編輯態滑過頭像只出名片、沒有移除 ×
@@ -45,7 +46,7 @@
  *         同上、整排很窄或並排兩個:箭頭與「+N」都在框裡、那一排不凸出,標題只讓到最少的放得下;怎麼走到這個寬結果都相同(BL-1356)。
  *         沒有標籤的欄位(下拉、日期、時間、人員、輸入框、空的標籤欄位)依內容寬、旁邊有長標題:箭頭、圖示、頭像不超出外框的內距(BL-1350);旁邊只有按鈕或整排很窄時,那一排不因為下限凸出(BL-1374)。
  *         標籤與多人欄位填滿寬、旁邊有長標題或按鈕:「+N」與箭頭完整,那一排不凸出,用得到箭頭前的空隙;依內容寬的包在另一排裡時,跟直接放在那一排相同;標籤與多人並排時不留放得下一個標籤的空(BL-1297)。
- *         並排的多人欄位一個變了,另一個在畫出來的第一格就對(BL-1356)。
+ *         並排兩個標籤欄位:剛好放得下就多露一個標籤(BL-1374);並排的多人欄位一個變了,另一個在畫出來的第一格就對(BL-1356)。
  *         移除 × 滑過換一階、按住再深一階(color.spec.md「現有配對一覽」反相底上的透明子元素)。
  *         依內容寬的頭像欄位旁邊有標題、按鈕或另一個這種欄位時,每一格完整看得到的頭像不比 0.1.0-beta.167 少、凸出不比它多,放著不會一直跳(BL-1120 重做前的底線)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
@@ -387,7 +388,7 @@ w.__own = (kind: string, how: string, field: string, mode: string, n: number, be
 }
 w.__late = (kind: string, width: number, on: boolean, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="late">{box({ width }, stack(LATE[kind](on)))}</div></TooltipProvider>)) }
 // 標籤欄位(Combobox)依內容寬,跟標題、按鈕同一排;fresh = 整個重新掛上,不然就在原本那個上面改
-const TAGS = TEAM.map((p) => ({ value: p.id, label: p.name }))
+const TAGS = [...TEAM, person('t-08', 'Ian Ma'), person('t-09', 'Jane Qi')].map((p) => ({ value: p.id, label: p.name }))
 w.__tags = (c: any, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="tags">{box({ width: c.width ?? 400, display: 'flex', alignItems: 'center', gap: 8 }, <>{c.beside === 'long' ? <span data-title className="min-w-0 truncate">{'很長的標題'.repeat(c.words ?? 20)}</span> : null}{c.button ? <span data-button style={{ flex: 'none', width: 88, height: 20 }} /> : null}{(c.two ? [c.first ?? 2, c.n] : [c.n]).map((n: number, i: number) => <Combobox key={i} width="hug" mode={c.mode as any} wrap={c.wrap} loading={c.loading} options={TAGS} value={TAGS.slice(0, n).map((o) => o.value)} onChange={() => {}} aria-label="標籤" />)}</>)}</div></TooltipProvider>)) }
 // 沒有標籤的欄位依內容寬,跟長標題同一排;title = false 只有欄位自己(原本該有的樣子)
 const FIELDS: Record<string, (p: any) => React.ReactNode> = {
@@ -873,6 +874,30 @@ const tagsTightRow = { id: 'tags-tight-row', group: 'tags', show: 'late-inside',
   return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(0, 5).join(';')}` : `${cells} 格都對`]
 } }
 
+/** 並排兩個標籤欄位:找出「剛好多露一個標籤」的那個寬,那時兩個欄位右邊都不能還空著 —— 空著 = 明明放得下卻少露一個 */
+const tagsPairRow = { id: 'tags-pair-tight', group: 'tags', show: 'late-inside', what: '兩個標籤欄位(Combobox)並排:放得下就多露一個標籤,不因為「+N」照兩位數算、或另一個欄位的空隙沒借出來而少露(BL-1374)', run: async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)) }, out = []
+    const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
+    for (const first of [8, 10] /* 10:「+10」露出一個就變一位數 */) for (const want of [1, 2, 4]) {
+      const at = async (width) => {
+        window.__tags({ mode: 'disabled', two: true, first, n: 3, width }, false); await settle()
+        const fields = [...document.querySelectorAll('[data-case="tags"] [data-t="box"] > [data-field-mode]')]
+        // 停用的欄位裡東西靠左排,箭頭最後:箭頭右邊到內框就是沒用到的寬
+        return { tags: fields.reduce((n, f) => n + [...f.querySelectorAll('[data-tag-root]')].filter(shown).length, 0), spare: fields.reduce((sum, f) => sum + f.getBoundingClientRect().right - 1 - Math.max(...[...f.querySelectorAll('svg')].filter(shown).map((e) => e.getBoundingClientRect().right)), 0) }
+      }
+      let low = 120, high = 900
+      while (high - low > 1) { const mid = (low + high) >> 1; if ((await at(mid)).tags >= want) high = mid; else low = mid }
+      out.push({ at: `${first} + 3 項露 ${want} 個`, width: high, ...(await at(high)) })
+    }
+    window.__show('late-inside'); await settle()
+    return out
+  })
+  if (seen.some((c) => c.width >= 900 || c.width <= 121)) throw new InstrumentError('tags-pair-tight:找不到剛好多露一個的寬')
+  const bad = seen.filter((c) => c.spare > 4.5) // 同位數的「+1」與「+2」差約 2px(combobox.spec.md「單行溢出」),兩個欄位一共 4
+  return [bad.length === 0, seen.map((c) => `${c.at} ${c.width}px 空 ${c.spare.toFixed(1)}`).join(';')]
+} }
+
 /** 沒有標籤的欄位依內容寬、多選的欄位填滿寬,旁邊有長標題:箭頭、圖示、頭像、標籤不超出外框的內距;很寬、放得下時外框不被下限撐寬 */
 const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late-inside', what: '各種欄位旁邊有長標題(沒有標籤的依內容寬,標籤與多人的填滿寬):箭頭、圖示、頭像與標籤都在外框裡,「+N」不壓到箭頭;拖窄再放寬跟重新掛上一樣寬;很寬時不被下限撐寬、日期區間的下限剛好放得下、旁邊只有按鈕或整排很窄時不凸出那一排、使用端寫的 min-w-* 勝過它(BL-1350、BL-1297、BL-1374)', run: async ({ page }) => {
   const seen = await page.evaluate(async () => {
@@ -1050,6 +1075,7 @@ const SOURCE_ROWS = [
   mixedRow,
   tagsBesideRow,
   tagsTightRow,
+  tagsPairRow,
   fieldsBesideRow,
   fieldsFillRow,
   fieldsInRowRow,
@@ -1341,7 +1367,7 @@ const SOURCE_MUTANTS = [
   { id: 'fill-gap-clipped', group: 'fill', what: '用掉空隙的那一段被頭像那一格裁掉', file: OVERFLOW, red: ['fill-beside'],
     apply: (s) => replaceOnce(s, /squeeze \? 'visible' : ''/, "''") },
   { id: 'leftover-lost', group: 'nest', what: '並排時放不下整步就把剩的寬丟掉,標籤少露一個', file: HUG_ROOM, red: ['mixed-leftover'],
-    apply: (s) => replaceOnce(replaceOnce(s, /\n  if \(cost < rest \+ 9 .*\n/, '\n'), /\n  give\(next, rest\)\n/, '\n') },
+    apply: (s) => replaceOnce(replaceOnce(s, /\n  if \(rest > 0 && cost < rest \+ 4 .*\n/, '\n'), /\n  give\(next, rest\)\n/, '\n') },
   { id: 'nested-own-width', group: 'nest', what: '一排包在另一排裡:拿裡面那一排現在的寬當可用寬(修前),很空也收', file: HUG_ROOM, red: ['hug-nested'],
     apply: (s) => replaceOnce(s, /hugs\(row\) === hugs\(row\.parentElement!\)/, 'false') },
   { id: 'nested-row-crushed', group: 'nest', what: '一排包在另一排裡:裡面那一排照樣先被外面的標題壓窄(修前)', file: HUG_ROOM, red: ['hug-nested'],
@@ -1362,6 +1388,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(!claims\.delete\(frame\)\)/, 'if (!claims.has(frame))') },
   { id: 'row-not-woken', group: 'hug', what: '旁邊那個要的寬變了,沒有叫醒這一個重算:晚一格才收,先畫出被切的頭像', file: HUG_ROOM, red: ['hug-beside-first-frame'],
     apply: (s) => replaceOnce(s, /if \(el !== frame\) refits\.get\(el\)/, 'if (el === null) refits.get(el)') },
+  { id: 'tags-pair-not-lent', group: 'tags', what: '還沒露標籤的欄位,空隙不借給旁邊那個(修前)', file: HUG_ROOM, red: ['tags-pair-tight'],
+    apply: (s) => replaceOnce(s, /wants\[k\]\.even \|\| widths\[k\] > wants\[k\]\.px\[0\]/, 'true') },
+  { id: 'tags-digit-total', group: 'tags', what: '「+N」一律照「+總數」的寬算(修前)', file: TAG_LIST, red: ['tags-pair-tight'],
+    apply: (s) => replaceOnce(s, /totalCount - c > 9 \? most : digit/, 'most') },
   { id: 'tags-title-no-floor', group: 'tags', what: '標題沒有下限,一路讓到 0', file: HUG_ROOM, red: ['tags-beside-title', 'tags-tight-row'],
     apply: (s) => replaceOnce(s, /TITLE_FLOOR_PX = 160/, 'TITLE_FLOOR_PX = 0') },
   { id: 'tags-beside-unwatched', group: 'tags', what: '同排多一個或少一個東西時沒有重算', file: HUG_ROOM, red: ['tags-beside-later'],

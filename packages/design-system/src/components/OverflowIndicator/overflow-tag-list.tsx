@@ -40,19 +40,13 @@ const OVERFLOW_MEASURE_ATTR = 'data-overflow-measure'
 // 寬度比較的容差 FIT_EPSILON_PX 與「收起幾個」的決定 decideCollapsedCount 住在 hooks/use-overflow-items.ts(2026-11-27 H31 抽出,
 // 公開的工具列收合 useOverflowCollapse 用同一份,M17)
 
-/** 這次決定用過的輸入(ResizeObserver 拿來比:一樣就不重算)與它們各自量的元素 */
-interface TagRowInputs {
-  container: HTMLElement; indicator: HTMLElement | null; reserve: HTMLElement | null
-  contentW: number; tagW: Map<Element, number>; indicatorW: number; reserveW: number
-}
-
-/** 一條單行 Tag 列要量的設定,與上一次決定用過的輸入(`used`;還沒決定過 = null) */
+/** 一條單行 Tag 列要量的設定,與上一次決定用過的輸入(`used`;還沒決定過 = null):量了哪些元素、各多寬(ResizeObserver 拿來比:一樣就不重算) */
 interface TagRow {
   totalCount: number
   gap: number
   getReserveEl?: (container: HTMLElement) => HTMLElement | null
   setVisibleCount: (count: number) => void
-  used: TagRowInputs | null
+  used: Map<Element | null, number> | null
 }
 
 /** 列表本身(`display: contents`)的直接子項:每顆 Tag 一格,最後一格是「+N」 */
@@ -109,7 +103,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
     maxInlineSize: container.style.getPropertyValue('--tag-max-inline-size'), minInlineSize: container.style.minInlineSize,
   }
   let contentW = 0, available = 0, reserveW = 0, reserve = 0, count = totalCount
-  const tagW = new Map<Element, number>()
+  const used = new Map<Element | null, number>()
   const prefix = [0] // prefix[c] = 前 c 顆 Tag 連同中間間距的寬
   /** 「+N」的寬,一個數字一個寬:「+總數」在 read 那一次就量好;其他數字要用到才量(probe / readProbe) */
   const plusW = new Map<number, number>()
@@ -121,16 +115,23 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
     for (let i = 0; i < totalCount; i++) {
       const el = tags[i]
       const w = el ? layoutBorderBox(el.querySelector<HTMLElement>('[data-tag-root]') ?? el).width : 0
-      if (el) tagW.set(el, w)
+      used.set(el, w)
       prefix.push(prefix[i] + (i > 0 ? gap : 0) + w)
     }
     plusW.set(totalCount, indicator ? layoutBorderBox(indicator).width : 0)
   }
-  /** 看得見 0、1、2… 顆時外框各多寬(跟同排分寬時,外框撐開那一刻量;「+N」都照「+總數」算,差不到幾 px) */
+  /** 看得見 0、1、2… 顆時外框各多寬(跟同排分寬時,外框撐開那一刻量;「+N」照位數算:兩位數照「+總數」,一位數照「+9」) */
   const tagsPx = () => {
     measureTags()
+    const most = plusWidth(totalCount)
+    let digit = most
+    if (countNode && totalCount > 9) {
+      countNode.data = '+9'
+      digit = layoutBorderBox(indicator!).width
+      countNode.data = `+${totalCount}`
+    }
     const chrome = layoutBorderBox(frame!).width - layoutContentInlineSize(container) + besideTagsWidth(container, list, gap, reserveEl) + reserve
-    return prefix.map((width, c) => chrome + width + (c < totalCount ? (c && gap) + plusWidth(totalCount) : 0))
+    return prefix.map((width, c) => chrome + width + (c < totalCount ? (c && gap) + (totalCount - c > 9 ? most : digit) : 0))
   }
 
   return {
@@ -192,7 +193,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       // 名字:Tag 的值 --tag-max-inline-size(tag.spec.md;2026-11-15 前叫 --combobox-tag-area-inline-size,稽核 P17)
       const tagCap = Math.max(0, available - reserve)
       container.style.setProperty('--tag-max-inline-size', `${tagCap}px`)
-      if (soleStays && tags[0]) tagW.set(tags[0], Math.min(prefix[1], tagCap)) // 記縮過之後的寬:觀察到的就是它,不必多量一趟
+      if (soleStays) used.set(tags[0], Math.min(prefix[1], tagCap)) // 記縮過之後的寬:觀察到的就是它,不必多量一趟
       // (2026-05-18 Round 5 曾在這裡加「最後一顆看得見的 Tag 右緣超出容器就再收一顆」的保險,防整數 / 小數混用的進位誤差。
       //  可用寬與 Tag 寬改成同一種小數單位之後,算式本身就是版面:不再需要事後量一次 —— 拿掉它也少一次強制版面。)
       // 2026-09-08:標籤列是 `flex-1 min-w-0`,容器夠窄時它會被壓到 0 寬,而「+N」在裁切容器內、會一起被裁掉 ——
@@ -201,10 +202,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       // 唯讀 / 停用時容器就是外框:多寬由 lib/hug-room.ts 分(連箭頭)
       container.style.minInlineSize = container === frame ? '' : `${allCollapsedW}px`
       // indicatorW:決定之後「+N」那一格會是多寬。有收 → 顯示的那個數字(上面判它放得下時量過);沒收 → 量尺,React 畫的是「+總數」
-      row.used = {
-        container, indicator, reserve: reserveEl,
-        contentW, tagW, indicatorW: count < totalCount ? plusWidth(totalCount - count) : allCollapsedW, reserveW,
-      }
+      row.used = used.set(container, contentW).set(reserveEl, reserveW).set(indicator, count < totalCount ? plusWidth(totalCount - count) : allCollapsedW)
       return count
     },
     /** 讀:大家都收好之後,這一列量到的寬還成不成立 */
@@ -275,12 +273,9 @@ function takePendingRows(id: string, row: TagRow, list: HTMLElement): [TagRow, H
 }
 
 /** 輸入變了才重算(見下方「一次掛載只量一次」):被收起的 Tag 不比(寬 0 是自己收的) */
-function isStale(used: TagRowInputs, target: Element, width: number): boolean {
-  if (target === used.container) return Math.abs(width - used.contentW) > FIT_EPSILON_PX
-  if (target === used.indicator) return Math.abs(width - used.indicatorW) > FIT_EPSILON_PX
-  if (target === used.reserve) return Math.abs(width - used.reserveW) > FIT_EPSILON_PX
+function isStale(used: Map<Element | null, number>, target: Element, width: number): boolean {
   if ((target as HTMLElement).hidden) return false
-  const was = used.tagW.get(target)
+  const was = used.get(target)
   return was === undefined || Math.abs(width - was) > FIT_EPSILON_PX
 }
 
@@ -304,7 +299,7 @@ function createTagRowWatcher(): (row: TagRow, list: HTMLElement) => () => void {
   })
   return (row, list) => {
     // 容器、每顆 Tag、「+N」、欄位內搜尋框的量尺(打字變寬 / 刪字變窄都重算)。欄位外面的東西由 `watchBeside` 看
-    const targets = [list.parentElement, ...Array.from(list.children), row.used?.reserve].filter((el) => el != null)
+    const targets = [...(row.used?.keys() ?? [])].filter((el) => el != null)
     for (const el of targets) {
       const rows = watchedBy.get(el) ?? new Map<TagRow, HTMLElement>()
       watchedBy.set(el, rows.set(row, list))

@@ -49,7 +49,7 @@ export const canShare = (frame: HTMLElement, count = 2): boolean => {
 /** 旁邊那個東西最少留多寬。`titleFloor` = 標題沒寫下限時留多寬 */
 const besideFloorPx = (el: HTMLElement, titleFloor = TITLE_FLOOR_PX): number => {
   const cs = getComputedStyle(el)
-  // 短標題留它自己的寬。讓它少 1px 以內:看不出來,差這一點就多收一個不值得(0.1.0-beta.167 也是這樣分)。`min(100%, 50px)` = 別種依內容寬的欄位,箭頭要在框裡(fieldWidthStyle)
+  // 短標題留它自己的寬。讓它少 1px 以內:看不出來,差這一點就多收一個不值得(0.1.0-beta.167 也是這樣分)。`min(100% - 8px, 50px)` = 別種依內容寬的欄位,箭頭要在框裡(fieldWidthStyle)
   return cs.flexShrink === '0' ? layoutBorderBox(el).width : parseFloat(cs.minWidth) || Math.max(parseFloat(cs.minWidth.split(',')[1]) || 0, Math.min(titleFloor, el.scrollWidth - 1))
 }
 
@@ -72,15 +72,17 @@ export function splitHugRoom(left: number, most: number, wants: HugWant[]): numb
   const even = wants.some((want) => want.even)
   let rest = left - least
   const give = (i: number, width: number) => { widths[i] += width; rest -= width }
+  /** 還一個標籤都沒露的,右邊少留的空隙先借給差一點的那個(BL-1374) */
+  const lend = (k: number) => (wants[k].even || widths[k] > wants[k].px[0] ? 0 : wants[k].spare)
   /** 下一步給誰:[比大小用的寬, 第幾個欄位, 還差多少] */
   const nextStep = (limit: number) => wants.flatMap(({ px }, i) => px.map((width) => [even ? width - px[0] : width - widths[i], i, width - widths[i]]))
-    .filter(([, , cost]) => cost > 0 && cost <= limit).sort((a, b) => a[0] - b[0])[0]
+    .filter(([, i, cost]) => cost > 0 && cost <= wants.reduce((sum, _, k) => sum + (k === i ? 0 : lend(k)), limit)).sort((a, b) => a[0] - b[0])[0]
   for (let step; (step = nextStep(rest)); ) give(step[1], step[2])
-  // 都放不下一步了。標籤每一步的寬照最寬的「+N」估,多估不到 9px:只差這一點就先給它,實際放得下;不然先補回少留的空隙,再剩的給差最少的那一個。
+  // 都放不下一步了。標籤每一步的寬照同位數最寬的「+N」估,多估不到 4px:只差這一點就先給它,實際放得下;不然先補回少留的空隙(借過的照借的扣),再剩的給差最少的那一個。
   // 不在上面的迴圈裡就放寬:估錯時會把旁邊欄位本來放得下的那幾步也吃掉
   const [, next, cost] = nextStep(Infinity) ?? [0, 0, Infinity]
-  if (cost < rest + 9 && !wants[next].even) give(next, rest)
-  wants.forEach(({ spare }, i) => give(i, Math.min(rest, spare)))
+  if (rest > 0 && cost < rest + 4 && !wants[next].even) give(next, rest)
+  wants.forEach(({ spare }, i) => give(i, Math.max(-lend(i), Math.min(rest, spare))))
   give(next, rest)
   return widths
 }
