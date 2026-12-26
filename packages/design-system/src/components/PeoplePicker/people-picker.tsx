@@ -16,8 +16,8 @@ import { PersonDisplay, MultiPersonDisplay, PersonAvatarTag, buildPersonProfileC
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
+  holdSoleField,
   watchStackRoom,
-  type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
 import type { WithFieldVariantInternal } from '@/design-system/components/Field/field-types'
@@ -278,10 +278,12 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const stackContainerRef = React.useRef<HTMLDivElement | null>(null)
   const [stackVisibleCount, setStackVisibleCount] = React.useState<number | undefined>(undefined)
   React.useLayoutEffect(() => {
-    if (resolvedMode !== 'edit' || !isMulti || multiDisplay !== 'stack' || selectedKeys.length <= 1) {
-      setStackVisibleCount(undefined); return
-    }
     const root = stackContainerRef.current
+    if (resolvedMode !== 'edit' || !isMulti || multiDisplay !== 'stack' || selectedKeys.length <= 1) {
+      setStackVisibleCount(undefined)
+      // 0 或 1 個人(哪種模式都一樣):不收頭像,寬照樣跟同排的一起分
+      return root && width === 'hug' && isMulti && multiDisplay === 'stack' && selectedKeys.length <= 1 ? holdSoleField(root, findInlineSearchMirror(root)) : undefined
+    }
     if (!root) return
     // 2026-05-15 ROOT CAUSE FIX(user 指出之前說的問題都還是存在):
     // stackContainerRef 透過 mergedStackRef 接 Combobox forwarded ref → root **就是** [role=combobox]
@@ -295,7 +297,6 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     // 掛載可能還沒渲染出來),下次回呼再查。
     let cachedTrigger: HTMLElement | null = null
     let cachedTagArea: HTMLElement | null = null
-    const chrome: StackChromeCache = { chromePx: null }
     const calc = () => {
       // root 恆是 role="combobox"(Combobox 只有一條路);找不到時退回 root 自己,免得量到寬 0、全部收進「+N」
       const trigger = cachedTrigger?.isConnected
@@ -310,7 +311,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // 這一格的內容寬扣掉它自己的 padding(單行 Tag 列帶焦點框留位內距,combobox.tsx `tagRowFocusRoomClass`)。
       // 欄位內搜尋框(`searchIn='trigger'`)的位先扣掉:頭像不擠到搜尋框身上,打的字看得見(與 Combobox 的 DOM 量測同一支量尺,
       // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變
-      const slotW = tagArea ? measureStackAvailablePx(tagArea, chrome, selectedKeys.length, AVATAR_STACK_AVATAR_PX[size]) : (trigger?.clientWidth ?? 0)
+      const slotW = tagArea ? measureStackAvailablePx(tagArea, selectedKeys.length, AVATAR_STACK_AVATAR_PX[size]) : (trigger?.clientWidth ?? 0)
       if (slotW <= 0) return
       // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小
       const mirror = findInlineSearchMirror(tagArea)
@@ -325,7 +326,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     calc()
     // 外框、頭像那一格、同排的東西都看(`watchStackRoom`);欄位內搜尋框的量尺打字變寬也重算(外框尺寸不變,只觀察外框收不到)
     return watchStackRoom(cachedTagArea ?? root, calc, root, findInlineSearchMirror(root))
-  }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn])
+  }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn, width])
   // Merge ref:forward to parent + capture for ResizeObserver
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)
 
@@ -364,7 +365,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       <div
         // 2026-07-17 Dim 9 修:D-path view root 補 ref / aria-label / {...rest} 轉發(原只套 className,
         // 遺失 root props;對齊 readonly/disabled 分支與 spec root props 契約)。
-        ref={ref}
+        ref={mergedStackRef}
         className={cn(fieldWrapperStyles({ mode: 'view', variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
         data-field-mode="view"
         aria-label={ariaLabel}
@@ -391,7 +392,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     const groupAria = ariaLabel || labelledBy ? { 'aria-describedby': fieldCtx?.descriptionId, 'aria-invalid': fieldCtx?.invalid || undefined, 'aria-errormessage': fieldCtx?.invalid ? fieldCtx.errorId : undefined } : undefined
     return (
       <div
-        ref={ref}
+        ref={mergedStackRef}
         id={controlId}
         className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
         data-field-mode={resolvedMode}

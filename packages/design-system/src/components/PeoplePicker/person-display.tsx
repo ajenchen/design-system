@@ -17,7 +17,6 @@ import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
   watchStackRoom,
-  type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
 
@@ -284,11 +283,7 @@ function MultiPersonDisplay({
     // **就是內容決定的**,所以裡面那層 `flex-1 min-w-0` 也跟著內容縮:少畫一顆 →
     // 父層變窄 → 再少畫一顆,棘輪只是往上搬了一層,沒有被拆掉。
     //
-    // 拆法是找一個**不隨內容變**的量。欄位的「外框開銷」(左右 padding、邊框、同排的
-    // chevron / 清除鈕 / gap)跟畫幾顆頭像無關,所以:
-    //     可用寬 = 容器內容寬 − 外框開銷
-    //     外框開銷 = wrapper 現在的寬 − 這個 slot 現在的寬
-    // 兩個減數都在同一幀量,內容多寡同時影響兩者、相減後抵消 → 迴圈斷掉。
+    // 拆法是只看**不隨內容變**的量:外層給的寬,扣掉欄位裡頭像以外的東西(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。
     //
     // 只有依內容寬走這條;填滿寬、固定寬與沒有 field wrapper 的用法(people-picker.tsx#PeoplePicker 顯示態根節點那個
     // `flex w-full min-w-0`)直接量父層 —— 那時父層的寬由外層決定,而容器裡的內距與同排的東西已經扣好。
@@ -299,14 +294,11 @@ function MultiPersonDisplay({
     // 「一次欄寬變動 × 視窗內幾十格 × 每格三次強制版面」。CPU 剖析(dpr2 + CPU×6)量到
     // 這支回呼 self time 102.7ms,而 main 前 15 名裡根本沒有它。
     //
-    // 外框開銷(field 的 padding / border / 其他 slot)**不隨欄寬改變**,量一次就夠;
-    // 同排的東西後來才出現或不見時,`measureStackAvailablePx` 只加減它們的差額。
     // 寬度沒變就直接返回,連 getAvatarStackVisibleCount 與 setState 都不必跑。
-    const chrome: StackChromeCache = { chromePx: null }
     let lastAvailable = -1
     const calc = () => {
       // 版面還沒好(story 切換過渡、display:none、圖未載入)→ 0:不量外框開銷、不快取垃圾值,下次回呼再量
-      const availablePx = measureStackAvailablePx(box, chrome, value.length, AVATAR_STACK_AVATAR_PX[size])
+      const availablePx = measureStackAvailablePx(box, value.length, AVATAR_STACK_AVATAR_PX[size])
       // (用 0 去算會鎖進收縮態且不再復原。)
       if (availablePx <= 0) { lastAvailable = -1; return }
       // 寬度沒變就不必再跑分配計算與 setState(觀察對象是儲存格父層,一次欄寬變動會同時

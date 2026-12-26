@@ -359,6 +359,8 @@ const LATE: Record<string, (on: boolean) => any> = {
   'fill loading': (on) => ({ loading: on }), 'fixed loading': (on) => ({ loading: on, width: '100%' }), 'hug loading': (on) => ({ loading: on, width: 'hug' }),
   'fill disabled': (on) => ({ mode: on ? 'disabled' : 'readonly' }), 'hug disabled': (on) => ({ mode: on ? 'disabled' : 'readonly', width: 'hug' }),
 }
+// 旁邊那個欄位只有 0 或 1 個人;先給 3 個人再變少,或一開始就這麼少
+w.__few = (c: any, n: number, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="few">{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{c.title ? cutBox(0) : null}<PeoplePicker multiple width="hug" mode={c.mode} showDisplayEndIcon people={TEAM} value={TEAM.slice(0, n)} onChange={() => {}} aria-label="審核人" />{c.pair ? hug(3, c.mode) : null}</>)}</div></TooltipProvider>)) }
 w.__late = (kind: string, width: number, on: boolean, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="late">{box({ width }, stack(LATE[kind](on)))}</div></TooltipProvider>)) }
 // 標籤欄位(Combobox)依內容寬,跟標題、按鈕同一排;fresh = 整個重新掛上,不然就在原本那個上面改
 const TAGS = TEAM.map((p) => ({ value: p.id, label: p.name }))
@@ -823,6 +825,30 @@ const SOURCE_ROWS = [
     return [small.whole > none.whole && none.whole > large.whole && small.title >= 64 && none.title >= TITLE_FLOOR && large.title >= 240 && narrow.title < TITLE_FLOOR && kept.title >= 120 && Object.values(seen).every((c) => c.out === 0),
       Object.entries(seen).map(([k, c]) => `${k}:標題 ${c.title}px、${c.whole} 顆、凸出 ${c.out}px`).join(';')]
   } },
+  { id: 'hug-few', group: 'hug', show: 'hug-167', what: '欄位只有 0 或 1 個人(自己跟標題排,或旁邊還有另一個多人欄位):箭頭在框內、欄位不凸出整排,從 3 人變少跟一開始就這麼少相同(BL-1329)', run: async ({ page }) => {
+    const { bad, cells } = await page.evaluate(async () => {
+      const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((next) => requestAnimationFrame(next)) }, bad = []
+      let cells = 0
+      const look = () => {
+        const box = document.querySelector('[data-t="box"]'), right = box.getBoundingClientRect().right
+        return [...box.children].map((e) => {
+          const r = e.getBoundingClientRect(), icons = e.matches('[data-field-mode]') ? [...e.querySelectorAll('svg')].filter((x) => x.getClientRects().length > 0 && getComputedStyle(x).visibility === 'visible').map((x) => x.getBoundingClientRect().right - r.right) : []
+          return { w: Math.round(r.width), out: Math.round(Math.max(0, r.right - right, ...icons)) }
+        })
+      }
+      for (const mode of ['edit', 'readonly', 'disabled']) for (const n of [0, 1]) for (const c of [{ title: true, width: 160 }, { title: true, width: 260 }, { title: true, pair: true, width: 200 }, { pair: true, width: 200 }, { pair: true, width: 260 }]) {
+        const at = `${mode} ${n} 人${c.title ? ' 有標題' : ''}${c.pair ? ' 兩個並排' : ''} ${c.width}px`
+        cells++
+        window.__few({ ...c, mode }, n, true); await settle(); const fresh = look()
+        window.__few({ ...c, mode }, 3, true); await settle(); window.__few({ ...c, mode }, n, false); await settle(); const later = look()
+        if (fresh.some((e) => e.out > 0)) bad.push(`${at} 凸出 ${fresh.map((e) => e.out).join('/')}px`)
+        if (JSON.stringify(fresh) !== JSON.stringify(later)) bad.push(`${at} 從 3 人變少是 ${later.map((e) => e.w).join('/')}px,一開始就這麼少是 ${fresh.map((e) => e.w).join('/')}px`)
+      }
+      window.__show('hug-167')
+      return { bad, cells }
+    })
+    return [bad.length === 0, bad.length ? `${bad.length} 筆:${bad.slice(0, 6).join(';')}` : `${cells} 格都對`]
+  } },
   { id: 'hug-last-whole', group: 'hug', show: 'hug-167', what: '同上,擠的時候用掉箭頭前的空隙:最後那顆圓(頭像或「+N」)沒有被欄位裡那一格裁掉一邊', run: async ({ page }) => {
     const seen = await page.evaluate(async (cells) => {
       const out = []
@@ -911,7 +937,7 @@ const PICKER = 'components/PeoplePicker/people-picker.tsx'
 const OVERFLOW = 'components/PeoplePicker/avatar-stack-overflow.ts'
 const TAG_LIST = 'components/OverflowIndicator/overflow-tag-list.tsx'
 const HUG_ROOM = 'lib/hug-room.ts'
-const byContainerWidth = (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - cache/, 'container.clientWidth - cache')
+const byContainerWidth = (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - chromePx/, 'container.clientWidth - chromePx')
 const SOURCE_MUTANTS = [
   { id: 'next-avatar-not-cut', group: 'gap', what: '右邊那顆頭像不讓(2026-12-26 前:× 貼著右邊那顆)', file: 'components/Avatar/avatar.tsx', red: ['gap-avatars', 'gap-focus'],
     apply: (s) => replaceOnce(s, /isStackItem && AVATAR_STACK_PREV_DISMISS_CLASS,/, '') },
@@ -960,22 +986,24 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /observer\.observe\(frame\.parentElement, .*\)/, '') },
   { id: 'late-slot-unwatched', group: 'late', what: '只看整個欄位的寬、不看頭像那一格(修前)', file: 'components/PeoplePicker/people-picker.tsx', red: ['late-fill', 'late-hug'],
     apply: (s) => replaceOnce(s, /watchStackRoom\(cachedTagArea \?\? root,/, 'watchStackRoom(root,') },
-  { id: 'late-chrome-once', group: 'late', what: '依內容寬的外框開銷量一次就不管後來多了什麼(修前)', file: OVERFLOW, red: ['late-hug'],
-    apply: (s) => replaceOnce(s, / - \(beside - \(cache\.besidePx \?\? beside\)\)/, '') },
-  { id: 'count-ignores-room', group: 'hug', what: '畫幾顆只看整排、不看欄位分到多寬(修前):頭像被切', file: OVERFLOW, red: ['hug-not-worse-than-167', 'hug-later'],
-    apply: (s) => replaceOnce(s, /return circlesPx\(avatarPx, circles\)/, 'return roomy') },
+  { id: 'late-chrome-once', group: 'late', what: '依內容寬時不算欄位裡同排的東西(後來多了轉圈也不讓)', file: OVERFLOW, red: ['late-hug'],
+    apply: (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - chromePx\(wrapper, slot\)\)/, 'layoutContentInlineSize(container) - chromePx(wrapper, slot) + besideSlotPx(wrapper, slot))') },
+  { id: 'count-ignores-room', group: 'hug', what: '畫幾顆只看整排、不看欄位分到多寬(修前):頭像被切', file: OVERFLOW, red: ['hug-not-worse-than-167', 'hug-title-floor'],
+    apply: (s) => replaceOnce(s, /return circlesPx\(avatarPx, circles\)/, 'return layoutContentInlineSize(container) - chrome') },
   { id: 'room-over-arrow', group: 'hug', what: '可以多畫 24px,壓在箭頭上', file: OVERFLOW, red: ['hug-not-worse-than-167'],
     apply: (s) => replaceOnce(s, /beside \? 8 : 11/, '24') },
   { id: 'slot-still-clips', group: 'hug', what: '編輯態那一格照舊裁切:最後那顆圓少一邊', file: OVERFLOW, red: ['hug-last-whole'],
     apply: (s) => replaceOnce(s, /slot\.style\.overflow = 'visible'/, '') },
   { id: 'title-no-floor', group: 'hug', what: '標題沒有下限,一路讓給頭像', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-title-floor'],
     apply: (s) => replaceOnce(s, /TITLE_FLOOR_PX = 160/, 'TITLE_FLOOR_PX = 0') },
-  { id: 'title-never-past-floor', group: 'hug', what: '標題停在 160,箭頭被推出外框', file: HUG_ROOM, red: ['hug-title-floor'],
+  { id: 'title-never-past-floor', group: 'hug', what: '標題停在 160,箭頭被推出外框', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-title-floor', 'hug-few'],
     apply: (s) => replaceOnce(s, /if \(least > left\) return .*\n/, 'if (least > left) return wants.map(() => left / wants.length)\n') },
   { id: 'fold-one-short', group: 'hug', what: '該收的少收一顆', file: OVERFLOW, red: ['hug-not-worse-than-167'],
     apply: (s) => replaceOnce(s, /return Math\.max\(0, slots - 1\)/, 'return slots') },
-  { id: 'beside-deducted', group: 'hug', what: '依內容寬時扣掉旁邊的東西現在的寬(少畫一顆、標題就長進來,下一次扣更多,收到只剩「+N」;兩個並排時一直在跳)', file: OVERFLOW, red: ['hug-not-worse-than-167', 'hug-pair-still'],
-    apply: (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - cache/, 'layoutContentInlineSize(container) - Array.from(container.children).reduce((taken, el) => (el === wrapper ? taken : taken + layoutBorderBox(el).width + (parseFloat(getComputedStyle(container).columnGap) || 0)), 0) - cache') },
+  { id: 'beside-current-width', group: 'hug', what: '旁邊的下限拿它現在的寬(跟著上一次分到多寬變)', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-later', 'hug-title-floor'],
+    apply: (s) => replaceOnce(s, /return cs\.flexShrink === '0' \|\| written \? hard : .*/, 'return layoutBorderBox(el).width') },
+  { id: 'few-not-split', group: 'hug', what: '0 或 1 個人的欄位不跟同排的一起分寬(修前)', file: PICKER, red: ['hug-few'],
+    apply: (s) => replaceOnce(s, /holdSoleField\(root, findInlineSearchMirror\(root\)\)/, 'undefined') },
 ]
 const runSource = (selftestMode) => runSourceRows({ name: 'people-picker', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: selftestMode })
 
