@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @font-independent: Range 只取起訖兩端字的左緣,定出盒子左側取像素的位置與字離欄左的距離;字靠左排,左緣不隨字寬變。長日期截斷那一格的字是日期時間(數字與標點),不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
+// @font-independent: Range 只取起訖兩端字的左緣,定出盒子左側取像素的位置與字離欄左的距離;字靠左排,左緣不隨字寬變。長日期截斷那一格的字是日期時間(數字與標點),不依賴中文字寬;依內容寬(U)那幾格自己掛固定的英數字型(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2」
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「面板關著、鍵盤 Tab 到一端:那一顆畫自己的焦點框 `focus-visible:not-data-pointer-focus:focus-ring-inset`」
@@ -58,6 +58,7 @@ import {
   makeDriver,
   mountHarness,
   mutantFor,
+  wideTestFont,
   replaceOnce,
   resolveSourceRoot,
 } from '../../lib/ds-source-harness.mjs'
@@ -415,6 +416,18 @@ const WIDTH_SPOTS = (id) => {
   }) }
 }
 
+/** 掛固定的英數字型(名字用 DS 字型清單的第一個),數字 1 只有一半寬;回傳拿掉的函式。兩個日期沒有差到 2px 以上 = 沒套上 */
+async function fixLatin(page) {
+  const [early, late] = await page.evaluate(async (data) => {
+    const faces = [['U+31', '50%'], ['U+20-30,U+32-7E', '109%']].map(([unicodeRange, sizeAdjust]) => new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', unicodeRange, sizeAdjust }))
+    for (const face of faces) document.fonts.add(await face.load())
+    window.__latinOff = () => faces.forEach((face) => document.fonts.delete(face))
+    return ['2026/04/15', '2026/04/20'].map((text) => { const el = document.createElement('span'); el.className = 'text-body'; el.style.cssText = 'position:absolute;white-space:nowrap'; el.textContent = text; document.body.append(el); const { width } = el.getBoundingClientRect(); el.remove(); return width })
+  }, wideTestFont())
+  if (late - early < 2) throw new InstrumentError(`固定的英數字型沒有套上:兩個日期 ${early} / ${late},應差 2px 以上`)
+  return () => page.evaluate(() => window.__latinOff())
+}
+
 const fmt = (n) => Number(n.toFixed(2))
 const fmtRgb = (rgb) => (Array.isArray(rgb[0]) ? rgb : [rgb]).map((c) => `rgb(${c.join(',')})`).join(' / ')
 const sameColor = (x, y, tol) => [0, 1, 2].every((k) => Math.abs(x[k] - y[k]) <= tol)
@@ -655,14 +668,19 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
           detail: `編輯兩段 ${fmt(edit.start.width)} / ${fmt(edit.end.width)}、停用兩段 ${fmt(off.start.width)} / ${fmt(off.end.width)}(應相同);編輯與停用位置差 ${Object.entries(moved).map(([k, v]) => `${k} ${fmt(v)}`).join('、')}(應 0)` })
       }
 
-      // 依內容寬:放得下就兩段都完整,放不下兩段一起縮
-      if (!only || only.hug) for (const c of HUG_CASES) {
+      // 依內容寬:放得下就兩段都完整,放不下兩段一起縮。
+      // 兩段要不同寬才看得出「照比較寬的那一段算」,但很多字型的數字一樣寬(DS 不帶字型,CI 的預設字型就是),兩個日期會剛好同寬。
+      // 這一段自己掛固定的字型檔、把 1 縮窄:2026/04/15 比 2026/04/20 窄,每台機器都一樣
+      const latinOff = !only || only.hug ? await fixLatin(page) : null
+      await d.settle()
+      if (latinOff) for (const c of HUG_CASES) {
         const m = await page.evaluate(HUG_SPOTS, c.id)
         if (m.missing) throw new InstrumentError(m.missing)
         const narrow = c.outer === 200, even = nearPx(m.start.room, m.end.room), inside = m.over <= GEOM_TOLERANCE_PX
         checks.push({ id: tag(`U-${c.id}`), kind: 'hug', narrow, pass: even && inside && (narrow || (!m.start.cut && !m.end.cut)),
           detail: `兩段可用 ${fmt(m.start.room)} / ${fmt(m.end.room)}(應相同)、${m.start.cut || m.end.cut ? '有截' : '都沒截'}(${narrow ? '外層 200,可以截' : '應都沒截'})、${inside ? '沒有' : '有'}東西超出外框` })
       }
+      await latinOff?.()
 
       // 高對比模式(forced-colors):開著那一端鋪 Highlight;鍵盤那一顆照畫焦點框
       if (!only || only.forced) {
