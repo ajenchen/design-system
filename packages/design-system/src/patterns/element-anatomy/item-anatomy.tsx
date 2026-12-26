@@ -1,6 +1,5 @@
 // code-quality-allow: file-size — foundational SSOT for Family 1+2 row primitives + all item-anatomy helpers(ItemContent / ItemIcon / ItemPrefix / ItemSuffix / ItemInlineAction 等),拆檔會讓 primitive 跨檔 import 滿天飛
 import * as React from "react"
-import { flushSync } from "react-dom"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import type { LucideIcon } from "lucide-react"
 import { cva } from "class-variance-authority"
@@ -16,6 +15,7 @@ import { blockActivation, stripActivationHandlers } from "@/design-system/lib/fo
 import { useTruncated } from "@/design-system/hooks/use-truncated"
 import { named } from "@/design-system/lib/named-component"
 import { watchChildSizes } from "@/design-system/lib/watch-child-sizes"
+import { whenLaidOut } from "@/design-system/lib/when-laid-out"
 import { fieldRowPaddingY } from "@/design-system/components/Field/field-wrapper"
 import { ICON_SIZE, type RowSize } from "@/design-system/tokens/uiSize/icon-size"
 
@@ -296,8 +296,7 @@ export function useRowEndTall(ref: React.RefObject<HTMLElement | null>, enabled:
     }
     const measure = () => setTall(rowEndTallestChildPx(el) > ROW_END_TALL_THRESHOLD_PX)
     measure()
-    // 整塊藏著(例:切到別的分頁)時量到 0;尺寸通知在繪製前送達,當場重畫,再出現的那一格就對
-    return watchChildSizes(el, () => flushSync(measure), null)
+    return watchChildSizes(el, whenLaidOut(el, measure), null)
   }, [ref, enabled])
   return tall
 }
