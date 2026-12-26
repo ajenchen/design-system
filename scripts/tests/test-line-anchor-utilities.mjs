@@ -32,6 +32,7 @@
  *        (b) 把 line-bleed 改成少除 2 的式子,兩組都必須讓對應那一格紅,沒紅 = 量具沒在比 → exit 1。
  *   綠: 全部相符時綠;純運算(固定輸入的 esbuild + Tailwind 編譯),無網路、無時鐘、無亂數、無瀏覽器,重複跑結果恆等。
  *
+ * @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**自訂 utility 必在 `lib/utils.ts` 註冊 group**(單純的顏色不用,預設就當顏色)」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`bg-scroller-*` 把同一個顏色畫成底圖、`background-color` 留透明,瀏覽器就改看 `color-scheme`」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`bg-scroller-surface` 只有深色這樣畫:淺色的 `--surface` 不透明,瀏覽器判得對,照舊是一般底色」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`Textarea` 的 `style` 兩種寫法都可以」
