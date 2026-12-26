@@ -271,8 +271,8 @@ const MUTANTS = [
   },
   {
     id: 'pagination-frame-has-box',
-    what: '分頁列不在時外面那一層有自己的盒子:外層排的是它,空著的表不再被格線拉滿',
-    expectRed: ['W-paged-spacing'],
+    what: '分頁列不在時外面那一層有自己的盒子:外層排的是它,空著的表不再被格線拉滿;它的框隔開裡外的外距,24 變 49',
+    expectRed: ['W-paged-own-margin', 'W-paged-spacing'],
     file: 'components/DataTable/data-table.tsx',
     apply: (src) => replaceOnce(src, /style: \{ background: 'none', [^\n]*name\.startsWith\('--'\)\)\) \}/, "style: { display: 'block' }"),
   },
