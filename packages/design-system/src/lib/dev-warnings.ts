@@ -8,7 +8,7 @@
  * `components/DataTable/data-table.spec.md`「四、行高模式」。這裡只放程式。
  *
  * 開發檢查只在非正式建置跑(協調者 2026-12-11 採乙案):呼叫端一律包在 `process.env.NODE_ENV !== 'production'` 底下
- *(effect 用 `if (process.env.NODE_ENV === 'production') return` 開頭),消費端打包器在正式建置把整段連同這支出口、登記表與字句一起刪掉。
+ *(開頭 `if (process.env.NODE_ENV === 'production') return` 也刪得掉這支出口與字句,但 esbuild 會留下 return 之後呼叫到的其他函式;只給提醒用的函式要跟著刪就整段包起來),消費端打包器在正式建置把整段連同登記表一起刪掉。
  * 消費端要收提醒就另建一份開發模式建置(`NODE_ENV=development vite build`,範本 `npm run audit:a11y` 這樣做)。
  *
  * 兩支:

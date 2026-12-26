@@ -2501,8 +2501,8 @@ function DataTableInner<TData extends RowData>(
   const cellLayout = React.useMemo<DataTableCellLayout>(() => ({ size, tableAlign: middleAligned ? 'middle' : 'top' }), [size, middleAligned])
   const warnMiddleBlocked = verticalAlignResolved.warn
   React.useEffect(() => {
-    if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked) return
-    dsDevWarn('datatable/middle-on-editable', middleAlignWarning(), { subject: dsDevSubjectOf(tableRef.current) })
+    if (process.env.NODE_ENV !== 'production' && warnMiddleBlocked)
+      dsDevWarn('datatable/middle-on-editable', middleAlignWarning(), { subject: dsDevSubjectOf(tableRef.current) })
   }, [warnMiddleBlocked])
   // 放進 Field 當控件 = 整塊控件、寬 = 控件列寬(BL-123;data-table.spec.md「放進 Field」):Field 的控件列是 flex(field.tsx「Control area」),
   // flex 子項的寬是內容寬 → 修前表格縮成欄寬總和、不跟上面的欄位同寬,要產品自己寫 w-full。表格在 Field 裡就撐滿最外層,
@@ -4910,29 +4910,30 @@ function DataTableInner<TData extends RowData>(
   const extraContentWarnedRef = React.useRef<Set<'wrap' | 'undeclared'>>(new Set())
   React.useEffect(() => {
     // @row-mode-global-allow: 2026-12-11 只當前置過濾 —— resolveRowVerticalAlign 只會把列從置中改成靠上,整張表不置中 ⇒ 沒有任何置中列、不用量;逐列對齊由 data-row-align(= rowMiddle)讀(data-table.spec.md「四、行高模式」垂直對齊開發時提醒)
-    if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current.size === 2 || !middleAligned || !(hasCustomCells || middleBlockedBy === 'wrap')) return
-    const frame = requestAnimationFrame(() => {
-      const root = tableRef.current
-      const read = root ? readMiddleRowCells(root, layoutBoxHeight) : null
-      if (!read) return
-      const wrapColIds = new Set(table.getAllLeafColumns().filter((c) => (c.columnDef.meta as { wrap?: boolean } | undefined)?.wrap === true).map((c) => c.id))
-      const split = splitExtraContentHits(undeclaredExtraContentRows(read.rows, read.firstLine), wrapColIds)
-      const subject = dsDevSubjectOf(root)
-      const named = (hits: readonly { rowIndex: number; colIds: string[] }[]) =>
-        hits.flatMap((h) => { const row = rows[h.rowIndex]; return row ? [{ rowId: row.id, colIds: h.colIds }] : [] })
-      const warned = extraContentWarnedRef.current
-      const wrapRows = named(split.wrap)
-      if (wrapRows.length > 0 && !warned.has('wrap')) {
-        warned.add('wrap')
-        dsDevWarn('datatable/middle-row-height-varies', rowHeightVariesWarning(wrapRows), { subject })
-      }
-      const undeclaredRows = named(split.undeclared)
-      if (undeclaredRows.length > 0 && !warned.has('undeclared')) {
-        warned.add('undeclared')
-        dsDevWarn('datatable/undeclared-extra-content', undeclaredExtraContentWarning(undeclaredRows), { subject })
-      }
-    })
-    return () => cancelAnimationFrame(frame)
+    if (process.env.NODE_ENV !== 'production' && extraContentWarnedRef.current.size !== 2 && middleAligned && (hasCustomCells || middleBlockedBy === 'wrap')) {
+      const frame = requestAnimationFrame(() => {
+        const root = tableRef.current
+        const read = root ? readMiddleRowCells(root, layoutBoxHeight) : null
+        if (!read) return
+        const wrapColIds = new Set(table.getAllLeafColumns().filter((c) => (c.columnDef.meta as { wrap?: boolean } | undefined)?.wrap === true).map((c) => c.id))
+        const split = splitExtraContentHits(undeclaredExtraContentRows(read.rows, read.firstLine), wrapColIds)
+        const subject = dsDevSubjectOf(root)
+        const named = (hits: readonly { rowIndex: number; colIds: string[] }[]) =>
+          hits.flatMap((h) => { const row = rows[h.rowIndex]; return row ? [{ rowId: row.id, colIds: h.colIds }] : [] })
+        const warned = extraContentWarnedRef.current
+        const wrapRows = named(split.wrap)
+        if (wrapRows.length > 0 && !warned.has('wrap')) {
+          warned.add('wrap')
+          dsDevWarn('datatable/middle-row-height-varies', rowHeightVariesWarning(wrapRows), { subject })
+        }
+        const undeclaredRows = named(split.undeclared)
+        if (undeclaredRows.length > 0 && !warned.has('undeclared')) {
+          warned.add('undeclared')
+          dsDevWarn('datatable/undeclared-extra-content', undeclaredExtraContentWarning(undeclaredRows), { subject })
+        }
+      })
+      return () => cancelAnimationFrame(frame)
+    }
     // @row-mode-global-allow: 2026-12-11 同上一個前置過濾(整張表改成置中時要重量一次;data-table.spec.md「四、行高模式」垂直對齊開發時提醒)
   }, [middleAligned, hasCustomCells, middleBlockedBy, table, rows, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, resolvedWidthsKey])
   React.useEffect(() => {
