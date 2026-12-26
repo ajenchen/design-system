@@ -74,24 +74,30 @@ export const weekStartsOnOf = (col: FilterColumn | undefined): WeekStartsOn | un
 // ── 三格的寬(data-table.spec.md「四、UI canonical」)──────────────────────
 
 /**
- * 值先拿夠,不夠時欄位先讓。每一列都用同一條算式、不看選了什麼條件 → 上下對齊,換條件也不跳。要改寬只改這四個數:
- *   條件 = 四個中文字 56 + 左右內距、箭頭與框 50 + 留 10
- *   值   = 日期「介於」兩端各 82(2020–2030 最寬的一天)+ 箭頭、月曆圖示、內距與框 98 + 留 2
- *   欄位 = 剩下的,最寬 160、最窄 = 四個中文字 56 + 50;到最窄還不夠才輪到值縮
- * 面板 640 → 106 / 116 / 264;巢狀 760 → 122 / 116 / 264;最窄 560 與手機寬 → 106 / 116 / 184。
+ * 值先拿夠,不夠時欄位先讓、條件再讓。每一列都用同一條算式、不看選了什麼條件 → 上下對齊,換條件也不跳。要改寬只改這五個數:
+ *   值   = 日期「介於」兩端各 82(2020–2030 最寬的一天)+ 箭頭、月曆圖示、內距與框 98
+ *   條件 = 多選的預設條件「含其中之一」70 + 左右內距、箭頭與框 50;最窄 = 英文「is none of」66 + 50(中文四個字 56 也放得下)
+ *   欄位 = 剩下的,最寬 160;最窄 = 四個中文字 56 + 50
+ * 中文:面板 640 → 120 / 120 / 262(寬鬆密度 116 / 120 / 262),巢狀 760 → 152 / 120 / 262,最窄 560 與手機寬 → 106 / 116 / 200。
+ * 英文「And」比「且」寬 13:640 → 107 / 120 / 262(寬鬆密度 106 / 117 / 262)。
  * 寫成 rem:使用者把瀏覽器字級調大時跟著變寬。
  */
 const FIELD_MAX = '10rem' // 160
 const FIELD_MIN = '6.625rem' // 106
-const OPERATOR_WIDTH = '7.25rem' // 116
-const VALUE_FIT = '16.5rem' // 264
+const OPERATOR_MAX = '7.5rem' // 120
+const OPERATOR_MIN = '7.25rem' // 116
+const VALUE_FIT = '16.375rem' // 262
 // 相鄰兩格共用一道框線(FieldControlGroup 往左疊 1px):三格的寬加起來比整排多 2px,第二格的軌道比畫出來的窄 1px
-const FIELD_TRACK = `clamp(${FIELD_MIN}, 100% - ${OPERATOR_WIDTH} - ${VALUE_FIT} + 2px, ${FIELD_MAX})`
-const ROW_TRACKS = `${FIELD_TRACK} calc(${OPERATOR_WIDTH} - 1px) minmax(0, 1fr)`
+const FIELD_TRACK = `clamp(${FIELD_MIN}, 100% - ${OPERATOR_MAX} - ${VALUE_FIT} + 2px, ${FIELD_MAX})`
+const OPERATOR_TRACK = `calc(clamp(${OPERATOR_MIN}, 100% - ${FIELD_MIN} - ${VALUE_FIT} + 2px, ${OPERATOR_MAX}) - 1px)`
+const ROW_TRACKS = `${FIELD_TRACK} ${OPERATOR_TRACK} minmax(0, 1fr)`
 /** 沒有值的條件(「已設定」等):條件補滿,欄位照樣跟別列對齊 */
 const ROW_TRACKS_NO_VALUE = `${FIELD_TRACK} minmax(0, 1fr)`
 /** 格子自帶 w-full(= 軌道寬,往左疊 1px 後右邊會空 1px);改成 auto 才會撐滿軌道 */
 const CELL = '!w-auto !min-w-0'
+
+/** 「且 / 或」那一欄最寬 80;字在格子裡垂直置中 */
+const CONJUNCTION_BOX: React.CSSProperties = { maxWidth: '5rem', alignContent: 'center' }
 
 // ── ConjunctionLabel ───────────────────────────────────────────────────
 
@@ -110,22 +116,28 @@ function ConjunctionLabel({
   //   左內距 --field-bleed(框寬 + --field-px = 13):字落在同一欄 index 1 那顆 And/Or 下拉框內的字線上(data-table.spec.md「四、UI canonical」
   //   第一點「對齊下方 Field value 起點」)。2026-11-25 前寫 px-[var(--field-px)],字在 12、下拉的字在 13(框寬那 1px 沒算;Q13 原註「對齊 Field 內部
   //   padding 12px」漏了框)。右內距照舊 --field-px。閘 scripts/gates/browser/reading-context-invariant.mjs G7「篩選面板字線」
-  //   h-field-sm flex items-center(2026-11-18):文字標籤佔一條條件列的高(條件列的欄位與 index 1 的 Select 都是 size="sm",同一顆 token),
+  //   h-field-sm + 垂直置中(2026-11-18):文字標籤佔一條條件列的高(條件列的欄位與 index 1 的 Select 都是 size="sm",同一顆 token),
   //   字在裡面垂直置中 → 字的中線 = 旁邊那一條條件的中線。平鋪列(FilterRow 的 items-center)本來就這樣;巢狀的群組標籤
   //   (GroupBlock 包層 pt-2,頂對齊)以前只有一行字高,字的中線比框內第一條條件高 3.5 / 5.5px(標準 / 寬鬆密度,38649f5a 實量)。
   //   規則與依據住 data-table.spec.md「巢狀群組的間距」;閘 data-table-filter-group-spacing-invariant.mjs 的 M 段
   // data-panel-conjunction = 給閘定位這一欄用(同 data-panel-add-row 的寫法),不影響畫面
-  const TEXT_LABEL = 'w-20 shrink-0 h-field-sm flex items-center text-body text-fg-secondary pl-[var(--field-bleed)] pr-[var(--field-px)]'
+  // 這一欄的寬 = And / Or 兩個字裡比較寬的那個 + 下拉的內距、框、箭頭(箭頭 16 + 縫 8 = 1.5rem),最寬 5rem:中文 64、英文 77,省下的寬給右邊三格。
+  //   看不見的那一格(fit)每一列都一樣,所以各列同寬,換 And / Or、加減條件都不變。字用 CSS 畫,不進 DOM 文字(讀屏、測試找字只看到真的那一個)
+  const fit = (chrome: string) => (
+    <span aria-hidden className="invisible h-0 whitespace-pre text-body before:content-[attr(data-fit)]" data-fit={`${labels.and}\n${labels.or}`} style={{ paddingInlineEnd: `calc(${chrome})` }} />
+  )
+  const TEXT_LABEL = 'shrink-0 h-field-sm grid text-body text-fg-secondary pl-[var(--field-bleed)] pr-[var(--field-px)]'
   if (index === 0) {
-    return <div className={TEXT_LABEL} data-panel-conjunction="">{labels.where}</div>
+    return <div className={TEXT_LABEL} style={CONJUNCTION_BOX} data-panel-conjunction="">{fit('1.5rem + 1px')}{labels.where}</div>
   }
   if (index >= 2) {
     const label = conjunction === 'and' ? labels.and : labels.or
-    return <div className={TEXT_LABEL} data-panel-conjunction="">{label}</div>
+    return <div className={TEXT_LABEL} style={CONJUNCTION_BOX} data-panel-conjunction="">{fit('1.5rem + 1px')}{label}</div>
   }
   // index === 1:可切換的 AND/OR Select
   return (
-    <div className="w-20 shrink-0" data-panel-conjunction="">
+    <div className="shrink-0 grid" style={CONJUNCTION_BOX} data-panel-conjunction="">
+      {fit('1.5rem + 2 * var(--field-bleed)')}
       <Select
         size="sm"
         options={[

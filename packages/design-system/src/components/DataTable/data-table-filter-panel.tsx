@@ -157,8 +157,8 @@ const normalizeMaxConditions = (maxConditions: number | undefined): number => {
  */
 const FILTER_NESTED_EXTRA_PX = 120
 /**
- * 篩選面板的下限(【AI 推導 2026-11-15】由列的組成推出):連接詞 5rem(80)+ 間距 8 + 三格 + 間距 8 + 垃圾桶 28 + 左右內距 2×16。
- * 取 35rem(560)時三格共 404:欄位 106、條件 116(`data-table-filter-group.tsx`「三格的寬」),值剩 184,夠最窄的 7.5rem(120)。
+ * 篩選面板的下限(【AI 推導 2026-11-15】由列的組成推出):連接詞最寬 5rem(80)+ 間距 8 + 三格 + 間距 8 + 垃圾桶 28 + 左右內距 2×16。
+ * 取 35rem(560)時三格至少有 404:欄位 106、條件 116(`data-table-filter-group.tsx`「三格的寬」),值剩 184 以上,夠最窄的 7.5rem(120)。
  */
 const FILTER_PANEL_FLOOR_FLAT: PanelWidthFloor = { rem: 35 }
 const FILTER_PANEL_FLOOR_NESTED: PanelWidthFloor = { rem: 35, px: FILTER_NESTED_EXTRA_PX }
@@ -390,8 +390,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
     // 寬度策略:desktop 平鋪 640px、巢狀 760px;mobile 縮到 viewport 內留 32px 邊(避溢出 popover 切右半)。
     // 對齊 Notion / Airtable 的 advanced filter 在 mobile 走 full-width 邊處理。
     // **#8 fix(2026-05-04)**:popover width by mode(由 cell min-w 與 group nested chrome 反推)
-    //   flat:cell ConjunctionLabel(80) + gap-2(8) + FCG 484(欄位 106 / 條件 116 / 值 264,共用兩道框線;怎麼分 → data-table-filter-group.tsx「三格的寬」) +
-    //         gap-2(8) + trash(28) + 2×loose padding(32) = 640px
+    //   flat:連接詞最寬 80 + gap-2(8) + 三格至少 484(怎麼分 → data-table-filter-group.tsx「三格的寬」) + gap-2(8) + trash(28) + 2×loose padding(32) = 640px
     //   nested:再加 group p-2 (16) + outer ConjunctionLabel (80) + outer gap (8) → ~740 → 760px
     //   對齊 Airtable / Notion / Linear filter row 視覺密度 @benchmark-unverified(non-OSS)
     // **K11 fix(2026-05-04)**:viewport-aware scroll chain invariant
