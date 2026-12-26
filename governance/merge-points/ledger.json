@@ -33705,12 +33705,12 @@
           "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"部分","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"部分","G18":"部分","G19":"部分","G20":"不適用"},
           "items": {"G1":"BL-804","G4":"BL-1120","G5":"BL-1120","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G17":"BL-1261","G18":"BL-220","G19":"BL-1258"},
           "basis": {"a":0,"b":1,"c":0,"derived":[]},
-          "consumerImpact": {"files":56,"unmeasured":false},
+          "consumerImpact": {"files":64,"unmeasured":false},
           "stateCompare": {"required":true,"submitted":false,"receipts":[]},
           "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
           "returns": {"count":0},
-          "review": {"reports":17,"overreach":0,"usage":{"unmeasured":"bugs-1.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-2.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-3.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-4.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-5.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-6.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-7.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-8.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-9.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-10.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-11.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-12.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-13.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-14.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-15.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-16.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-17.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
-          "at": "2026-12-26T12:14:48.600Z"
+          "review": {"reports":15,"overreach":0,"usage":{"unmeasured":"bugs-1.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-2.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-3.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-4.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-5.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-6.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-7.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-8.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-9.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-10.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-11.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-12.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-13.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-14.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-15.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2026-12-26T13:04:32.556Z"
         },
         {
           "pkg": "bulkbar",
@@ -37728,6 +37728,18 @@
       "saidAt": "2026-12-26T11:41:30Z",
       "doneAt": null,
       "reason": "多人欄確定分兩步放進這一版(後一步約 21:15 交);同時多修三件剛驗出的真 bug(頁籤「+」在門檻寬度一直閃、固定欄表格資料晚到後列高對不齊、日期區間間距)"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)晚上 11 點左右檢查全綠",
+      "due": {
+        "from": "2026-12-26T14:00Z",
+        "to": "2026-12-26T14:00Z"
+      },
+      "saidAt": "2026-12-26T12:27:47Z",
+      "doneAt": null,
+      "reason": "「更多」鈕那一支複查又抓到兩種情況會判錯,要從根修一次;同類再找到的也這版一起修"
     }
   ]
 }
