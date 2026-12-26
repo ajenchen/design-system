@@ -27,7 +27,7 @@
  *        (D)拖列、拖欄到邊緣時自動捲動的範圍與速度(data-table.spec.md「Row drag」);
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab);
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
- *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
+ *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素、外面排的間距不變、空著時照樣被格線拉滿;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
  *        編輯結束才換,焦點不掉到頁面;換完焦點跟著同一筆資料,那一筆不在這一頁就停在表格(BL-1347);在分頁列上的留在同一顆(BL-1358)。
  *        (B)橫捲之後進編輯:釘選欄的格不動、中間欄被蓋住的格整格讓出來(data-table.spec.md「捲軸」)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
@@ -225,6 +225,20 @@ const MUTANTS = [
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['W-inline-draft', 'W-sheet-draft'],
     apply: (src) => replaceOnce(src, /initialRect: \{ width: 0, get height\(\) \{[^\n]*\n/, '\n'),
+  },
+  {
+    id: 'pagination-frame-without-box',
+    what: '分頁列不在時外面那一層沒有盒子(contents):外面用 margin 排的間距變 0,資料到了又跳回來',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-paged-spacing'],
+    apply: (src) => replaceOnce(src, /'grid grid-cols-\[minmax\(0,1fr\)\] grid-rows-\[minmax\(0,1fr\)\] min-w-0 min-h-0'/, "'contents'"),
+  },
+  {
+    id: 'pagination-frame-does-not-stretch',
+    what: '分頁列不在時外面那一層用直排:空著的表不再被格線拉滿',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-paged-spacing'],
+    apply: (src) => replaceOnce(src, /'grid grid-cols-\[minmax\(0,1fr\)\] grid-rows-\[minmax\(0,1fr\)\] min-w-0 min-h-0'/, "'flex flex-col'"),
   },
   {
     id: 'pagination-frame-comes-and-goes',
@@ -558,6 +572,13 @@ const DraftTable = () => {
     enableRowDrag={rowDrag} onRowReorder={noop} enableColumnReorder={reorder} onColumnReorder={noop}
     onCellCommit={(...args) => { window.__drafts.push(args.at(-1)) }} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
 }
+// 有分頁的表放在用 margin 排間距的容器、固定高的格線裡(BL-1347)
+const PagedSpots = () => {
+  const [state, set] = React.useState({ n: 0, loading: false })
+  window.__paged = set
+  const table = <DataTable columns={DRAFT_COLS} data={FAR_ROWS.slice(0, state.n)} loading={state.loading} pagination maxHeight="none" getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
+  return <><div data-spot="spaced" className="space-y-4">{table}<p>下一段</p></div><div data-spot="stretched" style={{ display: 'grid', height: 400 }}>{table}</div></>
+}
 const MEMO_ROWS = INVOICES.map((row) => ({ ...row, memo: '月結' }))
 
 function App() {
@@ -586,6 +607,7 @@ function App() {
         </section>
         <section data-sheet="grow-late" aria-label="grow-late"><LateTable /></section>
         <section data-sheet="draft" aria-label="draft"><DraftTable /></section>
+        <section data-sheet="paged-spots" aria-label="paged-spots"><PagedSpots /></section>
         <section data-sheet="grow-edit" aria-label="grow-edit">
           <DataTable columns={MEMO_COLS} data={MEMO_ROWS} maxHeight="none" inlineEdit pinnedLeftColumns={LEFT_TITLE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} onCellCommit={noop} />
         </section>
@@ -1091,6 +1113,17 @@ async function runChecks(page, label) {
       if ((seen.rows > 0) !== (n > 0)) throw new InstrumentError(`(W)分頁的表換成 ${n} 列沒有生效`)
       same.push(seen.same)
     }
+    const spots = {}
+    for (const [name, state] of [['沒資料', { n: 0, loading: false }], ['載入中', { n: 0, loading: true }], ['有資料', { n: 4, loading: false }]]) {
+      await page.evaluate((x) => window.__paged(x), state); await d.settle()
+      spots[name] = await page.evaluate(() => {
+        const box = (s) => document.querySelector(`[data-sheet="paged-spots"] ${s}`)?.getBoundingClientRect()
+        const end = box('[data-spot="spaced"] [data-layout-region="control-row"]') ?? box('[data-spot="spaced"] [data-data-table-outer]')
+        return { 間距: Math.round(box('[data-spot="spaced"] > p').top - end.bottom), 高: Math.round(box('[data-spot="stretched"] [data-data-table-outer]').height) }
+      })
+    }
+    check('W-paged-spacing', 'contract', '有分頁的表:沒資料、載入中、有資料,跟下一段的間距都是 16;沒資料、載入中時照樣填滿固定高的格線',
+      Object.values(spots).every((s) => s.間距 === 16) && spots.沒資料.高 === 400 && spots.載入中.高 === 400, spots)
     check('W-paged-same-table', 'contract', '有分頁的表:0 → 4 → 0 → 4 筆,表格都是同一個元素', same.every(Boolean), same)
   }
 
