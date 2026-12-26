@@ -11,6 +11,7 @@ import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { PresenceDotShape, presenceDotInsetOnAvatar, presenceDotSizeOnAvatar, type PresenceStatus } from './avatar-presence'
 import { formatCount } from '@/design-system/lib/format-count'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 
 /**
  * Avatar — 頭像元件
@@ -415,7 +416,8 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
       if (!measureFill || !el) { setFillPx(null); return }
       const read = () => setFillPx(el.offsetWidth > 0 ? el.offsetWidth : null)
       read()
-      const obs = new ResizeObserver(read)
+      // 整塊藏起來時不量,留著藏之前的:不然切回來第一格先照 0 畫 —— 點變小、位置跑掉,下面徽章的挖空不見(BL-1373 同族)
+      const obs = new ResizeObserver(whenLaidOut(el, read))
       obs.observe(el)
       return () => obs.disconnect()
     }, [measureFill])
@@ -439,7 +441,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
       const read = () => setBadgeBox((prev) =>
         prev && prev.widthPx === el.offsetWidth && prev.heightPx === el.offsetHeight ? prev : { widthPx: el.offsetWidth, heightPx: el.offsetHeight })
       read()
-      const obs = new ResizeObserver(read)
+      const obs = new ResizeObserver(whenLaidOut(el, read))
       obs.observe(el)
       return () => obs.disconnect()
     }, [showBadge, badgeCount])
