@@ -20,6 +20,7 @@
 
 import * as React from 'react'
 import { originFromInsetLayer, toLocalRect, VIEWPORT_ORIGIN } from '@/design-system/lib/fixed-layer-origin'
+import { watchShift } from './lib/watch-shift'
 import { POINTER_FOCUS_ATTR } from '@/design-system/lib/pointer-focus-guard'
 import { cellRowHasDivider, rowDividerAttr } from './lib/row-divider'
 
@@ -207,15 +208,17 @@ function getCellGeometry(containerEl: HTMLElement | null, cellId: CellId): CellG
  *   1. window scroll(capture mode 抓 nested table body scroll + page scroll)
  *   2. window resize(viewport size change → cell width 變)
  *   3. ResizeObserver on container(column resize / table dimension 變)
+ * 格子自己移動、這三樣都沒變的情形由下方 `useRedrawWhenMoved` 看住。
  *
- * 每次事件 fire → setVersion(v+1) → 觸發 layer re-render → rect 用最新 getBoundingClientRect
+ * 每次事件 fire → 觸發 layer re-render → rect 用最新 getBoundingClientRect
  * 重算。getBoundingClientRect 本身永遠 return 當下 viewport-relative coords,沒 stale cache。
  *
  * Per codex(brief: codex-brief-rwd-future-2026-05-10):rAF coalesce 不需要 debounce,scroll
  * 跟到不延遲才對。
  */
 function useReactiveRect(containerRef: React.RefObject<HTMLElement | null>, enabled: boolean) {
-  const [, setVersion] = React.useState(0)
+  const [, redraw] = React.useReducer((v: number) => v + 1, 0)
+  const scrolledAtRef = React.useRef(0)
   React.useEffect(() => {
     if (!enabled) return
     let rafId: number | null = null
@@ -223,10 +226,11 @@ function useReactiveRect(containerRef: React.RefObject<HTMLElement | null>, enab
       if (rafId !== null) return
       rafId = requestAnimationFrame(() => {
         rafId = null
-        setVersion((v) => v + 1)
+        redraw()
       })
     }
-    window.addEventListener('scroll', force, { capture: true, passive: true })
+    const onScroll = () => { scrolledAtRef.current = performance.now(); force() }
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
     window.addEventListener('resize', force, { passive: true })
     const container = containerRef.current
     let ro: ResizeObserver | null = null
@@ -235,12 +239,49 @@ function useReactiveRect(containerRef: React.RefObject<HTMLElement | null>, enab
       ro.observe(container)
     }
     return () => {
-      window.removeEventListener('scroll', force, { capture: true } as EventListenerOptions)
+      window.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions)
       window.removeEventListener('resize', force)
       if (ro) ro.disconnect()
       if (rafId !== null) cancelAnimationFrame(rafId)
     }
   }, [enabled, containerRef])
+  return { redraw, scrolledAtRef }
+}
+
+/**
+ * 看住正在畫框的那幾格,跟畫的時候不在同一處了就重畫(BL-1308)。旁邊的內容變高、左邊的面板變寬、前面的欄變寬,格子都會移動,但沒有捲動、
+ * 視窗與表格外框也沒有變大小,上面那支聽不到。移動由 `lib/watch-shift.ts` 看;自己變寬變窄由 ResizeObserver 看。
+ * 沒有框時一個觀察者都不留;剛捲動過先不掛(每一格畫面都會重畫),停下來才掛。
+ */
+function useRedrawWhenMoved(
+  containerRef: React.RefObject<HTMLElement | null>,
+  drawn: ReadonlyArray<readonly [CellId | null | undefined, CellRect | null | undefined]>,
+  { redraw, scrolledAtRef }: ReturnType<typeof useReactiveRect>,
+) {
+  // 刻意不給依賴:每次畫完都照這一次的位置重看
+  React.useEffect(() => {
+    if (!drawn.some(([, rect]) => rect)) return
+    const stops: Array<() => void> = []
+    const timer = setTimeout(() => {
+      const table = containerRef.current
+      for (const [id, was] of drawn) {
+        const cell = was && table?.querySelector<HTMLElement>(`[data-cell-id="${id}"]`)
+        if (!table || !cell) continue
+        const check = () => {
+          const now = cell.getBoundingClientRect()
+          if (now.x !== was.x || now.y !== was.y || now.width !== was.width || now.height !== was.height) redraw()
+        }
+        // 掛上的第一次也會叫:這一次跟著表格一起重畫時,量的是改之前的位置
+        const size = new ResizeObserver(check)
+        size.observe(cell)
+        stops.push(watchShift(cell, table, redraw), () => size.disconnect())
+      }
+    }, performance.now() - scrolledAtRef.current < 150 ? 150 : 0)
+    return () => {
+      clearTimeout(timer)
+      for (const stop of stops) stop()
+    }
+  })
 }
 
 /**
@@ -341,7 +382,7 @@ export function DataTableInteractionLayer({
   const hoveredCellId = useHoveredCell(containerRef, enabled)
   // 2026-05-10 RWD/scroll sync(per user mandate:所有 overlay 在各種 RWD 和捲動時都處在正確位置(轉述)):
   // window scroll(capture)+ resize + ResizeObserver(container)→ rAF coalesced re-render → rect 重算
-  useReactiveRect(containerRef, enabled)
+  const reactive = useReactiveRect(containerRef, enabled)
   // 圖層根節點:量它自己畫出來的框 = fixed 定位基準(下方 render 的 originFromInsetLayer)
   const layerRef = React.useRef<HTMLDivElement | null>(null)
   useCellControlFocusMark(layerRef, enabled)
@@ -377,6 +418,10 @@ export function DataTableInteractionLayer({
   // redundant visual)。`CellRangeOuterRing` primitive 已 retire(下方刪),getCellGeometry 仍
   // 給 hover / selected overlay 使用,保留。Future 若需 outer ring 復用,從 git history 取
   // commit `763b3ac`(Issue 6 viewport clip)的 implementation。
+
+  useRedrawWhenMoved(containerRef, [
+    [hoveredCellId, hoverGeo?.rect], [activeEditorCellId, activeEditorRect], [selectedCellId, selectedGeo?.rect],
+  ], reactive)
 
   if (!enabled) return null
 

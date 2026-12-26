@@ -5810,6 +5810,33 @@ async function assertScrollStopKeys() {
     else record('I32', '祖先帶 translateZ(0):格游標框 = 那一格(左上與寬高差都 ≤ 1px)',
       Math.abs(m.dx) <= 1 && Math.abs(m.dy) <= 1 && Math.abs(m.dw) <= 1 && Math.abs(m.dh) <= 1, JSON.stringify(m))
   }
+
+  // 步驟 7(BL-1308,2026-12-26):格游標框、滑過框畫著時,旁邊的內容把表格推走(沒有捲動,視窗與表格外框都沒變大小)→ 框還在格上。
+  // 修前框停在舊位置(上方多 15px 就差 15px)。對照組:同一頁把 IntersectionObserver 換成不動作的,框必須離開格,否則這一步沒量到東西。
+  for (const [name, css] of [['上方多 15px', 'padding-top:15px'], ['往右推 40px', 'position:relative;left:40px']]) for (const broken of [false, true]) {
+    await loadStory(SHEET_URL, SHEET_READY)
+    if (broken) await page.evaluate(() => { window.IntersectionObserver = class { observe() {} disconnect() {} unobserve() {} takeRecords() { return [] } } })
+    const at = await sheetCellBox(await sheetCellId(0, 1)), over = await sheetCellBox(await sheetCellId(2, 2))
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
+    // 靠右下:推 15 / 40px 之後指標仍在同一格上
+    await page.mouse.move(over.x + over.width - 6, over.y + over.height - 6)
+    ok = await settled()
+    const offsets = () => page.evaluate(() => {
+      const ring = document.querySelector('[data-selected-cell-id]')
+      const layer = ring?.closest('[data-data-table-outer] > [aria-hidden]')
+      const cells = [...document.querySelectorAll('[data-cell-id]')].map((el) => el.getBoundingClientRect())
+      const frames = layer ? [...layer.querySelectorAll('*')].filter((el) => getComputedStyle(el).outlineStyle !== 'none').map((el) => el.getBoundingClientRect()) : []
+      return frames.map((f) => Math.min(...cells.map((c) => Math.max(Math.abs(c.x - f.x), Math.abs(c.y - f.y), Math.abs(c.width - f.width), Math.abs(c.height - f.height)))))
+    })
+    const before = await offsets()
+    await page.evaluate((c) => { document.querySelector('#storybook-root').style.cssText += `;${c}` }, css)
+    ok = (await settled()) && ok
+    const now = await sheetCellBox(await sheetCellId(0, 1)), after = await offsets()
+    const pushed = Math.abs(now.x - at.x) + Math.abs(now.y - at.y)
+    if (!ok || before.length !== 2 || before.some((v) => v > 1) || pushed < 10) record('I32', `${name}:儀器`, false, `INSTRUMENT-FAIL ${JSON.stringify({ ok, before, pushed })}`)
+    else if (broken) record('I32', `${name}、對照組(看不到移動)→ 量得到框離開格`, after.some((v) => v > 1), JSON.stringify(after))
+    else record('I32', `${name} → 格游標框與滑過框都跟著格(差 ≤ 1px)`, after.length === 2 && after.every((v) => v <= 1), JSON.stringify(after))
+  }
 }
 
 /* ── I33:試算表模式點任何格,格游標都跟過去(2026-09-26,user 同意 R21 第 5 題 (c))──────────
