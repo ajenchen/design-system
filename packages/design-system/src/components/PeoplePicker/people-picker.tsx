@@ -42,6 +42,7 @@ import {
 import type { SelectMenuFilterOption } from '@/design-system/components/SelectMenu/select-menu-option'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useRowFloor } from '@/design-system/lib/hug-room'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
@@ -328,7 +329,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     return watchStackRoom(cachedTagArea ?? root, calc, root, findInlineSearchMirror(root))
   }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn, width])
   // Merge ref:forward to parent + capture for ResizeObserver
-  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)
+  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, useRowFloor(ref))
 
   // ── mode='view' ────────────────────────────────────────────────────────
   // Default(showDisplayEndIcon=false):裸 PersonDisplay / MultiPersonDisplay(理由:檢視態只顯示值,見 prop docblock)。

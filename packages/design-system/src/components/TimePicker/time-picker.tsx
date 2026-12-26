@@ -2,6 +2,7 @@ import * as React from 'react'
 import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { Clock } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useRowFloor } from '@/design-system/lib/hug-room'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import {
@@ -233,8 +234,9 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       'aria-errormessage': ariaErrorMessageProp,
       ...props
     },
-    ref,
+    forwardedRef,
   ) => {
+    const ref = useRowFloor(forwardedRef)
     const fieldCtx = useFieldContext()
     // DS 預設字(清除 / 面板名稱 / 此刻 / 確定)經 I18nProvider `time-picker.*` 換;宣告在任何 early return 之前(Rules-of-Hooks)
     const { t } = useI18n()

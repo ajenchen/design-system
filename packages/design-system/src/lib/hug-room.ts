@@ -11,6 +11,8 @@
  * 只動欄位自己的外框,不碰旁邊的東西;一排包在另一排裡時,裡面那幾排也撐到裝得下(`takeShare`)。
  */
 
+import { useLayoutEffect, useRef, type Ref } from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 
 // 標題沒寫下限時留多寬:action-bar.spec.md「搜尋框 / 標題」
@@ -176,7 +178,10 @@ export function takeHugRoom(frame: HTMLElement, tagsPx?: () => number[], spare =
  * 欄位的寬寫死之後,多一個少一個與換字時沒有誰的寬會變,`ResizeObserver` 收不到,所以另外看。依內容寬的欄位裡面的變動不看(重算時會暫時改自己的字)。
  */
 export function watchBeside(frame: Element | null, refit: () => void, ...also: (Element | null)[]): () => void {
-  const hug = frame?.classList.contains('w-fit') && frame, sizes = new ResizeObserver(refit)
+  return watchRows(frame?.classList.contains('w-fit') && frame, refit, ...also)
+}
+function watchRows(hug: Element | false | undefined, refit: () => void, ...also: (Element | null)[]): () => void {
+  const sizes = new ResizeObserver(refit)
   const watch = () => { for (const el of [...(hug ? rowsAround(hug).flatMap((row) => [row, ...row.children]) : []), ...also]) if (el) sizes.observe(el) }
   watch()
   if (!hug) return () => sizes.disconnect()
@@ -187,4 +192,38 @@ export function watchBeside(frame: Element | null, refit: () => void, ...also: (
   observer.observe(row, { childList: true, characterData: deep, subtree: deep })
   refits.set(hug, refit)
   return () => { sizes.disconnect(); observer.disconnect(); refits.delete(hug) }
+}
+
+/**
+ * 掛在沒有標籤的欄位外框上。欄位包在一排裡、那一排再排在另一排裡,而且使用端寫了 `min-w-0`:那一排會先被旁邊的長標題壓到比欄位窄,箭頭跑到框外(BL-1372)。
+ * 那一排的下限換成裡面每個東西的下限加起來(不超過它自己沒被壓時的寬),由裡到外,改由標題讓;外面那排連這個都放不下時不超過它(`100%`)。
+ * 使用端寫了別的下限、自己要裁切(`overflow`)、或已經由 `takeShare` 分寬的那一排不動。旁邊的東西之後變了也重算(`watchRows`)。
+ */
+export function useRowFloor(ref?: Ref<HTMLDivElement>) {
+  const frame = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = frame.current, held: [CSSStyleDeclaration, string, string][] = []
+    // 純顯示的沒有行內樣式、有標籤的多選沒有這種下限:先擋掉
+    if (!el?.style.length || !inRow(el.parentElement!.parentElement) || !getComputedStyle(el).minWidth.includes(',')) return
+    /** 先還給使用端(中途自己改過的不蓋掉);`on` 有值才重算 */
+    const fit = (on?: unknown) => {
+      for (const [style, own, wrote] of held.splice(0)) if (style.minWidth === wrote) style.minWidth = own
+      for (let row = el.parentElement!; on && inRow(row) && inRow(row.parentElement) && !rowShrink.has(row); row = row.parentElement!) {
+        const { minWidth, overflowX, columnGap } = getComputedStyle(row), { style } = row, was = style.cssText, own = style.minWidth, kids = inFlow(row)
+        if (minWidth !== '0px' || overflowX !== 'visible') return
+        style.cssText += ';flex:none'
+        const full = layoutBorderBox(row).width
+        // 壓到底,每個東西剩下的寬就是它的下限;`min(100%, 50px)` 這種跟著那一排變,直接讀後面那個數字
+        style.cssText += ';width:0'
+        const floor = kids.reduce((px, kid) => px + Math.max(layoutBorderBox(kid).width, parseFloat(getComputedStyle(kid).minWidth.split(',')[1]) || 0), layoutBorderBox(row).width + (parseFloat(columnGap) || 0) * (kids.length - 1))
+        style.cssText = was
+        style.minWidth = `min(100%, ${Math.min(full, floor)}px)`
+        held.push([style, own, style.minWidth])
+      }
+    }
+    fit(el)
+    const stop = watchRows(el, () => fit(el))
+    return () => { stop(); fit() }
+  })
+  return useComposedRefs<HTMLDivElement>(frame, ref)
 }

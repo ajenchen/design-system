@@ -5,6 +5,7 @@ import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-remo
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ChevronDown, Search } from 'lucide-react'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
+import { useRowFloor } from '@/design-system/lib/hug-room'
 import { cn } from '@/lib/utils'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
@@ -394,6 +395,7 @@ function ReadonlyMultiSelect({
   aria?: ReadonlyFieldAria
 }) {
   const resolvedMode = mode ?? 'readonly'
+  const frameRef = useRowFloor()
   // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
   const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy, id, aria })
   const emptyDisplay = useFieldEmptyDisplay()
@@ -450,6 +452,7 @@ function ReadonlyMultiSelect({
   // 唯讀時焦點停在外框:「不限」放不下時由外框當提示的觸發點(TruncatedText `host`)
   const frame = (unrestrictedText?: React.ReactElement) => (
     <div
+      ref={frameRef}
       className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), hasTags && tagPadding[sz],
         // 欄位外框就是 Tag 列的容器(ComboboxTagStack bare):TAG_ROW_CONTAINER_CLASS(`relative` =「+N」量尺的定位容器、
         // `isolate` = Tag 的疊放值只在這一列裡比;OverflowTagList 檔頭)。換行時不經 OverflowTagList 的單行路徑,沒有疊放值也沒有量尺
@@ -589,7 +592,7 @@ function CustomCombobox({
   // `searchIn='trigger'` 但沒開搜尋:沒有搜尋框,焦點留在欄位本身 → 同一份關係寫在欄位上(combobox.spec.md「A11y 預設」)。
   // 清單收起時 aria-controls 還給浮層 id:那是 JSX 寫的固定值,拿掉之後 React 不會補回來。
   const fieldRef = React.useRef<HTMLDivElement>(null)
-  const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, __triggerRef)
+  const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, useRowFloor(__triggerRef))
   const onFieldActiveOptionChange = React.useCallback((active: CommandActiveOption | undefined) => {
     applyListboxRelation(fieldRef.current, active)
     if (!active) fieldRef.current?.setAttribute('aria-controls', listboxId)
