@@ -48,6 +48,9 @@ export const OVERLAY_VIEWPORT_MAX_WIDTH = 'calc(100vw - 2rem)'
  */
 export const OVERLAY_AVAILABLE_HEIGHT = 'var(--radix-popper-available-height, 100vh)'
 
+/** @internal —— 上面那個變數的名字。量「不設高度上限時的高」時要暫時放開它(`lib/overlay-placement.ts` `naturalHeightOf`),不進 root barrel。 */
+export const OVERLAY_AVAILABLE_HEIGHT_VAR = '--radix-popper-available-height'
+
 /**
  * Modal 與所在區塊四邊的最小間距(Dialog 的高度上限與最大寬度都吃它;`dialog.spec.md`「Viewport Inset」;2026-11-24 從 dialog.tsx 的
  * `DIALOG_INSET_VAR` 搬來)。2026-09-11 從 `--layout-space-bottom`(語意 = 結論留白)拆成同 family 的另一個 role token:兩者值都是 48px,
@@ -254,7 +257,7 @@ export function groupAlignOffset(triggerInset: number): number {
  * 兩側都放不下:依序 **下方 → 上方**(align 跟著錨點在容器裡的位置,`anchorAlign`;`container` 不給 = 視窗);
  * 四側都放不下 → **空間最大的一側**,`sideOffset` 改成把浮層推回視窗內、離邊 `padding` 要的量(負值 = 蓋住錨點一部分;推回左右側時 align 照原本的)。
  * 放得下 = 浮層那一軸的長度 ≤ 錨點那一側到視窗邊的距離(扣 `sideOffset` 與 `padding`;同 floating-ui flip 的主軸溢出判法)。
- * `size.height` 要給**不設高度上限時的自然高**(左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
+ * `size.height` 要給**不受可用高限制時的高**(使用端自己給的 `maxHeight` 照算;左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
  * 規則住 `elevation.spec.md`「擺放」第 3 條(2026-12-08 BL-351 定、BL-352 搬過去並推到每個錨定浮層)。
  */
 export function sideFallbackPlacement({ anchor, size, viewport, side, align: preferredAlign, sideOffset, padding = OVERLAY_COLLISION_PADDING, container }: {

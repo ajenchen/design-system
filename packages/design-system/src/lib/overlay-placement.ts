@@ -18,7 +18,7 @@
 
 import * as React from "react"
 import {
-  OVERLAY_COLLISION_PADDING, fieldMenuAlign, lockedSideOffsets, sideFallbackPlacement,
+  OVERLAY_AVAILABLE_HEIGHT_VAR, OVERLAY_COLLISION_PADDING, fieldMenuAlign, lockedSideOffsets, sideFallbackPlacement,
   type OverlayAlign, type OverlayRect, type OverlaySide, type OverlaySize,
 } from "@/design-system/tokens/elevation/overlay-geometry"
 
@@ -46,23 +46,37 @@ export function viewportOf(node: Element): OverlaySize {
 }
 
 /**
- * 不設高度上限時的高(同一個工作階段內暫時放寬 max-height 量完放回,畫面不會畫出中間狀態;不改 React 管的值)。
- * 整個拿掉上限,裡面的捲動區會變高、瀏覽器把捲動位置夾回 0,放回去那一下又會打斷正在播的平滑捲動(BL-1339、BL-1361)——
- * 所以**只放寬到每個捲過的地方都還留得住**(沒露出的高 − 已經捲的量),捲動位置從頭到尾沒動,不必放回。沒有東西捲過就全部放開。
- * - 放寬之後沒有跟著長滿 = 量到的就是實際的高。
- * - 長滿了 = 還沒攤開完,加上這時還沒露出的高。內文自己另有上限、又捲得很深時會偏高:先換到空間最大的一側,那裡壓不到、再判一次就是實際的高。
- * 至少放寬 1px:捲到底時也分得出「剛好放得下」與「被壓住」。分不出來會在兩側之間一直重判、整頁卡死。只有這時捲動位置會被夾掉 1px,才放回去(有捲動錨定的瀏覽器自己會補回來,Safari 不會)。
+ * 不受可用高限制時的高(同一個工作階段內暫時放寬上限量完放回,畫面不會畫出中間狀態;不改 React 管的值)。回傳 = 實際的高;還沒攤開完 = 使用端自己給的 `maxHeight`(最高就那麼高),沒給就是 1e6。
+ * - **只放寬到每個捲過的地方都還留得住**(沒露出的高 − 已經捲的量);沒有東西捲過就全部放開。整個拿掉的話,捲動區變高、瀏覽器把捲動位置夾回 0,
+ *   放回去那一下會打斷正在播的平滑捲動(BL-1339、BL-1361)。
+ * - 放寬後沒有跟著長滿 = 量到的就是實際的高。長滿了 = 還沒攤開完,照最高的那個數字判;沒有那個數字 = 當作哪裡都放不下 → 換到空間最大、上限也最高(視窗高 − 上下邊距)的一側,在那裡再量一次。
+ *   不拿看得到的部分去估:估低了會在那一側一點一點長高。
+ * - **Radix 給的可用高也一起放開**:裡面的東西可以自己拿它當上限(ProfileCard)。不放開的話,量到的高會跟著擺在哪裡變,擺法與高互相追,整頁卡死。
+ *   捲過時同樣先只放寬留得住的量,到了外框的上限(長滿了、或使用端自己給的)就有答案;還沒到才全部放開。
+ *   不能看「有沒有長高」:裡面拿可用高的一半當上限時,放寬 1px 看起來就是沒長高。
+ * - 使用端自己給的 `maxHeight` 留著:換到哪一側都一樣矮,浮層最高就是那麼高。
+ * - 至少放寬 1px:捲到底時也分得出「剛好放得下」與「被壓住」。只有這時捲動位置會被夾掉 1px,才放回去(有捲動錨定的瀏覽器自己會補回來,Safari 不會)。
  */
 export function naturalHeightOf(node: HTMLElement): number {
-  const hidden = (el: Element) => el.scrollHeight - el.clientHeight
   const scrolled = [node, ...node.querySelectorAll("*")].filter((el) => el.scrollTop).map((el) => [el, el.scrollTop] as const)
-  const room = Math.min(1e6, ...scrolled.map(([el, top]) => Math.max(1, Math.floor(hidden(el) - Math.abs(top)) - 1))) // 倒著排的捲動區位置是負的;多留 1px 給小數
+  // 倒著排的捲動區位置是負的;多留 1px 給小數
+  const room = Math.min(1e6, ...scrolled.map(([el, top]) => Math.max(1, Math.floor(el.scrollHeight - el.clientHeight - Math.abs(top)) - 1)))
   const limit = node.offsetHeight + room
+  const available = getComputedStyle(node).getPropertyValue(OVERLAY_AVAILABLE_HEIGHT_VAR) || "100vh" // 剛掛上、Radix 還沒寫:照 OVERLAY_AVAILABLE_HEIGHT 的後備值
   const previous = node.style.maxHeight
-  node.style.maxHeight = `${limit}px`
-  let height = node.offsetHeight
-  if (height >= limit) height += Math.max(...scrolled.map(([el]) => hidden(el)))
+  node.style.maxHeight = `min(${limit}px, ${previous})` // 使用端自己給的 maxHeight 留著;沒有上限的(Tooltip)這一句無效,等於不動
+  let height = 0, capped = false
+  for (const more of scrolled.length ? [room, 1e6] : [1e6]) if (!capped) {
+    node.style.setProperty(OVERLAY_AVAILABLE_HEIGHT_VAR, `calc(${available} + ${more}px)`)
+    height = node.offsetHeight
+    capped = height >= Math.floor(parseFloat(getComputedStyle(node).maxHeight))
+  }
   node.style.maxHeight = previous
+  if (height >= limit) {
+    node.style.setProperty(OVERLAY_AVAILABLE_HEIGHT_VAR, "1e6px") // 只讀樣式、不排版,捲動位置不會動
+    height = parseFloat(getComputedStyle(node).maxHeight) || 1e6
+  }
+  node.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR)
   for (const [el, top] of scrolled) if (el.scrollTop !== top) el.scrollTo({ top, behavior: "instant" }) // instant:捲動區寫了 scroll-behavior: smooth 時也不變成一段動畫
   return height
 }
