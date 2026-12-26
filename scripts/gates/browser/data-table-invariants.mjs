@@ -6600,7 +6600,7 @@ const edge = root.getBoundingClientRect().bottom
 
   // 父層是一般區塊、高由表格撐著、只有 max-height(60vh):CSS 分不出來,由程式量。量的必須是「最多給多高」,不是「現在多高」,
   // 不然列變多、視窗放大都長不回來;有分頁列時要塞進父層的是外面那一層。範例沒有這種父層,直接從原始碼打包一頁量。
-  // 六個弄壞的對照:量父層現在的高(列變多、視窗與外面來回要紅)、外面那一層不寫上限(兩種分頁要紅)、外框不是直排時不壓裡面那一層、量的那一下讓捲動盒攤開或讓直捲軸變高(捲動位置要紅)、有分頁列的那一層拿掉 min-w-0(橫排要紅);其餘照樣綠。
+  // 八個弄壞的對照:量父層現在的高(列變多、視窗與外面來回要紅)、外面那一層不寫上限(兩種分頁要紅)、外框不是直排時不壓裡面那一層、量的那一下讓捲動盒攤開或讓直捲軸變高(捲動位置要紅)、有分頁列的那一層拿掉 min-w-0(橫排要紅)、抽離版面的表格照 CSS 分、抽離版面又自己給了高的也照剩下的壓;其餘照樣綠。
   const FILL_PAGE = `
     import * as React from 'react'; import { createRoot } from 'react-dom/client'
     import { DataTable } from './components/DataTable/data-table'; import { TooltipProvider } from './components/Tooltip/tooltip'
@@ -6609,8 +6609,8 @@ const edge = root.getBoundingClientRect().bottom
     const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i), name: '棉質上衣 ' + i, stock: 40 + i }))
     function App() {
       const [s, set] = React.useState({ n: 4, paged: false, fixed: false }); window.__set = set
-      return <div style={{ height: s.outside }}><div data-parent="" style={{ width: 700, ...(s.fixed ? { height: 500 } : { maxHeight: s.outside ? '100%' : '60vh' }), ...(s.column && { display: 'flex', flexDirection: 'column' }), ...(s.row && { display: 'flex' }) }}>
-        {s.fixed && <div style={{ height: 60 }}>工具列</div>}
+      return <div style={{ height: s.outside }}><div data-parent="" style={{ position: 'relative', width: 700, ...(s.fixed ? { height: 500 } : { maxHeight: s.outside ? '100%' : '60vh' }), ...(s.column && { display: 'flex', flexDirection: 'column' }), ...(s.row && { display: 'flex' }) }}>
+        {s.fixed && <div data-bar="" style={{ height: 60, flexShrink: 0 }}>工具列</div>}
         <DataTable className={s.cls} columns={s.row ? WIDE : COLS} data={rows(s.n)} maxHeight="100%" getRowId={(r) => r.id} aria-label="庫存" pagination={s.paged || undefined} />
       </div></div>
     }
@@ -6618,11 +6618,13 @@ const edge = root.getBoundingClientRect().bottom
   const FILL_BREAKS = [
     ['正式', null, []],
     ['對照:量父層現在的高', (src) => replaceOnce(src, /if \(!fixed\) box\.style\.paddingBottom = '99999px'/, ''), ['列由 4 筆變 60 筆', '視窗 900 → 400 → 900', '上限 100%:列變多、外面 500 → 220 → 500']],
-    ['對照:外面那一層不寫上限', (src) => replaceOnce(src, /;\(paged \?\? body\)\.style\.maxHeight = /, ';body.style.maxHeight = '), ['分頁列出現', '固定高 + 工具列 + 分頁']],
-    ['對照:外框不是直排時不壓裡面那一層', (src) => replaceOnce(src, /getComputedStyle\(table\)\.display !== 'flex'/, 'false'), ['外框寫 hidden md:block', '外框寫 hidden md:block,捲到底後視窗改大小,捲動位置不動']], // 第二列也要紅:捲動盒整個攤開、沒有東西可捲,捲動位置一直是 0
+    ['對照:外面那一層不寫上限', (src) => replaceOnce(src, /;\(paged \?\? body\)\.style\.maxHeight = /, ';body.style.maxHeight = '), ['分頁列出現', '固定高 + 工具列 + 分頁', '外框寫 absolute bottom-0:讓開分頁列、工具列']], // 第三列也要紅:外面那一層高過父層,照它剩下的壓,表格蓋住分頁列 48px
+    ['對照:外框不是直排時不壓裡面那一層', (src) => replaceOnce(src, /own\.display !== 'flex'/, 'false'), ['外框寫 hidden md:block', '外框寫 hidden md:block,捲到底後視窗改大小,捲動位置不動']], // 第二列也要紅:捲動盒整個攤開、沒有東西可捲,捲動位置一直是 0
     ['對照:量之前上限沒有壓成 0', (src) => replaceOnce(src, /maxHeight: '0px', borderBottom/, 'borderBottom'), ['外框寫 hidden md:block,捲到底後視窗改大小,捲動位置不動']],
     ['對照:撐內距不撐框線', (src) => replaceOnce(replaceOnce(src, /borderBottom: '99999px solid'/, "paddingBottom: '99999px'"), /body\.style\.borderBottom = ''/, "body.style.paddingBottom = ''"), ['外框寫 hidden md:block,捲到底後視窗改大小,捲動位置不動']],
     ['對照:有分頁列的那一層拿掉 min-w-0', (src) => replaceOnce(src, /'flex min-w-0 flex-col gap-/, "'flex flex-col gap-"), ['橫排、欄很寬:不撐出父層右緣']],
+    ['對照:抽離版面的表格照 CSS 分', (src) => replaceOnce(src, /const lifted = [^\n]*/, 'const lifted = false'), ['外框寫 absolute bottom-0:讓開分頁列、工具列']],
+    ['對照:抽離版面、自己給了高的也照剩下的壓', (src) => replaceOnce(src, /Math\.max\(left, table\.clientHeight\)/, 'left'), ['外框寫 absolute inset-0:填滿外框,底下不留空白']],
   ]
   const fillCss = await compileDsCss({ root: REPO_ROOT, extraSources: [FILL_PAGE] })
   const viewBefore = page.viewportSize()
@@ -6664,6 +6666,20 @@ const edge = root.getBoundingClientRect().bottom
       beside.push(await tab.evaluate(() => { const right = (s) => document.querySelector(s)?.getBoundingClientRect().right ?? 0, box = document.querySelector('[data-datatable-hscroll]'); return [right('[data-data-table-outer]') - right('[data-parent]'), right('[data-parent] nav') - right('[data-parent]'), box.scrollWidth - box.clientWidth].map((v) => Math.round(v * 10) / 10) }))
     }
     got['橫排、欄很寬:不撐出父層右緣'] = [beside.every(([table, bar, more]) => table <= 0.5 && bar <= 0.5 && more > 0), beside]
+    // 產品把表格抽離版面(absolute):CSS 不會替它扣掉分頁列、工具列,照樣要讓開;自己給了高(inset-0)就填滿,底下不留空白(BL-1237)
+    // [表格頂離前面那一塊的底, 表格底離父層底, 捲動盒底離表格底, 表格高];另記捲到底、視窗改大小前後的捲動位置
+    const lifted = async (state) => {
+      await ask({ n: 60, fixed: true, ...state })
+      const measure = () => tab.evaluate(() => { const rect = (s) => document.querySelector(s)?.getBoundingClientRect(), table = rect('[data-data-table-outer]'), before = rect('[data-parent] nav') ?? rect('[data-bar]'); return [table.top - before.bottom, table.bottom - rect('[data-parent]').bottom, rect('[data-datatable-hscroll]').bottom - table.bottom, table.height].map((v) => Math.round(v * 10) / 10) })
+      const seen = await measure(); await tab.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 1e6 }); const tops = [(await look())[2]]
+      for (const height of [860, 900]) { await tab.setViewportSize({ width: 1000, height }); tops.push((await look())[2]) }
+      return [...seen, tops]
+    }
+    const stays = ([top, ...after]) => top > 100 && after.every((v) => v === top)
+    const bottom = [await lifted({ cls: 'absolute inset-x-0 bottom-0', paged: true }), await lifted({ cls: 'absolute inset-x-0 bottom-0', paged: false, column: true })]
+    got['外框寫 absolute bottom-0:讓開分頁列、工具列'] = [bottom.every(([gap, end, over, height, tops]) => gap >= -0.5 && Math.abs(end) <= 0.5 && over <= 0.5 && height > 300 && stays(tops)), bottom]
+    const filled = [await lifted({ cls: 'absolute inset-0', paged: true }), await lifted({ cls: 'absolute inset-0', paged: false, column: true })]
+    got['外框寫 absolute inset-0:填滿外框,底下不留空白'] = [filled.every(([, end, over, height, tops]) => Math.abs(end) <= 0.5 && Math.abs(over) <= 1.5 && height === 500 && stays(tops)), filled]
     if (!breakIt) for (const [name, [ok, seen]] of Object.entries(got)) rec(`一般區塊的父層:${name}`, ok, JSON.stringify(seen))
     else rec(`一般區塊的父層 ${who} → 只紅「${mustFail.join('」「')}」`, Object.entries(got).every(([name, [ok]]) => ok !== mustFail.includes(name)), JSON.stringify(got))
   }

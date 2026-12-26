@@ -132,9 +132,10 @@ function resolveFillHeightParent(outer: HTMLElement): HTMLElement | null {
 }
 /** 兄弟是分頁表、此刻沒有分頁列時,外面那一層沒有盒子(composedContent),佔高的是裡面的表格 */
 const flowBox = (child: Element): Element => (child.hasAttribute('data-dt-solo') ? child.firstElementChild! : child)
+const isColumn = (cs: CSSStyleDeclaration): boolean => cs.flexDirection.startsWith('column') && cs.display.includes('flex')
 /**
  * 父層最多給這一盒的**裡面**多高:父層的內容盒,扣掉這一盒自己的框線(不扣的話底部被裁 2px)與同一個流向裡其他的兄弟(工具列;橫排、格線排的兄弟不在同一條線上,不扣)。
- * 直排 flex 的父層不走這裡:由 CSS 分。
+ * 直排 flex 的父層由 CSS 分,不走這裡;只有表格抽離了版面(absolute / fixed,CSS 分不到它)才會用直排的那一層來量:兄弟之間的間距也扣,會長的兄弟不扣(它自己會讓)。
  * 父層的高可能是表格撐出來的(只有 max-height、被祖父層壓著的 min-h-0…):量它現在的高再寫回去就鎖死,列變多、外面變大都長不回來
  * → 暫時把這一盒的下內距撐到很高、讀父層真的長到多少、馬上放回去。要多高給多高 = 沒有人壓著它,回 null(不設上限)。
  * 撐的是內距:這一盒自己的上限壓不住它,裡面的捲動盒這時只會變矮,捲動位置不受影響。
@@ -149,10 +150,11 @@ function fillHeightRoom(box: HTMLElement, parent: HTMLElement, cs: CSSStyleDecla
   box.style.paddingBottom = was
   if (!fixed && room >= 99999) return null
   room -= px(cs.paddingTop) + px(cs.paddingBottom) + borders(cs) + borders(getComputedStyle(box))
-  if (!/flex|grid/.test(cs.display)) for (const child of Array.from(parent.children, flowBox)) {
+  const column = isColumn(cs)
+  if (column || !/flex|grid/.test(cs.display)) for (const child of Array.from(parent.children, flowBox)) {
     const own = getComputedStyle(child)
-    if (child.contains(box) || /none|contents/.test(own.display) || /absolute|fixed/.test(own.position)) continue
-    room -= layoutBoxHeight(child) + px(own.marginTop) + px(own.marginBottom)
+    if (child.contains(box) || /none|contents/.test(own.display) || /absolute|fixed/.test(own.position) || (column && +own.flexGrow)) continue
+    room -= layoutBoxHeight(child) + px(own.marginTop) + px(own.marginBottom) + (column ? px(cs.rowGap) : 0)
   }
   return Math.max(0, room)
 }
@@ -4047,14 +4049,25 @@ function DataTableInner<TData extends RowData>(
       // 整張表藏著(寬 0):格子高量到 0 不是真的 0,留著藏之前的上限;再出現時觀察器會重量
       if (table.offsetWidth === 0) return
       const cs = getComputedStyle(parentEl) // 每次重看:父層的排法可能隨視窗寬換掉
-      const column = cs.flexDirection.startsWith('column') && cs.display.includes('flex')
+      const column = isColumn(cs)
+      const own = getComputedStyle(table)
       outer.toggleAttribute('data-dt-yield', column)
       // 直排由 CSS 分,不寫;有分頁列時上限寫在外面那一層,沒有時寫在外框裡面那一層(外框自己的 maxHeight 歸 React 與產品寫)
-      const room = column ? null : fillHeightRoom(outer, parentEl, cs)
-      ;(paged ?? body).style.maxHeight = room == null ? '' : `${room}px`
-      // 產品改了外框的 display(`hidden md:block`):外框不是直排,裡面那一層不會自己縮 → 同一種量法(撐這一層的內距、讀外框真的拿到多少)直接壓在它身上
-      if (paged || column) {
-        const loose = getComputedStyle(table).display !== 'flex'
+      const lifted = /absolute|fixed/.test(own.position)
+      if (paged || !lifted) {
+        const room = column ? null : fillHeightRoom(outer, parentEl, cs)
+        ;(paged ?? body).style.maxHeight = room == null ? '' : `${room}px`
+      }
+      // 產品把表格抽離版面(absolute / fixed):它不在直排裡,CSS 不會替它扣掉分頁列、工具列 → 量放它的那一層還剩多少,壓在裡面那一層。
+      // 產品自己給了高(`inset-0`、`h-full`)時外框比這個高,就填滿外框。那一層沒有高(只放了這張表,量到 0)時照外框自己的 100%,走下面。
+      const holder = paged ?? parentEl
+      const left = lifted && fillHeightRoom(table, holder, getComputedStyle(holder))
+      if (left) {
+        body.style.maxHeight = `${left}px`
+        body.style.maxHeight = `${Math.max(left, table.clientHeight)}px`
+      } else if (paged || column || lifted) {
+        // 產品改了外框的 display(`hidden md:block`):外框不是直排,裡面那一層不會自己縮 → 同一種量法(撐這一層的內距、讀外框真的拿到多少)直接壓在它身上
+        const loose = own.display !== 'flex'
         // 上限先壓成 0:清掉的話捲動盒整個攤開,捲動位置被夾回最上面。撐的是框線不是內距:直捲軸絕對定位在這一層裡,內距變高它也變高、位置歸 0
         if (loose) Object.assign(body.style, { maxHeight: '0px', borderBottom: '99999px solid' })
         body.style.maxHeight = loose ? `${table.clientHeight}px` : ''
