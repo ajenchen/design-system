@@ -40,6 +40,13 @@
  * (當時寫「成因未知」;2026-09-25 查到與拖曳把手的淡入有關,見上方「取樣點與拖曳把手」段)→ **反對照恆紅**(實測未注入時 p95 = 423ms)。
  * 注入是加在**每一個**取樣上,中位數必然跟著動(實測 128ms vs 未注入 9ms),分離度比 p95 更大。
  *
+ * **滑過前的基準 = 當場截的畫面,不是串流的最後一張(2026-12-26)**:Chromium 的截圖串流同時只容許幾張還沒確認的圖(實測 3 張),再來的直接丟掉、
+ * 之後畫面不動就不會補送。跑檢查的機器忙、確認得慢時,「指標移開、滑過色褪掉」那一張會被丟掉,串流的最後一張還停在上一次滑過的樣子;
+ * 第 2 次取樣跟第 1 次是同一列(左、中兩個面板),拿滑過色當基準再滑上去,看不出變化,列就被誤報成「1.5 秒沒變色」。
+ * 【實測】確認延遲 300ms 時 50 次取樣有 16 次串流基準是舊的;拿它當基準必定誤報,改成當場截圖後 0 次。
+ * 沒有用「最後一張之後的空白超過 500ms = 看不到」來分:列真的不變色時畫面不動、串流一樣空白,那樣會放掉真的錯。
+ * `--selftest` 兩個對照組:列真的不變色 → 必須報「沒變色」;串流基準是舊的 → 不得報。
+ *
  * **開 story(2026-09-25 起)**:lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 + 版面連續 10 影格靜止,才進靜置期。
  * `--manager` 走 openStory 的 previewFrame 模式(同一份判定在 preview iframe 裡做,靜止判定同時看管理介面);原本自己寫的
@@ -116,7 +123,7 @@ const q = (a, p) => (a.length ? a.slice().sort((x, y) => x - y)[Math.min(a.lengt
  *     但**不要拿它宣稱「延遲 9ms」** —— 真值低於本儀器解析度。要更細得換工具(EventTiming / trace)。
  *   - 每行附上串流自己的靜置期間隔,用來判斷某個大數字是不是串流停頓造成的。
   */
-async function measure(build, { afterScroll, sabotage }) {
+async function measure(build, { afterScroll, sabotage, noColorChange = false, holdAcks = false }) {
   const server = build.origin
     ? { origin: build.origin, stop: async () => {} }
     : await startA11yStaticServer({ rootDirectory: build.dir, defaultFile: 'iframe.html' })
@@ -128,6 +135,16 @@ async function measure(build, { afterScroll, sabotage }) {
     // 對照組:把忙等塞進 hover 事件路徑(capture 階段,早於元件自己的 handler)。
     await page.addInitScript(() => {
       document.addEventListener('mouseover', () => { const t = performance.now(); while (performance.now() - t < 120) {} }, true)
+    })
+  }
+  if (noColorChange) {
+    // 對照組:列真的不變色(滑過照樣發生,底色被釘住)
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style')
+        style.textContent = '[data-row-index] { background: rgb(255, 255, 255) !important }'
+        document.head.append(style)
+      })
     })
   }
   let scope = page   // 量測用的 frame(manager 模式下是 preview iframe)
@@ -165,9 +182,14 @@ async function measure(build, { afterScroll, sabotage }) {
   }
 
   const frames = []
+  // `holdAcks`(對照組):從滑過起扣住確認,到下一次滑過前才放行 —— 重現「確認得慢 → 褪色那一張被丟掉」
+  let holding = false
+  const held = []
+  const ack = async (sessionId) => { try { await cdp.send('Page.screencastFrameAck', { sessionId }) } catch {} }
   cdp.on('Page.screencastFrame', async (f) => {
     frames.push({ ts: f.metadata.timestamp * 1000, data: f.data })
-    try { await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }) } catch {}
+    if (holding) held.push(f.sessionId)
+    else await ack(f.sessionId)
   })
   await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
 
@@ -191,6 +213,8 @@ async function measure(build, { afterScroll, sabotage }) {
   // hover **之前**的靜置期串流沒送任何幀 → 沒有基準可比(逐筆原因;這些樣本同時記成 blind)
   const noBaseline = []
   let resolutionBound = 0
+  // 串流的最後一張跟當場截的畫面不一樣的次數(= 拿串流當基準就會量錯的次數)
+  let staleStream = 0
   for (let k = 0; k < ROWS; k++) {
     // 取樣點(2026-09-25 改,待辦總帳 C12①):**證明這個像素屬於那一列**才拿來量,不再用「列左緣 +6」這個代理。
     // 舊點落在左釘選面板列的拖曳把手底下(把手以表格外框左緣為中心 ±12px,淺色把手 #FFFFFF 與列靜止同色),
@@ -246,18 +270,23 @@ async function measure(build, { afterScroll, sabotage }) {
       await sleep(120) // 固定等待:兩次取樣的間隔
       continue
     }
+    // 滑過前的基準 = 當場截的畫面(見檔頭「滑過前的基準」);解碼也在滑過之前做完,滑過後才不會卡住串流的確認
+    const basePx = pixelAt((await cdp.send('Page.captureScreenshot', { format: 'png' })).data, target.x, target.y)
+    if (!basePx) throw new Error(`k=${k}:滑過前的截圖讀不到取樣點(${target.x},${target.y})`)
+    if (colorChanged(basePx, pixelAt(baseline.data, target.x, target.y))) staleStream += 1
+    holding = false
+    for (const id of held.splice(0)) await ack(id)
+    holding = holdAcks
     const t0 = performance.timeOrigin + performance.now()
     const sentAt = await page.evaluate(() => performance.timeOrigin + performance.now())
     // 指標落點:取樣點右側 40px、夾在同一列裡(pickSamplePoint 已確認落點屬於同一列);指標本身不在截圖裡
     await page.mouse.move(pointer.x, pointer.y)
     const deadline = Date.now() + 1500
     let hit = null
-    const basePx = pixelAt(baseline.data, target.x, target.y)
     while (Date.now() < deadline && !hit) {
       for (const f of frames) {
         if (f.ts <= sentAt) continue
-        const px = pixelAt(f.data, target.x, target.y)
-        if (px && basePx && (Math.abs(px[0] - basePx[0]) + Math.abs(px[1] - basePx[1]) + Math.abs(px[2] - basePx[2])) > 12) { hit = f; break }
+        if (colorChanged(basePx, pixelAt(f.data, target.x, target.y))) { hit = f; break }
       }
       if (!hit) await sleep(16) // 固定等待:輪詢間隔,等的是變色的那一幀
     }
@@ -278,6 +307,7 @@ async function measure(build, { afterScroll, sabotage }) {
     const firstFrameIsHit = Boolean(hit) && after.length > 0 && hit === after[0]
     if (firstFrameIsHit) resolutionBound += 1
     if (DEBUG_SAMPLES) console.log(`   k=${String(k).padStart(2)} ${String(Math.round(took)).padStart(5)}ms  首幀延遲=${String(firstGap).padStart(4)}ms 幀距=[${gaps.slice(0, 6).join(',')}] 幀數=${after.length}  面板=${dbg?.panel} 列=${dbg?.rowIndex}`)
+    if (holdAcks) await fillStream(scope, held)
     // hover 之後再證一次取樣點仍屬於那一列(2026-09-25,C12①):這時把手已淡入,若取樣點被它(或任何浮層)蓋住,
     // 這一次量到的是蓋住它的東西,不是列 —— 記成看不到(blind),不拿去判快慢、也不指控產品。
     const stillOwned = await scope.evaluate(ownsSamplePixel, { x: target0.x, y: target0.y, panel: target0.panel, rowIndex: target0.rowIndex })
@@ -303,7 +333,22 @@ async function measure(build, { afterScroll, sabotage }) {
   samples.unresolved = unresolved
   samples.occluded = occluded
   samples.noBaseline = noBaseline
+  samples.staleStream = staleStream
   return samples
+}
+
+/** `holdAcks` 對照組:在畫面右下角閃一小塊,直到串流不再送圖(名額被沒確認的圖占滿)—— 接下來「滑過色褪掉」那一張必定被丟掉,不靠運氣。 */
+async function fillStream(scope, held) {
+  for (let seen = -1, still = 0; still < 3;) {
+    await scope.evaluate(() => {
+      const id = 'hover-latency-blink'
+      const el = document.getElementById(id) ?? document.body.appendChild(Object.assign(document.createElement('div'), { id }))
+      el.style.cssText = `position:fixed;right:0;bottom:0;width:8px;height:8px;z-index:9999;background:${el.style.backgroundColor === 'red' ? 'blue' : 'red'}`
+    })
+    await sleep(60) // 固定等待:給串流送出這一閃的時間
+    still = held.length === seen ? still + 1 : 0
+    seen = held.length
+  }
 }
 
 /** 取樣點離表格外框左緣至少這麼遠:拖曳把手以外框左緣為中心、寬 24(±12),再留 6px 邊(實測把手 x 4–28、外框 x 16)。 */
@@ -389,6 +434,9 @@ function pixelAt(b64, x, y) {
   return [png.data[o], png.data[o + 1], png.data[o + 2]]
 }
 
+/** 兩個取樣像素算不算「變色」(三個色版差的總和 > 12)。讀不到像素 = 不算。 */
+const colorChanged = (a, b) => Boolean(a && b) && Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 12
+
 let fail = 0
 const report = (label, mode, s) => {
   // 分類走 lib/hover-latency-policy.mjs 的同一支 —— 印出的數字與判定用的數字必須是同一份,
@@ -452,6 +500,14 @@ for (const b of BUILDS) {
     console.log(`${caught ? '✓' : '✗'} 對照組:注入 120ms 忙等時中位數必須 ≥ 120ms(得 ${q(sab, 0.5).toFixed(0)}ms)`)
     console.log(`${cleanOk ? '✓' : '✗'} 反對照:未注入時中位數必須 < 120ms(得 ${q(still, 0.5).toFixed(0)}ms)`)
     if (!caught || !cleanOk) fail++
+    // 基準的兩個對照組(2026-12-26,見檔頭「滑過前的基準」)
+    const flat = report(b.label, '對照組(列真的不變色)', await measureOrInstrumentFail(b, { afterScroll: true, sabotage: false, noColorChange: true }))
+    const flatOk = flat.ok.length === 0 && flat.lost > 0
+    console.log(`${flatOk ? '✓' : '✗'} 對照組:列真的不變色時必須報「沒變色」、一次都不得量到變色(得 沒變色 ${flat.lost}、量到 ${flat.ok.length}、看不到 ${flat.blind})`)
+    const stale = report(b.label, '對照組(串流的最後一張是舊的)', await measureOrInstrumentFail(b, { afterScroll: true, sabotage: false, holdAcks: true }))
+    const staleOk = stale.samples.staleStream > 0 && stale.lost === 0
+    console.log(`${staleOk ? '✓' : '✗'} 反對照:串流的最後一張還停在滑過色時,不得報「沒變色」(串流基準是舊的 ${stale.samples.staleStream} 次,要 ≥ 1;沒變色 ${stale.lost},要 0)`)
+    if (!flatOk || !staleOk) fail++
   }
   if (ASSERT) {
     for (const [mode, r] of [['靜止 hover', stillR], ['捲動後 hover', afterR]]) {
