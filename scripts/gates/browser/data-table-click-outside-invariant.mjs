@@ -27,7 +27,7 @@
  *        (D)拖列、拖欄到邊緣時自動捲動的範圍與速度(data-table.spec.md「Row drag」);
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab);
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
- *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素、外面排的間距不變、空著時照樣被格線拉滿;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
+ *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素、外面排的間距不變、空著時照樣被格線拉滿、撐滿高度時外框壓矮再放高會長回來;字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
  *        編輯結束才換,焦點不掉到頁面;換完焦點跟著同一筆資料,那一筆不在這一頁就停在表格(BL-1347);在分頁列上的留在同一顆(BL-1358)。
  *        (B)橫捲之後進編輯:釘選欄的格不動、中間欄被蓋住的格整格讓出來(data-table.spec.md「捲軸」)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
@@ -239,6 +239,13 @@ const MUTANTS = [
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['W-paged-spacing'],
     apply: (src) => replaceOnce(src, /'grid grid-cols-\[minmax\(0,1fr\)\] grid-rows-\[minmax\(0,1fr\)\] min-w-0 min-h-0'/, "'flex flex-col'"),
+  },
+  {
+    id: 'pagination-frame-measured-as-slot',
+    what: '量撐滿高度時沒有跳過只包著表格的那一層:它跟著表格縮,外框壓矮再放高,表格長不回來',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['W-paged-fill'],
+    apply: (src) => replaceOnce(src, /el\.hasAttribute\('data-dt-solo'\) \|\| /, ''),
   },
   {
     id: 'pagination-frame-comes-and-goes',
@@ -577,7 +584,7 @@ const PagedSpots = () => {
   const [state, set] = React.useState({ n: 0, loading: false })
   window.__paged = set
   const table = <DataTable columns={DRAFT_COLS} data={FAR_ROWS.slice(0, state.n)} loading={state.loading} pagination maxHeight="none" getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
-  return <><div data-spot="spaced" className="space-y-4">{table}<p>下一段</p></div><div data-spot="stretched" style={{ display: 'grid', height: 400 }}>{table}</div></>
+  return <><div data-spot="spaced" className="space-y-4">{table}<p>下一段</p></div><div data-spot="stretched" style={{ display: 'grid', height: 400 }}>{table}</div><div data-spot="filled" style={{ height: 420 }}><p>上一段</p>{React.cloneElement(table, { maxHeight: '100%' })}</div></>
 }
 const MEMO_ROWS = INVOICES.map((row) => ({ ...row, memo: '月結' }))
 
@@ -1124,6 +1131,10 @@ async function runChecks(page, label) {
     }
     check('W-paged-spacing', 'contract', '有分頁的表:沒資料、載入中、有資料,跟下一段的間距都是 16;沒資料、載入中時照樣填滿固定高的格線',
       Object.values(spots).every((s) => s.間距 === 16) && spots.沒資料.高 === 400 && spots.載入中.高 === 400, spots)
+    await page.evaluate(() => window.__paged({ n: 0, loading: false })); await d.settle()
+    for (const h of ['110px', '420px']) { await page.evaluate((x) => { document.querySelector('[data-spot="filled"]').style.height = x }, h); await page.waitForTimeout(400) } // 上限等版面連續 100 毫秒沒變才定下來
+    const tall = await page.evaluate(() => ['spaced', 'filled'].map((s) => Math.round(document.querySelector(`[data-spot="${s}"] [data-data-table-outer]`).getBoundingClientRect().height)))
+    check('W-paged-fill', 'contract', '有分頁、撐滿高度的表沒資料時,外框壓矮再放高 → 長回來,跟不撐滿的一樣高', tall[0] > 100 && tall[0] === tall[1], tall)
     check('W-paged-same-table', 'contract', '有分頁的表:0 → 4 → 0 → 4 筆,表格都是同一個元素', same.every(Boolean), same)
   }
 

@@ -122,12 +122,12 @@ const layoutBoxHeight = (el: Element): number => layoutBorderBox(el).height
 
 // ── 填滿高度(maxHeight="100%" / "100vh")的格子量法 ────────────────────────────
 // outer 用 `maxHeight:100%` 而不是 `height:100%`(資料少要 hug),所以它自己的高度被 body 反向決定,不能量它;
-// 要量的是它**能拿到**的格子:第一個有盒子的祖先(跳過 `display:contents`)的**內容盒**,再扣掉同一個流向裡的
+// 要量的是它**能拿到**的格子:第一個有盒子的祖先(跳過 `display:contents`,與沒有分頁列時只包著表格的那一層 —— 它跟著表格縮,量它會越量越小)的**內容盒**,再扣掉同一個流向裡的
 // 剛性兄弟(工具列、分頁列;不扣 `flex-grow > 0` 的兄弟 —— 它們會自己讓)與 gap。父層是 flex-row / grid 時
 // 兄弟不在同一條線上,只扣父層的內距。2026-09-29(待辦總帳 OE3);消費端契約見 data-table.spec.md「二、高度模式」。
 function resolveFillHeightParent(outer: HTMLElement): HTMLElement | null {
   let el = outer.parentElement
-  while (el && getComputedStyle(el).display === 'contents') el = el.parentElement
+  while (el && (el.hasAttribute('data-dt-solo') || getComputedStyle(el).display === 'contents')) el = el.parentElement
   return el
 }
 function measureFillHeightSlot(outer: HTMLElement): { height: number } | null {
@@ -142,7 +142,7 @@ function measureFillHeightSlot(outer: HTMLElement): { height: number } | null {
   const rowGap = isFlex ? px(cs.rowGap) : 0
   let siblings = 0
   for (const child of Array.from(parent.children)) {
-    if (child === outer || !(child instanceof HTMLElement)) continue
+    if (child.contains(outer) || !(child instanceof HTMLElement)) continue
     const ccs = getComputedStyle(child)
     if (ccs.display === 'none' || ccs.display === 'contents' || ccs.position === 'absolute' || ccs.position === 'fixed') continue
     if (isFlex && px(ccs.flexGrow) > 0) continue
@@ -4051,7 +4051,7 @@ function DataTableInner<TData extends RowData>(
       if (headerEl) obs.observe(headerEl, { box: 'border-box' })
       if (!parentEl) return
       obs.observe(parentEl)
-      for (const child of Array.from(parentEl.children)) if (child !== outer) obs.observe(child, { box: 'border-box' })
+      for (const child of Array.from(parentEl.children)) if (!child.contains(outer)) obs.observe(child, { box: 'border-box' })
     }
     bind()
     const childList = parentEl ? new MutationObserver(() => { bind(); compute() }) : null
@@ -8234,9 +8234,9 @@ function DataTableInner<TData extends RowData>(
   // isFillHeight 並用:外層接管高度(h-full min-h-0),tableContent 的 maxHeight cap 在內層照常生效
   // 有分頁的表一直留著這一層,不看分頁列此刻在不在(沒有資料、載入中時不畫):時有時無的話,資料晚到、篩到 0 筆那一刻整張表連根節點一起重掛,
   // 焦點掉了,盯著根節點的那幾支也還盯著舊的(BL-1347)。它一直是真的盒子,外面用 margin 排的間距才有效(`contents` 沒有盒子);
-  // 分頁列不在時用單格的格線、可以縮到 0,裡面的表格照樣被外面拉滿、壓矮,畫面跟沒有這一層一樣
+  // 分頁列不在時用單格的格線、可以縮到 0,裡面的表格照樣被外面拉滿、壓矮,畫面跟沒有這一層一樣;`data-dt-solo` = 這一層只包著表格,量撐滿高度時跳過它
   const composedContent = paginationEnabled ? (
-    <div className={cn(paginationBar ? 'flex flex-col gap-[var(--layout-space-tight)]' : 'grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] min-w-0 min-h-0', isFillHeight && (paginationBar ? 'h-full min-h-0' : 'max-h-full'), fillsFieldControl && 'w-full')}>
+    <div data-dt-solo={paginationBar ? undefined : ''} className={cn(paginationBar ? 'flex flex-col gap-[var(--layout-space-tight)]' : 'grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] min-w-0 min-h-0', isFillHeight && (paginationBar ? 'h-full min-h-0' : 'max-h-full'), fillsFieldControl && 'w-full')}>
       {tableContent}
       {paginationBar}
     </div>
