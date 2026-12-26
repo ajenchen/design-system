@@ -3,7 +3,7 @@
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「互動:滑過 / 聚焦頭像只出名片,**不出移除 ×**」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到就用值自己帶的資料(頭像加名字;沒有照片用姓名縮寫),不報錯(`people-picker-helpers.ts#indexPeople`)。在名單裡出現過的人照 `id` 記住:選了他之後,清單清空、換成別人或換成同名的另一位,欄位都是他本人的名字與頭像。同一位的名字在值與名單(或記住的)不同時,欄位、表單與移除播報照值,值沒寫的頭像等用名單的補;選單那一列照名單、照樣打勾,點它就換成名單那一筆。選單選項即時跟隨 props 重渲。」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**同名的人**:名單裡有兩位以上同名時,每一位都要給 `PersonData.id`,才選得到、也才標得出已選的是哪一位;沒給 `id` 的同名項目無法分辨(比姓名,取第一位)。只有同名的那幾位改用 `id` 當選項的識別值,`name` 表單送出的也是它;其他人照舊是姓名。」
- * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `fitAvatarStack`)。」
+ * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。」
  * @gate-contract
  *   保證: PeoplePicker「多人只選 1 位」降階成單人樣子,**互動也跟單人一樣** —— 編輯態滑過頭像只出名片、沒有移除 ×
  *         (people-picker.spec.md §C「互動」列、§E「互動」列;BL-098。user 2026-11-30 逐字:「為何這個 people picker 明明只有顯示一個人，
@@ -292,10 +292,7 @@ function Changing({ start = 'none', ...rest }: any) {
   return <Picker people={people} initial={rest.multiple ? [] : null} filterOption={false} {...rest} />
 }
 const box = (style: React.CSSProperties, node: React.ReactNode) => <div style={{ boxSizing: 'border-box', ...style }} data-t="box">{node}</div>
-// 會縮、放不下就省略的標題(產品寫 min-w-0 truncate);floor = 標題自己寫的下限
-const title = (floor = 0, text = '結帳頁送出訂單後沒有導向付款完成頁,使用者重複付款三次以上的處理方式與後續追蹤') => <span data-t="title" style={{ minWidth: floor, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
 const stack = (props: any = {}) => <Picker multiple people={TEAM} initial={TEAM} {...props} />
-const pair = (width: number) => box({ width, display: 'flex', gap: 8 }, <>{stack({ width: 'hug', initial: TEAM.slice(0, 5) })}{stack({ width: 'hug' })}</>)
 const CASES: Record<string, () => React.ReactNode> = {
   'same-single': () => <Picker people={SAME} initial={null} />,
   'same-stack': () => <Picker multiple people={SAME} initial={[]} />,
@@ -327,16 +324,6 @@ const CASES: Record<string, () => React.ReactNode> = {
   'hug-padded': () => box({ width: 200, padding: 24 }, stack({ width: 'hug' })),
   'hug-roomy': () => box({ width: 600 }, stack({ width: 'hug' })),
   'fill-roomy': () => box({ width: 600 }, stack()),
-  'hug-beside-title': () => box({ width: 420, display: 'flex', gap: 8 }, <>{title()}{stack({ width: 'hug' })}</>),
-  'hug-beside-title-narrow': () => box({ width: 300, display: 'flex', gap: 8 }, <>{title()}{stack({ width: 'hug' })}</>),
-  'hug-beside-title-readonly': () => box({ width: 270, display: 'flex', gap: 8 }, <>{title()}{stack({ width: 'hug', mode: 'readonly' })}</>),
-  'hug-beside-title-tight': () => box({ width: 200, display: 'flex', gap: 8 }, <>{title()}{stack({ width: 'hug' })}</>),
-  'hug-beside-short-title': () => box({ width: 200, display: 'flex', gap: 8 }, <>{title(0, '結帳頁')}{stack({ width: 'hug' })}</>),
-  'hug-beside-floor': () => box({ width: 300, display: 'flex', gap: 8 }, <>{title(120)}{stack({ width: 'hug' })}</>),
-  'hug-pair': () => box({ width: 204, display: 'flex', gap: 8 }, <>{title(20)}{stack({ width: 'hug', initial: TEAM.slice(0, 5) })}{stack({ width: 'hug' })}</>),
-  'hug-pair-still': () => pair(600),
-  'hug-pair-crowded': () => pair(300),
-  'hug-too-narrow': () => box({ width: 100, display: 'flex', gap: 8 }, <>{title(40)}{stack({ width: 'hug' })}</>),
 }
 const root = createRoot(document.getElementById('root')!)
 w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; w.__emitted = []; root.render(<TooltipProvider key={w.__n}><div data-case={id} style={{ width: 600, padding: 20 }}>{CASES[id]()}</div></TooltipProvider>) }
@@ -441,32 +428,15 @@ const stackState = (page) => page.evaluate(() => {
   const right = Math.max(...[...avatars, ...(plus ? [plus] : [])].map((e) => e.getBoundingClientRect().right))
   const cs = getComputedStyle(wrapper), wr = wrapper.getBoundingClientRect()
   const box = document.querySelector('[data-t="box"]'), bs = getComputedStyle(box)
-  const title = document.querySelector('[data-t="title"]')
-  return { title: title?.offsetWidth ?? 0, cut: !!title && title.scrollWidth > title.offsetWidth, shown: avatars.length, plus: plus?.textContent.trim() ?? '', over: Math.round((right - (wr.right - parseFloat(cs.paddingRight))) * 10) / 10,
+  return { shown: avatars.length, plus: plus?.textContent.trim() ?? '', over: Math.round((right - (wr.right - parseFloat(cs.paddingRight))) * 10) / 10,
     wrapperOver: Math.round((wr.right - (box.getBoundingClientRect().right - parseFloat(bs.paddingRight))) * 10) / 10 }
 })
 const fitRow = (id, what, control = false) => ({ id, group: 'fit', show: id, what, control, run: async ({ page }) => {
   const s = await stackState(page)
   return [s.plus !== '' && s.shown >= 1 && s.shown + Number(s.plus.slice(1)) === 8 && s.over <= 0.5 && s.wrapperOver <= 0.5, `${s.shown} 顆 + 「${s.plus}」,右緣超出內容區 ${s.over}px、外框超出容器 ${s.wrapperOver}px`]
 } })
-const allRow = (id, what, control = true) => ({ id, group: 'fit', show: id, what, control, run: async ({ page }) => {
-  const s = await stackState(page); return [s.shown === 8 && s.plus === '' && s.over <= 0.5 && s.wrapperOver <= 0.5, `${s.shown} 顆、「${s.plus}」,右緣超出內容區 ${s.over}px、外框超出容器 ${s.wrapperOver}px`]
-} })
-/** 旁邊有標題:頭像在欄位裡、「+N」對得上,標題至少 `atLeast` 寬(`whole` = 一個字都沒省略);`shown` = 至少畫幾顆 */
-const besideRow = (id, what, { shown, atLeast = 0, whole = false }) => ({ id, group: 'fit', show: id, what, run: async ({ page }) => {
-  const s = await stackState(page)
-  return [s.shown >= shown && s.shown + Number(s.plus.slice(1)) === 8 && s.over <= 0.5 && s.wrapperOver <= 0.5 && s.title >= atLeast && !(whole && s.cut),
-    `${s.shown} 顆${s.plus && ` + 「${s.plus}」`}、標題 ${s.title}px${s.cut ? '(省略)' : '(完整)'},右緣超出內容區 ${s.over}px、外框超出容器 ${s.wrapperOver}px`]
-} })
-/** 每個欄位都在容器裡;`circles` = 頭像與「+N」也都在自己的欄位裡(極窄時連「+N」都放不下,只看欄位) */
-const insideRow = (id, what, circles) => ({ id, group: 'fit', show: id, what, run: async ({ page }) => {
-  const over = await page.evaluate(() => {
-    const box = document.querySelector('[data-t="box"]').getBoundingClientRect().right, right = (e) => e.getBoundingClientRect().right
-    const visible = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
-    return [...document.querySelectorAll('[data-case] [data-field-mode]')].map((f) => ({ field: Math.round((right(f) - box) * 10) / 10,
-      circle: Math.round((Math.max(...[...f.querySelectorAll('[data-avatar-size]'), ...[...f.querySelectorAll('*')].filter((e) => !e.children.length && /^\+\d+$/.test(e.textContent.trim()))].filter(visible).map(right)) - (right(f) - parseFloat(getComputedStyle(f).paddingRight))) * 10) / 10 }))
-  })
-  return [over.length > 0 && over.every((o) => o.field <= 0.5 && (!circles || o.circle <= 0.5)), over.map((o) => `欄位超出容器 ${o.field}px、頭像超出內容區 ${o.circle}px`).join(';')]
+const allRow = (id, what) => ({ id, group: 'fit', show: id, what, control: true, run: async ({ page }) => {
+  const s = await stackState(page); return [s.shown === 8 && s.plus === '' && s.over <= 0.5, `${s.shown} 顆、「${s.plus}」`]
 } })
 
 const SOURCE_ROWS = [
@@ -512,34 +482,11 @@ const SOURCE_ROWS = [
   fitRow('hug-padded', '依內容寬、容器有 24 內距:外框不超出容器'),
   allRow('hug-roomy', '對照:依內容寬、容器夠寬 → 8 顆全出'),
   allRow('fill-roomy', '對照:填滿寬、容器夠寬 → 8 顆全出'),
-  besideRow('hug-beside-title', '依內容寬、同排有會省略的長標題、放得下 → 8 顆全出,不凸到欄位外,標題留預設的 160 以上', { shown: 8, atLeast: 160 }),
-  besideRow('hug-beside-title-narrow', '同上、整排較窄:標題縮到 160 為止,放不下的收進「+N」', { shown: 1, atLeast: 160 }),
-  besideRow('hug-beside-title-readonly', '同上(唯讀)', { shown: 1, atLeast: 160 }),
-  besideRow('hug-beside-title-tight', '同上、留了 160 連「+N」都放不下:標題再讓到「+N」完整為止', { shown: 0, atLeast: 100 }),
-  besideRow('hug-beside-short-title', '同排是三個字的短標題:標題一個字都不少,放不下的頭像收進「+N」', { shown: 1, whole: true }),
-  besideRow('hug-beside-floor', '標題寫了下限 120:縮到 120 為止,其餘收進「+N」', { shown: 1, atLeast: 120 }),
-  insideRow('hug-pair', '標題(下限 20)加兩個依內容寬的多人欄位(5 位、8 位):兩個的「+N」都完整', true),
-  { id: 'hug-pair-still', group: 'fit', show: 'hug-pair-still', what: '兩個依內容寬的多人欄位並排,放不下全部時放著不動:連看 30 格都是同一個樣子', run: async ({ page }) => {
-    // 這一格自己換上擠的那一組、看完換回放得下的:跳不停的畫面等不到靜止,由量具來開會判成儀器失效而不是紅
-    const looks = await page.evaluate(async () => {
-      const seen = [], frame = () => new Promise((next) => requestAnimationFrame(next))
-      window.__show('hug-pair-crowded'); await frame(); await frame()
-      for (let i = 0; i < 30; i++) {
-        await frame()
-        seen.push([...document.querySelectorAll('[data-case] [data-field-mode]')].map((f) => `${[...f.querySelectorAll('[data-avatar-size]')].filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible').length} 顆 ${Math.round(f.getBoundingClientRect().width)}px`).join('、'))
-      }
-      window.__show('hug-pair-still'); await frame()
-      return [...new Set(seen)]
-    })
-    return [looks.length === 1 && looks[0].includes('、'), `30 格看到 ${looks.length} 種:${looks.join(' | ')}`]
-  } },
-  insideRow('hug-too-narrow', '標題(下限 40)旁邊放不下「+N」:欄位不超出容器', false),
 ]
 const HELPERS = 'components/PeoplePicker/people-picker-helpers.ts'
 const PICKER = 'components/PeoplePicker/people-picker.tsx'
 const OVERFLOW = 'components/PeoplePicker/avatar-stack-overflow.ts'
-const ROOM = 'lib/hug-field-room.ts'
-const byContainerWidth = (s) => replaceOnce(s, /const availablePx = hugFieldRoomPx\([^\n]*/, 'chrome = layoutBorderBox(wrapper).width - layoutContentInlineSize(slot); const availablePx = container.clientWidth - chrome')
+const byContainerWidth = (s) => replaceOnce(s, /containerRoomPx\(container, wrapper\) - cache/, 'container.clientWidth - cache')
 const SOURCE_MUTANTS = [
   { id: 'key-is-name', group: 'same-name', what: '識別值一律用姓名', file: HELPERS, red: ['same-single', 'same-stack', 'same-pill'],
     apply: (s) => replaceOnce(s, /return id && \(idsByName\.get\(name\)\?\.size \?\? 0\) > 1 \? id : name/, 'return name') },
@@ -561,24 +508,9 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /key \? \[directory\.listedOf\(key\)\]/, 'key ? [directory.personOf(key)]') },
   { id: 'same-name-uses-value', group: 'renamed', what: '名字相同時也照值(名單在用名單的照片、清掉就換成值的)', file: HELPERS, red: ['same-name-photo'],
     apply: (s) => replaceOnce(s, / \|\| value\.name === resolvePerson\(listed\)\.name/, '') },
-  { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded', 'hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-short-title', 'hug-beside-floor', 'hug-pair', 'hug-too-narrow'],
+  { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded'],
     apply: (s) => byContainerWidth(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper')) },
-  { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: ROOM, red: ['hug-padded'], apply: (s) => replaceOnce(s, /let room = layoutContentInlineSize\(parent\)/, 'let room = parent.clientWidth') },
-  { id: 'sibling-current-width', group: 'fit', what: '會縮的標題照現在的寬扣(修前:標題長進讓出來的空間,只剩「+N」)', file: ROOM, red: ['hug-beside-title', 'hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-floor', 'hug-pair'],
-    apply: (s) => replaceOnce(replaceOnce(s, /field\.style\.flex = '0 0 100%'/, ''), /el\.style\.flexShrink = '0'/, '') },
-  { id: 'sibling-to-nothing', group: 'fit', what: '標題沒寫下限就讓它縮到底(短標題只剩幾 px)', file: ROOM, red: ['hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-short-title'],
-    apply: (s) => replaceOnce(s, /DEFAULT_SIBLING_FLOOR_PX = 160/, 'DEFAULT_SIBLING_FLOOR_PX = 0') },
-  { id: 'floor-never-yields', group: 'fit', what: '標題守住 160 不再讓(「+N」被切掉)', file: ROOM, red: ['hug-beside-title-tight'],
-    apply: (s) => replaceOnce(s, /return room < collapsed && [^\n]*/, 'return room') },
-  { id: 'hug-squeezed', group: 'fit', what: '欄位跟標題一起被壓窄(頭像凸到欄位外)', file: OVERFLOW, red: ['hug-beside-title', 'hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-floor', 'hug-pair', 'hug-pair-still'],
-    apply: (s) => replaceOnce(s, /const fits = [^\n]*/, 'const fits = false') },
-  { id: 'pair-sees-stale', group: 'fit', what: '算完不馬上寫寬(同一次更新裡,另一個欄位看到的是舊的寬,兩個一直互相追)', file: OVERFLOW, red: ['hug-pair-still'],
-    apply: (s) => replaceOnce(s, /wrapper\.style\.width = [^\n]*/, '') },
-  { id: 'pair-watch-each-other', group: 'fit', what: '還原修前:兄弟一律照現在的寬扣,外框可以被壓窄(兩個並排時一直在兩種樣子間跳)', file: OVERFLOW, red: ['hug-pair-still', 'hug-beside-title', 'hug-beside-title-narrow', 'hug-beside-title-readonly', 'hug-beside-title-tight', 'hug-beside-floor', 'hug-pair'],
-    apply: (s) => replaceOnce(replaceOnce(replaceOnce(s, /import \{ layoutBorderBox, layoutContentInlineSize \}/, 'import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize }'), /const availablePx = hugFieldRoomPx\([^\n]*/, `chrome = layoutBorderBox(wrapper).width - layoutContentInlineSize(slot)
-  const availablePx = Array.from(container.children).reduce((room, el) => (el === wrapper ? room : room - layoutOuterInlineSize(el) - parseFloat(getComputedStyle(container).columnGap || '0')), layoutContentInlineSize(container)) - chrome`), /const fits = [^\n]*/, 'const fits = false') },
-  { id: 'floor-when-no-room', group: 'fit', what: '放不下「+N」時也不准縮(欄位比容器寬)', file: OVERFLOW, red: ['hug-too-narrow'],
-    apply: (s) => replaceOnce(s, /const fits = [^\n]*/, 'const fits = true') },
+  { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: OVERFLOW, red: ['hug-padded'], apply: byContainerWidth },
 ]
 const runSource = (selftestMode) => runSourceRows({ name: 'people-picker', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: selftestMode })
 

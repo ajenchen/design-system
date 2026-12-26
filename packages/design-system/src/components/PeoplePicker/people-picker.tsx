@@ -14,8 +14,10 @@ import { Select as SelectPublic, type SelectProps } from '@/design-system/compon
 import { Combobox as ComboboxPublic, findInlineSearchMirror } from '@/design-system/components/Combobox/combobox'
 import { PersonDisplay, MultiPersonDisplay, PersonAvatarTag, buildPersonProfileCard, resolvePerson, type PersonValue } from './person-display'
 import {
-  fitAvatarStack,
+  getAvatarStackVisibleCount,
+  measureStackAvailablePx,
   stackObserveTarget,
+  type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
 import type { WithFieldVariantInternal } from '@/design-system/components/Field/field-types'
@@ -291,22 +293,33 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     // 是 DataTable 每列成本的第三大項)。兩個 `[class*=…]` 屬性子字串選擇器很貴,而它們找的是
     // 同一棵子樹裡固定的兩個節點 —— ResizeObserver 每次回呼重查是純浪費。查不到時不快取(第一次
     // 掛載可能還沒渲染出來),下次回呼再查。
+    let cachedTrigger: HTMLElement | null = null
     let cachedTagArea: HTMLElement | null = null
+    const chrome: StackChromeCache = { chromePx: null }
     const calc = () => {
-      // root 恆是 role="combobox"(Combobox 只有一條路)
+      // root 恆是 role="combobox"(Combobox 只有一條路);找不到時退回 root 自己,免得量到寬 0、全部收進「+N」
+      const trigger = cachedTrigger?.isConnected
+        ? cachedTrigger
+        : (cachedTrigger = root.matches('[role="combobox"]') ? root : (root.querySelector<HTMLElement>('[role="combobox"]') ?? root))
       const tagArea = cachedTagArea?.isConnected
         ? cachedTagArea
-        : (cachedTagArea = root.querySelector<HTMLElement>('div[class*="flex-1"][class*="min-w-0"]') ?? null)
-      // 可用寬 = 頭像堆疊被分配到的寬,不隨畫了幾顆變(與檢視態 person-display.tsx 同一支 `fitAvatarStack`)——
+        : (cachedTagArea = trigger?.querySelector<HTMLElement>('div[class*="flex-1"][class*="min-w-0"]') ?? null)
+      // 可用寬 = 頭像堆疊被分配到的寬,不隨畫了幾顆變(與檢視態 person-display.tsx 同一支 `measureStackAvailablePx`)——
       // 修前量這一格自己的 clientWidth:依內容寬(`width="hug"`)時這一格跟著內容縮,少畫一顆 → 變窄 → 再少一顆,
       // 2 人只剩「+2」、6 人只畫 4 顆(r-F3 缺陷 K;field-controls.spec.md「寬度軸」的「定義」依內容寬 = 值的寬 + 各元素寬)。
       // 這一格的內容寬扣掉它自己的 padding(單行 Tag 列帶焦點框留位內距,combobox.tsx `tagRowFocusRoomClass`)。
       // 欄位內搜尋框(`searchIn='trigger'`)的位先扣掉:頭像不擠到搜尋框身上,打的字看得見(與 Combobox 的 DOM 量測同一支量尺,
       // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變
-      const mirror = findInlineSearchMirror(tagArea)
+      const slotW = tagArea ? measureStackAvailablePx(tagArea, chrome) : (trigger?.clientWidth ?? 0)
+      if (slotW <= 0) return
       // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小
-      const visible = fitAvatarStack(tagArea ?? root, selectedKeys.length, AVATAR_STACK_AVATAR_PX[size], mirror ? layoutBorderBox(mirror).width : 0)
-      if (visible === null) return
+      const mirror = findInlineSearchMirror(tagArea)
+      const available = slotW - (mirror ? layoutBorderBox(mirror).width : 0)
+      const visible = getAvatarStackVisibleCount({
+        availablePx: available,
+        total: selectedKeys.length,
+        avatarPx: AVATAR_STACK_AVATAR_PX[size],
+      })
       setStackVisibleCount(visible)
     }
     calc()
@@ -317,7 +330,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     // 欄位內搜尋框的量尺:打字變寬就重算(外框尺寸不變,只觀察外框收不到)
     const mirror = findInlineSearchMirror(root)
     if (mirror) ro.observe(mirror)
-    return () => { ro.disconnect(); root.style.width = root.style.flexShrink = '' } // 只剩 1 位時名字照舊可以省略(`fitAvatarStack` 寫的)
+    return () => ro.disconnect()
   }, [resolvedMode, isMulti, multiDisplay, selectedKeys.length, size, searchIn])
   // Merge ref:forward to parent + capture for ResizeObserver
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)

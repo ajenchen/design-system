@@ -13,8 +13,10 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
-  fitAvatarStack,
+  getAvatarStackVisibleCount,
+  measureStackAvailablePx,
   stackObserveTarget,
+  type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
 
@@ -252,7 +254,7 @@ function MultiPersonDisplay({
   // 2026-05-15 Bug 3 fix(Claude+Codex Step 5 比稿 consensus):消費 shared `avatar-stack-overflow`
   // primitive。原 inline canvas-based formula 是 dual-implementation 違反 user SSOT「同 cell width 同
   // overflow 判斷」(edit path 用 Combobox useOverflowCount DOM offsetWidth / view path 用 inline
-  // canvas;以上是 2026-05-15 當時 —— useOverflowCount 2026-10-13 起住 ../OverflowIndicator/overflow-tag-list.tsx、量 getBoundingClientRect)。**抽 primitive 統一**:view + edit 共用 `fitAvatarStack`(公式 `getAvatarStackVisibleCount`)。
+  // canvas;以上是 2026-05-15 當時 —— useOverflowCount 2026-10-13 起住 ../OverflowIndicator/overflow-tag-list.tsx、量 getBoundingClientRect)。**抽 primitive 統一**:view + edit 共用 `getAvatarStackVisibleCount` formula。
   // SSOT in `./avatar-stack-overflow.ts`,M14 mechanical guard 防 future drift。
   const containerRef = React.useRef<HTMLSpanElement>(null)
   const [measuredCount, setMeasuredCount] = React.useState<number | null>(null)
@@ -289,17 +291,32 @@ function MultiPersonDisplay({
     //
     // 只有依內容寬走這條;填滿寬、固定寬與沒有 field wrapper 的用法(people-picker.tsx#PeoplePicker 顯示態根節點那個
     // `flex w-full min-w-0`)直接量父層 —— 那時父層的寬由外層決定,而容器裡的內距與同排的東西已經扣好。
-    // 2026-10-28:這段量法搬進 `avatar-stack-overflow.ts` `fitAvatarStack`,編輯態(people-picker.tsx)同一支
+    // 2026-10-28:這段量法搬進 `avatar-stack-overflow.ts` `measureStackAvailablePx`,編輯態(people-picker.tsx)同一支
     //(編輯態原本量自己那一格,依內容寬時同一個棘輪,r-F3 缺陷 K)。
-    // 觀察對象在每一格都有一個,欄寬重分配、捲軸出現消失、列重掛,都會讓畫面上每一個 reviewers 儲存格同時收到通知。
-    // 儲存格不是依內容寬,只讀自己那一格的寬(讀外框開銷的只有依內容寬那條路)。
-    let last: number | null = null
+    // 觀察對象在每一格都有一個,所以欄寬重分配、捲軸出現消失、列重掛,都會讓畫面上
+    // 每一個 reviewers 儲存格同時收到通知。若每次通知都重量一遍外框開銷,就是
+    // 「一次欄寬變動 × 視窗內幾十格 × 每格三次強制版面」。CPU 剖析(dpr2 + CPU×6)量到
+    // 這支回呼 self time 102.7ms,而 main 前 15 名裡根本沒有它。
+    //
+    // 外框開銷(field 的 padding / border / 其他 slot)**不隨欄寬改變**,量一次就夠;
+    // 真的變了(換密度、清除鈕出現)會重掛節點或讓下面的寬度判斷落到 <= 0,屆時自然重量。
+    // 寬度沒變就直接返回,連 getAvatarStackVisibleCount 與 setState 都不必跑。
+    const chrome: StackChromeCache = { chromePx: null }
+    let lastAvailable = -1
     const calc = () => {
-      // 版面還沒好(story 切換過渡、display:none、圖未載入)→ null:下次回呼再量(用 0 去算會鎖進收縮態且不再復原)
-      const visible = fitAvatarStack(box, value.length, AVATAR_STACK_AVATAR_PX[size])
-      // 觀察對象是儲存格父層,一次欄寬變動會同時喚醒畫面上每一格 → 顆數沒變就不 setState
-      if (visible === null || visible === last) return
-      last = visible
+      // 版面還沒好(story 切換過渡、display:none、圖未載入)→ 0:不量外框開銷、不快取垃圾值,下次回呼再量
+      const availablePx = measureStackAvailablePx(box, chrome)
+      // (用 0 去算會鎖進收縮態且不再復原。)
+      if (availablePx <= 0) { lastAvailable = -1; return }
+      // 寬度沒變就不必再跑分配計算與 setState(觀察對象是儲存格父層,一次欄寬變動會同時
+      // 喚醒畫面上每一格)。
+      if (availablePx === lastAvailable) return
+      lastAvailable = availablePx
+      const visible = getAvatarStackVisibleCount({
+        availablePx,
+        total: value.length,
+        avatarPx: AVATAR_STACK_AVATAR_PX[size],
+      })
       const active = document.activeElement
       heldFocus.current = !el.contains(active) ? null : active?.matches('[data-overflow-indicator]') ? focusStopsOf(el).length - 1 : -1
       setMeasuredCount(visible)
