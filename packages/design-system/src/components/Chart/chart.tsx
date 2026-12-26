@@ -38,7 +38,15 @@ export type ChartConfig = {
   )
 }
 
-type ChartContextProps = { config: ChartConfig; mounting: boolean }
+type ChartContextProps = {
+  config: ChartConfig
+  /** 圖例上一次真的列出的系列。圖表重新掛上時圖例先照它撐出該有的高(見 ChartLegendContent) */
+  legendItems: React.MutableRefObject<RechartsLegendPayloadItem[] | undefined>
+  /** 藏起來再切回來、正在重新掛、還沒畫出來的那一步 */
+  mounting: boolean
+  /** 照新的系列再掛一次;同一次再出現叫幾次都只掛一回,系列分批到也不會一直重來 */
+  remount: () => void
+}
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
 
@@ -143,10 +151,12 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     usePieOutOfTabOrder(innerRef)
     const { clearTextCache, ...remeasure } = useRemeasureOnFontsLoaded()
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
-    // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
-    // 整塊藏起來時 Recharts 量到 0、把整張圖拿掉;切回來那一次,在畫之前就重新掛好(mounting = 正在掛,見 ChartLegendContent)
+    // 整塊藏起來時 Recharts 量到 0、把整張圖拿掉;切回來那一次,在畫之前就重新掛好
     const [shown, mounting] = useShownKeys(innerRef)
-    const ctxValue = React.useMemo(() => ({ config, mounting }), [config, mounting])
+    const legendItems = React.useRef<RechartsLegendPayloadItem[]>()
+    const [extra, setExtra] = React.useState(0)
+    // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
+    const ctxValue = React.useMemo(() => ({ config, legendItems, mounting, remount: () => setExtra(shown) }), [config, mounting, shown])
     // 開發期:系列名撞原料色名就警告(見上方 RAW_COLOR_KEY;只印訊息,不改行為)
     React.useEffect(() => {
       if (process.env.NODE_ENV === 'production') return
@@ -190,7 +200,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
         >
           <ChartStyle id={chartId} config={config} />
           {clearTextCache}
-          <RechartsPrimitive.ResponsiveContainer key={shown} {...remeasure}>
+          <RechartsPrimitive.ResponsiveContainer key={`${shown}-${extra}`} {...remeasure}>
             {children}
           </RechartsPrimitive.ResponsiveContainer>
         </div>
@@ -406,11 +416,17 @@ interface ChartLegendContentProps extends React.ComponentProps<'div'> {
 
 const ChartLegendContent = React.forwardRef<HTMLDivElement, ChartLegendContentProps>(
   ({ className, hideIcon = false, payload, verticalAlign = 'bottom', nameKey }, ref) => {
-    const { config, mounting } = useChart()
-    // Recharts 的圖例剛掛上就量自己,系列名晚一步才到;量到空的會先不留位置、下一格才補。正在重新掛的那一步先放設定裡的系列撐出同樣的高,畫出來之前換成真的
-    const items: RechartsLegendPayloadItem[] | undefined = payload?.length || !mounting
-      ? payload
-      : Object.keys(config).filter((key) => config[key].color || config[key].theme).map((key) => ({ value: key, dataKey: key, [nameKey ?? 'name']: key }))
+    const { config, legendItems, mounting, remount } = useChart()
+    // Recharts 的圖例剛掛上就量自己,系列晚一步才到:量到空的會先不留位置、下一格才補。重新掛的那一步先照上次的系列畫,
+    // 量到的高才對;系列到了發現跟上次不同(第一次打開、藏著時換過)就照新的再掛一次。都在畫出來之前
+    const items = payload?.length || !mounting ? payload : legendItems.current
+    React.useLayoutEffect(() => {
+      if (!payload?.length) return
+      const names = (list?: RechartsLegendPayloadItem[]) => list?.map((item) => `${item.dataKey} ${item.value}`).join()
+      const changed = names(legendItems.current) !== names(payload)
+      legendItems.current = payload
+      if (mounting && changed) remount()
+    }, [payload, legendItems, mounting, remount])
     if (!items?.length) return null
 
     return (

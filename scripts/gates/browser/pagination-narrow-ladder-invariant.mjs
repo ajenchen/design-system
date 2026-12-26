@@ -589,7 +589,9 @@ import { Slider } from '@/design-system/components/Slider/slider'
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/design-system/components/Chart/chart'
 const DATA = ['一月', '二月', '三月', '四月'].map((month, i) => ({ month, web: 40 + i * 20, app: 90 - i * 10 }))
 const CONFIG = { web: { label: '網站', color: 'var(--color-chart-1)' }, app: { label: '應用程式', color: 'var(--color-chart-2)' } }
-const chart = (legend) => <ChartContainer config={CONFIG}><BarChart data={DATA}><CartesianGrid vertical={false} /><XAxis dataKey="month" /><YAxis width="auto" /><ChartTooltip content={<ChartTooltipContent />} />{legend && <ChartLegend verticalAlign={legend} content={<ChartLegendContent />} />}<Bar dataKey="web" fill="var(--color-web)" isAnimationActive={false} /><Bar dataKey="app" fill="var(--color-app)" isAnimationActive={false} /></BarChart></ChartContainer>
+// 整站共用一份設定、只畫其中兩條:圖例的高要照真的畫出來的系列,不是照設定(名字夠長,全列會折行)
+const SHARED = { ...CONFIG, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['s' + i, { label: '第 ' + (i + 1) + ' 個很長的系列名稱', color: 'var(--color-chart-3)' }])) }
+const chart = (legend, config = CONFIG) => <ChartContainer config={config}><BarChart data={DATA}><CartesianGrid vertical={false} /><XAxis dataKey="month" /><YAxis width="auto" /><ChartTooltip content={<ChartTooltipContent />} />{legend && <ChartLegend verticalAlign={legend} content={<ChartLegendContent />} />}<Bar dataKey="web" fill="var(--color-web)" isAnimationActive={false} /><Bar dataKey="app" fill="var(--color-app)" isAnimationActive={false} /></BarChart></ChartContainer>
 function App() {
   const [epoch, setEpoch] = React.useState(0)
   window.__remount = () => setEpoch((n) => n + 1)
@@ -600,6 +602,7 @@ function App() {
     <div data-case="圖表">{chart()}</div>
     <div data-case="圖表,圖例在下">{chart('bottom')}</div>
     <div data-case="圖表,圖例在上">{chart('top')}</div>
+    <div data-case="圖表,設定比畫的多">{chart('bottom', SHARED)}</div>
   </main>
 }
 createRoot(document.getElementById('root')).render(<App />)
@@ -630,14 +633,16 @@ async function measureHiddenParts(page, mutate) {
     return rows.flatMap(([when, seen, right]) => Object.keys(want).filter((name) => seen[name].join(' ') !== right[name].join(' ')).map((name) => `${when}(${name}):${seen[name].length} 個零件,第一個不同的在 ${seen[name].find((v, i) => v !== right[name][i]) ?? '(沒畫)'},應為 ${right[name].find((v, i) => v !== seen[name][i])}`))
   } finally { dispose() }
 }
-// [名稱, 檔, 改壞, 該紅的那幾份];三種切法都要紅,其他幾份不准紅
-const HIDDEN_PARTS = [
-  ['滑桿的把手不重新掛上(修前)', 'components/Slider/slider.tsx', (src) => replaceOnce(src, /key=\{`\$\{shown\}-\$\{i\}`\}/, 'key={i}'), ['滑桿', '滑桿,區間', '滑桿,右到左']],
-  ['圖表不重新掛上(修前)', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /<RechartsPrimitive\.ResponsiveContainer key=\{shown\}/, '<RechartsPrimitive.ResponsiveContainer'), ['圖表', '圖表,圖例在下', '圖表,圖例在上']],
-  ['圖例剛掛上時是空的', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /payload\?\.length \|\| !mounting\n/, 'payload\n'), ['圖表,圖例在下', '圖表,圖例在上']],
-  ['晚一格才重新掛上', 'lib/shown-keys.ts', (src) => replaceOnce(src, /flushSync\(step\); flushSync\(step\)/, 'step(); step()'), ['滑桿', '滑桿,區間', '滑桿,右到左', '圖表', '圖表,圖例在下', '圖表,圖例在上']],
-]
 const HIDDEN_PARTS_WHEN = ['切走再切回的第一格', '一開始就藏著、第一次打開的第一格', '藏著時變寬的第一格']
+const SLIDER_PARTS = ['滑桿', '滑桿,區間', '滑桿,右到左'], LEGEND_PARTS = ['圖表,圖例在下', '圖表,圖例在上', '圖表,設定比畫的多'], CHART_PARTS = ['圖表', ...LEGEND_PARTS]
+// [名稱, 檔, 改壞, 該紅的那幾份, 哪幾種切法會紅];這幾格都要紅,其他格不准紅
+const HIDDEN_PARTS = [
+  ['滑桿的把手不重新掛上(修前)', 'components/Slider/slider.tsx', (src) => replaceOnce(src, /key=\{`\$\{shown\}-\$\{i\}`\}/, 'key={i}'), SLIDER_PARTS, HIDDEN_PARTS_WHEN],
+  ['圖表不重新掛上(修前)', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /<RechartsPrimitive\.ResponsiveContainer key=\{`\$\{shown\}-\$\{extra\}`\}/, '<RechartsPrimitive.ResponsiveContainer'), CHART_PARTS, HIDDEN_PARTS_WHEN],
+  ['圖例剛掛上時是空的', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /payload\?\.length \|\| !mounting \? payload : legendItems\.current/, 'payload'), LEGEND_PARTS, HIDDEN_PARTS_WHEN],
+  ['不知道系列時不再掛一次', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /if \(mounting && changed\) remount\(\)/, ''), LEGEND_PARTS, HIDDEN_PARTS_WHEN.slice(1, 2)],
+  ['晚一格才重新掛上', 'lib/shown-keys.ts', (src) => replaceOnce(src, /flushSync\(step\); flushSync\(step\)/, 'step(); step()'), [...SLIDER_PARTS, ...CHART_PARTS], HIDDEN_PARTS_WHEN],
+]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -784,7 +789,7 @@ try {
   const othersBad = await measureHiddenOthers(page)
   record('P17', '捲動箭頭、選單鈕、輪播圓點與月曆藏起來再切回來:畫出來的第一格就對,藏著的期間不重畫', othersBad.length === 0, othersBad.join(' / ') || '頁籤兩種、標籤列、輪播、月曆兩種檢視')
   const partsBad = await measureHiddenParts(page)
-  record('P18', '滑桿的把手與圖表藏起來再切回來:畫出來的第一格位置就對', partsBad.length === 0, partsBad.join(' / ') || '滑桿三種、圖表三種 × 切走再切回 / 一開始就藏著 / 藏著時變寬')
+  record('P18', '滑桿的把手與圖表藏起來再切回來:畫出來的第一格位置就對', partsBad.length === 0, partsBad.join(' / ') || '滑桿三種、圖表四種 × 切走再切回 / 一開始就藏著 / 藏著時變寬')
   if (SELFTEST) {
     const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
     for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
@@ -799,9 +804,9 @@ try {
       const late = await measureHiddenOthers(page, mutantFor(REPO_ROOT, file, (src) => replaceOnce(src, sync, plain)))
       p8Selftest.push({ name: `${name}:晚一格才畫`, caught: all(late, '一開始就藏著、第一次打開的第一格'), detail: late.join(' / ') || '沒有紅' })
     }
-    for (const [name, file, apply, cases] of HIDDEN_PARTS) {
+    for (const [name, file, apply, cases, whens] of HIDDEN_PARTS) {
       const bad = await measureHiddenParts(page, mutantFor(REPO_ROOT, file, apply))
-      const want = HIDDEN_PARTS_WHEN.flatMap((when) => cases.map((c) => `${when}(${c}):`))
+      const want = whens.flatMap((when) => cases.map((c) => `${when}(${c}):`))
       p8Selftest.push({ name, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(w))), detail: bad.join(' / ') || '沒有紅' })
     }
     const hiddenBad = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HIDDEN_MUTANT))).hidden
