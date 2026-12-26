@@ -498,7 +498,11 @@ function ReadonlyMultiSelect({
 // 公開 `Combobox.forwardRef` 把 `ref` forward 為 `__triggerRef`。對齊 codex DS-wide iceberg
 // audit:`SelectMenu` / `DateGrid` / `Toast` 的 `_ref` 是 intentional documented(no DOM
 // target);唯本處 actionable drop。
-type ComboboxInternalProps = ComboboxProps & { __triggerRef?: React.Ref<HTMLDivElement> }
+type ComboboxInternalProps = ComboboxProps & {
+  __triggerRef?: React.Ref<HTMLDivElement>
+  /** PeoplePicker 頭像堆疊填滿寬、固定寬時:最窄寬除了右側的圖示,還留得住一個頭像(px)。依內容寬的由分寬那一支給,不傳 */
+  __stackAvatarPx?: number
+}
 
 // Tag × 移除後的焦點接力(combobox.spec.md「Tag 操作」個別移除):全 DS 一支 lib/collection-removal-focus.ts `focusAfterCollectionRemoval`
 // (2026-10-01 由本檔 `focusAfterTagRemoval`、FileUpload、AgentPanel 輸入盒附件列三份收成;本檔那份是最完整的底稿:只在焦點會跟著消失時才動 + rAF 重套)。
@@ -530,6 +534,7 @@ function CustomCombobox({
   defaultOpen = false,
   onOpenChange,
   __triggerRef,
+  __stackAvatarPx,
   tagRenderer,
   renderHiddenTag,
   tagWrapperClassName,
@@ -745,7 +750,7 @@ function CustomCombobox({
         // 2026-05-06 v13.3 SSOT retire:per-control `open && 'border-primary'` 移除。Field default
         // 統一處理 — 自己的浮層開著(data-field-open)= focus = 藍;2026-07-04 Q1:error 亦收進 error variant。
         className)}
-      style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags && !wrap ? undefined : 1 + Number(showClear) + Number(!!loading) + (hasTags && lastRemovable && !tagRenderer ? 1.17 : 0) /* 換行時不分寬,自己留最窄的標籤:內距、一個字與 × */)}
+      style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags && !wrap && __stackAvatarPx === undefined ? undefined : 1 + Number(showClear) + Number(!!loading) + (hasTags && lastRemovable && !tagRenderer ? 1.17 : 0) /* 換行時不分寬,自己留最窄的標籤:內距、一個字與 × */, __stackAvatarPx)}
       data-field-mode="edit" data-error={error ? '' : undefined}
       // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 consumer 的 data-* 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
       {...fieldOpenProps(open)}

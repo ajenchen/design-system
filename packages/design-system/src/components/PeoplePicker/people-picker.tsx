@@ -332,6 +332,9 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   // Merge ref:forward to parent + capture for ResizeObserver
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, useRowFloor(ref))
 
+  // 頭像堆疊填滿寬、固定寬時最窄留一個頭像(0、1 位照 md 的大小);依內容寬的由分寬那一支給,表格格子的寬 = 欄寬,都不留
+  const stackAvatarPx = !isMulti || width === 'hug' || surface !== 'form' ? undefined
+    : selectedKeys.length > 1 ? AVATAR_STACK_AVATAR_PX[size] : multiDisplay === 'stack' ? AVATAR_STACK_AVATAR_PX.md : undefined
   // ── mode='view' ────────────────────────────────────────────────────────
   // Default(showDisplayEndIcon=false):裸 PersonDisplay / MultiPersonDisplay(理由:檢視態只顯示值,見 prop docblock)。
   // Opt-in(showDisplayEndIcon=true,2026-05-08 D-path):Field naked wrapper + ItemSuffix ChevronDown,
@@ -372,7 +375,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         data-field-mode="view"
         aria-label={ariaLabel}
         {...rest}
-        style={fieldWidthStyle(width, rest.style, isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
+        style={stackAvatarPx !== undefined ? fieldWidthStyle(width, rest.style, 1, stackAvatarPx - 13 /* 檢視:沒有框與左內距 */)
+          : fieldWidthStyle(width, rest.style, isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + 0.5 /* 同上,右內距、間隔與箭頭 */)}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign)}>
           {isEmpty
@@ -390,6 +394,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
 
   // ── readonly / disabled — Field wrapper chrome,Avatar 視覺保留 ───────────
   if (resolvedMode !== 'edit') {
+    const hasEndIcon = resolvedVariant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled'
     // 有名字的群組才接說明與錯誤;必填這個角色不准用,靠標籤的 `*`
     const groupAria = ariaLabel || labelledBy ? { 'aria-describedby': fieldCtx?.descriptionId, 'aria-invalid': fieldCtx?.invalid || undefined, 'aria-errormessage': fieldCtx?.invalid ? fieldCtx.errorId : undefined } : undefined
     return (
@@ -406,7 +411,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         aria-labelledby={labelledBy}
         {...groupAria}
         {...rest}
-        style={fieldWidthStyle(width, rest.style, isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + Number(resolvedMode === 'disabled'))}
+        style={fieldWidthStyle(width, rest.style, stackAvatarPx !== undefined ? Number(hasEndIcon) : isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + Number(resolvedMode === 'disabled'), stackAvatarPx)}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {/* 2026-07-14 deep-audit 修:disabled 傳入 → 抑制 Avatar ProfileCard hoverCard + avatar dim
@@ -420,7 +425,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         {/* 只有單選可以改時送得出值(背後是 Select);多選的 `name` 只用來定位錯誤欄位 */}
         {!isMulti && <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={name} value={selectedKeys[0] ?? ''} />}
         {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示 / disabled 保留(fg-disabled,對齊原生 <select disabled>);naked cell 依 showDisplayEndIcon */}
-        {(resolvedVariant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled') && (
+        {hasEndIcon && (
           <ItemSuffix className="pointer-events-none">
             <ChevronDown size={ICON_SIZE[size as 'sm' | 'md' | 'lg']} className={cn('shrink-0', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
           </ItemSuffix>
@@ -583,6 +588,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       suggestionsLabel={suggestionsLabel}
       searchHintText={searchHintText}
       width={width}
+      {...({ __stackAvatarPx: stackAvatarPx } as object) /* 內部通道,不進公開型別 */}
       ref={mergedStackRef}
       size={size}
       variant={resolvedVariant}

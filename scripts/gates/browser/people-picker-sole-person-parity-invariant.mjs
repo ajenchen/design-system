@@ -461,6 +461,8 @@ const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <
   : k === 'stack' ? <div className="flex min-w-0 flex-1 flex-col gap-2">{v.map((row: any, i: number) => <React.Fragment key={i}>{Mixed(['row', row, mode])}</React.Fragment>)}</div>
   : k === 'button' ? <Button className="shrink-0">建立議題</Button> : k === 'input' ? <Input mode={mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select width="hug" size={size} mode={mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
   : k === 'people' ? <PeoplePicker multiple width="hug" mode={mode} loading={loading} className={className} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" /> : <Combobox width="hug" size={size} mode={mode} className={className} options={MIXED} value={v.map((n: number) => 'o' + n)} onChange={() => {}} aria-label="標籤" />
+// 一次掛很多份人員欄位(0 或 1 位):直排,或每一份跟標題同一排
+w.__many = (n: number, picked: number, titled: boolean) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}>{n ? <div data-case="many" style={{ width: 600 }}>{Array.from({ length: n }, (_, i) => <div key={i} style={titled ? { display: 'flex', alignItems: 'center', gap: 8 } : undefined}>{titled ? cutBox(0) : null}<PeoplePicker multiple people={TEAM} value={TEAM.slice(0, picked)} onChange={() => {}} aria-label="審核人" /></div>)}</div> : null}</TooltipProvider>)) }
 w.__mix = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="mix">{cells.map((c, i) => <React.Fragment key={i}>{box({ width: c.width, minHeight: 40 /* 比最大的欄位高:欄位換尺寸時整排不變高,不會順便叫醒 */, display: c.hide ? 'none' : 'flex', flexDirection: c.column ? 'column' : 'row', alignItems: c.column ? 'stretch' : 'center', gap: 8 }, <>{c.f.map(([k, v, mode = c.mode, ...more]: any, j: number) => <React.Fragment key={j}>{Mixed([k, v, mode, ...more])}</React.Fragment>)}</>)}</React.Fragment>)}</div></TooltipProvider>)) }
 // 每一種各自一排、同一頁一起畫(一種一種畫要一分鐘)
 // 縮不到 0 的東西:按鈕、包一層的按鈕、自己寫了下限的標題(class 與行內)、只寫 flex-1 而裡面不折行的標題
@@ -1476,7 +1478,27 @@ const typingRoomRow = { id: 'typing-room', group: 'typing', show: 'late-inside',
   return [!bad.length, bad.join(';') || `${looks.length} 個樣子都對`]
 } }
 
+/** 掛上時先寫再讀的,每一份都逼瀏覽器重排一次。數瀏覽器自己報的排版次數,不看毫秒 */
+const manyRow = { id: 'many-mounts', group: 'fill', show: 'late-inside', what: '一次掛很多份填滿寬的人員欄位(0 或 1 位,直排或旁邊有標題):排版次數不隨份數變(BL-1297)', run: async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page), out = []
+  await cdp.send('Performance.enable')
+  const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value
+  const mount = async (n, picked, titled) => {
+    await page.evaluate(async () => { window.__many(0, 0, false); for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)) })
+    const before = await layouts()
+    await page.evaluate(async ([n, picked, titled]) => { window.__many(n, picked, titled); for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, [n, picked, titled])
+    return await layouts() - before
+  }
+  for (const picked of [0, 1]) for (const titled of [false, true]) out.push({ at: `${picked} 位${titled ? ' 旁邊有標題' : ''}`, few: await mount(10, picked, titled), many: await mount(50, picked, titled) })
+  await cdp.detach()
+  await page.evaluate(async () => { window.__show('late-inside'); await new Promise((next) => requestAnimationFrame(next)) })
+  if (out.some((c) => c.few < 1)) throw new InstrumentError('many-mounts:排版次數讀到 0,量不到')
+  const bad = out.filter((c) => c.many - c.few > 4) // 40 份裡多 4 次以內 = 不是每份一次
+  return [bad.length === 0, (bad.length ? bad : out).map((c) => `${c.at}:10 份 ${c.few} 次、50 份 ${c.many} 次`).join(';')]
+} }
+
 const SOURCE_ROWS = [
+  manyRow,
   typingRow,
   typingQuietRow,
   dragQuietRow,
@@ -1845,6 +1867,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /refit=\{width \+ resolvedMode\}/, "refit={width === 'hug' ? resolvedMode : 'view'}") },
   { id: 'fill-no-floor', group: 'floor', what: '填滿寬的標籤與多人欄位被標題壓到比「+N」加箭頭還窄(修前)', file: HUG_ROOM, red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /frame\.style\.setProperty\('--field-min', .*/, 'undefined') },
+  { id: 'sole-floor-written', group: 'fill', what: '填滿寬的人員欄位掛上之後才量、才寫最窄寬:每一份都重排一次(修前)', file: OVERFLOW, red: ['many-mounts'],
+    apply: (s) => replaceOnce(s, / \|\| !hugWrapperOf\(slot\)\) return undefined[^\n]*/, ") return undefined\n  if (!hugWrapperOf(slot)) { wrapper.style.setProperty('--field-min', `min(var(--field-room), ${chromePx(wrapper, slot) + 24.5}px)`); return undefined }") }, // 差半 px:跟畫的時候給的一模一樣時瀏覽器不重排,看不出有沒有寫
   { id: 'fill-pushes-button', group: 'fill', what: '填滿寬的最窄寬沒扣掉旁邊不讓寬的按鈕,把那一排撐出去(修前)', file: HUG_ROOM, red: ['fill-beside'],
     apply: (s) => replaceOnce(s, /min\(var\(--field-room\)/, 'min(100% - 8px') },
   { id: 'fill-gap-unused', group: 'fill', what: '填滿寬、跟標題同排的多人欄位不用箭頭前的空隙,少露一兩個(修前)', file: OVERFLOW, red: ['fill-beside'],

@@ -144,9 +144,8 @@ const holdWidth = (wrapper: HTMLElement, width?: number) => {
 /** 依內容寬的多人欄位只有 0 或 1 個人(字會自己截斷):一樣跟同排的一起分寬,箭頭才留在框內。回傳停止函式 */
 export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() => void) | undefined {
   const slot = wrapper.querySelector<HTMLElement>(':scope > .flex-1')
-  if (!slot || inCell(slot)) return undefined
+  if (!slot || inCell(slot) || !hugWrapperOf(slot)) return undefined // 填滿寬的最窄寬由 PeoplePicker 畫的時候就給
   const hold = () => keepTyping(() => {
-    if (!hugWrapperOf(slot)) { setFillFloor(wrapper, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md); return }
     holdWidth(wrapper)
     if (!canShare(wrapper)) {
       dropShare(wrapper)
@@ -203,7 +202,6 @@ function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: El
     // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。
     const width = Math.max(0, layoutContentInlineSize(slot)), frame = slot.closest<HTMLElement>('[data-field-mode]')
     if (!frame || inCell(slot)) return width
-    setFillFloor(frame, chromePx(frame, slot) + avatarPx)
     // 跟標題、按鈕同排:多用掉空隙就能多露的才用,跟依內容寬同一條(BL-1297)
     const shown = (px: number) => getAvatarStackVisibleCount({ availablePx: px - typed, total, avatarPx })
     const squeezed = width + lend(frame), squeeze = canShare(frame) && shown(squeezed) > shown(width)

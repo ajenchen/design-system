@@ -338,14 +338,15 @@ export function fieldWidthVariant(width: FieldWidth | null | undefined): SizingM
  *(沒有 style 就是 undefined,DOM 不多一個空的 style 屬性)。
  * `parts` = 外框裡有幾個縮不了的零件(圖示、頭像、轉圈、清除鈕、箭頭;沒畫出來的不算):旁邊有長標題把它壓窄時,外框最窄是左右內距、框(26)
  * 加每個零件連間隔(16 + 8;大尺寸 20 + 8),箭頭才不會跑到框外(BL-1350、BL-1377)。圖示的大小跟著欄位字級(字 14 → 16、字 16 → 20),所以寫成 `2em - 4px`。
+ * `px` = 不跟著字級走的零件另外加多寬(人員欄位的頭像)。一律在畫的時候算好,不掛上之後才量、才寫:每個欄位各寫一次,一頁很多欄位時每一個都逼瀏覽器重排一次(BL-1297)。
  * 寫成變數由外框的 class 取用,使用端自己寫的 `min-w-*` 照樣勝過它。
  * 最多到整排扣掉一段間隔(標題讓到 0 時間隔還在)與旁邊壓到底還佔的寬(`--field-room`,lib/row-floor.ts 量),那一排不凸出(BL-1374)。
  */
-export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties, parts?: number): CSSProperties | undefined {
+export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties, parts?: number, px = 0): CSSProperties | undefined {
   const fixed = typeof width === 'number' ? { width } : undefined
   if (parts === undefined) return fixed ? { ...fixed, ...style } : style
   // 固定寬本來就比最窄寬小 → 照固定寬。第二個值 = 最窄寬(lib/hug-room.ts besideFloorPx 讀它)
-  return { ...fixed, '--field-min': `min(var(--field-room), 26px + ${parts} * (2em - 4px)${fixed ? `, ${width}px` : ''})`, ...style } as CSSProperties
+  return { ...fixed, '--field-min': `min(var(--field-room), ${26 + px}px + ${parts} * (2em - 4px)${fixed ? `, ${width}px` : ''})`, ...style } as CSSProperties
 }
 
 // ── Bare Input Styles ───────────────────────────────────────────────────────
