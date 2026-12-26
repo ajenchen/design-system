@@ -328,7 +328,7 @@ const MUTANTS = [
     what: '錨點可見判定拿掉「Radix 的錨點量不到就不蓋回」(BL-665 修前的判定):DS 判登記處的錨點看得到,就把 Radix 對 0×0 錨點藏起的浮層蓋回可見 → 畫在 (0, 8)',
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: ['A-anchor-mismatch-hidden'],
-    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(SHOWN, !hidden && !lost && /, 'node.toggleAttribute(SHOWN, !hidden && '),
+    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(SHOWN, !\(hidden \|\| lost\) && /, 'node.toggleAttribute(SHOWN, !hidden && '),
   },
   {
     id: 'anchor-visibility-lost-either-axis',

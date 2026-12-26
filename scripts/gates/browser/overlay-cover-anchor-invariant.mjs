@@ -125,7 +125,7 @@ const MUTANTS = [
     what: 'DS 只把 Radix 藏掉的蓋回可見、自己從不判看不到 —— 錨點離視窗邊只露不到 8px、整個捲出捲動區或沒有版面時浮層照畫',
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: ['P-plain-viewport-sliver', 'P-plain-scrolled-out', 'P-plain-no-layout', 'P-context-point-gone'],
-    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(HIDDEN, hidden\)\n(\s*)node\.toggleAttribute\(SHOWN, !hidden && /, (_, indent) => `node.toggleAttribute(HIDDEN, false)\n${indent}node.toggleAttribute(SHOWN, `),
+    apply: (src) => replaceOnce(src, /node\.toggleAttribute\(HIDDEN, hidden\)\n(\s*)node\.toggleAttribute\(SHOWN, !\(hidden \|\| lost\) && /, (_, indent) => `node.toggleAttribute(HIDDEN, false)\n${indent}node.toggleAttribute(SHOWN, !lost && `),
   },
   {
     id: 'plain-viewport-no-padding',
