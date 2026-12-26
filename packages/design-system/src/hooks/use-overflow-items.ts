@@ -274,12 +274,15 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
       if (!shown.current) around.remember()
       // 沒有鈕就全部放得下 → 收掉鈕(BL-1327)。鈕放在容器裡時它自己也撐寬內容,所以另看每一項的右緣(沒捲開時才算數)
       // 捲到一半不量:寬沒變、答案不會變,量的瞬間捲動位置會被夾住,平順捲動會停在半路
-      const fitsWithoutTrigger = shown.current && !(scrolling && scrollLeft > 0) && around.measure(() => container.scrollWidth <= container.clientWidth + tolerance
+      const fitsWithoutTrigger = shown.current && !(scrolling && scrollLeft > 0) && around.fits([containerWidth, container.scrollWidth, ...boxes.map(({ right }) => right), ...around.around()].join(), () => container.scrollWidth <= container.clientWidth + tolerance
         || (scrollLeft <= 0 && boxes.every(({ right }) => right <= container.clientWidth + tolerance)))
       // 完全可見條件: item 的左右邊都在可視窗口內
       const overflow = fitsWithoutTrigger ? [] : boxes
         .filter(({ left, right }) => left < visibleStart - tolerance || right > visibleEnd + tolerance)
         .map(({ i }) => i)
+      if (!shown.current) around.saw(overflow.length > 0)
+      // 收掉鈕就又放不下(旁邊的東西跟著變寬):鈕留著,照上一次的
+      else if (!scrolling && !fitsWithoutTrigger && !overflow.length) return
 
       setOverflowIndices((prev) => {
         if (prev.length === overflow.length && prev.every((v, i) => v === overflow[i])) {

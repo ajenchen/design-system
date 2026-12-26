@@ -21,6 +21,9 @@ export function overflowRoom(inner: Element, onRowResize: () => void) {
   /** 有差別的外框 → 那一層收掉了多寬 */
   let rows = new Map<HTMLElement, number>()
   let following = false
+  /** 量的時候說放得下、換回去卻放不下的那幾次的寬:同樣的寬不再換回去。旁邊的東西會跟著縮、插槽放不下就變窄時,不記著會一直互換,頁面卡死或每格閃 */
+  let doubt = ''
+  const refuted = new Set<string>()
   const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onRowResize)
   return {
     /** 現在就是「放得下」的樣子:記下每一層有誰、多寬 */
@@ -60,6 +63,17 @@ export function overflowRoom(inner: Element, onRowResize: () => void) {
       if (inner.scrollLeft !== scrollLeft) inner.scrollLeft = scrollLeft
       return out
     },
+    /** 換回去放不放得下;`widths` = 會影響答案的寬 */
+    fits(widths: string, read: () => boolean): boolean {
+      const fits = !refuted.has(widths) && ((read() && !this.gave()) || this.measure(read)) // 現在就放得下、又沒有收掉東西:鈕移出去只會更寬,不必量
+      doubt = fits ? widths : ''
+      return fits
+    },
+    /** 已經是「放得下」的樣子時,每次實際看到放不放得下都要叫 */
+    saw(overflows: boolean) {
+      if (doubt && overflows) refuted.add(doubt)
+      doubt = ''
+    },
     /** 會影響答案的寬(有差別的那幾層,連同裡面每一個) */
     around: () => [...rows.keys()].flatMap((row) => [row, ...row.children]).map((el) => (el as HTMLElement).offsetWidth),
     /** 有沒有收掉東西(換回去要補位置) */
@@ -98,9 +112,6 @@ export function overflowJudge(container: Element, onRowResize: () => void) {
   let seen = ''
   let answer = false
   let need = 0
-  /** 量的時候說放得下、換回去卻放不下的那一次的寬:同樣的寬不再換回去。插槽放不下就變窄、差不到 1px 時,不記著會在同一格裡一直互換,頁面卡死 */
-  let doubt = ''
-  const refuted = new Set<string>()
   const look = () => [tier, need = naturalWidth(container) + padding, container.clientWidth, ...room.around()].join()
   return {
     overflows(): boolean {
@@ -112,17 +123,14 @@ export function overflowJudge(container: Element, onRowResize: () => void) {
           padding = container.scrollWidth - naturalWidth(container)
           tier = density
           need = container.scrollWidth
-          if (doubt) refuted.add(doubt)
         }
-        doubt = ''
+        room.saw(overflows)
         return overflows
       }
       const now = look()
       if (now !== seen || tier !== density) {
         seen = now
-        // 現在就放得下、又沒有收掉東西:鈕移出去只會更寬,不必量
-        answer = refuted.has(now) || (tier === density && (need > container.clientWidth + 1 || room.gave()) && room.measure(() => need > container.clientWidth + 1))
-        doubt = answer ? '' : now
+        answer = tier === density && !room.fits(now, () => need <= container.clientWidth + 1)
       }
       // 還要捲的時候外框變寬它自己也會變寬,收得到;已經不必捲、鈕卻還在,才要看外框
       if (answer && container.scrollWidth <= container.clientWidth + 1) room.follow()
