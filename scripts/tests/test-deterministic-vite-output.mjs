@@ -10,6 +10,7 @@ import {
   orderedModuleGraphPlugin,
 } from '../../packages/design-system/vite-deterministic-output.mjs'
 import { devDisplayNamesPlugin, displayNamesReadAtRuntime } from '../../packages/design-system/vite-dev-display-names.mjs'
+import { stripComments } from '../../packages/design-system/vite-strip-comments.mjs'
 
 test('empty CSS placeholders are independent of checkout-path length', () => {
   const short = 'export const value = 1\n/* empty css     */\n'
@@ -131,4 +132,28 @@ test('打包好的元件庫:開發時有名字,正式版只剩執行時會讀的
   const guarded = new Set([...shipped.matchAll(/^\s*if \(process\.env\.NODE_ENV !== "production"\) .*displayName = "(\w+)"|named\(process\.env\.NODE_ENV !== "production" \? "(\w+)"/gm)].map(([, assigned, named]) => assigned ?? named))
   assert.ok(guarded.size > 100)
   assert.deepEqual([...displayNamesReadAtRuntime(sources)].filter((name) => guarded.has(name)), [])
+})
+
+test('出貨的 JS 不帶註解:程式、字串、行號不變,打包工具要讀的標記留著', () => {
+  const source = [
+    "const a = /* @__PURE__ */ make(() => 1) // 說明",
+    "const url = 'https://x.test/*' /* 區塊",
+    "  第二行 */ + `// 不是註解 ${b /* 是 */}`",
+    '/*! @license MIT */',
+    'const C = () => <p title="//">{/* 說明 */}// 字</p>',
+  ].join('\n')
+  const out = stripComments(source, 'x.tsx')
+  assert.equal(out.length, source.length)
+  assert.deepEqual(out.split('\n').map((line) => line.trimEnd().replace(/ {2,}/g, ' ')), [
+    'const a = /* @__PURE__ */ make(() => 1)',
+    "const url = 'https://x.test/*'",
+    ' + `// 不是註解 ${b }`',
+    '/*! @license MIT */',
+    'const C = () => <p title="//">{ }// 字</p>',
+  ])
+  // 真的出貨檔:一行註解都沒有,標記還在
+  const files = globSync('dist/**/*.js', { cwd: root }).map((file) => [file, readFileSync(path.join(root, file), 'utf8')])
+  assert.ok(files.length > 300)
+  for (const [file, code] of files) assert.doesNotMatch(code, /^\s*\/\/(?!# sourceMappingURL)/m, file)
+  assert.ok(files.some(([, code]) => code.includes('/* @__PURE__ */')))
 })

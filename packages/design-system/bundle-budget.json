@@ -1,18 +1,19 @@
 {
   "_meta": {
     "generatedAt": "2026-12-22",
-    "rule": "total 與 top-8 entry 各設現值 +10% budget;蓄意增大 → 重跑 --init + commit message 說明"
+    "rule": "total 與 top-8 entry 各設現值 +10% budget;蓄意增大 → 重跑 --init + commit message 說明",
+    "commentsStripped": "2026-12-26 往下調:出貨的 JS 不再帶註解(vite-strip-comments.mjs),總量 2514.7 → 2198.8 KB。總量上限跟著降成現值 × 1.01;八支各減掉自己少掉的那幾 KB,跟現值的距離不變。"
   },
-  "totalKB": 2514.9,
+  "totalKB": 2220.8,
   "entriesKB": {
-    "components/DataTable/data-table.js": 275.6,
-    "components/AgentPanel/agent-panel.js": 79.7,
-    "components/TreeView/tree-view.js": 73.8,
-    "components/Sidebar/sidebar.js": 70.5,
-    "components/DatePicker/date-picker.js": 66.9,
-    "components/FileViewer/file-viewer.js": 44.1,
-    "components/Button/button.js": 41.8,
-    "components/Calendar/calendar-time-grid.js": 33.9
+    "components/DataTable/data-table.js": 239.5,
+    "components/AgentPanel/agent-panel.js": 68.9,
+    "components/TreeView/tree-view.js": 66.2,
+    "components/Sidebar/sidebar.js": 50.2,
+    "components/DatePicker/date-picker.js": 59.7,
+    "components/FileViewer/file-viewer.js": 38.4,
+    "components/Button/button.js": 29.1,
+    "components/Calendar/calendar-time-grid.js": 33.8
   },
   "sizeLimit": {
     "_meta": {
