@@ -33705,12 +33705,12 @@
           "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"部分","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
           "items": {"G1":"BL-804","G4":"BL-1297","G5":"BL-1297","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
           "basis": {"a":0,"b":1,"c":0,"derived":[]},
-          "consumerImpact": {"files":62,"unmeasured":false},
+          "consumerImpact": {"files":36,"unmeasured":false},
           "stateCompare": {"required":true,"submitted":false,"receipts":[]},
           "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
           "returns": {"count":0},
           "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
-          "at": "2026-12-26T18:50:31.809Z"
+          "at": "2026-12-26T19:28:41.576Z"
         },
         {
           "pkg": "bulkbar",
