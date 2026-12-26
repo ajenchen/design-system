@@ -2991,7 +2991,7 @@ function DataTableInner<TData extends RowData>(
   // 分頁列收掉(0 筆、載入中)時,握在裡面的焦點交給表格本身(BL-1358;React 拆節點之前先解 ref)
   const barRef = React.useRef<HTMLDivElement | null>(null)
   const bindBar = React.useCallback((bar: HTMLDivElement | null) => {
-    if (!bar && barRef.current) relayFocusFromDetachingBar(barRef.current, () => tableRef.current)
+    if (!bar && barRef.current) relayFocusFromDetachingBar(barRef.current, () => tableRef.current, () => barRef.current)
     barRef.current = bar
   }, [])
   // 哪幾欄凍結變了(自動解凍 / 恢復、產品改凍結欄)→ 那幾欄換到另一區、整格重新掛上:趁舊的還在畫面上記下握著焦點的是哪一顆,

@@ -27,7 +27,7 @@
  */
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
-import { handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { canTakeFocus, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 格裡可聚焦的東西(與 data-table.tsx 的格內控件同一類;停用的照樣數,位置才不會因停用而錯開 —— 停用的落點由 removalRelayTarget 跳過) */
 const CELL_FOCUSABLE = 'a[href], button, input, select, textarea, [role="checkbox"], [tabindex]'
@@ -88,7 +88,7 @@ export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLEleme
     const name = nameOf(held), preventScroll = isOutOfSight(bar)
     return (now) => {
       if (!isLost(now)) return
-      const controls = Array.from(barOf()?.querySelectorAll<HTMLElement>(CELL_FOCUSABLE) ?? [])
+      const controls = Array.from(barOf()?.querySelectorAll<HTMLElement>(CELL_FOCUSABLE) ?? []).filter(canTakeFocus) // 同一刻換到最後一頁:「下一頁」停用了,接不住
       const to = controls.find((el) => nameOf(el) === name) ?? controls.find((el) => el.getAttribute('aria-current') === 'page')
       if (to) handFocusTo(to, { preventScroll })
       else toTable(now)
@@ -140,6 +140,7 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
   const doc = row.ownerDocument
   // 那一列本來就捲在畫面外(別人刪的、資料重抓後不見了)→ 接焦點不捲,使用者正在看別處
   const preventScroll = isOutOfSight(row)
+  if (resting.layers.length === 0 && isRowGone()) noteDetachingFocus(anchor)
 
   if (resting.layers.length > 0 && isRowGone()) {
     // 浮層關閉那一步來問時才算落點;焦點已被別處接走 → 不搶
@@ -155,29 +156,28 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
     if (resting.layers.length > 0 && hasProductRemovedOpenerReplacement(anchor)) return // 產品在浮層裡自己呼叫了公開做法 → 以它為準
     // 掉了 = body / 已卸載 / 落在包著表格的浮層外殼上(Radix FocusScope 在對話框裡把焦點搬到容器;同 isFocusLost 的 H16 判準)。
     // 還在浮層裡(確認框還沒收完)→ 上面登記過了,由浮層關閉那一步還;已被別處接走 → 不搶
-    const to = isFocusLost(doc.activeElement, root) ? landing() : null
-    if (to) handFocusTo(to, { preventScroll })
+    relayRemovedFocus(resting, root, landing, { preventScroll })
   })
 }
 
 /**
  * 分頁列的 DOM 被拆掉之前呼叫(`bar` = 分頁列;篩到 0 筆、載入中還沒有資料時整條不畫;BL-1358):焦點在分頁列裡、或在它開出來的「N 筆/頁」清單裡 → 表格本身。
  * 分頁列沒有下一項、上一項,直接用退路。`rootOf` 用函式:拿掉 `pagination` 時表格根會換一個節點,要拿 commit 之後的那一個。
+ * `barOf` = 此刻的分頁列:有新的一條 = 只是跟著整張表重新掛上,不是收掉 → 由上方 `holdFocusAcrossRegions` 接回同一顆,這裡不接。
  */
-export function relayFocusFromDetachingBar(bar: HTMLElement, rootOf: () => HTMLElement | null): void {
+export function relayFocusFromDetachingBar(bar: HTMLElement, rootOf: () => HTMLElement | null, barOf: () => HTMLElement | null): void {
   const doc = bar.ownerDocument
   const resting = restingFocusOf(doc.activeElement, bar)
   if (!resting) return
   const preventScroll = isOutOfSight(bar)
-  // 掉了、或已經在表格本身 → 表格本身;被別處接走 → 不搶
-  const landing = () => {
-    const root = rootOf(), now = doc.activeElement
-    return !bar.isConnected && root?.isConnected && (now === root || isFocusLost(now, root)) ? focusableContainer(root) : null
-  }
+  const landing = () => { const root = rootOf(); return !barOf() && root?.isConnected ? focusableContainer(root) : null }
   // 清單開著:它收起後晚一步才還焦點,觸發鈕不在了會自己往後找下一站(焦點已在表格本身也會搬走)→ 登記落點
-  if (resting.layers.length > 0) replaceRemovedOpener([resting.element, ...resting.layers], landing, 'builtin')
+  // 來問時掉了、或已經在表格本身 → 表格本身;被別處接走 → 不搶
+  const handOver = () => { const root = rootOf(), now = doc.activeElement; return now === root || isFocusLost(now, root) ? landing() : null }
+  if (resting.layers.length > 0) replaceRemovedOpener([resting.element, ...resting.layers], handOver, 'builtin')
+  else noteDetachingFocus(resting.element)
   queueMicrotask(() => {
-    const to = landing()
-    if (to) handFocusTo(to, { preventScroll })
+    const root = rootOf()
+    if (root && !bar.isConnected) relayRemovedFocus(resting, root, landing, { preventScroll })
   })
 }

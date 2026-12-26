@@ -208,6 +208,8 @@
  *   F-remove-table-next / F-remove-table-prev / F-remove-table-empty(2026-11-29,BL-062)DataTable 內建接力:rowActions 的 × 只更新資料、
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
  *   F-table-pager-gone(2026-12-26,BL-1358)DataTable 篩到 0 筆、載入中時分頁列整條收掉:焦點在分頁列(或「N 筆/頁」打開的清單)裡 → 表格本身;在別處不搶
+ *   F-remove-same-dialog(2026-12-26,BL-1368)同一次更新裡拿掉握著焦點的那一項、又打開對話框(表格的列、分頁列、樹的列;直接按、從 ⋯ 選單、由程式):
+ *                      對話框關掉 → 下一項 → 上一項 → 表格本身,不跑到元件後面的東西(修前:表格最後一列、樹的中間與最後一項、從選單與由程式的都錯)
  *   F-remove-table-dialog / F-remove-tree-dialog(2026-12-24)DataTable / TreeView 在對話框裡、× 開確認框按「移除」(產品只更新資料):確認框一收焦點就到
  *                      下一列(表格再移除最後一列 → 上一列),逐格看從不落 body 或對話框外框(修前落點晚一步登記:先掉到 body,這時對話框裡有節點被拿掉就停在外框)
  *   F-remove-table-dialog-undo 同一張表從 ⋯ 選單移除、產品同時把焦點放到剛出現的「復原」→ 停在「復原」,內建接力不搶
@@ -1159,7 +1161,7 @@ const MUTANTS = [
     what: '捲走的那一列被別人刪掉時,接焦點照樣把畫面捲過去',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-scroll-away'],
-    apply: (src) => replaceOnce(src, /(const to = isFocusLost\(doc\.activeElement, root\) \? landing\(\) : null\n {4}if \(to\) )handFocusTo\(to, \{ preventScroll \}\)/, '$1handFocusTo(to)'),
+    apply: (src) => replaceOnce(src, /(\n {4}relayRemovedFocus\(resting, root, landing), \{ preventScroll \}\)/, '$1)'),
   },
   // ── 從浮層裡移除、DataTable 內建接力(2026-11-29,BL-064 / BL-062)──
   {
@@ -1211,14 +1213,42 @@ const MUTANTS = [
     what: 'DataTable 分頁列收掉時不看焦點在哪,一律搬到表格(BL-1358)',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-table-pager-gone'],
-    apply: (src) => replaceOnce(replaceOnce(src, /const resting = restingFocusOf\(doc\.activeElement, bar\)/, 'const resting = (restingFocusOf(doc.activeElement, bar) ?? { element: bar, layers: [] })'), / && \(now === root \|\| isFocusLost\(now, root\)\) \?/, ' ?'),
+    apply: (src) => replaceOnce(replaceOnce(src, /const resting = restingFocusOf\(doc\.activeElement, bar\)/, 'const resting = (restingFocusOf(doc.activeElement, bar) ?? { element: bar, layers: [] })'), /if \(root && !bar\.isConnected\) relayRemovedFocus\([^\n]*/, 'const to = root && landing(); if (to) handFocusTo(to)'),
   },
   {
     id: 'table-pager-gone-list-unregistered',
     what: 'DataTable 分頁列收掉時「N 筆/頁」清單開著,沒有替它登記落點:清單收完又把焦點從表格本身搬走(BL-1358)',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-table-pager-gone'],
-    apply: (src) => replaceOnce(src, /\n {2}if \(resting\.layers\.length > 0\) replaceRemovedOpener\(\[resting\.element, [^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /(\n {2}if \(resting\.layers\.length > 0\)) replaceRemovedOpener\(\[resting\.element, [^\n]*(\n {2}else noteDetachingFocus)/, '$1 void handOver$2'),
+  },
+  {
+    id: 'removed-same-update-unregistered',
+    what: '焦點已經被同一刻打開的對話框拿走時,不替拿掉的那一項留落點(BL-1368 修前)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n\s*if \(!held\.layers\.some\([^\n]*/, ''),
+  },
+  {
+    id: 'detaching-item-not-opener',
+    what: '由程式同一刻打開的對話框,不認剛拿掉的那一項是開啟者(BL-1368)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n {2}if \(detachingFocus instanceof HTMLElement && [^\n]*/, ''),
+  },
+  {
+    id: 'removed-menu-trigger-unknown',
+    what: '從 ⋯ 選單拿掉那一列、同一刻又打開對話框:觸發鈕已經拿掉,往回找時認不出來(BL-1368)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n {6}\?\? triggerAtOpen\.get\(content\)[^\n]*/, ''),
+  },
+  {
+    id: 'replacement-used-once',
+    what: '登記的落點問過一次就刪:選單關閉時先問走了,接著對話框關閉就沒有落點(BL-1368 修前)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n {4}const target = entry\.resolve\(\)\n/, '\n    for (const k of entry.keys) removedOpenerReplacements.delete(k)\n    const target = entry.resolve()\n'),
   },
   {
     id: 'table-relay-no-table-fallback',
@@ -1402,14 +1432,14 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     // F-scroll-away 連帶(BL-1234):直接 focus() 也沒帶「不捲動」,捲走的那一列被刪時畫面會被拉回去
     expectRed: ['F-remove-ring-mouse', 'F-scroll-away'],
-    apply: (src) => replaceOnce(src, /(const to = isFocusLost\(doc\.activeElement, root\) \? landing\(\) : null\n {4})if \(to\) handFocusTo\(to, \{ preventScroll \}\)/, '$1to?.focus()'),
+    apply: (src) => replaceOnce(src, /\n {4}relayRemovedFocus\(resting, root, landing, \{ preventScroll \}\)/, '\n    if (isFocusLost(doc.activeElement, root)) landing()?.focus()'),
   },
   {
     id: 'tree-relay-plain-focus',
     what: 'TreeView 內建接力直接 focus()(同 table-relay-plain-focus)',
     file: 'components/TreeView/tree-view.tsx',
     expectRed: ['F-remove-ring-mouse'],
-    apply: (src) => replaceOnce(src, /handFocusTo\(landing\(\), \{ preventScroll: true \}\)/, 'landing().focus({ preventScroll: true })'),
+    apply: (src) => replaceOnce(src, /relayRemovedFocus\(resting, tree, landing, \{ preventScroll: true \}\)/, 'if (isFocusLost(document.activeElement, tree)) landing().focus({ preventScroll: true })'),
   },
   {
     id: 'menu-row-gone-forgets-trigger',
@@ -1608,7 +1638,7 @@ const MUTANTS = [
     what: '那一列比清單的列先拆掉時(產品有選取才掛),清單找不到焦點原本停在哪 → 不接力',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-bulk-remove'],
-    apply: (src) => replaceOnce(src, /\n {2}detachingFocus = resting\.element\n/, '\n'),
+    apply: (src) => replaceOnce(src, /\n {2}noteDetachingFocus\(resting\.element\)\n/, '\n'),
   },
   {
     id: 'table-relay-skips-checkbox',
@@ -3588,6 +3618,26 @@ function TablePagerScene() {
     </div>
   )
 }
+// F-remove-same-dialog(BL-1368):同一次更新裡拿掉一項又打開對話框;window.__dropSame 由程式做同一件事('all' = 全部拿掉,分頁列跟著收掉)
+function RemoveSameScene() {
+  const [rows, setRows] = React.useState(RECIPIENTS)
+  const [open, setOpen] = React.useState(false)
+  const drop = (id) => { setRows((all) => (id === 'all' ? [] : all.filter((r) => r.id !== id))); setOpen(true) }
+  window.__dropSame = drop
+  window.__closeScene = () => setOpen(false)
+  const actions = (r) => <>
+    <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} onClick={() => drop(r.id)} />
+    <DropdownMenu><DropdownMenuTrigger asChild><Button variant="text" size="xs" aria-label={'更多 ' + r.name}>⋯</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={() => drop(r.id)}>移除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+  </>
+  return (
+    <div>
+      <div data-same-table><DataTable columns={RCOLS} data={rows} getRowId={(r) => r.id} rowActions={(r) => actions(r)} pagination={{ pageSize: 10 }} /></div>
+      <div data-same-tree><TreeView aria-label="收件者">{rows.map((r) => <TreeItem key={r.id} id={r.id} label={r.name} inlineActionsSlot={actions(r)} />)}</TreeView></div>
+      <button type="button">匯出</button>
+      <Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug" width={360}><DialogHeader><DialogTitle>已移除</DialogTitle></DialogHeader><DialogBody><input aria-label="原因" /></DialogBody></DialogContent></Dialog>
+    </div>
+  )
+}
 // F-remove-table-own(BL-089):產品自己決定焦點去哪 —— ① × 的 onClick 先把焦點搬到「復原」;② 從 ⋯ 選單移除最後一列時呼叫公開做法、
 // 退路是「新增收件者」欄(內建的退路是表格本身,兩者分得開)
 function TableRemoveOwnScene() {
@@ -5048,6 +5098,7 @@ const SCENES = {
   tableRemove: () => <TableRemoveScene />,
   tableRemoveOwn: () => <TableRemoveOwnScene />,
   tablePager: () => <TablePagerScene />,
+  removeSame: () => <RemoveSameScene />,
   tableRemoveDialog: () => <TableRemoveDialogScene />,
   treeRemoveDialog: () => <TreeRemoveDialogScene />,
   relayRing: () => <RelayRingScene />,
@@ -6937,6 +6988,37 @@ async function runChecks(page, only, claim = () => true) {
   for (let i = 0; i < 3; i += 1) { await d.press('Enter'); tableSteps.push(await snap('tableRemove')) }
   check('F-remove-table-empty', 'contract', 'DataTable 焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清空後落在表格本身;焦點從不落 body',
     tableSteps[0].active === 'BUTTON:移除 陳大文' && tableSteps[1].active === 'BUTTON:移除 張美玲' && tableSteps[2].rows === 0 && tableSteps[2].onTable && neverBody(tableSteps), tableSteps)
+  })
+
+  // ── F-remove-same-dialog(BL-1368)──
+  // 要載樣式:沒有樣式時,表格量寬用的那一份隱形按鈕也算看得見
+  await part(STYLED, async () => {
+  const same = []
+  for (const [where, id, how, want] of [
+    ['table', 'p3', '移除', 'BUTTON:移除 陳大文'], ['table', 'p2', '更多', 'BUTTON:更多 張美玲'], ['table', 'p2', 'program', 'BUTTON:移除 張美玲'], ['table', 'all', 'program', '表格本身'],
+    ['tree', 'p2', '移除', '列 p3'], ['tree', 'p3', '更多', '列 p2'], ['tree', 'p2', 'program', '列 p3'],
+  ]) {
+    await scene('removeSame')
+    const label = id === 'all' ? '下一頁' : `${how === 'program' ? '移除' : how} ${{ p2: '陳大文', p3: '張美玲' }[id]}`
+    const held = await page.evaluate(([root, name]) => {
+      const el = [...document.querySelectorAll(`[data-same-${root}] button[aria-label="${name}"]`)].find((x) => getComputedStyle(x).visibility === 'visible')
+      el?.focus()
+      return document.activeElement === el && !!el
+    }, [where, id === 'all' ? '第 1 頁' : label])
+    needs(held || id === 'all', `焦點放不到 ${where} 的「${label}」`, { where, id, how })
+    if (id === 'all') needs(await page.evaluate(() => { const el = document.querySelector('[data-same-table] nav button:not(:disabled)'); el?.focus(); return document.activeElement === el && !!el }), '分頁列沒有可以聚焦的按鈕', {})
+    if (how === 'program') await page.evaluate((x) => window.__dropSame(x), id)
+    else { await d.press('Enter'); if (how === '更多') { await waitSel('[role="menuitem"]', '⋯ 選單沒開'); await d.press('Enter') } }
+    await waitSel('#scene-dialog[data-state="open"]', '對話框沒開')
+    needs(await page.evaluate(() => !!document.activeElement?.closest('#scene-dialog')), '焦點沒有進對話框', { where, id, how })
+    await d.press('Escape')
+    await page.waitForSelector('#scene-dialog', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框關不掉') })
+    await d.settle(); await d.focusStable()
+    const got = await page.evaluate(() => { const el = document.activeElement; return el?.hasAttribute('data-data-table-outer') ? '表格本身' : el?.matches('[data-tree-row]') ? `列 ${el.dataset.treeRow}` : window.__snap(null).active })
+    same.push({ where, id, how, want, got })
+  }
+  check('F-remove-same-dialog', 'contract', '同一次更新裡拿掉一項又打開對話框(表格的列、分頁列、樹的列;直接按、⋯ 選單、由程式),關掉 → 下一項 → 上一項 → 表格本身',
+    same.every((x) => x.got === x.want), same)
   })
 
   // ── F-table-pager-gone(BL-1358)──

@@ -3,15 +3,14 @@
 // 規格:calendar.spec.md「A11y 預設」焦點那條;順序同 DateGrid(../DateGrid/date-grid.spec.md「顯示的月份被換掉時,焦點不掉出月曆」)。
 import * as React from 'react'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
-import { handFocusTo, isFocusLost, replaceRemovedOpener } from '@/design-system/lib/overlay-focus-return'
+import { isFocusLost, relayRemovedFocus } from '@/design-system/lib/overlay-focus-return'
 import { agendaRowsAt, eventPieceIn, originSlotOf } from './calendar-detail-state'
 import { calendarTabStop } from './calendar-grid-helpers'
 
 /**
  * 產品從外面換月 / 換週 / 換日 / 換檢視,或把握著焦點的事件拿掉:React 卸載那一格,焦點掉到 body(瀏覽器不會自己接)。
- * 記住格子區裡握著焦點的是誰,它被拿掉、焦點又真的掉了才接手;焦點在別處不搶。
- * 焦點在從它開出來的對話框裡:只登記落點,對話框關閉、發現開啟者不見時才來問(lib/overlay-focus-return.ts `replaceRemovedOpener`)。
- * 看 DOM 而不看 render:週 / 日的方塊由時間格自己的 state 重排,Calendar 本體不一定重畫(同 Radix FocusScope 的做法)。
+ * 記住格子區裡握著焦點的是誰,它被拿掉了才動:掉了就接手、在別處不搶只留落點(判斷只有一支,lib/overlay-focus-return.ts `relayRemovedFocus`)。
+ * 除了自己重畫,也看 DOM:週 / 日的方塊由時間格自己的 state 重排,Calendar 本體不一定重畫(同 Radix FocusScope 的做法)。
  */
 export function useCalendarFocusKeep({
   view,
@@ -51,25 +50,23 @@ export function useCalendarFocusKeep({
       ?? removalRelayTarget(agendaRows.rows, agendaRows.index, grid.querySelector<HTMLElement>('button[data-calendar-list-row]'))
       ?? focusableContainer(grid)
   }
-  const latest = React.useRef({ landing, isDetailOpener })
-  latest.current = { landing, isDetailOpener }
+  const keep = () => {
+    const held = heldRef.current, grid = gridRef.current
+    if (!held || held.el.isConnected || !grid) return
+    heldRef.current = null
+    if (isDetailOpener(held.el) && (held.left || !isFocusLost(document.activeElement, grid))) return
+    relayRemovedFocus({ element: held.el, layers: [], left: held.left }, grid, () => (gridRef.current ? latest.current.landing(gridRef.current, held) : null), { preventScroll: true })
+  }
+  const latest = React.useRef({ landing, keep })
+  latest.current = { landing, keep }
 
+  // 本體重畫:同一次更新裡就接好。同一刻打開的對話框之後才記開啟者,記到的就是新的那一格
+  React.useLayoutEffect(() => latest.current.keep())
+  // 只有時間格自己重排:看 DOM
   React.useLayoutEffect(() => {
-    const grid = gridRef.current
-    if (!grid) return
-    const keep = () => {
-      const held = heldRef.current
-      if (!held || held.el.isConnected) return
-      heldRef.current = null
-      if (!held.left && isFocusLost(document.activeElement, grid)) handFocusTo(latest.current.landing(grid, held), { preventScroll: true })
-      // 同一次更新裡打開對話框又換段:那一格先拿掉、對話框才拿走焦點,收不到離開的事件 —— 焦點不在那一格、也沒掉,一樣是在別處
-      else if (!latest.current.isDetailOpener(held.el)) {
-        replaceRemovedOpener([held.el], () => (gridRef.current ? latest.current.landing(gridRef.current, held) : null), 'builtin')
-      }
-    }
-    keep()
-    const observer = new MutationObserver(keep)
-    observer.observe(grid, { childList: true, subtree: true })
+    if (!gridRef.current) return
+    const observer = new MutationObserver(() => latest.current.keep())
+    observer.observe(gridRef.current, { childList: true, subtree: true })
     return () => observer.disconnect()
   }, [view, gridRef])
 

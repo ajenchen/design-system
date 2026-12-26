@@ -43,7 +43,7 @@
  *   P-month / -today / P-week / P-day / P-view     從外面換月 / 週 / 日 / 檢視,握著焦點的那一格不見 → 新畫面的停靠點(週 / 日留在同一個時刻)(BL-1354)
  *   P-agenda / -empty / P-tile / P-tile-week       議程換日期 → 還在的下一列 / 議程本身;握著焦點的事件被拿掉 → 它那一格
  *   P-list / P-detail                              「+N」清單 / 詳情開著時從外面換月,關掉之後 → 新畫面的停靠點
- *   P-dialog / -week / -same / P-no-scroll         從格子打開的產品對話框開著時、或打開的同一次更新裡換段,關掉之後 → 同上;頁面捲走以後接上,頁面不捲動
+ *   P-dialog / -week / -same / -program / P-no-scroll 從格子打開的產品對話框開著時、或打開的同一次更新裡換段,關掉之後 → 同上;頁面捲走以後接上,頁面不捲動
  *   P-outside / P-left                             焦點已經到外面 / 已經在頁面本身 → 不搶
  *   N-week / N-day                                 09:00 掛月檢視、14:00 切週 / 日 → 現在線在 14:00
  *   T-grow / T-shrink / T-idle                     工具列標題短 → 長有提示、長 → 短沒有(兩者 DOM 節點不換)、字沒換的重畫讀 scrollWidth 0 次
@@ -101,7 +101,7 @@ const FOCUS_ROWS = {
 }
 /**
  * 產品從外面換日期 / 換檢視 / 拿掉事件(`act`),握著焦點的那一格不見了:焦點在 `at` → 應在 `expect`(`body` = 不搶)。
- * `left` = 換之前焦點先離開到哪裡;`open` = 換之前先按 Enter 打開浮層、`jump` = 打開的同一次更新裡就換日期、`then` = 換完再按的鍵;`press` = 使用者自己按的鍵(焦點不該被多搬一次)。14:00 = 第 28 格。
+ * `left` = 換之前焦點先離開到哪裡;`open` = 換之前先按 Enter 打開浮層(`program` = 不按鍵,由程式打開)、`jump` = 打開的同一次更新裡就換日期、`then` = 換完再按的鍵;`press` = 使用者自己按的鍵(焦點不該被多搬一次)。14:00 = 第 28 格。
  */
 const TURN_ROWS = {
   'P-month': { view: 'month', at: '[data-calendar-day="2026-03-12"]', act: { date: [2026, 6, 15] }, expect: '[data-calendar-day="2026-07-01"]', title: '月檢視:從外面換到 7 月 → 1 號' },
@@ -118,6 +118,7 @@ const TURN_ROWS = {
   'P-dialog': { view: 'month', at: '[data-calendar-day="2026-03-12"]', open: true, act: { date: [2026, 6, 15] }, then: 'Escape', expect: '[data-calendar-day="2026-07-01"]', title: '從日期打開產品的對話框,開著時換到 7 月,關掉 → 1 號' },
   'P-dialog-week': { view: 'week', at: '[data-calendar-slot="2026-03-12|28"]', open: true, act: { date: [2026, 6, 15] }, then: 'Escape', expect: '[data-calendar-slot="2026-07-12|28"]', title: '從時段打開對話框,開著時換週,關掉 → 第一天的同一個時刻' },
   'P-dialog-same': { view: 'month', at: '[data-calendar-day="2026-03-12"]', open: true, jump: [2026, 6, 15], then: 'Escape', expect: '[data-calendar-day="2026-07-01"]', title: '按日期,同一次更新裡打開對話框又換到 7 月,關掉 → 1 號' },
+  'P-dialog-program': { view: 'month', at: '[data-calendar-day="2026-03-12"]', open: 'program', jump: [2026, 6, 15], then: 'Escape', expect: '[data-calendar-day="2026-07-01"]', title: '沒有按任何鍵,由程式在同一次更新裡打開對話框又換到 7 月,關掉 → 1 號' },
   'P-no-scroll': { view: 'month', at: '[data-calendar-day="2026-03-12"]', tall: true, act: { date: [2026, 6, 15] }, expect: '[data-calendar-day="2026-07-01"]', title: '頁面已經捲到行事曆下面 → 焦點接上,頁面不捲動' },
   'P-outside': { view: 'month', at: '[data-calendar-day="2026-03-12"]', left: '#after-calendar', act: { date: [2026, 6, 15] }, expect: '#after-calendar', title: '焦點已經到行事曆外面的按鈕 → 不搶' },
   'P-left': { view: 'month', at: '[data-calendar-day="2026-03-12"]', left: 'body', act: { date: [2026, 6, 15] }, expect: 'body', title: '焦點已經離開(在頁面本身)→ 不搶回來' },
@@ -206,8 +207,8 @@ const MUTANTS = [
     block: 'turn',
     what: '握著焦點的那一格被換掉時沒有人接(2026-12-26 前)',
     file: 'components/Calendar/calendar-focus-keep.ts',
-    expectRed: ['P-month', 'P-month-today', 'P-week', 'P-day', 'P-agenda', 'P-agenda-empty', 'P-view', 'P-tile', 'P-tile-week', 'P-no-scroll'],
-    apply: (src) => replaceOnce(src, /(isFocusLost\(document\.activeElement, grid\)\)) handFocusTo\([^\n]*/, '$1 return'),
+    expectRed: ['P-month', 'P-month-today', 'P-week', 'P-day', 'P-agenda', 'P-agenda-empty', 'P-view', 'P-tile', 'P-tile-week', 'P-no-scroll', 'P-dialog', 'P-dialog-week', 'P-dialog-same', 'P-dialog-program'],
+    apply: (src) => replaceOnce(src, /\n\s*relayRemovedFocus\([^\n]*/, ''),
   },
   {
     id: 'turn-stop-only',
@@ -228,18 +229,18 @@ const MUTANTS = [
   {
     id: 'turn-dialog-nobody',
     block: 'turn',
-    what: '從格子打開的對話框開著時換段,沒有替它留落點',
-    file: 'components/Calendar/calendar-focus-keep.ts',
-    expectRed: ['P-dialog', 'P-dialog-week', 'P-dialog-same'],
-    apply: (src) => replaceOnce(src, /\n\s*replaceRemovedOpener\([^\n]*/, ''),
+    what: '焦點在別處時不替拿掉的那一格留落點(全 DS 共用的那一支)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['P-dialog', 'P-dialog-week'],
+    apply: (src) => replaceOnce(src, /\n\s*if \(!held\.layers\.some\([^\n]*/, ''),
   },
   {
     id: 'turn-dialog-same-update',
     block: 'turn',
-    what: '只認收到過離開事件的:同一次更新裡打開對話框又換段時,沒有替它留落點',
+    what: '重畫的同一次更新裡不接,等 DOM 變了才接:沒有按鍵、由程式同一刻打開的對話框記不到是從哪一格來的',
     file: 'components/Calendar/calendar-focus-keep.ts',
-    expectRed: ['P-dialog-same'],
-    apply: (src) => replaceOnce(src, /else if \(!latest\.current\.isDetailOpener\(held\.el\)\)/, 'else if (held.left && !latest.current.isDetailOpener(held.el))'),
+    expectRed: ['P-dialog-program'],
+    apply: (src) => replaceOnce(src, /\n\s*React\.useLayoutEffect\(\(\) => latest\.current\.keep\(\)\)/, ''),
   },
   {
     id: 'turn-list-day-only',
@@ -260,10 +261,10 @@ const MUTANTS = [
   {
     id: 'turn-steal',
     block: 'turn',
-    what: '不管焦點還在不在行事曆裡,那一格被換掉就搶(焦點在對話框裡也算還在,不替它留落點)',
-    file: 'components/Calendar/calendar-focus-keep.ts',
-    expectRed: ['P-outside', 'P-left', 'P-dialog', 'P-dialog-week', 'P-dialog-same'],
-    apply: (src) => replaceOnce(replaceOnce(src, /isFocusLost\(document\.activeElement, grid\)/, 'true'), /if \(heldRef\.current && document\.activeElement !== e\.target\) heldRef\.current\.left = true/, 'void e'),
+    what: '不管焦點還在不在行事曆裡,那一格被換掉就搶(焦點在對話框裡也搶)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['P-outside', 'P-left', 'P-dialog', 'P-dialog-week'],
+    apply: (src) => replaceOnce(src, /if \(held\.left \|\| !isFocusLost\(host\.ownerDocument\.activeElement, host\)\)/, 'if (false)'),
   },
   {
     id: 'clock-only-interval',
@@ -496,7 +497,7 @@ async function runTurnChecks(page, checks) {
     if (!await held.evaluate((el, at) => el.matches(at), row.at)) throw new InstrumentError(`${id}:焦點沒有停在 ${row.at}`)
     if (row.left) await held.evaluate((el, to) => (to === 'body' ? el.blur() : document.querySelector(to).focus()), row.left)
     if (row.open) {
-      await page.keyboard.press('Enter')
+      if (row.open === 'program') await page.evaluate((date) => window.__turn({ dialog: true, date: new Date(...date) }), row.jump); else await page.keyboard.press('Enter')
       await page.waitForFunction(() => document.activeElement?.closest('[role="dialog"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:浮層沒開,或焦點沒進去`) })
     }
     if (row.press) await page.keyboard.press(row.press)

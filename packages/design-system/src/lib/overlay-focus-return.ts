@@ -167,6 +167,8 @@ const TRANSIENT_LAYER_SELECTOR = '[role="menu"], [data-radix-popper-content-wrap
  * 由 `persistentOpenerOf` 往上找觸發鈕,其餘關閉時由 `landingNear` 接。那一顆還在畫面上 → null(照舊沒有開啟者)。
  */
 function openerJustRemoved(): HTMLElement | null {
+  // 不是按在它上面、由程式同一刻拿掉又打開的:那一顆在拆掉的那一刻自己報到過(`noteDetachingFocus`)
+  if (detachingFocus instanceof HTMLElement && !detachingFocus.isConnected) return detachingFocus
   const { target, path } = getLastUserInput()
   if (!(target instanceof Element) || target.isConnected) return null
   const at = path.findIndex(({ el }) => el instanceof HTMLElement)
@@ -215,6 +217,7 @@ function openerChainOf(opener: HTMLElement | null): OpenerChain {
     const trigger: HTMLElement | null | undefined = triggerByLabel(content)
       ?? radixTriggerOf(content)
       ?? recordedOpener(content)
+      ?? triggerAtOpen.get(content) // 從 ⋯ 選單移除那一列、同一刻又開對話框:觸發鈕已經拿掉,id 找不到
     if (!trigger || content.contains(trigger)) break
     chain.push({ el: current, layer: content })
     // 右鍵選單的觸發點是指標位置的透明錨點 → 換成右鍵當下的開啟者(上方 setAnchorOpener)
@@ -297,14 +300,14 @@ export const canTakeFocus = (el: HTMLElement): boolean =>
 
 /**
  * @internal 自己的開啟者已不在文件裡的那一層來問:登記的那一顆還接得住焦點(只是中間那一層先拿掉了:確認框是從批次動作列開的,移除的又不是
- * 勾選框那一列)→ 就是它;不在了、或停用了(清單清空後表頭的「全選」)→ 用掉登記的替代、回傳落點。
+ * 勾選框那一列)→ 就是它;不在了、或停用了(清單清空後表頭的「全選」)→ 回傳登記的落點。
+ * 問過不刪:從 ⋯ 選單拿掉那一列、同一刻又開對話框,選單關閉時先問、對話框關閉時再問,兩次都要有(BL-1368);登記掛在節點上,節點放掉就跟著消失。
  */
 export function takeRemovedOpenerReplacement(...keys: (Element | null | undefined)[]): HTMLElement | null {
   for (const key of keys) {
     const entry = key ? removedOpenerReplacements.get(key) : undefined
     if (!entry) continue
     if (canTakeFocus(entry.opener)) return entry.opener
-    for (const k of entry.keys) if (removedOpenerReplacements.get(k) === entry) removedOpenerReplacements.delete(k)
     const target = entry.resolve()
     return target?.isConnected ? target : null
   }
@@ -369,6 +372,28 @@ const guessedOrigins = new WeakSet<Element>()
 /** 正在拿掉的那一層裡、焦點停著的那一顆:同一次更新裡,清單的列可能排在它後面才拆,那時焦點已經掉到 body,要從這裡接著找。這次更新一結束就清掉。 */
 let detachingFocus: Element | null = null
 
+/** @internal 清單的一項、或一整塊正要拆掉(節點還在),焦點停在它裡面的 `el`:記下它與它的位置,同一次更新裡打開的對話框才認得出是從哪裡來的(`openerJustRemoved`)。 */
+export function noteDetachingFocus(el: HTMLElement): void {
+  rememberPlace(el)
+  detachingFocus = el
+  queueMicrotask(() => { if (detachingFocus === el) detachingFocus = null })
+}
+
+/**
+ * @internal 握著焦點的那一項已經拿掉之後,落點怎麼交出去的唯一判斷(行事曆的格子、DataTable 的列與分頁列、TreeView 的列;BL-1368):
+ * 焦點掉了 → 現在就交給 `landing()`。焦點在別處 → 不搶,只替那一項留落點:同一次更新裡打開的對話框會先把焦點拿走、它記到的開啟者就是這一項,
+ * 關閉時發現開啟者不在了才來問;沒有人問就沒有作用。`held.left` = 焦點在它拿掉之前就離開了(現在在頁面本身也不算掉)。焦點還在 `held.layers`(從它開出來的浮層)裡 = 落點已由呼叫端登記在那幾層上。
+ */
+export function relayRemovedFocus(held: { element: HTMLElement; layers: Element[]; left?: boolean }, host: Element, landing: () => HTMLElement | null, options?: FocusOptions): void {
+  if (held.left || !isFocusLost(host.ownerDocument.activeElement, host)) {
+    const now = host.ownerDocument.activeElement
+    if (!held.layers.some((layer) => layer.contains(now))) replaceRemovedOpener([held.element], landing, 'builtin')
+    return
+  }
+  const to = landing()
+  if (to) handFocusTo(to, options)
+}
+
 /**
  * 這一塊(下方 `useFocusLayer`)要從畫面拿掉的那一刻呼叫:它的 ref 收到 null,節點還在頁面上(同 DataTable 列接力的時機)。
  * 焦點在它裡面、或在從它開出來的浮層裡(確認框、「⋯」選單)→ 還給進來之前的那一顆;那一顆不在了、或停用了 → 登記過的接力落點
@@ -397,9 +422,8 @@ function returnFocusFromDetachingLayer(layer: HTMLElement): void {
   }
   // 焦點在從它開的浮層裡:由浮層關閉那一步還。現在就登記(浮層收起那一刻就會來問)
   if (resting.layers.length > 0) replaceRemovedOpener([resting.element, ...resting.layers], landing, 'builtin')
-  detachingFocus = resting.element
+  noteDetachingFocus(resting.element)
   queueMicrotask(() => {
-    detachingFocus = null
     const now = doc.activeElement
     if (layer.isConnected || resting.layers.some((open) => open.isConnected && open.contains(now))) return
     const to = landing()

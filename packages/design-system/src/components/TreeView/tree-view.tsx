@@ -6,7 +6,7 @@ import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { ROW_OWN_CLICK, createDragReleaseGuard, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
-import { handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, isGivenBackByPointer, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { hasProductRemovedOpenerReplacement, isFocusLost, isGivenBackByPointer, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
   DndContext,
@@ -1832,6 +1832,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       const buttonIndex = getActionButtons(row).indexOf(element)
       const landing = () => removalRelayTarget(rows.map((r) => (isInOpenBranch(r) && isRowEnabled(r) ? r : null)), index, null) ?? focusableContainer(tree)
       const movedRow = () => tree.querySelector<HTMLElement>(rowSelector(row.dataset.treeRow ?? ''))
+      if (layers.length === 0) noteDetachingFocus(element)
       // 焦點在浮層裡 → 這一刻就登記,不等下面的 microtask:同一次更新裡收起的浮層,還焦點那一步可能排在 microtask 前面
       //(同 data-table-removal-focus.ts「拆列的那一刻就登記」)。是移除還是搬走、焦點有沒有被別處接走,用到時才看
       if (layers.length > 0) {
@@ -1847,7 +1848,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
         if (row.isConnected || !tree.isConnected) return
         if (layers.length > 0 && (movedRow() || hasProductRemovedOpenerReplacement(element))) return
         // 沒掉 = 還在浮層裡(上面登記過了),或有人(consumer 的對話框等)已經接走焦點
-        if (isFocusLost(document.activeElement, tree)) handFocusTo(landing(), { preventScroll: true })
+        relayRemovedFocus(resting, tree, landing, { preventScroll: true })
       })
     }, [])
 
