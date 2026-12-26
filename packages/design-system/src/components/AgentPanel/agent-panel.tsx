@@ -92,7 +92,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/design-system/components/Command/command'
-import { canTakeFocus, captureFocusOrigin, isFocusLost, persistentOpenerOf, restingFocusOf, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { FOCUS_RETURN_EVENTS, canTakeFocus, captureFocusOrigin, isFocusLost, persistentOpenerOf, restingFocusOf, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl, useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { isOwnPointerTarget, keepFieldFocusOnPointerPress, keepFocusOnPointerPress, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
@@ -538,15 +538,12 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       })
       return () => view.cancelAnimationFrame(frame)
     }, [effectiveOpen])
-    /** 變成浮層那一刻,焦點在疊在面板上面的那一層裡 */
-    const [focusAbove, setFocusAbove] = React.useState(false)
     const wasRef = React.useRef({ visible: false, isOverlay: false })
     React.useEffect(() => {
       const was = wasRef.current
       wasRef.current = { visible, isOverlay }
       const justCovered = was.visible && !was.isOverlay && isOverlay
       if (!isOverlay) coveredFocusRef.current = null
-      if (!isOverlay || !visible) setFocusAbove(false)
       if (!visible || (was.visible && !justCovered)) return
       const justOpened = justOpenedRef.current
       justOpenedRef.current = false
@@ -558,27 +555,30 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
         const at = captureFocusOrigin(), host = hostRef.current
         coveredFocusRef.current = (host && restingFocusOf(at, host)?.element) ?? persistentOpenerOf(at)
         // 焦點在沒被蓋住的地方(疊在浮層上面的對話框、宿主外常駐區)→ 不搬,那一層關掉時再接(下一段)
-        if (keepForInert().some((el) => el.contains(at))) { setFocusAbove(true); return }
+        if (keepForInert().some((el) => el.contains(at))) return
       }
       focusIntoPanel(root)
     }, [visible, isOverlay, keepForInert])
-    // 疊在上面的那一層(對話框、下拉選單)關掉時要還的那一顆已經被蓋住、接不住 → 焦點進面板,不掉到 body
+    // 疊在上面的那一層(對話框、下拉選單)收起時,要還的那一顆已經被蓋住、接不住 → 焦點進面板,不掉到 body。
+    // 聽的就是它還焦點的那一步(FOCUS_RETURN_EVENTS),同一步跑完就看接住了沒:不等收起動畫,中間按的鍵不會不見
     React.useEffect(() => {
       const root = rootRef.current
-      if (!focusAbove || !overlayActive || !root) return
-      let timer = 0
-      const check = () => {
-        timer = 0
-        const active = document.activeElement
-        if (openLayersAbove(root).length || !isFocusLost(active, root)) return
-        focusIntoPanel(root)
-        setFocusAbove(false)
+      if (!overlayActive || !root) return
+      const off = new AbortController()
+      const listen = () => {
+        const layers = openLayersAbove(root)
+        for (const layer of layers) for (const type of FOCUS_RETURN_EVENTS) layer.addEventListener(type, returned, { signal: off.signal })
+        return layers.length
       }
-      // 等 Radix 自己那一輪(卸載後的 setTimeout)還完再看
-      const layers = new MutationObserver(() => { timer ||= window.setTimeout(check) })
-      layers.observe(document.body, { childList: true, subtree: true })
-      return () => { layers.disconnect(); window.clearTimeout(timer) }
-    }, [focusAbove, overlayActive])
+      const returned = ({ currentTarget }: Event) => queueMicrotask(() => {
+        const now = document.activeElement
+        // 還有一層開著(從收起的這一層開出來的確認框)→ 換聽它
+        if (listen() || !(isFocusLost(now, root) || (currentTarget as Element).contains(now))) return
+        focusIntoPanel(root)
+      })
+      listen()
+      return () => off.abort()
+    }, [overlayActive])
     // 關掉浮層 → 焦點還給被蓋住時停的那一顆;它不在了、或沒有記到 → 照原本的(鍵盤關閉回入口鈕,`AgentPanelDock`)
     React.useEffect(() => {
       const covered = coveredFocusRef.current

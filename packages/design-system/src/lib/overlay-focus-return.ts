@@ -673,6 +673,9 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   giveBack(target)
 }
 
+/** @internal 一層浮層還焦點的那一步,派在它的內容根上(不冒泡):收起那一刻(下方 `useExitStartFocusReturn`);沒有收起動畫時是 Radix 卸載那一次。派的那一處直接寫名字、由型別對著這份名單:另立常數會讓每個用到浮層的入口多約 17 位元組。 */
+export const FOCUS_RETURN_EVENTS = ['ds.closeAutoFocusAtExitStart', 'focusScope.autoFocusOnUnmount'] as const
+
 /**
  * @internal —— 只給 DS 的 PopoverContent 用,不是公開 API;不進 root barrel(lib/README「公開與否」)。
  *
@@ -766,7 +769,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
             .filter((el) => !hiddenBefore.has(el) && !node.contains(el))
           for (const el of revealed) el.removeAttribute('aria-hidden')
         }
-        run('ds.closeAutoFocusAtExitStart', (event) => {
+        run('ds.closeAutoFocusAtExitStart' satisfies (typeof FOCUS_RETURN_EVENTS)[number], (event) => {
           latest.current.onCloseAutoFocus?.(event)
           noteDeclinedReturn(event)
           if (!event.defaultPrevented) latest.current.radixDefault(event)
