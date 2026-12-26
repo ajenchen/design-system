@@ -20,6 +20,8 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
+import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
 import { DENSITY_ATTRIBUTES } from '@/design-system/lib/overlay-density'
 import { formatCount } from '@/design-system/lib/format-count'
 
@@ -85,6 +87,8 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const drawnRef = React.useRef(0)
   /** 記下那些寬時的排版條件(間距、上一頁鈕的高):換了密度才會不同,換階、翻頁都不會變 */
   const layoutRef = React.useRef('')
+  /** 換階那一刻整列的控件(原順序),與握著焦點的是第幾顆(不在這一列 = -1) */
+  const heldRef = React.useRef<{ all: HTMLElement[]; at: number } | null>(null)
   const tierRef = React.useRef(tier)
   tierRef.current = tier
 
@@ -99,14 +103,28 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     const avail = nav.clientWidth
     const t = tierRef.current
     needRef.current[t] = Math.max(needRef.current[t] ?? 0, need)
-    if (need > avail + 0.5 && t < NARROW_TIERS - 1) setTier(t + 1)
+    const goTo = (next: number) => {
+      const all = Array.from(nav.querySelectorAll<HTMLElement>('button, [role="combobox"]'))
+      heldRef.current = { all, at: all.findIndex((el) => el.contains(document.activeElement)) }
+      setTier(next)
+    }
+    if (need > avail + 0.5 && t < NARROW_TIERS - 1) goTo(t + 1)
     // 上一階沒有記錄(剛清掉)→ 放回去量一次;放不下會再收下來,這時就有記錄了,不會重試
-    else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail) setTier(t - 1)
+    else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail) goTo(t - 1)
   }, [nav])
 
   // 要在下面那支量測之前清(同一次 commit 裡照宣告順序跑)
   React.useLayoutEffect(() => { needRef.current = [] }, [contentKey])
-  React.useLayoutEffect(() => { measure() })
+  React.useLayoutEffect(() => {
+    // 握著焦點的那一顆被收掉了 → 照「鍵盤移除接力」交給旁邊那一顆(下一個 → 上一個),不掉到 body;焦點已在別處就不搶
+    const held = heldRef.current
+    heldRef.current = null
+    if (held?.all[held.at]?.isConnected === false && isFocusLost(document.activeElement, nav)) {
+      const target = removalRelayTarget(held.all, held.at, null)
+      if (target) handFocusTo(target, { preventScroll: true })
+    }
+    measure()
+  })
   React.useEffect(() => {
     if (!nav) return
     const ro = new ResizeObserver(() => measure())
