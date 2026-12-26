@@ -85,7 +85,7 @@ import { createDragAutoScroll } from '@/design-system/lib/drag-auto-scroll'
 import { useCellErrorAnnouncement } from './lib/cell-error-announcement'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
-import { relayFocusFromDetachingRow } from './data-table-removal-focus'
+import { holdFocusAcrossRegions, relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
@@ -2965,6 +2965,13 @@ function DataTableInner<TData extends RowData>(
 
   // Refs
   const tableRef = React.useRef<HTMLDivElement | null>(null)
+  // 哪幾欄凍結變了(自動解凍 / 恢復、產品改凍結欄)→ 那幾欄換到另一區、整格重新掛上:趁舊的還在畫面上記下握著焦點的是哪一顆,
+  // 換完接回同一顆(data-table-removal-focus.ts;BL-1337)。effect 裡才記就太晚,那時舊的已經拆掉
+  const heldPinning = React.useRef({ pinning: columnPinningState, restore: null as (() => void) | null })
+  if (heldPinning.current.pinning !== columnPinningState) {
+    heldPinning.current = { pinning: columnPinningState, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current) }
+  }
+  React.useLayoutEffect(() => { heldPinning.current.restore?.(); heldPinning.current.restore = null }, [columnPinningState])
   const composedTableRef = useComposedRefs<HTMLDivElement>(tableRef, ref)
   useTableUnderlay(tableRef)
   const bodyRef = React.useRef<HTMLDivElement>(null)

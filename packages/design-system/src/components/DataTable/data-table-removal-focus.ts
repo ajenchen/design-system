@@ -62,6 +62,29 @@ function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: ()
 }
 
 /**
+ * 欄換到另一區之前呼叫(左凍結欄放不下自動解凍、放得下恢復、產品改凍結欄;BL-1337):各區是不同的面板,換區 = 那一欄整格重新掛上,握著焦點的那一顆
+ * 跟著被拆、焦點掉到 body,但同一顆換完還在畫面上。這裡記下它是表頭還是第幾列、哪一欄、格裡第幾顆;回傳的函式在換完之後把焦點接回同一顆
+ * (焦點沒掉就不動)。焦點不在這張表的格子裡 → null。焦點在格子開出來的浮層裡(欄位選單):浮層跟著格子收掉,接回打開它的那一顆。
+ */
+export function holdFocusAcrossRegions(root: HTMLElement): (() => void) | null {
+  const anchor = restingFocusOf(root.ownerDocument.activeElement, root)?.element
+  const cell = anchor?.closest<HTMLElement>('[data-column-id]')
+  const inThisTable = (el: Element) => el.closest('[role="table"], [role="grid"], [role="treegrid"]') === root // 展開列裡的另一張表不算
+  if (!anchor || !cell || !inThisTable(cell)) return null
+  const index = anchor === cell ? -1 : Array.from(cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)).indexOf(anchor)
+  if (anchor !== cell && index < 0) return null
+  const rowIndex = cell.closest<HTMLElement>('[data-row-index]')?.dataset.rowIndex
+  const where = `${rowIndex == null ? '[role="columnheader"]' : `[data-row-index="${rowIndex}"] `}[data-column-id="${CSS.escape(cell.dataset.columnId ?? '')}"]`
+  const preventScroll = isOutOfSight(cell) // 本來就捲在畫面外 → 接焦點不捲(同下方的列)
+  return () => {
+    if (!isFocusLost(root.ownerDocument.activeElement, root)) return
+    const moved = Array.from(root.querySelectorAll<HTMLElement>(where)).find(inThisTable)
+    const same = moved && (index < 0 ? moved : moved.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)[index])
+    if (same) handFocusTo(same, { preventScroll })
+  }
+}
+
+/**
  * 列的 DOM 被拆掉之前呼叫(`row` = 這一區的那一列;左 / 中 / 右三區各一份,只有握著焦點的那一份會動)。
  * `isRowGone` = 這一列的資料已不在表格裡(表格在這次 render 就拿到新資料,拆列當下與 commit 之後都答得對)。
  */

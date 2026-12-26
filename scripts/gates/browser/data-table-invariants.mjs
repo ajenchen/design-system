@@ -3064,6 +3064,8 @@ for (const [label, base] of I54_CONFIGS) {
 // 每一步讀表格框寬(根元素 clientWidth)、左表頭面板裡的欄 id 與面板寬、右表頭面板寬。
 // 三組:無右區 / 有列操作(右區寬量出來,算進佔用)/ 選取欄 + 右凍結欄(選取欄永遠留、右凍結欄不解凍)。
 // 每組:由寬變窄過兩欄各自的「門檻 / 門檻 − 1」邊界 → 由窄變寬過同樣邊界(恢復同門檻、無遲滯)→ 窄到全解後直接回最寬(全部恢復)。
+// 焦點(2026-12-26,BL-1337;規格同一句的「焦點留在同一顆」):換區 = 那一欄整格重新掛上。每一步之前把鍵盤焦點放在兩個凍結欄之一的表頭控件上
+//   (輪流),換完焦點要還在同一欄的同一顆;最後產品自己取消凍結、再凍結各一次,同一條。沒有一步真的換了區 = 沒驗到東西 → 儀器失效。
 // 儀器(不成立 = 儀器失效,紅但不指控產品):框寬真的是要的值;最寬時兩欄都凍結、左面板寬 = 選取欄寬 + 兩欄寬。
 // 對照組(實跑,2026-12-04):原始碼門檻改 101 且拿掉恢復的突變建置 → 「變窄」邊界紅(門檻)、「窄到全解後回最寬」紅(恢復);修前建置:夾具沒有 colWidth(欄寬不是 I55_COL_W)→ 三組都是儀器失效(不是產品判定);門檻下緣(可捲動區 99 必須解凍)沒有突變紅,兩面靠同一建置相鄰兩步(100 → 兩欄凍、99 → 一欄凍)讀到兩種狀態。
 const I55_MIN = Number(readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.spec.md'), 'utf8').match(/凍結欄 RWD[^\n]*?< \*\*(\d+)px\*\*/)?.[1])
@@ -3091,10 +3093,27 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
   const R = r0.rightW
   const fullAt = base + 2 * I55_COL_W + R + I55_MIN // 兩欄都留的最小框寬
   const oneAt = base + I55_COL_W + R + I55_MIN // 只留第一欄的最小框寬
+  let turn = 0, moved = 0
+  const focusOf = (id) => page.evaluate((colId) => {
+    const root = document.querySelector('[data-first-line-fixture] [data-data-table-outer]')
+    const controls = () => [...root.querySelectorAll(`[role="columnheader"][data-column-id="${colId}"] :is(button, [tabindex])`)].filter((e) => e.tabIndex >= 0 && e.getClientRects().length)
+    const pinned = () => !!root.querySelector(`[data-datatable-header-panel="left"] [data-column-id="${colId}"]`)
+    const now = document.activeElement
+    const got = { at: controls().indexOf(now), pinned: pinned(), what: now === document.body ? 'body' : (now.getAttribute('aria-label') || now.textContent || now.tagName).slice(0, 20) }
+    return got
+  }, id)
   const step = async (frame, want, phase) => {
+    const col = I55_PINS[turn++ % I55_PINS.length]
+    await page.evaluate((colId) => { const c = [...document.querySelectorAll(`[data-first-line-fixture] [role="columnheader"][data-column-id="${colId}"] :is(button, [tabindex])`)].filter((e) => e.tabIndex >= 0 && e.getClientRects().length); c.at(-1)?.focus({ preventScroll: true }) }, col)
+    const before = await focusOf(col)
     await page.evaluate((w) => window.__tblPatch({ width: w }), frame + delta)
     await settleAfterInteraction(page); await settleAfterInteraction(page)
     const r = await i55Read()
+    const after = await focusOf(col)
+    if (before.at >= 0 && before.pinned !== after.pinned) {
+      moved++
+      record('I55', `${label} ${phase}:框寬 ${frame},「${col}」${after.pinned ? '恢復凍結' : '解凍'}時鍵盤焦點留在同一顆`, after.at === before.at, `換之前「${before.what}」(第 ${before.at + 1} 顆)→ 換之後「${after.what}」(第 ${after.at + 1} 顆)`)
+    }
     const name = `${label} ${phase}:框寬 ${frame}(可捲動區 ${frame - base - R - want.length * I55_COL_W}px)→ 凍結 [${want.join(', ') || '無'}]`
     if (r.err || r.frame !== frame) { record('I55', name, false, `儀器失效:框寬 ${r.frame ?? r.err}(要 ${frame})`); return }
     const ok = r.ids.join() === want.join() && r.leftW === (want.length || base ? base + want.length * I55_COL_W : 0) && r.rightW === R
@@ -3104,6 +3123,18 @@ for (const [label, extra] of [['無右區', {}], ['有列操作', { actions: 2 }
   await step(fullAt, both, '變窄'); await step(fullAt - 1, one, '變窄'); await step(oneAt, one, '變窄'); await step(oneAt - 1, none, '變窄')
   await step(oneAt, one, '變寬恢復'); await step(fullAt - 1, one, '變寬恢復'); await step(fullAt, both, '變寬恢復')
   await step(oneAt - 40, none, '窄到全解'); await step(WIDE - delta, both, '窄到全解後回最寬')
+  // 產品自己改凍結欄(欄位設定、按鈕):同一條,焦點也留在同一顆
+  for (const [phase, pinLeft] of [['取消凍結', I55_PINS.slice(0, 1)], ['凍結', I55_PINS]]) {
+    const col = I55_PINS[1]
+    await page.evaluate((colId) => { const c = [...document.querySelectorAll(`[data-first-line-fixture] [role="columnheader"][data-column-id="${colId}"] :is(button, [tabindex])`)].filter((e) => e.tabIndex >= 0 && e.getClientRects().length); c.at(-1)?.focus({ preventScroll: true }) }, col)
+    const before = await focusOf(col)
+    await page.evaluate((next) => window.__tblPatch({ pinLeft: next }), pinLeft)
+    await settleAfterInteraction(page)
+    const after = await focusOf(col)
+    const instr = before.at < 0 || before.pinned === after.pinned ? '儀器失效:焦點沒放上去,或那一欄沒有換區;' : ''
+    record('I55', `${label} 產品${phase}「${col}」時鍵盤焦點留在同一顆`, !instr && after.at === before.at, `${instr}換之前「${before.what}」(第 ${before.at + 1} 顆)→ 換之後「${after.what}」(第 ${after.at + 1} 顆)`)
+  }
+  if (!moved) record('I55', `${label}:儀器(握著焦點的那一欄至少換一次區)`, false, '儀器失效:一次都沒換,焦點沒驗到')
 }
 
 // ── I58(2026-12-08,BL-362):表身不限高時外框縮窄 —— 欄寬重分配那一下水平捲軸出現又消失,捲軸凹槽要跟著重量 ──
