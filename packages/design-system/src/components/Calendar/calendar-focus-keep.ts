@@ -61,9 +61,9 @@ export function useCalendarFocusKeep({
       const held = heldRef.current
       if (!held || held.el.isConnected) return
       heldRef.current = null
-      if (!held.left) {
-        if (isFocusLost(document.activeElement, grid)) handFocusTo(latest.current.landing(grid, held), { preventScroll: true })
-      } else if (!latest.current.isDetailOpener(held.el)) {
+      if (!held.left && isFocusLost(document.activeElement, grid)) handFocusTo(latest.current.landing(grid, held), { preventScroll: true })
+      // 同一次更新裡打開對話框又換段:那一格先拿掉、對話框才拿走焦點,收不到離開的事件 —— 焦點不在那一格、也沒掉,一樣是在別處
+      else if (!latest.current.isDetailOpener(held.el)) {
         replaceRemovedOpener([held.el], () => (gridRef.current ? latest.current.landing(gridRef.current, held) : null), 'builtin')
       }
     }
