@@ -1783,8 +1783,12 @@ const SHARED_ROWS = [{ id: 'density-shared', group: 'shared', show: 'density-row
     again()
     stopStopped = watch(() => { calls.stopped++ })
     stops.push(watch(() => { throw new Error('density-callbacks') }), watch(() => { calls.last++ }))
-    document.documentElement.setAttribute('data-density', 'md')
-    await new Promise((done) => setTimeout(done, 50))
+    // 自己也看同一次改動:通知照掛上的先後送,輪到自己時前面的都叫完了;再排一個工作,先排的「把錯丟出來」就做完了
+    await new Promise((done) => {
+      const after = new MutationObserver(() => { after.disconnect(); queueMicrotask(done) })
+      after.observe(document.documentElement, { attributes: true, attributeFilter: ['data-density'] })
+      document.documentElement.setAttribute('data-density', 'md')
+    })
     for (const stop of [stopAgain, ...stops]) stop()
     document.documentElement.removeAttribute('data-density'); window.removeEventListener('error', onError)
     return calls
