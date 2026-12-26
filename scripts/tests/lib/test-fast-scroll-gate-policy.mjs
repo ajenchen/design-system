@@ -755,7 +755,7 @@ const CB = {
     if (want(r)) console.log(`✓ 行為:${name}`)
     else { console.log(`✗ 行為:${name}\n   exit=${r.status}\n${r.out.split('\n').filter(Boolean).slice(-6).map((l) => '   ' + l).join('\n')}`); fail++ }
   }
-  // ── 列殼(已停用,任何機器都不出殼;data-table-scroll-performance.spec.md「快速捲動的列殼」)──
+  // ── 灰列(任何機器都不先畫灰列;data-table-scroll-performance.spec.md「不先畫灰列」)──
   // `cost: 692` = 一個視窗要畫 692ms 的慢機器:從前這種機器會自動跳過這條斷言,現在照判。
   const shellRun = (build, shellFrames, cost = 20) => ({ build, mode: 'gesture', g: { ...usableG, shellFrames, shellMax: shellFrames ? 14 : 0 }, shellCost: { cost }, frames: usableFrames, scrolled: GESTURE_PX, errors: [] })
   const shellCases = [

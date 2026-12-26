@@ -248,7 +248,7 @@ const ASSERT_BLANK_MS = arg('assert-max-blank-ms', '')
  *  斷言完全看不見它。任何超過 ~200ms 的主執行緒任務都是人感覺得到的停頓(web.dev INP 指引同一量級)。 */
 const ASSERT_LONG_TASK_MS = arg('assert-max-long-task-ms', '')
 const ASSERT_FRAME_GAP_MS = arg('assert-max-frame-gap-ms', '')
-// 列殼已停用,**任何機器、任何速度都不出殼**(data-table-scroll-performance.spec.md「快速捲動的列殼」)→ 出現一幀就紅,不看機器快慢。
+// **任何機器、任何速度都不先畫灰列**(data-table-scroll-performance.spec.md「不先畫灰列」)→ 出現一幀就紅,不看機器快慢。
 // 沒有這條時,一個只看位移就出殼的版本全綠出貨,user 的 Chrome 一次普通滾輪就把整個視窗 14 列全變骨架(2026-09-11)。
 const ASSERT_SHELL_FRAMES = arg('assert-max-shell-frames', '')
 // 正對照的忙等,**120 → 15ms**(2026-09-14)。

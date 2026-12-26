@@ -728,7 +728,7 @@ try {
       }
     // Independent shell-shape detector for marker-free observer controls. The first
     // title/status cells have real text; their simultaneous flat neutral bars are
-    // specific to renderShellRow in this fixed Roadmap fixture (light theme).
+    // specific to a placeholder row in this fixed Roadmap fixture (light theme).
     const shellScan = [];
     for (
       let y = Math.ceil(setup.rect.y * k);

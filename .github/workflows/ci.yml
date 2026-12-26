@@ -953,7 +953,7 @@ jobs:
           #「任何情境理想上都不應該看到空白,但也不應該為了達成此目的而讓體驗和互動卡頓」):比值只保證不比 main 差,這一條要求**送出的任何一幀都不得有空白帶**。
           # 它與機器速度無關:未掛載區預先鋪的骨架底(data-table.tsx unmountedSkeletonStyle)成本固定、由合成器搬運 —— 慢機器該退化的是「多久看到真資料」,
           # 不是「看到白的」。判每趟最大值不判中位數:空白幀是缺陷不是雜訊。
-          # --assert-max-shell-frames=0:列殼已停用,任何機器、任何速度都不出殼(data-table-scroll-performance.spec.md「快速捲動的列殼」),出現一幀就紅。
+          # --assert-max-shell-frames=0:任何機器、任何速度都不先畫灰列(data-table-scroll-performance.spec.md「不先畫灰列」),出現一幀就紅。
           # --runs=3 不要改:2 趟時中位數 = 平均數,一趟離群就拉著判定走(2026-09-12 fd90398a 幀距 531 / 347 判紅,同一天的 b491d119 271 / 296 是綠的,
           # 兩版之間沒有任何 DataTable 程式碼改動);5 趟試過撤回:後兩趟自己會劣化(連跑 5 個 Chromium 的累積壓力),取樣變多沒有換到穩定。
           # 不在 CI 疊 CPU 節流:CDP 節流在 2 vCPU 的共享 runner 上不是線性的,數字不能跨機器搬(data-table-scroll-performance.spec.md「CPU 節流只當本機重現與壓力工具,不當 CI 閘」)。
