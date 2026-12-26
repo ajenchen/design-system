@@ -246,17 +246,24 @@ export const AVATAR_STACK_CUTOUT_CLASS =
  * 而且被滑過或鍵盤焦點在裡面(與 × 自己顯示的條件成對:person-display.tsx AvatarDismissOverlay、`AVATAR_OWN_CUTOUT_CLASS`)。
  * 收進 +N 的那幾位 `hidden` 排在最後一顆與 +N 之間 → 後半條:後面接著 hidden 時,看得見的下一項就是 +N。
  * 平常不加這一層:多疊一層遮罩會讓圓的邊緣反鋸齒差一點點,沒滑過時一個像素都不能變。
+ * `--avatar-stack-cutout` 的後備值 = 整張留著:疊在圓上面的字(`AVATAR_STACK_LABEL_CUTOUT_CLASS`)沒有左邊那顆的洞,只剩 × 的。
  */
 export const AVATAR_STACK_PREV_DISMISS_CLASS =
-  '[:is(:has(>[data-collection-remove]):is(:hover,:has(:focus-visible))+*,:has(>[data-collection-remove]):is(:hover,:has(:focus-visible)):has(+[hidden])~*)>[data-avatar-stack]>&]:[--avatar-stack-mask:var(--avatar-stack-cutout),var(--avatar-prev-dismiss-cutout)] [:is(:has(>[data-collection-remove]):is(:hover,:has(:focus-visible))+*,:has(>[data-collection-remove]):is(:hover,:has(:focus-visible)):has(+[hidden])~*)>[data-avatar-stack]>&]:[--avatar-stack-composite:intersect,intersect]'
-/** @internal 被挖那一層的 style(兩個洞:左邊那顆、左邊那顆的 ×),搭配 `AVATAR_STACK_CUTOUT_CLASS` 與 `AVATAR_STACK_PREV_DISMISS_CLASS`。 */
+  '[:is(:has(>[data-collection-remove]):is(:hover,:has(:focus-visible))+*,:has(>[data-collection-remove]):is(:hover,:has(:focus-visible)):has(+[hidden])~*)>[data-avatar-stack]>&]:[--avatar-stack-mask:var(--avatar-stack-cutout,linear-gradient(#000_0_0)),var(--avatar-prev-dismiss-cutout)] [:is(:has(>[data-collection-remove]):is(:hover,:has(:focus-visible))+*,:has(>[data-collection-remove]):is(:hover,:has(:focus-visible)):has(+[hidden])~*)>[data-avatar-stack]>&]:[--avatar-stack-composite:intersect,intersect]'
+/**
+ * @internal
+ * 疊在圓上面的字(「+N」)那一層:只讓前一項的 ×,不讓左邊那顆頭像的縫 —— 字置中時最寬的「9+」左緣剛好碰到那道縫,一起挖會缺一欄。
+ * 跟圓那一層是兄弟、同大;平常沒有遮罩。搭配 `AVATAR_STACK_PREV_DISMISS_CLASS` 與 `AVATAR_STACK_LABEL_CUTOUT_STYLE`。
+ */
+export const AVATAR_STACK_LABEL_CUTOUT_CLASS =
+  '[mask-image:var(--avatar-stack-mask,none)] [mask-composite:var(--avatar-stack-composite,add)]'
+/** @internal 字那一層的 style:只有左邊那顆的 × 這一個洞(圓心從左邊那顆的右緣換算成從這一項的左緣算,這一項往左疊了 AVATAR_STACK_OVERLAP_PX)。 */
+export const AVATAR_STACK_LABEL_CUTOUT_STYLE = {
+  '--avatar-prev-dismiss-cutout': dismissCutoutCircle(`${AVATAR_STACK_OVERLAP_PX - AVATAR_DISMISS_OVERLAY_PX.right - AVATAR_DISMISS_OVERLAY_PX.size / 2}px`, AVATAR_DISMISS_HOLE_R),
+} as React.CSSProperties
+/** @internal 圓那一層的 style(兩個洞:左邊那顆、左邊那顆的 ×),搭配 `AVATAR_STACK_CUTOUT_CLASS` 與 `AVATAR_STACK_PREV_DISMISS_CLASS`。 */
 export function avatarStackCutoutStyle(sizePx: number): React.CSSProperties {
-  // × 的圓心從左邊那顆的右緣換算成從這一項的左緣算(這一項往左疊了 AVATAR_STACK_OVERLAP_PX)
-  const { right, size } = AVATAR_DISMISS_OVERLAY_PX
-  return {
-    ['--avatar-stack-cutout' as string]: avatarStackCutoutImage(sizePx),
-    ['--avatar-prev-dismiss-cutout' as string]: dismissCutoutCircle(`${AVATAR_STACK_OVERLAP_PX - right - size / 2}px`, AVATAR_DISMISS_HOLE_R),
-  }
+  return { ['--avatar-stack-cutout' as string]: avatarStackCutoutImage(sizePx), ...AVATAR_STACK_LABEL_CUTOUT_STYLE }
 }
 
 /**

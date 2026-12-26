@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_TOOLTIP_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { tagVariants } from '@/design-system/components/Tag/tag'
-import { AVATAR_STACK_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS, avatarStackCutoutStyle } from '@/design-system/components/Avatar/avatar'
+import { AVATAR_STACK_CUTOUT_CLASS, AVATAR_STACK_LABEL_CUTOUT_CLASS, AVATAR_STACK_LABEL_CUTOUT_STYLE, AVATAR_STACK_PREV_DISMISS_CLASS, avatarStackCutoutStyle } from '@/design-system/components/Avatar/avatar'
 import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_CLOSE_MS } from '@/design-system/tokens/motion/motion'
 
 /**
@@ -96,18 +96,24 @@ function CircleCount({ count }: { count: number }) {
 }
 
 /**
- * 圓形的「面」= 底色 + 圓角 + 置中的字,只有這一層(指示器與量尺共用)。接在頭像後面時要挖的洞整組掛在這裡、只掛一次,
- * 底與字一定一起被挖;什麼時候挖、挖多大全在 `../Avatar/avatar.tsx`「頭像堆疊」段,這裡不寫數字也不寫選擇器。
- * 不掛在外層的觸發點上:遮罩會把全域 :focus-visible 外描邊整圈裁掉(avatar.spec.md「頭像堆疊(疊在一起時)」)。
+ * 圓形的底與字(指示器與量尺共用),兩個同大的兄弟層。接在頭像後面時各讓什麼(規則:`../Avatar/avatar.spec.md`「頭像堆疊」表):
+ *   - 底:讓左邊那顆頭像的縫,也讓它的移除 ×;
+ *   - 字:只讓移除 ×。平常一個像素都不少。
+ * 什麼時候讓、讓多大全在 `../Avatar/avatar.tsx`「頭像堆疊」段,這裡不寫數字也不寫選擇器。
+ * 不掛在外層的觸發點上:遮罩會把全域 :focus-visible 外描邊整圈裁掉。
  */
 function CircleFace({ count, size }: { count: number; size: 'sm' | 'md' | 'lg' }) {
   return (
-    <span
-      className={cn('grid place-content-center rounded-full bg-secondary', AVATAR_STACK_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS)}
-      style={avatarStackCutoutStyle(OVERFLOW_INDICATOR_CIRCLE_PX[size])}
-    >
-      <CircleCount count={count} />
-    </span>
+    <>
+      <span
+        aria-hidden
+        className={cn('absolute inset-0 rounded-full bg-secondary', AVATAR_STACK_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS)}
+        style={avatarStackCutoutStyle(OVERFLOW_INDICATOR_CIRCLE_PX[size])}
+      />
+      <span className={cn('relative grid place-content-center', AVATAR_STACK_LABEL_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS)} style={AVATAR_STACK_LABEL_CUTOUT_STYLE}>
+        <CircleCount count={count} />
+      </span>
+    </>
   )
 }
 
