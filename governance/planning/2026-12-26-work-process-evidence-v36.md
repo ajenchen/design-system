@@ -12,7 +12,7 @@
 
 ## 規則有多大
 
-每次都載的是 4 份:`CLAUDE.md`、`AGENTS.md`、`meta-patterns.md`、`work-process.md`。實際讀進來約 3.6 萬 token,代理的每一次請求都帶著。
+每次都載的是 4 份:`CLAUDE.md`、`AGENTS.md`、`meta-patterns.md`、`work-process.md`。照字數估約 3.4 萬 token(係數同 `scripts/tools/agent-token-readback.mjs`)。實測 6 次,讀這 4 份那一步上下文多了 35,873 到 36,216 token,裡面含行號、代理那次的輸出(約 4 百多)與一個小指令的結果,所以規則本身比 3.6 萬少一點。代理的每一次請求都帶著。
 
 ## 第一題:重跑 4 支檢查、讀結果
 
