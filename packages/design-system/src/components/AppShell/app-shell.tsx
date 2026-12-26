@@ -26,7 +26,7 @@ import { ChromeHeader, ChromeHeaderDefaultRoleContext } from '@/design-system/pa
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { CONTENT_BLOCK_WIDTH_MIN } from '@/design-system/lib/content-block-width'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -627,7 +627,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     },
     ref
   ) => {
-    React.useEffect(() => {
+    useDevEffect(() => {
       if (process.env.NODE_ENV !== 'production' && !(Number.isFinite(mainMinWidth) && mainMinWidth > 0)) {
         dsDevWarn('app-shell/main-min-width-invalid', `[AppShell] mainMinWidth 必須是正數(「版面規則」§1),收到 ${String(mainMinWidth)}`)
       }

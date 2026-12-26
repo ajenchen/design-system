@@ -52,7 +52,7 @@ import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { registerTabOrder, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { compositeRootOf } from '@/design-system/lib/roving-list-keyboard'
-import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { dsDevSubjectOf, dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
 import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
 import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
 import { nakedCellEditableDisplayHover, nakedCellViewBorderY, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
@@ -2583,7 +2583,7 @@ function DataTableInner<TData extends RowData>(
   // 交給 DataTableCellContent 的情境(BL-168 (10),user 2026-12-04「甲可以…」):「頭像 + 兩行字」的頭像大小跟整張表的對齊(不是這一列的),尺寸查表跟表格尺寸
   const cellLayout = React.useMemo<DataTableCellLayout>(() => ({ size, tableAlign: middleAligned ? 'middle' : 'top' }), [size, middleAligned])
   const warnMiddleBlocked = verticalAlignResolved.warn
-  React.useEffect(() => {
+  useDevEffect(() => {
     if (process.env.NODE_ENV !== 'production' && warnMiddleBlocked)
       dsDevWarn('datatable/middle-on-editable', middleAlignWarning(), { subject: dsDevSubjectOf(tableRef.current) })
   }, [warnMiddleBlocked])
@@ -3003,7 +3003,7 @@ function DataTableInner<TData extends RowData>(
   // 不收 'fill'(2026-12-10 BL-379 L-01):規格「二、高度模式」明寫不用這個字(全 DS 的 fill 是「永遠撐滿」),修前收進來再原樣送進
   // max-height = 無效 CSS;現在它跟其他不是 CSS 長度的字串一樣,由下方開發期警告指出來。
   const isFillHeight = hasHeightConstraint && /^(100%|100vh)$/.test(height)
-  React.useEffect(() => {
+  useDevEffect(() => {
     if (process.env.NODE_ENV === 'production' || height === 'auto' || typeof CSS === 'undefined' || CSS.supports('max-height', height)) return
     dsDevWarn('datatable/max-height-invalid', `[DataTable] maxHeight=${JSON.stringify(maxHeightProp)} 不是有效的 CSS 長度,瀏覽器會丟掉這個上限;要以父層格子為上限用 "100%",不要上限用 "none"(data-table.spec.md「二、高度模式」)`, { subject: dsDevSubjectOf(tableRef.current) })
   }, [height, maxHeightProp])
@@ -3452,7 +3452,7 @@ function DataTableInner<TData extends RowData>(
   }, [estimateRowHeight, size, standardRowHeight, densityEpoch, setTokenEstimate])
   // 標準列高會被夾到最矮的一檔 → 開發期警告。跟標準密度的下限比(STANDARD_ROW_FLOOR_REM),不跟這一區生效的 `--table-row-sm` 比:
   // 寬鬆密度那個值是 40、傳進來的卻是還沒 +8 的原值,32–39 沒被夾也會警告。字句裡的實際高度讀這張表那裡的生效值,切密度(densityEpoch)重讀。
-  React.useEffect(() => {
+  useDevEffect(() => {
     if (process.env.NODE_ENV === 'production' || standardRowHeight == null) return
     const el = centerBodyRef.current
     const min = el ? readTableRowPx(el, 'sm') : null
@@ -4426,7 +4426,7 @@ function DataTableInner<TData extends RowData>(
    * 那只是相容理由,props-naming.md「相容政策」);(2) 開發期執行期 —— 給繞過型別的寫法(`as never` / `any`
    * 轉型,WM 的 DataTable 呼叫點都這樣寫)。經 lib/dev-warnings.ts 出口(2026-12-11 BL-429 前是 console.error;只在非正式建置跑)。
    */
-  React.useEffect(() => {
+  useDevEffect(() => {
     if (process.env.NODE_ENV === 'production') return
     const grouped = columns.filter((c) => Array.isArray((c as { columns?: unknown[] }).columns))
     if (grouped.length === 0) return
@@ -4803,7 +4803,7 @@ function DataTableInner<TData extends RowData>(
   // 不寫時有換行欄整張表靠上、不量);其他內建欄型不換行時只佔第一行盒、不會長高,不量。量此刻畫出來的列(虛擬捲動只量視窗裡的,捲動不重量)。
   // 判準與量法只住 lib/vertical-align.ts;判定表 + 瀏覽器兩面對照 = scripts/gates/browser/data-table-invariants.mjs I52「沒宣告提醒」。
   const extraContentWarnedRef = React.useRef<Set<'wrap' | 'undeclared'>>(new Set())
-  React.useEffect(() => {
+  useDevEffect(() => {
     // @row-mode-global-allow: 2026-12-11 只當前置過濾 —— resolveRowVerticalAlign 只會把列從置中改成靠上,整張表不置中 ⇒ 沒有任何置中列、不用量;逐列對齊由 data-row-align(= rowMiddle)讀(data-table.spec.md「四、行高模式」垂直對齊開發時提醒)
     if (process.env.NODE_ENV !== 'production' && extraContentWarnedRef.current.size !== 2 && middleAligned && (hasCustomCells || middleBlockedBy === 'wrap')) {
       const frame = requestAnimationFrame(() => {

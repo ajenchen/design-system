@@ -37,7 +37,7 @@ export default [
     ignores: ['**/*.stories.tsx', '**/dist/**', '**/storybook-static/**'],
     languageOptions,
     plugins: { 'react-hooks': reactHooks },
-    rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
+    rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': ['error', { additionalHooks: '^useDevEffect$' }] },
   },
   {
     files: ['packages/design-system/src/**/*.{ts,tsx}', 'apps/**/src/**/*.{ts,tsx}'],

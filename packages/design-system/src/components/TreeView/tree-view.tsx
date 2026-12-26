@@ -3,7 +3,7 @@ import * as React from 'react'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
-import { dsDevWarn, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
+import { dsDevWarn, useDevEffect, type DsDevWarningCode } from '@/design-system/lib/dev-warnings'
 import { ROW_OWN_CLICK, createDragReleaseGuard, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { hasProductRemovedOpenerReplacement, isFocusLost, isGivenBackByPointer, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
@@ -560,7 +560,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     //    對齊 Button / Tag 的 dev-only 誤用警告 idiom(經 dsDevWarn 印);production 不觸發、不進 bundle。
     const ariaLabel = props['aria-label']
     const ariaLabelledby = props['aria-labelledby']
-    React.useEffect(() => {
+    useDevEffect(() => {
       if (
         process.env.NODE_ENV !== 'production' &&
         ariaLabel == null &&
@@ -999,7 +999,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     })
     // 開發模式:同一棵步驟樹不混用「有自己頁面」與「沒有自己頁面」兩種大步驟(tree-view.spec.md「步驟導覽樹」指引;總帳 T3b)。
     // 只看得到已掛載的列(收起的子樹不在 registry),所以是盡力而為的提醒,不是保證。
-    React.useEffect(() => {
+    useDevEffect(() => {
       if (process.env.NODE_ENV === 'production' || !stepTree) return
       let pageBig = false
       let pagelessBig = false

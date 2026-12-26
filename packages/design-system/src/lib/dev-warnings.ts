@@ -25,6 +25,8 @@
  * 不改任何畫面:這支只印字、記紀錄,不回傳任何會影響渲染的值;正式建置裡它整支不在。
  */
 
+import { useEffect, type DependencyList, type EffectCallback } from 'react'
+
 /** 甲類 `misuse` = 寫錯(不可認領);乙類 `tradeoff` = 選擇的代價(可認領) */
 export type DsDevWarningKind = 'misuse' | 'tradeoff'
 
@@ -131,6 +133,15 @@ export function dsDevWarn(code: DsDevWarningCode, message: string, options: { su
     if (options.detail === undefined) console.warn(`${message}(${tail})`)
     else console.warn(`${message}(${tail})`, options.detail)
   }
+}
+
+/**
+ * 只給開發提醒用的 effect,正式建置整個拿掉。寫成 `React.useEffect(() => { if (NODE_ENV …) … })` 會留一個空的 effect,正式版每次重畫照樣比一次相依值。
+ * 相依值照 `useEffect` 檢查(eslint.config.mjs `additionalHooks`)。
+ */
+export function useDevEffect(effect: EffectCallback, deps?: DependencyList): void {
+  // eslint-disable-next-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps -- 同一份成品裡 NODE_ENV 不會變,每次重畫走的是同一邊;相依值由呼叫端給
+  if (process.env.NODE_ENV !== 'production') useEffect(effect, deps)
 }
 
 /** 從元件根元素讀「哪一個」:`aria-label` → `aria-labelledby` 指到的字 → `id`;都沒有 = null */
