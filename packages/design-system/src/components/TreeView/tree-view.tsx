@@ -28,6 +28,7 @@ import type { LucideIcon } from 'lucide-react'
 import { dragSourceClass, dragGhostClass, dropIndicatorRow, dropIndicatorInside, DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
 import { DRAG_ANNOUNCEMENT_DEFAULT_LABELS, type DragItemInfo, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
+import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { cn } from '@/lib/utils'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -61,6 +62,7 @@ import {
   isTextEntryElement,
   listRovingControls,
   pickRovingTabStop,
+  releasesArrowRight,
   removeRovingControlsFromTabOrder,
   resolveRovingKey,
   type RovingReorderKey,
@@ -1316,6 +1318,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         controlIndex: onRow ? -1 : actions.indexOf(target),
         controlIsTextEntry: !onRow && isTextEntryElement(target),
         controlAdjustsVertically: !onRow && adjustsWithVerticalKeys(target),
+        caretAtEnd: !onRow && !isImeComposing(e) && releasesArrowRight(target, e.repeat),
         tree: { hasChildren: wrapper?.dataset.treeHasChildren === 'true', expanded: expandedIds.has(id), hasParent: parentId != null },
         // 打字跳位只在列上(按鈕上打字沒有意義;動作格裡的輸入框由 controlIsTextEntry 保住自己的打字)
         typeahead: onRow,

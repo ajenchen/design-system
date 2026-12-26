@@ -54,6 +54,10 @@
  *   T-end-button / T-end-field     同一格裡的鈕、輸入框外框 → 只做它自己的事、不選那一列(2026-12-24:只看「點在動作格裡」的寫法,筆數與空隙點了沒反應)
  *   T-end-star / T-end-track / T-end-drag   列尾放可打分的評分、滑桿:點星星、點軌道、拖把手拖到滑桿外面放開 → 值變、不選那一列(BL-1048)
  *   T-key-slider / T-key-star      列尾的滑桿、評分拿到焦點時按 ↑ / ↓ → 調值、焦點不換列(BL-1236)
+ *   T-key-input / U-key-input / M-key-input   樹、檔案清單、指令清單列尾的「輸入框 + ⋯」:插入點在字尾按 → 走到 ⋯
+ *   T-key-input-mid / T-key-input-hold / T-key-input-rtl / T-key-input-ime   在字中間、按住不放、由右到左的輸入框、輸入法組字中 → 照舊歸輸入框
+ *   M-key-home / M-key-enter       指令清單列裡的輸入框:Home 移到字首、Enter 不選那一列
+ *   M-key-shortcut                 指令清單列裡的輸入框:⌘K 這類快捷鍵,包在外面的產品照樣收得到
  *   N-end-star / N-end-track / N-end-field / N-end-off   側欄列尾放評分、滑桿、輸入框、停用的滑桿:點星星、點軌道、點欄位外框 → 只做控件的事;點停用的 → 不點那一項(BL-1236)
  *   N-end-text                     [對照] 側欄列尾只給人看的筆數 → 點到那一項 1 次
  *   T-null                         TreeView 的 expandedIds / selectedIds 傳 null = 沒傳:樹畫得出來、點展開箭頭照樣展開(2026-12-24)
@@ -245,6 +249,26 @@ const ROWS = {
     title: 'TreeView 列尾:焦點在滑桿上按 ↑ → 值加 1、焦點不換列', ok: (s) => last(s, 'slide')?.[0] === 21 && s.focused === '占比' },
   'T-key-star': { scene: 'tree-score', press: 'ArrowDown', target: { sel: '[data-gate="tree-score"] [aria-label="評分"] > *', index: 3 },
     title: 'TreeView 列尾:點第 4 顆星再按 ↓ → 3 分、焦點不換列', ok: (s) => last(s, 'rate') === 3 && s.focused === '評分' },
+  'T-key-input': { scene: 'tree-input', press: 'End ArrowRight', target: { sel: '[data-gate="tree-input"] input' },
+    title: 'TreeView 列尾:輸入框裡插入點在字尾按 → → 走到後面那顆 ⋯', ok: (s) => s.focused === '更多' },
+  'T-key-input-mid': { scene: 'tree-input', press: 'Home ArrowRight Shift+ArrowRight Shift+ArrowRight ArrowRight', target: { sel: '[data-gate="tree-input"] input' },
+    title: 'TreeView 列尾:插入點在字中間、選取中按 → → 照舊歸輸入框', ok: (s) => s.focused === '數量' },
+  'T-key-input-hold': { scene: 'tree-input', press: 'Home hold:ArrowRight', target: { sel: '[data-gate="tree-input"] input' },
+    title: 'TreeView 列尾:插入點在字首、按住 → 不放 → 停在輸入框字尾', ok: (s) => s.focused === '數量' && s.caret === 4 },
+  'T-key-input-rtl': { scene: 'tree-input', press: 'End ArrowRight', target: { sel: '[data-gate="tree-input"] input[dir="rtl"]' },
+    title: 'TreeView 列尾:由右到左的輸入框按 → → 照舊歸輸入框', ok: (s) => s.focused === '名稱' },
+  'U-key-input': { scene: 'upload-input', press: 'End ArrowRight', target: { sel: '[data-gate="upload-input"] input[aria-label="數量"]' },
+    title: 'FileUpload 檔案列:輸入框裡插入點在字尾按 → → 走到後面那顆 ⋯', ok: (s) => s.focused === '更多' },
+  'M-key-input': { scene: 'command-input', press: 'End ArrowRight', target: { sel: '[data-gate="command-input"] [cmdk-item] input' },
+    title: 'Command 清單列:輸入框裡插入點在字尾按 → → 走到後面那顆 ⋯', ok: (s) => s.focused === '更多' },
+  'M-key-home': { scene: 'command-input', press: 'End Home', target: { sel: '[data-gate="command-input"] [cmdk-item] input' },
+    title: 'Command 清單列:輸入框裡按 Home → 插入點到字首', ok: (s) => s.focused === '數量' && s.caret === 0 },
+  'M-key-enter': { scene: 'command-input', press: 'Enter', target: { sel: '[data-gate="command-input"] [cmdk-item] input' },
+    title: 'Command 清單列:輸入框裡按 Enter → 不選那一列', ok: (s) => s.focused === '數量' && s.enterPicked === 0 },
+  'M-key-shortcut': { scene: 'command-input', press: 'Meta+k', target: { sel: '[data-gate="command-input"] [cmdk-item] input' },
+    title: 'Command 清單列:焦點在輸入框按 ⌘K → 外層收得到、沒被記成已處理', ok: (s) => same(last(s, 'outerKey'), ['k', false]) },
+  'T-key-input-ime': { scene: 'tree-input', composing: true, press: 'End ArrowRight', target: { sel: '[data-gate="tree-input"] input' },
+    title: 'TreeView 列尾:輸入法組字中按 → → 照舊歸輸入框', ok: (s) => s.focused === '數量' },
   'T-null': { scene: 'tree-null', target: { sel: '[data-gate="tree"] [data-tree-chevron]' },
     title: 'TreeView:expandedIds / selectedIds 傳 null = 沒傳,點展開箭頭 → 展開', ok: (s) => s.treeExpanded === 'true' && calls(s, 'treeExp') === 1 && calls(s, 'treeSel') === 0 },
   'D-check': { scene: 'dt-multi', target: { sel: '[data-gate="dt-multi"] [role="cell"] [role="checkbox"]' },
@@ -316,6 +340,24 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /'\[&_:is\(button,[^\n]*:pointer-events-auto'/, `'${NAV_END_FEW}'`) },
   { id: 'nav-end-none', what: '側欄列尾整格不接指標', file: 'components/Sidebar/sidebar.tsx', expectRed: ['N-end-star', 'N-end-track', 'N-end-field', 'N-end-off'],
     apply: (src) => replaceOnce(src, /\n\s*ROW_OWN_CLICK_TAKES_POINTER,\n/, '\n') },
+  { id: 'tree-input-trap', what: '列尾的輸入框不放出 →(0.1.0-beta.168 前:後面的 ⋯ 鍵盤到不了)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-key-input'],
+    apply: (src) => replaceOnce(src, /\n\s*caretAtEnd: [^\n]*/, '') },
+  { id: 'tree-input-ime', what: '組字中也把 → 拿走', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-key-input-ime'],
+    apply: (src) => replaceOnce(src, /!isImeComposing\(e\) && /, '') },
+  { id: 'tree-input-greedy', what: '不看插入點就把 → 拿走', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-key-input-mid', 'T-key-input-hold', 'T-key-input-rtl'],
+    apply: (src) => replaceOnce(src, / && releasesArrowRight\(target, e\.repeat\)/, '') },
+  { id: 'input-hold', what: '按住 → 不放也會衝出輸入框', file: 'lib/roving-list-keyboard.ts', expectRed: ['T-key-input-hold'],
+    apply: (src) => replaceOnce(src, /return !repeat && /, 'return ') },
+  { id: 'input-rtl', what: '由右到左的輸入框也把 → 拿走', file: 'lib/roving-list-keyboard.ts', expectRed: ['T-key-input-rtl'],
+    apply: (src) => replaceOnce(src, / && getComputedStyle\(el\)\.direction !== 'rtl'/, '') },
+  { id: 'upload-input-trap', what: '檔案列的輸入框不放出 →', file: 'components/FileUpload/file-upload.tsx', expectRed: ['U-key-input'],
+    apply: (src) => replaceOnce(src, /\n\s*caretAtEnd: [^\n]*/, '') },
+  { id: 'command-input-trap', what: '指令清單列裡的輸入框不放出 →', file: 'components/Command/command-row-keys.ts', expectRed: ['M-key-input'],
+    apply: (src) => replaceOnce(src, /releasesArrowRight\(target, event\.repeat\)/, 'false') },
+  { id: 'command-input-steals', what: 'cmdk 搶走列裡輸入框的 Home / Enter(修前)', file: 'components/Command/command-row-keys.ts', expectRed: ['M-key-home', 'M-key-enter'],
+    apply: (src) => replaceOnce(src, /\n\s*if \(isTextEntryElement\(target\) && isCmdkKey\(event\)\) event\.defaultPrevented = true/, '') },
+  { id: 'command-input-swallows', what: '列裡輸入框的每一個鍵都記成有人處理', file: 'components/Command/command-row-keys.ts', expectRed: ['M-key-shortcut'],
+    apply: (src) => replaceOnce(src, / && isCmdkKey\(event\)/, '') },
   { id: 'tree-key-steals', what: 'TreeView 搶走列尾滑桿、評分的 ↑ ↓(0.1.0-beta.168 前)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-key-slider', 'T-key-star'],
     apply: (src) => replaceOnce(src, /\n\s*controlAdjustsVertically: [^\n]*/, '') },
   { id: 'search-tip-blurs', what: '打字到一半按自己的提示,不算按在同一個控件上(焦點掉到頁面,接著打的字沒進去)', file: 'lib/pointer-press.ts', expectRed: ['F-tip-prompt', 'F-tip-search-many', 'F-tip-search-one'],
@@ -334,7 +376,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /onClick=\{\(\) => viewEditAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); viewEditAction.onClick() }}') },
   { id: 'file-hover-stop', what: 'FileItem 滑過動作鈕擋冒泡(2026-12-04 前的寫法)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-hover'],
     apply: (src) => replaceOnce(src, /onClick=\{\(\) => hoverAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); hoverAction.onClick() }}') },
-  { id: 'file-actions-stop', what: 'FileItem `actions` 那一層擋冒泡(2026-12-04 前的寫法;FileUpload 的 × 也在這一層)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'I-file-text', 'I-file-gap', ...FILE_OFF_ROWS, 'U-remove'],
+  { id: 'file-actions-stop', what: 'FileItem `actions` 那一層擋冒泡(2026-12-04 前的寫法;FileUpload 的 × 也在這一層)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'I-file-text', 'I-file-gap', ...FILE_OFF_ROWS, 'U-remove', 'U-key-input'],
     apply: (src) => replaceOnce(src, /data-file-item-actions=""/, 'data-file-item-actions="" onClick={(e) => e.stopPropagation()}') },
   { id: 'file-row-no-skip', what: 'FileItem 整列不略過落在列裡按鈕 / actions 上的點擊', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'I-file-hover', ...FILE_OFF_ROWS],
     apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(e\) && !pressLandedOnInner\(e, ROW_OWN_CLICK\)\) onClick\(\)/, 'if (pressLandedInDom(e)) onClick()') },
@@ -350,7 +392,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /onClick=\{\(e\) => \{\n(\s*)focusAfterFileRemoval\(e\.currentTarget\)/, (m, indent) => `onClick={(e) => {\n${indent}e.stopPropagation()\n${indent}focusAfterFileRemoval(e.currentTarget)`) },
   { id: 'tree-chevron-stop', what: 'TreeView 展開箭頭擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: TREE_CHEVRON_ROWS,
     apply: (src) => replaceOnce(src, /\(\) => \{\n(\s*)if \(disabled\) return\n(\s*)\/\/ 箭頭每點一下就開合一次/, (m, i1, i2) => `(e) => {\n${i1}e.stopPropagation()\n${i1}if (disabled) return\n${i2}// 箭頭每點一下就開合一次`) },
-  { id: 'tree-row-stop', what: 'TreeView 列擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-row', ...TREE_END_ROWS, 'T-key-slider', 'T-key-star'],
+  { id: 'tree-row-stop', what: 'TreeView 列擋冒泡(2026-12-04 前的寫法)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-row', ...TREE_END_ROWS, 'T-key-slider', 'T-key-star', 'T-key-input', 'T-key-input-mid', 'T-key-input-hold', 'T-key-input-rtl', 'T-key-input-ime'],
     // 錨點 = handleRowClick 的守衛那一行(2026-12-05 TreeView 列 ⋯ 搬移選單加了 `!pressLandedInDom(e)` 與兩行註解,錨點跟著改)
     apply: stopAfter(/onClick\?\.\(e\)\n(?:\s*\/\/[^\n]*\n)*\s*if \(e\.defaultPrevented \|\| disabled \|\| !pressLandedInDom\(e\)\) return/) },
   { id: 'tree-row-no-skip', what: 'TreeView 列不略過落在展開箭頭上的點擊', file: 'components/TreeView/tree-view.tsx', expectRed: TREE_CHEVRON_ROWS,
@@ -419,6 +461,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { Rating } from '@/design-system/components/Rating/rating'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { Command, CommandGroup, CommandItem, CommandList } from '@/design-system/components/Command/command'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 import { AgentPanelHeader, AgentPromptInput } from '@/design-system/components/AgentPanel/agent-panel'
@@ -623,6 +666,22 @@ const SCENES = {
       </TreeView>
     </div>
   ),
+  'tree-input': () => (
+    <div data-gate="tree-input" style={{ width: 420 }}>
+      <TreeView aria-label="訂單" onSelectedChange={(s) => log('treeSel', [...s])}>
+        <TreeItem id="quote" label="報價單" actionsReveal={false} inlineActionsSlot={<><div style={{ width: 96 }}><Input aria-label="數量" defaultValue="1200" size="sm" /></div><ItemInlineActionButton aria-label="更多" icon={ChevronDown} /></>} />
+        <TreeItem id="name" label="客戶" actionsReveal={false} inlineActionsSlot={<><div style={{ width: 96 }}><Input dir="rtl" aria-label="名稱" defaultValue="שלום" size="sm" /></div><ItemInlineActionButton aria-label="更多" icon={ChevronDown} /></>} />
+      </TreeView>
+    </div>
+  ),
+  'upload-input': () => <div data-gate="upload-input" style={{ width: 460 }}><FileUpload files={[{ id: 'f1', name: 'spec.pdf', status: 'completed' }]} fileActions={() => <><div style={{ width: 96 }}><Input aria-label="數量" defaultValue="1200" size="sm" /></div><ItemInlineActionButton aria-label="更多" icon={ChevronDown} /></>} /></div>,
+  'command-input': () => (
+    <div data-gate="command-input" style={{ width: 360 }} onKeyDown={(e) => log('outerKey', [e.key, e.defaultPrevented])}>
+      <Command><CommandList><CommandGroup>
+        <CommandItem value="quote" onSelect={() => log('pick', 'quote')} endContent={<><div style={{ width: 96 }}><Input aria-label="數量" defaultValue="1200" size="sm" /></div><ItemInlineActionButton aria-label="更多" icon={ChevronDown} /></>}>報價單</CommandItem>
+      </CommandGroup></CommandList></Command>
+    </div>
+  ),
   upload: () => <Upload />,
   tree: () => <Tree />,
   'tree-null': () => <Caught><Tree expandedIds={null} selectedIds={null} /></Caught>,
@@ -707,6 +766,8 @@ window.__snap = () => {
     dtCursor: q('[data-gate^="dt-"] [data-data-table-outer]')?.getAttribute('data-escape-layer') === 'self',
     active: document.activeElement?.getAttribute('aria-label') ?? null,
     typed: document.activeElement?.value ?? null,
+    caret: document.activeElement?.selectionStart ?? null,
+    enterPicked: (window.__log.pick ?? []).length - (window.__beforeKeys ?? 0),
     dtSort: q('[data-gate="dt-sort"] [role="columnheader"]')?.getAttribute('aria-sort') ?? null,
     navActive: [...document.querySelectorAll('[data-gate="nav"] [data-active="true"]')].map((n) => n.textContent === '首頁' ? 'home' : 'contract').join(),
     slotPopover: !!document.querySelector('[data-gate-slot-popover]'),
@@ -809,7 +870,9 @@ async function runChecks(page) {
     // 宿主「不該做的事」(開選單、選列、切兩次)都在這一下 click 的同步派發與下一次 render 裡發生 —— 等畫面停下(含排隊中的計時器)再看;
     // 「該做的事」若是延後出現(對話框),最多再等 1 秒
     await untilSettled(page, `${id}:點一下`)
-    if (row.press) { await page.keyboard.press(row.press); await untilSettled(page, `${id}:按 ${row.press}`) }
+    if (row.composing) await page.evaluate(() => { const p = KeyboardEvent.prototype; window.__composing = Object.getOwnPropertyDescriptor(p, 'isComposing'); Object.defineProperty(p, 'isComposing', { configurable: true, get: () => true }) }) // 組字中的按鍵:真的輸入法自動化開不出來,只換這一個欄位
+    if (row.press) { await page.evaluate(() => { window.__beforeKeys = (window.__log.pick ?? []).length }); for (const key of row.press.split(' ')) { if (!key.startsWith('hold:')) { await page.keyboard.press(key); continue } for (let i = 0; i < 12; i++) await page.keyboard.down(key.slice(5)); await page.keyboard.up(key.slice(5)) } await untilSettled(page, `${id}:按 ${row.press}`) }
+    if (row.composing) await page.evaluate(() => Object.defineProperty(KeyboardEvent.prototype, 'isComposing', window.__composing))
     if (row.then) { await page.keyboard.type(row.then); await untilSettled(page, `${id}:接著打字`) }
     let s = await page.evaluate(() => window.__snap())
     for (const end = Date.now() + 3_000; !(row.ok(s) && s.closed) && Date.now() < end;) { await page.waitForTimeout(50); s = await page.evaluate(() => window.__snap()) } // 固定等待:輪詢間隔,等的是「外層收了、裡層照規格」

@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Upload as UploadIcon, X } from 'lucide-react'
+import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Empty } from '@/design-system/components/Empty/empty'
@@ -16,6 +17,7 @@ import {
   isTextEntryElement,
   listRovingControls,
   pickRovingTabStop,
+  releasesArrowRight,
   removeRovingControlsFromTabOrder,
   resolveRovingKey,
 } from '@/design-system/lib/roving-list-keyboard'
@@ -331,6 +333,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         controlIndex: onRow ? -1 : controls.indexOf(target),
         controlIsTextEntry: !onRow && isTextEntryElement(target),
         controlAdjustsVertically: !onRow && adjustsWithVerticalKeys(target),
+        caretAtEnd: !onRow && !isImeComposing(event) && releasesArrowRight(target, event.repeat),
         defaultPrevented: event.defaultPrevented,
         metaKey: event.metaKey,
         ctrlKey: event.ctrlKey,

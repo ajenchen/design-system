@@ -833,7 +833,7 @@ const MUTANTS = [
   {
     id: 'command-enter-ignores-panel-buttons',
     what: 'Command 不代按列以外的按鈕(2026-12-22 前的寫法:Enter 被 cmdk 拿去選反白的那一列)',
-    file: 'components/Command/command.tsx',
+    file: 'components/Command/command-row-keys.ts',
     expectRed: ['E-menu-footer-enter'],
     apply: (src) => replaceOnce(src, /if \(event\.key === 'Enter' && !event\.defaultPrevented && target\.matches\('button, a\[href\]'\)\) \{/, 'if (false) {'),
   },

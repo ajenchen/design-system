@@ -3,6 +3,7 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「| `Tab` / `Shift+Tab` | **一下就離開這一串**(往下 / 往上一站) |」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「焦點在它上面時,`↑` `↓`、`Home` / `End`、`PageUp` / `PageDown` 歸它調值;`←` `→` 照上表在這一項的東西之間走,`Tab` 照樣一下離開」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#列上有小按鈕的一串 「插入點已在字尾、沒有選取、不在輸入法組字中,按 `→` 走到後面那一個」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「**至少 3 顆才是工具列**」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「| `→` / `←` | 下一顆 / 上一顆;到頭尾停住,**不繞回**」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **單選分段(`SegmentedControl`)放在工具列裡**」
@@ -41,10 +42,12 @@ import { fileURLToPath } from 'node:url'
 import {
   adjustsWithVerticalKeys,
   applyRovingAction,
+  isCaretAtEnd,
   isTextEntryElement,
   pickCompositeTabStop,
   pickRovingTabStop,
   pickRovingTarget,
+  releasesArrowRight,
   resolveRovingKey,
   resolveToolbarKey,
   TOOLBAR_MIN_CONTROLS,
@@ -105,6 +108,12 @@ const TABLE = [
   ['按鈕上 Alt+↓ → 不搶', ctl('ArrowDown', 0, 2, { altKey: true }), 'none'],
   ['按鈕上 Cmd+Shift+↑ → 不重排(重排只從項目上發動)', ctl('ArrowUp', 0, 2, { metaKey: true, shiftKey: true, reorderable: true }), 'none'],
   ['列裡的輸入框上 ← → 屬於插入點', ctl('ArrowLeft', 0, 2, { controlIsTextEntry: true }), 'none'],
+  ['列裡的輸入框、插入點在字尾按 → → 走到後面那一個', ctl('ArrowRight', 0, 2, { controlIsTextEntry: true, caretAtEnd: true }), 'control#1'],
+  ['列裡的輸入框、插入點不在字尾按 → → 移插入點', ctl('ArrowRight', 0, 2, { controlIsTextEntry: true, caretAtEnd: false }), 'none'],
+  ['列裡的輸入框、沒說插入點在哪 → 不搶', ctl('ArrowRight', 0, 2, { controlIsTextEntry: true }), 'none'],
+  ['列裡的輸入框、字尾按 Shift+→ → 不搶', ctl('ArrowRight', 0, 2, { controlIsTextEntry: true, caretAtEnd: true, shiftKey: true }), 'none'],
+  ['列裡的輸入框是最後一個、字尾按 → → 不動,照舊歸它', ctl('ArrowRight', 1, 2, { controlIsTextEntry: true, caretAtEnd: true }), 'none'],
+  ['列裡的輸入框、字尾按 End → 屬於它自己', ctl('End', 0, 2, { controlIsTextEntry: true, caretAtEnd: true }), 'none'],
   ['列裡的輸入框上 ↓ → 屬於它自己', ctl('ArrowDown', 0, 2, { controlIsTextEntry: true }), 'none'],
   ['列裡的輸入框上 空白鍵 → 打字', ctl(' ', 0, 2, { controlIsTextEntry: true }), 'none'],
   ['列裡的輸入框上 Tab → 仍一下離開', ctl('Tab', 0, 2, { controlIsTextEntry: true }), 'leave'],
@@ -264,13 +273,14 @@ const HOSTS = [
   'packages/design-system/src/components/Sidebar/sidebar.tsx',
   'packages/design-system/src/components/FileUpload/file-upload.tsx',
   'packages/design-system/src/components/TreeView/tree-view.tsx',
-  'packages/design-system/src/components/Command/command.tsx',
+  'packages/design-system/src/components/Command/command-row-keys.ts',
 ]
 for (const host of HOSTS) {
   const src = readFileSync(join(ROOT, host), 'utf8')
   const imports = /from ["']@\/design-system\/lib\/roving-list-keyboard["']/.test(src)
   const calls = /resolveRovingKey\(/.test(src)
   ck(`${host} 的按鍵處理呼叫共用的 resolveRovingKey`, imports && calls, `import=${imports} call=${calls}`)
+  if (!host.includes('Sidebar')) ck(`${host} 告訴判定「列裡的輸入框此刻用不用得到 →」`, /caretAtEnd: [^\n]*releasesArrowRight\(target, \w+\.repeat\)/.test(maskComments(src)))
   // 側欄列上的滑桿自己佔一站、不歸判定管(keyboard-model-canonical.md「列上有小按鈕的一串」)
   if (!host.includes('Sidebar')) ck(`${host} 告訴判定「這顆控件用 ↑ ↓ 調值」`, /controlAdjustsVertically: [^\n]*adjustsWithVerticalKeys\(/.test(maskComments(src)))
 }
@@ -307,6 +317,21 @@ for (const [selectorHit, el, expected] of [
 ]) {
   const matches = (selector) => selector.split(', ').includes(selectorHit)
   ck(`adjustsWithVerticalKeys:${el} ${expected ? '是' : '不是'}`, adjustsWithVerticalKeys({ matches }) === expected)
+}
+globalThis.getComputedStyle = (el) => ({ direction: el.getAttribute('dir') ?? 'ltr' })
+const caretEl = (value, at, attrs = {}, to = at) => ({ value, selectionStart: at, selectionEnd: to, getAttribute: (name) => attrs[name] ?? null })
+for (const [name, el, atEnd, releases] of [
+  ['插入點在字尾', caretEl('現貨', 2), true, true],
+  ['空的輸入框', caretEl('', 0), true, true],
+  ['插入點在字中間', caretEl('現貨', 1), false, false],
+  ['整段選起來', caretEl('現貨', 0, {}, 2), false, false],
+  ['讀不到插入點(type=number)', caretEl('3', null), false, false],
+  ['自己的選單開著', caretEl('現貨', 2, { 'aria-expanded': 'true' }), true, false],
+  ['會自動補字', caretEl('現貨', 2, { 'aria-autocomplete': 'both' }), true, false],
+  ['由右到左', caretEl('שלום', 4, { dir: 'rtl' }), true, false],
+  ['只列建議、選單沒開', caretEl('現貨', 2, { 'aria-autocomplete': 'list', 'aria-expanded': 'false' }), true, true],
+]) {
+  ck(`isCaretAtEnd / releasesArrowRight:${name}`, isCaretAtEnd(el) === atEnd && releasesArrowRight(el, false) === releases && releasesArrowRight(el, true) === false)
 }
 const carouselPath = 'packages/design-system/src/components/Carousel/carousel.tsx'
 export function carouselGuardsTextEntry(src) {
