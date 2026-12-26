@@ -130,7 +130,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 ### Hook re-export
 
-為了消費者只 import 一處,本 module re-export `useScrollEdges` / `useOverflowIndices` from `hooks/use-overflow-items.ts`。
+為了消費者只 import 一處,本 module re-export `useScrollEdges` / `useOverflowIndices` from `hooks/use-overflow-items.ts`。箭頭疊在內容上、放不下時旁邊不會多出東西的(FileViewer 縮圖列)用 `useOverlaidScrollEdges`,少帶一份判定。
 
 放不放得下、箭頭與淡出該不該在:容器或內容的寬變了就重算(字型晚到、間距跟著密度換時容器寬不變,也算;BL-1307)。
 

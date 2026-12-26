@@ -36,7 +36,7 @@ import {
   DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ARROW_BUTTON_WIDTH_CSS,
-  useScrollEdges,
+  useOverlaidScrollEdges,
   useScrollByPage,
   useRevealSelected,
   buildFadeMask,
@@ -721,7 +721,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
       return last?.failed ? new Map(all).set(activeSrc, { failed: false, retries: last.retries + 1 }) : all
     })
   }, [activeIndex, activeSrc])
-  const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
+  const { scrollRef, atStart, atEnd, canScroll } = useOverlaidScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
   const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: ARROW_BUTTON_WIDTH_CSS })  // 箭頭實際寬(跟著密度;horizontal-overflow 單一來源,2026-12-17 起不再寫死 32)
 

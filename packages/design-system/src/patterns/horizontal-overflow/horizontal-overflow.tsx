@@ -12,6 +12,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { named } from '@/design-system/lib/named-component'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import {
+  useOverlaidScrollEdges,
   useScrollEdges,
   useOverflowIndices,
 } from '@/design-system/hooks/use-overflow-items'
@@ -519,4 +520,4 @@ export const OverflowMenuTriggerButton = /* @__PURE__ */ named('OverflowMenuTrig
 // ── Hook re-exports ──────────────────────────────────────────────────────
 // 讓消費者只從本 module import 所有 overflow 相關的 API。
 
-export { useScrollEdges, useOverflowIndices }
+export { useOverlaidScrollEdges, useScrollEdges, useOverflowIndices }
