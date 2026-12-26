@@ -932,6 +932,7 @@ const ALLOWED_STOPS = {
   'components/DataTable/data-table.tsx': { n: 1, why: '鍵盤(編輯中的 Tab,handleEditTab):不是 click' },
   'lib/overlay-scroll-handoff.ts': { n: 1, why: '滾輪(wheel,指標在捲軸上、那一下已接去捲背景時):不讓 Radix 在 document 上又捲浮層自己的清單,不然兩邊一起動;不是 click' },
   'lib/overlay-escape.ts': { n: 2, why: '鍵盤(Esc 只給最上面一層接、同一下不重送兩次):不是 click' },
+  'lib/overlay-anchor-visibility.ts': { n: 1, why: '鍵盤(guardUnseenKeys,BL-1234:開啟者被捲走、浮層看不到時,按鍵只把開啟者捲回畫面,不往裡送):不是 click' },
   'lib/toast-focus.ts': { n: 1, why: '焦點事件(focusin / focusout,modal 開著時讓鍵盤進得了通知清單):不是 click' },
 }
 const STOP_LINE = /\bstopPropagation\(\)/
