@@ -174,6 +174,7 @@ try {
     'scripts/gates/browser/steps-content-follows-current-invariant.mjs',
     'scripts/gates/browser/story-demo-focus-invariant.mjs',
     'scripts/gates/browser/storybook-docs-race-invariant.mjs',
+    'scripts/lib/browser-lanes.mjs',
     'scripts/tests/lib/test-visual-audit-interaction.mjs',
     'scripts/tests/test-devmode-geometry-invariant.mjs',
     'scripts/tests/test-devmode-visual.mjs',

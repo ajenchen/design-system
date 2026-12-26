@@ -52,7 +52,7 @@
  *        範圍內最新依賴的樹 —— scripts/gates/static/ds-range-latest-root.mjs,CI verify-browser-range-latest)
  */
 import { finishWithin, lanesFromArgs, pageLanes, runLanes, stuckLocator } from '../../lib/browser-lanes.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, closeBrowsersAtExit, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -619,16 +619,26 @@ async function runChecks(page) {
 /** 一趟最多多久:平常 13–24 秒,超過就是頁面卡死。說出是哪一趟、停在哪個函式再結束;不等外層 180 秒砍掉(砍掉就什麼都沒印) */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「一趟平常實量 285 次最慢 23.5 秒;等 60000 毫秒還沒結束就當頁面卡死,約 2.5 倍(倍數是 AI 推導)」
 const RUN_CAP_MS = 60_000
+// 先跑的那一趟量得到這台機器平常多久;後面每一趟最多給它的 3 倍,說得出來的那一句才趕在外層 180 秒之前印出來
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「四條一起跑時,最慢的一趟是先單獨跑那一趟的 2.1 倍;給 3 倍(位置是 AI 推導)」
+const RUN_CAP_TIMES = 3
+let usualMs = null
 const whereOf = new WeakMap()
 const openPage = async (b) => {
   const page = await (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
   whereOf.set(page, await stuckLocator(page))
   return page
 }
-const runVariant = (page, label, mutate) => finishWithin(() => walkVariant(page, label, mutate), {
-  capMs: RUN_CAP_MS, where: whereOf.get(page),
-  fail: (at) => new InstrumentError(`「${label}」跑了 ${RUN_CAP_MS / 1000} 秒沒有結束,頁面停在:${at}`),
-})
+const runVariant = async (page, label, mutate) => {
+  const started = Date.now()
+  const capMs = usualMs === null ? RUN_CAP_MS : Math.min(RUN_CAP_MS, RUN_CAP_TIMES * usualMs)
+  const result = await finishWithin(() => walkVariant(page, label, mutate), {
+    capMs, where: whereOf.get(page),
+    fail: (at) => new InstrumentError(`「${label}」跑了 ${Math.round(capMs / 1000)} 秒沒有結束,頁面停在:${at}`),
+  })
+  usualMs ??= Date.now() - started
+  return result
+}
 async function walkVariant(page, label, mutate) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-cover-anchor-harness.tsx', mutate })
   mutate?.assertApplied?.()
@@ -712,12 +722,9 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
-    console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
-    process.exitCode = 1
-  } else {
-    throw error
-  }
+  // 非預期的例外也印出來、不往外丟:最後一步會直接結束行程,往外丟的例外會被吞掉
+  console.error(error instanceof InstrumentError ? `\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過` : error)
+  process.exitCode = 1
 } finally {
-  await browser?.close()
+  await closeBrowsersAtExit([browser])
 }

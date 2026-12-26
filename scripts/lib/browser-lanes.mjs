@@ -8,6 +8,7 @@
  * 量時間、量影格的閘不要用(同機並行會改變它量的東西)。
  */
 import { availableParallelism } from 'node:os'
+import { closeBrowserBetweenRounds } from './launch-browser.mjs'
 
 /** 預設幾條:每個瀏覽器自己就會用掉一核多一點,4 核的 CI 機器開 4 條;核少的機器跟著少。 */
 export const DEFAULT_BROWSER_LANES = Math.max(1, Math.min(4, availableParallelism()))
@@ -75,7 +76,10 @@ export async function runLanes({ items, lanes = DEFAULT_BROWSER_LANES, openLane,
   return results
 }
 
-/** runLanes 的 openLane / closeLane:每條一個自己的瀏覽器與分頁。openPage 收瀏覽器、回分頁(呼叫端決定視窗大小等)。 */
+/**
+ * runLanes 的 openLane / closeLane:每條一個自己的瀏覽器與分頁。openPage 收瀏覽器、回分頁(呼叫端決定視窗大小等)。
+ * 關的時候最多等 5 秒(BL-1259):CI 的機器上有的瀏覽器不理關閉指令,直接等 close() 一次就是 30 秒。
+ */
 export function pageLanes({ launch, openPage }) {
   return {
     async openLane() {
@@ -83,11 +87,11 @@ export function pageLanes({ launch, openPage }) {
       try {
         return { browser, page: await openPage(browser) }
       } catch (error) {
-        await browser.close().catch(() => {})
+        await closeBrowserBetweenRounds(browser).catch(() => {})
         throw error
       }
     },
-    closeLane: ({ browser }) => browser.close(),
+    closeLane: ({ browser }) => closeBrowserBetweenRounds(browser),
   }
 }
 
