@@ -11,6 +11,7 @@
  *       turquoise 放回深字 / amber 改白字 → I4 指名該 map 與色相並紅;綠色調暗到比橘色暗 → 門檻跟著上移、I4 指名 orange 換桶並紅;
  *       amber 調暗跨過門檻 → I4 換桶格紅並寫明「需 user 確認」;寫死 orange-6 底配 text-white → I6 指名檔:行並紅;
  *       塞回第三張「色相 → 白 / 深」表 → I4 單一來源格紅;checkbox-box.tsx 勾號自己判色 → I4 勾號接線格紅
+ *       semantic.css 的 --chart-4 換成別的色相、chart.tsx 沒跟 → I7 指名那一個並紅
  *       (test-categorical-color-invariants.mjs 全部對照都跑)。
  *   綠: 現行色票全綠。不是抽籤 —— 純靜態解析 primitives.css / semantic.css / categorical-color.ts / tag.spec.md 並用固定公式算色,
  *       掃描是檔案系統走訪,沒有瀏覽器、沒有時間相依,同一份 worktree 重複跑結果恆等。
@@ -26,6 +27,7 @@
 //        門檻由 primitives 現算;詳見下方 I4 段。
 //   (I5) 色階順序:號碼 = 離所在底色多遠。
 //   (I6) 類別色實心底的字色不得寫死:元件 / 範例同一行自己配 step-6 底與字色 → 紅(改用 CAT_SOLID / CAT_SOLID_TOKENS)。
+//   (I7) 圖表標籤的色相對照:chart.tsx 的 SOLID_HUES 抄的是 semantic.css 的 --chart-N 與 --warning,兩邊(淺、深都看)要一樣。
 //
 // 改 categorical-color.ts / 加色相必跑此 script。fail → exit 1。
 // Run: `node scripts/gates/static/categorical-color-invariants.mjs`(deterministic audit chain)。
@@ -39,7 +41,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SSOT = join(ROOT, 'packages/design-system/src/tokens/categorical-color.ts')
 // 對照組用:meta-test 以環境變數指向「舊版 / 故意弄壞」的 primitives 副本(唯讀,不寫 repo 檔)
 const PRIMITIVES = process.env.CATEGORICAL_COLOR_PRIMITIVES ?? join(ROOT, 'packages/design-system/src/tokens/color/primitives.css')
-const SEMANTIC = join(ROOT, 'packages/design-system/src/tokens/color/semantic.css')
+const SEMANTIC = process.env.CATEGORICAL_COLOR_SEMANTIC ?? join(ROOT, 'packages/design-system/src/tokens/color/semantic.css')
 
 const src = readFileSync(SSOT, 'utf8')
 const failures = []
@@ -356,6 +358,22 @@ for (const file of scanFiles) {
 rec('I6', `類別色實心底的字色不寫死(掃 ${scannedFiles} 個檔)`, scannedFiles > 0 && hardcoded.length === 0,
   scannedFiles === 0 ? '一個檔都沒掃到 = 量具壞了'
     : `${hardcoded.join('、')} 在同一行自己配了實心底的字色 → 改用 CAT_SOLID / CAT_SOLID_TOKENS(字色由 categorical-color.ts「實心底字色原則」決定);真的是特例 → 同一行 @cat-solid-ok: <理由>`)
+
+// ── I7 圖表標籤的色相對照(2026-12-26)──────────────────────────────────────────────────
+//    標籤要白字或深字看長條是哪個色相;`--chart-N`、`--warning` 的色相住 semantic.css,程式執行時讀不到,chart.tsx 只好抄一份。
+//    每一個宣告(淺色、深色各一)都要跟抄的那一份同色相;semantic.css 有的 `--chart-N` 一個都不能少。
+{
+  const chartSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/Chart/chart.tsx'), 'utf8')
+  const table = chartSrc.match(/const SOLID_HUES[^=]*=\s*\{([\s\S]*?)\}/)?.[1] ?? ''
+  const copied = Object.fromEntries([...table.matchAll(/'?([\w-]+)'?:\s*'([a-z-]+)'/g)].map((m) => [m[1], m[2]]))
+  const owned = {}
+  for (const m of readFileSync(SEMANTIC, 'utf8').matchAll(/^\s*--(chart-\d+|warning):\s*([^;]+);/gm)) (owned[m[1]] ??= []).push(m[2].match(/^var\(--color-([a-z-]+)-\d+\)$/)?.[1] ?? m[2])
+  rec('I7', 'semantic.css 讀得到 --chart-N(淺、深)與 --warning', Object.keys(owned).length >= 6 && Object.entries(owned).every(([token, hues]) => hues.length === (token === 'warning' ? 1 : 2)), `讀到 ${JSON.stringify(owned)} —— 宣告的寫法改了,這一格要跟著改`)
+  for (const token of new Set([...Object.keys(owned), ...Object.keys(copied)])) {
+    rec('I7', `chart.tsx SOLID_HUES 的 ${token} = semantic.css`, owned[token] !== undefined && owned[token].every((hue) => hue === copied[token]),
+      `chart.tsx 寫 ${copied[token] ?? '(沒有)'},semantic.css 是 ${owned[token]?.join(' / ') ?? '(沒有)'} —— 照 semantic.css 改 chart.tsx,否則長條上的字會配錯黑白`)
+  }
+}
 
 // ── Output ──
 console.log('\n=== Categorical Color SSOT Invariants ===')

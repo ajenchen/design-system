@@ -929,7 +929,7 @@ const MEDIA_MUTANTS = [
   { id: 'chart-data-label-one-color', group: 'chart-data-label', what: '資料標籤不分在不在色塊上,一律主要文字色', file: CHART, red: ['chart-data-label'],
     apply: (s) => replaceOnce(s, /label\.fill === ON_SHAPE \? /, 'false ? ') },
   { id: 'chart-data-label-yellow-white', group: 'chart-data-label', what: '黃色長條上也用白字', file: CHART, red: ['chart-data-label'],
-    apply: (s) => replaceOnce(s, /4: 'yellow'/, "4: 'blue'") },
+    apply: (s) => replaceOnce(s, /'chart-4': 'yellow'/, "'chart-4': 'blue'") },
   { id: 'chart-data-label-series-color', group: 'chart-data-label', what: '逐條換色時字仍配系列色', file: CHART, red: ['chart-data-label'],
     apply: (s) => replaceOnce(s, /shapeColors\.set\(index, entry\.fill\)/, 'shapeColors.delete(index)') },
   { id: 'viewer-steals-combos', group: 'viewer', what: 'FileViewer 不看修飾鍵', file: VIEWER, red: ['viewer-combo'],

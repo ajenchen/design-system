@@ -116,6 +116,22 @@ try {
   if (a.status === 0 || !/✗ I4 \| amber 換桶檢查[^\n]*需 user 確認/.test(a.out)) { console.error('✗ amber 調暗跨過門檻後換桶格沒紅(或沒寫「需 user 確認」)'); ok = false }
   else console.log('✓ amber 調暗跨過門檻 → 換桶格紅並寫明需 user 確認')
 
+  // 5e) semantic.css 的系列色、警示色換了色相,chart.tsx 沒跟 → I7 紅並點名那一個;只換深色也要紅
+  const semSrc = readFileSync('packages/design-system/src/tokens/color/semantic.css', 'utf8')
+  for (const [label, from, to, token] of [
+    ['第四個系列色(淺)換成藍', /(--chart-4:\s*var\(--color-)yellow-7/, '$1blue-6', 'chart-4'],
+    ['第四個系列色(深)換成藍', /(--chart-4:\s*var\(--color-)yellow-6/, '$1blue-6', 'chart-4'],
+    ['警示色換成橘', /(--warning:\s*var\(--color-)yellow-6/, '$1orange-6', 'warning'],
+  ]) {
+    const changed = semSrc.replace(from, to)
+    if (changed === semSrc) { console.error(`✗ ${label}:注入 no-op`); process.exit(1) }
+    writeFileSync(join(tmp, 'semantic.css'), changed)
+    const c = runOut({ CATEGORICAL_COLOR_SEMANTIC: join(tmp, 'semantic.css') })
+    const reds = c.out.match(/^✗ .*$/gm) ?? []
+    if (c.status === 0 || !reds.some((line) => line.startsWith(`✗ I7 | chart.tsx SOLID_HUES 的 ${token} `)) || reds.some((line) => /^✗ I\d/.test(line) && !line.startsWith('✗ I7'))) { console.error(`✗ ${label} 後 I7 沒有只紅在 ${token} 那一格`); ok = false }
+    else console.log(`✓ ${label} → I7 紅並點名 ${token}`)
+  }
+
   // 6) I6 寫死實心底字色:暫存檔寫死 orange-6 底配 text-white → 紅並點名;同一行帶 @cat-solid-ok: 理由 → 不點名
   const fixture = join(tmp, 'hardcoded-solid.tsx')
   writeFileSync(fixture, [

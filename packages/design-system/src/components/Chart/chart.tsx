@@ -441,18 +441,26 @@ ChartLegendContent.displayName = 'ChartLegendContent'
 
 // ── ChartLabelList ─────────────────────────────────────────────────────────
 
-/** `--chart-N` 是哪個色相(semantic.css);白字或深字由 CAT_SOLID_TOKENS 決定,這裡不另寫一份 */
-const CHART_HUES: Record<string, CategoricalHue> = { 1: 'blue', 2: 'purple', 3: 'green', 4: 'yellow', 5: 'deep-orange' }
+/**
+ * 這幾個語意色是哪個色相;白字或深字由 CAT_SOLID_TOKENS 決定,這裡不另寫一份。
+ * 色相的主人是 semantic.css,執行時讀不到,所以抄在這裡;兩邊不同 → `categorical-color-invariants.mjs` I7 紅。
+ */
+const SOLID_HUES: Record<string, CategoricalHue> = {
+  'chart-1': 'blue',
+  'chart-2': 'purple',
+  'chart-3': 'green',
+  'chart-4': 'yellow',
+  'chart-5': 'deep-orange',
+  warning: 'yellow',
+}
 
 /** 站在這個填色上的字:系列色 `var(--color-<key>)` 先換回 config 給的色,再看它是哪個色相;認不出來的自訂色一律白字 */
 function onFillColor(fill: string | undefined, config: ChartConfig): string {
   const key = fill?.match(/^var\(--color-(.+)\)$/)?.[1]
   const series = key ? config[key] : undefined
   const color = series?.color ?? series?.theme?.light ?? fill ?? ''
-  // 警示色的實心底也是黃色系:用深字(color.spec.md「文字與圖示」對照表點名)
-  if (/--(?:color-)?warning\)/.test(color)) return CAT_SOLID_TOKENS.yellow.text
-  const step = color.match(/--(?:color-)?chart-(\d)/)?.[1]
-  const hue = step ? CHART_HUES[step] : CATEGORICAL_HUES.find((h) => color.includes(`--color-${h}-`))
+  const token = color.match(/--(?:color-)?(chart-\d|warning)(?![\w-])/)?.[1]
+  const hue = token ? SOLID_HUES[token] : CATEGORICAL_HUES.find((h) => color.includes(`--color-${h}-`))
   return hue ? CAT_SOLID_TOKENS[hue].text : 'var(--on-emphasis)'
 }
 
