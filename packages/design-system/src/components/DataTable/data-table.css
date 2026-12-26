@@ -299,7 +299,7 @@
    同樣由那一層宣告、往下繼承,最近的一層勝(不透明底那兩條把它歸零成 `none`);表格根節點自己的 `bg-surface` 不算(那一層由下面的 `--surface` 疊)。
    沒有中間那一層時是 `none`(不多畫一層透明底圖),實底上仍只有一層 `--surface`。
    `--dt-underlay-tint-color` = 同一層寫成顏色(沒有時 transparent),給畫不了底圖的地方用(根節點最上層那一圈的 box-shadow,見下方 `::after`);兩個恆一起宣告。
-   這幾條推不出來的(灰底 `bg-muted`、卡片包卡片、產品自訂底色)由 `lib/use-table-underlay.ts` 在根節點覆蓋成實際疊出來的顏色。 */
+   這幾條推不出來的(灰底 `bg-muted`、卡片包卡片、產品自訂底色)由 `lib/use-table-underlay.ts` 把實際疊出來的顏色直接寫在這幾塊上。 */
 .bg-canvas {
   --dt-underlay: var(--canvas);
   --dt-underlay-tint: none;
