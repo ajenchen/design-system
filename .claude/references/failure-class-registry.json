@@ -5074,6 +5074,10 @@
     "does": "release:status 防線健康印長度;比 origin/main 長又沒有未結待辦點名 → 合併前停(defense-health/list-growth/…)"
    }
   },
+  "scripts/data/data-table-baseline-declared.json#added": {
+   "kind": "record",
+   "why": "DataTable 像素基準對位置時略過的新加裝飾元素,不是欠債名單"
+  },
   "scripts/data/data-table-baseline-declared.json#entries": {
    "kind": "record",
    "why": "DataTable 像素基準的宣告(data-table-baseline-invariant 的輸入),不是欠債名單"

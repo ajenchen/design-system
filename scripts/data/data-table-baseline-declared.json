@@ -2070,6 +2070,35 @@
       "replacement": "shrink-0 ",
       "change": "0.1.0-beta.168 BL-1356 只有一個標籤時可以縮",
       "reason": "多選欄位只有一個標籤時,標籤外層由不縮改成可以縮(overflow-tag-list.tsx),放不下才看得出來;表格裡這幾格都放得下。實量:幾何 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(relative overflow-clip min-h-0 min-w-0) flex flex-col(?= dtRightBoundary$|$)",
+      "replacement": "$1",
+      "change": "0.1.0-beta.168 BL-1237 填滿高度的表格,高度上限由外面那一層拿著",
+      "reason": "表身外面那一層改成直排(data-table.tsx),捲動盒自己縮、一直不超出外框;只有 class 字串變。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": "^max-height: \\d+(?:\\.\\d+)?px;(?= (?:overflow-anchor: none; )?--dt-cover-top: )",
+      "replacement": "",
+      "moved": "to-parent",
+      "change": "0.1.0-beta.168 BL-1237 填滿高度的表格,高度上限由外面那一層拿著",
+      "reason": "填滿高度時量到的上限(純數字 px)從捲動盒搬到表身外面那一層(data-table.tsx 填滿高度那一段),數字不變;使用端自己給 maxHeight 的寫成 calc(…),沒有搬。比之前把基準的那一段也搬過去再逐字比,搬完數字不一樣照樣算有變。幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^shrink-0 (?=overflow-x-scroll overflow-y-hidden absolute bottom-0 left-0 )",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1237 填滿高度的表格,高度上限由外面那一層拿著",
+      "reason": "橫向捲軸寫明不縮;它是絕對定位,本來就不會被縮,只有 class 字串變。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+    }
+  ],
+  "added": [
+    {
+      "selector": "[data-dt-pinned-backing]",
+      "change": "0.1.0-beta.168 BL-1209 右側固定欄底下墊一條同底色的",
+      "reason": "右側固定欄那一整塊在縮放下有時少畫一個裝置像素,底下墊一條同底色的、露出來的就是它(data-table.tsx)。墊條對讀屏藏起來、裡面沒有東西、寬度用負的外距抵掉不佔位,表頭與表身各一條;略過它再對位置,其他元素與截圖照比"
     }
   ]
 }
