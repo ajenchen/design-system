@@ -466,31 +466,31 @@
     },
     {
       "file": "splitbutton-open-snapshot--dark.png",
-      "reviewedAfterSha256": "3af604af183e0e42736be2020db066931926a451e8273189c34775d8b4498a9c",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "1.可以改",
-      "approvedAt": "2026-12-24T18:41:57+08:00"
+      "reviewedAfterSha256": "d12daa5ced5f4bbdf03799fba51759f7021cf13cb34ccfcb15eacfd6808d747f",
+      "reviewedBeforeSha256": "3af604af183e0e42736be2020db066931926a451e8273189c34775d8b4498a9c",
+      "userVerbatim": "其他沒問題",
+      "approvedAt": "2026-12-26T07:36:55.167Z"
     },
     {
       "file": "splitbutton-open-snapshot.png",
-      "reviewedAfterSha256": "f9ea3befca97482aa5870f715c3f4dd795c4320cade09364a357fd59eeb409d9",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "1.可以改",
-      "approvedAt": "2026-12-24T18:41:57+08:00"
+      "reviewedAfterSha256": "4d90a0ada96a984e4bdc5257c43a56a35880e606705a97e1d2357e5bc1cf7ca4",
+      "reviewedBeforeSha256": "f9ea3befca97482aa5870f715c3f4dd795c4320cade09364a357fd59eeb409d9",
+      "userVerbatim": "其他沒問題",
+      "approvedAt": "2026-12-26T07:36:55.167Z"
     },
     {
       "file": "splitbutton-overview--dark.png",
-      "reviewedAfterSha256": "418fb053e1a4d1bbbaa53631bcadfe8ef875e500019d0120861167adac8414f1",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "1.可以改",
-      "approvedAt": "2026-12-24T18:41:57+08:00"
+      "reviewedAfterSha256": "77fd0385738535ba4e7c5dc318585fce9932d193df98889c813834963f2b714f",
+      "reviewedBeforeSha256": "418fb053e1a4d1bbbaa53631bcadfe8ef875e500019d0120861167adac8414f1",
+      "userVerbatim": "其他沒問題",
+      "approvedAt": "2026-12-26T07:36:55.167Z"
     },
     {
       "file": "splitbutton-overview.png",
-      "reviewedAfterSha256": "5f44282d0a9ed6d93dfcbc5e9017be8f458beabe1a95f6c618367f236558fb0d",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "1.可以改",
-      "approvedAt": "2026-12-24T18:41:57+08:00"
+      "reviewedAfterSha256": "7c7972c4c0aa05a4296dbe097891d3dcb17b9f185d0cd14e0e32153484ba7b08",
+      "reviewedBeforeSha256": "5f44282d0a9ed6d93dfcbc5e9017be8f458beabe1a95f6c618367f236558fb0d",
+      "userVerbatim": "其他沒問題",
+      "approvedAt": "2026-12-26T07:36:55.167Z"
     },
     {
       "file": "splitbutton-size-matrix--dark.png",
