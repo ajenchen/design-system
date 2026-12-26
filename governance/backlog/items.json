@@ -64735,6 +64735,157 @@
       ],
       "verifiedAt": "2f991b841",
       "droppedReason": "講的是 BL-1120 那支新算法的量法,那支已經退回、檔也刪了,現在的程式沒有這個問題;兩種寫法列進 BL-1120 重做時要量的項目"
+    },
+    {
+      "id": "BL-1274",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "none": "範例頁的小缺口;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "title": "手機寬(390)時,還有 12 則公開範例整頁會左右捲",
+      "rootCause": "story-fixed-width-demo-not-framed-round-two",
+      "suggestion": "比照 BL-1071:固定寬的示範包進會捲的框,或讓那一排換行;scroll-area-tab-stop-invariant.mjs 的手機寬那一段把這 12 則加進去",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:只在手機寬看範例頁才碰得到,元件與寬 1280 的畫面都沒有錯",
+      "evidence": [
+        "2026-12-26 複查 BL-1071 時掃 390 寬找到,做的人自己列的也是同樣 12 則"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1275",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格的編輯格沒改也送值:編輯中別人改了那一格,離開時會用舊的蓋回去",
+      "rootCause": "table-edit-commits-unchanged-value",
+      "suggestion": "先決定離開時沒改要不要送(會改變產品收到的次數),再照 InlineEdit 這次的做法:跟進編輯時一樣就不送",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.167 就這樣,是既有約定;改了產品收到的次數會變,要先決定",
+      "evidence": [
+        "2026-12-26 修 BL-1080 時讀程式與操作時記下;複查沒有另外重現"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1276",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "時間面板、日期加時間不需確認的面板:連續選兩欄而產品晚存完時,草稿可能被前一次的值換掉",
+      "rootCause": "time-panel-draft-overwritten-by-late-value",
+      "suggestion": "先重現:產品 0.4 秒後才換值,連續選時與分;成立再照 BL-1080 的做法",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:只讀程式看到,沒有量過;先重現才知道是不是錯",
+      "evidence": [
+        "2026-12-26 複查 BL-1080 時讀程式看到:TimePicker/time-picker.tsx 打開面板時抄值的那一段,值一變也會抄"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1277",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "標籤 Combobox 依內容寬時,項數變少後欄寬有小誤差:最多差 14px,唯讀清空後多 4px",
+      "rootCause": "hug-tag-field-stale-floor-width",
+      "suggestion": "跟 BL-1120、BL-1270 一次重做;先查 OverflowIndicator/overflow-tag-list.tsx 寫在外框上的最小寬,項數變少後有沒有清掉",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.168(這一版做中)。①:產品看得到的錯,0.1.0-beta.167 就這樣,差最多 14px;跟 BL-1120 一次重做",
+      "evidence": [
+        "2026-12-26 複查時量到:走 128 條,20 處有差,0.1.0-beta.167 與這一版的三個版本逐一相同;來源只讀過程式"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1278",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "停用的多人欄位,焦點在「+N」上時欄位變寬、「+N」不見,焦點會掉到頁面最外層",
+      "rootCause": "disabled-people-overflow-focus-lost",
+      "suggestion": "比照可以操作的欄位,「+N」不見時把焦點移到欄位上;停用的欄位接不到焦點時,先查別家怎麼做",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:要停用、焦點剛好停在「+N」、欄位又剛好變寬,三件同時才碰得到",
+      "evidence": [
+        "2026-12-26 複查多人欄位時找到"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1279",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "逐狀態對照的拍照工具,拍檔案檢視器時偶爾圖還沒載進來就拍",
+      "rootCause": "state-compare-shoots-before-image-loads",
+      "suggestion": "拍之前等畫面上的圖都載完(img.decode 或 complete),等不到就報錯、不要照樣拍",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:只影響對照工具;拍早的那一格重拍就對",
+      "evidence": [
+        "2026-12-26 同一份建置拍兩輪:1,048 格裡 1,047 格相同,不同的那一格是檢視器點開之後圖還沒載進來"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1280",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "比例框裡的圖表,提示裡再放一張圖表時,裡面那張的比例跟著外面變",
+      "rootCause": "chart-ratio-inherited-by-nested-chart",
+      "suggestion": "chart.tsx 底層 class 給 --chart-ratio、--chart-width 初始值,不從外面那張繼承",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.168(這一版做中)。①:產品看得到的錯,只有圖表的提示裡再放圖表才碰得到,那種排法 0.1.0-beta.168 之前高度就不對",
+      "evidence": [
+        "2026-12-26 量到內層 16:9 變 1:1;給初始值後比例回到 16:9;高度照舊跟外面那張一樣,是 recharts 的 ResponsiveContainer 放在另一個裡面時刻意用外層尺寸"
+      ],
+      "verifiedAt": "2f991b841"
+    },
+    {
+      "id": "BL-1281",
+      "oldIds": [],
+      "kind": "engineering",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "選項的說明裡再放一個選項時,其中一列唯讀,另一列的游標也變成一般箭頭",
+      "rootCause": "selection-item-readonly-crosses-nested-row",
+      "suggestion": "selection-item.tsx 唯讀那一條換成跟停用同一種寫法(只認自己前面那一格控件),field-view-font-size-invariant.mjs 的弄壞對照跟著改",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.168(這一版做中)。①:產品看得到的錯,只差游標的樣子,點得動、唯讀與否都對;以前就這樣",
+      "evidence": [
+        "2026-12-26 量到內外兩列互相影響;試過換寫法,內外各自正確"
+      ],
+      "verifiedAt": "2f991b841"
     }
   ],
   "nonTaskPrompts": [
