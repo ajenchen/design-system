@@ -504,6 +504,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 - `horizontal-overflow.spec.md`
 - `layoutSpace.spec.md`
 - `overlay-surface.spec.md`
+- `people-picker.spec.md`
 - `segmented-control.spec.md`
 - `separator.spec.md`
 - `split-button.spec.md`

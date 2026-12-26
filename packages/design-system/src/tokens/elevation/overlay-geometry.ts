@@ -361,3 +361,12 @@ export const OVERLAY_HIDE_WHEN_DETACHED = true
  * 浮層留在原地(BL-1359;0.1.0-beta.167 也是)。不套用:`coverAnchor`(每次問位置都要重算整套擺法)、右鍵選單(自己跟,`ContextMenu/context-menu.tsx` `useFollowElement`)。
  */
 export const OVERLAY_POSITION_STRATEGY = 'always'
+
+/**
+ * @internal — 選單進場動畫結束 → 叫開在裡面的子選單重算一次位置。子選單長在父選單裡(`position: fixed`):動畫中的 transform 讓它從父選單框線內側起算,
+ * 動畫一結束改從外側起算,就歪一條框線;那時觸發列不再動,上面那個每個影格讀位置的也不會重算。Floating UI 的 `autoUpdate` 另外聽觸發列每一層裁切祖先的
+ * `resize`(https://github.com/floating-ui/floating-ui/blob/%40floating-ui/dom%401.8.1/packages/dom/src/autoUpdate.ts#L188-L191),父選單就是其中一層。
+ */
+export const repositionSubMenus = (event: { target: EventTarget; currentTarget: EventTarget }): void => {
+  if (event.target === event.currentTarget) event.currentTarget.dispatchEvent(new Event('resize'))
+}

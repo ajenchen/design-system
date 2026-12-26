@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { named } from '@/design-system/lib/named-component'
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"; import { hasSlotContent } from "@/design-system/lib/slot-content" // 同一行:本檔超過 800 行上限,只准不變長
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_POSITION_STRATEGY, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_POSITION_STRATEGY, repositionSubMenus, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
@@ -54,15 +54,6 @@ import { DropdownMenuKeyboardProvider, DropdownMenuLevelProvider, useDropdownMen
 
 /** @internal — 右鍵選單(鍵盤打開)也讀它;consumer 用 `minWidth`。root barrel 排除。 */
 const DROPDOWN_MENU_MIN_WIDTH_PX = 180 // 動作選單最小寬度地板(px;主選單、子選單、右鍵選單只讀這一個值)。規則住 dropdown-menu.spec.md「浮層規格」表「最小寬度」列(與 SelectMenu 的 240 分開記)
-// ── Floating layer 共用樣式 ──
-/**
- * 進場動畫結束 → 叫開在裡面的子選單重算一次位置。子選單長在父選單裡(`position: fixed`):動畫中的 transform 讓它從父選單框線內側起算,
- * 動畫一結束改從外側起算,就歪一條框線;那時觸發列不再動,Floating UI 不會自己重算。它聽觸發列每一層裁切祖先的 `resize`(autoUpdate),父選單就是其中一層。
- */
-const repositionSubMenus = (event: React.AnimationEvent<HTMLDivElement>) => {
-  if (event.target === event.currentTarget) event.currentTarget.dispatchEvent(new Event('resize'))
-}
-
 /** @internal — menu 形浮層共用 class(DropdownMenu/SelectMenu/Command 內部);consumer 不 hand-craft menu surface,用元件本身。root barrel 排除(subpath 仍可 wrap 後用)。 */
 const floatingLayerClass = [
   'z-50 overflow-hidden rounded-lg border border-border bg-surface-raised',

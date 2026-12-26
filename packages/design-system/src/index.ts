@@ -918,6 +918,7 @@ export type {
 //   - tokens/elevation/overlay-geometry.ts:fieldMenuAlign(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:groupAlignOffset(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:lockedSideOffsets(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:repositionSubMenus(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
 //   - hooks/use-form-reset.ts(每個出口都標 @internal;subpath 仍有)

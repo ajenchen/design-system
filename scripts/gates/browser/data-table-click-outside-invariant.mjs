@@ -163,11 +163,11 @@ const URL_DRAFT_ANCHOR = /return <TextEditor \{\.\.\.props\} \/>/
 
 const FRAME_ANCHOR = /const \{ pagination, enableRowDrag, enableColumnReorder \} = tableFrame/
 const MUTANTS = [
-  ...[['pagination', 'wantedPagination', 'W-toggle-pagination', '分頁'], ['enableRowDrag', 'wantsRowDrag', 'W-toggle-row-drag', '列拖曳'], ['enableColumnReorder', 'wantsColumnReorder', 'W-toggle-column-reorder', '欄位重排']].map(([key, wanted, red, name]) => ({
+  ...[['pagination', 'wantedPagination', 'W-toggle-pagination', '分頁', 'W-toggle-elsewhere'], ['enableRowDrag', 'wantsRowDrag', 'W-toggle-row-drag', '列拖曳'], ['enableColumnReorder', 'wantsColumnReorder', 'W-toggle-column-reorder', '欄位重排']].map(([key, wanted, red, name, ...also]) => ({
     id: `${red.slice(2)}-while-editing`,
     what: `開、關${name}不等編輯結束:整張表當場重新掛上(BL-1347 修前)`,
     file: 'components/DataTable/data-table.tsx',
-    expectRed: [red],
+    expectRed: [red, ...also],
     apply: (src) => replaceOnce(src, FRAME_ANCHOR, `const { pagination, enableRowDrag, enableColumnReorder } = { ...tableFrame, ${key}: ${wanted} }`),
   })),
   {
@@ -1132,7 +1132,7 @@ async function runChecks(page, label) {
     check('W-paged-spacing', 'contract', '有分頁的表:沒資料、載入中、有資料,跟下一段的間距都是 16;沒資料、載入中時照樣填滿固定高的格線',
       Object.values(spots).every((s) => s.間距 === 16) && spots.沒資料.高 === 400 && spots.載入中.高 === 400, spots)
     await page.evaluate(() => window.__paged({ n: 0, loading: false })); await d.settle()
-    for (const h of ['110px', '420px']) { await page.evaluate((x) => { document.querySelector('[data-spot="filled"]').style.height = x }, h); await page.waitForTimeout(400) } // 上限等版面連續 100 毫秒沒變才定下來
+    for (const h of ['110px', '420px']) { await page.evaluate((x) => { document.querySelector('[data-spot="filled"]').style.height = x }, h); await page.waitForTimeout(400) } // 固定等待:上限等版面連續 100 毫秒沒變才定下來,沒有元素可以等
     const tall = await page.evaluate(() => ['spaced', 'filled'].map((s) => Math.round(document.querySelector(`[data-spot="${s}"] [data-data-table-outer]`).getBoundingClientRect().height)))
     check('W-paged-fill', 'contract', '有分頁、撐滿高度的表沒資料時,外框壓矮再放高 → 長回來,跟不撐滿的一樣高', tall[0] > 100 && tall[0] === tall[1], tall)
     check('W-paged-same-table', 'contract', '有分頁的表:0 → 4 → 0 → 4 筆,表格都是同一個元素', same.every(Boolean), same)
