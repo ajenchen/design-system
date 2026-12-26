@@ -405,7 +405,7 @@ function layoutReport() {
   const rb = document.querySelector('[data-datatable-panel="right"]')
   if (rh && rb) out.actions = { headW: rh.offsetWidth, bodyW: rb.offsetWidth, headVis: +rh.getBoundingClientRect().width.toFixed(2), bodyVis: +rb.getBoundingClientRect().width.toFixed(2) }
   const center = document.querySelector('[data-datatable-hscroll]')
-  if (center) out.fill = parseFloat(center.style.maxHeight) || null
+  if (center) out.fill = parseFloat(center.parentElement.style.maxHeight) || null // 量到的上限只寫在捲動盒外面那一層
   // 一張表一組:三個面板的共同父層(main / F2),或列容器 [data-datatable-rows](單盒結構:每列三條 lane)
   for (const w of new Set([...document.querySelectorAll('[data-datatable-panel="center"]')].map((c) => c.closest('[data-datatable-rows]') ?? c.parentElement))) {
     const byIndex = new Map()
@@ -450,7 +450,7 @@ async function runTransformLane(page) {
     }
     if (opened && SELFTEST && scale !== 1) {
       await page.addStyleTag({ content: '[data-datatable-panel="right"]{width:30px!important}[data-datatable-panel="left"] [data-row-index="0"]{min-height:200px!important}' })
-      await page.evaluate(() => { const c = document.querySelector('[data-datatable-hscroll]'); if (c) c.style.maxHeight = `${(parseFloat(c.style.maxHeight) || 100) + 37}px` })
+      await page.evaluate(() => { const c = document.querySelector('[data-datatable-hscroll]')?.parentElement; if (c) c.style.maxHeight = `${(parseFloat(c.style.maxHeight) || 100) + 37}px` })
       await settle(page)
     }
     return opened ? page.evaluate(layoutReport) : null

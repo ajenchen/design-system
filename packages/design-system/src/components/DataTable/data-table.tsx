@@ -3958,20 +3958,26 @@ function DataTableInner<TData extends RowData>(
    */
   const syncMissedHover = React.useCallback(() => { if (missedHoverRef.current) syncHoverUnderPointer() }, [syncHoverUnderPointer])
 
-  // ── isFillHeight body maxHeight JS 計算(2026-04-30)──
-  // CSS `%` height 在 flex column min-h-0 + auto basis 場景下,Chromium 不可靠 shrink
-  // (實測:outer maxHeight 100% bind parent,但 body 不 shrink 反映 outer 約束 → outer
-  // overflow-hidden 切掉 content,V scroll 不 trigger)。
-  // 改用 ResizeObserver 算 body avail = outer rect - header rect → set centerBody
-  // maxHeight = pixel value(不是 %)。content 大 → V scroll;content 小 → centerBody
-  // = content,outer = intrinsic,沒留白。
+  // ── 填滿高度(isFillHeight)的上限:外框裡面交給 CSS,外框在父層裡能拿多少由這裡量 ──
+  // CSS 那一半:外框、表身外層(bodyRef)、捲動盒一層層直排、會自己縮,所以捲動盒不會超出外框 —— 任何父層、第一次排版、捲軸出現或消失都成立。
+  // 量的這一半:CSS 算不出來的只有「父層裡還有別的東西」—— 父層是一般區塊時 `100%` 不扣工具列;工具列沒寫 shrink-0 時會被表格壓扁。
+  // 量到的只寫一處:表身外層的 `max-height`(React 的 style 不寫它;不往下繼承,拖動中不會讓每一格重算樣式)。
+  // 2026-12-26 前上限在捲動盒上、存兩份(停手才更新的 state、拖動中直接寫的):捲軸出現或消失那次重畫會把舊的寫回去,表格矮 150px(BL-1237)。
   // **Q7 mount-time growth fix(2026-05-04 v3 真因)**:不是 visibility race,是 estimateRowHeight
   // 預設 36 ≠ 真實 row height(token md=40 / sm=32 / lg=48),virtualizer initial total = 6×36 = 216,
   // 後續 measureElement 修正到 6×40 = 240,差 24px 視覺看起來像「table 慢慢長高」。fix = estimate
   // 預設 size-aware 對齊 token(見下方 estimateRowHeight default 計算)。
-  const [bodyMaxHeight, setBodyMaxHeight] = useMeasuredState<number | null>(null)
+  /** 上一次寫的上限;null = 載入時的版面還沒穩定過。放 ref:分頁列出現、載入結束時下面整段重來,先照舊寫上再量,不從頭等 */
+  const fillCapRef = React.useRef<number | null>(null)
   React.useLayoutEffect(() => {
-    if (!isFillHeight) { setBodyMaxHeight(null); return }
+    const body = bodyRef.current
+    if (!isFillHeight || !body) return
+    const write = (cap: number) => {
+      fillCapRef.current = cap
+      body.style.maxHeight = `${cap}px`
+      if (loadingBody) body.style.setProperty('--dt-fill-h', `${cap}px`) // 骨架要填滿;變數會往下繼承,只在載入中寫(這時沒有資料列)
+    }
+    if (fillCapRef.current != null) write(fillCapRef.current)
     // **R4 真根因 fix(2026-05-09 v2 — codex Q3.6 root cause + Q3.9 reproduce verified)**:
     //
     // Bug:isFillHeight 時 outer 用 `style={{ maxHeight: height }}`(L1819-1824)沒 explicit height
@@ -4002,18 +4008,8 @@ function DataTableInner<TData extends RowData>(
     //   閘:`scripts/gates/browser/data-table-invariants.mjs` I37(父層加內距 / 表頭墊高之後,表身底 ≤ 外框底,上限恰好少掉注入量)。
     let stableTimer: ReturnType<typeof setTimeout> | undefined
     let lastValue: number | null = null
-    let settled = false // 載入時的版面穩定過一次了沒
-    // 2026-05-21 v4 真根因 fix(per user:請你仔細查查,務必仔細查(轉述)+ 確保這個問題不再出現(轉述)):
-    // 即使 v3(observe parent + rAF + diff guard < 4px),Tabs / Storybook iframe / nested
-    // AppShell flex chain 仍可能 100ms+ settle period 內每 frame growth > 4px → setState
-    // 多次 fire → user 看到高度一階一階長(轉述)。
-    //
-    // **v4 加 stability window**:layout 連續 100ms 無變動才 setState。意味:
-    // - 初始 mount:bodyMaxHeight=null → body 不受 maxHeight 限制 → 顯全內容(intrinsic 高度)
-    // - RO 多 frame fire(layout settling):每 fire reset timer,setState 不 fire
-    // - Layout 穩定 100ms:setState fire 最終值,body 套 constraint(若 parent > content 無視覺變化)
-    // - 穩定過之後外框再變(拖面板、拉視窗):每一格直接寫到捲動盒上,跟同一格一起畫;state 照舊等停手才更新,拖動中不必每格重畫整張表
-    // 對齊 TanStack Virtual `observeElementRect` 的做法。
+    // 第一次等版面連續 100ms 沒變才寫(起因是 user 2026-05-21 回報載入時高度一階一階長(轉述);data-table.spec.md「二、高度模式」);
+    // 穩定過之後外框再變(拖面板、拉視窗),每一格在畫之前直接寫。
     const compute = () => {
       // 整張表藏著(寬 0):格子高量到 0 不是真的 0,留著藏之前的上限;再出現時觀察器會重量
       if (!tableRef.current || tableRef.current.offsetWidth === 0) return
@@ -4037,15 +4033,9 @@ function DataTableInner<TData extends RowData>(
       // 100ms stability window 合併,不需要靠丟值。閘:`data-table-scrollbar-visibility.mjs` 動態縮高案例。
       if (lastValue != null && Math.abs(next - lastValue) < 0.5) return
       lastValue = next
-      // 跟捲動盒的 `style` 同一條算式(上限扣掉佔版面的橫向代理捲軸)
-      const box = centerBodyRef.current
-      if (settled && box) box.style.maxHeight = `${next - parseFloat(getComputedStyle(box).getPropertyValue('--table-hscroll-h'))}px`
-      // Stability window 100ms:layout 連續 100ms 無變才 setState
+      if (fillCapRef.current != null) return write(next)
       clearTimeout(stableTimer)
-      stableTimer = setTimeout(() => {
-        setBodyMaxHeight(next)
-        settled = true
-      }, 100)
+      stableTimer = setTimeout(write, 100, next)
     }
     compute() // initial schedule(會 enter stability window 等 100ms settle)
     // ⭐ 觀察名單 = 父層(內容盒)+ 表頭 + 父層裡的每個兄弟;**不 observe tableRef 自己**(打破 circular)。
@@ -4072,9 +4062,12 @@ function DataTableInner<TData extends RowData>(
       obs.disconnect()
       childList?.disconnect()
       clearTimeout(stableTimer)
+      // 寫的人自己收:分頁設定有無切換時,React 會把這個節點沿用成裡面那一層(捲動盒),留著就卡在不該在的地方
+      body.style.removeProperty('max-height')
+      body.style.removeProperty('--dt-fill-h')
     }
     // 分頁列出現 / 收掉時,外面那一層換了排法(composedContent):格子高跟著變,重綁一次
-  }, [isFillHeight, setBodyMaxHeight, showsPaginationBar])
+  }, [isFillHeight, paginationEnabled, showsPaginationBar, loadingBody])
 
   /**
    * 捲動結構(單盒結構,照 AG Grid 37.0.0;data-table.spec.md「三、三區域架構」):表身與表頭在**同一個**原生捲動盒裡
@@ -6916,10 +6909,10 @@ function DataTableInner<TData extends RowData>(
     }
     // 載入中(loadingBody,BL-723):整個列區一條骨架帶,高度照 data-table.spec.md「十三、狀態處理職責邊界」的列數規則 ——
     // 有分頁 = 每頁筆數(有高度上限時不超過上限);有高度上限 = 剛好填滿上限(捲動盒的上限扣掉表頭與佔版面的橫向捲軸,同下方捲動盒 maxHeight 的算式);
-    // 都沒有 = LOADING_SKELETON_ROWS 列。填滿父層(isFillHeight)在量到格子之前先畫 LOADING_SKELETON_ROWS 列,量到後(bodyMaxHeight)填滿。
+    // 都沒有 = LOADING_SKELETON_ROWS 列。填滿父層(isFillHeight)在量到格子之前先畫 LOADING_SKELETON_ROWS 列,量到後(`--dt-fill-h`)填滿。
     const rowsTall = (n: number) => n * pitch
     const loadingHeight: number | string = !loadingBody ? 0
-      : isFillHeight ? (bodyMaxHeight != null ? Math.max(pitch, bodyMaxHeight - proxyInFlowH - agHeaderH) : rowsTall(LOADING_SKELETON_ROWS))
+      : isFillHeight ? `max(${pitch}px, var(--dt-fill-h, ${rowsTall(LOADING_SKELETON_ROWS) + proxyInFlowH + agHeaderH}px) - ${proxyInFlowH + agHeaderH}px)`
         : paginationEnabled ? (hasHeightConstraint ? `min(${rowsTall(pageSizeState)}px, calc(${height} - ${proxyInFlowH}px))` : rowsTall(pageSizeState))
           : hasHeightConstraint ? `calc(${height} - ${proxyInFlowH}px)` : rowsTall(LOADING_SKELETON_ROWS)
     if (loadingBody) bands.push({ key: 'loading', top: 0, height: loadingHeight })
@@ -7354,7 +7347,7 @@ function DataTableInner<TData extends RowData>(
       {/* body 用 `min-h-0 min-w-0`(**不**用 flex-1)。
           flex-1 會強制 body 撐滿 outer = 不 hug content。預設 `flex: 0 1 auto` + min-h-0 =
           body intrinsic = content,被 outer maxHeight 約束時可 shrink 到 outer 分配空間。
-          centerBody.maxHeight 用 JS 算 px(bypass CSS % flex 場景 buggy shrink)。 */}
+          填滿高度時這一層也直排、上限寫在這一層,捲動盒在裡面自己縮(見上方 fillCapRef 那一段)。 */}
       {/* 凍結邊界線畫在**列區外層**,不畫在釘選面板上(2026-09-04 第二次修正)。
           釘選面板自己是 `overflow-hidden`,而 `overflow` 的裁切邊是 **padding box** ——
           面板底部那條等同水平捲軸高的透明 border 在 padding box 之外,線無論怎麼負向延伸都畫不出來
@@ -7366,7 +7359,7 @@ function DataTableInner<TData extends RowData>(
         className={cn(
           // `overflow-clip`:內容的**方形**裁切(原本由根節點的圓角 `overflow-hidden` 裁;理由見本檔 dataTableVariants)。
           // 用 clip 不用 hidden:不產生捲動盒,聚焦 / scrollIntoView 不會誤捲這一層。
-          'relative overflow-clip min-h-0 min-w-0',
+          'relative overflow-clip min-h-0 min-w-0', isFillHeight && 'flex flex-col',
           // **三區都不自己畫底色**(2026-09-06 修 dark mode 捲軸接縫;同日第二次修正)。
           // `--surface` 在 dark 是半透明白 8%。原本只有兩個釘選面板宣告 `bg-surface`、中間捲動區沒有,
           // 於是底部那條捲軸帶在左右是「底 + 8%(面板)+ 8%(軌道)」、中間是「底 + 8%(軌道)」,
@@ -7422,14 +7415,10 @@ function DataTableInner<TData extends RowData>(
           data-covered-edges=""
           // 對齊不靠補償:欄寬由 `distributeColumnWidths` 算一次、header 與 body 寫同一個整數。
           className="min-w-0 overflow-auto" // @native-overflow-ok: DataTable 表身捲動盒(scroll-area.spec.md「何時用」DataTable 例外)
-          // 高度:表頭在盒裡,所以盒高 = 表身上限 + 表頭高。isFillHeight 用 JS 算的 px(bodyMaxHeight,這時已不扣表頭);
+          // 高度:表頭在盒裡,所以盒高 = 表身上限 + 表頭高。isFillHeight 不寫在這裡:它在表身外層(bodyRef)裡自己縮;
           // 代理捲軸佔版面時(傳統捲軸)從高度上限扣掉它,整個表格高度與 main 相同。
           style={{
-            ...(isFillHeight && bodyMaxHeight != null
-              ? { maxHeight: bodyMaxHeight - proxyInFlowH }
-              : hasHeightConstraint
-                ? { maxHeight: `calc(${height} + ${agHeaderH - proxyInFlowH}px)` }
-                : {}),
+            ...(hasHeightConstraint && !isFillHeight && { maxHeight: `calc(${height} + ${agHeaderH - proxyInFlowH}px)` }),
             // 虛擬捲動時捲動位置由本檔換算(換密度、列高補償),瀏覽器的捲動錨定(CSS overflow-anchor)要關:它會挑盒子裡任何一塊當基準
             // (2026-12-24 挑到墊在列底下的底色),換密度表頭長高 8px 時再推一次,頂端那一列露出的比例就偏 8px。
             // MUI X DataGrid(GridRootStyles.ts `virtualScroller`)同樣關掉。沒有虛擬捲動的表照瀏覽器預設。
@@ -7530,7 +7519,7 @@ function DataTableInner<TData extends RowData>(
             tabIndex={-1}
             data-datatable-hscroll-proxy=""
             {...(hScrollThickness === 0 ? { 'data-overlay': '' } : {})}
-            className={cn('overflow-x-scroll overflow-y-hidden', hScrollThickness === 0 && 'absolute bottom-0 left-0 z-2')} // @native-overflow-ok: DataTable 原生橫向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
+            className={cn('shrink-0 overflow-x-scroll overflow-y-hidden', hScrollThickness === 0 && 'absolute bottom-0 left-0 z-2')} // @native-overflow-ok: DataTable 原生橫向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
             style={{ width: `calc(100% - ${vScrollbarSpacer}px)`, height: hScrollThickness === 0 ? OVERLAY_HSCROLL_PX : hScrollThickness }}
             onScroll={onHProxyScroll}
             onMouseDown={onProxyMouseDown}
