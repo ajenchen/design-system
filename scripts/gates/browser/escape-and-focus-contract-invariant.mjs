@@ -4941,7 +4941,7 @@ const FULL = process.argv.includes('--full')
 const neighboursOf = (m) => MUTANTS.filter((o) => o.file === m.file || o.expectRed.some((id) => m.expectRed.includes(id)))
 const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...neighboursOf(m).flatMap((o) => o.expectRed)])
 /**
- * 每個突變分到第幾片:大的先放、每次放進目前最輕的那一片。輕重 = 它要量幾列(rowsFor);第 0 片先算進一趟基準,第一個用到某個依賴環境的那片多算一趟乾淨基準。
+ * 每個突變分到第幾片:要換依賴環境的先放(會多帶一整趟乾淨基準,排到最後就整趟疊在已經滿的那片上)、再來大的先放,每次放進目前最輕的那一片。輕重 = 它要量幾列(rowsFor);第 0 片先算進一趟基準,第一個用到某個依賴環境的那片多算一趟乾淨基準。
  * 為什麼不照索引輪流(2026-12-25 前):改同一支檔的突變要量的列多、又寫在一起,輪流分的結果第 11 片 22.6 分、輕的只有它的六成(run 51783001560,上限 25)。
  * 只看列數、不存秒數:本機量過 104 段的秒數回頭算(同一算法估舊的第 11 片 21.6 分,跟實測差一分),最長的那片:輪流分 21.6 分、照列數分 17.1 分、照秒數分 16.3 分。
  */
@@ -4950,7 +4950,7 @@ const shardOf = (n) => {
   const weight = (m) => rowsFor(m)?.size ?? whole
   const shards = Array.from({ length: n }, (_, k) => ({ k, load: k === 0 ? whole : 0, envs: new Set() }))
   const picked = new Map()
-  for (const m of [...MUTANTS].sort((a, b) => weight(b) - weight(a))) {
+  for (const m of [...MUTANTS].sort((a, b) => Number(!!b.env) - Number(!!a.env) || weight(b) - weight(a))) {
     const loadWith = (shard) => shard.load + weight(m) + (m.env && !shard.envs.has(m.env) ? whole : 0)
     const lightest = shards.reduce((best, shard) => (loadWith(shard) < loadWith(best) ? shard : best))
     lightest.load = loadWith(lightest)
