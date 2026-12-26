@@ -113,10 +113,6 @@
     & > .self-end {
       justify-self: end;
     }
-    /* 比標籤欄長的一個字(德文複合字)在字中間斷,不撐開欄、不蓋到值上 */
-    & > [data-field-label-auto] > [data-field-slot="label"] {
-      overflow-wrap: anywhere;
-    }
     /* 沒有標籤的那一列,控件照樣落在控件欄 */
     & > [data-field-label-auto] > :not([data-field-slot="label"]) {
       grid-column: 2;

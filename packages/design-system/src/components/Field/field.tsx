@@ -650,13 +650,13 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
       if (!blank) return
       e.currentTarget.querySelector<HTMLLabelElement>('label')?.click()
     }
-    // 有次要動作時這一層在標籤行裡要能縮(min-w-0,長標籤換行、動作不被擠走)、點了算空白處(data-field-label-row);沒有時跟原本一模一樣
+    // 這一層與裡面的字都要能縮到外層那麼寬(max-w-full / min-w-0),長字才斷得開、ⓘ 與動作不被擠走;有次要動作時點了算空白處(data-field-label-row)
     const labelLine = (
       <span
-        className={cn('inline-flex items-center gap-1', labelAction != null && 'min-w-0')}
+        className="inline-flex items-center gap-1 min-w-0 max-w-full"
         data-field-label-row={labelAction != null ? '' : undefined}
       >
-        <TextTag {...(split ? labelAttrs : {})}>
+        <TextTag {...(split ? labelAttrs : {})} className="min-w-0">
           {required && (
             <span
               aria-hidden="true"
@@ -679,6 +679,9 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
         className={cn(
           FIELD_TEXT_CLASS,
           'font-normal select-none',
+          // 沒有空白的長字在字中間斷,不撐開表單、不蓋到值上(field-group.spec.md「標籤欄寬」)。標籤在左、欄寬看標籤內容時要連最小寬一起縮,
+          // 不然欄照樣被長字撐開;其餘不縮最小寬 —— 縮了,放在寬照內容的地方(表格格子)時連一般英文標籤都會被斷開
+          isHorizontal && ctx?.labelAuto ? 'wrap-anywhere' : 'break-words',
           // 停用優先(M24);否則讀標籤色變數(./field.css 在閱讀情境把它設在標籤自己身上 = fg-secondary;表單不設 → 後備 foreground;field.spec.md「閱讀情境」)
           disabled ? 'text-fg-disabled' : LABEL_COLOR_CLASS,
           horizontalInlineClass,

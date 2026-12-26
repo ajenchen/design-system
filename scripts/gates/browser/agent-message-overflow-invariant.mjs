@@ -25,7 +25,7 @@
 //      —— Tabs 修前少了 `disabled:data-[state=active]:`,選中的那一個停用後字不變灰、滑過才變灰(0.1.0-beta.130 起);Sidebar 停用的目前頁同一種錯;SegmentedControl 停用有原因(aria-disabled)又選中的那一項仍是主色、滑過再升一階(兩個都是 0.1.0-beta.168 修)
 //   H. 限行數的字(選單列的名字與說明、看板卡標題、ItemContent):每一處都換成沒有空白的長網址 → 不橫向溢出(溢出 = 被切掉半個字、沒有「…」),而且真的有字被收起來
 //      —— 修前 `line-clamp-N` 沒帶斷字,三則範例每一處都溢出(0.1.0-beta.167 就壞)
-//   I. 可換行的字(Alert、Toast、FileItem 的說明,Empty、Field、InlineEdit 多行檢視、Coachmark):每一處換成沒有空白的長網址 → 折成多行、整段看得見、整頁沒有變寬
+//   I. 可換行的字(Alert、Toast、FileItem 的說明,Empty、Field 的說明與標籤、InlineEdit 多行檢視、Coachmark):每一處換成沒有空白的長網址 → 折成多行、整段看得見、整頁沒有變寬
 //      —— 修前一行畫出去,被外框切掉(Alert、Toast、Empty)或跑出表單、整頁出橫向捲動(Field)(0.1.0-beta.167 就壞)
 //   E / F 的 primary = 同頁一個框色與字色 = var(--primary)(= 建置裡 border-primary / text-primary 編出來的值)的探針計算值(不寫死色值);根因修法住 lib/toggle-under-tooltip.tsx
 // 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:泡泡溢出 / chip 撐破必紅)。
@@ -35,7 +35,7 @@
 // @gate-contract
 //   保證: AgentMessage 的長網址 / 長字串不撐破泡泡,附件長檔名截斷且滑過出完整檔名的 Tooltip、短檔名不出;包在 Tooltip 裡的切換項目選中記號仍是自己的
 //         (filter Chip 與 SegmentedControl 純圖示款選中那顆 data-state=on、框 / 字 = primary);停用時選中的跟沒選中的同色、滑過不變(Chip、SegmentedControl、Tabs、Sidebar);
-//         限行數的字遇到長網址會斷字、有「…」(選單列、看板卡、ItemContent);可換行的字遇到長網址折行、整段看得見(Alert、Toast、FileItem、Empty、Field、InlineEdit、Coachmark)。量幾何、computed 色與真的打開的提示,不讀 class。
+//         限行數的字遇到長網址會斷字、有「…」(選單列、看板卡、ItemContent);可換行的字遇到長網址折行、整段看得見(Alert、Toast、FileItem、Empty、Field 的說明與標籤、InlineEdit、Coachmark)。量幾何、computed 色與真的打開的提示,不讀 class。
 //   紅: 對照組:泡泡 / 附件不截斷的建置 A–D 紅(BL-146 commit 25efb929 訊息);bb60a595 建置(Tooltip 蓋掉選中記號)E / F 共 7 格紅並指名那顆
 //       (284cc458 訊息);--selftest 判定表修前形狀必紅,現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;幾何與色值是穩態量,提示先等前一顆真的收掉、再等這一顆的提示本身出現(等不到 = 儀器失效);primary 取同頁 var(--primary)
@@ -106,6 +106,7 @@ const WRAPPED = [
   ['FileItem', 'components-fileitem-展示--upload-manager-surface', ITEM_DESC],
   ['Empty', 'components-empty-展示--search-no-results', '[data-empty] > *'],
   ['Field', 'components-field-展示--form-validation', '[data-field-slot="description"]'],
+  ['欄位標籤', 'components-field-展示--vertical', '[data-field-slot="label"] :is(label, span):not([aria-hidden])'],
   ['InlineEdit', 'components-calendar-設計規格--detail-open', '[data-empty="false"]:not(:has(.truncate)), [data-empty="false"]:not(:has(.truncate)) > span'],
   ['Coachmark', 'components-coachmark-展示--long-content', '[data-coachmark-content] :is(h3, p)'],
 ]

@@ -500,12 +500,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:568d9798b9e72a2fdc0a4cd5a307dd433daa6d2afc83bbe52e969d20cce92142",
+      "hash": "sha256:acf15539923bc901458fd94dbf0abdfeae8c1456f65be864120aff95b5d2e13f",
       "id": "deep-audit-deterministic-runner",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/run-deterministic-deep-audit.mjs",
-      "size": 43131,
+      "size": 42069,
       "type": "file"
     },
     {
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:27936c6a58af246f05d830b42730f67d127363d6d33cd60c8f04878afbfadced",
+      "hash": "sha256:eac7063250517b23a75872515faeddc51bafa89ed7d97417df2a9b9ce94157ad",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1850,7 +1850,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:b7945c481d642e50a3c95a7f87c04d3d6cd8b5d30116b75168472df52b2dfbd2",
+      "hash": "sha256:b6e8d3c8134b40974d6ed16a27fd7980ab807d503bd0fd7517ecb8d4a0ce224d",
       "id": "governance-package-test-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1977,12 +1977,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:64fccaf184ea5a73aa1102b4d4d8b4ba880b76ef8a53cedf88a50679bef2494b",
+      "hash": "sha256:be810b115f8e0e9d67a730165dd7c298f712e5cdd79797b72f10431934761982",
       "id": "managed-host-adversarial-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/managed-host-assurance.test.mjs",
-      "size": 100606,
+      "size": 99608,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 871,
-      "hash": "sha256:512453feddef4fbca73ee7c46aeb87627749d744523cffb88375d1a98cfd2cd8",
+      "hash": "sha256:12d78642259ca90d109d290bd2ea549155fcae2a86e7bdfd7a469100c13d0883",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

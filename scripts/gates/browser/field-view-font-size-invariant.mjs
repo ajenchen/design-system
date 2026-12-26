@@ -28,6 +28,7 @@
  *        完整性:DS 原始碼裡有檢視態的元件檔(VIEW_PATH)、有「四模式」範例的檔,每一支都要量到,或在 *NOT_MEASURED 寫明為什麼不用量。
  *        範圍滑桿的 Home / End 改的是正在操作的那一顆(原始碼段 slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
  *        水平欄位組(原始碼段 field-columns):組、列、其他東西自己寫了排法或寬時,每個框跟一般直欄同位置同大小;都沒寫時標籤欄同寬。
+ *        標籤裡沒有空白的長字(原始碼段 label-long-word):標籤在上、在左、在組裡都在字中間斷,不超出外層、不蓋到控件;短標籤不斷開(寬照內容的表格格子裡也是)。
  *   紅: 任一列不符 → 逐列點名(元件 / size / 有值空值 / 外層,量到幾 px)exit 1;名單漏了的檔、名單上已經不在的檔 → 點名 exit 1。
  *        `--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列(判定式寫在突變旁,由 fontLayers 與頁面預設
  *        推出),契約列每一條都要被某個突變弄紅過;修前的樣子有兩個:PeoplePicker 預設檢視態沒套字級(A100)、RadioGroup 檢視態是裸 span。
@@ -262,9 +263,10 @@ const COLUMNS_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
-import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
+import { Field, FieldLabel, FieldLabelAction, FieldGroup } from '@/design-system/components/Field/field'
 import { FieldGroupOrientationContext } from '@/design-system/components/Field/field-context'
 import { Input } from '@/design-system/components/Input/input'
+import { Switch } from '@/design-system/components/Switch/switch'
 import { Button } from '@/design-system/components/Button/button'
 import { cn } from '@/lib/utils'
 const w = window as any
@@ -299,8 +301,18 @@ const CASES: Record<string, any[]> = {
     ['包一層 contents', (G: any) => <G><F /><div className="contents"><Phone /><F label="地址" /></div></G>], ['包一層 md:contents', (G: any) => <G><F /><div className="md:contents"><Phone /><Box /></div></G>]],
   hidden: [...['basis-40', 'absolute right-0 top-0', 'md:self-end', 'self-end!', 'justify-self-end'].map((c) => [c, (G: any) => <G className="relative p-4"><F /><Phone /><Hidden look={c} /></G>]), ['style alignSelf', (G: any) => <G><F /><Phone /><Hidden css={{ alignSelf: 'flex-end' }} /></G>], ['contents', (G: any) => <G><F /><HiddenRows look="contents" /></G>]],
 }
+// 欄位標籤裡沒有空白的長字:每一種擺法畫兩份,長的那一份要在字中間斷;短的那一份(一般英文標籤)不能被斷開
+const LONG = 'Benutzerkontenverwaltungsberechtigungsprotokollierung', SHORT = 'Department'
+const One = ({ label, info, action, ...p }: any) => <Field {...p}><FieldLabel info={info}>{label}</FieldLabel>{action && <FieldLabelAction>{action}</FieldLabelAction>}<Input /></Field>
+const LABELS: Record<string, (label: string) => React.ReactNode> = {
+  '標籤在上': (label) => <One label={label} />, '標籤在上,必填加說明圖示': (label) => <One label={label} required info="由管理員維護" />, '標籤在上,帶次要動作': (label) => <One label={label} action="重設" />,
+  '純顯示': (label) => <Field mode="view"><FieldLabel>{label}</FieldLabel><Input value="產品部" onChange={() => {}} /></Field>,
+  '組裡標籤在上': (label) => <FieldGroup><One label={label} /></FieldGroup>,   '寬照內容的表格格子裡,只看短標籤': (label) => <table className="w-full"><tbody><tr><td><Field><FieldLabel>{label}</FieldLabel><Switch aria-label="開" /></Field></td><td className="w-full">產品部</td></tr></tbody></table>,
+  '標籤在左,單獨一個,沒設上限': (label) => <One label={label} orientation="horizontal" />, '標籤在左,欄寬 100': (label) => <One label={label} orientation="horizontal" labelWidth={100} />,
+  '組裡標籤在左,沒設上限': (label) => <FieldGroup orientation="horizontal"><One label={label} /><One label="姓名" /></FieldGroup>, '組裡標籤在左,上限 100': (label) => <FieldGroup orientation="horizontal" labelWidth="fit-content(100px)"><One label={label} /><One label="姓名" /></FieldGroup>,
+}
 const root = createRoot(document.getElementById('root')!)
-w.__show = (id: string) => root.render(<TooltipProvider key={id}><style>{'.own-flex{display:flex}.own-two{display:grid;grid-template-columns:1fr 1fr}.own-half{width:50%}'}</style><div data-case={id} style={{ width: 500 }}>
+w.__show = (id: string) => root.render(id === 'label-word' ? <TooltipProvider key={id}><div data-case={id} style={{ width: 240 }}>{Object.entries(LABELS).map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}><div data-word="long">{make(LONG)}</div><div data-word="short">{make(SHORT)}</div></section>)}</div></TooltipProvider> : <TooltipProvider key={id}><style>{'.own-flex{display:flex}.own-two{display:grid;grid-template-columns:1fr 1fr}.own-half{width:50%}'}</style><div data-case={id} style={{ width: 500 }}>
   {CASES[id].map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}><div data-side="real">{make(Real)}</div><div data-side="plain">{make(Plain)}</div></section>)}</div></TooltipProvider>)
 root.render(<p data-harness-ready="">ready</p>)
 `
@@ -317,15 +329,37 @@ const columnsRow = (id, what, aligned = false) => ({ id: `columns-${id}`, group:
   const bad = cases.filter(({ real, plain }) => real.frames !== plain.frames || (aligned ? new Set(real.lines).size !== 1 || new Set(plain.lines).size === 1 : real.lines.join() !== plain.lines.join()))
   return [cases.length > 0 && bad.length === 0, bad.length ? bad.slice(0, 3).map((c) => `「${c.name}」${c.real.frames} 控件 ${c.real.lines.join('/')};直欄 ${c.plain.frames} 控件 ${c.plain.lines.join('/')}`).join(';') + (bad.length > 3 ? ` …共 ${bad.length} 種` : '') : `${cases.length} 種都對`]
 } })
-const COLUMNS = 'components/Field/field-columns.ts'
+/** 長字標籤:整塊不比外層寬、標籤的字不超出標籤那一格(= 不蓋到控件);短標籤維持一行。
+ *  標籤在左又沒設上限時,標籤欄本來就可以佔到外層那麼寬(field-group.spec.md「組本身沒有上限」),控件剩多寬由使用端設上限決定:這兩種只看標籤自己不超出外層 */
+const readLabelWords = () => [...document.querySelectorAll('[data-case] section')].map((section) => {
+  const read = (side) => {
+    const box = section.querySelector(`[data-word="${side}"]`), label = box.querySelector('[data-field-slot="label"]'), text = document.createRange(), nodes = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
+    for (let n = nodes.nextNode(); n; n = nodes.nextNode()) if (n.data.length > 5) text.selectNodeContents(n) // 只取標籤那個字,不含星號與按鈕
+    const lines = new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size
+    const uncapped = section.dataset.name.includes('沒設上限'), edge = label.getBoundingClientRect().right - box.getBoundingClientRect().right
+    return { over: uncapped ? Math.max(0, Math.round(edge)) : box.scrollWidth - box.clientWidth, spill: Math.round(Math.max(...[...text.getClientRects()].map((r) => r.right)) - label.getBoundingClientRect().right), lines }
+  }
+  return { name: section.dataset.name, long: read('long'), short: read('short') }
+})
+const labelWordRow = { id: 'label-long-word', group: 'field-columns', show: 'label-word', what: '標籤裡沒有空白的長字在字中間斷:不超出外層、不蓋到控件;短標籤不斷開', run: async ({ page }) => {
+  const cases = await page.evaluate(readLabelWords)
+  const bad = cases.filter(({ name, long, short }) => (!name.includes('只看短標籤') && (long.over > 0 || long.spill > 0)) || short.over > 0 || short.lines !== 1)
+  return [cases.length > 0 && bad.length === 0, bad.length ? bad.map((c) => `「${c.name}」長字超出外層 ${c.long.over}、超出標籤 ${c.long.spill};短標籤 ${c.short.lines} 行`).join(';') : `${cases.length} 種都對`]
+} }
+const COLUMNS = 'components/Field/field-columns.ts', FIELD = 'components/Field/field.tsx'
 const columnsExit = sliderExit || await runSourceRows({
   name: 'field-columns', harness: COLUMNS_HARNESS, selftest: SELFTEST, styles: '.storybook/storybook.css', // 弄壞樣式的那一種要接在這支檔尾
   rows: [
     columnsRow('aligned', '都沒有自己排:標籤欄同寬,其他東西跟一般直欄一樣', true),
     columnsRow('group', '組自己寫了排法、寬或靠法:照一般直欄'), columnsRow('row', '有一列自己寫了排法、寬或靠法:照一般直欄'),
     columnsRow('item', '組裡其他東西自己寫了寬、靠法、位置或高:照一般直欄'), columnsRow('hidden', '同上,包在產品元件裡、看不到 class'),
+    labelWordRow,
   ],
   mutants: [
+    { id: 'label-no-break', group: 'field-columns', what: '標籤的長字不斷(修正前)', file: FIELD, red: ['label-long-word'], apply: (s) => replaceOnce(s, /isHorizontal && ctx\?\.labelAuto \? 'wrap-anywhere' : 'break-words'/, "''") },
+    { id: 'label-always-anywhere', group: 'field-columns', what: '一律連最小寬一起縮(表格格子裡的一般英文標籤被斷開)', file: FIELD, red: ['label-long-word'], apply: (s) => replaceOnce(s, /isHorizontal && ctx\?\.labelAuto \? 'wrap-anywhere' : 'break-words'/, "'wrap-anywhere'") },
+    { id: 'label-auto-break-words', group: 'field-columns', what: '欄寬看標籤內容時不縮最小寬', file: FIELD, red: ['label-long-word'], apply: (s) => replaceOnce(s, /isHorizontal && ctx\?\.labelAuto \? 'wrap-anywhere' : 'break-words'/, "'break-words'") },
+    { id: 'label-line-rigid', group: 'field-columns', what: '標籤那一層不能縮', file: FIELD, red: ['label-long-word'], apply: (s) => replaceOnce(s, /inline-flex items-center gap-1 min-w-0 max-w-full/, 'inline-flex items-center gap-1') },
     { id: 'columns-never', group: 'field-columns', what: '一律不合成兩欄', file: COLUMNS, red: ['columns-aligned'], apply: (s) => replaceOnce(s, /return plain\(GROUP, own\) \? '' : 'sized'/, 'return undefined') },
     { id: 'columns-any-group', group: 'field-columns', what: '不看組自己寫了什麼', file: COLUMNS, red: ['columns-group'], apply: (s) => replaceOnce(s, /!plain\(SIZED_GROUP, own\) \|\| /, '') },
     { id: 'columns-any-row', group: 'field-columns', what: '不看列自己寫了什麼', file: COLUMNS, red: ['columns-row'], apply: (s) => replaceOnce(s, /(isPlainRow = \(own: OwnProps\) => )plain\(ROW, own\)/, '$1own !== null') },
