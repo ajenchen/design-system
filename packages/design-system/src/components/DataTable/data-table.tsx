@@ -8256,7 +8256,7 @@ function DataTableInner<TData extends RowData>(
   const composedContent = paginationEnabled ? (
     <div {...(paginationBar
       ? { className: cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full') }
-      : { 'data-dt-solo': '', className: cn('min-w-0 min-h-0', fillsFieldControl && 'w-full', className), style: { background: 'none', ...Object.fromEntries(Object.entries(style ?? {}).filter(([name]) => name.startsWith('--'))) } })}>
+      : { 'data-dt-solo': '', className: cn('min-w-0 min-h-0 rounded-md', bordered !== false && 'border', fillsFieldControl && 'w-full', className), style: { background: 'none', ...Object.fromEntries(Object.entries(style ?? {}).filter(([name]) => name.startsWith('--'))) } })}>
       {tableContent}
       {paginationBar}
     </div>

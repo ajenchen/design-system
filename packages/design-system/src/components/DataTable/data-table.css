@@ -753,7 +753,7 @@
 
 /* 分頁列不在時,外面那一層只包著表格(data-table.tsx composedContent):它沒有盒子,撐滿、對齊、合併外距都跟沒有這一層一樣(BL-1370)。
    產品的 class 與外層寫給子元素的規則(`space-y-*`、`[&>*]:mb-4`)在那一層上比先後,表格拿算好的結果:
-   位置、大小、內外距一定照那一層;其他的(分隔線、透明度)表格自己沒寫才照它。產品沒放進 @layer 的樣式與 style 照樣最優先。 */
+   位置、大小、內外距、框寬、圓角一定照那一層;其他的(顏色、透明度)表格自己沒寫才照它。產品沒放進 @layer 的樣式與 style 照樣最優先。 */
 @layer base {
   [data-dt-solo] {
     display: contents;
@@ -773,10 +773,13 @@
   grid-area: inherit;
   margin: inherit;
   padding: inherit;
+  border-width: inherit;
+  border-radius: inherit;
   width: inherit;
   min-width: inherit;
   max-width: inherit;
   height: inherit;
   min-height: inherit;
   max-height: inherit;
+  translate: inherit;
 }

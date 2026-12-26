@@ -267,7 +267,7 @@ const MUTANTS = [
     what: '產品的 class 沒有寫在外面那一層:表格拿到的是那一層的空白值,自己寫的外距、固定高都不見',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['W-paged-own-margin', 'W-paged-own-height'],
-    apply: (src) => replaceOnce(src, /(\{ 'data-dt-solo': '', className: cn\('min-w-0 min-h-0', fillsFieldControl && 'w-full'), className\)/, '$1)'),
+    apply: (src) => replaceOnce(src, /(\{ 'data-dt-solo': '', className: cn\('min-w-0 min-h-0 rounded-md', [^\n]*?), className\)/, '$1)'),
   },
   {
     id: 'pagination-frame-drops-result',
@@ -1498,8 +1498,8 @@ function Focus({ sheet }: any) {
   return <Around><input id="search" aria-label="搜尋" /><T columns={LINKS} data={R8} size={size} maxHeight={200} spreadsheetMode={sheet} apiRef={api} /></Around>
 }
 // 分頁表外面那一層:同一種排法各畫一對,左邊有分頁、右邊沒有(沒有的那一張根本沒有那一層),位置與樣子要相同
-const OUT: any = { 直排: 'flex flex-col gap-4', 橫排: 'flex gap-4', 兩欄: 'grid grid-cols-2 gap-4', 間距: 'space-y-4', 子項外距: '[&>*]:mb-4', 子項內距: '[&>*]:p-2', 分隔線: 'divide-y divide-divider', 平分: 'flex h-96 flex-col [&>*]:flex-1', 藏起: '[&>*:not(p)]:hidden', 子項半透明: '[&>*]:opacity-50' }
-const OWN = ['直排 self-end', '直排 w-fit self-center', '直排 w-1/2', '直排 w-1/2 mx-auto', '橫排 flex-1', '橫排 basis-40', '橫排 order-first', '橫排 h-80', '兩欄 col-span-2', '兩欄 justify-self-end', '間距', '間距 mb-6', '間距 mb-[var(--gap)]', '間距 pb-6', '間距 opacity-50', '間距 translate-x-4', '間距 border-4', '間距 last:mb-6', '子項外距', '子項外距 mb-6', '子項內距', '子項內距 p-4', '分隔線', '平分', '平分 my-6', '藏起', '間距 md:block p-4', '子項半透明', '間距 bg-muted']
+const OUT: any = { 直排: 'flex flex-col gap-4', 橫排: 'flex gap-4', 兩欄: 'grid grid-cols-2 gap-4', 間距: 'space-y-4', 子項外距: '[&>*]:mb-4', 子項內距: '[&>*]:p-2', 分隔線: 'divide-y divide-divider', 平分: 'flex h-96 flex-col [&>*]:flex-1', 藏起: '[&>*:not(p)]:hidden', 子項半透明: '[&>*]:opacity-50', 樣樣都給: '[&>*]:m-1 [&>*]:p-1 [&>*]:w-40 [&>*]:min-w-10 [&>*]:max-w-80 [&>*]:h-40 [&>*]:min-h-10 [&>*]:max-h-80 [&>*]:flex-1 [&>*]:self-center [&>*]:order-1 [&>*]:col-span-2 [&>*]:border-4 [&>*]:rounded-none [&>*]:translate-x-1' }
+const OWN = ['直排 self-end', '直排 w-fit self-center', '直排 w-1/2', '直排 w-1/2 mx-auto', '橫排 flex-1', '橫排 basis-40', '橫排 order-first', '橫排 h-80', '兩欄 col-span-2', '兩欄 justify-self-end', '間距', '間距 mb-6', '間距 mb-[var(--gap)]', '間距 pb-6', '間距 opacity-50', '間距 translate-x-4', '間距 border-4', '間距 last:mb-6', '子項外距', '子項外距 mb-6', '子項內距', '子項內距 p-4', '分隔線', '平分', '平分 my-6', '藏起', '間距 md:block p-4', '子項半透明', '樣樣都給 m-6 p-6 w-60 min-w-20 max-w-60 h-60 min-h-20 max-h-60 flex-none self-end order-2 col-span-1 border-2 rounded-xl translate-x-6', '間距 bg-muted']
 function Pairs() { const [loading, set] = React.useState(false); (window as any).__loading = set; return <>{OWN.map((id) => { const [o, ...own] = id.split(' '); return <div key={id} data-pair={id} style={{ display: 'flex', gap: 40 }}>{[{ pageSize: 10 }, undefined].map((pagination, i) => <div key={i} style={{ width: 500 }}><div className={OUT[o]}><p>上一段</p><T columns={ONE} data={NONE} loading={loading} pagination={pagination} maxHeight="none" className={own.join(' ')} style={{ '--gap': '24px' }} /><p>下一段</p></div></div>)}</div> })}</> }
 function PagedFill() { const [v, set] = React.useState<any>(null); (window as any).__fill = set; return v && <div data-frame style={{ width: 500, height: v.h }}><T key={v.key} columns={ONE} data={NONE} loading={v.loading} pagination={{ pageSize: 10 }} maxHeight="100%" className={v.own} /></div> }
 function PagedAbove() { const [loading, set] = React.useState(true); (window as any).__loading = set; return <div data-frame style={{ width: 500, height: 620 }}><T columns={ONE} data={NONE} loading={loading} pagination={{ pageSize: 3 }} /><T columns={ONE} data={R40} maxHeight="100%" /></div> }
@@ -1757,7 +1757,7 @@ const editRow = (id, show, what, cols, how) => ({
   },
 })
 const SOURCE_ROWS = [
-  { id: 'W-paged-outside', group: 'paged', show: 'paged-pairs', what: '有分頁的表沒資料、載入中:在外層裡的位置、大小、透明度、底色,跟沒開分頁的同一張表相同',
+  { id: 'W-paged-outside', group: 'paged', show: 'paged-pairs', what: '有分頁的表沒資料、載入中:在外層裡的位置、大小、樣式,跟沒開分頁的同一張表相同',
     run: async ({ page, d }) => {
       const out = []
       for (const [name, loading, theme] of [['沒資料', false, 'light'], ['載入中', true, 'light'], ['載入中→沒資料', false, 'light'], ['深色', false, 'dark']]) {
@@ -1765,7 +1765,7 @@ const SOURCE_ROWS = [
         const seen = await page.evaluate(() => [...document.querySelectorAll('[data-pair]')].map((pair) => [pair.dataset.pair, [...pair.children].map((side) => {
           const at = side.getBoundingClientRect(), table = side.querySelector('[data-data-table-outer]'), px = (el) => { const r = el.getBoundingClientRect(); return [r.left - at.left, r.top - at.top, r.width, r.height].map(Math.round).join(' ') }
           let opacity = 1; for (let el = table; el !== side; el = el.parentElement) if (el.getClientRects().length) opacity *= getComputedStyle(el).opacity
-          return `表格 ${table.getClientRects().length ? px(table) + '、表頭 ' + px(table.querySelector('[role="columnheader"]')) : '藏著'}、下一段 ${px(side.querySelector('p:last-child'))}、透明度 ${opacity}、底 ${getComputedStyle(table.querySelector('[data-datatable-hscroll]')).backgroundColor}`
+          return `表格 ${table.getClientRects().length ? px(table) + '、表頭 ' + px(table.querySelector('[role="columnheader"]')) : '藏著'}、下一段 ${px(side.querySelector('p:last-child'))}、透明度 ${opacity}、底 ${getComputedStyle(table.querySelector('[data-datatable-hscroll]')).backgroundColor}、樣式 ${['margin', 'padding', 'width', 'minWidth', 'maxWidth', 'height', 'minHeight', 'maxHeight', 'flex', 'alignSelf', 'order', 'gridArea', 'borderWidth', 'borderRadius', 'translate'].map((k) => getComputedStyle(table)[k]).join('|')}`
         })]))
         if (seen.length < 20 || seen.filter(([, [, b]]) => /藏著/.test(b)).length !== 1) throw new InstrumentError('分頁表的對照沒有畫出來')
         for (const [id, [a, b]] of seen) if (a !== b) out.push(`${name} ${id}:${a} ≠ ${b}`)
@@ -1863,13 +1863,13 @@ const SOURCE_ROWS = [
     () => document.querySelector('[data-datatable-panel="left"]').querySelectorAll('[role="row"]:first-child [role="cell"], [role="row"]:first-child [role="gridcell"]').length),
 ]
 const SOURCE_MUTANTS = [
-  { id: 'paged-frame-has-box', group: 'paged', what: '分頁列不在時外面那一層有自己的盒子,量高時跳過它(BL-1370 修前)', file: DATA_TABLE, red: ['W-paged-outside', 'W-paged-first-frame'],
+  { id: 'paged-frame-has-box', group: 'paged', what: '分頁列不在時外面那一層有自己的盒子,量高時跳過它(BL-1370 修前;那一層的框也佔高,旁邊那張算少 2)', file: DATA_TABLE, red: ['W-paged-outside', 'W-paged-first-frame', 'W-paged-above'],
     apply: (src) => replaceOnce(replaceOnce(src, /style: \{ background: 'none', [^\n]*name\.startsWith\('--'\)\)\) \}/, "style: { display: 'block' }"), /while \(el && /, "while (el && (el.hasAttribute('data-dt-solo') || ").replace("getComputedStyle(el).display === 'contents') el = el.parentElement", "getComputedStyle(el).display === 'contents')) el = el.parentElement") },
   { id: 'paged-frame-without-class', group: 'paged', what: '產品的 class 沒有寫在外面那一層', file: DATA_TABLE, red: ['W-paged-outside'],
-    apply: (src) => replaceOnce(src, /(\{ 'data-dt-solo': '', className: cn\('min-w-0 min-h-0', fillsFieldControl && 'w-full'), className\)/, '$1)') },
+    apply: (src) => replaceOnce(src, /(\{ 'data-dt-solo': '', className: cn\('min-w-0 min-h-0 rounded-md', [^\n]*?), className\)/, '$1)') },
   { id: 'paged-frame-without-vars', group: 'paged', what: '產品 style 裡的變數沒有帶到外面那一層,class 用到它時算不出來', file: DATA_TABLE, red: ['W-paged-outside'],
     apply: (src) => replaceOnce(src, / \.\.\.Object\.fromEntries\([^\n]*name\.startsWith\('--'\)\)\)/, '') },
-  { id: 'paged-frame-own-wins', group: 'paged', what: '外距照表格自己寫的,不照外面那一層比出來的結果', css: ':where([data-dt-solo] > *) { margin: revert-layer }', red: ['W-paged-outside'] },
+  { id: 'paged-frame-own-wins', group: 'paged', what: '位置、大小照表格自己寫的,不照外面那一層比出來的結果', css: ':where([data-dt-solo] > *) { margin: revert-layer; padding: revert-layer; width: revert-layer }', red: ['W-paged-outside'] },
   { id: 'paged-frame-never-hidden', group: 'paged', what: '那一層一律不給盒子:外層用 class 藏子元素時藏不掉', css: '[data-dt-solo] { display: contents }', red: ['W-paged-outside'] },
   { id: 'paged-frame-product-display', group: 'paged', what: '產品 class 裡的 `md:block` 讓那一層長出盒子,內距算兩次', css: ":where(:not([class*=':hidden']) > [data-dt-solo]) { display: revert-layer }", red: ['W-paged-outside'] },
   { id: 'paged-frame-shows-ground', group: 'paged', what: '產品的底色也算在那一層上:墊在釘選欄、表頭底下的顏色疊了兩次', file: DATA_TABLE, red: ['W-paged-outside'],
