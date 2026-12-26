@@ -24,12 +24,12 @@ export function useDecisionCardBounds(cardRef: React.RefObject<HTMLElement | nul
       const anchor = card.offsetParent
       if (!(anchor instanceof HTMLElement)) return
       const room = anchor.getBoundingClientRect().bottom - panel.getBoundingClientRect().top
-      const viewport = optionsAreaOf(card), read = viewport?.scrollTop // 拿掉上限那一刻選項區變高、捲動歸零,量完放回讀到的地方
-      release()
-      const { maxHeight, position, bottom } = getComputedStyle(card)
+      const { position, bottom } = getComputedStyle(card)
       const limit = `${room - (position === 'absolute' ? Math.max(0, parseFloat(bottom) || 0) : 0)}px`
+      // 產品自己的上限要拿掉我們寫的才讀得到。這一刻只讀 max-height(不必排版)就寫回去,選項區不會變高、捲到一半的也不會停下來
+      release()
+      const { maxHeight } = getComputedStyle(card)
       card.style.maxHeight = maxHeight === 'none' ? limit : `min(${maxHeight}, ${limit})`
-      if (viewport && read) viewport.scrollTop = read
     }
     measure()
     // 輸入區下面多了東西、變高時,卡片跟著往上移,面板與卡片的大小都沒變 → 從輸入區外面到面板,每一層的直屬子元素都看(BL-1318)

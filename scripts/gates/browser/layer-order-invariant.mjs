@@ -597,7 +597,7 @@ const OWN_MUTANTS = [
   { id: 'limit-over-own', what: '高度上限蓋掉產品自己的', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /maxHeight === 'none' \? limit : .*\n/, 'limit\n') },
   { id: 'limit-only-panel', what: '決策卡只在面板大小變時重算上限', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-pushed'], apply: (s) => replaceOnce(s, /level && level !== panel;/, 'level && level === panel;') },
   { id: 'limit-misses-panel', what: '決策卡不看面板自己的大小', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-direct'], apply: (s) => replaceOnce(s, /\n {4}panelSize\.observe\(panel\)/, '') },
-  { id: 'limit-loses-place', what: '重算上限時選項區彈回頂端', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-pushed'], apply: (s) => replaceOnce(s, /if \(viewport && read\) viewport\.scrollTop = read/, '') },
+  { id: 'limit-loses-place', what: '拿掉上限那一刻去量版面(選項區彈回頂端、捲到一半的停下來)', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-pushed'], apply: (s) => replaceOnce(s, /const \{ maxHeight \} = getComputedStyle\(card\)/, '$&; void card.offsetHeight') },
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
 const LAYER_MUTANTS = [
