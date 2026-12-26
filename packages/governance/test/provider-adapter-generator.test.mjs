@@ -2985,9 +2985,15 @@ test('a view group whose matcher is a regular expression skips tools it does not
     input: JSON.stringify({ hook_event_name: event, tool_name: tool, tool_input: toolInput }),
     encoding: 'utf8',
   })
-  for (const tool of ['ArtifactComments', 'mcp__claude-artifacts__guide']) {
+  for (const tool of ['ArtifactComments', 'mcp__claude-artifacts__guide', 'mcp__claude-artifacts__read_artifact', 'mcp__claude-artifacts__db_query']) {
     const result = run(publish, tool, {})
     assert.deepEqual([result.status, result.stdout, result.stderr], [0, '', ''], `${tool} is not registered for the group, so the group does not apply`)
+  }
+  // Page tools that write, upload or delete (and unknown ones) skipped the publish check: still reported (BL-1266).
+  for (const tool of ['upload_asset', 'copy_file', 'create_from_type', 'db_write_files', 'delete_artifact', 'some_future_tool'].map((name) => `mcp__claude-artifacts__${name}`)) {
+    const result = run(publish, tool, {})
+    assert.equal(result.status, 70, `${tool} may write, so the skipped publish check is reported`)
+    assert.match(result.stderr, /event\/group payload mismatch/)
   }
   // A tool the view matcher cannot match was dispatched to the wrong group: still reported.
   for (const [tool, input] of [['Write', { file_path: 'docs/x.md', content: 'x' }], ['Bash', { command: 'true' }], ['Agent', { prompt: 'x' }]]) {
