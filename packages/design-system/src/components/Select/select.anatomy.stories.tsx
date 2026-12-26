@@ -145,7 +145,7 @@ export const Overview = {
                 ['display', "'plain'|'tag'", "'plain'", '顯示模式——plain 純文字，tag 用 Tag 元件呈現'],
                 ['size', "'sm'|'md'|'lg'", "'md'", '尺寸，與 Button 同 size 並排高度一致'],
                 ['options', 'SelectOption[]', '—', '選項列表 { value, label }'],
-                ['groups', 'SelectGroupConfig[]', '—', '分組顯示(option.group 對應 groups[].key)'],
+                ['groups', 'SelectGroupConfig[]', '—', '分組顯示。每組寫 key 和 label（組名），選項的 group 填同一個 key'],
                 ['value', 'string | null', '—', 'controlled 選中值'],
                 ['defaultValue', 'string | null', '—', 'uncontrolled 初始值(同時傳 value 走 controlled)'],
                 ['onChange', '(value: string) => void', '—', '值變更回呼'],

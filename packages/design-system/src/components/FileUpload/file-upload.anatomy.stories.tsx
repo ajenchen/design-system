@@ -195,10 +195,10 @@ export const ColorMatrix: Story = {
                 <Td>
                   <TokenCell token="--foreground" />
                 </Td>
-                <Td><code>--border</code> 元件邊框(非 <code>--divider</code>);hover → border 切 <code>--primary-hover</code>(同 drag-over)</Td>
+                <Td>還沒拖入檔案時的樣子。</Td>
               </tr>
               <tr>
-                <Td mono>drag-over = hover</Td>
+                <Td mono>hover / drag-over</Td>
                 <Td>
                   <TokenCell token="--primary-hover" />
                 </Td>
@@ -208,7 +208,7 @@ export const ColorMatrix: Story = {
                 <Td>
                   <TokenCell token="--foreground" />
                 </Td>
-                <Td>hover 與 drag-over 統一:純 border-driven(只切 <code>--primary-hover</code> 邊框,底色維持 surface,對齊 Ant Dragger:hover 與拖入同一條規則、只換 borderColor)</Td> {/* 來源:https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/upload/style/dragger.ts#L12-L49 */}
+                <Td>指標移入和拖入檔案時一樣：只換邊框顏色，底色不變。</Td> {/* 對齊 Ant Dragger:hover 與拖入同一條規則、只換 borderColor。來源:https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/upload/style/dragger.ts#L12-L49 */}
               </tr>
               <tr>
                 <Td mono>error</Td>

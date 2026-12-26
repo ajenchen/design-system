@@ -93,7 +93,7 @@ export const Overview: Story = {
                 ['pillWrap', 'boolean', 'true', '允許標籤換行'],
                 ['showDisplayEndIcon', 'boolean', 'false', '檢視模式顯示尾端箭頭'],
                 ['maxHeight', 'number | string', '—', '清單高度的上限，超出時捲動'],
-                ['minWidth', 'number', '—', '選單最小寬度，只能比欄位更寬'],
+                ['minWidth', 'number', '—', '選單最小寬度，只能比預設的 240px 和欄位寬更寬'],
                 ['defaultOpen', 'boolean', 'false', '一開始就展開選單'],
                 ['onOpenChange', '(open: boolean) => void', '—', '選單開關時呼叫'],
                 ['disabled', 'boolean', 'false', '停用整欄'],

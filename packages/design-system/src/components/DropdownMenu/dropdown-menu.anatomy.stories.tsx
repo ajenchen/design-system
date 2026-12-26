@@ -299,7 +299,7 @@ const InspectorInner = () => {
             <SegmentedControl size="sm" aria-label="State" value={state} onValueChange={(v) => setState(v as StateKey)}>
               {STATES.map((st) => <SegmentedControlItem key={st} value={st} disabled={st === 'disabled' && !canDisable}>{st}</SegmentedControlItem>)}
             </SegmentedControl>
-            {!canDisable && <SpecLabel>有子選單的項目不停用</SpecLabel>}
+            {!canDisable && <SpecLabel className="shrink-0">active/selected 是子選單開著的樣子。有子選單的項目不停用</SpecLabel>}
           </div>
         </div>
       </WideFigure>
