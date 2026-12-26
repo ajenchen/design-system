@@ -578,7 +578,7 @@ async function measureHiddenOthers(page, mutate) {
 }
 const HIDDEN_OTHERS = [
   ['輪播的圓點', 'components/Carousel/carousel.tsx', /watchResize: \(embla\) => isLaidOut\(embla\.rootNode\(\)\), /, /=> flushSync\(\(\) => onReInit\(a\)\)/, '=> onReInit(a)', ['輪播']],
-  ['捲動箭頭與選單鈕', 'hooks/use-overflow-items.ts', /if \(el\.clientWidth === 0\) return/, /\(\) => flushSync\(update\)/, 'update', ['頁籤,捲動', '頁籤,選單', '標籤列']],
+  ['捲動箭頭與選單鈕', 'hooks/use-overflow-items.ts', /if \(el\.clientWidth === 0\) return/, /\n  flushSync\(\(\) => (\{ if \(inStep\(runs\)\) [^\n]*\})\)\n/, '\n  $1\n', ['頁籤,捲動', '頁籤,選單', '標籤列'], 'lib/in-step.ts'], // 整頁一起量,當場重畫的那一步在共用的檔(BL-1375)
   ['月曆的月檢視', 'components/Calendar/calendar-month-measure.ts', /if \(size\.width === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,月']],
   ['月曆的日檢視', 'components/Calendar/calendar-time-grid.tsx', /if \(outer === 0\) return/, /\(\) => flushSync\(measure\)/, 'measure', ['月曆,日']],
 ]
@@ -890,11 +890,11 @@ try {
       p8Selftest.push({ name, caught: bad.length === least, detail: bad.join(' / ') || '沒有紅' })
     }
     p8Selftest.push({ name: '收掉之後不交出焦點(修前)', caught: ['縮窄', '換成寬鬆'].every((how) => heldBad.some((b) => b.startsWith(how) && b.includes('→「body」'))), detail: heldBad.join(' / ') || '沒有紅' })
-    for (const [name, file, guard, sync, plain, cases] of HIDDEN_OTHERS) {
+    for (const [name, file, guard, sync, plain, cases, syncFile = file] of HIDDEN_OTHERS) {
       const all = (bad, when) => cases.every((c) => bad.some((b) => b.startsWith(`${when}(${c})`)))
       const measured = await measureHiddenOthers(page, mutantFor(REPO_ROOT, file, (src) => replaceOnce(src, guard, '')))
       p8Selftest.push({ name: `${name}:藏著也量`, caught: all(measured, '藏著的期間'), detail: measured.join(' / ') || '沒有紅' })
-      const late = await measureHiddenOthers(page, mutantFor(REPO_ROOT, file, (src) => replaceOnce(src, sync, plain)))
+      const late = await measureHiddenOthers(page, mutantFor(REPO_ROOT, syncFile, (src) => replaceOnce(src, sync, plain)))
       p8Selftest.push({ name: `${name}:晚一格才畫`, caught: all(late, '一開始就藏著、第一次打開的第一格'), detail: late.join(' / ') || '沒有紅' })
     }
     for (const [name, file, apply, want] of HIDDEN_PARTS) {
