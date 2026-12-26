@@ -15,7 +15,8 @@
 //      同一頁另量說明頁(視窗 1440,內容區比範例頁窄,2026-12-18 實量 938)與範例頁 1440:哪一張表放不放得下隨內容變,
 //      所以這兩格不預設結果,逐塊判兩面 —— 捲得動 ⇔ 是停點(BL-656 原本就是說明頁溢出卻沒有停點、範例頁放得下仍多一站)。
 //   P. 手機寬(390):放不下時只有捲動區自己捲 —— 整頁不被撐寬,說明表格的文字也不先被擠成一行三四個字的窄條(typography.spec.md「表格至少這麼寬」)。
-// @font-independent: 手機寬那三格的 Range 只取說明表格一格文字的框,判的是「窄於 60px 又折成 4 行以上」;會這樣只因為欄被擠窄,欄寬由表格規則給(整張照內容寬排、最後一欄至少 160),換字型只差幾 px,不會把沒被擠的格子變成又窄又多行(BL-276)
+//   R. 手機寬(390)的自動「文件」頁:參數表右上角的還原圖示不壓到表頭最後一格的字(BL-1054;.storybook/docs-page.css)。只比兩個框有沒有重疊。
+// @font-independent: R 只判圖示跟字有沒有重疊,圖示整顆在表格上面那一行、跟字寬無關。手機寬那幾格的 Range 只取說明表格一格文字的框,判的是「窄於 60px 又折成 4 行以上」;會這樣只因為欄被擠窄,欄寬由表格規則給(整張照內容寬排、最後一欄至少 160),換字型只差幾 px,不會把沒被擠的格子變成又窄又多行(BL-276)
 //   N. 名稱(BL-781):傳給 ScrollArea 的 aria-label 跟 role="region" 一起掛在捲得動的 viewport 上;放得下時兩者都不掛;名稱不落在沒有角色的根層。
 //      指名量「第幾個捲動區、叫什麼」:那一頁三張表只有第 1 張給了名稱,在 700 寬就放得下(2026-12-22 PR #201:別張表捲得動、沒給名稱,
 //      被當成「名稱不見了」);受測的那一個在這個寬度放得下 = 視窗寬不對、沒量到,跟「名稱不見了」分開講。
@@ -134,6 +135,18 @@ const SELFTEST_TABLE = [
   ['1px 捨入當放得下', [{ name: '對話框', mustScroll: false, viewports: [{ tabindex: null, dy: 1, dx: 0 }] }], true],
 ]
 
+/** (R)還原圖示與表頭的字:m = { icon, text }(各 { left, right, top, bottom });量不到 = 紅 */
+export function judgeReset(m) {
+  if (!m?.icon || !m?.text) return ['參數表的還原圖示:量不到圖示或表頭的字(Storybook 換了結構?)']
+  const w = Math.min(m.icon.right, m.text.right) - Math.max(m.icon.left, m.text.left), h = Math.min(m.icon.bottom, m.text.bottom) - Math.max(m.icon.top, m.text.top)
+  return w > 0 && h > 0 ? [`參數表的還原圖示:手機寬壓到「Control」${Math.round(w)}px 寬、${Math.round(h)}px 高`] : []
+}
+const RESET_TABLE = [
+  ['還原圖示:修前形狀(壓到字)', { icon: { left: 319, right: 333, top: 40, bottom: 54 }, text: { left: 291, right: 339, top: 38, bottom: 58 } }, false],
+  ['還原圖示:在表格上面一行', { icon: { left: 319, right: 333, top: 7, bottom: 21 }, text: { left: 291, right: 339, top: 38, bottom: 58 } }, true],
+  ['還原圖示:量不到 = 紅', { icon: null, text: null }, false],
+]
+
 /**
  * (C)焦點框畫出來:量不到(儀器)= 紅,不是通過;有任何一點沒畫出 = 紅。
  * @param {{ name: string, instrument?: string[], total?: number, segs?: string[] }[]} rows
@@ -242,6 +255,12 @@ function selftest() {
     if (!ok) fail++
     console.log(`${ok ? '✓' : '✗'} selftest(SurfaceBody 的框)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
   }
+  for (const [name, m, wantPass] of RESET_TABLE) {
+    const pass = judgeReset(m).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
   for (const [name, cases, wantPass] of SELFTEST_TABLE) {
     const pass = judge(cases).length === 0
     const ok = pass === wantPass
@@ -340,6 +359,27 @@ const RING_STORIES = [
   ['對話框「長內容:開啟狀態」主體', 'design-system-components-dialog-展示--long-content-open', `${VP}[tabindex="0"]`],
   ['AppShell 主內容區(行事曆:側欄日期導覽)', 'design-system-components-calendar-展示--sidebar-date-navigator-and-sources', '#app-shell-main'],
 ]
+// (R)手機寬的自動文件頁:還原圖示與表頭的字
+await pg.setViewportSize({ width: 390, height: 800 })
+const RESET_DOCS = 'design-system-components-pagination-展示--docs'
+let reset = null
+try {
+  const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(RESET_DOCS)}&viewMode=docs`
+  await pg.goto(url)
+  await waitForDocsRender(pg, { docsId: RESET_DOCS, label: '參數表的還原圖示', url, notFound: sv.notFound })
+  await pg.waitForSelector('.docblock-argstable thead th', { timeout: 30000 })
+  await settleAfterInteraction(pg, { frames: 10 })
+  reset = await pg.evaluate(() => {
+    const table = document.querySelector('.docblock-argstable'), text = document.createRange()
+    text.selectNodeContents([...table.querySelectorAll('thead th')].at(-1))
+    const box = (r) => r && { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+    return { icon: box(table.parentElement.querySelector(':scope > div > button svg')?.getBoundingClientRect()), text: box(text.getBoundingClientRect()) }
+  })
+} catch (e) {
+  if (!(e instanceof StoryRenderInstrumentError) && !/Timeout/.test(String(e))) throw e
+  console.error(`✗ INSTRUMENT-FAIL 參數表的還原圖示:${e.message}`); await br.close(); await sv.stop(); process.exit(1)
+}
+console.log(`  還原圖示:${JSON.stringify(reset)}`)
 const ringRows = []
 await pg.setViewportSize({ width: 1280, height: 800 })
 const settle = async () => (await settleAfterInteraction(pg, { frames: 6 })).ok
@@ -450,7 +490,7 @@ for (const { name, none } of await pg.evaluate(() => window.__surfaces ?? [])) {
 console.log(`  SurfaceBody 的框:${JSON.stringify(surfaceRows)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows)]
+const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows)]
 for (const b of bad) console.log(`✗ ${b}`)
 console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框)`)
 process.exit(bad.length ? 1 : 0)

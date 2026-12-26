@@ -235,6 +235,18 @@
 @utility document-table-cell-start {
   padding-inline-start: var(--table-cell-px) !important;
 }
+/* 表格自帶一顆浮在右上角的圖示鈕(參數表的「還原」)。手機寬時表格已縮到最窄,鈕會蓋到表頭最後一格的字 → 放到表格上面那一行(一顆小按鈕高)。
+   inset 抵掉那顆鈕自帶的 -4px 外距,讓它剛好放在這一行裡。寬一點就碰不到,不動 */
+@utility document-table-action-row {
+  @variant max-sm {
+    padding-block-start: var(--field-height-sm);
+  }
+}
+@utility document-table-action {
+  @variant max-sm {
+    inset-block-start: var(--spacing);
+  }
+}
 /* 表格的外框容器:至少跟說明文字同寬,欄位多時可以寬到整個內容區,再放不下就橫向捲(捲動由 ScrollArea 負責) */
 @utility document-table-frame {
   inline-size: fit-content;
