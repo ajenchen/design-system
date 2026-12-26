@@ -68500,12 +68500,16 @@
       "rootCause": "trigger-search-hug-collapses-with-room",
       "valueGate": "recordOnly",
       "suggestion": "搜尋框先讓出空位再決定收幾顆",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 對照這一版與 0.1.0-beta.167 時找到"
+        "2026-12-26 對照這一版與 0.1.0-beta.167 時找到",
+        "根因:跟同排要寬時只算頭像、內距與箭頭,沒算搜尋框裡打的字(沒打字時也有插入點的幾 px);分到的寬剛好裝滿頭像,再扣掉字就少一顆。另外最窄的寬把打的字一起算進去,沒拿產品寫的固定寬封頂",
+        "做完:packages/design-system/src/components/PeoplePicker/avatar-stack-overflow.ts 的 measureStackAvailablePx(打的字也算進要的寬,整排真的不夠才收);lib/hug-room.ts 的 setFillFloor(固定寬的欄位打字時不再比寫的寬還寬)",
+        "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs 的 typing-room,弄壞對照 typing-room-unclaimed、typing-room-fixed-grows"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1409",
@@ -68542,7 +68546,7 @@
       "valueGate": "recordOnly",
       "suggestion": "找出每一列各量一次的那一段,改成一起量",
       "status": "open",
-      "orderReason": "排 0.1.0-beta.169:還在修:0.1.0-beta.167 沒有這麼慢",
+      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
       "evidence": [
         "2026-12-26 量到:200 列、每列一個下拉,第一次打開 402 → 1,358 毫秒"
       ],

@@ -2747,7 +2747,9 @@
         {"backlog":["BL-1394"],"reason":"只改設計系統自己的檢查、發布與產頁工具,元件沒有變。"},
         {"backlog":["BL-1402"],"reason":"只改設計系統自己的檢查、發布與產頁工具,元件沒有變。"},
         {"backlog":["BL-1403"],"reason":"只改設計系統自己的檢查、發布與產頁工具,元件沒有變。"},
-        {"backlog":["BL-1409"],"reason":"只改設計系統自己的檢查、發布與產頁工具,元件沒有變。"}
+        {"backlog":["BL-1409"],"reason":"只改設計系統自己的檢查、發布與產頁工具,元件沒有變。"},
+        {"paths":["packages/design-system/src/components/PeoplePicker/avatar-stack-overflow.ts","packages/design-system/src/components/PeoplePicker/people-picker.tsx","packages/design-system/src/lib/hug-room.ts"],"backlog":["BL-1408"],"reason":"0.1.0-beta.167 沒有這個錯,這一版重算欄位寬才帶進來,發布前已修好。"},
+        {"paths":["packages/design-system/src/lib/toggle-under-tooltip.tsx"],"backlog":["BL-1365"],"reason":"只改註解:按下的樣子認哪一個屬性寫成現在的樣子,行為與畫面不變。"}
       ],
       "productAwaiting": [
         {"repository":"ajenchen/workspace","ref":"AI 推導(協調者依各項 source 判,可改成 none 加理由):workspace 2026-12-16 / 2026-12-18 回報的 BL-596(使用端 setup 卡住)、BL-669(Breadcrumb 自訂連結被硬切)、BL-682(Popover 內欄位尺寸)與 TT 轉述擁有者對產品的要求 BL-703(尋找列放進框內)都在這一版做完,workspace 等這一版升級;BL-751(Pagination 每頁筆數選單換長字被截斷,workspace Message Center 因此不能改用 DS Pagination;2026-12-20 TT 回報、已回覆排 168)也在這一版做完,協調者在合回點 mp-bl751 加進 waitsFor","waitsFor":["BL-596","BL-669","BL-682","BL-703","BL-751"]}
