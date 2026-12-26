@@ -272,7 +272,7 @@ TimePicker 沒有自己的狀態行為,再寫一份只會跟來源漂移:trigger
 - **Disabled**:照 Field(`text-fg-disabled`、不開 picker、時間格式維持)。顯式 `mode` 優先於 `disabled` prop(`useResolvedFieldMode`):`mode="view"` 同時傳 `disabled` 仍照 view 畫,要停用的樣子就寫 `mode="disabled"`。
 - **Empty(no value)**:編輯時 trigger 顯 placeholder;**未傳 `placeholder` 時 default = 格式遮罩**(見「顯示格式化」空白提示字),非固定文案。`null` 在檢視、唯讀、停用時都顯半形 `-`(`EMPTY_DISPLAY`,`text-foreground`;停用是 `text-fg-disabled`),同 Input。
 - **Empty(disabled all times)**:極端場景(`disabledHours` / `disabledMinutes` 覆蓋全範圍),panel column 全 disabled,鍵盤焦點停留無導覽目標。
-- **Panel 開啟中外部 value 變更**:controlled 單向資料流——欄位選中即時反映新 value,並 scroll-into-view(`behavior:'smooth'`,mount 後的變更;見「Spacing + 結構」的 Scroll-into-view 條)。
+- **Panel 開啟中外部 value 變更**:controlled 單向資料流——欄位選中即時反映新 value(到的是自己先前送出的值時除外,見「驗證時機」),並 scroll-into-view(`behavior:'smooth'`,mount 後的變更;見「Spacing + 結構」的 Scroll-into-view 條)。
 - **Dark mode / density**:走 Field + Popover SSOT 自動 adapt;面板每格高 `h-field-sm`,隨密度縮放。
 
 ---
