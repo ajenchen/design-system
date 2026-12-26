@@ -925,7 +925,7 @@ const MUTANTS = [
     what: 'DataTable 時間格選了一欄就結束編輯(修前)',
     file: 'components/DataTable/cell-registry.tsx',
     expectRed: ['E-table-cell-time'],
-    apply: (src) => replaceOnce(src, /(secondStep=\{meta\?\.secondStep\}\n[^\n]*\n\s*onChange=\{\(v\) => )onCommitLive\?\.\(v\)/, '$1onCancel?.() ?? onCommitLive?.(v)'),
+    apply: (src) => replaceOnce(src, /(secondStep=\{meta\?\.secondStep\}\n(?:[^\n]*\n){0,6}?\s*onChange=\{\(v\) => )onCommitLive\?\.\(v\)/, '$1onCancel?.() ?? onCommitLive?.(v)'),
   },
   {
     id: 'cell-time-editor-ignores-format',
