@@ -277,8 +277,8 @@ export function inlineActionButtons(ts, sf, nameOf = (tag) => tag.getText()) {
     return names
   }
 
-  // 處理中的轉圈(CircularProgress)占的是同一顆圖示的位置,也算圖示(ItemInlineActionButton 的 loading)
-  const isIconElement = (child, icons) => isElement(child) && (icons.has(tagOf(child)) || tagOf(child) === 'svg' || tagOf(child) === 'CircularProgress' || isPascalIconName(tagOf(child)))
+  // 處理中的轉圈(DS 元件裡是 ProgressRing = CircularProgress 的那一圈)占的是同一顆圖示的位置,也算圖示(ItemInlineActionButton 的 loading)
+  const isIconElement = (child, icons) => isElement(child) && (icons.has(tagOf(child)) || tagOf(child) === 'svg' || /^(CircularProgress|ProgressRing)$/.test(tagOf(child)) || isPascalIconName(tagOf(child)))
 
   /** 有效子節點,外面包的 <span> 拆開看(底色圓包著圖示也是只放圖示;2026-12-23 頭像的 × 改成這個形狀後就看不到了)。 */
   const unwrapped = (node) => meaningfulChildren(node).flatMap(rendered)
@@ -1192,7 +1192,7 @@ export function findPlainMistakes(file, content, loadParser = () => requireTool(
     n = plain(n)
     const o = n && opening(n)
     if (!o) return false
-    if (tag(o) === 'CircularProgress') return !attr(o, 'label')
+    if (/^(CircularProgress|ProgressRing)$/.test(tag(o))) return !attr(o, 'label')
     return /^(?:div|span|section|p)$/.test(tag(o)) && kids(n).length === 1 && onlySpinner(kids(n)[0])
   }
   const names = []

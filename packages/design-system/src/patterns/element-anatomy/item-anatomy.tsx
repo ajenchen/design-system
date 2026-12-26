@@ -10,7 +10,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/design-system/components/Tooltip/tooltip"
-import { CircularProgress } from "@/design-system/components/CircularProgress/circular-progress"
+import { ProgressRing } from "@/design-system/components/CircularProgress/progress-ring"
 import { blockActivation, stripActivationHandlers } from "@/design-system/lib/focusable-disabled"
 import { useTruncated } from "@/design-system/hooks/use-truncated"
 import { named } from "@/design-system/lib/named-component"
@@ -1192,7 +1192,7 @@ export const ItemInlineActionButton = React.forwardRef<
           transform: "translate(-50%, -50%)",
         }}
       />
-      {loading ? <CircularProgress size={iconPx} className="relative" /> : <Icon size={iconPx} className={cn("relative", iconClassName)} aria-hidden />}
+      {loading ? <ProgressRing size={iconPx} className="relative" /> : <Icon size={iconPx} className={cn("relative", iconClassName)} aria-hidden />}
     </button>
   )
 })

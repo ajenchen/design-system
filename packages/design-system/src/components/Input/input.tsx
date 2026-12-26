@@ -16,7 +16,7 @@ import { FieldEndActions } from '@/design-system/components/Field/field-end-acti
 import { FieldError } from '@/design-system/components/Field/field'
 import { ItemPrefix, RowSizeProvider, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
+import { ProgressRing } from '@/design-system/components/CircularProgress/progress-ring'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -344,7 +344,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <TooltipContent>{displayValue}</TooltipContent>
         </Tooltip>
         {loading ? (
-          <CircularProgress size={iconSize} className="shrink-0" />
+          <ProgressRing size={iconSize} className="shrink-0" />
         ) : endSlot && isEditable ? (
           // endSlot escape hatch:consumer 自控右側 slot(如 DropdownMenuTrigger asChild wrap)。
           // 包 RowSizeProvider:slot 裡的 ItemInlineActionButton / ItemInlineAction 尺寸跟欄位(不讓使用端傳 size;Provider 不畫 DOM,gap-2 照舊作用在 slot 的子元素)

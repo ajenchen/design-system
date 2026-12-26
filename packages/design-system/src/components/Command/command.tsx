@@ -15,7 +15,7 @@ import { MenuItem, MenuGroup, type MenuItemProps } from "@/design-system/compone
 import { ICON_SIZE } from "@/design-system/tokens/uiSize/icon-size"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_AVAILABLE_HEIGHT, OVERLAY_LIST_MAX_HEIGHT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
-import { CircularProgress } from "@/design-system/components/CircularProgress/circular-progress"
+import { ProgressRing } from "@/design-system/components/CircularProgress/progress-ring"
 import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
@@ -466,7 +466,7 @@ function CommandLoading({ label, size: sizeProp }: { label: string; size?: Comma
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   return (
-    <MenuItem size={size} message role="status" startContent={<CircularProgress size={ICON_SIZE[size]} />}>
+    <MenuItem size={size} message role="status" startContent={<ProgressRing size={ICON_SIZE[size]} />}>
       {label}
     </MenuItem>
   )

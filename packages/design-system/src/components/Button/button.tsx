@@ -2,7 +2,7 @@
 import * as React from 'react'
 import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
+import { ProgressRing } from '@/design-system/components/CircularProgress/progress-ring'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fieldFramelessActionProps, useFieldContext, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
@@ -695,7 +695,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const nativeChildren = textLink ? children : (
       <>
         {loading ? (
-          <CircularProgress size={iconSize} className="text-current" />
+          <ProgressRing size={iconSize} className="text-current" />
         ) : StartIcon ? (
           resolvedIconOnly && overlayBadge ? (
             // Overlay badge canonical:wrapper 貼 icon 尺寸,badge 中心對齊 icon top-right corner,

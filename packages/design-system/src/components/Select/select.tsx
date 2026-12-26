@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { ChevronDown, Search } from 'lucide-react'
-import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
+import { ProgressRing } from '@/design-system/components/CircularProgress/progress-ring'
 import type { LucideIcon } from 'lucide-react'
 import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
@@ -774,7 +774,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
       <ItemSuffix>
         {/* 值處理中的轉圈(Field 家族 loading,2026-09-09 user 拍板收窄):跟 Input 的 endAction 槽同義 —— 這個值在讀取 / 驗證 / 儲存,
             與選單開關、選項多寡無關;選項載入的指示在選單內(optionsLoading → SelectMenu),觸發點不為它轉圈 */}
-        {loading && <CircularProgress size={iconSize} className="shrink-0" />}
+        {loading && <ProgressRing size={iconSize} className="shrink-0" />}
         {/* 可搜尋而且打開時(這時欄位就是搜尋框)類型身份 indicator 換成搜尋圖示、不轉、不做轉場,關上換回箭頭;只聚焦不換
             (2026-12-09 user 選「打開時換成搜尋圖示（建議）」,規則住 Field/field-controls.spec.md「下拉箭頭（Select / Combobox）與類型身份 indicator」;
             開著點它照打字區的規則只開不關,朝上的箭頭會說「點這裡收起」)。照舊 aria-hidden,開關由 aria-expanded 念。
