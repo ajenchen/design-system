@@ -38340,7 +38340,10 @@
         "2026-12-26 無障礙基準多登記兩處既有設計(評分的載入中、內文聚焦時的焦點框),名單變長;這一版改過的範例還沒有整批跑一次範例寫作技能,併進這裡收斂",
         "defense-health/list-growth/infra/governance/baseline/a11y-baseline.json#fingerprints/708",
         "defense-health/skill-due/story-writing",
-        "defense-health/false-red/Verify browser(range-latest dependencies)"
+        "defense-health/false-red/Verify browser(range-latest dependencies)",
+        "defense-health/list-growth/valueRoles/32",
+        "defense-health/overlap/Governance control plane(套件測試 + provider-neutral 殘留) > Slow static gates that used to run only nightly",
+        "defense-health/overlap/Verify browser(DataTable pixel gates) > DataTable scroll cost (browser)"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -68150,7 +68153,7 @@
       "title": "比較起點在一版中途時,給使用者看的成品頁把起點就登記好的項目全部再列一次",
       "rootCause": "review-page-relists-entries-before-base",
       "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 使用者看不到,只影響產生成品頁的工具;② CI 不紅,也沒有弄壞既有的東西;③ 這一版要看的圖直接在對話給他,發版不要求出這一頁",
+      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
       "suggestion": "登記在起點那份帳本就逐字存在、而且起點之後沒有提交掛這個編號又動到元件程式,才不列。登記沒變但掛這個編號的提交又動了 → 照列;登記沒寫編號 → 照列。給看的候選檔一個都不能少。要有的對照:舊登記沒有後續提交 → 不列;有後續提交動到元件程式 → 列;沒寫編號 → 列;起點就是發布標籤 → 結果跟現在一樣;只有標準圖而沒寫依據 → 要紅",
       "status": "open",
       "evidence": [
@@ -68172,7 +68175,7 @@
       "title": "發版後的讀回會把少了發布證明的舊回應存進 npm 的節點",
       "rootCause": "release-readback-seeds-stale-attestation",
       "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 最壞是連到同一個節點的人多看到一行提示,不擋安裝;② CI 不紅;③ 使用者沒有要求。改發布腳本要真的發一次才驗得到",
+      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
       "suggestion": "讀回改用另一種寫法的網址問證明(scripts/tools/release-npm-lib.mjs),不佔用產品會讀的那一份快取",
       "status": "open",
       "evidence": [
@@ -68410,12 +68413,16 @@
       "rootCause": "side-overlay-stale-height-when-content-grows",
       "valueGate": "recordOnly",
       "suggestion": "packages/design-system/src/lib/overlay-placement.ts(內容變長也重判)",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 找同一種寫法時找到"
+        "2026-12-26 找同一種寫法時找到",
+        "根因:外框的高剛好等於當時的可用高,內容變長了外框也不動,沒有東西通知重判",
+        "做完:packages/design-system/src/lib/overlay-placement.ts(內容變長也重判)",
+        "檢查:scripts/gates/browser/overlay-placement-invariant.mjs"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1406",
@@ -68453,6 +68460,25 @@
       "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
       "evidence": [
         "2026-12-26 找同一種寫法時找到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1408",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "欄位內搜尋的多人欄位依內容寬時,旁邊還有空位也先收頭像",
+      "rootCause": "trigger-search-hug-collapses-with-room",
+      "valueGate": "recordOnly",
+      "suggestion": "搜尋框先讓出空位再決定收幾顆",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修:0.1.0-beta.167 沒有",
+      "evidence": [
+        "2026-12-26 對照這一版與 0.1.0-beta.167 時找到"
       ],
       "verifiedAt": "c31c1d5e1"
     }
