@@ -123,4 +123,9 @@ test('打包好的元件庫:開發時有名字,正式版只剩執行時會讀的
   assert.match(dev, /\bTag\.displayName = "Tag"/)
   assert.doesNotMatch(prod, /\bTag\.displayName = /)
   for (const out of [dev, prod]) assert.match(out, /\bFieldLabel\.displayName = "FieldLabel"/)
+  // 執行時會讀的每一個名字,在出貨檔裡都沒有被加上判斷
+  const shipped = globSync('dist/**/*.js', { cwd: root }).map((file) => readFileSync(path.join(root, file), 'utf8')).join('\n')
+  const guarded = new Set([...shipped.matchAll(/^if \(process\.env\.NODE_ENV !== "production"\) .*displayName = "(\w+)"/gm)].map(([, name]) => name))
+  assert.ok(guarded.size > 100)
+  assert.deepEqual([...displayNamesReadAtRuntime(sources)].filter((name) => guarded.has(name)), [])
 })
