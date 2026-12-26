@@ -1733,8 +1733,8 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--roadmap-all-in-one",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 2690 幾何 0 class 18 style 18 像素 0"
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩、BL-1274 工具列自己捲",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。實量:元素 2690 → 2694 幾何 2581 class 2434 style 1506 像素 0"
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--roadmap-perf-budget",
@@ -1748,13 +1748,28 @@
     },
     {
       "key": "stories|design-system-components-datatable-展示--roadmap-all-in-one",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 3118 幾何 0 class 20 style 20 像素 0"
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩、BL-1274 工具列自己捲",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。實量:元素 3118 → 3122 幾何 3008 class 2851 style 1744 像素 0"
     },
     {
       "key": "stories|design-system-components-datatable-展示--roadmap-perf-budget",
       "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
       "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 2011 幾何 0 class 16 style 16 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--with-bulk-actions",
+      "change": "0.1.0-beta.168 BL-1274 手機寬時只有工具列自己捲",
+      "reason": "示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。實量:元素 452 → 456 幾何 345 class 334 style 172 像素 0"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--with-bulk-actions",
+      "change": "0.1.0-beta.168 BL-1274 手機寬時只有工具列自己捲",
+      "reason": "示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。實量:元素 452 → 456 幾何 345 class 334 style 172 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--primary-header",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "外框頂列那一層 <div> 的 class 由 flex-shrink-0 改成同義的 shrink-0(app-shell.tsx),樣式相同。整串只有這一個 class,別的元件也有一模一樣的,用寫法替換會誤套,所以登記這一則。實量:元素 554 幾何 0 class 1 style 0 像素 0"
     }
   ],
   "rewrites": [
@@ -1831,16 +1846,16 @@
     {
       "attr": "class",
       "pattern": "(^| )surface-unbounded-slot(?= |$)",
-      "replacement": "$1[&_[data-unbounded]:not([data-slot=surface-header-actions]_*)]:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]",
-      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
-      "reason": "SurfaceHeader 標題列無框鈕的溢出 CHROME_UNBOUNDED_SLOT(overlay-surface.tsx)由 my-[calc((標題列高 − 鈕高) / 2)] 改用具名的 surface-unbounded-slot(overlay-surface.css,裡面是 line-bleed);展開後的 CSS 與換寫法前逐處相等,所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+      "replacement": "$1[&_[data-unbounded]:not([data-slot=surface-header-actions]_*)]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "SurfaceHeader 標題列無框鈕的溢出 CHROME_UNBOUNDED_SLOT(overlay-surface.tsx)的長選擇器取名叫 surface-unbounded-slot(overlay-surface.css),算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
     },
     {
       "attr": "class",
       "pattern": "(^| )surface-actions-slot(?= |$)",
-      "replacement": "$1[&:not(:has(button:not([data-unbounded])))]:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]",
-      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
-      "reason": "SurfaceHeader 右側操作區的溢出 ACTIONS_GROUP_SLOT(overlay-surface.tsx)由 my-[calc((標題列高 − 鈕高) / 2)] 改用具名的 surface-actions-slot(overlay-surface.css,裡面是 line-bleed);展開後的 CSS 與換寫法前逐處相等,所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+      "replacement": "$1[&:not(:has(button:not([data-unbounded])))]:line-bleed-[var(--field-height-sm)]/[var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))]",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "SurfaceHeader 右側操作區的溢出 ACTIONS_GROUP_SLOT(overlay-surface.tsx)的長選擇器取名叫 surface-actions-slot(overlay-surface.css),算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
     },
     {
       "attr": "class",
@@ -1893,24 +1908,10 @@
     },
     {
       "attr": "class",
-      "pattern": "(^| )group/resize z-1 select-none(?= |$)",
-      "replacement": "$1group/resize z-[1] select-none",
+      "pattern": "(^|\\s)z-([12])(?=\\s|$)",
+      "replacement": "$1z-[$2]",
       "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
-      "reason": "同一個樣式的兩種寫法併成一種、長選擇器取名字(樣式檔瘦身),產生的宣告一樣;分隔把手(resize-handle)的 z-[1] 改成 z-1。比 class 前把候選的新寫法換回基準的寫法,其餘差異照算。實量(瘦身前後兩份建置,同一台機器,全部 720 項、畫得出表格的 313 則):幾何 / style / 像素 0,換回之後 class 也相同"
-    },
-    {
-      "attr": "class",
-      "pattern": "(^| )absolute bottom-0 left-0 z-2$",
-      "replacement": "$1absolute bottom-0 left-0 z-[2]",
-      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
-      "reason": "同一個樣式的兩種寫法併成一種、長選擇器取名字(樣式檔瘦身),產生的宣告一樣;表格底部常駐的橫向捲軸列 z-[2] 改成 z-2。比 class 前把候選的新寫法換回基準的寫法,其餘差異照算。實量(瘦身前後兩份建置,同一台機器,全部 720 項、畫得出表格的 313 則):幾何 / style / 像素 0,換回之後 class 也相同"
-    },
-    {
-      "attr": "class",
-      "pattern": "(^| )absolute right-0 top-0 z-2 flex flex-col(?= |$)",
-      "replacement": "$1absolute right-0 top-0 z-[2] flex flex-col",
-      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
-      "reason": "同一個樣式的兩種寫法併成一種、長選擇器取名字(樣式檔瘦身),產生的宣告一樣;表格右側列操作那一欄 z-[2] 改成 z-2。比 class 前把候選的新寫法換回基準的寫法,其餘差異照算。實量(瘦身前後兩份建置,同一台機器,全部 720 項、畫得出表格的 313 則):幾何 / style / 像素 0,換回之後 class 也相同"
+      "reason": "z-[1]、z-[2] 改寫成 z-1、z-2,層級相同:欄寬把手、展開箭頭、日期格的日子、橫向捲軸列、右側列操作。幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
     },
     {
       "attr": "class",
@@ -1918,6 +1919,41 @@
       "replacement": " !bg-transparent hover:!bg-transparent",
       "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
       "reason": "同一個樣式的兩種寫法併成一種、長選擇器取名字(樣式檔瘦身),產生的宣告一樣;選單列的 !bg-transparent 改成 bg-transparent!。比 class 前把候選的新寫法換回基準的寫法,其餘差異照算。實量(瘦身前後兩份建置,同一台機器,全部 720 項、畫得出表格的 313 則):幾何 / style / 像素 0,換回之後 class 也相同"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)hc-edge (?=relative (?:h-1|grow) )",
+      "replacement": "$1",
+      "change": "0.1.0-beta.168 BL-847 強制高對比時進度條與滑桿看得出邊",
+      "reason": "進度條與滑桿的軌道加 hc-edge(styles/base.css),只在系統開了強制高對比時畫邊,平常沒有作用。幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)description-value-prefix-top(?=\\s|$)",
+      "replacement": "$1[&>:first-child:has(>.line-slot:first-child_[data-avatar-size='24'])]:mt-[calc((24px-1lh)/2)]",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "DescriptionList 直式的值以頭像開頭時的對齊(description-list.tsx)長選擇器取名叫 description-value-prefix-top(description-list.css),算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)day-outside(?=\\s|$)",
+      "replacement": "$1[&:not([data-selected])>button:not(:disabled):not([aria-disabled=\"true\"])]:text-fg-muted",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "日期格鄰月日子的淡字(date-grid.tsx)長選擇器取名叫 day-outside(date-grid.css),算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)h-field-sm (?=align-middle text-center)",
+      "replacement": "$1h-[var(--field-height-sm)] ",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "日期格星期與日子那一格的高(date-grid.tsx)h-[var(--field-height-sm)] 改成 h-field-sm,算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)(!w-\\[(?:10|7\\.5)rem\\]) shrink-0(?=\\s|$)",
+      "replacement": "$1$2 flex-shrink-0",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "篩選面板每一列前兩格(data-table-filter-group.tsx)的 flex-shrink-0 改成 shrink-0,算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
     }
   ]
 }
