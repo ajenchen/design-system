@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils'
 import { TutorialPage, StoryLink, createTutorialRule } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
-import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { ExampleSection, ExampleStack } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ItemAvatar, ItemContent, ItemIcon, ROW_TEXT_PADDING, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
@@ -922,7 +922,7 @@ export const AlignmentThreshold = {
           小標離上方的規則說明比離自己的內容(loose)遠,看得出屬於下面(A42【AI 推導】,依 user 2026-10-27「Q2照你建議」的同一理由推;
           category-templates.md「教學框的間距與標題」)。原本放在規則裡 = 規則標題區 → 內容 loose,小標上下等距 */}
         {/* Side-by-side comparison */}
-        <div className="flex gap-[var(--layout-space-loose)] items-start max-lg:flex-col max-lg:items-stretch">
+        <ExampleStack sideBySideFrom="lg">
           {/* Inline: <= 24px */}
           {/* A4:小標 ↔ 說明 2px、小標區 → 底下的藍圖與範例 loose(ExampleSection);藍圖 ↔ 範例維持 tight */}
           <ExampleSection title="24px 以下，對齊第一行" description="圖示和核取方塊常用 16 或 20px">
@@ -1033,7 +1033,7 @@ export const AlignmentThreshold = {
             </MenuFrame>
           </div>
           </ExampleSection>
-        </div>
+        </ExampleStack>
       {/* Rules table */}
       <TutorialRule
         paragraph={false}
@@ -1102,7 +1102,7 @@ export const ReadingModes = {
       />
       {/* 並排兩個有標題的區段放在規則之後:規則說明 → 區段小標 = loose × 2(同上方「對齊容器」那則,A42) */}
         {/* Side-by-side at all sizes */}
-        <div className="flex gap-[var(--layout-space-loose)] items-start max-md:flex-col">
+        <ExampleStack sideBySideFrom="md">
           {/* Scanning */}
           {/* A4:小標 ↔ 說明 2px、小標區 → 底下的三列 loose(ExampleSection);列 ↔ 列、列 ↔ 註記維持 tight */}
           <ExampleSection title="快速找" description="從摘要類型辨認通知">
@@ -1153,7 +1153,7 @@ export const ReadingModes = {
             </div>
           </div>
           </ExampleSection>
-        </div>
+        </ExampleStack>
       {/* Token comparison table */}
       <TutorialRule
         paragraph={false}

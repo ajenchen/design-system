@@ -104,13 +104,24 @@ export function StoryLink({ kind, name, children }: StoryLinkProps) {
   )
 }
 
+export interface ExampleStackProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** 視窗這麼寬起改成左右並排(兩則對照著看);更窄時照樣上下疊。不給 = 一律上下疊。 */
+  sideBySideFrom?: keyof typeof SIDE_BY_SIDE
+}
+
 /**
  * 一頁多則有標題的範例上下疊(展示頁 / 設計規格頁)。子節點是 `ExampleSection` 或「小標 + 內容」的區塊,每一則上方 = 小標那一級的標題距離。
  * `className` 只放寬度 / 對齊。
  */
-export function ExampleStack({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-example-stack="" className={cn('document-flow', STACK_GAP[useSectionLevel()], className)} {...rest} />
+export function ExampleStack({ className, sideBySideFrom, ...rest }: ExampleStackProps) {
+  return <div data-example-stack="" className={cn('document-flow', STACK_GAP[useSectionLevel()], sideBySideFrom && SIDE_BY_SIDE[sideBySideFrom], className)} {...rest} />
 }
+
+/** 並排時:上緣對齊、左右相距 loose,不再留小標上方的距離。 */
+const SIDE_BY_SIDE = {
+  md: 'md:flex-row md:items-start md:gap-[var(--layout-space-loose)] md:*:mt-0!',
+  lg: 'lg:flex-row lg:items-start lg:gap-[var(--layout-space-loose)] lg:*:mt-0!',
+} as const
 
 /** 一則範例的上方 = 它的小標那一級的標題距離。 */
 const STACK_GAP: Record<DocumentLevel, string> = {
