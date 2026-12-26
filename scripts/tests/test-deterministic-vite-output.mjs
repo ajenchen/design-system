@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { build } from 'vite'
 import {
   deterministicViteOutputPlugin,
   normalizeViteEmptyCssPlaceholders,
+  orderedModuleGraphPlugin,
 } from '../../packages/design-system/vite-deterministic-output.mjs'
 
 test('empty CSS placeholders are independent of checkout-path length', () => {
@@ -32,4 +34,52 @@ test('the built DateGrid chunk contains only the canonical placeholder', () => {
   const output = readFileSync('packages/design-system/dist/components/DateGrid/date-grid.js', 'utf8')
   assert.match(output, /^\/\* empty css \*\/$/m)
   assert.doesNotMatch(output, /^\/\* empty css[\t ]{2,}\*\/$/m)
+})
+
+// 小相依圖:entry → left、right;left → leftChild,right → rightChild。`slow` 那一個最後才載完 / 轉換完。
+const GRAPH = {
+  entry: "import { l } from 'left'\nimport { r } from 'right'\nexport const out = [l, r]\n",
+  left: "import { c } from 'leftChild'\nimport { unused } from 'pure'\nexport const l = c\n",
+  right: "import { c } from 'rightChild'\nexport const r = c\n",
+  leftChild: 'export const c = 1\n',
+  rightChild: 'export const c = 2\n',
+  pure: "import 'some-package'\nexport const unused = 1\n",
+}
+async function buildGraph({ slow, hook, plugins }) {
+  const wait = (id) => (id === slow ? new Promise((resolve) => setTimeout(resolve, 60)) : null)
+  let order
+  const { output } = await build({
+    configFile: false,
+    logLevel: 'silent',
+    build: { write: false, minify: false, modulePreload: false, rollupOptions: { input: { entry: 'entry' }, preserveEntrySignatures: 'strict' } },
+    plugins: [...plugins, {
+      name: 'virtual-graph',
+      enforce: 'pre',
+      resolveId: (id) => (id === 'some-package' ? { id, external: true } : { id, moduleSideEffects: id !== 'pure' }),
+      load: async (id) => { if (hook === 'load') await wait(id); return GRAPH[id] },
+      transform: async (_code, id) => { if (hook === 'transform') await wait(id); return null },
+      buildEnd() { order = [...this.getModuleIds()].join(' ') },
+    }],
+  })
+  return { order, code: output[0].code }
+}
+
+for (const hook of ['load', 'transform']) {
+  test(`module order does not depend on which ${hook} finishes first`, async () => {
+    const plugins = () => [orderedModuleGraphPlugin()]
+    const [a, b] = [await buildGraph({ slow: 'left', hook, plugins: plugins() }), await buildGraph({ slow: 'right', hook, plugins: plugins() })]
+    assert.equal(a.order, b.order)
+    assert.equal(a.code, b.code)
+    // 標了「沒有副作用」又沒用到的模組不得留下空匯入(只傳 id 給 this.load,標記就不見了)
+    assert.doesNotMatch(a.code, /some-package/)
+  })
+
+  test(`control: without the plugin the ${hook} race changes the module order`, async () => {
+    const [a, b] = [await buildGraph({ slow: 'left', hook, plugins: [] }), await buildGraph({ slow: 'right', hook, plugins: [] })]
+    assert.notEqual(a.order, b.order)
+  })
+}
+
+test('the library build uses the ordered module graph', () => {
+  assert.match(readFileSync('packages/design-system/vite.config.ts', 'utf8'), /plugins: \[orderedModuleGraphPlugin\(\), /)
 })
