@@ -468,7 +468,7 @@ function AvatarDismissOverlay({ onRemove, label }: { onRemove: () => void; label
         // 聚焦時的藍框由全域 `:focus-visible` 外描邊畫,不再與白環搶同一個 box-shadow 屬性。
         'rounded-full',
         // 配色見上方「Visual canonical」
-        'group/dismiss bg-[var(--color-neutral-9-opaque)] text-inverse-fg',
+        'group/dismiss bg-[var(--color-neutral-9-opaque)] text-inverse-fg', // @primitive-color-allow: 反相底的實色版,color.spec.md「`--inverse-*` namespace」有登記這顆移除鈕
         // a11y(codex P1 fix):opacity 而非 display:none — element 在 DOM/tab-order,
         // keyboard 可達。滑過頭像,或鍵盤焦點在頭像群組裡(`:focus-visible`)時出現 ——
         // 用 has-[:focus-visible] 不用 focus-within:滑鼠點過頭像(打開名片)也會讓 focus-within 成立,
