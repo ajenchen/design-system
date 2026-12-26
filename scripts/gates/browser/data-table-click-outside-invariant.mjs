@@ -1575,7 +1575,8 @@ const CASES: any = {
   'actions-far': () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R40} rowActions={actions} maxHeight={300} /></Hide>,
   'actions-grow': () => <Hide style={{ width: 700 }}><Grow /></Hide>,
   handle: () => <Hide style={{ width: 700, paddingTop: 40 }}><T columns={PLAIN} data={R8} enableRowDrag onRowReorder={noop} /></Hide>,
-  fill: () => <Hide style={{ width: 700, height: 420 }}><div style={{ display: 'flex', flexDirection: 'column', height: 420 }}><div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></div></Hide>,
+  // 上面那張的父層是直排:高由 CSS 分,不量。下面那張是一般區塊、高寫百分比:高是量出來的,藏著時量不到 → 沒擋住就只有它會塌(寫死 px 的藏著也讀得到,不會塌)
+  fill: () => <Hide style={{ width: 700, height: 840 }}><div style={{ display: 'flex', flexDirection: 'column', height: 420 }}><div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></div><div style={{ height: '50%' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></Hide>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
   'drag-pins': () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS2} maxHeight={400} enableColumnReorder onColumnReorder={noop} /></Around>,
@@ -1978,7 +1979,7 @@ const SOURCE_ROWS = [
   handleRow('Q-handle-stays', '列首把手畫著 → 藏 → 打開 → 第一格就在自己那一列旁', false),
   handleRow('Q-handle-follows', '同上,藏著時列往下移 60 → 第一格就跟到', true),
   hideRow('Q-fill-keep-height', 'fill', '填滿高度的表 → 藏 → 打開 → 高度沒有先塌下去', noop,
-    () => Math.round(document.querySelector('[data-data-table-outer]').getBoundingClientRect().height)),
+    () => Math.min(...[...document.querySelectorAll('[data-data-table-outer]')].map((t) => Math.round(t.getBoundingClientRect().height)))),
   hideRow('Q-pins-keep', 'pins', '釘選欄放不下、自動解除一部分的表 → 藏 → 打開 → 解除的還是解除', noop,
     () => document.querySelector('[data-datatable-panel="left"]').querySelectorAll('[role="row"]:first-child [role="cell"], [role="row"]:first-child [role="gridcell"]').length),
 ]
@@ -2033,7 +2034,7 @@ const SOURCE_MUTANTS = [
   { id: 'hidden-handle-follows', group: 'handle', what: '藏著時把手照跟,跟到左上角(修前)', file: DATA_TABLE, red: ['Q-handle-stays', 'Q-handle-follows'],
     apply: (src) => replaceOnce(replaceOnce(src, /const follow = whenLaidOut\(rowEl, (\(\) => updateRef\.current\?\.\(\))\)/, 'const follow = $1'), /shown\.observe\(rowEl\)/, '') },
   { id: 'hidden-fill-zero', group: 'fill', what: '藏著時把可用高度記成 0', file: DATA_TABLE, red: ['Q-fill-keep-height'],
-    apply: (src) => replaceOnce(src, /if \(!tableRef\.current \|\| tableRef\.current\.offsetWidth === 0\) return/, 'if (!tableRef.current) return') },
+    apply: (src) => replaceOnce(src, /if \(table\.offsetWidth === 0\) return/, '') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
     apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)([^\n]*\n {4}measure\(\)\n {4}const obs = new ResizeObserver\()whenLaidOut\(el, measure\)/, 'setFrameWidth(w)$1measure') },
   { id: 'drag-scroll-whole-box', group: 'drag', what: '自動捲動整個交回 dnd-kit(從捲動盒四邊量;2026-12-25 前的寫法)', file: DRAG_SCROLL, red: ['D-row-edges', 'D-row-sides', 'D-column-sideways-only', 'D-pinned-order', 'D-stops'],
