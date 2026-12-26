@@ -5,10 +5,10 @@
  *         檔頭模組層 @internal 的模組整個不進 root、貼著第一個 statement 的 JSDoc 只算那一個符號、`//` 行文與行中提到不算,
  *         components / patterns 具名區塊的既有排除不退步,lib 子目錄裡的模組(含 .tsx)跟 lib 頂層同一套規則進 root,
  *         產生後 `--check` 恆等、改壞即紅;內部單元漏標 `@internal` → `--check` 紅並指名(C11),真的 repo 也跑一次 `--check`(C12)。
- *   紅: 十二格判定表任一格不成立 → 指名那一格並 exit 1。對照組:`--generator <舊版產生器>` 跑 2026-10-07 之前的版本,
+ *   紅: 十四格判定表任一格不成立 → 指名那一格並 exit 1。對照組:`--generator <舊版產生器>` 跑 2026-10-07 之前的版本,
  *         符號層 / 模組層 / 每個出口都標 / 貼身 JSDoc 四格必紅(舊版對 `export *` 來源一律整包輸出);跑 2026-10-27 之前的版本,
  *         C10 必紅(舊版只讀 lib/ 底下一層的 .ts,lib/i18n/i18n-context.tsx 的 I18nProvider / useI18n 因此從沒進 root)。
- *   綠: 現行產生器十二格全過。C1–C11 用合成夾具(暫存目錄),只有 C12 讀真的 repo(唯讀;跑對照組時略過,舊版的輸出本來就跟現在的 index.ts 不同);
+ *   綠: 現行產生器十四格全過。C1–C11、C13、C14 用合成夾具(暫存目錄),只有 C12 讀真的 repo(唯讀;跑對照組時略過,舊版的輸出本來就跟現在的 index.ts 不同);
  *         同一份產生器、同一份來源重複跑結果恆等。
  *
  * ── 為什麼有這支 ──
@@ -93,6 +93,7 @@ const FIXTURE = {
     'export function helperA() { return 1 }',
     'export type HelperB = string',
   ].join('\n'),
+  'lib/external-internal.ts': ['/**', ' * @internal — 只給內部用。', ' */', '', "export { externalThing } from 'some-package'"].join('\n'),
   'lib/first-attached.ts': [
     '/** @internal 只有這一個符號(貼著第一個 statement,不是檔頭) */',
     'export const attachedInternal = 1',
@@ -170,6 +171,13 @@ if (first.status !== 0) {
   ck('C10 lib 子目錄裡的模組(含 .tsx)跟 lib 頂層同一套規則進 root:公開的出口、模組層 @internal 的不出',
     has("export * from './lib/locale/locale-context'") && !fromSpec('./lib/locale/locale-internal') && !exported('localeInternal'),
     `locale-context 進 root=${has("export * from './lib/locale/locale-context'")} locale-internal 從 root 出去=${fromSpec('./lib/locale/locale-internal') || exported('localeInternal')}`)
+  ck('C13 檔頭模組層 @internal 的檔具名轉出口外部套件:產生器跑得完、不進 root(形狀同 lib/compose-refs.ts)',
+    !fromSpec('./lib/external-internal') && !exported('externalThing'), `externalThing 從 root 出去=${fromSpec('./lib/external-internal') || exported('externalThing')}`)
+  const pub = join(SRC, 'lib/external-public.ts')
+  writeFileSync(pub, "export { externalThing } from 'some-package'\n")
+  const external = gen('--check')
+  rmSync(pub)
+  ck('C14 公開的檔轉出口外部套件 → 照舊停下來要人決定', external.status !== 0 && /re-export from external module 'some-package'/.test(external.stderr), `結束碼 ${external.status}`)
   const check1 = gen('--check')
   const inner = 'components/Inner/inner.tsx'
   writeFileSync(join(SRC, inner), `${FIXTURE[inner].replace(' * @internal\n', '')}\n`)
