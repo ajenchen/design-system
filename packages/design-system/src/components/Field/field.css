@@ -88,6 +88,10 @@
   [data-field-group] {
     display: flex;
     flex-direction: column;
+    /* 外層那一組的不往裡傳 */
+    --group-span: initial;
+    --group-columns: initial;
+    --group-control: initial;
   }
   [data-field-label-auto] {
     grid-template-columns: var(--group-label-column, auto) minmax(0, 1fr);
@@ -97,11 +101,17 @@
     grid-template-columns: var(--group-label-column, auto) minmax(0, 1fr);
     align-content: start;
     /* 直欄裡沒寫寬的都撐滿;grid 預設不撐圖片、影片這類有原始大小的 */
-    & > * {
-      grid-column: 1 / -1;
-      justify-self: stretch;
+    justify-items: stretch;
+    /* 合不合併只在組上判一次,裡面的讀這三個值。寫成「這一組 > *」的話,瀏覽器每看一個小孩就把整組掃一遍:一組 240 個輸入框掛上多 0.1 秒以上 */
+    --group-span: 1 / -1;
+    --group-control: 2;
+    @supports (grid-template-columns: subgrid) {
+      --group-columns: subgrid;
     }
-    & > :is([data-field-label-auto], [data-field-group]:has(> [data-field-label-auto])) {
+    & > [data-field-group] {
+      grid-column: 1 / -1;
+    }
+    & > [data-field-group]:has(> [data-field-label-auto]) {
       grid-template-columns: subgrid;
     }
     /* 直欄的 self-* 是左右靠,grid 要寫成 justify-self */
@@ -114,10 +124,17 @@
     & > .self-end {
       justify-self: end;
     }
-    /* 沒有標籤的那一列,控件照樣落在控件欄 */
-    & > [data-field-label-auto] > :not([data-field-slot="label"]) {
-      grid-column: 2;
-    }
+  }
+  /* 內層的組不讀:它自己也設這個值,讀到的會是自己的(外層被產品排成多欄時就佔掉整排);要橫跨由上面那條管 */
+  [data-field-columns] > :not([data-field-group]) {
+    grid-column: var(--group-span, auto);
+  }
+  [data-field-columns] > [data-field-label-auto] {
+    grid-template-columns: var(--group-columns, var(--group-label-column, auto) minmax(0, 1fr));
+  }
+  /* 沒有標籤的那一列,控件照樣落在控件欄 */
+  [data-field-columns] > [data-field-label-auto] > :not([data-field-slot="label"]) {
+    grid-column: var(--group-control, auto);
   }
 }
 /* 這一組的 gap 只管欄位與欄位的上下距離;欄距固定 12。不放 @layer:要蓋過 FieldGroup 自己的 gap class */

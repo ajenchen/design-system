@@ -64,7 +64,7 @@ export function useMarkInlineLayout(columns: string | undefined, ref: React.Ref<
 // 寫成函式:沒用 FieldGroup 的產品,打包時整段拿得掉。記號重複寫是為了蓋過 ./field.css「標籤欄」那條(同一層,優先度不能比它低)
 const firstPaintCss = () => {
   const own = '[data-field-columns]'.repeat(5) + ':has(>:is([style*="contents"],[style*="align-self:"],[style*="justify-self:"],[style*="grid-"]))'
-  return `@layer base{${own}{display:flex}${own}>:is([data-field-label-auto],[data-field-group]){grid-template-columns:var(--group-label-column,auto) minmax(0,1fr)}${own}>[data-field-label-auto]>*{grid-column:auto}}`
+  return `@layer base{${own}{display:flex;--group-columns:initial;--group-control:initial}${own}>[data-field-group]{grid-template-columns:var(--group-label-column,auto) minmax(0,1fr)}}`
 }
 const never = () => () => {}
 /**
