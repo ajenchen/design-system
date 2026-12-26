@@ -274,18 +274,19 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /presenceDotInsetOnAvatar\(dotAvatarPx, dotSize, shape\)/, 'presenceDotInsetOnAvatar(numSize, dotSize, shape)'),
     redWhen: (id) => id === 'B-fill-96-dot',
   },
+  // 直徑與徽章的大小由同一支 useMeasured 量:各自只弄壞自己那一種量法,才看得出兩格各守各的
   {
     id: 'hidden-fill-zero',
     what: '藏著也量 size="fill" 的直徑(修前)',
     file: 'components/Avatar/avatar.tsx',
-    apply: (src) => replaceOnce(src, /(setFillPx\(el\.offsetWidth[\s\S]*?new ResizeObserver\()whenLaidOut\(el, read\)/, '$1read'),
+    apply: (src) => replaceOnce(src, /new ResizeObserver\(whenLaidOut\(el, measure\)\)/, 'new ResizeObserver((read as unknown) === readWidth ? measure : whenLaidOut(el, measure))'),
     redWhen: (id) => id === 'C-reshow-fill',
   },
   {
     id: 'hidden-badge-zero',
     what: '藏著也量計數徽章的大小(修前)',
     file: 'components/Avatar/avatar.tsx',
-    apply: (src) => replaceOnce(src, /(setBadgeBox\(\(prev\)[\s\S]*?new ResizeObserver\()whenLaidOut\(el, read\)/, '$1read'),
+    apply: (src) => replaceOnce(src, /new ResizeObserver\(whenLaidOut\(el, measure\)\)/, 'new ResizeObserver((read as unknown) === readBox ? measure : whenLaidOut(el, measure))'),
     redWhen: (id) => id === 'C-reshow-badge',
   },
 ]
