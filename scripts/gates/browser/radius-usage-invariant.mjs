@@ -52,7 +52,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { entryMatch, judgeRadius } from '../../lib/radius-usage.mjs'
@@ -132,12 +132,12 @@ export async function scan(server, ids, contract) {
           if (instrument.length) failures.push(`${id}:${instrument.join(';')}`)
         } catch (e) {
           failures.push(`${id}:${String(e?.message ?? e).split('\n')[0].slice(0, 240)}`)
-          try { await browser.close() } catch {}
+          try { await closeBrowserBetweenRounds(browser) } catch {}
           browser = await launchBrowser()
           page = await browser.newPage({ viewport: VIEWPORT })
         }
       }
-    } finally { try { await browser.close() } catch {} }
+    } finally { try { await closeBrowserBetweenRounds(browser) } catch {} }
   }
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, ids.length) }, worker))
   return { results, failures }
@@ -294,7 +294,7 @@ export async function realBuildControls(server, contract, entries) {
         } else if (!after.length) bad.push(`[${c.what}] 應該 ${c.rule} 紅,實得 0 個`)
         else console.log(`  ✓ ${c.what} → ${c.rule} 紅 ${after.length} 個(注入前 0 個;例:${describe(after[0])})`)
       }
-    } finally { try { await browser.close() } catch {} }
+    } finally { try { await closeBrowserBetweenRounds(browser) } catch {} }
   }
   return bad
 }
@@ -447,7 +447,7 @@ export async function shapeTable(contract) {
         bad.push(`[④ ${what}] 應該紅 1 個、量到 ${redHeight}px,實得紅 ${red.length} 個(量到 ${rows.map((m) => m.height).join(' / ') || '0 處'})`)
       }
     }
-  } finally { try { await browser.close() } catch {} }
+  } finally { try { await closeBrowserBetweenRounds(browser) } catch {} }
   return { bad, n: SHAPE_TABLE.length + HEADER_TABLE.length + PRECISION_TABLE.length + markers.length }
 }
 

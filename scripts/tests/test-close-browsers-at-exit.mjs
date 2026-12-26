@@ -146,6 +146,18 @@ try {
   const roundsReject = run('rounds-reject', 'unset')
   check('每一輪的收尾:close() 丟的錯照樣往外丟,不吞', () => assert.match(roundsReject.stdout, /REJECTED boom-close/))
 
+  // BL-1068:用了每一輪收尾的檢查,同一支裡不得另有直接等 browser.close() 的地方(那一處照樣每次等 30 秒)
+  const ROUNDS_USERS = ['scripts/gates/browser/searchable-field-keys-invariant.mjs', 'scripts/gates/browser/radius-usage-invariant.mjs', 'scripts/tools/open-close-motion-invariant.mjs']
+  const BARE_CLOSE = /\bbrowser\??\.close\(\)/
+  check(`${ROUNDS_USERS.length} 支檢查的瀏覽器都用每一輪的收尾關,沒有直接等 close()`, () => {
+    assert.match('  await browser.close().catch(() => null)', BARE_CLOSE, '量具認得出直接等 close() 的寫法')
+    for (const file of ROUNDS_USERS) {
+      const src = readFileSync(join(ROOT, file), 'utf8')
+      assert.match(src, /closeBrowserBetweenRounds\(browser\)/, `${file} 沒有用 closeBrowserBetweenRounds`)
+      assert.doesNotMatch(src, BARE_CLOSE, `${file} 還有直接等 close() 的地方`)
+    }
+  })
+
   // 呼叫 closeBrowsersAtExit 的每支閘:最外層(行首)catch 到 finally 之間不得有 `throw error`
   const callers = []
   const walk = (d) => {

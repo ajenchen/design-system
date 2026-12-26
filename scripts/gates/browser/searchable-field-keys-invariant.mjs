@@ -69,7 +69,7 @@
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, waitForFocusStable, ownSurfacePosition,
+  closeBrowserBetweenRounds, launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, waitForFocusStable, ownSurfacePosition,
   StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -1457,7 +1457,7 @@ async function measureAll(server, { segments = SEGMENTS, initScript = null } = {
       }
     }
   } finally {
-    await browser.close().catch(() => null)
+    await closeBrowserBetweenRounds(browser).catch(() => null)
   }
   return report
 }
