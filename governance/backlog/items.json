@@ -4072,7 +4072,8 @@
         "2026-12-24 第二輪的 non-meta 多花 30 分:收尾寫法那支測試印完結果後程式沒有結束,等到單支上限才被停掉。同一支在 PR CI 沒有卡,在 c01e6152c 上照夜間的啟動方式重跑 4 次也沒有,判斷是偶發。那一組最慢的一支只要 76 秒,單支上限 30 分偏寬",
         "2026-12-24 哪幾支會打開流程畫布,查全了:瀏覽器段 119 支測試,連同它們用到的檔。Dev Mode 的兩支以外,還有四支把每一則範例都開一遍:browser-4 的 select-all-footer、browser-6 的 field-text-left-edge、browser-8 的 story-demo-focus、browser-9 的 overlay-footer-gutter。先前說「只有兩支」不完整",
         "2026-12-24 每一顆瀏覽器都關不掉的時候(注入),改過的五支都在單支上限內、結束碼都是 0:foreground-opaque 32 秒(上限 180;改之前跑到 180 秒被停掉)、overflow-reveal-selected 231 秒(上限 420)、data-table-row-estimate-density 210 秒(上限 300)、tree-view-move-menu 128 秒(上限 300)、field-view-font-size 117 秒(上限 180)。為什麼 GitHub 的機器上會關不掉沒有量到:本機自然開關 150 次,一次都沒出現",
-        "2026-12-24 候選 0b1c8e1ff 上,夜間整套 18 段同一輪全部綠(run 51648161128,2026-12-24T18:56:24Z 到 2026-12-24T19:40:11Z)。一次跑完,沒有引用別輪,也沒有只重跑紅的那幾段"
+        "2026-12-24 候選 0b1c8e1ff 上,夜間整套 18 段同一輪全部綠(run 51648161128,2026-12-24T18:56:24Z 到 2026-12-24T19:40:11Z)。一次跑完,沒有引用別輪,也沒有只重跑紅的那幾段",
+        "2026-12-26 續修:逾時只收了那一支,它開的瀏覽器留著,把後面的測試拖慢;現在連自己開的瀏覽器一起收,別人獨立開的不動"
       ],
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。合併後才有的執行結果留在本版讀回。",
       "doneRef": "0.1.0-beta.168"
@@ -44975,6 +44976,22 @@
           "goal": {
             "notTaken": "只決定這一件要不要做"
           }
+        },
+        {
+          "date": "2026-12-26",
+          "quote": "這兩件都可以嗎？可以",
+          "ref": "轉述自協調者對話 2026-12-26T16:48:01.816Z(promptId 2fdb1a23-0da4-43b4-862b-3f913f40f808);他看的是兩張圖(高對比白底、黑底,改前改後),問的是「高對比照圖上這樣畫（停用用 Windows 的停用灰），以及短標題保留完整、人和標籤收成數字」;停用是用文字說的;不含標準圖",
+          "goal": {
+            "notTaken": "只決定高對比怎麼畫與短標題那兩件;不是同意發版"
+          }
+        },
+        {
+          "date": "2026-12-26",
+          "quote": "\"整體還是比 167 好，完整顯示的情況從 49,095 種增加到 58,054 種。不過這六種都是這一版帶出來的，會全部修掉。\"到底是哪六種會修成怎樣？\n\n這張補圖裡的畫法，照圖上這樣定可以嗎？可以",
+          "ref": "轉述自協調者對話 2026-12-26T16:56:35.203Z(promptId 3e4d35df-fc78-4429-ac62-e11b5a1063df);答的是高對比補圖(黑底,八格);圖是瀏覽器模擬,沒在真的 Windows 看過;不含標準圖",
+          "goal": {
+            "notTaken": "前半是另一個提問,與這張圖無關;只決定補圖上那八格;不是同意發版"
+          }
         }
       ],
       "quoteCoverage": [
@@ -45008,6 +45025,118 @@
           "review": {
             "verdict": "做到",
             "by": "複查者(沒參與實作,2026-12-26):必修 0,結論附在這一批的複查檔"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "這兩件都可以嗎？",
+          "state": "landed",
+          "reason": "「這兩件都可以嗎？」:畫法與出處寫在強制高對比那一段,沒看過圖的幾樣照實標 AI 推導",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
+              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0,對過三張圖與兩則原話"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "可以",
+          "state": "landed",
+          "reason": "「可以」:畫法與出處寫在強制高對比那一段,沒看過圖的幾樣照實標 AI 推導",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
+              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0,對過三張圖與兩則原話"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "\"整體還是比 167 好，完整顯示的情況從 49,095 種增加到 58,054 種。",
+          "state": "landed",
+          "reason": "「\"整體還是比 167 好，完整顯示的情況從 49,095 種增加到 58,054 種。」:同一則裡的另一個提問,跟這張圖無關;畫法照後半那一句",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
+              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0,對過三張圖與兩則原話"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "不過這六種都是這一版帶出來的，會全部修掉。\"",
+          "state": "landed",
+          "reason": "「不過這六種都是這一版帶出來的，會全部修掉。\"」:同一則裡的另一個提問,跟這張圖無關;畫法照後半那一句",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
+              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0,對過三張圖與兩則原話"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "到底是哪六種會修成怎樣？",
+          "state": "landed",
+          "reason": "「到底是哪六種會修成怎樣？」:同一則裡的另一個提問,跟這張圖無關;畫法照後半那一句",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
+              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0,對過三張圖與兩則原話"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "這張補圖裡的畫法，照圖上這樣定可以嗎？",
+          "state": "landed",
+          "reason": "「這張補圖裡的畫法，照圖上這樣定可以嗎？」:畫法與出處寫在強制高對比那一段,沒看過圖的幾樣照實標 AI 推導",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
+              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0,對過三張圖與兩則原話"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "可以",
+          "state": "landed",
+          "reason": "「可以」:畫法與出處寫在強制高對比那一段,沒看過圖的幾樣照實標 AI 推導",
+          "landed": [
+            {
+              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
+              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作,2026-12-26):必修 0,對過三張圖與兩則原話"
           }
         }
       ],
@@ -62233,8 +62362,8 @@
         "根因:判外框要先拿掉標記再讀框色,有漸變時讀到的是漸變的起點,一直當成產品改過;瀏覽器把記號色寫成透明,跟產品真的寫 transparent 分不出來",
         "試過、退回(f92c250ad):正要漸變到全透明就先當成沒改。帶出兩個看得到的壞處:滑過變透明時線還在;離開時漸變被切掉",
         "根因:還原時先拿掉標記再讀框色,拿掉的那一刻漸變才剛起步,讀到的是起點,跟記號色永遠不同",
-        "做完:lib/use-table-underlay.ts:不拿掉標記,把正在走的漸變當成走完了再讀;漸變回預設時等走完才還原",
-        "檢查:scripts/gates/browser/data-table-invariants.mjs I66 加四列:修前紅、修後綠,降速 6 倍也綠;進去與離開途中的顏色跟 0.1.0-beta.167 逐格相同"
+        "做完:外框改成真的顏色(記號 = 框色寫 --divider),拿掉「快轉漸變再倒回去」那一段;漸變中由表格根節點畫,走完再看(packages/design-system/src/components/DataTable/lib/use-table-underlay.ts、data-table.css)",
+        "檢查:data-table-invariants.mjs 的 I66 各列"
       ],
       "valueGate": "recordOnly",
       "verifiedAt": "2f991b841",
@@ -63327,20 +63456,24 @@
       "id": "BL-1206",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "recordOnly",
       "title": "流程畫布:一張畫面三則長備註時,多數寬度放不下,只剩編號",
       "rootCause": "note-cards-need-frame-height",
       "goalLink": {
         "none": "流程畫布的版面限制,八塊沒有這個組成"
       },
-      "orderReason": "排 0.1.0-beta.169:目前的流程只有兩則短句,碰不到;README 已寫一張不超過三則、太長就拆畫面",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "suggestion": "先看實際流程有沒有遇到。有的話,讓卡片往畫面下方多用一點空間,或放大一點才展開",
       "evidence": [
         "46 種畫面寬、左右各一條流程線:三則、每則 103 字(9 行)有 32 種放不下,字放大前 0 種;一則 132 字(11 行)有 6 種。一、二則且每則 103 字以內都放得下",
-        "放不下時滑過編號仍看得到全文,check-canvas.mjs 會指出是哪一則"
+        "放不下時滑過編號仍看得到全文,check-canvas.mjs 會指出是哪一則",
+        "根因:備註只排在畫面兩側,放不下就只剩編號",
+        "做完:packages/storybook-config/addons/ui-flow/scene.ts、notes.ts(兩側放不下時接著往下排)",
+        "檢查:packages/storybook-config/ui-flow-tools/scene.test.mjs"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1207",
@@ -63407,7 +63540,7 @@
         "試過在外側多畫 1px 同樣的底把剩下的也蓋住:那一層不再整塊不透明,字從彩色字邊變灰階字邊,已拿掉",
         "可捲範圍不變。整數與半像素寬度各倍率 60 種:0.8 / 1 / 1.5 / 2 倍原本不漏的逐像素不變;其他倍率面板或左緣那條線有時移 1 個裝置像素(不漏字、不蓋外框),協調者裁定可以",
         "右側分隔線的表頭段與表身段錯開或粗細不同(60 種寬度,0.1.0-beta.167 / 修前 / 修後):0.67 倍 0/3/0、1 倍 0/30/0、1.1 倍 0/1/6、1.25 倍 0/15/0、1.5 倍 0/15/0、1.75 倍 0/8/0、0.9 與 2 倍都是 0",
-        "檢查:data-table-pinned-alignment.mjs 掃 1 倍與 1.25 倍,修前的建置紅、修後綠,對照組每次都跑"
+        "檢查:data-table-pinned-alignment.mjs(67% 到 150% 七種倍率,先用拿掉墊條的對照找出會漏的寬度)"
       ]
     },
     {
@@ -64107,8 +64240,8 @@
         "誰、哪一頁會碰到:把表格放在可以拖高的面板裡,或把瀏覽器視窗慢慢拉高的人;表格下方會空出一塊,停手才補上。設計系統的公開範例沒有可以拖高又放表格的面板",
         "量法:外框 60 格畫面內從 200 拉到 400px,拖曳中 57 格沒有一格對齊、最大差 197px,停手後 400/400;從 400 縮到 200 每一格都對齊。12 列與 60 列相同,0.1.0-beta.167 與候選版逐格相同(2026-12-25)",
         "根因:每次量到新的高就重新等 100 毫秒,外框每一格都在變就永遠等不到;量到之後又排到下一格才寫",
-        "做完:data-table.tsx 的高度計算:只有載入時等第一次停穩,之後在畫之前直接寫捲動盒的上限",
-        "檢查:scripts/gates/browser/data-table-invariants.mjs I37 加四列(變高、變矮、對照、載入):修前紅、修後綠,降速 6 倍也綠",
+        "做完:捲動盒的上限由 CSS 保底,量到的高只存一份,捲動盒一直不超出外框;寬高一起拖不再縮回去一下(packages/design-system/src/components/DataTable/data-table.tsx、data-table.css)",
+        "檢查:data-table-invariants.mjs 的 I37(含寬高一起拖、格線排、載入途中)",
         "重現:外框 60 格畫面從 200 拉到 400,四種表 60 格全部沒貼齊、最多差 200px,0.1.0-beta.167 相同;修後每一格都貼齊。Safari、Firefox 沒有量"
       ],
       "verifiedAt": "2f991b841",
@@ -64186,8 +64319,8 @@
         "2026-12-25 核對檢視器捏合修法時量到:按 + 之後 200 毫秒內拖曳或兩指觸控捏,修前修後都是 5 次裡 5 次停在 100%",
         "同一天在 0.1.0-beta.167 補試:拖曳 5 次裡 5 次、兩指捏 5 次裡 4 次停在 100%",
         "根因:按 + 後有一段「置中中」的記號,這段時間不回報倍率;拖曳與兩指捏會先停掉動畫,圖停在半路,記號卻還在。只有滾輪那條路會一起放下",
-        "做完:image-renderer.tsx:放下記號收成一支,滾輪、拖曳開始、兩指捏開始共用,按下去那一刻就回報停住的倍率",
-        "檢查:scripts/gates/browser/overlay-shortcut-scope-invariant.mjs:修前紅、修後綠;拿掉其中一條接法只紅對應的列"
+        "做完:置中動畫由縮放套件通知走完或被打斷;使用者停的回報停住的倍率,版面變了的接著走完(packages/design-system/src/components/FileViewer/image-renderer.tsx)",
+        "檢查:viewer-shorter-while-fitting、viewer-info-while-switching、viewer-plus-while-held、viewer-three-fingers-while-centering、viewer-fit-before-moving、viewer-small-keeps-center"
       ],
       "verifiedAt": "2f991b841",
       "doneRef": "0.1.0-beta.168"
@@ -64715,12 +64848,16 @@
       "rootCause": "row-geometry-check-ignores-fixed-height",
       "valueGate": "recordOnly",
       "suggestion": "packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh 的一行高改成字級與固定高取大的",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:修前就這樣,只是少提醒,不影響已經對的畫面",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 複查 BL-1050 時找到"
+        "2026-12-26 複查 BL-1050 時找到",
+        "根因:同一列有字級又有固定高時只看字級",
+        "做完:packages/design-system/ds-canonical/hooks/lib/_micro_geometry.sh(同時寫字級與固定高時照高的那個算;不會撐高的寫法不擋)",
+        "檢查:hooks/tests/test_check_layout_space_magic_numbers.sh"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1262",
@@ -64867,13 +65004,17 @@
       "rootCause": "approval-check-misses-indirect-writes",
       "valueGate": "recordOnly",
       "suggestion": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs 把這三種算成寫檔,變數先展開再判",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:0.1.0-beta.168 之前就這樣,不是這一版放寬的;補的時候要一起想會不會多擋對的指令",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
         "2026-12-26 複查 BL-870 的補洞時找到",
-        "2026-12-26 複查 BL-1260 時又試出三種放得過去的寫法(printf 帶大括號、[[ ]] 裡的算式、變數展開裡的算式),都要刻意寫才會出現。建議換方向:其他段出現 $、{、(、[、反引號就照舊擋,不再逐一列舉"
+        "2026-12-26 複查 BL-1260 時又試出三種放得過去的寫法(printf 帶大括號、[[ ]] 裡的算式、變數展開裡的算式),都要刻意寫才會出現。建議換方向:其他段出現 $、{、(、[、反引號就照舊擋,不再逐一列舉",
+        "根因:只認直接改檔的寫法,繞一層就認不出來",
+        "做完:packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs(還原暫存、套補丁、先放進變數再改的,外面包一層也要先核准)",
+        "檢查:hooks/tests/test_check_substantive_edit_approval_preflight.sh"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1269",
@@ -64934,12 +65075,16 @@
       "rootCause": "sibling-check-ignores-follow-up-rows",
       "valueGate": "recordOnly",
       "suggestion": "scripts/gates/static/validate-knowledge-prune-run.mjs:原說明那一段對不上時,也看後面寫了「補 <提交>」的那一段",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:只影響提交說明的檢查;還沒推的可以改原本的說明",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 三顆提交摘到新的底之後行號位移,後面補寫的一段正確,檢查照樣紅;程式只在原說明沒有那一段時才看補寫"
+        "2026-12-26 三顆提交摘到新的底之後行號位移,後面補寫的一段正確,檢查照樣紅;程式只在原說明沒有那一段時才看補寫",
+        "根因:只有原說明沒有「同類元件」那一段時才看後面補寫的",
+        "做完:scripts/gates/static/validate-knowledge-prune-run.mjs(後面的提交補寫的「同類元件」也看)",
+        "檢查:scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1272",
@@ -65257,12 +65402,16 @@
       "rootCause": "open-story-ignores-pending-chunks",
       "valueGate": "recordOnly",
       "suggestion": "共用的 openStory 等到沒有還在下載的程式片段再回傳;加一格片段晚到的對照",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:檢查工具的問題,不是產品;這支工具會出貨,發版前不動",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 查檔案檢視器的對照偶爾不同時找到"
+        "2026-12-26 查檔案檢視器的對照偶爾不同時找到",
+        "根因:延遲載入的內容下載時畫面不動、也沒有圖,渲染完成、圖片、連續靜止三件全部成立,量到的卻是空的",
+        "做完:scripts/lib/launch-browser.mjs 的 openStory(每個分頁記一份還在路上的程式片段,連同 React 還沒放上去的內容一起等),流程取景 shots.mjs 同一個錯一起修",
+        "檢查:scripts/tests/test-open-story.mjs「程式片段就緒」9 題、ui-flow-tools/shots.test.mjs"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1284",
@@ -65606,15 +65755,19 @@
       "rootCause": "npm-provenance-check-differs-by-version",
       "valueGate": "recordOnly",
       "suggestion": "三個方向:產品路徑補一條「宣告有證明就要有發布證明」;範圍內最新依賴那兩格改用鎖定的 npm(會把紅變綠,不能只當成修 CI);證明不是 JSON 那一件一起想。產品路徑不可以加「改要另一份證明」的重跑",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:簽章照樣驗,少的是另一份發布證明;要先看有沒有合法的例外才能決定要不要擋",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
         "2026-12-26 用真的 npm 對本機假節點量:少了帶金鑰編號的那一筆,npm 11.9.0 會紅,11.21.3 會放過。前者是 Node 內附、CI 兩格在用,後者是產品安裝與升級在用",
         "原始碼:pacote 21.1.0 的 lib/registry.js 第 259 行、21.5.2 的第 331 行",
         "2026-12-26 CI 範圍內最新依賴那一格紅過一次:npm 的節點少回一筆 @radix-ui/react-arrow@1.1.22 的證明(EMISSINGSIGNATUREKEY)",
-        "defense-health/false-red/Verify browser(range-latest dependencies)"
+        "defense-health/false-red/Verify browser(range-latest dependencies)",
+        "根因:鎖定的 npm 只驗回來的那幾份,少一份或一份都沒回都算過而且不說;npm 的 CDN 會把剛發布那幾秒的回應存一年",
+        "做完:scripts/gates 與安裝工具:安裝、provider CLI、升級重建、PR CI 替候選版裝依賴四條路同一支(一份證明都沒回就擋;只少發布證明時列出是哪些、不擋;@qijenchen/* 少了建置來源會擋)",
+        "檢查:test-npm-registry-mirror、test-install-candidate-dependencies 的弄壞對照"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1295",
@@ -65824,12 +65977,12 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "換深淺主題時,大表格比 0.1.0-beta.167 多花約 0.5–1.6 毫秒(主執行緒)",
+      "title": "換深淺主題時,1,000 列的大表格比 0.1.0-beta.167 多約 2 毫秒(放慢 4 倍時約 11 到 17 毫秒)",
       "rootCause": "theme-switch-repaints-scroll-layers",
       "valueGate": "recordOnly",
       "suggestion": "維持現狀。要再省,只剩量底色那一支約 0.4–0.8 毫秒,小於各趟的起伏。重開條件:有人在自己的電腦上感覺得到換主題變慢",
       "status": "blocked",
-      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「無法收的基於上述有合理理由即可列為暫緩的待辦」(出處:轉述自協調者對話 2026-12-26T12:36:36.185Z(promptId 330660df-cf5d-4930-a786-48ce1eaca5f4);同一則前半是「確保所有相關的 bug 修正都是追根究柢並確保是最佳實務的修正，上面應該已經說過一次了，單純提醒您而已」)。最新逐段量(1,000 列 × 16 欄):主執行緒多約 0.5 毫秒(一般頁面底色)到 1.6 毫秒(自訂深色底),合計約 53 毫秒;模擬放慢 4 倍時,從點下到新畫面約 135 → 154 毫秒。每一輪都多出來的,是表格重讀外層底色、把半透明的底算成實色的那一段;拿掉它,放在灰底或自訂底色上的表格顏色又會不對(BL-1286 修的就是這個)。試過延到畫之前才算,總時間沒有差。只在一台機器的 Chromium 量過,沒有量真正的慢機器。重開條件:有人在自己的電腦上感覺得到換主題變慢",
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「無法收的基於上述有合理理由即可列為暫緩的待辦」(出處:轉述自協調者對話 2026-12-26T12:36:36.185Z(promptId 330660df-cf5d-4930-a786-48ce1eaca5f4);同一則前半是「確保所有相關的 bug 修正都是追根究柢並確保是最佳實務的修正，上面應該已經說過一次了，單純提醒您而已」)。1,000 列 × 16 欄,從點下到新畫面(各 15 輪):一般頁面 35.2 → 37.5 毫秒、表格放在自訂深色底上 40.6 → 42.7,平常都分不出來;模擬放慢 4 倍時自訂底色那種 149.5 → 166.0(15 輪有 14 輪較慢)。多出來的全在量外面底色那支程式(拿掉它就跟 0.1.0-beta.167 分不出來):表格放在自訂底色上時,固定欄與表頭要墊的實色只能當場算。試過:不算、只照樣式表宣告,深色 33 個狀態有 17 個變成錯的顏色;改寫成一條樣式規則,慢 9.8 毫秒;延到畫之前才算,總時間沒有差;疊好的顏色記起來最多省 0.9 毫秒,小於起伏,沒有做;變數改成不往下繼承,已收。只在一台機器的 Chromium 量過,沒有量真正的慢機器。重開條件:有人在自己的電腦上感覺得到換主題變慢",
       "evidence": [
         "2026-12-26 逐段量(1,000 列 × 16 欄,每趟換 20 次、各 4 趟):一般頁面底色多約 2.6 毫秒、自訂底色多約 4.3 毫秒。先前記的 7–12 毫秒量的是兩格畫面的間隔,高估了",
         "多的時間:畫約 1 毫秒(一半是捲動用的骨架底)、圖層 0.8、表格自己的程式一般 0.3、自訂底色與灰底約 1.5;樣式都只算一趟",
@@ -65837,7 +65990,7 @@
         "0.1.0-beta.168 合回點 bugs168h 草稿加上暫緩(userHold):依 source[0] user 原話「無法收的基於上述有合理理由即可列為暫緩的待辦」"
       ],
       "verifiedAt": "c31c1d5e1",
-      "blockedReason": "使用者 2026-12-26 說查過根因、照最佳實務仍收不了、有合理理由的列為暫緩(userHold)。這一件的理由:最新逐段量(1,000 列 × 16 欄):主執行緒多約 0.5 毫秒(一般頁面底色)到 1.6 毫秒(自訂深色底),合計約 53 毫秒;模擬放慢 4 倍時,從點下到新畫面約 135 → 154 毫秒。每一輪都多出來的,是表格重讀外層底色、把半透明的底算成實色的那一段;拿掉它,放在灰底或自訂底色上的表格顏色又會不對(BL-1286 修的就是這個)。試過延到畫之前才算,總時間沒有差。只在一台機器的 Chromium 量過,沒有量真正的慢機器。重開條件:有人在自己的電腦上感覺得到換主題變慢",
+      "blockedReason": "使用者 2026-12-26 說查過根因、照最佳實務仍收不了、有合理理由的列為暫緩(userHold)。這一件的理由:1,000 列 × 16 欄,從點下到新畫面(各 15 輪):一般頁面 35.2 → 37.5 毫秒、表格放在自訂深色底上 40.6 → 42.7,平常都分不出來;模擬放慢 4 倍時自訂底色那種 149.5 → 166.0(15 輪有 14 輪較慢)。多出來的全在量外面底色那支程式(拿掉它就跟 0.1.0-beta.167 分不出來):表格放在自訂底色上時,固定欄與表頭要墊的實色只能當場算。試過:不算、只照樣式表宣告,深色 33 個狀態有 17 個變成錯的顏色;改寫成一條樣式規則,慢 9.8 毫秒;延到畫之前才算,總時間沒有差;疊好的顏色記起來最多省 0.9 毫秒,小於起伏,沒有做;變數改成不往下繼承,已收。只在一台機器的 Chromium 量過,沒有量真正的慢機器。重開條件:有人在自己的電腦上感覺得到換主題變慢",
       "quoteCoverage": [
         {
           "source": 0,
@@ -67106,7 +67259,8 @@
         "2026-12-26 找同一種寫法時找到",
         "根因:焦點停在欄位或按鈕上,提示卻掛在裡面那段字上,焦點不會經過它",
         "做完:packages/design-system/src/Select、DatePicker、NumberInput、PeoplePicker、TimePicker 的欄位與 DataTable 可排序表頭,接上跟 BL-1336 同一個做法",
-        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs"
+        "檢查:scripts/gates/browser/escape-and-focus-contract-invariant.mjs",
+        "滑過的位置對齊整個欄位【AI 推導】:編輯中的下拉與日期欄位在這一版開始前就這樣對齊(patterns/element-anatomy/truncated-text.spec.md「觸發欄位裡的純文字值」、components/Select/select.tsx 與 components/DatePicker/date-picker.tsx 的 TooltipTrigger 包整個欄位)"
       ],
       "verifiedAt": "c31c1d5e1",
       "doneRef": "0.1.0-beta.168"
@@ -67259,15 +67413,20 @@
       "rootCause": "slider-chart-first-frame-after-hidden",
       "valueGate": "recordOnly",
       "suggestion": "先確認套件有沒有公開的重算入口;沒有就回報套件",
-      "status": "blocked",
-      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「無法收的基於上述有合理理由即可列為暫緩的待辦」(出處:轉述自協調者對話 2026-12-26T12:36:36.185Z(promptId 330660df-cf5d-4930-a786-48ce1eaca5f4);同一則前半是「確保所有相關的 bug 修正都是追根究柢並確保是最佳實務的修正，上面應該已經說過一次了，單純提醒您而已」)。根因在套件:Recharts 的 ResponsiveContainer 與圖例在寬 0 時照 0 算,@radix-ui/react-use-size 固定晚一格才更新。圖表試過一種做法,只救回 7 則裡 2 則,而且進場動畫不再重播;滑桿沒有試作,因為要換掉套件的把手定位,會動到每一次平常的拖曳。約 1/60 秒後就對,0.1.0-beta.167 也一樣。重開條件:Recharts 的圖例能不理寬 0、Radix 改成同一格更新,或使用者決定切回來不重播圖表動畫",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
         "2026-12-26 逐則量:滑桿 6 則、圖表 7 則,切回來的第一格不對,下一格就回正;0.1.0-beta.167 也一樣",
         "滑桿:@radix-ui/react-use-size 的尺寸固定晚一格才更新,沒有開關",
-        "圖表:Recharts 的 ResponsiveContainer 寬是 0 時不畫"
+        "圖表:Recharts 的 ResponsiveContainer 寬是 0 時不畫",
+        "根因:套件自己量大小,藏著時照樣記下 0,切回來又晚一格才改",
+        "做完:packages/design-system/src/lib/shown-keys.ts(再出現的那一次、在畫之前讓套件重新掛上,走它自己當場量的路)、components/Slider/slider.tsx、components/Chart/chart.tsx",
+        "檢查:scripts/gates/browser/pagination-narrow-ladder-invariant.mjs P18",
+        "先前列為暫緩,2026-12-26 找到做法後收回:讓套件在畫之前重新掛上;圖表的進場動畫照舊從頭播一次",
+        "代價:有圖例的圖一開始就藏著、第一次打開時每張約多 9 毫秒,只發生一次"
       ],
       "verifiedAt": "c31c1d5e1",
-      "blockedReason": "使用者 2026-12-26 說查過根因、照最佳實務仍收不了、有合理理由的列為暫緩(原話掛在 BL-1304)。這一件的理由:根因在套件:Recharts 的 ResponsiveContainer 與圖例在寬 0 時照 0 算,@radix-ui/react-use-size 固定晚一格才更新。圖表試過一種做法,只救回 7 則裡 2 則,而且進場動畫不再重播;滑桿沒有試作,因為要換掉套件的把手定位,會動到每一次平常的拖曳。約 1/60 秒後就對,0.1.0-beta.167 也一樣。重開條件:Recharts 的圖例能不理寬 0、Radix 改成同一格更新,或使用者決定切回來不重播圖表動畫"
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1361",
@@ -67286,8 +67445,8 @@
       "evidence": [
         "2026-12-26 複查 BL-1339 時找到",
         "根因:判斷左右放不放得下時要先拿掉高度上限,捲動位置歸零;放回去會打斷還沒走完的平滑捲動",
-        "做完:packages/design-system/src/lib/overlay-placement.ts(捲過以後,寬與內容都沒變就用上次量的高,不拿掉高度上限、不碰捲動)",
-        "檢查:scripts/gates/browser/overlay-placement-invariant.mjs 的 S-smooth-continues"
+        "做完:量高時上限只放寬到捲動位置還留得住,不必放回、也不必等捲動停下(packages/design-system/src/lib/overlay-placement.ts)",
+        "檢查:overlay-placement-invariant.mjs 的 S-smooth-continues、S-height-keeps-scroll、S-one-jump、S-exact-fit;也擋掉「裡面自己吃可用高時一直重判」"
       ],
       "verifiedAt": "c31c1d5e1",
       "doneRef": "0.1.0-beta.168"
@@ -67455,12 +67614,16 @@
       "rootCause": "table-program-scroll-then-hide-same-frame",
       "valueGate": "recordOnly",
       "suggestion": "packages/design-system/src/components/DataTable/data-table.tsx 的 observeRowOffset(藏著時才送到的捲動不收)",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
-        "2026-12-26 找同一種寫法時找到"
+        "2026-12-26 找同一種寫法時找到",
+        "根因:快捲時分批補列要等位置停一下才補滿;藏起來時位置讀到 0、切回來又跳回原位,看起來一直在動,切回來先空著",
+        "做完:packages/design-system/src/components/DataTable/data-table.tsx 的 whenLaidOut 再出現那一段(藏過就是停了,還在分批補列就當場補滿)",
+        "檢查:scripts/gates/browser/data-table-click-outside-invariant.mjs 的 P-first-frame-at-once、P-first-frame-mid-fling"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1370",
@@ -67473,16 +67636,21 @@
       "title": "外層替每個子元素寫下外距、產品又在分頁表上寫時,沒資料或載入中下方多空 8px",
       "rootCause": "paginated-table-empty-margin-not-collapsed",
       "valueGate": "recordOnly",
-      "status": "blocked",
-      "blockedReason": "使用者 2026-12-26 說查過根因、照最佳實務仍收不了、有合理理由的列為暫緩(原話掛在 BL-1304)。這一件的理由:這是這一版修「打到一半的字不見」(BL-1347)帶出來的,比 0.1.0-beta.167 差。原本多空 16 到 24px 的幾種已修,只剩一種:外層替每個子元素寫下外距、產品又在分頁表上寫,沒資料或載入中下方是 24px(原本 16px)。根因:兩段外距現在在兩個元素上,合併後取大的;要消掉只能讓表格外面那一層不存在,資料一到整張表又會重掛。產品庫 57 個表格沒有一個這樣寫,把外距寫在外層就沒有差(列為暫緩是 AI 的判斷)。重開條件:有產品這樣寫",
-      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「無法收的基於上述有合理理由即可列為暫緩的待辦」(出處:轉述自協調者對話 2026-12-26T12:36:36.185Z(promptId 330660df-cf5d-4930-a786-48ce1eaca5f4);同一則前半是「確保所有相關的 bug 修正都是追根究柢並確保是最佳實務的修正，上面應該已經說過一次了，單純提醒您而已」)。這是這一版修「打到一半的字不見」(BL-1347)帶出來的,比 0.1.0-beta.167 差。原本多空 16 到 24px 的幾種已修,只剩一種:外層替每個子元素寫下外距、產品又在分頁表上寫,沒資料或載入中下方是 24px(原本 16px)。根因:兩段外距現在在兩個元素上,合併後取大的;要消掉只能讓表格外面那一層不存在,資料一到整張表又會重掛。產品庫 57 個表格沒有一個這樣寫,把外距寫在外層就沒有差(列為暫緩是 AI 的判斷)。重開條件:有產品這樣寫",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "suggestion": "等有產品這樣寫再處理;現在把上下外距寫在外層就沒有差(規格已寫)",
       "evidence": [
         "2026-12-26 量 216 種外層排法:多空 16 到 24px 的那幾種已修;剩 2 種(沒資料、載入中各一)在 0.1.0-beta.167 是 16px,現在是 24px;有資料時不變",
         "兩種新的「撐滿」寫法都不認得的舊瀏覽器,表格自己寫外距時還會再差一些;Firefox、Safari 沒有實測",
-        "產品庫 57 個表格裡,用分頁的 0 個、自己寫外距的 0 個"
+        "產品庫 57 個表格裡,用分頁的 0 個、自己寫外距的 0 個",
+        "根因:原本兩段外距寫在同一個元素上,外層的蓋過產品的;現在在兩個元素上,合併後取大的那個",
+        "做完:packages/design-system/src/components/DataTable/data-table.tsx、data-table.css(沒有分頁列時外面那一層沒有盒子,外層排的就是表格自己)",
+        "檢查:scripts/gates/browser/data-table-click-outside-invariant.mjs 的 W-paged-outside、W-paged-first-frame、W-paged-own-margin、W-paged-own-height",
+        "先前列為暫緩,2026-12-26 換做法後收回:2,406 種位置大小對沒有那一層的結構 0 種不同",
+        "還剩的不同:換狀態時 0.1.0-beta.167 會整張表重掛,捲寬差 1px 的那幾種是它沒有更新"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1371",
@@ -67539,13 +67707,17 @@
       "rootCause": "scroll-area-hidden-measured-as-zero-focusable",
       "valueGate": "recordOnly",
       "suggestion": "components/ScrollArea/scroll-area.tsx 的 measure 開頭加「還沒排版就不量」(isLaidOut);不要用 whenLaidOut 包,它一建立就同步讀版面,會讓浮層開啟多算一次整頁樣式。還沒試過",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "evidence": [
         "2026-12-26 找同一種寫法時找到",
-        "2026-12-26 更正:切回來的第一格 tabindex 還沒有,但在 Chromium 用程式照樣聚焦得到;先前寫「不能用 Tab 停」說得太滿"
+        "2026-12-26 更正:切回來的第一格 tabindex 還沒有,但在 Chromium 用程式照樣聚焦得到;先前寫「不能用 Tab 停」說得太滿",
+        "根因:藏著時量到 0 照收:捲動區被當成放得下就拿掉 tabindex,頭像的狀態點變成基準大小",
+        "做完:packages/design-system/src/components/ScrollArea/scroll-area.tsx 的 useViewportOverflows(沒有版面時不量,留著藏之前的)、components/Avatar/avatar.tsx(同一種錯,狀態點與徽章挖空)",
+        "檢查:scripts/gates/browser/scroll-area-tab-stop-invariant.mjs (I)、avatar-presence-dot-position-invariant.mjs C"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1374",
@@ -67702,7 +67874,7 @@
       "valueGate": "recordOnly",
       "suggestion": "填滿寬與固定寬的欄位也給最窄寬",
       "status": "open",
-      "orderReason": "排 0.1.0-beta.169:還在修:0.1.0-beta.167 就有(274、297 格),這一版是 257、275 格",
+      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
       "evidence": [
         "2026-12-26 量整排 96 到 320px、各 1,134 格:257、275 格箭頭超出外框,最多 74、71px"
       ],
@@ -67719,7 +67891,7 @@
       "title": "派出去的子代理可以不載入整套專案規則,每次少付一份固定花費;要先做前後對照",
       "rootCause": "subagents-load-all-rules-every-time",
       "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 使用者看不到,只影響我們自己的花費;② CI 不紅,也沒有弄壞既有的東西;③ 使用者沒有針對這件說過話,是 2026-12-26 治理健康掃描找到、AI 自己提的",
+      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
       "suggestion": "先挑不需要規則的工作(例如重跑檢查、收檔)做前後對照,確定不漏再開;動規則前先過 knowledge-prune",
       "status": "open",
       "evidence": [
@@ -67738,7 +67910,7 @@
       "title": "用官方的規則寫法稽核重跑一次,找過時的寫法",
       "rootCause": "rule-writing-audit-not-rerun",
       "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 使用者看不到,只影響我們自己的規則寫法;② CI 不紅,也沒有弄壞既有的東西;③ 使用者沒有針對這件說過話,是 2026-12-26 治理健康掃描找到、AI 自己提的",
+      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
       "suggestion": "當 BL-1043 的第一步:用官方的稽核重跑,逐條寫處理或不處理的理由;要刪的先過 knowledge-prune,源自使用者原話的規則要退場先問",
       "status": "open",
       "evidence": [
@@ -67759,7 +67931,7 @@
       "valueGate": "recordOnly",
       "suggestion": "讓最窄寬也算進圖示",
       "status": "open",
-      "orderReason": "排 0.1.0-beta.169:還在修:0.1.0-beta.167 就有",
+      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
       "evidence": [
         "2026-12-26 做 BL-1372 時量到"
       ],
@@ -67778,7 +67950,7 @@
       "valueGate": "recordOnly",
       "suggestion": "再出現的那一格就讓滑塊畫出來",
       "status": "open",
-      "orderReason": "排 0.1.0-beta.169:還在修:0.1.0-beta.167 就有;設計系統自己與產品都沒有用這三種類型",
+      "orderReason": "排 0.1.0-beta.168(這版修復中:使用者 2026-12-26 說確認是 bug 的這一版處理好)",
       "evidence": [
         "2026-12-26 做 BL-1373 時量到:切回來後前 2 到 4 格沒有滑塊"
       ],
@@ -67805,6 +67977,248 @@
         "檢查:scripts/tests/test-open-story.mjs(拿掉新訊息就紅)",
         "2026-12-26 找同一種寫法時一起收"
       ]
+    },
+    {
+      "id": "BL-1387",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "檔案檢視的圖片,藏起來再切回來第一格的位置與大小不對",
+      "rootCause": "file-viewer-image-wrong-first-frame",
+      "valueGate": "recordOnly",
+      "suggestion": "照同一批的做法:會變的那一個也要看",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案",
+      "evidence": [
+        "2026-12-26 找同一種寫法時找到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1388",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "試算表的選單格按 Tab,落點有時不一樣",
+      "rootCause": "spreadsheet-select-cell-tab-lands-differently",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/lib/focus-after-trigger.ts 的 focusFromTrigger(收起之前先記下上一站、下一站)",
+      "evidence": [
+        "根因:收起清單時觸發欄位跟著卸掉,之後才拿它去比先後,落點不一定",
+        "做完:packages/design-system/src/lib/focus-after-trigger.ts 的 focusFromTrigger(收起之前先記下上一站、下一站)",
+        "檢查:scripts/gates/browser/data-table-click-outside-invariant.mjs 的 K-pick-tab、K-pick-tab-sheet",
+        "2026-12-26 找同一種寫法時一起收"
+      ]
+    },
+    {
+      "id": "BL-1389",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "上層收起時,打開它的東西已經被拿掉,焦點停在把手上",
+      "rootCause": "overlay-closed-after-opener-removed-focus-on-grip",
+      "valueGate": "recordOnly",
+      "suggestion": "照同一批的做法:會變的那一個也要看",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案",
+      "evidence": [
+        "2026-12-26 找同一種寫法時找到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1390",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "面板並排變浮層時,焦點補法要逐格重試",
+      "rootCause": "panel-to-overlay-focus-retry-per-frame",
+      "valueGate": "recordOnly",
+      "suggestion": "components/AppShell/app-shell.tsx",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案",
+      "evidence": [
+        "2026-12-26 找同一種寫法時找到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1391",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "面板切回來時,inert 晚兩格才拿掉",
+      "rootCause": "panel-inert-removed-two-frames-late",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/AgentPanel/agent-panel.tsx、lib/overlay-coexistence.ts 的 suppressOutside(面板掛上的那一刻就停用背後)",
+      "evidence": [
+        "根因:停用背後固定等下一格才做,是為了等晚一拍才掛上的內容;面板與遮罩不必等",
+        "做完:packages/design-system/src/components/AgentPanel/agent-panel.tsx、lib/overlay-coexistence.ts 的 suppressOutside(面板掛上的那一刻就停用背後)",
+        "檢查:scripts/gates/browser/agent-panel-reopen-state 的「切回來第一格背後就不能操作」",
+        "2026-12-26 找同一種寫法時一起收"
+      ]
+    },
+    {
+      "id": "BL-1392",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "網址欄位原本有值,點進去沒打字就離開,也會存一次",
+      "rootCause": "link-input-commits-without-edit",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "packages/design-system/src/components/LinkInput/link-input.tsx 的 settleDraft(沒打字、改了又改回來、只多空白都不送;沒存成功的重打同一個照送)",
+      "evidence": [
+        "根因:規格寫沒改就不提交(link-input.spec.md),離開時沒有比有沒有改過",
+        "做完:packages/design-system/src/components/LinkInput/link-input.tsx 的 settleDraft(沒打字、改了又改回來、只多空白都不送;沒存成功的重打同一個照送)",
+        "檢查:scripts/gates/browser/link-input-clear-invariant.mjs 的 C12",
+        "2026-12-26 找同一種寫法時一起收"
+      ]
+    },
+    {
+      "id": "BL-1393",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "none": "我們自己的規則與產頁工具的保養;八塊量的是治理與檢查本身的大小、速度與接手,沒有這個組成"
+      },
+      "title": "比較起點在一版中途時,給使用者看的成品頁把起點就登記好的項目全部再列一次",
+      "rootCause": "review-page-relists-entries-before-base",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 使用者看不到,只影響產生成品頁的工具;② CI 不紅,也沒有弄壞既有的東西;③ 這一版要看的圖直接在對話給他,發版不要求出這一頁",
+      "suggestion": "登記在起點那份帳本就逐字存在、而且起點之後沒有提交掛這個編號又動到元件程式,才不列。登記沒變但掛這個編號的提交又動了 → 照列;登記沒寫編號 → 照列。給看的候選檔一個都不能少。要有的對照:舊登記沒有後續提交 → 不列;有後續提交動到元件程式 → 列;沒寫編號 → 列;起點就是發布標籤 → 結果跟現在一樣;只有標準圖而沒寫依據 → 要紅",
+      "status": "open",
+      "evidence": [
+        "2026-12-26 實算:486 項裡 286 項的登記在起點就一字不差,只因同一支檔又被別件改到才出現;把起點已有的條目拿掉試算,項目 486 → 166,候選檔 365 個不變",
+        "只看登記有沒有變會漏:舊項目後來又補修、登記沒跟著改時,補修的畫面沒人點名",
+        "286 項裡 136 項登記時沒寫編號,照編號查不了後續提交",
+        "另一個擋住的地方:依據句要寫到元件資料夾名、共用規格不收(scripts/gates/static/user-review-page.mjs specRestoredRelation)",
+        "另一個洞:cardJudge 的 unseen 只驗程式檔,只有標準圖的項目沒寫依據也會過"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1394",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "none": "我們自己的規則與產頁工具的保養;八塊量的是治理與檢查本身的大小、速度與接手,沒有這個組成"
+      },
+      "title": "發版後的讀回會把少了發布證明的舊回應存進 npm 的節點",
+      "rootCause": "release-readback-seeds-stale-attestation",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 最壞是連到同一個節點的人多看到一行提示,不擋安裝;② CI 不紅;③ 使用者沒有要求。改發布腳本要真的發一次才驗得到",
+      "suggestion": "讀回改用另一種寫法的網址問證明(scripts/tools/release-npm-lib.mjs),不佔用產品會讀的那一份快取",
+      "status": "open",
+      "evidence": [
+        "2026-12-26 量到:0.1.0-beta.167 的兩種編碼網址同一時間存(17:20:18Z)、用斜線的那一種沒有跟著存,內容相同"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1395",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "浮層蓋錨點那支檢查有一條卡死時,看不出是哪一條",
+      "rootCause": "overlay-placement-gate-silent-hang",
+      "valueGate": "recordOnly",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
+      "suggestion": "scripts/lib 的分瀏覽器共用程式(一條超過 60 秒就停下、說出停在哪個函式)",
+      "evidence": [
+        "根因:頁面卡在停不下來的迴圈時,等的那一步永遠不回來,整支被砍、輸出跟著不見",
+        "做完:scripts/lib 的分瀏覽器共用程式(一條超過 60 秒就停下、說出停在哪個函式)",
+        "檢查:scripts/tests 的 test-browser-lanes",
+        "2026-12-26 找同一種寫法時一起收"
+      ]
+    },
+    {
+      "id": "BL-1396",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "三層選單的第三層剛打開就按 Esc,一次關掉兩層",
+      "rootCause": "submenu-esc-closes-two-levels",
+      "valueGate": "recordOnly",
+      "suggestion": "照同一批的做法:會變的那一個也要看",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案",
+      "evidence": [
+        "2026-12-26 找同一種寫法時找到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1397",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "在很窄的欄位裡打字,游標捲出看得到的範圍",
+      "rootCause": "field-caret-scrolled-out-while-typing",
+      "valueGate": "recordOnly",
+      "suggestion": "照同一批的做法:會變的那一個也要看",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案",
+      "evidence": [
+        "2026-12-26 找同一種寫法時找到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1398",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "長條圖用 Cell 逐條換色時,長條裡的標籤字色沒有跟著換",
+      "rootCause": "chart-label-ink-ignores-cell-fill",
+      "valueGate": "recordOnly",
+      "suggestion": "照同一批的做法:會變的那一個也要看",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169:還在修(使用者 2026-12-26 說確認是 bug 的這一版處理好),修好、複查過就結案",
+      "evidence": [
+        "2026-12-26 找同一種寫法時找到"
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [
