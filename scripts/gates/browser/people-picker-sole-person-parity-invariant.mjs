@@ -6,7 +6,8 @@
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**頭像堆疊放得下幾顆**:量的是頭像那一格分到的寬 —— 父層的內距、同排的標籤都已扣掉,`+N` 一定完整留在欄位裡;依內容寬(`width="hug"`)時改算容器分得給它的寬(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#Count badge 實作 「**右邊那一項(頭像或 `+N`)同時挖同一個圓,底與字一起挖**,× 四周的縫一樣寬」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#頭像堆疊(疊在一起時) 「× 顯示時,右邊那一項(頭像或 `+N`)的底與字一起讓出 × 與 2px 的縫」
- * @implements packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#底色與 circle 形狀在頭像堆疊裡 「挖空只掛在這一層,底與字一起挖」
+ * @implements packages/design-system/src/components/OverflowIndicator/overflow-indicator.spec.md#底色與 circle 形狀在頭像堆疊裡 「**底讓左邊那顆頭像的縫與它的移除 ×,字只讓移除 ×**」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#頭像堆疊(疊在一起時) 「**只讓 ×、不讓左邊那顆的縫**」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#D. 多人 length≥2 trigger SSOT(avatar stack 視覺) 「那顆的移除 × 現身,跟自己與右邊那一項之間都留縫」
  * @gate-contract
  *   保證: PeoplePicker「多人只選 1 位」降階成單人樣子,**互動也跟單人一樣** —— 編輯態滑過頭像只出名片、沒有移除 ×
@@ -34,7 +35,7 @@
  *   原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置;`--source` 只跑這段):
  *         同名、id 不同的人點到誰產品就收到誰、只有那一列打勾;已選的人不在名單時,欄位是頭像加名字、移除播報是名字(名單裡有同名的別人也一樣,不是編號);
  *         從搜尋結果選過的人,之後清單清空、換成別人、換成同名的另一位再清空,欄位都是他本人的名字與照片(單選、頭像堆疊、標籤);同一位的名字在值與名單(在用、清掉或換掉)不同時,欄位、表單與移除播報照值,沒帶的照片用名單的,選單那一列照名單並打勾;頭像堆疊的「+N」不超出欄位(容器有內距 / 同排有標籤 / 固定寬 / 依內容寬)
- *         (people-picker.spec.md「邊界案例」);移除 × 出現時,× 跟右邊那顆頭像或「+N」之間也露出底(avatar.spec.md「編輯態人員標籤的移除 ×」)。
+ *         (people-picker.spec.md「邊界案例」);移除 × 出現時,× 跟右邊那顆頭像或「+N」之間也露出底(avatar.spec.md「編輯態人員標籤的移除 ×」);平常「+N」的字一個像素都不少(同檔「頭像堆疊」表「哪一層讓」)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
@@ -489,6 +490,35 @@ const gapRow = (id, show, what, nth, reveal, label = false) => ({ id, group: 'ga
   if (label && !seen.some((s) => s.text)) throw new InstrumentError(`${id}:三種尺寸都沒有字落在縫裡,看不出字有沒有一起挖`)
   return [seen.every((s) => s.ok), seen.map((s) => s.say).join(';')]
 } })
+/**
+ * 平常(沒滑過)「+N」的字一個像素都不少:左邊那顆頭像的縫只挖底、不挖字(avatar.spec.md「頭像堆疊」表)。
+ * 同一個字量兩次 —— 照現況、把字與它外面幾層的遮罩都拿掉,兩張要一樣;數字換「+1」到「+9」與「9+」、三種尺寸、三種倍率,最寬的「9+」左緣剛好碰到縫。
+ * 把底的遮罩也拿掉會連縫一起填滿,所以底那一層不動;字跟底合成一層時,拿掉遮罩縫就被填滿 = 一樣判紅。
+ */
+const LABELS = [...Array.from({ length: 9 }, (_, i) => `+${i + 1}`), '9+']
+const labelRestRow = { id: 'label-whole', group: 'gap', show: 'gap-nine', what: '平常「+1」到「+9」「9+」的字沒被左邊頭像的縫切到(三種尺寸、1 / 1.25 / 2 倍)', run: async ({ page, d }) => {
+  const cdp = await page.context().newCDPSession(page), bad = []; let measured = 0
+  try {
+    for (const scale of [1, 1.25, 2]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 0, height: 0, deviceScaleFactor: scale, mobile: false }); await page.mouse.move(1, 1); await d.settle()
+      for (const label of LABELS) {
+        const found = await page.evaluate((label) => {
+          const counts = [...document.querySelectorAll('[data-overflow-indicator] [data-overflow-count]')].filter((e) => e.getClientRects().length > 0)
+          counts.forEach((e) => { e.textContent = label }); return counts.length
+        }, label)
+        if (found !== 3) throw new InstrumentError(`label-whole:要三種尺寸各一顆「+N」,找到 ${found} 顆`)
+        const masks = (off) => page.evaluate((off) => document.querySelectorAll('[data-overflow-indicator] [data-overflow-count]').forEach((e) => {
+          for (let n = e; !n.hasAttribute('data-overflow-indicator'); n = n.parentElement) n.style.maskImage = off ? 'none' : ''
+        }), off)
+        await d.settle(); const now = PNG.sync.read(await page.screenshot({ scale: 'device' })); await masks(true); await d.settle()
+        const whole = PNG.sync.read(await page.screenshot({ scale: 'device' })); await masks(false); measured++
+        let lost = 0; for (let i = 0; i < now.data.length; i += 4) if ([0, 1, 2].some((k) => Math.abs(now.data[i + k] - whole.data[i + k]) > 1)) lost++
+        if (lost) bad.push(`${scale} 倍「${label}」少 ${lost} 點`)
+      }
+    }
+  } finally { await cdp.send('Emulation.clearDeviceMetricsOverride'); await cdp.detach() }
+  return [bad.length === 0, bad.length ? bad.slice(0, 6).join(';') : `${measured} 格(三種尺寸各一顆)都沒少`]
+} }
 const hoverOwn = (page, at) => page.mouse.move(at.own.x - at.own.r / 2, at.own.y)
 const focusRemove = async (page, at, size) => {
   await page.keyboard.press('Shift') // 上一個輸入是鍵盤:程式聚焦才算看得見的焦點
@@ -501,6 +531,7 @@ const SOURCE_ROWS = [
   gapRow('gap-more', 'gap-more', '滑過最後一顆看得見的(中間隔著收起來的人):× 跟「+N」之間也有縫', -2, hoverOwn),
   gapRow('gap-label', 'gap-more', '同上:「+N」的字伸進縫裡的那一截也一起挖', -2, hoverOwn, true),
   gapRow('gap-nine', 'gap-nine', '同上,收起 10 位以上寫「9+」', -2, hoverOwn),
+  labelRestRow,
   sameNameRow('same-single', '單選:點第二位同名的人 → 產品收到第二位、只有那一列打勾'),
   sameNameRow('same-stack', '多選(頭像堆疊):同上'),
   sameNameRow('same-pill', '多選(標籤):同上'),
@@ -553,8 +584,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /isStackItem && AVATAR_STACK_PREV_DISMISS_CLASS,/, '') },
   { id: 'more-not-cut', group: 'gap', what: '「+N」不讓', file: 'components/OverflowIndicator/overflow-indicator.tsx', red: ['gap-more', 'gap-label', 'gap-nine'],
     apply: (s) => replaceOnce(s, /AVATAR_STACK_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS\)/, 'AVATAR_STACK_CUTOUT_CLASS)') },
-  { id: 'more-label-not-cut', group: 'gap', what: '「+N」的字畫在面的外面、沒一起挖(字伸進縫裡)', file: 'components/OverflowIndicator/overflow-indicator.tsx', red: ['gap-label'],
-    apply: (s) => replaceOnce(s, /\{\.\.\.props\}\n      >\n        <CircleFace count=\{count\} size=\{size\} \/>/, "{...props}\n      >\n        <CircleFace count={count} size={size} /><span style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center' }}><CircleCount count={count} /></span>") },
+  { id: 'more-label-not-cut', group: 'gap', what: '「+N」的字沒跟著底一起讓開 ×(字伸進縫裡)', file: 'components/OverflowIndicator/overflow-indicator.tsx', red: ['gap-label'],
+    apply: (s) => replaceOnce(s, /AVATAR_STACK_LABEL_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS\)/, 'AVATAR_STACK_LABEL_CUTOUT_CLASS)') },
+  { id: 'label-cut-by-avatar', group: 'gap', what: '字也讓左邊那顆頭像的縫(平常「9+」就缺一欄)', file: 'components/OverflowIndicator/overflow-indicator.tsx', red: ['label-whole'],
+    apply: (s) => replaceOnce(s, /AVATAR_STACK_LABEL_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS\)\} style=\{AVATAR_STACK_LABEL_CUTOUT_STYLE\}/, 'AVATAR_STACK_CUTOUT_CLASS, AVATAR_STACK_PREV_DISMISS_CLASS)} style={avatarStackCutoutStyle(OVERFLOW_INDICATOR_CIRCLE_PX[size])}') },
   { id: 'hole-without-gap', group: 'gap', what: '只挖 × 自己的圓、沒留縫', file: 'components/Avatar/avatar.tsx', red: ['gap-avatars', 'gap-focus', 'gap-more', 'gap-label', 'gap-nine'],
     apply: (s) => replaceOnce(s, /AVATAR_DISMISS_OVERLAY_PX\.size \/ 2 \+ STACK_GAP_PX/, 'AVATAR_DISMISS_OVERLAY_PX.size / 2') },
   { id: 'key-is-name', group: 'same-name', what: '識別值一律用姓名', file: HELPERS, red: ['same-single', 'same-stack', 'same-pill'],

@@ -71,7 +71,7 @@ sm / md 跟 Tag 同階（20/24px），lg 對齊 md（尺寸需求一致，不需
 
 **circle 形狀 = 頭像堆疊的尾端**(畫法 SSOT = `../Avatar/avatar.spec.md`「頭像堆疊(疊在一起時)」):
 
-- 底色、圓角與字是**同一層「面」**(`overflow-indicator.tsx` `CircleFace`),挖空只掛在這一層,底與字一起挖;接焦點的觸發點不掛。規則與理由只住 `../Avatar/avatar.spec.md`「頭像堆疊」表「一項只有一層『面』」與「前一項的移除 ×」兩列。
+- 底色與字是兩個同大的層(`overflow-indicator.tsx` `CircleFace`),都不是接焦點的觸發點:**底讓左邊那顆頭像的縫與它的移除 ×,字只讓移除 ×**。規則與理由只住 `../Avatar/avatar.spec.md`「頭像堆疊」表「哪一層讓」與「前一項的移除 ×」兩列。
 - 挖不挖由結構決定:所在那一項前面有看得見的堆疊項目(`stacked` 頭像)才挖。Combobox 等消費者不必多傳 prop;單獨出現的 circle `+N` 不挖。
 - 堆疊契約是同尺寸:circle 的 `sm` / `md` / `lg`(20 / 24 / 24px)要配同直徑的頭像。
 
