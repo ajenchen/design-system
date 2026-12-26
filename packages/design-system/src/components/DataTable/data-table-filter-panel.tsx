@@ -17,6 +17,7 @@ import {
   canPickColumn,
   FilterRow,
   GroupBlock,
+  filterRowLayout,
   getDefaultOperator,
   weekStartsOnOf,
   type FilterColumn,
@@ -335,6 +336,8 @@ function DataTableFilterPanelInner<TData extends RowData>({
 
   // ── nested-mode mutators ──
   const nestedTree = value.mode === 'nested' ? value : null
+  // 整個面板一種寬:有任何一條是兩個日期(「介於」)就全部換排法(data-table-filter-group.tsx「三格的寬」)
+  const rowLayout = filterRowLayout(value.mode === 'flat' ? value.children : value.children.flatMap((g) => g.children), filterableColumns)
   const updateGroup = (groupId: string, patch: Partial<FilterGroup>) => {
     if (!nestedTree) return
     onChange({
@@ -448,6 +451,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
             onChangeValue={(v) => updateFlatCondition(cond.id, { value: v })}
             onRemove={(trigger) => { focusAfterPanelRowRemoval(bodyRef.current, trigger, addRef.current); removeFlatCondition(cond.id) }}
             minWidth={rowMinWidth}
+            layout={rowLayout}
             labels={labels}
           />
         ))}
@@ -467,6 +471,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
             onRemoveGroup={(trigger) => { focusAfterPanelGroupRemoval(bodyRef.current, trigger, addRef.current); removeGroup(group.id) }}
             canAddCondition={canAddCondition}
             minWidth={rowMinWidth}
+            layout={rowLayout}
             labels={labels}
           />
         ))}

@@ -6,7 +6,7 @@
 //   FilterValuePicker 為 direct child,className forward 不開 wrapper div — 2026-05-04 #2 fix)
 // - Button(variant="text" iconOnly)row meta trash / Select(size="sm")conjunction・field・op
 //   (data-table.spec.md「四、UI canonical」:trash = form-control row text Button;A6 conjunction)
-// - 欄位 / 條件 / 值三格的寬:元件自己的值,只住下面「三格的寬」那四個常數(只有 FilterRow 在用、不隨密度切換 → 不開 token,
+// - 欄位 / 條件 / 值三格的寬:元件自己的值,只住下面「三格的寬」那幾個常數(只有 FilterRow 在用、不隨密度切換 → 不開 token,
 //   token-system.spec.md 判斷流程第 0 題;2026-11-11 token「3全收」從 uiSize.css 收回)
 // - Operator SSOT:./filter-operators.ts OPERATOR_REGISTRY(禁 hardcode op 字串)
 // - Group container 灰底 bg-muted:color.spec.md L651-654 靜態低重要 surface semantic(2026-05-09 Q3 A)
@@ -74,8 +74,11 @@ export const weekStartsOnOf = (col: FilterColumn | undefined): WeekStartsOn | un
 // ── 三格的寬(data-table.spec.md「四、UI canonical」)──────────────────────
 
 /**
- * 值先拿夠,不夠時欄位先讓、條件再讓。每一列都用同一條算式、不看選了什麼條件 → 上下對齊,換條件也不跳。要改寬只改這五個數:
- *   值   = 日期「介於」兩端各 82(2020–2030 最寬的一天)+ 箭頭、月曆圖示、內距與框 98
+ * 整個面板只有兩種排法,由 `filterRowLayout` 一處決定,每一列都用同一種 → 上下對齊。
+ *
+ * 平常:「且 / 或」80、欄位 160、條件 120,值拿剩下的。
+ * 有任何一條的值是兩個日期(「介於」):平常那種寬放不下兩個日期,整個面板換成下面這一種 —— 「且 / 或」縮到剛好,值先拿夠,不夠時欄位先讓、條件再讓。五個數:
+ *   值   = 兩端各 82(2020–2030 最寬的一天)+ 箭頭、月曆圖示、內距與框 98
  *   條件 = 多選的預設條件「含其中之一」70 + 左右內距、箭頭與框 50;最窄 = 英文「is none of」66 + 50(中文四個字 56 也放得下)
  *   欄位 = 剩下的,最寬 160;最窄 = 四個中文字 56 + 50
  * 中文:面板 640 → 120 / 120 / 262(寬鬆密度 116 / 120 / 262),巢狀 760 → 152 / 120 / 262,最窄 560 與手機寬 → 106 / 116 / 200。
@@ -90,20 +93,42 @@ const VALUE_FIT = '16.375rem' // 262
 // 相鄰兩格共用一道框線(FieldControlGroup 往左疊 1px):三格的寬加起來比整排多 2px,第二格的軌道比畫出來的窄 1px
 const FIELD_TRACK = `clamp(${FIELD_MIN}, 100% - ${OPERATOR_MAX} - ${VALUE_FIT} + 2px, ${FIELD_MAX})`
 const OPERATOR_TRACK = `calc(clamp(${OPERATOR_MIN}, 100% - ${FIELD_MIN} - ${VALUE_FIT} + 2px, ${OPERATOR_MAX}) - 1px)`
-const ROW_TRACKS = `${FIELD_TRACK} ${OPERATOR_TRACK} minmax(0, 1fr)`
-/** 沒有值的條件(「已設定」等):條件補滿,欄位照樣跟別列對齊 */
-const ROW_TRACKS_NO_VALUE = `${FIELD_TRACK} minmax(0, 1fr)`
+interface FilterRowLayout {
+  /** 「且 / 或」那一欄;fit = 照字寬 */
+  conjunction: React.CSSProperties
+  fit: boolean
+  tracks: string
+  /** 沒有值的條件(「已設定」等):條件補滿,欄位照樣跟別列對齊 */
+  tracksNoValue: string
+}
+const PLAIN_LAYOUT: FilterRowLayout = {
+  conjunction: { width: '5rem', alignContent: 'center' },
+  fit: false,
+  tracks: `${FIELD_MAX} calc(${OPERATOR_MAX} - 1px) minmax(0, 1fr)`,
+  tracksNoValue: `${FIELD_MAX} minmax(0, 1fr)`,
+}
+const RANGE_LAYOUT: FilterRowLayout = {
+  conjunction: { maxWidth: '5rem', alignContent: 'center' },
+  fit: true,
+  tracks: `${FIELD_TRACK} ${OPERATOR_TRACK} minmax(0, 1fr)`,
+  tracksNoValue: `${FIELD_TRACK} minmax(0, 1fr)`,
+}
+const valueShapeOf = (condition: FilterCondition, column: FilterColumn | undefined): ValueShape | null => {
+  const opSpec = column ? getOperatorSpec(column.type, condition.op) : null
+  return column && opSpec ? getValueShape(opSpec, column.type, column.includeTime) : null
+}
+/** 這個面板(平鋪 = 全部條件、巢狀 = 所有群組的條件)用哪一種排法 */
+export const filterRowLayout = (conditions: FilterCondition[], columns: FilterColumn[]): FilterRowLayout =>
+  conditions.some((c) => /^date(time)?_range$/.test(valueShapeOf(c, columns.find((col) => col.id === c.field)) ?? '')) ? RANGE_LAYOUT : PLAIN_LAYOUT
 /** 格子自帶 w-full(= 軌道寬,往左疊 1px 後右邊會空 1px);改成 auto 才會撐滿軌道 */
 const CELL = '!w-auto !min-w-0'
-
-/** 「且 / 或」那一欄最寬 80;字在格子裡垂直置中 */
-const CONJUNCTION_BOX: React.CSSProperties = { maxWidth: '5rem', alignContent: 'center' }
 
 // ── ConjunctionLabel ───────────────────────────────────────────────────
 
 function ConjunctionLabel({
-  index, conjunction, onChange, labels,
+  index, conjunction, onChange, layout, labels,
 }: {
+  layout: FilterRowLayout
   index: number
   conjunction: Conjunction
   onChange: (c: Conjunction) => void
@@ -121,22 +146,22 @@ function ConjunctionLabel({
   //   (GroupBlock 包層 pt-2,頂對齊)以前只有一行字高,字的中線比框內第一條條件高 3.5 / 5.5px(標準 / 寬鬆密度,38649f5a 實量)。
   //   規則與依據住 data-table.spec.md「巢狀群組的間距」;閘 data-table-filter-group-spacing-invariant.mjs 的 M 段
   // data-panel-conjunction = 給閘定位這一欄用(同 data-panel-add-row 的寫法),不影響畫面
-  // 這一欄的寬 = And / Or 兩個字裡比較寬的那個 + 下拉的內距、框、箭頭(箭頭 16 + 縫 8 = 1.5rem),最寬 5rem:中文 64、英文 77,省下的寬給右邊三格。
+  // 有「介於」時,這一欄的寬 = And / Or 兩個字裡比較寬的那個 + 下拉的內距、框、箭頭(箭頭 16 + 縫 8 = 1.5rem),最寬 5rem:中文 64、英文 77,省下的寬給右邊三格。
   //   看不見的那一格(fit)每一列都一樣,所以各列同寬,換 And / Or、加減條件都不變。字用 CSS 畫,不進 DOM 文字(讀屏、測試找字只看到真的那一個)
-  const fit = (chrome: string) => (
+  const fit = (chrome: string) => layout.fit && (
     <span aria-hidden className="invisible h-0 whitespace-pre text-body before:content-[attr(data-fit)]" data-fit={`${labels.and}\n${labels.or}`} style={{ paddingInlineEnd: `calc(${chrome})` }} />
   )
   const TEXT_LABEL = 'shrink-0 h-field-sm grid text-body text-fg-secondary pl-[var(--field-bleed)] pr-[var(--field-px)]'
   if (index === 0) {
-    return <div className={TEXT_LABEL} style={CONJUNCTION_BOX} data-panel-conjunction="">{fit('1.5rem + 1px')}{labels.where}</div>
+    return <div className={TEXT_LABEL} style={layout.conjunction} data-panel-conjunction="">{fit('1.5rem + 1px')}{labels.where}</div>
   }
   if (index >= 2) {
     const label = conjunction === 'and' ? labels.and : labels.or
-    return <div className={TEXT_LABEL} style={CONJUNCTION_BOX} data-panel-conjunction="">{fit('1.5rem + 1px')}{label}</div>
+    return <div className={TEXT_LABEL} style={layout.conjunction} data-panel-conjunction="">{fit('1.5rem + 1px')}{label}</div>
   }
   // index === 1:可切換的 AND/OR Select
   return (
-    <div className="shrink-0 grid" style={CONJUNCTION_BOX} data-panel-conjunction="">
+    <div className="shrink-0 grid" style={layout.conjunction} data-panel-conjunction="">
       {fit('1.5rem + 2 * var(--field-bleed)')}
       <Select
         size="sm"
@@ -160,9 +185,10 @@ export const canPickColumn = (col: FilterColumn, usedField?: string): boolean =>
 
 export function FilterRow({
   index, condition, conjunction, filterableColumns,
-  onChangeConjunction, onChangeField, onChangeOp, onChangeValue, onRemove, groupRemovalTarget, minWidth, labels,
+  onChangeConjunction, onChangeField, onChangeOp, onChangeValue, onRemove, groupRemovalTarget, minWidth, layout, labels,
 }: {
   index: number
+  layout: FilterRowLayout
   condition: FilterCondition
   conjunction: Conjunction
   filterableColumns: FilterColumn[]
@@ -185,10 +211,7 @@ export function FilterRow({
   )
   const operatorOptions = getOperatorOptions(colInfo?.type, labels)
   const hasField = !!condition.field
-  const opSpec = colInfo ? getOperatorSpec(colInfo.type, condition.op) : null
-  const valueShape: ValueShape | null = colInfo && opSpec
-    ? getValueShape(opSpec, colInfo.type, colInfo.includeTime)
-    : null
+  const valueShape = valueShapeOf(condition, colInfo)
   // op 'is_set' / 'is_not_set' 等 shape='none' → 無 value cell,op 自動補滿剩餘寬
   // 注意:valueShape=null(初始無 field 選)時仍 render value cell(disabled placeholder)— 只 'none' 才 fold
   const hasValueCell = valueShape !== 'none'
@@ -200,8 +223,8 @@ export function FilterRow({
   //   - **#2 fix**:FilterValuePicker 直接是 FieldControlGroup direct child(無 wrapper div),CSS variants 命中正確
   return (
     <div className="flex items-center gap-2" style={{ minWidth }}>
-      <ConjunctionLabel index={index} conjunction={conjunction} onChange={onChangeConjunction} labels={labels} />
-      <FieldControlGroup width="fill" className="flex-1 min-w-0 grid" style={{ gridTemplateColumns: hasValueCell ? ROW_TRACKS : ROW_TRACKS_NO_VALUE }}>
+      <ConjunctionLabel index={index} conjunction={conjunction} onChange={onChangeConjunction} layout={layout} labels={labels} />
+      <FieldControlGroup width="fill" className="flex-1 min-w-0 grid" style={{ gridTemplateColumns: hasValueCell ? layout.tracks : layout.tracksNoValue }}>
         <Select
           className={cn(CELL, '[&_.text-fg-muted]:!text-fg-secondary')}
           size="sm"
@@ -246,7 +269,7 @@ export function GroupBlock({
   index, group, rootConjunction, filterableColumns,
   onChangeRootConjunction, onChangeGroupConjunction,
   onChangeCondition, onRemoveCondition, onAddCondition, onRemoveGroup,
-  canAddCondition, minWidth, labels,
+  canAddCondition, minWidth, layout, labels,
 }: {
   index: number
   group: FilterGroup
@@ -260,6 +283,7 @@ export function GroupBlock({
   /** 收按下的「移除空群組」,用途同 FilterRow 的 onRemove */
   onRemoveGroup: (trigger: HTMLElement) => void
   canAddCondition: boolean
+  layout: FilterRowLayout
   /** 群組連同左邊連接詞的最窄寬(lib/panel-width.ts panelRowMinWidth) */
   minWidth?: string
   labels: ResolvedDataTableFilterPanelLabels
@@ -270,7 +294,7 @@ export function GroupBlock({
   return (
     <div className="flex items-start gap-2" style={{ minWidth }}>
       <div className="pt-2">
-        <ConjunctionLabel index={index} conjunction={rootConjunction} onChange={onChangeRootConjunction} labels={labels} />
+        <ConjunctionLabel index={index} conjunction={rootConjunction} onChange={onChangeRootConjunction} layout={layout} labels={labels} />
       </div>
       {/* Group container 灰底 — `bg-muted`(`--muted` neutral-2,user 2026-05-09 拍板 Q3 A)。對齊 color.spec.md「Static Subtle Background」的 bg-muted(靜態、不能互動的面)。data-panel-filter-group = 給閘定位這個框用(同 data-panel-add-row 的寫法),不影響畫面;框的間距規格在 data-table.spec.md L4「巢狀群組的間距」 */}
       <div ref={groupRef} className="flex-1 min-w-0 rounded-md bg-muted p-2 flex flex-col gap-2" data-panel-filter-group="">
@@ -290,6 +314,7 @@ export function GroupBlock({
             onChangeValue={(v) => onChangeCondition(cond.id, { value: v })}
             onRemove={(trigger) => { focusAfterPanelRowRemoval(groupRef.current, trigger, addRef.current); onRemoveCondition(cond.id) }}
             groupRemovalTarget={cIdx === 0}
+            layout={layout}
             labels={labels}
           />
         ))}

@@ -6,7 +6,7 @@
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#v3 變動 changelog 「**`time` 欄不進篩選面板的欄位清單**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「**鍵盤刪掉一條後焦點**(篩選面板、排序面板同一條;順序的 owner = `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」):下一條的刪除鈕 → 上一條的 → 刪光 =「加篩選 / 加排序」;巢狀只在同一個群組裡接,群組刪光 = 那個群組的「加入巢狀篩選」;移除空群組 = 下一個群組(→ 上一個)的第一顆刪除鈕 →「加入篩選器」。」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「篩選值的標籤 × 不是落點」
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「每一條用同一組寬,不看選了什麼條件:上下對齊,換條件也不變」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「每一條用同一組寬,上下對齊;換條件時整個面板只變一次,焦點留在條件那一格」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「多選、多人清空後的值是 `[]`,跟從沒填過一樣 —— `is_not_set` 找得到、`is_set` 不列出」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件的值選了又全部取消(`[]`)= 沒填,照本段第一條 pass-through」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它」
@@ -46,7 +46,7 @@
  *            比下限窄 → 照下限(排序 25rem / 篩選 35rem / 欄位顯示 15.5rem),而且在下限寬裡沒有元素凸出面板右緣;maxWidth 壓得下、minWidth 撐得開;
  *            篩選巢狀 = width + 120。375px 寬時外層浮層、面板、× 全在視窗內、寬 ≤ 視窗 − 2rem(+ 邊框)。PopoverContent `width`:數字照給、
  *            375px 夾在視窗內;篩選面板另量 390px:每一種欄型 × 每一個運算子的條件列(平鋪、巢狀)值欄 ≥ 7.5rem、捲到底時值欄與刪除鈕點得到;
- *            三格的寬(2026-12-26):預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」)日期「介於」兩個日期、多選預設的「含其中之一」、「且 / 或」都沒被截;
+ *            三格的寬(2026-12-26):面板裡沒有「介於」= 0.1.0-beta.167 的寬(「且 / 或」80、欄位 160、條件 120);換成「介於」時整個面板只換一次、焦點留在條件;有「介於」時,預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」)日期「介於」兩個日期、多選預設的「含其中之一」、「且 / 或」都沒被截;
  *            每一條的「且 / 或」欄與欄位、條件同一組左緣與寬,格子接著、排滿整排;
  *            視窗放得下下限時,列不設最窄寬。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
  *            PopoverContent `minWidth`(2026-12-02,BL-198;popover.spec.md「邊界案例」最小寬):`width="hug"` + `minWidth={240}` 裝窄內容 → 外層 240;
@@ -742,22 +742,36 @@ const MUTANTS = [
     id: 'filter-conjunction-own-text',
     what: '「且 / 或」那一欄照自己那一列的字寬:每一列不一樣寬',
     file: FILTER_GROUP,
-    expectRed: ['filter-cells-aligned'],
+    expectRed: ['filter-cells-aligned', 'filter-cells-switch'],
     apply: (src) => replaceOnce(src, /data-fit=\{[^}]*\}\\n\$\{[^}]*\}`\}/, "data-fit=\"\""),
   },
   {
     id: 'filter-cells-by-condition',
     what: '只有「介於」那一條讓寬:各條對不齊,換條件欄位就跳',
     file: FILTER_GROUP,
-    expectRed: ['filter-cells-aligned'],
-    apply: (src) => replaceOnce(src, /hasValueCell \? ROW_TRACKS : ROW_TRACKS_NO_VALUE/, "valueShape === 'date_range' ? ROW_TRACKS : hasValueCell ? '10rem 7.5rem minmax(0, 1fr)' : '10rem minmax(0, 1fr)'"),
+    expectRed: ['filter-cells-aligned', 'filter-cells-switch'],
+    apply: (src) => replaceOnce(src, /gridTemplateColumns: hasValueCell \? layout\.tracks/, "gridTemplateColumns: hasValueCell ? filterRowLayout([condition], filterableColumns).tracks"),
+  },
+  {
+    id: 'filter-cells-always-range',
+    what: '沒有「介於」也換排法:平常的欄位名跟著變窄',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-plain', 'filter-cells-switch'],
+    apply: (src) => replaceOnce(src, /\? RANGE_LAYOUT : PLAIN_LAYOUT/, '? RANGE_LAYOUT : RANGE_LAYOUT'),
+  },
+  {
+    id: 'filter-cells-switch-remounts',
+    what: '換排法時整組重新掛上,焦點掉了',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-switch'],
+    apply: (src) => replaceOnce(src, /<FieldControlGroup width="fill"/, '<FieldControlGroup key={layout.tracks} width="fill"'),
   },
   {
     id: 'filter-cells-gap',
     what: '格子沒有撐滿軌道:往左疊框線後右邊空 1px',
     file: FILTER_GROUP,
-    // 條件那一格也跟著少 1px,剛好放得下的「含其中之一」就被截 → 兩列都紅
-    expectRed: ['filter-cells-aligned', 'filter-cells-range-fits'],
+    // 每一列的條件與值都少 1px:量寬的四列都看得到,剛好放得下的「含其中之一」也被截
+    expectRed: ['filter-cells-aligned', 'filter-cells-plain', 'filter-cells-range-fits', 'filter-cells-switch'],
     apply: (src) => replaceOnce(src, /const CELL = '!w-auto !min-w-0'/, "const CELL = '!min-w-0'"),
   },
   {
@@ -934,6 +948,12 @@ const SCENES = {
   'filter-w-every-op':        { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: EVERY_OP } },
   'filter-w-every-op-nested': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'or', children: EVERY_OP }] } },
   // 日期「介於」兩端都填好(2020-02-02 = 2020–2030 最寬的一天)+ 多選的預設條件;-en = 「且 / 或」換成英文
+  // 每一種運算子,拿掉兩個日期的那兩個 = 平常的寬
+  'filter-w-plain':        { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: EVERY_OP.filter((c) => c.op !== 'is_between') } },
+  'filter-w-plain-nested': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'or', children: EVERY_OP.filter((c) => c.op !== 'is_between') }] } },
+  // 兩個群組,日期那一條在第二個
+  'filter-switch': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [
+    { kind: 'group', id: 'g1', conjunction: 'and', children: [NAME_COND('甲')] }, { kind: 'group', id: 'g2', conjunction: 'and', children: [{ kind: 'cond', id: 'd', field: 'date', op: 'is', value: '2026-03-12' }, NAME_COND('乙')] }] } },
   'filter-range':           { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE } },
   'filter-range-nested':    { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'and', children: RANGE }] } },
   'filter-range-en':        { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE }, labels: EN_CONJUNCTION },
@@ -1667,6 +1687,33 @@ async function runChecks(page) {
     })
   }
   check('filter-cells-aligned', 'contract', '每一種欄型 × 每一個運算子(平鋪、巢狀):「且 / 或」欄、欄位、條件的左緣與寬都一樣,格子接著、排滿整排;沒有值的條件由條件那一格補滿', uneven.length === 0, uneven.slice(0, 3))
+  // 平常(沒有「介於」):0.1.0-beta.167 的寬,每一條都是
+  const PLAIN = { label: 80, field: [0, 160], operator: [159, 120] }
+  const isPlain = (r) => near(r.label, PLAIN.label) && near(r.cells[0][0], 0) && near(r.cells[0][1], PLAIN.field[1]) && near(r.cells[1][0], PLAIN.operator[0]) && (r.cells.length === 2 || near(r.cells[1][1], PLAIN.operator[1])) && r.seams.every((x) => near(x, -1)) && near(r.rest, 0)
+  const changed = []
+  for (const sc of ['filter-w-plain', 'filter-w-plain-nested']) (await cellsOf(sc)).forEach((r, i) => { if (!isPlain(r)) changed.push({ sc, i, ...r, texts: undefined }) })
+  check('filter-cells-plain', 'contract', '面板裡沒有「介於」:每一種欄型 × 其餘每一個運算子(平鋪、巢狀)都是「且 / 或」80、欄位 160、條件 120,值拿剩下的(同 0.1.0-beta.167)', changed.length === 0, changed.slice(0, 3))
+  // 換成「介於」:每一格畫面記一次整個面板的寬
+  const before = await cellsOf('filter-switch')
+  await page.evaluate(() => {
+    window.__widths = []
+    const snap = () => { const w = JSON.stringify(window.__probeCells().map((r) => [r.label, r.cells[0][1]])); if (window.__widths.at(-1) !== w) window.__widths.push(w); if (window.__widths) window.__raf = requestAnimationFrame(snap) }
+    snap()
+    document.querySelectorAll('#scene-host [data-panel-row-remove]')[1].previousElementSibling.children[1].setAttribute('data-switch-op', '')
+  })
+  await d.focus('[data-switch-op]')
+  await d.press('Enter')
+  await page.waitForSelector('[role="option"]')
+  const at = await page.evaluate(() => [...document.querySelectorAll('[role="option"]')].findIndex((o) => o.textContent.trim() === '介於'))
+  if (at < 0) throw new InstrumentError('(6) 日期欄的條件清單裡找不到「介於」')
+  await d.press('Home')
+  for (let i = 0; i < at; i++) await d.press('ArrowDown')
+  await d.press('Enter')
+  await page.waitForFunction(() => !document.querySelector('[role="option"]'))
+  const switched = await page.evaluate(() => { cancelAnimationFrame(window.__raf); return { widths: window.__widths.map((w) => JSON.parse(w)), focus: document.activeElement?.hasAttribute('data-switch-op') ?? false, op: JSON.parse(window.__value()).children[1].children[0].op } })
+  if (switched.op !== 'is_between') throw new InstrumentError(`(6) 沒換成「介於」,停在 ${switched.op}`)
+  const oneSet = (w) => w.every((x) => near(x[0], w[0][0]) && near(x[1], w[0][1]))
+  check('filter-cells-switch', 'contract', '巢狀兩個群組,把其中一條換成「介於」→ 整個面板每一列同時換一次寬(中間沒有第三種),焦點留在條件下拉', before.every(isPlain) && switched.widths.length === 2 && switched.widths.every(oneSet) && switched.focus, switched)
   // 390px 寬(手機):面板跟著視窗縮、條件列不縮,在面板裡左右捲
   await page.setViewportSize({ width: 390, height: 800 })
   try {
