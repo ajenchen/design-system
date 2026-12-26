@@ -2140,7 +2140,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     && /const verticalAlignResolved = resolveVerticalAlign\(verticalAlign, middleBlockedBy\)/.test(t)
     && /const middleAligned = verticalAlignResolved\.middle\b/.test(t)
     && /const warnMiddleBlocked = verticalAlignResolved\.warn\b/.test(t)
-    && /if \(process\.env\.NODE_ENV === 'production' \|\| !warnMiddleBlocked\) return\s*dsDevWarn\('datatable\/middle-on-editable', middleAlignWarning\(\), \{ subject: dsDevSubjectOf\(tableRef\.current\) \}\)/.test(t)
+    && /if \(process\.env\.NODE_ENV !== 'production' && warnMiddleBlocked\)\s*dsDevWarn\('datatable\/middle-on-editable', middleAlignWarning\(\), \{ subject: dsDevSubjectOf\(tableRef\.current\) \}\)/.test(t)
     && /const rowVerticalAlign = \(row: [^)]*\): 'top' \| 'middle' => resolveRowVerticalAlign\(middleAligned \? 'middle' : 'top', \{\s*cellError: cellErrors != null && row\.getVisibleCells\(\)\.some\(\(c\) => \{\s*const e = cellErrors\[`\$\{row\.id\}:\$\{c\.column\.id\}`\]\s*return e != null && \(!Array\.isArray\(e\) \|\| e\.length > 0\)\s*\}\),\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*\}\)/.test(t)
     && (t.match(/resolveRowVerticalAlign\(/g) ?? []).length === 1
     && /const rowMiddle = rowVerticalAlign\(row\) === 'middle'/.test(t)
@@ -2160,12 +2160,15 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   const broken3 = src.replace('resolveVerticalAlign(verticalAlign, middleBlockedBy)', "resolveVerticalAlign(verticalAlign ?? 'top', middleBlockedBy)")
   record('I52', '呼叫端對照組|預設改回靠上(不寫當 top)後規則式必須不成立', broken3 !== src && !holds(broken3), broken3 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   // 「自動被擋不警告」由三態判定表的警告欄 + 這條 + 下方「提醒收集」(換行欄的表不寫 = 0 則)守:警告只在 warnMiddleBlocked 為真時印
-  const broken4 = src.replace("if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked) return", "if (process.env.NODE_ENV === 'production' || middleBlockedBy === null) return")
+  const broken4 = src.replace("if (process.env.NODE_ENV !== 'production' && warnMiddleBlocked)", "if (process.env.NODE_ENV !== 'production' && middleBlockedBy !== null)")
   record('I52', '呼叫端對照組|警告改成只看有沒有擋因(自動被擋也警告)後規則式必須不成立', broken4 !== src && !holds(broken4), broken4 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
   const broken2 = src.replace("dsDevWarn('datatable/middle-on-editable', middleAlignWarning(), {", "dsDevWarn('datatable/middle-on-editable', '[DataTable] verticalAlign 不適用', {")
   record('I52', '呼叫端對照組|警告改成自己寫字句後規則式必須不成立', broken2 !== src && !holds(broken2), broken2 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
-  const broken5 = src.replace("if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked) return", 'if (!warnMiddleBlocked) return')
+  const broken5 = src.replace("if (process.env.NODE_ENV !== 'production' && warnMiddleBlocked)", 'if (warnMiddleBlocked)')
   record('I52', '呼叫端對照組|拿掉開發判斷(正式建置也檢查、帶著字句)後規則式必須不成立', broken5 !== src && !holds(broken5), broken5 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
+  // 開頭 return 的寫法 esbuild 會把 middleAlignWarning 留在正式包(lib/dev-warnings.ts)
+  const broken6 = src.replace("if (process.env.NODE_ENV !== 'production' && warnMiddleBlocked)", "if (process.env.NODE_ENV === 'production' || !warnMiddleBlocked) return")
+  record('I52', '呼叫端對照組|改回開頭 return(字句的函式留在正式包)後規則式必須不成立', broken6 !== src && !holds(broken6), broken6 === src ? '改壞的替換沒有命中(對照組空轉)' : '')
 }
 
 // ── I52「沒宣告提醒」(2026-12-11 BL-416;BL-428 加第 (5) 件與換行欄那一則;規格「四、行高模式」垂直對齊開發時提醒)──
@@ -2292,7 +2295,7 @@ const perRowErrorVerdict = (m0, m1, m2) => {
   //     量法 = readMiddleRowCells(表格根節點, 版面盒高),判定 = undeclaredExtraContentRows,分則 = splitExtraContentHits(換行欄 = meta.wrap 的欄),
   //     兩則各經 dsDevWarn 印一次、記下這張表(dsDevSubjectOf(根節點))、逐一指名那幾列;記號:第一行盒兩支(有錯 / 沒錯)都標 data-dt-cell-box、列標 data-row-align
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const holds = (t) => /if \(process\.env\.NODE_ENV === 'production' \|\| extraContentWarnedRef\.current\.size === 2 \|\| !middleAligned \|\| !\(hasCustomCells \|\| middleBlockedBy === 'wrap'\)\) return/.test(t)
+  const holds = (t) => /if \(process\.env\.NODE_ENV !== 'production' && extraContentWarnedRef\.current\.size !== 2 && middleAligned && \(hasCustomCells \|\| middleBlockedBy === 'wrap'\)\) \{\s*const frame = requestAnimationFrame\(/.test(t)
     && /const read = root \? readMiddleRowCells\(root, layoutBoxHeight\) : null/.test(t)
     && /const wrapColIds = new Set\(table\.getAllLeafColumns\(\)\.filter\(\(c\) => \(c\.columnDef\.meta as \{ wrap\?: boolean \} \| undefined\)\?\.wrap === true\)\.map\(\(c\) => c\.id\)\)/.test(t)
     && /const split = splitExtraContentHits\(undeclaredExtraContentRows\(read\.rows, read\.firstLine\), wrapColIds\)/.test(t)
@@ -2305,8 +2308,9 @@ const perRowErrorVerdict = (m0, m1, m2) => {
     && /data-row-align=\{rowMiddle \? 'middle' : 'top'\}/.test(t)
   record('I52', '沒宣告提醒呼叫端|data-table.tsx 只在非正式建置、整張表置中且有自訂格或換行欄時以 readMiddleRowCells(根節點, layoutBoxHeight) + undeclaredExtraContentRows 判、splitExtraContentHits 分則,兩則各經 dsDevWarn 印一次(記下這張表、逐一指名那幾列);第一行盒兩支都標 data-dt-cell-box、列標 data-row-align', holds(src))
   const CALL_BROKEN = [
-    ['拿掉開發判斷(正式建置也量、帶著字句)', "if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current.size === 2", 'if (extraContentWarnedRef.current.size === 2'],
-    ['明寫置中的換行欄表不量(只量有自訂格的表 = BL-416 原樣)', "!(hasCustomCells || middleBlockedBy === 'wrap')", '!hasCustomCells'],
+    ['拿掉開發判斷(正式建置也量、帶著字句)', "if (process.env.NODE_ENV !== 'production' && extraContentWarnedRef.current.size !== 2", 'if (extraContentWarnedRef.current.size !== 2'],
+    ['改回開頭 return(量與判的函式、字句留在正式包;lib/dev-warnings.ts)', "if (process.env.NODE_ENV !== 'production' && extraContentWarnedRef.current.size !== 2 && middleAligned && (hasCustomCells || middleBlockedBy === 'wrap')) {", "if (process.env.NODE_ENV === 'production' || extraContentWarnedRef.current.size === 2 || !middleAligned || !(hasCustomCells || middleBlockedBy === 'wrap')) return"],
+    ['明寫置中的換行欄表不量(只量有自訂格的表 = BL-416 原樣)', "&& (hasCustomCells || middleBlockedBy === 'wrap')) {", '&& hasCustomCells) {'],
     ['換行那一則不只提醒一次', "warned.add('wrap')\n", '\n'],
     ['有錯誤訊息的格沒標第一行盒', "<span data-dt-cell-box={firstLineBox ? cell.column.id : undefined} className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格", "<span className={cn(\n                'flex-1 min-w-0 flex',\n                // 有錯誤訊息的格"],
     ['列不標實際對齊', "data-row-align={rowMiddle ? 'middle' : 'top'}", "data-row-align={middleAligned ? 'middle' : 'top'}"],
