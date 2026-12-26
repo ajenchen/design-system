@@ -350,6 +350,6 @@ export function coverAnchorHidden(anchor: OverlayRect, viewport: OverlaySize, cl
  *
  * 機械閘:`scripts/gates/browser/overlay-detached-anchor-invariant.mjs`(藏錨點後浮層不得出現在視窗左上角;對照組關掉必紅)。
  * 例外:蓋在錨點上的浮層(`coverAnchor`)不交給 Radix 判,改由 DS 對真的錨點判(上方 `coverAnchorHidden`;閘 `scripts/gates/browser/overlay-cover-anchor-invariant.mjs` V / D 列)。
- * 一般擺法:Radix 照判(錯位那一幀不畫的保證),DS 再判一次、以 DS 的結果為準(`lib/overlay-anchor-visibility.ts`;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
+ * 一般擺法:Radix 照判(錯位那一幀不畫的保證),DS 再判一次、以 DS 的結果為準(`lib/overlay-anchor-visibility.ts`;視窗那一關:整個在視窗裡就看得到,有一截在外面才扣 collisionPadding;捲動區裡只露一小條也算看得到)。
  */
 export const OVERLAY_HIDE_WHEN_DETACHED = true

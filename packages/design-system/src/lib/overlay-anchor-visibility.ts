@@ -3,7 +3,9 @@
  *
  * 規則(`components/Popover/popover.spec.md`「錨點只露一小條」):兩關,任一關看不到 → 浮層藏起來、點不到。
  * 1. **視窗**:Radix 定位用的那個參考(`positionRectOf`)對視窗、四邊各扣這個浮層的 `collisionPadding`,任一軸整個在範圍外(含剛好貼齊)
- *    = 看不到 —— 錨點離視窗邊只露不到 collisionPadding 就藏。= 升版前(`@radix-ui/react-popper` 1.2.8)`hideWhenDetached` 原樣:
+ *    = 看不到 —— 錨點有一截在視窗外、露出來的不到 collisionPadding 就藏。**整個在視窗裡的不管離邊多近都看得到**(2026-12-26):
+ *    右鍵選單只錨在按下的那一點,貼邊的細把手、文字游標也很窄,扣了邊距會整個落在範圍外 —— 選單開了卻看不見。
+ *    其餘 = 升版前(`@radix-ui/react-popper` 1.2.8)`hideWhenDetached` 原樣:
  *    `boundary` 預設空陣列 → 只比視窗、`padding: collisionPadding`(<https://unpkg.com/@radix-ui/react-popper@1.2.8/dist/index.mjs> 82–87、126 行;
  *    Floating UI `hide` referenceHidden 任一邊 overflow ≥ 0 即藏,<https://floating-ui.com/docs/hide>)。
  * 2. **裁切祖先與版面**:DS 的錨點(`anchorOf`)沒有版面(0×0),或整個在某一層裁切祖先(那一軸 overflow 不是 visible)的可見範圍外
@@ -44,10 +46,11 @@ export const ANCHOR_VISIBILITY_CLASS =
 type CollisionPadding = number | Partial<Record<"top" | "right" | "bottom" | "left", number>>
 
 /**
- * 第 1 關(純函式):參考矩形在視窗四邊各扣 `padding` 的範圍外 = 看不到。換算與判法照 1.2.8 原樣(dist/index.mjs 82 行把數字 / 物件換成四邊;
+ * 第 1 關(純函式):參考矩形有一截在視窗外,而且在視窗四邊各扣 `padding` 的範圍外 = 看不到。換算與判法照 1.2.8 原樣(dist/index.mjs 82 行把數字 / 物件換成四邊;
  * Floating UI `hide` 的 referenceHidden:任一邊「整個在範圍外」含剛好貼齊)。
  */
 function outsidePaddedViewport(rect: OverlayRect, viewport: OverlaySize, padding: CollisionPadding): boolean {
+  if (rect.top >= 0 && rect.left >= 0 && rect.top + rect.height <= viewport.height && rect.left + rect.width <= viewport.width) return false
   const p = typeof padding === "number" ? { top: padding, right: padding, bottom: padding, left: padding } : { top: 0, right: 0, bottom: 0, left: 0, ...padding }
   return rect.top + rect.height <= p.top || rect.left + rect.width <= p.left || rect.top >= viewport.height - p.bottom || rect.left >= viewport.width - p.right
 }

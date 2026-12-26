@@ -24,7 +24,8 @@
  *            捲動區那一關不扣邊距 —— 錨點只露 6px 在捲動區裡(少於 collisionPadding 8)→ 照畫、點得到(修回:react-popper 1.4 起的 hide
  *            對裁切祖先判且扣 collisionPadding,會藏掉 —— DataTable 篩選面板 420 寬「Owner filter value」那一型);整個捲出捲動區 / 沒有版面 → 藏起來。
  *            視窗那一關照升版前(1.2.8 只比視窗、扣 collisionPadding)—— 錨點離視窗底只露 6px → 藏。
- *            右鍵選單(P-context):視窗那一關判定位用的那一點(在離視窗底 4px 處按右鍵 → 藏,= 升版前);「沒有版面」那一關判整個觸發區
+ *            整個在視窗裡的,離邊再近也照畫(2026-12-26:貼著四邊的 4px 細錨點、在離四邊 4px 處按右鍵)。
+ *            右鍵選單(P-context):視窗那一關判定位用的那一點(視窗縮小、那一點不在畫面上了 → 藏);「沒有版面」那一關判整個觸發區
  *            (在觸發區中間按右鍵 → 看得到、點得到;定位點寬高 0,改判它 = 滑鼠打開的選單全隱形,`plain-judges-position-point` 突變)。
  *            「看得到」量的是浮層內容自己的 computed visibility / pointer-events(DS 的判定寫在內容上、蓋過 Radix 寫在外殼的 visibility:hidden)。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
@@ -109,7 +110,7 @@ const MUTANTS = [
     what: '一般擺法的「錨點看不到」整個交給 Radix 判(修前寫法)—— @radix-ui/react-popper 1.4 起對裁切祖先判、扣 collisionPadding 8,錨點只露 6px 就藏',
     file: 'components/Popover/popover.tsx',
     // 依賴版本:鎖檔(範圍內最新)的 popper ≥ 1.4 才紅;拿範圍下緣 1.2.8 的樹(--root)跑,這個突變不紅(那版只比視窗)
-    expectRed: ['P-plain-sliver'],
+    expectRed: ['P-plain-sliver', 'P-plain-edge-inside'],
     apply: (src) => replaceOnce(src, /useAnchorVisibility<HTMLDivElement>\("popover", !coverAnchor && hideWhenDetached, collisionPadding\)/, 'useAnchorVisibility<HTMLDivElement>("popover", false, collisionPadding)'),
   },
   {
@@ -123,21 +124,28 @@ const MUTANTS = [
     id: 'plain-ds-never-hides',
     what: 'DS 只把 Radix 藏掉的蓋回可見、自己從不判看不到 —— 錨點離視窗邊只露不到 8px、整個捲出捲動區或沒有版面時浮層照畫',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: ['P-plain-viewport-sliver', 'P-plain-scrolled-out', 'P-plain-no-layout', 'P-context-viewport-edge'],
+    expectRed: ['P-plain-viewport-sliver', 'P-plain-scrolled-out', 'P-plain-no-layout', 'P-context-point-gone'],
     apply: (src) => replaceOnce(src, /node\.toggleAttribute\(HIDDEN, hidden\)\n(\s*)node\.toggleAttribute\(SHOWN, !hidden && /, (_, indent) => `node.toggleAttribute(HIDDEN, false)\n${indent}node.toggleAttribute(SHOWN, `),
   },
   {
     id: 'plain-viewport-no-padding',
     what: '視窗那一關不扣 collisionPadding(2026-12-07 第一版的寫法)—— 錨點離視窗邊只露不到 8px 時照畫,升版前(popper 1.2.8)藏',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: ['P-plain-viewport-sliver', 'P-context-viewport-edge'],
+    expectRed: ['P-plain-viewport-sliver'],
     apply: (src) => replaceOnce(src, /outsidePaddedViewport\(position, viewport, collisionPadding\)/, 'outsidePaddedViewport(position, viewport, 0)'),
   },
   {
-    id: 'plain-viewport-judges-region',
-    what: '視窗那一關判 DS 的錨點、不判定位用的那一個 —— 右鍵選單判成整個觸發區,點在離視窗底 4px 時照畫(升版前藏)',
+    id: 'plain-edge-inside-hidden',
+    what: '整個在視窗裡的錨點也扣 collisionPadding(2026-12-26 前的寫法)—— 在視窗邊緣按右鍵、貼邊的細錨點,浮層開了卻看不見',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: ['P-context-viewport-edge'],
+    expectRed: ['P-plain-edge-inside', 'P-context-viewport-edge'],
+    apply: (src) => replaceOnce(src, /\n {2}if \(rect\.top >= 0 && rect\.left >= 0 && [^\n]+ return false\n/, '\n'),
+  },
+  {
+    id: 'plain-viewport-judges-region',
+    what: '視窗那一關判 DS 的錨點、不判定位用的那一個 —— 右鍵選單判成整個觸發區,那一點已經不在畫面上了還照畫,選單浮在別處',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['P-context-point-gone'],
     // 2026-12-18 BL-665:Radix 參考另存成 reference(可見判定的守門拿它跟 Radix 自己量到的錨點比);突變只換第 1 關判的那一個,守門照舊比 Radix 參考
     apply: (src) => replaceOnce(src, /const position = reference \?\? anchor\.rect/, 'const position = anchor.rect'),
   },
@@ -145,7 +153,7 @@ const MUTANTS = [
     id: 'plain-judges-position-point',
     what: '「沒有版面 / 裁切祖先」那一關判定位用的那一個、不判登記處的 anchor —— 右鍵選單判成指標打開時寬高 0 的那一點 → 一律判沒有版面,滑鼠打開的選單隱形',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: ['P-context-pointer'],
+    expectRed: ['P-context-pointer', 'P-context-viewport-edge'],
     apply: (src) => replaceOnce(src, /if \(anchor\) return \{ rect: anchor\.getBoundingClientRect\(\), element: anchor \}/, 'if (anchor && false) return { rect: anchor.getBoundingClientRect(), element: anchor }'),
   },
   {
@@ -255,7 +263,7 @@ function Scene() {
               <div ref={cellRef} id="cell" style={{ position: 'absolute', left: 20, top: 0, width: ${CELL.width}, height: ${CELL.height}, outline: '1px solid' }}>7月15日</div>
             </div>
           </div>
-        : <div ref={cellRef} id="cell" style={{ ...cellStyle(s.x, s.y), ...(s.noLayout ? { display: 'none' } : null) }}>7月15日</div>}
+        : <div ref={cellRef} id="cell" style={{ ...cellStyle(s.x, s.y), ...(s.size ? { width: s.size[0], height: s.size[1], overflow: 'hidden' } : null), ...(s.noLayout ? { display: 'none' } : null) }}>7月15日</div>}
       {s.other ? <div id="other" style={cellStyle(s.other.x, s.other.y)}>7月25日</div> : null}
       <Popover open={s.open ?? true}>
         <PopoverAnchor virtualRef={cellRef} />
@@ -394,19 +402,20 @@ async function runChecks(page) {
 
   // P-context:右鍵選單 —— 定位用的是按下那一點(指標打開時寬高 0 的透明點),「沒有版面 / 裁切祖先」那一關判整個觸發區
   const REGION = { x: 300, y: 520, w: 600, h: VIEWPORT.height - 520 }
-  const rightClickAt = async (y) => {
+  const rightClickAt = async (y, x = REGION.x + 200, region = REGION) => {
     await page.evaluate(() => window.__scene(null))
     await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-    await page.evaluate((x) => window.__scene(x), { context: REGION })
+    await page.evaluate((x) => window.__scene(x), { context: region })
     await page.waitForSelector('#region', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('右鍵選單的觸發區沒有掛上') })
-    await page.mouse.click(REGION.x + 200, y, { button: 'right' })
-    await page.waitForSelector('#menu', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`在 y=${y} 按右鍵,選單沒有打開`) })
+    await page.mouse.click(x, y, { button: 'right' })
+    await page.waitForSelector('#menu', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`在 (${x}, ${y}) 按右鍵,選單沒有打開`) })
     await settle('menu')
     return page.evaluate(() => {
       const el = document.getElementById('menu')
       const point = document.querySelector('[data-context-menu-anchor]')?.getBoundingClientRect()
       return { visible: getComputedStyle(el).visibility !== 'hidden', clickable: getComputedStyle(el).pointerEvents !== 'none',
-        point: point ? { t: point.top, w: point.width, h: point.height } : null }
+        inside: (({ left, top, right, bottom }) => left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight)(el.getBoundingClientRect()),
+        point: point ? { l: point.left, t: point.top, w: point.width, h: point.height } : null }
     })
   }
   const cp = await rightClickAt(REGION.y + 100)
@@ -414,11 +423,33 @@ async function runChecks(page) {
   if (!(cp.point && cp.point.w === 0 && cp.point.h === 0)) throw new InstrumentError(`P-context-pointer 前提沒成立:指標打開時定位點要寬高 0(實得 ${JSON.stringify(cp.point)})`)
   check('P-context-pointer', 'contract', '右鍵選單:在觸發區中間按右鍵 → 選單看得到、點得到(定位點寬高 0,判的是整個觸發區)',
     cp.visible && cp.clickable, cp)
-  const NEAR_EDGE_PX = 4 // @value-role: fixture — 造情境用的按點位置(離視窗底幾 px),改它不會放寬判定
-  const ce = await rightClickAt(VIEWPORT.height - NEAR_EDGE_PX)
-  if (!(ce.point && VIEWPORT.height - ce.point.t > 0 && VIEWPORT.height - ce.point.t < PAD)) throw new InstrumentError(`P-context-viewport-edge 前提沒成立:定位點要離視窗底 0–${PAD}px(實得 ${JSON.stringify(ce.point)})`)
-  check('P-context-viewport-edge', 'contract', `右鍵選單:在離視窗底 ${NEAR_EDGE_PX}px 處按右鍵(少於 collisionPadding ${PAD})→ 選單藏起來(= 升版前 popper 1.2.8,判定位點)`,
-    !ce.visible, ce)
+  // 貼著視窗四邊:整個在視窗裡就看得到,而且浮層自己在視窗內
+  const NEAR_EDGE_PX = 4 // @value-role: fixture — 造情境用的按點位置(離視窗邊幾 px),改它不會放寬判定
+  const { width: W, height: H } = VIEWPORT
+  const FULL = { x: 0, y: 0, w: W, h: H }
+  const edges = {}
+  for (const [side, x, y] of [['左', NEAR_EDGE_PX, 300], ['右', W - NEAR_EDGE_PX, 300], ['上', 600, NEAR_EDGE_PX], ['下', 600, H - NEAR_EDGE_PX]]) {
+    const at = await rightClickAt(y, x, FULL)
+    if (!(at.point && Math.abs(at.point.l - x) < 1 && Math.abs(at.point.t - y) < 1)) throw new InstrumentError(`P-context-viewport-edge 前提沒成立:定位點要在按下的 (${x}, ${y})(實得 ${JSON.stringify(at.point)})`)
+    edges[side] = at
+  }
+  check('P-context-viewport-edge', 'contract', `右鍵選單:在離視窗左、右、上、下 ${NEAR_EDGE_PX}px 處按右鍵(少於 collisionPadding ${PAD})→ 選單都看得到、點得到、整塊在視窗內`,
+    Object.values(edges).every((at) => at.visible && at.clickable && at.inside), edges)
+  const thin = {}
+  for (const [side, x, y, size] of [['左', 0, 300, [4, 40]], ['右', W - 4, 300, [4, 40]], ['上', 600, 0, [40, 4]], ['下', 600, H - 4, [40, 4]]]) {
+    await scene({ cover: false, x, y, size, rows: ROWS.short })
+    const m = await measure()
+    thin[side] = { visible: m.visible, cell: m.cell }
+  }
+  check('P-plain-edge-inside', 'contract', '一般擺法:貼著視窗左、右、上、下的 4px 細錨點(整個在視窗裡)→ 浮層都看得到', Object.values(thin).every((m) => m.visible), thin)
+  // 視窗縮小,按下的那一點不在畫面上了(觸發區還露著)→ 藏,不浮在別處
+  await rightClickAt(300, 1000, FULL)
+  try {
+    await page.setViewportSize({ width: 800, height: H })
+    await settle('menu')
+    const gone = await page.evaluate(() => getComputedStyle(document.getElementById('menu')).visibility)
+    check('P-context-point-gone', 'contract', '右鍵選單:開著時視窗縮小、按下的那一點不在畫面上了 → 選單藏起來', gone === 'hidden', { visibility: gone })
+  } finally { await page.setViewportSize(VIEWPORT) }
 
   // R(對照):沒開 coverAnchor 的 virtualRef 浮層照舊 —— 貼在錨點下方 8、水平置中(PopoverAnchor 改交包過一層的虛擬錨點給 Radix,畫面不得變)
   await scene({ cover: false, x: 570, y: 300, rows: ROWS.short })
