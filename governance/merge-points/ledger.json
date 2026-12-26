@@ -34880,7 +34880,7 @@
           "budget": {"agents":0,"tokens":300000,"metric":"fresh","wallMinutes":60,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
           "returns": {"count":0},
           "review": {"reports":2,"overreach":0,"usage":{"unmeasured":"latch168-1.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);latch168-2.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
-          "at": "2026-12-26T03:08:13.417Z"
+          "at": "2026-12-26T03:11:02.976Z"
         },
         {
           "pkg": "lg2",
