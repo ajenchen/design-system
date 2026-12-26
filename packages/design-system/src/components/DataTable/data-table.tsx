@@ -1030,13 +1030,14 @@ function columnSizeStyle(
     getSize: () => number
     columnDef: { minSize?: number; maxSize?: number; meta?: { minWidth?: number; maxWidth?: number } }
   },
-  opts: { resize: boolean; isSystemCol: boolean; resolvedWidth?: number },
+  resize: boolean,
+  resolvedWidths: Map<string, number>,
 ): React.CSSProperties {
   const baseSize = col.getSize()
   // 已由 `distributeColumnWidths` 算好 → 寫絕對值,header 與 body 讀同一個整數。
   // 這一支優先於下面所有分支:它就是「算一次」的出口。
-  if (opts.resolvedWidth != null) {
-    const w = opts.resolvedWidth
+  const w = resolvedWidths.get(col.id)
+  if (w != null) {
     return { flex: `0 0 ${w}px`, width: w, minWidth: w, maxWidth: w }
   }
   // **Regression fix(2026-05-06 v14.1)**:default fallback 從 `MIN_COLUMN_WIDTH (80)` 改回
@@ -1053,15 +1054,15 @@ function columnSizeStyle(
   // 結果連 consumer 宣告的 `meta.minWidth` 也一起丟掉 —— 若宣告值 < 80(例如 40),把手的 `min`
   // 是 40、`aria-valuenow` 會報 40,但 CSS 把實際寬度夾在 80 → 拖到底時畫面停住而數值繼續變,
   // 可視寬度與無障礙數值不一致。直接讀 meta 才同時避開 20 又尊重宣告值(與 `meta.maxWidth` 對稱)。
-  const minSize = col.columnDef.meta?.minWidth ?? (opts.resize ? MIN_COLUMN_WIDTH : baseSize)
+  const minSize = col.columnDef.meta?.minWidth ?? (resize ? MIN_COLUMN_WIDTH : baseSize)
   // 沒寫上限時是 TanStack 的預設最大整數 = 沒有上限,不寫 max-width(寫出來是 9.0072e+15px)
   const maxSize = col.columnDef.maxSize === Number.MAX_SAFE_INTEGER ? undefined : col.columnDef.maxSize
   // System columns 永遠 fixed(checkbox / drag handle 等內建欄位,不在 resize 集合)
-  if (opts.isSystemCol) {
+  if (isSystemColumn(col.id)) {
     return { width: baseSize, minWidth: baseSize, maxWidth: maxSize }
   }
   // Data columns:enableColumnResize=true → fixed 尊重 user 拖拉
-  if (opts.resize) {
+  if (resize) {
     return { width: baseSize, minWidth: minSize, maxWidth: maxSize }
   }
   // Data columns:enableColumnResize=false → flex grow but NOT shrink below `size` prop。
@@ -1144,6 +1145,23 @@ const isSystemColumn = (colId: string) => SYSTEM_COL_IDS.has(colId)
  *  凍結的欄在欄序裡夾在中間時跟畫面不同(方向鍵會跳過幾欄、播報念錯第幾項)。 */
 const columnsOnScreen = <C,>(table: Record<`get${'Start' | 'Center' | 'End'}VisibleLeafColumns`, () => C[]>): C[] =>
   [...table.getStartVisibleLeafColumns(), ...table.getCenterVisibleLeafColumns(), ...table.getEndVisibleLeafColumns()]
+
+/** 格游標走得到的列與欄(照畫面順序,勾選欄不算) */
+const cursorGrid = (table: Parameters<typeof columnsOnScreen<{ id: string }>>[0] & { getRowModel: () => { rows: { id: string }[] } }) => {
+  const allCols = columnsOnScreen(table).map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
+  return [table.getRowModel().rows.map((r) => r.id), allCols]
+}
+
+/** 這一欄的 `meta`(產品自己加的鍵也讀得到) */
+const columnMetaOf = (table: { getAllLeafColumns: () => { id: string; columnDef: { meta?: object } }[] }, colId: string) =>
+  // any-allow: column meta free-form
+  table.getAllLeafColumns().find((c) => c.id === colId)?.columnDef.meta as Record<string, any> | undefined
+
+/** 試算表的格編號 `列:欄` 拆成兩段(列編號自己可以帶冒號,所以從最後一個拆) */
+const splitCellId = (cellId: string): [rowId: string, colId: string] => {
+  const at = cellId.lastIndexOf(':')
+  return [cellId.slice(0, at), cellId.slice(at + 1)]
+}
 
 /** 欄位內容的水平對齊:`meta.align` 優先,否則照欄型預設(`column-types.ts` `columnTypeDefaults`)。
  *  表身的格子與骨架的色條(`unmountedSkeletonStyle`)讀這同一份,骨架才會跟資料到了之後的內容同一側(BL-723 規格核對 N1)。 */
@@ -2603,6 +2621,12 @@ function DataTableInner<TData extends RowData>(
   const [selectedCellId, setSelectedCellId] = React.useState<string | null>(null)
   const [rangeAnchor, setRangeAnchor] = React.useState<string | null>(null)
   const [rangeFocus, setRangeFocus] = React.useState<string | null>(null)
+  /** 格游標換到這一格、區間從它重新開始;null = 都清掉 */
+  const moveCellCursor = React.useCallback((cellId: string | null) => {
+    setSelectedCellId(cellId)
+    setRangeAnchor(cellId)
+    setRangeFocus(null)
+  }, [])
   // 事件當下才讀「現在有沒有範圍起點」(格的 Shift+點擊):列元素快取不拿 rangeAnchor 當全表依賴(見「列元素快取」段的每列依賴),
   // 沒重畫的列手上的閉包是舊的,所以經 ref 讀最新值
   const rangeAnchorRef = React.useRef(rangeAnchor)
@@ -2625,9 +2649,7 @@ function DataTableInner<TData extends RowData>(
       if (!target) return
       // 點本表外框以外 → clear all selection
       if (!tableRef.current?.contains(target)) {
-        setSelectedCellId(null)
-        setRangeAnchor(null)
-        setRangeFocus(null)
+        moveCellCursor(null)
       }
     }
     document.addEventListener('pointerdown', handler, true)
@@ -2663,9 +2685,7 @@ function DataTableInner<TData extends RowData>(
       })
       return
     }
-    setSelectedCellId(cellId)
-    setRangeAnchor(cellId)
-    setRangeFocus(null)
+    moveCellCursor(cellId)
     // 等 editor unmount 完成後才收回焦點;焦點已被別的東西接走(user 點了其他 focusable /
     // Tab 換格後下一格 editor autoFocus)時不搶焦點。「掉了」= isFocusLost(含浮層外框接住的那種,H16)。
     requestAnimationFrame(() => {
@@ -4336,18 +4356,13 @@ function DataTableInner<TData extends RowData>(
   //  layer 的 outer ring / rangeCellIds prop 已 retire — 2026-07-14 對齊清理)
   const rangeCellIds = React.useMemo<string[] | undefined>(() => {
     if (!spreadsheetMode || !rangeAnchor || !rangeFocus || rangeAnchor === rangeFocus) return undefined
-    const parseCell = (id: string) => {
-      const lastColon = id.lastIndexOf(':')
-      return { rowId: id.slice(0, lastColon), colId: id.slice(lastColon + 1) }
-    }
-    const a = parseCell(rangeAnchor)
-    const f = parseCell(rangeFocus)
-    const allRows = table.getRowModel().rows.map((r) => r.id)
-    const allCols = columnsOnScreen(table).map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
-    const aRowIdx = allRows.indexOf(a.rowId)
-    const fRowIdx = allRows.indexOf(f.rowId)
-    const aColIdx = allCols.indexOf(a.colId)
-    const fColIdx = allCols.indexOf(f.colId)
+    const [aRowId, aColId] = splitCellId(rangeAnchor)
+    const [fRowId, fColId] = splitCellId(rangeFocus)
+    const [allRows, allCols] = cursorGrid(table)
+    const aRowIdx = allRows.indexOf(aRowId)
+    const fRowIdx = allRows.indexOf(fRowId)
+    const aColIdx = allCols.indexOf(aColId)
+    const fColIdx = allCols.indexOf(fColId)
     if (aRowIdx < 0 || fRowIdx < 0 || aColIdx < 0 || fColIdx < 0) return undefined
     const rowStart = Math.min(aRowIdx, fRowIdx)
     const rowEnd = Math.max(aRowIdx, fRowIdx)
@@ -5239,7 +5254,7 @@ function DataTableInner<TData extends RowData>(
           // 勾選框 / 單選鈕放在第一行(第一行規則,data-table.spec.md 第四節);整列置中生效時對到列中線。
           // 補字級 = 資料格同一份(fieldDisplayTextClass),盒高 --table-first-line 才取得到同一個「一行字」。
           className={cn('flex justify-center shrink-0 self-stretch', rowMiddle ? 'items-center' : 'items-start', fieldDisplayTextClass(size), inlineEdit && 'dtCellGrid', !isDisabled && 'cursor-pointer')}
-          style={{ ...columnSizeStyle(cell.column, { resize: enableColumnResize, isSystemCol: isSystemColumn(cell.column.id), resolvedWidth: resolvedWidths.get(cell.column.id) }), ...cellPadding }}
+          style={{ ...columnSizeStyle(cell.column, enableColumnResize, resolvedWidths), ...cellPadding }}
           onClick={onCellClick}
         >
           {inFirstLineSlot(mode === 'single' ? (
@@ -5561,7 +5576,7 @@ function DataTableInner<TData extends RowData>(
           isEditingThisCell && !experimentalActiveEditorController && 'z-10',
         )}
         style={{
-          ...columnSizeStyle(cell.column, { resize: enableColumnResize, isSystemCol: isSystemColumn(cell.column.id), resolvedWidth: resolvedWidths.get(cell.column.id) }),
+          ...columnSizeStyle(cell.column, enableColumnResize, resolvedWidths),
           // Padding override 只在 inline-edit cell(naked Field 撐滿 cell);portal mode cell 走正常 view padding
           ...(isEditingThisCell && !experimentalActiveEditorController ? {} : cellPadding),
           // Slice D Step 2(2026-05-10):flag 開時 set CSS variable 抑制 Field naked hover outline,
@@ -5763,14 +5778,11 @@ function DataTableInner<TData extends RowData>(
       // focus grid → first cell active)。
       if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId == null && editingCellId == null
         && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-        const allRows = table.getRowModel().rows.map((r) => r.id)
-        const allCols = columnsOnScreen(table).map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
+        const [allRows, allCols] = cursorGrid(table)
         if (allRows.length > 0 && allCols.length > 0) {
           e.preventDefault()
           const firstCellId = `${allRows[0]}:${allCols[0]}`
-          setSelectedCellId(firstCellId)
-          setRangeAnchor(firstCellId)
-          setRangeFocus(null)
+          moveCellCursor(firstCellId)
         }
         return
       }
@@ -5784,9 +5796,7 @@ function DataTableInner<TData extends RowData>(
         if (cellEl && ownerId && tableRef.current?.contains(cellEl)) {
           if (e.key === 'Escape' && !isEscapeForControl(e)) return
           e.preventDefault()
-          setSelectedCellId(ownerId)
-          setRangeAnchor(ownerId)
-          setRangeFocus(null)
+          moveCellCursor(ownerId)
           tableRef.current.focus({ preventScroll: true })
           return
         }
@@ -5794,11 +5804,8 @@ function DataTableInner<TData extends RowData>(
       if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId != null && editingCellId == null) {
         const navKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'F2', 'Escape']
         if (!navKeys.includes(e.key)) return
-        const lastColon = selectedCellId.lastIndexOf(':')
-        const curRowId = selectedCellId.slice(0, lastColon)
-        const curColId = selectedCellId.slice(lastColon + 1)
-        const allRows = table.getRowModel().rows.map((r) => r.id)
-        const allCols = columnsOnScreen(table).map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
+        const [curRowId, curColId] = splitCellId(selectedCellId)
+        const [allRows, allCols] = cursorGrid(table)
         const curRowIdx = allRows.indexOf(curRowId)
         const curColIdx = allCols.indexOf(curColId)
         if (curRowIdx < 0 || curColIdx < 0) return
@@ -5810,10 +5817,9 @@ function DataTableInner<TData extends RowData>(
         // MUI X "Use the arrow keys to focus on a cell, then hold Shift and navigate to another cell"
         //(https://mui.com/x/react-data-grid/cell-selection/)。2026-09-29 前方向鍵一律重設起點,Shift 被忽略。
         if (e.shiftKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-          const focusId = rangeFocus ?? selectedCellId
-          const fColon = focusId.lastIndexOf(':')
-          const fRowIdx = allRows.indexOf(focusId.slice(0, fColon))
-          const fColIdx = allCols.indexOf(focusId.slice(fColon + 1))
+          const [fRowId, fColId] = splitCellId(rangeFocus ?? selectedCellId)
+          const fRowIdx = allRows.indexOf(fRowId)
+          const fColIdx = allCols.indexOf(fColId)
           if (fRowIdx < 0 || fColIdx < 0) return
           const nRow = e.key === 'ArrowUp' ? Math.max(0, fRowIdx - 1) : e.key === 'ArrowDown' ? Math.min(allRows.length - 1, fRowIdx + 1) : fRowIdx
           const nCol = e.key === 'ArrowLeft' ? Math.max(0, fColIdx - 1) : e.key === 'ArrowRight' ? Math.min(allCols.length - 1, fColIdx + 1) : fColIdx
@@ -5831,9 +5837,7 @@ function DataTableInner<TData extends RowData>(
         else if (e.key === 'ArrowRight' && curColIdx < allCols.length - 1) { nextColIdx = curColIdx + 1 }
         else if (e.key === 'Enter' || e.key === 'F2') {
           const row = table.getRowModel().rowsById[curRowId]
-          const colDef = table.getAllLeafColumns().find((c) => c.id === curColId)
-          // any-allow: column meta free-form
-          const meta = (colDef?.columnDef as any)?.meta as Record<string, any> | undefined
+          const meta = columnMetaOf(table, curColId)
           // 格裡裝的是控件(連結格 = 連結 + 鉛筆、開關格 = 勾選框):Enter / F2 把焦點放到格裡第一個控件(2026-10-13,待辦總帳 Q3c;
           // APG(https://www.w3.org/WAI/ARIA/apg/patterns/grid/)"If the cell contains one or more widgets, places focus on the first widget.",owner keyboard-model-canonical.md
           // 「F2 恆為進到格裡的控件」)。之後 Tab 到鉛筆、F2 / Esc 回格導覽(上方「格內模式 → 格導覽」);Space 由控件自己處理
@@ -5854,9 +5858,7 @@ function DataTableInner<TData extends RowData>(
           if (meta?.type && row && canEditCell(meta, row.original)) {
             e.preventDefault()
             setEditingCellId(cellEditId(curRowId, curColId))
-            setSelectedCellId(null)
-            setRangeAnchor(null)
-            setRangeFocus(null)
+            moveCellCursor(null)
           }
           return
         }
@@ -5865,17 +5867,13 @@ function DataTableInner<TData extends RowData>(
           // 這一下已被 Radix 用來關掉別的浮層、或被拖曳取消獨占 → 不動(lib/overlay-escape.ts;keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)
           if (!isEscapeForControl(e)) return
           e.preventDefault()
-          setSelectedCellId(null)
-          setRangeAnchor(null)
-          setRangeFocus(null)
+          moveCellCursor(null)
           return
         }
         if (nextRowIdx !== curRowIdx || nextColIdx !== curColIdx) {
           e.preventDefault()
           const nextCellId = `${allRows[nextRowIdx]}:${allCols[nextColIdx]}`
-          setSelectedCellId(nextCellId)
-          setRangeAnchor(nextCellId)
-          setRangeFocus(null)
+          moveCellCursor(nextCellId)
         }
         return
       }
@@ -5933,7 +5931,7 @@ function DataTableInner<TData extends RowData>(
           // 由 `--table-cell-py` 給,而那個 calc 含 `1lh` —— 不帶字級 class 會繼承到根字級(16/24),
           // 算出 7 而不是隔壁的 8.5,線就跟隔壁不等長(2026-09-24 實測翻案)。
           className={cn('flex items-center justify-center shrink-0 select-none', fieldDisplayTextClass(size), 'dtHeaderColDivider', !isHeaderDisabled && 'cursor-pointer')}
-          style={{ ...columnSizeStyle(header.column, { resize: enableColumnResize, isSystemCol: isSystemColumn(header.column.id), resolvedWidth: resolvedWidths.get(header.column.id) }), ...cellPadding }}
+          style={{ ...columnSizeStyle(header.column, enableColumnResize, resolvedWidths), ...cellPadding }}
           // 點在全選框本身 = 它自己切換(onCheckedChange),格子略過、不再切一次;兩者都不擋冒泡(BL-214,同選取格 SELECT_CELL_OWN_CLICK)
           onClick={isHeaderDisabled ? undefined : (e) => { if (!pressLandedOnInner(e, SELECT_CELL_OWN_CLICK)) toggleHeaderCheckbox() }}
         >
@@ -6066,7 +6064,7 @@ function DataTableInner<TData extends RowData>(
           // 讓小數點與位數在**資料之間**縱向比較,標題不是資料、不參與那個比較。
           // 先前 2026-09-03 我把表頭一起推到右邊並寫進規格,是**未經拍板的擅自改動**,此處撤回。
         )}
-        style={{ ...columnSizeStyle(header.column, { resize: enableColumnResize, isSystemCol: isSystemColumn(header.column.id), resolvedWidth: resolvedWidths.get(header.column.id) }), ...cellPadding }}
+        style={{ ...columnSizeStyle(header.column, enableColumnResize, resolvedWidths), ...cellPadding }}
       >
         {/* 左區:label + sort indicator(整區點擊:沒排序的欄 → 只剩這一欄、升冪;已排序的欄 → 只翻這一欄的方向,其他欄不動;
             Shift+點擊沒排序的欄 → 加到多重排序最後,enableMultiSort 啟用時。取消只走 ⌄ 選單「取消排序」或排序面板) */}
@@ -7018,18 +7016,16 @@ function DataTableInner<TData extends RowData>(
   // 2026-10-07 補同族的另一半(M10;獨立驗證抓到):游標所在的**欄**被隱藏時同樣懸空 —— 列還在、欄不在可見欄裡,格一樣畫不出來,
   // 而鍵盤 handler 開頭 `curColIdx < 0` 就 return,連 Esc 都走不到;根節點卻仍以「有游標」宣告 Esc 層(下方 escapeLayerProps),
   // 放在 Dialog 裡按 Esc 五下都關不掉對話框(鍵盤陷阱,WCAG 2.1.2)。判準與 handler 同一條:列在列模型裡 **且** 欄在可見欄裡。
-  const rowIdOfCell = (cellId: string) => cellId.slice(0, cellId.lastIndexOf(':'))
-  const colIdOfCell = (cellId: string) => cellId.slice(cellId.lastIndexOf(':') + 1)
   const rowIndexById = React.useMemo(() => new Map(rows.map((r, i) => [r.id, i] as const)), [rows])
-  const cursorRowIndex = selectedCellId != null ? rowIndexById.get(rowIdOfCell(selectedCellId)) : undefined
+  const cursorRowIndex = selectedCellId != null ? rowIndexById.get(splitCellId(selectedCellId)[0]) : undefined
   // 可見欄與鍵盤 handler 同一份(`getVisibleLeafColumns` 扣掉勾選欄),TanStack 自己依 columnVisibility / columnOrder memo
   const cursorColVisible = selectedCellId != null
-    && table.getVisibleLeafColumns().some((c) => c.id !== SELECT_COL_ID && c.id === colIdOfCell(selectedCellId))
+    && table.getVisibleLeafColumns().some((c) => c.id !== SELECT_COL_ID && c.id === splitCellId(selectedCellId)[1])
   const cursorDrawable = cursorRowIndex != null && cursorColVisible
   const hasCellCursor = spreadsheetMode && cursorDrawable
   React.useEffect(() => {
     if (selectedCellId == null || cursorDrawable) return
-    setSelectedCellId(null); setRangeAnchor(null); setRangeFocus(null)
+    moveCellCursor(null)
   }, [selectedCellId, cursorDrawable])
   // 游標格捲進可視範圍(鍵盤移動、Tab 進表、編輯退出還原)——
   // 游標到了看不到的地方等於沒有游標。只動 centerBody 的 scrollTop / scrollLeft(兩側釘住的面板由 onCenterBodyScroll 同步,
@@ -7113,7 +7109,7 @@ function DataTableInner<TData extends RowData>(
       const columnVisible = table.getVisibleLeafColumns().some((c) => c.id === columnId && !isSystemColumn(c.id))
       if (rowIndex == null || !columnVisible) return false
       const cellId = `${rowId}:${columnId}`
-      if (spreadsheetMode) { setSelectedCellId(cellId); setRangeAnchor(cellId); setRangeFocus(null) }
+      if (spreadsheetMode) moveCellCursor(cellId)
       setCellFocusRequest({ cellId, rowIndex })
       return true
     },
@@ -7333,10 +7329,8 @@ function DataTableInner<TData extends RowData>(
           const target = e.target as HTMLElement
           const ownerId = target.closest?.('[data-cell-id]')?.getAttribute('data-cell-id')
           if (ownerId && ownerId !== selectedCellId && editingCellId == null && e.currentTarget.contains(target)
-            && ownerId.slice(ownerId.lastIndexOf(':') + 1) !== SELECT_COL_ID && target.matches(':focus-visible')) {
-            setSelectedCellId(ownerId)
-            setRangeAnchor(ownerId)
-            setRangeFocus(null)
+            && splitCellId(ownerId)[1] !== SELECT_COL_ID && target.matches(':focus-visible')) {
+            moveCellCursor(ownerId)
           }
           return
         }
@@ -7628,10 +7622,7 @@ function DataTableInner<TData extends RowData>(
         // Layer 在 ActiveEditorHost(z 3 float rect)render `<Cell mode="edit" />` 同 registry。
         // Cell wrapper 保持 mode="view"(SSOT preserved per codex Q6.2)。
         activeEditorRender={experimentalActiveEditorController ? (cellId) => {
-          const lastColon = cellId.lastIndexOf(':')
-          if (lastColon < 0) return null
-          const rowId = cellId.slice(0, lastColon)
-          const colId = cellId.slice(lastColon + 1)
+          const [rowId, colId] = splitCellId(cellId)
           const colDef = table.getAllLeafColumns().find((c) => c.id === colId)
           // any-allow: free-form column meta bag
           const meta = (colDef?.columnDef as any)?.meta as Record<string, any> | undefined
@@ -7667,8 +7658,7 @@ function DataTableInner<TData extends RowData>(
             e.preventDefault()
             e.stopPropagation()
             const direction: 'next' | 'prev' = e.shiftKey ? 'prev' : 'next'
-            const allRows = table.getRowModel().rows.map((r) => r.id)
-            const allCols = columnsOnScreen(table).map((c) => c.id).filter((id) => id !== SELECT_COL_ID)
+            const [allRows, allCols] = cursorGrid(table)
             const curRowIdx = allRows.indexOf(rowId)
             const curColIdx = allCols.indexOf(colId)
             if (curRowIdx < 0 || curColIdx < 0) return
@@ -7690,9 +7680,7 @@ function DataTableInner<TData extends RowData>(
                 if (nextRowIdx < 0) return  // 首端,不 wrap
               }
               const nextRow = table.getRowModel().rowsById[allRows[nextRowIdx]]
-              const nextColDef = table.getAllLeafColumns().find((c) => c.id === allCols[nextColIdx])
-              // any-allow: column meta free-form
-              const nextMeta = (nextColDef?.columnDef as any)?.meta as Record<string, any> | undefined
+              const nextMeta = columnMetaOf(table, allCols[nextColIdx])
               if (!nextMeta?.type || NON_EDIT_TYPES.includes(nextMeta.type)) continue
               // 2026-05-13:canEditCell helper(per V4 consolidation,合 editable + !disabled invariant)
               if (!nextRow || !canEditCell(nextMeta, nextRow.original)) continue
@@ -7705,9 +7693,7 @@ function DataTableInner<TData extends RowData>(
               // selection restore 對 Tab 換格不適用 — 下一格馬上進 edit)。
               if (editingDraft !== undefined) commitCell(rowId, colId, editingDraft)
               setEditingCellId(cellEditId(allRows[nextRowIdx], allCols[nextColIdx]))
-              setSelectedCellId(null)
-              setRangeAnchor(null)
-              setRangeFocus(null)
+              moveCellCursor(null)
               return
             }
           }
@@ -7753,13 +7739,8 @@ function DataTableInner<TData extends RowData>(
           //   1. cellId parse 用 lastIndexOf(':')(row id 可含 colon)
           //   2. type allowlist(未知 type default false,non-editable types blocked)
           //   3. row-level editable(row) function 支援(per isCellEditable canonical)
-          const lastColonIdx = cellId.lastIndexOf(':')
-          if (lastColonIdx < 0) return false
-          const rowId = cellId.slice(0, lastColonIdx)
-          const colId = cellId.slice(lastColonIdx + 1)
-          const colDef = table.getAllLeafColumns().find(c => c.id === colId)
-          // any-allow: column meta 是 free-form bag
-          const meta = (colDef?.columnDef as any)?.meta as Record<string, any> | undefined
+          const [rowId, colId] = splitCellId(cellId)
+          const meta = columnMetaOf(table, colId)
           if (!meta) return false
           // Allowlist editable types(per Contract 15;未知 / boolean / readonly default false)。
           // url:可編輯就出,有沒有連結都一樣(2026-11-10;10-13 – 11-10 有連結的網址格不出,當時把外框當成「點了會進編輯」)。
