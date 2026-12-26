@@ -6621,7 +6621,7 @@ const edge = root.getBoundingClientRect().bottom
 
   // 父層是一般區塊、高由表格撐著、只有 max-height(60vh):CSS 分不出來,由程式量。量的必須是「最多給多高」,不是「現在多高」,
   // 不然列變多、視窗放大都長不回來;有分頁列時要塞進父層的是外面那一層。範例沒有這種父層,直接從原始碼打包一頁量。
-  // 十五個弄壞的對照:量父層現在的高(列變多、視窗與外面來回要紅)、外面那一層不寫上限(兩種分頁要紅)、外框不是直排時不壓裡面那一層、量的那一下讓捲動盒攤開或讓直捲軸變高(捲動位置要紅)、有分頁列的那一層拿掉 min-w-0(橫排要紅)、抽離版面的表格照 CSS 分、抽離版面又自己給了高的也照剩下的壓、換定位時不重量(用 class、用 style 各一)、用 style 換時整段重來(捲動位置要紅)、父層只在掛上時找一次、父層改上限時不重量、父層 style 一變就重量、父層改上限時重綁(頁面收到錯誤);其餘照樣綠。
+  // 十六個弄壞的對照:量父層現在的高(列變多、視窗與外面來回要紅)、外面那一層不寫上限(兩種分頁要紅)、外框不是直排時不壓裡面那一層、量的那一下讓捲動盒攤開或讓直捲軸變高(捲動位置要紅)、有分頁列的那一層拿掉 min-w-0(橫排要紅)、抽離版面的表格照 CSS 分、抽離版面又自己給了高的也照剩下的壓、換定位時不重量(用 class、用 style 各一)、用 style 換時整段重來(捲動位置要紅)、父層只在掛上時找一次、父層改上限時不重量、只看到父層為止、父層 style 一變就重量、父層改上限時重綁(頁面收到錯誤);其餘照樣綠。
   const FILL_PAGE = `
     import * as React from 'react'; import { createRoot } from 'react-dom/client'
     import { DataTable } from './components/DataTable/data-table'; import { TooltipProvider } from './components/Tooltip/tooltip'
@@ -6630,7 +6630,7 @@ const edge = root.getBoundingClientRect().bottom
     const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i), name: '棉質上衣 ' + i, stock: 40 + i }))
     function App() {
       const [s, set] = React.useState({ n: 4, paged: false, fixed: false }); window.__set = set
-      return <div style={{ height: s.outside }}><div data-parent="" style={{ position: 'relative', width: 700, transform: s.shift && 'translateX(' + s.shift + 'px)', ...(s.fixed ? { height: 500 } : { maxHeight: s.limit ?? (s.outside ? '100%' : '60vh') }), ...(s.column && { display: 'flex', flexDirection: 'column' }), ...(s.row && { display: 'flex' }) }}>
+      return <div style={{ height: s.outside, maxHeight: s.grand }}><div data-parent="" style={{ position: 'relative', width: 700, transform: s.shift && 'translateX(' + s.shift + 'px)', ...(s.fixed ? { height: 500 } : { maxHeight: s.limit ?? (s.outside ? '100%' : '60vh') }), ...(s.column && { display: 'flex', flexDirection: 'column' }), ...(s.row && { display: 'flex' }) }}>
         {s.fixed && <div data-bar="" style={{ height: 60, flexShrink: 0 }}>工具列</div>}
         <div style={s.layer ?? { display: 'contents' }}><DataTable key={s.k} className={s.cls} style={s.css} columns={s.row ? WIDE : COLS} data={rows(s.n)} maxHeight="100%" getRowId={(r) => r.id} aria-label="庫存" pagination={s.paged || undefined} /></div>
       </div></div>
@@ -6638,7 +6638,7 @@ const edge = root.getBoundingClientRect().bottom
     createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)`
   const FILL_BREAKS = [
     ['正式', null, []],
-    ['對照:量父層現在的高', (src) => replaceOnce(src, /if \(!fixed\) box\.style\.paddingBottom = '99999px'/, ''), ['列由 4 筆變 60 筆', '視窗 900 → 400 → 900', '上限 100%:列變多、外面 500 → 220 → 500', '執行中父層只改上限']],
+    ['對照:量父層現在的高', (src) => replaceOnce(src, /if \(!fixed\) box\.style\.paddingBottom = '99999px'/, ''), ['列由 4 筆變 60 筆', '視窗 900 → 400 → 900', '上限 100%:列變多、外面 500 → 220 → 500', '執行中父層只改上限', '上限寫在父層再外面一層,執行中改大改小']],
     ['對照:外面那一層不寫上限', (src) => replaceOnce(src, /;\(paged \?\? body\)\.style\.maxHeight = /, ';body.style.maxHeight = '), ['分頁列出現', '固定高 + 工具列 + 分頁', '外框寫 absolute bottom-0:讓開分頁列、工具列']], // 第三列也要紅:外面那一層高過父層,照它剩下的壓,表格蓋住分頁列 48px
     ['對照:外框不是直排時不壓裡面那一層', (src) => replaceOnce(src, /own\.display !== 'flex'/, 'false'), ['外框寫 hidden md:block', '外框寫 hidden md:block,捲到底後視窗改大小,捲動位置不動']], // 第二列也要紅:捲動盒整個攤開、沒有東西可捲,捲動位置一直是 0
     ['對照:量之前上限沒有壓成 0', (src) => replaceOnce(src, /maxHeight: '0px', borderBottom/, 'borderBottom'), ['外框寫 hidden md:block,捲到底後視窗改大小,捲動位置不動']],
@@ -6649,7 +6649,8 @@ const edge = root.getBoundingClientRect().bottom
     ['對照:用 class 換定位時不重量', (src) => replaceOnce(src, /childList\.observe\(table, [^\n]*/, ''), ['執行中換定位:換回一般不超出、換出去填滿、捲動位置不動']],
     ['對照:用 style 換定位時不重量', (src) => replaceOnce(src, /\[style\?\.position\]\)/, '[])'), ['執行中換定位:換回一般不超出、換出去填滿、捲動位置不動']],
     ['對照:父層只在掛上時找一次', (src) => replaceOnce(src, /const found = resolveFillHeightParent\(outer\)/, 'const found = parentEl ?? resolveFillHeightParent(outer)'), ['執行中父層換人:外面那一層長出盒子、又收掉']],
-    ['對照:父層改上限時不重量', (src) => replaceOnce(src, /for \(const el of layers\) limits\.observe\([^\n]*/, ''), ['執行中父層只改上限', '父層只改跟高無關的 style:不重量']], // 第二列也要紅:改上限時也不重綁了
+    ['對照:父層改上限時不重量', (src) => replaceOnce(src, /limits\.observe\(el, [^\n]*/, ''), ['執行中父層只改上限', '上限寫在父層再外面一層,執行中改大改小', '父層只改跟高無關的 style:不重量']], // 最後一列也要紅:改上限時也不量了
+    ['對照:只看到父層為止', (src) => replaceOnce(src, /limits\.observe\(el, /, 'if (!layers.slice(0, -1).includes(parentEl)) limits.observe(el, '), ['上限寫在父層再外面一層,執行中改大改小']],
     ['對照:父層 style 一變就重量', (src) => replaceOnce(src, /if \(now === limit\) return/, ''), ['父層只改跟高無關的 style:不重量']],
     ['對照:父層改上限時重綁,不當場量', (src) => replaceOnce(src, /limit = now\n\s*compute\(\)/, 'bind()'), ['父層只改上限:頁面收到 0 次 ResizeObserver loop']],
     ['對照:用 style 換定位時整段重來', (src) => replaceOnce(src, /showsPaginationBar, loadingBody\]\)/, 'showsPaginationBar, loadingBody, style?.position])'), ['執行中換定位:換回一般不超出、換出去填滿、捲動位置不動']],
@@ -6725,7 +6726,11 @@ const edge = root.getBoundingClientRect().bottom
     got['執行中父層換人:外面那一層長出盒子、又收掉'] = [kept120(moved, [440, 300, 440]), moved]
     const limited = await follow([{ limit: 300, k: 'limit' }, { limit: 600, k: 'limit' }, { limit: 300, k: 'limit' }])
     got['執行中父層只改上限'] = [kept120(limited, [300, 600, 300]), limited]
+    // 上限寫在父層再外面一層(父層 inherit)
+    const grand = await follow([300, 600, 200, 500].map((max) => ({ grand: max, limit: 'inherit', k: 'grand' })))
+    got['上限寫在父層再外面一層,執行中改大改小'] = [kept120(grand, [300, 600, 200, 500]), grand]
     // 拖動、進場動畫每一格都在改父層的 style:跟高無關的不重量(只有上限的父層,重量一次要多排兩次版)。數父層的 computedStyleMap 被讀幾次:只有量的時候會讀
+    await ask({ n: 60, limit: 300, k: 'limit' }) // 先掛好再開始數:掛上時本來就會量
     await tab.evaluate(() => { window.__reads = 0; window.__loops = 0; const real = Element.prototype.computedStyleMap; Element.prototype.computedStyleMap = function () { if (this.matches('[data-parent]')) window.__reads += 1; return real.call(this) }; window.addEventListener('error', (event) => { if (/ResizeObserver loop/.test(event.message)) window.__loops += 1 }) })
     for (const shift of [1, 2, 3]) await ask({ n: 60, limit: 300, k: 'limit', shift })
     const idle = await tab.evaluate(() => window.__reads); await ask({ n: 60, limit: 600, k: 'limit', shift: 3 }); const measured = await tab.evaluate(() => window.__reads)
