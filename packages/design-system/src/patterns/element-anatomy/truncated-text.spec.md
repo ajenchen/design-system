@@ -49,7 +49,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 **指標進到那段字之前不量截斷、不掛提示的觸發層**(2026-12-22;`TruncatedText` 經 `useTruncated` 的 `enabled`)【AI 推導,依同機實測】:表格首次渲染、篩選、排序、捲動會一次掛上幾百段字,而大多數字從來沒有人滑過。
 - 指標在那段字上動的那一下同步量完、掛好,之後照舊(字換了、寬度變了都重量),所以提示的長相、出現時機、讀屏內容都不變;觸控走同一條路。
 - 指標不動、字從底下捲過去不算(捲動中不重畫)。
-- 裡面有元素(例:連結)的,第一次畫完就量 —— 鍵盤聚焦進來沒有指標可等。
+- 裡面有元素(例:連結)的,第一次畫完就量 —— 鍵盤聚焦進來沒有指標可等。掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好;程式放的焦點不強制同步重畫(可能還在 React 的 effect 裡),那一次不出提示。
 - 閘 `scripts/gates/browser/data-table-scroll-cost.mjs` S6(數讀寬度的次數)。
 
 ## 何時用 / 何時不用
@@ -78,7 +78,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 ## A11y 預設
 
 - 截斷才顯示 tooltip(補全被裁文字);未截斷不顯示(避免噪音)。
-- Tooltip 經 Radix `TooltipTrigger`/`TooltipContent`:滑過時出現;宿主可聚焦時,聚焦也會出現(`TruncatedText` 自己不可聚焦,讀屏仍念全文;裡面的連結、按鈕拿到鍵盤焦點時也出現(交給它的內容先是短字、之後換成連結也一樣),那一個自己有提示就由它出;見 `item-anatomy.spec.md` 的 Hover-only 條)(對齊 W3C APG Tooltip pattern)([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27))。
+- Tooltip 經 Radix `TooltipTrigger`/`TooltipContent`:滑過時出現;宿主可聚焦時,聚焦也會出現(`TruncatedText` 自己不可聚焦,讀屏仍念全文;裡面的連結、按鈕拿到鍵盤焦點時也出現(先是短字、之後才換成連結也一樣:交給它的內容換了、裡面的元件自己換的都算),那一個自己有提示就由它出;見 `item-anatomy.spec.md` 的 Hover-only 條)(對齊 W3C APG Tooltip pattern)([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27))。
 - **程式搬來的焦點不開截斷提示**(2026-11-26):焦點不是 `:focus-visible` 時(例:用滑鼠關掉浮層後焦點由程式還給被截斷的觸發點)不顯示;規則與實作的唯一住處是 `../../components/Tooltip/tooltip.spec.md`「A11y 預設」(DS `Tooltip` 統一擋),所有截斷提示(本元件、item-anatomy、Tag、InlineEdit、Select / Combobox / DatePicker 觸發框、Calendar 事件方塊)照 `open={isTruncated ? undefined : false}` 的同一條寫法自動套用,**不得**在元件裡另寫一份「只在 :hover / :focus-visible 開」的受控判斷。
 - Tag 變異:截斷時 root `tabIndex=0` + focus-visible ring(讓 Tab 到即見全文,APG 前提 trigger 可 focus);未截斷不入 tab 序。此 a11y 由 Tag 讀 `isTruncated` 自渲染,不進 hook(consumer 自控)。
 

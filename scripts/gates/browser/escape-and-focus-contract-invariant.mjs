@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#焦點離開網頁也收 「焦點不在面板裡時,從頁面第一格按 Shift+Tab、從最後一格按 Tab 走到瀏覽器的工具列,浮層跟著收起,不留在畫面上(DS 覆寫,BL-911)」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#焦點離開網頁也收 「內容掛著的期間在頁首與頁尾各放一個看不見的護欄;沒打開的 Popover 不多放任何東西」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#焦點所在的控件自己那一層也算一層 「控件還有東西可撤銷時,這一下 `Esc` 由控件撤銷,浮層不關;控件乾淨後,下一下才輪到浮層。」
@@ -147,6 +148,7 @@
  *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048)
  *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
  *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文(BL-1048)
+ *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
  *   F-remove-list-mid / F-remove-list-last / F-remove-list-empty / F-remove-list-outside(2026-11-29,下游工作區 H15 / H19)產品自組清單
@@ -955,15 +957,22 @@ const MUTANTS = [
     id: 'truncated-link-no-tip',
     what: '截斷的字裡的連結拿到鍵盤焦點時不出提示(BL-1048 修前)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-link', 'T-truncated-late-link'],
+    expectRed: ['T-truncated-link', 'T-truncated-late-link', 'T-truncated-inner-link'],
     apply: (src) => replaceOnce(src, / onFocus=\{markFocusWithin\}/, ''),
   },
   {
     id: 'truncated-late-link-unseen',
     what: '截斷的字只在掛載當下看一次裡面有沒有連結(0.1.0-beta.167:之後才換成連結的不出提示)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-late-link'],
-    apply: (src) => replaceOnce(src, /\[ref, engaged, children\]/, '[ref]'),
+    expectRed: ['T-truncated-late-link', 'T-truncated-inner-link'],
+    apply: (src) => replaceOnce(src, / onFocusCapture=\{engaged \? undefined : \(\) => setEngaged\(true\)\}/, ''),
+  },
+  {
+    id: 'truncated-inner-link-unseen',
+    what: '之後才換成連結的只在交進來的內容換了時看得到(BL-1241 修前:裡面的元件自己換的不出提示)',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-truncated-inner-link'],
+    apply: (src) => replaceOnce(replaceOnce(src, / onFocusCapture=\{engaged \? undefined : \(\) => setEngaged\(true\)\}/, ''), /\[ref, engaged\]\)/, '[ref, engaged, children])'),
   },
   {
     id: 'table-relay-plain-focus',
@@ -2558,6 +2567,15 @@ function ReturnRingScene() {
   )
 }
 const LONG_LINK = ${JSON.stringify(LONG_LINK_TEXT)}
+// 交給 TruncatedText 的內容一直是這個元件,換出連結的是它自己(例:網址晚一點才查到;提示裡那一份讀的是同一筆資料)
+const linkReaders = new Set()
+let innerUrl = null
+window.__innerLink = (url) => { innerUrl = url; for (const read of linkReaders) read() }
+function InnerLink() {
+  const url = React.useSyncExternalStore((read) => { linkReaders.add(read); return () => linkReaders.delete(read) }, () => innerUrl)
+  return url ? <a href={url} data-trunc-inner>{LONG_LINK}</a> : '載入中'
+}
+const INNER_LINK = <InnerLink />
 function TruncatedLinkScene() {
   const [ready, setReady] = React.useState(false)
   return (
@@ -2567,6 +2585,7 @@ function TruncatedLinkScene() {
       <Tooltip><TooltipTrigger asChild><div><input data-trunc-input aria-label="備註" /></div></TooltipTrigger><TooltipContent>整個欄位的補充說明</TooltipContent></Tooltip>
       <button data-trunc-load onClick={() => setReady(true)}>載入</button>
       <div style={{ width: 120 }}><TruncatedText display="block" className="[overflow:hidden] [white-space:nowrap] [text-overflow:ellipsis]">{ready ? <a href="#late" data-trunc-late>{LONG_LINK}</a> : '載入中'}</TruncatedText></div>
+      <div style={{ width: 120 }}><TruncatedText display="block" className="[overflow:hidden] [white-space:nowrap] [text-overflow:ellipsis]">{INNER_LINK}</TruncatedText></div>
     </div>
   )
 }
@@ -5281,6 +5300,14 @@ async function runChecks(page, only, claim = () => true) {
   await d.press('Tab'); const onLate = await tip()
   needs(onLate.on === LONG_LINK_TEXT, 'Tab 沒有走到後來才換上的連結', onLate)
   check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文(修前:不出提示)', onLate.tip === LONG_LINK_TEXT, onLate)
+
+  // ── T-truncated-inner-link ──(焦點還在上一條連結上;換出來的連結排在它後面,再 Tab 一次就到)
+  await page.evaluate(() => window.__innerLink('#inner'))
+  await waitSel('[data-trunc-inner]', '裡面的元件沒有換出連結')
+  await d.settle()
+  await d.press('Tab'); const onInner = await page.evaluate(() => ({ on: document.activeElement?.hasAttribute('data-trunc-inner') ?? false, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }))
+  needs(onInner.on, 'Tab 沒有走到裡面的元件換出來的連結', onInner)
+  check('T-truncated-inner-link', 'contract', '交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 提示顯示全文(修前:不出提示)', onInner.tip === LONG_LINK_TEXT, onInner)
   })
 
   await part(async () => {

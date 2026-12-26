@@ -58,20 +58,22 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
   // 不用 pointerenter:指標不動、字從底下捲過去時瀏覽器也會補送它,捲動中每經過一段字就重畫一次(閘 data-table-scroll-cost R4 紅)。
   const [engaged, setEngaged] = React.useState(false)
   const { ref, isTruncated } = useTruncated<HTMLSpanElement>({ enabled: engaged, timing: 'layoutEffect' })
-  // 裡面有元素(例:連結)時可能由鍵盤聚焦進來,沒有指標可等 → 畫完就量。內容後來才換成連結也算,所以跟著 children 重看;
-  // 重看只問「裡面有沒有元素」、不碰版面,掛好(engaged)之後就不再看 —— 之後換字由 useTruncated 自己重量
+  // 裡面有元素(例:連結)時可能由鍵盤聚焦進來,沒有指標可等 → 第一次畫完就量。這時還沒有元素、之後才換出連結的(交進來的內容換了,或裡面的
+  // 元件自己換的,後者這裡根本不會重畫)→ 焦點第一次進到裡面的那一下才量(下方 onFocusCapture);沒人碰的字照樣不量
   React.useEffect(() => {
     if (engaged || !ref.current?.firstElementChild) return
     const raf = requestAnimationFrame(() => setEngaged(true))
     return () => cancelAnimationFrame(raf)
-  }, [ref, engaged, children])
+  }, [ref, engaged])
   return (
     <Tooltip open={isTruncated ? undefined : false}>
       {/* 裡面的連結拿到鍵盤焦點 → 一樣看得到全文(這個 span 自己聚焦不了) */}
       <TooltipTrigger asChild onFocus={markFocusWithin}>
+        {/* 焦點這一條不用 flushSync:使用者按 Tab 時,瀏覽器在捕獲與冒泡兩個監聽之間先跑完 microtask,React 就在那裡同步畫完、量完,冒泡到 Radix 的 onFocus 時
+            提示已經掛好;程式放的焦點(浮層打開、就地編輯)可能正在 React 的 effect 裡,flushSync 在那裡用不了、開發模式會報錯 —— 這時照常排進下一次重畫 */}
         {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
             把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
-        <span ref={ref} onPointerMoveCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
+        <span ref={ref} onPointerMoveCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))} onFocusCapture={engaged ? undefined : () => setEngaged(true)} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
           {children}
         </span>
       </TooltipTrigger>

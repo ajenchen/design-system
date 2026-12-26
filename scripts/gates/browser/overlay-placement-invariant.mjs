@@ -47,6 +47,8 @@
  *            (= 自包、劫持應用層設定)時掃描窗口不共用,第二個要重新等 0.5 秒(delayed-open)。
  *            2026-12-24(BL-NEW-1):T-held-outer = 產品自己控制開關的提示包著放不下的字:這次不開 → 讀得到全文;
  *            開了(當下或晚 200 毫秒)→ 只留外層那一個。
+ *            2026-12-26(BL-1241):T-late-link-focused = 截斷的字掛上之後才由裡面的元件換成連結 / 輸入框,而且當場由程式放焦點
+ *            (layout effect、effect、autoFocus)→ 主控台沒有錯誤;換好之後按 Tab 停上去,提示照樣出全文。
  *         A  Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(2026-12-18 BL-665,workspace 回報;popover.spec.md「邊界案例」
  *            「PopoverAnchor 與 PopoverTrigger 並存」):另打包一支 **React 19 開發版** harness(StrictMode 重放與 `<Activity>` 由藏到顯會重掛 ref 是 React 19 才有的;
  *            DS 鎖檔 React 18 時改用 apps/template 照範本裝的 React 19,REACT19_FROM),A-virtual-anchor-trigger = StrictMode 掛載、Activity 藏了再顯之後
@@ -280,6 +282,13 @@ const MUTANTS = [
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['T-held-outer'],
     apply: (src) => replaceOnce(src, /for \(const inner of layer\.waiting\) inner\.dismiss\(\)/, 'void 0'),
+  },
+  {
+    id: 'truncated-focus-flushes-in-effect',
+    what: '焦點進到截斷的字裡就強制同步重畫(BL-1241 第一版):程式放的焦點還在 React 的 effect 裡,開發模式報錯',
+    file: 'patterns/element-anatomy/truncated-text.tsx',
+    expectRed: ['T-late-link-focused'],
+    apply: (src) => replaceOnce(src, /onFocusCapture=\{engaged \? undefined : \(\) => setEngaged\(true\)\}/, 'onFocusCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))}'),
   },
   {
     id: 'popper-anchor-no-reassert',
@@ -852,6 +861,21 @@ function HeldOuterCase({ mode }) {
     </Tooltip>
   )
 }
+/** 截斷的字掛上之後才換成連結 / 輸入框,換好當場由程式放焦點;'tab' 不放焦點,等使用者按 Tab */
+window.__tLate = {}
+function LateFocused({ how, id }) {
+  const [ready, setReady] = React.useState(false)
+  const link = React.useRef(null)
+  window.__tLate[id] = () => setReady(true)
+  React.useLayoutEffect(() => { if (ready && how === 'layout') link.current.focus() }, [ready, how])
+  React.useEffect(() => { if (ready && how === 'effect') link.current.focus() }, [ready, how])
+  if (!ready) return '北區門市三年期設備維護合約'
+  return how === 'auto' ? <input autoFocus aria-label="合約名稱" data-t="" defaultValue="北區門市三年期設備維護合約" /> : <a ref={link} href="#contract" data-t="">北區門市三年期設備維護合約</a>
+}
+const lateCase = (how) => ({ id }) => (
+  <div style={{ width: 96 }}><style>{'.truncate { display: block; overflow: hidden; white-space: nowrap }'}</style><button>前一格</button><TruncatedText display="block"><LateFocused how={how} id={id} /></TruncatedText></div>
+)
+const LATE = { 'late-tab': lateCase('tab'), 'late-layout': lateCase('layout'), 'late-effect': lateCase('effect'), 'late-auto': lateCase('auto') }
 /** 外層一份 Provider、兩顆相鄰的圖示鈕(工具列逐一掃描) */
 function ScanCase() {
   return (
@@ -871,7 +895,7 @@ window.__tMount = (which, strict) => {
   host.setAttribute('data-t-host', id)
   host.style.cssText = 'position:fixed;left:200px;top:' + (40 + Object.keys(window.__tEffects).length * 60) + 'px'
   document.body.appendChild(host)
-  const Case = { style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen, bare: BareInputCase, scan: ScanCase, 'held-closed': () => <HeldOuterCase mode="closed" />, 'held-open': () => <HeldOuterCase mode="open" />, 'held-late': () => <HeldOuterCase mode="late" /> }[which]
+  const Case = { ...LATE, style: StyleCase, 'style-late': StyleLateCase, focus: FocusOnMountCase, supp: SuppressedThenOpen, bare: BareInputCase, scan: ScanCase, 'held-closed': () => <HeldOuterCase mode="closed" />, 'held-open': () => <HeldOuterCase mode="open" />, 'held-late': () => <HeldOuterCase mode="late" /> }[which]
   const parts = <><EffectProbe id={id} /><Case id={id} /></>
   const el = which === 'bare' ? parts : <TooltipProvider>{parts}</TooltipProvider>
   const root = createRoot(host)
@@ -1019,6 +1043,31 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     for (const mode of ['closed', 'open', 'late']) heldRuns.push(await runHeld(mode))
     check('T-held-outer', 'contract', '產品控制開關的提示包著放不下的字:這次不開 → 讀得到全文;開了(當下或晚 200 毫秒)→ 只留外層那一個(BL-NEW-1)',
       heldRuns.every((r) => r.ok), heldRuns)
+    const consoleErrors = []
+    const onConsole = (message) => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 100)) }
+    page.on('console', onConsole)
+    const lateRuns = []
+    for (const strict of [false, true]) for (const how of ['tab', 'layout', 'effect', 'auto']) {
+      const id = await page.evaluate(([w, s]) => window.__tMount(w, s), [`late-${how}`, strict])
+      await frames(6)
+      consoleErrors.length = 0
+      await page.evaluate((h) => window.__tLate[h](), id)
+      await frames(6)
+      const at = `[data-t-host="${id}"]`
+      const onIt = () => page.evaluate((h) => document.activeElement === document.querySelector(`${h} [data-t]`), at)
+      let tip = null
+      if (how === 'tab') {
+        await page.evaluate((h) => document.querySelector(`${h} button`).focus(), at)
+        await page.keyboard.press('Tab')
+        tip = await page.waitForFunction(() => [...document.querySelectorAll('[role="tooltip"]')].some((n) => n.textContent.includes('北區門市三年期設備維護合約')), null, { timeout: WAIT_CAP_MS }).then(() => true, () => false)
+      }
+      if (!await onIt()) throw new InstrumentError(`${id}:焦點沒有停到換出來的那一個`)
+      await unmount(id)
+      lateRuns.push({ id, tip, errors: [...consoleErrors], ok: consoleErrors.length === 0 && tip !== false })
+    }
+    page.off('console', onConsole)
+    check('T-late-link-focused', 'contract', '截斷的字掛上之後才換成連結 / 輸入框:換好當場由程式放焦點(layout effect、effect、autoFocus)→ 主控台沒有錯誤;按 Tab 停上去 → 提示出全文(一般模式與 StrictMode;BL-1241)',
+      lateRuns.every((r) => r.ok), lateRuns)
     const react = await page.evaluate(() => window.__tReact)
     if (react19 && !(Number.parseInt(react, 10) >= 19)) throw new InstrumentError(`React 19 那一趟打包到的是 React ${react}`)
     // 沒包 Provider 那兩掛不列入:修前整棵樹在掛上時就被卸掉、effect 一次都不跑,那是契約紅,不是 harness 壞了
