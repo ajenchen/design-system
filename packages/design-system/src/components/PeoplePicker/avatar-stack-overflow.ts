@@ -154,14 +154,16 @@ export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() =
       return
     }
     let full = 0
+    // 還沒選人的只有提示字:跟只有一個標籤的一樣,最少留一個字寬,再不夠連那個字也讓,不跟旁邊那一位的頭像搶
+    const face = !!slot.querySelector('[data-avatar-size]')
     const share = takeShare(wrapper, () => {
       const was = wrapper.style.cssText
       wrapper.style.cssText += ';width:max-content;flex:none;max-inline-size:none' // 整個寫全要多寬,不看這一排現在多寬
       full = layoutBorderBox(wrapper).width
       wrapper.style.cssText = was
       full = withinOwn(wrapper, full)
-      return [withinOwn(wrapper, Math.min(full, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md)), full]
-    }, 0, true)
+      return [withinOwn(wrapper, Math.min(full, chromePx(wrapper, slot) + (face ? AVATAR_STACK_AVATAR_PX.md : parseFloat(getComputedStyle(slot).fontSize)))), full]
+    }, 0, face || 'text')
     holdWidth(wrapper, Math.min(full, share))
   })
   hold()

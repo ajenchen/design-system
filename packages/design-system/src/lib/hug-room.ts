@@ -83,9 +83,9 @@ const blockFloorPx = (box: HTMLElement): number => Math.max(...inFlow(box).map((
 
 /**
  * 一個依內容寬的欄位要多寬:`px[0]` = 最少(「+N」與箭頭),`px[c]` = 看得見 c 個時最少多寬(已扣掉 `spare`);`spare` = 擠的時候可以少留的空隙。
- * `own` = 自己的內距與框,再擠也縮不掉。`even` = 頭像:每一個都一樣寬,並排時照多出來的寬平均分。
+ * `own` = 自己的內距與框,再擠也縮不掉。`even` = 頭像:每一個都一樣寬,並排時照多出來的寬平均分;`'text'` = 人員欄位還沒選人,只有提示字,擠到最後那個字也讓。
  */
-export interface HugWant { px: number[]; spare: number; own: number; even?: boolean }
+export interface HugWant { px: number[]; spare: number; own: number; even?: boolean | 'text' }
 
 /**
  * 一排裡的這種欄位各分得到多寬。輸入框完整是前提,不夠的寬由標題讓:
@@ -98,9 +98,17 @@ export function splitHugRoom(left: number, most: number, wants: HugWant[], besid
   const widths = wants.map(({ px }) => px[0]), least = widths.reduce((sum, width) => sum + width, 0)
   if (least > left) {
     // 超過 8 的 `spare` 本身就是右內距;其他的另有 8(頭像 = 箭頭前的間隔,標籤 = 焦點框左右各留的 4),0 = 只有一個人。只有一個標籤的,最後那個字也讓
-    const slack = wants.map(({ px, spare, own, even }) => Math.min(px[0] - own, (spare > 8 ? spare : ARROW_INSET_PX + (spare && 8)) + (even || px[2] ? 0 : 14))), squeeze = Math.min(1, Math.max(0, least - most) / slack.reduce((sum, each) => sum + each, besideSlack))
+    const slack = wants.map(({ px, spare, own, even }) => Math.min(px[0] - own, (spare > 8 ? spare : ARROW_INSET_PX + (spare && 8)) + (even === true || px[2] ? 0 : 14))), squeeze = Math.min(1, Math.max(0, least - most) / slack.reduce((sum, each) => sum + each, besideSlack))
     const tight = widths.map((width, i) => width - slack[i] * squeeze)
-    return tight.map((width) => width * Math.min(1, Math.max(0, most + besideSlack * squeeze) / tight.reduce((sum, each) => sum + each)))
+    const room = Math.max(0, most + besideSlack * squeeze)
+    let got = tight
+    // 縮到只剩自己的內距與框就不再縮,少掉的由還縮得動的補:不然那一欄把整排撐出去。每一圈至少多認出一個縮不動的,圈數不超過欄位數
+    for (const _ of wants) {
+      const stuck = wants.map(({ own }, i) => got[i] <= own), left = wants.reduce((sum, { own }, i) => sum - (stuck[i] ? own : 0), room)
+      const keep = Math.min(1, Math.max(0, left) / (tight.reduce((sum, width, i) => sum + (stuck[i] ? 0 : width), 0) || 1))
+      got = tight.map((width, i) => Math.max(wants[i].own, stuck[i] ? 0 : width * keep))
+    }
+    return got
   }
   if (!wants[1]) return [left]
   const even = wants.some((want) => want.even)
@@ -169,7 +177,7 @@ export const capWrapped = (field: Element): string => {
 }
 
 /** 登記這個欄位要多寬(`measure`),回傳它分到多寬。只看整排的寬、旁邊的下限與各欄位要的寬,不看現在畫成什麼樣:走到同一個寬的路不同,結果也相同 */
-export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0, even?: boolean): number {
+export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0, even?: HugWant['even']): number {
   const [top] = rowsAround(frame), was = claims.get(frame), want = { px: measure().map((width, c) => (c ? width - spare : width)), spare, own: ownPx(frame), even }
   claims.set(frame, want)
   const fields = fieldsIn(top), wants = fields.map((el) => claims.get(el)!), rows = [...new Set(fields.flatMap((el) => rowsAround(el).slice(1)))]

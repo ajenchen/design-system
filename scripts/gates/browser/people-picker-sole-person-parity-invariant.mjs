@@ -1121,6 +1121,24 @@ const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', 
   })
   return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(-1).concat(bad.slice(0, 3)).join(';')}` : `${cells} 格都相同`]
 } }
+/** 三個控件擠到連最少的樣子都不夠寬:還沒選人的只有提示字,先讓字;縮到只剩自己的內距與框就不再縮,少掉的由別的欄位補 */
+const crushRow = { id: 'crush-order', group: 'people-tags', show: 'late-inside', what: '擠到連最少的樣子都不夠寬:只有一位的頭像不為了旁邊「請選擇人員」的字被切掉;有一欄已經縮不動時,那一排也不凸出(BL-1297)', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }, rect = (e) => e.getBoundingClientRect(), bad = []
+    const faces = Array.from({ length: 12 }, (_, i) => ({ mode: 'edit', width: 268 + i * 4, f: [['people', 0, 'edit', true], ['people', 1], ['button']] }))
+    const stuck = [200, 204, 208].flatMap((width) => ['edit', 'disabled'].map((mode) => ({ mode, width, f: [['tags', [0, 1, 2, 3, 5]], ['people', 1], ['people', 0, 'readonly'], ['button']] })))
+    const list = [...faces, ...stuck]
+    window.__mix(list, true); await settle()
+    document.querySelectorAll('[data-case="mix"] > [data-t="box"]').forEach((box, i) => {
+      const c = list[i], at = `${i < faces.length ? '沒選人 + 一位' : '標籤 + 一位 + 沒選人'} ${c.mode} ${c.width}px`, past = Math.max(...[...box.children].map((e) => rect(e).right)) - rect(box).right
+      if (past > 1) bad.push(`${at}:那一排凸出 ${past.toFixed(1)}px`)
+      if (i < faces.length) { const face = box.children[1].querySelector('[data-avatar-size]'), cut = rect(face).right - rect(face.closest('.flex-1')).right; if (cut > 1) bad.push(`${at}:頭像被切掉 ${cut.toFixed(1)}px`) }
+    })
+    window.__show('late-inside'); await settle()
+    return { bad, cells: list.length }
+  })
+  return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(0, 5).join(';')}` : `${cells} 格都對`]
+} }
 /** 一個都還沒露的先給,只在都是標籤時:有頭像就給目前多拿最少的那一個(people-picker.spec.md「頭像堆疊放得下幾顆」) */
 const peopleKeepRow = { id: 'people-beside-tags', group: 'people-tags', show: 'late-inside', what: '多人旁邊是標籤:頭像不為了讓標籤先露一個而收起來;兩個都是標籤時各露一個(BL-1374)', run: async ({ page }) => {
   const seen = await page.evaluate(async () => {
@@ -1472,7 +1490,7 @@ const SOURCE_ROWS = [
   shownLaterRow,
   lateFontRow,
   columnRow,
-  squeezeRow, peopleKeepRow,
+  squeezeRow, peopleKeepRow, crushRow,
   tagsBesideRow,
   tagsTightRow,
   tagsPairRow,
@@ -1868,6 +1886,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\[\.\.\.rows\.reverse\(\), top\]\n/, '[top]\n') },
   { id: 'layout-unread', group: 'later', what: '重算完沒有排版:瀏覽器拿舊的寬通知下一個,多出一則「沒送完」的頁面錯誤(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /\n    room\(\) \/\/ .*\n/, '\n') },
+  { id: 'empty-keeps-face', group: 'people-tags', what: '還沒選人的照一個頭像留寬(修前):旁邊那一位的頭像被切掉', file: OVERFLOW, red: ['crush-order'],
+    apply: (s) => replaceOnce(replaceOnce(s, /face \? AVATAR_STACK_AVATAR_PX\.md : parseFloat\(getComputedStyle\(slot\)\.fontSize\)/, 'AVATAR_STACK_AVATAR_PX.md'), /face \|\| 'text'/, 'face || true') },
+  { id: 'crush-past-own', group: 'people-tags', what: '最後照比例縮時不看自己的內距與框(修前):縮不動的那一欄把整排撐出去', file: HUG_ROOM, red: ['crush-order'],
+    apply: (s) => replaceOnce(s, /got\[i\] <= own\)/, 'got[i] < 0 * own)') },
   { id: 'people-wait-tags', group: 'people-tags', what: '有頭像時也先讓每一欄露一個:多人收到剩兩位', file: HUG_ROOM, red: ['people-beside-tags'],
     apply: (s) => replaceOnce(s, /\(!even && px\[2\]/, '(px[2]') },
   { id: 'turned-unheard', group: 'later', what: '掛上時外面還是直排,變成橫排之後沒有改看外面那一排:拉寬放不回來(修前)', file: HUG_ROOM, red: ['mixed-later'],
