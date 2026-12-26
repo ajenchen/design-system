@@ -1011,13 +1011,13 @@
     {
       "id": "design-system-components-splitbutton-展示--open-snapshot",
       "file": "splitbutton-open-snapshot.png",
-      "rationale": "SplitButton(BL-757):選單開著 —— 箭頭鈕維持滑過樣子、選單以整組為基準(左緣對齊整組、最窄同整組寬)。"
+      "rationale": "SplitButton(BL-757):選單開著 —— 箭頭鈕維持滑過樣子、選單以整組為基準(整組在標題列右側,右緣對齊整組;最窄同整組寬)。"
     },
     {
       "id": "design-system-components-splitbutton-展示--open-snapshot",
       "file": "splitbutton-open-snapshot--dark.png",
       "globals": { "theme": "dark" },
-      "rationale": "深色主題版 SplitButton(BL-757):選單開著 —— 箭頭鈕維持滑過樣子、選單以整組為基準(左緣對齊整組、最窄同整組寬)。"
+      "rationale": "深色主題版 SplitButton(BL-757):選單開著 —— 箭頭鈕維持滑過樣子、選單以整組為基準(整組在標題列右側,右緣對齊整組;最窄同整組寬)。"
     },
     {
       "id": "design-system-components-splitbutton-設計規格--overview",

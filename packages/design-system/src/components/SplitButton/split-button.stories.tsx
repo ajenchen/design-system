@@ -49,6 +49,7 @@ function TaskListDemo({ defaultOpen }: { defaultOpen?: boolean }) {
           onClick={() => add(`新任務 ${tasks.length + 1}`)}
           menuLabel="更多建立方式"
           defaultOpen={defaultOpen}
+          align="end"
           className="shrink-0"
           menu={
             <>
@@ -73,7 +74,7 @@ export const CreateTask: Story = {
   name: '建立任務',
   render: () => <TaskListDemo />,
   parameters: {
-    docs: { description: { story: '左半直接建立一筆空白任務；箭頭打開其他建立方式。選單左緣對齊整組，最窄 180px，整組更寬時最窄就是整組的寬，內容長再變寬。' } },
+    docs: { description: { story: '左半直接建立一筆空白任務；箭頭打開其他建立方式。這一組在標題列右側，選單對齊整組的右緣，才不會跑出卡片。選單最窄 180px，整組更寬時最窄就是整組的寬，內容長再變寬。' } },
   },
 }
 

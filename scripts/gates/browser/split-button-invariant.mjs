@@ -7,6 +7,7 @@
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#四型的組成 「**整組的寬 = 兩半的寬**」
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#箭頭 「盒 xs / sm / md **10px**、lg **12px**,線粗 = 旁邊主圖示的實畫線粗」
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#選單 「**起始邊對齊整組的起始邊**(不是箭頭鈕的起始邊);與整組的間距 = `OVERLAY_SIDE_OFFSET` 8」
+ * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#選單 「選單的結束邊對齊整組的結束邊」
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#狀態 「兩半一起停用(Button `disabled`);不提供只停一半」
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#狀態 「聚焦的那一半在上,焦點框四邊完整」
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「**兩個 Tab 停點**:先主鈕、再箭頭鈕」
@@ -18,7 +19,7 @@
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「停用格的框看起來跟旁邊沒停用那格一樣亮,深淺色都是」
  * @gate-contract
  *   保證: 分割按鈕四型的接縫(primary 空 1、其餘貼齊;secondary / tertiary 共用的那一條框只由一半畫,兩個主題都與外框同色;交接處直角、
- *         外側有圓角)、箭頭盒與箭頭鈕寬、四個尺寸、選單以整組為基準(起始邊、間距、最窄 = max(180, 整組寬))、往上疊的先後(滑過 < 聚焦 = 開著)、
+ *         外側有圓角)、箭頭盒與箭頭鈕寬、四個尺寸、選單以整組為基準(起始邊、間距、最窄 = max(180, 整組寬);標題列右側的那一組對齊結束邊、不跑出卡片)、往上疊的先後(滑過 < 聚焦 = 開著)、
  *         焦點框往內而且滑鼠停在另一半時四邊仍畫得出來、整組一起停用(至少一組真的兩半都停)、直向容器裡不撐開、直排 ButtonGroup 裡撐滿,
  *         以及真鍵盤:兩個 Tab 停點、主鈕按 Enter 不開選單、箭頭按 Enter / ↓ 開選單且焦點到第一項、Esc 焦點回箭頭;
  *         放進 Toolbar:整條一個 Tab 停點、主鈕與箭頭鈕各是 ← → 的一格,放不下時整組收起、收起後從「⋯」點得到主動作。
@@ -153,15 +154,29 @@ export function judgeToolbar(t) {
   return out
 }
 
-/** 純函式:開著的選單 → 不符的句子。 */
-export function judgeMenu(m, expected) {
+/** 純函式:開著的選單 → 不符的句子。`align` = 應該對齊整組的哪一邊。 */
+export function judgeMenu(m, expected, align = 'start') {
   const out = []
   if (!m) return [`${INSTRUMENT_FAIL_MARKER}:選單沒有打開,量不到基準`]
-  if (!near(m.left, m.groupLeft)) out.push(`選單起始邊離整組 ${m.left - m.groupLeft}px,應對齊`)
+  if (align === 'end') {
+    const gap = (m.left + m.width) - (m.groupLeft + m.groupWidth)
+    if (!near(gap, 0)) out.push(`選單結束邊離整組 ${gap}px,應對齊`)
+  } else if (!near(m.left, m.groupLeft)) out.push(`選單起始邊離整組 ${m.left - m.groupLeft}px,應對齊`)
   if (!near(m.top - m.groupBottom, expected.sideOffset)) out.push(`選單離整組 ${m.top - m.groupBottom}px,應 ${expected.sideOffset}`)
   if (m.width < Math.max(expected.menuMin, m.groupWidth) - TOL) out.push(`選單寬 ${m.width}px,最窄應 ${Math.max(expected.menuMin, m.groupWidth)}`)
   if (!(m.arrowZ > 0)) out.push('選單開著時箭頭鈕沒有往上疊')
   return out
+}
+
+/** 純函式:標題列右側打開的選單不得跑出它所在的卡片。`card` = 卡片的左右緣。 */
+export function judgeInsideCard(m, card) {
+  if (!m) return [`${INSTRUMENT_FAIL_MARKER}:選單沒有打開,量不到有沒有跑出卡片`]
+  if (!card) return [`${INSTRUMENT_FAIL_MARKER}:找不到選單所在的卡片`]
+  // 整組其實不在右側、或選單比卡片寬,這一題就沒有在量,不能讀成綠
+  const width = card.right - card.left
+  if (m.width > width || m.groupLeft + m.groupWidth / 2 < card.left + width * 2 / 3) return [`${INSTRUMENT_FAIL_MARKER}:整組不在卡片右側,量不到有沒有跑出卡片`]
+  const over = Math.max(m.left + m.width - card.right, card.left - m.left)
+  return over > TOL ? [`選單跑出卡片 ${Math.round(over * 100) / 100}px`] : []
 }
 
 /** 純函式:真鍵盤走一遍的紀錄 → 不符的句子。 */
@@ -227,6 +242,19 @@ const readMenu = (page) => page.evaluate((OPEN_MENU) => {
   const m = menu.getBoundingClientRect(), g = group.getBoundingClientRect(), r = (v) => Math.round(v * 100) / 100
   return { left: r(m.left), top: r(m.top), width: r(m.width), groupLeft: r(g.left), groupBottom: r(g.bottom), groupWidth: r(g.width), arrowZ: Number(getComputedStyle(arrow).zIndex) || 0 }
 }, OPEN_MENU)
+
+// 標題列最右側的那一組(展示「建立任務」):選單對齊整組的結束邊,而且留在卡片裡
+async function readHeaderMenu(page, origin, { inject = null } = {}) {
+  await open(page, origin, '展示--create-task')
+  await page.locator('#storybook-root [data-split-button] > button[aria-haspopup="menu"]').click(); await settle(page)
+  if (inject) { await page.evaluate(inject); await settle(page) }
+  const card = await page.evaluate(() => {
+    const r = document.querySelector('#storybook-root [data-split-button]')?.closest('section')?.getBoundingClientRect()
+    return r ? { left: r.left, right: r.right } : null
+  })
+  return { menu: await readMenu(page), card }
+}
+const judgeHeaderMenu = ({ menu, card }, expected) => [...judgeMenu(menu, expected, 'end'), ...judgeInsideCard(menu, card)].map((s) => `標題列右側:${s}`)
 
 const ENABLED = ':not(:disabled):not([aria-disabled="true"])'
 
@@ -426,6 +454,7 @@ async function check(page, origin, expected, { inject = null } = {}) {
     await page.locator('#storybook-root [data-split-button] > button[aria-haspopup="menu"]').nth(index).click(); await settle(page)
     failures.push(...judgeMenu(await readMenu(page), expected).map((s) => `第 ${index + 1} 組:${s}`))
   }
+  failures.push(...judgeHeaderMenu(await readHeaderMenu(page, origin), expected))
   // 掛上時祖先正在縮放(Dialog / Popover 的 zoom-in-95 進場),縮放結束後才開選單:基準仍是整組。取長字那一組(短字會被 180 的下限蓋過去,寬度看不出錯)
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('mount-scaled')) return
@@ -496,7 +525,10 @@ function selftestTable(expected) {
     ['箭頭盒', judgeGroup({ ...ok, icon: 16 }, expected), 1], ['只有圖示的箭頭鈕太寬', judgeGroup({ ...text, arrowW: 32 }, expected), 1], ['有字的箭頭鈕不方', judgeGroup({ ...ok, arrowW: 20 }, expected), 1],
     ['箭頭線粗', judgeGroup({ ...ok, stroke: 2 }, expected), 1], ['主鈕帶選單屬性', judgeGroup({ ...ok, mainPopup: 'menu' }, expected), 1], ['箭頭沒名字', judgeGroup({ ...ok, arrowName: '' }, expected), 1], ['只停一半', judgeGroup({ ...ok, disabled: [false, true] }, expected), 1],
     ['停用範例兩半都停', judgeDisabledExample([ok, { ...ok, disabled: [true, true] }]), 0], ['停用範例兩半都沒停', judgeDisabledExample([ok, ok]), 1], ['只有停一半的不算停用範例', judgeDisabledExample([{ ...ok, disabled: [true, false] }, { ...ok, disabled: [false, true] }]), 1],
-    ['選單對齊箭頭鈕', judgeMenu({ ...menu, left: 90 }, expected), 1], ['選單太窄', judgeMenu({ ...menu, groupWidth: 260 }, expected), 1], ['選單間距', judgeMenu({ ...menu, top: 40 }, expected), 1], ['沒往上疊', judgeMenu({ ...menu, arrowZ: 0 }, expected), 1], ['選單沒開', judgeMenu(null, expected), 1],
+    ['選單對齊箭頭鈕', judgeMenu({ ...menu, left: 90 }, expected), 1], ['好的靠右選單', judgeMenu({ ...menu, left: 10 + 120 - expected.menuMin }, expected, 'end'), 0], ['靠右的選單對齊起始邊', judgeMenu(menu, expected, 'end'), 1],
+    ['留在卡片裡', judgeInsideCard({ ...menu, left: 459, groupLeft: 500, groupWidth: 139, width: 180 }, { left: 17, right: 655 }), 0], ['跑出卡片(2026-12-26 實量值)', judgeInsideCard({ ...menu, left: 500, groupLeft: 500, groupWidth: 139, width: 180 }, { left: 17, right: 655 }), 1],
+    ['整組不在右側', judgeInsideCard({ ...menu, left: 17, groupLeft: 17, groupWidth: 139, width: 180 }, { left: 17, right: 655 }), 1], ['找不到卡片', judgeInsideCard(menu, null), 1],
+    ['選單太窄', judgeMenu({ ...menu, groupWidth: 260 }, expected), 1], ['選單間距', judgeMenu({ ...menu, top: 40 }, expected), 1], ['沒往上疊', judgeMenu({ ...menu, arrowZ: 0 }, expected), 1], ['選單沒開', judgeMenu(null, expected), 1],
     ['好的焦點框', judgeFocusRing([{ variant: 'primary', half: '主鈕', style: 'solid', offset: expected.ring.emphasis }, { variant: 'text', half: '箭頭鈕', style: 'solid', offset: expected.ring.inset }], expected), 0],
     ['焦點框往外', judgeFocusRing([{ variant: 'secondary', half: '主鈕', style: 'solid', offset: 2 }], expected), 1], ['主色底用藍線', judgeFocusRing([{ variant: 'primary', half: '主鈕', style: 'solid', offset: expected.ring.inset }], expected), 1], ['沒有焦點框', judgeFocusRing([{ variant: 'text', half: '主鈕', style: 'none', offset: expected.ring.inset }], expected), 1],
     ['一個停點', judgeKeyboard({ ...keys, tab: ['main', 'elsewhere'] }), 1], ['主鈕開選單', judgeKeyboard({ ...keys, mainEnterOpens: true }), 1], ['主動作沒跑', judgeKeyboard({ ...keys, mainEnterRan: false }), 1], ['↓ 沒開', judgeKeyboard({ ...keys, open: { ...keys.open, ArrowDown: 'arrow' } }), 1], ['Esc 沒還焦點', judgeKeyboard({ ...keys, escape: 'elsewhere' }), 1],
@@ -542,6 +574,12 @@ async function main() {
       for (const [name, inject, read, judge, want] of PIXEL_INJECT) {
         if (!judge(await read(page, server.origin, { inject })).some((s) => s.includes(want))) problems.push(`注入「${name}」沒有被抓到`)
       }
+      // 標題列右側的選單改回對齊起始邊(往右移「選單比整組寬的那一段」):對齊與跑出卡片兩句都要紅
+      const shifted = judgeHeaderMenu(await readHeaderMenu(page, server.origin, { inject: () => {
+        const menu = document.querySelector('[role="menu"][data-state="open"]'), group = document.querySelector('#storybook-root [data-split-button]')
+        menu.style.translate = `${menu.getBoundingClientRect().width - group.getBoundingClientRect().width}px`
+      } }), expected)
+      for (const want of ['結束邊', '跑出卡片']) if (!shifted.some((s) => s.includes(want))) problems.push(`注入「靠右的選單改回往右開」沒有報「${want}」`)
       await open(page, server.origin, STATIC_STORIES[0])
       await page.addStyleTag({ content: '#storybook-root [data-variant="tertiary"] { width: 100% }' })
       if (!judgeHug(await readHug(page)).length) problems.push('注入「撐開」沒有被抓到')
@@ -559,12 +597,12 @@ async function main() {
       const closing = await readStale('closed'), opened = await readStale('open')
       if (closing.some(Boolean) || !opened.every(Boolean)) problems.push(`收起中的選單應讀成沒開、開著的應讀成開著;實得 收起中 ${JSON.stringify(closing)} / 開著 ${JSON.stringify(opened)}`)
       if (problems.length) { console.error(`❌ split-button selftest FAIL:\n  ${problems.join('\n  ')}`); return 1 }
-      console.log(`✅ split-button selftest PASS(判定表 + 真頁面注入 ${Object.keys(INJECT).length + PIXEL_INJECT.length + 1} 種)`)
+      console.log(`✅ split-button selftest PASS(判定表 + 真頁面注入 ${Object.keys(INJECT).length + PIXEL_INJECT.length + 2} 種)`)
       return 0
     }
     const { failures, seen, joined } = await check(page, server.origin, expected)
     if (failures.length) { console.error(`❌ split-button FAIL(split-button.spec.md):\n  ${failures.join('\n  ')}`); return 1 }
-    console.log(`✅ split-button PASS(${seen} 種型 × 尺寸的接縫 / 箭頭 / 停用、選單基準 2 組 + 縮放進場 1 組、鍵盤一輪、接縫顏色兩個主題、SegmentedControl 與 FieldControlGroup 的接縫與底色 ${joined} 處、聚焦 + 滑過、直向容器、Toolbar)`)
+    console.log(`✅ split-button PASS(${seen} 種型 × 尺寸的接縫 / 箭頭 / 停用、選單基準 2 組 + 縮放進場 1 組 + 標題列右側 1 組、鍵盤一輪、接縫顏色兩個主題、SegmentedControl 與 FieldControlGroup 的接縫與底色 ${joined} 處、聚焦 + 滑過、直向容器、Toolbar)`)
     return 0
   } finally { await browser.close(); await server.stop() }
 }
