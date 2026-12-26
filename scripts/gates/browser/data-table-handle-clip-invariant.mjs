@@ -40,7 +40,11 @@
  *       整串在同一個工作裡送完,React 一定還沒畫,快慢機器同一個順序。修前建置 P7 必紅
  *   P8  滑鼠停在把手上捲表格 → 再移到別列 → 只有那一列一顆把手。把手收起 = 滑鼠離開把手 → 重設監聽時若把排著的補量丟掉,
  *       舊把手就再也沒人收(平常速度 24 次 9 次;0.1.0-beta.167 停在把手上捲不動表格,碰不到)。修前建置 P8 必紅
- * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 必須紅(儀器先證明會紅)。
+ *   P11 停在列上一次捲很多、整批列換掉,指標不動 → 沒有把手;指標再動 → 底下那一列的把手出來。舊列全部卸下的那一刻若把「正在捲」清掉,
+ *       新的一列就冒出把手(真滾輪捲 700–900px 會碰到)。修前建置 P11 必紅
+ *   P12 停在列上用真滾輪一次捲 300 / 486 / 600px,指標不動 → 沒有把手。瀏覽器先補發滑鼠事件(列先熄)、再送捲動事件;只在「捲動那一刻有列亮著」
+ *       才收的話會漏(把「一捲就收」改回只認亮著的列實跑:三種距離至少紅一種)
+ * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 必須紅(儀器先證明會紅);P11 / P12 捲完那一刻舊列都卸下、沒有把手可以強制,對照 = 修前建置與改壞的建置(見各條),這一車道照判綠;
  *   node scripts/gates/browser/data-table-handle-clip-invariant.mjs [--static=<dir>] [--selftest]
  *
  * 開 story(2026-09-25 起)走 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):Storybook 回報渲染完成(含 play)
@@ -299,6 +303,26 @@ createRoot(document.getElementById('root')).render(<App />)
   hs = await painted()
   if (!onGrip || scrolled8 <= 0) check('P8:儀器', false, `INSTRUMENT-FAIL 滑鼠在把手上 = ${onGrip}、表格捲了 ${scrolled8}px(兩件都要成立)`)
   expect('P8 滑鼠停在把手上捲表格、再移到別列 → 只有那一列有把手', hs.length === 1 && Math.abs(hs[0].cy - next8.cy) <= 1, true, JSON.stringify({ hs, next: next8.cy }))
+
+  // ── P11 / P12 一次捲很多,指標不動(200 列、每一列都有把手的那一則)──
+  for (const [name, by, wheel] of [['P11 整批列換掉', 3000, false], ['P12 真滾輪一次捲 300px', 300, true], ['P12 真滾輪一次捲 486px', 486, true], ['P12 真滾輪一次捲 600px', 600, true]]) {
+    await page.mouse.move(1, 1)
+    await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent('design-system-components-datatable-展示--row-drag-with-virtualization')}&viewMode=story`, { waitFor: ROW_READY, settleFrames: 10, notFound: server.notFound })
+    g = await geometry()
+    const from11 = fullyVisibleRow(g, 3)
+    await page.mouse.move(from11.x, from11.cy); await untilSettled(page)
+    const shown11 = (await painted()).length
+    const top11 = (await sc()).top
+    if (wheel) { await page.mouse.wheel(0, by); await untilSettled(page) } else await scrollBy(by)
+    const moved11 = (await sc()).top - top11
+    hs = await painted()
+    // 對照:捲到底下的列放得進可視帶的位置動一下,把手要出來 —— 證明上面的 0 顆是收住,不是那裡本來就沒有
+    const under11 = fullyVisibleRow(await geometry(), 3)
+    await page.mouse.move(under11.x + 1, under11.cy); await untilSettled(page)
+    const back11 = (await painted()).length
+    if (shown11 !== 1 || moved11 < by - 1 || back11 !== 1) check(`${name}:儀器`, false, `INSTRUMENT-FAIL 滑到列上 ${shown11} 顆(應為 1)、捲了 ${moved11}px(應為 ${by})、指標再動 ${back11} 顆(應為 1)`)
+    check(`${name},指標不動 → 沒有把手`, hs.length === 0, JSON.stringify(hs))
+  }
 
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) { printNotFound(); throw error }

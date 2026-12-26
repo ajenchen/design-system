@@ -1755,7 +1755,8 @@ const rowDragScrollLatch = {
       if (--L.tracked === 0) {
         window.removeEventListener('pointermove', L.onPointer, true)
         window.removeEventListener('mousemove', L.onPointer, true)
-        L.active = false
+        // 等這一次重畫做完再看是不是真的沒有列了:一次捲很多時整批列換掉,舊列先全部卸下、新列才掛上,當場清掉閂鎖,新的一列就會冒出把手
+        queueMicrotask(() => { if (!L.tracked) L.active = false })
       }
     }
   },
@@ -1845,9 +1846,6 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   // 沒有這類祖先時 = VIEWPORT_ORIGIN,座標逐字不變。
   const originRef = React.useRef<FixedLayerOrigin>(VIEWPORT_ORIGIN)
   const probeRef = React.useRef<HTMLSpanElement | null>(null)
-  // Logical hover ends before the existing opacity transition finishes painting.
-  // Track only handles that have been visible; never measure every hidden row.
-  const trackingPositionRef = React.useRef(false)
   const updateRef = React.useRef<(() => void) | null>(null)
   const [, forceRender] = React.useReducer((n: number) => n + 1, 0)
   const setActivatorNodeRef = ctx?.handleSetActivatorNodeRef
@@ -1927,7 +1925,6 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
       // 定位基準跟著這一次一起量(探針已掛上時;第一次掛上由下方 hasPos 的 layout effect 校正)
       measureHandleOrigin()
       positionRef.current = { top, left, fits }
-      if (fits && (rowHovered || buttonHovered || ctxDragging)) trackingPositionRef.current = true
       // Position belongs to the scroll event, not to a later React render/rAF.
       // React still owns reveal/fade state and the original Button styling.
       syncHandlePosition()
@@ -1942,24 +1939,13 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
     const observer = new MutationObserver(update)
     observer.observe(rowEl, { attributes: true, attributeFilter: ['data-hovered'] })
 
-    // 捲動:正在畫的把手(hover 中、或 hover 剛結束還在淡出)立即閂上隱藏,不跟列走、不淡出(rowDragScrollLatch 註解)。
-    // 沒在畫的列連 rect 都不讀。
+    // 指標在這張表上時,它(或包著它的東西)一捲就閂上,不只看這一刻有沒有列算滑過:一次捲很多時整批列換掉,瀏覽器先補發滑鼠事件、列先熄,
+    // 捲動事件才來,只認滑過就沒人閂上,滑鼠沒動、新的一列卻冒出把手。指標不在這張表上就不閂:閂鎖整頁共用,會把別張表的把手一起收掉
     const onScroll = (event: Event) => {
       // Mirrored pinned panels dispatch their own scroll events, but do not move
-      // this primary row. Ignore those and unrelated tables before any rect read.
+      // this primary row. Ignore those and unrelated tables.
       if (event.target instanceof Element && !event.target.contains(rowEl)) return
-      const hovered = rowEl.hasAttribute('data-hovered') || buttonHovered || ctxDragging
-      if (!hovered) {
-        if (!trackingPositionRef.current) return
-        const handle = handleRef.current
-        // Only an active fade reaches this read. Opacity zero also settles reduced
-        // motion, where a zero-duration transition does not dispatch transitionend.
-        if (!handle || Number(getComputedStyle(handle).opacity) === 0) {
-          trackingPositionRef.current = false
-          return
-        }
-      }
-      rowDragScrollLatch.engage()
+      if (rowEl.hasAttribute('data-hovered') || buttonHovered || ctxDragging || tableEl?.matches(':hover')) rowDragScrollLatch.engage()
     }
     window.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', onScroll)
@@ -1990,10 +1976,8 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
     return rowDragScrollLatch.subscribe((engaged) => {
       const handle = handleRef.current
       if (engaged && handle) {
-        handle.style.transitionDuration = '0s'
         handle.style.opacity = '0'
         handle.style.pointerEvents = 'none'
-        trackingPositionRef.current = false
       }
       if (!engaged && rowEl?.hasAttribute('data-hovered')) updateRef.current?.()
       forceRender()

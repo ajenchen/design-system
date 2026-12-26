@@ -141,6 +141,7 @@
  *   E-drag-pointer     接上題,但焦點留在清單外的「加排序」(點按鈕不移焦點)時指標拖曳 → Esc 只取消拖曳、面板不關、焦點不動 → 第 2 下關
  *                      (2026-12-04 BL-078 規格核對:Esc 層一度只掛在清單上,E-drag 照樣綠)
  *   E-drag-table       Dialog 裡有格游標的 DataTable:表頭按空白鍵提起欄位 → Esc 只取消拖曳,格游標還在、對話框不關
+ *   S-table-twin-scroll 同一頁兩張可拖列的表:滑鼠停在第二張的列上,第一張自己捲動 → 第二張的把手還在(收起把手的記號整頁共用)
  *   E-combobox-popup   Dialog 裡經 getInputProps 接線、值改過的 Combobox:清單開著按 Esc → 只關清單、值不動、對話框不關
  *   E-combobox         接上題:清單關著按 Esc → 值回復(對話框不關)→ 下一下關
  *   C-combobox-focus   必填的 Combobox 空著送出 → 焦點落在它的觸發區(name 掛在可聚焦的元素上)
@@ -353,6 +354,7 @@
  *   DataTable 連結格 / 開關格不宣告格內那一層 → E-datatable-cell-widget
  *   「焦點掉了」只認 body(lib/overlay-focus-return.ts isFocusLost 不認外殼;= 2026-11-27 前 DataTable 的寫法)→ F-datatable-edit-in-dialog
  *   拖曳不宣告 / 不獨占 → E-drag / E-drag-pointer / E-drag-table;DataTable 拖曳中仍用 self 層 → E-drag-table;
+ *   任何一張表一捲就收把手 → S-table-twin-scroll
  *   SortableList 的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)→ E-drag-pointer
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
@@ -596,6 +598,13 @@ const MUTANTS = [
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['E-drag-table'],
     apply: (src) => replaceOnce(src, /\{\.\.\.\(drag\.dragging\n        \? drag\.escapeLayer\n        : /, '{...(false\n        ? drag.escapeLayer\n        : '),
+  },
+  {
+    id: 'data-table-scroll-latch-any-table',
+    what: '任何一張表一捲就收起把手(閂鎖整頁共用,滑鼠停著的另一張表也被收掉)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['S-table-twin-scroll'],
+    apply: (src) => replaceOnce(src, /tableEl\?\.matches\(':hover'\)/, 'true'),
   },
   {
     id: 'combobox-drops-form-props',
@@ -4313,6 +4322,11 @@ const SCENES = {
   date: () => <DateScene />,
   table: () => <TableScene reorder={false} />,
   tableDrag: () => <TableScene reorder />,
+  tableTwin: () => ['left', 'right'].map((side) => (
+    <div key={side} data-twin={side} style={{ padding: '0 40px 40px' }}>
+      <DataTable columns={COLS} data={ROWS} getRowId={(r) => r.id} maxHeight="none" enableRowDrag onRowReorder={() => {}} />
+    </div>
+  )),
   tableLink: () => <TableWidgetScene />,
   tableEdit: () => <TableEditScene sheet={false} />,
   tableEditSheet: () => <TableEditScene sheet />,
@@ -5130,6 +5144,21 @@ async function runChecks(page, only, claim = () => true) {
   s = await snap('table')
   check('E-drag-table', 'contract', 'Dialog 裡有格游標的 DataTable:表頭按空白鍵提起欄位 → Esc 只取消拖曳(播報「已取消」),格游標還在、對話框不關、焦點不落 body',
     s.dialog && s.cursor && /已取消/.test(s.live) && !lost(s.active), s)
+
+  // ── S-table-twin-scroll ──
+  await scene('tableTwin')
+  const twinRow = await page.locator('[data-twin="right"] [role="row"][data-row-index="1"]').first().boundingBox()
+  needs(twinRow, '找不到第二張表的列')
+  await page.mouse.move(twinRow.x + 60, twinRow.y + twinRow.height / 2); await d.settle()
+  const twinGrips = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-twin="right"] [data-row-drag-handle]')).filter((el) => el.style.pointerEvents === 'auto').length)
+  const twinBefore = await twinGrips()
+  needs(twinBefore === 1, '滑到第二張表的列上沒有把手', { twinBefore })
+  await page.evaluate(() => { document.querySelector('[data-twin="left"] [data-datatable-hscroll]').dispatchEvent(new Event('scroll')) }); await d.settle()
+  const twinOther = await twinGrips()
+  await page.evaluate(() => { document.querySelector('[data-twin="right"] [data-datatable-hscroll]').dispatchEvent(new Event('scroll')) }); await d.settle()
+  const twinOwn = await twinGrips()
+  check('S-table-twin-scroll', 'contract', '同一頁兩張可拖列的表:滑鼠停在第二張的列上,第一張捲動 → 第二張的把手還在;第二張自己捲動 → 收起',
+    twinOther === 1 && twinOwn === 0, { twinOther, twinOwn })
 
   // ── E-datatable-cell-widget(試算表模式連結格 / 開關格的格內模式;2026-10-13 待辦總帳 Q3c)──
   // 兩種格各走一次:點 SKU 格放上游標 → 方向鍵走到該格(鍵盤路徑,不點格 —— 點連結格的網址文字會開連結)→ Enter 進格內 → 連按 Esc。
