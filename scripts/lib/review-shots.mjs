@@ -6,6 +6,7 @@
  *
  * 誰寫紀錄:scripts/tools/shoot-review-pictures.mjs 拍的當下寫進圖旁邊的 shots.json,一張圖一筆:
  *   { name, file, sha256, story, storyFile, commit, dirty, args, theme, view, clip, steps, saw }   產品畫面把 story / storyFile 換成 screen
+ *   forcedColors: true = 開著 Windows 高對比拍的(瀏覽器模擬;theme 是 dark 就是黑底那一組,否則白底)。
  *   file: null = 只操作、不拍(「現在」那一句的依據)。steps 是照順序做過的操作,saw 是操作之後真的看到的。
  * 誰讀:scripts/gates/static/user-review-page.mjs 出頁時逐張對 sha256;沒有紀錄、範例不同、版本不對、改過別的範例檔 → 不出頁。
  *
@@ -32,6 +33,7 @@ export function jobProblems(job) {
   if (!/^[a-z0-9][a-z0-9._-]*$/i.test(job?.name ?? '')) out.push(`名字「${job?.name ?? ''}」只能用英數、點、底線、連字號(拿來當檔名)`)
   const at = `「${job?.name ?? '?'}」`
   if (Boolean(job?.story) === Boolean(job?.screen)) out.push(`${at}要寫 story(範例 id)或 screen(哪個產品畫面)其中一個`)
+  if (job?.forcedColors !== undefined && job.forcedColors !== true) out.push(`${at}的 forcedColors 只寫 true(開 Windows 高對比);不開就不寫`)
   if (job?.screen && !String(job.path ?? '').startsWith('/')) out.push(`${at}拍產品畫面要寫 path(從 / 開始)`)
   for (const [i, step] of (job?.steps ?? []).entries()) {
     const kinds = Object.keys(step ?? {}).filter((k) => STEP_KINDS.includes(k))
@@ -98,13 +100,16 @@ export function shotJudge({ records, builds }) {
     if (at === 'earlier' && !r.commit.startsWith(against.commit)) return [`${what}是提交 ${short(r.commit)} 拍的,不是卡片 against 寫的 ${short(against.commit)}`]
     return at === 'last' && against ? [`${what}就是上一版拍的,不用寫 against`] : []
   }
-  /** 一張圖。side = 'before' | 'after';choices = 選擇題(左邊「現在」可以是還沒發布的這一版,右邊可以是試做的分支)。against = 卡片寫明左邊不是上一版、是這一版開發途中的哪一份({ label, commit })。 */
-  const picture = ({ bytes, story, screen, side, choices = false, adapted = '', against = null }) => {
+  /** 一張圖。side = 'before' | 'after';choices = 選擇題(左邊「現在」可以是還沒發布的這一版,右邊可以是試做的分支)。against = 卡片寫明左邊不是上一版、是這一版開發途中的哪一份({ label, commit })。said = 這張圖旁邊寫的字(圖說、標籤、改了什麼)。 */
+  const picture = ({ bytes, story, screen, side, choices = false, adapted = '', against = null, said = '' }) => {
     if (!records) return ['清單檔沒寫 records(拍圖紀錄 shots.json 的路徑),查不出圖是從哪裡拍的']
     const r = find(bytes)
     if (!r) return ['沒有這張圖的拍圖紀錄 —— 圖只用 scripts/tools/shoot-review-pictures.mjs 拍,裁切也在拍的時候做;手排的畫面、事後裁過的圖都對不上']
     const out = []
     if ((r.screen ?? r.story) !== (screen ?? story)) out.push(`圖是從「${r.screen ?? r.story}」拍的,頁上寫「${screen ?? story}」`)
+    // 高對比的樣子跟平常差很多:圖旁邊沒寫,看的人會以為平常就長這樣;寫了卻不是那樣拍的,看的人以為看過了
+    if (r.forcedColors && !/高對比/.test(said)) out.push('圖是開著 Windows 高對比拍的,圖旁邊沒寫 —— 圖說寫明「高對比」')
+    if (!r.forcedColors && /高對比/.test(said)) out.push('圖旁邊寫高對比,拍的時候沒有開 —— 拍圖工作寫 forcedColors: true 重拍')
     if (r.screen) {
       if (side === 'before' && (r.dirty ?? []).length) out.push(`「現在」那張拍的時候,產品程式有沒提交的改動:${r.dirty.slice(0, 3).join('、')}`)
       if (side === 'after' && (r.dirty ?? []).length && !adapted) out.push('拍的時候產品程式改過,頁上沒寫改了什麼(adapted)')
@@ -150,5 +155,5 @@ export function shotJudge({ records, builds }) {
 /** 一筆紀錄印成一行(給送出前對圖的人、與產生器的核對清單)。 */
 export function recordLine(r) {
   const did = (r.steps ?? []).map((s) => { const k = kindOf(s); const v = s[k]; return `${k} ${typeof v === 'string' || typeof v === 'number' ? v : JSON.stringify(v)}` })
-  return `${r.name}:${r.screen ?? r.story} · 提交 ${short(r.commit)}${(r.dirty ?? []).length ? `(另有 ${r.dirty.length} 個檔沒提交)` : ''}${did.length ? ` · ${did.join(' → ')}` : ' · 沒有操作'}`
+  return `${r.name}:${r.screen ?? r.story} · 提交 ${short(r.commit)}${(r.dirty ?? []).length ? `(另有 ${r.dirty.length} 個檔沒提交)` : ''}${r.forcedColors ? ` · Windows 高對比(${r.theme === 'dark' ? '黑底' : '白底'},瀏覽器模擬)` : ''}${did.length ? ` · ${did.join(' → ')}` : ' · 沒有操作'}`
 }

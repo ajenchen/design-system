@@ -13,7 +13,8 @@
  *   node scripts/tools/shoot-review-pictures.mjs --check-pictures=<圖,…> --records=<shots.json,…>                            送進對話之前:每張圖印出從哪裡拍的,沒有紀錄 → exit 1
  *   node scripts/tools/shoot-review-pictures.mjs --selftest [--storybook=<建置目錄>](沒給建置只跑純函式那一半)
  *
- * jobs.json = [{ name, story, args?: { 參數: 值 }, theme?: 'dark', view?: [寬, 高](預設 1440×900), scale?: 2, steps?: [...], clip?, picture?: false }]
+ * jobs.json = [{ name, story, args?: { 參數: 值 }, theme?: 'dark', forcedColors?: true, view?: [寬, 高](預設 1440×900), scale?: 2, steps?: [...], clip?, picture?: false }]
+ *   forcedColors: true = 開著 Windows 高對比拍(瀏覽器模擬,不是真的 Windows;theme: 'dark' 用黑底那一組,不寫用白底)。紀錄會寫,圖說沒寫「高對比」就不出頁
  *   (產品畫面:story 換成 screen「哪個畫面、怎麼打開」+ path)
  *   steps 一步一種,照順序做:{ click|rightClick|hover: 目標 }、{ press: 'Escape', times?: 2 }、{ type: '字' }、{ drag: 目標, by: [x, y] }、
  *     { wheel: [x, y], at?: 目標 }、{ wait: 毫秒 };看到什麼:{ see|gone|focused|enabled|disabled|checked|unchecked: 目標 }、{ value: 目標, is: '字' }(沒看到 → 這一張拍不成、不寫紀錄)
@@ -115,7 +116,7 @@ export async function shootReviewPictures({ storybook = null, origin = null, pro
     for (let job = queue.shift(); job; job = queue.shift()) {
       const view = job.view ?? [1440, 900]
       const browser = await launchBrowser({})
-      const ctx = await browser.newContext({ viewport: { width: view[0], height: view[1] }, deviceScaleFactor: job.scale ?? 2 })
+      const ctx = await browser.newContext({ viewport: { width: view[0], height: view[1] }, deviceScaleFactor: job.scale ?? 2, ...(job.forcedColors ? { forcedColors: 'active', colorScheme: job.theme === 'dark' ? 'dark' : 'light' } : {}) })
       try {
         const page = await ctx.newPage()
         await installShiftedDate(page)
@@ -125,7 +126,7 @@ export async function shootReviewPictures({ storybook = null, origin = null, pro
         for (const [i, step] of (job.steps ?? []).entries()) {
           try { const seen = await take(page, step); if (seen) saw.push(seen) } catch (e) { throw new Error(`第 ${i + 1} 步 ${JSON.stringify(step)}:${String(e.message).split('\n')[0]}`) }
         }
-        const shot = { name: job.name, file: null, sha256: null, ...(job.story ? { story: job.story, storyFile: String(from.stories[job.story].importPath).replace(/^\.\//, '') } : { screen: job.screen, path: job.path }), commit: from.commit, dirty: from.dirty, args: job.args ?? {}, theme: job.theme ?? 'light', view, steps: job.steps ?? [], saw }
+        const shot = { name: job.name, file: null, sha256: null, ...(job.story ? { story: job.story, storyFile: String(from.stories[job.story].importPath).replace(/^\.\//, '') } : { screen: job.screen, path: job.path }), commit: from.commit, dirty: from.dirty, args: job.args ?? {}, theme: job.theme ?? 'light', ...(job.forcedColors ? { forcedColors: true } : {}), view, steps: job.steps ?? [], saw }
         if (job.picture !== false) {
           await settleAfterInteraction(page, { frames: 6 })
           const clip = await clipOf(page, job.clip, view)
@@ -170,6 +171,9 @@ async function selftest(storybook) {
   eq(judge({}, 'head').picture({ ...before, side: 'after' }), [], '這一版拍的 → 綠')
   red(judge({}, 'trial').picture({ ...before, side: 'after' }), '不是這一版的樣子', '檢視頁「改之後」放試做 → 紅')
   eq(judge({}, 'trial').picture({ ...before, side: 'after', choices: true }), [], '選擇題右邊放試做 → 綠')
+  red(judge({ forcedColors: true }).picture({ ...before, said: '選中的那一列' }), '圖旁邊沒寫', '開高對比拍、圖說沒寫 → 紅')
+  eq(judge({ forcedColors: true }).picture({ ...before, said: 'Windows 高對比:選中的那一列' }), [], '開高對比拍、圖說寫了 → 綠')
+  red(judge().picture({ ...before, said: 'Windows 高對比:選中的那一列' }), '沒有開', '圖說寫高對比、拍的時候沒開 → 紅')
   const esc = [{ type: '打一半' }, { press: 'Escape' }, { gone: '檢視器' }]
   const said = (r, texts, more = {}) => judge(r).now({ texts, befores: [pic], ...more }).problems
   eq(said({}, ['叉叉 12']), [], '只講樣子 → 上一版那張圖就是依據')
@@ -185,6 +189,8 @@ async function selftest(storybook) {
   eq(noFigureProblem('平台和首頁的圓形', '正式範例拍不到'), null, '寫拍不到的原因 → 綠')
   eq([jobProblems({ name: 'a', story: 's', steps: [{ evaluate: 'document.body.innerHTML = ""' }] }).length, jobProblems({ name: 'a', story: 's', steps: [{ click: 'x' }] }).length], [1, 0], '不收任意程式')
   eq([jobProblems({ name: 'a', story: 's', picture: false }).length, jobProblems({ name: 'a', story: 's', screen: 'x' }).length], [1, 2], '只操作不拍要記看到什麼;範例與產品畫面只能一個')
+  eq(['yes', false, true].map((forcedColors) => jobProblems({ name: 'a', story: 's', forcedColors }).length), [1, 1, 0], '高對比只收 true')
+  eq([{ theme: 'dark' }, { theme: 'light' }, {}].map((o, i) => /高對比\((黑底|白底),瀏覽器模擬\)/.exec(recordLine({ ...base, ...o, forcedColors: i < 2 }))?.[1] ?? null), ['黑底', '白底', null], '紀錄印出是哪一組')
   assert.throws(() => mergeRecords([{ file: 'x.json', json: { shots: [] } }]), /不是拍圖紀錄/, '別的 JSON 不收')
   if (!storybook) { console.log('✔ shoot-review-pictures selftest(純函式);瀏覽器那一半沒量到:沒給 --storybook'); return }
   const { mkdtempSync } = await import('node:fs')
@@ -194,11 +200,18 @@ async function selftest(storybook) {
   const quiet = () => {}
   const one = await shootReviewPictures({ storybook, out, log: quiet, jobs: [
     { name: 'tab', story: entry.id, view: [900, 300], steps: [{ press: 'Tab' }, { focused: { role: 'tab', nth: 0 } }], clip: { around: [{ role: 'tablist' }], pad: 4 } },
+    ...['light', 'dark'].flatMap((theme) => [false, true].map((forced) => ({ name: `${theme}-${forced ? 'forced' : 'plain'}`, story: entry.id, view: [900, 300], ...(theme === 'dark' ? { theme } : {}), ...(forced ? { forcedColors: true } : {}), clip: { around: [{ role: 'tablist' }], pad: 4 } }))),
     { name: 'wrong', story: entry.id, steps: [{ see: '這幾個字不在範例裡' }] },
   ] })
-  eq([one.shots.map((s) => s.name), one.failed], [['tab'], ['wrong']], '看不到寫的字 → 那一張拍不成、不寫紀錄')
-  const back = mergeRecords([{ file: one.file, json: JSON.parse(readFileSync(one.file, 'utf8')) }])
-  eq([back.length, back[0].sha256 === sha256Of(readFileSync(join(out, 'tab.png'))), back[0].story], [1, true, entry.id], '紀錄的雜湊 = 圖檔')
+  eq([one.shots.map((s) => s.name).sort(), one.failed], [['dark-forced', 'dark-plain', 'light-forced', 'light-plain', 'tab'], ['wrong']], '看不到寫的字 → 那一張拍不成、不寫紀錄')
+  const back = Object.fromEntries(mergeRecords([{ file: one.file, json: JSON.parse(readFileSync(one.file, 'utf8')) }]).map((r) => [r.name, r]))
+  eq([Object.keys(back).length, back.tab.sha256 === sha256Of(readFileSync(join(out, 'tab.png'))), back.tab.story], [5, true, entry.id], '紀錄的雜湊 = 圖檔')
+  // 頁籤那一排的左上角是底色:高對比黑底 = 純黑、白底 = 純白;沒真的開,深色主題的底是設計系統自己的深灰
+  const { PNG } = await import('pngjs')
+  const corner = (name) => [...PNG.sync.read(readFileSync(join(out, `${name}.png`))).data.subarray(0, 3)]
+  eq([corner('dark-forced'), corner('light-forced'), corner('dark-plain').join() !== '0,0,0'], [[0, 0, 0], [255, 255, 255], true], '高對比真的開了:底色換成系統的')
+  assert.notEqual(back['light-forced'].sha256, back['light-plain'].sha256, '白底高對比跟平常的淺色不是同一張')
+  eq([back['dark-forced'].forcedColors, back['dark-plain'].forcedColors], [true, undefined], '紀錄寫有沒有開')
   console.log('✔ shoot-review-pictures selftest(純函式 + 瀏覽器)')
 }
 

@@ -2281,7 +2281,7 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
     const after = put(s.after)
     const before = s.before ? put(s.before) : undefined
     if (!after || before === null) return []
-    for (const [side, image] of [['before', before], ['after', after]]) if (image) problems.push(...pictures.picture({ bytes: image.buf, story: s.story, screen: s.screen, side, choices: choicesOnly, adapted: s.adapted, against: c.against }).map((p) => `「${c.id}」第 ${i + 1} 組圖的${side === 'before' ? '左邊(改之前)' : '右邊(改之後)'}:${p}`))
+    for (const [side, image] of [['before', before], ['after', after]]) if (image) problems.push(...pictures.picture({ bytes: image.buf, story: s.story, screen: s.screen, side, choices: choicesOnly, adapted: s.adapted, against: c.against, said: [s.caption, side === 'before' ? s.beforeLabel : s.afterLabel, s.adapted].filter(Boolean).join(' ') }).map((p) => `「${c.id}」第 ${i + 1} 組圖的${side === 'before' ? '左邊(改之前)' : '右邊(改之後)'}:${p}`))
     const file = `${c.id}-${i + 1}`
     const d = before ? pngDiffOf(before.buf, after.buf) : null
     // 產品的題目是同一處 1:1 裁的兩張,差別可以只是整片底色淡一階(pixelmatch 的容許值看不出來)→ 改比每個像素的值
@@ -2378,7 +2378,7 @@ export function extraImageProblems(images, { readImage, stories, shots }) {
     const bytes = readImage(im.src)
     if (!bytes) return [`${at}讀不到 ${im.src}`]
     const example = exampleOf(stories, im.story)
-    return [...(example.problem ? [example.problem] : []), ...picture({ bytes, story: im.story, side: im.before ? 'before' : 'after', adapted: im.adapted })].map((p) => `${at}:${p}`)
+    return [...(example.problem ? [example.problem] : []), ...picture({ bytes, story: im.story, side: im.before ? 'before' : 'after', adapted: im.adapted, said: [im.caption, im.adapted].filter(Boolean).join(' ') })].map((p) => `${at}:${p}`)
   }))
 }
 /**
@@ -3580,6 +3580,10 @@ function selftest() {
     red(make({}, { recs: { 'b.png': { own: true } } }), '沒寫改了什麼', '為了拍圖改過範例、頁上沒說 → 紅')
     red(make({ shots: [{ ...good.shots[0], adapted: '標籤換成有顏色的' }] }, { recs: { ...both({ own: true }), 'b.png': { own: true, others: ['packages/design-system/src/stories-helpers/examples/demo.tsx'] } } }), '只准改這一則自己的檔', '還改了別的範例檔 → 紅')
     eq(check(make({ shots: [{ ...good.shots[0], adapted: '標籤換成有顏色的' }] }, { recs: { ...both({ own: true }), 'b.png': { own: true } } })), [], '只改這一則自己的檔、頁上寫了改什麼 → 綠')
+    const forced = { recs: { ...both({ forcedColors: true }), 'b.png': { forcedColors: true } } }
+    red(make({}, forced), '圖旁邊沒寫', '開 Windows 高對比拍的、圖說沒寫 → 紅')
+    eq(check(make({ shots: [{ ...good.shots[0], caption: 'Windows 高對比:選中的那一列' }] }, forced)), [], '圖說寫了高對比 → 綠')
+    red(make({ shots: [{ ...good.shots[0], afterLabel: '高對比' }] }), '拍的時候沒有開', '標籤寫高對比、不是那樣拍的 → 紅')
     // 「現在」沒操作過就寫(選擇頁第 2 題寫「整個檢視器關掉」,沒查打到一半的字有沒有存)
     const esc = { now: '打到一半按 Esc,整個檢視器關掉' }
     red(make(esc), '沒有這樣操作過', '現在講到按 Esc、上一版沒操作過 → 紅')
@@ -3595,6 +3599,7 @@ function selftest() {
     // 逐項頁補充的圖走同一條
     const extra = (im, over) => extraImageProblems({ X: [{ src: 'b.png', story: S, ...im }] }, { readImage: (f) => files[f] ?? null, stories, shots: shotsOf(over) })
     eq([extra({}), extra({ story: undefined }).length > 0, extra({}, { 'b.png': null }).length], [[], true, 1], '--images 的圖也要有範例與拍圖紀錄')
+    eq([extra({}, { 'b.png': { forcedColors: true } }).length, extra({ caption: '高對比' }, { 'b.png': { forcedColors: true } })], [1, []], '--images 的圖開高對比拍的,圖說也要寫')
     red(make({ change: '' }), '要寫「現在」和「改成」', '沒寫改成 → 紅')
     red(make({ where: '' }), '沒寫在哪裡看', '沒寫位置 → 紅')
     red(make({ why: '見 avatar.spec.md' }), '檔案路徑', '出處以外有檔名 → 紅')
