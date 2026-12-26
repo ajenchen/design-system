@@ -36,7 +36,7 @@
  *   P13 畫好之後才換密度、只有間距變(BL-1316):變大、變小都要跟一開始就用這個間距的那份一樣。
  *   P14 焦點停在會被收掉的那一顆(每頁筆數選單、頭尾與鄰近頁碼):縮窄容器、換成寬鬆密度之後,焦點交給還在的下一顆、沒有才上一顆,不掉到 body(BL-1331)。
  *      整列每一顆各停一次;還在的那幾顆焦點留在原處。
- *   P15 整塊藏起來(切到別的分頁)再切回來:畫出來的第一格就要對,不先用別的階畫一格。一開始就藏著、藏著時換筆數 / 密度 / 語言 / 翻頁也一樣。
+ *   P15 整塊藏起來(切到別的分頁)再切回來:畫出來的第一格就要對,不先用別的階畫一格。一開始就藏著、藏著時換筆數 / 密度 / 語言 / 翻頁也一樣;翻過頁之後藏起來再切回來,不趁機換階。
  *      直接改外層的 display、不經 React 重畫;第一格在分頁列的尺寸通知之後、繪製之前讀。
  *
  * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收。
@@ -409,15 +409,17 @@ async function measureDensity(page, mutate) {
     const START = { total: 1280, page: 1, en: false, region: {} }
     const WHILE_HIDDEN = [
       ['藏起來再切回來', null], ['一開始就藏著', 'remount'],
-      ['藏著時換筆數', { total: 128000 }], ['藏著時換密度', { region: { 'data-density': 'lg' } }], ['藏著時換語言', { en: true }], ['藏著時翻頁', { page: 30 }],
+      ['藏著時換筆數', { total: 128000 }], ['藏著時換密度', { region: { 'data-density': 'lg' } }], ['藏著時換語言', { en: true }], ['藏著時翻頁', { page: 30 }], ['翻過頁之後藏起來再切回來', 'turned'],
     ]
     for (const plain of [false, true]) for (const [what, change] of WHILE_HIDDEN) {
-      await run('set', { ...START, plain }); await run('remount')
+      await run('set', { ...START, plain, page: change === 'turned' ? 30 : 1 }); await run('remount')
+      // 從寬的頁翻到窄的頁:階留著不動,藏起來再切回來也不能趁機換
+      const turned = change === 'turned' ? (await run('set', { page: 1 })).frames.at(-1) : null
       await run('hide')
-      if (change === 'remount') await run('remount'); else if (change) await run('set', change)
+      if (change === 'remount') await run('remount'); else if (change && !turned) await run('set', change)
       const { frames, widths } = await run('show')
       const settled = frames.at(-1)
-      const want = change?.page ? settled : (await run('remount')).frames.at(-1)
+      const want = turned ?? (change?.page ? settled : (await run('remount')).frames.at(-1))
       if (new Set(want).size < 3) throw new InstrumentError(`P15「${what}」:這些寬只有 ${new Set(want).size} 種樣子 —— 量不到`)
       const wrong = widths.filter((_, k) => frames.some((f) => f[k] !== want[k]))
       if (wrong.length) { const k = widths.indexOf(wrong[0]); hidden.push(`${what}(${plain ? '只有頁碼' : '有總筆數與選單'})${wrong.length} 種寬不對(寬 ${wrong[0]}:${frames.map((f) => f[k]).filter((v, n, all) => !n || v !== all[n - 1]).join(' → ')},應為 ${want[k]})`) }
@@ -624,14 +626,14 @@ try {
   const held = await measureHeldFocus(page)
   const p14Bad = p14Problems(held)
   record('P14', '焦點停在會被收掉的那一顆:縮窄或換成寬鬆之後交給旁邊還在的,不掉到 body', p14Bad.length === 0, p14Bad.join(' / ') || `停過 ${held.length} 次、其中 ${held.filter((r) => r.gone).length} 次那一顆被收掉`)
-  record('P15', '藏起來再切回來(一開始就藏著、藏著時換內容 / 密度 / 語言 / 翻頁):畫出來的第一格就對', density.hidden.length === 0, density.hidden.join(' / ') || '6 種情況 × 有總筆數與選單 / 只有頁碼 × 111 種寬')
+  record('P15', '藏起來再切回來(一開始就藏著、藏著時換內容 / 密度 / 語言 / 翻頁、翻過頁之後):畫出來的第一格就對', density.hidden.length === 0, density.hidden.join(' / ') || '7 種情況 × 有總筆數與選單 / 只有頁碼 × 111 種寬')
   if (SELFTEST) {
     const heldBad = p14Problems(await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT)))
     p8Selftest.push({ name: '收掉之後不交出焦點(修前)', caught: ['縮窄', '換成寬鬆'].every((how) => heldBad.some((b) => b.startsWith(how) && b.includes('→「body」'))), detail: heldBad.join(' / ') || '沒有紅' })
     const hiddenBad = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HIDDEN_MUTANT))).hidden
     const lateShow = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_SHOW_MUTANT))).hidden
     p8Selftest.push({ name: '切回來晚一格才收', caught: ['一開始就藏著', '藏著時換筆數', '藏著時換密度', '藏著時換語言'].every((what) => lateShow.some((b) => b.startsWith(what))), detail: lateShow.join(' / ') || '沒有紅' })
-    p8Selftest.push({ name: '藏著也量(修前)', caught: hiddenBad.length > 0, detail: hiddenBad.join(' / ') || '沒有紅' })
+    p8Selftest.push({ name: '藏著也量(修前)', caught: hiddenBad.some((b) => b.startsWith('翻過頁之後')), detail: hiddenBad.join(' / ') || '沒有紅' })
     const rewriteBad = p11Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', REWRITE_MUTANT)))
     p8Selftest.push({ name: '寫回同一個密度也清', caught: !!rewriteBad, detail: rewriteBad || '沒有紅' })
     const densityBad = p10Problems(await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', DENSITY_MUTANT)))
