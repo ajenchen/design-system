@@ -4010,6 +4010,7 @@ function DataTableInner<TData extends RowData>(
   // 預設 size-aware 對齊 token(見下方 estimateRowHeight default 計算)。
   /** 下面那一段量一次的函式:用 style 換 position 時只叫它,不整段重來(重來會先清掉上限,表格寫 `block` 時捲動位置被夾回最上面) */
   const refitRef = React.useRef<(() => void) | null>(null)
+  React.useLayoutEffect(() => refitRef.current?.(), [style?.position]) // 放在前面:掛上時還沒有東西可叫,不會量兩次
   React.useLayoutEffect(() => {
     const body = bodyRef.current
     const table = tableRef.current
@@ -4045,31 +4046,38 @@ function DataTableInner<TData extends RowData>(
     //       (分頁列在資料到齊後才出現)由 MutationObserver 重綁。
     //   閘:`scripts/gates/browser/data-table-invariants.mjs` I37(父層加內距 / 表頭墊高之後,表身底 ≤ 外框底,上限恰好少掉注入量)。
     const outer = paged ?? table
-    const parentEl = resolveFillHeightParent(outer)
-    if (!parentEl) return
+    let parentEl: HTMLElement | null = null
     const compute = () => {
+      // 父層會換人(外面那一層由 `display: contents` 變成有盒子,或反過來):每次重找,換了就重綁。只讀 display,不多排一次版
+      const found = resolveFillHeightParent(outer)
+      if (!found) return
+      if (found !== parentEl) {
+        parentEl = found
+        bind()
+      }
       // 整張表藏著(寬 0):格子高量到 0 不是真的 0,留著藏之前的上限;再出現時觀察器會重量
       if (table.offsetWidth === 0) return
-      const cs = getComputedStyle(parentEl) // 每次重看:父層的排法可能隨視窗寬換掉
+      const cs = getComputedStyle(found) // 每次重看:父層的排法可能隨視窗寬換掉
       const column = isColumn(cs)
       const own = getComputedStyle(table)
       outer.toggleAttribute('data-dt-yield', column)
       // 直排由 CSS 分,不寫;有分頁列時上限寫在外面那一層,沒有時寫在外框裡面那一層(外框自己的 maxHeight 歸 React 與產品寫)
       const lifted = /absolute|fixed/.test(own.position)
       if (paged || !lifted) {
-        const room = column ? null : fillHeightRoom(outer, parentEl, cs)
+        const room = column ? null : fillHeightRoom(outer, found, cs)
         ;(paged ?? body).style.maxHeight = room == null ? '' : `${room}px`
       }
       // 產品把表格抽離版面(absolute / fixed):它不在直排裡,CSS 不會替它扣掉分頁列、工具列 → 量放它的那一層還剩多少,壓在裡面那一層。
       // 產品自己給了高(`inset-0`、`h-full`)時外框比這個高,就填滿外框。那一層沒有高(只放了這張表,量到 0)時照外框自己的 100%,走下面。
-      const holder = paged ?? parentEl
+      const holder = paged ?? found
       const left = lifted && fillHeightRoom(table, holder, getComputedStyle(holder))
       if (left) {
         body.style.maxHeight = `${left}px`
         body.style.maxHeight = `${Math.max(left, table.clientHeight)}px`
       } else if (paged || column || lifted) {
         // 產品改了外框的 display(`hidden md:block`):外框不是直排,裡面那一層不會自己縮 → 同一種量法(撐這一層的內距、讀外框真的拿到多少)直接壓在它身上
-        const loose = own.display !== 'flex'
+        // 抽離版面的也量:不寫的話,換回一般、重量的那一下捲動盒整個攤開,捲動位置被夾回最上面
+        const loose = lifted || own.display !== 'flex'
         // 上限先壓成 0:清掉的話捲動盒整個攤開,捲動位置被夾回最上面。撐的是框線不是內距:直捲軸絕對定位在這一層裡,內距變高它也變高、位置歸 0
         if (loose) Object.assign(body.style, { maxHeight: '0px', borderBottom: '99999px solid' })
         body.style.maxHeight = loose ? `${table.clientHeight}px` : ''
@@ -4081,27 +4089,32 @@ function DataTableInner<TData extends RowData>(
       const got = layoutBoxHeight(body)
       body.style.setProperty('--dt-fill-h', got < 2 * innerHeight - 1 ? `${got}px` : '')
     }
-    compute() // 畫之前先算一次
-    refitRef.current = compute
     // ⭐ 觀察名單 = 父層(內容盒:padding 變了就是格子變了)+ 父層裡的每個兄弟(border-box:佔掉的是含 padding / border 的整個盒子);
     // 與表身外層(父層自己的大小沒變、只換了排法時,只有它會變大)。父層子節點增減(分頁列在資料到齊後才出現、工具列後掛)→ 重綁名單再算一次。
     // ResizeObserver 在畫之前叫(一格最多一次),直接算才跟得上這一格;不再另外排到下一格
     const obs = new ResizeObserver(compute)
-    const bind = () => {
-      obs.disconnect()
-      for (let el: HTMLElement | null = parentEl; el; el = el.parentElement) obs.observe(el) // 往上每一層都看:父層的高是表格撐的時候,外面變大父層自己不會變
-      obs.observe(body)
-      for (const child of parentEl.children) if (!child.contains(outer)) for (const el of [child, flowBox(child)]) obs.observe(el, { box: 'border-box' }) // 兩個都看:那張表的分頁列出現、收掉時換另一個佔高
-    }
-    bind()
     const childList = new MutationObserver(() => { bind(); compute() })
-    childList.observe(parentEl, { childList: true })
-    // 執行中換 class(展開 / 收合:`absolute inset-0` ↔ 一般):沒有東西變大小,觀察器不響,上限會停在舊的。只看 class:量的時候會動外框的 style,看 style 會自己叫自己
-    childList.observe(table, { attributeFilter: ['class'] })
+    // 父層只改了上限(class、style)時也沒有東西變大小:重綁,觀察器在這一格畫之前量一次。不在這裡直接量:拖動時外面每一格都在改 style,會多排一次版
+    const limits = new MutationObserver(() => bind())
+    const bind = () => {
+      for (const each of [obs, childList, limits]) each.disconnect()
+      for (let el = outer.parentElement, inner = true; el; el = el.parentElement) {
+        if (inner) limits.observe(el, { attributeFilter: ['class', 'style'] })
+        if (el === parentEl) inner = false
+        obs.observe(el)
+      }
+      childList.observe(parentEl!, { childList: true })
+      // 執行中換 class(展開 / 收合:`absolute inset-0` ↔ 一般):沒有東西變大小,觀察器不響,上限會停在舊的。只看 class:量的時候會動外框的 style,看 style 會自己叫自己
+      childList.observe(table, { attributeFilter: ['class'] })
+      // 往上每一層都看(含沒有盒子的,長出盒子時會響):父層的高是表格撐的時候,外面變大父層自己不會變
+      obs.observe(body)
+      for (const child of parentEl!.children) if (!child.contains(outer)) for (const el of [child, flowBox(child)]) obs.observe(el, { box: 'border-box' }) // 兩個都看:那張表的分頁列出現、收掉時換另一個佔高
+    }
+    compute() // 畫之前先算一次
+    refitRef.current = compute
     window.addEventListener('resize', compute) // 父層只有 max-height(vh、斷點)時,視窗變高它自己不會變大,觀察器不響
     return () => {
-      obs.disconnect()
-      childList.disconnect()
+      for (const each of [obs, childList, limits]) each.disconnect()
       window.removeEventListener('resize', compute)
       refitRef.current = null
       if (paged) paged.style.maxHeight = ''
@@ -4111,7 +4124,6 @@ function DataTableInner<TData extends RowData>(
     }
     // 分頁列出現 / 收掉時,外面那一層換了排法(composedContent):格子高跟著變,重綁一次
   }, [isFillHeight, paginationEnabled, showsPaginationBar, loadingBody])
-  React.useLayoutEffect(() => refitRef.current?.(), [style?.position])
 
   /**
    * 捲動結構(單盒結構,照 AG Grid 37.0.0;data-table.spec.md「三、三區域架構」):表身與表頭在**同一個**原生捲動盒裡
