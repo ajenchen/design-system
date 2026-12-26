@@ -1203,7 +1203,7 @@ const RANGE_ROW_CLASS = 'grid grid-flow-col grid-cols-[minmax(0,1fr)_auto_minmax
 // 作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;2026-11-26 RANGE-FOCUS-BAR 那條線由它取代):
 //   · 幾何 = 欄位裡 Tag 的四邊等距矩形:高 = `--tag-height-*`(欄位 items-center → 上下離框 = 內縮),離框 / 離箭頭 / 離右側圖示的距離 = 內縮
 //     `--range-end-inset` = (欄位高 − 2 × 框寬 − Tag 高) / 2(field-wrapper.tsx `fieldTagInsetX` 同一個式子:小 3 / 中 3 / 大 5);圓角同 Tag(`rounded-md`)。
-//     離箭頭那一側從看得到的線量,不從圖示的方框量(線左右各空一截,照方框量的話眼睛看到的比離框遠,字也會貼到底色的邊;2026-12-26)。
+//     離箭頭、離右側圖示那兩側從看得到的線量,不從圖示的方框量(線左右各空一截,照方框量的話眼睛看到的比離框遠,字也會貼到底色的邊;2026-12-26)。
 //     做法:字到隔壁多遠,盒子就往外撐「那段距離 − 內縮」、再用同量內距把字推回原位。離框那一側是欄位內距,其餘是外框的元素間距(`gap-2`;
 //     CSS 讀不到外框的 gap,這裡寫同一個算式,對不上時下方那支閘會紅)。
 //   · 面板開著那一端(`data-active-end`)= 狀態 → 鋪 `--primary-subtle`(focus-canonical.md「底色只有兩個主人:滑鼠 hover 與『選中』」);
@@ -1225,10 +1225,12 @@ const RANGE_END_HEIGHT = { sm: 'h-[var(--tag-height-sm)]', md: 'h-[var(--tag-hei
 const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset'
 const RANGE_END_BOX_PAD = {
   start: '-ms-[calc(var(--field-px)_-_var(--range-end-inset))] ps-[calc(var(--field-px)_-_var(--range-end-inset))] -me-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] pe-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))]',
-  end: '-ms-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] ps-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] -me-[calc(var(--spacing)_*_2_-_var(--range-end-inset))] pe-[calc(var(--spacing)_*_2_-_var(--range-end-inset))]',
+  end: '-ms-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] ps-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-arrow-blank))] -me-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-suffix-blank))] pe-[calc(var(--spacing)_*_2_-_var(--range-end-inset)_+_var(--range-suffix-blank))]',
 } as const
 /** 箭頭圖示(lucide ArrowRight)的線畫在 24 格的第 5 到 19 格,左右各空 5 格:盒子離箭頭多遠要從看得到的線量 */
 const RANGE_ARROW_BLANK = 5 / 24
+/** 右側:日曆圖示的線左邊空 3 格。清除鈕也照這個數,不照 × 自己的 6 格 —— 那樣會壓到它滑過的底色(圖示外面還有 1px);× 出現或消失時盒子也不動 */
+const RANGE_SUFFIX_BLANK = 3 / 24
 
 export interface DatePickerRangeProps
   extends DateFormatOptions,
@@ -1689,7 +1691,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               openWithActive(which)
             }}
             {...props}
-            style={{ '--range-arrow-blank': `${iconSize * RANGE_ARROW_BLANK}px`, ...fieldWidthStyle(width, props.style, 3 + Number(showClear)) } as React.CSSProperties}
+            style={{ '--range-arrow-blank': `${iconSize * RANGE_ARROW_BLANK}px`, '--range-suffix-blank': `${iconSize * RANGE_SUFFIX_BLANK}px`, ...fieldWidthStyle(width, props.style, 3 + Number(showClear)) } as React.CSSProperties}
             // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...props}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
             {...fieldOpenProps(open)}
           >

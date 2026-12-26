@@ -2,13 +2,13 @@
 // @font-independent: Range 只取起訖兩端字的左緣,定出盒子左側取像素的位置與字離欄左的距離;字靠左排,左緣不隨字寬變。長日期截斷那一格的字是日期時間(數字與標點),不依賴中文字寬;依內容寬(U)那幾格自己掛固定的英數字型(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「盒子 = 欄位裡 Tag 的四邊等距矩形:內縮 =(欄位高 − 2 × 框寬 − Tag 高)/ 2」
- * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「離箭頭那一側從**看得到的線**量,不從圖示的方框量」
+ * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「離箭頭、離右側圖示那兩側從**看得到的線**量,不從圖示的方框量」
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Active-end 機制 「面板關著、鍵盤 Tab 到一端:那一顆畫自己的焦點框 `focus-visible:not-data-pointer-focus:focus-ring-inset`」
  * @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#結構 「**三段間距都 = 欄位元素間距**(`fieldWrapperStyles` 的 `gap-2` = 8,外框自己帶,這裡不另寫)」
  * @gate-contract
  *   保證: `DatePicker.Range` 起訖兩顆按鈕「現在在選哪一端」的作用端盒子(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示;
  *        取代 2026-11-26 RANGE-FOCUS-BAR 那條線)**畫出來**是:
- *        (G 幾何)盒子 = 欄位裡 Tag 的四邊等距矩形:高 = --tag-height-*;上下離框內緣、開始端離框左內緣、到右側下一個元素都 = 內縮;離箭頭那一側從看得到的線量(圖示 24 格裡線在 5–19),也 = 內縮
+ *        (G 幾何)盒子 = 欄位裡 Tag 的四邊等距矩形:高 = --tag-height-*;上下離框內緣、開始端離框左內緣 = 內縮;離箭頭、離右側圖示從看得到的線量(24 格裡箭頭的線在 5–19、日曆從 3 起;清除鈕也照 3),也 = 內縮
  *          (欄位高 − 2 × 框寬 − Tag 高)/ 2(小 3 / 中 3 / 大 5,由頁面上的 token 現算);開始端字左緣 = 框內緣 + --field-px;
  *          三段間距都 = 外框自己的 column-gap(欄位元素間距,8):開始的字 → 箭頭 → 結束的字 → 右側下一個元素(可清除而且有值 = 清除鈕,其餘 = 日曆圖示);
  *        (S 其他模式)唯讀、停用、純文字的檢視,間距也都 = 8(唯讀與檢視右側沒有圖示,只量箭頭兩側);
@@ -146,6 +146,7 @@ const ROW_ANCHOR = /const RANGE_ROW_CLASS = '[^']*'/
 const COLUMNS_ANCHOR = /grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\]/
 const EDIT_SUFFIX_ANCHOR = /RANGE_END_BOX_PAD\.end,/
 const ARROW_BLANK_ANCHOR = /const RANGE_ARROW_BLANK = 5 \/ 24/
+const SUFFIX_BLANK_ANCHOR = /const RANGE_SUFFIX_BLANK = 3 \/ 24/
 const VIEW_ARROW_ANCHOR = /className="shrink-0 text-fg-muted mx-2"/
 const DISABLED_SUFFIX_ANCHOR = /(?<=\{resolvedMode === 'disabled' && \(\n {12}<ItemSuffix className=")pointer-events-none(?=">\n {14}<CalendarIcon size=\{iconSize\} className="text-fg-disabled" aria-hidden \/>\n {12}<\/ItemSuffix>\n {10}\)\}\n {8}<\/div>\n {8}<\/TooltipTrigger>)/
 const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
@@ -205,6 +206,12 @@ const MUTANTS = [
     what: '離箭頭那一側從圖示的方框量(字貼到淺藍底的邊;寬鬆密度大尺寸只剩 1)',
     redWhen: kindIs('geom'),
     apply: (src) => replaceOnce(src, ARROW_BLANK_ANCHOR, 'const RANGE_ARROW_BLANK = 0'),
+  },
+  {
+    id: 'box-from-suffix-frame', file: MUTANT_FILE,
+    what: '離右側圖示那一側從方框量(寬鬆密度大尺寸剛好填滿時,焦點框碰到最後一個數字)',
+    redWhen: (row) => row.kind === 'geom' && row.end === 'end',
+    apply: (src) => replaceOnce(src, SUFFIX_BLANK_ANCHOR, 'const RANGE_SUFFIX_BLANK = 0'),
   },
   {
     id: 'view-arrow-12', file: MUTANT_FILE,
@@ -384,7 +391,7 @@ const GEOMETRY = ({ scope, end, fillProbe, forced }) => {
     defaultBorderRgb: over(tok['--border']), canvasRgb, bgRgb,
     outlineRgb: toRgba(bcs.outlineColor).slice(0, 3), outlineStyle: bcs.outlineStyle, outlineWidth: parseFloat(bcs.outlineWidth), outlineOffset: parseFloat(bcs.outlineOffset),
     expectInset: (fieldH - 2 * B - tagH) / 2, expectTagH: tagH,
-    fieldPx: probeLen('var(--field-px)'), gap: parseFloat(wcs.columnGap), arrowBlank: (arrow.getBoundingClientRect().width * 5) / 24,
+    fieldPx: probeLen('var(--field-px)'), gap: parseFloat(wcs.columnGap), arrowBlank: (arrow.getBoundingClientRect().width * 5) / 24, suffixBlank: (arrow.getBoundingClientRect().width * 3) / 24,
     activeEnd: btn.getAttribute('data-active-end'),
     focused: document.activeElement === btn, focusVisible: btn.matches(':focus-visible'),
     scrollWidth: spans[i].scrollWidth, clientWidth: spans[i].clientWidth, textOverflow: scs.textOverflow,
@@ -466,8 +473,8 @@ function ratio(png, clip, dpr, rect, rgb, tol) {
 /** 截圖數「盒子右緣 → 下一個元素」那條縫裡的墨點 */
 async function countSpill(page, g) {
   if (!g.next) throw new InstrumentError('按鈕後面沒有下一個元素,量不到溢出縫')
-  // 隔壁是箭頭時,縫到看得到的線為止(線頭是圓的,比端點再出來 0.875 格)
-  const x0 = g.box.right + 0.5, x1 = (g.next.left === g.arrow.left ? g.arrow.left + g.arrowBlank * (5 - 0.875) / 5 : g.next.left) - 0.5
+  // 縫到看得到的線為止:箭頭的線頭是圓的,比端點再出來 0.875 格;日曆的框線粗 2 格,往外 1 格
+  const x0 = g.box.right + 0.5, x1 = (g.next.left === g.arrow.left ? g.arrow.left + g.arrowBlank * (5 - 0.875) / 5 : g.next.left + (g.suffixBlank * (3 - 1)) / 3) - 0.5
   if (x1 - x0 < 1) throw new InstrumentError(`溢出縫太窄(${fmt(x1 - x0)}px)`)
   const png = PNG.sync.read(await page.screenshot({ clip: { x: x0, y: g.box.top, width: x1 - x0, height: g.box.bottom - g.box.top } }))
   let ink = 0
@@ -527,7 +534,7 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
         const B = g.borderWidth, inset = g.expectInset
         const sides = end === 'start'
           ? { 左: g.box.left - (g.wrap.left + B), 到箭頭的線: g.arrow.left + g.arrowBlank - g.box.right }
-          : { 離箭頭的線: g.box.left - (g.arrow.right - g.arrowBlank), 到右側: g.afterEnd ? g.afterEnd.left - g.box.right : NaN }
+          : { 離箭頭的線: g.box.left - (g.arrow.right - g.arrowBlank), 到右側的線: g.afterEnd ? g.afterEnd.left + g.suffixBlank - g.box.right : NaN }
         const vert = { 上: g.box.top - (g.wrap.top + B), 下: (g.wrap.bottom - B) - g.box.bottom }
         const gaps = end === 'start'
           ? { 字到箭頭: g.arrow.left - g.textEnd }
