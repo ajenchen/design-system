@@ -202,7 +202,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       // 空間不足時唯一還帶資訊的元素反而看不到。給容器一個下限 = 全部收起時那個「+N」的寬(它是最後才被放棄的東西,那時顯示的就是它)。
       // 用量到的寬(修前在沒量到時是猜的 60px,卡住時欄位多佔 25px)。下限不隨這次決定改變,以免「設下限 → 夠了 → 收起 → 撤下限 → 不夠」來回跑。
       // 唯讀 / 停用時容器就是外框:跟同排分過寬就照分到的,不再撐
-      container.style.minInlineSize = container === frame && frame.style.maxWidth ? '' : `${allCollapsedW}px`
+      container.style.minInlineSize = container === frame && frame.style.maxInlineSize ? '' : `${allCollapsedW}px`
       // indicatorW:決定之後「+N」那一格會是多寬。有收 → 顯示的那個數字(上面判它放得下時量過);沒收 → 量尺,React 畫的是「+總數」
       row.used = {
         container, frameParent, indicator, reserve: reserveEl,
@@ -311,7 +311,7 @@ function createTagRowWatcher(): (row: TagRow, list: HTMLElement) => () => void {
     // 容器、每顆 Tag、「+N」、欄位內搜尋框的量尺(打字變寬 / 刪字變窄都重算)、欄位外框的父層(依內容寬的欄位只有它會在「空間回來」時變)
     // 依內容寬、跟標題或按鈕同排:它們變寬變窄、欄位裡多一個或少一個轉圈,分得到的寬都會變
     const frame = sharingFrameOf(list)
-    const targets = [list.parentElement, ...Array.from(list.children), row.used?.reserve, row.used?.frameParent, ...(frame?.style.maxWidth ? Array.from(frame.parentElement?.children ?? []) : [])].filter((el) => el != null)
+    const targets = [list.parentElement, ...Array.from(list.children), row.used?.reserve, row.used?.frameParent, ...(frame?.style.maxInlineSize ? Array.from(frame.parentElement?.children ?? []) : [])].filter((el) => el != null)
     for (const el of targets) {
       const rows = watchedBy.get(el) ?? new Map<TagRow, HTMLElement>()
       watchedBy.set(el, rows.set(row, list))

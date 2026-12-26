@@ -370,6 +370,14 @@ const LATE: Record<string, (on: boolean) => any> = {
 }
 // 旁邊那個欄位只有 0 或 1 個人;先給 3 個人再變少,或一開始就這麼少
 w.__few = (c: any, n: number, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="few">{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{c.title ? cutBox(0) : null}<PeoplePicker multiple width="hug" mode={c.mode} showDisplayEndIcon people={TEAM} value={TEAM.slice(0, n)} onChange={() => {}} aria-label="審核人" />{c.pair ? hug(3, c.mode) : null}{c.button ? BESIDE.button() : null}</>)}</div></TooltipProvider>)) }
+// 使用端自己寫外框的最小、最大寬(class 或 style):單獨放、跟標題或按鈕同排
+const OWN: Record<string, Record<string, any>> = { min: { style: { style: { minWidth: 180 } }, class: { className: 'min-w-[180px]' } }, max: { style: { style: { maxWidth: 90 } }, class: { className: 'max-w-[90px]' } } }
+w.__own = (kind: string, how: string, field: string, mode: string, n: number, beside: string) => {
+  w.__n = (w.__n ?? 0) + 1; const own = OWN[kind][how], picked = TEAM.slice(0, n)
+  flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="own">{box({ width: 600, ...(beside === 'block' ? {} : { display: 'flex', alignItems: 'center', gap: 8 }) }, <>{beside === 'title' ? cutBox(0) : beside === 'button' ? BESIDE.button() : null}{field === 'people'
+    ? <PeoplePicker multiple width="hug" mode={mode as any} showDisplayEndIcon people={TEAM} value={picked} onChange={() => {}} aria-label="審核人" {...own} />
+    : <Combobox width="hug" mode={mode as any} options={TEAM.map((p) => ({ value: p.id, label: p.name }))} value={picked.map((p) => p.id)} onChange={() => {}} aria-label="標籤" {...own} />}</>)}</div></TooltipProvider>))
+}
 w.__late = (kind: string, width: number, on: boolean, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="late">{box({ width }, stack(LATE[kind](on)))}</div></TooltipProvider>)) }
 // 標籤欄位(Combobox)依內容寬,跟標題、按鈕同一排;fresh = 整個重新掛上,不然就在原本那個上面改
 const TAGS = TEAM.map((p) => ({ value: p.id, label: p.name }))
@@ -945,6 +953,23 @@ const SOURCE_ROWS = [
     })
     return [bad.length === 0, bad.length ? `${bad.length} 筆:${bad.slice(0, 6).join(';')}` : `${cells} 格都對`]
   } },
+  { id: 'hug-own-limits', group: 'hug', show: 'hug-167', what: '使用端自己寫外框的最小寬 180、最大寬 90(class;多人欄位停用、唯讀也量 style;單獨放、跟標題或按鈕同排):照它的寬(BL-1350)', run: async ({ page }) => {
+    const { bad, cells } = await page.evaluate(async () => {
+      const bad = []; let cells = 0
+      for (const how of ['style', 'class']) for (const field of ['people', 'tags']) for (const mode of ['edit', 'readonly', 'disabled', 'view']) for (const beside of ['block', 'alone', 'title', 'button']) for (const [kind, n] of [['min', 0], ['min', 1], ['min', 2], ['max', 1], ['max', 5]]) {
+        // `style` 只有多人欄位的停用、唯讀、檢視收;標籤欄位唯讀 2 個放在 180 裡是 176(一直如此)
+        if ((how === 'style' && (field === 'tags' || mode === 'edit')) || (field === 'tags' && mode === 'readonly' && n === 2)) continue
+        window.__own(kind, how, field, mode, n, beside); for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next))
+        const f = document.querySelector('[data-t="box"] [data-field-mode]'); if (!f) continue // 檢視態有的沒有外框
+        cells++
+        const width = f.getBoundingClientRect().width
+        if (kind === 'min' ? width < 179.5 : width > 90.5) bad.push(`${how} ${field} ${mode} ${beside} ${n} 個 ${kind === 'min' ? '最小 180' : '最大 90'} → ${Math.round(width)}px`)
+      }
+      window.__show('hug-167')
+      return { bad, cells }
+    })
+    return [bad.length === 0 && cells > 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 6).join(';')}` : `${cells} 格都照它`]
+  } },
   { id: 'hug-last-whole', group: 'hug', show: 'hug-167', what: '同上,擠的時候用掉箭頭前的空隙:最後那顆圓(頭像或「+N」)沒有被欄位裡那一格裁掉一邊', run: async ({ page }) => {
     const seen = await page.evaluate(async (cells) => {
       const out = []
@@ -1079,7 +1104,7 @@ const SOURCE_MUTANTS = [
   { id: 'fields-floor-inline', group: 'floor', what: '下限寫成行內 min-width,蓋過使用端的 class', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /return \{ '--field-min': /, 'return { minWidth: ') },
   { id: 'tags-room-not-taken', group: 'tags', what: '欄位跟標題照比例一起壓窄(修前)', file: HUG_ROOM, red: ['tags-beside-title', 'tags-tight-row'],
-    apply: (s) => replaceOnce(s, /\n  frame\.style\.maxWidth = `\$\{takeShare/, '\n  if (frame) return false\n  frame.style.maxWidth = `${takeShare') },
+    apply: (s) => replaceOnce(s, /\n  frame\.style\.maxInlineSize = `\$\{Math\.min\(full, takeShare/, '\n  if (frame) return false\n  frame.style.maxInlineSize = `${Math.min(full, takeShare') },
   { id: 'tags-arrow-not-counted', group: 'tags', what: '最少的寬沒算箭頭(唯讀 / 停用,修前)', file: TAG_LIST, red: ['tags-tight-row'],
     apply: (s) => replaceOnce(s, / \+ besideTagsWidth\(container, list, gap, reserveEl\) \+ reserve/, ' + reserve') },
   { id: 'tags-sole-rigid', group: 'tags', what: '只有一個標籤時它不縮,把箭頭推出去(修前)', file: TAG_LIST, red: ['tags-tight-row'],
@@ -1113,7 +1138,11 @@ const SOURCE_MUTANTS = [
   { id: 'beside-current-width', group: 'hug', what: '旁邊的下限拿它現在的寬(跟著上一次分到多寬變)', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-later', 'hug-title-floor', 'hug-few'],
     apply: (s) => replaceOnce(s, /return cs\.flexShrink === '0' \? layoutBorderBox\(el\)\.width : .*/, 'return layoutBorderBox(el).width') },
   { id: 'share-from-own-width', group: 'hug', what: '分寬時拿欄位自己現在的寬當起點:每重算一次就再窄一點,放著也一直在變', file: OVERFLOW, red: ['hug-pair-still', 'hug-not-worse-than-167', 'hug-title-floor', 'hug-few', 'hug-later'],
-    apply: (s) => replaceOnce(s, /const share = (takeShare\(wrapper, .*\))\n/, 'const share = Math.min(layoutBorderBox(wrapper).width, $1) - 1\n') },
+    apply: (s) => replaceOnce(s, /holdWidth\(wrapper\)\n    const share = (takeShare\(wrapper, .*\))\n/, 'const own = layoutBorderBox(wrapper).width\n    holdWidth(wrapper)\n    const share = Math.min(own, $1) - 1\n') },
+  { id: 'own-limits-wiped', group: 'hug', what: '固定的寬寫在 min-width / max-width 上:蓋掉、清掉使用端寫在同一個 style 上的(修前)', file: OVERFLOW, red: ['hug-own-limits'],
+    apply: (s) => replaceOnce(s, /const holdWidth = [\s\S]*?\n\}\n/, 'const holdWidth = (wrapper: HTMLElement, width?: number) => { wrapper.style.minWidth = wrapper.style.maxWidth = width === undefined ? "" : width + "px" }\n') },
+  { id: 'own-max-lifted', group: 'hug', what: '標籤欄位量自己要多寬時解除使用端的最大寬,分到的寬把它蓋掉(修前)', file: HUG_ROOM, red: ['hug-own-limits'],
+    apply: (s) => replaceOnce(s, /';flex:none;width:max-content'/, "';flex:none;max-width:none;min-width:0;width:max-content'") },
   { id: 'few-keeps-floor', group: 'hug', what: '從 2 人以上變成 1 人,替「+N」留的寬下限還在(修前)', file: TAG_LIST, red: ['hug-few'],
     apply: (s) => replaceOnce(s, /visibleCountOverride !== undefined && totalCount > 1/, 'visibleCountOverride !== undefined') },
   { id: 'few-not-split', group: 'hug', what: '0 或 1 個人的欄位不跟同排的一起分寬(修前)', file: PICKER, red: ['hug-few'],

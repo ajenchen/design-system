@@ -94,21 +94,21 @@ export function takeShare(frame: HTMLElement, want: HugWant): number {
 
 /** 拿掉 `takeHugRoom` 寫在外框上的寬 */
 export function dropHugRoom(frame: HTMLElement): void {
-  frame.style.flexShrink = frame.style.maxWidth = ''
+  frame.style.flexShrink = frame.style.maxInlineSize = ''
   dropShare(frame)
 }
 
-/** 標籤欄位分得到多寬,寫在外框上。`tagsPx` = 看得見 0、1、2… 個標籤時各多寬,在外框撐到最寬那一刻量;只有一個標籤時不給:它不收成「+N」,字縮到剩一個字寬。回傳有沒有分 */
+/** 標籤欄位分得到多寬,寫在外框上(寫 `max-inline-size`:使用端寫在 `style` 上的 `max-width` 不會被清掉)。`tagsPx` = 看得見 0、1、2… 個標籤時各多寬,在外框撐到最寬那一刻量;只有一個標籤時不給:它不收成「+N」,字縮到剩一個字寬。回傳有沒有分 */
 export function takeHugRoom(frame: HTMLElement, tagsPx?: () => number[], spare = 0): boolean {
   const row = frame.parentElement
-  frame.style.flexShrink = frame.style.maxWidth = ''
+  frame.style.flexShrink = frame.style.maxInlineSize = ''
   if (!row || !frame.classList.contains('w-fit') || !inRow(row) || isNestedRow(row) || inFlow(row).length < 2) { dropHugRoom(frame); return false }
   const was = frame.style.cssText
-  frame.style.cssText += ';flex:none;max-width:none;min-width:0;width:max-content'
+  frame.style.cssText += ';flex:none;width:max-content' // 使用端自己寫的最小、最大寬照樣作用,`full` 就在那個範圍裡
   const full = layoutBorderBox(frame).width, px = tagsPx?.(), text = frame.querySelector('[data-tag-text]')
   const least = px ? Math.min(px[0], full) : full - Math.max(0, text ? layoutContentInlineSize(text) - parseFloat(getComputedStyle(text).fontSize) : 0)
   frame.style.cssText = was
-  frame.style.maxWidth = `${takeShare(frame, { least, full, spare, px: px?.map((width) => width - spare) ?? [least, full] })}px`
+  frame.style.maxInlineSize = `${Math.min(full, takeShare(frame, { least, full, spare, px: px?.map((width) => width - spare) ?? [least, full] }))}px`
   frame.style.flexShrink = '0'
   return true
 }

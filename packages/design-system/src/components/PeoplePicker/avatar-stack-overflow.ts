@@ -124,20 +124,30 @@ export function watchStackRoom(slot: HTMLElement, onChange: () => void, ...also:
 const chromePx = (wrapper: HTMLElement, slot: HTMLElement) =>
   besideSlotPx(wrapper, slot) + layoutOuterInlineSize(slot) - layoutContentInlineSize(slot) + layoutBorderBox(wrapper).width - layoutContentInlineSize(wrapper)
 
-const holdWidth = (wrapper: HTMLElement, width: string) => { wrapper.style.minWidth = wrapper.style.maxWidth = width }
+/** 把一個寬收進使用端自己寫的最小、最大寬(px;寫在 class 或 `style` 都算)。先放掉 `holdWidth` 寫的再呼叫 */
+const withinOwn = (wrapper: HTMLElement, width: number): number => {
+  const { minWidth, maxWidth } = getComputedStyle(wrapper)
+  return Math.max(parseFloat(minWidth) || 0, maxWidth.endsWith('px') ? Math.min(width, parseFloat(maxWidth)) : width)
+}
+
+/** 固定外框的寬,沒給 = 放掉。寫 `*-inline-size`:使用端寫在同一個 `style` 上的 `min-width`、`max-width` 不會被蓋掉或清掉 */
+const holdWidth = (wrapper: HTMLElement, width?: number) => {
+  wrapper.style.minInlineSize = wrapper.style.maxInlineSize = ''
+  if (width !== undefined) wrapper.style.minInlineSize = wrapper.style.maxInlineSize = `${withinOwn(wrapper, width)}px`
+}
 
 /** 依內容寬的多人欄位只有 0 或 1 個人(字會自己截斷):一樣跟同排的一起分寬,箭頭才留在框內。回傳停止函式 */
 export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() => void) | undefined {
   const container = wrapper.parentElement, slot = wrapper.querySelector<HTMLElement>(':scope > .flex-1')
   if (!slot || !container || !hugWrapperOf(slot)) return undefined
   const hold = () => {
-    holdWidth(wrapper, '')
+    holdWidth(wrapper)
     if (!inRow(container) || isNestedRow(container) || inFlow(container).length < 2) { dropShare(wrapper); return }
     const was = wrapper.style.cssText
-    wrapper.style.cssText += ';width:max-content;flex:none;max-width:none' // 整個寫全要多寬
+    wrapper.style.cssText += ';width:max-content;flex:none' // 整個寫全要多寬
     const full = layoutBorderBox(wrapper).width
     wrapper.style.cssText = was
-    holdWidth(wrapper, `${takeShare(wrapper, { least: Math.min(full, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md), full, spare: 0 })}px`)
+    holdWidth(wrapper, takeShare(wrapper, { least: withinOwn(wrapper, Math.min(full, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md)), full, spare: 0 }))
   }
   hold()
   return watchStackRoom(slot, hold, also)
@@ -150,7 +160,7 @@ const circlesPx = (avatarPx: number, circles: number) => avatarPx + (avatarPx - 
 const releaseStackClaim = (slot: HTMLElement, wrapper = hugWrapperOf(slot)) => {
   if (!wrapper || !dropShare(wrapper)) return
   slot.style.overflow = ''
-  holdWidth(wrapper, '')
+  holdWidth(wrapper)
 }
 
 /**
@@ -177,9 +187,10 @@ export function measureStackAvailablePx(slot: HTMLElement, total: number, avatar
   if (total > 1 && inRow(container) && !isNestedRow(container)) {
     // 欄位完整是前提,不夠的寬由標題讓。擠的時候可以用掉箭頭前的間隔(8px;沒有箭頭 = 右內距 12px,留 1px)
     const chrome = chromePx(wrapper, slot), spare = inFlow(wrapper).length > 1 ? 8 : 11
-    const share = takeShare(wrapper, { least: chrome + avatarPx, full: chrome + circlesPx(avatarPx, total), spare })
+    holdWidth(wrapper)
+    const share = takeShare(wrapper, { least: withinOwn(wrapper, chrome + avatarPx), full: withinOwn(wrapper, chrome + circlesPx(avatarPx, total)), spare })
     const circles = Math.min(total, getAvatarStackVisibleCount({ availablePx: share - chrome + spare, total, avatarPx }) + 1)
-    holdWidth(wrapper, `${Math.min(share, chrome + circlesPx(avatarPx, circles))}px`)
+    holdWidth(wrapper, Math.min(share, chrome + circlesPx(avatarPx, circles)))
     slot.style.overflow = 'visible' // 編輯態那一格原本會裁切:用掉空隙時,最後那顆圓不該被削掉一邊
     return circlesPx(avatarPx, circles)
   }
