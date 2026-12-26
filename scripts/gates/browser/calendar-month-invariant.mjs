@@ -397,6 +397,8 @@ const NARROW_MAX = 60
 const TITLE_ONLY_MAX = 134
 /** NT2 掃描的欄寬:門檻兩側逐 1px,中間抽樣(61 = 星期剛恢復兩字;88 = 主區旁開著代理面板的一般筆電;119 / 120 = 標題 0 字變 1 字) */
 const TITLE_SWEEP_COLS = [61, 70, 88, 100, 107, 119, 120, 130, 133, 134, 135, 136, 140, 150]
+/** 欄寬清單裡 134 以上的,跟著這台的門檻一起往上移(字型比較寬時;`max` = 這台的門檻,一般字型 134 = 原清單不動)。不移的話,門檻超過清單就只看得到「不寫」那一邊 */
+const shiftWithFont = (cols, max) => cols.map((c) => (c >= TITLE_ONLY_MAX - 1 ? c + max - TITLE_ONLY_MAX : c))
 /** 把格陣一路設成這些欄寬,讀兩筆事件的時間字與標題看得到幾個字(在頁面裡跑;NT2 / NT3 / NT6 / NT7 共用) */
 const TITLE_SWEEP = async ({ cols, titles }) => {
   const g = document.querySelector('[role="grid"]'), cs = getComputedStyle(g), root = g.parentElement
@@ -431,8 +433,26 @@ const FONT_EXTRA = (standard) => {
 }
 /** NT6 / NT7 量的語言與時制(網址 args 的 language、hours)。長 = 時間字比「上午10:00」長 */
 const TIME_LANGS = { long: [['ko-KR', 'auto'], ['ms-MY', 'auto'], ['es-MX', 'auto'], ['th-TH', '12'], ['fr-CA', '12']], short: [['zh-TW', 'auto'], ['en-US', 'auto'], ['ja-JP', 'auto'], ['de-DE', 'auto'], ['ko-KR', '24'], ['th-TH', '24']] }
-/** NT6 / NT7 掃的欄寬:135 起逐格看到短的語言切換,往上到最長的語言(泰文 12 小時制)也寫得下 */
+/** NT6 / NT7 掃的欄寬:135 起逐格看到短的語言切換。掃到多寬看頁面上的字(timeLangCols):同一串泰文,沒有泰文字型的機器寬很多,寫死到 180 還不到開始寫的寬度 */
 const TIME_LANG_COLS = [100, 134, 135, 136, 137, 138, 139, 140, 142, 145, 150, 155, 160, 165, 170, 180]
+/** 時間寫全、標題還看得到 `chars` 個字要多寬的欄(px,兩筆取寬的;在頁面裡跑)。時間字取自讀屏名稱最後一段(沒寫時間時畫面上沒有),字寬用那一筆自己的字型量;`gap` = 時間與標題的間隔 */
+const TIME_AND_TITLE_COL = ({ titles, chars, gap }) => {
+  const g = document.querySelector('[role="grid"]'), col = g.querySelector('[role="gridcell"]').getBoundingClientRect().width
+  const need = titles.map((title) => {
+    const el = [...g.querySelectorAll('[data-calendar-covers]')].find((x) => x.textContent.endsWith(title))
+    const box = el && [...el.querySelectorAll('span')].find((x) => getComputedStyle(x).textOverflow === 'ellipsis')
+    const time = (el?.getAttribute('aria-label') ?? '').split(/[,，]/).at(-1).trim()
+    if (!box || !/\d/.test(time)) return NaN
+    const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(box).font
+    return col - box.clientWidth + c.measureText(time).width + gap + c.measureText(title.slice(0, chars)).width + c.measureText('…').width
+  })
+  return Math.ceil(Math.max(...need))
+}
+/** 掃到「時間寫全、標題看得到四個字」的寬:剛開始寫的那一格標題最多三個字,到這裡還沒寫就是真的太晚寫(或根本不寫)。`needed` = TIME_AND_TITLE_COL 量到的 */
+const timeLangCols = (needed) => {
+  const last = TIME_LANG_COLS.at(-1), more = Math.max(0, Math.ceil((needed - last) / 5))
+  return [...TIME_LANG_COLS, ...Array.from({ length: more }, (_, i) => last + 5 * (i + 1))]
+}
 /** 寫了時間時,標題至少看得到幾個字(calendar.spec.md「窄寬度」:標題連兩個中文字都放不下就拿掉時間) */
 // @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「時間與標題並排時,標題連兩個中文字都放不下的最寬欄寬」
 const TITLE_MIN_CHARS = 2
@@ -3051,19 +3071,19 @@ const BLOCKS = {
     check('NT1', n.time === null && Boolean(n.accent) && n.name === '上線前審查，下午2:00',
       `欄寬 ${fmtPx(c0)}:「上線前審查」時間 ${n.time?.text ?? '無'}、色條 ${n.accent ? '有' : '無'}、名稱「${n.name}」(規格:窄寬拿掉時間、只留色條 + 標題,讀屏名稱照舊)`)
     const long0 = await pieceOf('資料搬移', 'bar')
+    const titleOnlyMax = TITLE_ONLY_MAX + await page.evaluate(FONT_EXTRA, STANDARD_TIME_TEXT_PX), cols = shiftWithFont(TITLE_SWEEP_COLS, titleOnlyMax)
     // 掃描:每個寬度等 6 幀(ResizeObserver 回報 + 重畫)再讀;標題看得到幾個字 = 逐字量右緣,有省略號時扣掉省略號的寬
-    const sweep = await page.evaluate(TITLE_SWEEP, { cols: TITLE_SWEEP_COLS, titles: { one: '上線前審查', long: '資料搬移' } })
+    const sweep = await page.evaluate(TITLE_SWEEP, { cols, titles: { one: '上線前審查', long: '資料搬移' } })
     const off = sweep.filter((w) => Math.abs(w.col - w.target) > 0.5), lost = sweep.filter((w) => !w.one || !w.long)
     if (off.length || lost.length || !long0) { instrumentFails.push({ cell: 'NT2', detail: `前提沒成立:欄寬沒照設定 ${off.map((w) => `${w.target}→${w.col}`).join('、') || '0 個'}、找不到事件的寬度 ${lost.map((w) => w.target).join('、') || '0 個'}、最窄時找到「資料搬移」長條 ${Boolean(long0)}` }); return }
-    const titleOnlyMax = TITLE_ONLY_MAX + await page.evaluate(FONT_EXTRA, STANDARD_TIME_TEXT_PX)
     const wrong = sweep.filter((w) => (w.one.time !== null) !== (w.col > titleOnlyMax) || (w.one.time !== null && w.one.time !== '下午2:00'))
     const squeezed = sweep.filter((w) => w.one.time !== null && w.one.chars < TITLE_MIN_CHARS)
     check('NT2', wrong.length === 0 && squeezed.length === 0,
-      `掃 ${sweep.length} 個欄寬(${TITLE_SWEEP_COLS[0]}–${TITLE_SWEEP_COLS.at(-1)}):「上線前審查」時間有無不符 ${wrong.map((w) => `${w.target}(${w.one.time ?? '無'})`).join('、') || '0 個'}、`
+      `掃 ${sweep.length} 個欄寬(${cols[0]}–${cols.at(-1)}):「上線前審查」時間有無不符 ${wrong.map((w) => `${w.target}(${w.one.time ?? '無'})`).join('、') || '0 個'}、`
       + `寫了時間但標題不到 ${TITLE_MIN_CHARS} 個字 ${squeezed.map((w) => `${w.target}(${w.one.chars} 字)`).join('、') || '0 個'}(規格:一段的寬 ≤ ${titleOnlyMax} 只留標題、${titleOnlyMax + 1} 起寫開始時間${titleOnlyMax > TITLE_ONLY_MAX ? `;這台字型比標準寬 ${titleOnlyMax - TITLE_ONLY_MAX}px` : ''})`)
     const longWrong = sweep.filter((w) => w.long.time !== '上午9:00')
     check('NT3', long0.time === null && longWrong.length === 0,
-      `「資料搬移」(滿 24 小時、橫跨三欄):欄寬 ${fmtPx(c0)} 時間 ${long0.time?.text ?? '無'}、欄寬 ${TITLE_SWEEP_COLS[0]} 起沒寫時間的寬度 ${longWrong.map((w) => `${w.target}(${w.long.time ?? '無'})`).join('、') || '0 個'}(規格:跨日長條看自己那一段的寬;欄寬 ≤ ${NARROW_MAX} 一律不寫)`)
+      `「資料搬移」(滿 24 小時、橫跨三欄):欄寬 ${fmtPx(c0)} 時間 ${long0.time?.text ?? '無'}、欄寬 ${cols[0]} 起沒寫時間的寬度 ${longWrong.map((w) => `${w.target}(${w.long.time ?? '無'})`).join('、') || '0 個'}(規格:跨日長條看自己那一段的寬;欄寬 ≤ ${NARROW_MAX} 一律不寫)`)
   },
   // ── 時間字的長短各語言不同(BL-1061;檔頭 NT6 / NT7)──
   async timeLang(mutate) {
@@ -3073,14 +3093,18 @@ const BLOCKS = {
         const what = `${language}${hours === 'auto' ? '' : ` ${hours} 小時制`}`
         if (!(await open(STORY.timeText, { label: `時間字長短 ${what}`, args: `language:${language};hours:${hours}`, mutate }))) return
         const titleOnlyMax = TITLE_ONLY_MAX + await page.evaluate(FONT_EXTRA, STANDARD_TIME_TEXT_PX)
-        const sweep = await page.evaluate(TITLE_SWEEP, { cols: TIME_LANG_COLS, titles: { one: '設計討論會議', long: '上線前審查會議' } })
+        const titles = { one: '設計討論會議', long: '上線前審查會議' }
+        const needed = await page.evaluate(TIME_AND_TITLE_COL, { titles: Object.values(titles), chars: TITLE_MIN_CHARS + 2, gap: SPEC.gap })
+        if (!Number.isFinite(needed)) { instrumentFails.push({ cell, detail: `${what}:找不到兩筆事件,或讀屏名稱裡沒有時間,算不出要掃到多寬` }); continue }
+        const cols = timeLangCols(needed)
+        const sweep = await page.evaluate(TITLE_SWEEP, { cols, titles })
         if (sweep.some((w) => Math.abs(w.col - w.target) > 0.5 || !w.one || !w.long)) { instrumentFails.push({ cell, detail: `${what}:欄寬沒照設定,或找不到兩筆事件` }); continue }
         for (const [title, key] of [['設計討論會議', 'one'], ['上線前審查會議', 'long']]) {
           const shown = sweep.filter((w) => w[key].time !== null), first = shown[0]
           seen.push(`${what} ${first ? `${first.target} 起「${first[key].time}」` : '都沒寫'}`)
-          if (!first) { bad.push(`${what}「${title}」寬到 ${TIME_LANG_COLS.at(-1)} 還沒寫時間`); continue }
+          if (!first) { bad.push(`${what}「${title}」寬到 ${cols.at(-1)} 還沒寫時間`); continue }
           if (shown.length !== sweep.filter((w) => w.target >= first.target).length) bad.push(`${what}「${title}」時間忽有忽無`)
-          if (cell === 'NT7' ? first.target !== TIME_LANG_COLS.find((c) => c > titleOnlyMax) : first.target <= titleOnlyMax) bad.push(`${what}「${title}」${first.target} 就開始寫`)
+          if (cell === 'NT7' ? first.target !== cols.find((c) => c > titleOnlyMax) : first.target <= titleOnlyMax) bad.push(`${what}「${title}」${first.target} 就開始寫`)
           for (const w of shown) if (w[key].chars < TITLE_MIN_CHARS) bad.push(`${what}「${title}」欄寬 ${w.target} 只看得到 ${w[key].chars} 個字`)
           if (cell === 'NT6' && first[key].chars > TITLE_MIN_CHARS + 1) bad.push(`${what}「${title}」${first.target} 才寫,標題早就看得到 ${first[key].chars} 個字`)
         }
@@ -3114,11 +3138,13 @@ const BLOCKS = {
         tips.push({ what, width, title, cut: at.cut, tip })
       }
     }
+    let titleOnlyMax = TITLE_ONLY_MAX // 開了第一則才量得到這台的字型
     const passes = mutate ? [true] : [true, false] // 弄壞的都是唯讀那一邊,可以改的那一趟只在正式跑量
     for (const readOnly of passes) {
       const who = readOnly ? '唯讀' : '可以改'
       if (!(await open(STORY.inspector, { label: `欄窄 ${who} 月`, args: `readOnly:!${readOnly}`, mutate }))) return
-      await sweep(`月格有時段的列(${who})`, 'e1', '設計審查', READ_ONLY_COLS, { spoken: true })
+      titleOnlyMax = TITLE_ONLY_MAX + await page.evaluate(FONT_EXTRA, STANDARD_TIME_TEXT_PX)
+      await sweep(`月格有時段的列(${who})`, 'e1', '設計審查', shiftWithFont(READ_ONLY_COLS, titleOnlyMax), { spoken: true })
       if (!(await openCalendarView(STORY.inspector, { label: `欄窄 ${who} 週`, args: `readOnly:!${readOnly};views[0]:week;defaultView:week`, mutate }))) return
       await sweep(`週檢視的方塊(${who})`, 'e4', '季度檢討', [500, 1200], { isWeek: true })
     }
@@ -3128,9 +3154,9 @@ const BLOCKS = {
       const mine = tips.filter((t) => t.what === what)
       if (!mine.some((t) => t.cut) || !mine.some((t) => !t.cut)) { instrumentFails.push({ cell: 'NT5', detail: `${what}:掃過的寬度沒有同時遇到「放得下」與「被截短」(${mine.map((t) => `${t.width} ${t.cut ? '截' : '放得下'}`).join('、')})` }); return }
     }
-    const saidBad = said.filter((r) => (r.shown !== null) !== (r.width > TITLE_ONLY_MAX) || r.name !== '設計審查，上午10:00')
+    const saidBad = said.filter((r) => (r.shown !== null) !== (r.width > titleOnlyMax) || r.name !== '設計審查，上午10:00')
     check('NT4', said.length === passes.length * READ_ONLY_COLS.length && saidBad.length === 0,
-      `欄寬 ${READ_ONLY_COLS.join(' / ')} × 唯讀、可以改:不符 ${saidBad.map((r) => `${r.what} ${r.width}(畫面時間 ${r.shown ?? '無'}、讀屏「${r.name}」)`).join('、') || '0 個'}(規格:≤ ${TITLE_ONLY_MAX} 畫面不寫時間,讀屏名稱照樣念時間)`)
+      `欄寬 ${shiftWithFont(READ_ONLY_COLS, titleOnlyMax).join(' / ')} × 唯讀、可以改:不符 ${saidBad.map((r) => `${r.what} ${r.width}(畫面時間 ${r.shown ?? '無'}、讀屏「${r.name}」)`).join('、') || '0 個'}(規格:≤ ${titleOnlyMax} 畫面不寫時間,讀屏名稱照樣念時間)`)
     const tipBad = tips.filter((t) => t.tip !== (t.cut ? t.title : null))
     check('NT5', tipBad.length === 0,
       `滑過 ${tips.length} 次(標題被截短 ${tips.filter((t) => t.cut).length} 次),提示不符 ${tipBad.map((t) => `${t.what} 寬 ${t.width}(標題${t.cut ? '被截短' : '放得下'},提示「${t.tip ?? '無'}」)`).join('、') || '0 次'}(規格:標題被截短才有提示、內容是完整標題,唯讀與可以改同一條)`)
@@ -4596,6 +4622,11 @@ const MUTANTS = [
     }
     const grid = document.querySelector('[role="grid"]')
     new ResizeObserver(fix).observe(grid); new MutationObserver(fix).observe(grid, { childList: true, subtree: true }); fix()`) })),
+  // 時間字長的語言放得下也不寫:掃到標題看得到四個字的寬還沒有時間 → 要抓得到(掃的上限跟著字寬走,不是掃到寫為止)
+  { name: '時間字長的語言一直不寫時間', block: 'timeLang', expect: ['NT6'], langs: ['ko-KR', 'zh-TW'], dom: () => {
+    const strip = () => document.querySelectorAll('[role="grid"] [data-calendar-time]').forEach((t) => { if (/\D{3}/.test(t.textContent)) t.removeAttribute('data-calendar-time') })
+    new MutationObserver(strip).observe(document.querySelector('[role="grid"]'), { childList: true, subtree: true }); strip()
+  } },
   // 欄窄時唯讀的那一筆名稱也跟著少了時間(畫面沒有、讀屏也聽不到)
   { name: '唯讀的事件欄窄時讀屏聽不到時間', block: 'narrowReadOnly', expect: ['NT4'], dom: () => {
     const fix = () => document.querySelectorAll('[role="grid"] [data-calendar-event-id="e1"]').forEach((el) => { if (!el.querySelector('[data-calendar-time]')) el.setAttribute('aria-label', '設計審查') })
