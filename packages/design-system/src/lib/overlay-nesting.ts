@@ -28,7 +28,7 @@
  *
  * 世界級:Radix 與 React Aria 的實作層都支援「點子層不關父層、Esc 只關最上層」—— 兩者都以元件樹認(總帳研究 NP-N36、NP-N25);
  * 本模組把同一個關係延伸到元件樹外、以「錨點 + 開啟順序」認的子層。Esc 一次一層:Radix 每一層在自己重繪時判斷是不是最上層、
- * 只有最上層收 Esc(跨元件樹照樣成立);新的一層剛掛上、下面還沒重繪的空檔由 `lib/overlay-escape.ts` 用本檔的 `hasOpenChildLayer` 補上。
+ * 只有最上層收 Esc(跨元件樹照樣成立);新的一層剛掛上、下面還沒重繪的空檔由 `lib/overlay-escape.ts` 在 `Esc` 交給各層之前請它們重判。
  */
 
 import * as React from 'react'
@@ -123,19 +123,6 @@ export function isInChildLayer(self: Element | null | undefined, event: Event | 
     if (record.order <= own.order) return false
     if (!anchor) return false
     if (own.node.contains(anchor)) return true
-  }
-  return false
-}
-
-/**
- * 從 `self` 開出來的浮層此刻有沒有還開著的(錨點在 `self` 裡;收合動畫中的不算)。`self` 不必登記過(Dialog / Sheet / FileViewer 只當下層)。
- */
-export function hasOpenChildLayer(self: Element): boolean {
-  const order = openOrder.get(self) ?? 0
-  for (const { node, anchor, order: childOrder } of layers.values()) {
-    if (childOrder <= order || !node.isConnected || node.getAttribute('data-state') === 'closed') continue
-    const from = anchor()
-    if (from && node !== self && self.contains(from)) return true
   }
   return false
 }

@@ -33,7 +33,7 @@
  * 這一次不留、照常交給 Radix 關這一層。使用者看到的是「沒有東西可撤銷時,這一下照常關」——跟沒有宣告時一樣。
  *
  * 四種使用者(使用者清單住 `README.md` 本模組那一列):
- *   - **浮層守門** `withOverlayEscape`:Popover / Dialog / Sheet / HoverCard / Tooltip 的內容元件、FileViewer(直接用 Radix Dialog)。選單有自己的層序,只接 `passEscapeOnIfClosing` 與 `ESCAPE_LISTENER_PROPS`。2026-10-01 取代 `ime-composition.ts` 的
+ *   - **浮層守門** `withOverlayEscape`:Popover / Dialog / Sheet / HoverCard / Tooltip 的內容元件、FileViewer(直接用 Radix Dialog)。選單有自己的關法,只接 `passEscapeOnIfClosing` 與 `ESCAPE_LISTENER_PROPS`。2026-10-01 取代 `ime-composition.ts` 的
  *     `withImeSafeEscape`(組字中的 `Esc` 不關那一層 —— 這條併進來,不另留一支)。
  *   - **沒有人接** `recoverUnheardEscape`:`overlay-portal.tsx` 掛一次,所有浮層共用。
  *   - **控件宣告** `escapeLayerProps` + `isEscapeForControl`:`useFormValidation`(欄位改過)、`Field/field-edit-keys.ts`(就地編輯中)、LinkInput、
@@ -48,7 +48,6 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
-import { hasOpenChildLayer } from '@/design-system/lib/overlay-nesting'
 
 /** 控件在 render 時宣告「這一下 `Esc` 我會用掉」的屬性名(只有真的有東西可撤銷時才掛)。 */
 export const ESCAPE_LAYER_ATTR = 'data-escape-layer'
@@ -85,8 +84,6 @@ const claimedByControl = new WeakSet<Event>()
 /** 守門重新派的那一下:不再留,直接照 consumer / Radix 原樣(否則同一個宣告會把它再留一次)。 */
 const unclaimedRedispatch = new WeakSet<Event>()
 
-/** 已經轉給上面那一層的 `Esc`:再回到同一層就照常處理,不再轉(只轉一次)。 */
-const handedUp = new WeakSet<Event>()
 /** 正在關的那一層轉出去的 `Esc` → 從哪一層轉的:同一層又收到(它一直卸不掉)就不再轉 */
 const passedOnFrom = new WeakMap<Event, Element>()
 /** 等正在關的那一層卸下的上限;比最長的收起動畫(`--motion-duration-surface` 250ms)長一點 */
@@ -185,28 +182,24 @@ function redispatchIfUnclaimed(native: KeyboardEvent, content: Element): void {
 }
 
 /**
- * 這一層收到 `Esc`、但從它開出來的另一層還開著 → 這一下屬於上面那一層(BL-300)。
- * 什麼時候會發生:`@radix-ui/react-dismissable-layer` 1.2 起,每一層在自己重繪時才判斷「我是不是最上層」、只有最上層在 document 掛監聽
- * (dist/index.mjs `isHighestLayer`);新的一層剛掛上、下面幾層還沒重繪的那一小段(打開後馬上按 Esc、主執行緒忙時連按)收到的仍是下面那一層。
- * 做法:請 Radix 每一層現在就重判(它自己的 `dismissableLayer.update` 事件,包在 flushSync 裡同步畫完),再把同一個 `Esc` 重新派一次 ——
- * 這次由真正的最上層接手,照它自己的規則處理。DropdownMenu 自己知道整棵選單的每一層,直接轉交(`dropdown-menu-keyboard.ts` `routeEscapeToTopLayer`)。
+ * 請各層現在就重判誰是最上層(BL-300、BL-1396)。`@radix-ui/react-dismissable-layer` 1.2 起,每一層在自己重繪時才判斷「我是不是最上層」、
+ * 只有最上層在 document 掛 `Esc` 監聽(dist/index.mjs `isHighestLayer`);新的一層剛掛上、下面幾層還沒重繪的那一小段,上下幾層同時在聽。
+ * 用它自己的 `dismissableLayer.update` 事件,包在 flushSync 裡同步畫完,監聽當場換好。
  */
-function handUpToChildLayer(event: KeyboardEvent, content: Element): void {
-  holdEscape(event)
-  redeliverEscape(content.ownerDocument, event.target, (again) => handedUp.add(again))
+function rejudgeLayers(doc: Document): void {
+  flushSync(() => { doc.dispatchEvent(new CustomEvent('dismissableLayer.update')) })
 }
 
-/** 請各層現在就重判誰是最上層(Radix 只有重繪時才重算),下一個工作再派一次同一個 `Esc`(`escapeAgain`) */
+/** 重判之後,下一個工作再派一次同一個 `Esc`(`escapeAgain`) */
 function redeliverEscape(doc: Document, origin: EventTarget | null, mark: (again: KeyboardEvent) => void): void {
-  flushSync(() => { doc.dispatchEvent(new CustomEvent('dismissableLayer.update')) })
+  rejudgeLayers(doc)
   setTimeout(() => escapeAgain(doc, origin, mark), 0)
 }
 
 /**
  * 收到 `Esc` 的這一層已經在關 → 這一下不屬於它,交給下一層(2026-12-24)。回傳 true = 已轉交,呼叫端直接 return。
  * 什麼時候會發生:Radix 把「最晚掛上、還沒卸下」的那一層當最上層,收起動畫播完才卸下(150 / 250ms)。這段時間按的 `Esc` 交給一個已經關了的浮層、
- * 什麼都沒發生 —— 對話框裡的下拉連按兩下 `Esc`,第二下就這樣不見;帶提示的按鈕剛打開對話框、Radix 還沒重算誰是最上層時也一樣(BL-300 同一個空檔,
- * 下面那一層是正在關的提示)。
+ * 什麼都沒發生 —— 對話框裡的下拉連按兩下 `Esc`,第二下就這樣不見;帶提示的按鈕剛打開對話框、Radix 還沒重算誰是最上層時也一樣。
  * 做法:收起動畫直接到最後一格(不讓人等動畫;Radix 收到 animationend 就卸下),卸下之後請各層重判誰是最上層,再把同一個 `Esc` 派給此刻的焦點所在處。
  * 輸入法組字中的那一下不轉(那是在取消選字)。
  */
@@ -228,11 +221,15 @@ export function passEscapeOnIfClosing(event: KeyboardEvent, content: Element | n
 }
 
 /**
+ * `Esc` 一到,交給各層之前先請它們重判誰是最上層,只有真正的最上層收到(BL-1396)。不重判的話,剛打開那一刻上下兩層都以為自己是最上層:
+ * 對話框裡再開對話框兩個一起關,第三層選單一次關兩層(2026-12-26 真按鍵量)。別家也都是按下那一刻才問:React Aria `visibleOverlays` 的最後一個
+ * (https://unpkg.com/@react-aria/overlays@3.31.0/dist/useOverlay.mjs)、MUI `isTopModal()`(https://unpkg.com/@mui/material@7.3.4/esm/Modal/useModal.js)、
+ * Floating UI 查還開著的子層(https://unpkg.com/@floating-ui/react@0.27.16/dist/floating-ui.react.esm.js `closeOnEscapeKeyDown`)。
+ *
  * 有會收 `Esc` 的浮層開著(`ESCAPE_LISTENER_PROPS`)、這一下卻沒有任何一層接到 → 請各層重判、再派一次(2026-12-24)。`lib/overlay-portal.tsx` 掛一次,全 DS 的浮層都涵蓋。
  * 什麼時候會發生:換手的空檔 —— 上一層已經不聽、下一層要等下一次重繪才開始聽。上一層沒有收起動畫(減少動態)當下卸掉,或選單項目打開對話框:
  * 本機量 6–17ms,主執行緒忙的時候更長(CPU 降成 1/4、隔 60ms 按 Esc,5 次丟 4 次)。
- * 判「沒有任何一層接到」:Radix 的監聽在 document 的捕獲階段,接到的那一層不論關或不關都會 `preventDefault`(選單自己的那一份同理,
- * `dropdown-menu-keyboard.ts` `recoverUnhandledEscape`)。這一支排在它們後面,輪到它還沒被擋 = 沒有人接;此時控件與頁面都還沒收到。
+ * 判「沒有任何一層接到」:Radix 的監聽在 document 的捕獲階段,接到的那一層不論關或不關都會 `preventDefault`。這一支排在它們後面,輪到它還沒被擋 = 沒有人接;此時控件與頁面都還沒收到。
  */
 export function recoverUnheardEscape(doc: Document): void {
   if (listeningDocuments.has(doc)) return
@@ -245,9 +242,10 @@ export function recoverUnheardEscape(doc: Document): void {
     holdEscape(event)
     redeliverEscape(doc, event.target, (again) => unheardRedelivery.add(again))
   }
-  // 各層隨時會重掛監聽 → 每一下都在 window 的捕獲階段(早於 document)把這一支重掛成最後一個
+  // 在 window 的捕獲階段(早於 document):先請各層重判;各層隨時會重掛監聽 → 每一下都把這一支重掛成最後一個
   doc.defaultView?.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return
+    rejudgeLayers(doc)
     doc.removeEventListener('keydown', afterEveryLayer, { capture: true })
     doc.addEventListener('keydown', afterEveryLayer, { capture: true })
   }, { capture: true })
@@ -261,12 +259,10 @@ export function recoverUnheardEscape(doc: Document): void {
  *   2. 焦點所在控件宣告了自己還有一層、而且那個控件**在這一層裡面**(`getContent()`)→ `preventDefault` + 記「已交給控件」、不轉呼叫 consumer(這一下不是關閉);
  *      派送完沒有控件認領 → 重新派一次、照常關(`redispatchIfUnclaimed`);
  *      控件在這一層外面(可打字的 DatePicker 欄位 + 它自己的日曆浮層:焦點在欄位、浮層是最內層)→ 不留,照舊關浮層;
- *   3. 從這一層開出來的另一層還開著 → 這一下交給它(`handUpToChildLayer`);
- *   4. 其餘(含重新派的那一下)照舊轉呼叫 consumer 的 `onEscapeKeyDown`。
+ *   3. 其餘(含重新派的那一下)照舊轉呼叫 consumer 的 `onEscapeKeyDown`。
  * `getContent` 回 null(內容還沒掛上)→ 當成沒有控件在裡面。
  * `isOutsideLayer`(並存浮層傳;判準 = `lib/overlay-coexistence.ts` `createPersistentGuard`)回 true = 焦點在旁邊的常駐區,這一下不屬於這一層:
  * 不關、不轉呼叫 consumer,記「已交給控件」讓常駐區裡的控件照常處理(dialog.spec.md「並存(`persistentElements`)」Esc 那條);掛了 `ESCAPE_PASS_PROPS` 的除外。
- * 從這一層開出來、還沒接手的那一層也會被判成旁邊(內容 portal 出去,不在這一層的 DOM 裡)→ 有它開著就照第 3 條交給它,不然兩層都不關(2026-12-24)。
  */
 export function withOverlayEscape<E extends KeyboardEvent>(
   handler: ((event: E) => void) | undefined,
@@ -276,10 +272,8 @@ export function withOverlayEscape<E extends KeyboardEvent>(
   return { ...ESCAPE_LISTENER_PROPS, onEscapeKeyDown: (event) => {
     const content = getContent()
     if (passEscapeOnIfClosing(event, content)) return
-    const childLayerOpen = !!content && !handedUp.has(event) && hasOpenChildLayer(content)
     if (isOutsideLayer?.(event) && !(event.target instanceof Element && event.target.closest('[data-escape-pass]'))) {
-      if (childLayerOpen && !isImeComposing(event)) handUpToChildLayer(event, content)
-      else markEscapeHandled(event)
+      markEscapeHandled(event)
       return
     }
     if (unclaimedRedispatch.has(event)) {
@@ -294,10 +288,6 @@ export function withOverlayEscape<E extends KeyboardEvent>(
     if (layer && content && content.contains(layer)) {
       markEscapeHandled(event)
       redispatchIfUnclaimed(event, content)
-      return
-    }
-    if (childLayerOpen) {
-      handUpToChildLayer(event, content)
       return
     }
     handler?.(event)

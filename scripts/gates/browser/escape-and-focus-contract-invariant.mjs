@@ -2738,7 +2738,8 @@ const MUTANTS = [
     what: '並存浮層把剛從自己開出來的那一層也當成旁邊(2026-12-24 前:剛打開 Popover 就按 Esc,兩層都不關)',
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-coexist-child-esc'],
-    apply: (src) => replaceOnce(src, /if \(childLayerOpen && !isImeComposing\(event\)\) handUpToChildLayer\(event, content\)\n\s*else markEscapeHandled\(event\)/, 'markEscapeHandled(event)'),
+    // 2026-12-26 起不必辨認是不是自己開出來的:Esc 交給各層之前先請它們重判,那一層自己收到(BL-1396);弄壞 = 拿掉那一次重判
+    apply: (src) => replaceOnce(src, /( {4}if \(event\.key !== 'Escape'\) return\n) {4}rejudgeLayers\(doc\)\n/, '$1'),
   },
   {
     id: 'coexist-launcher-escape-stuck',

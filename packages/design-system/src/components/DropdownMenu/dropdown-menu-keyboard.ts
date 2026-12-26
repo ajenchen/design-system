@@ -73,92 +73,8 @@ export interface DropdownMenuKeyboard {
   tabbedOutRef: React.MutableRefObject<boolean>
   /** 有人要它關,或選了一項(產品擋掉預設、自己關或直接刪的也算);之後又在外面捲動、開著就整份被拿掉的不算 —— 虛擬列表把那一列捲走,資料還在、使用者正在捲 */
   closedRef: React.MutableRefObject<boolean>
-  /** 這棵選單此刻掛著的各層內容(根 + 子選單,含收合動畫中的)→ 該層的 Esc 處理;判「誰是真正的最上層」用(見 `routeEscapeToTopLayer`) */
-  escapeLayers: Map<Element, MenuEscapeLayer>
 }
 
-/** 一層選單內容的 Esc 處理(該層 consumer 的 onEscapeKeyDown + DS 的關法) */
-interface MenuEscapeLayer {
-  escape: (event: KeyboardEvent) => void
-}
-
-/** 內容節點第一次掛上時給的開啟序號(Radix 每次重繪可能換一支合併後的 ref,同一個節點重掛不換號;卸載後 WeakMap 自動放掉) */
-const menuLayerOrder = new WeakMap<Element, number>()
-let menuLayerSequence = 0
-/** 已經轉交給最上層處理過的 Esc(同一個事件之後再進任何一層都不重複處理) */
-const routedEscapes = new WeakSet<Event>()
-
-/** 這棵選單此刻真正的最上層 = 還在文件裡、最晚掛上的那一層內容(與 Radix 的層疊順序同一個依據:掛上的先後) */
-function topMenuLayer(keyboard: DropdownMenuKeyboard): { node: Element; layer: MenuEscapeLayer } | null {
-  let top: { node: Element; layer: MenuEscapeLayer; order: number } | null = null
-  for (const [node, layer] of keyboard.escapeLayers) {
-    if (!node.isConnected) continue
-    const order = menuLayerOrder.get(node) ?? 0
-    if (!top || order > top.order) top = { node, layer, order }
-  }
-  return top
-}
-
-/**
- * Esc 一次只關最內層(B10;`dropdown-menu.spec.md` 鍵盤表 Esc 列)的保險:收到 Esc 的這一層若不是此刻真正的最上層,
- * 改由最上層處理(它自己的 consumer onEscapeKeyDown + 關法),這一層 preventDefault、不關。回傳 true = 已處理,呼叫端直接 return。
- * 為什麼要有:`@radix-ui/react-dismissable-layer` 1.2 起只有「上一次重繪時是最上層」的那一層在 document 上掛 Esc 監聽
- * (node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:90、:104-110;1.1 是按下當下才比 `context.layers.size`),
- * 新的一層掛上後,下面幾層要等 `dismissableLayer.update` 觸發的重繪才拿掉監聽。這段空檔(2026-12-06 本機實量:第三層一開就按 8 次錯 2 次、
- * 等 30ms 再按 8 次錯 0 次)按下的 Esc 會先進
- * 下面那幾層(先掛的監聽先跑):根收到 → 整棵關掉;第一層子選單收到 → 關錯層(0.1.0-beta.161 CI 閘 dropdown-menu-keyboard E 案,
- * BL-233 鎖檔升級後出現)。主執行緒忙的時候,使用者連按 → 與 Esc 兩鍵會排在一起送進來,一樣落在這段空檔。
- */
-function routeEscapeToTopLayer(keyboard: DropdownMenuKeyboard | null, self: Element | null, event: KeyboardEvent): boolean {
-  if (routedEscapes.has(event)) return true
-  if (!keyboard || !self) return false
-  const top = topMenuLayer(keyboard)
-  if (!top || top.node === self) return false
-  routedEscapes.add(event)
-  top.layer.escape(event)
-  // 這一層的 Radix 預設關閉(onDismiss)看到 defaultPrevented 就不跑;最上層之後自己的監聽進來時,上面第一行直接 return
-  event.preventDefault()
-  return true
-}
-
-/**
- * Esc 一次只關最內層(B10)的另一個保險:**沒有任何一層接到**的 Esc,由此刻真正的最上層處理。回傳 true = 已處理。
- * 為什麼要有:`@radix-ui/react-dismissable-layer` 1.2 起每一層只在「上一次重繪時是最上層」才在 document 上掛 Esc 監聽
- * (node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:90、:104-110)。最上層卸載時(減少動態下子選單用 ← 收起 =
- * 當下卸載,沒有收合動畫),下面那一層要等 `dismissableLayer.update` 排進下一個工作的重繪、再跑完 effect 才掛回監聽;
- * 這段空檔裡按下的 Esc 沒有任何一層收到 → 選單不關(0.1.0-beta.161 CI 開合動畫閘 R0「關閉之後 8 秒內目標仍開著」,
- * 第 8 / 11 輪紅、第 7 / 9 輪綠:那一格 ← 與 Esc 背靠背送進來)。1.1 的監聽一直掛著、按下當下才比層數,沒有這段空檔。
- * 判「沒有任何一層接到」:Radix 的監聽掛在 document 的 capture 階段,一定比冒泡到選單內容的 React onKeyDown 先跑;
- * 接到的那一層不論關或不關都會 preventDefault(Radix 自己關 / DS 的 routeEscapeToTopLayer、closeLevel / consumer 擋下不關),
- * 所以冒泡到這裡還沒被 preventDefault = 沒有任何一層接到。輸入法組字中的 Esc 與 Radix 一樣不算。
- */
-function recoverUnhandledEscape(keyboard: DropdownMenuKeyboard | null, event: KeyboardEvent): boolean {
-  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return false
-  if (!keyboard || routedEscapes.has(event)) return false
-  const top = topMenuLayer(keyboard)
-  if (!top) return false
-  routedEscapes.add(event)
-  top.layer.escape(event)
-  return true
-}
-
-/** 內容根元素的 callback ref 用:掛上時把這一層登記進整棵選單,卸載時拿掉 */
-function useMenuEscapeLayer(keyboard: DropdownMenuKeyboard | null, escape: (event: KeyboardEvent) => void) {
-  const latest = React.useRef(escape)
-  latest.current = escape
-  const registered = React.useRef<Element | null>(null)
-  return React.useCallback(
-    (node: Element | null) => {
-      if (!keyboard) return
-      if (registered.current) keyboard.escapeLayers.delete(registered.current)
-      registered.current = node
-      if (!node) return
-      if (!menuLayerOrder.has(node)) menuLayerOrder.set(node, ++menuLayerSequence)
-      keyboard.escapeLayers.set(node, { escape: (event) => latest.current(event) })
-    },
-    [keyboard],
-  )
-}
 const DropdownMenuKeyboardContext = React.createContext<DropdownMenuKeyboard | null>(null)
 
 /** 根的開關狀態與 modal(觸發鈕在 modal 開著時退出 Tab 路、內容在關閉那一刻還焦點 / 每次打開換一份新的內容都要讀) */
@@ -217,7 +133,6 @@ export function useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange, m
   const contentRef = React.useRef<HTMLElement | null>(null)
   const tabbedOutRef = React.useRef(false)
   const closedRef = React.useRef(false)
-  const [escapeLayers] = React.useState(() => new Map<Element, MenuEscapeLayer>())
   const resolveOpener = React.useContext(MenuOpenerOverrideContext)
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
@@ -228,8 +143,8 @@ export function useDropdownMenuRootKeyboard({ open, defaultOpen, onOpenChange, m
     [setOpen],
   )
   const keyboard = React.useMemo<DropdownMenuKeyboard>(
-    () => ({ closeAll: () => handleOpenChange(false), resolveOpener, triggerRef, contentRef, tabbedOutRef, closedRef, escapeLayers }),
-    [handleOpenChange, resolveOpener, escapeLayers],
+    () => ({ closeAll: () => handleOpenChange(false), resolveOpener, triggerRef, contentRef, tabbedOutRef, closedRef }),
+    [handleOpenChange, resolveOpener],
   )
   const level = React.useMemo<DropdownMenuLevel>(
     () => ({ closeLevel: () => handleOpenChange(false), triggerRef }),
@@ -422,13 +337,6 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   const mountedNodeRef = React.useRef<T | null>(null)
   // 打開它的那一顆:觸發鈕跟著列一起卸載時 triggerRef 已經清空,關閉時還要從它原來的位置找落點
   const openedFromRef = React.useRef<HTMLElement | null>(null)
-  // 根這一層被轉交 Esc 時的關法 = Radix 根的預設(onDismiss → onOpenChange(false)),關閉後照常還焦點給觸發點
-  const registerEscapeLayer = useMenuEscapeLayer(keyboard, (event) => {
-    onEscapeKeyDown?.(event)
-    if (event.defaultPrevented || !keyboard) return
-    event.preventDefault()
-    keyboard.closeAll()
-  })
   const setRef = useComposedRefs<T>(React.useCallback(
     (node: T | null) => {
       if (keyboard) keyboard.contentRef.current = node
@@ -436,26 +344,21 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       if (node && node !== mountedNodeRef.current) { interactedOutsideRef.current = false; earlyClosedRef.current = false; openedFromRef.current = keyboard?.triggerRef.current ?? null }
       if (node) mountedNodeRef.current = node
       attachExitFocus(node)
-      registerEscapeLayer(node)
       attachEarlyPress(node)
     },
-    [keyboard, registerEscapeLayer, attachExitFocus, attachEarlyPress],
+    [keyboard, attachExitFocus, attachEarlyPress],
   ), ref)
   return {
     ref: setRef,
     /** 交給 Radix Content 的 key:每次打開換一份新的內容(見上方說明) */
     contentKey: session.key,
-    // 子選單的按鍵也經 React 樹冒泡到這裡(子選單 Portal 在根內容的 React 子樹裡),所以「沒有任何一層接到的 Esc」只在根補一次
     onKeyDown: (event: React.KeyboardEvent<T>) => {
       onKeyDown?.(event)
       handleMenuTab(event, keyboard)
-      recoverUnhandledEscape(keyboard, event.nativeEvent)
     },
-    // 根不是此刻的最上層(子選單剛開、Radix 還沒拿掉根的監聽)→ 交給最上層;是 → 照舊交給 consumer,再由 Radix 預設關整棵
-    // 選單已經在收 → 這一下不屬於它,交給下一層(lib/overlay-escape.ts)
+    // 選單已經在收 → 這一下不屬於它,交給下一層(lib/overlay-escape.ts);其餘照舊交給 consumer,再由 Radix 預設關整棵
     escapeProps: { ...ESCAPE_LISTENER_PROPS, onEscapeKeyDown: (event: KeyboardEvent) => {
       if (passEscapeOnIfClosing(event, keyboard?.contentRef.current)) return
-      if (routeEscapeToTopLayer(keyboard, keyboard?.contentRef.current ?? null, event)) return
       onEscapeKeyDown?.(event)
     } },
     onInteractOutside: handleInteractOutside,
@@ -471,7 +374,6 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
  * 子選單內容:Tab 同樣收起全部層、從根的開啟者往下走(W3C「close all menus and submenus」);
  * Esc 只關這一層、焦點回上一層那一項(B10)。preventDefault 讓 Radix 的 rootContext.onClose() 不跑
  *(composeEventHandlers 見 defaultPrevented 就跳過內建 handler);consumer 自己 preventDefault = 不關,照 Radix 慣例。
- * 這一層不是此刻的最上層時(更深的子選單剛開),Esc 交給最上層(`routeEscapeToTopLayer`)。
  */
 export function useSubMenuContentKeyboard<T extends HTMLElement>(
   ref: React.ForwardedRef<T>,
@@ -481,14 +383,7 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
   const keyboard = React.useContext(DropdownMenuKeyboardContext)
   const level = React.useContext(DropdownMenuLevelContext)
   const nodeRef = React.useRef<T | null>(null)
-  const escapeThisLevel = (event: KeyboardEvent) => {
-    onEscapeKeyDown?.(event)
-    if (event.defaultPrevented || !level) return
-    event.preventDefault()
-    level.closeLevel()
-  }
-  const registerEscapeLayer = useMenuEscapeLayer(keyboard, escapeThisLevel)
-  const setRef = useComposedRefs<T>(nodeRef as React.Ref<T>, registerEscapeLayer, ref)
+  const setRef = useComposedRefs<T>(nodeRef as React.Ref<T>, ref)
   return {
     ref: setRef,
     onKeyDown: (event: React.KeyboardEvent<T>) => {
@@ -497,8 +392,10 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
     },
     escapeProps: { ...ESCAPE_LISTENER_PROPS, onEscapeKeyDown: (event: KeyboardEvent) => {
       if (passEscapeOnIfClosing(event, nodeRef.current)) return
-      if (routeEscapeToTopLayer(keyboard, nodeRef.current, event)) return
-      escapeThisLevel(event)
+      onEscapeKeyDown?.(event)
+      if (event.defaultPrevented || !level) return
+      event.preventDefault()
+      level.closeLevel()
     } },
   }
 }
