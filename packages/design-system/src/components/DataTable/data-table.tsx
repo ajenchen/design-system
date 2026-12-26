@@ -1805,6 +1805,12 @@ const rowDragScrollLatch = {
 // test-data-table-invariants.mjs ㉘ (h) 在建置複本裡把它改回只認 inert,證明閘 T8 會紅。
 const BLOCKED_TREE_SELECTOR = '[inert],[aria-hidden="true"]'
 
+/** 放在拖影裡、什麼都不畫:拖影真的離開頁面之後叫一次 `onExit`。dnd-kit 在拖曳結束後還會多留拖影一拍,拖曳結束那一刻問指標底下是誰,答案還是拖影。 */
+function DragGhostExit({ onExit }: { onExit: () => void }) {
+  React.useEffect(() => onExit, [onExit])
+  return null
+}
+
 // `hoverRowIndex` = 所屬列的 `data-row-index` 值,寫到把手的專用屬性 `data-hover-row-index` 上,
 // 讓表格層的 hover 代理把「指標在把手上」算成「指標還在這一列」(巢狀 hover;理由見 enterLeaveHandlers 的 findRowIndex 註解)。
 // 由父層直接傳,不在 render 裡讀 `rowEl.dataset.rowIndex`:render 時 DOM 還是上一輪的值,列換索引(排序 / 虛擬捲動)會差一拍。
@@ -3982,6 +3988,8 @@ function DataTableInner<TData extends RowData>(
    *  把手 portal 在表格外,`table.contains()` 認不出它;而只有本表的把手會經 React portal 把 mouseover 冒泡到本表,
    *  所以「在這裡記到的」就等於「確認是本表的」,不必另外給把手掛表格身分。 */
   const hoverHandleRef = React.useRef<HTMLElement | null>(null)
+  /** 這一趟拖曳有沒有丟掉過「滑進來」(寫入端 = enterLeaveHandlers.onMouseOver,讀取端 = syncMissedHover) */
+  const missedHoverRef = React.useRef(false)
   rowsRef.current = rows
 
   /**
@@ -4053,6 +4061,12 @@ function DataTableInner<TData extends RowData>(
     if (id === hoveredRowIdRef.current && (rowEl == null || exclusive)) return
     setHoveredRow(idx)
   }, [enableHover, setHoveredRow])
+  /**
+   * 拖影從頁面拿掉之後,把拖曳中丟掉的「滑進來」補上(BL-1269)。
+   * 拖影在指標右下方:最後一下往左上移時,指標先壓到底下的列,那次 `mouseover` 被「拖曳中只准來源列亮」擋掉;按 Esc 後瀏覽器認為指標
+   * 沒換地方、不會再送,那一列要離開再回來才會亮。只在真的丟掉過時才問:觸控拖曳不送 `mouseover`,手指放開後不該有列亮著。
+   */
+  const syncMissedHover = React.useCallback(() => { if (missedHoverRef.current) syncHoverUnderPointer() }, [syncHoverUnderPointer])
 
   // 依可見優先 → 索引順序排隊,前 budgetRows 列畫真列、其餘先殼;三區共用同一份決定。
   {
@@ -5010,7 +5024,7 @@ function DataTableInner<TData extends RowData>(
           const target = e.target instanceof Element ? e.target : null
           const rowEl = target?.closest<HTMLElement>('[data-sortable-row-id]')
           const isSource = rowEl?.dataset.sortableRowId === activeDragIdRef.current
-          if (!isSource) return
+          if (!isSource) { missedHoverRef.current = true; return }
         }
         const idx = findRowIndex(e.target)
         if (idx == null) return
@@ -8146,6 +8160,7 @@ function DataTableInner<TData extends RowData>(
     // Safari 與 macOS 的 Firefox 點按鈕不移焦點:焦點留在對話框上,拖曳中按 Esc 就關掉對話框(Esc 看焦點在哪一層)→ 交給把手。Chromium 按下時已經移了,不動
     const grip = (e.activatorEvent.target as Element | null)?.closest<HTMLElement>('[data-row-drag-handle]')
     if (grip && grip !== document.activeElement) handFocusTo(grip, { preventScroll: true })
+    missedHoverRef.current = false
     rejectedDropRef.current = null // 上一趟取消(Esc)時沒經 handleDragEnd 清掉的那一筆
     // 新的一趟(列或欄都算:播報區是同一個):上一趟還沒出來的寫回結果不念(BL-296)
     rowWriteTrips.begin()
@@ -8478,7 +8493,8 @@ function DataTableInner<TData extends RowData>(
             (tokens/elevation/elevation.spec.md「疊放順序」第 10 列)。row 跟 column 都用同一個 overlay state(dragOverlayHtml / dragOverlayWidth),
             onDragStart 依 type 截不同 source DOM 寫入 state。 */}
         <DragOverlayPortal dropAnimation={null}>
-          {dragOverlayHtml ? (
+          {dragOverlayHtml ? (<>
+            <DragGhostExit onExit={syncMissedHover} />
             <div
               // 列的落點判定(rowDropCollisionDetection)靠這個節點認出拖影、略過它;不加任何屬性或樣式,長相不變
               ref={dragGhostRef}
@@ -8503,7 +8519,7 @@ function DataTableInner<TData extends RowData>(
               className={cn(dragGhostClass, 'pointer-events-none') /* 拖影外殼只住 lib/drag-visual.ts(值同修前這裡寫的那一串,另多一個沒有樣式的記號 lifted-item) */}
               dangerouslySetInnerHTML={{ __html: dragOverlayHtml }}
             />
-          ) : null}
+          </>) : null}
         </DragOverlayPortal>
       </>
     )

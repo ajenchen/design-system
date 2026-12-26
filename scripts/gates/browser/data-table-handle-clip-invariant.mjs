@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**捲動即藏、真實移動才顯**:任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手**立即**隱藏」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「24px 把手置中於列中心,上下任一邊超出可視帶就不顯示(部分露出的列沒有把手,捲進一點就有);把手永遠不出現在 body 可視帶之外。」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**整顆放得進 body 可視帶才顯示**:可視帶 = 表身捲動盒的 client box 扣掉盒裡黏頂的表頭(不含水平捲軸;傳統 17px 捲軸下把手不得坐在捲軌上、也不得疊在表頭上)。」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「按 Esc 取消、拖影拿掉後,滑鼠停在哪一列,哪一列就亮、出把手,不用先離開再回來」
  *   本閘的量法跟著改:可視帶上緣 = 盒內黏頂表頭下緣、列取每列中間 lane 的 row(geometry);判定式不變
  * DataTable 列拖曳把手「可視帶 + 捲動閂鎖」閘(2026-09-10 取代 2026-09-09 的 clip-path 閘;檔名沿用,CI 已接)
  *
@@ -48,7 +49,10 @@
  *       新的一列就冒出把手(真滾輪捲 700–900px 會碰到)。修前建置 P11 必紅
  *   P12 停在列上用真滾輪一次捲 300 / 486 / 600px,指標不動 → 沒有把手。瀏覽器先補發滑鼠事件(列先熄)、再送捲動事件;只在「捲動那一刻有列亮著」
  *       才收的話會漏(把「一捲就收」改回只認亮著的列實跑:三種距離至少紅一種)
- * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 必須紅(儀器先證明會紅);P11 / P12 捲完那一刻舊列都卸下、沒有把手可以強制,對照 = 修前建置與改壞的建置(見各條),這一車道照判綠;P9 / P10 量的是「把手在、捲得動」,強制顯示弄不紅,對照組另跑一次把那件事弄壞(P9 把手壓成看不見、P10 滾輪在把手上先被吃掉)。
+ *   P13 拖列到一半,最後一下往左上移、壓到別列上,停住按 Esc → 指標底下那一列亮、把手在它上面(BL-1269)。拖影在指標右下方:往左上移時指標先壓到列,
+ *       那次「滑進來」在拖曳中不算,Esc 後瀏覽器不會補送,那一列要離開再回來才會亮。前提(指標真的先壓到那一列、拖影還蓋著指標)每次都驗。
+ *       修前建置 P13 必紅(20 次 20 次;0.1.0-beta.167 也是)
+ * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 / P13(另把亮著的標記拿掉)必須紅(儀器先證明會紅);P11 / P12 捲完那一刻舊列都卸下、沒有把手可以強制,對照 = 修前建置與改壞的建置(見各條),這一車道照判綠;P9 / P10 量的是「把手在、捲得動」,強制顯示弄不紅,對照組另跑一次把那件事弄壞(P9 把手壓成看不見、P10 滾輪在把手上先被吃掉)。
  *   node scripts/gates/browser/data-table-handle-clip-invariant.mjs [--static=<dir>] [--selftest]
  *
  * 開 story(2026-09-25 起)走 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):Storybook 回報渲染完成(含 play)
@@ -349,6 +353,36 @@ createRoot(document.getElementById('root')).render(<App />)
     check(`${name},指標不動 → 沒有把手`, hs.length === 0, JSON.stringify(hs))
   }
 
+  // ── P13 拖列到一半,最後一下往左上移,停住按 Esc ──
+  await page.mouse.move(1, 1)
+  await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent('design-system-components-datatable-展示--row-drag-interactive')}&viewMode=story`, { waitFor: ROW_READY, settleFrames: 10, notFound: server.notFound })
+  g = await geometry()
+  const [from13, to13] = [fullyVisibleRow(g, 1), fullyVisibleRow(g, 3)]
+  await page.mouse.move(from13.x, from13.cy); await untilSettled(page)
+  const [grip13] = (await painted()).filter((h) => Math.abs(h.cy - from13.cy) <= 1)
+  if (!grip13?.hit) check('P13:儀器', false, `INSTRUMENT-FAIL 滑到列上沒有點得到的把手 ${JSON.stringify(grip13)}`)
+  else {
+    const at13 = { x: Math.round(grip13.cx) + 60, y: Math.round(to13.cy) }
+    await page.mouse.move(grip13.cx, grip13.cy); await untilSettled(page)
+    await page.mouse.down()
+    await page.mouse.move(at13.x + 12, at13.y + 6, { steps: 8 }); await untilSettled(page)
+    await page.evaluate(() => { window.__over = []; window.addEventListener('mouseover', (e) => window.__over.push(e.target.closest('[data-row-index]')?.dataset.rowIndex ?? ''), true) })
+    await page.mouse.move(at13.x, at13.y); await untilSettled(page)
+    const read13 = () => page.evaluate(({ x, y }) => ({
+      over: window.__over, under: document.elementFromPoint(x, y)?.closest('[data-row-index]')?.dataset.rowIndex ?? null,
+      lit: [...new Set([...document.querySelectorAll('[role="row"][data-hovered]')].map((e) => e.dataset.rowIndex))],
+    }), at13)
+    const dragging13 = await read13()
+    await page.keyboard.press('Escape'); await untilSettled(page)
+    if (SELFTEST) await page.evaluate(() => { for (const e of document.querySelectorAll('[data-hovered]')) delete e.dataset.hovered })
+    const done13 = await read13()
+    hs = await painted()
+    await page.mouse.up()
+    // 儀器:拖曳中最後一下真的先壓到列上,而且停住時拖影蓋著指標;Esc 後指標底下就是那一列
+    if (dragging13.over.length !== 1 || dragging13.over[0] !== done13.under || dragging13.under !== null || done13.under === null) check('P13:儀器', false, `INSTRUMENT-FAIL ${JSON.stringify({ dragging13, done13 })}`)
+    expect('P13 拖到別列上按 Esc、指標不動 → 指標底下那一列亮、把手在它上面', done13.lit.length === 1 && done13.lit[0] === done13.under && hs.length === 1 && Math.abs(hs[0].cy - to13.cy) <= 1, true, JSON.stringify({ ...done13, hs, to: to13.cy }))
+  }
+
   // ── P10 對話框裡,停在把手上滾 ──
   // 視窗壓矮讓對話框內容捲得動;第二輪把表格的捲動盒壓矮、先捲到底,量「輪到外面」
   await page.setViewportSize({ width: 1400, height: 340 })
@@ -391,5 +425,5 @@ if (instrumentFailure) {
   process.exit(1)
 }
 if (fail) printNotFound()
-console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 / P7 / P8 / P9 / P10 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
+console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 / P7 / P8 / P9 / P10 / P13 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
 process.exit(fail ? 1 : 0)
