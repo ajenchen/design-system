@@ -22,7 +22,7 @@ import {
 import { Button } from "@/design-system/components/Button/button"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
-import { enterOnce } from "@/design-system/tokens/motion/enter-once"
+import { enterOnce } from "@/design-system/lib/enter-once"
 import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
 /**

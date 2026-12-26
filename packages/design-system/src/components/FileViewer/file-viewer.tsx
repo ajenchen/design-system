@@ -53,7 +53,7 @@ import type {
   FileRendererProps,
 } from './file-viewer-types'
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
-import { enterOnce } from "@/design-system/tokens/motion/enter-once"
+import { enterOnce } from "@/design-system/lib/enter-once"
 import { HIDE_AT_END_UNLESS_KEYBOARD } from "@/design-system/lib/focusable-disabled"
 import { fileExtension, fileTypeIcon } from "@/design-system/lib/file-type-icon"
 import { isImeComposing } from "@/design-system/lib/ime-composition"

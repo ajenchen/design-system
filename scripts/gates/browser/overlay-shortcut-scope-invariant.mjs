@@ -1023,7 +1023,7 @@ const FILE_ICON = 'lib/file-type-icon.ts'
 const CAROUSEL = 'components/Carousel/carousel.tsx'
 const UPLOAD = 'components/FileUpload/file-upload.tsx'
 const CHART = 'components/Chart/chart.tsx'
-const ENTER_ONCE = 'tokens/motion/enter-once.ts'
+const ENTER_ONCE = 'lib/enter-once.ts'
 /** 修前(BL-1240):不聽套件的通知,動畫何時結束用猜的 —— 固定 280 毫秒後才解除,這之間滾的、拖的都不回報,被停掉的也不接著走完 */
 const guessCenteringEnd = (s) => replaceOnce(s, /void api\.centerView\(scale, duration\)\.then\(\(\) => \{/, 'api.centerView(scale, duration); void new Promise<void>((done) => { window.setTimeout(done, 280) }).then(() => {\n if (centeringRef.current === run) centeringRef.current = null\n return\n')
 const MEDIA_MUTANTS = [
