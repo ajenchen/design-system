@@ -101,8 +101,8 @@ function FormatButton({ label, icon, priority, onApply }: { label: string; icon:
  * 記得住樣式的格式:主鈕套用目前的樣式,箭頭換樣式。放不下時整組收成「⋯」裡的子選單、放同一份選單 ——
  * 點已勾選的那一項就是主鈕的動作(split-button.spec.md「A11y 預設」放進 Toolbar 那一條)。
  */
-function StyledFormatSplit({ label, menuLabel, icon, options, priority, onApply }: {
-  label: string; menuLabel: string; icon: LucideIcon; options: string[]; priority: number; onApply: (format: string) => void
+function StyledFormatSplit({ label, menuLabel, icon, options, priority, menuAlign, onApply }: {
+  label: string; menuLabel: string; icon: LucideIcon; options: string[]; priority: number; menuAlign?: 'start' | 'end'; onApply: (format: string) => void
 }) {
   const [style, setStyle] = React.useState(options[0])
   const name = `${label}(${style})`
@@ -121,13 +121,13 @@ function StyledFormatSplit({ label, menuLabel, icon, options, priority, onApply 
         </DropdownMenuSub>
       }
     >
-      <SplitButton iconOnly size="sm" startIcon={icon} aria-label={name} onClick={() => onApply(`${label}:${style}`)} menuLabel={menuLabel} menu={menu} />
+      <SplitButton iconOnly size="sm" startIcon={icon} aria-label={name} onClick={() => onApply(`${label}:${style}`)} menuLabel={menuLabel} menu={menu} align={menuAlign} />
     </ToolbarItem>
   )
 }
 
-/** 文件編輯器:工具列在上、套用結果在下。`className` 給面板寬 */
-function EditorPanel({ label, className }: { label: string; className?: string }) {
+/** 文件編輯器:工具列在上、套用結果在下。`className` 給面板寬;`menuAlign` = 箭頭選單對齊整組的哪一邊(這兩組落在窄面板的右側,往右開會跑出面板) */
+function EditorPanel({ label, className, menuAlign }: { label: string; className?: string; menuAlign?: 'start' | 'end' }) {
   const [applied, setApplied] = React.useState('尚未套用格式')
   return (
     <Panel className={className}>
@@ -139,8 +139,8 @@ function EditorPanel({ label, className }: { label: string; className?: string }
             <FormatButton label="底線" icon={Underline} priority={4} onApply={setApplied} />
           </ToolbarGroup>
           <ToolbarGroup>
-            <StyledFormatSplit label="螢光筆" menuLabel="螢光筆顏色" icon={Highlighter} options={MARK_COLORS} priority={3} onApply={setApplied} />
-            <StyledFormatSplit label="項目符號清單" menuLabel="清單樣式" icon={List} options={BULLET_STYLES} priority={2} onApply={setApplied} />
+            <StyledFormatSplit label="螢光筆" menuLabel="螢光筆顏色" icon={Highlighter} options={MARK_COLORS} priority={3} menuAlign={menuAlign} onApply={setApplied} />
+            <StyledFormatSplit label="項目符號清單" menuLabel="清單樣式" icon={List} options={BULLET_STYLES} priority={2} menuAlign={menuAlign} onApply={setApplied} />
             <FormatButton label="編號清單" icon={ListOrdered} priority={1} onApply={setApplied} />
           </ToolbarGroup>
         </Toolbar>
@@ -155,7 +155,7 @@ export const EditorToolbar: Story = {
   render: () => (
     <div className="flex flex-col gap-[var(--layout-space-loose)]">
       <EditorPanel label="文件格式" />
-      <EditorPanel label="留言格式" className="max-w-[240px]" />
+      <EditorPanel label="留言格式" className="max-w-[240px]" menuAlign="end" />
     </div>
   ),
   parameters: {
