@@ -227,6 +227,19 @@ const FOCUS_ROWS = [
     const closed = (await panelState(page)).at
     return [closed === 'textarea', JSON.stringify({ during, closed })]
   } },
+  { id: 'shown-inert', group: 'shown', show: 'dock-open', what: 'F 浮層整塊藏起來再切回來 → 真正畫出來的每一格,背後有遮罩就已經不能操作', run: async ({ page }) => {
+    await atMode(page, 'side-by-side'); await setNarrow(page, true)
+    // 每一格畫完才讀(requestAnimationFrame 排的訊息在這一格畫完之後才到)
+    const seen = await page.evaluate(async () => {
+      const host = document.querySelector('[data-t="host"]'), wait = (ms) => new Promise((r) => setTimeout(r, ms))
+      const read = () => (document.querySelector('[data-agent-panel-scrim]')?.getClientRects().length ? '遮罩' : '沒遮罩') + (document.querySelector('[data-t="field"]').closest('[inert]') ? '、不能操作' : '、能操作')
+      const before = read(); host.style.display = 'none'; await wait(200); host.style.display = 'flex'
+      const out = []
+      for (let i = 0; i < 12; i++) await new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => { const now = read(); if (out.at(-1) !== now) out.push(now); done() }; c.port2.postMessage(0) }))
+      return { before, shown: out }
+    })
+    return [seen.before === '遮罩、不能操作' && seen.shown.join() === '遮罩、不能操作', JSON.stringify(seen)]
+  } },
   { id: 'dock-revealed-later', group: 'dock', show: 'dock-hidden', what: 'F 並排:藏著的時候打開 → 之後露出來不搶焦點', run: async ({ page }) => {
     const frames = () => page.evaluate(() => new Promise((done) => { let n = 6; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
     const press = (t) => page.evaluate((name) => { const b = document.querySelector(`[data-t="${name}"]`); b.focus(); b.click() }, t)
@@ -280,6 +293,7 @@ const FOCUS_MUTANTS = [
   { id: 'above-layer-late', group: 'above', what: '收起動畫播完、那一層卸載了才接(修前)', file: PANEL_FILE, red: ['dock-covered-above-motion'], apply: (s) => replaceOnce(s, /of FOCUS_RETURN_EVENTS\)/, 'of FOCUS_RETURN_EVENTS.slice(1))') },
   { id: 'above-layer-still', group: 'above', what: '只聽收起那一刻:沒有收起動畫的那一層沒人接', file: PANEL_FILE, red: ABOVE.filter((id) => id !== 'dock-covered-above-motion'), apply: (s) => replaceOnce(s, /of FOCUS_RETURN_EVENTS\)/, 'of FOCUS_RETURN_EVENTS.slice(0, 1))') },
   { id: 'above-layer-first-only', group: 'above', what: '只聽蓋住那一刻開著的:從那一層再開出來的確認框關掉後沒人接', file: PANEL_FILE, red: ['dock-covered-above-next'], apply: (s) => replaceOnce(s, /if \(listen\(\) \|\| /, 'if (openLayersAbove(root).length || ') },
+  { id: 'shown-inert-late', group: 'shown', what: '切回來等下一格才停用背後(修前)', file: PANEL_FILE, red: ['shown-inert'], apply: (s) => replaceOnce(s, /(useOverlayCoexistence\(overlayActive, keepForInert), true\)/, '$1)') },
   { id: 'dock-open-never-expires', group: 'dock', what: '藏著時打開的那一次不作廢(修前)', file: PANEL_FILE, red: ['dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!rootRef\.current\?\.clientWidth\) justOpenedRef\.current = false/, '') },
 ]
 

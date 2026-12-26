@@ -509,7 +509,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     const overlayActive = isOverlay && visible && effectiveOpen
     // 抑制時另外保留「此刻已開著、疊在浮層上面的層」(上方 `openLayersAbove`);遮罩挖洞仍只看 keepPanel(上面那些層本來就畫在遮罩上方)
     const keepForInert = React.useCallback(() => [...keepPanel(), ...openLayersAbove(rootRef.current)], [keepPanel])
-    useOverlayCoexistence(overlayActive, keepForInert)
+    useOverlayCoexistence(overlayActive, keepForInert, true)
 
     // Esc 的作用域封閉在焦點所在區(`agent-panel.spec.md`「Esc 與關閉語意」,2026-10-14 依形態分開):
     //   焦點在面板內、面板內開著浮層 → 關那個最內層浮層,面板不動

@@ -161,8 +161,11 @@ function withMaskHostSegments(targets: Element[]): Element[] {
 /**
  * @param active   浮層是否開著
  * @param keep     要保留可用的節點(回傳陣列的函式,在 effect 內才呼叫 —— ref 那時才有值)
+ * @param atOnce   浮層自己的節點跟這個 effect 同一次就在畫面上(不走 Portal、不等 Presence:AgentPanel)→ 當場先套一次,背後不會有一格還能操作;
+ *                 下一格照樣再套(同一刻打開的並存對話框,內容晚一拍才掛上,那時才停用得到它)。留在 effect、不提早到 layout effect:
+ *                 呼叫端同一輪 effect 還要讀焦點停在哪,先畫一格的話瀏覽器會把停用那一塊裡的焦點丟掉。
  */
-export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets | undefined) {
+export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets | undefined, atOnce = false) {
   React.useEffect(() => {
     if (!active || !keep) return
     let undo: (() => void) | undefined
@@ -172,7 +175,9 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
       const targets = withMaskHostSegments(mountedOf(keep))
       // 一個保留節點都沒有時什麼都不做:抑制「除了空集合以外的一切」等於抑制整頁。
       if (targets.length === 0) return
+      const before = undo
       undo = inertOutside(targets)
+      before?.() // 先上新的再解舊的:兩次都停用的節點不會閃一下
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(apply) }
     // **等一個影格再套用**。保留集合通常含「浮層自己的 Content」,而 Content 走 Portal、
@@ -180,6 +185,7 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
     // 少了它,`inertOutside` 就會把**浮層自己**一起 inert 掉:實測 Dialog 的
     // `role="dialog"` 節點自己帶上 inert=true,框內按鈕完全 focus 不進去(2026-09-08)。
     // rAF 之後版面已經 commit 完,保留集合才是完整的。
+    if (atOnce) apply()
     schedule()
     // **刻意不在之後的 DOM 變動時重套**(2026-09-09 實測撤回):`inertOutside` 只標記呼叫當下的節點,
     // 曾想用 MutationObserver 在有新節點 portal 到 body 時重套一次,結果保留區**自己開出來的浮層**
@@ -189,7 +195,7 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
     // 解鎖綁在這次 effect 的生命週期上(浮層關閉 / 卸載 / 保留集合換了),而且只解這一次上的鎖 —— 別人的鎖(Radix 的 aria-hidden、
     // 另一個並存浮層的 inert)不受解鎖順序影響(inertOutside 的說明)
     return () => { if (frame) cancelAnimationFrame(frame); undo?.(); undo = undefined }
-  }, [active, keep])
+  }, [active, keep, atOnce])
 }
 
 /**
