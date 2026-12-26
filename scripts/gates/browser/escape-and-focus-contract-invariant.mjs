@@ -325,6 +325,7 @@
  *   F-folded-tag       多選的標籤、人員的頭像放不下收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動(2026-12-25 修前掉到 body)
  *   F-unfolded-tag     反過來:焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像;唯讀的純文字標籤沒有停點 → 交給欄位),不掉到 body(BL-1223)
  *   F-unfolded-off     同上,欄位是停用的(人員、標籤):欄位也停不住 → 交給它的下一站,沒有才上一站,不掉到 body
+ *   F-unfolded-rows    好幾列同時變寬、「+N」一起不見(BL-1298):只能看的表格格 → 留在同一列同一格放回來的第一顆,不進 Tab 序(修前跳去隔壁列剛放回來、正要拿掉停點的標籤)
  *   F-tag-untruncated  截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,離開之後不進 Tab 序(BL-1223)
  *   F-unfolded-menu    分頁、膠囊的「⌄」(或它打開的選單)握著焦點時變寬、「⌄」不見了 → 焦點交給那一排,不掉到 body(BL-1223)
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
@@ -1993,7 +1994,7 @@ const MUTANTS = [
     id: 'unfolded-tag-focus-dropped',
     what: '標籤的「+N」不見了時不交焦點(BL-1223 修前)',
     file: 'components/OverflowIndicator/overflow-tag-list.tsx',
-    expectRed: ['F-unfolded-tag', 'F-unfolded-off'],
+    expectRed: ['F-unfolded-tag', 'F-unfolded-off', 'F-unfolded-rows'],
     apply: (src) => replaceOnce(src, /else if \(back >= 0\) list\.setAttribute\(FOLDED_FOCUS_ATTR, `\$\{back\}`\)/, ''),
   },
   {
@@ -2016,6 +2017,13 @@ const MUTANTS = [
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-unfolded-off'],
     apply: (src) => replaceOnce(src, / \?\? tabStopFromTrigger\(part, true, skip\)/, ''),
+  },
+  {
+    id: 'unfolded-row-to-next-row',
+    what: '只能看的表格格「+N」不見了,焦點不留在這一格、往後找下一站(BL-1298 修前)',
+    file: 'components/OverflowIndicator/overflow-tag-list.tsx',
+    expectRed: ['F-unfolded-rows'],
+    apply: (src) => replaceOnce(src, /stop \?\? held \?\? focusTargetOutside/, 'stop ?? focusTargetOutside'),
   },
   {
     id: 'untruncated-tag-focus-dropped',
@@ -4286,6 +4294,24 @@ function FoldedTagScene() {
   )
 }
 
+// F-unfolded-rows:只能看的表格三列,標籤欄一起變寬
+const ROW_TAGS = ['供應商對帳', '季度結算表', '合約審查中', '庫存盤點單'].map((label, i) => ({ value: 't' + i, label }))
+const ROW_COLUMNS = [
+  { id: 'name', accessorKey: 'name', header: '任務', meta: { type: 'string', width: 80 } },
+  { id: 'tags', accessorKey: 'tags', header: '標籤', meta: { type: 'multiSelect', options: ROW_TAGS, width: 80 } },
+]
+const ROW_DATA = ['對帳', '出貨', '盤點'].map((name) => ({ id: name, name, tags: ROW_TAGS.map((t) => t.value) }))
+function FoldedRowsScene() {
+  const [width, setWidth] = React.useState(240)
+  React.useEffect(() => { window.__foldWidth = setWidth }, [])
+  return (
+    <div style={{ width }}>
+      <DataTable aria-label="任務" columns={ROW_COLUMNS} data={ROW_DATA} getRowId={(row) => row.id} maxHeight="none" />
+      <button type="button" aria-label="新增備註">新增備註</button>
+    </div>
+  )
+}
+
 // F-toast-*:建立任務後跳通知,通知的動作鈕開詳情(四種殼)或把焦點交給頁面上的欄位(jump);F2 = 產品自己的「開詳情」快捷鍵
 function ToastScene({ kind }) {
   const [open, setOpen] = React.useState(false)
@@ -4753,6 +4779,7 @@ const SCENES = {
   longList: () => <LongListScene virtual />,
   longListOff: () => <LongListScene virtual={false} />,
   foldedTag: () => <FoldedTagScene />,
+  foldedRows: () => <FoldedRowsScene />,
 }
 
 // 量具讀的快照(頁面端;Node 端用 key 取,不把函式字串送進頁面)
@@ -7553,6 +7580,32 @@ async function runChecks(page, only, claim = () => true) {
     unfolded.off.at === '新增備註' && unfolded.offTags.at === '新增備註', { off: unfolded.off, offTags: unfolded.offTags })
   check('F-unfolded-menu', 'contract', '分頁、膠囊的「⌄」或它的選單握著焦點、變寬到「⌄」不見了 → 焦點交給那一排、選單關掉(修前掉到 body)',
     ['tabs', 'chips', 'tabs-open', 'chips-open'].every((kind) => unfolded[kind].inHost && !unfolded[kind].menu), unfolded)
+
+  // ── F-unfolded-rows(好幾列的「+N」同時不見)──
+  await scene('foldedRows')
+  const rows = []
+  for (const index of [0, 1, 2]) {
+    await page.evaluate(() => window.__foldWidth(240)); await d.settle()
+    const before = await page.evaluate((index) => {
+      const shown = Array.from(document.querySelectorAll('[data-overflow-indicator]')).filter((el) => el.getClientRects().length > 0)
+      const more = shown[index]
+      window.__cell = more?.closest('[data-column-id]') ?? null
+      more?.focus()
+      return { folded: shown.length, focused: more !== undefined && document.activeElement === more }
+    }, index)
+    needs(before.folded === 3 && before.focused, 'foldedRows:變窄後不是三列都有「+N」', before)
+    await page.evaluate(() => window.__foldWidth(1400)); await d.settle()
+    rows.push(await page.evaluate(() => {
+      const active = document.activeElement
+      return {
+        left: Array.from(document.querySelectorAll('[data-overflow-indicator]')).filter((el) => el.getClientRects().length > 0).length,
+        at: active === document.body ? 'body' : (active.getAttribute('aria-label') ?? active.textContent.slice(0, 12)), sameCell: window.__cell !== null && window.__cell.contains(active), tabIndex: active.tabIndex,
+      }
+    }))
+  }
+  needs(rows.every((r) => r.left === 0), 'foldedRows:變寬後「+N」還在', rows)
+  check('F-unfolded-rows', 'contract', '只能看的表格好幾列同時變寬、「+N」一起不見 → 焦點留在同一列同一格放回來的第一顆、不進 Tab 序(修前跳去隔壁列的標籤)',
+    rows.every((r) => r.sameCell && r.tabIndex === -1), rows)
   })
 
   await part(STYLED, async () => {

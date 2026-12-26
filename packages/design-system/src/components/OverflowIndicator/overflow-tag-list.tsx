@@ -478,7 +478,8 @@ export function OverflowTagList({ items, size, wrap, renderTag, renderHiddenTag,
   const { visibleCount, listId } = useOverflowCount({ listRef, totalCount: items.length, contentKey, enabled: !wrap, gap, visibleCountOverride, getReserveEl })
 
   // 焦點還在、或已經在別處的不動。放回來的標籤裡沒有按鈕或頭像可以停 → 交給裝著它的欄位。不停在標籤本身:它截斷時才停得住,
-  // 收著的時候量不到寬,剛放回來那一刻記的還是收起來前的樣子,重量完停點就拿掉、焦點又掉
+  // 收著的時候量不到寬,剛放回來那一刻記的還是收起來前的樣子,重量完停點就拿掉、焦點又掉。
+  // 例外:表格裡只能看的格,沒有欄位可以交 → 留在這一格放回來的第一顆上,不進 Tab 序(同 Tag 握著焦點時變寬),不跳去別列(BL-1298)
   React.useLayoutEffect(() => {
     const list = listRef.current
     const from = list?.getAttribute(FOLDED_FOCUS_ATTR)
@@ -487,7 +488,10 @@ export function OverflowTagList({ items, size, wrap, renderTag, renderHiddenTag,
     const stop = cell?.querySelector<HTMLElement>(from === '' ? '[tabindex="0"]' : '[tabindex="0"]:not([data-tag-root]), button')
     if (from === '' && !stop) return // 「+N」還沒畫好,下一次提交再交
     list.removeAttribute(FOLDED_FOCUS_ATTR)
-    if (document.activeElement === document.body || list.contains(document.activeElement)) (stop ?? focusTargetOutside(list))?.focus({ preventScroll: true })
+    if (document.activeElement !== document.body && !list.contains(document.activeElement)) return
+    const held = stop || !inTableCell(list) || list.closest('[tabindex="0"]') ? null : cell?.querySelector<HTMLElement>('[data-tag-root]')
+    if (held && !held.hasAttribute('tabindex')) held.tabIndex = -1
+    ;(stop ?? held ?? focusTargetOutside(list))?.focus({ preventScroll: true })
   })
 
   // key 用值(2026-09-30 補):renderTag 回傳的節點本身不帶 key,缺 key 時 React 以索引對應 —— 移除一個 Tag,後面那一顆會沿用它的 DOM
