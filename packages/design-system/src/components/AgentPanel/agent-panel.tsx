@@ -33,6 +33,7 @@
  * 全表:agent-panel.spec.md。
  */
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
@@ -53,6 +54,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useOverlayCoexistence, CoexistenceMask } from '@/design-system/lib/overlay-coexistence'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { getLastUserInput, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
@@ -386,6 +388,7 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     const [hostPx, setHostPx] = React.useState(0)
     const [edgeGap, setEdgeGap] = React.useState(0)
     const [selfVisible, setSelfVisible] = React.useState(false)
+    const measureRef = React.useRef(() => {})
     React.useLayoutEffect(() => {
       let host = resolveHostElement(rootRef.current)
       let ro: ResizeObserver | null = null
@@ -413,8 +416,19 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       // 也觀察面板自己:它從隱藏變可見時尺寸 0 → N,藉此觸發上面的重綁。
       if (rootRef.current) ro.observe(rootRef.current)
       measure()
+      measureRef.current = measure
       return () => ro?.disconnect()
-    }, [])
+      // `open` 關著時不畫、沒有東西可量:打開那一次要重新找宿主、重新開始看,不然一直當成看不到,蓋在主區上面卻沒有遮罩
+    }, [open])
+    // 整塊藏起來再切回來的那一次當場畫,第一格就有背後的遮罩。另掛一支、在 effect 裡才掛:通知照掛上的先後送,要排在 AppShell 量寬那支(layout effect)後面。
+    // 排在前面的話,藏著時變寬、該改成並排的面板會先照舊的寬蓋在上面一次,把焦點從使用者停的地方抓進來
+    React.useEffect(() => {
+      const root = rootRef.current
+      if (!root) return
+      const shown = new ResizeObserver(whenLaidOut(root, () => {}, () => flushSync(() => measureRef.current())))
+      shown.observe(root)
+      return () => shown.disconnect()
+    }, [open])
     const [uncontrolledRecord, setUncontrolledRecord] = React.useState<number | undefined>(defaultWidth)
     const [liveWidth, setLiveWidth] = React.useState<number | null>(null)
     const record = width ?? uncontrolledRecord

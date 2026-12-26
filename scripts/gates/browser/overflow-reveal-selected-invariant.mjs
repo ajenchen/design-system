@@ -1522,7 +1522,7 @@ async function selftest() {
 // ── 原始碼段:程式捲動看不看「減少動態」(lib/scroll-behavior.ts;箭頭翻頁與時間欄把選到的那格捲到中間)──
 const MOTION_HARNESS = `
 import * as React from 'react'
-import { flushSync } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
@@ -1539,6 +1539,9 @@ import { watchDensity } from '@/design-system/lib/watch-density'
 import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
 import { AppShell } from '@/design-system/components/AppShell/app-shell'
 import { AppShellAsideHeaderContent } from '@/design-system/components/AppShell/app-shell-aside-header'
+import { AgentPanel } from '@/design-system/components/AgentPanel/agent-panel'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
+import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { ItemContent, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Toolbar } from '@/design-system/patterns/action-bar/toolbar'
 import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
@@ -1684,12 +1687,27 @@ function LongForm() {
 const noop = () => {}
 // 不收合的工具列:藏著、再出現時裡面什麼都不變,沒有別的東西會叫它重判
 const PlainBar = () => { const { ref, role, ...keys } = useToolbarKeyboard<HTMLDivElement>(); return <div ref={ref} role={role} aria-label="版面" {...keys}>{['靠左', '置中', '靠右'].map((n) => <button key={n} type="button">{n}</button>)}</div> }
+// 對話框開在右邊那一塊裡(並存:左邊那一條的內容照樣能用),左邊由另一段暗幕蓋
+function DialogBeside({ outside }: any) {
+  const [host, setHost] = React.useState<HTMLElement | null>(null), [stage, setStage] = React.useState<HTMLElement | null>(null), kept = React.useRef<HTMLButtonElement>(null), keep = React.useCallback(() => [kept.current!], [])
+  return <div ref={setHost} style={{ position: 'relative', height: 480, display: 'flex' }}>
+    <div style={{ width: 80 }}>{outside ? createPortal(<button type="button" data-outside="" ref={kept}>助理</button>, document.body) : <button type="button" ref={kept}>助理</button>}</div>
+    <div ref={setStage} style={{ position: 'relative', flex: 1, transform: 'translateZ(0)' }} />
+    {host && stage && <Dialog open persistentElements={keep}><DialogContent height="hug" portalContainer={stage} maskContainer={host} aria-describedby={undefined}><DialogHeader><DialogTitle>ENG-1042 結帳頁改版</DialogTitle></DialogHeader></DialogContent></Dialog>}
+  </div>
+}
+function PanelOpen() { const [open, setOpen] = React.useState(false); w.__panel = setOpen; return <AppShell mainMinWidth={560} agent={<AgentPanel open={open} onClose={() => setOpen(false)}><p>回覆</p></AgentPanel>}><p>主內容</p></AppShell> }
 const HIDDEN: Record<string, () => React.ReactNode> = {
+  'panel-open': () => <PanelOpen />,
   'tabs-end': () => <Tabs defaultValue="需求單"><TabsList aria-label="工單" overflow="none" endContent={({ overflowing }: any) => <span>{overflowing ? '放不下' : '新增分頁'}</span>}>{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>,
   'row-end': () => <div className="flex items-start gap-3"><ItemContent className="flex-1" label="每週摘要" description="星期一早上寄出" /><ItemSuffix><button type="button" style={{ height: 32 }}>改時間</button></ItemSuffix></div>,
   // 右側操作有 110 寬:面板最窄 320 時標題下限剩 100 多;操作量成 0 的話下限變 160、把操作擠出去
   aside: () => <div style={{ display: 'flex', gap: 8, width: 'calc(100% - 100px)', paddingInline: 'var(--layout-space-loose)' }}><AppShellAsideHeaderContent title="FE-2041 結帳頁改版" panelMinWidth={320} onClose={noop} actions={<button type="button" style={{ width: 110 }}>改狀態</button>} /></div>,
   toolbar: () => <><Toolbar aria-label="訂單工具列">{['匯出', '指派', '改狀態', '合併', '封存', '複製連結'].map((n) => <Button key={n} variant="tertiary">{n}</Button>)}</Toolbar><PlainBar /></>,
+  // 420 放不下主區與助理 → 助理蓋在上面、背後鋪暗幕;1100 放得下就並排、沒有暗幕
+  mask: () => <AppShell mainMinWidth={560} agent={<AgentPanelDock defaultOpen logoState="still">{({ close }: any) => <AgentPanel onClose={close}><p>回覆</p></AgentPanel>}</AgentPanelDock>}><p>主內容</p></AppShell>,
+  'dialog-mask': () => <DialogBeside />,
+  'dialog-mask-outside': () => <DialogBeside outside />,
   shell: () => <SidebarProvider><AppShell layout="primary-sidebar" mainMinWidth={560} sidebar={<Sidebar collapsible="icon" widthRange={{ min: 200, default: 240, max: 320 }}><SidebarContent><SidebarGroup><SidebarGroupLabel>工單</SidebarGroupLabel><SidebarGroupContent>內容</SidebarGroupContent></SidebarGroup></SidebarContent></Sidebar>}><p>主內容</p></AppShell></SidebarProvider>,
 }
 w.__hide = ({ off, width }: any) => { const style = document.querySelector<HTMLElement>('[data-hide]')!.style; if (off !== undefined) style.display = off ? 'none' : 'block'; if (width) style.width = width + 'px' }
@@ -1976,7 +1994,7 @@ const HIDE_PRINT = () => [...document.querySelectorAll('[data-hide] *')].flatMap
   const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('')
   return [`${el.tagName.toLowerCase()}${el.hasAttribute('role') ? `[${el.getAttribute('role')}]` : ''}${el.matches('[data-hide] [role="toolbar"] button, [data-hide] [role="group"] button') ? `停點 ${el.tabIndex}` : ''}${own ? `「${own}」` : ''} ${[b.x, b.y, b.width, b.height].map(Math.round).join(',')}`]
 })
-const hideRow = (kind, what, wide) => ({ id: `hide-${kind}`, group: 'hide', show: `hide-${kind}`, what: `藏起來再切回來:${what}`, run: async ({ page, d }) => {
+const hideRow = (kind, what, wide, { remounts = false, quiet = false } = {}) => ({ id: `hide-${kind}`, group: 'hide', show: `hide-${kind}`, what: `藏起來再切回來:${what}`, run: async ({ page, d }) => {
   const back = (width) => page.evaluate(([source, w]) => new Promise((done) => {
     const print = new Function(`return (${source})()`)
     window.__hide({ width: w })
@@ -1997,12 +2015,13 @@ const hideRow = (kind, what, wide) => ({ id: `hide-${kind}`, group: 'hide', show
     if (late.length || old.length) wrong.push(`${name}:第一格少 ${late.length}、多 ${old.length}(${[...late, ...old].slice(0, 2).join(';')})`)
     return end.join()
   }
+  await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', window.__countLoops ??= (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
   const before = (await page.evaluate(HIDE_PRINT)).join()
   await page.evaluate(() => { for (const el of document.querySelectorAll('[data-hide] *')) el.__kept = true; window.__hide({ off: true }) })
   await d.settle()
   if (await judgeFirst('同寬', 420) !== before) wrong.push('同寬:停下後不是藏之前的樣子')
   const fresh = await page.evaluate(() => [...document.querySelectorAll('[data-hide] *')].filter((el) => !el.__kept).length)
-  if (fresh) wrong.push(`同寬:${fresh} 個元素拆掉重掛`)
+  if (fresh && !remounts) wrong.push(`同寬:${fresh} 個元素拆掉重掛`)
   await page.evaluate(() => window.__hide({ off: true }))
   await d.settle()
   if (await judgeFirst('藏著時換寬', wide) === before) throw new InstrumentError(`${kind}:換寬度之後一模一樣,量不出來`)
@@ -2010,14 +2029,49 @@ const hideRow = (kind, what, wide) => ({ id: `hide-${kind}`, group: 'hide', show
   await page.waitForSelector('[data-hide]', { state: 'attached' })
   await d.settle()
   if (await judgeFirst('一開始就藏著', 420) !== before) wrong.push('一開始就藏著:停下後跟一直看得到的不一樣')
+  const loops = await page.evaluate(() => window.__loops)
+  if (quiet && loops) wrong.push(`頁面多收到 ${loops} 次「ResizeObserver loop」錯誤`)
   return [!wrong.length, wrong.join(';') || '同寬、換寬、一開始就藏著,第一格都對']
 } })
 const MOTION_ROWS = [
-  hideRow('tabs-end', '分頁列尾端跟著「放不下」換的內容', 1100),
-  hideRow('row-end', '高的列尾對兩行中間', 700),
-  hideRow('aside', '側邊面板的標題', 700),
-  hideRow('shell', '整頁框架的側欄', 1100),
-  hideRow('toolbar', '工具列的身分與收起幾顆', 1100),
+  hideRow('tabs-end', '分頁列尾端跟著「放不下」換的內容', 1100, { quiet: true }),
+  hideRow('row-end', '高的列尾對兩行中間', 700, { quiet: true }),
+  hideRow('aside', '側邊面板的標題', 700, { quiet: true }),
+  hideRow('shell', '整頁框架的側欄', 1100, { quiet: true }),
+  hideRow('toolbar', '工具列的身分與收起幾顆', 1100, { quiet: true }),
+  // 助理藏著時要放掉整頁抑制,暗幕跟著拿掉,所以再出現時是新的一份
+  hideRow('mask', 'AI 助理蓋在上面時背後的暗幕', 1100, { remounts: true, quiet: true }),
+  hideRow('dialog-mask', '並存對話框背後、對話框那一塊以外的暗幕', 700, { quiet: true }),
+  { id: 'hide-mask-focus', group: 'hide', show: 'hide-mask', what: '助理蓋在上面 → 藏 → 藏著時變寬 → 切回來變並排:停在外面的焦點不被抓進助理', run: async ({ page, d }) => {
+    await page.evaluate(() => window.__hide({ off: true }))
+    await d.settle()
+    const on = await page.evaluate(() => { const b = document.body.appendChild(Object.assign(document.createElement('button'), { id: 'elsewhere', textContent: '外面' })); b.focus(); return document.activeElement === b })
+    if (!on) throw new InstrumentError('外面的按鈕接不到焦點')
+    await page.evaluate(() => window.__hide({ off: false, width: 1100 }))
+    await d.settle()
+    const at = await page.evaluate(() => { const a = document.activeElement, out = a.id === 'elsewhere'; document.getElementById('elsewhere').remove(); return out ? '外面的按鈕' : a.outerHTML.slice(0, 80) })
+    return [at === '外面的按鈕', `焦點在 ${at}`]
+  } },
+  { id: 'hide-panel-open', group: 'hide', show: 'hide-panel-open', what: '助理用 open 控制、一開始關著 → 打開後蓋在上面:背後有暗幕、主區擋住;關掉就放開', run: async ({ page, d }) => {
+    const read = async (open) => { await page.evaluate((o) => window.__panel(o), open); await d.settle(); return page.evaluate(() => `暗幕 ${document.querySelectorAll('[data-agent-panel-scrim]').length ? '有' : '無'}、主區${document.getElementById('app-shell-main').closest('[inert]') ? '擋住' : '沒擋'}`) }
+    const seen = [await read(true), await read(false), await read(true)]
+    return [seen.join() === '暗幕 有、主區擋住,暗幕 無、主區沒擋,暗幕 有、主區擋住', seen.join(' → ')]
+  } },
+  { id: 'hide-dialog-mask-rate', group: 'hide', show: 'hide-dialog-mask-outside', what: '並存對話框藏、切回 5 次,要保留的那一塊留在外面一直在動:每一格重算的次數不增加', run: async ({ page }) => {
+    const rate = () => page.evaluate(async () => {
+      const el = document.querySelector('[data-outside]'), frame = () => new Promise(requestAnimationFrame)
+      if (el.__asked === undefined) { const ask = el.getAnimations; el.__asked = 0; el.getAnimations = (...a) => { el.__asked++; return ask.apply(el, a) }; el.animate([{ opacity: 1 }, { opacity: 0.5 }], { duration: 1000, iterations: Infinity }); el.style.width = '60px' }
+      for (let i = 0; i < 5; i++) await frame()
+      const from = el.__asked
+      for (let i = 0; i < 20; i++) await frame()
+      return (el.__asked - from) / 20
+    })
+    const before = await rate()
+    if (before < 1) throw new InstrumentError(`保留的那一塊在動,暗幕卻沒有跟著算(每格 ${before} 次)`)
+    await page.evaluate(async () => { const two = async () => { for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame) }; for (let i = 0; i < 5; i++) { window.__hide({ off: true }); await two(); window.__hide({ off: false }); await two() } })
+    const after = await rate()
+    return [after <= before + 0.5, `每格 ${before} 次 → ${after} 次`]
+  } },
   // 右邊的期望:放不下時鈕在、佔 40 → 看得到 260,第 3 項起看不到;剛好放得下就沒有鈕
   reachRow('more-reach-end', '「…」放在容器旁邊', 'more-beside', null, '[data-case] div[style*="overflow-x"]', 'indices'),
   indicesRow('more-fixed', '容器寬固定、外框跟著內容長:項目超出不到一顆鈕的寬,鈕還是要在', ['__setSize({ item: 110 }); __setCount(3)', '__setSize({ item: 100 })'], ['3,4', '2', ''], 'more-fixed'),
@@ -2079,13 +2133,19 @@ const REVEAL_FILE = 'patterns/horizontal-overflow/horizontal-overflow.tsx'
 const noSpacing = (id, file, red, re) => ({ id, group: 'spaced', what: '修前:只看尺寸,間距變了收不到', file, red: [red], apply: (s) => replaceOnce(s, re, '(() => () => {})(') })
 const plainWatch = (id, file, red, re, to) => ({ id, group: 'hide', what: '修前:藏著時照樣量,切回來晚一格才改', file, red, apply: (s) => replaceOnce(s, re, to) })
 const MOTION_MUTANTS = [
-  { id: 'hide-late', group: 'hide', what: '再出現時量完等下一格才畫', file: 'lib/when-laid-out.ts', red: ['hide-tabs-end', 'hide-aside', 'hide-shell'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => measure\(\.\.\.args\)\)/, 'measure(...args)') },
+  { id: 'hide-late', group: 'hide', what: '再出現時量完等下一格才畫', file: 'lib/when-laid-out.ts', red: ['hide-tabs-end', 'hide-aside', 'hide-shell', 'hide-mask', 'hide-mask-focus'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => measure\(\.\.\.args\)\)/, 'measure(...args)') },
   plainWatch('hide-aside-plain', 'components/AppShell/app-shell-aside-header.tsx', ['hide-aside'], /whenLaidOut\(right, measure\)/, 'measure'),
-  plainWatch('hide-shell-plain', 'components/AppShell/app-shell.tsx', ['hide-shell'], /whenLaidOut\(root, (\(entries: ResizeObserverEntry\[\]\) => \{[^}]+\})\)/, '$1'),
+  plainWatch('hide-shell-plain', 'components/AppShell/app-shell.tsx', ['hide-shell', 'hide-mask', 'hide-mask-focus'], /whenLaidOut\(root, (\(entries: ResizeObserverEntry\[\]\) => \{[^}]+\})\)/, '$1'),
   { id: 'hide-toolbar-plain', group: 'hide', what: '修前:藏著時照樣判身分,再出現時也沒有東西叫它重判', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(replaceOnce(s, /if \(!root \|\| !isLaidOut\(root\)\) return/, 'if (!root) return'), /shown\?\.observe\(el\)/, '') },
   { id: 'hide-toolbar-never', group: 'hide', what: '再出現時不重判:一開始就藏著的工具列,每顆按鈕都是一站', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(s, /shown\?\.observe\(el\)/, '') },
   plainWatch('hide-tabs-end-plain', 'components/Tabs/tabs-trailing.tsx', ['hide-tabs-end'], /whenLaidOut\(el, update\)/, 'update'),
   plainWatch('hide-row-end-late', 'patterns/element-anatomy/item-anatomy.tsx', ['hide-row-end'], /\(\) => flushSync\(measure\), null/, 'measure, null'),
+  plainWatch('hide-mask-late', 'components/AgentPanel/agent-panel.tsx', ['hide-mask'], /whenLaidOut\(root, \(\) => \{\}, \(\) => flushSync\(\(\) => measureRef\.current\(\)\)\)/, '() => {}'),
+  { id: 'hide-mask-before-shell', group: 'hide', what: '助理那一支排在整頁框架量寬之前', file: 'components/AgentPanel/agent-panel.tsx', red: ['hide-mask-focus'], apply: (s) => replaceOnce(s, /React\.useEffect(\(\(\) => \{\n {6}const root = rootRef\.current\n {6}if \(!root\) return\n {6}const shown = )/, 'React.useLayoutEffect$1') },
+  plainWatch('hide-dialog-mask-late', 'lib/overlay-coexistence.ts', ['hide-dialog-mask'], /whenLaidOut\(self, schedule, \(\) => \{ cancelAnimationFrame\(frame\); flushSync\(compute\) \}\)/, 'schedule'),
+  { id: 'hide-panel-once', group: 'hide', what: '修前:只在掛上時量一次,那時關著、沒有東西可量', file: 'components/AgentPanel/agent-panel.tsx', red: ['hide-panel-open'], apply: (s) => replaceOnce(s, /return \(\) => ro\?\.disconnect\(\)\n([^\n]*)\n {4}\}, \[open\]\)/, 'return () => ro?.disconnect()\n$1\n    }, [])') },
+  { id: 'hide-mask-watch-now', group: 'hide', what: '在尺寸通知裡掛上的暗幕當場就開始看', file: 'lib/overlay-coexistence.ts', red: ['hide-mask'], apply: (s) => replaceOnce(s, /const watching = ro && requestAnimationFrame\(\(\) => \{([^}]+)\}\)/, 'const watching = 0; if (ro) {$1}') },
+  { id: 'hide-dialog-mask-piles', group: 'hide', what: '當場重算時沒有取消已經排著的那一格', file: 'lib/overlay-coexistence.ts', red: ['hide-dialog-mask-rate'], apply: (s) => replaceOnce(s, /cancelAnimationFrame\(frame\); flushSync\(compute\)/, 'flushSync(compute)') },
   { id: 'push-unwatched', group: 'push', what: '修前:只看容器自己的尺寸', file: REVEAL_FILE, red: ['push-out', 'push-release', 'push-still-seen'], apply: (s) => replaceOnce(s, /watchChildSizes\(scroller\.firstElementChild \?\? scroller,/, "watchChildSizes(document.createElement('i'),") },
   { id: 'push-always', group: 'push', what: '一變寬就置中,不管看不看得到', file: REVEAL_FILE, red: ['push-near'], apply: (s) => replaceOnce(s, /if \(readable\(now\)\) last = now/, 'if (!last) last = now') },
   { id: 'push-grabs-back', group: 'push', what: '推出去就捲回來,不看是不是使用者捲走的', file: REVEAL_FILE, red: ['push-left-alone'], apply: (s) => replaceOnce(s, /if \(seen \|\| !userScrolledSinceReveal\)/, 'if (true)') },

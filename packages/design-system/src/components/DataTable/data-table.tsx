@@ -3758,8 +3758,9 @@ function DataTableInner<TData extends RowData>(
     enabled: useVirtual, rangeExtractor: laneRangeExtractor,
     observeElementOffset: observeRowOffset,
     // 剛從「整張都畫」變成虛擬捲動的那一次重畫,虛擬化器還沒量到捲動盒,預設當高 0 = 一列都不畫 → 每一列卸掉再掛,正在打的字就不見(BL-1347)。
-    // 捲動盒早就在,直接給它此刻的高與位置;量到之後就用量到的,這兩個不再讀。第一次掛載時盒還不在 = 照預設
-    initialRect: { width: 0, get height() { return centerBodyRef.current?.clientHeight ?? 0 } },
+    // 捲動盒早就在,直接給它此刻的高與位置;量到之後就用量到的,這兩個不再讀。第一次掛載時盒還不在 = 照預設。
+    // 整張表藏著時才變成虛擬捲動:此刻的高是 0,用藏之前記下的,不然切回來第一格沒有列、操作欄的表頭縮成空表那麼窄(BL-1357)
+    initialRect: { width: 0, get height() { return centerBodyRef.current?.clientHeight || scrollGeomRef.current.height } },
     initialOffset: () => centerBodyRef.current?.scrollTop ?? 0,
     // 整張表藏起來時捲動盒的高量到 0:照著算就一列都不掛,切回來第一格只有灰色佔位、操作欄的表頭縮成空表那麼窄
     observeElementRect: observeBodyRect,

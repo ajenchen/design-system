@@ -25,9 +25,10 @@
  */
 import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { hideOthers } from 'aria-hidden'
 import { cn } from '@/lib/utils'
+import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { maskShape, yieldStrips, type MaskHole, type MaskRect, type MaskShape } from './overlay-mask-geometry'
 
 export type CoexistenceTargets = () => Element[]
@@ -400,10 +401,14 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(compute) }
     compute()
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null
-    for (const el of keep()) if (el && ro) ro.observe(el)
-    if (ro && selfRef.current) ro.observe(selfRef.current)
-    if (ro && stageRef?.current) ro.observe(stageRef.current)
+    // 平常排到下一格算;藏起來再出現的那一次當場算完,第一格就有遮罩。已經排著的那一格先取消:留著的話多一條,保留元素在動時每切一次就多重算一輪
+    const self = selfRef.current
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(self ? whenLaidOut(self, schedule, () => { cancelAnimationFrame(frame); flushSync(compute) }) : schedule) : null
+    // 形狀上面已經算好,下一格才開始看:多半是在尺寸通知裡掛上的(整塊藏起來再出現),宿主那段比面板淺,當場看的話這一輪送不出去,
+    // 瀏覽器會往頁面丟「ResizeObserver loop」錯誤,產品的錯誤監看會收到(同 DataTable/lib/row-height-watch.ts)
+    const watching = ro && requestAnimationFrame(() => {
+      for (const el of [...keep(), self, stageRef?.current]) if (el) ro.observe(el)
+    })
     // 常駐殼的**內容**換掉時(面板 → 入口鈕、入口鈕 → 面板)洞也要重算:殼本身是 display:contents,
     // ResizeObserver 觀察不到它;子樹增減走 MutationObserver。
     const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(schedule) : null
@@ -414,6 +419,7 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
     return () => {
       for (const type of events) window.removeEventListener(type, schedule, true)
       if (frame) cancelAnimationFrame(frame)
+      if (watching) cancelAnimationFrame(watching)
       ro?.disconnect()
       mo?.disconnect()
     }

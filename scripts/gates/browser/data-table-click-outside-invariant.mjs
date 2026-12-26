@@ -74,6 +74,7 @@
  *   P-first-frame-width      藏著時換寬度 → 打開 → 第一格的欄寬、列、捲軸就跟停下後一樣
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
+ *   Q-actions-grow           藏著時列數變多、變成虛擬捲動 → 打開 → 操作欄的表頭沒有先變窄(2026-12-26)
  *   Q-handle-stays / -follows 列首把手畫著 → 藏 → 打開 → 第一格就在自己那一列旁;藏著時列往下移也一樣
  *   D-row-edges / -sides     拖列停在上下左右 → 每一下捲多少照公式,上下從表身算起(2026-12-25;修前從捲動盒頂端算,往上只剩四成)
  *   D-column-sideways-only   拖欄 → 只捲左右(修前指標在表頭上,整張表一直往上跑)
@@ -1451,6 +1452,7 @@ const PINS = ['c0'], PINS2 = ['c0', 'c1'], PINS3 = ['c0', 'c1', 'c2']
 const Around = ({ wide, children }: any) => <div style={{ width: wide ? 1500 : 700 }}><button type="button" id="before">前</button>{children}<button type="button" id="after">後</button></div>
 const T = React.memo((p: any) => <DataTable getRowId={rowId} {...p} />)
 function Hide({ style, children }: any) { const [hidden, setHidden] = React.useState(false); (window as any).__hide = setHidden; return <div data-hide style={{ ...style, display: hidden ? 'none' : 'block' }}>{children}</div> }
+function Grow() { const [data, setData] = React.useState(R3); (window as any).__grow = () => setData(R40); return <T columns={PLAIN} data={data} rowActions={actions} maxHeight={300} /> }
 function Focus({ sheet }: any) {
   const api = React.useRef<any>(null), [size, setSize] = React.useState<any>('md')
   Object.assign(window, { __focusCell: () => api.current.focusCell('r1', 'c1'), __size: setSize })
@@ -1465,6 +1467,7 @@ const CASES: any = {
   menus: () => <Around><T columns={MENUS} data={R8} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={200} /></Around>,
   actions: () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R3} rowActions={actions} /></Hide>,
   'actions-far': () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R40} rowActions={actions} maxHeight={300} /></Hide>,
+  'actions-grow': () => <Hide style={{ width: 700 }}><Grow /></Hide>,
   handle: () => <Hide style={{ width: 700, paddingTop: 40 }}><T columns={PLAIN} data={R8} enableRowDrag onRowReorder={noop} /></Hide>,
   fill: () => <Hide style={{ width: 700, height: 420 }}><div style={{ display: 'flex', flexDirection: 'column', height: 420 }}><div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></div></Hide>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
@@ -1526,7 +1529,7 @@ const menuRow = (id, trigger, key) => ({
     return [same && closed.top === open.top && closed.left === open.left, `關著 ${JSON.stringify(closed)};開著 ${JSON.stringify(open)}`]
   },
 })
-const hideRow = (id, show, what, prepare, read) => ({
+const hideRow = (id, show, what, prepare, read, during) => ({
   id, group: show, show, what,
   run: async ({ page, d }) => {
     await page.evaluate(prepare)
@@ -1535,6 +1538,7 @@ const hideRow = (id, show, what, prepare, read) => ({
     await page.evaluate(() => window.__hide(true))
     await d.settle()
     if (await page.evaluate(() => document.querySelector('[data-hide]').offsetWidth)) throw new InstrumentError('表沒有藏起來')
+    if (during) { await page.evaluate(during); await d.settle() }
     // 打開後逐格讀:先塌再長回來也算不對
     const seen = await page.evaluate(async (source) => {
       const now = new Function(`return (${source})()`), out = []
@@ -1759,6 +1763,8 @@ const SOURCE_ROWS = [
     () => Math.round(document.querySelector('[data-datatable-hscroll]').scrollLeft)),
   hideRow('Q-actions-keep-width', 'actions-far', '有列尾操作的虛擬捲動表 → 藏 → 打開 → 操作欄的表頭沒有先變窄', noop,
     () => Math.round(document.querySelector('[data-datatable-header-panel="right"]').getBoundingClientRect().width)),
+  hideRow('Q-actions-grow', 'actions-grow', '有列尾操作的表 → 藏 → 藏著時列數變多、變成虛擬捲動 → 打開 → 操作欄的表頭沒有先變窄', noop,
+    () => Math.round(document.querySelector('[data-datatable-header-panel="right"]').getBoundingClientRect().width), () => window.__grow()),
   handleRow('Q-handle-stays', '列首把手畫著 → 藏 → 打開 → 第一格就在自己那一列旁', false),
   handleRow('Q-handle-follows', '同上,藏著時列往下移 60 → 第一格就跟到', true),
   hideRow('Q-fill-keep-height', 'fill', '填滿高度的表 → 藏 → 打開 → 高度沒有先塌下去', noop,
@@ -1785,6 +1791,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /if \(w === 0 && !tableRef\.current\?\.offsetWidth\) return/, ''), /(setMeasuredRightWidth\(w\)\n {4}\}\n {4}measure\(\)\n {4}const obs = new ResizeObserver\()whenLaidOut\(el, measure\)/, '$1measure') },
   { id: 'hidden-rows-dropped-actions', group: 'actions-far', what: '藏著時一列都不掛,操作欄的表頭縮成空表那麼窄(修前)', file: DATA_TABLE, red: ['Q-actions-keep-width'],
     apply: (src) => replaceOnce(src, /\n {4}observeElementRect: observeBodyRect,/, '') },
+  { id: 'hidden-grow-no-rows', group: 'actions-grow', what: '藏著時才變成虛擬捲動:照當下的 0 高算,一列都不掛(修前)', file: DATA_TABLE, red: ['Q-actions-grow'],
+    apply: (src) => replaceOnce(src, /clientHeight \|\| scrollGeomRef\.current\.height/, 'clientHeight || 0') },
   { id: 'hidden-handle-follows', group: 'handle', what: '藏著時把手照跟,跟到左上角(修前)', file: DATA_TABLE, red: ['Q-handle-stays', 'Q-handle-follows'],
     apply: (src) => replaceOnce(replaceOnce(src, /const follow = whenLaidOut\(rowEl, (\(\) => updateRef\.current\?\.\(\))\)/, 'const follow = $1'), /shown\.observe\(rowEl\)/, '') },
   { id: 'hidden-fill-zero', group: 'fill', what: '藏著時把可用高度記成 0', file: DATA_TABLE, red: ['Q-fill-keep-height'],
