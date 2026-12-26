@@ -219,7 +219,6 @@ function TagInner(
         tagVariants({ color, size }),
         solidClass,
         'w-fit min-w-0 overflow-hidden',
-        isTruncated && '',
         className,
       )}
       // 2026-05-18 Round 5 fix(per Codex M31 Round 5 verdict + user 拍板「那就開始做」):

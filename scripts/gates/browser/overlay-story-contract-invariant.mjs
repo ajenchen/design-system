@@ -43,6 +43,8 @@
  *         浮層裡勾選清單的讀屏狀態(2026-12-01,R27,BL-162;command.spec.md「A11y 預設」勾選列):Popover「依狀態篩選」、SelectMenu 多選、
  *         行事曆「來源」浮層各點一列切換後讀無障礙樹,每一列的 checked = 勾選框畫的狀態(cmdk 的 aria-selected 跟游標,不算)。
  *         為什麼擴這支:三格都是浮層範例、R26 已在這裡讀無障礙樹,小修不另開閘(AGENTS.md「分診與預算」)。
+ *         「念過了」怎麼判的邊界(2026-12-26,R29,BL-1363;tooltip.spec.md「A11y 預設」同字、讀屏名稱):範例裡沒有的寫法,直接在空白頁跑現行原始碼的 alreadySaid,每一格再跟瀏覽器自己給的名稱對照。
+ *         拆法 = 改原始碼(收太寬、不看有沒有畫出來、不看前後還有沒有字、藏起來的不隔開),各自要讓點名的那幾格紅。
  *         截斷標籤的停點(2026-12-26,R28,BL-1373;tag.spec.md「A11y 預設」Keyboard):整塊藏起來再切回來,真正畫出來的第一格,只有放不下的標籤是停點(鍵盤要到得了它的提示)。
  *         為什麼擴這支:R26 已在這裡量同一批截斷的標籤。
  *         群組之間的分隔線(2026-12-22,S16;command.spec.md「A11y 預設」分隔線):CommandGroup 自己畫,兩個 CommandGroup 之間不手插 CommandSeparator(會變兩條線);
@@ -92,6 +94,7 @@ import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { bundleDsHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
 
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 /** 量哪一棵原始碼(預設本 repo;`--root=<修改前的整棵樹>` = 靜態的天然對照組) */
@@ -697,6 +700,7 @@ const ROWS = {
   R24: '兩欄 dialog:右欄沒有第二條標題列 —— 沒有 SurfaceHeader / <header>,捲動區從右欄頂端開始,欄內標題在捲動區裡隨內容捲(overlay-surface.spec.md「左導覽 + 右內容」+ header-canonical.spec.md「何時不用」)',
   R25: '兩欄 dialog:右欄內容上方 = tight(右欄照 layoutSpace 規則 2,第一個是標題 / 屬性清單等一般元素;兩欄頂端不要求對齊 —— overlay-surface.spec.md「左導覽 + 右內容」,user 2026-11-27 H24a)',
   R26: '開著的提示:整句已經在名稱或常駐的描述裡時不再當描述念一次,念不到時描述 = 提示全文(tooltip.spec.md「A11y 預設」2026-11-28)',
+  R29: '提示的字「念過了」怎麼判:瀏覽器停上去真的會念到整句才算,名稱是空的、沒畫出來的、只是數字或字的一截都不算(tooltip.spec.md「A11y 預設」;BL-1363)',
   R28: '整塊藏起來再切回來,第一格只有放不下的標籤是 Tab 停點(tag.spec.md「A11y 預設」Keyboard;BL-1373)',
   R27: '浮層裡的勾選清單(CommandItem checkbox):點一列切換後,讀屏的 checked 每一列都等於勾選框畫的狀態 —— 依狀態篩選、SelectMenu 多選、行事曆「來源」(command.spec.md「A11y 預設」2026-12-01,BL-162)',
 }
@@ -708,6 +712,35 @@ const mark = (id, ok, detail = []) => {
 const instrument = []
 
 // ─── 真建置 ──────────────────────────────────────────────────────────────────
+const R29_FULL = '退款原因與處理進度'
+const R29_CASES = [
+  ['標籤帶 ×', `<div tabindex="0"><span>${R29_FULL}</span><button aria-label="移除 ${R29_FULL}">×</button></div>`, R29_FULL, true],
+  ['<article> 停得到,瀏覽器不給名稱', `<article tabindex="0">${R29_FULL}</article>`, R29_FULL, false],
+  ['<figure> 停得到,瀏覽器不給名稱', `<figure tabindex="0">${R29_FULL}</figure>`, R29_FULL, false],
+  ['<fieldset> 停得到,瀏覽器不給名稱', `<fieldset tabindex="0">${R29_FULL}</fieldset>`, R29_FULL, false],
+  ['role=table 裡的一列停得到,瀏覽器不給名稱', `<div role="table"><div role="row" tabindex="0" data-at><span role="cell">${R29_FULL}</span></div></div>`, R29_FULL, false],
+  ['role=listitem 的卡', `<div role="list"><div role="listitem" tabindex="0" data-at>${R29_FULL}<p>處理中</p></div></div>`, R29_FULL, true],
+  ['處理中的按鈕,留寬的字藏著', '<button><span style="visibility:hidden">儲存</span><span>處理中</span></button>', '儲存', false],
+  ['提示整塊還沒顯示', '<button aria-label="新增"></button>', '<div style="display:contents">新增</div>', true, 'hidden'],
+  ['收起的 <details> 裡的字', `<div tabindex="0"><details><summary>原因</summary><p>${R29_FULL}</p></details></div>`, R29_FULL, false],
+  ['原生下拉沒選的選項', '<div tabindex="0">狀態<select tabindex="-1"><option>處理中</option><option>已退款</option></select></div>', '已退款', false],
+  ['看得到的字對讀屏藏起來', '<div tabindex="0"><span aria-hidden="true">12k</span><span>一萬兩千次</span></div>', '12k', false],
+  ['名稱 12、提示 2', '<button>12</button>', '2', false],
+  ['名稱 1,200、提示 200', '<button>1,200</button>', '200', false],
+  ['名稱接著還有字', '<button>已退款項目</button>', '已退款', false],
+  ['日期區間,中間只有藏起來的箭頭', '<div tabindex="0"><span>2026/06/10</span><svg aria-hidden="true"></svg><span>2026/06/20</span></div>', '2026/06/10<svg aria-hidden="true"></svg>2026/06/20', true],
+  ['停用原因已經常駐', '<button aria-describedby="why">送出<span id="why" hidden>請先填寫請假日期</span></button>', '請先填寫請假日期', true],
+  ['有字又有自己的描述,title 沒有人念', '<button title="退款說明" aria-describedby="why">退款<span id="why" hidden>會寄給主管</span></button>', '退款說明', false],
+  ['名稱另外寫、提示是別的話', '<button aria-label="欄位設定"></button>', '顯示與排序', false],
+]
+/** 各自對到上面的格:收太寬(三格 + 表格的一列)、不看有沒有畫出來(兩格)、不看前後還有沒有字(三格)、跳過的不隔開(一格) */
+const R29_BREAKS = [
+  [/div\[tabindex\],span\[tabindex\]/, '[tabindex]'],
+  [/\|radio\|switch\|/, '|radio|row|switch|'],
+  [/ \|\| visibility !== shown \|\| \(display !== "contents" && node\.checkVisibility\?\.\(\) === false\)/, ''],
+  [/ && !joined\(said\.slice[\s\S]*?join\(""\)\)/, ''],
+  [/return " "/, 'return ""'],
+]
 async function runRuntime({ mutateRow = null } = {}) {
   const { closeBrowserBetweenRounds, launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } = await import('../../lib/launch-browser.mjs')
   const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
@@ -1089,6 +1122,30 @@ async function runRuntime({ mutateRow = null } = {}) {
         if (kind === 'own') rec('R26', desc === tipText, `${what}:${spoken} —— 原因應該剛好念一次「${tipText}」`)
         if (kind === 'both') rec('R26', desc === tipText, `${what}:${spoken}≠ 提示全文「${tipText}」—— 該念的說明被拿掉了`)
         await page.mouse.move(0, 0)
+      }
+      await cdp.detach().catch(() => {})
+    }
+
+    // R29 「念過了」的邊界(BL-1363):[說明, 觸發點, 提示, 念過了嗎, 提示的 visibility]。說念過的,那句一定要在瀏覽器給的名稱、值、描述裡;
+    // 說沒念過的,那句一定不能是瀏覽器給的名稱的一整段。對不上 = 這張表寫錯(儀器失效),不是程式錯。
+    {
+      const SOURCE = 'components/Tooltip/tooltip-trigger-name.ts'
+      const broken = mutateRow === 'ALL' || mutateRow === 'R29' ? mutantFor(ROOT, SOURCE, (src) => R29_BREAKS.reduce((text, [from, to]) => replaceOnce(text, from, to), src)) : undefined
+      const code = await bundleDsHarness({ root: ROOT, harnessName: 'already-said.tsx', harness: `import { alreadySaid } from '@/design-system/${SOURCE.slice(0, -3)}'\nwindow.__alreadySaid = alreadySaid`, mutate: broken })
+      broken?.assertApplied()
+      const cdp = await page.context().newCDPSession(page), flat = (t) => String(t ?? '').replace(/\s+/g, ' ').trim(), bare = (t) => String(t ?? '').replace(/\s/g, '')
+      await page.goto('about:blank'); await cdp.send('Accessibility.enable'); await page.addScriptTag({ content: code })
+      for (const [what, trigger, tip, said, visibility = 'visible'] of R29_CASES) {
+        const got = await page.evaluate(({ trigger, tip, visibility }) => {
+          document.body.innerHTML = `<div id="at">${trigger}</div><div id="tip" role="tooltip" style="visibility:${visibility}">${tip}</div>`
+          const el = window.__r29 = document.querySelector('[data-at]') ?? document.querySelector('#at').firstElementChild
+          el.focus()
+          return { said: window.__alreadySaid(el, document.querySelector('#tip')), words: document.querySelector('#tip').textContent }
+        }, { trigger, tip, visibility })
+        const { result } = await cdp.send('Runtime.evaluate', { expression: 'window.__r29' }), { nodes } = await cdp.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false })
+        const ax = nodes[0], name = flat(ax?.name?.value), all = bare([name, ax?.value?.value, ax?.description?.value].join(''))
+        if (said ? !all.includes(bare(got.words)) : ` ${name} `.includes(` ${flat(got.words)} `)) fail(`R29 ${what}:表上寫「${said ? '念過' : '沒念過'}」,瀏覽器給的名稱是「${name}」`)
+        rec('R29', got.said === said, `${what}(名稱「${name}」、提示「${flat(got.words)}」):判成${got.said ? '念過、不掛描述' : '沒念過、又念一次'}`)
       }
       await cdp.detach().catch(() => {})
     }
@@ -1665,6 +1722,8 @@ const MUTATIONS = {
     if (t.getAttribute('aria-describedby')?.split(' ').includes(tip.id)) t.removeAttribute('aria-describedby')
     else t.setAttribute('aria-describedby', [...own, tip.id].join(' '))
   },
+  // R29:拆法在原始碼(R29_BREAKS),頁面上不用動
+  R29: () => {},
   // R28:拿掉修法 = 藏著時寬 0 被當成放不下 —— 每一顆標籤都掛上停點
   R28: () => { for (const t of document.querySelectorAll('[data-tag-root]')) t.tabIndex = 0 },
   // R27:拿掉修法 = 回到 2026-12-01 前 —— 選項上沒有 aria-checked,只剩 cmdk 跟著游標走的 aria-selected
@@ -1873,7 +1932,7 @@ if (!STATIC_ONLY) {
   const rt = await runRuntime({ mutateRow: 'ALL' })
   if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL(對照組)${l}`); process.exit(2) }
   // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R26:該念一次的八格 + 兩個都念的兩格,拆法對兩種格各自反過來)
-  const MIN_RED_CELLS = { R26: 10, R27: 3, R28: 2 }
+  const MIN_RED_CELLS = { R26: 10, R27: 3, R28: 2, R29: 10 }
   for (const row of Object.keys(MUTATIONS)) {
     const r = rt.get(row)
     const ok = r && !r.ok && r.detail.length >= (MIN_RED_CELLS[row] ?? 1)
