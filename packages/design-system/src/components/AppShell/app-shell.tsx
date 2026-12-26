@@ -240,9 +240,6 @@ const guessAvailableWidth = () => (typeof window === 'undefined' ? 1440 : window
 
 const PANEL_SELECTOR = (panel: AppShellPanelId) => `[data-app-shell-panel="${panel}"]`
 
-/** K7 焦點後備等 Main 脫離 inert 的上限(影格);同 agent-panel.stories.tsx `focusWhenOperable` 的 10 格。 */
-const FOCUS_MAIN_RETRY_FRAMES = 10
-
 /** 焦點此刻在哪一區(K7 焦點後備要知道「被收掉的面板裡是不是正握著焦點」)。 */
 function focusedPanel(): AppShellPanelId | 'main' | null {
   const active = typeof document === 'undefined' ? null : document.activeElement
@@ -346,31 +343,34 @@ function useAppShellLayoutEngine(options: {
   // K7:AppShell 把焦點所在的面板收掉了 → 回 #app-shell-main(lib/overlay-focus-return.ts 的同一個後備)。
   // 收起的是 AI agent 浮層時,Main 身上的 inert 要等 AgentPanel 的並存 effect 清理才拿掉 —— 而 AI agent 的開關由 Dock 經 layout effect
   // 登記回來,AppShell 要再一次 commit 才算出「關閉」,那之前 Main 仍是 inert、focus() 會落空(2026-10-14 實測:點 AI agent 裡的連結,焦點掉到 body)。
-  // 所以 Main 還在 inert 底下時,下一個影格再試(最多 FOCUS_MAIN_RETRY_FRAMES 格;那一次 commit 在同一個 task 裡就會跑完)。
-  // 焦點此刻已經不在 body、也不在被收掉的那一區(例:從 AI agent 導向的目標是 modal,Dialog 開啟時自己聚焦)→ 不搶。
-  const focusMainFrameRef = React.useRef(0)
+  // 所以 Main 還在 inert 底下時,等解除的那一刻(看那個屬性,不數影格:產品晚一點才真的關掉面板,也等得到;BL-1390)。
+  // 解除時焦點在 body、還在被收掉的那一區 → 搬;在別的地方(例:從 AI agent 導向的目標是 modal,Dialog 開啟時自己聚焦)→ 不搶。
+  const focusMainWaitRef = React.useRef<MutationObserver | null>(null)
   React.useEffect(() => {
     const from = focusMainFromRef.current
     if (!from) return
     focusMainFromRef.current = null
-    if (focusMainFrameRef.current) cancelAnimationFrame(focusMainFrameRef.current)
-    let tries = 0
+    focusMainWaitRef.current?.disconnect()
     const attempt = () => {
-      focusMainFrameRef.current = 0
+      focusMainWaitRef.current?.disconnect()
       const main = document.getElementById('app-shell-main')
       if (!main) return
       const active = document.activeElement
       const stillThere = Array.from(document.querySelectorAll(PANEL_SELECTOR(from))).some((el) => el.contains(active))
       if (active && active !== document.body && active !== main && !stillThere) return
-      if (main.closest('[inert]')) {
-        if (tries++ < FOCUS_MAIN_RETRY_FRAMES) focusMainFrameRef.current = requestAnimationFrame(attempt)
+      const covered = main.closest('[inert]')
+      if (!covered) {
+        // 產品攔下來沒關面板,之後版面變寬、面板變回並排也會解除 → 面板還看得到就不搬
+        const { display } = deriveLayout(stateRef.current)
+        if (resolveFocusAfterLayoutChange({ focusedPanel: from, displayAfter: display }) === 'main') main.focus({ preventScroll: true })
         return
       }
-      main.focus({ preventScroll: true })
+      focusMainWaitRef.current = new MutationObserver(attempt)
+      focusMainWaitRef.current.observe(covered, { attributeFilter: ['inert'] })
     }
     attempt()
   })
-  React.useEffect(() => () => { if (focusMainFrameRef.current) cancelAnimationFrame(focusMainFrameRef.current) }, [])
+  React.useEffect(() => () => focusMainWaitRef.current?.disconnect(), [])
 
   // ── 量:版面寬(ResizeObserver 量 AppShell 根節點看得到的寬,不量 window、不含水平捲出去的部分;§1)與 token 實際寬 ──
   React.useLayoutEffect(() => {

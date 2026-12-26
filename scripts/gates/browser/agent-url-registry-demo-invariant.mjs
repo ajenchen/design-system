@@ -772,6 +772,18 @@ S9: {
   check(`${W} S9 入口鈕重開 → 浮層回來、草稿還在(收成不是卸載)`, (await h.panelOpen()) && (await h.panelInput())?.value === 'draft' && (await page.evaluate(() => document.querySelector('[role="complementary"]')?.getAttribute('data-agent-panel-mode'))) === 'overlay', JSON.stringify(await h.panelInput()))
   await h.click('button[aria-label="上一頁"]')
   check(`${W} S9 浮層時上一頁真的點得動(網址列回清單),且 agent 不因瀏覽器 chrome 導航收合`, (await h.location()) === TASKS_URL && (await h.panelOpen()), await h.location())
+  // 產品晚一點才真的關掉面板(先存檔、等伺服器回覆):舞台多停用 400 毫秒才放開,焦點一樣要到 main(BL-1390;範例原本數 10 格就放棄)
+  await page.evaluate(() => document.getElementById('demo-stage-main').setAttribute('inert', ''))
+  await h.click('#demo-link-mine')
+  await page.waitForTimeout(400) // 固定等待:就是要演「晚 400 毫秒才放開」,這段時間裡沒有可以等的變化
+  const lateMain = () => page.evaluate(() => ({ inert: document.getElementById('demo-stage-main').hasAttribute('inert'), focusMain: document.activeElement?.id === 'demo-stage-main' }))
+  const held = await lateMain()
+  await page.evaluate(() => document.getElementById('demo-stage-main').removeAttribute('inert'))
+  await untilSettled(page)
+  const released = await lateMain()
+  check(`${W} S9 舞台晚 400 毫秒才解除抑制 → 解除後焦點一樣交給舞台 main`, held.inert && !held.focusMain && !released.inert && released.focusMain, JSON.stringify({ held, released }))
+  await h.click('button[aria-label="開啟智慧代理"]')
+  await h.click('button[aria-label="上一頁"]')
   await h.click('#demo-link-task-4821')
   const collapsedByModal = await page.evaluate(() => {
     const d = document.querySelector('[role="dialog"]'); const p = document.querySelector('[role="complementary"]')

@@ -1142,13 +1142,22 @@ function AgentColumn({ hostRef, open, onOpenChange, onModeChange, demo, persiste
 }
 
 /**
- * 等節點脫離 inert 再聚焦(最多等 10 影格)。代理收成入口鈕的那一刻,宿主還在浮層的抑制裡
+ * 等目標出現、脫離 inert 再聚焦。代理收成入口鈕的那一刻,宿主還在浮層的抑制裡
  * (解除要跨一次 ResizeObserver 與 effect),這時 Dialog 的掛載自動聚焦與 `main.focus()` 都會落空。
+ * 看 `inert` 解除的那一刻,不數影格:晚一點才真的關掉面板(先存檔、等伺服器回覆)也等得到。
+ * 焦點停著的那一顆還看得到(已經被別的東西接走、或面板沒關、之後變寬並排)→ 不搶。
  */
-function focusWhenOperable(resolve: () => HTMLElement | null, frames = 10) {
-  const el = resolve()
-  if (el && !el.closest('[inert]') && !el.hasAttribute('inert')) { el.focus(); return }
-  if (frames > 0) requestAnimationFrame(() => focusWhenOperable(resolve, frames - 1))
+function focusWhenOperable(resolve: () => HTMLElement | null) {
+  const attempt = () => {
+    const el = resolve()
+    if (!el || el.closest('[inert]')) return
+    observer.disconnect()
+    const at = document.activeElement
+    if (!at || at === document.body || el.contains(at) || !at.getClientRects().length) el.focus()
+  }
+  const observer = new MutationObserver(attempt)
+  observer.observe(document.body, { subtree: true, childList: true, attributeFilter: ['inert'] })
+  attempt()
 }
 
 /** 從代理發起、被「未存檔的修改」攔下來等確認的導航(v14 推導表:導航等待確認;取消留下、確認才走)。 */
