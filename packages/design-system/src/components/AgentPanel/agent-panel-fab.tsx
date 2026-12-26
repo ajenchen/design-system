@@ -153,7 +153,7 @@ const AgentFab = React.forwardRef<HTMLButtonElement, AgentFabProps>(
           className={cn(
             'inline-flex size-10 cursor-pointer items-center justify-center rounded-full border-none p-[2px]',
             'shadow-[var(--elevation-200)] transition-[transform,box-shadow] duration-[var(--motion-duration-overlay)]',
-            'motion-safe:hover:scale-[1.04] hover:shadow-[var(--elevation-200-hover)] motion-reduce:transition-none',
+            'hover:scale-[1.04] hover:shadow-[var(--elevation-200-hover)] motion-reduce:transition-none motion-reduce:hover:scale-100',
             className,
           )}
           style={{ background: RING_GRADIENT, ...style /* 外面的 style 合併進來;留在 ...props 會整個取代漸層環 */ }}
