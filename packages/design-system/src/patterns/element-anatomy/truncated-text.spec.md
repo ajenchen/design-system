@@ -36,7 +36,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 選哪一層:
 
 - **截斷的那段字本身就是提示的觸發點** → `<TruncatedText>`(例:Breadcrumb、DataTable 純文字 cell)。
-- **觸發點 ≠ 量測元素、量法不同、或要自訂 a11y** → `useTruncated` 自組。外面整顆(含圖示)是觸發點、被截的是裡面那段字,就屬這一條【AI 推導,依現有兩處用法】。例:Tag —— 觸發點是整個 tag root、量的是內層 `[data-tag-text]` span、用 Canvas `measureText`(flex 內 `scrollWidth` 不可靠)、截斷才 `tabIndex=0` + focus ring。
+- **觸發點 ≠ 量測元素、量法不同、或要自訂 a11y** → `useTruncated` 自組。外面整顆(含圖示)是觸發點、被截的是裡面那段字,就屬這一條【AI 推導,依現有兩處用法】。例:Tag —— 觸發點是整個 tag root、量的是內層 `[data-tag-text]` span、用 Canvas `measureText`(flex 內 `scrollWidth` 不可靠)、截斷才 `tabIndex=0` + focus ring。**`ref` 掛在放字的那一格**,不掛外面整顆:外面的寬由容器決定時,後來才多了移除鈕或圖示,只有放字的那一格變窄,掛在外面就不會重量(2026-12-26)。字由別人畫、掛不到它身上的(InlineEdit 的 `renderRead`),改看裡面每一段截斷的字,節點換了也跟著改看新的。
 
 **為何兩層**:缺任一層就會有人自己留一份 —— 只有元件,Tag 得自己留量測;只有 hook,每個用元件的地方得各自重寫包法。
 
@@ -61,7 +61,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 | option | 預設 | 用途 |
 |--------|------|------|
-| `measure` | `scrollWidth > clientWidth`(觀察元素自身;元素要有自己的寬 —— 純行內元素這兩個值恆為 0,永遠判成沒截斷)| Tag 傳 Canvas `measureText`(observe root、量測內層 span);item-anatomy(`ItemLabel` / `ItemContent`)傳單行截斷量法 `measureSingleLineClipped`(scrollWidth 溢出 ∨「可視高度 ≈ 1 行」+ scrollHeight 溢出)把 `line-clamp-1` 納入單行 scope、≥2 行 clamp 機械排除;回 `undefined` = 保留前狀態 |
+| `measure` | `scrollWidth > clientWidth`(觀察元素自身;元素要有自己的寬 —— 純行內元素這兩個值恆為 0,永遠判成沒截斷)| Tag 傳 Canvas `measureText`;item-anatomy(`ItemLabel` / `ItemContent`)傳單行截斷量法 `measureSingleLineClipped`(scrollWidth 溢出 ∨「可視高度 ≈ 1 行」+ scrollHeight 溢出)把 `line-clamp-1` 納入單行 scope、≥2 行 clamp 機械排除;回 `undefined` = 保留前狀態 |
 | `deps` | `[]`(只訂閱一次)| 重新訂閱並重量的時機,Tag 傳 `[children]`。**換字不必靠它**:hook 每次重畫比一次元素裡的文字(不觸發版面計算),字換了才在下一幀重量,DOM 節點不換 |
 | `recheckAfterPaint` | `true`(rAF + `setTimeout(100)` 二次量,抓字型 async 假陰性)| Tag 傳 `false`(原無二次量)|
 | `timing` | `'effect'`(首次量測在 paint 後,**不在掛載當下同步讀版面** —— 浮層開啟時同步讀會把一次整頁樣式重算拆成兩次;`../../components/Dialog/dialog.spec.md`「效能」,2026-12-13 BL-481)| 傳 `'layoutEffect'` = 當下同步量、paint 前定案,避免 paint flash:Tag(掛載時)、`<TruncatedText>`(指標進到那段字的那一下)|

@@ -979,7 +979,8 @@ export * from './hooks/use-is-touch-device'
 export * from './hooks/use-known-options'
 export { useOverflowCollapse, useOverflowIndices, useScrollEdges } from './hooks/use-overflow-items'
 export type { OverflowCollapseItemOptions, OverflowCollapseTriggerOptions, UseOverflowCollapseOptions, UseOverflowCollapseResult, UseOverflowIndicesOptions, UseOverflowIndicesResult, UseScrollEdgesResult } from './hooks/use-overflow-items'
-export * from './hooks/use-truncated'
+export { useTruncated } from './hooks/use-truncated'
+export type { UseTruncatedOptions } from './hooks/use-truncated'
 
 // ─── Lib utilities ────────────────────────────────────────────────────────
 export { COLLECTION_REMOVE_SELECTOR, focusAfterCollectionRemoval } from './lib/collection-removal-focus'

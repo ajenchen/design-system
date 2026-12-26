@@ -39,7 +39,7 @@ import { editSettleKeyProps, isDraftChanged } from '@/design-system/components/F
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { useTruncated, watchTruncateInside } from '@/design-system/hooks/use-truncated'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 
@@ -273,15 +273,16 @@ function InlineEditImpl<T = string>(
   // 的指定解 = 直接消費 public useTruncated 自組;DataTable cell 無疊層所以能用 primitive。
   const singleLinePlainView = !renderRead && !multiline
   const { ref: truncationRef, isTruncated } = useTruncated<HTMLSpanElement>({
-    deps: [singleLinePlainView && !isEmpty ? String(value) : ''],
+    // editing:離開編輯會畫出新的一格,要改看它
+    deps: [singleLinePlainView && !isEmpty ? String(value) : '', editing],
   })
   const plainTruncationActive = singleLinePlainView && !isEmpty && isTruncated
 
   // 委派 view(renderRead)同規則(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」,截斷才顯):委派控件
   // 自帶的截斷 tooltip(Input <TruncatedText> / Tag)trigger 在內層,editable 時同樣被透明
-  // Pressable 吞掉 hover → 永不開,故外層容器 Tooltip 一併服務委派路徑。量測 = use-truncated
-  // options.measure 自訂策略(檔頭明載 Tag「observe root、量測內層」即同款開口):走訪 wrapper
-  // 子樹,任一 `.truncate` 後代溢出即視為截斷(委派控件截斷元素皆帶 truncate class:Tag 內層
+  // Pressable 吞掉 hover → 永不開,故外層容器 Tooltip 一併服務委派路徑。字是委派控件畫的,掛不到
+  // ref → 看與量都是 wrapper 裡的每一個 `.truncate`(`watchTruncateInside`),任一格溢出即視為截斷;只看 wrapper 的話,
+  // 控件裡多了圖示把字擠短時外框沒變,不會重量(2026-12-26)。(委派控件截斷元素皆帶 truncate class:Tag 內層
   // span / TruncatedText span / Select view span)。editable=false 不渲染 Pressable → 控件自身
   // tooltip 可達,外層讓位避免雙重顯示。
   const delegatedView = !!renderRead
@@ -290,7 +291,8 @@ function InlineEditImpl<T = string>(
       Array.from(el.querySelectorAll<HTMLElement>('.truncate')).some(
         (node) => node.scrollWidth > node.clientWidth,
       ),
-    deps: [delegatedView && editable && !isEmpty ? value : null],
+    watch: watchTruncateInside,
+    deps: [delegatedView && editable && !isEmpty ? value : null, editing],
   })
   const delegatedTruncationActive = delegatedView && editable && !isEmpty && delegatedTruncated
   const truncationTooltipActive = plainTruncationActive || delegatedTruncationActive
