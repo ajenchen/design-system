@@ -5,6 +5,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**從表外按 Tab / Shift+Tab 進來的第一站也同 main**(2026-12-17,【AI 推導,工程修正】):瀏覽器落在捲動盒 DOM 的第一站 / 最後一站,與 main 的那一站不同時元件轉過去 —— 往前進來,表頭與左 lane 都沒有控件的表第一站是捲動區(不是第一列中間的控件;表身不因此橫捲);往回進來,第一站是右 / 中 lane 最後一個控件(不是排在 DOM 最後的捲動區停點)。」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫**(同 main 滑鼠點出來的焦點;停點是程式聚焦,掛 `data-pointer-focus`,`lib/pointer-focus-guard.ts`;閘 I32 步驟 7)。」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式(有高度約束 vs 無高度約束,決定可用的功能組合) 「載入時等版面連續 100 毫秒沒變才套第一次(外框還在一階一階長時不跟著長);之後外框變高、變矮(拖面板、拉視窗)同一格畫面就跟上。」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「拖曳中照常量新掛上的列(只有被拖的那一列不量;2026-12-02 BL-175 撤掉 v3 的「drag 期 freeze `measureElement`」—— commit 7958dc63 原文「to stop transform vs measurement competition」,防的是當時 `useSortable` 套在每一列的 transform,v10 / v15 起列上沒有那個 transform,留著只讓拖曳中才捲進來的列照估計值排、高的列互相壓;【AI 推導,工程修正】;閘 I53)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**拖曳中表身捲到哪裡就停在哪裡**(2026-12-17,【AI 推導,工程修正】:`DndContext` 的 `autoScroll` 關掉 dnd-kit 的版面位移補償 `layoutShiftCompensation` —— 它每次「被拖的節點出現」都把最近的捲動容器捲回那個節點拖起時的畫面位置,虛擬捲動下被拖的列捲出預掛範圍再回到範圍內就會把整個表身拉回去;拖影是 DragOverlay、來源列留在原位,拖起那一刻本來就沒有位移要補;自動捲動見下一條;閘 I53「捲動的位置沒有被拉回去」)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「實作問瀏覽器指標底下由上往下是哪些元素(`elementsFromPoint`),略過拖影(`DragOverlay` 的複製品與 dnd-kit 包在外面的定位層),取最上面那個元素所屬、屬於這張表的列(格子裡的表格也開了列拖曳時往上找到外層自己的列)。列界在小數像素時,瀏覽器可能同時命中兩列。先保留最上層的遮擋判斷,只有命中這張表的不同列時,才用兩列當下含 transform 的外框確認指標的縱座標在哪一列(含上緣、不含下緣)。」
@@ -6301,7 +6302,57 @@ await loadStory(FRAME_URL, '[role="row"]')
       Math.abs((fillBase.bodyMax - tallHeader.bodyMax) - (hdrInBox ? 0 : HEAD)) <= 1, `${fillBase.bodyMax} → ${tallHeader.bodyMax}`)
     if (hdrInBox) { await page.evaluate(() => { document.querySelector('[role="table"], [role="grid"]').querySelector('.dtHeaderRowGroup').style.paddingBottom = '' }); await settleAfterInteraction(page, { frames: 10, capMs: 4000 }) }
     else await inject(() => { document.querySelector('[role="table"], [role="grid"]').firstElementChild.style.paddingBottom = '' })
+    // 外框一格一格變高、變矮(拖面板、拉視窗):每一格畫出來,表格外框與捲動盒的底都貼著父層內容盒的底(BL-1237)。
+    // 修前每次都等版面連續 100ms 沒變才套新上限:變高時底下空一塊,變矮時捲動盒超出外框。每一格等畫完再量,跟機器快慢無關。
+    const followSteps = () => page.evaluate(async () => {
+      const root = document.querySelector('[role="table"], [role="grid"]'); const box = root.querySelector('[data-datatable-hscroll]')
+      let parent = root.parentElement; while (getComputedStyle(parent).display === 'contents') parent = parent.parentElement
+      const full = parent.getBoundingClientRect().height; parent.style.flex = 'none'; const px = (v) => parseFloat(v) || 0
+      const painted = () => new Promise((ok) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0) }))
+      const worst = { grow: 0, shrink: 0 }
+      const steps = 20, low = Math.round(full * 0.6)
+      parent.style.height = `${low}px`; await new Promise((ok) => setTimeout(ok, 400)) // 讓修前的版本也先停穩,起點一樣
+      for (const way of ['grow', 'shrink']) for (let i = 1; i <= steps; i++) {
+        const t = way === 'grow' ? i / steps : 1 - i / steps
+        parent.style.height = `${low + (full - low) * t}px`; await painted()
+        const cs = getComputedStyle(parent); const floor = parent.getBoundingClientRect().bottom - px(cs.paddingBottom) - px(cs.borderBottomWidth)
+const edge = root.getBoundingClientRect().bottom
+        worst[way] = Math.max(worst[way], Math.abs(floor - edge), box.getBoundingClientRect().bottom - edge)
+      }
+      parent.style.height = ''; parent.style.flex = ''
+      return { ...worst, moved: Math.round(full - low) }
+    })
+    const follow = await followSteps()
+    rec('外框一格一格變高:每一格表格都貼著底', follow.moved > 50 && follow.grow <= 2, JSON.stringify(follow))
+    rec('外框一格一格變矮:每一格捲動盒都不超出外框', follow.moved > 50 && follow.shrink <= 2, JSON.stringify(follow))
+    const stuck = await page.addStyleTag({ content: `[data-datatable-hscroll] { max-height: ${Math.round(fillBase.bodyMax / 2)}px !important }` })
+    const lagged = await followSteps()
+    rec('對照:上限不跟著變,量得到', lagged.grow > 10, JSON.stringify(lagged))
+    await stuck.evaluate((el) => el.remove())
   }
+  // 載入時外框自己一階一階長(巢狀版面還在排):表格等它停了才套上限,只套一次,不跟著一階一階長
+  await page.addInitScript(() => {
+    if (!location.search.includes('dt-fill-steps')) return
+    const caps = window.__caps = []; let started = false
+    new MutationObserver(() => {
+      const root = document.querySelector('[data-dt-fill-height]'); const box = root?.querySelector('[data-datatable-hscroll]'); if (!box) return
+      if (/^\d/.test(box.style.maxHeight) && caps.at(-1) !== box.style.maxHeight) caps.push(box.style.maxHeight) // 量到之前是 `calc(100% + …)`,不算
+      if (started) return
+      started = true; let parent = root.parentElement; while (getComputedStyle(parent).display === 'contents') parent = parent.parentElement
+      let i = 0; let at = performance.now(); window.__gap = 0; parent.style.flex = 'none'; const step = () => { const now = performance.now(); window.__gap = Math.max(window.__gap, now - at); at = now; parent.style.height = `${200 + 20 * i}px`; if (i++ < 12) requestAnimationFrame(step); else window.__stepped = caps.length }
+      step()
+    }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] })
+  })
+  // 表格等的是「連續 100 毫秒沒變」:兩階之間隔到 100 毫秒以上就真的算停了一次,那一輪量不到這件事,重來
+  let caps = null
+  for (let round = 0; round < 6 && !(caps?.gap < 90); round++) {
+    await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--roadmap-all-in-one&viewMode=story&dt-fill-steps`, '[data-datatable-panel="center"] [role="row"]')
+    await page.waitForFunction(() => window.__stepped != null && window.__caps.length > 0, null, { timeout: 5000 }).catch(() => {})
+    await settleAfterInteraction(page, { frames: 20, capMs: 4000 })
+    caps = await page.evaluate(() => ({ during: window.__stepped ?? null, all: window.__caps ?? [], gap: Math.round(window.__gap ?? 1e9) }))
+  }
+  if (!(caps.gap < 90)) rec('載入時外框一階一階長:表格等停了才套上限,只套一次', false, `INSTRUMENT-FAIL 這台機器六輪都有兩階隔到 90 毫秒以上(${JSON.stringify(caps)})`)
+  else rec('載入時外框一階一階長:表格等停了才套上限,只套一次', caps.during === 0 && caps.all.length === 1, JSON.stringify(caps))
 }
 
 // ── I39:編輯中的列捲走再捲回,編輯框 / 焦點 / 草稿都還在(2026-11-05 審查 D2 立;2026-11-16 A25 拆出「捲走」這一半先上)──────

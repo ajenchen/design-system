@@ -4104,7 +4104,6 @@ function DataTableInner<TData extends RowData>(
     // 一階一階長)。
     //
     // 真 fix:**改量 parent slot,不量 outer**。Parent 是 definite height 限制因子,不被 child 反向影響。
-    //   - rAF coalesce:RO callback 多次觸發 → 1 frame 內只 compute 1 次(降頻,防 RO 連續 fire redundant)
     //   - diff guard:< 1px 不 setState(防 micro-step)
     //   - **observe parent 而非 self**(打破 circular)
     //
@@ -4122,10 +4121,9 @@ function DataTableInner<TData extends RowData>(
     //       ResizeObserver 不會響 → body 上限停在過期值。現在表頭與每個兄弟都在觀察名單上,父層子節點增減
     //       (分頁列在資料到齊後才出現)由 MutationObserver 重綁。
     //   閘:`scripts/gates/browser/data-table-invariants.mjs` I37(父層加內距 / 表頭墊高之後,表身底 ≤ 外框底,上限恰好少掉注入量)。
-    let rafId: number | null = null
-    let stableTimer: ReturnType<typeof setTimeout> | null = null
+    let stableTimer: ReturnType<typeof setTimeout> | undefined
     let lastValue: number | null = null
-    let pendingValue: number | null = null
+    let settled = false // 載入時的版面穩定過一次了沒
     // 2026-05-21 v4 真根因 fix(per user:請你仔細查查,務必仔細查(轉述)+ 確保這個問題不再出現(轉述)):
     // 即使 v3(observe parent + rAF + diff guard < 4px),Tabs / Storybook iframe / nested
     // AppShell flex chain 仍可能 100ms+ settle period 內每 frame growth > 4px → setState
@@ -4135,7 +4133,7 @@ function DataTableInner<TData extends RowData>(
     // - 初始 mount:bodyMaxHeight=null → body 不受 maxHeight 限制 → 顯全內容(intrinsic 高度)
     // - RO 多 frame fire(layout settling):每 fire reset timer,setState 不 fire
     // - Layout 穩定 100ms:setState fire 最終值,body 套 constraint(若 parent > content 無視覺變化)
-    // - 真實 resize(viewport 縮 / aside toggle):δ 必 ≫ 4px + 跨多 frame,timer 自然 settle
+    // - 穩定過之後外框再變(拖面板、拉視窗):每一格直接寫到捲動盒上,跟同一格一起畫;state 照舊等停手才更新,拖動中不必每格重畫整張表
     // 對齊 TanStack Virtual `observeElementRect` 的做法。
     const compute = () => {
       // 整張表藏著(寬 0):格子高量到 0 不是真的 0,留著藏之前的上限;再出現時觀察器會重量
@@ -4160,25 +4158,21 @@ function DataTableInner<TData extends RowData>(
       // 100ms stability window 合併,不需要靠丟值。閘:`data-table-scrollbar-visibility.mjs` 動態縮高案例。
       if (lastValue != null && Math.abs(next - lastValue) < 0.5) return
       lastValue = next
-      pendingValue = next
+      // 跟捲動盒的 `style` 同一條算式(上限扣掉佔版面的橫向代理捲軸)
+      const box = centerBodyRef.current
+      if (settled && box) box.style.maxHeight = `${next - parseFloat(getComputedStyle(box).getPropertyValue('--table-hscroll-h'))}px`
       // Stability window 100ms:layout 連續 100ms 無變才 setState
-      if (stableTimer != null) clearTimeout(stableTimer)
+      clearTimeout(stableTimer)
       stableTimer = setTimeout(() => {
-        if (pendingValue != null) setBodyMaxHeight(pendingValue)
-        stableTimer = null
+        setBodyMaxHeight(next)
+        settled = true
       }, 100)
-    }
-    const scheduleCompute = () => {
-      if (rafId != null) return
-      rafId = requestAnimationFrame(() => {
-        rafId = null
-        compute()
-      })
     }
     compute() // initial schedule(會 enter stability window 等 100ms settle)
     // ⭐ 觀察名單 = 父層(內容盒)+ 表頭 + 父層裡的每個兄弟;**不 observe tableRef 自己**(打破 circular)。
     // 父層子節點增減(分頁列在資料到齊後才出現、工具列後掛)→ 重綁名單再算一次。
-    const obs = new ResizeObserver(scheduleCompute)
+    // ResizeObserver 在畫之前叫(一格最多一次),直接算才跟得上這一格;不再另外排到下一格
+    const obs = new ResizeObserver(compute)
     const outer = tableRef.current
     const parentEl = outer ? resolveFillHeightParent(outer) : null
     // 表頭與兄弟看的是 **border-box**(它們佔掉的是含 padding / border 的整個盒子;預設的 content-box 在只改 padding 時不會響 ——
@@ -4193,13 +4187,12 @@ function DataTableInner<TData extends RowData>(
       for (const child of Array.from(parentEl.children)) if (child !== outer) obs.observe(child, { box: 'border-box' })
     }
     bind()
-    const childList = parentEl ? new MutationObserver(() => { bind(); scheduleCompute() }) : null
+    const childList = parentEl ? new MutationObserver(() => { bind(); compute() }) : null
     if (parentEl && childList) childList.observe(parentEl, { childList: true })
     return () => {
       obs.disconnect()
       childList?.disconnect()
-      if (rafId != null) cancelAnimationFrame(rafId)
-      if (stableTimer != null) clearTimeout(stableTimer)
+      clearTimeout(stableTimer)
     }
   }, [isFillHeight, setBodyMaxHeight])
 
