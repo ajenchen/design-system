@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
 import { build } from 'vite'
 import {
@@ -8,6 +9,7 @@ import {
   normalizeViteEmptyCssPlaceholders,
   orderedModuleGraphPlugin,
 } from '../../packages/design-system/vite-deterministic-output.mjs'
+import { devDisplayNamesPlugin, displayNamesReadAtRuntime } from '../../packages/design-system/vite-dev-display-names.mjs'
 
 test('empty CSS placeholders are independent of checkout-path length', () => {
   const short = 'export const value = 1\n/* empty css     */\n'
@@ -82,4 +84,43 @@ for (const hook of ['load', 'transform']) {
 
 test('the library build uses the ordered module graph', () => {
   assert.match(readFileSync('packages/design-system/vite.config.ts', 'utf8'), /plugins: \[orderedModuleGraphPlugin\(\), /)
+})
+
+// 元件的 displayName 只在開發時給;執行時會拿來認元件的那幾個,正式版也要在。
+const root = path.resolve('packages/design-system')
+const sources = globSync('src/**/*.{ts,tsx}', { cwd: root }).filter((file) => !/\.stories\.tsx$/.test(file)).map((file) => readFileSync(path.join(root, file), 'utf8'))
+
+test('找得到執行時會讀的名字;只寫不讀的檔、註解裡提到的不算', () => {
+  const read = displayNamesReadAtRuntime(sources)
+  for (const name of ['FieldLabel', 'FieldLabelAction', 'FieldDescription', 'FieldError', 'BreadcrumbItem', 'DropdownMenuLabel', 'DropdownMenuSeparator', 'DropdownMenuGroup']) assert.ok(read.has(name), name)
+  assert.deepEqual([...displayNamesReadAtRuntime(["Button.displayName = 'Button'", "// x.displayName === 'Tag'\nconst a = 'Tag'"])], [])
+  assert.deepEqual([...displayNamesReadAtRuntime(["if (type?.displayName === 'Tag') draw()\nBox.displayName = 'Box'"])], ['Tag', 'Box'])
+})
+
+test('只在行首加上判斷,行數不變;執行時會讀的、縮排在函式裡的不動', () => {
+  const plugin = devDisplayNamesPlugin(root)
+  plugin.buildStart()
+  const run = (code) => plugin.transform(code, path.join(root, 'src/x.tsx'))?.code
+  assert.equal(run("a\nButton.displayName = 'Button'\nb"), "a\nif (process.env.NODE_ENV !== 'production') Button.displayName = 'Button'\nb")
+  assert.equal(run(";(Table as { displayName?: string }).displayName = 'Table'"), ";if (process.env.NODE_ENV !== 'production') (Table as { displayName?: string }).displayName = 'Table'")
+  assert.equal(run("Close.displayName = Primitive.Close.displayName\nFieldLabel.displayName = 'FieldLabel'"), "if (process.env.NODE_ENV !== 'production') Close.displayName = Primitive.Close.displayName\nFieldLabel.displayName = 'FieldLabel'")
+  assert.equal(run("  Inner.displayName = 'Inner'"), undefined)
+  assert.equal(plugin.transform("X.displayName = 'X'", '/elsewhere/x.tsx'), null)
+})
+
+const load = async (mode, code) => {
+  const [{ output }] = await build({
+    configFile: false, logLevel: 'silent', mode,
+    define: { 'process.env.NODE_ENV': JSON.stringify(mode) },
+    build: { write: false, minify: false, lib: { entry: 'entry', formats: ['es'] }, rollupOptions: { external: [/^react/] } },
+    plugins: [{ name: 'entry', enforce: 'pre', resolveId: (id) => (id.endsWith('/entry') ? 'entry' : null), load: (id) => (id === 'entry' ? code : null) }],
+  })
+  return output[0].code
+}
+test('打包好的元件庫:開發時有名字,正式版只剩執行時會讀的', async () => {
+  const code = `import { Tag } from '${root}/dist/components/Tag/tag.js'\nimport { FieldLabel } from '${root}/dist/components/Field/field.js'\nexport { Tag, FieldLabel }\n`
+  const [dev, prod] = [await load('development', code), await load('production', code)]
+  assert.match(dev, /\bTag\.displayName = "Tag"/)
+  assert.doesNotMatch(prod, /\bTag\.displayName = /)
+  for (const out of [dev, prod]) assert.match(out, /\bFieldLabel\.displayName = "FieldLabel"/)
 })

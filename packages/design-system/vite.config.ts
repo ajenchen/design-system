@@ -8,6 +8,7 @@ import react from '@vitejs/plugin-react'
 import path from 'node:path'
 import { globSync } from 'node:fs'
 import { deterministicViteOutputPlugin, orderedModuleGraphPlugin } from './vite-deterministic-output.mjs'
+import { devDisplayNamesPlugin } from './vite-dev-display-names.mjs'
 
 // Phase 5.1 2026-05-25:加 per-component / per-pattern index.ts 為 explicit entries
 // → vite preserveModules 不會 inline 這些 re-export shim,emit dist/components/<Dir>/index.js
@@ -39,7 +40,8 @@ export default defineConfig({
   // Normalize that inert placeholder after every other bundle hook so npm packs are
   // byte-identical across local, Claude, Codex, and hosted checkout roots.
   // orderedModuleGraphPlugin:同一份原始碼不管機器忙不忙,打出來逐位元組相同。
-  plugins: [orderedModuleGraphPlugin(), react(), deterministicViteOutputPlugin()],
+  // devDisplayNamesPlugin:元件的 displayName 只在開發時給;執行時會拿來認元件的那幾個照留。
+  plugins: [orderedModuleGraphPlugin(), devDisplayNamesPlugin(__dirname), react(), deterministicViteOutputPlugin()],
   resolve: {
     alias: [
       // Internal package imports(specific-first per Vite alias ordering)
