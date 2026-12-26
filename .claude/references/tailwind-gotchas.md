@@ -24,9 +24,9 @@
 
 ## tailwind-merge 自訂 utility 註冊(技術陷阱)
 
-新增任何 `text-*`、`bg-*`、`border-*`、`ring-*` 自訂 utility 後,**必須到 `lib/utils.ts` 顯式註冊到正確的 group**(font-size / text-color 等)。否則 tailwind-merge 會用 heuristic 猜分組,把不衝突的 class 誤判為衝突並 strip 掉。
+新增 `text-*`、`bg-*`、`border-*`、`ring-*` 自訂 utility,寫的**不是顏色**(字級、背景圖…)時,**必須到 `lib/utils.ts` 顯式註冊到正確的 group**(font-size / bg-image 等)。tailwind-merge 把認不得的這四種名字一律當顏色:真的是顏色就不用註冊;不是顏色又沒註冊,會跟顏色誤判為衝突並 strip 掉。
 
-**曾發生的 bug**:`text-body`(font-size)和 `text-fg-secondary`(color)被誤判同組,description 失去 font-size。
+**曾發生的 bug**:`text-body`(font-size)沒註冊、被當成顏色,和 `text-fg-secondary`(color)誤判同組,description 失去 font-size。
 
 **診斷法**:`cn()` 後某個 class 消失 → 99% 是 tailwind-merge 誤判 → 去 `lib/utils.ts` 註冊。
 **不用 inline style 繞過**(`style={{ fontSize: … }}` 會被 `check_opacity_token_usage.sh` 擋):註冊之後 class 就不會消失。

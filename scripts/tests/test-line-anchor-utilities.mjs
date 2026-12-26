@@ -13,13 +13,16 @@
  *     `bg-scroller-surface` 只有深色這樣畫、淺色是一般底色(直角的框開始捲動才不用等網頁程式);
  *     Textarea 三種底(編輯 / 唯讀 / 停用)後面接產品自己的 `bg-*` 時整個被取代,不留一層底圖蓋在產品的底色上;用 `style` 動到底、
  *     寫帶條件的 `bg-*`(`hover:bg-…`)、帶 `!` 的或 `bg-none` 時改用一般底色,底圖一張都不留。
+ * (7) 每一個字級(typography.css `@utility text-*`)跟每一個語意色(semantic.css `--color-*`)前後兩種順序都兩個都留,兩個顏色相遇只留後寫的 ——
+ *     lib/utils.ts 只登記字級、不列顏色,新增顏色不用動它;新增字級忘了登記這裡就紅。
  *
  * 對照組:
  *   (a) 沒有擴充的 tailwind-merge(套件預設)跑 (3) 的第一格必紅(兩個都留)—— 證明是登記讓它過,不是預設行為剛好對;
  *   (b) 把 base.css 的 line-bleed 改成少除 2 的式子再展開,(1) 必紅 —— 證明 (1) 真的在比式子,不是比空字串;
  *   (c) leading-none 寫在字級前面或拆成另一串,(4) 必紅;
  *   (d) leading-compact 與字級拆成前後兩串,(5) 必紅;
- *   (e) 底直接寫成 `bg-transparent bg-[image:…]` 兩個 class,(6) 必紅(底圖留著,產品的底色被蓋住);(f) `style` 換底色時仍畫底圖,(6) 必紅;(g) 有 `hover:bg-*` 仍畫底圖,(6) 必紅;(h) 淺色也畫成底圖,(6) 必紅。
+ *   (e) 底直接寫成 `bg-transparent bg-[image:…]` 兩個 class,(6) 必紅(底圖留著,產品的底色被蓋住);(f) `style` 換底色時仍畫底圖,(6) 必紅;(g) 有 `hover:bg-*` 仍畫底圖,(6) 必紅;(h) 淺色也畫成底圖,(6) 必紅;
+ *   (i) 沒有登記字級的 tailwind-merge(套件預設)跑 (7) 必紅(字級被當成顏色刪掉)。
  * 純運算(esbuild + Tailwind 編譯器),不開瀏覽器。
  *
  * @gate-contract
@@ -297,6 +300,22 @@ const keptImage = await styleOf(mutantFor(ROOT, 'components/Textarea/textarea.ts
 check('對照組 (f):style 換底色時仍畫底圖 → (6) 必紅(產品的底色被蓋住)', () => assert.notDeepEqual(keptImage, OWN_FILLS))
 const imageInLight = await scrollerFills(SEMANTIC.replace(/^(\s*--surface-scroller:\s*)var\(--surface\);/m, '$1linear-gradient(var(--surface), var(--surface));'))
 check('對照組 (h):淺色也畫成底圖 → (6) 必紅(直角的多行輸入框開始捲動又要等網頁程式)', () => assert.notDeepEqual(imageInLight, SCROLLER_FILLS))
+// (7) 字級 × 語意色:名單從樣式檔讀,不另抄一份
+const TOKENS = join(ROOT, 'packages/design-system/src/tokens')
+const sizes = [...readFileSync(join(TOKENS, 'typography/typography.css'), 'utf8').matchAll(/^@utility (text-[\w-]+)/gm)].map((m) => m[1])
+const colors = [...new Set([...readFileSync(join(TOKENS, 'color/semantic.css'), 'utf8').matchAll(/^\s+--color-([\w-]+):/gm)].map((m) => `text-${m[1]}`))]
+const sizeColorProblems = (merge) => colors.flatMap((color, i) => [
+  ...sizes.flatMap((size) => [`${size} ${color}`, `${color} ${size}`]).filter((both) => merge(both) !== both),
+  ...[`${colors[(i + 1) % colors.length]} ${color}`].filter((two) => merge(two) !== color),
+])
+check(`(7) ${sizes.length} 個字級 × ${colors.length} 個語意色:字級與顏色都留,兩個顏色留後寫的`, () => {
+  assert.ok(sizes.length >= 10 && colors.length >= 30, '樣式檔讀不到字級或語意色')
+  assert.deepEqual(sizeColorProblems(cn), [])
+})
+check('對照組 (i):沒有登記字級的 tailwind-merge → (7) 必紅,每一對字級 × 顏色都紅', () => {
+  assert.equal(sizeColorProblems(defaultTwMerge).length, sizes.length * colors.length * 2)
+})
+
 check('對照組 (e):底寫成 bg-transparent + bg-[image:…] 兩個 class → (6) 必紅(底圖留著)', () => {
   assert.deepEqual(backgroundsLeft('bg-transparent bg-[image:linear-gradient(var(--surface),var(--surface))]'), ['bg-[image:linear-gradient(var(--surface),var(--surface))]', 'bg-muted'])
 })
