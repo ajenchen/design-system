@@ -340,7 +340,7 @@
  *   F-read-tip-text    InlineEdit 用 renderRead 畫的值一直放不下:換了值、或進編輯又按 Esc 之後,提示的字 = 現在的值(不是上一個值、不是空的);
  *                      人員那一欄 = 只有名字,不夾頭像的字母(2026-12-26)
  *   F-read-keyboard    InlineEdit 的字放不下(直接給的字、renderRead 畫的都算),Tab 停到它 → 看得到全文;放得下 → 不出;用滑鼠點進去、再點外面離開 → 不出;
- *                      鍵盤進編輯再按 Esc 回來 → 看得到全文(BL-1324)
+ *                      鍵盤進編輯再按 Esc 回來 → 看得到全文;停在值裡面的頭像 → 只有它自己的名片(BL-1324)
  *   F-unfolded-menu    分頁、膠囊的「⌄」(或它打開的選單)握著焦點時變寬、「⌄」不見了 → 焦點交給那一排,不掉到 body(BL-1223)
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
  *   F-list-active      不可打字的 Select 打開 → 握著焦點的元素帶 aria-activedescendant、指到反白那一項(select-menu.spec.md「A11y 預設」Focus;修前要先按一次方向鍵)
@@ -2104,7 +2104,14 @@ const MUTANTS = [
     what: 'InlineEdit 的字放不下,鍵盤停到它時不出全文(BL-1324 修前:焦點在裡面的檢視鈕,提示只認觸發點自己的焦點)',
     file: 'components/InlineEdit/inline-edit.tsx',
     expectRed: ['F-read-keyboard'],
-    apply: (src) => replaceOnce(src, / onFocus=\{markFocusWithin\}/, ''),
+    apply: (src) => replaceOnce(src, / onFocus=\{\(event\) => \{ if \(event\.target === readButtonRef\.current\) markFocusWithin\(event\) \}\}/, ''),
+  },
+  {
+    id: 'read-keyboard-every-stop',
+    what: 'InlineEdit 的全文提示對值裡面任何一站都開(停到頭像時跟名片一起跳出來)',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['F-read-keyboard'],
+    apply: (src) => replaceOnce(src, /if \(event\.target === readButtonRef\.current\) markFocusWithin/, 'markFocusWithin'),
   },
   {
     id: 'truncation-ignores-font-load',
@@ -7772,13 +7779,18 @@ async function runChecks(page, only, claim = () => true) {
   const keyed = { fits: await focusTip('plain') }
   await readWidth('plain', null); await readWidth('icon', null)
   keyed.plain = await focusTip('plain'); keyed.icon = await focusTip('icon'); keyed.plainBack = await focusTip('plain', 'Escape'); keyed.iconBack = await focusTip('icon', 'Escape')
+  // 值裡面自己停得住的東西(頭像有名片):停到它不出全文,再一站到檢視鈕才出
+  await readWidth('person', null); await d.settle(); await page.evaluate(() => document.querySelector('[data-before="person"]').focus()); await d.press('Tab'); await d.settle()
+  keyed.avatar = await page.evaluate(() => { const box = document.querySelector('[data-read="person"]'), text = box.querySelector('.truncate'), a = document.activeElement; return { on: box.contains(a) && a.tagName !== 'BUTTON', cut: text.scrollWidth > text.clientWidth, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null } })
+  await d.press('Tab'); await d.settle()
+  keyed.person = await page.evaluate(() => ({ on: document.activeElement === document.querySelector('[data-read="person"] button'), tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }))
   await page.evaluate(() => document.activeElement?.blur())
   await page.click('[data-read="plain"] button'); await d.settle(); await page.mouse.click(VIEWPORT.width - 1, VIEWPORT.height - 1); await readTimers()
   keyed.mouse = await page.evaluate(() => ({ editing: document.querySelector('[data-read="plain"] input') !== null, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }))
   const cutKeys = ['plain', 'icon', 'plainBack', 'iconBack']
-  needs(keyed.fits.on && !keyed.fits.cut && cutKeys.every((k) => keyed[k].on && keyed[k].cut) && !keyed.mouse.editing, 'lateRead:沒停到檢視鈕、字的長短不是預期的,或點外面後還在編輯', keyed)
-  check('F-read-keyboard', 'contract', 'InlineEdit 的字放不下 → 鍵盤停到它(含按 Esc 離開編輯後)看得到全文;放得下、或用滑鼠點進點出 → 不出(修前鍵盤一律不出)',
-    !keyed.fits.tip && cutKeys.every((k) => keyed[k].tip === READ_TEXT) && !keyed.mouse.tip, keyed)
+  needs(keyed.fits.on && !keyed.fits.cut && cutKeys.every((k) => keyed[k].on && keyed[k].cut) && keyed.avatar.on && keyed.avatar.cut && keyed.person.on && !keyed.mouse.editing, 'lateRead:沒停到檢視鈕或頭像、字的長短不是預期的,或點外面後還在編輯', keyed)
+  check('F-read-keyboard', 'contract', 'InlineEdit 的字放不下 → 鍵盤停到它(含按 Esc 離開編輯後)看得到全文;放得下、停在值裡面的頭像、或用滑鼠點進點出 → 不出(修前鍵盤一律不出)',
+    !keyed.fits.tip && cutKeys.every((k) => keyed[k].tip === READ_TEXT) && !keyed.avatar.tip && keyed.person.tip === 'Alexandria Montgomery' && !keyed.mouse.tip, keyed)
 
   await scene('foldedRows')
   const rows = []

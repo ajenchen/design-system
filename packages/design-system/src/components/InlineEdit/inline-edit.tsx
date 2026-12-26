@@ -498,8 +498,9 @@ function InlineEditImpl<T = string>(
     // 純值路徑量內層值 span、委派路徑量 wrapper 子樹(見上方兩段 useTruncated 註解);
     // 恆 wrap 保 DOM 生命週期穩定(truncated-text 檔頭 always-wrap 教訓),未截斷時 open={false} 靜默。
     // 鍵盤焦點停在裡面的隱形 Pressable、不在容器身上 → markFocusWithin 讓它一樣看得到全文(同 <TruncatedText>;BL-1324)。
+    // 只認 Pressable:值裡面自己停得住的(頭像)有自己的名片,一起開會疊在一起。
     <Tooltip open={truncationTooltipActive ? undefined : false}>
-      <TooltipTrigger asChild onFocus={markFocusWithin}>
+      <TooltipTrigger asChild onFocus={(event) => { if (event.target === readButtonRef.current) markFocusWithin(event) }}>
         <div
           ref={ref}
           data-editing={false}
