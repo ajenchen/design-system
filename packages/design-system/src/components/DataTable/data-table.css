@@ -751,6 +751,10 @@
   display: none;
 }
 
+/* 填滿高度、放在直排裡:表格這一盒先縮,旁邊沒寫 shrink-0 的也不會被壓扁(data-table.tsx「填滿高度(isFillHeight)的上限」) */
+:is([data-dt-fill-height], [data-dt-paged])[data-dt-yield] {
+  flex-shrink: 9999 !important;
+}
 /* 分頁列不在時,外面那一層只包著表格(data-table.tsx composedContent):它沒有盒子,撐滿、對齊、合併外距都跟沒有這一層一樣(BL-1370)。
    產品的 class 與外層寫給子元素的規則(`space-y-*`、`[&>*]:mb-4`)在那一層上比先後,表格整份照比出來的結果;
    只有底色、框色、焦點框照表格自己的 class(看得到這幾樣的只有表格)。產品沒放進 @layer 的樣式與 style 照樣最優先。 */

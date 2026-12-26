@@ -133,26 +133,26 @@ function resolveFillHeightParent(outer: HTMLElement): HTMLElement | null {
 }
 /** 兄弟是分頁表、此刻沒有分頁列時,外面那一層沒有盒子(composedContent),佔高的是裡面的表格 */
 const flowBox = (child: Element): Element => (child.hasAttribute('data-dt-solo') ? child.firstElementChild! : child)
-function measureFillHeightSlot(outer: HTMLElement): { height: number } | null {
-  const parent = resolveFillHeightParent(outer)
-  if (!parent) return null
-  const cs = getComputedStyle(parent)
+/**
+ * 父層最多給這一盒的**裡面**多高:父層的內容盒,扣掉這一盒自己的框線(不扣的話底部被裁 2px)與同一個流向裡其他的兄弟(工具列;橫排、格線排的兄弟不在同一條線上,不扣)。
+ * 直排 flex 的父層不走這裡:由 CSS 分。
+ * 父層的高是自己長出來的(`height: auto`)又有 px 的 max-height 時,現在的高由表格決定,量它再寫回去就鎖死(列變多、視窗放大都長不回來)
+ * → 暫時把它的高設成上限、讀它真的拿到多少(外面另外壓著它就會比上限矮)、馬上放回去。只動父層,捲動盒的大小沒變,捲動位置不受影響。
+ * 認「高是自己長的」靠 `computedStyleMap`;沒有它的瀏覽器(Firefox)照量現在的高。
+ */
+function fillHeightRoom(box: HTMLElement, parent: HTMLElement, cs: CSSStyleDeclaration): number {
   const px = (v: string) => parseFloat(v) || 0
-  let height = layoutBoxHeight(parent) - px(cs.paddingTop) - px(cs.paddingBottom) - px(cs.borderTopWidth) - px(cs.borderBottomWidth)
-  const isFlex = cs.display.includes('flex')
-  const stacked = isFlex ? cs.flexDirection.startsWith('column') : !cs.display.includes('grid')
-  if (!stacked) return { height: Math.max(0, height) }
-  const rowGap = isFlex ? px(cs.rowGap) : 0
-  let siblings = 0
-  for (const child of Array.from(parent.children, flowBox)) {
-    if (child.contains(outer) || !(child instanceof HTMLElement)) continue
-    const ccs = getComputedStyle(child)
-    if (ccs.display === 'none' || ccs.display === 'contents' || ccs.position === 'absolute' || ccs.position === 'fixed') continue
-    if (isFlex && px(ccs.flexGrow) > 0) continue
-    height -= layoutBoxHeight(child) + px(ccs.marginTop) + px(ccs.marginBottom)
-    siblings++
+  const borders = (of: CSSStyleDeclaration) => px(of.borderTopWidth) + px(of.borderBottomWidth)
+  const was = parent.style.height
+  if (cs.maxHeight.endsWith('px') && parent.computedStyleMap?.().get('height')?.toString() === 'auto') parent.style.height = cs.maxHeight
+  let room = layoutBoxHeight(parent) - px(cs.paddingTop) - px(cs.paddingBottom) - borders(cs) - borders(getComputedStyle(box))
+  parent.style.height = was
+  if (!/flex|grid/.test(cs.display)) for (const child of Array.from(parent.children, flowBox)) {
+    const own = getComputedStyle(child)
+    if (child.contains(box) || /none|contents/.test(own.display) || /absolute|fixed/.test(own.position)) continue
+    room -= layoutBoxHeight(child) + px(own.marginTop) + px(own.marginBottom)
   }
-  return { height: Math.max(0, height - rowGap * siblings) }
+  return Math.max(0, room)
 }
 
 // ── 高度上限(`maxHeight`)→ 內部 CSS 上限字串 ─────────────────────────────────────
@@ -2225,7 +2225,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
 //      │   │   ├── 左面板 [data-datatable-panel="left"](一整塊 sticky left 0、z 3、不透明底)
 //      │   │   ├── 中面板 [data-datatable-panel="center"](flex 1 0 auto、寬多留直捲軸寬)
 //      │   │   ├── 右面板 [data-datatable-panel="right"](一整塊 sticky right = 直捲軸寬、z 3、不透明底)
-//      │   │   └── 右面板右緣底下的墊條 [data-dt-pinned-backing](z 2;表頭也有一條,見 PINNED_RIGHT_BACKING_PX)
+//      │   │   └── 右面板右緣底下的墊條 .dtStickyLane[aria-hidden](z 2;表頭也有一條,見 PINNED_RIGHT_BACKING_PX)
 //      │   │       每個面板裡:每列一個定位用的外層(absolute + top = AG .ag-row-position-absolute + suppressRowTransform 那條路),
 //      │   │       裡面是這一區的列元素(role="row");量高只掛在中面板那一份。釘選是「每一側一整塊黏住」,不是每列各自黏(2026-12-18 BL-673)
 //      │   └── 捲動區停點 [data-datatable-scroll-stop](Tab 停點,放在表頭與列之後 = main 的 Tab 順序)
@@ -3089,7 +3089,7 @@ function DataTableInner<TData extends RowData>(
   const [vScrollbarSpacer, setVScrollbarSpacer] = useMeasuredState<number>(0)
   const pinnedRight = vScrollbarSpacer - PINNED_RIGHT_OUTSET_PX
   const pinnedRightBacking = (
-    <div aria-hidden data-dt-pinned-backing="" className="dtStickyLane" style={{ position: 'sticky', right: pinnedRight - PINNED_RIGHT_BACKING_PX, zIndex: 2, width: 2 * PINNED_RIGHT_BACKING_PX, flex: '0 0 auto', marginLeft: -2 * PINNED_RIGHT_BACKING_PX }} />
+    <div aria-hidden className="dtStickyLane" style={{ position: 'sticky', right: pinnedRight - PINNED_RIGHT_BACKING_PX, zIndex: 2, width: 2 * PINNED_RIGHT_BACKING_PX, flex: '0 0 auto', marginLeft: -2 * PINNED_RIGHT_BACKING_PX }} />
   )
   /** 單盒結構:表頭(在捲動盒裡黏頂)的高 —— 盒高要加上它、直向代理捲軸從它下緣開始(AG `.ag-body-vertical-scroll-start-spacer`)。 */
   const [agHeaderH, setAgHeaderH] = useMeasuredState<number>(0)
@@ -3993,24 +3993,23 @@ function DataTableInner<TData extends RowData>(
 
   // ── 填滿高度(isFillHeight)的上限:外框裡面交給 CSS,外框在父層裡能拿多少由這裡量 ──
   // CSS 那一半:外框、表身外層(bodyRef)、捲動盒一層層直排、會自己縮,所以捲動盒不會超出外框 —— 任何父層、第一次排版、捲軸出現或消失都成立。
-  // 量的這一半:CSS 算不出來的只有「父層裡還有別的東西」—— 父層是一般區塊時 `100%` 不扣工具列;工具列沒寫 shrink-0 時會被表格壓扁。
-  // 量到的只寫一處:表身外層的 `max-height`(React 的 style 不寫它;不往下繼承,拖動中不會讓每一格重算樣式)。
+  // 父層是直排 flex 也交給 CSS:只要這一盒先縮(`data-dt-yield`,data-table.css;工具列沒寫 shrink-0 也不會被壓扁),不量。
+  //   父層只有 max-height 時一定要這樣或照它的上限量:它的高由表格決定,量它現在的高再寫回去就鎖死,列變多、視窗放大都長不回來。
+  //   橫排的父層不標:同一個屬性在橫排是分寬度,會改到旁邊那一欄的寬。
+  // 量的這一半:其餘的父層(fillHeightRoom)。父層是一般區塊時 `100%` 不扣工具列;橫排、格線排只有 max-height 時 `100%` 沒有東西可算。
+  // 量到的只寫一處:表身外層的 `max-height`;有分頁列時要塞進父層的是外面那一層,寫在它身上。React 的 style 都不寫這兩處;
+  //   這個屬性不往下繼承,拖動中不會讓每一格重算樣式。
   // 2026-12-26 前上限在捲動盒上、存兩份(停手才更新的 state、拖動中直接寫的):捲軸出現或消失那次重畫會把舊的寫回去,表格矮 150px(BL-1237)。
   // **Q7 mount-time growth fix(2026-05-04 v3 真因)**:不是 visibility race,是 estimateRowHeight
   // 預設 36 ≠ 真實 row height(token md=40 / sm=32 / lg=48),virtualizer initial total = 6×36 = 216,
   // 後續 measureElement 修正到 6×40 = 240,差 24px 視覺看起來像「table 慢慢長高」。fix = estimate
   // 預設 size-aware 對齊 token(見下方 estimateRowHeight default 計算)。
-  /** 上一次寫的上限;null = 載入時的版面還沒穩定過。放 ref:分頁列出現、載入結束時下面整段重來,先照舊寫上再量,不從頭等 */
-  const fillCapRef = React.useRef<number | null>(null)
   React.useLayoutEffect(() => {
     const body = bodyRef.current
-    if (!isFillHeight || !body) return
-    const write = (cap: number) => {
-      fillCapRef.current = cap
-      body.style.maxHeight = `${cap}px`
-      if (loadingBody) body.style.setProperty('--dt-fill-h', `${cap}px`) // 骨架要填滿;變數會往下繼承,只在載入中寫(這時沒有資料列)
-    }
-    if (fillCapRef.current != null) write(fillCapRef.current)
+    const table = tableRef.current
+    if (!isFillHeight || !body || !table) return
+    /** 有分頁列時外面那一層:要塞進父層的是它,上限寫在它身上,表格在它裡面由 CSS 先縮 */
+    const paged = table.parentElement?.hasAttribute('data-dt-paged') ? table.parentElement : null
     // **R4 真根因 fix(2026-05-09 v2 — codex Q3.6 root cause + Q3.9 reproduce verified)**:
     //
     // Bug:isFillHeight 時 outer 用 `style={{ maxHeight: height }}`(L1819-1824)沒 explicit height
@@ -4033,70 +4032,51 @@ function DataTableInner<TData extends RowData>(
     //   (1) **量錯父層**:先前拿 parent 的 border-box 高(`getBoundingClientRect().height`)當格子,父層的 padding / border
     //       與**同一個流向裡的兄弟**(工具列、分頁列)都被算進可用高;而 outer 自己的 CSS `maxHeight:100%` 是對父層
     //       **內容盒**算的 → JS 給 body 的上限比 outer 拿得到的格子大,多出來的部分被 outer 的 `overflow:hidden` 裁掉
-    //       (裁的正是水平捲軸與最後一列)。現在量的是 outer **真正拿到的格子**:父層內容盒 − 同流向的剛性兄弟(margin box)− gap
-    //       (`measureFillHeightSlot`);分頁列從此不必另記 ref 特別扣(它就是 composedContent 裡的一個兄弟)。
+    //       (裁的正是水平捲軸與最後一列)。現在量的是 outer **真正拿到的格子**:父層內容盒 − 同流向的兄弟(margin box)
+    //       (`fillHeightRoom`;父層是直排時由 CSS 分);分頁列從此不必另記 ref 特別扣(它就是 composedContent 裡的一個兄弟)。
     //   (2) **只觀察父層**:表頭變高(size 切換、表頭換行)、兄弟變高(工具列換行、分頁列出現)都不改父層的盒子,
     //       ResizeObserver 不會響 → body 上限停在過期值。現在表頭與每個兄弟都在觀察名單上,父層子節點增減
     //       (分頁列在資料到齊後才出現)由 MutationObserver 重綁。
     //   閘:`scripts/gates/browser/data-table-invariants.mjs` I37(父層加內距 / 表頭墊高之後,表身底 ≤ 外框底,上限恰好少掉注入量)。
-    let stableTimer: ReturnType<typeof setTimeout> | undefined
-    let lastValue: number | null = null
-    // 第一次等版面連續 100ms 沒變才寫(起因是 user 2026-05-21 回報載入時高度一階一階長(轉述);data-table.spec.md「二、高度模式」);
-    // 穩定過之後外框再變(拖面板、拉視窗),每一格在畫之前直接寫。
+    const outer = paged ?? table
+    const parentEl = resolveFillHeightParent(outer)
+    if (!parentEl) return
     const compute = () => {
       // 整張表藏著(寬 0):格子高量到 0 不是真的 0,留著藏之前的上限;再出現時觀察器會重量
-      if (!tableRef.current || tableRef.current.offsetWidth === 0) return
-      // ⭐ 量 outer 真正拿到的格子(父層內容盒 − 剛性兄弟 − gap;不受 child 反向影響),量不到父層才退回 outer 自己
-      const slot = measureFillHeightSlot(tableRef.current)
-      const slotH = slot?.height ?? layoutBoxHeight(tableRef.current)
-      // 單盒結構:表頭在捲動盒裡黏頂,盒高本身就含表頭 —— 這裡不再另扣表頭高
-      const headerEl = tableRef.current.querySelector<HTMLElement>(':scope > .dtHeaderRowGroup')
-      const headerH = headerEl ? layoutBoxHeight(headerEl) : 0
-      // 2026-09-08 填滿高度(fill-height)的外框邊框預算修正:slotH 是 outer 所在 slot 的高,而
-      // outer 帶 `border`(預設上下各 1px;`bordered={false}` 時 computed 為 0,不會多扣);header +
-      // body 住在 outer 的 content box 裡,不扣的話三個區塊比可用高度多 2px,底部被外框
-      // `overflow:hidden` 裁掉 —— 裁在水平捲軸上(實測 roadmap story 區塊 692 / 父層 690;公式自
-      // 29c5221a 2026-04-30 起就沒扣過)。**這只解釋底部 2px**,不構成 user 回報的 Windows 兩軸捲軸各溢出一半(轉述)
-      // 的完整歸因(該症狀在 Mac 模擬 Windows 幾何重現不了,待實機截圖;Codex R4 2026-09-08 同判)。
-      const outerCs = getComputedStyle(tableRef.current)
-      const borderY = (parseFloat(outerCs.borderTopWidth) || 0) + (parseFloat(outerCs.borderBottomWidth) || 0)
-      const next = Math.max(0, slotH - headerH - borderY)
-      // 只濾次像素雜訊(2026-09-08 收緊;原 `< 4px` 守衛會把 slot 縮小 1–3px 整個丟掉 → 區塊比
-      // 可用高度多 1–3px、底部被外框裁掉,跟漏扣邊框是同一種病)。settle 期的多次微變由下方
-      // 100ms stability window 合併,不需要靠丟值。閘:`data-table-scrollbar-visibility.mjs` 動態縮高案例。
-      if (lastValue != null && Math.abs(next - lastValue) < 0.5) return
-      lastValue = next
-      if (fillCapRef.current != null) return write(next)
-      clearTimeout(stableTimer)
-      stableTimer = setTimeout(write, 100, next)
+      if (table.offsetWidth === 0) return
+      const cs = getComputedStyle(parentEl) // 每次重看:父層的排法可能隨視窗寬換掉
+      const column = cs.flexDirection.startsWith('column') && cs.display.includes('flex')
+      outer.toggleAttribute('data-dt-yield', column)
+      // 直排由 CSS 分,不寫;有分頁列時上限寫在外面那一層,沒有時寫在外框裡面那一層(外框自己的 maxHeight 歸 React 與產品寫)
+      ;(paged ?? body).style.maxHeight = column ? '' : `${fillHeightRoom(outer, parentEl, cs)}px`
+      if (!loadingBody) return
+      // 載入中的骨架要填滿:先撐到比視窗高、讀這一層真的拿到多少;沒有人壓著它(讀回來一樣高)就照預設列數。變數會往下繼承,只在載入中寫(這時沒有資料列)
+      body.style.setProperty('--dt-fill-h', '200vh')
+      const got = layoutBoxHeight(body)
+      body.style.setProperty('--dt-fill-h', got < 2 * innerHeight - 1 ? `${got}px` : '')
     }
-    compute() // initial schedule(會 enter stability window 等 100ms settle)
-    // ⭐ 觀察名單 = 父層(內容盒)+ 表頭 + 父層裡的每個兄弟;**不 observe tableRef 自己**(打破 circular)。
-    // 父層子節點增減(分頁列在資料到齊後才出現、工具列後掛)→ 重綁名單再算一次。
+    compute() // 畫之前先算一次
+    // ⭐ 觀察名單 = 父層(內容盒:padding 變了就是格子變了)+ 父層裡的每個兄弟(border-box:佔掉的是含 padding / border 的整個盒子);
+    // 與表身外層(父層自己的大小沒變、只換了排法時,只有它會變大)。父層子節點增減(分頁列在資料到齊後才出現、工具列後掛)→ 重綁名單再算一次。
     // ResizeObserver 在畫之前叫(一格最多一次),直接算才跟得上這一格;不再另外排到下一格
     const obs = new ResizeObserver(compute)
-    const outer = tableRef.current
-    const parentEl = outer ? resolveFillHeightParent(outer) : null
-    // 表頭與兄弟看的是 **border-box**(它們佔掉的是含 padding / border 的整個盒子;預設的 content-box 在只改 padding 時不會響 ——
-    // I37 對照組實測:表頭墊 20px padding,content-box 觀察一聲不吭、上限停在過期值);父層看 content-box(padding 變了就是格子變了)。
     const bind = () => {
       obs.disconnect()
-      if (!outer) return
-      const headerEl = outer.firstElementChild
-      if (headerEl) obs.observe(headerEl, { box: 'border-box' })
-      if (!parentEl) return
       obs.observe(parentEl)
-      for (const child of Array.from(parentEl.children)) if (!child.contains(outer)) for (const el of [child, flowBox(child)]) obs.observe(el, { box: 'border-box' }) // 兩個都看:那張表的分頁列出現、收掉時換另一個佔高
+      obs.observe(body)
+      for (const child of parentEl.children) if (!child.contains(outer)) for (const el of [child, flowBox(child)]) obs.observe(el, { box: 'border-box' }) // 兩個都看:那張表的分頁列出現、收掉時換另一個佔高
     }
     bind()
-    const childList = parentEl ? new MutationObserver(() => { bind(); compute() }) : null
-    if (parentEl && childList) childList.observe(parentEl, { childList: true })
+    const childList = new MutationObserver(() => { bind(); compute() })
+    childList.observe(parentEl, { childList: true })
+    window.addEventListener('resize', compute) // 父層只有 max-height(vh、斷點)時,視窗變高它自己不會變大,觀察器不響
     return () => {
       obs.disconnect()
-      childList?.disconnect()
-      clearTimeout(stableTimer)
+      childList.disconnect()
+      window.removeEventListener('resize', compute)
+      if (paged) paged.style.maxHeight = ''
       // 寫的人自己收:分頁設定有無切換時,React 會把這個節點沿用成裡面那一層(捲動盒),留著就卡在不該在的地方
-      body.style.removeProperty('max-height')
+      body.style.maxHeight = ''
       body.style.removeProperty('--dt-fill-h')
     }
     // 分頁列出現 / 收掉時,外面那一層換了排法(composedContent):格子高跟著變,重綁一次
@@ -7215,6 +7195,7 @@ function DataTableInner<TData extends RowData>(
       // 2026-11-06:捲軸可見閘的 E(格子縮 1–3px 後不得裁切)原本用「捲動盒有 inline maxHeight」代認填滿高度 ——
       // 固定 px 的上限也掛在中央表身的 inline maxHeight,E 於是量到固定高度的表(契約外)。
       data-dt-fill-height={isFillHeight ? '' : undefined}
+      data-dt-yield={isFillHeight && showsPaginationBar ? '' : undefined}
       // 2026-05-12 fix(user 抓:為什麼按 shift 那麼容易會在 table 外圈出現一層藍色邊框(轉述)):
       // table outer tabIndex=0(spreadsheet keyboard nav needs)→ click 取得 focus →
       // browser default `:focus-visible` 來自 globals.css L63「outline: 2px solid var(--ring)」
@@ -7355,7 +7336,7 @@ function DataTableInner<TData extends RowData>(
       {/* body 用 `min-h-0 min-w-0`(**不**用 flex-1)。
           flex-1 會強制 body 撐滿 outer = 不 hug content。預設 `flex: 0 1 auto` + min-h-0 =
           body intrinsic = content,被 outer maxHeight 約束時可 shrink 到 outer 分配空間。
-          填滿高度時這一層也直排、上限寫在這一層,捲動盒在裡面自己縮(見上方 fillCapRef 那一段)。 */}
+          填滿高度時這一層也直排、上限寫在這一層,捲動盒在裡面自己縮(見上方「填滿高度(isFillHeight)的上限」)。 */}
       {/* 凍結邊界線畫在**列區外層**,不畫在釘選面板上(2026-09-04 第二次修正)。
           釘選面板自己是 `overflow-hidden`,而 `overflow` 的裁切邊是 **padding box** ——
           面板底部那條等同水平捲軸高的透明 border 在 padding box 之外,線無論怎麼負向延伸都畫不出來
@@ -8206,8 +8187,7 @@ function DataTableInner<TData extends RowData>(
     // 無條件 justify-end(2026-07-07 C16:原 paginationHasExtras 判斷式 = 平行重複 Pagination
     // 內部 hasExtras 拼寫,未來加 extra 必 drift)——完整形態 Pagination 自帶 w-full
     // justify-between,justify-end 對其為 no-op;純頁碼形態靠右 = 拍板 #6。
-    // isFillHeight 的 body 上限把它當 composedContent 裡的
-    // 一個剛性兄弟扣掉(`measureFillHeightSlot`,2026-09-29;原 C12 的專用 ref 已不需要)。
+    // isFillHeight 時 composedContent 那一層是直排、帶著上限,表格先縮,這一列照自己的高(2026-12-26;原 C12 的專用 ref 已不需要)。
     // 邊緣標記 control-row(2026-11-29 BL-081;2026-12-03 BL-082):分頁列是這張表自己的控件列 —— 放在會給上下內距的容器最後時,
     // 容器底 = tight(與上方工具列對稱;user 定甲,data-table.spec.md「分頁列(bar)規則」),不論後面接不接 footer(layoutSpace.css)。
     <div ref={bindBar} className="flex justify-end" data-layout-region="control-row">
@@ -8237,7 +8217,7 @@ function DataTableInner<TData extends RowData>(
   //(class 與算出來的底色都有人往上讀,拿來推「表格底下是什麼底色」:data-table.css `--dt-underlay`、lib/use-table-underlay.ts)
   const composedContent = paginationEnabled ? (
     <div {...(paginationBar
-      ? { className: cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full') }
+      ? { 'data-dt-paged': isFillHeight ? '' : undefined, className: cn('flex flex-col gap-[var(--layout-space-tight)]', isFillHeight && 'h-full min-h-0', fillsFieldControl && 'w-full') }
       : { 'data-dt-solo': '', className: cn('relative isolate flex-col rounded-md min-w-0 min-h-0', bordered === false ? 'overflow-hidden' : 'border', fillsFieldControl && 'w-full', className), style: { background: 'none', ...Object.fromEntries(Object.entries(style ?? {}).filter(([name]) => name.startsWith('--'))) } })}>
       {tableContent}
       {paginationBar}

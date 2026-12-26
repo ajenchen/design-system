@@ -275,7 +275,7 @@ try {
 // 對照組:EDGE_BACKED 的倍率只拿掉面板底下的墊條就會漏;其餘倍率要再把面板的 `right` 改回整數
 const EDGE_SCALES = [0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5], EDGE_BACKED = [0.67, 0.8, 0.9, 1.1], EDGE_SEARCH = 140, EDGE_WIDTHS = 8, EDGE_STORY = 'design-system-components-datatable-展示--row-actions'
 const EDGE_PAINT = ':is([data-datatable-panel="center"],[data-datatable-header-panel="center"]) :is([role="cell"],[role="gridcell"],[role="columnheader"]){background:rgb(255,0,255) !important;color:rgb(255,0,255) !important}'
-const EDGE_CONTROL = (scale) => `[data-dt-pinned-backing]{display:none !important}${EDGE_BACKED.includes(scale) ? '' : ':is([data-datatable-panel="right"],[data-datatable-header-panel="right"]){right:var(--table-vscroll-w,0px) !important}'}`
+const EDGE_CONTROL = (scale) => `.dtStickyLane[aria-hidden]{display:none !important}${EDGE_BACKED.includes(scale) ? '' : ':is([data-datatable-panel="right"],[data-datatable-header-panel="right"]){right:var(--table-vscroll-w,0px) !important}'}`
 async function pinnedEdge(base, notFound, scale) {
   const scaled = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, '--window-size=1200,900'] })
   try {
