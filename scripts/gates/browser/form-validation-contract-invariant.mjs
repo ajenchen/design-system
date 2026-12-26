@@ -975,7 +975,8 @@ const MUTANTS = [
     expectRed: ['T-dialog'],
     // 錨在「表單」那一則的函式裡(同下方 Sheet「建立新專案」的寫法):overlay 33fedbce 在同檔加了「邀請成員」(InviteMemberDialog),
     // 也是打開時 reset(),只認 `if (next) form.reset()` 會命中 2 次、突變建置直接失敗
-    apply: (src) => replaceOnce(src, /(function CreateProjectDialogForm\(\) \{[\s\S]*?)if \(next\) form\.reset\(\)/, '$1if (false) form.reset()'),
+    // 只拿掉 reset()、條件留著:後面接著「改過還沒存就先問」的 else(BL-975),條件改成 false 會連打開都走進那一支,浮層開不了
+    apply: (src) => replaceOnce(src, /(function CreateProjectDialogForm\(\) \{[\s\S]*?)if \(next\) form\.reset\(\)/, '$1if (next) void 0'),
   },
   {
     id: 'toast-sheet-edit-removed',
@@ -989,7 +990,7 @@ const MUTANTS = [
     what: 'Sheet「建立新專案」打開時不 reset()',
     file: 'components/Sheet/sheet.stories.tsx',
     expectRed: ['T-sheet'],
-    apply: (src) => replaceOnce(src, /(function CreateProjectSheet\(\) \{[\s\S]*?)if \(next\) form\.reset\(\)/, '$1if (false) form.reset()'),
+    apply: (src) => replaceOnce(src, /(function CreateProjectSheet\(\) \{[\s\S]*?)if \(next\) form\.reset\(\)/, '$1if (next) void 0'),
   },
 ]
 
