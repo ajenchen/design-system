@@ -14,6 +14,7 @@ import {
   type HorizontalOverflowLabels,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { formatCount } from '@/design-system/lib/format-count'
+import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 
 /**
  * Tabs 分頁列尾端的兩件工具:尾端插槽(`TabsList endContent`)與 ⌄(`overflow="menu"`)的面板。
@@ -86,17 +87,10 @@ export function useRowOverflowing(row: HTMLElement | null): boolean {
     if (!row) return
     const update = () => setOverflowing(row.scrollWidth > row.clientWidth + 1)
     update()
-    const ro = new ResizeObserver(update)
-    ro.observe(row)
-    // 分頁變寬(字型載入、改字)不改變這一列自己的大小 → 一併看 tablist
+    // 內容變寬或變窄不改變這一列自己的大小 → 一併看列裡的每一塊(分頁列、尾端插槽)與每個分頁
     const list = row.querySelector('[data-slot="tabs-list"]')
-    if (list) ro.observe(list)
-    const mo = new MutationObserver(update)
-    mo.observe(row, { childList: true, subtree: true, characterData: true })
-    return () => {
-      ro.disconnect()
-      mo.disconnect()
-    }
+    const stops = [row, ...(list ? [list] : [])].map((el) => watchChildSizes(el, update))
+    return () => stops.forEach((stop) => stop())
   }, [row])
   return overflowing
 }

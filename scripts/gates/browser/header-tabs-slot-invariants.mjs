@@ -912,7 +912,8 @@ if (!SELFTEST) {
 //   W1-連續 / W1-選中底線(scope = 該格)灰線延伸到插槽底下、右端達外框
 // 對照組(--selftest):E1 插槽外框左內距歸 0 → W4-距離 紅;E2 插槽排到 ⌄ 後面(order)→ W4-順序 紅;E3 拿掉灰線 → W1-連續 紅;
 //   G menu 捲動區退回修前 → W4-距離 紅(同一組也讓 W2-溢出 menu 那一則紅);
-//   E4 頁面在 React 之前把 scrollWidth 換成 clientWidth(DS 量到的「放不下」恆假;幾何照常)→ W4-溢出回報 紅。
+//   E4 頁面在 React 之前把 scrollWidth 換成 clientWidth(DS 量到的「放不下」恆假;幾何照常)→ W4-溢出回報 紅;
+//   E5 觀察者收不到插槽(BL-1333 修前)→ W4-溢出回報「插槽變寬到放不下」紅。
 const GEOMETRY_STORY_ID = 'design-system-components-tabs-展示--trailing-slot-geometry'
 const GEOMETRY_CASES = [
   { id: 'menu-fit', overflowing: false, hasMenu: false, hasEnd: true },
@@ -1057,6 +1058,31 @@ async function runEndSlotRound(tag = '', beforeSettle = null) {
   }
 }
 
+/** W4-溢出回報(跟著變):none 模式的尾端插槽只有自己變寬、又變窄(列與分頁列的尺寸都沒變,例:字型晚到)→ 放不下要跟著改判(BL-1333)。
+ *  對照組 SLOT_DEAF(`--selftest`):觀察者收不到插槽的變化(= 修前)→ 判定停在「放得下」,變寬那一條必須紅(變回來那一條本來就對)。 */
+const SLOT_DEAF = 'tabs-end-slot-deaf'
+async function measureEndSlotFollow(tag = '') {
+  const L = `Tabs×尾端插槽 none-fit-md${tag}`
+  if (!await loadStory(GEOMETRY_STORY_ID, `${L} 跟著變`, { query: tag && `&${SLOT_DEAF}` })) return
+  const steps = await page.evaluate(async () => {
+    const settle = () => new Promise((done) => { let n = 0; const tick = () => (++n > 10 ? done() : requestAnimationFrame(tick)); tick() })
+    const sec = document.querySelector('[data-geometry-case="none-fit-md"]')
+    const button = sec?.querySelector('[data-tabs-end] button')
+    if (!button) return null
+    const row = button.closest('[data-tabs-end]').parentElement, list = row.querySelector('[data-slot="tabs-list"]')
+    const sizes = () => [row, list].map((el) => { const r = el.getBoundingClientRect(); return `${r.width}×${r.height}` }).join('/')
+    const before = sizes(), out = []
+    for (const [what, width] of [['插槽變寬到放不下', `${row.clientWidth}px`], ['插槽變回來', '']]) {
+      button.style.minWidth = width
+      await settle()
+      out.push({ what, same: sizes() === before, fits: button.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1, reported: button.getAttribute('data-reported-overflowing') })
+    }
+    return out
+  })
+  if (!steps || !steps.every((m) => m.same) || steps[0].fits || !steps[1].fits) { instrumentFailures.push(`✗ ${L} | 跟著變的量測前提(只有插槽變、先放不下再放得下):${JSON.stringify(steps)}`); return }
+  for (const m of steps) record('W4-溢出回報', `${L} ${m.what} → overflowing 跟著變`, m.reported === String(!m.fits), `reported=${m.reported} 幾何=${!m.fits}`)
+}
+
 /** W4 對照組:每一組指定哪一條必須變紅 */
 const W4_CONTROLS = [
   { tag: '〔對照 E1:插槽外框左內距歸 0〕', css: '[data-tabs-end]{padding-left:0!important}', expectRed: 'W4-距離' },
@@ -1070,6 +1096,7 @@ let w4Numbers = null
 
 if (!SELFTEST) {
   w4Numbers = await runEndSlotRound()
+  await measureEndSlotFollow()
 } else {
   for (const control of W4_CONTROLS) {
     const before = failures.length
@@ -1094,6 +1121,15 @@ if (!SELFTEST) {
   // DS 不再掛遮罩、不畫 ⌄,前提(幾何的放不下 = 設計)照樣成立;會紅的是 W4-溢出回報
   const reds = failures.slice(before).filter((f) => f.startsWith('✗ W4-溢出回報 |') && f.includes(tagE4))
   if (reds.length === 0) w4ControlMisses.push(`W4-溢出回報 | ${tagE4}`)
+  await page.addInitScript((flag) => {
+    if (!location.search.includes(flag)) return
+    const size = ResizeObserver.prototype.observe
+    ResizeObserver.prototype.observe = function (el, options) { if (!el.matches('[data-tabs-end]')) size.call(this, el, options) }
+  }, SLOT_DEAF)
+  const tagDeaf = '〔對照 E5:觀察者收不到插槽〕'
+  await measureEndSlotFollow(tagDeaf)
+  const follow = (list) => list.filter((x) => x.includes(tagDeaf) && x.includes('跟著變')).length
+  if (follow(failures) !== 1 || follow(passes) !== 1) w4ControlMisses.push(`W4-溢出回報 跟著變 | ${tagDeaf}(紅 ${follow(failures)}、綠 ${follow(passes)},應各 1)`)
 }
 
 // ── H:頁首控制項的中線 = 頁首中線、字與圖示的墨水中線不隨位置變(2026-12-17,BL-634)──────────────────────────────

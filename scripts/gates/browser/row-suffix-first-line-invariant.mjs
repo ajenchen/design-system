@@ -1602,6 +1602,45 @@ const Z_JUDGE_TABLE = [
   ['名字的盒蓋到行尾(放大後壓字)', { slotLeft: 560, slotRight: 600, slotMid: 20, labelRight: 580, rowRight: 608, firstMid: 20 }, false],
   ['行尾掉到名字第二行(放大後名字換行、行尾沒跟第一行)', { slotLeft: 560, slotRight: 600, slotMid: 30, labelRight: 540, rowRight: 608, firstMid: 20 }, false],
 ]
+/**
+ * 列尾高度跟著變段(BL-1333):列尾最高的那一樣過 24px 之後只因內距、或包在沒有盒子的那一層裡變高變矮 → 列尾要跟著換對齊(ROW_END_BLOCK_WHEN_DESCRIBED)。
+ * 量法:取一顆列尾,把它裡面的東西換成一塊 20px 的(直接放 / 外面包一層 display: contents),再改高度,看外框的類名有沒有跟著換。
+ * 對照組 (tf):觀察者只看內容寬、收不到列尾外框與包裝裡面的(= 修前)→ 兩步「變高」都必須紅、其餘照綠。
+ */
+const TALL_FOLLOW = { story: 'design-system-patterns-item-anatomy--row-end-positions', deaf: 'row-end-deaf', className: ' [[data-item-desc=scanning]~&]:h-' }
+async function runTallFollow(page, sv, query = '') {
+  const rows = [], instrument = []
+  try {
+    await openStory(page, `${sv.origin}/iframe.html?id=${encodeURIComponent(TALL_FOLLOW.story)}&viewMode=story${query}`, { settleFrames: 10, notFound: sv.notFound, waitFor: '[data-item-slot="row-end"]' })
+  } catch (error) {
+    if (!(error instanceof StoryRenderInstrumentError)) throw error
+    return { rows, instrument: [`${TALL_FOLLOW.story}:${error.message}`] }
+  }
+  const steps = await page.evaluate(async (token) => {
+    const settle = () => new Promise((done) => { let n = 0; const tick = () => (++n > 10 ? done() : requestAnimationFrame(tick)); tick() })
+    const end = document.querySelector('[data-item-slot="row-end"]')
+    const out = []
+    const step = async (what, act, want) => { act(); await settle(); out.push({ what, want, height: block.offsetHeight, tall: end.className.includes(token) }) }
+    let block = document.createElement('span')
+    const wrap = document.createElement('span')
+    block.style.cssText = 'display:block;width:20px;height:20px;box-sizing:content-box'
+    wrap.style.display = 'contents'
+    await step('換成 20 高的', () => end.replaceChildren(block), false)
+    await step('只有內距變:20 → 28', () => { block.style.paddingTop = '8px' }, true)
+    await step('內距拿掉:28 → 20', () => { block.style.paddingTop = '' }, false)
+    // 換一塊新的:同一塊搬進包裝裡,先前掛在它身上的監看還跟著
+    await step('外面包一層沒有盒子的,仍是 20', () => { block = block.cloneNode(); wrap.append(block); end.replaceChildren(wrap) }, false)
+    await step('包裝裡的變高:20 → 28', () => { block.style.height = '28px' }, true)
+    await step('包裝裡的變矮:28 → 20', () => { block.style.height = '20px' }, false)
+    return out
+  }, TALL_FOLLOW.className)
+  for (const m of steps) {
+    if ((m.height > 24) !== m.want) instrument.push(`列尾高度跟著變「${m.what}」:高 ${m.height},不是要量的情況`)
+    rows.push({ label: m.what, up: m.want, ok: m.tall === m.want, why: `高 ${m.height},列尾${m.tall ? '照兩行字中間' : '照第一行'}` })
+  }
+  return { rows, instrument }
+}
+
 async function runZoom(page, sv, sabotage) {
   const rows = []
   const instrument = []
@@ -1715,6 +1754,7 @@ const rBase = await runReading(page, sv, null)
 const fontRuns = await runFont(page, sv, SELFTEST)
 const fBase = fontRuns.get(null)
 const zBase = await runZoom(page, sv, null)
+const tBase = await runTallFollow(page, sv)
 if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ vertical: base.rows, horizontal: hBase.rows, prefix: pBase.rows, slots: sBase.rows, reading: rBase.rows, lineEndFont: fBase.rows, zoom200: zBase.rows }, null, 1))
 if (SELFTEST) {
   for (const [name, p, expectOk] of H_JUDGE_TABLE) {
@@ -1744,6 +1784,7 @@ if (!SELFTEST) {
   for (const r of rBase.rows) console.log(`${r.ok ? '✓' : '✗'} [讀屏] ${r.label}:${r.why}`)
   for (const r of fBase.rows) console.log(`${r.ok ? '✓' : '✗'} [行尾字級] ${r.label}:${r.why}`)
   for (const r of zBase.rows) console.log(`${r.ok ? '✓' : '✗'} [200%] ${r.label}:${r.why}`)
+  for (const r of tBase.rows) console.log(`${r.ok ? '✓' : '✗'} [列尾跟著變] ${r.label}:${r.why}`)
 }
 const bad = base.rows.filter((r) => !r.ok)
 if (bad.length) problems.push(`${bad.length} 處圖示中線沒有對齊第一行文字:\n    ${bad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
@@ -1753,14 +1794,16 @@ const pBad = pBase.rows.filter((r) => !r.ok)
 if (pBad.length) problems.push(`${pBad.length} 處列首頭像沒有照 24px 閾值對齊(> 24px + 說明 → 文字塊中心;其餘 → 第一行):\n    ${pBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 const sBad = sBase.rows.filter((r) => !r.ok)
 if (sBad.length) problems.push(`${sBad.length} 處沒有照「列後面的東西:三個位置」(名字後面 / 行尾對自己那一行,列尾跟前綴同一條線,大前綴 + 說明的列行尾和列尾不同時出現):\n    ${sBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
+const tBad = tBase.rows.filter((r) => !r.ok)
+if (tBad.length) problems.push(`${tBad.length} 處列尾變高變矮之後沒有跟著換對齊(BL-1333):\n    ${tBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 const zBad = zBase.rows.filter((r) => !r.ok)
 if (zBad.length) problems.push(`${zBad.length} 處放大 200% 時第一行行尾溢出、壓到名字或不對第一行中線(BL-754「驗 200% 放大」;WCAG 1.4.4):\n    ${zBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 const fBad = fBase.rows.filter((r) => !r.ok)
 if (fBad.length) problems.push(`${fBad.length} 處第一行行尾的字級 / 顏色沒有照 row-suffix.spec.md「怎麼寫」行尾的純文字那一條(字級同這一列的說明、自帶字級照它自己、純文字弱化色):\n    ${fBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
 const rBad = rBase.rows.filter((r) => !r.ok)
 if (rBad.length) problems.push(`${rBad.length} 處選項的讀屏順序與畫面不符、或位置盒裡有停得下的東西(row-suffix.spec.md「怎麼寫」讀屏念選項的順序):\n    ${rBad.map((r) => `${r.label}:${r.why}`).join('\n    ')}`)
-if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length || rBase.instrument.length || fBase.instrument.length || zBase.instrument.length) {
-  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument, ...rBase.instrument, ...fBase.instrument, ...zBase.instrument].join('\n  ')}`)
+if (base.instrument.length || hBase.instrument.length || pBase.instrument.length || sBase.instrument.length || rBase.instrument.length || fBase.instrument.length || zBase.instrument.length || tBase.instrument.length) {
+  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(沒量到 ≠ 沒有錯):\n  ${[...base.instrument, ...hBase.instrument, ...pBase.instrument, ...sBase.instrument, ...rBase.instrument, ...fBase.instrument, ...zBase.instrument, ...tBase.instrument].join('\n  ')}`)
   if (problems.length) console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
   await finish(1)
 }
@@ -1770,6 +1813,16 @@ if (SELFTEST) {
     console.log(`\n✗ 列上圖示對齊第一行文字:\n  ${problems.join('\n  ')}`)
     await finish(1)
   }
+  await page.addInitScript((flag) => {
+    if (!location.search.includes(flag)) return
+    const size = ResizeObserver.prototype.observe
+    ResizeObserver.prototype.observe = function (el) { if (!el.matches('[data-item-slot="row-end"]') && getComputedStyle(el.parentElement ?? el).display !== 'contents') size.call(this, el) }
+  }, TALL_FOLLOW.deaf)
+  const tRun = await runTallFollow(page, sv, `&${TALL_FOLLOW.deaf}`)
+  if (tRun.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組 tf):\n  ${tRun.instrument.join('\n  ')}`); await finish(1) }
+  const tOff = tRun.rows.filter((r) => r.ok === r.up)
+  if (tRun.rows.length === tBase.rows.length && tOff.length === 0) console.log(`✓ 對照組 (tf)「觀察者只看內容寬、收不到包裝裡面的(BL-1333 修前)」→ 變高的 ${tRun.rows.filter((r) => r.up).length} 步全紅、其餘照綠`)
+  else problems.push(`對照組 (tf) 沒有剛好讓變高的每一步紅 —— 量具無效;不符的:${tOff.map((r) => `${r.label}(${r.why})`).join(' / ')}`)
   for (const [name, sabotage, isRed, explain] of PAGE_SABOTAGE) {
     const run = await runPages(page, sv, sabotage)
     if (run.instrument.length) { console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}(對照組「${name}」):\n  ${run.instrument.join('\n  ')}`); await finish(1) }
