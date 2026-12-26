@@ -19,6 +19,7 @@ import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useReso
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { keepFieldFocusOnPointerPress } from '@/design-system/lib/pointer-press'
@@ -638,11 +639,13 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     // 2026-05-21 D3 audit:Controlled / Uncontrolled dual-mode via 既有 SSOT hook(M17 對齊,取代自刻 isControlled pattern)。
     // Phase B codex 抓:之前 Custom clear 走 `onChange?.('')` 沒 setInternalValue → uncontrolled clear 失效。useControllable 統一 setter 修。
     // onChange forward coerce null → ''(consumer 簽名 `(value: string) => void`,null 是 internal empty signal)。
-    const [value, setValue] = useControllable<string | null>({
+    const [value, setValue, putBack] = useControllable<string | null>({
       value: valueProp,
       defaultValue: defaultValue ?? null,
       onChange: onChange ? (next) => onChange(next ?? '') : undefined,
     })
+    const formInputRef = React.useRef<HTMLInputElement>(null)
+    useFormReset(formInputRef, valueProp !== undefined ? null : () => { putBack(defaultValue ?? null) }, resolvedMode)
     const isTextDisplay = display === 'plain'
 
     const [open, setOpen] = React.useState(defaultOpen)
@@ -791,6 +794,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     // name → hidden input kept in sync(headlessui.com/react/listbox#using-with-html-forms)。
     const hiddenInputEl = (
       <input
+        ref={formInputRef}
         type="text"
         name={name}
         form={form}

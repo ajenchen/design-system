@@ -13,6 +13,9 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 
 /**
@@ -121,8 +124,9 @@ const SegmentedControl = React.forwardRef<
 
     // 2026-07-04:恆 controlled mirror(見下方 onValueChange 註解)— uncontrolled consumer 的
     // defaultValue 收進 internal state,Radix 永遠拿 controlled value → deselect 空值可攔。
-    const [internalValue, setInternalValue] = React.useState(defaultValue ?? '')  // '' = controlled 無選取(恆 controlled 從 mount 起,避免 un→controlled 切換)
-    const resolvedValue = value !== undefined ? value : internalValue
+    // '' = controlled 無選取(恆 controlled 從 mount 起,避免 un→controlled 切換),不通知使用端
+    const [resolvedValue, setResolvedValue, putBack] = useControllable<string>({ value, defaultValue: defaultValue ?? '', onChange: (v) => { if (v) onValueChange?.(v) } })
+    const innerRef = React.useRef<HTMLDivElement | null>(null)
 
     // Memoize provider value(2026-04-22 D3 perf audit):避免每次父 render 重建 4-field object
     // 讓 children SegmentedControlItem 不必要 re-render
@@ -138,6 +142,8 @@ const SegmentedControl = React.forwardRef<
 
     // 純顯示 / 唯讀的欄位裡只顯示選中的文字(segmented-control.spec.md「狀態」)
     const mode = useResolvedFieldMode({ mode: undefined, disabled })
+    useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue ?? '') }, mode)
+    const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
     if (mode === 'view' || mode === 'readonly') {
       // 直接寫的選項從 children 就讀得到字;包在產品自己的元件裡的由選項自己交上來(SelectedItemText)
       const own = flattenChildren(children).find((child): child is React.ReactElement<SegmentedControlItemProps> =>
@@ -152,7 +158,7 @@ const SegmentedControl = React.forwardRef<
     return (
       <SegmentedControlContext.Provider value={ctxValue}>
         <ToggleGroupPrimitive.Root
-          ref={ref}
+          ref={setRef}
           type="single"
           value={resolvedValue}
           onValueChange={(v) => {
@@ -160,10 +166,9 @@ const SegmentedControl = React.forwardRef<
             // SegmentedControl 是 radio 語意，不允許空值——忽略 deselect。
             // 2026-07-04 修:原 uncontrolled(只傳 defaultValue)時 Radix 內部 state 直通,
             // 點已選中項照樣 deselect 成空值(spec:236「恆有一值」失守)→ wrapper 恆 controlled
-            // (internalValue mirror),空字串一律不進 state 也不呼叫 consumer callback。
+            // (值由這一層記),空字串一律不進 state 也不呼叫 consumer callback。
             if (!v) return
-            if (value === undefined) setInternalValue(v)
-            onValueChange?.(v)
+            setResolvedValue(v)
           }}
           disabled={resolvedDisabled}
           data-toolbar-radios={toolbarRole === 'toolbar' ? '' : toolbarRole ?? undefined}

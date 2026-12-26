@@ -47,7 +47,7 @@ Rating 是**離散 1–5 分評分元件**——使用者對商品、服務、�
 | Prop | 型別 | 預設 | 說明 |
 |------|------|------|------|
 | `value` | `number` | — | 當前評分（controlled，0 ~ `max`）。可以點的評分遇到小數會四捨五入到整顆顯示；唯讀照原值顯示一位小數（見「邊界案例」） |
-| `defaultValue` | `number` | `0` | uncontrolled 預設值 |
+| `defaultValue` | `number` | `0` | uncontrolled 預設值;表單 `reset()` 後回到它 |
 | `onChange` | `(value: number) => void` | — | 評分改變 callback（滑鼠點星或在縫裡確認預覽都給整數；鍵盤從目前值 ±1） |
 | `max` | `number` | `5` | 滿分星數（上限見「禁止事項」） |
 | `size` | `'sm' \| 'md' \| 'lg'` | `'md'` | 尺寸，星高與字級見「Size」。沒寫就跟 Field、表格 surface size、所在區域給的那一檔（區域清單 → `../../patterns/overlay-surface/overlay-chrome-sizing.spec.md`「沒寫 size 時由區域給」），都沒有才用 md；解析序同 Input 類，住 `../Field/field-controls.spec.md`「Field context cascade」表 size 列。Switch / Checkbox 自帶 fallback 'md'、不接 surface size，Rating 不是那樣 |

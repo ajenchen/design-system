@@ -5,6 +5,9 @@ import { useFieldContext, useResolvedFieldSize, useResolvedFieldDisabled, useRes
 import { fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { formatCount } from '@/design-system/lib/format-count'
 
@@ -122,11 +125,12 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     // Rating 在表格格子裡要跟表格(rating.spec.md「Size」:使用時機 = 跟所在容器)。閘 scripts/tools/rating-field-size-invariant.mjs(meta test scripts/tests/tools/test-rating-field-size-invariant.mjs)。
     // size="xs" 2026-09-27 退役,型別不收;執行期轉 sm 的相容映射 2026-11-15 拿掉(0.x 相容政策,props-naming.md「相容政策」)。
     const size = useResolvedFieldSize<RatingSize>(sizeProp)
-    const [internalValue, setInternalValue] = React.useState(defaultValue)
+    const [currentValue, setValue, putBack] = useControllable<number>({ value, defaultValue, onChange })
+    const innerRef = React.useRef<HTMLDivElement | null>(null)
+    useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue) }, readOnly)
+    const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
     const [hoverValue, setHoverValue] = React.useState<number | null>(null)
     const valueTextId = React.useId()
-    const isControlled = value !== undefined
-    const currentValue = isControlled ? value : internalValue
     // 可以點的評分只有整顆:外部給小數時四捨五入成整顆,畫面、鍵盤起點、讀屏念的值三者同一個數
     // (否則 4.7 按 ← 會變 3.7、讀屏念 3.7 卻畫 4 顆)
     const wholeValue = Math.max(0, Math.min(max, Math.round(currentValue)))
@@ -146,7 +150,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
       const shown = Math.max(0, Math.min(max, currentValue))
       return (
         <div
-          ref={ref}
+          ref={setRef}
           role="img"
           data-size={size}
           // Field 內:名稱 = 欄位標籤 + 數值(role=img 的子內容讀屏不念,只指標籤會只聽到「滿意度」聽不到分數);
@@ -173,11 +177,6 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
           </span>
         </div>
       )
-    }
-
-    const setValue = (v: number) => {
-      if (!isControlled) setInternalValue(v)
-      onChange?.(v)
     }
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -214,7 +213,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
 
     return (
       <div
-        ref={ref}
+        ref={setRef}
         role={isInteractive ? 'slider' : 'img'}
         data-size={size}
         // 星列的標記與星高(rating.spec.md「Size」放進一段文字的行框裡那一段,BL-609):星列沒有字、比一行字高時(md / lg 星 24)

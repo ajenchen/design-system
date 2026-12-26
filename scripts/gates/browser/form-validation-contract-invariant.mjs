@@ -117,7 +117,7 @@
  *   T-panel-focus(任務類型設定的並排面板,掛上真的樣式):關掉面板(沒改過按 ×;改過按 × →「不儲存並關閉」)→ 焦點回這一列列尾的筆;刪掉這一列 → 焦點到
  *     下一列的筆。DataTable 在表頭另畫一份隱形的列尾按鈕量寬,同一顆筆有兩份;找到看不見的那一份就搬不動,焦點掉到對話框或頁面上。
  *   T-early(BL-1247):頁面一掛上就發通知、寫在 <Toaster> 前面 → 畫面有、朗讀區也補念(toast.spec.md「A11y 預設」);
- *   F-reset-*(BL-1248):只給預設值的欄位(RESET_KINDS),改過 / 切過檢視 / 換過預設值之後表單重設 → 回到現在的預設值;重設被取消就不動;
+ *   F-reset-*(BL-1248、BL-1250):只給預設值的九種欄位(RESET_KINDS),改過 / 切過檢視 / 換過預設值之後表單重設 → 回到現在的預設值;重設被取消就不動;
  *   T-format(BL-976;分享名單的邀請欄,`<form>` 裡放 `type="email"`):打錯 Email 按「邀請」→ 字在欄位下方、焦點回那一欄、沒有 Toast,
  *     瀏覽器自己的驗證沒有插手;一改錯誤就消失;改對按 Enter 寄出 → 跳 Toast、清空,離開空白的欄位不報錯(邀人不是必填)。
  *     瀏覽器的提示畫在頁面外、量不到;它插手時先對那一欄發 invalid 事件、submit 就不發了 → 數這個事件。
@@ -281,7 +281,7 @@ function rhfFloorEnv(src) {
 }
 
 /** 只給預設值就能用的表單欄位(F-reset-*);改這裡要同步改 harness 的 RESET_KINDS */
-const RESET_KINDS = ['Input', 'Textarea', 'Checkbox', 'Switch', 'RadioGroup', 'Slider']
+const RESET_KINDS = ['Input', 'Textarea', 'Checkbox', 'Switch', 'RadioGroup', 'Slider', 'Select', 'Rating', 'SegmentedControl']
 const RADIX_RESET_KINDS = ['Checkbox', 'Switch', 'RadioGroup', 'Slider']
 const RESET_FILE = 'hooks/use-form-reset.ts'
 
@@ -995,6 +995,7 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { Slider } from '@/design-system/components/Slider/slider'
+import { Rating } from '@/design-system/components/Rating/rating'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
@@ -1336,6 +1337,9 @@ const RESET_KINDS = {
   Switch: (mode, next) => <Switch aria-label="通知" mode={mode} defaultChecked={next} onCheckedChange={told} />,
   RadioGroup: (mode, next) => <RadioGroup aria-label="方案" mode={mode} defaultValue={next ? 'b' : 'a'} onValueChange={told}><RadioGroupItem value="a" /><RadioGroupItem value="b" /><RadioGroupItem value="c" /></RadioGroup>,
   Slider: (mode, next) => <Field mode={mode}><Slider aria-label="音量" name="volume" defaultValue={[next ? 60 : 20]} onValueChange={told} /></Field>,
+  Select: (mode, next) => <Select aria-label="單位" name="unit" mode={mode} defaultValue={next ? 'b' : 'a'} onChange={told} options={[{ value: 'a', label: '甲' }, { value: 'b', label: '乙' }, { value: 'c', label: '丙' }]} />,
+  Rating: (mode, next) => <Field mode={mode}><Rating aria-label="評分" defaultValue={next ? 4 : 1} onChange={told} /></Field>,
+  SegmentedControl: (mode, next) => <Field mode={mode}><SegmentedControl type="single" aria-label="檢視" defaultValue={next ? 'b' : 'a'} onValueChange={told}><SegmentedControlItem value="a">日</SegmentedControlItem><SegmentedControlItem value="b">週</SegmentedControlItem><SegmentedControlItem value="c">月</SegmentedControlItem></SegmentedControl></Field>,
 }
 function ResetForm({ kind }) {
   const ref = React.useRef(null)
@@ -1599,7 +1603,7 @@ async function dragThenTab(page, selector, how, dragendReachesWindow) {
 }
 
 /** 跑完整張判定表,回傳 [{ id, kind, title, pass, detail }] */
-// ═══ 只給預設值的欄位,表單重設就回到現在的預設值(BL-1248)═══
+// ═══ 只給預設值的欄位,表單重設就回到現在的預設值(BL-1248、BL-1250)═══
 // 只在基準與它自己的突變(resetOnly)跑:其他突變動不到 use-form-reset.ts,跑了只是把每一片拖長;它自己的突變也只跑這一段
 async function runResetChecks(page, check) {
   const FORM = 'form[data-reset-kind]'
@@ -1613,12 +1617,13 @@ async function runResetChecks(page, check) {
   /** 改成跟兩種預設都不同的值;勾選框只有兩種值 → 換一邊 */
   const editReset = async (kind, n) => {
     if (kind === 'Input' || kind === 'Textarea') { await click(page, `${FORM} input, ${FORM} textarea`); await clearFocused(page); await type(page, `改過的字${n}`) }
-    else if (kind === 'Slider') { await page.focus(`${FORM} [role="slider"]`); await press(page, n === 1 ? 'End' : 'Home') }
-    else if (kind === 'RadioGroup') await click(page, `${FORM} [role="radio"] >> nth=2`)
+    else if (kind === 'Slider' || kind === 'Rating') { await page.focus(`${FORM} [role="slider"]`); await press(page, n === 1 ? 'End' : 'Home') }
+    else if (kind === 'Select') { await click(page, `${FORM} [role="combobox"]`); await click(page, '[role="option"]:has-text("丙")') }
+    else if (kind === 'RadioGroup' || kind === 'SegmentedControl') await click(page, `${FORM} [role="radio"] >> nth=2`)
     else await click(page, `${FORM} [role="checkbox"], ${FORM} [role="switch"]`)
   }
   const put = async (patch, reset = false) => { await page.evaluate(([p, r]) => window.__resetForm(p, r), [patch, reset]); await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)) })) }
-  const FIRST = { Input: ['預設', '新預設'], Textarea: ['預設', '新預設'], Checkbox: ['false', 'true'], Switch: ['false', 'true'], Slider: ['20', '60'] }
+  const FIRST = { Input: ['預設', '新預設'], Textarea: ['預設', '新預設'], Checkbox: ['false', 'true'], Switch: ['false', 'true'], Slider: ['20', '60'], Rating: ['1', '4'] }
   for (const kind of RESET_KINDS) {
     const [first, second] = FIRST[kind] ?? ['a', 'b']
     const wrong = []
