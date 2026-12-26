@@ -35,7 +35,7 @@ import { flushSync } from 'react-dom'
 import { isUnfolded } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
 import { canShare, capWrapped, dropShare, inFlow, rowsAround, setFillFloor, takeShare, under, watchBeside, watchTyped } from '@/design-system/lib/hug-room'
-import { keepTyping, layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
+import { FIT_EPSILON_PX, keepTyping, layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /**
  * Pure deterministic visible-count formula for avatar stack with overlap + overflow chip.
@@ -79,7 +79,7 @@ export function getAvatarStackVisibleCount({
   // = delta 1 avatar(同 slots 個圓,只 swap 最後一個 avatar 變 chip)。對齊 user 直覺。
   const step = avatarPx - overlapPx
   if (step <= 0) return Math.min(total, 1)
-  const slots = 1 + Math.floor((availablePx - avatarPx) / step)
+  const slots = 1 + Math.floor((availablePx - avatarPx + FIT_EPSILON_PX) / step)
   if (slots <= 0) return 0
   if (total <= slots) return total  // 全 fit:每 slot 一個 avatar
   return Math.max(0, slots - 1)  // 超過 slots:slots-1 個 avatar + 1 個 chip(last slot)

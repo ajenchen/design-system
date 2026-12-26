@@ -17,6 +17,13 @@
 
 const px = (v: string): number => parseFloat(v) || 0
 
+/**
+ * 「放不放得下」比寬度時的容差(px)。版面的寬是 1/64px 的倍數,同一段內容「照內容算」與「寫死」各自取整會差一格,幾個加起來差幾格;
+ * 讀出來又只到小數三位,加上去再減掉也回不到原來的數(106 變成 105.99999)。剛好放得下的不能因此被收起來;0.1px 看不出來。
+ * 字寬是小數的機器(Mac)才踩得到,CI 的 Linux 字寬多半是整數。全 DS 一份,不要各寫各的。
+ */
+export const FIT_EPSILON_PX = 0.1
+
 /** 元素的版面外框寬與高(border-box,CSS px、含小數),不受祖先 transform 影響 */
 export function layoutBorderBox(el: Element): { width: number; height: number } {
   const cs = getComputedStyle(el)

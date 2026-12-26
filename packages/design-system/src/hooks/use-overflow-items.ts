@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
-import { layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
+import { FIT_EPSILON_PX, layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { inStep, ownSizes, sharedSizes, type Run } from '@/design-system/lib/in-step'
@@ -355,11 +355,8 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
 // 收合的決定 —— useOverflowCollapse 與 OverflowTagList 共用的唯一一份
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * @internal 寬度比較的容差(px):量測值是 1/64px 的倍數,這個容差只吃浮點誤差,不吃任何真的版面差。
- * `useOverflowCollapse` 與 `components/OverflowIndicator/overflow-tag-list.tsx`(`useOverflowCount`)共用。
- */
-export const FIT_EPSILON_PX = 0.01
+/** @internal 容差住 `lib/layout-box.ts`(量寬的那一支);這裡轉出口,原本從這裡拿的不變 */
+export { FIT_EPSILON_PX }
 
 /**
  * @internal 收起幾個:依收起順序,前 k 個收進觸發鈕(2026-11-27 H31 由 OverflowTagList 的決定抽出,M17 —— 全 DS 一份)。

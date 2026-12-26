@@ -12,7 +12,7 @@
  */
 
 import { onFontsLoaded } from '@/design-system/lib/font-load'
-import { keepTyping, layoutBorderBox, layoutContentInlineSize, layoutInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
+import { FIT_EPSILON_PX, keepTyping, layoutBorderBox, layoutContentInlineSize, layoutInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 // 標題沒寫下限時留多寬:action-bar.spec.md「搜尋框 / 標題」
 const TITLE_FLOOR_PX = 160
@@ -126,11 +126,11 @@ export function splitHugRoom(left: number, most: number, wants: HugWant[], besid
   const lend = (k: number) => (wants[k].even || widths[k] > wants[k].px[0] ? 0 : wants[k].spare)
   /** 下一步給誰:[比大小用的寬, 第幾個欄位, 還差多少]。都是標籤時,一個都還沒露的先給:每一欄至少看得到一個 */
   const nextStep = () => wants.flatMap(({ px }, i) => px.map((width) => [(!even && px[2] && widths[i] === px[0] ? 0 : 1e4) + width - (even ? px[0] : widths[i]), i, width - widths[i]]))
-    .filter(([, i, cost]) => cost > 0 && cost <= wants.reduce((sum, _, k) => sum + (k === i ? 0 : lend(k)), rest)).sort((a, b) => a[0] - b[0])[0]
+    .filter(([, i, cost]) => cost > FIT_EPSILON_PX && cost <= wants.reduce((sum, _, k) => sum + (k === i ? 0 : lend(k)), rest + FIT_EPSILON_PX)).sort((a, b) => a[0] - b[0])[0]
   // 一定停得下來:每一圈把一個欄位加寬到它 `px` 裡更大的一個數、從不改窄,圈數不超過所有 `px` 加起來的個數
   for (let step; (step = nextStep()); ) give(step[1], step[2])
   // 都放不下一步了:補回少留的空隙(借過的照借的扣),再剩的給字還截短著的那一個
-  const next = Math.max(0, wants.findIndex(({ px }, i) => !px[2] && widths[i] < px[1]))
+  const next = Math.max(0, wants.findIndex(({ px }, i) => !px[2] && widths[i] < px[1] - FIT_EPSILON_PX))
   wants.forEach(({ spare }, i) => give(i, Math.max(-lend(i), Math.min(rest, spare))))
   give(next, rest)
   return widths
@@ -214,7 +214,7 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
   }
   const used = shares.reduce((sum, share) => sum + share, 0)
   // 分出去的比「標題留住下限」剩的還多 = 標題讓過下限:沒用到的寬,裡外每一排的標題平均留
-  const titleFloor = used > left + 0.05 ? (most - used) / all.length : undefined, got = (el: HTMLElement) => shares[fields.indexOf(el)]
+  const titleFloor = used > left + FIT_EPSILON_PX ? (most - used) / all.length : undefined, got = (el: HTMLElement) => shares[fields.indexOf(el)]
   /** 一排還剩多寬:不比外面那一排剩的多 */
   const freePx = (row: HTMLElement): number => Math.min(row === top ? Infinity : freePx(row.parentElement!), maxPx(row) - needPx(row, titleFloor, got))
   const caps = rows.map((row) => freePx(row) + needPx(row, titleFloor, got))

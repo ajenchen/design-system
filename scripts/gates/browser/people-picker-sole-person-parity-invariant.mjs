@@ -1716,6 +1716,28 @@ const fixedBesideRow = { id: 'fixed-beside', group: 'fill', show: 'late-inside',
   return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => `${c.at}:${c.got},應該是 ${c.want}`).join(';')}` : `${seen.length} 格都相同`]
 } }
 
+/** CI 的 Linux 字寬多半是整數,Mac 是小數:剛好放得下時差 1/64px 或加減的誤差,就無故少一顆頭像、標籤收成「+N」。用 `geometricPrecision` 讓字寬變小數來量 */
+const fractionRow = { id: 'fraction-widths', group: 'typing', show: 'late-inside', what: '字寬是小數時(Mac),旁邊空著一大片:多人欄位打每一個字頭像都在;標籤欄位放在依內容寬的一排裡,一個都不收', run: async ({ page }) => {
+  const settle = () => page.evaluate(async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) })
+  const bad = [], wide = new Set()
+  await page.evaluate(() => { document.documentElement.style.textRendering = 'geometricPrecision'; window.__inline({ people: 5, width: 1100 }) }); await settle()
+  await page.locator('[data-case="inline"] input').first().focus()
+  for (const ch of 'The quick brown fox: Alice') {
+    await page.keyboard.insertText(ch); await settle()
+    const look = await page.evaluate(() => { const field = document.querySelector('[data-case="inline"] [data-field-mode]'); return { text: field.querySelector('input').value, typed: field.querySelector('[data-inline-search-mirror]').getBoundingClientRect().width, faces: [...field.querySelectorAll('[data-avatar-size]')].filter((el) => el.getBoundingClientRect().width > 1).length } })
+    wide.add(look.typed % 1)
+    if (look.faces !== 5) bad.push(`打「${look.text}」只剩 ${look.faces} 顆頭像`)
+  }
+  await page.keyboard.press('Escape')
+  const picks = [0, 1, 2, 3, 5, 6, 7].flatMap((a, i, all) => all.slice(i + 1).map((b) => [a, b, 4])).concat([[0, 1, 2], [1, 3, 5, 6], [2, 6, 7]])
+  await page.evaluate((picks) => window.__mix(picks.flatMap((v) => ['edit', 'readonly'].map((mode) => ({ mode, width: 'max-content', f: [['tags', v], ['button']] }))), true), picks); await settle()
+  const folded = await page.evaluate(() => [...document.querySelectorAll('[data-case="mix"] [data-overflow-indicator]')].filter((el) => !el.closest('[data-overflow-measure]') && el.getBoundingClientRect().width > 0).length)
+  if (folded) bad.push(`${picks.length * 2} 個標籤欄位有 ${folded} 個收成「+N」`)
+  await page.evaluate(() => { document.documentElement.style.textRendering = ''; window.__show('late-inside') }); await settle()
+  if (wide.size < 5) throw new InstrumentError('fraction-widths:字寬不是小數,這台量不到')
+  return [!bad.length, bad.slice(0, 4).join(';') || `26 個字、${picks.length * 2} 個標籤欄位都對`]
+} }
+
 const SOURCE_ROWS = [
   manyRow,
   fixedBesideRow,
@@ -1725,6 +1747,7 @@ const SOURCE_ROWS = [
   shadowRow,
   arriveRow,
   typingRow,
+  fractionRow,
   typingQuietRow,
   dragQuietRow,
   typingRoomRow,
@@ -1998,6 +2021,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\(rowsAround\(wrapper\)\[0\] \?\? container\)/, 'rowsAround(wrapper)[0]') },
   { id: 'drag-leaves-measured-width', group: 'typing', what: '修前:標籤欄位在通知裡量完,沒有當場排完版', file: TAG_LIST, red: ['drag-quiet'],
     apply: (s) => replaceOnce(s, /    rows\[0\]\[1\]\.getBoundingClientRect\(\).*\n/, '') },
+  { id: 'fraction-faces', group: 'typing', what: '算放得下幾顆頭像時沒有容差(修前)', file: OVERFLOW, red: ['fraction-widths'],
+    apply: (s) => replaceOnce(s, /availablePx - avatarPx \+ FIT_EPSILON_PX/, 'availablePx - avatarPx') },
+  { id: 'fraction-tags', group: 'typing', what: '容差比瀏覽器的一格(1/64px)還小(修前 0.01)', file: LAYOUT_BOX, red: ['fraction-widths'],
+    apply: (s) => replaceOnce(s, /FIT_EPSILON_PX = 0\.1/, 'FIT_EPSILON_PX = 0.01') },
   { id: 'typing-scroll-lost', group: 'typing', what: '重算寬度時不還原打字中的輸入框捲到哪裡(修前)', file: LAYOUT_BOX, red: ['typing-keeps-caret'],
     apply: (s) => replaceOnce(s, /  if \(at\) typing!\.scrollLeft = .*\n/, '') },
   { id: 'typing-lost-in-row', group: 'typing', what: '包著欄位的那一排重算時沒包 keepTyping', file: ROW_FLOOR, red: ['typing-keeps-caret'],
