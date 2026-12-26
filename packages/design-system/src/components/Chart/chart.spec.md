@@ -141,6 +141,7 @@ const config = {
   - 系列名取 `white` / `black`,圖表裡又有帶 `data-theme` 的子元素
 
   語意色與 `bg-*` / `text-*` class 不受影響。保留慣例、只警告不報錯是【AI 推導 2026-11-15】,user 沒有回覆這一題。
+- **字型檔比圖表晚到**:字型檔比圖表晚到時,座標字照新的字寬重排——x 軸擠不下的少顯示幾個,`width="auto"` 的 y 軸跟著變寬;固定寬的 y 軸不變寬,進場動畫不從頭來
 - **單一資料點 / 大資料量**:由 Recharts engine 處理,本 wrapper 無額外行為;大資料量的取樣 / 聚合屬 consumer 職責。**RTL 不支援**，全域 owner 見 `packages/design-system/README.md#compatibility-matrix`。
 
 ---

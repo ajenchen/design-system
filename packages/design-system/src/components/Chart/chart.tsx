@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
+import { onFontsLoaded } from '@/design-system/lib/font-load'
 
 /**
  * Chart — shadcn-style wrapper over Recharts + 本 DS token(來源:https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L366-L373)
@@ -80,12 +81,64 @@ function usePieOutOfTabOrder(ref: React.RefObject<HTMLDivElement | null>) {
   }, [ref])
 }
 
+/**
+ * 字型檔比圖表晚到時,座標字重量、軸重排。
+ * 為什麼要擠快取:Recharts 把量過的字寬存在整頁共用的快取,鍵裡沒有「字型載完」;清快取的函式在 `DOMUtils.js` 裡,套件入口沒匯出。兩步都只用公開的東西:
+ *   ① 用它的 `Text` 量滿 2000 筆用不到的字(1999 個字 + 它自己會量的空白),把舊的全部擠掉。剛好填滿、每次換方向,
+ *      同一頁的第二張圖與之後每次載完就都命中、只補量被擠掉的那幾筆;多一個或同方向會每次從頭量 2000 次;
+ *   ② 給圖表的高差 0.01px、下兩格還原,座標軸才會重讀(它只在尺寸、資料變時重畫;進場動畫照走,不從頭來)。
+ * 依賴 recharts 3.11.3:`es6/util/DOMUtils.js:9`「cacheSize: 2000,」。它改掉這個數(或快取的寫法)時 `test:pagination-invariants` 的 P12 會紅;
+ * 套件入口哪天匯出 `clearStringCache`,① 就換成呼叫它。
+ * 試過、不行(2026-12-26 實測):鍵裡的字距換寫法 —— `0px` 讀回來一樣是 `normal`,真的改成 0.001px,座標軸也只在掛上時讀一次
+ * (`es6/cartesian/CartesianAxis.js:455-470`);再換 key 整張重掛才有效,但長條會從 0 重長一次、開著的提示被關掉。
+ */
+const TEXT_CACHE_SIZE = 2000
+const REMEASURE_NUDGE = 0.01
+// 整頁一份,跟那個快取一樣:字型載完幾次、快取清到第幾次。載完當下沒有圖表在畫面上,之後才掛的那張也要先清
+let fontLoads = 0
+let cleared = 0
+let watching = false
+
+function useRemeasureOnFontsLoaded() {
+  const sizeRef = React.useRef({ width: 0, height: 0 })
+  // 0 = 平常;其餘 = 正在為第幾次載完重量
+  const [round, setRound] = React.useState(() => (cleared === fontLoads ? 0 : fontLoads))
+  React.useEffect(() => {
+    if (!watching) {
+      watching = true
+      onFontsLoaded(() => { fontLoads += 1 })
+    }
+    return onFontsLoaded(() => setRound(fontLoads))
+  }, [])
+  React.useEffect(() => {
+    if (!round) return
+    cleared = round
+    // 圖表的尺寸進它自己的 store、下一格才通知座標軸,所以隔兩格再還原
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => setRound(0)) })
+    return () => cancelAnimationFrame(frame)
+  }, [round])
+  const { width, height } = sizeRef.current
+  return {
+    onResize: (w: number, h: number) => { sizeRef.current = { width: w, height: h } },
+    aspect: round && height > 1 ? width / (height - REMEASURE_NUDGE) : undefined,
+    clearTextCache: round ? (
+      // 字級寫 1:快取鍵含字級,才不會跟圖表自己的「0」「12」撞在一起、留住舊的
+      <svg key={round} className="hidden" aria-hidden>
+        <RechartsPrimitive.Text width={Number.MAX_SAFE_INTEGER} style={{ fontSize: 1 }}>
+          {Array.from({ length: TEXT_CACHE_SIZE - 1 }, (_, i) => (round % 2 ? i : TEXT_CACHE_SIZE - 2 - i)).join(' ')}
+        </RechartsPrimitive.Text>
+      </svg>
+    ) : null,
+  }
+}
+
 const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
   ({ id, className, children, config, ...props }, ref) => {
     const uniqueId = React.useId()
     const innerRef = React.useRef<HTMLDivElement | null>(null)
     const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
     usePieOutOfTabOrder(innerRef)
+    const { clearTextCache, ...remeasure } = useRemeasureOnFontsLoaded()
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
     const ctxValue = React.useMemo(() => ({ config }), [config])
@@ -131,7 +184,8 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
           {...props}
         >
           <ChartStyle id={chartId} config={config} />
-          <RechartsPrimitive.ResponsiveContainer>
+          {clearTextCache}
+          <RechartsPrimitive.ResponsiveContainer {...remeasure}>
             {children}
           </RechartsPrimitive.ResponsiveContainer>
         </div>
