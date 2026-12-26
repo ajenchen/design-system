@@ -1568,8 +1568,8 @@
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行、BL-1357 面板蓋在上面時焦點在輸入盒",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【BL-1226】FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style 0,只有 class 變。(二)【BL-1357】看過前後兩張圖。一載入 AI 面板就是浮層、底下壓著對話框時,焦點由掉到頁面本身,改成在面板的輸入盒,輸入盒的框變藍(改前焦點先進被蓋住的對話框,一格後對話框被停用就掉了;agent-panel.spec.md「開啟時焦點進面板」)。實量:位置 0、像素 892,只有輸入盒那一圈框"
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
@@ -1578,8 +1578,8 @@
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行、BL-1357 面板蓋在上面時焦點在輸入盒",
+      "reason": "【同一則疊了兩件改動,閘規定併成一筆】(一)【BL-1226】FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style 0,只有 class 變。(二)【BL-1357】看過前後兩張圖。一載入 AI 面板就是浮層、底下壓著對話框時,焦點由掉到頁面本身,改成在面板的輸入盒,輸入盒的框變藍(改前焦點先進被蓋住的對話框,一格後對話框被停用就掉了;agent-panel.spec.md「開啟時焦點進面板」)。實量:位置 0、像素 892,只有輸入盒那一圈框"
     },
     {
       "key": "stories|design-system-components-datatable-展示--focus-cell",
