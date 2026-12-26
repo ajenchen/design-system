@@ -58,6 +58,9 @@ export default defineConfig({
       formats: ['es'],
       fileName: 'index',
     },
+    // 語法基準 ES2020。Vite 預設還會照 Chrome 87 / Safari 14 把 `?.` 拆成 `x == null ? void 0 : …`,每個元件都多一截;
+    // 樣式用的 Tailwind v4 最低就是 Chrome 111 / Safari 16.4 / Firefox 128(https://tailwindcss.com/docs/compatibility),拆了也沒有瀏覽器用得到(BL-1319)。
+    target: 'es2020',
     sourcemap: true,
     minify: false, // 保留可讀 source,便於 consumer debug
     rollupOptions: {
