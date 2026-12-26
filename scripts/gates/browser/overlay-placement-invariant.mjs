@@ -30,7 +30,8 @@
  *            S-scrolled-stays-narrow = 左右都放不下、改開在上下側 → 捲動位置不變;
  *            S-smooth-continues = 同一個情境,平滑捲到一半視窗變矮 → 照樣捲到底(BL-1361:正在捲就先不重判);
  *            S-inner-cap-changes = 裡面自己有上限的清單捲過之後放寬上限 → 下方放不下,改開到上方;收回去 → 回到下方(停下來有補判,用的是現在的高);
- *            S-endless-scroll = 清單一直捲不停(程式每格捲)時放寬上限 → 照樣改開到上方(最多等 1 秒,不會永遠不判)。
+ *            S-endless-scroll = 清單一直捲不停(程式每格捲)時放寬上限 → 照樣改開到上方(最多等 1 秒,不會永遠不判);
+ *            S-reopen-after-scroll = 剛捲完就關掉、馬上在別處打開 → 第一格就擺對(不等上一份的捲動停下)。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
  *         T  Tooltip 觸發點轉接收斂(2026-12-13 BL-481 第二輪規格核對必修 1、2):tooltip.tsx 的觸發點把 Radix 給的 props 轉接到自己畫的那一層,
  *            轉接必須收斂 —— 同一組 props 不得一直觸發重繪(否則 React「Maximum update depth exceeded」、整棵樹卸掉、觸發點消失)。
@@ -185,6 +186,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, / < 1000\)/, ' < 1e9)'),
   },
   {
+    id: 'reopen-waits-for-old-scroll',
+    what: '重新打開時沒有清掉上一份的捲動時間 —— 剛捲完就在別處打開,先擺錯 0.1 秒',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['S-reopen-after-scroll'],
+    apply: (src) => replaceOnce(src, /\n\s*wait\.current\.scrolledAt = 0 .*/, ''),
+  },
+  {
     id: 'height-remembered',
     what: '量過一次就一直用那個高 —— 內容變了還是舊的',
     file: 'lib/overlay-placement.ts',
@@ -223,7 +231,7 @@ const MUTANTS = [
     id: 'popover-no-placement',
     what: 'PopoverContent 不經共用擺放(左右都放不下只翻對側、欄位類選單不判 align)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['V-popover', 'P-popover', ...F_END_IDS, 'S-inner-cap-changes', 'S-endless-scroll'],
+    expectRed: ['V-popover', 'P-popover', ...F_END_IDS, 'S-inner-cap-changes', 'S-endless-scroll', 'S-reopen-after-scroll'],
     apply: (src) => replaceOnce(src, /enabled: !coverAnchor, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,/, 'enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,'),
   },
   {
@@ -561,8 +569,8 @@ function Scene() {
     </Popover>
   )
   if (s.kind === 'scrolled') return (
-    <Popover open>
-      <PopoverTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: s.left, top: 200, width: 40, height: 32 }}>開</button></PopoverTrigger>
+    <Popover open={!s.closed}>
+      <PopoverTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: s.left, top: s.top ?? 200, width: 40, height: 32 }}>開</button></PopoverTrigger>
       <PopoverContent side="right" width={300} data-probe="content" onOpenAutoFocus={(e) => e.preventDefault()}>
         {s.cap ? <div data-list="" style={{ maxHeight: s.cap, overflowY: 'auto' }}>{rows(60)}</div> : <PopoverBody>{rows(60)}</PopoverBody>}
       </PopoverContent>
@@ -1395,6 +1403,28 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     const steps = await page.evaluate(() => new Promise((res) => { const from = window.__steps; requestAnimationFrame(() => requestAnimationFrame(() => res([from, window.__steps]))) }))
     if (steps[1] <= steps[0]) throw new InstrumentError(`S-endless-scroll:清單沒有一直在捲(${steps})—— 情境沒造出來`)
     check('S-endless-scroll', 'contract', '左右都放不下的浮層,清單一直捲不停的時候放寬上限 → 照樣改開到上方', judged, { judged, steps })
+
+    // 剛捲完就關掉,在比較上面的地方打開(下方空間較大):重新掛上的那一份,第一格就要開在下方。頁面的時鐘定在捲動那一刻 = 永遠在 100ms 內,不看機器快慢
+    await scene({ kind: 'scrolled', left: 180 }, { width: SMALL.width, height: 420 })
+    await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+    await settle('[data-probe="content"]')
+    const reopened = await page.evaluate(async (x) => {
+      const frame = () => new Promise(requestAnimationFrame), content = () => document.querySelector('[data-probe="content"]')
+      const old = content()
+      old.querySelector('[data-slot="surface-body"]').scrollTop = 90
+      const clock = Date.now, at = clock(), was = old.getAttribute('data-side-fallback')
+      Date.now = () => at
+      try {
+        await frame(); await frame()
+        window.__scene({ ...x, closed: true })
+        while (content()) await frame()
+        window.__scene({ ...x, top: 100 })
+        while (!content()) await frame()
+        return { fresh: content() !== old, was, side: content().getAttribute('data-side-fallback') }
+      } finally { Date.now = clock }
+    }, { kind: 'scrolled', left: 180 })
+    if (!reopened.fresh) throw new InstrumentError('S-reopen-after-scroll:打開的還是同一份 —— 情境沒造出來')
+    check('S-reopen-after-scroll', 'contract', '左右都放不下的浮層,剛捲完就關掉、馬上在別處打開 → 第一格就開在那裡放得下的那一側', reopened.was === 'top' && reopened.side === 'bottom', reopened)
   }
   return checks
 }

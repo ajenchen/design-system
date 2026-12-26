@@ -157,6 +157,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options): { 
     release.current = null
     nodeRef.current = node
     if (!node || !latest.current.active) return
+    wait.current.scrolledAt = 0 // 剛捲完就關掉、又在別處打開:新的一份從頭判,不等上一份的捲動停下
     const stop = watchPopper(node, evaluate)
     const onScroll = () => { wait.current.scrolledAt = Date.now() }
     node.addEventListener("scroll", onScroll, true)
