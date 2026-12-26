@@ -80,8 +80,8 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
-import { ChartContainer } from '@/design-system/components/Chart/chart'
-import { Bar, BarChart, LabelList, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, ReferenceLine, Tooltip, XAxis } from 'recharts'
+import { ChartContainer, ChartLabelList } from '@/design-system/components/Chart/chart'
+import { Bar, BarChart, Cell, Funnel, FunnelChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 
 const w = window as any
 w.__log = []
@@ -133,6 +133,25 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-own-height': () => <>{BOX_LAYOUTS.flatMap((layout) => [inRatio(1, layout, { className: 'h-[200px]' }, layout + 'h'), inRatio(1, layout, { style: { height: 200 } }, layout + 's'), inRatio(1, layout, { className: 'max-h-[200px]' }, layout + 'm')])}</>,
   'chart-axis-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', { fill: 'rgb(200, 0, 0)' }], ['產品用 style 給色', 'light', { style: { fill: 'rgb(200, 0, 0)' } }], ['產品給軸 stroke', 'light', undefined, 'rgb(200, 0, 0)']].map(([cell, theme, tick, stroke]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" tick={tick} stroke={stroke} /><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer></div>)}<div data-cell="半徑刻度"><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div><div data-cell="產品用 style 給半徑刻度色"><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarRadiusAxis tick={{ style: { fill: 'rgb(200, 0, 0)' } }} /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div></div>,
   'chart-label-text': () => <div style={{ width: 400 }}>{[['淺色', 'light'], ['深色', 'dark'], ['產品自己給色', 'light', 'rgb(200, 0, 0)']].map(([cell, theme, fill]: any) => <div key={cell} data-cell={cell} data-theme={theme}><span data-want className="text-fg-secondary">字</span><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><XAxis dataKey="month" label={{ value: '月份', position: 'insideBottom', ...(fill && { fill }) }} /><ReferenceLine y={1} label={{ value: '目標', ...(fill && { fill }) }} /><Bar dataKey="amount" isAnimationActive={false}><LabelList dataKey="amount" fill="rgb(1, 2, 3)" /></Bar></BarChart></ChartContainer><ChartContainer config={{ amount: { label: '金額' } }}><RadarChart data={SALES}><PolarAngleAxis dataKey="month" tick={fill && { fill }} /><Radar dataKey="amount" isAnimationActive={false} /></RadarChart></ChartContainer></div>)}</div>,
+  'chart-data-label': () => {
+    const five = [1, 2, 3, 4, 5].map((n) => ({ name: String(n), value: 40 + n * 8, fill: 'var(--chart-' + n + ')' }))
+    const box = (cell: string, on: string, chart: any) => <div data-cell={cell} data-on={on}><span data-fg className="text-foreground">字</span><span data-light className="text-on-emphasis">字</span><span data-dark className="text-on-emphasis-dark">字</span><ChartContainer config={{ a: { color: 'var(--chart-1)' }, b: { color: 'var(--chart-4)' } }}>{chart}</ChartContainer></div>
+    const bars = (label: any, more: any = {}) => <BarChart data={five} {...more}>{more.layout && <XAxis type="number" hide />}{more.layout && <YAxis type="category" dataKey="name" />}<Bar dataKey="value" isAnimationActive={false}>{five.map((d) => <Cell key={d.name} fill={d.fill} />)}{label}</Bar></BarChart>
+    const pie = (label: any) => <PieChart><Pie data={five} dataKey="value" outerRadius={60} isAnimationActive={false}>{label}</Pie></PieChart>
+    return <div style={{ width: 360 }}>{['light', 'dark'].map((theme) => <div key={theme} data-theme={theme}>
+      {box('長條裡', 'shape', bars(<ChartLabelList />))}
+      {box('長條上方', 'beside', bars(<ChartLabelList position="top" />))}
+      {box('橫條裡', 'shape', bars(<ChartLabelList position="insideRight" />, { layout: 'vertical' }))}
+      {box('堆疊,系列色', 'series', <BarChart data={five.map(({ name, value }) => ({ name, value }))}><Bar dataKey="value" stackId="s" fill="var(--color-a)" isAnimationActive={false}><ChartLabelList dataKey="name" /></Bar><Bar dataKey="value" stackId="s" fill="var(--color-b)" isAnimationActive={false}><ChartLabelList dataKey="name" /></Bar></BarChart>)}
+      {box('輻射長條', 'shape', <RadialBarChart data={five} innerRadius={20} outerRadius={90}><RadialBar dataKey="value" isAnimationActive={false}><ChartLabelList position="insideStart" /></RadialBar></RadialBarChart>)}
+      {box('漏斗', 'shape', <FunnelChart><Funnel data={five} dataKey="value" isAnimationActive={false}><ChartLabelList /></Funnel></FunnelChart>)}
+      {box('圓餅裡', 'shape', pie(<ChartLabelList />))}
+      {box('圓餅外', 'beside', pie(<ChartLabelList position="outside" />))}
+      {box('折線', 'beside', <LineChart data={five}><Line dataKey="value" stroke="var(--color-a)" isAnimationActive={false}><ChartLabelList /></Line></LineChart>)}
+      {box('自己給 fill', 'own', bars(<ChartLabelList fill="rgb(200, 0, 0)" />))}
+      {box('自己給 style', 'own', bars(<ChartLabelList style={{ fill: 'rgb(200, 0, 0)' }} />))}
+    </div>)}</div>
+  },
   'chart-alone': () => <div style={{ width: 400 }}><div data-cell="單獨放">{chart()}</div><AspectRatio ratio={1}><div data-cell="隔一層">{chart()}</div></AspectRatio></div>,
   // 裡面那張只放空的 svg:recharts 的圖表放在另一張裡面時一律用外層的寬高(ResponsiveContainer 的設計),放真的圖表量不到自己的比例
   'chart-nested': () => <div style={{ width: 400 }}><AspectRatio ratio={1}><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /><Tooltip active defaultIndex={0} content={() => <div data-cell="提示裡的圖表" style={{ width: 160 }}><ChartContainer config={{ amount: { label: '金額' } }}><svg width="10" height="10" /></ChartContainer></div>} /></BarChart></ChartContainer></AspectRatio></div>,
@@ -441,6 +460,18 @@ const MEDIA_ROWS = [
     }))
     const bad = cells.filter((c) => c.titles.length !== 2 || c.angles.length === 0 || [...c.titles, ...c.angles].some((v) => v !== c.want))
     return [cells.length === 3 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」標題與參考線 ${c.titles.join('、') || '找不到'},外圈 ${c.angles.join('、') || '找不到'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
+  } },
+  { id: 'chart-data-label', group: 'chart-data-label', show: 'chart-data-label', what: '資料標籤:站在色塊上 → 白字、黃色用深字;在旁邊 → 主要文字色;產品自己給色就照產品的', run: async ({ page }) => {
+    const cells = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => {
+      const color = (mark) => getComputedStyle(cell.querySelector(mark)).color
+      const [fg, light, dark] = [color('[data-fg]'), color('[data-light]'), color('[data-dark]')]
+      const white5 = [light, light, light, dark, light]
+      const want = { shape: white5, beside: Array(5).fill(fg), own: Array(5).fill('rgb(200, 0, 0)'), series: [...Array(5).fill(light), ...Array(5).fill(dark)] }[cell.dataset.on]
+      const got = [...cell.querySelectorAll('.recharts-label-list text')].map((t) => getComputedStyle(t.querySelector('tspan') ?? t).fill)
+      return { cell: `${cell.closest('[data-theme]').dataset.theme} ${cell.dataset.cell}`, want: want.join(), got: got.join() }
+    }))
+    const bad = cells.filter((c) => c.got !== c.want)
+    return [cells.length === 22 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got || '找不到字'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
   } },
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
   { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'blank', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
@@ -891,8 +922,12 @@ const MEDIA_MUTANTS = [
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_.recharts-cartesian-axis-tick-value:not([fill^=rgb])>tspan]:fill-fg-secondary') },
   { id: 'chart-axis-over-product', group: 'chart-axis', what: '連產品自己給的顏色也蓋掉', file: CHART, red: ['chart-axis-text', 'chart-label-text'],
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_tspan]:fill-fg-secondary') },
-  { id: 'chart-label-package-grey', group: 'chart-axis', what: '軸標題、參考線、雷達外圈的字留著套件自己的灰(BL-1341 修前)', file: CHART, red: ['chart-label-text'],
+  { id: 'chart-label-package-grey', group: 'chart-axis', what: '軸標題、參考線、雷達外圈的字留著套件自己的灰(修前)', file: CHART, red: ['chart-label-text'],
     apply: (src) => src.replaceAll(/(?<=['\s])chart-recharts(?=['\s])/g, 'chart-recharts [&_.recharts-label>tspan]:!fill-[#808080] [&_.recharts-polar-angle-axis-tick-value>tspan]:!fill-[#808080]') },
+  { id: 'chart-data-label-one-color', group: 'chart-data-label', what: '資料標籤不分在不在色塊上,一律主要文字色', file: CHART, red: ['chart-data-label'],
+    apply: (s) => replaceOnce(s, /label\.fill === ON_SHAPE \? /, 'false ? ') },
+  { id: 'chart-data-label-yellow-white', group: 'chart-data-label', what: '黃色長條上也用白字', file: CHART, red: ['chart-data-label'],
+    apply: (s) => replaceOnce(s, /4: 'yellow'/, "4: 'blue'") },
   { id: 'viewer-steals-combos', group: 'viewer', what: 'FileViewer 不看修飾鍵', file: VIEWER, red: ['viewer-combo'],
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
   { id: 'viewer-forgets-manual', group: 'viewer', what: '只有滾輪 / 捏合 / 雙擊算手動縮放', file: IMAGE, red: ['viewer-key-zoom-info', 'viewer-fast-zoom-info', 'viewer-zero-resize'],

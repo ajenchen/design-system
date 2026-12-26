@@ -1,7 +1,7 @@
 import * as React from 'react'
 import * as RechartsPrimitive from 'recharts'
 import { cn } from '@/lib/utils'
-import { CATEGORICAL_HUES } from '@/design-system/tokens/categorical-color'
+import { CATEGORICAL_HUES, CAT_SOLID_TOKENS, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
@@ -23,6 +23,7 @@ import { onFontsLoaded } from '@/design-system/lib/font-load'
  * Legend text: text-fg-secondary / text-caption
  * Grid: 「stroke-divider」
  * Axis tick: text-fg-secondary / text-caption
+ * 資料標籤(ChartLabelList):站在色塊上 = 那個色塊的 on-emphasis 配對色 / 旁邊 「text-foreground」
  * 滑過指示(Recharts tooltip cursor):長條圖的帶 「fill-neutral-hover」 / 折線等的直線 「stroke-border」
  */
 
@@ -438,6 +439,67 @@ ChartLegendContent.displayName = 'ChartLegendContent'
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
+// ── ChartLabelList ─────────────────────────────────────────────────────────
+
+/** `--chart-N` 是哪個色相(semantic.css);白字或深字由 CAT_SOLID_TOKENS 決定,這裡不另寫一份 */
+const CHART_HUES: Record<string, CategoricalHue> = { 1: 'blue', 2: 'purple', 3: 'green', 4: 'yellow', 5: 'deep-orange' }
+
+/** 站在這個填色上的字:系列色 `var(--color-<key>)` 先換回 config 給的色,再看它是哪個色相;認不出來的自訂色一律白字 */
+function onFillColor(fill: string | undefined, config: ChartConfig): string {
+  const key = fill?.match(/^var\(--color-(.+)\)$/)?.[1]
+  const series = key ? config[key] : undefined
+  const color = series?.color ?? series?.theme?.light ?? fill ?? ''
+  const step = color.match(/--(?:color-)?chart-(\d)/)?.[1]
+  const hue = step ? CHART_HUES[step] : CATEGORICAL_HUES.find((h) => color.includes(`--color-${h}-`))
+  return hue ? CAT_SOLID_TOKENS[hue].text : 'var(--on-emphasis)'
+}
+
+/** 記號,不會真的畫出來:Recharts 判定「這個字站在色塊上」時,會把主題的 `pageBackground` 當字色交過來 */
+const ON_SHAPE = 'var(--chart-label-on-shape)'
+const LABEL_THEME: RechartsPrimitive.RechartsTheme = { graphicalItems: [], pageBackground: ON_SHAPE }
+
+/** `ChartLabelList` 的 props:與 Recharts 的 `LabelList` 完全相同,沒有新增,也沒有必填的 */
+export interface ChartLabelListProps extends RechartsPrimitive.LabelListProps {}
+
+/**
+ * 長條、扇形、漏斗上的資料標籤。用法同 Recharts 的 `LabelList`,差別只在沒給 `fill` 時的字色:
+ * 站在色塊上 → 跟那個色塊配對的字色(同主要按鈕的白字;黃色用深字);在旁邊 → 主要文字色。自己給了 `fill` 或 `content` 就照自己的。
+ *
+ * 在色塊上還是旁邊由 Recharts 判(看 `position`),不另寫一份。它一次只肯說一件事,所以排兩份:
+ * 第一份帶 `halo`,拿到每一筆色塊的顏色、不畫東西;第二份拿到在不在色塊上,畫字。
+ * 主題只包這一層:包到整張圖,座標軸與格線的預設值會一起不見。
+ */
+function ChartLabelList(props: ChartLabelListProps) {
+  const { config } = useChart()
+  if (props.fill || props.content) return <RechartsPrimitive.LabelList {...props} />
+  const shapeColors = new Map<number | undefined, string | undefined>()
+  return (
+    <RechartsPrimitive.RechartsThemeProvider value={LABEL_THEME}>
+      <RechartsPrimitive.LabelList
+        {...props}
+        id={undefined}
+        background={undefined}
+        halo
+        content={({ index, fill }: RechartsPrimitive.LabelProps) => {
+          shapeColors.set(index, fill)
+          return null
+        }}
+      />
+      <RechartsPrimitive.LabelList
+        {...props}
+        content={(label: RechartsPrimitive.LabelProps) => (
+          <RechartsPrimitive.Label
+            {...label}
+            content={undefined}
+            fill={label.fill === ON_SHAPE ? onFillColor(shapeColors.get(label.index), config) : 'var(--foreground)'}
+          />
+        )}
+      />
+    </RechartsPrimitive.RechartsThemeProvider>
+  )
+}
+ChartLabelList.displayName = 'ChartLabelList'
+
 function getPayloadConfig(
   config: ChartConfig,
   payload: unknown,
@@ -483,4 +545,5 @@ export {
   ChartLegend,
   ChartLegendContent,
   ChartStyle,
+  ChartLabelList,
 }

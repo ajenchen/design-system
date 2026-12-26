@@ -193,6 +193,7 @@ export type {
 } from './components/Carousel/index'
 export {
   ChartContainer,
+  ChartLabelList,
   ChartLegend,
   ChartLegendContent,
   ChartStyle,
@@ -201,6 +202,7 @@ export {
 } from './components/Chart/index'
 export type {
   ChartConfig,
+  ChartLabelListProps,
 } from './components/Chart/index'
 export {
   Checkbox,
