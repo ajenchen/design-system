@@ -468,7 +468,7 @@ function ReadonlyMultiSelect({
         //(2026-09-29 全站掃出);停用的欄位整塊都是禁止符號(field-controls.spec.md「游標指引」disabled → cursor-not-allowed)
         resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed',
         className)}
-      style={fieldWidthStyle(width, { gap: GAP, paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags ? undefined : Number(resolvedMode === 'disabled'))} data-field-mode={resolvedMode}
+      style={fieldWidthStyle(width, { gap: GAP, paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags && !wrap ? undefined : Number(resolvedMode === 'disabled'))} data-field-mode={resolvedMode}
       aria-disabled={resolvedMode === 'disabled' ? true : undefined} {...readonlyStop}>
       {hasTags ? (
         <ComboboxTagStack hug={width === 'hug' && resolvedMode} value={value} options={options} tagSize={sz} wrap={wrap}
@@ -744,7 +744,7 @@ function CustomCombobox({
         // 2026-05-06 v13.3 SSOT retire:per-control `open && 'border-primary'` 移除。Field default
         // 統一處理 — 自己的浮層開著(data-field-open)= focus = 藍;2026-07-04 Q1:error 亦收進 error variant。
         className)}
-      style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags ? undefined : 1 + Number(showClear) + Number(!!loading))}
+      style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags && !wrap ? undefined : 1 + Number(showClear) + Number(!!loading))}
       data-field-mode="edit" data-error={error ? '' : undefined}
       // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 consumer 的 data-* 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
       {...fieldOpenProps(open)}

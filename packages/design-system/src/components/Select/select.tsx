@@ -891,7 +891,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           'relative cursor-pointer',
           className,
         )}
-        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined, 1 + Number(!!StartIcon) + Number(showClear) + Number(!!loading) + (!value || (selectedItemRenderer && !selectedOptions /* 自己畫的多寬不知道,不算;有這份名單 = 單人欄位,有頭像 */) ? 0 : selectedItemRenderer || (isTextDisplay && !StartIcon && (SelectedIcon || SelectedStartContent)) ? 1 : isTextDisplay ? 0 : 0.9 /* 標籤最窄 = 兩側內距與一個字 */))}
+        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined, 1 + Number(!!StartIcon) + Number(showClear) + Number(!!loading) + (!value || (selectedItemRenderer && !selectedOptions /* 自己畫的多寬不知道,不算;有這份名單 = 單人欄位,有頭像 */) ? (isTextDisplay ? 0 : 1 / 3) : selectedItemRenderer || (isTextDisplay && !StartIcon && (SelectedIcon || SelectedStartContent)) ? 1 : isTextDisplay ? 0 : 0.9 /* 標籤最窄 = 兩側內距與一個字 */))}
         data-field-mode="edit"
         data-error={error ? '' : undefined}
         // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...rest}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)

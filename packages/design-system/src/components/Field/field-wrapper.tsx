@@ -335,14 +335,14 @@ export function fieldWidthVariant(width: FieldWidth | null | undefined): SizingM
  * 數字寬的行內樣式;與元件自己 / consumer 的 `style` 合併 —— 後者放後面,明寫的 style 照舊勝出。不是數字 → 原樣回傳 `style`
  *(沒有 style 就是 undefined,DOM 不多一個空的 style 屬性)。
  * `parts` = 外框裡有幾個縮不了的零件(圖示、頭像、清除鈕、箭頭):旁邊有長標題把它壓窄時,外框最窄是左右內距、框(26)
- * 加每個零件連間隔(16 + 8),箭頭才不會跑到框外(BL-1350)。寫成變數由三種寬度的 class 取用,使用端自己寫的 `min-w-*` 照樣勝過它。大尺寸的圖示是 20,會用掉一點右內距。
+ * 加每個零件連間隔(16 + 8),箭頭才不會跑到框外(BL-1350)。寫成變數由外框的 class 取用,使用端自己寫的 `min-w-*` 照樣勝過它。大尺寸的圖示是 20,會用掉一點右內距。
+ * 最多到整排扣掉一段間隔(標題讓到 0 時間隔還在);旁邊沒有東西能讓時不留(`--hug-room`,field.css),那一排不凸出(BL-1374)。
  */
 export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties, parts?: number): CSSProperties | undefined {
   const fixed = typeof width === 'number' ? { width } : undefined
   if (parts === undefined) return fixed ? { ...fixed, ...style } : style
-  // 依內容寬以外的:留 8 給跟標題的間隔,不把那一排撐出去;固定寬本來就比最窄寬小 → 照固定寬。第二個值 = 最窄寬(lib/hug-room.ts besideFloorPx 讀它)
-  const min = `${26 + parts * 24}px${fixed ? `, ${width}px` : ''}`
-  return { ...fixed, '--field-min': `min(100%${width === 'hug' ? '' : ' - 8px'}, ${min})`, ...style } as CSSProperties
+  // 固定寬本來就比最窄寬小 → 照固定寬。第二個值 = 最窄寬(lib/hug-room.ts besideFloorPx 讀它)
+  return { ...fixed, '--field-min': `min(var(--hug-room, 100% - 8px), ${26 + parts * 24}px${fixed ? `, ${width}px` : ''})`, ...style } as CSSProperties
 }
 
 // ── Bare Input Styles ───────────────────────────────────────────────────────
