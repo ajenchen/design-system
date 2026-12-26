@@ -12,9 +12,9 @@
 // @gate-contract
 //   保證: audit-orphan-tokens.mjs(--check) 該紅時紅、該綠時綠 —— 在 tokens/motion/motion.css 末尾注入一顆沒人用的 --zzz- token → 必須非 0;
 //         注入「被 padding-top 讀」「只被另一個自訂屬性讀」「沒人讀」三個名字 → 必須非 0,而且只點名後兩個;
-//         拿掉 token-registry.json 的 palette 保留類別 → 必須非 0;注入前與每次還原後閘都必須 exit 0
+//         類別色的色相清單拿掉一個 → 必須非 0,而且只點名那個色相;拿掉 token-registry.json 的 palette 保留類別 → 必須非 0;注入前與每次還原後閘都必須 exit 0
 //   紅: 任一步不照預期 → 印出是哪一步並 exit 1
-//   綠: 都照預期時 exit 0;motion.css 與 token-registry.json 在 finally 寫回原文,不讀時間,重複跑結果相同
+//   綠: 都照預期時 exit 0;motion.css、categorical-color.ts 與 token-registry.json 在 finally 寫回原文,不讀時間,重複跑結果相同
 import { runGateBaseline } from '../../../lib/gate-selftest-meta.mjs'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -61,6 +61,21 @@ try {
   else console.log('✓ token 檔裡:被 padding-top 讀的不算孤兒、只被自訂屬性讀 / 沒人讀的兩個都被點名(exit ' + r.status + ')')
 } finally {
   writeFileSync(target, orig)
+}
+
+// 2a-2) 類別色的變數表照色相清單產生:從清單拿掉一個色相,它的 hover / active 就沒人讀了 → 必 FAIL 並點名(證明讀的是展開後的表,不是把整批名字放行)
+const huesPath = path.join(ROOT, 'packages/design-system/src/tokens/categorical-color.ts')
+const huesOrig = readFileSync(huesPath, 'utf8')
+try {
+  const without = huesOrig.replace(/^\s*'yellow',?.*\n/m, '')
+  if (without === huesOrig) { console.error('✗ 色相清單找不到 yellow 那一行(對照組本身失效)'); ok = false }
+  writeFileSync(huesPath, without)
+  const r = runOut()
+  const out = `${r.stdout}${r.stderr}`
+  if (r.status === 0 || !out.includes('＋ --yellow-active @') || !out.includes('＋ --yellow-hover @') || out.includes('＋ --blue-active @')) { console.error('✗ 色相清單拿掉 yellow 後,gate 沒有剛好點名 --yellow-hover / --yellow-active'); ok = false }
+  else console.log('✓ 色相清單少一個 → 只點名那一個的 hover / active(exit ' + r.status + ')')
+} finally {
+  writeFileSync(huesPath, huesOrig)
 }
 
 // 2b) 2026-11-15:保留分類改讀分類表 token-registry.json 的 retention(腳本不再內建)。
