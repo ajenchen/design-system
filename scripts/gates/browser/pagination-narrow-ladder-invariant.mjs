@@ -607,7 +607,7 @@ function App() {
 }
 createRoot(document.getElementById('root')).render(<App />)
 `
-/** 回傳不對的 [說明]:切走再切回、一開始就藏著、藏著時變寬,畫出來的第一格(尺寸通知之後、繪製之前)跟停下來之後的比 */
+/** 回傳不對的 [說明]:切走再切回、一開始就藏著、寬收成 0 再打開、藏著時變寬,畫出來的第一格(尺寸通知之後、繪製之前)跟停下來之後的比 */
 async function measureHiddenParts(page, mutate) {
   const code = await bundleDsHarness({ root: REPO_ROOT, harness: HIDDEN_PARTS_HARNESS, harnessName: 'hidden-parts-harness.tsx', mutate })
   mutate?.assertApplied()
@@ -619,13 +619,16 @@ async function measureHiddenParts(page, mutate) {
       const settle = () => new Promise((done) => { let n = 16; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() })
       // 一份的樣子 = 把手、座標字、軸線、長條與圖例各在哪裡(相對自己那一份,取到 0.1px)
       const look = () => Object.fromEntries([...root.querySelectorAll('[data-case]')].map((el) => { const at = el.getBoundingClientRect(); return [el.dataset.case, [...[...el.querySelectorAll('[role="slider"], svg text, svg line, svg path, .recharts-legend-wrapper')].map((m) => m.getBoundingClientRect()).filter((r) => r.width || r.height).map((r) => [r.x - at.x, r.y - at.y, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(',')), [...(el.querySelector('.recharts-wrapper')?.children ?? [])].map((m) => m.getAttribute('class')).join(' → ')]] }))
-      const show = () => new Promise((done) => { root.style.display = ''; const last = new ResizeObserver(() => { last.disconnect(); done(look()) }); last.observe(root) })
+      const first = (open) => new Promise((done) => { open(); const last = new ResizeObserver(() => { last.disconnect(); done(look()) }); last.observe(root) })
+      const show = () => first(() => { root.style.display = '' })
+      const width = (w) => { document.getElementById('ready').style.width = w }
       const hide = async (then) => { root.style.display = 'none'; await settle(); then?.(); await settle() }
       window.__remount(); await settle()
       const want = look(), rows = []
       await hide(); rows.push(['切走再切回的第一格', await show(), want]); await settle()
       await hide(() => window.__remount()); rows.push(['一開始就藏著、第一次打開的第一格', await show(), want]); await settle()
-      await hide(() => { document.getElementById('ready').style.width = '560px' }); const wide = await show(); await settle(); rows.push(['藏著時變寬的第一格', wide, look()])
+      width('0px'); await settle(); rows.push(['寬收成 0 再打開的第一格', await first(() => width('480px')), want]); await settle()
+      await hide(() => width('560px')); const wide = await show(); await settle(); rows.push(['藏著時變寬的第一格', wide, look()])
       return { want, rows }
     })
     const blind = Object.entries(want).filter(([name, v]) => v.length < (name.startsWith('圖表') ? 21 : 2)).map(([name, v]) => `${name} ${v.length} 個`)
@@ -633,15 +636,19 @@ async function measureHiddenParts(page, mutate) {
     return rows.flatMap(([when, seen, right]) => Object.keys(want).filter((name) => seen[name].join(' ') !== right[name].join(' ')).map((name) => `${when}(${name}):${seen[name].length} 個零件,第一個不同的在 ${seen[name].find((v, i) => v !== right[name][i]) ?? '(沒畫)'},應為 ${right[name].find((v, i) => v !== seen[name][i])}`))
   } finally { dispose() }
 }
-const HIDDEN_PARTS_WHEN = ['切走再切回的第一格', '一開始就藏著、第一次打開的第一格', '藏著時變寬的第一格']
+const BACK = '切走再切回的第一格', OPENED = '一開始就藏著、第一次打開的第一格', WIDER = '藏著時變寬的第一格', EXPANDED = '寬收成 0 再打開的第一格'
 const SLIDER_PARTS = ['滑桿', '滑桿,區間', '滑桿,右到左'], LEGEND_PARTS = ['圖表,圖例在下', '圖表,圖例在上', '圖表,設定比畫的多'], CHART_PARTS = ['圖表', ...LEGEND_PARTS]
-// [名稱, 檔, 改壞, 該紅的那幾份, 哪幾種切法會紅];這幾格都要紅,其他格不准紅
+const cells = (whens, parts) => whens.flatMap((when) => parts.map((part) => `${when}(${part}):`))
+// 滑桿的把手在寬 0 時照樣有大小,那一種切法不會紅
+const SLIDER_CELLS = cells([BACK, OPENED, WIDER], SLIDER_PARTS), CHART_CELLS = cells([BACK, OPENED, WIDER, EXPANDED], CHART_PARTS)
+// [名稱, 檔, 改壞, 該紅的格];這幾格都要紅,其他格不准紅
 const HIDDEN_PARTS = [
-  ['滑桿的把手不重新掛上(修前)', 'components/Slider/slider.tsx', (src) => replaceOnce(src, /key=\{`\$\{shown\}-\$\{i\}`\}/, 'key={i}'), SLIDER_PARTS, HIDDEN_PARTS_WHEN],
-  ['圖表不重新掛上(修前)', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /<RechartsPrimitive\.ResponsiveContainer key=\{`\$\{shown\}-\$\{extra\}`\}/, '<RechartsPrimitive.ResponsiveContainer'), CHART_PARTS, HIDDEN_PARTS_WHEN],
-  ['圖例剛掛上時是空的', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /payload\?\.length \|\| !mounting \? payload : legendItems\.current/, 'payload'), LEGEND_PARTS, HIDDEN_PARTS_WHEN],
-  ['不知道系列時不再掛一次', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /if \(mounting && changed\) remount\(\)/, ''), LEGEND_PARTS, HIDDEN_PARTS_WHEN.slice(1, 2)],
-  ['晚一格才重新掛上', 'lib/shown-keys.ts', (src) => replaceOnce(src, /flushSync\(step\); flushSync\(step\)/, 'step(); step()'), [...SLIDER_PARTS, ...CHART_PARTS], HIDDEN_PARTS_WHEN],
+  ['滑桿的把手不重新掛上(修前)', 'components/Slider/slider.tsx', (src) => replaceOnce(src, /key=\{`\$\{shown\}-\$\{i\}`\}/, 'key={i}'), SLIDER_CELLS],
+  ['圖表不重新掛上(修前)', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /<RechartsPrimitive\.ResponsiveContainer key=\{`\$\{shown\}-\$\{extra\}`\}/, '<RechartsPrimitive.ResponsiveContainer'), CHART_CELLS],
+  ['寬收成 0 不算藏起來', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /useShownKeys\(innerRef, hasSize\)/, 'useShownKeys(innerRef)'), cells([EXPANDED], CHART_PARTS)],
+  ['圖例剛掛上時是空的', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /payload\?\.length \|\| !mounting \? payload : legendItems\.current/, 'payload'), cells([BACK, OPENED, WIDER, EXPANDED], LEGEND_PARTS)],
+  ['不知道系列時不再掛一次', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /if \(mounting && changed\) remount\(\)/, ''), cells([OPENED], LEGEND_PARTS)],
+  ['晚一格才重新掛上', 'lib/shown-keys.ts', (src) => replaceOnce(src, /flushSync\(step\); flushSync\(step\)/, 'step(); step()'), [...SLIDER_CELLS, ...CHART_CELLS]],
 ]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
@@ -789,7 +796,7 @@ try {
   const othersBad = await measureHiddenOthers(page)
   record('P17', '捲動箭頭、選單鈕、輪播圓點與月曆藏起來再切回來:畫出來的第一格就對,藏著的期間不重畫', othersBad.length === 0, othersBad.join(' / ') || '頁籤兩種、標籤列、輪播、月曆兩種檢視')
   const partsBad = await measureHiddenParts(page)
-  record('P18', '滑桿的把手與圖表藏起來再切回來:畫出來的第一格位置就對', partsBad.length === 0, partsBad.join(' / ') || '滑桿三種、圖表四種 × 切走再切回 / 一開始就藏著 / 藏著時變寬')
+  record('P18', '滑桿的把手與圖表藏起來再切回來:畫出來的第一格位置就對', partsBad.length === 0, partsBad.join(' / ') || '滑桿三種、圖表四種 × 切走再切回 / 一開始就藏著 / 寬收成 0 再打開 / 藏著時變寬')
   if (SELFTEST) {
     const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
     for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
@@ -804,9 +811,8 @@ try {
       const late = await measureHiddenOthers(page, mutantFor(REPO_ROOT, file, (src) => replaceOnce(src, sync, plain)))
       p8Selftest.push({ name: `${name}:晚一格才畫`, caught: all(late, '一開始就藏著、第一次打開的第一格'), detail: late.join(' / ') || '沒有紅' })
     }
-    for (const [name, file, apply, cases, whens] of HIDDEN_PARTS) {
+    for (const [name, file, apply, want] of HIDDEN_PARTS) {
       const bad = await measureHiddenParts(page, mutantFor(REPO_ROOT, file, apply))
-      const want = whens.flatMap((when) => cases.map((c) => `${when}(${c}):`))
       p8Selftest.push({ name, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(w))), detail: bad.join(' / ') || '沒有紅' })
     }
     const hiddenBad = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HIDDEN_MUTANT))).hidden

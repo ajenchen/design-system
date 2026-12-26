@@ -128,7 +128,7 @@ const Slider = React.forwardRef<
   // 純顯示 / 唯讀:只顯示數值,區間寫「起 – 迄」(slider.spec.md「Readonly 與 View」)
   const valueOnly = fieldMode === 'view' || fieldMode === 'readonly'
   // 把手貼邊的位移照 Radix 量到的把手寬算(@radix-ui/react-use-size),藏著時它記成 0,切回來第一格會偏最多半顆把手
-  const [shown] = useShownKeys(innerRef, !valueOnly)
+  const [shown] = useShownKeys(innerRef, undefined, !valueOnly)
   if (valueOnly) {
     // 給了 name 就照舊隨原生表單送出:軌道不畫,Radix 放在把手裡的隱形 input 也跟著沒了,這裡補上;
     // 名稱照 Radix 的寫法 —— 一個值 = name,區間 = name[](@radix-ui/react-slider SliderThumb)。`disabled` 的照原生規則不送

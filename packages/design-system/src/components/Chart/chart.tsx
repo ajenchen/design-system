@@ -143,6 +143,9 @@ function useRemeasureOnFontsLoaded() {
   }
 }
 
+/** 圖表算不算看得到:外層用寬度收成 0 來收合時,Recharts 一樣把整張圖拿掉 */
+const hasSize = (el: Element) => el.clientWidth > 0 && el.clientHeight > 0
+
 const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
   ({ id, className, children, config, ...props }, ref) => {
     const uniqueId = React.useId()
@@ -151,8 +154,8 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     usePieOutOfTabOrder(innerRef)
     const { clearTextCache, ...remeasure } = useRemeasureOnFontsLoaded()
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
-    // 整塊藏起來時 Recharts 量到 0、把整張圖拿掉;切回來那一次,在畫之前就重新掛好
-    const [shown, mounting] = useShownKeys(innerRef)
+    // 藏起來或寬收成 0 時 Recharts 量到 0、把整張圖拿掉;切回來那一次,在畫之前就重新掛好
+    const [shown, mounting] = useShownKeys(innerRef, hasSize)
     const legendItems = React.useRef<RechartsLegendPayloadItem[]>()
     const [extra, setExtra] = React.useState(0)
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
