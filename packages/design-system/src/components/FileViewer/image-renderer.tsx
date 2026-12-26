@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { cn } from '@/lib/utils'
 import {
   TransformWrapper,
   TransformComponent,
@@ -355,7 +354,8 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
             // natural size(**不走 object-contain**)— transform scale 管實際顯示大小
             // 圖後面墊白底:透明背景的圖,深色線條才看得到(file-viewer.spec.md「ImageRenderer 規則」)。載入後才墊,不先閃一塊白
             data-theme={loaded ? 'light' : undefined}
-            className={cn('max-w-none max-h-none select-none', loaded && 'bg-surface text-foreground')}
+            // 不經 cn():沒有會互相取代的 class。這一檔是延後載入的,在這裡引 cn 會讓整套 class 合併工具跟著多包一層
+            className={['max-w-none max-h-none select-none', loaded && 'bg-surface text-foreground'].filter(Boolean).join(' ')}
             style={{ pointerEvents: 'none' }}
           />
         </TransformComponent>
