@@ -3,6 +3,8 @@ import * as React from 'react'
 const VARS = ['--dt-underlay', '--dt-underlay-tint', '--dt-underlay-tint-color', '--dt-surface', '--dt-outer-inset'] as const
 const OWN_FRAME = 'data-own-frame'
 const STATE_EVENTS = ['pointerenter', 'pointerleave', 'focusin', 'focusout'] as const
+/** 真正墊實底的那幾塊(data-table.css 用到 `--dt-underlay` 的規則) */
+const GROUNDS = '[data-datatable-hscroll],[data-datatable-vscroll-proxy]:not([data-overlay]),[data-datatable-vscroll-start],.dtHeaderBand,.dtStickyLane,.dtMountedGround'
 const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const
 /** 計算後的顏色字串帶不帶透明度(CSSOM 序列化:不透明一律寫成沒有斜線的形式,`rgba(` 只用在半透明) */
 const translucent = (color: string) => /^rgba|\//.test(color)
@@ -50,6 +52,40 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     if (!root) return
     let last = ''
     let inset: string | null = null
+    let ground = ''
+    let fixed = ''
+    let live = false
+    let painted: HTMLElement[] = []
+    let ring: Animation | undefined
+    // 外面正在漸變:顏色只直接寫在墊實底的那幾塊上。寫在根節點的變數會往下繼承,每寫一次整張表的樣式都要重算,大表一格要 50 到 100 毫秒,
+    // 表格就落在外面後頭、一次跳好幾階。中間那一層(tint)同樣只在這幾塊關掉;最上層那一圈是偽元素,用動畫寫。
+    const paint = (color: string) => {
+      painted = [...root.querySelectorAll<HTMLElement>(GROUNDS)].filter((el) => el.closest('[data-data-table-outer]') === root)
+      for (const { style, dataset } of painted) {
+        style.backgroundColor = color
+        if (dataset.datatableHscroll !== undefined) continue // 捲動盒裡是整張表,變數不能寫在它身上;它自己也不疊 tint
+        style.setProperty(VARS[1], 'none')
+        style.setProperty(VARS[2], 'transparent')
+      }
+      const body = root.querySelector<HTMLElement>('.dtScrollBackdrop')
+      if (body) {
+        body.style.boxShadow = 'none'
+        painted.push(body)
+      }
+      ring ??= root.animate(null, { duration: 1, fill: 'both', pseudoElement: '::after' })
+      ring.pause()
+      const [line, surface, , base] = getComputedStyle(root, '::after').boxShadow.split(/, (?=[a-z])/)
+      if (!base) return
+      const edge = `${line}, ${surface}, ${surface.replace(/^.*\)/, 'transparent')}, ${base.replace(/^.*\)/, color)}`
+      // 起點、終點都給:只給一格 = 終點,停在起點時顯示的還是樣式表的舊顏色
+      ;(ring.effect as KeyframeEffect).setKeyframes({ boxShadow: [edge, edge] })
+    }
+    const unpaint = () => {
+      for (const { style } of painted) for (const name of ['background-color', 'box-shadow', VARS[1], VARS[2]]) style.removeProperty(name)
+      painted = []
+      ring?.cancel()
+      ring = undefined
+    }
     const sync = () => {
       const own = getComputedStyle(root)
       // 記號色在有標記、沒標記時不同,由最上層那一圈(同一個變數、不會漸變)讀此刻是哪一個;不必拿掉標記重讀,整張表的樣式也就不用重算
@@ -83,9 +119,21 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
           if (!translucent(color)) break
         }
       }
-      const key = `${image}|${own.backgroundColor}|${behind.join('|')}|${inset}`
-      if (key === last) return
+      const still = `${image}|${own.backgroundColor}|${inset}`
+      const key = `${still}|${behind.join('|')}`
+      // 漸變期間顏色沒換也照走:途中才掛上來的那幾塊(捲動換列、改釘選)當格就要有對的顏色
+      if (!live && key === last) return
       last = key
+      // 途中只有外面的顏色在變:直接寫那幾塊。表格自己的底色或外框也變了(換主題、滑過):清掉直接寫的,走完整的那一條
+      if (live && still === fixed) {
+        if (image || !translucent(own.backgroundColor)) return
+        if (!behind.length || translucent(behind[0])) behind.unshift(ground)
+        const color = flatten(behind)
+        if (color) paint(color)
+        return
+      }
+      unpaint()
+      fixed = still
       for (const name of VARS) root.style.removeProperty(name)
       const box = root.querySelector('[data-datatable-hscroll]')
       const body = root.querySelector('.dtScrollBackdrop')
@@ -94,7 +142,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
       const surface = getComputedStyle(body).backgroundColor // 上面剛拿掉覆蓋,這時讀到的是 `--surface`
       if (own.backgroundColor !== surface) root.style.setProperty(VARS[3], own.backgroundColor)
       if (image || !translucent(own.backgroundColor)) return
-      const ground = getComputedStyle(box).backgroundColor
+      ground = getComputedStyle(box).backgroundColor
       if (!behind.length || translucent(behind[0])) behind.unshift(ground)
       const tinted = !['', 'none'].includes(own.getPropertyValue('--dt-underlay-tint').trim()) // 外層沒有任何一條宣告過 = 空字串
       if (behind[0] === ground && behind.length === (tinted ? 2 : 1) && (!tinted || behind[1] === surface)) return
@@ -130,8 +178,10 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     const fading = (el: Element) => el.getAnimations().some((a) => a.playState === 'running' && (a as CSSTransition).transitionProperty === 'background-color')
     let frame = 0
     const follow = () => {
+      live = outer.some(fading)
+      if (!live) last = '' // 走完:清掉直接寫的、寫回根節點一次,那幾塊跟著樣式表走(同一個工作裡做完,中間不會畫)
       sync()
-      frame = outer.some(fading) ? requestAnimationFrame(follow) : 0
+      frame = live ? requestAnimationFrame(follow) : 0
     }
     const onFade = (e: TransitionEvent) => {
       if (!frame && e.propertyName === 'background-color' && outer.includes(e.target as Element)) follow()
@@ -144,6 +194,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
       cancelAnimationFrame(frame)
       cancelAnimationFrame(look)
       size.disconnect()
+      unpaint()
     }
   }, [rootRef])
 }
