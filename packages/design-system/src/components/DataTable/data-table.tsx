@@ -1976,7 +1976,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
     }
   }, [rowEl, ctxRole, ctxDragging, buttonHovered, syncHandlePosition, measureHandleOrigin, overlayHost])
 
-  // 閂鎖訂閱:只有渲染過把手的實例(pos 非 null)訂閱。閂上 → 直接把 DOM 藏掉(不等 React commit、不淡出);
+  // 閂鎖訂閱(layout effect:把手畫出來之前就訂好,不然剛出現就捲動時沒人叫它收):只有渲染過把手的實例(pos 非 null)訂閱。閂上 → 直接把 DOM 藏掉(不等 React commit、不淡出);
   // 鬆開 → 這列若仍被 hover 就重量位置(列在捲動期間移動過)再顯示;React 的 visible 也讀同一個閂鎖,兩邊一致。
   const hasPos = pos != null
   // 把手與探針第一次掛上:量一次定位基準,不是視窗就改寫(layout effect = paint 之前,畫面不會先閃到偏掉的位置)。之後每次 update() 都順手重量。
@@ -1986,7 +1986,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
     measureHandleOrigin()
     if (originRef.current !== before) syncHandlePosition()
   }, [hasPos, measureHandleOrigin, syncHandlePosition])
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!hasPos) return
     return rowDragScrollLatch.subscribe((engaged) => {
       const handle = handleRef.current
