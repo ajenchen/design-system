@@ -264,8 +264,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // Tag 列逐格閘在 b 跑整趟 + --selftest(分過片,時間與收回的理由記在 ci.yml 該 job 檔頭)。
     // 對照:放錯格、只跑一片、少了 --selftest、另有別的步驟再跑一次,各自紅在這裡。
-    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b'])
-    for (const alias of ['searchable-field-keys', 'people-picker-sole-person-parity']) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c'])
+    for (const [alias, part] of [['searchable-field-keys', 'a'], ['people-picker-sole-person-parity', 'c']]) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), part) // 2026-12-26 分開:合在一格 19.3 分
     searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
       ['npm run test:tag-overflow-room'], 'ci.yml 只准這一行跑 Tag 列逐格閘(別名 = 整趟 + --selftest)')
@@ -409,9 +409,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-12-24 三格 → 五格:新加的批次動作列、提示列兩段有約 55 個突變要走,三格估 27 / 20 / 21 分、上限 25(估法記在 ci.yml 該 job 檔頭)。
   // 同一天五格 → 十二格:突變長到 197 個,第 0 格跑滿 25 分被切掉、其餘 20–24 分(run 51637615587)。
   // 2026-12-26 十二格 → 十四格:257 個突變時實測 17.8–21.8 分(run 51914374237),突變長到 267 個,留餘裕。
+  // 同一天十四格 → 二十格:289 個突變時實測 18.3–20.7 分(加準備已過上限的八成),突變長到 297 個。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 14 }, (_, k) => `${k}/14`) } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 20 }, (_, k) => `${k}/20`) } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }

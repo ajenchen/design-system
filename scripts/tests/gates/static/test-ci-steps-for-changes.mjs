@@ -1609,9 +1609,9 @@ for (const [list, bad] of [
     const two = wf(['0/2', '1/2']); two.jobs.b = { strategy: { matrix: { shard: ['0/3', '1/3', '2/3'] } }, steps: [{ run: 'node scripts/g.mjs --shard="$SHARD"' }] }
     assert.throws(() => shardCountFromWorkflow(two, 'scripts/g.mjs'), /切法不同/)
   })
-  check('真 ci.yml:四支夜間只跑第 0 片的 meta-test 讀得到分母(4 / 7 / 14 / 7)', () => {
+  check('真 ci.yml:四支夜間只跑第 0 片的 meta-test 讀得到分母(4 / 10 / 20 / 10)', () => {
     assert.deepEqual(['calendar-month-invariant', 'data-table-panel-reset-clear-invariant', 'escape-and-focus-contract-invariant', 'overlay-nested-dismiss-invariant']
-      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 7, 14, 7])
+      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 10, 20, 10])
   })
 }
 

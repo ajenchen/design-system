@@ -1454,7 +1454,8 @@ jobs:
   verify-browser-searchable-fields:
     # 可搜尋欄位的按鍵 + 單行 Tag 列逐格。自己一個 job:按鍵閘疊在 verify-browser-interaction 上時,0464ba54 跑到 25.4 分被取消。
     # 可搜尋選單焦點閘另在 verify-browser-searchable-menu-focus:跟按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10)。
-    # 兩格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘 544 秒 + PeoplePicker 單人 36 秒(run 46661381967),約 11–12 分;
+    # 三格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘,c = PeoplePicker 單人:兩支合在一格時 2026-12-26 實測 430 + 677 秒,
+    # 整格 19.3 分,而且列還會再加 → 分開後估 a 約 9 分、c 約 13 分;
     # b = Tag 列逐格閘的整趟 + --selftest。這支閘跟著 story 數長,2026-12-22 分過三片(四格加起來 57.08 機器分鐘);找範例時每個檔改成只讀一次後,四格加起來 22.5,所以合回一格。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
@@ -1464,7 +1465,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1505,7 +1506,7 @@ jobs:
           npm run test:searchable-field-keys
 
       - name: PeoplePicker sole person = single field, no remove x on hover (browser)
-        if: matrix.part == 'a'
+        if: matrix.part == 'c'
         run: |
           # PeoplePicker 多人只選 1 位降階成單人樣子、互動也跟單人一樣:編輯態滑過頭像只出名片、沒有移除 ×(people-picker.spec.md §C / §E「互動」列;
           # BL-098,user 2026-11-30 截圖「明明只有顯示一個人，但是 hover 上去頭像會出現x」)。量法與兩面對照見 people-picker-sole-person-parity-invariant.mjs 檔頭。
@@ -1775,6 +1776,7 @@ jobs:
     # 每格跑一片突變(--shard);基準(一趟完整判定)與覆蓋率靜態驗只在第 0 格。再長就加格,不調高上限。
     # 基準跟突變排同一個佇列(--lanes=3,每條一個瀏覽器)、試算表點外那支的基準放第 1 格(2026-12-25 起它的突變也分片):五格時基準單獨先跑,第 0 格跑滿 25 分被切掉
     #(run 51017998333:基準 201 秒 + 4 個突變兩輪 444 秒,再加只在第 0 格跑的幾支);改完估 19–20 分(約 78%),之後再拆成七格。
+    # 七格實測(2026-12-26):14.6–19.4 分,加準備約 1.5 分,第 1 格(帶試算表那支的基準)最長;試算表、月曆、蓋錨點三支又加了對照 → 十格。
     # 不建也不下載建置:這裡的閘全走 scripts/lib/ds-source-harness.mjs(原始碼直接打包進空白頁)。
     name: Verify browser(overlay nested dismiss)
     runs-on: ubuntu-24.04
@@ -1784,7 +1786,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/7', '1/7', '2/7', '3/7', '4/7', '5/7', '6/7']
+        shard: ['0/10', '1/10', '2/10', '3/10', '4/10', '5/10', '6/10', '7/10', '8/10', '9/10']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -3108,7 +3110,7 @@ jobs:
     timeout-minutes: 25
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-escape-focus-control')
-    # 十四格(--shard):每個突變只走「它與鄰居突變(改同一支檔、或有共用的 expectRed)該紅的列 + 固定抽樣列」那幾段(腳本 rowsFor);基準與依賴環境的乾淨基準照走全部。
+    # 二十格(--shard):每個突變只走「它與鄰居突變(改同一支檔、或有共用的 expectRed)該紅的列 + 固定抽樣列」那幾段(腳本 rowsFor);基準與依賴環境的乾淨基準照走全部。
     # 每個突變都走完全部列時,突變長到 84–93 個,六格、十格都還有格跑滿 25 分被切掉。
     # 判斷力沒變的證據(2026-12-22):同一批 115 個突變,走全部列與只走相關的列,每個突變紅的列逐一相同。
     # 看不到的:改壞 A 檔、連帶紅的那一列屬於另一支檔、而且兩邊的 expectRed 沒有任何共用列。改這支閘的結構時加 --full 對照(突變也走全部段)。
@@ -3119,11 +3121,13 @@ jobs:
     # 同一算法估五格是 32 / 22.5 / 23.7 / 20.4 / 23.7 分,跟實測差 3% 以內。十二格估最長 15.1 分、次長 13.2 分、最短 8.1 分;
     # 九到十一格最長還有 17.8–18.6 分。
     # 十二格實測(2026-12-26 run 51914374237,257 個突變):17.8–21.8 分,第 1 格最長;突變長到 267 個後離 25 分只剩兩分多,改十四格;要換依賴環境的先分(腳本 shardOf),估最長約 18 分。
+    # 十四格實測(2026-12-26,289 個突變):18.3–20.7 分,加準備約 1.5 分,已到上限的八成多,突變再加到 297 個估 22.4 分 → 二十格。
+    # 這次的估法:現行原始碼每一段量秒數,照佇列順序排進 4 條 lane;回頭算十四格那一輪,每片差 2% 以內。
     # 要留餘裕:main 那一輪有格被取消 = 沒有裁決,發版會停住(2026-11-28)。
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/14', '1/14', '2/14', '3/14', '4/14', '5/14', '6/14', '7/14', '8/14', '9/14', '10/14', '11/14', '12/14', '13/14']
+        shard: ['0/20', '1/20', '2/20', '3/20', '4/20', '5/20', '6/20', '7/20', '8/20', '9/20', '10/20', '11/20', '12/20', '13/20', '14/20', '15/20', '16/20', '17/20', '18/20', '19/20']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
