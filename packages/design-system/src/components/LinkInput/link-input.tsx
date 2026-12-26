@@ -519,7 +519,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       const base = text.trim()
       // 沒有要改(BL-1392):字跟進來時一樣 —— 沒打字、改了又改回來、只多了空白、打成同一個網址。不提交;改字時有新值先等著就換成它。
       // 比的是上次換進框裡或上次提交的字,不是目前的值:提交後產品還沒換值,這時清掉要照樣送出去
-      const unchanged = trimmed === base || webUrl === base
+      // 例外:動過字、又打成上次送出的那個,而目前的值還不是它(沒存成功)→ 照送,不然使用者怎麼重打都存不進去
+      const unchanged = (trimmed === base || webUrl === base) && (held || !typing || base === (value ?? '').trim())
       setTyping(false)
       if (trimmed && !webUrl && !(unchanged && held)) {
         setLocalError(true)

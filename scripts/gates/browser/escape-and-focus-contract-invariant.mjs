@@ -924,7 +924,7 @@ const MUTANTS = [
     what: 'LinkInput 改了又改回來,離開時把舊的網址送出去、蓋掉新的',
     file: 'components/LinkInput/link-input.tsx',
     expectRed: ['E-link-late'],
-    apply: (src) => replaceOnce(src, /const unchanged = trimmed === base \|\| webUrl === base/, 'const unchanged = false'),
+    apply: (src) => replaceOnce(src, /const unchanged = \(.*/, 'const unchanged = false'),
   },
   {
     id: 'inline-edit-late-undone-sends-old',

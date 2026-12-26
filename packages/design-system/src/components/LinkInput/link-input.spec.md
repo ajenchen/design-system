@@ -93,7 +93,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 3. **Enter 提交**——結算草稿(等同離開 field 的驗證):合法 → 提交、切回連結狀態,焦點給鉛筆;網址無效 → 紅框、**焦點留在輸入框**;清空 → 清值、留在輸入框。走 `../Field/field-edit-keys.ts` `editSettleKeyProps`(全 DS 就地編輯鍵盤結算 SSOT:IME guard + preventDefault —— 不擋預設,同一下 Enter 的 keypress 會落到剛聚焦的鉛筆上把編輯重開),焦點在 commit 之後、只在真的掉了才搬;網址無效那一下沒有離開編輯,之後使用者自己點去別處就照他點的,不把焦點拉回鉛筆
 4. **Escape 取消編輯**——回復原值，不觸發驗證;焦點給鉛筆(同 `../InlineEdit/inline-edit.spec.md`「退出 edit 態(focus 分流)」)。**正在編輯、或有打了還沒存的字,是焦點所在控件自己的一層**(`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」):放在 Dialog / Sheet 裡第一下 Esc 只取消、浮層不關,第二下才關;consumer 自己接在 `onKeyDown` 的 Esc 也排在它後面,下一下才輪到
 5. **打字途中產品換了 `value`**(晚存完、別人改了)【AI 推導 2026-12-26】——正在打的字留著、輸入框不換成連結,離開時提交打完的那一份;沒有要改就換成新值,不提交(見第 6 點)。規則同 `../DatePicker/date-picker.spec.md`「Typed input」
-6. **沒有要改就離開,不提交**(同 `../InlineEdit/inline-edit.spec.md`「草稿有變更才觸發 `onCommit`」):沒打字、改了又改回來、只多了空白、打成同一個網址,離開或 Enter 都不呼叫 `onChange`;存著沒寫 `https://` 的網址也不會被補寫。比的是上次提交的字,不是目前的值:提交後產品還沒換值,這時清掉照樣提交
+6. **沒有要改就離開,不提交**(同 `../InlineEdit/inline-edit.spec.md`「草稿有變更才觸發 `onCommit`」):沒打字、改了又改回來、只多了空白、打成同一個網址,離開或 Enter 都不呼叫 `onChange`;存著沒寫 `https://` 的網址也不會被補寫。比的是上次提交的字,不是目前的值:提交後產品還沒換值,這時清掉照樣提交。例外:產品沒存成功(目前的值還不是上次提交的那個)時,重打同一個網址再離開照樣提交一次;沒碰字就離開不提交
 
 **接不上 `useFormValidation` 的 `getInputProps`**:連結狀態不渲 `<input>`,帶進來的 `name`、Esc 層與 handler 到不了 —— 後果與待辦見 `../Field/form-validation.spec.md`「v1 邊界」(a)。另外,打字狀態被表單回復成合法網址時,輸入框會卸載、焦點掉到對話框殼。
 

@@ -24,13 +24,13 @@
  *         aria-invalid 都沒了(form-validation.spec.md 規則 5;link-input.spec.md「可清除」「按下」:按 × 跟原生輸入框清空一樣送出 input 事件)。
  *         對照:按鉛筆進編輯、還沒打字時錯還在(單純進入編輯 / 聚焦不清,「驗證」2)
  *     C12 沒有要改就離開(點別處、Enter)不提交:有網址、空白、存著沒寫 https:// 的、改了又改回來,四種都不呼叫 onChange;
- *         對照:真的改了呼叫一次;送出後產品還沒換值,這時清掉照樣送 ''(BL-1392;修前每離開一次就送一次)
+ *         對照:真的改了呼叫一次;送出後產品還沒換值,這時清掉照樣送 '';沒存成功時清掉重打同一個再送一次,沒碰字就離開不送(BL-1392;修前每離開一次就送一次)
  *   紅: --selftest 造回「舊寫法」各組必紅(兩面對照,提案 A ②):
  *     S1 攔下 × 的 mousedown(元件擋不到預設)+ 模擬 Safari → C2 必紅(退出編輯);
  *     S2 把元件裡「焦點移到同一個欄位的 × 不算離開」那一句換成 false(改寫送到瀏覽器的 story / 夾具程式,改到 0 處 = 儀器失效)+ 攔下 × 的 mousedown → C2、C6、C10 必紅;
  *     S3 攔下 Esc(元件收不到)→ C3 必紅;S4 攔下 focusout(元件收不到離開)→ C4、C10 必紅;S5 在連結狀態的框裡塞一顆「清除網址」→ C1 必紅;
  *     S6 攔下欄位裡程式送出的 input 事件(= 2026-11-22 前按 × 不送事件:草稿照清,使用端收不到;打字是使用者送的事件,不攔)→ C11 必紅
- *     S7 元件一律當成有改(修前)→ C12 必紅;S8 改成跟目前的值比 → C12 必紅(還沒存完時清掉,沒有送出去)
+ *     S7 元件一律當成有改(修前)→ C12 必紅;S8 改成跟目前的值比 → C12 必紅(還沒存完時清掉,沒有送出去);S9 重打同一個也當成沒改 → C12 必紅(沒存成功時怎麼重打都送不出去)
  *   綠: 現行建置全綠;story 開不起來 / 找不到要量的欄位 / 互動後版面不靜止 = 儀器失效(exit 2),不當通過
  * ─────
  * 為什麼(提案 A ②):LinkInput 的輸入框「離開就結算」(link-input.tsx handleBlur)。只把 × 接上「清字」的寫法,按 × 那一下輸入框先 blur,
@@ -104,7 +104,7 @@ const FAKE_CLEAR_IN_LINK_STATE = `(() => { const w = document.querySelectorAll('
 const SAME_FIELD_BLUR = /[A-Za-z_$][\w$]*\(\s*([A-Za-z_$][\w$]*)\.relatedTarget,\s*\{\s*trigger:\s*\1\.currentTarget\.parentElement\s*\}\s*\)/g
 
 // 「沒有要改」那一句(link-input.tsx settleDraft);只改夾具(esbuild 沒壓縮,名字還在),C12 只在夾具上量
-const UNCHANGED = /const unchanged = trimmed === base \|\| webUrl === base\b/g
+const UNCHANGED = /const unchanged = \([^;]+(?=;)/g
 
 // 整趟只開一個分頁:沙箱參數 --single-process(lib/launch-browser.mjs SANDBOX_ARGS)下關掉分頁 / 情境、或同時開第二個情境,瀏覽器就整個斷線(本機實測)。
 // 所以破法不靠新情境的 addInitScript:每次開 story 之後在同一頁注入(`mode.init`);改寫送出的程式用分頁層的 route(開了 route 瀏覽器不走 HTTP 快取)。
@@ -376,6 +376,17 @@ const CHECKS = {
     await clickIn(3, 'input', 'C12 還沒存完再進去'); await type(''); await away()
     const got = await changeLog()
     ck('C12', '送出後還沒存完就清掉:兩次都送', J(got) === J(['還沒存完:https://a.example.com', '還沒存完:']), J(got))
+    // 沒存成功(值一直沒變):沒碰字再離開不送;清掉重打同一個要再送一次,不然怎麼重打都存不進去(0.1.0-beta.167 會送)
+    for (const how of ['點別處', 'Enter']) {
+      const leave = async () => (how === 'Enter' ? press('Enter', 'C12 Enter') : away())
+      await open(FIXTURE, PENCIL)
+      await clickIn(3, 'input', 'C12 沒存成功'); await type('a.example.com'); await away()
+      await clickIn(3, 'input', 'C12 沒存成功,沒碰字'); await leave()
+      const idle = await changeLog()
+      await clickIn(3, 'input', 'C12 沒存成功,重打'); await type(''); await type('a.example.com'); await leave()
+      const again = await changeLog()
+      ck('C12', `沒存成功,${how}離開:沒碰字不送、清掉重打同一個再送一次`, idle?.length === 1 && J(again) === J(['還沒存完:https://a.example.com', '還沒存完:https://a.example.com']), `沒碰字 ${J(idle)} 重打 ${J(again)}`)
+    }
   },
 }
 
@@ -395,6 +406,7 @@ const MUTANTS = [
   { name: 'S2 焦點移到 × 算離開(舊寫法)+ 擋不到 mousedown', init: [blockClearMouseDown(false)], patch: [SAME_FIELD_BLUR, 'false'], groups: ['C2', 'C6', 'C10'], mustRed: ['C2', 'C6', 'C10'] },
   { name: 'S7 一律當成有改(修前)', patch: [UNCHANGED, 'const unchanged = false'], groups: ['C12'], mustRed: ['C12'] },
   { name: 'S8 跟目前的值比', patch: [UNCHANGED, 'const unchanged = trimmed === (value ?? "") || webUrl === (value ?? "")'], groups: ['C12'], mustRed: ['C12'] },
+  { name: 'S9 重打同一個也當成沒改', patch: [UNCHANGED, 'const unchanged = trimmed === base || webUrl === base'], groups: ['C12'], mustRed: ['C12'] },
 ]
 
 async function runGroups(groups, { after } = {}) {
