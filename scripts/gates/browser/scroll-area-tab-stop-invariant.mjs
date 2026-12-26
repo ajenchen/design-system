@@ -322,6 +322,8 @@ const STORIES = [
   ['按鈕「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-button-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 1, label: '尺寸示意圖' } }],
   ['日期欄位「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-datepicker-設計規格--inspector', true, ['[aria-label="Clearable"] [role=radio]:last-child'], { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
   ['標籤「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-tag-設計規格--inspector', true, ['[aria-label="Size"] [role=radio]:last-child', '[aria-label="Icon"] [role=radio]:last-child', '[aria-label="Dismiss"] [role=radio]:last-child', '[aria-label="Solid"] [role=radio]:last-child'], { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
+  ['輸入欄位「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-input-設計規格--inspector', true, ['[aria-label="startIcon"] [role=radio]:last-child', '[aria-label="loading"] [role=radio]:last-child'], { width: 390, axis: 'x', phone: true, named: { index: 1, label: '尺寸示意圖' } }],
+  ['數字欄位「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-numberinput-設計規格--inspector', true, ['[aria-label="endAction"] [role=radio]:last-child'], { width: 390, axis: 'x', phone: true, named: { index: 1, label: '尺寸示意圖' } }],
   ['行事曆「團隊行事曆」(視窗寬 390)', 'design-system-components-calendar-展示--team-week-view', true, null, { width: 390, axis: 'x', phone: true }],
   ['行事曆「工具列由產品自己組」(視窗寬 390)', 'design-system-components-calendar-展示--product-composed-toolbar', true, null, { width: 390, axis: 'x', phone: true }],
   ['行事曆「多個來源」(視窗寬 390)', 'design-system-components-calendar-展示--workspace-event-sources', true, null, { width: 390, axis: 'x', phone: true }],

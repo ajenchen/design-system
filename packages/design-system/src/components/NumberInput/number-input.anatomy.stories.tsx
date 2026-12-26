@@ -231,27 +231,29 @@ const InspectorInner = () => {
                 </span>
               ))}
             </SpecLabel>
-            <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
-                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
-                <BpZone w={isEdit && hasEndAction ? 100 : 160} color={Z.input} label={isEdit ? 'input' : 'formatted'} sub={`flex-1 · ${s.fontToken}`} />
-                {isEdit && hasEndAction && (
-                  <>
-                    <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
-                    <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub="endAction" />
-                  </>
-                )}
-                <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex items-center">
+                <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
+                  <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+                  <BpZone w={isEdit && hasEndAction ? 100 : 160} color={Z.input} label={isEdit ? 'input' : 'formatted'} sub={`flex-1 · ${s.fontToken}`} />
+                  {isEdit && hasEndAction && (
+                    <>
+                      <BpZone w={32} color={Z.gap} label={s.gapToken} sub={`${s.gap}px`} />
+                      <BpZone w={44} color={Z.action} label={`${s.icon}px`} sub="endAction" />
+                    </>
+                  )}
+                  <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
+                </div>
+                <div className="ml-3 flex shrink-0 items-center" style={{ height: 52 }}>
+                  <svg width="10" height="52" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
+                </div>
               </div>
-              <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                <svg width="10" height="52" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
-              </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>圖中寬度為示意，預覽欄位寬 240px。</ExampleCaption>
           </div>
         </div>
