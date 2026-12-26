@@ -34,3 +34,9 @@ Windows「對比佈景主題」(`@media (forced-colors: active)`)會把作者寫
 - 不蓋:行事曆的類別色條(裝飾,旁邊有時間與標題)、滑過、分區的底(`bg-muted`、`bg-surface`)、類別色、錯誤 / 警告 / 成功 / 一般訊息的底(徽章、提示條、通知:旁邊一定有字或圖示;只填一種會把輕重倒過來)、麵包屑目前頁(是文字,位置可辨)、勾選框 / 單選鈕 / 開關 / 步驟(自己有形狀)、輪播的指示點(疊在照片上,靠長短分辨)。一般模式不受影響。
 - 出處:Fluent 按下的按鈕 `backgroundColor: 'Highlight'`、`color: 'HighlightText'`、`forcedColorAdjust: 'none'`([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-button/library/src/components/ToggleButton/useToggleButtonStyles.styles.ts));React Spectrum 選單 `forcedColors: 'Highlight'`([來源](https://unpkg.com/@react-spectrum/s2@1.0.0/src/Menu.tsx));Primer 目前項改用外框 `outline: 2px solid transparent`([來源](https://raw.githubusercontent.com/primer/react/main/packages/react/src/ActionList/ActionList.module.css))。軌道畫輪廓、進度才實心取 React Spectrum 的滑桿([來源](https://github.com/adobe/react-spectrum/blob/main/packages/%40react-spectrum/s2/src/Slider.tsx));停用換 `GrayText` 取 Fluent 的滑桿([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-slider/library/src/components/Slider/useSliderStyles.styles.ts))。填底取 Fluent / Spectrum,因為外框留給焦點。
 - 閘:`scripts/gates/browser/color-scheme-invariant.mjs` C5。
+
+## 被引用(auto-maintained,Dim 3 reciprocal audit)
+
+> 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
+
+- `date-picker.spec.md`
