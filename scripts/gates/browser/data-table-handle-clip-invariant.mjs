@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /**
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**旁邊的內容把表格推走時,把手跟著那一列**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**捲動即藏、真實移動才顯**:任何捲動(body、釘選面板、頁面、resize)一發生,正在畫的把手**立即**隱藏」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「24px 把手置中於列中心,上下任一邊超出可視帶就不顯示(部分露出的列沒有把手,捲進一點就有);把手永遠不出現在 body 可視帶之外。」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**整顆放得進 body 可視帶才顯示**:可視帶 = 表身捲動盒的 client box 扣掉盒裡黏頂的表頭(不含水平捲軸;傳統 17px 捲軸下把手不得坐在捲軌上、也不得疊在表頭上)。」
@@ -52,7 +53,9 @@
  *   P13 拖列到一半,最後一下往左上移、壓到別列上,停住按 Esc → 指標底下那一列亮、把手在它上面(BL-1269)。拖影在指標右下方:往左上移時指標先壓到列,
  *       那次「滑進來」在拖曳中不算,Esc 後瀏覽器不會補送,那一列要離開再回來才會亮。前提(指標真的先壓到那一列、拖影還蓋著指標)每次都驗。
  *       修前建置 P13 必紅(20 次 20 次;0.1.0-beta.167 也是)
- * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 / P13(另把亮著的標記拿掉)必須紅(儀器先證明會紅);P11 / P12 捲完那一刻舊列都卸下、沒有把手可以強制,對照 = 修前建置與改壞的建置(見各條),這一車道照判綠;P9 / P10 量的是「把手在、捲得動」,強制顯示弄不紅,對照組另跑一次把那件事弄壞(P9 把手壓成看不見、P10 滾輪在把手上先被吃掉)。
+ *   P14 停在列上不動,旁邊的內容把表格推走(上方多 10 / 1px、左邊多 12px)→ 把手還在那一列中線、表格左緣上。推動不發捲動、也不發視窗改大小,
+ *       只聽那兩種就停在舊位置。P14b 量「停著不動時不重新掛」,含整個被裁掉。修前建置 P14 必紅(0.1.0-beta.167 也是)
+ * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 / P7 / P8 / P13(另把亮著的標記拿掉)/ P14(另把 IntersectionObserver 換成不動作的)必須紅(儀器先證明會紅);P11 / P12 捲完那一刻舊列都卸下、沒有把手可以強制,對照 = 修前建置與改壞的建置(見各條),這一車道照判綠;P9 / P10 量的是「把手在、捲得動」,強制顯示弄不紅,對照組另跑一次把那件事弄壞(P9 把手壓成看不見、P10 滾輪在把手上先被吃掉)。
  *   node scripts/gates/browser/data-table-handle-clip-invariant.mjs [--static=<dir>] [--selftest]
  *
  * 開 story(2026-09-25 起)走 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):Storybook 回報渲染完成(含 play)
@@ -275,6 +278,45 @@ createRoot(document.getElementById('root')).render(<App />)
   hs = await painted()
   check('P6b 指標再動 → 把手回來、中心 = 該列中心', SELFTEST ? hs.some((h) => Math.abs(h.cy - r6.cy) <= 1) : hs.length === 1 && hs[0].opacity === 1 && Math.abs(hs[0].cy - r6.cy) <= 1, JSON.stringify({ hs, row: r6.cy }))
 
+  // ── P14 把手畫著、指標不動,旁邊的內容把表格推走 ──(推不到半列,指標還在同一列上;沒有捲動、沒有改視窗大小)
+  for (const [name, css] of [['上方多 10px', 'padding-top:10px'], ['左邊多 12px', 'padding-left:12px'], ['上方多 1px', 'padding-top:1px']]) {
+    await reopen()
+    g = await geometry()
+    const from14 = fullyVisibleRow(g, 1)
+    // 對照組:不讓把手知道自己那一列被推動(修前)
+    if (SELFTEST) await page.evaluate(() => { window.IntersectionObserver = class { observe() {} disconnect() {} unobserve() {} takeRecords() { return [] } } })
+    await page.mouse.move(from14.x, from14.cy); await untilSettled(page)
+    const shown14 = (await painted()).filter((h) => onTableEdge(h) && Math.abs(h.cy - from14.cy) <= 1).length
+    const left14 = await page.evaluate(() => document.querySelector('[data-data-table-outer]').getBoundingClientRect().left)
+    await page.evaluate((c) => { document.querySelector('#storybook-root').style.cssText += `;${c}` }, css); await untilSettled(page)
+    g = await geometry()
+    const to14 = g.rows.find((r) => r.idx === from14.idx)
+    hs = await painted()
+    const moved14 = Math.abs(to14.cy - from14.cy) + Math.abs(await page.evaluate(() => document.querySelector('[data-data-table-outer]').getBoundingClientRect().left) - left14)
+    if (shown14 !== 1 || !(moved14 >= 1)) check(`P14 ${name}:儀器`, false, `INSTRUMENT-FAIL 推之前列上有 ${shown14} 顆把手(應為 1)、表格被推了 ${moved14}px(應 ≥ 1)`)
+    expect(`P14 指標不動,${name} → 把手跟著那一列`, hs.some((h) => Math.abs(h.cx - h.tableLeft) <= 0.6 && Math.abs(h.cy - to14.cy) <= 0.6), true, JSON.stringify({ hs: hs.map((h) => ({ cx: h.cx, cy: h.cy, tableLeft: h.tableLeft })), rowCy: to14.cy }))
+  }
+
+  // ── P14b 看有沒有被推動的那一支:停著不動就安靜,被裁到一點都不露再推回來也知道 ──
+  await mountHarness(page, await bundleDsHarness({ root: REPO, harnessName: 'watch-shift-probe.tsx', harness: `
+import { watchShift } from '@/design-system/components/DataTable/lib/watch-shift'
+const Native = window.IntersectionObserver; window.__made = 0
+window.IntersectionObserver = class extends Native { constructor(...args) { super(...args); window.__made++ } }
+const box = document.createElement('div'), el = document.createElement('div')
+box.style.cssText = 'position:fixed;left:10.3px;top:10.3px;width:200.7px;height:60.3px;overflow:hidden'; el.style.cssText = 'width:700.9px;height:33.3px'
+box.append(el); document.body.append(box); window.__shifts = 0; watchShift(el, box, () => { window.__shifts++ })
+document.body.insertAdjacentHTML('beforeend', '<i data-watching>.</i>')
+` }), '[data-watching]')
+  /** 推到 y,等穩了再看:通知了幾次、之後 40 格裡又重新掛了幾次 */
+  const pushTo = (y) => page.evaluate(async (y) => {
+    const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame) }
+    window.__shifts = 0; document.querySelector('[data-watching]').previousElementSibling.firstElementChild.style.marginTop = `${y}px`; await frames(10)
+    const made = window.__made; await frames(40); return { shifts: window.__shifts, idle: window.__made - made }
+  }, y)
+  // 起點先等它掛好;不到 1px 的推動可以不通知(watch-shift.ts)
+  const pushed = { 原地: await pushTo(0), 小數: await pushTo(0.37), 露一點: await pushTo(50.6), 完全裁掉: await pushTo(300), 推回來: await pushTo(12.4) }
+  check('P14b 推動時通知、停著不動時一次都不重新掛(原地、小數位置、只露一點、完全裁掉、再推回來)', Object.values(pushed).every((p) => p.idle === 0) && Object.entries(pushed).every(([k, p]) => k === '原地' ? p.shifts === 0 : k === '小數' ? p.shifts <= 1 : p.shifts === 1), JSON.stringify(pushed))
+
   // ── P7 把手排了還沒畫,就捲動並換到別列 ──
   await reopen()
   g = await geometry()
@@ -425,5 +467,5 @@ if (instrumentFailure) {
   process.exit(1)
 }
 if (fail) printNotFound()
-console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 / P7 / P8 / P9 / P10 / P13 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
+console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 / P7 / P8 / P9 / P10 / P13 / P14 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
 process.exit(fail ? 1 : 0)

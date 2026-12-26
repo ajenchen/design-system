@@ -69,6 +69,7 @@ import { columnAllowsFilter, columnAllowsResize, columnMenuGroups, type ColumnMe
 import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
+import { watchShift } from './lib/watch-shift'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
 import { batchRowIndexes, nextRowCostMs, nextScrollBatch, nextScrollOutrun, trailingRowsToKeep } from './lib/scroll-outrun'
@@ -1997,6 +1998,13 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
       forceRender()
     })
   }, [hasPos, rowEl])
+
+  // 把手畫著、指標沒動,表格上方的內容變了:列被推走,把手要跟過去。捲動中(閂上)與拖曳中把手藏著,不看
+  const follows = mayShow && !ctxDragging && !rowDragScrollLatch.active
+  React.useEffect(() => {
+    const tableEl = follows ? rowEl?.closest<HTMLElement>('[data-data-table-outer]') : null
+    if (rowEl && tableEl) return watchShift(rowEl, tableEl, () => updateRef.current?.())
+  }, [follows, rowEl])
 
   // 永遠 render anchor span(讓 anchorRef 可拿到 row element)。
   // A3 fix(2026-05-05):顯式 `top:0 left:0 pointer-events:none` — 雖 width/height=0 不該佔
