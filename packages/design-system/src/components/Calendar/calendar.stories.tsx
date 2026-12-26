@@ -1868,6 +1868,33 @@ export const EnglishLabelsOverride: Story = {
   },
 }
 
+// 時間字的長短每種語言不同(test-only 夾具):`locale` 與時制由網址的 args 換,欄寬由閘設 —— scripts/gates/browser/calendar-month-invariant.mjs NT6 / NT7
+// 量「寫了時間,標題還看得到兩個字」與「時間字不比中文長的語言,135 起就寫」。
+const TIME_TEXT_EVENTS: CalendarEvent[] = [
+  { id: 'tt1', title: '設計討論會議', start: `${thisMonth}-07T10:22`, end: `${thisMonth}-07T11:00`, color: 'blue' },
+  { id: 'tt2', title: '上線前審查會議', start: `${thisMonth}-08T22:22`, end: `${thisMonth}-08T23:00`, color: 'green' },
+]
+export const TimeTextByLanguage: StoryObj<{ language: string; hours: 'auto' | '12' | '24' }> = {
+  name: '時間字長短(各語言)',
+  tags: ['test-only'],
+  // @example-basis: packages/design-system/src/components/Calendar/calendar.spec.md「窄寬度(桌機 RWD)」的「寬度不夠時先留標題、拿掉時間」
+  args: { language: 'ko-KR', hours: 'auto' },
+  render: ({ language, hours }) => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <Calendar
+        defaultReferenceDate={now}
+        today={now}
+        events={TIME_TEXT_EVENTS}
+        locale={language}
+        eventTimeFormat={hours === 'auto' ? undefined : { hour: 'numeric', minute: '2-digit', hour12: hours === '12' }}
+        onDateClick={fn()}
+        onEventClick={fn()}
+        onCreateEvent={fn()}
+      />
+    </div>
+  ),
+}
+
 // 點格內空白也帶鍵盤位置(calendar.spec.md「Cell 規則 › 命中區」):
 // 滑鼠點日期格的空白處(不是日期數字鈕、不是事件方塊)後,鍵盤停靠點與焦點都搬到這一天的日期鈕 ——
 // 之後方向鍵從這一格出發,而不是從上一次鍵盤停的那一格。test-only:以 play 當閘

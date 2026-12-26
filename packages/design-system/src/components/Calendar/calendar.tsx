@@ -47,6 +47,7 @@ import {
   CALENDAR_NARROW_COLUMN_MAX_PX,
   CALENDAR_TITLE_MIN_WIDTH_PX,
   calendarFitsTime,
+  calendarTitleOnlyMaxPx,
 } from './calendar-geometry'
 import { CalendarToolbarOverflowMenu } from './calendar-toolbar-overflow'
 import {
@@ -412,7 +413,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const gridTemplateColumns = `${showWeekNumbers ? 'var(--calendar-week-number-w) ' : ''}repeat(${weekdays.length}, minmax(0, 1fr))`
 
   // 量欄寬與格高(窄寬旗標、每格放得下幾列 k):ResizeObserver 掛在週列格陣上,量法與理由見 ./calendar-month-measure.ts(BL-018 拆出)
-  const { weeksGridRef, columnWidth, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
+  const { weeksGridRef, columnWidth, font, maxRows } = useCalendarMonthMeasure(gridTemplateColumns, weekCount, view)
+  const titleOnlyMaxPx = React.useMemo(() => calendarTitleOnlyMaxPx(font, eventFormatters.time), [font, eventFormatters.time])
   // 窄:星期縮一字、1 號只顯示「1」。有時段的事件拿掉時間更早開始(下方 eventText)。還沒量到(SSR / 第一次 render)= 寬版。
   const narrow = columnWidth !== null && columnWidth <= CALENDAR_NARROW_COLUMN_MAX_PX
 
@@ -426,14 +428,14 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   //   名稱 = labels.event(標題, when, 全天):有時段 when = 開始時間(與畫面同一個格式),長條 when = 起訖日期(畫出來的第一天 – 最後一天,一天就一個日期);
   //   窄寬不影響名稱(同日期停靠點,讀屏名稱照舊)。
   //   「+N」清單裡(columns = null)不看欄寬:清單寬 ≥ Popover 預設寬,窄寬只影響格陣裡的列。
-  //   週 / 日的全天列傳自己量到的欄寬(width),同一支判斷。
-  const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null, width: number | null = columnWidth) => {
+  //   週 / 日的全天列傳自己量到的欄寬與門檻(width、titleOnlyMax),同一支判斷。
+  const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null, width: number | null = columnWidth, titleOnlyMax: number = titleOnlyMaxPx) => {
     const startTime = eventFormatters.time.format(entry.start)
     const hasTime = entry.kind === 'timed' || (!entry.allDay && segment.isStart)
     const first = eventFormatters.date.format(entry.firstDay)
     const last = eventFormatters.date.format(entry.lastDay)
     const when = entry.kind === 'timed' ? startTime : first === last ? first : `${first} – ${last}`
-    return { time: hasTime && calendarFitsTime(width, columns) ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
+    return { time: hasTime && calendarFitsTime(width, columns, titleOnlyMax) ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
   }
 
   // ── 事件版面(calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」;唯一實作 calendar-layout.ts)──────────

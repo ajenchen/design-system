@@ -11,7 +11,7 @@ import { dateSegmentSlotOptions } from '@/design-system/components/DatePicker/ra
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { useFieldContext, type FieldSize } from '@/design-system/components/Field/field-context'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
-import { CALENDAR_EVENT_DETAIL_WIDTH_PX, calendarDetailLabelMaxPx, calendarFontOf, calendarTextRuler } from './calendar-geometry'
+import { CALENDAR_EVENT_DETAIL_WIDTH_PX, calendarDetailLabelMaxPx, calendarFontOf, calendarWidestTimePx } from './calendar-geometry'
 import { endChangePatch, parseEventDate, startChangePatch } from './calendar-layout'
 
 /**
@@ -249,17 +249,6 @@ export function CalendarEventDetailPopover<E>({
 const isEditableOf = <E,>(detail: CalendarEventDetail<E>, entry: CalendarEventDetailEntry<E>) => detail.isEditable?.(entry.event) ?? true
 
 /**
- * 這個語言、這個時制最寬的一串「日期 時間」有多寬(px):內建的日期寫法,一天每個整點各寫一次(上午 / 下午不一樣寬),
- * 數字換成這個字型裡最寬的那一個 —— 選到哪一天、幾點幾分都不會更寬,不用逐日逐分量。
- */
-function widestDateTimePx(element: Element, locale: string, timed: Intl.DateTimeFormatOptions): number {
-  const width = calendarTextRuler(calendarFontOf(element))
-  const digit = [...'0123456789'].reduce((widest, next) => (width(next) > width(widest) ? next : widest))
-  const formatter = new Intl.DateTimeFormat(locale, dateSegmentSlotOptions(timed))
-  return Math.max(...Array.from({ length: 24 }, (_, hour) => width(formatter.format(new Date(2026, 11, 22, hour, 22)).replace(/\d/g, digit))))
-}
-
-/**
  * 內文欄位(calendar.spec.md「事件詳情浮層」內文欄位):**標籤在左**【FIELD-HORIZONTAL(定)】,包在一個 FieldGroup 裡 ——
  * 方向與標籤欄寬都由這一組往下帶(../Field/field-group.spec.md),產品的 `renderExtra` 不用寫;
  * 組裡有就地編輯 = 閱讀情境(../Field/field.spec.md「閱讀情境」:標籤次要色、同組同高,自動生效,本檔不另寫)。
@@ -299,7 +288,7 @@ function DetailFields<E>({ entry, detail, labels, locale, weekStartsOn, readForm
   const groupRef = React.useRef<HTMLDivElement | null>(null)
   const [labelMax, setLabelMax] = React.useState(0)
   React.useLayoutEffect(() => {
-    if (groupRef.current) setLabelMax(calendarDetailLabelMaxPx(widestDateTimePx(groupRef.current, locale, readFormat.timed)))
+    if (groupRef.current) setLabelMax(calendarDetailLabelMaxPx(calendarWidestTimePx(calendarFontOf(groupRef.current), new Intl.DateTimeFormat(locale, dateSegmentSlotOptions(readFormat.timed)))))
   }, [locale, readFormat])
   // 開始那一天(本地 00:00;結束欄 disabledDate 比的是日曆日)—— 只取日期那一段,與事件資料同一支解析(calendar-layout.ts parseEventDate)
   const startDay = parseEventDate(range[0].slice(0, 10))
