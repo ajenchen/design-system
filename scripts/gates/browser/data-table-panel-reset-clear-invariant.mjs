@@ -753,6 +753,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /data-fit=\{[^}]*\}\\n\$\{[^}]*\}`\}/, "data-fit=\"\""),
   },
   {
+    id: 'filter-where-stretches-column',
+    what: '「當」的字也撐開那一欄:換成較寬的字時第一列不齊',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-aligned'],
+    apply: (src) => replaceOnce(src, /className="w-0 whitespace-nowrap"/, 'className="whitespace-nowrap"'),
+  },
+  {
     id: 'filter-cells-by-condition',
     what: '只有「介於」那一條讓寬:各條對不齊,換條件欄位就跳',
     file: FILTER_GROUP,
@@ -858,6 +865,7 @@ const EVERY_OP_COLS = [...Object.keys(OPERATOR_REGISTRY).map((type) => ({ access
   { accessorKey: 'datetime', header: 'datetime', meta: { type: 'date', includeTime: true, filterable: true } }]
 const EVERY_OP = EVERY_OP_COLS.flatMap(({ accessorKey, meta }) => OPERATOR_REGISTRY[meta.type].map(({ op }) => ({ kind: 'cond', id: accessorKey + ':' + op, field: accessorKey, op, value: '' })))
 const RANGE = [{ kind: 'cond', id: 'r1', field: 'date', op: 'is_between', value: ['2020-02-02', '2020-02-02'] }, { kind: 'cond', id: 'r2', field: 'multiSelect', op: 'has_any_of', value: [] }]
+const NAME_LIKE = { kind: 'cond', id: 'r3', field: 'string', op: 'contains', value: '客訴' }
 const EN_COLS = EVERY_OP_COLS.map((c) => (c.accessorKey === 'date' ? { ...c, header: 'Due date' } : c))
 const EN_CONJUNCTION = { where: 'Where', and: 'And', or: 'Or' }
 // (9) 篩選求值:回傳命中的列名
@@ -966,6 +974,8 @@ const SCENES = {
   'filter-range-nested':    { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'and', children: RANGE }] } },
   'filter-range-en':        { panel: 'filter', cols: EN_COLS, value: { mode: 'flat', conjunction: 'and', children: RANGE }, labels: EN_CONJUNCTION },
   'filter-range-nested-en': { panel: 'filter', cols: EN_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'and', children: RANGE }] }, labels: EN_CONJUNCTION },
+  // 第一列的「當」換成比「且 / 或」寬的字(三條:「當」、下拉、唯讀的「且」)
+  'filter-range-wide-where': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: [...RANGE, NAME_LIKE] }, labels: { where: '符合條件' } },
   'vis-w-default': { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS },
   'vis-w-param':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 360 } },
   'vis-w-floor':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 120 } },
@@ -1078,6 +1088,7 @@ window.__probeCells = () => [...document.querySelectorAll('#scene-host [data-pan
     seams: cells.slice(1).map((c, i) => r2(c.left - cells[i].right)),
     rest: r2(b.right - cells.at(-1).right),
     label: r2(label.getBoundingClientRect().width),
+    labelHeight: r2(Math.max(0, ...[...label.querySelectorAll('span:not([aria-hidden])')].filter((el) => el.textContent.trim() && !el.querySelector('*')).map((el) => el.getBoundingClientRect().height))),
     texts: [...label.querySelectorAll('*'), ...line.querySelectorAll('*')].filter((el) => getComputedStyle(el).textOverflow === 'ellipsis').map((el) => ({ text: el.textContent, has: el.clientWidth, needs: el.scrollWidth })),
   }
 })
@@ -1685,17 +1696,17 @@ async function runChecks(page) {
   }
   check('filter-cells-range-fits', 'contract', '面板預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」):日期「介於」的兩個日期、「含其中之一」、「且 / 或」、標準密度的「Due date」都沒被截', cut.length === 0, cut.slice(0, 4))
   const uneven = []
-  for (const sc of ['filter-w-every-op', 'filter-w-every-op-nested']) {
+  for (const sc of ['filter-w-every-op', 'filter-w-every-op-nested', 'filter-range-wide-where']) {
     const rows = await cellsOf(sc)
-    if (!rows.some((r) => r.cells.length === 2) || !rows.some((r) => r.cells.length === 3)) throw new InstrumentError(`寬度場景 ${sc}:要有值與沒有值的條件都有,量到 ${rows.length} 條`)
+    if ((sc !== 'filter-range-wide-where' && !rows.some((r) => r.cells.length === 2)) || !rows.some((r) => r.cells.length === 3)) throw new InstrumentError(`寬度場景 ${sc}:要有值與沒有值的條件都有,量到 ${rows.length} 條`)
     const { cells: [field, operator], label } = rows.find((r) => r.cells.length === 3)
     const same = (a, b) => near(a[0], b[0]) && near(a[1], b[1])
     rows.forEach((r, i) => {
-      const ok = near(r.label, label) && same(r.cells[0], field) && near(r.cells[1][0], operator[0]) && (r.cells.length === 2 || same(r.cells[1], operator)) && r.seams.every((x) => near(x, -1)) && near(r.rest, 0)
+      const ok = near(r.label, label) && near(r.labelHeight, rows[1].labelHeight) && same(r.cells[0], field) && near(r.cells[1][0], operator[0]) && (r.cells.length === 2 || same(r.cells[1], operator)) && r.seams.every((x) => near(x, -1)) && near(r.rest, 0)
       if (!ok) uneven.push({ sc, i, want: [field, operator, label], ...r, texts: undefined })
     })
   }
-  check('filter-cells-aligned', 'contract', '每一種欄型 × 每一個運算子(平鋪、巢狀):「且 / 或」欄、欄位、條件的左緣與寬都一樣,格子接著、排滿整排;沒有值的條件由條件那一格補滿', uneven.length === 0, uneven.slice(0, 3))
+  check('filter-cells-aligned', 'contract', '每一種欄型 × 每一個運算子(平鋪、巢狀):「且 / 或」欄、欄位、條件的左緣與寬都一樣,格子接著、排滿整排;沒有值的條件由條件那一格補滿;「當」換成較寬的字也對齊、不折行', uneven.length === 0, uneven.slice(0, 3))
   // 平常(沒有「介於」):0.1.0-beta.167 的寬,每一條都是
   const PLAIN = { label: 80, field: [0, 160], operator: [159, 120] }
   const isPlain = (r) => near(r.label, PLAIN.label) && near(r.cells[0][0], 0) && near(r.cells[0][1], PLAIN.field[1]) && near(r.cells[1][0], PLAIN.operator[0]) && (r.cells.length === 2 || near(r.cells[1][1], PLAIN.operator[1])) && r.seams.every((x) => near(x, -1)) && near(r.rest, 0)

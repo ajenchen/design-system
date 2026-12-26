@@ -152,13 +152,15 @@ function ConjunctionLabel({
   const fit = (chrome: string) => layout.fit && (
     <span aria-hidden className="invisible h-0 whitespace-pre text-body before:content-[attr(data-fit)]" data-fit={`${labels.and}\n${labels.or}`} style={{ paddingInlineEnd: `calc(${chrome})` }} />
   )
+  // 純文字那兩種不參與撐寬、不折行:產品把「當」換成比「且 / 或」寬的字時,第一列照樣跟下面對齊,字往右伸進間距
+  const text = (value: string) => (layout.fit ? <span className="w-0 whitespace-nowrap">{value}</span> : value)
   const TEXT_LABEL = 'shrink-0 h-field-sm grid text-body text-fg-secondary pl-[var(--field-bleed)] pr-[var(--field-px)]'
   if (index === 0) {
-    return <div className={TEXT_LABEL} style={layout.conjunction} data-panel-conjunction="">{fit('1.5rem + 1px')}{labels.where}</div>
+    return <div className={TEXT_LABEL} style={layout.conjunction} data-panel-conjunction="">{fit('1.5rem + 1px')}{text(labels.where)}</div>
   }
   if (index >= 2) {
     const label = conjunction === 'and' ? labels.and : labels.or
-    return <div className={TEXT_LABEL} style={layout.conjunction} data-panel-conjunction="">{fit('1.5rem + 1px')}{label}</div>
+    return <div className={TEXT_LABEL} style={layout.conjunction} data-panel-conjunction="">{fit('1.5rem + 1px')}{text(label)}</div>
   }
   // index === 1:可切換的 AND/OR Select
   return (
