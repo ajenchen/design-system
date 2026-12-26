@@ -919,12 +919,22 @@ if (CHECK) {
     ck(`AS8 ${name}:遮罩不用 clip-path 挖洞、有洞的都用 mask-image 畫(量到 ${c.elements} 個元素、${c.holed} 塊有洞 / ${c.painted} 塊畫了、宿主那段 ${c.strips} 條)`, c.elements > 0 && c.holed >= wantHoled && c.painted === c.holed && c.strips >= wantStrips && c.bad.length === 0, JSON.stringify(c))
   }
 }
-/** AS6:左側 App Bar 畫布、先關掉並存對話框(焦點進對話框按 Esc),只剩 AI agent 浮層;量 App Bar 取樣點命中的是不是 AI agent 的遮罩 */
+/**
+ * AS6:左側 App Bar 畫布、只剩 AI agent 浮層;量 App Bar 取樣點命中的是不是 AI agent 的遮罩。
+ * 一載入時對話框被浮層蓋住、不能操作(`focus()` 進不去),這時按 Esc 收的是浮層(agent-panel.spec.md「Esc 與關閉語意」),關不到對話框 →
+ * 照使用者的順序走:在 AI agent 裡按 Esc 收起浮層、在露出來的對話框裡按 Esc 關掉它、按入口鈕重開 AI agent。每一步先把焦點放好,不靠載入時剛好停在哪。
+ */
 async function asAgentOnly(sabotage) {
+  const until = (ready) => page.waitForFunction(ready, null, { timeout: 3000, polling: 'raf' }).catch(() => {})
   await asOpen(AS_START_OVERLAY)
+  await page.evaluate(() => document.querySelector('[role="complementary"] textarea')?.focus())
+  await page.keyboard.press('Escape')
+  await until(() => { const dialog = document.querySelector('[role="dialog"][data-state="open"]'); return dialog && !dialog.closest('[inert]') })
   await page.evaluate(() => document.querySelector('[role="dialog"][data-state="open"]')?.focus())
   await page.keyboard.press('Escape')
-  await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 3000, polling: 'raf' }).catch(() => {})
+  await until(() => !document.querySelector('[role="dialog"]'))
+  await page.click('button[aria-label="開啟智慧代理"]', { timeout: 3000 }).catch(() => {})
+  await until(() => document.querySelector('[role="complementary"][data-agent-panel-mode="overlay"]'))
   if (sabotage) await page.evaluate(sabotage)
   await asFrames()
   return page.evaluate(() => {
