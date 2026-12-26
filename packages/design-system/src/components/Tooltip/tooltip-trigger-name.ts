@@ -13,7 +13,7 @@ const CONTENT_TAGS = "a[href],button,h1,h2,h3,h4,h5,h6,option,td,th,div[tabindex
 function contentText(root: Element): string {
   const shown = getComputedStyle(root).visibility
   return Array.from(root.childNodes, (node) => {
-    if (!(node instanceof Element)) return node.nodeType === Node.TEXT_NODE ? node.textContent : ""
+    if (!(node instanceof Element)) return node instanceof Text ? node.data : ""
     const { display, visibility } = getComputedStyle(node)
     // checkVisibility() 看得出 display: none 與收起的 <details>,但把 display: contents 的也當成沒畫出來,而提示的內容外面就包著一層 → 那一種不問它。
     // visibility 跟外層比:提示還沒擺好時整塊是 hidden,那不是裡面的字自己藏起來

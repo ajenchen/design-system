@@ -179,11 +179,7 @@ function TagInner(
       const text = textSpan.textContent || ''
       const cs = getComputedStyle(textSpan)
       ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-      const textWidth = ctx.measureText(text).width
-      const padL = parseFloat(cs.paddingLeft) || 0
-      const padR = parseFloat(cs.paddingRight) || 0
-      const needed = textWidth + padL + padR
-      return needed > textSpan.clientWidth + 1
+      return ctx.measureText(text).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) > textSpan.clientWidth + 1
     },
     deps: [children],
     timing: 'layoutEffect',
