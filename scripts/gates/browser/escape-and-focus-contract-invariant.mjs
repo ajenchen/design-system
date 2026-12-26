@@ -6607,12 +6607,25 @@ async function runChecks(page, only, claim = () => true) {
   // 對照組:突變 return-focus-body-only(滑鼠、鍵盤都紅)/ return-focus-defer-parked(鍵盤紅)/ 既有 focus-lost-body-only(isFocusLost 不認外殼)。
   const pickRows = []
   const projectTrigger = '[data-landing="project"] [role="combobox"]'
+  // 「先停到外框、清單才還焦點」由量具固定(修前靠兩個 MutationObserver 誰先建):對話框的焦點鎖在重畫時會換一個新的觀察者,機器慢、多夾一次重畫就變成
+  // 清單先還 → 突變 return-focus-body-only 一格都不紅(減速 6 倍 10/10)。這一個在開清單之前就建 = 一定比清單先跑,做的事與焦點鎖那一步相同(焦點鎖更早跑、已經停好也算);沒停到 = 儀器失效
+  const parkFirst = () => page.evaluate((sel) => {
+    const shell = document.querySelector(sel)
+    window.__parked = 0
+    new MutationObserver((records) => {
+      if (!records.some((record) => record.removedNodes.length)) return
+      if (document.activeElement === document.body) shell.focus({ preventScroll: true })
+      if (document.activeElement === shell) window.__parked += 1
+    }).observe(shell, { childList: true, subtree: true })
+  }, DIALOG)
   const pickOption = async (kind, how, pick) => {
     await waitSel('[data-radix-popper-content-wrapper] [role="option"]', `${kind}:清單沒開(${how})`)
+    await page.evaluate(() => { window.__parked = 0 })
     await pick()
     await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS })
       .catch(() => { throw new InstrumentError(`${kind}:選定後清單一直沒收掉(${how})`) })
     await d.settle(); await d.focusStable()
+    needs(await page.evaluate(() => window.__parked) > 0, `${kind}:選定後焦點沒有先停到外框(${how};量不到「停在外框」那一種)`, await landingState())
     const got = await landingState()
     return { field: got.field, role: got.role, tag: got.tag, value: await page.$eval(projectTrigger, (el) => el.textContent?.trim() ?? '') }
   }
@@ -6623,6 +6636,7 @@ async function runChecks(page, only, claim = () => true) {
       await d.focus('[data-open]')
       await d.press('Enter')
       await waitSel(`${DIALOG}[data-state="open"]`, `${kind} 沒開`)
+      await parkFirst()
       await d.focus(projectTrigger)
       await d.press('Enter')
       const keyboard = await pickOption(kind, '鍵盤', async () => {
