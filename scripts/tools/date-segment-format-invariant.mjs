@@ -308,7 +308,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(
       replaceOnce(src, /const startAriaLabel = startIso \? labels\.rangeEndpointValue\(resolvedPlaceholder\[0\], startText\) : resolvedPlaceholder\[0\]/, 'const startAriaLabel = resolvedPlaceholder[0]'),
       /const endAriaLabel = endIso \? labels\.rangeEndpointValue\(resolvedPlaceholder\[1\], endText\) : resolvedPlaceholder\[1\]/, 'const endAriaLabel = resolvedPlaceholder[1]') },
-  { id: 'endpoint-empty-still-joined', what: 'DatePicker.Range 沒值時也接值(讀屏念兩次端點名「開始日期,開始日期」)', file: DATE_PICKER,
+  { id: 'endpoint-empty-still-joined', what: 'DatePicker.Range 沒值時也接值(讀屏念兩次端點名「開始日期，開始日期」)', file: DATE_PICKER,
     expectRed: ['EP-EMPTY'],
     apply: (src) => replaceOnce(
       replaceOnce(src, /startIso \? (labels\.rangeEndpointValue\(resolvedPlaceholder\[0\], startText\)) : resolvedPlaceholder\[0\]/, '$1'),

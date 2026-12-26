@@ -4907,7 +4907,7 @@ async function runChecks(page, only, claim = () => true) {
   // 詳情浮層要有真的版面才點得到(沒樣式時浮層被擠在視窗右緣、寬 16 高 6):這一列注入同一棵樹編出的 DS 樣式,量完拿掉(同下方 B-overflow 那段)
   const calStyle = await page.addStyleTag({ content: STYLE })
   await scene('calendarDetail')
-  await d.click('[role=button][aria-label^="設計審查,"]')
+  await d.click('[role=button][aria-label^="設計審查，"]')
   await waitSel('[data-calendar-event-detail][data-state="open"]', '點事件沒開詳情')
   await d.click('[data-calendar-detail-field="start"] button[aria-label="編輯 開始"]')
   const timeClicked = await snap('calDetail')
@@ -6487,7 +6487,7 @@ async function runChecks(page, only, claim = () => true) {
   for (const how of ['keyboard', 'mouse']) {
     await scene('calendarDelete')
     const act = async (sel) => { if (how === 'keyboard') { await d.focus(sel); await d.press('Enter') } else await d.click(sel) }
-    await act('[role=button][aria-label^="設計審查,"]')
+    await act('[role=button][aria-label^="設計審查，"]')
     await waitSel('[data-calendar-event-detail][data-state="open"]', `${how}:沒開詳情`)
     await act('[data-calendar-event-detail] button[aria-label="更多操作"]')
     await waitSel('[role="menu"][data-state="open"]', `${how}:選單沒開`)
@@ -6495,7 +6495,7 @@ async function runChecks(page, only, claim = () => true) {
     await page.waitForFunction(() => !document.querySelector('[data-calendar-event-detail]') && !document.querySelector('[role="menu"]'), null, { timeout: WAIT_CAP_MS })
       .catch(() => { throw new InstrumentError(`${how}:詳情與選單收不掉`) })
     await d.settle(); await d.focusStable()
-    deleteRows[how] = await page.evaluate(() => ({ body: document.activeElement === document.body, inCalendar: !!document.activeElement?.closest('[role="grid"]'), name: document.activeElement?.getAttribute('aria-label') ?? null, gone: !document.querySelector('[role=button][aria-label^="設計審查,"]') }))
+    deleteRows[how] = await page.evaluate(() => ({ body: document.activeElement === document.body, inCalendar: !!document.activeElement?.closest('[role="grid"]'), name: document.activeElement?.getAttribute('aria-label') ?? null, gone: !document.querySelector('[role=button][aria-label^="設計審查，"]') }))
   }
   check('F-menu-delete-parent', 'contract', '月曆事件詳情標題列「⋯」→「刪除」(選單與詳情一起收、那一筆跟著移除)→ 焦點留在月曆裡,不掉到 body;鍵盤與滑鼠各一次',
     ['keyboard', 'mouse'].every((how) => deleteRows[how].gone && !deleteRows[how].body && deleteRows[how].inCalendar), deleteRows)

@@ -200,14 +200,14 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   /** 每一週週數格(`rowheader`)的讀屏名稱,收到週數(1–53);看得見的只有數字(calendar.spec.md「A11y 預設」週數欄的名稱由 `labels` 給【AI 推導】)。 */
   weekNumber: (week: number) => string
   /**
-   * 可點的事件列 / 長條(含 `renderEventTile` 的外層)的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條「{標題},{開始時間 或 起訖日期}{,全天}」【AI 推導】)。
+   * 可點的事件列 / 長條(含 `renderEventTile` 的外層)的讀屏名稱(calendar.spec.md「A11y 預設」事件列那條「{標題}，{開始時間 或 起訖日期}{，全天}」【AI 推導】)。
    * 收到事件標題、`when` 與是否全天:`when` 在有時段(未滿 24 小時)的事件 = 開始時間(與畫面上的時間同一個格式,依 `locale` / `eventTimeFormat`,
    * zh-TW「上午10:00」);在長條(全天,或有時段且滿 24 小時)= 起訖日期(Intl `{ month: 'long', day: 'numeric' }`,一天 =「7月3日」、多天 =「7月20日 – 7月22日」,
    * 結束日是畫出來的最後一天)。
    */
   event: (title: string, when: string, allDay: boolean) => string
   /**
-   * 「+N」的讀屏名稱(calendar.spec.md「A11y 預設」「+N」那條「{日期},還有 {N} 個事件」)。收到完整日期(同 `day`,Intl `dateStyle: 'full'`)與
+   * 「+N」的讀屏名稱(calendar.spec.md「A11y 預設」「+N」那條「{日期}，還有 {N} 個事件」)。收到完整日期(同 `day`,Intl `dateStyle: 'full'`)與
    * 這一格沒畫出來的筆數 N。看得見的字是 `moreLabel`(預設「+N」)。
    */
   more: (fullDate: string, count: number) => string
@@ -275,7 +275,7 @@ const DEFAULT_LABELS: CalendarLabels = {
   weekNumber: (week) => `第 ${formatCount(week)} 週`,
   // 2026-11-25 前寫死在事件方塊上「事件:{標題}」(只有標題,聽不到時間與日期)
   event: (title, when, allDay) => `${title}，${when}${allDay ? '，全天' : ''}`,
-  // 2026-11-26 加(「+N」改成按鈕):規格字面「{日期},還有 {N} 個事件」;日期用日期停靠點同一個完整日期【AI 推導】
+  // 2026-11-26 加(「+N」改成按鈕):規格字面「{日期}，還有 {N} 個事件」;日期用日期停靠點同一個完整日期【AI 推導】
   more: (fullDate, count) => `${fullDate}，還有 ${formatCount(count)} 個事件`,
   // 同 Popover × 的 DS 預設(popover.tsx PopoverCloseButton「關閉」);浮層本身的名稱 = 標題日期,讀屏先念到是哪一天的清單【AI 推導】
   moreListClose: '關閉',

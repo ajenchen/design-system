@@ -1656,7 +1656,7 @@ export const ReadOnlyDatesCustomTileKeyboard: Story = {
     const todayCell = canvas.getByRole('gridcell', { name: '今天，2026年7月15日 星期三，0 個事件' })
     await expect(todayCell).toHaveAttribute('tabindex', '0')
     await expect(todayCell).toHaveAttribute('aria-current', 'date')
-    // 外層的讀屏名稱 =「{標題},{開始時間}」(calendar.spec.md「A11y 預設」事件列;自訂內容也一樣,名稱由元件給)
+    // 外層的讀屏名稱 =「{標題}，{開始時間}」(calendar.spec.md「A11y 預設」事件列;自訂內容也一樣,名稱由元件給)
     const tile = await canvas.findByRole('button', { name: '每週電子報，上午8:00' })
     tile.focus()
     await userEvent.keyboard('{Enter}')
@@ -1864,7 +1864,7 @@ export const EnglishLabelsOverride: Story = {
     })
     // 預設的繁中一句都不出現(格陣名稱、日期名稱、今天前綴、事件名稱)
     await expect(canvas.queryAllByRole('grid', { name: /月行事曆/ })).toHaveLength(0)
-    await expect(canvas.queryAllByRole('button', { name: /今天,|個事件|星期|全天|上午|下午/ })).toHaveLength(0)
+    await expect(canvas.queryAllByRole('button', { name: /今天，|個事件|星期|全天|上午|下午/ })).toHaveLength(0)
   },
 }
 
