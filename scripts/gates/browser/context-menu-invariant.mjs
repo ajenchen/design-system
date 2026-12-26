@@ -22,6 +22,8 @@
 //   AM 選單開著時把觸發區推走(BL-1310):分頁 = 頁面上方插進 50px;浮動鈕 = 視窗矮 60px、再拉大 120×120px 檔案列用 Shift+F10 開(錨點 = 焦點那顆鈕)= 上方插進 50px ——
 //      選單跟著,離錨點元素現在的框仍是 8px、同一邊對齊(各 ±1.5);再把分頁、檔案列推出畫面 → 選單藏起(同 DropdownMenu)。
 //      對照:檔案列用右鍵開(錨在那一點)同樣插進 50px,選單停在原位(±1.5)。觸發區沒有真的移動 = 儀器失效,判紅
+//   AP 焦點那一列被外框裁到只露 12px 時按 Shift+F10,在框裡捲出 16px、停下、整塊再往下推 8px(BL-1348)→ 選單離那一列仍是打開時的距離(±1.5)。
+//      只圈上次露出來的那一塊時,後來捲出來的不在圈裡、瀏覽器不通知,選單差 8px
 //   K  焦點在第二列「開啟 …」鈕按 Shift+F10 → 選單開、焦點在第一項、選單上緣 = 鈕底 + 8(±1.5)、左緣 = 鈕左(±1.5);
 //      反白剛好 1 項、焦點不在選單本身 —— 同一支落點探針在 K 量到「有反白、在項目上」,P 的「反白 0 項、在選單本身」才是證據(儀器對照,M32)
 //   O  DropdownMenu 觸發鈕(第二列的 ⋯,dropdown-menu.spec.md「A11y 預設」Focus;BL-386 2026-12-10 補寫,行為 = Radix 預設):
@@ -82,7 +84,7 @@
 //       Z3 另以現行 file-item.tsx 改回 0.1.0-beta.158 的寫法(拿掉 style 解構、style 只寫自己的)必紅兩處、現行檔 0 筆;
 //       修前的建置(94439a2f 以前)FP 必紅 —— 列左右留白 0;--control 在真建置上把錨點釘到 (0,0) → P / K 必紅;24a0b4ff 的建置 TS 必紅;
 //       修前的建置(a715c2b9、0.1.0-beta.160 都是)B 必紅 —— 定位後放開就中,升版只是讓「按下立刻放開」也落在定位後;
-//       修前的建置(a6bb9dc2,`--static-dir` 指過去)AM 必紅 6 條:分頁、浮動鈕(視窗變矮、拉大各一條)、檔案列鍵盤的選單都留在原位,分頁、檔案列推出畫面後選單還看得到;修前的建置(2c9adbfb)KE 必紅 2 條:選單離邊 3px、列往左捲出 100px 時選單看不到;
+//       修前的建置(a6bb9dc2,`--static-dir` 指過去)AM 必紅 6 條:分頁、浮動鈕(視窗變矮、拉大各一條)、檔案列鍵盤的選單都留在原位,分頁、檔案列推出畫面後選單還看得到;少了「露出來的變多」那一個觀察的建置(617524e8)AP 必紅:選單差 8px;修前的建置(2c9adbfb)KE 必紅 2 條:選單離邊 3px、列往左捲出 100px 時選單看不到;
 //       現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 現行建置必綠;每個情境重開 story、先等元素本身(openStory waitFor)與選單 data-state=open 再量,長按等 800ms(> 700ms 門檻)後才判,
 //       量的是 getBoundingClientRect 的像素與 activeElement,重跑結果相同;等不到元素 = 儀器失效(exit 1),不算通過。
@@ -318,6 +320,12 @@ export function judge(m) {
     if (!near(k.menuTop, k.btnBottom + 8, 1.5)) bad.push(`K 選單上緣 ${k.menuTop} ≠ 焦點元素底 ${k.btnBottom} + 8`)
     if (!near(k.menuLeft, k.btnLeft, 1.5)) bad.push(`K 選單左緣 ${k.menuLeft} ≠ 焦點元素左緣 ${k.btnLeft}`)
   }
+  if (m.partial !== NOT_MEASURED) {
+    const { from, to, menuFrom, menu, shown } = m.partial ?? {}
+    if (!from || !to || !menuFrom || !menu) bad.push('AP 儀器失效:沒有量到前後的位置')
+    else if (!near(shown, 12, 1) || !near(to.top - from.top, -8, 1)) bad.push(`AP 儀器失效:打開時那一列露出 ${shown}px(應 12)、最後移了 ${to.top - from.top}px(應 -8 = 捲 16 再推 8)`)
+    else if (!near(menu.top - to.bottom, menuFrom.top - from.bottom, 1.5)) bad.push(`AP 只露一部分時先捲再推:選單離那一列 ${menuFrom.top - from.bottom}px → ${menu.top - to.bottom}px,應不變`)
+  }
   if (m.keyEdge !== NOT_MEASURED) for (const [name, left] of [['貼邊', 2], ['捲出', -100]]) {
     const { btn, menu, hit } = m.keyEdge?.[name] ?? {}
     if (!menu || !near(btn?.left, left, 0.5) || !(btn.width > 200)) { bad.push(`KE 儀器失效:焦點元素左緣沒有停在 ${left}px、不夠寬,或選單沒開`); continue }
@@ -394,6 +402,7 @@ const GOOD = {
     分頁: { side: 'bottom', edge: 'left', trigger: { left: 80, right: 140, top: 10, bottom: 42 }, pointer: { left: 80, right: 240, top: 50, bottom: 180 }, keyboard: { left: 80, right: 240, top: 50, bottom: 180 } },
     浮動鈕: { side: 'top', edge: 'right', trigger: { left: 1200, right: 1240, top: 700, bottom: 740 }, pointer: { left: 1080, right: 1240, top: 640, bottom: 692 }, keyboard: { left: 1080, right: 1240, top: 640, bottom: 692 } },
   },
+  partial: { shown: 12, from: { top: 94, bottom: 128 }, to: { top: 86, bottom: 120 }, menuFrom: { top: 136, bottom: 299 }, menu: { top: 128, bottom: 291 } },
   keyEdge: { 貼邊: { btn: { left: 2, width: 448 }, menu: { left: 8, width: 180 }, hit: true }, 捲出: { btn: { left: -100, width: 448 }, menu: { left: 8, width: 180 }, hit: true } },
   anchorMoved: {
     分頁: { side: 'bottom', edge: 'left', from: { left: 80, right: 140, top: 10, bottom: 42 }, to: { left: 80, right: 140, top: 60, bottom: 92 }, menuFrom: { left: 80, right: 240, top: 50, bottom: 180 }, menu: { left: 80, right: 240, top: 100, bottom: 230 }, offscreen: 'hidden' },
@@ -483,6 +492,9 @@ const TABLE = [
       ['CX ContextMenu 自己的選單收起動畫中的鍵盤沒量(儀器失效)', cx(undefined), false],
     ]
   })(),
+  ['AP 只露一部分時先捲再推,選單沒跟上最後那一段(BL-1348 修前的形狀)', { ...GOOD, partial: { ...GOOD.partial, menu: { top: 120, bottom: 283 } } }, false],
+  ['AP 那一列整個露著(儀器失效)', { ...GOOD, partial: { ...GOOD.partial, shown: 34 } }, false],
+  ['AP 沒量(儀器失效)', { ...GOOD, partial: undefined }, false],
   ...(() => {
     const ke = (name, patch) => ({ ...GOOD, keyEdge: { ...GOOD.keyEdge, [name]: patch && { ...GOOD.keyEdge[name], ...patch } } })
     return [
@@ -884,6 +896,31 @@ try {
   await pg.keyboard.press('Tab')
   await waitMenu(false)
   m.tab = { open: await isOpen(), landed: await activeKey(), expected: expectedTab }
+  // AP:外框裁到那一列只露 12px → 打開 → 框裡捲 16px → 停下 → 整塊往下推 8px
+  m.partial = NOT_MEASURED
+  if (!CONTROL) {
+    await open('file-list', btnSel(FILE2))
+    const act = (fn, arg) => pg.evaluate(fn, arg).then(() => pg.evaluate(() => new Promise((done) => { let n = 30; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() })))
+    await act((q) => {
+      const root = document.getElementById('storybook-root'), btn = document.querySelector(q), end = document.createElement('div')
+      end.style.height = '200px'; root.append(end)
+      root.style.overflow = 'auto'; root.style.boxSizing = 'border-box'
+      root.style.height = `${btn.getBoundingClientRect().top + 12 - root.getBoundingClientRect().top}px`
+      btn.focus({ preventScroll: true })
+    }, btnSel(FILE2))
+    const shown = await pg.evaluate((q) => document.getElementById('storybook-root').getBoundingClientRect().bottom - document.querySelector(q).getBoundingClientRect().top, btnSel(FILE2))
+    await pg.keyboard.press('Shift+F10')
+    if (await waitMenu(true)) {
+      await settle()
+      const from = await boxOf(btnSel(FILE2)), menuFrom = await boxOf(OPEN_MENU)
+      await act(() => { document.getElementById('storybook-root').scrollTop += 16 })
+      await act(() => { const { style } = document.getElementById('storybook-root'); style.position = 'relative'; style.top = '8px' })
+      await settle()
+      m.partial = { shown, from, menuFrom, to: await boxOf(btnSel(FILE2)), menu: await boxOf(OPEN_MENU) }
+    }
+    await pg.keyboard.press('Escape')
+    await waitMenu(false)
+  }
   // KE:整份內容往左移到那一列左緣在視窗的 2px / -100px,再按 Shift+F10
   m.keyEdge = CONTROL ? NOT_MEASURED : {}
   for (const [name, left] of CONTROL ? [] : [['貼邊', 2], ['捲出', -100]]) {
