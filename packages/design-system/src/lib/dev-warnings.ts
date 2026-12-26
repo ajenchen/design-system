@@ -140,7 +140,7 @@ export function dsDevWarn(code: DsDevWarningCode, message: string, options: { su
  * 相依值照 `useEffect` 檢查(eslint.config.mjs `additionalHooks`)。
  */
 export function useDevEffect(effect: EffectCallback, deps?: DependencyList): void {
-  // eslint-disable-next-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps -- 同一份成品裡 NODE_ENV 不會變,每次重畫走的是同一邊;相依值由呼叫端給
+  // eslint-disable-next-line react-hooks/rules-of-hooks, react-hooks/exhaustive-deps -- (2026-12-26 BL-1365)同一份成品裡 NODE_ENV 不會變,每次重畫走的是同一邊;相依值由呼叫端給
   if (process.env.NODE_ENV !== 'production') useEffect(effect, deps)
 }
 
