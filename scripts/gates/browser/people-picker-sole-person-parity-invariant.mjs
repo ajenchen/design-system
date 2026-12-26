@@ -449,6 +449,19 @@ function Typing({ c }: any) {
   return box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{cutBox(0)}{c.nested ? inside(row) : row}</>)
 }
 w.__typing = (c: any, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="typing"><Typing c={c} /></div></TooltipProvider>)) }
+// 直接掛在 shadow root 底下:沒有 parentElement。丟例外 = 整個畫面不見
+class Caught extends React.Component<any, any> { state = { e: '' }; static getDerivedStateFromError(e: any) { return { e: String(e.message) } } render() { return this.state.e ? <i data-dead="">{this.state.e}</i> : this.props.children } }
+w.__shadow = async (kind: string, width: any) => {
+  const host = document.body.appendChild(document.createElement('div')), inside = host.attachShadow({ mode: 'open' }), own = createRoot(inside), props = { width, 'aria-label': '欄位', onChange: () => {} }
+  let error = ''
+  for (const title of [false, true, false]) {
+    try { flushSync(() => own.render(<Caught><TooltipProvider>{title ? <span>標題</span> : null}{kind === '標籤' ? <Combobox {...props} options={TAGS} value={['t-00', 't-01']} /> : <PeoplePicker {...props} multiple people={TEAM} value={TEAM.slice(0, 3)} />}</TooltipProvider></Caught>)) } catch (e: any) { error ||= e.message }
+    for (let i = 0; i < 2; i++) await new Promise((next) => requestAnimationFrame(next))
+  }
+  error ||= inside.querySelector('[data-dead]')?.textContent || (inside.querySelector('[data-field-mode]') ? '' : '沒有畫出來')
+  own.unmount(); host.remove()
+  return error
+}
 // 在欄位內搜尋的多選欄位,跟長標題、按鈕同一排
 w.__inline = (c: any) => { w.__n = (w.__n ?? 0) + 1; const field = { width: c.own ?? 'hug', searchIn: 'trigger', onChange: () => {} } as const
   flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="inline">{box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{cutBox(0)}{c.tags === undefined ? null : <Combobox {...field} searchable clearable aria-label="標籤" options={TAGS} value={TAGS.slice(0, c.tags).map((o) => o.value)} />}{c.people === undefined ? null : <PeoplePicker {...field} multiple aria-label="審核人" people={TEAM} value={TEAM.slice(0, c.people)} />}<Button className="shrink-0">建立議題</Button></>)}</div></TooltipProvider>)) }
@@ -1563,6 +1576,12 @@ const typingRoomRow = { id: 'typing-room', group: 'typing', show: 'late-inside',
   return [!bad.length, bad.join(';') || `${looks.length} 個樣子都對`]
 } }
 
+const shadowRow = { id: 'shadow-root', group: 'later', show: 'late-inside', what: '標籤、多人欄位直接掛在 shadow root 底下:畫得出來,旁邊多一個、少一個都不丟例外', run: async ({ page }) => {
+  const bad = []
+  for (const kind of ['標籤', '多人']) for (const width of ['fill', 'hug', 160]) { const error = await page.evaluate(([kind, width]) => window.__shadow(kind, width), [kind, width]); if (error) bad.push(`${kind} ${width}:${error}`) }
+  return [!bad.length, bad.join(';') || '6 種都畫得出來']
+} }
+
 /** 掛上時先寫再讀的,每一份都逼瀏覽器重排一次。數瀏覽器自己報的排版次數,不看毫秒 */
 const manyRow = { id: 'many-mounts', group: 'fill', show: 'late-inside', what: '一次掛很多份填滿寬的人員欄位(0 或 1 位,直排或旁邊有標題):排版次數不隨份數變(BL-1297)', run: async ({ page }) => {
   const cdp = await page.context().newCDPSession(page), out = []
@@ -1675,6 +1694,7 @@ const SOURCE_ROWS = [
   manyStacksRow,
   stackPairRow,
   stackAloneRow,
+  shadowRow,
   typingRow,
   typingQuietRow,
   dragQuietRow,
@@ -1937,6 +1957,12 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /mirror\?\.textContent\?\.trim\(\) \? 0 : /, '') },
   { id: 'typing-room-fixed-grows', group: 'typing', what: '修前:最窄寬沒有拿固定寬封頂', file: HUG_ROOM, red: ['typing-room'],
     apply: (s) => replaceOnce(s, /width\.endsWith\('px'\) \? Math\.min\(px, parseFloat\(width\)\) : px/, 'px') },
+  { id: 'shadow-block', group: 'later', what: '修前:量可以換行的一塊時,當作一定有 parentElement', file: HUG_ROOM, red: ['shadow-root'],
+    apply: (s) => replaceOnce(s, /  if \(!box\) return ''.*\n/, '  void box!.parentElement\n') },
+  { id: 'shadow-row', group: 'later', what: '修前:找不到那一排還去看它', file: HUG_ROOM, red: ['shadow-root'],
+    apply: (s) => replaceOnce(s, /row \?\? frame\.parentNode/, 'row') },
+  { id: 'shadow-stack', group: 'later', what: '修前:頭像堆疊當作一定有那一排', file: OVERFLOW, red: ['shadow-root'],
+    apply: (s) => replaceOnce(s, /\(rowsAround\(wrapper\)\[0\] \?\? container\)/, 'rowsAround(wrapper)[0]') },
   { id: 'drag-leaves-measured-width', group: 'typing', what: '修前:標籤欄位在通知裡量完,沒有當場排完版', file: TAG_LIST, red: ['drag-quiet'],
     apply: (s) => replaceOnce(s, /    rows\[0\]\[1\]\.getBoundingClientRect\(\).*\n/, '') },
   { id: 'typing-scroll-lost', group: 'typing', what: '重算寬度時不還原打字中的輸入框捲到哪裡(修前)', file: LAYOUT_BOX, red: ['typing-keeps-caret'],
@@ -2182,7 +2208,7 @@ const SOURCE_MUTANTS = [
   { id: 'tags-title-no-floor', group: 'tags', what: '標題沒有下限,一路讓到 0', file: HUG_ROOM, red: ['tags-beside-title', 'tags-tight-row'],
     apply: (s) => replaceOnce(s, /TITLE_FLOOR_PX = 160/, 'TITLE_FLOOR_PX = 0') },
   { id: 'tags-beside-unwatched', group: 'tags', what: '同排多一個或少一個東西時沒有重算', file: HUG_ROOM, red: ['tags-beside-later'],
-    apply: (s) => replaceOnce(s, /observer\.observe\(row, .*\)/, '') },
+    apply: (s) => replaceOnce(s, /observer\.observe\(row \?\? .*\)/, '') },
   { id: 'late-slot-unwatched', group: 'late', what: '只看整個欄位的寬、不看頭像那一格,多了轉圈也不重算(修前)', file: 'components/PeoplePicker/people-picker.tsx', red: ['late-fill', 'late-hug'],
     apply: (s) => replaceOnce(replaceOnce(s, /watchStackRoom\(slot,/, 'watchStackRoom(root,'), / \$\{loading\} \$\{clearable\}`/, '`') },
   { id: 'late-loading-unmeasured', group: 'late', what: '多了轉圈或清除鈕沒有重新分寬(修前):同排的兩個人員欄位停在換之前的寬', file: 'components/PeoplePicker/people-picker.tsx', red: ['late-hug'],

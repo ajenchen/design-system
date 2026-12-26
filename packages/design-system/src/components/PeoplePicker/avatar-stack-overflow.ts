@@ -249,9 +249,9 @@ function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: El
     const squeezed = width + lend(frame), squeeze = canShare(frame) && shown(squeezed) > shown(width)
     return [squeeze ? squeezed : width, () => { slot.style.overflow = squeeze ? 'visible' : '' }]
   }
-  const container = wrapper.parentElement!
+  const container = wrapper.parentElement ?? (wrapper.getRootNode() as ShadowRoot).host as HTMLElement // 直接掛在 ShadowRoot 底下
   // 容器還沒有寬 = 版面沒好(包在另一排裡的那一排可能只是被壓到沒有寬,看最外面那一排)
-  if (rowsAround(wrapper)[0].clientWidth <= 0) return [0]
+  if ((rowsAround(wrapper)[0] ?? container).clientWidth <= 0) return [0]
   if (total > 1 && canShare(wrapper, 1)) {
     // 欄位完整是前提,不夠的寬由標題讓
     const chrome = chromePx(wrapper, slot) + typed, spare = lend(wrapper)

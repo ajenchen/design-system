@@ -176,7 +176,8 @@ const needPx = (row: HTMLElement, titleFloor = TITLE_FLOOR_PX, got?: (el: HTMLEl
  * 標題先讓到那裡,一行還放不下欄位才收;收到最少還放不下,標題才再往下讓。寫成百分比:整排變寬變窄不必重寫。外面那一排也可以換行 = 最寬一整行。回傳寫了什麼,不是這種排法 = 空字串
  */
 export const capWrapped = (field: Element): string => {
-  const box = field.parentElement!, row = box.parentElement!
+  const box = field.parentElement, row = box?.parentElement as HTMLElement
+  if (!box) return '' // 直接掛在 ShadowRoot 底下
   const room = (titleFloor: number) => `100% - ${needPx(row, titleFloor, layoutInlineSize) - besideFloorPx(box, titleFloor) - ownPx(row)}px`
   // 排成一欄才量:`flex-1` 的標題在橫排裡會撐滿,量不到它自己的字多寬。不是這種排法(例:窄畫面改直排)就不留
   const css = !wraps(box) || !inRow(row) ? '' : !wraps(row) ? under(row, ';display:grid;justify-items:start', () => `max(min(${blockFloorPx(box)}px, ${room(0)}), ${room(TITLE_FLOOR_PX)})`) : '100%'
@@ -326,7 +327,7 @@ export function watchBeside(frame: Element | null, refit: () => void, ...also: (
     if (row === top && deep === across) return
     top = row
     across = deep
-    observer.observe(row, { childList: true, characterData: deep, subtree: deep })
+    observer.observe(row ?? frame.parentNode, { childList: true, characterData: deep, subtree: deep })
     watch()
   }
   hear(hug)
