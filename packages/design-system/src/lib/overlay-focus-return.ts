@@ -244,12 +244,14 @@ const LAYER_SELECTOR = `${OVERLAY_SELECTOR}, [data-focus-layer]`
 /** 這一塊住在哪一個浮層裡(沒有 → null) */
 const overlayAround = (el: Element | undefined): HTMLElement | null => el?.parentElement?.closest<HTMLElement>(OVERLAY_SELECTOR) ?? null
 
-/** 這一層浮層的開啟者:內容掛上時記下的 → 選單 / 子選單的 `aria-labelledby` 觸發鈕 → `aria-controls` 指向它的觸發點(不在這一層裡的才算);都沒有 → 記下的那一顆,就算已經不見。 */
+/** 這一層浮層的開啟者:內容掛上時記下的 → 選單 / 子選單的 `aria-labelledby` 觸發鈕 → `aria-controls` 指向它的觸發點(不在這一層裡的才算);都沒有 → 記下的那一顆,就算已經不見;
+ *  再沒有 → 打開那一刻的觸發鈕(產品自己給觸發鈕寫了 `id` 的選單,收起後只剩這一份;少了它,從選單回來會被當成從別處進來,批次動作列、提示列就記成自己裡面的那一顆;BL-1368)。 */
 function openerOfLayer(layer: Element): HTMLElement | null {
   const recorded = recordedOpener(layer)
   if (recorded?.isConnected) return recorded
   const byLabel = triggerByLabel(layer)
-  return (byLabel ? throughAnchor(byLabel) : radixTriggerOf(layer)) ?? recorded
+  const atOpen = triggerAtOpen.get(layer)
+  return (byLabel ? throughAnchor(byLabel) : radixTriggerOf(layer)) ?? recorded ?? (atOpen ? throughAnchor(atOpen) : null)
 }
 
 /**
@@ -275,7 +277,7 @@ export function restingFocusOf(el: Element | null, within: Element): { element: 
  * 浮層關閉時要還焦點的那一顆已不在文件裡。移除的那一刻(項還在)由 `collection-removal-focus.ts` / DataTable 列接力把「接力落點怎麼算」
  * 登記在開啟者與一路經過的浮層內容上;浮層關閉那一步(`returnFocusToOpener`、DropdownMenu 的 onCloseAutoFocus)發現開啟者已不在 → 改還給它。
  */
-interface RemovedOpenerReplacement { opener: HTMLElement; keys: readonly Element[]; resolve: () => HTMLElement | null; source: 'product' | 'builtin' }
+interface RemovedOpenerReplacement { opener: HTMLElement; keys: readonly Element[]; resolve: () => HTMLElement | null; source: 'product' | 'builtin'; asking?: boolean }
 const removedOpenerReplacements = new WeakMap<Element, RemovedOpenerReplacement>()
 
 /**
@@ -302,13 +304,16 @@ export const canTakeFocus = (el: HTMLElement): boolean =>
  * @internal 自己的開啟者已不在文件裡的那一層來問:登記的那一顆還接得住焦點(只是中間那一層先拿掉了:確認框是從批次動作列開的,移除的又不是
  * 勾選框那一列)→ 就是它;不在了、或停用了(清單清空後表頭的「全選」)→ 回傳登記的落點。
  * 問過不刪:從 ⋯ 選單拿掉那一列、同一刻又開對話框,選單關閉時先問、對話框關閉時再問,兩次都要有(BL-1368);登記掛在節點上,節點放掉就跟著消失。
+ * 算落點的途中又問回同一筆 → 當成沒有登記,往下一個退路走(不擋會無止境地問下去,焦點掉到 body)。
  */
 export function takeRemovedOpenerReplacement(...keys: (Element | null | undefined)[]): HTMLElement | null {
   for (const key of keys) {
     const entry = key ? removedOpenerReplacements.get(key) : undefined
-    if (!entry) continue
+    if (!entry || entry.asking) continue
     if (canTakeFocus(entry.opener)) return entry.opener
+    entry.asking = true
     const target = entry.resolve()
+    entry.asking = false
     return target?.isConnected ? target : null
   }
   return null
@@ -534,8 +539,7 @@ function returnsElsewhere(stranded: Element, surface: Element | null, target: HT
   let layer: Element | null = stranded
   while (layer && layer !== surface && !seen.has(layer)) {
     seen.add(layer)
-    const trigger = triggerAtOpen.get(layer)
-    const opener: HTMLElement | null = openerOfLayer(layer) ?? (trigger ? throughAnchor(trigger) : null)
+    const opener = openerOfLayer(layer)
     const place: Place | undefined = opener ? openerPlaces.get(opener) : undefined
     if (opener && (opener === target || surface?.contains(opener) || place?.some(({ el }) => el === surface))) return false
     const known: boolean = !!opener && (opener.isConnected || !!place)
