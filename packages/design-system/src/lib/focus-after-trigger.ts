@@ -182,16 +182,19 @@ export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, 
 }
 
 /**
- * 呼叫端**先把彈出框同步關掉**(flushSync:modal 的 FocusScope 焦點鎖要先解除,可打字的輸入框要先換回顯示值),
- * 再呼叫這一支:焦點落到觸發點的下一站 / 上一站;頁面上已經沒有下一站 → 留在觸發點(X20)。
+ * 用 `close` **把彈出框同步關掉**(要包 flushSync:modal 的 FocusScope 焦點鎖要先解除,可打字的輸入框要先換回顯示值),
+ * 焦點再落到觸發點的下一站 / 上一站;頁面上已經沒有下一站 → 留在觸發點(X20)。
+ * 觸發點跟著彈出框一起卸掉(表格的格子:選好就換回顯示的樣子)→ 用關掉之前算好的那一站。關掉之後才拿它去比先後不行:
+ * 它已經不在文件裡,誰先誰後由瀏覽器自己決定,每次不一定(https://dom.spec.whatwg.org/#dom-node-comparedocumentposition)。
  * 呼叫端負責 preventDefault(瀏覽器預設的 Tab 會從彈出框的位置 —— 頁尾 —— 往下走)。
- * 回傳最後拿到焦點的元素。
  */
-export function focusFromTrigger(trigger: HTMLElement, backward: boolean, exclude?: TabStopExclude): HTMLElement {
-  const next = tabStopFromTrigger(trigger, backward, exclude) ?? trigger
-  const land = () => next.focus(Object.assign({}, ...[...tabOrderRegions].map(([box, region]) => (box.contains(next) ? region.beforeFocus(next) : undefined))))
+export function focusFromTrigger(trigger: HTMLElement, backward: boolean, close: () => void, exclude: TabStopExclude): void {
+  const stop = (skip: TabStopExclude) => tabStopFromTrigger(trigger, backward, skip)
+  const before = stop((el) => exclude(el) || trigger.contains(el.parentElement)) // 欄位裡面的(搜尋框)會一起卸掉,不算
+  close()
+  const next = (trigger.isConnected ? stop(exclude) : before) ?? trigger
+  const land = () => next.focus({ preventScroll: [...tabOrderRegions].filter(([box, region]) => box.contains(next) && region.beforeFocus(next)).length > 0 })
   land()
   // 焦點被同一個 task 裡的關閉流程拉走時(modal 選單的焦點鎖卸載),下一個 macrotask 再給一次
   if (next.ownerDocument.activeElement !== next) window.setTimeout(land, 0)
-  return next
 }

@@ -186,8 +186,7 @@ function handleMenuTab(event: React.KeyboardEvent<HTMLElement>, keyboard: Dropdo
   event.preventDefault()
   keyboard.tabbedOutRef.current = true
   // 先同步關掉:modal 選單的 FocusScope 焦點鎖要先解除,否則 focus() 會被拉回選單裡
-  flushSync(() => keyboard.closeAll())
-  focusFromTrigger(opener, event.shiftKey, isInsideMenu)
+  focusFromTrigger(opener, event.shiftKey, () => flushSync(keyboard.closeAll), isInsideMenu)
 }
 
 /** 開關狀態由 DS 這一層擁有、受控地交給 Radix:Tab 離開(B11)與子選單 Esc 傳到根(B10)都要從 DS 這一側關掉選單 */

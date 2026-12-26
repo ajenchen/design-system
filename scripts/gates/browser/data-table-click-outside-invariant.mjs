@@ -22,7 +22,7 @@
  *        (H)格子內容自己改高(展開明細、圖片晚載入、多行輸入框打字;不經過表格 render)→ 同一列左 / 中 / 右各區照樣等高,收起來跟著變矮,
  *        而且平常不多量(data-table.spec.md「三、三區域架構」三區等高);
  *        (P)捲到一半的表格藏起來(分頁籤 / 收合區塊切走)再打開 → 橫向、直向都停在原處(data-table.spec.md「三、三區域架構」代理捲軸那一段);
- *        (K)格子裡放單選鈕群組 / 分段控制,Shift+Tab 走得出去;列上的選單開著按 Tab / Shift+Tab,到的那一站跟關著時一樣(data-table.spec.md「A11y 預設」);
+ *        (K)單選格的清單開著按 Tab / Shift+Tab → 每次都到原來位置的下一站 / 上一站;格子裡放單選鈕群組 / 分段控制,Shift+Tab 走得出去;列上的選單開著按 Tab / Shift+Tab,到的那一站跟關著時一樣(data-table.spec.md「A11y 預設」);
  *        (F)產品呼叫過 `focusCell` 之後換表格尺寸,不把焦點從別處搶回來(一次請求只放一次焦點);
  *        (Q)有列尾操作、填滿高度、釘選欄放不下的表藏起來再打開 → 位置、高度、釘選欄數都不變(同(P));
  *        (D)拖列、拖欄到邊緣時自動捲動的範圍與速度(data-table.spec.md「Row drag」);
@@ -1545,11 +1545,17 @@ const OWN = ['直排 self-end', '直排 w-fit self-center', '直排 w-1/2', '直
 function Pairs() { const [loading, set] = React.useState(false); (window as any).__loading = set; return <>{OWN.map((id) => { const [o, ...own] = id.split(' '); return <div key={id} data-pair={id} style={{ display: 'flex', gap: 40 }}>{[{ pageSize: 10 }, undefined].map((pagination, i) => <div key={i} style={{ width: 500, position: 'relative' }}><div className={OUT[o]}><p>上一段</p><T columns={ONE} data={NONE} loading={loading} pagination={pagination} maxHeight="none" bordered={!own.includes('沒有外框')} className={own.filter((x) => x !== '沒有外框').join(' ')} style={{ '--gap': '24px' }} /><p>下一段</p></div></div>)}</div> })}</> }
 function PagedFill() { const [v, set] = React.useState<any>(null); (window as any).__fill = set; return v && <div data-frame style={{ width: 500, height: v.h }}><T key={v.key} columns={ONE} data={NONE} loading={v.loading} pagination={{ pageSize: 10 }} maxHeight="100%" className={v.own} /></div> }
 function PagedAbove() { const [loading, set] = React.useState(true); (window as any).__loading = set; return <div data-frame style={{ width: 500, height: 620 }}><T columns={ONE} data={NONE} loading={loading} pagination={{ pageSize: 3 }} /><T columns={ONE} data={R40} maxHeight="100%" /></div> }
+const PICK_PEOPLE = [{ id: 'p1', name: '林怡君' }, { id: 'p2', name: '陳志明' }]
+const PICK_COLS: any = [{ accessorKey: 'c0', header: '工單', meta: { type: 'string', editable: true, width: 160 } }, { accessorKey: 'site', header: '網站', meta: { type: 'url', editable: true, width: 200 } }, { accessorKey: 'state', header: '狀態', meta: { type: 'select', editable: true, options: [{ value: 'a', label: '待付款' }, { value: 'b', label: '已付款' }], width: 140 } }, { accessorKey: 'who', header: '負責人', meta: { type: 'person', editable: true, people: PICK_PEOPLE, width: 160 } }, { accessorKey: 'c5', header: '更新日', meta: { type: 'string', editable: true, width: 140 } }]
+const PICK_ROWS = R8.map((r) => ({ ...r, site: 'https://example.com/' + r.id, state: 'a', who: PICK_PEOPLE[0] }))
+const Pick = ({ sheet }: any) => <Around wide><T columns={PICK_COLS} data={PICK_ROWS} maxHeight="none" inlineEdit spreadsheetMode={sheet} onCellCommit={noop} /></Around>
 const CASES: any = {
   'paged-pairs': () => <Pairs />,
   'paged-fill': () => <PagedFill />,
   'paged-above': () => <PagedAbove />,
   'paged-focus': () => <>{[true, undefined].map((on) => <div key={String(on)}><button type="button" id={on ? 'with' : 'without'}>前</button><T columns={ONE} data={NONE} spreadsheetMode pagination={on} maxHeight="none" /></div>)}</>,
+  pick: () => <Pick />,
+  'pick-sheet': () => <Pick sheet />,
   focus: () => <Focus />,
   'focus-sheet': () => <Focus sheet />,
   radio: () => <Around><T columns={RADIO} data={R3} /></Around>,
@@ -1799,6 +1805,24 @@ const editRow = (id, show, what, cols, how) => ({
     return [ok, out.join(';') || `${cols.length * 2} 種都對`]
   },
 })
+/** 單選格的清單開著按 Tab / Shift+Tab:選好就換回顯示的樣子,觸發欄位跟著卸掉。落點要是它原來位置的下一站 / 上一站,而且每次都一樣(各做五次) */
+const pickRow = (sheet) => ({
+  id: `K-pick-tab${sheet ? '-sheet' : ''}`, group: 'pick', show: sheet ? 'pick-sheet' : 'pick', what: `單選格、人員格的清單開著按 Tab、Shift+Tab(${sheet ? '試算表' : '就地編輯'})→ 每次都到原來位置的下一站、上一站`,
+  run: async ({ page, d }) => {
+    const out = {}
+    // 人員格的搜尋框在欄位裡,跟著一起卸掉:不能把它算成下一站
+    for (const [col, key, want] of [['state', 'Tab', sheet ? 'r2:who DIV' : 'r2:who'], ['state', 'Shift+Tab', 'r2:site BUTTON'], ['who', 'Tab', sheet ? 'r3:site A' : 'r2:c5'], ['who', 'Shift+Tab', sheet ? 'r2:site BUTTON' : 'r2:state']]) for (let i = 0; i < 5; i++) {
+      const cell = page.locator(`[data-cell-id="r2:${col}"]`)
+      await page.evaluate((id) => window.__show(id), sheet ? 'pick-sheet' : 'pick'); await d.settle() // 每次一張新的表,上一次的落點不影響這一次
+      if (sheet) { await cell.click({ position: { x: 90, y: 10 } }); await d.settle(); await page.keyboard.press('Enter') } else { await cell.focus(); await page.keyboard.press('Enter') }
+      await page.waitForSelector('[role="option"]'); await d.settle()
+      await page.keyboard.press(key); await d.settle()
+      const at = await page.evaluate(() => { const a = document.activeElement, c = a.closest('[data-cell-id]'); return c ? c.dataset.cellId + (a === c ? '' : ' ' + a.tagName) : a.id || a.tagName })
+      if (at !== want) (out[`${col} ${key} 該到 ${want}`] ??= []).push(at)
+    }
+    return [Object.keys(out).length === 0, JSON.stringify(out)]
+  },
+})
 const SOURCE_ROWS = [
   { id: 'W-paged-outside', group: 'paged', show: 'paged-pairs', what: '有分頁的表沒資料、載入中:在外層裡的位置、大小、每一個算好的樣式,跟沒開分頁的同一張表相同',
     run: async ({ page, d }) => {
@@ -1857,6 +1881,7 @@ const SOURCE_ROWS = [
       if (out[0].上面 === out[1].上面) throw new InstrumentError(`上面那張沒有變矮:${JSON.stringify(out)}`)
       return [out.every((x) => x.離外框底 === 0), JSON.stringify(out)]
     } },
+  pickRow(false), pickRow(true),
   editRow('B-edit-pinned', 'edit', '橫捲之後點釘選欄(左、右)的格子進編輯、打字、結束 → 捲動位置不動', ['c0', 'c1', 'c6', 'c7'], 'click'),
   editRow('B-edit-pinned-sheet', 'edit-sheet', '同上,試算表模式選到再按 Enter', ['c0', 'c1', 'c6', 'c7'], 'enter'),
   editRow('B-edit-covered', 'edit', '點中間欄被蓋住一段的格子進編輯 → 整格讓出來,打字時也是', ['c2', 'c4'], 'click'),
@@ -1940,6 +1965,10 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /child\.hasAttribute\('data-dt-solo'\) \? child\.firstElementChild! : child/, 'child') },
   { id: 'paged-frame-not-watched', group: 'paged', what: '同上,有算但沒有看著它:那張表變矮時不重算', file: DATA_TABLE, red: ['W-paged-above'],
     apply: (src) => replaceOnce(src, /for \(const el of \[child, flowBox\(child\)\]\) obs\.observe\(el,/, "obs.observe(child,") },
+  { id: 'pick-compares-detached', group: 'pick', what: '收起之後才拿觸發欄位去比先後(修前):它已經卸掉,落點每次不一定', file: 'lib/focus-after-trigger.ts', red: ['K-pick-tab', 'K-pick-tab-sheet'],
+    apply: (src) => replaceOnce(src, /trigger\.isConnected \? stop\(exclude\) : before/, 'stop(exclude)') },
+  { id: 'pick-stops-inside', group: 'pick', what: '把欄位裡馬上要卸掉的搜尋框算成下一站', file: 'lib/focus-after-trigger.ts', red: ['K-pick-tab', 'K-pick-tab-sheet'],
+    apply: (src) => replaceOnce(src, / \|\| trigger\.contains\(el\.parentElement\)/, '') },
   { id: 'edit-keeps-cover', group: 'edit', what: '編輯釘選欄時捲動盒那一側照樣讓位(BL-1355 修前)', file: DATA_TABLE, red: ['B-edit-pinned', 'B-edit-pinned-sheet'],
     apply: (src) => replaceOnce(src, /\n {12}\.\.\.\(editingLane && \{ \[editingLane\]: 0 \}\),/, '') },
   { id: 'edit-reveal-from-stale', group: 'edit', what: '把被蓋住的格讓出來時,從捲之前記下的位置算(BL-1355 修前:瀏覽器剛讓出來的又捲回去)', file: DATA_TABLE, red: ['B-edit-covered'],
