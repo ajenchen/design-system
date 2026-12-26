@@ -57,7 +57,7 @@
  *   E-gone-select-in-<宿主>  同上,等著接手的那一層是 Popover / Sheet
  *   E-swap-<下>-<上>       按下面那一層的東西打開上面那一層:下面正在收、上面剛掛上的那一刻按 Esc → 上面那一層關(例:有提示的按鈕打開對話框)
  *   E-page-corner / -own   頁面用 Esc 開合一塊面板,旁邊開著不收 Esc 的浮層(固定在右下角的導覽卡片 / 產品自己寫的,兩種都有 role="dialog" + data-state="open")
- *                          → 頁面收到使用者按的那一下、剛好一次,浮層不關;一般與減少動態各一次
+ *                          → 頁面收到使用者按的那一下、剛好一次,浮層不關;一般與減少動態各一次 [對照]
  *   E-page-handover        E-closing / E-gone / E-swap / E-*-esc-at-open 的每一下 → 頁面只收到一次,而且已經標成有人用掉(defaultPrevented)
  *   E-page-keycode         同一批 → 頁面收到的那一下 keyCode、which 都是 27(舊寫法 event.keyCode === 27 的也收得到)
  *   D-<宿主>-<欄位>-blank-at-open  彈出層剛掛上、Radix 還沒開始聽「按在外面」的那一刻按宿主空白處(BL-305;同一個工作裡派送,不靠時間)→ 彈出層關、宿主不關;
@@ -171,8 +171,9 @@ const NEST_FIRST_ROW = '設計審查'
 
 /** 拿掉「Esc 交給各層之前先請它們重判」那一次(BL-1396) */
 const dropRejudge = (src) => replaceOnce(src, /( {4}if \(event\.key !== 'Escape'\) return\n) {4}rejudgeLayers\(doc\)\n/, '$1')
-/** 拿掉那一次就會紅的:上面那一層剛掛上、下面還沒重繪 */
-const AT_OPEN = ['E-popover-select-esc-at-open', 'E-dialog-select-esc-at-open', 'E-sheet-select-esc-at-open', 'E-dialog-menu-esc-at-open']
+/** 拿掉那一次就會紅的:上面那一層剛掛上、下面還沒重繪;上一層當下卸掉、下一層還沒開始聽 */
+const NOT_REJUDGED_RED = ['E-popover-select-esc-at-open', 'E-dialog-select-esc-at-open', 'E-sheet-select-esc-at-open', 'E-dialog-menu-esc-at-open',
+  ...CLOSING.map((k) => `E-gone-${k}`), 'E-gone-submenu', ...GONE_HOSTS.map((h) => `E-gone-select-in-${h}`), 'E-swap-menu-dialog', 'E-page-handover']
 const MUTANTS = [
   {
     id: 'selectmenu-any-popper',
@@ -311,9 +312,9 @@ const MUTANTS = [
   },
   {
     id: 'esc-layers-not-rejudged',
-    what: '上面那一層剛掛上時不請各層重判,收到 Esc 的下層照樣關自己(修前:宿主先關、彈出層跟著沒了)',
+    what: 'Esc 交給各層之前不請它們重判:剛打開時下層先關自己、彈出層跟著沒了;上一層剛卸掉時沒有任何一層在聽,那一下不見(修前)',
     file: 'lib/overlay-escape.ts',
-    expectRed: AT_OPEN,
+    expectRed: NOT_REJUDGED_RED,
     apply: dropRejudge,
   },
   {
@@ -321,23 +322,8 @@ const MUTANTS = [
     what: '正在收起的那一層照樣收 Esc(2026-12-24 前:Radix 到動畫播完才卸下它,這段時間按的 Esc 交給一個已經關了的浮層,什麼都沒發生)',
     file: 'lib/overlay-escape.ts',
     // 連那一次重判一起拿掉(BL-1396):E-swap 有兩道保護 —— 先請各層重判,剛掛上的那一層自己就收得到;只拿掉這一道不會紅
-    expectRed: [...CLOSING.map((k) => `E-closing-${k}`), ...SWAPS.filter(([low]) => low !== 'menu').map(([low, up]) => `E-swap-${low}-${up}`), ...AT_OPEN],
+    expectRed: [...CLOSING.map((k) => `E-closing-${k}`), ...SWAPS.filter(([low]) => low !== 'menu').map(([low, up]) => `E-swap-${low}-${up}`), ...NOT_REJUDGED_RED],
     apply: (src) => dropRejudge(replaceOnce(src, /if \(!content \|\| \(content\.isConnected && /, 'if (true || !content || (content.isConnected && ')),
-  },
-  {
-    id: 'esc-unheard-dropped',
-    what: '換手的空檔沒有任何一層在聽,這一下 Esc 就不見了(2026-12-24 前:減少動態下上一層當下卸掉、或選單項目打開對話框,下一層要等下一次重繪才開始聽)',
-    file: 'lib/overlay-escape.ts',
-    expectRed: [...CLOSING.map((k) => `E-gone-${k}`), 'E-gone-submenu', ...GONE_HOSTS.map((h) => `E-gone-select-in-${h}`), 'E-swap-menu-dialog', 'E-page-handover', ...AT_OPEN],
-    // 連那一次重判一起拿掉(BL-1396):重判之後下一層當場就開始聽,只拿掉這一道不會紅
-    apply: (src) => dropRejudge(replaceOnce(src, /if \(event\.defaultPrevented \|\| isImeComposing\(event\) \|\| unheardRedelivery/, 'if (true || event.defaultPrevented || isImeComposing(event) || unheardRedelivery')),
-  },
-  {
-    id: 'esc-any-dialog-attribute-is-a-layer',
-    what: '「有會收 Esc 的浮層開著」改認 role="dialog" + data-state="open" 這種通用屬性(固定在角落的導覽卡片、產品自己寫的浮層也中:頁面收到的不再是使用者按的那一下)',
-    file: 'lib/overlay-escape.ts',
-    expectRed: ['E-page-corner', 'E-page-own'],
-    apply: (src) => replaceOnce(src, /const OPEN_LISTENER = .*\n/, `const OPEN_LISTENER = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [data-radix-popper-content-wrapper] > [data-state]:not([data-state="closed"])'\n`),
   },
   {
     id: 'esc-held-but-still-delivered',
@@ -1169,7 +1155,8 @@ async function runChecks(page) {
       await d.settle()
       seen[motion] = await page.evaluate(() => ({ heard: [...window.__escapesHeard], recent: !!document.querySelector('[data-page-recent]'), beside: document.querySelector('[data-beside]')?.getAttribute('data-state') ?? null }))
     }
-    check(`E-page-${kind}`, 'contract', `${name}開著、焦點在頁面的輸入框,按一下 Esc → 頁面收到使用者按的那一下、剛好一次(面板收起),${name}不關`,
+    // 對照:DS 不再猜「有沒有一層在聽」(2026-12-26 前靠記號猜,認太寬會把頁面的每一下都重派)
+    check(`E-page-${kind}`, 'control', `${name}開著、焦點在頁面的輸入框,按一下 Esc → 頁面收到使用者按的那一下、剛好一次(面板收起),${name}不關`,
       Object.values(seen).every((s) => s.heard.length === 1 && s.heard[0].trusted && !s.heard[0].taken && !s.recent && s.beside === 'open'), seen)
   }
   await page.emulateMedia({ reducedMotion: 'reduce' })

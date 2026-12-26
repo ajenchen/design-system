@@ -22,7 +22,7 @@ import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
 import { noteLayerLeftOpen, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
-import { ESCAPE_LISTENER_PROPS, passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
+import { passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
 import { isInChildLayer } from '@/design-system/lib/overlay-nesting'
 
 /**
@@ -357,7 +357,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       handleMenuTab(event, keyboard)
     },
     // 選單已經在收 → 這一下不屬於它,交給下一層(lib/overlay-escape.ts);其餘照舊交給 consumer,再由 Radix 預設關整棵
-    escapeProps: { ...ESCAPE_LISTENER_PROPS, onEscapeKeyDown: (event: KeyboardEvent) => {
+    escapeProps: { onEscapeKeyDown: (event: KeyboardEvent) => {
       if (passEscapeOnIfClosing(event, keyboard?.contentRef.current)) return
       onEscapeKeyDown?.(event)
     } },
@@ -390,7 +390,7 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
       onKeyDown?.(event)
       handleMenuTab(event, keyboard)
     },
-    escapeProps: { ...ESCAPE_LISTENER_PROPS, onEscapeKeyDown: (event: KeyboardEvent) => {
+    escapeProps: { onEscapeKeyDown: (event: KeyboardEvent) => {
       if (passEscapeOnIfClosing(event, nodeRef.current)) return
       onEscapeKeyDown?.(event)
       if (event.defaultPrevented || !level) return
