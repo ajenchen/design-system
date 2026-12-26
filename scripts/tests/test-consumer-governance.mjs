@@ -1617,16 +1617,23 @@ suite: try {
     ) throw new Error(`an unregistered or malformed @ds-workaround must block:${JSON.stringify(strayBlocked.report.diagnostics)}`)
     console.log('✅ negative: a @ds-workaround whose id has no open row, or with no id, blocks (GOV-DS-WORKAROUND-002)')
 
+    // 說自己已經不等的列不算在等(BL-1074):否定要緊接在前面;同一段字別處還在等(ORD-4)、否定的是別件事(ORD-5)照擋
+    const notWaitingRows = ['這一列不再等上游', '不用再等設計系統,已改用新版', '已經不等 DS', 'No longer waiting on upstream', 'We are not waiting for the design system']
+      .map((notes, index) => ({ id: `ORD-${index + 11}`, title: '訂單清單已換成新版的分頁列', status: 'open', notes }))
     // (c) 等上游的列沒有 DS 編號 → GOV-DS-WORKAROUND-003(waiting-upstream 沒有 dsBacklog;暫停列的字寫等上游)
     writeBacklog([
       { id: 'ORD-1', title: '訂單清單分頁列下方多一行空白', status: 'waiting-upstream' },
       { id: 'ORD-3', title: '表格空狀態只在中間區置中', status: 'blocked', blockedReason: '等上游修 DataTable 的空狀態' },
+      { id: 'ORD-4', title: '匯出鈕改用新的按鈕', status: 'open', notes: '分頁列不再等上游;表格空狀態還在等上游' },
+      { id: 'ORD-5', title: '篩選列改用新的欄位', status: 'open', notes: 'Not sure when it lands, waiting on upstream' },
+      ...notWaitingRows,
     ])
     writeWorkaround(['export const footerPadding = 12'])
     const unnumbered = expectFailure('GOV-DS-WORKAROUND-003')
     const unnumberedMessages = ruleMessages(unnumbered, 'GOV-DS-WORKAROUND-003')
-    if (!unnumberedMessages.some((message) => message.includes('ORD-1')) || !unnumberedMessages.some((message) => message.includes('ORD-3'))) {
-      throw new Error(`rows waiting on the design system without dsBacklog must block:${JSON.stringify(unnumbered.report.diagnostics)}`)
+    if (['ORD-1', 'ORD-3', 'ORD-4', 'ORD-5'].some((id) => !unnumberedMessages.some((message) => message.includes(`${id} `)))
+      || notWaitingRows.some(({ id }) => unnumberedMessages.some((message) => message.includes(`${id} `)))) {
+      throw new Error(`rows waiting on the design system without dsBacklog must block, rows that say they no longer wait must not:${JSON.stringify(unnumbered.report.diagnostics)}`)
     }
     console.log('✅ negative: rows waiting on the design system without dsBacklog block (GOV-DS-WORKAROUND-003)')
 
