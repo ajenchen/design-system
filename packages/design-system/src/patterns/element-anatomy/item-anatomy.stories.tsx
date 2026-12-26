@@ -29,6 +29,7 @@ import { TutorialPage, StoryLink, createTutorialRule } from '@/design-system/sto
 import { ExampleCaption, ExampleGroup } from '@/design-system/stories-helpers/examples/example-captions'
 import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS, TokenCell } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { ExampleSection } from '@/design-system/stories-helpers/examples/tutorial-page'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ItemAvatar, ItemContent, ItemIcon, ROW_TEXT_PADDING, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
@@ -487,7 +488,7 @@ const InspectorInner = () => {
 
       {/* Preview + Panel */}
       {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-      <div className="flex gap-8 items-start">
+      <div className="flex gap-8 items-start max-sm:flex-col">
         {/* Left: live preview + blueprint */}
         {/* @layout-space-magic-ok: 檢閱器的量測版面(控制列 / 預覽框 / 量測標註 / 屬性面板)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
         <div className="flex flex-col gap-6 min-w-[440px]">
@@ -895,7 +896,7 @@ export const Inspector = {
         title="切換情境，比較同一列的排法"
         note="先選情境，再加上圖示或說明。各元件的間距不同，但都按同一套規則對齊。"
       >
-        <InspectorInner />
+        <WideFigure aria-label="檢閱器"><InspectorInner /></WideFigure>
       </TutorialRule>
     </TutorialPage>
   ),
@@ -917,43 +918,45 @@ export const AlignmentThreshold = {
           小標離上方的規則說明比離自己的內容(loose)遠,看得出屬於下面(A42【AI 推導】,依 user 2026-10-27「Q2照你建議」的同一理由推;
           category-templates.md「教學框的間距與標題」)。原本放在規則裡 = 規則標題區 → 內容 loose,小標上下等距 */}
         {/* Side-by-side comparison */}
-        <div className="flex gap-[var(--layout-space-loose)] items-start">
+        <div className="flex gap-[var(--layout-space-loose)] items-start max-lg:flex-col max-lg:items-stretch">
           {/* Inline: <= 24px */}
           {/* A4:小標 ↔ 說明 2px、小標區 → 底下的藍圖與範例 loose(ExampleSection);藍圖 ↔ 範例維持 tight */}
           <ExampleSection title="24px 以下，對齊第一行" description="圖示和核取方塊常用 16 或 20px">
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {/* Blueprint diagram — LARGE */}
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
-              <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.outline}` }}>
-                <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 96, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
-                  {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-body font-mono font-bold" style={{ color: Z.icon.text }}>prefix</span>
-                    <span className="text-caption font-mono font-medium" style={{ color: Z.icon.text }}>一行文字高度</span>
+              <WideFigure aria-label="24px 以下的結構圖">
+                <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.outline}` }}>
+                  <div className="flex items-center justify-center shrink-0"
+                    style={{ width: 96, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
+                    {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="text-body font-mono font-bold" style={{ color: Z.icon.text }}>prefix</span>
+                      <span className="text-caption font-mono font-medium" style={{ color: Z.icon.text }}>一行文字高度</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-center shrink-0"
+                    style={{ width: 48, height: '100%', background: Z.gap.bg }}>
+                    <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap</span>
+                  </div>
+                  <div className="flex flex-col items-center justify-center shrink-0"
+                    style={{ width: 184, height: '100%', background: Z.label.bg }}>
+                    <ExampleGroup align="center">
+                      <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
+                      <SpecLabel mono>--item-gap-label-desc-*</SpecLabel>
+                    </ExampleGroup>
+                    <SpecLabel mono>description</SpecLabel>
+                  </div>
+                  <div className="flex items-center justify-center shrink-0"
+                    style={{ width: 96, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
+                    {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>suffix</span>
+                      <span className="text-caption font-mono font-medium" style={{ color: Z.suffix.text }}>一行文字高度</span>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 48, height: '100%', background: Z.gap.bg }}>
-                  <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap</span>
-                </div>
-                <div className="flex flex-col items-center justify-center shrink-0"
-                  style={{ width: 184, height: '100%', background: Z.label.bg }}>
-                  <ExampleGroup align="center">
-                    <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
-                    <SpecLabel mono>--item-gap-label-desc-*</SpecLabel>
-                  </ExampleGroup>
-                  <SpecLabel mono>description</SpecLabel>
-                </div>
-                <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 96, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
-                  {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>suffix</span>
-                    <span className="text-caption font-mono font-medium" style={{ color: Z.suffix.text }}>一行文字高度</span>
-                  </div>
-                </div>
-              </div>
+              </WideFigure>
               <SpecLabel>prefix center = label 第一行垂直中心；行尾與列尾都在第一行,同一條線</SpecLabel>
             </div>
 
@@ -974,39 +977,41 @@ export const AlignmentThreshold = {
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {/* Blueprint diagram — LARGE */}
             <div className="flex flex-col gap-[var(--layout-space-tight)]">
-              <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.outline}` }}>
-                <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 112, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
+              <WideFigure aria-label="超過 24px 的結構圖">
+                <div className="inline-flex items-stretch self-start rounded-md overflow-hidden" style={{ height: 88, outline: `2px solid ${Z.dim.outline}` }}>
+                  <div className="flex items-center justify-center shrink-0"
+                    style={{ width: 112, height: '100%', background: Z.icon.bg, borderRight: `1.5px dashed ${Z.icon.border}` }}>
+                    {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
+                    <div className="flex flex-col items-center gap-0.5">
+                      <span className="text-body font-mono font-bold" style={{ color: Z.icon.text }}>prefix</span>
+                      <span className="text-caption font-mono" style={{ color: Z.icon.text }}>label行高</span>
+                      <span className="text-caption font-mono" style={{ color: Z.icon.text }}>+2px+desc行高</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-center shrink-0"
+                    style={{ width: 48, height: '100%', background: Z.gap.bg }}>
+                    <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap</span>
+                  </div>
+                  <div className="flex flex-col items-center justify-center shrink-0"
+                    style={{ width: 184, height: '100%', background: Z.label.bg }}>
+                    <ExampleGroup align="center">
+                      <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
+                      <SpecLabel mono>--item-gap-label-desc-*</SpecLabel>
+                    </ExampleGroup>
+                    <SpecLabel mono>description</SpecLabel>
+                  </div>
                   {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-body font-mono font-bold" style={{ color: Z.icon.text }}>prefix</span>
-                    <span className="text-caption font-mono" style={{ color: Z.icon.text }}>label行高</span>
-                    <span className="text-caption font-mono" style={{ color: Z.icon.text }}>+2px+desc行高</span>
+                  <div className="flex items-center justify-center shrink-0"
+                    style={{ width: 112, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
+                    {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
+                    <div className="flex flex-col items-center gap-0.5">
+                      <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>列尾</span>
+                      <span className="text-caption font-mono font-medium" style={{ color: Z.suffix.text }}>同 prefix 的高度</span>
+                      <SpecLabel mono>同一條線</SpecLabel>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 48, height: '100%', background: Z.gap.bg }}>
-                  <span className="text-caption font-mono font-bold" style={{ color: Z.gap.text }}>gap</span>
-                </div>
-                <div className="flex flex-col items-center justify-center shrink-0"
-                  style={{ width: 184, height: '100%', background: Z.label.bg }}>
-                  <ExampleGroup align="center">
-                    <span className="text-body font-mono font-bold" style={{ color: Z.label.text }}>Label</span>
-                    <SpecLabel mono>--item-gap-label-desc-*</SpecLabel>
-                  </ExampleGroup>
-                  <SpecLabel mono>description</SpecLabel>
-                </div>
-                {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                <div className="flex items-center justify-center shrink-0"
-                  style={{ width: 112, height: '100%', background: Z.suffix.bg, borderLeft: `1.5px dashed ${Z.suffix.border}` }}>
-                  {/* @layout-space-magic-ok: 藍圖量測標註(區塊標籤 / token 名 / 對齊位移)—— 規格沒寫這個值、不由 AI 補進規格(F-S7),沿用已發布值(main 同值) */}
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-body font-mono font-bold" style={{ color: Z.suffix.text }}>列尾</span>
-                    <span className="text-caption font-mono font-medium" style={{ color: Z.suffix.text }}>同 prefix 的高度</span>
-                    <SpecLabel mono>同一條線</SpecLabel>
-                  </div>
-                </div>
-              </div>
+              </WideFigure>
               <SpecLabel>
                 prefix center = label + description 文字塊中心(block);
                 <strong>列尾跟 prefix 同一條線,行尾對自己那一行</strong>
@@ -1093,7 +1098,7 @@ export const ReadingModes = {
       />
       {/* 並排兩個有標題的區段放在規則之後:規則說明 → 區段小標 = loose × 2(同上方「對齊容器」那則,A42) */}
         {/* Side-by-side at all sizes */}
-        <div className="flex gap-[var(--layout-space-loose)] items-start">
+        <div className="flex gap-[var(--layout-space-loose)] items-start max-sm:flex-col">
           {/* Scanning */}
           {/* A4:小標 ↔ 說明 2px、小標區 → 底下的三列 loose(ExampleSection);列 ↔ 列、列 ↔ 註記維持 tight */}
           <ExampleSection title="快速找" description="從摘要類型辨認通知">
@@ -1950,7 +1955,7 @@ const NOTIFY_SETTINGS = [
 /** NotificationSettingsCard:通知設定(沒有前綴,名字 + 說明兩行,列尾是欄位高的下拉)。下拉真的能選。 */
 function NotificationSettingsCard() {
   return (
-    <div className="w-[480px] rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
+    <div className="w-[480px] max-w-full rounded-md border border-border bg-surface px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">
       <ul aria-label="通知方式" className="flex flex-col">
         {NOTIFY_SETTINGS.map((s) => (
           // 說明是要讀的句子 → 閱讀,上下 = 閱讀那一排的共用寫法

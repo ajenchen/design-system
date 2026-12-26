@@ -69,13 +69,14 @@ import { ringEdgeGaps } from '../../lib/ring-edge-probe.mjs'
 const SLACK = 1
 
 /**
- * @param {{ name: string, mustScroll: boolean, axis?: 'x', mustFit?: boolean, named?: { index: number, label: string }, bothWays?: boolean, viewports: { tabindex: string|null, dy: number, dx: number, role?: string|null, label?: string|null, rootLabel?: string|null }[] }[]} cases
+ * @param {{ name: string, mustScroll: boolean, axis?: 'x', mustFit?: boolean, named?: { index: number, label: string }, bothWays?: boolean, shrinks?: boolean, viewports: { tabindex: string|null, dy: number, dx: number, role?: string|null, label?: string|null, rootLabel?: string|null }[] }[]} cases
  * @returns {string[]} 不符的那幾條
  */
 export function judge(cases) {
   const bad = []
   for (const c of cases) {
-    if (!c.viewports.length) { bad.push(`${c.name}:量不到任何捲動區(範例改了?)`); continue }
+    // 跟著窄的示範(縮到放得下、不另外捲)本來就可以沒有捲動區,只判整頁寬
+    if (!c.viewports.length && !c.shrinks) { bad.push(`${c.name}:量不到任何捲動區(範例改了?)`); continue }
     for (const [i, v] of c.viewports.entries()) {
       const scrolls = v.dy > SLACK || v.dx > SLACK
       if (v.tabindex === '0' && !scrolls) bad.push(`${c.name}:第 ${i + 1} 個捲動區放得下(縱 ${v.dy}px / 橫 ${v.dx}px)卻是 Tab 停點`)
@@ -132,6 +133,8 @@ const SELFTEST_TABLE = [
   ['手機寬:整頁被撐寬', [{ name: '行事曆(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 10, squeezed: [], viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
   ['手機寬:整頁寬沒量到 = 紅', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
   ['正確:手機寬只有捲動區自己捲', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], viewports: [{ tabindex: '0', dy: 0, dx: 400 }] }], true],
+  ['手機寬:跟著窄的示範把整頁撐寬(BL-1274 修前)', [{ name: '分頁「預設」(390)', mustScroll: false, phone: true, shrinks: true, pageDx: 226, squeezed: [], viewports: [] }], false],
+  ['正確:跟著窄的示範沒有捲動區、整頁沒被撐寬', [{ name: '分頁「預設」(390)', mustScroll: false, phone: true, shrinks: true, pageDx: 0, squeezed: [], viewports: [] }], true],
   ['1px 捨入當放得下', [{ name: '對話框', mustScroll: false, viewports: [{ tabindex: null, dy: 1, dx: 0 }] }], true],
 ]
 
@@ -292,7 +295,7 @@ const VP = '[data-radix-scroll-area-viewport]'
 const TABLE_PAGE = 'design-system-patterns-item-anatomy--icon-action-primitive-decision'
 /** 同一頁的說明頁:這一則在說明頁裡的容器是 `#story--<id>`(它最後才畫,等它的捲動區出現才量) */
 const TABLE_DOCS = 'design-system-patterns-item-anatomy--docs'
-/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null), 其他:視窗寬 / 橫向 / 應全放得下 / 給了名稱的是第幾個、叫什麼 / 逐塊判兩面 / 說明頁] */
+/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null), 其他:視窗寬 / 橫向 / 應全放得下 / 給了名稱的是第幾個、叫什麼 / 逐塊判兩面 / 說明頁 / 手機寬(phone)/ 跟著窄、不另外捲(shrinks)] */
 const STORIES = [
   ['對話框「開啟狀態」(短表單)', 'design-system-components-dialog-展示--open-snapshot', false, null],
   ['側邊面板「開啟狀態」', 'design-system-components-sheet-展示--open-snapshot', false, null],
@@ -310,6 +313,18 @@ const STORIES = [
   ['行事曆「團隊行事曆」(視窗寬 390)', 'design-system-components-calendar-展示--team-week-view', true, null, { width: 390, axis: 'x', phone: true }],
   ['行事曆「工具列由產品自己組」(視窗寬 390)', 'design-system-components-calendar-展示--product-composed-toolbar', true, null, { width: 390, axis: 'x', phone: true }],
   ['行事曆「多個來源」(視窗寬 390)', 'design-system-components-calendar-展示--workspace-event-sources', true, null, { width: 390, axis: 'x', phone: true }],
+  ['標題列「溢出機制」(視窗寬 390)', 'design-system-patterns-action-bar--overflow', true, null, { width: 390, axis: 'x', phone: true }],
+  ['Item Anatomy「檢閱器」(視窗寬 390)', 'design-system-patterns-item-anatomy--inspector', true, null, { width: 390, axis: 'x', phone: true }],
+  ['Item Anatomy「對齊容器」(視窗寬 390)', 'design-system-patterns-item-anatomy--alignment-threshold', true, null, { width: 390, axis: 'x', phone: true }],
+  ['樹「步驟引導」(視窗寬 390)', 'design-system-components-treeview-展示--stepper', true, null, { width: 390, axis: 'x', phone: true }],
+  ['表格「選取 + 批次操作」的工具列(視窗寬 390)', 'design-system-components-datatable-展示--with-bulk-actions', true, null, { width: 390, axis: 'x', phone: true }],
+  ['表格「專案排程全功能整合」的工具列(視窗寬 390)', 'design-system-components-datatable-展示--roadmap-all-in-one', true, null, { width: 390, axis: 'x', phone: true }],
+  ['分頁「預設」(視窗寬 390)', 'design-system-components-tabs-展示--default', false, null, { width: 390, phone: true, shrinks: true }],
+  ['分頁「分頁旁的按鈕不切換分頁」(視窗寬 390)', 'design-system-components-tabs-展示--with-suffix', false, null, { width: 390, phone: true, shrinks: true }],
+  ['分頁「權限改變後換到可用的分頁」(視窗寬 390)', 'design-system-components-tabs-展示--permission-change', false, null, { width: 390, phone: true, shrinks: true }],
+  ['就地編輯「任務標題」(視窗寬 390)', 'design-system-components-inlineedit-展示--task-title', false, null, { width: 390, phone: true, shrinks: true }],
+  ['Item Anatomy「閱讀模式比較」(視窗寬 390)', 'design-system-patterns-item-anatomy--reading-modes', false, null, { width: 390, phone: true, shrinks: true }],
+  ['Item Anatomy「列後面的三個位置」(視窗寬 390)', 'design-system-patterns-item-anatomy--row-end-positions', false, null, { width: 390, phone: true, shrinks: true }],
   ['Item Anatomy 說明頁的教學表格(視窗寬 1440)', TABLE_DOCS, false, null, { width: 1440, bothWays: true, docs: true }],
 ]
 
@@ -322,7 +337,7 @@ for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...e
       await pg.goto(url)
       await waitForDocsRender(pg, { docsId: id, label: name, url, notFound: sv.notFound })
       await pg.waitForSelector(`#story--${TABLE_PAGE} ${VP}`, { timeout: 30000 })
-    } else await openStory(pg, `${sv.origin}/iframe.html?id=${id}&viewMode=story`, { waitFor: clickFirst ?? VP, settleFrames: 10, notFound: sv.notFound })
+    } else await openStory(pg, `${sv.origin}/iframe.html?id=${id}&viewMode=story`, { waitFor: clickFirst ?? (extra.shrinks ? '#storybook-root > *' : VP), settleFrames: 10, notFound: sv.notFound })
     if (clickFirst) {
       await pg.click(clickFirst)
       await pg.waitForSelector(VP, { timeout: 10000 })

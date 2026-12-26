@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 
 /**
  * 資料工具列 —— 整頁示範用的「左搜尋 / 右操作」零件(2026-09-16)。
@@ -28,6 +29,7 @@ import { cn } from '@/lib/utils'
  *   不到 3 顆的示範(AppShell 主側欄、AgentPanel、Tabs 原則頁)照舊直接放按鈕 —— 包了也只是 `role="group"`、每顆一站。
  * - 空間連下限都放不下時(操作鈕很多的列在約 400px 以下)本零件**不**收合搜尋框 —— 世界級的「收成放大鏡、點了展開」是另一個互動,
  *   尚未採用(user 2026-09-16 說目前先做到縮到下限就好);操作鈕的收合規則見 action-bar.spec.md 七。
+ *   操作鈕多到手機寬放不下的示範開 `scrollsWhenNarrow`:只有這一條橫向捲,整頁不被撐寬(story-rules.md「手機寬」)。
  *
  * 機械閘:`scripts/gates/browser/action-bar-toolbar-invariant.mjs`(五個寬度 × 四支示範:列不溢出、最後一顆按鈕右緣 = 內容右緣、搜尋框 ≥ 下限、≤ 上限且空間夠時撐到上限;上限值讀自規格)。
  */
@@ -36,10 +38,12 @@ export interface DataToolbarProps extends React.HTMLAttributes<HTMLDivElement> {
   search: React.ReactNode
   /** 右側操作群(Button / Popover 觸發鈕,3 顆以上包成 `<Toolbar>`,見上方),排序依 action-bar.spec.md */
   children?: React.ReactNode
+  /** 放不下時只有這一條橫向捲動 */
+  scrollsWhenNarrow?: boolean
 }
 
-export function DataToolbar({ search, children, className, ...rest }: DataToolbarProps) {
-  return (
+export function DataToolbar({ search, children, className, scrollsWhenNarrow, ...rest }: DataToolbarProps) {
+  const bar = (
     <div
       // 搜尋框 ↔ 操作群 = --layout-space-loose(並列元素的主間距,layoutSpace.spec.md 規則 3;user 2026-09-16:「新增任務按鈕和搜尋框至少要間隔 loose space token」);
       // 操作群內部鈕與鈕之間仍是 gap-2(action-bar.spec.md 第五節:「水平間距 = 自身兩端各 4px 於 gap-2 容器」)。
@@ -54,4 +58,5 @@ export function DataToolbar({ search, children, className, ...rest }: DataToolba
       </div>
     </div>
   )
+  return scrollsWhenNarrow ? <ScrollArea aria-label="工具列" className="shrink-0">{bar}<ScrollBar orientation="horizontal" /></ScrollArea> : bar
 }

@@ -47,7 +47,7 @@ export const Default: Story = {
   // 2026-05-18 fix(user 抓 startIcon 違反 #4 全有全無):原 4 triggers 2 有 startIcon 2 無 →
   // 改成全無 startIcon(badge 是不同 slot 不算 startIcon),展示純文字 tabs 標準型。
   render: () => (
-    <Tabs defaultValue="overview" className="w-[600px]">
+    <Tabs defaultValue="overview" className="w-[600px] max-w-full">
       <TabsList>
         <TabsTrigger value="overview">總覽</TabsTrigger>
         <TabsTrigger value="members">成員</TabsTrigger>
@@ -94,7 +94,7 @@ export const WithSuffix: Story = {
     const duplicate = () => setDueViews((prev) => [...prev, `本週到期 副本${prev.length > 1 ? ` ${prev.length}` : ''}`])
     return (
       <>
-        <Tabs defaultValue="review" className="w-[700px]">
+        <Tabs defaultValue="review" className="w-[700px] max-w-full">
           <TabsList overflow="menu">
             <TabsTrigger value="all">全部任務</TabsTrigger>
             <TabsTrigger value="review" badge={<Badge count={12} variant="high" />}>待審核</TabsTrigger>
@@ -296,7 +296,7 @@ export const PermissionChange: Story = {
   render: function PermissionChangeStory() {
     const [role, setRole] = React.useState<WorkspaceRole>('owner')
     return (
-      <div className="flex w-[560px] flex-col items-start gap-[var(--layout-space-loose)]">
+      <div className="flex w-[560px] max-w-full flex-col items-start gap-[var(--layout-space-loose)]">
         <SegmentedControl value={role} onValueChange={(next) => setRole(next as WorkspaceRole)} aria-label="預覽身分">
           <SegmentedControlItem value="owner">擁有者</SegmentedControlItem>
           <SegmentedControlItem value="member">一般成員</SegmentedControlItem>
