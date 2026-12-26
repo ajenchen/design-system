@@ -310,6 +310,8 @@ function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel, row 
       size={sizeForInput(size)}
       value={typeof value === 'string' ? value : null}
       showTime={meta?.includeTime === true}
+      formatOptions={meta?.formatOptions}
+      locale={meta?.locale}
       // 日曆面的週起始日跟這一欄的「本週」篩選同一個值(meta.weekStartsOn ?? 由 meta.locale 推;filter-operators.spec.md「8. 邊界案例」)
       weekStartsOn={resolveWeekStartsOn(meta?.locale, meta?.weekStartsOn)}
       // 不可選日期(BL-142;meta.disabledDate(date, row)):轉給 DatePicker 既有的 disabledDate,長相與行為沿用 date-picker.spec.md「不可選日期」
@@ -346,6 +348,9 @@ function TimeCell({ value, meta, mode, size, onCommitLive, onCancel, ariaLabel }
       showSeconds={meta?.showSeconds === true}
       minuteStep={meta?.minuteStep}
       secondStep={meta?.secondStep}
+      // 跟檢視同一份:24 小時制的欄,點進去面板也是 24 小時制
+      formatOptions={meta?.formatOptions}
+      locale={meta?.locale}
       // 每選一欄就送出、不結束編輯(time-picker.spec.md「驗證時機」):時、分是兩欄,選了一欄就收起會改不完
       onChange={(v) => onCommitLive?.(v)}
       defaultOpen
