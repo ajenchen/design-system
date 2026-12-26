@@ -160,8 +160,8 @@ benchmark:
 
 | 值 | 用途 |
 |---|---|
-| `1`(預設)| 垂直堆疊,適合窄容器(ProfileCard、sidebar detail)|
-| `2` | 兩欄並排,適合中等寬度(ProfileCard info fields)|
+| `1`(預設)| 垂直堆疊,適合窄容器(sidebar detail),或一筆就要整行寬的長內容(ProfileCard 的狀態訊息)|
+| `2` | 兩欄並排,適合中等寬度;每一筆都短時窄容器也可以(ProfileCard 的資訊欄位)|
 | `3` | 三欄,適合寬容器(detail panel)|
 
 Horizontal 模式永遠單欄(label + value 排列就是橫向,不再有欄概念)。
