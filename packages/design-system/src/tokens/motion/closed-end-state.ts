@@ -9,7 +9,7 @@
  * `dist/index.mjs:76-91`;原始碼註解自己寫「creating a flash of visible content」)。那個補丁成立的前提是 JS 收尾
  * 跟得上 CSS 動畫時鐘;跟不上的環境就會整段長回來一格以上(待辦總帳 T6「收合時子項閃一下才消失」—— 總帳的描述,不是 user 原話)。
  *
- * **做法**:關閉狀態一律宣告 `fill-mode-forwards`(tw-animate-css 的工具類,同時設 `animation-fill-mode` 與
+ * **做法**:關閉狀態一律宣告 「fill-mode-forwards」(tw-animate-css 的工具類,同時設 `animation-fill-mode` 與
  * `--tw-animation-fill-mode`)—— 收起動畫的最後一格(高度 0 / 透明)變成 CSS 狀態,一直保持到元素被卸載或隱藏,
  * 與 JS 何時收尾無關。只掛在 closed:打開的那一段若也 forwards,高度會被鎖在量到的像素,內容之後再變高就長不出來。
  *

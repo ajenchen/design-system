@@ -16,21 +16,20 @@ const twMerge = extendTailwindMerge<'animation-fill-mode' | 'line-slot'>({
   extend: {
     classGroups: {
       'font-size': [
-        'text-h1', 'text-h2', 'text-h3', 'text-h4', 'text-h5', 'text-h6',
-        'text-body-lg', 'text-body', 'text-caption', 'text-footnote',
+        { text: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body-lg', 'body', 'caption', 'footnote'] },
       ],
       // Custom opacity utility(對應 tokens/opacity/opacity.css `@utility opacity-disabled`)。
       // 不註冊 group → tailwind-merge 用 default opacity-N heuristic,可能誤判 class 衝突。
       'opacity': ['opacity-disabled'],
-      // 「底」的滑過 / 按住疊層(對應 tokens/color/semantic.css `@utility bg-interaction-hover / -active`;
+      // 「底」的滑過 / 按住疊層(對應 tokens/color/semantic.css `@utility 「bg-interaction-hover」 / -active`;
       // color.spec.md「Hover 換色配對總則」,待辦總帳 B8)。它們寫的是 background-image,不是底色 ——
-      // 不註冊的話 tailwind-merge 把 `bg-*` 一律猜成 bg-color,`cn('bg-surface', 'bg-interaction-hover')`
+      // 不註冊的話 tailwind-merge 把 `bg-*` 一律猜成 bg-color,`cn('bg-surface', '「bg-interaction-hover」')`
       // 會把 bg-surface 刪掉,底色整個消失(2026-09-25 以 tailwind-merge 3.5 實測)。登記在 bg-image 才對得上它真正寫的屬性。
-      'bg-image': ['bg-interaction-hover', 'bg-interaction-active', 'bg-interaction-selected', 'bg-interaction-selected-hover', 'bg-interaction-selected-active'],
+      'bg-image': [{ 'bg-interaction': ['hover', 'active', 'selected', 'selected-hover', 'selected-active'] }],
       // tw-animate-css 的 `fill-mode-*`(animation-fill-mode)。不登記的話 tailwind-merge 把它當成 SVG 的 `fill-{color}`,
-      // 同一個變體下遇到 `fill-current` / 「fill-primary」 會被當成衝突刪掉(2026-10-07 實測:`fill-mode-forwards fill-current` → `fill-current`)。
+      // 同一個變體下遇到 `fill-current` / 「fill-primary」 會被當成衝突刪掉(2026-10-07 實測:`「fill-mode-forwards」 fill-current` → `fill-current`)。
       // 開合動畫的收尾靠它(tokens/motion/closed-end-state.ts),被刪 = 收起後的樣子又只剩 JS 補丁撐。
-      'animation-fill-mode': ['fill-mode-none', 'fill-mode-forwards', 'fill-mode-backwards', 'fill-mode-both'],
+      'animation-fill-mode': [{ 'fill-mode': ['none', 'forwards', 'backwards', 'both'] }],
       // 「第一行中線」的兩份底層寫法(styles/base.css `@utility line-slot` / `line-bleed-*`,element-anatomy.spec.md「第一行中線」)。
       // line-bleed 寫的是 margin-block → 登記進 my:後寫的 `my-*` 蓋掉它、它也蓋掉先寫的 `my-*`(不登記時兩個都留,
       // 0.1.0-beta.168 試做實測 `cn('my-2', '「line-bleed-[…]」')`)。`/[錨線]` 修飾:tailwind-merge 認不得就去掉修飾再比,一樣落在 my。

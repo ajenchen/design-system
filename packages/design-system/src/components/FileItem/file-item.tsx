@@ -190,7 +190,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // → 只有傳了 onClick 的列 / 卡才有滑過底色;沒傳就沒有(✓→下載鈕的換位照舊,那顆鈕有自己的滑過色)。
     // 換上什麼色依「平常底色」配對(tokens/color/color.spec.md「Hover 換色配對總則」),直接寫在下方各 mode 的 cn() 裡、
     // 跟靜止底同一次呼叫 —— scripts/gates/static/hover-own-pair-invariant.mjs 才看得到這一對:
-    //   rich + form 卡片 bg-surface(「底」)→ 底不換,疊一層 bg-interaction-hover
+    //   rich + form 卡片 bg-surface(「底」)→ 底不換,疊一層「bg-interaction-hover」
     //   compact 小膠囊 bg-secondary → 換成自己的下一階 「bg-secondary-hover」
     //   透明的列(compact 有進度條、upload-manager 的列)→ 換成 bg-neutral-hover
     // 不加按住(active:)那一階:列按下不深一階(user 2026-09-25「不用吧？通常只有按鈕才這樣做吧？」,待辦總帳 N4;規則在 file-item.spec.md「滑過」)。
