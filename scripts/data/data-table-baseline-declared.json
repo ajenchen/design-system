@@ -2118,6 +2118,13 @@
       "replacement": "flex flex-col ",
       "change": "0.1.0-beta.168 BL-1400 有分頁列的寬表格放在橫排裡,不撐出父層",
       "reason": "有分頁列時外面那一層寫明可以縮(data-table.tsx),放在橫排裡、比父層寬時才起作用;範例裡的都放得下,只有 class 字串變。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": " motion-safe:data-entered:not-data-\\[state=closed\\]:animate-none(?=\\s|$)",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1360 對話框與側板藏起來再切回來,不重播進場",
+      "reason": "對話框、側板、檢視器與各自的遮罩多一個 class:進場播完就不再播(lib/enter-once.ts);只有藏起來再切回來時才起作用,打開後的畫面一樣。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
     }
   ],
   "added": [
