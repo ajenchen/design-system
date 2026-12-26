@@ -146,8 +146,15 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
     // 產品的外觀也可能跟著斷點(「max-md:border-x-0」)、滑過或聚焦(「hover:border-error」)換,class 不變。等到下一格畫面之前再讀,那時狀態已經定了。
     // 捲動不改根節點的大小,不會進來。
     let look = 0
-    const lookAgain = () => { look ||= requestAnimationFrame(() => { look = 0; sync() }) }
-    const size = new ResizeObserver(lookAgain)
+    const lookAgain = () => { look ||= requestAnimationFrame(() => { look = 0; sync(); size.observe(root) }) }
+    // 表格藏著時換了寬、再打開:量列高、捲軸的那幾支在同一輪通知裡把表格改高,瀏覽器這一輪不能再通知一次,會往頁面丟「ResizeObserver loop」錯誤(BL-1399)。
+    // 本來就等下一格才讀 → 收到就先不看,下一格讀完再接著看(接上時一定會通知一次,大小沒變就到此為止)
+    let seen = ''
+    const size = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+      if (seen === (seen = `${width}/${height}`)) return
+      size.unobserve(root)
+      lookAgain()
+    })
     size.observe(root)
     window.addEventListener('resize', lookAgain, { signal })
     root.addEventListener('transitionend', lookAgain, { signal })

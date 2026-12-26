@@ -84,6 +84,7 @@
  *   D-column-sideways-only   拖欄 → 只捲左右(修前指標在表頭上,整張表一直往上跑)
  *   D-pinned-order           在釘選欄之間換順序 → 中間那一塊的橫向位置不動
  *   D-outer-first / D-stops  外層頁面要捲時表不動;放開、取消、拿掉都停下來
+ *   Q-hide-width-quiet / Q-width-ground  藏著改寬再打開,頁面不多丟錯誤;底色跟著容器的寬換的表,每次改寬底色都對(BL-1399)
  *   W-paged-outside / -focus-ring / -first-frame / -above  沒有分頁列時:跟沒開分頁的同一張表逐項比、焦點框;剛掛上的第一格;下面接一張撐滿高度的表(BL-1370)
  *   (K)(F)(Q)(D)(B)與這四條的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
  *
@@ -1549,7 +1550,15 @@ const PICK_PEOPLE = [{ id: 'p1', name: '林怡君' }, { id: 'p2', name: '陳志�
 const PICK_COLS: any = [{ accessorKey: 'c0', header: '工單', meta: { type: 'string', editable: true, width: 160 } }, { accessorKey: 'site', header: '網站', meta: { type: 'url', editable: true, width: 200 } }, { accessorKey: 'state', header: '狀態', meta: { type: 'select', editable: true, options: [{ value: 'a', label: '待付款' }, { value: 'b', label: '已付款' }], width: 140 } }, { accessorKey: 'who', header: '負責人', meta: { type: 'person', editable: true, people: PICK_PEOPLE, width: 160 } }, { accessorKey: 'c5', header: '更新日', meta: { type: 'string', editable: true, width: 140 } }]
 const PICK_ROWS = R8.map((r) => ({ ...r, site: 'https://example.com/' + r.id, state: 'a', who: PICK_PEOPLE[0] }))
 const Pick = ({ sheet }: any) => <Around wide><T columns={PICK_COLS} data={PICK_ROWS} maxHeight="none" inlineEdit spreadsheetMode={sheet} onCellCommit={noop} /></Around>
+// 藏起來、改寬、再打開(BL-1399):字會換行的欄變窄就長高;放在容器裡的表,底色跟著容器的寬換
+const LONG = R3.map((r: any) => ({ ...r, c1: '這一格的字很長,欄變窄就會多折幾行,整列跟著變高' })), WRAP: any = names.slice(0, 3).map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size: 200, meta: { wrap: i === 1 } }))
+function Width({ children }: any) { const [v, set] = React.useState({ on: true, w: 900 }); (window as any).__width = (x: any) => set((y) => ({ ...y, ...x })); return <div style={{ width: v.w, display: v.on ? 'block' : 'none' }}>{children}</div> }
+// 寬是旁邊那一欄讓出來的:表格外面沒有任何一層的屬性變,只有大小變
+function Ground({ start }: any) { const [w, set] = React.useState(start); (window as any).__width = (x: any) => set(x.w); return <><style>{'@container (max-width: 500px) { .ground-table { background-color: color-mix(in srgb, var(--foreground) 30%, transparent) } }'}</style><div style={{ display: 'flex', width: 900 }}><aside style={{ width: 900 - w, flex: 'none' }} /><div style={{ flex: '1 1 0', minWidth: 0, containerType: 'inline-size' }}><T columns={PLAIN.slice(0, 2)} data={R3} className="ground-table" /></div></div></> }
 const CASES: any = {
+  'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
+  'ground-width': () => <Ground start={700} />,
+  'ground-narrow': () => <Ground start={400} />,
   'paged-pairs': () => <Pairs />,
   'paged-fill': () => <PagedFill />,
   'paged-above': () => <PagedAbove />,
@@ -1823,7 +1832,35 @@ const pickRow = (sheet) => ({
     return [Object.keys(out).length === 0, JSON.stringify(out)]
   },
 })
+/** 照順序換寬,每次停下來讀一次;`before` / `after` = 換寬前、後各做一件事 */
+const widths = async (page, d, list, read, before, after) => {
+  const out = []
+  for (const w of list) {
+    for (const next of [before, { w }, after]) if (next) { await page.evaluate((x) => window.__width(x), next); await d.settle() }
+    out.push(await page.evaluate(read))
+  }
+  return out
+}
 const SOURCE_ROWS = [
+  { id: 'Q-hide-width-quiet', group: 'width', show: 'hide-width', what: '表格藏著時改寬、再打開 → 頁面不多丟「ResizeObserver loop」錯誤(BL-1399)',
+    run: async ({ page, d }) => {
+      await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', window.__countLoops = (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
+      const tall = await widths(page, d, [700, 420, 900, 560, 380, 820], () => Math.round(document.querySelector('[data-data-table-outer]').getBoundingClientRect().height), { on: false }, { on: true })
+      const loops = await page.evaluate(() => { window.removeEventListener('error', window.__countLoops); return window.__loops })
+      if (new Set(tall).size < 2) throw new InstrumentError(`改寬沒有讓表格變高:${tall}`)
+      return [loops === 0, `${loops} 次;表格高 ${tall.join(' ')}`]
+    } },
+  { id: 'Q-width-ground', group: 'width', show: 'ground-width', what: '深色、底色跟著容器的寬換的表:旁邊的欄一次次變寬變窄 → 墊在下面的底色每次都跟剛掛上時一樣',
+    run: async ({ page, d }) => {
+      const ground = () => ['[data-datatable-hscroll]', '.dtScrollBackdrop', '.dtHeaderBand'].map((q) => { const el = document.querySelector(q), y = el && getComputedStyle(el); return y && `${y.backgroundColor}/${y.getPropertyValue('--dt-surface')}` }).join(' ')
+      await page.evaluate(() => { document.documentElement.dataset.theme = 'dark' })
+      const fresh = {}
+      for (const [w, id] of [[400, 'ground-narrow'], [700, 'ground-width']]) { await page.evaluate((id) => window.__show(id), id); await d.settle(); fresh[w] = await page.evaluate(ground) }
+      const order = [400, 700, 400, 700], seen = await widths(page, d, order, ground)
+      await page.evaluate(() => { document.documentElement.dataset.theme = 'light' })
+      if (fresh[400] === fresh[700]) throw new InstrumentError(`兩種寬的底色一樣,量不出來:${fresh[400]}`)
+      return [seen.every((c, i) => c === fresh[order[i]]), `窄 ${fresh[400]}、寬 ${fresh[700]};依序 ${seen.map((c, i) => (c === fresh[order[i]] ? '對' : c)).join(' ')}`]
+    } },
   { id: 'W-paged-outside', group: 'paged', show: 'paged-pairs', what: '有分頁的表沒資料、載入中:在外層裡的位置、大小、每一個算好的樣式,跟沒開分頁的同一張表相同',
     run: async ({ page, d }) => {
       const out = []
@@ -1946,6 +1983,10 @@ const SOURCE_ROWS = [
     () => document.querySelector('[data-datatable-panel="left"]').querySelectorAll('[role="row"]:first-child [role="cell"], [role="row"]:first-child [role="gridcell"]').length),
 ]
 const SOURCE_MUTANTS = [
+  { id: 'ground-keeps-watching', group: 'width', what: '看表格大小的那一支收到後沒有先放開:同一輪裡表格又變高,瀏覽器丟錯誤(BL-1399 修前)', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet'],
+    apply: (src) => replaceOnce(src, /\n +size\.unobserve\(root\)/, '') },
+  { id: 'ground-never-resumes', group: 'width', what: '放開之後沒有接回來:第二次改寬就跟不上', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-width-ground'],
+    apply: (src) => replaceOnce(src, /sync\(\); size\.observe\(root\)/, 'sync()') },
   { id: 'paged-frame-has-box', group: 'paged', what: '分頁列不在時外面那一層有自己的盒子,量高時跳過它(BL-1370 修前;那一層的框也佔高,旁邊那張算少 2)', file: DATA_TABLE, red: ['W-paged-outside', 'W-paged-first-frame', 'W-paged-above'],
     apply: (src) => replaceOnce(replaceOnce(src, /style: \{ background: 'none', [^\n]*name\.startsWith\('--'\)\)\) \}/, "style: { display: 'block' }"), /while \(el && /, "while (el && (el.hasAttribute('data-dt-solo') || ").replace("getComputedStyle(el).display === 'contents') el = el.parentElement", "getComputedStyle(el).display === 'contents')) el = el.parentElement") },
   { id: 'paged-frame-without-class', group: 'paged', what: '產品的 class 沒有寫在外面那一層', file: DATA_TABLE, red: ['W-paged-outside'],
