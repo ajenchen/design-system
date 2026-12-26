@@ -1900,7 +1900,7 @@ const MOTION_MUTANTS = [
   { id: 'edge-row-unwatched', group: 'edge', what: '外框變寬、捲動區跟著內容寬時沒有人通知', file: ROOM_FILE, red: ['edge-tabs-scroll'], apply: (s) => replaceOnce(s, /watch\?\.observe\(outer\)/, '') },
   { id: 'edge-none-unchecked', group: 'edge', what: 'none 模式換回「放得下」之後不再量一次', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-density-all'], apply: (s) => replaceOnce(s, /if \(!overflowing\) recheck\.current\(\)/, '') },
   noSpacing('collapse-no-spacing', INDICES_FILE, 'spaced-collapse', /watchSpacing\((?=\[container\])/),
-  { id: 'spacing-ignores-density', group: 'spaced', what: '不看密度', file: 'lib/watch-child-sizes.ts', red: ['spaced-carousel', 'spaced-edges', 'spaced-indices', 'spaced-collapse'], apply: (s) => replaceOnce(s, /\n {2}styles\.observe\(document\.documentElement[^\n]*/, '') },
+  { id: 'spacing-ignores-density', group: 'spaced', what: '不看密度', file: 'lib/watch-child-sizes.ts', red: ['spaced-carousel', 'spaced-edges', 'spaced-indices', 'spaced-collapse'], apply: (s) => replaceOnce(s, /watchDensity\((?=\(\) => onMaybe)/, '(() => () => {})(') },
   { id: 'more-counts-itself', group: 'indices', what: '修前:鈕自己佔的寬也算,收不掉', file: INDICES_FILE, red: ['more-beside', 'more-nested', 'more-inside'], apply: (s) => replaceOnce(s, /const fitsWithoutTrigger = shown\.current &&/, 'const fitsWithoutTrigger = false &&') },
   { id: 'more-next-door', group: 'indices', what: '只看緊鄰的外面一層', file: ROOM_FILE, red: ['more-nested'], apply: (s) => replaceOnce(s, /el = el\.parentElement\) \{/, 'el = document.body) {') },
   { id: 'more-first-width', group: 'indices', what: '只看內容總寬,鈕放在容器裡時它自己也算進去', file: INDICES_FILE, red: ['more-inside'], apply: (s) => replaceOnce(s, /\(scrollLeft <= 0 && boxes/, '(false && boxes') },
