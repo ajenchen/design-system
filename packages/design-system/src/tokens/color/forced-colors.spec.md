@@ -5,7 +5,7 @@
 
 Windows「對比佈景主題」(`@media (forced-colors: active)`)會把作者寫的底色全部換掉、陰影拿掉,作者寫的系統色照用。判準:**一般模式分得出來的選中狀態,強制高對比下也要分得出來**。【AI 推導 2026-12-26,BL-847】
 
-| 狀態 | 強制高對比下的畫法 |
+| 狀態 | 強制高對比下的畫法(`Highlight`、`HighlightText`、`GrayText`、`Canvas`、`CanvasText` 是 CSS 的系統色關鍵字,由使用者的佈景主題決定:[來源](https://www.w3.org/TR/css-color-4/#css-system-colors)) |
 |---|---|
 | 選中、目前、按下、開著、今天(月曆的藍底日期) | 底 `Highlight`、字與圖示 `HighlightText`;停用 = 底 `GrayText`、字 `Canvas` |
 | 這些東西的焦點框 | 往內 4px 畫在填色上,`HighlightText`:框的內外兩側都是填色(只退 2px 會跟頁面底同色,看起來只是色塊小一圈) |
