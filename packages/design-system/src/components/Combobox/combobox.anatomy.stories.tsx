@@ -4,6 +4,7 @@ import { Combobox } from './combobox'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { BpZone, DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { CATEGORY_OPTIONS_WITH_CLOTHING as categoryOptions } from '@/design-system/stories-helpers/data/product-catalog'
 import { ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
@@ -323,28 +324,30 @@ const InspectorInner = () => {
                 </span>
               ))}
             </SpecLabel>
-            <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
-                <BpZone w={36} color={Z.pad} label="tagPad" sub="calc()" />
-                <BpZone w={64} color={Z.tag} label="Tag" sub={s.tagSize} />
-                <BpZone w={24} color={Z.gap} label="gap" sub={s.tagGap} />
-                <BpZone w={64} color={Z.tag} label="Tag" sub={s.tagSize} />
-                <BpZone w={24} color={Z.gap} label="gap" sub={s.tagGap} />
-                <BpZone w={36} color={Z.tag} label="+N" sub="overflow" />
-                <BpZone w={24} color={Z.gap} label="gap" sub="8px" />
-                {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
-                <BpZone w={32} color={Z.icon} label={`${s.icon}px`} sub="chevron" />
-                <BpZone w={36} color={Z.pad} label="pr" sub="12px" />
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex items-center">
+                <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.text}22` }}>
+                  <BpZone w={36} color={Z.pad} label="tagPad" sub="calc()" />
+                  <BpZone w={64} color={Z.tag} label="Tag" sub={s.tagSize} />
+                  <BpZone w={24} color={Z.gap} label="gap" sub={s.tagGap} />
+                  <BpZone w={64} color={Z.tag} label="Tag" sub={s.tagSize} />
+                  <BpZone w={24} color={Z.gap} label="gap" sub={s.tagGap} />
+                  <BpZone w={36} color={Z.tag} label="+N" sub="overflow" />
+                  <BpZone w={24} color={Z.gap} label="gap" sub="8px" />
+                  {showLoading && <BpZone w={36} color={Z.icon} label={`${s.icon}px`} sub="loading" />}
+                  <BpZone w={32} color={Z.icon} label={`${s.icon}px`} sub="chevron" />
+                  <BpZone w={36} color={Z.pad} label="pr" sub="12px" />
+                </div>
+                <div className="ml-3 flex shrink-0 items-center" style={{ height: 52 }}>
+                  <svg width="10" height="52" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
+                </div>
               </div>
-              <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                <svg width="10" height="52" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} value={s.height} /></div>
-              </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>寬度為示意比例，實際由內容決定。wrap 模式時 height: auto，高度隨 Tag 數量展開</ExampleCaption>
           </div>
         </div>

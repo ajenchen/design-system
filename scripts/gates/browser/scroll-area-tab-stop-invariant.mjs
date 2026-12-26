@@ -99,6 +99,7 @@ export function judge(cases) {
       const which = `${c.name}:第 ${c.named.index + 1} 個捲動區(名稱「${c.named.label}」)`
       if (!v) bad.push(`${which}量不到(範例改了?)`)
       else if (!(v.dy > SLACK || v.dx > SLACK)) bad.push(`${which}在這個寬度放得下(橫 ${v.dx}px),這一格沒量到「捲得動時具名」那一面 —— 視窗寬不對,換更窄的寬`)
+      else if (c.axis === 'x' && v.dy > SLACK) bad.push(`${which}只該橫向捲,上下也多出 ${v.dy}px(裡面的字被壓到折行)`)
       else if (v.role !== 'region' || v.label !== c.named.label) bad.push(`${which}捲得動時應是具名區域,量到 role=${v.role ?? '沒有'}、名稱=${v.label ?? '沒有'}`)
     }
     if (c.mustScroll && !c.viewports.some((v) => (v.dy > SLACK || v.dx > SLACK) && v.tabindex === '0')) {
@@ -132,6 +133,8 @@ const SELFTEST_TABLE = [
   ['手機寬:說明欄先被擠成窄條(修前形狀)', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: ['設定最小、初始 52px'], viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
   ['手機寬:整頁被撐寬', [{ name: '行事曆(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 10, squeezed: [], viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
   ['手機寬:整頁寬沒量到 = 紅', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, viewports: [{ tabindex: '0', dy: 0, dx: 60 }] }], false],
+  ['手機寬:結構圖沒包進捲動區,只有上面的切換捲得動(BL-1303 修前形狀)', [{ name: '下拉選單「元件檢閱器」(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], named: { index: 1, label: '尺寸示意圖' }, viewports: [{ tabindex: '0', dy: 0, dx: 91, role: 'region', label: '檢閱器的切換' }] }], false],
+  ['手機寬:結構圖旁的高度標註被壓到折行,上下也捲得動', [{ name: '下拉選單「元件檢閱器」(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], named: { index: 0, label: '尺寸示意圖' }, viewports: [{ tabindex: '0', dy: 10, dx: 181, role: 'region', label: '尺寸示意圖' }] }], false],
   ['正確:手機寬只有捲動區自己捲', [{ name: '說明表格(390)', mustScroll: true, axis: 'x', phone: true, pageDx: 0, squeezed: [], viewports: [{ tabindex: '0', dy: 0, dx: 400 }] }], true],
   ['手機寬:跟著窄的示範把整頁撐寬(BL-1274 修前)', [{ name: '分頁「預設」(390)', mustScroll: false, phone: true, shrinks: true, pageDx: 226, squeezed: [], viewports: [] }], false],
   ['正確:跟著窄的示範沒有捲動區、整頁沒被撐寬', [{ name: '分頁「預設」(390)', mustScroll: false, phone: true, shrinks: true, pageDx: 0, squeezed: [], viewports: [] }], true],
@@ -295,7 +298,7 @@ const VP = '[data-radix-scroll-area-viewport]'
 const TABLE_PAGE = 'design-system-patterns-item-anatomy--icon-action-primitive-decision'
 /** 同一頁的說明頁:這一則在說明頁裡的容器是 `#story--<id>`(它最後才畫,等它的捲動區出現才量) */
 const TABLE_DOCS = 'design-system-patterns-item-anatomy--docs'
-/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null), 其他:視窗寬 / 橫向 / 應全放得下 / 給了名稱的是第幾個、叫什麼 / 逐塊判兩面 / 說明頁 / 手機寬(phone)/ 跟著窄、不另外捲(shrinks)] */
+/** [名稱, story id, 放不下才對, 開之前要點的按鈕(沒有 = null;好幾個照順序點), 其他:視窗寬 / 橫向 / 應全放得下 / 給了名稱的是第幾個、叫什麼 / 逐塊判兩面 / 說明頁 / 手機寬(phone)/ 跟著窄、不另外捲(shrinks)] */
 const STORIES = [
   ['對話框「開啟狀態」(短表單)', 'design-system-components-dialog-展示--open-snapshot', false, null],
   ['側邊面板「開啟狀態」', 'design-system-components-sheet-展示--open-snapshot', false, null],
@@ -310,6 +313,15 @@ const STORIES = [
   ['行事曆「近午夜的短事件」(視窗寬 390)', 'design-system-components-calendar-設計規格--late-night-short-events', true, null, { width: 390, axis: 'x', phone: true }],
   ['分頁「容器變窄時先收什麼」(視窗寬 390)', 'design-system-components-pagination-設計規格--narrow-ladder', true, null, { width: 390, axis: 'x', phone: true }],
   ['單選清單「元件檢閱器」(視窗寬 390)', 'design-system-components-radiogroup-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true }],
+  // 指名的那幾則不等捲動區出現:沒包進捲動區是產品的錯,要判紅、不是儀器失效
+  // 檢閱器的結構圖(BL-1303):指名「尺寸示意圖」那一塊捲得動 —— 內框會裁切,沒包進捲動區時右邊幾格看不到也捲不到。預設寬度剛好放得下的,先切到較寬的狀態再量
+  ['可輸入下拉「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-combobox-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
+  ['下拉單選「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-select-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
+  ['下拉選單「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-dropdownmenu-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 1, label: '尺寸示意圖' } }],
+  ['選單列「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-internal-menu-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
+  ['按鈕「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-button-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true, named: { index: 1, label: '尺寸示意圖' } }],
+  ['日期欄位「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-datepicker-設計規格--inspector', true, ['[aria-label="Clearable"] [role=radio]:last-child'], { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
+  ['標籤「元件檢閱器」的結構圖(視窗寬 390)', 'design-system-components-tag-設計規格--inspector', true, ['[aria-label="Size"] [role=radio]:last-child', '[aria-label="Icon"] [role=radio]:last-child', '[aria-label="Dismiss"] [role=radio]:last-child', '[aria-label="Solid"] [role=radio]:last-child'], { width: 390, axis: 'x', phone: true, named: { index: 0, label: '尺寸示意圖' } }],
   ['行事曆「團隊行事曆」(視窗寬 390)', 'design-system-components-calendar-展示--team-week-view', true, null, { width: 390, axis: 'x', phone: true }],
   ['行事曆「工具列由產品自己組」(視窗寬 390)', 'design-system-components-calendar-展示--product-composed-toolbar', true, null, { width: 390, axis: 'x', phone: true }],
   ['行事曆「多個來源」(視窗寬 390)', 'design-system-components-calendar-展示--workspace-event-sources', true, null, { width: 390, axis: 'x', phone: true }],
@@ -334,6 +346,7 @@ const STORIES = [
 
 const cases = []
 for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...extra } = {}] of STORIES) {
+  const clicks = [clickFirst ?? []].flat()
   try {
     await pg.setViewportSize({ width, height: 800 })
     if (docs) {
@@ -341,10 +354,10 @@ for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...e
       await pg.goto(url)
       await waitForDocsRender(pg, { docsId: id, label: name, url, notFound: sv.notFound })
       await pg.waitForSelector(`#story--${TABLE_PAGE} ${VP}`, { timeout: 30000 })
-    } else await openStory(pg, `${sv.origin}/iframe.html?id=${id}&viewMode=story`, { waitFor: clickFirst ?? (extra.shrinks ? '#storybook-root > *' : VP), settleFrames: 10, notFound: sv.notFound })
-    if (clickFirst) {
-      await pg.click(clickFirst)
-      await pg.waitForSelector(VP, { timeout: 10000 })
+    } else await openStory(pg, `${sv.origin}/iframe.html?id=${id}&viewMode=story`, { waitFor: clicks[0] ?? (extra.shrinks || extra.named ? '#storybook-root > *' : VP), settleFrames: 10, notFound: sv.notFound })
+    if (clicks.length) {
+      for (const c of clicks) await pg.click(c)
+      if (!extra.named) await pg.waitForSelector(VP, { timeout: 10000 })
     }
   } catch (e) {
     if (!(e instanceof StoryRenderInstrumentError) && !/Timeout/.test(String(e))) throw e

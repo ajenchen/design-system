@@ -11,6 +11,7 @@ import { CircularProgress } from '@/design-system/components/CircularProgress/ci
 import { Tag } from '@/design-system/components/Tag/tag'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DocTable, DocText, PropGroupTitle, PropRow, SpecLabel, Swatch, Td, Th, TkVal, TokenAnnotation, ZONE_COLORS } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
+import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { ExampleCaption } from '@/design-system/stories-helpers/examples/example-captions'
 import { SAMPLE_PEOPLE, samplePersonCard, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -370,51 +371,53 @@ const InspectorInner = () => {
             </SpecLabel>
 
             {/* Blueprint rows: top padding → content row → bottom padding */}
-            <div className="flex items-start gap-0">
-              <div className="flex flex-col rounded-md overflow-hidden" style={{ outline: `2px solid ${Z.dim.outline}` }}>
-                {/* Top padding-y */}
-                <BpZoneV h={20} color={Z.pad} label="padding-y" sub={s.py} />
-                {/* Horizontal content row */}
-                <div className="flex items-center" style={{ height: 44 }}>
-                  {/* Left padding-x */}
-                  <BpZoneH w={40} color={Z.pad} label="px-3" sub="12px" />
-                  {/* Prefix */}
-                  {hasPrefix && (
-                    <>
-                      <BpZoneH w={isMulti ? 50 : 44} color={Z.prefix}
-                        label={isMulti && hasIcon ? 'CB+Icon' : isMulti ? 'Checkbox' : hasIcon ? `${s.icon}px` : hasAvatar ? `${avatarPx}px` : '—'}
-                        sub={isMulti && hasIcon ? `${s.checkbox}+${s.icon}px` : isMulti ? s.checkbox : hasIcon ? 'icon' : hasAvatar ? 'avatar' : ''} />
-                      <BpZoneH w={28} color={Z.gap} label="gap-2" sub="8px" />
-                    </>
-                  )}
-                  {/* Content */}
-                  <BpZoneH w={hasDesc ? 80 : 64} color={Z.content}
-                    label={hasDesc ? 'Label+Desc' : 'Label'}
-                    sub={s.labelFont} />
-                  {/* Suffix */}
-                  {hasTag && (
-                    <>
-                      <BpZoneH w={28} color={Z.gap} label="gap-2" sub="8px" />
-                      <BpZoneH w={36} color={Z.suffix} label="Tag" sub="suffix" />
-                    </>
-                  )}
-                  {/* Right padding-x */}
-                  <BpZoneH w={40} color={Z.pad} label="px-3" sub="12px" />
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex items-start gap-0">
+                <div className="flex shrink-0 flex-col rounded-md overflow-hidden" style={{ outline: `2px solid ${Z.dim.outline}` }}>
+                  {/* Top padding-y */}
+                  <BpZoneV h={20} color={Z.pad} label="padding-y" sub={s.py} />
+                  {/* Horizontal content row */}
+                  <div className="flex items-center" style={{ height: 44 }}>
+                    {/* Left padding-x */}
+                    <BpZoneH w={40} color={Z.pad} label="px-3" sub="12px" />
+                    {/* Prefix */}
+                    {hasPrefix && (
+                      <>
+                        <BpZoneH w={isMulti ? 50 : 44} color={Z.prefix}
+                          label={isMulti && hasIcon ? 'CB+Icon' : isMulti ? 'Checkbox' : hasIcon ? `${s.icon}px` : hasAvatar ? `${avatarPx}px` : '—'}
+                          sub={isMulti && hasIcon ? `${s.checkbox}+${s.icon}px` : isMulti ? s.checkbox : hasIcon ? 'icon' : hasAvatar ? 'avatar' : ''} />
+                        <BpZoneH w={28} color={Z.gap} label="gap-2" sub="8px" />
+                      </>
+                    )}
+                    {/* Content */}
+                    <BpZoneH w={hasDesc ? 80 : 64} color={Z.content}
+                      label={hasDesc ? 'Label+Desc' : 'Label'}
+                      sub={s.labelFont} />
+                    {/* Suffix */}
+                    {hasTag && (
+                      <>
+                        <BpZoneH w={28} color={Z.gap} label="gap-2" sub="8px" />
+                        <BpZoneH w={36} color={Z.suffix} label="Tag" sub="suffix" />
+                      </>
+                    )}
+                    {/* Right padding-x */}
+                    <BpZoneH w={40} color={Z.pad} label="px-3" sub="12px" />
+                  </div>
+                  {/* Bottom padding-y */}
+                  <BpZoneV h={20} color={Z.pad} label="padding-y" sub={s.py} />
                 </div>
-                {/* Bottom padding-y */}
-                <BpZoneV h={20} color={Z.pad} label="padding-y" sub={s.py} />
-              </div>
 
-              {/* Height dimension line */}
-              <div className="ml-3 flex items-center" style={{ height: 84 }}>
-                <svg width="10" height="84" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="82" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="82" x2="9" y2="82" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} /></div>
+                {/* Height dimension line */}
+                <div className="ml-3 flex shrink-0 items-center" style={{ height: 84 }}>
+                  <svg width="10" height="84" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="82" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="82" x2="9" y2="82" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5"><TkVal token={s.heightToken} /></div>
+                </div>
               </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>寬度為示意比例，實際由內容決定</ExampleCaption>
           </div>
         </div>

@@ -362,29 +362,31 @@ const InspectorInner = () => {
                 </span>
               ))}
             </SpecLabel>
-            <div className="flex items-center">
-              <div className="flex items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
-                <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
-                <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub={itemMode === 'checkbox' ? 'checkbox' : 'icon'} />
-                <BpZone w={32} color={Z.gap} label="gap-2" sub="8px" />
-                <BpZone w={56} color={Z.label} label="Label" sub={s.fontToken} />
-                {itemMode !== 'checkbox' && (
-                  <>
-                    <BpZone w={24} color={Z.gap} label="auto" sub="ml-auto" />
-                    <BpZone w={56} color={Z.suffix} label={suffixGapToken} sub={`${suffixGapPx} ${suffixContent}`} />
-                  </>
-                )}
-                <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
+            <WideFigure aria-label="尺寸示意圖">
+              <div className="flex items-center">
+                <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
+                  <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
+                  <BpZone w={44} color={Z.icon} label={`${s.icon}px`} sub={itemMode === 'checkbox' ? 'checkbox' : 'icon'} />
+                  <BpZone w={32} color={Z.gap} label="gap-2" sub="8px" />
+                  <BpZone w={56} color={Z.label} label="Label" sub={s.fontToken} />
+                  {itemMode !== 'checkbox' && (
+                    <>
+                      <BpZone w={24} color={Z.gap} label="auto" sub="ml-auto" />
+                      <BpZone w={56} color={Z.suffix} label={suffixGapToken} sub={`${suffixGapPx} ${suffixContent}`} />
+                    </>
+                  )}
+                  <BpZone w={44} color={Z.pad} label="px-3" sub="12px" />
+                </div>
+                <div className="ml-3 flex shrink-0 items-center" style={{ height: 52 }}>
+                  <svg width="10" height="52" className="shrink-0">
+                    <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
+                    <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
+                    <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
+                  </svg>
+                  <div className="ml-1.5"><TkVal token={s.heightToken} value={<LivePx length={s.heightToken} />} /></div>
+                </div>
               </div>
-              <div className="ml-3 flex items-center" style={{ height: 52 }}>
-                <svg width="10" height="52" className="shrink-0">
-                  <line x1="5" y1="2" x2="5" y2="50" stroke={Z.dim.text} strokeWidth="1" />
-                  <line x1="1" y1="2" x2="9" y2="2" stroke={Z.dim.text} strokeWidth="1.5" />
-                  <line x1="1" y1="50" x2="9" y2="50" stroke={Z.dim.text} strokeWidth="1.5" />
-                </svg>
-                <div className="ml-1.5"><TkVal token={s.heightToken} value={<LivePx length={s.heightToken} />} /></div>
-              </div>
-            </div>
+            </WideFigure>
             <ExampleCaption>
               py = (field-height − 一行文字高度) / 2 — 單行時總高度等於同 size 的 Button / Input
             </ExampleCaption>
