@@ -38,7 +38,7 @@
  *        focus-unfolded 焦點停在「⋯」、變寬到全部放得下 → 焦點交給放回來的第一顆,不掉到最外層;「⋯」的選單開著時變寬 → 選單關掉、焦點一樣交過去(BL-1223);
  *        text-shrinks 收在「⋯」裡的按鈕字變短、放得下了 → 不改寬度就放回列上(產品換字、按鈕元件自己換字各一次;BL-1223);
  *        icon-relabel 只剩圖示的按鈕換成短的名字、放得下字了 → 變回有字(BL-1223);
- *        focus-back  從勾選框進列 → 開「⋯」→ 鍵盤選「封存」清掉選取 → 焦點回勾選框;
+ *        focus-back  從勾選框進列 → 開「⋯」鍵盤選「封存」、或在列上按「清除選取」清掉選取 → 焦點回勾選框,不跑去列後面的「下一頁」;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
  *        keys        兩個 Fragment 並排攤平後 key 不重複(lib/flatten-children.ts)。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest`:現行原始碼先全綠,再在 DS 原始碼上造單一根因突變(MUTANTS),每個突變必須剛好紅它負責的格
@@ -111,7 +111,7 @@ function Renamed({ kind, name }) {
 }
 function ExportAction() { return <Button variant="tertiary" size="md" startIcon={Download}>匯出整份報表</Button> }
 
-function App({ scene, n, merge, total, extra, off, last, name }) {
+function App({ scene, n, merge, total, extra, off, last, name, pager }) {
   const [selected, setSelected] = React.useState(true)
   const clear = () => setSelected(false)
   let actions
@@ -130,6 +130,7 @@ function App({ scene, n, merge, total, extra, off, last, name }) {
       <div className="p-4"><div className="flex flex-col" style={scene === 'list' ? undefined : { height: 400 }}>
         <Checkbox checked={selected} onCheckedChange={(v) => setSelected(v === true)} label="選取這頁的議題" />
         <BulkActionBar data-bar selection={selected ? ['a', 'b', 'c'] : []} totalSelected={total} onClearSelection={clear} actions={actions} />
+        {pager && <Button variant="tertiary" className="self-start">下一頁</Button>}
       </div></div>
     </TooltipProvider>
   )
@@ -421,19 +422,25 @@ async function runVariant(page, label, mutate) {
     const custom = await show(390, { scene: 'custom' })
     add('custom', names(custom).includes('匯出整份報表'), `看得見 ${names(custom).join('、') || '無'}`)
 
-    // 焦點歸還:勾選框 → 列 → ⋯ → 封存(清掉選取)
-    await show(390, { scene: 'list', n: 6 })
-    await d.focus('[role=checkbox]')
-    await d.press('Tab')
-    await d.press('End')
-    if (await active() === '⋯') {
+    // 焦點歸還:勾選框 → 列 → 清掉選取(「⋯」裡的封存;列上的「清除選取」)→ 列消失,回進來之前的勾選框。
+    // 列後面要有別的停靠點(分頁的「下一頁」):「⋯」選單自己找不到觸發鈕時會交給原來位置的下一站(BL-1083),
+    // 頁面上只剩勾選框時兩條路落在同一顆,拿掉本列的歸還也看不出來(2026-12-26)
+    const ends = []
+    for (const via of ['⋯', CLEAR]) {
+      await show(390, { scene: 'list', n: 6, pager: true })
+      await d.focus('[role=checkbox]')
+      await d.press('Tab')
+      await d.press(via === CLEAR ? 'Home' : 'End')
+      const on = await active()
+      if (via === '⋯' && on === '⋯') {
+        await d.press('Enter')
+        const at = hiddenNames.indexOf('封存')
+        for (let i = 0; i < at; i++) await d.press('ArrowDown')
+      }
       await d.press('Enter')
-      const at = hiddenNames.indexOf('封存')
-      for (let i = 0; i < at; i++) await d.press('ArrowDown')
-      await d.press('Enter')
-      const end = await page.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), gone: !document.querySelector('[data-bar]') }))
-      add('focus-back', end.gone && end.role === 'checkbox', `列${end.gone ? '已消失' : '還在'},焦點在 ${end.role ?? 'body'}`)
-    } else add('focus-back', false, noTrigger)
+      ends.push({ via, on, ...(await page.evaluate(() => ({ role: document.activeElement?.getAttribute('role'), at: document.activeElement?.textContent || document.activeElement?.tagName, gone: !document.querySelector('[data-bar]'), next: [...document.querySelectorAll('button')].some((b) => b.textContent === '下一頁') }))) })
+    }
+    add('focus-back', ends.every((x) => x.on === x.via && x.gone && x.next && x.role === 'checkbox'), ends.map((x) => `${x.via}${x.on === x.via ? '' : `(沒走到,停在 ${x.on})`}:列${x.gone ? '已消失' : '還在'},焦點在 ${x.role ?? x.at}`).join(';'))
 
     // 工具列裡有輸入框 / 滑桿:每顆一站、不接方向鍵;沒有的照舊整條一站
     const mount = async (props, keep = false) => {
