@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「間距、項目符號、引用線由代理那一側給,產品不自己加。」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「我方氣泡不套這組(使用者打的字照原樣顯示)」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**開啟時焦點進面板**(同 Dialog / Sheet;落在輸入盒),並排與浮層、鍵盤與指標同一條」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**一載入就是浮層也一樣**:主畫面與底下壓著的對話框都不能操作,焦點留在那裡會掉到 body」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**已開著、因版面變窄由並排變成浮層 → 焦點也進面板**」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**產品程式打開並排面板、焦點正在頁面的文字欄位裡 → 不搶**」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「對話區變矮時(輸入框長成多行、面板或視窗變矮)都捲到底」
@@ -79,9 +80,10 @@ function Case() {
   return <div style={{ position: 'relative', display: 'flex', width: 1180, height: 600 }}><div style={{ flex: 1 }}>工單清單</div><AgentPanel data-t="panel" width={width} onWidthChange={setWidth} onClose={() => {}}><p>面板內容</p></AgentPanel></div>
 }
 // 開關:入口鈕 ↔ 面板(並排放得下);寬度可以縮到變成浮層
-function DockCase({ defaultOpen }: { defaultOpen: boolean }) {
+const keepDock = () => [...document.querySelectorAll('[data-t="dock"]')]
+function DockCase({ defaultOpen, loaded = false }: { defaultOpen: boolean; loaded?: boolean }) { // loaded:一載入就是浮層、底下壓著一個並存的對話框
   const [draft, setDraft] = React.useState('')
-  const [narrow, setNarrow] = React.useState(false)
+  const [narrow, setNarrow] = React.useState(loaded)
   const [hidden, setHidden] = React.useState(false)
   const [open, setOpen] = React.useState(defaultOpen)
   const [palette, setPalette] = React.useState(false) // 指令面板
@@ -96,7 +98,8 @@ function DockCase({ defaultOpen }: { defaultOpen: boolean }) {
     <Popover open={sorting} onOpenChange={setSorting}><PopoverTrigger asChild><button type="button" data-t="sort">排序</button></PopoverTrigger><PopoverContent aria-label="排序"><button type="button" data-t="reset" onClick={() => setConfirming(true)}>清除排序</button></PopoverContent></Popover>
     <Dialog open={confirming} onOpenChange={setConfirming}><DialogContent height="hug" aria-describedby={undefined} onCloseAutoFocus={own}><DialogHeader><DialogTitle>清除排序?</DialogTitle></DialogHeader><DialogBody><button type="button" data-t="confirm">清除</button></DialogBody></DialogContent></Dialog>
     <CommandDialog open={palette} onOpenChange={setPalette} title="指令"><CommandInput placeholder="搜尋指令" /><CommandList><CommandItem onSelect={() => { setPalette(false); if (!(window as any).__openAfter) setOpen(true) }}>問智慧代理</CommandItem></CommandList></CommandDialog>
-    <div style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><button type="button" data-t="close" onClick={close}>關閉</button><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
+    {loaded && <Dialog defaultOpen persistentElements={keepDock}><DialogContent data-t="issue" height="hug" aria-describedby={undefined}><DialogHeader><DialogTitle>工單 1042</DialogTitle></DialogHeader><DialogBody><button type="button">指派</button></DialogBody></DialogContent></Dialog>}
+    <div data-t="dock" style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><button type="button" data-t="close" onClick={close}>關閉</button><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
   </div>
 }
 // 對話停在最新訊息(L 系列)
@@ -109,7 +112,7 @@ function LogCase() {
 }
 const w = window as any
 const root = createRoot(document.getElementById('root')!)
-w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{id.startsWith('log') ? <LogCase /> : id.startsWith('dock') ? <DockCase defaultOpen={id === 'dock-open'} /> : <Case />}</div></TooltipProvider>) }
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{id.startsWith('log') ? <LogCase /> : id.startsWith('dock') ? <DockCase defaultOpen={id === 'dock-open' || id === 'dock-loaded'} loaded={id === 'dock-loaded'} /> : <Case />}</div></TooltipProvider>) }
 root.render(<p data-harness-ready="">ready</p>)
 `
 const dragWidth = async ({ page }) => {
@@ -245,6 +248,12 @@ const FOCUS_ROWS = [
     })
     return [seen.before === '遮罩、不能操作' && seen.shown.join() === '遮罩、不能操作', JSON.stringify(seen)]
   } },
+  { id: 'shown-loaded', group: 'shown', show: 'dock-loaded', what: 'F 一載入就是浮層、底下壓著開著的對話框 → 焦點在輸入框,不掉到頁面', run: async ({ page }) => {
+    await atMode(page, 'overlay'); await page.locator('[data-t="issue"]').waitFor()
+    await page.evaluate(async () => { for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done)) })
+    const s = await panelState(page), covered = await page.evaluate(() => !!document.querySelector('[data-t="issue"]').closest('[inert]'))
+    return [covered && s.at === 'textarea', JSON.stringify({ covered, ...s })]
+  } },
   { id: 'dock-revealed-later', group: 'dock', show: 'dock-hidden', what: 'F 並排:藏著的時候打開 → 之後露出來不搶焦點', run: async ({ page }) => {
     const frames = () => page.evaluate(() => new Promise((done) => { let n = 6; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
     const press = (t) => page.evaluate((name) => { const b = document.querySelector(`[data-t="${name}"]`); b.focus(); b.click() }, t)
@@ -298,7 +307,7 @@ const FOCUS_MUTANTS = [
   { id: 'above-layer-late', group: 'above', what: '收起動畫播完、那一層卸載了才接(修前)', file: PANEL_FILE, red: ['dock-covered-above-motion'], apply: (s) => replaceOnce(s, /of FOCUS_RETURN_EVENTS\)/, 'of FOCUS_RETURN_EVENTS.slice(1))') },
   { id: 'above-layer-still', group: 'above', what: '只聽收起那一刻:沒有收起動畫的那一層沒人接', file: PANEL_FILE, red: ABOVE.filter((id) => id !== 'dock-covered-above-motion'), apply: (s) => replaceOnce(s, /of FOCUS_RETURN_EVENTS\)/, 'of FOCUS_RETURN_EVENTS.slice(0, 1))') },
   { id: 'above-layer-first-only', group: 'above', what: '只聽蓋住那一刻開著的:從那一層再開出來的確認框關掉後沒人接', file: PANEL_FILE, red: ['dock-covered-above-next'], apply: (s) => replaceOnce(s, /if \(listen\(\) \|\| /, 'if (openLayersAbove(root).length || ') },
-  { id: 'shown-inert-late', group: 'shown', what: '切回來等下一格才停用背後(修前)', file: PANEL_FILE, red: ['shown-inert'], apply: (s) => replaceOnce(s, /const undo = suppressOutside\(keepForInert\)/, 'const undo = undefined as (() => void) | undefined') },
+  { id: 'shown-inert-late', group: 'shown', what: '等下一格才停用背後(修前)', file: PANEL_FILE, red: ['shown-inert', 'shown-loaded'], apply: (s) => replaceOnce(s, /const undo = suppressOutside\(keepForInert\)/, 'const undo = undefined as (() => void) | undefined') },
   { id: 'dock-open-never-expires', group: 'dock', what: '藏著時打開的那一次不作廢(修前)', file: PANEL_FILE, red: ['dock-revealed-later'], apply: (s) => replaceOnce(s, /if \(!rootRef\.current\?\.clientWidth\) justOpenedRef\.current = false/, '') },
 ]
 
