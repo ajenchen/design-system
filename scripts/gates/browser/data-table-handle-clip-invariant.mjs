@@ -26,7 +26,12 @@
  *   P4b 同上,改用獨立的 `translate` 屬性(DS Dialog 置中用的就是它)
  *   P5  真的 DS Dialog(test-only story「列拖曳把手(對話框內)」,size="sm"、跟內容長(當時寫 rowHeight="hug";0.1.0-beta.160 起只有這一套),照 workspace 設定)→ 同 P4 斷言
  *   修前建置跑 P0x / P4 / P4b / P5 必紅,修後必綠(對照組實跑結果記在 commit)。把手選擇器 = `[data-row-drag-handle]`(不再靠 aria-label 文字)。
- * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 必須紅(儀器先證明會紅)。
+ *   (2026-12-26:把手畫出來之後才開始聽「捲動了,收起來」→ 剛出現就捲動時沒人叫它收,停在原處直到指標再動。慢機器連續快捲、中間小幅動滑鼠才碰得到)
+ *   P6  把手掛進 DOM 那一刻多花 20ms,再於同一個工作結束時送出捲動事件 → 沒有把手。React 的排程器一個工作做滿 5ms 才讓出
+ *       (react-dom 帶的 scheduler,frameYieldMs = 5):沒滿,useEffect 緊接著跑完、看不到空檔;滿了就留到下一個工作,捲動便先到。
+ *       固定讓它做滿,快慢機器都是同一個順序
+ *   P6b 指標再動 → 把手回來、中心 = 列中心(證明 P6 不是把手從沒出現過)。修前建置 P6 必紅
+ * `--selftest`:注入 `opacity:1 / pointer-events:auto !important` 讓所有把手強制顯示 → P1a / P1b / P2 / P3 / P6 必須紅(儀器先證明會紅)。
  *   node scripts/gates/browser/data-table-handle-clip-invariant.mjs [--static=<dir>] [--selftest]
  *
  * 開 story(2026-09-25 起)走 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):Storybook 回報渲染完成(含 play)
@@ -186,6 +191,46 @@ try {
   await handleOnRowAt('P4b 祖先帶 translate 屬性(DS Dialog 置中用的形式)', STORY, ROW_READY, '#storybook-root{translate:0px 0px;margin:30px 0 0 240px}')
   await handleOnRowAt('P5 DS Dialog 裡的表格(size="sm"、跟內容長)', 'design-system-components-datatable-展示--row-drag-in-dialog', `[role="dialog"] ${ROW_READY}`, null)
 
+  // ── P6 把手剛出現就捲動 ──
+  // 重開 story:要量的是「第一次畫出把手」那一刻,前面滑過的列早就聽著了
+  await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
+    waitFor: ROW_READY,
+    beforeSettle: async (p) => { if (SELFTEST) await p.addStyleTag({ content: '[data-row-drag-handle]{opacity:1!important;pointer-events:auto!important}' }) },
+    settleFrames: 10, notFound: server.notFound,
+  })
+  await page.evaluate((sel) => {
+    window.__shownAtScroll = []
+    const handleIn = (n) => n?.nodeType !== 1 ? null : n.matches(sel) ? n : n.querySelector(sel)
+    for (const name of ['appendChild', 'insertBefore']) {
+      const insert = Node.prototype[name]
+      Node.prototype[name] = function (...args) {
+        const inserted = insert.apply(this, args)
+        if (this.isConnected && handleIn(args[0])) for (const until = performance.now() + 20; performance.now() < until;);
+        return inserted
+      }
+    }
+    new MutationObserver((list) => {
+      for (const n of list.flatMap((m) => [...m.addedNodes])) {
+        const handle = handleIn(n)
+        if (!handle) continue
+        window.__shownAtScroll.push(handle.style.opacity)
+        document.querySelector('[data-datatable-hscroll]').dispatchEvent(new Event('scroll'))
+      }
+    }).observe(document.body, { childList: true, subtree: true })
+  }, handleSel)
+  g = await geometry()
+  const r6 = fullyVisibleRow(g, 1)
+  await page.mouse.move(1, 1)
+  await page.mouse.move(r6.x, r6.cy); await untilSettled(page)
+  hs = await painted()
+  const shownAtScroll = await page.evaluate(() => window.__shownAtScroll)
+  // 儀器:捲動真的送在「一顆該顯示的把手剛掛上」那一刻,恰好一次;不是的話這一輪沒量到要守的事
+  if (shownAtScroll.length !== 1 || shownAtScroll[0] !== '1') check('P6:儀器', false, `INSTRUMENT-FAIL 送出捲動時把手的 opacity = ${JSON.stringify(shownAtScroll)}(應為恰好一筆 "1")`)
+  expect('P6 把手剛出現就捲動、指標不動 → 沒有把手', hs.length === 0, true, JSON.stringify(hs))
+  await page.mouse.move(r6.x + 2, r6.cy); await untilSettled(page)
+  hs = await painted()
+  check('P6b 指標再動 → 把手回來、中心 = 該列中心', SELFTEST ? hs.some((h) => Math.abs(h.cy - r6.cy) <= 1) : hs.length === 1 && hs[0].opacity === 1 && Math.abs(hs[0].cy - r6.cy) <= 1, JSON.stringify({ hs, row: r6.cy }))
+
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) { printNotFound(); throw error }
   instrumentFailure = error
@@ -200,5 +245,5 @@ if (instrumentFailure) {
   process.exit(1)
 }
 if (fail) printNotFound()
-console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
+console.log(fail ? `\n✗ ${fail} 項未通過` : `\n✓ ${SELFTEST ? '對照組:把手強制顯示時 P1a / P1b / P2 / P3a / P6 如預期變紅(儀器有效)' : '把手可視帶 + 捲動閂鎖:全通過'}`)
 process.exit(fail ? 1 : 0)
