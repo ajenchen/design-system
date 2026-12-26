@@ -154,7 +154,8 @@ function PrefixSlot({ icon: Icon, avatar, sizeKey, alignClass, avatarPx, disable
       {Icon && (
         <Icon
           size={ICON_SIZE[sizeKey]}
-          className={cn('shrink-0', disabled ? 'text-fg-disabled' : DISABLED_BY_CONTROL_TEXT)}
+          // 自己帶字色(跟標籤同一個):不寫就繼承外面,放在停用那一列的說明裡會跟著變灰
+          className={cn('shrink-0', disabled ? 'text-fg-disabled' : cn('text-foreground', DISABLED_BY_CONTROL_TEXT))}
           aria-hidden
         />
       )}
