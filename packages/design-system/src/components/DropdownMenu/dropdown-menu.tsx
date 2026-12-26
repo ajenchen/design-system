@@ -55,7 +55,6 @@ import { DropdownMenuKeyboardProvider, DropdownMenuLevelProvider, useDropdownMen
 /** @internal — 右鍵選單(鍵盤打開)也讀它;consumer 用 `minWidth`。root barrel 排除。 */
 const DROPDOWN_MENU_MIN_WIDTH_PX = 180 // 動作選單最小寬度地板(px;主選單、子選單、右鍵選單只讀這一個值)。規則住 dropdown-menu.spec.md「浮層規格」表「最小寬度」列(與 SelectMenu 的 240 分開記)
 // ── Floating layer 共用樣式 ──
-/** @internal — menu 形浮層共用 class(DropdownMenu/SelectMenu/Command 內部);consumer 不 hand-craft menu surface,用元件本身。root barrel 排除(subpath 仍可 wrap 後用)。 */
 /**
  * 進場動畫結束 → 叫開在裡面的子選單重算一次位置。子選單長在父選單裡(`position: fixed`):動畫中的 transform 讓它從父選單框線內側起算,
  * 動畫一結束改從外側起算,就歪一條框線;那時觸發列不再動,Floating UI 不會自己重算。它聽觸發列每一層裁切祖先的 `resize`(autoUpdate),父選單就是其中一層。
@@ -64,6 +63,7 @@ const repositionSubMenus = (event: React.AnimationEvent<HTMLDivElement>) => {
   if (event.target === event.currentTarget) event.currentTarget.dispatchEvent(new Event('resize'))
 }
 
+/** @internal — menu 形浮層共用 class(DropdownMenu/SelectMenu/Command 內部);consumer 不 hand-craft menu surface,用元件本身。root barrel 排除(subpath 仍可 wrap 後用)。 */
 const floatingLayerClass = [
   'z-50 overflow-hidden rounded-lg border border-border bg-surface-raised',
   // 何時播 / 收尾 / 減少動態由 overlayMotion 負責(tokens/motion/overlay-motion.ts);這裡只寫幾何
