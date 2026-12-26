@@ -51,7 +51,10 @@
  *   S10 自訂底色的容器,左釘選欄拿掉再加回 10 次(2026-12-26):回收之後,拿掉的釘選欄最多還留 2 塊(React 自己會多留最近一次的)。
  *      記住「寫過哪幾塊」的地方只加不刪時,拿掉的整塊欄位都放不掉。用 DS 原始碼直接打包量,不看範例
  *
- * 對照組(十一組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
+ *   S11 暗色主題,開著時外層容器在灰底(`bg-muted`)與卡片(`bg-surface`)之間換 class(2026-12-26):表身與左釘選欄要跟一開始就掛在那個容器裡同色。
+ *      兩個底色在暗色是同一個字串,只比顏色會以為沒變、停在舊的底(差 17 到 19 階)。同樣用 DS 原始碼直接打包量
+ *
+ * 對照組(十二組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
  * 不為每一組重開頁面(2026-12-23 前判定開 11 次頁、對照組另開 25 次,GitHub 上 246 秒 + 656 秒;現在一共 14 次)。
  * 只有 (己) 要在頁面載入之前動手腳,另開頁;它只量會受影響的那三種容器(掛上之後底色才變的),其餘六種從頭到尾沒有變色,有沒有攔都一樣:
  *   (甲) 強制 `color-scheme: light` 於暗色主題 → S1 必須紅(捲軸沒跟著主題翻);
@@ -65,7 +68,8 @@
  *   (辛) 漸變途中把同一個顏色也寫進根節點的 `--dt-underlay`(= 修前的寫法)→ S7 必須紅;
  *   (壬) 漸變途中把那一圈的寫法拿掉(= 停在根節點上的舊顏色)→ S8 必須紅;
  *   (癸) 換主題時讀完再寫一次根節點的 `--dt-underlay`(= 修前的寫法)→ S9 必須紅;
- *   (子) 寫過的塊改用一般集合記(只加不刪)→ S10 必須紅。
+ *   (子) 寫過的塊改用一般集合記(只加不刪)→ S10 必須紅;
+ *   (丑) 判斷底色有沒有變時只比顏色 → S11 必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
@@ -314,8 +318,8 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
 const ROWS = Array.from({ length: 30 }, (_, i) => ({ id: 'r' + i, title: '工單 ' + i, owner: '王小明', area: '台北' }))
 const COLS = [['title', '名稱'], ['owner', '負責人'], ['area', '區域']].map(([id, header]) => ({ id, accessorKey: id, header, size: 200, meta: { type: 'string' } }))
-const App = () => { const [pinned, setPinned] = React.useState(true); window.__pin = setPinned
-  return <TooltipProvider><div data-ready="" style={{ background: '#2a3f5f', padding: 24, width: 500 }}><DataTable columns={COLS} data={ROWS} getRowId={(r) => r.id} maxHeight={300} pinnedLeftColumns={pinned ? ['title'] : undefined} /></div></TooltipProvider> }
+const App = () => { const [pinned, setPinned] = React.useState(true); window.__pin = setPinned; const [card, setCard] = React.useState(null); window.__card = setCard
+  return <TooltipProvider><div key={card?.key} data-ready="" className={card?.className} style={{ background: card ? undefined : '#2a3f5f', padding: 24, width: 500 }}><DataTable columns={COLS} data={ROWS} getRowId={(r) => r.id} maxHeight={300} pinnedLeftColumns={pinned ? ['title'] : undefined} /></div></TooltipProvider> }
 createRoot(document.getElementById('root')).render(<App />)
 `
 async function measurePins(broken) {
@@ -347,6 +351,42 @@ async function measurePins(broken) {
     if (mounted) throw new InstrumentError(`S10:有 ${mounted} 塊釘選欄沒有被拿掉`)
     const ok = kept <= 2
     return [{ id: 'S10', ok, line: `${ok ? '✓' : '✗'} S10 自訂底色,釘選欄拿掉再加回 ${PIN_TIMES} 次:回收後還留著 ${kept} 塊拿掉的欄(最多 2 塊)` }]
+  } catch (error) {
+    if (!(error instanceof InstrumentError) && !(error instanceof StoryRenderInstrumentError)) throw error
+    instrumentFailure = error
+    return []
+  } finally { await closeBrowserBetweenRounds(browser) }
+}
+
+/** 灰底與卡片互換之後,跟一開始就掛在那個容器裡比。`broken`(丑)= 判斷底色有沒有變時只比顏色 */
+async function measureSwaps(broken) {
+  const browser = await launchBrowser()
+  try {
+    const mutate = broken ? (path, src) => (path.endsWith('/lib/use-table-underlay.ts') ? replaceOnce(src, /\$\{own\.getPropertyValue\('--dt-underlay'\)\}\|\$\{own\.getPropertyValue\(TINT\[0\]\[0\]\)\}\|/, '') : src) : undefined
+    const [css, code] = [await compileDsCss({ root: REPO, extraSources: [PIN_HARNESS] }), await bundleDsHarness({ root: REPO, harness: PIN_HARNESS, harnessName: 'swap-ground.tsx', mutate })]
+    const page = await browser.newPage({ viewport: { width: 700, height: 500 } })
+    await mountHarness(page, code, '[data-ready] [data-datatable-panel="left"]')
+    await page.addStyleTag({ content: css })
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+    const look = async (className, key) => {
+      const at = await page.evaluate(async (card) => {
+        window.__card(card)
+        for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done))
+        return ['left', 'center'].map((side) => { const r = document.querySelector(`[data-datatable-rows] [data-datatable-panel="${side}"]`).getBoundingClientRect(); return { x: Math.round(r.x) + 3, y: Math.round(r.y) + 4 } })
+      }, { className, key })
+      const png = PNG.sync.read(await page.screenshot())
+      return at.map((p) => px(png, p.x, p.y))
+    }
+    const said = []
+    let ok = true
+    for (const [from, to] of [['bg-muted', 'bg-surface'], ['bg-surface', 'bg-muted']]) {
+      const fresh = await look(to, `${from}-fresh`)
+      const before = await look(from, `${from}-swap`)
+      const after = await look(to, `${from}-swap`)
+      if (!fresh.every((c, i) => same(after[i], c, 2))) ok = false
+      said.push(`${from} → ${to}:${after.map(show).join('、')} / 該是 ${fresh.map(show).join('、')}(換之前 ${before.map(show).join('、')})`)
+    }
+    return [{ id: 'S11', ok, line: `${ok ? '✓' : '✗'} S11 暗色,灰底與卡片互換(左釘選欄、表身)| ${said.join(';')}` }]
   } catch (error) {
     if (!(error instanceof InstrumentError) && !(error instanceof StoryRenderInstrumentError)) throw error
     instrumentFailure = error
@@ -476,7 +516,7 @@ let exitCode = 0
 try {
   const themes = await measureThemes()
   const grounds = instrumentFailure ? null : await measureGrounds({ sabotage: SELFTEST ? GROUND_SABOTAGE : {} })
-  const pins = instrumentFailure ? [] : await measurePins(false)
+  const pins = instrumentFailure ? [] : [...await measurePins(false), ...await measureSwaps(false)]
   // 儀器失效時不判:少一個主題的量測不能當成「顏色沒翻」(沒量到 ≠ 沒問題,結尾另以 exit 2 紅)
   if (!instrumentFailure) {
     const red = [...judge(themes.now), ...checkSource(TABLE_CSS)]
@@ -520,7 +560,9 @@ try {
       right.push(settle('癸', redOf(grounds.癸), ['S9']))
       title('子 寫過的塊改用一般集合記(只加不刪)')
       right.push(settle('子', redOf(await measurePins(true)), ['S10']))
-      console.log(right.every(Boolean) ? '\n✓ 對照組:十一組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
+      title('丑 判斷底色有沒有變時只比顏色')
+      right.push(settle('丑', redOf(await measureSwaps(true)), ['S11']))
+      console.log(right.every(Boolean) ? '\n✓ 對照組:十二組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
     }
   }
 } finally { await server.stop() }

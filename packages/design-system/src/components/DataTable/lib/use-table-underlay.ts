@@ -134,7 +134,8 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
         }
       }
       const still = `${image}|${own.backgroundColor}|${inset}`
-      const key = `${still}|${behind.join('|')}`
+      // 樣式表推的底與中間那一層也要比:深色的灰底與卡片顏色字串一樣,只比顏色會以為沒變
+      const key = `${still}|${own.getPropertyValue('--dt-underlay')}|${own.getPropertyValue(TINT[0][0])}|${behind.join('|')}`
       if (key === last) return
       last = key
       const box = root.querySelector<HTMLElement>('[data-datatable-hscroll]')
