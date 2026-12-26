@@ -32,6 +32,7 @@
  */
 
 import { flushSync } from 'react-dom'
+import { isUnfolded } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
 import { canShare, capWrapped, dropShare, inFlow, rowsAround, setFillFloor, takeShare, under, watchBeside, watchTyped } from '@/design-system/lib/hug-room'
 import { keepTyping, layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
@@ -123,24 +124,26 @@ export const joinStack = (id: string, of: (el: HTMLElement) => Stack | undefined
 /** 第一個跑到的 layout effect 替大家一起算,外層的 layout effect 看到的一樣是定案的樣子 */
 const arrive = (el: HTMLElement): void => {
   if (joining.size) goAll([...(el.getRootNode() as Document | ShadowRoot | Element).querySelectorAll<HTMLElement>('[data-stack-id]')].flatMap((each) => {
-    const id = each.dataset.stackId!, stack = joining.get(id)?.(each)
+    // 那一列的「+N」還沒收好的(外層寬由內容決定,`overflow-tag-list.tsx` 整批退回)留給它自己量:現在量到的是全部撐開的寬,同頁有沒有別人就畫得不一樣
+    const id = each.dataset.stackId!, stack = !isUnfolded(each.querySelector<HTMLElement>('[data-overflow-list]')) && joining.get(id)?.(each)
     joining.delete(id)
     return stack ? (joined.add(stack[0]), stack[1]) : []
   }))
 }
 
-const fills = new Map<Element, Read>()
+/** 一個元素可以有好幾個在看:同一個父層放兩疊頭像,看的是同一個父層 */
+const fills = new Map<Element, Set<Read>>()
 let fillSizes: ResizeObserver | undefined
 /** 填滿寬、旁邊沒有別的欄位的(表單、清單裡幾十個)共用一個觀察:一次改很多個的寬時一次收齊,一起量、只重畫一次 */
 const watchFill = (read: Read, els: (Element | null)[]): (() => void) => {
   fillSizes ??= new ResizeObserver((entries) => {
-    const stale = new Set(entries.flatMap(({ target }) => fills.get(target) ?? []))
+    const stale = new Set(entries.flatMap(({ target }) => [...(fills.get(target) ?? [])]))
     if (!stale.size) return
     flushSync(() => goAll([...stale]))
     layoutBorderBox(entries[0].target) // 當場排完版(同 lib/hug-room.ts `watchBeside`)
   })
-  for (const el of els) if (el) { fills.set(el, read); fillSizes.observe(el) }
-  return () => { for (const el of els) if (el && fills.get(el) === read) { fills.delete(el); fillSizes!.unobserve(el) } }
+  for (const el of els) if (el) { fills.set(el, (fills.get(el) ?? new Set()).add(read)); fillSizes.observe(el) }
+  return () => { for (const el of els) if (el && fills.get(el)?.delete(read) && !fills.get(el)!.size) { fills.delete(el); fillSizes!.unobserve(el) } }
 }
 
 /**

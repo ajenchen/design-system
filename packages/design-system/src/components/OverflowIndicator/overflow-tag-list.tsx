@@ -253,6 +253,13 @@ const showDecisions = (decisions: TagRowDecision[]) => { for (const { row, count
 
 /** 這次畫面更新裡要重量的列(insertion effect 登記,第一個跑到的 layout effect 一次做完);鍵 = 列表的 `data-overflow-list` */
 const pendingRows = new Map<string, TagRow>()
+/** 登記過的每一列;`used` 還是空的 = 還沒決定露幾個(整批退回時留給它自己的 layout effect) */
+const fittedRows = new Map<string, TagRow>()
+/** 這一列還沒收好:這時候它的容器可能還被全部的項目撐著,不能拿來量 */
+export const isUnfolded = (list: HTMLElement | null): boolean => {
+  const row = fittedRows.get(list?.dataset.overflowList ?? '')
+  return !!row && !row.used
+}
 
 /**
  * 在表格的格子裡嗎:格子的寬 = 欄寬,不隨內容變,一列收了別列的寬不會動。
@@ -420,7 +427,8 @@ function useOverflowCount({
     if (fixedCount !== undefined) return
     Object.assign(rowRef.current, { totalCount, gap, getReserveEl })
     pendingRows.set(listId, rowRef.current)
-    return () => { pendingRows.delete(listId) }
+    fittedRows.set(listId, rowRef.current)
+    return () => { pendingRows.delete(listId); fittedRows.delete(listId) }
   }, [listId, totalCount, contentKey, enabled, gap, fixedCount, getReserveEl])
 
   /** 寫過寬下限(替「+N」留的)與 Tag 寬上限的容器 */
