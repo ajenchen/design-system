@@ -12,7 +12,7 @@ import { REBAKE_REQUEST_PATH, parseRebakeRequest } from '../../../scripts/gates/
 import { APPROVALS_PATH } from '../../../scripts/gates/static/visual-approved-baselines.mjs'
 import { REQUEST_GATE_JOB, SCHEDULED_RUN_REQUEST_PREFIX, SCHEDULED_RUN_WORKFLOWS, decideScheduledRunGate, dispatchTypeOf, parseScheduledRunRequest, requestPathOf } from '../../../scripts/gates/static/scheduled-run-request.mjs'
 import { checkUiFlow } from '../../../scripts/lib/ui-flow-deploy-check.mjs'
-import { PINNED as CJK_FONT, decide as cjkFontDecide, fcListHasFamily, verifyDeb } from '../../../scripts/gates/static/ci-install-cjk-font.mjs'
+import { PINNED as CJK_FONT, decide as cjkFontDecide, download as downloadCjkFont, fcListHasFamily, verifyDeb } from '../../../scripts/gates/static/ci-install-cjk-font.mjs'
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
@@ -2746,6 +2746,37 @@ test('BL-276 中文字型前提:註解記號在字串裡、量字的程式在後
   const problems = (source) => fontPremiseProblems({ browserGates: new Set(['scripts/gates/browser/probe.mjs']), read: () => source, pinned: [] })
   assert.equal(problems("const glob = 'src/*'\nconst r = document.createRange()\n/* 說明 */").length, 1)
   assert.deepEqual(problems('// document.createRange()\n/* 說明\n   measureText( 是舊寫法 */\nconst ok = 1'), [])
+})
+
+// 2026-12-26 run 52000244043:一格的字型來源卡住,等滿 120 秒才重試,光下載 224 秒,25 分的格子跑到 24.7 分。
+test('BL-276 中文字型下載:一個來源卡住就改用另一個,第一個夠快就不多問,內容不對照樣紅', { timeout: 5_000 }, async () => {
+  const good = Buffer.from('fonts-wqy-zenhei fixture')
+  const pinned = { ...CJK_FONT, size: good.length, sha256: createHash('sha256').update(good).digest('hex'), urls: ['https://a.test/x.deb', 'https://b.test/x.deb'] }
+  const [a, b] = pinned.urls
+  const ok = (bytes) => async () => ({ ok: true, status: 200, arrayBuffer: async () => bytes })
+  const gone = async () => ({ ok: false, status: 404 })
+  // 卡住:一直不回,只有被叫停才結束(真的 fetch 也是這樣)
+  const stuck = (_url, { signal }) => new Promise((_resolve, reject) => { signal.addEventListener('abort', () => reject(signal.reason), { once: true }) })
+  const run = async (sources, headStartMs) => {
+    const asked = []
+    const fetchImpl = (url, options) => { asked.push(url); return sources[url](url, options) }
+    const got = await downloadCjkFont(pinned, { fetchImpl, headStartMs, retryMs: 1 }).then((r) => r.url, (error) => error)
+    return { got, asked }
+  }
+  assert.deepEqual(await run({ [a]: stuck, [b]: ok(good) }, 20), { got: b, asked: [a, b] }, '第一個卡住 → 改用第二個,不等它逾時')
+  assert.deepEqual(await run({ [a]: ok(good), [b]: ok(good) }, 60_000), { got: a, asked: [a] }, '第一個給得出來 → 不多問')
+  const slow = async (url, options) => { await new Promise((resolve) => { setTimeout(resolve, 50) }); return ok(good)(url, options) }
+  assert.deepEqual(await run({ [a]: slow, [b]: ok(good) }, 60_000), { got: a, asked: [a] }, '第一個慢一點、還沒到該換的時候 → 照樣等它')
+  assert.deepEqual(await run({ [a]: gone, [b]: ok(good) }, 60_000), { got: b, asked: [a, a, a, b] }, '第一個試滿三次都失敗 → 馬上問第二個,不等先跑的那段時間')
+  assert.deepEqual(await run({ [a]: ok(Buffer.from('壞掉的內容')), [b]: ok(good) }, 60_000), { got: b, asked: [a, b] }, '內容不對 → 不重試同一個,直接換')
+  let release
+  const late = () => new Promise((resolve) => { release = () => resolve({ ok: true, status: 200, arrayBuffer: async () => good }) })
+  const goneThenRelease = async () => { release(); return gone() }
+  assert.equal((await run({ [a]: late, [b]: goneThenRelease }, 20)).got, a, '第二個也給不出來、第一個後來好了 → 用第一個')
+  const failed = (await run({ [a]: gone, [b]: ok(Buffer.from('壞掉的內容')) }, 60_000)).got
+  assert.ok(failed instanceof Error, '兩個來源都不對 → 紅')
+  assert.match(failed.message, /a\.test\/x\.deb 第 3 次:HTTP 404/)
+  assert.match(failed.message, /b\.test\/x\.deb:大小 /)
 })
 
 test('BL-276 中文字型前提:cjk-font-probe 判定表兩面', () => {
