@@ -233,12 +233,14 @@ const FOCUS_ROWS = [
     const seen = await page.evaluate(async () => {
       const host = document.querySelector('[data-t="host"]'), off = () => document.querySelector('[data-t="field"]').closest('[inert]')
       const read = () => (document.querySelector('[data-agent-panel-scrim]')?.getClientRects().length ? '遮罩' : '沒遮罩') + (off() ? '、不能操作' : '、能操作')
+      const painted = () => new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = done; c.port2.postMessage(0) }))
       const before = read(); host.style.display = 'none'
-      for (let i = 0; off() && i < 120; i++) await new Promise(requestAnimationFrame) // 藏著時會放開背後;放開了才切回來,不然量的是沒放開過
+      // 藏著時會放開背後;放開了才切回來,不然量的是沒放開過。在兩格之間切:在同一格裡切的話,切回來的第一格已經畫完,看不到
+      for (let i = 0; off() && i < 120; i++) await painted()
       if (off()) return { before, shown: ['藏起來沒有放開背後,量不到'] }
       host.style.display = 'flex'
       const out = []
-      for (let i = 0; i < 12; i++) await new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => { const now = read(); if (out.at(-1) !== now) out.push(now); done() }; c.port2.postMessage(0) }))
+      for (let i = 0; i < 12; i++) { await painted(); const now = read(); if (out.at(-1) !== now) out.push(now) }
       return { before, shown: out }
     })
     return [seen.before === '遮罩、不能操作' && seen.shown.join() === '遮罩、不能操作', JSON.stringify(seen)]
