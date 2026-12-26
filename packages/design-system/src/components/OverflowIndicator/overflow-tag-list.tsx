@@ -465,8 +465,8 @@ export type OverflowTagShape = 'circle' | 'tag'
 // 額外空間 → length=4→4 / length=5→2+3 saw bug 物理根因。
 // PeoplePicker stack mode pass `'「-ml-0.5」 first:ml-0 relative inline-flex'` 對齊。
 export interface OverflowTagListProps {
-  /** 欄位的寬度與右側畫了什麼(唯讀、停用傳模式,編輯傳有沒有清除鈕與轉圈):哪一種寬度都一樣,變了而標籤沒變時沒有別的東西會叫它重量,箭頭就被擠出去(BL-1356) */
-  hug?: string
+  /** 換了就重量:欄位的寬度模式,與右側畫了什麼(唯讀、停用傳模式,編輯傳有沒有清除鈕、轉圈)。標籤沒變、只是右側多了箭頭時,量過的寬已經寫死,不重量就把箭頭擠出去(BL-1356;填滿寬、固定寬一樣) */
+  refit?: string
   items: { value: string; label: string }[]
   size: 'sm' | 'md' | 'lg'
   wrap: boolean
@@ -520,10 +520,10 @@ export interface OverflowTagListProps {
  * 容器 = 這個列表的父元素(呼叫端把它放在要量寬的那一層裡,而且那一層要掛 `TAG_ROW_CONTAINER_CLASS`:定位容器 + 自成疊放脈絡 ——
  * Combobox 觸發欄位的 Tag 區、唯讀欄位外框、檢視態的 Tag 列,AgentPanel 輸入盒的附件列)。
  */
-export function OverflowTagList({ hug, items, size, wrap, renderTag, renderHiddenTag, removeAction, onOverflowMouseDown, overflowContentId, getReserveEl, tagWrapperClassName, overflowWrapperClassName, gap = TAG_ROW_GAP_PX, overflowShape = 'tag', visibleCountOverride }: OverflowTagListProps) {
+export function OverflowTagList({ refit, items, size, wrap, renderTag, renderHiddenTag, removeAction, onOverflowMouseDown, overflowContentId, getReserveEl, tagWrapperClassName, overflowWrapperClassName, gap = TAG_ROW_GAP_PX, overflowShape = 'tag', visibleCountOverride }: OverflowTagListProps) {
   const listRef = React.useRef<HTMLSpanElement>(null)
   // 能不能移除也算內容:有沒有 × 會改變 Tag 的寬
-  const contentKey = items.map((item) => `${item.value}\u0001${item.label}\u0001${removeAction?.(item.value) ? 1 : 0}`).join('\u0000') + hug
+  const contentKey = items.map((item) => `${item.value}\u0001${item.label}\u0001${removeAction?.(item.value) ? 1 : 0}`).join('\u0000') + refit
   const { visibleCount, listId } = useOverflowCount({ listRef, totalCount: items.length, contentKey, enabled: !wrap, gap, visibleCountOverride, getReserveEl })
 
   // 焦點還在、或已經在別處的不動。放回來的標籤裡沒有按鈕或頭像可以停 → 交給裝著它的欄位。不停在標籤本身:它截斷時才停得住,
