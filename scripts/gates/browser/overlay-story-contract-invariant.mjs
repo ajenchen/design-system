@@ -668,7 +668,7 @@ const instrument = []
 
 // ─── 真建置 ──────────────────────────────────────────────────────────────────
 async function runRuntime({ mutateRow = null } = {}) {
-  const { launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } = await import('../../lib/launch-browser.mjs')
+  const { closeBrowserBetweenRounds, launchBrowser, openStory, requireStorybookBuild, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } = await import('../../lib/launch-browser.mjs')
   const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
   // 預設建置要比 DS 原始碼新(過時 = STALE-BUILD,缺前置);`--build=` 指名另一份建置(天然對照組)時只要求它存在
   if (process.argv.some((a) => a.startsWith('--build='))) requireStorybookBuild(join(BUILD, 'index.json'))
@@ -1500,7 +1500,7 @@ async function runRuntime({ mutateRow = null } = {}) {
     if (e instanceof StoryRenderInstrumentError || e?.name === 'StoryRenderInstrumentError') instrument.push(e.message)
     else instrument.push(String(e?.stack ?? e))
   } finally {
-    await browser.close().catch(() => {})
+    await closeBrowserBetweenRounds(browser).catch(() => {})
     await Promise.race([server.stop?.(), new Promise((r) => setTimeout(r, 3000))]).catch(() => {})
   }
   return out

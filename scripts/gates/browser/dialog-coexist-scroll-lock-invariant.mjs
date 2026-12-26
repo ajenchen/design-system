@@ -34,7 +34,7 @@
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { startDialogCoexistenceFixture, FixtureInstrumentError } from '../../lib/dialog-coexistence-fixture.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
@@ -388,7 +388,7 @@ async function withBrowser(run, edits) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
     return await run(page, server.origin, server.notFound, fixture)
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
     await server.stop()
     await fixture.stop()
     const missing = [...server.notFound, ...fixture.notFound]

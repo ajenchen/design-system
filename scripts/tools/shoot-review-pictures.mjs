@@ -102,7 +102,7 @@ export async function shootReviewPictures({ storybook = null, origin = null, pro
   const from = sourceOf({ storybook, product })
   for (const j of jobs) if (storybook && from.stories[j.story]?.type !== 'story') wrong.push(`「${j.name}」要拍的「${j.story}」不在這份建置裡`)
   if (wrong.length) throw new Error(wrong.join('\n'))
-  const { launchBrowser, openStory, settleAfterInteraction, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
+  const { closeBrowserBetweenRounds, launchBrowser, openStory, settleAfterInteraction, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
   const { startA11yStaticServer } = await import('../lib/a11y-static-server.mjs')
   const { installShiftedDate } = await import('../lib/shifted-date.mjs')
   mkdirSync(out, { recursive: true })
@@ -138,7 +138,7 @@ export async function shootReviewPictures({ storybook = null, origin = null, pro
         shots.push(shot)
         log(`✔ ${recordLine(shot)}${saw.length ? ` · ${saw.join('、')}` : ''}`)
       } catch (e) { failed.push(job.name); log(`✘ ${job.name}:${String(e.message).slice(0, 300)}`) }
-      await browser.close()
+      await closeBrowserBetweenRounds(browser)
     }
   }
   try { await Promise.all(Array.from({ length: Math.min(3, jobs.length) }, worker)) } finally { await server?.stop() }

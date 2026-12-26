@@ -26,7 +26,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild } from '../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild } from '../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, dsSourceDir, dsSourceTexts, mountHarness } from '../lib/ds-source-harness.mjs'
 import { maskComments } from '../lib/source-comments.mjs'
 
@@ -148,7 +148,7 @@ async function browserLayer(cssList) {
     }
     return { sb, harness }
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
     await server.stop?.()
   }
 }

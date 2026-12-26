@@ -30,7 +30,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import {
-  INSTRUMENT_FAIL_MARKER,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER,
   launchBrowserOrSkip,
   openStory,
   requireFreshStorybookBuild,
@@ -246,7 +246,7 @@ async function runBrowser(cases, inject) {
       }
     }
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
     await server.stop()
   }
   return { problems, instrument, inherited }

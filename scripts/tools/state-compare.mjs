@@ -144,7 +144,7 @@ const VIEW = { width: 1280, height: 800 }
 const SHOT_CSS = '*,*::before,*::after{caret-color:transparent!important}'
 
 export async function shoot({ storybook, out, filter = [], themes = ['light', 'dark'], staticOnly = false, jobs = 1, cells = 6, tabs = 5, injectCss = '', injectJs = '', late = null, waitForLoads = true, log = console.log }) {
-  const { launchBrowser, openStory, settleAfterInteraction, parkPointer, prepareStableScreenshot, STORY_WAIT_CAP_MS, trackImageRequests, waitForImages } = await import('../lib/launch-browser.mjs')
+  const { closeBrowserBetweenRounds, launchBrowser, openStory, settleAfterInteraction, parkPointer, prepareStableScreenshot, STORY_WAIT_CAP_MS, trackImageRequests, waitForImages } = await import('../lib/launch-browser.mjs')
   const { startA11yStaticServer } = await import('../lib/a11y-static-server.mjs')
   mkdirSync(out, { recursive: true })
   const idx = JSON.parse(readFileSync(join(storybook, 'index.json'), 'utf8')).entries
@@ -275,7 +275,7 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
         }
         log(`  ${id}(${themes.join('/')})`)
       }
-    } finally { await browser.close() }
+    } finally { await closeBrowserBetweenRounds(browser) }
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs, stories.length)) }, worker))
   writeFileSync(join(out, 'states.json'), JSON.stringify({ storybook: resolve(storybook), commit: info.commit ?? null, dirty: info.dirty ?? [], themes, stories, storyFiles, states }, null, 1))
@@ -293,7 +293,7 @@ function sourceInfo(source) {
 const FIND_SCROLLER = `[...document.querySelectorAll('[data-t], [data-t] *, [role=dialog] *')].find((e) => e.scrollHeight > e.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(e).overflowY)) ?? null`
 
 export async function shootSource({ source, out, filter = [], themes = ['light', 'dark'], jobs = 3, dpr = 1, injectCss = '', mutate, log = console.log }) {
-  const { launchBrowser, installPendingTimerLedger, settleAfterInteraction, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
+  const { closeBrowserBetweenRounds, launchBrowser, installPendingTimerLedger, settleAfterInteraction, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
   const { bundleDsHarness, compileDsCss } = await import('../lib/ds-source-harness.mjs')
   const { compositions, COMPOSITION_HARNESS, COMPOSITION_CSS, COMPOSITION_CSS_SOURCES, COMPOSITION_HTML } = await import('../lib/product-compositions.mjs')
   mkdirSync(out, { recursive: true })
@@ -339,7 +339,7 @@ export async function shootSource({ source, out, filter = [], themes = ['light',
         if (!await page.evaluate(`(() => { const e = ${FIND_SCROLLER}; e.scrollTop = 0; e.focus({ preventScroll: true }); return document.activeElement === e })()`)) continue
         await record('tab-1')
       }
-    } finally { await browser.close() }
+    } finally { await closeBrowserBetweenRounds(browser) }
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs, queue.length)) }, worker))
   writeFileSync(join(out, 'states.json'), JSON.stringify({ source: resolve(source), ...sourceInfo(source), themes, stories: picked.map((c) => c.id), storyFiles: {}, states }, null, 1))

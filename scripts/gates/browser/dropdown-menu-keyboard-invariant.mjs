@@ -282,7 +282,7 @@ if (isMain) await main()
 
 async function main() {
   const { startA11yStaticServer } = await import('../../lib/a11y-static-server.mjs')
-  const { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, waitForFocusStable } = await import('../../lib/launch-browser.mjs')
+  const { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, waitForFocusStable } = await import('../../lib/launch-browser.mjs')
   const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
   const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
   const SELFTEST = process.argv.includes('--selftest')
@@ -742,7 +742,7 @@ async function main() {
     rec('F3 浮鈕選單開著點外面 → 選單關、焦點不被搶回浮鈕', judgeFabReturn({ how: 'outside', openAfter: await openCount(), focusOnFab }), `focusOnFab=${focusOnFab},等待期間焦點換了 ${stable.changes} 次`)
   })
 
-  await browser.close(); await server.stop()
+  await closeBrowserBetweenRounds(browser); await server.stop()
 
   // O1–O4:選單項是使用端的元素(另開一個瀏覽器,每種弄壞在同一頁重掛)
   const ownBrowser = await launchBrowser(); const own = await ownBrowser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -828,7 +828,7 @@ async function main() {
     if (!(error instanceof InstrumentError)) throw error
     rec('O1–O4', 'instrument', error.message)
   }
-  await ownBrowser.close()
+  await closeBrowserBetweenRounds(ownBrowser)
 
   // CH3:Chip 整排停用(另開一個瀏覽器,打包原始碼)
   const chipBrowser = await launchBrowser(); const chips = await chipBrowser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -866,7 +866,7 @@ async function main() {
     if (!(error instanceof InstrumentError)) throw error
     rec('CH3', 'instrument', error.message)
   }
-  await chipBrowser.close()
+  await closeBrowserBetweenRounds(chipBrowser)
 
   if (instrumentFails.length) {
     console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 個情境沒量到 —— 不是產品裁決,但這次不能宣稱選單鍵盤正確${SELFTEST ? ',也不能宣稱對照組紅得對' : ''}:`)

@@ -43,7 +43,7 @@ import { spawn } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import {
-  INSTRUMENT_FAIL_MARKER,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER,
   StoryRenderInstrumentError,
   launchBrowserOrSkip,
   openStory,
@@ -104,7 +104,7 @@ if (process.argv.includes('--selftest-panel')) {
       await assert.rejects(measurePanel(page), InstrumentStepError)
     }
     console.log('DS Devmode 面板與分界自測通過（3 正例、8 反例）')
-  } finally { await browser.close() }
+  } finally { await closeBrowserBetweenRounds(browser) }
   process.exit(0)
 }
 
@@ -366,7 +366,7 @@ async function runCase(t) {
     console.log(`  Panel: ${anatomyPath}`)
     return shots
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -468,7 +468,7 @@ async function checkNoteTargets() {
     judge('規格沒有這個元素', await outcome(async () => checkNoteSpecs(boxes, spec({ ...boxes[0], width: boxes[0].width - 4 }))), /沒有可檢閱的規格/)
     if (wrong.length) throw new AddonStepError(wrong.join('；'))
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -502,7 +502,7 @@ async function checkContrast(origin) {
         wrong.push(...failed.map((text) => `${theme} ${step} ${text}`))
       }
     } finally {
-      await browser.close()
+      await closeBrowserBetweenRounds(browser)
     }
   }))
   if (wrong.length) throw new AddonStepError(`對比不足:${wrong.join('；')}`)
@@ -604,7 +604,7 @@ async function checkPanelStart(origin) {
     if (await show.isVisible()) await show.click()
     await seen('讀者移到下方的面板，下次沒有留在下方', toRight)
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -619,7 +619,7 @@ async function withFlow(origin, run, prepare) {
     await instrumentStep('流程畫布沒有打開', canvas.locator('.uf-world').waitFor({ timeout: STEP_TIMEOUT_MS }))
     return await run(page, canvas)
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 
@@ -723,7 +723,7 @@ async function checkOwnership(origin) {
     }
     if (wrong.length) throw new AddonStepError(wrong.join('\n'))
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 const NAMED_STORY = 'design-system-components-button-展示--default'
@@ -775,7 +775,7 @@ async function checkWaiting(origin) {
         await page.clock.resume()
         await addonStep('名稱到齊後沒有顯示，或提示仍留著', panel.locator('.layers > .fact:not(.parts) [data-ds-component="Button"]').first().waitFor({ timeout: STEP_TIMEOUT_MS }).then(() => note.waitFor({ state: 'detached', timeout: STEP_TIMEOUT_MS })))
       } finally {
-        await browser.close()
+        await closeBrowserBetweenRounds(browser)
       }
     })(),
   ])
@@ -1041,7 +1041,7 @@ async function checkLateNames(origin) {
     if (wrong.length) throw new AddonStepError(wrong.join('；'))
     if (!cutNames) throw new InstrumentStepError('階層裡沒有放不下的名稱，量不出每一列是不是一行')
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
   }
 }
 

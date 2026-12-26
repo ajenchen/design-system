@@ -21,7 +21,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, waitForDocsRender, waitForStoryRender } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, waitForDocsRender, waitForStoryRender } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -129,7 +129,7 @@ try {
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       throw new DocsRaceInstrumentError(error.message)
-    } finally { await browser.close() }
+    } finally { await closeBrowserBetweenRounds(browser) }
   }
   /** 一次切換:delayMs 延遲 DocsRenderer chunk;selftest 時把守衛拿掉。回傳切換後 3.5s 的量測與「docs 頁本身有渲染」的對照。
    *  每次自己起一個瀏覽器:沙箱用 --single-process,關掉唯一的 page 會把整個瀏覽器帶走(示範閘同樣每個寬度各起一個)。 */
@@ -211,7 +211,7 @@ try {
         }
       }
       return { m, docsPage, routed }
-    } finally { await browser.close().catch(() => {}) }
+    } finally { await closeBrowserBetweenRounds(browser).catch(() => {}) }
   }
 
   const raced = await run({ delayMs: DELAY, disableGuard: SELFTEST })

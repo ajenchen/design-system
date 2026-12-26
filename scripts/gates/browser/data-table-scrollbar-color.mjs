@@ -64,7 +64,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
-import { launchBrowser, openStory, StoryRenderInstrumentError, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
@@ -193,7 +193,7 @@ async function measureThemes() {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailure = error
       return shots
-    } finally { await browser.close() }
+    } finally { await closeBrowserBetweenRounds(browser) }
   }
   return shots
 }
@@ -323,7 +323,7 @@ async function measureGrounds({ grounds = GROUNDS, blockRun = false, sabotage = 
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailure = error
       return results
-    } finally { await browser.close() }
+    } finally { await closeBrowserBetweenRounds(browser) }
   }
   return results
 }

@@ -36,7 +36,7 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun, missingBuildViaSymlinkControl } from '../../lib/direct-run.mjs'
 import { printSelftestLine } from '../../lib/gate-selftest-meta.mjs'
 import {
-  INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { DOC_HEADING_GAP_TOL_PX } from '../../lib/doc-heading-zones.mjs'
@@ -290,7 +290,7 @@ async function withBrowser(fn) {
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
     return await fn(page, server.origin)
-  } finally { await browser.close(); await server.stop() }
+  } finally { await closeBrowserBetweenRounds(browser); await server.stop() }
 }
 
 /** 主跑:每一列 × 兩種密度。 */

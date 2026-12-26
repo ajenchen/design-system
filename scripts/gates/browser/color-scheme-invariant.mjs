@@ -45,7 +45,7 @@ import { join, dirname } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
-import { launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, settleAfterInteraction, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
@@ -220,8 +220,8 @@ try {
   if (!(error instanceof StoryRenderInstrumentError)) throw error
   instrumentFailure = error
 } finally {
-  await browser.close()
-  await overlayBrowser?.close()
+  await closeBrowserBetweenRounds(browser)
+  await closeBrowserBetweenRounds(overlayBrowser)
   await server.stop()
 }
 if (instrumentFailure) {

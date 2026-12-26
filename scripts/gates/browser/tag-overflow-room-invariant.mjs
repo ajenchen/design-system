@@ -54,7 +54,7 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import ts from 'typescript'
-import { launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
@@ -711,7 +711,7 @@ async function run({ build }) {
       }
     }
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
     await server.stop?.()
   }
   return { findings, lines }
@@ -802,7 +802,7 @@ async function selftest({ build }) {
       await vpage.addInitScript({ content: VISUAL_WIDTH_SCRIPT })
       await openAndSettle(vpage, storyUrl(server.origin, SWEEP.story, 'normal'), SWEEP.story, server.notFound)
       const r = await vpage.evaluate(SCALE_PROBE, { field: SWEEP.label, from: Math.round(SWEEP.from), to: Math.round(SWEEP.to) })
-      await vbrowser.close()
+      await closeBrowserBetweenRounds(vbrowser)
       if (r.err) throw new InstrumentError(`(4) 縮放對照組:${r.err}`)
       const diff = r.rows.filter((x) => x.plain !== x.scaled)
       if (!diff.length) bad.push(`(4) 量法換回畫面上的寬之後,${r.rows.length} 個門檻附近的寬「縮放中決定」都與不縮放相同 —— 這一段量不出修前的病`)
@@ -819,7 +819,7 @@ async function selftest({ build }) {
         await cpage.addStyleTag({ content: '[data-tag-root] { flex-shrink: 0 !important }' })
         for (const b of (await tagClip(cpage, id)).bad) red[b.kind] = (red[b.kind] ?? 0) + 1
       }
-      await cbrowser.close()
+      await closeBrowserBetweenRounds(cbrowser)
       if (clean.length) bad.push(`(5) 沒改時就紅:${clean.slice(0, 3).join(' / ')}`)
       const missed = ['one', 'wrap', 'single'].filter((kind) => !red[kind])
       if (missed.length) bad.push(`(5) 標籤改回不能縮之後,${missed.map((kind) => CLIP_KINDS[kind]).join('、')}沒紅`)
@@ -832,13 +832,13 @@ async function selftest({ build }) {
       await openAndSettle(spage, storyUrl(server.origin, SOLE_SEARCH.story, 'normal'), SOLE_SEARCH.story, server.notFound)
       if (css) await spage.addStyleTag({ content: css })
       const problems = soleSearchProblems(await soleSearch(spage))
-      await sbrowser.close()
+      await closeBrowserBetweenRounds(sbrowser)
       if (!css && problems.length) bad.push(`(6) 沒改時就紅:${problems.join(' / ')}`)
       if (css && !problems.some((x) => x.startsWith('打了字'))) bad.push(`(6) 搜尋框要的寬不算數之後,只有一顆沒紅(${problems.join(' / ') || '0 筆'})`)
       else if (css) console.log(`(6) 搜尋框要的寬不算數 → 紅:${problems.find((x) => x.startsWith('打了字'))}`)
     }
   } finally {
-    await browser.close()
+    await closeBrowserBetweenRounds(browser)
     await server.stop?.()
   }
   return bad

@@ -84,7 +84,7 @@ import { readFileSync, globSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  INSTRUMENT_FAIL_MARKER,
+  closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER,
   launchBrowserOrSkip,
   openStory,
   ownSurfacePosition,
@@ -1841,7 +1841,7 @@ async function sweep(server, stories, { mode, until = null }) {
         }
       }
     } finally {
-      await browser.close().catch(() => null)
+      await closeBrowserBetweenRounds(browser).catch(() => null)
     }
   }
   await Promise.all(Array.from({ length: Math.min(LANES, Math.max(1, stories.length)) }, lane))
@@ -1871,7 +1871,7 @@ async function measureReps(server, reps, control) {
       }
     }
   } finally {
-    await browser.close().catch(() => null)
+    await closeBrowserBetweenRounds(browser).catch(() => null)
   }
   return instances
 }
@@ -1910,7 +1910,7 @@ async function cjkFontPrecondition(server, stories) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error
     return { instrument: `量中文字型的 story 開不起來:${error.message.split('\n')[0]}` }
   } finally {
-    await browser.close().catch(() => null)
+    await closeBrowserBetweenRounds(browser).catch(() => null)
   }
 }
 

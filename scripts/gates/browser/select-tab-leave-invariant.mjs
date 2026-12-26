@@ -38,7 +38,7 @@
  */
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER, settleAfterInteraction, waitForFocusStable } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER, settleAfterInteraction, waitForFocusStable } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs'
 
@@ -382,7 +382,7 @@ async function runPass({ inits, single, multi, oldDeclaration = false }) {
     }
   } finally {
     await page.close().catch(() => null)
-    await browser.close().catch(() => null)
+    await closeBrowserBetweenRounds(browser).catch(() => null)
   }
   return { bad, instrumentFailures, measured }
 }

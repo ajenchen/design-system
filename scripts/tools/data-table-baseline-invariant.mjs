@@ -81,7 +81,7 @@ import { appendFileSync, createReadStream, existsSync, mkdirSync, readFileSync, 
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, launchBrowser, openStory, prepareStableScreenshot, requireFreshStorybookBuild, untilSettled } from '../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, launchBrowser, openStory, prepareStableScreenshot, requireFreshStorybookBuild, untilSettled } from '../lib/launch-browser.mjs'
 import { installShiftedDate } from '../lib/shifted-date.mjs'
 import { activeDeclarations, activeRewrites, judgeBaselineRun, parseDeclarations, readExpectedChanges, parseRewrites, resolveBaseBuild } from '../lib/data-table-baseline-judge.mjs'
 import { printSelftestLine } from '../lib/gate-selftest-meta.mjs'
@@ -442,7 +442,7 @@ const urlOf = (origin, it) => `${origin}/iframe.html?id=${encodeURIComponent(it.
 
 let browser = null; let page = null; let server = null; let cdp = null
 async function boot() {
-  try { await browser?.close() } catch { /* 已關 */ }
+  try { await closeBrowserBetweenRounds(browser) } catch { /* 已關 */ }
   browser = await launchBrowser()
   page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   await installShiftedDate(page)
@@ -590,7 +590,7 @@ const describe = (r) => r.status === 'same' ? `✓ 相同 ${r.key} :: 表 ${r.ta
 server = await serve()
 const sa = sides.a; const sb = sides.b
 await boot()
-const finish = async (code) => { try { await browser.close() } catch { /* 已關 */ } server.close(); process.exit(code) }
+const finish = async (code) => { try { await closeBrowserBetweenRounds(browser) } catch { /* 已關 */ } server.close(); process.exit(code) }
 
 if (SELF_CHECK && SHARD && SHARD.k !== 0) {
   printSelftestLine(`· 分片 ${SHARD.k}/${SHARD.n}:儀器對照組只在第 0 片跑(判定表上面已跑)`)

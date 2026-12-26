@@ -88,7 +88,7 @@
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 // ── (C3b) 小型可排序清單:按一下 = 移一格(見檔頭)──
@@ -437,7 +437,7 @@ async function sourceBuiltChecks({ sortable, columns }) {
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
     return { lines, failed, instrument: error.message }
-  } finally { await browser.close() }
+  } finally { await closeBrowserBetweenRounds(browser) }
 }
 const onlyFlag = ['--sortable-only', '--columns-only'].find((flag) => process.argv.includes(flag))
 if (onlyFlag) {
@@ -789,7 +789,7 @@ try {
   if (!(e instanceof StoryRenderInstrumentError)) { report404(); throw e }
   instrumentFailure = e
 }
-finally { await br.close(); await server.stop() }
+finally { await closeBrowserBetweenRounds(br); await server.stop() }
 
 console.log(out.join('\n'))
 // 儀器失效優先於任何判定:沒渲染出來的 story 不是「通過」也不是「產品不符」

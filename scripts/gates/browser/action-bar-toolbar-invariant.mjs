@@ -145,7 +145,7 @@ import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build as esbuild } from 'esbuild'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -1530,14 +1530,14 @@ if (SELFTEST) {
     await installPendingTimerLedger(vpage)
     await vpage.addInitScript(VISUAL_WIDTH_INIT)
     const got = await measureScaleMount(vpage, widths)
-    await vbrowser.close()
+    await closeBrowserBetweenRounds(vbrowser)
     if (got.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掛載', detail: got.instrument })
     else {
       for (const r of got.rows) if (r.scaled !== r.plain) { scaleReds++; if (scaleReds <= 5) console.log(`  · 框寬 ${r.w}px:不縮放收 ${r.plain}、縮放中掛載收 ${r.scaled}(對照組預期)`) }
       console.log(`  取樣 ${got.rows.length} 個寬裡 ${scaleReds} 個不同`)
     }
   }
-  await browser.close()
+  await closeBrowserBetweenRounds(browser)
   await server.stop()
   if (instrumentFails.length) {
     console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 格沒量到 —— 紅的不全是對照組造成的,不能宣稱「紅得對」:`)
@@ -1584,7 +1584,7 @@ const shrinkRow = await measureShrinkRow(null)
 // 「StrictMode」段(檔頭 M1–M3;不開 story,hook 原始碼 + React 開發版)
 const strictMode = await measureStrict(null)
 const vertical = await measureVertical(null)
-await browser.close()
+await closeBrowserBetweenRounds(browser)
 await server.stop()
 // 「收合」段(檔頭 C1–C5):逐格判,只印失敗的格子與總結(掃描 600 多格)
 if (collapse.instrument) instrumentFails.push({ cell: '收合 掃描', detail: collapse.instrument })
