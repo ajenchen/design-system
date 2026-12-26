@@ -164,7 +164,7 @@ Tooltip 是**單一職責 hover 提示 primitive**(一句話補充),刻意無變
 
 **說明跟觸發點的讀屏名稱同字時不掛描述**(2026-11-28;觸發點是輸入框時,跟它的值同字也不掛,2026-12-22;角色是輸入框、下拉欄位的那一格也算,值 = 裡面的字,2026-12-26):圖示鈕(`aria-label` = 提示字)、`InfoTooltip`(讀屏名稱 = 說明)這類觸發點,讀屏念完名稱會再把同一句當描述念一次。
 
-- **規則**:提示給讀屏的那一份字與觸發點的讀屏名稱同字、或名稱已經整句含著它(連結的名稱 = 網域 +「在新分頁開啟」,提示是網域;2026-12-26)→ 觸發點不掛 `aria-describedby`;不同字(截斷字的全文 vs 欄位名稱、有補充的說明)照掛;consumer 自己傳的 `aria-describedby` 一律照留。
+- **規則**:提示給讀屏的那一份字與觸發點的讀屏名稱同字 → 觸發點不掛 `aria-describedby`;不同字(截斷字的全文 vs 欄位名稱、有補充的說明)照掛;consumer 自己傳的 `aria-describedby` 一律照留。
 - **「同字」** = 兩邊都把連續空白(含換行、不換行空白、全形空白)併成一個半形空白、去掉頭尾後逐字相等(大小寫、標點不同算不同字)。
 - **讀屏名稱**照 accname 的先後取 `aria-labelledby` → `aria-label` → 按鈕 / 連結等「名稱取自內容」角色自己的文字(略過 `aria-hidden` 與沒畫出來的子孫)→ `title`,沒有角色的 `<span>` / `<div>` 不算有名稱。
 - **依據**:APG 把提示定為觸發點的描述(<https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/>);HTML 原生 `title` 用來當名稱就不再當描述(HTML-AAM「Accessible Description Computation」,<https://www.w3.org/TR/html-aam-1.0/#accdesc-computation>);MUI Tooltip 同一句話只擔一個角色(<https://mui.com/material-ui/react-tooltip/>)。

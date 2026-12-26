@@ -1307,13 +1307,6 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /open=\{titleTruncated && !historyOpen \? undefined : false\}/, 'open={false}'),
   },
   {
-    id: 'truncated-name-said-twice',
-    what: '連結的名稱已經含著網域,提示又當說明念一次',
-    file: 'components/Tooltip/tooltip.tsx',
-    expectRed: ['T-truncated-stops'],
-    apply: (src) => replaceOnce(src, /flatText\(accessibleNameOf\(trigger\)\)\.includes\(description\)/, 'description === flatText(accessibleNameOf(trigger))'),
-  },
-  {
     id: 'truncated-value-said-twice',
     what: '唯讀欄位的值念完,提示又當說明念一次',
     file: 'components/Tooltip/tooltip.tsx',
@@ -3252,7 +3245,6 @@ function TruncatedStopsScene() {
       {box('time', <TimePicker aria-label="開始" showSeconds value="14:30:25" onChange={() => {}} />, 70)}
       {box('header', <DataTable maxHeight="none" columns={[{ accessorKey: 'name', header: LONG_LINK, meta: { type: 'string', width: 110 } }]} data={[]} getRowId={(row) => row.id} />, 112)}
       {box('agent', <AgentPanelHeader title={LONG_LINK} conversations={[]} onNewConversation={() => {}} onClose={() => {}} />, 240)}
-      {box('link', <LinkInput mode="view" aria-label="網址" value="https://a-very-long-subdomain-name.internal-portal.example.com/x" />)}
       {box('fits', <Select mode="readonly" aria-label="狀態" value="a" options={[{ value: 'a', label: '完成' }]} />)}
       <button data-host-after>後</button>
     </div>
@@ -6434,7 +6426,7 @@ async function runChecks(page, only, claim = () => true) {
     if (stop.end) break
     if (stop.at && (stop.clipped || stop.at === 'fits')) stops[stop.at] ??= stop
   }
-  needs(Object.keys(stops).join() === 'select,date,range,number,time,header,agent,link,fits' && !stops.fits.clipped, 'truncatedStops:沒有依序停到九個欄位,或字的長短不是預期的', stops)
+  needs(Object.keys(stops).join() === 'select,date,range,number,time,header,agent,fits' && !stops.fits.clipped, 'truncatedStops:沒有依序停到八個欄位,或字的長短不是預期的', stops)
   const { fits: fitsStop, range: rangeStop, ...cutStops } = stops
   check('T-truncated-stops', 'contract', '欄位或按鈕自己是停點、字放不下 → 鍵盤停上去只有一個提示、寫的是全文(日期區間 = 兩端),讀屏不再當說明念一次;放得下 → 不出(修前:只有滑過看得到)',
     Object.values(cutStops).every((s) => s.tips.length === 1 && s.tips[0] === s.clipped && !s.said) && rangeStop.tips.length === 1 && rangeStop.tips[0].startsWith(rangeStop.clipped) && rangeStop.tips[0].length > rangeStop.clipped.length && !rangeStop.said && !fitsStop.tips.length, stops)
