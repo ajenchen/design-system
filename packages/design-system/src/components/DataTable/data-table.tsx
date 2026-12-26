@@ -2415,7 +2415,7 @@ function DndContentSlot() {
 }
 const DND_CONTENT_SLOT = <DndContentSlot />
 
-/** 閘用的讀數與開關(只有 scripts/gates/browser 的檢查會在頁面上放這個物件;正常執行沒有它) */
+/** 閘用的讀數與開關(2026-12-26;只有 scripts/gates/browser/data-table-scroll-cost.mjs 與 data-table-fast-scroll.mjs 會在頁面上放這個物件;正常執行沒有它) */
 const renderStats = () => typeof window === 'undefined' ? undefined : (window as unknown as { __dtRowRenderStats?: {
   fresh: number; renders?: number; missIdx: Record<number, number>; epochIdx?: Record<number, number>
   scrollBatch?: boolean; noScrollBatch?: boolean; liteOnSlowScroll?: boolean; dropCellStateDep?: boolean
