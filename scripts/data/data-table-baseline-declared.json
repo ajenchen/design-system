@@ -1610,6 +1610,11 @@
       "key": "stories|design-system-patterns-resize-handle--panel-height",
       "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
       "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|apps-template-appshell-primary-header--default",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "外框頂列那一層 <div> 的 class 由 flex-shrink-0 改成同義的 shrink-0(app-shell.tsx),產生的宣告一樣。整串只有這一個 class,別的元件也有一模一樣的 shrink-0,用寫法替換會誤套,所以登記這一則。實量:幾何 0 / class 1 / style 0 / 像素 0"
     }
   ],
   "rewrites": [
@@ -1685,10 +1690,17 @@
     },
     {
       "attr": "class",
-      "pattern": "(\\[&_\\[data-unbounded\\]:not\\(\\[data-slot=surface-header-actions\\]_\\*\\)\\]|\\[&:not\\(:has\\(button:not\\(\\[data-unbounded\\]\\)\\)\\)\\]):line-bleed-\\[var\\(--field-height-sm\\)\\]/\\[var\\(--surface-chrome-slot-h,calc\\(var\\(--font-body-lg-size\\)\\*1\\.5\\)\\)\\]",
-      "replacement": "$1:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]",
+      "pattern": "(^| )surface-unbounded-slot(?= |$)",
+      "replacement": "$1[&_[data-unbounded]:not([data-slot=surface-header-actions]_*)]:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]",
       "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
-      "reason": "SurfaceHeader 標題列無框鈕與操作區的溢出 CHROME_UNBOUNDED_SLOT / ACTIONS_GROUP_SLOT(overlay-surface.tsx)由 my-[calc((標題列高 − 鈕高) / 2)] 改用 line-bleed-[鈕高]/[標題列高];展開後的 CSS 與換寫法前逐處相等(scripts/tests/test-line-anchor-utilities.mjs 第 (1) 題:10 處展開值 = 換寫法前的式子,少除 2 的對照組必紅),所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法(起點 a7e2d2b10 對修後 60267d1ad 逐元素配對 33 組新舊 class,套完逐字相同 33 組)"
+      "reason": "SurfaceHeader 標題列無框鈕的溢出 CHROME_UNBOUNDED_SLOT(overlay-surface.tsx)由 my-[calc((標題列高 − 鈕高) / 2)] 改用具名的 surface-unbounded-slot(overlay-surface.css,裡面是 line-bleed);展開後的 CSS 與換寫法前逐處相等,所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^| )surface-actions-slot(?= |$)",
+      "replacement": "$1[&:not(:has(button:not([data-unbounded])))]:my-[calc((var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))-var(--field-height-sm))/2)]",
+      "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
+      "reason": "SurfaceHeader 右側操作區的溢出 ACTIONS_GROUP_SLOT(overlay-surface.tsx)由 my-[calc((標題列高 − 鈕高) / 2)] 改用具名的 surface-actions-slot(overlay-surface.css,裡面是 line-bleed);展開後的 CSS 與換寫法前逐處相等,所以幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
     },
     {
       "attr": "class",
@@ -1727,10 +1739,10 @@
     },
     {
       "attr": "class",
-      "pattern": "(group-data-\\[collapsible=icon\\]:hidden pointer-events-none) \\[&_:is\\(button,a\\[href\\],input,[^\\s]+$",
+      "pattern": "(group-data-\\[collapsible=icon\\]:hidden pointer-events-none) row-own-click-takes-pointer$",
       "replacement": "$1 [&_:is(button,a[href],[role=button],[tabindex])]:pointer-events-auto",
       "change": "0.1.0-beta.168 BL-1236 側欄列尾有自己動作的控件整顆接指標",
-      "reason": "sidebar.tsx 列尾容器接指標的名單由四種改成跟別的列同一份(多了輸入框、滑桿、開關、停用的控件);只影響按得到哪裡,不影響畫面。實量:四則側欄範例位置 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+      "reason": "sidebar.tsx 列尾容器接指標的名單(寫在 sidebar.css 的 row-own-click-takes-pointer)由四種改成跟別的列同一份(多了輸入框、滑桿、開關、停用的控件);只影響按得到哪裡,不影響畫面。實量:四則側欄範例位置 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
     },
     {
       "attr": "style",
@@ -1738,6 +1750,34 @@
       "replacement": "",
       "change": "0.1.0-beta.168 BL-1183 比例框把比例寫成變數給圖表讀",
       "reason": "AspectRatio 在內層寫 --aspect-ratio-value,圖表直接放進比例框時照它填滿;表格縮圖沒有讀它的規則。實量:縮圖列高的範例位置 / class / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^| )group/resize z-1 select-none(?= |$)",
+      "replacement": "$1group/resize z-[1] select-none",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "同一個樣式的兩種寫法併成一種、長選擇器取名字(樣式檔瘦身),產生的宣告一樣;分隔把手(resize-handle)的 z-[1] 改成 z-1。比 class 前把候選的新寫法換回基準的寫法,其餘差異照算。實量(瘦身前後兩份建置,同一台機器,全部 720 項、畫得出表格的 313 則):幾何 / style / 像素 0,換回之後 class 也相同"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^| )absolute bottom-0 left-0 z-2$",
+      "replacement": "$1absolute bottom-0 left-0 z-[2]",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "同一個樣式的兩種寫法併成一種、長選擇器取名字(樣式檔瘦身),產生的宣告一樣;表格底部常駐的橫向捲軸列 z-[2] 改成 z-2。比 class 前把候選的新寫法換回基準的寫法,其餘差異照算。實量(瘦身前後兩份建置,同一台機器,全部 720 項、畫得出表格的 313 則):幾何 / style / 像素 0,換回之後 class 也相同"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^| )absolute right-0 top-0 z-2 flex flex-col(?= |$)",
+      "replacement": "$1absolute right-0 top-0 z-[2] flex flex-col",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "同一個樣式的兩種寫法併成一種、長選擇器取名字(樣式檔瘦身),產生的宣告一樣;表格右側列操作那一欄 z-[2] 改成 z-2。比 class 前把候選的新寫法換回基準的寫法,其餘差異照算。實量(瘦身前後兩份建置,同一台機器,全部 720 項、畫得出表格的 313 則):幾何 / style / 像素 0,換回之後 class 也相同"
+    },
+    {
+      "attr": "class",
+      "pattern": " bg-transparent! hover:!bg-transparent(?= |$)",
+      "replacement": " !bg-transparent hover:!bg-transparent",
+      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
+      "reason": "同一個樣式的兩種寫法併成一種、長選擇器取名字(樣式檔瘦身),產生的宣告一樣;選單列的 !bg-transparent 改成 bg-transparent!。比 class 前把候選的新寫法換回基準的寫法,其餘差異照算。實量(瘦身前後兩份建置,同一台機器,全部 720 項、畫得出表格的 313 則):幾何 / style / 像素 0,換回之後 class 也相同"
     }
   ]
 }
