@@ -58,7 +58,7 @@
     "packages/design-system/src/components/Coachmark/coachmark.spec.md": 3,
     "packages/design-system/src/components/Combobox/combobox.spec.md": 1,
     "packages/design-system/src/components/ContextMenu/context-menu.spec.md": 2,
-    "packages/design-system/src/components/DataTable/data-table.spec.md": 8,
+    "packages/design-system/src/components/DataTable/data-table.spec.md": 7,
     "packages/design-system/src/components/DataTable/filter-operators.spec.md": 1,
     "packages/design-system/src/components/DateGrid/date-grid.spec.md": 3,
     "packages/design-system/src/components/DatePicker/date-picker.spec.md": 1,

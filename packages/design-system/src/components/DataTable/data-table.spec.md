@@ -456,9 +456,8 @@ preserveSelectionOnFilter?: boolean   // default false
 
 ### 五、Disabled rows
 
-- prop:`isRowSelectable?: (row) => boolean`
+- prop:`isRowSelectable?: (row) => boolean`;全選跳過 disabled rows
 - 視覺:**僅 checkbox disabled + 灰**;**row 其他 cell 內容正常 render**——不可選取不代表該 row 的資料失去資訊價值
-- 全選跳過 disabled rows
 
 ### 六、Selection × filter / sort 互動
 
@@ -566,8 +565,7 @@ Panel 額外公開兩個正交控制(`DataTableFilterPanelProps`):`maxConditions
 
 ### 六、L4 禁止事項
 
-- ❌ 同 group 混 AND / OR(boolean ambiguity)
-- ❌ 動態切換 `mode`(會丟 group 結構,mount 後鎖死)
+- ❌ 同 group 混 AND / OR(boolean ambiguity);❌ 動態切換 `mode`(會丟 group 結構,mount 後鎖死)
 - ❌ Drag handle reorder filter(filter 順序不改變 boolean expression 的求值結果，提供 reorder 只會產生虛假 affordance)
 
 ## L4 Inline Edit / Nested rows / Row drag(2026-05-04)
