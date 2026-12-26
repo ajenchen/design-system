@@ -132,9 +132,13 @@ export function widestTextIndex(count: number, textOf: (index: number) => string
 
 /** 列高的帳:量到的逐列記,沒量到的照同一種列上一次量到的高。 */
 class RowHeights {
-  private byKey = new Map<React.Key, number>()
-  private byKind = new Map<string, number>()
-  constructor(private readonly estimate: number) {}
+  // 在建構式裡給值:寫在欄位上的話,建置會為舊瀏覽器在每個用到清單的元件裡多塞一段相容小工具
+  private declare byKey: Map<React.Key, number>
+  private declare byKind: Map<string, number>
+  constructor(private readonly estimate: number) {
+    this.byKey = new Map()
+    this.byKind = new Map()
+  }
   of(key: React.Key, kind: string) { return this.byKey.get(key) ?? this.byKind.get(kind) ?? this.estimate }
   knows(key: React.Key) { return this.byKey.has(key) }
   /** 記一批量到的高;有任何一列的位置要重算 → true。同一列的高變了(密度、寬度換行)→ 舊的量測全部作廢。 */

@@ -144,7 +144,7 @@ export const nakedCellViewBorderY = 'border-y-[length:var(--field-border-width)]
 // base 空字串 = 不寫 transition-colors:hover 外框一律瞬間(tokens/motion/motion.spec.md「hover 回饋不做過渡」;
 // 2026-09-26 由底色延伸到外框,待辦總帳 L9 / N4(3))。外框規則來自 fieldDefaultChromeCompounds,單行 wrapper(下方
 // fieldWrapperStyles)、多行 Textarea、本常數三宿主共用同一份,三處必須一起不寫過渡。
-export const fieldChromeVariants = cva('', {
+export const fieldChromeVariants = /* @__PURE__ */ cva('', {
   variants: {
     mode: { edit: '', view: '', readonly: '', disabled: '' },
     variant: { default: '', naked: '' },

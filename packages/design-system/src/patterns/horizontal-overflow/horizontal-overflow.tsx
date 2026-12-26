@@ -8,6 +8,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { named } from '@/design-system/lib/named-component'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import {
   useScrollEdges,
@@ -471,7 +472,7 @@ export interface OverflowMenuTriggerButtonProps
  * 把 `<DropdownMenu> <DropdownMenuTrigger asChild> <OverflowMenuTriggerButton /> ... </DropdownMenu>`
  * 串起來。
  */
-export const OverflowMenuTriggerButton = React.forwardRef<
+export const OverflowMenuTriggerButton = /* @__PURE__ */ named('OverflowMenuTriggerButton', /* @__PURE__ */ React.forwardRef<
   HTMLButtonElement,
   OverflowMenuTriggerButtonProps
 >(({ 'aria-label': ariaLabel, ...props }, ref) => {
@@ -488,8 +489,7 @@ export const OverflowMenuTriggerButton = React.forwardRef<
       {...props}
     />
   )
-})
-OverflowMenuTriggerButton.displayName = 'OverflowMenuTriggerButton'
+}))
 
 // ── Hook re-exports ──────────────────────────────────────────────────────
 // 讓消費者只從本 module import 所有 overflow 相關的 API。

@@ -12,14 +12,15 @@ type OwnProps = { className?: string; style?: React.CSSProperties }
 /** 外觀、內距、上下間隔、滿版:放在哪種直欄都一樣 */
 const LOOK = 'hidden|relative|w-full|max-w-full|min-w-0|(?:bg|text|font|leading|border|rounded|shadow|ring|outline|opacity|transition|duration|ease|cursor|select)(?:-.+)?|p[xytrbse]?-.+|-?m[tby]-(?!auto).+'
 const GAP = 'gap(?:-[xy])?-.+'
-/** 自己裡面怎麼排,不影響它在組裡的位置 */
-const INSIDE = `${GAP}|flex|inline-flex|grid|block|flex-(?:row|col|wrap)|grid-cols-.+|items-.+|justify-(?:start|end|center|between)|space-[xy]-.+|h-[\\d.]+|truncate|whitespace-.+`
+/** 自己裡面怎麼排(連同 GAP),不影響它在組裡的位置 */
+const INSIDE = 'flex|inline-flex|grid|block|flex-(?:row|col|wrap)|grid-cols-.+|items-.+|justify-(?:start|end|center|between)|space-[xy]-.+|h-[\\d.]+|truncate|whitespace-.+'
 /** 斷點與狀態前綴可以帶;[&>*]: 這種指到別人的不行 */
-const only = (names: string, bare = '') => new RegExp(`^(?:(?:[\\w-]+(?:/[\\w-]+)?:)*!?(?:${names})!?${bare && `|${bare}`})$`)
-const ROW = only(LOOK)
-const GROUP = only(`${LOOK}|${GAP}`)
-const SIZED_GROUP = only(`${LOOK}|${GAP}|(?:max-)?w-(?!fit|min|max|auto).+`)
-const ITEM = only(`${LOOK}|${INSIDE}`, 'self-(?:start|center|end|stretch|baseline)')
+const only = (names: string[], bare = '') => new RegExp(`^(?:(?:[\\w-]+(?:/[\\w-]+)?:)*!?(?:${names.join('|')})!?${bare && `|${bare}`})$`)
+const ROW = only([LOOK])
+// 沒有副作用:只用單一欄位、沒用 FieldGroup 的產品,打包時這三條可以整段拿掉(名單用陣列傳:先組好字串再傳,打包工具就不敢刪)
+const GROUP = /* @__PURE__ */ only([LOOK, GAP])
+const SIZED_GROUP = /* @__PURE__ */ only([LOOK, GAP, '(?:max-)?w-(?!fit|min|max|auto).+'])
+const ITEM = /* @__PURE__ */ only([LOOK, GAP, INSIDE], 'self-(?:start|center|end|stretch|baseline)')
 const LOOK_STYLE = /^(?:color|background|border|outline|opacity|boxShadow|padding|cursor|transition|--)/
 
 const plain = (allowed: RegExp, { className, style }: OwnProps) =>
