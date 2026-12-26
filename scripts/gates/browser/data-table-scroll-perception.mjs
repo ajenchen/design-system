@@ -70,7 +70,7 @@ const SETTLE_FRAMES = 10;
  * 量不到:圖片或網路晚到(範例沒有);每一格要算多久(多吃處理器的變慢)。那一種由 data-table-fast-scroll.mjs 的長工合計與幀距判,跟 main 同一台機器、同一跑交錯比。
  * 對照組(--frames --selftest):每一列晚 50 毫秒(= 第 3 格才有字)、每 25 列有一列晚 200 毫秒、新的列淡入 300 毫秒,都必須紅;不弄壞必須綠。
  */
-const FRAME_MS = 16; // 頁面時鐘的一格;Playwright 的假時鐘以整毫秒推進
+const CLOCK_STEP_MS = 16; // 頁面時鐘一次往前推幾毫秒;Playwright 的假時鐘只收整毫秒,所以不是 60Hz 的一格(16.7,`scripts/lib/scroll-benchmark-target.mjs` 的 FRAME_MS)
 async function runFrames() {
   const selftest = process.argv.includes("--selftest"), rate = +arg("cpu-throttle", "1"), frameLimit = 2;
   const cases = selftest
@@ -85,7 +85,7 @@ async function runFrames() {
       const r = await frameLatency(server, c, rate);
       const red = r.p95 > frameLimit || r.max > 3 * frameLimit, ok = red === c.red;
       if (!ok) bad++;
-      console.log(`${ok ? "✓" : "✗"} ${c.name}:${r.rows} 列進到畫面,p95 ${say(r.p95)}、最晚 ${say(r.max)}(線 ${frameLimit} / ${3 * frameLimit})${selftest ? `,${red ? "紅" : "綠"}${ok ? "" : ",預期相反 —— 這支分不出好壞"}` : ""}`);
+      console.log(`${ok ? "✓" : "✗"} ${c.name}:${r.rows} 列進到畫面,p95 ${say(r.p95)}、最多 ${say(r.max)}(線 ${frameLimit} / ${3 * frameLimit})${selftest ? `,${red ? "紅" : "綠"}${ok ? "" : ",預期相反 —— 這支分不出好壞"}` : ""}`);
     }
   } catch (error) {
     if (!(error instanceof StoryRenderInstrumentError)) throw error;
@@ -163,13 +163,13 @@ async function frameLatency(server, { every = 0, lateMs = 0, css }, rate) {
     await flush();
     const rest = Math.max(...(await shoot()).values()), solid = rest + 0.12 * (255 - rest); // 白底:不透明度 88% 以上才會比這條深
     if (!(rest < 130)) throw new StoryRenderInstrumentError(`INSTRUMENT-FAIL:捲動前的列量不到深色的字(第 ${INK_PIXELS} 深的點 = ${rest})`);
-    const entered = new Map(), shown = new Map(), step = (4500 * FRAME_MS) / 1000;
+    const entered = new Map(), shown = new Map(), step = (4500 * CLOCK_STEP_MS) / 1000;
     // 40 格 = 2880px(約 72 列)用最快的那一段速度捲,再停 14 格(最慢的線 6 格 + 晚 200 毫秒的 13 格)
     for (let k = 0; k < 54; k++) {
-      await page.evaluate(({ d, ms }) => { window.__animate(ms); window.__cb.scrollTop += d; window.__late(); }, { d: k < 40 ? step : 0, ms: FRAME_MS });
+      await page.evaluate(({ d, ms }) => { window.__animate(ms); window.__cb.scrollTop += d; window.__late(); }, { d: k < 40 ? step : 0, ms: CLOCK_STEP_MS });
       await flush();
       await page.evaluate(() => window.__animate(0));
-      await page.clock.runFor(FRAME_MS);
+      await page.clock.runFor(CLOCK_STEP_MS);
       await flush();
       await page.evaluate(() => window.__animate(0));
       for (const [i, depth] of await shoot()) {
