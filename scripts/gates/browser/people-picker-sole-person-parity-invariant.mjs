@@ -1002,6 +1002,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /return Math\.max\(0, slots - 1\)/, 'return slots') },
   { id: 'beside-current-width', group: 'hug', what: '旁邊的下限拿它現在的寬(跟著上一次分到多寬變)', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-later', 'hug-title-floor', 'hug-few'],
     apply: (s) => replaceOnce(s, /return cs\.flexShrink === '0' \|\| written \? hard : .*/, 'return layoutBorderBox(el).width') },
+  { id: 'share-from-own-width', group: 'hug', what: '分寬時拿欄位自己現在的寬當起點:每重算一次就再窄一點,放著也一直在變', file: OVERFLOW, red: ['hug-pair-still', 'hug-not-worse-than-167', 'hug-title-floor', 'hug-few', 'hug-later'],
+    apply: (s) => replaceOnce(s, /const share = (takeShare\(wrapper, container, .*\))\n/, 'const share = Math.min(layoutBorderBox(wrapper).width, $1) - 1\n') },
   { id: 'few-keeps-floor', group: 'hug', what: '從 2 人以上變成 1 人,替「+N」留的寬下限還在(修前)', file: TAG_LIST, red: ['hug-few'],
     apply: (s) => replaceOnce(s, /visibleCountOverride !== undefined && totalCount > 1/, 'visibleCountOverride !== undefined') },
   { id: 'few-not-split', group: 'hug', what: '0 或 1 個人的欄位不跟同排的一起分寬(修前)', file: PICKER, red: ['hug-few'],
