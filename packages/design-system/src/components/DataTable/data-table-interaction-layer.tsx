@@ -21,6 +21,7 @@
 import * as React from 'react'
 import { originFromInsetLayer, toLocalRect, VIEWPORT_ORIGIN } from '@/design-system/lib/fixed-layer-origin'
 import { watchShift } from './lib/watch-shift'
+import { ownCell, ownClosest } from './lib/own-table'
 import { POINTER_FOCUS_ATTR } from '@/design-system/lib/pointer-focus-guard'
 import { cellRowHasDivider, rowDividerAttr } from './lib/row-divider'
 
@@ -96,7 +97,7 @@ interface DataTableInteractionLayerProps {
  */
 function getCellRect(containerEl: HTMLElement | null, cellId: CellId): ActiveEditorRect | null {
   if (!containerEl) return null
-  const cellEl = containerEl.querySelector<HTMLElement>(`[data-cell-id="${cellId}"]`)
+  const cellEl = ownCell(containerEl, cellId)
   if (!cellEl) return null
   // Page-absolute coords for viewport-fixed layer(per Step 1C bug fix:layer
   // 用 position:fixed,讓 paint owner 跟 reference frame 解耦 outer container 的 positioning)。
@@ -139,7 +140,7 @@ interface CellGeometry {
 
 function getCellGeometry(containerEl: HTMLElement | null, cellId: CellId): CellGeometry | null {
   if (!containerEl) return null
-  const cellEl = containerEl.querySelector<HTMLElement>(`[data-cell-id="${cellId}"]`)
+  const cellEl = ownCell(containerEl, cellId)
   if (!cellEl) return null
   const panelEl = cellEl.closest<HTMLElement>('[data-datatable-panel]')
   if (!panelEl) return null
@@ -265,7 +266,7 @@ function useRedrawWhenMoved(
     const timer = setTimeout(() => {
       const table = containerRef.current
       for (const [id, was] of drawn) {
-        const cell = was && table?.querySelector<HTMLElement>(`[data-cell-id="${id}"]`)
+        const cell = id && was && ownCell(table, id)
         if (!table || !cell) continue
         const check = () => {
           const now = cell.getBoundingClientRect()
@@ -303,7 +304,7 @@ function useHoveredCell(
 
     const handleMouseOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null
-      const cellEl = target?.closest<HTMLElement>('[data-cell-id]')
+      const cellEl = ownClosest(container, target, '[data-cell-id]')
       const id = cellEl?.dataset.cellId ?? null
       setHoveredCellId(id)
     }

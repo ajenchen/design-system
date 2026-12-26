@@ -19,6 +19,7 @@
  * **同頁兩張表**(2026-12-26 BL-1323;用 DS 原始碼直接打包量,不看範例):列號每張表都從 0 起,滑鼠一步從表 1 跳到表 2(同列號、不同列號、從把手出發),
  *   或表 2 從表 1 的列裡 portal 出去(列裡開的浮層),都只有指標底下那張表的那一列亮、把手只有一顆;移出去全熄。
  *   表 2 直接放在表 1 的格子裡(BL-1323 第二顆):滑內層的列,內層那一列與裝著它的外層那一列亮(指標真的在這兩列裡),外層同列號的別列不亮;停在內層的把手上也一樣。
+ *   同一種放法再量兩件:內層某一列很高,外層同列號的列不跟著變高;格號相同時,選取框畫在外層按下去的那一格。
  *   對照組 = 把「只認自己這張表」拿掉(修前),每一種都必須紅。
  *
  * 對照組(--selftest)：在取樣前對另一列硬加標記(模擬孤兒),偵測器必須判紅;不紅 = 量具無效。
@@ -86,18 +87,23 @@ const TITLE = { id: 'title', accessorKey: 'title', header: '名稱', size: 200, 
 const Table = ({ columns = [TITLE], ...rest }: any) => <DataTable columns={columns} data={ROWS} getRowId={(r: any) => r.id} enableRowDrag onRowReorder={() => {}} maxHeight="none" {...rest} />
 const OPENER = [TITLE, { id: 'open', header: '附件', size: 120, cell: ({ row }: any) => (row.index === 0 ? createPortal(<Table />, document.getElementById('floating')!) : '—') }]
 const NEST = [{ id: 'inner', header: '子工單', size: 300, cell: ({ row }: any) => (row.index === 1 ? <div id="inner"><Table /></div> : '—') }]
+// 外層與內層的列 id、欄 id 都相同;內層第 3 列的說明很長
+const SAME = [{ ...TITLE, size: 120, meta: { type: 'string', editable: true } }, { id: 'note', accessorKey: 'note', header: '說明', size: 140, meta: { type: 'string', wrap: true } }]
+const DATA = ROWS.map((r, i) => ({ ...r, note: i === 3 ? '這一列的說明很長,會折成好幾行。'.repeat(4) : '短' }))
+const Same = ({ columns = SAME, data = DATA }: any) => <DataTable columns={columns} data={data} getRowId={(r: any) => r.id} pinnedLeftColumns={['title']} inlineEdit spreadsheetMode onCellCommit={() => {}} maxHeight="none" />
+const HOLDER = [...SAME, { id: 'inner', header: '子工單', size: 300, meta: { wrap: true }, cell: ({ row }: any) => (row.index === 1 ? <div id="same-inner"><Same /></div> : '—') }]
 const box = (id: string) => ({ id, style: { padding: '12px 24px', width: 480 } })
-createRoot(document.getElementById('root')!).render(<TooltipProvider><div {...box('one')}><Table /></div><div {...box('two')}><Table /></div><div {...box('opener')}><Table columns={OPENER} /></div><div {...box('nest')}><Table columns={NEST} /></div></TooltipProvider>)
+createRoot(document.getElementById('root')!).render(<TooltipProvider><div {...box('one')}><Table /></div><div {...box('two')}><Table /></div><div {...box('opener')}><Table columns={OPENER} /></div><div {...box('nest')}><Table columns={NEST} /></div><div {...box('same')} style={{ padding: '12px 24px', width: 640 }}><Same columns={HOLDER} data={DATA.map((r) => ({ ...r, note: '短' }))} /></div></TooltipProvider>)
 `
 /** 同頁兩張表(檔頭同名段)。`broken` = 修前:只看列號,不看是哪一張表 */
 async function twoTables(broken) {
-  const byIndexOnly = (src) => [[/handle && overlayHost\?\.contains\(handle\)/, 'handle'], [/ {4}while \(row && row\.closest\('\[data-data-table-outer\]'\) !== tableRef\.current\)[^\n]*\n/, ''],
-    [/\.filter\(\(n\) => n\.closest\('\[data-data-table-outer\]'\) === table\)/, '']].reduce((text, [from, to]) => replaceOnce(text, from, to), src)
-  const mutate = broken ? (file, src) => (file.endsWith('/DataTable/data-table.tsx') ? byIndexOnly(src) : src) : undefined
+  const swap = (text, pairs) => pairs.reduce((out, [from, to]) => replaceOnce(out, from, to), text)
+  const mutate = broken ? (file, src) => (file.endsWith('/DataTable/data-table.tsx') ? swap(src, [[/handle && overlayHost\?\.contains\(handle\)/, 'handle']])
+    : file.endsWith('/DataTable/lib/own-table.ts') ? swap(src, [[/el\.closest\(TABLE\) === table/, 'true'], [/:scope > \[data-datatable-panel\] > \* > \[data-row-index\]/, '[data-row-index]']]) : src) : undefined
   const [css, code] = [await compileDsCss({ root: REPO, extraSources: [TWO_TABLES] }), await bundleDsHarness({ root: REPO, harness: TWO_TABLES, harnessName: 'two-tables.tsx', mutate })]
   const own = await launchBrowser() // 自己一個瀏覽器(同 data-table-scrollbar-color 的原始碼段)
   try {
-    const page = await own.newPage({ viewport: { width: 700, height: 1700 } })
+    const page = await own.newPage({ viewport: { width: 700, height: 2400 } })
     await page.setContent('<!doctype html><html data-theme="light"><body style="margin:0"><div id="root"></div><div id="floating" style="padding:12px 24px;width:480px"></div></body></html>')
     await installPendingTimerLedger(page, { currentDocument: true })
     await page.addStyleTag({ content: css }); await page.addScriptTag({ content: code })
@@ -121,6 +127,17 @@ async function twoTables(broken) {
       await page.mouse.move(690, 1); await untilSettled(page); const left = await look()
       out.push({ name, ok: after === lit && left === '沒有|把手 0', detail: `跳過去 ${after};移出去 ${left}` })
     }
+    // 列高:外層有釘選欄(三區要對齊)時量每一列,內層那一列很高也不能撐到外層同列號的列
+    const heights = await page.evaluate(() => [...document.querySelectorAll('#same [data-row-index]')].filter((r) => !r.closest('#same-inner')).reduce((all, r) => { (all[r.dataset.rowIndex] ??= []).push(Math.round(r.getBoundingClientRect().height)); return all }, {}))
+    const tall = await page.evaluate(() => Math.round(document.querySelector('#same-inner [data-row-index="3"]').getBoundingClientRect().height))
+    if (!(tall > heights[2][0] + 20)) throw new GestureInstrumentError(`格子裡的表格:內層第 3 列應該明顯比單行高,量到 ${tall}`)
+    out.push({ name: '格子裡的表格,內層第 3 列很高', what: '外層同列號的列不跟著變高', ok: heights[3].every((h) => h === heights[2][0]), detail: `內層第 3 列 ${tall};外層各列 ${JSON.stringify(heights)}` })
+    // 選取框:外層第 2 列中間區的格號跟內層第 2 列相同,內層在前面(釘選區的格排在內層之前,撞不到)
+    const cell = await page.evaluate(() => { const c = [...document.querySelectorAll('#same [data-cell-id="r2:note"]')].find((e) => !e.closest('#same-inner')).getBoundingClientRect(); return { x: c.x, y: c.y, w: c.width, h: c.height } })
+    await page.mouse.click(cell.x + cell.w / 2, cell.y + cell.h / 2); await page.mouse.move(690, 1); await untilSettled(page)
+    const frames = await page.evaluate(() => [...document.querySelectorAll('#same [aria-hidden]')].filter((l) => l.style.position === 'fixed' && l.style.inset === '0px').flatMap((l) => [...l.querySelectorAll('*')]).map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => ({ x: b.x, y: b.y, w: b.width, h: b.height })))
+    const near = (f) => Math.abs(f.y - cell.y) <= 3 && Math.abs(f.h - cell.h) <= 6 && Math.abs(f.w - cell.w) <= 6
+    out.push({ name: '格子裡的表格,格號相同', what: '選取框畫在外層按下去的那一格', ok: frames.some(near), detail: `那一格 ${JSON.stringify(cell)};框 ${JSON.stringify(frames)}` })
     return out
   } finally { await closeBrowserBetweenRounds(own) }
 }
@@ -188,8 +205,8 @@ try {
     else rec(st.idx.length <= 1 && st.attr.length <= 1, `y=${c.y} speed=${c.speed}(合成手勢,指標不動)→ 停下 1.6 秒後最多一列亮 | ${detail}`)
   }
   for (const t of await twoTables(SELFTEST)) {
-    if (SELFTEST) rec(!t.ok, `對照組 同頁兩張表,${t.name}:只看列號時必須量到不該亮的列 | ${t.detail}`)
-    else rec(t.ok, `同頁兩張表,${t.name} → 只有指標底下的列亮,移出去全熄 | ${t.detail}`)
+    if (SELFTEST) rec(!t.ok, `對照組 同頁兩張表,${t.name}:只看列號、格號時必須量到錯的 | ${t.detail}`)
+    else rec(t.ok, `同頁兩張表,${t.name} → ${t.what ?? '只有指標底下的列亮,移出去全熄'} | ${t.detail}`)
   }
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError) && !(error instanceof GestureInstrumentError)) { printNotFound(); throw error }
@@ -205,6 +222,6 @@ if (instrumentFailure) {
   process.exit(1)
 }
 if (failed) printNotFound()
-if (SELFTEST) { const ok = failed === 0; console.log(ok ? `✓ selftest：對照組讓 ${CASES.length} 組手勢與同頁兩張表六種全判紅,量具有效` : '✗ selftest：對照組沒有全紅 —— 量具無效'); process.exit(ok ? 0 : 1) }
+if (SELFTEST) { const ok = failed === 0; console.log(ok ? `✓ selftest：對照組讓 ${CASES.length} 組手勢與同頁兩張表八種全判紅,量具有效` : '✗ selftest：對照組沒有全紅 —— 量具無效'); process.exit(ok ? 0 : 1) }
 console.log(failed ? `✗ data-table-hover-exclusivity ${failed} 組失敗(SSOT：data-table.spec.md「列 hover」互斥不變式)` : `✅ data-table-hover-exclusivity PASS(${CASES.length} 組合成捲動手勢停下後都最多一列亮;同頁兩張表不互相留著)`)
 process.exit(failed ? 1 : 0)

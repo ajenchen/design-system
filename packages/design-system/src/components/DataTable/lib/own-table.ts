@@ -1,0 +1,22 @@
+/**
+ * 格子裡可以再放一張表,列號、欄 id、格號都會跟外層撞。在表格裡找列、找格,只認「最近的那張表就是 `table`」的(BL-1323)。
+ */
+const TABLE = '[data-data-table-outer]'
+const owns = (table: Element | null, el: Element) => el.closest(TABLE) === table
+
+/** 往外找第一個屬於 `table` 的;從內層表出發會找到裝著它的那一個,從別張表出發 = null */
+export function ownClosest(table: Element | null, from: Element | null | undefined, selector: string): HTMLElement | null {
+  let el = from?.closest<HTMLElement>(selector) ?? null
+  while (el && !owns(table, el)) el = el.parentElement?.closest<HTMLElement>(selector) ?? null
+  return el
+}
+export const ownAll = (table: Element, selector: string): HTMLElement[] => [...table.querySelectorAll<HTMLElement>(selector)].filter((el) => owns(table, el))
+
+/** 第一個就是自己的(絕大多數)就不必整張表找 */
+export function ownCell(table: Element | null | undefined, cellId: string): HTMLElement | null {
+  const selector = `[data-cell-id="${CSS.escape(cellId)}"]`
+  const first = table?.querySelector<HTMLElement>(selector) ?? null
+  return !table || !first || owns(table, first) ? first : ownAll(table, selector)[0] ?? null
+}
+/** 列容器底下屬於這張表的列:照結構(面板 > 每列的定位外層 > 列)往下數,不必逐列往外找(捲動時會跑) */
+export const OWN_ROW = ':scope > [data-datatable-panel] > * > [data-row-index]'

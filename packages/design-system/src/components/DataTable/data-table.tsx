@@ -70,6 +70,7 @@ import { cellEditId, editingRowIndexesOf } from './lib/editing-rows'
 import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
 import { watchShift } from './lib/watch-shift'
+import { OWN_ROW, ownAll, ownCell, ownClosest } from './lib/own-table'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
 import { batchRowIndexes, nextRowCostMs, nextScrollBatch, nextScrollOutrun, trailingRowsToKeep } from './lib/scroll-outrun'
@@ -2257,6 +2258,8 @@ const RowScrollMountFullContext = React.createContext<{ current: boolean }>({ cu
 const SLOW_SCROLL_MAX_ENTERING_ROWS = 2
 /** 名片開著的頭像(Avatar 的 hoverCard 外層把 `data-state` 掛在頭像根節點,`data-avatar-size` 在它的下一層;人員格也走它)。輕量版拿掉的就是這一層,見 avatar.tsx「DataTable scrolling 期間跳 HoverCard wrapper」。 */
 const OPEN_NAME_CARD_TRIGGER = '[data-state="open"] > [data-avatar-size]'
+/** 虛擬捲動時每列的定位外層(帶 data-index) */
+const ROW_BOX = '[data-datatable-rows] > [data-datatable-panel] > [role="presentation"]'
 
 /**
  * 列操作的 render prop(`rowActions`)經 context 交給每一列的操作格(2026-12-17,BL-011)。
@@ -2598,7 +2601,7 @@ function DataTableInner<TData extends RowData>(
   // datatable-spreadsheet-rfc.md Contract 11「退出後還給 active cell」。
   const restoreCellSelection = React.useCallback((rowId: string, colId: string) => {
     const cellId = `${rowId}:${colId}`
-    const cellNow = () => tableRef.current?.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(cellId)}"]`) ?? null
+    const cellNow = () => ownCell(tableRef.current, cellId)
     const home = () => {
       if (spreadsheetMode) return tableRef.current
       const cellEl = cellNow()
@@ -4017,9 +4020,7 @@ function DataTableInner<TData extends RowData>(
     if (!(target instanceof Element)) return null
     const handle = target.closest<HTMLElement>('[data-hover-row-index]')
     if (handle && overlayHost?.contains(handle)) return handle.dataset.hoverRowIndex ?? null
-    let row = target.closest<HTMLElement>('[data-row-index]')
-    while (row && row.closest('[data-data-table-outer]') !== tableRef.current) row = row.parentElement?.closest<HTMLElement>('[data-row-index]') ?? null
-    return row?.dataset.rowIndex ?? null
+    return ownClosest(tableRef.current, target, '[data-row-index]')?.dataset.rowIndex ?? null
   }, [overlayHost])
 
   /**
@@ -4044,7 +4045,7 @@ function DataTableInner<TData extends RowData>(
     markedRef.current = []
     hoveredRowIdRef.current = idx != null ? rowsRef.current[Number(idx)]?.id ?? null : null
     if (idx != null) {
-      const next = [...table.querySelectorAll<HTMLElement>(`[data-row-index="${idx}"]`)].filter((n) => n.closest('[data-data-table-outer]') === table)
+      const next = ownAll(table, `[data-row-index="${idx}"]`)
       for (const n of next) n.dataset.hovered = ''
       markedRef.current = next
     }
@@ -4673,7 +4674,7 @@ function DataTableInner<TData extends RowData>(
   // 開始捲動那一刻名片開著的那一列(見 RowScrollGate):在「捲動中」翻面的那一次 render 讀一次 —— 這時畫面還是捲動前那一版,名片開著的頭像還在
   const scrollOpenCardRef = React.useRef<{ scrolling: boolean; rowId: string | null }>({ scrolling: false, rowId: null })
   if (scrollOpenCardRef.current.scrolling !== actionsScrollingNow) {
-    const openCardRow = actionsScrollingNow ? rowsContainerRef.current?.querySelector(OPEN_NAME_CARD_TRIGGER)?.closest('[data-datatable-rows] > [data-datatable-panel] > [role="presentation"]') : null
+    const openCardRow = actionsScrollingNow ? ownClosest(tableRef.current, rowsContainerRef.current?.querySelector(OPEN_NAME_CARD_TRIGGER), ROW_BOX) : null
     scrollOpenCardRef.current = { scrolling: actionsScrollingNow, rowId: rows[Number(openCardRow?.getAttribute('data-index') ?? NaN)]?.id ?? null }
   }
   // 捲動途中才打開的名片:滑到頭像後、名片的開啟延遲還沒到就開始慢慢捲(留著完整版的列,名片外層與它的計時都還在),
@@ -4685,7 +4686,7 @@ function DataTableInner<TData extends RowData>(
     if (!actionsScrollingNow || !box) return
     let found = false
     const check = (sync: boolean) => {
-      const openCardRow = box.querySelector(OPEN_NAME_CARD_TRIGGER)?.closest('[data-datatable-rows] > [data-datatable-panel] > [role="presentation"]')
+      const openCardRow = ownClosest(tableRef.current, box.querySelector(OPEN_NAME_CARD_TRIGGER), ROW_BOX)
       const id = rowsRef.current[Number(openCardRow?.getAttribute('data-index') ?? NaN)]?.id
       if (id == null) return
       found = true
@@ -4857,7 +4858,7 @@ function DataTableInner<TData extends RowData>(
       if (prev.size) setSharedRowHeights(new Map())
       return
     }
-    const all = [...container.querySelectorAll<HTMLElement>('[data-row-auto][data-row-index]')]
+    const all = [...container.querySelectorAll<HTMLElement>(`${OWN_ROW}[data-row-auto]`)]
     rowHeightWatchRef.current?.see(all)
     // 2026-09-08 增量:捲動只會讓**新進視窗**的列需要量,已量過的列高度不會因為捲動而變。
     // 原本每次都清掉所有列的 minHeight → 逐列 getBoundingClientRect → 寫回,一趟三次 layout,
@@ -6002,7 +6003,7 @@ function DataTableInner<TData extends RowData>(
           // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onRowOpen 或沒有字 = 一般文字格)
           // 照下方其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),落到下方也不會進。
           if (meta?.type === 'boolean' || isNavigateValuedType(meta?.type)) {
-            const cellEl = tableRef.current?.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(selectedCellId)}"]`)
+            const cellEl = ownCell(tableRef.current, selectedCellId)
             const widget = cellEl?.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
             if (widget) {
               e.preventDefault()
@@ -6158,9 +6159,9 @@ function DataTableInner<TData extends RowData>(
       // **header 也要量**(v33 `skipHeaderOnAutoSize` 預設 false):標題比所有 cell 都長
       // 很常見(數字欄配「上次更新時間」這種標題),不量的話 auto-fit 後反而看不到欄位名。
       const targets = [
-        ...host.querySelectorAll<HTMLElement>(`[role="cell"]${sel}`),
-        ...host.querySelectorAll<HTMLElement>(`[role="gridcell"]${sel}`),
-        ...host.querySelectorAll<HTMLElement>(`[role="columnheader"]${sel}`),
+        ...ownAll(host, `[role="cell"]${sel}`),
+        ...ownAll(host, `[role="gridcell"]${sel}`),
+        ...ownAll(host, `[role="columnheader"]${sel}`),
       ]
       // 量測上限取 center body 的可視內容寬:一欄不該 auto-fit 到比看得見的表格還寬。
       const natural = measureNaturalWidth(
@@ -7245,7 +7246,7 @@ function DataTableInner<TData extends RowData>(
   const scrollCellIntoView = React.useCallback((cellId: string, rowIndex: number): HTMLElement | null => {
     const body = centerBodyRef.current; const root = tableRef.current
     if (!body || !root) return null
-    const cell = root.querySelector<HTMLElement>(`[data-cell-id="${CSS.escape(cellId)}"]`)
+    const cell = ownCell(root, cellId)
     if (!cell) { if (useVirtual) virtualizer.scrollToIndex(rowIndex, { align: 'auto' }); return null }
     const c = cell.getBoundingClientRect(); const b = body.getBoundingClientRect()
     // 畫面座標的差要換回 CSS px 才能當捲動量(祖先縮放時兩者差一個倍率;同檔頭 layoutBoxHeight 的理由,2026-10-13 Q2c 同族)
