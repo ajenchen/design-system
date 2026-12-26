@@ -510,39 +510,31 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       })
     }
 
-    /** 結算草稿(blur / Enter 共用;`next` = 離開時焦點要去的元素):空白 = 清值;合法 = 提交;不合法 = 紅框、留在輸入框。回傳是否離開了編輯態。 */
+    /** 結算草稿(blur / Enter 共用;`next` = 離開時焦點要去的元素):沒有要改 = 不提交;空白 = 清值;合法 = 提交;不合法 = 紅框、留在輸入框。回傳是否離開了編輯態。 */
     const settleDraft = (next?: EventTarget | null) => {
       const trimmed = localValue.trim()
-      setTyping(false)
-      // 改字時有新值先等著、又改回原本的字 = 沒有要改:換成新值,不提交
-      if (baseRef.current.held && localValue === baseRef.current.text) {
-        setLocalValue(value ?? '')
-        setEditing(false)
-        return true
-      }
-      if (!trimmed) {
-        // Empty is OK — clear value
-        setLocalError(false)
-        setEditing(false)
-        baseRef.current = { text: localValue, held: false }
-        onChange?.('')
-        return true
-      }
       // 看起來像網址的字提交時補上 https://(toWebUrl;與顯示同一支判斷,F2 乙)
-      const webUrl = toWebUrl(trimmed)
-      if (webUrl) {
-        setLocalError(false)
-        // 滑鼠 / Tab 去下一欄:輸入框等焦點落定才卸載(lib/focus-landing.ts)。不借 editing 撐:空欄打的字不算編輯中,借了再關掉
-        // 會把框換回目前的值,產品晚換值或不收時打的字就不見了(2026-12-24)
-        setEditing(false)
-        setLeaving(!!next)
-        baseRef.current = { text: localValue, held: false }
-        onChange?.(webUrl)
-        afterFocusLands(next, () => setLeaving(false))
-        return true
+      const webUrl = trimmed && toWebUrl(trimmed)
+      const { text, held } = baseRef.current
+      const base = text.trim()
+      // 沒有要改(BL-1392):字跟進來時一樣 —— 沒打字、改了又改回來、只多了空白、打成同一個網址。不提交;改字時有新值先等著就換成它。
+      // 比的是上次換進框裡或上次提交的字,不是目前的值:提交後產品還沒換值,這時清掉要照樣送出去
+      const unchanged = trimmed === base || webUrl === base
+      setTyping(false)
+      if (trimmed && !webUrl && !(unchanged && held)) {
+        setLocalError(true)
+        return false
       }
-      setLocalError(true)
-      return false
+      setLocalError(false)
+      // 滑鼠 / Tab 去下一欄:輸入框等焦點落定才卸載(lib/focus-landing.ts)。不借 editing 撐:空欄打的字不算編輯中,借了再關掉
+      // 會把框換回目前的值,產品晚換值或不收時打的字就不見了(2026-12-24)
+      setEditing(false)
+      if (trimmed) setLeaving(!!next)
+      baseRef.current = { text: unchanged ? (held ? value ?? '' : text) : localValue, held: false }
+      if (unchanged) setLocalValue(baseRef.current.text)
+      else onChange?.(webUrl || '')
+      if (trimmed) afterFocusLands(next, () => setLeaving(false))
+      return true
     }
 
     // 離開欄位就結算。焦點搬到**同一個欄位裡**的清除 ×(鍵盤 Tab、Chrome 滑鼠按下 ×)不算離開 —— 否則 × 還沒按到,這一下 blur 就先把草稿結算掉:

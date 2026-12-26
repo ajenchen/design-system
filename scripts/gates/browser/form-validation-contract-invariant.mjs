@@ -550,7 +550,7 @@ const MUTANTS = [
     what: 'LinkInput 離開時借「正在編輯」等焦點落定:空欄關掉那一下把框換回目前的值,產品還沒換值時打的字不見',
     file: 'components/LinkInput/link-input.tsx',
     expectRed: ['L-late'],
-    apply: (src) => replaceOnce(replaceOnce(src, /setEditing\(false\)\n        setLeaving\(!!next\)/, 'setEditing(!!next)'), /afterFocusLands\(next, \(\) => setLeaving\(false\)\)/, 'afterFocusLands(next, () => setEditing(false))'),
+    apply: (src) => replaceOnce(replaceOnce(src, /setEditing\(false\)\n\s+if \(trimmed\) setLeaving\(!!next\)/, 'setEditing(!!next)'), /afterFocusLands\(next, \(\) => setLeaving\(false\)\)/, 'afterFocusLands(next, () => setEditing(false))'),
   },
   {
     id: 'field-id-for-every-control',

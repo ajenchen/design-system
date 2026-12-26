@@ -924,7 +924,7 @@ const MUTANTS = [
     what: 'LinkInput 改了又改回來,離開時把舊的網址送出去、蓋掉新的',
     file: 'components/LinkInput/link-input.tsx',
     expectRed: ['E-link-late'],
-    apply: (src) => replaceOnce(src, /if \(baseRef\.current\.held && localValue === baseRef\.current\.text\) \{/, 'if (false) {'),
+    apply: (src) => replaceOnce(src, /const unchanged = trimmed === base \|\| webUrl === base/, 'const unchanged = false'),
   },
   {
     id: 'inline-edit-late-undone-sends-old',
@@ -1711,7 +1711,7 @@ const MUTANTS = [
     what: 'LinkInput 網址無效時 Enter 仍 blur(焦點掉到 body;2026-10-01 前的行為)',
     file: 'components/LinkInput/link-input.tsx',
     expectRed: ['F-link-enter-stay'],
-    apply: (src) => replaceOnce(src, /      setLocalError\(true\)\n      return false\n/, '      setLocalError(true)\n      inputRef.current?.blur()\n      return false\n'),
+    apply: (src) => replaceOnce(src, /setLocalError\(true\)\n\s+return false\n/, 'setLocalError(true)\ninputRef.current?.blur()\nreturn false\n'),
   },
   {
     id: 'link-input-stale-focus-return',
