@@ -7,7 +7,8 @@
 export function watchChildSizes(container: Element, onChange: () => void, others: Iterable<Element> = []): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {}
   const sizes = new ResizeObserver(onChange)
-  const watchAll = () => { for (const child of container.children) sizes.observe(child) }
+  // 子元素看外框:只有內距變(分頁替自己的小按鈕留位)時內容寬不變,鄰居照樣被推開。容器看內容寬:它自己的內距變了也會推
+  const watchAll = () => { for (const child of container.children) sizes.observe(child, { box: 'border-box' }) }
   for (const el of [container, ...others]) sizes.observe(el)
   watchAll()
   const members = new MutationObserver(() => { watchAll(); onChange() })

@@ -45,7 +45,7 @@
 //   A「灰線畫回遮罩內」—— 注入 CSS 把 [data-tabs-baseline] 藏起來、把灰線顏色還給捲動容器裡的 TabsList border
 //     (= 修法前的根因:線畫在帶 mask-image 的捲動容器裡)→ scroll / menu 兩則的 W1-連續都必須變紅(印出斷開範圍)。
 //   B「灰線蓋到選中底線上」—— 注入 CSS 把 [data-tabs-baseline] 的 z-index 拉高 → scroll / menu 兩則的 W1-選中底線都必須變紅。
-//   W3「清空 overlay」(見 W3 段)→ W3-a / W3-b 都必須變紅;「觀察者收不到鄰居的變化」(BL-1307 修前)→ W3-跟著移動 每一條都必須變紅。
+//   W3「清空 overlay」(見 W3 段)→ W3-a / W3-b 都必須變紅;「觀察者收不到鄰居的變化」(BL-1307 修前)→ W3-跟著移動 每一條都必須變紅;「尺寸只看內容寬」→ 只有「前一個分頁多了自己的小鈕」變紅。
 //   W4 尾端插槽(2026-11-29;見 W4 段):E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報 各自必須變紅。
 //   D「內距搬回 tablist」(2026-11-29;見 W2-溢出 段)→ scroll / menu 兩則的 W2-溢出 都必須變紅。
 //   任一組沒有如期變紅 = 那一段的綠燈不算證據,exit 1。
@@ -333,6 +333,9 @@ const STORIES = [
 const fmt = (v) => (v == null ? 'null' : typeof v === 'number' ? v.toFixed(2) : String(v))
 /** `--selftest`:只跑對照組(檔頭 A / B + W3),每一組都必須如期變紅;正常量測是不帶旗標的那一趟 */
 const SELFTEST = process.argv.includes('--selftest')
+
+/** W3-跟著移動 的對照組:網址帶哪一個,那一次載入就套哪一種(見 W3 段) */
+const W3_CONTROLS = { DEAF: 'tabs-row-deaf', CONTENT_BOX: 'tabs-content-box' }
 
 /** W2 + W1-寬(輔助)+ 結構檢查。story 已由呼叫端載入。 */
 async function measureLayout(story) {
@@ -810,16 +813,22 @@ if (!SELFTEST) {
 
   // W3-跟著移動(BL-1307):小鈕的位置是量出來的,分頁自己的尺寸沒變、只是被推開時也要重量;⌄ 出不出現同理(內容變寬、容器沒變)。
   // 修前只看自己的尺寸:前一個分頁的計數變長,小鈕留在舊位置、壓到字(差 15.7px)。
-  // 對照組(`--selftest`):這一次載入讓觀察者收不到鄰居、分頁列與密度的變化(= 修前)→ 每一條都必須紅。
-  const DEAF = 'tabs-row-deaf'
-  if (SELFTEST) await page.addInitScript((flag) => {
-    if (!location.search.includes(flag)) return
+  // 對照組(`--selftest`):DEAF = 觀察者收不到鄰居、分頁列與密度的變化(= 修前)→ 每一條都必須紅;
+  // CONTENT_BOX = 尺寸只看內容寬(拿掉 border-box)→ 只有「前一個分頁多了自己的小鈕」必須紅。
+  if (SELFTEST) await page.addInitScript(({ DEAF, CONTENT_BOX }) => {
+    if (location.search.includes(CONTENT_BOX)) {
+      const size = ResizeObserver.prototype.observe
+      ResizeObserver.prototype.observe = function (el) { size.call(this, el) }
+    }
+    if (!location.search.includes(DEAF)) return
     const inRow = (el) => el instanceof Element && (el.matches('[data-slot="tabs-list"]') || (el.matches('[role="tab"]') && !el.style.paddingRight))
     const size = ResizeObserver.prototype.observe, tree = MutationObserver.prototype.observe
     ResizeObserver.prototype.observe = function (el, options) { if (!inRow(el)) size.call(this, el, options) }
     MutationObserver.prototype.observe = function (el, options) { if (!inRow(el) && !options.attributeFilter?.includes('data-layout-space')) tree.call(this, el, options) }
-  }, DEAF)
-  if (await loadStory(story.id, `${story.label} 跟著移動`, { query: SELFTEST ? `&${DEAF}` : '' })) {
+  }, W3_CONTROLS)
+  for (const control of SELFTEST ? Object.values(W3_CONTROLS) : ['']) {
+    const tag = control && `〔對照 ${control}〕`
+    if (!await loadStory(story.id, `${story.label} 跟著移動${tag}`, { query: control && `&${control}` })) continue
     const steps = await page.evaluate(async (sel) => {
       const settle = () => new Promise((done) => { let n = 0; const tick = () => (++n > 10 ? done() : requestAnimationFrame(tick)); tick() })
       const list = document.querySelector('[data-slot="tabs-list"]')
@@ -833,6 +842,7 @@ if (!SELFTEST) {
       const text = document.createTreeWalker(list.children[1], NodeFilter.SHOW_TEXT)
       while (text.nextNode() && !/^\d+$/.test(text.currentNode.data));
       await step('前一個分頁的計數 12 → 1,248', () => { text.currentNode.data = '1,248' })
+      await step('前一個分頁多了自己的小鈕(留位的右內距)', () => { list.children[1].style.paddingRight = '32px' })
       await step('前面多一個分頁', () => list.prepend(list.children[0].cloneNode(true)))
       await step('換到最前面', () => list.prepend(host))
       await step('換回最後面', () => list.append(host))
@@ -844,9 +854,9 @@ if (!SELFTEST) {
     }, OVERLAY)
     for (const m of steps.out) {
       if (Math.abs(m.moved) < 2 || Math.abs(m.grew) > 0.5) instrumentFailures.push(`✗ W3-跟著移動 | ${m.what}:分頁移了 ${fmt(m.moved)}px、自己寬變了 ${fmt(m.grew)}px(要移動而且自己的寬不變才量得到)`)
-      record('W3-跟著移動', m.what, m.off != null && Math.abs(m.off) <= 1, `分頁移了 ${fmt(m.moved)}px,小鈕離該在的位置 ${fmt(m.off)}px`)
+      record('W3-跟著移動', `${m.what}${tag}`, m.off != null && Math.abs(m.off) <= 1, `分頁移了 ${fmt(m.moved)}px,小鈕離該在的位置 ${fmt(m.off)}px`)
     }
-    record('W3-跟著移動', '內容變寬到放不下 / 又放得下(容器寬沒變)→ ⌄ 出現 / 收掉', !steps.menu.before && steps.menu.during && !steps.menu.after, `之前 ${steps.menu.before}、放不下 ${steps.menu.during}、放得下 ${steps.menu.after}`)
+    record('W3-跟著移動', `內容變寬到放不下 / 又放得下(容器寬沒變)→ ⌄ 出現 / 收掉${tag}`, !steps.menu.before && steps.menu.during && !steps.menu.after, `之前 ${steps.menu.before}、放不下 ${steps.menu.during}、放得下 ${steps.menu.after}`)
   }
 }
 
@@ -1453,15 +1463,17 @@ if (SELFTEST) {
   }
   const w3 = failures.filter((f) => /W3-[ab]/.test(f))
   if (w3.length < 2) missing.push(`W3-a / W3-b | 清空 overlay(只紅了 ${w3.length} 條)`)
-  const w3Move = passes.filter((p) => p.includes('W3-跟著移動'))
-  if (w3Move.length > 0 || !failures.some((f) => f.includes('W3-跟著移動'))) missing.push(`W3-跟著移動 | 觀察者收不到鄰居的變化(還綠 ${w3Move.length} 條:${w3Move.join(';')})`)
+  const w3Move = (list, control) => list.filter((x) => x.includes('W3-跟著移動') && x.includes(control))
+  const deafGreen = w3Move(passes, W3_CONTROLS.DEAF), boxRed = w3Move(failures, W3_CONTROLS.CONTENT_BOX)
+  if (deafGreen.length > 0 || w3Move(failures, W3_CONTROLS.DEAF).length === 0) missing.push(`W3-跟著移動 | 觀察者收不到鄰居的變化(還綠 ${deafGreen.length} 條:${deafGreen.join(';')})`)
+  if (boxRed.length !== 1 || !boxRed[0].includes('多了自己的小鈕')) missing.push(`W3-跟著移動 | 尺寸只看內容寬(應該只紅「多了自己的小鈕」,紅了 ${boxRed.length} 條:${boxRed.join(';')})`)
   missing.push(...w4ControlMisses)
   missing.push(...menuEdgeControlMisses)
   missing.push(...hControlMisses)
   missing.push(...xControlMisses)
   if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
   if (missing.length === 0) {
-    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;觀察者收不到鄰居的變化 → W3-跟著移動 每一條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
+    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;觀察者收不到鄰居的變化 → W3-跟著移動 每一條都紅;尺寸只看內容寬 → 只紅「多了自己的小鈕」;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
     process.exit(0)
   }
   console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)
