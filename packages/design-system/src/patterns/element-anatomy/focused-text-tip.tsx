@@ -4,7 +4,12 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/compone
 import { watchTruncateInside } from '@/design-system/hooks/use-truncated'
 import { matchesFocusVisible } from '@/design-system/lib/radix-open-guard'
 
-// spec: patterns/element-anatomy/truncated-text.spec.md「A11y 預設」
+// ── 消費的 SSOT ──
+// - hooks/use-truncated(watchTruncateInside):量停著的那一格裡有沒有放不下的字,字換了、寬變了再量
+// - components/Tooltip(Tooltip / TooltipTrigger / TooltipContent):全文用同一種提示畫,時機與讀屏照它
+// - lib/radix-open-guard(matchesFocusVisible):只有鍵盤停上去才出,滑鼠點到的不出
+// - spec: patterns/element-anatomy/truncated-text.spec.md「A11y 預設」
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#InlineEdit
 
 /** 不畫元素:把已經在畫面上的那段字交給提示當觸發點 */
 const TextAnchor = React.forwardRef<HTMLElement, { text: HTMLElement }>(({ text }, ref) => {
