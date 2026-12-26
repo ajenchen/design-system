@@ -2969,6 +2969,38 @@ test('contract policy and schema files cannot be symbolic or hard links', async 
   )
 })
 
+test('a view group whose matcher is a regular expression skips tools it does not register (BL-913)', async () => {
+  const { providerHookGroupId } = await import('../../../scripts/lib/provider-hook-output-transport.mjs')
+  const event = 'PreToolUse'
+  const groups = hookRegistrations.hooks[event]
+  const publish = groups.findIndex((group) => group.hooks.some(({ hook }) => hook === 'check_review_page_publish.sh'))
+  const write = groups.findIndex((group) => group.hooks.some(({ hook }) => hook === 'enforce_home_charter.sh'))
+  const matcher = buildProviderHookView({ providerId: 'claude' }).config.hooks[event][publish].matcher
+  assert.ok(new RegExp(matcher).test('ArtifactComments'), 'fixture premise: the unanchored view matcher also fires for ArtifactComments')
+  const run = (index, tool, toolInput, id = providerHookGroupId(event, groups[index])) => spawnSync(process.execPath, [
+    '--', 'scripts/run-provider-hook.mjs', '--provider', 'claude', '--event', event, '--group', String(index), '--group-id', id,
+  ], {
+    cwd: repoRoot,
+    env: { ...process.env, GOVERNANCE_READ_ONLY: '1', GOVERNANCE_TELEMETRY_OPT_IN: '0' },
+    input: JSON.stringify({ hook_event_name: event, tool_name: tool, tool_input: toolInput }),
+    encoding: 'utf8',
+  })
+  for (const tool of ['ArtifactComments', 'mcp__claude-artifacts__guide']) {
+    const result = run(publish, tool, {})
+    assert.deepEqual([result.status, result.stdout, result.stderr], [0, '', ''], `${tool} is not registered for the group, so the group does not apply`)
+  }
+  // A tool the view matcher cannot match was dispatched to the wrong group: still reported.
+  for (const [tool, input] of [['Write', { file_path: 'docs/x.md', content: 'x' }], ['Bash', { command: 'true' }], ['Agent', { prompt: 'x' }]]) {
+    const result = run(publish, tool, input)
+    assert.equal(result.status, 70, `${tool} in the publish group is a wrong dispatch`)
+    assert.match(result.stderr, /event\/group payload mismatch/)
+  }
+  // The registered tool still reaches the hook, and a group without shape aliases still reports a wrong dispatch.
+  const missing = run(publish, 'Artifact', { file_path: '/nonexistent/review-page.html' })
+  assert.ok(missing.status !== 0 || missing.stdout || missing.stderr, 'Artifact must still reach check_review_page_publish.sh')
+  assert.match(run(write, 'ArtifactComments', {}).stderr, /event\/group payload mismatch/)
+})
+
 test('Codex patch additions reach Write gates per path without treating updates as new files', async () => {
   const { providerHookGroupId } = await import('../../../scripts/lib/provider-hook-output-transport.mjs')
   const event = 'PreToolUse'
