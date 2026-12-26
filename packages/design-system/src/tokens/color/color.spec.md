@@ -681,7 +681,7 @@ muted / secondary 的唯一住所。兩顆都是**平常就在**的淡灰底,差
 
 ## 主題
 
-整頁主題 = `<html data-theme>`(`light` / `dark`;一塊區域另換主題見下節「Nested Theme」)。初始值寫在 `index.html`;執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`(`document-theme.ts`;根出口與子路徑 `@qijenchen/design-system/tokens/color/document-theme`)。產品的主題設定與 Storybook 共用 decorator(`@qijenchen/storybook-config` 工具列「主題」)都呼叫它,不各自 `setAttribute` —— 兩個寫入者會互相蓋掉。「跟著系統」由產品讀 `prefers-color-scheme` 算成 `light` / `dark` 再傳進來。
+整頁主題 = `<html data-theme>`(`light` / `dark`;一塊區域另換主題見下節「Nested Theme」)。初始值寫在 `index.html`;執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`(`document-theme.ts`;根出口與子路徑 `@qijenchen/design-system/tokens/color/document-theme`)。產品的主題設定與 Storybook 共用 decorator(`@qijenchen/storybook-config` 工具列「主題」)都呼叫它,不各自 `setAttribute` —— 兩個寫入者會互相蓋掉。「跟著系統」由產品讀 `prefers-color-scheme` 算成 `light` / `dark` 再傳進來。Windows 強制高對比不是主題,狀態怎麼畫見 `forced-colors.spec.md`。
 
 **切換當下不做顏色過場**:換的那一刻暫停全頁 transition、下一幀恢復,整頁的語意色在同一幀換成新主題的值,不會有的元件 150ms 淡過去、其餘立即換(owner 原話:「為何有時候切換主題，反應的速度會很慢？沒有辦法馬上變色？」)。值沒變就不動。同樣「換主題時插一段 `transition: none !important`、換完拿掉」的有:[next-themes](https://github.com/pacocoursey/next-themes/blob/3a43743798db3008a0fc59e8bcc9d6e1bb5d4752/next-themes/src/index.tsx#L225-L245)、[Chakra UI](https://github.com/chakra-ui/chakra-ui/blob/57cb707593b56292c7f61825ac9f1be82c280c3f/packages/components/color-mode/src/color-mode.utils.ts#L48-L67)、[Mantine](https://github.com/mantinedev/mantine/blob/6c7b84b6c46173397789f9f0ea1e2e05734ea6ed/packages/@mantine/core/src/core/MantineProvider/use-mantine-color-scheme/use-mantine-color-scheme.ts#L7-L40)。
 

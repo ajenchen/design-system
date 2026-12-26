@@ -1201,7 +1201,7 @@ const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'
 //     滑鼠點外框空白處時外框程式聚焦的那一顆帶 data-pointer-focus,不畫(base.css「用 focus-ring-inset 的元素」那一句;BL-301 —— 只掛守衛、這裡沒排除標記,框照畫)。
 //     欄位外框照 field-wrapper.tsx `focus-within:!border-primary` 一起轉主色(框中框,同 Combobox 裡 Tag 的 × 被 Tab 到的長相)。
 //   · 高對比模式(forced-colors):背景色會被強制換成底色(W3C css-color-adjust-1),淺藍底改用系統色 `Highlight` 鋪底、`HighlightText` 字
-//     (`forced-color-adjust: none` 只開在作用端;React Spectrum 同做法 https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css L185-190);
+//     (規則在 `styles/base.css` 最後一段,認「開著」`aria-expanded`;React Spectrum 同做法 https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css L185-190);
 //     焦點框是 outline,該模式照畫。
 //   閘:scripts/gates/browser/datepicker-range-active-underline-invariant.mjs(像素量:盒子幾何、底色、焦點框、外框、無線、錯誤態、高對比)。
 // 內縮量掛在外框上(兩顆共用);盒高 = Tag 高
@@ -1211,7 +1211,7 @@ const RANGE_END_INSET = {
   lg: '[--range-end-inset:calc((var(--field-height-lg)_-_2_*_var(--field-border-width)_-_var(--tag-height-lg))_/_2)]',
 } as const
 const RANGE_END_HEIGHT = { sm: 'h-[var(--tag-height-sm)]', md: 'h-[var(--tag-height-md)]', lg: 'h-[var(--tag-height-lg)]' } as const
-const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset forced-colors:data-[active-end=true]:forced-color-adjust-none forced-colors:data-[active-end=true]:bg-[color:Highlight] forced-colors:data-[active-end=true]:text-[color:HighlightText]'
+const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset'
 const RANGE_END_BOX_START = '-ml-[calc(var(--field-px)_-_var(--range-end-inset))] pl-[calc(var(--field-px)_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_4_-_var(--range-end-inset))]'
 const RANGE_END_BOX_END = '-ml-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] pl-[calc(var(--spacing)_*_4_-_var(--range-end-inset))] -mr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))] pr-[calc(var(--spacing)_*_2_-_var(--range-end-inset))]'
 

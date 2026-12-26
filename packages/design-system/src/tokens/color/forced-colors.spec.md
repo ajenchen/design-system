@@ -1,0 +1,31 @@
+<!-- @benchmark-cited: 2026-12-26 三家對照各自附官方原始碼網址(出處那一條)。 -->
+# 強制高對比設計原則
+
+## 強制高對比(forced-colors)
+
+Windows「對比佈景主題」(`@media (forced-colors: active)`)會把作者寫的底色全部換掉、陰影拿掉,作者寫的系統色照用。判準:**一般模式分得出來的選中狀態,強制高對比下也要分得出來**。【AI 推導 2026-12-26,BL-847】
+
+| 狀態 | 強制高對比下的畫法 |
+|---|---|
+| 選中、目前、按下、開著、今天(月曆的藍底日期) | 底 `Highlight`、字與圖示 `HighlightText`;停用 = 底 `GrayText`、字 `Canvas` |
+| 這些東西的焦點框 | 往內 4px 畫在填色上,`HighlightText`:框的內外兩側都是填色(只退 2px 會跟頁面底同色,看起來只是色塊小一圈) |
+| 日期面板的今天底線、區間預覽框 | `Highlight`;落在選中的格子上換 `HighlightText`(今天、選中、焦點疊在同一天時三個都看得見) |
+| 只用主色畫出來的線與塊:拖曳的落點線、拖拉中的寬度把手、現在時間線、進度、滑桿已選的那一段、通知圓點 | `Highlight`(認「裡面什麼都沒有的 `bg-primary` / `bg-info` / `bg-notification`」) |
+| 拖曳時可放下的那一塊(`bg-drop-target`) | 底 `Highlight`,字由瀏覽器在字後面墊底色 |
+| 試算表的格游標框 | `CanvasText` 框,裡面多一圈 `Canvas`(底下是填色的區間格或一般格都看得清) |
+| 欄位的鍵盤焦點、欄位開著、就地編輯的檢視鈕有焦點 | 2px 框,畫在邊框上(一般模式只換邊框顏色,那個模式下所有邊框同一色) |
+| 指令清單與下拉的反白游標 | 2px 框,不填底(填底是「已選」) |
+| 選中列裡的圓點、進度 | `HighlightText` |
+| 自帶顏色 class 的圖示(次要灰、成功綠…) | 跟外層的字同色:那個模式只換字色、不換 svg 自己的字色,不管它在深色底上會看不見;意思靠圖示的形狀 |
+| 分頁上的「⋮」 | 自己鋪 `Canvas` 底、焦點框 `CanvasText`(它疊在分頁上,樣式認不出屬於哪個分頁) |
+| 側欄目前項右邊的動作 | 跟目前項一起填 |
+| 上面這些東西裡的勾選框、開關、單選鈕 | 底 `Canvas`、勾 `CanvasText`:自己有勾、圓點、滑塊的位置可辨 |
+
+- 色彩本身的規則住 `color.spec.md`;本檔只管強制高對比時狀態怎麼畫。
+- **只有一份**,在 `styles/base.css` 最後一段,認的是元素自己的狀態屬性(`aria-selected`、`aria-pressed`、有浮層的 `aria-expanded`、連結 / 按鈕 / 列上的 `aria-current`、選單單選的 `aria-checked`、`data-state="on"`、`data-active`)。元件與產品照常標狀態就有,不自己寫 `forced-colors:` 的顏色。
+- 沒有狀態屬性可認的,在同一段補一個選擇器:月曆的今天、日期區間的格子、表格的區間格、詳情開著的事件、下拉已選的那一列。下拉與指令清單的 `aria-selected` 是反白游標、不是選中,**不填底**、畫框。
+- **不換全域的 `--primary`**:換了,主要按鈕、連結也會填成選中的樣子,而且按鈕上的圖示看不見。
+- 不掛在底色 class 上:每個 class 的每種變體都會展開一整段,樣式檔多一成多。
+- 不蓋:滑過、分區的底(`bg-muted`、`bg-surface`)、類別色、錯誤 / 警告 / 成功 / 一般訊息的底(徽章、提示條、通知:旁邊一定有字或圖示;只填一種會把輕重倒過來)、麵包屑目前頁(是文字,位置可辨)、勾選框 / 單選鈕 / 開關 / 步驟(自己有形狀)、輪播的指示點(疊在照片上,靠長短分辨)。一般模式不受影響。
+- 出處:Fluent 按下的按鈕 `backgroundColor: 'Highlight'`、`color: 'HighlightText'`、`forcedColorAdjust: 'none'`([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-button/library/src/components/ToggleButton/useToggleButtonStyles.styles.ts));React Spectrum 選單 `forcedColors: 'Highlight'`([來源](https://unpkg.com/@react-spectrum/s2@1.0.0/src/Menu.tsx));Primer 目前項改用外框 `outline: 2px solid transparent`([來源](https://raw.githubusercontent.com/primer/react/main/packages/react/src/ActionList/ActionList.module.css))。填底取 Fluent / Spectrum,因為外框留給焦點。
+- 閘:`scripts/gates/browser/color-scheme-invariant.mjs` C5。

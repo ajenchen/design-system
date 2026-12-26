@@ -113,9 +113,10 @@ const replaceAll = (src, pattern, replacement, want) => {
   if (hits !== want) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變錨點命中 ${hits} 次(應為 ${want} 次):${pattern} —— 原始碼改了,selftest 的突變要跟著改`)
   return src.replace(pattern, replacement)
 }
-const BOX_ANCHOR = /const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset /
+const BOX_ANCHOR = /const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset(?=')/
 const FILL_ANCHOR = /error \? 'data-\[active-end=true\]:bg-error-subtle' : 'data-\[active-end=true\]:bg-primary-subtle'/g
-const FORCED_ANCHOR = / forced-colors:data-\[active-end=true\]:forced-color-adjust-none forced-colors:data-\[active-end=true\]:bg-\[color:Highlight\] forced-colors:data-\[active-end=true\]:text-\[color:HighlightText\]'/
+/** 高對比那一套規則不在元件裡、在 `styles/base.css` 最後一段(BL-847),突變改的是編好的樣式:從狀態名單拿掉「開著」 */
+const FORCED_ANCHOR = /\[aria-haspopup\]\[aria-expanded=['"]?true['"]?\]:not\(\[role=['"]?combobox['"]?\]\),\s*/g
 const HEIGHT_ANCHOR = /const RANGE_END_HEIGHT = \{ sm: 'h-\[var\(--tag-height-sm\)\]', md: 'h-\[var\(--tag-height-md\)\]', lg: 'h-\[var\(--tag-height-lg\)\]' \} as const/
 const TEXT_CLASS_ANCHOR = /const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'/
 const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
@@ -152,10 +153,10 @@ const MUTANTS = [
     scope: { cases: ['md-md', 'md-md-error', 'lg-md-error'] },
   },
   {
-    id: 'forced-fill-vanishes', file: MUTANT_FILE,
+    id: 'forced-fill-vanishes', file: 'styles/base.css',
     what: '高對比模式不換系統色(背景色被強制換成底色,作用端看不出來)',
     redWhen: (row) => row.kind === 'fill' && row.forced,
-    apply: (src) => replaceOnce(src, FORCED_ANCHOR, "'"),
+    applyCss: (css) => replaceAll(css, FORCED_ANCHOR, '', 1),
     scope: { cases: ['md-md'], forced: true },
   },
   {
@@ -335,11 +336,11 @@ async function countSpill(page, g) {
  */
 let STYLE
 const loadStyle = async () => {
-  const mutated = SELFTEST ? MUTANTS.map((m) => m.apply(readFileSync(resolve(dsSourceDir(SOURCE_ROOT), MUTANT_FILE), 'utf8'))) : []
+  const mutated = SELFTEST ? MUTANTS.filter((m) => m.apply).map((m) => m.apply(readFileSync(resolve(dsSourceDir(SOURCE_ROOT), MUTANT_FILE), 'utf8'))) : []
   STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, ...mutated] })
 }
 
-async function runOnce(dpr, mutate, only = null) {
+async function runOnce(dpr, mutate, only = null, style = STYLE) {
   const browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   try {
     const context = await browser.newContext({ viewport: { width: 1180, height: 2200 }, deviceScaleFactor: dpr, colorScheme: 'light', reducedMotion: 'reduce' })
@@ -348,7 +349,7 @@ async function runOnce(dpr, mutate, only = null) {
     mutate?.assertApplied?.()
     const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene] [data-case] [data-field-mode]')
     try {
-      await page.addStyleTag({ content: STYLE })
+      await page.addStyleTag({ content: style })
       await page.evaluate(() => document.fonts.ready)
       const d = makeDriver(page)
       await d.settle()
@@ -536,9 +537,9 @@ async function runOnce(dpr, mutate, only = null) {
   }
 }
 
-async function runVariant(label, mutateFactory, only = null) {
+async function runVariant(label, mutateFactory, only = null, style = STYLE) {
   // 兩種像素比各自開瀏覽器、各自打包,互不相干 → 同時跑,列照 DPRS 的順序接回來
-  const perDpr = await Promise.all(DPRS.map((dpr) => runOnce(dpr, mutateFactory?.(), only)))
+  const perDpr = await Promise.all(DPRS.map((dpr) => runOnce(dpr, mutateFactory?.(), only, style)))
   return { label, checks: perDpr.flat() }
 }
 
@@ -589,7 +590,7 @@ try {
       run: async (m) => {
         try {
           return await runVariant(`突變 ${m.id}:${m.what}${m.scope ? `(只跑 ${m.scope.cases.join(' / ')}${m.scope.forced ? ' + 高對比' : ''})` : ''}`,
-            () => mutantFor(SOURCE_ROOT, MUTANT_FILE, m.apply), m.scope ?? null)
+            m.apply ? () => mutantFor(SOURCE_ROOT, MUTANT_FILE, m.apply) : null, m.scope ?? null, m.applyCss?.(STYLE) ?? STYLE)
         } catch (error) {
           if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
           throw error
