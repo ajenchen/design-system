@@ -1133,6 +1133,7 @@ const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', 
       ['兩個唯讀標籤,一次拉寬', ...Array(2).fill([['tags', [1, 3, 5, 2, 6], 'readonly'], ['tags', [0, 4, 7], 'readonly']]), { was: 100 }],
       ['兩小排各寫了最大寬,縮窄', ...Array(2).fill([['row', [['tags', [1, 3, 5, 2, 6]]], undefined, false, '最寬 180'], ['row', [['tags', [0, 4, 7]]], undefined, false, '最寬 180']]), { was: 8 }],
       ['一小排標籤、一小排下拉,縮窄', ...Array(2).fill([['row', [['tags', [1, 3, 5, 2, 6]]]], ['row', [['select', 4]]]]), { least: 100, was: 8 }],
+      ['三小排:輸入框、多人、輸入框,再加標題', ...Array(2).fill([['row', [['input']]], ['row', [['people', 8]]], ['row', [['input']]], ['title']]), { least: 140 }],
       ['兩小排各一個,拉寬', ...Array(2).fill([['row', [['people', 5]]], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { was: 200 }],
       ['左邊一小排撐開、裝著標題與多人,右邊一小排標籤,拉寬', ...Array(2).fill([['row', [['title'], ['people', 8]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { least: 280, was: 160 }],
       ['直排變成橫排之後才拉寬,兩小排各一個', ...Array(2).fill([['title'], ['row', [['people', 8]]], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { least: 400, was: 240, turned: true }],
@@ -1537,26 +1538,30 @@ const typingQuietRow = { id: 'typing-quiet', group: 'typing', show: 'late-inside
 } }
 
 /** 瀏覽器輪到下一個觀察時才讀寬:標籤欄位在通知裡量完沒有當場排完版,同排的下一個就讀到量的時候撐開的寬 */
-const dragQuietRow = { id: 'drag-quiet', group: 'typing', show: 'late-inside', what: '標籤與多人欄位同一排,整排一路變窄再變寬,頁面收到 0 次「ResizeObserver loop」錯誤', run: async ({ page }) => {
+const dragQuietRow = { id: 'drag-quiet', group: 'typing', show: 'late-inside', what: '標籤與多人欄位同一排、多人欄位與下拉同一排,整排一路變窄再變寬,頁面收到 0 次「ResizeObserver loop」錯誤', run: async ({ page }) => {
   const [loops, wide] = await page.evaluate(async () => {
-    const frame = () => new Promise((next) => requestAnimationFrame(next)), wide = new Set()
-    window.__inline({ tags: 4, people: 5, width: 900 }); for (let i = 0; i < 4; i++) await frame()
-    const field = document.querySelector('[data-case="inline"] [data-field-mode]'), row = field.parentElement
-    let loops = 0; const hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
-    window.addEventListener('error', hear)
-    for (let i = 1; i <= 60; i++) { row.style.width = (i <= 30 ? 900 - i * 10 : 600 + (i - 30) * 10) + 'px'; await frame(); await frame(); wide.add(Math.round(field.getBoundingClientRect().width)) }
-    window.removeEventListener('error', hear)
-    return [loops, wide.size]
+    const frame = () => new Promise((next) => requestAnimationFrame(next)), steps = []
+    let loops = 0
+    const hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
+    for (const [show, from] of [[() => window.__inline({ tags: 4, people: 5, width: 900 }), 900], [() => window.__mix([{ mode: 'edit', width: 460, f: [['people', 8], ['select', 4]] }], true), 460]]) {
+      show(); for (let i = 0; i < 4; i++) await frame()
+      const field = document.querySelector('[data-case] [data-field-mode]'), row = field.parentElement, wide = new Set()
+      window.addEventListener('error', hear)
+      for (let i = 1; i <= 60; i++) { row.style.width = (from - (i <= 30 ? i : 60 - i) * 10) + 'px'; await frame(); await frame(); wide.add(Math.round(field.getBoundingClientRect().width)) }
+      window.removeEventListener('error', hear)
+      steps.push(wide.size)
+    }
+    return [loops, Math.min(...steps)]
   })
   await page.evaluate(() => window.__show('late-inside'))
-  if (wide < 3) throw new InstrumentError(`drag-quiet:一路拖,標籤欄位只有 ${wide} 種寬`)
-  return [!loops, `60 步 ${loops} 次`]
+  if (wide < 3) throw new InstrumentError(`drag-quiet:一路拖,第一個欄位只有 ${wide} 種寬`)
+  return [!loops, `兩種各 60 步 ${loops} 次`]
 } }
 
-/** 打的字也佔欄位的寬:跟同排要寬時沒算它,旁邊明明有空位,頭像還是一顆一顆收掉 */
+/** 打的字也佔欄位的寬:跟同排要寬時沒算它,旁邊明明有空位,頭像還是一顆一顆收掉。固定寬的量六種、各差 6px:箭頭前的空隙 8px,只有剛好差這幾 px 才看得出有沒有借給頭像,英文字在每台機器寬一點窄一點,只量一種會錯過 */
 const typingRoomRow = { id: 'typing-room', group: 'typing', show: 'late-inside', what: '多人欄位依內容寬、欄位內搜尋:那一排放得下時,打再長頭像都在、欄位跟著字變寬;放不下才收,那一排不凸出。固定寬(標籤欄位也是)打再長都是那個寬。還露著頭像時,字沒被切掉', run: async ({ page }) => {
   const bad = [], looks = []
-  for (const [c, roomy] of [[{ people: 5, width: 1100 }, true], [{ people: 5, width: 330 }, false], [{ people: 5, width: 1100, own: 200 }, false], [{ tags: 4, width: 1100, own: 200 }, false]]) {
+  for (const [c, roomy] of [[{ people: 5, width: 1100 }, true], [{ people: 5, width: 330 }, false], ...[172, 178, 184, 190, 196, 202].map((own) => [{ people: 5, width: 1100, own }, false]), [{ tags: 4, width: 1100, own: 200 }, false]]) {
     await page.evaluate(async (c) => { window.__inline(c); for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, c)
     await page.locator('[data-case="inline"] input').first().focus()
     for (const text of ['', 'abcd', 'efgh', 'ijklmnop']) {
@@ -2213,7 +2218,7 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\[\.\.\.rows\.reverse\(\), top\]\n/, '[top]\n') },
   { id: 'squeezed-taken-as-text', group: 'later', what: '旁邊的欄位被壓窄時也會溢出,當成一行截短的字、沒有先放開就讀', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, / \|\| getComputedStyle\(el\)\.textOverflow !== 'ellipsis'\)/, ')') },
-  { id: 'layout-unread', group: 'later', what: '重算完沒有排版:瀏覽器拿舊的寬通知下一個,多出一則「沒送完」的頁面錯誤(修前)', file: HUG_ROOM, red: ['mixed-later'],
+  { id: 'layout-unread', group: 'typing', what: '重算完沒有排版:瀏覽器拿舊的寬通知下一個,拖寬時多出「沒送完」的頁面錯誤(修前)', file: HUG_ROOM, red: ['drag-quiet'],
     apply: (s) => replaceOnce(s, /refit\(\)\n    seen = look\(\)/, 'seen = look()\n    refit()') },
   { id: 'empty-keeps-face', group: 'people-tags', what: '還沒選人的照一個頭像留寬(修前):旁邊那一位的頭像被切掉', file: OVERFLOW, red: ['crush-order'],
     apply: (s) => replaceOnce(replaceOnce(s, /face \? AVATAR_STACK_AVATAR_PX\.md : parseFloat\(getComputedStyle\(slot\)\.fontSize\)/, 'AVATAR_STACK_AVATAR_PX.md'), /face \|\| 'text'/, 'face || true') },
