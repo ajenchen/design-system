@@ -34,7 +34,7 @@
  *   P12 同一件事在圖表的座標字上(chart.spec.md「邊界案例」):Recharts 把量過的字寬存在整頁共用的快取,字型檔晚到不會重量。放在這裡是跟 P9 共用同一套
  *      晚到的字與做法。兩種先後都量:圖表在畫面上時載完、載完當下沒有圖表而之後才掛上。x 軸的字不互疊、依內容寬的 y 軸不切字。
  *
- * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 四個對照:不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清。
+ * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
@@ -290,7 +290,8 @@ async function measureChartLateFont(page, mutate) {
     return out
   } finally { dispose() }
 }
-const p12Problems = (rows) => Object.entries(rows).filter(([, { after }]) => after.overlap > 0 || after.cut > 0)
+// 一個都不剩就沒有「疊」可量,不算通過
+const p12Problems = (rows) => Object.entries(rows).filter(([, { after }]) => after.labels < 2 || after.overlap > 0 || after.cut > 0)
   .map(([name, { after }]) => `${name === 'live' ? '在畫面上時載完' : '載完才掛上'}:${after.labels} 個日期,最多疊 ${after.overlap}px,y 軸的字切掉 ${after.cut}px`)
 const CHART_MUTANTS = [
   ['字型檔晚到不重量(修前)', (src) => replaceOnce(replaceOnce(src, /return onFontsLoaded\(\(\) => setRound\(fontLoads\)\)/, ''), /fontLoads \+= 1/, ''), 2],
@@ -508,6 +509,8 @@ try {
     p8Selftest.push({ name: '寫回同一個密度也清', caught: !!rewriteBad, detail: rewriteBad || '沒有紅' })
     const densityBad = p10Problems(await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', DENSITY_MUTANT)))
     p8Selftest.push({ name: '換密度不清舊的寬(修前)', caught: DENSITY_ATTRS.every((attr) => densityBad.some((b) => b.startsWith(`${attr}=md`))), detail: densityBad.join(' / ') || '沒有紅' })
+    const gone = p12Problems({ live: { after: { labels: 0, overlap: -Infinity, cut: 0 } } })
+    p8Selftest.push({ name: '圖表:座標字整個不見', caught: gone.length === 1, detail: gone.join(' / ') || '沒有紅' })
     for (const [name, apply, count] of CHART_MUTANTS) {
       const bad = p12Problems(await measureChartLateFont(page, mutantFor(REPO_ROOT, 'components/Chart/chart.tsx', apply)))
       p8Selftest.push({ name: `圖表:${name}`, caught: bad.length === count, detail: bad.join(' / ') || '沒有紅' })
@@ -547,10 +550,10 @@ if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
   for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P12 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 3 && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12'].includes(f.id))
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 4 && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的四種弄壞被 P12 抓到,量具會紅'
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到,量具會紅'
     : `\n✗ selftest:P1 / P6–P12 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
