@@ -501,7 +501,7 @@ async function runChecks(page) {
   } finally { await page.setViewportSize(VIEWPORT) }
 
   // F:觸發元素只露一部分,整塊被推走 50px
-  const FOLLOW_PUSH_PX = 50
+  const push = 50
   for (const kind of FOLLOW_KINDS) {
     await page.evaluate(() => window.__scene(null))
     await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
@@ -518,10 +518,10 @@ async function runChecks(page) {
     }))
     const before = await at()
     if (!before || Math.abs(before.height - 100) > 1 || !(before.shown > 0 && before.shown < before.height)) throw new InstrumentError(`F-clipped-push-${kind} 前提沒成立:浮層要開著、觸發元素高 100 而且只露一部分(實得 ${JSON.stringify(before)})`)
-    await page.evaluate((px) => { document.getElementById('follow-push').style.height = `${px}px` }, FOLLOW_PUSH_PX)
+    await page.evaluate((px) => { document.getElementById('follow-push').style.height = `${px}px` }, push)
     const after = await at()
-    if (!after || Math.abs(after.trigger - before.trigger - FOLLOW_PUSH_PX) > 1) throw new InstrumentError(`F-clipped-push-${kind}:觸發元素沒有被推走 ${FOLLOW_PUSH_PX}px(${JSON.stringify(after)})`)
-    check(`F-clipped-push-${kind}`, 'contract', `${kind}:觸發元素只露一部分、整塊被推走 ${FOLLOW_PUSH_PX}px → 浮層跟著它(離觸發元素的距離不變)`, Math.abs(after.gap - before.gap) <= 1, { before, after })
+    if (!after || Math.abs(after.trigger - before.trigger - push) > 1) throw new InstrumentError(`F-clipped-push-${kind}:觸發元素沒有被推走 ${push}px(${JSON.stringify(after)})`)
+    check(`F-clipped-push-${kind}`, 'contract', `${kind}:觸發元素只露一部分、整塊被推走 ${push}px → 浮層跟著它(離觸發元素的距離不變)`, Math.abs(after.gap - before.gap) <= 1, { before, after })
   }
 
   // F:進場動畫中就開了子選單。停歪與否看最後一格算到哪,不是每次都歪(修前約一半)→ 開 15 次,次次都要對
