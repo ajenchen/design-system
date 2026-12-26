@@ -1425,16 +1425,17 @@ const MUTANTS = [
   {
     id: 'truncated-name-in-value-said-twice',
     what: '人員欄位的值(頭像 + 名字)裡已經有名字,提示又當說明念一次(BL-1336 帶出來的)',
-    file: 'components/Tooltip/tooltip.tsx',
+    file: 'components/Tooltip/tooltip-trigger-name.ts',
     expectRed: ['T-truncated-field'],
-    apply: (src) => replaceOnce(src, /, \.\.\.trigger\.querySelectorAll\("\.truncate"\)\]/, ']'),
+    // 元素之間不隔空白:頭像的縮寫跟名字黏成一段,名字不再是一整句
+    apply: (src) => replaceOnce(src, /\}\)\.join\(""\)/, '}).join("").replace(/\\s/g, "")'),
   },
   {
     id: 'truncated-value-said-twice',
     what: '欄位的值念完,提示又當說明念一次',
-    file: 'components/Tooltip/tooltip.tsx',
+    file: 'components/Tooltip/tooltip-trigger-name.ts',
     expectRed: ['T-truncated-stops', 'T-truncated-field'],
-    apply: (src) => replaceOnce(src, /trigger\.matches\('\[role="combobox"\],\[role="textbox"\]'\)/, 'false'),
+    apply: (src) => replaceOnce(src, /\/\^\(combo\|text\)box\/\.test\(role\)/, 'false'),
   },
   {
     id: 'truncated-late-link-unseen',
