@@ -80,7 +80,7 @@ import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { ChartContainer } from '@/design-system/components/Chart/chart'
-import { Bar, BarChart } from 'recharts'
+import { Bar, BarChart, Tooltip } from 'recharts'
 
 const w = window as any
 w.__log = []
@@ -131,6 +131,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'chart-own-ratio': () => <>{inRatio(1, '', { className: 'aspect-[4/3]' }, 'class')}{inRatio(1, 'block', { style: { aspectRatio: '4 / 3' } }, 'style')}{inRatio(1, 'flex flex-col', { className: 'aspect-[4/3]' }, 'col')}</>,
   'chart-own-height': () => <>{BOX_LAYOUTS.flatMap((layout) => [inRatio(1, layout, { className: 'h-[200px]' }, layout + 'h'), inRatio(1, layout, { style: { height: 200 } }, layout + 's'), inRatio(1, layout, { className: 'max-h-[200px]' }, layout + 'm')])}</>,
   'chart-alone': () => <div style={{ width: 400 }}><div data-cell="單獨放">{chart()}</div><AspectRatio ratio={1}><div data-cell="隔一層">{chart()}</div></AspectRatio></div>,
+  // 裡面那張只放空的 svg:recharts 的圖表放在另一張裡面時一律用外層的寬高(ResponsiveContainer 的設計),放真的圖表量不到自己的比例
+  'chart-nested': () => <div style={{ width: 400 }}><AspectRatio ratio={1}><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /><Tooltip active defaultIndex={0} content={() => <div data-cell="提示裡的圖表" style={{ width: 160 }}><ChartContainer config={{ amount: { label: '金額' } }}><svg width="10" height="10" /></ChartContainer></div>} /></BarChart></ChartContainer></AspectRatio></div>,
   // 載入失敗 → 看得到 → 兩個同一種不支援的檔案(說明同一句)
   'viewer-notices': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), ...['驗收報告.pdf', '驗收附件.pdf'].map((name) => ({ id: name, name, url: 'https://media.example.com/file', mimeType: 'application/pdf' }))]} aria-label="附件" />,
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
@@ -420,6 +422,7 @@ const MEDIA_ROWS = [
   chartRow('chart-own-ratio', '圖表自己寫了比例 → 照自己的 4:3', (c) => near(c.chart[0], 400) && near(c.chart[1], 300)),
   chartRow('chart-own-height', '圖表自己給高度 → 高照給的,寬不縮、也不超出框', (c) => near(c.chart[1], 200) && c.chart[0] >= 356 && c.chart[0] <= 400),
   chartRow('chart-alone', '對照:單獨放、或跟比例框隔一層 → 照舊 16:9', (c) => near(c.chart[0], 400) && near(c.chart[1], 225)),
+  chartRow('chart-nested', '比例框裡的圖表,提示裡再放一張圖表 → 裡面那張照舊 16:9', (c) => near(c.chart[0], 160) && near(c.chart[1], 90)),
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
   { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'blank', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
     // 先後由這裡決定,不靠放慢 CPU 去湊(機器忙的時候順序會反過來,弄壞也不紅):ImageRenderer 的一般 effect 讀 `complete` 那一刻就讓圖失敗 ——
@@ -859,7 +862,9 @@ const MEDIA_MUTANTS = [
     apply: (src) => replaceOnce(src, / w-\[var\(--chart-width,auto\)\]/, '') },
   { id: 'chart-full-height', group: 'chart-ratio', what: '在比例框裡寫死滿高', file: CHART, red: ['chart-own-ratio', 'chart-own-height'],
     apply: (src) => replaceOnce(src, /(?<=:\[--chart-width:100%\])/, ' [[data-ds-aspect-ratio]>&]:h-full') },
-  { id: 'chart-any-depth', group: 'chart-ratio', what: '隔幾層都跟著比例框', file: CHART, red: ['chart-alone'],
+  { id: 'chart-ratio-inherits', group: 'chart-ratio', what: '比例變數往下傳給裡面的圖表', file: CHART, red: ['chart-nested'],
+    apply: (src) => replaceOnce(src, /'\[--chart-ratio:initial\] \[--chart-width:initial\]',/, '') },
+  { id: 'chart-any-depth', group: 'chart-ratio', what: '隔幾層都跟著比例框', file: CHART, red: ['chart-alone', 'chart-nested'],
     apply: (src) => src.replaceAll('[[data-ds-aspect-ratio]>&]', '[[data-ds-aspect-ratio]_&]') },
   { id: 'viewer-steals-combos', group: 'viewer', what: 'FileViewer 不看修飾鍵', file: VIEWER, red: ['viewer-combo'],
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
