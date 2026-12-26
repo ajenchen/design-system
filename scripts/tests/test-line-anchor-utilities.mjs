@@ -125,10 +125,19 @@ const same = (a, b) => VALUES.every((v) => Math.abs(evaluate(a, v) - evaluate(b,
 
 // 換寫法前的手寫式子(0.1.0-beta.167 原文)↔ 換寫法後的 class
 const CHROME = 'var(--surface-chrome-slot-h,calc(var(--font-body-lg-size)*1.5))'
+// 浮層標題列的兩條住 overlay-surface.css:直接讀那裡 @apply 的字,不在這裡抄一份(抄一份的話,那邊寫壞也不會紅)
+const OVERLAY_CSS = readFileSync(join(ROOT, 'packages/design-system/src/patterns/overlay-surface/overlay-surface.css'), 'utf8')
+const overlayApplied = (name) => {
+  const hit = OVERLAY_CSS.match(new RegExp(`@utility ${name} \\{[^@]*@apply ([^;\\s]+);`))
+  assert.ok(hit, `overlay-surface.css 找不到 @utility ${name} 的 @apply`)
+  return hit[1]
+}
 const PAIRS = [
   ['表格第一行槽', 'line-slot-[var(--table-first-line)]', 'height', 'h-[var(--table-first-line)]', 'height'],
   ['清單一行高格子', 'line-slot', 'height', 'h-[1lh]', 'height'],
-  ['浮層標題列(×/返回/操作區)', `line-bleed-[var(--field-height-sm)]/[${CHROME}]`, 'margin-block', `my-[calc((${CHROME}-var(--field-height-sm))/2)]`, 'margin-block'],
+  ...[['無框鈕', 'surface-unbounded-slot'], ['右側操作區', 'surface-actions-slot']].map(([who, name]) => (
+    [`浮層標題列 ${who}`, overlayApplied(name), 'margin-block', `my-[calc((${CHROME}-var(--field-height-sm))/2)]`, 'margin-block']
+  )),
   ['DescriptionList Tag 值', 'line-bleed-[var(--tag-height-md)]', 'margin-block', 'my-[calc((1lh-var(--tag-height-md))/2)]', 'margin-block'],
   ...['sm', 'md', 'lg'].flatMap((s) => [
     [`表格 Tag 區檢視 ${s}`, `line-bleed-[var(--tag-height-${s})]/[var(--table-first-line)]`, 'margin-block', `my-[calc((var(--table-first-line)_-_var(--tag-height-${s}))_/_2)]`, 'margin-block'],
@@ -306,7 +315,7 @@ check('對照組 (a):沒擴充的 tailwind-merge 兩個都留(是登記讓 (3) �
   const broken = UTILS.replace('calc((--modifier([*]) - --value([*])) / 2)', 'calc(--modifier([*]) - --value([*]))')
   assert.notEqual(broken, UTILS, '對照組 (b) 要改的片段找不到')
   const bad = (await compareAll(broken)).filter((r) => !same(r.now, r.before)).length
-  check(`對照組 (b):line-bleed 少除 2 → (1) 帶錨線的 7 格必紅(實紅 ${bad})`, () => assert.equal(bad, 7))
+  check(`對照組 (b):line-bleed 少除 2 → (1) 帶錨線的 8 格必紅(實紅 ${bad})`, () => assert.equal(bad, 8))
 }
 
 if (failed) { console.log(`\n${failed} 項失敗`); process.exit(1) }
