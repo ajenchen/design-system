@@ -239,6 +239,8 @@
  *   F-inner-still-open(2026-12-24)Popover(有標題 / 沒標題)裡的按鈕打開對話框 / 側板 / 檔案檢視器,按 Esc 或用滑鼠關掉、Popover 還開著 → 焦點回那顆按鈕,不跳到最外面;
  *                      從確認框移除 Popover 裡的一列 → 下一列的按鈕
  *   F-datatable-person-landing(2026-12-24)人員欄、多人欄就地編輯收起名單 → 焦點回那一格(試算表模式:表格根),不停在格裡重新畫出來的大頭貼、名片不自己打開
+ *   F-datatable-person-card-still(2026-12-26)人員欄、多人欄點大頭貼進編輯、滑鼠停著不動(按著與剛放開時抖 1px 也算)→ 名片不自己打開、不蓋住名單,一下 Esc 就結束編輯;選完一位、名單收掉,露到滑鼠底下的另一顆大頭貼也一樣;滑開再滑回來 → 名片照出
+ *   F-datatable-person-card-back(2026-12-26)同一個編輯中的大頭貼:滑鼠移到疊在它上面的 × 再移回來、手指按住 → 名片照出(上一列的守門不能擋過頭)
  *   F-menu-closes-host(2026-12-24)同樣三種「更多」放在說明裡面、把說明一起關掉 → 回「打開說明」(說明是不擋頁面的對話框、側板的 2026-12-25 加:修前滑鼠那幾種掉到頁面。跟上一列差在從哪裡開的,不是一律不接手;
  *                      2026-12-25 前登記成對照列,但它量的是焦點去哪、弄壞接手的那一步就會落 body,是契約)
  *   F-open-landing-list(2026-12-22)沒有搜尋框的勾選清單放在 Popover / Dialog / Sheet:鍵盤開啟 → 焦點在清單、↓ 換列、空白鍵 / Enter 勾選、
@@ -406,7 +408,9 @@
 import {
   INSTRUMENT_FAIL_MARKER,
   closeBrowsersAtExit,
+  installPendingTimerLedger,
   launchBrowserOrSkip,
+  settleAfterInteraction,
 } from '../../lib/launch-browser.mjs'
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 import {
@@ -2237,6 +2241,41 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!focusFromPress\.current && !matchesFocusVisible\(event\.currentTarget\)\) hideFromRadixOpen\(event\)/, ''),
   },
   {
+    id: 'hovercard-opens-under-still-pointer',
+    what: '東西換到沒動的滑鼠底下也算滑過(2026-12-26 前:點多人欄的大頭貼進編輯,手不動,名片自己打開蓋住名單)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['F-datatable-person-card-still'],
+    apply: (src) => replaceOnce(src, /if \(appearedUnderPointer\(event\)\) hideFromRadixOpen\(event\)\n\s*else treatTouchAsHover\(event\)/, 'treatTouchAsHover(event)'),
+  },
+  {
+    id: 'hovercard-never-after-act',
+    what: '點擊或按鍵之後一律不算滑過(滑鼠離開再滑回來也不出名片)',
+    file: 'lib/radix-open-guard.ts',
+    expectRed: ['F-datatable-person-card-back', 'F-datatable-person-card-still'],
+    apply: (src) => replaceOnce(src, / && !!pointer && currentTarget\.contains\(document\.elementFromPoint\(pointer\.x, pointer\.y\)\)/, ''),
+  },
+  {
+    id: 'hovercard-judged-by-same-spot',
+    what: '只看座標有沒有變(放開後手抖 1px,補的滑入座標就不同,名片照樣自己開)',
+    file: 'lib/radix-open-guard.ts',
+    expectRed: ['F-datatable-person-card-still'],
+    apply: (src) => replaceOnce(replaceOnce(src, /currentTarget\.contains\(document\.elementFromPoint\(pointer\.x, pointer\.y\)\)/, 'pointer.x === clientX && pointer.y === clientY'), /\{ pointerType, currentTarget \}/, '{ pointerType, clientX, clientY }'),
+  },
+  {
+    id: 'hovercard-judged-by-box',
+    what: '用觸發點的外框判(× 疊在頭像框裡,從 × 移回頭像不出名片)',
+    file: 'lib/radix-open-guard.ts',
+    expectRed: ['F-datatable-person-card-back'],
+    apply: (src) => replaceOnce(src, /currentTarget\.contains\(document\.elementFromPoint\(pointer\.x, pointer\.y\)\)/, '((r) => pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom)(currentTarget.getBoundingClientRect())'),
+  },
+  {
+    id: 'hovercard-touch-counts-as-still',
+    what: '手指按在同一點也當成沒動(觸控點一下進編輯,再按住頭像不出名片)',
+    file: 'lib/radix-open-guard.ts',
+    expectRed: ['F-datatable-person-card-back'],
+    apply: (src) => replaceOnce(src, / && pointerType === 'mouse'/, ''),
+  },
+  {
     id: 'hovercard-press-dismisses',
     what: '卡片開著時點觸發點,卡片被收掉(唯讀欄位的 +N 清單讀到一半不見)',
     file: 'components/HoverCard/hover-card.tsx',
@@ -2538,7 +2577,7 @@ const ECOLS = [
 ]
 // F-datatable-person-landing(2026-12-24):人員格平常畫大頭貼,大頭貼自己是一站(按了開名片)
 const PCREW = [{ id: 'u1', name: 'Alice Wang' }, { id: 'u2', name: 'Bob Lin' }, { id: 'u3', name: 'Carol Chen' }]
-const PROWS = [{ id: 'r1', owner: PCREW[0], crew: [PCREW[0], PCREW[1]] }, { id: 'r2', owner: PCREW[1], crew: [PCREW[2]] }]
+const PROWS = [{ id: 'r1', owner: PCREW[0], crew: [PCREW[0], PCREW[1]] }, { id: 'r2', owner: PCREW[1], crew: [PCREW[2]] }, { id: 'r3', owner: PCREW[2], crew: [PCREW[0]] }]
 const PCOLS = [
   { accessorKey: 'owner', header: '負責人', meta: { type: 'person', editable: true, people: PCREW, width: 200 } },
   { accessorKey: 'crew', header: '參與者', meta: { type: 'multiPerson', editable: true, people: PCREW, width: 200 } },
@@ -5298,6 +5337,91 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-datatable-person-landing', 'contract', '人員欄、多人欄就地編輯收起名單(Esc / 鍵盤選 / 滑鼠選)→ 焦點回那一格(一般模式)或表格根、格游標停在那一格(試算表模式);不停在格裡的大頭貼、名片不自己打開',
     Object.values(personRuns).every((v) => v === true), personRuns)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-datatable-person-card-still(people-picker.spec.md「互動」列「點頭像 = 點欄位:關著就打開清單……名片不出來」)──
+  // 點大頭貼進編輯、滑鼠留在原地:格子換成欄位裡新的那一顆大頭貼,滑鼠沒動也收得到滑入。等到排隊中的計時器(名片的開啟延遲)跑完才看,不靠固定秒數。
+  // 對照那一半:同一顆大頭貼上滑鼠離開再滑回來 → 名片照出(「滑過頭像……停一下出名片」),證明等得夠久、這裡真的有名片。要真的 DS 樣式:沒有樣式時大頭貼不在原位
+  await installPendingTimerLedger(page, { currentDocument: true })
+  const waitTimers = async () => {
+    const r = await settleAfterInteraction(page, { capMs: WAIT_CAP_MS, pendingTimers: true })
+    needs(r.ok, '排隊中的計時器等不到跑完', r)
+    await d.focusStable()
+  }
+  const layers = () => page.evaluate(() => {
+    const open = [...document.querySelectorAll('[data-radix-popper-content-wrapper]')]
+    return { list: open.filter((w) => w.querySelector('[role="listbox"]')).length, card: open.filter((w) => /傳訊息/.test(w.textContent)).length }
+  })
+  const stillRuns = {}
+  for (const sheet of [false, true]) for (const col of ['owner', 'crew', 'crew:nudge']) {
+    const [column, nudge] = col.split(':')
+    const key = `${sheet ? 'sheet' : 'plain'}:${col}`, avatar = `${DIALOG} [data-cell-id="r1:${column}"] [data-avatar-size]`
+    await scene(sheet ? 'tablePeopleSheet' : 'tablePeople'); await openDialog()
+    await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1)
+    const box = await page.locator(avatar).first().boundingBox()
+    needs(box, `${key}:格子裡沒有大頭貼`, box)
+    const at = [box.x + box.width / 2, box.y + box.height / 2]
+    // nudge:真人點一下手會抖 —— 按著時抖 1px,放開後馬上再抖 1px(一起送出、不等回應:要趕在瀏覽器補那一次滑入之前)
+    await page.mouse.move(...at); await page.mouse.down()
+    if (nudge) await page.mouse.move(at[0] + 1, at[1] + 1)
+    await Promise.all([page.mouse.up(), nudge && page.mouse.move(...at)]); await d.settle()
+    if (sheet) await d.press('Enter')
+    needs((await snap('tableEdit')).editing, `${key}:沒進編輯`)
+    await waitTimers()
+    const resting = await layers()
+    await d.press('Escape')
+    const afterEsc = { ...await layers(), editing: (await snap('tableEdit')).editing }
+    stillRuns[key] = { resting, afterEsc }
+  }
+  // 本來就在、被名單蓋住的那一顆:滑鼠點選項,名單收掉,第三列的大頭貼露到滑鼠底下
+  await scene('tablePeople'); await openDialog()
+  await d.click(`${DIALOG} [data-cell-id="r1:owner"]`); await waitSel('[role="option"]', '人員欄的名單沒開')
+  const under = await page.locator(`${DIALOG} [data-cell-id="r3:owner"] [data-avatar-size]`).first().boundingBox()
+  needs(under, '第三列沒有大頭貼', under)
+  const spot = [under.x + under.width / 2, under.y + under.height / 2]
+  const covering = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role="option"]')?.getAttribute('aria-selected') ?? null, spot)
+  needs(covering === 'false', '蓋住第三列大頭貼的不是還沒選的選項', covering)
+  await page.mouse.move(...spot, { steps: 4 }); await page.mouse.down(); await Promise.all([page.mouse.up(), page.mouse.move(spot[0] + 1, spot[1])]); await d.settle(); await waitTimers()
+  const exposed = await layers()
+  // 對照那一半:多人欄進編輯後,滑鼠離開再滑回大頭貼
+  await scene('tablePeople'); await openDialog()
+  await d.focus(`${DIALOG} [data-cell-id="r1:crew"]`); await d.press('Enter')
+  await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1); await waitTimers()
+  const chip = await page.locator(`${DIALOG} [data-cell-id="r1:crew"] [data-avatar-size]`).first().boundingBox()
+  needs(chip, '編輯中的多人欄沒有大頭貼', chip)
+  await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2, { steps: 4 }); await waitTimers()
+  const hovered = await layers()
+  await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1)
+  check('F-datatable-person-card-still', 'contract', '人員欄、多人欄:點大頭貼進編輯、滑鼠停著不動 → 只有名單開著,名片不自己打開,一下 Esc 就結束編輯;滑鼠離開再滑回大頭貼 → 名片照出',
+    Object.values(stillRuns).every((r) => r.resting.list === 1 && r.resting.card === 0 && r.afterEsc.list === 0 && r.afterEsc.card === 0 && !r.afterEsc.editing) && exposed.list === 0 && exposed.card === 0 && hovered.card === 1, { ...stillRuns, exposed, hovered })
+  // ── F-datatable-person-card-back(people-picker.spec.md「互動」列「滑過……頭像」「按住頭像超過同一段延遲才出名片」)──
+  const editCrew = async (press) => {
+    await scene('tablePeople'); await openDialog(); await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1)
+    const box = await page.locator(`${DIALOG} [data-cell-id="r1:crew"] [data-avatar-size]`).first().boundingBox()
+    needs(box, '多人欄沒有大頭貼', box)
+    const at = [box.x + box.width / 2, box.y + box.height / 2]
+    await press(at); await d.settle(); needs((await snap('tableEdit')).editing, '多人欄沒進編輯'); await waitTimers()
+    return at
+  }
+  const face = await editCrew((at) => page.mouse.click(...at))
+  const remove = await page.locator(`${DIALOG} [data-cell-id="r1:crew"] [data-collection-remove]`).first().boundingBox()
+  needs(remove, '大頭貼上沒有 ×', remove)
+  await page.mouse.move(remove.x + remove.width / 2, remove.y + remove.height / 2); await waitTimers()
+  const onRemove = await layers()
+  await page.mouse.move(...face); await waitTimers()
+  const fromRemove = await layers()
+  const finger = await page.context().newCDPSession(page)
+  await finger.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+  const down = ([x, y]) => finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  const up = () => finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  const tapped = await editCrew(async (at) => { await down(at); await up() })
+  await down(tapped); await waitTimers()
+  const held = await layers()
+  await up(); await finger.send('Emulation.setTouchEmulationEnabled', { enabled: false }); await finger.detach()
+  await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1)
+  check('F-datatable-person-card-back', 'contract', '編輯中的大頭貼:滑鼠移到疊在它上面的 × 再移回來 → 名片照出;手指點一下進編輯、再按住 → 名片照出',
+    onRemove.card === 0 && fromRemove.card === 1 && held.card === 1, { onRemove, fromRemove, held })
   })
 
   await part(async () => {

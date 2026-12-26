@@ -16,7 +16,7 @@ import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnch
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
-import { hideFromRadixOpen, matchesFocusVisible } from "@/design-system/lib/radix-open-guard"
+import { appearedUnderPointer, hideFromRadixOpen, matchesFocusVisible } from "@/design-system/lib/radix-open-guard"
 import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, type FieldSize } from "@/design-system/components/Field/field-context"
 
 /**
@@ -88,7 +88,12 @@ const HoverCardTrigger = React.forwardRef<
         setTimeout(() => { focusFromPress.current = false })
       }}
       onFocus={(event) => { onFocus?.(event); if (!focusFromPress.current && !matchesFocusVisible(event.currentTarget)) hideFromRadixOpen(event) }}
-      onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event)
+        // 點擊或按鍵之後,是這個觸發點換到或露到滑鼠底下(點格子進編輯、清單收掉):不算滑過來,移開再移回來才算(lib/radix-open-guard.ts)
+        if (appearedUnderPointer(event)) hideFromRadixOpen(event)
+        else treatTouchAsHover(event)
+      }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     />
   )

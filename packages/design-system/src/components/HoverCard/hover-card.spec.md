@@ -122,6 +122,7 @@ HoverCard 是**純行為 primitive**,刻意不擁有變體:
 ## 邊界案例 / 空值
 
 - **重複快速 hover**:open / close delay 自然 debounce——滑過不停留不開卡(open delay),短暫滑出再滑回不閃爍(close delay 緩衝)
+- **點擊或按鍵之後,觸發點換到或露到滑鼠底下**:那一下之後才到滑鼠底下的(點人員欄進編輯換上來的頭像、選完一位清單收掉後露出來的下一列頭像、對話框打開時剛好在滑鼠底下的頭像),不算滑過,不開卡,手抖一下也一樣;滑鼠離開它再滑回來照開,從疊在頭像上的 × 移回來也照開。捲動把觸發點帶到滑鼠底下照舊算滑過;觸控按住照開(下一條)。實作 `../../lib/radix-open-guard.ts` `appearedUnderPointer`。同樣只認滑鼠真的動過:Ariakit 的 hovercard(按下、放開、按鍵、捲動之後要再動才算;<https://github.com/ariakit/ariakit/blob/5d3fadf77ace2f26e01f639b211b2532f4aa2995/packages/ariakit-react-utils/src/hooks.ts#L595-L613>)、Headless UI 的選單與清單(比對前後座標;<https://github.com/tailwindlabs/headlessui/blob/eea57cf46fd6767ed1059012f7073b88eb159fba/packages/%40headlessui-react/src/hooks/use-tracked-pointer.ts#L13-L29>)、Radix Tooltip(聽 `pointermove`,`@radix-ui/react-tooltip` 1.5.1 dist/index.mjs:219-225)
 - **觸控**:規則與出處住 `../Tooltip/tooltip.spec.md`「出現時機」的「觸控」(跟滑鼠同一條路、同一組延遲)。HoverCard 自己的部分:按住超過 open delay 才開,手指抬起 = 指標離開,照 close delay 收;點一下時觸發點拿到焦點的瀏覽器照「A11y 預設」的聚焦開卡;觸發點在欄位裡時(人員欄位的頭像),點一下就是點欄位:清單打開、焦點離開頭像,卡不出來(照程式讀的,沒在觸控上量過;`../PeoplePicker/people-picker.spec.md`「D. 多人 length≥2 trigger SSOT(avatar stack 視覺)」的「互動」列)
 - **Content 為空**:純行為 primitive 不驗證 content,傳空仍渲染空浮層;consumer(如 Avatar `hoverCard`)應在無資料時不掛 hoverCard prop
 - **浮層超出 viewport**:Radix collision 自動 flip / shift,離視窗邊 `collisionPadding` = 8(與其他浮層同一個常數,唯一住處 `../../tokens/elevation/elevation.spec.md`「視窗邊緣碰撞」);高度上限 = 觸發點那一側的可用高,`maxHeight`(數字 px 或字串)只能再往更矮調(公式與常數的唯一住處 `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)+ flex chain 壓縮 scroll(M25)
