@@ -234,7 +234,7 @@ const releaseStackClaim = (slot: HTMLElement, wrapper: HTMLElement | null) => {
  *
  * 「這一格的內容寬」扣掉它自己的 padding(編輯態那一格帶焦點框的留位內距)。
  * 欄位內搜尋時,打的字(`mirror` = 量它多寬的那一格)也佔這一格:依內容寬的連它一起跟同排要寬,要得到就變寬、不收頭像;回傳的寬包含它。
- * 回 0 = 版面還沒好(呼叫端不要拿 0 去算,會鎖進收縮態)。第二個 = 還要寫什麼。
+ * 回 0 = 藏著、版面還沒好(呼叫端不要拿 0 去算,會鎖進收縮態)。第二個 = 還要寫什麼。
  */
 export const measureStackAvailablePx = (...args: Parameters<typeof stackPx>): [px: number, write?: () => void] => keepTyping(() => stackPx(...args))
 function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: Element | null): [px: number, write?: () => void] {
@@ -242,7 +242,8 @@ function stackPx(slot: HTMLElement, total: number, avatarPx: number, mirror?: El
   const lend = (frame: HTMLElement) => (mirror?.textContent?.trim() ? 0 : sparePx(frame)) // 箭頭前的空隙只借給頭像;輸入框伸不進去,打了字再借,字會被切掉
   if (!wrapper) {
     // 版面盒(lib/layout-box.ts,2026-11-29 BL-040):Dialog 開場縮放時量畫面上的寬會偏小、少畫頭像。
-    const width = Math.max(0, layoutContentInlineSize(slot)), frame = slot.closest<HTMLElement>('[data-field-mode]')
+    // 排出來了但沒有位(窄到只剩內距與箭頭)= 1:全部收成「+N」,不是「版面還沒好」
+    const width = slot.getClientRects()[0] ? Math.max(1, layoutContentInlineSize(slot)) : 0, frame = slot.closest<HTMLElement>('[data-field-mode]')
     if (!frame || inCell(slot)) return [width]
     // 跟標題、按鈕同排:多用掉空隙就能多露的才用,跟依內容寬同一條(BL-1297)
     const shown = (px: number) => getAvatarStackVisibleCount({ availablePx: px - typed, total, avatarPx })

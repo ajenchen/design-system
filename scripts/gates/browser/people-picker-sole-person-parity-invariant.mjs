@@ -482,7 +482,7 @@ const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <
   : k === 'people' ? <PeoplePicker multiple width="hug" mode={mode} loading={loading} className={className} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" /> : <Combobox width="hug" size={size} mode={mode} className={className} options={MIXED} value={v.map((n: number) => 'o' + n)} onChange={() => {}} aria-label="標籤" />
 // 一次掛很多份人員欄位(0 或 1 位):直排,或每一份跟標題同一排
 w.__many = (n: number, picked: number, titled: boolean, width = 600) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}>{n ? <div data-case="many" style={{ width }}>{Array.from({ length: n }, (_, i) => <div key={i} style={titled ? { display: 'flex', alignItems: 'center', gap: 8 } : undefined}>{titled ? cutBox(0) : null}<PeoplePicker multiple people={TEAM} value={TEAM.slice(0, picked)} onChange={() => {}} aria-label="審核人" /></div>)}</div> : null}</TooltipProvider>)) }
-w.__copies = (kind: 'pair' | 'loose', n: number, width: number) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="copies" style={{ width }}>{Array.from({ length: n }, (_, i) => kind === 'pair' ? <React.Fragment key={i}><MultiPersonDisplay measured value={TEAM} /><MultiPersonDisplay measured value={TEAM.slice(0, 6)} /></React.Fragment> : <div key={i} style={{ display: 'flex' }}><div style={{ display: 'flex', minWidth: 0 }}><PeoplePicker multiple people={TEAM} value={TEAM} onChange={() => {}} aria-label="審核人" /></div></div>)}</div></TooltipProvider>)) }
+w.__copies = (kind: 'pair' | 'loose' | 'narrow', n: number, width: number, picked = TEAM.length) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="copies" style={{ width }}>{Array.from({ length: n }, (_, i) => kind === 'narrow' ? <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="min-w-0 truncate">春季官網改版</span><PeoplePicker multiple mode={(['readonly', 'disabled', 'readonly', 'disabled', 'readonly', 'edit'] as const)[i % 6]} width={[undefined, 160, 48][i % 3]} people={TEAM} value={TEAM.slice(0, picked)} onChange={() => {}} aria-label="審核人" />{i % 6 === 4 ? <Combobox multiple width="hug" options={TAGS} value={TAGS.slice(0, 3).map((tag) => tag.value)} onChange={() => {}} aria-label="標籤" /> : i % 6 === 3 ? null : <Button className="shrink-0">匯出</Button>}</div> : kind === 'pair' ? <React.Fragment key={i}><MultiPersonDisplay measured value={TEAM} /><MultiPersonDisplay measured value={TEAM.slice(0, 6)} /></React.Fragment> : <div key={i} style={{ display: 'flex' }}><div style={{ display: 'flex', minWidth: 0 }}><PeoplePicker multiple people={TEAM} value={TEAM} onChange={() => {}} aria-label="審核人" /></div></div>)}</div></TooltipProvider>)) }
 w.__mix = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="mix">{cells.map((c, i) => <React.Fragment key={i}>{box({ width: c.width, minHeight: 40 /* 比最大的欄位高:欄位換尺寸時整排不變高,不會順便叫醒 */, display: c.hide ? 'none' : 'flex', flexDirection: c.column ? 'column' : 'row', alignItems: c.column ? 'stretch' : 'center', gap: 8 }, <>{c.f.map(([k, v, mode = c.mode, ...more]: any, j: number) => <React.Fragment key={j}>{Mixed([k, v, mode, ...more])}</React.Fragment>)}</>)}</React.Fragment>)}</div></TooltipProvider>)) }
 // 每一種各自一排、同一頁一起畫(一種一種畫要一分鐘)
 // 縮不到 0 的東西:按鈕、包一層的按鈕、自己寫了下限的標題(class 與行內)、只寫 flex-1 而裡面不折行的標題
@@ -1672,6 +1672,28 @@ const stackAloneRow = { id: 'stack-alone', group: 'fill', show: 'late-inside', w
   await backToCase(page)
   return [bad.length === 0, bad.length ? bad.slice(0, 3).join(' | ') : `${STACK_WIDTHS.length} 個寬都一樣`]
 } }
+const stackNoRoomRow = { id: 'stack-no-room', group: 'fill', show: 'late-inside', what: '唯讀、停用的多人欄位窄到頭像那一格完全沒有寬:同頁很多種混在一起、直接打開或拉窄,都全部收成「+N」,跟編輯中一樣,不把頭像畫到箭頭與按鈕上(BL-1297)', run: async ({ page }) => {
+  const cases = [60, 80, 110, 130].flatMap((width) => [2, 3, 8].flatMap((picked) => [width, 500].map((from) => ({ width, picked, from }))))
+  const { bad, none } = await page.evaluate(async (cases) => {
+    const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    const seen = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible', bad = []
+    let none = 0
+    for (const { width, picked, from } of cases) {
+      window.__copies('narrow', 12, from, picked); await settle()
+      if (from !== width) { document.querySelector('[data-case="copies"]').style.width = `${width}px`; await settle() }
+      for (const field of document.querySelectorAll('[data-case="copies"] [data-field-mode][aria-label="審核人"]')) {
+        const people = [...field.querySelectorAll('[data-avatar-size]')].filter(seen).length, plus = [...field.querySelectorAll('[data-overflow-count]')].filter(seen).length
+        if (field.firstElementChild.clientWidth > 0) continue
+        none++
+        if (people || plus !== 1) bad.push(`${from === width ? '直接打開' : `${from}→`}${width}px ${field.dataset.fieldMode} ${picked} 人:畫了 ${people} 個頭像、${plus} 個「+N」`)
+      }
+    }
+    return { bad, none }
+  }, cases)
+  await backToCase(page)
+  if (none < 20) throw new InstrumentError(`stack-no-room:只有 ${none} 格窄到完全沒有寬,量不到`)
+  return [bad.length === 0, bad.length ? `${none} 格裡 ${bad.length} 格:${bad.slice(0, 4).join(';')}` : `${none} 格都收成「+N」`]
+} }
 
 /** 一次掛很多份、一次改很多份的寬:先全部讀完再一起寫、一起重畫;各做各的,每一份都逼瀏覽器重排一次(表單 100 份收成「+N」那一下 11 → 3,804 毫秒) */
 const manyStacksRow = { id: 'many-stacks', group: 'fill', show: 'late-inside', what: '很多份填滿寬的多人欄位(直排,或旁邊有標題)一起掛上(寬敞、很窄)、一起縮窄收成「+N」、一起放寬回來:排版次數不隨份數變(BL-1297)', run: async ({ page }) => {
@@ -1749,6 +1771,7 @@ const SOURCE_ROWS = [
   manyStacksRow,
   stackPairRow,
   stackAloneRow,
+  stackNoRoomRow,
   shadowRow,
   arriveRow,
   typingRow,
@@ -2171,6 +2194,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /alone \? watchFill\(read, els\) : /, '') },
   { id: 'stacks-fold-late', group: 'fill', what: '頭像等重畫之後才各自收:每一份收完,下一份一讀又重排(修前)', file: PICKER, red: ['many-stacks'],
     apply: (s) => replaceOnce(s, /if \(list\) showTags\(list, visible, stackCount\)/, '') },
+  { id: 'stack-no-room-kept', group: 'fill', what: '頭像那一格沒有寬就當版面還沒好,頭像全部留著(修前)', file: OVERFLOW, red: ['stack-no-room'],
+    apply: (s) => replaceOnce(s, /slot\.getClientRects\(\)\[0\] \? Math\.max\(1, layoutContentInlineSize\(slot\)\) : 0/, 'Math.max(0, layoutContentInlineSize(slot))') },
   { id: 'stack-key-shared', group: 'fill', what: '看同一個父層的兩疊頭像,後掛的蓋掉先掛的,只剩一疊會動(修前)', file: OVERFLOW, red: ['stack-pair'],
     apply: (s) => replaceOnce(s, /\(fills\.get\(el\) \?\? new Set\(\)\)\.add\(read\)/, 'new Set([read])') },
   { id: 'stack-read-unfolded', group: 'fill', what: '那一列的「+N」還沒收好就替它量:同頁有別人時畫得不一樣(修前)', file: OVERFLOW, red: ['stack-alone'],
