@@ -4008,6 +4008,8 @@ function DataTableInner<TData extends RowData>(
   // 預設 36 ≠ 真實 row height(token md=40 / sm=32 / lg=48),virtualizer initial total = 6×36 = 216,
   // 後續 measureElement 修正到 6×40 = 240,差 24px 視覺看起來像「table 慢慢長高」。fix = estimate
   // 預設 size-aware 對齊 token(見下方 estimateRowHeight default 計算)。
+  /** 下面那一段量一次的函式:用 style 換 position 時只叫它,不整段重來(重來會先清掉上限,表格寫 `block` 時捲動位置被夾回最上面) */
+  const refitRef = React.useRef<(() => void) | null>(null)
   React.useLayoutEffect(() => {
     const body = bodyRef.current
     const table = tableRef.current
@@ -4080,6 +4082,7 @@ function DataTableInner<TData extends RowData>(
       body.style.setProperty('--dt-fill-h', got < 2 * innerHeight - 1 ? `${got}px` : '')
     }
     compute() // 畫之前先算一次
+    refitRef.current = compute
     // ⭐ 觀察名單 = 父層(內容盒:padding 變了就是格子變了)+ 父層裡的每個兄弟(border-box:佔掉的是含 padding / border 的整個盒子);
     // 與表身外層(父層自己的大小沒變、只換了排法時,只有它會變大)。父層子節點增減(分頁列在資料到齊後才出現、工具列後掛)→ 重綁名單再算一次。
     // ResizeObserver 在畫之前叫(一格最多一次),直接算才跟得上這一格;不再另外排到下一格
@@ -4100,13 +4103,15 @@ function DataTableInner<TData extends RowData>(
       obs.disconnect()
       childList.disconnect()
       window.removeEventListener('resize', compute)
+      refitRef.current = null
       if (paged) paged.style.maxHeight = ''
       // 寫的人自己收:分頁設定有無切換時,React 會把這個節點沿用成裡面那一層(捲動盒),留著就卡在不該在的地方
       body.style.maxHeight = ''
       body.style.removeProperty('--dt-fill-h')
     }
     // 分頁列出現 / 收掉時,外面那一層換了排法(composedContent):格子高跟著變,重綁一次
-  }, [isFillHeight, paginationEnabled, showsPaginationBar, loadingBody, style?.position])
+  }, [isFillHeight, paginationEnabled, showsPaginationBar, loadingBody])
+  React.useLayoutEffect(() => refitRef.current?.(), [style?.position])
 
   /**
    * 捲動結構(單盒結構,照 AG Grid 37.0.0;data-table.spec.md「三、三區域架構」):表身與表頭在**同一個**原生捲動盒裡
