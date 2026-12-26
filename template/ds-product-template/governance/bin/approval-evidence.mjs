@@ -2400,7 +2400,7 @@ const GIT_MESSAGE_COMMAND = /^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*git(?:\s+-C\s
 
 function inertHeredocConsumer(before, after) {
   if (/(?:^|[^|])\|(?!\|)/u.test(after.replace(/\|\|/gu, ''))) return false
-  const segment = before.split(/&&|\|\||;|\|/u).pop() || ''
+  const segment = before.split(COMMAND_BREAK).pop() || ''
   const unwrapped = unwrapShellSegment(segment)
   const word = unwrapped.split(/\s/u, 1)[0]
   if (word === 'cat' || word === 'tee') return true
@@ -3277,7 +3277,13 @@ function shellQuotedMask(text) {
   return { inside, balanced: stack.length === 0 }
 }
 
-// BL-274:只在引號 / 指令替換 / 註解「外面」的 `&&` `||` `;` `|` 換行切段(原本逐字切,`grep '<<<\|>>>' x.tsx`
+// 放到背景的 `&`(BL-870):前一個指令結束、後面是另一個指令(`sleep 1 & sed -i … x.tsx`),跟 `;` 一樣要切。
+// 不是它的:`&&`、重導(`&>` `&>>` `2>&1` `>&2` `<&`)、`|&`(那個 `&` 留在後一段開頭,照舊判)。
+const BACKGROUND_BREAK = String.raw`(?<![&<>|])&(?![&>])`
+const COMMAND_BREAK = new RegExp(String.raw`&&|\|\||;|\||${BACKGROUND_BREAK}`, 'u')
+const isBackgroundBreak = (text, index) => text[index] === '&' && !/[&<>|]/u.test(text[index - 1] ?? '') && !/[&>]/u.test(text[index + 1] ?? '')
+
+// BL-274:只在引號 / 指令替換 / 註解「外面」的 `&&` `||` `;` `|` 背景 `&` 換行切段(原本逐字切,`grep '<<<\|>>>' x.tsx`
 // 裡的 `\|` 也被切開,整段被當成不可靠而逐字掃)。引號沒收尾 → null,呼叫端退回逐字切 + 全部不可靠(修前判法)。
 function splitShellSegments(text) {
   const quoted = shellQuotedMask(text)
@@ -3290,7 +3296,7 @@ function splitShellSegments(text) {
     const pair = text.slice(index, index + 2)
     const separator = pair === '&&' || pair === '||'
       ? pair
-      : [';', '|', '\n'].includes(text[index]) ? text[index] : null
+      : [';', '|', '\n'].includes(text[index]) || isBackgroundBreak(text, index) ? text[index] : null
     if (!separator) continue
     segments.push(text.slice(start, index))
     separators.push(separator)
@@ -3453,7 +3459,7 @@ function inlineLiteralAssignments(text) {
     const statement = segment.trim()
     if (SHELL_OPENING_STATEMENT.test(statement)) depth += 1
     const before = index ? split.separators[index - 1] : '\n'
-    const assignment = depth === 0 && (before === ';' || before === '\n') && split.separators[index] !== '|'
+    const assignment = depth === 0 && (before === ';' || before === '\n') && !['|', '&'].includes(split.separators[index])
       ? /^(?:export\s+)?([A-Za-z_]\w*)=/u.exec(statement) : null
     if (assignment) {
       const [prefix, name] = assignment
@@ -3560,7 +3566,7 @@ function interpreterLanguage(word) {
 // heredoc 接收者是「從 stdin 讀腳本」的直譯器(`node -`、`node --input-type=module`、`python3 -`、`python3`)→ 語言;
 // 接收者帶腳本檔 / -e / -c / -r / -m → 主體是給腳本的資料或另有程式,不是這裡讀得懂的 → null。
 function interpreterStdinConsumer(before) {
-  const words = shellWords(unwrapShellSegment(before.split(/&&|\|\||;|\|/u).pop() || ''))
+  const words = shellWords(unwrapShellSegment(before.split(COMMAND_BREAK).pop() || ''))
   if (!words || !words.length) return null
   const language = interpreterLanguage(words[0])
   if (!language) return null

@@ -2474,6 +2474,49 @@ cd packages/design-system/src/components/Button; for i in \$(seq 1 2); do sed -i
 for i in \$(seq 1 2); do read f; sed -i 's/a/b/' ./"\$f"; done < $W_OUT/list
 EOF
 
+# 20e / 20f. 前一個指令放到背景(單獨的 `&`)也是一段結束(BL-870):後面改元件 → 照擋;重導與 `&&`、引號裡的 & 不是背景 → 唯讀照放行。
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_block "20e$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<EOF
+sleep 1 & sed -i 's/a/b/' $BASH_DS_TSX
+sleep 1& sed -i 's/a/b/' $BASH_DS_TSX
+cat x & sed -i 's/a/b/' $BASH_DS_TSX
+echo x & cp $W_OUT/a.tsx $BASH_DS_TSX
+true & sed -i 's/a/b/' $BASH_DS_TSX
+sleep 1 >/dev/null 2>&1 & sed -i 's/a/b/' $BASH_DS_TSX
+(cat x & sed -i 's/a/b/' $BASH_DS_TSX)
+bash -c 'cat x & sed -i s/a/b/ $BASH_DS_TSX'
+echo "\$(cat x & sed -i s/a/b/ $BASH_DS_TSX)"
+cat x & cd packages/design-system/src/components/Button && sed -i 's/a/b/' button.tsx
+EOF
+run_hook_bash_cwd "cat & sh <<'EOS'
+sed -i s/a/b/ $BASH_DS_TSX
+EOS" "$TX_NEUTRAL" "$FX_PROJECT"
+expect_block "20e11. cat & sh 加 heredoc:主體交給 sh 執行,不是 cat 的資料 → BLOCK" "BLOCKER"
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_pass_silent "20f$W_N. $case_cmd → 放行"
+done <<EOF
+sleep 1 & cat $BASH_DS_TSX
+sleep 1 & sed -i 's/a/b/' $W_OUT/x.tsx
+cat $BASH_DS_TSX && echo ok
+grep -n x $BASH_DS_TSX &> $W_OUT/log
+grep -n x $BASH_DS_TSX &>> $W_OUT/log
+grep -n x $BASH_DS_TSX > $W_OUT/log 2>&1
+grep -n x $BASH_DS_TSX >&2
+cat <&0 $BASH_DS_TSX
+cat $BASH_DS_TSX |& head -3
+grep -n 'a & sed -i' $BASH_DS_TSX
+echo a \\& b $BASH_DS_TSX
+EOF
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
