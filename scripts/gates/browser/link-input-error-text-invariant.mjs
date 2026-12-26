@@ -554,8 +554,8 @@ const MUTANTS = [
   // 紅框的初值改成「值非空白就紅」:值的識別字取自緊鄰的上一行 useState(<值> ?? "")(esbuild 撞名會加數字尾碼,不寫死)
   {
     name: 'M5 外部存進來的值一掛上就驗',
-    // use-link-draft-sync.ts 的同步 effect 一掛上就把錯誤歸零,所以改的是那一行(改 useState 的初值會被它蓋掉)
-    patches: [[/(setLocalValue\d*\((\w+) \?\? ""\);\s*setLocalError\d*\()false(\);\s*setEditing\d*\(false\);\s*\}, \[)/g,
+    // use-link-draft-sync.ts 的同步 effect 一掛上就把錯誤歸零,所以改的是那一行(改 useState 的初值會被它蓋掉);同一段後面還會收掉「正在打字」(BL-1080)
+    patches: [[/(setLocalValue\d*\((\w+) \?\? ""\);\s*setLocalError\d*\()false(\);\s*setEditing\d*\(false\);\s*(?:setTyping\d*\(false\);\s*)?\}, \[)/g,
       (_, head, v, tail) => `${head}!!${v} && ${v}.trim() !== ""${tail}`]],
     mustRed: ['E7'],
   },
