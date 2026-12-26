@@ -123,9 +123,8 @@ const layoutBoxHeight = (el: Element): number => layoutBorderBox(el).height
 
 // ── 填滿高度(maxHeight="100%" / "100vh")的格子量法 ────────────────────────────
 // outer 用 `maxHeight:100%` 而不是 `height:100%`(資料少要 hug),所以它自己的高度被 body 反向決定,不能量它;
-// 要量的是它**能拿到**的格子:第一個有盒子的祖先(跳過 `display:contents`)的**內容盒**,再扣掉同一個流向裡的
-// 剛性兄弟(工具列、分頁列;不扣 `flex-grow > 0` 的兄弟 —— 它們會自己讓)與 gap。父層是 flex-row / grid 時
-// 兄弟不在同一條線上,只扣父層的內距。2026-09-29(待辦總帳 OE3);消費端契約見 data-table.spec.md「二、高度模式」。
+// 要量的是它**能拿到**的格子:第一個有盒子的祖先(跳過 `display:contents`)最多給它多高(下面 fillHeightRoom)。
+// 2026-09-29(待辦總帳 OE3);消費端契約見 data-table.spec.md「二、高度模式」。
 function resolveFillHeightParent(outer: HTMLElement): HTMLElement | null {
   let el = outer.parentElement
   while (el && getComputedStyle(el).display === 'contents') el = el.parentElement
@@ -136,17 +135,19 @@ const flowBox = (child: Element): Element => (child.hasAttribute('data-dt-solo')
 /**
  * 父層最多給這一盒的**裡面**多高:父層的內容盒,扣掉這一盒自己的框線(不扣的話底部被裁 2px)與同一個流向裡其他的兄弟(工具列;橫排、格線排的兄弟不在同一條線上,不扣)。
  * 直排 flex 的父層不走這裡:由 CSS 分。
- * 父層的高是自己長出來的(`height: auto`)又有 px 的 max-height 時,現在的高由表格決定,量它再寫回去就鎖死(列變多、視窗放大都長不回來)
- * → 暫時把它的高設成上限、讀它真的拿到多少(外面另外壓著它就會比上限矮)、馬上放回去。只動父層,捲動盒的大小沒變,捲動位置不受影響。
- * 認「高是自己長的」靠 `computedStyleMap`;沒有它的瀏覽器(Firefox)照量現在的高。
+ * 父層的高可能是表格撐出來的(只有 max-height、被祖父層壓著的 min-h-0…):量它現在的高再寫回去就鎖死,列變多、外面變大都長不回來
+ * → 暫時把這一盒的下內距撐到很高、讀父層真的長到多少、馬上放回去。要多高給多高 = 沒有人壓著它,回 null(不設上限)。
+ * 撐的是內距:這一盒自己的上限壓不住它,裡面的捲動盒這時只會變矮,捲動位置不受影響。
  */
-function fillHeightRoom(box: HTMLElement, parent: HTMLElement, cs: CSSStyleDeclaration): number {
+function fillHeightRoom(box: HTMLElement, parent: HTMLElement, cs: CSSStyleDeclaration): number | null {
   const px = (v: string) => parseFloat(v) || 0
   const borders = (of: CSSStyleDeclaration) => px(of.borderTopWidth) + px(of.borderBottomWidth)
-  const was = parent.style.height
-  if (cs.maxHeight.endsWith('px') && parent.computedStyleMap?.().get('height')?.toString() === 'auto') parent.style.height = cs.maxHeight
-  let room = layoutBoxHeight(parent) - px(cs.paddingTop) - px(cs.paddingBottom) - borders(cs) - borders(getComputedStyle(box))
-  parent.style.height = was
+  const was = box.style.paddingBottom
+  box.style.paddingBottom = '99999px'
+  let room = layoutBoxHeight(parent)
+  box.style.paddingBottom = was
+  if (room >= 99999) return null
+  room -= px(cs.paddingTop) + px(cs.paddingBottom) + borders(cs) + borders(getComputedStyle(box))
   if (!/flex|grid/.test(cs.display)) for (const child of Array.from(parent.children, flowBox)) {
     const own = getComputedStyle(child)
     if (child.contains(box) || /none|contents/.test(own.display) || /absolute|fixed/.test(own.position)) continue
@@ -4048,7 +4049,8 @@ function DataTableInner<TData extends RowData>(
       const column = cs.flexDirection.startsWith('column') && cs.display.includes('flex')
       outer.toggleAttribute('data-dt-yield', column)
       // 直排由 CSS 分,不寫;有分頁列時上限寫在外面那一層,沒有時寫在外框裡面那一層(外框自己的 maxHeight 歸 React 與產品寫)
-      ;(paged ?? body).style.maxHeight = column ? '' : `${fillHeightRoom(outer, parentEl, cs)}px`
+      const room = column ? null : fillHeightRoom(outer, parentEl, cs)
+      ;(paged ?? body).style.maxHeight = room == null ? '' : `${room}px`
       if (!loadingBody) return
       // 載入中的骨架要填滿:先撐到比視窗高、讀這一層真的拿到多少;沒有人壓著它(讀回來一樣高)就照預設列數。變數會往下繼承,只在載入中寫(這時沒有資料列)
       body.style.setProperty('--dt-fill-h', '200vh')
@@ -4062,7 +4064,7 @@ function DataTableInner<TData extends RowData>(
     const obs = new ResizeObserver(compute)
     const bind = () => {
       obs.disconnect()
-      obs.observe(parentEl)
+      for (let el: HTMLElement | null = parentEl; el; el = el.parentElement) obs.observe(el) // 往上每一層都看:父層的高是表格撐的時候,外面變大父層自己不會變
       obs.observe(body)
       for (const child of parentEl.children) if (!child.contains(outer)) for (const el of [child, flowBox(child)]) obs.observe(el, { box: 'border-box' }) // 兩個都看:那張表的分頁列出現、收掉時換另一個佔高
     }

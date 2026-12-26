@@ -6608,15 +6608,15 @@ const edge = root.getBoundingClientRect().bottom
     const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i), name: '棉質上衣 ' + i, stock: 40 + i }))
     function App() {
       const [s, set] = React.useState({ n: 4, paged: false, fixed: false }); window.__set = set
-      return <div data-parent="" style={{ width: 700, ...(s.fixed ? { height: 500 } : { maxHeight: '60vh' }) }}>
+      return <div style={{ height: s.outside }}><div data-parent="" style={{ width: 700, ...(s.fixed ? { height: 500 } : { maxHeight: s.outside ? '100%' : '60vh' }) }}>
         {s.fixed && <div style={{ height: 60 }}>工具列</div>}
         <DataTable columns={COLS} data={rows(s.n)} maxHeight="100%" getRowId={(r) => r.id} aria-label="庫存" pagination={s.paged || undefined} />
-      </div>
+      </div></div>
     }
     createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)`
   const FILL_BREAKS = [
     ['正式', null, []],
-    ['對照:量父層現在的高', (src) => replaceOnce(src, /if \(cs\.maxHeight\.endsWith\('px'\) && [^\n]*/, ''), ['列由 4 筆變 60 筆', '視窗 900 → 400 → 900']],
+    ['對照:量父層現在的高', (src) => replaceOnce(src, /box\.style\.paddingBottom = '99999px'/, ''), ['列由 4 筆變 60 筆', '視窗 900 → 400 → 900', '上限 100%:列變多、外面 500 → 220 → 500']],
     ['對照:外面那一層不寫上限', (src) => replaceOnce(src, /;\(paged \?\? body\)\.style\.maxHeight = /, ';body.style.maxHeight = '), ['分頁列出現', '固定高 + 工具列 + 分頁']],
   ]
   const fillCss = await compileDsCss({ root: REPO_ROOT, extraSources: [FILL_PAGE] })
@@ -6637,6 +6637,10 @@ const edge = root.getBoundingClientRect().bottom
     got['視窗 900 → 400 → 900'] = [back.every((r, i) => fits(r, [540, 240, 540][i]) && r[2] === 120), back]
     const paged = await ask({ n: 60, paged: true, fixed: false }); got['分頁列出現'] = [fits(paged, 540), paged]
     const fixed = await ask({ n: 60, paged: true, fixed: true }); got['固定高 + 工具列 + 分頁'] = [fits(fixed, 500), fixed]
+    // 高限寫在再外面一層、父層只寫 max-height:100%(只有 min-h-0 也是這一種):4 筆時跟著內容、不必直捲,變多、外面縮小再放大都填滿
+    const outside = [await ask({ n: 4, paged: false, fixed: false, outside: 500 })]; const roomy = await tab.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); return box.scrollHeight - box.clientHeight })
+    for (const height of [500, 220, 500]) outside.push(await ask({ n: 60, paged: false, fixed: false, outside: height }))
+    got['上限 100%:列變多、外面 500 → 220 → 500'] = [roomy <= 0 && outside.slice(1).every((r, i) => fits(r, [500, 220, 500][i])), [roomy, ...outside]]
     if (!breakIt) for (const [name, [ok, seen]] of Object.entries(got)) rec(`一般區塊的父層 ${name}:填滿、不超出父層`, ok, JSON.stringify(seen))
     else rec(`一般區塊的父層 ${who} → 只紅「${mustFail.join('」「')}」`, Object.entries(got).every(([name, [ok]]) => ok !== mustFail.includes(name)), JSON.stringify(got))
   }
