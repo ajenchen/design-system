@@ -7,7 +7,7 @@
  * 規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`(逐格畫面、兩種時序)。
  */
 import * as React from 'react'
-import { dropHugRoom, takeHugRoom, watchBeside, watchBesideChildren } from '@/design-system/lib/hug-room'
+import { dropHugRoom, takeHugRoom, watchBeside } from '@/design-system/lib/hug-room'
 import { flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { Tag } from '@/design-system/components/Tag/tag'
@@ -42,8 +42,8 @@ const OVERFLOW_MEASURE_ATTR = 'data-overflow-measure'
 
 /** 這次決定用過的輸入(ResizeObserver 拿來比:一樣就不重算)與它們各自量的元素 */
 interface TagRowInputs {
-  container: HTMLElement; frameParent: HTMLElement | null; indicator: HTMLElement | null; reserve: HTMLElement | null
-  contentW: number; tagW: Map<Element, number>; indicatorW: number; reserveW: number; frameParentW: number
+  container: HTMLElement; indicator: HTMLElement | null; reserve: HTMLElement | null
+  contentW: number; tagW: Map<Element, number>; indicatorW: number; reserveW: number
 }
 
 /** 一條單行 Tag 列要量的設定,與上一次決定用過的輸入(`used`;還沒決定過 = null) */
@@ -60,7 +60,6 @@ const tagCellsOf = (list: HTMLElement): HTMLElement[] => (Array.from(list.childr
 const indicatorCellOf = (list: HTMLElement): HTMLElement | null => list.lastElementChild as HTMLElement | null
 /** 限制欄位寬度的那一層:欄位外框(`[data-field-mode]`,編輯態的 Tag 區在它裡面、唯讀 / 停用時容器就是它)的父層(見下方「誰會叫它重算」) */
 const frameOf = (list: HTMLElement): HTMLElement | null => list.closest<HTMLElement>('[data-field-mode]')
-const frameParentOf = (list: HTMLElement): HTMLElement | null => frameOf(list)?.parentElement ?? null
 /** 要跟同排的標題、按鈕分寬的外框(lib/hug-room.ts)。表格格子的寬 = 欄寬,不必;頭像堆疊(圓形)的寬由 PeoplePicker 自己算 */
 const sharingFrameOf = (list: HTMLElement): HTMLElement | null => (inTableCell(list) || list.hasAttribute('data-overflow-circle') ? null : frameOf(list))
 /** 同一格裡不是 Tag 的東西(唯讀 / 停用欄位的箭頭)連同間距佔多寬;`skip` = 另外算的(欄位內搜尋框) */
@@ -98,7 +97,6 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
   const { totalCount, gap } = row
   const tags = tagCellsOf(list)
   const indicator = indicatorCellOf(list)
-  const frameParent = frameParentOf(list)
   const frame = sharingFrameOf(list)
   const reserveEl = row.getReserveEl?.(container) ?? null
   // 只有一顆、搜尋框還沒打字(量尺裡只有插入點的空白)→ 這一顆留著,放不下就自己縮、讓出插入點;打了字才照多顆的規則讓位(收成「+1」)
@@ -110,7 +108,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
     hidden: tags.map((el) => el.hidden), measuring: indicator?.hasAttribute(OVERFLOW_MEASURE_ATTR) ?? false, text: countNode?.data ?? '',
     maxInlineSize: container.style.getPropertyValue('--tag-max-inline-size'), minInlineSize: container.style.minInlineSize,
   }
-  let contentW = 0, available = 0, reserveW = 0, reserve = 0, frameParentW = -1, count = totalCount
+  let contentW = 0, available = 0, reserveW = 0, reserve = 0, count = totalCount
   const tagW = new Map<Element, number>()
   const prefix = [0] // prefix[c] = 前 c 顆 Tag 連同中間間距的寬
   /** 「+N」的寬,一個數字一個寬:「+總數」在 read 那一次就量好;其他數字要用到才量(probe / readProbe) */
@@ -154,7 +152,6 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       // 可用寬(小數 px):容器內容寬,扣掉同一列裡不是 Tag 的東西(唯讀欄位的箭頭;欄位內搜尋框另外以量尺計)
       contentW = layoutContentInlineSize(container)
       available = contentW + spare - besideTagsWidth(container, list, gap, reserveEl)
-      frameParentW = frameParent ? layoutContentInlineSize(frameParent) : -1
       // Tag 寬:量 paint target `[data-tag-root]`(2026-05-18 Round 5:wrapper 可能被 consumer 的 class 撐寬)。
       // 量的是沒有寬上限變數時的寬(Tag 自己的 160px 上限照舊):比可用寬還寬的那顆本來就放不進(放得進的每一顆都 ≤ 可用寬,
       // 上限變數對它們不起作用),所以決定與「先設上限再量」相同 —— 少一次強制版面。
@@ -201,19 +198,18 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       // 2026-09-08:標籤列是 `flex-1 min-w-0`,容器夠窄時它會被壓到 0 寬,而「+N」在裁切容器內、會一起被裁掉 ——
       // 空間不足時唯一還帶資訊的元素反而看不到。給容器一個下限 = 全部收起時那個「+N」的寬(它是最後才被放棄的東西,那時顯示的就是它)。
       // 用量到的寬(修前在沒量到時是猜的 60px,卡住時欄位多佔 25px)。下限不隨這次決定改變,以免「設下限 → 夠了 → 收起 → 撤下限 → 不夠」來回跑。
-      // 唯讀 / 停用時容器就是外框:跟同排分過寬就照分到的,不再撐
-      container.style.minInlineSize = container === frame && frame.style.maxInlineSize ? '' : `${allCollapsedW}px`
+      // 唯讀 / 停用時容器就是外框:多寬由 lib/hug-room.ts 分(連箭頭)
+      container.style.minInlineSize = container === frame ? '' : `${allCollapsedW}px`
       // indicatorW:決定之後「+N」那一格會是多寬。有收 → 顯示的那個數字(上面判它放得下時量過);沒收 → 量尺,React 畫的是「+總數」
       row.used = {
-        container, frameParent, indicator, reserve: reserveEl,
-        contentW, tagW, indicatorW: count < totalCount ? plusWidth(totalCount - count) : allCollapsedW, reserveW, frameParentW,
+        container, indicator, reserve: reserveEl,
+        contentW, tagW, indicatorW: count < totalCount ? plusWidth(totalCount - count) : allCollapsedW, reserveW,
       }
       return count
     },
     /** 讀:大家都收好之後,這一列量到的寬還成不成立 */
     holds(): boolean {
       return Math.abs(layoutContentInlineSize(container) - contentW) <= FIT_EPSILON_PX
-        && (!frameParent || Math.abs(layoutContentInlineSize(frameParent) - frameParentW) <= FIT_EPSILON_PX)
     },
     /** 寫:放回 unfold 之前的樣子,當作還沒決定過 */
     restore() {
@@ -281,7 +277,6 @@ function takePendingRows(id: string, row: TagRow, list: HTMLElement): [TagRow, H
 /** 輸入變了才重算(見下方「一次掛載只量一次」):被收起的 Tag 不比(寬 0 是自己收的) */
 function isStale(used: TagRowInputs, target: Element, width: number): boolean {
   if (target === used.container) return Math.abs(width - used.contentW) > FIT_EPSILON_PX
-  if (target === used.frameParent) return Math.abs(width - used.frameParentW) > FIT_EPSILON_PX
   if (target === used.indicator) return Math.abs(width - used.indicatorW) > FIT_EPSILON_PX
   if (target === used.reserve) return Math.abs(width - used.reserveW) > FIT_EPSILON_PX
   if ((target as HTMLElement).hidden) return false
@@ -308,10 +303,8 @@ function createTagRowWatcher(): (row: TagRow, list: HTMLElement) => () => void {
     }
   })
   return (row, list) => {
-    // 容器、每顆 Tag、「+N」、欄位內搜尋框的量尺(打字變寬 / 刪字變窄都重算)、欄位外框的父層(依內容寬的欄位只有它會在「空間回來」時變)
-    // 依內容寬、跟標題或按鈕同排:它們變寬變窄、欄位裡多一個或少一個轉圈,分得到的寬都會變
-    const frame = sharingFrameOf(list)
-    const targets = [list.parentElement, ...Array.from(list.children), row.used?.reserve, row.used?.frameParent, ...(frame?.style.maxInlineSize ? Array.from(frame.parentElement?.children ?? []) : [])].filter((el) => el != null)
+    // 容器、每顆 Tag、「+N」、欄位內搜尋框的量尺(打字變寬 / 刪字變窄都重算)。欄位外面的東西由 `watchBeside` 看
+    const targets = [list.parentElement, ...Array.from(list.children), row.used?.reserve].filter((el) => el != null)
     for (const el of targets) {
       const rows = watchedBy.get(el) ?? new Map<TagRow, HTMLElement>()
       watchedBy.set(el, rows.set(row, list))
@@ -357,7 +350,7 @@ const watchTagRow = (row: TagRow, list: HTMLElement): (() => void) =>
  *   量一個不隨這次決定改變的寬)。填滿寬的欄位攤開與否寬度都一樣,結果與只量一次相同。
  * - 全部放得下就不替「+N」留位(rc-overflow「最後兩顆」那一條)。(來源:https://github.com/react-component/overflow/blob/f1c801c98d76af8763448d3c55f88a7fc40ab5bc/src/Overflow.tsx#L281-L289)
  *
- * **誰會叫它重算**:ResizeObserver 看容器、每顆 Tag、「+N」、搜尋框量尺,**再加欄位外框(`[data-field-mode]`)的父層**。
+ * **誰會叫它重算**:ResizeObserver 看容器、每顆 Tag、「+N」、搜尋框量尺,**依內容寬的再加欄位外框(`[data-field-mode]`)的父層與同排的東西**(lib/hug-room.ts `watchBeside`)。
  * 依內容寬的欄位,容器的寬是自己的內容決定的:父層變寬時容器、Tag、「+N」一個都不會變,沒有任何通知 —— 「+N」就卡住,空間回來也放不回去
  *(2026-10-13 獨立驗證:窄容器 192 → 400px 仍是「Electronics +2」;縮到 120 再放大永遠停在「+3」)。所以要看那個**限制它寬度的人**:
  * 欄位外框的父層(PeoplePicker 頭像堆疊也看這一層,`../PeoplePicker/avatar-stack-overflow.ts` `watchStackRoom`)。父層寬變了就重算 —— 重算時照樣攤開量,
@@ -370,7 +363,7 @@ const watchTagRow = (row: TagRow, list: HTMLElement): (() => void) =>
  * 而「錯了能不能改回來」全看點擊和 React 補畫之間剛好有沒有一格畫面(Chromium 的輸入後先畫一格政策會給,遠端隔離環境、Safari、Firefox 不一定)。
  *
  * **一次掛載只量一次**(2026-09-10 的效能目標保留):ResizeObserver 送來的每一發都先跟這次決定用過的輸入比 ——
- * 容器內容寬、每顆看得見的 Tag 寬、搜尋框量尺寬、外框父層的寬一樣,「+N」的寬等於這次決定量到的那一個,就不重算。`observe()` 必送的初始觀測回報的就是剛定案的版面,
+ * 容器內容寬、每顆看得見的 Tag 寬、搜尋框量尺寬一樣,「+N」的寬等於這次決定量到的那一個,就不重算。`observe()` 必送的初始觀測回報的就是剛定案的版面,
  * 所以填滿寬的儲存格掛載只跑一趟。2026-10-13 修前是「不分青紅皂白吞掉第一發」:第一發剛好是決定之後版面變了的那一發時(例如「+N」從 0 變 35px),
  * 該改正的機會就被吞掉 —— 判斷「這次量測可不可信」時也沒把「+N 的寬是猜的」算進去。
  *
@@ -441,22 +434,22 @@ function useOverflowCount({
         return
       }
       // 只剩一個:不必決定看得見幾個,但跟標題同排時還是要算分得到多寬,不然會被壓到看不見(BL-1270)
-      return watchBeside(frame, () => takeHugRoom(frame))
+      takeHugRoom(frame)
+      const unwatch = watchBeside(frame, () => takeHugRoom(frame), ...frame.children) // 填滿寬時裡面多一個轉圈,最窄寬也要重算
+      return () => { unwatch(); dropHugRoom(frame) }
     }
     if (!list?.parentElement) return
     sizedRef.current = list.parentElement
     const row = Object.assign(rowRef.current, { totalCount, gap, getReserveEl })
     if (!row.used) showDecisions(fitTagRows(startFits(takePendingRows(listId, row, list)))) // 前面的列已經一起量過 → used 有值,不再量
     if (!row.used) showDecisions(fitTagRow(row, list)) // 一起量的前提不成立 → 自己量
-    let unwatch = watchTagRow(row, list)
-    const frame = sharingFrameOf(list)
-    const unwatchBeside = frame ? watchBesideChildren(frame, () => {
-      unwatch()
+    const unwatch = watchTagRow(row, list), frame = sharingFrameOf(list)
+    // 依內容寬的欄位:空間回來、同排的東西變寬變窄時,自己裡面沒有誰會變
+    const unwatchBeside = watchBeside(frameOf(list), () => {
       const decision = fitTagRow(row, list)
       flushSync(() => showDecisions(decision))
-      unwatch = watchTagRow(row, list)
-    }) : undefined
-    return () => { unwatchBeside?.(); unwatch(); row.used = null; if (frame) dropHugRoom(frame) }
+    })
+    return () => { unwatchBeside(); unwatch(); row.used = null; if (frame) dropHugRoom(frame) }
   // 2026-09-29 exhaustive-deps:listRef 是 OverflowTagList 自己 useRef 出來的 ref 物件,身分整個生命週期不變;
   // getReserveEl 由呼叫端傳模組層函式(身分不變)或 undefined。
   }, [listRef, listId, totalCount, contentKey, enabled, gap, fixedCount, getReserveEl, visibleCountOverride])

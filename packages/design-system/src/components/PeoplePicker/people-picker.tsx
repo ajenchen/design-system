@@ -282,7 +282,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     if (resolvedMode !== 'edit' || !isMulti || multiDisplay !== 'stack' || selectedKeys.length <= 1) {
       setStackVisibleCount(undefined)
       // 0 或 1 個人(哪種模式都一樣):不收頭像,寬照樣跟同排的一起分
-      return root && width === 'hug' && isMulti && multiDisplay === 'stack' && selectedKeys.length <= 1 ? holdSoleField(root, findInlineSearchMirror(root)) : undefined
+      return root && isMulti && multiDisplay === 'stack' && selectedKeys.length <= 1 ? holdSoleField(root, findInlineSearchMirror(root)) : undefined
     }
     if (!root) return
     // 2026-05-15 ROOT CAUSE FIX(user 指出之前說的問題都還是存在):
@@ -376,7 +376,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
           {isEmpty
             ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             : isMulti
-              ? <MultiPersonDisplay value={value as PersonValue[]} size={size} measured />
+              ? <MultiPersonDisplay key={String(width)} value={value as PersonValue[]} size={size} measured />
               : <PersonDisplay value={value as PersonValue} size={size} />}
         </span>
         <ItemSuffix className="pointer-events-none">
@@ -412,7 +412,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
           {isEmpty
             ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             : isMulti
-              ? <MultiPersonDisplay value={value as PersonValue[]} size={size} measured disabled={resolvedMode === 'disabled'} />
+              ? <MultiPersonDisplay key={String(width)} value={value as PersonValue[]} size={size} measured disabled={resolvedMode === 'disabled'} />
               : <PersonDisplay value={value as PersonValue} size={size} disabled={resolvedMode === 'disabled'} />}
         </span>
         {/* 只有單選可以改時送得出值(背後是 Select);多選的 `name` 只用來定位錯誤欄位 */}
