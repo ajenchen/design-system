@@ -27,6 +27,7 @@ import {
 } from './calendar'
 import { cn } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 import { SelectMenu, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { CalendarDemo, ENGLISH_CALENDAR_LABELS, TASK_STATUSES } from './_calendar-demo'
 import { DETAIL_LANGUAGE_TEXT, detailCategoriesOf, type DetailLanguage, type DetailLanguageText } from './_detail-languages'
@@ -163,6 +164,19 @@ const weekEvents: CalendarEvent[] = [
 ]
 
 /**
+ * 整頁放一個行事曆。工具列收到底仍放不下時由產品決定(calendar.spec.md「窄寬」),這裡照整頁版面的規則:維持最小寬、只有這一塊橫向捲
+ *(app-shell.spec.md「版面規則」§8),整頁不被撐寬。最小寬 = 三種工具列收到底最寬的那一種 + 左右內距,寬鬆密度也放得下【AI 推導】。
+ */
+function CalendarScreen({ children }: { children: React.ReactNode }) {
+  return (
+    <ScrollArea fillX aria-label="行事曆" className="h-screen">
+      <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas max-sm:min-w-lg">{children}</div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
+  )
+}
+
+/**
  * 週檢視 — 一週的時段安排與衝突(calendar-views.spec.md「週 / 日檢視」)。
  */
 export const TeamWeekView: Story = {
@@ -179,10 +193,10 @@ export const TeamWeekView: Story = {
     },
   },
   render: ({ customerViewOnly, weekComingSoon }) => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+    <CalendarScreen>
       {/* 換一種就重新掛載:一開始停在哪個檢視只在掛載時讀一次;週檢視停用時停在日檢視 */}
       <CalendarDemo key={String(weekComingSoon)} defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={weekComingSoon ? VIEWS_WEEK_LATER : ALL_VIEWS} defaultView={weekComingSoon ? 'day' : 'week'} isEditable={(event) => !(customerViewOnly && event.categoryId === 'customer')} />
-    </div>
+    </CalendarScreen>
   ),
 }
 
@@ -892,16 +906,22 @@ export const ProductComposedToolbar: Story = {
     },
   },
   render: () => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+    <CalendarScreen>
       <ProjectTasksCalendar />
-    </div>
+    </CalendarScreen>
   ),
   // 先開「篩選」再開「…」(M15 浮層要截得到):截圖停在「…」打開 —— 看得到產品固定放在裡面的匯出與行事曆設定
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: '篩選' }))
-    await expect(await within(document.body).findByRole('menuitemcheckbox', { name: '只看指派給我的' })).toBeInTheDocument()
-    await userEvent.keyboard('{Escape}')
-    await userEvent.click(within(canvasElement).getByRole('button', { name: '更多操作' }))
+    // 手機寬時「篩選」已經收進「…」,就只開「…」;它在橫向捲動區外面,先捲到看得見(觸發鈕看不見時選單不顯示)
+    const filter = within(canvasElement).queryByRole('button', { name: '篩選' })
+    if (filter) {
+      await userEvent.click(filter)
+      await expect(await within(document.body).findByRole('menuitemcheckbox', { name: '只看指派給我的' })).toBeInTheDocument()
+      await userEvent.keyboard('{Escape}')
+    }
+    const more = within(canvasElement).getByRole('button', { name: '更多操作' })
+    more.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    await userEvent.click(more)
     await expect(await within(document.body).findByRole('menuitem', { name: '匯出成 .ics' })).toBeInTheDocument()
   },
 }
@@ -1067,6 +1087,8 @@ function WorkspaceSourcesCalendar() {
       categories={WORKSPACE_CATEGORIES}
       // 依來源分流:任務開產品自己的任務對話框,其餘開內建詳情(不另開 API:shouldOpenDetail + onEventClick)
       productDetailFor={(event) => event.eventSourceId === 'tasks'}
+      // 只有月檢視,標題下限取 96(calendar.spec.md「工具列」標題的下限)
+      titleMinWidth={96}
       // 新增入口換成產品自己的「新增 ▾」選單 → 明示 hideCreate
       hideCreate
       toolbar={
@@ -1129,9 +1151,9 @@ export const WorkspaceEventSources: Story = {
     },
   },
   render: () => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+    <CalendarScreen>
       <WorkspaceSourcesCalendar />
-    </div>
+    </CalendarScreen>
   ),
   // 打開「來源」清單(染成來源色的勾選框要截得到;M15)
   play: async ({ canvasElement }) => {

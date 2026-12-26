@@ -286,6 +286,11 @@ const STORIES = [
   ['說明表格「ProgressBar 總覽」(視窗寬 390)', 'design-system-components-progressbar-設計規格--overview', true, null, { width: 390, axis: 'x', phone: true }],
   ['說明表格「Field 總覽」型別欄加起來超過 760(視窗寬 390)', 'design-system-components-field-設計規格--overview', true, null, { width: 390, axis: 'x', phone: true }],
   ['行事曆「近午夜的短事件」(視窗寬 390)', 'design-system-components-calendar-設計規格--late-night-short-events', true, null, { width: 390, axis: 'x', phone: true }],
+  ['分頁「容器變窄時先收什麼」(視窗寬 390)', 'design-system-components-pagination-設計規格--narrow-ladder', true, null, { width: 390, axis: 'x', phone: true }],
+  ['單選清單「元件檢閱器」(視窗寬 390)', 'design-system-components-radiogroup-設計規格--inspector', true, null, { width: 390, axis: 'x', phone: true }],
+  ['行事曆「團隊行事曆」(視窗寬 390)', 'design-system-components-calendar-展示--team-week-view', true, null, { width: 390, axis: 'x', phone: true }],
+  ['行事曆「工具列由產品自己組」(視窗寬 390)', 'design-system-components-calendar-展示--product-composed-toolbar', true, null, { width: 390, axis: 'x', phone: true }],
+  ['行事曆「多個來源」(視窗寬 390)', 'design-system-components-calendar-展示--workspace-event-sources', true, null, { width: 390, axis: 'x', phone: true }],
   ['Item Anatomy 說明頁的教學表格(視窗寬 1440)', TABLE_DOCS, false, null, { width: 1440, bothWays: true, docs: true }],
 ]
 
