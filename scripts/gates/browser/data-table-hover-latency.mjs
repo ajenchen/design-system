@@ -210,7 +210,7 @@ async function measure(build, { afterScroll, sabotage, noColorChange = false, ho
   // 逐樣本:這一次取樣在 hover 之後有沒有拿到任何一張幀(false = 看得到,true = 全盲)
   const blindness = []
   const unresolved = []
-  // hover **之前**的靜置期串流沒送任何幀 → 沒有基準可比(逐筆原因;這些樣本同時記成 blind)
+  // hover **之前**串流沒送任何幀 → 變了色也看不到(逐筆原因;這些樣本同時記成 blind)
   const noBaseline = []
   let resolutionBound = 0
   // 串流的最後一張跟當場截的畫面不一樣的次數(= 拿串流當基準就會量錯的次數)
@@ -243,11 +243,11 @@ async function measure(build, { afterScroll, sabotage, noColorChange = false, ho
         }
       }, { x: target0.x, y: target0.y })
       : null
-    // 先把指標移開這一列(移到表格上緣外),等畫面靜止,再存基準
+    // 先把指標移開這一列(移到表格上緣外),等畫面靜止,再截基準(下方 basePx)
     await page.mouse.move(box.x + box.width / 2, box.y - 20)
     await sleep(260) // 固定等待:量測窗:靜置期的送幀間隔就在這一段裡量
-    // **只留最後一張當基準,其餘丟掉**(2026-09-13)。下面只用得到「移動前的最後一張」與
-    // 「`sentAt` 之後的那些」,但原本 `frames` 把每一張 screencast 的 base64 PNG 全留著
+    // **串流的圖只留最後一張,其餘丟掉**(2026-09-13)。它不是滑過前的基準(基準是當場截的,見檔頭),只用來看串流有沒有在送、
+    // 是不是還停在舊畫面(staleStream)。下面只用得到它與「`sentAt` 之後的那些」,但原本 `frames` 把每一張 screencast 的 base64 PNG 全留著
     // (16 取樣 × 每個等 260ms、60fps → 數百張全頁 PNG),搭配下方 `pngCache` 原本上限 400 張
     // 解碼後點陣(1400×800×4 ≈ 4.5MB/張 → 約 1.8GB)是明顯過量。兩處都已收斂。
     //
@@ -262,10 +262,10 @@ async function measure(build, { afterScroll, sabotage, noColorChange = false, ho
     const baseline = frames.length ? frames[frames.length - 1] : null
     if (!baseline) {
       // 2026-09-27(M37):原本這裡 `continue` —— 這一次取樣既不進 samples 也不進 blindness,判定表(lib/hover-latency-policy.mjs)
-      // 根本不知道有這一次:樣本數默默變少、starved(可用樣本不足 = 儀器失效)永遠算不到它。沒有基準幀 = 看不到,記成 blind
+      // 根本不知道有這一次:樣本數默默變少、starved(可用樣本不足 = 儀器失效)永遠算不到它。串流一張都沒送 = 滑過後變了色也看不到,記成 blind
       // (NaN 樣本 + isBlindSample baseline:false),不是「沒變色」也不准跳過。
       samples.push(NaN); blindness.push(isBlindSample({ owned: true, baseline: false })); unresolved.push(false)
-      noBaseline.push(`k=${k}:靜置 260ms 內串流沒送任何幀,沒有基準可比`)
+      noBaseline.push(`k=${k}:開錄到滑過前串流沒送任何幀,變了色也看不到`)
       pngCache.clear()
       await sleep(120) // 固定等待:兩次取樣的間隔
       continue
@@ -453,8 +453,8 @@ const report = (label, mode, s) => {
   console.log('  ' + line)
   // 取樣點證明不了屬於列的樣本逐筆點名(2026-09-25,C12①):它們已計入「看不到」,這裡說清楚是被什麼蓋住
   if (s.occluded?.length) console.log(`   ↳ ${s.occluded.length} 次取樣點不屬於列(記成看不到,不拿去判快慢):${s.occluded.join(';')}`)
-  // hover 前就沒拿到基準幀的樣本逐筆點名(2026-09-27):同樣已計入「看不到」(串流全盲那一項)
-  if (s.noBaseline?.length) console.log(`   ↳ ${s.noBaseline.length} 次 hover 前沒拿到基準幀(記成看不到,不拿去判快慢):${s.noBaseline.join(';')}`)
+  // hover 前串流一張都沒送的樣本逐筆點名(2026-09-27):同樣已計入「看不到」(串流全盲那一項)
+  if (s.noBaseline?.length) console.log(`   ↳ ${s.noBaseline.length} 次 hover 前串流一張都沒送(記成看不到,不拿去判快慢):${s.noBaseline.join(';')}`)
   // **把「沒變色」的次數一起回傳**(2026-09-12)。舊版只回 `ok`,於是 1.5 秒內沒變色的樣本
   // 從中位數與最大值裡一起被剔除、只在括號裡印個註記 —— 也就是**最糟的那種卡死對這支閘完全隱形**,
   // 而那正是 user 抱怨的「游標到了卻要等好一陣子」。獨立覆核 2026-09-12 指出這個洞。

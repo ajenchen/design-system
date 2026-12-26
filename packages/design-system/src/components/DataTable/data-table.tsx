@@ -695,7 +695,7 @@ export interface DataTablePaginationOptions {
 //   - url:read = LinkInput view(連結盒子只有網址文字寬,點擊範圍延伸到整格)+ 滑過 / 聚焦出現的 Pencil;格裡 Pencil 以外開連結,Pencil 進 edit
 //
 // Cell id format: `${rowId}__${columnId}`(編輯狀態 keying)
-// Commit: blur OR Enter OR overlay close → 值有改才呼叫 onCellCommit
+// Commit: 打字的格 blur / Enter / F2 → 值有改才呼叫 onCellCommit;浮層型選的那一下就呼叫(日期加時間按「確定」才呼叫),收起不呼叫
 // Cancel: Esc → 退出 edit mode 不 commit
 //
 // World-class source(@benchmark-unverified):AG Grid cellRendererSelector / Material X-Grid

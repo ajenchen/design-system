@@ -266,7 +266,8 @@ declare module '@tanstack/react-table' {
      * - url:read = 連結(盒子只有網址文字寬,點擊範圍延伸到整格)+ 滑過格 / 鍵盤聚焦時出現的 Pencil;格裡 Pencil 以外開連結,Pencil 進 `<Input>` edit mode(空值 / 不是網址時點格也進)
      * - title:同 url —— 格裡 Pencil 以外呼叫 `meta.onRowOpen(row)`,Pencil 進文字編輯(同 string 的編輯器);沒有 `onRowOpen` 或沒有字時點格進
      *
-     * Esc cancel / blur or Enter commit。Commit 觸發 `onCellCommit`。
+     * 打字的格:Esc 取消;blur 或 Enter 結束編輯,值有改才呼叫 `onCellCommit`。
+     * 選的格(日期、選項、人員、時間):選的那一下就呼叫(日期加時間按「確定」才呼叫),收起不再呼叫。
      */
     editable?: boolean | ((row: TData) => boolean)
     // 2026-07-16 round16:cell `disabled` 已廢除。世界級 grid(MUI X isCellEditable / AG Grid editable /

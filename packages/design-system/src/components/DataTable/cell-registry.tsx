@@ -173,8 +173,8 @@ function StringCell(props: CellComponentProps & { startContent?: React.ReactNode
   //     多行輸入、`!h-full` 填 cell。
   //   - 不換行欄: Input(view + edit)— 單行 truncate view,單行 input edit;Field naked intrinsic
   //     高 = cell 高 = h-field-md,文字位置 view↔edit 完全一致。
-  //   - 互動(Textarea):Esc cancel / Cmd|Ctrl+Enter commit / blur commit;Enter 保留換行
-  //   - 互動(Input):Esc cancel / Enter commit / blur commit
+  //   - 互動(Textarea):Esc cancel / Cmd|Ctrl+Enter 或 blur 結束編輯,有改才送;Enter 保留換行
+  //   - 互動(Input):Esc cancel / Enter 或 blur 結束編輯,有改才送
   const v = value != null ? String(value) : ''
   if (mode === 'view') {
     // size 必傳:DataTable cell 字級隨 size 變(sm/md text-body / lg text-body-lg),

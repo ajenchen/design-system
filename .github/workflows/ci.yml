@@ -859,13 +859,13 @@ jobs:
 
   verify-browser-datatable-pinned:
     # 要跟 main 比的捲動閘都在這裡:指標停在釘選欄上捲動的比值閘(a 格)、合成手勢與真滾輪的比值閘 + 釘選欄與中央區的錯位閘(b 格)。
-    # 自己一個 job:這一步除了 A/A 多量的那一份,還有 9 趟計分追蹤與 3 次開跑前判定(規則 G-P),跟 verify-browser-datatable 放一起會超過 22 分的拆 job 線
-    #(25 分上限留 3 分)。只搬 pinned、不三步全搬:全搬的新 job 最壞 ≈ 23.5 分,同樣越線。上限 25 沿用原 job,不是調高。
+    # 自己一個 job:a 格那一步除了 A/A 多量的那一份,還有 9 趟計分追蹤與 3 次開跑前判定(規則 G-P),跟 verify-browser-datatable 放一起會超過 22 分的拆 job 線
+    #(25 分上限留 3 分)。2026-11-16 只搬 pinned:三步放同一格最壞 ≈ 23.5 分,同樣越線;gesture / mouse 拆兩格時才搬進來(下面 2026-12-26)。上限 25 沿用原 job,不是調高。
     # 時間重估(2026-11-16,不含 2026-12-13 加的錯位閘):期望 ≈ 11.8 分;最壞 ≈ 17.2 分(準備 156 秒 + 量測 9、追蹤 9、開跑前判定 3 全落慢峰 37.3 秒
     # + 追蹤開銷 9 × 10 秒),再加 60 秒加量 ≈ 18.2 分。都是估算,要讀實際時長回頭驗;不拆時的估法見 data-table-scroll-performance.spec.md「CI 證據」。
     # 2026-12-26 拆兩格:要參考建置的格最晚建立、排在最後才開始,這一格 11.2 分就是整輪的尾巴(run 51877931432)。
     # b 格 = verify-browser-datatable 原 b 格的兩步比值(6.7 分)+ 錯位閘(1.2 分);每一步照舊單獨跑、同一台機器不並行。估 a 10.0 / b 9.0 分(含準備)。
-    # 加量帳本的 key 含 GITHUB_JOB → 每格自己一份 60 秒預算(lib EXTRA_ROUNDS_JOB_BUDGET_MS)。
+    # 加量帳本放在各格自己那台機器的 RUNNER_TEMP → 每格自己一份 60 秒預算(lib EXTRA_ROUNDS_JOB_BUDGET_MS)。
     name: Verify browser(DataTable pinned wheel ratio gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -975,7 +975,7 @@ jobs:
             --json=tmp/datatable-fast-scroll/mouse.json
           # 上面兩個比值步驟帶 --ref=main,閘會自動多量一份 main~aa(同一份參考建置、獨立伺服器,A/A 對照);--json 存每趟原始資料、A/A 欄與
           # runner 指紋(可經 --inject-runs 原樣重算判定),由本 job 末的 datatable-fast-scroll artifact 保存。
-          # 釘選區的滾輪路徑在 verify-browser-datatable-pinned,CDP 追蹤(--trace)也只在那一步開(那裡計分):gesture / mouse 的追蹤只是診斷,
+          # 釘選區的滾輪路徑在這個 job 的 a 格,CDP 追蹤(--trace)也只在那一步開(那裡計分):gesture / mouse 的追蹤只是診斷,
           # 每一步多 2 趟(CI 一趟 6 或 36 秒),時間讓給 A/A。
 
       - name: DataTable pinned alignment gate (browser)

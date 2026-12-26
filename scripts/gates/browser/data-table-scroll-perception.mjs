@@ -4,7 +4,7 @@
 // Sample actual PNG content availability during native inertial scroll inputs.
 //
 // 「捲動中最長多久沒有新畫面」不在這裡判(只印):判它的是 data-table-fast-scroll.mjs 的「捲動中最長多久沒有新畫面」,跟 main 同一台機器、同一輪比。
-// 這裡判的是「更新出來的畫面裡有沒有殼、有沒有留白、內容晚多久出現」。
+// 這裡判的是「更新出來的畫面裡有沒有殼、有沒有留白」;內容晚幾格由 `--frames` 判,晚幾毫秒只印。
 //
 // 開 story 的等待(2026-09-25,M37):原本是 goto(load) + 等 [data-datatable-hscroll] 出現 + **固定睡 1800ms** 當
 // 「表格已渲染穩定」的代理。現在改用 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作):等 Storybook
