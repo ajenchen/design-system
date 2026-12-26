@@ -983,8 +983,15 @@ const OVERLAY_HSCROLL_PX = 16
  * 為什麼是 1/32:瀏覽器的版面座標以 1/64 個裝置像素為單位、不足一格捨去;1/64px 在縮小檢視(低於 100%)時會被捨成 0,
  * 1/32px 到縮小 50% 都還有一格。挪動遠小於一個裝置像素,可捲範圍不變。
  * 不在面板外側多畫一圈底來蓋:面板那一層就不再整塊不透明,瀏覽器會把裡面的字從彩色字邊改成灰階字邊。
+ * 挪這一點只決定往哪邊取整,縮小檢視(67%、80%、90%)時面板偶爾還是整塊少畫一格 → 底下另墊一條(PINNED_RIGHT_BACKING_PX)。
  */
 const PINNED_RIGHT_OUTSET_PX = 1 / 32
+/**
+ * 右側釘選面板右緣底下的墊條(表頭、表身各一條,同一套底色)往左、往右各多寬(px)。面板少畫一格時,露出來的是它,不是底下捲過去的字。
+ * 它在面板底下自己一層,面板那一層不變(字邊不變);寬度用負的左外距抵掉,sticky 只會往左拉、不會超出內容尾,可捲範圍不變。
+ * 4 = 縮小 50% 時兩個裝置像素。
+ */
+const PINNED_RIGHT_BACKING_PX = 4
 /**
  * overlay 捲軸時,最後一次捲動之後代理捲軸還看得見、接指標多久(ms)。照 AG Grid 37.0.0:停止捲動判定 150ms
  * (https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L34)
@@ -2197,7 +2204,8 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
 //      │   ├── 列容器 [data-datatable-rows](isolation:isolate、橫向 flex)
 //      │   │   ├── 左面板 [data-datatable-panel="left"](一整塊 sticky left 0、z 3、不透明底)
 //      │   │   ├── 中面板 [data-datatable-panel="center"](flex 1 0 auto、寬多留直捲軸寬)
-//      │   │   └── 右面板 [data-datatable-panel="right"](一整塊 sticky right = 直捲軸寬、z 3、不透明底)
+//      │   │   ├── 右面板 [data-datatable-panel="right"](一整塊 sticky right = 直捲軸寬、z 3、不透明底)
+//      │   │   └── 右面板右緣底下的墊條 [data-dt-pinned-backing](z 2;表頭也有一條,見 PINNED_RIGHT_BACKING_PX)
 //      │   │       每個面板裡:每列一個定位用的外層(absolute + top = AG .ag-row-position-absolute + suppressRowTransform 那條路),
 //      │   │       裡面是這一區的列元素(role="row");量高只掛在中面板那一份。釘選是「每一側一整塊黏住」,不是每列各自黏(2026-12-18 BL-673)
 //      │   └── 捲動區停點 [data-datatable-scroll-stop](Tab 停點,放在表頭與列之後 = main 的 Tab 順序)
@@ -3058,6 +3066,9 @@ function DataTableInner<TData extends RowData>(
    */
   const [vScrollbarSpacer, setVScrollbarSpacer] = useMeasuredState<number>(0)
   const pinnedRight = vScrollbarSpacer - PINNED_RIGHT_OUTSET_PX
+  const pinnedRightBacking = (
+    <div aria-hidden data-dt-pinned-backing="" className="dtStickyLane" style={{ position: 'sticky', right: pinnedRight - PINNED_RIGHT_BACKING_PX, zIndex: 2, width: 2 * PINNED_RIGHT_BACKING_PX, flex: '0 0 auto', marginLeft: -2 * PINNED_RIGHT_BACKING_PX }} />
+  )
   /** 單盒結構:表頭(在捲動盒裡黏頂)的高 —— 盒高要加上它、直向代理捲軸從它下緣開始(AG `.ag-body-vertical-scroll-start-spacer`)。 */
   const [agHeaderH, setAgHeaderH] = useMeasuredState<number>(0)
   /** 單盒結構:捲動盒直向捲得動(有才畫直向代理)、以及直向代理內層要多高(= 捲動盒內容高 − 表頭高)。 */
@@ -6985,6 +6996,7 @@ function DataTableInner<TData extends RowData>(
         {hasRight && (
           <div ref={pinnedRightBind} data-datatable-panel="right" className="dtStickyLane" style={{ position: 'sticky', right: pinnedRight, zIndex: 3, width: rightWidth, flex: '0 0 auto' }}>{panelRows('right', rightCols, R)}</div>
         )}
+        {hasRight && pinnedRightBacking}
         <WhileMounted start={watchRowsContainer} />
       </div>
     )
@@ -7474,6 +7486,7 @@ function DataTableInner<TData extends RowData>(
                   {renderHeaderRow(rightCols, true)}
                 </div>
               )}
+              {hasRight && pinnedRightBacking}
             </div>
             {isEmpty ? (
               // 空表:沒有左右釘選 lane,中間區撐成 L + C + R(捲動範圍與表頭相同);空狀態那一列一格見 renderBodyRows

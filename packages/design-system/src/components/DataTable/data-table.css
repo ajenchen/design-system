@@ -346,7 +346,7 @@
   background-color: var(--dt-underlay, var(--canvas));
   background-image: linear-gradient(var(--dt-surface, var(--surface)), var(--dt-surface, var(--surface))), var(--dt-underlay-tint, none);
 }
-[data-datatable-header-panel].dtStickyLane,
+.dtHeaderRowGroup > .dtStickyLane,
 [data-datatable-vscroll-start] {
   /* 表頭面板的 `bg-muted` 那一層(color.spec.md「Static Subtle Background」登記的就是這個自訂屬性;值與原本直接寫在 background-image 裡的同一條漸層,畫面不變) */
   --dt-header-panel-tint: linear-gradient(var(--muted), var(--muted));
