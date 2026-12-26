@@ -252,7 +252,7 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
     if (!container) return
 
     const around = (room.current ??= overflowRoom(container, () => recompute.current()))
-    const compute = () => {
+    const compute = (scrolling = false) => {
       const containerWidth = container.clientWidth
       if (containerWidth === 0) return
 
@@ -273,7 +273,8 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
       })
       if (!shown.current) around.remember()
       // 沒有鈕就全部放得下 → 收掉鈕(BL-1327)。鈕放在容器裡時它自己也撐寬內容,所以另看每一項的右緣(沒捲開時才算數)
-      const fitsWithoutTrigger = shown.current && around.measure(() => container.scrollWidth <= container.clientWidth + tolerance
+      // 捲到一半不量:寬沒變、答案不會變,量的瞬間捲動位置會被夾住,平順捲動會停在半路
+      const fitsWithoutTrigger = shown.current && !(scrolling && scrollLeft > 0) && around.measure(() => container.scrollWidth <= container.clientWidth + tolerance
         || (scrollLeft <= 0 && boxes.every(({ right }) => right <= container.clientWidth + tolerance)))
       // 完全可見條件: item 的左右邊都在可視窗口內
       const overflow = fitsWithoutTrigger ? [] : boxes
@@ -289,6 +290,7 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
     }
 
     recompute.current = compute
+    const onScroll = () => compute(true)
     compute()
     // 看容器,以及從 item 往外到容器的每一層:鄰居變寬會把 item 推走,item 自己的寬不變(BL-1315)
     const stops = new Map<Element, () => void>()
@@ -298,19 +300,19 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
         for (let row = el.parentElement; row && !rows.has(row); row = row.parentElement) rows.add(row)
       })
       for (const [row, stop] of stops) if (!rows.has(row)) { stop(); stops.delete(row) }
-      for (const row of rows) if (!stops.has(row)) stops.set(row, watchChildSizes(row, compute))
+      for (const row of rows) if (!stops.has(row)) stops.set(row, watchChildSizes(row, () => compute()))
     }
     watch()
     // 之後才加進來或拿掉的:跟上要看的那幾層,當場重算
     const mo = new MutationObserver(() => { watch(); compute() })
     mo.observe(container, { childList: true, subtree: true })
     // Scroll event: overflow 集合隨 scroll 位置變化
-    container.addEventListener('scroll', compute, { passive: true })
+    container.addEventListener('scroll', onScroll, { passive: true })
 
     return () => {
       stops.forEach((stop) => stop())
       mo.disconnect()
-      container.removeEventListener('scroll', compute)
+      container.removeEventListener('scroll', onScroll)
     }
   }, [reserveTriggerWidth])
 

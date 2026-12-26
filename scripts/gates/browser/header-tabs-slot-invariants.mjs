@@ -912,7 +912,7 @@ if (!SELFTEST) {
 //   W1-連續 / W1-選中底線(scope = 該格)灰線延伸到插槽底下、右端達外框
 // 對照組(--selftest):E1 插槽外框左內距歸 0 → W4-距離 紅;E2 插槽排到 ⌄ 後面(order)→ W4-順序 紅;E3 拿掉灰線 → W1-連續 紅;
 //   G menu 捲動區退回修前 → W4-距離 紅(同一組也讓 W2-溢出 menu 那一則紅);
-//   E4 頁面在 React 之前把 scrollWidth 換成 clientWidth(DS 量到的「放不下」恆假;幾何照常)→ W4-溢出回報 紅;
+//   E4 頁面在 React 之前讓 clientWidth、scrollWidth 都量成很寬(DS 量到的「放不下」恆假;幾何照常)→ W4-溢出回報 紅;
 //   E5 觀察者收不到插槽(BL-1333 修前)→ W4-溢出回報「插槽變寬到放不下」紅。
 const GEOMETRY_STORY_ID = 'design-system-components-tabs-展示--trailing-slot-geometry'
 const GEOMETRY_CASES = [
@@ -1104,7 +1104,7 @@ if (!SELFTEST) {
     const reds = failures.slice(before).filter((f) => f.startsWith(`✗ ${control.expectRed} |`) && f.includes(control.tag))
     if (reds.length === 0) w4ControlMisses.push(`${control.expectRed} | ${control.tag}`)
   }
-  // E4:頁面上把 scrollWidth 換成 clientWidth(DS 的 useScrollEdges / useRowOverflowing 之後量到的一律「放得下」),再把每一格加寬 1px
+  // E4:頁面上讓每個元素的 clientWidth 都量成很寬、scrollWidth 跟它一樣(DS 判放不放得下時,容器的寬只讀這兩個 → 一律「放得下」),再把每一格加寬 1px
   // 讓它們重新量一次(ResizeObserver);幾何量法用 getBoundingClientRect,不受影響,放不下的格仍放不下。
   // 不另開分頁:沙箱裡瀏覽器是單一程序(--single-process),開第二頁會整個崩掉(2026-11-29 實測 SIGTRAP);
   // 也不用 addInitScript(會留在這一頁,之後的 W3 也會被它影響)。下一次 loadStory 換文件,原型上的改動跟著消失。
@@ -1113,7 +1113,7 @@ if (!SELFTEST) {
   const original = page.viewportSize()
   await page.setViewportSize(W4_VIEWPORT)
   const patch = (p) => p.evaluate(() => {
-    Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get() { return this.clientWidth } })
+    for (const name of ['scrollWidth', 'clientWidth']) Object.defineProperty(Element.prototype, name, { configurable: true, get: () => 100000 })
     for (const sec of document.querySelectorAll('[data-geometry-case]')) sec.style.width = `${sec.getBoundingClientRect().width + 1}px`
   })
   if (await loadStory(GEOMETRY_STORY_ID, `Tabs×尾端插槽${tagE4}`, { beforeSettle: patch })) await measureEndSlotGeometry(tagE4)

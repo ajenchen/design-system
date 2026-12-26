@@ -1826,12 +1826,32 @@ const changeRow = (id, what, modes, changes) => ({ id, group: 'edge', show: 'edg
   if (got.seen < 2) throw new InstrumentError(`${id}:掃過的寬沒有跨過門檻`)
   return [!got.wrong.length, got.wrong.length ? `${got.wrong.length} 格:${got.wrong.slice(0, 3).join(';')}` : '都跟上']
 } })
+// 判定是當場量的:量的瞬間容器變寬,捲動位置會被夾住;平順捲動捲到尾端時不能因此停在半路
+const reachRow = (id, what, show, before, scroller, group) => ({ id, group, show, motion: 'no-preference', what: `平順捲到尾端會到底:${what}`, run: async ({ page }) => {
+  const got = await page.evaluate(async ([before, scroller]) => {
+    const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
+    if (before) window.__change(before)
+    await frames(10)
+    const out = []
+    for (const el of document.querySelectorAll(scroller)) {
+      const max = el.scrollWidth - el.clientWidth
+      el.scrollTo({ left: max, behavior: 'smooth' })
+      for (let last = -1, still = 0; still < 15;) { await frames(1); still = el.scrollLeft === last ? still + 1 : 0; last = el.scrollLeft }
+      out.push([Math.round(el.scrollLeft), max])
+    }
+    return out
+  }, [before, scroller])
+  if (!got.length || got.some(([, max]) => max < 60)) throw new InstrumentError(`${id}:捲得動的距離太短(${JSON.stringify(got)})`)
+  return [got.every(([at, max]) => Math.abs(at - max) < 1), got.map(([at, max]) => `停在 ${at}、尾端 ${max}`).join(';')]
+} })
 const EDGE_ROWS = [
+  reachRow('edge-reach-end', '分頁 menu、scroll,尾端有插槽', 'edge-changes', { width: 200, slot: 28 }, '[data-overflow-scroller]', 'edge'),
   changeRow('edge-slot-changes', '尾端插槽自己變窄變寬', ['menu', 'scroll'], [[{ slot: 200 }, { slot: 28 }], [{ slot: 28 }, { slot: 200 }]]),
   changeRow('edge-density-all', '換密度', ['menu', 'scroll', 'none'], [[{ tier: 'md' }, { tier: 'lg' }], [{ tier: 'lg' }, { tier: 'md' }]]),
   edgeDensityRow, edgeRow('edge-tabs-menu', '分頁「⌄」'), edgeRow('edge-tabs-scroll', '分頁箭頭'), edgeRow('edge-tabs-none', '分頁不處理溢出'), edgeRow('edge-chips-menu', '膠囊「⌄」'), edgeRow('edge-chips-scroll', '膠囊箭頭(疊在內容上、不佔位,對照)', true)]
 const MOTION_ROWS = [
   // 右邊的期望:放不下時鈕在、佔 40 → 看得到 260,第 3 項起看不到;剛好放得下就沒有鈕
+  reachRow('more-reach-end', '「…」放在容器旁邊', 'more-beside', null, '[data-case] div[style*="overflow-x"]', 'indices'),
   indicesRow('more-fixed', '容器寬固定、外框跟著內容長:項目超出不到一顆鈕的寬,鈕還是要在', ['__setSize({ item: 110 }); __setCount(3)', '__setSize({ item: 100 })'], ['3,4', '2', ''], 'more-fixed'),
   indicesRow('more-capped', '容器有上限:外框變寬,鈕還是要在', ['__setSize({ item: 103 }); __setCount(3)', '__setSize({ row: 345 })', '__setSize({ row: 420 })', '__setSize({ item: 100 })'], ['2,3,4', '2', '2', '2', ''], 'more-capped'),
   ...['beside', 'nested', 'inside'].map((place) => indicesRow(`more-${place}`, `「…」${{ beside: '放在容器旁邊', nested: '放在旁邊、容器外面多包一層', inside: '放在容器裡' }[place]},多的拿掉、鈕變寬、外框變寬之後收得掉`,
@@ -1897,6 +1917,8 @@ const MOTION_MUTANTS = [
   { id: 'row-no-spacing', group: 'spaced', what: '修前:只看尺寸,間距變了收不到', file: 'lib/watch-child-sizes.ts', red: ['spaced-edges', 'spaced-indices'], apply: (s) => replaceOnce(s, /watchSpacing\((?=\[container\])/, '(() => () => {})(') },
   { id: 'edge-judged-as-drawn', group: 'edge', what: '修前:拿現在畫著的樣子的寬去判', file: ROOM_FILE, red: ['edge-slot-changes', 'edge-density-all', 'edge-density', 'edge-tabs-menu', 'edge-tabs-scroll', 'edge-tabs-none', 'edge-chips-menu'], apply: (s) => replaceOnce(s, /swapped = overflowing/, 'swapped = false') },
   { id: 'edge-density-stale', group: 'edge', what: '換了密度,記著的固定開銷不重量', file: ROOM_FILE, red: ['edge-density'], apply: (s) => replaceOnce(s, /return tier === density && /, 'return ') },
+  { id: 'edge-measures-again', group: 'edge', what: '寬沒變也重量', file: ROOM_FILE, red: ['edge-reach-end'], apply: (s) => replaceOnce(s, /if \(widths !== seen\)/, 'if (true)') },
+  { id: 'more-measures-on-scroll', group: 'indices', what: '捲動時也量', file: INDICES_FILE, red: ['more-reach-end'], apply: (s) => replaceOnce(s, /!\(scrolling && scrollLeft > 0\) && /, '') },
   { id: 'edge-row-unwatched', group: 'edge', what: '外框變寬、捲動區跟著內容寬時沒有人通知', file: ROOM_FILE, red: ['edge-tabs-scroll'], apply: (s) => replaceOnce(s, /watch\?\.observe\(outer\)/, '') },
   { id: 'edge-none-unchecked', group: 'edge', what: 'none 模式換回「放得下」之後不再量一次', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-density-all'], apply: (s) => replaceOnce(s, /if \(!overflowing\) recheck\.current\(\)/, '') },
   noSpacing('collapse-no-spacing', INDICES_FILE, 'spaced-collapse', /watchSpacing\((?=\[container\])/),

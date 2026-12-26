@@ -60,6 +60,8 @@ export function overflowRoom(inner: Element, onRowResize: () => void) {
       if (inner.scrollLeft !== scrollLeft) inner.scrollLeft = scrollLeft
       return out
     },
+    /** 會影響答案的寬(有差別的那幾層,連同裡面每一個) */
+    around: () => [...rows.keys()].flatMap((row) => [row, ...row.children]).map((el) => (el as HTMLElement).offsetWidth),
     stop: () => watch?.disconnect(),
   }
 }
@@ -81,13 +83,16 @@ function naturalWidth(content: Element): number {
 /**
  * @internal — 捲動容器「放不放得下」的判定(BL-1335):跟現在畫了什麼無關,同一個寬只有一種結果。
  * 放不下時內容尾端會多留白(接 ⌄ 用),所以內容的寬 = 自己排起來的寬 + 「放得下」時量到的內距;換密度時內距會變 → 先回到「放得下」的樣子重量。
- * 樣子換好之後(畫面更新前)叫一次 `drawn`。
+ * 樣子換好之後(畫面更新前)叫一次 `drawn`。寬都沒變就不再量:量的瞬間捲動位置會被夾住,正在平順捲動的會停在半路(捲到兩端時遮罩一變就會被叫一次)。
  */
 export function overflowJudge(container: Element, onRowResize: () => void) {
   const room = overflowRoom(container, onRowResize)
   let swapped = false
   let padding = 0
   let tier: string | null = null
+  /** 上次量的時候的寬與答案 */
+  let seen = ''
+  let answer = false
   return {
     overflows(): boolean {
       const density = JSON.stringify(readRegionDensity(container))
@@ -97,10 +102,17 @@ export function overflowJudge(container: Element, onRowResize: () => void) {
         tier = density
         return container.scrollWidth > container.clientWidth + 1
       }
-      return tier === density && room.measure(() => naturalWidth(container) + padding > container.clientWidth + 1)
+      const need = naturalWidth(container) + padding
+      const widths = [density, need, container.clientWidth, ...room.around()].join()
+      if (widths !== seen) {
+        seen = widths
+        answer = tier === density && room.measure(() => need > container.clientWidth + 1)
+      }
+      return answer
     },
     drawn(overflowing: boolean) {
       swapped = overflowing
+      seen = ''
       if (swapped) room.swap()
     },
     stop: room.stop,
