@@ -115,13 +115,16 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 | **選中狀態改變**(滑鼠點、鍵盤 Space / Enter、Tabs 方向鍵自動啟用、⌄ 選單選取、consumer 程式改 value;**新加進來的項目一掛上去就是選中**也算,2026-11-12 補) | 看項目上的選中屬性(`selectedAttribute`)與新加入節點(childList),不看事件來源。一次只有一項變成選中 → 揭露它;沒有項目變成選中、只有一項被取消(多選 Chip 點掉)→ 揭露被點掉的那一項;一次多項變成選中(批次)→ 不捲 | smooth |
 | **鍵盤焦點移到項目上**(`:focus-visible`;Chip 方向鍵只移焦點、Tab 進入整組、Tabs 手動啟用) | 滑鼠點擊帶來的焦點不算(那一下由上一列處理) | smooth |
 | **容器尺寸改變**(含掛載後第一次排版) | 揭露上一次揭露的項目;還沒有就揭露唯一的選中項;多選且沒動過 → 不捲;**上一次揭露之後使用者自己捲過 → 不捲**(2026-11-12 補:不搶回使用者的捲動位置;「自己捲過」= 上一次揭露之後有使用者的捲動輸入:滾輪、觸控、在捲軸 / 容器空白處按下、箭頭翻頁;不看 scroll 事件,因為容器變窄時瀏覽器把位置夾回範圍內也會發 scroll 事件) | 無 |
+| **被前面的項目推出去**(容器沒變,前面的變寬、增減、換順序、字型晚到;2026-12-26 BL-1320 補,【AI 推導】) | 對象同上一列。**被推之前整顆看得到、之後看不到** → 揭露;還整顆看得到 → 不動;使用者自己捲走、本來就看不到 → 不拉回來。按住時不捲,不動焦點 | 無(在繪製前補回,看起來沒有動過;上一次揭露還在平順捲動時,照樣平順地改去新的位置) |
 
 - **置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。
 - **遮擋**:置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 = 箭頭實際寬 + 16,md 44px、lg 48px;menu 模式 16px)以外的空間就完整可讀;項目比「可視寬 − 兩側遮擋」還寬時改把開頭對齊左側可讀邊(【AI 推導】邊界保護:置中會兩頭都被切,對齊開頭至少讀得到標籤開頭;DS 內目前沒有這麼寬的項目)。
 - **`prefers-reduced-motion: reduce`**:smooth 一律改瞬間。
 - **只捲這個容器**(`scrollTo`),不用 `scrollIntoView`(後者會連帶捲動頁面與其他可捲動的祖先)。祖先在做縮放動畫(Dialog / FileViewer 進場)時,量到的寬度先換回版面像素再算。
 - **消費者宣告**:Chip `[data-slot="chip"]` + `data-state=on`;Tabs `[role="tab"]` + `aria-selected=true`;FileViewer 縮圖列 `[data-thumb-index]` + `aria-current=true`。`reserveArrowWidth` 與同一排 `buildFadeMask` 傳的值相同。
-- **閘**:`scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`npm run test:overflow-reveal-selected`)—— 五排 × 點半露的項目 / 方向鍵 / ⌄ 選單 / 縮放,剛動到的那一項中心在容器中心 ±2px(兩端夾住另判)且完整可讀;掛載那一次、新加入的已選項目、「捲過不搶回」用閘自己的夾具頁量。量測時機、自備幾何、對照組寫在該檔檔頭。
+- **閘**:`scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`npm run test:overflow-reveal-selected`)—— 五排 × 點半露的項目 / 方向鍵 / ⌄ 選單 / 縮放 / 被前面的推出去,剛動到的那一項中心在容器中心 ±2px(兩端夾住另判)且完整可讀;掛載那一次、新加入的已選項目、「捲過不搶回」用閘自己的夾具頁量。量測時機、自備幾何、對照組寫在該檔檔頭。
+
+**被推出去時別家怎麼做**(2026-12-26 逐字讀發行檔):[MUI](https://www.npmjs.com/package/@mui/material/v/9.6.0) `Tabs/Tabs.js:606-609`、`:659-662`(每個分頁的尺寸變了就重算底線,底線變了就把選中的捲進來)、[rc-tabs](https://www.npmjs.com/package/rc-tabs/v/15.7.0) `es/TabNavList/index.js:527-529`(選中的位置變了就捲)、[Vuetify](https://www.npmjs.com/package/vuetify/v/4.4.2) `lib/components/VSlideGroup/VSlideGroup.js:124-135`(內容寬變了就捲)都會捲回來;三家都不分使用者有沒有自己捲走,DS 照上一列的「捲過不搶回」分。
 
 **對照**(2026-11-11 讀 37 套):預設置中的 8 套全是行動端(例:Android [`TabLayout.java` `calculateScrollXForTab`](https://github.com/material-components/material-components-android/blob/master/lib/java/com/google/android/material/tabs/TabLayout.java)),桌面網頁 17 套預設「剛好露出」(例:MUI [`Tabs.js` `scrollSelectedIntoView`](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/Tabs/Tabs.js))。本 DS 桌面也置中,是 user 看過這份對照之後的決定(上面那句「…都先B」),不拿桌面慣例改回。
 

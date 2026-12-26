@@ -5,12 +5,14 @@
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 = 箭頭實際寬 + 16,md 44px、lg 48px;menu 模式 16px)以外的空間就完整可讀」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**只捲這個容器**(`scrollTo`),不用 `scrollIntoView`」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**被推之前整顆看得到、之後看不到** → 揭露;還整顆看得到 → 不動;使用者自己捲走、本來就看不到 → 不拉回來」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers 「含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)」
  * @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正) 「後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 2：純分組 header 不可用 SidebarMenuItem 「**標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種」
  * @gate-contract
  *   原始碼段(2026-12-22;`--source` 只跑這段):系統設「減少動態」時,分頁溢出箭頭翻頁與時間欄把選到的那格捲到中間都直接到位;
  *         一般設定照樣平順地捲(對照)。--selftest 把兩處各自還原成一律 smooth,必須剛好紅那一列。
+ *         選中的被前面的項目推出去(同一段,BL-1320):五排都捲回中間、焦點不動;還整顆看得到、或使用者自己捲走的不動。
  *         哪幾項放不下(同一段,`useOverflowIndices`,BL-1315):後來才加或拿掉的項目、沒登記的鄰居(同一排、外面一層)變寬,都當場跟上。
  *         側欄群組標題(同一段):長的截成一行、滑過出全文,短的不出;可收合與不可收合同一種。
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
@@ -36,7 +38,7 @@
  *       拿掉 primitive 的呼叫(selftest:每種輸入動作前一刻讓揭露探針把產品對捲動容器的 scrollTo 吞掉 = useRevealSelected 不作用)→ 每一排每種輸入都必須紅;
  *       2026-11-11 修前建置(`--selftest --control-static=<修前建置>`)直接點半露的 Chip / Tab、Tabs scroll 方向鍵、縮放視窗必紅。
  *       夾具三種破法(selftest;每一格被哪一種打紅、其餘破法下必須綠,比的是「紅的集合 = 期望」,破法打到 0 次 = 對照組不成立):
- *       swallow(吞掉 scrollTo)→ 只紅 M1 / M2 / N / U3;no-childlist(產品觀察器不看 childList = 1df095f1 之前)→ 只紅 N;
+ *       swallow(吞掉 scrollTo)→ 只紅 M1 / M2 / N / U3;no-mutation(產品觀察器什麼都不看)→ 只紅 N / U3;
  *       mute-user-scroll(滾輪 / 箭頭翻頁訊號到不了產品 = 1df095f1 之前沒有旗標)→ 只紅 U1 / U2。
  *       「觸發晚到」兩面(selftest):第 30 個影格才按新增 —— 舊判準(連續 12 格不動,與排點擊寫在同一次頁面函式)回來時項目數必須還沒變,
  *       新判準回來時多 1 項而且新項目置中;缺一面就紅。
@@ -370,7 +372,7 @@ const scrollerWidthInPage = (scIndex) => document.querySelectorAll('[data-overfl
 //       'swallow' = 產品對捲動容器的 scrollTo 變成不做事(= 拿掉 primitive 的作用;取代 2026-11-14 前的「換成空函式」,效果相同);
 //       'bias' = 產品照常呼叫、也真的捲到它要求的位置,只是要求的位置整體少 probe.bias px(= 揭露公式算錯;閘在動作前一刻寫入)。
 //         在「記錄」之前改:探針記到的、閘等到的都是算錯之後的位置 —— 跟真的公式錯一模一樣;
-//       'no-childlist' / 'mute-user-scroll' 只能在掛載前決定(觀察器與監聽是掛載時建立的)→ 只走網址參數(夾具那一段用)。
+//       'no-mutation' / 'mute-user-scroll' 只能在掛載前決定(觀察器與監聽是掛載時建立的)→ 只走網址參數(夾具那一段用)。
 //     sabotageHits = 破法實際打到幾次(打到 0 次 = 產品換了機制、破法不成立 → selftest 明確失敗,不默默當成「對照組綠」)。
 //     userSignals = 送到捲動容器的「使用者自己捲」訊號數(滾輪 / 觸控 / 箭頭翻頁事件)。這個計數**先於**破法登記在 window 的捕獲階段,
 //       所以破法擋掉的訊號照樣算到 —— U1 / U2 用它證明「這台機器真的送出了使用者的捲動」;沒送到 = 儀器失效,不指控產品。
@@ -402,14 +404,14 @@ const installRevealProbeInPage = () => {
   const USER_SIGNALS = ['wheel', 'touchstart', 'ds-overflow-user-scroll']
   const inScroller = (e) => e.target instanceof Element && Boolean(e.target.closest('[data-overflow-scroller]'))
   for (const type of USER_SIGNALS) window.addEventListener(type, (e) => { if (inScroller(e)) probe.userSignals += 1 }, { capture: true, passive: true })
-  if (sabotage === 'no-childlist') {
-    // 只打 useRevealSelected 的那一個觀察器:它同時帶 childList + attributeOldValue + attributeFilter(產品 mo.observe);
-    // useScrollEdges 的那一個沒有 attributes、揭露探針自己的那一個沒有 attributeOldValue —— 兩個都不受影響
+  if (sabotage === 'no-mutation') {
+    // 只打 useRevealSelected 的那一個觀察器:它帶 childList + attributeFilter(產品 mo.observe);useScrollEdges 的沒有 attributeFilter,
+    // 揭露探針自己的那一個另帶 attributeOldValue 當記號(armScrollerInPage)—— 兩個都不受影響
     const nativeObserve = MutationObserver.prototype.observe
     MutationObserver.prototype.observe = function (target, options) {
-      const reveal = Boolean(options && options.childList && options.attributeOldValue && Array.isArray(options.attributeFilter))
-      if (reveal) probe.sabotageHits += 1
-      return nativeObserve.call(this, target, reveal ? { ...options, childList: false } : options)
+      const reveal = Boolean(options && options.childList && !options.attributeOldValue && Array.isArray(options.attributeFilter))
+      if (reveal) { probe.sabotageHits += 1; return undefined }
+      return nativeObserve.call(this, target, options)
     }
   }
   if (sabotage === 'mute-user-scroll') {
@@ -428,7 +430,7 @@ const armScrollerInPage = ([scIndex, attrName]) => {
     const arm = { resize: 0, mutation: 0, focus: 0, scroll: 0, seq: 0, lastScroll: 0, lastEnd: 0 }
     sc.__revealArm = arm
     new ResizeObserver(() => { arm.resize += 1 }).observe(sc)
-    new MutationObserver((records) => { arm.mutation += records.length }).observe(sc, { attributes: true, attributeFilter: [attrName], subtree: true, childList: true })
+    new MutationObserver((records) => { arm.mutation += records.length }).observe(sc, { attributes: true, attributeFilter: [attrName], attributeOldValue: true, subtree: true, childList: true })
     sc.addEventListener('focusin', () => { arm.focus += 1 })
     sc.addEventListener('scroll', () => { arm.scroll += 1; arm.seq += 1; arm.lastScroll = arm.seq })
     sc.addEventListener('scrollend', () => { arm.seq += 1; arm.lastEnd = arm.seq })
@@ -990,14 +992,14 @@ export const FIXTURE_STRIPS = Object.freeze([
 export const FIXTURE_CELLS = Object.freeze({
   M1: { name: '掛載那次置中(一開始選在中間)', spec: '容器尺寸改變(含掛載後第一次排版)→ 還沒有揭露過就揭露唯一的選中項', hitBy: ['swallow'] },
   M2: { name: '掛載那次夾在終點(一開始選最後一項)', spec: '同上 + 置中會超出範圍時夾住、項目落在那一端的半邊仍完整可讀', hitBy: ['swallow'] },
-  N: { name: '新出現的已選項目', spec: '新加進來的項目一掛上去就是選中也算(childList)', hitBy: ['swallow', 'no-childlist'] },
+  N: { name: '新出現的已選項目', spec: '新加進來的項目一掛上去就是選中也算(childList)', hitBy: ['swallow', 'no-mutation'] },
   U1: { name: '滾輪捲過 → 容器變窄不搶回', spec: '上一次揭露之後使用者自己捲過(滾輪)→ 尺寸改變不捲', hitBy: ['mute-user-scroll'] },
   U2: { name: '箭頭翻頁 → 容器變窄不搶回', spec: '上一次揭露之後使用者自己捲過(箭頭翻頁)→ 尺寸改變不捲', hitBy: ['mute-user-scroll'] },
-  U3: { name: '捲過之後再選一項 → 容器變窄照樣置中', spec: '「上一次揭露之後」—— 每次揭露把「捲過」歸零', hitBy: ['swallow'] },
+  U3: { name: '捲過之後再選一項 → 容器變窄照樣置中', spec: '「上一次揭露之後」—— 每次揭露把「捲過」歸零', hitBy: ['swallow', 'no-mutation'] },
 })
 export const FIXTURE_SABOTAGES = Object.freeze({
   swallow: '產品對捲動容器的 scrollTo 不做事(= 拿掉 primitive)',
-  'no-childlist': '產品揭露用的 MutationObserver 不看 childList(= 1df095f1 之前)',
+  'no-mutation': '產品揭露用的 MutationObserver 什麼都不看(選中改變、新掛上來的已選項目都收不到)',
   'mute-user-scroll': '滾輪 / 觸控 / 箭頭翻頁的訊號到不了產品(= 1df095f1 之前沒有「捲過」旗標)',
 })
 // 主跑:每一排開兩次頁 —— 選在中間(M1 → N → U1 → U3 → U2)、選最後一項(M2)
@@ -1425,11 +1427,11 @@ async function selftest() {
   check(picked?.i === 4 && pickReselect([cand(0, { selected: true }), cand(1, { centre: 60 })], { width: 328, content: 1040 }) === null, 'U3 挑項目:跳過已選中、點不到、變窄之後置中會夾住的,取離中心最近的(第 5 項);都不行 → null(儀器失效)')
   const ctl = [{ strip: 'tabs-scroll', cell: 'M1', ok: true, text: '' }, { strip: 'tabs-scroll', cell: 'N', ok: false, text: '' }]
   const ctlKeys = ['tabs-scroll|M1', 'tabs-scroll|N']
-  check(compareFixtureControl('no-childlist', ctlKeys, ctl).length === 0
-    && compareFixtureControl('no-childlist', ctlKeys, [ctl[0], { ...ctl[1], ok: true }]).length === 1
-    && compareFixtureControl('no-childlist', ctlKeys, [{ ...ctl[0], ok: false }, ctl[1]]).length === 1
-    && compareFixtureControl('no-childlist', ctlKeys, [ctl[0]]).length === 1
-    && compareFixtureControl('no-childlist', ['tabs-scroll|M1'], ctl).length === 1,
+  check(compareFixtureControl('no-mutation', ctlKeys, ctl).length === 0
+    && compareFixtureControl('no-mutation', ctlKeys, [ctl[0], { ...ctl[1], ok: true }]).length === 1
+    && compareFixtureControl('no-mutation', ctlKeys, [{ ...ctl[0], ok: false }, ctl[1]]).length === 1
+    && compareFixtureControl('no-mutation', ctlKeys, [ctl[0]]).length === 1
+    && compareFixtureControl('no-mutation', ['tabs-scroll|M1'], ctl).length === 1,
     '破法比對:紅的集合 = 期望 → 不報;該紅沒紅 / 不該紅卻紅 / 少量一格 / 多量一格 → 各指出 1 處')
   check(fixtureInstrumentProblems([{ cell: 'M1', ok: true, calls: 1 }], 2).length === 1 && fixtureInstrumentProblems([{ cell: 'M1', ok: true, calls: 0 }, { cell: 'N', ok: true, calls: 0 }], 2).length === 1 && fixtureInstrumentProblems([{ cell: 'M1', ok: true, calls: 0 }, { cell: 'N', ok: true, calls: 1 }], 2).length === 0,
     '夾具儀器地板:格數對不上 → 報;正向格全部 0 次 scrollTo(產品換了捲動方式)→ 報;有一格記到 → 不報')
@@ -1471,7 +1473,7 @@ async function selftest() {
     ...FIXTURE_MAIN_RUNS,
     { sabotage: 'swallow', selected: REVEAL_FIXTURE_MID, flow: 'no-user-scroll' },
     { sabotage: 'swallow', selected: REVEAL_FIXTURE_LAST, flow: 'mount-only' },
-    { sabotage: 'no-childlist', selected: REVEAL_FIXTURE_MID, flow: 'full' },
+    { sabotage: 'no-mutation', selected: REVEAL_FIXTURE_MID, flow: 'full' },
     { sabotage: 'mute-user-scroll', selected: REVEAL_FIXTURE_MID, flow: 'full' },
   ]
   const fx = await scanFixture(STATIC, { runs: fixtureRuns, lateTrigger: true })
@@ -1517,6 +1519,8 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
+import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
 import { Star } from 'lucide-react'
 import { useOverflowIndices } from '@/design-system/hooks/use-overflow-items'
@@ -1547,7 +1551,23 @@ function Indices({ start }: { start: number }) {
     <output data-hidden-items="">{overflowIndices.join(',')}</output>
   </div>
 }
+// 選中正中間那一項,__push 讓它前面的變寬(縮圖寬固定 → 前面多幾張);n = 推幾份,一份約半項
+function Push({ strip }: { strip: string }) {
+  const [n, setN] = React.useState(0)
+  const [value, setValue] = React.useState('v6')
+  w.__push = setN
+  const wide = (i: number) => ({ flexShrink: 0, width: 80 + (i === 5 ? n * 40 : 0) })
+  const layout = strip.endsWith('menu') ? 'menu' as const : 'scroll' as const
+  if (strip === 'film') {
+    const files = [...Array.from({ length: n }, (_, i) => 'x' + i), ...NAMES.map((_, i) => 'v' + i)].map((id) => ({ id, url: '/' + id + '.zip', name: id + '.zip', mimeType: 'application/zip', size: 48000 }))
+    return <FileViewer files={files} open onOpenChange={() => {}} index={files.findIndex((f) => f.id === value)} onIndexChange={(i) => setValue(files[i].id)} showFilmstrip readOnly />
+  }
+  return <div style={{ width: 360 }}>{strip.startsWith('tabs')
+    ? <Tabs value={value} onValueChange={setValue}><TabsList aria-label="工單" overflow={layout}>{NAMES.map((name, i) => <TabsTrigger key={name} value={'v' + i} style={wide(i)}>{name}</TabsTrigger>)}</TabsList></Tabs>
+    : <ChipGroup type="single" layout={layout} value={value} onValueChange={(v: string) => setValue(v)}>{NAMES.map((name, i) => <Chip key={name} value={'v' + i} style={wide(i)}>{name}</Chip>)}</ChipGroup>}</div>
+}
 const CASES: Record<string, () => React.ReactNode> = {
+  ...Object.fromEntries(['tabs-scroll', 'tabs-menu', 'chip-scroll', 'chip-menu', 'film'].map((strip) => ['push-' + strip, () => <Push strip={strip} />])),
   indices: () => <Indices start={3} />,
   'indices-empty': () => <Indices start={0} />,
   tabs: () => <div style={{ width: 320 }}><Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="scroll">{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>,
@@ -1584,7 +1604,48 @@ const indicesRow = (id, what, act, want, show = 'indices') => ({ id, group: 'ind
   for (const step of act) { await page.evaluate(step); await settle(); got.push(await read()) }
   return [JSON.stringify(got) === JSON.stringify(want), `${got.map((v) => v || '無').join(' → ')}(應為 ${want.map((v) => v || '無').join(' → ')})`]
 } })
+// 選中的被前面的項目推出去(BL-1320):五排各量一次。推 1 份仍整顆看得到、推 6 份一定推出去
+const PUSH_STRIPS = [['tabs-scroll', '[role="tab"]', 'aria-selected', 'true'], ['tabs-menu', '[role="tab"]', 'aria-selected', 'true'], ['chip-scroll', '[data-slot="chip"]', 'data-state', 'on'], ['chip-menu', '[data-slot="chip"]', 'data-state', 'on'], ['film', '[data-thumb-index]', 'aria-current', 'true']]
+const pushRow = (id, what, { wheel = 0, push, stays, hold, motion }) => ({ motion, id, group: 'push', show: 'push-tabs-scroll', what: `選中的被前面的推走:${what}`, run: async ({ page, d }) => {
+  const seen = []
+  for (const [strip, item, attr, on] of PUSH_STRIPS) {
+    await page.setViewportSize({ width: strip === 'film' ? 390 : 1200, height: 800 })
+    await page.evaluate((show) => window.__show(show), `push-${strip}`)
+    await page.waitForSelector(`[data-overflow-scroller] ${item}[${attr}="${on}"]`)
+    await d.settle()
+    const look = async () => {
+      const at = await page.evaluate(([i, a, v]) => [...document.querySelectorAll(`[data-overflow-scroller] ${i}`)].findIndex((el) => el.getAttribute(a) === v), [item, attr, on])
+      const g = await page.evaluate(measureInPage, [0, item, at])
+      return { ...g, ...judge({ ...g, obstruction: maskObstruction(g.mask, g.width) }) }
+    }
+    if (wheel) {
+      const box = await page.locator('[data-overflow-scroller]').boundingBox()
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.wheel(wheel, 0); await d.settle()
+    }
+    const before = await look()
+    if (wheel ? Math.abs(before.offset) < USER_SCROLL_MIN_PX : !before.ok) throw new InstrumentError(`${strip}:推之前${wheel ? '沒有捲開' : '沒有置中'}(偏 ${before.offset}px)`)
+    if (hold) { const box = await page.locator(`[data-overflow-scroller] ${item}[${attr}="${on}"]`).boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down() }
+    const focus = await page.evaluateHandle(() => document.activeElement)
+    const [moves] = await page.evaluate(([n]) => new Promise((done) => {
+      const sc = document.querySelector('[data-overflow-scroller]'), at = []
+      const on = () => at.push(sc.scrollLeft); sc.addEventListener('scroll', on)
+      window.__push(n)
+      setTimeout(() => { sc.removeEventListener('scroll', on); done([new Set(at).size]) }, 250)
+    }), [push])
+    await d.settle()
+    const after = await look()
+    if (hold) { await page.mouse.move(1, 1); await page.mouse.up() }
+    const kept = await page.evaluate((el) => document.activeElement === el, focus)
+    seen.push([strip, kept && (stays ? Math.abs(after.scrollLeft - before.scrollLeft) <= 1 : after.ok && moves <= 1), `${before.scrollLeft} → ${after.scrollLeft}、離中心 ${after.offset}、動 ${moves} 次${kept ? '' : '、焦點變了'}`])
+  }
+  return [seen.every(([, ok]) => ok), seen.map(([strip, ok, text]) => `${ok ? '' : '✗'}${strip} ${text}`).join(';')]
+} })
 const MOTION_ROWS = [
+  pushRow('push-out', '推出去了 → 一次捲回中間(一般動態設定下也不滑),焦點不動', { push: 6, motion: 'no-preference' }),
+  pushRow('push-near', '推了一點、還整顆看得到 → 不動', { push: 1, stays: true }),
+  pushRow('push-left-alone', '使用者自己捲走之後 → 不拉回來', { wheel: -900, push: 6, stays: true }),
+  pushRow('push-held', '按住的時候 → 不捲', { push: 6, stays: true, hold: true }),
+  pushRow('push-still-seen', '使用者捲了一點、還整顆看得到,之後才被推出去 → 捲回中間', { wheel: 30, push: 6 }),
   indicesRow('indices-added', '後來加兩項、再拿掉', ['__setCount(5)', '__setCount(3)'], ['', '3,4', '']),
   indicesRow('indices-from-empty', '一開始是空的,資料到了才有五項', ['__setCount(5)'], ['', '3,4'], 'indices-empty'),
   indicesRow('indices-inner', '同一排沒登記的鄰居變寬、再變回來', ["document.querySelector('[data-inner]').style.width = '120px'", "document.querySelector('[data-inner]').style.width = '0'"], ['', '2', '']),
@@ -1621,7 +1682,14 @@ const MOTION_ROWS = [
 ]
 const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "一律 smooth(不看減少動態)", file, red: [red], apply: (s) => replaceOnce(s, re, to) })
 const INDICES_FILE = 'hooks/use-overflow-items.ts'
+const REVEAL_FILE = 'patterns/horizontal-overflow/horizontal-overflow.tsx'
 const MOTION_MUTANTS = [
+  { id: 'push-unwatched', group: 'push', what: '修前:只看容器自己的尺寸', file: REVEAL_FILE, red: ['push-out', 'push-still-seen'], apply: (s) => replaceOnce(s, /watchChildSizes\(scroller\.firstElementChild \?\? scroller,/, "watchChildSizes(document.createElement('i'),") },
+  { id: 'push-always', group: 'push', what: '一變寬就置中,不管看不看得到', file: REVEAL_FILE, red: ['push-near'], apply: (s) => replaceOnce(s, /if \(readable\(now\)\) last = now/, 'if (!last) last = now') },
+  { id: 'push-grabs-back', group: 'push', what: '推出去就捲回來,不看是不是使用者捲走的', file: REVEAL_FILE, red: ['push-left-alone'], apply: (s) => replaceOnce(s, /if \(seen \|\| !userScrolledSinceReveal\)/, 'if (true)') },
+  { id: 'push-any-scroll', group: 'push', what: '使用者捲過一次就再也不捲回來', file: REVEAL_FILE, red: ['push-still-seen'], apply: (s) => replaceOnce(s, /if \(seen \|\| !userScrolledSinceReveal\)/, 'if (!userScrolledSinceReveal)') },
+  { id: 'push-while-held', group: 'push', what: '按住的時候也捲', file: REVEAL_FILE, red: ['push-held'], apply: (s) => replaceOnce(s, /else if \(!scroller\.matches\(':active'\)\)/, 'else') },
+  { id: 'push-slides', group: 'push', what: '補回去用動畫', file: REVEAL_FILE, red: ['push-out'], apply: (s) => replaceOnce(s, /reveal\(item, !seen\)/, 'reveal(item, true)') },
   { id: 'indices-no-late-items', group: 'indices', what: '掛上之後不再跟上加進來、拿掉的項目', file: INDICES_FILE, red: ['indices-from-empty'], apply: (s) => replaceOnce(s, /new MutationObserver\(\(\) => \{ watch\(\); compute\(\) \}\)/, 'new MutationObserver(() => {})') },
   { id: 'indices-container-only', group: 'indices', what: '只看容器那一層', file: INDICES_FILE, red: ['indices-added', 'indices-from-empty', 'indices-inner', 'indices-outer'], apply: (s) => replaceOnce(replaceOnce(s, /(for \(let row = el\.parentElement; row) && !rows/, '$1 && !row && !rows'), /new MutationObserver\(\(\) => \{ watch\(\); compute\(\) \}\)/, 'new MutationObserver(() => {})') },
   { id: 'indices-one-level', group: 'indices', what: '只看 item 自己那一排,不看外面一層', file: INDICES_FILE, red: ['indices-outer'], apply: (s) => replaceOnce(s, /; row = row\.parentElement\) rows\.add\(row\)/, '; row = null) rows.add(row)') },
@@ -1636,7 +1704,7 @@ const MOTION_MUTANTS = [
 if (isDirectRun(import.meta.url)) {
   // 原始碼段先跑(不需要 storybook 建置);`--source` 只跑這段
   if (!ARGS.includes('--source')) requireStorybookBuild(path.join(STATIC, 'index.json')) // 缺建置就照舊馬上結束,不先開瀏覽器
-  const sourceExit = await runSourceRows({ name: 'overflow-reveal-selected', harness: MOTION_HARNESS, rows: MOTION_ROWS, mutants: MOTION_MUTANTS, selftest: ARGS.includes('--selftest') })
+  const sourceExit = await runSourceRows({ name: 'overflow-reveal-selected', harness: MOTION_HARNESS, rows: MOTION_ROWS, mutants: MOTION_MUTANTS, selftest: ARGS.includes('--selftest'), lanes: 3 })
   if (sourceExit || ARGS.includes('--source')) process.exit(sourceExit)
   try {
     if (ARGS.includes('--selftest')) {

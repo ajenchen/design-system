@@ -3,6 +3,7 @@
  * end-user app 直接 import 無 functioning UI;由 Tabs / ChipGroup 等 DS 元件 wrap 消費 hook + helper components。
  */
 import * as React from 'react'
+import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -59,7 +60,7 @@ const isZeroReserve = (v: OverflowReserve) => v === 0 || v === '0' || v === '0px
 function resolveOverflowReservePx(host: HTMLElement, reserve: OverflowReserve): number {
   if (typeof reserve === 'number') return reserve
   const probe = host.ownerDocument.createElement('div')
-  probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;height:0;padding:0;border:0;width:${reserve}`
+  probe.style.cssText = `position:absolute;visibility:hidden;height:0;padding:0;border:0;width:${reserve}`
   host.appendChild(probe)
   const px = probe.offsetWidth
   probe.remove()
@@ -228,6 +229,7 @@ function matchesSafe(el: Element, selector: string): boolean {
  * 3. **容器尺寸改變**(含掛載後第一次排版):揭露「上一次揭露的項目」,還沒有就揭露唯一的選中項;多選且沒動過 → 不捲;
  *    上一次揭露之後使用者自己捲過 → 不捲(不搶回使用者的位置)。
  *    尺寸改變與掛載不用動畫(拖拉視窗時每一格都在變)。
+ * 4. **被前面的項目推出去**(前面變寬、多了幾個):同 3 的項目,被推之前整顆看得到、之後看不到才揭露;使用者捲走的不拉回來,按住時不捲。
  * 1 / 2 用 smooth,`prefers-reduced-motion: reduce` 時改瞬間。
  * 只捲這個容器本身(`scrollTo`),不用 `scrollIntoView` —— 後者會連帶捲動外層頁面與任何可捲動的祖先。
  */
@@ -241,31 +243,45 @@ export function useRevealSelected<T extends HTMLElement>(
     if (!scroller) return
     let anchor: HTMLElement | null = null
     const isItem = (el: EventTarget | Node | null): el is HTMLElement =>
-      el instanceof HTMLElement && el !== scroller && scroller.contains(el) && matchesSafe(el, itemSelector)
-    const isSelected = (el: HTMLElement) => el.getAttribute(attrName) === attrValue
+      el instanceof HTMLElement && scroller.contains(el) && matchesSafe(el, itemSelector)
+    const selectedItems = () => Array.from(scroller.querySelectorAll<HTMLElement>(itemSelector)).filter((el) => el.getAttribute(attrName) === attrValue)
 
     // 「上一次揭露之後使用者自己捲過」(2026-11-12 審查):自己捲開之後視窗一變寬窄就被拉回上次置中的那一項 = 搶走使用者的捲動位置。
     // 看的是**使用者的捲動輸入**(滾輪 / 觸控 / 在捲軸或空白處按下 / 箭頭翻頁),不看 scroll 事件 —— 容器變窄時瀏覽器把
     // scrollLeft 夾回範圍內也會發 scroll 事件,那不是使用者捲的(第一版用 scroll / scrollend 判,overflow-reveal-selected 的
     // 縮放格全部變成「沒置中」,就是被這種事件誤判)。
     let userScrolledSinceReveal = false
-    const reveal = (item: HTMLElement, animate: boolean) => {
-      anchor = item
-      userScrolledSinceReveal = false
+    const measure = (item: HTMLElement) => {
       const s = scroller.getBoundingClientRect()
       const r = item.getBoundingClientRect()
       // 祖先若在做縮放動畫(Dialog / FileViewer 進場),getBoundingClientRect 是縮放後的值 → 換回版面像素
       const scale = scroller.offsetWidth > 0 ? s.width / scroller.offsetWidth : 1
       const k = scale > 0 ? scale : 1
-      const left = computeRevealScrollLeft({
+      return {
         itemStart: (r.left - s.left) / k - scroller.clientLeft + scroller.scrollLeft,
         itemWidth: r.width / k,
         clientWidth: scroller.clientWidth,
+        /** 容器自己的尺寸:沒變就是裡面的東西變了 */
+        box: scroller.clientWidth + '/' + scroller.clientHeight,
         scrollWidth: scroller.scrollWidth,
         obstruction: resolveOverflowReservePx(scroller, reserveArrowWidth) + FADE_WIDTH,
-      })
+      }
+    }
+    type Placed = ReturnType<typeof measure>
+    /** 上一次量到的位置:被推之前看不看得到,用它配現在的捲動位置判 */
+    let last: Placed | undefined
+    /** 整顆看得到:沒有被兩側的箭頭與淡出蓋到(捲到底的那一側沒有箭頭與淡出);1px = 小數像素 */
+    const readable = ({ itemStart, itemWidth, clientWidth, scrollWidth, obstruction }: Placed) => {
+      const { scrollLeft } = scroller
+      return itemStart + 1 > scrollLeft + (scrollLeft > 1 ? obstruction : 0)
+        && itemStart + itemWidth - 1 < scrollLeft + clientWidth - (scrollLeft + clientWidth < scrollWidth - 1 ? obstruction : 0)
+    }
+    const reveal = (item: HTMLElement, animate: boolean) => {
+      anchor = item
+      userScrolledSinceReveal = false
+      last = measure(item)
       // 一律呼叫(即使已在目標):同時取消進行中的 smooth 捲動,免得它把畫面帶到舊目標
-      scroller.scrollTo({ left, behavior: animate ? smoothUnlessReduced() : 'auto' })
+      scroller.scrollTo({ left: computeRevealScrollLeft(last), behavior: animate ? smoothUnlessReduced() : 'auto' })
     }
     const markUserScroll = () => { userScrolledSinceReveal = true }
     // 在捲軸 / 容器空白處按下(拖捲軸);按在項目上是點選,由選中狀態那條處理
@@ -277,28 +293,15 @@ export function useRevealSelected<T extends HTMLElement>(
 
     // 1. 選中狀態改變 —— 含「新加進來的項目一掛上去就是選中」(沒有屬性變動,只有 childList;2026-11-12 審查:
     //    FileViewer 原本的 useEffect([activeIndex]) 拿掉後,新縮圖帶著選中掛上來時捲去的是舊的那一個)
-    const mo = new MutationObserver((records) => {
-      const changed = new Set<HTMLElement>()
-      for (const rec of records) {
-        if (rec.type === 'childList') {
-          rec.addedNodes.forEach((node) => {
-            if (!(node instanceof HTMLElement)) return
-            const candidates: HTMLElement[] = [node, ...Array.from(node.querySelectorAll<HTMLElement>(itemSelector))]
-            for (const it of candidates) if (isItem(it) && isSelected(it)) changed.add(it)
-          })
-          continue
-        }
-        if (!isItem(rec.target)) continue
-        if (rec.oldValue === rec.target.getAttribute(attrName)) continue // 設了同一個值,沒有改變
-        changed.add(rec.target)
-      }
-      if (changed.size === 0) return
-      const list = Array.from(changed)
-      const nowSelected = list.filter(isSelected)
-      const target = nowSelected.length === 1 ? nowSelected[0] : nowSelected.length === 0 && list.length === 1 ? list[0] : null
-      if (target) reveal(target, true)
+    let selected = selectedItems()
+    const mo = new MutationObserver(() => {
+      const was = selected
+      selected = selectedItems()
+      const added = selected.filter((el) => !was.includes(el))
+      const changed = added.length ? added : was.filter((el) => !selected.includes(el) && isItem(el))
+      if (changed.length === 1) reveal(changed[0], true)
     })
-    mo.observe(scroller, { attributes: true, attributeFilter: [attrName], attributeOldValue: true, subtree: true, childList: true })
+    mo.observe(scroller, { attributes: true, attributeFilter: [attrName], subtree: true, childList: true })
 
     // 2. 鍵盤焦點移到項目上
     const onFocusIn = (e: FocusEvent) => {
@@ -306,21 +309,26 @@ export function useRevealSelected<T extends HTMLElement>(
     }
     scroller.addEventListener('focusin', onFocusIn)
 
-    // 3. 容器尺寸改變(observe 當下的第一次回呼 = 掛載後第一次排版)
-    const ro = new ResizeObserver(() => {
-      if (userScrolledSinceReveal) return // 使用者在上一次揭露之後自己捲過 → 尺寸改變不搶回他的位置
-      let target: HTMLElement | null = anchor && anchor.isConnected && isItem(anchor) ? anchor : null
-      if (!target) {
-        const selected = Array.from(scroller.querySelectorAll<HTMLElement>(itemSelector)).filter(isSelected)
-        target = selected.length === 1 ? selected[0] : null
-      }
-      if (target) reveal(target, false)
-    })
-    ro.observe(scroller)
+    // 3. 容器尺寸改變(掛上之後的第一次回呼 = 掛載後第一次排版)→ 使用者在上一次揭露之後自己捲過就不搶回他的位置
+    // 4. 容器沒變、裡面有誰變寬、增減、換順序(BL-1320)→ 本來整顆看得到、現在看不到才捲,在繪製前補好、不用動畫;使用者捲走的不拉回來,按住時不捲
+    const stopSizes = watchChildSizes(scroller.firstElementChild ?? scroller, () => {
+      const item = isItem(anchor) ? anchor : selected.length === 1 ? selected[0] : null
+      if (!item) return
+      const now = measure(item)
+      if (last && last.box === now.box) {
+        if (readable(now)) last = now
+        else if (!scroller.matches(':active')) {
+          // 本來就看不到、使用者又沒捲過 = 上一次揭露的平順捲動還在路上:照樣平順地改去新的位置
+          const seen = readable(last)
+          if (seen || !userScrolledSinceReveal) reveal(item, !seen)
+        }
+      } else if (userScrolledSinceReveal) last = now
+      else reveal(item, false)
+    }, [scroller])
 
     return () => {
       mo.disconnect()
-      ro.disconnect()
+      stopSizes()
       scroller.removeEventListener('focusin', onFocusIn)
       scroller.removeEventListener('wheel', markUserScroll)
       scroller.removeEventListener('touchstart', markUserScroll)
