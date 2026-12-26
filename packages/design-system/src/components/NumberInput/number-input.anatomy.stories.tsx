@@ -232,7 +232,7 @@ const InspectorInner = () => {
               ))}
             </SpecLabel>
             <WideFigure aria-label="尺寸示意圖">
-              <div className="flex items-center">
+              <div className="flex w-max items-center">
                 <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 52, outline: `2px solid ${Z.dim.outline}` }}>
                   <BpZone w={44} color={Z.pad} label="內距" sub={`${s.px}px`} />
                   <BpZone w={isEdit && hasEndAction ? 100 : 160} color={Z.input} label={isEdit ? 'input' : 'formatted'} sub={`flex-1 · ${s.fontToken}`} />

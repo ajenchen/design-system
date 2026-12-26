@@ -372,7 +372,7 @@ const InspectorInner = () => {
 
             {/* Blueprint rows: top padding → content row → bottom padding */}
             <WideFigure aria-label="尺寸示意圖">
-              <div className="flex items-start gap-0">
+              <div className="flex w-max items-start gap-0">
                 <div className="flex shrink-0 flex-col rounded-md overflow-hidden" style={{ outline: `2px solid ${Z.dim.outline}` }}>
                   {/* Top padding-y */}
                   <BpZoneV h={20} color={Z.pad} label="padding-y" sub={s.py} />

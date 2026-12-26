@@ -269,7 +269,7 @@ const InspectorInner = () => {
               ))}
             </SpecLabel>
             <WideFigure aria-label="尺寸示意圖">
-              <div className="flex items-center">
+              <div className="flex w-max items-center">
                 <div className="flex shrink-0 items-center rounded-md overflow-hidden" style={{ height: 48, outline: `2px solid ${Z.dim.outline}` }}>
                   <BpZone w={28} color={Z.pad} label="px-1" sub={`${s.tagPxVal}px`} />
                   {withIcon && <BpZone w={40} color={Z.icon} label={`${s.icon}px`} sub="icon" />}
