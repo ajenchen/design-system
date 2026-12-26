@@ -270,16 +270,17 @@ const standsAlone = (list: HTMLElement): boolean => {
   return inTableCell(list) || (!!frame && !frame.classList.contains('w-fit') && !canShare(frame))
 }
 
-/** 登記中可以跟自己一起量的每一列(連同自己);其餘的留給它自己的 layout effect */
+/** 登記中可以跟自己一起量的每一列(連同自己);其餘的留給它自己的 layout effect。表格配表格、欄位配欄位:一批裡有一列對不上就整批退回,不能讓一張小表單連累整張表格 */
 function takePendingRows(id: string, row: TagRow, list: HTMLElement): [TagRow, HTMLElement][] {
   const rows: [TagRow, HTMLElement][] = [[row, list]]
   pendingRows.delete(id)
   if (pendingRows.size === 0 || !standsAlone(list)) return rows
+  const table = inTableCell(list)
   const root = list.getRootNode() as Document | ShadowRoot | Element
   for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-overflow-list]'))) {
     const key = el.dataset.overflowList ?? ''
     const pending = pendingRows.get(key)
-    if (!pending || !standsAlone(el)) continue
+    if (!pending || inTableCell(el) !== table || !standsAlone(el)) continue
     rows.push([pending, el])
     pendingRows.delete(key)
   }
@@ -330,17 +331,18 @@ function createTagRowWatcher(): (row: TagRow, list: HTMLElement) => () => void {
     }
   }
 }
-/** 表格格子裡的列共用一個:一次改很多列的寬(拖欄寬)時,一個回呼就拿到每一列的通知,才能一起量 */
+/** 表格格子裡的列共用一個、單獨一排的欄位共用一個:一次改很多列的寬(拖欄寬、改視窗寬)時,一個回呼就拿到每一列的通知,才能一起量 */
 let watchTableRow: ReturnType<typeof createTagRowWatcher> | null = null
+let watchFieldRow: ReturnType<typeof createTagRowWatcher> | null = null
 /** 拿掉量完寫在容器上的寬下限與 Tag 寬上限:它們是照那一批項目算的 */
 const dropSizes = (container: HTMLElement | null): void => {
   if (!container) return
   container.style.minInlineSize = ''
   container.style.removeProperty('--tag-max-inline-size')
 }
-/** 開始觀察。格子以外的列各用各的:並排的欄位要等前一列重算完,下一列的通知帶的才是那之後的寬 */
+/** 開始觀察。會互相影響的列各用各的:並排的欄位要等前一列重算完,下一列的通知帶的才是那之後的寬 */
 const watchTagRow = (row: TagRow, list: HTMLElement): (() => void) =>
-  (inTableCell(list) ? (watchTableRow ??= createTagRowWatcher()) : createTagRowWatcher())(row, list)
+  (inTableCell(list) ? (watchTableRow ??= createTagRowWatcher()) : standsAlone(list) ? (watchFieldRow ??= createTagRowWatcher()) : createTagRowWatcher())(row, list)
 
 /**
  * 單行 Tag 列看得見幾個(其餘收進「+N」)。規則 combobox.spec.md「單行溢出」;2026-10-13 重寫(待辦 Q1 / K6)。
