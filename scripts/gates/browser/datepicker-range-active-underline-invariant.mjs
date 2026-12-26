@@ -144,7 +144,7 @@ const ROW_ANCHOR = /const RANGE_ROW_CLASS = '[^']*'/
 const COLUMNS_ANCHOR = /grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\]/
 const EDIT_SUFFIX_ANCHOR = /<span className="flex items-center gap-2">\n(?= {14}\{showClear)/
 const VIEW_ARROW_ANCHOR = /className="shrink-0 text-fg-muted mx-2"/
-const DISABLED_SUFFIX_ANCHOR = /(?<=\{resolvedMode === 'disabled' && \(\n {12}<ItemSuffix className=")pointer-events-none(?=">\n {14}<CalendarIcon size=\{iconSize\} className="text-fg-disabled" aria-hidden \/>\n {12}<\/ItemSuffix>\n {10}\)\}\n {8}<\/div>\n {6}\)\n {4}\}\n\n {4}return \(\n {6}<Popover open=\{open\} onOpenChange=\{setOpen\}>)/
+const DISABLED_SUFFIX_ANCHOR = /(?<=\{resolvedMode === 'disabled' && \(\n {12}<ItemSuffix className=")pointer-events-none(?=">\n {14}<CalendarIcon size=\{iconSize\} className="text-fg-disabled" aria-hidden \/>\n {12}<\/ItemSuffix>\n {10}\)\}\n {8}<\/div>\n {8}<\/TooltipTrigger>)/
 const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
 /** Range 外框那一處(12 格縮排;單日 DatePicker 那一處縮排不同,不會命中) */
 const OPEN_MARK_ANCHOR = /\n {12}\{\.\.\.fieldOpenProps\(open\)\}/

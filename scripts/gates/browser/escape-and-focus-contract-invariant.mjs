@@ -1553,7 +1553,7 @@ const MUTANTS = [
     what: 'DataTable 內建接力用 data-cell-id 認格(勾選框那一格沒有 → 焦點在勾選框上的列被移除就不接力;2026-12-24 前的寫法)',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-bulk-remove'],
-    apply: (src) => replaceOnce(src, /closest<HTMLElement>\('\[data-column-id\], \[data-row-actions\]'\)/, "closest<HTMLElement>('[data-cell-id], [data-row-actions]')"),
+    apply: (src) => replaceOnce(src, /const cell = anchor\.closest<HTMLElement>\(SLOT\)/, "const cell = anchor.closest<HTMLElement>('[data-cell-id], [data-row-actions]')"),
   },
   {
     id: 'table-relay-skips-header',
