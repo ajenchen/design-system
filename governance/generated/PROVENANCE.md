@@ -27,9 +27,9 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:3f66979c8e520b32177c9a47e4f92361d0b6f12fad389a092a7156cc9e399c74` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:3c69d90354e43e8c59b5a9af3468e6c395c25893947cabe357b4f5b9b0f8d6a8` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:96cb6ad5d218b1416ef2154dad005c26a25417caeaccec54a776eca6743f546e` |
-| canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:6f2b36f3989159b049a3c05d0cedd1e26a9181cb9be6237324f926b756c10476` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:9fa61d2edf45b3ba818c59db2bcf205b3b3e4ad0d15357d32701d0335ef4cb92` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:3acc2d2c2e2e21177f843b8974ef2e9831c71fd476ad2bc7c5a4cce12db16f01` |
+| canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:27af40de4536e27bfd78ab6136b00f25a60e618e704157a8056d976757262d88` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:f06fb1967402c362d46391721d202db8e94d472dcfaed6c8097b37ca2d2ab4d4` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:0bde0e9887d24c78e3ac33a89441140373c33ac7729a9c886ca9ebb900b5a37a` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067` |
@@ -291,7 +291,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:a841d7bee2de24b78f6f2840e58d0c14cd24f6a01c9e624debb9f5d276d44bef` |
 | provider-neutral-memory | `governance/memory` | `sha256:a0dc684537a7b4c119abd3e9672c20a90988de67b21acd4d18610b2590acb58b` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:d422c1ba1c19ff0548d6f6db3dc2b69e6c5cb71019272f451f32341b96ca9f70` |
-| provider-neutral-planning-ledger | `governance/planning` | `sha256:e8d4b0ddcdff9b1c5d730ea12a7a400e34c5d5d991a2d62da8e0a6cba71aac4a` |
+| provider-neutral-planning-ledger | `governance/planning` | `sha256:4090a4c3dca74a744545e04886fac13c1435caf19fa6d493c8945561b5599304` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:63ca63dd96ad417c5147dcb4b9f96e1d43d065cbf91a9be5b17f9c08579b74db` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:079e80277af627ef477ad265d85ac7acb46e79707ff6da4b3622c988377bbbf8` |
 | provider-review-binding-library | `packages/governance/src/provider-review-binding.mjs` | `sha256:c9bcc9d4d525eafd4cdd1bc91be43fafb339fe96df22d960e04825e8be5f1f25` |

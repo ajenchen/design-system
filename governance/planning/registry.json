@@ -553,6 +553,12 @@
       "status": "completed",
       "executable": false,
       "reason": "BL-1383: re-run of the official prompt audit over AGENTS.md, CLAUDE.md, the canonical rules and 25 SKILL.md files. Twelve verdicts with one reason each; six history notes removed from always-loaded files, no rule changed; four candidates listed for BL-1043. Results only; it starts no work."
+    },
+    {
+      "path": "governance/planning/2026-12-26-work-process-evidence-v36.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v36: rerunning four checks was reported correctly in 3 of 3 runs both by an agent that loads the project rules and by the read-only type that does not, ending at a median context of 122,845 against 88,534 tokens; collecting files was done in 3 of 3 runs by the first and 0 of 3 by the read-only type. Reference only; the rule lives in work-process.md."
     }
   ]
 }

@@ -2032,6 +2032,7 @@ v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現�
 | v32 | 2026-12-23 | 派工的投入程度照工作內容;核對者打開範例看 | `governance/planning/2026-12-23-work-process-evidence-v32.md` |
 | v33 | 2026-12-23 | 全庫靜態檢查只在划算時先在本機跑(花費含前置建置) | `governance/planning/2026-12-23-work-process-evidence-v33.md` |
 | v34 | 2026-12-24 | 花費含核對;說好的時間提醒 | `governance/planning/2026-12-24-work-process-evidence-v34.md` |
+| v35 | 2026-12-25 | 逐狀態對照在本機拍 | `governance/planning/2026-12-25-work-process-evidence-v35.md` |
 
 ## DataTable 自適應緩衝(2026-09-12 到 2026-12-14)
 
