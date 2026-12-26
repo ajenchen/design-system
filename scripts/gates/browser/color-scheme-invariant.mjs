@@ -86,6 +86,8 @@ const DROP_INSIDE = DRAG_VISUAL.match(/dropIndicatorInside = '([^']+)'/)?.[1]
 if (!DROP_LINE || !DROP_INSIDE) throw new Error('lib/drag-visual.ts 讀不到 dropIndicatorRow / dropIndicatorInside —— 量具要跟著改')
 /** 停用選項的說明裡再放兩列選項(一列能用、一列也停用):記號照 SelectionItem(selection-item.tsx)畫出來的 —— 範例頁沒有這種組法,種進頁面量 */
 const NESTED_ROW = '<p aria-disabled="true">說明<span><span data-selection-control><button role="checkbox" data-forced-plant="control"></button></span><span><label data-forced-plant="text">能用</label></span></span><span><span data-selection-control><button role="checkbox" data-disabled disabled></button></span><span><label data-forced-plant="off">也停用</label></span></span></p>'
+/** 停用選項的說明裡:能用的一列(裡面有連結、又套一列停用的),再直接放一顆按鈕與一個停用的欄位值(BL-1306) */
+const NESTED_DEEP = '<p aria-disabled="true">說明<span><span data-selection-control><button role="checkbox"></button></span><span><label>能用 <a href="#x" data-forced-plant="link">連結</a></label><span><span><span data-selection-control><button role="checkbox" data-disabled disabled></button></span><span><label aria-disabled="true" data-forced-plant="deep"><b class="text-foreground">最裡面停用</b></label></span></span></span></span></span><button data-forced-plant="button">按鈕</button><span aria-disabled="true"><button class="text-foreground" data-forced-plant="value">停用欄位的值</button></span></p>'
 const FORCED_CASES = [
   { name: '側欄目前項', story: `${DS}sidebar-展示--row-sync`, on: '[data-sidebar=menu-button][data-active=true]' },
   { name: '檔案樹選中列', story: `${DS}treeview-展示--row-actions`, on: '[role=row][aria-selected=true]' },
@@ -149,6 +151,10 @@ const FORCED_PAIRS = [
   { name: '停用選項的說明裡,能用的那一列照自己的控件(字)', story: `${DS}button-展示--default`, html: NESTED_ROW, sel: '[data-forced-plant=text]', prop: 'color', want: 'CanvasText', broke: '@layer theme{[aria-disabled=true] *{color:GrayText!important}}' },
   { name: '停用選項的說明裡,能用的那一列照自己的控件(勾選框)', story: `${DS}button-展示--default`, html: NESTED_ROW, sel: '[data-forced-plant=control]', prop: 'color', want: 'CanvasText', broke: '@layer theme{[aria-disabled=true] *{color:GrayText!important}}' },
   { name: '停用選項的說明裡,也停用的那一列仍是停用色', story: `${DS}button-展示--default`, html: NESTED_ROW, sel: '[data-forced-plant=off]', prop: 'color', want: 'GrayText', broke: '@layer theme{[data-forced-plant=off]{color:CanvasText!important}}' },
+  { name: '停用 > 能用 > 又停用:最裡面那一列是停用色', story: `${DS}button-展示--default`, html: NESTED_DEEP, sel: '[data-forced-plant=deep] b', prop: 'color', want: 'GrayText', broke: '@layer theme{[aria-disabled=true] :has(> [data-selection-control] :enabled),[aria-disabled=true] :has(> [data-selection-control] :enabled) *{color:CanvasText!important}}' },
+  { name: '停用選項的說明裡,能用那一列裡的連結是連結色', story: `${DS}button-展示--default`, html: NESTED_DEEP, sel: '[data-forced-plant=link]', prop: 'color', want: 'LinkText', broke: '@layer theme{[aria-disabled=true] :has(> [data-selection-control] :enabled),[aria-disabled=true] :has(> [data-selection-control] :enabled) *{color:CanvasText!important}}' },
+  { name: '停用選項的說明裡直接放的按鈕是按鈕的字色', story: `${DS}button-展示--default`, html: NESTED_DEEP, sel: '[data-forced-plant=button]', prop: 'color', want: 'ButtonText', broke: '@layer theme{[aria-disabled=true] *{color:GrayText!important}}' },
+  { name: '停用選項的說明裡,停用欄位的值仍是停用色', story: `${DS}button-展示--default`, html: NESTED_DEEP, sel: '[data-forced-plant=value]', prop: 'color', want: 'GrayText', broke: '@layer theme{p button{color:ButtonText!important}}' },
   { name: '圖表圖例的色塊留原色', story: `${DS}chart-展示--donut-chart-traffic-source`, sel: '[style*="background-color"]:empty', prop: 'forcedColorAdjust', want: 'none', broke: null },
   { name: '時間格的事件有輪廓', story: `${DS}calendar-展示--team-day-view`, sel: '[data-calendar-block]', prop: 'outlineStyle', want: 'solid', broke: null },
   { name: '分隔線畫得出來', story: `${DS}separator-設計規格--overview`, sel: '.bg-divider', prop: 'backgroundColor', want: 'CanvasText', broke: null },
