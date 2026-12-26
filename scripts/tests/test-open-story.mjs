@@ -11,6 +11,9 @@
  *       (只判圖不等靜止的對照組量到還沒掛上 / 還是 100%);寫已提交基準圖的程式沒有明寫 demoImages → 紅。
  *       把 lib 的副本逐項弄壞(不等圖、拿掉請求帳本、不看 CSS 背景圖、靜止最後一格不複查、失敗一律當確定性、
  *       不做示範圖代換、替真站沒有的網址捏造圖、waitForImages 不等靜止)各自至少讓一題紅
+ *   紅(程式片段就緒,BL-1283):延遲載入的內容還在下載、或片段到了但 React 還壓著沒放上畫面就回傳;片段永遠不回應卻沒丟 code-timeout 點名網址;
+ *       片段帶來的壞圖沒被判成 image-failed;點開才下載的片段,settleAfterInteraction / waitForImages 沒等 —— 任一成立即紅(同一題帶 code: false 必須量到還沒出現,證明真的晚到);
+ *       一直停在載入畫面的示範(永遠不會好的 Suspense)與 React 一直在更新的畫面必須照常回傳,不得等到逾時
  *   紅(計時器帳本 / 截圖前的確定性,2026-10-14):滑過後 600ms 才掛上的提示、渲染排下 700ms 才出現的提示,帶 pendingTimers 卻在提示出現 / 淡入跑完前回傳;
  *       已取消或超過門檻(2000ms)的計時器擋住靜止;輪詢式短計時器被當成「已經停了」;要求看帳本、文件裡沒有帳本卻沒丟 timer-ledger;
  *       prepareStableScreenshot 之後轉圈(CSS 動畫或 SVG SMIL)相隔 350ms 的兩張不同、清快取後縮小顯示的圖畫成空白;圖片就緒又呼叫 decode() —— 任一成立即紅。
@@ -335,7 +338,8 @@ try {
   const heldImports = /\/assets\/ok\.js\?n=\d+$/
   let chattyHeld = 0
   await page.route(heldImports, () => { chattyHeld++ })
-  const chatty = await attempt(page, url('chatty'), { notFound: server.notFound })
+  // code: false:這一則只負責留下還在路上的請求;被卡住不回的片段本來就等不到,不是這一題要量的
+  const chatty = await attempt(page, url('chatty'), { code: false, notFound: server.notFound })
   const navHold = /iframe\.html\?id=ok&viewMode=story&after=chatty$/
   await page.route(navHold, async (route) => { await new Promise((r) => setTimeout(r, 500)); await route.continue().catch(() => {}) })
   const heldBefore = chattyHeld
@@ -887,6 +891,110 @@ try {
       `晚到=${rendered.ok ? `成功(${rendered.value.docsId},${rendered.value.ms}ms)` : short(rendered.error.message)};`
       + `殭屍=${zombie.ok ? '成功(錯)' : zombie.error.kind};錯誤頁=${errored.ok ? '成功(錯)' : errored.error.kind};`
       + `別一則=${other.ok ? '成功(錯)' : other.error.kind};TypeError=${badTarget}`)
+  }
+
+  // ── 程式片段就緒(BL-1283)──────────────────────────────────────────────────────────────────────────────
+  // 起因:延遲載入的內容(React.lazy / 動態 import)下載中畫面完全不動、也還沒有 <img>,「渲染完成 + 圖 + 連續靜止」全部成立,量到的是空的。
+  // 片段一律用 page.route 造(晚到 / 永不回應),與機器快慢無關;每一題都帶 code: false 的同一則當對照(量到還沒出現 = 真的晚到)。
+  {
+    const load = (part) => `import('./${part}.js').then((m) => m.default(root))`
+    const codeStory = (id, body) => writeFileSync(join(fixture, 'assets', `${id}.js`), `export default (root) => { ${body} }`)
+    const part = (id, body) => writeFileSync(join(fixture, 'assets', `${id}.js`), `export default (root) => { ${body} }`)
+    const mount = `root.insertAdjacentHTML('beforeend', '<figure data-part>Quarterly chart</figure>')`
+    part('part-late', mount)
+    part('part-hang', mount)
+    // 一片到了才開始要下一片(延遲載入的內容自己又有延遲載入)
+    part('part-outer', load('part-late'))
+    part('part-broken', `${mount}; const img = new Image(); img.alt = '附件預覽'; img.src = 'https://code.images.synthetic-cdn.dev/broken.png'; root.appendChild(img)`)
+    // React 19 的形狀:片段馬上就到,但 React 把那一次更新壓住 300 毫秒才放上畫面,這段時間沒有請求、畫面也不動;根上的 timeoutHandle 記著它
+    part('part-held', `const react = root['__reactContainer$open-story'].stateNode; react.timeoutHandle = setTimeout(() => { react.timeoutHandle = -1; ${mount} }, 300)`)
+    part('part-held-broken', `const react = root['__reactContainer$open-story'].stateNode; react.timeoutHandle = setTimeout(() => { react.timeoutHandle = -1; ${mount}; const img = new Image(); img.alt = '附件預覽'; img.src = 'https://code.images.synthetic-cdn.dev/held.png'; root.appendChild(img) }, 300)`)
+    // 內容很重時 React 分段畫:同一份工作(callbackNode)跨好幾格,畫完才放上去,中間畫面不動
+    part('part-slices', `const react = root['__reactContainer$open-story'].stateNode; react.callbackNode = {}; let hops = 25; const hop = () => requestAnimationFrame(() => { if (--hops > 0) return hop(); react.callbackNode = null; ${mount} }); hop()`)
+    const reactRoot = `root['__reactContainer$open-story'] = { stateNode: { timeoutHandle: -1, callbackNode: null } }`
+    codeStory('code-late', `root.innerHTML = '<h1>Report</h1>'; ${load('part-late')}`)
+    codeStory('code-nested', `root.innerHTML = '<h1>Report</h1>'; ${load('part-outer')}`)
+    codeStory('code-hang', `root.innerHTML = '<h1>Report</h1>'; ${load('part-hang')}`)
+    // 版面還在長、圖已經判過一次之後才開始要片段:它帶來的圖要重新判
+    codeStory('code-broken', `root.innerHTML = '<h1>Report</h1>'; let hops = 20; const hop = () => requestAnimationFrame(() => { root.firstChild.style.paddingLeft = hops + 'px'; if (--hops > 0) hop(); else ${load('part-broken')} }); hop()`)
+    codeStory('code-held', `root.innerHTML = '<h1>Report</h1><p>Loading</p>'; ${reactRoot}; ${load('part-held')}`)
+    codeStory('code-held-broken', `root.innerHTML = '<h1>Report</h1><p>Loading</p>'; ${reactRoot}; ${load('part-held-broken')}`)
+    codeStory('code-slices', `root.innerHTML = '<h1>Report</h1><p>Loading</p>'; ${reactRoot}; ${load('part-slices')}`)
+    // 每一格都排一份新的更新(即時時鐘的形狀),畫面沒有東西要等
+    codeStory('code-churn', `root.innerHTML = '<h1>Report</h1>'; ${reactRoot}; const react = root['__reactContainer$open-story'].stateNode; const tick = () => { react.callbackNode = {}; requestAnimationFrame(tick) }; tick()`)
+    codeStory('code-forever', `root.innerHTML = '<h1>Report</h1><p>Loading</p>'; ${reactRoot}`)
+    codeStory('code-click', `root.innerHTML = '<button type="button" data-open>開啟報表</button>'; root.querySelector('button').onclick = () => { ${load('part-late')} }`)
+    // 點下去過 4 格才開始要片段:開始等的時候還沒有請求,靜止的那一段中途才有
+    codeStory('code-click-later', `root.innerHTML = '<button type="button" data-open>開啟報表</button>'; root.querySelector('button').onclick = () => { let hops = 4; const hop = () => requestAnimationFrame(() => { if (--hops > 0) hop(); else ${load('part-late')} }); hop() }`)
+    KNOWN.push('code-late', 'code-nested', 'code-hang', 'code-broken', 'code-held', 'code-held-broken', 'code-slices', 'code-churn', 'code-forever', 'code-click', 'code-click-later')
+    writeFileSync(join(fixture, 'iframe.html'), PREVIEW_HTML.replace(/const KNOWN = \[[^\]]*\]/, `const KNOWN = ${JSON.stringify(KNOWN)}`))
+    const LATE = /\/assets\/part-(late|outer)\.js$/
+    const HANG = /\/assets\/part-hang\.js$/
+    const BROKEN = 'https://code.images.synthetic-cdn.dev/**'
+    await page.route(LATE, async (route) => { await new Promise((resolve) => setTimeout(resolve, 1000)); await route.continue().catch(() => {}) })
+    await page.route(HANG, () => {})
+    await page.route(BROKEN, (route) => route.abort('namenotresolved'))
+    const parts = () => document.querySelectorAll('[data-part]').length
+    const seen = async (id, options) => {
+      const r = await attempt(page, url(id), { notFound: server.notFound, ...options })
+      return r.ok ? { n: await page.evaluate(parts), ms: r.value.ms, probe: r.value.probe } : { kind: r.error.kind, reason: r.error.reason }
+    }
+    const show = (r) => (r.kind ? r.kind : `${r.n} 塊(${r.ms}ms)`)
+
+    const late = await seen('code-late', {})
+    const lateOff = await seen('code-late', { code: false })
+    const lateSettled = await seen('code-late', { settleFrames: 5, probe: parts })
+    const lateSettledOff = await seen('code-late', { code: false, settleFrames: 5, probe: parts })
+    const lateNoImages = await seen('code-late', { images: false, settleFrames: 5 })
+    check('延遲載入的內容晚 1 秒才下載完 → 不論有沒有要等靜止、有沒有要看圖,都等到它出現才回傳;關掉 code 的同一則量到還沒出現(延遲有效)',
+      late.n === 1 && lateOff.n === 0 && lateSettled.probe === 1 && lateSettledOff.probe === 0 && lateNoImages.n === 1,
+      `預設=${show(late)}、關=${show(lateOff)};等靜止=${show(lateSettled)}、關=${show(lateSettledOff)};不看圖=${show(lateNoImages)}`)
+    const nested = await seen('code-nested', { settleFrames: 5 })
+    const nestedOff = await seen('code-nested', { code: false, settleFrames: 5 })
+    check('片段到了才開始要下一片 → 兩片都到、內容出現才回傳', nested.n === 1 && nested.ms >= 2000 && nestedOff.n === 0, `開=${show(nested)};關=${show(nestedOff)}`)
+    const hang = await seen('code-hang', { timeoutMs: 1500 })
+    check('片段永遠不回應 → code-timeout 點名網址(不是當成畫好了)', hang.kind === 'code-timeout' && hang.reason.includes('/assets/part-hang.js'), hang.reason ? short(hang.reason) : show(hang))
+    const broken = await seen('code-broken', { settleFrames: 5 })
+    check('等靜止的途中才開始要的片段、內容自己帶了連不到的圖 → 重新判圖,照樣 image-failed 點名網址', broken.kind === 'image-failed' && broken.reason.includes('code.images.synthetic-cdn.dev/broken.png'), broken.reason ? short(broken.reason) : show(broken))
+    const held = await seen('code-held', {})
+    const heldSettled = await seen('code-held', { settleFrames: 5 })
+    const heldOff = await seen('code-held', { code: false, settleFrames: 5 })
+    const heldBroken = await seen('code-held-broken', { settleFrames: 5 })
+    const slices = await seen('code-slices', {})
+    const slicesSettled = await seen('code-slices', { settleFrames: 5 })
+    const slicesOff = await seen('code-slices', { code: false, settleFrames: 5 })
+    const churn = await seen('code-churn', {})
+    const churnSettled = await seen('code-churn', { settleFrames: 5 })
+    const forever = await seen('code-forever', { settleFrames: 5, timeoutMs: 5000 })
+    check('片段到了、React 還壓著 300 毫秒沒放上畫面(React 19 的形狀)→ 等到放上去;它帶來的壞圖也判得到',
+      held.n === 1 && heldSettled.n === 1 && heldOff.n === 0 && heldBroken.kind === 'image-failed' && heldBroken.reason.includes('/held.png'),
+      `預設=${show(held)};等靜止=${show(heldSettled)};關=${show(heldOff)};壞圖=${show(heldBroken)}`)
+    check('片段到了、React 分 25 格才畫完(內容很重)→ 等到畫完放上去才回傳', slices.n === 1 && slicesSettled.n === 1 && slicesOff.n === 0,
+      `預設=${show(slices)};等靜止=${show(slicesSettled)};關=${show(slicesOff)}`)
+    check('照常的寫法不多等:一直停在載入畫面(React 沒有東西要畫)、React 每一格都排新的更新 → 都照常回傳,不等到逾時',
+      forever.n === 0 && forever.ms < 2500 && churn.ms < 2500 && churnSettled.ms < 2500,
+      `一直載入=${show(forever)};一直更新=${show(churn)} / ${show(churnSettled)}`)
+    const click = async (wait, id = 'code-click') => {
+      await openStory(page, url(id), { notFound: server.notFound })
+      await page.click('[data-open]')
+      const r = await wait()
+      return { ok: r?.ok ?? true, n: await page.evaluate(parts) }
+    }
+    const clicked = await click(() => settleAfterInteraction(page, { frames: 5 }))
+    const clickedOff = await click(() => settleAfterInteraction(page, { frames: 5, code: false }))
+    const clickedLater = await click(() => settleAfterInteraction(page, { frames: 10 }), 'code-click-later')
+    const clickedLaterOff = await click(() => settleAfterInteraction(page, { frames: 10, code: false }), 'code-click-later')
+    const clickedImages = await click(() => waitForImages(page, { settleFrames: 5 }))
+    const clickedShort = await click(() => settleAfterInteraction(page, { frames: 5, capMs: 300 }))
+    const named = await click(() => untilSettled(page, '點開報表', { frames: 5, capMs: 300, pendingTimers: false }).then(() => ({ ok: true }), (e) => ({ ok: e.kind === 'dom-not-settled' && e.reason.includes('/assets/part-late.js') ? 'named' : e.reason })))
+    check('點開才下載的片段 → settleAfterInteraction / waitForImages 等到內容出現(關掉 code 的同一下量到還沒出現);上限內等不到 → ok:false,untilSettled 點名網址',
+      clicked.ok && clicked.n === 1 && clickedOff.ok && clickedOff.n === 0 && clickedLater.n === 1 && clickedLaterOff.n === 0 && clickedImages.n === 1 && clickedShort.ok === false && named.ok === 'named',
+      `等=${clicked.n}、關=${clickedOff.n}、過 4 格才開始要=${clickedLater.n}(關=${clickedLaterOff.n})、waitForImages=${clickedImages.n};上限 300 毫秒=${clickedShort.ok ? 'ok(錯)' : 'ok:false'};${named.ok}`)
+    const badCode = await throwsTypeError(() => openStory(page, url('ok'), { code: 'yes' }))
+    const badClick = await throwsTypeError(() => settleAfterInteraction(page, { code: 1 }))
+    check('寫錯 code 選項 → TypeError', badCode && badClick, `${badCode}/${badClick}`)
+    for (const one of [LATE, HANG, BROKEN]) await page.unroute(one)
+    await page.goto('about:blank')
   }
 
   // ── 圖片就緒(2026-10-14,待辦總帳 R1e / R3)────────────────────────────────────────────────────────────

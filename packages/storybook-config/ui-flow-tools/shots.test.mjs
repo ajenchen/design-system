@@ -452,3 +452,73 @@ test('留著通知的畫面，一就緒先停住長的計時，等捲軸收完�
   for (const bar of [noop, stays]) assert.deepEqual(await take(bar), ['停住 2000 毫秒以上的計時', '等捲軸', '停住計時'])
   await assert.rejects(take(() => Promise.reject(Error('頁面關閉'))), /頁面關閉/)
 })
+
+test('延遲載入的內容讀完、放上畫面才拍；等的時候又開始讀新的就重新等', async (t) => {
+  const graph = flow(null)
+  const definition = { graph, id: 'orders--manage', actions: ['list'] }
+  const noop = () => {}
+  const order = []
+  let serve
+  const read = (name) =>
+    serve({
+      request: () => ({ url: () => 'http://localhost/assets/' + name, method: () => 'GET', headers: () => ({}) }),
+      fetch: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        return { ok: () => true, status: () => 200, dispose: noop }
+      },
+      fulfill: async () => order.push('讀完 ' + name),
+      abort: noop,
+    })
+  // 檔案到了之後，React 分段畫 3 格，再把畫好的內容壓 3 格才放上來。
+  const work = {}
+  const react = { callbackNode: work, timeoutHandle: -1 }
+  let frames = 0
+  const before = { document: globalThis.document, requestAnimationFrame: globalThis.requestAnimationFrame }
+  t.after(() => Object.assign(globalThis, before))
+  Object.assign(globalThis, {
+    document: { fonts: { ready: Promise.resolve() }, getAnimations: () => [], querySelectorAll: () => [{ __reactContainer$flow: { stateNode: react } }] },
+    requestAnimationFrame: (run) =>
+      setImmediate(() => {
+        frames++
+        if (frames === 3) Object.assign(react, { callbackNode: null, timeoutHandle: 7 })
+        if (frames === 6) {
+          react.timeoutHandle = -1
+          order.push('放上畫面')
+        }
+        run()
+      }),
+  })
+  let still = 0
+  const page = {
+    context: () => ({ routeWebSocket: noop, route: (_, handler) => (serve = handler) }),
+    on: noop,
+    isClosed: () => false,
+    addInitScript: noop,
+    clock: { setFixedTime: noop },
+    goto: () => void read('viewer.js'),
+    close: noop,
+    locator: () => ({
+      waitFor: noop,
+      first: () => ({ count: () => 0 }),
+      boundingBox: () => ({ x: 0, y: 0, width: 20, height: 20 }),
+    }),
+    evaluate: async (fn, encoded) => {
+      const code = fn.toString()
+      if (code.includes('createImageBitmap')) return 'data:image/webp;base64,' + encoded
+      if (code.includes('__ufDefinition')) return JSON.stringify(definition)
+      if (!code.includes('getAnimations')) return
+      // 內容放上畫面之後，它自己又要讀一個檔案。
+      if (!still++) void read('chart.js')
+      await fn()
+    },
+    screenshot: () => {
+      order.push('拍')
+      return Buffer.from('ready')
+    },
+  }
+  await capture({ newPage: () => page }, 'http://localhost/iframe.html?id=orders--manage', graph, 'list', [], false, true)
+  assert.equal(order[0], '讀完 viewer.js')
+  assert.deepEqual(order.slice(1, 3).sort(), ['放上畫面', '讀完 chart.js'])
+  assert.equal(order[3], '拍')
+  assert.ok(still > 1, '等的時候開始讀新的檔案，卻沒有重新等')
+})

@@ -20,14 +20,17 @@ const reads = new WeakMap()
 // 這一頁成功讀到的本機檔案，相對於靜態站根目錄。
 const loaded = new WeakMap()
 export const loadedFiles = (page) => [...(loaded.get(page) ?? [])]
+/** 等這一頁正在讀的本機檔案都讀完。回傳有沒有等到東西。 */
 export async function finishReads(page) {
   const pending = reads.get(page)
+  const waited = Boolean(pending?.size)
   // A completing image can schedule another read before this batch drains.
   const deadline = performance.now() + 15000
   while (pending?.size) {
     if (performance.now() > deadline) throw Error('本機取景持續讀取資源，未能完成檢查')
     await Promise.all([...pending])
   }
+  return waited
 }
 
 // 頁面載入前裝好攔截。即使原型自行吞掉讀取錯誤，量測結果仍要列出缺測。

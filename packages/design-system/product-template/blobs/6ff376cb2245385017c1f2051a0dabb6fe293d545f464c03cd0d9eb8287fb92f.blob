@@ -36,6 +36,7 @@
 //   await openStory(page, url, { demoImages: 'network' })        // 要跟已提交基準圖比 / 寫基準 / 給人看的截圖:示範圖照常向遠端要真圖
 //   const ledger = trackImageRequests(page)                      // 互動之後要截圖:互動前開帳本 ……
 //   await waitForImages(page, { ledger }); ledger.dispose()       // …… 互動後等每張圖載完,再等版面靜止(與 openStory 同一份判定)
+//   await openStory(page, url, { code: false })                  // 只給對照組:不等延遲載入的程式片段(預設會等,互動後的等待也會;見「程式片段就緒」區塊)
 //   describeDeterministicImageFailures(r.images.deterministicFailures, { label })   // 拍照 / 寫基準的程式:確定性破圖照拍,但一定印出來
 //   await waitForStoryRender(frame, { storyId })                 // 不是導覽觸發的切換(管理介面點側欄)也用同一份判定
 //   await settleAfterInteraction(page, { frames: 10 })           // 點開浮層 / 按鍵之後等版面真的停了(取代固定睡眠;ok:false = 儀器失效)
@@ -691,55 +692,125 @@ export function serveDemoImagesLocally(page) {
  */
 export function trackImageRequests(page, { accept = () => true } = {}) {
   if (!page || typeof page.on !== 'function') throw new TypeError('trackImageRequests:page 必須是 Playwright 的 Page')
-  const pending = new Map()
+  const inflight = inflightRequests()
   const failures = []
-  const waiters = new Set()
-  const settle = (request) => {
-    if (!pending.delete(request)) return
-    if (pending.size === 0) for (const wake of waiters) wake()
-  }
-  const onRequest = (request) => {
-    if (request.resourceType() !== 'image' || !accept(request)) return
-    const url = request.url()
-    if (url.startsWith('data:') || url.startsWith('blob:')) return
-    pending.set(request, url)
-  }
+  const onRequest = (request) => { if (request.resourceType() === 'image' && accept(request)) inflight.add(request) }
   const onResponse = (response) => {
     const request = response.request()
-    if (pending.has(request) && response.status() >= 400) failures.push({ url: request.url(), how: 'http', why: `HTTP ${response.status()}` })
+    if (inflight.has(request) && response.status() >= 400) failures.push({ url: request.url(), how: 'http', why: `HTTP ${response.status()}` })
   }
-  const onFinished = (request) => settle(request)
+  const onFinished = (request) => inflight.settle(request)
   const onFailed = (request) => {
-    if (!pending.has(request)) return
+    if (!inflight.has(request)) return
     const errorText = request.failure()?.errorText ?? ''
     // 被中斷 = 頁面不要這張圖了(換 src、元素被拆、換頁),不是載入失敗;還要它的話,畫面上那張 <img> 會由頁面端那半等
     if (!/ERR_ABORTED/.test(errorText)) failures.push({ url: request.url(), how: 'network', why: errorText || '載入失敗' })
-    settle(request)
+    inflight.settle(request)
   }
   page.on('request', onRequest)
   page.on('response', onResponse)
   page.on('requestfinished', onFinished)
   page.on('requestfailed', onFailed)
   return Object.freeze({
-    pending: () => [...pending.values()],
+    pending: inflight.pending,
     failures: () => failures.slice(),
-    /** 等到沒有進行中的圖片請求,最多 ms 毫秒;回 true = 都有結果了 */
-    whenSettled(ms) {
-      if (pending.size === 0) return Promise.resolve(true)
-      return new Promise((resolve) => {
-        const wake = () => { clearTimeout(timer); waiters.delete(wake); resolve(true) }
-        const timer = setTimeout(() => { waiters.delete(wake); resolve(pending.size === 0) }, Math.max(0, ms))
-        waiters.add(wake)
-      })
-    },
+    whenSettled: inflight.whenSettled,
     dispose() {
       page.off('request', onRequest)
       page.off('response', onResponse)
       page.off('requestfinished', onFinished)
       page.off('requestfailed', onFailed)
-      for (const wake of waiters) wake()
+      inflight.wake()
     },
   })
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 程式片段就緒(BL-1283)
+// ═══════════════════════════════════════════════════════════════════════════
+//
+// **為什麼有這個**:React.lazy / 動態 import 的內容要先下載程式片段,下載中畫面一動也不動、也還沒有 <img> 可以等,
+// 「渲染完成 + 圖片就緒 + 連續靜止」全部成立,量到的卻是空的。2026-12-26 實測:檔案檢視器的片段晚 1.5 秒,openStory 20 次有 20 次早回傳;
+// React 19 不用任何延遲就會發生(40 次有 40 次)—— 片段到了之後,React 會把那一次更新壓住,到載入畫面出現滿 300 毫秒才放上去。
+//
+// 要保證的性質(逐字):**回傳的那一刻,沒有還在下載的程式片段(script / stylesheet / font),React 也沒有畫到一半或壓著還沒放上畫面的更新;
+// 靜止的那一段從頭到尾都沒有片段開始或結束下載。** 兩件都直接看事情本身,不多等固定時間:
+//   - 下載:每個分頁一份請求帳本,openStory 開頁時裝上,整個分頁生命期有效 —— 之後的 settleAfterInteraction / untilSettled / waitForImages /
+//     prepareStableScreenshot 都看同一份,呼叫端不用改(點開才下載的片段一樣等得到);
+//   - 還沒放上畫面的更新:React 的根(createRoot 的容器上 `__reactContainer$…` → stateNode)記著正在分段畫的那一份(callbackNode)
+//     與畫好但壓著的那一份(timeoutHandle)。只等「現在看得到的這兩份」做完,之後新排的不追。讀不到欄位 = 不等(同原本)。
+// 兩種照常寫法不受影響:一直停在載入畫面的示範(永遠不會好的 Suspense)沒有片段在下載、React 也沒有東西要畫;一直在更新的畫面不會因此等不完。
+// opts.code = false 才不等(對照組用)。上限只是「等不到」的天花板 → kind 'code-timeout',點名網址。
+const CODE_RESOURCE_TYPES = new Set(['script', 'stylesheet', 'font'])
+const codeLedgers = new WeakMap()
+
+/** 進行中的請求 + 「全部有結果了」的等待(圖片帳本與程式片段帳本共用)。data: / blob: 不算請求。 */
+function inflightRequests() {
+  const items = new Map()
+  const waiters = new Set()
+  const wake = () => { for (const one of [...waiters]) one() }
+  return {
+    add(request) {
+      const url = request.url()
+      if (url.startsWith('data:') || url.startsWith('blob:')) return false
+      items.set(request, url)
+      return true
+    },
+    has: (request) => items.has(request),
+    settle(request) {
+      if (!items.delete(request)) return false
+      if (items.size === 0) wake()
+      return true
+    },
+    wake,
+    pending: () => [...items.values()],
+    /** 等到沒有進行中的請求,最多 ms 毫秒;回 true = 都有結果了 */
+    whenSettled(ms) {
+      if (items.size === 0) return Promise.resolve(true)
+      return new Promise((resolve) => {
+        const done = () => { clearTimeout(timer); waiters.delete(done); resolve(true) }
+        const timer = setTimeout(() => { waiters.delete(done); resolve(items.size === 0) }, Math.max(0, ms))
+        waiters.add(done)
+      })
+    },
+  }
+}
+
+/** 這個分頁的程式片段帳本;同一分頁只裝一次。 */
+function trackCodeRequests(page) {
+  const known = codeLedgers.get(page)
+  if (known) return known
+  const inflight = inflightRequests()
+  let moves = 0
+  page.on('request', (request) => { if (CODE_RESOURCE_TYPES.has(request.resourceType()) && inflight.add(request)) moves++ })
+  for (const done of ['requestfinished', 'requestfailed']) page.on(done, (request) => { if (inflight.settle(request)) moves++ })
+  const ledger = Object.freeze({
+    pending: inflight.pending,
+    whenSettled: inflight.whenSettled,
+    /** 開始或結束下載的次數:片段在靜止的途中才開始、又在結束前就到,只看頭尾兩個時間點看不出來 */
+    moves: () => moves,
+  })
+  codeLedgers.set(page, ledger)
+  return ledger
+}
+const codeLedgerOf = (target) => codeLedgers.get(typeof target.page === 'function' ? target.page() : target)
+const describeCode = (urls) => [...new Set(urls)].slice(0, 3).map((url) => String(url).slice(0, 160)).join('、')
+
+/**
+ * 靜止判定的節點端(**全部入口共用**):片段都到 → 頁面端 waitForQuietFrames → 靜止的那一段有片段開始或結束下載就重來。
+ * tail:接在靜止那一格同一個 task 裡執行的原始碼(s = 靜止判定的結果)。等不到片段 → { ok: false, pendingCode: 網址 }。
+ */
+async function quietFrames(target, args, { code = true, codeMs = args.capMs, tail = 'return s' } = {}) {
+  const ledger = code ? codeLedgerOf(target) : null
+  const deadline = Date.now() + codeMs
+  const timedOut = (urls) => ({ ok: false, framesWaited: 0, lateChanges: 0, longestBrokenQuiet: 0, pendingCode: urls })
+  for (;;) {
+    if (ledger && !(await ledger.whenSettled(deadline - Date.now()))) return timedOut(ledger.pending())
+    const before = ledger?.moves()
+    const result = await target.evaluate(`(${waitForQuietFrames.toString()})(${JSON.stringify({ ...args, react: code })}).then(async (s) => { if (!s.ok) return s; ${tail} })`)
+    if (!result.ok || !ledger || ledger.moves() === before) return result
+    if (Date.now() > deadline) return timedOut(ledger.pending())
+  }
 }
 
 // 頁面端:畫面範圍內的每張 <img> 與 CSS 背景圖都載完(或確定失敗)。**以 evaluate 序列化傳入,不得引用外部變數。**
@@ -856,10 +927,26 @@ export function describeDeterministicImageFailures(failures, { label = '' } = {}
  * 不認識呼叫端:失敗一律以 fail(kind, reason) 造出的例外丟出(openStory 附 story / 404 / phase,waitForImages 附 label)。
  * @returns {Promise<{ verdict: object|null, settle: object|null, probe: unknown }>}
  */
-async function settleImagesAndFrames(target, { images, ledger, origin, imagesTimeoutMs, settleFrames, settleTimeoutMs, includeParent = false, pendingTimers = false, probe = null, probeArg = null, stage, fail }) {
+async function settleImagesAndFrames(target, { images, ledger, origin, imagesTimeoutMs, code = true, codeTimeoutMs = imagesTimeoutMs, settleFrames, settleTimeoutMs, includeParent = false, pendingTimers = false, probe = null, probeArg = null, stage, fail }) {
   const deadline = Date.now() + imagesTimeoutMs
+  const codeDeadline = Date.now() + codeTimeoutMs
+  const chunks = code ? codeLedgerOf(target) : null
+  const lateCode = (urls) => fail('code-timeout', `${codeTimeoutMs / 1000} 秒內程式片段沒下載完(這時候量到的會少一塊內容):${describeCode(urls) || '一直有新的片段'}`)
   let verdict = null
   for (;;) {
+    // 片段先到、放上畫面:之後才看得到它自己的圖
+    if (chunks) {
+      const arrived = await quietFrames(target, { frames: 0, capMs: settleTimeoutMs }, { codeMs: Math.max(1, codeDeadline - Date.now()) })
+      if (arrived.pendingCode) throw lateCode(arrived.pendingCode)
+      if (!arrived.ok) throw fail('dom-not-settled', `程式片段到了之後 ${settleTimeoutMs / 1000} 秒內 React 還沒把畫面換好`)
+    }
+    const before = chunks?.moves()
+    // 判完圖之後片段又有動靜:它帶來的圖還沒判過 → 從頭再來
+    const again = () => {
+      if (!chunks || chunks.moves() === before) return false
+      if (Date.now() >= codeDeadline) throw lateCode(chunks.pending())
+      return true
+    }
     if (images) {
       verdict = await judgeImages(target, { ledger, timeoutMs: Math.max(1, deadline - Date.now()), origin })
       if (verdict.failed.length) {
@@ -867,12 +954,16 @@ async function settleImagesAndFrames(target, { images, ledger, origin, imagesTim
       }
       if (verdict.pending.length) throw fail('image-timeout', `${imagesTimeoutMs / 1000} 秒內圖片等不到:${describeImages(verdict.pending)}`)
     }
-    if (!(settleFrames > 0 || probe)) return { verdict, settle: null, probe: undefined }
+    if (!(settleFrames > 0 || probe)) {
+      if (again()) continue
+      return { verdict, settle: null, probe: undefined }
+    }
     const args = { frames: settleFrames, capMs: settleTimeoutMs, includeParent, timers: pendingTimers ? PENDING_TIMER_LEDGER_KEY : null, ledgerKey: PENDING_TIMER_LEDGER_KEY }
     // 把頁面函式接成同一個運算式,probe 才會在最後一個靜止影格的同一個 task 裡執行(Playwright 本身也是以原始碼序列化頁面函式)
     const pendingCheck = images ? `const pendingImages = (${framePendingImages.toString()})(); if (pendingImages.length) return { ...s, pendingImages };` : ''
     const finish = probe ? `{ ...s, probe: await (${probe.toString()})(${JSON.stringify(probeArg ?? null)}) }` : 's'
-    const result = await target.evaluate(`(${waitForQuietFrames.toString()})(${JSON.stringify(args)}).then(async (s) => { if (!s.ok) return s; ${pendingCheck} return ${finish} })`)
+    const result = await quietFrames(target, args, { code, codeMs: Math.max(1, codeDeadline - Date.now()), tail: `${pendingCheck} return ${finish}` })
+    if (result.pendingCode) throw lateCode(result.pendingCode)
     if (result.parentUnreadable) {
       throw fail('dom-not-settled', `讀不到 preview iframe 外層的管理介面文件(跨來源?)—— 證明不了管理介面已靜止,不能當成「它沒動」`)
     }
@@ -880,6 +971,7 @@ async function settleImagesAndFrames(target, { images, ledger, origin, imagesTim
     if (!result.ok) {
       throw fail('dom-not-settled', `${stage} ${settleTimeoutMs / 1000} 秒內版面沒有連續靜止 ${settleFrames} 個影格(${describeUnsettled(result)})`)
     }
+    if (again()) continue
     const stillLoading = images ? [...new Set([...(result.pendingImages ?? []), ...(ledger ? ledger.pending() : [])])] : []
     if (stillLoading.length) {
       if (Date.now() >= deadline) {
@@ -909,7 +1001,7 @@ async function settleImagesAndFrames(target, { images, ledger, origin, imagesTim
  * @returns {Promise<{ checked: number, loaded: number, deterministicFailures: {url:string,why:string}[], settle: object|null }>}
  */
 export async function waitForImages(target, options = {}) {
-  const { ledger = null, timeoutMs = STORY_WAIT_CAP_MS, settleFrames = 10, settleTimeoutMs = 10_000, pendingTimers = false, url = '' } = options
+  const { ledger = null, timeoutMs = STORY_WAIT_CAP_MS, settleFrames = 10, settleTimeoutMs = 10_000, pendingTimers = false, code = true, url = '' } = options
   if (!target || typeof target.evaluate !== 'function') throw new TypeError('waitForImages:target 必須是 Playwright 的 Page 或 Frame')
   if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) throw new TypeError(`waitForImages:timeoutMs 必須是正整數,實得 ${JSON.stringify(timeoutMs)}`)
   if (!Number.isInteger(settleFrames) || settleFrames < 0) throw new TypeError(`waitForImages:settleFrames 必須是 ≥ 0 的整數,實得 ${JSON.stringify(settleFrames)}`)
@@ -920,7 +1012,7 @@ export async function waitForImages(target, options = {}) {
   const origin = (() => { try { return new URL(pageUrl).origin } catch { return null } })()
   const label = options.label ?? (pageUrl || '(畫面)')
   const { verdict, settle } = await settleImagesAndFrames(target, {
-    images: true, ledger, origin, imagesTimeoutMs: timeoutMs, settleFrames, settleTimeoutMs, pendingTimers, stage: '圖片就緒後',
+    images: true, ledger, origin, imagesTimeoutMs: timeoutMs, code, settleFrames, settleTimeoutMs, pendingTimers, stage: '圖片就緒後',
     fail: (kind, reason) => new StoryRenderInstrumentError({ storyId: label, url: pageUrl, kind, reason }),
   })
   return { checked: verdict.checked, loaded: verdict.loaded, deterministicFailures: verdict.deterministicFailures, settle }
@@ -973,6 +1065,8 @@ export async function waitForImages(target, options = {}) {
 //   6. waitFor:選擇器(attached)或頁面函式(回 truthy 為止)—— 等**被量的元素本身**
 //   7. beforeSettle(page):呼叫端在「靜止判定」之前要做的事(例:截圖前 blur)
 //   8. fonts:document.fonts.ready(字寬會改幾何)
+//   8a. code(預設 true):沒有還在下載的程式片段(script / stylesheet / font)、React 沒有壓著還沒放上畫面的更新(上限 timeoutMs)
+//      → 等不到 kind 'code-timeout' 點名網址;8b 與 9 之後片段又有動靜就從這一步重來。判定見「程式片段就緒」區塊
 //   8b. images(預設 true):畫面範圍內每張 <img> / CSS 背景圖 complete、naturalWidth > 0(不呼叫 decode(),理由見 awaitFrameImages),且帳本裡的圖片請求
 //      都有結果(上限 opts.imagesTimeoutMs,預設 = timeoutMs)。環境性失敗 → kind 'image-failed'、等不到 → 'image-timeout',
 //      都點名網址;確定性失敗(RFC 保留名稱、同源 404)照拍,列在回傳的 images.deterministicFailures。判定見「圖片就緒」區塊
@@ -1107,7 +1201,8 @@ function storybookErrorText() {
 // 要求看帳本、文件裡卻沒有帳本 → timerLedgerMissing(證明不了沒有排隊中的反應,不得當成「沒有計時器」)。
 // 等不到時另回 moving(最近一直在變的是誰、還在跑的動畫)與 pendingTimers(ledgerKey 指的帳本在的話,不管這一次有沒有要求看):
 // 只用來寫訊息,不進判定(2026-12-26:訊息只說「等不到靜止」,分不出是機器慢還是頁面停不下來)。
-function waitForQuietFrames({ frames, capMs, includeParent = false, timers = null, ledgerKey = null }) {
+// react(預設等):React 畫到一半或壓著還沒放上畫面的更新先放上去(「程式片段就緒」區塊);frames 0 = 只等這個。
+function waitForQuietFrames({ frames, capMs, includeParent = false, timers = null, ledgerKey = null, react = true }) {
   const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()))
   const docs = [document]
   if (includeParent && window.parent !== window) {
@@ -1124,6 +1219,9 @@ function waitForQuietFrames({ frames, capMs, includeParent = false, timers = nul
     const end = animation.effect?.getComputedTiming?.().endTime
     return Number.isFinite(end)
   }))
+  // 找 React 的根要走一遍整頁,只在開頭(frames 0)與快要判靜止的那一格做
+  const reactRoots = () => docs.flatMap((doc) => [...doc.querySelectorAll('*')].flatMap((el) => Object.keys(el)
+    .filter((key) => key.startsWith('__reactContainer$')).map((key) => el[key]?.stateNode).filter(Boolean)))
   return (async () => {
     let quiet = 0, longestBrokenQuiet = 0, lateChanges = 0, framesWaited = 0, timerFrames = 0
     let recent = []
@@ -1143,7 +1241,23 @@ function waitForQuietFrames({ frames, capMs, includeParent = false, timers = nul
     }
     const waiting = () => (timers ? ledgers : docs.map((doc) => ledgerKey && doc.defaultView?.[ledgerKey]).filter(Boolean)).flatMap((ledger) => ledger.pending())
     const done = (ok) => ({ ok, framesWaited, lateChanges, longestBrokenQuiet, ...(timers ? { timerFrames } : {}), ...(ok ? {} : { moving: moving(), pendingTimers: waiting() }) })
-    if (frames <= 0) return done(true)
+    const start = performance.now()
+    // 先等正在畫的,再等畫好但壓著的(前一件做完才會有後一件);回 false = 上限內沒做完
+    const finishReact = async () => {
+      if (!react) return true
+      const roots = reactRoots()
+      for (const [field, none] of [['callbackNode', null], ['timeoutHandle', -1]]) {
+        for (const [root, work] of roots.map((one) => [one, one[field] ?? none])) {
+          while (work !== none && root[field] === work) {
+            if (performance.now() - start > capMs) return false
+            await frame()
+            framesWaited++
+          }
+        }
+      }
+      return true
+    }
+    if (frames <= 0) return done(await finishReact())
     const reset = (records) => {
       if (records) recent = [...recent, ...records].slice(-60)
       if (quiet > longestBrokenQuiet) longestBrokenQuiet = quiet
@@ -1151,7 +1265,6 @@ function waitForQuietFrames({ frames, capMs, includeParent = false, timers = nul
     }
     const observer = new MutationObserver(reset)
     for (const doc of docs) observer.observe(doc.documentElement, { subtree: true, childList: true, characterData: true, attributes: true })
-    const start = performance.now()
     try {
       while (quiet < frames) {
         if (performance.now() - start > capMs) return done(false)
@@ -1161,6 +1274,8 @@ function waitForQuietFrames({ frames, capMs, includeParent = false, timers = nul
         // 排隊中的計時器:這一格不算靜止,但不是「版面變動」(不計 lateChanges,另記 timerFrames)
         else if (timers && pendingTimers().length) { if (quiet > longestBrokenQuiet) longestBrokenQuiet = quiet; quiet = 0; timerFrames++ }
         else quiet++
+        // 放上去的更新會改 DOM → observer 把 quiet 歸零,重新數
+        if (quiet >= frames && !(await finishReact())) return done(false)
       }
     } finally { observer.disconnect() }
     return done(true)
@@ -1352,18 +1467,20 @@ export async function installPendingTimerLedger(page, { currentDocument = false 
  * 點擊若什麼都沒觸發,版面本來就靜止,等滿 frames 格就回來 —— 「這一下沒開出任何東西」因此也是可靠的結論,不是提早放棄。
  * 限制:靠計時器延後才開的東西(例:有 openDelay 的 HoverCard / Tooltip)預設不在這個保證裡 —— 帶 pendingTimers: true
  * (「計時器帳本」區塊:排隊中的短計時器也算「還沒停」;帳本要在互動之前就裝上),或等元素本身。
- * 圖片也不在這個保證裡(下載完成不改 DOM):互動之後要截圖 / 量圖片的,互動前開 trackImageRequests、互動後再 waitForImages(「圖片就緒」區塊)。
+ * 這個分頁用 openStory 開過的話,點開才下載的程式片段也會等到(「程式片段就緒」區塊;code: false 才不等,只給對照組)。
+ * 圖片不在這個保證裡(下載完成不改 DOM):互動之後要截圖 / 量圖片的,互動前開 trackImageRequests、互動後再 waitForImages(「圖片就緒」區塊)。
  * @param {object} target  Playwright 的 Page 或 Frame
- * @param {{ frames?: number, capMs?: number, pendingTimers?: boolean }} [options]  capMs 只是「等不到」的天花板
- * @returns {Promise<{ ok: boolean, framesWaited: number, lateChanges: number, longestBrokenQuiet: number, timerFrames?: number, moving?: string[], pendingTimers?: number[], timerLedgerMissing?: true }>}
- *   ok:false = capMs 內等不到靜止(moving = 最近在變的節點與動畫、pendingTimers = 那一刻還在排隊的延遲;訊息用 describeUnsettled 寫)或要求看帳本卻沒有帳本(timerLedgerMissing)——
+ * @param {{ frames?: number, capMs?: number, pendingTimers?: boolean, code?: boolean }} [options]  capMs 只是「等不到」的天花板
+ * @returns {Promise<{ ok: boolean, framesWaited: number, lateChanges: number, longestBrokenQuiet: number, timerFrames?: number, moving?: string[], pendingTimers?: number[], timerLedgerMissing?: true, pendingCode?: string[] }>}
+ *   ok:false = capMs 內等不到靜止(moving = 最近在變的節點與動畫、pendingTimers = 那一刻還在排隊的延遲、pendingCode = 還沒下載完的程式片段;訊息用 describeUnsettled 寫)或要求看帳本卻沒有帳本(timerLedgerMissing)——
  *   呼叫端必須當**儀器失效**,不得當成「沒開」也不得當成「已開」
  */
-export async function settleAfterInteraction(target, { frames = 10, capMs = 10_000, pendingTimers = false } = {}) {
+export async function settleAfterInteraction(target, { frames = 10, capMs = 10_000, pendingTimers = false, code = true } = {}) {
   if (!target || typeof target.evaluate !== 'function') throw new TypeError('settleAfterInteraction:target 必須是 Playwright 的 Page 或 Frame')
   if (!Number.isInteger(frames) || frames < 1) throw new TypeError(`settleAfterInteraction:frames 必須是 ≥ 1 的整數,實得 ${JSON.stringify(frames)}`)
   if (typeof pendingTimers !== 'boolean') throw new TypeError(`settleAfterInteraction:pendingTimers 必須是 true / false,實得 ${JSON.stringify(pendingTimers)}`)
-  return target.evaluate(waitForQuietFrames, { frames, capMs, timers: pendingTimers ? PENDING_TIMER_LEDGER_KEY : null, ledgerKey: PENDING_TIMER_LEDGER_KEY })
+  if (typeof code !== 'boolean') throw new TypeError(`settleAfterInteraction:code 必須是 true / false,實得 ${JSON.stringify(code)}`)
+  return quietFrames(target, { frames, capMs, timers: pendingTimers ? PENDING_TIMER_LEDGER_KEY : null, ledgerKey: PENDING_TIMER_LEDGER_KEY }, { code })
 }
 
 /**
@@ -1377,7 +1494,7 @@ export async function settleAfterInteraction(target, { frames = 10, capMs = 10_0
 export async function untilSettled(target, what = '互動', { frames = 10, capMs = 10_000, pendingTimers = true } = {}) {
   const r = await settleAfterInteraction(target, { frames, capMs, pendingTimers })
   if (r.ok) return r
-  const why = r.timerLedgerMissing ? TIMER_LEDGER_MISSING_REASON : `${capMs}ms 內版面沒有停下來(${describeUnsettled(r)})`
+  const why = r.timerLedgerMissing ? TIMER_LEDGER_MISSING_REASON : `${capMs}ms 內版面沒有停下來(${r.pendingCode ? `程式片段還沒下載完:${describeCode(r.pendingCode)}` : describeUnsettled(r)})`
   const url = typeof target.url === 'function' ? target.url() : ''
   throw new StoryRenderInstrumentError({ storyId: storyIdOf(url) ?? '(畫面)', url, kind: r.timerLedgerMissing ? 'timer-ledger' : 'dom-not-settled', reason: `${what}之後${why}` })
 }
@@ -1411,11 +1528,11 @@ export async function untilSettled(target, what = '互動', { frames = 10, capMs
 /**
  * 截圖之前呼叫(靜止判定已成立之後):無限動畫停在第 0 毫秒、清圖片解碼 / 光柵快取、再等 frames 格靜止(「截圖前的確定性」區塊)。
  * @param {object} page  Playwright 的 Page(要開 CDP session)
- * @param {{ frames?: number, capMs?: number, label?: string }} [options]
+ * @param {{ frames?: number, capMs?: number, label?: string, code?: boolean }} [options]  code: false 只給對照組(「程式片段就緒」區塊)
  * @returns {Promise<{ frozenAnimations: number, frozenSvgTimelines: number, framesWaited: number }>}
  * @throws {StoryRenderInstrumentError} kind 'capture-not-stable':清不掉快取或等不到靜止
  */
-export async function prepareStableScreenshot(page, { frames = 3, capMs = 10_000, label = '' } = {}) {
+export async function prepareStableScreenshot(page, { frames = 3, capMs = 10_000, label = '', code = true } = {}) {
   if (!page || typeof page.context !== 'function' || typeof page.evaluate !== 'function') throw new TypeError('prepareStableScreenshot:page 必須是 Playwright 的 Page')
   if (!Number.isInteger(frames) || frames < 1) throw new TypeError(`prepareStableScreenshot:frames 必須是 ≥ 1 的整數,實得 ${JSON.stringify(frames)}`)
   const pageUrl = page.url()
@@ -1451,7 +1568,8 @@ export async function prepareStableScreenshot(page, { frames = 3, capMs = 10_000
   } finally {
     await cdp?.detach().catch(() => {})
   }
-  const settled = await page.evaluate(waitForQuietFrames, { frames, capMs })
+  const settled = await quietFrames(page, { frames, capMs }, { code })
+  if (settled.pendingCode) throw fail(`${capMs / 1000} 秒內程式片段沒下載完:${describeCode(settled.pendingCode)}`)
   if (!settled.ok) throw fail(`清快取後 ${capMs / 1000} 秒內版面沒有連續靜止 ${frames} 個影格(等了 ${settled.framesWaited} 格,期間變動 ${settled.lateChanges} 次)`)
   return { frozenAnimations, frozenSvgTimelines, framesWaited: settled.framesWaited }
 }
@@ -1654,7 +1772,7 @@ export async function waitForDocsRender(target, options = {}) {
   }
   if (done.state === 'no-preview') throw instrument('no-preview', 'Storybook 顯示「無預覽」頁(索引裡沒有這一則 docs)')
   if (settleFrames > 0) {
-    const settled = await target.evaluate(waitForQuietFrames, { frames: settleFrames, capMs: timeoutMs })
+    const settled = await quietFrames(target, { frames: settleFrames, capMs: timeoutMs })
     if (!settled.ok) throw instrument('dom-not-settled', `docs 頁渲染出來後 ${timeoutMs / 1000} 秒內版面沒有連續靜止 ${settleFrames} 個影格(等了 ${settled.framesWaited} 格,期間變動 ${settled.lateChanges} 次)`)
   }
   return { docsId: done.id, ms: Date.now() - t0 }
@@ -1753,6 +1871,7 @@ export async function waitForStoryRender(target, options = {}) {
  * @param {boolean} [options.health]                跑 render-health(預設 true)
  * @param {boolean} [options.fonts]                 等 document.fonts.ready(預設 true)
  * @param {boolean} [options.requestsSettled]       等渲染期間發出的請求全部結束(預設 false;document 模式的資料請求用,圖片看 images)
+ * @param {boolean} [options.code]                  等延遲載入的程式片段下載完、放上畫面(預設 true;false 只給對照組,見「程式片段就緒」區塊)
  * @param {boolean} [options.images]                畫面內每張圖載完、帳本裡的圖片請求都有結果(預設 true;見「圖片就緒」區塊)
  * @param {number} [options.imagesTimeoutMs]        等圖片的上限(預設 = timeoutMs)
  * @param {'local'|'network'} [options.demoImages]  示範圖主機的取法(預設 'local' = 本機同尺寸合成圖;'network' = 遠端真圖,給跟基準圖比 / 給人看的截圖)
@@ -1776,7 +1895,7 @@ export async function openStory(page, url, options = {}) {
     requireRenderFinished = true, health = true, fonts = true, requestsSettled = false,
     beforeSettle = null, previewFrame = null, storybook = previewFrame ? true : isStorybookIframe(url), notFound = null,
     timeoutMs = STORY_WAIT_CAP_MS, navigationTimeoutMs = 60_000, settleTimeoutMs = 10_000,
-    images = true, imagesTimeoutMs = timeoutMs, demoImages = 'local', pendingTimers = false,
+    images = true, imagesTimeoutMs = timeoutMs, code = true, demoImages = 'local', pendingTimers = false,
     storybookHighlight = false,
     // previewFrame 模式預設 30 秒(render-health 的上限):管理介面與 preview 同源、共用同一條主執行緒,story finished 之後
     // 管理介面自己的外掛面板重畫會把它塞住好幾秒 —— 2026-09-25 實測 CPU ×6 下 story 已 finished、根節點有內容,
@@ -1788,6 +1907,7 @@ export async function openStory(page, url, options = {}) {
   const finished = normalizeFinishedPhases(options.finishedPhases ?? ['finished'])
   if (previewFrame != null && (typeof previewFrame !== 'string' || !previewFrame)) throw new TypeError('openStory:previewFrame 必須是 preview iframe 的選擇器字串')
   if (typeof images !== 'boolean') throw new TypeError(`openStory:images 必須是 true / false,實得 ${JSON.stringify(images)}`)
+  if (typeof code !== 'boolean') throw new TypeError(`openStory:code 必須是 true / false,實得 ${JSON.stringify(code)}`)
   if (demoImages !== 'local' && demoImages !== 'network') throw new TypeError(`openStory:demoImages 只能是 'local' 或 'network',實得 ${JSON.stringify(demoImages)}`)
   if (!Number.isInteger(imagesTimeoutMs) || imagesTimeoutMs <= 0) throw new TypeError(`openStory:imagesTimeoutMs 必須是正整數,實得 ${JSON.stringify(imagesTimeoutMs)}`)
   if (typeof pendingTimers !== 'boolean') throw new TypeError(`openStory:pendingTimers 必須是 true / false,實得 ${JSON.stringify(pendingTimers)}`)
@@ -1823,6 +1943,7 @@ export async function openStory(page, url, options = {}) {
   const inflight = new Set()
   let committed = false
   const onFrameNavigated = (frame) => { if (frame === page.mainFrame()) committed = true }
+  trackCodeRequests(page)
   const onRequest = (request) => {
     if (!committed && !request.isNavigationRequest()) return
     seen.add(request)
@@ -1951,7 +2072,7 @@ export async function openStory(page, url, options = {}) {
     // 8b + 9. 圖片就緒 → 版面靜止(影格)+ 同一個 task 裡的量測 —— 與 waitForImages 共用 settleImagesAndFrames(唯一實作):
     // 圖到了才會觸發的版面變動(FileViewer onLoad → fit-to-page)落在靜止判定的觀測窗裡;最後一格還有圖在路上就回頭再等。
     const { verdict: imagesVerdict, settle, probe: probed } = await settleImagesAndFrames(target, {
-      images, ledger: imageLedger, origin, imagesTimeoutMs, settleFrames, settleTimeoutMs, pendingTimers,
+      images, ledger: imageLedger, origin, imagesTimeoutMs, code, codeTimeoutMs: timeoutMs, settleFrames, settleTimeoutMs, pendingTimers,
       includeParent: Boolean(previewFrame), probe, probeArg, stage: '渲染完成後',
       fail: (kind, reason) => instrument(kind, reason, { phase }),
     })

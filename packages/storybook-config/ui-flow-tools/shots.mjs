@@ -8,7 +8,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { checkFlow } from './check-flow.mjs'
 import { pool } from './shot-cache.mjs'
 import { launchBrowser } from './browser.mjs'
-import { loadedFiles, localPage, storyUrl, waitForStory } from './local-storybook.mjs'
+import { finishReads, loadedFiles, localPage, storyUrl, waitForStory } from './local-storybook.mjs'
 
 const viewport = { width: 1440, height: 900 }
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
@@ -299,11 +299,33 @@ export async function syncShots({ graph, story, dest, mode, source }, replay) {
   console.log(story, 'anchors.json OK', measured.length, '條連線')
 }
 
-// 截圖工具只會暫停動畫到截圖結束。先固定無限循環，PNG 和規格才能取到同一幀。
+// 延遲載入的內容下載時，畫面不動也沒有動畫。檔案讀完、放上畫面，而且這段時間沒有再讀新的，才算停下來。
 async function settle(page) {
+  const deadline = performance.now() + 15000
+  for (;;) {
+    await finishReads(page)
+    const files = loadedFiles(page).length
+    await still(page)
+    if (!(await finishReads(page)) && loadedFiles(page).length === files) return
+    if (performance.now() > deadline) throw Error('畫面持續讀取新的檔案，等不到停下來')
+  }
+}
+
+// 截圖工具只會暫停動畫到截圖結束。先固定無限循環，PNG 和規格才能取到同一幀。
+async function still(page) {
   await page.evaluate(async () => {
     const ready = async () => {
       await document.fonts.ready
+      // 檔案到了之後，React 會分段畫，或把畫好的內容壓著一小段時間才放上來。兩件都記在它的根上。
+      const roots = Array.from(document.querySelectorAll('*')).flatMap((el) =>
+        Object.keys(el)
+          .filter((key) => key.startsWith('__reactContainer$'))
+          .map((key) => el[key]?.stateNode)
+          .filter(Boolean),
+      )
+      for (const [field, none] of [['callbackNode', null], ['timeoutHandle', -1]])
+        for (const [root, work] of roots.map((one) => [one, one[field] ?? none]))
+          while (work !== none && root[field] === work) await new Promise(requestAnimationFrame)
       let still = 0
       while (still < 2) {
         await new Promise(requestAnimationFrame)
@@ -328,7 +350,7 @@ async function settle(page) {
       await Promise.race([
         ready(),
         new Promise((_, reject) => {
-          timer = setTimeout(() => reject(Error('字型或轉場沒有完成')), 6000)
+          timer = setTimeout(() => reject(Error('字型、轉場或延遲載入的內容沒有完成')), 6000)
         }),
       ])
     } finally {

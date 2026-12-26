@@ -144,7 +144,7 @@ const VIEW = { width: 1280, height: 800 }
 const SHOT_CSS = '*,*::before,*::after{caret-color:transparent!important}'
 
 export async function shoot({ storybook, out, filter = [], themes = ['light', 'dark'], staticOnly = false, jobs = 1, cells = 6, tabs = 5, injectCss = '', injectJs = '', late = null, waitForLoads = true, log = console.log }) {
-  const { closeBrowserBetweenRounds, launchBrowser, openStory, settleAfterInteraction, parkPointer, prepareStableScreenshot, STORY_WAIT_CAP_MS, trackImageRequests, waitForImages } = await import('../lib/launch-browser.mjs')
+  const { closeBrowserBetweenRounds, launchBrowser, openStory, settleAfterInteraction, parkPointer, prepareStableScreenshot, trackImageRequests, waitForImages } = await import('../lib/launch-browser.mjs')
   const { startA11yStaticServer } = await import('../lib/a11y-static-server.mjs')
   mkdirSync(out, { recursive: true })
   const idx = JSON.parse(readFileSync(join(storybook, 'index.json'), 'utf8')).entries
@@ -168,26 +168,12 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
       let unsettled = null
       // 圖與程式片段也要載好:第一次打開檔案檢視器要先下載片段、再等圖,那段時間畫面不動,也還沒有 <img> 可以等,只等靜止會拍到空的(2026-12-26 同一份建置拍兩次差一格)
       let images = null
-      const code = new Set()
-      let moves = 0 // 開始或結束下載就加一:片段在等靜止的途中才開始、又在結束前就到的,只看頭尾兩個時間點看不出來
-      page.on('request', (r) => { if (['script', 'stylesheet', 'font'].includes(r.resourceType())) { code.add(r); moves++ } })
-      for (const done of ['requestfinished', 'requestfailed']) page.on(done, (r) => { if (code.delete(r)) moves++ })
-      const loadAndSettle = async (frames) => {
-        const deadline = Date.now() + STORY_WAIT_CAP_MS
-        for (;;) {
-          const before = moves
-          await waitForImages(page, { ledger: images, settleFrames: frames, pendingTimers: true })
-          // 靜止的那一段從頭到尾都沒有片段在路上才算:片段剛到、畫面還沒跟著換的那一格不能拍
-          if (moves === before && !code.size) return
-          if (Date.now() > deadline) throw new Error(`${STORY_WAIT_CAP_MS / 1000} 秒內沒載完:${[...code].slice(0, 3).map((r) => new URL(r.url()).pathname).join('、')}`)
-        }
-      }
       const settle = async (frames = 6) => {
         if (waitForLoads) {
-          unsettled = await loadAndSettle(frames).then(() => null, (e) => `沒有載好或沒有靜止:${String(e.message).slice(0, 160)}`)
+          unsettled = await waitForImages(page, { ledger: images, settleFrames: frames, pendingTimers: true }).then(() => null, (e) => `沒有載好或沒有靜止:${String(e.message).slice(0, 160)}`)
           return
         }
-        const r = await settleAfterInteraction(page, { frames, pendingTimers: true })
+        const r = await settleAfterInteraction(page, { frames, pendingTimers: true, code: false })
         unsettled = r.ok ? null : `版面沒有靜止${r.pendingTimers?.length ? `(還有 ${r.pendingTimers.join(' / ')} 毫秒的計時器在排隊)` : ''}`
       }
       // 整頁都要比到:把視窗拉到內容那麼高再拍。不用 fullPage —— 它在截圖那一刻臨時改視窗大小,浮層會當成觸發鈕離開畫面而先藏起來,焦點掉到 body,焦點框拍不拍得到看運氣
@@ -210,7 +196,7 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
         if (!unsettled) await fitPage()
         if (unsettled) { states[key] = { error: unsettled }; return }
         // 一直轉的動畫(轉圈、骨架)停在第 0 秒、清掉光柵快取再拍:同一份建置拍兩次才會逐像素相同,比對就不用替雜訊放寬容差
-        try { await prepareStableScreenshot(page, { label: key }) } catch (e) { states[key] = { error: `畫面沒有穩定:${String(e.message).slice(0, 80)}` }; return }
+        try { await prepareStableScreenshot(page, { label: key, code: waitForLoads }) } catch (e) { states[key] = { error: `畫面沒有穩定:${String(e.message).slice(0, 80)}` }; return }
         const focus = await focusSpot()
         await page.screenshot({ path: join(out, file) })
         let aria
