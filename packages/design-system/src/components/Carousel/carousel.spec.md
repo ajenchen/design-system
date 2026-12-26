@@ -218,7 +218,7 @@ Tabs 和 Carousel 都能「按順序切換下方內容」,差在內容有沒有�
 ## A11y 預設
 
 - 根容器 `role="region" aria-roledescription="carousel"`
-- 每個 `CarouselItem` `role="group" aria-roledescription="slide"`,自動命名「第 N 張,共 M 張」(I18nProvider `carousel.slideLabel` 可換;傳 `aria-label` 時用傳的)
+- 每個 `CarouselItem` `role="group" aria-roledescription="slide"`,自動命名「第 N 張，共 M 張」(I18nProvider `carousel.slideLabel` 可換;傳 `aria-label` 時用傳的)
 - Arrow `aria-label="上一張"` / `"下一張"`
 - Dots 容器 `role="group"` + `aria-label="輪播指示器"`;每個 dot 為原生 `<button>`,`aria-label="跳至第 N 張"`,**目前這張的 dot `aria-current="true"`**(理由見下一段)
 - 鍵盤:方向鍵照 orientation 切張(`horizontal` 用 `ArrowLeft` / `ArrowRight`;`vertical` 用 `ArrowUp` / `ArrowDown`;根容器 `onKeyDownCapture`),dots 可 `Tab` focus。下面兩種情況根容器不接手:
@@ -266,7 +266,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 
 ## 邊界狀態
 
-- **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張,共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。
+- **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張，共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。
 - **單一 item**:不畫 dots;箭頭兩端都到底,`inside` 兩顆都收起 → 純顯示單一 slide,consumer 不必手動判斷。`outside` 一樣:兩顆箭頭收起,讓出的位置也一起收掉,投影片用滿整個寬度。autoplay 在這時也無作用,embla-carousel 自動處理
 - **零 items**:consumer 應在 items 為空時不 render Carousel(改用 `<Empty>`),本元件不自帶 empty state UI
 - **Loading**:Carousel API 無 loading prop；slide 內容與其遠端資料生命週期由 consumer own。

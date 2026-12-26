@@ -280,7 +280,7 @@ export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
   expandRow: '展開', // i18n-allow: DS 預設
   collapseRow: '收合', // i18n-allow: DS 預設
   emptyState: '沒有資料', // i18n-allow: DS 預設
-  scrollRegion: '表格內容,可捲動', // i18n-allow: DS 預設
+  scrollRegion: '表格內容，可捲動', // i18n-allow: DS 預設
   cellErrorCount: (count) => `${formatCount(count)} 格有錯`, // i18n-allow: DS 預設
   rowMoreActions: '更多操作', // i18n-allow: DS 預設(= 「九、Row Actions」範例的 ⋯ 讀屏名)
   moveRowUp: '上移', // i18n-allow: DS 預設

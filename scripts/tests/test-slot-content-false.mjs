@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/ds-canonical/rules/ui-development.md#元件 Props 命名 「- ReactNode 插槽判「有沒有東西要畫」(要不要包容器 / 分隔線 / 預留空間 / 換版面模式)一律 `hasSlotContent`(`packages/design-system/src/lib/slot-content.ts`):`null` / `undefined` / `false` 都算沒有,`badge={n > 0 && <Badge/>}` 傳 false 的 DOM = 沒傳;不另寫只跟 `null` 或 `undefined` 比的判斷(閘 `scripts/tests/test-slot-content-false.mjs`(DS repo 專用;消費端寫自己的元件時同樣用 `hasSlotContent` 判);BL-766)」
- * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「- **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張,共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。」
+ * @implements packages/design-system/src/components/Carousel/carousel.spec.md#邊界狀態 「- **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張，共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。」
  * @implements packages/design-system/src/components/Steps/steps.spec.md#邊界案例 「- **條件渲染的步驟**(`{cond && <StepItem>}`):沒畫出來的不佔序號、不算進總數,最後一個畫出來的步驟後面沒有連接線;用 Fragment 包起來的步驟逐一算(同 Tabs、Toolbar 攤平子項)。」
  * @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#邊界案例 「**Info fields 缺值**:default fields 永遠 render,缺資料(沒給、`null` 或空字串;consumer `fields` 的值同一個判斷)顯半形 `-` placeholder(`text-foreground`——對齊 DS 空值顯示 canonical:不可編輯供檢視的空值同 readonly 值色;section 結構不收合);consumer `fields` label 撞 default 時 consumer 值 win(dedup canonical,詳 `profile-card.tsx`)」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「| 不可編輯 — 停用 | mode='disabled' | **半形 `-` + `text-fg-disabled`**,欄位寫了提示字也不畫 |」

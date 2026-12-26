@@ -141,7 +141,7 @@ const FAULTS = {
   otherText: {
     expect: ['O9'],
     what: '⑤ 清除後「其他」打到一半的字還在',
-    script: `document.addEventListener('click', (e) => { const b = e.target instanceof Element && e.target.closest('button'); if (!b || b.textContent.trim() !== '${CLEAR}') return; const i = document.querySelector('input[aria-label="其他(自由輸入)"]'); const v = i && i.value; if (v) setTimeout(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v) }, 0) }, true)`,
+    script: `document.addEventListener('click', (e) => { const b = e.target instanceof Element && e.target.closest('button'); if (!b || b.textContent.trim() !== '${CLEAR}') return; const i = document.querySelector('input[aria-label="其他（自由輸入）"]'); const v = i && i.value; if (v) setTimeout(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v) }, 0) }, true)`,
   },
   variant: {
     expect: ['O3'],
@@ -163,7 +163,7 @@ const FAULTS = {
     scope: 'both',
     expect: ['O6', 'O10', 'O14', 'O18'],
     what: '⑩ Tab 聚焦「其他」輸入格就選中「其他」(2026-11-04 前的「聚焦即選中」)',
-    script: `document.addEventListener('focusin', (e) => { if (!(e.target instanceof HTMLInputElement) || e.target.getAttribute('aria-label') !== '其他(自由輸入)') return; const card = e.target.closest('[class~="group/agent-option"]'); const c = card && card.querySelector('[role="radio"], [role="checkbox"]'); if (c && c.getAttribute('aria-checked') !== 'true') c.click() }, true)`,
+    script: `document.addEventListener('focusin', (e) => { if (!(e.target instanceof HTMLInputElement) || e.target.getAttribute('aria-label') !== '其他（自由輸入）') return; const card = e.target.closest('[class~="group/agent-option"]'); const c = card && card.querySelector('[role="radio"], [role="checkbox"]'); if (c && c.getAttribute('aria-checked') !== 'true') c.click() }, true)`,
   },
   ariaEverywhere: {
     expect: ['O17'],
@@ -309,7 +309,7 @@ const readCard = (page) => page.evaluate(({ CARD, CLEAR }) => {
   // 選項群組(單選 radiogroup / 複選 group)的名字 = aria-labelledby 指到的元素文字(讀屏念的就是這個)
   const optionGroup = root.querySelector('[role="radiogroup"], [role="group"][aria-labelledby]')
   const nameOf = (el) => (el?.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim()
-  const input = root.querySelector('input[aria-label="其他(自由輸入)"]')
+  const input = root.querySelector('input[aria-label="其他（自由輸入）"]')
   const err = root.querySelector('[data-field-slot="error"]')
   const a = document.activeElement
   return {
@@ -608,7 +608,7 @@ async function runRequired(fault) {
     const other = s.controls[s.controls.length - 1]
     await page.evaluate((id) => document.getElementById(id)?.click(), other.id)
     await flushOn(page)
-    await page.fill('input[aria-label="其他(自由輸入)"]', '改成下週一早上 9 點發')
+    await page.fill('input[aria-label="其他（自由輸入）"]', '改成下週一早上 9 點發')
     s = await readCard(page)
     const otherPicked = s.controls[s.controls.length - 1].checked === 'true'
     if (otherPicked && btn(s, PRIMARY)) { await clickCenter(btn(s, PRIMARY).rect); await settleAfterInteraction(page, { frames: 5 }); s = await readCard(page) }
@@ -736,7 +736,7 @@ async function runCancel(fault) {
 
   // ── O29c:「其他」輸入格裡,組字中的 Esc 不取消(那一下是取消選字);一般的 Esc 取消(沒有表單引擎的輸入格沒有自己的一層)──
   await open(REQUIRED_STORY, fault)
-  await page.focus('input[aria-label="其他(自由輸入)"]')
+  await page.focus('input[aria-label="其他（自由輸入）"]')
   await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, isComposing: true })))
   await flushOn(page)
   const composingKept = (await readCard(page)) !== null

@@ -8038,7 +8038,7 @@ function i61Measure(scope) {
       && pick(last, 'down').disabled && pick(last, 'down').reason === '已經在最後面' && !pick(last, 'up').disabled
     await tOpenMenu('SHOP-102'); await tClickItem('down'); await settleAfterInteraction(page)
     const a = await tState()
-    const moved = tIds(a).startsWith('SHOP-101 SHOP-103 SHOP-102 SHOP-104') && /『設計付款方式選單』,第 2 項,共 3 項/.test(a.live)
+    const moved = tIds(a).startsWith('SHOP-101 SHOP-103 SHOP-102 SHOP-104') && /『設計付款方式選單』，第 2 項，共 3 項/.test(a.live)
     return { ok: reasons && moved, detail: `第一個:${J(first.map((x) => [x.kind, x.disabled, x.reason]))};最後一個:${J(last.map((x) => [x.kind, x.disabled, x.reason]))};下移後 ${tIds(a)};播報「${a.live}」` }
   })
   for (const [story, want] of [['subtask-move', ['SHOP-101', 'SHOP-102', 'SHOP-103', 'SHOP-104', 'SHOP-110', 'SHOP-120', 'SHOP-121']], ['nested-rows-with-drag', ['task-1', 'task-2']]]) {
@@ -8351,7 +8351,7 @@ function i61Measure(scope) {
     if (log.length < 2) return { instrument: '播報紀錄沒有任何變化(紀錄器沒接上)' }
     const first = log.find((r) => /已移動/.test(r.live))
     const want = 'SHOP-101 SHOP-102 SHOP-104 SHOP-103 SHOP-110 SHOP-120 SHOP-121'
-    const ok = done && !!first && first.order !== before && tIds(after) === want && /已移動列『SHOP-103』,第 3 項,共 3 項/.test(first.live)
+    const ok = done && !!first && first.order !== before && tIds(after) === want && /已移動列『SHOP-103』，第 3 項，共 3 項/.test(first.live)
     return { ok, detail: first ? `念「${first.live}」時順序 ${first.order}(之前 ${before});最後 ${tIds(after)}` : `沒念過「已移動」;播報 ${J(log.map((r) => r.live))};最後 ${tIds(after)}` }
   })
   await tRun('T12', '寫回失敗(Promise 300ms 後 false):「撰寫結帳流程端對端測試」⋯ → 上移,順序不變、念「未變更順序」、從頭到尾沒念過「已移動」', async () => {

@@ -43,7 +43,7 @@
   | 用在 | 鍵(預設字) |
   |---|---|
   | 檢視名 | `viewMonth` / `viewWeek` / `viewDay` / `viewAgenda`(「月 / 週 / 日 / 議程」,`../SegmentedControl/segmented-control.spec.md`「何時用」) |
-  | 檢視切換 | 切換鈕組名 `viewSwitch`;窄時下拉鈕 `viewSwitchMenu`(收檢視名,預設「日,檢視」) |
+  | 檢視切換 | 切換鈕組名 `viewSwitch`;窄時下拉鈕 `viewSwitchMenu`(收檢視名,預設「日，檢視」) |
   | 工具列 | 工具列本身 `toolbar`(「行事曆工具列」,`role="toolbar"`);末端「…」 `toolbarMore`(「更多操作」) |
   | ‹ › | `weekPrev` / `weekNext` / `dayPrev` / `dayNext` / `agendaPrev` / `agendaNext`;導覽區 `viewNav`。月檢視照舊用參數 `prevAriaLabel` / `nextAriaLabel` |
   | 格陣與清單 | `weekGrid` / `dayGrid` / `agenda`;時段 `slot`;全天列 `allDay` / `allDayCell`;時間格的「+N」沿用 `more`(日期段多帶時間範圍) |

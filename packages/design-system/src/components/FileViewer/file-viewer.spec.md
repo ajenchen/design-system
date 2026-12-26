@@ -337,7 +337,7 @@ registerFileRenderer({
 
 Radix DialogPrimitive 自動處理:
 - `role="dialog"`(**不輸出 `aria-modal`**,`react-dialog@1.1.x`);modal 隔離靠 focus trap(焦點進入 Content 後鎖在 viewer 內)+ `hideOthers` 對背景加 `aria-hidden`。檢視器沒有說明元件,DS 把 Radix 預設的 `aria-describedby` 拿掉(否則指向不存在的 id;規則同 `../Dialog/dialog.spec.md`「A11y 預設」說明綁定)
-- `<DialogPrimitive.Title>`(sr-only)自動成 `aria-labelledby` 目標——screen reader 開啟時讀「檔案檢視器:{file.name}」
+- `<DialogPrimitive.Title>`(sr-only)自動成 `aria-labelledby` 目標——screen reader 開啟時讀「檔案檢視器：{file.name}」
 - Esc 關閉(不關的情況見「鍵盤支援」)
 - Backdrop click 關閉**非** Radix outside-click:Content 為 `fixed inset-0` 蓋滿整個 viewport,Radix outside-click 不會 fire。實際靠自寫 geometric onClick handler(判斷按下與放開的座標是否都落在預覽內容外 → 才關;內容在哪見「Renderer Registry」內容範圍)
 

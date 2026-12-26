@@ -538,7 +538,7 @@ export interface DatePickerLabels {
   rangeEndDateTimePlaceholder: string
   /**
    * DatePicker.Range 端點鈕有值時的讀屏名稱:端點名(上面那組提示字,或消費端的 `placeholder`)+ 已選的值(鈕上看得到的那串字)。
-   * 預設「{端點名},{值}」(「,」不加空白,同 DS 其他讀屏句,例 DateGrid `todayPrefix`「今天,」)。沒值時名稱 = 端點名。
+   * 預設「{端點名}，{值}」(同 DS 其他讀屏句,例 DateGrid `todayPrefix`「今天，」)。沒值時名稱 = 端點名。
    * 2026-12-01 修(date-picker.spec.md「A11y 預設」):修前一律是端點名,`aria-label` 蓋掉鈕上的日期,讀屏念不到已選的值。
    */
   rangeEndpointValue: (endpoint: string, value: string) => string
@@ -564,7 +564,7 @@ const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
   rangeEndPlaceholder: '結束日期',
   rangeStartDateTimePlaceholder: '開始日期',
   rangeEndDateTimePlaceholder: '結束日期',
-  rangeEndpointValue: (endpoint, value) => `${endpoint},${value}`,
+  rangeEndpointValue: (endpoint, value) => `${endpoint}，${value}`,
 }
 
 /**

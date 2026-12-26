@@ -629,7 +629,7 @@ export const DecisionCardErrors: Story = {
     const canvas = within(canvasElement)
     // 只在決策卡裡找(輸入盒也有一顆「送出」):卡片根 = 標題列 ×(名字「取消」,整張卡唯一一顆)所在的 role="group"
     const card = () => within(canvas.getByRole('button', { name: '取消' }).closest('[role="group"]') as HTMLElement)
-    const otherInput = () => card().getByRole('textbox', { name: '其他(自由輸入)' })
+    const otherInput = () => card().getByRole('textbox', { name: '其他（自由輸入）' })
     // 錯誤訊息要「看得見」:等元素本身變成看得見,不在單一時間點斷言(M32 第四題)。面板與卡片進場都是 fade-in-0(第 0 格 opacity 0),
     // 機器忙、第一個影格還沒畫出來時 play 已經走到這裡 → 祖先 opacity 還是 0,單點斷言假紅(CI 24408a62 layout-body-edges 第 0 片 @lg;
     // 動畫停在第 0 格可穩定重現同一句「Received element is not visible」)。上限只是「等不到」的界線,動畫一直不動照樣紅

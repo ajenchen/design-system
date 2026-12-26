@@ -411,7 +411,7 @@ react-day-picker 自動處理(版本 = `packages/design-system/package.json` 的
 **DS 自訂部分**(其餘 consumer 無需額外處理,保留 react-day-picker API 即可):
 - **焦點框**:day button 由本元件 classNames 覆寫為 DS 焦點幾何(`focus-visible:focus-ring-inset`,填色格 `focus-ring-inset-emphasis`,見上方 cell state 表「focus-visible」列;非 RDP 預設樣式)
 - **讀屏文案**:經 RDP `labels` API 提供中文 default(nav「上一個月 / 下一個月」、day / weekday / grid 等全繁中),consumer 傳 `labels` 可逐鍵覆寫(i18n);不在 components override 內 hardcode `aria-label`(會蓋死覆寫通道)
-- **DS 自己的字**(‹ › 名稱、「今天,」前綴、「,已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`);`labels` 的整支函式照舊勝過它
+- **DS 自己的字**(‹ › 名稱、「今天，」前綴、「，已選取」後綴、月份 / 年份下拉、週數與週數欄頭)也可經 I18nProvider `date-grid.*` 換(`previous` / `next` / `todayPrefix` / `selectedSuffix` / `monthDropdown` / `yearDropdown` / `weekNumber(n)` / `weekNumberHeader`);`labels` 的整支函式照舊勝過它
 - **讀屏名稱裡的日期**(日期鈕 / 格、月份格陣、星期名)跟 `locale` 的語系代碼走(Intl,同 Calendar 讀屏日期跟 `locale`),沒傳 `locale` = DS 預設語系 zh-TW(「2026年7月15日 星期三」)(閘 `scripts/tools/date-segment-format-invariant.mjs` GRID-EN / GRID-DEFAULT)
 
 ---

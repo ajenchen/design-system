@@ -54,7 +54,7 @@
 //        = 修前 dnd-kit 一下 25px、捲動時不擋瀏覽器預設、原位不算一格、鎖定的列也當落點)—— 各自必須紅,否則這一段的綠燈是零證據。
 //
 //   (C2b) **拖進另一個資料夾要念那個資料夾**(2026-12-03,BL-184):TreeView 最外層的一項拖進展開的資料夾,
-//        放下句 =「已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項」(DragOutcome.destination 的 `{ parent }`;tree-view.tsx treeDropDestination;
+//        放下句 =「已移動項目『Settings』到『Docs』底下，第 3 項，共 3 項」(DragOutcome.destination 的 `{ parent }`;tree-view.tsx treeDropDestination;
 //        2026-12-06 BL-250 乙起與鍵盤移入 / 移出、DataTable 樹狀搬移同一句 movedToParent,修前念「到『Docs』」)。
 //
 //   (C8) **取消之後才放開的那一下不算點擊**(2026-12-25;drag-canonical.md「共同 invariant」第 8 點):拖一列、Esc、隔 200ms 放開,那一列不被選取、不開合。
@@ -394,7 +394,7 @@ async function runColumns(page, css, mutate, only) {
       const sent = await page.evaluate(() => window.__reorders)
       const sentOk = !row.scene || sent.length === (row.line === null ? 0 : 1)
       // 換了位:放下那句念的「第幾項」= 它現在在畫面上第幾欄
-      const said = await page.evaluate(() => [...document.querySelectorAll('[aria-live]')].map((el) => /第 (\d+) 項,共 (\d+) 項/.exec(el.textContent)).find(Boolean)?.slice(1).join('/') ?? null)
+      const said = await page.evaluate(() => [...document.querySelectorAll('[aria-live]')].map((el) => /第 (\d+) 項，共 (\d+) 項/.exec(el.textContent)).find(Boolean)?.slice(1).join('/') ?? null)
       const saidOk = !moved || said === `${order.indexOf(row.source) + 1}/${order.length}`
       results.push({ ...row, got: { line: drawn, order, sent, said }, pass: sentOk && saidOk && drawn === row.line && moved === (drawn !== null) && order.join() === (row.want ?? initial).join() })
     }
@@ -675,7 +675,7 @@ try {
   }
 
   // ── C2b:TreeView 指標拖進另一個資料夾 → 放下句念那個資料夾(2026-12-03,BL-184;lib/drag-announcements.ts DragOutcome.destination)──
-  // 「Settings」(最外層)拖到「Docs」(展開的資料夾)列的正中 = 放進去,接在 2 個子項之後:第 3 項,共 3 項
+  // 「Settings」(最外層)拖到「Docs」(展開的資料夾)列的正中 = 放進去,接在 2 個子項之後:第 3 項，共 3 項
   {
     await open('design-system-components-treeview-展示--drag-and-drop', '[data-tree-row]')
     const rowBox = (text) => pg.evaluate((text) => {
@@ -693,7 +693,7 @@ try {
       for (const f of [0.05, 0.3, 0.6, 0.9, 1]) { await pg.mouse.move(from.x, from.y + (to.y - from.y) * f, { steps: 4 }); await untilSettled(pg) }
       await pg.mouse.up(); await untilSettled(pg)
       const end = await live()
-      ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』底下」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』底下,第 3 項,共 3 項'), JSON.stringify(end).slice(0, 160))
+      ck('C2b TreeView 拖進資料夾 → 放下句念「到『Docs』底下」與位置', end.some(x => x.t === '已移動項目『Settings』到『Docs』底下，第 3 項，共 3 項'), JSON.stringify(end).slice(0, 160))
     }
   }
 

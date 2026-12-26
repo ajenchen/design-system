@@ -441,8 +441,8 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 - **視覺**:節點真實移動即回饋——**不用** dropIndicator / DragOverlay(那是「預覽中」的視覺語言,用在已 commit 的操作上會說謊);移動後焦點還給被移動的那一列(React 搬動或重掛該列時瀏覽器會把焦點丟到 body),並 `scrollIntoView`。
 - **互斥**:pointer 拖曳進行中忽略鍵盤重排;`draggable` 未啟用時整組鍵位 no-op(不落入導覽)。
 - **SR 播報**:TreeView 自有 sr-only `role="status"` polite live region(單一節點覆寫式更新,快速連按只播最新),另有 sr-only 操作說明 `instructions`(tree 容器 `aria-describedby` 指向);兩者僅 `draggable` 時渲染、皆在 `role="treegrid"` 之外(樹狀表格的合法 children 只有 row / rowgroup)。
-  - 同層重排念「已將『X』移到『Y』之後,第 n 項,共 m 項」;到邊界念原因(「已在最上方」等)。
-  - **換了上層(移入、移出、指標拖進或拖出資料夾)一律念同一句** `../../lib/drag-announcements.ts` `movedToParent`「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」,與 DataTable 樹狀搬移同一句、不分指標或鍵盤(2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」)。
+  - 同層重排念「已將『X』移到『Y』之後，第 n 項，共 m 項」;到邊界念原因(「已在最上方」等)。
+  - **換了上層(移入、移出、指標拖進或拖出資料夾)一律念同一句** `../../lib/drag-announcements.ts` `movedToParent`「已移動項目『X』到『Y』底下 / 到最上層，第 n 項，共 m 項」,與 DataTable 樹狀搬移同一句、不分指標或鍵盤(2026-12-06 BL-250 乙,user「可以，TreeView 和 drag-announcements 的 BL-250 照乙進 160」)。
   - 移入原本收合的 folder 時序數不可知,省略序數;那一列沒有任何字時不念 id、改念「項目」(AI 推導)。播報為 optimistic(事件發出即播,假設 consumer 依約 reorder)。
   - 文案 zh-TW 預設;`reorderAnnouncements` prop per-key 覆寫,沒給的鍵看 I18nProvider `tree-view.<鍵>`。
 
@@ -456,7 +456,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 |---|---|---|
 | 上移(`up`) | `Cmd/Ctrl+Shift+↑` | 已在最上方 |
 | 下移(`down`) | `Cmd/Ctrl+Shift+↓` | 已在最下方 |
-| 移入上一個資料夾(`inside`) | `Cmd/Ctrl+Shift+→` | 「無法移入:『X』不是資料夾」;上面沒有可用的項時「無法移入」 |
+| 移入上一個資料夾(`inside`) | `Cmd/Ctrl+Shift+→` | 「無法移入：『X』不是資料夾」;上面沒有可用的項時「無法移入」 |
 | 移出到上一層(`out`) | `Cmd/Ctrl+Shift+←` | 已在最外層 |
 
 - 選了 = 發同一個 `onDragEnd`、播同一句;停用項照 `../DropdownMenu/dropdown-menu.spec.md` 的 `disabledReason`(方向鍵停得到、滑過出原因、讀屏念),一律帶原因。選單打開時判斷每一項(讀當下畫出來的樹),選定那一刻再判斷一次才搬。

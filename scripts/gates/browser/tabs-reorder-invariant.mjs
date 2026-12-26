@@ -8,7 +8,7 @@
 // 量 Tabs 展示「分頁拖曳排序(量測用)」(test-only)六格,每格 data-tab-order = 產品持有的順序(onReorder 收到就改):
 //   P 指標(on-pointer):點一下(不移動)只切分頁、不改順序;按住「清單」拖到「看板」上放開 → 清單排到第 3;
 //     再按住「看板」拖到「本週到期」上、放開前按 Esc → 順序不變、念「已取消」。
-//   K 鍵盤(on-keyboard,自動啟用):焦點在「清單」按 Ctrl+Shift+Page Down 兩下 → 第 2、第 3(每下念「…第 n 項,共 4 項」)、焦點與選中
+//   K 鍵盤(on-keyboard,自動啟用):焦點在「清單」按 Ctrl+Shift+Page Down 兩下 → 第 2、第 3(每下念「…第 n 項，共 4 項」)、焦點與選中
 //     都留在清單;Ctrl+Shift+Page Up 一下 → 回第 2(反向鍵即 undo);第一個分頁按 Ctrl+Shift+Page Up → 不動。
 //     Enter / 空白鍵不被拖曳吃掉(keydown 沒被 preventDefault、不念「已提起」);操作說明念 Ctrl+Shift+Page Up / Down;全程不念 view-* id。
 //   O 不開開關(off,**不傳** enableReorder = 產品預設):沒有拖曳操作說明、沒有播報區;同一套指標拖曳與 Ctrl+Shift+Page Down → 順序不變
@@ -81,9 +81,9 @@ export function judge(m) {
   if (!/已取消/u.test(p.cancelAnnounce ?? '')) bad.push(`P Esc 後沒有念「已取消」:「${p.cancelAnnounce}」`)
   // K
   if (k.step1 !== AFTER1) bad.push(`K Ctrl+Shift+Page Down 一下沒有把「清單」排到第 2:${k.step1}`)
-  if (!/清單/u.test(k.step1Announce ?? '') || !/第 2 項,共 4 項/u.test(k.step1Announce ?? '')) bad.push(`K 第一下沒念名稱與位置:「${k.step1Announce}」`)
+  if (!/清單/u.test(k.step1Announce ?? '') || !/第 2 項，共 4 項/u.test(k.step1Announce ?? '')) bad.push(`K 第一下沒念名稱與位置:「${k.step1Announce}」`)
   if (k.step2 !== MOVED) bad.push(`K 第二下沒有排到第 3:${k.step2}`)
-  if (!/第 3 項,共 4 項/u.test(k.step2Announce ?? '')) bad.push(`K 第二下沒念位置:「${k.step2Announce}」`)
+  if (!/第 3 項，共 4 項/u.test(k.step2Announce ?? '')) bad.push(`K 第二下沒念位置:「${k.step2Announce}」`)
   if (k.focusedAfter !== 'view-list' || k.selectedAfter !== 'view-list') bad.push(`K 移動後焦點 / 選中不在被搬的分頁(焦點 ${k.focusedAfter}、選中 ${k.selectedAfter})`)
   if (k.undo !== AFTER1) bad.push(`K Ctrl+Shift+Page Up 沒有退回一格(反向鍵即 undo):${k.undo}`)
   if (k.edgeOrder !== AFTER1) bad.push(`K 第一個分頁按 Ctrl+Shift+Page Up 還動了:${k.edgeOrder}`)
@@ -114,11 +114,11 @@ export function judge(m) {
 }
 
 const GOOD = {
-  pointer: { clickOrder: ORIGINAL, clickSelected: 'view-board', after: MOVED, cancelOrder: MOVED, cancelAnnounce: '已取消移動分頁『看板』,回到原位' },
+  pointer: { clickOrder: ORIGINAL, clickSelected: 'view-board', after: MOVED, cancelOrder: MOVED, cancelAnnounce: '已取消移動分頁『看板』，回到原位' },
   keyboard: {
-    step1: AFTER1, step1Announce: '已移動分頁『清單』,第 2 項,共 4 項', step2: MOVED, step2Announce: '已移動分頁『清單』,第 3 項,共 4 項',
+    step1: AFTER1, step1Announce: '已移動分頁『清單』，第 2 項，共 4 項', step2: MOVED, step2Announce: '已移動分頁『清單』，第 3 項，共 4 項',
     focusedAfter: 'view-list', selectedAfter: 'view-list', undo: AFTER1, edgeOrder: AFTER1, enterPrevented: false, spacePrevented: false,
-    enterAnnounce: '已移動分頁『清單』,第 2 項,共 4 項', instructions: true, heard: ['已移動分頁『清單』,第 2 項,共 4 項'],
+    enterAnnounce: '已移動分頁『清單』，第 2 項，共 4 項', instructions: true, heard: ['已移動分頁『清單』，第 2 項，共 4 項'],
   },
   off: { after: ORIGINAL, keyAfter: ORIGINAL, instructions: false, liveRegion: false },
   scroll: { canScroll: true, scrollBefore: 0, scrollAfter: 180 },

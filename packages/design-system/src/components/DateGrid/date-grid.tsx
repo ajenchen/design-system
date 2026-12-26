@@ -199,8 +199,8 @@ interface DateGridText {
 const DEFAULT_DATE_GRID_TEXT: DateGridText = {
   previous: '上一個月',
   next: '下一個月',
-  todayPrefix: '今天,',
-  selectedSuffix: ',已選取',
+  todayPrefix: '今天，',
+  selectedSuffix: '，已選取',
   monthDropdown: '選擇月份',
   yearDropdown: '選擇年份',
   weekNumber: (weekNumber) => `第 ${formatCount(weekNumber)} 週`,

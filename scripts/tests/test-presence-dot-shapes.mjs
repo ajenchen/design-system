@@ -383,8 +383,8 @@ test('對照組:各弄壞一處,只指名那一處', () => {
   const dndUnwired = { ...measured, profileCardI18n: { ...measured.profileCardI18n, 'do-not-disturb': measured.profileCard['do-not-disturb'] }, accountMenuI18n: { ...measured.accountMenuI18n, 'do-not-disturb': measured.accountMenu['do-not-disturb'] } }
   const unwired = judge(dndUnwired, { css, sources })
   assert.ok(unwired.some((f) => f.startsWith('(7) ProfileCard status=do-not-disturb:I18nProvider')) && unwired.some((f) => f.startsWith('(7) AccountMenu status=do-not-disturb:I18nProvider')), `請勿打擾沒接上 I18nProvider 鍵應紅:\n${unwired.join('\n')}`)
-  const menuMissing = { ...measured, accountMenu: { ...measured.accountMenu, 'do-not-disturb': measured.accountMenu['do-not-disturb'].replace(`${TRIGGER_LABEL},請勿打擾`, TRIGGER_LABEL) } }
-  assert.notEqual(menuMissing.accountMenu['do-not-disturb'], measured.accountMenu['do-not-disturb'], '對照組前提:觸發鈕名稱含「帳號與設定,請勿打擾」')
+  const menuMissing = { ...measured, accountMenu: { ...measured.accountMenu, 'do-not-disturb': measured.accountMenu['do-not-disturb'].replace(`${TRIGGER_LABEL}，請勿打擾`, TRIGGER_LABEL) } }
+  assert.notEqual(menuMissing.accountMenu['do-not-disturb'], measured.accountMenu['do-not-disturb'], '對照組前提:觸發鈕名稱含「帳號與設定，請勿打擾」')
   assert.ok(judge(menuMissing, { css, sources }).some((f) => f.startsWith('(7) AccountMenu status=do-not-disturb:觸發鈕名稱')), '觸發鈕名稱漏了狀態應紅')
   // BL-426:名片仍 10(改前)/ 大選單仍 14(沒照圖示格 − 2)/ 公開零件沒跟 RowSizeProvider / fill 仍固定 10
   const card10 = { ...measured, profileCard: { ...measured.profileCard, online: measured.profileCard.online.replace(/(<svg\b[^>]*?)width="14" height="14"/, '$1width="10" height="10"') } }

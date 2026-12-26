@@ -1201,9 +1201,9 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
     ref,
   ) => {
     const isUser = role === 'user'
-    // 附件 chip 的讀屏名稱:I18nProvider `agent-panel.attachment` → DS 預設「附件:{名稱}」
+    // 附件 chip 的讀屏名稱:I18nProvider `agent-panel.attachment` → DS 預設「附件：{名稱}」
     const { t } = useI18n()
-    const attachmentLabel = t('agent-panel', 'attachment', (label: string) => `附件:${label}`)
+    const attachmentLabel = t('agent-panel', 'attachment', (label: string) => `附件：${label}`)
     return (
       <div
         ref={ref}
@@ -1733,7 +1733,7 @@ const DEFAULT_DECISION_LABELS: AgentDecisionCardLabels = {
   clearSelection: '清除選取',
   other: OTHER_LABEL,
   otherPlaceholder: '輸入其他選項',
-  otherAriaLabel: '其他(自由輸入)',
+  otherAriaLabel: '其他（自由輸入）',
   recommendedSuffix: RECOMMENDED_SUFFIX,
   optionalSuffix: '(選填)',
   errorSingle: '請選擇一個選項',

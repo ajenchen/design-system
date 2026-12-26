@@ -112,7 +112,7 @@ export interface DataTableSortLabels {
   announceRemoved: (column: string) => string
   /** 播報:一般點擊沒排序的欄、把其他欄換掉時補的一句 */
   announceOthersCleared: string
-  /** 播報:結果還剩幾欄時的整串(「共 3 欄排序:1 標題 升冪,2 截止日 降冪,3 狀態 升冪」) */
+  /** 播報:結果還剩幾欄時的整串(「共 3 欄排序：1 標題 升冪，2 截止日 降冪，3 狀態 升冪」) */
   announceSummary: (count: number, entries: string) => string
   announceSummaryEntry: (priority: number, column: string, direction: string) => string
   /** 播報:拿掉之後只剩一欄 / 一欄都沒有 */
@@ -120,7 +120,7 @@ export interface DataTableSortLabels {
   announceNone: string
   /**
    * 播報裡句與句、整串裡欄與欄之間的接字(2026-12-01,BL-087;修前寫死,英文產品聽到「…ascending,other sorts cleared」沒有空白)。
-   * 預設半形逗號(= 修前的字);名字同 Toast 的 I18nProvider `toast.announcementSeparator`(同一件事)。
+   * 預設全形逗號,同其他中文讀屏句;名字同 Toast 的 I18nProvider `toast.announcementSeparator`(同一件事)。
    */
   announcementSeparator: string
 }
@@ -135,11 +135,11 @@ export const DATA_TABLE_SORT_DEFAULT_LABELS: DataTableSortLabels = {
   announceSorted: (column, direction) => `已依 ${column} ${direction}排序`,
   announceRemoved: (column) => `已取消 ${column} 的排序`,
   announceOthersCleared: '其他欄的排序已清除',
-  announceSummary: (count, entries) => `共 ${formatCount(count)} 欄排序:${entries}`,
+  announceSummary: (count, entries) => `共 ${formatCount(count)} 欄排序：${entries}`,
   announceSummaryEntry: (priority, column, direction) => `${formatCount(priority)} ${column} ${direction}`,
   announceRemaining: (column, direction) => `目前依 ${column} ${direction}排序`,
   announceNone: '目前沒有排序',
-  announcementSeparator: ',',
+  announcementSeparator: '，',
 }
 
 /**

@@ -81,11 +81,11 @@
  *         CT renderEventTile 回傳過大的內容裁在這一段的外層裡(格子不裁左右,由外層裁;「唯讀日期 × 自訂事件方塊」的 Tag 撐成 60 高、400 寬、不換行):
  *           CT1 外層下一列的位置點不到這個方塊、沒畫到;CT2 隔壁格點不到、沒畫到;CT3 F2 進方塊後外層自己的焦點框照樣畫在外面(外 3px 兩點聚焦前後變色)。
  *         N 讀屏名稱(calendar.spec.md「A11y 預設」;名稱用瀏覽器算好的無障礙樹 CDP Accessibility 與 Playwright getByRole({ name }),不讀屬性):
- *           N1 日期格可點時,日期鈕名稱 = Intl dateStyle full + 筆數(「2026年7月13日 星期一,2 個事件」),今天前面加「今天,」;1 號(畫面「7月1日」)
+ *           N1 日期格可點時,日期鈕名稱 = Intl dateStyle full + 筆數(「2026年7月13日 星期一，2 個事件」),今天前面加「今天，」;1 號(畫面「7月1日」)
  *              與溢出日照同一格式;沒有任何日期鈕還是舊念法「2026-07-15,N 個事件」。
  *           N2 只有今天帶 aria-current="date"(日期格可點時在日期鈕上、唯讀時在格子上,兩種模式各量一次)。
  *           N3 日期格唯讀時,格子沒有 aria-label、名稱由內容來:開頭 = 日期 + 今天 + 筆數,接著每個事件標題;看得見的日期數字不重念
- *              (今天那格沒有事件 → 名稱剛好等於「今天,2026年7月15日 星期三,0 個事件」)。可以改的事件(內容發佈月曆)與唯讀的事件(設計原則
+ *              (今天那格沒有事件 → 名稱剛好等於「今天，2026年7月15日 星期三，0 個事件」)。可以改的事件(內容發佈月曆)與唯讀的事件(設計原則
  *              「唯讀的日期格與事件」)各量一次;後者另量長條涵蓋的第 2 天(年中盤點 7/23–7/24 的 7/24,長條 DOM 在 7/23)也念得到標題(N3-bar)。
  *           N4 labels 覆寫生效(test-only「英文讀屏字串覆寫」):格陣名稱、今天與其他日子的名稱都是 consumer 給的英文,沒有一句預設中文。
  *         HW 隱藏週末(展示「客服排班(只看工作日)」+ Inspector en-IL;calendar.spec.md「Cell 規則」隱藏週末、「A11y 預設」鍵盤表):
@@ -97,7 +97,7 @@
  *           WN5 週數格與日期格同一套【WEEKNUM-BOX(定)】(標準 / 寬鬆密度 × zh-TW 展示 / en-US Inspector 各一格,WN5-{md|lg}-{zh-TW|en-US}):
  *           同一週的兩位數週數框與兩位數日期框比 —— 框寬、框高、框離格左、框離格頂都相同(±0.5)、週數字在框內左右差 ≤ 0.5、
  *           欄寬 = 2 × 4 + 日期框寬 + 格線 1(±0.5)、格線實量 1;兩位數週數 / 日期離格線的值只印不判(日期是比例字寬、週數是等寬數字,差多少看字型)。
- *           WN6 開了週檢視(Inspector views 月 + 週;BL-004、user 2026-12-04 選「方向鍵走得到」):WN6-btn 5 顆週數鈕、名稱「第 27 週,切到週檢視」、
+ *           WN6 開了週檢視(Inspector views 月 + 週;BL-004、user 2026-12-04 選「方向鍵走得到」):WN6-btn 5 顆週數鈕、名稱「第 27 週，切到週檢視」、
  *           停靠點仍只有一個且是日子;WN6-kb 17 步鍵盤路線(← 到週數、← 不動、↑ ↓ 換週含換到 6 月、→ / Home / End 回日子、非第一天 ← 仍到前一天),
  *           每一步焦點 = 唯一停靠點;WN6-enter 週數鈕 Enter = 7/12–7/18 週檢視;WN6-cell 點週數格空白處 = 7/19–7/25 週檢視。
  *         LD 載入中(展示「切換月份時載入」):LD1 格陣 aria-busy=true;LD2 每格事件區剛好一條高 24、aria-hidden 的骨架、沒有事件列;
@@ -108,7 +108,7 @@
  *           日期格畫面寬 ≤ 60),前提不成立 = 儀器失效。斷點看的是版面上的欄寬,不是畫面上被縮放後的寬。
  *         ML「+N」與當天清單(設計規格「狀態行為:「+N」清單開著」,年度使用者大會 7/22;calendar.spec.md「每格筆數與「+N」」「「+N」清單浮層」「焦點框」;
  *           標準 / 寬鬆密度各一趟):ML-esc play 開的清單按 Esc 關、焦點回「+N」;ML-trigger「+N」是原生 button、高 24、字級同事件列、色 = --fg-secondary、
- *           aria-haspopup=dialog、手形、名稱「{完整日期},還有 N 個事件」;ML-ring 鍵盤焦點的框往外(offset > 0);ML-row-ring 鍵盤打開清單時第一列的焦點框四邊都在捲動區裡(量幾何,往外會被頂邊裁掉 → 列往內畫);ML-click 真滑鼠點「+N」開清單、沒有開「新增事件」;
+ *           aria-haspopup=dialog、手形、名稱「{完整日期}，還有 N 個事件」;ML-ring 鍵盤焦點的框往外(offset > 0);ML-row-ring 鍵盤打開清單時第一列的焦點框四邊都在捲動區裡(量幾何,往外會被頂邊裁掉 → 列往內畫);ML-click 真滑鼠點「+N」開清單、沒有開「新增事件」;
  *           ML-center 清單中心 = 格子中心(±0.5);ML-width 清單寬 ≥ 格寬;ML-open 開啟後焦點在第一筆事件;ML-head 標題列沒有分隔線、標題底 → 第一列 = tight
  *          (header-first-gap NOT_COVERED 登記的那一格由這裡量);ML-order 清單順序 = 格內排序、格內畫出來的同一個相對順序;ML-ro 唯讀的「場地布置」一樣是按鈕、點了開只能看的詳情(清單留著);
  *           ML-rowh 清單每一列(全天長條 / 有時段)外框高 = 列高 token(--tag-height-md,浮層上量),清單行高放大到 3 倍(模擬字型上下緣較大的平台)時也一樣;
@@ -1625,7 +1625,7 @@ const MIDNIGHT_MEASURE = (lateFrom) => {
       const text = el.querySelector('[data-calendar-block] span.truncate')
       const t = text ? r(text) : null
       return {
-        name: (el.getAttribute('aria-label') ?? el.textContent.trim()).split(',')[0], day: el.getAttribute('data-calendar-covers'),
+        name: (el.getAttribute('aria-label') ?? el.textContent.trim()).split('，')[0], day: el.getAttribute('data-calendar-covers'),
         top: box.top - b.top, bottom: box.bottom - b.top, height: box.height,
         textTop: t ? t.top - box.top : NaN, textBottom: t ? box.bottom - t.bottom : NaN,
         inView: box.top >= v.top - 0.5 && box.bottom <= v.bottom + 0.5,
@@ -1837,17 +1837,17 @@ const BLOCKS = {
     if (!p) return
     // N1:getByRole + 名稱(exact)各找到剛好一顆 —— 量的是 Playwright 依無障礙樹算出來的名稱,不是 aria-label 屬性字串
     const expected = [
-      ['今天,2026年7月15日 星期三,1 個事件', '今天(7/15,1 筆)'],
-      ['2026年7月13日 星期一,2 個事件', '7/13(2 筆)'],
-      ['2026年7月1日 星期三,0 個事件', '1 號(畫面「7月1日」)'],
-      ['2026年8月1日 星期六,0 個事件', '溢出日 8/1'],
+      ['今天，2026年7月15日 星期三，1 個事件', '今天(7/15,1 筆)'],
+      ['2026年7月13日 星期一，2 個事件', '7/13(2 筆)'],
+      ['2026年7月1日 星期三，0 個事件', '1 號(畫面「7月1日」)'],
+      ['2026年8月1日 星期六，0 個事件', '溢出日 8/1'],
     ]
     const found = []
     for (const [name, what] of expected) found.push({ what, name, n: await page.getByRole('button', { name, exact: true }).count() })
     const legacy = await page.getByRole('button', { name: /^\d{4}-\d{2}-\d{2},/ }).count()
     const bad = found.filter((f) => f.n !== 1)
     check('N1', bad.length === 0 && legacy === 0,
-      `日期鈕名稱:${(bad.length ? bad : found).map((f) => `${f.what}「${f.name}」×${f.n}`).join(';')};舊念法 yyyy-MM-dd 的日期鈕 ${legacy} 顆(規格:完整日期 + 筆數,今天加「今天,」)`)
+      `日期鈕名稱:${(bad.length ? bad : found).map((f) => `${f.what}「${f.name}」×${f.n}`).join(';')};舊念法 yyyy-MM-dd 的日期鈕 ${legacy} 顆(規格:完整日期 + 筆數,今天加「今天，」)`)
     const cur = await currentDays()
     check('N2-click', cur.length === 1 && cur[0].day === '2026-07-15' && cur[0].value === 'date' && cur[0].tag === 'BUTTON',
       `可點模式 aria-current:${cur.map((c) => `${c.day} ${c.tag}=${c.value}`).join('、') || '(沒有)'}(規格:只有今天的日期鈕 = date)`)
@@ -1858,14 +1858,14 @@ const BLOCKS = {
     if (pub) {
       const today = await cellName('2026-07-15')
       const withEvent = await cellName('2026-07-02')
-      const head = '2026年7月2日 星期四,1 個事件'
+      const head = '2026年7月2日 星期四，1 個事件'
       const rest = withEvent?.name?.startsWith(head) ? withEvent.name.slice(head.length) : null
-      check('N3-publish', today?.ariaLabel === null && today.name === '今天,2026年7月15日 星期三,0 個事件' && today.tab === '0'
+      check('N3-publish', today?.ariaLabel === null && today.name === '今天，2026年7月15日 星期三，0 個事件' && today.tab === '0'
         && withEvent?.ariaLabel === null && rest !== null && rest.includes('每週電子報') && !/(^|\s)2(\s|$)/u.test(rest),
         `唯讀格名稱:7/15「${today?.name}」(aria-label ${today?.ariaLabel}、tabindex ${today?.tab});7/2「${withEvent?.name}」(aria-label ${withEvent?.ariaLabel})`
         + `(規格:沒有 aria-label;開頭日期 + 今天 + 筆數、接事件標題「每週電子報」、看得見的「2」不重念)`)
       // getByRole 也找得到同一格(Playwright 自己的名稱計算,與 Chromium 的無障礙樹互相對照)
-      const byRole = await page.getByRole('gridcell', { name: '今天,2026年7月15日 星期三,0 個事件', exact: true }).count()
+      const byRole = await page.getByRole('gridcell', { name: '今天，2026年7月15日 星期三，0 個事件', exact: true }).count()
       check('N3-byrole', byRole === 1, `getByRole('gridcell', 今天那格的名稱) 找到 ${byRole} 格(規格 1)`)
       const cur = await currentDays()
       check('N2-readonly', cur.length === 1 && cur[0].day === '2026-07-15' && cur[0].value === 'date' && cur[0].role === 'gridcell',
@@ -1875,13 +1875,13 @@ const BLOCKS = {
     const hol = await open(STORY.holiday, { label: '設計原則 唯讀格名稱', mutate })
     if (hol) {
       const c = await cellName('2026-07-03')
-      const head = '2026年7月3日 星期五,1 個事件'
+      const head = '2026年7月3日 星期五，1 個事件'
       const rest = c?.name?.startsWith(head) ? c.name.slice(head.length) : null
       check('N3-holiday', c?.ariaLabel === null && rest !== null && rest.includes('公司創立紀念日') && !/(^|\s)3(\s|$)/u.test(rest),
         `唯讀的事件 7/3 名稱「${c?.name}」(aria-label ${c?.ariaLabel};規格:開頭日期 + 筆數、接事件的名稱、看得見的「3」不重念)`)
       // 長條涵蓋的第 2 天:年中盤點 7/23–7/24 是一條長條、DOM 在 7/23 那格 —— 7/24 的格子名稱照樣要念到它的標題(事件版面那一包起)
       const carried = await cellName('2026-07-24')
-      const head2 = '2026年7月24日 星期五,1 個事件'
+      const head2 = '2026年7月24日 星期五，1 個事件'
       const rest2 = carried?.name?.startsWith(head2) ? carried.name.slice(head2.length) : null
       check('N3-bar', carried?.ariaLabel === null && rest2 !== null && rest2.includes('年中盤點(辦公室關閉)') && !/(^|\s)24(\s|$)/u.test(rest2),
         `長條涵蓋的第 2 天 7/24 名稱「${carried?.name}」(規格:開頭日期 + 筆數,接著念得到從 7/23 橫跨過來的「年中盤點(辦公室關閉)」、看得見的「24」不重念)`)
@@ -2001,8 +2001,8 @@ const BLOCKS = {
     if (await open(STORY.inspector, { label: 'Inspector 週數欄 + 週檢視(鍵盤)', args: WN6_ARGS, mutate })) {
       const s0 = await stopState()
       const name0 = await axNameOf(`document.querySelector('[role="grid"] [role="rowheader"] button')`)
-      check('WN6-btn', s0.buttons === 5 && name0 === '第 27 週,切到週檢視' && s0.stops.length === 1 && !String(s0.stops[0]).startsWith('W'),
-        `週數鈕 ${s0.buttons} 顆、第一顆名稱「${name0}」、格陣 Tab 停靠點 ${s0.stops.join(' ') || '0 個'}(規格:5 顆、「第 27 週,切到週檢視」、停靠點仍只有一個且是日子)`)
+      check('WN6-btn', s0.buttons === 5 && name0 === '第 27 週，切到週檢視' && s0.stops.length === 1 && !String(s0.stops[0]).startsWith('W'),
+        `週數鈕 ${s0.buttons} 顆、第一顆名稱「${name0}」、格陣 Tab 停靠點 ${s0.stops.join(' ') || '0 個'}(規格:5 顆、「第 27 週，切到週檢視」、停靠點仍只有一個且是日子)`)
       // [按鍵, 預期焦點(W = 週數鈕)];每一步也驗「Tab 停靠點剛好一個 = 焦點所在」(roving 不分裂)
       const route = [['ArrowLeft', 'W2026-07-12'], ['ArrowLeft', 'W2026-07-12'], ['ArrowDown', 'W2026-07-19'], ['ArrowUp', 'W2026-07-12'], ['ArrowRight', '2026-07-12'],
         ['ArrowLeft', 'W2026-07-12'], ['End', '2026-07-18'], ['Home', '2026-07-12'], ['ArrowRight', '2026-07-13'], ['ArrowLeft', '2026-07-12'], ['ArrowLeft', 'W2026-07-12'],
@@ -2061,9 +2061,9 @@ const BLOCKS = {
     })
     check('LD1', ld.busy === 'true', `載入中格陣 aria-busy=${ld.busy}(規格 true)`)
     check('LD2', ld.cells >= 28 && ld.bad.length === 0, `${ld.cells} 格裡事件區不是「剛好一條高 24、aria-hidden 的骨架、沒有事件列」的:${ld.bad.slice(0, 5).join('、') || '0 格'}`)
-    const today = await page.getByRole('button', { name: '今天,2026年7月15日 星期三', exact: true }).count()
+    const today = await page.getByRole('button', { name: '今天，2026年7月15日 星期三', exact: true }).count()
     const counted = await page.getByRole('button', { name: /個事件/ }).count()
-    check('LD3', today === 1 && counted === 0, `載入中日期名稱:今天「今天,2026年7月15日 星期三」×${today}、念到筆數的日期鈕 ${counted} 顆(規格:載入中不念筆數)`)
+    check('LD3', today === 1 && counted === 0, `載入中日期名稱:今天「今天，2026年7月15日 星期三」×${today}、念到筆數的日期鈕 ${counted} 顆(規格:載入中不念筆數)`)
     // 點格內空白(骨架下方)仍會在這一天新增:示範殼的 onDateClick 開「新增事件」對話框
     const at = await page.evaluate(() => {
       const cell = document.querySelector('[role="grid"] button[data-calendar-day="2026-07-22"]')?.closest('[role="gridcell"]')
@@ -2086,7 +2086,7 @@ const BLOCKS = {
         firsts: [...g.querySelectorAll('[data-calendar-day$="-01"]')].map((d) => d.textContent) }
     })
     const start = await look()
-    const todayName = await page.getByRole('button', { name: '今天,2026年7月15日 星期三,0 個事件', exact: true }).count()
+    const todayName = await page.getByRole('button', { name: '今天，2026年7月15日 星期三，0 個事件', exact: true }).count()
     check('NW1', start.col <= NARROW_MAX && start.heads.every((h) => [...h].length === 1) && start.firsts.length >= 1 && start.firsts.every((t) => t === '1') && todayName === 1,
       `窄視窗欄寬 ${start.col.toFixed(2)}:星期「${start.heads.join(' ')}」、1 號「${start.firsts.join(' / ')}」、今天的讀屏名稱照舊 ×${todayName}(規格:欄寬 ≤ ${NARROW_MAX} → 星期一字、1 號只寫「1」,名稱不受影響)`)
     // 掃 20 個欄寬(根節點寬 = 7 × 欄寬 + 左右外框 2),每個寬度先等 3 幀再連看 6 幀:狀態不得來回跳,而且「窄」⇔ 欄寬 ≤ 門檻
@@ -2608,7 +2608,7 @@ const BLOCKS = {
   // AP2 有時段「設計審查」:底透明、色條寬 2、高 = 列高 − 4、上下置中(±0.5)、圓頭(圓角 ≥ 寬 / 2)、色 = --color-blue-6、離列左緣 2、aria-hidden【BAR-2PX(定)】;
   // AP3 字左緣兩種長相同一條線:兩者第一個字離列左緣 = 8(±0.5)、相差 < 0.5(D5);
   // AP4 時間 = fg-secondary、標題 = foreground【TIMECOLOR(定)】;AP5 時間字 zh-TW「上午10:00」「下午3:00」;
-  // AP6 讀屏名稱:「設計審查,上午10:00」「Alex 休假,7月20日 – 7月22日,全天」各一顆、沒有任何「事件:」開頭的按鈕、單筆唯讀的公司假日同一種名稱、也是一顆按鈕;
+  // AP6 讀屏名稱:「設計審查，上午10:00」「Alex 休假，7月20日 – 7月22日，全天」各一顆、沒有任何「事件:」開頭的按鈕、單筆唯讀的公司假日同一種名稱、也是一顆按鈕;
   // AP7 滑過:有時段列 → --neutral-hover、長條 → --color-yellow-2,兩者手形游標。
   async looks(mutate) {
     const p = await open(STORY.team, { label: '團隊行事曆 事件長相', mutate })
@@ -2631,13 +2631,13 @@ const BLOCKS = {
     check('AP5', timed.time?.text === '上午10:00' && late.time?.text === '下午3:00',
       `時間字「${timed.time?.text}」「${late.time?.text}」(規格:zh-TW 預設 { hour: 'numeric', minute: '2-digit' } =「上午10:00」「下午3:00」)`)
     const names = {
-      timed: await page.getByRole('button', { name: '設計審查,上午10:00', exact: true }).count(),
-      bar: await page.getByRole('button', { name: 'Alex 休假,7月20日 – 7月22日,全天', exact: true }).count(),
+      timed: await page.getByRole('button', { name: '設計審查，上午10:00', exact: true }).count(),
+      bar: await page.getByRole('button', { name: 'Alex 休假，7月20日 – 7月22日，全天', exact: true }).count(),
       legacy: await page.getByRole('button', { name: /^事件:/ }).count(),
-      holiday: await page.getByRole('button', { name: '公司創立紀念日,7月3日,全天', exact: true }).count(),
+      holiday: await page.getByRole('button', { name: '公司創立紀念日，7月3日，全天', exact: true }).count(),
     }
     check('AP6', names.timed === 1 && names.bar === 1 && names.legacy === 0 && names.holiday === 1,
-      `讀屏名稱:「設計審查,上午10:00」×${names.timed}、「Alex 休假,7月20日 – 7月22日,全天」×${names.bar}、「事件:」開頭 ${names.legacy} 顆、唯讀的「公司創立紀念日,7月3日,全天」×${names.holiday}`
+      `讀屏名稱:「設計審查，上午10:00」×${names.timed}、「Alex 休假，7月20日 – 7月22日，全天」×${names.bar}、「事件:」開頭 ${names.legacy} 顆、唯讀的「公司創立紀念日，7月3日，全天」×${names.holiday}`
       + '(規格:{標題},{開始時間 或 起訖日期}{,全天};唯讀的一樣)')
     const hTimed = await hovered('設計審查', 'timed'), hBar = await hovered('Alex 休假', 'bar')
     check('AP7', hTimed?.innerBg === ref['bg:--neutral-hover'] && hBar?.innerBg === ref['bg:--color-yellow-2'] && hTimed?.cursor === 'pointer' && hBar?.cursor === 'pointer',
@@ -3002,14 +3002,14 @@ const BLOCKS = {
       `時間字「${t?.time?.text}」、名稱「${t?.name}」/「${b?.name}」(規格:eventTimeFormat 整份取代預設,畫面與名稱同一個格式;labels.event 覆寫生效)`)
   },
   // ── 窄寬時拿掉時間(展示「窄視窗(分割畫面)」7/27「上線前審查」下午2:00)──
-  // NT1 欄寬 ≤ 60:有色條、沒有時間,讀屏名稱照舊「上線前審查,下午2:00」;NT2 / NT3 把根節點一路加寬(檔頭 NT 段):單日事件 135 起才寫時間(對照:證明時間是被寬度拿掉的,不是本來就沒有)、跨三欄的長條 61 起就寫
+  // NT1 欄寬 ≤ 60:有色條、沒有時間,讀屏名稱照舊「上線前審查，下午2:00」;NT2 / NT3 把根節點一路加寬(檔頭 NT 段):單日事件 135 起才寫時間(對照:證明時間是被寬度拿掉的,不是本來就沒有)、跨三欄的長條 61 起就寫
   async narrowTime(mutate) {
     const p = await open(STORY.narrow, { label: '窄寬 有時段事件', mutate })
     if (!p) return
     const col = () => page.evaluate(() => document.querySelector('[role="grid"] [role="gridcell"]').getBoundingClientRect().width)
     const c0 = await col(), n = await pieceOf('上線前審查', 'timed')
     if (!n || !(c0 <= NARROW_MAX)) { instrumentFails.push({ cell: 'NT1', detail: `前提沒成立:欄寬 ${c0}(要 ≤ ${NARROW_MAX})、找到「上線前審查」有時段列 ${Boolean(n)}` }); return }
-    check('NT1', n.time === null && Boolean(n.accent) && n.name === '上線前審查,下午2:00',
+    check('NT1', n.time === null && Boolean(n.accent) && n.name === '上線前審查，下午2:00',
       `欄寬 ${fmtPx(c0)}:「上線前審查」時間 ${n.time?.text ?? '無'}、色條 ${n.accent ? '有' : '無'}、名稱「${n.name}」(規格:窄寬拿掉時間、只留色條 + 標題,讀屏名稱照舊)`)
     const long0 = await pieceOf('資料搬移', 'bar')
     // 掃描:每個寬度等 6 幀(ResizeObserver 回報 + 重畫)再讀;標題看得到幾個字 = 逐字量右緣,有省略號時扣掉省略號的寬
@@ -3048,7 +3048,7 @@ const BLOCKS = {
       `「資料搬移」(滿 24 小時、橫跨三欄):欄寬 ${fmtPx(c0)} 時間 ${long0.time?.text ?? '無'}、欄寬 ${TITLE_SWEEP_COLS[0]} 起沒寫時間的寬度 ${longWrong.map((w) => `${w.target}(${w.long.time ?? '無'})`).join('、') || '0 個'}(規格:跨日長條看自己那一段的寬;欄寬 ≤ ${NARROW_MAX} 一律不寫)`)
   },
   // ── 欄窄時,唯讀的與可以改的同一條規則(calendar.spec.md「窄寬度」寬度不夠時先留標題那一條【EVENT-OPEN(定)】)──
-  // NT4 讀屏:每個欄寬的名稱都一樣「設計審查,上午10:00」—— 畫面不寫時間時照樣念得到時間(瀏覽器算好的讀屏名稱,不讀屬性)。
+  // NT4 讀屏:每個欄寬的名稱都一樣「設計審查，上午10:00」—— 畫面不寫時間時照樣念得到時間(瀏覽器算好的讀屏名稱,不讀屬性)。
   // NT5 滑過的提示:標題放得下 → 沒有;被截短 → 完整標題(不多寫時間)。「有沒有被截短」由頁面的幾何現算(標題的字超出裁切它的框),不問元件自己的判斷。
   //     三種長相都量:月格有時段的列「設計審查」、月格長條「公司創立紀念日」(單筆唯讀)、週檢視的方塊「季度檢討」;放得下 / 被截短兩種都要遇到(沒有 = 儀器失效)。
   async narrowReadOnly(mutate) {
@@ -3087,7 +3087,7 @@ const BLOCKS = {
       const mine = tips.filter((t) => t.what === what)
       if (!mine.some((t) => t.cut) || !mine.some((t) => !t.cut)) { instrumentFails.push({ cell: 'NT5', detail: `${what}:掃過的寬度沒有同時遇到「放得下」與「被截短」(${mine.map((t) => `${t.width} ${t.cut ? '截' : '放得下'}`).join('、')})` }); return }
     }
-    const saidBad = said.filter((r) => (r.shown !== null) !== (r.width > TITLE_ONLY_MAX) || r.name !== '設計審查,上午10:00')
+    const saidBad = said.filter((r) => (r.shown !== null) !== (r.width > TITLE_ONLY_MAX) || r.name !== '設計審查，上午10:00')
     check('NT4', said.length === passes.length * READ_ONLY_COLS.length && saidBad.length === 0,
       `欄寬 ${READ_ONLY_COLS.join(' / ')} × 唯讀、可以改:不符 ${saidBad.map((r) => `${r.what} ${r.width}(畫面時間 ${r.shown ?? '無'}、讀屏「${r.name}」)`).join('、') || '0 個'}(規格:≤ ${TITLE_ONLY_MAX} 畫面不寫時間,讀屏名稱照樣念時間)`)
     const tipBad = tips.filter((t) => t.tip !== (t.cut ? t.title : null))
@@ -3199,7 +3199,7 @@ const BLOCKS = {
       await frames(4)
       const escFocus = await page.evaluate((s) => document.activeElement === document.querySelector(s), moreSel)
       check(`ML-esc${tag}`, closed && escFocus, `Esc 後清單${closed ? '關了' : '沒關'}、焦點${escFocus ? '回到「+N」' : '不在「+N」'}(calendar.spec.md「「+N」清單浮層」鍵盤與焦點)`)
-      // ML-trigger:「+N」= 原生按鈕、與事件列同高、次要灰、字級同事件列、aria-haspopup=dialog、名稱「{日期},還有 N 個事件」
+      // ML-trigger:「+N」= 原生按鈕、與事件列同高、次要灰、字級同事件列、aria-haspopup=dialog、名稱「{日期}，還有 N 個事件」
       const t = await page.evaluate(({ s, day }) => {
         const b = document.querySelector(s)
         if (!b) return null
@@ -3214,7 +3214,7 @@ const BLOCKS = {
       }, { s: moreSel, day: MORE_DAY })
       const tName = await axNameOf(`document.querySelector(${JSON.stringify(moreSel)})`)
       check(`ML-trigger${tag}`, Boolean(t) && t.tag === 'BUTTON' && t.type === 'button' && near(t.h, SPEC.row) && near(t.font, t.rowFont) && t.color === t.want && t.popup === 'dialog'
-        && /^\+\d+$/u.test(t.text) && t.cursor === 'pointer' && /^2026年7月22日 星期三,還有 \d+ 個事件$/u.test(tName ?? ''),
+        && /^\+\d+$/u.test(t.text) && t.cursor === 'pointer' && /^2026年7月22日 星期三，還有 \d+ 個事件$/u.test(tName ?? ''),
         t ? `「+N」<${t.tag.toLowerCase()} type=${t.type}> 高 ${fmtPx(t.h)}、字 ${t.font}(事件列 ${t.rowFont})、色 ${t.color}(fg-secondary ${t.want})、aria-haspopup=${t.popup}、字「${t.text}」、名稱「${tName}」` : '找不到「+N」')
       // ML-ring:鍵盤焦點(Esc 回來的那一下)的焦點框往外(calendar.spec.md「焦點框」;focus-canonical.md 套回實測值表「+N」那一列)
       check(`ML-ring${tag}`, Boolean(t) && t.focusVisible && t.ringStyle !== 'none' && t.ringW > 0 && t.ringOffset > 0,
@@ -3571,7 +3571,7 @@ const BLOCKS = {
             const r = t.getBoundingClientRect(); if (r.width < 24) continue
             const x = r.left + Math.min(r.width / 2, 40), y = r.top + r.height / 2
             const hit = document.elementFromPoint(x, y)
-            if (hit && t.contains(hit) && !hit.closest(s)) return { x, y, id: own, name: (t.getAttribute('aria-label') ?? '').split(',')[0] }
+            if (hit && t.contains(hit) && !hit.closest(s)) return { x, y, id: own, name: (t.getAttribute('aria-label') ?? '').split('，')[0] }
           }
           return null
         }, { s: detailSel, id })
@@ -3612,16 +3612,16 @@ const BLOCKS = {
         await frames(4)
         return true
       }
-      // 事件名稱 = labels.event 的「{標題},{時間}」(calendar.tsx DEFAULT_LABELS,分隔是半形逗號)
+      // 事件名稱 = labels.event 的「{標題}，{時間}」(calendar.tsx DEFAULT_LABELS)
       const renamed = '設計審查 第二輪'
       const okCommit = await editTitle(renamed)
       const tileName1 = await axNameOf(`document.querySelector(${JSON.stringify(tileSel)})`)
       const detailName1 = await axNameOf(`document.querySelector(${JSON.stringify(detailSel)})`)
-      check('DT-commit', okCommit && (tileName1 ?? '').startsWith(`${renamed},`) && detailName1 === renamed, `改標題後月格「${tileName1}」、詳情名稱「${detailName1}」`)
+      check('DT-commit', okCommit && (tileName1 ?? '').startsWith(`${renamed}，`) && detailName1 === renamed, `改標題後月格「${tileName1}」、詳情名稱「${detailName1}」`)
       await page.keyboard.press('Escape'); await waitSel(detailSel, 'closed'); await frames(2)
       const okBlank = await editTitle('')
       const tileName2 = await axNameOf(`document.querySelector(${JSON.stringify(tileSel)})`)
-      check('DT-blank', okBlank && (tileName2 ?? '').startsWith(`${renamed},`), `清空提交後月格「${tileName2}」(規格:清空 = 還原原值)`)
+      check('DT-blank', okBlank && (tileName2 ?? '').startsWith(`${renamed}，`), `清空提交後月格「${tileName2}」(規格:清空 = 還原原值)`)
       await page.keyboard.press('Escape'); await waitSel(detailSel, 'closed')
     }
     // DT-list:從「+N」清單開(設計規格「狀態行為:從清單開詳情」;子選單擺法先開右,7/22 右側放得下 → 往右):清單不關、詳情貼著清單外緣 8、上緣對齊那一列;
@@ -3883,7 +3883,7 @@ const BLOCKS = {
           const above = slotOf(iso, s / 30 - 1), below = slotOf(iso, e / 30 - 1)
           if (!above || !below) return null
           const r = rect(el), a = rect(above), b = rect(below)
-          return { name: (el.getAttribute('aria-label') ?? el.textContent.trim()).split(',')[0], top: r.top - a.bottom, bottom: (b.bottom - parseFloat(getComputedStyle(below).borderBottomWidth)) - r.bottom }
+          return { name: (el.getAttribute('aria-label') ?? el.textContent.trim()).split('，')[0], top: r.top - a.bottom, bottom: (b.bottom - parseFloat(getComputedStyle(below).borderBottomWidth)) - r.bottom }
         }
         const tileGaps = [...grid.querySelectorAll('[data-calendar-covers][data-calendar-start]:not([data-calendar-more-day])')].map(gapsOf).filter(Boolean)
         const moreGaps = [...grid.querySelectorAll('[data-calendar-more-day][data-calendar-start]')].map(gapsOf).filter(Boolean)
@@ -4290,7 +4290,7 @@ const MUTANTS = [
   // labels 沒接上 = 元件裡寫死預設中文:名稱回到預設字串
   { name: 'labels 覆寫沒生效(寫死預設中文)', block: 'namesEnglish', expect: ['N4'], dom: () => {
     const fmt = new Intl.DateTimeFormat('zh-TW', { dateStyle: 'full' })
-    document.querySelector('[role="grid"]')?.setAttribute('aria-label', '月行事曆,2026年7月')
+    document.querySelector('[role="grid"]')?.setAttribute('aria-label', '月行事曆，2026年7月')
     document.querySelectorAll('button[data-calendar-day]').forEach((b) => { const [y, m, d] = b.getAttribute('data-calendar-day').split('-').map(Number); b.setAttribute('aria-label', `${fmt.format(new Date(y, m - 1, d))},0 個事件`) })
   } },
   // 隱藏週末:跳過被藏日子的邏輯不見時,落點是沒畫出來的日子 → 焦點落空(模擬:方向鍵 / Home / End 一按焦點就離開格陣)

@@ -6,7 +6,7 @@
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#值的前綴圖示 「圖示畫在 `<a>` 裡,顏色跟字一樣(`text-primary`,滑過一起變 `text-primary-hover`)」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#值的前綴圖示 「**打字狀態**(按 Pencil 後、空值、網址不合法):不畫」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#值的前綴圖示 「圖示 `aria-hidden`,連結的名字仍是顯示的字(`label` 或主機名)加下方「新分頁預告」,不因加圖示改變」
- * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#新分頁預告 「連結的名字 = 顯示的字 + 空格 +「(在新分頁開啟)」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)」
+ * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#新分頁預告 「連結的名字 = 顯示的字 + 空格 +「（在新分頁開啟）」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#禁止事項 「❌ 不放行別的協定(`javascript:` / `data:` / `mailto:` …)——只有網頁網址(含補上 `https://` 的網址樣字)才是合法值」
  * @gate-contract
  *   保證: LinkInput 的 view / readonly / disabled / edit 與 DataTable 連結格,只有網頁網址(http(s) 開頭,或看起來像網址而補上 https://)與檢視時的站內路徑畫成連結,其他值是一般文字,所有 href 只能是 http(s) 或同一個網站
@@ -27,7 +27,7 @@
  *       紅:判定表對「打字狀態畫了」「顯示狀態沒畫」「前置節點在連結外面」各一個合成輸出必紅;745c4afa1 的原始碼(Input 編輯照畫 startContent、
  *       標題格編輯照畫、前置節點在連結外面、Textarea 沒有前置槽)跑本表必紅(實跑結果見 commit)
  *   綠: 修好的原始碼每一種模式 × 每一種值全綠(MODES × VALID / SAME_SITE / INVALID,數量以本檔為準);真的渲染時合法網址與站內路徑必須讀到連結(儀器有眼睛),否則 selftest 紅;
- *       每個連結的 aria-label = 顯示的字 + 空格 +「(在新分頁開啟)」,包 I18nProvider(`link-input.opensInNewTab`)的格接換過的字;真的渲染時讀得到這兩種名字(儀器有眼睛);
+ *       每個連結的 aria-label = 顯示的字 + 空格 +「（在新分頁開啟）」,包 I18nProvider(`link-input.opensInNewTab`)的格接換過的字;真的渲染時讀得到這兩種名字(儀器有眼睛);
  *       帶圖示的每一種模式 × ICON_VALUES 全綠,真的渲染時唯讀 / 表格格的合法網址必須讀到連結裡的圖示(儀器有眼睛)
  * ─────
  * 網址值的顯示:只有合法的 http(s) 網址畫成連結,其他一律一般文字(2026-10-13,待辦總帳 Q3e)。
@@ -134,7 +134,7 @@ export function judgeTypingPrefix(results) {
 }
 
 /** 新分頁預告的 DS 預設字與換語言後的字(link-input.spec.md「新分頁預告」;探針換語言那一格用 NEW_TAB_TRANSLATED) */
-export const NEW_TAB_DEFAULT = '(在新分頁開啟)'
+export const NEW_TAB_DEFAULT = '（在新分頁開啟）'
 export const NEW_TAB_TRANSLATED = '(opens in new tab)'
 /** 換語言那幾格:同一個值在這幾種模式包 I18nProvider 渲染,名字要接換過的字 */
 export const NEW_TAB_I18N_MODES = ['view', 'readonly', 'edit', 'cellReadonly']

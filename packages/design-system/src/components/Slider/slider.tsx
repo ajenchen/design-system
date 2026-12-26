@@ -106,7 +106,7 @@ const Slider = React.forwardRef<
     if (thumbCount === 1) return fieldLabelId ? { 'aria-labelledby': fieldLabelId } : {}
     const ownName =
       thumbCount > 2
-        ? t('slider', 'thumb', (position: number, total: number) => `第 ${formatCount(position)} 個值,共 ${formatCount(total)} 個`)
+        ? t('slider', 'thumb', (position: number, total: number) => `第 ${formatCount(position)} 個值，共 ${formatCount(total)} 個`)
           (index + 1, thumbCount)
         : index === 0
           ? t('slider', 'minimum', '最小')

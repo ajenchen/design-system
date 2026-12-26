@@ -953,7 +953,7 @@ const DEFAULT_LABELS: Required<FileViewerLabels> = {
   fileTypeLabel: '類型',
   fileSizeLabel: '大小',
   extensionFallback: '檔',
-  dialogTitle: (fileName) => `檔案檢視器:${fileName}`,
+  dialogTitle: (fileName) => `檔案檢視器：${fileName}`,
 }
 
 export interface FileViewerProps

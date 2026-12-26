@@ -345,8 +345,8 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
     const { t } = useI18n()
     const badgeLabel = (count: number) => badgeAriaLabel ?? t('avatar', 'badgeAriaLabel', defaultBadgeLabel)(count)
     const hoverTriggerLabel = alt ?? t('avatar', 'hoverTriggerLabel', DEFAULT_HOVER_TRIGGER_LABEL)
-    // 名字接未讀數的接字(BL-087 miss158-11):修前寫死英文逗號加空白「, 」接兩段中文;中文照 DS 其他讀屏句的「,」不加空白(例 Calendar `todayPrefix`「今天,」),英文字表給「, 」
-    const nameWithBadge = t('avatar', 'nameWithBadge', (name: string, badge: string) => `${name},${badge}`)
+    // 名字接未讀數的接字(BL-087 miss158-11):修前寫死英文逗號加空白「, 」接兩段中文;中文照 DS 其他讀屏句的「，」(例 Calendar `todayPrefix`「今天，」),英文字表給「, 」
+    const nameWithBadge = t('avatar', 'nameWithBadge', (name: string, badge: string) => `${name}，${badge}`)
     // 2026-05-13 R3.5(per codex Q3 verdict + user 拍「想盡辦法 auto-handle prereq」):
     // Avatar self-dim when in disabled Field wrapper context(取代既有 wrapper opacity-disabled blanket
     // 逃生艙 — color.spec.md「兩種 disabled 策略:何時用哪個」specific-disabled-color canonical)。

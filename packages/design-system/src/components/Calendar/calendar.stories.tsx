@@ -1651,13 +1651,13 @@ export const ReadOnlyDatesCustomTileKeyboard: Story = {
     customTileActivated.mockClear()
     const canvas = within(canvasElement)
     // readOnlyDates:日期數字不是按鈕;格子本身是格陣的鍵盤停靠點,Tab 進來停今天(7/15)。
-    // 格子的名稱由內容來(calendar.spec.md「A11y 預設」):完整日期 + 筆數,今天加「今天,」;這天沒有事件,所以名稱就到筆數為止
-    await expect(canvas.queryAllByRole('button', { name: /^(今天,)?2026年7月\d{1,2}日/ })).toHaveLength(0)
-    const todayCell = canvas.getByRole('gridcell', { name: '今天,2026年7月15日 星期三,0 個事件' })
+    // 格子的名稱由內容來(calendar.spec.md「A11y 預設」):完整日期 + 筆數,今天加「今天，」;這天沒有事件,所以名稱就到筆數為止
+    await expect(canvas.queryAllByRole('button', { name: /^(今天，)?2026年7月\d{1,2}日/ })).toHaveLength(0)
+    const todayCell = canvas.getByRole('gridcell', { name: '今天，2026年7月15日 星期三，0 個事件' })
     await expect(todayCell).toHaveAttribute('tabindex', '0')
     await expect(todayCell).toHaveAttribute('aria-current', 'date')
     // 外層的讀屏名稱 =「{標題},{開始時間}」(calendar.spec.md「A11y 預設」事件列;自訂內容也一樣,名稱由元件給)
-    const tile = await canvas.findByRole('button', { name: '每週電子報,上午8:00' })
+    const tile = await canvas.findByRole('button', { name: '每週電子報，上午8:00' })
     tile.focus()
     await userEvent.keyboard('{Enter}')
     await expect(customTileActivated).toHaveBeenCalledTimes(1)

@@ -108,7 +108,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     }
     const fieldCtx = useFieldContext()  // 保留:aria-labelledby 用 fieldCtx.labelId
     const { t } = useI18n()
-    const valueText = t('rating', 'valueText', (value: number, max: number) => `${formatCount(value)} 星,共 ${formatCount(max)} 星`)
+    const valueText = t('rating', 'valueText', (value: number, max: number) => `${formatCount(value)} 星，共 ${formatCount(max)} 星`)
     // 2026-06-08 SSOT:<Field disabled> cascade(原 isInteractive 只看 local disabled prop)
     const disabled = useResolvedFieldDisabled(disabledProp)
     // <Field mode="readonly" / "view"> cascade(view 2026-12-22 補):Rating 兩種的呈現 = 唯讀精簡版「★ 數值」
@@ -201,7 +201,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
       }
     }
 
-    // 停用 / 載入是 role=img,沒有 aria-valuetext,分數只能放進名稱;欄位標籤 + 指回自己 = 「滿意度 3 星,共 5 星」。
+    // 停用 / 載入是 role=img,沒有 aria-valuetext,分數只能放進名稱;欄位標籤 + 指回自己 = 「滿意度 3 星，共 5 星」。
     // standalone 有給 aria-label 的照 consumer 的({...props} 在後)
     const staticId = props.id ?? valueTextId
     const nameProps = isInteractive

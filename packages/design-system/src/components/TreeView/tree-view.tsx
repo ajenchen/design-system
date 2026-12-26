@@ -185,7 +185,7 @@ export interface TreeReorderAnnouncements {
   /**
    * 移出到上層完成(接在原本那個 folder 之後)。`parentLabel` = 原本那個 folder、`level` = 移動後所在層(1-based,同 aria-level 語意);
    * `newParentLabel` = 新的上層(最外層時是空字串,`topLevel` 為 true)、`index` / `count` = 移動後在新的上層裡的 1-based 序數 / 總數
-   *(後四個 2026-12-06 BL-250 加:預設句改念「到『新的上層』底下 / 到最上層,第 n 項,共 m 項」)
+   *(後四個 2026-12-06 BL-250 加:預設句改念「到『新的上層』底下 / 到最上層，第 n 項，共 m 項」)
    */
   movedOut?: (args: { label: string; parentLabel: string; level: number; newParentLabel: string; topLevel: boolean; index: number; count: number }) => string
   /** 邊界 no-op:top(已在最上方)/ bottom(已在最下方)/ not-folder(無可移入的 folder)/ root(已在最外層) */
@@ -210,16 +210,16 @@ const INDENT_STEP: Record<SizeKey, number> = { sm: 24, md: 24, lg: 28 }
 
 // 鍵盤重排 SR 播報預設文案(zh-TW)。取值 `reorderAnnouncements` prop(逐鍵)→ I18nProvider `tree-view.<鍵>` → 這裡
 // (2026-12-01 起也讀 I18nProvider,BL-087;`useI18nLabels`)。
-// 格式 =「結果 + 序數位置」— 非視覺使用者靠「第 n 項,共 m 項」建立位置模型
+// 格式 =「結果 + 序數位置」— 非視覺使用者靠「第 n 項，共 m 項」建立位置模型
 // (世界級 cite 詳 tree-view.spec.md「鍵盤重排」段,M22)。
 // 名字是空字串(那一列沒有任何字)時不念『』、改念「項目」(2026-12-01;研究 158 D2 甲「沒有名稱只念種類 + 位置,永不念 id」——
 // 修前 `getNodeLabelText` 此時退回 id)【AI 推導】。
 // i18n-allow-block: DS default SR-only 播報文案,prop / I18nProvider 可覆寫(同 command.tsx CommandEmptyStatus 先例)
 const DEFAULT_REORDER_ANNOUNCEMENTS: Required<TreeReorderAnnouncements> = {
   moved: ({ label, targetLabel, position, index, count }) =>
-    `已將${label ? `『${label}』` : '項目'}移到${targetLabel ? `『${targetLabel}』` : '項目'}${position === 'before' ? '之前' : '之後'},第 ${formatCount(index)} 項,共 ${formatCount(count)} 項`,
+    `已將${label ? `『${label}』` : '項目'}移到${targetLabel ? `『${targetLabel}』` : '項目'}${position === 'before' ? '之前' : '之後'}，第 ${formatCount(index)} 項，共 ${formatCount(count)} 項`,
   // 換了上層(移入 / 移出)念的句子 = 指標拖曳與 DataTable 樹狀搬移的同一句(lib/drag-announcements.ts movedToParent:
-  // 「已移動項目『X』到『Y』底下 / 到最上層,第 n 項,共 m 項」),不另寫一份(2026-12-06 BL-250 乙,user「可以，TreeView 和
+  // 「已移動項目『X』到『Y』底下 / 到最上層，第 n 項，共 m 項」),不另寫一份(2026-12-06 BL-250 乙,user「可以，TreeView 和
   // drag-announcements 的 BL-250 照乙進 160」;修前念「已將『X』移入『Y』」/「已將『X』移出到『Y』之後,第 n 層」)
   movedInside: ({ label, folderLabel, index, count }) =>
     DRAG_ANNOUNCEMENT_DEFAULT_LABELS.movedToParent({ kind: DRAG_ANNOUNCEMENT_DEFAULT_LABELS.kindItem, name: label, parent: folderLabel || undefined, topLevel: false, position: index, count }),
@@ -229,7 +229,7 @@ const DEFAULT_REORDER_ANNOUNCEMENTS: Required<TreeReorderAnnouncements> = {
     switch (reason) {
       case 'top': return '已在最上方'
       case 'bottom': return '已在最下方'
-      case 'not-folder': return targetLabel ? `無法移入:『${targetLabel}』不是資料夾` : '無法移入'
+      case 'not-folder': return targetLabel ? `無法移入：『${targetLabel}』不是資料夾` : '無法移入'
       case 'root': return '已在最外層'
     }
   },

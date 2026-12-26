@@ -161,9 +161,9 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 
 2026-11-27 起。依據:user 在 152 決策頁第 11 題「網址欄的連結會開新分頁,要不要預告」選「甲 只給讀屏預告」。
 
-- **連結一律開新分頁**(`target="_blank"`,`rel="noopener noreferrer"`),**讀屏要先知道**:連結的名字 = 顯示的字 + 空格 +「(在新分頁開啟)」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)。GOV.UK Design System「Opening links in a new tab」:「If you need a link to open in a new tab, include the words ‘opens in new tab’ as part of the link.」(https://design-system.service.gov.uk/styles/links/;範圍:GOV.UK 預設把這幾個字放在看得到的連結文字裡,同一處列出很多連結時才建議改成只給讀屏的隱藏字 —— 本 DS 只給讀屏是 user 選甲,見上方依據);W3C G201:「The name or label that describes a control can include the warning about opening in a new window.」(https://www.w3.org/WAI/WCAG22/Techniques/general/G201)
+- **連結一律開新分頁**(`target="_blank"`,`rel="noopener noreferrer"`),**讀屏要先知道**:連結的名字 = 顯示的字 + 空格 +「（在新分頁開啟）」(`aria-label`;名字以看得到的字開頭,WCAG 2.5.3 label in name)。GOV.UK Design System「Opening links in a new tab」:「If you need a link to open in a new tab, include the words ‘opens in new tab’ as part of the link.」(https://design-system.service.gov.uk/styles/links/;範圍:GOV.UK 預設把這幾個字放在看得到的連結文字裡,同一處列出很多連結時才建議改成只給讀屏的隱藏字 —— 本 DS 只給讀屏是 user 選甲,見上方依據);W3C G201:「The name or label that describes a control can include the warning about opening in a new window.」(https://www.w3.org/WAI/WCAG22/Techniques/general/G201)
 - **畫面不變**:不加外開圖示、不加看得到的字(甲;乙「讀屏預告 + 外開圖示」沒有選)
-- **換語言**:`I18nProvider` 的 `link-input.opensInNewTab`(`../../lib/i18n/README.md`「全部可換的鍵」);沒包時是 DS 預設「(在新分頁開啟)」
+- **換語言**:`I18nProvider` 的 `link-input.opensInNewTab`(`../../lib/i18n/README.md`「全部可換的鍵」);沒包時是 DS 預設「（在新分頁開啟）」
 - **哪些地方**:畫成連結的每一處 —— 編輯模式的連結狀態、readonly、view(裸 / 外殼)、DataTable 網址格(同一支 `link-input.tsx` `LinkAnchor`);不是連結的值(一般文字、停用)沒有預告
 - **閘**:`scripts/tools/link-input-url-display-invariant.mjs`(每個連結的名字 = 顯示的字 + 預告;換語言後的字照用;靜態)
 

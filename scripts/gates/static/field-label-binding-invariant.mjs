@@ -10,11 +10,11 @@
  * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「`role="slider"` 的 thumb **必須有 accessible name**」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「單 thumb **不會自動產生名稱**,2 顆以上每顆各有自己的泛稱(下面第 3 層)」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「2. **Field 自動接線**:包在 `<Field>` 內且未傳 `aria-label` 時,thumb 自動 `aria-labelledby` 接 `FieldLabel`(元件讀 `fieldCtx.labelId`),2 顆以上再接上每顆自己的泛稱,念成「價格區間 最小」「價格區間 最大」——此情境不需另傳 `aria-label`。」
- * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「3. **泛稱**:兩者皆無時,2 顆 =「最小」「最大」、3 顆以上 =「第 N 個值,共 M 個」(= Radix 內建的 Minimum / Maximum / Value N of M,換語言經 I18nProvider `slider.minimum` / `slider.maximum` / `slider.thumb`);單 thumb 則**無名稱**(= 需靠上面兩層補)。」
+ * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「3. **泛稱**:兩者皆無時,2 顆 =「最小」「最大」、3 顆以上 =「第 N 個值，共 M 個」(= Radix 內建的 Minimum / Maximum / Value N of M,換語言經 I18nProvider `slider.minimum` / `slider.maximum` / `slider.thumb`);單 thumb 則**無名稱**(= 需靠上面兩層補)。」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「**說明與錯誤**:在 `<Field>` 內,`aria-describedby`、`aria-invalid`、`aria-errormessage` 自動接在 thumb 上(`../Field/field.spec.md`「驗證與 aria 屬性」);必填不接 —— `slider` 角色不支援 `aria-required`。」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#A11y 預設 「閘:`scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)。」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作(Radix 原生,免手工) 「- **Tab**:在多個 thumb 間切換焦點(range mode);停用時 thumb 不佔 Tab 停留點」
- * @implements packages/design-system/src/components/Rating/rating.spec.md#A11y 預設 「- **disabled / loading**：`aria-disabled="true"` / `aria-busy="true"` + 星 `pointer-events-none`(容器 `cursor-not-allowed`,見「視覺 Token」Disabled 列)。`role="img"` 沒有 `aria-valuetext`,分數同 readOnly 要在名稱裡:`Field` 內自動念成「滿意度 3 星,共 5 星」;standalone 沒給 `aria-label` 時念「3 星,共 5 星」,有給就照給的念(要自己說出分數)」
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#A11y 預設 「- **disabled / loading**：`aria-disabled="true"` / `aria-busy="true"` + 星 `pointer-events-none`(容器 `cursor-not-allowed`,見「視覺 Token」Disabled 列)。`role="img"` 沒有 `aria-valuetext`,分數同 readOnly 要在名稱裡:`Field` 內自動念成「滿意度 3 星，共 5 星」;standalone 沒給 `aria-label` 時念「3 星，共 5 星」,有給就照給的念(要自己說出分數)」
  * @implements packages/design-system/src/components/Rating/rating.spec.md#A11y 預設 「- **說明**：`Field` 內自動 `aria-describedby` 接 `FieldDescription`,四種狀態都接」
  * @implements packages/design-system/src/components/Rating/rating.spec.md#邊界案例 「游標維持一般箭頭,不用禁止符號:唯讀的值本來就不能操作,不是「停用的控件」(`ds-canonical/references/hit-area-canonical.md` 滑過原則「四、其他東西滑過不變」)【AI 推導:照第四條】。」
  * @implements packages/design-system/src/components/Menu/menu-item.spec.md#A11y 預設 「傳其他角色(例:`role="menuitemcheckbox"`)時只掛 `aria-disabled`,不掛 `aria-selected`」
@@ -496,12 +496,12 @@ export function controlAriaProblems(cases) {
   names(cases.plain.slider, 'slider', ['欄位 最小', '欄位 最大'], '範圍滑桿(Field 內)')
   names(cases.sliderOne, 'slider', ['欄位'], '單把手滑桿(Field 內)')
   names(cases.sliderAlone, 'slider', ['最小', '最大'], '範圍滑桿(沒有任何名稱)')
-  names(cases.sliderThree, 'slider', ['第 1 個值,共 3 個', '第 2 個值,共 3 個', '第 3 個值,共 3 個'], '三把手滑桿')
+  names(cases.sliderThree, 'slider', ['第 1 個值，共 3 個', '第 2 個值，共 3 個', '第 3 個值，共 3 個'], '三把手滑桿')
   names(cases.sliderNamed, 'slider', ['價格 (1)', '價格 (2)'], '範圍滑桿(自帶 aria-label)')
-  names(cases.disabled.rating, 'img', ['欄位 3 星,共 5 星'], '停用的評分')
-  names(cases.ratingLoading, 'img', ['欄位 3 星,共 5 星'], '載入中的評分')
-  names(cases.ratingLabelled, 'img', ['欄位 3 星,共 5 星'], '停用的評分(欄位裡又自帶 aria-label)')
-  names(cases.ratingAlone, 'img', ['3 星,共 5 星'], '停用的評分(沒有任何名稱)')
+  names(cases.disabled.rating, 'img', ['欄位 3 星，共 5 星'], '停用的評分')
+  names(cases.ratingLoading, 'img', ['欄位 3 星，共 5 星'], '載入中的評分')
+  names(cases.ratingLabelled, 'img', ['欄位 3 星，共 5 星'], '停用的評分(欄位裡又自帶 aria-label)')
+  names(cases.ratingAlone, 'img', ['3 星，共 5 星'], '停用的評分(沒有任何名稱)')
   names(cases.ratingNamed, 'img', ['已超過評分期限，評分 3 星'], '停用的評分(自帶 aria-label)')
   names(cases.view.checkbox, 'img', ['欄位 是'], '純顯示的 Checkbox')
   names(cases.view.switch, 'img', ['欄位 否'], '純顯示的 Switch')

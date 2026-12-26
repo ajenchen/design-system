@@ -73,7 +73,7 @@ function renderLinkAnchor(value: string, label?: string, stretch = false, coverB
 }
 
 /** 新分頁預告的 DS 預設字(link-input.spec.md「新分頁預告」;換語言經 I18nProvider `link-input.opensInNewTab`) */
-const LINK_OPENS_IN_NEW_TAB_DEFAULT = '(在新分頁開啟)' // i18n-allow: DS 預設讀屏預告(決策頁第 11 題甲的字)
+const LINK_OPENS_IN_NEW_TAB_DEFAULT = '（在新分頁開啟）' // i18n-allow: DS 預設讀屏預告(決策頁第 11 題甲的字)
 
 // **新分頁預告(2026-11-27 user 決策頁第 11 題選「甲 只給讀屏預告」;link-input.spec.md「新分頁預告」)**:
 // 連結一律 target="_blank",讀屏名字 = 顯示的字 + 空格 + 預告(aria-label;名字以看得到的字開頭,WCAG 2.5.3 label-in-name)。

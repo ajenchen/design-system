@@ -425,8 +425,8 @@ export const MonthNavigation: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    // 今天的日期鈕:名稱 = 「今天,」+ 完整日期 + 筆數(calendar.spec.md「A11y 預設」),帶 aria-current="date"、實心底
-    const today = canvas.getByRole('button', { name: /^今天,2026年7月15日 星期三,/ })
+    // 今天的日期鈕:名稱 = 「今天，」+ 完整日期 + 筆數(calendar.spec.md「A11y 預設」),帶 aria-current="date"、實心底
+    const today = canvas.getByRole('button', { name: /^今天，2026年7月15日 星期三，/ })
     await expect(today).toHaveClass('bg-info')
     await expect(today).toHaveAttribute('aria-current', 'date')
     await userEvent.click(canvas.getByRole('button', { name: '下個月' }))
@@ -539,7 +539,7 @@ export const DetailOpen: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const tile = within(canvasElement).getByRole('button', { name: /^設計審查,/ })
+    const tile = within(canvasElement).getByRole('button', { name: /^設計審查，/ })
     await userEvent.click(tile)
     // 浮層的名字 = 事件標題本身(標題列 PopoverTitle 自動接 aria-labelledby)
     const detail = await within(document.body).findByRole('dialog', { name: '設計審查' })
@@ -610,7 +610,7 @@ export const DetailFromMoreList: Story = {
     })
     const list = document.querySelector<HTMLElement>(opened) as HTMLElement
     // 點捲在頂端就看得到的那一列(清單上限 9 列 + 半列)
-    const row = within(list).getByRole('button', { name: /^開幕致詞,/ })
+    const row = within(list).getByRole('button', { name: /^開幕致詞，/ })
     await userEvent.click(row)
     await within(document.body).findByRole('dialog', { name: '開幕致詞' })
     // 清單還在

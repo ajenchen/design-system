@@ -214,7 +214,7 @@ const CarouselContent = React.forwardRef<
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, children, ...props }, ref) => {
   const { carouselRef, orientation } = useCarousel()
-  // 2026-07-18 決策5:注入 slide index/total 給 CarouselItem 自動產生「第 N 張,共 M 張」a11y 位置名
+  // 2026-07-18 決策5:注入 slide index/total 給 CarouselItem 自動產生「第 N 張，共 M 張」a11y 位置名
   //   (WAI-ARIA APG carousel「N of M」https://www.w3.org/WAI/ARIA/apg/patterns/carousel/)。total 數
   //   children(可靠,不依賴 embla init 後的 scrollSnaps),不數條件渲染的空位。
   const slides = flattenChildren(children) // 只數真的會畫出來的圖
@@ -252,10 +252,10 @@ const CarouselItem = React.forwardRef<HTMLDivElement, CarouselItemInternalProps>
   ({ className, _slideIndex, _slideTotal, 'aria-label': ariaLabel, ...props }, ref) => {
     const { orientation } = useCarousel()
     const { t } = useI18n()
-    // 無 consumer aria-label 時自動位置名(第 N 張,共 M 張;I18nProvider `carousel.slideLabel` 可換);consumer 傳 aria-label 優先(可自訂內容名)。
+    // 無 consumer aria-label 時自動位置名(第 N 張，共 M 張;I18nProvider `carousel.slideLabel` 可換);consumer 傳 aria-label 優先(可自訂內容名)。
     const autoLabel =
       ariaLabel ?? (_slideIndex != null && _slideTotal != null
-        ? t('carousel', 'slideLabel', (position: number, total: number) => `第 ${formatCount(position)} 張,共 ${formatCount(total)} 張`)(_slideIndex + 1, _slideTotal)
+        ? t('carousel', 'slideLabel', (position: number, total: number) => `第 ${formatCount(position)} 張，共 ${formatCount(total)} 張`)(_slideIndex + 1, _slideTotal)
         : undefined)
     return (
       <div
