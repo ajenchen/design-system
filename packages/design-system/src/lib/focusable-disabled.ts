@@ -81,7 +81,6 @@ export function useFocusableDisabled({ disabled, busy = false, enabled = true }:
  * 握著焦點時被停用的(上面的可聚焦停用),滑鼠按到底的照舊立刻收起(沒有鍵盤框可看),
  * 鍵盤按到底的留著,讓焦點框看得見(WCAG 2.4.7),焦點離開才收。
  */
-export const HIDE_AT_END_UNLESS_KEYBOARD = [
-  '[&:has(button:disabled)]:opacity-0 [&:has(button:disabled)]:pointer-events-none',
-  '[&:has(button[data-disabled-focusable]:not(:focus-visible))]:opacity-0 [&:has(button[data-disabled-focusable]:not(:focus-visible))]:pointer-events-none',
-].join(' ')
+export const HIDE_AT_END_UNLESS_KEYBOARD =
+  '[&:has(button:disabled)]:opacity-0 [&:has(button:disabled)]:pointer-events-none'
+  + ' [&:has(button[data-disabled-focusable]:not(:focus-visible))]:opacity-0 [&:has(button[data-disabled-focusable]:not(:focus-visible))]:pointer-events-none'

@@ -135,7 +135,8 @@ export function dsDevWarn(code: DsDevWarningCode, message: string, options: { su
 
 /** 從元件根元素讀「哪一個」:`aria-label` → `aria-labelledby` 指到的字 → `id`;都沒有 = null */
 export function dsDevSubjectOf(el: Element | null | undefined): string | null {
-  if (!el) return null
+  // 正式建置直接是 null:呼叫端用開頭 return 擋的那幾處,esbuild 會把這支整份留下來(見檔頭)
+  if (process.env.NODE_ENV === 'production' || !el) return null
   const label = el.getAttribute('aria-label')?.trim()
   if (label) return label
   const labelledBy = el.getAttribute('aria-labelledby')?.trim()
