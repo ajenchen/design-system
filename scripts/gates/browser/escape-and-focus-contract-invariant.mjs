@@ -193,6 +193,7 @@
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
  *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、日期、日期區間、數字的唯讀,時間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
  *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
+ *   T-truncated-cell-live  同上,提示開著時資料從外面換掉:提示跟著換成新的字;換成放得下的 → 收掉;再換回放不下的 → 又出(BL-1371)
  *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
  *   T-truncated-link   截斷的字裡面是連結:Tab 到連結 → 提示顯示全文;包著輸入框的提示,Tab 進輸入框不冒出來(BL-1048)
  *   F-remove           FileUpload 焦點在列上、點第一項的 ×(按鈕不拿焦點,同 Safari)→ 焦點接到下一顆 ×(不是上傳鈕)
@@ -1381,8 +1382,15 @@ const MUTANTS = [
     id: 'truncated-cell-scrolled-lost',
     what: '焦點到了當下就開:把格子捲進畫面的那一下捲動又把提示關掉',
     file: 'patterns/element-anatomy/focused-text-tip.tsx',
-    expectRed: ['T-truncated-cell'],
-    apply: (src) => replaceOnce(src, /raf = requestAnimationFrame\(\(\) =>\n/, 'raf = ((run) => { run(); return 0 })(() =>\n'),
+    expectRed: ['T-truncated-cell', 'T-truncated-cell-live'],
+    apply: (src) => replaceOnce(src, /unwatch\.current = watchTruncateInside\(stop, read\)/, 'read()'),
+  },
+  {
+    id: 'truncated-cell-stale-text',
+    what: '提示只記打開那一刻的字,換資料也不更新(BL-1371 修前)',
+    file: 'patterns/element-anatomy/focused-text-tip.tsx',
+    expectRed: ['T-truncated-cell-live'],
+    apply: (src) => replaceOnce(src, /const read = \(\) => setTexts\(/, 'const read = () => setTexts((prev) => prev.length ? prev : '),
   },
   {
     id: 'truncated-time-no-tip',
@@ -3393,10 +3401,12 @@ const CELL_COLS = [
 ]
 const CELL_ROWS = [{ id: 'r1', name: LONG_LINK, step: 'a', total: 123456789012345, owner: LONG_PERSON, tags: ['a'] }, { id: 'r2', name: '螺絲', step: 'b', total: 12, owner: null, tags: [] }]
 function TruncatedCellsScene() {
+  const [rows, setRows] = React.useState(CELL_ROWS)
+  React.useEffect(() => { window.__cellName = (name) => setRows((prev) => prev.map((row) => (row.id === 'r1' ? { ...row, name } : row))) }, [])
   return (
     <div>
       <button data-host-before>前</button>
-      <div style={{ width: 240 }}><DataTable inlineEdit maxHeight="none" columns={CELL_COLS} data={CELL_ROWS} getRowId={(row) => row.id} onCellCommit={() => {}} /></div>
+      <div style={{ width: 240 }}><DataTable inlineEdit maxHeight="none" columns={CELL_COLS} data={rows} getRowId={(row) => row.id} onCellCommit={() => {}} /></div>
       <button data-host-after>後</button>
     </div>
   )
@@ -6679,6 +6689,15 @@ async function runChecks(page, only, claim = () => true) {
   await scene('truncatedStops'); await scene('truncatedCells'); await page.evaluate(() => { document.querySelector('[data-host-before]').focus() })
   let escStop = null
   for (let i = 0; i < 12 && !escStop; i++) { await d.press('Tab'); if (await page.evaluate(() => document.activeElement.dataset.cellId === 'r1:name')) escStop = true }
+  // 提示開著時換資料(不碰鍵盤滑鼠,表格只畫這一次)
+  const live = []
+  for (const name of ['第二份倉庫盤點結果與補貨建議的說明全文', '螺絲', LONG_LINK_TEXT]) {
+    await page.evaluate((next) => window.__cellName(next), name); await d.settle()
+    live.push(await page.evaluate((next) => ({ next, on: document.activeElement.dataset.cellId ?? null, shown: document.activeElement.textContent, tips: [...document.querySelectorAll('[role="tooltip"]')].map((t) => t.textContent) }), name))
+  }
+  needs(live.every((s) => s.on === 'r1:name' && s.shown === s.next), 'truncatedCells:換資料之後格子沒有換字,或焦點離開了那一格', live)
+  check('T-truncated-cell-live', 'contract', '格子的提示開著時,資料從外面換掉 → 提示跟著換成新的字;換成放得下的 → 收掉;再換回放不下的 → 又出(修前:停在舊的字)',
+    live.map((s) => s.tips.join('|')).join() === [live[0].next, '', live[2].next].join(), live)
   await d.settle(); const tipCount = () => page.evaluate(() => document.querySelectorAll('[role="tooltip"]').length)
   const beforeEsc = await tipCount(); await d.press('Escape'); await d.settle()
   const afterEsc = { tips: await tipCount(), on: await page.evaluate(() => document.activeElement.dataset.cellId ?? null) }
