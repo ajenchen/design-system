@@ -5025,13 +5025,12 @@ function DataTableInner<TData extends RowData>(
     // 把手改帶**專用**的 `data-hover-row-index`(值 = 所屬列的索引),這裡把它當成列的備援。
     // 刻意不讓把手直接帶 `data-row-index`:那個屬性還有 setHoveredRow 的標記定址、自動列高量測、殼列同步等讀者,
     // 它們都只該找到**列**本身;只有 hover 歸屬這一處需要認得把手。
-    // 不需判「是不是本表的把手」:mouseover 的 target 經 React portal 只冒泡到自己這張表;mouseout 的 relatedTarget
-    // 若是把手,它必定可見(不可見時 inline `pointerEvents:none`),而可見代表指標原本就在它那一列上。
+    // **只認自己這張表的列與把手**(2026-12-26 BL-1323):列號每張表都從 0 起。滑鼠一步跳到另一張表時,mouseout 的 relatedTarget 是那張表的列;
+    // 從列裡開的對話框放著另一張表,mouseover 也會經 React portal 冒泡進來。只看列號,這張表就會亮著一列、把手也留著,移出去都不熄。
     const findRowIndex = (target: EventTarget | null): string | null => {
-      if (!(target instanceof Element)) return null
-      const rowEl = target.closest<HTMLElement>('[data-row-index]')
-      if (rowEl) return rowEl.dataset.rowIndex ?? null
-      return target.closest<HTMLElement>('[data-hover-row-index]')?.dataset.hoverRowIndex ?? null
+      const el = target instanceof Element ? target.closest<HTMLElement>('[data-row-index],[data-hover-row-index]') : null
+      if (!el || !(tableRef.current?.contains(el) || overlayHost?.contains(el))) return null
+      return el.dataset.rowIndex ?? el.dataset.hoverRowIndex ?? null
     }
     return {
       onMouseOver: (e: React.MouseEvent) => {
@@ -5061,7 +5060,7 @@ function DataTableInner<TData extends RowData>(
         setHoveredRow(relatedIdx)
       },
     }
-  }, [enableHover, setHoveredRow])
+  }, [enableHover, setHoveredRow, overlayHost])
 
   // ── Cell render(Phase C 2026-05-05 — type-keyed registry SSOT)──
   // 命中 columnType → 走 cellRegistry(view / edit mode 同元件 with `mode` prop);

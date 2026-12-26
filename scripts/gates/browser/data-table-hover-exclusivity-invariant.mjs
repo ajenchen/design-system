@@ -16,6 +16,10 @@
  * 量的是**畫面真相**不是屬性(M32)：比對每一列的 computed background,與「多數列的底色」不同者即為亮著;
  * 同時附記屬性與原生 `:hover`,三者不一致時一併印出。
  *
+ * **同頁兩張表**(2026-12-26 BL-1323;用 DS 原始碼直接打包量,不看範例):列號每張表都從 0 起,滑鼠一步從表 1 跳到表 2(同列號、不同列號、從把手出發),
+ *   或表 2 從表 1 的列裡 portal 出去(列裡開的浮層),都只有指標底下那張表的那一列亮、把手只有一顆;移出去全熄。
+ *   對照組 = 把「只認自己這張表」拿掉(修前),四種都必須紅。
+ *
  * 對照組(--selftest)：在取樣前對另一列硬加標記(模擬孤兒),偵測器必須判紅;不紅 = 量具無效。
  * 真對照組:拿修前的 build 跑本閘(`--static=<舊 build>`)必紅 —— 2026-09-16 實測 12 組手勢中 5 組留下兩列。
  * 用法：node scripts/gates/browser/data-table-hover-exclusivity-invariant.mjs [--static=<dir>] [--selftest]
@@ -35,7 +39,8 @@
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { bundleDsHarness, compileDsCss, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -67,6 +72,52 @@ const LIT = ([px, py]) => {
     attr: [...new Set([...document.querySelectorAll('[role="row"][data-hovered]')].map((r) => r.getAttribute('data-row-index')))],
     css: [...new Set(rows.filter((r) => r.matches(':hover')).map((r) => r.getAttribute('data-row-index')))],
   }
+}
+
+const TWO_TABLES = `
+import * as React from 'react'
+import { createPortal } from 'react-dom'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+const ROWS = Array.from({ length: 4 }, (_, i) => ({ id: 'r' + i, title: '工單 ' + i }))
+const TITLE = { id: 'title', accessorKey: 'title', header: '名稱', size: 200, meta: { type: 'string' } }
+const Table = ({ columns = [TITLE] }: any) => <DataTable columns={columns} data={ROWS} getRowId={(r: any) => r.id} enableRowDrag onRowReorder={() => {}} maxHeight="none" />
+const OPENER = [TITLE, { id: 'open', header: '附件', size: 120, cell: ({ row }: any) => (row.index === 0 ? createPortal(<Table />, document.getElementById('floating')!) : '—') }]
+const box = (id: string) => ({ id, style: { padding: '12px 24px', width: 480 } })
+createRoot(document.getElementById('root')!).render(<TooltipProvider><div {...box('one')}><Table /></div><div {...box('two')}><Table /></div><div {...box('opener')}><Table columns={OPENER} /></div></TooltipProvider>)
+`
+/** 同頁兩張表(檔頭同名段)。`broken` = 修前:只看列號,不看是哪一張表 */
+async function twoTables(broken) {
+  const mutate = broken ? (file, src) => (file.endsWith('/DataTable/data-table.tsx') ? replaceOnce(src, /if \(!el \|\| !\(tableRef\.current\?\.contains\(el\) \|\| overlayHost\?\.contains\(el\)\)\) return null/, 'if (!el) return null') : src) : undefined
+  const [css, code] = [await compileDsCss({ root: REPO, extraSources: [TWO_TABLES] }), await bundleDsHarness({ root: REPO, harness: TWO_TABLES, harnessName: 'two-tables.tsx', mutate })]
+  const own = await launchBrowser() // 自己一個瀏覽器(同 data-table-scrollbar-color 的原始碼段)
+  try {
+    const page = await own.newPage({ viewport: { width: 700, height: 1100 } })
+    await page.setContent('<!doctype html><html data-theme="light"><body style="margin:0"><div id="root"></div><div id="floating" style="padding:12px 24px;width:480px"></div></body></html>')
+    await installPendingTimerLedger(page, { currentDocument: true })
+    await page.addStyleTag({ content: css }); await page.addScriptTag({ content: code })
+    await page.waitForSelector('#floating [data-row-index="3"]'); await untilSettled(page)
+    const go = async (box, row, onHandle) => {
+      const at = await page.evaluate(([box, row]) => { const t = document.querySelector(`#${box} [data-data-table-outer]`).getBoundingClientRect(), r = document.querySelector(`#${box} [data-row-index="${row}"]`).getBoundingClientRect(); return { x: t.x, y: r.y + r.height / 2 } }, [box, row])
+      await page.mouse.move(at.x + (onHandle ? 5 : 160), at.y); await untilSettled(page)
+    }
+    /** 亮著的列(表:列號)與看得見的把手數 */
+    const look = () => page.evaluate(() => `${['one', 'two', 'opener', 'floating'].flatMap((box) => [...new Set([...document.querySelectorAll(`#${box} [data-row-index][data-hovered]`)].map((r) => `${box}:${r.dataset.rowIndex}`))]).join(',') || '沒有'}|把手 ${[...document.querySelectorAll('[data-row-drag-handle]')].filter((h) => Number(getComputedStyle(h).opacity) > 0).length}`)
+    const out = []
+    for (const [name, from, to] of [
+      ['同一個列號', [['one', 1]], ['two', 1]], ['不同列號', [['one', 2]], ['two', 0]], ['從把手出發', [['one', 1], ['one', 1, true]], ['two', 1]], ['表 2 從表 1 的列裡 portal 出去', [], ['floating', 2]],
+    ]) {
+      await page.mouse.move(690, 1); await untilSettled(page)
+      for (const step of from) await go(...step)
+      const before = await look()
+      if (from.length && before !== `one:${from[0][1]}|把手 1`) throw new GestureInstrumentError(`同頁兩張表「${name}」:跳過去之前應該只有表 1 那一列亮,量到 ${before}`)
+      await go(...to); const after = await look()
+      await page.mouse.move(690, 1); await untilSettled(page); const left = await look()
+      out.push({ name, ok: after === `${to.join(':')}|把手 1` && left === '沒有|把手 0', detail: `跳過去 ${after};移出去 ${left}` })
+    }
+    return out
+  } finally { await closeBrowserBetweenRounds(own) }
 }
 
 let browser
@@ -131,6 +182,10 @@ try {
     if (SELFTEST) rec(st.idx.length >= 2 || st.attr.length >= 2, `對照組 y=${c.y} speed=${c.speed}：硬加孤兒後必須量到 ≥2 列 | ${detail}`)
     else rec(st.idx.length <= 1 && st.attr.length <= 1, `y=${c.y} speed=${c.speed}(合成手勢,指標不動)→ 停下 1.6 秒後最多一列亮 | ${detail}`)
   }
+  for (const t of await twoTables(SELFTEST)) {
+    if (SELFTEST) rec(!t.ok, `對照組 同頁兩張表,${t.name}:只看列號時必須量到前一張還亮著 | ${t.detail}`)
+    else rec(t.ok, `同頁兩張表,${t.name} → 只有指標底下那一列亮,移出去全熄 | ${t.detail}`)
+  }
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError) && !(error instanceof GestureInstrumentError)) { printNotFound(); throw error }
   instrumentFailure = error
@@ -145,6 +200,6 @@ if (instrumentFailure) {
   process.exit(1)
 }
 if (failed) printNotFound()
-if (SELFTEST) { const ok = failed === 0; console.log(ok ? `✓ selftest：對照組讓 ${CASES.length} 組手勢全判紅,量具有效` : '✗ selftest：對照組沒有全紅 —— 量具無效'); process.exit(ok ? 0 : 1) }
-console.log(failed ? `✗ data-table-hover-exclusivity ${failed}/${CASES.length} 組失敗(SSOT：data-table.spec.md「列 hover」互斥不變式)` : `✅ data-table-hover-exclusivity PASS(${CASES.length} 組合成捲動手勢,停下後都最多一列亮)`)
+if (SELFTEST) { const ok = failed === 0; console.log(ok ? `✓ selftest：對照組讓 ${CASES.length} 組手勢與同頁兩張表四種全判紅,量具有效` : '✗ selftest：對照組沒有全紅 —— 量具無效'); process.exit(ok ? 0 : 1) }
+console.log(failed ? `✗ data-table-hover-exclusivity ${failed} 組失敗(SSOT：data-table.spec.md「列 hover」互斥不變式)` : `✅ data-table-hover-exclusivity PASS(${CASES.length} 組合成捲動手勢停下後都最多一列亮;同頁兩張表不互相留著)`)
 process.exit(failed ? 1 : 0)

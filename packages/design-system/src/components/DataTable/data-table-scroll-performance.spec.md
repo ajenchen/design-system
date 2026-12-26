@@ -157,7 +157,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 
 不變式有兩半:**(a) 亮著的那一列是指標底下那一列**(下一段)、**(b) 同一時間最多一列亮**。(b) 不能靠「`mouseover` 加 / `mouseout` 減成對出現」:捲動中瀏覽器的命中點落後畫面 1–4 列,遲來的 `mouseout` 帶著**舊**索引清不到東西、遲來的 `mouseover` 只加不清,兩列就同時亮,而且不會自己好。守法:
 - 標記只有**一個寫入者** `setHoveredRow(idx)`:標新列的同一個動作把其餘所有列清掉。
-- `mouseout` 依**接下來該亮哪一列**(`relatedTarget` 所在列,沒有就是 null)來清,**不依瀏覽器記得的舊索引**;指標從列上移進浮層(下拉選單 / tooltip)也照這條清。
+- `mouseout` 依**接下來該亮哪一列**(`relatedTarget` 所在列,沒有就是 null)來清,**不依瀏覽器記得的舊索引**;指標從列上移進浮層(下拉選單 / tooltip)也照這條清。**只認自己這張表的列與把手**:列號每張表都從 0 起,同頁另一張表、或從列裡開的浮層放著的另一張表,都算離開。
 - 捲動後的補正要「指標底下那一列有標,而且被標記的**全部**都是這一列」才略過;拖曳啟動的清除收尾時也把 ref 對回 DOM。
 
 機械閘:`scripts/gates/browser/data-table-hover-exclusivity-invariant.mjs` —— **手勢必須是合成器驅動的平滑捲動**(CDP `Input.synthesizeScrollGesture`);滾輪的離散事件製造不出命中點落後的那段落差,壞掉的版本在它底下也是綠的 = 假綠。

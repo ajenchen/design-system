@@ -126,6 +126,7 @@ export const NOT_IN_LANE = {
   'data-table-scrollbar-color.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有 S10(釘選欄拿掉後記憶體放不放得掉),量的是 DataTable 自己的 lib/use-table-underlay.ts,不經任何第三方浮層',
   'pagination-narrow-ladder-invariant.mjs': '主段要 storybook 建置;打包原始碼的那一段量的是 Pagination 自己的收合門檻(資料後到),不經任何第三方依賴',
   'dropdown-menu-keyboard-invariant.mjs': '主段要 storybook 建置,不認 --root,所以這條 lane 跑不到它。原始碼段(O1–O4)的樣子是 DS 自己的;按一次選一次靠 Radix 選單項怎麼看 defaultPrevented,換新版 Radix 時這裡量不到,只有鎖檔版本由一般那一趟量',
+  'data-table-hover-exclusivity-invariant.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有「同頁兩張表」,量的是 DataTable 自己認哪一列亮,不經任何第三方浮層',
   // 2026-12-26:列拖曳把手的檢查加了 P6c 對照,開始借 ds-source-harness
   'data-table-handle-clip-invariant.mjs': 'P6c 以外的判定都量 storybook-static(要先 build-storybook),不認 --root,所以這條 lane 跑不到它。借 ds-source-harness 的只有 P6c:只有 React 的小元件,量 React 排程器讓不讓得出空檔,不經 DS 元件也不經 Radix。P6 的空檔露不露得出來跟 Radix tooltip 的版本有關(檔頭 P6),換新版時這裡量不到,只有鎖檔版本由一般那一趟量',
   'test-line-anchor-utilities.mjs': 'node 端靜態渲染,只看 DS 自己合出來的 style(textarea.tsx 換底色時收掉底圖),不經任何依賴的版本相依行為;不認 --root',
