@@ -1146,7 +1146,8 @@ const columnRow = { id: 'column-wider', group: 'later', show: 'late-inside', wha
   return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都相同`]
 } }
 /** 同排幾個欄位互相叫醒:一定要停得下來。監看換字的回呼數得完;停不下來時不再放行,頁面才不會真的卡死 */
-const settlesRow = { id: 'row-settles', group: 'later', show: 'late-inside', what: '一排裡有不讓寬的按鈕與三個依內容寬的標籤欄位(其中一個可能是空的):互相叫醒停得下來,整頁不凍住(BL-1297)', run: async ({ page }) => {
+// 自己一組:弄壞版會一直叫下去,同組別的列沒有次數上限,會跟著卡住
+const settlesRow = { id: 'row-settles', group: 'settles', show: 'late-inside', what: '一排裡有不讓寬的按鈕與三個依內容寬的標籤欄位(其中一個可能是空的):互相叫醒停得下來,整頁不凍住(BL-1297)', run: async ({ page }) => {
   const { most, limit, cells } = await page.evaluate(async () => {
     const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, Real = window.MutationObserver, limit = 4000
     let calls = 0, most = 0, cells = 0
@@ -1154,6 +1155,7 @@ const settlesRow = { id: 'row-settles', group: 'later', show: 'late-inside', wha
     try {
       for (const f of [[['tags', [1, 2, 3], 'disabled'], ['tags', [1, 2], 'edit'], ['tags', [], 'edit']], [['tags', [1, 2, 3], 'edit'], ['tags', [1, 2], 'edit'], ['tags', [], 'edit']], [['tags', [1, 3, 5], 'readonly'], ['tags', [3, 5], 'edit'], ['tags', [], 'edit']]]) for (let from = 440; from < 740; from += 60) {
         calls = 0; window.__mix(Array.from({ length: 30 }, (_, i) => ({ width: from + i * 2, f: [...f, ['button']] })), true); await settle(); most = Math.max(most, calls); cells += 30
+        if (most >= limit) break // 已經算停不下來,不必再走
       }
     } finally { window.MutationObserver = Real }
     window.__show('late-inside'); await settle()
@@ -1614,15 +1616,18 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /canShare\(frame\) && shown\(squeezed\) > shown\(width\)/, 'false') },
   { id: 'fill-gap-clipped', group: 'fill', what: '用掉空隙的那一段被頭像那一格裁掉', file: OVERFLOW, red: ['fill-beside'],
     apply: (s) => replaceOnce(s, /squeeze \? 'visible' : ''/, "''") },
-  { id: 'own-paint-heard', group: 'later', what: '自己換掉的節點(已經離開頁面)當成外面變了,又叫大家重算;加上旁邊讀到被壓窄的寬,整頁凍住(修前)', file: HUG_ROOM, red: ['row-settles', 'mixed-later'],
-    apply: (s) => replaceOnce(replaceOnce(s, /target\.isConnected && /, ''), /style\.cssText \+= `;flex:0 1 auto;.*?`; /, '') },
+  { id: 'own-paint-heard', group: 'settles', what: '欄位自己畫出來的變動也當成外面變了,又叫大家重算,整頁凍住(修前)', file: HUG_ROOM, red: ['row-settles'],
+    apply: (s) => replaceOnce(s, /target\.isConnected && !refits\.has\([^\n]* as Element\)/, 'target.isConnected') },
+  // 只拿掉 `isConnected`、或只還原另外兩件都不凍;三件一起才凍,`isConnected` 留著就不凍(一批 366 次)
+  { id: 'gone-node-heard', group: 'settles', what: '自己換掉、已經離開頁面的節點當成外面變了,又叫大家重算;加上旁邊讀到被壓窄的寬、先給差最少的,寬來回跳,整頁凍住(修前)', file: HUG_ROOM, red: ['row-settles'],
+    apply: (s) => replaceOnce(replaceOnce(replaceOnce(s, /target\.isConnected && /, ''), /style\.cssText \+= `;flex:0 1 auto;.*?`; /, ''), /\(px\[2\] && widths\[i\] === px\[0\] \? 0 : 1e4\) \+ /, '') },
   { id: 'beside-read-squeezed', group: 'later', what: '旁邊沒有標籤的欄位拿它現在(被壓窄)的寬當下限,答案跟著上一次變(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /style\.cssText \+= `;flex:0 1 auto;.*?`; /, '') },
   { id: 'squeeze-by-ratio', group: 'later', what: '連最少的都放不下就直接照比例縮(修前),箭頭被擠出框', file: HUG_ROOM, red: ['squeeze-spare'],
     apply: (s) => replaceOnce(s, /squeeze = Math\.min\(1, /, 'squeeze = 0 * Math.min(1, ') },
   { id: 'squeeze-past-own', group: 'later', what: '擠空隙時不看欄位自己的內距與框(修前):只有「-」的欄位分到比它縮得到的還窄', file: HUG_ROOM, red: ['squeeze-spare'],
     apply: (s) => replaceOnce(s, /Math\.min\(px\[0\] - own, /, 'Math.min(Infinity, ') },
-  { id: 'outer-unheard', group: 'later', what: '最外面那一排自己變寬,剩多寬看起來沒變就不重算(修前)', file: HUG_ROOM, red: ['column-wider'],
+  { id: 'outer-unheard', group: 'later', what: '最外面那一排自己變寬,剩多寬看起來沒變就不重算(修前)', file: HUG_ROOM, red: ['mixed-later', 'column-wider'],
     apply: (s) => replaceOnce(s, /`\$\{layoutBorderBox\(top\)\.width\},.*`/, '`${layoutBorderBox(top).width - needPx(top)}`') },
   { id: 'size-unheard', group: 'later', what: '旁邊的下拉換了尺寸,剩多寬讀到的是它被壓窄的寬,看不出來(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /,\$\{needPx\(top, 0\)\}`/, '`') },
@@ -1700,7 +1705,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(least > left\) \{\n[\s\S]*?\n  \}\n/, 'if (least > left) return wants.map(() => left / wants.length)\n') },
   { id: 'fold-one-short', group: 'hug', what: '該收的少收一顆', file: OVERFLOW, red: ['hug-not-worse-than-167'],
     apply: (s) => replaceOnce(s, /return Math\.max\(0, slots - 1\)/, 'return slots') },
-  { id: 'beside-current-width', group: 'hug', what: '旁邊的下限拿它現在的寬(跟著上一次分到多寬變)', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-title-floor', 'hug-few', 'hug-later'],
+  // `hug-later` 不會紅:整排的寬一變就一定重算(hug-room.ts `watchBeside` 三個寬分開比),分錯也是每次都錯成同一個樣子;那一段改回「只比剩多寬」再加上這一道,它就紅 28/99 格
+  { id: 'beside-current-width', group: 'hug', what: '旁邊的下限拿它現在的寬,不是它最多能縮到多窄', file: HUG_ROOM, red: ['hug-not-worse-than-167', 'hug-title-floor', 'hug-few'],
     apply: (s) => replaceOnce(s, /return cs\.flexShrink === '0' \? layoutBorderBox\(el\)\.width : .*/, 'return layoutBorderBox(el).width') },
   { id: 'share-from-own-width', group: 'hug', what: '分寬時拿欄位自己現在的寬當起點:每重算一次就再窄一點,放著也一直在變', file: OVERFLOW, red: ['hug-pair-still', 'hug-not-worse-than-167', 'hug-title-floor', 'hug-few', 'hug-later', 'hug-beside-first-frame'],
     apply: (s) => replaceOnce(s, /holdWidth\(wrapper\)\n    const share = (takeShare\(wrapper, .*\))\n/, 'const own = layoutBorderBox(wrapper).width\n    holdWidth(wrapper)\n    const share = Math.min(own, $1) - 1\n') },
