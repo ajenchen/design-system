@@ -147,7 +147,8 @@ const FILTERED_IDS_ANCHOR = /JSON\.stringify\(filteredFlatRows\.map\(r => r\.id\
 const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/
 const ROW_HEIGHT_WATCH = 'components/DataTable/lib/row-height-watch.ts'
 const LANES_ANCHOR = / && !lanesLevel\(container\)\) stale = true/
-const URL_DRAFT_ANCHOR = /(會被舊值蓋回去\n\s+)onChange=\{\(e\) => onDraft\?\.\(e\.target\.value\)\}\n\s+/
+/** 網址格編輯中 = 文字格的編輯器(BL-1275);草稿由 props 一路帶下去,突變只在網址格這一處把它拿掉 */
+const URL_DRAFT_ANCHOR = /return <TextEditor \{\.\.\.props\} \/>/
 
 const MUTANTS = [
   {
@@ -267,7 +268,7 @@ const MUTANTS = [
     what: '網址格不回報正在打的字(2026-12-22 前的寫法)→ Tab 換格時沒東西可存',
     file: 'components/DataTable/cell-registry.tsx',
     expectRed: ['E-url-tab-commits'],
-    apply: (src) => replaceOnce(src, URL_DRAFT_ANCHOR, '$1'),
+    apply: (src) => replaceOnce(src, URL_DRAFT_ANCHOR, 'return <TextEditor {...props} onDraft={undefined} />'),
   },
   {
     id: 'shift-click-selects-text',
