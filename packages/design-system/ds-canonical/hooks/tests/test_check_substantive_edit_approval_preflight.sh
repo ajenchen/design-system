@@ -2400,6 +2400,80 @@ for f in \$(git diff --name-only); do wc -l "\$f" > "\$PWD/notes/\$f.txt"; done
 find packages/design-system/src -name '*.tsx' -print
 EOF
 
+# 20. BL-870(2026-12-26):每個寫入目標都解得出來、而且都不是受管檔時放行。
+#   20a* = 列檔時已用檔名過濾成只剩範例 / 測試檔,再 `| xargs sed -i`;20b* = `for i in $(seq …)` 等檔案出現 + 寫暫存檔。
+#   20c* / 20d* = 同樣形狀少一個條件(過濾會中元件檔、輸出不是檔名、sed 另寫別的檔、迴圈本體寫受管檔…)→ 照擋。
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_pass_silent "20a$W_N. $case_cmd → 放行"
+done <<EOF
+grep -rl Foo apps --include=*.anatomy.stories.tsx | xargs sed -i 's/a/b/'
+grep -rlZ Foo packages/design-system/src --include='*.stories.tsx' --include='*.test.ts' | xargs -0 sed -i '' -e 's/a/b/g'
+find packages/design-system/src -type f -name '*.stories.tsx' -print0 | xargs -0 -n 20 sed -i 's/a/b/'
+git ls-files -z -- '*.stories.tsx' | xargs -0 sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx 2>/dev/null | xargs sed -i.bak 's/a/b/'
+EOF
+W_N=0
+for case_cmd in \
+  "for i in \$(seq 1 5); do grep -q . $W_OUT/f && break; done
+cat > $W_OUT/note.txt <<'EOF'
+$BASH_DS_TSX
+EOF" \
+  "for i in \$(seq 1 60); do [ -s \"$W_OUT/f\" ] && break; sleep 5; done; echo done > $W_OUT/note.txt" \
+  "for i in \$(seq 1 \"\$N\"); do curl -s localhost > $W_OUT/page.html; grep -q . $W_OUT/page.html && break; done"; do
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_pass_silent "20b$W_N. $(head -1 <<<"$case_cmd") → 放行"
+done
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_block "20c$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<EOF
+grep -rl Foo apps | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.tsx | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx --include=*.tsx | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.{stories,x}.tsx | xargs sed -i 's/a/b/'
+grep -rh Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+grep -rl Foo $BASH_DS_TSX apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/' $BASH_DS_TSX
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/w $BASH_DS_TSX'
+grep -rl Foo apps --include=*.stories.tsx | sed 's/.stories//' | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx | xargs -I{} cp {} $BASH_DS_TSX
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/' > $BASH_DS_TSX
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'; grep -rl Foo apps | xargs sed -i 's/a/b/'
+find apps -name '*.stories.tsx' -o -name '*.tsx' | xargs sed -i 's/a/b/'
+find apps ! -name '*.stories.tsx' | xargs sed -i 's/a/b/'
+git ls-files '*.stories.tsx' apps | xargs sed -i 's/a/b/'
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/' < $W_OUT/list
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/' <<< x
+grep -rl Foo apps --include=*.stories.tsx | xargs sed -i.tsx 's/a/b/'
+PATH=$W_OUT:\$PATH; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+grep() { ls apps/demo/src/App.tsx; }; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+EOF
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$FX_PROJECT"
+  expect_block "20d$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<EOF
+for i in \$(seq 1 5); do sed -i 's/a/b/' $BASH_DS_TSX; done
+for i in \$(seq 1 5); do echo x > "packages/design-system/src/components/Button/\$i.tsx"; done
+for i in \$(seq 1 5); do npx prettier --write packages/design-system/src; done
+for f in \$(seq -f 'apps/demo/src/%g.tsx' 1 3); do sed -i 's/a/b/' "\$f"; done
+for f in \$(ls apps); do sed -i 's/a/b/' "\$f"; done; for i in \$(seq 1 5); do sleep 1; done
+for i in \$(seq 1 5); do ls apps | xargs sed -i 's/a/b/'; done
+cd packages/design-system/src/components/Button; for i in \$(seq 1 2); do sed -i 's/a/b/' "\${a[\$i]}"; done
+cd packages/design-system/src/components/Button; for i in \$(seq 1 2); do sed -i 's/a/b/' "\$(sed -n "\${i}p" $W_OUT/list)"; done
+for i in \$(seq 1 2); do read f; sed -i 's/a/b/' ./"\$f"; done < $W_OUT/list
+EOF
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

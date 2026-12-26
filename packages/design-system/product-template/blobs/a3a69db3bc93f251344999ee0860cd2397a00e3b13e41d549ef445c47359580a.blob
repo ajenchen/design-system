@@ -42,7 +42,11 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
+<<<<<<<< HEAD:packages/design-system/product-template/blobs/398dcdc828077a9f95590dd8efe95d1e4131fced9888e4600c759d7a983e4813.blob
     "forkCorpusLockSha256": "ab06f1e77c161b6cfff987addf941ee9f505830d493295f0efc0a81c52995759",
+========
+    "forkCorpusLockSha256": "0151ef7501868ef3a050d04f61e146dd45e16cc57a5ddf387e8de94906577ef6",
+>>>>>>>> 1eafa70517 (fix(governance): 只改範例檔、或迴圈只是數次數的指令,不再被當成改元件原始碼(BL-870)):packages/design-system/product-template/blobs/a3a69db3bc93f251344999ee0860cd2397a00e3b13e41d549ef445c47359580a.blob
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "17ef5bafecf996ef1ba859d88a097319f0ab3da47ceed901900f8c5c06279255",
