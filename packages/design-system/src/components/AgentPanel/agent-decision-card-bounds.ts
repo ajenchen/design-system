@@ -33,7 +33,10 @@ export function useDecisionCardBounds(cardRef: React.RefObject<HTMLElement | nul
     }
     measure()
     // 輸入區下面多了東西、變高時,卡片跟著往上移,面板與卡片的大小都沒變 → 從輸入區外面到面板,每一層的直屬子元素都看(BL-1318)
-    const unwatch: (() => void)[] = []
+    // 面板自己的大小另外看:卡片直接放在面板底下時,中間沒有別層可看
+    const panelSize = new ResizeObserver(measure)
+    panelSize.observe(panel)
+    const unwatch = [() => panelSize.disconnect()]
     for (let level = card.parentElement; level && level !== panel;) unwatch.push(watchChildSizes(level = level.parentElement as HTMLElement, measure))
     return () => {
       for (const stop of unwatch) stop()

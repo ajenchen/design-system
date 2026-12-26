@@ -414,16 +414,16 @@ const Shell = ({ children }: any) => <AppShell asideOpen onAsideOpenChange={() =
 >{children}</AppShell>
 const inArea = (layer: boolean) => <Shell><div className="flex h-full flex-col"><ScrollArea data-area="" className="min-h-0 flex-1"><Rows />{layer && <Full />}</ScrollArea></div></Shell>
 // 產品自己加的 max-h-* 與位置(H 段)
-const Ask = ({ own }: any) => <div style={{ height: 600, width: 400 }}><AgentPanel onClose={() => {}}><AgentPanelHeader title="發布公告" onClose={() => {}} /><AgentConversation>你好</AgentConversation>
-  <div className="relative"><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /><AgentDecisionCard data-apart="" className={own} onSubmit={() => {}} onCancel={() => {}}
-    questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} /></div></AgentPanel></div>
+const Ask = ({ own, direct }: any) => <div data-ask-box="" style={{ height: 600, width: 400 }}><AgentPanel onClose={() => {}}><AgentPanelHeader title="發布公告" onClose={() => {}} /><AgentConversation>你好</AgentConversation>
+  {React.createElement(direct ? React.Fragment : 'div', direct ? null : { className: 'relative' }, <AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} />, <AgentDecisionCard data-apart="" className={own} onSubmit={() => {}} onCancel={() => {}}
+    questions={[{ id: 'when', label: '什麼時候公布?', type: 'single', options: ['今天下午', '明天早上', '下週一'].map((label, i) => ({ value: 'o' + i, label, description: '寄給全公司' })) }] as any} />)}</AgentPanel></div>
 const Fab = ({ over, ...own }: any) => <div data-stage="" className="relative bg-surface" style={{ width: 400, height: 300 }}><AgentFabDock aria-label="開啟智慧代理" {...own} />{over && <div style={{ position: 'absolute', inset: 0, zIndex: 30 }} />}</div>
 const FABS: Record<string, any> = { plain: {}, 'opacity-0': { style: { opacity: 0 } }, invisible: { style: { visibility: 'hidden' } }, 'display-none': { style: { display: 'none' } }, hidden: { hidden: true }, gray: { style: { filter: 'grayscale(1)' } },
   zoom: { style: { zoom: 1.5 } }, padding: { style: { padding: 8 } } }
 const CASES: Record<string, () => React.ReactNode> = {
   ...Object.fromEntries(Object.entries(FABS).map(([id, own]) => ['fab-' + id, () => <Fab {...own} />])),
   'fab-z-class': () => <Fab over className="z-50" />, 'fab-z-css': () => <><style>{'.product-fab { z-index: 50 }'}</style><Fab over className="product-fab" /></>,
-  'ask-short': () => <Ask own="max-h-[200px]" />, 'ask-place': () => <Ask own="bottom-4 z-50" />, 'ask-pushed': () => <Ask />,
+  'ask-short': () => <Ask own="max-h-[200px]" />, 'ask-place': () => <Ask own="bottom-4 z-50" />, 'ask-pushed': () => <Ask />, 'ask-direct': () => <Ask direct />,
   main: () => <Shell><Rows /><Full /></Shell>,
   area: () => inArea(true),
   bar: () => inArea(false),
@@ -579,12 +579,24 @@ const OWN_ROWS = [
     if (added.over <= 0 && added.read !== 40) throw new InstrumentError(`H-ask-pushed:選項區捲不到 40(${added.read}),量不到「留在原本讀到的地方」`)
     return [added.over <= 0 && grown.over <= 0 && grown.read === 40, JSON.stringify({ added, grown })]
   } },
+  { id: 'H-ask-direct', group: 'own', show: 'ask-direct', what: '決策卡直接放在面板底下(外面沒有包一層),面板變矮:上緣與 × 還在面板裡', run: async ({ page, d }) => {
+    await d.settle()
+    const at = (height) => page.evaluate(async (h) => {
+      const card = document.querySelector('[data-apart]'), panel = card.closest('[role="complementary"]')
+      if (h) { document.querySelector('[data-ask-box]').style.height = `${h}px`; await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))) }
+      return { direct: card.parentElement === panel, height: Math.round(card.offsetHeight), over: Math.round(panel.getBoundingClientRect().top - card.getBoundingClientRect().top) }
+    }, height)
+    const open = await at(), small = await at(300)
+    if (!open.direct || open.height <= 300) throw new InstrumentError(`H-ask-direct:情境沒造出來(${JSON.stringify(open)})`)
+    return [open.over <= 0 && small.over <= 0, JSON.stringify({ open, small })]
+  } },
 ]
 const OWN_MUTANTS = [
   ...FAB_MUTANTS,
   { id: 'ask-place-fixed', what: '決策卡的位置與 z 產品改不動', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-ask-place'], apply: (s) => replaceOnce(s, /absolute inset-x-0 bottom-0 z-10 flex flex-col/, 'absolute inset-x-0 bottom-0! z-10! flex flex-col') },
   { id: 'limit-over-own', what: '高度上限蓋掉產品自己的', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-short'], apply: (s) => replaceOnce(s, /maxHeight === 'none' \? limit : .*\n/, 'limit\n') },
   { id: 'limit-only-panel', what: '決策卡只在面板大小變時重算上限', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-pushed'], apply: (s) => replaceOnce(s, /level && level !== panel;/, 'level && level === panel;') },
+  { id: 'limit-misses-panel', what: '決策卡不看面板自己的大小', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-direct'], apply: (s) => replaceOnce(s, /\n {4}panelSize\.observe\(panel\)/, '') },
   { id: 'limit-loses-place', what: '重算上限時選項區彈回頂端', file: 'components/AgentPanel/agent-decision-card-bounds.ts', red: ['H-ask-pushed'], apply: (s) => replaceOnce(s, /if \(viewport && read\) viewport\.scrollTop = read/, '') },
 ].map((m) => ({ ...m, group: 'own' }))
 const MAIN_CLASS = /min-h-0 overflow-y-auto focus-visible/, AREA_CLASS = /rounded-\[inherit\] focus-visible/
