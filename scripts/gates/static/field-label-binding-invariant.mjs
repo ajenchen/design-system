@@ -385,6 +385,7 @@ import { Chip, ChipGroup } from '@/design-system/components/Chip/chip'
 import { Input } from '@/design-system/components/Input/input'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { MenuItem } from '@/design-system/components/Menu/menu-item'
+import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
 import { Select } from '@/design-system/components/Select/select'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
@@ -431,7 +432,7 @@ globalThis.__fieldControls = {
   ratingReadonlyDisabled: render(<Rating value={4.7} readOnly disabled aria-label="平均評分 4.7 星，共 5 星" />),
   menuItem: {
     option: render(<MenuItem selected>每日摘要</MenuItem>),
-    checkable: render(<MenuItem role="menuitemcheckbox" aria-checked switchIndicator checked selected disabled>每日摘要</MenuItem>),
+    checkable: render(<MenuItem role="menuitemcheckbox" aria-checked switchIndicator={<SwitchIndicatorTrack size="md" checked />} checked selected disabled>每日摘要</MenuItem>),
     nested: render(<MenuItem role="presentation" selected disabled>每日摘要</MenuItem>),
   },
   viewEmptyRadio: inField(<RadioGroup><RadioGroupItem value="email" label="電子郵件" /></RadioGroup>, { mode: 'view' }),

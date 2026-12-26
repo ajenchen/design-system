@@ -5,7 +5,7 @@ import { ChevronRight, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { named } from '@/design-system/lib/named-component'
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
-import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"; import { hasSlotContent } from "@/design-system/lib/slot-content" // 同一行:本檔超過 800 行上限,只准不變長
+import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"; import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'; import { hasSlotContent } from "@/design-system/lib/slot-content" // 同一行:本檔超過 800 行上限,只准不變長
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_POSITION_STRATEGY, repositionSubMenus, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
@@ -639,7 +639,7 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
       <MenuItem
         size={size}
         checkbox={indicator === 'checkbox'}
-        switchIndicator={indicator === 'switch'}
+        switchIndicator={indicator === 'switch' && <SwitchIndicatorTrack size={size} checked={checked === true} />}
         // indeterminate 原樣交給勾選框(2026-11-27 前寫 `!!checked`:'indeterminate' 被轉成 true,畫成打勾、讀屏卻念 mixed)
         checked={checked === 'indeterminate' ? 'indeterminate' : checked === true}
         // 勾選框同時是顏色圖例(例:行事曆來源收進工具列「⋯」後子選單裡的同一份選項)→ 同 CommandItem 原樣交給 MenuItem

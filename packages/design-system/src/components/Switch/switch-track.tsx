@@ -105,7 +105,11 @@ export function SwitchThumbCheck({ size }: { size: SwitchSize }) {
   )
 }
 
-/** 選單列尾的開關狀態指示:只有畫面,不可聚焦、不進無障礙樹(checked 由整列宣告) */
+/**
+ * 選單列尾的開關外觀(2026-11-27 H41;DropdownMenuCheckboxItem `indicator="switch"` 交給 `MenuItem` 的 `switchIndicator`)。純視覺:checked 由外層那一列單一 owner 宣告
+ * (Radix menuitemcheckbox),這一格 aria-hidden + inert(item-anatomy.spec.md「互動 control 在 suffix」的 Switch 實作細節)。沒有 indeterminate,呼叫端當成未選。
+ * 不收停用:它所在的後綴容器 / 行尾已經 opacity-disabled,再傳 = 透明度疊兩次;一次就等於單獨一顆停用的開關(Switch 停用也是 opacity-disabled)。
+ */
 export function SwitchIndicatorTrack({ size, checked }: { size: SwitchSize; checked: boolean }) {
   const state = checked ? 'checked' : 'unchecked'
   return (

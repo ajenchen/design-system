@@ -225,7 +225,7 @@ export const Overview = {
                 ['message', 'boolean', 'false', '訊息列，不是選項：沒有選項、找不到或載入中。畫面見色彩對照表'],
                 ['size', "'sm' | 'md' | 'lg'", "'md'", '尺寸，對齊 field-height token'],
                 ['endContent', 'ReactNode', '—', '列尾操作或提示，高度上限 24 px'],
-                ['switchIndicator', 'boolean', 'false', '列尾開關，跟著整列切換'],
+                ['switchIndicator', 'ReactNode', '—', '列尾開關，跟著整列切換'],
                 ['labelMaxLines', "number | 'none'", '1', `標籤最大行數，'none' 不截斷`],
                 ['descMaxLines', "number | 'none'", '1', `描述最大行數，'none' 不截斷`],
               ].map(([p, t, d, desc]) => (
