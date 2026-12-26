@@ -684,13 +684,17 @@ const MEDIA_ROWS = [
     // 兩下是兩個工作(真的按鍵不會擠在同一個工作裡),中間不等畫面:這一刻圖的倍率還是舊的,剛好等於 F 要的。
     // 時鐘放慢 10 倍:機器忙、中間插進一兩格時,動畫也走不到下一個百分比
     await page.evaluate(SLOW_CLOCK)
-    await page.evaluate(async () => {
+    await page.evaluate(async (from) => {
       const press = (key) => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
       press('+')
       await new Promise((done) => { const turn = new MessageChannel(); turn.port1.onmessage = done; turn.port2.postMessage(0) })
       press('f')
+      // 產品處理到 F(工具列回到原本的數字、effect 跑過)才還原時鐘:馬上還原的話,中間多畫一格圖就先動了,弄壞也不紅
+      const frame = () => new Promise(requestAnimationFrame), shown = () => parseInt(document.querySelector('[role="dialog"] input').value, 10)
+      for (let i = 0; i < 300 && shown() !== from; i++) await frame()
+      await frame(); await frame()
       window.__realClock()
-    })
+    }, a.zoom)
     const after = await viewerReady(page)
     return [after.zoom === a.zoom && after.scale === a.zoom, `${a.zoom}% → ${after.zoom}%(實際 ${after.scale}%)`]
   } },
