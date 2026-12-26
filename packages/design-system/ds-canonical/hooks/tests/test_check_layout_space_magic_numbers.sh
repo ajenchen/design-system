@@ -1619,6 +1619,69 @@ expect_block "LPX3. 前綴列另帶 py-1 → BLOCK"
 # LPX4. 直排(flex-col gap-3)裡面剛好有 justify-center / minHeight → 照擋
 run_hook "Write" "$APP_TSX" "content" "${LARGE_PREFIX_CARD/flex items-start gap-3/flex flex-col items-start gap-3}"
 expect_block "LPX4. flex-col gap-3 → BLOCK"
+# LP3–LP7(BL-1050,2026-12-26):同一條規則,文字欄的一行另外認得名字加標籤、產品自己的元件(呼叫的地方給字級或固定高)、骨架;
+# LPX5–LPX20 每一種各少一個條件(minHeight / justify-center / 看不出高度 / 標籤比字高到超過前綴)→ 照擋。
+LP_STYLE=' style={{ minHeight: 40 }}'
+large_row() { # $1 前綴、$2 第一行、$3 第二行、$4 文字欄 class、$5 文字欄 style
+  printf '%s' "const AppCard = ({ app }) => (
+  <article className=\"rounded-lg border border-border bg-surface p-[var(--layout-space-loose)]\">
+    <div className=\"flex items-start gap-3\">
+      $1
+      <div className=\"flex min-w-0 flex-1 flex-col ${4-justify-center}\"${5-$LP_STYLE}>
+        $2
+        $3
+      </div>
+    </div>
+  </article>
+);"
+}
+LP_ICON='<StoreAppIcon app={app} size={40} />'
+LP_NAME='<h3 className="min-w-0 truncate text-body font-medium text-foreground">{app.name}</h3>'
+# 名字 ↔ 標籤的 gap-2 是另一條規則(row-suffix「名字後面」)判的,這裡用 token 寫,只看前綴列
+tag_line() { printf '%s' "<div className=\"flex min-w-0 items-center gap-[var(--layout-space-tight)]\">$1{app.builtIn && <Tag${2- size=\"sm\"} className=\"shrink-0\">{t.builtIn}</Tag>}</div>"; }
+LP_TAGGED=$(tag_line "$LP_NAME")
+LP_OWNER='<div className="truncate text-caption text-fg-secondary">{app.owner}</div>'
+LP_BONE='<Skeleton className="size-10 shrink-0" />'
+LP_BONE1='<Skeleton className="h-4 w-1/3" />'
+LP_BONE2='<Skeleton className="h-3 w-1/4" />'
+lp_case() { run_hook "Write" "$APP_TSX" "content" "$2"; "$1" "$3"; }
+lp_case expect_silent "$(large_row "$LP_ICON" "$LP_TAGGED" "$LP_OWNER")" "LP3. 第一行是名字加標籤 → silent"
+lp_case expect_silent "$(large_row "$LP_ICON" "$LP_NAME" '<PublisherLine app={app} className="truncate text-caption" />')" "LP4. 第二行是產品自己的元件,呼叫的地方給字級 → silent"
+lp_case expect_silent "$(large_row "$LP_ICON" "$(tag_line '<AppName app={app} lines={1} className="text-body" />')" '<PublisherLine app={app} className="h-4" />')" "LP5. 名字與第二行都是產品自己的元件(字級 / 固定高)→ silent"
+lp_case expect_silent "$(large_row "$LP_BONE" "$LP_BONE1" "$LP_BONE2")" "LP6. 前綴與兩行都是骨架 → silent"
+lp_case expect_silent "$(large_row '<Skeleton className="h-12 w-12 shrink-0" />' '<Skeleton className="h-[21px] w-1/3" />' "$LP_BONE2" justify-center ' style={{ minHeight: 48 }}')" "LP7. 骨架高寫 h-12 w-12 / h-[21px] → silent"
+for lp_kind in tag own bone; do
+  case "$lp_kind" in
+    tag) set -- "$LP_ICON" "$LP_TAGGED" "$LP_OWNER" ;;
+    own) set -- "$LP_ICON" "$LP_NAME" '<PublisherLine app={app} className="truncate text-caption" />' ;;
+    bone) set -- "$LP_BONE" "$LP_BONE1" "$LP_BONE2" ;;
+  esac
+  lp_case expect_block "$(large_row "$1" "$2" "$3" justify-center '')" "LPX5-$lp_kind. 少了 minHeight → BLOCK"
+  lp_case expect_block "$(large_row "$1" "$2" "$3" '')" "LPX6-$lp_kind. 少了 justify-center → BLOCK"
+  lp_case expect_block "$(large_row "$1" "$2" "$3" justify-center ' style={{ minHeight: 32 }}')" "LPX7-$lp_kind. minHeight 不等於前綴高 → BLOCK"
+done
+lp_case expect_block "$(large_row "$LP_ICON" "$LP_NAME" '<PublisherLine app={app} />')" "LPX8. 產品元件沒有給字級也沒有給高度 → BLOCK"
+lp_case expect_silent "$(large_row "$LP_ICON" "$LP_NAME" '<PublisherLine app={app} lines={2} className="text-caption" />')" "LP9. 說明限兩行:規格的兩行字高只算說明一行 → silent"
+lp_case expect_block "$(large_row "$LP_ICON" "$LP_NAME" '<PublisherLine app={app} className="h-5" />')" "LPX9. 產品元件的固定高太高(21 + 2 + 20 > 40)→ BLOCK"
+lp_case expect_block "$(large_row "$LP_ICON" "$(tag_line "$LP_NAME" '')" "$LP_OWNER")" "LPX10. 標籤 md 24 高(24 + 2 + 15.6 > 40)→ BLOCK"
+lp_case expect_block "$(large_row "$LP_ICON" "<div className=\"flex min-w-0 items-center\">$LP_NAME<Button size=\"sm\">x</Button></div>" "$LP_OWNER")" "LPX11. 名字旁邊是按鈕、不是標籤 → BLOCK"
+lp_case expect_block "$(large_row "$LP_BONE" "$LP_BONE1" '<Skeleton className="w-1/4" />')" "LPX12. 骨架沒寫高 → BLOCK"
+lp_case expect_block "$(large_row "$LP_BONE" '<Skeleton className="h-6 w-1/3" />' '<Skeleton className="h-4 w-1/4" />')" "LPX13. 骨架兩行 24 + 2 + 16 > 40 → BLOCK"
+lp_case expect_block "$(large_row '<Skeleton className="h-10 w-full" />' "$LP_BONE1" "$LP_BONE2")" "LPX14. 前綴骨架不是固定大小的方塊 → BLOCK"
+lp_n=14
+for lp_extra in h-20 min-h-12 py-[10px] mb-[8px] border-b-8 border; do
+  lp_n=$((lp_n+1))
+  lp_case expect_block "$(large_row "$LP_ICON" "${LP_TAGGED/flex min-w-0 items-center/flex min-w-0 items-center $lp_extra}" "$LP_OWNER")" "LPX$lp_n. 名字加標籤那一行自己寫了 $lp_extra → BLOCK"
+done
+lp_case expect_silent "$(large_row "$LP_ICON" "${LP_TAGGED/flex min-w-0 items-center/flex min-w-0 items-center border-border}" "$LP_OWNER")" "LP10. 那一行只寫了框的顏色(不佔高度)→ silent"
+# 判定用的標籤高 = Tag 自己的高(tag.tsx TAG_HEIGHT_PX)
+LP_TAG_SRC=$(sed -nE 's/^export const TAG_HEIGHT_PX = \{ sm: ([0-9]+), md: ([0-9]+), lg: ([0-9]+) \} as const$/\1 \2 \3/p' "$SCRIPT_DIR/../../../src/components/Tag/tag.tsx")
+LP_TAG_HOOK=$(sed -nE 's/^TAG_LINE_PX = \{"sm": ([0-9]+), "md": ([0-9]+)\}$/\1 \2 \2/p' "$SCRIPT_DIR/../lib/_micro_geometry.sh")
+if [ -n "$LP_TAG_SRC" ] && [ "$LP_TAG_SRC" = "$LP_TAG_HOOK" ]; then
+  PASS=$((PASS+1)); echo "  ✅ LP8. 標籤高與 TAG_HEIGHT_PX 相同($LP_TAG_SRC)"
+else
+  FAIL=$((FAIL+1)); echo "  ❌ LP8. 標籤高對不上:tag.tsx=[$LP_TAG_SRC] hook=[$LP_TAG_HOOK]"
+fi
 # BL-711. 同一列只有容器或列自己帶左右留白，動作按鈕的樣式不屬於文字欄。
 PAGE_ROW='<li className="flex items-start gap-3"><ItemAvatar mode="block" /><ItemContent label={name} /></li>'
 PADDED_LIST='<article className="border p-[var(--layout-space-loose)]"><ul>'"$PAGE_ROW"'</ul></article>'

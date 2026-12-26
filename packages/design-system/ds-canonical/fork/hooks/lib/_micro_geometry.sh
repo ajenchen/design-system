@@ -1923,6 +1923,45 @@ def padded_row(node, pattern, tokens):
     return False
 
 
+def text_line_height(node, body, caption):
+    """文字欄裡一行的高度(px);看不出來回 None(照最大的門檻判)。規格的「兩行字高」只算名字一行、說明一行,所以限幾行都一樣。
+    ① 字級寫在這個元素上(`text-body` / `text-caption`;產品自己的元件 = 呼叫的地方給的 className)→ 那一級一行的高。
+    ② 名字加標籤的一行(BL-1050):橫排,第一個是 ①、其餘全是 <Tag>(可以是 {cond && <Tag/>})→ 兩者取高的。
+    ③ 固定高(BL-1050):骨架與產品自己的元件,呼叫的地方寫 `h-N` / `h-[Npx]` 或 `height={N}`。"""
+    attrs, classes = row_props(node)
+    level = [px for token, px in (("text-body", body), ("text-caption", caption)) if token in classes]
+    if level:
+        return level[0] if len(level) == 1 else None
+    if attrs is None or "style" in attrs:
+        return None
+    name = (node["name"] or "").removeprefix("DS.")
+    sized = [c for c in classes if re.search(r"(?:^|:)!?(?:size|h|min-h|max-h|p|py|pt|pb|m|my|mt|mb|border)-", c) or c.split(":")[-1] in ("border", "border-t", "border-b", "border-y")]
+    if not name[:1].isupper():
+        kids = dom_children(node)
+        # 這一行自己寫了高度、上下留白或框 → 不只是名字與標籤那麼高
+        if [c for c in sized if not re.match(r"border-(?!\d|[tby](?:-|$)|\[)", c.split(":")[-1])]:
+            return None
+        if "flex" not in classes or {"flex-col", "flex-wrap"} & classes or len(kids) < 2 or kids[0][1]:
+            return None
+        heights = [text_line_height(kids[0][0], body, caption)]
+        for kid, _ in kids[1:]:
+            props, cls = row_props(kid)
+            if (kid["name"].removeprefix("DS.") != "Tag" or props is None or "style" in props
+                    or any(re.search(r"(?:^|:)!?(?:size|h|min-h)-", c) for c in cls)):
+                return None
+            heights.append(TAG_LINE_PX["sm" if "size" in props and jsx_prop(kid, "size")[1] == "sm" else "md"])
+        return None if None in heights else max(heights)
+    if "height" in attrs:
+        prop = re.fullmatch(r"\{\s*([1-9]\d*)\s*\}", attrs["height"] or "")
+        return float(prop[1]) if prop and not sized and name != "Skeleton" else None
+    fixed = re.fullmatch(r"h-(?:(\d+(?:\.5)?)|\[(\d+(?:\.\d+)?)px\])", sized[0]) if len(sized) == 1 else None
+    return float(fixed[2] or float(fixed[1]) * 4) if fixed else None
+
+
+# <Tag> 的高(px):components/Tag/tag.tsx TAG_HEIGHT_PX(sm 20、md / lg 24)。量具測試逐值對那一行
+TAG_LINE_PX = {"sm": 20, "md": 24}
+
+
 def tall_prefix_row(lines, node, heights, tokens):
     """只認前綴與同列直屬文字欄。第三顆按鈕或巢狀內容的樣式不能替文字欄作證。"""
     kids = dom_children(node)
@@ -1932,7 +1971,14 @@ def tall_prefix_row(lines, node, heights, tokens):
         return False
     prefix, column = kids[0][0], kids[1][0]
     icon, prefix_classes = row_props(prefix)
-    if (not re.fullmatch(r"(?:DS\.)?(?:Avatar|ItemAvatar|[A-Z]\w*Icon|Icon)", prefix["name"])
+    # 骨架列的前綴也是骨架:高度寫在 className(size-N;或一樣大的 h-N 與 w-N)
+    bone = None
+    if prefix["name"].removeprefix("DS.") == "Skeleton" and icon is not None:
+        sides = {m[1]: m[2] for m in (re.fullmatch(r"(size|h|w)-(\d+)", c) for c in prefix_classes) if m}
+        bone = sides.get("size") or (sides.get("h") if sides.get("h") == sides.get("w") else None)
+        bone = str(int(bone) * 4) if bone else None
+        prefix_classes = {c for c in prefix_classes if not re.fullmatch(r"(?:size|h|w)-\d+", c)}
+    if (not (bone or re.fullmatch(r"(?:DS\.)?(?:Avatar|ItemAvatar|[A-Z]\w*Icon|Icon)", prefix["name"]))
             or not passive_row(prefix, icon, prefix_classes) or "style" in icon
             or any(re.search(r"(?:^|:)!?(?:size|h|min-h|max-h)-", c) for c in prefix_classes)):
         return False
@@ -1948,16 +1994,20 @@ def tall_prefix_row(lines, node, heights, tokens):
             return False
         threshold = heights[mode + ("-lg" if size == "lg" else "")]
     elif kind in ("div", "span") and {"flex", "flex-col"} <= cls:
-        labels = [row_props(child)[1] for child, _ in dom_children(column)]
-        if not labels:
+        kids = dom_children(column)
+        if not kids:
             return False
-        threshold = heights["body-caption"] if (len(labels) == 2 and "text-body" in labels[0]
-                                                and "text-caption" in labels[1]) else max(heights.values())
+        # 登記的兩行字高 = 名字一行 + 間距 2 + 說明一行 → 反推 body / caption 一行的高(數字由 token-twin-invariant 對 token)
+        body = (heights["reading"] - 2) / 2
+        caption = heights["body-caption"] - 2 - body
+        rows = [text_line_height(kid, body, caption) for kid, _ in kids]
+        # 不是剛好兩行、或有一行看不出高度 → 用最大的門檻(照擋的方向)
+        threshold = rows[0] + 2 + rows[1] if len(rows) == 2 and None not in rows else max(heights.values())
     else:
         return False
     # 只讀無展開、無計算鍵的行內物件。前綴與文字欄要共用高度。
     ident = r"(?:[1-9][0-9]*|[A-Z_][A-Z_0-9]*)"
-    size = re.fullmatch(r"\{\s*(" + ident + r")\s*\}", icon.get("size") or "")
+    size = re.fullmatch(r"\{\s*(" + ident + r")\s*\}", "{" + bone + "}" if bone else icon.get("size") or "")
     style = re.fullmatch(r"\{\s*\{\s*((?:[\w$]+\s*:\s*[\w$.]+\s*,\s*)*[\w$]+\s*:\s*[\w$.]+\s*,?)\s*\}\s*\}", text["style"])
     if not size or not style:
         return False
