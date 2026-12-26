@@ -190,7 +190,8 @@ export function useCalendarEventDetail({
     else if (!nextAllDay) rememberedTimesRef.current.delete(id)
     eventDetail.onEventChange(latest.event, patch)
   }
+  const isDetailOpener = (el: HTMLElement) => lastDetailTargetRef.current?.opener === el
   const detailOpenIn = (host: 'grid' | 'list', id: string) => detailTarget !== null && detailTarget.host === host && detailTarget.eventId === id
 
-  return { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn }
+  return { openDetail, pressDetailOpener, isSwitchPress, closeDetail, detailTarget, detailEntry, handleDetailCloseAutoFocus, handleDetailChange, handleToggleAllDay, detailOpenIn, isDetailOpener }
 }

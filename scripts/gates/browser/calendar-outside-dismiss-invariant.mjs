@@ -43,6 +43,7 @@
  *   P-month / -today / P-week / P-day / P-view     從外面換月 / 週 / 日 / 檢視,握著焦點的那一格不見 → 新畫面的停靠點(週 / 日留在同一個時刻)(BL-1354)
  *   P-agenda / -empty / P-tile / P-tile-week       議程換日期 → 還在的下一列 / 議程本身;握著焦點的事件被拿掉 → 它那一格
  *   P-list / P-detail                              「+N」清單 / 詳情開著時從外面換月,關掉之後 → 新畫面的停靠點
+ *   P-dialog / P-dialog-week / P-no-scroll         從格子打開的產品對話框開著時換段,關掉之後 → 同上;頁面捲走以後接上,頁面不捲動
  *   P-outside / P-left                             焦點已經到外面 / 已經在頁面本身 → 不搶
  *   N-week / N-day                                 09:00 掛月檢視、14:00 切週 / 日 → 現在線在 14:00
  *   T-grow / T-shrink / T-idle                     工具列標題短 → 長有提示、長 → 短沒有(兩者 DOM 節點不換)、字沒換的重畫讀 scrollWidth 0 次
@@ -114,6 +115,9 @@ const TURN_ROWS = {
   'P-tile-week': { view: 'week', at: '[data-calendar-event-id="e1"]', gone: 'e1', expect: '[data-calendar-slot="2026-03-12|18"]', title: '週檢視:握著焦點的事件被拿掉 → 它那一格(9:00)' },
   'P-list': { view: 'month', at: '[data-calendar-more="2026-03-12"]', open: true, act: { date: [2026, 6, 15] }, expect: '[data-calendar-day="2026-07-01"]', title: '「+N」清單開著,從外面換到 7 月 → 1 號' },
   'P-detail': { view: 'month', at: '[data-calendar-event-id="e1"]', open: true, act: { date: [2026, 6, 15] }, then: 'Escape', expect: '[data-calendar-day="2026-07-01"]', title: '詳情開著,從外面換到 7 月再按 Esc → 1 號' },
+  'P-dialog': { view: 'month', at: '[data-calendar-day="2026-03-12"]', open: true, act: { date: [2026, 6, 15] }, then: 'Escape', expect: '[data-calendar-day="2026-07-01"]', title: '從日期打開產品的對話框,開著時換到 7 月,關掉 → 1 號' },
+  'P-dialog-week': { view: 'week', at: '[data-calendar-slot="2026-03-12|28"]', open: true, act: { date: [2026, 6, 15] }, then: 'Escape', expect: '[data-calendar-slot="2026-07-12|28"]', title: '從時段打開對話框,開著時換週,關掉 → 第一天的同一個時刻' },
+  'P-no-scroll': { view: 'month', at: '[data-calendar-day="2026-03-12"]', tall: true, act: { date: [2026, 6, 15] }, expect: '[data-calendar-day="2026-07-01"]', title: '頁面已經捲到行事曆下面 → 焦點接上,頁面不捲動' },
   'P-outside': { view: 'month', at: '[data-calendar-day="2026-03-12"]', left: '#after-calendar', act: { date: [2026, 6, 15] }, expect: '#after-calendar', title: '焦點已經到行事曆外面的按鈕 → 不搶' },
   'P-left': { view: 'month', at: '[data-calendar-day="2026-03-12"]', left: 'body', act: { date: [2026, 6, 15] }, expect: 'body', title: '焦點已經離開(在頁面本身)→ 不搶回來' },
   'C-turn-key': { view: 'month', at: '[data-calendar-day="2026-03-12"]', press: 'PageDown', expect: '[data-calendar-day="2026-04-12"]', control: true, title: '使用者自己按 PageDown → 下個月同一天' },
@@ -173,6 +177,14 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /\n\s*\?\? \(target\.originSlot \? [^\n]*/, ''), /\n\s*\?\? calendarTabStop\(gridRef\.current\)/, ''),
   },
   {
+    id: 'detail-no-origin-slot',
+    block: 'focus',
+    what: '詳情關閉時不認「原本那一格」,直接給停靠點(兩者不在同一格才看得出來:點的是長條的第 2 天)',
+    file: 'components/Calendar/calendar-detail-state.ts',
+    expectRed: ['F-week-bar'],
+    apply: (src) => replaceOnce(src, /\n\s*\?\? \(target\.originSlot \? [^\n]*/, ''),
+  },
+  {
     id: 'agenda-no-grid-ref',
     block: 'focus',
     what: '議程沒接格子區的 ref(2026-12-22 前):找不到事件的新列,也沒有地方接力',
@@ -193,7 +205,7 @@ const MUTANTS = [
     block: 'turn',
     what: '握著焦點的那一格被換掉時沒有人接(2026-12-26 前)',
     file: 'components/Calendar/calendar-focus-keep.ts',
-    expectRed: ['P-month', 'P-month-today', 'P-week', 'P-day', 'P-agenda', 'P-agenda-empty', 'P-view', 'P-tile', 'P-tile-week'],
+    expectRed: ['P-month', 'P-month-today', 'P-week', 'P-day', 'P-agenda', 'P-agenda-empty', 'P-view', 'P-tile', 'P-tile-week', 'P-no-scroll'],
     apply: (src) => replaceOnce(src, /(isFocusLost\(document\.activeElement, grid\)\)) handFocusTo\([^\n]*/, '$1 return'),
   },
   {
@@ -201,8 +213,24 @@ const MUTANTS = [
     block: 'turn',
     what: '週 / 日換段後一律回停靠點,不留在同一個時刻',
     file: 'components/Calendar/calendar-focus-keep.ts',
-    expectRed: ['P-week', 'P-day'],
+    expectRed: ['P-week', 'P-day', 'P-dialog-week'],
     apply: (src) => replaceOnce(src, / \?\? slotAt\(`\$\{stopIso\}\|\$\{row\}`\)/, ''),
+  },
+  {
+    id: 'turn-scrolls',
+    block: 'turn',
+    what: '接手時把頁面捲過去',
+    file: 'components/Calendar/calendar-focus-keep.ts',
+    expectRed: ['P-no-scroll'],
+    apply: (src) => replaceOnce(src, /, \{ preventScroll: true \}\)/, ')'),
+  },
+  {
+    id: 'turn-dialog-nobody',
+    block: 'turn',
+    what: '從格子打開的對話框開著時換段,沒有替它留落點',
+    file: 'components/Calendar/calendar-focus-keep.ts',
+    expectRed: ['P-dialog', 'P-dialog-week'],
+    apply: (src) => replaceOnce(src, /\n\s*replaceRemovedOpener\([^\n]*/, ''),
   },
   {
     id: 'turn-list-day-only',
@@ -223,10 +251,10 @@ const MUTANTS = [
   {
     id: 'turn-steal',
     block: 'turn',
-    what: '不管焦點還在不在行事曆裡,那一格被換掉就搶',
+    what: '不管焦點還在不在行事曆裡,那一格被換掉就搶(焦點在對話框裡也算還在,不替它留落點)',
     file: 'components/Calendar/calendar-focus-keep.ts',
-    expectRed: ['P-outside', 'P-left'],
-    apply: (src) => replaceOnce(replaceOnce(src, /isFocusLost\(document\.activeElement, grid\)/, 'true'), /if \(document\.activeElement !== e\.target\) heldRef\.current = null/, 'void e'),
+    expectRed: ['P-outside', 'P-left', 'P-dialog', 'P-dialog-week'],
+    apply: (src) => replaceOnce(replaceOnce(src, /isFocusLost\(document\.activeElement, grid\)/, 'true'), /if \(heldRef\.current && document\.activeElement !== e\.target\) heldRef\.current\.left = true/, 'void e'),
   },
   {
     id: 'clock-only-interval',
@@ -260,6 +288,7 @@ import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Popover, PopoverAnchor, PopoverContent, PopoverBody } from '@/design-system/components/Popover/popover'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
 
 const counts = { date: 0, event: 0, create: 0 }
 window.__counts = counts
@@ -295,9 +324,13 @@ function Scene() {
       <div style={{ height: 700, width: 1100, display: 'flex' }}>
         <Calendar key={s.key} aria-label="團隊行事曆" views={['day', 'week', 'month', 'agenda']} view={turn.view ?? s.view} onViewChange={(view) => setTurn((now) => ({ ...now, view }))}
           referenceDate={turn.date ?? new Date(2026, 2, 12)} onReferenceDateChange={(date) => setTurn((now) => ({ ...now, date }))} today={new Date(2026, 2, 20)}
-          locale="zh-TW" scrollTime="09:00" events={events} onDateClick={() => {}} onCreateEvent={() => {}} eventDetail={{ onEventChange: () => {} }} />
+          locale="zh-TW" scrollTime="09:00" events={events} onDateClick={() => setTurn((now) => ({ ...now, dialog: true }))} onCreateEvent={() => {}} eventDetail={{ onEventChange: () => {} }} />
       </div>
       <button type="button" id="after-calendar">匯出</button>
+      <Dialog open={!!turn.dialog} onOpenChange={(dialog) => setTurn((now) => ({ ...now, dialog }))}>
+        <DialogContent><DialogHeader><DialogTitle>新增事件</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent>
+      </Dialog>
+      {s.tall && <div style={{ height: 3000 }} />}
     </>
   )
   if (s.kind) {
@@ -448,7 +481,7 @@ async function runFocusChecks(page, checks) {
 async function runTurnChecks(page, checks) {
   for (const [id, row] of Object.entries(TURN_ROWS)) {
     await page.evaluate((from) => window.__turn(from ? { date: new Date(...from) } : null), row.from)
-    await showScene(page, { kind: 'turn', key: id, view: row.view }, `#ready ${row.at}`)
+    await showScene(page, { kind: 'turn', key: id, view: row.view, tall: row.tall }, `#ready ${row.at}`)
     await page.focus(`#ready ${row.at}`)
     const held = await page.evaluateHandle(() => document.activeElement)
     if (!await held.evaluate((el, at) => el.matches(at), row.at)) throw new InstrumentError(`${id}:焦點沒有停在 ${row.at}`)
@@ -459,6 +492,10 @@ async function runTurnChecks(page, checks) {
     }
     if (row.press) await page.keyboard.press(row.press)
     if (row.gone) await page.evaluate((eventId) => window.__change(eventId, 'gone'), row.gone)
+    const top = () => page.evaluate(() => window.scrollY)
+    if (row.tall) await page.evaluate(() => window.scrollTo(0, 2000))
+    const before = await top()
+    if (row.tall && before < 1000) throw new InstrumentError(`${id}:頁面捲不下去(${before})`)
     if (row.act) await page.evaluate(({ date, view }) => window.__turn({ ...(date && { date: new Date(...date) }), ...(view && { view }) }), row.act)
     await nextFrames(page)
     if (row.then) await page.keyboard.press(row.then)
@@ -469,7 +506,8 @@ async function runTurnChecks(page, checks) {
       const el = document.activeElement
       return { pass: !!el && el === document.querySelector(expect), focus: el?.outerHTML.slice(0, 160) ?? null }
     }, row.expect)
-    checks.push({ id, kind: row.control ? 'control' : 'contract', title: row.title, pass: got.pass, detail: got.focus })
+    const moved = await top() - before
+    checks.push({ id, kind: row.control ? 'control' : 'contract', title: row.title, pass: got.pass && moved === 0, detail: { focus: got.focus, 頁面捲動: moved } })
   }
 }
 

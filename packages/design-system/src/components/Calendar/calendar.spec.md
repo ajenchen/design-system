@@ -492,7 +492,7 @@ interface CalendarEvent {
 - **Focus**:鍵盤聚焦時(`focus-visible`)畫外描邊,幾何見 `focus-canonical.md`「框怎麼畫」;日期數字鈕走全域 `:focus-visible`;格陣裡的事件列、長條、「+N」、自訂外層往外,「+N」清單浮層裡的列往內(見「焦點框」);`readOnlyDates` 的格子往內。
 - **握著焦點的那一格不見了,焦點不掉出格子區**(BL-1354;`calendar-focus-keep.ts`)【AI 推導】:產品從外面換月 / 換週 / 換日 / 換檢視、換成載入中、把事件拿掉,或格子變矮變高(事件收進「+N」、「+N」不見)——
   - 焦點在日期 / 週數 → 新畫面的停靠點(上次那天還畫得出來就是它 → 今天 → 第一天),同 DateGrid(`../DateGrid/date-grid.spec.md`「顯示的月份被換掉時,焦點不掉出月曆」)。
-  - 焦點在事件或「+N」→ 同一筆還畫著就是它 → 進格那一天 → 停靠點(同「事件詳情浮層」點外面那條)。「+N」清單或詳情開著時換月,關掉之後也落在停靠點。週 / 日 / 議程見 `./calendar-views.spec.md`「鍵盤」「議程」。
+  - 焦點在事件或「+N」→ 同一筆還畫著就是它 → 進格那一天 → 停靠點(同「事件詳情浮層」點外面那條)。「+N」清單、詳情,或產品從格子打開的對話框開著時換月,關掉之後也落在停靠點。週 / 日 / 議程見 `./calendar-views.spec.md`「鍵盤」「議程」。
   - 不搶:焦點在格子區外面(含「今天」、‹ ›)、或已經離開。使用者自己按方向鍵、`PageUp` / `PageDown` 照上表。不捲動頁面。
   - 別家:React Aria 停靠日換了就聚焦它([來源](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/calendar/useCalendarCell.ts#L322-L338))、react-day-picker([來源](https://github.com/gpbl/react-day-picker/blob/v10.0.3/packages/react-day-picker/src/useFocus.ts))、MUI X([來源](https://github.com/mui/mui-x/blob/v9.14.0/packages/x-date-pickers/src/DateCalendar/DayCalendar.tsx#L257-L324))。
 - **驗證**:Storybook a11y addon 0 critical violation。對比:文字 4.5:1 / UI 3:1,已知例外兩條 ——(1)淺色主題類別淡底上 step-7 的字有 5 個色相不到 4.5【維持 U10】(2026-11-27 axe 實測:green 3.70 / yellow 2.45 / orange 3.82 / amber 3.10 / lime 2.78,與 `../../tokens/color/color.spec.md` 記的 2.46–3.82 是同一組,2.45 / 2.46 是工具捨入差);(2)淺色主題非當月日期的淡字 `fg-muted`(#8c8c8c)在白底上 3.36(同一次 axe 實測)【維持 U11】(見「Cell 規則」非當月格)。

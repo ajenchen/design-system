@@ -3,13 +3,14 @@
 // 規格:calendar.spec.md「A11y 預設」焦點那條;順序同 DateGrid(../DateGrid/date-grid.spec.md「顯示的月份被換掉時,焦點不掉出月曆」)。
 import * as React from 'react'
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
-import { handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
+import { handFocusTo, isFocusLost, replaceRemovedOpener } from '@/design-system/lib/overlay-focus-return'
 import { agendaRowsAt, eventPieceIn, originSlotOf } from './calendar-detail-state'
 import { calendarTabStop } from './calendar-grid-helpers'
 
 /**
  * 產品從外面換月 / 換週 / 換日 / 換檢視,或把握著焦點的事件拿掉:React 卸載那一格,焦點掉到 body(瀏覽器不會自己接)。
- * 記住格子區裡握著焦點的是誰,它被拿掉、焦點又真的掉了才接手;焦點在別處(含格子區開出來的浮層)不搶。
+ * 記住格子區裡握著焦點的是誰,它被拿掉、焦點又真的掉了才接手;焦點在別處不搶。
+ * 焦點在從它開出來的對話框裡:只登記落點,對話框關閉、發現開啟者不見時才來問(lib/overlay-focus-return.ts `replaceRemovedOpener`)。
  * 看 DOM 而不看 render:週 / 日的方塊由時間格自己的 state 重排,Calendar 本體不一定重畫(同 Radix FocusScope 的做法)。
  */
 export function useCalendarFocusKeep({
@@ -18,6 +19,7 @@ export function useCalendarFocusKeep({
   entryDayRef,
   entrySlotRef,
   dayStopByIso,
+  isDetailOpener,
 }: {
   /** 換檢視 = 整塊格子區換一個元素,要重新掛 */
   view: string
@@ -25,8 +27,11 @@ export function useCalendarFocusKeep({
   entryDayRef: React.MutableRefObject<string | null>
   entrySlotRef: React.MutableRefObject<string | null>
   dayStopByIso: (iso: string) => HTMLElement | null
+  /** 內建詳情是從它打開的:關閉時的落點由詳情自己算(./calendar-detail-state.ts),這裡不登記 */
+  isDetailOpener: (el: HTMLElement) => boolean
 }) {
-  const heldRef = React.useRef<{ el: HTMLElement; agendaRows: ReturnType<typeof agendaRowsAt> } | null>(null)
+  /** 格子區裡最後一個握著焦點的;`left` = 焦點已經離開它 */
+  const heldRef = React.useRef<{ el: HTMLElement; agendaRows: ReturnType<typeof agendaRowsAt>; left: boolean } | null>(null)
 
   const landing = (grid: HTMLElement, { el, agendaRows }: NonNullable<typeof heldRef.current>): HTMLElement => {
     const stop = calendarTabStop(grid)
@@ -46,8 +51,8 @@ export function useCalendarFocusKeep({
       ?? removalRelayTarget(agendaRows.rows, agendaRows.index, grid.querySelector<HTMLElement>('button[data-calendar-list-row]'))
       ?? focusableContainer(grid)
   }
-  const landingRef = React.useRef(landing)
-  landingRef.current = landing
+  const latest = React.useRef({ landing, isDetailOpener })
+  latest.current = { landing, isDetailOpener }
 
   React.useLayoutEffect(() => {
     const grid = gridRef.current
@@ -56,7 +61,11 @@ export function useCalendarFocusKeep({
       const held = heldRef.current
       if (!held || held.el.isConnected) return
       heldRef.current = null
-      if (isFocusLost(document.activeElement, grid)) handFocusTo(landingRef.current(grid, held), { preventScroll: true })
+      if (!held.left) {
+        if (isFocusLost(document.activeElement, grid)) handFocusTo(latest.current.landing(grid, held), { preventScroll: true })
+      } else if (!latest.current.isDetailOpener(held.el)) {
+        replaceRemovedOpener([held.el], () => (gridRef.current ? latest.current.landing(gridRef.current, held) : null), 'builtin')
+      }
     }
     keep()
     const observer = new MutationObserver(keep)
@@ -67,9 +76,9 @@ export function useCalendarFocusKeep({
   return {
     onFocusCapture: (e: React.FocusEvent<HTMLElement>) => {
       const grid = gridRef.current
-      heldRef.current = grid?.contains(e.target) ? { el: e.target, agendaRows: agendaRowsAt(grid, e.target) } : null
+      if (grid?.contains(e.target)) heldRef.current = { el: e.target, agendaRows: agendaRowsAt(grid, e.target), left: false }
     },
     // 切到別的視窗也會收到 blur,那時 activeElement 還是它,焦點沒有離開
-    onBlurCapture: (e: React.FocusEvent<HTMLElement>) => { if (document.activeElement !== e.target) heldRef.current = null },
+    onBlurCapture: (e: React.FocusEvent<HTMLElement>) => { if (heldRef.current && document.activeElement !== e.target) heldRef.current.left = true },
   }
 }
