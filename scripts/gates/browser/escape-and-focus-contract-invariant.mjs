@@ -173,6 +173,8 @@
  *   F-menu             DropdownMenu 的項目開了受控 Dialog → Esc → 焦點回選單的觸發鈕(不是 body)
  *   F-menu-fileviewer  DropdownMenu 的項目開了受控 FileViewer(不經 DialogContent、直接用 Radix Dialog)→ Esc → 焦點回選單的觸發鈕
  *                      (2026-10-20 獨立驗證 OV-01:FileViewer 自己記開啟者、少了 persistentOpenerOf,修前掉到 body;只有這一列紅)
+ *   F-self-focus-return 沒有觸發鈕的 Dialog / Sheet / Popover(一般按鈕、選單項、快捷鍵、另一個對話框裡的按鈕打開),內容裡的欄位自己先拿走焦點(autoFocus、effect 裡 focus())
+ *                      → Esc → 焦點回打開它的那一顆(選單項 → 選單的觸發鈕),再開再關一次也是(2026-12-26,BL-1367;修前與 0.1.0-beta.167 都掉到 body)
  *   F-menu-select      按鈕觸發的 SelectMenu,底部按鈕在同一刻收起選單、打開受控 Dialog → Esc → 焦點回觸發鈕(不是 body)
  *                      (2026-12-22:觸發鈕的 aria-controls 那一刻已經拿掉,只認它就找不到觸發鈕)
  *   F-menu-select-still 同上,使用者要求減少動態(沒有收起動畫,選單比對話框早一步拿掉、焦點已在 body)
@@ -407,7 +409,7 @@
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
  *   Popover 不放頁首頁尾的護欄 → F-leave-page-back / F-leave-page-forward / F-leave-page-dropped / F-leave-page-clean;只少頁首那個 → F-leave-page-back;只少頁尾那個 → F-leave-page-forward / F-leave-page-dropped;沒打開也放 → F-leave-page-clean;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
- *   不記選單的觸發鈕 → F-menu / F-menu-fileviewer;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十一列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return;不記選單的觸發鈕 → F-menu / F-menu-fileviewer;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十一列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -723,7 +725,14 @@ const MUTANTS = [
     // F-menu-select、F-menu-select-still、F-popover-titled 不連帶:記到的那一顆跟著選單 / Popover 不見後,landingNear 會問打開那一層的是哪一顆,一樣找得回來(BL-1052)
     expectRed: ['F-menu', 'F-menu-fileviewer', 'F-alert-return', 'F-bulk-remove'],
     // 2026-12-24 起由裡往外每一層都記 → 只留最裡面那一顆
-    apply: (src) => replaceOnce(src, /openerRef\.current = openerChainOf\(captureFocusOrigin\(\) \?\? openerJustRemoved\(\)\)/, 'openerRef.current = openerChainOf(captureFocusOrigin() ?? openerJustRemoved()).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
+    apply: (src) => replaceOnce(src, /openerRef\.current = openerChainOf\(opener \?\? openerJustRemoved\(\)\)/, 'openerRef.current = openerChainOf(opener ?? openerJustRemoved()).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
+  },
+  {
+    id: 'self-focus-opener-unrecorded',
+    what: '內容自己先拿走焦點(欄位寫了 autoFocus、或在 effect 裡 focus())時不記開啟者(0.1.0-beta.167 的寫法:只在 onOpenAutoFocus 記,Radix 那時不派發;BL-1367)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-self-focus-return'],
+    apply: (src) => replaceOnce(src, /if \(recordedRef\.current === content \|\| [^\n]+\) return\n/, 'if (content) return\n'),
   },
   {
     id: 'table-landing-unclaimed',
@@ -864,14 +873,14 @@ const MUTANTS = [
     // 批次動作列、Alert 裡開的確認框同理。
     // F-scroll-away:開著 Popover 把那一列捲走,表格要認出它是從哪一列開的才留得住那一列(BL-1234);產品自己給了浮層 id,觸發鈕的 aria-controls 對不上,只剩這份紀錄
     expectRed: ['F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away'],
-    apply: (src) => replaceOnce(src, /\n {6}if \(event\.currentTarget instanceof Element && openerRef\.current\.some\([^\n]+\) layerOpeners\.set\(event\.currentTarget, openerRef\.current\)\n/, '\n'),
+    apply: (src) => replaceOnce(src, /\n {4}if \(content && openerRef\.current\.some\([^\n]+\) layerOpeners\.set\(content, openerRef\.current\)\n/, '\n'),
   },
   {
     id: 'opener-lost-with-layer',
     what: '開啟者比對話框早一步拿掉時不往回找(減少動態時的選單、Alert 的動作、按了自己就不畫的按鈕:焦點已在 body,記不到開啟者)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-menu-select-still', 'F-opener-gone', 'F-alert-return'],
-    apply: (src) => replaceOnce(src, /captureFocusOrigin\(\) \?\? openerJustRemoved\(\)/, 'captureFocusOrigin()'),
+    apply: (src) => replaceOnce(src, /opener \?\? openerJustRemoved\(\)/, 'opener'),
   },
   {
     id: 'command-enter-ignores-panel-buttons',
@@ -889,7 +898,7 @@ const MUTANTS = [
       replaceOnce(src, /import \{ useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf \} from "@\/design-system\/lib\/overlay-focus-return"/,
         'import { captureFocusOrigin, returnFocusToOpener, useExitStartFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"'),
       /const focusReturn = useTriggerlessFocusReturn\(!persistentElements\)/,
-      'const privateOpenerRef = React.useRef<HTMLElement | null>(null)\n  const focusReturn = { onOpenAutoFocus: () => { privateOpenerRef.current = captureFocusOrigin() }, onCloseAutoFocus: (event: Event) => { const opener = privateOpenerRef.current; privateOpenerRef.current = null; returnFocusToOpener(event, opener, { noTrigger: true, modal: !persistentElements }) } }'),
+      'const privateOpenerRef = React.useRef<HTMLElement | null>(null)\n  const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: () => { privateOpenerRef.current = captureFocusOrigin() }, onCloseAutoFocus: (event: Event) => { const opener = privateOpenerRef.current; privateOpenerRef.current = null; returnFocusToOpener(event, opener, { noTrigger: true, modal: !persistentElements }) } }'),
   },
   {
     id: 'link-late-overwrites-typing',
@@ -3128,6 +3137,39 @@ function MenuScene() {
     </div>
   )
 }
+// F-self-focus-return(BL-1367):沒有觸發鈕的三種浮層,內容裡的欄位在 Radix 記開啟者之前就自己拿走焦點。how:auto = autoFocus、effect = 掛上後的 effect 裡 focus()
+function SelfFocusScene({ kind, how }) {
+  const [open, setOpen] = React.useState(false)
+  const [inner, setInner] = React.useState(false)
+  window.__closeScene = () => { setInner(false); setOpen(false) }
+  React.useEffect(() => {
+    const onKey = (e) => { if (e.key === 'k' && e.ctrlKey) { e.preventDefault(); setOpen(true) } }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+  const fields = <><SelfFocusField how={how} /><Button data-open-inner onClick={() => setInner(true)}>新增分類</Button></>
+  return (
+    <div>
+      <Button data-open onClick={() => setOpen(true)}>新增頻道</Button>
+      <Button data-by-key>匯出</Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button data-menu-trigger>更多</Button></DropdownMenuTrigger>
+        <DropdownMenuContent><DropdownMenuItem onSelect={() => setOpen(true)}>重新命名</DropdownMenuItem></DropdownMenuContent>
+      </DropdownMenu>
+      {kind === 'dialog' && <Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug" width={440}><DialogHeader><DialogTitle>新增頻道</DialogTitle></DialogHeader><DialogBody>{fields}</DialogBody></DialogContent></Dialog>}
+      {kind === 'sheet' && <Sheet open={open} onOpenChange={setOpen}><SheetContent id="scene-dialog"><SheetHeader><SheetTitle>新增頻道</SheetTitle></SheetHeader><SheetBody>{fields}</SheetBody></SheetContent></Sheet>}
+      {kind === 'popover' && <Popover open={open} onOpenChange={setOpen}><PopoverAnchor><span>頻道</span></PopoverAnchor><PopoverContent id="scene-dialog" aria-label="新增頻道"><PopoverBody>{fields}</PopoverBody></PopoverContent></Popover>}
+      <Dialog open={inner} onOpenChange={setInner}>
+        <DialogContent id="scene-inner" height="hug" width={360}><DialogHeader><DialogTitle>新增分類</DialogTitle></DialogHeader><DialogBody><SelfFocusField how={how} /></DialogBody></DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+function SelfFocusField({ how }) {
+  const boxRef = React.useRef(null)
+  React.useEffect(() => { if (how === 'effect') boxRef.current.querySelector('input').focus() }, [how])
+  return <div ref={boxRef}><Input data-self-focus aria-label="名稱" autoFocus={how === 'auto'} /></div>
+}
 // 附件列「⋯」→ 預覽:FileViewer 由受控 open 開、沒有觸發點,開啟者是會跟著關掉的選單項
 function MenuFileViewerScene() {
   const [open, setOpen] = React.useState(false)
@@ -4945,6 +4987,7 @@ const SCENES = {
   truncatedHost: () => <TruncatedHostScene />,
   truncatedStops: () => <TruncatedStopsScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
+  ...Object.fromEntries(['dialog', 'sheet', 'popover'].flatMap((kind) => ['auto', 'effect'].map((how) => ['selfFocus-' + kind + '-' + how, () => <SelfFocusScene kind={kind} how={how} />]))),
   popoverNamedByHeading: () => <PopoverOpensDialogScene heading />,
   ...Object.fromEntries(['disabled', 'trigger', 'removed', 'row', 'rowmenu', 'rowmenuown', 'rowmenukeep', 'rowmenuagain', 'rowctx', 'listmenu', 'pair', 'menu', 'boxed', 'vanish', 'alert'].map((how) => ['openerGone-' + how, () => <OpenerGoneScene how={how} />])),
   remove: () => <RemoveScene />,
@@ -6240,6 +6283,39 @@ async function runChecks(page, only, claim = () => true) {
   s = await snap()
   check('F-menu-fileviewer', 'contract', 'DropdownMenu 的項目開了受控 FileViewer(沒有觸發點、不經 DialogContent)→ Esc 關閉後焦點回選單的觸發鈕「附件動作」(修前 body)',
     !s.dialog && s.active === 'BUTTON:附件動作', s)
+  })
+
+  await part(async () => {
+  // ── F-self-focus-return ──(BL-1367)
+  const got = {}, want = {}
+  for (const kind of ['dialog', 'sheet', 'popover']) for (const how of ['auto', 'effect']) {
+    await scene(`selfFocus-${kind}-${how}`)
+    const closed = async (name, expected, open) => {
+      await open()
+      await waitSel('#scene-dialog[data-state="open"] input', `${kind} ${name} 沒打開浮層`)
+      await d.settle()
+      const inside = await page.evaluate(() => !!document.activeElement?.closest('#scene-dialog') && document.activeElement.tagName === 'INPUT')
+      needs(inside, '欄位沒有自己拿走焦點,這一列量不到東西', { kind, how, name })
+      if (name === '疊一個') {
+        await d.press('Tab'); await d.press('Enter')
+        await waitSel('#scene-inner[data-state="open"] input', '裡面的對話框沒開')
+        await d.settle(); await d.press('Escape'); await d.settle()
+        got[`${kind} ${how} 裡面的對話框關掉`] = (await snap()).active
+        want[`${kind} ${how} 裡面的對話框關掉`] = 'BUTTON:新增分類'
+      }
+      await d.press('Escape'); await d.settle()
+      got[`${kind} ${how} ${name}`] = (await snap()).active
+      want[`${kind} ${how} ${name}`] = expected
+    }
+    const byButton = async () => { await page.focus('[data-open]'); await d.press('Enter') }
+    await closed('一般按鈕', 'BUTTON:新增頻道', byButton)
+    await closed('一般按鈕再一次', 'BUTTON:新增頻道', byButton)
+    await closed('疊一個', 'BUTTON:新增頻道', byButton)
+    await closed('快捷鍵', 'BUTTON:匯出', async () => { await page.focus('[data-by-key]'); await d.press('Control+k') })
+    await closed('選單項', 'BUTTON:更多', async () => { await page.focus('[data-menu-trigger]'); await d.press('Enter'); await waitSel('[role="menuitem"]', '選單沒開'); await d.settle(); await d.press('Enter') })
+  }
+  check('F-self-focus-return', 'contract', '沒有觸發鈕的 Dialog / Sheet / Popover,內容裡的欄位自己先拿走焦點(autoFocus、effect 裡 focus())→ Esc 關閉後焦點回打開它的那一顆(修前 body)',
+    JSON.stringify(got) === JSON.stringify(want), Object.fromEntries(Object.entries(got).filter(([k, v]) => v !== want[k])))
   })
 
   // ── F-menu-select / F-menu-select-still ──

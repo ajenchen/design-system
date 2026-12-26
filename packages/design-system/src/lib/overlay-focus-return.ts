@@ -362,6 +362,9 @@ function landingNear(opener: HTMLElement, asked: ReadonlySet<Element> = new Set(
   return stations.find(isAhead) ?? stations.pop() ?? (layer && canTakeFocus(layer) ? layer : null)
 }
 
+/** 焦點進到一塊裡的那一下,它是從哪一顆來的(浮層與 `useFocusLayer` 共用);之前沒有焦點 → null */
+const cameFrom = (event: React.FocusEvent): HTMLElement | null => (event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null)
+
 /** 進來之前沒有焦點、由元件自己猜從哪裡來的那幾塊(`BulkActionBar`) */
 const guessedOrigins = new WeakSet<Element>()
 
@@ -427,7 +430,7 @@ export function useFocusLayer<T extends HTMLElement>(ref: ComposableRef<T>, onFo
     onFocusCapture: (event: React.FocusEvent<T>, guess?: HTMLElement | null) => {
       onFocusCapture?.(event)
       const layer = event.currentTarget
-      const from = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : (guess ?? null)
+      const from = cameFrom(event) ?? guess ?? null
       if (from ? restingFocusOf(from, layer) : layerOpeners.has(layer)) return // from = null 又記過了:切走視窗再切回來
       const overlay = overlayAround(layer)
       const opener = overlay ? (restingFocusOf(from, overlay)?.element ?? overlay) : persistentOpenerOf(from)
@@ -448,7 +451,7 @@ export function radixTriggerOf(content: Element | null): HTMLElement | null {
 
 /**
  * DialogContent / SheetContent 的預設(2026-10-01,待辦總帳 OE29):內容掛上時記下開啟者,關閉時沒有 Radix 觸發點就還給它。
- * 回傳的兩個 handler 由 DS 的 Content **組合**(consumer 的 `onOpenAutoFocus` / `onCloseAutoFocus` 先跑;consumer 已 `preventDefault` 就不接 ——
+ * 回傳的 handler 由 DS 的 Content **組合**(consumer 的 `onOpenAutoFocus` / `onCloseAutoFocus` 先跑;consumer 已 `preventDefault` 就不接 ——
  * AgentPanel 改名 / 刪除對話框這類自己接線的照舊由自己勝出)。`modal` 照 Radix 的 modal 狀態(並存 `persistentElements` 時為 false)。
  * 還給哪一顆見 `openerNow`。消費者:PopoverContent(沒有觸發鈕時)、DialogContent、SheetContent、FileViewer(不經 DialogContent、直接用 Radix Dialog;2026-10-20 前自己記 `captureFocusOrigin`、少了
  * `persistentOpenerOf` 那一步 → 從選單項開、關閉後焦點掉到 body,獨立驗證 OV-01)。
@@ -456,16 +459,32 @@ export function radixTriggerOf(content: Element | null): HTMLElement | null {
 export function useTriggerlessFocusReturn(modal: boolean): {
   onOpenAutoFocus: (event: Event) => void
   onCloseAutoFocus: (event: Event) => void
+  /** 做出 Content 的 `onFocusCapture`(consumer 的先跑):內容自己先拿走焦點時,開啟者由這裡記 */
+  recordOnFocusEntry: (consumer?: React.FocusEventHandler<HTMLDivElement>) => React.FocusEventHandler<HTMLDivElement>
 } {
   const openerRef = React.useRef<OpenerChain>([])
+  /** 這一次打開已經記過開啟者的那個內容節點(每次打開都是新的節點) */
+  const recordedRef = React.useRef<Element | null>(null)
+  // 住在選單 / 浮層裡的開啟者,連它外面每一層的觸發鈕一起記
+  const record = (content: Element | null, opener: HTMLElement | null) => {
+    recordedRef.current = content
+    openerRef.current = openerChainOf(opener ?? openerJustRemoved())
+    if (content) inputAtOpen.set(content, getLastUserInput())
+    for (const { el } of openerRef.current) rememberPlace(el)
+    // 記進「浮層 → 開啟者」(restingFocusOf 穿過受控、沒有觸發點的對話框時用;BL-064)
+    if (content && openerRef.current.some(({ el }) => el)) layerOpeners.set(content, openerRef.current)
+  }
   return {
-    // FocusScope 派發 onOpenAutoFocus 時焦點還沒搬進來 → 讀到的是開啟者;住在選單 / 浮層裡的,連它外面每一層的觸發鈕一起記
-    onOpenAutoFocus: (event) => {
-      openerRef.current = openerChainOf(captureFocusOrigin() ?? openerJustRemoved())
-      if (event.currentTarget instanceof Element) inputAtOpen.set(event.currentTarget, getLastUserInput())
-      for (const { el } of openerRef.current) rememberPlace(el)
-      // 記進「浮層 → 開啟者」(restingFocusOf 穿過受控、沒有觸發點的對話框時用;BL-064)
-      if (event.currentTarget instanceof Element && openerRef.current.some(({ el }) => el)) layerOpeners.set(event.currentTarget, openerRef.current)
+    // FocusScope 派發 onOpenAutoFocus 時焦點還沒搬進來 → 讀到的是開啟者
+    onOpenAutoFocus: (event) => record(event.currentTarget instanceof Element ? event.currentTarget : null, captureFocusOrigin()),
+    // 內容裡的欄位寫了 `autoFocus`、或在自己的 effect 裡 `focus()`:都比 FocusScope 早,它一看焦點已經在裡面就**不派發** onOpenAutoFocus
+    // (`@radix-ui/react-focus-scope` 1.3.5 `dist/index.mjs` `hasFocusedCandidate`)→ 沒人記開啟者,關閉後焦點掉到 body(BL-1367;0.1.0-beta.167 也是)。
+    // 焦點第一次進來那一下的 `relatedTarget` 就是開啟者(MUI 同一個做法:`@mui/material` 9.6.0 `Unstable_TrapFocus/FocusTrap.js` `onFocus`)。
+    recordOnFocusEntry: (consumer) => (event) => {
+      consumer?.(event)
+      const content = event.currentTarget
+      if (recordedRef.current === content || !content.contains(event.target)) return
+      record(content, cameFrom(event))
     },
     onCloseAutoFocus: (event) => {
       // 不在這裡清掉:modal 收起那一刻若沒還成,卸載時會再呼叫一次(useExitStartFocusReturn 的 (2));下一次開啟時 onOpenAutoFocus 會重記

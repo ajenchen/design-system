@@ -200,6 +200,7 @@ const SheetContent = React.forwardRef<
         style={widthStyle ? { ...widthStyle, ...style } : style}
         {...descriptionPresence.descriptionPresenceProps}
         {...props}
+        onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
         // modal:按在畫在遮罩上面的東西不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。非 modal 側板沒有遮罩,照 Radix;
         // 只有通知(Toast)例外:點它、焦點進去都不關(lib/toast-focus.ts,同 DialogContent)
         {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: withToastInteraction(props.onInteractOutside) })}

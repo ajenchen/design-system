@@ -371,6 +371,7 @@ const DialogContent = React.forwardRef<
       }}
       {...descriptionPresence.descriptionPresenceProps}
       {...props}
+      onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
       // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(lib/overlay-modal-mask.ts);使用端的 onPointerDownOutside 先跑。
       // 並存與 modal={false} 不經這裡(沒有這個遮罩,照上方 guardOutside / 使用端的);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
       {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) }

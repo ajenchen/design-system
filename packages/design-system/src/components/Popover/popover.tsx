@@ -501,6 +501,7 @@ const PopoverContent = React.forwardRef<
             ...style,
           }}
           {...props}
+          onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
           asChild={false}
           {...(coverAnchor ? OVERLAY_COVER_PLACEMENT : null)}
           // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
