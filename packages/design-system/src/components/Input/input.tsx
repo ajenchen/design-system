@@ -9,6 +9,7 @@ import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useReso
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { FieldError } from '@/design-system/components/Field/field'
@@ -177,30 +178,20 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // (1) remount-stale — 切 view / readonly(native input unmount)再回 edit,native input 從
     //     defaultValue attribute 重掛 → 顯示 stale 初始值,與 mirror 判定分歧;
     // (2) form.reset() stale — HTML 標準 reset 不發 input event,onChange mirror 停在 reset 前的值
-    //     (下方 reset bridge 修)。
+    //     (下方 useFormReset 修)。
     // controlled(傳 value)時 useControllable 純 passthrough,行為與原本完全一致。
     // consumer onChange 不接進 hook(保留 native event signature),於 <input> onChange 另行轉發。
     const isControlled = value !== undefined
-    const [resolved, setResolved] = useControllable<string | number | readonly string[]>({
+    const [resolved, setResolved, putBack] = useControllable<string | number | readonly string[]>({
       value: value as string | number | readonly string[] | undefined,
       defaultValue: defaultValue ?? '',
     })
     const displayValue = resolved != null && resolved !== '' ? String(resolved) : null
     const showDisplaySpan = isView || (resolvedMode === 'readonly' && displayValue == null)
 
-    // form.reset() bridge(uncontrolled only):reset 恢復 defaultValue 但不發 input event →
-    // 手動把 resolved 歸位 defaultValue。keyed on showDisplaySpan:view 分支不掛 native input,
-    // 回 edit 重掛時 effect 重跑補掛 listener。
     const innerRef = React.useRef<HTMLInputElement | null>(null)
-    React.useEffect(() => {
-      if (isControlled || showDisplaySpan) return
-      const form = innerRef.current?.form
-      if (!form) return
-      const handleReset = () => setResolved(defaultValue ?? '')
-      form.addEventListener('reset', handleReset)
-      return () => form.removeEventListener('reset', handleReset)
-    }, [isControlled, showDisplaySpan, defaultValue, setResolved])
-    // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref
+    useFormReset(innerRef, isControlled ? null : () => { putBack(defaultValue ?? '') }, showDisplaySpan)
+    // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref
     // 唯讀的值放不下(user 2026-12-22「要，滑過顯示全文」)與停用的值放不下(tooltip.spec.md「何時用」截斷文字)都出全文;編輯中不量、不出提示。
     // 輸入框的字不在 textContent 裡,換值靠 deps 重量
     // 密碼不出提示、純顯示也不畫明文(input.spec.md「密碼不外露」)

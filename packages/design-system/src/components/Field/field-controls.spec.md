@@ -379,7 +379,7 @@ View 的消費者:
 
 **readonly native input 兩派統一**(2026-07-08):Input / Textarea 的 readonly **空值** 走 view-span 顯 `-`;readonly **有值** 仍走 native input 保留選取/複製語意;Input 的值放不下時滑過顯示全文(2026-12-22 user「要，滑過顯示全文」,編輯中不出)。NumberInput 非 edit 一律走 span(readonly 的 span 外框照「Focus 行為」仍是 tab stop:`field-wrapper.tsx#readonlyTabStopProps`)。
 
-**「有值」怎麼判**:uncontrolled(只傳 `defaultValue`)同樣算有值 —— 以 `useControllable` 的 resolved value 為準(打字會寫回,`form.reset()` 歸位 `defaultValue`),切 view / readonly 後跟畫面上原本的值一致;controlled 照傳進來的值。
+**「有值」怎麼判**:uncontrolled(只傳 `defaultValue`)同樣算有值 —— 以 `useControllable` 的 resolved value 為準(打字會寫回,`form.reset()` 歸位**現在的** `defaultValue`:切過檢視、換過 `defaultValue`、或在換畫面的同一次更新裡送都算;被取消的 reset 不算),切 view / readonly 後跟畫面上原本的值一致;controlled 照傳進來的值。
 
 **空值符號顏色**(2026-07-09 user 拍板〔UD-J02〕verbatim「「-」代表的是不可編輯只拿來供檢視的值所以應該跟readonly 的value同樣顏色吧」):不可編輯「-」= `text-foreground`(同 readonly value 色,非 placeholder 提示的裝飾語意);disabled → `text-fg-disabled`(M24)。SSOT helper = `field-context.ts` `fieldEmptyColorClass(resolvedMode)`,全 Field family view/readonly/disabled 空值 span 消費(禁散寫 `text-fg-muted`)。
 

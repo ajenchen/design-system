@@ -6,6 +6,8 @@ import { useFieldContext, useResolvedFieldDisabled, useResolvedFieldMode, useRes
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { FieldValueDisplay } from '@/design-system/components/Field/field-value-display'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { formatCount } from '@/design-system/lib/format-count'
 
@@ -90,7 +92,12 @@ const Slider = React.forwardRef<
   const safeDefaultValue =
     Array.isArray(defaultValue) && defaultValue.length === 0 ? [minValue] : defaultValue
   // 值由這一層持有(同 RadioGroup):純顯示 / 唯讀不畫軌道,只傳 defaultValue 時也要讀得到目前的值
-  const [currentValue, setCurrentValue] = useControllable<number[]>({ value: safeValue, defaultValue: safeDefaultValue ?? [minValue], onChange: onValueChange })
+  const initialValue = safeDefaultValue ?? [minValue]
+  const [currentValue, setCurrentValue, putBack] = useControllable<number[]>({ value: safeValue, defaultValue: initialValue, onChange: onValueChange })
+  const isControlled = safeValue !== undefined
+  const innerRef = React.useRef<HTMLSpanElement | null>(null)
+  useFormReset(innerRef, isControlled ? null : () => { if (String(currentValue) !== String(initialValue)) putBack(initialValue) }, fieldMode, props.form)
+  const setRef = useComposedRefs<HTMLSpanElement>(innerRef, ref)
   // 推導要渲染幾個 thumb:controlled 用 value,uncontrolled 用 defaultValue,
   // 都沒有時 fallback 單 thumb(Radix 預設行為)
   const thumbCount =
@@ -130,9 +137,10 @@ const Slider = React.forwardRef<
 
   return (
     <SliderPrimitive.Root
-      ref={ref}
+      ref={setRef}
       value={currentValue}
-      onValueChange={setCurrentValue}
+      // Radix 放回的是掛上當時的值,不算
+      onValueChange={(next) => { if (isControlled || !isFormResetting()) setCurrentValue(next) }}
       className={cn(sliderRootVariants({ size: resolvedSize }), className)}
       {...props}
       disabled={(props as { disabled?: boolean }).disabled || fieldDisabled}

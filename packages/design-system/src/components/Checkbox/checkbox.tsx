@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
 import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { useControllable } from "@/design-system/hooks/use-controllable"
+import { isFormResetting, useFormReset } from "@/design-system/hooks/use-form-reset"
 import { fieldWrapperStyles, ReadonlyFormValue } from "@/design-system/components/Field/field-wrapper"
 import { SelectionItem } from "@/design-system/components/SelectionControl/selection-item"
 import type { RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
@@ -186,31 +187,21 @@ const Checkbox = React.forwardRef<
 
     // ── Resolved checked SSOT(controlled / uncontrolled dual-mode,2026-07-17 d26i0)──────────
     // 對齊 Input / Textarea 既有做法(useControllable 內部
-    // resolved value + form.reset bridge)。修 view / readonly 分支原各自讀 raw prop 導致「uncontrolled
+    // resolved value + useFormReset)。修 view / readonly 分支原各自讀 raw prop 導致「uncontrolled
     // 切 mode 丟失目前值」的 dual-mode 缺口。controlled(傳 checked)時 useControllable 純 passthrough,
     // edit 行為 Δ=0。
     const isControlled = checkedProp !== undefined
     // view 態的讀屏字(是 / 否)經 I18nProvider `boolean-value`(hook 必在 view early return 之前)
     const booleanValueLabel = useBooleanValueLabel()
-    const [resolvedChecked, setResolvedChecked] = useControllable<boolean | 'indeterminate'>({
+    const [resolvedChecked, setResolvedChecked, putBack] = useControllable<boolean | 'indeterminate'>({
       value: checkedProp,
       defaultValue: defaultCheckedProp ?? false,
     })
 
-    // form.reset() bridge(uncontrolled only):wrapper 取得 controllable 主導後,HTML 標準 reset 不發
-    // 變更事件 → 手動把 resolvedChecked 歸位 defaultChecked(對齊 input.tsx 同名 bridge)。keyed on
-    // resolvedMode:切回 edit 重掛 native Root 時 effect 重跑補掛 listener;view / readonly(Root
-    // unmount)時 innerRef 為 null → early return 不掛。
     const innerRef = React.useRef<HTMLButtonElement | null>(null)
-    React.useEffect(() => {
-      if (isControlled) return
-      const form = innerRef.current?.form
-      if (!form) return
-      const handleReset = () => setResolvedChecked(defaultCheckedProp ?? false)
-      form.addEventListener('reset', handleReset)
-      return () => form.removeEventListener('reset', handleReset)
-    }, [isControlled, resolvedMode, defaultCheckedProp, setResolvedChecked])
-    // innerRef 供 reset bridge 取 form,同時轉發 forwardRef ref。
+    const defaultChecked = defaultCheckedProp ?? false
+    useFormReset(innerRef, isControlled ? null : () => { if (putBack(defaultChecked)) onCheckedChange?.(defaultChecked) }, resolvedMode)
+    // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref。
     const setRef = useComposedRefs<HTMLButtonElement>(innerRef, ref)
 
     // ── mode='view'(下移至所有 hooks 之後,per #35 Rules of Hooks)──────────
@@ -289,6 +280,7 @@ const Checkbox = React.forwardRef<
         // 時 useControllable 純 passthrough,edit 行為 Δ=0。
         checked={resolvedChecked}
         onCheckedChange={(next) => {
+          if (!isControlled && isFormResetting()) return // Radix 放回的是掛上當時的值,不算
           setResolvedChecked(next)
           onCheckedChange?.(next)
         }}

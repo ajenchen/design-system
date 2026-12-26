@@ -18,7 +18,7 @@ export function useControllable<T>({
   value?: T
   defaultValue: T
   onChange?: (next: T) => void
-}): [T, (next: T | ((prev: T) => T)) => void] {
+}): [T, (next: T | ((prev: T) => T)) => void, (next: T) => boolean] {
   const isControlled = value !== undefined
   const [internal, setInternal] = useState<T>(defaultValue)
   const onChangeRef = useRef(onChange)
@@ -30,16 +30,29 @@ export function useControllable<T>({
   // current 走 ref、setter 只依 isControlled,行為 Δ=0(functional updater 讀最近 render 值,同 Radix)。
   const currentRef = useRef(current)
   currentRef.current = current
+  // 含「剛設、還沒重畫」的值;只給 putBack 比對用
+  const newestRef = useRef(current)
+  newestRef.current = current
 
   const setValue = useCallback(
     (next: T | ((prev: T) => T)) => {
       const computed =
         typeof next === 'function' ? (next as (prev: T) => T)(currentRef.current) : next
-      if (!isControlled) setInternal(computed)
+      if (!isControlled) {
+        newestRef.current = computed
+        setInternal(computed)
+      }
       onChangeRef.current?.(computed)
     },
     [isControlled]
   )
 
-  return [current, setValue]
+  // 表單重設用:放回 next,跟現在的值不同才設、才通知;回傳有沒有動(同 Radix:值沒變不發 change)
+  const putBack = useCallback((next: T) => {
+    if (Object.is(newestRef.current, next)) return false
+    setValue(next)
+    return true
+  }, [setValue])
+
+  return [current, setValue, putBack]
 }
