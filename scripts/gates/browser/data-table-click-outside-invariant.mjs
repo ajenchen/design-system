@@ -72,6 +72,7 @@
  *   P-hide-mid-scroll        剛捲 1200 就藏起來(還沒判定停住)→ 打開 → 看得到的每一段都是內容,沒有停在灰色佔位
  *   P-first-frame-rows       藏起來 → 打開 → 真正畫出來的第一格就有列,沒有一段停在灰色佔位(2026-12-26)
  *   P-first-frame-at-once    捲的同一刻就藏、停住的判定還沒到就打開 → 真正畫出來的第一格就有列(BL-1369)
+ *   P-first-frame-mid-fling  連續快捲(每個畫面更新都超過一個可視高,正在分批補列)途中藏一下就打開 → 真正畫出來的第一格就有列(BL-1369)
  *   P-first-frame-width      藏著時換寬度 → 打開 → 第一格的欄寬、列、捲軸就跟停下後一樣
  *   E-url-tab-commits        網址格(原本有網址)按鉛筆進編輯 → 打新網址 → Tab → 存進去的是新網址
  *   C-text-tab-commits       [對照] 同一張表的文字格照樣做 → 存進去(修前就對;證明量具看得到「存了」)
@@ -97,10 +98,10 @@
  *   列換了第幾列不重量(ref 固定成同一支)→ H-moved-delete / H-moved-insert / H-moved-sort
  *   「字型載完」量過之後不等寫回畫面(2026-12-24 的寫法)→ H-font-once
  *   藏著時照樣量寬、把橫向夾回最左邊(2026-12-14 → 12-24 的寫法)→ P-hide-keeps-x
- *   藏著時把每一列量成 0 高 → P-hide-keeps-y / P-hide-mid-scroll / P-first-frame-rows / P-first-frame-width / P-first-frame-at-once
+ *   藏著時把每一列量成 0 高 → P-hide-keeps-y / P-hide-mid-scroll / P-first-frame-rows / P-first-frame-width / P-first-frame-at-once / P-first-frame-mid-fling
  *   再打開時不對捲動位置(2026-12-25 前的寫法)→ P-hide-mid-scroll / P-first-frame-at-once
- *   藏著時才送到的捲動照收(修前)→ P-first-frame-at-once
- *   藏著時虛擬捲動照量到的 0 高算(修前)→ P-first-frame-rows;表頭的操作欄由 Q-actions-keep-width 判
+ *   再打開時分批補列照舊從頭等 60ms(修前)→ P-first-frame-at-once / P-first-frame-mid-fling
+ *   藏著時虛擬捲動照量到的 0 高算(修前)→ P-first-frame-rows / P-first-frame-at-once;表頭的操作欄由 Q-actions-keep-width 判
  *   再出現時等下一格才改(修前)→ P-first-frame-width
  *   網址格不回報正在打的字(修前的寫法)→ E-url-tab-commits
  *   點外清除回到「按在任何一張表的外框裡都不是外面」(修前的寫法)→ T-a-range-click-b / T-b-range-click-a / T-inner-range-click-outer
@@ -402,7 +403,7 @@ const MUTANTS = [
     id: 'hidden-rows-measured-zero',
     what: '藏著時把每一列量成 0 高,打開後直向位置被補償推走',
     file: DATA_TABLE,
-    expectRed: ['P-hide-keeps-y', 'P-hide-mid-scroll', 'P-first-frame-rows', 'P-first-frame-width', 'P-first-frame-at-once'],
+    expectRed: ['P-hide-keeps-y', 'P-hide-mid-scroll', 'P-first-frame-rows', 'P-first-frame-width', 'P-first-frame-at-once', 'P-first-frame-mid-fling'],
     apply: (src) => replaceOnce(src, /if \(size > 0 \|\| \(instance\.scrollElement\?\.clientWidth \?\? 0\) > 0\) return size/, 'return size'),
   },
   {
@@ -413,17 +414,17 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(known != null && Math\.abs\(known - body\.scrollTop\) > 1\) body\.dispatchEvent\(new Event\('scroll'\)\)/, ''),
   },
   {
-    id: 'hidden-scroll-taken',
-    what: '藏著時才送到的捲動照收,位置 0 當成捲回最上面(修前)',
+    id: 'shown-batch-waits',
+    what: '再打開時分批補列照舊從頭等 60ms 才補滿(修前):剛捲就藏、快捲途中藏都會空白',
     file: DATA_TABLE,
-    expectRed: ['P-first-frame-at-once'],
-    apply: (src) => replaceOnce(src, /\n {6}if \(isScrolling && hidden\(\)\) return/, ''),
+    expectRed: ['P-first-frame-at-once', 'P-first-frame-mid-fling'],
+    apply: (src) => replaceOnce(src, /\n {6}if \(S\.batch\) \{ S\.batchStop = true; flushSync\(bumpShellTick\) \}/, ''),
   },
   {
     id: 'hidden-rows-dropped',
     what: '藏著時虛擬捲動照量到的 0 高算,一列都不掛(修前)',
     file: DATA_TABLE,
-    expectRed: ['P-first-frame-rows'],
+    expectRed: ['P-first-frame-rows', 'P-first-frame-at-once'],
     apply: (src) => replaceOnce(src, /\n {4}observeElementRect: observeBodyRect,/, ''),
   },
   {
@@ -1276,7 +1277,7 @@ async function runChecks(page, label) {
   }
 
   // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀
-  for (const [id, what, width, atOnce] of [['P-first-frame-rows', '藏起來 → 打開 → 第一格就有列', null], ['P-first-frame-width', '藏著時換寬度 → 打開 → 第一格就跟停下後一樣', 1400], ['P-first-frame-at-once', '捲的同一刻就藏、停住的判定還沒到就打開 → 第一格就有列', null, true]]) {
+  for (const [id, what, width, atOnce, fling] of [['P-first-frame-rows', '藏起來 → 打開 → 第一格就有列', null], ['P-first-frame-width', '藏著時換寬度 → 打開 → 第一格就跟停下後一樣', 1400], ['P-first-frame-at-once', '捲的同一刻就藏、停住的判定還沒到就打開 → 第一格就有列', null, true], ['P-first-frame-mid-fling', '連續快捲途中藏一下就打開 → 第一格就有列', null, true, true]]) {
     await fresh()
     if (!atOnce) await page.evaluate(() => { document.querySelector('[data-sheet="far"] [data-datatable-hscroll]').scrollTop = 600 })
     await page.waitForTimeout(400) // 固定等待:停住的判定要在藏起來之前跑完(藏著時才跑的那一種由 P-hide-mid-scroll 判)
@@ -1294,9 +1295,28 @@ async function runChecks(page, label) {
       for (let y = top + 2; y < bottom - 2; y += 4) if (!rows.some((b) => y >= b.top - 1 && y <= b.bottom + 1)) blank += 4
       return { y: Math.round(box.scrollTop), blank, visible: Math.round(bottom - top), box: at(box), header: [...box.querySelectorAll('[role="columnheader"]')].map(at).join(' ') }
     }
-    const first = await page.evaluate(async ([source, atOnce]) => {
+    const first = await page.evaluate(async ([source, atOnce, fling]) => {
       const now = new Function(`return (${source})()`)
-      if (atOnce) {
+      if (fling) {
+        const sheet = document.querySelector('[data-sheet="far"]'), box = sheet.querySelector('[data-datatable-hscroll]'), frame = () => new Promise(requestAnimationFrame)
+        const stats = window.__dtRowRenderStats = { renders: 0, fresh: 0, missIdx: {}, epochIdx: {} }
+        // 分批補列要在「位置 60ms 沒變」之前藏完再打開,量具才量得到;機器剛好慢就從頭再捲一次
+        let missed = '沒有開始'
+        for (let turn = 0; missed && turn < 8; turn++) {
+          box.scrollTop = 0
+          await new Promise((done) => setTimeout(done, 300)) // 固定等待:停住的判定(150ms 的計時器加一個畫面更新)
+          for (let i = 1; i <= 3; i++) { box.scrollTop = Math.round(i * 1.2 * box.clientHeight); await frame() }
+          window.__flingY = Math.round(box.scrollTop)
+          const batch = stats.scrollBatch, start = performance.now()
+          window.__hideFar(true)
+          await frame(); await frame()
+          const took = Math.round(performance.now() - start)
+          missed = batch && !sheet.offsetWidth && took < 55 ? null : `分批中 ${batch},藏了 ${took}ms`
+          if (missed) { window.__hideFar(false); await frame() }
+        }
+        delete window.__dtRowRenderStats
+        if (missed) return { missed }
+      } else if (atOnce) {
         const sheet = document.querySelector('[data-sheet="far"]'), start = performance.now()
         sheet.querySelector('[data-datatable-hscroll]').scrollTop = 600
         window.__hideFar(true)
@@ -1315,12 +1335,12 @@ async function runChecks(page, label) {
       }
       step()
       })
-    }, [read.toString(), !!atOnce])
+    }, [read.toString(), !!atOnce, !!fling])
     if (first.missed) throw new InstrumentError(`${id}:沒有趕在停住的判定之前打開(${first.missed})`)
     await d.settle()
     const end = await page.evaluate(read)
     if (end.visible < 100 || !end.header) throw new InstrumentError(`租金表停下後看不到列:${JSON.stringify(end)}`)
-    check(id, 'contract', what, first.y === 600 && first.blank === 0 && JSON.stringify(first) === JSON.stringify(end), { first, end })
+    check(id, 'contract', what, first.y === (fling ? await page.evaluate(() => window.__flingY) : 600) && first.blank === 0 && JSON.stringify(first) === JSON.stringify(end), { first, end })
   }
 
   // ── (E)打字的格按 Tab 離開 = 存檔 ──
