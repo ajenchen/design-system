@@ -20,6 +20,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
+import { DENSITY_ATTRIBUTES } from '@/design-system/lib/overlay-density'
 import { formatCount } from '@/design-system/lib/format-count'
 
 // MUI usePagination 預設同款(boundaryCount/siblingCount = 1/1;https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L18 )。內部常數不開 props(M21
@@ -111,7 +112,14 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
       needRef.current = []
       measure()
     })
-    return () => { ro.disconnect(); stopFonts() }
+    // 外層換了密度(整頁或區塊的屬性):每一階的寬都變了,記下的是舊密度的。一樣清掉重量,不然換回較窄的密度時放不回來
+    const density = new MutationObserver((records) => {
+      if (!records.some((r) => r.target.contains(nav))) return
+      needRef.current = []
+      measure()
+    })
+    density.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
+    return () => { ro.disconnect(); stopFonts(); density.disconnect() }
   }, [nav, measure])
 
   return tier
