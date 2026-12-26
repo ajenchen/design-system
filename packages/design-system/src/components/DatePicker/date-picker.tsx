@@ -817,7 +817,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           ref={ref}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
           className={cn(fieldWrapperStyles({ mode: 'view', variant, width: fieldWidthVariant(width), size }), className)}
-          style={fieldWidthStyle(width, props.style)}
+          style={fieldWidthStyle(width, props.style, 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
           data-field-mode="view"
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30;data-table.spec.md「十一、Cell 單行截斷原則」view 態元件自管 truncation) */}

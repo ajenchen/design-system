@@ -371,7 +371,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         data-field-mode="view"
         aria-label={ariaLabel}
         {...rest}
-        style={fieldWidthStyle(width, rest.style)}
+        style={fieldWidthStyle(width, rest.style, isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign)}>
           {isEmpty

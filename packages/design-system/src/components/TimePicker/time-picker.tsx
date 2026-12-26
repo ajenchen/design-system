@@ -349,7 +349,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           ref={ref}
           {...props}
           className={cn(fieldWrapperStyles({ mode: 'view', variant, size, width: fieldWidthVariant(width) }), className)}
-          style={fieldWidthStyle(width, props.style)}
+          style={fieldWidthStyle(width, props.style, 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
           data-field-mode="view"
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30;data-table.spec.md「十一、Cell 單行截斷原則」view 態元件自管 truncation) */}
@@ -368,6 +368,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     // readonly / disabled
     if (!isEditable) {
       return (
+        <TruncatedText className={cn('flex-1 tabular-nums', resolvedMode === 'disabled' && 'text-fg-disabled')} host={(text) => (
         <div
           // 2026-07-16 DA3 fix:非-edit 分支補 ref 轉發(forwardRef<HTMLDivElement> 原本只有 edit
           // 與 bare-span view 接 ref,readonly/disabled 及 endIcon-view div 靜默丟失 — 同 view props 漏接)。
@@ -380,17 +381,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
           style={fieldWidthStyle(width, props.style, Number(resolvedMode === 'disabled'))}
         >
-          <span
-            className={cn(
-              'flex-1 min-w-0 tabular-nums',
-              resolvedMode === 'disabled' && 'text-fg-disabled',
-            )}
-          >
-            {value
-              ? formatTime(value, { formatOptions, locale, showSeconds })
-              : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
-            }
-          </span>
+          {/* 截斷必附 tooltip(tooltip.spec.md:30)— 唯讀 / 停用打不開面板,tooltip 是唯一看得到全文的路(同 date-picker.tsx 這一段) */}
+          {text}
           {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示 / disabled 保留(fg-disabled);naked cell 依 showDisplayEndIcon=isEditable(修 disabled cell 漏顯 bug)*/}
           {EndIconCmp && (variant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled') && (
             <ItemSuffix className="pointer-events-none">
@@ -402,6 +394,11 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             </ItemSuffix>
           )}
         </div>
+        )}>
+          {value
+            ? formatTime(value, { formatOptions, locale, showSeconds })
+            : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>}
+        </TruncatedText>
       )
     }
 

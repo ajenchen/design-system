@@ -1034,6 +1034,20 @@
       "why": "頭像堆疊往左疊的量:選人元件讀它是為了把頭像疊起來,沒有頭像就沒有重疊量 → 頭像的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名。產品端原有一處覆寫登記在 known.productExternal(work-management repo;user 2026-11-10 token 第 6 題甲,但「先不要動wm」),該 repo 2026-11-28 讀回 404,登記已移除(BL-051)。user 2026-11-10 拍板 token 第 2 題甲:第二階段搬到主人資料夾(分五批,每批畫面零差異),第三批 2026-11-11 已搬到 components/Avatar/avatar.css,名字與值不變。值與用法 2026-11-15 從 uiSize.spec.md 搬到 avatar.spec.md「頭像堆疊(疊在一起時)」段,spec 改指它(規則 1;稽核 P15)"
     },
     {
+      "match": "--field-min",
+      "class": "component",
+      "owner": "Field",
+      "home": [
+        "components/Field/field-wrapper.tsx",
+        "lib/hug-room.ts"
+      ],
+      "target": null,
+      "spec": "components/Field/field-controls.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "欄位外框被旁邊的長標題壓窄時最窄多寬:外框的 class 讀它(沒設 = 0),使用端自己的 `min-w-*` 照樣勝過。沒有標籤的欄位由 fieldWidthStyle 照零件數寫,有標籤的多選填滿寬時由 lib/hug-room.ts 量「+N」與箭頭再寫;Input 帶字數的那一層包在外框外面,也讀它才不會比外框先縮 —— home 是兩個寫入端(執行期才有值,沒有預設宣告)。拿掉 Field 就沒有意義 → Field 的值;主人以外的資料夾讀它,閘 C1 要登記(token-system.spec.md 判斷流程第 0 題「主人以外有人讀它」)。產品不讀不覆寫(product: no,同其他元件的值)。【AI 推導 2026-12-26】"
+    },
+    {
       "match": "--aspect-ratio-value",
       "class": "component",
       "owner": "AspectRatio",

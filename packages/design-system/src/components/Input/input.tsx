@@ -13,7 +13,7 @@ import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { FieldError } from '@/design-system/components/Field/field'
-import { ItemPrefix, RowSizeProvider, inlineActionList, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ItemPrefix, RowSizeProvider, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -232,6 +232,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     }, [overLimit.standaloneError])
     const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
 
+    // 被壓窄時最窄多寬:尾端每一顆加前置圖示;尾端沒有東西時,只要前置圖示自己不跑出右框(用得到右內距)
+    const ends = showDisplaySpan ? 0 : [loading || (isEditable && (endSlot || endAction))].flat().filter(Boolean).length
+    const sized = fieldWidthStyle(width, undefined, ends ? ends + Number(!!startSlot) : startSlot ? 0.25 : undefined)
     if (showDisplaySpan) {
       const spanMode = isView ? 'view' : 'readonly'
       return (
@@ -242,7 +245,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             hug && 'inline-flex w-auto',
             className,
           )}
-          style={fieldWidthStyle(width)}
+          style={sized}
           id={inputId}
           data-field-mode={spanMode}
         >
@@ -279,7 +282,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           hug && 'inline-flex w-auto',
           className,
         )}
-        style={fieldWidthStyle(width, undefined, Number(!!startSlot) + (loading || endSlot ? 1 : inlineActionList(isEditable ? endAction : undefined).length))}
+        style={sized}
         onMouseDown={focusFieldInputFromChrome}
         data-field-mode={resolvedMode}
         data-error={isEditable && resolvedError ? '' : undefined}
@@ -351,8 +354,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // 寬度跟框同一套:fill 撐滿 / 數字 = 固定寬 / hug 跟框一起縮到內容寬。這一層開了計數就一律存在、那一行出現過也一直留著,打字時框不重掛。
     return (
       <div
-        className={cn('flex flex-col gap-1 min-w-0', hug ? 'w-fit max-w-full' : typeof width === 'number' ? 'max-w-full' : 'w-full')}
-        style={fieldWidthStyle(width)}
+        className={cn('flex flex-col gap-1 min-w-0', (ends > 0 || !!startSlot) && 'min-w-[var(--field-min)]', hug ? 'w-fit max-w-full' : typeof width === 'number' ? 'max-w-full' : 'w-full')}
+        style={sized}
       >
         {frame}
         {standaloneCount && <FieldDescriptionRow count={standaloneCount.value} countId={standaloneCount.id} />}

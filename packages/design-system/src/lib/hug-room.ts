@@ -198,7 +198,7 @@ function watchRows(hug: Element | false | undefined, refit: () => void, ...also:
 
 /**
  * 掛在沒有標籤的欄位外框上。欄位包在一排裡、那一排再排在另一排裡,而且使用端寫了 `min-w-0`:那一排會先被旁邊的長標題壓到比欄位窄,箭頭跑到框外(BL-1372)。
- * 那一排的下限換成裡面每個東西的下限加起來(不超過它自己沒被壓時的寬),由裡到外,改由標題讓;外面那排連這個都放不下時不超過它(`100%`)。
+ * 那一排的下限換成裡面每個東西的下限加起來(不超過它自己沒被壓時的寬),由裡到外,改由標題讓;外面那排連這個都放不下時,最多到它扣掉一段間隔(標題讓到 0 時間隔還在,同 fieldWidthStyle)。
  * 使用端寫了別的下限、自己要裁切(`overflow`)、或已經由 `takeShare` 分寬的那一排不動。旁邊的東西之後變了也重算(`watchRows`)。
  */
 export function useRowFloor(ref?: Ref<HTMLDivElement>) {
@@ -219,7 +219,7 @@ export function useRowFloor(ref?: Ref<HTMLDivElement>) {
         style.cssText += ';width:0'
         const floor = kids.reduce((px, kid) => px + Math.max(layoutBorderBox(kid).width, parseFloat(getComputedStyle(kid).minWidth.split(',')[1]) || 0), layoutBorderBox(row).width + (parseFloat(columnGap) || 0) * (kids.length - 1))
         style.cssText = was
-        style.minWidth = `min(100%, ${Math.min(full, floor)}px)`
+        style.minWidth = `min(100% - 8px, ${Math.min(full, floor)}px)`
         held.push([style, own, style.minWidth])
       }
     }
