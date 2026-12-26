@@ -325,9 +325,9 @@ export function createDragAnnouncements({ getOutcome, kind, describe, sortable =
  * dnd-kit 掛在每顆把手 `aria-describedby` 上的操作說明的**預設值**(繁中;取代 dnd-kit 的英文預設)。
  * `useDragAccessibility` 交給 dnd-kit 的是經 I18nProvider `drag-announcements.instructions` 解析後的那一份。
  */
-export const DRAG_SCREEN_READER_INSTRUCTIONS = {
+export const DRAG_SCREEN_READER_INSTRUCTIONS = /* @__PURE__ */ (() => ({
   draggable: DRAG_ANNOUNCEMENT_DEFAULT_LABELS.instructions,
-}
+}))()
 
 type DragAnnouncements = ReturnType<typeof createDragAnnouncements>
 
