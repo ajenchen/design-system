@@ -807,6 +807,24 @@ const SOURCE_ROWS = [
     const say = (list, what) => (list.length ? `${what} ${list.length} 格:${list.slice(0, 4).join(';')}` : '')
     return [!worse.length && !moving.length && !miscounted.length, [say(worse, '比 167 差'), say(moving, '在跳'), say(miscounted, '「+N」對不上')].filter(Boolean).join('。') || '沒有一格比 167 差']
   } },
+  { id: 'hug-last-whole', group: 'hug', show: 'hug-167', what: '同上,擠的時候用掉箭頭前的空隙:最後那顆圓(頭像或「+N」)沒有被欄位裡那一格裁掉一邊', run: async ({ page }) => {
+    const seen = await page.evaluate(async (cells) => {
+      const out = []
+      for (const cell of cells) {
+        window.__beside(...cell); for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next))
+        for (const f of document.querySelectorAll('[data-t="box"] > [data-field-mode]')) {
+          const last = [...f.querySelectorAll('[data-avatar-size],[data-overflow-indicator]')].filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible').at(-1), right = last.getBoundingClientRect().right
+          let lost = 0
+          for (let e = last.parentElement; e && e !== f; e = e.parentElement) if (getComputedStyle(e).overflowX !== 'visible') lost = Math.max(lost, right - e.getBoundingClientRect().right)
+          out.push([cell.join(' '), Math.round(lost * 10) / 10])
+        }
+      }
+      window.__show('hug-167')
+      return out
+    }, [['long', 'edit', 5, 200], ['long', 'edit', 8, 180], ['short', 'edit', 8, 220], ['two', 'edit', 8, 320]])
+    const bad = seen.filter(([, lost]) => lost > 0.6)
+    return [seen.length === 5 && bad.length === 0, bad.length ? bad.map(([at, lost]) => `${at} 被裁掉 ${lost}px`).join(';') : `${seen.length} 個欄位都完整`]
+  } },
   { id: 'hug-later', group: 'hug', show: 'hug-167', what: '同上,開好之後才變(整排變寬、變窄,標題變長、變短):跟一開始就那樣相同(BL-1120)', run: async ({ page }) => {
     const { bad, cells } = await page.evaluate(async (steps) => {
       const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }
@@ -932,6 +950,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /return Math\.min\(roomy, Math\.max\(1, better \?.*\)\)/, 'return roomy') },
   { id: 'room-over-arrow', group: 'hug', what: '可以畫到外框右緣,壓在箭頭上', file: OVERFLOW, red: ['hug-not-worse-than-167'],
     apply: (s) => replaceOnce(s, /next \? next\.getBoundingClientRect\(\)\.left : /, '') },
+  { id: 'slot-still-clips', group: 'hug', what: '編輯態那一格照舊裁切:最後那顆圓少一邊', file: OVERFLOW, red: ['hug-last-whole'],
+    apply: (s) => replaceOnce(s, /slot\.style\.overflow = 'visible'/, '') },
   { id: 'title-no-floor', group: 'hug', what: '標題沒有下限,一路讓給頭像', file: HUG_ROOM, red: ['hug-not-worse-than-167'],
     apply: (s) => replaceOnce(s, /TITLE_FLOOR_PX = 160/, 'TITLE_FLOOR_PX = 0') },
   { id: 'fold-one-short', group: 'hug', what: '該收的少收一顆', file: OVERFLOW, red: ['hug-not-worse-than-167'],

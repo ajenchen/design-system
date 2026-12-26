@@ -148,7 +148,7 @@ const roomBeforeNext = (wrapper: HTMLElement, slot: HTMLElement): number => {
 /** 拿掉 `measureStackAvailablePx` 寫上的寬:人數變成一個(頭像 + 名字)、模式換了,就不再是頭像堆疊 */
 export const releaseStackClaim = (slot: HTMLElement | null, wrapper = slot?.closest<HTMLElement>('[data-field-mode]')) => {
   if (!slot || !wrapper || !stacksInRow.delete(wrapper)) return
-  slot.style.contain = slot.style.containIntrinsicInlineSize = wrapper.style.minWidth = wrapper.style.maxWidth = ''
+  slot.style.contain = slot.style.containIntrinsicInlineSize = slot.style.overflow = wrapper.style.minWidth = wrapper.style.maxWidth = ''
 }
 
 /**
@@ -190,6 +190,7 @@ export function measureStackAvailablePx(slot: HTMLElement, cache: StackChromeCac
   stacksInRow.set(wrapper, mine)
   // 欄位多寬照「容器放得下幾顆」算,寫在這一格的固有寬上;真的畫幾顆看它分到多寬,兩件事分開,畫幾顆就不會回頭改欄寬
   slot.style.contain = 'inline-size'
+  slot.style.overflow = 'visible' // 編輯態那一格會裁切;下面算的顆數保證不碰到箭頭,用掉箭頭前的空隙時最後那顆圓不該被削掉一邊
   slot.style.containIntrinsicInlineSize = `${planned > 0 ? avatarPx + step * (Math.min(total, planned + 1) - 1) : step}px`
   const row = inFlow(container)
   const stacks = row.flatMap((el) => { const stack = stacksInRow.get(el); return stack ? [{ el, was: el.style.minWidth, ...stack }] : [] })
