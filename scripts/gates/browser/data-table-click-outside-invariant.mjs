@@ -1244,7 +1244,7 @@ async function runChecks(page, label) {
     check('W-paged-spacing', 'contract', '有分頁的表:沒資料、載入中、有資料,跟下一段的間距都是 16;沒資料、載入中時照樣填滿固定高的格線',
       Object.values(spots).every((s) => s.間距 === 16) && spots.沒資料.高 === 400 && spots.載入中.高 === 400, spots)
     await page.evaluate(() => window.__paged({ n: 0, loading: false })); await d.settle()
-    for (const h of ['110px', '420px']) { await page.evaluate((x) => { document.querySelector('[data-spot="filled"]').style.height = x }, h); await page.waitForTimeout(400) } // 固定等待:上限等版面連續 100 毫秒沒變才定下來,沒有元素可以等
+    for (const h of ['110px', '420px']) { await page.evaluate((x) => { document.querySelector('[data-spot="filled"]').style.height = x }, h); await page.waitForTimeout(400) } // 固定等待:換完之後畫面要停住,沒有元素可以等
     const tall = await page.evaluate(() => ['spaced', 'filled'].map((s) => Math.round(document.querySelector(`[data-spot="${s}"] [data-data-table-outer]`).getBoundingClientRect().height)))
     check('W-paged-fill', 'contract', '有分頁、撐滿高度的表沒資料時,外框壓矮再放高 → 長回來,跟不撐滿的一樣高', tall[0] > 100 && tall[0] === tall[1], tall)
     check('W-paged-same-table', 'contract', '有分頁的表:0 → 4 → 0 → 4 筆,表格都是同一個元素', same.every(Boolean), same)
@@ -1508,6 +1508,7 @@ try {
 // ── (K)格子裡的群組與列上的選單:Tab / Shift+Tab;(Q)藏起來再打開 ──────────────────────────────
 const SOURCE_HARNESS = `
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
@@ -1533,7 +1534,8 @@ const PINS_RIGHT = ['c6', 'c7']
 const PINS = ['c0'], PINS2 = ['c0', 'c1'], PINS3 = ['c0', 'c1', 'c2']
 const Around = ({ wide, children }: any) => <div style={{ width: wide ? 1500 : 700 }}><button type="button" id="before">前</button>{children}<button type="button" id="after">後</button></div>
 const T = React.memo((p: any) => <DataTable getRowId={rowId} {...p} />)
-function Hide({ style, children }: any) { const [hidden, setHidden] = React.useState(false); (window as any).__hide = setHidden; return <div data-hide style={{ ...style, display: hidden ? 'none' : 'block' }}>{children}</div> }
+/* attr = 用 hidden 屬性藏(分頁籤留著面板時就是這樣);預設改 style。flushSync:打開的同一刻就讀得到,不必等下一格 */
+function Hide({ style, attr, children }: any) { const [hidden, setHidden] = React.useState(false); (window as any).__hide = (on: boolean) => flushSync(() => setHidden(on)); return <div data-hide hidden={attr && hidden} style={{ ...style, ...(!attr && { display: hidden ? 'none' : 'block' }) }}>{children}</div> }
 function Grow() { const [data, setData] = React.useState(R3); (window as any).__grow = () => setData(R40); return <T columns={PLAIN} data={data} rowActions={actions} maxHeight={300} /> }
 function Focus({ sheet }: any) {
   const api = React.useRef<any>(null), [size, setSize] = React.useState<any>('md')
@@ -1544,6 +1546,7 @@ function Focus({ sheet }: any) {
 const OUT: any = { 直排: 'flex flex-col gap-4', 橫排: 'flex gap-4', 兩欄: 'grid grid-cols-2 gap-4', 間距: 'space-y-4', 子項外距: '[&>*]:mb-4', 子項內距: '[&>*]:p-2', 分隔線: 'divide-y divide-divider', 平分: 'flex h-96 flex-col [&>*]:flex-1', 藏起: '[&>*:not(p)]:hidden', 會藏自己: 'max-sm:hidden', 子項定位: '[&>*]:absolute', 子項黏住: '[&>*]:sticky', 子項外框線: '[&>*]:outline-2', 子項半透明: '[&>*]:opacity-50', 樣樣都給: '[&>*]:m-1 [&>*]:p-1 [&>*]:w-40 [&>*]:min-w-10 [&>*]:max-w-80 [&>*]:h-40 [&>*]:min-h-10 [&>*]:max-h-80 [&>*]:flex-1 [&>*]:self-center [&>*]:order-1 [&>*]:col-span-2 [&>*]:border-4 [&>*]:rounded-none [&>*]:translate-x-1' }
 const OWN = ['直排 self-end', '直排 w-fit self-center', '直排 w-1/2', '直排 w-1/2 mx-auto', '橫排 flex-1', '橫排 basis-40', '橫排 order-first', '橫排 h-80', '兩欄 col-span-2', '兩欄 justify-self-end', '間距', '間距 mb-6', '間距 mb-[var(--gap)]', '間距 pb-6', '間距 opacity-50', '間距 translate-x-4', '間距 border-4', '間距 last:mb-6', '子項外距', '子項外距 mb-6', '子項內距', '子項內距 p-4', '分隔線', '分隔線 沒有外框', '平分', '平分 my-6', '藏起', '會藏自己 hidden md:block', '子項定位', '子項黏住', '子項外框線', '間距 md:block p-4', '子項半透明', '子項半透明 opacity-100', '樣樣都給 m-6 p-6 w-60 min-w-20 max-w-60 h-60 min-h-20 max-h-60 flex-none self-end order-2 col-span-1 border-2 rounded-xl translate-x-6', '間距 bg-muted']
 function Pairs() { const [loading, set] = React.useState(false); (window as any).__loading = set; return <>{OWN.map((id) => { const [o, ...own] = id.split(' '); return <div key={id} data-pair={id} style={{ display: 'flex', gap: 40 }}>{[{ pageSize: 10 }, undefined].map((pagination, i) => <div key={i} style={{ width: 500, position: 'relative' }}><div className={OUT[o]}><p>上一段</p><T columns={ONE} data={NONE} loading={loading} pagination={pagination} maxHeight="none" bordered={!own.includes('沒有外框')} className={own.filter((x) => x !== '沒有外框').join(' ')} style={{ '--gap': '24px' }} /><p>下一段</p></div></div>)}</div> })}</> }
+function Fill() { return <><div style={{ display: 'flex', flexDirection: 'column', height: 420 }}><div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></div><div style={{ height: '50%' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></> }
 function PagedFill() { const [v, set] = React.useState<any>(null); (window as any).__fill = set; return v && <div data-frame style={{ width: 500, height: v.h }}><T key={v.key} columns={ONE} data={NONE} loading={v.loading} pagination={{ pageSize: 10 }} maxHeight="100%" className={v.own} /></div> }
 function PagedAbove() { const [loading, set] = React.useState(true); (window as any).__loading = set; return <div data-frame style={{ width: 500, height: 620 }}><T columns={ONE} data={NONE} loading={loading} pagination={{ pageSize: 3 }} /><T columns={ONE} data={R40} maxHeight="100%" /></div> }
 const PICK_PEOPLE = [{ id: 'p1', name: '林怡君' }, { id: 'p2', name: '陳志明' }]
@@ -1576,7 +1579,8 @@ const CASES: any = {
   'actions-grow': () => <Hide style={{ width: 700 }}><Grow /></Hide>,
   handle: () => <Hide style={{ width: 700, paddingTop: 40 }}><T columns={PLAIN} data={R8} enableRowDrag onRowReorder={noop} /></Hide>,
   // 上面那張的父層是直排:高由 CSS 分,不量。下面那張是一般區塊、高寫百分比:高是量出來的,藏著時量不到 → 沒擋住就只有它會塌(寫死 px 的藏著也讀得到,不會塌)
-  fill: () => <Hide style={{ width: 700, height: 840 }}><div style={{ display: 'flex', flexDirection: 'column', height: 420 }}><div style={{ flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></div><div style={{ height: '50%' }}><T columns={PLAIN} data={R40} maxHeight="100%" /></div></Hide>,
+  fill: () => <Hide style={{ width: 700, height: 840 }}><Fill /></Hide>,
+  'fill-attr': () => <Hide attr style={{ width: 700, height: 840 }}><Fill /></Hide>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
   'drag-pins': () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS2} maxHeight={400} enableColumnReorder onColumnReorder={noop} /></Around>,
@@ -1646,7 +1650,7 @@ const hideRow = (id, show, what, prepare, read, during) => ({
     await d.settle()
     if (await page.evaluate(() => document.querySelector('[data-hide]').offsetWidth)) throw new InstrumentError('表沒有藏起來')
     if (during) { await page.evaluate(during); await d.settle() }
-    // 打開後逐格讀:先塌再長回來也算不對
+    // 打開的同一刻就讀(產品在同一次更新裡讀高,讀到的就是這個),之後逐格讀:先塌再長回來也算不對。晚一格讀會看不到:觀察器在畫之前已經補量好了
     const seen = await page.evaluate(async (source) => {
       const now = new Function(`return (${source})()`), out = []
       window.__hide(false)
@@ -1913,7 +1917,7 @@ const SOURCE_ROWS = [
     run: async ({ page, d }) => {
       const out = []
       for (const loading of [true, false]) {
-        await page.evaluate((x) => window.__loading(x), loading); await d.settle(); await page.waitForTimeout(200) // 固定等待:上限等版面連續 100 毫秒沒變才定下來,沒有元素可以等
+        await page.evaluate((x) => window.__loading(x), loading); await d.settle(); await page.waitForTimeout(200) // 固定等待:換完之後畫面要停住,沒有元素可以等
         out.push(await page.evaluate(() => { const [a, b] = document.querySelectorAll('[data-frame] [data-data-table-outer]'); return { 上面: Math.round(a.getBoundingClientRect().height), 離外框底: Math.round(document.querySelector('[data-frame]').getBoundingClientRect().bottom - b.getBoundingClientRect().bottom) } }))
       }
       if (out[0].上面 === out[1].上面) throw new InstrumentError(`上面那張沒有變矮:${JSON.stringify(out)}`)
@@ -1980,6 +1984,8 @@ const SOURCE_ROWS = [
   handleRow('Q-handle-follows', '同上,藏著時列往下移 60 → 第一格就跟到', true),
   hideRow('Q-fill-keep-height', 'fill', '填滿高度的表 → 藏 → 打開 → 高度沒有先塌下去', noop,
     () => Math.min(...[...document.querySelectorAll('[data-data-table-outer]')].map((t) => Math.round(t.getBoundingClientRect().height)))),
+  { ...hideRow('Q-fill-keep-height-attr', 'fill-attr', '同上,用 hidden 屬性藏(分頁籤留著面板)', noop,
+    () => Math.min(...[...document.querySelectorAll('[data-data-table-outer]')].map((t) => Math.round(t.getBoundingClientRect().height)))), group: 'fill' },
   hideRow('Q-pins-keep', 'pins', '釘選欄放不下、自動解除一部分的表 → 藏 → 打開 → 解除的還是解除', noop,
     () => document.querySelector('[data-datatable-panel="left"]').querySelectorAll('[role="row"]:first-child [role="cell"], [role="row"]:first-child [role="gridcell"]').length),
 ]
@@ -2033,7 +2039,7 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /clientHeight \|\| scrollGeomRef\.current\.height/, 'clientHeight || 0') },
   { id: 'hidden-handle-follows', group: 'handle', what: '藏著時把手照跟,跟到左上角(修前)', file: DATA_TABLE, red: ['Q-handle-stays', 'Q-handle-follows'],
     apply: (src) => replaceOnce(replaceOnce(src, /const follow = whenLaidOut\(rowEl, (\(\) => updateRef\.current\?\.\(\))\)/, 'const follow = $1'), /shown\.observe\(rowEl\)/, '') },
-  { id: 'hidden-fill-zero', group: 'fill', what: '藏著時把可用高度記成 0', file: DATA_TABLE, red: ['Q-fill-keep-height'],
+  { id: 'hidden-fill-zero', group: 'fill', what: '藏著時把可用高度記成 0', file: DATA_TABLE, red: ['Q-fill-keep-height', 'Q-fill-keep-height-attr'],
     apply: (src) => replaceOnce(src, /if \(table\.offsetWidth === 0\) return/, '') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
     apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)([^\n]*\n {4}measure\(\)\n {4}const obs = new ResizeObserver\()whenLaidOut\(el, measure\)/, 'setFrameWidth(w)$1measure') },
