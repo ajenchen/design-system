@@ -990,7 +990,7 @@ const CAROUSEL = 'components/Carousel/carousel.tsx'
 const UPLOAD = 'components/FileUpload/file-upload.tsx'
 const CHART = 'components/Chart/chart.tsx'
 /** 修前(BL-1240):不聽套件的通知,動畫何時結束用猜的 —— 固定 280 毫秒後才解除,這之間滾的、拖的都不回報,被停掉的也不接著走完 */
-const guessCenteringEnd = (s) => replaceOnce(s, /void api\.centerView\(scale, 200\)\.then\(\(\) => \{/, 'api.centerView(scale, 200); void new Promise<void>((done) => { window.setTimeout(done, 280) }).then(() => {\n if (centeringRef.current === run) centeringRef.current = null\n return\n')
+const guessCenteringEnd = (s) => replaceOnce(s, /void api\.centerView\(scale, duration\)\.then\(\(\) => \{/, 'api.centerView(scale, duration); void new Promise<void>((done) => { window.setTimeout(done, 280) }).then(() => {\n if (centeringRef.current === run) centeringRef.current = null\n return\n')
 const MEDIA_MUTANTS = [
   { id: 'chart-fixed-ratio', group: 'chart-ratio', what: '圖表寫死 16:9(0.1.0-beta.167)', file: CHART, red: ['chart-fills', 'chart-own-height'],
     apply: (src) => replaceOnce(src, /aspect-\[var\(--chart-ratio,16\/9\)\] w-\[var\(--chart-width,auto\)\]/, 'aspect-video') },
@@ -1042,8 +1042,8 @@ const MEDIA_MUTANTS = [
   { id: 'viewer-trusts-passing-scale', group: 'centering', what: '置中動畫經過的倍率剛好等於新的數字,就當成已經到了', file: IMAGE, red: ['viewer-fit-before-moving'],
     apply: (s) => replaceOnce(s, /centeringRef\.current\?\.scale \?\? api\.state\.scale/, 'api.state.scale') },
   { id: 'viewer-moves-next-frame', group: 'centering', what: '檢視區變大小時排到下一格才搬圖(讀到套件搬了一半的位置)', file: IMAGE, red: ['viewer-small-keeps-center'],
-    apply: (s) => replaceOnce(s, /if \((api && lastFitModeRef\.current === 'manual' && !centeringRef\.current)\) \{\n\s*api\.setTransform\(api\.state\.positionX \+ \(w - prevW\) \/ 2, api\.state\.positionY \+ \(h - prevH\) \/ 2, [^\n]*\n\s*\}/,
-      'const dw = w - prevW, dh = h - prevH\n if ($1) requestAnimationFrame(() => { api.setTransform(api.state.positionX + dw / 2, api.state.positionY + dh / 2, api.state.scale, 0) })') },
+    apply: (s) => replaceOnce(s, /const \{ positionX, positionY, scale \} = (\(back && restRef\.current\) \|\| api\.state)\n\s*api\.setTransform\(positionX \+ \(w - prevW\) \/ 2, positionY \+ \(h - prevH\) \/ 2, scale, 0\)/,
+      'const dw = w - prevW, dh = h - prevH\n requestAnimationFrame(() => { const { positionX, positionY, scale } = $1; api.setTransform(positionX + dw / 2, positionY + dh / 2, scale, 0) })') },
   { id: 'viewer-takes-back-the-picture', group: 'centering', what: '使用者動手停掉的置中又自己走完', file: IMAGE, red: ['viewer-drag-while-centering', 'viewer-press-while-centering', 'viewer-touch-while-centering', 'viewer-touch-pinch-while-centering'],
     apply: (s) => replaceOnce(s, /if \(lib\.isPanning \|\| lib\.isPinching \|\| lib\.wheelAnimationTimer\)/, 'if (false)') },
   { id: 'viewer-leaves-halfway', group: 'centering', what: '版面變了被套件停掉的置中沒有接著走完', file: IMAGE, red: ['viewer-shorter-while-fitting', 'viewer-info-while-switching', 'viewer-three-fingers-while-centering'],
