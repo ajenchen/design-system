@@ -25,7 +25,7 @@
  *        標準 / 寬鬆密度 × sm / md / lg × 帶 / 不帶時間、錯誤態(兩種密度)、長日期,起訖兩端;裝置像素比 1 與 2。(2026-12-08 BL-353 前另量 Calendar 詳情的時間欄;起訖拆成「開始」「結束」兩個 DatePicker 後 Calendar 不再用 DatePicker.Range,那一段拿掉)
  *   紅: 任一列不符 → 逐列點名(案例 / 端點 / 出現方式 / 像素比,量到的值)exit 1。`--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),
  *        每個突變必須**剛好**紅它負責的那幾列,契約列每一條都要被某個突變弄紅過:拿掉焦點框、兩顆都畫焦點框 → K / FK 列;開著不鋪底 → 非高對比的 O 列與 H 列;
- *        錯誤時仍鋪淺藍 → 錯誤態 O 列;高對比不換系統色 → F 列;盒子撐滿欄位高 → G 列;箭頭兩側退回 16 → G 與唯讀、停用的 S 列;檢視跟著改成 12 → 檢視的 S 列;結束的字到右側退回 8 → 結束端 G 與 W 列;停用時退回 8 → 停用那幾列 S 與 W 列;開始那一段分到比較多的寬 → W 與 U 列;欄寬退回「兩段相加再平分」→ 放得下的 U 列;兩段不縮 → 全部 U 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
+ *        錯誤時仍鋪淺藍 → 錯誤態 O 列;高對比不換系統色 → F 列;盒子撐滿欄位高 → G 列;箭頭兩側退回 16 → G 與唯讀、停用的 S 列;檢視跟著改成 12 → 檢視的 S 列;結束的字到右側退回 8 → 結束端 G 與 W 列;停用時退回 8 → 停用那幾列 S 與 W 列;開始那一段分到比較多的寬 → W 與 U 列;欄寬退回「兩段相加再平分」→ 放得下的 U 列;兩段不縮 → 外層只有 200 的 U 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
  *        起訖兩半加滑過底色 → H 列;文字段水平不裁 → T 列。
  *   綠: 現行原始碼每列都量到且符合;對照列(C-)在現行原始碼與每個突變上都綠:沒聚焦、面板沒開時兩顆都不鋪底、不畫框、外框是一般框色
  *        (顏色辨認是活的:同一張圖上框線那一列數得到框色)。harness 載不起來 / 焦點沒落到該落的那一顆 / 面板沒開 / 底色與欄位底色分不出來 /
@@ -214,6 +214,8 @@ const MUTANTS = [
     what: '編輯時結束的字到右側(清除鈕、日曆圖示)退回 8(2026-12-26 改前)',
     redWhen: (row) => (row.kind === 'geom' && row.end === 'end') || (row.kind === 'width' && !row.clear),
     apply: (src) => replaceOnce(src, EDIT_SUFFIX_ANCHOR, '<span className="flex items-center gap-2 -ml-1">\n'),
+    // 圖示拉近 4 之後,盒子貼上圖示、長日期那一格要數墨點的縫不見了 → 只跳過那一格
+    scope: { cases: CASES.filter((c) => !c.long).map((c) => c.id), modes: true, widths: true, hug: true },
   },
   {
     id: 'hug-split-by-sum', file: MUTANT_FILE,
@@ -224,9 +226,9 @@ const MUTANTS = [
   },
   {
     id: 'hug-no-shrink', file: MUTANT_FILE,
-    what: '兩段各照自己的字寬、不等寬也不縮 —— 外層太窄時圖示被擠出外框',
-    redWhen: kindIs('hug'),
-    apply: (src) => replaceOnce(src, COLUMNS_ANCHOR, 'grid-cols-[max-content_auto_max-content]'),
+    what: '兩段不肯縮到比字窄 —— 外層太窄時圖示被擠出外框',
+    redWhen: (row) => row.kind === 'hug' && row.narrow,
+    apply: (src) => replaceOnce(src, COLUMNS_ANCHOR, 'grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)]'),
     scope: { cases: ['md-md'], hug: true },
   },
   {
@@ -269,7 +271,7 @@ const MUTANTS = [
     scope: { cases: ['md-md', 'md-md-long'] },
   },
 ]
-// scope(選填):只跑這幾欄(forced = 是否也跑高對比段)—— 只給「該紅的列只出現在少數幾欄」的突變用,
+// scope(選填):只跑這幾欄(forced = 是否也跑高對比段、modes = S 列、widths = W 列、hug = U 列)—— 只給「該紅的列只出現在少數幾欄」的突變用,
 // 省 CI 時間(25 分上限);範圍裡必須同時有該紅與不該紅的列,「剛好紅該紅的」才有意義。沒有 scope = 全部跑。
 // 覆蓋率照舊對全部契約列算:每一種列都至少有一個不帶 scope 的突變能讓它全部紅(F、H、T 列由帶 scope 的突變負責,範圍已含全部那種列)。
 
@@ -635,7 +637,7 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
       }
 
       // 不能編輯的模式:三段間距
-      if (!only) for (const c of MODE_CASES) {
+      if (!only || only.modes) for (const c of MODE_CASES) {
         const m = await page.evaluate(MODE_GAPS, c.id)
         if (m.missing) throw new InstrumentError(m.missing)
         checks.push({ id: tag(`S-${c.id}`), kind: 'gap', mode: c.mode, pass: Object.values(m.gaps).every((v) => nearPx(v, m.want)) && ('到右側' in m.gaps) === (c.mode === 'disabled'),
@@ -643,7 +645,7 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
       }
 
       // 起訖平分寬度;編輯與停用同寬時位置相同(清除鈕只有編輯時有,那幾欄只比兩段等寬與日曆圖示)
-      if (!only) for (const c of WIDTH_CASES) {
+      if (!only || only.widths) for (const c of WIDTH_CASES) {
         const m = await page.evaluate(WIDTH_SPOTS, c.id)
         if (m.missing) throw new InstrumentError(m.missing)
         const [edit, off] = m.fields
