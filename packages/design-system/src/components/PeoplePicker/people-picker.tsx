@@ -16,7 +16,7 @@ import { PersonDisplay, MultiPersonDisplay, PersonAvatarTag, buildPersonProfileC
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
-  stackObserveTarget,
+  stackObserveTargets,
   type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
@@ -325,8 +325,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     calc()
     const ro = new ResizeObserver(calc)
     ro.observe(root)
-    // 依內容寬時外框跟著內容縮,容器變寬它收不到 → 另外看容器
-    ro.observe(stackObserveTarget(root))
+    // 外框不變、裡面的分配變了(多一個轉圈),與依內容寬時容器變寬,看外框都收不到 → 另外看頭像那一格與容器
+    for (const el of stackObserveTargets(cachedTagArea ?? root)) ro.observe(el)
     // 欄位內搜尋框的量尺:打字變寬就重算(外框尺寸不變,只觀察外框收不到)
     const mirror = findInlineSearchMirror(root)
     if (mirror) ro.observe(mirror)

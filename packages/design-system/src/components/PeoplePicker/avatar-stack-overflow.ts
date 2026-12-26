@@ -92,8 +92,12 @@ export const AVATAR_STACK_AVATAR_PX: Record<'sm' | 'md' | 'lg', number> = {
   lg: 24,
 }
 
-/** 外框開銷的快取(只有依內容寬那條路用):同一次量測生命週期(一個 effect)裡量一次就夠,外框的 padding / 邊框 / 同排的箭頭與清除鈕不隨欄寬變。 */
-export interface StackChromeCache { chromePx: number | null }
+/**
+ * 外框開銷的快取(只有依內容寬那條路用):同一次量測生命週期(一個 effect)裡量一次就夠,外框的 padding / 邊框不隨欄寬變。
+ * 欄位裡同排的東西(轉圈、清除鈕、箭頭)會後來才出現或不見:記下量的那一刻它們多寬,之後只加減差額(2026-12-26 BL-1312)。
+ * 不整個重量:旁邊有標題把欄位擠窄時,外框那一刻的寬已經被壓過,重量會換成另一個數字、頭像顆數跟著跳。
+ */
+export interface StackChromeCache { chromePx: number | null; besidePx?: number }
 
 /** 依內容寬(`width="hug"` → `w-fit`,field-wrapper.tsx `fieldWrapperStyles`)的欄位外框;使用端用 className 改成別的寬時 class 已被合併掉,就不算 */
 const hugWrapperOf = (slot: HTMLElement): HTMLElement | null => {
@@ -101,11 +105,21 @@ const hugWrapperOf = (slot: HTMLElement): HTMLElement | null => {
   return wrapper?.classList.contains('w-fit') ? wrapper : null
 }
 
+/** 欄位外框裡、頭像那一格以外的東西(連間隔)現在共多寬。它們都不縮,所以這個數字不隨畫了幾顆變 */
+const besideSlotPx = (wrapper: HTMLElement, slot: HTMLElement): number => {
+  const gap = parseFloat(getComputedStyle(wrapper).columnGap) || 0
+  return Array.from(wrapper.children).reduce((sum, el) => (el === slot ? sum : sum + layoutBorderBox(el).width + gap), 0)
+}
+
 /**
- * 量測要觀察的元素 —— 寬度不隨「畫了幾顆」變的那一個:依內容寬 = 外框所在的容器(外框自己跟著內容縮,看它等於看自己的輸出);
- * 其餘 = 這一格(寬由外層決定)。
+ * 量測要觀察的元素。每一種都看頭像那一格:欄位裡多一個轉圈,外框不變、只有這一格變窄(2026-12-26 BL-1312;修前最後一顆壓到轉圈)。
+ * 依內容寬再看外框(轉圈不見時這一格不變、外框變窄)與它的容器(空間回來)。外框與這一格的寬跟著畫了幾顆變,但只拿來叫醒:
+ * `measureStackAvailablePx` 算的是容器寬與同排的東西,同樣的輸入同樣的答案,不會一直來回。
  */
-export const stackObserveTarget = (slot: HTMLElement): HTMLElement => hugWrapperOf(slot)?.parentElement ?? slot
+export const stackObserveTargets = (slot: HTMLElement): HTMLElement[] => {
+  const wrapper = hugWrapperOf(slot)
+  return wrapper?.parentElement ? [slot, wrapper, wrapper.parentElement] : [slot]
+}
 
 /**
  * 頭像堆疊「被分配到的寬」—— **不隨畫了幾顆變**(view 與 edit 兩條路徑共用這一支,2026-10-28 前 edit 另量自己那一格)。
@@ -116,7 +130,7 @@ export const stackObserveTarget = (slot: HTMLElement): HTMLElement => hugWrapper
  * 少畫一顆 → 變窄 → 再少畫一顆,最後停在「1 顆 + +N」(2026-09-07 B1 在檢視態拆過;編輯態一直沒拆,r-F3 缺陷 K:
  * 依內容寬的編輯欄位 2 人只剩「+2」、6 人只畫 4 顆)。拆法是找一個不隨內容變的量:
  *     可用寬 = 外框所在容器的內容寬 − 外框開銷
- *     外框開銷 = 外框現在的寬 − 這一格的內容寬
+ *     外框開銷 = 量的那一刻外框的寬 − 這一格的內容寬 + 欄位裡同排的東西後來多出(或少掉)的寬
  * 同排的標題、按鈕、另一個欄位都**不扣**(同 0.1.0-beta.167):它們此刻多寬是上一次畫幾顆的結果,扣了會一路收到只剩「+N」,兩個並排還會互相追、停不下來。
  * 代價是旁邊有會縮的標題時,頭像可能凸出欄位;要整排一起分寬才解得掉。
  * 兩個減數在同一幀量,內容多寡同時影響兩者、相減抵消。這條算式只給依內容寬用:它看不到容器裡其他東西怎麼分空間,
@@ -133,6 +147,7 @@ export function measureStackAvailablePx(slot: HTMLElement, cache: StackChromeCac
   if (!wrapper || !container) return Math.max(0, slotContentW())
   // 容器還沒有寬 = 版面沒好:不量外框開銷、不快取
   if (container.clientWidth <= 0) { cache.chromePx = null; return 0 }
-  if (cache.chromePx === null) cache.chromePx = layoutBorderBox(wrapper).width - slotContentW()
-  return Math.max(0, layoutContentInlineSize(container) - cache.chromePx)
+  const beside = besideSlotPx(wrapper, slot)
+  if (cache.chromePx === null) { cache.chromePx = layoutBorderBox(wrapper).width - slotContentW(); cache.besidePx = beside }
+  return Math.max(0, layoutContentInlineSize(container) - cache.chromePx - (beside - (cache.besidePx ?? beside)))
 }

@@ -16,7 +16,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
   getAvatarStackVisibleCount,
   measureStackAvailablePx,
-  stackObserveTarget,
+  stackObserveTargets,
   type StackChromeCache,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
@@ -300,7 +300,7 @@ function MultiPersonDisplay({
     // 這支回呼 self time 102.7ms,而 main 前 15 名裡根本沒有它。
     //
     // 外框開銷(field 的 padding / border / 其他 slot)**不隨欄寬改變**,量一次就夠;
-    // 真的變了(換密度、清除鈕出現)會重掛節點或讓下面的寬度判斷落到 <= 0,屆時自然重量。
+    // 同排的東西後來才出現或不見時,`measureStackAvailablePx` 只加減它們的差額。
     // 寬度沒變就直接返回,連 getAvatarStackVisibleCount 與 setState 都不必跑。
     const chrome: StackChromeCache = { chromePx: null }
     let lastAvailable = -1
@@ -323,11 +323,9 @@ function MultiPersonDisplay({
       setMeasuredCount(visible)
     }
     calc()
-    // 觀察對象也要是不隨內容變的那個 —— hug 下 wrapper 自己會跟著內容縮,
-    // 只觀察它等於在觀察自己的輸出。
+    // 觀察誰與為什麼不會繞圈,見 `stackObserveTargets`。
     const ro = new ResizeObserver(calc)
-    const containingBlock = stackObserveTarget(box)
-    ro.observe(containingBlock)
+    for (const target of stackObserveTargets(box)) ro.observe(target)
     return () => ro.disconnect()
   }, [measured, size, value])
 

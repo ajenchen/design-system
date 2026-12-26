@@ -349,6 +349,13 @@ const BESIDE: Record<string, () => React.ReactNode> = {
   button: () => <button type="button" style={{ flex: 'none', width: 88 }} aria-label="建立議題" />, two: () => hug(5), titletwo: () => <>{cutBox(0)}{hug(5)}</>,
 }
 w.__beside = (beside: string, mode: string, n: number, width: number) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="hug-167">{box({ width, display: 'flex', alignItems: 'center', gap: 8 }, <>{BESIDE[beside]()}{hug(n, mode)}</>)}</div></TooltipProvider>)) }
+// 欄位開好之後,裡面才多一個轉圈(或停用才出現的箭頭)。fresh = 整個重新掛上
+const LATE: Record<string, (on: boolean) => any> = {
+  'fill loading': (on) => ({ loading: on }), 'fixed loading': (on) => ({ loading: on, width: '100%' }), 'hug loading': (on) => ({ loading: on, width: 'hug' }),
+  'fill disabled': (on) => ({ mode: on ? 'disabled' : 'readonly' }), 'hug disabled': (on) => ({ mode: on ? 'disabled' : 'readonly', width: 'hug' }),
+}
+w.__late = (kind: string, width: number, on: boolean, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="late">{box({ width }, stack(LATE[kind](on)))}</div></TooltipProvider>)) }
+CASES['late-inside'] = () => box({ width: 200 }, stack())
 CASES['hug-pair-still'] = () => box({ width: 600, display: 'flex', gap: 8 }, <>{hug(5)}{hug(8)}</>)
 CASES['hug-167'] = () => box({ width: 600 }, hug(8))
 const root = createRoot(document.getElementById('root')!)
@@ -657,7 +664,41 @@ const measureHugBeside = (page) => page.evaluate(async ([keys, widths]) => {
   return { cells, moving, miscounted }
 }, [HUG_KEYS, HUG_WIDTHS])
 
+/** 欄位開好之後裡面才多出或少掉東西:看到的要跟一開始就那樣相同,而且最後一顆(或「+N」)不超出自己那一格 */
+const LATE_WIDTHS = [120, 140, 160, 180, 200, 220, 240]
+const lateRow = (id, kinds, what) => ({ id, group: 'late', show: 'late-inside', what, run: async ({ page }) => {
+  const { bad, changed, cells } = await page.evaluate(async ([kinds, widths]) => {
+    const frame = () => new Promise((next) => requestAnimationFrame(next)), settle = async () => { for (let i = 0; i < 4; i++) await frame() }
+    const look = () => {
+      const field = document.querySelector('[data-case="late"] [data-field-mode]'), slot = [...field.children].find((e) => e.classList.contains('flex-1'))
+      const visible = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
+      const avatars = [...slot.querySelectorAll('[data-avatar-size]')].filter(visible), plus = [...slot.querySelectorAll('*')].filter((e) => !e.children.length && /^\+\d+$/.test(e.textContent.trim()) && visible(e)).map((e) => e.closest('[data-overflow-indicator]') ?? e)
+      const right = Math.max(...[...avatars, ...plus].map((e) => e.getBoundingClientRect().right)), over = right - slot.getBoundingClientRect().right
+      return { text: `${avatars.length} 顆${plus[0]?.textContent.trim() ?? ''}、欄位 ${Math.round(field.getBoundingClientRect().width)}`, over: Math.round(over * 10) / 10 }
+    }
+    const bad = []; let changed = 0, cells = 0
+    for (const kind of kinds) for (const width of widths) {
+      const fresh = {}
+      for (const on of [true, false]) { window.__late(kind, width, on, true); await settle(); fresh[on] = look().text }
+      if (fresh[true] !== fresh[false]) changed++
+      for (const on of [true, false]) { // 接著上一個(沒有的)那一次,不重新掛
+        window.__late(kind, width, on, false); await settle()
+        const seen = new Set(); let now
+        for (let i = 0; i < 6; i++) { now = look(); seen.add(now.text); await frame() }
+        cells++
+        if (seen.size !== 1 || now.text !== fresh[on] || now.over > 0.5) bad.push(`${kind} ${width}px ${on ? '出現' : '不見'}:${[...seen].join(' ↔ ')}、超出自己那格 ${now.over}px,一開始就這樣是 ${fresh[on]}`)
+      }
+    }
+    window.__show('late-inside'); await frame()
+    return { bad, changed, cells }
+  }, [kinds, LATE_WIDTHS])
+  if (changed < kinds.length) throw new InstrumentError(`${id}:多了東西也沒有少畫(${changed} 格不同),這幾種寬量不到`)
+  return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(';')}` : `${cells} 格都跟一開始就那樣相同`]
+} })
+
 const SOURCE_ROWS = [
+  lateRow('late-fill', ['fill loading', 'fixed loading', 'fill disabled'], '填滿寬與固定寬:欄位裡後來多一個轉圈(或停用的箭頭)→ 少畫一顆、不壓到它;不見了 → 放回來(BL-1312)'),
+  lateRow('late-hug', ['hug loading', 'hug disabled'], '依內容寬:同上(BL-1312)'),
   { id: 'hug-pair-still', group: 'hug', show: 'hug-pair-still', what: '兩個依內容寬的多人欄位並排,放不下全部時放著不動:連看 30 格都是同一個樣子', run: async ({ page }) => {
     // 這一格自己換上擠的那一組、看完換回放得下的:跳不停的畫面等不到靜止,由量具來開會判成儀器失效而不是紅
     const looks = await page.evaluate(async () => {
@@ -774,6 +815,10 @@ const SOURCE_MUTANTS = [
   { id: 'measure-container', group: 'fit', what: '每種寬都拿容器(含內距)減外框開銷', file: OVERFLOW, red: ['padded-edit', 'padded-readonly', 'labelled-row', 'fixed-width', 'hug-padded'],
     apply: (s) => byContainerWidth(replaceOnce(s, /return wrapper\?\.classList\.contains\('w-fit'\) \? wrapper : null/, 'return wrapper')) },
   { id: 'hug-ignores-padding', group: 'fit', what: '依內容寬時容器內距沒扣', file: OVERFLOW, red: ['hug-padded'], apply: byContainerWidth },
+  { id: 'late-slot-unwatched', group: 'late', what: '只看整個欄位的寬、不看頭像那一格(修前)', file: 'components/PeoplePicker/people-picker.tsx', red: ['late-fill', 'late-hug'],
+    apply: (s) => replaceOnce(s, /stackObserveTargets\(cachedTagArea \?\? root\)/, 'stackObserveTargets(root)') },
+  { id: 'late-chrome-once', group: 'late', what: '依內容寬的外框開銷量一次就不管後來多了什麼(修前)', file: OVERFLOW, red: ['late-hug'],
+    apply: (s) => replaceOnce(s, / - \(beside - \(cache\.besidePx \?\? beside\)\)/, '') },
   { id: 'beside-deducted', group: 'hug', what: '依內容寬時扣掉旁邊的東西現在的寬(少畫一顆、標題就長進來,下一次扣更多,收到只剩「+N」;兩個並排時一直在跳)', file: OVERFLOW, red: ['hug-not-worse-than-167', 'hug-pair-still'],
     apply: (s) => replaceOnce(s, /layoutContentInlineSize\(container\) - cache/, 'layoutContentInlineSize(container) - Array.from(container.children).reduce((taken, el) => (el === wrapper ? taken : taken + layoutBorderBox(el).width + (parseFloat(getComputedStyle(container).columnGap) || 0)), 0) - cache') },
 ]
