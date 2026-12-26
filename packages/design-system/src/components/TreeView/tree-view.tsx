@@ -1830,8 +1830,13 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       const index = rows.indexOf(row)
       const { element, layers } = resting
       const buttonIndex = getActionButtons(row).indexOf(element)
-      const landing = () => removalRelayTarget(rows.map((r) => (isInOpenBranch(r) && isRowEnabled(r) ? r : null)), index, null) ?? focusableContainer(tree)
       const movedRow = () => tree.querySelector<HTMLElement>(rowSelector(row.dataset.treeRow ?? ''))
+      // 只是搬到別層 = 不算移除 → 搬過去之後那一列的同一顆;真的拿掉才接力
+      const landing = () => {
+        const to = movedRow()
+        if (to && isInOpenBranch(to) && isRowEnabled(to)) return getActionButtons(to)[buttonIndex] ?? to
+        return removalRelayTarget(rows.map((r) => (isInOpenBranch(r) && isRowEnabled(r) ? r : null)), index, null) ?? focusableContainer(tree)
+      }
       if (layers.length === 0) noteDetachingFocus(element)
       // 焦點在浮層裡 → 這一刻就登記,不等下面的 microtask:同一次更新裡收起的浮層,還焦點那一步可能排在 microtask 前面
       //(同 data-table-removal-focus.ts「拆列的那一刻就登記」)。是移除還是搬走、焦點有沒有被別處接走,用到時才看
@@ -1839,8 +1844,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
         const handOver = () => {
           const now = document.activeElement
           if (!isFocusLost(now, tree) && !layers.some((layer) => layer.contains(now))) return null
-          const to = movedRow()
-          return to ? (getActionButtons(to)[buttonIndex] ?? to) : landing()
+          return landing()
         }
         replaceRemovedOpener([element, ...layers], handOver, 'builtin')
       }

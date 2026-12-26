@@ -209,7 +209,7 @@
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
  *   F-table-pager-gone(2026-12-26,BL-1358)DataTable 篩到 0 筆、載入中時分頁列整條收掉:焦點在分頁列(或「N 筆/頁」打開的清單)裡 → 表格本身;在別處不搶
  *   F-remove-same-dialog(2026-12-26,BL-1368)同一次更新裡拿掉握著焦點的那一項、又打開對話框(表格的列、分頁列、樹的列;直接按、從 ⋯ 選單、由程式):
- *                      對話框關掉 → 下一項 → 上一項 → 表格本身,不跑到元件後面的東西(修前:表格最後一列、樹的中間與最後一項、從選單與由程式的都錯)
+ *                      對話框關掉 → 下一項 → 上一項 → 表格本身,不跑到元件後面的東西;樹的列只是搬到別層 → 搬過去之後那一列的同一顆(修前:表格最後一列、樹的中間與最後一項、從選單與由程式的都錯)
  *   F-remove-table-dialog / F-remove-tree-dialog(2026-12-24)DataTable / TreeView 在對話框裡、× 開確認框按「移除」(產品只更新資料):確認框一收焦點就到
  *                      下一列(表格再移除最後一列 → 上一列),逐格看從不落 body 或對話框外框(修前落點晚一步登記:先掉到 body,這時對話框裡有節點被拿掉就停在外框)
  *   F-remove-table-dialog-undo 同一張表從 ⋯ 選單移除、產品同時把焦點放到剛出現的「復原」→ 停在「復原」,內建接力不搶
@@ -1284,12 +1284,12 @@ const MUTANTS = [
   },
   {
     id: 'tree-relay-drops-moved-row',
-    what: 'TreeView 的列只是搬到別層時,接力不給落點(移入 / 移出、或產品的對話框搬走後焦點掉到 body)',
+    what: 'TreeView 的列只是搬到別層時,當成移除、交給隔壁那一列(移入 / 移出、產品的對話框搬走、同一刻又開對話框)',
     file: 'components/TreeView/tree-view.tsx',
     // F-remove-ring-* 的「移出到上一層」不連帶(BL-1083):是從 ⋯ 選單搬的,接力沒給落點時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式;
     // 落在哪一列由 tree-view-move-menu-invariant.mjs 的 F-focus 量。對話框搬走的沒有這一步 → F-move-tree-dialog 照樣紅
-    expectRed: ['F-move-tree-dialog'],
-    apply: (src) => replaceOnce(src, /return to \? \(getActionButtons\(to\)\[buttonIndex\] \?\? to\) : landing\(\)/, 'return to ? null : landing()'),
+    expectRed: ['F-move-tree-dialog', 'F-remove-same-dialog'],
+    apply: (src) => replaceOnce(src, /\n {8}if \(to && isInOpenBranch\(to\) && isRowEnabled\(to\)\) return [^\n]*/, '\n        void to; void buttonIndex'),
   },
   {
     id: 'relay-ring-ignores-pointer',
@@ -3621,18 +3621,24 @@ function TablePagerScene() {
 // F-remove-same-dialog(BL-1368):同一次更新裡拿掉一項又打開對話框;window.__dropSame 由程式做同一件事('all' = 全部拿掉,分頁列跟著收掉)
 function RemoveSameScene() {
   const [rows, setRows] = React.useState(RECIPIENTS)
+  const [archived, setArchived] = React.useState([])
   const [open, setOpen] = React.useState(false)
   const drop = (id) => { setRows((all) => (id === 'all' ? [] : all.filter((r) => r.id !== id))); setOpen(true) }
   window.__dropSame = drop
+  window.__moveSame = (id) => { setArchived(RECIPIENTS.filter((r) => r.id === id)); drop(id) }
   window.__closeScene = () => setOpen(false)
   const actions = (r) => <>
     <Button variant="text" size="xs" iconOnly startIcon={X} aria-label={'移除 ' + r.name} onClick={() => drop(r.id)} />
     <DropdownMenu><DropdownMenuTrigger asChild><Button variant="text" size="xs" aria-label={'更多 ' + r.name}>⋯</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={() => drop(r.id)}>移除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
   </>
+  const item = (r) => <TreeItem key={r.id} id={r.id} label={r.name} inlineActionsSlot={actions(r)} />
   return (
     <div>
       <div data-same-table><DataTable columns={RCOLS} data={rows} getRowId={(r) => r.id} rowActions={(r) => actions(r)} pagination={{ pageSize: 10 }} /></div>
-      <div data-same-tree><TreeView aria-label="收件者">{rows.map((r) => <TreeItem key={r.id} id={r.id} label={r.name} inlineActionsSlot={actions(r)} />)}</TreeView></div>
+      <div data-same-tree><TreeView aria-label="收件者" defaultExpandedIds={['封存']}>
+        <TreeItem id="封存" label="封存">{archived.map(item)}</TreeItem>
+        {rows.map(item)}
+      </TreeView></div>
       <button type="button">匯出</button>
       <Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug" width={360}><DialogHeader><DialogTitle>已移除</DialogTitle></DialogHeader><DialogBody><input aria-label="原因" /></DialogBody></DialogContent></Dialog>
     </div>
@@ -6996,10 +7002,10 @@ async function runChecks(page, only, claim = () => true) {
   const same = []
   for (const [where, id, how, want] of [
     ['table', 'p3', '移除', 'BUTTON:移除 陳大文'], ['table', 'p2', '更多', 'BUTTON:更多 張美玲'], ['table', 'p2', 'program', 'BUTTON:移除 張美玲'], ['table', 'all', 'program', '表格本身'],
-    ['tree', 'p2', '移除', '列 p3'], ['tree', 'p3', '更多', '列 p2'], ['tree', 'p2', 'program', '列 p3'],
+    ['tree', 'p2', '移除', '列 p3'], ['tree', 'p3', '更多', '列 p2'], ['tree', 'p2', 'program', '列 p3'], ['tree', 'p2', 'move', '列 p2 的 移除 陳大文'],
   ]) {
     await scene('removeSame')
-    const label = id === 'all' ? '下一頁' : `${how === 'program' ? '移除' : how} ${{ p2: '陳大文', p3: '張美玲' }[id]}`
+    const label = id === 'all' ? '下一頁' : `${how === 'program' || how === 'move' ? '移除' : how} ${{ p2: '陳大文', p3: '張美玲' }[id]}`
     const held = await page.evaluate(([root, name]) => {
       const el = [...document.querySelectorAll(`[data-same-${root}] button[aria-label="${name}"]`)].find((x) => getComputedStyle(x).visibility === 'visible')
       el?.focus()
@@ -7008,16 +7014,17 @@ async function runChecks(page, only, claim = () => true) {
     needs(held || id === 'all', `焦點放不到 ${where} 的「${label}」`, { where, id, how })
     if (id === 'all') needs(await page.evaluate(() => { const el = document.querySelector('[data-same-table] nav button:not(:disabled)'); el?.focus(); return document.activeElement === el && !!el }), '分頁列沒有可以聚焦的按鈕', {})
     if (how === 'program') await page.evaluate((x) => window.__dropSame(x), id)
+    else if (how === 'move') await page.evaluate((x) => window.__moveSame(x), id)
     else { await d.press('Enter'); if (how === '更多') { await waitSel('[role="menuitem"]', '⋯ 選單沒開'); await d.press('Enter') } }
     await waitSel('#scene-dialog[data-state="open"]', '對話框沒開')
     needs(await page.evaluate(() => !!document.activeElement?.closest('#scene-dialog')), '焦點沒有進對話框', { where, id, how })
     await d.press('Escape')
     await page.waitForSelector('#scene-dialog', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框關不掉') })
     await d.settle(); await d.focusStable()
-    const got = await page.evaluate(() => { const el = document.activeElement; return el?.hasAttribute('data-data-table-outer') ? '表格本身' : el?.matches('[data-tree-row]') ? `列 ${el.dataset.treeRow}` : window.__snap(null).active })
+    const got = await page.evaluate(() => { const el = document.activeElement; return el?.hasAttribute('data-data-table-outer') ? '表格本身' : el?.matches('[data-tree-row]') ? `列 ${el.dataset.treeRow}` : el?.closest('[data-tree-row]') ? `列 ${el.closest('[data-tree-row]').dataset.treeRow} 的 ${el.getAttribute('aria-label')}` : window.__snap(null).active })
     same.push({ where, id, how, want, got })
   }
-  check('F-remove-same-dialog', 'contract', '同一次更新裡拿掉一項又打開對話框(表格的列、分頁列、樹的列;直接按、⋯ 選單、由程式),關掉 → 下一項 → 上一項 → 表格本身',
+  check('F-remove-same-dialog', 'contract', '同一次更新裡拿掉一項又打開對話框(表格的列、分頁列、樹的列;直接按、⋯ 選單、由程式),關掉 → 下一項 → 上一項 → 表格本身;樹的列只是搬到別層 → 同一列的同一顆',
     same.every((x) => x.got === x.want), same)
   })
 
