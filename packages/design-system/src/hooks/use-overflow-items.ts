@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
+import { watchChildSizes, watchSpacing } from '@/design-system/lib/watch-child-sizes'
 
 /**
  * 水平溢出追蹤 hooks — 給 Tabs / ChipGroup 等「一排水平 items 塞不下父容器」的元件共用。
@@ -623,7 +623,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   const observer = React.useRef<ResizeObserver | null>(null)
   /** 這次決定用過的寬(ResizeObserver 拿來比:一樣就不重算)、沒註冊、以下限計的子項各自的下限(視窗尺寸變了拿來比:`floorsChanged`),
    *  與當時沒註冊的直屬子項(`unregistered`:增減了拿來比) */
-  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element> } | null>(null)
+  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element>; gap: number } | null>(null)
   /** 監看中的「沒註冊、照常量」的子項 → 平常(不是攤開量的那一刻)最後看到的寬;還沒回報過 = undefined */
   const watched = React.useRef(new Map<Element, number | undefined>())
   /** 註冊有變(新項目、換優先順序、換群組、卸載)就加一:layout effect 只在它變了時重量 */
@@ -951,7 +951,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const iconOnly = done.filter((o) => o.kind === 'label' && !collapsed.has(o.i)).map((o) => o.i).sort((a, b) => a - b)
     const menu = done.filter((o) => o.kind === 'menu').map((o) => o.i).sort((a, b) => a - b)
     apply(collapsed)
-    used.current = { contentW, widths, floors, unregistered }
+    used.current = { contentW, widths, floors, unregistered, gap }
     watch(asIs, registered)
     const groupOf = new Map<number, string>()
     for (const o of done) if (o.kind === 'collapse') groupOf.set(o.i, o.group)
@@ -1087,12 +1087,12 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // 標題的下限隨視窗斷點變(例 `「min-w-30」 「md:min-w-40」`):跨過斷點時容器可能不變寬窄(固定寬、被側欄撐住),項目也沒變,
     // ResizeObserver 不會叫 —— 視窗尺寸變了就直接比對下限本身,變了才重量(2026-12-04 BL-183 實測:修前停在舊的那一階 ——
     // 跨到下限較大的一側,標題被撐到新下限、列溢出;跨到下限較小的一側,多收、放不回去;閘 action-bar-toolbar-invariant「標題列」斷點案)
-    const onViewport = () => {
+    // 間距也一樣:換了間距(產品的 class、密度、斷點),容器與每一顆的寬都沒變(BL-1316)
+    const stopSpacing = watchSpacing([container], () => {
       const u = used.current
-      if (u && floorsChanged(u.floors, axis)) commit(decide(), true)
-    }
-    window.addEventListener('resize', onViewport)
-    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; window.removeEventListener('resize', onViewport) }
+      if (u && (axis.gap(getComputedStyle(container)) !== u.gap || floorsChanged(u.floors, axis))) commit(decide(), true)
+    })
+    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing() }
   }, [axis, commit, decide, registeredElements])
 
   const overflowIndicesOf = React.useCallback(

@@ -8,6 +8,7 @@ import { HIDE_AT_END_UNLESS_KEYBOARD } from '@/design-system/lib/focusable-disab
 import { isTextEntryElement, nestedCompositeOf } from '@/design-system/lib/roving-list-keyboard'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
+import { watchSpacing } from '@/design-system/lib/watch-child-sizes'
 
 /**
  * Carousel — 圖片 / 內容水平(或垂直)輪播
@@ -70,6 +71,10 @@ function useCarousel() {
   if (!ctx) throw new Error('useCarousel 必須在 <Carousel> 內使用')
   return ctx
 }
+
+/** 捲動、拖曳、循環每一格都在改 transform,它不動版面:只有它變的那一筆不必重量 */
+const withoutTransform = (style: string | null) => style?.replace(/(^|;)\s*transform:[^;]*/, '$1')
+const onlyMoved = ({ target, attributeName, oldValue }: MutationRecord) => attributeName === 'style' && withoutTransform(oldValue) === withoutTransform((target as Element).getAttribute('style'))
 
 // ── Root ────────────────────────────────────────────────────────────────────
 
@@ -140,6 +145,26 @@ const Carousel = React.forwardRef<
         api?.off('reInit', onReInit) // D3 fix: previously leaked — stale closure on remount
       }
     }, [api, onSelect, onReInit])
+
+    // 間距變了、尺寸沒變時 embla 不會重算停靠點,會停在舊的位置(BL-1316)→ 自己看,每一張的位置或外框真的變了才重算。
+    // 讀 offset 系列:捲動與循環只寫 transform,這些值不變;最後一張後面的外距另外讀,embla 也算它
+    React.useEffect(() => {
+      if (!api) return
+      const read = () => api.slideNodes().map((el, i, all) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, i === all.length - 1 && getComputedStyle(el).margin]).join()
+      let last = ''
+      let stop = () => {}
+      const start = () => {
+        stop()
+        last = read()
+        stop = watchSpacing([api.containerNode(), ...api.slideNodes()], (records) => {
+          if (records?.every(onlyMoved)) return
+          if (read() !== last) api.reInit()
+        })
+      }
+      start()
+      api.on('reInit', start)
+      return () => { api.off('reInit', start); stop() }
+    }, [api])
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
       // 投影片裡的文字輸入(輸入框 / 多行框 / 下拉 / 可編輯區)保留自己的方向鍵:它們的 ←→ / ↑↓ 是移插入點、換選項,

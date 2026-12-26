@@ -22,7 +22,7 @@ import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
-import { DENSITY_ATTRIBUTES } from '@/design-system/lib/overlay-density'
+import { watchSpacing } from '@/design-system/lib/watch-child-sizes'
 import { formatCount } from '@/design-system/lib/format-count'
 
 // MUI usePagination 預設同款(boundaryCount/siblingCount = 1/1;https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L18 )。內部常數不開 props(M21
@@ -135,12 +135,9 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
       needRef.current = []
       measure()
     })
-    // 外層寫了密度屬性(整頁或區塊):再量一次。要不要清掉由 measure 看排版條件有沒有真的變 —— 寫回同一個值不能換階
-    const density = new MutationObserver((records) => {
-      if (records.some((r) => r.target.contains(nav))) measure()
-    })
-    density.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
-    return () => { ro.disconnect(); stopFonts(); density.disconnect() }
+    // 間距或密度可能換了(外層的密度屬性、斷點、產品的 class;BL-1311、BL-1316):再量一次。要不要清掉由 measure 看排版條件有沒有真的變 —— 寫回同一個值不能換階
+    const stopSpacing = watchSpacing([nav], measure)
+    return () => { ro.disconnect(); stopFonts(); stopSpacing() }
   }, [nav, measure])
 
   return tier

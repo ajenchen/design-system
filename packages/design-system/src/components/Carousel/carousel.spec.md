@@ -269,6 +269,7 @@ W3C APG carousel pattern 有兩條合法路:**tabbed**(dot `role="tab"` + slide 
 - **條件渲染的圖**(`{cond && <CarouselItem>}`):沒畫出來的不算進「第 N 張，共 M 張」;用 Fragment 包起來的逐張算(同 Steps)。
 - **單一 item**:不畫 dots;箭頭兩端都到底,`inside` 兩顆都收起 → 純顯示單一 slide,consumer 不必手動判斷。`outside` 一樣:兩顆箭頭收起,讓出的位置也一起收掉,投影片用滿整個寬度。autoplay 在這時也無作用,embla-carousel 自動處理
 - **零 items**:consumer 應在 items 為空時不 render Carousel(改用 `<Empty>`),本元件不自帶 empty state UI
+- **中途換每張之間的距離**(`gap`、投影片的外距或內距、跟著密度或斷點變的間距):停的位置當場重算,停在最後一張仍貼齊尾端(BL-1316)。只換更外層的 CSS 變數、輪播自己的樣式與密度屬性都沒動時收不到,由產品呼叫 `api.reInit()`。
 - **Loading**:Carousel API 無 loading prop；slide 內容與其遠端資料生命週期由 consumer own。
 - **Dark mode**:疊在照片上的箭頭與指示點不變,放外側時跟著頁面換(見「配色」)
 

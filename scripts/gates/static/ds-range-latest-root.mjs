@@ -121,7 +121,7 @@ export const NOT_IN_LANE = {
   'avatar-presence-dot-position-invariant.mjs': '判的是 Avatar 狀態點的定位算式(avatar-presence.tsx presenceDotInsetOnAvatar)與點 / 挖空遮罩在頁面上的落點;絕對定位與遮罩是 DS 自己的 CSS,量的路徑不經任何第三方依賴(Avatar 本體不用 Radix、不開 HoverCard),依賴版本不同量到的一樣',
   // 2026-12-22(0.1.0-beta.168 b168-ci2 包):七支閘開始借 ds-source-harness(原始碼段)卻沒歸類 → CI run 50999554373 在造樹前就紅
   'agent-panel-reopen-state.mjs': '主段要 storybook 建置(從 ds-source-harness 只借 replaceOnce 與 InstrumentError);原始碼段(W 列)量的是 AgentPanel 自己的拖曳調寬與寬度過渡,不經任何第三方依賴',
-  'overflow-reveal-selected-invariant.mjs': '主段要 storybook 建置;原始碼段量的是 DS 自己呼叫 scrollTo 時選哪一種 behavior(減少動態),不經任何第三方依賴',
+  'overflow-reveal-selected-invariant.mjs': '主段要 storybook 建置;原始碼段量的是 DS 自己呼叫 scrollTo 時選哪一種 behavior(減少動態)、尺寸與間距變了會不會重量,不經任何浮層依賴',
   'calendar-month-invariant.mjs': '判定量 storybook-static(要先 build-storybook),不認 --root;用到 ds-source-harness 的只有測試用的寬字型(wideTestFont),不打包原始碼',
   'data-table-scrollbar-color.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有 S10(釘選欄拿掉後記憶體放不放得掉),量的是 DataTable 自己的 lib/use-table-underlay.ts,不經任何第三方浮層',
   'pagination-narrow-ladder-invariant.mjs': '主段要 storybook 建置;打包原始碼的那一段量的是 Pagination 自己的收合門檻(資料後到),不經任何第三方依賴',

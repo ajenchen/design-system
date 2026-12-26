@@ -14,6 +14,7 @@
  *         一般設定照樣平順地捲(對照)。--selftest 把兩處各自還原成一律 smooth,必須剛好紅那一列。
  *         選中的被前面的項目推出去(同一段,BL-1320):五排都捲回中間、焦點不動;還整顆看得到、或使用者自己捲走的不動。
  *         哪幾項放不下(同一段,`useOverflowIndices`,BL-1315):後來才加或拿掉的項目、沒登記的鄰居(同一排、外面一層)變寬,都當場跟上。
+ *         只換間距、每一項的尺寸都不變(同一段,BL-1316):輪播停的位置、捲不捲得動、哪幾項放不下、工具列收起哪幾顆,都當場跟上。
  *         側欄群組標題(同一段):長的截成一行、滑過出全文,短的不出;可收合與不可收合同一種。
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
  *         horizontal-overflow.spec.md「選到就露出來」對齊 B(user 2026-11-11「都先B」):四種輸入
@@ -1516,6 +1517,7 @@ async function selftest() {
 // ── 原始碼段:程式捲動看不看「減少動態」(lib/scroll-behavior.ts;箭頭翻頁與時間欄把選到的那格捲到中間)──
 const MOTION_HARNESS = `
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
@@ -1523,7 +1525,8 @@ import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
 import { Star } from 'lucide-react'
-import { useOverflowIndices } from '@/design-system/hooks/use-overflow-items'
+import { useOverflowCollapse, useOverflowIndices, useScrollEdges } from '@/design-system/hooks/use-overflow-items'
+import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
 
 const w = window as any
@@ -1566,8 +1569,22 @@ function Push({ strip }: { strip: string }) {
     ? <Tabs value={value} onValueChange={setValue}><TabsList aria-label="工單" overflow={layout}>{NAMES.map((name, i) => <TabsTrigger key={name} value={'v' + i} style={wide(i)}>{name}</TabsTrigger>)}</TabsList></Tabs>
     : <ChipGroup type="single" layout={layout} value={value} onValueChange={(v: string) => setValue(v)}>{NAMES.map((name, i) => <Chip key={name} value={'v' + i} style={wide(i)}>{name}</Chip>)}</ChipGroup>}</div>
 }
+// 只換間距、尺寸都不變(BL-1316)。每一項的寬寫死,間距由 __space 換;密度那一種由外層的 data-layout-space 換
+const SIX = [0, 1, 2, 3, 4, 5]
+const Edges = ({ style }: any) => { const h = useScrollEdges<HTMLDivElement>(); return <div ref={h.scrollRef} data-got={String(h.canScroll)} style={{ display: 'flex', overflowX: 'auto', ...style }}>{SIX.map((n) => <i key={n} style={{ flex: 'none', width: 60 }}>{n}</i>)}</div> }
+const Listed = ({ style }: any) => { const h = useOverflowIndices<HTMLDivElement>(); return <div ref={h.containerRef} data-got={h.overflowIndices.join()} style={{ display: 'flex', overflow: 'hidden', ...style }}>{SIX.map((n) => <i key={n} ref={h.registerItem(n)} style={{ flex: 'none', width: 60 }}>{n}</i>)}</div> }
+const Folded = ({ style }: any) => { const h = useOverflowCollapse<HTMLDivElement>(); return <div ref={h.containerRef} data-got={h.overflowIndices.join()} style={{ display: 'flex', width: '100%', ...style }}>{SIX.map((n) => <i key={n} ref={h.registerItem(n)} hidden={h.overflowIndices.includes(n)} style={{ flex: 'none', width: 60 }}>{n}</i>)}{h.hasOverflow && <button ref={h.registerTrigger()} style={{ flex: 'none', width: 28 }}>⋯</button>}</div> }
+const Slides = ({ style, item, vertical }: any) => <Carousel orientation={vertical ? 'vertical' : 'horizontal'} setApi={(api) => { w.__api = api }}><CarouselContent data-slides="" style={{ margin: 0, ...(vertical ? { height: 200 } : {}), ...style }}>{SIX.map((n) => <CarouselItem key={n} style={{ padding: 0, flexBasis: 'auto', ...item }}><div style={{ width: 200, height: 80 }}>{n}</div></CarouselItem>)}</CarouselContent></Carousel>
+const SPACED: Record<string, (p: any) => React.ReactNode> = { edges: Edges, listed: Listed, folded: Folded, slides: Slides }
+function Spaced() {
+  const [{ kind, width, tier, ...p }, set] = React.useState<any>({ kind: 'edges', width: 400 })
+  w.__space = (next: any) => flushSync(() => set((now: any) => ({ ...now, ...next })))
+  const View = SPACED[kind]
+  return <div data-layout-space={tier ?? 'md'} style={{ width }}><View key={p.k} {...p} /></div>
+}
 const CASES: Record<string, () => React.ReactNode> = {
   ...Object.fromEntries(['tabs-scroll', 'tabs-menu', 'chip-scroll', 'chip-menu', 'film'].map((strip) => ['push-' + strip, () => <Push strip={strip} />])),
+  spaced: () => <Spaced />,
   indices: () => <Indices start={3} />,
   'indices-empty': () => <Indices start={0} />,
   tabs: () => <div style={{ width: 320 }}><Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="scroll">{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>,
@@ -1648,6 +1665,41 @@ const pushRow = (id, what, { wheel = 0, push, stays, hold, motion }) => ({ motio
   }
   return [seen.every(([, ok]) => ok), seen.map(([strip, ok, text]) => `${ok ? '' : '✗'}${strip} ${text}`).join(';')]
 } })
+// 只換間距、每一項的尺寸都不變(BL-1316):換完要跟「換完才掛上」的一樣。換之前就跟目標相同 = 這一格量不出來
+const TOKEN_GAP = { style: { gap: 'var(--layout-space-loose)' } }
+const spacedRow = (id, what, kind, changes, read) => ({ id, group: 'spaced', show: 'spaced', what: `只換間距:${what}`, run: async ({ page }) => {
+  const settle = () => page.evaluate(async () => { for (let i = 0; i < 12; i++) await new Promise((done) => requestAnimationFrame(done)) })
+  const set = async (next) => { await page.evaluate((n) => window.__space(n), next); await settle() }
+  const wrong = [], blind = []
+  for (const [i, [name, base, before, after]] of changes.entries()) {
+    const start = async (props, k) => { await set({ kind, style: undefined, item: undefined, vertical: false, tier: 'md', ...base, ...props, k: `${i}${k}` }); if (kind === 'slides') { await page.evaluate(() => window.__api.scrollTo(5, true)); await settle() } }
+    await start(after, 'want'); const want = await page.evaluate(read)
+    await start(before, 'got'); const old = await page.evaluate(read)
+    await set(after); const got = await page.evaluate(read)
+    if (old === want) blind.push(name)
+    if (got !== want) wrong.push(`${name}:${got}(應為 ${want})`)
+  }
+  if (blind.length) throw new InstrumentError(`${id}:${blind.join('、')} 換之前就跟換之後一樣,量不出來`)
+  return [!wrong.length, wrong.join(';') || `${changes.map(([name]) => name).join('、')} 都跟上`]
+} })
+const gaps = (width, small, big, tierWidth) => [
+  ['變大', { width }, { style: { gap: small } }, { style: { gap: big } }], ['變小', { width }, { style: { gap: big } }, { style: { gap: small } }],
+  ['跟著密度變大', { width: tierWidth, ...TOKEN_GAP }, { tier: 'md' }, { tier: 'lg' }], ['跟著密度變小', { width: tierWidth, ...TOKEN_GAP }, { tier: 'lg' }, { tier: 'md' }],
+]
+const GOT = () => document.querySelector('[data-got]').dataset.got
+const ENDS = () => { const box = document.querySelector('[data-slides]').parentElement.getBoundingClientRect(), all = [...document.querySelectorAll('[aria-roledescription="slide"]')].map((el) => el.getBoundingClientRect()); return [all[0], all.at(-1)].map((r) => `${Math.round(r.left - box.left)},${Math.round(r.top - box.top)}`).join(' 到 ') }
+const SPACED_ROWS = [
+  spacedRow('spaced-carousel', '輪播停在最後一張,第一張與最後一張的位置', 'slides', [
+    ...gaps(500, 8, 40, 500),
+    ['直向', { width: 500, vertical: true }, { style: { gap: 8 } }, { style: { gap: 40 } }],
+    ['投影片的外距', { width: 500 }, { item: { marginRight: 8 } }, { item: { marginRight: 40 } }],
+    ['投影片的內距', { width: 500 }, { item: { paddingLeft: 8 } }, { item: { paddingLeft: 40 } }],
+    ['外距換成一樣寬的 gap', { width: 500 }, { item: { marginRight: 40 } }, { item: {}, style: { gap: 40 } }],
+  ], ENDS),
+  spacedRow('spaced-edges', '捲不捲得動', 'edges', gaps(480, 8, 40, 460), GOT),
+  spacedRow('spaced-indices', '哪幾項放不下', 'listed', gaps(480, 8, 40, 460), GOT),
+  spacedRow('spaced-collapse', '收起哪幾顆', 'folded', gaps(480, 8, 40, 460), GOT),
+]
 const MOTION_ROWS = [
   pushRow('push-out', '推出去了 → 一次捲回中間(一般動態設定下也不滑),焦點不動', { push: 6, motion: 'no-preference' }),
   pushRow('push-near', '推了一點、還整顆看得到 → 不動', { push: 1, stays: true }),
@@ -1655,6 +1707,7 @@ const MOTION_ROWS = [
   pushRow('push-held', '按住的時候 → 不捲', { push: 6, stays: true, hold: true }),
   pushRow('push-release', '按住時被推走、原地放開 → 放開那一刻捲回中間', { push: 6, stays: true, hold: 'release' }),
   pushRow('push-still-seen', '使用者捲了一點、還整顆看得到,之後才被推出去 → 捲回中間', { wheel: 30, push: 6 }),
+  ...SPACED_ROWS,
   indicesRow('indices-added', '後來加兩項、再拿掉', ['__setCount(5)', '__setCount(3)'], ['', '3,4', '']),
   indicesRow('indices-from-empty', '一開始是空的,資料到了才有五項', ['__setCount(5)'], ['', '3,4'], 'indices-empty'),
   indicesRow('indices-inner', '同一排沒登記的鄰居變寬、再變回來', ["document.querySelector('[data-inner]').style.width = '120px'", "document.querySelector('[data-inner]').style.width = '0'"], ['', '2', '']),
@@ -1692,6 +1745,7 @@ const MOTION_ROWS = [
 const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "一律 smooth(不看減少動態)", file, red: [red], apply: (s) => replaceOnce(s, re, to) })
 const INDICES_FILE = 'hooks/use-overflow-items.ts'
 const REVEAL_FILE = 'patterns/horizontal-overflow/horizontal-overflow.tsx'
+const noSpacing = (id, file, red, re) => ({ id, group: 'spaced', what: '修前:只看尺寸,間距變了收不到', file, red: [red], apply: (s) => replaceOnce(s, re, '(() => () => {})(') })
 const MOTION_MUTANTS = [
   { id: 'push-unwatched', group: 'push', what: '修前:只看容器自己的尺寸', file: REVEAL_FILE, red: ['push-out', 'push-release', 'push-still-seen'], apply: (s) => replaceOnce(s, /watchChildSizes\(scroller\.firstElementChild \?\? scroller,/, "watchChildSizes(document.createElement('i'),") },
   { id: 'push-always', group: 'push', what: '一變寬就置中,不管看不看得到', file: REVEAL_FILE, red: ['push-near'], apply: (s) => replaceOnce(s, /if \(readable\(now\)\) last = now/, 'if (!last) last = now') },
@@ -1700,6 +1754,11 @@ const MOTION_MUTANTS = [
   { id: 'push-while-held', group: 'push', what: '按住的時候也捲', file: REVEAL_FILE, red: ['push-held', 'push-release'], apply: (s) => replaceOnce(s, /else if \(scroller\.matches\(':active'\)\)/, 'else if (false)') },
   { id: 'push-forgets-release', group: 'push', what: '放開之後不再判,要等下一次變動', file: REVEAL_FILE, red: ['push-release'], apply: (s) => replaceOnce(s, /frame = requestAnimationFrame\(judge\)/, 'frame = 0') },
   { id: 'push-slides', group: 'push', what: '補回去用動畫', file: REVEAL_FILE, red: ['push-out'], apply: (s) => replaceOnce(s, /reveal\(item, !seen\)/, 'reveal(item, true)') },
+  noSpacing('carousel-no-spacing', 'components/Carousel/carousel.tsx', 'spaced-carousel', /watchSpacing\((?=\[api)/),
+  { id: 'carousel-ignores-end-margin', group: 'spaced', what: '不看最後一張後面的外距', file: 'components/Carousel/carousel.tsx', red: ['spaced-carousel'], apply: (s) => replaceOnce(s, /, i === all\.length - 1 && getComputedStyle\(el\)\.margin/, '') },
+  { id: 'row-no-spacing', group: 'spaced', what: '修前:只看尺寸,間距變了收不到', file: 'lib/watch-child-sizes.ts', red: ['spaced-edges', 'spaced-indices'], apply: (s) => replaceOnce(s, /watchSpacing\((?=\[container\])/, '(() => () => {})(') },
+  noSpacing('collapse-no-spacing', INDICES_FILE, 'spaced-collapse', /watchSpacing\((?=\[container\])/),
+  { id: 'spacing-ignores-density', group: 'spaced', what: '不看密度', file: 'lib/watch-child-sizes.ts', red: ['spaced-carousel', 'spaced-edges', 'spaced-indices', 'spaced-collapse'], apply: (s) => replaceOnce(s, /\n {2}styles\.observe\(document\.documentElement[^\n]*/, '') },
   { id: 'indices-no-late-items', group: 'indices', what: '掛上之後不再跟上加進來、拿掉的項目', file: INDICES_FILE, red: ['indices-from-empty'], apply: (s) => replaceOnce(s, /new MutationObserver\(\(\) => \{ watch\(\); compute\(\) \}\)/, 'new MutationObserver(() => {})') },
   { id: 'indices-container-only', group: 'indices', what: '只看容器那一層', file: INDICES_FILE, red: ['indices-added', 'indices-from-empty', 'indices-inner', 'indices-outer'], apply: (s) => replaceOnce(replaceOnce(s, /(for \(let row = el\.parentElement; row) && !rows/, '$1 && !row && !rows'), /new MutationObserver\(\(\) => \{ watch\(\); compute\(\) \}\)/, 'new MutationObserver(() => {})') },
   { id: 'indices-one-level', group: 'indices', what: '只看 item 自己那一排,不看外面一層', file: INDICES_FILE, red: ['indices-outer'], apply: (s) => replaceOnce(s, /; row = row\.parentElement\) rows\.add\(row\)/, '; row = null) rows.add(row)') },

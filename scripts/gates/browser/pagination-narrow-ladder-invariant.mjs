@@ -33,10 +33,11 @@
  *   P11 翻過頁之後,外層把密度屬性寫回同一個值:不換階(下一頁鈕不會在指標底下移走)。
  *   P12 同一件事在圖表的座標字上(chart.spec.md「邊界案例」):Recharts 把量過的字寬存在整頁共用的快取,字型檔晚到不會重量。放在這裡是跟 P9 共用同一套
  *      晚到的字與做法。兩種先後都量:圖表在畫面上時載完、載完當下沒有圖表而之後才掛上。x 軸的字不互疊、依內容寬的 y 軸不切字。
+ *   P13 畫好之後才換密度、只有間距變(BL-1316):變大、變小都要跟一開始就用這個間距的那份一樣。
  *   P14 焦點停在會被收掉的那一顆(每頁筆數選單、頭尾與鄰近頁碼):縮窄容器、換成寬鬆密度之後,焦點交給還在的下一顆、沒有才上一顆,不掉到 body(BL-1331)。
  *      整列每一顆各停一次;還在的那幾顆焦點留在原處。
  *
- * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P14 的對照:收掉之後不交出焦點(修前)。
+ * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前)。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
@@ -216,6 +217,19 @@ async function measureContentChange(page, mutate) {
     await page.evaluate(() => window.__set(null)); await settle(); await set({ name: '換成較短的字', changed: true }); await setWidth(lateWidth)
     late.want = await read('long')
     await page.evaluate(() => document.fonts.delete(window.__lateFont)); await settle()
+    // P13:只換間距。容器剛好放得下標準間距;寬鬆間距多幾 px 就放不下
+    const spaced = []
+    const tier = async (value) => { await page.evaluate((v) => document.documentElement.setAttribute('data-layout-space', v), value); await settle() }
+    for (const [from, to] of [['md', 'lg'], ['lg', 'md']]) {
+      const mount = async (value) => { await page.evaluate(() => window.__set(null)); await tier(value); await set({ name: '換成較短的字', changed: true }) }
+      await mount('md')
+      const spaceWidth = Math.ceil(await natural('long')) + 1
+      const drawn = async (value) => { await page.evaluate(() => window.__set(null)); await mount(value); await setWidth(spaceWidth); return read('long') }
+      const want = await drawn(to), before = await drawn(from)
+      await tier(to)
+      spaced.push({ from, to, width: spaceWidth, before, after: await read('long'), want })
+    }
+    await page.evaluate(() => document.documentElement.removeAttribute('data-layout-space'))
     await set({ name: 'turn' })
     const width = await between('翻頁')
     await setWidth(width)
@@ -231,7 +245,7 @@ async function measureContentChange(page, mutate) {
     await page.evaluate(() => document.documentElement.removeAttribute('data-density'))
     const fits = await page.evaluate(() => document.querySelectorAll('#short nav [data-field-mode]').length) === 1
     if (!fits || !before.includes('0 個選單')) throw new InstrumentError(`P8「翻頁」:容器 ${width}px 時第一頁放得下完整形態 = ${fits}、中間頁 = ${before} —— 量不到翻頁會不會換階`)
-    return { shrink, late, turn: { width, before, after, rewritten } }
+    return { shrink, late, spaced, turn: { width, before, after, rewritten } }
   } finally { dispose() }
 }
 const p9Problem = ({ late }) => {
@@ -240,7 +254,7 @@ const p9Problem = ({ late }) => {
 }
 const p11Problem = ({ turn }) => (turn.rewritten.every((v) => v === turn.after) ? '' : `容器 ${turn.width}:${[turn.after, ...turn.rewritten].join(' → ')}`)
 // 每次寫都清(沒有看排版條件有沒有變)
-const REWRITE_MUTANT = (src) => replaceOnce(src, /if \(records\.some\(\(r\) => r\.target\.contains\(nav\)\)\) measure\(\)/, 'if (records.some((r) => r.target.contains(nav))) { needRef.current = []; measure() }')
+const REWRITE_MUTANT = (src) => replaceOnce(src, /watchSpacing\(\[nav\], measure\)/, 'watchSpacing([nav], () => { needRef.current = []; measure() })')
 const LATE_FONT_MUTANT = (src) => replaceOnce(src, /onFontsLoaded\(\(\) => \{\n[\s\S]*?\n {4}\}\)/, '() => {}')
 // P12:四個長日期用備用字放得下、放大 150% 就擠不下;y 軸依內容寬
 const CHART_HARNESS = `
@@ -302,6 +316,11 @@ const CHART_MUTANTS = [
   ['座標軸沒重排', (src) => replaceOnce(src, /REMEASURE_NUDGE = 0\.01/, 'REMEASURE_NUDGE = 0'), 1],
   ['載完才掛上的沒清', (src) => replaceOnce(src, /cleared === fontLoads \? 0 : fontLoads/, '0'), 1],
 ]
+const p13Problem = ({ spaced }) => {
+  for (const r of spaced) if (JSON.stringify(r.before) === JSON.stringify(r.want)) throw new InstrumentError(`P13:容器 ${r.width}px,間距 ${r.from} 與 ${r.to} 該有的樣子一樣 —— 量不到`)
+  return spaced.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `間距 ${r.from} → ${r.to}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`).join(' / ')
+}
+const NO_SPACING_MUTANT = (src) => replaceOnce(src, /watchSpacing\(\[nav\], measure\)/, '() => {}')
 const p8Problems = ({ shrink, turn }) => ({
   shrink: shrink.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `${r.name}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`),
   turn: turn.before === turn.after ? [] : [`翻頁(容器 ${turn.width}):${turn.before} → ${turn.after}`],
@@ -559,6 +578,8 @@ try {
   const chart = await measureChartLateFont(page)
   const p12Bad = p12Problems(chart)
   record('P12', '圖表畫好之後字型檔才到:座標字不互疊、不切掉', p12Bad.length === 0, p12Bad.join(' / ') || `${chart.live.before.labels} 個日期 → ${chart.live.after.labels} 個;載完才掛上的 ${chart.later.after.labels} 個`)
+  const p13Bad = p13Problem(content)
+  record('P13', '只換間距:照新的間距換階(與一開始就用這個間距的那份相同)', !p13Bad, p13Bad || content.spaced.map((r) => `${r.from} → ${r.to} @${r.width}:${r.before.length} 塊 → ${r.after.length} 塊`).join('、'))
   const held = await measureHeldFocus(page)
   const p14Bad = p14Problems(held)
   record('P14', '焦點停在會被收掉的那一顆:縮窄或換成寬鬆之後交給旁邊還在的,不掉到 body', p14Bad.length === 0, p14Bad.join(' / ') || `停過 ${held.length} 次、其中 ${held.filter((r) => r.gone).length} 次那一顆被收掉`)
@@ -577,6 +598,8 @@ try {
     }
     const lateBad = p9Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_FONT_MUTANT)))
     p8Selftest.push({ name: '字型檔晚到不重量(修前)', caught: !!lateBad, detail: lateBad || '沒有紅' })
+    const spacingBad = p13Problem(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', NO_SPACING_MUTANT)))
+    p8Selftest.push({ name: '只換間距不重量(修前)', caught: !!spacingBad, detail: spacingBad || '沒有紅' })
     for (const [name, apply, expect] of P8_MUTANTS) {
       const bad = p8Problems(await measureContentChange(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', apply)))
       p8Selftest.push({ name, caught: expect(bad), detail: [...bad.shrink, ...bad.turn].join(' / ') || '沒有紅' })
@@ -610,11 +633,11 @@ if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
   for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P14 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 5 && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P14'].includes(f.id))
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 6 && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、收掉之後不交出焦點被 P14 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6–P12 / P14 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到,量具會紅'
+    : `\n✗ selftest:P1 / P6–P14 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }

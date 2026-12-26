@@ -1,5 +1,4 @@
 import { flushSync } from 'react-dom'
-import { DENSITY_ATTRIBUTES } from '@/design-system/lib/overlay-density'
 import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 import type { TabsInlineActionClipRect, TabsInlineActionRect } from './tabs-inline-action-geometry'
 
@@ -46,19 +45,12 @@ function watchRow(overlay: HTMLElement, list: HTMLElement): Row {
     flushSync(() => places.forEach((place) => place(frame)))
   }
   const stopSizes = watchChildSizes(list, update, [overlay, ...clips])
-  // 尺寸都沒變、只有間距變:分頁列自己的樣式,或密度
-  const change = new MutationObserver(update)
-  change.observe(list, { attributes: true, attributeFilter: ['class', 'style'] })
-  change.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
-  window.addEventListener('resize', update)
   wrapper.addEventListener('scroll', update, true) // capture:外框裡的捲動容器捲了
   return {
     places,
     read,
     stop: () => {
       stopSizes()
-      change.disconnect()
-      window.removeEventListener('resize', update)
       wrapper.removeEventListener('scroll', update, true)
     },
   }
