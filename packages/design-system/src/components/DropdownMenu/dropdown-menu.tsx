@@ -471,7 +471,7 @@ const DropdownMenuItem = React.forwardRef<
       labelEndContent={labelEndContent} tag={lineEnd} descriptionLineEndContent={badgeAtSecondLine ? badge : descriptionLineEndContent} endContent={endContent} disabled={disabled}
       // Pure visual — Radix parent handles role/aria/interaction
       role="presentation"
-      className="!bg-transparent hover:!bg-transparent pointer-events-none"
+      className="bg-transparent! hover:!bg-transparent pointer-events-none"
     >
       {label}
     </MenuItem>
@@ -569,7 +569,7 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
         startContent={startContent}
         endContent={endContent}
         role="presentation"
-        className="!bg-transparent hover:!bg-transparent pointer-events-none"
+        className="bg-transparent! hover:!bg-transparent pointer-events-none"
       >
         {children}
       </MenuItem>
@@ -646,7 +646,7 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
         description={description} readingMode={readingMode}
         disabled={disabled}
         role="presentation"
-        className="!bg-transparent hover:!bg-transparent pointer-events-none"
+        className="bg-transparent! hover:!bg-transparent pointer-events-none"
       >
         {children}
       </MenuItem>
@@ -698,7 +698,7 @@ DropdownMenuSeparator.displayName = 'DropdownMenuSeparator' // 名字不能改,�
 
 // ── RadioItem（單選，排序方式等）──
 // Radix handles checked state;checked 底色套在外層 Radix RadioItem 本身(parent-bg
-// pattern,詳下方 2026-05-31 #10 註解),內層 MenuItem 恆 !bg-transparent 讓它透出。
+// pattern,詳下方 2026-05-31 #10 註解),內層 MenuItem 恆 bg-transparent! 讓它透出。
 interface DropdownMenuRadioItemProps
   // children Omit + redeclare required(2026-07-18 決策2 一致性):對齊 sibling Item/SubTrigger/
   // CheckboxItem — menu item 必有 label,children 為 required 非 Radix optional。RadioItem 恆渲染
@@ -729,7 +729,7 @@ const DropdownMenuRadioItem = /* @__PURE__ */ named('DropdownMenuRadioItem', /* 
       textValue={typeof children === 'string' ? children : undefined}
       onSelect={(e) => e.preventDefault()}
       // 2026-05-31 #10:selected 底色套在外層 Radix RadioItem 本身(非 `[&>*]` 子 MenuItem),
-      // 因內層 MenuItem 自帶 `!bg-transparent` 會蓋掉子層 bg → 選中底色從不顯示。
+      // 因內層 MenuItem 自帶 `bg-transparent!` 會蓋掉子層 bg → 選中底色從不顯示。
       // 改 parent-bg pattern(對齊 DropdownMenuItem selected):RadioItem 上底色,MenuItem 透明讓它透出。
       // 2026-07-04 Q2:checked 亦勝 highlighted(同 DropdownMenuItem selected 規則);鍵盤游標的框由 radixCursorClass 疊在 checked 底色上(2026-09-09)
       className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected', explained && explainedDisabledClass, className)}
@@ -748,7 +748,7 @@ const DropdownMenuRadioItem = /* @__PURE__ */ named('DropdownMenuRadioItem', /* 
         description={description} readingMode={readingMode}
         disabled={disabled}
         role="presentation"
-        className="!bg-transparent hover:!bg-transparent pointer-events-none"
+        className="bg-transparent! hover:!bg-transparent pointer-events-none"
       >
         {children}
       </MenuItem>

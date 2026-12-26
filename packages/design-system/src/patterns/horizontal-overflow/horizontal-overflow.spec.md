@@ -209,7 +209,7 @@ return (
       <TabsPrimitive.List className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, canScroll && 'pr-[var(--layout-space-loose)]')}>...</TabsPrimitive.List>
     </div>
     {canScroll && (
-      <div className="flex-shrink-0 pb-px flex items-center">   {/* 緊接捲動區:最後一個字到 ⌄ 的 loose 放進捲動內容(上面 list 的 pr),捲動中的分頁一路捲到 ⌄ 左緣才被切(scroll-area.spec.md「捲動區撐到邊界」);pb-px:讓出分隔線那一列,⌄ 與分頁文字同一條中線 */}
+      <div className="shrink-0 pb-px flex items-center">   {/* 緊接捲動區:最後一個字到 ⌄ 的 loose 放進捲動內容(上面 list 的 pr),捲動中的分頁一路捲到 ⌄ 左緣才被切(scroll-area.spec.md「捲動區撐到邊界」);pb-px:讓出分隔線那一列,⌄ 與分頁文字同一條中線 */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <OverflowMenuTriggerButton aria-label={`頁籤選單（共 ${items.length} 個）`} />

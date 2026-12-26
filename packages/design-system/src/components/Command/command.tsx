@@ -647,7 +647,7 @@ const CommandItem = React.forwardRef<
           checkboxColor={checkboxColor}
           checked={checked}
           disabled={disabled}
-          className="w-full !bg-transparent hover:!bg-transparent"
+          className="w-full bg-transparent! hover:!bg-transparent"
         >
           {children}
         </MenuItem>

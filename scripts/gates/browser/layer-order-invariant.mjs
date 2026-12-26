@@ -572,9 +572,9 @@ const LAYER_MUTANTS = [
   { id: 'main-isolate-on-focus', what: '主內容區只在聚焦時 isolate', file: 'components/AppShell/app-shell.tsx', red: ['G-main-focus'], apply: (s) => replaceOnce(s, MAIN_CLASS, 'min-h-0 overflow-y-auto focus-visible:isolate focus-visible') },
   { id: 'area-isolate', what: 'ScrollArea 捲動區恆 isolate(改動前)', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area', 'G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] isolate focus-visible') },
   { id: 'area-isolate-on-focus', what: 'ScrollArea 捲動區只在聚焦時 isolate', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-area-focus'], apply: (s) => replaceOnce(s, AREA_CLASS, 'rounded-[inherit] focus-visible:isolate focus-visible') },
-  { id: 'bar-no-z', what: '捲軸沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-bar'], apply: (s) => replaceOnce(s, /'z-\[1\] flex touch-none/, "'flex touch-none") },
-  { id: 'ring-too-high', what: 'ScrollArea 的框圖層 z 20', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-header'], apply: (s) => replaceOnce(s, /absolute inset-0 z-\[1\] /, 'absolute inset-0 z-20 ') },
-  { id: 'ring-no-z', what: 'ScrollArea 的框圖層沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-content'], apply: (s) => replaceOnce(s, /absolute inset-0 z-\[1\] /, 'absolute inset-0 ') },
+  { id: 'bar-no-z', what: '捲軸沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-bar'], apply: (s) => replaceOnce(s, /'z-1 flex touch-none/, "'flex touch-none") },
+  { id: 'ring-too-high', what: 'ScrollArea 的框圖層 z 20', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-header'], apply: (s) => replaceOnce(s, /absolute inset-0 z-1 /, 'absolute inset-0 z-20 ') },
+  { id: 'ring-no-z', what: 'ScrollArea 的框圖層沒有自己的 z 值', file: 'components/ScrollArea/scroll-area.tsx', red: ['G-ring-content'], apply: (s) => replaceOnce(s, /absolute inset-0 z-1 /, 'absolute inset-0 ') },
 ].map((m) => ({ ...m, group: 'layer' }))
 current = 'G'
 rec(await runSourceRows({ name: 'layer-order', harness: LAYER_HARNESS, rows: [...LAYER_ROWS, ...OWN_ROWS], mutants: [...LAYER_MUTANTS, ...OWN_MUTANTS], selftest: SELFTEST }) === 0, '主內容區裡的全螢幕層不被面板壓住;產品自己加的 class 與 style 有作用(逐列見上)')

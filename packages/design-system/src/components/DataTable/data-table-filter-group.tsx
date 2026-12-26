@@ -174,7 +174,7 @@ export function FilterRow({
             改成 width={160} / {120} 在使用者把瀏覽器預設字級調大時下拉不跟著字變寬(字放大、框不變 → 截得更多),
             所以這兩顆照舊用 className 給 rem 寬(BL-735 判定:沒有參數可以表達同一個寬,照規格寫明不改) */}
         <Select
-          className="!w-[10rem] flex-shrink-0 [&_.text-fg-muted]:!text-fg-secondary"
+          className="!w-[10rem] shrink-0 [&_.text-fg-muted]:!text-fg-secondary"
           size="sm"
           options={fieldOptions}
           value={condition.field}
@@ -183,7 +183,7 @@ export function FilterRow({
           aria-label={labels.fieldAriaLabel}
         />
         <Select
-          className={hasValueCell ? '!w-[7.5rem] flex-shrink-0' : '!flex-1 !min-w-0'}
+          className={hasValueCell ? '!w-[7.5rem] shrink-0' : '!flex-1 !min-w-0'}
           size="sm"
           options={operatorOptions}
           value={condition.op}

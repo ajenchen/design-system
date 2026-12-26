@@ -18,7 +18,7 @@ export const BOARD_LAYOUT = {
   /** 欄頭外框:上下 8、左右 12 */
   header: 'px-3 py-2', // @layout-space-magic-ok: 下游 Tasks owner 指定看板欄頭上下 8、左右 12,固定不隨密度(照抄 2026-12-05)
   /** 欄頭那一列:高 = xs 按鈕高;圖示 16 → 字 8 */
-  headerRow: 'flex h-[var(--field-height-xs)] min-w-0 items-center gap-2', // @layout-space-magic-ok: 下游 Tasks owner 指定圖示 → 字 8(照抄 2026-12-05)
+  headerRow: 'flex h-field-xs min-w-0 items-center gap-2', // @layout-space-magic-ok: 下游 Tasks owner 指定圖示 → 字 8(照抄 2026-12-05)
   /** 格子的內容:左右下 8,卡片、卡片、新增鈕之間 8(欄頭已給上方的 8) */
   body: 'flex flex-col gap-2 px-2 pb-2', // @layout-space-magic-ok: 下游 Tasks owner 指定看板內距 8、卡片與按鈕間距 8,固定不隨密度(照抄 2026-12-05)
   /** 分泳道時的格子(欄頭在最上面那一列,格子裡沒有欄頭):四邊 8 */
@@ -28,7 +28,7 @@ export const BOARD_LAYOUT = {
   /** 泳道標題裡可以點的那一塊(類型圖示 → 編號｜標題 8;點了打開那個 Task group 的詳情) */
   laneTitle: 'flex min-w-0 cursor-pointer items-center gap-2 text-left', // @layout-space-magic-ok: 下游 Tasks owner 指定泳道標題列裡圖示 → 字 8(照抄 2026-12-05)
   /** 泳道標題列:高 = xs 按鈕高(收合鈕);收合鈕 → 類型圖示 → 字之間 8 */
-  laneHeader: 'flex h-[var(--field-height-xs)] min-w-0 items-center gap-2', // @layout-space-magic-ok: 下游 Tasks owner 指定泳道標題列高 24,列內元件之間 8(照抄 2026-12-05)
+  laneHeader: 'flex h-field-xs min-w-0 items-center gap-2', // @layout-space-magic-ok: 下游 Tasks owner 指定泳道標題列高 24,列內元件之間 8(照抄 2026-12-05)
 } as const
 
 /**

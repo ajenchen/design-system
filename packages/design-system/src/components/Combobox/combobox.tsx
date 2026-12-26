@@ -864,7 +864,7 @@ function CustomCombobox({
           // 有空間時看起來與修前相同(combobox.spec.md「欄位內搜尋框的寬度」wrap 那條「空的時候不會自己佔一整列」;修前多一列空白,r-F3 缺陷 E)。
           // 一打字基準寬就回到量尺寬、外距歸零,放不下才換列(同一條規則的前半句)。讓位留寬(只選「不限」/ 多人 1 位打開)與單行(+N)不走這條。
           <span className={cn('relative z-10 grid grid-cols-[minmax(0,100%)] max-w-full', FIELD_TEXT_ENTRY_CURSOR,
-            searchCellIdle ? 'flex-[1_1_0%] min-w-0' : 'flex-auto')}
+            searchCellIdle ? 'flex-1 min-w-0' : 'flex-auto')}
             style={searchCellIdle ? { marginLeft: -tagAreaGap } : undefined}>
             {/* 量尺:與輸入框同一格、同字級(兩者都繼承欄位字型),高 0 不佔列高;justify-self-start = 寬就是字寬(findInlineSearchMirror 找它)。
                 空值、還沒打字時量尺放提示字本身:依內容寬的欄位才放得下整句提示字(field-controls.spec.md「寬度軸」;

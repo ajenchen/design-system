@@ -285,8 +285,9 @@ for (const host of HOSTS) {
   if (!host.includes('Sidebar')) ck(`${host} 告訴判定「這顆控件用 ↑ ↓ 調值」`, /controlAdjustsVertically: [^\n]*adjustsWithVerticalKeys\(/.test(maskComments(src)))
 }
 // ── 側欄列尾讓哪些東西接指標 = 整列可點的共用名單(BL-1236:兩份各寫各的,滑桿軌道與輸入框點了變成點那一項)──
-const takesPointer = (selector) => `[&_:is(${selector.replaceAll(', ', ',').replaceAll('"', '')},[tabindex])]:pointer-events-auto`
-ck('ROW_OWN_CLICK_TAKES_POINTER = ROW_OWN_CLICK 加 [tabindex]', ROW_OWN_CLICK_TAKES_POINTER === takesPointer(ROW_OWN_CLICK), `應為 ${takesPointer(ROW_OWN_CLICK)}`)
+const sidebarCss = readFileSync(join(ROOT, 'packages/design-system/src/components/Sidebar/sidebar.css'), 'utf8')
+const takesPointer = `@utility ${ROW_OWN_CLICK_TAKES_POINTER} {\n  & :is(${ROW_OWN_CLICK}, [tabindex]) {\n    pointer-events: auto;\n  }\n}`
+ck('sidebar.css 裡 ROW_OWN_CLICK_TAKES_POINTER 的選擇器 = ROW_OWN_CLICK 加 [tabindex]', sidebarCss.includes(takesPointer), `應為 ${takesPointer}`)
 const legacy = 'packages/design-system/src/components/TreeView/tree-keyboard-route.ts'
 ck(`舊的平行實作 ${legacy} 已移除(合併進 lib/roving-list-keyboard.ts)`, !existsSync(join(ROOT, legacy)))
 

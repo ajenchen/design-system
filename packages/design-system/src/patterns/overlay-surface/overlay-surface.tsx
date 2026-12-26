@@ -351,7 +351,7 @@ function BodyFocusRing({ body }: { body: HTMLElement }) {
   return (
     <span aria-hidden className="hidden has-[+:focus-visible]:contents">
       {/* z 1:同 ScrollArea 的框圖層,疊在 z 1 以內的內容上面 */}
-      <span ref={ringRef} data-surface-ring="" className="pointer-events-none absolute z-[1] hidden focus-ring-inset" />
+      <span ref={ringRef} data-surface-ring="" className="pointer-events-none absolute z-1 hidden focus-ring-inset" />
     </span>
   )
 }

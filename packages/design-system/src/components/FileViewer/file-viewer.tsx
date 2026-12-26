@@ -755,7 +755,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
         className={cn(
           'flex items-center',
           // 刻意隱藏 native scrollbar + 用 fade-mask(horizontal-overflow pattern)
-          'scrollbar-none overflow-x-auto overflow-y-hidden h-full py-2',
+          '[scrollbar-width:none] overflow-x-auto overflow-y-hidden h-full py-2',
           'w-full',
         )}
         style={{

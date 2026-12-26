@@ -115,12 +115,12 @@ const ScrollArea = React.forwardRef<
         Root 自己有內距(`p-6`、行內 `padding`)時 Viewport 退在內距裡,框也要退:內距一層一層繼承進來(`p-[inherit]`),最裡面那層才畫框。
         內距與底色帶 `!`:使用端的 `[&>*]:p-*`、`[&_span]:bg-*` 改得到的話,框會退錯位置、或聚焦時蓋住整塊內容。
         Viewport 不加 `isolate`:圈住的話,放在捲動區裡的全螢幕層(`fixed`)出不去,會被旁邊的面板壓住。
-        Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-[2]`
-        疊在右緣調寬把手 `z-[1]` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
+        Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-2`
+        疊在右緣調寬把手 `z-1` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
         Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。 */}
     {focused && (
       <span aria-hidden className="rounded-[inherit] p-[inherit]! [[data-radix-scroll-area-viewport]:focus-visible~&]:contents [[data-radix-scroll-area-viewport]:not(:focus-visible)~&]:hidden">
-        <span className="pointer-events-none absolute inset-0 z-[1] rounded-[inherit] bg-transparent! p-[inherit]!">
+        <span className="pointer-events-none absolute inset-0 z-1 rounded-[inherit] bg-transparent! p-[inherit]!">
           <span data-scroll-ring="" className="block size-full rounded-[inherit] bg-transparent! focus-ring-inset" />
         </span>
       </span>
@@ -173,7 +173,7 @@ const ScrollBar = React.forwardRef<
       // 2026-12-12 前掛著的 transition-colors 沒有作用(稽核 L-31)。滑塊 hover 加深即時
       // z 1:捲軸疊在 z 1 以內的捲動內容(黏頂列)上面;不給更大,否則捲軸會穿出外層頁面 z 2 以上的黏頂列;
       // 外層那一列剛好 z 1 時同值、捲軸在上,仍會穿出(scroll-area.spec.md「A11y 預設」)
-      'z-[1] flex touch-none select-none',
+      'z-1 flex touch-none select-none',
       orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px]',
       orientation === 'horizontal' && 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
       className,

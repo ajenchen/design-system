@@ -1,0 +1,21 @@
+/* 日期格專用的長選擇器與裁切形狀(給名字而不寫成任意值:任意值會在樣式檔裡把整串寫兩次)。用法與理由住 date-grid.tsx。 */
+
+/* 區間預覽框的端點:朝區間內側那 2px 只留上下兩條 1.5px 帶(date-grid.tsx CLIP_INNER_*) */
+@utility range-clip-start {
+  clip-path: polygon(0 0, 100% 0, 100% 1.5px, calc(100% - 2px) 1.5px, calc(100% - 2px) calc(100% - 1.5px), 100% calc(100% - 1.5px), 100% 100%, 0 100%);
+}
+@utility range-clip-end {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - 1.5px), 2px calc(100% - 1.5px), 2px 1.5px, 0 1.5px);
+}
+
+/* 區間預覽框的中段:只有上下兩條線 */
+@utility range-lines {
+  box-shadow: inset 0 1.5px 0 0 var(--primary-hover), inset 0 -1.5px 0 0 var(--primary-hover);
+}
+
+/* 鄰月的日子:淡字,只在還能點、沒被選中時 */
+@utility day-outside {
+  &:not([data-selected]) > button:not(:disabled):not([aria-disabled="true"]) {
+    color: var(--fg-muted);
+  }
+}

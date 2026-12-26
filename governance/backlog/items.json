@@ -47040,8 +47040,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/AppShell/_board-view.tsx:297",
-              "anchor": "sticky top-0 z-[1] grid bg-canvas pb-[var(--layout-space-tight)]"
+              "at": "packages/design-system/src/components/AppShell/_board-view.tsx:299",
+              "anchor": "sticky top-0 z-1 grid bg-canvas pb-[var(--layout-space-tight)]"
             }
           ],
           "reason": "「導致顯示很奇怪」:奇怪的是欄頭那一列自己畫了一塊跟頁面不同色的底;改成頁面的底之後,那一列只看得到欄頭格子",
@@ -47056,8 +47056,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/AppShell/_board-view.tsx:297",
-              "anchor": "sticky top-0 z-[1] grid bg-canvas pb-[var(--layout-space-tight)]"
+              "at": "packages/design-system/src/components/AppShell/_board-view.tsx:299",
+              "anchor": "sticky top-0 z-1 grid bg-canvas pb-[var(--layout-space-tight)]"
             },
             {
               "at": "scripts/gates/browser/board-scroll-edge-invariant.mjs:94",
@@ -47092,8 +47092,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/AppShell/_board-view.tsx:297",
-              "anchor": "sticky top-0 z-[1] grid bg-canvas pb-[var(--layout-space-tight)]"
+              "at": "packages/design-system/src/components/AppShell/_board-view.tsx:299",
+              "anchor": "sticky top-0 z-1 grid bg-canvas pb-[var(--layout-space-tight)]"
             }
           ],
           "reason": "「你有懂我意思嗎？」是問句:照這個意思改在同一處,由協調者回答",
@@ -47108,8 +47108,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/components/AppShell/_board-view.tsx:297",
-              "anchor": "sticky top-0 z-[1] grid bg-canvas pb-[var(--layout-space-tight)]"
+              "at": "packages/design-system/src/components/AppShell/_board-view.tsx:299",
+              "anchor": "sticky top-0 z-1 grid bg-canvas pb-[var(--layout-space-tight)]"
             },
             {
               "at": "packages/design-system/src/tokens/color/color.spec.md:115",

@@ -32,7 +32,7 @@ import { formatCount } from '@/design-system/lib/format-count'
 // (2026-11-29:「這個add與最後一個tabs的距離和尺寸和至少的右邊距，其實都跟下拉箭頭一樣」),所以是一個常數,不是兩份同值。
 // 閘:scripts/gates/browser/header-tabs-slot-invariants.mjs W4(插槽與 ⌄ 的距離 / 尺寸 / 右留白逐一比)。
 /** @internal Tabs 內部用(⌄ 與尾端插槽的外框) */
-export const TABS_TRAILING_CONTROL_CLASS = 'flex-shrink-0 pb-px flex items-center'
+export const TABS_TRAILING_CONTROL_CLASS = 'shrink-0 pb-px flex items-center'
 /**
  * @internal 尾端工具鈕左邊的空:前面是**不捲動**的東西(none 模式的 tablist、[尾端插槽][⌄] 的插槽)→ 一份 loose;
  * 前面是**捲動區**(scroll / menu 模式)→ 只留一個焦點框的位置(捲動容器外推的那一截落在這裡,捲動區的裁切邊 = 鈕的左緣),

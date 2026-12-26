@@ -5635,9 +5635,9 @@ function DataTableInner<TData extends RowData>(
               data-dt-expander=""
               // 疊在延伸點擊範圍之上(BL-258,workspace 2026-12-05 回報):第一欄是可開的標題 / 網址 / 勾選格時,開詳情的連結 / 按鈕用
               // ::before 鋪滿整格(data-table.spec.md「格的主要動作:整格是點擊範圍」)。箭頭排在連結之前,兩者都是定位元素、z-index 都是 auto
-              // 時照樹的順序畫 —— 延伸區畫在箭頭上面,點箭頭中心變成開詳情。只把箭頭疊上來(elevation.spec.md「疊放順序」第 1 列 z-[1]),
+              // 時照樹的順序畫 —— 延伸區畫在箭頭上面,點箭頭中心變成開詳情。只把箭頭疊上來(elevation.spec.md「疊放順序」第 1 列 z-1),
               // 不縮延伸區:縮排空白與字右邊的空白照樣開詳情。scripts/gates/browser/data-table-link-cell-invariant.mjs L14
-              className="z-[1]"
+              className="z-1"
               onClick={() => toggleExpand?.()}
             />
           ) : null}
@@ -7741,7 +7741,7 @@ function DataTableInner<TData extends RowData>(
             tabIndex={-1}
             data-datatable-hscroll-proxy=""
             {...(hScrollThickness === 0 ? { 'data-overlay': '' } : {})}
-            className={cn('overflow-x-scroll overflow-y-hidden', hScrollThickness === 0 && 'absolute bottom-0 left-0 z-[2]')} // @native-overflow-ok: DataTable 原生橫向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
+            className={cn('overflow-x-scroll overflow-y-hidden', hScrollThickness === 0 && 'absolute bottom-0 left-0 z-2')} // @native-overflow-ok: DataTable 原生橫向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
             style={{ width: `calc(100% - ${vScrollbarSpacer}px)`, height: hScrollThickness === 0 ? OVERLAY_HSCROLL_PX : hScrollThickness }}
             onScroll={onHProxyScroll}
             onMouseDown={onProxyMouseDown}
@@ -7771,7 +7771,7 @@ function DataTableInner<TData extends RowData>(
             核心樣式 `.ag-body-vertical-scroll{flex-direction:column;pointer-events:none;position:absolute;top:0;z-index:2}`)。
             內層高 = 捲動盒內容高 − 表頭高,所以可捲範圍與捲動盒相同。overlay 捲軸時同橫向那條(平常看不見、捲動中或被拖時才接指標)。 */}
         {hasVOverflow && (
-          <div aria-hidden className="pointer-events-none absolute right-0 top-0 z-[2] flex flex-col" style={{ width: hScrollThickness || OVERLAY_HSCROLL_PX, bottom: proxyInFlowH }}>
+          <div aria-hidden className="pointer-events-none absolute right-0 top-0 z-2 flex flex-col" style={{ width: hScrollThickness || OVERLAY_HSCROLL_PX, bottom: proxyInFlowH }}>
             {/* 表頭那一段(AG start-spacer):傳統捲軸時是一塊不透明的表頭底色(data-table.css `[data-datatable-vscroll-start]`,
                 底下是表頭本身,半透明的 HEADER_PANEL 會疊成兩層、比表頭深)。只管畫;擋住底下那一條表頭、接指標的是下方 `data-datatable-vscroll-start-hit` */}
             <div data-datatable-vscroll-start={hScrollThickness > 0 ? '' : undefined} className="shrink-0" style={{ height: agHeaderH }} />

@@ -312,7 +312,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 resolvedMode === 'disabled' && 'text-fg-disabled placeholder:text-fg-disabled cursor-not-allowed',
                 // hug:input 本身 field-sizing:content(Chrome 123+ / Safari 17.4+),寬度跟 value 文字寬。
                 // w-auto 關掉預設 w-full;min-w-0 讓 flex shrink 不卡住。
-                hug && '[field-sizing:content] w-auto min-w-0',
+                hug && 'field-sizing-content w-auto min-w-0',
               )}
               {...props}
               // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變

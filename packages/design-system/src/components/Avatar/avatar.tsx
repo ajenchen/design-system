@@ -482,7 +482,7 @@ const AvatarInner = React.forwardRef<HTMLDivElement, AvatarProps>(
         )}
         {showIcon && (
           isFill
-            ? <FallbackIcon className="w-[60%] h-[60%]" aria-hidden />
+            ? <FallbackIcon className="w-3/5 h-[60%]" aria-hidden />
             : <FallbackIcon size={iconPx} aria-hidden />
         )}
         {showText && (

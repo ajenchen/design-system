@@ -718,7 +718,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
               <div className="flex h-full w-full flex-col overflow-x-auto overflow-y-hidden" /* @native-overflow-ok: 整個版面的水平原生捲動區(app-shell.spec.md「Scroll ownership」水平那列) */ data-app-shell-scroll="">
                 {layout === 'primary-header' && globalHeader && (
                   // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲;data-app-shell-header 同上一欄
-                  <div className="flex-shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-header="global">{globalHeader}</div>
+                  <div className="shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-header="global">{globalHeader}</div>
                 )}
                 {row}
               </div>

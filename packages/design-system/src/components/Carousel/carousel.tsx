@@ -474,7 +474,7 @@ const CarouselDots = React.forwardRef<
             // 2026-06-11 a11y(R2;Phase B codex 修重疊):hit-area 垂直擴至 24px、水平 ±3px(dot 6px+gap 6px → 中心距 12px,±3 恰相切零重疊;再寬必互搶點擊)
             // — 視覺 dot 維持 6×6 不變,僅點擊目標擴大(anatomy story 原宣稱的 hit-area 機制補真)
             // 垂直直排:兩軸對調(水平擴至 24px、垂直 ±3px)
-            'relative before:absolute before:content-[""]',
+            "relative before:absolute before:content-['']",
             orientation === 'horizontal' ? 'before:-inset-y-[9px] before:-inset-x-[3px]' : 'before:-inset-x-[9px] before:-inset-y-[3px]',
             i !== selectedIndex && 'text-fg-muted hover:text-fg-secondary',
             orientation === 'horizontal' ? (i === selectedIndex ? 'w-6' : 'w-1.5') : (i === selectedIndex ? 'h-6' : 'h-1.5'),

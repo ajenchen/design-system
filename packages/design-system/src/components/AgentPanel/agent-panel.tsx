@@ -711,7 +711,7 @@ function HistoryRow({
         labelMaxLines={1}
         role="presentation"
         selected={selected}
-        className="!bg-transparent hover:!bg-transparent"
+        className="bg-transparent! hover:!bg-transparent"
         startContent={
           conversation.thinking ? (
             <CircularProgress size={16} aria-label={t('agent-panel', 'responding', '回覆中')} />

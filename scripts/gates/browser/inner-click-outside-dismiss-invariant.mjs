@@ -337,7 +337,7 @@ const MUTANTS = [
   { id: 'nav-tip-activates', what: '點側欄項目的全文提示也算點那一項', file: 'components/Sidebar/sidebar.tsx', expectRed: ['N-tip-item'],
     apply: (src) => replaceOnce(src, /if \(!pressLandedInDom\(e\)\) return\n/, '\n') },
   { id: 'nav-end-few', what: '側欄列尾只讓按鈕、連結與可聚焦的東西接指標(0.1.0-beta.168 前:滑桿軌道、輸入框點了變成點那一項)', file: 'lib/pointer-press.ts', expectRed: ['N-end-track', 'N-end-field', 'N-end-off'],
-    apply: (src) => replaceOnce(src, /'\[&_:is\(button,[^\n]*:pointer-events-auto'/, `'${NAV_END_FEW}'`) },
+    apply: (src) => replaceOnce(src, /'row-own-click-takes-pointer'/, `'${NAV_END_FEW}'`) },
   { id: 'nav-end-none', what: '側欄列尾整格不接指標', file: 'components/Sidebar/sidebar.tsx', expectRed: ['N-end-star', 'N-end-track', 'N-end-field', 'N-end-off'],
     apply: (src) => replaceOnce(src, /\n\s*ROW_OWN_CLICK_TAKES_POINTER,\n/, '\n') },
   { id: 'tree-input-trap', what: '列尾的輸入框不放出 →(0.1.0-beta.168 前:後面的 ⋯ 鍵盤到不了)', file: 'components/TreeView/tree-view.tsx', expectRed: ['T-key-input'],

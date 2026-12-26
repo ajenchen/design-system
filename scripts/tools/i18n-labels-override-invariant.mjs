@@ -449,7 +449,7 @@ createRoot(document.getElementById('root')!).render(
 const OV_CSS = '.overflow-x-auto{overflow-x:auto}.overflow-y-hidden{overflow-y:hidden}.inline-flex{display:inline-flex}.flex{display:flex}'
   + '.flex[data-orientation="horizontal"]:not([role]){flex-direction:column}'
   + '.flex-nowrap{flex-wrap:nowrap}.whitespace-nowrap{white-space:nowrap}.w-fit{width:fit-content}.min-w-0{min-width:0}.flex-1{flex:1 1 0%}'
-  + '.relative{position:relative}.absolute{position:absolute}.flex-shrink-0{flex-shrink:0}button{white-space:nowrap}'
+  + '.relative{position:relative}.absolute{position:absolute}.shrink-0{flex-shrink:0}button{white-space:nowrap}'
 
 /** Tabs / ChipGroup 的溢出工具鈕讀屏名稱:{ 區塊: { left, right, menu } };量不到(沒溢出、箭頭沒出來)= 儀器失效 */
 async function measureOverflowLabels(page, mutate) {
