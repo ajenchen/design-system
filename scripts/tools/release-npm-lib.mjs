@@ -354,17 +354,25 @@ export async function validateRegistryPackage(npmCli, item, identity, { fetchImp
   if (attestationUrl.origin !== npmRegistry || !attestationUrl.pathname.startsWith('/-/npm/v1/attestations/')) {
     throw new Error(`${item.name}@${item.version}: npm attestation URL is not canonical`)
   }
-  const response = await fetchImpl(attestationUrl, { signal: AbortSignal.timeout(15_000) })
-  if (!response.ok) throw new Error(`${item.name}@${item.version}: attestation fetch failed with HTTP ${response.status}`)
-  const envelope = await response.json()
-  const provenance = envelope.attestations?.find((entry) => entry.predicateType === PROVENANCE_TYPE)
-  const payload = provenance?.bundle?.dsseEnvelope?.payload
-  if (!payload) throw new Error(`${item.name}@${item.version}: signed provenance payload is missing`)
-  let statement
-  try { statement = JSON.parse(Buffer.from(payload, 'base64').toString('utf8')) } catch {
-    throw new Error(`${item.name}@${item.version}: signed provenance payload is invalid`)
+  const readProvenance = async (url) => {
+    const response = await fetchImpl(url, { signal: AbortSignal.timeout(15_000) })
+    if (!response.ok) throw new Error(`${item.name}@${item.version}: attestation fetch failed with HTTP ${response.status}`)
+    const envelope = await response.json()
+    const provenance = envelope.attestations?.find((entry) => entry.predicateType === PROVENANCE_TYPE)
+    const payload = provenance?.bundle?.dsseEnvelope?.payload
+    if (!payload) throw new Error(`${item.name}@${item.version}: signed provenance payload is missing`)
+    let statement
+    try { statement = JSON.parse(Buffer.from(payload, 'base64').toString('utf8')) } catch {
+      throw new Error(`${item.name}@${item.version}: signed provenance payload is invalid`)
+    }
+    validateProvenanceStatement(statement, { ...item, ...identity })
+    return payload
   }
-  validateProvenanceStatement(statement, { ...item, ...identity })
+  // 發布後幾秒就來問,npm 的節點會把那時還不完整的回應存一年,而產品安裝時讀的就是 registry 給的 `%2f` 這種網址(BL-1394)。
+  // 先問 `/` 那種(節點分開存、內容相同);拿不到或對不上就退回原本的網址,過不過與錯誤訊息都由它決定
+  const slashUrl = new URL(attestationUrl.href.replace(/%2f/i, '/'))
+  const bySlash = slashUrl.href === attestationUrl.href ? null : await readProvenance(slashUrl).catch(() => null)
+  const payload = bySlash ?? await readProvenance(attestationUrl)
   return Object.freeze({
     name: item.name,
     version: item.version,

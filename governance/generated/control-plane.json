@@ -2779,12 +2779,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:1e2d68e0f41194a9e8da7ceb06aeb049d570f91358f98e99d1bdbbc7fb86ee9f",
+      "hash": "sha256:8203d13ecfd7525ab3e307c611ddce92f3524a9a3cd3cb0668713e29634ab823",
       "id": "release-npm-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-npm-lib.mjs",
-      "size": 22614,
+      "size": 23244,
       "type": "file"
     },
     {
@@ -2824,12 +2824,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6140d2ef2a962353de30d19208b4d8cb9a9b85a40572cb434ba0e37706d599da",
+      "hash": "sha256:fc54e883f25dd4ec09fe5b21dc5e945a95ec92e4cb4a7f2dfe985c64254d1f60",
       "id": "release-supply-chain-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-release-bom.mjs",
-      "size": 25510,
+      "size": 26923,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 875,
-      "hash": "sha256:9b364381f95ca6141e250e37338c63946f7ca95e38376dda95664e8527c5427f",
+      "hash": "sha256:da3f275ff004480cf5e4327ae1b1f20a9dd85a250350c4aee45077fdec6158c1",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
