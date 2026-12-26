@@ -58,6 +58,7 @@ const frameOf = (list: HTMLElement): HTMLElement | null => list.closest<HTMLElem
 const ownFrameOf = (list: HTMLElement): HTMLElement | null => (list.hasAttribute('data-overflow-circle') ? null : frameOf(list))
 /** 要跟同排的標題、按鈕分寬的外框(lib/hug-room.ts)。表格格子的寬 = 欄寬,不必 */
 const sharingFrameOf = (list: HTMLElement): HTMLElement | null => (inTableCell(list) ? null : ownFrameOf(list))
+const hugs = (frame: HTMLElement | null): boolean => !!frame?.classList.contains('w-fit')
 /** 同一格裡不是 Tag 的東西(唯讀 / 停用欄位的箭頭)連同間距佔多寬;`skip` = 另外算的(欄位內搜尋框) */
 const besideTagsWidth = (container: HTMLElement, list: HTMLElement, gap: number, skip?: HTMLElement | null): number =>
   Array.from(container.children).reduce((sum, child) => {
@@ -104,7 +105,9 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
     hidden: tags.map((el) => el.hidden), measuring: indicator?.hasAttribute(OVERFLOW_MEASURE_ATTR) ?? false, text: countNode?.data ?? '',
     maxInlineSize: container.style.getPropertyValue('--tag-max-inline-size'), minInlineSize: container.style.minInlineSize,
   }
-  let contentW = 0, available = 0, reserveW = 0, reserve = 0, count = totalCount
+  /** 依內容寬:自己收了就變窄,看的是外層給多寬 */
+  const roomW = () => layoutContentInlineSize((hugs(frame) && frame!.parentElement) || container)
+  let contentW = 0, roomThen = 0, available = 0, reserveW = 0, reserve = 0, count = totalCount
   const used = new Map<Element | null, number>()
   const prefix = [0] // prefix[c] = 前 c 顆 Tag 連同中間間距的寬
   /** 「+N」的寬,一個數字一個寬:「+總數」在 read 那一次就量好;其他數字要用到才量(probe / readProbe) */
@@ -156,6 +159,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
       const spare = frame && takeHugRoom(frame, soleStays ? undefined : tagsPx, endPad) ? endPad : 0
       // 可用寬(小數 px):容器內容寬,扣掉同一列裡不是 Tag 的東西(唯讀欄位的箭頭;欄位內搜尋框另外以量尺計)
       contentW = layoutContentInlineSize(container)
+      roomThen = roomW()
       available = contentW + spare - besideTagsWidth(container, list, gap, reserveEl)
       // Tag 寬:量 paint target `[data-tag-root]`(2026-05-18 Round 5:wrapper 可能被 consumer 的 class 撐寬)。
       // 量的是沒有寬上限變數時的寬(Tag 自己的 160px 上限照舊):比可用寬還寬的那顆本來就放不進(放得進的每一顆都 ≤ 可用寬,
@@ -211,7 +215,7 @@ function startFit(row: TagRow, list: HTMLElement, container: HTMLElement) {
     },
     /** 讀:大家都收好之後,這一列量到的寬還成不成立 */
     holds(): boolean {
-      return Math.abs(layoutContentInlineSize(container) - contentW) <= FIT_EPSILON_PX
+      return Math.abs(roomW() - roomThen) <= FIT_EPSILON_PX
     },
     /** 寫:放回 unfold 之前的樣子,當作還沒決定過 */
     restore() {
@@ -274,21 +278,29 @@ const inTableCell = (list: HTMLElement): boolean => list.closest('[data-column-i
  */
 const standsAlone = (list: HTMLElement): boolean => {
   const frame = frameOf(list)
-  return inTableCell(list) || (!!frame && !frame.classList.contains('w-fit') && (list.hasAttribute('data-overflow-circle') || !canShare(frame)))
+  return inTableCell(list) || (!!frame && !hugs(frame) && (list.hasAttribute('data-overflow-circle') || !canShare(frame)))
+}
+/** 依內容寬、那一排只有自己的也能一起量:最多多寬由外層給,跟別列收幾個無關。只用在掛上那一次 */
+const measuresAlone = (list: HTMLElement): boolean => {
+  const frame = frameOf(list)
+  const outer = frame?.parentElement // 直接在 shadow root 底下時沒有
+  return standsAlone(list) || (!!outer && hugs(frame) && !inTableCell(list) && !canShare(frame!) && getComputedStyle(outer).flexWrap === 'nowrap')
 }
 
 /** 登記中可以跟自己一起量的每一列(連同自己);其餘的留給它自己的 layout effect。表格配表格、欄位配欄位:一批裡有一列對不上就整批退回,不能讓一張小表單連累整張表格 */
 function takePendingRows(id: string, row: TagRow, list: HTMLElement): [TagRow, HTMLElement][] {
   const rows: [TagRow, HTMLElement][] = [[row, list]]
   pendingRows.delete(id)
-  if (pendingRows.size === 0 || !standsAlone(list)) return rows
+  if (pendingRows.size === 0 || !measuresAlone(list)) return rows
   const table = inTableCell(list)
   const root = list.getRootNode() as Document | ShadowRoot | Element
-  for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-overflow-list]'))) {
-    const key = el.dataset.overflowList ?? ''
-    const pending = pendingRows.get(key)
-    if (!pending || inTableCell(el) !== table || !standsAlone(el)) continue
-    rows.push([pending, el])
+  const others = Array.from(root.querySelectorAll<HTMLElement>('[data-overflow-list]')).filter((el) => pendingRows.has(el.dataset.overflowList ?? '') && inTableCell(el) === table)
+  // 同一次掛上的有人要跟同排分寬:依內容寬的照舊一個一個量,先收好的會讓分到的寬差 1px
+  const alone = others.every(measuresAlone) ? measuresAlone : standsAlone
+  if (!alone(list)) return rows
+  for (const el of others) if (alone(el)) {
+    const key = el.dataset.overflowList!
+    rows.push([pendingRows.get(key)!, el])
     pendingRows.delete(key)
   }
   return rows

@@ -16,7 +16,7 @@
  *        標籤不被切:上面每一則範例的每一個欄位(單行只有一顆 / 多顆 / 換行 / 單選標籤,含 AgentPanel 附件列)在原寬、200、122px,
  *        原字與 24 個字的長字下,看得見的標籤右緣都不超出裝它的那一列、也不壓到同一列的圖示 —— 放不下由標籤自己縮、字省略。
  *        只有一顆也讓位(BL-931):欄位內搜尋、只留一顆標籤、欄寬 122px —— 沒打字時標籤在、插入點看得見;打一個字,字看得全;字刪光標籤回來。
- *        很多個多選欄位一起量(2026-12-26):放 2 個與 20 個,瀏覽器排版的次數一樣多(原始碼打包,不看建置)。三種:標籤在左、整組對齊的 `FieldGroup` 掛上;
+ *        很多個多選欄位一起量(2026-12-26):放 2 個與 20 個,瀏覽器排版的次數一樣多(原始碼打包,不看建置)。四種:標籤在左、整組對齊的 `FieldGroup` 掛上(填滿寬、依內容寬各一);
  *        同一組改寬;表格格子掛上時同頁有一張寬隨內容變的小表單(小表單退回一個一個量,不連累表格)。
  *   紅: 任一格畫面違反 → 點名 story / 格子 / 第幾格 / 看得見幾顆 / +N / 空位多寬 / 下一顆要多寬,exit 1。
  *        建置裡有單行 Tag 列、卻不在 `STORIES` 清單裡的 story → 紅(清單漏了;清單只是「這些一定要有 Tag 列」的釘子,不是取樣)。
@@ -30,7 +30,7 @@
  *        (3) 強制時序真的生效(被改走同一個工作的排程訊息 > 0),沒生效 = 儀器失效,不是綠。
  *        (5) 標籤改回不能縮(`flex-shrink: 0`,修前寫法)→ 只有一顆、換行、單選三種各自必紅(2026-12-23 修前 122px 時只有一顆的 18 顆切掉 15 顆)。
  *        (6) 搜尋框要的寬不算數(量尺藏掉)→ 只有一顆那一段必紅(39f4f5f28 修前實跑:122px 時輸入框寬 0,打什麼都看不到)。
- *        (7) 掛上只認表格、改寬各看各的、表格與欄位混成一批 → 各自剛好那一種的排版次數跟著變多,必紅。
+ *        (7) 掛上只認表格、掛上不認依內容寬的、改寬各看各的、表格與欄位混成一批 → 各自剛好那一種的排版次數跟著變多,必紅。
  *        story 沒渲染 / 等不到靜止 / 一格都沒取樣到 / 找不到要量的格子 / 清單裡的 story 沒有 Tag 列 / 掃描沒看到預期的三種狀態
  *        = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *
@@ -618,13 +618,13 @@ import { Combobox } from './components/Combobox/combobox'
 const OPTIONS = ['規劃中', '進行中', '待簽核'].map((label) => ({ value: label, label })), VALUE = OPTIONS.map((o) => o.value)
 const root = createRoot(document.getElementById('root'))
 const many = (n, one) => Array.from({ length: n }, (_, i) => one(i))
-const field = (i) => <Field key={i}><FieldLabel>{'第 ' + (i + 1) + ' 關狀態'}</FieldLabel><Combobox options={OPTIONS} value={VALUE} onChange={() => {}} /></Field>
+const field = (i, width) => <Field key={i}><FieldLabel>{'第 ' + (i + 1) + ' 關狀態'}</FieldLabel><Combobox width={width} options={OPTIONS} value={VALUE} onChange={() => {}} /></Field>
 window.__fields = (n, kind, width) => flushSync(() => root.render(<TooltipProvider><p data-harness-ready>審核條件</p>{kind === 'table'
   ? <>{many(n, (i) => <div key={i} data-column-id="state" style={{ width: 150 }}><Combobox options={OPTIONS} value={VALUE} onChange={() => {}} /></div>)}<div style={{ display: 'grid', gridTemplateColumns: 'auto auto', width: 360 }}>{many(n && 4, (i) => i % 2 ? <Combobox key={i} options={OPTIONS} value={VALUE.slice(0, 1 + i % 3)} onChange={() => {}} /> : field(i))}</div></>
-  : <FieldGroup orientation="horizontal" style={{ width }}>{many(n, field)}</FieldGroup>}</TooltipProvider>))
+  : <FieldGroup orientation="horizontal" style={{ width }}>{many(n, (i) => field(i, kind === 'hug' ? 'hug' : undefined))}</FieldGroup>}</TooltipProvider>))
 window.__fields(0)`
-const BATCH_KINDS = Object.freeze({ mount: '同一組掛上', resize: '同一組改寬', table: '表格格子掛上、同頁有小表單' })
-/** 2 個與 20 個各排版幾次(三種) */
+const BATCH_KINDS = Object.freeze({ mount: '同一組掛上', hug: '同一組、依內容寬,掛上', resize: '同一組改寬', table: '表格格子掛上、同頁有小表單' })
+/** 2 個與 20 個各排版幾次(四種) */
 async function batchLayouts(mutate) {
   const [code, css] = await Promise.all([bundleDsHarness({ root: ROOT, harness: BATCH_HARNESS, harnessName: 'tag-rows-batch.tsx', mutate }), compileDsCss({ root: ROOT, extraSources: [BATCH_HARNESS] })])
   const browser = await launchBrowser()
@@ -660,9 +660,10 @@ const BATCH_SLACK = 4
 const batchRed = (counts) => Object.keys(BATCH_KINDS).filter((kind) => counts[kind][1] > counts[kind][0] + BATCH_SLACK)
 const batchLine = (counts) => Object.entries(BATCH_KINDS).map(([kind, name]) => `${name} ${BATCH_COUNTS.map((n, i) => `${n} 個 ${counts[kind][i]} 次`).join('、')}`).join(';')
 const BATCH_MUTANTS = Object.freeze([
-  { what: '掛上只認表格', red: ['mount'], find: /pendingRows\.size === 0 \|\| !standsAlone\(list\)/, put: 'pendingRows.size === 0 || !inTableCell(list)' },
+  { what: '掛上只認表格', red: ['mount', 'hug'], find: /pendingRows\.size === 0 \|\| !measuresAlone\(list\)/, put: 'pendingRows.size === 0 || !inTableCell(list)' },
+  { what: '掛上不認依內容寬的(修前)', red: ['hug'], find: /\(!!outer && hugs/, put: '(!frame && hugs' },
   { what: '改寬各看各的', red: ['resize'], find: /standsAlone\(list\) \? \(watchFieldRow \?\?= createTagRowWatcher\(\)\) : /, put: '' },
-  { what: '表格與欄位混成一批', red: ['table'], find: / \|\| inTableCell\(el\) !== table/, put: '' },
+  { what: '表格與欄位混成一批', red: ['table'], find: / && inTableCell\(el\) === table/, put: '' },
 ])
 
 async function run({ build }) {
