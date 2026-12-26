@@ -93,7 +93,7 @@ import { RadioGroupItem } from '@/design-system/components/RadioGroup/radio-grou
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
-import { claimLanding, isFocusLost, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { claimLanding, handFocusTo, isFocusLost, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import { createDragReleaseGuard, isOwnPointerTarget, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 
 // 格的 click 略過落在格裡「另有自己動作」的零件上的點擊(2026-12-04 BL-214 同族:零件不擋冒泡 —— 擋了,頁面上別的非 modal 浮層「點外面關閉」會失效)。
@@ -8139,6 +8139,9 @@ function DataTableInner<TData extends RowData>(
     const type = e.active.data?.current?.type ?? 'row'
     dragScroll.stop()
     pointerDragRef.current = 'clientX' in e.activatorEvent // 鍵盤事件沒有座標(同 lib/drag-visual.ts snapToCursorModifier 的判法)
+    // Safari 與 macOS 的 Firefox 點按鈕不移焦點:焦點留在對話框上,拖曳中按 Esc 就關掉對話框(Esc 看焦點在哪一層)→ 交給把手。Chromium 按下時已經移了,不動
+    const grip = (e.activatorEvent.target as Element | null)?.closest<HTMLElement>('[data-row-drag-handle]')
+    if (grip && grip !== document.activeElement) handFocusTo(grip, { preventScroll: true })
     rejectedDropRef.current = null // 上一趟取消(Esc)時沒經 handleDragEnd 清掉的那一筆
     // 新的一趟(列或欄都算:播報區是同一個):上一趟還沒出來的寫回結果不念(BL-296)
     rowWriteTrips.begin()
@@ -8444,8 +8447,9 @@ function DataTableInner<TData extends RowData>(
     const dndContent = (
       <>
         {/* 浮層宿主:零尺寸、絕對定位(不佔版面),**排在表格外框之前**;把手 / 探針 / dnd-kit 讀屏節點都 portal 進來。不加 aria-hidden:
-            dnd-kit 的 LiveRegion 在裡面,藏起來就整趟拖曳無聲 */}
-        <div ref={overlayHostBind} data-dt-overlay-host="" style={{ position: 'absolute', width: 0, height: 0 }} />
+            dnd-kit 的 LiveRegion 在裡面,藏起來就整趟拖曳無聲。
+            拖曳中也宣告 Esc 層:按下把手,焦點就在把手上,而把手在這裡、不在表格根節點裡 —— 只掛在根節點,外面的對話框看不到,一下 Esc 就把它關掉 */}
+        <div ref={overlayHostBind} data-dt-overlay-host="" {...drag.escapeLayer} style={{ position: 'absolute', width: 0, height: 0 }} />
         {/* v15.0 Path B:無 SortableContext(useDraggable + useDroppable 各自獨立,不需 sort context)。
             無 auto-shift visual reorder — source 留原位,indicator 顯 drop preview。 */}
         <DataTableOverlayHostCtx.Provider value={overlayHost}>{node}</DataTableOverlayHostCtx.Provider>

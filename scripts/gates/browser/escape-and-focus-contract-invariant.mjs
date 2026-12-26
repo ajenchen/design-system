@@ -141,6 +141,8 @@
  *   E-drag-pointer     接上題,但焦點留在清單外的「加排序」(點按鈕不移焦點)時指標拖曳 → Esc 只取消拖曳、面板不關、焦點不動 → 第 2 下關
  *                      (2026-12-04 BL-078 規格核對:Esc 層一度只掛在清單上,E-drag 照樣綠)
  *   E-drag-table       Dialog 裡有格游標的 DataTable:表頭按空白鍵提起欄位 → Esc 只取消拖曳,格游標還在、對話框不關
+ *   E-drag-table-handle Dialog 裡開了列拖曳的 DataTable:用滑鼠按住列首把手拖到一半 → Esc 只取消拖曳(播報「已取消」、列順序不變),對話框不關 → 第 2 下關;把手不畫鍵盤焦點框;
+ *                      按鈕會不會移焦點各一次(Safari / macOS Firefox 點按鈕不移焦點)。把手畫在表格根節點外面,2026-12-26 前一下就關掉整個對話框
  *   S-table-twin-scroll 同一頁兩張可拖列的表:滑鼠停在第二張的列上,第一張自己捲動 → 第二張的把手還在(收起把手的記號整頁共用)
  *   E-combobox-popup   Dialog 裡經 getInputProps 接線、值改過的 Combobox:清單開著按 Esc → 只關清單、值不動、對話框不關
  *   E-combobox         接上題:清單關著按 Esc → 值回復(對話框不關)→ 下一下關
@@ -353,8 +355,8 @@
  *   Calendar 出格回長條 DOM 所在那一天(2026-11-25 前的 dayStopOf(焦點所在那一格))→ E-calendar-tile
  *   DataTable 連結格 / 開關格不宣告格內那一層 → E-datatable-cell-widget
  *   「焦點掉了」只認 body(lib/overlay-focus-return.ts isFocusLost 不認外殼;= 2026-11-27 前 DataTable 的寫法)→ F-datatable-edit-in-dialog
- *   拖曳不宣告 / 不獨占 → E-drag / E-drag-pointer / E-drag-table;DataTable 拖曳中仍用 self 層 → E-drag-table;
- *   任何一張表一捲就收把手 → S-table-twin-scroll
+ *   拖曳不宣告 / 不獨占 → E-drag / E-drag-pointer / E-drag-table / E-drag-table-handle;DataTable 拖曳中仍用 self 層 → E-drag-table / E-drag-table-handle;
+ *   列首把手所在的那一層不宣告 / 拖起時不接焦點 / 接焦點時照鍵盤畫框 → E-drag-table-handle;任何一張表一捲就收把手 → S-table-twin-scroll
  *   SortableList 的 Esc 層只掛在清單根(不掛到呼叫端給的面板根)→ E-drag-pointer
  *   Combobox 丟掉 name / data-* → E-combobox / C-combobox-focus / C-people-focus;PeoplePicker 解構了 name 卻不轉下去 → C-people-focus;表單 Esc 不看 Radix 已用掉 → E-combobox-popup(+ 接著量的 E-combobox;也不認領 → F-rename)
  *   複合欄位的 blur 一律轉呼叫 → B-popup / B-overflow / B-leave-* / N-esc-tab;彈出層關掉的那一下不補量 → B-leave-blank / -next / -tab;
@@ -578,7 +580,7 @@ const MUTANTS = [
     id: 'drag-no-escape-layer',
     what: '拖曳中不宣告 Esc 層、也不獨占那一下',
     file: 'lib/drag-announcements.ts',
-    expectRed: ['E-drag', 'E-drag-pointer', 'E-drag-table'],
+    expectRed: ['E-drag', 'E-drag-pointer', 'E-drag-table', 'E-drag-table-handle'],
     apply: (src) => replaceOnce(src, /\? \{ \.\.\.escapeLayerProps\(true\), onKeyDownCapture: \(event: React\.KeyboardEvent\) => \{ if \(event\.key === 'Escape'\) claimEscape\(event\) \} \}/, '? {}'),
   },
   {
@@ -596,8 +598,29 @@ const MUTANTS = [
     id: 'data-table-drag-keeps-self-layer',
     what: 'DataTable 拖曳中仍宣告 self 層(焦點在表頭把手 ≠ 根,守門不留 → 對話框跟著關)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['E-drag-table'],
+    expectRed: ['E-drag-table', 'E-drag-table-handle'],
     apply: (src) => replaceOnce(src, /\{\.\.\.\(drag\.dragging\n        \? drag\.escapeLayer\n        : /, '{...(false\n        ? drag.escapeLayer\n        : '),
+  },
+  {
+    id: 'data-table-overlay-host-no-escape-layer',
+    what: 'DataTable 列首把手所在的浮層宿主拖曳中不宣告 Esc 層(焦點在把手上,守門看不到 → 對話框跟著關)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['E-drag-table-handle'],
+    apply: (src) => replaceOnce(src, / data-dt-overlay-host="" \{\.\.\.drag\.escapeLayer\}/, ' data-dt-overlay-host=""'),
+  },
+  {
+    id: 'data-table-handle-press-no-focus',
+    what: '拖起列首把手時不接焦點(點按鈕不移焦點的瀏覽器,焦點留在表格外 → 對話框跟著關)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['E-drag-table-handle'],
+    apply: (src) => replaceOnce(src, /\n    if \(grip && grip !== document\.activeElement\) handFocusTo\(grip, \{ preventScroll: true \}\)/, ''),
+  },
+  {
+    id: 'data-table-handle-focus-ring',
+    what: '拖起列首把手時不管是不是滑鼠、一律照鍵盤聚焦(把手多一圈鍵盤焦點框)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['E-drag-table-handle'],
+    apply: (src) => replaceOnce(src, /handFocusTo\(grip, \{ preventScroll: true \}\)/, 'grip.focus({ preventScroll: true, focusVisible: true } as FocusOptions)'),
   },
   {
     id: 'data-table-scroll-latch-any-table',
@@ -2478,6 +2501,18 @@ function TableScene({ reorder }) {
     </Shell>
   )
 }
+function TableRowDragScene() {
+  const [rows, setRows] = React.useState(ROWS)
+  return (
+    <Shell title="表格">
+      {/* 左邊留 40px:harness 沒有疊放順序的樣式,把手只有露在表格外面的那一半點得到 */}
+      <div style={{ paddingLeft: 40 }}>
+        <DataTable columns={COLS} data={rows} getRowId={(r) => r.id} maxHeight="none" enableRowDrag
+          onRowReorder={() => setRows((rs) => [...rs].reverse())} />
+      </div>
+    </Shell>
+  )
+}
 // E-datatable-cell-widget:格裡裝的是控件的兩種格(連結格 = 連結 + 鉛筆、開關格 = 勾選框),試算表模式、可編輯
 const WROWS = [{ id: 'r1', sku: 'A-1', link: 'https://github.com/acme/web', ok: false }, { id: 'r2', sku: 'B-2', link: 'https://acme.com/docs', ok: true }]
 const WCOLS = [
@@ -4322,6 +4357,7 @@ const SCENES = {
   date: () => <DateScene />,
   table: () => <TableScene reorder={false} />,
   tableDrag: () => <TableScene reorder />,
+  tableRowDrag: () => <TableRowDragScene />,
   tableTwin: () => ['left', 'right'].map((side) => (
     <div key={side} data-twin={side} style={{ padding: '0 40px 40px' }}>
       <DataTable columns={COLS} data={ROWS} getRowId={(r) => r.id} maxHeight="none" enableRowDrag onRowReorder={() => {}} />
@@ -4504,6 +4540,8 @@ window.__extra = {
   },
   cal: () => ({ tile: document.activeElement?.hasAttribute('data-calendar-tile') ?? false, day: document.activeElement?.hasAttribute('data-calendar-day') ?? false,
     dayIso: document.activeElement?.getAttribute('data-calendar-day') ?? null }),
+  rowDrag: () => ({ live: q('[data-drag-live-region]')?.textContent ?? '', onHandle: document.activeElement?.hasAttribute('data-row-drag-handle') ?? false, ring: document.activeElement?.matches(':focus-visible') ?? false,
+    order: Array.from(document.querySelectorAll('#scene-dialog [role="row"][data-row-index]')).map((r) => r.textContent).join('|') }),
   drag: () => ({ live: q('[data-drag-live-region]')?.textContent ?? '', handles: document.querySelectorAll('button[aria-label="拖曳重排"]').length,
     addFocused: document.activeElement?.tagName === 'BUTTON' && document.activeElement.textContent?.trim() === '加排序' }),
   combo: () => ({ tags: q('[data-tags]')?.textContent, listbox: !!q('[cmdk-root]') }),
@@ -5144,6 +5182,33 @@ async function runChecks(page, only, claim = () => true) {
   s = await snap('table')
   check('E-drag-table', 'contract', 'Dialog 裡有格游標的 DataTable:表頭按空白鍵提起欄位 → Esc 只取消拖曳(播報「已取消」),格游標還在、對話框不關、焦點不落 body',
     s.dialog && s.cursor && /已取消/.test(s.live) && !lost(s.active), s)
+
+  // ── E-drag-table-handle(列首把手;滑鼠拖曳)──
+  const rowDragRuns = {}
+  for (const focusMoves of [true, false]) {
+    await scene('tableRowDrag'); await openDialog()
+    // 點按鈕不移焦點的瀏覽器:焦點落在外面最近的可聚焦祖先 = 對話框本身
+    if (!focusMoves) await page.evaluate(() => { document.querySelector('#scene-dialog').focus(); window.__keepFocusOnPress = (event) => event.preventDefault(); document.addEventListener('mousedown', window.__keepFocusOnPress, true) })
+    try {
+      const row = await page.locator('#scene-dialog [role="row"][data-row-index="0"]').first().boundingBox()
+      needs(row, '找不到第一列')
+      await page.mouse.move(row.x + 60, row.y + row.height / 2); await d.settle()
+      const grip = await page.locator('[data-row-drag-handle]').first().boundingBox()
+      needs(grip && grip.width > 0, '滑到列上沒有把手', grip)
+      const [x, y] = [grip.x + 6, grip.y + grip.height / 2]
+      await page.mouse.move(x, y); await page.mouse.down()
+      for (let i = 1; i <= 6; i += 1) await page.mouse.move(x + 4, y + i * 5)
+      await d.settle()
+      before = await snap('rowDrag')
+      needs(/已提起|移到/.test(before.live), '滑鼠拖把手沒提起那一列', before)
+      rowDragRuns[focusMoves ? '焦點會移' : '焦點不移'] = { order: before.order, onHandle: before.onHandle, ring: before.ring, steps: await escapeUntilClosed('rowDrag') }
+    } finally {
+      await page.mouse.up()
+      if (!focusMoves) await page.evaluate(() => { document.removeEventListener('mousedown', window.__keepFocusOnPress, true) })
+    }
+  }
+  check('E-drag-table-handle', 'contract', 'Dialog 裡的 DataTable:滑鼠按住列首把手拖到一半 → 第一下 Esc 只取消拖曳(播報「已取消」、列順序不變)、對話框不關 → 第二下關(按鈕會不會移焦點各一次);焦點在把手上、不畫鍵盤焦點框',
+    Object.values(rowDragRuns).every(({ order, onHandle, ring, steps: st }) => onHandle && !ring && st.length === 2 && st[0].dialog && /已取消/.test(st[0].live) && st[0].order === order && !lost(st[0].active) && !st[1].dialog && neverBody(st)), rowDragRuns)
 
   // ── S-table-twin-scroll ──
   await scene('tableTwin')
