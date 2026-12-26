@@ -278,6 +278,11 @@ record('C1b', '減速停定 → 靜止:角度 ≡ 0、色場 ≡ 0、形狀 = �
 // 兩個相隔 1ms 的取樣仍可能跨過一個影格邊界、看到一整格的轉動量。所以下限一律至少一格。
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「曲線段超過 3 格(約 50 毫秒)就當成看不到(位置是 AI 推導)」
 const STEP_CAP_FRAMES = 3
+// 形狀差的上限 60 只在相隔 2 格以內判得準:隔 3 格時正常動畫自己就會超過。超過 60 又隔 3 格以上 = 分不出是跳還是掉格 → 盲區(重量),不判紅也不放行。
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「形狀超過 60 只在相隔 2 格以內判得準(隔 3 格正常動畫最大 77.5)」
+const SHAPE_CAP_FRAMES = 2
+// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「正常動畫隔 2 格以內最大 52.5,上限取 60(位置是 AI 推導)」
+const HOLE_MAX = 60
 const steadyFromFt = first ? first.ft + SPIN_ACCEL_MS + oneFrameMs : Infinity
 const isSteady = (f) => f.state === 'think' && !f.phase && f.ft >= steadyFromFt
 const slackDeg = (SPIN_OMEGA * oneFrameMs) / 1000 * 1.5 // 1.5 格的量:等速段殘差上限,也是非等速段每格容差的係數
@@ -304,7 +309,8 @@ const worstStep = (fs) => {
     const dh = Math.abs(b.holeDist - a.holeDist), dov = Math.abs(b.overlay - a.overlay)
     const ratio = Math.max(db, dg) / tol
     if (ratio > w.ratio) w = { ...w, ratio, body: db, grad: dg, at: i, tol, kind }
-    if (dh > w.hole) w.hole = dh
+    if (dh > HOLE_MAX && Math.round(dft / oneFrameMs) > SHAPE_CAP_FRAMES) w.blind.push(`#${i} ${a.state}/${a.phase || '-'}→${b.state}/${b.phase || '-'} 形狀差 ${dh.toFixed(0)}(> ${HOLE_MAX})、相隔 ${dft.toFixed(1)}ms(> ${SHAPE_CAP_FRAMES} 格)`)
+    else if (dh > w.hole) w.hole = dh
     if (dov > w.overlay) w.overlay = dov
   }
   return w
@@ -324,14 +330,19 @@ const rampPair = (dtMs, deg) => [
   { ft: dtMs, state: 'think', phase: 'exit', body: deg, grad: deg, holeDist: 0, overlay: 0 },
 ]
 const perFrameDeg = (SPIN_OMEGA * oneFrameMs) / 1000
-const passes = (fs) => { const r = worstStep(fs); return r.blind.length === 0 && r.ratio <= 1 }
+const passes = (fs) => { const r = worstStep(fs); return r.blind.length === 0 && r.ratio <= 1 && r.hole <= HOLE_MAX }
 const stallOk = passes(steadyPair(oneFrameMs * 7, perFrameDeg * 7))
 const subFrameOk = passes(steadyPair(0.5, perFrameDeg))
 const jumpCaught = !passes(steadyPair(oneFrameMs, perFrameDeg + 120))
 const rampDroppedOk = passes(rampPair(oneFrameMs * 2, perFrameDeg * 2))
 const rampBlind = worstStep(rampPair(oneFrameMs * 7, perFrameDeg * 7)).blind.length === 1
-record('C2-ctl', '對照組:等速段卡 7 格放行、次影格取樣放行、真跳段 +120° 仍紅;減速段掉一格放行、卡 7 格記盲區', stallOk && subFrameOk && jumpCaught && rampDroppedOk && rampBlind, `等速卡頓 ${stallOk} / 次影格 ${subFrameOk} / 跳段抓到 ${jumpCaught} / 減速掉格 ${rampDroppedOk} / 減速盲區 ${rampBlind}`)
-record('C2', `無跳幀(等速段:角度差 ≡ ω×Δft、殘差 ≤ ${slackDeg.toFixed(1)}°;加速/減速段:≤ 該對之間該轉的量 × 1.5;形狀 ≤ 60、疊層 ≤ 0.08)`, worst.ratio <= 1 && worst.hole <= 60 && worst.overlay <= 0.08, `worst(${worst.kind}) body ${worst.body.toFixed(1)}° grad ${worst.grad.toFixed(1)}°(當時上限 ${worst.tol.toFixed(1)}°,一格 ${oneFrameMs.toFixed(1)}ms、fps≈${fps.toFixed(0)}${stalledAt !== null ? `、對照組在 #${stalledAt} 注入 ${STALL_MS}ms 卡頓` : ''})hole ${worst.hole.toFixed(0)} overlay ${worst.overlay.toFixed(3)}`)
+// 形狀三案:隔 1、2 格超過上限必須紅;隔 3 格超過上限 = 盲區;隔 3 格沒超過照樣放行
+const holePair = (gap, hole) => rampPair(oneFrameMs * gap, 0).map((f, i) => ({ ...f, holeDist: i * hole }))
+const holeRed = (gap) => { const r = worstStep(holePair(gap, HOLE_MAX + 1)); return r.blind.length === 0 && r.hole > HOLE_MAX }
+const holeFar = worstStep(holePair(3, HOLE_MAX + 18))
+const holeOk = holeRed(1) && holeRed(2) && holeFar.blind.length === 1 && holeFar.hole === 0 && passes(holePair(3, HOLE_MAX - 1))
+record('C2-ctl', '對照組:等速段卡 7 格放行、次影格取樣放行、真跳段 +120° 仍紅;減速段掉一格放行、卡 7 格記盲區;形狀隔 1–2 格超過上限紅、隔 3 格記盲區', stallOk && subFrameOk && jumpCaught && rampDroppedOk && rampBlind && holeOk, `等速卡頓 ${stallOk} / 次影格 ${subFrameOk} / 跳段抓到 ${jumpCaught} / 減速掉格 ${rampDroppedOk} / 減速盲區 ${rampBlind}`)
+record('C2', `無跳幀(等速段:角度差 ≡ ω×Δft、殘差 ≤ ${slackDeg.toFixed(1)}°;加速/減速段:≤ 該對之間該轉的量 × 1.5;形狀 ≤ 60、疊層 ≤ 0.08)`, worst.ratio <= 1 && worst.hole <= HOLE_MAX && worst.overlay <= 0.08, `worst(${worst.kind}) body ${worst.body.toFixed(1)}° grad ${worst.grad.toFixed(1)}°(當時上限 ${worst.tol.toFixed(1)}°,一格 ${oneFrameMs.toFixed(1)}ms、fps≈${fps.toFixed(0)}${stalledAt !== null ? `、對照組在 #${stalledAt} 注入 ${STALL_MS}ms 卡頓` : ''})hole ${worst.hole.toFixed(0)} overlay ${worst.overlay.toFixed(3)}`)
 const c3Blind = firstExit && lastThink && (firstExit.ft - lastThink.ft) > STEP_CAP_FRAMES * oneFrameMs
 if (c3Blind) blind.push(`C3 離開思考 → 減速起跑那一對取樣相隔 ${(firstExit.ft - lastThink.ft).toFixed(1)}ms(> ${STEP_CAP_FRAMES} 格)`)
 const c3Tol = firstExit && lastThink ? stepTol(lastThink, firstExit) : maxStep
@@ -355,7 +366,7 @@ if (blind.length && !failed.length && attempt < MAX_ATTEMPTS) {
 // 盲區:儀器在加速 / 減速段沒看到的那幾段。不是產品裁決、也不算通過(M37:沒量到 ≠ 沒發生);跟產品失敗並列印出,
 // 讓「這次紅是機器卡住」與「這次紅是產品跳幀」在輸出上分得開。
 if (blind.length) {
-  console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${blind.length} 段取樣間隔超過 ${STEP_CAP_FRAMES} 格、又落在沒有封閉式期望角度的加速 / 減速段 —— 儀器沒看到這幾段(機器負載 / 主執行緒長工作),不得指控產品,也不算通過;請在負載較低時重跑`)
+  console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${blind.length} 段取樣隔得太遠(加速 / 減速段超過 ${STEP_CAP_FRAMES} 格,或形狀超過上限又超過 ${SHAPE_CAP_FRAMES} 格)—— 儀器沒看到這幾段(機器負載 / 主執行緒長工作),不得指控產品,也不算通過;請在負載較低時重跑`)
   for (const line of blind) console.error(`   · ${line}`)
 }
 if (!failed.length && !blind.length) console.log(`✅ agent-logo-continuity-invariant PASS(${frames.length} 影格${stalledAt !== null ? `,對照組卡頓落在 ${STALL} 段` : ''})`)

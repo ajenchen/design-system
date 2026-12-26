@@ -174,6 +174,8 @@ offsetLeft / offsetWidth − 次像素值,最大:0.5px
 - `hover-latency-policy` 的 `STREAM_STALL_MS`:CI 實測,正常那幾輪送幀間隔最長 355 毫秒,停頓那幾輪最短 1231 毫秒;門檻 500 毫秒在兩者之間(數字讀自程式註解 2026-09-20 / 09-23 的紀錄,沒有重量)。
 - `scroll-perception-budget` 的 `PER_ATTEMPT_MS`:CI 實測每次約 38 秒,最慢 41 秒;每次預算取 60000 毫秒,約 1.5 倍(數字讀自程式註解,沒有重量)。
 - `verified-exact-npm-runtime` 的 `NPM_RUNTIME_DOWNLOAD_RETRY_LIMIT`:npm 自己的 `fetch-retries` 預設重試 2 次,連第一次一共 3 次,照它(查法:`npm help config`)。
+- `agent-logo-continuity` 的 `SHAPE_CAP_FRAMES`:2026-12-26 平常速度、沒有掉格的三趟,同一段正常動畫隔 1 格取樣形狀最大差 26.7,隔 2 格 52.5,隔 3 格 77.5;所以形狀超過 60 只在相隔 2 格以內判得準(隔 3 格正常動畫最大 77.5)。
+- `agent-logo-continuity` 的 `HOLE_MAX`:同一批量測,正常動畫隔 2 格以內最大 52.5,上限取 60(位置是 AI 推導)。值沿用原本寫在判定式裡的那個數。
 - `agent-logo-continuity` 的 `MAX_ATTEMPTS`:2026-12-26 本機把處理器減速 6 倍,6 趟有 2 趟留下盲區;照這個比例,連 5 趟都有盲區大約千分之四,取 5 趟(位置是 AI 推導)。減速 9 倍時 8 次裡有 1 次 5 趟都有盲區,那一次照樣報沒量到。
 - `verified-exact-npm-runtime` 的 `GOVERNANCE_ROUTED_FETCH_MAX_REDIRECTS`:GitHub 的 release 檔轉一次就到下載主機;上限 5 次(位置是 AI 推導)。
 - `browser-gate-limits` 的 `MAX_INSTRUMENT_FAILURES`:每支最多等 30 秒,25 支約 12.5 分,在 CI job 最短的 15 分上限之內;再多就來不及印出名單。
