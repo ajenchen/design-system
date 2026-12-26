@@ -95,6 +95,7 @@ test('找得到執行時會讀的名字;只寫不讀的檔、註解裡提到的�
   for (const name of ['FieldLabel', 'FieldLabelAction', 'FieldDescription', 'FieldError', 'BreadcrumbItem', 'DropdownMenuLabel', 'DropdownMenuSeparator', 'DropdownMenuGroup']) assert.ok(read.has(name), name)
   assert.deepEqual([...displayNamesReadAtRuntime(["Button.displayName = 'Button'", "// x.displayName === 'Tag'\nconst a = 'Tag'"])], [])
   assert.deepEqual([...displayNamesReadAtRuntime(["if (type?.displayName === 'Tag') draw()\nBox.displayName = 'Box'"])], ['Tag', 'Box'])
+  assert.deepEqual([...displayNamesReadAtRuntime(['if (type?.displayName === "Tag") draw()'])], ['Tag'])
 })
 
 test('只在行首加上判斷,行數不變;執行時會讀的、縮排在函式裡的不動', () => {
