@@ -134,7 +134,7 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     measure()
   })
   React.useEffect(() => {
-    if (!nav) return
+    if (!nav || typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(() => flushSync(measure))
     // flushSync:尺寸通知在繪製前送達,同一格就收好,不會先畫一格超出容器的(例:一開始藏著、第一次打開)
     ro.observe(nav)

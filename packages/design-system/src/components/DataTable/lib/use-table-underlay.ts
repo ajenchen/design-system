@@ -53,7 +53,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
   const paintRef = React.useRef<(() => void) | null>(null)
   React.useLayoutEffect(() => {
     const root = rootRef.current
-    if (!root) return
+    if (!root || typeof ResizeObserver === 'undefined') return
     let last = ''
     let inset: string | null = null
     let color: string | null = null

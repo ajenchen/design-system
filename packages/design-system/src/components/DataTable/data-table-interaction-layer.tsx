@@ -261,7 +261,7 @@ function useRedrawWhenMoved(
 ) {
   // 刻意不給依賴:每次畫完都照這一次的位置重看
   React.useEffect(() => {
-    if (!drawn.some(([, rect]) => rect)) return
+    if (!drawn.some(([, rect]) => rect) || typeof ResizeObserver === 'undefined') return
     const stops: Array<() => void> = []
     const timer = setTimeout(() => {
       const table = containerRef.current

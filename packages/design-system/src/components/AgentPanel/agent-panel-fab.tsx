@@ -554,6 +554,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     // 被動 reflow(拖視窗邊界)期間關掉位置過渡,否則鈕會以 250ms 緩動一路拖尾追在角落後面。
     const [reflowing, setReflowing] = React.useState(false)
     React.useLayoutEffect(() => {
+      if (typeof ResizeObserver === 'undefined') return
       let ro: ResizeObserver | null = null
       let retry: ResizeObserver | null = null
       let reflowTimer = 0

@@ -202,7 +202,7 @@ const STILL_FRAMES = 12
  */
 function useFollowElement(open: boolean, place: AnchorPlace | null, anchorRef: React.RefObject<HTMLElement | null>) {
   React.useEffect(() => {
-    if (!open || !place?.on) return
+    if (!open || !place?.on || typeof ResizeObserver === 'undefined') return
     const { el } = place.on
     let last = place.on.spot
     let still = 0

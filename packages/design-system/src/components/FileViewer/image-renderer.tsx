@@ -171,7 +171,7 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   React.useEffect(() => {
     if (!loaded) return
     const container = containerRef.current
-    if (!container) return
+    if (!container || typeof ResizeObserver === 'undefined') return
     let rafId = 0
     let prevW = container.clientWidth
     let prevH = container.clientHeight

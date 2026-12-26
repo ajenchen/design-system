@@ -1096,7 +1096,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   // 之後的重算:寬度變了(容器變寬變窄、項目換字、字型載入)才重量
   React.useLayoutEffect(() => {
     const container = containerRef.current
-    if (!container) return
+    if (!container || typeof ResizeObserver === 'undefined') return
     const stale = (entry: ResizeObserverEntry): boolean => {
       const u = used.current
       if (!u) return true

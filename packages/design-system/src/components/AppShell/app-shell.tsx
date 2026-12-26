@@ -376,7 +376,7 @@ function useAppShellLayoutEngine(options: {
   React.useLayoutEffect(() => {
     const root = rootRef.current
     const probe = probeRef.current
-    if (!root) return
+    if (!root || typeof ResizeObserver === 'undefined') return
     const measureRoot = () => {
       const w = root.clientWidth // 沒有版面時量到的 0 不代表任何事(同 AgentPanel / AgentConversation 的守衛)
       if (w > 0 && w !== stateRef.current.availableWidth) dispatch({ type: 'resize', availableWidth: w })

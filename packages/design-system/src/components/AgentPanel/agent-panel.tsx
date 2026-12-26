@@ -412,10 +412,10 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
           if (gap > 0) setEdgeGap(gap)
         }
       }
-      ro = new ResizeObserver(measure)
-      if (host) ro.observe(host)
+      ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+      if (host) ro?.observe(host)
       // 也觀察面板自己:它從隱藏變可見時尺寸 0 → N,藉此觸發上面的重綁。
-      if (rootRef.current) ro.observe(rootRef.current)
+      if (rootRef.current) ro?.observe(rootRef.current)
       measure()
       measureRef.current = measure
       return () => ro?.disconnect()
@@ -426,9 +426,9 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     React.useEffect(() => {
       const root = rootRef.current
       if (!root) return
-      const shown = new ResizeObserver(whenLaidOut(root, () => {}, () => flushSync(() => measureRef.current())))
-      shown.observe(root)
-      return () => shown.disconnect()
+      const shown = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(whenLaidOut(root, () => {}, () => flushSync(() => measureRef.current())))
+      shown?.observe(root)
+      return () => shown?.disconnect()
     }, [open])
     const [uncontrolledRecord, setUncontrolledRecord] = React.useState<number | undefined>(defaultWidth)
     const [liveWidth, setLiveWidth] = React.useState<number | null>(null)
@@ -1180,7 +1180,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     React.useLayoutEffect(() => {
       const log = logRef.current
       const viewport = log?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
-      if (!log || !viewport) return
+      if (!log || !viewport || typeof ResizeObserver === 'undefined') return
       // 2026-09-07 G2:面板關閉時走 `display:none`(不再卸載)。實測祖先被 display:none 之後
       // **瀏覽器會把捲動位置歸零**,而且 ResizeObserver 會以 0×0 觸發一次 ——
       // 那一刻量到的 scrollHeight / clientHeight / scrollTop 全是 0,拿去更新狀態就會

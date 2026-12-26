@@ -12,10 +12,11 @@ export function useIsTouchDevice() {
   // → 每 instance 白付一次 double-mount。改 lazy initializer 同步讀 matchMedia,
   // 首次 render 即正確分支;effect 保留 change listener(行為不變)。
   const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches,
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches,
   )
 
   useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
     const mq = window.matchMedia('(pointer: coarse)')
     // 同步一次防 initializer 與 effect 之間 mq 變化(同值時 React Object.is bail-out,無多餘 render)
     setIsMobile(mq.matches)

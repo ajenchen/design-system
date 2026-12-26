@@ -2048,7 +2048,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   // 把手畫著、指標沒動,表格上方的內容變了:列被推走,把手要跟過去。捲動中(閂上)與拖曳中把手藏著,不看
   const follows = mayShow && !ctxDragging && !rowDragScrollLatch.active
   React.useEffect(() => {
-    if (!follows || !rowEl) return
+    if (!follows || !rowEl || typeof ResizeObserver === 'undefined') return
     // 整張表藏起來時列的位置量到 0,把手會跟到左上角:藏著時不跟,再出現的那一格就擺好
     const follow = whenLaidOut(rowEl, () => updateRef.current?.())
     const stop = watchShift(rowEl, follow)
@@ -3302,7 +3302,7 @@ function DataTableInner<TData extends RowData>(
   }, [isEmpty, measureScrollbarGutters])
   React.useLayoutEffect(() => {
     const body = centerBodyRef.current
-    if (!body) return
+    if (!body || typeof ResizeObserver === 'undefined') return
     // padding 只加在 header 與 pinned 區,不會回頭改變 center body 的尺寸 → 不會形成量測迴圈。
     const measure = whenLaidOut(body, measureScrollbarGutters, () => {
       // 藏著時捲動位置也讀到 0:剛捲完就藏起來,虛擬化器在藏著的時候才讀那一次「停在哪」,記成停在最上面 → 再打開掛的是最上面那幾列,
@@ -4014,7 +4014,7 @@ function DataTableInner<TData extends RowData>(
   React.useLayoutEffect(() => {
     const body = bodyRef.current
     const table = tableRef.current
-    if (!isFillHeight || !body || !table) return
+    if (!isFillHeight || !body || !table || typeof ResizeObserver === 'undefined') return
     /** 有分頁列時外面那一層:要塞進父層的是它,上限寫在它身上,表格在它裡面由 CSS 先縮 */
     const paged = table.parentElement?.hasAttribute('data-dt-paged') ? table.parentElement : null
     // **R4 真根因 fix(2026-05-09 v2 — codex Q3.6 root cause + Q3.9 reproduce verified)**:
@@ -4623,7 +4623,7 @@ function DataTableInner<TData extends RowData>(
   React.useLayoutEffect(() => {
     if (!hasRowActions) return
     const el = rightHeaderRef.current
-    if (!el) return
+    if (!el || typeof ResizeObserver === 'undefined') return
     const measure = () => {
       // 版面寬(offsetWidth,整數),不是畫面寬:祖先縮放中量 getBoundingClientRect 會把縮放後的值寫給表身面板,
       // 操作欄表頭 / 表身永久錯開(Dialog 「zoom-in-95」 進場後差 1px、Storybook 縮放 1.25 時 48 / 60)。見檔頭 layoutBoxHeight 說明。
@@ -4652,7 +4652,7 @@ function DataTableInner<TData extends RowData>(
   const hasRequestedLeftPins = (pinnedLeftColumns?.length ?? 0) > 0
   React.useLayoutEffect(() => {
     const el = tableRef.current
-    if (!el || !hasRequestedLeftPins) { setFrameWidth(0); return }
+    if (!el || !hasRequestedLeftPins || typeof ResizeObserver === 'undefined') { setFrameWidth(0); return }
     const measure = () => { const w = el.clientWidth; if (w > 0) setFrameWidth(w) } // 0 = 整張表藏著,留著藏之前的
     measure()
     const obs = new ResizeObserver(whenLaidOut(el, measure))

@@ -45,6 +45,8 @@
  *   P19 同一件事在檔案檢視的圖片上(BL-1387):縮放套件與我們自己都在容器變 0 時搬圖,切回來會滑一段,手動放大過的還會停在錯的地方。
  *   P20 放不下就收起來的東西,畫好之後字型檔才到、字變窄了:工具列只剩圖示的換回字、收進「⋯」的放回來、行事曆的檢視切換、頁籤的尾端插槽、
  *      分頁列的總筆數,都要跟一開始就用這個字的那份一樣。不相干的字型不重量(按鈕不重掛);工具列的浮層裡正在打字時不量(按鈕換掉重掛,游標可能不見),關上再補。收著的、只剩圖示的沒有尺寸通知,只有「字型載完」叫得到。寬現算:舊的字放不下、窄的字放得下的中間。
+ *   P21 沒有尺寸通知的環境(產品的單元測試:`ResizeObserver` / `IntersectionObserver` / `matchMedia` / `document.fonts` 都沒有):掛得上、重畫、拆掉都不丟錯。
+ *      cmdk(打開的下拉)、Radix 的滑桿、輪播套件自己沒有就會丟,不在這一條裡。
  *
  * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
@@ -147,7 +149,7 @@ async function measureLateData(page, mutate) {
 const refObjectMutant = (src) => [
   [/function useNarrowTier\(nav: HTMLElement \| null, /, 'function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, '],
   [/if \(!nav\) return\n(\s*)if \(nav\.children/, 'const nav = navRef.current\n$1if (!nav) return\n$1if (nav.children'],
-  [/if \(!nav\) return\n(\s*)const ro/, 'const nav = navRef.current\n$1if (!nav) return\n$1const ro'],
+  [/if \(!nav( \|\| typeof ResizeObserver === 'undefined')\) return\n(\s*)const ro/, 'const nav = navRef.current\n$2if (!nav$1) return\n$2const ro'],
   [/nav(\?\.contains\([^\n]*\n {2}\}, )\[nav\]\)/, 'navRef.current$1[navRef])'],
   [/(goTo\(t - 1\)\n {2}\}, )\[nav\]\)/, '$1[navRef])'],
   [/\}, \[nav, measure\]\)/, '}, [navRef, measure])'],
@@ -873,6 +875,66 @@ const HIDDEN_IMAGE = [
   ['藏著時也當成最後停的地方', (src) => replaceOnce(src, /if \(hasSize\(containerRef\.current\)\) restRef/, 'restRef'), ['放大過', '剛變窄、圖還在滑就藏']],
   ['藏著時解除置中', (src) => replaceOnce(src, / \|\| !hasSize\(containerRef\.current\)/, ''), ['按 + 置中到一半就藏']],
 ]
+// P21:產品的單元測試環境沒有尺寸通知,元件要照樣掛得上(那裡沒有版面,沒有東西可量)
+const BARE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import * as DS from '@/design-system/index'
+const OPTIONS = [{ value: 'a', label: '進行中' }, { value: 'b', label: '待簽核' }], idle = () => {}
+const PARTS = {
+  輸入框: () => <DS.Input aria-label="單號" defaultValue="PO-1" />,
+  欄位裡的輸入框: () => <DS.Field><DS.FieldLabel>單號</DS.FieldLabel><DS.Input defaultValue="PO-1" /></DS.Field>,
+  網址欄: () => <DS.LinkInput aria-label="網址" value="https://a.b" onChange={idle} />,
+  下拉: () => <DS.Select aria-label="狀態" options={OPTIONS} value="a" onChange={idle} />,
+  日期: () => <DS.DatePicker aria-label="交期" />,
+  時間: () => <DS.TimePicker aria-label="時間" />,
+  人員: () => <DS.PeoplePicker aria-label="承辦" people={[]} options={[]} value={null} onChange={idle} />,
+  標籤: () => <DS.Tag>進行中</DS.Tag>,
+  提醒: () => <DS.Alert title="已儲存" />,
+  選單: () => <DS.DropdownMenu open><DS.DropdownMenuTrigger>更多</DS.DropdownMenuTrigger><DS.DropdownMenuContent><DS.DropdownMenuItem>複製</DS.DropdownMenuItem></DS.DropdownMenuContent></DS.DropdownMenu>,
+  就地編輯: () => <DS.InlineEdit value="採購單" onSave={idle} renderRead={(v) => <span className="truncate">{v}</span>} />,
+  分頁: () => <DS.Pagination total={90} page={1} pageSize={10} onPageChange={idle} />,
+  表格: () => <DS.DataTable data={[{ id: '1', a: '採購單' }]} columns={[{ accessorKey: 'a', header: '單據' }]} getRowId={(row) => row.id} />,
+  批次操作列: () => <DS.BulkActionBar selection={['1', '2']} onClearSelection={idle} actions={<><DS.Button>核准</DS.Button><DS.Button>退回</DS.Button></>} />,
+  代理標誌: () => <DS.AgentLogo />,
+}
+class Boundary extends React.Component { state = { error: null }; static getDerivedStateFromError(error) { return { error } } render() { return this.state.error ? null : this.props.children } componentDidCatch(error) { this.props.onError(error) } }
+window.__mountAll = () => Object.entries(PARTS).map(([name, Part]) => {
+  const host = document.body.appendChild(document.createElement('div')), root = createRoot(host)
+  let bad = ''
+  const onError = (error) => { bad ||= error.message }
+  try {
+    for (let i = 0; i < 2; i++) flushSync(() => root.render(<Boundary onError={onError}><DS.TooltipProvider><Part /></DS.TooltipProvider></Boundary>))
+    if (!bad && !host.childElementCount) bad = '什麼都沒畫'
+    flushSync(() => root.unmount())
+  } catch (error) { onError(error) }
+  host.remove()
+  return [name, bad]
+})
+document.body.appendChild(Object.assign(document.createElement('main'), { id: 'ready', textContent: '好' }))
+`
+const BARE_MISSING = ['ResizeObserver', 'IntersectionObserver', 'matchMedia']
+/** 回傳丟錯的 [「元件:錯誤」] */
+async function measureBare(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: BARE_HARNESS, harnessName: 'bare-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, `for (const name of ${JSON.stringify(BARE_MISSING)}) delete window[name]; Object.defineProperty(document, 'fonts', { value: undefined, configurable: true });${code}`, '#ready')
+  try {
+    const left = await page.evaluate((names) => [...names.filter((name) => name in window), ...(document.fonts ? ['document.fonts'] : [])], BARE_MISSING)
+    if (left.length) throw new InstrumentError(`P21:${left.join('、')} 還在 —— 量不到`)
+    return (await page.evaluate(() => window.__mountAll())).filter(([, bad]) => bad).map((row) => row.join(':'))
+  } finally { dispose() }
+}
+const GUARD = / \|\| typeof ResizeObserver === 'undefined'/
+const BARE = [
+  ['截斷提示照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function observeShared[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['輸入框', '欄位裡的輸入框', '下拉', '日期', '時間', '人員', '標籤', '提醒', '選單']],
+  ['就地編輯照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function watchTruncateInside[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['就地編輯']],
+  ['工具列照樣看尺寸(修前)', 'hooks/use-overflow-items.ts', (src) => replaceOnce(src, GUARD, ''), ['批次操作列']],
+  ['分頁照樣看尺寸(修前)', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, GUARD, ''), ['分頁']],
+  ['表格的底照樣看尺寸(修前)', 'components/DataTable/lib/use-table-underlay.ts', (src) => replaceOnce(src, GUARD, ''), ['表格']],
+  ['標誌照樣問動畫偏好(修前)', 'components/AgentPanel/agent-panel-logo.tsx', (src) => replaceOnce(src, / {4}if \(typeof window\.matchMedia[^\n]*\n/, ''), ['代理標誌']],
+]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -1024,6 +1086,8 @@ try {
   record('P19', '檔案檢視的圖片藏起來再切回來:第一格就在藏之前的位置與倍率', imageBad.length === 0, imageBad.join(' / ') || '符合頁面三種、放大過兩種、剛變窄就藏、置中到一半、一開始就藏著')
   const lateNarrow = await measureLateNarrow(page)
   record('P20', '收起來的東西,畫好之後字型檔才到、字變窄了:放得下就放回來(與一開始就用這個字的那份相同)', lateNarrow.bad.length === 0, lateNarrow.bad.join(' / ') || Object.entries(lateNarrow.widths).map(([name, width]) => `${name} @${width}`).join('、'))
+  const bareBad = await measureBare(page)
+  record('P21', '沒有尺寸通知的環境(產品的單元測試):元件掛得上,不丟錯', bareBad.length === 0, bareBad.join(' / ') || '輸入類、標籤、提醒、選單、分頁、表格、操作列')
   if (SELFTEST) {
     const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
     for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
@@ -1045,6 +1109,10 @@ try {
     for (const [name, apply, want] of HIDDEN_IMAGE) {
       const bad = await measureHiddenImage(page, mutantFor(REPO_ROOT, HIDDEN_IMAGE_FILE, apply))
       p8Selftest.push({ name: `圖片:${name}`, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(`${w}:`))), detail: bad.join(' / ') || '沒有紅' })
+    }
+    for (const [name, file, apply, want] of BARE) {
+      const bad = await measureBare(page, mutantFor(REPO_ROOT, file, apply))
+      p8Selftest.push({ name: `沒有尺寸通知:${name}`, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(`${w}:`))), detail: bad.join(' / ') || '沒有紅' })
     }
     const hiddenBad = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HIDDEN_MUTANT))).hidden
     const lateShow = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_SHOW_MUTANT))).hidden
@@ -1075,7 +1143,7 @@ try {
   }
 } catch (error) {
   if (error instanceof InstrumentError) {
-    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P20)—— ${error.message}`)
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P21)—— ${error.message}`)
     await browser.close()
     await server.stop()
     process.exit(2)
@@ -1100,12 +1168,12 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
-  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P20 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 + HIDDEN_OTHERS.length * 2 + HIDDEN_PARTS.length + HIDDEN_IMAGE.length + LATE_NARROW.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18', 'P19', 'P20'].includes(f.id))
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P21 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 + HIDDEN_OTHERS.length * 2 + HIDDEN_PARTS.length + HIDDEN_IMAGE.length + LATE_NARROW.length + BARE.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18', 'P19', 'P20', 'P21'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
     ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到、滑桿與圖表不重新掛上被 P18 抓到、藏著也搬圖被 P19 抓到、字型載完不重量與照用舊的寬被 P20 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6–P20 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    : `\n✗ selftest:P1 / P6–P21 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }

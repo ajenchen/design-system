@@ -39,6 +39,7 @@ function getSharedRO(): ResizeObserver {
 }
 
 function observeShared(el: Element, cb: RoCallback): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => {} // 產品的單元測試沒有它:那裡沒有版面,不會被截
   const obs = getSharedRO()
   sharedROCallbacks.set(el, cb)
   obs.observe(el)
@@ -54,6 +55,7 @@ function observeShared(el: Element, cb: RoCallback): () => void {
  * 不走上面共用的那一支:裡面的標籤自己也在看同一格,共用名單一格只記一個人;用的地方一欄一個(InlineEdit),不是一格一個。
  */
 export function watchTruncateInside(el: HTMLElement, onChange: () => void): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => {}
   const sizes = new ResizeObserver(onChange)
   const collect = () => {
     sizes.disconnect()

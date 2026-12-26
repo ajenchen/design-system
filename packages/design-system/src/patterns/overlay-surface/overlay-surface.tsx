@@ -323,6 +323,7 @@ const BODY_EFFECTS = ['transform', 'translate', 'scale', 'rotate', 'maskImage', 
 function BodyFocusRing({ body }: { body: HTMLElement }) {
   const ringRef = React.useRef<HTMLSpanElement>(null)
   React.useLayoutEffect(() => {
+    if (typeof ResizeObserver === "undefined") return
     const ring = ringRef.current
     const host = body.offsetParent
     const own = getComputedStyle(body)

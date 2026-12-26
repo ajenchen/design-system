@@ -46,6 +46,7 @@ const lanesLevel = (container: HTMLElement): boolean => {
 }
 
 export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean, remeasure: () => void, forget: (rowIndex: number) => void): RowHeightWatch {
+  if (typeof ResizeObserver === 'undefined') return { see() {}, track() {}, hold() {}, disconnect() {} }
   let lastWidth = -1
   let lastHeight = -1
   let stopped = false
