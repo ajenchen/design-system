@@ -106,7 +106,7 @@ const RadioGroup = React.forwardRef<
   })
 
   const innerRef = React.useRef<HTMLDivElement | null>(null)
-  useFormReset(innerRef, isControlled ? null : () => { putBack(defaultValue ?? '') }, resolvedMode)
+  useFormReset(innerRef, isControlled ? null : () => { putBack(defaultValue ?? '') }, resolvedMode, props.form)
   const setRef = useComposedRefs<HTMLDivElement>(innerRef, ref)
   // mode='view' — 純展示 selected option 的 label,不渲染任何 radio control 視覺。
   // 唯讀單選只顯示選中的內容。

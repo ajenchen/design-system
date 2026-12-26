@@ -200,7 +200,7 @@ const Checkbox = React.forwardRef<
 
     const innerRef = React.useRef<HTMLButtonElement | null>(null)
     const defaultChecked = defaultCheckedProp ?? false
-    useFormReset(innerRef, isControlled ? null : () => { if (putBack(defaultChecked)) onCheckedChange?.(defaultChecked) }, resolvedMode)
+    useFormReset(innerRef, isControlled ? null : () => { if (putBack(defaultChecked)) onCheckedChange?.(defaultChecked) }, resolvedMode, form)
     // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref。
     const setRef = useComposedRefs<HTMLButtonElement>(innerRef, ref)
 

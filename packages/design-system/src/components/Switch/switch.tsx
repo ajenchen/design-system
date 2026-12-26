@@ -199,7 +199,7 @@ const Switch = React.forwardRef<
 
     const innerRef = React.useRef<HTMLButtonElement | null>(null)
     const defaultChecked = defaultCheckedProp ?? false
-    useFormReset(innerRef, isControlled ? null : () => { if (putBack(defaultChecked)) onCheckedChange?.(defaultChecked) }, resolvedMode)
+    useFormReset(innerRef, isControlled ? null : () => { if (putBack(defaultChecked)) onCheckedChange?.(defaultChecked) }, resolvedMode, form)
     const setRef = useComposedRefs<HTMLButtonElement>(innerRef, ref)
 
     // ── mode='view'(下移至所有 hooks 之後,per #35 Rules of Hooks)──────────

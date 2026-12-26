@@ -5,33 +5,42 @@ import * as React from 'react'
  *
  * 值由元件自己記,原生 reset 動不到它、也不發 change,所以要自己聽(field-controls.spec.md「有值」怎麼判)。
  * - 掛在表單外層,不掛在表單上:表單上的監聽都跑完才輪到這裡,看得到 reset 有沒有被取消(`preventDefault`),取消就不動。
+ *   有人擋住往上傳(`stopPropagation`,產品的 `onReset` 常見)時到不了外層 → 表單自己身上那一支等這一下跑完再補。
  * - Radix 的 Checkbox、Switch、RadioGroup、Slider 自己也聽 reset,放回的是「掛上當時」的值,切過檢視或換過預設值之後就不是現在的預設;
  *   用它們的元件在 reset 期間不收它回報的值(`isFormResetting`)。
- * - **layout effect**:外層在換畫面的同一次更新裡送 reset 也收得到。
- * - 純顯示時沒有表單元素可以問,沿用最後一次所在的表單。
+ * - 純顯示時沒有表單元素可以問,沿用最後一次所在的表單:檢視時重設、切回編輯的同一次更新裡重設,都有人在聽。
+ * - 現在的預設值在重畫時就記下(`latest`),換預設值的同一次更新裡重設也用新的。
  *
  * @param node 欄位裡的一個元素(問它在哪張表單)
  * @param onReset 放回預設值;使用端自己控制值時給 null
  * @param remountKey 元素會跟著換掉的東西(模式)
- * @param formId 元素自己不認得 `form` 屬性時(例:Slider 的外框),使用端指定的表單 id
+ * @param formId 使用端的 `form` 屬性;元素自己帶著它的(原生 input)不用給,Radix 只交給隱形 input 的(Checkbox、Switch、RadioGroup、Slider)要給
  */
 export function useFormReset(node: React.RefObject<Element | null>, onReset: (() => void) | null, remountKey?: unknown, formId?: string) {
   const latest = React.useRef(onReset)
   latest.current = onReset
   const formRef = React.useRef<HTMLFormElement | null>(null)
   const enabled = onReset !== null
-  React.useLayoutEffect(() => {
+  React.useEffect(() => {
     if (!enabled) return
     const element = node.current
     if (element) formRef.current = formId ? element.ownerDocument.getElementById(formId) as HTMLFormElement | null : (element as HTMLInputElement).form ?? element.closest('form')
     const form = formRef.current
     if (!form) return
     const root = form.getRootNode()
-    const handleReset = (event: Event) => {
-      if (event.target === form && !event.defaultPrevented) latest.current?.()
+    let seen: Event | null = null
+    const putBack = (event: Event) => {
+      if (event.target !== form || seen === event) return
+      seen = event
+      if (!event.defaultPrevented) latest.current?.()
     }
-    root.addEventListener('reset', handleReset)
-    return () => root.removeEventListener('reset', handleReset)
+    const putBackLater = (event: Event) => { setTimeout(() => putBack(event)) }
+    root.addEventListener('reset', putBack)
+    form.addEventListener('reset', putBackLater)
+    return () => {
+      root.removeEventListener('reset', putBack)
+      form.removeEventListener('reset', putBackLater)
+    }
   }, [node, enabled, remountKey, formId])
 }
 

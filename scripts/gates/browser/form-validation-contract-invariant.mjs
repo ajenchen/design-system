@@ -140,7 +140,7 @@
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 字數超過上限連不能編輯的框也算 → R7-locked;送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite;LinkInput 換值不清錯誤 → L-external;離開時借「正在編輯」等焦點 → L-late;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;浮層裡的也算(共用的那一層 / 懸浮卡各一種)→ G-popup;
- * 沒人聽時的通知丟掉 / 朗讀區一放進來就寫字 / 舊的朗讀區晚停聽 → T-early;晚一步才聽 reset / 重設被取消也放回 → F-reset-*;照收 Radix 放回的值 → F-reset-*(Checkbox、Switch、RadioGroup、Slider);
+ * 沒人聽時的通知丟掉 / 朗讀區一放進來就寫字 / 舊的朗讀區晚停聽 → T-early;純顯示時停聽 / 畫完才記新預設值 / 重設被取消也放回 / 被擋住往上傳就沒人補 → F-reset-*;照收 Radix 放回的值 / 不認 form 屬性 → F-reset-*(Checkbox、Switch、RadioGroup、Slider);
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
  * 說明只認直接放的(兩段都掛預設 id,連帶 G-one-id)/ 收掉後不收回 → G-description;
  * Dialog「表單」拿掉 toast() / 打開時不 reset() → T-dialog;Sheet「編輯成員詳情」拿掉 toast() / 「建立新專案」打開時不 reset() → T-sheet。
@@ -287,12 +287,20 @@ const RESET_FILE = 'hooks/use-form-reset.ts'
 
 const MUTANTS = [
   {
-    id: 'form-reset-heard-late',
-    what: '等畫面畫完才開始聽 reset(BL-1248 修正前)',
+    id: 'form-reset-deaf-in-view',
+    what: '純顯示時沒有表單元素就停聽(BL-1248 修正前)—— 檢視時重設、切回編輯的同一次更新裡重設,都沒人在聽',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: ['Input', 'Textarea', 'Checkbox', 'Switch', 'Slider', 'Select', 'SegmentedControl'].map((kind) => `F-reset-${kind}`), // RadioGroup、Rating 純顯示時外框還在
+    apply: (src) => replaceOnce(src, /if \(!form\) return/, 'if (!form || !element) return'),
+  },
+  {
+    id: 'form-reset-old-default',
+    what: '畫面畫完才記下新的預設值(BL-1248 修正前)—— 換預設值的同一次更新裡重設,回到舊的',
     file: RESET_FILE,
     resetOnly: true,
     expectRed: RESET_KINDS.map((kind) => `F-reset-${kind}`),
-    apply: (src) => replaceOnce(src, /React\.useLayoutEffect/, 'React.useEffect'),
+    apply: (src) => replaceOnce(src, /\n {2}latest\.current = onReset\n/, '\n  React.useEffect(() => { latest.current = onReset })\n'),
   },
   {
     id: 'form-reset-cancel-ignored',
@@ -300,7 +308,23 @@ const MUTANTS = [
     file: RESET_FILE,
     resetOnly: true,
     expectRed: RESET_KINDS.map((kind) => `F-reset-${kind}`),
-    apply: (src) => replaceOnce(src, / && !event\.defaultPrevented/, ''),
+    apply: (src) => replaceOnce(src, /if \(!event\.defaultPrevented\) /, ''),
+  },
+  {
+    id: 'form-reset-stopped-lost',
+    what: 'reset 被 stopPropagation 擋住往上傳時沒人補',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: RESET_KINDS.map((kind) => `F-reset-${kind}`),
+    apply: (src) => replaceOnce(src, /form\.addEventListener\('reset', putBackLater\)/, 'void 0'),
+  },
+  {
+    id: 'form-reset-form-id-ignored',
+    what: '不認使用端用 `form` 屬性指定的表單',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: RADIX_RESET_KINDS.map((kind) => `F-reset-${kind}`),
+    apply: (src) => replaceOnce(src, /formId \? /, 'false ? '),
   },
   {
     id: 'form-reset-radix-counts',
@@ -1331,22 +1355,29 @@ function FieldGroupPairs() {
 window.__told = []
 const told = (v) => { window.__told.push(String(v)) }
 const RESET_KINDS = {
-  Input: (mode, next) => <Input aria-label="備註" mode={mode} defaultValue={next ? '新預設' : '預設'} />,
-  Textarea: (mode, next) => <Textarea aria-label="備註" mode={mode} defaultValue={next ? '新預設' : '預設'} />,
-  Checkbox: (mode, next) => <Checkbox aria-label="通知" mode={mode} defaultChecked={next} onCheckedChange={told} />,
-  Switch: (mode, next) => <Switch aria-label="通知" mode={mode} defaultChecked={next} onCheckedChange={told} />,
-  RadioGroup: (mode, next) => <RadioGroup aria-label="方案" mode={mode} defaultValue={next ? 'b' : 'a'} onValueChange={told}><RadioGroupItem value="a" /><RadioGroupItem value="b" /><RadioGroupItem value="c" /></RadioGroup>,
-  Slider: (mode, next) => <Field mode={mode}><Slider aria-label="音量" name="volume" defaultValue={[next ? 60 : 20]} onValueChange={told} /></Field>,
-  Select: (mode, next) => <Select aria-label="單位" name="unit" mode={mode} defaultValue={next ? 'b' : 'a'} onChange={told} options={[{ value: 'a', label: '甲' }, { value: 'b', label: '乙' }, { value: 'c', label: '丙' }]} />,
-  Rating: (mode, next) => <Field mode={mode}><Rating aria-label="評分" defaultValue={next ? 4 : 1} onChange={told} /></Field>,
-  SegmentedControl: (mode, next) => <Field mode={mode}><SegmentedControl type="single" aria-label="檢視" defaultValue={next ? 'b' : 'a'} onValueChange={told}><SegmentedControlItem value="a">日</SegmentedControlItem><SegmentedControlItem value="b">週</SegmentedControlItem><SegmentedControlItem value="c">月</SegmentedControlItem></SegmentedControl></Field>,
+  Input: (mode, next, form) => <Input form={form} aria-label="備註" mode={mode} defaultValue={next ? '新預設' : '預設'} />,
+  Textarea: (mode, next, form) => <Textarea form={form} aria-label="備註" mode={mode} defaultValue={next ? '新預設' : '預設'} />,
+  Checkbox: (mode, next, form) => <Checkbox form={form} aria-label="通知" mode={mode} defaultChecked={next} onCheckedChange={told} />,
+  Switch: (mode, next, form) => <Switch form={form} aria-label="通知" mode={mode} defaultChecked={next} onCheckedChange={told} />,
+  RadioGroup: (mode, next, form) => <RadioGroup form={form} aria-label="方案" mode={mode} defaultValue={next ? 'b' : 'a'} onValueChange={told}><RadioGroupItem value="a" /><RadioGroupItem value="b" /><RadioGroupItem value="c" /></RadioGroup>,
+  Slider: (mode, next, form) => <Field mode={mode}><Slider form={form} aria-label="音量" name="volume" defaultValue={[next ? 60 : 20]} onValueChange={told} /></Field>,
+  Select: (mode, next, form) => <Select form={form} aria-label="單位" name="unit" mode={mode} defaultValue={next ? 'b' : 'a'} onChange={told} options={[{ value: 'a', label: '甲' }, { value: 'b', label: '乙' }, { value: 'c', label: '丙' }]} />,
+  Rating: (mode, next, form) => <Field mode={mode}><Rating aria-label="評分" defaultValue={next ? 4 : 1} onChange={told} /></Field>,
+  SegmentedControl: (mode, next, form) => <Field mode={mode}><SegmentedControl type="single" aria-label="檢視" defaultValue={next ? 'b' : 'a'} onValueChange={told}><SegmentedControlItem value="a">日</SegmentedControlItem><SegmentedControlItem value="b">週</SegmentedControlItem><SegmentedControlItem value="c">月</SegmentedControlItem></SegmentedControl></Field>,
 }
 function ResetForm({ kind }) {
   const ref = React.useRef(null)
-  const [state, setState] = React.useState({ mode: 'edit', next: false, sent: 0 })
+  const [state, setState] = React.useState({ mode: 'edit', next: false, outside: false, sent: 0 })
   window.__resetForm = (patch, reset) => setState((s) => ({ ...s, ...patch, sent: s.sent + (reset ? 1 : 0) }))
   React.useLayoutEffect(() => { if (state.sent) ref.current.reset() }, [state.sent])
-  return <form ref={ref} data-reset-kind={kind} onReset={(e) => { if (window.__cancelReset) e.preventDefault() }}>{RESET_KINDS[kind](state.mode, state.next)}</form>
+  // outside:欄位放在表單外面,用 form 屬性指過去
+  const field = RESET_KINDS[kind](state.mode, state.next, state.outside ? 'reset-form' : undefined)
+  return (
+    <div data-reset-kind={kind}>
+      <form id="reset-form" ref={ref} onReset={(e) => { if (window.__cancelReset) e.preventDefault(); if (window.__stopReset) e.stopPropagation() }}>{!state.outside && field}</form>
+      {state.outside && field}
+    </div>
+  )
 }
 // 一掛上就發通知的頁面,寫在 <Toaster> 前面(T-early);掛上的時間在這裡記,朗讀區寫字的時間由 observer 記
 function EarlyPage() {
@@ -1606,7 +1637,7 @@ async function dragThenTab(page, selector, how, dragendReachesWindow) {
 // ═══ 只給預設值的欄位,表單重設就回到現在的預設值(BL-1248、BL-1250)═══
 // 只在基準與它自己的突變(resetOnly)跑:其他突變動不到 use-form-reset.ts,跑了只是把每一片拖長;它自己的突變也只跑這一段
 async function runResetChecks(page, check) {
-  const FORM = 'form[data-reset-kind]'
+  const FORM = '[data-reset-kind]'
   const resetValue = () => page.$eval(FORM, (form) => {
     const one = form.querySelector('[role="checkbox"], [role="switch"]')
     if (one) return one.getAttribute('aria-checked')
@@ -1628,10 +1659,11 @@ async function runResetChecks(page, check) {
     const [first, second] = FIRST[kind] ?? ['a', 'b']
     const wrong = []
     /** 重設,量完比對:值、通知使用端的那幾次(值有變才通知一次;Input、Textarea 照原生不通知) */
-    const reset = async (label, want, { patch = {}, cancel = false, look = true } = {}) => {
+    const reset = async (label, want, { patch = {}, cancel = false, stop = false, look = true } = {}) => {
       const before = look ? await resetValue() : null
-      await page.evaluate((c) => { window.__told = []; window.__cancelReset = c }, cancel)
+      await page.evaluate(([c, s]) => { window.__told = []; window.__cancelReset = c; window.__stopReset = s }, [cancel, stop])
       await put(patch, true)
+      if (stop) await settle(page)
       await put({ mode: 'edit' })
       const got = await resetValue()
       const heard = (await page.evaluate(() => window.__told)).map((v) => v.trim()).join()
@@ -1642,12 +1674,17 @@ async function runResetChecks(page, check) {
     await editReset(kind, 1); await reset('改過 → 重設', first)
     await reset('沒改過 → 重設', first)
     await editReset(kind, 1); const kept = await resetValue(); await reset('重設被取消', kept, { cancel: true })
+    await reset('重設被擋住往上傳', first, { stop: true })
+    await editReset(kind, 1)
     await put({ mode: 'view' }); await reset('切回編輯的同一次更新裡重設', first, { patch: { mode: 'edit' }, look: false })
     await editReset(kind, 1); await put({ mode: 'view' }); await put({ mode: 'edit' }); await editReset(kind, 2); await reset('切過檢視再改 → 重設', first)
     await editReset(kind, 1); await put({ mode: 'view' }); await reset('檢視時重設', first, { look: false })
     await editReset(kind, 1); await reset('換預設值的同一次更新裡重設', second, { patch: { next: true } })
     await editReset(kind, 1); await reset('換過預設值再改 → 重設', second)
-    check(`F-reset-${kind}`, 'contract', `${kind} 只給預設值:改過、切過檢視、換過預設值之後重設(同一次更新裡送也算)→ 回到現在的預設值、只通知那個值一次;沒改過不通知,重設被取消就不動`,
+    if (kind !== 'Rating' && kind !== 'SegmentedControl') { // 這兩個不收 form
+      await put({ outside: true }); await editReset(kind, 1); await reset('欄位放在表單外、用 form 指過去', second)
+    }
+    check(`F-reset-${kind}`, 'contract', `${kind} 只給預設值:改過、切過檢視、換過預設值之後重設(同一次更新裡送、被擋住往上傳、欄位放在表單外用 form 指過去都算)→ 回到現在的預設值、只通知那個值一次;沒改過不通知,重設被取消就不動`,
       wrong.length === 0, wrong)
   }
 }
