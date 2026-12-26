@@ -7,13 +7,16 @@
  * 預覽站 Avatar 總覽 --radius-full = 9999px、頭像本體 border-radius 9999px。原因:avatar.tsx 以行內 style 讀 `var(--radius-full)`,
  * radius.css 是 `@theme inline`,tailwind 只產出「被用到」的主題變數 —— 真實建置的掃描器會從 `var(--radius-full)` 抽出 `--radius-full`,
  * compileDsCss 修前只以空白與引號切候選,`var(--radius-full)` 不是候選,變數沒被產出,量測頁上的圓角變 0。
+ * 同一個切法也漏掉 class 裡帶引號的(2026-12-26:0.1.0-beta.167 圖表的 `[&_.recharts-reference-line_[stroke='#ccc']]:stroke-divider` 沒編進來,
+ * 量測頁上的參考線是套件的灰、不是 DS 的淡線)→ 現在抽字交給 Tailwind 正式的掃描器,跟真實建置同一支。
  *
  * @gate-contract
  *   保證: (1) 靜態:DS 原始碼(.ts / .tsx)裡每個 `var(--x)` 的 --x 只要是 DS 樣式 `@theme` 區塊宣告的主題變數,compileDsCss 編出的 CSS
  *         就有 `--x:` 宣告(量測頁與真實建置同一份變數);(2) 瀏覽器:量測頁(DS 原始碼打包進空白頁 + compileDsCss)與 Storybook
- *         (Avatar 展示「頭像內容與缺少資料時的顯示」)量同一顆沒照片的圓形頭像(size 40、無 alt),頭像本體的 computed border-radius 相等。
- *   紅: 任一主題變數沒被產出 → 指名變數與原始碼出處,exit 1;兩邊圓角不相等 → 印兩邊的值,exit 1。
- *       --selftest(對照組):compileDsCss 以修前的候選法(cssVars: false)重編 —— 靜態那一層必須紅、而且指名 --radius-full;
+ *         (Avatar 展示「頭像內容與缺少資料時的顯示」)量同一顆沒照片的圓形頭像(size 40、無 alt),頭像本體的 computed border-radius 相等;
+ *         (3) class 裡帶單引號、雙引號的寫法(QUOTED)編得出規則,量測頁上的元素真的吃到那個值。
+ *   紅: 任一主題變數沒被產出 → 指名變數與原始碼出處,exit 1;兩邊圓角不相等 → 印兩邊的值,exit 1;帶引號的 class 沒編出來 → 指名那一條,exit 1。
+ *       --selftest(對照組):compileDsCss 以修前的候選法(只用空白與引號切)重編 —— 靜態那一層必須紅、而且指名 --radius-full,帶引號的兩條 class 也必須紅;
  *       用修前 CSS 的量測頁對 Storybook 量同一顆頭像必須紅(修前 0px ≠ 9999px);用現行 CSS 必須綠。
  *   綠: 0 個沒產出的變數、兩邊圓角相等時 exit 0。只讀原始碼與建置;純幾何、無動畫,重複跑恆等。
  *       量不到(@theme 或 var() 引用裡讀不到 --radius-full、找不到頭像、Storybook 開不起來)= 儀器失效:印 INSTRUMENT-FAIL、exit 2,不讀成通過。
@@ -36,6 +39,12 @@ const STATIC = process.argv.find((a) => a.startsWith('--static='))?.slice('--sta
 const ANCHOR_VAR = '--radius-full'
 const STORY = { title: 'Design System/Components/Avatar/展示', name: '頭像內容與缺少資料時的顯示' }
 const AVATAR_SEL = '[data-avatar-size="40"]'
+
+// 帶引號的 class:量測頁的元素要真的吃到這個內距。單、雙引號各一
+const QUOTED = [`[&[data-quoted='single']]:pt-[7px]`, `[&[data-quoted="double"]]:pt-[9px]`]
+const QUOTED_WANT = ['7px', '9px']
+/** 修前的切法(只給對照組):以空白與引號切開的字詞 */
+const splitOnQuotes = (texts) => new Set(texts.flatMap((t) => t.split(/[\s"'`]+/)).filter(Boolean))
 
 /** DS 樣式(.css)裡 `@theme` 區塊(含 inline / static)宣告的變數名 */
 export function themeVariables(cssTexts) {
@@ -98,13 +107,13 @@ function varRefs(root) {
   return refs
 }
 
-async function staticLayer(cssVars) {
+async function staticLayer(pickCandidates) {
   const themeVars = themeVariables(walkCss(dsSourceDir(REPO_ROOT)))
   const refs = varRefs(REPO_ROOT)
   if (!themeVars.has(ANCHOR_VAR)) throw new InstrumentError(`DS 樣式的 @theme 區塊裡讀不到 ${ANCHOR_VAR}(共 ${themeVars.size} 個)—— @theme 解析壞了`)
   if (!refs.has(ANCHOR_VAR)) throw new InstrumentError(`原始碼的 var() 引用裡讀不到 ${ANCHOR_VAR}(共 ${refs.size} 個)—— 引用解析壞了`)
   if (dsSourceTexts(REPO_ROOT).length === 0) throw new InstrumentError('讀不到 DS 原始碼')
-  const css = await compileDsCss({ root: REPO_ROOT, cssVars })
+  const css = await compileDsCss({ root: REPO_ROOT, extraSources: [HARNESS], pickCandidates })
   return { css, missing: missingThemeVars({ themeVars, refs, declared: declaredVariables(css) }), used: [...refs.keys()].filter((n) => themeVars.has(n)).length }
 }
 
@@ -112,14 +121,14 @@ const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
-createRoot(document.getElementById('root')).render(<main id="ready"><Avatar size={40} color="yellow" /></main>)
+createRoot(document.getElementById('root')).render(<main id="ready"><Avatar size={40} color="yellow" /><i data-quoted="single" className={"${QUOTED[0]}"} /><i data-quoted="double" className={'${QUOTED[1]}'} /></main>)
 `
 
 const radiusOf = (sel) => {
   const els = [...document.querySelectorAll(sel)]
   const el = els[els.length - 1]
   if (!el) return null
-  return { radius: getComputedStyle(el).borderRadius, w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height }
+  return { quoted: ['single', 'double'].map((q) => { const e = document.querySelector(`[data-quoted="${q}"]`); return e && getComputedStyle(e).paddingTop }), radius: getComputedStyle(el).borderRadius, w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height }
 }
 
 async function browserLayer(cssList) {
@@ -157,16 +166,17 @@ async function main() {
   const lines = []
   let red = 0
   if (!SELFTEST) {
-    const s = await staticLayer(true)
+    const s = await staticLayer()
     for (const m of s.missing) { lines.push(`✗ 主題變數 ${m.name} 沒被量測頁產出(原始碼 ${m.from} 讀它)`); red++ }
     if (!s.missing.length) lines.push(`✓ 原始碼用到的 ${s.used} 個主題變數,量測頁全部產出`)
     const b = await browserLayer([s.css])
     const ok = b.sb.radius === b.harness[0].radius
     if (!ok) red++
     lines.push(`${ok ? '✓' : '✗'} 沒照片的頭像圓角:Storybook ${b.sb.radius}、量測頁 ${b.harness[0].radius}`)
+    QUOTED.forEach((c, i) => { const hit = b.harness[0].quoted[i] === QUOTED_WANT[i]; if (!hit) red++; lines.push(`${hit ? '✓' : '✗'} 帶引號的 class ${c}:量測頁內距 ${b.harness[0].quoted[i]}(應 ${QUOTED_WANT[i]})`) })
   } else {
-    const now = await staticLayer(true)
-    const before = await staticLayer(false)
+    const now = await staticLayer()
+    const before = await staticLayer(splitOnQuotes)
     const names = before.missing.map((m) => m.name)
     const c1 = now.missing.length === 0 && names.includes('--radius-full')
     lines.push(`${c1 ? '✓' : '✗'} 靜態對照:現行 0 個沒產出;修前候選法 ${names.length} 個沒產出${names.includes('--radius-full') ? '(含 --radius-full)' : '(沒指名 --radius-full)'}`)
@@ -175,6 +185,10 @@ async function main() {
     const c2 = b.sb.radius === b.harness[0].radius && b.sb.radius !== b.harness[1].radius
     lines.push(`${c2 ? '✓' : '✗'} 瀏覽器對照:Storybook ${b.sb.radius};量測頁現行 ${b.harness[0].radius}(應相等)、修前 ${b.harness[1].radius}(應不等)`)
     if (!c2) red++
+    const [q, q0] = b.harness.map((h) => h.quoted)
+    const c3 = QUOTED_WANT.every((w, i) => q[i] === w && q0[i] !== w)
+    lines.push(`${c3 ? '✓' : '✗'} 帶引號的 class 對照:現行 ${q.join(' / ')}(應 ${QUOTED_WANT.join(' / ')})、修前 ${q0.join(' / ')}(兩條都應不等)`)
+    if (!c3) red++
   }
   for (const l of lines) console.log(l)
   console.log(red ? `❌ ${red} 項紅` : (SELFTEST ? '✅ 對照組兩面都成立' : '✅ 量測頁與真實建置同一份主題變數'))

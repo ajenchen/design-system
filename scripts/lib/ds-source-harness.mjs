@@ -17,6 +17,7 @@
 //   · 要量長相的列(例:可聚焦的停用與原生停用滑過 / 按住同色)另用 `compileDsCss` 把**同一棵樹**的 DS 樣式用 tailwindcss 原始碼編出來、
 //     注入頁面(2026-10-07)—— 一樣不經 build:lib / storybook,`--root=` 指到基準樹時量的是基準樹自己的樣式。
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
@@ -377,14 +378,14 @@ function stylePackageEntry(id) {
   return resolve(dir, style)
 }
 
-/** 候選 class:以空白與引號切開的字詞;cssVars 時另加每個 `var(--x` 的 `--x`(標成使用中的主題變數;BL-394)。閘的對照組以 cssVars: false 重現修前。 */
-export function dsCssCandidates(texts, { cssVars = true } = {}) {
-  const candidates = new Set()
-  for (const text of texts) {
-    for (const token of text.split(/[\s"'`]+/)) if (token) candidates.add(token)
-    if (cssVars) for (const m of text.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)/g)) candidates.add(m[1])
-  }
-  return candidates
+/**
+ * 候選 class = Tailwind 正式的掃描器從這些原始碼抽出來的字(含 `var(--x)` 裡的 `--x`,標成使用中的主題變數;BL-394)。
+ * 掃描器從 `@tailwindcss/vite` 那邊解析,跟真實建置用的是同一份。不自己切字:以前用空白與引號切,class 裡帶引號的(`[&_x[stroke='#ccc']]:…`)會漏編。
+ */
+let scannerCtor
+export function dsCssCandidates(texts) {
+  scannerCtor ??= createRequire(createRequire(join(REPO_ROOT, 'package.json')).resolve('@tailwindcss/vite'))('@tailwindcss/oxide').Scanner
+  return new Set(new scannerCtor({}).scanFiles([...texts].map((content) => ({ content, extension: 'tsx' }))))
 }
 
 /** 這棵樹 DS 原始碼(.ts / .tsx)的全文,依檔案順序;compileDsCss 與閘共用同一份清單。 */
@@ -394,17 +395,15 @@ export function dsSourceTexts(root) {
 
 /**
  * 把這棵樹的 DS 樣式(`packages/design-system/src/styles/tokens.css` = consumer 的唯一樣式入口)用 tailwindcss 原始碼編成 CSS 字串。
- * 候選 class = 樹裡所有 .ts / .tsx 以空白與引號切開的字詞(tailwindcss 只為認得的 class 產出規則,其餘略過)+ `extraSources`(harness 原始碼);
- * 另把原始碼裡每個 `var(--x` 的 `--x` 也當候選(`dsCssCandidates`)—— compile().build() 把 `--` 開頭的候選標成使用中的主題變數,
- * 真實建置(Storybook / 產品的 @source 掃描)也會從 var(--x) 抽出 --x。修前只在 TS 字串裡用 var(--radius-full) 的主題變數不會被產出,
- * 量測頁上沒照片的頭像變方形(BL-394;閘 scripts/tools/ds-harness-theme-vars-invariant.mjs)。
+ * 候選 class = 樹裡所有 .ts / .tsx + `extraSources`(harness 原始碼),由 `dsCssCandidates` 抽字 —— 跟真實建置(Storybook / 產品的 @source 掃描)同一支掃描器,
+ * 量測頁才會跟真實畫面一樣(閘 scripts/tools/ds-harness-theme-vars-invariant.mjs)。`pickCandidates` 只給那支閘的對照組換成修前的切法。
  * 量具可信度由各閘的突變證明(會紅的突變 = 那幾條 class 真的有編進來);這裡不做 lightningcss 壓平 —— Chromium 原生支援巢狀,
  * 選擇器的權重與產出順序和 build:lib 相同(`:is()` 取最高權重)。
  * `entry`(相對 repo 根的樣式檔)= 改從那一支編起:量範例頁時給 `.storybook/storybook.css`,範例頁自己的樣式才在;`appendCss` 接在那一支的檔尾(對照組用)。
  */
-export async function compileDsCss({ root, extraSources = [], cssVars = true, entry, appendCss = '' }) {
+export async function compileDsCss({ root, extraSources = [], pickCandidates = dsCssCandidates, entry, appendCss = '' }) {
   const srcDir = dsSourceDir(root)
-  const candidates = dsCssCandidates([...dsSourceTexts(root), ...extraSources], { cssVars })
+  const candidates = pickCandidates([...dsSourceTexts(root), ...extraSources])
   const entryPath = entry && resolve(root, entry)
   const loadStylesheet = async (id, base) => {
     const path = id.startsWith('.') || id.startsWith('/') ? resolve(base, id) : stylePackageEntry(id)
