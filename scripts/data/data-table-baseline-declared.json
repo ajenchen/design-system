@@ -1510,6 +1510,106 @@
       "key": "stories|design-system-components-datatable-展示--filter-panel-empty",
       "change": "0.1.0-beta.168 BL-510 浮層 body 外多一層框 + 停用又沒有值一律畫「-」",
       "reason": "【BL-510】2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:像素 0;SurfaceBody 的捲動容器外多一層定位框(捲軸的焦點框畫在那一層),幾何差的是那一層自己 【停用空值】2026-12-22 看過前後兩張圖。user 2026-12-22 原話「停用一律畫橫線」;還沒選欄位的那一列,停用的「運算子」與「輸入值」兩格從提示字變成「-」,欄位外框的寬高與位置不變。實量:元素 159 幾何 1(那個字自己變窄)class 0 style 0 像素 631 【併筆說明】各段實量照原樣保留,是該段那一步的步進量,不是相對 main 的量"
+    },
+    {
+      "key": "matrix|lg|fixed|md|custom",
+      "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸",
+      "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。實量:元素 954、幾何 12、class 4、style 0、像素 2283"
+    },
+    {
+      "key": "matrix|lg|fixed|lg|custom",
+      "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸",
+      "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。實量:元素 954、幾何 12、class 4、style 0、像素 2283"
+    },
+    {
+      "key": "matrix|lg|hug|md|custom",
+      "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸",
+      "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。實量:元素 954、幾何 12、class 4、style 0、像素 2283"
+    },
+    {
+      "key": "matrix|lg|hug|lg|custom",
+      "change": "0.1.0-beta.168 BL-1228 自訂格裡沒寫 size 的控件跟表格尺寸",
+      "reason": "看過前後兩張圖。大尺寸表格裡,自訂格放的連結沒寫 size,原本照中尺寸畫;改成跟表格尺寸:字由 14 變 16,跟旁邊內建型別的連結格一樣大,也對齊同一條中線。只有那一欄四列變,欄寬、列高不變。實量:元素 954、幾何 12、class 4、style 0、像素 2283"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--focus-cell",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--focus-cell-probe",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--in-field-width-contract",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--pinned-auto-unfreeze",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--subtask-move-dialog-open",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-agentpanel-展示--unsaved-changes-guard",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--focus-cell",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--focus-cell-probe",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--in-field-width-contract",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--pinned-auto-unfreeze",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--subtask-move-dialog-open",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
+    },
+    {
+      "key": "stories|design-system-patterns-resize-handle--panel-height",
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變"
     }
   ],
   "rewrites": [
@@ -1617,6 +1717,27 @@
       "replacement": "",
       "change": "0.1.0-beta.168 BL-630 浮層 body 宣告 WidthContainer 內距 0",
       "reason": "浮層 body(DialogBody / SheetBody / SurfaceBody,PopoverBody 等包它的一併生效)的 class 多一個 [--width-container-px:0px](width-container.spec.md「版面規則」,BL-630):只設一個變數、只有裡面的 WidthContainer 讀,body 自己的幾何與像素不變;比 class 前把候選這一段拿掉。實量(起點 2bd587149 建置 → wc 包 1bfd87d3f 建置,同一台機器,--only=filter-panel-labels-and-limit):元素 570 幾何 0 class 6 style 0 像素 0,差的 6 處全是這一段;popover 包 6a33450c1 建置對同一起點同一則 0 差。0.1.0-beta.168 合回後 CI(a1bb60abb)第一次量到、當時沒宣告"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)anchor-visibility(?=\\s|$)",
+      "replacement": "$1data-[anchor-hidden]:invisible data-[anchor-hidden]:pointer-events-none data-[anchor-shown]:visible data-[anchor-shown]:pointer-events-auto",
+      "change": "0.1.0-beta.168 BL-1234 錨點看不到時浮層怎麼藏,收成一個工具類",
+      "reason": "overlay-anchor-visibility.ts 的四個 class 收進 styles/base.css 的 anchor-visibility,另加「焦點在裡面時用全透明藏」;錨點看得到時兩種寫法一樣。實量:表格進編輯打開的浮層位置 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(group-data-\\[collapsible=icon\\]:hidden pointer-events-none) \\[&_:is\\(button,a\\[href\\],input,[^\\s]+$",
+      "replacement": "$1 [&_:is(button,a[href],[role=button],[tabindex])]:pointer-events-auto",
+      "change": "0.1.0-beta.168 BL-1236 側欄列尾有自己動作的控件整顆接指標",
+      "reason": "sidebar.tsx 列尾容器接指標的名單由四種改成跟別的列同一份(多了輸入框、滑桿、開關、停用的控件);只影響按得到哪裡,不影響畫面。實量:四則側欄範例位置 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": "--aspect-ratio-value: \\d+(?:\\.\\d+)?;\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1183 比例框把比例寫成變數給圖表讀",
+      "reason": "AspectRatio 在內層寫 --aspect-ratio-value,圖表直接放進比例框時照它填滿;表格縮圖沒有讀它的規則。實量:縮圖列高的範例位置 / class / 像素 0。比之前先換回基準的寫法,其餘差異照算"
     }
   ]
 }
