@@ -1192,7 +1192,7 @@ export const ItemInlineActionButton = React.forwardRef<
           transform: "translate(-50%, -50%)",
         }}
       />
-      {loading ? <ProgressRing size={iconPx} className="relative" /> : <Icon size={iconPx} className={cn("relative", iconClassName)} aria-hidden />}
+      {loading ? <ProgressRing sizePx={iconPx} className="relative" /> : <Icon size={iconPx} className={cn("relative", iconClassName)} aria-hidden />}
     </button>
   )
 })

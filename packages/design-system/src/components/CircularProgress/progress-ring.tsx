@@ -9,15 +9,16 @@
  */
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import type { CircularProgressProps } from './circular-progress'
 
-export interface ProgressRingProps extends React.HTMLAttributes<HTMLSpanElement>, Required<Pick<CircularProgressProps, 'size'>> {
+export interface ProgressRingProps extends React.HTMLAttributes<HTMLSpanElement> {
+  /** 直徑(px) */
+  sizePx: number
   /** 弧佔整圈的比例(0–1)。沒給 = 旋轉 */
   ratio?: number
 }
 
 export const ProgressRing = React.forwardRef<HTMLSpanElement, ProgressRingProps>(
-  ({ size, ratio, className, style, ...props }, ref) => {
+  ({ sizePx: size, ratio, className, style, ...props }, ref) => {
     const spinning = ratio == null
     const strokeWidth = Math.max(2, Math.round(size / 10))
     const center = size / 2

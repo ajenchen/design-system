@@ -344,7 +344,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <TooltipContent>{displayValue}</TooltipContent>
         </Tooltip>
         {loading ? (
-          <ProgressRing size={iconSize} className="shrink-0" />
+          <ProgressRing sizePx={iconSize} className="shrink-0" />
         ) : endSlot && isEditable ? (
           // endSlot escape hatch:consumer 自控右側 slot(如 DropdownMenuTrigger asChild wrap)。
           // 包 RowSizeProvider:slot 裡的 ItemInlineActionButton / ItemInlineAction 尺寸跟欄位(不讓使用端傳 size;Provider 不畫 DOM,gap-2 照舊作用在 slot 的子元素)

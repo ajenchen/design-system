@@ -466,7 +466,7 @@ function CommandLoading({ label, size: sizeProp }: { label: string; size?: Comma
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   return (
-    <MenuItem size={size} message role="status" startContent={<ProgressRing size={ICON_SIZE[size]} />}>
+    <MenuItem size={size} message role="status" startContent={<ProgressRing sizePx={ICON_SIZE[size]} />}>
       {label}
     </MenuItem>
   )

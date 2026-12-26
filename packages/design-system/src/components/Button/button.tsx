@@ -695,7 +695,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const nativeChildren = textLink ? children : (
       <>
         {loading ? (
-          <ProgressRing size={iconSize} className="text-current" />
+          <ProgressRing sizePx={iconSize} className="text-current" />
         ) : StartIcon ? (
           resolvedIconOnly && overlayBadge ? (
             // Overlay badge canonical:wrapper 貼 icon 尺寸,badge 中心對齊 icon top-right corner,
