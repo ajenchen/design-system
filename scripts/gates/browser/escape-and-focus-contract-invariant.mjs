@@ -485,7 +485,7 @@ const LONG_NAME_TEXT = '歐陽亞歷山卓克里斯多福二世'
 const SELFTEST = process.argv.includes('--selftest')
 const SOURCE_ROOT = resolveSourceRoot()
 /**
- * 同時走幾條 lane:判定分段(runWhole)、selftest 分突變。每條 lane 一個瀏覽器、一個分頁 —— 同 story-demo-focus:焦點與鍵盤事件不跨 lane 共用。
+ * 同時走幾條 lane:完整判定分段(runWhole)、selftest 分突變。每條 lane 一個瀏覽器、一個分頁 —— 同 story-demo-focus:焦點與鍵盤事件不跨 lane 共用。
  * 2026-12-22 前:單一突變要把全部列整趟走完(大多是等版面 / 焦點靜止,CPU 約 20%;2026-10-21 加 B-leave / N-esc-tab 之後每趟多約 33 秒),全部變體循序跑要半小時以上;
  * `--lanes=1` = 循序(除錯用)。
  */
@@ -9345,12 +9345,12 @@ async function runVariant(page, label, mutate, depEnv, only = null) {
 }
 
 /**
- * 判定那一趟:每條 lane 掛同一份原始碼,照順序走,別條已經領走的段跳過(段與段互不相依,突變那幾趟本來就只挑幾段走)。判的列與判準跟一條走到底相同,
+ * 完整判定那一趟(判定模式;selftest 的基準與依賴環境的乾淨基準):每條 lane 掛同一份原始碼,照順序走,別條已經領走的段跳過(段與段互不相依,突變那幾趟本來就只挑幾段走)。判的列與判準跟一條走到底相同,
  * 合回來照段的順序報;任何一列沒有人量到 = 儀器失效。
  * 為什麼:一條走到底在 CI 從 455 秒(2026-12-23)長到超過 600 秒,撞到範圍內最新依賴那條 lane 的每支上限,兩格都被砍(run 51565263133)。
  */
-async function runWhole(pages, label) {
-  const code = await bundle(null)
+async function runWhole(pages, label, depEnv) {
+  const code = await bundle(null, depEnv)
   const taken = new Set()
   let failure = null
   const claim = (no) => !failure && !taken.has(no) && Boolean(taken.add(no))
@@ -9415,26 +9415,35 @@ try {
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
     const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
-    // 每一趟彼此獨立:基準、環境基準、突變排進同一個佇列,分 LANES 條 lane 並行跑(第一條沿用上面那個分頁),再照佇列的順序回報。
-    // 基準原本單獨先跑,只用一個核;多帶基準的那幾格因此跑滿 25 分被切掉(run 51017998333)
-    const queue = [
+    // 要走全部段的(基準、依賴環境的乾淨基準)先跑,每一趟都由全部 lane 分著走;走完再各自領突變,照佇列的順序回報。
+    // 基準兩次都卡在只用一條 lane:單獨先跑(run 51017998333)、跟突變排同一個佇列(2026-12-26 一趟長到 1,223 秒,帶基準的第 0–2 片因此最少 20.4 分,再多分幾片也不會短)。
+    const whole = [
       ...(withBaseline ? [{ title: '現行原始碼(selftest 基準,必須全綠)' }] : []),
       ...envs.map((env) => ({ title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env })),
+    ]
+    const queue = [
+      ...whole,
       ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env })),
     ]
     const results = new Array(queue.length)
-    const lanePages = await openLanes(Math.min(LANES, queue.length))
-    let next = 0
+    const lanePages = await openLanes(whole.length ? LANES : Math.min(LANES, queue.length))
+    for (const [i, { title, env }] of whole.entries()) {
+      results[i] = await runWhole(lanePages, title, env).catch((error) => {
+        if (error instanceof InstrumentError) error.message = `${title}:${error.message}`
+        throw error
+      })
+    }
+    let next = whole.length
     let laneFailure = null
     const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
       // 任一條 lane 儀器失效就不再領新的突變(整趟本來就不能算通過),其他 lane 把手上那一個跑完再收
       for (let i = next++; i < queue.length && !laneFailure; i = next++) {
         const { title, m, env } = queue[i]
         try {
-          results[i] = await runVariant(lanePage, title, m ? mutantFor(SOURCE_ROOT, m.file, m.apply) : null, env, m ? rowsFor(m) : null)
+          results[i] = await runVariant(lanePage, title, mutantFor(SOURCE_ROOT, m.file, m.apply), env, rowsFor(m))
         } catch (error) {
           // 儀器失效要說出是哪一個突變那一趟(lane 並行,結尾只印第一個失效;沒有 id 就無從判斷是突變弄壞了場景還是機器慢)
-          if (error instanceof InstrumentError) error.message = `${m ? `突變 ${m.id}` : title}:${error.message}`
+          if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
           laneFailure ??= error
           throw error
         }

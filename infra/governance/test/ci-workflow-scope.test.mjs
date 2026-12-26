@@ -264,13 +264,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // Tag 列逐格閘在 b 跑整趟 + --selftest(分過片,時間與收回的理由記在 ci.yml 該 job 檔頭)。
     // 對照:放錯格、只跑一片、少了 --selftest、另有別的步驟再跑一次,各自紅在這裡。
-    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c', 'd', 'e', 'f'])
+    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c', 'd', 'e', 'f', 'g'])
     searchable.onlyIn(/^npm run test:searchable-field-keys$/, 'a')
-    // 2026-12-26:PeoplePicker 單人那支一格跑滿 25 分被取消 → 對照組分四片(第 0 片含整趟判定);少一片、兩格跑同一片、改回不分片、另有別的步驟再跑一次,各自紅在這裡
-    for (const [k, part] of ['c', 'd', 'e', 'f'].entries()) searchable.onlyIn(new RegExp(`^node scripts/gates/browser/people-picker-sole-person-parity-invariant\\.mjs --selftest --shard=${k}/4$`), part)
+    // 2026-12-26:PeoplePicker 單人那支一格跑滿 25 分被取消 → 對照組分四片(第 0 片含整趟判定),同一天再分五片(四片時估最長 20.3 分);少一片、兩格跑同一片、改回不分片、另有別的步驟再跑一次,各自紅在這裡
+    for (const [k, part] of ['c', 'd', 'e', 'f', 'g'].entries()) searchable.onlyIn(new RegExp(`^node scripts/gates/browser/people-picker-sole-person-parity-invariant\\.mjs --selftest --shard=${k}/5$`), part)
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /people-picker-sole-person-parity/.test(line)),
-      ['0/4', '1/4', '2/4', '3/4'].map((shard) => `node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=${shard}`),
-      'ci.yml 只准這四行跑 PeoplePicker 單人那支(四片合起來 = 每一個對照組各一次)')
+      ['0/5', '1/5', '2/5', '3/5', '4/5'].map((shard) => `node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=${shard}`),
+      'ci.yml 只准這五行跑 PeoplePicker 單人那支(五片合起來 = 每一個對照組各一次)')
     searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
       ['npm run test:tag-overflow-room'], 'ci.yml 只准這一行跑 Tag 列逐格閘(別名 = 整趟 + --selftest)')
@@ -415,9 +415,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 同一天五格 → 十二格:突變長到 197 個,第 0 格跑滿 25 分被切掉、其餘 20–24 分(run 51637615587)。
   // 2026-12-26 十二格 → 十四格:257 個突變時實測 17.8–21.8 分(run 51914374237),突變長到 267 個,留餘裕。
   // 同一天十四格 → 二十格:289 個突變時實測 18.3–20.7 分(加準備已過上限的八成),突變長到 297 個。
+  // 同一天二十格 → 二十六格:316 個突變時實測 19–21.5 分(run 52000244043);基準同時改由 4 條 lane 分著走,不然帶基準的那幾格不會變短。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 20 }, (_, k) => `${k}/20`) } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 26 }, (_, k) => `${k}/26`) } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }

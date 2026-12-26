@@ -1454,9 +1454,9 @@ jobs:
   verify-browser-searchable-fields:
     # 可搜尋欄位的按鍵 + 單行 Tag 列逐格。自己一個 job:按鍵閘疊在 verify-browser-interaction 上時,0464ba54 跑到 25.4 分被取消。
     # 可搜尋選單焦點閘另在 verify-browser-searchable-menu-focus:跟按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10)。
-    # 六格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘;c、d、e、f = PeoplePicker 單人那支的對照組四片(--shard;第 0 片含整趟判定,
+    # 七格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘;c、d、e、f、g = PeoplePicker 單人那支的對照組五片(--shard;第 0 片含整趟判定,
     # 怎麼平分見 scripts/lib/ds-source-rows.mjs sourceMutantShards):一格時跑滿 25 分被取消(2026-12-26 job 160699017404,1,508 秒只跑到第 35 條),
-    # 照那一次每條的秒數估,全部約 2,200 秒,四片各約 9–10 分,留給還會再加的列;
+    # 先分四片;同一天 94 個對照時實測 16.4–17.6 分(run 52000244043),長到 105 個、每個也要量更多列,四片時本機最長 1,179 秒、估 20.3 分 → 五片,估最長約 16.5 分;
     # b = Tag 列逐格閘的整趟 + --selftest。這支閘跟著 story 數長,2026-12-22 分過三片(四格加起來 57.08 機器分鐘);找範例時每個檔改成只讀一次後,四格加起來 22.5,所以合回一格。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
@@ -1466,7 +1466,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c', 'd', 'e', 'f']
+        part: ['a', 'b', 'c', 'd', 'e', 'f', 'g']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1512,22 +1512,27 @@ jobs:
           # PeoplePicker 多人只選 1 位降階成單人樣子、互動也跟單人一樣:編輯態滑過頭像只出名片、沒有移除 ×(people-picker.spec.md §C / §E「互動」列;
           # BL-098,user 2026-11-30 截圖「明明只有顯示一個人，但是 hover 上去頭像會出現x」)。量法與兩面對照見 people-picker-sole-person-parity-invariant.mjs 檔頭。
           # 第 0 片 = 整趟判定(原始碼段、storybook 那一段)+ 分到的對照;其他片只跑分到的對照。
-          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=0/4
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=0/5
 
-      - name: PeoplePicker sole person control groups 2/4 (browser)
+      - name: PeoplePicker sole person control groups 2/5 (browser)
         if: matrix.part == 'd'
         run: |
-          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=1/4
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=1/5
 
-      - name: PeoplePicker sole person control groups 3/4 (browser)
+      - name: PeoplePicker sole person control groups 3/5 (browser)
         if: matrix.part == 'e'
         run: |
-          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=2/4
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=2/5
 
-      - name: PeoplePicker sole person control groups 4/4 (browser)
+      - name: PeoplePicker sole person control groups 4/5 (browser)
         if: matrix.part == 'f'
         run: |
-          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=3/4
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=3/5
+
+      - name: PeoplePicker sole person control groups 5/5 (browser)
+        if: matrix.part == 'g'
+        run: |
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=4/5
 
       - name: Tag rows show no +N while there is room, in every painted frame (browser)
         if: matrix.part == 'b'
@@ -3127,11 +3132,11 @@ jobs:
     timeout-minutes: 25
     needs: ci-scope
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-escape-focus-control')
-    # 二十格(--shard):每個突變只走「它與鄰居突變(改同一支檔、或有共用的 expectRed)該紅的列 + 固定抽樣列」那幾段(腳本 rowsFor);基準與依賴環境的乾淨基準照走全部。
+    # 二十六格(--shard):每個突變只走「它與鄰居突變(改同一支檔、或有共用的 expectRed)該紅的列 + 固定抽樣列」那幾段(腳本 rowsFor);基準與依賴環境的乾淨基準照走全部。
     # 每個突變都走完全部列時,突變長到 84–93 個,六格、十格都還有格跑滿 25 分被切掉。
     # 判斷力沒變的證據(2026-12-22):同一批 115 個突變,走全部列與只走相關的列,每個突變紅的列逐一相同。
     # 看不到的:改壞 A 檔、連帶紅的那一列屬於另一支檔、而且兩邊的 expectRed 沒有任何共用列。改這支閘的結構時加 --full 對照(突變也走全部段)。
-    # 基準跟突變排同一個佇列、4 條 lane 一起跑:基準單獨先跑只用一個核,第 0 / 1 格跑滿 25 分被切掉(run 51017998333)。
+    # 基準(與依賴環境的乾淨基準)由 4 條 lane 分著走,走完再各自領突變:只用一條 lane 時,第 0 / 1 格跑滿 25 分被切掉(run 51017998333)。
     # 三格、五格都不夠(2026-12-24):突變一天內從 168 個變 197 個,全部段走一趟變成 695 秒。五格在 run 51637615587 實測
     # 25 分以上(第 0 格,被切掉)/ 22.5 / 23.9 / 20.4 / 23.5 分。
     # 估法:每段的秒數 × 要走它的突變,照佇列順序排進 4 條 lane(基準與依賴環境的乾淨基準各多一趟 695 秒),加準備 0.8 分;
@@ -3139,12 +3144,15 @@ jobs:
     # 九到十一格最長還有 17.8–18.6 分。
     # 十二格實測(2026-12-26 run 51914374237,257 個突變):17.8–21.8 分,第 1 格最長;突變長到 267 個後離 25 分只剩兩分多,改十四格;要換依賴環境的先分(腳本 shardOf),估最長約 18 分。
     # 十四格實測(2026-12-26,289 個突變):18.3–20.7 分,加準備約 1.5 分,已到上限的八成多,突變再加到 297 個估 22.4 分 → 二十格。
+    # 二十格實測(2026-12-26 run 52000244043,316 個突變):19–21.5 分,已到上限的八成多。那時基準排在一條 lane、一趟 1,223 秒,帶基準的第 0–2 格最少就要 20.4 分,
+    # 再多分幾格也不會短 → 基準改由 4 條 lane 分著走(約 5.3 分),並分二十六格;每格估 8.5–17.8 分(含準備 1 分;同一估法回頭算二十格那一輪,差 2% 以內)。
+    # 那一輪第 5 格 24.7 分,多的 3.7 分是下載中文字型卡住,不是哪個突變慢。
     # 這次的估法:現行原始碼每一段量秒數,照佇列順序排進 4 條 lane;回頭算十四格那一輪,每片差 2% 以內。
     # 要留餘裕:main 那一輪有格被取消 = 沒有裁決,發版會停住(2026-11-28)。
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/20', '1/20', '2/20', '3/20', '4/20', '5/20', '6/20', '7/20', '8/20', '9/20', '10/20', '11/20', '12/20', '13/20', '14/20', '15/20', '16/20', '17/20', '18/20', '19/20']
+        shard: ['0/26', '1/26', '2/26', '3/26', '4/26', '5/26', '6/26', '7/26', '8/26', '9/26', '10/26', '11/26', '12/26', '13/26', '14/26', '15/26', '16/26', '17/26', '18/26', '19/26', '20/26', '21/26', '22/26', '23/26', '24/26', '25/26']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
