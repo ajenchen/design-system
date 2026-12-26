@@ -53,6 +53,7 @@ import type {
   FileRendererProps,
 } from './file-viewer-types'
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { enterOnce } from "@/design-system/tokens/motion/enter-once"
 import { HIDE_AT_END_UNLESS_KEYBOARD } from "@/design-system/lib/focusable-disabled"
 import { fileExtension, fileTypeIcon } from "@/design-system/lib/file-type-icon"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
@@ -1297,7 +1298,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           data-theme="dark"
           className={cn(
             'fixed inset-0 z-50 bg-overlay',
-            surfaceMotion,
+            surfaceMotion, enterOnce,
             'data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0',
           )}
         />
@@ -1319,7 +1320,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             // 要蓋在它上面;一般(modal)維持 z-50。
             // 層級表 tokens/elevation/elevation.spec.md「疊放順序」第 4 / 6 列;閘 scripts/gates/browser/layer-order-invariant.mjs E(真建置量 z)。
             persistentElements ? 'fixed inset-0 z-40 outline-none' : 'fixed inset-0 z-50 outline-none',
-            surfaceMotion,
+            surfaceMotion, enterOnce,
             'data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0',
             'data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95',
             className,

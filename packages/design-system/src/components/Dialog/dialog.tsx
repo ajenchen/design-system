@@ -11,6 +11,7 @@ import { SurfaceHeader, SurfaceFooter, type SurfaceHeaderProps } from "@/design-
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { enterOnce } from "@/design-system/tokens/motion/enter-once"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { named } from "@/design-system/lib/named-component"
 import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
@@ -98,7 +99,7 @@ const DialogOverlay = React.forwardRef<
     className={cn(
       "fixed inset-0 z-50 bg-overlay",
       // 遮罩與內容同一組時長 / 曲線(dialog.spec.md「動畫」表;2026-09-09 Codex R13 抓到規格寫 250ms、遮罩實際吃 tw-animate 預設 150ms/ease)
-      surfaceMotion,
+      surfaceMotion, enterOnce,
       "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
       className,
     )}
@@ -358,7 +359,7 @@ const DialogContent = React.forwardRef<
         // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
         // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。這兩組 class 已拿掉。
         // 閘:scripts/gates/browser/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。開著換寬(`width` 換檔)= surfaceResizeMotion:250ms 兩頭緩、中心不動,打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;產品只改 `width`)。
-        surfaceMotion, surfaceResizeMotion,
+        surfaceMotion, enterOnce, surfaceResizeMotion,
         "data-[state=closed]:fade-out-0 not-data-[state=closed]:fade-in-0",
         "data-[state=closed]:zoom-out-95 not-data-[state=closed]:zoom-in-95",
         className,

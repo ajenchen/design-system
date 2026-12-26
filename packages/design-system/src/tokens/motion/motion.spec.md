@@ -141,6 +141,8 @@ benchmark:
 
 **進出場只動不透明度與位移,不動 filter(2026-12-13,BL-481)**。tw-animate-css 的 `enter` / `exit` keyframe 多帶一行 `filter: blur(…)`([來源](https://github.com/Wombosvideo/tw-animate-css/blob/1fc30d2b5ad6ab18baf7897828e44ab20a0a62ed/src/tw-animate.css#L170-L188));帶 filter 的動畫 Chromium 不交給合成器([來源](https://chromium.googlesource.com/chromium/src/+/refs/tags/147.0.7727.15/third_party/blink/renderer/core/animation/compositor_animations.h#100)),進出場會全在主執行緒跑。所以 DS 播 `motion.css` 自己的 `overlay-enter` / `overlay-exit`(工具類 `animate-overlay-enter` / `animate-overlay-exit`):跟外掛那份只差 filter 那一行,畫面不變。**外掛的 `enter` / `exit` 不動、不同名覆寫**:消費端自己寫的 `animate-in blur-in` 靠的就是那行 filter。前後實測與量法 → `governance/planning/2026-12-13-bl481-dialog-open-close-performance.md`。
 
+**模態面板的進場只播一次**(`enter-once.ts`,接在 `surfaceMotion` 旁邊):對話框、側板、檢視器開著時,外層把整塊藏起來再切回來,本體與遮罩直接在定位,不重播;收起、再打開、收到一半又打開照樣播。輕量浮層(Popover、選單、提示)切回來仍會重播一次:它們的進出場每個入口都背著,不為這個加重。別家:[Base UI](https://unpkg.com/@base-ui/react@1.10.0/internals/useTransitionStatus.js)、[Headless UI](https://unpkg.com/@headlessui/react@2.2.10/dist/hooks/use-transition.js) 進場過了就拿掉標記;Radix 的進場動畫一直掛著,會重播。【AI 推導】
+
 **同族另見**:
 
 (1)**「打開」的判準是「不是 closed」**(`not-data-[state=closed]`),不寫 `data-[state=open]`。Radix Tooltip 打開時的 `data-state` 是 `delayed-open` 或 `instant-open`,從來不是 `open`,寫 open 就播不到進場。Tooltip 兩種打開都播(shadcn 也是:<https://github.com/shadcn-ui/ui/blob/968d8cb9dc42ae5d52e8fd356cf84596ec832a26/apps/v4/registry/new-york-v4/ui/tooltip.tsx#L44>)。
