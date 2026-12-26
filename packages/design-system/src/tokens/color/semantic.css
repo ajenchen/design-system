@@ -188,7 +188,7 @@
   --surface:              var(--color-white);
   --surface-raised:       var(--color-white);
   /* --surface-strong:強 emphasis 中性 surface(2026-05-07 v15.15 建立;原標的「拍板 final」同行與 git 歷史都查無 user 原話 → 改標 AI 推導,meta-patterns M36(a),2026-12-11)。
-     DS 元件目前沒有在用:原本唯一的消費者 PeoplePicker 頭像移除鈕 2026-12-23 改成跟 +N 同一組灰(--surface-raised 上疊 --secondary,color.spec.md「現有配對一覽」--secondary 列)。值不變:產品有在用(改值會讓產品的底色一起變)。+N 徽章是 bg-secondary(OverflowIndicator),AppShell 說明圖 2026-12-04 改用 bg-muted。
+     DS 元件目前沒有在用:原本唯一的消費者 PeoplePicker 頭像移除鈕 2026-12-23 起不用它(現在是中性實心底,color.spec.md「--inverse-* namespace」)。值不變:產品有在用(改值會讓產品的底色一起變)。+N 徽章是 bg-secondary(OverflowIndicator),AppShell 說明圖 2026-12-04 改用 bg-muted。
      2026-12-04 拿掉原寫的外部「對應」(Material 3 surface-container-high / Atlassian color.background.neutral.bold),查一手來源對不上 —— Material 3 那顆是容器底,淺色 tone 92、深色 tone 17,配 onSurface 字(https://github.com/material-foundation/material-color-utilities/blob/fac5217ed82f8e9674d4b23e590afd33862fcd2b/typescript/dynamiccolor/color_spec_2021.ts#L222-L231 、https://github.com/androidx/androidx/blob/c4f182711f8ade992cdd0711d1943d20d5f75f6a/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ColorScheme.kt#L106-L108 );Atlassian 那顆淺色 #292A2E 滑過變淺、深色 #CECFD2 滑過變深,用途寫「such as announcement banners」(https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-light.js 、https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/tokens-raw/atlassian-dark.js );本 token 淺色 #BFBFBF 滑過變深、深色 #737373 滑過變亮,明度、滑過方向、用途都不同。(這兩行刻意不拆:拆行會讓別檔引用本檔的行號全部位移。)
      hover 兩 mode 都走 neutral-7-opaque(step-7 在 dark mode 自動 lighter 公式 →
      對稱「engaged」感:light hover 變深 / dark hover 變亮)。
