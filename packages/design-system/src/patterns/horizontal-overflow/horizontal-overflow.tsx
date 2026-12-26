@@ -59,13 +59,14 @@ const reserveCss = (v: OverflowReserve) => (isNaN(Number(v)) ? v : `${v}px`)
 /**
  * 預留寬換成 px(「選到就露出來」要數字):數字原樣回;字串在捲動容器旁邊放一個看不見的探針量它的寬,
  * 變數與密度照捲動容器所在的位置解析 —— 跟遮罩(捲動容器上的 inline style)讀到同一個值。不放在裡面:容器自己在看增減,會整頁多量一輪。
- * `known` 記著用到的變數各是多少:沒變就用上次的,不必再放探針(拖寬時每一步都放,瀏覽器每一步都要多排版)。
+ * `known` 記著用到的變數與字級各是多少:沒變就用上次的,不必再放探針(拖寬時每一步都放,瀏覽器每一步都要多排版)。
  */
 function* resolveOverflowReservePx(host: HTMLElement, reserve: OverflowReserve, known: { vars?: string; px: number }): Generator<void, number> {
   const probe = host.ownerDocument.createElement('div')
   probe.style.cssText = `position:absolute;visibility:hidden;height:0;padding:0;border:0;width:${reserve}`
   const css = getComputedStyle(host)
-  const vars = String(reserve).replace(/--[\w-]+/g, (name) => css.getPropertyValue(name))
+  // 變數可能寫 rem / em:字級變了,字串沒變、寬會變
+  const vars = String(reserve).replace(/--[\w-]+/g, (name) => css.getPropertyValue(name)) + css.fontSize + getComputedStyle(host.ownerDocument.documentElement).fontSize
   const stale = vars !== known.vars
   yield
   if (stale) host.after(probe)

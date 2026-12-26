@@ -1677,6 +1677,13 @@ function EdgeChanges() {
   return <>{boxes.flatMap((p) => (['menu', 'scroll', 'none'] as const).map((mode) => <div key={mode + p.id} data-change={mode} data-box={p.id} data-density={p.tier} style={{ width: p.width }}>
     <Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow={mode} endContent={({ overflowing }) => <button data-over={String(overflowing)} style={{ width: p.slot, flex: 'none' }} />}>{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>))}</>
 }
+// 比可視區還寬的項目,開頭要讓開左箭頭與淡出:讓多少跟著箭頭的寬走
+const WIDE_NAME = '北區門市季度盤點與設備汰換追蹤專案群組'
+function Rem() {
+  const [{ value, mount }, set] = React.useState({ value: '總覽', mount: 0 })
+  w.__rem = (next: any) => flushSync(() => set((now) => ({ ...now, ...next })))
+  return <div key={mount} data-rem="" style={{ width: 200 }}><Tabs value={value} onValueChange={() => {}}><TabsList aria-label="工單" overflow="scroll">{['總覽', '需求單', '排程', WIDE_NAME, '附件'].map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>
+}
 function Edge({ view, ends }: any) {
   const [boxes, set] = React.useState<any[]>(ends.map((end: string) => ({ id: end, end, width: 2000 })))
   w.__edge = (next: any) => flushSync(() => set(next))
@@ -1739,6 +1746,7 @@ const CASES: Record<string, () => React.ReactNode> = {
     : <ChipGroup type="single" layout="menu" value="排程" onValueChange={() => {}} aria-label="工單">{EDGE_NAMES.map((n) => <Chip key={n} value={n}>{n}</Chip>)}</ChipGroup>} ends={['tabs', 'chips']} />,
   // 收合之前按鈕先折到第二行,收好後變回一行:工具列自己的高跟著變
   'edge-toolbar': () => <Edge view={() => <Toolbar aria-label="工單">{EDGE_NAMES.map((n, i) => <ToolbarItem key={n} priority={i} menuItem={{ label: n, onSelect: noop } as any}><Button size="sm" variant="tertiary">{n}</Button></ToolbarItem>)}</Toolbar>} ends={['bare']} />,
+  'edge-rem': () => <Rem />,
   'edge-chips-pair': () => <Edge view={() => <div style={{ display: 'flex', gap: 8 }}>{[0, 1].map((n) => <div key={n} style={{ flex: '0 1 auto', minWidth: 0 }}>{EDGE_CHIPS('menu')()}</div>)}</div>} ends={['bare']} />,
   spaced: () => <Spaced />,
   'density-rows': () => <DensityRows />,
@@ -2133,8 +2141,27 @@ const revealedRow = { id: 'edge-revealed', group: 'edge', show: 'edge-selected',
   const late = got.filter((one) => one.first !== one.end)
   return [!late.length, late.length ? `${late.length} 個晚一格(${late.slice(0, 3).map(({ box, first, end }) => `${box.id} ${box.width}px 第一格 ${first} → ${end}`).join('、')})` : `${got.length} 個第一格就對`]
 } }
+// 預留寬記著上次的(拖寬時不必每一步重量);變數寫 rem,改根字級時要重量
+const remRow = { id: 'edge-rem', group: 'edge', show: 'edge-rem', what: '改了根字級再選比可視區還寬的項目:捲到的位置跟重新掛上一樣', run: async ({ page }) => {
+  const got = await page.evaluate(async (wide) => {
+    const painted = () => window.__painted(() => []), at = () => Math.round(document.querySelector('[data-rem] [data-overflow-scroller]').scrollLeft), out = []
+    window.__rem({ value: wide }); await painted()
+    for (const [i, size] of ['24px', '16px', '20px'].entries()) {
+      document.documentElement.style.fontSize = size; await painted()
+      window.__rem({ value: '總覽' }); await painted(); window.__rem({ value: wide }); await painted()
+      const live = at()
+      window.__rem({ mount: i + 1 }); await painted()
+      out.push([size, live, at()])
+    }
+    document.documentElement.style.fontSize = ''
+    return out
+  }, '北區門市季度盤點與設備汰換追蹤專案群組')
+  if (new Set(got.map(([, , fresh]) => fresh)).size < 2 || got.some(([, , fresh]) => fresh < 1)) throw new InstrumentError(`edge-rem:改字級量不出差別(${JSON.stringify(got)})`)
+  const wrong = got.filter(([, live, fresh]) => Math.abs(live - fresh) > 1)
+  return [!wrong.length, got.map(([size, live, fresh]) => `${size} 捲到 ${live}(重新掛上 ${fresh})`).join('、')]
+} }
 const EDGE_ROWS = [
-  quietRow, togetherRow, revealedRow,
+  quietRow, togetherRow, revealedRow, remRow,
   turnsRow('edge-turns-title', '膠囊「⌄」跟會縮的標題同一排', [430, 530]), turnsRow('edge-turns-slot', '尾端插槽放不下就變窄', [230, 420]),
   reachRow('edge-reach-end', '分頁 menu、scroll,尾端有插槽', 'edge-changes', Array.from({ length: 32 }, (_, i) => ({ id: i, width: 120 + i * 3, slot: 28, tier: 'md' })), '[data-overflow-scroller]', 'edge'),
   changeRow('edge-slot-changes', '尾端插槽自己變窄變寬', ['menu', 'scroll'], [[{ slot: 200 }, { slot: 28 }], [{ slot: 28 }, { slot: 200 }]]),
@@ -2317,6 +2344,7 @@ const MOTION_MUTANTS = [
   { id: 'edge-judged-as-drawn', group: 'edge', what: '修前:拿現在畫著的樣子的寬去判', file: ROOM_FILE, red: ['edge-quiet', 'edge-turns-slot', 'edge-slot-changes', 'edge-density-all', 'edge-density', 'edge-tabs-menu', 'edge-tabs-scroll', 'edge-chips-menu', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /swapped = overflowing/, 'swapped = false') },
   { id: 'edge-density-stale', group: 'edge', what: '換了密度,記著的固定開銷不重量', file: ROOM_FILE, red: ['edge-density-all', 'edge-density'], apply: (s) => replaceOnce(replaceOnce(s, /tight = tier === density && /, 'tight = '), /if \(tier === density && last/, 'if (last') },
   { id: 'edge-measures-again', group: 'edge', what: '放不下的時候每次都換樣子重量', file: ROOM_FILE, red: ['edge-together', 'edge-reach-end'], apply: (s) => replaceOnce(s, /now\.need >= last\.need/, 'false') },
+  { id: 'edge-reserve-stale', group: 'edge', what: '預留寬只看變數的字,不看字級', file: REVEAL_FILE, red: ['edge-rem'], apply: (s) => replaceOnce(s, / \+ css\.fontSize \+ getComputedStyle\(host\.ownerDocument\.documentElement\)\.fontSize/, '') },
   { id: 'edge-probes-again', group: 'edge', what: '預留寬每次都放探針量', file: REVEAL_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /vars !== known\.vars/, 'true') },
   { id: 'more-measures-on-scroll', group: 'indices', what: '捲動時也量', file: INDICES_FILE, red: ['more-reach-end'], apply: (s) => replaceOnce(s, /!\(scrolling && scrollLeft > 0\) && /, '') },
   { id: 'edge-turns-forever', group: 'edge', what: '換回去放不下,不記著,同樣的寬又換回去', file: ROOM_FILE, red: ['edge-quiet', 'edge-turns-title', 'edge-turns-slot'], apply: (s) => replaceOnce(s, /if \(doubt && overflows\) refuted\.add\(doubt\)/, '') },
