@@ -18,6 +18,7 @@ import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { named, withStatics } from '@/design-system/lib/named-component'
 
 // ── RadioGroup view mode ────────────────────────────────────────────────────
 // RadioGroup mode='view' 時:Group 不渲染 Radix primitive(無 radio 視覺),
@@ -83,7 +84,7 @@ function findSelectedRadioLabel(children: React.ReactNode, selectedValue: string
   return selectedLabel
 }
 
-const RadioGroup = React.forwardRef<
+const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__PURE__ */ named('RadioGroup', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof RadioGroupPrimitive.Root>,
   RadioGroupProps
 >(({ className, mode, variant: _chrome, value, defaultValue, onValueChange, children, ...props }, ref) => {
@@ -236,13 +237,11 @@ const RadioGroup = React.forwardRef<
       </RadioGroupDisabledContext.Provider>
     </RadioGroupReadonlyContext.Provider>
   )
-})
-RadioGroup.displayName = 'RadioGroup'
-// Field layout 宣告：RadioGroup 是 block primitive（多項堆疊），
+})))
+// 上方 withStatics 的 Field layout 宣告：RadioGroup 是 block primitive（多項堆疊），
 // 進入 <Field> 時 control area 自動切 items-start（block 分支不設 min-h、不加 padding-top,
 // 高度由內容決定;額外加 paddingTop 會 double padding — field.tsx block control area SSOT）。
 // Convention 詳見 components/Field/field.spec.md「Control area:Inline vs Block」段落。
-;(RadioGroup as unknown as { fieldLayout: 'block' }).fieldLayout = 'block'
 
 // ── RadioGroupItem Variants ─────────────────────────────────────────────────
 // 與 Checkbox 完全對齊：sm/md=16px, lg=20px。差異只有形狀（rounded-full）和指示器（filled dot）。
@@ -325,7 +324,7 @@ export interface RadioGroupItemProps
 
 // ── RadioGroupItem ──────────────────────────────────────────────────────────
 
-const RadioGroupItem = React.forwardRef<
+const RadioGroupItem = /* @__PURE__ */ named('RadioGroupItem', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof RadioGroupPrimitive.Item>,
   RadioGroupItemProps
 >(
@@ -429,8 +428,7 @@ const RadioGroupItem = React.forwardRef<
       />
     )
   }
-)
-RadioGroupItem.displayName = 'RadioGroupItem'
+))
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

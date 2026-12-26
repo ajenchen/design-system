@@ -177,8 +177,10 @@ Field 的 control area 有兩種佈局模型,涵蓋所有 control 類型。**核
 block / inline 是**元件固有性質**(RadioGroup 永遠 block,Input 永遠 inline),由 primitive 自我宣告:
 
 ```tsx
-;(RadioGroup as unknown as { fieldLayout: 'block' }).fieldLayout = 'block'
+const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__PURE__ */ named('RadioGroup', …))
 ```
+
+包起來寫、不另外寫一行指派:那一行打包工具當成有副作用,用不到的元件也會整支留在產品的包裡(`lib/named-component.ts`)。
 
 Field render 時迭代**全部** control child 的 `type.fieldLayout`,**任一**宣告為 `'block'` 即整個 area 切 block(first-block-wins);全部缺宣告則 `'inline'`。同一個元件依 variant 排法不同時,`fieldLayout` 寫成函式 `(props) => 'block' | 'inline'`,Field 拿該 child 的 props 求值(FileUpload:拖放區 block、按鈕 inline)。Consumer 完全無感(`<Field><RadioGroup>...</RadioGroup></Field>` 自動切 block)。
 
