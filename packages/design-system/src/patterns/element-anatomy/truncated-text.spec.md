@@ -73,7 +73,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 **原生輸入框也算**(2026-12-22 BL-816):單行輸入框有值的唯讀與停用,畫的是 `<input>`(要保留選取、複製),沒有文字節點可以包 `<TruncatedText>` → 用 hook 自組:輸入框自己既是量測元素也是觸發點。可編輯時不出(點進去就能捲著看);密碼不出。
 
-**觸發欄位裡的純文字值**(2026-12-22 BL-846):Select 的單選值、Combobox 只選「不限」(`../../components/SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)在可編輯時,觸發點是整個欄位、量的是裡面那段字 → 用 hook 自組;清單開著時不出。欄位內有搜尋框時那段字不收滑鼠,觸發點更不能是字自己。唯讀、停用、檢視沒有這層,直接用 `<TruncatedText>`。
+**觸發欄位裡的純文字值**(2026-12-22 BL-846):Select 的單選值、Combobox 只選「不限」(`../../components/SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)在可編輯時,觸發點是整個欄位、量的是裡面那段字 → 用 hook 自組;清單開著時不出。欄位內有搜尋框時那段字不收滑鼠,觸發點更不能是字自己。唯讀、停用由外框當觸發點(`<TruncatedText>` 的 `host`,見「A11y 預設」);檢視時 NumberInput 同唯讀,其他直接用 `<TruncatedText>`、提示掛在字上。
 
 ## A11y 預設
 
