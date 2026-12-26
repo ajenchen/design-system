@@ -834,6 +834,7 @@ export type {
 //   - components/Avatar:AVATAR_STACK_OVERLAP_PX
 //   - components/Avatar:AVATAR_STACK_OWN_CUTOUT_CLASS
 //   - components/Avatar:AVATAR_STACK_PREV_DISMISS_CLASS
+//   - components/Avatar:DataAvatar
 //   - components/Avatar:PRESENCE_SOLID_HUE
 //   - components/Avatar:PresenceDotShape
 //   - components/Avatar:PresenceDotShapeProps

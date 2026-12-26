@@ -7,7 +7,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { maxLinesClass } from '@/lib/max-lines-class'
 import { cn } from '@/lib/utils'
-import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
+import { DataAvatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { ReportSelectedItemText, useShowsSelectedText } from './selected-item-text'
@@ -160,7 +160,7 @@ function PrefixSlot({ icon: Icon, avatar, sizeKey, alignClass, avatarPx, disable
         />
       )}
       {!Icon && avatar && (
-        <Avatar src={avatar.src} alt={avatar.alt} color={avatar.color} hoverCard={avatar.hoverCard} size={avatarPx} />
+        <DataAvatar src={avatar.src} alt={avatar.alt} color={avatar.color} hoverCard={avatar.hoverCard} size={avatarPx} />
       )}
     </div>
   )
