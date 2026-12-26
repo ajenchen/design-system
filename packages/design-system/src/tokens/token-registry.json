@@ -31,6 +31,19 @@
       "why": "原料:上面有語意色那一層用途名字包著它,元件經語意色取值(token-system.spec.md「三類」第 1 題)。產品不讀(現行規定 token-system.spec.md 舊版 L1 Primitive 列;user 2026-11-10 token 第 1 題甲)。設計系統裡只有分類色用途的標籤、頭像、月曆直接讀(color.spec.md「Primitive 色票與 Tag / Avatar 的消費」段;月曆事件方塊同段 CAT_EVENT)"
     },
     {
+      "match": "--color-neutral-9-opaque",
+      "class": "raw",
+      "owner": "color",
+      "home": "tokens/color/primitives.css",
+      "target": "tokens/color/primitives.css",
+      "spec": "tokens/color/color.spec.md",
+      "product": "no",
+      "dsReaders": [
+        "components/PeoplePicker"
+      ],
+      "why": "原料,跟 --color- 那一列同一條規則;只多開放 PeoplePicker 頭像上的移除鈕直接讀這一顆:它疊在頭像邊緣上,要反相底的實色版,半透明的 --color-neutral-9 會混進底下的東西。語意色裡沒有同樣用途的:--tooltip 在深色主題仍是深底,--foreground 是文字色、不當底(color.spec.md「--inverse-* namespace」)"
+    },
+    {
       "match": "--black-",
       "class": "raw",
       "owner": "color",
