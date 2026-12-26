@@ -389,6 +389,7 @@ const FIELDS: Record<string, (p: any) => React.ReactNode> = {
   '多人(空)': (p) => <PeoplePicker people={TEAM} value={[]} onChange={() => {}} {...p} />, '單人': (p) => <PeoplePicker multiple={false} people={TEAM} value={TEAM[0]} onChange={() => {}} {...p} />,
   '日期(空)': (p) => <DatePicker value={null} onChange={() => {}} {...p} />, '日期': (p) => <DatePicker value="2026-07-15" onChange={() => {}} {...p} />, '日期區間': (p) => <DatePickerRange value={['2026-07-15', '2026-08-09']} onChange={() => {}} {...p} />,
   '下拉(帶圖示、載入中)': (p) => <Select loading options={[{ ...TAGS[0], icon: ChevronDown }]} value="t-00" onChange={() => {}} {...p} />, '下拉(標籤,空)': (p) => <Select display="tag" options={TAGS} value={null} onChange={() => {}} {...p} />, '下拉(標籤,短字)': (p) => <Select display="tag" options={[{ value: 'x', label: '1' }]} value="x" onChange={() => {}} {...p} />, '標籤欄位(空、載入中)': (p) => <Combobox loading options={TAGS} value={[]} onChange={() => {}} {...p} />,
+  '下拉(自己畫,很窄)': (p) => <Select options={TAGS} value="t-00" selectedItemRenderer={() => <i style={{ width: 8, height: 8 }} />} onChange={() => {}} {...p} />,
   '日期區間(空)': (p) => <DatePickerRange value={[null, null]} onChange={() => {}} {...p} />, '時間': (p) => <TimePicker value="09:30" onChange={() => {}} {...p} />, '輸入框(可清除)': (p) => <Input clearable value="第三季" onChange={() => {}} {...p} />,
 }
 w.__fields = Object.keys(FIELDS)
@@ -767,6 +768,8 @@ const FEWER_STEPS = TAG_PLACES.flatMap((c) => [...[[3, 1], [8, 1], [8, 3], [5, 0
 const BESIDE_STEPS = each([['mode', ['edit', 'disabled']], ['width', [240, 480]], ['n', [1, 3, 8]]]).flatMap((c) => [
   [{ ...c, beside: 'long', button: true }, { ...c, beside: 'long' }], [{ ...c, beside: 'long' }, { ...c, beside: 'long', button: true }], [{ ...c, button: true }, c],
   [{ ...c, beside: 'long' }, { ...c, beside: 'long', words: 1 }], [{ ...c, beside: 'long', words: 1 }, { ...c, beside: 'long' }], [{ ...c, beside: 'long', width: 700 }, { ...c, beside: 'long' }], [{ ...c, beside: 'long', width: 120 }, { ...c, beside: 'long' }],
+  // 外框裡多了或少了箭頭、轉圈(BL-1356)
+  ...(c.mode === 'edit' ? [[{ ...c, beside: 'long' }, { ...c, beside: 'long', loading: true }], [{ ...c, beside: 'long', loading: true }, { ...c, beside: 'long' }]] : [[{ ...c, beside: 'long', mode: 'readonly' }, { ...c, beside: 'long' }], [{ ...c, beside: 'long' }, { ...c, beside: 'long', mode: 'readonly' }]]),
 ])
 
 /** 標題留多寬:action-bar.spec.md「搜尋框 / 標題」 */
@@ -850,6 +853,8 @@ const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late
       window.__field(kind, mode, 700, false); await settle(); const alone = look()
       window.__field(kind, mode, 700, false, true, { style: { '--field-min': '0px' } }); await settle(); alone.free = look().width
       window.__field(kind, mode, 700, false, true, { className: 'min-w-[260px]' }); await settle(); alone.own = look().width
+      // 日期區間只有箭頭與日曆兩個圖示:整排 90px 還放得下,不凸出那一排
+      if (kind.startsWith('日期區間')) { window.__field(kind, mode, 90, true); await settle(); const f = document.querySelector('[data-case="field"] [data-field-mode]'); alone.past = f.getBoundingClientRect().right - f.parentElement.getBoundingClientRect().right }
       const found = {}
       for (const width of [120, 200, 300]) { window.__field(kind, mode, width, true); await settle(); found[width] = { at: `${kind} ${mode} ${width}px`, alone, beside: look(), dragged: [] }; out.push(found[width]) }
       // 同一個不重新掛上,一路變窄再一路放寬:每一種寬都要跟剛剛重新掛上的一樣
@@ -861,7 +866,7 @@ const fieldsBesideRow = { id: 'fields-beside-title', group: 'floor', show: 'late
   })
   if (!seen.some((c) => c.beside.width < c.alone.width - 20)) throw new InstrumentError('fields-beside-title:旁邊的標題沒有把任何欄位壓窄,量不到')
   const drift = (c) => Math.max(...c.dragged.map((w) => Math.abs(w - c.beside.width)))
-  const why = (c) => [drift(c) > 1 && `拖過來 ${c.dragged.map(Math.round).join('/')}px,重新掛上 ${Math.round(c.beside.width)}px`, c.beside.room < -0.5 && `超出外框 ${(-c.beside.room).toFixed(1)}px`, c.alone.width > c.alone.free + 0.5 && `自己一個時被下限撐寬 ${Math.round(c.alone.free)} → ${Math.round(c.alone.width)}px`, c.alone.own < 259.5 && `使用端自己寫的最窄寬沒有用(${Math.round(c.alone.own)}px)`].filter(Boolean)
+  const why = (c) => [drift(c) > 1 && `拖過來 ${c.dragged.map(Math.round).join('/')}px,重新掛上 ${Math.round(c.beside.width)}px`, c.beside.room < -0.5 && `超出外框 ${(-c.beside.room).toFixed(1)}px`, c.alone.width > c.alone.free + 0.5 && `自己一個時被下限撐寬 ${Math.round(c.alone.free)} → ${Math.round(c.alone.width)}px`, c.alone.past > 0.5 && `整排 90px 時凸出那一排 ${c.alone.past.toFixed(1)}px`, c.alone.own < 259.5 && `使用端自己寫的最窄寬沒有用(${Math.round(c.alone.own)}px)`].filter(Boolean)
   const bad = seen.filter((c) => why(c).length)
   return [bad.length === 0, bad.length ? `${bad.length}/${seen.length} 格:${bad.slice(0, 4).map((c) => `${c.at}:${why(c).join('、')}`).join(';')}` : `${seen.length} 格都對`]
 } }
@@ -871,7 +876,7 @@ const SOURCE_ROWS = [
   tagsTightRow,
   fieldsBesideRow,
   tagsLaterRow('tags-fewer', '標籤欄位依內容寬:項目變少、清空、換成換行之後,欄寬與標籤跟一開始就那樣相同(BL-1277)', FEWER_STEPS),
-  tagsLaterRow('tags-beside-later', '標籤欄位依內容寬:旁邊多一顆或少一顆按鈕、標題換長短、整排變寬變窄之後,同上(BL-1270)', BESIDE_STEPS),
+  tagsLaterRow('tags-beside-later', '標籤欄位依內容寬:旁邊多一顆或少一顆按鈕、標題換長短、整排變寬變窄、換唯讀或停用、多一個轉圈之後,同上(BL-1270)', BESIDE_STEPS),
   lateRow('late-fill', ['fill loading', 'fixed loading', 'fill disabled'], '填滿寬與固定寬:欄位裡後來多一個轉圈(或停用的箭頭)→ 少畫一顆、不壓到它;不見了 → 放回來(BL-1312)'),
   lateRow('late-hug', ['hug loading', 'hug disabled'], '依內容寬:同上(BL-1312)'),
   { id: 'hug-pair-still', group: 'hug', show: 'hug-pair-still', what: '兩個依內容寬的多人欄位並排,放不下全部時放著不動:連看 30 格都是同一個樣子', run: async ({ page }) => {
@@ -1103,6 +1108,12 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(width === 'hug' && parts !== undefined\) return/, 'if (parts === -1) return') },
   { id: 'fields-floor-inline', group: 'floor', what: '下限寫成行內 min-width,蓋過使用端的 class', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /return \{ '--field-min': /, 'return { minWidth: ') },
+  { id: 'fields-range-extra', group: 'floor', what: '日期區間多算一個圖示的寬(修前)', file: 'components/DatePicker/date-picker.tsx', red: ['fields-beside-title'],
+    apply: (s) => replaceOnce(s, /7 \/ 3 /, '3 ') },
+  { id: 'fields-drawn-counted', group: 'floor', what: '自己畫的內容照一個圖示算,寬敞處也被撐寬(修前)', file: 'components/Select/select.tsx', red: ['fields-beside-title'],
+    apply: (s) => replaceOnce(s, /selectedItemRenderer && !selectedOptions/, 'false') },
+  { id: 'tags-mode-unmeasured', group: 'tags', what: '唯讀換成停用、多了箭頭時沒有重算(修前)', file: 'components/Combobox/combobox.tsx', red: ['tags-beside-later'],
+    apply: (s) => replaceOnce(s, /hug=\{hug && mode\}/, 'hug={hug}') },
   { id: 'tags-room-not-taken', group: 'tags', what: '欄位跟標題照比例一起壓窄(修前)', file: HUG_ROOM, red: ['tags-beside-title', 'tags-tight-row'],
     apply: (s) => replaceOnce(s, /\n  frame\.style\.maxInlineSize = `\$\{Math\.min\(full, takeShare/, '\n  if (frame) return false\n  frame.style.maxInlineSize = `${Math.min(full, takeShare') },
   { id: 'tags-arrow-not-counted', group: 'tags', what: '最少的寬沒算箭頭(唯讀 / 停用,修前)', file: TAG_LIST, red: ['tags-tight-row'],

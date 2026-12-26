@@ -586,7 +586,7 @@ function ReadonlyDisplay({
   // disabled 時 wrapper span 帶 text-fg-disabled 供未自帶色的文字繼承(M24 disabled > muted)。
   if (selectedItemRenderer && value && selectedOpt) {
     return (
-      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width, undefined, 1 + Number(!!StartIcon) + Number(showIndicator))} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
+      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width, undefined, Number(!!StartIcon) + Number(showIndicator))} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>}
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {selectedItemRenderer(selectedOpt)}
@@ -887,7 +887,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           'relative cursor-pointer',
           className,
         )}
-        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined, 1 + Number(!!StartIcon) + Number(showClear) + Number(!!loading) + (!value ? 0 : selectedItemRenderer || (isTextDisplay && !StartIcon && (SelectedIcon || SelectedStartContent)) ? 1 : isTextDisplay ? 0 : 0.9 /* 標籤最窄 = 兩側內距與一個字 */))}
+        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined, 1 + Number(!!StartIcon) + Number(showClear) + Number(!!loading) + (!value || (selectedItemRenderer && !selectedOptions /* 自己畫的多寬不知道,不算;有這份名單 = 單人欄位,有頭像 */) ? 0 : selectedItemRenderer || (isTextDisplay && !StartIcon && (SelectedIcon || SelectedStartContent)) ? 1 : isTextDisplay ? 0 : 0.9 /* 標籤最窄 = 兩側內距與一個字 */))}
         data-field-mode="edit"
         data-error={error ? '' : undefined}
         // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...rest}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)

@@ -477,8 +477,8 @@ export type OverflowTagShape = 'circle' | 'tag'
 // 額外空間 → length=4→4 / length=5→2+3 saw bug 物理根因。
 // PeoplePicker stack mode pass `'「-ml-0.5」 first:ml-0 relative inline-flex'` 對齊。
 export interface OverflowTagListProps {
-  /** 欄位依內容寬(`width="hug"`):跟填滿寬互換時要重量 */
-  hug?: boolean
+  /** 欄位依內容寬(`width="hug"`)。跟填滿寬互換時要重量;有值時傳欄位右側畫了什麼(模式、轉圈、清除鈕):那些東西出現或消失時外框的寬已經寫死,不重量就把箭頭擠出去(BL-1356) */
+  hug?: boolean | string
   items: { value: string; label: string }[]
   size: 'sm' | 'md' | 'lg'
   wrap: boolean

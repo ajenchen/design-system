@@ -1609,7 +1609,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
           {...readonlyText.focusProps}
           {...props}
-          style={fieldWidthStyle(width, props.style, startIso || endIso ? 1 + 2 * Number(resolvedMode === 'disabled') : Number(resolvedMode === 'disabled'))}
+          style={fieldWidthStyle(width, props.style, startIso || endIso ? 1 + 4 / 3 * Number(resolvedMode === 'disabled') : Number(resolvedMode === 'disabled'))}
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑 */}
           {/* 兩端都空 = 這一欄沒有值 → 只畫一個空值符號(field-controls.spec.md「null / undefined 值」,同單日版);只空一端照兩段畫,空的那端也是「-」 */}
@@ -1691,7 +1691,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               openWithActive(which)
             }}
             {...props}
-            style={{ '--range-arrow-blank': `${iconSize * RANGE_ARROW_BLANK}px`, '--range-suffix-blank': `${iconSize * RANGE_SUFFIX_BLANK}px`, ...fieldWidthStyle(width, props.style, 3 + Number(showClear)) } as React.CSSProperties}
+            style={{ '--range-arrow-blank': `${iconSize * RANGE_ARROW_BLANK}px`, '--range-suffix-blank': `${iconSize * RANGE_SUFFIX_BLANK}px`, ...fieldWidthStyle(width, props.style, 7 / 3 /* 箭頭、日曆,多一段間隔(8 / 24) */ + Number(showClear)) } as React.CSSProperties}
             // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...props}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
             {...fieldOpenProps(open)}
           >
