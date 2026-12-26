@@ -1352,7 +1352,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
       }
     }
   }
-  if (runs(mutate, 'escDoubleAt') || mutate?.escSlowClose) {
+  if (runs(mutate, 'escDoubleAt') || mutate?.escSlowClose || mutate?.escTipWords) {
     // DT-esc4(P14 四層 Esc,真 Calendar):清單 → 詳情 → 時間欄編輯中 → 時間欄自己的日期浮層。每按一下 Esc 只關最內層:
     // L1 日期浮層關、時間欄仍在編輯;L2 取消編輯、焦點回時間欄;L3 詳情關、焦點回清單那一列;L4 清單關、焦點回「+N」。
     // 對照組(escDoubleAt = k):第 k 層一次按兩下(= 一下 Esc 關了兩層)→ 第 k 層那一格紅
@@ -1384,15 +1384,16 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
           // 2026-12-08 BL-353 起訖拆兩列後:預設寫法在 Linux 也放得下(CI 實量要 155;一欄分到 214;mac 字距要撐到 5px 才截斷),
           // 截斷只剩消費端交長的 eventDateFormat 才會出現 → 第一趟走「沒有提示這一層」;第二趟用 8px 字距造截斷(mac 字寬 ≈ 272 > 214,Linux 更寬),
           // 情境沒造出「截斷 + 可見焦點」= 儀器失效(正式跑與 selftest 都算),不會靜默改走「沒有提示這一層」。
-          // 「提示開了沒」照 aria-describedby 的 id 清單逐一找 role=tooltip(單一 DatePicker 的觸發欄位多掛一個自己的說明 id)。
+          // 「提示開了沒」= 有一份提示寫的就是被截斷那一段的全文。不看 aria-describedby:提示就是下拉欄位的值時不掛(讀屏已經念過值,
+          // tooltip.spec.md「A11y 預設」,BL-1353),看它會把開著的提示讀成沒開(2026-12-26 CI 紅的根因)。
           // 截斷 = 焦點所在元素(含子孫)有 text-overflow: ellipsis 且內容比框寬(TruncatedText / 起訖鈕的 .truncate,與 useTruncated 同一個判準)
-          const focusedTip = () => page.evaluate(() => {
-            const a = document.activeElement
-            const truncated = a ? [a, ...a.querySelectorAll('*')].some((el) => getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth) : false
-            // aria-describedby 是 id 清單(空白分隔):DatePicker 觸發欄位本來就掛自己的說明 id,提示開著時 Radix 再串上提示的 id(2026-12-08 BL-353 起訖改用單一 DatePicker 後才出現兩個)
-            const ids = (a?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
-            return { truncated, fv: Boolean(a?.matches(':focus-visible')), open: ids.some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip'), any: document.querySelectorAll('[role="tooltip"]').length }
-          })
+          const FOCUSED_TIP = () => {
+            const a = document.activeElement, flat = (el) => el.textContent.replace(/\s+/g, ' ').trim()
+            const cut = a ? [a, ...a.querySelectorAll('*')].find((el) => getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth) : undefined
+            const tips = [...document.querySelectorAll('[role="tooltip"]')]
+            return { truncated: Boolean(cut), fv: Boolean(a?.matches(':focus-visible')), open: Boolean(cut) && tips.some((t) => flat(t) === flat(cut)), any: tips.length }
+          }
+          const focusedTip = () => page.evaluate(FOCUSED_TIP)
           const closeTipLayer = async (k, { expectTip = false, doubleTip = false } = {}) => {
             const t = await focusedTip()
             if (!(t.truncated && t.fv) && expectTip) {
@@ -1404,7 +1405,7 @@ async function detailDeep(mutate, { waitSel, detailSel, listSel }) {
               check('DT-esc4-tip', t.any === 0, `第 ${k} 下之前:焦點所在的元素${t.truncated ? '被截斷' : '沒有被截斷'}、${t.fv ? '是' : '不是'}可見焦點 → 沒有提示這一層;開著的提示 ${t.any} 個(規格 0)`)
               return
             }
-            const shown = await page.waitForFunction(() => (document.activeElement?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip'), null, { timeout: 5000, polling: 'raf' }).then(() => true, () => false)
+            const shown = await page.waitForFunction(`(${FOCUSED_TIP})().open`, null, { timeout: 5000, polling: 'raf' }).then(() => true, () => false)
             const before = await state(), fBefore = await focusInfo()
             await page.keyboard.press('Escape')
             // 提示那一層等它從 DOM 消失(BL-174 同族:不賭固定睡;收起中的提示還在 Radix 的層堆疊裡)—— 對照組的第二下也等它真的收起才按,
@@ -4734,6 +4735,10 @@ const MUTANTS = [
   { name: '關詳情那一下 Esc 連清單一起關', block: 'detail', expect: ['DT-esc4-L3'], escDoubleAt: 3 },
   { name: '關清單那一下 Esc 又往外傳(焦點離開「+N」)', block: 'detail', expect: ['DT-esc4-L4'], escDoubleAt: 4 },
   { name: '開始欄被截斷(第二趟情境)時,關截斷提示那一下 Esc 連編輯一起取消', block: 'detail', expect: ['DT-esc4-tip'], escDoubleAt: 'tip' },
+  // 「提示開了沒」認的是全文:提示也寫成截斷的字(= 看得到提示、還是讀不到全文)→ 要紅;四層 Esc 照樣一層一層關
+  { name: '開始欄被截斷(第二趟情境)時,截斷提示寫的不是全文', block: 'detail', expect: ['DT-esc4-tip'], expectGreen: ['DT-esc4-L1', 'DT-esc4-L2', 'DT-esc4-L3', 'DT-esc4-L4'], escTipWords: true, dom: () => {
+    new MutationObserver(() => document.querySelectorAll('[role="tooltip"]').forEach((t) => { if (!t.textContent.endsWith('…')) t.textContent = `${t.textContent.slice(0, 10)}…` })).observe(document.body, { childList: true, subtree: true })
+  } },
   { name: '滑過「下個月」之前「上個月」的提示剛開過(掃描窗口內立即開)', block: 'detail', expect: ['DT-tip-delay'], tipDelaySkip: true },
   { name: '點詳情改成點格子(清單外)', block: 'detail', expect: ['DT-nest'], nestClickGrid: true },
   // 兩面對照(BL-088):收起動畫拖到 1.5 秒 = 慢機器。固定睡 400ms 的舊判法看到兩層還在(DT-nest-sleep 紅),等元素本身的現行判法仍綠(DT-nest)
