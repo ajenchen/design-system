@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "branch": "claude/funny-shannon-dh0ko6",
+  "update_baseline": true,
+  "reference_ref": "c31c1d5e1836d87466c1bf732137b806b8e0c0ed",
+  "reason": "分裂按鈕的選單可以對齊右緣,參數表多一列",
+  "requestedAt": "2026-12-26T07:38:00Z"
+}
