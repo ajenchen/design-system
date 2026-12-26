@@ -191,8 +191,8 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
     row.style.flexShrink = '0'
     row.style.maxInlineSize = ''
   }
-  // 旁邊的東西常把字截短在裡面那一層(下拉、包了一層的標題),讀得到的寬跟著大家現在分到多寬變:大家先回到完整的寬、由瀏覽器一起縮,全部算完再放回去
-  const held = fields.map(({ style }, i) => { const css = style.cssText; style.cssText += `;flex:0 1 auto;width:${Math.max(...wants[i].px)}px;min-inline-size:0;max-inline-size:none`; return css })
+  // 旁邊的東西常把字截短在裡面那一層(下拉、包了一層的標題),讀得到的寬跟著大家現在分到多寬變:大家先回到完整的寬、由瀏覽器一起縮,全部算完再放回去。旁邊都不會縮、或只是一行已經截短的字(讀得到原本多寬)的不必
+  const held = (rows[0] || inFlow(top).some((el) => !claims.has(el) && getComputedStyle(el).flexShrink !== '0' && (el.scrollWidth <= el.clientWidth || getComputedStyle(el).textOverflow !== 'ellipsis')) ? fields : []).map(({ style }, i) => { const css = style.cssText; style.cssText += `;flex:0 1 auto;width:${Math.max(...wants[i].px)}px;min-inline-size:0;max-inline-size:none`; return css })
   /** 一排的寬最多到哪:最外面的 = 現在的寬,小排 = 使用端自己寫的最寬(px) */
   const maxPx = (row: HTMLElement): number => { const { maxWidth } = getComputedStyle(row); return row === top ? layoutBorderBox(top).width : maxWidth.endsWith('px') ? parseFloat(maxWidth) : Infinity }
   // 由裡到外,每一排在自己的寬裡分給裝著的那幾個:裡面分到的就是外面再分時的上限,最後一次是整排
@@ -211,7 +211,7 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
   /** 一排還剩多寬:不比外面那一排剩的多 */
   const freePx = (row: HTMLElement): number => Math.min(row === top ? Infinity : freePx(row.parentElement!), maxPx(row) - needPx(row, titleFloor, got))
   const caps = rows.map((row) => freePx(row) + needPx(row, titleFloor, got))
-  fields.forEach(({ style }, i) => { style.cssText = held[i] })
+  held.forEach((css, i) => { fields[i].style.cssText = css })
   rows.forEach((row, i) => { row.style.maxInlineSize = `calc(${caps[i]}px)` }) // 可能是負的:`calc` 收在 0
   return got(frame)
 }
@@ -287,21 +287,25 @@ export function watchTyped(mirror: Element | null | undefined, refit: () => void
  */
 export function watchBeside(frame: Element | null, refit: () => void, ...also: (Element | null)[]): () => void {
   const hug = frame?.classList.contains('w-fit') && frame
-  // 整排的寬、旁邊平常佔的、旁邊壓到底佔的,三個分開比:沒有標籤的欄位讀到的是它現在(被壓窄)的寬,跟整排一起變(直排、拖寬)或只換了尺寸時,相減看不出來
-  const room = () => {
-    const [top] = hug ? rowsAround(hug) : []
-    return top && `${layoutBorderBox(top).width},${capWrapped(hug as Element)},${needPx(top)},${needPx(top, 0)}`
+  // 答案用到的:整排的寬、可以換行的那一塊最寬到哪、旁邊平常佔的、旁邊壓到底佔的、另外看的東西多寬。分開比:沒有標籤的欄位讀到的是它現在(被壓窄)的寬,跟整排一起變(直排、拖寬)或只換了尺寸時,相減看不出來。直排、區塊不分寬,只看外面多寬:一欄幾百個欄位各把整欄讀一遍會是份數的平方
+  const look = () => {
+    const outer = hug && rowsAround(hug)[0]
+    return [outer && [layoutBorderBox(outer).width, inRow(outer) && [capWrapped(hug), needPx(outer), needPx(outer, 0)]], ...also.map((el) => el && layoutBorderBox(el).width)].join()
   }
-  let seen = room()
-  let top: HTMLElement | undefined, across: boolean | undefined
-  const fit = () => { if (hug) hear(hug); seen = room(); refit() }
-  const sizes = new ResizeObserver((entries) => {
-    // 自己分到的寬一變,標題也跟著變寬變窄,但不影響答案:整排的寬與旁邊佔的都沒變就不重算
-    if (room() === seen && !entries.some(({ target }) => also.includes(target))) return
-    fit()
-    room() // 當場排完版:不然同一格裡瀏覽器拿舊的寬通知同排下一個,排完又變了,就報「ResizeObserver loop」
-  })
-  const watch = () => { for (const el of [...(hug ? rowsAround(hug).flatMap((row) => [row, ...row.children]) : []), ...also]) if (el) sizes.observe(el) }
+  // 有另外看的(頭像那一格):剛開始看的第一次通知一定重算一次
+  let seen = also[0] ? '' : look(), top: HTMLElement | undefined, across: boolean | undefined
+  // 算完才記,也是當場排完版:不然同一格裡瀏覽器拿舊的寬通知同排下一個,排完又變了,就報「ResizeObserver loop」
+  const fit = () => {
+    if (hug) {
+      hear(hug)
+      capWrapped(hug)
+    }
+    refit()
+    seen = look()
+  }
+  // 自己分到的寬一變,標題、同排的與欄位裡面也跟著變,但不影響答案:用到的都跟上次算完時一樣就不重算
+  const sizes = new ResizeObserver(() => { if (look() !== seen) fit() })
+  const watch = () => { for (const el of [...(hug ? rowsAround(hug).flatMap((row) => [row, ...(inRow(row) ? row.children : [])]) : []), ...also]) if (el) sizes.observe(el) }
   if (!hug) {
     watch()
     return () => sizes.disconnect()

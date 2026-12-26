@@ -56,7 +56,7 @@
  *         多人欄位在欄位內搜尋打字:那一排放得下時頭像都在、欄位跟著字變寬;固定寬打再長都是那個寬;還露著頭像時字沒被切掉(BL-1408)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
-import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs, wideTestFont } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -1101,6 +1101,7 @@ const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', 
       ['左邊一小排撐開、裝著標題與多人,右邊一小排標籤,拉寬', ...Array(2).fill([['row', [['title'], ['people', 8]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { least: 280, was: 160 }],
       ['直排變成橫排之後才拉寬,兩小排各一個', ...Array(2).fill([['title'], ['row', [['people', 8]]], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { least: 400, was: 240, turned: true }],
       ['左邊一小排撐開、只有多人 8→1,右邊一小排標籤', [['row', [['people', 8]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]], [['row', [['people', 1]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]], { least: 120 }],
+      ['空的 + 標籤 + 多人,縮窄', ...Array(2).fill([['tags', []], ['tags', [0, 5, 7, 1]], ['people', 5]]), { least: 160, was: 600 }],
       ['輸入框 + 多人 2→5 + 多人', [['input'], ['people', 2], ['people', 1]], [['input'], ['people', 5], ['people', 1]]],
       ['下拉換尺寸 + 標籤', [['select', 3, undefined, undefined, 'sm'], ['tags', [1, 2]]], [['select', 3, undefined, undefined, 'lg'], ['tags', [1, 2]]]],
       ['一個標籤換尺寸 + 標籤', [['tags', [4], undefined, undefined, 'sm'], ['tags', [1, 2]]], [['tags', [4], undefined, undefined, 'lg'], ['tags', [1, 2]]]],
@@ -1911,9 +1912,9 @@ const SOURCE_MUTANTS = [
   { id: 'squeeze-past-own', group: 'later', what: '擠空隙時不看欄位自己的內距與框(修前):只有「-」的欄位分到比它縮得到的還窄', file: HUG_ROOM, red: ['squeeze-spare'],
     apply: (s) => replaceOnce(s, /Math\.min\(px\[0\] - own, /, 'Math.min(Infinity, ') },
   { id: 'outer-unheard', group: 'later', what: '最外面那一排自己變寬,剩多寬看起來沒變就不重算(修前)', file: HUG_ROOM, red: ['mixed-later', 'column-wider'],
-    apply: (s) => replaceOnce(s, /`\$\{layoutBorderBox\(top\)\.width\},.*`/, '`${layoutBorderBox(top).width - needPx(top)}`') },
+    apply: (s) => replaceOnce(s, /\[layoutBorderBox\(outer\)\.width, .*?\]\]/, '[layoutBorderBox(outer).width - needPx(outer)]') },
   { id: 'size-unheard', group: 'later', what: '旁邊的下拉換了尺寸,剩多寬讀到的是它被壓窄的寬,看不出來(修前)', file: HUG_ROOM, red: ['mixed-later'],
-    apply: (s) => replaceOnce(s, /,\$\{needPx\(top, 0\)\}`/, '`') },
+    apply: (s) => replaceOnce(s, /, needPx\(outer, 0\)\]\]/, ']]') },
   { id: 'sole-size-unheard', group: 'later', what: '只有一個標籤的欄位換了尺寸,自己沒有重算(修前)', file: TAG_LIST, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, / \+ refit \+ size\n/, ' + refit\n') },
   { id: 'beside-field-unheard', group: 'later', what: '旁邊的下拉換了字,沒有人知道(修前)', file: HUG_ROOM, red: ['mixed-later'],
@@ -1932,8 +1933,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /wakeRow\(frame, !was && .*\)\n/, 'wakeRow(frame)\n') },
   { id: 'row-max-ignored', group: 'later', what: '使用端在小排上寫的最大寬沒有先算,欄位撐出那一小排(修前)', file: HUG_ROOM, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, /\[\.\.\.rows\.reverse\(\), top\]\n/, '[top]\n') },
+  { id: 'squeezed-taken-as-text', group: 'later', what: '旁邊的欄位被壓窄時也會溢出,當成一行截短的字、沒有先放開就讀', file: HUG_ROOM, red: ['mixed-later'],
+    apply: (s) => replaceOnce(s, / \|\| getComputedStyle\(el\)\.textOverflow !== 'ellipsis'\)/, ')') },
   { id: 'layout-unread', group: 'later', what: '重算完沒有排版:瀏覽器拿舊的寬通知下一個,多出一則「沒送完」的頁面錯誤(修前)', file: HUG_ROOM, red: ['mixed-later'],
-    apply: (s) => replaceOnce(s, /\n    room\(\) \/\/ .*\n/, '\n') },
+    apply: (s) => replaceOnce(s, /refit\(\)\n    seen = look\(\)/, 'seen = look()\n    refit()') },
   { id: 'empty-keeps-face', group: 'people-tags', what: '還沒選人的照一個頭像留寬(修前):旁邊那一位的頭像被切掉', file: OVERFLOW, red: ['crush-order'],
     apply: (s) => replaceOnce(replaceOnce(s, /face \? AVATAR_STACK_AVATAR_PX\.md : parseFloat\(getComputedStyle\(slot\)\.fontSize\)/, 'AVATAR_STACK_AVATAR_PX.md'), /face \|\| 'text'/, 'face || true') },
   { id: 'crush-past-own', group: 'people-tags', what: '最後照比例縮時不看自己的內距與框(修前):縮不動的那一欄把整排撐出去', file: HUG_ROOM, red: ['crush-order'],
