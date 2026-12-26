@@ -1,6 +1,6 @@
 import * as React from "react"
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox"
-import type { VariantProps } from "class-variance-authority"
+import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
@@ -15,9 +15,44 @@ import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { CheckboxGroupContext } from "./checkbox-group"
 import type { CategoricalHue } from "@/design-system/tokens/categorical-color"
-import { CHECKBOX_INDICATOR_CLASS, CheckboxGlyphs, checkboxBoxClass, checkboxVariants, coloredCheckboxVars } from "./checkbox-box"
+import { CHECKBOX_BOX_CLASS, CHECKBOX_BOX_SIZE, CHECKBOX_INDICATOR_CLASS, COLORED_CHECKBOX_CLASS, CheckboxGlyphs, coloredCheckboxVars } from "./checkbox-box"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+
+// ── Variants ────────────────────────────────────────────────────────────────
+// 靜止與停用住 `checkbox-box.tsx`(選單列裡的狀態指示共用);這裡加上只有真的勾選框會遇到的滑過與唯讀。
+
+const checkboxVariants = cva(
+  [
+    ...CHECKBOX_BOX_CLASS,
+    'hover:border-border-hover',
+    'data-[state=checked]:hover:bg-primary-hover data-[state=checked]:hover:border-primary-hover',
+    'data-[state=indeterminate]:hover:bg-primary-hover data-[state=indeterminate]:hover:border-primary-hover',
+    'disabled:hover:border-transparent',
+    // readOnly：鎖定互動但維持 checked/unchecked 視覺
+    'data-[readonly=true]:pointer-events-none data-[readonly=true]:cursor-default',
+    // readOnly × hover:每個勾選狀態釘在**自己的**靜止值,不升 hover 階(checkbox.spec.md「狀態」表 readonly 列)。
+    // pointer-events-none 擋不住:指標停在 SelectionItem 的 <label for> 上時,HTML 讓被標記的控件一起進入 :hover。
+    // 原本只有一條 「data-[readonly=true]:hover:border-border」:bg 沒釘、已勾選的框與它同特異度且排在後面 → 滑過 label
+    // 仍轉 primary-hover;而且 border-border 是「未勾選」的靜止值,就算贏了也會把已勾選的框變灰。
+    // 寫法同本檔 disabled 守衛(`disabled:hover:border-transparent`)與 switch.tsx 的 `disabled:data-[state=…]:hover:`。
+    // `enabled:`:readOnly 與 disabled 同時成立時靜止外觀本來就是 disabled,hover 交給 disabled 自己的規則,這裡不搶。
+    'data-[readonly=true]:enabled:data-[state=unchecked]:hover:border-border',
+    'data-[readonly=true]:enabled:data-[state=checked]:hover:border-primary',
+    'data-[readonly=true]:enabled:data-[state=indeterminate]:hover:border-primary',
+  ],
+  { variants: { size: CHECKBOX_BOX_SIZE }, defaultVariants: { size: 'md' } }
+)
+
+/** 類別色的滑過與唯讀(靜止那幾條 = `COLORED_CHECKBOX_CLASS`;說明見該檔「類別色」段) */
+const COLORED_CHECKBOX_LIVE_CLASS = [
+  'hover:border-[color:var(--checkbox-accent-hover)]',
+  'data-[state=checked]:hover:bg-[var(--checkbox-accent-hover)] data-[state=checked]:hover:border-[color:var(--checkbox-accent-hover)]',
+  'data-[state=indeterminate]:hover:bg-[var(--checkbox-accent-hover)] data-[state=indeterminate]:hover:border-[color:var(--checkbox-accent-hover)]',
+  'data-[readonly=true]:enabled:data-[state=unchecked]:hover:border-[color:var(--checkbox-accent)]',
+  'data-[readonly=true]:enabled:data-[state=checked]:hover:bg-[var(--checkbox-accent)] data-[readonly=true]:enabled:data-[state=checked]:hover:border-[color:var(--checkbox-accent)]',
+  'data-[readonly=true]:enabled:data-[state=indeterminate]:hover:bg-[var(--checkbox-accent)] data-[readonly=true]:enabled:data-[state=indeterminate]:hover:border-[color:var(--checkbox-accent)]',
+]
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -291,7 +326,7 @@ const Checkbox = React.forwardRef<
         aria-labelledby={insideGroup ? undefined : identity.inputLabelledBy}
         aria-describedby={fieldCtx?.descriptionId}
         {...fieldStateAria}
-        className={cn(checkboxBoxClass(sizeKey, color), className)}
+        className={cn(checkboxVariants({ size: sizeKey }), color && [COLORED_CHECKBOX_CLASS, COLORED_CHECKBOX_LIVE_CLASS], className)}
         // 沒有框的值:單獨放進 Field 時掛記號(同上方 view 分支;CheckboxGroup 裡的選項不掛)
         {...fieldFramelessValueProps(framelessInField)}
         {...props}

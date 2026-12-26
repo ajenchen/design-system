@@ -170,7 +170,7 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 | disabled checked | transparent | bg-disabled | fg-disabled check |
 | disabled indeterminate | transparent | bg-disabled | fg-disabled minus |
 
-(token 名對齊 `checkbox-box.tsx` cva 真值;表內一律 semantic token,不寫視覺色名。唯讀滑過為什麼要另外釘回靜止值 → `../SelectionControl/selection-item.spec.md`「唯讀」。)
+(token 名對齊 `checkbox-box.tsx`(靜止、停用)與 `checkbox.tsx`(滑過、唯讀)的 class 真值;表內一律 semantic token,不寫視覺色名。唯讀滑過為什麼要另外釘回靜止值 → `../SelectionControl/selection-item.spec.md`「唯讀」。)
 
 ### 類別色
 
@@ -190,7 +190,7 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 - **勾號 / 半選橫槓的顏色照 `categorical-color.ts`「實心底字色原則」**(與 Tag 實心款同一張表):那條原則管 step-6 實心底上的一切前景(字、圖示、勾號、移除 ×),**不另立勾號專用的表、不以 WCAG 1.4.11 的 3:1 為由改色**;原則要改只有 user 主動提(原話與已定案紀錄:`../../tokens/color/color.spec.md`「已定案(禁再問):類別色實心底的前景以綠色為基準」)。機械:`scripts/gates/static/categorical-color-invariants.mjs` I4「勾號接線」格。
 - **框與底對白底**(淺色模式):未勾的框線 12 色相都不低於一般勾選框的框線;已勾的底有五個淺色相(yellow / lime / amber / green / orange)對白底不到 3:1,勾了沒有由勾號分辨【AI 推導】。
 - 世界級:MUI X Event Calendar 來源樹的勾選框不分狀態都染成來源色 `color: 'var(--event-main)'`(<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler/src/event-calendar/resources-tree/ResourcesTree.tsx>);Google 日曆在左側清單逐本勾選顯示「uncheck the calendar you want to hide」(<https://support.google.com/calendar/answer/37100?hl=en>)、每一本有自己的顏色「Pick the color for your calendar」(<https://support.google.com/calendar/answer/37095?hl=en>)。
-- 實作:三個元件內變數(`--checkbox-accent` / `--checkbox-accent-fg` / `--checkbox-accent-hover`)掛在勾選框上,class 只寫一份(`checkbox-box.tsx` `COLORED_CHECKBOX_CLASS`),不為 12 色相各寫一套。命名同 Tag / Avatar / CalendarEvent 的 `color`(類別色相)。
+- 實作:三個元件內變數(`--checkbox-accent` / `--checkbox-accent-fg` / `--checkbox-accent-hover`)掛在勾選框上,class 只寫一份(靜止 `checkbox-box.tsx` `COLORED_CHECKBOX_CLASS`、滑過與唯讀 `checkbox.tsx`),不為 12 色相各寫一套。命名同 Tag / Avatar / CalendarEvent 的 `color`(類別色相)。
 
 ### Indeterminate（半選）
 
