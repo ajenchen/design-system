@@ -35,7 +35,7 @@ if (process.getuid?.() === 0) {
   // 工作樹仍是最高權限帳號的:git 只對這一棵放行(寫在這個暫存的家目錄,不動機器設定)
   writeFileSync(resolve(home, '.gitconfig'), `[safe]\n\tdirectory = ${resolve(dirname(fileURLToPath(import.meta.url)), '../../..')}\n`)
   chownSync(home, ORDINARY, ORDINARY)
-  Object.assign(process.env, { HOME: home, TMPDIR: home })
+  Object.assign(process.env, { HOME: home, TMPDIR: home, GIT_CONFIG_GLOBAL: resolve(home, '.gitconfig') })
   process.setgroups([])
   process.setgid(ORDINARY)
   process.setuid(ORDINARY)

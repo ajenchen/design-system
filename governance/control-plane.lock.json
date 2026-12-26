@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:71764c5c7ad96b575a8bafd8a234d741d505236e945710e98576d7395eb04e48",
+      "hash": "sha256:572dda5e728c17ce88ec7a5fc0d9c22f5efa4aee558ba7efb1b907b81a4a5193",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:b4960309640be19ac4e9cfb7aa8c923a2c9dc16e6c3b259478eec7608e12baeb",
+      "hash": "sha256:470de386c133a28e5ed15287ccca7964359f041ad1ed3ec72ac9d75da99b991c",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:b52a47cae51684cdb57a0db34923fd189b1f2d969963b9ac8b4bec65a5da7128",
+  "inputDigest": "sha256:bb482234cbd8afe0d8ba3f0c22e94ce670a50f0eaed4de6a98a58ea0eededa61",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:453fb5f0008f88df9f53c1b87c2e7d0f5c7d10f7a0ce8354d9b818bde46d0e89",
+  "snapshotDigest": "sha256:090c96458e4accfbc1d7de2a2d8b48bd8ef2a13f94732a25865076b2997c5528",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -2118,7 +2118,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:514ab2082cfc349609421ea5d368a30ad1fd343b9a2a98202dd1b7866233ae4f",
+      "hash": "sha256:e5c8aa9858596a4d77af5782de2046b127f82aebbb86bd030ccffa2a9782b733",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2489,12 +2489,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:64fccaf184ea5a73aa1102b4d4d8b4ba880b76ef8a53cedf88a50679bef2494b",
+      "hash": "sha256:bd426001990f1cf45a78e3d53a79b0d7acebfe36a038a3d71d1ff39a7d393992",
       "id": "managed-host-adversarial-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/managed-host-assurance.test.mjs",
-      "size": 100606,
+      "size": 100654,
       "type": "file"
     },
     {
