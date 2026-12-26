@@ -340,6 +340,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 | `TreeView` 的列(從列上的 ⋯ 選單、確認框、批次動作列刪除也算) | 下一個可見列(上一列可能是父節點) | **樹本身**;產品在清空後另外畫空狀態的,自己把焦點放到空狀態的主要動作 | DS 內建。列只是搬到別層不算移除;產品也呼叫時內建讓路 |
 | 產品自組清單的列尾 ×(成員清單、收件人清單;`../../src/patterns/element-anatomy/item-anatomy.spec.md`「頁面列表（以 slot 零件組）」表的「列尾移除」列) | 下一列的 ×(從 ⋯ 選單 / 確認框移除:下一列的 ⋯) | 清單上方的新增 / 搜尋欄位 | 產品呼叫公開做法 |
 | `DataTable` 裡焦點所在的那一列被移除(`rowActions` 的 ×、⋯ 選單、確認框;從批次動作列移除 = 勾選框那一列) | **下一列同一個控件 → 上一列同一個控件**(同一欄或操作格、格裡同一個位置的那一顆;同一列的「編輯」不算) | **表格本身**(從表頭「全選」進到批次動作列再全部移除的也一樣:「全選」停用了、接不住);要回搜尋 / 新增欄位 → 產品自己呼叫公開做法、帶 `fallback` | DS 內建(`../../src/components/DataTable/data-table-removal-focus.ts`)。資料真的不在了才接力,捲出虛擬範圍 / 換頁 / 篩掉不算;產品也呼叫時內建讓路 |
+| `DataTable` 的分頁列整條收掉(篩到 0 筆、載入中)時,焦點在分頁列裡 | 表格本身 | 同左 | DS 內建(同一支檔)。產品單獨放的 `Pagination` 由產品放(`../../src/components/Pagination/pagination.spec.md`「Loading / 空值」) |
 | 側欄 `SidebarMenu` 的列(由產品刪除) | 下一列 | 見 `../../src/components/Sidebar/sidebar.spec.md`「鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點」 | 產品呼叫公開做法,`selector` 指到列 |
 
 ### 公開做法:`focusAfterCollectionRemoval`

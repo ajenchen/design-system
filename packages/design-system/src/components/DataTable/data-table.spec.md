@@ -714,7 +714,7 @@ Row drag + column reorder + TreeView 共用 `lib/drag-visual.ts`:source `opacity
   - **間距**:表格 → 分頁列、分頁列 → 容器底(Dialog / Sheet / Popover 主體等 `data-layout-body`)都是 `--layout-space-tight`;後面接不接 footer、表格撐不撐滿都一樣,不開例外(前者 = `../../tokens/layoutSpace/layoutSpace.spec.md` 規則 3「跨範疇 functional 交互」;後者 = 同檔總原則「④ 收尾」的「表格區」;user 原話住同檔 ③、④ 的出處)。實作:分頁列自己標邊緣標記 `data-layout-region="control-row"`(有框區塊自己的控件列),容器自判住 `../../tokens/layoutSpace/layoutSpace.css`。閘 `scripts/gates/browser/layout-body-edges-invariant.mjs`(--selftest φ)
   - **分頁列的字**:`DataTablePaginationOptions` 的 `labels?: Partial<PaginationLabels>`(range 資訊與「N 筆/頁」兩段帶數字的字)、`prevAriaLabel?` / `nextAriaLabel?` 原樣轉發 `<Pagination>` 的同名參數;取值順序與預設照 `../Pagination/pagination.spec.md`「完整形態」與「A11y 預設」,不傳 = 畫面不變。閘 `scripts/tools/i18n-labels-override-invariant.mjs`(DT 列)
   - **對齊**:純頁碼形態**靠右**(shadcn `justify-end`,https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/content/docs/components/radix/data-table.mdx#L465 / Ant Table 預設 `bottomEnd`);完整形態由 Pagination 自帶 w-full justify-between
-  - **`total` 數源** = `getPrePaginatedRowModel().rows.length`(filter 後全集)——**不是** selection all-mode 的 server-side 全集數 M(那由 consumer 自持,語意不同)。filter / data 縮小時自動 clamp 當前頁;`isEmpty` 時分頁列整條不渲染(Empty 已渲染),第一次載入、還沒有資料列時也不渲染(筆數還不知道);分頁列出現、收掉時表格不重掛(2026-12-26)
+  - **`total` 數源** = `getPrePaginatedRowModel().rows.length`(filter 後全集)——**不是** selection all-mode 的 server-side 全集數 M(那由 consumer 自持,語意不同)。filter / data 縮小時自動 clamp 當前頁;`isEmpty` 時分頁列整條不渲染(Empty 已渲染),第一次載入、還沒有資料列時也不渲染(筆數還不知道);分頁列出現、收掉時表格不重掛(2026-12-26);收掉那一刻焦點在分頁列裡(或在「N 筆/頁」打開的清單裡)→ 交給表格本身,不掉到 `body`(BL-1358;`./data-table-removal-focus.ts`,閘 F-table-pager-gone),焦點在別處不搶
 
 ## Overlay + cell error SSOT(Phase 9)
 

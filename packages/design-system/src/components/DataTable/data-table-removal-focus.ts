@@ -144,3 +144,25 @@ export function relayFocusFromDetachingRow(row: HTMLElement, root: HTMLElement |
     if (to) handFocusTo(to, { preventScroll })
   })
 }
+
+/**
+ * 分頁列的 DOM 被拆掉之前呼叫(`bar` = 分頁列;篩到 0 筆、載入中還沒有資料時整條不畫;BL-1358):焦點在分頁列裡、或在它開出來的「N 筆/頁」清單裡 → 表格本身。
+ * 分頁列沒有下一項、上一項,直接用退路。`rootOf` 用函式:拿掉 `pagination` 時表格根會換一個節點,要拿 commit 之後的那一個。
+ */
+export function relayFocusFromDetachingBar(bar: HTMLElement, rootOf: () => HTMLElement | null): void {
+  const doc = bar.ownerDocument
+  const resting = restingFocusOf(doc.activeElement, bar)
+  if (!resting) return
+  const preventScroll = isOutOfSight(bar)
+  // 掉了、或已經在表格本身 → 表格本身;被別處接走 → 不搶
+  const landing = () => {
+    const root = rootOf(), now = doc.activeElement
+    return !bar.isConnected && root?.isConnected && (now === root || isFocusLost(now, root)) ? focusableContainer(root) : null
+  }
+  // 清單開著:它收起後晚一步才還焦點,觸發鈕不在了會自己往後找下一站(焦點已在表格本身也會搬走)→ 登記落點
+  if (resting.layers.length > 0) replaceRemovedOpener([resting.element, ...resting.layers], landing, 'builtin')
+  queueMicrotask(() => {
+    const to = landing()
+    if (to) handFocusTo(to, { preventScroll })
+  })
+}

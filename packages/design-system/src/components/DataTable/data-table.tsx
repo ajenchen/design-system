@@ -87,7 +87,7 @@ import { createDragAutoScroll } from '@/design-system/lib/drag-auto-scroll'
 import { useCellErrorAnnouncement } from './lib/cell-error-announcement'
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
-import { holdFocusAcrossRegions, relayFocusFromDetachingRow } from './data-table-removal-focus'
+import { holdFocusAcrossRegions, relayFocusFromDetachingBar, relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
@@ -2990,6 +2990,12 @@ function DataTableInner<TData extends RowData>(
 
   // Refs
   const tableRef = React.useRef<HTMLDivElement | null>(null)
+  // 分頁列收掉(0 筆、載入中)時,握在裡面的焦點交給表格本身(BL-1358;React 拆節點之前先解 ref)
+  const barRef = React.useRef<HTMLDivElement | null>(null)
+  const bindBar = React.useCallback((bar: HTMLDivElement | null) => {
+    if (!bar && barRef.current) relayFocusFromDetachingBar(barRef.current, () => tableRef.current)
+    barRef.current = bar
+  }, [])
   // 哪幾欄凍結變了(自動解凍 / 恢復、產品改凍結欄)→ 那幾欄換到另一區、整格重新掛上:趁舊的還在畫面上記下握著焦點的是哪一顆,
   // 換完接回同一顆(data-table-removal-focus.ts;BL-1337)。effect 裡才記就太晚,那時舊的已經拆掉。開、關分頁或拖曳(整張表重新掛上)也一樣(BL-1347)
   const frame = frameOf(tableFrame)
@@ -8491,7 +8497,7 @@ function DataTableInner<TData extends RowData>(
     // 一個剛性兄弟扣掉(`measureFillHeightSlot`,2026-09-29;原 C12 的專用 ref 已不需要)。
     // 邊緣標記 control-row(2026-11-29 BL-081;2026-12-03 BL-082):分頁列是這張表自己的控件列 —— 放在會給上下內距的容器最後時,
     // 容器底 = tight(與上方工具列對稱;user 定甲,data-table.spec.md「分頁列(bar)規則」),不論後面接不接 footer(layoutSpace.css)。
-    <div className="flex justify-end" data-layout-region="control-row">
+    <div ref={bindBar} className="flex justify-end" data-layout-region="control-row">
       <Pagination
         total={totalRowCount}
         page={currentPage}

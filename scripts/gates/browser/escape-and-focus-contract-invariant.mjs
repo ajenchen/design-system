@@ -204,6 +204,7 @@
  *   F-remove-table-own 產品自己搬焦點(× 的 onClick 搬到「復原」、⋯ 選單呼叫公開做法給退路)→ 內建讓路,停在產品給的位置
  *   F-remove-table-next / F-remove-table-prev / F-remove-table-empty(2026-11-29,BL-062)DataTable 內建接力:rowActions 的 × 只更新資料、
  *                      不呼叫公開做法 —— 中間那列 → 下一列的 ×、最後一列 → 上一列的 ×、從第一列連按三下 → 依序下一列、清空落在表格本身;從不落 body
+ *   F-table-pager-gone(2026-12-26,BL-1358)DataTable 篩到 0 筆、載入中時分頁列整條收掉:焦點在分頁列(或「N 筆/頁」打開的清單)裡 → 表格本身;在別處不搶
  *   F-remove-table-dialog / F-remove-tree-dialog(2026-12-24)DataTable / TreeView 在對話框裡、× 開確認框按「移除」(產品只更新資料):確認框一收焦點就到
  *                      下一列(表格再移除最後一列 → 上一列),逐格看從不落 body 或對話框外框(修前落點晚一步登記:先掉到 body,這時對話框裡有節點被拿掉就停在外框)
  *   F-remove-table-dialog-undo 同一張表從 ⋯ 選單移除、產品同時把焦點放到剛出現的「復原」→ 停在「復原」,內建接力不搶
@@ -1185,6 +1186,27 @@ const MUTANTS = [
     // F-remove-ring-* 不連帶(BL-1083):從 ⋯ 選單移除時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式
     expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away'],
     apply: (src) => replaceOnce(src, /\n {12}else if \(attachedRow\) relayFocusFromDetachingRow\([^\n]*\n/, '\n'),
+  },
+  {
+    id: 'table-pager-gone-no-relay',
+    what: 'DataTable 分頁列收掉時不接力(修前:焦點掉到 body;BL-1358)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['F-table-pager-gone'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(!bar && barRef\.current\) relayFocusFromDetachingBar\([^\n]*\n/, '\n'),
+  },
+  {
+    id: 'table-pager-gone-steals',
+    what: 'DataTable 分頁列收掉時不看焦點在哪,一律搬到表格(BL-1358)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-table-pager-gone'],
+    apply: (src) => replaceOnce(replaceOnce(src, /restingFocusOf\(doc\.activeElement, bar\)/, '(restingFocusOf(doc.activeElement, bar) ?? { element: bar, layers: [] })'), / && \(now === root \|\| isFocusLost\(now, root\)\) \?/, ' ?'),
+  },
+  {
+    id: 'table-pager-gone-list-unregistered',
+    what: 'DataTable 分頁列收掉時「N 筆/頁」清單開著,沒有替它登記落點:清單收完又把焦點從表格本身搬走(BL-1358)',
+    file: 'components/DataTable/data-table-removal-focus.ts',
+    expectRed: ['F-table-pager-gone'],
+    apply: (src) => replaceOnce(src, /\n {2}if \(resting\.layers\.length > 0\) replaceRemovedOpener\(\[resting\.element, [^\n]*/, ''),
   },
   {
     id: 'table-relay-no-table-fallback',
@@ -3463,6 +3485,17 @@ function TableRemoveScene() {
     </div>
   )
 }
+// F-table-pager-gone(BL-1358):一頁一筆、共三頁;window.__pager 從外面換成 0 筆 / 載入中 / 放回來
+function TablePagerScene() {
+  const [state, setState] = React.useState('ready')
+  window.__pager = setState
+  return (
+    <div data-table-pager>
+      <input aria-label="搜尋收件者" />
+      <DataTable columns={RCOLS} data={state === 'ready' ? RECIPIENTS : []} loading={state === 'loading'} getRowId={(r) => r.id} pagination={{ pageSize: 1, pageSizeOptions: [1, 2] }} />
+    </div>
+  )
+}
 // F-remove-table-own(BL-089):產品自己決定焦點去哪 —— ① × 的 onClick 先把焦點搬到「復原」;② 從 ⋯ 選單移除最後一列時呼叫公開做法、
 // 退路是「新增收件者」欄(內建的退路是表格本身,兩者分得開)
 function TableRemoveOwnScene() {
@@ -4920,6 +4953,7 @@ const SCENES = {
   ...Object.fromEntries(['menu', 'popover', 'list', 'card'].map((kind) => ['scrollAway-' + kind, () => <ScrollAwayScene kind={kind} />])),
   tableRemove: () => <TableRemoveScene />,
   tableRemoveOwn: () => <TableRemoveOwnScene />,
+  tablePager: () => <TablePagerScene />,
   tableRemoveDialog: () => <TableRemoveDialogScene />,
   treeRemoveDialog: () => <TreeRemoveDialogScene />,
   relayRing: () => <RelayRingScene />,
@@ -5064,6 +5098,7 @@ window.__extra = {
   rowMenu: () => ({ rows: document.querySelectorAll('[data-menu-list] > li').length, removes: window.__calls.menuRemove ?? 0 }),
   // 有 rowActions 時每一列在中區與右區(操作格)各一份 → 數不重複的 data-row-index
   tableRemove: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemove ?? 0, onTable: document.activeElement?.hasAttribute('data-data-table-outer') ?? false }),
+  tablePager: () => ({ bar: !!q('[data-table-pager] nav'), onTable: document.activeElement?.hasAttribute('data-data-table-outer') ?? false }),
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
   relayRing: () => ({ removes: window.__calls.relayRing ?? 0 }),
@@ -6747,6 +6782,21 @@ async function runChecks(page, only, claim = () => true) {
   for (let i = 0; i < 3; i += 1) { await d.press('Enter'); tableSteps.push(await snap('tableRemove')) }
   check('F-remove-table-empty', 'contract', 'DataTable 焦點在第一列的 × 連按三下 Enter → 依序接到「移除 陳大文」「移除 張美玲」,清空後落在表格本身;焦點從不落 body',
     tableSteps[0].active === 'BUTTON:移除 陳大文' && tableSteps[1].active === 'BUTTON:移除 張美玲' && tableSteps[2].rows === 0 && tableSteps[2].onTable && neverBody(tableSteps), tableSteps)
+  })
+
+  // ── F-table-pager-gone(BL-1358)──
+  await part(async () => {
+  const gone = []
+  for (const [from, to] of [['button[aria-label="下一頁"]', 'empty'], ['nav li:nth-child(3) button', 'loading'], ['[role="combobox"]', 'empty'], ['清單', 'loading'], ['input[aria-label="搜尋收件者"]', 'empty']]) {
+    await scene('tablePager')
+    if (from === '清單') { await d.focus('[data-table-pager] [role="combobox"]'); await d.press('Enter'); await waitSel('[role="listbox"]', '「N 筆/頁」清單沒開') } else await d.focus('[data-table-pager] ' + from)
+    await page.evaluate((state) => window.__pager(state), to)
+    await d.focusStable()
+    gone.push({ from, to, ...await snap('tablePager') })
+  }
+  needs(gone.every((g) => !g.bar), '換成 0 筆或載入中之後分頁列還在', gone)
+  check('F-table-pager-gone', 'contract', 'DataTable 篩到 0 筆或載入中,分頁列收掉:焦點在下一頁、頁碼、每頁筆數、或它打開的清單裡 → 落在表格本身;焦點在搜尋欄 → 不搶;從不落 body',
+    gone.slice(0, 4).every((g) => g.onTable) && gone[4].active === 'INPUT:搜尋收件者' && neverBody(gone), gone)
   })
 
   await part(async () => {

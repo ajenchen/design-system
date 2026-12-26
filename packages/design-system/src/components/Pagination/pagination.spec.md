@@ -157,6 +157,8 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 
 本元件無 loading 態——換頁中的資料 loading 由列表 / DataTable 層表達(skeleton / CircularProgress),頁碼列維持可互動。無資料(`total <= 0`)即不渲染,空狀態由 `Empty` 表達。
 
+**單獨使用時,整條不見那一刻焦點在裡面 → 由產品放**【AI 推導,BL-1358】(0 筆,或產品載入時把它拿掉):元件不知道它服務的是哪一份清單、換上來的是什麼,所以不搬;產品把焦點放到那份清單,或空狀態的主要動作。規則 = `../../../ds-canonical/references/keyboard-model-canonical.md`「跟這一塊整段換成別的內容 → 由產品放」。`DataTable` 內建的分頁列由表格接(`../DataTable/data-table.spec.md`「分頁列(bar)規則」)。別家沒有接的先例:rc-pagination([Pagination.tsx](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx))與 Primer([Pagination.tsx](https://github.com/primer/react/blob/31c717c3901f0940af23c40e0c54de9f54f9036c/packages/react/src/Pagination/Pagination.tsx))沒有任何焦點處理;MUI([Pagination.js](https://github.com/mui/material-ui/blob/e9e46749dc031d9938411bb12adbfc1054f20672/packages/mui-material/src/Pagination/Pagination.js))只在分頁列還在時還給目前頁。
+
 ---
 
 ## 與 DataTable 的關係
