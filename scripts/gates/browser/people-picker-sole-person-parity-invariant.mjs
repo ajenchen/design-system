@@ -449,6 +449,10 @@ function Typing({ c }: any) {
   return box({ width: c.width, display: 'flex', alignItems: 'center', gap: 8 }, <>{cutBox(0)}{c.nested ? inside(row) : row}</>)
 }
 w.__typing = (c: any, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="typing"><Typing c={c} /></div></TooltipProvider>)) }
+// 旁邊的東西自己冒出來、不見、換樣子;欄位沒有跟著重畫(靜)、跟著重畫各一份
+const Along = ({ width, size, n }: any) => <Combobox aria-label="標籤" width={width} size={size} options={TAGS} value={TAGS.slice(0, n).map((o) => o.value)} onChange={() => {}} />, Quiet = React.memo(Along)
+w.__arrive = (width: number, beside: number, fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="arrive">{['fill', 'hug', 40, 160].flatMap((own) => ['sm', 'lg'].flatMap((size) => [1, 3].flatMap((n) => [Quiet, Along].map((Tags, i) => <div key={own + size + n + i} data-cell={own + ' ' + size + ' ' + n + ' 個' + (i ? '' : ' 靜')}>
+  {box({ width, display: 'flex', gap: 8 }, <>{beside ? <span key="t" className={beside === 2 ? 'shrink-0' : 'min-w-0 truncate'}>{beside === 3 ? '短' : '華東區供應商對帳總表'}</span> : null}<Tags key="f" width={own} size={size} n={n} /></>)}</div>))))}</div></TooltipProvider>)) }
 // 直接掛在 shadow root 底下:沒有 parentElement。丟例外 = 整個畫面不見
 class Caught extends React.Component<any, any> { state = { e: '' }; static getDerivedStateFromError(e: any) { return { e: String(e.message) } } render() { return this.state.e ? <i data-dead="">{this.state.e}</i> : this.props.children } }
 w.__shadow = async (kind: string, width: any) => {
@@ -1576,6 +1580,30 @@ const typingRoomRow = { id: 'typing-room', group: 'typing', show: 'late-inside',
   return [!bad.length, bad.join(';') || `${looks.length} 個樣子都對`]
 } }
 
+/** 最窄多寬只在旁邊有東西時才寫;旁邊後來才有、後來不見、或只換了 class 時,欄位自己的寬可能沒變,沒有尺寸通知 */
+const arriveRow = { id: 'beside-arrives', group: 'later', show: 'late-inside', what: '標籤欄位旁邊的東西中途多出來、拿掉、換樣子(欄位沒有跟著重畫、跟著重畫都要):寬與位置跟那個樣子重新打開相同', run: async ({ page }) => {
+  const [bad, all, looks] = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    const read = () => Object.fromEntries([...document.querySelectorAll('[data-case="arrive"] [data-cell]')].map((cell) => { const at = cell.getBoundingClientRect(), field = cell.querySelector('[data-field-mode]').getBoundingClientRect(); return [cell.dataset.cell, [field.x - at.x, field.width].map((px) => px.toFixed(1)).join('、')] }))
+    const bad = [], looks = new Set(); let all = 0
+    for (const width of [600, 220, 160, 90]) {
+      const fresh = []
+      for (const beside of [0, 1, 2, 3]) { window.__arrive(width, beside, true); await settle(); fresh.push(read()) }
+      window.__arrive(width, 0, true); await settle()
+      let from = 0
+      for (const beside of [1, 0, 2, 1, 3, 2, 0, 3]) {
+        window.__arrive(width, beside, false); await settle()
+        for (const [cell, look] of Object.entries(read())) { all++; looks.add(look); if (look !== fresh[beside][cell]) bad.push(`${width}px ${cell} ${from}→${beside}:${look}(重新打開 ${fresh[beside][cell]})`) }
+        from = beside
+      }
+    }
+    return [bad, all, looks.size]
+  })
+  await page.evaluate(() => window.__show('late-inside'))
+  if (looks < 20) throw new InstrumentError(`beside-arrives:只出現過 ${looks} 種寬與位置`)
+  return [!bad.length, bad.length ? `${bad.length}/${all} 格不同:${bad.slice(0, 4).join(';')}` : `${all} 格都相同`]
+} }
+
 const shadowRow = { id: 'shadow-root', group: 'later', show: 'late-inside', what: '標籤、多人欄位直接掛在 shadow root 底下:畫得出來,旁邊多一個、少一個都不丟例外', run: async ({ page }) => {
   const bad = []
   for (const kind of ['標籤', '多人']) for (const width of ['fill', 'hug', 160]) { const error = await page.evaluate(([kind, width]) => window.__shadow(kind, width), [kind, width]); if (error) bad.push(`${kind} ${width}:${error}`) }
@@ -1695,6 +1723,7 @@ const SOURCE_ROWS = [
   stackPairRow,
   stackAloneRow,
   shadowRow,
+  arriveRow,
   typingRow,
   typingQuietRow,
   dragQuietRow,
@@ -1957,6 +1986,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /mirror\?\.textContent\?\.trim\(\) \? 0 : /, '') },
   { id: 'typing-room-fixed-grows', group: 'typing', what: '修前:最窄寬沒有拿固定寬封頂', file: HUG_ROOM, red: ['typing-room'],
     apply: (s) => replaceOnce(s, /width\.endsWith\('px'\) \? Math\.min\(px, parseFloat\(width\)\) : px/, 'px') },
+  { id: 'arrives-unheard', group: 'later', what: '修前:寬不照內容的,旁邊多一個、少一個沒有聽', file: HUG_ROOM, red: ['beside-arrives'],
+    apply: (s) => replaceOnce(s, /if \(frame\) kids\.observe\(.*\n/, '\n') },
+  { id: 'arrives-class-unheard', group: 'later', what: '修前:旁邊只換了 class 沒有聽', file: HUG_ROOM, red: ['beside-arrives'],
+    apply: (s) => replaceOnce(s, /, attributeFilter: \['class'\]/, '') },
   { id: 'shadow-block', group: 'later', what: '修前:量可以換行的一塊時,當作一定有 parentElement', file: HUG_ROOM, red: ['shadow-root'],
     apply: (s) => replaceOnce(s, /  if \(!box\) return ''.*\n/, '  void box!.parentElement\n') },
   { id: 'shadow-row', group: 'later', what: '修前:找不到那一排還去看它', file: HUG_ROOM, red: ['shadow-root'],

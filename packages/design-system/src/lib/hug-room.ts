@@ -316,18 +316,21 @@ export function watchBeside(frame: Element | null, refit: () => void, ...also: (
   const watch = () => { for (const el of [...(hug ? rowsAround(hug).flatMap((row) => [row, ...(inRow(row) ? row.children : [])]) : []), ...also]) if (el) sizes.observe(el) }
   if (!hug) {
     watch()
-    return () => sizes.disconnect()
+    // 最窄多寬只在旁邊有東西時才寫:旁邊多一個、少一個時自己的寬可能沒變(寫死的、已經縮到「+N」),尺寸通知叫不到
+    const kids = new MutationObserver(refit)
+    if (frame) kids.observe(frame.parentNode!, { childList: true })
+    return () => { sizes.disconnect(); kids.disconnect() }
   }
   // 欄位自己畫的不算外面變了:還在頁面上的看它在不在會重算的欄位裡;已經離開頁面的,離開那一刻自己有另一筆紀錄
   const outside = (target: Node) => target.isConnected && !refits.has((target instanceof Element ? target : target.parentElement)?.closest('[data-field-mode]') as Element)
-  const observer = new MutationObserver((records) => { if (records.some(({ target }) => outside(target))) { watch(); fit() } })
+  const observer = new MutationObserver((records) => { if (records.some(({ target, type }) => outside(target) && (type !== 'attributes' || look() !== seen))) { watch(); fit() } })
   // 最外面是哪一排會變:掛上時還藏著、或還是直排(`hidden md:flex`、`flex-col md:flex-row`),變成橫排之後才認得出來,那時重新看起
   const hear = (frame: Element) => {
     const [row] = rowsAround(frame), deep = inRow(row)
     if (row === top && deep === across) return
     top = row
     across = deep
-    observer.observe(row ?? frame.parentNode, { childList: true, characterData: deep, subtree: deep })
+    observer.observe(row ?? frame.parentNode, { childList: true, characterData: deep, subtree: deep, attributeFilter: ['class'] })
     watch()
   }
   hear(hug)
