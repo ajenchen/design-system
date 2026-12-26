@@ -9,7 +9,7 @@
 
 /** @typedef {{ elements: string, geo: number, class: number, style: number, pixels: 0 | { within: [number, number, number, number] } | { size: string } } | { tables: string }} Measured */
 /** @typedef {{ key: string, change: string, reason: string, measured?: Measured, evidence?: {base: string, candidate: string} }} Declaration */
-/** @typedef {{ attr: 'class' | 'style', pattern: string, replacement: string, moved?: 'to-parent', seenIn?: string, change: string, reason: string }} Rewrite */
+/** @typedef {{ attr: 'class' | 'style', pattern: string, replacement: string, moved?: 'to-parent', seenIn?: string, seenOn?: 'ci', change: string, reason: string }} Rewrite */
 /** @typedef {{ selector: string, seenIn?: string, change: string, reason: string }} AddedElement */
 
 const ENTRY_KEYS = ['change', 'key', 'reason']
@@ -107,6 +107,7 @@ const REWRITE_KEYS = ['attr', 'change', 'pattern', 'reason', 'replacement']
  * 其餘差異照樣算有變。跟宣告同一個取差規則(候選有、基準沒有的才生效),沒套到的替換 = 清單過期。
  * `seenIn` = 一定套得到它的那一則的鍵(2026-12-26,BL-1402)。CI 固定分片,每一片只看得到自己那幾則,「一次都沒套到」沒有人判得出來;
  * 寫明在哪一則,輪到那一則的那一片就判得出來,不必等各片合起來。生效的每一條都要寫。
+ * `seenOn: 'ci'` = 那一則要 CI 的字型才套得到(字比較寬、被截斷了才跳出提示);CI 照判,別台印出來不判。
  * `moved: 'to-parent'` = 那一段原封不動搬到爸爸身上(2026-12-26,BL-1237:高度上限從捲動盒搬到外面那一層)。比之前把基準的那一段也搬過去再逐字比,
  * 所以搬完數字不一樣照樣算有變。pattern 要從頭認起(`^`),指名到那一種元素;replacement 要是空字串。
  * @param {unknown} doc
@@ -120,13 +121,14 @@ export function parseRewrites(doc, label) {
   return list.map((entry, i) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${label}:rewrites[${i}] 要是物件`)
     const keys = Object.keys(entry).sort()
-    if (JSON.stringify(keys.filter((k) => k !== 'moved' && k !== 'seenIn')) !== JSON.stringify(REWRITE_KEYS)) throw new Error(`${label}:rewrites[${i}] 的欄位要正好是 ${REWRITE_KEYS.join(' / ')}(可加 moved、seenIn;收到 ${keys.join(' / ')})`)
+    if (JSON.stringify(keys.filter((k) => !['moved', 'seenIn', 'seenOn'].includes(k))) !== JSON.stringify(REWRITE_KEYS)) throw new Error(`${label}:rewrites[${i}] 的欄位要正好是 ${REWRITE_KEYS.join(' / ')}(可加 moved、seenIn、seenOn;收到 ${keys.join(' / ')})`)
     if (Object.hasOwn(entry, 'moved') && (entry.moved !== 'to-parent' || entry.replacement !== '' || !/^\^/.test(entry.pattern))) throw new Error(`${label}:rewrites[${i}].moved 只能是 to-parent,而且 pattern 要從 ^ 開始、replacement 要是空字串`)
+    if (Object.hasOwn(entry, 'seenOn') && entry.seenOn !== 'ci') throw new Error(`${label}:rewrites[${i}].seenOn 只能是 ci`)
     if (entry.attr !== 'class' && entry.attr !== 'style') throw new Error(`${label}:rewrites[${i}].attr 只能是 class 或 style`)
     for (const k of ['pattern', 'change', 'reason']) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:rewrites[${i}].${k} 要是非空字串`)
     if (typeof entry.replacement !== 'string') throw new Error(`${label}:rewrites[${i}].replacement 要是字串`)
     try { new RegExp(entry.pattern, 'g') } catch (error) { throw new Error(`${label}:rewrites[${i}].pattern 不是合法的正規式(${error.message})`) }
-    return { attr: entry.attr, pattern: entry.pattern, replacement: entry.replacement, ...(entry.moved ? { moved: entry.moved } : {}), ...(entry.seenIn ? { seenIn: entry.seenIn } : {}), change: entry.change, reason: entry.reason }
+    return { attr: entry.attr, pattern: entry.pattern, replacement: entry.replacement, ...(entry.moved ? { moved: entry.moved } : {}), ...(entry.seenIn ? { seenIn: entry.seenIn } : {}), ...(entry.seenOn ? { seenOn: entry.seenOn } : {}), change: entry.change, reason: entry.reason }
   })
 }
 
@@ -209,11 +211,12 @@ export function activeDeclarations(candidate, base) {
  *   requireEvidence?: boolean,
  *   declared: Map<string, Declaration> | Set<string>,   生效的宣告
  *   fullScope: boolean,                沒有用 --only / --limit / --set 縮小範圍(縮小時,不在範圍內的宣告不判)
- *   rewrites?: { id: string, seenIn?: string }[],  生效的寫法替換與新元素,各自一定套得到的是哪一則
+ *   rewrites?: { id: string, seenIn?: string, seenOn?: 'ci' }[],  生效的寫法替換與新元素,各自一定套得到的是哪一則
+ *   ci?: boolean,                      這一次在 CI 上跑(不在 = seenOn: 'ci' 的那幾條不判)
  * }} input
  * @returns {{ code: 0 | 1 | 2, unexpected: string[], stale: string[], outOfScope: string[], staleRewrites: string[], unmeasured: string[], offRecord: string[], unverified: string[], drift: string[], incomparable: string[], compared: number, errors: number, reason: string }}
  */
-export function judgeBaselineRun({ planned, universe = planned, results, declared, fullScope, rewrites = [], requireEvidence = false }) {
+export function judgeBaselineRun({ planned, universe = planned, results, declared, fullScope, rewrites = [], ci = true, requireEvidence = false }) {
   const keys = declared instanceof Map ? [...declared.keys()] : [...declared]
   const declaredSet = new Set(keys)
   const plannedSet = new Set(planned)
@@ -227,7 +230,7 @@ export function judgeBaselineRun({ planned, universe = planned, results, declare
   const universeSet = new Set(universe)
   const outOfScope = fullScope ? keys.filter((k) => !universeSet.has(k)) : []
   // 輪到寫明的那一則、卻沒套到 = 過期;沒寫是哪一則、或寫的鍵哪一片都沒有,也是清單寫錯
-  const staleRewrites = rewrites.filter((r) => (plannedSet.has(r.seenIn) ? !byKey.get(r.seenIn)?.applied?.includes(r.id) : fullScope && !universeSet.has(r.seenIn)))
+  const staleRewrites = rewrites.filter((r) => (plannedSet.has(r.seenIn) ? (ci || r.seenOn !== 'ci') && !byKey.get(r.seenIn)?.applied?.includes(r.id) : fullScope && !universeSet.has(r.seenIn)))
     .map((r) => `${r.id};${r.seenIn ? `應該在 ${r.seenIn}` : '沒寫 seenIn'}`)
   // 宣告過的那幾則:量到的數字要跟宣告記的相同;沒記 = 之後再變也看不到,也算紅
   const unmeasured = [], offRecord = []; let onRecord = 0

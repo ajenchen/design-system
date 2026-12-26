@@ -2217,6 +2217,15 @@
       "seenIn": "stories|design-system-tokens-layoutspace--paginated-table-dialog-probe",
       "change": "0.1.0-beta.168 BL-1360 對話框與側板藏起來再切回來,不重播進場",
       "reason": "對話框、側板、檢視器與各自的遮罩多一個 class:進場播完就不再播(lib/enter-once.ts);只有藏起來再切回來時才起作用,打開後的畫面一樣。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "data-\\[state=closed\\]:fade-out-0 not-data-\\[state=closed\\]:fade-in-0 data-\\[state=closed\\]:zoom-out-95 not-data-\\[state=closed\\]:zoom-in-95(?= .*--radix-tooltip-content-transform-origin)",
+      "replacement": "not-data-[state=closed]:fade-in-0 not-data-[state=closed]:zoom-in-95 data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+      "seenIn": "stories|design-system-components-datatable-展示--row-drag-handle-instant",
+      "seenOn": "ci",
+      "change": "0.1.0-beta.168 BL-1365 四種浮層共用的進出場寫法只留一份",
+      "reason": "提示改用四種浮層共用的那一份(lib/anchored-geometry.ts),同樣四個 class、只有前後順序不同,畫面一樣。CI 的字比較寬,品名被截斷才跳出提示,本機看不到。比之前先換回基準的順序,只認提示那一種;幾何 0、像素 0。其餘差異照算"
     }
   ],
   "added": [

@@ -17,7 +17,8 @@
  *     "added": [ { "selector": "[data-…]" | "[aria-hidden].<class>", "change": "…", "reason": "…" } ] }
  * rewrites(選填,2026-12-04)= 寫法換了、畫面不變的機械式替換:比 class / style 前先套在候選那一邊(加 "moved": "to-parent" = 那一段
  * 原封不動搬到爸爸身上,把基準的也搬過去再逐字比);added(選填,2026-12-26)= 候選新加、看不見的裝飾元素,對位置之前先略過,後面的元素才不會全部錯開一格。
- * 每一條都寫 seenIn = 一定套得到它的那一則的鍵:CI 分六片跑,輪到那一則的那一片判得出「沒套到」(BL-1402)。
+ * 每一條都寫 seenIn = 一定套得到它的那一則的鍵:CI 分六片跑,輪到那一則的那一片判得出「沒套到」(BL-1402);
+ * 要 CI 的字型才套得到的再加 "seenOn": "ci"(別台印出來不判)。
  * measured = 那一則量到的數字(元素、位置、class、style 各幾筆不同,像素在哪一塊以內),跟這一次量到的不同就紅(BL-1403);照輸出目錄的
  * changed.json 抄,像素的那一塊寫寬幾格(字的邊緣每台機器差一點)。
  * 兩種都只動「怎麼對起來」,位置大小與截圖照比;沒套到 = 清單過期(理由見 lib/data-table-baseline-judge.mjs parseRewrites / parseAdded)。--class-map 是同一件事的命令列舊寫法(手動比任意兩份建置時用)。
@@ -90,6 +91,7 @@ import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER
 import { installShiftedDate } from '../lib/shifted-date.mjs'
 import { activeAdded, activeDeclarations, activeRewrites, judgeBaselineRun, parseAdded, parseDeclarations, readExpectedChanges, parseRewrites, measuredOf, resolveBaseBuild } from '../lib/data-table-baseline-judge.mjs'
 import { printSelftestLine } from '../lib/gate-selftest-meta.mjs'
+import { inGitHubActions } from '../lib/visual-audit-annotations.mjs'
 import { splitNulPaths } from '../lib/git-nul-paths.mjs'
 import { readFileAtRev } from '../lib/git-path-at-rev.mjs'
 import { createImportReach } from '../lib/story-import-reach.mjs'
@@ -262,7 +264,7 @@ if (SELFTEST) {
     ['基準已有同一種新元素 → 不生效;換一件改動 → 生效', activeAdded([N(), N('BL-201')], [N()]).map((a) => a.change).join() === 'BL-201'],
   ]
   // 寫法替換寫的那一則(seenIn);這一片 = s|a,全部 = s|a + s|b
-  const seen = (seenIn, applied = [], fullScope = true) => ({ planned: ['s|a'], universe: ['s|a', 's|b'], results: [{ ...R('s|a', 'same'), applied }], declared: new Set(), fullScope, rewrites: [{ id: 'w', seenIn }] })
+  const seen = (seenIn, applied = [], fullScope = true, more = {}) => ({ planned: ['s|a'], universe: ['s|a', 's|b'], results: [{ ...R('s|a', 'same'), applied }], declared: new Set(), fullScope, rewrites: [{ id: 'w', seenIn, seenOn: 'ci' in more ? 'ci' : undefined }], ...more })
   // 宣告記的數字(measured)跟量到的;像素 = 0 或變的那一塊
   const Q = { elements: '9', geo: 1, class: 2, style: 0, pixels: { within: [10, 10, 20, 20] } }
   const quantity = (measured, got) => ({ planned: ['s|a'], results: [{ ...R('s|a', 'changed'), measured: { ...Q, ...got } }], declared: new Map([['s|a', { ...D('s|a'), ...(measured ? { measured: { ...Q, ...measured } } : {}) }]]), fullScope: true })
@@ -272,6 +274,9 @@ if (SELFTEST) {
     ['寫明的那一則在別片 → 這一片不判 → 綠', seen('s|b'), 0],
     ['寫明的那一則哪一片都沒有 → 紅', seen('s|c'), 1],
     ['沒寫是哪一則 → 紅', seen(undefined, ['w']), 1],
+    ['要 CI 的字型才套得到、在 CI 上沒套到 → 紅', seen('s|a', [], true, { ci: true }), 1],
+    ['要 CI 的字型才套得到、在別台沒套到 → 綠', seen('s|a', [], true, { ci: false }), 0],
+    ['要 CI 的字型才套得到、寫的那一則哪一片都沒有 → 在別台也紅', seen('s|c', [], true, { ci: false }), 1],
     ['縮小範圍跑、寫明的那一則不在裡面 → 不判 → 綠', seen('s|b', [], false), 0],
     ['宣告過、數字相同、像素在那一塊以內 → 綠', quantity({}, { pixels: { within: [11, 10, 20, 19] } }), 0],
     ['宣告過、沒記數字 → 紅', quantity(null, {}), 1],
@@ -714,7 +719,7 @@ if (SELF_CHECK) {
 const { declared, rewrites: declaredRewrites, added: declaredAdded } = loadDeclared()
 const changesPath = join(OUT, 'changed.json')
 if (arg('expect') && resolve(arg('expect')) === changesPath) fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}: --out 會覆蓋 --expect，請分開存放`)
-for (const w of declaredRewrites) (w.moved ? MOVES : REWRITES)[w.attr].push({ re: new RegExp(w.pattern, w.moved ? '' : 'g'), to: w.replacement, id: `${w.attr} /${w.pattern}/ → ${w.moved ? '搬到爸爸身上' : w.replacement}(${w.change})`, seenIn: w.seenIn, hits: 0 })
+for (const w of declaredRewrites) (w.moved ? MOVES : REWRITES)[w.attr].push({ re: new RegExp(w.pattern, w.moved ? '' : 'g'), to: w.replacement, id: `${w.attr} /${w.pattern}/ → ${w.moved ? '搬到爸爸身上' : w.replacement}(${w.change})`, seenIn: w.seenIn, seenOn: w.seenOn, hits: 0 })
 ADDED = declaredAdded.map((n) => ({ selector: n.selector, id: `新元素 ${n.selector}(${n.change})`, seenIn: n.seenIn, hits: 0 }))
 const allItems = plan()
 const items = SHARD ? allItems.filter((_, i) => i % SHARD.n === SHARD.k) : allItems
@@ -739,8 +744,8 @@ for (const it of items) {
   const line = describe(r)
   if (line) console.log(line)
 }
-for (const w of registered()) console.log(`寫法替換套到 ${w.hits} 次:${w.id}`)
-const verdict = judgeBaselineRun({ planned: items.map((it) => it.key), universe: allItems.map((it) => it.key), results, declared, requireEvidence: REQUIRE_EVIDENCE, fullScope: FULL_SCOPE, rewrites: registered() })
+for (const w of registered()) console.log(`寫法替換套到 ${w.hits} 次:${w.id}${w.seenOn === 'ci' && !inGitHubActions() ? '(要 CI 的字型才套得到,這台不判)' : ''}`)
+const verdict = judgeBaselineRun({ planned: items.map((it) => it.key), universe: allItems.map((it) => it.key), results, declared, requireEvidence: REQUIRE_EVIDENCE, fullScope: FULL_SCOPE, rewrites: registered(), ci: inGitHubActions() })
 writeFileSync(changesPath, JSON.stringify({ changed: [...changed.keys()], evidence: Object.fromEntries([...changed].map(([k, r]) => [k, r.evidence])), measured: Object.fromEntries([...changed].map(([k, r]) => [k, measuredOf(r)])) }, null, 2) + '\n')
 console.log(`\n== 總計 ${JSON.stringify(totals)}`)
 if (onlyA.length || onlyB.length) console.log(`(只在基準的範例 ${onlyA.length} 則、只在候選的 ${onlyB.length} 則,無從比對${onlyB.length ? `:候選新增 ${onlyB.slice(0, 8).join(', ')}${onlyB.length > 8 ? ' …' : ''}` : ''})`)
