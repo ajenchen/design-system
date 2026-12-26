@@ -123,9 +123,10 @@ function useRemeasureOnFontsLoaded() {
     onResize: (w: number, h: number) => { sizeRef.current = { width: w, height: h } },
     aspect: round && height > 1 ? width / (height - REMEASURE_NUDGE) : undefined,
     clearTextCache: round ? (
-      // 字級寫 1:快取鍵含字級,才不會跟圖表自己的「0」「12」撞在一起、留住舊的
+      // textTransform:快取鍵含它,才不會跟圖表自己的「0」「12」與空白撞在一起、留住舊的。
+      // 寫 inherit = 沒改樣子:量字的那個元素整頁共用、樣式會留在上面,寫別的值會改到圖表之後量的字
       <svg key={round} className="hidden" aria-hidden>
-        <RechartsPrimitive.Text width={Number.MAX_SAFE_INTEGER} style={{ fontSize: 1 }}>
+        <RechartsPrimitive.Text width={Number.MAX_SAFE_INTEGER} style={{ textTransform: 'inherit' }}>
           {Array.from({ length: TEXT_CACHE_SIZE - 1 }, (_, i) => (round % 2 ? i : TEXT_CACHE_SIZE - 2 - i)).join(' ')}
         </RechartsPrimitive.Text>
       </svg>
