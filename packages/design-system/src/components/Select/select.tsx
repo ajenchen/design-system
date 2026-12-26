@@ -576,6 +576,7 @@ function ReadonlyDisplay({
   // aria-disabled:styled-disabled(非 native disabled 元素)需明告 AT「inactive」,同時讓 axe 正確
   // 豁免 disabled 文字的 color-contrast(WCAG 1.4.3 inactive UI 例外)。
   const showIndicator = variant === 'naked' ? !!showDisplayEndIcon : resolvedMode === 'disabled'
+  const parts = Number(!!StartIcon) + Number(showIndicator)
   const ariaDisabled = resolvedMode === 'disabled' ? true : undefined
   const formValue = <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={name} form={form} value={value ?? ''} />
 
@@ -585,7 +586,7 @@ function ReadonlyDisplay({
   // disabled 時 wrapper span 帶 text-fg-disabled 供未自帶色的文字繼承(M24 disabled > muted)。
   if (selectedItemRenderer && value && selectedOpt) {
     return (
-      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
+      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width, undefined, parts + 1)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>}
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {selectedItemRenderer(selectedOpt)}
@@ -598,7 +599,7 @@ function ReadonlyDisplay({
   if (isTextDisplay) {
     return (
       <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')} host={(text) => (
-      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
+      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width, undefined, parts)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>}
         {valuePrefix}
         {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無下拉入口,tooltip 是唯一補救路徑 */}
@@ -613,7 +614,7 @@ function ReadonlyDisplay({
 
   return (
     // 停用:Tag 自帶 cursor-text,指到 tag 上會蓋掉外框的 cursor-not-allowed(2026-09-29 全站掃出)→ 整塊釘成禁止符號(同 Combobox 非 edit 分支)
-    <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), value && tagPadding[sz], resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' })} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
+    <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), value && tagPadding[sz], resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed', className)} style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)' }, parts)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
       {value ? (resolvedMode === 'disabled'
         ? <Tag size={sz} className={FIELD_DISABLED_TAG_CLASS}>{label}</Tag>
         : <Tag size={sz} color={optionTagColor(selectedOpt)}>{label}</Tag>) : <span className={emptyColorCls}>{emptyDisplay}</span>}
@@ -886,7 +887,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           'relative cursor-pointer',
           className,
         )}
-        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined)}
+        style={fieldWidthStyle(width, styleProp || !isTextDisplay ? { ...styleProp, ...(!isTextDisplay ? { paddingRight: 'var(--field-px)' } : undefined) } : undefined, 1 + Number(!!StartIcon) + Number(showClear) + Number(!!value && (!isTextDisplay || !!selectedItemRenderer)))}
         data-field-mode="edit"
         data-error={error ? '' : undefined}
         // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...rest}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)

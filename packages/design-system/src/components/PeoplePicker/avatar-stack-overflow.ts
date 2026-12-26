@@ -32,7 +32,7 @@
  */
 
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
-import { besideFloorPx, inFlow, inRow, isNestedRow, rowRoomPx, splitHugRoom, watchBesideChildren, type HugWant } from '@/design-system/lib/hug-room'
+import { dropShare, inFlow, inRow, isNestedRow, takeShare, watchBesideChildren } from '@/design-system/lib/hug-room'
 import { layoutBorderBox, layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 
 /**
@@ -120,22 +120,6 @@ export function watchStackRoom(slot: HTMLElement, onChange: () => void, ...also:
   return () => { ro.disconnect(); unwatch?.(); releaseStackClaim(slot) }
 }
 
-/** 依內容寬的多人欄位各要多寬:同一排的要互相知道 */
-const stacksInRow = new WeakMap<Element, HugWant>()
-
-/** 登記這個欄位要多寬,回傳它分到多寬(`splitHugRoom`)。只看整排的寬、旁邊的下限與各欄位要的寬,不看現在畫了幾顆:走到同一個寬的路不同,結果也相同 */
-function takeShare(wrapper: HTMLElement, container: HTMLElement, want: HugWant): number {
-  stacksInRow.set(wrapper, want)
-  const row = inFlow(container), stacks = row.filter((el) => stacksInRow.has(el))
-  let left = rowRoomPx(container, row.length), most = left
-  for (const el of row) {
-    if (stacksInRow.has(el)) continue
-    left -= besideFloorPx(el)
-    most -= besideFloorPx(el, 0)
-  }
-  return splitHugRoom(left, most, stacks.map((el) => stacksInRow.get(el)!))[stacks.indexOf(wrapper)]
-}
-
 /** 頭像那一格以外的寬:內距、箭頭、清除鈕、間隔 */
 const chromePx = (wrapper: HTMLElement, slot: HTMLElement) =>
   besideSlotPx(wrapper, slot) + layoutOuterInlineSize(slot) - layoutContentInlineSize(slot) + layoutBorderBox(wrapper).width - layoutContentInlineSize(wrapper)
@@ -148,12 +132,12 @@ export function holdSoleField(wrapper: HTMLElement, also: Element | null): (() =
   if (!slot || !container || !hugWrapperOf(slot)) return undefined
   const hold = () => {
     holdWidth(wrapper, '')
-    if (!inRow(container) || isNestedRow(container) || inFlow(container).length < 2) { stacksInRow.delete(wrapper); return }
+    if (!inRow(container) || isNestedRow(container) || inFlow(container).length < 2) { dropShare(wrapper); return }
     const was = wrapper.style.cssText
     wrapper.style.cssText += ';width:max-content;flex:none;max-width:none' // 整個寫全要多寬
     const full = layoutBorderBox(wrapper).width
     wrapper.style.cssText = was
-    holdWidth(wrapper, `${takeShare(wrapper, container, { least: Math.min(full, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md), full, spare: 0 })}px`)
+    holdWidth(wrapper, `${takeShare(wrapper, { least: Math.min(full, chromePx(wrapper, slot) + AVATAR_STACK_AVATAR_PX.md), full, spare: 0 })}px`)
   }
   hold()
   return watchStackRoom(slot, hold, also)
@@ -164,7 +148,7 @@ const circlesPx = (avatarPx: number, circles: number) => avatarPx + (avatarPx - 
 
 /** 拿掉 `measureStackAvailablePx` 寫上的寬:人數變成一個(頭像 + 名字)、模式換了,就不再是頭像堆疊 */
 const releaseStackClaim = (slot: HTMLElement, wrapper = hugWrapperOf(slot)) => {
-  if (!wrapper || !stacksInRow.delete(wrapper)) return
+  if (!wrapper || !dropShare(wrapper)) return
   slot.style.overflow = ''
   holdWidth(wrapper, '')
 }
@@ -193,7 +177,7 @@ export function measureStackAvailablePx(slot: HTMLElement, total: number, avatar
   if (total > 1 && inRow(container) && !isNestedRow(container)) {
     // 欄位完整是前提,不夠的寬由標題讓。擠的時候可以用掉箭頭前的間隔(8px;沒有箭頭 = 右內距 12px,留 1px)
     const chrome = chromePx(wrapper, slot), spare = inFlow(wrapper).length > 1 ? 8 : 11
-    const share = takeShare(wrapper, container, { least: chrome + avatarPx, full: chrome + circlesPx(avatarPx, total), spare })
+    const share = takeShare(wrapper, { least: chrome + avatarPx, full: chrome + circlesPx(avatarPx, total), spare })
     const circles = Math.min(total, getAvatarStackVisibleCount({ availablePx: share - chrome + spare, total, avatarPx }) + 1)
     holdWidth(wrapper, `${Math.min(share, chrome + circlesPx(avatarPx, circles))}px`)
     slot.style.overflow = 'visible' // 編輯態那一格原本會裁切:用掉空隙時,最後那顆圓不該被削掉一邊

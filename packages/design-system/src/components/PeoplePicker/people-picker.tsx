@@ -404,7 +404,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         aria-labelledby={labelledBy}
         {...groupAria}
         {...rest}
-        style={fieldWidthStyle(width, rest.style)}
+        style={fieldWidthStyle(width, rest.style, isMulti ? undefined : Number(selectedKeys.length > 0) + Number(resolvedMode === 'disabled'))}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {/* 2026-07-14 deep-audit 修:disabled 傳入 → 抑制 Avatar ProfileCard hoverCard + avatar dim

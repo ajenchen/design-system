@@ -840,7 +840,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           aria-disabled={resolvedMode === 'disabled' ? true : undefined}
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: accessibleName, labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
-          style={fieldWidthStyle(width, props.style)}
+          style={fieldWidthStyle(width, props.style, Number(resolvedMode === 'disabled'))}
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑(同 Range readonly 分支同型) */}
           {text}
@@ -944,7 +944,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 // consumer 的 data-* / id 等先 spread;元件自己的 handler 列在後面、在 handler 內先呼叫 consumer 的
                 // (2026-10-01 前 `{...props}` 在後 → `useFormValidation` getInputProps 帶來的 onKeyDown 整支蓋掉元件的,鍵盤打不開日曆)
                 {...props}
-                style={fieldWidthStyle(width, props.style)}
+                style={fieldWidthStyle(width, props.style, 1 + Number(showClear))}
                 // 表單欄位名稱掛在可聚焦的那一個(規則 8 以 name 定位、聚焦):不可打字時是這個觸發欄位(tabIndex 0)
                 // 轉型:div 的型別沒有 name(規則 8 = form-validation.spec.md;68d7860d 加,2026-10-14 複查)
                 {...(!typeable && name ? ({ name } as unknown as React.HTMLAttributes<HTMLDivElement>) : null)}
@@ -1607,7 +1607,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
           {...readonlyText.focusProps}
           {...props}
-          style={fieldWidthStyle(width, props.style)}
+          style={fieldWidthStyle(width, props.style, 1 + 2 * Number(resolvedMode === 'disabled'))}
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑 */}
           {/* 兩端都空 = 這一欄沒有值 → 只畫一個空值符號(field-controls.spec.md「null / undefined 值」,同單日版);只空一端照兩段畫,空的那端也是「-」 */}
@@ -1689,7 +1689,7 @@ const DatePickerRange = React.forwardRef<HTMLDivElement, DatePickerRangeProps>(
               openWithActive(which)
             }}
             {...props}
-            style={{ '--range-arrow-blank': `${iconSize * RANGE_ARROW_BLANK}px`, ...fieldWidthStyle(width, props.style) } as React.CSSProperties}
+            style={{ '--range-arrow-blank': `${iconSize * RANGE_ARROW_BLANK}px`, ...fieldWidthStyle(width, props.style, 3 + Number(showClear)) } as React.CSSProperties}
             // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...props}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
             {...fieldOpenProps(open)}
           >

@@ -376,7 +376,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段)
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
-          style={fieldWidthStyle(width, props.style)}
+          style={fieldWidthStyle(width, props.style, Number(resolvedMode === 'disabled'))}
         >
           <span
             className={cn(
@@ -448,7 +448,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             // consumer 的 data-* 等先 spread;元件自己的 handler 列在後面、在 handler 內先呼叫 consumer 的
             // (2026-10-01 前 `{...props}` 在後 → `useFormValidation` getInputProps 帶來的 onKeyDown 整支蓋掉元件的,鍵盤打不開面板)
             {...props}
-            style={fieldWidthStyle(width, props.style)}
+            style={fieldWidthStyle(width, props.style, 1 + Number(showClear))}
             // 表單欄位名稱掛在可聚焦的觸發欄位(規則 8 以 name 定位、聚焦)
             // 轉型:div 的型別沒有 name(規則 8 = form-validation.spec.md;68d7860d 加,2026-10-14 複查)
             {...(name ? ({ name } as unknown as React.HTMLAttributes<HTMLDivElement>) : null)}

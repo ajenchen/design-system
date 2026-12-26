@@ -333,8 +333,11 @@ export function fieldWidthVariant(width: FieldWidth | null | undefined): SizingM
 /**
  * 數字寬的行內樣式;與元件自己 / consumer 的 `style` 合併 —— 後者放後面,明寫的 style 照舊勝出。不是數字 → 原樣回傳 `style`
  *(沒有 style 就是 undefined,DOM 不多一個空的 style 屬性)。
+ * `parts` = 依內容寬時外框裡有幾個縮不了的零件(圖示、頭像、清除鈕、箭頭):旁邊有長標題把它壓窄時,外框最窄是左右內距、框(26)
+ * 加每個零件連間隔(16 + 8),箭頭才不會跑到框外(BL-1350)。大尺寸的圖示是 20,會用掉一點右內距。
  */
-export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties): CSSProperties | undefined {
+export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties, parts?: number): CSSProperties | undefined {
+  if (width === 'hug' && parts !== undefined) return { minWidth: `min(100%, ${26 + parts * 24}px)`, ...style }
   if (typeof width !== 'number') return style
   return { width, ...style }
 }
