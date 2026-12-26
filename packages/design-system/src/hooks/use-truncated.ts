@@ -48,7 +48,7 @@ function observeShared(el: Element, cb: RoCallback): () => void {
 }
 
 /**
- * @internal `watch` 的另一種看法:看 `el` 裡面每一個 `.truncate`,節點增減(換值、控件自己重畫)就改看新的。
+ * @internal `watch` 的另一種看法:看 `el` 裡面每一個 `.truncate`,節點增減或換了字(換值、控件自己重畫)就重看一次。
  * 給字由別人畫、掛不到它身上的地方用;自己畫的字把 `ref` 掛在放字的那一格就好。
  * 不走上面共用的那一支:裡面的標籤自己也在看同一格,共用名單一格只記一個人;用的地方一欄一個(InlineEdit),不是一格一個。
  */
@@ -62,7 +62,7 @@ export function watchTruncateInside(el: HTMLElement, onChange: () => void): () =
     if (!parts.length) onChange()
   }
   const nodes = new MutationObserver(collect)
-  nodes.observe(el, { childList: true, subtree: true })
+  nodes.observe(el, { childList: true, characterData: true, subtree: true })
   collect()
   const stopFonts = onFontsLoaded(onChange)
   return () => {
@@ -155,9 +155,10 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
     const cleanup = watch(el, check)
     return () => {
       remeasureRef.current = null
-      if (textRaf) cancelAnimationFrame(textRaf)
-      if (raf) cancelAnimationFrame(raf)
-      if (t) clearTimeout(t)
+      // 沒排過的是 0 / undefined,取消它們不做事
+      cancelAnimationFrame(textRaf)
+      cancelAnimationFrame(raf)
+      clearTimeout(t)
       cleanup()
     }
     // deps 由 consumer 決定(預設 [] = 只訂閱一次;Tag / Calendar / Select 等傳文字來源);measure 走 ref 不需進 deps;

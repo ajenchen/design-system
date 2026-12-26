@@ -334,8 +334,10 @@
  *   F-tag-late-font    寬由容器決定的標籤,畫好之後字型檔才到、換成更寬的字 → 框的寬沒變也要重判截斷:變成停得住、有提示(BL-1292)
  *   F-tag-late-remove  寬由容器決定的標籤,後來才多了移除鈕、字被擠到放不下 → 外框沒變也要重判截斷:變成停得住、有提示;移除鈕拿掉又放得下 → 不再停(2026-12-26)
  *   F-read-late-icon   InlineEdit 用 renderRead 畫 Select,值沒變、選項後來才多了圖示,字被擠到放不下 → 停在上面看得到全文;圖示拿掉又放得下 → 不出;
- *                      控件自己把短字換成長字(InlineEdit 沒跟著重畫)也一樣(2026-12-26)
+ *                      控件自己把短字換成長字(InlineEdit 沒跟著重畫;換節點、或節點與寬都不變只換字)也一樣(2026-12-26)
  *   F-read-after-edit  InlineEdit 進編輯又按 Esc(檢視的字是新畫的一格),欄位再變窄到放不下 → 停在上面看得到全文(2026-12-26)
+ *   F-read-tip-text    InlineEdit 用 renderRead 畫的值一直放不下:換了值、或進編輯又按 Esc 之後,提示的字 = 現在的值(不是上一個值、不是空的);
+ *                      人員那一欄 = 只有名字,不夾頭像的字母(2026-12-26)
  *   F-unfolded-menu    分頁、膠囊的「⌄」(或它打開的選單)握著焦點時變寬、「⌄」不見了 → 焦點交給那一排,不掉到 body(BL-1223)
  *   F-month-nav        DateGrid 按 ‹ › 換月(單月與雙月並排)→ 焦點留在按的那一顆、連按兩下前進兩個月(date-grid.spec.md「A11y 預設」;修前掉到 body)
  *   F-list-active      不可打字的 Select 打開 → 握著焦點的元素帶 aria-activedescendant、指到反白那一項(select-menu.spec.md「A11y 預設」Focus;修前要先按一次方向鍵)
@@ -2079,6 +2081,13 @@ const MUTANTS = [
     file: 'components/InlineEdit/inline-edit.tsx',
     expectRed: ['F-read-late-icon'],
     apply: (src) => replaceOnce(src, /\n {4}watch: watchTruncateInside,/, ''),
+  },
+  {
+    id: 'read-tip-from-render',
+    what: 'InlineEdit 的提示內容在畫的當下讀(2026-12-26 修前:換值讀到上一個、從編輯回來是空的)',
+    file: 'components/InlineEdit/inline-edit.tsx',
+    expectRed: ['F-read-tip-text'],
+    apply: (src) => replaceOnce(src, /<DelegatedText view=\{delegatedViewRef\} \/>/, 'delegatedViewRef.current?.textContent'),
   },
   {
     id: 'read-keeps-old-node',
@@ -4361,17 +4370,24 @@ function FoldedTagScene() {
 
 // F-read-late-icon、F-read-after-edit:檢視的字後來才被擠到放不下
 const READ_TEXT = '等客戶回覆第二輪報價'
+const READ_NEXT = '跟法務確認合約條款修訂'
 const ReadOwnText = () => { const [long, setLong] = React.useState(false); React.useEffect(() => { window.__readLong = setLong }, []); return long ? <b className="truncate min-w-0">{READ_TEXT}</b> : <span className="truncate min-w-0">完成</span> }
 const readOwnText = () => <ReadOwnText />
+const ReadSameNode = () => { const [long, setLong] = React.useState(false); React.useEffect(() => { window.__readSame = setLong }, []); return <span className="truncate min-w-0 flex-1">{long ? READ_TEXT : '完成'}</span> }
+const readSameNode = () => <ReadSameNode />
+const READ_PERSON = { id: 'p9', value: 'p9', label: 'Alexandria Montgomery', name: 'Alexandria Montgomery' }
 function LateReadScene() {
   const [icon, setIcon] = React.useState(false)
-  React.useEffect(() => { window.__readIcon = setIcon }, [])
-  const options = [{ value: 'a', label: READ_TEXT, ...(icon ? { icon: Plus } : {}) }, { value: 'b', label: '完成' }]
-  const row = (name, field) => <div className="flex"><button type="button" data-before={name}>前一站</button><div data-read={name} style={{ width: 320 }}>{field}</div></div>
+  const [value, setValue] = React.useState('a')
+  React.useEffect(() => { window.__readIcon = setIcon; window.__readValue = setValue }, [])
+  const options = [{ value: 'a', label: READ_TEXT, ...(icon ? { icon: Plus } : {}) }, { value: 'b', label: READ_NEXT }]
+  const row = (name, field) => <div className="flex" style={{ paddingBlock: 24 }}><button type="button" data-before={name}>前一站</button><div data-read={name} style={{ width: 320 }}>{field}</div></div>
   return (
     <div>
-      {row('icon', <InlineEdit label="狀態" value="a" onCommit={() => {}} renderRead={(v) => <Select mode="view" value={v} options={options} />} renderEdit={() => <input />} />)}
+      {row('icon', <InlineEdit label="狀態" value={value} onCommit={() => {}} renderRead={(v) => <Select mode="view" value={v} options={options} />} renderEdit={() => <input />} />)}
       {row('own', <InlineEdit label="進度" value="a" onCommit={() => {}} renderRead={readOwnText} renderEdit={() => <input />} />)}
+      {row('same', <InlineEdit label="階段" value="a" onCommit={() => {}} renderRead={readSameNode} renderEdit={() => <input />} />)}
+      {row('person', <InlineEdit label="負責人" value={READ_PERSON} onCommit={() => {}} renderRead={(v) => <PeoplePicker mode="view" size="sm" people={[READ_PERSON]} value={v} />} renderEdit={() => <input />} />)}
       {row('plain', <InlineEdit label="標題" value={READ_TEXT} onCommit={() => {}} />)}
     </div>
   )
@@ -7635,19 +7651,20 @@ async function runChecks(page, only, claim = () => true) {
   // ── F-tag-late-font(BL-1292;框的寬剛好放得下現在的字,換上放大到 150% 的字就放不下)──
   const lateTag = () => page.evaluate(() => { const tag = document.querySelector('[data-fold="tagFull"] [data-tag-root]'); return { stop: tag.tabIndex === 0, width: tag.getBoundingClientRect().width } })
   await page.evaluate(() => { const range = document.createRange(), box = document.querySelector('[data-fold="tagFull"]'); range.selectNodeContents(box.querySelector('[data-tag-text]')); box.style.width = `${Math.ceil(range.getBoundingClientRect().width) + 24}px` }); await d.settle()
+
+  // ── F-tag-late-remove(2026-12-26;排在換字型之前:弄壞版不會從換過的字型恢復;框的寬不變,多一顆移除鈕,放字的那一格變窄)──
+  const lateRemove = { before: await lateTag() }
+  await page.evaluate(() => window.__tagRemovable(true)); await d.settle(); lateRemove.with = await lateTag()
+  await page.evaluate(() => window.__tagRemovable(false)); await d.settle(); lateRemove.without = await lateTag()
+  needs(!lateRemove.before.stop && lateRemove.before.width === lateRemove.with.width, 'foldedTag:多移除鈕之前標籤就截斷了,或框的寬跟著變', lateRemove)
+  check('F-tag-late-remove', 'contract', '寬由容器決定的標籤,後來才多了移除鈕 → 重判成截斷(停得住、有提示);拿掉又放得下 → 不再停', lateRemove.with.stop && !lateRemove.without.stop, lateRemove)
+
   const lateFont = { before: await lateTag() }
   await page.evaluate(async (data) => { window.__lateFont = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' }); document.fonts.add(window.__lateFont); await window.__lateFont.load() }, wideTestFont()); await d.settle()
   lateFont.after = await lateTag()
   await page.evaluate(() => document.fonts.delete(window.__lateFont))
   needs(!lateFont.before.stop && lateFont.before.width === lateFont.after.width, 'foldedTag:換字之前標籤就截斷了,或框的寬跟著變', lateFont)
   check('F-tag-late-font', 'contract', '寬由容器決定的標籤,畫好之後字型檔才到、換成更寬的字 → 重判成截斷(停得住、有提示)', lateFont.after.stop, lateFont)
-
-  // ── F-tag-late-remove(2026-12-26;框的寬不變,多一顆移除鈕,放字的那一格變窄)──
-  const lateRemove = { before: await lateTag() }
-  await page.evaluate(() => window.__tagRemovable(true)); await d.settle(); lateRemove.with = await lateTag()
-  await page.evaluate(() => window.__tagRemovable(false)); await d.settle(); lateRemove.without = await lateTag()
-  needs(!lateRemove.before.stop && lateRemove.before.width === lateRemove.with.width, 'foldedTag:多移除鈕之前標籤就截斷了,或框的寬跟著變', lateRemove)
-  check('F-tag-late-remove', 'contract', '寬由容器決定的標籤,後來才多了移除鈕 → 重判成截斷(停得住、有提示);拿掉又放得下 → 不再停', lateRemove.with.stop && !lateRemove.without.stop, lateRemove)
 
   // ── F-unfolded-tag / F-unfolded-menu(焦點在「+N」「⌄」上,變寬到它不見了)──
   const unfolded = {}
@@ -7698,24 +7715,42 @@ async function runChecks(page, only, claim = () => true) {
       box.style.width = `${parseFloat(box.style.width) + spare}px`
     }, [name, spare]); await d.settle()
   }
-  /** 鍵盤停到那一欄:字放不放得下、有沒有全文提示 */
+  /** 滑鼠停到那一欄、等到提示該出來的時候:字放不放得下、提示寫什麼(沒有提示 = null) */
+  const READ_TEXT = '等客戶回覆第二輪報價', READ_NEXT = '跟法務確認合約條款修訂'
+  await installPendingTimerLedger(page, { currentDocument: true })
+  const readTimers = async () => { const r = await settleAfterInteraction(page, { capMs: WAIT_CAP_MS, pendingTimers: true }); needs(r.ok, 'lateRead:排隊中的計時器等不到跑完', r) }
   const readTip = async (name) => {
-    await d.settle(); await page.evaluate((name) => document.querySelector(`[data-before="${name}"]`).focus(), name); await d.press('Tab')
-    return page.evaluate((name) => { const box = document.querySelector(`[data-read="${name}"]`), text = box.querySelector('.truncate'); return { on: box.contains(document.activeElement), cut: text.scrollWidth > text.clientWidth, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null } }, name)
+    await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1); await readTimers()
+    const at = await page.evaluate((name) => { const r = document.querySelector(`[data-read="${name}"]`).getBoundingClientRect(); return [r.x + 20, r.y + r.height / 2] }, name)
+    await page.mouse.move(...at, { steps: 3 }); await readTimers()
+    return page.evaluate((name) => { const box = document.querySelector(`[data-read="${name}"]`), text = box.querySelector('.truncate'); return { on: box.matches(':hover'), cut: text.scrollWidth > text.clientWidth, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null } }, name)
   }
+  /** 鍵盤進編輯又取消 */
+  const cancelEdit = async (name) => { await page.evaluate((name) => document.querySelector(`[data-read="${name}"] button`).focus(), name); await d.press('Enter'); await d.press('Escape'); await d.settle(); await page.evaluate(() => document.activeElement?.blur()) }
   const read = {}
   await readWidth('icon', 6); read.plain = await readTip('icon')
   await page.evaluate(() => window.__readIcon(true)); read.icon = await readTip('icon')
   await page.evaluate(() => window.__readIcon(false)); read.back = await readTip('icon')
   await readWidth('own', null); read.short = await readTip('own')
   await page.evaluate(() => window.__readLong(true)); read.long = await readTip('own')
-  needs(Object.values(read).every((r) => r.on) && !read.plain.cut && read.icon.cut && !read.back.cut && !read.short.cut && read.long.cut, 'lateRead:沒停到那一欄,或字的長短不是預期的', read)
+  await readWidth('same', null); read.sameShort = await readTip('same')
+  await page.evaluate(() => window.__readSame(true)); read.sameLong = await readTip('same')
+  needs(Object.values(read).every((r) => r.on) && !read.plain.cut && read.icon.cut && !read.back.cut && !read.short.cut && read.long.cut && !read.sameShort.cut && read.sameLong.cut, 'lateRead:沒停到那一欄,或字的長短不是預期的', read)
   check('F-read-late-icon', 'contract', 'InlineEdit 的 renderRead 後來才被圖示擠短、或控件自己換成長字 → 停在上面看得到全文;放得下就不出(修前不出)',
-    !read.plain.tip && read.icon.tip !== null && !read.back.tip && !read.short.tip && read.long.tip !== null, read)
+    !read.plain.tip && read.icon.tip === READ_TEXT && !read.back.tip && !read.short.tip && read.long.tip === READ_TEXT && !read.sameShort.tip && read.sameLong.tip === READ_TEXT, read)
+  await readWidth('icon', null)
+  const tipText = { first: await readTip('icon') }
+  await page.evaluate(() => window.__readValue('b')); tipText.next = await readTip('icon')
+  await page.evaluate(() => window.__readValue('a')); tipText.again = await readTip('icon')
+  await cancelEdit('icon'); tipText.edited = await readTip('icon')
+  await readWidth('person', null); tipText.person = await readTip('person')
+  needs(Object.values(tipText).every((r) => r.on && r.cut), 'lateRead:換值、取消編輯之後沒停到那一欄,或字沒有放不下', tipText)
+  check('F-read-tip-text', 'contract', 'InlineEdit 的 renderRead 一直放不下:換值、進編輯又取消之後,提示的字 = 現在的值(修前是上一個值、空的);人員只有名字,不夾頭像的字母',
+    tipText.first.tip === READ_TEXT && tipText.next.tip === READ_NEXT && tipText.again.tip === READ_TEXT && tipText.edited.tip === READ_TEXT && tipText.person.tip === 'Alexandria Montgomery', tipText)
   const edited = { before: await readTip('plain') }
-  await d.press('Enter'); await d.press('Escape'); await readWidth('plain', null); edited.narrow = await readTip('plain')
+  await cancelEdit('plain'); await readWidth('plain', null); edited.narrow = await readTip('plain')
   needs(edited.before.on && !edited.before.cut && edited.narrow.on && edited.narrow.cut, 'lateRead:標題欄沒停到,或變窄後字沒有放不下', edited)
-  check('F-read-after-edit', 'contract', 'InlineEdit 進編輯又取消後,欄位變窄到放不下 → 停在上面看得到全文(修前還看著進編輯前那一格)', !edited.before.tip && edited.narrow.tip !== null, edited)
+  check('F-read-after-edit', 'contract', 'InlineEdit 進編輯又取消後,欄位變窄到放不下 → 停在上面看得到全文(修前還看著進編輯前那一格)', !edited.before.tip && edited.narrow.tip === READ_TEXT, edited)
 
   await scene('foldedRows')
   const rows = []
