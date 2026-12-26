@@ -6,7 +6,7 @@
 //   FilterValuePicker 為 direct child,className forward 不開 wrapper div — 2026-05-04 #2 fix)
 // - Button(variant="text" iconOnly)row meta trash / Select(size="sm")conjunction・field・op
 //   (data-table.spec.md「四、UI canonical」:trash = form-control row text Button;A6 conjunction)
-// - 欄位 / 條件下拉的寬:元件自己的值 10rem / 7.5rem(只有 FilterRow 在用、不隨密度切換 → 不開 token,
+// - 欄位 / 條件 / 值三格的寬:元件自己的值,只住下面「三格的寬」那四個常數(只有 FilterRow 在用、不隨密度切換 → 不開 token,
 //   token-system.spec.md 判斷流程第 0 題;2026-11-11 token「3全收」從 uiSize.css 收回)
 // - Operator SSOT:./filter-operators.ts OPERATOR_REGISTRY(禁 hardcode op 字串)
 // - Group container 灰底 bg-muted:color.spec.md L651-654 靜態低重要 surface semantic(2026-05-09 Q3 A)
@@ -14,6 +14,7 @@
 
 import * as React from 'react'
 import { Plus, Trash2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { canStartColumnFilter } from './lib/column-meta'
@@ -69,6 +70,28 @@ export function getDefaultOperator(type?: ColumnType): string {
 // 「本週 / 上週 / 下週」照這一欄的語系算(filter-tree.ts relativeKeyToRange)。寫入點與 datePrecision 同一組(四處)。
 export const weekStartsOnOf = (col: FilterColumn | undefined): WeekStartsOn | undefined =>
   col?.type === 'date' ? col.weekStartsOn : undefined
+
+// ── 三格的寬(data-table.spec.md「四、UI canonical」)──────────────────────
+
+/**
+ * 值先拿夠,不夠時欄位先讓。每一列都用同一條算式、不看選了什麼條件 → 上下對齊,換條件也不跳。要改寬只改這四個數:
+ *   條件 = 四個中文字 56 + 左右內距、箭頭與框 50 + 留 10
+ *   值   = 日期「介於」兩端各 82(2020–2030 最寬的一天)+ 箭頭、月曆圖示、內距與框 98 + 留 2
+ *   欄位 = 剩下的,最寬 160、最窄 = 四個中文字 56 + 50;到最窄還不夠才輪到值縮
+ * 面板 640 → 106 / 116 / 264;巢狀 760 → 122 / 116 / 264;最窄 560 與手機寬 → 106 / 116 / 184。
+ * 寫成 rem:使用者把瀏覽器字級調大時跟著變寬。
+ */
+const FIELD_MAX = '10rem' // 160
+const FIELD_MIN = '6.625rem' // 106
+const OPERATOR_WIDTH = '7.25rem' // 116
+const VALUE_FIT = '16.5rem' // 264
+// 相鄰兩格共用一道框線(FieldControlGroup 往左疊 1px):三格的寬加起來比整排多 2px,第二格的軌道比畫出來的窄 1px
+const FIELD_TRACK = `clamp(${FIELD_MIN}, 100% - ${OPERATOR_WIDTH} - ${VALUE_FIT} + 2px, ${FIELD_MAX})`
+const ROW_TRACKS = `${FIELD_TRACK} calc(${OPERATOR_WIDTH} - 1px) minmax(0, 1fr)`
+/** 沒有值的條件(「已設定」等):條件補滿,欄位照樣跟別列對齊 */
+const ROW_TRACKS_NO_VALUE = `${FIELD_TRACK} minmax(0, 1fr)`
+/** 格子自帶 w-full(= 軌道寬,往左疊 1px 後右邊會空 1px);改成 auto 才會撐滿軌道 */
+const CELL = '!w-auto !min-w-0'
 
 // ── ConjunctionLabel ───────────────────────────────────────────────────
 
@@ -154,7 +177,7 @@ export function FilterRow({
   const valueShape: ValueShape | null = colInfo && opSpec
     ? getValueShape(opSpec, colInfo.type, colInfo.includeTime)
     : null
-  // op 'is_set' / 'is_not_set' 等 shape='none' → 無 value cell,op 自動 expand 填剩餘寬
+  // op 'is_set' / 'is_not_set' 等 shape='none' → 無 value cell,op 自動補滿剩餘寬
   // 注意:valueShape=null(初始無 field 選)時仍 render value cell(disabled placeholder)— 只 'none' 才 fold
   const hasValueCell = valueShape !== 'none'
 
@@ -162,22 +185,13 @@ export function FilterRow({
   //   - border collapse 取代 3 顆獨立 Select 並排
   //   - ConjunctionLabel + Trash 在 group 外層(meta actions,不屬 control 一體)
   //   - **#5 fix**:row 內水平 gap = `gap-2` (8px),layoutSpace 規則 5 緊密相關
-  //   - **#9 fix**:cell 用 `min-w-[]`(field 160 / op 120),value flex-1 min-w-0,讓 long label 可撐寬
   //   - **#2 fix**:FilterValuePicker 直接是 FieldControlGroup direct child(無 wrapper div),CSS variants 命中正確
   return (
     <div className="flex items-center gap-2" style={{ minWidth }}>
       <ConjunctionLabel index={index} conjunction={conjunction} onChange={onChangeConjunction} labels={labels} />
-      {/* **#9 fix(2026-05-04 v4)**:Field controls trigger `w-full` override 外 className,改用 Tailwind `!`
-          important 強制 override(`!w-[10rem]` / `!w-[7.5rem]`),value 用 `!flex-1 !min-w-0`。
-          Select 元件本身沒 destructure `style` prop 所以 inline style flex-basis 行不通,只能用 className。 */}
-      <FieldControlGroup width="fill" className="flex-1 min-w-0">
-        {/* 欄位下拉 10rem(160px)、條件下拉 7.5rem(120px):flat 與 nested 同寬,值只住這兩行
-            (2026-11-11 token「3全收」:原本的兩顆 token 只有這裡在讀,收回成元件自己的值;rem 跟著使用者字級設定縮放)
-            @size-param-classname-ok: Select 的寬度參數 `width` 只收 'fill' / 'hug' / px 數字(field-types.ts FieldWidth),表達不了 rem;
-            改成 width={160} / {120} 在使用者把瀏覽器預設字級調大時下拉不跟著字變寬(字放大、框不變 → 截得更多),
-            所以這兩顆照舊用 className 給 rem 寬(BL-735 判定:沒有參數可以表達同一個寬,照規格寫明不改) */}
+      <FieldControlGroup width="fill" className="flex-1 min-w-0 grid" style={{ gridTemplateColumns: hasValueCell ? ROW_TRACKS : ROW_TRACKS_NO_VALUE }}>
         <Select
-          className="!w-[10rem] shrink-0 [&_.text-fg-muted]:!text-fg-secondary"
+          className={cn(CELL, '[&_.text-fg-muted]:!text-fg-secondary')}
           size="sm"
           options={fieldOptions}
           value={condition.field}
@@ -186,7 +200,7 @@ export function FilterRow({
           aria-label={labels.fieldAriaLabel}
         />
         <Select
-          className={hasValueCell ? '!w-[7.5rem] shrink-0' : '!flex-1 !min-w-0'}
+          className={CELL}
           size="sm"
           options={operatorOptions}
           value={condition.op}
@@ -204,7 +218,7 @@ export function FilterRow({
             disabled={!hasField}
             ariaLabel={labels.filterValueAriaLabel(colInfo?.label)}
             labels={labels}
-            className="!flex-1 !min-w-0"
+            className={CELL}
           />
         )}
       </FieldControlGroup>

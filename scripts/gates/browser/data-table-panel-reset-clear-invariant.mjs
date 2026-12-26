@@ -6,6 +6,7 @@
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#v3 變動 changelog 「**`time` 欄不進篩選面板的欄位清單**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「**鍵盤刪掉一條後焦點**(篩選面板、排序面板同一條;順序的 owner = `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」):下一條的刪除鈕 → 上一條的 → 刪光 =「加篩選 / 加排序」;巢狀只在同一個群組裡接,群組刪光 = 那個群組的「加入巢狀篩選」;移除空群組 = 下一個群組(→ 上一個)的第一顆刪除鈕 →「加入篩選器」。」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「篩選值的標籤 × 不是落點」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「每一條用同一組寬,不看選了什麼條件:上下對齊,換條件也不變」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「多選、多人清空後的值是 `[]`,跟從沒填過一樣 —— `is_not_set` 找得到、`is_set` 不列出」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件的值選了又全部取消(`[]`)= 沒填,照本段第一條 pass-through」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它」
@@ -45,6 +46,7 @@
  *            比下限窄 → 照下限(排序 25rem / 篩選 35rem / 欄位顯示 15.5rem),而且在下限寬裡沒有元素凸出面板右緣;maxWidth 壓得下、minWidth 撐得開;
  *            篩選巢狀 = width + 120。375px 寬時外層浮層、面板、× 全在視窗內、寬 ≤ 視窗 − 2rem(+ 邊框)。PopoverContent `width`:數字照給、
  *            375px 夾在視窗內;篩選面板另量 390px:每一種欄型 × 每一個運算子的條件列(平鋪、巢狀)值欄 ≥ 7.5rem、捲到底時值欄與刪除鈕點得到;
+ *            三格的寬(2026-12-26):預設寬(平鋪、巢狀)日期「介於」兩個日期都沒被截;每一條的欄位、條件同一組左緣與寬,格子接著、排滿整排;換條件前後不變;
  *            視窗放得下下限時,列不設最窄寬。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
  *            PopoverContent `minWidth`(2026-12-02,BL-198;popover.spec.md「邊界案例」最小寬):`width="hug"` + `minWidth={240}` 裝窄內容 → 外層 240;
  *            對照格:同一份窄內容不傳 minWidth → 外層 < 240(證明內容本身比下限窄,上一格不是剛好量到內容寬)。
@@ -715,6 +717,27 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /new Date\(\/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/\.test\(value\) \? `\$\{value\}T00:00:00` : value\)/, 'new Date(value)'),
   },
   {
+    id: 'filter-cells-fixed',
+    what: '修前:欄位 160、條件 120 都不讓,值只剩 206,「介於」的兩個日期被截',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-range-fits'],
+    apply: (src) => replaceOnce(replaceOnce(src, /const FIELD_MIN = '6\.625rem'/, "const FIELD_MIN = '10rem'"), /const OPERATOR_WIDTH = '7\.25rem'/, "const OPERATOR_WIDTH = '7.5rem'"),
+  },
+  {
+    id: 'filter-cells-by-condition',
+    what: '只有「介於」那一條讓寬:各條對不齊,換條件欄位就跳',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-aligned'],
+    apply: (src) => replaceOnce(src, /hasValueCell \? ROW_TRACKS : ROW_TRACKS_NO_VALUE/, "valueShape === 'date_range' ? ROW_TRACKS : hasValueCell ? '10rem 7.5rem minmax(0, 1fr)' : '10rem minmax(0, 1fr)'"),
+  },
+  {
+    id: 'filter-cells-gap',
+    what: '格子沒有撐滿軌道:往左疊框線後右邊空 1px',
+    file: FILTER_GROUP,
+    expectRed: ['filter-cells-aligned'],
+    apply: (src) => replaceOnce(src, /const CELL = '!w-auto !min-w-0'/, "const CELL = '!min-w-0'"),
+  },
+  {
     id: 'filter-time-column-listed',
     what: '修前:只有時間的欄也列出來(條件是日期的,永遠 0 筆)',
     file: FILTER_GROUP,
@@ -790,6 +813,7 @@ const NESTED = (...groups) => ({ mode: 'nested', conjunction: 'and', children: g
 const EVERY_OP_COLS = [...Object.keys(OPERATOR_REGISTRY).map((type) => ({ accessorKey: type, header: type, meta: { type, filterable: true } })),
   { accessorKey: 'datetime', header: 'datetime', meta: { type: 'date', includeTime: true, filterable: true } }]
 const EVERY_OP = EVERY_OP_COLS.flatMap(({ accessorKey, meta }) => OPERATOR_REGISTRY[meta.type].map(({ op }) => ({ kind: 'cond', id: accessorKey + ':' + op, field: accessorKey, op, value: '' })))
+const RANGE = { kind: 'cond', id: 'r', field: 'date', op: 'is_between', value: ['2020-02-02', '2020-02-02'] }
 // (9) 篩選求值:回傳命中的列名
 window.__matched = (tree, rows, meta) => { const columns = meta && [{ id: 'v', meta }]; return rows.filter((row) => evaluateTree(tree, row, columns)).map((row) => row.row) }
 window.__everyOp = EVERY_OP.map((c) => c.id)
@@ -885,6 +909,9 @@ const SCENES = {
   'filter-w-min':            { panel: 'filter', value: MODIFIED_FILTER, w: { minWidth: 700 } },
   'filter-w-every-op':        { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: EVERY_OP } },
   'filter-w-every-op-nested': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'or', children: EVERY_OP }] } },
+  // 日期「介於」兩端都填好(2020-02-02 = 2020–2030 最寬的一天)
+  'filter-range':        { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'flat', conjunction: 'and', children: [RANGE] } },
+  'filter-range-nested': { panel: 'filter', cols: EVERY_OP_COLS, value: { mode: 'nested', conjunction: 'and', children: [{ kind: 'group', id: 'g', conjunction: 'or', children: [RANGE] }] } },
   'vis-w-default': { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS },
   'vis-w-param':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 360 } },
   'vis-w-floor':   { panel: 'vis', value: SAVED_VIS, def: SAVED_VIS, w: { width: 120 } },
@@ -987,6 +1014,18 @@ window.__probeWidth = () => {
     flexCell: flexCell == null ? null : r2(flexCell),
   }
 }
+/** (6) 三格的寬:每一條的格子左緣(從那一排的左緣算起)與寬、格子之間差多少(共用一道框線 = -1)、最後一格離那一排右緣多少;ends = 日期區間兩端會截字的那一層 */
+window.__probeCells = () => [...document.querySelectorAll('#scene-host [data-panel-row-remove]')].map((remove) => {
+  const r2 = (n) => Math.round(n * 100) / 100
+  const line = remove.previousElementSibling
+  const b = line.getBoundingClientRect(), cells = [...line.children].map((el) => el.getBoundingClientRect())
+  return {
+    cells: cells.map((c) => [r2(c.left - b.left), r2(c.width)]),
+    seams: cells.slice(1).map((c, i) => r2(c.left - cells[i].right)),
+    rest: r2(b.right - cells.at(-1).right),
+    ends: [...line.querySelectorAll('[data-range-end] *')].filter((el) => getComputedStyle(el).textOverflow === 'ellipsis').map((el) => ({ text: el.textContent, has: el.clientWidth, needs: el.scrollWidth })),
+  }
+})
 /** 篩選面板的每一條條件:捲到最右、把那一列捲進畫面,量值欄多寬、值欄與刪除鈕的正中間點到的是不是自己、刪除鈕有沒有跑出群組的灰底 */
 window.__probeFilterRows = () => {
   const host = document.getElementById('scene-host')
@@ -1571,6 +1610,23 @@ async function runChecks(page) {
   }
   const roomy = [...await filterRows('filter-w-floor'), ...await filterRows('filter-w-nested-default')]
   check('filter-w-row-free', 'contract', '視窗放得下篩選面板的下限時,條件列與群組不設最窄寬', roomy.every((r) => r.rowMin === '0px'), roomy.map((r) => r.rowMin))
+  // 三格的寬:值先拿夠,每一條同一組寬
+  const cellsOf = async (name) => { await scene(name); return page.evaluate(() => window.__probeCells()) }
+  const ends = [...await cellsOf('filter-range'), ...await cellsOf('filter-range-nested')].map((r) => r.ends)
+  if (ends.length !== 2 || ends.some((e) => e.length !== 2 || e.some((x) => !x.text))) throw new InstrumentError(`寬度場景 filter-range:要平鋪、巢狀各一條、兩端都有日期,量到 ${JSON.stringify(ends)}`)
+  check('filter-cells-range-fits', 'contract', '面板預設寬(平鋪、巢狀):日期「介於」的兩個日期都沒被截', ends.flat().every((x) => x.needs <= x.has), ends)
+  const uneven = []
+  for (const sc of ['filter-w-every-op', 'filter-w-every-op-nested']) {
+    const rows = await cellsOf(sc)
+    if (!rows.some((r) => r.cells.length === 2) || !rows.some((r) => r.cells.length === 3)) throw new InstrumentError(`寬度場景 ${sc}:要有值與沒有值的條件都有,量到 ${rows.length} 條`)
+    const [field, operator] = rows.find((r) => r.cells.length === 3).cells
+    const same = (a, b) => near(a[0], b[0]) && near(a[1], b[1])
+    rows.forEach((r, i) => {
+      const ok = same(r.cells[0], field) && near(r.cells[1][0], operator[0]) && (r.cells.length === 2 || same(r.cells[1], operator)) && r.seams.every((x) => near(x, -1)) && near(r.rest, 0)
+      if (!ok) uneven.push({ sc, i, want: [field, operator], ...r })
+    })
+  }
+  check('filter-cells-aligned', 'contract', '每一種欄型 × 每一個運算子(平鋪、巢狀):欄位、條件兩格的左緣與寬都一樣,格子接著、排滿整排;沒有值的條件由條件那一格補滿', uneven.length === 0, uneven.slice(0, 3))
   // 390px 寬(手機):面板跟著視窗縮、條件列不縮,在面板裡左右捲
   await page.setViewportSize({ width: 390, height: 800 })
   try {
