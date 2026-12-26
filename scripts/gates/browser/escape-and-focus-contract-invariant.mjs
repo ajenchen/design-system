@@ -2054,7 +2054,7 @@ const MUTANTS = [
     id: 'untruncated-tag-focus-dropped',
     what: '截斷的標籤握著焦點、變寬到放得下就拿掉停點(BL-1223 修前:焦點掉到 body)',
     file: 'components/Tag/tag.tsx',
-    expectRed: ['F-tag-untruncated'],
+    expectRed: ['F-tag-untruncated', 'F-unfolded-rows'],
     apply: (src) => replaceOnce(src, /ownRef\.current && ownRef\.current === document\.activeElement \? -1 : undefined/, 'undefined'),
   },
   {
