@@ -108,6 +108,7 @@ const PREMISE_RE = /\bforeignModuleFiles\(|\bforeignModulesInMeta(?:file)?\(/
 const SELF = new Set(['scripts/lib/repo-scratch.mjs', 'scripts/tests/lib/test-repo-scratch.mjs'])
 /** 用 os.tmpdir() 開暫存也對的那幾支(逐支判過,理由寫在這裡;那支改好或不再打包 / 解析就要拿掉這一列)。 */
 const TMPDIR_OK = {
+  'scripts/gates/browser/data-table-invariants.mjs': '暫存只放開發模式 Storybook 的建置輸出(storybook build 的入口與工作目錄都在 repo);打包走 bundleDsHarness,從 DS 原始碼起算解析、輸出不落地,前提檢查在 ds-source-harness',
   'scripts/gates/browser/drag-announcement-invariant.mjs': '暫存只放 bundleDsHarness 打包好的輸出(依賴全打進去,從 DS 原始碼起算解析,前提檢查在 ds-source-harness)',
   'scripts/gates/browser/i18n-en-us-labels-invariant.mjs': '同上;另一次 esbuild 的 resolveDir 是 repo 裡的 en-us.ts',
   'scripts/gates/static/check-field-cascade-resolve.mjs': '暫存只放 bundleDsHarness 打包好的輸出(同上)',
