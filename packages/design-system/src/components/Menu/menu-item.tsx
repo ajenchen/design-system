@@ -16,6 +16,7 @@ import { disabledParts } from './_disabled-parts'
 import { Avatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
 import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { named } from '@/design-system/lib/named-component'
 
 /**
  * MenuItem — 所有 menu 類元件的共用視覺佈局層
@@ -505,7 +506,7 @@ export interface MenuGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode
 }
 
-const MenuGroup = React.forwardRef<HTMLDivElement, MenuGroupProps>(
+const MenuGroup = /* @__PURE__ */ named('MenuGroup', /* @__PURE__ */ React.forwardRef<HTMLDivElement, MenuGroupProps>(
   ({ children, className, ...props }, ref) => (
     <div
       ref={ref}
@@ -516,8 +517,7 @@ const MenuGroup = React.forwardRef<HTMLDivElement, MenuGroupProps>(
       {children}
     </div>
   )
-)
-MenuGroup.displayName = 'MenuGroup'
+))
 
 // ── Footer ──
 
@@ -525,7 +525,7 @@ export interface MenuFooterProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode
 }
 
-const MenuFooter = React.forwardRef<HTMLDivElement, MenuFooterProps>(
+const MenuFooter = /* @__PURE__ */ named('MenuFooter', /* @__PURE__ */ React.forwardRef<HTMLDivElement, MenuFooterProps>(
   ({ children, className, ...props }, ref) => (
     <div
       ref={ref}
@@ -535,8 +535,7 @@ const MenuFooter = React.forwardRef<HTMLDivElement, MenuFooterProps>(
       {children}
     </div>
   )
-)
-MenuFooter.displayName = 'MenuFooter'
+))
 
 // Story auto-compile metadata — Phase 1+2 migration
 export const menuItemMeta = {

@@ -187,7 +187,7 @@ DropdownMenuTrigger.displayName = DropdownMenuPrimitive.Trigger.displayName
 // 邊界 padding(Radix roving focus 依 collection refs + element.focus(),不讀
 // CSS padding;對齊 spec.md「為什麼不直接套 py-2」段)。Group 若再套 py-2 會
 // double padding,故 Group 用 mt-2/pt-2 只加在第二個起。
-const DropdownMenuGroup = React.forwardRef<
+const DropdownMenuGroup = /* @__PURE__ */ named('DropdownMenuGroup', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Group>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Group>
 >(({ className, ...props }, ref) => (
@@ -196,8 +196,7 @@ const DropdownMenuGroup = React.forwardRef<
     className={cn('[&+&]:border-t [&+&]:border-divider [&+&]:mt-2 [&+&]:pt-2', className)}
     {...props}
   />
-))
-DropdownMenuGroup.displayName = 'DropdownMenuGroup'
+)))
 
 // 不得拿來包 DropdownMenuSubContent:子選單刻意不經 Portal、留在父選單裡,才吃得到父選單那一層的密度屬性
 // (density.spec.md「浮層跟觸發點」表「子選單」列);包了就會逃到 body、拿整頁密度。DS 與 WM 目前沒有使用處(2026-11-12 git grep 0 筆)。
@@ -205,7 +204,8 @@ const DropdownMenuPortal = createOverlayPortal(DropdownMenuPrimitive.Portal)
 
 // ── Sub ──
 // 開關狀態由本層擁有(受控交給 Radix),並提供「關掉這一層」給子選單的 Esc 用(B10:Esc 只關最內層、焦點回上一層那一項;dropdown-menu-keyboard.ts)。
-const DropdownMenuSub = ({
+// 一般函式沒有 displayName 欄位,`named` 的型別收不下;用 Object.assign 做同一件事,沒用到時一樣能整段刪掉
+const DropdownMenuSub = /* @__PURE__ */ Object.assign(({
   open,
   defaultOpen,
   onOpenChange,
@@ -217,8 +217,7 @@ const DropdownMenuSub = ({
       <DropdownMenuPrimitive.Sub open={resolvedOpen} onOpenChange={handleOpenChange} {...props} />
     </DropdownMenuLevelProvider>
   )
-}
-DropdownMenuSub.displayName = 'DropdownMenuSub'
+}, { displayName: 'DropdownMenuSub' })
 
 const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup
 
@@ -657,7 +656,8 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
 }))
 
 // ── Label（群組標題）──
-const DropdownMenuLabel = React.forwardRef<
+// 名字不能改:dropdown-menu-rows.tsx 靠它認「不是列」
+const DropdownMenuLabel = /* @__PURE__ */ named('DropdownMenuLabel', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Label>,
   // asChild Omit(BL-705):子固定是 DS 的 MenuItem,傳了合併到的是內部那一列、不是使用端元素
   Omit<React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label>, 'asChild'>
@@ -681,8 +681,7 @@ const DropdownMenuLabel = React.forwardRef<
       </MenuItem>
     </DropdownMenuPrimitive.Label>
   )
-})
-DropdownMenuLabel.displayName = 'DropdownMenuLabel' // dropdown-menu-rows.tsx 靠這個名字認「不是列」
+}))
 
 // ── Separator ──
 const DropdownMenuSeparator = React.forwardRef<
@@ -695,7 +694,7 @@ const DropdownMenuSeparator = React.forwardRef<
     {...props}
   />
 ))
-DropdownMenuSeparator.displayName = 'DropdownMenuSeparator' // 同上
+DropdownMenuSeparator.displayName = 'DropdownMenuSeparator' // 名字不能改,同 DropdownMenuLabel
 
 // ── RadioItem（單選，排序方式等）──
 // Radix handles checked state;checked 底色套在外層 Radix RadioItem 本身(parent-bg
