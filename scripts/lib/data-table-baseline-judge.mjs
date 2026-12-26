@@ -7,9 +7,10 @@
 // 就是靠人記得(M37:拿「清單裡有這一筆」代替「這一次的改動宣告過」)。所以生效的只有**候選這邊有、基準那一份沒有**的筆數 ——
 // 合併後自動失效;已在上一個發布點的筆數可整批移出(帳本 = 那個發布點的同一個檔)。同一則範例之後再被改,另加一筆(change 不同)就會再生效。
 
-/** @typedef {{ key: string, change: string, reason: string, evidence?: {base: string, candidate: string} }} Declaration */
-/** @typedef {{ attr: 'class' | 'style', pattern: string, replacement: string, moved?: 'to-parent', change: string, reason: string }} Rewrite */
-/** @typedef {{ selector: string, change: string, reason: string }} AddedElement */
+/** @typedef {{ elements: string, geo: number, class: number, style: number, pixels: 0 | { within: [number, number, number, number] } | { size: string } } | { tables: string }} Measured */
+/** @typedef {{ key: string, change: string, reason: string, measured?: Measured, evidence?: {base: string, candidate: string} }} Declaration */
+/** @typedef {{ attr: 'class' | 'style', pattern: string, replacement: string, moved?: 'to-parent', seenIn?: string, change: string, reason: string }} Rewrite */
+/** @typedef {{ selector: string, seenIn?: string, change: string, reason: string }} AddedElement */
 
 const ENTRY_KEYS = ['change', 'key', 'reason']
 
@@ -21,6 +22,41 @@ function checkEvidence(pair, label) {
       ![pair.base, pair.candidate].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value))) {
     throw new Error(`${label} 需要 base 及 candidate 的兩份 SHA-256`)
   }
+}
+
+/**
+ * 一則量到的變動,寫成可以記進宣告的樣子(2026-12-26,BL-1403)。
+ * 為什麼要記:宣告過的只核對名字,同一版之後真的改壞那一則也是綠(BL-1360 讓 7 則宣告過的又多了幾筆 class 不同,當時看不到)。
+ * 元素、位置、class、style 記**幾筆不同**:CI 與本機逐則相同(2026-12-26 對過兩份 CI 紀錄)。像素記 0,或「變的像素都在這一塊以內」——
+ * 字的邊緣每台機器差一點,像素數不能逐一相等(同一則本機 2283、CI 2785);那一塊由宣告的人照量到的範圍寫,可以寬幾格。
+ * 抓不到的(照實寫):筆數沒變、只是換成別的 class 或數字,而且畫面與位置都沒變;或像素本來就記一塊,又在那一塊裡面變。
+ * @param {object} r compareOne 的結果
+ * @returns {Measured}
+ */
+export function measuredOf(r) {
+  if (r.geoDiff === undefined) return { tables: String(r.tables) }
+  const pixels = r.pixelDiff === 0 ? 0 : r.pixelDiff === -1 ? { size: r.pixelSize } : { within: r.pixelBox }
+  return { elements: String(r.elements), geo: r.geoDiff, class: r.classDiff, style: r.styleDiff, pixels }
+}
+
+/** 宣告記的跟量到的不同在哪;相同 → null。像素:記 0 就要 0;記一塊,量到的要落在那一塊以內(變沒了也算不同) */
+export function measuredMismatch(expected, actual) {
+  const same = Object.keys(actual).every((k) => k === 'pixels' || expected[k] === actual[k]) && Object.keys(expected).length === Object.keys(actual).length
+  const [e, a] = [expected.pixels, actual.pixels]
+  const inside = e?.within && a?.within ? a.within.every((v, i) => (i < 2 ? v >= e.within[i] : v <= e.within[i])) : JSON.stringify(e) === JSON.stringify(a)
+  return same && inside ? null : `宣告 ${JSON.stringify(expected)}、量到 ${JSON.stringify(actual)}`
+}
+
+const isCount = (v) => Number.isInteger(v) && v >= 0
+function checkMeasured(m, label) {
+  const bad = (why) => { throw new Error(`${label}.measured ${why}(照 changed.json 的 measured 抄)`) }
+  if (!m || typeof m !== 'object' || Array.isArray(m)) bad('要是物件')
+  const keys = Object.keys(m).sort().join()
+  if (keys === 'tables') return typeof m.tables === 'string' || bad('的 tables 要是字串')
+  if (keys !== 'class,elements,geo,pixels,style') bad(`的欄位要正好是 elements / geo / class / style / pixels(收到 ${keys})`)
+  if (typeof m.elements !== 'string' || ![m.geo, m.class, m.style].every(isCount)) bad('的 elements 要是字串,geo / class / style 要是非負整數')
+  const p = m.pixels
+  if (p !== 0 && !(Array.isArray(p?.within) && p.within.length === 4 && p.within.every(isCount)) && typeof p?.size !== 'string') bad('的 pixels 要是 0、{ within: [左, 上, 右, 下] } 或 { size }')
 }
 
 export function readExpectedChanges(doc) {
@@ -53,7 +89,8 @@ export function parseDeclarations(doc, label) {
   return doc.entries.map((entry, i) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${label}:entries[${i}] 要是物件`)
     if (Object.hasOwn(entry, 'evidence')) checkEvidence(entry.evidence, `${label}:entries[${i}]`)
-    const keys = Object.keys(entry).filter(k => k !== 'evidence').sort()
+    if (Object.hasOwn(entry, 'measured')) checkMeasured(entry.measured, `${label}:entries[${i}]`)
+    const keys = Object.keys(entry).filter(k => k !== 'evidence' && k !== 'measured').sort()
     if (JSON.stringify(keys) !== JSON.stringify(ENTRY_KEYS)) throw new Error(`${label}:entries[${i}] 的欄位要正好是 ${ENTRY_KEYS.join(' / ')}(收到 ${keys.join(' / ')})`)
     for (const k of ENTRY_KEYS) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:entries[${i}].${k} 要是非空字串`)
     return { ...entry }
@@ -67,7 +104,9 @@ const REWRITE_KEYS = ['attr', 'change', 'pattern', 'reason', 'replacement']
  * 為什麼要有:閘除了幾何與截圖,也比每個元素的 class / style 屬性(畫面上看不到的狀態 —— 滑過、聚焦 —— 只有 class 變了才看得出來)。
  * 把儲存格內距從 `padding-block` 拆成上下兩條,每一張表每一格的 style 字串都變了,但固定列高的表畫面一個像素都沒變;
  * 把這幾百則寫成「有變」= 宣告清單說謊(性質是「畫面有變的集合」)。所以寫法替換另外宣告:比之前先套在候選那一邊(正規式 → 基準的寫法),
- * 其餘差異照樣算有變。跟宣告同一個取差規則(候選有、基準沒有的才生效),一次都沒套到的替換 = 清單過期(全範圍、不分片時判)。
+ * 其餘差異照樣算有變。跟宣告同一個取差規則(候選有、基準沒有的才生效),沒套到的替換 = 清單過期。
+ * `seenIn` = 一定套得到它的那一則的鍵(2026-12-26,BL-1402)。CI 固定分片,每一片只看得到自己那幾則,「一次都沒套到」沒有人判得出來;
+ * 寫明在哪一則,輪到那一則的那一片就判得出來,不必等各片合起來。生效的每一條都要寫。
  * `moved: 'to-parent'` = 那一段原封不動搬到爸爸身上(2026-12-26,BL-1237:高度上限從捲動盒搬到外面那一層)。比之前把基準的那一段也搬過去再逐字比,
  * 所以搬完數字不一樣照樣算有變。pattern 要從頭認起(`^`),指名到那一種元素;replacement 要是空字串。
  * @param {unknown} doc
@@ -81,13 +120,13 @@ export function parseRewrites(doc, label) {
   return list.map((entry, i) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${label}:rewrites[${i}] 要是物件`)
     const keys = Object.keys(entry).sort()
-    if (JSON.stringify(keys.filter((k) => k !== 'moved')) !== JSON.stringify(REWRITE_KEYS)) throw new Error(`${label}:rewrites[${i}] 的欄位要正好是 ${REWRITE_KEYS.join(' / ')}(可加 moved;收到 ${keys.join(' / ')})`)
+    if (JSON.stringify(keys.filter((k) => k !== 'moved' && k !== 'seenIn')) !== JSON.stringify(REWRITE_KEYS)) throw new Error(`${label}:rewrites[${i}] 的欄位要正好是 ${REWRITE_KEYS.join(' / ')}(可加 moved、seenIn;收到 ${keys.join(' / ')})`)
     if (Object.hasOwn(entry, 'moved') && (entry.moved !== 'to-parent' || entry.replacement !== '' || !/^\^/.test(entry.pattern))) throw new Error(`${label}:rewrites[${i}].moved 只能是 to-parent,而且 pattern 要從 ^ 開始、replacement 要是空字串`)
     if (entry.attr !== 'class' && entry.attr !== 'style') throw new Error(`${label}:rewrites[${i}].attr 只能是 class 或 style`)
     for (const k of ['pattern', 'change', 'reason']) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:rewrites[${i}].${k} 要是非空字串`)
     if (typeof entry.replacement !== 'string') throw new Error(`${label}:rewrites[${i}].replacement 要是字串`)
     try { new RegExp(entry.pattern, 'g') } catch (error) { throw new Error(`${label}:rewrites[${i}].pattern 不是合法的正規式(${error.message})`) }
-    return { attr: entry.attr, pattern: entry.pattern, replacement: entry.replacement, ...(entry.moved ? { moved: entry.moved } : {}), change: entry.change, reason: entry.reason }
+    return { attr: entry.attr, pattern: entry.pattern, replacement: entry.replacement, ...(entry.moved ? { moved: entry.moved } : {}), ...(entry.seenIn ? { seenIn: entry.seenIn } : {}), change: entry.change, reason: entry.reason }
   })
 }
 
@@ -122,7 +161,7 @@ export function parseAdded(doc, label) {
   return list.map((entry, i) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${label}:added[${i}] 要是物件`)
     const keys = Object.keys(entry).sort()
-    if (JSON.stringify(keys) !== JSON.stringify(ADDED_KEYS)) throw new Error(`${label}:added[${i}] 的欄位要正好是 ${ADDED_KEYS.join(' / ')}(收到 ${keys.join(' / ')})`)
+    if (JSON.stringify(keys.filter((k) => k !== 'seenIn')) !== JSON.stringify(ADDED_KEYS)) throw new Error(`${label}:added[${i}] 的欄位要正好是 ${ADDED_KEYS.join(' / ')}(可加 seenIn;收到 ${keys.join(' / ')})`)
     for (const k of ADDED_KEYS) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:added[${i}].${k} 要是非空字串`)
     if (!/^(\[data-[a-z0-9-]+\]|\[aria-hidden\]\.[A-Za-z][\w-]*)$/.test(entry.selector)) throw new Error(`${label}:added[${i}].selector 只能是一個 data 屬性、或 [aria-hidden] 加一個 class(例:[aria-hidden].dtStickyLane),指名到那一種元素`)
     return { ...entry }
@@ -165,16 +204,16 @@ export function activeDeclarations(candidate, base) {
  *   planned: string[],                 這一次(這一片)要比的鍵
  *   universe?: string[],               全部分片合起來的鍵(分片跑時給;不給 = planned)—— 「宣告的鍵不在比對範圍」對它判,
  *                                      「宣告會變卻沒變」只對這一片判(別片的宣告由別片判)
- *   results: { key: string, status: 'same' | 'changed' | 'no-table' | 'error', evidence?: {base: string, candidate: string} }[],
+ *   results: { key: string, status: 'same' | 'changed' | 'no-table' | 'error', measured?: Measured, applied?: string[], evidence?: {base: string, candidate: string} }[],
+ *                                      measured = 量到的變動(measuredOf);applied = 這一則套到了哪幾條寫法替換與新元素(id)
  *   requireEvidence?: boolean,
  *   declared: Map<string, Declaration> | Set<string>,   生效的宣告
  *   fullScope: boolean,                沒有用 --only / --limit / --set 縮小範圍(縮小時,不在範圍內的宣告不判)
- *   rewrites?: { id: string, hits: number }[],  生效的寫法替換各套到幾次(屬性字串真的被換掉的次數)
- *   sharded?: boolean,                 分片跑(一個替換可能只在別片套得到,這一片不判它沒套到)
+ *   rewrites?: { id: string, seenIn?: string }[],  生效的寫法替換與新元素,各自一定套得到的是哪一則
  * }} input
- * @returns {{ code: 0 | 1 | 2, unexpected: string[], stale: string[], outOfScope: string[], staleRewrites: string[], unverified: string[], drift: string[], incomparable: string[], compared: number, errors: number, reason: string }}
+ * @returns {{ code: 0 | 1 | 2, unexpected: string[], stale: string[], outOfScope: string[], staleRewrites: string[], unmeasured: string[], offRecord: string[], unverified: string[], drift: string[], incomparable: string[], compared: number, errors: number, reason: string }}
  */
-export function judgeBaselineRun({ planned, universe = planned, results, declared, fullScope, rewrites = [], sharded = false, requireEvidence = false }) {
+export function judgeBaselineRun({ planned, universe = planned, results, declared, fullScope, rewrites = [], requireEvidence = false }) {
   const keys = declared instanceof Map ? [...declared.keys()] : [...declared]
   const declaredSet = new Set(keys)
   const plannedSet = new Set(planned)
@@ -187,7 +226,18 @@ export function judgeBaselineRun({ planned, universe = planned, results, declare
   const stale = keys.filter(k => plannedSet.has(k) && byKey.get(k)?.status !== 'changed')
   const universeSet = new Set(universe)
   const outOfScope = fullScope ? keys.filter((k) => !universeSet.has(k)) : []
-  const staleRewrites = fullScope && !sharded ? rewrites.filter((r) => r.hits === 0).map((r) => r.id) : []
+  // 輪到寫明的那一則、卻沒套到 = 過期;沒寫是哪一則、或寫的鍵哪一片都沒有,也是清單寫錯
+  const staleRewrites = rewrites.filter((r) => (plannedSet.has(r.seenIn) ? !byKey.get(r.seenIn)?.applied?.includes(r.id) : fullScope && !universeSet.has(r.seenIn)))
+    .map((r) => `${r.id};${r.seenIn ? `應該在 ${r.seenIn}` : '沒寫 seenIn'}`)
+  // 宣告過的那幾則:量到的數字要跟宣告記的相同;沒記 = 之後再變也看不到,也算紅
+  const unmeasured = [], offRecord = []; let onRecord = 0
+  if (declared instanceof Map) for (const key of changed) {
+    const d = declared.get(key)
+    if (!d || !Object.hasOwn(d, 'reason')) continue
+    if (!d.measured) { unmeasured.push(key); continue }
+    const why = measuredMismatch(d.measured, byKey.get(key).measured ?? {})
+    if (why) offRecord.push(`${key}:${why}`); else onRecord += 1
+  }
   const unverified = [], drift = [], incomparable = []
   for (const key of changed) {
     if (!declaredSet.has(key)) continue
@@ -197,7 +247,7 @@ export function judgeBaselineRun({ planned, universe = planned, results, declare
     else if (!actual || expected.base !== actual.base) incomparable.push(key)
     else if (expected.candidate !== actual.candidate) drift.push(key)
   }
-  const base = { unexpected, stale, outOfScope, staleRewrites, compared, errors, unverified, drift, incomparable }
+  const base = { unexpected, stale, outOfScope, staleRewrites, unmeasured, offRecord, compared, errors, unverified, drift, incomparable }
   if (byKey.size !== results.length || results.some(r => !plannedSet.has(r.key))) {
     return { ...base, code: 2, reason: '量測結果有重複或計畫外的鍵' }
   }
@@ -206,17 +256,19 @@ export function judgeBaselineRun({ planned, universe = planned, results, declare
   if (missing.length > 0) return { ...base, code: 2, reason: `${missing.length} 則計畫內的項目沒有結果(第一則 ${missing[0]})` }
   if (compared === 0) return { ...base, code: 2, reason: '一則都沒比到(全部沒有表格,或範圍被篩空)' }
   if (incomparable.length) return { ...base, code: 2, reason: `缺量測或參考畫面不一致，無法比對 ${incomparable.length} 則（${incomparable[0]}）` }
-  if (unexpected.length || stale.length || outOfScope.length || staleRewrites.length || drift.length) {
+  if (unexpected.length || stale.length || outOfScope.length || staleRewrites.length || unmeasured.length || offRecord.length || drift.length) {
     const parts = []
     if (drift.length) parts.push(`已宣告的畫面再次變動 ${drift.length} 則`)
     if (unexpected.length) parts.push(`沒宣告卻有變 ${unexpected.length} 則`)
     if (stale.length) parts.push(`宣告會變卻沒變 ${stale.length} 則`)
     if (outOfScope.length) parts.push(`宣告的鍵不在比對範圍 ${outOfScope.length} 則(打錯字、範例已刪或改名)`)
-    if (staleRewrites.length) parts.push(`宣告的寫法替換一次都沒套到 ${staleRewrites.length} 條(清單過期或正規式寫錯)`)
+    if (staleRewrites.length) parts.push(`宣告的寫法替換、新元素沒套到 ${staleRewrites.length} 條(清單過期或寫錯)`)
+    if (offRecord.length) parts.push(`宣告過、但量到的跟宣告記的不同 ${offRecord.length} 則`)
+    if (unmeasured.length) parts.push(`宣告沒記量到的數字 ${unmeasured.length} 則`)
     return { ...base, code: 1, reason: parts.join(';') }
   }
   if (requireEvidence && unverified.length) return { ...base, code: 2, reason: `缺少已核對的圖像與幾何證據 ${unverified.length} 則（${unverified[0]}）` }
-  return { ...base, code: 0, reason: `變更清單相符，已比對畫面證據 ${changed.length - unverified.length} 則，僅核對鍵名 ${unverified.length} 則` }
+  return { ...base, code: 0, reason: `變更清單相符:宣告過的 ${changed.length} 則裡,量到的數字也核對過 ${onRecord} 則、畫面證據比對過 ${changed.length - unverified.length} 則` }
 }
 
 /**

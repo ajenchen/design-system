@@ -12,12 +12,15 @@
  *
  * 要保證的性質(逐字):**候選建置裡「畫面有變的範例集合」等於事先宣告的那個集合 —— 沒宣告的一則都不能變,宣告了的每一則都要真的變。**
  * 宣告清單 = scripts/data/data-table-baseline-declared.json(預設空);每一個會改畫面的 commit 連同理由一起加筆數:
- *   { "schemaVersion": 1, "entries": [ { "key": "<組>|<範例 id 或夾具標籤>", "change": "<哪一件,例:BL-168 (1)>", "reason": "<為什麼會變、變多少>" } ],
+ *   { "schemaVersion": 1, "entries": [ { "key": "<組>|<範例 id 或夾具標籤>", "change": "<哪一件,例:BL-168 (1)>", "reason": "<為什麼會變、變多少>", "measured": { … } } ],
  *     "rewrites": [ { "attr": "class" | "style", "pattern": "<正規式>", "replacement": "<基準的寫法>", "change": "…", "reason": "…" } ],
  *     "added": [ { "selector": "[data-…]" | "[aria-hidden].<class>", "change": "…", "reason": "…" } ] }
  * rewrites(選填,2026-12-04)= 寫法換了、畫面不變的機械式替換:比 class / style 前先套在候選那一邊(加 "moved": "to-parent" = 那一段
  * 原封不動搬到爸爸身上,把基準的也搬過去再逐字比);added(選填,2026-12-26)= 候選新加、看不見的裝飾元素,對位置之前先略過,後面的元素才不會全部錯開一格。
- * 兩種都只動「怎麼對起來」,位置大小與截圖照比;一次都沒套到 = 清單過期(理由見 lib/data-table-baseline-judge.mjs parseRewrites / parseAdded)。--class-map 是同一件事的命令列舊寫法(手動比任意兩份建置時用)。
+ * 每一條都寫 seenIn = 一定套得到它的那一則的鍵:CI 分六片跑,輪到那一則的那一片判得出「沒套到」(BL-1402)。
+ * measured = 那一則量到的數字(元素、位置、class、style 各幾筆不同,像素在哪一塊以內),跟這一次量到的不同就紅(BL-1403);照輸出目錄的
+ * changed.json 抄,像素的那一塊寫寬幾格(字的邊緣每台機器差一點)。
+ * 兩種都只動「怎麼對起來」,位置大小與截圖照比;沒套到 = 清單過期(理由見 lib/data-table-baseline-judge.mjs parseRewrites / parseAdded)。--class-map 是同一件事的命令列舊寫法(手動比任意兩份建置時用)。
  * 生效的只有**候選這邊有、基準那一份沒有**的筆數(key + change;scripts/lib/data-table-baseline-judge.mjs activeDeclarations)——
  * 合併後基準已經含那次改動,那幾筆自動失效,不必有人記得清空;已經在上一個發布點裡的筆數可以整批移出(生效集合不變,
  * 帳本 = 那個發布點的同一個檔。2026-12-22 移出 706 筆 + 14 條替換,961 KB → 295 KB)。同一則之後再被改,另加一筆(change 不同)。
@@ -52,7 +55,7 @@
  *                參考建置或環境不同，量測不可比時回 2。相同參考下候選再次改動回 1。不會自動核准任何差異。
  *   --class-map  預期的機械式 class 替換:[["<正規式>", "<替換>"], …],比 class 前先套在候選那一邊
  *                (例:第一步把列高 class 從 h-table-row-md 換成讀變數的寫法,畫面不變,不該算差異)。
- *   --out        輸出目錄(預設 tmp/datatable-baseline;CI 上傳成產物):result.jsonl(每則一行)、changed.json(有變的鍵,可直接抄進宣告清單)、
+ *   --out        輸出目錄(預設 tmp/datatable-baseline;CI 上傳成產物):result.jsonl(每則一行)、changed.json(有變的鍵與 measured,可直接抄進宣告清單)、
  *                shots/(有變的每一則各存基準 / 候選兩張整頁截圖)。
  *   --globals    stories 那一組要帶的 Storybook globals(例:theme:dark);不給 = 預設主題、標準密度。
  *   --only       只比鍵裡含這個字串的項目(鍵 = 「<組>|<範例 id 或夾具標籤>」);--limit = 只比前 N 項。兩者都是縮小範圍用,正式結論要全跑。
@@ -85,7 +88,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, launchBrowser, openStory, prepareStableScreenshot, requireFreshStorybookBuild, untilSettled } from '../lib/launch-browser.mjs'
 import { installShiftedDate } from '../lib/shifted-date.mjs'
-import { activeAdded, activeDeclarations, activeRewrites, judgeBaselineRun, parseAdded, parseDeclarations, readExpectedChanges, parseRewrites, resolveBaseBuild } from '../lib/data-table-baseline-judge.mjs'
+import { activeAdded, activeDeclarations, activeRewrites, judgeBaselineRun, parseAdded, parseDeclarations, readExpectedChanges, parseRewrites, measuredOf, resolveBaseBuild } from '../lib/data-table-baseline-judge.mjs'
 import { printSelftestLine } from '../lib/gate-selftest-meta.mjs'
 import { splitNulPaths } from '../lib/git-nul-paths.mjs'
 import { readFileAtRev } from '../lib/git-path-at-rev.mjs'
@@ -239,6 +242,8 @@ if (SELFTEST) {
     ['同一則換一件改動(change 不同)→ 生效', act([D('s|a'), D('s|a', 'BL-168 (2)')], [D('s|a')]) === 's|a'],
     ['同一則這次生效兩筆 → 丟例外', throwsOf(() => activeDeclarations([D('s|a'), D('s|a', 'BL-168 (2)')], null))],
     ['清單檔多一個欄位 → 丟例外', throwsOf(() => parseDeclarations({ schemaVersion: 1, entries: [{ ...D('s|a'), extra: 'x' }] }, 't'))],
+    ['記的數字讀得到;少一欄、負數、像素寫成數目 → 丟例外', parseDeclarations({ schemaVersion: 1, entries: [{ ...D('s|a'), measured: measuredOf({ elements: 9, geoDiff: 1, classDiff: 2, styleDiff: 0, pixelDiff: 5, pixelBox: [1, 2, 3, 4] }) }] }, 't')[0].measured.pixels.within.join() === '1,2,3,4'
+      && [{ geo: undefined }, { geo: -1 }, { pixels: 5 }, { pixels: { within: [1, 2, 3] } }].every((m) => throwsOf(() => parseDeclarations({ schemaVersion: 1, entries: [{ ...D('s|a'), measured: JSON.parse(JSON.stringify({ elements: '9', geo: 1, class: 2, style: 0, pixels: 0, ...m })) }] }, 't')))],
     ['清單檔理由空白 → 丟例外', throwsOf(() => parseDeclarations({ schemaVersion: 1, entries: [D('s|a', 'BL-168 (1)', ' ')] }, 't'))],
     ['清單檔沒有 schemaVersion → 丟例外', throwsOf(() => parseDeclarations({ entries: [] }, 't'))],
     ['repo 裡的清單檔讀得懂', !throwsOf(() => { const doc = JSON.parse(readFileSync(join(ROOT, DECLARED_FILE), 'utf8')); parseDeclarations(doc, DECLARED_FILE); parseRewrites(doc, DECLARED_FILE); parseAdded(doc, DECLARED_FILE) })],
@@ -256,10 +261,26 @@ if (SELFTEST) {
     ['新元素少理由 → 丟例外', throwsOf(() => parseAdded({ added: [{ ...N(), reason: ' ' }] }, 't'))],
     ['基準已有同一種新元素 → 不生效;換一件改動 → 生效', activeAdded([N(), N('BL-201')], [N()]).map((a) => a.change).join() === 'BL-201'],
   ]
+  // 寫法替換寫的那一則(seenIn);這一片 = s|a,全部 = s|a + s|b
+  const seen = (seenIn, applied = [], fullScope = true) => ({ planned: ['s|a'], universe: ['s|a', 's|b'], results: [{ ...R('s|a', 'same'), applied }], declared: new Set(), fullScope, rewrites: [{ id: 'w', seenIn }] })
+  // 宣告記的數字(measured)跟量到的;像素 = 0 或變的那一塊
+  const Q = { elements: '9', geo: 1, class: 2, style: 0, pixels: { within: [10, 10, 20, 20] } }
+  const quantity = (measured, got) => ({ planned: ['s|a'], results: [{ ...R('s|a', 'changed'), measured: { ...Q, ...got } }], declared: new Map([['s|a', { ...D('s|a'), ...(measured ? { measured: { ...Q, ...measured } } : {}) }]]), fullScope: true })
   const rewriteCases = [
-    ['全範圍不分片、替換一次都沒套到 → 紅', { planned: ['s|a'], results: [R('s|a', 'same')], declared: new Set(), fullScope: true, rewrites: [{ id: 'w', hits: 0 }] }, 1],
-    ['全範圍不分片、替換有套到 → 綠', { planned: ['s|a'], results: [R('s|a', 'same')], declared: new Set(), fullScope: true, rewrites: [{ id: 'w', hits: 3 }] }, 0],
-    ['分片跑、這一片沒套到 → 不判(可能在別片)→ 綠', { planned: ['s|a'], results: [R('s|a', 'same')], declared: new Set(), fullScope: true, sharded: true, rewrites: [{ id: 'w', hits: 0 }] }, 0],
+    ['寫明的那一則套到了 → 綠', seen('s|a', ['w']), 0],
+    ['寫明的那一則沒套到(分片跑也判得出)→ 紅', seen('s|a', ['別條']), 1],
+    ['寫明的那一則在別片 → 這一片不判 → 綠', seen('s|b'), 0],
+    ['寫明的那一則哪一片都沒有 → 紅', seen('s|c'), 1],
+    ['沒寫是哪一則 → 紅', seen(undefined, ['w']), 1],
+    ['縮小範圍跑、寫明的那一則不在裡面 → 不判 → 綠', seen('s|b', [], false), 0],
+    ['宣告過、數字相同、像素在那一塊以內 → 綠', quantity({}, { pixels: { within: [11, 10, 20, 19] } }), 0],
+    ['宣告過、沒記數字 → 紅', quantity(null, {}), 1],
+    ...['geo', 'class', 'style'].map((k) => [`宣告過、${k} 多一筆 → 紅`, quantity({}, { [k]: Q[k] + 1 }), 1]),
+    ['宣告過、元素多一個 → 紅', quantity({}, { elements: '9 → 10' }), 1],
+    ...[0, 1, 2, 3].map((i) => [`宣告過、像素變到那一塊外面(第 ${i + 1} 邊)→ 紅`, quantity({}, { pixels: { within: Q.pixels.within.map((v, j) => (j === i ? v + (i < 2 ? -1 : 1) : v)) } }), 1]),
+    ['宣告過、記 0 像素卻變了 → 紅', quantity({ pixels: 0 }, {}), 1],
+    ['宣告過、記一塊卻一個像素都沒變 → 紅', quantity({}, { pixels: 0 }), 1],
+    ['宣告過、截圖變成別的大小 → 紅', quantity({ pixels: { size: '1x1 → 1x2' } }, { pixels: { size: '1x1 → 1x3' } }), 1],
   ]
   // 基準從哪來(resolveBaseBuild;規格核對必修 M1):只有「候選建自合併基底 + HEAD 就是合併基底 + 建置輸入乾淨」才拿候選當基準
   const MB = 'a'.repeat(40); const OTHER = 'b'.repeat(40)
@@ -277,7 +298,7 @@ if (SELFTEST) {
   }
   for (const [name, input, code] of rewriteCases) {
     const got = judgeBaselineRun(input)
-    if (got.code !== code) { bad += 1; console.error(`✗ 寫法替換「${name}」:期望 ${code},得到 ${got.code}(${got.reason})`) }
+    if (got.code !== code) { bad += 1; console.error(`✗ 寫法替換與宣告的數字「${name}」:期望 ${code},得到 ${got.code}(${got.reason})`) }
   }
   // 範例載不載入得到表格(lib/story-import-reach.mjs):碰得到的一定要開;只有整條 import 追得完、都碰不到才不開
   const D_ = 'packages/design-system/src'
@@ -303,7 +324,7 @@ if (SELFTEST) {
   }
   for (const [name, ok] of declCases) if (!ok) { bad += 1; console.error(`✗ 宣告清單「${name}」不成立`) }
   if (bad) { console.error(`✗ 判定表 ${bad} 格不成立 —— 這支閘的結束碼不能當證據`); process.exit(1) }
-  printSelftestLine(`✓ 判定表 ${cases.length} 格 + 宣告清單 ${declCases.length} 格 + 寫法替換 ${rewriteCases.length} 格 + 基準從哪來 ${baseCases.length} 格 + 載不載入得到表格 ${reachCases.length} 格成立`)
+  printSelftestLine(`✓ 判定表 ${cases.length} 格 + 宣告清單 ${declCases.length} 格 + 寫法替換與宣告的數字 ${rewriteCases.length} 格 + 基準從哪來 ${baseCases.length} 格 + 載不載入得到表格 ${reachCases.length} 格成立`)
 }
 
 if (B_DEFAULT) requireFreshStorybookBuild(B, ['packages/design-system/src', 'apps'])
@@ -610,15 +631,18 @@ async function compareOne(sideA, sideB, it, { injectB = null } = {}) {
   const changed = geo.length > 0 || cls.length > 0 || sty.length > 0 || px.diff !== 0 || a.sig.geo.length !== b.sig.geo.length
   return {
     key: it.key, status: changed ? 'changed' : 'same', tables: a.sig.tables, dataRows: a.sig.dataRows, elements,
-    geoDiff: geo.length, classDiff: cls.length, styleDiff: sty.length, pixelDiff: px.diff, pixelBox: px.box ?? undefined, pixelMaxDelta: px.maxDelta ?? undefined,
+    geoDiff: geo.length, classDiff: cls.length, styleDiff: sty.length, pixelDiff: px.diff, pixelSize: px.size, pixelBox: px.box ?? undefined, pixelMaxDelta: px.maxDelta ?? undefined,
     samples: changed ? { geo: geo.slice(0, 4), cls: cls.slice(0, 3), sty: sty.slice(0, 3) } : undefined,
     evidence: changed ? evidenceFor(it.key, a, b) : undefined,
     shots: changed ? { a: a.png, b: b.png } : undefined,
   }
 }
+/** 生效的寫法替換與新元素(有 id 的) */
+const registered = () => [...REWRITES.class, ...REWRITES.style, ...MOVES.class, ...MOVES.style, ...ADDED].filter((w) => w.id)
 async function compareWithRetry(sideA, sideB, it, options) {
   for (let attempt = 0; attempt < 2; attempt++) {
-    try { return await compareOne(sideA, sideB, it, options) } catch (error) {
+    const before = new Map(registered().map((w) => [w.id, w.hits]))
+    try { return { ...await compareOne(sideA, sideB, it, options), applied: registered().filter((w) => w.hits > before.get(w.id)).map((w) => w.id) } } catch (error) {
       if (attempt === 1) return { key: it.key, status: 'error', error: String(error?.message ?? error).slice(0, 400) }
       await boot()
     }
@@ -690,8 +714,8 @@ if (SELF_CHECK) {
 const { declared, rewrites: declaredRewrites, added: declaredAdded } = loadDeclared()
 const changesPath = join(OUT, 'changed.json')
 if (arg('expect') && resolve(arg('expect')) === changesPath) fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}: --out 會覆蓋 --expect，請分開存放`)
-for (const w of declaredRewrites) (w.moved ? MOVES : REWRITES)[w.attr].push({ re: new RegExp(w.pattern, w.moved ? '' : 'g'), to: w.replacement, id: `${w.attr} /${w.pattern}/ → ${w.moved ? '搬到爸爸身上' : w.replacement}(${w.change})`, hits: 0 })
-ADDED = declaredAdded.map((n) => ({ selector: n.selector, id: `新元素 ${n.selector}(${n.change})`, hits: 0 }))
+for (const w of declaredRewrites) (w.moved ? MOVES : REWRITES)[w.attr].push({ re: new RegExp(w.pattern, w.moved ? '' : 'g'), to: w.replacement, id: `${w.attr} /${w.pattern}/ → ${w.moved ? '搬到爸爸身上' : w.replacement}(${w.change})`, seenIn: w.seenIn, hits: 0 })
+ADDED = declaredAdded.map((n) => ({ selector: n.selector, id: `新元素 ${n.selector}(${n.change})`, seenIn: n.seenIn, hits: 0 }))
 const allItems = plan()
 const items = SHARD ? allItems.filter((_, i) => i % SHARD.n === SHARD.k) : allItems
 if (SHARD) console.log(`分片 ${SHARD.k}/${SHARD.n}:全部 ${allItems.length} 項裡這一片 ${items.length} 項`)
@@ -705,27 +729,28 @@ const results = []
 for (const it of items) {
   const r = await compareWithRetry(sa, sb, it, { injectB: INJECT_B })
   if (r.status === 'same') totals.same += 1
-  else if (r.status === 'changed') { totals.changed += 1; changed.set(r.key, r.evidence) }
+  else if (r.status === 'changed') { totals.changed += 1; changed.set(r.key, r) }
   else if (r.status === 'no-table') totals.noTable += 1
   else totals.errors += 1
-  results.push({ key: r.key, status: r.status, evidence: r.evidence })
+  results.push({ key: r.key, status: r.status, evidence: r.evidence, applied: r.applied, measured: r.status === 'changed' ? measuredOf(r) : undefined })
   const { shots, ...record } = r
   appendFileSync(join(OUT, 'result.jsonl'), JSON.stringify(record) + '\n')
   if (shots) { const safe = r.key.replace(/[^a-z0-9-]/gi, '_').slice(-100); writeFileSync(join(OUT, 'shots', `${safe}.a.png`), shots.a); writeFileSync(join(OUT, 'shots', `${safe}.b.png`), shots.b) }
   const line = describe(r)
   if (line) console.log(line)
 }
-const rewriteHits = [...REWRITES.class, ...REWRITES.style, ...MOVES.class, ...MOVES.style, ...ADDED].filter((w) => w.id).map((w) => ({ id: w.id, hits: w.hits }))
-for (const w of rewriteHits) console.log(`寫法替換套到 ${w.hits} 次:${w.id}`)
-const verdict = judgeBaselineRun({ planned: items.map((it) => it.key), universe: allItems.map((it) => it.key), results, declared, requireEvidence: REQUIRE_EVIDENCE, fullScope: FULL_SCOPE, rewrites: rewriteHits, sharded: SHARD != null })
-writeFileSync(changesPath, JSON.stringify({ changed: [...changed.keys()], evidence: Object.fromEntries(changed) }, null, 2) + '\n')
+for (const w of registered()) console.log(`寫法替換套到 ${w.hits} 次:${w.id}`)
+const verdict = judgeBaselineRun({ planned: items.map((it) => it.key), universe: allItems.map((it) => it.key), results, declared, requireEvidence: REQUIRE_EVIDENCE, fullScope: FULL_SCOPE, rewrites: registered() })
+writeFileSync(changesPath, JSON.stringify({ changed: [...changed.keys()], evidence: Object.fromEntries([...changed].map(([k, r]) => [k, r.evidence])), measured: Object.fromEntries([...changed].map(([k, r]) => [k, measuredOf(r)])) }, null, 2) + '\n')
 console.log(`\n== 總計 ${JSON.stringify(totals)}`)
 if (onlyA.length || onlyB.length) console.log(`(只在基準的範例 ${onlyA.length} 則、只在候選的 ${onlyB.length} 則,無從比對${onlyB.length ? `:候選新增 ${onlyB.slice(0, 8).join(', ')}${onlyB.length > 8 ? ' …' : ''}` : ''})`)
 if (verdict.code === 2) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${verdict.reason}(實際比到 ${verdict.compared} 則)—— 沒比到不是通過`); await finish(2) }
 if (verdict.drift.length) console.error(`✗ 同一宣告的候選畫面或幾何已改變，請重新檢視：\n   ${verdict.drift.join('\n   ')}`)
 if (verdict.unexpected.length) console.error(`✗ 沒宣告卻有變 ${verdict.unexpected.length} 則(畫面變了是預期的 → 連同理由加進 ${DECLARED_FILE};截圖在 ${join(OUT, 'shots')}):\n   ${verdict.unexpected.join('\n   ')}`)
 if (verdict.stale.length) console.error(`✗ 宣告會變卻沒變 ${verdict.stale.length} 則(清單過期):\n   ${verdict.stale.join('\n   ')}`)
-if (verdict.staleRewrites.length) console.error(`✗ 宣告的寫法替換、新元素一次都沒套到 ${verdict.staleRewrites.length} 條(清單過期或寫錯):\n   ${verdict.staleRewrites.join('\n   ')}`)
+if (verdict.offRecord.length) console.error(`✗ 宣告過、但量到的跟宣告記的不同 ${verdict.offRecord.length} 則(先看截圖:又變了什麼;該變的 → 理由與 measured 一起改):\n   ${verdict.offRecord.join('\n   ')}`)
+if (verdict.unmeasured.length) console.error(`✗ 宣告沒記量到的數字 ${verdict.unmeasured.length} 則(把 ${changesPath} 的 measured 抄進宣告):\n   ${verdict.unmeasured.join('\n   ')}`)
+if (verdict.staleRewrites.length) console.error(`✗ 宣告的寫法替換、新元素沒套到 ${verdict.staleRewrites.length} 條(清單過期或寫錯):\n   ${verdict.staleRewrites.join('\n   ')}`)
 if (verdict.outOfScope.length) console.error(`✗ 宣告的鍵不在比對範圍 ${verdict.outOfScope.length} 則:\n   ${verdict.outOfScope.join('\n   ')}`)
 if (verdict.code === 0) console.log(`✅ ${verdict.reason}(比到 ${verdict.compared} 則、沒有表格略過 ${totals.noTable} 則)`)
 await finish(verdict.code)
