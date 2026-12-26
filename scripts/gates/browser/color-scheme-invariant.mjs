@@ -84,6 +84,8 @@ const DRAG_VISUAL = readFileSync(join(REPO, 'packages/design-system/src/lib/drag
 const DROP_LINE = DRAG_VISUAL.match(/dropIndicatorRow = \{\s*before: '([^']+)'/)?.[1]
 const DROP_INSIDE = DRAG_VISUAL.match(/dropIndicatorInside = '([^']+)'/)?.[1]
 if (!DROP_LINE || !DROP_INSIDE) throw new Error('lib/drag-visual.ts 讀不到 dropIndicatorRow / dropIndicatorInside —— 量具要跟著改')
+/** 停用選項的說明裡再放兩列選項(一列能用、一列也停用):記號照 SelectionItem(selection-item.tsx)畫出來的 —— 範例頁沒有這種組法,種進頁面量 */
+const NESTED_ROW = '<p aria-disabled="true">說明<span><span data-selection-control><button role="checkbox" data-forced-plant="control"></button></span><span><label data-forced-plant="text">能用</label></span></span><span><span data-selection-control><button role="checkbox" data-disabled disabled></button></span><span><label data-forced-plant="off">也停用</label></span></span></p>'
 const FORCED_CASES = [
   { name: '側欄目前項', story: `${DS}sidebar-展示--row-sync`, on: '[data-sidebar=menu-button][data-active=true]' },
   { name: '檔案樹選中列', story: `${DS}treeview-展示--row-actions`, on: '[role=row][aria-selected=true]' },
@@ -144,6 +146,9 @@ const FORCED_PAIRS = [
   { name: '停用的滑桿跟能用的分得開', story: `${DS}slider-設計規格--state-behavior`, sel: '[aria-disabled=true] .bg-primary', prop: 'backgroundColor', want: 'GrayText', broke: null },
   { name: '停用的選項跟能按的分得開(分段切換)', story: `${DS}segmentedcontrol-展示--view-switcher`, sel: '[role=radio][aria-disabled=true]', prop: 'color', want: 'GrayText', broke: null },
   { name: '停用的選項跟能按的分得開(裡面的字)', story: `${DS}segmentedcontrol-展示--view-switcher`, sel: '[role=radio][aria-disabled=true] *', prop: 'color', want: 'GrayText', broke: null },
+  { name: '停用選項的說明裡,能用的那一列照自己的控件(字)', story: `${DS}button-展示--default`, html: NESTED_ROW, sel: '[data-forced-plant=text]', prop: 'color', want: 'CanvasText', broke: '@layer theme{[aria-disabled=true] *{color:GrayText!important}}' },
+  { name: '停用選項的說明裡,能用的那一列照自己的控件(勾選框)', story: `${DS}button-展示--default`, html: NESTED_ROW, sel: '[data-forced-plant=control]', prop: 'color', want: 'CanvasText', broke: '@layer theme{[aria-disabled=true] *{color:GrayText!important}}' },
+  { name: '停用選項的說明裡,也停用的那一列仍是停用色', story: `${DS}button-展示--default`, html: NESTED_ROW, sel: '[data-forced-plant=off]', prop: 'color', want: 'GrayText', broke: '@layer theme{[data-forced-plant=off]{color:CanvasText!important}}' },
   { name: '圖表圖例的色塊留原色', story: `${DS}chart-展示--donut-chart-traffic-source`, sel: '[style*="background-color"]:empty', prop: 'forcedColorAdjust', want: 'none', broke: null },
   { name: '時間格的事件有輪廓', story: `${DS}calendar-展示--team-day-view`, sel: '[data-calendar-block]', prop: 'outlineStyle', want: 'solid', broke: null },
   { name: '分隔線畫得出來', story: `${DS}separator-設計規格--overview`, sel: '.bg-divider', prop: 'backgroundColor', want: 'CanvasText', broke: null },

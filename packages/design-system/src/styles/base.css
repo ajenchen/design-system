@@ -459,6 +459,12 @@
     [style*='background-color']:empty {
       forced-color-adjust: none;
     }
+    /* 停用選項的說明裡再放一列能用的選項:那一整列(勾選框、字、圖示)照自己的控件,把上面鋪下來的停用色換回來(一般模式同一條:selection-item.tsx DISABLED_BY_CONTROL_TEXT)。
+       不能改成「停用色不鋪到裡面」:自帶字色的字不會繼承,停用欄位的值會變回能用的樣子 */
+    [aria-disabled='true'] :has(> [data-selection-control] :enabled),
+    [aria-disabled='true'] :has(> [data-selection-control] :enabled) * {
+      color: CanvasText !important;
+    }
     /* 只靠邊框換色或滑過色說的兩種,畫 2px 框、不填底:
        欄位的「焦點在這裡」「浮層開著」—— 那個模式下所有邊框同一色。認「自己用欄位框寬畫邊框」的那一層 = 欄位外框與就地編輯的檢視外框(只拿框寬去算間距的內層不算,不然會多一圈);連結自己有焦點框,也不算。
        指令清單與下拉的反白游標(剛打開、滑鼠帶過去的)—— 填底是「已選」。裡面的東西拿到焦點時讓給它(command.tsx)。
