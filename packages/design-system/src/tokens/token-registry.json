@@ -1021,6 +1021,17 @@
       "why": "頭像堆疊往左疊的量:選人元件讀它是為了把頭像疊起來,沒有頭像就沒有重疊量 → 頭像的值。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名。產品端原有一處覆寫登記在 known.productExternal(work-management repo;user 2026-11-10 token 第 6 題甲,但「先不要動wm」),該 repo 2026-11-28 讀回 404,登記已移除(BL-051)。user 2026-11-10 拍板 token 第 2 題甲:第二階段搬到主人資料夾(分五批,每批畫面零差異),第三批 2026-11-11 已搬到 components/Avatar/avatar.css,名字與值不變。值與用法 2026-11-15 從 uiSize.spec.md 搬到 avatar.spec.md「頭像堆疊(疊在一起時)」段,spec 改指它(規則 1;稽核 P15)"
     },
     {
+      "match": "--aspect-ratio-value",
+      "class": "component",
+      "owner": "AspectRatio",
+      "home": "components/AspectRatio/aspect-ratio.tsx",
+      "target": "components/AspectRatio/aspect-ratio.tsx",
+      "spec": "components/AspectRatio/aspect-ratio.spec.md",
+      "product": "no",
+      "dsReaders": "any",
+      "why": "比例框自己的比例(寬 / 高):AspectRatio 在執行期寫在框上(= ratio),直接放在框裡的圖表讀它當預設比例、照框填滿(chart.tsx;chart.spec.md「定位」,BL-1183)—— home 是寫入端(執行期才有值,沒有預設宣告)。拿掉 AspectRatio 就沒有意義 → AspectRatio 的值;主人以外的資料夾讀它,閘 C1 要登記(token-system.spec.md 判斷流程第 0 題「主人以外有人讀它」)。產品不讀不覆寫(product: no,同其他元件的值)。【AI 推導】"
+    },
+    {
       "match": "--avatar-size",
       "class": "component",
       "owner": "Avatar",

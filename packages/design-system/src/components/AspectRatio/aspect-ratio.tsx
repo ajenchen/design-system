@@ -23,7 +23,7 @@ import * as AspectRatioPrimitive from '@radix-ui/react-aspect-ratio'
  * ── 常見消費者 ──
  * Coachmark media(coachmark.tsx)/ FileViewer 圖片預覽(file-viewer.tsx)/ Carousel item image、Card thumbnail(未來)
  *
- * 自己有預設比例的元件(Chart)直接放在裡面時,預設比例要跟著這個框:框的比例用 `--ds-aspect-ratio` 交出去、`data-ds-aspect-ratio`
+ * 自己有預設比例的元件(Chart)直接放在裡面時,預設比例要跟著這個框:框的比例用 `--aspect-ratio-value` 交出去、`data-ds-aspect-ratio`
  * 標出框本身,由那個元件自己讀(chart.tsx)。這裡不加排版、不碰子元素,產品在框上寫 block / flex / grid 都不影響。
  */
 
@@ -41,7 +41,7 @@ const AspectRatio = React.forwardRef<
     {...props}
     ratio={ratio}
     data-ds-aspect-ratio=""
-    style={{ ...style, '--ds-aspect-ratio': ratio } as React.CSSProperties}
+    style={{ ...style, '--aspect-ratio-value': ratio } as React.CSSProperties}
   />
 ))
 AspectRatio.displayName = 'AspectRatio'

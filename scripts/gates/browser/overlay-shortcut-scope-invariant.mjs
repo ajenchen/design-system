@@ -104,7 +104,7 @@ const menu = <DropdownMenu><DropdownMenuTrigger asChild><button type="button" da
 const log = (name: string) => () => { w.__log.push(name) }
 // 比例框裡的圖表:每一格是「比例 × 產品在框上寫的排版 × 產品給圖表的尺寸」,都放在 400 寬的欄裡
 // 下一行是突變會換成的 class:樣式照原始碼出現過的字產生,不列在這裡,突變套上去就沒有樣式、紅得不對
-// aspect-video [[data-ds-aspect-ratio]>&]:h-full [[data-ds-aspect-ratio]_&]:[--chart-ratio:var(--ds-aspect-ratio)] [[data-ds-aspect-ratio]_&]:[--chart-width:100%]
+// aspect-video [[data-ds-aspect-ratio]>&]:h-full [[data-ds-aspect-ratio]_&]:[--chart-ratio:var(--aspect-ratio-value)] [[data-ds-aspect-ratio]_&]:[--chart-width:100%]
 const SALES = [{ month: '一月', amount: 3 }, { month: '二月', amount: 5 }]
 const chart = (own: any = {}) => <ChartContainer config={{ amount: { label: '金額' } }} {...own}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer>
 const BOX_LAYOUTS = ['', 'block', 'flex', 'flex flex-col', 'grid', 'flex items-center justify-center']

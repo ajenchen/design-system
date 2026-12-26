@@ -119,7 +119,7 @@ AspectRatio 只鎖比例,所以:
 
 ## shadcn 薄包裝說明([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/aspect-ratio.tsx#L5-L9))
 
-Radix `AspectRatioPrimitive.Root` 的薄包裝:`React.forwardRef` 顯式轉發 ref、`...props` 原封不動傳給 Radix、設 `displayName = 'AspectRatio'`(本 DS 每個對外 export 的統一慣例,React DevTools / Storybook Inspector 才顯示正確名字;shadcn 的 AspectRatio([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/aspect-ratio.tsx#L5-L9))是不轉發 ref、不設 displayName 的函式元件,只多掛 `data-slot`)。不加任何預設樣式,只把 `ratio` 用 CSS 變數 `--ds-aspect-ratio` 交出去,給自己有預設比例的元件讀(Chart,`../Chart/chart.spec.md`「定位」);日後要加預設 className / 自訂 ratio 常數 / 視覺 guard(如強制 border-radius),改這一層。
+Radix `AspectRatioPrimitive.Root` 的薄包裝:`React.forwardRef` 顯式轉發 ref、`...props` 原封不動傳給 Radix、設 `displayName = 'AspectRatio'`(本 DS 每個對外 export 的統一慣例,React DevTools / Storybook Inspector 才顯示正確名字;shadcn 的 AspectRatio([來源](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/aspect-ratio.tsx#L5-L9))是不轉發 ref、不設 displayName 的函式元件,只多掛 `data-slot`)。不加任何預設樣式,只把 `ratio` 用 CSS 變數 `--aspect-ratio-value` 交出去,給自己有預設比例的元件讀(Chart,`../Chart/chart.spec.md`「定位」);日後要加預設 className / 自訂 ratio 常數 / 視覺 guard(如強制 border-radius),改這一層。
 
 ---
 

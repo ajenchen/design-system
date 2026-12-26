@@ -116,7 +116,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
             // 直接放在 AspectRatio 裡:預設比例改用那個框的、寬撐滿 → 剛好填滿,不靠框是 block / flex / grid(自己不寫死高度:寫死了,
             // consumer 給的比例就沒作用)。走變數、不寫成帶條件的 class:條件 class 特異性較高,會蓋掉 consumer 的 aspect-* / w-*。
             'flex aspect-[var(--chart-ratio,16/9)] w-[var(--chart-width,auto)] justify-center text-caption',
-            '[[data-ds-aspect-ratio]>&]:[--chart-ratio:var(--ds-aspect-ratio)] [[data-ds-aspect-ratio]>&]:[--chart-width:100%]',
+            '[[data-ds-aspect-ratio]>&]:[--chart-ratio:var(--aspect-ratio-value)] [[data-ds-aspect-ratio]>&]:[--chart-width:100%]',
             // recharts 內部預設樣式覆寫:grid / axis / tooltip 陰影等
             "[&_.recharts-cartesian-grid_line]:stroke-divider",
             "[&_.recharts-cartesian-axis-tick_text]:fill-fg-muted",
