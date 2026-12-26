@@ -46,10 +46,28 @@ export const loosePx = (row: HTMLElement, gap: number, wordsPx: number): number 
   }, 0)) : 0)
 }
 
-/** 那一排壓到底時,裡面每個東西連間隔最少佔多寬。欄位的最窄寬(`min(100% - 8px, 50px)`)跟著那一排變,直接讀後面那個數字。`but` = 除了它;沒給 = 整排最少多寬(含自己的內距) */
-const leastPx = (row: HTMLElement, but?: Element): number => {
-  const gap = parseFloat(getComputedStyle(row).columnGap) || 0
-  return loosePx(row, gap, 0) + under(row, SQUEEZED, () => inFlow(row).reduce((sum, kid) => (kid === but ? sum : sum + gap + Math.max(layoutInlineSize(kid), parseFloat(getComputedStyle(kid).minWidth.split(',')[1]) || 0)), but ? 0 : layoutInlineSize(row) - gap))
+/**
+ * 那一排壓到底時:[`but` 旁邊的東西連間隔與外距最少佔多寬, 整排最少多寬(含自己的內距)]。一次壓、一次讀完:每多壓一次就多排版一次,欄位多的頁面掛上會變慢。
+ * 欄位的最窄寬(`min(100% - 58px, 50px)`)跟著那一排變,直接讀後面那個數字;`butPx` = `but` 是還沒寫下限的小排時,它要多寬。
+ */
+const leastPx = (row: HTMLElement, but: Element, butPx?: number): [beside: number, whole: number] => {
+  const { style } = row, was = style.cssText, gap = parseFloat(getComputedStyle(row).columnGap) || 0, range = document.createRange()
+  style.cssText += SQUEEZED
+  let beside = 0, own = 0
+  for (const kid of inFlow(row)) {
+    const cs = getComputedStyle(kid), px = Math.max(kid === but && butPx !== undefined ? butPx : layoutInlineSize(kid), parseFloat(cs.minWidth.split(',')[1]) || 0)
+    beside += (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0) // `but` 自己的外距也要扣:它不算在那個寬裡
+    if (kid === but) own = px
+    else beside += gap + px
+  }
+  // 直接寫在排裡、沒有包元素的字
+  for (const node of row.childNodes) if (node.nodeType === 3 && node.textContent!.trim()) {
+    range.selectNode(node)
+    beside += gap + (range.getBoundingClientRect().width * row.offsetWidth / (row.getBoundingClientRect().width || 1) || 0)
+  }
+  const whole = beside + own + layoutInlineSize(row)
+  style.cssText = was
+  return [beside, whole]
 }
 
 /** 我們寫過下限的那一排:[使用端自己的行內值, 我們寫的]。同一排的欄位共用:哪一個變了,就由它重算 */
@@ -72,17 +90,19 @@ export function useRowFloor(ref?: Ref<HTMLDivElement>) {
         floors.delete(row)
       }
       if (!on) return
-      // 沒變就不寫:整排變寬變窄時這個字串不變
-      const room = `100% - ${leastPx(rows[0], el)}px`
-      if (el.style.getPropertyValue('--field-room') !== room) el.style.setProperty('--field-room', room)
-      for (const row of rows.slice(0, -1)) {
-        const { style } = row, { minWidth, overflowX, flexShrink } = getComputedStyle(row), own = style.minWidth, css = style.cssText
-        if (minWidth !== '0px' || overflowX !== 'visible' || flexShrink === '0') return
-        style.flex = 'none'
-        const full = layoutInlineSize(row)
-        style.cssText = css
-        style.minWidth = `min(100% - ${leastPx(row.parentElement!, row)}px, ${Math.min(full, leastPx(row))}px)`
-        floors.set(row, [own, style.minWidth])
+      let kid: HTMLElement = el, need = 0
+      for (const row of rows) {
+        const { style } = row, { minWidth, overflowX, flexShrink } = getComputedStyle(row), css = style.cssText
+        const hold = row !== rows[rows.length - 1] && minWidth === '0px' && overflowX === 'visible' && flexShrink !== '0'
+        let full = 0
+        if (hold) { style.flex = 'none'; full = layoutInlineSize(row); style.cssText = css }
+        const [beside, whole] = leastPx(row, kid, kid === el ? undefined : need), room = `100% - ${beside}px`
+        // 沒變就不寫:整排變寬變窄時這個字串不變
+        if (kid !== el) { floors.set(kid, [kid.style.minWidth, '']); kid.style.minWidth = `min(${room}, ${need}px)`; floors.get(kid)![1] = kid.style.minWidth }
+        else if (el.style.getPropertyValue('--field-room') !== room) el.style.setProperty('--field-room', room)
+        if (!hold) return
+        kid = row
+        need = Math.min(full, whole)
       }
     })
     // 旁邊的東西之後變寬變窄、多一個少一個都重算;藏著掛上、後來才顯示的那一次也由大小的變動叫醒

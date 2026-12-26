@@ -1058,7 +1058,7 @@
       "spec": "components/Field/field-controls.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "why": "欄位最窄寬的上限:整排扣掉旁邊壓到底還佔的寬。lib/row-floor.ts 量了寫在外框上,`--field-min`(fieldWidthStyle、lib/hug-room.ts setFillFloor)讀它;沒量到時(field.css 的預設)幾乎不留。旁邊佔多寬只有執行期才量得到,寫成變數才不必讓每種欄位各自量(BL-1374)。拿掉 Field 就沒有意義 → Field 的值。產品不讀不覆寫(product: no,同 `--field-min`)。【AI 推導 2026-12-26】"
+      "why": "欄位最窄寬的上限:整排扣掉旁邊壓到底還佔的寬。lib/row-floor.ts 量了寫在外框上,`--field-min`(fieldWidthStyle、lib/hug-room.ts setFillFloor)讀它;預設(field.css)是整排扣掉一段間隔。旁邊佔多寬只有執行期才量得到,寫成變數才不必讓每種欄位各自量(BL-1374)。拿掉 Field 就沒有意義 → Field 的值。產品不讀不覆寫(product: no,同 `--field-min`)。【AI 推導 2026-12-26】"
     },
     {
       "match": "--aspect-ratio-value",

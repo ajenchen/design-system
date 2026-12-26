@@ -21,25 +21,22 @@ const ARROW_INSET_PX = 12
 
 /** 一排包在另一排裡,而且自己多寬由內容決定:它現在的寬 = 現在畫了幾個,不能拿來算放得下幾個(BL-1297) */
 const isNestedRow = (row: HTMLElement): boolean => inRow(row.parentElement) && getComputedStyle(row).flexGrow === '0'
-const hugs = (el: Element) => el.querySelectorAll('.w-fit[data-field-mode]').length
-/** 還要再往外算一排:外面沒有另一組這種欄位。有的話兩組互相等,分不出多寬 */
-const goesOut = (row: HTMLElement): boolean => isNestedRow(row) && hugs(row) === hugs(row.parentElement!)
 /** 欄位外面的每一排,由外到裡(最後一個 = 欄位所在的那一排) */
 export function rowsAround(frame: Element): HTMLElement[] {
   const rows: HTMLElement[] = []
-  for (let row = frame.parentElement; row; row = goesOut(row) ? row.parentElement : null) rows.unshift(row)
+  for (let row = frame.parentElement; row; row = isNestedRow(row) ? row.parentElement : null) rows.unshift(row)
   return rows
 }
-/** 分得出多寬:每一排都不換行(可以換行的,放不下就換到下一行),最外面那一排的寬不由內容決定,而且包在另一排裡、或同排至少 `count` 個東西 */
+/** 分得出多寬:每一排都不換行(可以換行的,放不下就換到下一行),而且包在另一排裡、或同排至少 `count` 個東西 */
 export const canShare = (frame: HTMLElement, count = 2): boolean => {
   const rows = rowsAround(frame)
-  return inRow(frame.parentElement) && rows.every((row) => getComputedStyle(row).flexWrap === 'nowrap') && !isNestedRow(rows[0]) && !!(rows[1] || inFlow(rows[0])[count - 1])
+  return inRow(frame.parentElement) && rows.every((row) => getComputedStyle(row).flexWrap === 'nowrap') && !!(rows[1] || inFlow(rows[0])[count - 1])
 }
 
 /** 自己的內距與框:再短也縮不掉 */
 const ownPx = (el: HTMLElement): number => layoutBorderBox(el).width - layoutContentInlineSize(el)
 /** 旁邊那個東西最少留多寬。`titleFloor` = 標題沒寫下限時留多寬 */
-const besideFloorPx = (el: HTMLElement, titleFloor = TITLE_FLOOR_PX): number => {
+const besideFloorPx = (el: HTMLElement, titleFloor: number): number => {
   const cs = getComputedStyle(el)
   // 短標題留它自己的寬。讓它少 1px 以內:看不出來,差這一點就多收一個不值得(0.1.0-beta.167 也是這樣分)。`min(100% - 8px, 50px)` = 別種依內容寬的欄位,箭頭要在框裡(fieldWidthStyle)
   return cs.flexShrink === '0' ? layoutBorderBox(el).width : Math.max(ownPx(el), parseFloat(cs.minWidth) || Math.max(parseFloat(cs.minWidth.split(',')[1]) || 0, Math.min(titleFloor, el.scrollWidth + el.offsetWidth - el.clientWidth - 1)))
@@ -56,7 +53,7 @@ export interface HugWant { px: number[]; spare: number; own: number; even?: bool
  * `left` = 標題留住下限時一共剩多寬;`most` = 標題讓到底時一共剩多寬(標題自己寫了 `min-width` 的不越過)。
  * 每個先留最少的;連最少的都放不下才用到 `most`,只要到最少的為止,不為了多露幾個再跟標題要。
  * 標題讓到底還不夠:先照比例擠掉大家的空隙(連箭頭右邊的內距;`besideSlack` = 旁邊沒有標籤的欄位一共擠得掉多少),再不夠才照比例縮。
- * 剩下的一次多露一步,給差最少的那一個(有頭像時給目前多拿最少的那一個),放得下的都給完,最後補回少留的空隙。
+ * 剩下的一次多露一步,給差最少的那一個(有頭像時給目前多拿最少的那一個),放得下的都給完,最後補回少留的空隙。一個都還沒露的排最前面。
  */
 export function splitHugRoom(left: number, most: number, wants: HugWant[], besideSlack: number): number[] {
   const widths = wants.map(({ px }) => px[0]), least = widths.reduce((sum, width) => sum + width, 0)
@@ -72,13 +69,13 @@ export function splitHugRoom(left: number, most: number, wants: HugWant[], besid
   const give = (i: number, width: number) => { widths[i] += width; rest -= width }
   /** 還一個標籤都沒露的,右邊少留的空隙先借給差一點的那個(BL-1374) */
   const lend = (k: number) => (wants[k].even || widths[k] > wants[k].px[0] ? 0 : wants[k].spare)
-  /** 下一步給誰:[比大小用的寬, 第幾個欄位, 還差多少] */
-  const nextStep = (limit: number) => wants.flatMap(({ px }, i) => px.map((width) => [even ? width - px[0] : width - widths[i], i, width - widths[i]]))
-    .filter(([, i, cost]) => cost > 0 && cost <= wants.reduce((sum, _, k) => sum + (k === i ? 0 : lend(k)), limit)).sort((a, b) => a[0] - b[0])[0]
+  /** 下一步給誰:[比大小用的寬, 第幾個欄位, 還差多少]。一個都還沒露的先給:每一欄至少看得到一個 */
+  const nextStep = () => wants.flatMap(({ px }, i) => px.map((width) => [(px[2] && widths[i] === px[0] ? 0 : 1e4) + width - (even ? px[0] : widths[i]), i, width - widths[i]]))
+    .filter(([, i, cost]) => cost > 0 && cost <= wants.reduce((sum, _, k) => sum + (k === i ? 0 : lend(k)), rest)).sort((a, b) => a[0] - b[0])[0]
   // 一定停得下來:每一圈把一個欄位加寬到它 `px` 裡更大的一個數、從不改窄,圈數不超過所有 `px` 加起來的個數
-  for (let step; (step = nextStep(rest)); ) give(step[1], step[2])
-  // 都放不下一步了:補回少留的空隙(借過的照借的扣),再剩的給差最少的那一個
-  const next = nextStep(Infinity)?.[1] ?? 0
+  for (let step; (step = nextStep()); ) give(step[1], step[2])
+  // 都放不下一步了:補回少留的空隙(借過的照借的扣),再剩的給字還截短著的那一個
+  const next = Math.max(0, wants.findIndex(({ px }, i) => !px[2] && widths[i] < px[1]))
   wants.forEach(({ spare }, i) => give(i, Math.max(-lend(i), Math.min(rest, spare))))
   give(next, rest)
   return widths
@@ -87,58 +84,61 @@ export function splitHugRoom(left: number, most: number, wants: HugWant[], besid
 /** 同一排的欄位各要多寬,互相要知道;要的寬變了就叫醒同排的重算(`refits`) */
 const claims = new WeakMap<Element, HugWant>()
 const refits = new WeakMap<Element, () => void>()
-/** 正在叫醒的那一輪:被叫醒的只重算自己,不再叫醒別人 —— 一次改動最多叫醒同排一輪,一定停得下來 */
+/** 最外面那一排裡一起分寬的欄位,不管各包在哪一小排;藏起來的不算 */
+const fieldsIn = (top?: HTMLElement): HTMLElement[] =>
+  [...(top?.querySelectorAll<HTMLElement>('.w-fit[data-field-mode]') ?? [])].filter((el) => claims.has(el) && inFlow(el.parentElement!).includes(el) && rowsAround(el)[0] === top)
+/** 正在叫醒的那一輪:被叫醒的只重算自己,不再叫醒別人 —— 一次改動最多叫醒整排一輪,一定停得下來 */
 let waking = false
-const wakeRow = (frame: HTMLElement) => {
+const wakeRow = (frame: HTMLElement, self?: boolean) => {
   if (!waking) queueMicrotask(() => {
     waking = true
-    try { for (const el of frame.parentElement?.children ?? []) if (el !== frame) refits.get(el)?.() } finally { waking = false }
+    try { for (const el of fieldsIn(rowsAround(frame)[0])) if (self || el !== frame) refits.get(el)?.() } finally { waking = false }
   })
 }
-/** 裡面那幾排是使用端的:寫之前記住它自己的行內值,放掉時還給它 */
+/** 裝著它們的那幾小排是使用端的:寫之前記住它自己的行內值,放掉時還給它 */
 const rowShrink = new WeakMap<HTMLElement, string>()
-/** 一排裡旁邊的東西連間隔最少佔多寬(`frame` 自己不算;登記過的欄位只算間隔) */
-const besidePx = (row: HTMLElement, frame: Element, titleFloor?: number): number => {
+/** 一排連內距與間隔最少佔多寬。一起分寬的欄位照 `got`,沒給 = 0;裝著它們的小排往裡加 */
+const needPx = (row: HTMLElement, titleFloor = TITLE_FLOOR_PX, got?: Map<Element, number>): number => {
   const gap = parseFloat(getComputedStyle(row).columnGap) || 0
-  return inFlow(row).reduce((sum, el) => (el === frame ? sum : sum + gap + (claims.has(el) ? 0 : besideFloorPx(el, titleFloor))), loosePx(row, gap, titleFloor ?? TITLE_FLOOR_PX))
-}
-/** `el`(欄位,或包著它的那一排)分得到多寬:最外面那一排的寬,每一層都扣掉旁邊的東西 */
-const roomPx = (el: Element, titleFloor?: number): number => {
-  const row = el.parentElement!
-  return (goesOut(row) ? rowCapPx(row, titleFloor) - layoutBorderBox(row).width : 0) + layoutContentInlineSize(row) - besidePx(row, el, titleFloor)
-}
-/** 裡面那一排最多撐到多寬;使用端自己寫了最寬(px)的照它(行內那個是我們上次寫的,不算) */
-const rowCapPx = (row: HTMLElement, titleFloor?: number): number => {
-  const max = getComputedStyle(row).maxWidth, room = roomPx(row, titleFloor)
-  return max.endsWith('px') && !row.style.maxInlineSize ? Math.min(room, parseFloat(max)) : room
+  return inFlow(row).reduce((sum, el) => sum + gap + (claims.has(el) ? got?.get(el) ?? 0 : rowShrink.has(el) ? needPx(el, titleFloor, got) : besideFloorPx(el, titleFloor)), loosePx(row, gap, titleFloor) - gap + ownPx(row))
 }
 
-/**
- * 登記這個欄位要多寬(`measure`),回傳它分到多寬。只看整排的寬、旁邊的下限與各欄位要的寬,不看現在畫成什麼樣:走到同一個寬的路不同,結果也相同。
- * 裡面那幾排先放開才量:它們常寫 `min-width: 0`,會先被外面的標題壓窄,欄位的 `max-width: 100%` 就擋在那個寬;量完撐到裝得下。
- */
+/** 登記這個欄位要多寬(`measure`),回傳它分到多寬。只看整排的寬、旁邊的下限與各欄位要的寬,不看現在畫成什麼樣:走到同一個寬的路不同,結果也相同 */
 export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0, even?: boolean): number {
-  const inner = rowsAround(frame).slice(1), was = claims.get(frame)
-  for (const row of inner) {
+  const [top] = rowsAround(frame), was = claims.get(frame), want = { px: measure().map((width, c) => (c ? width - spare : width)), spare, own: ownPx(frame), even }
+  claims.set(frame, want)
+  const fields = fieldsIn(top), wants = fields.map((el) => claims.get(el)!), rows = [...new Set(fields.flatMap((el) => rowsAround(el).slice(1)))]
+  // 剛打開時,旁邊那一小排的最窄寬要等它自己的欄位掛好才寫(`useRowFloor`):畫出來之前自己也再算一次
+  if (`${was?.px}` !== `${want.px}`) wakeRow(frame, !was && !!rows[0])
+  // 小排先放開才量:它們常寫 `min-width: 0`,會先被外面的標題壓窄;量完撐到裝得下
+  for (const row of rows) {
     if (!rowShrink.has(row)) rowShrink.set(row, row.style.flexShrink)
     row.style.flexShrink = '0'
     row.style.maxInlineSize = ''
   }
-  const want = { px: measure().map((width, c) => (c ? width - spare : width)), spare, own: ownPx(frame), even }
-  claims.set(frame, want)
-  if (`${was?.px}` !== `${want.px}`) wakeRow(frame)
-  const kids = inFlow(frame.parentElement!), fields = kids.filter((el) => claims.has(el))
-  // 旁邊會縮的(沒有標籤的欄位、包了一層的標題)把自己的字截短,讀得到的寬跟著大家現在分到多寬變:大家先回到完整的寬、由瀏覽器一起縮,全部算完再放回去
-  const beside = kids.filter((el) => !claims.has(el) && el.matches('[data-field-mode]')), freed = kids.some((el) => !claims.has(el) && getComputedStyle(el).flexShrink !== '0') ? fields : []
-  const held = freed.map(({ style }, i) => { const was = style.cssText; style.cssText += `;flex:0 1 ${Math.max(...claims.get(fields[i])!.px)}px;min-inline-size:0;max-inline-size:none`; return was })
-  const left = roomPx(frame), most = roomPx(frame, 0)
-  const shares = splitHugRoom(left, most, fields.map((el) => claims.get(el)!), beside.reduce((sum, el) => sum + Math.min(ARROW_INSET_PX, besideFloorPx(el, 0) - ownPx(el)), 0)), used = shares.reduce((sum, share) => sum + share, 0)
+  // 旁邊的東西常把字截短在裡面那一層(下拉、包了一層的標題),讀得到的寬跟著大家現在分到多寬變:大家先回到完整的寬、由瀏覽器一起縮,全部算完再放回去
+  const held = fields.map(({ style }, i) => { const css = style.cssText; style.cssText += `;flex:0 1 auto;width:${Math.max(...wants[i].px)}px;min-inline-size:0;max-inline-size:none`; return css })
+  /** 一排的寬最多到哪:最外面的 = 現在的寬,小排 = 使用端自己寫的最寬(px) */
+  const maxPx = (row: HTMLElement): number => { const { maxWidth } = getComputedStyle(row); return row === top ? layoutBorderBox(top).width : maxWidth.endsWith('px') ? parseFloat(maxWidth) : Infinity }
+  // 由裡到外,每一排在自己的寬裡分給裝著的那幾個:裡面分到的就是外面再分時的上限,最後一次是整排
+  const shares = fields.map(() => Infinity), all = [...rows.reverse(), top]
+  let left = 0, most = 0
+  for (const row of all) if (maxPx(row) < Infinity) {
+    const inside = fields.flatMap((el, i) => (row.contains(el) ? i : []))
+    left = maxPx(row) - needPx(row)
+    most = maxPx(row) - needPx(row, 0)
+    splitHugRoom(left, most, inside.map((i) => ({ ...wants[i], px: wants[i].px.map((px) => Math.min(px, shares[i])) })), all.flatMap((each) => row.contains(each) ? inFlow(each) : []).reduce((sum, el) => sum + (el.matches('[data-field-mode]') && !claims.has(el) ? Math.min(ARROW_INSET_PX, besideFloorPx(el, 0) - ownPx(el)) : 0), 0))
+      .forEach((px, k) => { shares[inside[k]] = Math.min(shares[inside[k]], px) })
+  }
+  const used = shares.reduce((sum, share) => sum + share, 0)
   // 分出去的比「標題留住下限」剩的還多 = 標題讓過下限:沒用到的寬,裡外每一排的標題平均留
-  const titleFloor = used > left + 0.05 ? (most - used) / (inner.length + 1) : undefined
-  const caps = inner.map((row) => rowCapPx(row, titleFloor))
-  freed.forEach(({ style }, i) => { style.cssText = held[i] })
-  inner.forEach((row, i) => { row.style.maxInlineSize = `calc(${caps[i]}px)` }) // 可能是負的:`calc` 收在 0
-  return shares[fields.indexOf(frame)]
+  const titleFloor = used > left + 0.05 ? (most - used) / all.length : undefined, got = new Map(fields.map((el, i) => [el, shares[i]]))
+  /** 一排還剩多寬:不比外面那一排剩的多 */
+  const freePx = (row: HTMLElement): number => Math.min(row === top ? Infinity : freePx(row.parentElement!), maxPx(row) - needPx(row, titleFloor, got))
+  const caps = rows.map((row) => freePx(row) + needPx(row, titleFloor, got))
+  fields.forEach(({ style }, i) => { style.cssText = held[i] })
+  rows.forEach((row, i) => { row.style.maxInlineSize = `calc(${caps[i]}px)` }) // 可能是負的:`calc` 收在 0
+  return got.get(frame)!
 }
 
 /** 填滿寬的外框最窄多寬(讓標題讓,不讓那一排凸出:最多到 `--field-room`,跟沒有標籤的欄位同一個上限)。寫成變數由外框的 class 取用,使用端自己的 `min-w-*` 照樣勝過它(BL-1297) */
@@ -193,13 +193,16 @@ function takeRoom(frame: HTMLElement, tagsPx?: () => number[], spare = 0): boole
  */
 export function watchBeside(frame: Element | null, refit: () => void, ...also: (Element | null)[]): () => void {
   const hug = frame?.classList.contains('w-fit') && frame
-  // 兩個都比:旁邊沒有標籤的欄位讀到的是它現在(被壓窄)的寬,整排跟它一起變窄時第一個看不出來
-  const room = () => hug && `${roomPx(hug)},${roomPx(hug, 0)}`, outer = hug && rowsAround(hug)[0]
+  // 整排的寬、旁邊平常佔的、旁邊壓到底佔的,三個分開比:沒有標籤的欄位讀到的是它現在(被壓窄)的寬,跟整排一起變(直排、拖寬)或只換了尺寸時,相減看不出來
+  const room = () => {
+    const [top] = hug ? rowsAround(hug) : []
+    return top && `${layoutBorderBox(top).width},${needPx(top)},${needPx(top, 0)}`
+  }
   let seen = room()
   const fit = () => { seen = room(); refit() }
   const sizes = new ResizeObserver((entries) => {
-    // 自己分到的寬一變,標題也跟著變寬變窄,但不影響答案:剩多寬沒變就不重算。最外面那一排自己變了一律重算:直排時旁邊的東西跟著它一起變寬,剩多寬永遠一樣
-    if (room() === seen && !entries.some(({ target }) => target === outer || also.includes(target))) return
+    // 自己分到的寬一變,標題也跟著變寬變窄,但不影響答案:整排的寬與旁邊佔的都沒變就不重算
+    if (room() === seen && !entries.some(({ target }) => also.includes(target))) return
     fit()
     room() // 當場排完版:不然同一格裡瀏覽器拿舊的寬通知同排下一個,排完又變了,就報「ResizeObserver loop」
   })

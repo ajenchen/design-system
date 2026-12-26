@@ -65,6 +65,7 @@ import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRo
 import { evaluateDsDevWarnings, loadDsDevWarningRegistry, parseDsDevWarningClaims, validateDsDevWarningRecords } from '../../audit-consumer-a11y.mjs'
 // T 段判定表:樹狀搬移的純函式(拖曳與列選單共用的那一份,2026-12-04 BL-084)
 import * as rowMove from '../../../packages/design-system/src/components/DataTable/lib/row-move.ts'
+import ts from 'typescript'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -5073,10 +5074,34 @@ for (const [storyName, label, steps] of [
   // 所以頭像串自己不論寫成 `el` 還是 `containerRef.current` 都算;那一支真的有觀察第一個參數,也一起看
   const roomOf = (text) => text.match(/\bwatchStackRoom\(\s*([^,()]+?)\s*,/)?.[1] ?? ''
   const watchesSelf = (text) => /^(el|containerRef\.current)!?$/.test(roomOf(text))
-  const roomSrc = codeLines(readFileSync(join(ROOT, 'packages/design-system/src/components/PeoplePicker/avatar-stack-overflow.ts'), 'utf8'))
-  const observesRoom = /export function watchStackRoom\((\w+): HTMLElement[\s\S]{0,400}?for \(const el of \[\1,[^\n]*ro\.observe\(el\)/.test(roomSrc)
+  // 觀察住在 `lib/hug-room.ts` 的 `watchBeside`:沿著 watchStackRoom → watchBeside → observe 一段一段看,回傳斷在哪(空字串 = 真的有觀察)
+  const readSource = (file) => readFileSync(join(ROOT, 'packages/design-system/src', file), 'utf8')
+  const roomSrc = readSource('components/PeoplePicker/avatar-stack-overflow.ts'), besideSrc = readSource('lib/hug-room.ts')
+  const all = (root, is) => { const found = []; const walk = (node) => { if (is(node)) found.push(node); node.forEachChild(walk) }; walk(root); return found }
+  const brokenAt = (room, beside) => {
+    const [outer, inner] = [[room, 'watchStackRoom'], [beside, 'watchBeside']].map(([text, name]) => ts.createSourceFile('x.ts', text, ts.ScriptTarget.Latest, true).statements.find((n) => ts.isFunctionDeclaration(n) && n.name?.text === name))
+    if (!outer || !inner) return '找不到 watchStackRoom 或 watchBeside'
+    const rest = inner.parameters.at(-1), first = outer.parameters[0].name.getText()
+    const [call] = all(outer.body, (n) => ts.isCallExpression(n) && n.expression.getText() === 'watchBeside')
+    if (!rest.dotDotDotToken || !call?.arguments.slice(inner.parameters.length - 1).some((arg) => arg.getText() === first)) return 'watchStackRoom 沒有把第一個參數交給 watchBeside 去看'
+    const observers = all(inner.body, (n) => ts.isVariableDeclaration(n) && !!n.initializer && ts.isNewExpression(n.initializer) && n.initializer.expression.getText() === 'ResizeObserver').map((n) => `${n.name.getText()}.observe`)
+    const loop = all(inner.body, (n) => ts.isForOfStatement(n) && ts.isArrayLiteralExpression(n.expression) && n.expression.elements.some((el) => ts.isSpreadElement(el) && el.expression.getText() === rest.name.getText())
+      && all(n.statement, (c) => ts.isCallExpression(c) && observers.includes(c.expression.getText()) && c.arguments[0]?.getText() === n.initializer.declarations[0].name.getText()).length > 0)[0]
+    if (!loop) return 'watchBeside 沒有觀察另外交給它的那幾個'
+    const holder = inner.body.statements.find((n) => n.pos <= loop.pos && n.end >= loop.end), name = ts.isVariableStatement(holder) && holder.declarationList.declarations[0].name.getText()
+    return !name || inner.body.statements.some((n) => ts.isExpressionStatement(n) && n.getText() === `${name}()`) ? '' : `watchBeside 沒有一開始就叫 ${name}()`
+  }
+  const broken = brokenAt(roomSrc, besideSrc)
   record('I27a', '找得到 ResizeObserver 觀察的對象(找不到 = 這條閘根本沒驗到東西)',
-    roomOf(code) !== '' && observesRoom, roomOf(code) === '' ? 'person-display.tsx 內找不到 watchStackRoom(…, …)' : observesRoom ? 'ok' : 'avatar-stack-overflow.ts 的 watchStackRoom 沒有觀察第一個參數')
+    roomOf(code) !== '' && broken === '', roomOf(code) === '' ? 'person-display.tsx 內找不到 watchStackRoom(…, …)' : broken || 'ok')
+  for (const [what, room, beside] of [
+    ['watchStackRoom 不把第一個參數交下去', roomSrc.replace(/(= watchBeside\([^\n]*?), slot, /, '$1, '), besideSrc],
+    ['watchBeside 不觀察另外交給它的', roomSrc, besideSrc.replace(/, \.\.\.also\]\) if/, ']) if')],
+    ['watchBeside 一開始沒有開始看', roomSrc, besideSrc.replace(/\n  watch\(\)\n/, '\n')],
+  ]) {
+    const applied = room !== roomSrc || beside !== besideSrc, at = brokenAt(room, beside)
+    record('I27a', `對照組|${what}必須判錯`, applied && at !== '', applied ? at || '沒有判錯' : '改壞的替換沒有命中(對照組空轉)')
+  }
   record('I27a', '顯示路徑的 ResizeObserver 不得觀察頭像串自己(那會形成單向棘輪)',
     roomOf(code) !== '' && !watchesSelf(code), `watchStackRoom(${roomOf(code) || '找不到'}, …)`)
   for (const self of ['el', 'containerRef.current']) {
