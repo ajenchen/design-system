@@ -444,9 +444,8 @@ preserveSelectionOnFilter?: boolean   // default false
 
 ### 四、互動
 
-- click checkbox → toggle 該 row
+- click checkbox → toggle 該 row;header checkbox click → toggle 全可見
 - **shift-click checkbox** → 從 anchor row 到當前 row 區間選(內部 track anchor)
-- header checkbox click → toggle 全可見
 - **整 cell 區可點擊**(canonical):選取格的 padding 任何位置(不只視覺 checkbox 本體)點擊都觸發 toggle / select,表頭全選格同理;整列不是點擊範圍(九、L2 禁止事項)。依據 = user 2026-09-24 的反問(四家對照見 `../../../ds-canonical/references/hit-area-canonical.md`「適用範圍:這條規則管控件,不管表格的格」)。閘 `scripts/gates/browser/data-table-invariants.mjs` I34。
   - **不觸發的**:disabled row;沒有全選時的表頭選取格 —— `single` 模式一次只能選一列、沒有「全選」這回事,多選但產品收掉全選(三、全選邏輯末段,2026-12-11 BL-408)也一樣,表頭選取格與「可選的列為 0」時一樣停用、不畫勾選框(不畫只限沒有全選時;「可選的列為 0」時勾選框照畫、只是停用)。
   - **點在 checkbox / radio 本身**由它自己切換,格子略過、不再切一次(`data-table.tsx` `SELECT_CELL_OWN_CLICK`);兩者都不擋冒泡 —— 擋了,別的浮層「點外面關閉」會失效(BL-214)。
