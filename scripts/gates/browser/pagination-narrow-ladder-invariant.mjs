@@ -38,8 +38,9 @@
  *      整列每一顆各停一次;還在的那幾顆焦點留在原處。
  *   P15 整塊藏起來(切到別的分頁)再切回來:畫出來的第一格就要對,不先用別的階畫一格。一開始就藏著、藏著時換筆數 / 密度 / 語言 / 翻頁也一樣;翻過頁之後藏起來再切回來,不趁機換階。
  *      直接改外層的 display、不經 React 重畫;第一格在分頁列的尺寸通知之後、繪製之前讀。
+ *   P16 產品從外面換頁、筆數變少,握著焦點的頁碼不見了:焦點交給目前頁,不掉到 body。使用者自己點頁碼、按上一頁 / 下一頁:焦點留在按的那一顆;焦點在外面或已經離開:不搶(BL-1352)。
  *
- * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收。
+ * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
@@ -49,6 +50,7 @@
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「外層換了密度也清掉重量:先前的寬是照舊密度量的」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「字型檔比圖表晚到時,座標字照新的字寬重排」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**焦點停在被收掉的那一顆上**」
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**產品從外面換頁(或筆數變少),握著焦點的頁碼不見了**」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「- **每頁筆數選單依內容寬**(2026-12-20 BL-751):寬度軸 = `width="hug"`(`../Field/field-controls.spec.md`「寬度軸」),觸發鈕寬 = 目前那一項的字 + 箭頭 + 內距,經下方「換字」換成英 / 德 / 日等較長的字也不截斷、不出省略號;修前寫死 112px(`w-28`),長字被省略號吃掉。」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#邊界案例 「| 先 0 筆、資料到了才出現 | 照「窄容器階梯」量容器:出現那一刻開始量,之後容器變窄變寬照樣換階,跟一開始就有資料的相同 |」
  */
@@ -137,7 +139,8 @@ const refObjectMutant = (src) => [
   [/function useNarrowTier\(nav: HTMLElement \| null, /, 'function useNarrowTier(navRef: React.RefObject<HTMLElement | null>, '],
   [/if \(!nav\) return\n(\s*)if \(nav\.children/, 'const nav = navRef.current\n$1if (!nav) return\n$1if (nav.children'],
   [/if \(!nav\) return\n(\s*)const ro/, 'const nav = navRef.current\n$1if (!nav) return\n$1const ro'],
-  [/\}, \[nav\]\)/, '}, [navRef])'],
+  [/nav(\?\.contains\([^\n]*\n {2}\}, )\[nav\]\)/, 'navRef.current$1[navRef])'],
+  [/(goTo\(t - 1\)\n {2}\}, )\[nav\]\)/, '$1[navRef])'],
   [/\}, \[nav, measure\]\)/, '}, [navRef, measure])'],
   [/const \[nav, setNav\] = React\.useState<HTMLElement \| null>\(null\)/, 'const nav = React.useRef<HTMLElement | null>(null)'],
   [/useComposedRefs<HTMLElement>\(setNav, ref\)/, 'useComposedRefs<HTMLElement>(nav, ref)'],
@@ -441,9 +444,10 @@ import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 function App() {
-  const [epoch, setEpoch] = React.useState(0)
-  window.__remount = () => setEpoch((n) => n + 1)
-  return <main id="ready"><div id="box" style={{ width: 900 }}><Pagination key={epoch} showTotal total={4000} defaultPage={100} pageSizeOptions={[20, 50]} /></div></main>
+  const [{ epoch, page, total }, setState] = React.useState({ epoch: 0, page: 100, total: 4000 })
+  window.__remount = () => setState((s) => ({ epoch: s.epoch + 1, page: 100, total: 4000 }))
+  window.__go = (next) => setState((s) => ({ ...s, ...next }))
+  return <main id="ready"><input id="outside" aria-label="外面" /><div id="box" style={{ width: 900 }}><Pagination key={epoch} showTotal total={total} page={page} onPageChange={(next) => window.__go({ page: next })} pageSizeOptions={[20, 50]} /></div></main>
 }
 createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
 `
@@ -477,7 +481,23 @@ async function measureHeldFocus(page, mutate) {
       const fits = [...nav.children].reduce((sum, k) => sum + k.getBoundingClientRect().width, 0) + parseFloat(getComputedStyle(nav).columnGap || '0') * (nav.children.length - 1)
       await run('換成寬鬆', `${Math.ceil(fits) + 1}px`, () => root.setAttribute('data-density', 'lg'))
       root.removeAttribute('data-density')
-      return rows
+      // P16:寬度不變,換頁
+      const turned = []
+      const pageAt = (name) => controls().find((el) => nameOf(el) === name)
+      const turn = async (how, from, act, want) => {
+        box.style.width = '900px'; window.__remount(); await settle()
+        if (from === '外面') document.getElementById('outside').focus(); else pageAt(from).focus()
+        if (!document.activeElement || document.activeElement === document.body) return turned.push({ how, from, got: '沒停上去', want })
+        act(); await settle()
+        turned.push({ how, from, got: document.activeElement.id === 'outside' ? '外面' : nameOf(document.activeElement), want, gone: from !== '外面' && !pageAt(from) })
+      }
+      for (const [from, page] of [['101', 99], ['100', 1], ['99', 1], ['99', 101]]) await turn(`從外面換到第 ${page} 頁`, from, () => window.__go({ page }), String(page))
+      await turn('筆數變少', '200', () => window.__go({ total: 1000, page: 50 }), '50')
+      await turn('自己點頁碼', '101', () => document.activeElement.click(), '101')
+      await turn('自己按下一頁', '下一頁', () => document.activeElement.click(), '下一頁')
+      await turn('從外面換到第 1 頁', '外面', () => window.__go({ page: 1 }), '外面')
+      await turn('焦點離開之後從外面換到第 1 頁', '99', () => { document.activeElement.blur(); window.__go({ page: 1 }) }, 'body')
+      return { rows, turned }
     })
   } finally { dispose() }
 }
@@ -485,6 +505,12 @@ const p14Problems = (rows) => {
   for (const [how, least] of [['縮窄', 5], ['換成寬鬆', 1]]) if (rows.filter((r) => r.how === how && r.gone).length < least) throw new InstrumentError(`P14「${how}」:被收掉的不到 ${least} 顆 —— 量不到`)
   return rows.filter((r) => r.got !== r.want).map((r) => `${r.how},焦點在「${r.from}」→「${r.got}」,應為「${r.want}」`)
 }
+const p16Problems = (turned) => {
+  if (turned.filter((r) => r.gone).length < 5) throw new InstrumentError(`P16:握著焦點的頁碼不見的不到 5 次 —— 量不到`)
+  return turned.filter((r) => r.got !== r.want).map((r) => `${r.how},焦點在「${r.from}」→「${r.got}」,應為「${r.want}」`)
+}
+const TURN_FOCUS_MUTANT = (src) => replaceOnce(src, /pageGoneRef\.current \|\| held/, 'held')
+const TURN_STEAL_MUTANT = (src) => replaceOnce(src, /if \(!slot && nav\?\.contains\(document\.activeElement\)\)/, 'if (!slot)')
 const HELD_FOCUS_MUTANT = (src) => replaceOnce(src, /if \(target\) handFocusTo\(target, \{ preventScroll: true \}\)/, '')
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
@@ -623,12 +649,18 @@ try {
   record('P12', '圖表畫好之後字型檔才到:座標字不互疊、不切掉', p12Bad.length === 0, p12Bad.join(' / ') || `${chart.live.before.labels} 個日期 → ${chart.live.after.labels} 個;載完才掛上的 ${chart.later.after.labels} 個`)
   const p13Bad = p13Problem(content)
   record('P13', '只換間距:照新的間距換階(與一開始就用這個間距的那份相同)', !p13Bad, p13Bad || content.spaced.map((r) => `${r.from} → ${r.to} @${r.width}:${r.before.length} 塊 → ${r.after.length} 塊`).join('、'))
-  const held = await measureHeldFocus(page)
+  const { rows: held, turned } = await measureHeldFocus(page)
   const p14Bad = p14Problems(held)
   record('P14', '焦點停在會被收掉的那一顆:縮窄或換成寬鬆之後交給旁邊還在的,不掉到 body', p14Bad.length === 0, p14Bad.join(' / ') || `停過 ${held.length} 次、其中 ${held.filter((r) => r.gone).length} 次那一顆被收掉`)
   record('P15', '藏起來再切回來(一開始就藏著、藏著時換內容 / 密度 / 語言 / 翻頁、翻過頁之後):畫出來的第一格就對', density.hidden.length === 0, density.hidden.join(' / ') || '7 種情況 × 有總筆數與選單 / 只有頁碼 × 111 種寬')
+  const p16Bad = p16Problems(turned)
+  record('P16', '產品從外面換頁、筆數變少:焦點交給目前頁;自己點的留在原處、焦點不在分頁列裡不搶', p16Bad.length === 0, p16Bad.join(' / ') || `${turned.length} 種,其中 ${turned.filter((r) => r.gone).length} 種那一顆不見了`)
   if (SELFTEST) {
-    const heldBad = p14Problems(await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT)))
+    const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
+    for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
+      const bad = p16Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', mutant))).turned)
+      p8Selftest.push({ name, caught: bad.length === least, detail: bad.join(' / ') || '沒有紅' })
+    }
     p8Selftest.push({ name: '收掉之後不交出焦點(修前)', caught: ['縮窄', '換成寬鬆'].every((how) => heldBad.some((b) => b.startsWith(how) && b.includes('→「body」'))), detail: heldBad.join(' / ') || '沒有紅' })
     const hiddenBad = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HIDDEN_MUTANT))).hidden
     const lateShow = (await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', LATE_SHOW_MUTANT))).hidden
@@ -655,7 +687,7 @@ try {
   }
 } catch (error) {
   if (error instanceof InstrumentError) {
-    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P15)—— ${error.message}`)
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P16)—— ${error.message}`)
     await browser.close()
     await server.stop()
     process.exit(2)
@@ -680,12 +712,12 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
-  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P15 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 8 && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15'].includes(f.id))
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P16 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6–P15 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到,量具會紅'
+    : `\n✗ selftest:P1 / P6–P16 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }

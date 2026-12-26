@@ -90,6 +90,11 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const layoutRef = React.useRef('')
   /** 換階那一刻整列的控件(原順序),與握著焦點的是第幾顆(不在這一列 = -1) */
   const heldRef = React.useRef<{ all: HTMLElement[]; at: number } | null>(null)
+  /** 換頁拿掉頁碼那一刻,焦點在這一列裡(React 拿掉那一格之前先呼叫它的 ref) */
+  const pageGoneRef = React.useRef(false)
+  const pageSlotRef = React.useCallback((slot: HTMLLIElement | null) => {
+    if (!slot && nav?.contains(document.activeElement)) pageGoneRef.current = true
+  }, [nav])
   const tierRef = React.useRef(tier)
   tierRef.current = tier
 
@@ -119,11 +124,14 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   // 要在下面那支量測之前清(同一次 commit 裡照宣告順序跑)
   React.useLayoutEffect(() => { needRef.current = [] }, [contentKey])
   React.useLayoutEffect(() => {
-    // 握著焦點的那一顆被收掉了 → 照「鍵盤移除接力」交給旁邊那一顆(下一個 → 上一個),不掉到 body;焦點已在別處就不搶
+    // 握著焦點的那一顆不見了,不掉到 body;焦點已在別處就不搶。收掉的照「鍵盤移除接力」交給旁邊那一顆(下一個 → 上一個);
+    // 產品從外面換頁時整排都換過,旁邊那一顆沒有意義 → 目前頁
     const held = heldRef.current
+    const gone = pageGoneRef.current || held?.all[held.at]?.isConnected === false
     heldRef.current = null
-    if (held?.all[held.at]?.isConnected === false && isFocusLost(document.activeElement, nav)) {
-      const target = removalRelayTarget(held.all, held.at, null)
+    pageGoneRef.current = false
+    if (gone && isFocusLost(document.activeElement, nav)) {
+      const target = removalRelayTarget(held?.all ?? [], held?.at ?? -1, nav?.querySelector<HTMLElement>('[aria-current="page"]') ?? null)
       if (target) handFocusTo(target, { preventScroll: true })
     }
     measure()
@@ -144,7 +152,7 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     return () => { ro.disconnect(); stopFonts(); stopSpacing() }
   }, [nav, measure])
 
-  return tier
+  return { tier, pageSlotRef }
 }
 
 // 摺疊演算法照 MUI usePagination(1/1 配置;https://github.com/mui/material-ui/blob/fec132cb22a5f4f7e122f56cac616195e52bfeea/packages/mui-material/src/usePagination/usePagination.js#L7-L96 );兩顆 ellipsis 用 distinct 穩定 key
@@ -289,7 +297,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
       showTotal && total > 0 ? labels.range(1, pageSize, total) : '',
       ...(pageSizeOptions ?? []).map((size) => labels.pageSizeOption(size)),
     ].join('|')
-    const tier = useNarrowTier(nav, contentKey)
+    const { tier, pageSlotRef } = useNarrowTier(nav, contentKey)
 
     // 無資料 → 不渲染(空狀態由 Empty / 列表層表達,詳 spec 邊界案例)
     if (total <= 0) return null
@@ -343,7 +351,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
         </li>
         {slots.map((slot) =>
           typeof slot === 'number' ? (
-            <li key={slot}>
+            <li key={slot} ref={pageSlotRef}>
               {/* 當前頁 = <Button variant="secondary"> 一比一零客製(2026-07-06 user 抓出可純組裝):
                   secondary 的 rest(primary 描邊+染字+不染底)/ hover(升 hover 階)/ active(深一階)
                   與 semantic.css「選中」canonical + 拍板 #8 完全同拼寫,且無 neutral 灰底 hover —
