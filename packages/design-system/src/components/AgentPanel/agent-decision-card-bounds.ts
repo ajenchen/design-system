@@ -4,11 +4,14 @@
  * 上限 = 卡片底到面板頂,寫在卡片上;產品自己給了上限(`max-h-*`、`style`)時兩個取矮的。放得下時不影響畫面;放不下時標題列與按鈕留著,選項區自己捲(`./agent-decision-card.spec.md` 產題守則 13「面板太矮、整張卡放不下時」)。
  */
 import * as React from 'react'
+import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
+
+const optionsAreaOf = (card: HTMLElement | null) => card?.querySelector('[data-radix-scroll-area-viewport]')
 
 export function useDecisionCardBounds(cardRef: React.RefObject<HTMLElement | null>, step: number, className?: string, ownMaxHeight?: React.CSSProperties['maxHeight']): void {
   // 換題從頭看起(捲動區跨題沿用同一個節點)
   React.useLayoutEffect(() => {
-    const viewport = cardRef.current?.querySelector('[data-radix-scroll-area-viewport]')
+    const viewport = optionsAreaOf(cardRef.current)
     if (viewport) viewport.scrollTop = 0
   }, [cardRef, step])
   React.useLayoutEffect(() => {
@@ -21,16 +24,19 @@ export function useDecisionCardBounds(cardRef: React.RefObject<HTMLElement | nul
       const anchor = card.offsetParent
       if (!(anchor instanceof HTMLElement)) return
       const room = anchor.getBoundingClientRect().bottom - panel.getBoundingClientRect().top
+      const viewport = optionsAreaOf(card), read = viewport?.scrollTop // 拿掉上限那一刻選項區變高、捲動歸零,量完放回讀到的地方
       release()
       const { maxHeight, position, bottom } = getComputedStyle(card)
       const limit = `${room - (position === 'absolute' ? Math.max(0, parseFloat(bottom) || 0) : 0)}px`
       card.style.maxHeight = maxHeight === 'none' ? limit : `min(${maxHeight}, ${limit})`
+      if (viewport && read) viewport.scrollTop = read
     }
     measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(panel)
+    // 輸入區下面多了東西、變高時,卡片跟著往上移,面板與卡片的大小都沒變 → 從輸入區外面到面板,每一層的直屬子元素都看(BL-1318)
+    const unwatch: (() => void)[] = []
+    for (let level = card.parentElement; level && level !== panel;) unwatch.push(watchChildSizes(level = level.parentElement as HTMLElement, measure))
     return () => {
-      observer.disconnect()
+      for (const stop of unwatch) stop()
       release()
     }
   }, [cardRef, className, ownMaxHeight])
