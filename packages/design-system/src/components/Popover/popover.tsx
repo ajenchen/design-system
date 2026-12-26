@@ -14,7 +14,7 @@ import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETAC
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
+import { canTakeFocus, useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
 import { isHandingBackToastFocus } from "@/design-system/lib/toast-focus"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
@@ -375,9 +375,10 @@ const PopoverContent = React.forwardRef<
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: (e: Event) => {
       onCloseAutoFocus?.(e)
-      if (!triggerNodeRef?.current) focusReturn.onCloseAutoFocus(e)
+      const trigger = triggerNodeRef?.current
       // 被從別處開的另一層一起關掉 → 焦點由那一層還,這一層不搶(keyboard-model-canonical.md「關了之後焦點去哪」)
-      else yieldToOtherLayer(e, triggerNodeRef.current)
+      if (canTakeFocus(trigger)) yieldToOtherLayer(e, trigger)
+      else focusReturn.onCloseAutoFocus(e)
     },
     onOpenAutoFocus: resolvedOpenAutoFocus,
     radixDefault: () => {

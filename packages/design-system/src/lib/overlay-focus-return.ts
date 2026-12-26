@@ -296,9 +296,9 @@ export function hasProductRemovedOpenerReplacement(key: Element): boolean {
   return removedOpenerReplacements.get(key)?.source === 'product'
 }
 
-/** @internal 接得住焦點的落點:有盒子、visibility 是 visible、不是 disabled(keyboard-model-canonical.md「鍵盤移除接力」第 3 條) */
-export const canTakeFocus = (el: HTMLElement): boolean =>
-  el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible' && !el.matches(':disabled')
+/** @internal 接得住焦點的落點:有盒子、visibility 是 visible、不是 disabled、不在停用的那一塊(`inert`)裡(keyboard-model-canonical.md「鍵盤移除接力」第 3 條) */
+export const canTakeFocus = (el: HTMLElement | null | undefined): el is HTMLElement =>
+  !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible' && !el.matches(':disabled') && !el.closest('[inert]')
 
 /**
  * @internal 自己的開啟者已不在文件裡的那一層來問:登記的那一顆還接得住焦點(只是中間那一層先拿掉了:確認框是從批次動作列開的,移除的又不是
@@ -333,7 +333,7 @@ export function claimLanding(container: Element, resolve: () => HTMLElement | nu
 /** @internal 這個容器登記的落點現在是哪一顆(容器自己已經換掉也問得到);沒登記、或那一顆接不住 → null。 */
 export function claimedLanding(container: Element): HTMLElement | null {
   const claimed = landingClaims.get(container)?.()
-  return claimed && canTakeFocus(claimed) ? claimed : null
+  return canTakeFocus(claimed) ? claimed : null
 }
 
 /**
@@ -371,7 +371,7 @@ function landingNear(opener: HTMLElement, asked: ReadonlySet<Element> = new Set(
   const isAhead = (el: HTMLElement) => !!((after ?? home).compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && !after?.contains(el)
   const layer = home.closest<HTMLElement>(OVERLAY_SELECTOR)
   const stations = tabbableOrder(layer ?? doc.body, (el) => el.closest(OVERLAY_SELECTOR) !== layer || el.matches('[data-dismiss],[href="#app-shell-main"]') || inToastList(el))
-  return stations.find(isAhead) ?? stations.pop() ?? (layer && canTakeFocus(layer) ? layer : null)
+  return stations.find(isAhead) ?? stations.pop() ?? (canTakeFocus(layer) ? layer : null)
 }
 
 /** 焦點進到一塊裡的那一下,它是從哪一顆來的(浮層與 `useFocusLayer` 共用);之前沒有焦點 → null */
@@ -427,7 +427,7 @@ function returnFocusFromDetachingLayer(layer: HTMLElement): void {
     // 「掉了沒」對著它所在的浮層問,不對著要去的那一顆問:清空後焦點在表格本身,表格也包著要去的那顆按鈕,會被當成掉了
     const now = doc.activeElement
     if (now !== overlay && !isFocusLost(now, overlay) && !resting.layers.some((open) => open.contains(now))) return null
-    const to = canTakeFocus(opener) ? opener : (takeRemovedOpenerReplacement(opener) ?? (opener.getRootNode() === layer.getRootNode() ? overlay : landingNear(opener)))
+    const to = canTakeFocus(opener) ? opener : (takeRemovedOpenerReplacement(opener) ?? ((opener as Node).getRootNode() === layer.getRootNode() ? overlay : landingNear(opener)))
     // 還給包著它的浮層(記的就是浮層本身,或記的那一顆不在了)→ 浮層裡第一個接得住的控件(同打開時的落點,這一塊已經不在),都沒有才是外框
     return to?.matches(OVERLAY_SELECTOR) ? (firstOpenFocusTarget(to, null) ?? to) : to
   }
@@ -625,7 +625,7 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   // 接得住焦點才還給它。跟著被移除的那一項走了(列上 ⋯ 選單開的確認框「刪除」)→ 移除那一刻登記的接力落點(BL-064;上方 replaceRemovedOpener);
   // 沒登記、呼叫端也沒給退路 → 從它原來的位置找(上方 landingNear)。整頁一站都沒有 → 照舊交給它
   const live = connected(opener)
-  const target = (live && canTakeFocus(live) ? live : null)
+  const target = (canTakeFocus(live) ? live : null)
     ?? (opener ? connected(takeRemovedOpenerReplacement(opener, surface instanceof Element ? surface : null)) : null)
     ?? connected(fallback?.())
     ?? (opener && !(surface && leftOpen.has(surface)) ? landingNear(opener) : null)

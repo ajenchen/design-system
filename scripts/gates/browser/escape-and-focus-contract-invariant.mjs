@@ -212,6 +212,7 @@
  *   F-remove-same-dialog(2026-12-26,BL-1368)同一次更新裡拿掉握著焦點的那一項、又打開對話框(表格的列、分頁列、樹的列;直接按、從 ⋯ 選單、由程式):
  *                      對話框關掉 → 下一項 → 上一項 → 表格本身,不跑到元件後面的東西;樹的列只是搬到別層 → 搬過去之後那一列的同一顆(修前:表格最後一列、樹的中間與最後一項、從選單與由程式的都錯)
  *   F-return-loop(2026-12-26,BL-1368)對話框與 Alert 互相記著對方、又同一刻不見 → 焦點到 Alert 原來位置的下一站,頁面不丟錯(修前無限問下去)
+ *   F-inert-opener(2026-12-26,BL-1404)打開它的那一顆還在,但產品把它所在的整塊停用(`inert`)、或把它自己停用 → 對話框、浮出面板收起後焦點到它的下一站,不掉到頁面本身
  *   F-covered-landing(2026-12-26,BL-1389)對話框開著時 AI agent 面板變成浮層蓋住主畫面,打開對話框的那一顆又跟著不見 → 對話框收起後焦點進面板的輸入盒,不停在面板的寬度把手;從面板自己打開的照舊回那一顆、使用者自己點面板的哪一顆就停在哪一顆;沒有面板蓋著、是產品自己把那一塊停用 → 照舊到下一站
  *   F-shell-main-late(2026-12-26,BL-1390)從浮層的 AI agent 導向主內容、產品晚一點才真的關掉面板 → 解除的那一刻焦點就到主內容(等的期間按過鍵、點過空白處也一樣);等的期間焦點被別的東西接走、或產品沒關面板之後變寬 → 不搶
  *   F-remove-table-dialog / F-remove-tree-dialog(2026-12-24)DataTable / TreeView 在對話框裡、× 開確認框按「移除」(產品只更新資料):確認框一收焦點就到
@@ -780,7 +781,7 @@ const MUTANTS = [
     id: 'opener-gone-no-landing',
     what: '開啟者停用了、或不見了時不從它原來的位置找(2026-12-24 前的寫法:焦點掉到 body;BL-1031)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone', 'F-covered-landing'],
+    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener && [^\n]+ \? landingNear\(opener\) : null\)\n/, '\n'),
   },
   {
@@ -859,7 +860,7 @@ const MUTANTS = [
     what: '一站都沒有時不看外層對話框自己接不接得住就給它:jsdom 量不到大小,對話框裡再開一個、關掉後焦點不回原本那一顆(弄壞產品的單元測試)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-opener-gone'],
-    apply: (src) => replaceOnce(src, /\?\? \(layer && canTakeFocus\(layer\) \? layer : null\)/, '?? layer'),
+    apply: (src) => replaceOnce(src, /\?\? \(canTakeFocus\(layer\) \? layer : null\)/, '?? layer'),
   },
   {
     id: 'opener-gone-trigger-left-to-radix',
@@ -1261,6 +1262,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\n {4}const target = entry\.resolve\(\)\n/, '\n    for (const k of entry.keys) removedOpenerReplacements.delete(k)\n    const target = entry.resolve()\n'),
   },
   {
+    id: 'inert-opener-unseen',
+    what: '看不出打開它的那一顆在停用的那一塊裡,照樣還給它(焦點掉到 body;BL-1404,0.1.0-beta.167 也是)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-inert-opener'],
+    apply: (src) => replaceOnce(src, / && !el\.closest\('\[inert\]'\)/, ''),
+  },
+  {
+    id: 'popover-trigger-unchecked',
+    what: '浮出面板直接還給觸發鈕,不問它接不接得住(停用的觸發鈕、停用的那一塊:焦點掉到 body;BL-1404)',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-inert-opener'],
+    apply: (src) => replaceOnce(src, /if \(canTakeFocus\(trigger\)\) yieldToOtherLayer/, 'if (trigger) yieldToOtherLayer'),
+  },
+  {
     id: 'covered-place-next-stop',
     what: '面板不認得「從主畫面一路找進來」:落在面板的第一個零件就當成有人接住(BL-1389 修前:停在 AI agent 面板的寬度把手)',
     file: 'components/AgentPanel/agent-panel.tsx',
@@ -1285,7 +1300,7 @@ const MUTANTS = [
     id: 'covered-place-any-inert',
     what: '原來那一塊只要停用著就不找下一站,不管有沒有面板蓋著(產品自己把清單停用時刪掉一列,焦點掉到 body;BL-1389)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-covered-landing'],
+    expectRed: ['F-covered-landing', 'F-inert-opener'],
     apply: (src) => replaceOnce(src, /home === doc\.documentElement\) return null/, "home === doc.documentElement || home.closest('[inert]')) return null"),
   },
   {
@@ -1676,7 +1691,7 @@ const MUTANTS = [
     what: '進到那一塊之前的那一顆已經拿掉時,那一塊不見之後不去它所在浮層裡接得住的控件(停在對話框外框;Popover 裡是 body)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-alert-return'],
-    apply: (src) => replaceOnce(src, /\(opener\.getRootNode\(\) === layer\.getRootNode\(\) \? overlay : landingNear\(opener\)\)/, 'null'),
+    apply: (src) => replaceOnce(src, /\(\(opener as Node\)\.getRootNode\(\) === layer\.getRootNode\(\) \? overlay : landingNear\(opener\)\)/, 'null'),
   },
   {
     id: 'focus-layer-origin-gone-on-page',
@@ -1690,7 +1705,7 @@ const MUTANTS = [
     what: 'Alert 連同進來之前的那一顆整段換成別的內容時也找下一站:焦點自己跑到新內容的第一站(該由產品放)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-alert-return'],
-    apply: (src) => replaceOnce(src, /opener\.getRootNode\(\) === layer\.getRootNode\(\) \? overlay : /, 'overlay && opener.getRootNode() === layer.getRootNode() ? overlay : '),
+    apply: (src) => replaceOnce(src, /\(opener as Node\)\.getRootNode\(\) === layer\.getRootNode\(\) \? overlay : /, 'overlay && opener.getRootNode() === layer.getRootNode() ? overlay : '),
   },
   {
     id: 'focus-layer-retakes-settled-focus',
@@ -1926,7 +1941,7 @@ const MUTANTS = [
     what: '有自己觸發鈕的 Popover 被別處開的那一層一起關掉,照 Radix 預設直接還給自己的觸發鈕(0.1.0-beta.167 起就這樣:該回「更多」卻回「打開說明」)',
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-menu-closes-side'],
-    apply: (src) => replaceOnce(src, /else yieldToOtherLayer\([^\n]+/, ''),
+    apply: (src) => replaceOnce(src, /(if \(canTakeFocus\(trigger\)\)) yieldToOtherLayer\([^\n]+/, '$1 void 0'),
   },
   {
     id: 'opening-press-counts-as-closing',
@@ -2590,7 +2605,8 @@ const MUTANTS = [
     // F-self-focus-return(BL-1367):它的彈出面板那幾格沒有觸發鈕,同樣靠這一支還
     // F-scroll-away、F-aside-return:彈出面板打開時的紀錄也在這一支(同 overlay-opener-unrecorded);以前就會紅,跟它沒有共用的列時量不到
     // F-menu-select、F-menu-select-still 不連帶(BL-1368 起):有觸發鈕的彈出面板,觸發鈕另外由 useExitStartFocusReturn 記(triggerAtOpen),這一支沒記也找得回來;兩處都拿掉由 overlay-opener-unrecorded 守
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-scroll-away', 'F-aside-return'],
+    // F-inert-opener(BL-1404):有觸發鈕、但觸發鈕接不住焦點時,也由這一支找下一站
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-scroll-away', 'F-aside-return', 'F-inert-opener'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
@@ -4440,6 +4456,24 @@ function CmdBScene() {
 
 // B-leave / N-esc-tab(2026-10-21 r1b fields F1 / N1):必填的七種彈出型欄位 + 一個一般 Popover;consumer 的 onBlur 逐欄計次
 // K-cmdb-live / K-cmddot* / F-aside*:四區版面 + AI agent 對話區那種 aria-live 區(它讓 Radix 不標外殼 aria-hidden)
+// F-inert-opener(BL-1404):清單處理中整塊停用(或只停用觸發鈕,window.__own),打開對話框 / 浮出面板的那一顆還在裡面
+function InertOpenerScene() {
+  const [busy, setBusy] = React.useState(false)
+  const [asking, setAsking] = React.useState(false)
+  const [filter, setFilter] = React.useState(false)
+  const start = <button type="button" data-start onClick={() => { setBusy(true); setAsking(false); setFilter(false) }}>開始處理</button>
+  return (
+    <div>
+      <input aria-label="搜尋工單" />
+      <div ref={(el) => { el?.toggleAttribute('inert', busy && !window.__own) }}>
+        <button type="button" data-open onClick={() => setAsking(true)}>刪除草稿</button>
+        <Popover open={filter} onOpenChange={setFilter}><PopoverTrigger asChild><button type="button" data-filter disabled={busy && window.__own}>篩選</button></PopoverTrigger><PopoverContent aria-label="篩選">{start}</PopoverContent></Popover>
+      </div>
+      <button type="button">匯出</button>
+      <Dialog open={asking} onOpenChange={setAsking}><DialogContent id="scene-dialog" height="hug" width={400} aria-describedby={undefined}><DialogHeader><DialogTitle>刪除草稿?</DialogTitle></DialogHeader><DialogBody>{start}</DialogBody></DialogContent></Dialog>
+    </div>
+  )
+}
 // F-covered-landing、F-shell-main-late(BL-1389、BL-1390):AI agent 面板並排 → 版面變窄變成浮層、蓋住主內容。window.__late = 產品晚幾毫秒才真的關面板(-1 = 沒關);window.__fixed = 面板不能調寬;「通知」在面板蓋住時仍可用(persistentElements)
 function CoveredNav() {
   const shell = useAppShell()
@@ -5283,6 +5317,7 @@ const SCENES = {
   alertRetry: () => <AlertRetryScene />,
   alertReopen: () => <AlertReopenScene />,
   coveredMain: () => <CoveredMainScene />,
+  inertOpener: () => <InertOpenerScene />,
   composer: () => <ComposerScene />,
   rename: () => <RenameScene />,
   pagination: () => <PaginationScene />,
@@ -7463,6 +7498,22 @@ async function runChecks(page, only, claim = () => true) {
   const loop = { reopened, ...await page.evaluate(() => { window.removeEventListener('error', window.__onLoopError); return { at: window.__describe(document.activeElement), errors: window.__loopErrors } }) }
   check('F-return-loop', 'contract', '對話框與 Alert 互相記著對方、又同一刻不見(關閉時產品把焦點放到 Alert 的按鈕,收起動畫還沒播完又從它打開,再按「完成」)→ 焦點到 Alert 原來位置的下一站,頁面不丟錯(修前無限問下去:Maximum call stack)',
     loop.reopened && loop.at === 'BUTTON:下載帳單' && loop.errors.length === 0, loop)
+  })
+
+  // ── F-inert-opener(BL-1404)──
+  await part(async () => {
+  const blocked = async (opener, own = false) => {
+    await page.evaluate((on) => { window.__own = on }, own)
+    await scene('inertOpener')
+    await d.focus(opener); await d.press('Enter'); await waitSel('[role="dialog"][data-state="open"]', '那一層沒開')
+    await d.focus('[data-start]'); await d.press('Enter')
+    await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('那一層收不掉') })
+    await d.settle(); await d.focusStable()
+    return page.evaluate(() => (document.activeElement.tagName === 'BUTTON' ? document.activeElement.textContent : window.__describe(document.activeElement)))
+  }
+  const landed = { '對話框,整塊停用': await blocked('[data-open]'), '浮出面板,整塊停用': await blocked('[data-filter]'), '浮出面板,只停用觸發鈕': await blocked('[data-filter]', true) }
+  check('F-inert-opener', 'contract', '打開它的那一顆還在,但產品把它所在的整塊停用、或把它自己停用 → 對話框、浮出面板收起後焦點到它的下一站(修前掉到 body)',
+    Object.values(landed).every((at) => at === '匯出'), landed)
   })
 
   // ── F-covered-landing、F-shell-main-late(BL-1389、BL-1390)──

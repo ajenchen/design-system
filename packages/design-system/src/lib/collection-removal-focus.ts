@@ -53,9 +53,8 @@ const allTargets = (container: Element, selector: string) => Array.from(containe
  * 下一項 → 上一項 → `fallback`。**呼叫當下**才看誰接得住焦點 —— 在移除之後呼叫時,已卸載的落點沒有盒子、自動跳過(批次移除:後面幾項也一起走了)。
  */
 export function removalRelayTarget(all: readonly (HTMLElement | null)[], index: number, fallback: HTMLElement | null): HTMLElement | null {
-  const live = (el: HTMLElement | null): el is HTMLElement => !!el && canTakeFocus(el)
-  const next = index >= 0 ? all.slice(index + 1).find(live) : undefined
-  const prev = index >= 0 ? all.slice(0, index).reverse().find(live) : undefined
+  const next = index >= 0 ? all.slice(index + 1).find(canTakeFocus) : undefined
+  const prev = index >= 0 ? all.slice(0, index).reverse().find(canTakeFocus) : undefined
   const target = next ?? prev ?? fallback
   return target
 }
