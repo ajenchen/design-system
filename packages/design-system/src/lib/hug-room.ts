@@ -47,9 +47,9 @@ const besideFloorPx = (el: HTMLElement, titleFloor = TITLE_FLOOR_PX): number => 
 
 /**
  * 一個依內容寬的欄位要多寬:`px[0]` = 最少(「+N」與箭頭),`px[c]` = 看得見 c 個時最少多寬(已扣掉 `spare`);`spare` = 擠的時候可以少留的空隙。
- * `even` = 頭像:每一個都一樣寬,並排時照多出來的寬平均分。
+ * `own` = 自己的內距與框,再擠也縮不掉。`even` = 頭像:每一個都一樣寬,並排時照多出來的寬平均分。
  */
-export interface HugWant { px: number[]; spare: number; even?: boolean }
+export interface HugWant { px: number[]; spare: number; own: number; even?: boolean }
 
 /**
  * 一排裡的這種欄位各分得到多寬。輸入框完整是前提,不夠的寬由標題讓:
@@ -61,8 +61,8 @@ export interface HugWant { px: number[]; spare: number; even?: boolean }
 export function splitHugRoom(left: number, most: number, wants: HugWant[], besideSlack: number): number[] {
   const widths = wants.map(({ px }) => px[0]), least = widths.reduce((sum, width) => sum + width, 0)
   if (least > left) {
-    // 超過 8 的 `spare` 本身就是右內距;其他的另有 8(頭像 = 箭頭前的間隔,標籤 = 焦點框左右各留的 4),0 = 只有一個人
-    const slack = wants.map(({ spare }) => (spare > 8 ? spare : ARROW_INSET_PX + (spare && 8))), squeeze = Math.min(1, Math.max(0, least - most) / slack.reduce((sum, each) => sum + each, besideSlack))
+    // 超過 8 的 `spare` 本身就是右內距;其他的另有 8(頭像 = 箭頭前的間隔,標籤 = 焦點框左右各留的 4),0 = 只有一個人。只有一個標籤的,最後那個字也讓
+    const slack = wants.map(({ px, spare, own, even }) => Math.min(px[0] - own, (spare > 8 ? spare : ARROW_INSET_PX + (spare && 8)) + (even || px[2] ? 0 : 14))), squeeze = Math.min(1, Math.max(0, least - most) / slack.reduce((sum, each) => sum + each, besideSlack))
     const tight = widths.map((width, i) => width - slack[i] * squeeze)
     return tight.map((width) => width * Math.min(1, Math.max(0, most + besideSlack * squeeze) / tight.reduce((sum, each) => sum + each)))
   }
@@ -124,7 +124,7 @@ export function takeShare(frame: HTMLElement, measure: () => number[], spare = 0
     row.style.flexShrink = '0'
     row.style.maxInlineSize = ''
   }
-  const want = { px: measure().map((width, c) => (c ? width - spare : width)), spare, even }
+  const want = { px: measure().map((width, c) => (c ? width - spare : width)), spare, own: ownPx(frame), even }
   claims.set(frame, want)
   if (`${was?.px}` !== `${want.px}`) wakeRow(frame)
   const kids = inFlow(frame.parentElement!), fields = kids.filter((el) => claims.has(el))

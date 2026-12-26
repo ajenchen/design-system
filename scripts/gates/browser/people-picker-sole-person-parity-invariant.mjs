@@ -1461,7 +1461,7 @@ const byContainerWidth = (s) => replaceOnce(s, /layoutContentInlineSize\(contain
 const LAYOUT_BOX = 'lib/layout-box.ts'
 const SOURCE_MUTANTS = [
   { id: 'typing-scroll-lost', group: 'typing', what: '重算寬度時不還原打字中的輸入框捲到哪裡(修前)', file: LAYOUT_BOX, red: ['typing-keeps-caret'],
-    apply: (s) => replaceOnce(s, /  if \(at\) typing!\.scrollLeft = at\n/, '') },
+    apply: (s) => replaceOnce(s, /  if \(at\) typing!\.scrollLeft = .*\n/, '') },
   { id: 'typing-lost-in-row', group: 'typing', what: '包著欄位的那一排重算時沒包 keepTyping', file: ROW_FLOOR, red: ['typing-keeps-caret'],
     apply: (s) => replaceOnce(s, /=> keepTyping\(\(\) => \{/, '=> ((run: () => void) => run())(() => {') },
   { id: 'typing-lost-beside-tags', group: 'typing', what: '標籤欄位分寬時沒包 keepTyping', file: HUG_ROOM, red: ['typing-keeps-caret'],
@@ -1539,7 +1539,7 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /Number\(!!selectedOptions\)/, '1') },
   { id: 'fields-button-floor', group: 'floor', what: '旁邊只有不讓寬的按鈕時照樣用下限,凸出那一排(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /min\(var\(--field-room\),/, 'min(100% - 8px,') },
-  { id: 'fields-gap-kept', group: 'floor', what: '標題讓完、間隔還在,下限沒扣掉它(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title'],
+  { id: 'fields-gap-kept', group: 'floor', what: '標題讓完、間隔還在,下限沒扣掉它(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /min\(var\(--field-room\),/, 'min((var(--field-room)) + 8px,') },
   { id: 'fields-large-icon', group: 'floor', what: '大尺寸的圖示照 16 算(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /\(2em - 4px\)/, '24px') },

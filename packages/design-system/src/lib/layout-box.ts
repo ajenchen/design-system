@@ -70,7 +70,8 @@ export function layoutContentBlockSize(el: Element): number {
  * 先記下來,算完還回去(`lib/overflow-judge.ts` 量的時候也這樣做)。
  */
 export function keepTyping<T>(size: () => T): T {
-  const typing = document.activeElement, at = typing?.scrollLeft, result = size()
-  if (at) typing!.scrollLeft = at
+  const typing = document.activeElement, at = typing?.scrollLeft, atEnd = at && at > typing!.scrollWidth - typing!.clientWidth - 2, result = size()
+  // 本來就捲到底的(游標在最後)留在底:旁邊先變窄的那一格,瀏覽器已經把位置收短過
+  if (at) typing!.scrollLeft = atEnd ? typing!.scrollWidth : at
   return result
 }

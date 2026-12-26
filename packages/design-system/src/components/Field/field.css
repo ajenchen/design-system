@@ -130,3 +130,12 @@
 :root {
   --field-room: 1%;
 }
+
+/* 可以換行的一塊裡直接放依內容寬的欄位時,那一塊縮得下來:瀏覽器預設不讓它窄過最寬的那個欄位(標籤多的有 500px 以上),跟標題同排時會把那一排撐出去。
+   縮了之後欄位先換行,一行還放不下才收成「+N」。留 7rem = 收成「+N」、多一個轉圈的欄位;整排不到兩倍時留一半。
+   放 @layer base:使用端自己寫的 `min-w-*` 蓋得過。規則 field-controls.spec.md「寬度軸」 */
+@layer base {
+  .flex-wrap:has(> .w-fit[data-field-mode]) {
+    min-width: min(50%, 7rem);
+  }
+}

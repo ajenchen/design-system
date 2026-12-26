@@ -418,7 +418,12 @@ function useOverflowCount({
     if (fixedCount !== undefined) {
       if (list && enabled && totalCount > 0) showTags(list, fixedCount, totalCount)
       setVisibleCount(fixedCount)
-      if (visibleCountOverride !== undefined && totalCount > 1) return
+      if (visibleCountOverride !== undefined && totalCount > 1) {
+        // 藏著掛上時「+N」量到 0,第一次看得到就換成公式給顆數,上面那條監看已經拆掉:寬下限在這裡補上
+        const plus = list && indicatorCellOf(list), row = list?.parentElement
+        if (plus && row?.style.minInlineSize === '0px') row.style.minInlineSize = `${layoutBorderBox(plus).width}px`
+        return
+      }
       // 不收了(剩一個、換成換行):上一次寫的寬拿掉(BL-1277)。兩個以上的頭像堆疊除外:顆數由公式給,「+N」照樣要那個寬下限
       dropSizes(sizedRef.current)
       const container = list?.parentElement
