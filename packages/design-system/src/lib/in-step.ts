@@ -1,3 +1,7 @@
+/**
+ * @internal — 整頁一起量、一起重畫(BL-1375、BL-1376);做法寫在 `inStep`。
+ */
+
 import { flushSync } from 'react-dom'
 
 /** 量一排、必要時換個樣子再量、最後重畫。讀跟寫各自成一步,步與步之間 `yield`:讀 → 寫 → 讀 → 放回 → 讀。重畫會改到大小(多出或收掉東西)的回 `true` */
@@ -13,7 +17,7 @@ const late = new Set<Element>()
 let observer: ResizeObserver
 
 /**
- * @internal — 整頁一起量、一起重畫(BL-1375、BL-1376)。
+ * 整頁一起量、一起重畫。
  * 每一步大家都做完才走下一步:一百排各自「換樣子、量、放回、重畫」,瀏覽器要排版幾百次;一起走只要幾次。
  */
 export function inStep(runs: ReturnType<Run>[]): boolean {
