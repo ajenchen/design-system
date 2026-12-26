@@ -169,15 +169,16 @@ export async function shoot({ storybook, out, filter = [], themes = ['light', 'd
       // 圖與程式片段也要載好:第一次打開檔案檢視器要先下載片段、再等圖,那段時間畫面不動,也還沒有 <img> 可以等,只等靜止會拍到空的(2026-12-26 同一份建置拍兩次差一格)
       let images = null
       const code = new Set()
-      page.on('request', (r) => { if (['script', 'stylesheet', 'font'].includes(r.resourceType())) code.add(r) })
-      for (const done of ['requestfinished', 'requestfailed']) page.on(done, (r) => code.delete(r))
+      let moves = 0 // 開始或結束下載就加一:片段在等靜止的途中才開始、又在結束前就到的,只看頭尾兩個時間點看不出來
+      page.on('request', (r) => { if (['script', 'stylesheet', 'font'].includes(r.resourceType())) { code.add(r); moves++ } })
+      for (const done of ['requestfinished', 'requestfailed']) page.on(done, (r) => { if (code.delete(r)) moves++ })
       const loadAndSettle = async (frames) => {
         const deadline = Date.now() + STORY_WAIT_CAP_MS
         for (;;) {
-          const busy = code.size > 0
+          const before = moves
           await waitForImages(page, { ledger: images, settleFrames: frames, pendingTimers: true })
           // 靜止的那一段從頭到尾都沒有片段在路上才算:片段剛到、畫面還沒跟著換的那一格不能拍
-          if (!busy && !code.size) return
+          if (moves === before && !code.size) return
           if (Date.now() > deadline) throw new Error(`${STORY_WAIT_CAP_MS / 1000} 秒內沒載完:${[...code].slice(0, 3).map((r) => new URL(r.url()).pathname).join('、')}`)
         }
       }
