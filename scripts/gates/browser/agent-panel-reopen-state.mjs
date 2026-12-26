@@ -59,8 +59,9 @@
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
-import { replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, WAIT_CAP_MS, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
+import { holdForKey, listenNow, mustBeHeld } from '../../lib/key-in-gap.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 // ── W 系列(原始碼段,2026-12-22;`--source` 只跑這段,不需要 storybook 建置):拖曳調寬時面板邊緣跟著指標,不起寬度過渡 ──
@@ -176,16 +177,27 @@ const coveredRow = (id, what, after) => ({ id, group: 'dock', show: 'dock-open',
   const covered = await panelState(page), ok = await after(page)
   return [covered.at === 'textarea' && ok, JSON.stringify({ covered, then: await panelState(page) })]
 } })
-// 浮層剛打開、焦點還沒進面板就按 Esc(BL-1396)。真的按鍵;入口鈕一卸下就讓頁面忙 60 毫秒,Esc 一定落在這一段
+// 浮層剛打開、焦點還沒進面板就按 Esc(BL-1396)。真的按鍵;入口鈕一卸下頁面就通知外面按、忙到 Esc 排進來(`lib/key-in-gap.mjs`),再核對 Esc 到的那一刻焦點真的還沒進面板
 const escJustOpened = (withTask) => async ({ page }) => {
   await page.waitForSelector(DOCK_FAB)
   await page.evaluate(() => window.__narrow(true)); await page.waitForFunction(() => document.querySelector('[data-t="host"]').clientWidth === 420)
   if (withTask) { await page.evaluate(() => window.__task(true)); await page.waitForSelector('[data-t="task"]'); await twoFrames(page) }
   await page.focus(DOCK_FAB)
-  await page.evaluate((fab) => { window.__sawPanel = false; const seen = new MutationObserver(() => { if (document.querySelector(fab)) return; seen.disconnect(); window.__sawPanel = (document.querySelector('[data-t="panel"]')?.clientWidth ?? 0) > 0; const from = performance.now(); while (performance.now() - from < 60); }); seen.observe(document.body, { childList: true, subtree: true }) }, DOCK_FAB)
-  const opening = page.keyboard.press('Enter')
-  await page.waitForTimeout(20) // 固定等待:頁面還在忙的時候把 Esc 排進去;排得太晚只會變成平常那種按法(弄壞對照會少紅)
-  await page.keyboard.press('Escape'); await opening
+  const fabGone = await listenNow(page)
+  await page.evaluate(`window.__holdForKey = ${holdForKey}`)
+  await page.evaluate(({ fab, capMs }) => {
+    window.__sawPanel = false; window.__held = false; window.__focusAtEsc = null
+    window.addEventListener('keydown', function seen(e) { if (e.key !== 'Escape') return; window.removeEventListener('keydown', seen, true); window.__focusAtEsc = document.activeElement === document.body ? 'body' : document.activeElement.tagName }, true)
+    const gone = new MutationObserver(() => { if (document.querySelector(fab)) return; gone.disconnect(); window.__sawPanel = (document.querySelector('[data-t="panel"]')?.clientWidth ?? 0) > 0; window.__holdForKey(capMs) })
+    gone.observe(document.body, { childList: true, subtree: true })
+  }, { fab: DOCK_FAB, capMs: WAIT_CAP_MS })
+  // 只按下、還不放開:放開也是一筆輸入,會讓頁面誤以為 Esc 到了
+  const opening = page.keyboard.down('Enter')
+  await fabGone()
+  await page.keyboard.press('Escape'); await opening; await page.keyboard.up('Enter')
+  await mustBeHeld(page, '面板打開時')
+  const at = await page.evaluate(() => window.__focusAtEsc)
+  if (at !== 'body') throw new InstrumentError(`Esc 到的時候焦點已經在 ${at},不是還沒進面板的那一段`)
   await page.waitForFunction(() => (document.querySelector('[data-t="panel"]')?.clientWidth ?? 0) === 0, null, { timeout: 3000 }).catch(() => {})
   await twoFrames(page)
   const s = { ...await panelState(page), opened: await page.evaluate(() => window.__sawPanel), task: await page.evaluate(() => !!document.querySelector('[data-t="task"]')) }
@@ -271,7 +283,8 @@ const FOCUS_ROWS = [
   } },
   { id: 'shown-enter-once', group: 'shown', show: 'dock-open', motion: 'no-preference', what: 'F 浮層整塊藏起來再切回來 → 面板、遮罩、面板裡的東西都不重播進場;之後關掉再打開(含藏著時關掉的)→ 照樣滑進來', run: async ({ page }) => {
     const own = await page.addStyleTag({ path: join(process.cwd(), 'packages/design-system/src/components/AgentPanel/agent-panel.css') }) // 標誌的進場寫在元件自己的樣式檔,量具沒有帶
-    await atMode(page, 'side-by-side'); await setNarrow(page, true); await page.waitForTimeout(400) // 固定等待:等第一次進場播完(250 毫秒),量的是之後有沒有再播
+    await atMode(page, 'side-by-side'); await setNarrow(page, true)
+    await page.waitForFunction(() => document.getAnimations().every((a) => !/-enter$/.test(a.animationName ?? '') || a.playState === 'finished')) // 第一次進場播完了:量的是之後有沒有再播
     const seen = await page.evaluate(async () => {
       const host = document.querySelector('[data-t="host"]'), frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
       const during = async (act) => {

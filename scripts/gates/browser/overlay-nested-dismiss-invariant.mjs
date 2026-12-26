@@ -127,6 +127,7 @@ import {
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
+import { holdForKey, listenNow, mustBeHeld } from '../../lib/key-in-gap.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /** 「應該關掉」的列最多等多久(關了就提早往下;見 runChecks 的 closedWithin) */
@@ -1590,7 +1591,7 @@ const verdictRedLine = (red) => `\n✗ 浮層裡的欄位點外關閉:${red.leng
 
 // ── (O)剛打開就用真的按鍵按 Esc(BL-1396)──
 // 真的按鍵:瀏覽器在兩個監聽之間會讓 React 更新畫面,程式派送的不會 —— 同一下被兩層各處理一次,只有真的按鍵量得到。
-// 不靠快慢:該按的那一刻由頁面通知外面,頁面一直忙到那一下真的排進來(瀏覽器的 isInputPending)才放手;放手後先輪到按鍵,React 排給下面幾層的重繪還沒跑。
+// 不靠快慢:該按的那一刻由頁面通知外面,頁面忙到那一下真的排進來才放手(`lib/key-in-gap.mjs`);放手後先輪到按鍵,React 排給下面幾層的重繪還沒跑。
 // 2026-12-26 前是固定忙 60 毫秒、外面固定等 20 或 40 毫秒才按:CI 慢時按得太早或太晚,都變成平常的按法,弄壞也不紅。
 const OPEN_HARNESS = `
 import * as React from 'react'
@@ -1631,13 +1632,7 @@ const SCENES: any = {
 const OPEN = '[data-state]:is([role="menu"], [role="dialog"]):not([data-state="closed"])'
 w.__heard = []
 w.__openCount = () => document.querySelectorAll(OPEN).length
-// 通知外面「現在按」,然後忙到下一筆輸入真的排進來;__held = 有沒有等到。至少忙 6 毫秒:React 一段工作做滿 5 毫秒才讓出,不讓出的話下面幾層會接著在同一段裡重繪完
-const holdForKey = (capMs: number) => {
-  w.__now()
-  const from = performance.now(), pending = () => (navigator as any).scheduling.isInputPending(), spent = () => performance.now() - from
-  while ((!pending() || spent() < 6) && spent() < capMs);
-  w.__held = pending()
-}
+const holdForKey = ${holdForKey}
 // 在新的一層放進頁面的那一刻就忙(不能用 MutationObserver:要等 React 那一段做完才輪到它,由程式打開的那一列下層可能已經重繪完,弄壞也不紅)
 w.__holdOnOpen = (capMs: number) => {
   const before = w.__openCount(), node = Node.prototype, { appendChild, insertBefore } = node
@@ -1654,17 +1649,6 @@ const root = createRoot(document.getElementById('root')!); let shown = 0
 w.__show = (scene: string) => root.render(<TooltipProvider><div key={++shown} data-case={scene} style={{ padding: 40 }}>{SCENES[scene]}</div></TooltipProvider>)
 root.render(<div data-harness-ready>ready</div>)
 `
-/** 等頁面說「現在按」:頁面這時在忙、問不到,只能由它自己送出來。先 await 這一支再去做會觸發的那一步,回傳的函式才是要等的 */
-const pageSignals = new WeakMap()
-const listenNow = async (page) => {
-  if (!pageSignals.has(page)) await page.exposeFunction('__now', () => pageSignals.get(page)())
-  const seen = new Promise((done) => pageSignals.set(page, () => done(true)))
-  return async () => {
-    const late = page.waitForTimeout(WAIT_CAP_MS) // 固定等待:只是上限,通知一到就往下走;等滿 = 儀器失效
-    if (!await Promise.race([seen, late])) throw new InstrumentError('等不到要按下一鍵的時刻')
-  }
-}
-const mustBeHeld = async (page, what) => { if (!await page.evaluate(() => window.__held)) throw new InstrumentError(`${what} Esc 沒有排在頁面忙的那一段裡`) }
 /** opens = 依序打開的每一步(按鈕名 = 聚焦它按 Enter;'→' = 開下一層子選單;'程式' = 計時器到了由程式打開,不是使用者按的),最後一步剛打開就按 presses 下 Esc;heard = 各層的 onEscapeKeyDown 依序該被叫到的(每一下剛好一次) */
 const openRow = (id, scene, what, opens, heard, presses = 1) => ({
   id, group: 'open', show: scene, motion: 'no-preference', what: `${what} → 只關 ${presses} 層,產品的處理每一下只收到一次`,

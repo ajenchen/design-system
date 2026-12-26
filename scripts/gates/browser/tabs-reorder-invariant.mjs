@@ -372,8 +372,8 @@ try {
   if (await pg.getByRole('dialog').count()) { await pg.keyboard.press('Escape'); await pg.getByRole('dialog').waitFor({ state: 'detached' }) }
   for (const [key, id, open] of [['inDialog', 'in-dialog', '在對話框開啟設定'], ['inSheet', 'in-sheet', '在側板開啟設定']]) {
     await pg.getByRole('button', { name: open }).click()
-    // 等浮層開好:它的焦點圈還沒作用時,內容卸載後焦點不會被它接走,量不到這一格要防的事
-    await inCase(id).waitFor(); await settle(); await pg.waitForTimeout(400) // 固定等待:開啟動畫
+    // 等浮層開好:它的焦點圈還沒作用時,內容卸載後焦點不會被它接走,量不到這一格要防的事。焦點已經在浮層裡 = 焦點圈作用了
+    await inCase(id).waitFor(); await pg.waitForFunction((s) => document.querySelector(s)?.closest('[role="dialog"]')?.contains(document.activeElement), box(id)); await settle()
     await inCase(id).getByLabel('帳單備註').focus()
     await inCase(id).getByRole('button', { name: '切換停用' }).evaluate((el) => el.click()); await inCase(id).locator('[role="tab"][id$="-trigger-billing"][disabled]').waitFor(); await settle()
     fallback[key] = await readCase(id)
