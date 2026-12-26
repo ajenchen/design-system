@@ -91,8 +91,15 @@ export function shotJudge({ records, builds }) {
   const bySha = new Map((records ?? []).filter((r) => r.sha256).map((r) => [r.sha256, r]))
   const byName = new Map((records ?? []).map((r) => [r.name, r]))
   const find = (bytes) => bySha.get(sha256Of(bytes)) ?? null
-  /** 一張圖。side = 'before' | 'after';choices = 選擇題(左邊「現在」可以是還沒發布的這一版,右邊可以是試做的分支)。 */
-  const picture = ({ bytes, story, screen, side, choices = false, adapted = '' }) => {
+  // 頁首寫「現在」和「改之前」是上一版:還沒改的樣子(左邊的圖、只操作不拍的紀錄)是這一版開發途中的,卡片要寫是哪一份,頁上照寫;寫的跟紀錄對不上也紅(BL-914)
+  const againstProblems = (r, against, what) => {
+    const at = builds.where(r)
+    if (at === 'earlier' && !against) return [`${what}是這一版開發途中拍的(提交 ${short(r.commit)}),不是上一版 —— 卡片要寫 against:{ label, commit },或改用上一版的`]
+    if (at === 'earlier' && !r.commit.startsWith(against.commit)) return [`${what}是提交 ${short(r.commit)} 拍的,不是卡片 against 寫的 ${short(against.commit)}`]
+    return at === 'last' && against ? [`${what}就是上一版拍的,不用寫 against`] : []
+  }
+  /** 一張圖。side = 'before' | 'after';choices = 選擇題(左邊「現在」可以是還沒發布的這一版,右邊可以是試做的分支)。against = 卡片寫明左邊不是上一版、是這一版開發途中的哪一份({ label, commit })。 */
+  const picture = ({ bytes, story, screen, side, choices = false, adapted = '', against = null }) => {
     if (!records) return ['清單檔沒寫 records(拍圖紀錄 shots.json 的路徑),查不出圖是從哪裡拍的']
     const r = find(bytes)
     if (!r) return ['沒有這張圖的拍圖紀錄 —— 圖只用 scripts/tools/shoot-review-pictures.mjs 拍,裁切也在拍的時候做;手排的畫面、事後裁過的圖都對不上']
@@ -110,10 +117,17 @@ export function shotJudge({ records, builds }) {
     if ((edits.own || Object.keys(r.args ?? {}).length) && !adapted) out.push(`為了這張圖改過範例(${edits.own ? r.storyFile : `參數 ${Object.keys(r.args).join('、')}`}),頁上沒寫改了什麼 —— 補 adapted`)
     if (adapted && !edits.own && !Object.keys(r.args ?? {}).length && !(r.steps ?? []).length) out.push(`頁上寫範例「${adapted}」,紀錄上沒有改過、也沒有操作`)
     const last = choices ? '還沒改的那一版' : '上一版'
+    if (side === 'before' && !choices) out.push(...againstProblems(r, against, '左邊那張'))
     if (side === 'before' && (at === 'trial' || (at === 'head' && !choices))) out.push(`左邊那張不是從${last}拍的(提交 ${short(r.commit)})`)
     if (side === 'before' && edits.parts.length) out.push(`左邊那張的建置裡元件改過(${edits.parts.slice(0, 3).join('、')}),不是${last}的樣子`)
     if (side === 'after' && !choices && (at !== 'head' || edits.parts.length)) out.push(`「改之後」那張不是這一版的樣子(提交 ${short(r.commit)}${edits.parts.length ? `,另有沒提交的改動 ${edits.parts.slice(0, 2).join('、')}` : ''})—— 用這一版的建置重拍`)
     return out
+  }
+  /** 左邊的圖由 picture 逐張對;這裡對只操作不拍的紀錄(nowFrom),還有寫了 against 卻兩樣都沒有、沒東西可核對的。hasBefore = 卡片有左邊的圖。 */
+  const origin = ({ hasBefore, from = [], against = null }) => {
+    const ops = from.map((n) => byName.get(n)).filter(Boolean)
+    if (against && !hasBefore && !ops.length) return ['寫了 against,卻沒有左邊的圖、也沒有操作紀錄(nowFrom)可以核對 —— 拿掉 against,或補那一份的圖或紀錄']
+    return ops.flatMap((r) => againstProblems(r, against, `操作紀錄「${r.name}」`))
   }
   /**
    * 「現在」寫的每一種操作,都要在還沒改的那一版真的做過、而且記了看到什麼。
@@ -130,7 +144,7 @@ export function shotJudge({ records, builds }) {
     else for (const kind of operationsIn(text)) if (!runs.some((r) => operated(r, kind))) problems.push(`「現在」講到${OPERATION_LABEL[kind]},還沒改的那一版卻沒有這樣操作過、或做完沒記看到什麼 —— 用拍圖工具照做一次`)
     return { problems, runs }
   }
-  return { find, picture, now }
+  return { find, picture, origin, now }
 }
 
 /** 一筆紀錄印成一行(給送出前對圖的人、與產生器的核對清單)。 */

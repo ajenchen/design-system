@@ -2084,6 +2084,7 @@ export const CARD_DECISION_MAX = 200
  *   「現在」講到的操作,要在還沒改的那一版真的做過、記了看到什麼:左邊那張圖的紀錄,或 nowFrom: ['<只操作不拍的那一筆>']。
  *   noFigure(為什麼沒有圖)不收「畫面不會變」,只要題目點名了畫面。
  * card = { id, title, where, now, change, why?, basis(依據,見 cardJudge), compared?(新範例沒有前後圖時,跟上一版同一個元件比出什麼), measured?(量到的數字對哪一條規則,白話), noBefore?, shots: [{ before?, after, caption, beforeLabel?, afterLabel?, width?(圖畫幾像素寬;圖比手機寬就縮到頁寬) }], source: [字串] };
+ * against = { label, commit }:左邊的圖不是上一版、是這一版開發途中的某一份時寫(例:上一版沒有這個功能,只能跟途中的樣子比)。label = 一句白話,印在那張卡片與圖的標籤上;commit = 拍那張圖(或那筆 nowFrom 操作紀錄)的提交,跟拍圖紀錄對不上就紅;沒有左邊的圖、也沒有操作紀錄,或放在選擇題的頁,寫了就紅。
  * before 不給 = 上一版沒有得比,只放一張(noBefore 寫原因,預設「那時還沒有這個」)。
  * shots[].adapted = 照那則範例改了哪裡(選項還沒做出來、範例裡沒有那種資料時;一句白話),接在圖旁的範例名稱後面。
  * nowLabel / changeLabel = 兩段開頭的字;決策題比兩個做法時寫「甲」「乙」,圖的 beforeLabel / afterLabel 也用同一組字。
@@ -2114,6 +2115,7 @@ export function renderCards({ heading, version = '', base = '', head = '', repo 
 <h3>${esc(c.title ?? '(標題待補)')}</h3>
 ${decision === true && !choicesOnly ? `<p class="hint">目標版本：${esc(c.version ?? `${version}(這一版)`)}</p>` : ''}
 ${c.where ? `<p class="hint">在哪裡看：${esc(c.where)}</p>` : ''}
+${c.against ? `<p class="hint" data-against>這一張的「現在」和「改之前」是${esc(c.against.label)}，不是上一版。</p>` : ''}
 ${said(c)}
 ${c.noFigure ? `<p class="hint" data-no-figure>沒有圖：${esc(c.noFigure)}</p>` : (c.shots ?? []).length && c.shots.every((s) => !s.before) ? `<p class="hint">上一版<span data-no-figure>沒有圖：${esc(c.noBefore ?? '那時還沒有這個')}</span></p>` : ''}
 ${(c.shots ?? []).map(figure).join('\n')}
@@ -2131,7 +2133,7 @@ ${sourceBlock([...(decision === true && choicesOnly ? [`目標版本:${c.version
 </head><body>
 <h1>${esc(heading)}</h1>
 ${choicesOnly ? `${lead ? `<p class="lead">${esc(lead)}</p>\n` : ''}<div class="ask">${esc(askText || `都照建議，就回一句「都照建議」。哪一題不照，回題號和你要的，例：「${replyExample}」。`)}</div>
-${decide}` : `<p>只放畫面真的有變、你還沒看過成品的。「現在」和「改之前」是上一版，「改成」和「改之後」是這一版。數字的單位都是像素。</p>
+${decide}` : `<p>只放畫面真的有變、你還沒看過成品的。「現在」和「改之前」是上一版${[...decisions, ...approve, ...cards].some((c) => c.against) ? '（有幾張卡片跟別的畫面比，那張卡片上會寫明）' : ''}，「改成」和「改之後」是這一版。數字的單位都是像素。</p>
 <p class="hint">「在哪裡看」是展示站左邊選單的位置。</p>
 <h2>要你決定</h2>
 ${decide}
@@ -2279,14 +2281,14 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
     const after = put(s.after)
     const before = s.before ? put(s.before) : undefined
     if (!after || before === null) return []
-    for (const [side, image] of [['before', before], ['after', after]]) if (image) problems.push(...pictures.picture({ bytes: image.buf, story: s.story, screen: s.screen, side, choices: choicesOnly, adapted: s.adapted }).map((p) => `「${c.id}」第 ${i + 1} 組圖的${side === 'before' ? '左邊(改之前)' : '右邊(改之後)'}:${p}`))
+    for (const [side, image] of [['before', before], ['after', after]]) if (image) problems.push(...pictures.picture({ bytes: image.buf, story: s.story, screen: s.screen, side, choices: choicesOnly, adapted: s.adapted, against: c.against }).map((p) => `「${c.id}」第 ${i + 1} 組圖的${side === 'before' ? '左邊(改之前)' : '右邊(改之後)'}:${p}`))
     const file = `${c.id}-${i + 1}`
     const d = before ? pngDiffOf(before.buf, after.buf) : null
     // 產品的題目是同一處 1:1 裁的兩張,差別可以只是整片底色淡一階(pixelmatch 的容許值看不出來)→ 改比每個像素的值
     const faint = () => spec.product === true && !PngImage.sync.read(before.buf).data.equals(PngImage.sync.read(after.buf).data)
     touched[file] = before ? d.verdict === 'dimension-mismatch' || d.diffPixels > 0 || faint() : null
     if (touched[file] === false) problems.push(`卡片「${c.id}」第 ${i + 1} 組圖前後一樣 —— 不放`)
-    return [{ file, caption: s.caption, example: s.adapted && example.label ? `${example.label}，${s.adapted}` : example.label, beforeLabel: s.beforeLabel, afterLabel: s.afterLabel, pick: s.pick, screen: spec.product ? s.screen : undefined, width: s.width, after: { src: after.src }, ...(before ? { before: { src: before.src } } : {}) }]
+    return [{ file, caption: s.caption, example: s.adapted && example.label ? `${example.label}，${s.adapted}` : example.label, beforeLabel: s.beforeLabel ?? (c.against ? `改之前(${c.against.label})` : undefined), afterLabel: s.afterLabel, pick: s.pick, screen: spec.product ? s.screen : undefined, width: s.width, after: { src: after.src }, ...(before ? { before: { src: before.src } } : {}) }]
   }) })
   // 「現在」寫的樣子與操作,要有還沒改的那一版的圖或操作紀錄;runs 印給核對的人逐句對
   const evidence = []
@@ -2298,9 +2300,12 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
     const { problems: missing, runs } = !claims ? { problems: [], runs: [] } : pictures.now({ texts, befores: lefts.map((s) => readImage(s.before)).filter(Boolean), from: c.nowFrom ?? [], choices: choicesOnly, screen: Boolean(spec.product) })
     problems.push(...missing.map((p) => `「${c.id}」${p}`))
     if (runs.length) evidence.push({ id: c.id, texts: texts.filter(Boolean), runs })
+    if (!choicesOnly) problems.push(...pictures.origin({ hasBefore: lefts.length > 0, from: c.nowFrom, against: c.against }).map((p) => `「${c.id}」${p}`))
     const none = c.noFigure && !(c.shots ?? []).length ? noFigureProblem([c.title, c.now, c.suggest, ...(c.list ?? [])].filter(Boolean).join(' '), c.noFigure) : null
     if (none) problems.push(`「${c.id}」${none}`)
   }
+  for (const c of [...asked, ...all, ...fyiSpec]) if (c.against && !(String(c.against.label ?? '').trim() && /^[0-9a-f]{7,40}$/.test(c.against.commit ?? ''))) problems.push(`「${c.id}」的 against 要有 label(跟哪一份比,一句白話)與 commit(拍那張圖的提交)`)
+  if (choicesOnly) problems.push(...[...asked, ...fyiSpec].filter((c) => c.against).map((c) => `「${c.id}」選擇題的頁不用 against:左邊寫的是「現在」,不說是上一版`))
   const decisions = asked.map((d) => place(d))
   const fyi = fyiSpec.map((c) => place(c))
   problems.push(...[...asked, ...fyiSpec].filter((d) => spec.product && !(d.source ?? []).length).map((d) => `產品的題目「${d.id}」沒寫出處(source)`))
@@ -3527,7 +3532,7 @@ function selftest() {
     const judge = { ...by(B1), unseen: () => false, existed: () => false, baseline: () => ({ show: true }) }
     // 拍圖紀錄:a = 上一版拍的,其餘 = 這一版拍的;recs 可以改某幾張、拿掉某幾張(對照組)
     const recordsOf = (over = {}) => Object.entries(files).map(([name, buf]) => ({ name, sha256: createHash('sha256').update(buf).digest('hex'), story: S, storyFile: 'packages/design-system/src/components/Tag/tag.stories.tsx', commit: 'c'.repeat(40), dirty: [], args: {}, steps: [], at: buf === A ? 'last' : 'head', own: false, others: [], parts: [], ...over[name] })).filter((x) => over[x.name] !== null)
-      .concat({ name: 'old-run', sha256: null, story: S, storyFile: 'packages/design-system/src/components/Tag/tag.stories.tsx', commit: 'b'.repeat(40), dirty: [], args: {}, steps: [{ see: '叉叉' }], saw: ['看到「叉叉」'], at: 'last', own: false, others: [], parts: [] })
+      .concat({ name: 'old-run', sha256: null, story: S, storyFile: 'packages/design-system/src/components/Tag/tag.stories.tsx', commit: 'b'.repeat(40), dirty: [], args: {}, steps: [{ see: '叉叉' }], saw: ['看到「叉叉」'], at: 'last', own: false, others: [], parts: [], ...over['old-run'] })
     const shotsOf = (over) => ({ records: recordsOf(over), builds: { where: (x) => x.at, edits: (x) => ({ own: x.own, others: x.others, parts: x.parts }) } })
     const make = (over = {}, spec = {}) => buildCards({ spec: { cards: [{ ...good, ...over }], ...spec }, readImage: (f) => files[f] ?? null, stories: 'stories' in spec ? spec.stories : stories, items, version: '9.9.9', base: 'v9', head: 'c'.repeat(40), repo: '/r', sameMachine: { base: 'v9', head: 'c'.repeat(40) }, judge: { ...judge, ...(spec.judge ?? {}) }, shots: 'shots' in spec ? spec.shots : shotsOf(spec.recs) })
     const check = (r) => [...r.problems, ...cardProblems(r.html, r.manifest), ...pageProblems(r.html, r.manifest, { currentHead: 'c'.repeat(40), readImage: (src) => r.assets.get(src) ?? null })]
@@ -3547,6 +3552,27 @@ function selftest() {
     red(make({}, { recs: { 'b.png': { story: 'x--other' } } }), '頁上寫', '圖是從別則拍的 → 紅')
     red(make({}, { recs: both({ at: 'trial' }) }), '不是從上一版拍的', '改之前放試做的圖 → 紅')
     red(make({}, { recs: { 'b.png': { at: 'earlier' } } }), '不是這一版的樣子', '改之後是舊的一版 → 紅')
+    // BL-914:頁首寫「改之前是上一版」,左邊卻放這一版開發途中的畫面
+    const midway = { recs: both({ at: 'earlier', commit: 'd'.repeat(40) }) }
+    const against = { label: '這一版開發途中的畫面（上一版沒有流程畫布）', commit: 'd'.repeat(9) }
+    red(make({}, midway), '這一版開發途中拍的', '左邊是開發途中的畫面、卡片沒寫 → 紅')
+    red(make({ against: { ...against, commit: 'e'.repeat(9) } }, midway), '不是卡片 against 寫的', '卡片寫的跟拍的不是同一份 → 紅')
+    red(make({ against }), '就是上一版拍的', '左邊明明是上一版還寫 against → 紅')
+    red(make({ against: { label: '' } }, midway), 'against 要有 label', '沒寫跟哪一份比 → 紅')
+    const other = make({ against }, midway)
+    eq(check(other), [], '寫明跟哪一份比、圖也是那一份 → 綠')
+    eq([other.html.includes('改之前(這一版開發途中的畫面'), other.html.includes('改之前(上一版)'), other.html.includes('不是上一版。</p>'), other.html.includes('那張卡片上會寫明'), make().html.includes('那張卡片上會寫明')], [true, false, true, true, false], '卡片、圖的標籤與頁首都照寫;沒有這種卡片時頁首不變')
+    // 沒有左邊的圖:有開發途中的操作紀錄 → 同一條規則;什麼都沒有 → 不准寫(頁上會照印「不是上一版」,沒東西可核對)
+    const rightOnly = { shots: [{ story: S, after: 'b.png', caption: '同一個範例' }] }
+    const midwayRun = { recs: { 'old-run': { at: 'earlier', commit: 'd'.repeat(40) } } }
+    const ran = { ...rightOnly, nowFrom: ['old-run'] }
+    red(make({ ...rightOnly, against }), '可以核對', '只有改之後的圖、沒有操作紀錄,寫了 against → 紅')
+    red(make(ran, midwayRun), '操作紀錄「old-run」是這一版開發途中拍的', '「現在」只靠開發途中的操作紀錄、沒寫 against → 紅')
+    red(make({ ...ran, against: { ...against, commit: 'e'.repeat(9) } }, midwayRun), '操作紀錄「old-run」是提交', '寫的跟操作紀錄不是同一份 → 紅')
+    red(make({ ...ran, against }), '操作紀錄「old-run」就是上一版拍的', '操作紀錄明明是上一版的還寫 against → 紅')
+    eq([check(make({ ...ran, against }, midwayRun)), check(make(ran))], [[], []], '寫明是哪一份、跟操作紀錄對得上 → 綠;操作紀錄是上一版的、沒寫 → 綠')
+    const choice = (card) => make({}, { cards: [], choicesOnly: true, decisions: [{ id: 'BL-9', title: '標籤的叉叉', now: '甲', change: '乙', suggest: '乙', ask: '好不好', noFigure: '正式範例拍不到' }], fyi: [{ ...good, id: 'f1', ...card }] }).problems.filter((p) => p.includes('against'))
+    eq([choice({ against: { ...against, commit: 'e'.repeat(9) } }), choice({})], [['「f1」選擇題的頁不用 against:左邊寫的是「現在」,不說是上一版'], []], '選擇題的頁,不用選的卡片寫 against → 紅;沒寫 → 不擋')
     red(make({}, { recs: { 'b.png': { own: true } } }), '沒寫改了什麼', '為了拍圖改過範例、頁上沒說 → 紅')
     red(make({ shots: [{ ...good.shots[0], adapted: '標籤換成有顏色的' }] }, { recs: { ...both({ own: true }), 'b.png': { own: true, others: ['packages/design-system/src/stories-helpers/examples/demo.tsx'] } } }), '只准改這一則自己的檔', '還改了別的範例檔 → 紅')
     eq(check(make({ shots: [{ ...good.shots[0], adapted: '標籤換成有顏色的' }] }, { recs: { ...both({ own: true }), 'b.png': { own: true } } })), [], '只改這一則自己的檔、頁上寫了改什麼 → 綠')
