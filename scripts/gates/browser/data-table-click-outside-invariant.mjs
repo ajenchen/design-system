@@ -152,6 +152,13 @@ const URL_DRAFT_ANCHOR = /return <TextEditor \{\.\.\.props\} \/>/
 
 const MUTANTS = [
   {
+    id: 'watch-rows-from-table-mount',
+    what: '看列高的那一支寫回表格自己的 effect:列容器不在時就結束,晚出現、整個換掉之後沒人看(BL-1343 修前)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['H-late-rows', 'H-empty-and-back', 'H-virtual-toggle'],
+    apply: (src) => replaceOnce(replaceOnce(src, /\n\s*<WhileMounted start=\{watchRowsContainer\} \/>/, ''), /(  \}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)\n)/, '$1  React.useEffect(watchRowsContainer, [watchRowsContainer])\n'),
+  },
+  {
     id: 'any-table-outer',
     what: '點外清除回到「按在任何一張表的外框裡都不是外面」(2026-05-12 → 2026-11-03 的寫法)',
     file: 'components/DataTable/data-table.tsx',
@@ -434,6 +441,13 @@ const MixedTable = () => {
   window.__moveRows = setData
   return <DataTable columns={MIXED_COLS} data={data} maxHeight={400} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
 }
+// (H-late)資料晚到、清空再回來、列數過虛擬捲動的門檻。window.__late(n) = 換成 n 列
+const LateTable = () => {
+  const [n, setN] = React.useState(0)
+  window.__late = setN
+  const data = React.useMemo(() => FAR_ROWS.slice(0, n), [n])
+  return <DataTable columns={GROW_FAR_COLS} data={data} maxHeight={240} pinnedLeftColumns={LEFT_MORE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
+}
 const MEMO_ROWS = INVOICES.map((row) => ({ ...row, memo: '月結' }))
 
 function App() {
@@ -460,6 +474,7 @@ function App() {
         <section data-sheet="grow-far" aria-label="grow-far">
           <DataTable columns={GROW_FAR_COLS} data={FAR_ROWS} maxHeight={240} selectable rowActions={rowActions} pinnedLeftColumns={LEFT_MORE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
         </section>
+        <section data-sheet="grow-late" aria-label="grow-late"><LateTable /></section>
         <section data-sheet="grow-edit" aria-label="grow-edit">
           <DataTable columns={MEMO_COLS} data={MEMO_ROWS} maxHeight="none" inlineEdit pinnedLeftColumns={LEFT_TITLE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} onCellCommit={noop} />
         </section>
@@ -802,6 +817,24 @@ async function runChecks(page, label) {
     const { passes: measured, full } = await page.evaluate(() => window.__dtHeightSyncStats)
     if (measured === 0) throw new InstrumentError('捲過 60 列,新掛上的列一次都沒有量')
     check('H-virtual-idle', 'contract', '虛擬捲動:一路捲過 60 列 → 只量新掛上的列,全部重量 0 次', full === 0, { measured, full })
+  }
+
+  // 列容器晚出現、整個換掉之後,照樣看得到格子自己長高(BL-1343)
+  for (const [id, title, path] of [
+    ['H-late-rows', '先空著、資料晚到', [4]],
+    ['H-empty-and-back', '有資料 → 0 筆 → 又有', [4, 0, 4]],
+    ['H-virtual-toggle', '列數過虛擬捲動的門檻(4 → 80 列)', [4, 80]],
+  ]) {
+    await fresh()
+    for (const n of path) {
+      await page.evaluate((x) => window.__late(x), n)
+      await page.waitForFunction((x) => (document.querySelectorAll('[data-sheet="grow-late"] [data-datatable-panel="center"] [data-row-index]').length > 0) === x > 0, n, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`換成 ${n} 列沒有生效`) })
+      await d.settle()
+    }
+    await d.click('[data-sheet="grow-late"] [data-more="FAR-2"]')
+    const open = await settleZones('grow-late', 'tall')
+    if (!(open.tallest > 60)) throw new InstrumentError('資料晚到的表:展開之後沒有一區長高')
+    check(id, 'contract', `${title},之後格子內容自己長高 → 三區等高`, open.level, open.z)
   }
   await fresh()
   {

@@ -1808,6 +1808,15 @@ const rowDragScrollLatch = {
 // test-data-table-invariants.mjs ㉘ (h) 在建置複本裡把它改回只認 inert,證明閘 T8 會紅。
 const BLOCKED_TREE_SELECTOR = '[inert],[aria-hidden="true"]'
 
+/**
+ * 放在某個元素裡、什麼都不畫:那個元素掛上時跑 `start`,拿掉時跑它回傳的收尾。
+ * 給「要盯著一個會晚出現、會整個換掉的元素」用:寫在表格自己的 effect 裡,掛載那一刻元素還不在就結束了,換成新的也沒有人再跑一次(BL-1343)。
+ */
+function WhileMounted({ start }: { start: () => void | (() => void) }) {
+  React.useEffect(start, [start])
+  return null
+}
+
 /** 放在拖影裡、什麼都不畫:拖影真的離開頁面之後叫一次 `onExit`。dnd-kit 在拖曳結束後還會多留拖影一拍,拖曳結束那一刻問指標底下是誰,答案還是拖影。 */
 function DragGhostExit({ onExit }: { onExit: () => void }) {
   React.useEffect(() => onExit, [onExit])
@@ -4972,7 +4981,9 @@ function DataTableInner<TData extends RowData>(
     }
     // @row-mode-global-allow: 2026-12-11 同上一個前置過濾(整張表改成置中時要重量一次;data-table.spec.md「四、行高模式」垂直對齊開發時提醒)
   }, [middleAligned, hasCustomCells, middleBlockedBy, table, rows, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, resolvedWidthsKey])
-  React.useEffect(() => {
+  // 跟列容器同進退(renderLaneBody 裡的 WhileMounted):列容器在沒資料時不在,開關虛擬捲動(列數過門檻、限高改變)時整個換一個。
+  // 2026-12-26 前寫在表格自己的 effect 裡,資料晚到或列數過門檻之後就沒人看,格子內容再長高,釘選區停在舊高
+  const watchRowsContainer = React.useCallback(() => {
     if (!rowsMayGrow || !multiRegion) return
     // 換行取決於欄寬,欄寬取決於容器寬 —— 容器寬變了就要重算(視窗、面板拖曳、字型載入)。
     const target = rowsContainerRef.current
@@ -7206,6 +7217,7 @@ function DataTableInner<TData extends RowData>(
         {hasRight && (
           <div ref={pinnedRightBind} data-datatable-panel="right" className="dtStickyLane" style={{ position: 'sticky', right: pinnedRight, zIndex: 3, width: rightWidth, flex: '0 0 auto' }}>{panelRows('right', rightCols, R)}</div>
         )}
+        <WhileMounted start={watchRowsContainer} />
       </div>
     )
     // 自訂格裡沒寫 size 的欄位控件與評分跟表格尺寸(BL-1228);內建型別的格自己有一層(cell-registry.tsx buildCellWithSurface)

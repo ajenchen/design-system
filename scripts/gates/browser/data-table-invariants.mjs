@@ -3993,8 +3993,8 @@ const measureSharedInvariant = () => page.evaluate(() => {
   const fontHolds = (t, lib = fontLoadSrc) => {
     const signal = maskComments(lib, { kind: 'ts' })
     // 只看程式、不看註解(註解會寫「修前只聽 fonts.ready」這種沿革)
-    // 三區觀察者那個 effect = 依賴 [rowsMayGrow, multiRegion, syncSharedRowHeights] 的那一個;單盒結構(BL-011 B)觀察者帶 entries 只認寬變,不綁觀察者寫法、只取 effect 範圍
-    const effect = (maskComments(t, { kind: 'tsx' }).match(/React\.useEffect\(\(\) => \{\n\s*if \(!rowsMayGrow \|\| !multiRegion\) return[\s\S]*?\}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)/)?.[0] ?? '')
+    // 三區觀察者那一段(BL-1343 起跟列容器同進退,寫成 callback 交給 WhileMounted)= 依賴 [rowsMayGrow, multiRegion, syncSharedRowHeights] 的那一個;單盒結構(BL-011 B)觀察者帶 entries 只認寬變,不綁觀察者寫法、只取 effect 範圍
+    const effect = (maskComments(t, { kind: 'tsx' }).match(/React\.useCallback\(\(\) => \{\n\s*if \(!rowsMayGrow \|\| !multiRegion\) return[\s\S]*?\}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)/)?.[0] ?? '')
     return /const stopFonts = onFontsLoaded\(/.test(effect) && /return \(\) => \{ stopFonts\(\);/.test(effect)
       && /fonts\?\.addEventListener\('loadingdone', callback\)/.test(signal) && /return \(\) => fonts\?\.removeEventListener\('loadingdone', callback\)/.test(signal)
       && ![effect, signal].some((text) => /fonts\??\.ready|requestAnimationFrame|setInterval|setTimeout/.test(text))
