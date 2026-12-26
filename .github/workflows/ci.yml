@@ -1454,8 +1454,9 @@ jobs:
   verify-browser-searchable-fields:
     # 可搜尋欄位的按鍵 + 單行 Tag 列逐格。自己一個 job:按鍵閘疊在 verify-browser-interaction 上時,0464ba54 跑到 25.4 分被取消。
     # 可搜尋選單焦點閘另在 verify-browser-searchable-menu-focus:跟按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10)。
-    # 三格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘,c = PeoplePicker 單人:兩支合在一格時 2026-12-26 實測 430 + 677 秒,
-    # 整格 19.3 分,而且列還會再加 → 分開後估 a 約 9 分、c 約 13 分;
+    # 六格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘;c、d、e、f = PeoplePicker 單人那支的對照組四片(--shard;第 0 片含整趟判定,
+    # 怎麼平分見 scripts/lib/ds-source-rows.mjs sourceMutantShards):一格時跑滿 25 分被取消(2026-12-26 job 160699017404,1,508 秒只跑到第 35 條),
+    # 照那一次每條的秒數估,全部約 2,200 秒,四片各約 9–10 分,留給還會再加的列;
     # b = Tag 列逐格閘的整趟 + --selftest。這支閘跟著 story 數長,2026-12-22 分過三片(四格加起來 57.08 機器分鐘);找範例時每個檔改成只讀一次後,四格加起來 22.5,所以合回一格。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
@@ -1465,7 +1466,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c']
+        part: ['a', 'b', 'c', 'd', 'e', 'f']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1510,7 +1511,23 @@ jobs:
         run: |
           # PeoplePicker 多人只選 1 位降階成單人樣子、互動也跟單人一樣:編輯態滑過頭像只出名片、沒有移除 ×(people-picker.spec.md §C / §E「互動」列;
           # BL-098,user 2026-11-30 截圖「明明只有顯示一個人，但是 hover 上去頭像會出現x」)。量法與兩面對照見 people-picker-sole-person-parity-invariant.mjs 檔頭。
-          npm run test:people-picker-sole-person-parity
+          # 第 0 片 = 整趟判定(原始碼段、storybook 那一段)+ 分到的對照;其他片只跑分到的對照。
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=0/4
+
+      - name: PeoplePicker sole person control groups 2/4 (browser)
+        if: matrix.part == 'd'
+        run: |
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=1/4
+
+      - name: PeoplePicker sole person control groups 3/4 (browser)
+        if: matrix.part == 'e'
+        run: |
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=2/4
+
+      - name: PeoplePicker sole person control groups 4/4 (browser)
+        if: matrix.part == 'f'
+        run: |
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=3/4
 
       - name: Tag rows show no +N while there is room, in every painted frame (browser)
         if: matrix.part == 'b'

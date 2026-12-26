@@ -108,7 +108,7 @@
     "test:select-tab-leave": "node scripts/gates/browser/select-tab-leave-invariant.mjs && node scripts/gates/browser/select-tab-leave-invariant.mjs --selftest",
     "test:unrestricted-option": "node scripts/gates/browser/unrestricted-option-invariant.mjs && node scripts/gates/browser/unrestricted-option-invariant.mjs --selftest",
     "test:searchable-field-keys": "node scripts/gates/browser/searchable-field-keys-invariant.mjs --selftest",
-    "test:people-picker-sole-person-parity": "node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs && node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest",
+    "test:people-picker-sole-person-parity": "node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest",
     "test:field-text-left-edge": "node scripts/gates/browser/field-text-left-edge-invariant.mjs && node scripts/gates/browser/field-text-left-edge-invariant.mjs --selftest",
     "test:combobox-single-path": "node scripts/gates/browser/combobox-single-path-invariant.mjs && node scripts/gates/browser/combobox-single-path-invariant.mjs --selftest",
     "test:field-open-border": "node scripts/gates/browser/field-open-border-invariant.mjs",

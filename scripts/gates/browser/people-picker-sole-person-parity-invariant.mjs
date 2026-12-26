@@ -34,7 +34,8 @@
  *         光柵化結果才可比。沒有固定睡眠當「已滑過」「已就緒」的代理。
  *   --selftest: 判定表(純函式,不開瀏覽器):正確形狀必綠;修前形狀(有移除鈕 / × 位置是按鈕 / 像素不同 / 頭像位置不同)各自必紅;
  *         缺量測、儀器對照沒看到 × 必判儀器失效;對照組判定(controlRedEnough)缺任何一族必判沒紅。
- * 用法:node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs [--static=<storybook-static dir>] [--selftest]
+ * 用法:node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs [--static=<storybook-static dir>] [--selftest [--shard=<k>/<n>]]
+ *   `--selftest` 已含一趟完整判定,不必再跑一次判定模式。`--shard=<k>/<n>`(CI matrix 用):第 0 片 = 判定表 + 整趟判定(原始碼段、storybook 那一段)+ 分到的突變,其他片只跑分到的突變(怎麼分:`scripts/lib/ds-source-rows.mjs` sourceMutantShards)。
  *   原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置;`--source` 只跑這段):
  *         同名、id 不同的人點到誰產品就收到誰、只有那一列打勾;已選的人不在名單時,欄位是頭像加名字、移除播報是名字(名單裡有同名的別人也一樣,不是編號);
  *         從搜尋結果選過的人,之後清單清空、換成別人、換成同名的另一位再清空,欄位都是他本人的名字與照片(單選、頭像堆疊、標籤);同一位的名字在值與名單(在用、清掉或換掉)不同時,欄位、表單與移除播報照值,沒帶的照片用名單的,選單那一列照名單並打勾;頭像堆疊的「+N」不超出欄位(容器有內距 / 同排有標籤 / 固定寬 / 依內容寬而且旁邊沒有別的東西)
@@ -46,7 +47,7 @@
  *         依內容寬的頭像欄位旁邊有標題、按鈕或另一個這種欄位時,每一格完整看得到的頭像不比 0.1.0-beta.167 少、凸出不比它多,放著不會一直跳(BL-1120 重做前的底線)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
-import { InstrumentError, REACT19_STRICT, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1159,15 +1160,24 @@ const SOURCE_MUTANTS = [
   { id: 'few-not-split', group: 'hug', what: '0 或 1 個人的欄位不跟同排的一起分寬(修前)', file: PICKER, red: ['hug-few'],
     apply: (s) => replaceOnce(s, /holdSoleField\(root, findInlineSearchMirror\(root\)\)/, 'undefined') },
 ]
-const runSource = (selftestMode) => runSourceRows({ name: 'people-picker', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: selftestMode })
+/** 4 秒以上的列在 CI 要幾秒(job 160699017404 各趟的中位數,2026-12-26),只給分片排時間用;加了慢的列就補一筆 */
+const SOURCE_ROW_SECS = {
+  'fields-beside-title': 44, 'tags-tight-row': 25, 'hug-not-worse-than-167': 20, 'hug-later': 20, 'tags-beside-later': 16,
+  'label-whole': 15, 'tags-fewer': 15, 'hug-own-limits': 15, 'hug-few': 12, 'late-fill': 10, 'late-hug': 7, 'remove-press': 4,
+}
+const runSource = (selftestMode, shard) => runSourceRows({ name: 'people-picker', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: selftestMode, shard, secs: SOURCE_ROW_SECS })
 
 const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   const selftestMode = process.argv.includes('--selftest')
   const sourceOnly = process.argv.includes('--source') // 只跑原始碼段(不需要 storybook 建置)
-  const tableOk = !selftestMode || sourceOnly || selftest()
-  const sourceExit = await runSource(selftestMode)
-  if (selftestMode || sourceOnly || sourceExit) process.exit(tableOk && !sourceExit ? 0 : 1)
+  const shard = shardFromArgs()
+  if (shard && !selftestMode) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
+  const once = !shard || shard.k === 0 // 只做一次的都在第 0 片
+  const tableOk = !selftestMode || sourceOnly || !once || selftest()
+  const sourceExit = await runSource(selftestMode, shard)
+  // --selftest 含一趟完整判定:原始碼段的基準在 runSource 裡跑過了,接著跑 storybook 那一段
+  if (sourceOnly || sourceExit || !tableOk || !once) process.exit(tableOk && !sourceExit ? 0 : 1)
   try {
     const m = await measure()
     if (m === null) process.exit(0) // launchBrowserOrSkip 已印 SKIPPED-ENV / INSTRUMENT-FAIL 判定

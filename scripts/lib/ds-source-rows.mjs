@@ -6,6 +6,9 @@
  *          motion = 系統的「減少動態」設定('reduce' 預設 / 'no-preference')。
  *   mutant { id, group, what, file, apply, red: [列 id] };只重跑同 group 的列,必須剛好紅 `red` 那幾列。改樣式的突變給 `css`(接在 `styles` 檔尾)、換回套件舊行為的給 `depEnv`(ds-source-harness.mjs 的依賴環境)代替 file / apply。
  *   lanes = selftest 同時跑幾個突變(預設 1;每條線一個自己的瀏覽器,各印各的、照名單順序印)。量時間、逐格位移的不要開:線之間會搶 CPU。
+ *   shard = `shardFromArgs()` 的 { k, n }(CI matrix 用;只跟 selftest 一起):第 0 片跑「現行原始碼」那一整趟,突變照要量幾秒平分給各片(sourceMutantShards),
+ *          每個突變照樣量同 group 的全部列。每一條非對照列至少有一個突變宣告會讓它紅,由第 0 片驗(分片時各片只看得到自己那幾個)。
+ *   secs = { 列 id: 大約幾秒 }(沒寫的當 1 秒);只給分片排時間用,不影響判定。寫了不存在的列 = 儀器失效(改名沒跟著改)。
  *   styles = 樣式從哪一支編起(相對 repo 根;預設 DS 自己的樣式)。畫 story 裡的範例要給 `.storybook/storybook.css`,範例頁自己的樣式才在。
  * selftest 另外要求:現行原始碼全綠、每一條非對照列至少被一個突變打紅過(沒有的話它的綠燈是零證據)。
  * 量不到(打包失敗、頁面例外、等不到)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
@@ -41,10 +44,33 @@ export const motionRows = ({ id, group, show, what, move }) => ['reduce', 'no-pr
   },
 }))
 
-export async function runSourceRows({ name, harness, rows, mutants, selftest, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1 }) {
+/**
+ * 每個突變分到第幾片 → Map(突變 → 片號)。重的先放、每次放進目前最輕的那一片(同 escape-and-focus-contract 的 shardOf);
+ * 一個突變的輕重 = 重新打包 1 秒 + 它要量的那一組列合起來幾秒;第 0 片先算進「現行原始碼」那一整趟。
+ */
+export function sourceMutantShards(rows, mutants, n, secs = {}) {
+  const gone = Object.keys(secs).filter((id) => !rows.some((row) => row.id === id))
+  if (gone.length) throw new InstrumentError(`分片用的秒數寫了不存在的列:${gone.join(' / ')}`)
+  const secsOf = (list) => list.reduce((sum, row) => sum + (secs[row.id] ?? 1), 0)
+  const weight = (m) => 1 + secsOf(rows.filter((row) => row.group === m.group))
+  const load = Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0))
+  const picked = new Map()
+  for (const m of [...mutants].sort((a, b) => weight(b) - weight(a))) {
+    const k = load.indexOf(Math.min(...load))
+    load[k] += weight(m)
+    picked.set(m, k)
+  }
+  return picked
+}
+
+export async function runSourceRows({ name, harness, rows, mutants, selftest, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs }) {
   const root = resolveSourceRoot()
+  if (shard && !selftest) throw new TypeError('runSourceRows:shard 只能跟 selftest 一起用(判定只有一趟,不分片)')
   const browsers = []
   try {
+    const picked = shard && sourceMutantShards(rows, mutants, shard.n, secs)
+    const mine = picked ? mutants.filter((m) => picked.get(m) === shard.k) : mutants
+    const withBase = !shard || shard.k === 0
     const compileCss = (appendCss) => compileDsCss({ root, extraSources: [harness], entry: styles, appendCss })
     const css = await compileCss()
     const openPage = async () => {
@@ -85,7 +111,9 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
       return results.filter((r) => !r.ok).map((r) => r.id)
     }
 
-    const base = await measure('原始碼段:現行原始碼', rows)
+    if (!mine.length && !withBase) throw new InstrumentError(`第 ${shard.k}/${shard.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
+    if (!withBase) console.log(`· ${name} 原始碼段:分片 ${shard.k}/${shard.n},${mine.length} 個突變;現行原始碼那一趟與靜態覆蓋在第 0 片跑`)
+    const base = withBase ? await measure('原始碼段:現行原始碼', rows) : []
     if (!selftest) {
       console.log(base.length ? `\n✗ ${name} 原始碼段:${base.length} 列不符(${base.join(' / ')})` : `\n✓ ${name} 原始碼段:${rows.length} 列全部符合`)
       return base.length ? 1 : 0
@@ -107,18 +135,20 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
     }
     // 每條線領下一個突變;一條線儀器失效就都不再領新的,手上的跑完再把失效丟出去(不當通過)
     const pages = [first]
-    while (pages.length < Math.min(lanes, mutants.length)) { const page = await openPage(); if (!page) break; pages.push(page) }
+    while (pages.length < Math.min(lanes, mine.length)) { const page = await openPage(); if (!page) break; pages.push(page) }
     const printed = []
     let next = 0, broken = null
     await Promise.all(pages.map(async (page) => {
-      while (next < mutants.length && !broken) { const i = next++; try { printed[i] = await judge(mutants[i], page) } catch (error) { broken ??= error } }
+      while (next < mine.length && !broken) { const i = next++; try { printed[i] = await judge(mine[i], page) } catch (error) { broken ??= error } }
     }))
     for (const lines of printed) for (const line of lines ?? []) console.log(line)
     if (broken) throw broken
-    const uncovered = rows.filter((r) => !r.control && !covered.has(r.id)).map((r) => r.id)
+    // 分片:別片的突變這裡看不到,改看「有沒有突變宣告會讓它紅」,只在第 0 片驗;宣告的跟實際紅的相同由各片自己那幾個驗
+    const reds = shard ? new Set(mutants.flatMap((m) => m.red)) : covered
+    const uncovered = withBase ? rows.filter((r) => !r.control && !reds.has(r.id)).map((r) => r.id) : []
     if (uncovered.length) problems.push(`${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) console.log(`\n✗ ${name} 原始碼段 selftest:\n${problems.map((p) => `  - ${p}`).join('\n')}`)
-    else console.log(`\n✓ ${name} 原始碼段 selftest:${mutants.length} 個突變(還原成修前)各自剛好紅了該紅的列`)
+    else console.log(`\n✓ ${name} 原始碼段 selftest${shard ? ` 第 ${shard.k}/${shard.n} 片` : ''}:${mine.length} 個突變(還原成修前)各自剛好紅了該紅的列${shard ? `(全部 ${mutants.length} 個,其餘在別片)` : ''}`)
     return problems.length ? 1 : 0
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error

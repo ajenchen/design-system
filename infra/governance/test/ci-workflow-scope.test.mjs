@@ -264,8 +264,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // Tag 列逐格閘在 b 跑整趟 + --selftest(分過片,時間與收回的理由記在 ci.yml 該 job 檔頭)。
     // 對照:放錯格、只跑一片、少了 --selftest、另有別的步驟再跑一次,各自紅在這裡。
-    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c'])
-    for (const [alias, part] of [['searchable-field-keys', 'a'], ['people-picker-sole-person-parity', 'c']]) searchable.onlyIn(new RegExp(`^npm run test:${alias}$`), part) // 2026-12-26 分開:合在一格 19.3 分
+    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c', 'd', 'e', 'f'])
+    searchable.onlyIn(/^npm run test:searchable-field-keys$/, 'a')
+    // 2026-12-26:PeoplePicker 單人那支一格跑滿 25 分被取消 → 對照組分四片(第 0 片含整趟判定);少一片、兩格跑同一片、改回不分片、另有別的步驟再跑一次,各自紅在這裡
+    for (const [k, part] of ['c', 'd', 'e', 'f'].entries()) searchable.onlyIn(new RegExp(`^node scripts/gates/browser/people-picker-sole-person-parity-invariant\\.mjs --selftest --shard=${k}/4$`), part)
+    assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /people-picker-sole-person-parity/.test(line)),
+      ['0/4', '1/4', '2/4', '3/4'].map((shard) => `node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=${shard}`),
+      'ci.yml 只准這四行跑 PeoplePicker 單人那支(四片合起來 = 每一個對照組各一次)')
     searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
       ['npm run test:tag-overflow-room'], 'ci.yml 只准這一行跑 Tag 列逐格閘(別名 = 整趟 + --selftest)')
