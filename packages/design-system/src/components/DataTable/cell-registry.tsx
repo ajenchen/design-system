@@ -105,10 +105,10 @@ export interface CellComponentProps {
   /** 該 cell 是否可編。replaces 舊 `meta._editable` 私有 flag(Phase C M1 hack 移除)。 */
   isEditable?: boolean
   /** Cell 進 edit mode → 提交新值(blur / Enter / option select 都觸發)— 提交後**自動 exit edit**。
-   *  適用 single-shot commit:string / number / select(single)/ person(single)/ date / time / boolean / url。 */
+   *  適用 single-shot commit:string / number / select(single)/ person(single)/ date / boolean / url。 */
   onCommit?: (next: unknown) => void
   /** Live commit — 提交新值但 **不 exit edit**(popover 持續開)。
-   *  適用 multi-select 類:multiSelect / multiPerson — user 連續勾選,直到點外面才關。
+   *  適用一次編輯要選好幾下的:multiSelect / multiPerson(連續勾選)、time(時、分、秒各選一次)—— 浮層收起才結束。
    *  multi-pick popover 不在每次 toggle 後關閉。 */
   onCommitLive?: (next: unknown) => void
   /** Esc 取消編輯,不 commit。 */
@@ -321,7 +321,7 @@ function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel, row 
   )
 }
 
-function TimeCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel }: CellComponentProps) {
+function TimeCell({ value, meta, mode, size, onCommitLive, onCancel, ariaLabel }: CellComponentProps) {
   if (mode === 'view') {
     return (
       <TimePicker
@@ -346,7 +346,8 @@ function TimeCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel }: Ce
       showSeconds={meta?.showSeconds === true}
       minuteStep={meta?.minuteStep}
       secondStep={meta?.secondStep}
-      onChange={(v) => onCommit?.(v)}
+      // 每選一欄就送出、不結束編輯(time-picker.spec.md「驗證時機」):時、分是兩欄,選了一欄就收起會改不完
+      onChange={(v) => onCommitLive?.(v)}
       defaultOpen
       onOpenChange={dismissOnClose(onCancel)}
     />

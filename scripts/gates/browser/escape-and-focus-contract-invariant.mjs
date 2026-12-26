@@ -6,6 +6,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「照樣離開編輯、還原選取,只是不呼叫 `onCellCommit`」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「還停在清單打開時選著的那一項(清單開著時外面換了值」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「`F2` = 收起,跟 Escape 同一條收尾」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「選了繼續編輯,浮層收起才結束」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#本 DS 的兩個消費者 「存下打的字、收起浮層,回格導覽」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「焦點在列裡的控件、格,或在那一列開出來的選單、`Popover` 裡時,那一列留在虛擬範圍裡」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「捲動不搬焦點、不改捲動位置;產品把焦點移走了,那一列就照常拆」
@@ -123,6 +124,8 @@
  *                      (2026-12-26 BL-1080 同族;修前沒改就離開也送出進編輯時的舊值,把新的蓋掉)
  *   E-table-cell-late  同一條,DataTable 打字的格(文字、換行、網址、數字)點外面 / Enter 離開;單選格清單開著、別人改了值、沒動方向鍵就按 Tab → 不送,
  *                      動過方向鍵才按 Tab → 送反白那一項(2026-12-26 BL-1275;修前沒改也送出進編輯時的舊值,把別人剛存的蓋掉)
+ *   E-table-cell-time  時間格:選了一欄繼續編輯,時、分、上下午都選得到(滑鼠、鍵盤 Tab + ↑↓);確定 / 點外面 / Esc / F2 才結束、焦點回那一格;沒選就離開不送;
+ *                      產品晚一點才存完也留最後選的(2026-12-26;修前選一欄就收起,改一個時間要進出好幾次,0.1.0-beta.167 也是)
  *   E-table-cell-f2    可編輯的格 F2 進編輯 → 再按一次 F2 = 結算、回到格導覽:文字、換行、數字、金額、單選、多選、人員、多人、日期、時間,一般與試算表模式各一輪
  *                      (2026-12-26 BL-1275 同一輪;修前只有單行文字與網址會,其餘按了沒反應)
  *   E-link-late        LinkInput 打字中產品換了網址:正在打 → 輸入框不被換成連結、字留著、離開送打完的那一份;沒在改、或改了又改回來 → 換成新值
@@ -915,6 +918,13 @@ const MUTANTS = [
     file: 'components/DataTable/cell-registry.tsx',
     expectRed: ['E-table-cell-late'],
     apply: (src) => replaceOnce(src, /if \(base !== shown && draft === base\) setState/, 'if (base !== shown) setState'),
+  },
+  {
+    id: 'cell-time-closes-on-first-pick',
+    what: 'DataTable 時間格選了一欄就結束編輯(修前)',
+    file: 'components/DataTable/cell-registry.tsx',
+    expectRed: ['E-table-cell-time'],
+    apply: (src) => replaceOnce(src, /(secondStep=\{meta\?\.secondStep\}\n[^\n]*\n\s*onChange=\{\(v\) => )onCommitLive\?\.\(v\)/, '$1onCancel?.() ?? onCommitLive?.(v)'),
   },
   {
     id: 'cell-f2-number-stays',
@@ -2717,6 +2727,15 @@ function CellLateScene() {
 const F2_ROW = { id: 'r1', title: 'Q3 roadmap', note: 'Draft', qty: 5, cost: 100, status: 'todo', tags: ['todo'], owner: PCREW[0], crew: [PCREW[0]], due: '2026-03-12', at: '09:30' }
 const F2_META = { title: { type: 'string' }, note: { type: 'string', wrap: true }, qty: { type: 'number' }, cost: { type: 'currency' }, status: { type: 'select', options: ESTATUS }, tags: { type: 'multiSelect', options: ESTATUS }, owner: { type: 'person', people: PCREW }, crew: { type: 'multiPerson', people: PCREW }, due: { type: 'date' }, at: { type: 'time' } }
 const F2_COLS = Object.entries(F2_META).map(([key, meta]) => ({ accessorKey: key, header: key, meta: { ...meta, editable: true, width: 120 } }))
+// E-table-cell-time(2026-12-26):時間格。lag = 產品晚多久才把送出的值存回來
+const TIME_COLS = [F2_COLS[0], { accessorKey: 'at', header: 'at', meta: { type: 'time', editable: true, width: 120 } }, F2_COLS[2]]
+function CellTimeScene({ sheet = false }) {
+  const [row, setRow] = React.useState(F2_ROW)
+  window.__timeCell = row
+  const lag = Number(window.__timeLag ?? 0)
+  return <><DataTable aria-label="工作項目" columns={TIME_COLS} data={[row]} getRowId={(r) => r.id} maxHeight="none" spreadsheetMode={sheet}
+    onCellCommit={(_, colId, v) => { count('cellTime'); setTimeout(() => setRow((r) => ({ ...r, [colId]: v })), lag) }} /><p data-time-out style={{ position: "fixed", right: 8, bottom: 8 }}>外面</p></>
+}
 function CellF2Scene({ sheet = false }) {
   const [row, setRow] = React.useState(F2_ROW)
   window.__f2Cell = row
@@ -4528,6 +4547,8 @@ const SCENES = {
   inline: () => <InlineScene />,
   'cell-late': () => <CellLateScene />,
   'cell-f2': () => <CellF2Scene />,
+  'cell-time': () => <CellTimeScene />,
+  'cell-time-sheet': () => <CellTimeScene sheet />,
   'cell-f2-sheet': () => <CellF2Scene sheet />,
   inlineSelect: () => <InlineSelectScene openOnEdit />,
   inlineSelectClosed: () => <InlineSelectScene openOnEdit={false} />,
@@ -5199,6 +5220,43 @@ async function runChecks(page, only, claim = () => true) {
     const got = await f2Cell(sheet, col, keys); const want = [true, false, sheet ? '表格' : '格', calls, JSON.stringify(value)]
     ;(JSON.stringify(got) === JSON.stringify(want) ? cellF2 : cellF2Wrong).push(`${sheet ? '試算表 ' : ''}${col} ${got.join('、')}`)
   }
+  // ── E-table-cell-time ──(每段回 [選了第一欄還在編輯, 收尾後還在編輯, 焦點, 送了幾次, 值])
+  const timeCell = async (sheet, how, end, lag = 0) => {
+    await page.evaluate((ms) => { window.__timeLag = ms }, lag)
+    await scene(sheet ? 'cell-time-sheet' : 'cell-time')
+    const cell = '[data-cell-id="r1:at"]'
+    if (sheet) { await d.click(cell); await d.settle() } else await page.evaluate((sel) => document.querySelector(sel).focus(), cell)
+    await page.keyboard.press('F2'); await d.settle()
+    const editing = () => page.evaluate(() => [...document.querySelectorAll('[role="listbox"]')].length >= 2)
+    needs(await editing(), '時間格沒有打開時、分兩欄')
+    const first = async () => { await d.settle(); return editing() }
+    let kept = null
+    if (how === 'mouse') {
+      const pick = (col, text) => page.evaluate(([c, t]) => [...document.querySelectorAll(`[role="listbox"][aria-label="${c}"] [role="option"]`)].find((o) => o.textContent.trim() === t)?.click(), [col, text])
+      await pick('時', '02'); if (!lag) kept = await first(); await pick('分', '45'); await pick('上下午', '下午'); await d.settle()
+    } else if (how === 'keys') {
+      await page.keyboard.press('ArrowDown'); kept = await first()
+      await page.keyboard.press('Tab'); await page.keyboard.press('ArrowDown'); await d.settle()
+    }
+    if (end === '確定') await page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].find((b) => b.textContent.trim() === '確定')?.click())
+    else if (end === '外面') await d.click('[data-time-out]')
+    else if (end === '走到確定') { for (let i = 0; i < 6 && !(await page.evaluate(() => document.activeElement?.textContent.trim() === '確定')); i += 1) await page.keyboard.press('Tab'); await page.keyboard.press('Enter') }
+    else await page.keyboard.press(end)
+    await d.settle(); if (lag) { await page.waitForTimeout(lag + 100); await d.settle() }
+    const where = await page.evaluate((sel) => { const c = document.querySelector(sel), a = document.activeElement; return a === c ? '格' : a?.getAttribute('role') === 'grid' ? '表格' : a === document.body ? 'body' : `${a?.tagName}` }, cell)
+    return [kept, await editing(), where, ...(await page.evaluate(() => [window.__calls.cellTime ?? 0, window.__timeCell.at]))]
+  }
+  const timeGot = {}, timeWrong = {}
+  for (const sheet of [false, true]) for (const [how, end, lag, want] of [
+    ['keys', 'Escape', 0, [true, false, '*', 2, '10:31']], ['keys', 'F2', 0, [true, false, '*', 2, '10:31']], ['keys', '走到確定', 0, [true, false, '*', 2, '10:31']],
+    ['mouse', '確定', 0, [true, false, '*', 3, '14:45']], ['mouse', '外面', 0, [true, false, null, 3, '14:45']], ['mouse', '確定', 200, [null, false, '*', 3, '14:45']],
+    ['none', 'Escape', 0, [null, false, '*', 0, '09:30']],
+  ]) {
+    const got = await timeCell(sheet, how, end, lag); const name = `${sheet ? '試算表 ' : ''}${how} ${end}${lag ? ' 晚存' : ''}`
+    const expected = want.map((x, i) => (i === 2 ? (x === '*' ? (sheet ? '表格' : '格') : got[2]) : x))
+    ;(JSON.stringify(got) === JSON.stringify(expected) ? timeGot : timeWrong)[name] = got
+  }
+  check('E-table-cell-time', 'contract', 'DataTable 時間格:選了一欄繼續編輯、時與分都選得到,確定 / 點外面 / Esc / F2 才結束、焦點回那一格;沒選就離開不送;產品晚存也留最後選的(滑鼠與鍵盤 × 一般 / 試算表)', Object.keys(timeWrong).length === 0, Object.keys(timeWrong).length ? timeWrong : timeGot)
   check('E-table-cell-f2', 'contract', 'DataTable 編輯中再按一次 F2 = 結算、回到格導覽(十種格 × 一般 / 試算表):打的字送出、選過的留著、焦點回那一格', cellF2Wrong.length === 0, cellF2Wrong.length ? cellF2Wrong : cellF2)
 
   // ── E-link-late ──(BL-1080 同族:LinkInput)
