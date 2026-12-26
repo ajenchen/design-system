@@ -2,7 +2,9 @@ import { readRegionDensity } from '@/design-system/lib/overlay-density'
 
 /** `inner` 往外每一層的外框(到 body 底下為止;浮層掛在 body 上,不算) */
 function eachRow(inner: Element, tell: (row: HTMLElement) => void) {
-  for (let row = inner.parentElement; row && row !== document.body; row = row.parentElement) tell(row)
+  for (let row = inner.parentElement; row && row !== document.body; row = row.parentElement) {
+    tell(row)
+  }
 }
 
 /**
@@ -42,7 +44,7 @@ export function overflowRoom(inner: Element, onRowResize: () => void) {
     follow() {
       if (following) return
       following = true
-      for (const row of rows.keys()) watch?.observe(row)
+      rows.forEach((_, row) => { watch?.observe(row) })
     },
     /** 現在是「放不下」的樣子:換回去量一次 */
     measure<T>(read: () => T): T {
