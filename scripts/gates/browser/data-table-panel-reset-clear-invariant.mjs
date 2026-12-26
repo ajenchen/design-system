@@ -101,6 +101,7 @@ import {
   replaceOnce,
   resolveSourceRoot,
   shardFromArgs,
+  wideTestFont,
 } from '../../lib/ds-source-harness.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 
@@ -1090,7 +1091,7 @@ window.__probeCells = () => [...document.querySelectorAll('#scene-host [data-pan
     rest: r2(b.right - cells.at(-1).right),
     label: r2(label.getBoundingClientRect().width),
     labelHeight: r2(Math.max(0, ...[...label.querySelectorAll('span:not([aria-hidden])')].filter((el) => el.textContent.trim() && !el.querySelector('*')).map((el) => el.getBoundingClientRect().height))),
-    texts: [...label.querySelectorAll('*'), ...line.querySelectorAll('*')].filter((el) => getComputedStyle(el).textOverflow === 'ellipsis').map((el) => ({ text: el.textContent, has: el.clientWidth, needs: el.scrollWidth })),
+    texts: [...label.querySelectorAll('*'), ...line.querySelectorAll('*')].filter((el) => getComputedStyle(el).textOverflow === 'ellipsis').map((el) => { const range = document.createRange(); range.selectNodeContents(el); return { text: el.textContent, has: r2(el.getBoundingClientRect().width), needs: r2(range.getBoundingClientRect().width) } }),
   }
 })
 /** 篩選面板的每一條條件:捲到最右、把那一列捲進畫面,量值欄多寬、值欄與刪除鈕的正中間點到的是不是自己、刪除鈕有沒有跑出群組的灰底 */
@@ -1682,6 +1683,20 @@ async function runChecks(page) {
   if (!font.ok) throw new InstrumentError(describeCjkFont(font))
   // 三格的寬:值先拿夠,每一條同一組寬
   const cellsOf = async (name) => { await scene(name); return page.evaluate(() => window.__probeCells()) }
+  // 英數字的字寬隨機器裝的字型變(DS 不帶字型):CI 的預設字型比設計用的寬,「Due date」就放不下 —— 那是機器的字型,不是版面。
+  // 這一段自己掛固定的字型檔,字寬不取整,每台機器都一樣;數字與字母各自縮放到設計用的那組寬(「三格的寬」:一個日期 82、「Due date」60、「is between」71、「And」27 以內)
+  const latin = await page.evaluate(async (data) => {
+    const faces = [['U+2F-39', '109%'], ['U+20-2E,U+3A-7E', '102.5%']].map(([unicodeRange, sizeAdjust]) => new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', unicodeRange, sizeAdjust }))
+    for (const face of faces) document.fonts.add(await face.load())
+    const style = document.createElement('style')
+    style.textContent = '*{text-rendering:geometricPrecision!important}'
+    document.head.append(style)
+    window.__fixedLatinOff = () => { for (const face of faces) document.fonts.delete(face); style.remove() }
+    const width = (text) => { const el = document.createElement('span'); el.className = 'text-body'; el.style.cssText = 'position:absolute;white-space:nowrap'; el.textContent = text; document.body.append(el); const w = el.getBoundingClientRect().width; el.remove(); return Math.round(w * 100) / 100 }
+    return Object.fromEntries(['2020/02/02', 'Due date', 'is between', 'And'].map((text) => [text, width(text)]))
+  }, wideTestFont())
+  const LATIN = { '2020/02/02': 81.84, 'Due date': 58.6, 'is between': 70.42, And: 26.99 }
+  if (Object.entries(LATIN).some(([text, w]) => Math.abs(latin[text] - w) > 0.3)) throw new InstrumentError(`固定的英數字型沒有套上:要 ${JSON.stringify(LATIN)},量到 ${JSON.stringify(latin)}`)
   const cut = []
   try {
     for (const density of ['md', 'lg']) {
@@ -1692,11 +1707,12 @@ async function runChecks(page) {
         const want = ['2020/02/02', ...words, ...(name.endsWith('-en') ? ['Due date', ...(density === 'md' ? ['is between'] : [])] : [])]
         const seen = rows.flatMap((r) => r.texts).filter((x) => want.includes(x.text))
         if (want.some((t) => !seen.some((x) => x.text === t))) throw new InstrumentError(`寬度場景 ${name}(${density}):要量到 ${want.join('、')},實得 ${JSON.stringify(rows.map((r) => r.texts))}`)
-        for (const x of seen) if (x.needs > x.has) cut.push({ name, density, ...x, cells: rows[0].cells })
+        // 比小數:整數的 clientWidth / scrollWidth 看不出半個像素
+        for (const x of seen) if (x.needs > x.has + 0.1) cut.push({ name, density, ...x, cells: rows[0].cells })
       }
     }
   } finally {
-    await page.evaluate(() => document.documentElement.removeAttribute('data-density'))
+    await page.evaluate(() => { document.documentElement.removeAttribute('data-density'); window.__fixedLatinOff() })
   }
   check('filter-cells-range-fits', 'contract', '面板預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」):日期「介於」的兩個日期、「含其中之一」、「且 / 或」、「Due date」、標準密度的「is between」都沒被截', cut.length === 0, cut.slice(0, 4))
   const uneven = []
