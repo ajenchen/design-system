@@ -2057,17 +2057,31 @@
     },
     {
       "attr": "style",
-      "pattern": "--field-min: min\\(100%, \\d+(?:\\.\\d+)?px\\);\\s?",
+      "pattern": "min-width: min\\(100% [-+] \\d+(?:\\.\\d+)?px, \\d+(?:\\.\\d+)?px\\);\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1372、BL-1384 包著欄位的那一排被長標題壓窄時,箭頭留在框裡",
+      "reason": "包著欄位的那一排寫上裡面每個東西的下限加起來(lib/row-floor.ts),被旁邊的長標題壓到放不下時才起作用;表格裡正在編輯的那一格本來就放得下。實量:幾何 0、像素 0,只有那一排的 style 變。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": " --field-min: min\\(var\\(--field-room\\), (?:26px \\+ \\d+(?:\\.\\d+)? \\* \\(2em - 4px\\)(?:, \\d+(?:\\.\\d+)?px)?|\\d+(?:\\.\\d+)?px)\\);$|--field-min: min\\(var\\(--field-room\\), (?:26px \\+ \\d+(?:\\.\\d+)? \\* \\(2em - 4px\\)(?:, \\d+(?:\\.\\d+)?px)?|\\d+(?:\\.\\d+)?px)\\);\\s?",
       "replacement": "",
       "change": "0.1.0-beta.168 BL-1350 依內容寬的欄位在窄的一排裡保持完整",
-      "reason": "依內容寬的欄位的最小寬寫成變數 --field-min、由外框的 class 取用(field-wrapper.tsx),排在一起放不下時才起作用;分頁列的「每頁筆數」本來就放得下。實量 3 則:幾何 0、像素 0,只有外框那一個元素的 class 與 style 變。比之前先換回基準的寫法,其餘差異照算"
+      "reason": "三種寬度的欄位的最小寬都寫成變數 --field-min、由外框的 class 取用(field-wrapper.tsx;標籤欄位由 lib/hug-room.ts 改寫成量到的數字),排在一起放不下時才起作用;表格、分頁列與篩選面板裡的本來就放得下。實量:幾何 0、像素 0,只有外框那一個元素的 class 與 style 變。比之前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": " --field-room: 100% - -?\\d+(?:\\.\\d+)?px;$|--field-room: 100% - -?\\d+(?:\\.\\d+)?px;\\s?",
+      "replacement": "",
+      "change": "0.1.0-beta.168 BL-1374 欄位的最窄寬最多到那一排給得出的寬",
+      "reason": "排在橫排裡的欄位外框寫上旁邊壓到底還佔多寬(lib/row-floor.ts),最窄寬最多到剩下的寬;表格裡的本來就放得下。實量:幾何 0、像素 0,只有外框那一個元素的 style 變。比之前先換回基準的寫法,其餘差異照算"
     },
     {
       "attr": "class",
-      "pattern": "^(group/field inline-flex items-center )(rounded-md .*w-fit max-w-full) min-w-\\[var\\(--field-min,0px\\)\\]",
+      "pattern": "^(group/field inline-flex (?:items-center )?)(rounded-md .*(?:w-fit max-w-full|w-full|max-w-full)) min-w-\\[var\\(--field-min,0px\\)\\]",
       "replacement": "$1min-w-0 $2",
       "change": "0.1.0-beta.168 BL-1350 依內容寬的欄位在窄的一排裡保持完整",
-      "reason": "依內容寬的欄位的最小寬寫成變數 --field-min、由外框的 class 取用(field-wrapper.tsx),排在一起放不下時才起作用;分頁列的「每頁筆數」本來就放得下。實量 3 則:幾何 0、像素 0,只有外框那一個元素的 class 與 style 變。比之前先換回基準的寫法,其餘差異照算"
+      "reason": "同上一筆:三種寬度(依內容、填滿、固定)的外框都多讀 --field-min,會換行的標籤欄位外框沒有 items-center。幾何 0、像素 0,只有 class 字串變。比之前先換回基準的寫法,其餘差異照算"
     },
     {
       "attr": "class",
