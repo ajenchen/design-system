@@ -38,8 +38,15 @@ export function overflowRoom(inner: Element, onRowResize: Run) {
       rows = new Map()
       watch.disconnect()
       const differs = (row: HTMLElement, lost: number) => { rows.set(row, (rows.get(row) ?? 0) + lost) }
+      const { top, bottom } = inner.getBoundingClientRect()
+      // 同一行、還在、只是變了寬(同一顆按鈕收掉字):捲動區跟著內容寬時,外框變寬沒有別人會通知,會一直停在變窄的樣子。上下疊著的不擠這一排,不算
+      const resized = (kid: HTMLElement, width: number) => kid.offsetWidth !== width && !kid.contains(inner) && kid.getBoundingClientRect().top < bottom && kid.getBoundingClientRect().bottom > top
       eachRow(inner, (row) => {
-        for (const kid of row.children) if (!before.has(kid) && kid instanceof HTMLElement) { extra.push(kid); differs(row, 0) }
+        for (const kid of row.children) if (kid instanceof HTMLElement) {
+          const was = before.get(kid)
+          if (!was) extra.push(kid)
+          if (!was || resized(kid, was[1])) differs(row, 0)
+        }
       })
       before.forEach(([row, width], kid) => { if (!kid.isConnected && row.contains(inner)) differs(row, width) })
       rows.forEach((_, row) => { watch.observe(row) })

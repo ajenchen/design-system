@@ -1675,7 +1675,7 @@ function EdgeChanges() {
   const [boxes, set] = React.useState<any[]>([{ id: 0, width: 400, slot: 200, tier: 'md' }])
   w.__change = (next: any) => flushSync(() => set(next))
   return <>{boxes.flatMap((p) => (['menu', 'scroll', 'none'] as const).map((mode) => <div key={mode + p.id} data-change={mode} data-box={p.id} data-density={p.tier} style={{ width: p.width }}>
-    <Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow={mode} endContent={({ overflowing }) => <button data-over={String(overflowing)} style={{ width: p.slot, flex: 'none' }} />}>{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>))}</>
+    <Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow={mode} endContent={({ overflowing }) => <button data-over={String(overflowing)} style={{ width: overflowing && p.narrow || p.slot, flex: 'none' }} />}>{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>))}</>
 }
 // 比可視區還寬的項目,開頭要讓開左箭頭與淡出:讓多少跟著箭頭的寬走
 const WIDE_NAME = '北區門市季度盤點與設備汰換追蹤專案群組'
@@ -2007,7 +2007,7 @@ const edgeDensityRow = (id, show, what) => ({ id, group: 'edge', show, what: `�
 const changeRow = (id, what, modes, changes) => ({ id, group: 'edge', show: 'edge-changes', what: `已經放不下之後,${what}:跟那個樣子重新掛上的相同,途中不閃`, run: async ({ page }) => {
   const got = await page.evaluate(async ([modes, changes]) => {
     const cells = []
-    for (let width = 180; width <= 480; width += 10) for (const [from, to] of changes) cells.push({ from: { width, slot: 28, tier: 'md', ...from }, to: { width, slot: 28, tier: 'md', ...from, ...to } })
+    for (let width = 180; width <= 480; width += 10) for (const [from, to, start = width] of changes) cells.push({ from: { slot: 28, tier: 'md', ...from, width: start }, to: { width, slot: 28, tier: 'md', ...from, ...to } })
     const at = async (when, round) => {
       window.__change(cells.map((cell, i) => ({ ...cell[when], id: `${round}${i}` })))
       return window.__painted(() => cells.flatMap((_, i) => modes.map((mode) => { const box = document.querySelector(`[data-change="${mode}"][data-box="${round}${i}"]`); return `${mode} ${box.querySelector('[data-over]').dataset.over}${box.querySelector('[aria-haspopup="menu"]') ? ' ⌄' : ''}` })))
@@ -2165,6 +2165,8 @@ const EDGE_ROWS = [
   turnsRow('edge-turns-title', '膠囊「⌄」跟會縮的標題同一排', [430, 530]), turnsRow('edge-turns-slot', '尾端插槽放不下就變窄', [230, 420]),
   reachRow('edge-reach-end', '分頁 menu、scroll,尾端有插槽', 'edge-changes', Array.from({ length: 32 }, (_, i) => ({ id: i, width: 120 + i * 3, slot: 28, tier: 'md' })), '[data-overflow-scroller]', 'edge'),
   changeRow('edge-slot-changes', '尾端插槽自己變窄變寬', ['menu', 'scroll'], [[{ slot: 200 }, { slot: 28 }], [{ slot: 28 }, { slot: 200 }]]),
+  // 340:插槽變窄之後剛好放得下、寬的還放不下,捲動區已經跟著內容寬,外框再變寬它自己不會動
+  changeRow('edge-slot-returns', '插槽只是變窄(同一顆按鈕)、外框再變寬', ['menu', 'scroll', 'none'], [[{ slot: 120, narrow: 28 }, {}, 340]]),
   changeRow('edge-density-all', '換密度', ['menu', 'scroll', 'none'], [[{ tier: 'md' }, { tier: 'lg' }], [{ tier: 'lg' }, { tier: 'md' }]]),
   edgeDensityRow('edge-density', 'edge-tabs-menu', '分頁「⌄」'), edgeDensityRow('edge-density-none', 'edge-tabs-none', '分頁不處理溢出'), edgeRow('edge-tabs-menu', '分頁「⌄」'), edgeRow('edge-tabs-scroll', '分頁箭頭'), edgeRow('edge-tabs-none', '分頁不處理溢出'), edgeRow('edge-chips-menu', '膠囊「⌄」'), edgeRow('edge-chips-pair', '同一排兩組膠囊,各有「⌄」'), edgeRow('edge-chips-scroll', '膠囊箭頭(疊在內容上、不佔位,對照)', true)]
 // 任何一列:有停不下來的就紅,不管最後停在哪個樣子
@@ -2349,7 +2351,8 @@ const MOTION_MUTANTS = [
   { id: 'more-measures-on-scroll', group: 'indices', what: '捲動時也量', file: INDICES_FILE, red: ['more-reach-end'], apply: (s) => replaceOnce(s, /!\(scrolling && scrollLeft > 0\) && /, '') },
   { id: 'edge-turns-forever', group: 'edge', what: '換回去放不下,不記著,同樣的寬又換回去', file: ROOM_FILE, red: ['edge-quiet', 'edge-turns-title', 'edge-turns-slot'], apply: (s) => replaceOnce(s, /if \(doubt && overflows\) refuted\.add\(doubt\)/, '') },
   // 上面兩個弄壞也會讓 edge-quiet 紅:那一列也掛了「插槽放不下就變窄」,一格內一直互換(任何一列有停不下來的都算紅)
-  { id: 'edge-row-unwatched', group: 'edge', what: '外框變寬、捲動區跟著內容寬時沒有人通知', file: ROOM_FILE, red: ['edge-tabs-scroll'], apply: (s) => replaceOnce(s, /watch\.observe\(\w+\)/, '') },
+  { id: 'edge-row-unwatched', group: 'edge', what: '外框變寬、捲動區跟著內容寬時沒有人通知', file: ROOM_FILE, red: ['edge-tabs-scroll', 'edge-slot-returns'], apply: (s) => replaceOnce(s, /watch\.observe\(\w+\)/, '') },
+  { id: 'edge-narrowed-unwatched', group: 'edge', what: '修前:旁邊只是變窄的那一層沒有看著', file: ROOM_FILE, red: ['edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(!was \|\| resized\(kid, was\[1\]\)\)/, 'if (!was)') },
   { id: 'edge-one-by-one', group: 'edge', what: '修前:一排一排各自量、各自重畫', file: STEP_FILE, red: ['edge-together', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => \{ if \(inStep\(runs\)\) before = /, 'for (const run of runs) flushSync(() => { if (inStep([run])) before = before.length ? before : ') },
   { id: 'edge-next-frame', group: 'edge', what: '收到通知等下一格才做', file: STEP_FILE, red: ['edge-revealed', 'edge-density-all', 'edge-density'], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
   { id: 'edge-resize-each', group: 'edge', what: '視窗改寬時一排收到就做一排', file: STEP_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /window\.event\?\.type === 'resize'/, 'false') },
