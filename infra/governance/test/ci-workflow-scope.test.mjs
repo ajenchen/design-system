@@ -408,9 +408,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 0.1.0-beta.168 六格 → 十格:突變長到 84 個,三格跑滿 25 分被切掉(run 50984931553);同一版每個突變改成只走相關的段,收回三格。
   // 2026-12-24 三格 → 五格:新加的批次動作列、提示列兩段有約 55 個突變要走,三格估 27 / 20 / 21 分、上限 25(估法記在 ci.yml 該 job 檔頭)。
   // 同一天五格 → 十二格:突變長到 197 個,第 0 格跑滿 25 分被切掉、其餘 20–24 分(run 51637615587)。
+  // 2026-12-26 十二格 → 十四格:257 個突變時實測 17.8–21.8 分(run 51914374237),突變長到 267 個,留餘裕。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 12 }, (_, k) => `${k}/12`) } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 14 }, (_, k) => `${k}/14`) } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }
