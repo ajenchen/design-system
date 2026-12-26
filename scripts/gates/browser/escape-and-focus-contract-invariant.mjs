@@ -1307,10 +1307,17 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /open=\{titleTruncated && !historyOpen \? undefined : false\}/, 'open={false}'),
   },
   {
-    id: 'truncated-value-said-twice',
-    what: '唯讀欄位的值念完,提示又當說明念一次',
+    id: 'truncated-name-in-value-said-twice',
+    what: '人員欄位的值(頭像 + 名字)裡已經有名字,提示又當說明念一次(BL-1336 帶出來的)',
     file: 'components/Tooltip/tooltip.tsx',
-    expectRed: ['T-truncated-stops'],
+    expectRed: ['T-truncated-field'],
+    apply: (src) => replaceOnce(src, /, \.\.\.trigger\.querySelectorAll\("\.truncate"\)\]/, ']'),
+  },
+  {
+    id: 'truncated-value-said-twice',
+    what: '欄位的值念完,提示又當說明念一次',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-truncated-stops', 'T-truncated-field'],
     apply: (src) => replaceOnce(src, /trigger\.matches\('\[role="combobox"\],\[role="textbox"\]'\)/, 'false'),
   },
   {
@@ -6403,7 +6410,7 @@ async function runChecks(page, only, claim = () => true) {
     await d.press('Tab')
     const stop = await page.evaluate(() => {
       const el = document.activeElement, part = [...el.querySelectorAll('.truncate')].find((node) => node.scrollWidth > node.clientWidth)
-      return { end: el.hasAttribute('data-host-after'), at: el.closest('[data-host]')?.dataset.host ?? null, on: el.getAttribute('role') ?? el.tagName, inBody: !!el.closest('[data-row-id], [role="row"]') && !el.closest('[role="columnheader"]'), clipped: part?.textContent ?? null, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }
+      return { end: el.hasAttribute('data-host-after'), at: el.closest('[data-host]')?.dataset.host ?? null, on: el.getAttribute('role') ?? el.tagName, inBody: !!el.closest('[data-row-id], [role="row"]') && !el.closest('[role="columnheader"]'), clipped: part?.textContent ?? null, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null, said: [...document.querySelectorAll('[role="tooltip"]')].some((t) => (el.getAttribute('aria-describedby') ?? '').split(' ').includes(t.id)) }
     })
     if (stop.end) break
     hostStops.push(stop)
@@ -6412,7 +6419,7 @@ async function runChecks(page, only, claim = () => true) {
   const fields = hostStops.filter((s) => s.on === 'combobox'), avatars = hostStops.filter((s) => (s.at === 'single' || s.at === 'sole') && s.on !== 'combobox')
   needs(hosts.map((s) => s.at).join() === 'link,crumb,table,table' && fields.length === 2 && fields.every((s) => s.clipped === LONG_NAME_TEXT) && avatars.length === 2, 'truncatedHost:沒有依序停到四個連結與兩個人員欄位,或字沒有被截', hostStops)
   check('T-truncated-host', 'contract', '截斷的字放在連結 / 按鈕裡、焦點停在那一個上 → 提示顯示全文(連結欄位、麵包屑、表格的網址格與標題格;修前:只有滑過看得到)', hosts.every((s) => s.tip === s.clipped), hosts)
-  check('T-truncated-field', 'contract', '人員欄位的名字被截、焦點停在欄位上 → 提示顯示全名;停到頭像上不出這個提示(修前:只有滑過看得到)', fields.every((s) => s.tip === LONG_NAME_TEXT) && avatars.every((s) => s.tip === null), [...fields, ...avatars])
+  check('T-truncated-field', 'contract', '人員欄位的名字被截、焦點停在欄位上 → 提示顯示全名,讀屏不再當說明念一次;停到頭像上不出這個提示(修前:只有滑過看得到)', fields.every((s) => s.tip === LONG_NAME_TEXT && !s.said) && avatars.every((s) => s.tip === null), [...fields, ...avatars])
 
   // ── T-truncated-stops ──(每一欄第一個有字被截的停點;said = 說明指到的字,跟畫面上的提示同一句就是念兩次)
   await scene('truncatedStops'); await d.focus('[data-host-before]')

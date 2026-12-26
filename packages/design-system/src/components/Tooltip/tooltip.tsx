@@ -586,9 +586,12 @@ const TooltipContentImpl = React.forwardRef<
     const description = flatText(forScreenReader.textContent ?? "")
     // 同值時 React 不重繪(useState 的 bail-out),所以每次都設不必先比
     // 觸發點是輸入框時,讀屏念完名稱接著念整個值 → 提示就是那個值(唯讀 Input 放不下時的全文)也算同字
-    // (角色是輸入框、下拉欄位的那一格,值 = 裡面的字)
-    const value = trigger instanceof HTMLInputElement ? flatText(trigger.value) : trigger.matches('[role="combobox"],[role="textbox"]') ? flatText(trigger.textContent ?? "") : ""
-    setEchoed(description !== "" && (description === flatText(accessibleNameOf(trigger)) || description.replace(/ /g, "") === value.replace(/ /g, "")))
+    // 角色是輸入框、下拉欄位的那一格,值 = 裡面全部的字 → 提示就是全部(日期區間 = 兩段,DOM 裡中間沒有空白)、或就是其中截斷的那一段(人員欄位 = 頭像 + 名字)
+    // 也算;不看「有沒有包含」:值「12」、提示「2」是兩回事
+    const isWhole = (text: string | null) => (text ?? "").replace(/\s/g, "") === description.replace(/\s/g, "")
+    const valueSaid = trigger instanceof HTMLInputElement ? description === flatText(trigger.value)
+      : trigger.matches('[role="combobox"],[role="textbox"]') && [trigger, ...trigger.querySelectorAll(".truncate")].some((part) => isWhole(part.textContent))
+    setEchoed(description !== "" && (description === flatText(accessibleNameOf(trigger)) || valueSaid))
   }, [registry, setEchoed])
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
   const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("tooltip", hideWhenDetached, collisionPadding)
