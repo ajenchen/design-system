@@ -66,7 +66,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 4,
-      "hash": "sha256:39ff4d0c2e6778877241c49d02fda016ffe4f50e640f685a6150b8435ecd320b",
+      "hash": "sha256:429bc9d6a9ebc3325aa406253ff959c450c535d46c89a47390a12cf5f9999b26",
       "id": "canonical-adapter-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:7ca9ce6e7ca5718bdedb97d6d2f1bca45328a910f8697388ba022fcaff7f7beb",
+      "hash": "sha256:930ab2c532cb1910c938ec5c5bed6c9d83a5085bf96d02c41affd9fecaf84d6a",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -166,7 +166,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:e328222adc2144cee26f0773ed463f52fff5d3bc3d227175878919e70217e610",
+      "hash": "sha256:6f2b36f3989159b049a3c05d0cedd1e26a9181cb9be6237324f926b756c10476",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -194,12 +194,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8906aba8d521ad93dbb96a555e6aa4b1f5422bec91cdf52ab320209582b1e126",
+      "hash": "sha256:0bde0e9887d24c78e3ac33a89441140373c33ac7729a9c886ca9ebb900b5a37a",
       "id": "claude-instruction-adapter",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/adapters/claude-root-instructions.md",
-      "size": 3051,
+      "size": 3006,
       "type": "file"
     },
     {
@@ -2580,8 +2580,8 @@
     {
       "carrierProjections": [],
       "excludes": [],
-      "files": 93,
-      "hash": "sha256:25cab4d357f42cc874d3aa9588b5b235bf28dcb23e02500809bc85b61dfe2351",
+      "files": 94,
+      "hash": "sha256:49254d776005f3401d18c0a0c558ce3f8a28fd9941e98470a69c7e1251714a9a",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -547,6 +547,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence for work-process.md v35: no workflow step runs state-compare.mjs, so the state receipt has to be shot locally; 944 cells took 266 and 270 seconds per build on a four-core machine. Reference only; the rule lives in work-process.md."
+    },
+    {
+      "path": "governance/planning/2026-12-26-instruction-prompt-audit.md",
+      "status": "completed",
+      "executable": false,
+      "reason": "BL-1383: re-run of the official prompt audit over AGENTS.md, CLAUDE.md, the canonical rules and 25 SKILL.md files. Twelve verdicts with one reason each; six history notes removed from always-loaded files, no rule changed; four candidates listed for BL-1043. Results only; it starts no work."
     }
   ]
 }
