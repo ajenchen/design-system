@@ -1172,8 +1172,20 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       const u = used.current
       if (u && (axis.gap(getComputedStyle(container)) !== u.gap || floorsChanged(u.floors, axis))) commit(decide(), true)
     })
-    // 字型檔晚到:收起來的、只剩圖示的那幾顆同樣沒有尺寸通知,記著的寬是備用字型的 → 忘掉重量
-    const stopFonts = onFontsLoaded(() => { formWidths.current.clear(); commit(decide(), true) })
+    // 字型檔晚到:收起來的、只剩圖示的那幾顆同樣沒有尺寸通知,記著的寬是備用字型的 → 忘掉重量。
+    // 這幾顆的字真的變寬變窄才做:重量要把每一顆換個樣子重掛,打開著的浮層裡正在打字的游標會不見(分段載入的字型,打到新的字就會載一段)
+    const pen = document.createElement('canvas').getContext('2d')
+    const textPx = () => [...items.current.values()].map(({ el }) => {
+      if (pen) pen.font = getComputedStyle(el).font
+      return pen?.measureText(el.getAttribute('aria-label') ?? el.textContent ?? '').width
+    }).sort().join() // 換過樣子的會重新登記,先後會變
+    let text = textPx()
+    const stopFonts = onFontsLoaded(() => {
+      const was = text
+      if ((text = textPx()) === was) return
+      formWidths.current.clear()
+      commit(decide(), true)
+    })
     return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing(); stopFonts() }
   }, [axis, commit, decide, registeredElements])
 

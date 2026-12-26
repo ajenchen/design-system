@@ -44,7 +44,7 @@
  *      量的是位置:把手、座標軸、長條與圖例,切回來的第一格要跟一直看得到的那份相同;圖例、提示框與圖的先後也要一樣(排錯的話圖例會疊在提示框上面)。
  *   P19 同一件事在檔案檢視的圖片上(BL-1387):縮放套件與我們自己都在容器變 0 時搬圖,切回來會滑一段,手動放大過的還會停在錯的地方。
  *   P20 放不下就收起來的東西,畫好之後字型檔才到、字變窄了:工具列只剩圖示的換回字、收進「⋯」的放回來、行事曆的檢視切換、頁籤的尾端插槽、
- *      分頁列的總筆數,都要跟一開始就用這個字的那份一樣。收著的、只剩圖示的沒有尺寸通知,只有「字型載完」叫得到。寬現算:舊的字放不下、窄的字放得下的中間。
+ *      分頁列的總筆數,都要跟一開始就用這個字的那份一樣。字沒變時不重量:工具列的浮層裡正在打字的游標不能不見。收著的、只剩圖示的沒有尺寸通知,只有「字型載完」叫得到。寬現算:舊的字放不下、窄的字放得下的中間。
  *
  * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
@@ -595,10 +595,13 @@ import { Button } from '@/design-system/components/Button/button'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
+import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 const DAY = new Date(2026, 6, 15)
 const icon = (name) => <Button variant="text" size="sm" iconOnly startIcon={Star} aria-label={name} />
+const HELD = '工具列的浮層開著'
 const CASES = {
+  [HELD]: <Toolbar aria-label="Tools"><ToolbarItem priority={1} fallback="iconOnly">{({ iconOnly, itemProps }) => <Popover><PopoverTrigger asChild><Button {...itemProps} variant="text" size="sm" startIcon={Star} iconOnly={iconOnly} aria-label={iconOnly ? 'Fulfillment rates' : undefined}>{iconOnly ? null : 'Fulfillment rates'}</Button></PopoverTrigger><PopoverContent><input data-held aria-label="Find" /></PopoverContent></Popover>}</ToolbarItem></Toolbar>,
   '工具列,只剩圖示': <Toolbar aria-label="Tools">{icon('Undo')}<ToolbarItem priority={1} fallback="iconOnly" menuItem={<DropdownMenuItem>Fulfillment rates</DropdownMenuItem>}>{({ iconOnly, itemProps }) => <Button {...itemProps} variant="text" size="sm" startIcon={Star} iconOnly={iconOnly} aria-label={iconOnly ? 'Fulfillment rates' : undefined}>{iconOnly ? null : 'Fulfillment rates'}</Button>}</ToolbarItem></Toolbar>,
   '工具列,收進選單': <Toolbar aria-label="Tools">{icon('Undo')}{icon('Redo')}<ToolbarItem priority={1} menuItem={<DropdownMenuItem>Fulfillment rates</DropdownMenuItem>}><Button variant="text" size="sm">Fulfillment rates</Button></ToolbarItem></Toolbar>,
   '行事曆的檢視切換': <div style={{ height: 500 }}><Calendar defaultReferenceDate={DAY} today={DAY} events={[]} views={['month', 'week', 'agenda']} locale="en-US" todayLabel="Today" createLabel="New event" labels={{ viewMonth: 'Month grid', viewWeek: 'Week timeline', viewAgenda: 'Agenda list' }} /></div>,
@@ -609,7 +612,7 @@ const CASES = {
 function App() {
   const [shown, setShown] = React.useState(null)
   window.__show = setShown
-  window.__names = Object.keys(CASES)
+  window.__names = Object.keys(CASES).filter((name) => name !== HELD)
   return <main id="ready" style={{ minHeight: 1 }}>{shown && <div key={shown.key} data-late style={{ width: shown.width }}>{CASES[shown.name]}</div>}</main>
 }
 createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)
@@ -621,7 +624,7 @@ async function measureLateNarrow(page, mutate, widths) {
   const { dispose } = await mountHarness(page, code, '#ready')
   try {
     await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [LATE_NARROW_HARNESS] }) })
-    const rows = await page.evaluate(async ({ data, widths }) => {
+    const { out: rows, ready, held } = await page.evaluate(async ({ data, widths }) => {
       const settle = () => new Promise((done) => { let n = 6; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() })
       let face, key = 0
       const narrow = async (on) => {
@@ -653,17 +656,25 @@ async function measureLateNarrow(page, mutate, widths) {
         out.push({ name, width, before, after: look(), want })
       }
       await narrow(false)
-      return out
+      // 不相干的字型載完、字沒變:浮層裡正在打字的游標還在,觸發鈕沒有被換掉重掛
+      await draw('工具列的浮層開著', 60)
+      const button = () => document.querySelector('[data-late] [aria-haspopup]'), was = button(), iconOnly = !!was?.getAttribute('aria-label')
+      was?.click(); await settle(); document.querySelector('[data-held]')?.focus()
+      const typing = () => document.activeElement?.hasAttribute('data-held') ?? false, ready = iconOnly && typing()
+      document.fonts.dispatchEvent(new Event('loadingdone')); await settle()
+      return { out, ready, held: [!typing() && '輸入框的游標不見了', button() !== was && '觸發鈕被換掉重掛'].filter(Boolean).join('、') }
     }, { data: wideTestFont(), widths })
     const blind = rows.filter((r) => r.before === r.want)
     if (blind.length) throw new InstrumentError(`P20:${blind.map((r) => `${r.name} ${r.width}px:「${r.before}」→「${r.want}」`).join('、')} —— 換了字也沒有東西放回來,量不到`)
-    return { bad: rows.filter((r) => r.after !== r.want).map((r) => `${r.name}(${r.width}px):「${r.after}」,應為「${r.want}」`), widths: Object.fromEntries(rows.map((r) => [r.name, r.width])) }
+    if (!ready) throw new InstrumentError('P20:工具列的浮層沒打開、游標沒放進輸入框,或那一顆不是只剩圖示,量不到')
+    return { bad: [...rows.filter((r) => r.after !== r.want).map((r) => `${r.name}(${r.width}px):「${r.after}」,應為「${r.want}」`), ...(held ? [`工具列的浮層開著(60px):${held}`] : [])], widths: Object.fromEntries(rows.map((r) => [r.name, r.width])) }
   } finally { dispose() }
 }
 const LATE_NARROW_HOOK = 'hooks/use-overflow-items.ts'
 const LATE_NARROW = [
-  ['收合沒有聽字型載完(修前)', LATE_NARROW_HOOK, (src) => replaceOnce(src, /onFontsLoaded\(\(\) => \{ formWidths\.current\.clear\(\); commit\(decide\(\), true\) \}\)/, '() => {}'), ['工具列,只剩圖示', '工具列,收進選單', '行事曆的檢視切換']],
-  ['重量時照用記著的寬', LATE_NARROW_HOOK, (src) => replaceOnce(src, /formWidths\.current\.clear\(\); commit/, 'commit'), ['工具列,只剩圖示', '行事曆的檢視切換']],
+  ['收合沒有聽字型載完(修前)', LATE_NARROW_HOOK, (src) => replaceOnce(src, /onFontsLoaded\(\(\) => \{\n {6}const was = text\n/, '((_: () => void) => () => {})(() => {\n      const was = text\n'), ['工具列,只剩圖示', '工具列,收進選單', '行事曆的檢視切換']],
+  ['重量時照用記著的寬', LATE_NARROW_HOOK, (src) => replaceOnce(src, / {6}formWidths\.current\.clear\(\)\n/, ''), ['工具列,只剩圖示', '行事曆的檢視切換']],
+  ['字沒有變寬變窄也重量', LATE_NARROW_HOOK, (src) => replaceOnce(src, /if \(\(text = textPx\(\)\) === was\) return/, 'text = was'), ['工具列的浮層開著']],
   ['頁籤插槽沒有聽字型載完(修前)', 'components/Tabs/tabs-trailing.tsx', (src) => replaceOnce(src, /stops\.push\(onFontsLoaded\(\(\) => \{ tier = ''; sizes\.again\(\) \}\)\)/, ''), ['頁籤的尾端插槽']],
   ['頁籤插槽重量時照用記著的寬', 'components/Tabs/tabs-trailing.tsx', (src) => replaceOnce(src, /tier = ''; sizes\.again/, 'sizes.again'), ['頁籤的尾端插槽']],
   ['分頁列只看畫著的那一階變了沒有(修前)', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, /(onFontsLoaded\(\(\) => \{\n)( {6}needRef\.current = \[\]\n)/, '$1      if (Math.abs(widthOf(nav) - (needRef.current[tierRef.current] ?? 0)) <= 0.5) return\n$2'), ['分頁列的總筆數']],
