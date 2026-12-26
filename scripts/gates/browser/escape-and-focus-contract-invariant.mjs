@@ -5255,7 +5255,7 @@ async function runChecks(page, only, claim = () => true) {
     else if (end === '外面') await d.click('[data-time-out]')
     else if (end === '走到確定') { for (let i = 0; i < 6 && !(await page.evaluate(() => document.activeElement?.textContent.trim() === '確定')); i += 1) await page.keyboard.press('Tab'); await page.keyboard.press('Enter') }
     else await page.keyboard.press(end)
-    await d.settle(); if (lag) { await page.waitForTimeout(lag + 100); await d.settle() }
+    await d.settle(); if (lag) { await page.waitForTimeout(lag + 100); await d.settle() } // 固定等待:晚存的時間就是這一格要驗的條件,等滿它,每一筆都存回來了才讀值
     const where = await page.evaluate((sel) => { const c = document.querySelector(sel), a = document.activeElement; return a === c ? '格' : a?.getAttribute('role') === 'grid' ? '表格' : a === document.body ? 'body' : `${a?.tagName}` }, cell)
     return [kept, await editing(), where, ...(await page.evaluate(() => [window.__calls.cellTime ?? 0, window.__timeCell.at]))]
   }
