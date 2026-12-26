@@ -949,7 +949,7 @@ const MUTANTS = [
   },
   {
     id: 'cell-date-only-writes-midnight',
-    what: 'DataTable 含時間、只寫時分的欄,值只有日期卻寫成 00:00',
+    what: 'DataTable 含時間的欄寫了時分,值只有日期卻寫成 00:00',
     file: 'components/DataTable/lib/date-format.ts',
     expectRed: ['E-table-cell-format'],
     apply: (src) => replaceOnce(src, /if \(isDateOnly\(value\)\)/, 'if (false)'),
@@ -2816,15 +2816,16 @@ const F2_COLS = Object.entries(F2_META).map(([key, meta]) => ({ accessorKey: key
 // E-table-cell-time(2026-12-26):時間格。lag = 產品晚多久才把送出的值存回來
 const TIME_COLS = [F2_COLS[0], { accessorKey: 'at', header: 'at', meta: { type: 'time', editable: true, width: 120 } }, F2_COLS[2]]
 // E-table-cell-format(2026-12-26):欄位自己的時制與日期寫法,檢視與編輯要同一種
-const FMT_ROW = { id: 'r1', title: 'Q3 roadmap', at: '14:30', sec: '14:30:45', due: '2026-03-12', plain: '2026-07-08T14:30:00', styled: '2026-07-08T14:30:00', clock: '2026-07-08T14:30:00', day: '2026-07-08' }
+const FMT_ROW = { id: 'r1', title: 'Q3 roadmap', at: '14:30', sec: '14:30:45', due: '2026-03-12', plain: '2026-07-08T14:30:00', styled: '2026-07-08T14:30:00', clock: '2026-07-08T14:30:00', day: '2026-07-08', dayFull: '2026-07-08', zero: '2026-07-08T00:00:00' }
 const FMT_HM = { hour: '2-digit', minute: '2-digit', hour12: false }
-// plain / styled / clock(BL-1302):含時間的日期欄,沒設寫法 / 設了日期寫法 / 只寫時分;day = 只寫時分、值只有日期
+const FMT_FULL = { year: 'numeric', month: '2-digit', day: '2-digit', ...FMT_HM }
+// plain / styled / clock(BL-1302):含時間的日期欄,沒設寫法 / 設了日期寫法 / 只寫時分;day / dayFull = 值只有日期(只寫時分 / 日期與時分都寫);zero = 真的午夜
 const FMT_COLS = [F2_COLS[0], { accessorKey: 'at', header: 'at', meta: { type: 'time', editable: true, width: 140, formatOptions: FMT_HM } }, { accessorKey: 'sec', header: 'sec', meta: { type: 'time', editable: true, width: 160, showSeconds: true } }, { accessorKey: 'due', header: 'due', meta: { type: 'date', editable: true, width: 160, locale: 'en-US', formatOptions: { year: 'numeric', month: 'short', day: 'numeric' } } },
-  ...Object.entries({ plain: {}, styled: { locale: 'en-US', formatOptions: { year: 'numeric', month: 'short', day: 'numeric' } }, clock: { formatOptions: FMT_HM }, day: { formatOptions: FMT_HM } }).map(([key, meta]) => ({ accessorKey: key, header: key, meta: { type: 'date', editable: true, width: 200, includeTime: true, ...meta } }))]
+  ...Object.entries({ plain: {}, styled: { locale: 'en-US', formatOptions: { year: 'numeric', month: 'short', day: 'numeric' } }, clock: { formatOptions: FMT_HM }, day: { formatOptions: FMT_HM }, dayFull: { formatOptions: FMT_FULL }, zero: { formatOptions: FMT_FULL } }).map(([key, meta]) => ({ accessorKey: key, header: key, meta: { type: 'date', editable: true, width: 200, includeTime: true, ...meta } }))]
 function CellFormatScene() { return <DataTable aria-label="工作項目" columns={FMT_COLS} data={[FMT_ROW]} getRowId={(r) => r.id} maxHeight="none" onCellCommit={() => {}} /> }
 // 篩選面板(BL-1301):值的寫法跟格子同一種。timed = 只比日期、寫法卻帶時分的欄(值不寫時間)
-const FMT_FILTER_COLS = [...FMT_COLS, { accessorKey: 'timed', header: 'timed', meta: { type: 'date', formatOptions: { year: 'numeric', month: '2-digit', day: '2-digit', ...FMT_HM } } }]
-const FMT_FILTERS = [['due', 'is', '2026-03-12'], ['due', 'is_between', ['2026-03-12', '2026-03-14']], ['timed', 'is', '2026-07-08'], ...['plain', 'styled', 'clock'].map((f) => [f, 'is', '2026-07-08T14:30:00']), ['day', 'is', '2026-07-08'], ['clock', 'is_between', ['2026-07-08T14:30:00', '2026-07-09T09:05:00']]]
+const FMT_FILTER_COLS = [...FMT_COLS, { accessorKey: 'timed', header: 'timed', meta: { type: 'date', formatOptions: FMT_FULL } }]
+const FMT_FILTERS = [['due', 'is', '2026-03-12'], ['due', 'is_between', ['2026-03-12', '2026-03-14']], ['timed', 'is', '2026-07-08'], ...['plain', 'styled', 'clock'].map((f) => [f, 'is', '2026-07-08T14:30:00']), ['day', 'is', '2026-07-08'], ['dayFull', 'is', '2026-07-08'], ['clock', 'is_between', ['2026-07-08T14:30:00', '2026-07-09T09:05:00']]]
 function FilterFormatScene() {
   const [tree, setTree] = React.useState({ mode: 'flat', conjunction: 'and', children: FMT_FILTERS.map(([field, op, value], i) => ({ kind: 'cond', id: 'c' + i, field, op, value })) })
   return <Popover><div style={{ width: 760 }}><DataTableFilterPanel columns={FMT_FILTER_COLS} value={tree} onChange={setTree} /></div></Popover>
@@ -5384,7 +5385,7 @@ async function runChecks(page, only, claim = () => true) {
   // ── E-table-cell-format ──(每格回 [檢視的字, 編輯中欄位的字, 面板有幾欄可選的時間])
   const cellFormat = {}
   const panelTimes = () => page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] [role="listbox"]')].map((l) => l.querySelectorAll('[role="option"]').length).join())
-  for (const col of ['at', 'sec', 'due', 'plain', 'styled', 'clock', 'day']) {
+  for (const col of ['at', 'sec', 'due', 'plain', 'styled', 'clock', 'day', 'dayFull', 'zero']) {
     await scene('cell-format')
     const cell = `[data-cell-id="r1:${col}"]`
     const text = () => page.evaluate((sel) => document.querySelector(sel).textContent.trim(), cell)
@@ -5398,7 +5399,7 @@ async function runChecks(page, only, claim = () => true) {
   await page.evaluate(() => [...document.querySelectorAll('[aria-label="clock 篩選值"]')][0].click()); await d.settle()
   cellFormat.panel = await panelTimes()
   check('E-table-cell-format', 'contract', 'DataTable 欄位自己的時制(24 小時)與日期寫法(英文):點進編輯跟檢視同一種,時間面板也是 24 小時;含時間的日期欄,檢視與編輯都是日期加時間;篩選面板的值跟格子同一種寫法',
-    JSON.stringify(cellFormat) === JSON.stringify({ at: ['14:30', '14:30', '24,60'], sec: ['下午2:30:45', '下午2:30:45', '12,60,60,2'], due: ['Mar 12, 2026', 'Mar 12, 2026', ''], plain: ['2026/07/08 下午2:30', '2026/07/08 下午2:30', '12,60,2'], styled: ['Jul 8, 2026, 2:30 PM', 'Jul 8, 2026, 2:30 PM', '12,60,2'], clock: ['2026/07/08 14:30', '2026/07/08 14:30', '24,60'], day: ['2026/07/08', '2026/07/08', '24,60'], filter: ['Mar 12, 2026', 'Mar 12, 2026Mar 14, 2026', '2026/07/08', '2026/07/08 下午2:30', 'Jul 8, 2026, 2:30 PM', '2026/07/08 14:30', '2026/07/08', '2026/07/08 14:302026/07/09 09:05'], panel: '24,60' }), cellFormat)
+    JSON.stringify(cellFormat) === JSON.stringify({ at: ['14:30', '14:30', '24,60'], sec: ['下午2:30:45', '下午2:30:45', '12,60,60,2'], due: ['Mar 12, 2026', 'Mar 12, 2026', ''], plain: ['2026/07/08 下午2:30', '2026/07/08 下午2:30', '12,60,2'], styled: ['Jul 8, 2026, 2:30 PM', 'Jul 8, 2026, 2:30 PM', '12,60,2'], clock: ['2026/07/08 14:30', '2026/07/08 14:30', '24,60'], day: ['2026/07/08', '2026/07/08', '24,60'], dayFull: ['2026/07/08', '2026/07/08', '24,60'], zero: ['2026/07/08 00:00', '2026/07/08 00:00', '24,60'], filter: ['Mar 12, 2026', 'Mar 12, 2026Mar 14, 2026', '2026/07/08', '2026/07/08 下午2:30', 'Jul 8, 2026, 2:30 PM', '2026/07/08 14:30', '2026/07/08', '2026/07/08', '2026/07/08 14:302026/07/09 09:05'], panel: '24,60' }), cellFormat)
   check('E-table-cell-f2', 'contract', 'DataTable 編輯中再按一次 F2 = 結算、回到格導覽(十種格 × 一般 / 試算表):打的字送出、選過的留著、焦點回那一格', cellF2Wrong.length === 0, cellF2Wrong.length ? cellF2Wrong : cellF2)
 
   // ── E-link-late ──(BL-1080 同族:LinkInput)

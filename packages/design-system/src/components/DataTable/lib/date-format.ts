@@ -20,8 +20,11 @@ const isDateOnly = (value: unknown) => {
  * 值只有日期 → 時、分拿掉,只寫日期(不寫成 00:00);`hour12` 留著,展開的時間面板照樣是 24 小時制。
  */
 function withDate(options: Intl.DateTimeFormatOptions, value: unknown): Intl.DateTimeFormatOptions {
+  if (isDateOnly(value)) {
+    const dateOnly = withoutTime(options)
+    return hasDate(dateOnly) ? dateOnly : { ...DATE_RANGE_DEFAULT_DATE_OPTIONS, ...dateOnly }
+  }
   if (hasDate(options)) return options
-  if (isDateOnly(value)) return { ...DATE_RANGE_DEFAULT_DATE_OPTIONS, ...withoutTime(options) }
   return options.timeStyle ? { dateStyle: 'short', ...options } : { ...DATE_RANGE_DEFAULT_DATE_OPTIONS, ...options }
 }
 
