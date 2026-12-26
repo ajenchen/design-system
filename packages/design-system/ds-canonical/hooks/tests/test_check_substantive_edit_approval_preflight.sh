@@ -2417,6 +2417,8 @@ git ls-files -z -- '*.stories.tsx' | xargs -0 sed -i 's/a/b/'
 grep -rl Foo apps --include=*.stories.tsx 2>/dev/null | xargs sed -i.bak 's/a/b/'
 cd apps && grep -rl Foo . --include=*.stories.tsx | xargs sed -i 's/a/b/'
 grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'; git diff --stat
+echo "\${X:-y} \${X%=*}"; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+printf '%s\n' done; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
 EOF
 W_N=0
 for case_cmd in \
@@ -2464,6 +2466,10 @@ eval x; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
 command . $W_OUT/env.sh; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
 BASH_CMDS[sed]=$W_OUT/evil; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
 printf -v X y; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+: "\${BASH_CMDS[grep]:=$W_OUT/evil}"; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+echo "\${BASH_ALIASES[grep]=$W_OUT/evil}"; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+printf '-v' 'BASH_CMDS[grep]' %s $W_OUT/evil; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
+printf -- -v X y; grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'
 if source $W_OUT/env.sh; then grep -rl Foo apps --include=*.stories.tsx | xargs sed -i 's/a/b/'; fi
 EOF
 W_N=0
