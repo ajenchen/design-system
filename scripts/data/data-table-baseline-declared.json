@@ -1770,6 +1770,26 @@
       "key": "stories|design-system-components-appshell-展示--primary-header",
       "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
       "reason": "外框頂列那一層 <div> 的 class 由 flex-shrink-0 改成同義的 shrink-0(app-shell.tsx),樣式相同。整串只有這一個 class,別的元件也有一模一樣的,用寫法替換會誤套,所以登記這一則。實量:元素 554 幾何 0 class 1 style 0 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-empty",
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 165 幾何 0 class 5 style 2 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-states",
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 731 幾何 0 class 52 style 22 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--filter-panel-labels-and-limit",
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 577 幾何 0 class 48 style 21 像素 0"
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--header-actions-fixture",
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 355 幾何 0 class 10 style 4 像素 0"
     }
   ],
   "rewrites": [
@@ -1947,13 +1967,6 @@
       "replacement": "$1h-[var(--field-height-sm)] ",
       "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
       "reason": "日期格星期與日子那一格的高(date-grid.tsx)h-[var(--field-height-sm)] 改成 h-field-sm,算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
-    },
-    {
-      "attr": "class",
-      "pattern": "(^|\\s)(!w-\\[(?:10|7\\.5)rem\\]) shrink-0(?=\\s|$)",
-      "replacement": "$1$2 flex-shrink-0",
-      "change": "0.1.0-beta.168 同一個樣式只留一種寫法",
-      "reason": "篩選面板每一列前兩格(data-table-filter-group.tsx)的 flex-shrink-0 改成 shrink-0,算出來的樣式相同,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
     }
   ]
 }
