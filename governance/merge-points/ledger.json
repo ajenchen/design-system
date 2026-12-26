@@ -33629,6 +33629,18 @@
           "at": "2026-12-26T04:51:47.441Z"
         },
         {
+          "pkg": "bugs168b",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"部分","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"部分","G18":"部分","G19":"部分","G20":"不適用"},
+          "items": {"G1":"BL-804","G4":"BL-1060","G5":"BL-1230","G6":"BL-220","G9":"BL-1060","G12":"BL-1259","G17":"BL-1261","G18":"BL-220","G19":"BL-1258"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":66,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"state-compare-bugs-1.json","diffs":40,"unexplained":0},{"path":"state-compare-bugs-2.json","diffs":0,"unexplained":0},{"path":"state-compare-bugs-3.json","diffs":0,"unexplained":0}]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
+          "returns": {"count":28},
+          "review": {"reports":20,"overreach":0,"usage":{"unmeasured":"bugs-1.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-2.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-3.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-4.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-5.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-6.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-7.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-8.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-9.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-10.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-11.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-12.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-13.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-14.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-15.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-16.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-17.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-18.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-19.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for);bugs-20.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2026-12-26T05:45:37.090Z"
+        },
+        {
           "pkg": "bulkbar",
           "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"滿足","G7":"滿足","G8":"滿足","G9":"滿足","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"滿足","G16":"滿足","G17":"不適用","G18":"滿足"},
           "items": {},
@@ -36210,7 +36222,7 @@
       "conflicts": [
         {
           "goal": "G5",
-          "packages": [{"pkg":"B1","item":"BL-1008"},{"pkg":"B912","item":"BL-912"},{"pkg":"BL-905","item":"BL-905"},{"pkg":"MEASURE","item":"BL-1235"},{"pkg":"R861","item":"BL-861"},{"pkg":"audit2-delta","item":"BL-826"},{"pkg":"b-title","item":"BL-279"},{"pkg":"calendar","item":"BL-838"},{"pkg":"cdocs","item":"BL-592"},{"pkg":"ci","item":"BL-055"},{"pkg":"consumer","item":"BL-734"},{"pkg":"coord-v3b","item":"BL-803"},{"pkg":"derived77","item":"BL-862"},{"pkg":"devmode","item":"BL-861"},{"pkg":"dsrc","item":"BL-556"},{"pkg":"first-pick","item":"BL-809"},{"pkg":"goals","item":"BL-279"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"lg2","item":"BL-656"},{"pkg":"misc","item":"BL-286"},{"pkg":"newcomp","item":"BL-757"},{"pkg":"prod","item":"BL-626"},{"pkg":"prune","item":"BL-804"},{"pkg":"prune2-main","item":"BL-804"},{"pkg":"strip","item":"BL-818"},{"pkg":"table","item":"BL-672"},{"pkg":"takeover","item":"BL-328"},{"pkg":"tblb","item":"BL-709"},{"pkg":"tblb-r3","item":"BL-731"},{"pkg":"ui","item":"BL-675"}]
+          "packages": [{"pkg":"B1","item":"BL-1008"},{"pkg":"B912","item":"BL-912"},{"pkg":"BL-905","item":"BL-905"},{"pkg":"MEASURE","item":"BL-1235"},{"pkg":"R861","item":"BL-861"},{"pkg":"audit2-delta","item":"BL-826"},{"pkg":"b-title","item":"BL-279"},{"pkg":"bugs168b","item":"BL-1230"},{"pkg":"calendar","item":"BL-838"},{"pkg":"cdocs","item":"BL-592"},{"pkg":"ci","item":"BL-055"},{"pkg":"consumer","item":"BL-734"},{"pkg":"coord-v3b","item":"BL-803"},{"pkg":"derived77","item":"BL-862"},{"pkg":"devmode","item":"BL-861"},{"pkg":"dsrc","item":"BL-556"},{"pkg":"first-pick","item":"BL-809"},{"pkg":"goals","item":"BL-279"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"lg2","item":"BL-656"},{"pkg":"misc","item":"BL-286"},{"pkg":"newcomp","item":"BL-757"},{"pkg":"prod","item":"BL-626"},{"pkg":"prune","item":"BL-804"},{"pkg":"prune2-main","item":"BL-804"},{"pkg":"strip","item":"BL-818"},{"pkg":"table","item":"BL-672"},{"pkg":"takeover","item":"BL-328"},{"pkg":"tblb","item":"BL-709"},{"pkg":"tblb-r3","item":"BL-731"},{"pkg":"ui","item":"BL-675"}]
         },
         {
           "goal": "G11",
@@ -36218,7 +36230,7 @@
         },
         {
           "goal": "G12",
-          "packages": [{"pkg":"B912","item":"BL-912"},{"pkg":"b168-fix2-speed","item":"BL-804"},{"pkg":"b168-hooks","item":"BL-872"},{"pkg":"film-style","item":"BL-216"},{"pkg":"fix2-blockers","item":"BL-804"},{"pkg":"goal","item":"BL-719"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"lg2","item":"BL-780"},{"pkg":"mem","item":"BL-760"},{"pkg":"newcomp","item":"BL-814"},{"pkg":"prod","item":"BL-711"},{"pkg":"readout","item":"BL-711"},{"pkg":"strip","item":"BL-837"},{"pkg":"takeover","item":"BL-328"},{"pkg":"tblb-r3","item":"BL-011"}]
+          "packages": [{"pkg":"B912","item":"BL-912"},{"pkg":"b168-fix2-speed","item":"BL-804"},{"pkg":"b168-hooks","item":"BL-872"},{"pkg":"bugs168b","item":"BL-1259"},{"pkg":"film-style","item":"BL-216"},{"pkg":"fix2-blockers","item":"BL-804"},{"pkg":"goal","item":"BL-719"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"lg2","item":"BL-780"},{"pkg":"mem","item":"BL-760"},{"pkg":"newcomp","item":"BL-814"},{"pkg":"prod","item":"BL-711"},{"pkg":"readout","item":"BL-711"},{"pkg":"strip","item":"BL-837"},{"pkg":"takeover","item":"BL-328"},{"pkg":"tblb-r3","item":"BL-011"}]
         },
         {
           "goal": "G14",
@@ -36226,7 +36238,7 @@
         },
         {
           "goal": "G4",
-          "packages": [{"pkg":"G804","item":"BL-313"},{"pkg":"H1","item":"BL-905"},{"pkg":"M13tools","item":"BL-1199"},{"pkg":"al","item":"BL-828"},{"pkg":"al2","item":"BL-828"},{"pkg":"b168-hooks","item":"BL-804"},{"pkg":"checks1","item":"BL-279"},{"pkg":"close","item":"BL-279"},{"pkg":"coord-vis1","item":"BL-782"},{"pkg":"coordtk","item":"BL-807"},{"pkg":"g22-rounds","item":"BL-313"},{"pkg":"goals","item":"BL-279"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"landing-spec","item":"BL-808"},{"pkg":"merge","item":"BL-338"},{"pkg":"prod","item":"BL-711"},{"pkg":"readout","item":"BL-804"},{"pkg":"readout2","item":"BL-338"},{"pkg":"spec2","item":"BL-770"},{"pkg":"spec4","item":"BL-808"}]
+          "packages": [{"pkg":"G804","item":"BL-313"},{"pkg":"H1","item":"BL-905"},{"pkg":"M13tools","item":"BL-1199"},{"pkg":"al","item":"BL-828"},{"pkg":"al2","item":"BL-828"},{"pkg":"b168-hooks","item":"BL-804"},{"pkg":"bugs168b","item":"BL-1060"},{"pkg":"checks1","item":"BL-279"},{"pkg":"close","item":"BL-279"},{"pkg":"coord-vis1","item":"BL-782"},{"pkg":"coordtk","item":"BL-807"},{"pkg":"g22-rounds","item":"BL-313"},{"pkg":"goals","item":"BL-279"},{"pkg":"hook3a","item":"BL-760"},{"pkg":"landing-spec","item":"BL-808"},{"pkg":"merge","item":"BL-338"},{"pkg":"prod","item":"BL-711"},{"pkg":"readout","item":"BL-804"},{"pkg":"readout2","item":"BL-338"},{"pkg":"spec2","item":"BL-770"},{"pkg":"spec4","item":"BL-808"}]
         },
         {
           "goal": "G7",
@@ -36234,7 +36246,7 @@
         },
         {
           "goal": "G1",
-          "packages": [{"pkg":"K313","item":"BL-804"},{"pkg":"M13tools","item":"BL-1198"},{"pkg":"consumer","item":"BL-626"},{"pkg":"coord-mpalign","item":"BL-773"},{"pkg":"derived77","item":"BL-862"},{"pkg":"g22-rounds","item":"BL-313"},{"pkg":"menus","item":"BL-767"},{"pkg":"prod","item":"BL-626"},{"pkg":"readout","item":"BL-313"},{"pkg":"readout2","item":"BL-313"},{"pkg":"ui-flow-canvas-focus","item":"BL-912"},{"pkg":"vis3","item":"BL-708"},{"pkg":"wc","item":"BL-757"}]
+          "packages": [{"pkg":"K313","item":"BL-804"},{"pkg":"M13tools","item":"BL-1198"},{"pkg":"bugs168b","item":"BL-804"},{"pkg":"consumer","item":"BL-626"},{"pkg":"coord-mpalign","item":"BL-773"},{"pkg":"derived77","item":"BL-862"},{"pkg":"g22-rounds","item":"BL-313"},{"pkg":"menus","item":"BL-767"},{"pkg":"prod","item":"BL-626"},{"pkg":"readout","item":"BL-313"},{"pkg":"readout2","item":"BL-313"},{"pkg":"ui-flow-canvas-focus","item":"BL-912"},{"pkg":"vis3","item":"BL-708"},{"pkg":"wc","item":"BL-757"}]
         },
         {
           "goal": "G2",
@@ -36242,7 +36254,7 @@
         },
         {
           "goal": "G9",
-          "packages": [{"pkg":"align","item":"BL-657"},{"pkg":"checks1","item":"BL-794"},{"pkg":"compare","item":"BL-844"},{"pkg":"page","item":"BL-756"},{"pkg":"prod","item":"BL-711"},{"pkg":"prune","item":"BL-804"},{"pkg":"prune2-main","item":"BL-965"},{"pkg":"tblb-r3","item":"BL-731"}]
+          "packages": [{"pkg":"align","item":"BL-657"},{"pkg":"bugs168b","item":"BL-1060"},{"pkg":"checks1","item":"BL-794"},{"pkg":"compare","item":"BL-844"},{"pkg":"page","item":"BL-756"},{"pkg":"prod","item":"BL-711"},{"pkg":"prune","item":"BL-804"},{"pkg":"prune2-main","item":"BL-965"},{"pkg":"tblb-r3","item":"BL-731"}]
         },
         {
           "goal": "G3",
@@ -36250,15 +36262,19 @@
         },
         {
           "goal": "G6",
-          "packages": [{"pkg":"cdocs","item":"BL-592"},{"pkg":"consumer","item":"BL-711"},{"pkg":"v-uiflow-deploy","item":"BL-995"}]
-        },
-        {
-          "goal": "G18",
-          "packages": [{"pkg":"cdocs","item":"BL-592"},{"pkg":"ci","item":"BL-220"},{"pkg":"consumer","item":"BL-711"},{"pkg":"coordtk","item":"BL-807"},{"pkg":"goals","item":"BL-804"},{"pkg":"prune2-main","item":"BL-965"}]
+          "packages": [{"pkg":"bugs168b","item":"BL-220"},{"pkg":"cdocs","item":"BL-592"},{"pkg":"consumer","item":"BL-711"},{"pkg":"v-uiflow-deploy","item":"BL-995"}]
         },
         {
           "goal": "G17",
-          "packages": [{"pkg":"consumer","item":"BL-711"},{"pkg":"g-audit-rules","item":"BL-997"},{"pkg":"gapclose","item":"BL-711"},{"pkg":"readout","item":"BL-711"},{"pkg":"readout2","item":"BL-711"}]
+          "packages": [{"pkg":"bugs168b","item":"BL-1261"},{"pkg":"consumer","item":"BL-711"},{"pkg":"g-audit-rules","item":"BL-997"},{"pkg":"gapclose","item":"BL-711"},{"pkg":"readout","item":"BL-711"},{"pkg":"readout2","item":"BL-711"}]
+        },
+        {
+          "goal": "G18",
+          "packages": [{"pkg":"bugs168b","item":"BL-220"},{"pkg":"cdocs","item":"BL-592"},{"pkg":"ci","item":"BL-220"},{"pkg":"consumer","item":"BL-711"},{"pkg":"coordtk","item":"BL-807"},{"pkg":"goals","item":"BL-804"},{"pkg":"prune2-main","item":"BL-965"}]
+        },
+        {
+          "goal": "G19",
+          "packages": [{"pkg":"bugs168b","item":"BL-1258"},{"pkg":"goalrev-bl807","item":"BL-852"}]
         }
       ]
     }
