@@ -290,7 +290,14 @@ const w = window as any
 const F = ({ label = '姓名', ...p }: any) => <Field data-m="" {...p}><FieldLabel>{label}</FieldLabel><Input /></Field>
 const Phone = (p: any) => <F label="聯絡電話" {...p} />
 const Box = (p: any) => <div data-m="" {...p}>說明</div>
-const Hidden = ({ look, css }: any) => <div data-m="" className={look} style={css}>包在產品元件裡</div>
+// contents 的那一層自己沒有框:量裡面那一塊
+const Hidden = ({ look, css }: any) => css?.display === 'contents' ? <div style={css}><div data-m="">包在產品元件裡</div></div> : <div data-m="" className={look} style={css}>包在產品元件裡</div>
+// 之後自己改行內樣式,外面的組不重畫;從 null 開始 = 之後才有。w.__later 由列去叫
+w.__later = []
+const Later = React.memo(({ from, to }: any) => { const [css, set] = React.useState<any>(from); React.useEffect(() => { w.__later.push(() => set(to)) }, []); return css && <Hidden css={css} /> })
+const LaterPhone = React.memo(({ from, to }: any) => { const [css, set] = React.useState<any>(from); React.useEffect(() => { w.__later.push(() => set(to)) }, []); return <Phone style={css} /> })
+const OWN_STYLES: any[] = [{ alignSelf: 'flex-end' }, { justifySelf: 'end' }, { display: 'contents' }, { gridColumn: '2' }, { display: 'grid', gridTemplateColumns: '1fr 1fr' }]
+const later = (Kind: any, from: any, to: any, what: string) => ['之後' + what + ' ' + JSON.stringify(to ?? from), (G: any) => <G><F /><Phone /><Kind from={from} to={to} /></G>]
 const HiddenPhone = ({ look }: any) => <Phone className={look} />
 const HiddenRows = ({ look }: any) => <div className={look}><Phone /><F label="地址" /></div>
 const Real = (p: any) => <FieldGroup data-m="" orientation="horizontal" {...p} />
@@ -316,7 +323,9 @@ const CASES: Record<string, any[]> = {
   item: [...classes(item, ['w-1/2', 'w-full md:w-auto', 'md:self-end', 'ms-auto', 'justify-self-end', 'col-start-2', 'order-first', 'own-half']), ...styles(item, [{ alignSelf: 'flex-end' }, { marginLeft: 'auto' }]),
     ...['flex-1', 'mt-auto', 'basis-40', 'min-h-0 overflow-auto'].map((c) => ['固定高 ' + c, item({ className: c }, TALL)]), ...['absolute inset-y-0', 'absolute right-0 top-0', 'absolute inset-x-0 bottom-0'].map((c) => [c, item({ className: c }, { className: 'relative p-4' })]),
     ['包一層 contents', (G: any) => <G><F /><div className="contents"><Phone /><F label="地址" /></div></G>], ['包一層 md:contents', (G: any) => <G><F /><div className="md:contents"><Phone /><Box /></div></G>]],
-  hidden: [...['basis-40', 'absolute right-0 top-0', 'md:self-end', 'self-end!', 'justify-self-end'].map((c) => [c, (G: any) => <G className="relative p-4"><F /><Phone /><Hidden look={c} /></G>]), ['style alignSelf', (G: any) => <G><F /><Phone /><Hidden css={{ alignSelf: 'flex-end' }} /></G>], ['contents', (G: any) => <G><F /><HiddenRows look="contents" /></G>]],
+  late: [...OWN_STYLES.flatMap((css) => [later(Later, {}, css, '才寫'), later(Later, null, css, '才有')]), later(LaterPhone, {}, { alignSelf: 'flex-end' }, '列才寫')],
+  'late-aligned': [...OWN_STYLES.map((css) => later(Later, css, {}, '拿掉')), later(LaterPhone, { alignSelf: 'flex-end' }, {}, '列拿掉')],
+  hidden: [...['basis-40', 'absolute right-0 top-0', 'md:self-end', 'self-end!', 'justify-self-end'].map((c) => [c, (G: any) => <G className="relative p-4"><F /><Phone /><Hidden look={c} /></G>]), ...OWN_STYLES.map((css) => ['style ' + JSON.stringify(css), (G: any) => <G><F /><Phone /><Hidden css={css} /></G>]), ['contents', (G: any) => <G><F /><HiddenRows look="contents" /></G>]],
 }
 // 欄位標籤裡沒有空白的長字:每一種擺法畫兩份,長的那一份要在字中間斷;短的那一份(一般英文標籤)不能被斷開
 const LONG = 'Benutzerkontenverwaltungsberechtigungsprotokollierung', SHORT = 'Department'
@@ -342,6 +351,7 @@ const readColumns = () => [...document.querySelectorAll('[data-case] section')].
   return { name: section.dataset.name, real, plain }
 })
 const columnsRow = (id, what, aligned = false) => ({ id: `columns-${id}`, group: 'field-columns', show: id, what, run: async ({ page }) => {
+  await page.evaluate(async () => { const go = window.__later.splice(0); go.forEach((change) => change()); if (go.length) for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)) })
   const cases = await page.evaluate(readColumns)
   const bad = cases.filter(({ real, plain }) => real.frames !== plain.frames || (aligned ? new Set(real.lines).size !== 1 || new Set(plain.lines).size === 1 : real.lines.join() !== plain.lines.join()))
   return [cases.length > 0 && bad.length === 0, bad.length ? bad.slice(0, 3).map((c) => `「${c.name}」${c.real.frames} 控件 ${c.real.lines.join('/')};直欄 ${c.plain.frames} 控件 ${c.plain.lines.join('/')}`).join(';') + (bad.length > 3 ? ` …共 ${bad.length} 種` : '') : `${cases.length} 種都對`]
@@ -363,6 +373,19 @@ const labelWordRow = { id: 'label-long-word', group: 'field-columns', show: 'lab
   const bad = cases.filter(({ name, long, short }) => (!name.includes('只看短標籤') && (long.over > 0 || long.spill > 0)) || short.over > 0 || short.lines !== 1)
   return [cases.length > 0 && bad.length === 0, bad.length ? bad.map((c) => `「${c.name}」長字超出外層 ${c.long.over}、超出標籤 ${c.long.spill};短標籤 ${c.short.lines} 行`).join(';') : `${cases.length} 種都對`]
 } }
+/** 樣式檔的 `:has()` 裡不認行內樣式:只要有一條,頁面上每改一次行內樣式,瀏覽器就回頭重查,沒用到那條的頁面也付。看的是這一頁真的載入的樣式(產品拿到的整份,加範例頁的) */
+const hasStyleRow = { id: 'styles-has-inline', group: 'field-columns', show: 'aligned', what: '樣式檔的 :has() 裡沒有認行內樣式的 [style…](每改一次行內樣式整頁重查)', run: async ({ page }) => {
+  const { bad, seen } = await page.evaluate(() => {
+    const bad = []; let seen = 0
+    const go = (rules) => { for (const rule of rules) { if (rule.selectorText?.includes(':has(')) { seen++; if (inHas(rule.selectorText)) bad.push(rule.selectorText) } if (rule.cssRules) go(rule.cssRules) } }
+    /** `:has(` 到它自己的右括號之間有沒有 `[style` */
+    const inHas = (text) => { for (let at = text.indexOf(':has('); at >= 0; at = text.indexOf(':has(', at + 1)) { let depth = 0, end = at + 4; do { depth += text[end] === '(' ? 1 : text[end] === ')' ? -1 : 0; end++ } while (depth && end < text.length); if (text.slice(at, end).includes('[style')) return true } return false }
+    for (const sheet of document.styleSheets) go(sheet.cssRules)
+    return { bad, seen }
+  })
+  if (seen < 10) throw new InstrumentError(`styles-has-inline:只看到 ${seen} 條 :has(),樣式沒有載入`)
+  return [bad.length === 0, bad.length ? `${bad.length} 條:${bad.slice(0, 3).map((text) => text.slice(0, 160)).join(';')}` : `${seen} 條 :has() 都沒有`]
+} }
 const COLUMNS = 'components/Field/field-columns.ts', FIELD = 'components/Field/field.tsx'
 const columnsExit = sliderExit || await runSourceRows({
   name: 'field-columns', harness: COLUMNS_HARNESS, selftest: SELFTEST, styles: '.storybook/storybook.css', // 弄壞樣式的那一種要接在這支檔尾
@@ -370,6 +393,7 @@ const columnsExit = sliderExit || await runSourceRows({
     columnsRow('aligned', '都沒有自己排:標籤欄同寬,其他東西跟一般直欄一樣', true),
     columnsRow('group', '組自己寫了排法、寬或靠法:照一般直欄'), columnsRow('row', '有一列自己寫了排法、寬或靠法:照一般直欄'),
     columnsRow('item', '組裡其他東西自己寫了寬、靠法、位置或高:照一般直欄'), columnsRow('hidden', '同上,包在產品元件裡、看不到 class'),
+    columnsRow('late', '同上,之後才寫或才有,外面的組沒有重畫'), columnsRow('late-aligned', '之後拿掉了:標籤欄回到同寬', true), hasStyleRow,
     labelWordRow,
   ],
   mutants: [
@@ -377,12 +401,15 @@ const columnsExit = sliderExit || await runSourceRows({
     { id: 'label-always-anywhere', group: 'field-columns', what: '一律連最小寬一起縮(表格格子裡的一般英文標籤被斷開)', file: FIELD, red: ['label-long-word'], apply: (s) => replaceOnce(s, /isHorizontal && ctx\?\.labelAuto \? 'wrap-anywhere' : 'break-words'/, "'wrap-anywhere'") },
     { id: 'label-auto-break-words', group: 'field-columns', what: '欄寬看標籤內容時不縮最小寬', file: FIELD, red: ['label-long-word'], apply: (s) => replaceOnce(s, /isHorizontal && ctx\?\.labelAuto \? 'wrap-anywhere' : 'break-words'/, "'break-words'") },
     { id: 'label-line-rigid', group: 'field-columns', what: '標籤那一層不能縮', file: FIELD, red: ['label-long-word'], apply: (s) => replaceOnce(s, /inline-flex items-center gap-1 min-w-0 max-w-full/, 'inline-flex items-center gap-1') },
-    { id: 'columns-never', group: 'field-columns', what: '一律不合成兩欄', file: COLUMNS, red: ['columns-aligned'], apply: (s) => replaceOnce(s, /return plain\(GROUP, own\) \? '' : 'sized'/, 'return undefined') },
+    { id: 'columns-never', group: 'field-columns', what: '一律不合成兩欄', file: COLUMNS, red: ['columns-aligned', 'columns-late-aligned'], apply: (s) => replaceOnce(s, /return plain\(GROUP, own\) \? '' : 'sized'/, 'return undefined') },
     { id: 'columns-any-group', group: 'field-columns', what: '不看組自己寫了什麼', file: COLUMNS, red: ['columns-group'], apply: (s) => replaceOnce(s, /!plain\(SIZED_GROUP, own\) \|\| /, '') },
     { id: 'columns-any-row', group: 'field-columns', what: '不看列自己寫了什麼', file: COLUMNS, red: ['columns-row'], apply: (s) => replaceOnce(s, /(isPlainRow = \(own: OwnProps\) => )plain\(ROW, own\)/, '$1own !== null') },
     { id: 'columns-any-item', group: 'field-columns', what: '不看組裡其他東西寫了什麼', file: COLUMNS, red: ['columns-item'], apply: (s) => replaceOnce(s, /(\.every\(\(child\) => )/, '$1true || ') },
     { id: 'columns-prefix-ignored', group: 'field-columns', what: '帶斷點的寫法不看(w-full md:w-1/2 只看 w-full)', file: COLUMNS, red: ['columns-group', 'columns-row', 'columns-item'], apply: (s) => replaceOnce(s, /!name \|\| allowed/, "!name || name.includes('md:') || allowed") },
     { id: 'columns-natural-size', group: 'field-columns', what: '有原始大小的東西不撐滿', red: ['columns-aligned'], css: '\n[data-field-columns] > canvas { justify-self: normal !important; }\n' },
+    { id: 'columns-inline-blind', group: 'field-columns', what: '包在產品元件裡的行內樣式不看 DOM', file: COLUMNS, red: ['columns-hidden', 'columns-late'], apply: (s) => replaceOnce(s, /OWN_LAYOUT_STYLE\.test\(child/, "!'s'.length && OWN_LAYOUT_STYLE.test(child") },
+    { id: 'columns-inline-once', group: 'field-columns', what: '行內樣式只在掛上時看一次,之後改了不重看', file: COLUMNS, red: ['columns-late', 'columns-late-aligned'], apply: (s) => replaceOnce(s, /new MutationObserver\(mark\)/, 'new MutationObserver(() => {})') },
+    { id: 'styles-has-inline-back', group: 'field-columns', what: '樣式檔的 :has() 又認行內樣式(修前)', red: ['styles-has-inline'], css: '\n[data-field-columns]:has(> :is(.never, [style*="grid-"])) { column-gap: 1px; }\n' },
     { id: 'columns-css-blind', group: 'field-columns', what: '樣式不接住看不到 class 的那一種', red: ['columns-hidden'],
       css: '\n[data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; column-gap: 12px !important; } [data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) > * { grid-column: 1 / -1; }\n' },
   ],

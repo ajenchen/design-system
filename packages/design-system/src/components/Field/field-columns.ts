@@ -5,6 +5,7 @@
  * 原因:合併是把直欄換成 grid,產品自己寫的寬、靠法、排法在 grid 裡意思不同。漏列一種只是那一組標籤不對齊,不會弄壞產品的版面。
  */
 import * as React from 'react'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 
 type OwnProps = { className?: string; style?: React.CSSProperties }
@@ -26,6 +27,34 @@ const LOOK_STYLE = /^(?:color|background|border|outline|opacity|boxShadow|paddin
 const plain = (allowed: RegExp, { className, style }: OwnProps) =>
   (typeof className === 'string' ? className.split(/\s+/) : []).every((name) => !name || allowed.test(name)) &&
   Object.entries(style ?? {}).every(([key, value]) => value == null || LOOK_STYLE.test(key) || (key === 'minWidth' && parseFloat(value) === 0))
+
+/** 行內樣式裡會影響怎麼排的寫法 */
+const OWN_LAYOUT_STYLE = /contents|(?:align|justify)-self:|grid-/
+
+/**
+ * 包在產品元件裡、用行內樣式寫排法的子層,React 的 props 看不到:掛上之後看真的 DOM,補上 `data-field-own-layout`(值 `style` = 這裡補的;空的 = React 掛的,不碰)。
+ * 之後才多出來的、自己改了行內樣式的,在畫出來之前就重看。不寫成 css 的 `[style*=…]`,理由見 ./field.css「標籤欄」。
+ */
+export function useMarkInlineLayout(columns: string | undefined, ref: React.Ref<HTMLDivElement>) {
+  const group = React.useRef<HTMLDivElement>(null)
+  React.useLayoutEffect(() => {
+    const el = group.current
+    if (!el || columns === undefined) return undefined
+    const mark = () => {
+      observer.observe(el, { childList: true })
+      for (const child of el.children) {
+        observer.observe(child, { attributes: true, attributeFilter: ['style'] })
+        const own = OWN_LAYOUT_STYLE.test(child.getAttribute('style') ?? ''), marked = child.getAttribute('data-field-own-layout')
+        if (own && marked === null) child.setAttribute('data-field-own-layout', 'style')
+        else if (!own && marked === 'style') child.removeAttribute('data-field-own-layout')
+      }
+    }
+    const observer = new MutationObserver(mark)
+    mark()
+    return () => observer.disconnect()
+  }, [columns])
+  return useComposedRefs<HTMLDivElement>(group, ref)
+}
 
 /** 這一列沒有自己寫排法與寬 */
 export const isPlainRow = (own: OwnProps) => plain(ROW, own)

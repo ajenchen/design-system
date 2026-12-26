@@ -62,7 +62,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs' // (本行原
 import type { FieldMode, FieldVariant, FieldOrientation, FieldSize, FieldControlLayout, FieldContextValue, NestedFieldDescription } from './field-context'
 import { FieldContext, FieldDirectDescriptionContext, FieldGroupLabelWidthContext, FieldGroupOrientationContext, useFieldContext, useFieldDescriptionIdentity, useFieldRegionSize, resolveGroupPreferredSize, FIELD_TEXT_CLASS } from './field-context'
 import { FieldDescriptionRow, useFieldCountRegistry } from './field-count'
-import { groupColumns, isPlainRow } from './field-columns'
+import { groupColumns, isPlainRow, useMarkInlineLayout } from './field-columns'
 
 // ── Internal helpers ────────────────────────────────────────────────────────
 
@@ -908,17 +908,19 @@ const FieldGroup = /* @__PURE__ */ named('FieldGroup', /* @__PURE__ */ React.for
       () => ({ scope, registerFill }),
       [scope, registerFill],
     )
+    const columns = groupColumns({ className, style }, props.children)
+    const groupRef = useMarkInlineLayout(columns, ref)
     return (
       <FieldGroupContext.Provider value={groupCtxValue}>
         <FieldGroupOrientationContext.Provider value={orientationProp ?? outerOrientation}>
           <FieldGroupLabelWidthContext.Provider value={groupLabelWidth}>
             <div
-              ref={ref}
+              ref={groupRef}
               // 直欄(display / flex-direction)與「整組共用一條標籤欄」的 grid 都住 ./field.css「標籤欄」(@layer base:使用端的 class 一律蓋得過,例 hidden)
               className={cn('min-w-0 gap-[var(--layout-space-loose)]', fillsHeight && 'grow', className)}
               style={isContentSizedLabel(labelWidth) ? { '--group-label-column': labelWidth, ...style } as React.CSSProperties : style}
               data-field-group=""
-              data-field-columns={groupColumns({ className, style }, props.children)}
+              data-field-columns={columns}
               data-field-scope={parent.scope ? undefined : ''}
               {...props}
             />
