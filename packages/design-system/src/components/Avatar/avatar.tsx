@@ -189,7 +189,7 @@ const dismissCutoutCircle = (cx: string, r: string) =>
 export function avatarOverlayCutout({ dot, dismiss, badge }: {
   dot?: { sizePx: number; gapPx: number; insetPx: number }
   dismiss?: boolean
-  badge?: { widthPx: number; heightPx: number } | null | false
+  badge?: { widthPx: number; heightPx: number } | null
 }): { image: string; composite: string } | null {
   const keeps: string[] = []
   if (dot) {
@@ -404,7 +404,7 @@ const useAvatarOverlays: UseOverlays = ({ status, badgeCount, badgeAriaLabel, di
   const ownCutout = avatarOverlayCutout({
     dot: status && { sizePx: dotSize, gapPx: dotGap, insetPx: dotInset },
     dismiss: dismissCutout,
-    badge: showBadge && badgeBox,
+    badge: showBadge ? badgeBox : null,
   })
 
   return [
