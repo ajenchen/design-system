@@ -291,7 +291,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       return toEnabledTime(zero, disabledAt, { minuteStep, secondStep, showSeconds }) ?? zero
     }
     // 每次打開、或值變回空的時候定一次:停用規則在開著時換了,不把面板的起點換掉,所以停用規則不進依賴
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看打開與值,停用規則不進依賴(2026-12-26 新增;time-picker.spec.md「驗證時機」)
     const draft = React.useMemo<TimeParts>(() => currentParts ?? emptyStart(), [open, currentParts])
 
     const disabledForColumns: TimeColumnsDisabled | undefined = React.useMemo(() => {
