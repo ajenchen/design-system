@@ -22,6 +22,7 @@
  *        Combobox 換行又在欄位內搜尋(wrap-caret):標籤剛好佔滿最後一列時,點進去看得到插入點(染紅後數像素),欄位高與不可搜尋時相同(不多一列)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
+ *        量字的兩列(group-names 窄到換行、wrap-caret 標籤佔滿一列)靠中文字寬把版面撐成要量的樣子,先確認中文由真的中文字型畫(probeCjkFont);不成立 = 儀器失效。
  *   註: 2026-12-27 從 field-view-font-size-invariant.mjs 拆出來(那一支在 CI 跑到 180 秒的單支上限);列、突變、判定一字沒改。
  *
  * 用法:
@@ -30,6 +31,7 @@
  *   node scripts/gates/browser/control-value-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  */
 import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, replaceOnce, SLIDER_FIXED_EDGE_ENV } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
@@ -38,6 +40,8 @@ const SELFTEST = process.argv.includes('--selftest')
 /** 每個突變彼此獨立,分給幾個瀏覽器同時做(預設照核心數、最多 4);印的順序與判定跟一件一件跑時相同 */
 const LANES = lanesFromArgs()
 const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+/** 中文字變窄就不換行、標籤不滿一列,要量的情況根本沒出現:先確認字型,不成立不得讀成通過 */
+const needCjkFont = async (page) => { const font = await probeCjkFont(page); if (!font.ok) throw new InstrumentError(describeCjkFont(font)) }
 
 // ── 布林值的符號:部分勾選在檢視與唯讀都是橫槓,跟可以改時同一個(checkbox.spec.md「`mode` prop」);Switch 同一組勾 / 叉。
 // 這兩個元件的檢視態只有圖示、沒有文字,所以不量字級(field-view-font-size-invariant.mjs 的 NOT_MEASURED);長出文字 = 這裡紅,改去那一支量字級 ──
@@ -131,6 +135,7 @@ const selectedTextRow = { id: 'selected-text', group: 'boolean', show: 'texts', 
 } }
 /** 勾選群組的檢視:每一項的圖示與名稱都在,排法跟唯讀逐項相同 */
 const groupNamesRow = { id: 'group-names', group: 'boolean', show: 'groups', what: '勾選群組的檢視:沒勾的也列,圖示與名稱都在、讀屏念一次「選項名稱 + 是 / 否」、名稱不是手形;排法與唯讀逐項相同', run: async ({ page }) => {
+  await needCjkFont(page)
   const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-group]')].map((el) => {
     const group = el.querySelector('[role="group"]'), at = group.getBoundingClientRect(), near = (n) => Math.round(n * 2) / 2
     return [el.dataset.group, [...group.children].map((row) => {
@@ -323,6 +328,7 @@ const toldRow = (id, ways, extra, what) => ({ id, group: 'open-told', show: id, 
 } })
 /** 換行 × 欄位內搜尋 × 標籤佔滿一列:插入點染紅,數畫出來幾個點;插入點會閃,最多等一個週期 */
 const caretRow = { id: 'wrap-caret', group: 'wrap-caret', show: 'caret-md-1-search', what: '標籤佔滿最後一列,點進欄位內搜尋框看得到插入點,也不多一列', run: async ({ page, d }) => {
+  await needCjkFont(page)
   await page.addStyleTag({ content: 'input { caret-color: #f00 !important }' })
   const wrong = [], heights = []
   for (const size of ['sm', 'md', 'lg']) for (const count of [1, 2]) {
