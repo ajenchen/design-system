@@ -5,18 +5,15 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
 import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
-import { useControllable } from "@/design-system/hooks/use-controllable"
-import { isFormResetting, useFormReset } from "@/design-system/hooks/use-form-reset"
 import { fieldWrapperStyles, ReadonlyFormValue } from "@/design-system/components/Field/field-wrapper"
 import { SelectionItem } from "@/design-system/components/SelectionControl/selection-item"
 import type { RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
-import { BooleanValueIcon, useBooleanValueLabel } from "@/design-system/components/SelectionControl/boolean-value"
+import { BooleanValueIcon, useBooleanControl, useBooleanValueLabel } from "@/design-system/components/SelectionControl/boolean-value"
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { CheckboxGroupContext } from "./checkbox-group"
 import type { CategoricalHue } from "@/design-system/tokens/categorical-color"
 import { CHECKBOX_BOX_CLASS, CHECKBOX_BOX_SIZE, CHECKBOX_INDICATOR_CLASS, COLORED_CHECKBOX_CLASS, CheckboxGlyphs, coloredCheckboxVars } from "./checkbox-box"
-import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 
 // ── Variants ────────────────────────────────────────────────────────────────
@@ -225,19 +222,9 @@ const Checkbox = React.forwardRef<
     // resolved value + useFormReset)。修 view / readonly 分支原各自讀 raw prop 導致「uncontrolled
     // 切 mode 丟失目前值」的 dual-mode 缺口。controlled(傳 checked)時 useControllable 純 passthrough,
     // edit 行為 Δ=0。
-    const isControlled = checkedProp !== undefined
     // view 態的讀屏字(是 / 否)經 I18nProvider `boolean-value`(hook 必在 view early return 之前)
     const booleanValueLabel = useBooleanValueLabel()
-    const [resolvedChecked, setResolvedChecked, putBack] = useControllable<boolean | 'indeterminate'>({
-      value: checkedProp,
-      defaultValue: defaultCheckedProp ?? false,
-    })
-
-    const innerRef = React.useRef<HTMLButtonElement | null>(null)
-    const defaultChecked = defaultCheckedProp ?? false
-    useFormReset(innerRef, isControlled ? null : () => { if (putBack(defaultChecked)) onCheckedChange?.(defaultChecked) }, resolvedMode, form)
-    // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref。
-    const setRef = useComposedRefs<HTMLButtonElement>(innerRef, ref)
+    const { value: resolvedChecked, change, ref: setRef } = useBooleanControl<boolean | 'indeterminate'>({ checked: checkedProp, defaultChecked: defaultCheckedProp ?? false, onCheckedChange, mode: resolvedMode, form, ref })
 
     // 帶名稱的那一列:可以改、唯讀、停用、群組裡的檢視都是這一份,只換前面那一格。檢視沒有控件可以點,不給 controlId
     const optionRow = (control: React.ReactNode, name: React.ReactNode, controlId?: string) => (
@@ -334,11 +321,7 @@ const Checkbox = React.forwardRef<
         // defaultChecked)toggle 後切 mode(view / readonly)仍保留目前值。controlled(傳 checked)
         // 時 useControllable 純 passthrough,edit 行為 Δ=0。
         checked={resolvedChecked}
-        onCheckedChange={(next) => {
-          if (!isControlled && isFormResetting()) return // Radix 放回的是掛上當時的值,不算
-          setResolvedChecked(next)
-          onCheckedChange?.(next)
-        }}
+        onCheckedChange={change}
         aria-readonly={effectiveReadOnly || undefined}
         data-readonly={effectiveReadOnly || undefined}
         tabIndex={effectiveReadOnly ? -1 : undefined}

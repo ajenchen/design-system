@@ -791,6 +791,6 @@ export const selectMenuMeta = {
 
 // forwardKeyToListbox / useActiveDescendant 原樣搬到 select-menu-keyboard.ts(2026-09-25,與 B11 的 Tab 規則同住一個
 // 鍵盤模組;本檔已近 800 行上限)。從這裡轉出,Select / Combobox 既有的 import 路徑不變。
-export { forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
+export { forwardKeyToListbox, useActiveDescendant, useSearchText, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
 
 export { SelectMenu }

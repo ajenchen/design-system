@@ -228,31 +228,15 @@ export function FilterValuePicker({
     // colInfo.people 來自 column meta.people。Filter value:
     //   - person_single:存 PersonValue | null(picker emit array,我們取 [0])
     //   - person_multi:存 PersonValue[]
-    case 'person_single': {
-      const v = value as PersonValue | null | undefined
-      return (
-        <PeoplePicker
-          size="sm"
-          value={v ?? null}
-          people={colInfo?.people ?? []}
-          onChange={(next) => onChange(next[0] ?? null)}
-          placeholder={labels.peoplePlaceholder}
-          searchPlaceholder={labels.peopleSearchPlaceholder}
-          searchAriaLabel={labels.peopleSearchAriaLabel}
-          emptyText={labels.peopleEmptyText}
-          aria-label={ariaLabel}
-          className={className}
-        />
-      )
-    }
+    case 'person_single':
     case 'person_multi': {
-      const v = Array.isArray(value) ? (value as PersonValue[]) : []
+      const single = shape === 'person_single'
       return (
         <PeoplePicker
           size="sm"
-          value={v}
+          value={single ? (value as PersonValue | null | undefined) ?? null : Array.isArray(value) ? (value as PersonValue[]) : []}
           people={colInfo?.people ?? []}
-          onChange={(next) => onChange(next)}
+          onChange={(next) => onChange(single ? next[0] ?? null : next)}
           placeholder={labels.peoplePlaceholder}
           searchPlaceholder={labels.peopleSearchPlaceholder}
           searchAriaLabel={labels.peopleSearchAriaLabel}

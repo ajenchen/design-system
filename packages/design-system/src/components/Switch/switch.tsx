@@ -4,11 +4,8 @@ import type { VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant } from '@/design-system/components/Field/field-types'
 import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
-import { useControllable } from '@/design-system/hooks/use-controllable'
-import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
 import { fieldRowPaddingY, fieldWrapperStyles, ReadonlyFormValue } from '@/design-system/components/Field/field-wrapper'
-import { BooleanValueIcon, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
-import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { BooleanValueIcon, useBooleanControl, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { SwitchThumbCheck, switchThumbClass, switchThumbStyle, switchVariants } from './switch-track'
@@ -189,18 +186,9 @@ const Switch = React.forwardRef<
 
     // Wrapper 持有 dual-mode 狀態，讓 edit toggle 後改成 view / Field readonly
     // 仍顯示當前值；否則 Radix 內部 uncontrolled state 無法被非 Root 分支讀取。
-    const isControlled = checkedProp !== undefined
-    // view 態的讀屏字(是 / 否)經 I18nProvider `boolean-value`,與 Checkbox 同一份(hook 必在 view early return 之前)
+    // view 態的讀屏字(是 / 否)經 I18nProvider `boolean-value`(hook 必在 view early return 之前)
     const booleanValueLabel = useBooleanValueLabel()
-    const [resolvedChecked, setResolvedChecked, putBack] = useControllable<boolean>({
-      value: checkedProp,
-      defaultValue: defaultCheckedProp ?? false,
-    })
-
-    const innerRef = React.useRef<HTMLButtonElement | null>(null)
-    const defaultChecked = defaultCheckedProp ?? false
-    useFormReset(innerRef, isControlled ? null : () => { if (putBack(defaultChecked)) onCheckedChange?.(defaultChecked) }, resolvedMode, form)
-    const setRef = useComposedRefs<HTMLButtonElement>(innerRef, ref)
+    const { value: resolvedChecked, change, ref: setRef } = useBooleanControl<boolean>({ checked: checkedProp, defaultChecked: defaultCheckedProp ?? false, onCheckedChange, mode: resolvedMode, form, ref })
 
     // ── mode='view'(下移至所有 hooks 之後,per #35 Rules of Hooks)──────────
     // 純展示模式:無互動 toggle、渲染 Check / X icon。與 Checkbox view 對齊(同 boolean primitive,
@@ -268,11 +256,7 @@ const Switch = React.forwardRef<
         ref={setRef}
         disabled={effectiveDisabled}
         checked={resolvedChecked}
-        onCheckedChange={(next) => {
-          if (!isControlled && isFormResetting()) return // Radix 放回的是掛上當時的值,不算
-          setResolvedChecked(next)
-          onCheckedChange?.(next)
-        }}
+        onCheckedChange={change}
         aria-readonly={effectiveReadOnly || undefined}
         data-readonly={effectiveReadOnly || undefined}
         tabIndex={effectiveReadOnly ? -1 : undefined}

@@ -1192,6 +1192,11 @@ DatePicker.displayName = 'DatePicker'
 //
 // **Trigger**:2 input button,每一顆是一個「作用端盒子」(見下方 RANGE_END_BOX)
 
+// 區間兩端那一天的藍底。端點可再點、重選範圍(可取消家族),所以滑過去要升階;不補的話 「!bg-primary」 連 hover 也壓死(2026-08-11;date-grid.spec.md
+// 「選中日 hover 底色升階」。同 !important,hover 變體更特定,hover 時勝出)。不畫滑過的圈照舊(同檔「組合狀態(state stacking order)」)。
+// 藍底上的鍵盤焦點 = 1px 白線退 3px(同 DateGrid selected;端點不掛 RDP selected,要自己帶)
+const RANGE_END_DAY_CLASS = cn('[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis day-no-hover-ring', EMPHASIS_FOCUS_RING_CLASSNAME)
+
 // 起訖兩顆按鈕裡的文字:長日期照樣「…」截斷(截斷提示 useTruncated 量 scrollWidth > clientWidth)。
 // 文字段不撐滿按鈕(按鈕是 flex、文字段沒有 flex-1):量截斷用的是文字段本身。
 const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'
@@ -1842,23 +1847,9 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
                     // 右側矩形 bridge 2px to middle → 跟 middle pseudo 連續
                     // Cell 的 top-left + bottom-left corner triangle:pseudo 不蓋 + button 不蓋 →
                     // popover white 顯露(乾淨 breathing)
-                    rangeStart: cn(
-                      // 2026-08-11 修偏移:「!bg-primary」 連 hover 也壓死 → 端點 hover 零回饋,違反
-                      // date-grid.spec.md「選中日 hover 底色升階」(端點可再點
-                      // 重選範圍 = 可取消家族,依 user 原則該有回饋)。補顯式 hover 升階(同 !important,
-                      // hover 變體更特定故 hover 時勝出;不畫滑過的圈照舊,date-grid.spec.md「組合狀態(state stacking order)」)。
-                      '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis day-no-hover-ring',
-                      // 藍底上的鍵盤焦點 = 1px 白線退 3px(同 DateGrid selected;端點不掛 RDP selected,要自己帶)
-                      EMPHASIS_FOCUS_RING_CLASSNAME,
-                      // track 的 stadium class 只住在 DateGrid(2026-09-23 收斂;先前這裡各抄一份 = 假 SSOT)
-                      RANGE_TRACK_CLASSNAMES.start,
-                    ),
-                    rangeEnd: cn(
-                      // 2026-08-11:同 rangeStart — 補 hover 升階(date-grid.spec.md「組合狀態(state stacking order)」),鏡像。
-                      '[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis day-no-hover-ring',
-                      EMPHASIS_FOCUS_RING_CLASSNAME,
-                      RANGE_TRACK_CLASSNAMES.end,
-                    ),
+                    // 兩端藍底的長相是同一份(RANGE_END_DAY_CLASS);track 的 stadium class 只住在 DateGrid(2026-09-23 收斂;先前這裡各抄一份 = 假 SSOT)
+                    rangeStart: cn(RANGE_END_DAY_CLASS, RANGE_TRACK_CLASSNAMES.start),
+                    rangeEnd: cn(RANGE_END_DAY_CLASS, RANGE_TRACK_CLASSNAMES.end),
                     rangeMiddle: cn(
                       RANGE_TRACK_CLASSNAMES.middle,
                       // 2026-09-23 拿掉 「!text-foreground」:它是 2026-04-21 為了壓過 RDP range 模式中段自帶的 selected 白字而加,

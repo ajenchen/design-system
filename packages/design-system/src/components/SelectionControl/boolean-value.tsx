@@ -10,9 +10,14 @@
 //   React-admin BooleanField https://marmelab.com/react-admin/BooleanField.html = TrueIcon / FalseIcon(預設 勾 / 叉)
 // 為何中性色不用紅叉綠勾:false = 「否」值本身,非「錯誤 / 被拒」;error / warning 是另一條 error token 通道,
 // 不靠此 glyph 表達。true/false 同色是本 DS 的選擇(React-admin 預設兩者同色;MUI X 是兩階中性灰)。(來源:https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/material/index.tsx#L799-L800 https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L702-L707)
+import * as React from 'react'
 import { Check, Minus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
+import type { FieldMode } from '@/design-system/components/Field/field-types'
+import { useControllable } from '@/design-system/hooks/use-controllable'
+import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 /**
@@ -29,6 +34,34 @@ export function useBooleanValueLabel(): (checked: BooleanValue) => string {
     : checked
     ? t('boolean-value', 'true', '是') // i18n-allow: DS 預設讀屏字
     : t('boolean-value', 'false', '否')) // i18n-allow: DS 預設讀屏字
+}
+
+/**
+ * @internal 勾選框與開關的值:目前的值、改值、放回預設(表單重設)。值收在元件自己這一層,不交給 Radix ——
+ * 檢視與唯讀不畫 Radix 的 Root,讀不到它裡面的值,切過去就看不到目前勾了什麼。傳了 `checked` 時只轉手,不自己記。
+ */
+export function useBooleanControl<T extends BooleanValue>({ checked, defaultChecked, onCheckedChange, mode, form, ref }: {
+  checked: T | undefined
+  defaultChecked: T
+  onCheckedChange: ((next: T) => void) | undefined
+  mode: FieldMode
+  form: string | undefined
+  ref: React.ForwardedRef<HTMLButtonElement>
+}) {
+  const isControlled = checked !== undefined
+  const [value, setValue, putBack] = useControllable<T>({ value: checked, defaultValue: defaultChecked })
+  const innerRef = React.useRef<HTMLButtonElement | null>(null)
+  useFormReset(innerRef, isControlled ? null : () => { if (putBack(defaultChecked)) onCheckedChange?.(defaultChecked) }, mode, form)
+  return {
+    value,
+    change: (next: T) => {
+      if (!isControlled && isFormResetting()) return // Radix 放回的是掛上當時的值,不算
+      setValue(next)
+      onCheckedChange?.(next)
+    },
+    // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref
+    ref: useComposedRefs<HTMLButtonElement>(innerRef, ref),
+  }
 }
 
 // icon 尺寸對齊 value 文字(fieldDisplayTextClass:sm/md → text-body 14px、lg → text-body-lg 16px)。

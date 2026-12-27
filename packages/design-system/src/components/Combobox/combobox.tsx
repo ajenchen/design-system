@@ -19,7 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/compone
 import { useRenderedValueTip } from '@/design-system/components/Field/field-value-tip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { OverflowTagList, TAG_ROW_CONTAINER_CLASS, TAG_ROW_GAP_PX } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
-import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption, type SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu'
+import { SelectMenu, forwardKeyToListbox, useActiveDescendant, useSearchText, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption, type SelectMenuGroupConfig } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, removalValueKey, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { applyListboxRelation, type CommandActiveOption } from '@/design-system/components/Command/command'
@@ -576,14 +576,7 @@ function CustomCombobox({
   const iconSize = getIconSize(size)
   // 開關由元件管;滑鼠、鍵盤、打字都走這一支:跟現在不同才設、才通知(`onOpenChange` 開與關各一次;同 select.tsx)
   const [open, , setOpen] = useControllable<boolean>({ defaultValue: defaultOpen, onChange: onOpenChange })
-  const [search, setSearchState] = React.useState('')
-  // 2026-09-29 exhaustive-deps:`onSearchChange` 走 ref、`setSearch` 身分固定(同 hooks/use-controllable.ts:24 的 onChangeRef 寫法)。
-  // setSearch 以 `onSearchChange` 交給 SelectMenu,SelectMenu 的 setSearch 與依賴它的 effect(關閉時清空、欄位內多選挑選後清空)要它身分穩定;
-  // 若跟著 consumer 的 inline 箭頭(本檔 stories 的遠端搜尋範例就是)每次父層重繪都換一個,2026-09-29 那種「effect 反覆跑 →
-  // onSearchChange('') 反覆呼叫 → 範例 setOptions([]) 新陣列 → 父層再重繪」的無限迴圈就回來了(當時關閉清空的 effect 住在本檔)。
-  const onSearchChangeRef = React.useRef(onSearchChange)
-  onSearchChangeRef.current = onSearchChange
-  const setSearch = React.useCallback((next: string) => { setSearchState(next); onSearchChangeRef.current?.(next) }, [])
+  const [search, setSearch] = useSearchText(onSearchChange)
   // 2026-05-12 Q3 fix:trigger 內 inline 搜尋 input ref,onOpenAutoFocus 時 explicit focus
   // 讓 user 看到 cursor 知道可 inline search(跟 Select inputRef SSOT 同模式)。
   const inputRef = React.useRef<HTMLInputElement>(null)

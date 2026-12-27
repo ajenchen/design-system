@@ -408,3 +408,15 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
 
   return { triggerRef, contentRef, onKeyDown, onCloseAutoFocus }
 }
+
+/**
+ * @internal 搜尋框的字(Select、Combobox 共用)。回呼走 ref:交出去的 setSearch 身分穩定 —— SelectMenu 有依賴它的 effect(關閉時清空、欄位內多選挑選後清空),
+ * 跟著產品每次重繪換身分會反覆跑、停不下來(2026-09-29);ref 讀的永遠是最新一版回呼。
+ */
+export function useSearchText(onSearchChange: ((next: string) => void) | undefined) {
+  const [search, setSearchState] = React.useState('')
+  const onSearchChangeRef = React.useRef(onSearchChange)
+  onSearchChangeRef.current = onSearchChange
+  const setSearch = React.useCallback((next: string) => { setSearchState(next); onSearchChangeRef.current?.(next) }, [])
+  return [search, setSearch] as const
+}

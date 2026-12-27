@@ -303,6 +303,17 @@ interface PopoverTitleContextValue {
 
 const PopoverTitleContext = React.createContext<PopoverTitleContextValue | null>(null)
 
+/** 外殼這一側的接線(PopoverContent、PopoverSurface 共用):要供給 children 的值,與外殼的 aria-labelledby —— consumer 自傳優先;無 aria-label 且有 PopoverTitle 註冊才掛 titleId */
+function usePopoverTitle(ariaLabel: string | undefined, ariaLabelledBy: string | undefined): [PopoverTitleContextValue, string | undefined] {
+  const titleId = React.useId()
+  const [hasTitle, setHasTitle] = React.useState(false)
+  const context = React.useMemo<PopoverTitleContextValue>(
+    () => ({ titleId, onTitleMount: () => setHasTitle(true), onTitleUnmount: () => setHasTitle(false) }),
+    [titleId],
+  )
+  return [context, ariaLabelledBy ?? (ariaLabel == null && hasTitle ? titleId : undefined)]
+}
+
 // asChild Omit(BL-705;同 DialogContent):子固定是 DS 的區域 provider,傳了合併到的是內部包裝、不是使用端元素
 interface PopoverContentProps extends Omit<React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>, 'asChild'> {
   /**
@@ -367,12 +378,7 @@ const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   PopoverContentProps
 >(({ className, style, width, minWidth, maxHeight, coverAnchor = false, side = OVERLAY_PREFERRED_PLACEMENT.popover.side, align = OVERLAY_PREFERRED_PLACEMENT.popover.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, onPointerDownOutside, onPointerDownCapture, onEscapeKeyDown, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
-  const titleId = React.useId()
-  const [hasTitle, setHasTitle] = React.useState(false)
-  const titleContext = React.useMemo<PopoverTitleContextValue>(
-    () => ({ titleId, onTitleMount: () => setHasTitle(true), onTitleUnmount: () => setHasTitle(false) }),
-    [titleId],
-  )
+  const [titleContext, labelledBy] = usePopoverTitle(ariaLabel, ariaLabelledBy)
   // Esc 守門要知道「焦點所在的控件在不在這一層裡面」(lib/overlay-escape.ts withOverlayEscape):內容節點走內部 ref,再合進 forwarded ref
   const contentRef = React.useRef<HTMLDivElement | null>(null)
   // 收起動畫不延後焦點歸還(lib/overlay-focus-return.ts useExitStartFocusReturn;2026-10-21 r1b fields N1):關閉的那一刻就跑 consumer 的 onCloseAutoFocus,沒被擋再走 Radix 非 modal 的預設 —— 沒互動過外面就還給觸發點(@radix-ui/react-popover 1.1.15 dist/index.mjs PopoverContentNonModal 的 onCloseAutoFocus / onInteractOutside,這裡照抄同一個判斷)。
@@ -486,8 +492,7 @@ const PopoverContent = React.forwardRef<
           onPointerDownOutside={onPointerDownOutside}
           onPointerDownCapture={(e) => { onPointerDownCapture?.(e); droppedPress.onPointerDownCapture() }}
           aria-label={ariaLabel}
-          // accessible name 自動接線:consumer 自傳優先;無 aria-label 且有 PopoverTitle 註冊才掛 titleId
-          aria-labelledby={ariaLabelledBy ?? (ariaLabel == null && hasTitle ? titleId : undefined)}
+          aria-labelledby={labelledBy}
           className={cn(
             // 外殼(底色 / 邊框 / 圓角 / 陰影 / 層級 / 版面鏈 / 進出場動畫)與 PopoverSurface 同一份(上方 POPOVER_SURFACE_CLASS)
             POPOVER_SURFACE_CLASS,
@@ -555,12 +560,7 @@ interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {
  */
 const PopoverSurface = /* @__PURE__ */ named('PopoverSurface', /* @__PURE__ */ React.forwardRef<HTMLDivElement, PopoverSurfaceProps>(
   ({ open, availableHeight, maxHeight, className, style, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
-    const titleId = React.useId()
-    const [hasTitle, setHasTitle] = React.useState(false)
-    const titleContext = React.useMemo<PopoverTitleContextValue>(
-      () => ({ titleId, onTitleMount: () => setHasTitle(true), onTitleUnmount: () => setHasTitle(false) }),
-      [titleId],
-    )
+    const [titleContext, labelledBy] = usePopoverTitle(ariaLabel, ariaLabelledBy)
     return (
       <PopoverTitleContext.Provider value={titleContext}>
         <PopoverPortal>
@@ -574,7 +574,7 @@ const PopoverSurface = /* @__PURE__ */ named('PopoverSurface', /* @__PURE__ */ R
             data-layout-space="md"
             {...(open ? null : INERT_SPREAD)}
             aria-label={ariaLabel}
-            aria-labelledby={ariaLabelledBy ?? (ariaLabel == null && hasTitle ? titleId : undefined)}
+            aria-labelledby={labelledBy}
             className={cn(POPOVER_SURFACE_CLASS, className)}
             style={{ maxHeight: capHeight(availableHeight, maxHeight), ...style }}
             {...props}

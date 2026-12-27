@@ -865,6 +865,7 @@ export type {
 //   - components/SelectMenu:moveHighlightToFirst
 //   - components/SelectMenu:routeTypingToSearch
 //   - components/SelectMenu:useActiveDescendant
+//   - components/SelectMenu:useSearchText
 //   - components/Sheet:handleSheetOpenAutoFocus
 //   - components/Toast:ToastSurface
 //   - components/Toast:ToastSurfaceProps
