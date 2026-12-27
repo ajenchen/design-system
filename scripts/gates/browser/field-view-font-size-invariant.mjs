@@ -161,6 +161,7 @@ const NOT_MEASURED = {
   'Field/field.tsx': '只排標籤與控件的位置,不畫值',
   'Field/field-value-display.tsx': 'Slider 與 SegmentedControl 的檢視態就是它,由那兩個元件量',
   'Field/text-control.tsx': 'Input 與 Textarea 共用的接線(名稱、描述、字數),值由那兩個元件自己畫、也由它們量',
+  'Field/field-wrapper.tsx': '外框與檢視字級的來源本身,自己不畫值;唯讀灰框(readonlyFieldFrame)裡的字由 RadioGroup 給,勾選框與開關只有圖示',
   'FileUpload/file-upload.tsx': '檢視態是檔案清單,字級歸檔案列',
   'DataTable/cell-registry.tsx': '表格格子自己的檢視 / 編輯,不是欄位的檢視態',
   'DataTable/data-table.tsx': '表格格子自己的字級,不是欄位的檢視態',
