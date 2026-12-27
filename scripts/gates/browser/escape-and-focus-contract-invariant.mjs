@@ -1423,7 +1423,7 @@ const MUTANTS = [
     id: 'truncated-host-no-tip',
     what: '截斷的字放在連結裡、焦點停在連結上時不出提示(BL-1336 修前)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-host', 'T-truncated-stops'],
+    expectRed: ['T-truncated-host', 'T-truncated-frame', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /open=\{isTruncated \? undefined : false\}/, 'open={isTruncated && !host ? undefined : false}'),
   },
   {
