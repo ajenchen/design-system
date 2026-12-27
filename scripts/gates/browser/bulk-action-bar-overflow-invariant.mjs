@@ -64,7 +64,7 @@
  *          file-back   變窄再變寬、大小的字變短變長、上傳開始與完成 → 跟一開始就長這樣一模一樣;
  *          file-loop   寬 180–300,% 多一位、開始上傳、大小變長而要收按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤;
  *          file-hug    放在依內容決定寬度的容器(`w-fit max-w-full`):地方夠時檔名不截、一顆都不收;窄的時候跟一般區塊同寬的一樣;拖窄再放寬照舊放回來;
- *          file-still  放在寬自動的原生表格裡(120–400 每 10px):停止改寬之後,按鈕不再收放;
+ *          file-still  放在寬自動的原生表格裡(120–400 每 10px;寬記不住的那種卡 220–320 每 2px):停止改寬之後,按鈕不再收放;
  *          file-drag   12 張一起由寬拖窄再拖寬:每一步收的顆數都對;最多的那一步,瀏覽器重排的次數跟 2 張時差不到 3 次(各張各量的話跟著張數長);頁面沒有丟「ResizeObserver loop」;
  *          file-remember 收著的時候,有一顆變窄(跨斷點拿掉字而且卡片同時變寬、外層換屬性讓內距變小、外層把裡面的字藏掉)→ 再拖寬,每一種寬都跟直接打開一樣;
  *          file-focus  焦點停在一顆上、拖窄把它收掉 → 焦點交給「⋯」;選單開著時拖寬到全部放得下 → 選單關掉、焦點交給放回來的第一顆;
@@ -870,14 +870,14 @@ async function runVariant(page, label, mutate) {
         fileHugs.push({ title: `${title} ${names?.length ?? 4} 顆`, why, card: Math.round(wide.width) })
       }
     }
-    // 寬自動的表格照每一格要多寬分欄寬:收著與攤開要的寬不一樣,欄寬就跟著變,一直收放停不下來(2026-12-27 複查找到)
+    // 寬自動的表格照每一格要多寬分欄寬:收著與攤開要的寬不一樣,欄寬就跟著變,一直收放停不下來(2026-12-27 複查找到)。「有一顆看外層」的寬不能記,改寬時每次都攤開重量,抖的只有幾個寬 → 每 2px 量
     const restless = await page.evaluate(async (names) => {
       const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
       const out = { seen: 0, folded: 0, bad: [] }
-      for (const [title, card] of [['兩顆', { names: names.slice(0, 2), size: '1023.9 KB' }], ['四顆', { names, size: '1023.9 KB' }], ['沒說明', { names }], ['緊湊', { names, mode: 'compact' }]]) for (const name of ['Q3.pdf', '供應商續約.pdf']) {
+      for (const [title, card, [from, to, by] = [400, 120, 10]] of [['兩顆', { names: names.slice(0, 2), size: '1023.9 KB' }], ['四顆', { names, size: '1023.9 KB' }], ['沒說明', { names }], ['緊湊', { names, mode: 'compact' }], ['有一顆看外層', { names: names.slice(0, 2), size: '1023.9 KB', tail: '外層藏掉裡面的字' }, [320, 220, 2]]]) for (const name of ['Q3.pdf', '供應商續約.pdf']) {
         window.__show({ file: { ...card, name, hug: 'table', w: 420 } }); await frames(3)
         const bar = document.querySelector('[data-bar]')
-        for (let w = 400; w >= 120; w -= 10) {
+        for (let w = from; w >= to; w -= by) {
           bar.style.width = w + 'px'; await frames(3)
           let changes = 0
           const watch = new MutationObserver((records) => { changes += records.length })
