@@ -25,12 +25,12 @@
  *         以及真鍵盤:兩個 Tab 停點、主鈕按 Enter 不開選單、箭頭按 Enter / ↓ 開選單且焦點到第一項、Esc 焦點回箭頭;
  *         放進 Toolbar:整條一個 Tab 停點、主鈕與箭頭鈕各是 ← → 的一格,放不下時整組收起、收起後從「⋯」點得到主動作。
  *         SegmentedControl 與 FieldControlGroup 的每一條接縫(兩個主題 × 靜止 / 滑過左右 / 聚焦左右,範例含選中、停用、驗證錯誤)跟畫它的那一格的上框同色(深色顯眼的格優先,其次疊在上面的那格),線的上下兩端沒有亮點;
- *         只有一邊有框的(唯讀)那條線看得見,深色至少跟有框那格的上框一樣明顯;欄位組每一格的底色跟同一格搬到組外相同(停用、唯讀的灰底在)。欄位組裡停用那格的框跟旁邊沒停用那格同色(深淺色;頁面、對話框兩種底)。
+ *         兩格都沒有框(唯讀、按下的切換鈕)中間沒有線;只有一邊有框的(唯讀)那條線看得見,深色至少跟有框那格的上框一樣明顯;欄位組每一格的底色跟同一格搬到組外相同(停用、唯讀的灰底在)。欄位組裡停用那格的框跟旁邊沒停用那格同色(深淺色;頁面、對話框兩種底)。
  *   紅: 任一格不符 → 指名哪一則、哪一型、量到多少,exit 1。
  *   綠: 四型 × 量測全部相符。期望值從 icon-size.ts / overlay-geometry.ts / dropdown-menu.tsx 讀,不在這裡另寫一份。
  *   量法: 靜態站開 story,讀 getBoundingClientRect 與 computed style;接縫的顏色與焦點框讀畫面像素(焦點框的量法住 lib/ring-edge-probe.mjs)。
  *         無動畫,重複跑恆等。
- *         --selftest = 判定表(每種錯各自必紅)+ 真頁面注入錯誤(接縫留縫、外側直角、只停一半、停用範例兩半都沒停、主鈕開選單的屬性;框畫兩次、聚焦不往上疊、撐開、停用的那格蓋在旁邊、灰底變白、唯讀旁邊的線不見、深色共用的線不見、深色兩格各畫一條整的、旁邊那格沒讓線、角落沒圓掉)必紅。
+ *         --selftest = 判定表(每種錯各自必紅)+ 真頁面注入錯誤(接縫留縫、外側直角、只停一半、停用範例兩半都沒停、主鈕開選單的屬性;框畫兩次、聚焦不往上疊、撐開、停用的那格蓋在旁邊、灰底變白、唯讀旁邊的線不見、深色共用的線不見、深色兩格各畫一條整的、沒有框的兩格中間多一條線、旁邊那格沒讓線、角落沒圓掉)必紅。
  *
  * Run: `node scripts/gates/browser/split-button-invariant.mjs [--static=<dir>] [--selftest]`
  */
@@ -127,6 +127,7 @@ export function judgeSeamColor(list) {
     if (c.kind === 'fill') return far(c.got, c.alone) > 1 ? [`${c.where} 的底色 ${c.got},單獨一格是 ${c.alone}`] : []
     if (c.kind === 'dark') return far(c.outer, c.inside) <= COLOR_TOL ? [`${c.where} 沒截到框(上框 ${c.outer} 跟格子裡 ${c.inside} 同色)`] : far(c.seam, c.inside) < far(c.outer, c.inside) - COLOR_TOL ? [`${c.where} 分隔線比外框淡(線 ${c.seam},外框 ${c.outer},底 ${c.inside})`] : []
     if (c.kind === 'cap') { const most = Math.max(...c.tops.flat()); return c.caps.filter((dot) => Math.max(...dot) > most + CAP_TOL).slice(0, 1).map((dot) => `${c.where} 線的端點有亮點(${dot},兩格的上框 ${c.tops.join(' / ')})`) }
+    if (c.kind === 'bare') return /(\/ 0\)|, 0\)|transparent)$/.test(c.color) ? [] : [`${c.where} 兩格都沒有框,中間卻多一條線(${c.color})`]
     if (c.kind === 'line') return Math.min(far(c.seam, c.inside), far(c.seam, c.before)) <= COLOR_TOL ? [`${c.where} 分隔線看不見(線 ${c.seam},兩邊的底 ${c.before} / ${c.inside})`] : []
     if (far(c.outer, c.inside) <= COLOR_TOL) return [`${INSTRUMENT_FAIL_MARKER}:${c.where} 外框跟底色分不出來(${c.outer} / ${c.inside}),沒截到框`]
     return far(c.outer, c.seam) > (c.tol ?? COLOR_TOL) ? [`${c.where} 接縫 ${c.seam} 與外框 ${c.outer} 不同色`] : []
@@ -330,6 +331,16 @@ async function readJoinedSeams(page, origin, { inject = null } = {}) {
       out.push({ kind: 'fill', where: `${theme} ${name} 第 ${i + 1} 格`, got, alone: await pixel(...at) })
       await page.evaluate(() => document.querySelector('[data-seam-alone]').remove())
     }
+    // 相鄰兩格都沒有框(唯讀、按下的切換鈕)→ 中間沒有線:範例只有唯讀接唯讀,其餘拿範例的唯讀那格與一顆按下的切換鈕兩兩相接
+    if (!segmented) out.push(...await page.evaluate(({ cells, theme }) => {
+      const only = document.querySelector(`${cells}[data-field-mode="readonly"]`), group = only.parentElement
+      const pressed = () => Object.assign(document.createElement('button'), { className: 'framed-control border border-transparent', textContent: '置頂', ariaPressed: 'true' }), kinds = { 唯讀: () => only.cloneNode(true), 切換鈕: pressed }
+      return Object.keys(kinds).flatMap((a) => Object.keys(kinds).map((b) => {
+        const row = group.cloneNode(false), right = kinds[b](); row.append(kinds[a](), right); group.after(row)
+        const color = getComputedStyle(right).borderLeftColor; row.remove()
+        return { kind: 'bare', where: `${theme} FieldControlGroup ${a}接${b}`, color }
+      }))
+    }, { cells, theme }))
     for (let i = 1; i < count; i++) {
       const left = all.nth(i - 1), right = all.nth(i)
       if (!(await right.evaluate((el, prev) => el.previousElementSibling === prev, await left.elementHandle()))) continue
@@ -532,6 +543,7 @@ function selftestTable(expected) {
     ['好的接縫顏色', judgeSeamColor([colors]), 0], ['接縫比外框亮(2026-12-22 實量值)', judgeSeamColor([{ ...colors, seam: [137, 137, 137] }]), 1], ['沒截到框', judgeSeamColor([{ ...colors, outer: [29, 29, 29] }]), 1], ['沒有接縫', judgeSeamColor([]), 1],
     ['停用那格的框跟旁邊同色', judgeSeamColor([{ kind: 'dead', where: 't', live: [85, 85, 85], dead: [85, 85, 85], inside: [29, 29, 29] }]), 0], ['停用那格的框比旁邊暗(2026-12-24 實量值)', judgeSeamColor([{ kind: 'dead', where: 't', live: [85, 85, 85], dead: [64, 64, 64], inside: [29, 29, 29] }]), 1], ['停用格旁邊沒截到框', judgeSeamColor([{ kind: 'dead', where: 't', live: [29, 29, 29], dead: [29, 29, 29], inside: [29, 29, 29] }]), 1],
     ['灰底還在', judgeSeamColor([{ kind: 'fill', where: 't', got: [245, 245, 245], alone: [245, 245, 245] }]), 0], ['灰底變白(2026-12-22 實量值)', judgeSeamColor([{ kind: 'fill', where: 't', got: [255, 255, 255], alone: [245, 245, 245] }]), 1],
+    ['沒有框的兩格', judgeSeamColor([{ kind: 'bare', where: 't', color: 'rgba(0, 0, 0, 0)' }]), 0], ['沒有框的兩格多一條線(2026-12-27 實際寫錯過)', judgeSeamColor([{ kind: 'bare', where: 't', color: 'oklch(1 0 0 / 0.1848)' }]), 1],
     ['好的端點', judgeSeamColor([{ kind: 'cap', where: 't', tops: [[85, 85, 85], [85, 85, 85]], caps: [[89, 89, 89], [89, 89, 89]] }]), 0], ['端點有亮點(2026-12-27 實量值)', judgeSeamColor([{ kind: 'cap', where: 't', tops: [[85, 85, 85], [85, 85, 85]], caps: [[114, 114, 114], [114, 114, 114]] }]), 1],
     ['深色只剩底疊兩次、線不見(2026-12-27 實量值)', judgeSeamColor([{ kind: 'dark', where: 't', outer: [85, 85, 85], seam: [47, 47, 47], inside: [29, 29, 29] }]), 1],
     ['唯讀旁邊的線', judgeSeamColor([{ kind: 'line', where: 't', seam: [208, 208, 208], before: [255, 255, 255], inside: [245, 245, 245] }]), 0], ['唯讀旁邊的線不見(2026-12-22 實量值)', judgeSeamColor([{ kind: 'line', where: 't', seam: [255, 255, 255], before: [255, 255, 255], inside: [245, 245, 245] }]), 1],
@@ -571,6 +583,7 @@ const PIXEL_INJECT = [
   ['唯讀的灰底變白', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>[data-field-mode=readonly]{background:var(--surface)!important}' })) }, readJoinedSeams, judgeSeamColor, '單獨一格是'],
   ['深色共用的線不見', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>*,[role="radiogroup"]>button,[role="group"]>button[data-state]{border-left-color:transparent!important;border-right-color:transparent!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.where.startsWith('dark') && c.where.endsWith('靜止'))), '不同色'],
   ['深色兩格各畫一條整的', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-theme="dark"]{--border-seam:var(--border)!important;--border-seam-off:var(--border)!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.where.endsWith('靜止'))), '不同色'],
+  ['深色沒有框的兩格中間多一條線', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-theme="dark"] .seam-row>*+*{border-left-color:var(--border-seam)!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.kind === 'bare')), '卻多一條線'],
   ['深色旁邊那格沒讓線', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-theme="dark"]{--border-seam-off:var(--border)!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => /滑過.$/.test(c.where))), '不同色'],
   ['深色角落沒圓掉', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-theme="dark"]{--border-seam-corner:0px!important}' })) }, readJoinedSeams, judgeSeamColor, '線的端點有亮點'],
   ['沒有框的鄰居旁邊也讓線', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>:not(:last-child){border-right-color:transparent!important}' })) }, readJoinedSeams, judgeSeamColor, '分隔線看不見'],
