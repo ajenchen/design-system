@@ -580,6 +580,7 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
 // ── 勾選列與單選列共用 ──
 /**
  * 勾選列與單選列共用的那一份:外層 Radix 列吃 `item`、裡面的 MenuItem 吃 `row`,停用原因的提示由 `explain` 包。
+ * 觸控走滑過的兩個(`onPointerMove` / `onPointerLeave`)各自寫在 Radix 列上:每一種列都接到,由 test-hover-revealed-affordances.mjs 第 (4) 條逐列對帳。
  */
 function useChoiceItem(
   { className, children, startIcon, startIconClassName, startContent, description, readingMode, disabled, disabledReason, ...props }:
@@ -602,8 +603,6 @@ function useChoiceItem(
       ...props,
       ...disabledReasonItemProps(disabled, explained, reasonId, props),
       onPointerMoveCapture: (e: React.PointerEvent<HTMLDivElement>) => { radixGrab(e); props.onPointerMoveCapture?.(e) },
-      onPointerMove: touchAsHover(props.onPointerMove),
-      onPointerLeave: touchAsHover(props.onPointerLeave),
     },
     row: {
       size, startIcon, startIconClassName, startContent, description, readingMode, disabled, children,
@@ -651,7 +650,7 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
 >(({ checked, checkboxColor, indicator = 'checkbox', ...props }, ref) => {
   const { item, row, explain } = useChoiceItem(props)
   return explain(
-    <DropdownMenuPrimitive.CheckboxItem ref={ref} checked={checked} {...item}>
+    <DropdownMenuPrimitive.CheckboxItem ref={ref} checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave)}>
       <MenuItem
         {...row}
         checkbox={indicator === 'checkbox'}
@@ -730,7 +729,11 @@ const DropdownMenuRadioItem = /* @__PURE__ */ named('DropdownMenuRadioItem', /* 
   // 改 parent-bg pattern(對齊 DropdownMenuItem selected):RadioItem 上底色,MenuItem 透明讓它透出。
   // 2026-07-04 Q2:checked 亦勝 highlighted(同 DropdownMenuItem selected 規則);鍵盤游標的框由 radixCursorClass 疊在 checked 底色上(2026-09-09)
   const { item, row, explain } = useChoiceItem(props, 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected')
-  return explain(<DropdownMenuPrimitive.RadioItem ref={ref} value={value} {...item}><MenuItem {...row} /></DropdownMenuPrimitive.RadioItem>)
+  return explain(
+    <DropdownMenuPrimitive.RadioItem ref={ref} value={value} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave)}>
+      <MenuItem {...row} />
+    </DropdownMenuPrimitive.RadioItem>,
+  )
 }))
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)

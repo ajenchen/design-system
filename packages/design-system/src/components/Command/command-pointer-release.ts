@@ -47,7 +47,7 @@ export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChang
       raf = requestAnimationFrame(() => port?.scrollTo?.({ top, behavior: 'instant' }))
     }
     return () => { awayRef.current = true; cancelAnimationFrame(raf) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在掛上與再打開時跑(上方說明);value 每次都是最新那一次渲染的
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在掛上與再打開時跑(上方說明);value 每次都是最新那一次渲染的(2026-12-27 新增)
   }, [])
   const report = (next: string) => {
     if (!(awayRef.current && releasedAtRef.current)) onValueChange?.(next)
