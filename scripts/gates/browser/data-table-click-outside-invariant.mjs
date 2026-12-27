@@ -1581,6 +1581,7 @@ const LONG = R3.map((r: any) => ({ ...r, c1: '這一格的字很長,欄變窄就
 function Width({ children }: any) { const [v, set] = React.useState({ on: true, w: 900 }); (window as any).__width = (x: any) => set((y) => ({ ...y, ...x })); return <div style={{ width: v.w, display: v.on ? 'block' : 'none' }}>{children}</div> }
 // 寬是旁邊那一欄讓出來的:表格外面沒有任何一層的屬性變,只有大小變
 function Ground({ start }: any) { const [w, set] = React.useState(start); (window as any).__width = (x: any) => set(x.w); return <><style>{'@container (max-width: 500px) { .ground-table { background-color: color-mix(in srgb, var(--foreground) 30%, transparent) } }'}</style><div style={{ display: 'flex', width: 900 }}><aside style={{ width: 900 - w, flex: 'none' }} /><div style={{ flex: '1 1 0', minWidth: 0, containerType: 'inline-size' }}><T columns={PLAIN.slice(0, 2)} data={R3} className="ground-table" /></div></div></> }
+const TAGGED: any = [...PLAIN.slice(0, 3), { id: 'tags', accessorFn: () => ['a', 'b', 'c'], header: '標籤', meta: { type: 'multiSelect', width: 120, options: [{ value: 'a', label: '急件' }, { value: 'b', label: '待付款' }, { value: 'c', label: '已開票' }] } }]
 const CASES: any = {
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
   'ground-width': () => <Ground start={700} />,
@@ -1605,7 +1606,7 @@ const CASES: any = {
   fill: () => <Hide style={{ width: 700, height: 840 }}><Fill /></Hide>,
   'fill-attr': () => <Hide attr style={{ width: 700, height: 840 }}><Fill /></Hide>,
   'scroll-free': () => <T columns={PLAIN} data={R400} maxHeight={300} />,
-  'close-free': () => <T columns={PLAIN} data={R40} rowActions={actions} maxHeight={300} />,
+  'close-free': () => <T columns={TAGGED} data={R40} rowActions={actions} maxHeight={300} />,
   blank: () => <button type="button" id="alive">空</button>, 'blank-2': () => <p>空的</p>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
@@ -2118,6 +2119,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(table\.offsetWidth === 0\) return/, '') },
   { id: 'observer-keeps-first', group: 'close-free', what: '整頁共用的觀察在第一個列尾的函式裡建,一直抓著它(修前)', file: 'patterns/element-anatomy/item-anatomy.tsx', red: ['M-close-frees-table'],
     apply: (src) => replaceOnce(src, /new ResizeObserver\(markRowEndShown\)/, 'new ResizeObserver((entries) => markRowEndShown(entries))') },
+  { id: 'fonts-keep-first', group: 'close-free', what: '全部標籤欄共用的「字型載完」回呼在第一個欄位的函式裡建,一直抓著它(修前)', file: 'lib/hug-room.ts', red: ['M-close-frees-table'],
+    apply: (src) => replaceOnce(src, /onFontsLoaded\(onFonts\)/, 'onFontsLoaded(() => onFonts())') },
   { id: 'wheel-keeps-first', group: 'close-free', what: '整份文件共用的滾輪紀錄在第一個浮層的函式裡建,一直抓著它(修前)', file: 'lib/overlay-scroll-handoff.ts', red: ['M-close-frees-table'],
     apply: (src) => replaceOnce(src, /watches\.get\(doc\) \?\? createWatch\(doc\)/, 'watches.get(doc) ?? ((made) => Object.assign(made, { onWheel: ((on) => (event: WheelEvent) => on(event))(made.onWheel) }))(createWatch(doc))') },
   { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
