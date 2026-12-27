@@ -2093,7 +2093,7 @@ const SidebarMenuBadge = React.forwardRef<
       className={cn(
         "pointer-events-none absolute right-0 top-1/2 flex -translate-y-1/2 px-[var(--layout-space-loose)]",
         "group-data-[collapsible=icon]:hidden",
-        "group-has-[[data-row-end-shown]]/menu-item:opacity-0",
+        "group-has-[>[data-row-end-shown]]/menu-item:opacity-0", // `>`:只看自己這一列的動作,列裡再放一層選單時不看裡面那幾列的
         actions && FIXED_MENU_ACTION_RESERVE,
       )}
       style={actions ? {
