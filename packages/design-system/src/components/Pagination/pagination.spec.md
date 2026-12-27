@@ -114,6 +114,8 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 **量的是容器不是視窗。** 視窗 1440px、分頁列被側欄擠在 300px 裡,照 300px 收;反過來視窗窄、容器放得下就不收。
 
 - 放得下 → 完整形態;放不下 → 照下表從階 1 開始一次砍一樣,砍到放得下為止;容器變寬就照順序放回來。
+- **跟別的東西排在一起、或寬跟著內容走時一樣收**(跟標題同一排、靠右、置中、直排、外層依內容寬;完整與只有頁碼都一樣):收起來之後照樣跟外層要完整形態那麼寬【AI 推導】。不這樣,收了就少要一點寬,外層拉寬時它不會跟著變寬,就放不回來;收得起來的標籤列已經是同一個做法(`lib/hug-room.ts` 檔頭)。所以外層依內容寬時,收起來的外層會比頁碼寬。只有頁碼時,多出來的空白照它原本站的位置放:靠右的照樣靠右、置中的照樣置中。
+- **同一排會縮的先縮到下限,分頁列才收**(同 `../../patterns/action-bar/action-bar.spec.md`「搜尋框 / 標題」那一條):標題還沒到下限,分頁列就維持完整形態。只在橫排(flex)裡做得到;格線的欄寬寫 `auto` 時瀏覽器先給標題,分頁列先收【AI 推導】。
 - **每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄 —— 2026-09-04 user 原話(逐字)「pagination rwd確實要保持固定的瀏覽模式」。因此不照 Carbon(窄時藏掉頁碼、只留筆數範圍與 ◀▶,[_pagination.scss#L60-L72](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L60-L72))、也不照 Ant `simple`(數字換成 `n / N`,rc-pagination [#L423-L424](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L423-L424))。
 
 | 階 | 砍掉什麼 | 性質 |
@@ -137,7 +139,7 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 - **產品從外面換頁(或筆數變少),握著焦點的頁碼不見了**:焦點交給目前頁那一顆,不掉到 `body`(BL-1352)。整排頁碼都換過,旁邊那一顆不是使用者原本要去的,所以不走上一條的「下一顆 → 上一顆」【AI 推導】;先例:MUI 的分頁在焦點掉到 `body` 時還給 `[aria-current="page"]`([Pagination.js#L143-L150](https://github.com/mui/material-ui/blob/e9e46749dc031d9938411bb12adbfc1054f20672/packages/mui-material/src/Pagination/Pagination.js#L143-L150))。使用者自己點頁碼、上一頁、下一頁:焦點留在按的那一顆。焦點不在分頁列裡就不搶。
 - **為什麼用 `ResizeObserver`、不用 CSS container query**:第 2 階要改格位數,本來就得在程式裡做;兩套機制守同一條階梯會不同步。[Carbon 用 container query](https://github.com/carbon-design-system/carbon/blob/f577d3573ab87b97fb774a3482402ffed375aa1b/packages/styles/scss/components/pagination/_pagination.scss#L44-L45),量的對象一樣是容器;Ant 的 `responsive` 量的是視窗([Pagination.tsx#L99-L120](https://github.com/ant-design/ant-design/blob/bf317a2426fa5a8465bb54f6d0f6e7825dcf0d01/components/pagination/Pagination.tsx#L99-L120)),不照。
 - **「隨容器寬自動減格位」是我們自己的組合**,沒有現成一家在做:[MUI `usePagination`](https://github.com/mui/material-ui/blob/e9e46749dc031d9938411bb12adbfc1054f20672/packages/mui-material/src/usePagination/usePagination.js#L7-L18)(`boundaryCount` / `siblingCount`)與 [Primer](https://github.com/primer/react/blob/31c717c3901f0940af23c40e0c54de9f54f9036c/packages/react/src/Pagination/Pagination.tsx#L128-L130)(`marginPageCount` / `surroundingPageCount`)有同樣兩個旋鈕,但交給開發者手填。
-- **閘** `scripts/gates/browser/pagination-narrow-ladder-invariant.mjs`(`npm run test:pagination-invariants`),逐條判準住檔頭;P6 守「每頁筆數選單依內容寬」、P7 守「先 0 筆、資料到了才出現」、P8–P11 與 P13 守「記下的寬什麼時候重量」、P14 守「焦點停在被收掉的那一顆上」、P15 守「整塊藏著」、P16 守「從外面換頁」。改階梯前的做法與掃描紀錄 → `governance/archive/2026-12-23-spec-moved/pagination.md`。
+- **閘** `scripts/gates/browser/pagination-narrow-ladder-invariant.mjs`(`npm run test:pagination-invariants`),逐條判準住檔頭;P6 守「每頁筆數選單依內容寬」、P7 守「先 0 筆、資料到了才出現」、P8–P11 與 P13 守「記下的寬什麼時候重量」、P14 守「焦點停在被收掉的那一顆上」、P15 守「整塊藏著」、P16 守「從外面換頁」、P23 守「跟別的東西排在一起」。改階梯前的做法與掃描紀錄 → `governance/archive/2026-12-23-spec-moved/pagination.md`。
 
 ---
 

@@ -11,7 +11,6 @@
 //   Pagination 本體 = 完整功能 SSOT —— showTotal / 每頁筆數皆本元件 own,Table 轉發 config 消費)
 // 設計規則:./pagination.spec.md
 import * as React from 'react'
-import { flushSync } from 'react-dom'
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
@@ -19,6 +18,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { inStep, sharedSizes, type Run } from '@/design-system/lib/in-step'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
@@ -79,12 +79,48 @@ function widthOf(nav: HTMLElement): number {
   return kids.reduce((sum, kid) => sum + layoutBorderBox(kid).width, 0) + (parseFloat(getComputedStyle(nav).columnGap || '0') || 0) * (kids.length - 1)
 }
 
+/** 排版條件:間距、上一頁鈕的高 */
+const layoutOf = (nav: HTMLElement) => `${getComputedStyle(nav).columnGap}|${nav.querySelector('button')?.offsetHeight}`
+
+/**
+ * 同一排會縮的先縮到下限,分頁列才收(action-bar.spec.md「搜尋框 / 標題」)。瀏覽器預設大家照比例一起縮,所以替分頁列寫最窄:
+ * 完整形態的寬,或整排扣掉旁邊的下限,取小的。寫成算式 = 之後外層怎麼變寬變窄都由瀏覽器算,不用再量。旁邊沒有能縮的 = 不寫。
+ */
+function* makeWay(nav: HTMLElement, full: number): Generator<void, string> {
+  const row = nav.parentElement
+  const style = row && getComputedStyle(row)
+  if (!style || !/flex/.test(style.display) || !style.flexDirection.startsWith('row') || style.flexWrap !== 'nowrap' || getComputedStyle(nav).minWidth !== '0px') return ''
+  const beside = Array.from(row.children).filter((el) => el !== nav && el.getClientRects().length && !/absolute|fixed/.test(getComputedStyle(el).position))
+  if (!beside.length) return ''
+  const widths = () => beside.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0)
+  yield
+  nav.style.maxWidth = '0px'
+  yield
+  const most = widths()
+  yield
+  nav.style.maxWidth = ''
+  nav.style.minWidth = '99999px'
+  yield
+  const least = widths()
+  const px = (value: string) => parseFloat(value) || 0
+  const around = [nav, ...beside].reduce((sum, el) => { const { marginLeft, marginRight } = getComputedStyle(el); return sum + px(marginLeft) + px(marginRight) }, beside.length * px(style.columnGap))
+  yield
+  return most - least > 0.5 ? `min(${full}px, 100% - ${least + around}px)` : ''
+}
+
+/** 這次畫面更新裡要量的分頁列:第一列的 layout effect 替大家一起量(做法同 lib/hug-room.ts),外層在自己的 layout effect 裡讀到的就是定案的樣子 */
+const fresh = new Set<Run>()
+
 /** `nav` 是元素本身(state),不是 ref 物件:0 筆時沒有 nav,資料到了才出現 —— 換了元素,量測器才會重掛 */
 function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const [tier, setTier] = React.useState(0)
   const needRef = React.useRef<number[]>([])
   /** 記下那些寬時的排版條件(間距、上一頁鈕的高):換了密度才會不同,換階、翻頁都不會變 */
   const layoutRef = React.useRef('')
+  /** 先不看、下一格再接著看 */
+  const rewatchRef = React.useRef(() => {})
+  /** 寫在分頁列上的最窄(見 `makeWay`);跟元素上的不同 = 產品自己寫了,不動它 */
+  const floorRef = React.useRef('')
   /** 換階那一刻整列的控件(原順序),與握著焦點的是第幾顆(不在這一列 = -1) */
   const heldRef = React.useRef<{ all: HTMLElement[]; at: number } | null>(null)
   /** 換頁拿掉頁碼那一刻,焦點在這一列裡(React 拿掉那一格之前先呼叫它的 ref) */
@@ -95,30 +131,62 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const tierRef = React.useRef(tier)
   tierRef.current = tier
 
-  const measure = React.useCallback(() => {
-    if (!nav) return
-    if (nav.children.length === 0) return
-    // 整塊藏著(例:切到別的分頁)時量到的全是 0:不量、留著原本的階,切回來第一格才不會用錯的階畫
-    if (nav.clientWidth === 0) return
+  /**
+   * 收起來之後,照樣跟外層要完整形態那麼寬。不要的話,放在一排裡、或外層依內容寬時,收了就少要一點,外層變寬它不會跟著變寬,就放不回來。
+   * 由第一塊(資訊文字;只有頁碼時是頁碼那一塊)多要,最窄還是它自己的內容。只有頁碼時,多出來的空白照它原本站的位置放:靠右的照樣靠右,置中的照樣置中。
+   * 讀跟寫分開走(lib/in-step.ts):並排的兩列都要好寬了才讀,分到多少才跟先後無關。
+   */
+  const measure = React.useCallback(function* (): ReturnType<Run> {
+    const first = nav?.firstElementChild as HTMLElement | null | undefined
+    if (!nav || !first) return
+    // 整塊藏著(例:切到別的分頁)時量到的全是 0:不量、留著原本的階,切回來第一格才不會用錯的階畫。不看寬是不是 0:旁邊的標題把整排佔滿時也是 0,那時要收
+    if (!nav.getClientRects().length) return
+    const was = nav.clientWidth
     // 密度換了 = 每一階的寬都變了,記下的是舊密度的。清掉重量,不然換回較窄的密度時放不回來
-    const layout = `${getComputedStyle(nav).columnGap}|${nav.querySelector('button')?.offsetHeight}`
+    const layout = layoutOf(nav)
     if (layout !== layoutRef.current) { layoutRef.current = layout; needRef.current = [] }
-    const need = widthOf(nav)
-    const avail = nav.clientWidth
+    yield
+    if (first.style.width) first.removeAttribute('style')
+    const mine = nav.style.minWidth === floorRef.current
+    if (mine && floorRef.current) nav.style.minWidth = ''
+    yield
     const t = tierRef.current
+    const need = widthOf(nav)
     needRef.current[t] = Math.max(needRef.current[t] ?? 0, need)
+    const spare = (needRef.current[0] ?? 0) - need
+    const own = layoutBorderBox(first).width
+    const stood = first.getBoundingClientRect()
+    const alone = !first.nextElementSibling
+    // 產品把完整形態改成別的排法時不多要:多要的寬會推走旁邊那一塊
+    const asks = spare > 0 && (alone || getComputedStyle(nav).justifyContent === 'space-between')
+    yield
+    if (asks) Object.assign(first.style, { width: `${own + spare}px`, minWidth: 'max-content', flexShrink: '1' })
+    yield
+    if (mine) {
+      const floor = yield* makeWay(nav, Math.max(needRef.current[0] ?? 0, need))
+      if (nav.style.minWidth !== floor) nav.style.minWidth = floor
+      floorRef.current = nav.style.minWidth
+      yield
+    }
+    const avail = nav.clientWidth
+    // 寫了最窄,寬跟瀏覽器剛通知的不同:先不看,下一格再接著看(同 lib/in-step.ts 重畫改到大小時)
+    if (avail !== was) rewatchRef.current()
+    const box = first.getBoundingClientRect()
+    const lean = asks && alone ? (stood.left - box.left) / (box.width - stood.width || 1) : 0
+    if (lean > 0.25) first.style.justifyContent = lean > 0.75 ? 'right' : 'center'
     const goTo = (next: number) => {
       const all = Array.from(nav.querySelectorAll<HTMLElement>('button, [role="combobox"]'))
-      heldRef.current = { all, at: all.findIndex((el) => el.contains(document.activeElement)) }
+      heldRef.current ??= { all, at: all.findIndex((el) => el.contains(document.activeElement)) }
       setTier(next)
     }
     if (need > avail + 0.5 && t < NARROW_TIERS - 1) goTo(t + 1)
     // 上一階沒有記錄(剛清掉)→ 放回去量一次;放不下會再收下來,這時就有記錄了,不會重試
-    else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail) goTo(t - 1)
+    else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail + 0.5) goTo(t - 1)
   }, [nav])
 
-  // 要在下面那支量測之前清(同一次 commit 裡照宣告順序跑)
-  React.useLayoutEffect(() => { needRef.current = [] }, [contentKey])
+  // 這兩支要在任何一列開始量之前跑完,所以用 insertion effect(比同一次更新的每一支 layout effect 都早)
+  React.useInsertionEffect(() => { needRef.current = [] }, [contentKey])
+  React.useInsertionEffect(() => { fresh.add(measure); return () => { fresh.delete(measure) } })
   React.useLayoutEffect(() => {
     // 握著焦點的那一顆不見了,不掉到 body;焦點已在別處就不搶。收掉的照「鍵盤移除接力」交給旁邊那一顆(下一個 → 上一個);
     // 產品從外面換頁時整排都換過,旁邊那一顆沒有意義 → 目前頁
@@ -130,16 +198,20 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
       const target = removalRelayTarget(held?.all ?? [], held?.at ?? -1, nav?.querySelector<HTMLElement>('[aria-current="page"]') ?? null)
       if (target) handFocusTo(target, { preventScroll: true })
     }
-    measure()
+    const runs = [...fresh]
+    fresh.clear()
+    inStep(runs.map((run) => run()))
   })
   React.useEffect(() => {
-    if (!nav || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => flushSync(measure))
-    // flushSync:尺寸通知在繪製前送達,同一格就收好,不會先畫一格超出容器的(例:一開始藏著、第一次打開)
-    ro.observe(nav)
+    if (!nav) return
+    // 同一格就收好,不會先畫一格超出容器的(例:一開始藏著、第一次打開)
+    const sizes = sharedSizes(measure)
+    sizes.observe(nav)
+    rewatchRef.current = () => { sizes.disconnect(); sizes.observe(nav) }
     // 間距或密度可能換了(外層的密度屬性、斷點、產品的 class;BL-1311、BL-1316):再量一次。要不要清掉由 measure 看排版條件有沒有真的變 —— 寫回同一個值不能換階
-    const stopSpacing = watchSpacing([nav], measure)
-    return () => { ro.disconnect(); stopSpacing() }
+    // 自己寫上去的最窄也會通知到這裡:排版條件沒變就不用再量
+    const stopSpacing = watchSpacing([nav], (records) => { if (!records || records.some((r) => r.attributeName !== 'style') || layoutOf(nav) !== layoutRef.current) sizes.again() })
+    return () => { rewatchRef.current = () => {}; sizes.disconnect(); stopSpacing() }
   }, [nav, measure])
 
   return { tier, pageSlotRef }
@@ -399,7 +471,8 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
           // 沒有任何一家讓數字頁碼列橫向捲。改用主流解:多砍一階(見 BOUNDARY_COUNT_NARROW),
           // 最後一階只要 156px,低於 DS 最窄容器,所以支援得到的寬度都不需要捲。
           // 連帶好處:沒有裁切邊之後,焦點框、陰影、浮層在所有寬度都不再被切。
-          'flex items-center',
+          // `min-w-0`(橫排裡)、`max-w-full`(直排靠一側時):瀏覽器才准它比內容窄;沒有的話量到的「可用寬」永遠是自己的內容寬,一階都不收、整列凸出去
+          'flex min-w-0 max-w-full items-center',
           // 完整形態 =「資訊左、操作右」(Ant 源碼結構:total 文字最左 li、size changer 最右 li —— rc-pagination 的 `<ul>`
           // 第一個子元素是 `{totalText}`、最後一個是 `<Options`,https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx )
           hasExtras && 'w-full justify-between gap-[var(--layout-space-tight)]',
