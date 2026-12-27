@@ -893,7 +893,8 @@ async function runVariant(page, label, mutate) {
     if (!restless.folded && !mutate) throw new InstrumentError('表格寬 120–400 沒有一格收了按鈕,量不出停不停得下來')
     add('file-still', !restless.bad.length, `原生表格 ${restless.seen} 種寬(${restless.folded} 種有收):停下來還在收放的 ${restless.bad.slice(0, 4).join('、') || '無'}`)
     add('file-hug', fileHugs.every((x) => !x.why.length), fileHugs.map((x) => `${x.title}:卡寬 ${x.card}${x.why.length ? ` ✗ ${x.why.join('、')}` : ''}`).join(';'))
-    // 一頁好幾張一起拖:寬每步差 8、離要多收一顆的寬都差 2(正好踩在上面會攤開重量,字寬換一台機器就不同)
+    // 一頁好幾張一起拖:寬每步差 8、離要多收一顆的寬都差 2(正好踩在上面會攤開重量,字寬換一台機器就不同)。
+    // 這一格與 file-focus 用「12 B」:「1023.9 KB」在有些字型下剛好 64 = 4rem,固定留 4rem 的弄壞在那台看不出來、在別台又紅
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Performance.enable')
     const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value
@@ -902,13 +903,13 @@ async function runVariant(page, label, mutate) {
     const pulled = {}
     await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
     for (const cards of [2, 12]) {
-      await file({ cards, w: cardFor(LONG, 5), size: LONG })
+      await file({ cards, w: cardFor(SHORT, 5), size: SHORT })
       const steps = [...Array(20).keys()], run = (pulled[cards] = { most: 0, wrong: [] })
       for (const step of [...steps, ...steps.reverse()]) {
         const was = await layouts()
-        await pull(cardFor(LONG, 5) - 8 * step)
+        await pull(cardFor(SHORT, 5) - 8 * step)
         run.most = Math.max(run.most, await layouts() - was)
-        const n = Math.floor((160 - 8 * step + 2 - 32) / 32) + 1 // 放得下幾顆(cardFor(LONG, 5) 比放得下四顆多 32)
+        const n = Math.floor((160 - 8 * step + 2 - 32) / 32) + 1 // 放得下幾顆(cardFor(SHORT, 5) 比放得下四顆多 32)
         const want = (n >= 4 ? FILE_ACTIONS : [...FILE_ACTIONS.slice(0, Math.max(0, n - 1)), MORE]).join('、')
         const got = await each()
         if (got.length !== cards || got.some((x) => x !== want)) run.wrong.push(`${step}:${got.find((x) => x !== want)}(該是 ${want})`)
@@ -938,13 +939,13 @@ async function runVariant(page, label, mutate) {
     }
     add('file-remember', remembered.every((x) => x.ok), remembered.map((x) => `${x.tail}:拖到第 ${1 + x.live.findIndex((b) => !b.includes(MORE))} 種寬全部放得下${x.ok ? '' : ` ✗(直接打開是第 ${1 + x.fresh.findIndex((b) => !b.includes(MORE))} 種)`}`).join(';'))
     const focused = () => page.evaluate(() => document.activeElement.getAttribute('aria-label') ?? document.activeElement.tagName)
-    await file({ w: cardFor(LONG, 4), size: LONG })
+    await file({ w: cardFor(SHORT, 4), size: SHORT })
     await d.focus('[data-bar] button[aria-label="複製連結"]')
-    await pull(cardFor(LONG, 2)); await d.settle()
+    await pull(cardFor(SHORT, 2)); await d.settle()
     const handed = await focused()
     await d.press('Enter')
     const menuShown = await page.locator('[role=menu]').count()
-    await pull(cardFor(LONG, 4)); await d.settle()
+    await pull(cardFor(SHORT, 4)); await d.settle()
     const after = [await page.locator('[role=menu]').count(), await focused()]
     add('file-focus', handed === MORE && menuShown === 1 && after[0] === 0 && after[1] === '下載', `拖窄 → 焦點在 ${handed};開著選單拖寬 → 選單 ${after[0] ? '還開著' : '關了'}、焦點在 ${after[1]}`)
     const kept = [await file({ w: cardFor(LONG, 2), size: LONG, wrap: true }), await file({ w: cardFor(LONG, 1, -24), size: LONG, names: ['下載'] })]
@@ -1036,7 +1037,10 @@ const MUTANTS = [
   { id: 'line-width-kept', what: '藏掉的分隔線還算在要佔的寬裡', file: HOOK, apply: (s) => replaceOnce(s, /contentAt\.push\(content - linesW\(gone\)\)/, 'contentAt.push(content)'), redWhen: (id) => id === 'lines' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
   { id: 'file-no-collapse', what: '檔案卡的鈕不收(0.1.0-beta.167 起的樣子)', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return false'), redWhen: (id) => ['file-folds', 'file-name', 'file-menu', 'file-back', 'file-drag', 'file-focus', 'file-tab', 'file-list'].includes(id) },
-  { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /\{ maxWidth: description \? '4rem' : '2em', /, "{ [description ? 'minWidth' : 'maxWidth']: description ? '4rem' : '2em', "), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab'].includes(id) },
+  { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /\{ maxWidth: description \? '4rem' : '2em', /, "{ [description ? 'minWidth' : 'maxWidth']: description ? '4rem' : '2em', "), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab',
+    'file-drag', // 拖到每一種寬該留幾顆是照「12 B」自己的寬算的;多留到 4rem,同一種寬就多收一顆
+    'file-focus', // 多收之後「複製連結」一開始就在「⋯」裡,停不了焦點;拖寬回來也沒有全部放得下
+  ].includes(id) },
   { id: 'file-name-gone', what: '沒有大小那一行時不替檔名留寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /(maxWidth: description \? '4rem' : )'2em'/, "$1'0'"), redWhen: (id) => id === 'file-name' },
   { id: 'file-narrow-hug', what: '自己要多寬只算要留的那一點(依內容寬的容器裡檔名被截、按鈕被收;2026-12-27 前)', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'col-start-1 row-start-1 grid grid-cols-\[minmax\(0,1fr\)\]'/, "'col-start-1 row-start-1 w-0 min-w-full'"), redWhen: (id) => id === 'file-hug' },
   { id: 'file-folded-room', what: '收掉的那幾顆不補進自己要多寬(拖窄再放寬,短檔名的按鈕留在「⋯」裡)', file: PLAIN, apply: (s) => replaceOnce(s, /, onFolded: keepFolded \}/, ' }'), redWhen: (id) => id === 'file-hug' },
