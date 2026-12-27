@@ -87,7 +87,8 @@
  *   D-outer-first / D-stops  外層頁面要捲時表不動;放開、取消、拿掉都停下來
  *   Q-hide-width-quiet / Q-width-ground  藏著改寬再打開,頁面不多丟錯誤;底色跟著容器的寬換的表,每次改寬底色都對(BL-1399)
  *   W-paged-outside / -focus-ring / -first-frame / -above  沒有分頁列時:跟沒開分頁的同一張表逐項比、焦點框;剛掛上的第一格;下面接一張撐滿高度的表(BL-1370)
- *   (K)(F)(Q)(D)(B)與這四條的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
+ *   G-*                      試算表浮層開著點別格、按鉛筆只剩一個框、Ctrl+A(有格游標、大寫鎖定)、載入中底邊一條線、篩選列箭頭同色(2026-12-27 發版前稽核)
+ *   (K)(F)(Q)(D)(B)(G)與這四條的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源)──
  *   清選取改回比「此刻畫出來的列」(分頁後、收合後;修前的寫法)→ S-collapse-keeps-child / S-page-keeps-selection
@@ -144,6 +145,7 @@ import {
 } from '../../lib/ds-source-harness.mjs'
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
+import { PNG } from 'pngjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
@@ -1570,6 +1572,8 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-table-filter-panel'
+import { Popover } from '@/design-system/components/Popover/popover'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -1619,7 +1623,14 @@ function Ground({ start }: any) { const [w, set] = React.useState(start); (windo
 const TAGGED: any = [...PLAIN.slice(0, 3), { id: 'tags', accessorFn: () => ['a', 'b', 'c'], header: '標籤', meta: { type: 'multiSelect', width: 120, options: [{ value: 'a', label: '急件' }, { value: 'b', label: '待付款' }, { value: 'c', label: '已開票' }] } }]
 /** 產品把這張表的 table 留在自己手上 */
 const HELD: any = [...TAGGED, { id: 'held', header: '合計', meta: { width: 80 }, cell: ({ table }: any) => { (window as any).__table = table; return '—' } }]
+// 試算表的格游標、全選(2026-12-27 發版前稽核):浮層型的格各一種,加勾選欄
+const CELLS: any = [...PICK_COLS.slice(0, 4), { accessorKey: 'tags', header: '標籤', meta: { type: 'multiSelect', editable: true, options: [{ value: 'a', label: '急件' }, { value: 'b', label: '補件' }], width: 160 } }, { accessorKey: 'due', header: '到期日', meta: { type: 'date', editable: true, width: 160 } }]
+const CELL_ROWS = PICK_ROWS.map((r) => ({ ...r, tags: ['a'], due: '2026-12-27' }))
+function Cells({ sheet }: any) { const [picked, set] = React.useState<any>({ mode: 'include', ids: [] }); return <Around wide><T columns={CELLS} data={CELL_ROWS} maxHeight="none" inlineEdit spreadsheetMode={sheet} onCellCommit={noop} selectable selection={picked} onSelectionChange={set} /></Around> }
+function Filters() { const [v, set] = React.useState<any>({ mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: '1', field: 'state', op: 'is', value: ['a'] }, { kind: 'cond', id: '2', field: '', op: '', value: null }] }); return <Popover><DataTableFilterPanel columns={CELLS} value={v} onChange={set} /></Popover> }
 const CASES: any = {
+  cells: () => <Cells />, 'cells-sheet': () => <Cells sheet />, filters: () => <Filters />,
+  loading: () => <T columns={PLAIN} data={NONE} loading pagination={{ pageSize: 5 }} />, loaded: () => <T columns={PLAIN} data={R8} pagination={{ pageSize: 5 }} />,
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
   'hide-width-uncapped': () => <Width><T columns={LOOSE} data={LONG} maxHeight="none" /></Width>,
   'ground-width': () => <Ground start={700} />,
@@ -1902,6 +1913,33 @@ const pickRow = (sheet) => ({
     return [Object.keys(out).length === 0, JSON.stringify(out)]
   },
 })
+/** 試算表的格游標此刻在哪一格(沒畫 = null)、區間幾格、哪一格在編輯、勾了幾列、反白幾個字 */
+const readCells = (page) => page.evaluate(() => {
+  const a = document.activeElement
+  return {
+    cursor: document.querySelector('[data-selected-cell-id]')?.getAttribute('data-selected-cell-id') ?? null, range: document.querySelectorAll('[data-range-cell]').length,
+    editing: a?.tagName === 'INPUT' ? a.closest('[data-cell-id]')?.getAttribute('data-cell-id') ?? null : null, open: document.querySelectorAll('[data-radix-popper-content-wrapper]').length,
+    checked: [...document.querySelectorAll('[role="row"] [data-column-id="__select__"] [role="checkbox"]')].map((box) => box.getAttribute('aria-checked')).join(' '), text: String(getSelection()).length,
+  }
+})
+const clickCell = async (page, d, id, options) => { await page.locator(`[data-cell-id="${id}"]`).click({ position: { x: 20, y: 10 }, ...options }); await d.settle() }
+/** 沒有實體鍵盤的大寫鎖定:送出去的就是「A」、沒有 Shift */
+const pressAll = async (page, d, key) => { const cdp = await page.context().newCDPSession(page); for (const type of ['rawKeyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, modifiers: 2, key, code: 'KeyA', windowsVirtualKeyCode: 65, commands: type === 'rawKeyDown' ? ['selectAll'] : [] }); await cdp.detach(); await d.settle() }
+const selectAllRow = (show, key, before) => ({
+  id: `G-all-${show}-${key}`, group: 'cells', show, what: `${show === 'cells' ? '一般表格' : '試算表,點過一格'},按 Ctrl+A${key === 'A' ? '(大寫鎖定開著)' : ''} → 全部的列都勾,頁面沒有反白`,
+  run: async ({ page, d }) => {
+    await page.evaluate(() => getSelection().removeAllRanges()); await before(page, d); await pressAll(page, d, key)
+    const now = await readCells(page)
+    return [now.checked === Array(9).fill('true').join(' ') && now.text === 0, JSON.stringify(now)]
+  },
+})
+/** 外框底邊往上 4px 的那一條,有幾個像素是線(取中間沒有字、沒有色條的幾欄,最多的那一欄算數) */
+const bottomLines = async (page, d, show) => {
+  await page.evaluate((id) => window.__show(id), show); await d.settle()
+  const box = await page.locator('[data-data-table-outer]').boundingBox(), png = PNG.sync.read(await page.screenshot({ clip: { x: Math.round(box.x) + 150, y: Math.round(box.y + box.height) - 4, width: 40, height: 4 } }))
+  const dark = (x, y) => png.data[(y * png.width + x) * 4] < 250
+  return Math.max(...Array.from({ length: png.width }, (_, x) => Array.from({ length: png.height }, (_, y) => dark(x, y)).filter(Boolean).length))
+}
 /** 照順序換寬,每次停下來讀一次;`before` / `after` = 換寬前、後各做一件事 */
 const widths = async (page, d, list, read, before, after) => {
   const out = []
@@ -1912,6 +1950,40 @@ const widths = async (page, d, list, read, before, after) => {
   return out
 }
 const SOURCE_ROWS = [
+  { id: 'G-click-after-overlay', group: 'cells', show: 'cells-sheet', what: '試算表:選單、人員、多選、日期的浮層開著時點別格 → 藍框就到那一格,按 ↓ 從那一格往下',
+    run: async ({ page, d }) => {
+      const out = []
+      for (const col of ['state', 'who', 'tags', 'due']) {
+        await page.evaluate(() => window.__show('cells-sheet')); await d.settle()
+        await clickCell(page, d, `r2:${col}`); await page.keyboard.press('Enter'); await d.settle()
+        if ((await readCells(page)).open === 0) throw new InstrumentError(`${col} 的浮層沒有打開`)
+        await clickCell(page, d, 'r0:c0'); const at = await readCells(page)
+        await page.keyboard.press('ArrowDown'); await d.settle(); const next = await readCells(page)
+        if (at.cursor !== 'r0:c0' || at.open !== 0 || next.cursor !== 'r1:c0') out.push(`${col}:點 r0:c0 後在 ${at.cursor}(浮層 ${at.open}),按 ↓ 到 ${next.cursor}`)
+      }
+      return [out.length === 0, out.join(';') || '4 種都對']
+    } },
+  { id: 'G-pencil-one-frame', group: 'cells', show: 'cells-sheet', what: '試算表:選了區間再按別格網址的鉛筆 → 只剩編輯的那一格有框,Esc 後藍框在那一格',
+    run: async ({ page, d }) => {
+      await clickCell(page, d, 'r3:c0'); await clickCell(page, d, 'r4:site', { modifiers: ['Shift'] }); const before = await readCells(page)
+      if (before.cursor !== 'r3:c0' || before.range !== 4) throw new InstrumentError(`區間沒建起來:${JSON.stringify(before)}`)
+      await page.locator('[data-cell-id="r1:site"]').hover(); await page.locator('[data-cell-id="r1:site"] button').click(); await d.settle(); const open = await readCells(page)
+      if (open.editing !== 'r1:site') throw new InstrumentError(`按鉛筆沒有進編輯:${JSON.stringify(open)}`)
+      await page.keyboard.press('Escape'); await d.settle(); const shut = await readCells(page)
+      return [open.cursor === null && open.range === 0 && shut.cursor === 'r1:site', JSON.stringify({ open, shut })]
+    } },
+  { id: 'G-enter-esc', group: 'cells', show: 'cells-sheet', control: true, what: '對照:點一格 → Enter 打開 → Esc,藍框留在原來那一格',
+    run: async ({ page, d }) => { await clickCell(page, d, 'r2:state'); await page.keyboard.press('Enter'); await d.settle(); await page.keyboard.press('Escape'); await d.settle(); const now = await readCells(page); return [now.cursor === 'r2:state' && now.open === 0, JSON.stringify(now)] } },
+  selectAllRow('cells-sheet', 'a', (page, d) => clickCell(page, d, 'r1:c0')),
+  selectAllRow('cells', 'A', async (page, d) => { await page.locator('[data-data-table-outer]').focus(); await d.settle() }),
+  { id: 'G-loading-bottom', group: 'cells', show: 'loading', what: '載入中(每頁 5 筆)的外框底邊只有一條線,跟資料到了一樣',
+    run: async ({ page, d }) => { const lines = [await bottomLines(page, d, 'loading'), await bottomLines(page, d, 'loaded')]; if (lines[1] !== 1 || lines[0] < 1) throw new InstrumentError(`資料到了的底邊量到 ${lines[1]} 個像素`); return [lines[0] === 1, `載入中 ${lines[0]}、資料到了 ${lines[1]} 個像素`] } },
+  { id: 'G-filter-arrows', group: 'cells', show: 'filters', what: '篩選列每一格的下拉箭頭同一個色,「選擇欄位」的提示字照舊深一階',
+    run: async ({ page }) => {
+      const [arrows, hint] = await page.evaluate(() => [[...document.querySelectorAll('[data-case="filters"] .lucide-chevron-down')].map((icon) => getComputedStyle(icon).color), [...document.querySelectorAll('[data-case="filters"] span')].filter((el) => !el.children.length && el.textContent.includes('欄位')).map((el) => getComputedStyle(el).color).at(-1)])
+      if (arrows.length < 4 || !hint) throw new InstrumentError(`箭頭 ${arrows.length} 個、提示字 ${hint}`)
+      return [new Set(arrows.slice(0, 3)).size === 1 && hint !== arrows[1], `箭頭 ${[...new Set(arrows)].join(' / ')};提示字 ${hint}`]
+    } },
   // 一定排第一:整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
   { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
     run: async ({ page, d }) => {
@@ -2111,6 +2183,18 @@ const SOURCE_ROWS = [
     () => document.querySelector('[data-datatable-panel="left"]').querySelectorAll('[role="row"]:first-child [role="cell"], [role="row"]:first-child [role="gridcell"]').length),
 ]
 const SOURCE_MUTANTS = [
+  { id: 'cursor-back-to-editor', group: 'cells', what: '收浮層時一律把游標設回原來那一格(2026-12-27 前的寫法)', file: DATA_TABLE, red: ['G-click-after-overlay'],
+    apply: (src) => replaceOnce(src, /if \(editingCellIdRef\.current === cellEditId\(rowId, colId\)\) \{/, 'if (Number.isNaN(0)) {') },
+  { id: 'edit-keeps-cursor', group: 'cells', what: '進編輯時沒有清掉游標與區間(2026-12-27 前鉛筆那條路的寫法)', file: DATA_TABLE, red: ['G-pencil-one-frame'],
+    apply: (src) => replaceOnce(src, /(setEditingCellId\(cellEditId\(rowId, colId\)\)\n) +moveCellCursor\(null\)\n/, '$1') },
+  { id: 'cursor-swallows-keys', group: 'cells', what: '有格游標時不認得的鍵直接丟掉', file: DATA_TABLE, red: ['G-all-cells-sheet-a'],
+    apply: (src) => replaceOnce(src, /\n +&& \['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'F2', 'Escape'\]\.includes\(e\.key\)\) \{/, ") {\n        if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'F2', 'Escape'].includes(e.key)) return") },
+  { id: 'select-all-lowercase-only', group: 'cells', what: '只認小寫 a', file: DATA_TABLE, red: ['G-all-cells-A'],
+    apply: (src) => replaceOnce(src, /e\.key\.toLowerCase\(\) === 'a'/, "e.key === 'a'") },
+  { id: 'loading-double-line', group: 'cells', what: '骨架的列底線畫到最後一個像素', file: DATA_TABLE, red: ['G-loading-bottom'],
+    apply: (src) => replaceOnce(src, /band\.key === 'loading' && bordered !== false \?/, "band.key === 'loading' && bordered === false ?") },
+  { id: 'filter-arrow-darker', group: 'cells', what: '改提示字時連箭頭一起改', file: 'components/DataTable/data-table-filter-group.tsx', red: ['G-filter-arrows'],
+    apply: (src) => replaceOnce(src, /text-fg-muted:not\(svg\)/, 'text-fg-muted') },
   { id: 'ground-keeps-watching', group: 'width', what: '看表格大小的那一支收到後沒有先放開:同一輪裡表格又變高,瀏覽器丟錯誤(BL-1399 修前)', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet'],
     apply: (src) => replaceOnce(src, /size\.disconnect\(\)(?=\n +lookAgain)/, '') },
   // 兩列都要紅:沒有接回來 = 打開的那一輪少了比捲動盒淺的那一層,捲動盒在同一輪變高就送不到,也丟同一種錯(逐輪記過是誰收到)

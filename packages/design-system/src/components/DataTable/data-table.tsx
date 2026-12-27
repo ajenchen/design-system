@@ -2567,6 +2567,8 @@ function DataTableInner<TData extends RowData>(
 ) {
   // editingCellId: `${rowId}__${columnId}` 標識當前進 edit mode 的 cell;null = 無
   const [editingCellId, setEditingCellId] = React.useState<string | null>(null)
+  const editingCellIdRef = React.useRef(editingCellId)
+  React.useLayoutEffect(() => { editingCellIdRef.current = editingCellId }, [editingCellId])
   // 開、關分頁或拖曳,整張表會重新掛上(frameOf);正在編輯時先照舊的畫,編輯結束再換(BL-1347)
   const tableFrame = useHeldWhileEditing(
     { pagination: wantedPagination, enableRowDrag: wantsRowDrag, enableColumnReorder: wantsColumnReorder }, editingCellId, frameRemounts)
@@ -2709,7 +2711,11 @@ function DataTableInner<TData extends RowData>(
       })
       return
     }
-    moveCellCursor(cellId)
+    // 編輯中游標一定是空的(enterCellEdit);這時已經有游標 = 同一下已經點到別格(選單、日期那種浮層比那一下的點擊晚收)→ 留在新的那一格
+    if (editingCellIdRef.current === cellEditId(rowId, colId)) {
+      setSelectedCellId((now) => now ?? cellId)
+      setRangeAnchor((now) => now ?? cellId)
+    } else moveCellCursor(cellId)
     // 等 editor unmount 完成後才收回焦點;焦點已被別的東西接走(user 點了其他 focusable /
     // Tab 換格後下一格 editor autoFocus)時不搶焦點。「掉了」= isFocusLost(含浮層外框接住的那種,H16)。
     requestAnimationFrame(() => {
@@ -2733,10 +2739,11 @@ function DataTableInner<TData extends RowData>(
     setEditingDraft(undefined)
     restoreCellSelection(rowId, colId)
   }, [restoreCellSelection])
-  // edit 進入點(MemoCellSlot onEnterEdit 消費;stable identity 維持 memo 命中)
+  // 進編輯只有這一個入口:格游標與區間一起清掉,編輯框自己就是那一格的框(stable identity 維持 MemoCellSlot memo 命中)
   const enterCellEdit = React.useCallback((rowId: string, colId: string) => {
     setEditingCellId(cellEditId(rowId, colId))
-  }, [])
+    moveCellCursor(null)
+  }, [moveCellCursor])
   // 判 column meta.editable 對特定 row 是否成立(支援 fn)
   // column meta 是 free-form consumer bag(同 renderTypedValue any policy),不適合窄型化
   const isCellEditable = React.useCallback(
@@ -5417,7 +5424,7 @@ function DataTableInner<TData extends RowData>(
         if (!pressLandedInDom(e) || pressLandedOnInner(e, CELL_OWN_CLICK)) return
         if (clickIsForCellContent(e)) return
         // Default(non-spreadsheet)inline-edit behavior:click → enter edit
-        setEditingCellId(cellEditId(cellRowId, cellColId))
+        enterCellEdit(cellRowId, cellColId)
       }
       : undefined
     // 非 spreadsheet 的 Tab 停靠:點格即編輯的格,**連結格除外** —— 它的鍵盤入口是格裡的連結與鉛筆
@@ -5461,10 +5468,7 @@ function DataTableInner<TData extends RowData>(
           // 連結格點到網址文字(開連結)或在選字:也不進編輯
           if (!cellClickEntersEdit || clickIsForCellContent(e)) return
           // 2nd click on already-selected → enter edit
-          setEditingCellId(cellEditId(cellRowId, cellColId))
-          setSelectedCellId(null)
-          setRangeAnchor(null)
-          setRangeFocus(null)
+          enterCellEdit(cellRowId, cellColId)
           return
         }
         // 1st click → select only,no edit
@@ -5661,7 +5665,7 @@ function DataTableInner<TData extends RowData>(
           if (e.target !== e.currentTarget) return
           if (e.key === 'Enter' || e.key === 'F2') {
             e.preventDefault()
-            setEditingCellId(cellEditId(cellRowId, cellColId))
+            enterCellEdit(cellRowId, cellColId)
           }
         } : isEditingThisCell ? (e) => leaveOverlayEditorOnF2(e, () => cancelCellEdit(cellRowId, cellColId)) : undefined}
       >
@@ -5865,9 +5869,9 @@ function DataTableInner<TData extends RowData>(
           return
         }
       }
-      if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId != null && editingCellId == null) {
-        const navKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'F2', 'Escape']
-        if (!navKeys.includes(e.key)) return
+      // 只接這幾個鍵;其他的(Cmd/Ctrl+A)往下走,跟沒有格游標時一樣
+      if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId != null && editingCellId == null
+        && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'F2', 'Escape'].includes(e.key)) {
         const [curRowId, curColId] = splitCellId(selectedCellId)
         const [allRows, allCols] = cursorGrid(table)
         const curRowIdx = allRows.indexOf(curRowId)
@@ -5921,8 +5925,7 @@ function DataTableInner<TData extends RowData>(
           // 其餘可編輯格:Enter / F2 → 進 edit。edit 入口統一走 canEditCell(= isCellEditable)。
           if (meta?.type && row && canEditCell(meta, row.original)) {
             e.preventDefault()
-            setEditingCellId(cellEditId(curRowId, curColId))
-            moveCellCursor(null)
+            enterCellEdit(curRowId, curColId)
           }
           return
         }
@@ -5952,8 +5955,8 @@ function DataTableInner<TData extends RowData>(
         (kbTarget && (kbTarget.tagName === 'INPUT' || kbTarget.tagName === 'TEXTAREA' || kbTarget.tagName === 'SELECT' || kbTarget.isContentEditable))
       ) return
       // Cmd/Ctrl+A:選全可見(扣 disabled)。跟表頭全選勾選框同一個動作:
-      // 單選、或多選但產品收掉全選(showSelectAll={false},BL-408)時不攔,交還瀏覽器
-      if ((e.metaKey || e.ctrlKey) && e.key === 'a' && selectAllEnabled) {
+      // 單選、或多選但產品收掉全選(showSelectAll={false},BL-408)時不攔,交還瀏覽器。大寫鎖定開著時送來的是「A」
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'a' && selectAllEnabled) {
         e.preventDefault()
         setSelection(prev => applySelectIds(prev, selectableVisibleIds, true))
         return
@@ -5971,7 +5974,7 @@ function DataTableInner<TData extends RowData>(
     // 非 isCellEditable — 原 deps 列 isCellEditable 是靠 canEditCell identity-stable 才無實害的
     // stale-closure 地雷;改列真實依賴 canEditCell(其 useCallback deps 已含 isCellEditable)。
     [enabled, selectAllEnabled, hasAnySelection, selectableVisibleIds, setSelection,
-     spreadsheetMode, selectedCellId, rangeFocus, editingCellId, table, canEditCell, moveCellCursor]
+     spreadsheetMode, selectedCellId, rangeFocus, editingCellId, table, canEditCell, enterCellEdit, moveCellCursor]
   )
 
   // ── Header cell ──
@@ -7023,7 +7026,8 @@ function DataTableInner<TData extends RowData>(
           }}
         >
           {band.key !== 'under' && band.key !== 'loading' && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
-          <svg className="absolute inset-0 size-full" shapeRendering="crispEdges">
+          {/* 載入中而且有外框:少畫最後 1px,最後一列的底線不貼著外框變兩條(同資料列「加框時最後一行底線去掉」) */}
+          <svg className="absolute inset-0 size-full" style={band.key === 'loading' && bordered !== false ? { height: 'calc(100% - 1px)' } : undefined} shapeRendering="crispEdges">
             <line x1="50%" x2="50%" y1="0" y2="100%" style={band.key === 'under' ? { ...fromTop.divider, strokeWidth: 'calc(100cqw - 4px)' } : fromTop.divider} />
             {skeletonOf(band.key).groups.map((g) => (
               <g key={g.key} data-skeleton-group={g.key} style={g.shift}>
@@ -7766,8 +7770,7 @@ function DataTableInner<TData extends RowData>(
               // 再換格;spreadsheet selection 對齊 edit-entry canonical 清空(commitCell 的
               // selection restore 對 Tab 換格不適用 — 下一格馬上進 edit)。
               if (editingDraft !== undefined) commitCell(rowId, colId, editingDraft)
-              setEditingCellId(cellEditId(allRows[nextRowIdx], allCols[nextColIdx]))
-              moveCellCursor(null)
+              enterCellEdit(allRows[nextRowIdx], allCols[nextColIdx])
               return
             }
           }

@@ -256,7 +256,7 @@ export function FilterRow({
       <FieldControlGroup width="fill" className={cn('flex-1 min-w-0 grid grid-cols-[var(--filter-tracks)]', layout.narrow && NARROW[mode].cells)}
         style={{ ['--filter-tracks' as string]: layout[hasValueCell ? 'tracks' : 'tracksNoValue'], ['--filter-tracks-narrow' as string]: layout.narrow?.[hasValueCell ? 'tracks' : 'tracksNoValue'] }}>
         <Select
-          className={cn(CELL, '[&_.text-fg-muted]:!text-fg-secondary')}
+          className={cn(CELL, '[&_.text-fg-muted:not(svg)]:!text-fg-secondary')}
           size="sm"
           options={fieldOptions}
           value={condition.field}
