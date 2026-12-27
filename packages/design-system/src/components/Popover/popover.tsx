@@ -274,16 +274,17 @@ const PopoverClose = PopoverPrimitive.Close
 const handlePopoverOpenAutoFocus = (e: Event) => {
   e.preventDefault()
   const content = e.currentTarget as HTMLElement
-  const land = () => {
+  const pick = () => {
     const firstBodyTarget = firstOpenFocusTarget(content, '[data-popover-body]')
     const firstBareTarget = firstOpenFocusTarget(content, null)
-    const target = firstBodyTarget ?? firstBareTarget ?? firstOpenFocusTarget(content, null, 'info') ?? content
-    focusWithoutTooltip(target, { preventScroll: true })
-    return target
+    return firstBodyTarget ?? firstBareTarget ?? firstOpenFocusTarget(content, null, 'info') ?? content
   }
-  const landed = land()
-  // 這一刻 Radix 還沒定位、高度上限先當整個視窗高:定位完(同一格、還沒畫出來)內容變矮,挑中的欄位可能被切到要捲才看得到 → 再挑一次
-  requestAnimationFrame(() => { if (content.ownerDocument.activeElement === landed) land() })
+  const target = pick(), first = firstOpenFocusTarget(content, '[data-popover-body]', 'first') ?? firstOpenFocusTarget(content, null, 'first')
+  // 這一刻 Radix 還沒定位、高度上限先當整個視窗高:定位完(同一格、還沒畫出來)內容變矮,越過前面控件挑中的欄位可能被切到要捲才看得到。
+  // 這種先停在外框、定位完才挑:先停欄位再搬走,它會收到「離開」,一打開就報必填
+  const wait = !!first && target !== first
+  focusWithoutTooltip(wait ? content : target, { preventScroll: true })
+  if (wait) requestAnimationFrame(() => { if (content.ownerDocument.activeElement === content) focusWithoutTooltip(pick(), { preventScroll: true }) })
 }
 
 // ── PopoverTitle → aria-labelledby 自動接線(2026-07-05,照 Radix Dialog Title 機制補 DS 層)──
