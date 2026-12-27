@@ -44,7 +44,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 「**永遠** wrap Tooltip、`open={isTruncated ? undefined : false}`」而非「未截斷回裸 span、截斷才 wrap」:後者切換 JSX 樹 → span unmount/remount → ref 換到新 DOM、`useEffect([])` 不重跑 → 觀察的 DOM 與實際 DOM 對不上(Breadcrumb 2026-05-11 抓的 bug)。`open={false}` 時 `TooltipTrigger asChild` 只把 handler/`data-state` 合併到同一 span(無多餘 DOM、tooltip 靜默),與裸 span 視覺行為等價。
 
-**例外:Input 的唯讀與停用、TimePicker 的編輯**(BL-1407)→ `../../components/Field/field-value-tip.tsx` 的 `ValueTip`:觸發點不包,提示掛在旁邊、放不下過才掛,觸發點因此也不會重掛。一頁幾百個欄位時,每個都包會讓打開與改值變慢;數字住該檔。
+**例外:Input 的唯讀與停用、TimePicker 與 DatePicker(含區間)的編輯**(BL-1407、BL-1423)→ `../../components/Field/field-value-tip.tsx` 的 `ValueTip`:觸發點不包,提示掛在旁邊、放不下過才掛,觸發點因此也不會重掛。一頁幾百個欄位時,每個都包會讓打開與改值變慢;數字住該檔。
 
 **「靜默」包含不碰別的提示**【AI 推導:由上一句與 `../../components/Tooltip/tooltip.spec.md`「出現時機」的時間參數推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲。由 `tooltip.tsx` 的 `TooltipSuppressedContext` 保證(`open === false` 且沒傳 `onOpenChange` 才算);機械閘 `scripts/tools/open-close-motion-invariant.mjs` N0。
 
@@ -88,7 +88,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
   - 唯讀的 Select、Combobox「不限」、DatePicker、NumberInput(焦點停在外框)→ `host`。
   - 表格的可編輯格與可排序表頭:停點是格子、排序區自己 → 整張表一個 `FocusedTextTip`(BL-1366),停上去的下一格才量、才出;不一格掛一個,捲動不多花時間。表頭平常放得下、焦點到了才被 ⌄ 擠窄的也算;開著時資料換了,提示跟著換(BL-1371)。格裡自己是停點的(標籤、連結、頭像)由它自己出。試算表模式停的是整張表、格上只有游標,不出;進編輯看得到全文。
   - 日期區間的唯讀:一個停點、兩段字 → `useFieldFocusTruncated`,鍵盤停上去出兩端;滑過照舊各段自己出。
-  - DatePicker 的編輯、AgentPanel 的標題鈕:觸發點同時打開浮層 → 觸發欄位包 `TooltipTrigger`、`useTruncated` 量裡面的字;浮層開著時不出。TimePicker 的編輯量法與時機相同,提示改用 `ValueTip`(「`open` 控制而非條件 wrap」的例外)。
+  - AgentPanel 的標題鈕:觸發點同時打開浮層 → 觸發欄位包 `TooltipTrigger`、`useTruncated` 量裡面的字;浮層開著時不出。TimePicker、DatePicker 的編輯量法與時機相同,提示改用 `ValueTip`(「`open` 控制而非條件 wrap」的例外)。
   - 人員欄位的唯讀不加:欄位自己不是停點,停的是頭像,名片上已有全名;再加會兩層一起開。
 - **程式搬來的焦點不開截斷提示**(2026-11-26):焦點不是 `:focus-visible` 時(例:用滑鼠關掉浮層後焦點由程式還給被截斷的觸發點)不顯示;規則與實作的唯一住處是 `../../components/Tooltip/tooltip.spec.md`「A11y 預設」(DS `Tooltip` 統一擋),所有截斷提示(本元件、item-anatomy、Tag、InlineEdit、Select / Combobox / DatePicker 觸發框、Calendar 事件方塊)照 `open={isTruncated ? undefined : false}` 的同一條寫法自動套用,**不得**在元件裡另寫一份「只在 :hover / :focus-visible 開」的受控判斷。
 - Tag 變異:截斷時 root `tabIndex=0` + focus-visible ring(讓 Tab 到即見全文,APG 前提 trigger 可 focus);未截斷不入 tab 序。此 a11y 由 Tag 讀 `isTruncated` 自渲染,不進 hook(consumer 自控)。

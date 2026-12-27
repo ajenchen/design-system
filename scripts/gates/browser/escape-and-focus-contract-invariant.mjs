@@ -192,7 +192,7 @@
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
- *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、日期、日期區間、數字的唯讀,時間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
+ *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
  *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
  *   T-truncated-cell-live  同上,提示開著時資料從外面換掉:提示跟著換成新的字;換成放得下的 → 收掉;再換回放不下的 → 又出(BL-1371)
  *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
@@ -600,7 +600,7 @@ const MUTANTS = [
     file: 'components/DatePicker/date-picker.tsx',
     // 同一個輸入框放進 InlineEdit 也是一下兩層(E-inline-edit-custom-date (a) 第一下又關日曆又還原草稿),同一個根因連帶紅
     expectRed: ['E-datepicker-draft', 'E-inline-edit-custom-date'],
-    apply: (src) => replaceOnce(src, /\n                          if \(!isEscapeForControl\(e\)\) return\n/, '\n'),
+    apply: (src) => replaceOnce(src, /\n +if \(!isEscapeForControl\(e\)\) return\n/, '\n'),
   },
   {
     id: 'datatable-no-self-layer',
@@ -1504,6 +1504,20 @@ const MUTANTS = [
     file: 'components/TimePicker/time-picker.tsx',
     expectRed: ['T-truncated-stops'],
     apply: (src) => replaceOnce(src, /open=\{valueTipActive\}/, 'open={false}'),
+  },
+  {
+    id: 'truncated-date-no-tip',
+    what: '編輯中的日期欄位值被截、鍵盤停在欄位上不出全文',
+    file: 'components/DatePicker/date-picker.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /<ValueTip open=\{triggerTooltipActive\}/, '<ValueTip open={false}'),
+  },
+  {
+    id: 'truncated-range-end-deaf',
+    what: '編輯中的日期區間,起點那顆的事件沒轉給提示,停上去不出全文',
+    file: 'components/DatePicker/date-picker.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /relayTip\(pointerFocusGuard, startTip\)/, 'pointerFocusGuard'),
   },
   {
     id: 'truncated-input-chrome-deaf',
@@ -3528,6 +3542,8 @@ function TruncatedStopsScene() {
       {box('range', <DatePickerRange mode="readonly" aria-label="期間" value={['2026-06-10', '2026-06-20']} />, 120)}
       {box('number', <NumberInput mode="readonly" aria-label="金額" value={123456789012} />, 70)}
       {box('time', <TimePicker aria-label="開始" showSeconds value="14:30:25" onChange={() => {}} />, 70)}
+      {box('dateEdit', <DatePicker aria-label="截止日" value="2026-06-10" onChange={() => {}} />, 70)}
+      {box('rangeEdit', <DatePickerRange aria-label="檔期" value={['2026-06-10', '2026-06-20']} onChange={() => {}} />, 120)}
       {box('header', <DataTable maxHeight="none" columns={[{ accessorKey: 'name', header: LONG_LINK, meta: { type: 'string', width: 110 } }]} data={[]} getRowId={(row) => row.id} />, 112)}
       {box('squeezed', <DataTable maxHeight="none" columns={[{ accessorKey: 'name', header: '預計交貨日', meta: { type: 'string', width: 110 } }]} data={[]} getRowId={(row) => row.id} />, 112)}
       {box('agent', <AgentPanelHeader title={LONG_LINK} conversations={[]} onNewConversation={() => {}} onClose={() => {}} />, 240)}
@@ -6936,7 +6952,7 @@ async function runChecks(page, only, claim = () => true) {
     if (stop.end) break
     if (stop.at && (stop.clipped || stop.at === 'fits')) stops[stop.at] ??= stop
   }
-  needs(Object.keys(stops).join() === 'select,date,range,number,time,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到九個欄位,或字的長短不是預期的', { squeezedBefore, stops })
+  needs(Object.keys(stops).join() === 'select,date,range,number,time,dateEdit,rangeEdit,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到十一個欄位,或字的長短不是預期的', { squeezedBefore, stops })
   const { fits: fitsStop, range: rangeStop, ...cutStops } = stops
   // 文字欄位:左內距、圖示、字、右內距各滑一次;每次從外面進來
   const overInput = {}

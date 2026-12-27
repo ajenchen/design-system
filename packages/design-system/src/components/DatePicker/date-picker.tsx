@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { readonlyTabStopProps, readonlyFieldAria, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, fieldDisplayTextClass, focusFieldInputFromChrome } from '@/design-system/components/Field/field-wrapper'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
+import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from '@/design-system/components/Popover/popover'
@@ -796,6 +797,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       deps: [!typeable && displayValue ? displayLive : ''],
     })
     const triggerTooltipActive = !typeable && !!displayValue && triggerTruncated && !open
+    const tipHandlers = React.useRef<TipHandlers>({})
     // 觸發欄位(可打字時 = 包著輸入框的那一圈欄位)+ 它的日曆浮層 = 同一個欄位(lib/composite-field-focus.ts,待辦總帳 N83):
     // 焦點搬進日曆不算離開;從欄位離開、從日曆直接離開(開著點空白處 / 點下一格)都算,consumer 的 onBlur 只跑一次(2026-10-21 r1b fields F1:
     // 修前只掛在觸發欄位,從日曆直接離開時收不到 blur)。兩邊都掛:觸發欄位經 PopoverTrigger、日曆經 PopoverContent。hook 必在下方 early return 之前
@@ -917,171 +919,164 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
 
     return (
       <Popover open={open} onOpenChange={setOpen}>
-        {/* 截斷 tooltip:恆 wrap(truncated-text.spec.md always-wrap),未截斷或 popover 開啟時
-            open={false} 靜默。TooltipTrigger 放最內側(緊貼 div):PopoverTrigger 注入的
-            data-state 在 TooltipTrigger 內以 triggerProps 後 spread 勝出;反序會被 tooltip 的 data-state 蓋掉。
-            (外框「開著 = 聚焦的框」不靠 data-state,認欄位自己的 `data-field-open`,見下方外框上的 fieldOpenProps。) */}
-        <Tooltip open={triggerTooltipActive ? undefined : false}>
-          <PopoverTrigger asChild type={undefined} ref={fieldTriggerRef} {...fieldFocus.trigger} {...ownTree.capture} onClick={handleFieldClick}>
-            <TooltipTrigger asChild>
-              <div
-                ref={ref}
-                // a11y(2026-07-14 dim-10 修):typeable 模式 combobox 語意(name / state / 鍵盤)
-                // 集中在內層 <input>;外層 div 移除 role / tabIndex
-                // / aria-*,否則形成「關掉鍵盤 handler 的假 combobox tab stop」+ 內層 input 變成
-                // 第二個未命名 tab stop(雙重焦點站)。非 typeable 維持原 div-as-combobox canonical。
-                id={typeable ? undefined : controlId}
-                role={typeable ? undefined : 'combobox'}
-                tabIndex={typeable ? undefined : 0}
-                aria-label={typeable ? undefined : accessibleName}
-                aria-labelledby={typeable ? undefined : labelledBy}
-                aria-invalid={typeable ? undefined : (error || undefined)}
-                aria-required={typeable ? undefined : (fieldCtx?.required || undefined)}
-                aria-describedby={typeable ? undefined : (ariaDescribedByProp ?? fieldCtx?.descriptionId)}
-                aria-errormessage={typeable ? undefined : (ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined))}
-                aria-haspopup={typeable ? undefined : 'dialog'}
-                aria-expanded={typeable ? undefined : open}
-                aria-controls={typeable || !open ? undefined : popupId}
-                data-field-mode="edit"
-                // 打錯格式 / 打進不可選的日子:外框跟著紅,不只讀屏知道(date-picker.spec.md「邊界案例」Invalid date input)
-                data-error={error || inputInvalid ? '' : undefined}
-                className={cn(
-                  fieldWrapperStyles({ mode: 'edit', variant: variant, width: fieldWidthVariant(width), size, error: error || inputInvalid }),
-                  // 全域焦點框關不關由 fieldWrapperStyles 決定,這裡不另寫(同 combobox.tsx)
-                  'text-left cursor-pointer',
-                  className,
-                )}
-                // consumer 的 data-* / id 等先 spread;元件自己的 handler 列在後面、在 handler 內先呼叫 consumer 的
-                // (2026-10-01 前 `{...props}` 在後 → `useFormValidation` getInputProps 帶來的 onKeyDown 整支蓋掉元件的,鍵盤打不開日曆)
-                {...props}
-                style={fieldWidthStyle(width, props.style)}
-                // 表單欄位名稱掛在可聚焦的那一個(規則 8 以 name 定位、聚焦):不可打字時是這個觸發欄位(tabIndex 0)
-                // 轉型:div 的型別沒有 name(規則 8 = form-validation.spec.md;68d7860d 加,2026-10-14 複查)
-                {...(!typeable && name ? ({ name } as unknown as React.HTMLAttributes<HTMLDivElement>) : null)}
-                // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...props}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
-                {...fieldOpenProps(open)}
-                onMouseDown={handleFieldMouseDown}
-                // Radix PopoverTrigger 只 compose onClick(onOpenToggle),`<div>` trigger 無
-                // native Enter/Space→click → 自建 onKeyDown 開 popover(對齊 select.tsx desktop
-                // trigger canonical:Enter / Space / ↓ → 開;Esc → 關)。typeable 模式不攔 — 內層
-                // <input> 自有 Enter/Esc 語意(commit / reset draft);點欄位任何地方都開(見上方 handleFieldClick),
-                // 避免 div 層 keydown 與 input 衝突。
-                onKeyDown={typeable ? undefined : (e) => {
-                  // consumer 先跑(getInputProps 的 Esc 回復:只在這一下歸它時,lib/overlay-escape.ts),擋了預設就不走元件的
+        <PopoverTrigger asChild type={undefined} ref={fieldTriggerRef} {...fieldFocus.trigger} {...ownTree.capture} onClick={handleFieldClick}>
+          <div
+            ref={ref}
+            // a11y(2026-07-14 dim-10 修):typeable 模式 combobox 語意(name / state / 鍵盤)
+            // 集中在內層 <input>;外層 div 移除 role / tabIndex
+            // / aria-*,否則形成「關掉鍵盤 handler 的假 combobox tab stop」+ 內層 input 變成
+            // 第二個未命名 tab stop(雙重焦點站)。非 typeable 維持原 div-as-combobox canonical。
+            id={typeable ? undefined : controlId}
+            role={typeable ? undefined : 'combobox'}
+            tabIndex={typeable ? undefined : 0}
+            aria-label={typeable ? undefined : accessibleName}
+            aria-labelledby={typeable ? undefined : labelledBy}
+            aria-invalid={typeable ? undefined : (error || undefined)}
+            aria-required={typeable ? undefined : (fieldCtx?.required || undefined)}
+            aria-describedby={typeable ? undefined : (ariaDescribedByProp ?? fieldCtx?.descriptionId)}
+            aria-errormessage={typeable ? undefined : (ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined))}
+            aria-haspopup={typeable ? undefined : 'dialog'}
+            aria-expanded={typeable ? undefined : open}
+            aria-controls={typeable || !open ? undefined : popupId}
+            data-field-mode="edit"
+            // 打錯格式 / 打進不可選的日子:外框跟著紅,不只讀屏知道(date-picker.spec.md「邊界案例」Invalid date input)
+            data-error={error || inputInvalid ? '' : undefined}
+            className={cn(
+              fieldWrapperStyles({ mode: 'edit', variant: variant, width: fieldWidthVariant(width), size, error: error || inputInvalid }),
+              // 全域焦點框關不關由 fieldWrapperStyles 決定,這裡不另寫(同 combobox.tsx)
+              'text-left cursor-pointer',
+              className,
+            )}
+            // consumer 的 data-* / id 等先 spread;元件自己的 handler 列在後面、在 handler 內先呼叫 consumer 的
+            // (2026-10-01 前 `{...props}` 在後 → `useFormValidation` getInputProps 帶來的 onKeyDown 整支蓋掉元件的,鍵盤打不開日曆)
+            {...props}
+            {...relayTip(props, tipHandlers)}
+            style={fieldWidthStyle(width, props.style)}
+            // 表單欄位名稱掛在可聚焦的那一個(規則 8 以 name 定位、聚焦):不可打字時是這個觸發欄位(tabIndex 0)
+            // 轉型:div 的型別沒有 name(規則 8 = form-validation.spec.md;68d7860d 加,2026-10-14 複查)
+            {...(!typeable && name ? ({ name } as unknown as React.HTMLAttributes<HTMLDivElement>) : null)}
+            // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...props}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
+            {...fieldOpenProps(open)}
+            onMouseDown={handleFieldMouseDown}
+            // Radix PopoverTrigger 只 compose onClick(onOpenToggle),`<div>` trigger 無
+            // native Enter/Space→click → 自建 onKeyDown 開 popover(對齊 select.tsx desktop
+            // trigger canonical:Enter / Space / ↓ → 開;Esc → 關)。typeable 模式不攔 — 內層
+            // <input> 自有 Enter/Esc 語意(commit / reset draft);點欄位任何地方都開(見上方 handleFieldClick),
+            // 避免 div 層 keydown 與 input 衝突。
+            onKeyDown={typeable ? undefined : (e) => {
+              // consumer 先跑(getInputProps 的 Esc 回復:只在這一下歸它時,lib/overlay-escape.ts),擋了預設就不走元件的
+              onKeyDownProp?.(e)
+              if (e.defaultPrevented) return
+              // 事件來自欄位裡的按鈕(「清除日期」)時照按鈕自己的行為走 —— 否則下面的 preventDefault 取消按鈕的啟動、
+              // 反而打開日曆,鍵盤永遠清不掉(2026-09-30 實測 Enter / 空白都是;Select / Combobox / TimePicker 2026-07-14 已修同一條,本檔漏了)
+              if (e.target !== e.currentTarget && (e.target as HTMLElement).closest?.('button')) return
+              if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); setOpen(true) }
+              if (e.key === 'Escape') setOpen(false)
+            }}
+          >
+            {typeable ? (
+              // Issue 10 typed input(2026-05-10):real `<input>` 接 user 鍵盤打字。
+              // 2026-09-07 訂正:原本這裡寫「Click 在 input 上不 propagate…Calendar icon 點才開
+              // popover」—— **對 Ant 而言是反的**。
+              // Ant Design 官方文件(https://ant.design/components/date-picker)逐字:「By clicking the input box, you can select a date from a
+              // popup calendar」,且 `inputReadOnly` 預設 false(可同時打字)。
+              // 現行:點欄位任何地方都開(開著不關)、焦點留在輸入框(見上方 handleFieldClick / openFocusInGrid)。
+              // a11y(2026-07-14 dim-10 修):input 持完整 combobox 語意(id/name/state);
+              // 外層 div 已讓位(見上方 role/tabIndex 註解);ArrowDown
+              // 開 popover 補鍵盤開啟路徑(原僅 icon click 可開,鍵盤 user 無入口)。
+              <input
+                ref={typedInputRef}
+                type="text"
+                id={controlId}
+                name={name}
+                role="combobox"
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                aria-controls={open ? popupId : undefined}
+                aria-label={accessibleName}
+                aria-labelledby={labelledBy}
+                aria-required={fieldCtx?.required || undefined}
+                aria-describedby={ariaDescribedByProp ?? fieldCtx?.descriptionId}
+                // 自己驗出的格式錯沒有文字(說明由外層 Field 給,date-picker.spec.md「驗證時機」):Field 沒標錯就沒有錯誤那一行,不指過去
+                aria-errormessage={ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined)}
+                className={cn(bareInputStyles, 'truncate', !inputDraft && 'placeholder:text-fg-muted')}
+                value={inputDraft}
+                placeholder={resolvedPlaceholder}
+                aria-invalid={inputInvalid || error || undefined}
+                onChange={(e) => { typedText.current.now = e.target.value; setInputDraft(e.target.value); setInputInvalid(false) }}
+                onCompositionStart={() => { composingRef.current = true }}
+                onCompositionEnd={() => { composingRef.current = false }}
+                // Esc 層(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」):草稿 ≠ 顯示值、或格式錯時,這一下 Esc 歸輸入框還原草稿;
+                // 放在 Dialog 裡第一下只還原草稿、不關對話框。日曆開著時日曆才是最內層(它在這個欄位外面,守門不留)→ 只關日曆、草稿不動
+                {...escapeLayerProps(inputDraft !== displayLive || inputInvalid)}
+                onKeyDown={(e) => {
+                  // 輸入法選字的 Enter / Esc / ↓ 不提交、不還原、不開日曆(判準 lib/ime-composition.ts,全 DS 一支;2026-09-30 前這裡
+                  // 只看 compositionstart/end 的 ref —— Safari 注音按 Enter 選字時 compositionend 先到,那一下 Enter 被當成提交)
+                  if (isImeComposing(e)) return
+                  // 自己的草稿是同一個 `<input>` 上更內層的那一層:Esc 先歸它(consumer 那一層 —— 表單的回復 —— 下一下才輪到);
+                  // 這一下已被 Radix 用來關日曆就不還原(一下只少一層;2026-10-01 前同一下又關日曆又還原草稿)。
+                  // 草稿乾淨時只「看」這一下還在不在、不認領(isEscapeTakenElsewhere):要不要處理是 consumer 的事 —— 在這裡認領了,
+                  // consumer 若沒處理,浮層守門的「沒人認領就照常關」也被擋掉(lib/overlay-escape.ts 檔頭「宣告 ≠ 處理」)
+                  if (e.key === 'Escape') {
+                    if (inputDraft !== displayLive || inputInvalid) {
+                      if (!isEscapeForControl(e)) return
+                      writeInput(displayLive); e.preventDefault(); return
+                    }
+                    if (isEscapeTakenElsewhere(e)) return
+                  }
+                  // 其餘鍵 consumer 先跑、擋了預設就不走元件的(2026-10-01 前 `{...props}` 在外層 div,consumer 的 onKeyDown 到不了輸入框)
                   onKeyDownProp?.(e)
                   if (e.defaultPrevented) return
-                  // 事件來自欄位裡的按鈕(「清除日期」)時照按鈕自己的行為走 —— 否則下面的 preventDefault 取消按鈕的啟動、
-                  // 反而打開日曆,鍵盤永遠清不掉(2026-09-30 實測 Enter / 空白都是;Select / Combobox / TimePicker 2026-07-14 已修同一條,本檔漏了)
-                  if (e.target !== e.currentTarget && (e.target as HTMLElement).closest?.('button')) return
-                  if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); setOpen(true) }
-                  if (e.key === 'Escape') setOpen(false)
+                  if (e.key === 'Enter') { e.preventDefault(); handleInputCommit() }
+                  // 鍵盤 ↓ 打開 = 焦點進日期格(上方 openFocusInGrid)
+                  if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpenFocusInGrid(true); setOpen(true) }
                 }}
-              >
-                {typeable ? (
-                  // Issue 10 typed input(2026-05-10):real `<input>` 接 user 鍵盤打字。
-                  // 2026-09-07 訂正:原本這裡寫「Click 在 input 上不 propagate…Calendar icon 點才開
-                  // popover」—— **對 Ant 而言是反的**。
-                  // Ant Design 官方文件(https://ant.design/components/date-picker)逐字:「By clicking the input box, you can select a date from a
-                  // popup calendar」,且 `inputReadOnly` 預設 false(可同時打字)。
-                  // 現行:點欄位任何地方都開(開著不關)、焦點留在輸入框(見上方 handleFieldClick / openFocusInGrid)。
-                  // a11y(2026-07-14 dim-10 修):input 持完整 combobox 語意(id/name/state);
-                  // 外層 div 已讓位(見上方 role/tabIndex 註解);ArrowDown
-                  // 開 popover 補鍵盤開啟路徑(原僅 icon click 可開,鍵盤 user 無入口)。
-                  <input
-                    ref={typedInputRef}
-                    type="text"
-                    id={controlId}
-                    name={name}
-                    role="combobox"
-                    aria-haspopup="dialog"
-                    aria-expanded={open}
-                    aria-controls={open ? popupId : undefined}
-                    aria-label={accessibleName}
-                    aria-labelledby={labelledBy}
-                    aria-required={fieldCtx?.required || undefined}
-                    aria-describedby={ariaDescribedByProp ?? fieldCtx?.descriptionId}
-                    // 自己驗出的格式錯沒有文字(說明由外層 Field 給,date-picker.spec.md「驗證時機」):Field 沒標錯就沒有錯誤那一行,不指過去
-                    aria-errormessage={ariaErrorMessageProp ?? (error ? fieldCtx?.errorId : undefined)}
-                    className={cn(bareInputStyles, 'truncate', !inputDraft && 'placeholder:text-fg-muted')}
-                    value={inputDraft}
-                    placeholder={resolvedPlaceholder}
-                    aria-invalid={inputInvalid || error || undefined}
-                    onChange={(e) => { typedText.current.now = e.target.value; setInputDraft(e.target.value); setInputInvalid(false) }}
-                    onCompositionStart={() => { composingRef.current = true }}
-                    onCompositionEnd={() => { composingRef.current = false }}
-                    // Esc 層(keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」):草稿 ≠ 顯示值、或格式錯時,這一下 Esc 歸輸入框還原草稿;
-                    // 放在 Dialog 裡第一下只還原草稿、不關對話框。日曆開著時日曆才是最內層(它在這個欄位外面,守門不留)→ 只關日曆、草稿不動
-                    {...escapeLayerProps(inputDraft !== displayLive || inputInvalid)}
-                    onKeyDown={(e) => {
-                      // 輸入法選字的 Enter / Esc / ↓ 不提交、不還原、不開日曆(判準 lib/ime-composition.ts,全 DS 一支;2026-09-30 前這裡
-                      // 只看 compositionstart/end 的 ref —— Safari 注音按 Enter 選字時 compositionend 先到,那一下 Enter 被當成提交)
-                      if (isImeComposing(e)) return
-                      // 自己的草稿是同一個 `<input>` 上更內層的那一層:Esc 先歸它(consumer 那一層 —— 表單的回復 —— 下一下才輪到);
-                      // 這一下已被 Radix 用來關日曆就不還原(一下只少一層;2026-10-01 前同一下又關日曆又還原草稿)。
-                      // 草稿乾淨時只「看」這一下還在不在、不認領(isEscapeTakenElsewhere):要不要處理是 consumer 的事 —— 在這裡認領了,
-                      // consumer 若沒處理,浮層守門的「沒人認領就照常關」也被擋掉(lib/overlay-escape.ts 檔頭「宣告 ≠ 處理」)
-                      if (e.key === 'Escape') {
-                        if (inputDraft !== displayLive || inputInvalid) {
-                          if (!isEscapeForControl(e)) return
-                          writeInput(displayLive); e.preventDefault(); return
-                        }
-                        if (isEscapeTakenElsewhere(e)) return
-                      }
-                      // 其餘鍵 consumer 先跑、擋了預設就不走元件的(2026-10-01 前 `{...props}` 在外層 div,consumer 的 onKeyDown 到不了輸入框)
-                      onKeyDownProp?.(e)
-                      if (e.defaultPrevented) return
-                      if (e.key === 'Enter') { e.preventDefault(); handleInputCommit() }
-                      // 鍵盤 ↓ 打開 = 焦點進日期格(上方 openFocusInGrid)
-                      if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpenFocusInGrid(true); setOpen(true) }
-                    }}
-                    // 失焦提交草稿;consumer 的 onBlur 由外層欄位的 PopoverTrigger 轉(輸入框 + 日曆浮層 = 同一個欄位,見上方 fieldFocus),排在提交之後
-                    onBlur={(e) => {
-                      if (composingRef.current) return
-                      if (showClear) { setClearHeld(true); releaseClear(e.relatedTarget) }
-                      handleInputCommit()
-                    }}
-                    // 2026-09-07(user 問點下去為何不是直接開日曆同時可以打字):原本這裡 `stopPropagation` 把點擊吞掉,只有點到圖示那一小塊才會開。
-                    // Ant Design 官方文件(https://ant.design/components/date-picker)逐字:「By clicking the input box, you can select a date from a popup calendar」,而且 `inputReadOnly`
-                    // 預設 false(可同時打字)。現在點輸入框 = 點欄位(上方 handleFieldClick),這裡不另掛指標事件
-                  />
-                ) : (
-                  // ref = 截斷量測點(值 span 是截斷元素;tooltip trigger 在外層 host div,見 triggerTruncationRef 註解)
-                  <span ref={triggerTruncationRef} className={cn(bareInputStyles, 'truncate', !displayValue && 'text-fg-muted')}>
-                    {triggerText}
-                  </span>
-                )}
-                {showClear && (
-                  <FieldClearButton
-                    size={size ?? 'md'}
-                    label={labels.clear}
-                    // 按鈕隨清空卸載:焦點在它身上先交回欄位(可打字 → 輸入框;否則觸發欄位),不掉到 body
-                    //(Field 共用的 × ../Field/field-clear-button.tsx,交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount)
-                    focusOwner={(button) => typedInputRef.current ?? button.closest<HTMLElement>('[role="combobox"]')}
-                    onBlur={typeable ? (e) => releaseClear(e.relatedTarget) : undefined}
-                    // Clear = 立刻 commit + 同步 draft(對齊 user 體感)
-                    // 不走 needConfirm「等確定」語義 — X 在 trigger 上是 standard clear affordance,
-                    // 應立刻清空。dual-state 必同步:value('') + draft(null),否則 popover 開
-                    // 著時 displayValue=draft 仍顯示舊值(displayValue = needConfirm ? draft : value)。
-                    // 2026-12-09 dptype(規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
-                    // 連輸入框裡打的字一起清(修前靠「值變了 → 同步輸入框」,值本來就空時打的字清不掉);沒有值、只清打的字時不送 onChange;
-                    // 單日 / 日期加時間清完一律收起(修前是 × 隨清空卸載、Radix 誤判成點外面才關,不是規則)
-                    onClear={() => {
-                      if (value || unsettledRef.current) onChange?.('')
-                      unsettledRef.current = null
-                      setDraft(null)
-                      writeInput('')
-                      if (open) setOpen(false)
-                    }}
-                  />
-                )}
-                <ItemSuffix className="pointer-events-none">
-                  <CalendarIcon size={iconSize} className="text-fg-muted" aria-hidden />
-                </ItemSuffix>
-              </div>
-            </TooltipTrigger>
-          </PopoverTrigger>
-          <TooltipContent>{triggerTooltipActive ? displayLive : null}</TooltipContent>
-        </Tooltip>
+                // 失焦提交草稿;consumer 的 onBlur 由外層欄位的 PopoverTrigger 轉(輸入框 + 日曆浮層 = 同一個欄位,見上方 fieldFocus),排在提交之後
+                onBlur={(e) => {
+                  if (composingRef.current) return
+                  if (showClear) { setClearHeld(true); releaseClear(e.relatedTarget) }
+                  handleInputCommit()
+                }}
+                // 2026-09-07(user 問點下去為何不是直接開日曆同時可以打字):原本這裡 `stopPropagation` 把點擊吞掉,只有點到圖示那一小塊才會開。
+                // Ant Design 官方文件(https://ant.design/components/date-picker)逐字:「By clicking the input box, you can select a date from a popup calendar」,而且 `inputReadOnly`
+                // 預設 false(可同時打字)。現在點輸入框 = 點欄位(上方 handleFieldClick),這裡不另掛指標事件
+              />
+            ) : (
+              // ref = 截斷量測點(值 span 是截斷元素;提示指到外層 host div,見 triggerTruncationRef 註解)
+              <span ref={triggerTruncationRef} className={cn(bareInputStyles, 'truncate', !displayValue && 'text-fg-muted')}>
+                {triggerText}
+              </span>
+            )}
+            {showClear && (
+              <FieldClearButton
+                size={size ?? 'md'}
+                label={labels.clear}
+                // 按鈕隨清空卸載:焦點在它身上先交回欄位(可打字 → 輸入框;否則觸發欄位),不掉到 body
+                //(Field 共用的 × ../Field/field-clear-button.tsx,交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount)
+                focusOwner={(button) => typedInputRef.current ?? button.closest<HTMLElement>('[role="combobox"]')}
+                onBlur={typeable ? (e) => releaseClear(e.relatedTarget) : undefined}
+                // Clear = 立刻 commit + 同步 draft(對齊 user 體感)
+                // 不走 needConfirm「等確定」語義 — X 在 trigger 上是 standard clear affordance,
+                // 應立刻清空。dual-state 必同步:value('') + draft(null),否則 popover 開
+                // 著時 displayValue=draft 仍顯示舊值(displayValue = needConfirm ? draft : value)。
+                // 2026-12-09 dptype(規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」):
+                // 連輸入框裡打的字一起清(修前靠「值變了 → 同步輸入框」,值本來就空時打的字清不掉);沒有值、只清打的字時不送 onChange;
+                // 單日 / 日期加時間清完一律收起(修前是 × 隨清空卸載、Radix 誤判成點外面才關,不是規則)
+                onClear={() => {
+                  if (value || unsettledRef.current) onChange?.('')
+                  unsettledRef.current = null
+                  setDraft(null)
+                  writeInput('')
+                  if (open) setOpen(false)
+                }}
+              />
+            )}
+            <ItemSuffix className="pointer-events-none">
+              <CalendarIcon size={iconSize} className="text-fg-muted" aria-hidden />
+            </ItemSuffix>
+          </div>
+        </PopoverTrigger>
+        <ValueTip open={triggerTooltipActive} text={triggerTooltipActive ? displayLive : null} anchor={fieldTriggerRef} handlers={tipHandlers} />
         {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
         <FieldMenuAlignScope>
         <PopoverContent
@@ -1427,6 +1422,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, ref)
     const startTooltipActive = !!startIso && startTruncated && !open
     const endTooltipActive = !!endIso && endTruncated && !open
+    const startTip = React.useRef<TipHandlers>({}), endTip = React.useRef<TipHandlers>({})
 
     const panelRange = needConfirm ? draft : picked
     const [panelStart, panelEnd] = panelRange
@@ -1705,72 +1701,58 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
             // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 `{...props}` 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
             {...fieldOpenProps(open)}
           >
-            {/* 兩端截斷 tooltip:恆 wrap、未截斷 open={false} 靜默(truncated-text.spec.md
-                always-wrap);TooltipTrigger asChild 只合併 handler / data-state 到 button,
-                零多餘 DOM → wrapper flex 佈局不變。內層 span = 量測點(見 startTruncationRef 註解)。 */}
-            <Tooltip open={startTooltipActive ? undefined : false}>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  ref={startBtnRef}
-                  onClick={() => openWithActive('start')}
-                  // 指標按著時落下的焦點不畫框、真的按鍵才畫(外框空白處按下時程式聚焦這一顆,見上方外框 onMouseDown;BL-301)
-                  onPointerDown={pointerFocusGuard.onPointerDown}
-                  onFocus={pointerFocusGuard.onFocus}
-                  onKeyDown={pointerFocusGuard.onKeyDown}
-                  onBlur={pointerFocusGuard.onBlur}
-                  data-active-end={open && activeEnd === 'start' ? 'true' : undefined}
-                  aria-label={startAriaLabel}
-                  aria-describedby={endDescribedBy}
-                  aria-haspopup="dialog"
-                  aria-expanded={open && activeEnd === 'start'}
-                  data-range-end="start"
-                  className={cn(
-                    bareInputStyles,
-                    // 作用端盒子(RANGE_END_BOX):Tag 內縮矩形、面板開著鋪淺藍底、鍵盤停在這一顆畫往內焦點框;字的位置不變
-                    'flex items-center text-left cursor-pointer',
-                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD.start,
-                    error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
-                    !startIso && 'text-fg-muted',
-                  )}
-                >
-                  <span ref={startTruncationRef} className={RANGE_END_TEXT_CLASS}>{startText}</span>
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>{startTooltipActive ? startText : null}</TooltipContent>
-            </Tooltip>
+            {/* 兩端的全文提示:按鈕不包,提示掛在旁邊、不畫東西(Field/field-value-tip.tsx)。內層 span = 量測點(見 startTruncationRef 註解)。 */}
+            <button
+              type="button"
+              ref={startBtnRef}
+              onClick={() => openWithActive('start')}
+              // 指標按著時落下的焦點不畫框、真的按鍵才畫(外框空白處按下時程式聚焦這一顆,見上方外框 onMouseDown;BL-301)
+              onKeyDown={pointerFocusGuard.onKeyDown}
+              {...relayTip(pointerFocusGuard, startTip)}
+              data-active-end={open && activeEnd === 'start' ? 'true' : undefined}
+              aria-label={startAriaLabel}
+              aria-describedby={endDescribedBy}
+              aria-haspopup="dialog"
+              aria-expanded={open && activeEnd === 'start'}
+              data-range-end="start"
+              className={cn(
+                bareInputStyles,
+                // 作用端盒子(RANGE_END_BOX):Tag 內縮矩形、面板開著鋪淺藍底、鍵盤停在這一顆畫往內焦點框;字的位置不變
+                'flex items-center text-left cursor-pointer',
+                RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD.start,
+                error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
+                !startIso && 'text-fg-muted',
+              )}
+            >
+              <span ref={startTruncationRef} className={RANGE_END_TEXT_CLASS}>{startText}</span>
+            </button>
+            <ValueTip open={startTooltipActive} text={startTooltipActive ? startText : null} anchor={startBtnRef} handlers={startTip} />
             <ArrowRight size={iconSize} className="shrink-0 text-fg-muted" aria-hidden />
-            <Tooltip open={endTooltipActive ? undefined : false}>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  ref={endBtnRef}
-                  onClick={() => openWithActive('end')}
-                  // 同起始端那顆(BL-301)
-                  onPointerDown={pointerFocusGuard.onPointerDown}
-                  onFocus={pointerFocusGuard.onFocus}
-                  onKeyDown={pointerFocusGuard.onKeyDown}
-                  onBlur={pointerFocusGuard.onBlur}
-                  data-active-end={open && activeEnd === 'end' ? 'true' : undefined}
-                  aria-label={endAriaLabel}
-                  aria-describedby={endDescribedBy}
-                  aria-haspopup="dialog"
-                  aria-expanded={open && activeEnd === 'end'}
-                  data-range-end="end"
-                  className={cn(
-                    bareInputStyles,
-                    // 作用端盒子:同起始端那顆(靠箭頭那側撐到箭頭 + 內縮、右側撐到右側圖示 − 內縮)
-                    'flex items-center text-left cursor-pointer',
-                    RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD.end,
-                    error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
-                    !endIso && 'text-fg-muted',
-                  )}
-                >
-                  <span ref={endTruncationRef} className={RANGE_END_TEXT_CLASS}>{endText}</span>
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>{endTooltipActive ? endText : null}</TooltipContent>
-            </Tooltip>
+            <button
+              type="button"
+              ref={endBtnRef}
+              onClick={() => openWithActive('end')}
+              // 同起始端那顆(BL-301)
+              onKeyDown={pointerFocusGuard.onKeyDown}
+              {...relayTip(pointerFocusGuard, endTip)}
+              data-active-end={open && activeEnd === 'end' ? 'true' : undefined}
+              aria-label={endAriaLabel}
+              aria-describedby={endDescribedBy}
+              aria-haspopup="dialog"
+              aria-expanded={open && activeEnd === 'end'}
+              data-range-end="end"
+              className={cn(
+                bareInputStyles,
+                // 作用端盒子:同起始端那顆(靠箭頭那側撐到箭頭 + 內縮、右側撐到右側圖示 − 內縮)
+                'flex items-center text-left cursor-pointer',
+                RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD.end,
+                error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
+                !endIso && 'text-fg-muted',
+              )}
+            >
+              <span ref={endTruncationRef} className={RANGE_END_TEXT_CLASS}>{endText}</span>
+            </button>
+            <ValueTip open={endTooltipActive} text={endTooltipActive ? endText : null} anchor={endBtnRef} handlers={endTip} />
             {showClear && (
               <FieldClearButton
                 size={size ?? 'md'}

@@ -1,4 +1,4 @@
-// @internal — DS-internal 單元(Input / TimePicker 的值放不下時滑過看全文);不隨 index.ts re-export 進 npm public surface。
+// @internal — DS-internal 單元(Input / TimePicker / DatePicker 的值放不下時滑過看全文);不隨 index.ts re-export 進 npm public surface。
 import * as React from 'react'
 
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
