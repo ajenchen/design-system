@@ -174,6 +174,7 @@ export function placementReferenceOf(registry: Registry | null, family: OverlayF
 }
 
 const ANCHOR_WIDTH = "--radix-popper-anchor-width"
+const MOVES = ["pointerover", "pointerout", "transitionstart", "animationstart"]
 const HIDDEN = "data-anchor-hidden"
 const SHOWN = "data-anchor-shown"
 /** 錨點看不到、藏起來的浮層(一般擺法與蓋在錨點上) */
@@ -225,9 +226,11 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     }
     frame = still < STILL_FRAMES ? requestAnimationFrame(writeWidth) : 0
   }
-  const changed = (family === "popover" || family === "dropdown-menu") && typeof MutationObserver !== "undefined"
-    ? new MutationObserver(() => { cancelAnimationFrame(frame); still = 0; writeWidth() }) : null
+  const wake = () => { cancelAnimationFrame(frame); still = 0; writeWidth() }
+  const changed = (family === "popover" || family === "dropdown-menu") && typeof MutationObserver !== "undefined" ? new MutationObserver(wake) : null
   changed?.observe(node.ownerDocument.body, { subtree: true, childList: true, characterData: true, attributes: true })
+  // 頁面內容沒改也會變寬的:滑過那一列才出現的按鈕(滑鼠移到清單上就收回)、晚一點才開始的過場與動畫
+  for (const type of changed ? MOVES : []) node.ownerDocument.addEventListener(type, wake, true)
   const follow = (el: Element | null) => {
     if (el === followed) return
     stopFollow?.()
@@ -269,6 +272,7 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     node.removeEventListener("keydown", onKeyDown, true)
     follow(null)
     changed?.disconnect()
+    for (const type of MOVES) node.ownerDocument.removeEventListener(type, wake, true)
     cancelAnimationFrame(frame)
     stop()
     view?.removeEventListener("scroll", judge, { capture: true })

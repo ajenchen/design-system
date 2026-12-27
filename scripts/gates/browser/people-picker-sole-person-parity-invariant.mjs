@@ -46,7 +46,7 @@
  *         多人欄位的外層比它寬(同排有別的東西、兩欄格線、外層有內距)時,用得到箭頭前的空隙(沒有箭頭 = 右內距,到外框內緣為止);剛好佔滿外層時不借,寫死寬、填滿寬都一樣,外層的捲軸不算;要收「+N」時只算自己那一格。都跟 0.1.0-beta.167 一樣(BL-1297)。
  *         寫死寬的多人欄位,只有外層變寬、變窄、藏起來再打開時,露幾位跟直接用那個寬打開相同(BL-1452)。
  *         多人欄位旁邊的標題會折行時,藏著掛上再打開也收到 0 次「ResizeObserver loop」錯誤:欄位收窄讓標題少折一行,外層只有高變(BL-1450)。
- *         選項清單、選單開著時外層變窄變寬(含有過場動畫的):同一格跟著欄位、觸發鈕的寬,頁面收到 0 次「ResizeObserver loop」錯誤(BL-1450)。
+ *         選項清單、選單開著時外層變窄變寬(含過場動畫、晚一點才開始的過場、滑過才出現的按鈕):同一格跟著欄位、觸發鈕的寬,頁面收到 0 次「ResizeObserver loop」錯誤(BL-1450)。
  *         跟標題、按鈕、別的欄位同排:那一排不凸出;小排沒寫 min-w-0 時至少露一個再收「+N」;檢視的 3 位、檢視的一個標籤不被旁邊壓光;很窄、只剩「+N」時它整個看得到(BL-1297)。標題照規格寫最小寬、小排寫 min-w-0 時,下拉與多人、標籤的箭頭都在框裡(BL-1350、BL-1381)。
  *         只有一個標籤、欄位窄時,先用掉右邊的空隙才截字;檢視沒有外框也沒有箭頭,不超出自己那一格;標籤樣式下拉的檢視也是,寬由內容決定的外層裡照樣是整個字的寬(BL-1356)。
  *         表格格子裡、填滿寬單獨放、跟別的東西同排:多人與標籤露的個數逐格不比 0.1.0-beta.167 少(BL-1297)。
@@ -1468,19 +1468,35 @@ const shownFoldingRow = { id: 'shown-folding', group: 'folding', show: 'late-ins
 } }
 
 /** 清單的下限是欄位的寬,最少 240px(select-menu.tsx);選單的下限是觸發鈕的寬(dropdown-menu.tsx) */
-const listFollowsRow = { id: 'list-follows', group: 'open', show: 'late-inside', what: '標籤、多人欄位的清單與選單開著時外層變窄變寬、有過場動畫地變窄:畫出來的每一格都跟欄位、觸發鈕一樣寬(清單最少 240px),頁面收到 0 次「ResizeObserver loop」錯誤(BL-1450)', run: async ({ page }) => {
-  const bad = []; let cells = 0
-  for (const [kind, value, grid] of [['tags', [1, 0, 6, 3, 2]], ['tags', [1, 0, 6, 3, 2], 'auto auto'], ['people', 6], ['people', 6, 'auto auto'], ['menu']]) {
+const listFollowsRow = { id: 'list-follows', group: 'open', show: 'late-inside', what: '標籤、多人欄位的清單與選單開著時外層變窄變寬 —— 直接改、有過場動畫、過場晚 0.3 秒才開始、分段的動畫、滑鼠從那一列移到清單或移出頁面:畫出來的每一格都跟欄位、觸發鈕一樣寬(清單最少 240px,也不比自己的內容窄),頁面收到 0 次「ResizeObserver loop」錯誤(BL-1450)', run: async ({ page }) => {
+  const bad = [], tags = [1, 0, 6, 3, 2]; let cells = 0
+  await page.addStyleTag({ content: '[data-hover-narrow]:hover { width: 420px !important } @keyframes list-follows { from { width: 600px } to { width: 320px } }' }) // 滑過那一列才出現按鈕,欄位被擠窄
+  for (const [kind, value, grid, hover] of [['tags', tags], ['tags', tags, 'auto auto'], ['people', 6], ['people', 6, 'auto auto'], ['menu'], ['tags', tags, , '移到清單'], ['people', 6, , '移出頁面'], ['menu', , , '移到清單']]) {
     await page.evaluate(([f, grid]) => window.__mix([{ mode: 'edit', width: 600, grid, f }], true), [[...(grid ? [['folding']] : []), [kind, value]], grid])
+    if (hover) await page.evaluate(() => document.querySelector('[data-case="mix"] > [data-t="box"]').setAttribute('data-hover-narrow', ''))
     await page.locator(`[data-case="mix"] ${kind === 'menu' ? 'button' : '[role="combobox"]'}`).first().click(); await page.waitForSelector('[role="option"], [role="menuitem"]')
-    const got = await page.evaluate(async () => {
+    await page.evaluate((hover) => {
       const painted = () => new Promise((next) => requestAnimationFrame(() => { const { port1, port2 } = new MessageChannel(); port1.onmessage = next; port2.postMessage(0) })), box = document.querySelector('[data-case="mix"] > [data-t="box"]'), list = document.querySelector('[data-radix-popper-content-wrapper]').firstElementChild
-      const field = [...box.querySelectorAll('[aria-controls]')].find((e) => e.getAttribute('aria-controls') === list.id) ?? box.querySelector('[aria-expanded="true"]'); let loops = 0, cells = 0; const off = [], hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }; addEventListener('error', hear)
-      for (let i = 0; i < 4; i++) await painted()
-      for (const px of [480, 380, 300, 420, 600, 320]) { if (px === 320) box.style.transition = 'width 200ms linear'; box.style.width = `${px}px`; for (let i = 0; i < (px === 320 ? 16 : 3); i++) { await painted(); cells++; const want = Math.max(list.matches('[role="menu"]') ? 0 : 240, field.getBoundingClientRect().width), wide = list.getBoundingClientRect().width; if (Math.abs(wide - want) > 0.6) off.push(`${px}px 第 ${i + 1} 格:清單 ${Math.round(wide)}、欄位 ${Math.round(want)}`) } }
-      removeEventListener('error', hear); return { loops, cells, off }
-    })
-    cells += got.cells; if (got.loops || got.off.length) bad.push(`${kind}${grid ? ' 兩欄格線' : ''}:錯誤 ${got.loops} 次 ${got.off[0] ?? ''}`)
+      const field = [...box.querySelectorAll('[aria-controls]')].find((e) => e.getAttribute('aria-controls') === list.id) ?? box.querySelector('[aria-expanded="true"]'); let loops = 0, cells = 0, own = 0; const off = [], widths = new Set(), hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }; addEventListener('error', hear)
+      const look = async (name, frames) => { for (let i = 0; i < frames; i++) { await painted(); cells++; const px = field.getBoundingClientRect().width, want = Math.max(list.matches('[role="menu"]') ? 0 : 240, own, px), wide = list.getBoundingClientRect().width; widths.add(Math.round(px)); if (Math.abs(wide - want) > 0.6) off.push(`${name} 第 ${i + 1} 格:清單 ${Math.round(wide)}、欄位 ${Math.round(px)}`) } }
+      window.__looked = (async () => {
+        for (let i = 0; i < 4; i++) await painted()
+        const min = list.style.minWidth; list.style.minWidth = '0'; own = list.getBoundingClientRect().width; list.style.minWidth = min // 清單的內容自己要多寬,跟字型走
+        if (hover) for (let i = 0; i < 30; i++) await painted() // 剛打開時還在逐格看;等它睡了再移,才量得到叫不叫得醒
+        window.__looking = true
+        if (hover) await look(`滑鼠${hover}`, 30)
+        else {
+          for (const px of [480, 380, 300, 420, 600]) { box.style.width = `${px}px`; await look(`${px}px`, 3) }
+          for (const [px, late, frames] of [[320, 0, 16], [560, 300, 40]]) { box.style.transition = `width 200ms linear ${late}ms`; box.style.width = `${px}px`; await look(`過場${late ? '晚 0.3 秒' : ''}到 ${px}px`, frames) }
+          box.style.animation = 'list-follows 400ms steps(4) both'; await look('分四段變窄的動畫', 32) // 段與段之間沒有事件,要自己逐格看
+        }
+        removeEventListener('error', hear); window.__looking = false; return { loops, cells, off, moved: widths.size > 1 }
+      })()
+    }, hover)
+    if (hover) { await page.waitForFunction(() => window.__looking); const at = await page.locator('[role="option"], [role="menuitem"]').first().boundingBox(); await (hover === '移出頁面' ? page.mouse.move(-30, -30) : page.mouse.move(at.x + at.width / 2, at.y + at.height / 2)) }
+    const got = await page.evaluate(() => window.__looked), name = `${kind}${grid ? ' 兩欄格線' : ''}${hover ? ` 滑鼠${hover}` : ''}`
+    if (!got.moved && kind !== 'menu') throw new InstrumentError(`list-follows 前提沒成立:${name} 的欄位寬沒有變`)
+    cells += got.cells; if (got.loops || got.off.length) bad.push(`${name}:錯誤 ${got.loops} 次 ${got.off[0] ?? ''}`)
     await page.keyboard.press('Escape'); await page.waitForSelector('[role="option"], [role="menuitem"]', { state: 'detached' })
   }
   return [!bad.length, bad.join(';') || `${cells} 格都一樣寬,錯誤 0 次`]
@@ -1751,8 +1767,12 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /  changed\?\.observe\([^\n]*\n/, '') },
   { id: 'menu-follows-late', group: 'open', what: '只有清單先寫寬、選單沒有(修前)', file: ANCHOR_WATCH, red: ['list-follows'],
     apply: (s) => replaceOnce(s, /\(family === "popover" \|\| family === "dropdown-menu"\)/, 'family === "popover"') },
-  { id: 'list-follows-once', group: 'open', what: '外層動的那一下寫一次就睡:有過場動畫時後面每一格都慢', file: ANCHOR_WATCH, red: ['list-follows'],
+  { id: 'list-follows-once', group: 'open', what: '外層動的那一下寫一次就睡:動畫後面幾段照樣等尺寸通知', file: ANCHOR_WATCH, red: ['list-follows'],
     apply: (s) => replaceOnce(s, /still < STILL_FRAMES \? requestAnimationFrame\(writeWidth\) : 0/, '0') },
+  { id: 'list-follows-moves', group: 'open', what: '只看頁面內容有沒有改:滑過的樣式、晚一點才開始的過場叫不醒它', file: ANCHOR_WATCH, red: ['list-follows'],
+    apply: (s) => replaceOnce(s, /changed \? MOVES : \[\]/, '[]') },
+  { id: 'list-follows-out', group: 'open', what: '只看滑鼠移到誰身上:直接移出頁面時沒有這個事件', file: ANCHOR_WATCH, red: ['list-follows'],
+    apply: (s) => replaceOnce(s, /"pointerout", /, '') },
   { id: 'shown-never-again', group: 'later', what: '先不看之後沒有接著看:之後改寬不重算', file: HUG_ROOM, red: ['shown-quiet'],
     apply: (s) => replaceOnce(s, /if \(watchers\.has\(el\)\) observer!\.observe\(el\)/, ';') },
   { id: 'view-one-crushed', group: 'later', what: '檢視只有一個標籤時外層也可以縮到沒有寬(修前)', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside'],
