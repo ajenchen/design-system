@@ -31,6 +31,7 @@ import { Command, CommandInput, CommandItem, CommandList } from '@/design-system
 import { DateGrid } from '@/design-system/components/DateGrid/date-grid'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
+import { Select } from '@/design-system/components/Select/select'
 import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
 import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
 import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
@@ -46,6 +47,7 @@ const tabs = () => <div style={{ width: 300 }}><Held first="t0">{(value: any, se
 const projects = (n: number) => many(n, (i) => <CommandItem key={i} value={'專案 ' + (i + 1)}>{'專案 ' + (i + 1)}</CommandItem>)
 const commands = () => <Held first="專案 30">{(value: any, set: any) => <div style={{ width: 300 }}><Command value={value} onValueChange={set}><CommandInput placeholder="搜尋專案" /><CommandList>{projects(60)}</CommandList></Command></div>}</Held>
 const photos = (opts: any) => () => <Held first={{ opts, album: 'a' }}>{(now: any) => <div style={{ width: 300, padding: 40 }}><Carousel aria-label="活動" opts={now.opts}><CarouselContent key={now.album}>{many(6, (i) => <CarouselItem key={i}><div style={{ height: 80 }}>{'第 ' + (i + 1) + ' 張'}</div></CarouselItem>)}</CarouselContent><CarouselNext /></Carousel></div>}</Held>
+const pickOne = () => <Select aria-label="專案" defaultOpen value="p40" onChange={nothing} options={many(60, (i) => ({ value: 'p' + (i + 1), label: '專案 ' + (i + 1) }))} />
 const CASES: Record<string, () => React.ReactNode> = {
   week: calendar, slot: calendar, 'week-first': calendar, 'week-switched': calendar,
   card: () => <div style={{ width: 400, height: 420, position: 'relative', display: 'flex' }}><AgentPanel open onClose={nothing}><AgentConversation><AgentMessage role="agent">請選一組</AgentMessage></AgentConversation><div className="relative"><AgentPromptInput value="" onValueChange={nothing} onSubmit={nothing} attachments={[]} onRemoveAttachment={nothing} onAddAttachment={nothing} /><AgentDecisionCard questions={ASK} onSubmit={nothing} onCancel={nothing} /></div></AgentPanel></div>,
@@ -60,6 +62,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'range-time': () => <DatePicker.Range aria-label="展期" showTime defaultOpen value={[null, null]} onChange={nothing} disabledDate={(day: Date) => day <= new Date()} />,
   command: commands, 'command-moved': commands,
   'command-shorter': () => <Held first={260}>{(height: number) => <div style={{ width: 300 }}><Command defaultValue="專案 30"><CommandInput placeholder="搜尋專案" /><CommandList maxHeight={height}>{projects(60)}</CommandList></Command></div>}</Held>,
+  select: pickOne, 'select-half': pickOne,
   'command-late': () => <Held first={0}>{(n: number) => <div style={{ width: 300 }}><Command defaultValue="專案 30"><CommandInput placeholder="搜尋專案" /><CommandList>{projects(n)}</CommandList></Command></div>}</Held>,
   viewer: () => <FileViewer open onOpenChange={nothing} files={DRAWINGS} />,
   zoom: () => <FileViewer open onOpenChange={nothing} files={DRAWINGS.slice(0, 1)} />,
@@ -82,7 +85,7 @@ let n = 0
 w.__show = (id: string, { strict = false, by = 'activity', first = true } = {}) => { const Mode = strict ? React.StrictMode : React.Fragment; window.scrollTo(0, 0); root.render(<Mode key={n++}><TooltipProvider><div data-case={id} style={{ minHeight: 2400 }}><Stage id={id} by={by} first={first} /></div></TooltipProvider></Mode>) }
 /** 打開之後,連續 8 格畫出來的樣子各讀一次。讀的時機 = 這一格剛畫完、別的工作還沒插進來(user-blocking 排在 React 自己排的前面),不然只畫了一格的錯會被後面的改掉。tap = 由外面真的點一下打開 */
 w.__frames = (read: string, tap: boolean) => new Promise((done) => {
-  const seen: string[] = [], now = new Function('return String(' + read + ')') as () => string
+  const seen: string[] = [], now = new Function('try { return String(' + read + ') } catch { return "讀不到" }') as () => string // 要讀的東西那一格不在畫面上也算一格,不能丟例外卡住
   const paint = () => requestAnimationFrame(() => w.scheduler.postTask(() => { if (document.querySelector('[data-stage]')!.checkVisibility()) seen.push(now()); if (seen.length < 8) paint(); else done(seen) }, { priority: 'user-blocking' }))
   if (!tap) w.__on(true)
   paint()
@@ -92,6 +95,8 @@ root.render(<p data-harness-ready="">ready</p>)
 
 const BOX = `[...document.querySelectorAll('[data-case] :is([data-radix-scroll-area-viewport], [data-box])')].find((e) => e.scrollHeight > e.clientHeight + 20)`
 const TOP = `Math.round(${BOX}.scrollTop)`, TABS = `document.querySelector('[role="tablist"]').closest('[data-overflow-scroller]') ?? [...document.querySelectorAll('[data-case] *')].find((e) => e.scrollWidth > e.clientWidth + 20)`
+/** 浮層裡的清單(畫在 [data-case] 外面) */
+const LIST = `document.querySelector('[cmdk-list]').closest('[data-radix-scroll-area-viewport]')`
 /** 反白的那一項整列都在清單露出來的範圍裡 */
 const ACTIVE_SEEN = `(() => { const row = document.querySelector('[cmdk-item][data-selected="true"]'); if (!row) return '還沒有選項'; const at = row.getBoundingClientRect(), port = row.closest('[data-radix-scroll-area-viewport]').getBoundingClientRect(); return at.top >= port.top - 1 && at.bottom <= port.bottom + 1 })()`
 /** 輪播框裡看得到的那幾張(換張途中會是兩張) */
@@ -100,7 +105,7 @@ const next = (times, there) => async (page) => { for (let i = 0; i < times; i++)
 const scrollTo = (top) => (page) => page.evaluate(`${BOX}.scrollTop = ${top}`)
 const WAYS = [{ way: '藏起', by: 'activity' }, { way: '嚴格模式藏起', by: 'activity', strict: true }, { way: '藏起、點一下就打開', by: 'activity', tap: true }, { way: '重新載入', by: 'load' }]
 const DISPLAY = [{ way: 'display: none', by: 'display' }, { way: '嚴格模式 display: none', by: 'display', strict: true }]
-/** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著 */
+/** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著。`times` = 連藏幾次(每次偏一點的錯會累加)。`motion` = 不減少動態地量 */
 const CELLS = [
   { id: 'week', what: '行事曆週檢視捲到的時段', read: TOP, act: scrollTo(100), moved: true },
   { id: 'week-first', group: 'week', ways: DISPLAY, late: true, want: 'start', what: '行事曆週檢視一開始就藏著,第一次打開捲到開始時段', read: TOP, moved: true },
@@ -124,10 +129,12 @@ const CELLS = [
   { id: 'command-moved', group: 'command', what: '藏著的時候反白換成別項,打開就看得到那一項', want: 'true', read: ACTIVE_SEEN, act: scrollTo(100), hidden: (page) => page.evaluate(() => window.__pick('專案 55')) },
   { id: 'command-late', group: 'command', what: '選項還沒來就藏起,藏著時才到,打開看得到反白的那一項', want: 'true', read: ACTIVE_SEEN, hidden: (page) => page.evaluate(() => window.__pick(60)) },
   { id: 'command-shorter', group: 'command', what: '藏著的時候清單變矮,打開看得到反白的那一項', want: 'true', read: ACTIVE_SEEN, hidden: (page) => page.evaluate(() => window.__pick(120)) },
+  { id: 'select', motion: 'no-preference', times: 2, what: '下拉選單捲到哪(打開時有放大的進場動畫),連藏兩次', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 300`), moved: true },
+  { id: 'select-half', group: 'select', motion: 'no-preference', what: '下拉選單捲到反白那一項只露出一半', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 961`), moved: true },
   { id: 'viewer', what: '檔案檢視器看到第幾個檔', read: `document.querySelector('[role="dialog"]').textContent.match(/圖面 \\d/)[0]`, act: async (page) => { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight') } },
   { id: 'zoom', what: '檔案檢視器把圖放大了', read: `Math.round(document.querySelector('[role="dialog"] img').getBoundingClientRect().width)`, act: (page) => page.click('[role="dialog"] button[aria-label*="放大"]') },
 ]
-const row = ({ id, group = id, what, read, act, hidden, want, ways = WAYS, late = false, moved = false }) => ({ id, group, show: id, what: want ? what : `${what}:藏起再打開還在原處`, run: async ({ page, d }) => {
+const row = ({ id, group = id, what, read, act, hidden, want, ways = WAYS, late = false, moved = false, times = 1, motion }) => ({ id, group, show: id, motion, what: want ? what : `${what}:藏起再打開還在原處`, run: async ({ page, d }) => {
   const bad = [], starts = [], now = () => page.evaluate(`String(${read})`), show = async (how) => { await page.evaluate(([show, to]) => window.__show(show, to), [id, how]); await d.settle() }
   for (const { way, ...how } of ways) {
     if (starts.length || how.by !== 'activity') await show(how)
@@ -136,12 +143,15 @@ const row = ({ id, group = id, what, read, act, hidden, want, ways = WAYS, late 
     await act?.(page); await d.settle()
     const left = await now()
     if (act && !want && left === start) throw new InstrumentError(`${id}:${way}:動了手卻沒有變化(停在 ${start})`)
-    if (late) await show({ ...how, first: false }); else await page.evaluate(() => window.__on(false))
-    await page.waitForFunction(() => !document.querySelector('[data-stage]').checkVisibility())
-    if (hidden) { await hidden(page); await d.settle() }
-    const [frames] = await Promise.all([page.evaluate(([r, tap]) => window.__frames(r, tap), [read, how.tap === true]), how.tap && page.click('[data-open]')]); await d.settle()
-    const all = [...new Set([...frames, await now()])], to = want === 'start' ? start : want ?? left
-    if (all.some((value) => value !== to)) bad.push(`${way}:該是 ${to},打開後 ${all.join(' → ')}`)
+    const all = new Set(), to = want === 'start' ? start : want ?? left
+    for (let i = 0; i < times; i++) {
+      if (late) await show({ ...how, first: false }); else await page.evaluate(() => window.__on(false))
+      await page.waitForFunction(() => !document.querySelector('[data-stage]').checkVisibility())
+      if (hidden) { await hidden(page); await d.settle() }
+      const [frames] = await Promise.all([page.evaluate(([r, tap]) => window.__frames(r, tap), [read, how.tap === true]), how.tap && page.click('[data-open]')]); await d.settle()
+      for (const value of [...frames, await now()]) all.add(value)
+    }
+    if ([...all].some((value) => value !== to)) bad.push(`${way}:該是 ${to},打開後 ${[...all].join(' → ')}`)
   }
   if (new Set(starts).size > 1) bad.push(`起點不一樣:${starts.join('、')}`)
   return [bad.length === 0, bad.length ? bad.join(';') : `起點 ${starts[0]},${ways.length} 趟打開後每一格都對`]
@@ -174,6 +184,8 @@ const MUTANTS = [
   ['command-strict', 'command', '第一格之前收掉就忘了,嚴格模式打開時多跑一次又捲走', 'components/Command/command.tsx', swap(/let last = kept /, 'let last: typeof kept = undefined ')],
   ['command-moved', 'command-moved', '不看反白是不是還是同一項就放回去', 'components/Command/command.tsx', swap(/now\?\.value === kept\.value/, 'now')],
   ['command-shorter', 'command-shorter', '擺回去之後不看清單變矮了', 'components/Command/command.tsx', swap(/last = kept; follow\(\)/, 'note()')],
+  ['select', ['select', 'select-half'], '進場動畫縮小著時量到多少就當多少', 'components/Command/command.tsx', swap(/box\.offsetHeight \/ port\.height \|\| 1/, '1')],
+  ['select-half', 'select-half', '差零點幾 px 就當成動過,把它整列捲進來', 'components/Command/command.tsx', swap(/Math\.abs\(a - b\) < 1/, 'a === b')],
   ['command-late', ['command', 'command-late', 'command-shorter'], '沒有記過也放回最上面', 'components/Command/command.tsx', swap(/const putBack = \(\) => \{/, "$&\n    if (!kept) { port?.scrollTo({ top: 0 }); note() }")],
   ['viewer', 'viewer', '每次打開都回到第一個檔(修前)', 'components/FileViewer/file-viewer.tsx', swap(/isNewOpen\(open, initialIndex, files\.length, indexProp\) && /)],
   ['zoom', 'zoom', '每次打開都重設倍率(修前)', 'components/FileViewer/image-renderer.tsx', swap(/if \(!isNewUrl\(file\.url\)\) return\n/)],

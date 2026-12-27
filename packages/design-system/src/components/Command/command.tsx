@@ -156,11 +156,15 @@ const USER_ACTS = ['keydown', 'pointerdown', 'pointermove', 'wheel'] as const
 /** 不搬走反白、也不捲清單的鍵;`Home` 就是「回第一項」(DS 自己也用它,見 moveCursorToFirstOption) */
 const IDLE_KEYS = /^(Home|Shift|Control|Alt|Meta|CapsLock)$/
 
+/** 換算過縮放、捲動取整之後,同一個位置會差零點幾 px */
+const isSame = (a: number, b: number) => Math.abs(a - b) < 1
+
 /** 那一列(用選項的值認:換一批選項後同一項可能是新的元素)在清單露出來的範圍裡的哪裡:離上緣多遠、範圍多高、露出一部分沒有、整列都露出來沒有 */
 function rowPlace(row: HTMLElement) {
-  const value = row.getAttribute('data-value'), port = row.closest('[data-radix-scroll-area-viewport]')?.getBoundingClientRect(), r = row.getBoundingClientRect()
-  if (!port) return { value, top: 0, room: 0, seen: true, whole: true }
-  return { value, top: r.top - port.top, room: port.height, seen: r.bottom > port.top && r.top < port.bottom, whole: r.top >= port.top - 1 && r.bottom <= port.bottom + 1 }
+  const value = row.getAttribute('data-value'), box = row.closest<HTMLElement>('[data-radix-scroll-area-viewport]'), port = box?.getBoundingClientRect(), r = row.getBoundingClientRect()
+  if (!box || !port) return { value, top: 0, room: 0, seen: true, whole: true }
+  const scale = box.offsetHeight / port.height || 1 // 浮層的進場動畫從 95% 放大,量到的是縮小後的距離 → 換算回版面的(同 lib/layout-box.ts 說的那一類)
+  return { value, top: (r.top - port.top) * scale, room: port.height * scale, seen: r.bottom > port.top && r.top < port.bottom, whole: r.top >= port.top - 1 && r.bottom <= port.bottom + 1 }
 }
 
 /**
@@ -200,7 +204,7 @@ function followListContent(root: HTMLElement, kept?: ReturnType<typeof rowPlace>
       if (active !== first) moveCursorToFirstOption(root)
     } else if (active && last?.seen) {
       const now = rowPlace(active)
-      if (now.value === last.value && !now.whole && !(now.seen && now.top === last.top && now.room === last.room)) active.scrollIntoView({ block: 'nearest' })
+      if (now.value === last.value && !now.whole && !(now.seen && isSame(now.top, last.top) && isSame(now.room, last.room))) active.scrollIntoView({ block: 'nearest' })
     }
     note()
   }
