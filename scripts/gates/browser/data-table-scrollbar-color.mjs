@@ -58,7 +58,10 @@
  *      修前產品的底色寫在根節點上往下繼承的 `--dt-surface`,換主題時拿掉、讀、再寫,整張表算兩趟。
  *      產品的底色也只能停在寫的那幾塊(表頭、釘選欄…)上:裡面的格子讀得到,換主題時就要跟著多算一次
  *
- * 對照組(十三組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
+ *   S13 打開一張表格(2026-12-27,BL-1410):一次重算超過半張表的只准有一趟(剛放上去的那一趟)。同樣讀重算幾個元素,不看時間。
+ *      修前掛上後才量到的表頭高(`--dt-cover-top`)寫在捲動盒上、往下繼承,量到那一下整張表再算一趟:200 列多 40 毫秒,0.1.0-beta.167 是一趟
+ *
+ * 對照組(十四組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
  * 不為每一組重開頁面(2026-12-23 前判定開 11 次頁、對照組另開 25 次,GitHub 上 246 秒 + 656 秒;現在一共 14 次)。
  * 只有 (己) 要在頁面載入之前動手腳,另開頁;它只量會受影響的那三種容器(掛上之後底色才變的),其餘六種從頭到尾沒有變色,有沒有攔都一樣:
  *   (甲) 強制 `color-scheme: light` 於暗色主題 → S1 必須紅(捲軸沒跟著主題翻);
@@ -74,7 +77,8 @@
  *   (癸) 換主題時讀完再寫一次根節點的 `--dt-underlay`(= 修前的寫法)→ S9 必須紅;
  *   (子) 寫過的塊改用一般集合記(只加不刪)→ S10 必須紅;
  *   (丑) 判斷底色有沒有變時只比顏色 → S11 必須紅;
- *   (寅) `--dt-surface` 改回會往下繼承(= 拿掉樣式表的 `@property`)→ S12 必須紅。
+ *   (寅) `--dt-surface` 改回會往下繼承(= 拿掉樣式表的 `@property`)→ S12 必須紅;
+ *   (卯) `--dt-cover-top` 改回會往下繼承(修前)→ S13 必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
@@ -417,6 +421,34 @@ async function measureSwaps(broken) {
   } finally { await closeBrowserBetweenRounds(browser) }
 }
 
+/** 打開一張表格,有幾趟重算超過半張表。`broken`(卯)= 表頭高那個變數改回會往下繼承(程式註冊的蓋過樣式表的 `@property`) */
+async function measureOpen(broken) {
+  const browser = await launchBrowser()
+  try {
+    const [css, code] = [await compileDsCss({ root: REPO, extraSources: [PIN_HARNESS] }), await bundleDsHarness({ root: REPO, harness: PIN_HARNESS, harnessName: 'open-once.tsx' })]
+    const page = await browser.newPage({ viewport: { width: 700, height: 500 } })
+    await mountHarness(page, code, '[data-ready] [data-datatable-panel="left"]')
+    await page.addStyleTag({ content: css })
+    if (broken) await page.evaluate(() => CSS.registerProperty({ name: '--dt-cover-top', syntax: '*', inherits: true }))
+    await page.evaluate(async () => { for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done)) })
+    await browser.startTracing(page, { categories: ['devtools.timeline'] })
+    const { total, header } = await page.evaluate(async () => {
+      window.__card({ key: 'open-once', className: 'bg-canvas' })
+      for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done))
+      return { total: document.querySelectorAll('[data-data-table-outer] *').length, header: parseFloat(getComputedStyle(document.querySelector('[data-datatable-hscroll]')).scrollPaddingTop) }
+    })
+    const { traceEvents } = JSON.parse((await browser.stopTracing()).toString())
+    const passes = traceEvents.filter((e) => e.name === 'UpdateLayoutTree' && e.args?.elementCount * 2 > total).length
+    // 剛放上去一定要整張算一趟、表頭高也要真的量到了,才算量到
+    if (!passes || !(header > 0)) throw new InstrumentError(`S13:打開表格讀到 ${passes} 趟整張表的重算、表頭高 ${header}`)
+    return [{ id: 'S13', ok: passes === 1, line: `${passes === 1 ? '✓' : '✗'} S13 打開表格:整張表(${total} 個元素)重算 ${passes} 趟(要 1 趟)` }]
+  } catch (error) {
+    if (!(error instanceof InstrumentError) && !(error instanceof StoryRenderInstrumentError)) throw error
+    instrumentFailure = error
+    return []
+  } finally { await closeBrowserBetweenRounds(browser) }
+}
+
 /** 這一頁現在的樣子:停在最前面一張、橫捲一段之後一張、捲動盒的底色;量完捲回最前面 */
 async function shootGround(page, quiet) {
   const seen = PNG.sync.read(await page.screenshot())
@@ -542,7 +574,7 @@ let exitCode = 0
 try {
   const themes = await measureThemes()
   const grounds = instrumentFailure ? null : await measureGrounds({ sabotage: SELFTEST ? GROUND_SABOTAGE : {} })
-  const pins = instrumentFailure ? [] : [...await measurePins(false), ...await measureSwaps(false)]
+  const pins = instrumentFailure ? [] : [...await measurePins(false), ...await measureSwaps(false), ...await measureOpen(false)]
   // 儀器失效時不判:少一個主題的量測不能當成「顏色沒翻」(沒量到 ≠ 沒問題,結尾另以 exit 2 紅)
   if (!instrumentFailure) {
     const red = [...judge(themes.now), ...checkSource(TABLE_CSS)]
@@ -590,7 +622,9 @@ try {
       right.push(settle('子', redOf(await measurePins(true)), ['S10']))
       title('丑 判斷底色有沒有變時只比顏色')
       right.push(settle('丑', redOf(await measureSwaps(true)), ['S11']))
-      console.log(right.every(Boolean) ? '\n✓ 對照組:十三組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
+      title('卯 表頭高那個變數改回會往下繼承(修前)')
+      right.push(settle('卯', redOf(await measureOpen(true)), ['S13']))
+      console.log(right.every(Boolean) ? '\n✓ 對照組:十四組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
     }
   }
 } finally { await server.stop() }

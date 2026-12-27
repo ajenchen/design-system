@@ -7488,7 +7488,7 @@ function DataTableInner<TData extends RowData>(
                 https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L481-L494)。
                 表頭列同樣分三條 lane:左右 sticky、z 3、不透明底(`theming/core/css/_header.css#L10-L38`),中間隨盒子原生橫捲 ——
                 表頭與表身同一個捲動位移,沒有表頭自己的捲動盒、沒有 JS 同步。 */}
-            <div role="rowgroup" className="flex dtHeaderRowGroup dtHeaderBand" style={{ position: 'sticky', top: 0, zIndex: 2 }}>
+            <div role="rowgroup" className="flex dtHeaderRowGroup dtHeaderBand" style={{ position: 'sticky', top: 0, zIndex: 2, '--dt-header-cover': `${agHeaderH}px` } as React.CSSProperties}>
               {hasLeft && (
                 <div data-datatable-header-panel="left" className={cn(HEADER_PANEL, 'dtStickyLane shrink-0 overflow-hidden dtPanelBoundaryRight')} style={{ width: leftWidth || undefined, position: 'sticky', left: 0, zIndex: 3 }}>
                   {renderHeaderRow(leftCols, false)}

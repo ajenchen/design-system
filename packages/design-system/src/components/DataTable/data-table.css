@@ -318,12 +318,18 @@
    但瀏覽器對**每一個**目標都套,包括自己就黏在那條邊上的 —— 表頭裡的按鈕永遠在「被蓋住」的那一段裡,於是一路往回捲到最上面;
    Tab 到釘選欄的控件則把橫向捲走。黏住的東西捲到哪都在原位,所以用同寬的負 `scroll-margin` 抵掉它那一條邊的 `scroll-padding`
    (兩者都只影響「捲進畫面」要對齊的框,不影響版面:https://www.w3.org/TR/css-scroll-snap-1/#scroll-margin )。
-   scroll-margin 不繼承,要寫在會拿到焦點的元素上。輸入框不吃這一招,編輯中另外處理(data-table.tsx `editingLane`)。 */
+   scroll-margin 不繼承,要寫在會拿到焦點的元素上。輸入框不吃這一招,編輯中另外處理(data-table.tsx `editingLane`)。
+   上緣那個高掛上後才量得到(0 → 表頭高),所以註冊成不往下繼承:會繼承的話,量到那一下整張表每一格都要再算一次樣式(BL-1410)。
+   表頭裡的控件要讀的,另外寫在表頭那一塊上(`--dt-header-cover`)。 */
+@property --dt-cover-top {
+  syntax: '*';
+  inherits: false;
+}
 [data-covered-edges] {
   scroll-padding: var(--dt-cover-top) var(--dt-cover-right) 0 var(--dt-cover-left);
 }
 [data-covered-edges] [data-datatable-header-panel] :is(a, button, input, select, textarea, [tabindex]) {
-  scroll-margin-top: calc(-1 * var(--dt-cover-top));
+  scroll-margin-top: calc(-1 * var(--dt-header-cover));
 }
 [data-covered-edges] :is([data-datatable-panel="left"], [data-datatable-header-panel="left"]) :is(a, button, input, select, textarea, [tabindex]) {
   scroll-margin-left: calc(-1 * var(--dt-cover-left));
