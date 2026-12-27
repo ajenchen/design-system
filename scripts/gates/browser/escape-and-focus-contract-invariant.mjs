@@ -425,7 +425,7 @@
  *   K-cmddot-popover   非 modal 的 Popover 開著、焦點在裡面按 ⌘. → 照常開關(錨定浮層的 role 也是 dialog,不得當成 modal)
  *   K-cmddot-none      沒有給右側面板的頁按 ⌘. → 沒人攔、也不記成開:換到有面板的頁時面板不會自己打開
  *   CTRL-cmddot(對照) 沒有浮層時按 ⌘. → 右側面板開 / 關、攔下
- *   F-aside-return     右側面板收起(× 按 Enter / 面板裡按 ⌘. / 滑鼠點 ×)→ 焦點回開啟它的那顆鈕(滑鼠不畫鍵盤框;從浮層裡的按鈕打開的 → 開那個浮層的鈕);焦點在面板外時按 ⌘. 不搬
+ *   F-aside-return     右側面板收起(× 按 Enter / 面板裡按 ⌘. / 滑鼠點 ×)→ 焦點回開啟它的那顆鈕(滑鼠不畫鍵盤框;從浮層裡的按鈕打開的 → 開那個浮層的鈕,浮層沒有觸發鈕也是);焦點在面板外時按 ⌘. 不搬
  *   F-aside-fallback   開啟它的那顆鈕已不在 → 焦點到 #app-shell-main(app-shell.spec.md「Right panel」;修前都掉到 body)
  *   F-decision-short   決策卡比面板高(視窗高 360):題目、×、按鈕留在面板裡、選項區捲得到最後一格;放得下時(高 800)高度與不設上限時相同
  *   F-unfavorite-page / F-unfavorite-focus  Sidebar「混合內容」範例取消收藏:目前頁面被拿掉 → 換到鄰近那一項(清空 → Inbox)、焦點接到同一條順序(sidebar.spec.md「列由產品刪除時焦點去哪」)
@@ -916,6 +916,7 @@ const MUTANTS = [
     what: '開啟者住在 Popover 型選單裡時只認觸發鈕的 aria-controls、不用這一層打開時的紀錄(2026-12-22 前的寫法)',
     file: 'lib/overlay-focus-return.ts',
     // 開對話框的不連帶:landingNear 往回問時看得到同一份紀錄(BL-1052)。右側面板給了退路(主內容區),輪不到 landingNear,只靠這一行
+    // 紅的是沒有觸發鈕的那一格;有觸發鈕的 BL-1450 起從觸發鈕也找得回來(pointAtContent,F-own-id-linked 守)
     expectRed: ['F-aside-return'],
     apply: (src) => replaceOnce(src, /\n {6}\?\? recordedOpener\(content\)\n/, '\n'),
   },
@@ -3129,12 +3130,12 @@ const MUTANTS = [
     file: 'components/Popover/popover.tsx',
     // F-menu-closes-host:說明是錨點開的那一種也靠這一支還;F-menu-opened-side:打開時的最後一下由這一支記,沒記就把打開它的那一下當成關掉它的
     // F-self-focus-return(BL-1367):它的彈出面板那幾格沒有觸發鈕,同樣靠這一支還
-    // F-scroll-away、F-aside-return 不連帶(BL-1450 起):這兩列的彈出面板有觸發鈕,內容帶產品自己的 id。以前觸發鈕的 aria-controls 指不到它,只剩這一支的紀錄;
-    // 現在 pointAtContent 讓它指得到(F-own-id-linked 守),觸發鈕打開時記得到、關掉時也找得到,同下一行
+    // F-aside-return 連帶:從沒有觸發鈕的彈出面板裡打開右側面板那一格,只有這一支記得是哪一顆打開的
+    // F-scroll-away 不連帶(BL-1450 起):它的彈出面板有觸發鈕,內容帶產品自己的 id。以前觸發鈕的 aria-controls 指不到它,只剩這一支的紀錄;現在 pointAtContent 讓它指得到(F-own-id-linked 守)
     // F-menu-select、F-menu-select-still 不連帶(BL-1368 起):有觸發鈕的彈出面板,觸發鈕另外由 useExitStartFocusReturn 記(triggerAtOpen),這一支沒記也找得回來;兩處都拿掉由 overlay-opener-unrecorded 守
     // F-inert-opener(BL-1404):有觸發鈕、但觸發鈕接不住焦點時,也由這一支找下一站
     // F-open-landing-own(BL-1450):它的 Popover 那幾格是錨點開的,同一列也量「關閉後焦點回打開它的按鈕」
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-inert-opener', 'F-open-landing-own'],
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-inert-opener', 'F-open-landing-own'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
@@ -5301,7 +5302,7 @@ function CoveredMainScene() {
 }
 function ShellMain({ onConfirm, gone }) {
   const { requestAside } = useAppShell()
-  const [filter, setFilter] = React.useState(false)
+  const [filter, setFilter] = React.useState(false), [due, setDue] = React.useState(false)
   return (
     <div>
       {!gone && <button type="button" data-aside-open onClick={() => requestAside()}>開啟 ENG-1038 詳情</button>}
@@ -5310,6 +5311,12 @@ function ShellMain({ onConfirm, gone }) {
         <PopoverTrigger asChild><button type="button" data-popover-open>篩選</button></PopoverTrigger>
         <PopoverContent id="scene-popover"><PopoverHeader><PopoverTitle>篩選</PopoverTitle></PopoverHeader><PopoverBody><button type="button" data-in-popover>只看我的</button>
           <button type="button" data-aside-in-popover onClick={() => { setFilter(false); requestAside() }}>看 ENG-1040</button></PopoverBody></PopoverContent>
+      </Popover>
+      {/* 沒有觸發鈕、由產品自己打開的那一種:沒有 aria-controls 可以往回找 */}
+      <Popover open={due} onOpenChange={setDue}>
+        <PopoverAnchor asChild><button type="button" data-due-open onClick={() => setDue(true)}>即將到期</button></PopoverAnchor>
+        <PopoverContent id="scene-popover"><PopoverHeader><PopoverTitle>即將到期</PopoverTitle></PopoverHeader><PopoverBody>
+          <button type="button" data-aside-in-due onClick={() => { setDue(false); requestAside() }}>看 ENG-1052</button></PopoverBody></PopoverContent>
       </Popover>
     </div>
   )
@@ -10557,13 +10564,16 @@ async function runChecks(page, only, claim = () => true) {
   const byShortcut = await asideEnd()
   await openAside(); await d.click(ASIDE_CLOSE)
   const byMouse = await asideEnd()
-  await d.click('[data-popover-open]'); await waitSel('#scene-popover[data-state="open"]', '篩選浮層沒開')
-  await d.focus('[data-aside-in-popover]'); await d.press('Enter'); await waitSel(ASIDE_CLOSE, '從浮層打開的右側面板沒開')
-  await d.settle(); await d.focus(ASIDE_CLOSE); await d.press('Enter')
-  const fromPopover = await asideEnd()
+  const fromLayer = async (opener, inside) => {
+    await d.click(opener); await waitSel('#scene-popover[data-state="open"]', `${opener} 的浮層沒開`)
+    await d.focus(inside); await d.press('Enter'); await waitSel(ASIDE_CLOSE, '從浮層打開的右側面板沒開')
+    await d.settle(); await d.focus(ASIDE_CLOSE); await d.press('Enter')
+    return asideEnd()
+  }
+  const fromPopover = await fromLayer('[data-popover-open]', '[data-aside-in-popover]'), fromAnchored = await fromLayer('[data-due-open]', '[data-aside-in-due]')
   const OPENER = 'BUTTON:開啟 ENG-1038 詳情'
-  check('F-aside-return', 'contract', '右側面板從「開啟 ENG-1038 詳情」打開 → × 按 Enter / 面板裡按 ⌘. / 滑鼠點 × 收起 → 焦點都回那顆鈕,滑鼠那次不畫鍵盤框(修前掉到 body);從「篩選」浮層裡的按鈕打開(浮層同一下關掉)→ 回「篩選」',
-    [byEnter, byShortcut, byMouse].every((r) => r.active === OPENER) && !byMouse.ring && fromPopover.active === 'BUTTON:篩選', { byEnter, byShortcut, byMouse, fromPopover })
+  check('F-aside-return', 'contract', '右側面板從「開啟 ENG-1038 詳情」打開 → × 按 Enter / 面板裡按 ⌘. / 滑鼠點 × 收起 → 焦點都回那顆鈕,滑鼠那次不畫鍵盤框(修前掉到 body);從「篩選」浮層裡的按鈕打開(浮層同一下關掉)→ 回「篩選」;那個浮層沒有觸發鈕、是產品自己打開的 → 回打開它的「即將到期」',
+    [byEnter, byShortcut, byMouse].every((r) => r.active === OPENER) && !byMouse.ring && fromPopover.active === 'BUTTON:篩選' && fromAnchored.active === 'BUTTON:即將到期', { byEnter, byShortcut, byMouse, fromPopover, fromAnchored })
   await openAside(); await page.evaluate(() => window.__removeAsideOpener()); await d.settle()
   await d.focus(ASIDE_CLOSE); await d.press('Enter')
   const openerGone = await asideEnd()
