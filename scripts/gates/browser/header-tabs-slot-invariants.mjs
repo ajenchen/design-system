@@ -718,16 +718,17 @@ const INSET_CONTROL = {
 
 /**
  * `--selftest` 的對照組 G(2026-12-17 BL-632):menu 模式的捲動區退回修前(左邊只推焦點框位置、⌄ / 尾端插槽左邊一份 loose、tablist 尾端不留)
- * → menu 那一則的 W2-溢出「撐到頁首邊 / 撐到 ⌄」與 W4 menu 格的 W4-距離 都必須紅。選擇器:menu 模式的捲動容器是分頁列那一層的直接子層、直接包著 tablist
- * (scroll 模式中間多一層箭頭定位框,選不到)。
+ * → menu 那一則的 W2-溢出「撐到頁首邊 / 撐到 ⌄」與 W4 menu 格的 W4-距離 都必須紅。選擇器:分頁列那一層 > 會縮的外框 > 捲動容器 > tablist;
+ * scroll 模式的外框同時是箭頭的定位框(`relative`),用它排除掉 —— 不排除的話,scroll 格先紅就看不出 menu 格沒紅。
  */
-const MENU_EDGE_SCROLLER = '[data-tabs-inset]>div:has(>[data-slot="tabs-list"])'
+const MENU_EDGE_FRAME = '[data-tabs-inset]>div:not(.relative):has(>div>[data-slot="tabs-list"])'
+const MENU_EDGE_SCROLLER = `${MENU_EDGE_FRAME}>div`
 const menuEdgeControlMisses = []
 const MENU_EDGE_CONTROL = {
   tag: '〔對照 G:捲動區退回修前〕',
   css: `${MENU_EDGE_SCROLLER}{margin-left:calc(-1*var(--tab-focus-room))!important;padding-left:var(--tab-focus-room)!important}`
     + `${MENU_EDGE_SCROLLER}>[data-slot="tabs-list"]{padding-right:0!important}`
-    + `${MENU_EDGE_SCROLLER}~div{padding-left:var(--layout-space-loose)!important}`,
+    + `${MENU_EDGE_FRAME}~div{padding-left:var(--layout-space-loose)!important}`,
 }
 
 await cjkFontPrecondition()
