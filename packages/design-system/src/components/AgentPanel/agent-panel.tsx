@@ -105,7 +105,7 @@ import {
 } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
-import { OverflowTagList, TAG_ROW_CONTAINER_CLASS } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
+import { OverflowTagList, TAG_ROW_CONTAINER_CLASS, TAG_ROW_GAP_PX } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
 import { CircularProgress } from '@/design-system/components/CircularProgress/circular-progress'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
@@ -1563,7 +1563,8 @@ function PromptAttachmentRow({
     // 同 Combobox 單行 Tag 列的 `tagRowOverflowClass`(combobox.tsx:同一份 OverflowTagList、同一個理由;`clip` 不建捲動容器,
     // 不可改成 overflow-x-hidden —— 單軸 hidden 會把另一軸算成 auto)。
     // @layout-space-magic-ok: Tag 相互間距 4、距內緣 4 = 本元件規格寫的值 —— agent-panel.spec.md「7. AgentPromptInput(複合輸入盒)」附件列「相互間距 4、距內緣 4」
-    <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center gap-1 overflow-x-clip px-1 pt-1')}>
+    // 間距用算「放得下幾顆」的同一個數:寫 `gap-1` 會跟瀏覽器字級放大,「+N」就被裁掉一截(字級 24)
+    <div ref={rowRef} className={cn(TAG_ROW_CONTAINER_CLASS, 'flex items-center overflow-x-clip px-1 pt-1')} style={{ gap: TAG_ROW_GAP_PX }}>
       <OverflowTagList
         items={items}
         size="md"
