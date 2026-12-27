@@ -599,7 +599,7 @@ const MEDIA_ROWS = [
     const bad = []
     for (const cell of await page.evaluate(() => window.__heardCells)) {
       await page.mouse.move(0, 0); await d.settle()
-      const [x, y] = await inChart(page, cell), heard = () => page.evaluate((c) => window.__heard[c] ?? 0, cell), run = async (what, want, act) => { const from = await heard(); await act(); await d.settle(); await page.waitForTimeout(200); const got = await heard() - from; if (got !== want) bad.push(`${cell},${what}:收到 ${got} 次,應是 ${want} 次`) }
+      const [x, y] = await inChart(page, cell), heard = () => page.evaluate((c) => window.__heard[c] ?? 0, cell), run = async (what, want, act) => { const from = await heard(); await act(); await d.settle(); await page.waitForTimeout(200); const got = await heard() - from; if (got !== want) bad.push(`${cell},${what}:收到 ${got} 次,應是 ${want} 次`) } // 固定等待:要證明「沒有」自己一直換下去,沒有可等的變化
       const add = () => page.evaluate((c) => window.__add[c](), cell)
       // 滑過去的路上「離開」本來就會收到好幾次,那一格只看換資料
       if (cell === '外框聽滑鼠離開') { await page.mouse.move(x, y); await d.settle(); await run('滑鼠沒動、資料從外面換', 0, add); continue }
