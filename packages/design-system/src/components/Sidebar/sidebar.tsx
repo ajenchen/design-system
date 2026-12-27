@@ -1086,7 +1086,7 @@ const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(({ clas
   // 量具從 DOM 分不出來(舊閘 NOT_COVERED「Sidebar 標頭 → nav」),所以由元件自己宣告;閘另驗「無框、第一 / 最後一列不貼邊」。
   const baseClass = cn(
     "relative flex w-full min-w-0 flex-col py-2",
-    "[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:left-[var(--layout-space-loose)] [&+&]:before:right-[var(--layout-space-loose)] [&+&]:before:h-px [&+&]:before:bg-divider [&+&]:before:content-['']",
+    "[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:left-[var(--layout-space-loose)] [&+&]:before:right-[var(--layout-space-loose)] [&+&]:before:h-0 [&+&]:before:border-t [&+&]:before:border-t-transparent [&+&]:before:bg-divider [&+&]:before:content-['']",
     className
   )
 

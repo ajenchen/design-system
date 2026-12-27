@@ -41,7 +41,8 @@
  * 根因:置中用 `translate: -50%`,高是奇數、或瀏覽器縮放 90 / 110 / 125% 時整個對話框落在半個裝置像素,線被攤成兩個淡的像素。
  *   真的縮放(`--force-device-scale-factor`,不是 Playwright 的模擬)90–175% × 對話框高 500 / 501px:對話框標頭、欄內標頭、頁尾的線都剛好一個裝置像素、同一個色。
  *   對照組:把置中改回 `translate: -50%` 必紅。
- *   放在內容裡的分隔線(Separator)同一條:橫、直各 48 條落在不同的小數位置,90–175% 每一條都剛好一個裝置像素;對照組改回 1px 的底色塊必紅。
+ *   元件自己畫的 1px 線同一條(分隔線、操作選單、指令清單、按鈕群組、側欄分組之間、步驟的連接線):每種多條落在不同的小數位置,90–175% 每一條都剛好一個裝置像素;
+ *   對照組:每一種改回 1px 的底色塊,各自必紅。
  *
  * ── D docs 隔離(2026-09-09,user:「你有發現嗎」docs 頁 N 個 dialog 疊在一起)──
  *   (D-static) 全部 *.stories.tsx:模態浮層(Dialog/Sheet/FileViewer/CommandDialog/AlertDialog)預設開著的 story,
@@ -105,6 +106,7 @@ import { startDialogCoexistenceFixture, FixtureInstrumentError, COEXIST_FIXTURE_
 import { PNG } from 'pngjs'
 import { maskClipGeometry, maskPaintViolations } from '../../lib/clip-path-shape.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { bundleDsHarness, compileDsCss, mountHarness } from '../../lib/ds-source-harness.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const argValue = (flag) => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : undefined }
@@ -1148,55 +1150,96 @@ async function dialogLines(scale, css) {
     return seen
   } finally { await scaled.close() }
 }
-// 內容裡的分隔線:拿範例裡真的那兩種各複製 48 條,每一條往下 / 往右多 0.37px
-const OLD_SEPARATOR = '[data-line] > [data-orientation]{border:0 !important}[data-line="橫"] > *{height:1px !important}[data-line="直"] > *{width:1px !important}'
-async function contentLines(scale, css) {
-  const scaled = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, `--window-size=${Math.round(1440 / scale)},${Math.round(900 / scale)}`] })
+// 自己畫 1px 線的元件全列(原始碼直接打包,不經 storybook);每種 48 條(步驟 8 條),每一條往下 / 往右多 0.37px
+const LINE_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { ButtonDivider, DropdownMenuSeparator, Separator, SidebarGroup, SidebarProvider, StepItem, StepLabel, Steps, TooltipProvider } from '@/design-system/index'
+import { Command, CommandList, CommandSeparator } from '@/design-system/components/Command/command'
+const inset = { ['--layout-space-loose']: '0px' } as React.CSSProperties
+const kinds: [string, 'across' | 'down', () => React.ReactNode][] = [
+  ['分隔線 橫', 'across', () => <Separator />],
+  ['分隔線 直', 'down', () => <Separator orientation="vertical" />],
+  ['操作選單', 'across', () => <DropdownMenuSeparator />],
+  ['指令清單', 'across', () => <Command style={{ overflow: 'visible' }}><CommandList style={{ overflow: 'visible' }}><CommandSeparator /></CommandList></Command>],
+  ['按鈕群組 直', 'down', () => <div style={{ display: 'flex', height: 24 }}><ButtonDivider /></div>],
+  ['按鈕群組 橫', 'across', () => <ButtonDivider orientation="horizontal" />],
+  ['側欄分組之間', 'across', () => <div style={inset}><SidebarGroup className="py-0" /><SidebarGroup className="py-0" /></div>],
+]
+const steps = (orientation: 'horizontal' | 'vertical') => <Steps orientation={orientation} value="b" completedValues={['a']} onValueChange={() => {}}>{['a', 'b', 'c'].map((v) => <StepItem key={v} value={v}><StepLabel>步驟</StepLabel></StepItem>)}</Steps>
+createRoot(document.getElementById('root')!).render(<TooltipProvider><SidebarProvider style={{ display: 'block' }}><div id="ready" style={{ background: '#fff', padding: 20, width: 760 }}>
+  {kinds.map(([name, way, make]) => <div key={name} style={{ display: 'flex', height: 46 }}>{[...Array(48).keys()].map((i) => <div key={i} data-line={name} data-way={way} style={{ position: 'relative', flex: 'none', width: 10, height: 24, marginRight: way === 'down' ? 4.37 : 4, top: way === 'across' ? i * 0.37 : 0 }}>{make()}</div>)}</div>)}
+  <div style={{ display: 'flex', gap: 30 }}>{[...Array(8).keys()].map((i) => <div key={i} style={{ flex: 'none', paddingLeft: i * 0.37 }}>{steps('vertical')}</div>)}</div>
+  {[...Array(8).keys()].map((i) => <div key={i} style={{ width: 400, paddingTop: i * 0.37 }}>{steps('horizontal')}</div>)}
+</div></SidebarProvider></TooltipProvider>)`
+// 對照組:每個元件都改回 1px 的底色塊
+const ONE_PX_BLOCK = {
+  'Separator/separator.tsx': [['h-0 w-full border-t border-t-transparent', 'h-px w-full'], ['h-full w-0 border-l border-l-transparent', 'h-full w-px']],
+  'DropdownMenu/dropdown-menu.tsx': [['my-2 h-0 border-t border-t-transparent', 'my-2 h-px']],
+  'Command/command.tsx': [['h-0 border-t border-t-transparent bg-divider', 'h-px bg-divider']],
+  'Button/button-group.tsx': [['w-0 border-l border-l-transparent', 'w-px'], ['h-0 border-t border-t-transparent', 'h-px']],
+  'Sidebar/sidebar.tsx': [['[&+&]:before:h-0 [&+&]:before:border-t [&+&]:before:border-t-transparent', '[&+&]:before:h-px']],
+  'Steps/steps.tsx': [['w-0 border-l border-l-transparent', 'w-px'], ['h-0 w-full border-t border-t-transparent', 'h-px w-full']],
+}
+const oneLineCss = await compileDsCss({ root: REPO, extraSources: ['h-px w-px [&+&]:before:h-px'] })
+const lineBundle = (block) => {
+  const left = new Set(block ? Object.keys(ONE_PX_BLOCK) : [])
+  return bundleDsHarness({ root: REPO, harness: LINE_HARNESS, harnessName: 'one-pixel-lines.tsx', mutate: (file, src) => {
+    const key = block && Object.keys(ONE_PX_BLOCK).find((k) => file.endsWith(k))
+    if (!key) return src
+    left.delete(key)
+    return ONE_PX_BLOCK[key].reduce((code, [from, to]) => {
+      if (code.split(from).length !== 2) throw new StoryRenderInstrumentError(`L 對照組:${key} 裡「${from}」不是剛好一處`)
+      return code.replace(from, to)
+    }, src)
+  } }).then((code) => { if (left.size) throw new StoryRenderInstrumentError(`L 對照組:沒套到 ${[...left].join('、')}`); return code })
+}
+async function ownLines(scale, code) {
+  const scaled = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, '--window-size=900,900'] })
   try {
     const p = await (await scaled.newContext({ viewport: null, reducedMotion: 'reduce' })).newPage()
-    await openStory(p, story('design-system-components-separator-展示--document-header'), { settleFrames: SETTLE_FRAMES, notFound: sv.notFound })
-    if (css) await p.addStyleTag({ content: css })
+    await mountHarness(p, code, '#ready')
+    await p.addStyleTag({ content: oneLineCss })
+    await untilLinesStill(p)
     if (Math.abs(await p.evaluate(() => devicePixelRatio) - scale) > 0.01) throw new StoryRenderInstrumentError(`L:縮放 ${scale} 沒套上`)
-    const spots = await p.evaluate(() => {
-      const [across, down] = ['horizontal', 'vertical'].map((way) => document.querySelector(`[data-orientation="${way}"]`))
-      const sheet = document.createElement('div')
-      sheet.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff'
-      document.body.append(sheet)
-      return [...Array(96).keys()].map((i) => {
-        const box = document.createElement('div'), way = i < 48 ? '橫' : '直', n = i % 48
-        box.dataset.line = way
-        box.style.cssText = `position:absolute;width:12px;height:12px;left:${20 + (n % 24) * 30 + (way === '直' ? n * 0.37 : 0)}px;top:${20 + Math.floor(i / 24) * 60 + (way === '橫' ? n * 0.37 : 0)}px`
-        box.append((way === '橫' ? across : down).cloneNode())
-        sheet.append(box)
-        const b = box.getBoundingClientRect()
-        return { way, x: b.left, y: b.top }
-      })
-    })
+    const spots = await p.evaluate(() => [...document.querySelectorAll('[data-line]')].map((el) => ({
+      name: el.dataset.line, way: el.dataset.way, el: el.querySelector('[data-action-divider] > *, [data-sidebar="group"] + [data-sidebar="group"]') ?? [...el.querySelectorAll('*')].at(-1),
+    })).concat([...document.querySelectorAll('[data-steps-connector]')].map((el) => ({ name: `步驟 ${el.dataset.stepsConnector === 'vertical' ? '直' : '橫'}`, way: el.dataset.stepsConnector === 'vertical' ? 'down' : 'across', el })))
+      .map(({ name, way, el }) => { const b = el.getBoundingClientRect(); return { name, way, x: way === 'across' ? b.left + b.width / 2 : b.left, y: way === 'across' ? b.top : b.top + b.height / 2 } }))
     const { data } = await (await p.context().newCDPSession(p)).send('Page.captureScreenshot', { format: 'png' })
-    return await p.evaluate(async ({ data, spots, scale }) => {
-      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
-      const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
-      ctx.drawImage(bitmap, 0, 0)
-      return spots.map(({ way, x, y }) => {
-        const [left, top] = way === '橫' ? [Math.round((x + 6) * scale), Math.floor(y * scale) - 4] : [Math.floor(x * scale) - 4, Math.round((y + 6) * scale)]
-        const strip = [...ctx.getImageData(left, top, way === '橫' ? 1 : 9, way === '橫' ? 9 : 1).data].filter((_, i) => i % 4 === 0)
-        return { name: way, ink: strip.filter((v) => v < 254) }
-      })
-    }, { data, spots, scale })
+    const png = PNG.sync.read(Buffer.from(data, 'base64'))
+    return spots.map(({ name, way, x, y }) => {
+      const ink = []
+      for (let k = -3; k < 6; k++) {
+        const [px, py] = way === 'across' ? [Math.round(x * scale), Math.round(y * scale) + k] : [Math.round(x * scale) + k, Math.round(y * scale)]
+        if (px < 0 || py < 0 || px >= png.width || py >= png.height) throw new StoryRenderInstrumentError(`L:${name} 在畫面外(${px}, ${py})`)
+        const v = png.data[(py * png.width + px) * 4]
+        if (v < 254) ink.push(v)
+      }
+      return { name, ink }
+    })
   } finally { await scaled.close() }
 }
+/** 樣式後補上去,等排版連續 6 個影格不動 */
+const untilLinesStill = (p) => p.evaluate(async () => {
+  const at = () => [...document.querySelectorAll('[data-line], [data-steps-connector]')].map((el) => { const b = el.getBoundingClientRect(); return `${b.x},${b.y},${b.width},${b.height}` }).join()
+  let last = '', still = 0
+  while (still < 6) { await new Promise((next) => requestAnimationFrame(next)); const now = at(); still = now === last ? still + 1 : 0; last = now }
+})
+const OWN_LINE_KINDS = ['分隔線 橫', '分隔線 直', '操作選單', '指令清單', '按鈕群組 直', '按鈕群組 橫', '側欄分組之間', '步驟 直', '步驟 橫']
 const oneLine = (seen) => seen.every((line) => line.ink.length === 1 && line.ink[0] === seen[0].ink[0])
 if (CHECK) {
+  const lineCode = await lineBundle(false)
   for (const scale of LINE_SCALES) {
     const seen = await dialogLines(scale)
     ck(`L 縮放 ${Math.round(scale * 100)}%:對話框標頭、欄內標頭、頁尾的線都剛好一個裝置像素、同一個色(高 500 / 501px)`, seen.length === 6 && oneLine(seen), JSON.stringify(seen.filter((line) => line.ink.length !== 1 || line.ink[0] !== seen[0].ink[0]).slice(0, 4)) + ` 量到 ${seen.length} 條`)
-    const inside = await contentLines(scale)
-    ck(`L 縮放 ${Math.round(scale * 100)}%:內容裡的分隔線橫、直各 48 條都剛好一個裝置像素、同一個色`, inside.length === 96 && oneLine(inside), JSON.stringify(inside.filter((line) => line.ink.length !== 1 || line.ink[0] !== inside[0].ink[0]).slice(0, 4)))
+    const own = await ownLines(scale, lineCode)
+    const bad = OWN_LINE_KINDS.filter((kind) => { const seen = own.filter((line) => line.name === kind); return seen.length < 16 || seen.some((line) => line.ink.length !== 1) })
+    ck(`L 縮放 ${Math.round(scale * 100)}%:元件自己畫的 ${OWN_LINE_KINDS.length} 種 1px 線(${own.length} 條)都剛好一個裝置像素`, bad.length === 0, bad.join('、'))
   }
 }
 {
-  const block = await contentLines(1.25, OLD_SEPARATOR)
-  for (const way of ['橫', '直']) ck(`對照組 L:分隔線改回 1px 的底色塊,125% 時${way}的必有畫成兩個像素的`, block.some((line) => line.name === way && line.ink.length === 2), JSON.stringify(block.slice(0, 4)))
+  const block = await ownLines(1.5, await lineBundle(true))
+  for (const kind of OWN_LINE_KINDS) ck(`對照組 L:「${kind}」改回 1px 的底色塊,150% 時必有畫成兩個像素的`, block.some((line) => line.name === kind && line.ink.length === 2), JSON.stringify(block.filter((line) => line.name === kind).slice(0, 4).map((line) => line.ink.length)))
   const old = await dialogLines(1.1, OLD_CENTER)
   ck('對照組 L:置中改回 translate -50%,110% 時必有線攤成兩個像素', old.length === 6 && !oneLine(old), JSON.stringify(old.slice(0, 4)))
 }

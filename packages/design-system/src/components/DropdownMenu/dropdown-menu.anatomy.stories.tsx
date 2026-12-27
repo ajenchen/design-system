@@ -82,7 +82,7 @@ const ITEM_TYPE_DESC: Record<ItemTypeKey, string> = {
   radio: '從一組選項中選一個（排序方式），放在 RadioGroup 裡',
   subTrigger: '展開下一層選單，自動附加 ChevronRight',
   label: '群組標題，不可互動',
-  separator: '視覺分隔線，my-2 h-px',
+  separator: '視覺分隔線，my-2 h-0 border-t',
 }
 
 const TokenValue = ({ value }: { value: string }) => (
@@ -597,7 +597,7 @@ export const SizeMatrix = {
                 ['容器內距', 'py-2', '上下各 8px'],
                 ['圓角', 'rounded-lg', '8px'],
                 ['邊框', 'border', '1px'],
-                ['分隔線', 'my-2 h-px', '上下各留 8px，粗 1px'],
+                ['分隔線', 'my-2 h-0 border-t', '上下各留 8px，粗 1px'],
               ].map(([attr, token, val]) => (
                 <tr key={attr}><Td>{attr}</Td><Td mono>{token}</Td><Td>{val}</Td></tr>
               ))}

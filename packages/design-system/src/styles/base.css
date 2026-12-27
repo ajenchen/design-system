@@ -460,6 +460,11 @@
     .bg-drop-target {
       background: Highlight !important;
     }
+    /* 同一種線,1px 用透明邊框撐的(separator.spec.md「縮放時也只有一條線那麼粗」):那個模式會把透明邊框畫成字色,換回跟底同一色(底不再畫到邊框底下:系統的選取色可能是半透明的,疊兩層會變深) */
+    :is(.bg-notification, .bg-primary, .bg-info, .bg-success, .bg-error):is(.border-t-transparent, .border-l-transparent):empty {
+      border-color: Highlight !important;
+      background-clip: padding-box !important;
+    }
     /* 平常就看得見的分隔線 */
     .bg-divider {
       background: CanvasText !important;

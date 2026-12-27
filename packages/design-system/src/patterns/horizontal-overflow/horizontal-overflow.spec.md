@@ -172,7 +172,7 @@ const maskImage = buildFadeMask({
 return (
   <div className="relative">
     {/* 跨整排的分隔線畫在遮罩外、排在捲動容器前面(Tabs:TabsOverflowBaseline);沒有跨整排分隔線的消費者(Chip)不用 */}
-    <div aria-hidden data-tabs-baseline className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-divider" />
+    <div aria-hidden data-tabs-baseline className="pointer-events-none absolute inset-x-0 bottom-0 border-b border-divider" />
     <div
       ref={scrollRef}
       className="overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -209,7 +209,7 @@ const maskImage = buildFadeMask({ canScroll, atStart, atEnd, reserveArrowWidth: 
 return (
   <div className="relative flex items-stretch">   {/* items-stretch:⌄ 容器與捲動區同高;relative 給分隔線定位 */}
     {/* 分隔線一條畫到底(橫跨捲動區與 ⌄ 底下),在遮罩外、排在捲動容器前面;⌄ 容器不再自帶 border-b */}
-    <div aria-hidden data-tabs-baseline className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-divider" />
+    <div aria-hidden data-tabs-baseline className="pointer-events-none absolute inset-x-0 bottom-0 border-b border-divider" />
     <div ref={scrollRef} className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden ..." style={{ maskImage, WebkitMaskImage: maskImage }}>
       <TabsPrimitive.List className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, canScroll && 'pr-[var(--layout-space-loose)]')}>...</TabsPrimitive.List>
     </div>

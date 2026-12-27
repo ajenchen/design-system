@@ -636,7 +636,7 @@ function VerticalConnectorLine() {
       className={cn(
         // leading-compact:connector 的 0.5lh 須跟 scanning label 同行高(1.3)→ 起點對齊 circle 中心
         // (circle 對齊 label 第一行;label 已 leading-compact)。否則 connector 繼承 li 根 1.5 → 0.5lh 偏大 → 起點偏低。
-        'absolute w-px leading-compact',
+        'absolute w-0 border-l border-l-transparent leading-compact',
         isBlue ? 'bg-info' : 'bg-border',
       )}
       style={{
@@ -696,7 +696,7 @@ function HorizontalLayout({
         {!item.isLast && (
           // 一行高格子(styles/base.css `line-slot`):1px 的線置中在步驟名第一行;撐滿剩餘寬(flex-1)是這裡自己的版面
           <div className="line-slot flex-1" style={{ minWidth: CONNECTOR_MIN_HORIZONTAL_PX }} aria-hidden>
-            <div data-steps-connector="horizontal" className={cn('h-px w-full', isBlue ? 'bg-info' : 'bg-border')} />
+            <div data-steps-connector="horizontal" className={cn('h-0 w-full border-t border-t-transparent', isBlue ? 'bg-info' : 'bg-border')} />
           </div>
         )}
       </div>
