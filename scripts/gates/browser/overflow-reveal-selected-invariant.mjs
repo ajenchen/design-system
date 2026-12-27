@@ -2550,7 +2550,7 @@ const MOTION_MUTANTS = [
   { id: 'edge-watch-now', group: 'edge', what: '通知送到一半時就開始看', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(!late\.size\) requestAnimationFrame\(\(\) => \{([\s\S]*?late\.clear\(\)\n) {2}\}\)\n(.*)\n/, '$2\n  {$1  }\n') },
   { id: 'edge-none-as-drawn', group: 'edge', what: '修前:none 模式收掉插槽之後,拿收掉後的寬去判', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-quiet', 'edge-tabs-none', 'edge-density-none'], apply: (s) => replaceOnce(s, /if \(slotted\) \{/, 'if (true) {') },
   { id: 'edge-none-unchecked', group: 'edge', what: 'none 模式換回「放得下」之後不再量一次', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-turns-slot', 'edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(!overflowing\) recheck\.current\(\)/, '') },
-  noSpacing('collapse-no-spacing', INDICES_FILE, 'spaced-collapse', /watchSpacing\((?=\[container\])/),
+  noSpacing('collapse-no-spacing', INDICES_FILE, 'spaced-collapse', /watchSpacing\((?=beside \? \[container, beside\] : \[container\],)/),
   { id: 'collapse-copy-gone', group: 'spaced', what: '照抄的不照看得見的樣子量(每一格收放一次,停不下來)', file: INDICES_FILE, red: ['copied-icons'], apply: (s) => replaceOnce(s, /const settled = u && /, 'const settled = false && u && ') },
   { id: 'collapse-gone-returns', group: 'spaced', what: '不佔位的還記成我們收的(下次重量又攤開來算,回到選單)', file: INDICES_FILE, red: ['gone-stays'], apply: (s) => replaceOnce(s, /if \(!hiddenByProduct\(r\.el\)\) foldedByHook\.current\.delete\(r\.el\)/, '') },
   { id: 'collapse-gone-by-width', group: 'spaced', what: '修前:有沒有排進版面只看寬(寬寫死、被 class 藏掉的還算佔位)', file: INDICES_FILE, red: ['gone-fixed', 'copied-icons'], apply: (s) => replaceOnce(s, /r\.el\.getClientRects\(\)\.length === 0 \|\| /, '') },
