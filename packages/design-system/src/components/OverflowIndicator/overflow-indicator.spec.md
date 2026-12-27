@@ -61,7 +61,7 @@ sm / md 跟 Tag 同階（20/24px），lg 對齊 md（尺寸需求一致，不需
 
 **字級依 shape 分流**：`circle` 走元件內建的 `triggerText` map；`tag` 直接套 `tagVariants({ size })`,刻意跟 Tag 一致（見上方「trigger 不用 Tag 元件」段）。
 
-**sm 用 `text-[10px]` 的理由**（只有 circle）：20px 小圓裡 caption 12px 會擠,而這個數字是次要指示、不是主訊息;與 Badge 共享「micro-indicator typography」tier（10px 與 `--font-footnote-size` 同值,但行高要更緊,所以不消費它的 utility）。完整理由住 `badge.spec.md`「字體例外：`text-[10px]`」;第三個元件想用 10px 先照該檔「其他元件不得比照」討論,不要直接抄。
+**sm 用 `text-[10px]` 的理由**（只有 circle）：20px 小圓裡 caption 12px 會擠,而這個數字是次要指示、不是主訊息;與 Badge 共享「micro-indicator typography」tier（10px 與 `--font-footnote-size` 同值,但那是法律文字與來源標注的字級,所以不消費它的 utility；行高跟著外層）。完整理由住 `badge.spec.md`「字體例外：`text-[10px]`」;第三個元件想用 10px 先照該檔「其他元件不得比照」討論,不要直接抄。
 
 ---
 
