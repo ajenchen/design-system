@@ -626,6 +626,16 @@ function toolbarRowSpills(container: HTMLElement, axis: CollapseAxis): boolean {
 /** 收到底還要多寬:寫在 `--action-bar-min-size` 上;旁邊有東西會讓的寫成 `max(收到底的寬, …)`,第一個數字就是 */
 const bottomOf = (container: HTMLElement) => /[\d.]+px/.exec(container.style.getPropertyValue('--action-bar-min-size'))?.[0] ?? ''
 
+/**
+ * `Toolbar` 直接放在格線裡:算欄寬時百分比當 0,`min(100%, …)`(toolbar.tsx)等於沒有最窄,旁邊的字長一點就分到 0 寬、一顆都不收、整排疊出去。
+ * 在格線裡不寫 100% 那一半;欄比最窄還窄時裡面本來就會超出,不靠它擋。產品自己寫了最窄寬的不動
+ */
+function floorInGrid(container: HTMLElement) {
+  const { style, parentElement } = container
+  if (!container.hasAttribute('data-toolbar') || !parentElement || (style.minWidth && !style.minWidth.startsWith('var(--action-bar-min-size'))) return
+  style.minWidth = /grid$/.test(getComputedStyle(parentElement).display) ? 'var(--action-bar-min-size, var(--field-height-sm))' : ''
+}
+
 /** `Toolbar` 放的那一層是不折行的橫排;不是就沒有 */
 function rowOfToolbar(container: HTMLElement): { row: HTMLElement; cs: CSSStyleDeclaration } | null {
   const row = container.parentElement
@@ -955,6 +965,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // 旁邊會讓的也在同一排時,先回到收到底的最窄寬再量:不然旁邊沒寫下限的(輸入框)被工具列上次要的寬壓窄,就照壓窄的算
     const asked = container.style.getPropertyValue('--action-bar-min-size')
     if (asked.startsWith('max(')) container.style.setProperty('--action-bar-min-size', bottomOf(container))
+    floorInGrid(container)
     onFolded?.(container, 0) // 補的寬也先拿掉:全部攤開加上它,寬自動的表格會把這一欄排得更寬,量完又變窄,一直收放停不下來
     // ① 攤開(觸發鈕轉量尺:絕對定位、看不見;原本的行內樣式記下來,量完放回去)。常駐觸發鈕一律顯示、照常佔位
     absent.current = new Set()

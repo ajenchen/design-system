@@ -242,6 +242,7 @@ const yieldRow = ({ width, bar, s, give }: any) => {
   return s.card || s.column ? <div style={{ width }}><div className={s.card ? 'w-fit max-w-full' : 'flex flex-col items-start'}>{row}</div></div> : row
 }
 w.__yield = (cells: any[], fresh: boolean) => { if (fresh) n++; try { flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready>{cells.map((c, i) => <div key={i} data-cell><Caught key={n}>{yieldRow(c)}</Caught></div>)}</div></TooltipProvider>)) } catch (e: any) { return '丟錯:' + String(e.message).slice(0, 40) } }
+w.__grid = (cols: string, bar: string, widths: number[]) => { n++; flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready>{widths.map((width) => <div key={width} data-cell style={{ width }}><Caught><div className="grid gap-2" style={{ gridTemplateColumns: cols }}><span className="truncate" style={{ minWidth: 80 }}>供應商對帳與付款排程</span>{BARS[bar]}</div></Caught></div>)}</div></TooltipProvider>)) }
 w.__show = () => w.__beside([{ field: '標籤', bar: 'sm' }], 640, true)
 w.__show()
 `
@@ -357,6 +358,22 @@ const hugRow = { id: 'hug-places', group: 'beside', show: 'beside', what: '寬�
   })
   return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(';')}` : `${cells} 格都對`]
 } }
+/** 直接放在格線欄裡:算欄寬時百分比當 0,最窄寬寫成 min(100%, …) 等於沒寫 */
+const gridRow = { id: 'grid-columns', group: 'grid', show: 'beside', what: '工具列直接放在格線的一欄、旁邊是長標題,外層 120–400px:分得到收到底的寬,按鈕照樣收,不凸出', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const widths = Array.from({ length: 29 }, (_, i) => 120 + i * 10), bad = []; let cells = 0
+    for (const cols of ['auto auto', 'auto 1fr', '1fr auto', '1fr 1fr']) for (const bar of ['sm', '圖示']) {
+      window.__grid(cols, bar, widths); for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
+      for (const [i, cell] of [...document.querySelectorAll('[data-cell]')].entries()) {
+        cells++
+        const seen = [...cell.querySelectorAll('[data-toolbar] button')].filter((b) => b.getClientRects().length && getComputedStyle(b).visibility === 'visible'), over = Math.round(Math.max(0, ...seen.map((b) => b.getBoundingClientRect().right)) - cell.getBoundingClientRect().right)
+        if (!seen.length || over > 1) bad.push(`${cols} + ${bar} ${widths[i]}px:${seen.length ? `凸出 ${over}px` : '一顆都看不到'}`)
+      }
+    }
+    return { bad, cells }
+  })
+  return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都對`]
+} }
 /** 整排被「按鈕 + 標題下限」撐住時,分到的寬跟此刻畫的是圖示還是字有關:照它換樣子就兩種來回換、停不下來(React #185,整塊消失) */
 const loopRow = { id: 'hug-title', group: 'beside', show: 'beside', what: '寬由內容決定的標題列(直排靠左、依內容寬的卡片)× 三顆、五顆按鈕 × 標題下限 80 / 120 / 160 × 外層 100–560px,加上兩條工具列並排、外層再包四層:打開、拖寬、拖回來都不丟錯、不來回換,一條的打開時排成一行', run: async ({ page }) => {
   const { bad, cells } = await page.evaluate(async () => {
@@ -370,7 +387,7 @@ const loopRow = { id: 'hug-title', group: 'beside', show: 'beside', what: '寬�
   })
   return [!bad.length, bad.length ? `${bad.length} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都對`]
 } }
-const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, yieldsRow, aloneRow, hugRow, loopRow], selftest: SELFTEST, mutants: [
+const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, yieldsRow, aloneRow, hugRow, loopRow, gridRow], selftest: SELFTEST, mutants: [
   { id: 'toolbar-width-zero', group: 'beside', what: '工具列最窄寫回 0(修前):欄位佔滿時分到 0 寬,按鈕一顆都不收', file: 'patterns/action-bar/toolbar.tsx', red: ['hug-title', 'fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-0', className)") },
   { id: 'toolbar-width-one', group: 'beside', what: '工具列最窄只留一顆「⋯」(沒算進固定鈕、群組代表):有固定鈕、群組收合的還是折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['fields-beside'], apply: (s) => replaceOnce(s, /Math\.min\(\.\.\.contentAt\.map\(/, 'Math.min(28, ...contentAt.map(') },
   { id: 'toolbar-remeasure-loop', group: 'beside', what: '最窄寬變了就一直重量、內距等觸發鈕放回去才量(修前):寬由內容決定時兩個數字來回跳,堆疊爆掉', file: 'hooks/use-overflow-items.ts', red: ['hug-title', 'hug-places'], apply: (s) => replaceOnce(replaceOnce(s, /return decideNow\(true\)/, 'return decideNow()'), /\+ edges\)\}px/, '+ axis.box(container) - contentW)}px') },
@@ -378,6 +395,7 @@ const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'act
   { id: 'toolbar-width-all', group: 'beside', what: '工具列最窄寫成全部攤開那麼寬(min-w-max):怎麼量都放得下,一顆都收不了', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside', 'bars-alone'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-max', className)") },
   { id: 'toolbar-form-width', group: 'beside', what: '要換樣子前不另外量一次(修前):分到的寬跟此刻畫的是圖示還是字有關,外層包很多層時打開就折成兩行', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, /container\.hasAttribute\('data-toolbar'\) && !propped && !same\(k\)/, 'false') },
   { id: 'toolbar-turns', group: 'beside', what: '同一格畫面裡換幾次都照舊兩個方向換(修前):兩條工具列並排,各自照對方此刻的樣子決定,停不下來', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, /if \(turns\.current > 3\)/, 'if (false)') },
+  { id: 'grid-no-floor', group: 'grid', what: '在格線裡照樣寫 min(100%, …)(修前):欄寬算成 0,五顆全攤開疊到外面', file: 'hooks/use-overflow-items.ts', red: ['grid-columns'], apply: (s) => replaceOnce(s, /    floorInGrid\(container\)\n/, '') },
   { id: 'title-no-yield', group: 'yield', what: '不替按鈕留寬(修前):標題與工具列對半分,放得下也收', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /return beside\.floors\.size \? beside : null/, 'return null') },
   { id: 'title-yield-forgets-tag', group: 'yield', what: '只扣標題的下限,不扣旁邊不會縮的那一塊', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(el\.getClientRects\(\)\.length\) beside\.px \+= axis\.outer\(el\) \+ beside\.gap/, 'void el') },
   { id: 'title-yield-deaf-row', group: 'yield', what: '同一排多了一塊、換了下限都不重量', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(!beside\) return/, 'return') },
