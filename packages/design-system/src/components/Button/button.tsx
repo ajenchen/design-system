@@ -742,6 +742,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         // 「不小於自己內容」的自動下限,沒有這一條,放進橫排的按鈕會被擠到 min-width、字跑出按鈕。只有圖示的鈕(`min-w-0`)同樣不擠。
         // fill 不加:橫排兩顆 fill 靠收縮各分一半。排在 consumer className 前面 —— consumer 明寫 `shrink` / `flex-1` / `flex-auto` 照舊勝出(twMerge:`shrink` 與 `shrink-0` 同組後者勝;`flex-*` 是另一組但與 shrink 組衝突,一樣拿掉 `shrink-0`)。
         resolvedWidth === 'hug' && 'shrink-0',
+        // 直排群組裡明寫 hug:群組把每一顆拉滿(items-stretch),寬寫成 fit-content 才跟內容(button.spec.md「垂直排列」;BL-1450)
+        resolvedWidth === 'hug' && groupCtx.width === 'fill' && 'w-fit',
         className,
         // iconOnly 鐵律:padding-free + aspect-square + flex-center
         // 0 magic-number 0 公式自動正方形。詳 ICON_ONLY_BASE rationale。

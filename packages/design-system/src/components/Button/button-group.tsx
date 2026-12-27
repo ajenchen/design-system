@@ -32,7 +32,7 @@ import { ButtonGroupContext } from './button'
 interface ButtonGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   /** 排列方向，預設 horizontal */
   orientation?: 'horizontal' | 'vertical'
-  /** 水平對齊，預設 start */
+  /** 橫排時整排靠哪邊，預設 start；直排不適用（每一顆撐滿,自己寫 `width="hug"` 的靠起始邊） */
   align?: 'start' | 'center' | 'end'
 }
 
