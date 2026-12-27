@@ -133,6 +133,7 @@
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs                判定(現行原始碼)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest     對照組(全部單一根因突變)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只跑第 k 片的突變;基準只在第 1 片(見 SHARD)
+ *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --shard=<k>/<n>              判定拆成 n 趟,合起來 = 全部的列(見 JUDGE_BODY)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --lanes=<n>       同時開幾個瀏覽器(見 LANES)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --shot=<dir>   另存每列動作後的畫面(前後圖用;不影響判定)
@@ -168,7 +169,7 @@ const SELFTEST = process.argv.includes('--selftest')
  */
 const SHARD = shardFromArgs()
 const OWNER = !SHARD || SHARD.k === 1 % SHARD.n
-if (SHARD && SHARD.n > 1 && SHARD.k === 0) { console.log(`· data-table-click-outside:分片 ${SHARD.k}/${SHARD.n} 不跑(基準在第 1 片,突變分在第 1 片以後)`); process.exit(0) }
+if (SELFTEST && SHARD && SHARD.n > 1 && SHARD.k === 0) { console.log(`· data-table-click-outside:分片 ${SHARD.k}/${SHARD.n} 不跑(基準在第 1 片,突變分在第 1 片以後)`); process.exit(0) }
 /** 第 i 個突變在哪一片:從第 2 片起輪到第 n−1 片,最後才輪到帶基準的第 1 片 */
 const shardOfMutant = (i, n) => (n === 1 ? 0 : n === 2 ? 1 : 1 + ((i + 1) % (n - 1)))
 /** `--lanes=<n>`:基準與每個突變彼此獨立,分給幾個瀏覽器同時做(每條線一個瀏覽器;預設照核心數、最多 4)。這支幾乎都在等版面靜止;印的順序跟一件一件跑時相同。 */
@@ -1640,7 +1641,8 @@ try {
     openPage: async (browser) => (await browser.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage(),
   })
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
-  if (!SELFTEST) {
+  if (!SELFTEST && SHARD && SHARD.k > 0) console.log(`· 判定第 ${SHARD.k}/${SHARD.n} 片:本體在第 0 片`)
+  else if (!SELFTEST) {
     const [result] = await runLanes({ items: [null], ...lanes, run: (_, { page }) => runVariant(page, `原始碼 = ${rootLabel}`, null) })
     report(result)
     const red = redIds(result.checks)
@@ -3061,9 +3063,19 @@ const AGAIN_MUTANTS = [
   { id: 'hidden-counts-as-closed', group: 'again', what: '看「元素還在不在頁面上」分藏起來與關掉:產品的容器先移走,藏起來就被當成關掉', file: DATA_TABLE, red: ['H-again-handle'],
     apply: (src) => replaceOnce(src, /React\.useInsertionEffect\(\(\) => \(\) => queueMicrotask\(\(\) => \{[\s\S]*?\n {2}\}\), \[virtualizer\]\)/, 'React.useEffect(() => () => { if (!overlayHost?.isConnected) overlayHost?.remove() }, [overlayHost])') },
 ]
-// 第 0 片在檔頭就結束了,所以原始碼段只分給第 1 … n−1 片
+/**
+ * 判定拆成 n 趟時(`--shard=<k>/<n>`,不帶 --selftest):第 0 片跑本體(共用一份狀態、一列接一列,不拆),兩個原始碼段的列照秒數平分給各片。
+ * JUDGE_BODY = 本體大約幾秒;AGAIN_SECS / ROW_SECS = 比 3 秒長的列。只給排時間用,寫錯只會不平均、不會漏列(ds-source-rows.mjs sourceRowShards)。
+ */
+const JUDGE_BODY = 212
+// 對照組的第 0 片在檔頭就結束了,所以對照組的原始碼段只分給第 1 … n−1 片
 const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } : null
 // 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;第 1 片還有整支的基準,先算進去,不再分突變給它
 const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7 }
-if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, shard: SOURCE_SHARD, secs: AGAIN_SECS, ahead: [240], resolveFrom: REACT19_TEMPLATE })) process.exitCode = 1
-if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, shard: SOURCE_SHARD })) process.exitCode = 1
+const ROW_SECS = {
+  'G-click-after-overlay': 6, 'M-close-frees-each': 20, 'Q-hide-width-quiet': 7, 'Q-jump-quiet': 4, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
+  'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
+  'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
+}
+if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE, secs: AGAIN_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: [240] } : { shard: SHARD, ahead: [JUDGE_BODY] }) })) process.exitCode = 1
+if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, ...(SELFTEST ? { shard: SOURCE_SHARD } : { shard: SHARD, secs: ROW_SECS, ahead: [JUDGE_BODY, 44, 44] }) })) process.exitCode = 1

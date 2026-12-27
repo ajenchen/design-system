@@ -1866,8 +1866,9 @@ jobs:
     # 不需要建置(原始碼直接打包進空白頁)。
     name: Verify browser(range-latest dependencies)
     runs-on: ubuntu-24.04
-    # 上限 25、拆兩格:不拆時 21.8 分(run 51036597044,逐支秒數相加 2470 秒、同時 2 支)。normal = 每支平常那一趟(1404 秒)、
-    # strict = 使用端開發模式那幾趟(React 開發版 + StrictMode,BL-666;1066 秒),各同時 3 支;實際值讀 CI。
+    # 上限 25、拆三格,各同時 3 支。normal = 每支平常那一趟;strict-1 / strict-2 = 使用端開發模式那幾趟(React 開發版 + StrictMode,BL-666)輪流分。
+    # 分兩格時 strict 那格的這一步跑到 21.1 分、其中一支撞 600 秒被砍(run 52160883778);那一支拆成三趟後照逐支秒數重排,一格要約 22 分以上,離上限太近,所以再分一格。
+    # 重排估計:normal 約 19 分、strict-1 約 14 分、strict-2 約 11 分;實際值讀 CI。
     # 每支另有 600 秒上限(--gate-timeout):一支掛住只紅那一支,不拖到 job 逾時(逾時 = 取消 = 沒有裁決)。
     timeout-minutes: 25
     needs: ci-scope
@@ -1875,7 +1876,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['normal', 'strict']
+        part: ['normal', 'strict-1', 'strict-2']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'

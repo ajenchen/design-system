@@ -905,9 +905,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.doesNotMatch(commands, /npm run build:lib|npm run build-storybook/, 'verify-browser-range-latest 的閘全走原始碼 harness,不得建 build:lib / storybook')
     assert.equal(installSteps('verify-browser-range-latest'), installSteps('verify-browser-overlay'), 'verify-browser-range-latest 的準備步驟(到安裝為止)必須與 verify-browser-overlay 逐字相同')
     assert.match(commands, /^\s*node scripts\/gates\/static\/ds-range-latest-root\.mjs --out="\$RUNNER_TEMP\/range-latest" --run --part="\$PART"(?: --jobs=\d+)?\s*$/m, '範圍內最新依賴的 job 必須造樹並跑 lane(--run),每格帶 --part')
-    // 2026-12-22:兩格合起來 = 整條 lane(ds-range-latest-root.mjs --selftest 驗 normal ∪ strict = 全部);少一格 = 那一半沒人跑、每格照樣綠
+    // 2026-12-22:三格合起來 = 整條 lane(ds-range-latest-root.mjs --selftest 驗三份剛好 = 全部);少一格 = 那一份沒人跑、每格照樣綠
     const rangeLatest = loadYaml(source).jobs['verify-browser-range-latest']
-    assert.deepEqual(rangeLatest.strategy, { 'fail-fast': false, matrix: { part: ['normal', 'strict'] } })
+    assert.deepEqual(rangeLatest.strategy, { 'fail-fast': false, matrix: { part: ['normal', 'strict-1', 'strict-2'] } })
     assert.ok(rangeLatest.steps.some((step) => step.env?.PART === '${{ matrix.part }}'))
     // 2026-12-08(BL-323):上面那一行帶 $RUNNER_TEMP,本機清單工具標「只在 CI」;歸類那一項另在必過的靜態 job 跑一行不帶 CI 變數的 --check,本機清單列得到
     const staticCommands = jobBlock('verify-static').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')

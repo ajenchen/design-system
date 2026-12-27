@@ -6,7 +6,8 @@
  *          motion = 系統的「減少動態」設定('reduce' 預設 / 'no-preference')。
  *   mutant { id, group, what, file, apply, red: [列 id] };只重跑同 group 的列,必須剛好紅 `red` 那幾列。改樣式的突變給 `css`(接在 `styles` 檔尾)、換回套件舊行為的給 `depEnv`(ds-source-harness.mjs 的依賴環境)代替 file / apply。
  *   lanes = selftest 同時跑幾個突變(預設 1;每條線一個自己的瀏覽器,各印各的、照名單順序印)。量時間、逐格位移的不要開:線之間會搶 CPU。
- *   shard = `shardFromArgs()` 的 { k, n }(CI matrix 用;只跟 selftest 一起):第 0 片跑「現行原始碼」那一整趟,突變照要量幾秒平分給各片(sourceMutantShards),
+ *   shard = `shardFromArgs()` 的 { k, n }(CI 用)。判定那一趟:列照要量幾秒平分給各片(sourceRowShards),每一列剛好在一片裡。
+ *          selftest:第 0 片跑「現行原始碼」那一整趟,突變照要量幾秒平分給各片(sourceMutantShards),
  *          每個突變照樣量同 group 的全部列。每一條非對照列至少有一個突變宣告會讓它紅,由第 0 片驗(分片時各片只看得到自己那幾個)。
  *   secs = { 列 id: 大約幾秒 }(沒寫的當 1 秒);只給分片排時間用,不影響判定。寫了不存在的列 = 儀器失效(改名沒跟著改)。
  *   ahead = [第 0 片, 第 1 片, …] 各片在這一段以外還要花大約幾秒(同一個 job 的本體、別段的對照組;沒寫的當 0);只給分片排時間用,不影響判定。
@@ -48,33 +49,50 @@ export const motionRows = ({ id, group, show, what, move }) => ['reduce', 'no-pr
   },
 }))
 
+/** 一列大約幾秒(沒寫的當 1 秒);寫了不存在的列 = 儀器失效 */
+function rowSeconds(rows, secs) {
+  const gone = Object.keys(secs).filter((id) => !rows.some((row) => row.id === id))
+  if (gone.length) throw new InstrumentError(`分片用的秒數寫了不存在的列:${gone.join(' / ')}`)
+  return (row) => secs[row.id] ?? 1
+}
+/** 重的先放、每次放進目前最輕的那一片(同 escape-and-focus-contract 的 shardOf)→ Map(東西 → 片號);每一個剛好在一片裡。`load` = 各片本來就要花的秒數 */
+function spread(items, weight, load) {
+  const picked = new Map()
+  for (const item of [...items].sort((a, b) => weight(b) - weight(a))) {
+    const k = load.indexOf(Math.min(...load))
+    load[k] += weight(item)
+    picked.set(item, k)
+  }
+  return picked
+}
+/** 判定那一趟:每一列分到第幾片 → Map(列 → 片號)。`ahead` = 各片在這一段以外要做的事幾秒 */
+export function sourceRowShards(rows, n, secs = {}, ahead = []) {
+  return spread(rows, rowSeconds(rows, secs), Array.from({ length: n }, (_, k) => ahead[k] ?? 0))
+}
 /**
- * 每個突變分到第幾片 → Map(突變 → 片號)。重的先放、每次放進目前最輕的那一片(同 escape-and-focus-contract 的 shardOf);
+ * 每個突變分到第幾片 → Map(突變 → 片號)。
  * 一個突變的輕重 = 重新打包 1 秒 + 它要量的那一組列合起來幾秒;第 0 片先算進「現行原始碼」那一整趟,`ahead` 是各片另外要做的事幾秒。
  */
 export function sourceMutantShards(rows, mutants, n, secs = {}, ahead = []) {
-  const gone = Object.keys(secs).filter((id) => !rows.some((row) => row.id === id))
-  if (gone.length) throw new InstrumentError(`分片用的秒數寫了不存在的列:${gone.join(' / ')}`)
-  const secsOf = (list) => list.reduce((sum, row) => sum + (secs[row.id] ?? 1), 0)
+  const secsOfRow = rowSeconds(rows, secs), secsOf = (list) => list.reduce((sum, row) => sum + secsOfRow(row), 0)
   const weight = (m) => 1 + secsOf(rows.filter((row) => row.group === m.group))
-  const load = Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0) + (ahead[k] ?? 0))
-  const picked = new Map()
-  for (const m of [...mutants].sort((a, b) => weight(b) - weight(a))) {
-    const k = load.indexOf(Math.min(...load))
-    load[k] += weight(m)
-    picked.set(m, k)
-  }
-  return picked
+  return spread(mutants, weight, Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0) + (ahead[k] ?? 0)))
 }
 
 export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, ownsReactMode, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
   const root = resolveSourceRoot()
-  if (shard && !selftest) throw new TypeError('runSourceRows:shard 只能跟 selftest 一起用(判定只有一趟,不分片)')
   const browsers = []
   try {
-    const picked = shard && sourceMutantShards(rows, mutants, shard.n, secs, ahead)
+    const placed = shard && !selftest ? sourceRowShards(rows, shard.n, secs, ahead) : null
+    const here = placed ? rows.filter((row) => placed.get(row) === shard.k) : rows
+    if (placed && !here.length) {
+      if (!ahead?.[shard.k]) throw new InstrumentError(`第 ${shard.k}/${shard.n} 片沒有分到任何列(片數比列多)—— 不得讀成通過`)
+      console.log(`· ${name} 原始碼段:第 ${shard.k}/${shard.n} 片在這一段以外的事已經夠久,${rows.length} 列都在別片`)
+      return 0
+    }
+    const picked = shard && selftest ? sourceMutantShards(rows, mutants, shard.n, secs, ahead) : null
     const mine = picked ? mutants.filter((m) => picked.get(m) === shard.k) : mutants
-    const withBase = !shard || shard.k === 0
+    const withBase = !selftest || !shard || shard.k === 0
     const compileCss = (appendCss) => compileDsCss({ root, extraSources: [harness], entry: styles, appendCss })
     const css = await compileCss()
     const openPage = async () => {
@@ -117,9 +135,10 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
 
     if (!mine.length && !withBase) throw new InstrumentError(`第 ${shard.k}/${shard.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
     if (!withBase) console.log(`· ${name} 原始碼段:分片 ${shard.k}/${shard.n},${mine.length} 個突變;現行原始碼那一趟與靜態覆蓋在第 0 片跑`)
-    const base = withBase ? await measure('原始碼段:現行原始碼', rows) : []
+    const base = withBase ? await measure('原始碼段:現行原始碼', here) : []
     if (!selftest) {
-      console.log(base.length ? `\n✗ ${name} 原始碼段:${base.length} 列不符(${base.join(' / ')})` : `\n✓ ${name} 原始碼段:${rows.length} 列全部符合`)
+      const part = placed ? ` 第 ${shard.k}/${shard.n} 片` : ''
+      console.log(base.length ? `\n✗ ${name} 原始碼段${part}:${base.length} 列不符(${base.join(' / ')})` : `\n✓ ${name} 原始碼段${part}:${here.length} 列全部符合${placed ? `(全部 ${rows.length} 列,其餘在別片)` : ''}`)
       return base.length ? 1 : 0
     }
     const problems = base.length ? [`現行原始碼本身就紅(${base.join(' / ')}),突變的紅燈無法歸因`] : []

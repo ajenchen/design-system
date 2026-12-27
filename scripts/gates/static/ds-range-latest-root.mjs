@@ -43,9 +43,9 @@
  *
  * 用法:
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir>                 造樹(dir 必須不存在或是空的)
- *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --run [--part=normal|strict] [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
+ *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --run [--part=normal|strict-1|strict-2] [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
  *        每支上限預設 600 秒,逾時砍掉、記紅 —— 2026-12-03 本機實測 field-label-binding 在 React 19 的樹上印完 PASS 卻不結束,
- *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)。--part 只跑一半:normal = 每支平常那一趟、strict = 使用端開發模式那幾趟;CI 兩格各跑一半,合起來 = 整條(--selftest 驗)
+ *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)。--part 只跑一份:normal = 每支平常那一趟、strict-1 / strict-2 = 使用端開發模式那幾趟照順序輪流分成兩份;CI 三格各跑一份,合起來 = 整條(--selftest 驗)
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --pin=<名稱@版本>,…   造樹,但某些套件釘在指定版本(本機兩面對照用:例 --pin=@radix-ui/react-popover@1.1.15)
  *   node scripts/gates/static/ds-range-latest-root.mjs --check                     只驗 lane 的歸類、範圍下緣與兩邊鎖檔(不造樹、不連網)
  * 結束碼:0 = 造好(--run:lane 全綠);1 = 參數錯 / lane 歸類不全 / 安裝失敗 / 簽章或弱點稽核失敗 / 解析不到關鍵套件 / lane 有閘紅或儀器失效
@@ -59,6 +59,7 @@ import { GOVERNANCE_DEPENDENCY_REGISTRY } from '../../lib/governance-dependency-
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
+import { sourceRowShards } from '../../lib/ds-source-rows.mjs'
 import { createMemberTerminator } from '../../lib/member-process.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -74,7 +75,7 @@ export const KEY_PACKAGES = ['@radix-ui/react-popover', '@radix-ui/react-popper'
 const CSS_ONLY = '量的是畫好之後的樣式,同一組 class 重掛一次長得一樣'
 const SERVER_RENDER = 'node 端靜態渲染(react-dom/server),沒有掛載這一步,StrictMode 不重放'
 /**
- * 在範圍內最新依賴的樹上跑的閘(判定;args 是額外參數,`--root=` 由本檔補)。
+ * 在範圍內最新依賴的樹上跑的閘(判定;args 是額外參數,`--root=` 由本檔補)。`shards: n` = 一趟太長,拆成 n 趟各量一部分的列(平常與使用端開發模式都拆),片號由 splitRuns 展開。
  * overlay-nested-dismiss 與 inner-click-outside-dismiss 跑「基準 + 版本相依突變」:基準就是一趟完整判定,版本相依突變(nesting-judged-at-click /
  * popover-dropped-press-unguarded,後者 2026-12-05 BL-261)只在延到 click 才判點外的 Radix 上分得出來 —— 鎖檔樹上的完整 selftest 證不到它會紅,這裡證。
  */
@@ -85,7 +86,8 @@ export const RANGE_LATEST_LANE = [
   { gate: 'overlay-placement-invariant.mjs', args: [], strict: true },
   // 基準 + 三個版本相依突變,各走全部列:兩條 lane 在 CI 要 569 秒(2026-12-24,每支上限 600),四條一輪走完
   { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--version-dependent', '--lanes=4'], strict: true },
-  { gate: 'data-table-click-outside-invariant.mjs', args: [], strict: true },
+  // 2026-12-27 CI:使用端開發模式那一趟跑滿 600 秒被砍,前一次 570 秒剛好過;一列一列量、幾乎都在等畫面靜止,拆開才有餘裕
+  { gate: 'data-table-click-outside-invariant.mjs', args: [], strict: true, shards: 3 },
   { gate: 'bulk-action-bar-overflow-invariant.mjs', args: [], strict: true },
   { gate: 'data-table-panel-reset-clear-invariant.mjs', args: [], strict: true },
   { gate: 'escape-and-focus-contract-invariant.mjs', args: [], strict: true },
@@ -153,13 +155,40 @@ export const NOT_IN_LANE = {
 const SELFTEST_ARGS = new Set(['--selftest', '--version-dependent', '--lanes=4'])
 /** 使用端開發模式那一趟。選段參數(`--source` / `--sortable-only`)要照帶 —— 少了它,閘會去跑要 storybook 建置的主段(CI run 51017998333 四支 MISSING-BUILD) */
 export const strictRuns = (lane = RANGE_LATEST_LANE) => lane.filter((g) => g.strict === true)
-  .map(({ gate, args }) => ({ gate, args: [...args.filter((a) => !SELFTEST_ARGS.has(a)), '--react19-strict'] }))
+  .map(({ gate, args, shards }) => ({ gate, args: [...args.filter((a) => !SELFTEST_ARGS.has(a)), '--react19-strict'], shards }))
 
-/** 這一格要跑的趟:part = normal(每支一趟)/ strict(使用端開發模式那幾趟);沒給 = 兩者都跑。認不得回 null,不默默跑全部 */
+/** `shards: n` 的那幾支,一趟展開成 n 趟(`--shard=0/n` … `--shard=<n−1>/n`);其他照一趟 */
+export const splitRuns = (runs) => runs.flatMap(({ gate, args, shards = 1 }) => Array.from({ length: shards }, (_, k) => ({ gate, args: shards === 1 ? args : [...args, `--shard=${k}/${shards}`] })))
+/** 該跑的片少了或重複(空陣列 = 每一支剛好 0 … n−1 各一趟):少一片 = 那幾列沒人量、其他趟照樣綠 */
+export function shardProblems(runs, lane = RANGE_LATEST_LANE) {
+  return lane.filter((g) => g.shards).flatMap(({ gate, strict, shards }) => {
+    const want = Array.from({ length: shards }, (_, k) => `--shard=${k}/${shards}`)
+    return (strict === true ? [false, true] : [false]).flatMap((dev) => {
+      const got = runs.filter((r) => r.gate === gate && r.args.includes('--react19-strict') === dev).map((r) => r.args.find((a) => a.startsWith('--shard=')) ?? '沒有分片')
+      return got.sort().join() === want.sort().join() ? [] : [`${gate}${dev ? ' --react19-strict' : ''} 要跑 ${want.join('、')},實得 ${got.join('、') || '一趟都沒有'}`]
+    })
+  })
+}
+/** 這一片有沒有真的量到列(每列一行 `  ✓ 列名`)。閘在某一片自己提早結束、結束碼 0 → 那幾列沒人量,不准算綠 */
+export const measuredRows = (text) => /^ {2}[✓✗] \S/m.test(text)
+
+/** 這一格要跑的趟:part = normal(每支一趟)/ strict-1、strict-2(使用端開發模式那幾趟,照順序輪流分:長的不會擠在同一格);沒給 = 全部都跑。認不得回 null,不默默跑全部 */
 export function laneRuns(part = null, lane = RANGE_LATEST_LANE) {
-  const parts = { normal: lane, strict: strictRuns(lane) }
-  if (part === null) return [...parts.normal, ...parts.strict]
+  const normal = splitRuns(lane), strict = splitRuns(strictRuns(lane))
+  if (part === null) return [...normal, ...strict]
+  const parts = { normal, 'strict-1': strict.filter((_, i) => i % 2 === 0), 'strict-2': strict.filter((_, i) => i % 2 === 1) }
   return Object.hasOwn(parts, part) ? parts[part] : null
+}
+
+/** `--part` 收的名字;CI 一格一個(ci.yml verify-browser-range-latest) */
+export const LANE_PARTS = ['normal', 'strict-1', 'strict-2']
+/** 各份合起來要剛好 = 整條 lane(每一趟剛好一次)、每一份都不空 */
+const partProblems = (parts) => {
+  const names = (runs) => runs.map((r) => [r.gate, ...r.args].join(' ')).sort()
+  return [
+    ...(parts.some((runs) => !runs?.length) ? ['--part 有一份是空的'] : []),
+    ...(JSON.stringify(names(parts.flatMap((runs) => runs ?? []))) === JSON.stringify(names(laneRuns())) ? [] : [`--part=${LANE_PARTS.join('、')} 合起來要剛好 = 整條 lane(每一趟剛好一次)`]),
+  ]
 }
 
 /** 只借共用常數、不打包原始碼的 import 名字:依賴換版本也不影響這支閘,不用歸類(以前逐支補理由,2026-12-07 起同一種紅出現三次) */
@@ -176,7 +205,9 @@ export function bundlesDsSource(source) {
 // 閘住 scripts/ 哪個子資料夾都行(身分 = 檔名;scripts/lib/script-placement.mjs 的 scriptPathsByName)
 export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT), lane = RANGE_LATEST_LANE) {
   const problems = []
-  for (const { gate, strict } of lane) {
+  for (const { gate, args, strict, shards } of lane) {
+    if (args.some((a) => a.startsWith('--shard'))) problems.push(`${gate} 的片號手寫在 args:改寫 shards: n,由 splitRuns 展開`)
+    if (shards !== undefined && !(Number.isInteger(shards) && shards >= 2)) problems.push(`${gate} 的 shards 要是 2 以上的整數,實得 ${JSON.stringify(shards)}`)
     if (strict !== true && !(typeof strict === 'string' && strict.trim())) problems.push(`${gate} 沒寫 strict:要不要在使用端開發模式(--react19-strict)再跑一趟 —— true 或一句不用的理由`)
   }
   const harnessUsers = [...byName].filter(([f]) => f.endsWith('.mjs'))
@@ -194,6 +225,7 @@ export function laneClassificationProblems(byName = scriptPathsByName(REPO_ROOT)
     if (!/\b(?:resolveSourceRoot|runSourceRows)\(/.test(readFileSync(p, 'utf8'))) problems.push(`${gate} 不認 --root(沒呼叫 resolveSourceRoot / runSourceRows):在這棵樹上跑等於量本 repo 的鎖檔版本`)
   }
   for (const f of Object.keys(NOT_IN_LANE)) if (inLane.has(f)) problems.push(`${f} 同時在 lane 與 NOT_IN_LANE`)
+  problems.push(...shardProblems(laneRuns(null, lane), lane))
   return problems
 }
 
@@ -396,9 +428,33 @@ function strictColumnSelftest() {
   return [
     ...(now.length ? [`現在的表就有沒寫 strict 的:${now.join(' / ')}`] : []),
     ...(JSON.stringify(strictCase) === JSON.stringify([['--source', '--react19-strict'], ['--react19-strict']]) ? [] : [`使用端開發模式那一趟要帶選段參數、不帶對照組參數、跳過沒標 true 的,得 ${JSON.stringify(strictCase)}`]),
-    ...(JSON.stringify([...laneRuns('normal'), ...laneRuns('strict')]) === JSON.stringify(laneRuns()) && laneRuns('normal').length && laneRuns('strict').length ? [] : ['--part=normal 與 --part=strict 合起來要剛好 = 整條 lane、兩份都不空']),
+    ...partProblems(LANE_PARTS.map((p) => laneRuns(p))),
+    ...(partProblems(LANE_PARTS.slice(0, -1).map((p) => laneRuns(p))).length ? [] : ['少一份應該紅']),
+    ...(laneRuns('strict') === null ? [] : ['--part=strict 已經分成兩份,舊名字要認不得(回 null),不得只跑其中一份']),
     ...(laneRuns('strcit') === null ? [] : ['--part 寫錯要認得出來(回 null),不得默默跑全部']),
     ...(dropped.length === 1 && dropped[0].startsWith(RANGE_LATEST_LANE[0].gate) ? [] : [`拿掉 ${RANGE_LATEST_LANE[0].gate} 的 strict 應該剛好紅那一支,得 ${JSON.stringify(dropped)}`]),
+  ]
+}
+
+/** 拆成幾趟的兩面:現在的表剛好湊滿;少一片、重複一片都紅。分列的那一支(ds-source-rows.mjs sourceRowShards)每一列剛好在一片裡,寫了不存在的列要丟錯 */
+function shardSelftest() {
+  const runs = laneRuns(), split = runs.filter((r) => r.args.some((a) => a.startsWith('--shard=')))
+  const rows = Array.from({ length: 23 }, (_, i) => ({ id: `r${i}` })), secs = { r0: 40, r7: 9, r22: 5 }
+  const bad = [2, 3, 5].filter((n) => {
+    const placed = sourceRowShards(rows, n, secs, [30]), seen = Array.from({ length: n }, (_, k) => rows.filter((row) => placed.get(row) === k))
+    return seen.flat().length !== rows.length || new Set(seen.flat()).size !== rows.length || seen.some((part, k) => k > 0 && !part.length) // 第 0 片另外有 30 秒的事,可以一列都不分
+  })
+  let refused = false
+  try { sourceRowShards(rows, 2, { gone: 3 }) } catch { refused = true }
+  return [
+    ...shardProblems(runs),
+    ...(split.length ? [] : ['沒有任何一支拆片,這一段什麼都沒驗到(shards 拿掉了就連同這一段一起拿掉)']),
+    ...split.filter((r) => shardProblems(runs.filter((x) => x !== r)).length !== 1).map((r) => `拿掉 ${r.gate} ${r.args.join(' ')} 應該剛好紅一條`),
+    ...(split.length && shardProblems([...runs, split[0]]).length !== 1 ? ['同一片跑兩次應該紅'] : []),
+    ...(laneClassificationProblems(undefined, RANGE_LATEST_LANE.map((g, i) => (i === 0 ? { ...g, args: ['--shard=0/2'] } : g))).length === 1 ? [] : ['片號手寫在 args 應該剛好紅一條']),
+    ...bad.map((n) => `分列:切 ${n} 片時有列漏掉、重複,或有一片是空的`),
+    ...(refused ? [] : ['分列:秒數寫了不存在的列應該丟錯']),
+    ...(measuredRows('── 原始碼 ──\n  ✓ A-row   說明') && !measuredRows('· 分片 0/3 不跑\n✓ 沒有列') ? [] : ['一列都沒量的那一片要認得出來']),
   ]
 }
 
@@ -409,6 +465,9 @@ if (isMain && process.argv.includes('--selftest')) {
   const strictProblems = strictColumnSelftest()
   if (strictProblems.length) { console.error(`✗ lane 的 strict 欄對照組失敗:\n  - ${strictProblems.join('\n  - ')}`); process.exit(1) }
   console.log('✓ lane 的 strict 欄:現在的表每支都有寫;拿掉一支 → 指名那一支')
+  const shards = shardSelftest()
+  if (shards.length) { console.error(`✗ 拆成幾趟的對照組失敗:\n  - ${shards.join('\n  - ')}`); process.exit(1) }
+  console.log('✓ 拆成幾趟:每一片剛好一趟、每一列剛好在一片裡;少一片、重複一片、手寫片號、一片一列都沒量都紅')
   const lane = bundlesSelftest()
   if (lane.length) { console.error(`✗ 要不要歸類的對照組失敗:\n  - ${lane.join('\n  - ')}`); process.exit(1) }
   console.log('✓ 要不要歸類:只借共用常數不用;打包原始碼或整包 import 都要')
@@ -454,7 +513,7 @@ if (isMain) {
   const JOBS = Math.max(1, Number(arg('jobs') ?? 2) || 2)
   const PART = arg('part') ?? null
   const runs = laneRuns(PART)
-  if (!runs) { console.error(`✗ --part=${PART} 認不得(只收 normal / strict)`); process.exit(1) }
+  if (!runs) { console.error(`✗ --part=${PART} 認不得(只收 ${LANE_PARTS.join(' / ')})`); process.exit(1) }
   const GATE_TIMEOUT_S = Math.max(1, Number(arg('gate-timeout') ?? 600) || 600)
   if (existsSync(resolve(process.cwd(), outArg)) && readdirSync(resolve(process.cwd(), outArg)).length) {
     console.error(`✗ ${resolve(process.cwd(), outArg)} 不是空的(怕蓋掉別的東西,請給新的目錄)`)
@@ -531,14 +590,16 @@ if (isMain) {
       child.on('close', (exitCode) => {
         clearTimeout(timer)
         const code = timedOut ? 124 : exitCode
+        const empty = code === 0 && args.some((a) => a.startsWith('--shard=')) && !measuredRows(text)
+        if (empty) text += '\n✗ 這一片結束碼 0、卻一列都沒量:拆片的閘每一片都要量到列'
         if (timedOut) text += `\n✗ 逾時:${GATE_TIMEOUT_S} 秒內沒有結束(已砍掉;--gate-timeout 可調)`
         const label = [gate, ...args].join(' ')
         writeFileSync(join(logDir, `${label.replace(/[^\w.-]+/g, '_')}.log`), text)
-        done({ label, code, secs: Math.round((Date.now() - started) / 1000), text })
+        done({ label, code: empty ? 1 : code, secs: Math.round((Date.now() - started) / 1000), text })
       })
     })
     const strictCount = runs.filter((r) => r.args.includes('--react19-strict')).length
-    console.log(`\n── 在這棵樹上跑 ${runs.length} 趟:平常模式 ${runs.length - strictCount} 支、使用端開發模式(--react19-strict)${strictCount} 支${PART ? `(--part=${PART};另一半在另一格)` : ''}(同時 ${JOBS} 支;每支完整輸出在 ${logDir}) ──`)
+    console.log(`\n── 在這棵樹上跑 ${runs.length} 趟:平常模式 ${runs.length - strictCount} 支、使用端開發模式(--react19-strict)${strictCount} 支${PART ? `(--part=${PART};其他趟在別格)` : ''}(同時 ${JOBS} 支;每支完整輸出在 ${logDir}) ──`)
     const results = []
     let next = 0
     await Promise.all(Array.from({ length: Math.min(JOBS, runs.length) }, async () => {
