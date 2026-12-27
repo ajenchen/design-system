@@ -1756,7 +1756,7 @@ function Again({ n = 14, ...p }: any) { const [rows, set] = React.useState(() =>
 // 上面的列多了、少了:三欄輪流放長字,第一欄的號碼認得出是哪一列
 const KEEP_COLS: any = AGAIN_COLS.map((c: any, i: number) => (i ? c : { ...c, meta: {} })), KEEP_FLAT: any = KEEP_COLS.map((c: any) => ({ ...c, meta: {} }))
 const keepRow = (i: number) => ({ id: 'k' + i, c0: '第' + i + '號', c1: i % 3 === 1 ? LONG[0].c1 : '短', c2: i % 3 === 2 ? LONG[0].c1 + LONG[0].c1 : '短' })
-function Keep({ n, flat, ...p }: any) { const [rows, set] = React.useState(() => Array.from({ length: n }, (_, i) => keepRow(i))); (window as any).__keep = (how: string) => flushSync(() => set((r: any) => (how === '刪' ? r.filter((_: any, i: number) => i !== 1) : how === '插' ? [{ ...keepRow(2), id: 'new', c0: '第新號' }, ...r] : [...r].reverse()))); return <Around><T columns={flat ? KEEP_FLAT : KEEP_COLS} data={rows} maxHeight={300} {...p} /></Around> }
+function Keep({ n, flat, ...p }: any) { const [rows, set] = React.useState(() => Array.from({ length: n }, (_, i) => keepRow(i))); (window as any).__keep = (how: string) => flushSync(() => set((r: any) => (how === '刪' ? r.filter((_: any, i: number) => i !== 1) : how === '插' ? [{ ...keepRow(2), id: 'new', c0: '第新號' }, ...r] : how === '篩' ? r.filter((x: any, i: number) => i % 2 === 0 || x.c0 === '第' + (window as any).__keepNo + '號') : how === '搬' ? [...r.slice(1), r[0]] : [...r].reverse()))); return <Around><T columns={flat ? KEEP_FLAT : KEEP_COLS} data={rows} maxHeight={300} {...p} /></Around> }
 /* 執行中開列拖曳:整張表換一批節點 */
 function Dragging({ children }: any) { const [on, set] = React.useState(false); (window as any).__dragging = (x: boolean) => flushSync(() => set(x)); return React.cloneElement(children, { enableRowDrag: on }) }
 function Capped() { const [s, set] = React.useState<any>({ max: 300 }); (window as any).__cap = (x: any) => flushSync(() => set(x)); return <div style={{ width: 600, height: s.h ?? 400 }}><T columns={ONE} data={R400} maxHeight={s.max} size={s.size} /></div> }
@@ -2297,12 +2297,23 @@ const SOURCE_ROWS = [
       }
       return [out.every(([, moved]) => moved <= 1), out.map(([name, moved]) => `${name} ${moved === 999 ? '有列不見' : moved}`).join('、')]
     } },
-  { id: 'Q-keep-place-not', group: 'keep', show: 'keep-virtual', what: '捲在最上面時插一列 → 新的一列看得到;整份倒過來排 → 停在第幾列,不追著原本那一列跑(虛擬捲動)',
+  { id: 'Q-keep-place-filter', group: 'keep', show: 'keep-virtual', what: '捲在中間,篩掉一半的列 → 還在的第一列停在原處,同一張表虛擬、不虛擬都一樣',
     run: async ({ page, d }) => {
-      const look = () => page.evaluate((look) => new Function('return ' + look)()(), KEEP_LOOK)
-      await keepAt(page, d, 'keep-virtual', 0); await page.evaluate(() => window.__keep('插')); await d.settle(); const top = (await look())[0][0]
-      await keepAt(page, d, 'keep-virtual-flat', 0.25); const was = +(await look())[0][0]; await page.evaluate(() => window.__keep('倒')); await d.settle(); const now = 199 - +(await look())[0][0]
-      return [top === '新' && Math.abs(now - was) <= 1, `最上面第一列是「${top}」;倒過來排,看得到的第一列:原本第 ${was} 列、現在第 ${now} 列`]
+      const look = () => page.evaluate((look) => new Function('return ' + look)()(), KEEP_LOOK), out = []
+      for (const [name, id] of [['不虛擬', 'keep-pins'], ['虛擬', 'keep-virtual-pins']]) {
+        await keepAt(page, d, id, 0.75); const [no, y] = (await look()).find(([, y]) => y >= 0)
+        await page.evaluate((no) => { window.__keepNo = no; window.__keep('篩') }, no); await d.settle(); const now = new Map(await look()).get(no)
+        out.push([name, now === undefined ? 999 : Math.round(Math.abs(now - y))])
+      }
+      return [out.every(([, moved]) => moved <= 1), out.map(([name, moved]) => `${name} ${moved === 999 ? '那一列不見' : moved}`).join('、')]
+    } },
+  { id: 'Q-keep-place-not', group: 'keep', show: 'keep-virtual', what: '不補的(虛擬捲動):捲在最上面時插一列 → 新的一列看得到;整份倒過來排、把第一列搬到最後 → 停在第幾列,不追著原本那一列跑',
+    run: async ({ page, d }) => {
+      const first = async () => (await page.evaluate((look) => new Function('return ' + look)()(), KEEP_LOOK))[0][0]
+      await keepAt(page, d, 'keep-virtual', 0); await page.evaluate(() => window.__keep('插')); await d.settle(); const top = await first()
+      const after = async (how, place) => { await keepAt(page, d, 'keep-virtual-flat', 0.25); const was = +(await first()); await page.evaluate((how) => window.__keep(how), how); await d.settle(); return [how, was, place(+(await first()))] }
+      const seen = [await after('倒', (no) => 199 - no), await after('搬', (no) => no - 1)]
+      return [top === '新' && seen.every(([, was, now]) => now === was), `最上面第一列是「${top}」;看得到的第一列在第幾列:${seen.map(([how, was, now]) => `${how} ${was}→${now}`).join('、')}`]
     } },
   { id: 'Q-width-ground', group: 'width', show: 'ground-width', what: '深色、底色跟著容器的寬換的表:旁邊的欄一次次變寬變窄 → 墊在下面的底色每次都跟剛掛上時一樣',
     run: async ({ page, d }) => {
@@ -2500,7 +2511,7 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /const hidden = heights\.every\(\(h\) => h === 0\)/, 'const hidden = false') },
   { id: 'rewritten-heights-unlaid', group: 'jump', what: '尺寸通知裡重量完、把列高寫回去之後沒有當場排版:同一輪接著的虛擬化器拿到清掉那一刻的高,打開分頁籤後列跑掉(修前)', file: ROW_HEIGHT_WATCH, red: ['Q-again-hidden-virtual'],
     apply: (src) => replaceOnce(src, /if \(isVirtual\(\)\) layoutBorderBox\(container\)/, '') },
-  { id: 'place-not-kept', group: 'keep', what: '虛擬捲動的表換資料時不把看得到的列留在原處(修前)', file: DATA_TABLE, red: ['Q-keep-place'],
+  { id: 'place-not-kept', group: 'keep', what: '虛擬捲動的表換資料時不把看得到的列留在原處(修前)', file: DATA_TABLE, red: ['Q-keep-place', 'Q-keep-place-filter'],
     apply: (src) => replaceOnce(src, /anchorTo: keepPlace \? 'end' : 'start'/, "anchorTo: 'start'") },
   { id: 'place-kept-always', group: 'keep', what: '捲在最上面、排序時也追著原本那一列跑', file: 'components/DataTable/lib/keep-place.ts', red: ['Q-keep-place-not'],
     apply: (src) => replaceOnce(src, /keep: !same && scrolled\(\) && onlyAddedOrRemoved\(ids, rows\)/, 'keep: !same') },
