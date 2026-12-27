@@ -97,6 +97,8 @@ export const RANGE_LATEST_LANE = [
   { gate: 'field-view-font-size-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'control-value-invariant.mjs', args: [], strict: true },
   { gate: 'picker-open-invariant.mjs', args: [], strict: true },
+  // 滑桿、手風琴、選單鈕靠 Radix 的 composeEventHandlers 看 defaultPrevented 才不接按著修飾鍵的那一下;日期格的按鍵是 react-day-picker 給的(2026-12-27)
+  { gate: 'modifier-keys-invariant.mjs', args: [], strict: true },
   { gate: 'field-group-columns-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'i18n-en-us-labels-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'i18n-labels-override-invariant.mjs', args: [], strict: '判的是每一句文案換不換得掉;字直接從參數畫出來,不靠 ref 或掛載 effect 記的東西' },

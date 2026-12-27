@@ -10,9 +10,10 @@
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 拿掉每一處的判斷,必須剛好紅它的那幾列。
  *   綠: 現行原始碼每一列都符合。量不到 = 儀器失效,不得讀成通過。
  *
- * 用法: node scripts/gates/browser/modifier-keys-invariant.mjs [--selftest [--lanes=<n>]](不需要 storybook 建置,只需要 Chromium)
+ * 用法: node scripts/gates/browser/modifier-keys-invariant.mjs [--root=<dir>] [--selftest [--lanes=<n>]](不需要 storybook 建置,只需要 Chromium)
  */
 import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
+import { launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
@@ -160,4 +161,5 @@ MUTANTS.push({ id: 'alt-down-shut-menu', group: 'menu-button', what: '選單鈕�
 MUTANTS.push({ id: 'days-product-deaf', group: 'days', what: '日期格擋掉之後,產品的 onDayKeyDown 也收不到', file: 'components/DateGrid/date-grid.tsx', red: ['days'],
   apply: (s) => replaceOnce(s, /hasModifier\(e\) \? onDayKeyDown\?\.\([^)]*\)/, 'hasModifier(e) ? undefined') })
 
-process.exitCode = await runSourceRows({ name: 'modifier-keys', harness: HARNESS, selftest: process.argv.includes('--selftest'), lanes: lanesFromArgs(), rows: CELLS.map(row), mutants: MUTANTS })
+const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+process.exitCode = await runSourceRows({ name: 'modifier-keys', harness: HARNESS, selftest: process.argv.includes('--selftest'), lanes: lanesFromArgs(), launch, rows: CELLS.map(row), mutants: MUTANTS })
