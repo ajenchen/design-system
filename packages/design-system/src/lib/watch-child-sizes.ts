@@ -29,7 +29,7 @@ export function watchChildSizes(container: Element, onChange: () => void, others
 
 /**
  * @internal — 只看「間距可能換了」:尺寸都沒變、只有間距變時 ResizeObserver 不會叫(BL-1316)。
- * 看 `els` 自己的樣式(`data-end-room` = 「⌄」前面的留白,styles/base.css)、密度與視窗(斷點)。有動不代表間距真的變了,呼叫端量過再決定;更外層改的 CSS 變數看不到。
+ * 看 `els` 自己的樣式(`data-end-room` = 「⌄」前面的留白,styles/base.css、Tabs/tabs.css)、密度與視窗(斷點)。有動不代表間距真的變了,呼叫端量過再決定;更外層改的 CSS 變數看不到。
  */
 export function watchSpacing(els: Element[], onMaybe: (records?: MutationRecord[]) => void): () => void {
   const styles = new MutationObserver((records) => onMaybe(records))

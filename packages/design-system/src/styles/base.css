@@ -389,15 +389,13 @@
  * 後寫的 `animation:` 勝出 —— 這裡的 150ms 從那天起就沒生效過,卻和 agent-panel.spec.md 的 200ms 各寫各的(待辦總帳 T8)。
  * 同名重宣告的機械防線:scripts/tools/motion-ssot-invariant.mjs。 */
 
-/* 放不下時才出現的「⌄」前面那一段留白(Tabs 的 tablist、ChipGroup;horizontal-overflow.spec.md「menu 模式」)。
+/* 放不下時才出現的「⌄」前面那一段留白:ChipGroup 這一份在這裡;Tabs 那一份要扣掉分頁自己的焦點框位置,住 components/Tabs/tabs.css
+ * (horizontal-overflow.spec.md「menu 模式」)。
  * 用屬性、不換 class:換 class 時瀏覽器會把裡面每一個都重算樣式,一頁 50 排一起換要多 4 毫秒(BL-1376)。
  * 放 `@layer base`:產品自己寫的內距(任何 class、外層的選擇器、style)一律蓋得過。 */
 @layer base {
   [data-end-room='chip'] {
     padding-right: calc(var(--spacing) * 2);
-  }
-  [data-end-room='tabs'] {
-    padding-right: calc(var(--layout-space-loose) - var(--tab-focus-room, 0px));
   }
 }
 
