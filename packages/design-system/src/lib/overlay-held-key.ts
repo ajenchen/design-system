@@ -13,8 +13,7 @@
  * 只管 Enter 與空白鍵(會按下去的那兩顆);按住方向鍵打開選單、接著往下走照舊。
  */
 
-const PRESS_KEYS = new Set(['Enter', ' '])
-/** 掛著的浮層;拿掉的在下一層掛上、或下一次新按時清掉 */
+/** 掛著的浮層;拿掉的在下一層掛上時清掉 */
 const layers = new Set<Element>()
 /** 新按的那一下開著的 */
 let openThen: Element[] = []
@@ -24,21 +23,18 @@ let pressedOn: Element[] = []
 const isClosed = (layer: Element): boolean => !layer.isConnected || layer.matches('[data-state="closed"]')
 const worksOn = (target: EventTarget | null, layer: Element): boolean =>
   target instanceof Element && (layer.contains(target)
-    || (target.closest('[aria-controls]')?.getAttribute('aria-controls') ?? '').split(' ').some((id) => layer.contains(layer.ownerDocument.getElementById(id))))
+    || (target.closest('[aria-controls]')?.getAttribute('aria-controls') ?? '').split(' ').some((id) => layer.contains(document.getElementById(id))))
 
-const forgetGone = () => layers.forEach((layer) => { if (!layer.isConnected) layers.delete(layer) })
 const onKeyDown = (event: KeyboardEvent) => {
-  if (!PRESS_KEYS.has(event.key)) return
+  if (event.key !== 'Enter' && event.key !== ' ') return
   if (!event.repeat) {
-    forgetGone()
     openThen = [...layers].filter((layer) => !isClosed(layer))
     pressedOn = openThen.filter((layer) => worksOn(event.target, layer))
-    return
+  } else if (pressedOn.some(isClosed) || [...layers].some((layer) => !openThen.includes(layer) && worksOn(event.target, layer))) {
+    // 空白鍵的重複也要擋:按鈕收到它就算「按著」,放開時會送出 click
+    event.preventDefault()
+    event.stopImmediatePropagation()
   }
-  if (![...layers].some((layer) => !openThen.includes(layer) && worksOn(event.target, layer)) && !pressedOn.some(isClosed)) return
-  // 空白鍵的重複也要擋:按鈕收到它就算「按著」,放開時會送出 click
-  event.preventDefault()
-  event.stopImmediatePropagation()
 }
 
 // 整頁只掛這一個、不隨浮層增減:每一層各掛一個的話,只用滑鼠的人滑過提示就一直累積
@@ -47,6 +43,6 @@ if (typeof window !== 'undefined') window.addEventListener('keydown', onKeyDown,
 /** 浮層的內容元素掛上時呼叫(直接當 `ref` 用) */
 export function ignoreHeldPress(layer: Element | null): void {
   if (!layer) return
-  forgetGone()
+  layers.forEach((old) => old.isConnected || layers.delete(old))
   layers.add(layer)
 }

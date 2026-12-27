@@ -2458,7 +2458,7 @@ const MUTANTS = [
     what: '只擋打開那一半:在 × 上按住 Enter,關掉後焦點回到按鈕,重複的按鍵又把對話框打開(BL-1450 修前)',
     file: 'lib/overlay-held-key.ts',
     expectRed: ['F-close-held-key'],
-    apply: (src) => replaceOnce(src, / && !pressedOn\.some\(isClosed\)/, ''),
+    apply: (src) => replaceOnce(src, /pressedOn\.some\(isClosed\) \|\| /, ''),
   },
   {
     id: 'open-focus-toggle-jumps',
