@@ -486,7 +486,7 @@ function MultiPersonCell({ value, mode, size, onCommitLive, onCancel, meta, aria
 
 /**
  * 布林格的主要動作(切換)= 整格都是點擊範圍(2026-11-27,data-table.spec.md「格的主要動作:整格是點擊範圍」)。
- * 做法同網址格的延伸連結(LinkInput `renderLinkAnchor` 的 `stretch`):控件自己的 `::before` 鋪滿最近的定位祖先(格本來就 `relative`),
+ * 做法同網址格的延伸連結(LinkInput `renderLinkAnchor` 的 `data-link-stretch`):控件自己的 `::before` 鋪滿最近的定位祖先(格本來就 `relative`),
  * 所以點格裡任何地方 = 點控件本身(Radix 照常切換、照常送出),滑過整格 = 滑過控件(控件自己的滑過色 + 手形)——
  * 懸停回饋與點擊範圍同一塊(hit-area-canonical「懸停回饋 ≡ 命中區」)。控件盒子本身不變(勾選框 16 / 開關 20×40),焦點框仍畫在盒子上。
  * `data-bool-stretch`:試算表沒選中的格第一下只選格 —— 格帶 `data-dt-select-first` 時 data-table.css 先收起延伸區(同網址格)。
