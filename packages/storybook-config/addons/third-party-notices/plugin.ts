@@ -36,7 +36,8 @@
 //     (https://github.com/xz64/license-webpack-plugin/blob/master/DOCUMENTATION.md)。2026-12-27 讀原文。
 //   · DS 自己出貨(strict: true,見 .storybook/main.ts):中止建置並指名原因。
 // 套件只是沒寫版權人(有授權、有標準全文)→ 兩邊都不中止,照實寫「套件沒有提供版權行」。
-// 兩邊都中止的只有兩種,都不是第三方資料的問題:extraNotices 指的檔不在(專案自己設錯)、輸出的聲明檔被換掉或截短。
+// 兩邊都中止的只有一種:extraNotices 指的檔不在(專案自己設錯,不是第三方資料的問題)。
+// 後面的外掛把輸出的聲明檔換掉、截短或刪掉:strict 中止;使用端印警告(不改寫別人換上的檔)。產品的 `Verify consumer` 另外擋沒有聲明檔、是空的。
 //
 // 為什麼在 generateBundle 做:這時壓縮已經做完,加的那一行不會再被任何壓縮器搬動或刪掉,
 // 而且每個模組實際留在產物裡的長度(renderedLength)已經算好;檔名雜湊另由 augmentChunkHash 把那一行算進去,內容變了檔名就跟著變。
@@ -961,7 +962,9 @@ export function thirdPartyNoticesPlugin(options: ThirdPartyNoticesOptions = {}):
     writeBundle(output) {
       const file = join(output.dir ?? outDir, THIRD_PARTY_NOTICES_FILE)
       if (!expectedNotices || !isFile(file) || readFileSync(file, 'utf8') !== expectedNotices) {
-        this.error(`[third-party-notices] ${file} 缺漏或與本次建置產生的授權聲明不符`)
+        const message = `${file} 缺漏或與本次建置產生的授權聲明不符`
+        if (strict) this.error(`[third-party-notices] ${message}`)
+        warn(this, `${message}:可能有後面的外掛換掉它（照樣建置;散布前請人工確認那份聲明是完整的）`)
       }
     },
   }

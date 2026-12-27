@@ -139,7 +139,7 @@ try {
     assert.match(warnings, /fixture@1\.0\.0 沒有附授權檔/)
   }
 
-  // 資料齊的:沒有警告、沒有「需要人工確認」;輸出的聲明檔被換掉,兩邊都中止
+  // 資料齊的:沒有警告、沒有「需要人工確認」;輸出的聲明檔被換掉:預設印警告照樣建,strict 中止
   install({}, { LICENSE, 'THIRD_PARTY_NOTICES.md': 'Additional attribution for adapted source' })
   for (const strict of [false, true]) {
     const { notices, warnings } = await run({ strict })
@@ -148,13 +148,12 @@ try {
     assert.doesNotMatch(notices, /Storybook manager UI \(sb-manager/)
     assert.doesNotMatch(notices, new RegExp(REVIEW))
     assert.doesNotMatch(warnings, /third-party-notices/)
-    await assert.rejects(run({ strict }, [{
-      name: 'truncate-notices', enforce: 'post',
-      generateBundle(_options, files) { files[THIRD_PARTY_NOTICES_FILE].source = 'THIRD-PARTY SOFTWARE NOTICES' },
-    }]), /THIRD_PARTY_NOTICES.*不符/)
+    const truncate = { name: 'truncate-notices', enforce: 'post', generateBundle(_options, files) { files[THIRD_PARTY_NOTICES_FILE].source = 'THIRD-PARTY SOFTWARE NOTICES' } }
+    if (strict) await assert.rejects(run({ strict }, [truncate]), /THIRD_PARTY_NOTICES.*不符/)
+    else assert.match((await run({ strict }, [truncate])).warnings, /THIRD_PARTY_NOTICES.*不符/, '聲明檔被換掉:使用端要有警告')
   }
   assert.match(readFileSync('.storybook/main.ts', 'utf8'), /strict: true,/, 'DS 自己的 Storybook 要開 strict')
-  console.log(`✓ 下游 Vite 實物:${cases.length} 種資料不全,使用端都建得出來並寫明、DS 出貨都中止;沒寫作者照實寫;聲明檔被換掉兩邊都擋`)
+  console.log(`✓ 下游 Vite 實物:${cases.length} 種資料不全,使用端都建得出來並寫明、DS 出貨都中止;沒寫作者照實寫;聲明檔被換掉也一樣`)
 } finally {
   rmSync(root, { recursive: true, force: true })
 }

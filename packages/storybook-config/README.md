@@ -12,7 +12,7 @@
 2. 字型(例:Storybook 介面用的 Nunito Sans)讀字型自己的 name 表,列出版權行、授權與檔名,附 OFL-1.1 全文。
 3. axe-core 的檔最前面加一行原始碼位置(GitHub 對應版本的 tag 與 npm 該版頁面),原檔頭一字不動。
 
-清單、版本與授權檔都從建置當下實際打包進去的那一份套件讀,不寫死。遇到缺少授權全文、授權不在可自動核對的清單這類情況，建置照樣完成：畫面印出警告，`THIRD_PARTY_NOTICES.txt` 開頭與那個套件的一節標「Needs manual review (需要人工確認)」並寫原因，散布前請逐條確認。想改成直接中止，傳 `strict: true`（Storybook 寫在這個 preset 的 `options`，Vite 寫成 `thirdPartyNoticesPlugin({ strict: true })`）。寫入後讀回的聲明不符時一律停止。`THIRD_PARTY_NOTICES.txt` 要跟著其他檔一起部署。用 `{ ...preset }` 或 `sharedAddons` 就會自動帶到;自己另列 `addons` 時要把這個 preset 一起列進去。外掛另外把建置的模組清單寫在 `node_modules/.cache/qijenchen-third-party-notices/`(不進建置產物),給檢查用。
+清單、版本與授權檔都從建置當下實際打包進去的那一份套件讀,不寫死。遇到缺少授權全文、授權不在可自動核對的清單這類情況，建置照樣完成：畫面印出警告，`THIRD_PARTY_NOTICES.txt` 開頭與那個套件的一節標「Needs manual review (需要人工確認)」並寫原因，散布前請逐條確認。想改成直接中止，傳 `strict: true`（Storybook 寫在這個 preset 的 `options`，Vite 寫成 `thirdPartyNoticesPlugin({ strict: true })`）。後面的外掛換掉或截短這份聲明時，同樣印出警告；傳了 `strict: true` 才中止。`THIRD_PARTY_NOTICES.txt` 要跟著其他檔一起部署。用 `{ ...preset }` 或 `sharedAddons` 就會自動帶到;自己另列 `addons` 時要把這個 preset 一起列進去。外掛另外把建置的模組清單寫在 `node_modules/.cache/qijenchen-third-party-notices/`(不進建置產物),給檢查用。
 
 一般 Vite 網站要隨建置附上聲明時，在 `vite.config.ts` 加入同一個外掛。既有 Storybook preset 已載入，不要再加一次。
 
