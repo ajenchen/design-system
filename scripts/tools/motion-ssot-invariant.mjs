@@ -56,7 +56,7 @@
  *
  * Run: `node scripts/tools/motion-ssot-invariant.mjs [--selftest] [--root=<repo 根>]`
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'

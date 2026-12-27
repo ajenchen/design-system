@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:b8faf2e20c8223ee0285b9272ea18ec758728146c2b02a6001154c22fc10d76f",
+      "hash": "sha256:3a6215c76171d1dc1c4c568b37921e86ebc749baf4337b49ff0e60516156132d",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -500,12 +500,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:8d5ad8c76eefa0b80262bd55dfd92d1a33e89e78a0cbebbfb99b4e7d18de2d44",
+      "hash": "sha256:5522aac22ba85ee163798a7ecdbd2d0e66ec7b2e324cdd725ffa059c75dd9bd3",
       "id": "deep-audit-deterministic-runner",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/run-deterministic-deep-audit.mjs",
-      "size": 43827,
+      "size": 43573,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 878,
-      "hash": "sha256:777488eb7a82be7716b6c2974dc2811b520069d255d112b24f1a09e79c1eee29",
+      "hash": "sha256:f6aa478c75425cc02cdeaae83dc8163d6389760374c94e79496e8cc765326dd9",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

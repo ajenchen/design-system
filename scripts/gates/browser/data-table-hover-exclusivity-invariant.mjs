@@ -39,7 +39,7 @@
  * 並核對手勢前後 scrollTop 往預期方向變了;沒變 = 儀器失效(不是通過)。改後 8 組照樣全綠、對照組照樣全紅
  * (y>0 三組實測 scrollTop 1500 → 1300 / 900 / 300)。
  */
-import fs from 'node:fs'; import path from 'node:path'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { bundleDsHarness, compileDsCss, replaceOnce } from '../../lib/ds-source-harness.mjs'

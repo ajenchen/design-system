@@ -89,7 +89,7 @@
  *   node scripts/gates/browser/overlay-story-contract-invariant.mjs --selftest      對照組(靜態注入 + 頁面上拆修法);先跑一趟判定當基準,基準不綠就紅 ——
  *                                                                     CI 只跑這一個(npm run test:overlay-story-contract),不另跑判定
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'

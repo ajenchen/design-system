@@ -27,7 +27,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:3f66979c8e520b32177c9a47e4f92361d0b6f12fad389a092a7156cc9e399c74` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:3c69d90354e43e8c59b5a9af3468e6c395c25893947cabe357b4f5b9b0f8d6a8` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:b8faf2e20c8223ee0285b9272ea18ec758728146c2b02a6001154c22fc10d76f` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:3a6215c76171d1dc1c4c568b37921e86ebc749baf4337b49ff0e60516156132d` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:44acd9ea12f2489f5681158c5720bd522c3c31994d74d9d454be9b3a99d8f8e6` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:4fe7f401a06330df0c1c7d546086287e242b16f536c2397139ea86d18142c8ca` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
@@ -65,7 +65,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-deterministic-plan | `scripts/data/deep-audit-deterministic-plan.json` | `sha256:4f900449c1eef11225bca30d546063943480a14b0377baa59843b2d8256211fa` |
 | deep-audit-deterministic-plan-library | `scripts/lib/deep-audit-deterministic-plan.mjs` | `sha256:68df6fa809613cd6e7b7491ba7cc0015cceffaedd2b6737194d35fff78ca6584` |
 | deep-audit-deterministic-plan-schema | `scripts/schemas/deep-audit-deterministic-plan.schema.json` | `sha256:9d5b2161dc4fe14960594d4e009b84536c7f0201916800189a72923526f52335` |
-| deep-audit-deterministic-runner | `scripts/tools/run-deterministic-deep-audit.mjs` | `sha256:8d5ad8c76eefa0b80262bd55dfd92d1a33e89e78a0cbebbfb99b4e7d18de2d44` |
+| deep-audit-deterministic-runner | `scripts/tools/run-deterministic-deep-audit.mjs` | `sha256:5522aac22ba85ee163798a7ecdbd2d0e66ec7b2e324cdd725ffa059c75dd9bd3` |
 | deep-audit-deterministic-tests | `scripts/tests/tools/test-run-deterministic-deep-audit.mjs` | `sha256:99890d6a351d1eca03cdf411d95f0e9d5e86293895b7e91b0a63ffe24b637cce` |
 | deep-audit-evidence-contract | `scripts/lib/deep-audit-evidence-contract.mjs` | `sha256:8a575145793dd3ad1334cf5efa9f6205bd14a6bb7275b97278ee8dcd1b416e33` |
 | deep-audit-evidence-contract-schema | `scripts/schemas/deep-audit-evidence-contract.schema.json` | `sha256:ffbd93d25060af6ba9fdf38f5667cd00c31dd3b200e2292b2e69d6a39e4de92c` |
@@ -322,7 +322,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:779c815392fd78d42a9e8d516d1a3e87bcd74cb8d1bbc7cfdfa13f1886c55b25` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:1f89ebd44f6f1a066fc81f5915b1ac73ce66f889aa6419dc443292a92a026fea` |
-| repository-automation-corpus | `scripts` | `sha256:777488eb7a82be7716b6c2974dc2811b520069d255d112b24f1a09e79c1eee29` |
+| repository-automation-corpus | `scripts` | `sha256:f6aa478c75425cc02cdeaae83dc8163d6389760374c94e79496e8cc765326dd9` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

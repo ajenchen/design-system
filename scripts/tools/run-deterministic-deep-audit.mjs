@@ -44,6 +44,7 @@ import {
   verifySnapshotAgainstManifest,
 } from '../lib/disposable-repository-snapshot.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { killGroup } from '../lib/member-process.mjs'
 
 const PROFILE_VALUES = new Set(['all', ...DETERMINISTIC_CAPABILITY_ORDER])
 
@@ -172,19 +173,6 @@ export function validateDeterministicCommandCompletion(command, result) {
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「上限 128 MiB,超過就中止並報錯(倍數是 AI 推導)」
 const MAX_COMMAND_OUTPUT_BYTES = 128 * 1024 * 1024
 
-function signalCommandProcessGroup(child, signal) {
-  if (!child?.pid) return
-  if (process.platform !== 'win32') {
-    try {
-      process.kill(-child.pid, signal)
-      return
-    } catch {}
-  }
-  try {
-    child.kill(signal)
-  } catch {}
-}
-
 function commandProcessGroupExists(pid) {
   if (!pid || process.platform === 'win32') return false
   try {
@@ -238,12 +226,12 @@ function waitForCommandCleanup(milliseconds) {
 
 async function reapCommandProcessGroup(child) {
   if (!child?.pid || process.platform === 'win32' || !commandProcessGroupExists(child.pid)) return
-  signalCommandProcessGroup(child, 'SIGTERM')
+  killGroup(child, 'SIGTERM')
   for (let attempt = 0; attempt < 20; attempt++) {
     if (!commandProcessGroupExists(child.pid)) return
     await waitForCommandCleanup(50)
   }
-  signalCommandProcessGroup(child, 'SIGKILL')
+  killGroup(child, 'SIGKILL')
   for (let attempt = 0; attempt < 20; attempt++) {
     if (!commandProcessGroupExists(child.pid)) return
     await waitForCommandCleanup(50)
@@ -273,8 +261,8 @@ function defaultRunCommand(command, { sandboxRoot, environment }) {
     const terminate = (reason) => {
       if (terminationReason) return
       terminationReason = reason
-      signalCommandProcessGroup(child, 'SIGTERM')
-      forceKillTimer = setTimeout(() => signalCommandProcessGroup(child, 'SIGKILL'), 1_000)
+      killGroup(child, 'SIGTERM')
+      forceKillTimer = setTimeout(() => killGroup(child, 'SIGKILL'), 1_000)
     }
     const capture = (chunks, chunk, stream) => {
       const bytes = stream === 'stdout' ? stdoutBytes : stderrBytes

@@ -393,7 +393,6 @@ async function runOptional(fault) {
   if (fault === 'hidden') return results
 
   // ── 滑鼠按「清除選取」→ 都沒選、鈕消失、焦點第一個圓;再選第二個 → 鈕又出現;兩次轉換右側兩鈕 / footer / 卡上緣都不動 ──
-  let reappeared = null
   if (s.clear) {
     await clickCenter(s.clear.rect)
     s = await readCard(page)
@@ -403,7 +402,6 @@ async function runOptional(fault) {
     const gone = s
     await pickRadio(s, 1)
     s = await readCard(page)
-    reappeared = s
     record('O5', '鈕消失、再選第二個鈕又出現:兩次轉換右側主鈕、footer、決策卡上緣的位置都不變',
       steady(gone) && s.controls[1].checked === 'true' && !!s.clear && steady(s), `消失後 ${where(gone)};再出現 ${!!s.clear} ${where(s)}`)
   } else { pre('O4', '滑鼠按了清掉', '鈕不在'); pre('O5', '消失 / 再出現不跳', '鈕不在') }

@@ -688,7 +688,6 @@ export function sideBySideCells(m) {
     agentUsable: m.mode === 'side-by-side' && m.panelHit && !m.panelInert,
   }
 }
-const allTrue = (cells) => cells.measured === true && Object.values(cells).every(Boolean)
 async function asFrames() { await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))) }
 async function asOpen(id) {
   await open(story(id), { waitFor: '[role="dialog"][data-state="open"]' })

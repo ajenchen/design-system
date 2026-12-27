@@ -1794,9 +1794,9 @@ const measureNested = () => page.evaluate(() => {
   }
   return { outer: info(outer), inner: inner ? info(inner) : null, fieldBorder: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--field-border-width')) || 0 }
 })
-for (const [label, cfg, outerX, innerX] of [
-  ['格子裡的表格(外層 x=56、內層沒傳)', { size: 'md', hug: true, standardRowHeight: 56, cols: ['c_span', 'c_inner'], rows: 'single', rowCount: 2 }, 56, 40],
-  ['格子裡的表格(外層沒傳、內層 x=48)', { size: 'md', hug: true, cols: ['c_span', 'c_inner48'], rows: 'single', rowCount: 2 }, 40, 48],
+for (const [label, cfg, innerX] of [
+  ['格子裡的表格(外層 x=56、內層沒傳)', { size: 'md', hug: true, standardRowHeight: 56, cols: ['c_span', 'c_inner'], rows: 'single', rowCount: 2 }, 40],
+  ['格子裡的表格(外層沒傳、內層 x=48)', { size: 'md', hug: true, cols: ['c_span', 'c_inner48'], rows: 'single', rowCount: 2 }, 48],
 ]) {
   await loadStory(firstLineUrl(cfg), '[data-first-line-inner] [role="row"][data-row-index]')
   const m = await measureNested()

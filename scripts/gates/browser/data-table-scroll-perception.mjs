@@ -47,7 +47,7 @@ fs.mkdirSync(runOut, { recursive: true });
 // 開 story 後要求版面連續靜止幾個影格才開始量(以影格計:慢機器 / 節流下只會等久一點,不會提早開始)
 const SETTLE_FRAMES = 10;
 // ── 停頓重跑(2026-09-10,fa4fea16 讀回):共享 runner 偶發 ≥ 100ms 的主執行緒停頓,合成器一次跳過整個視窗(單一 scroll 事件 ≥ 視窗高,
-// 實測 526 / 467px)。那一跑量到的殼與延遲是「整窗跳轉」的設計反應(任何版本含 R17 都會先出殼),不是一般速度的證據。
+// 實測 526 / 467px)。那一跑量到的殼與延遲是「整窗跳轉」造成的,不是一般速度的證據。
 // 偵測到整窗跳轉就重跑(每次全新頁面);全部都停頓才紅並指名原因。父程序只負責重跑,量測程式碼本身不變。
 // 次數 3 → 5(2026-09-11):dpr2 的每張 PNG 是 dpr1 的四倍畫素,編碼一慢就踩到 100ms 送幀缺口門檻;
 // c34e035c 的 dpr2 job 連三次都是 104 / 104 / 123ms(其餘覆蓋率全部正常:輸入區間 99%、行程 100%、首尾偏移準確),
@@ -259,8 +259,8 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
     if (wantRetry) console.log(`  延長輪第 ${inRound} 次之後,下一次(退避 ${backoffMs}ms + 最慢一次 ${Math.round(slowestMs() / 1000)}s)放不進截止 —— 停在第 ${attempt} 次下判定`);
     if (summary?.stalled) {
       // 三次都停頓 = 這台機器現在跟不上這個速度(9f22cc1c:runner 上 4500 dpr1 三次單步 435 / 421 / 460px,殼 11 / 16 / 6 幀)。
-      // 那就是 AD62 列殼判準設計要處理的「慢機器極速捲動」:允許先出殼,但**不得留白**、擷取要有效、輸入要完整;
-      // 用慢機器判準判這一跑,而不是宣稱「量不到」然後紅(對照:fast-scroll 閘對慢機器的斷言也是白區 / 補齊,不是零殼)。
+      // 那就是「慢機器極速捲動」:**不得留白**、擷取要有效、輸入要完整(不先畫灰列由 fast-scroll 的 `--assert-max-shell-frames=0` 守);
+      // 用慢機器判準判這一跑,而不是宣稱「量不到」然後紅(對照:fast-scroll 閘對慢機器也照樣斷言白區 / 補齊)。
       // 三次各是全新頁面;擷取有缺口的那幾次對「有沒有留白」什麼都說不了,取有效擷取的那一次當證據(75d33696:前兩次有送幀缺口、第三次擷取有效)
       // 判準本體 = lib 的 slowMachineVerdict(零空白 / 擷取有效 / 輸入完整 / 靜止後補齊);掃過視窗沒來得及補齊的列不算
       //(4ec7eb19 讀回:凍結 240ms 後一次跳 539px,列只在視窗待 90ms 就被捲走 → 舊判準的 unresolved = 0 把機器凍結算成表格)
@@ -288,7 +288,7 @@ if (!process.env.DT_PERCEPTION_ATTEMPT) {
         `${slowOk ? "✓" : "✗"} ${attempts.length} 次都作廢(整窗跳轉 ${stalledN} 次):這台機器目前跟不上 ${summary.peak}px/s,改以慢機器判準判定 —— ` +
           `擷取有效的 ${validAttempts.length} 次全部零空白、輸入完整、靜止後補齊 ${slowOk ? "✓" : "✗"}` +
           (slowOk ? "" : `;未過:${verdicts.flatMap((v) => v.reasons).join(" / ")}`) +
-          `(殼 ${attempts.map((x) => x.pixelShellFrames).join(" / ")} 幀與掃過視窗未補齊的列 ${attempts.map((x) => x.unresolved?.length ?? 0).join(" / ")} 是慢機器的「先出殼不留白」,不在判準內)`
+          `(殼 ${attempts.map((x) => x.pixelShellFrames).join(" / ")} 幀與掃過視窗未補齊的列 ${attempts.map((x) => x.unresolved?.length ?? 0).join(" / ")} 是慢機器來不及補齊,不在判準內)`
       );
       code = slowOk ? 0 : 1;
     } else if (captureGap) { finalCaptureGap = true; console.log(`✗ INSTRUMENT-FAIL:${attempts.length} 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長漏看 ${attempts.map((x) => Math.round(x.captureCoverage?.judgedGapMs ?? 0)).join(" / ")}ms`); }
@@ -797,7 +797,7 @@ try {
   // 任何輸入下單一 scroll 事件 ≥ 視窗高 = 整窗跳轉(主執行緒停頓或 tick 合併):父程序據此重跑
   // 停頓判準 = 單一 scroll 事件跳過視窗高的 3/4(2026-09-10,918a2821 讀回:runner 上 4500 inertia 一次跳 464px、視窗 466px,差 2px 沒被判成停頓,
   // 那一跑延遲 p95 45ms 全是那次停頓;正常 4500 的最大單步 235–244px,350px 留一倍餘裕)。dpr2 在共享 runner 上單步 350–600px 是常態
-  //(079748fc / 75d33696),三次都停頓不再是紅 —— 父程序改以慢機器判準判定(零空白 / 擷取有效 / 輸入完整),殼幀是設計上的「先出殼不留白」。
+  //(079748fc / 75d33696),三次都停頓不再是紅 —— 父程序改以慢機器判準判定(零空白 / 擷取有效 / 輸入完整),來不及補齊的幀只印不判。
   const stallFraction = STALL_FRACTION; // 共用 lib/scroll-perception-budget.mjs(對照組的停頓容忍度由它推導)
   const stalled = maxScrollEventJumpPx >= stallFraction * (setup.rect?.height ?? Infinity);
   if (wheelCoalesced)

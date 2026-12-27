@@ -64,7 +64,7 @@
  *
  * Run: `node scripts/tools/open-close-motion-invariant.mjs`(讀 `<cwd>/storybook-static`;`--build=<dir>` 換建置;`--selftest` 跑對照組)
  */
-import { join, dirname, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild, exitOnBrowserLaunchFailure } from '../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'

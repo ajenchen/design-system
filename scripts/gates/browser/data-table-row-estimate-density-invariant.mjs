@@ -147,7 +147,7 @@ const SABOTAGES = {
 // 儀器(不成立 = 儀器失效):是虛擬捲動、沒有全部掛上;切之前 scrollTop > 0;有比標準列高高 4px 以上的列;整頁密度照網址套上 / 切到了;
 //   密度真的變了(切之前頂端那一列的高度前後不同;那一列切完沒掛著時改看標準列高)。
 // 修前(f4ad3f4c)實量:S-rah 標準 → 寬鬆 頂端列 18 → 24;S-pin 19 → 23、寬鬆 → 標準 16 → 17;S-hug「不讀版面」兩趟綠(BL-172 帶來的改善,這裡守住)。
-// 靜止多等幾格(20 格 ≈ 333ms):捲動之後虛擬化器 250ms(isScrollingResetDelay)才把捲動中旗標放下、列殼補成真列,10 格(166ms)可能在那之前就判靜止。
+// 靜止多等幾格(20 格 ≈ 333ms):捲動之後虛擬化器 250ms(isScrollingResetDelay)才把捲動中旗標放下、捲動中掛上的列補成完整版,10 格(166ms)可能在那之前就判靜止。
 const RAH_STORY = 'design-system-components-datatable-展示--row-auto-height'
 const FIXTURE_STORY = 'design-system-components-datatable-展示--first-line-matrix'
 const HUG_FIXTURE = { size: 'md', hug: true, cols: ['t_wrap', 'c_span', 't_number'], rows: 'mixed', rowCount: 60, maxHeight: 300 }

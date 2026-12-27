@@ -75,7 +75,7 @@
  *
  * 用法:node scripts/gates/browser/dropdown-menu-keyboard-invariant.mjs [--static=<dir>] [--selftest]
  */
-import fs from 'node:fs'; import path from 'node:path'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { bundleDsHarness, compileDsCss, InstrumentError, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'

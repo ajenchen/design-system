@@ -56,7 +56,6 @@
 // Run: `node scripts/gates/browser/agent-panel-reopen-state.mjs`
 
 // G2:關閉面板後再打開,閱讀位置與草稿必須還在
-import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
 import { EXPECTED_CHANGE_CAP_MS, FOCUS_FRAMES, InstrumentError, WAIT_CAP_MS, replaceOnce } from '../../lib/ds-source-harness.mjs'

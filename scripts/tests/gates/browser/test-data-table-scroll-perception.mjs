@@ -572,7 +572,7 @@ if (process.argv.includes("--unit-only")) {
       { encoding: "utf8", timeout: CONTROL_TIMEOUT_MS, env: { ...process.env, DT_PERCEPTION_DEADLINE_EPOCH: "" } }
     ));
     let result = spawnControl();
-    // BL-345(2026-12-08):閘因為最後一次整窗跳轉改走慢機器判準(設計上容許先出殼)而 exit 0 → 這一跑對「延遲內容」量不到,不是偵測器失效。
+    // BL-345(2026-12-08):閘因為最後一次整窗跳轉改走慢機器判準(不判來不及補齊)而 exit 0 → 這一跑對「延遲內容」量不到,不是偵測器失效。
     // 冷卻後同一步重跑一次(判準一格不動,與 A26 冷卻後再一輪同一個冷卻);再走慢機器判準就紅成 INSTRUMENT-FAIL,不報偵測器失效。
     for (let rerun = 1; ; rerun++) {
       const finished = !(result.error || result.signal || result.status === null);
@@ -582,7 +582,7 @@ if (process.argv.includes("--unit-only")) {
       const shape = attempts.map((a) => (a.stalled ? "跳轉" : a.captureCoverageValid === false ? "缺口" : "有效")).join(" / ");
       if (rerun >= 2)
         assert.fail(
-          `INSTRUMENT-FAIL:對照組(--sabotage=${mode})連兩跑都走慢機器判準(這一跑 ${attempts.length} 次:${shape})—— 慢機器判準容許先出殼,` +
+          `INSTRUMENT-FAIL:對照組(--sabotage=${mode})連兩跑都走慢機器判準(這一跑 ${attempts.length} 次:${shape})—— 慢機器判準不判來不及補齊,` +
             `160ms 延遲內容在這台 runner 上量不到;不是偵測器失效。日誌在 ${join(out, `runtime-${mode}-slow-path-1.log`)} 與 -2.log`
         );
       console.log(

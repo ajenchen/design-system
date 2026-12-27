@@ -237,7 +237,6 @@ async function measure(build, { afterScroll, sabotage, noColorChange = false, ho
           panel: row?.closest('[data-datatable-panel]')?.getAttribute('data-datatable-panel') ?? '?',
           rowIndex: row?.getAttribute('data-row-index') ?? '?',
           hit: at ? `${at.tagName}.${String(at.className).slice(0, 34)}` : null,
-          shells: document.querySelectorAll('[data-row-shell]').length,
           bands: document.querySelectorAll('[data-row-shell-band]').length,
           scrollTop: Math.round(document.querySelector('[data-datatable-hscroll]')?.scrollTop ?? -1),
         }
@@ -485,7 +484,6 @@ for (const b of BUILDS) {
   const stillR = report(b.label, '靜止 hover', await measureOrInstrumentFail(b, { afterScroll: false, sabotage: false }))
   const afterR = report(b.label, '捲動後 hover', await measureOrInstrumentFail(b, { afterScroll: true, sabotage: false }))
   const still = stillR.ok
-  const after = afterR.ok
   if (SELFTEST) {
     // `report()` 2026-09-12 改成回傳 `{ ok, lost }`(讓「沒變色」的次數不再隱形),這裡要跟著取 `.ok` ——
     // 沒跟著改的那一版在 CI 上把對照組判成 `p95 = NaN` 而紅,等於自己把儀器弄壞。

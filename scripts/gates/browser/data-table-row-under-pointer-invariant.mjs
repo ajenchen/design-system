@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**指標底下那一列永遠有 hover 反應」
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一趟至少取到 20 幀,而且指標底下至少換過 3 個不同的列(或出現過殼列),才拿來下判定。」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一趟至少取到 20 幀,而且指標底下至少換過 3 個不同的列,才拿來下判定。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「不夠的那一趟作廢、換全新頁面重跑,最多 3 趟;每一趟都不夠 = 儀器失效,照樣紅,但不算列沒有反應。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「看到「指標在上面卻沒反應」的幀,不管取到幾幀都當場紅,不重跑。」
  * 「指標底下那一列永遠有 hover 反應」不變式(2026-09-11)
@@ -9,10 +9,8 @@
  * user 原話:「連 hover table row 的反應都是延遲很久,游標明明到了,table row 的反應卻要等好一陣子」。
  *
  * 根因(兩層,都實測過):
- *   1. **殼列沒有 hover 可供性**。`renderShellRow` 原本不帶 `data-[hovered]:bg-neutral-hover`,
- *      而殼列是帶 `data-row-index` 的 —— hover 代理會把 `data-hovered` 標上去,卻什麼都不顯示。
- *      指標停著不動、底下那列在捲動中被套殼,看到的就是「游標在上面、整列沒反應」。
- *      4× 節流實測:殼存活 505ms,期間 6 幀完全沒有 hover 反應。
+ *   1. **捲動中先畫的灰列沒有 hover 底色**:hover 代理把 `data-hovered` 標上去,卻什麼都不顯示,看到的就是「游標在上面、
+ *      整列沒反應」(4× 節流實測 505ms、6 幀)。灰列 2026-12-26 已連程式碼拿掉(BL-1365);這條不變式管每一列,不分是哪一種。
  *   2. **捲動中瀏覽器不重新派送 hover**。整段合成手勢期間指標底下那一列一次 `mouseover` 都沒收到,
  *      `data-hovered` 留在早已捲出視窗的舊列上。CSS `:hover` 沒這問題(瀏覽器每幀自己算),
  *      AG Grid(`.ag-row:hover`)/ MUI X 都走 CSS;本表為了跨三個捲動區同步同一「邏輯列」才用代理,
@@ -22,12 +20,8 @@
  *   記錄它有沒有 `data-hovered` 以及背景色是不是透明。不變式 = **沒有任何一幀是「沒有 hover 反應」**。
  *   對照組(`--selftest`):注入 CSS 把 `[data-hovered]` 的底色改透明 → 必須紅(證明這支閘在該紅時會紅)。
  *
- * **2026-09-14 兩處修正**(列殼機制停用後,這支閘的前提與對照組雙雙失效):
- *   - 舊前提要求「真的出現過殼」,列殼停用後殼恆為 0,前提結構上不可能成立。改成
- *     「殼出現過 **或** 指標底下那一列真的換過(≥3 個不同的 data-row-index)」—— 兩種機制下都不會空轉。
- *   - 舊對照組改寫 bundle 裡殼列的 class 串,實測**改寫了 1 個 chunk 但 hover 照樣正常**
- *     (0/159 幀沒反應)—— 它打不到這支閘實際觀測的那個元素,是「該紅不會紅」的假對照。
- *     改成注入 CSS,直接讓觀測到的底色變透明,與實作寫法無關。
+ * 前提:指標底下那一列真的換過(≥3 個不同的 data-row-index),沒在捲就不算數。
+ * 對照組注入 CSS 而不改寫 bundle 的 class 串(2026-09-14):改寫的那一版打不到實際觀測的元素(改了 1 個 chunk、0/159 幀沒反應),該紅不紅。
  *
  * **開 story(2026-09-25)**:改用 lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  *   Storybook 回報渲染完成(含 play)+ render-health + 被量的捲動區本身 + 版面連續 10 影格靜止,才開始放指標。
@@ -79,13 +73,13 @@ async function measureOnce() {
     // 400ms:等指標移入後的 hover 派送(mouseover → data-hovered)與底色 transition 走完,再量「放上去先有 hover 底色」這個前提
     await untilSettled(page)
 
-    // 逐幀取樣裝在頁面內(每次 evaluate 的往返會把殼的存活期整段跳過去)
+    // 逐幀取樣裝在頁面內(每次 evaluate 的往返會跳過好幾幀)
     await page.evaluate(([px, py]) => {
       const S = (window.__RUP = { rows: [], t0: performance.now() })
       const tick = () => {
         const row = document.elementFromPoint(px, py)?.closest('[role="row"]')
         S.rows.push(row
-          ? { t: Math.round(performance.now() - S.t0), shell: row.hasAttribute('data-row-shell'), idx: row.getAttribute('data-row-index'), hovered: row.hasAttribute('data-hovered'), bg: getComputedStyle(row).backgroundColor }
+          ? { t: Math.round(performance.now() - S.t0), idx: row.getAttribute('data-row-index'), hovered: row.hasAttribute('data-hovered'), bg: getComputedStyle(row).backgroundColor }
           : { t: Math.round(performance.now() - S.t0), row: null })
         requestAnimationFrame(tick)
       }
@@ -94,7 +88,7 @@ async function measureOnce() {
 
     const before = await page.evaluate(([px, py]) => {
       const row = document.elementFromPoint(px, py)?.closest('[role="row"]')
-      return row ? { shell: row.hasAttribute('data-row-shell'), hovered: row.hasAttribute('data-hovered'), bg: getComputedStyle(row).backgroundColor } : null
+      return row ? { hovered: row.hasAttribute('data-hovered'), bg: getComputedStyle(row).backgroundColor } : null
     }, [X, Y])
 
     await cdp.send('Input.synthesizeScrollGesture', { x: X, y: Y, yDistance: -4000, speed: 6000 })
@@ -126,13 +120,12 @@ try {
     }
     const dead = samples.filter((s) => s.row !== null && (!s.hovered || transparent(s.bg)))
     if (unsettled && !dead.length) throw unsettled // 停不下來、又沒看到沒反應的幀 = 儀器失效
-    const shellFrames = samples.filter((s) => s.shell).length
     const rowsPassed = new Set(samples.map((s) => s.idx).filter((v) => v != null)).size
-    const verdict = rowUnderPointerVerdict({ frames: samples.length, shellFrames, rowsPassed, dead: dead.length })
-    const coverage = `取樣 ${samples.length} 幀、其中殼 ${shellFrames} 幀、指標底下出現過 ${rowsPassed} 個不同的列`
+    const verdict = rowUnderPointerVerdict({ frames: samples.length, rowsPassed, dead: dead.length })
+    const coverage = `取樣 ${samples.length} 幀、指標底下出現過 ${rowsPassed} 個不同的列`
     if (verdict === 'starved') {
       // 看不到 ≠ 沒反應:這一趟取到的每一幀都有反應,只是不夠涵蓋整段手勢
-      if (attempt < MAX_ATTEMPTS) { console.log(`· 第 ${attempt}/${MAX_ATTEMPTS} 趟取樣不夠(${coverage};要 ≥ ${MIN_ROW_UNDER_POINTER_FRAMES} 幀,且換過 ≥ ${MIN_ROWS_PASSED} 個列或出現過殼),作廢重跑`); continue }
+      if (attempt < MAX_ATTEMPTS) { console.log(`· 第 ${attempt}/${MAX_ATTEMPTS} 趟取樣不夠(${coverage};要 ≥ ${MIN_ROW_UNDER_POINTER_FRAMES} 幀,且換過 ≥ ${MIN_ROWS_PASSED} 個列),作廢重跑`); continue }
       instrument = new Error(`${INSTRUMENT_FAIL_MARKER} ${MAX_ATTEMPTS} 趟取樣都不夠涵蓋整段手勢(最後一趟:${coverage})—— 這台機器取不到足夠的幀,這是儀器失效(沒量到),不是列沒有反應;要重跑`)
       break
     }

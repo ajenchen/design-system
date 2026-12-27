@@ -25,7 +25,6 @@ import {
   providerCliFixtureShimBytes,
 } from '../test-fixtures/provider-cli-sync-lifecycle-fixture.mjs'
 import { compareUtf8Bytes, lifecycleSnapshotSha256, providerInventorySha256 } from '../lib/provider-lifecycle.mjs'
-import { REVIEWED_CONTROL_PLANE_UPDATE_COMMAND } from '../lib/consumer-control-plane-policy.mjs'
 import { PRODUCT_TEMPLATE_GENERATED_ENTRIES } from '../product-template-scaffold-lock.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')

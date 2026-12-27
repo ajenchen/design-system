@@ -859,7 +859,7 @@ const MEDIA_ROWS = [
   } },
   { id: 'viewer-file-icon', group: 'file-icon', show: 'viewer-kinds', what: '沒有預覽圖的檔案:工具列、中間、縮圖列是同一顆那種檔案的圖示;縮圖下面寫副檔名,沒有副檔名的寫「檔」', run: async ({ page }) => {
     const got = []
-    for (const [i, [name, want]] of FILE_KINDS.entries()) {
+    for (const [i, [name]] of FILE_KINDS.entries()) {
       await failedNotice(page)
       got.push(await page.evaluate(([iconOf, at, file]) => {
         const dialog = document.querySelector('[role="dialog"]'), icon = eval(iconOf)

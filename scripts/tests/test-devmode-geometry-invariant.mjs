@@ -50,7 +50,6 @@ if (canonicalPresetRegistrations.length !== 1) {
 const runtime = resolveProvisionedPlaywrightRuntime({ repoRoot: ROOT, environment: process.env })
 if (!runtime) throw new Error('[geometry-invariant] exact Playwright Chromium runtime missing; run `npm run setup:playwright`')
 process.env.PLAYWRIGHT_BROWSERS_PATH = runtime.environmentValue
-const { chromium } = await import('playwright')
 
 const bundle = await build({
   bundle: true,

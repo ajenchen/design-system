@@ -145,7 +145,6 @@ const FIELD_ROWS = [
 const SIDE_FAMILIES = ['popover', 'dropdown', 'submenu', 'hovercard', 'tooltip', 'context']
 
 const FAMILY_NAMES = { popover: 'Popover', dropdown: 'DropdownMenu', submenu: 'DropdownMenu 子選單', hovercard: 'HoverCard', tooltip: 'Tooltip', context: '右鍵選單' }
-const SIDE_IDS = SIDE_FAMILIES.flatMap((f) => [`V-${f}`, `P-${f}`])
 const F_END_IDS = FIELD_ROWS.filter((r) => r.want === 'end').map((r) => r.id)
 
 /** 把「固定的可用高 → offsetHeight」換成別的量法(一段接在 get height() 裡的程式) */
@@ -1067,7 +1066,6 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
   const { pageErrors, dispose } = await mountHarness(page, code, '#trigger-ready')
   try {
     const frames = (n) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
-    const tooltipText = (id) => page.evaluate((h) => [...document.querySelectorAll('[role="tooltip"]')].map((t) => t.textContent).join(' | ') + '@' + h, id)
     const runCase = async (which, strict) => {
       const errorsBefore = await page.evaluate(() => window.__tErrors.length)
       const id = await page.evaluate(([w, s]) => window.__tMount(w, s), [which, strict])
