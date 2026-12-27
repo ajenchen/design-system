@@ -820,7 +820,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   }, [])
 
   /** 攤開 → 量 → 決定 → 寫回;容器量不到寬(還沒排版 / 被藏起來)時照上一次的決定寫回、回 null */
-  const decide = React.useCallback(function decideNow(): CollapseDecision | null {
+  const decide = React.useCallback(function decideNow(remeasured = false): CollapseDecision | null {
     const active = document.activeElement
     if (active && active !== document.body && active !== holding.current?.active) {
       const opener = [...triggers.current.values()].find((el) => document.getElementById(el.getAttribute('aria-controls') ?? '')?.contains(active))
@@ -881,6 +881,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const records = mounted.filter(([i]) => !absent.current.has(i))
     // ② 量(這一次讀版面就把下面要量的全部排好;一律版面盒 —— lib/layout-box.ts,祖先縮放中也量到不縮放時的寬)
     const contentW = axis.content(container)
+    const edges = axis.box(container) - contentW // 同一刻量:下面把觸發鈕放回去之後,寬由內容決定的容器會變
     const cs = getComputedStyle(container)
     const gap = axis.gap(cs)
     /** 沒註冊、照常量的子項:之後它們的寬變了要重量(以下限計的不在裡面 —— 收不收與它們此刻多寬無關) */
@@ -1000,11 +1001,11 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     }
     // 收到底還要多寬(收不掉的固定鈕、群組代表、觸發鈕、分隔線、間距加起來;全部攤開更窄就照攤開的)。跟容器此刻多寬無關,不會來回跳。
     // 寫給 Toolbar 當最窄寬:旁邊的欄位起始寬加起來已經滿的時候,由它們讓(toolbar.tsx);其他用這支的元件由標題、搜尋框讓,不寫。
-    // 這個數字變了,容器就可能跟著變寬 → 從頭量一次(第二次算出來一樣,不會再來)
-    const least = `${Math.ceil(Math.min(...contentAt.map((content, n) => content + triggerAt[n])) + axis.box(container) - contentW)}px`
-    if (container.hasAttribute('data-toolbar') && container.style.getPropertyValue('--action-bar-min-size') !== least) {
+    // 這個數字變了,容器就可能跟著變寬 → 從頭量一次,只重來一次
+    const least = `${Math.ceil(Math.min(...contentAt.map((content, n) => content + triggerAt[n])) + edges)}px`
+    if (!remeasured && container.hasAttribute('data-toolbar') && container.style.getPropertyValue('--action-bar-min-size') !== least) {
       container.style.setProperty('--action-bar-min-size', least)
-      return decideNow()
+      return decideNow(true)
     }
     const k = decideCollapsedCount({
       count: order.length,

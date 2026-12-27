@@ -194,11 +194,21 @@ const BARS: any = {
   md: <Toolbar aria-label="動作" size="md">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'md'))}</Toolbar>,
   固定鈕: <Toolbar aria-label="動作">{['篩選', '排序'].map((label) => <Button key={label} variant="text" size="sm" iconOnly startIcon={Settings} aria-label={label} />)}{['指派', '移動'].map((label, i) => item(label, i, 'sm'))}</Toolbar>,
   群組: <Toolbar aria-label="動作"><ToolbarGroup overflow={{ label: '更多格式', icon: Settings }}>{['粗體', '斜體'].map((label, i) => item(label, i, 'sm'))}</ToolbarGroup><ToolbarGroup>{['分享', '匯出'].map((label, i) => item(label, i, 'sm'))}</ToolbarGroup></Toolbar>,
+  一顆: <Toolbar aria-label="動作">{item('指派', 0, 'sm')}</Toolbar>,
+  固定鈕加一顆: <Toolbar aria-label="動作"><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="篩選" />{item('指派', 0, 'sm')}</Toolbar>,
+  批次一顆: <BulkActionBar selection={['a', 'b']} onClearSelection={noop} actions={<Button variant="tertiary">封存</Button>} />,
   批次: <BulkActionBar selection={['a', 'b']} onClearSelection={noop} actions={<>{['指派負責人', '移動到專案', '封存', '匯出'].map((label) => <Button key={label} variant="tertiary">{label}</Button>)}</>} />,
 }
 const root = createRoot(document.getElementById('root')!), w = window as any
 let n = 0
 w.__beside = (cells: any[], width: number, fresh: boolean) => { if (fresh) n++; flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready>{cells.map((c, i) => <div key={i} data-row className="flex min-w-0 items-center gap-2" style={{ width }}>{c.field ? <span className="min-w-[120px] flex-1 truncate">供應商對帳與付款排程總表</span> : null}{c.field ? FIELDS[c.field]() : null}{BARS[c.bar]}</div>)}</div></TooltipProvider>)) }
+// 寬由內容決定的地方:畫的時候丟錯就把錯誤字留在頁面上
+class Caught extends React.Component<any, any> { state = { error: '' }; static getDerivedStateFromError(e: any) { return { error: String(e.message) } } render() { return this.state.error ? <i data-caught>{this.state.error}</i> : this.props.children } }
+const HUGS: any = {
+  '橫排 flex-none': (bar: any) => <div data-row className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate">供應商對帳</span>{React.cloneElement(bar, { className: 'flex-none' })}</div>,
+  '直排靠左': (bar: any) => <div data-row className="flex flex-col items-start gap-2">{bar}</div>,
+}
+w.__hug = (place: string, bar: string, width: number) => { n++; flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready style={{ width }}><Caught>{HUGS[place](BARS[bar])}</Caught></div></TooltipProvider>)) }
 w.__show = () => w.__beside([{ field: '標籤', bar: 'sm' }], 640, true)
 w.__show()
 `
@@ -239,9 +249,28 @@ const aloneRow = { id: 'bars-alone', group: 'beside', show: 'beside', what: '工
   })
   return [seen.every(({ ok }) => ok), seen.map(({ at }) => at).join('、')]
 } }
-const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, aloneRow], selftest: SELFTEST, mutants: [
+/** 工具列的寬由內容決定時(`flex-none`、直排靠左):畫得出來、不丟錯,寬夠就全部看得到 */
+const hugRow = { id: 'hug-places', group: 'beside', show: 'beside', what: '寬由內容決定的地方(橫排寫 flex-none、直排靠左)放工具列:不丟錯,700px 時按鈕全部看得到', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const bad = [], all = { 一顆: 1, 固定鈕加一顆: 2, 批次一顆: 2, sm: 3, 固定鈕: 4, 群組: 4 }
+    let cells = 0
+    for (const place of ['橫排 flex-none', '直排靠左']) for (const bar of Object.keys(all)) for (const width of [700, 360, 180]) {
+      cells++
+      let thrown = ''
+      try { window.__hug(place, bar, width) } catch (e) { thrown = String(e.message) }
+      for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
+      const error = thrown || document.querySelector('[data-caught]')?.textContent, seen = [...document.querySelectorAll('[data-toolbar] button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible').length
+      if (error) bad.push(`${place} ${bar} ${width}px:${error.slice(0, 60)}`)
+      else if (width === 700 ? seen !== all[bar] : seen === 0) bad.push(`${place} ${bar} ${width}px:看得到 ${seen} 顆`)
+    }
+    return { bad, cells }
+  })
+  return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(';')}` : `${cells} 格都對`]
+} }
+const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, aloneRow, hugRow], selftest: SELFTEST, mutants: [
   { id: 'toolbar-width-zero', group: 'beside', what: '工具列最窄寫回 0(修前):欄位佔滿時分到 0 寬,按鈕一顆都不收', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-0', className)") },
-  { id: 'toolbar-width-one', group: 'beside', what: '工具列最窄只留一顆「⋯」(hook 沒把收到底的寬寫上來):有固定鈕、群組收合的還是折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['fields-beside'], apply: (s) => replaceOnce(s, /container\.hasAttribute\('data-toolbar'\) &&/, 'false &&') },
+  { id: 'toolbar-width-one', group: 'beside', what: '工具列最窄只留一顆「⋯」(hook 沒把收到底的寬寫上來):有固定鈕、群組收合的還是折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['fields-beside'], apply: (s) => replaceOnce(s, /!remeasured && container\.hasAttribute\('data-toolbar'\) &&/, 'false &&') },
+  { id: 'toolbar-remeasure-loop', group: 'beside', what: '最窄寬變了就一直重量、內距等觸發鈕放回去才量(修前):寬由內容決定時兩個數字來回跳,堆疊爆掉', file: 'hooks/use-overflow-items.ts', red: ['hug-places'], apply: (s) => replaceOnce(replaceOnce(s, /return decideNow\(true\)/, 'return decideNow()'), /\+ edges\)\}px/, '+ axis.box(container) - contentW)}px') },
   { id: 'toolbar-width-content', group: 'beside', what: '工具列最窄寫成內容寬(min-w-min):不折行的批次操作列變成全部按鈕加起來,一顆都收不了', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside', 'bars-alone'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-min', className)") },
 ] })
 if (besideExit || process.argv.includes('--source')) process.exit(besideExit)
