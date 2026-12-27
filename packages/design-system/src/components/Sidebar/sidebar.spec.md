@@ -548,7 +548,7 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 | Icon 顏色 | `fg-muted` → `fg-secondary` on hover/active |
 | 多個 action 間距 | `gap-2`(8px) |
 | 出現時機 | 預設永遠顯示;`actionsReveal="hover"` → 滑過這一列、或鍵盤焦點在這一列(列或它的動作鈕)時才出現,**瞬間出現、不淡入**(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」;user:「確定這樣才是一致設計語言就做」);**沒出現不佔位**:列鈕只在出現時讓出右內距,收起時字用滿整列(BL-221,`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」) |
-| 同列還有 `SidebarMenuBadge` | 滑過才出現的動作:兩者互換,動作出現時徽章藏起、不佔位,字只讓動作的寬;動作收起時徽章回到列尾,讀屏一直念得到。常駐的動作:徽章在左、動作在最右,中間 `gap-2`(`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」的「側欄列的徽章與動作」)。`inlineActions` / `inlineActionsSlot` / `SidebarMenuAction` 同一條 |
+| 同列還有 `SidebarMenuBadge` | 滑過才出現的動作:兩者互換,動作出現時徽章藏起、不佔位,字只讓動作的寬;動作收起時徽章回到列尾,讀屏一直念得到。常駐的動作:徽章在左、動作在最右,中間 `gap-2`(`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」的「側欄列的徽章與動作」)。`inlineActions` / `inlineActionsSlot` / `SidebarMenuAction` 同一條。這是預設,要兩個同時看得到就把動作設成常駐(由產品決定,見該處) |
 | Icon 模式 | 整個 suffix 隱藏 |
 | Host disabled 時 | 不渲染(遵守宿主 disabled 規則) |
 

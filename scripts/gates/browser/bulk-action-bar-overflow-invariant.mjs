@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @font-independent: Range 只量檔案卡檔名底下那行大小(英數字,例 2.4 MB),比的是同一頁裡字、文字欄與按鈕的相對位置;檔名(中文)只量它分到的欄寬,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs)
 /**
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「**寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」」
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣」
