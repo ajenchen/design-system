@@ -103,6 +103,13 @@ w.__log = []
 // w.__slowRead 打開時,每讀一次檔名空轉那麼多毫秒(pinchInPage 的 afterPaint 用)
 const image = (id: string, name: string, size: string) => ({ id, get name() { for (const end = performance.now() + (w.__slowRead ?? 0); performance.now() < end;); return name }, url: 'https://media.example.com/' + size + '/' + id + '-' + (w.__n ?? 0) + '.svg', mimeType: 'image/svg+xml', size: 2048 })
 const viewer = () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />
+// 整塊換成載入中再換回來:layout effect 重跑、狀態都還在(React 19 的 Activity 也是)
+const never = new Promise(() => {}), Hold = ({ on }: { on: boolean }) => { if (on) throw never; return null }
+const Reshown = () => {
+  const [held, setHeld] = React.useState(false), [files] = React.useState(() => [image('a', '廠區平面圖.svg', 'once-' + Date.now())])
+  w.__hold = (on: boolean) => flushSync(() => setHeld(on))
+  return <React.Suspense fallback={null}><FileViewer defaultOpen files={files} aria-label="附件" /><Hold on={held} /></React.Suspense>
+}
 const slide = (label: string, child?: React.ReactNode) => <CarouselItem key={label}><p>{label}</p>{child}</CarouselItem>
 const outside = (count: number, orientation: 'horizontal' | 'vertical' = 'horizontal') => (
   <Carousel arrowPlacement="outside" orientation={orientation} aria-label="顧客評語" data-t="outside" style={{ width: 400, margin: 60 }} setApi={(api: any) => { w.__api = api }}>
@@ -276,6 +283,7 @@ const CASES: Record<string, () => React.ReactNode> = {
     { ...image('e', '屋頂空拍.svg', '1600x900'), thumbnailSrc: 'https://media.example.com/missing/roof.svg' },
   ]} showFilmstrip aria-label="附件" />,
   'viewer-thumb-once': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', 'once-' + Date.now())]} showFilmstrip aria-label="附件" />,
+  'viewer-reshown': () => <Reshown />,
   'viewer-broken-locked': () => <FileViewer defaultOpen allowDownload={false} files={[image('a', '廠區平面圖.svg', 'missing')]} aria-label="附件" />,
 }
 const root = createRoot(document.getElementById('root')!)
@@ -1188,6 +1196,13 @@ const MEDIA_ROWS = [
     await page.unroute(restored)
     return [s.broken === 1 && s.thumbs === '圖/圖/file-textPDF' && s.thumbName === '1 / 3:廠區平面圖.svg', JSON.stringify(s)]
   } },
+  { id: 'viewer-image-recovers-reshown', group: 'viewer-failed', show: 'viewer-reshown', what: '圖片失敗後整塊換成載入中、再換回來,這時抓得到了 → 自己換成圖', run: async ({ page, d }) => {
+    const before = await failedNotice(page)
+    await page.evaluate(() => window.__hold(true)); await d.settle(); await page.evaluate(() => window.__hold(false))
+    const shown = await page.waitForFunction(() => document.querySelector('.react-transform-wrapper img')?.naturalWidth > 0, null, { timeout: 5_000 }).then(() => true, () => false)
+    const after = await failedNotice(page)
+    return [before.text.includes('圖片載入失敗') && shown && after.text === '(沒有說明)', `${before.text} → ${after.text}、圖 ${shown ? '看得到' : '沒有出來'}`]
+  } },
   { id: 'viewer-thumb-source', group: 'viewer-thumb-source', show: 'viewer-thumb-source', what: '縮圖列有給縮圖就用縮圖(PDF、圖片檔都一樣);沒給、或縮圖載入失敗 → 圖示 + 副檔名,圖片檔也不退回原圖,讀屏不說失敗;中間的大圖照樣用原圖', run: async ({ page }) => {
     const want = ['/96x128/report.svg|1 / 5:驗收報告.pdf', 'file-textPDF|2 / 5:施工規範.pdf', 'file-textPDF|3 / 5:設備清單.pdf', '/96x54/aerial.svg|4 / 5:廠區空拍.svg', 'file-imageSVG|5 / 5:屋頂空拍.svg']
     const got = await strip(page), big = []
@@ -1512,7 +1527,9 @@ const MEDIA_MUTANTS = [
   { id: 'viewer-thumb-keeps-broken', group: 'viewer-failed', what: '縮圖載入失敗沒有人接(留一張破圖)', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, /onError=\{\(\) => setLoads[^\n]*\}/, '') },
   { id: 'viewer-failure-cleared-late', group: 'viewer-failed', what: '清掉上一張的失敗改回一般 effect(把這一張剛記下的失敗也清掉)', file: VIEWER, red: ['viewer-image-failed-fast'],
-    apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => \{ if \(failedUrl\) setFailedUrl\(null\)/, 'React.useEffect(() => { setFailedUrl(null)') },
+    apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => \{\n    if \(!failedUrl\) return\n/, 'React.useEffect(() => {\n    return setFailedUrl(null)\n') },
+  { id: 'viewer-reshown-no-retry', group: 'viewer-failed', what: '再打開只留著說明,抓得到了也不換成圖', file: VIEWER, red: ['viewer-image-recovers-reshown'],
+    apply: (s) => replaceOnce(s, /img\.onload = loaded/, 'img.onload = null') },
   { id: 'viewer-thumb-stays-failed', group: 'viewer-failed', what: '再選到時縮圖不重新載入', file: VIEWER, red: ['viewer-image-recovers'],
     apply: (s) => replaceOnce(s, /return last\?\.failed \?/, 'return false ?') },
   { id: 'viewer-thumb-own-look', group: 'viewer-failed', what: '載入失敗的縮圖自成一種樣子(圖示比較小)', file: VIEWER, red: ['viewer-thumb-failed'],

@@ -41,6 +41,7 @@ const root = createRoot(document.getElementById('root')!)
 const DAY = new Date(2026, 6, 15), many = (n: number, make: (i: number) => any) => Array.from({ length: n }, (_, i) => make(i)), nothing = () => {}
 const plan = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><rect width="1600" height="1200" fill="teal"/></svg>')
 const DRAWINGS: any = many(6, (i) => ({ id: 'd' + i, name: '圖面 ' + (i + 1) + '.svg', url: plan + '#' + i, type: 'image/svg+xml', mimeType: 'image/svg+xml' }))
+const BROKEN: any = many(2, (i) => ({ id: 'x' + i, name: '現場照片 ' + (i + 1) + '.png', url: 'data:image/png;base64,AAA' + i, mimeType: 'image/png' }))
 const ASK: any = [{ id: 'who', label: '通知要寄給哪一組?', options: many(12, (i) => ({ value: 'g' + i, label: '第 ' + (i + 1) + ' 組' })) }]
 const Held = ({ first, children }: any) => { const [value, setValue] = React.useState(first); w.__pick = setValue; return children(value, setValue) }
 const calendar = () => <div style={{ width: 900, height: 420, display: 'flex' }}><Held first="week">{(view: any, set: any) => <Calendar aria-label="巡檢行事曆" views={['day', 'week']} view={view} onViewChange={set} defaultReferenceDate={DAY} today={DAY} locale="zh-TW" events={[]} />}</Held></div>
@@ -74,6 +75,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'command-cleared-held': clearedHeld, 'command-cleared-moved': clearedHeld,
   viewer: () => <FileViewer open onOpenChange={nothing} files={DRAWINGS} />,
   zoom: () => <FileViewer open onOpenChange={nothing} files={DRAWINGS.slice(0, 1)} />,
+  'viewer-failed': () => <FileViewer open onOpenChange={nothing} showFilmstrip files={BROKEN} />,
 }
 const loading = new Promise(nothing), Load = ({ on }: { on: boolean }) => { if (!on) React.use(loading); return null }
 const Stage = ({ id, by, first }: { id: string; by: string; first: boolean }) => {
@@ -112,6 +114,8 @@ const SLIDE = `(() => { const slides = [...document.querySelectorAll('[aria-role
 const next = (times, there) => async (page) => { for (let i = 0; i < times; i++) await page.click('[data-case] button:last-of-type'); await page.waitForFunction(`${SLIDE} === '${there}'`) }
 /** 清單捲到哪、反白是哪一項 */
 const TOP_AND_ACTIVE = `${TOP} + ',' + (document.querySelector('[cmdk-item][data-selected="true"]')?.textContent ?? '沒有反白')`
+/** 檢視器的大圖與縮圖:說明在不在、畫了幾張圖(載入失敗時 0 張) */
+const FAILED = `(document.querySelector('[role="dialog"] [data-empty]') ? '說明,' : '沒有說明,') + document.querySelectorAll('[role="dialog"] img').length + ' 張圖'`
 const scrollTo = (top) => (page) => page.evaluate(`${BOX}.scrollTop = ${top}`)
 /** 指標先到可選的那一項再到停用項 → 反白清掉;移開之後捲走 */
 const clearThenScroll = async (page) => {
@@ -166,13 +170,14 @@ const CELLS = [
   { id: 'command-cleared-held', group: 'command', what: '指令清單由外面管值,清掉反白,藏著時按過鍵(也不多回報)', read: `${TOP_AND_ACTIVE} + ',回報過 ' + window.__told.join('、')`, act: clearThenScroll, hidden: (page) => page.keyboard.press('Shift') },
   { id: 'command-cleared-moved', group: 'command', what: '清掉反白後藏起,藏著時外面給了新的值,打開就看得到那一項', want: 'true,專案 55', read: `${ACTIVE_SEEN} + ',' + document.querySelector('[cmdk-item][data-selected="true"]')?.textContent`, act: clearThenScroll, hidden: (page) => page.evaluate(() => window.__pick('專案 55')) },
   { id: 'viewer', what: '檔案檢視器看到第幾個檔', read: `document.querySelector('[role="dialog"]').textContent.match(/圖面 \\d/)[0]`, act: async (page) => { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight') } },
+  { id: 'viewer-failed', group: 'viewer', what: '圖片載入失敗的說明、縮圖的圖示,打開後不閃一張破圖', want: '說明,0 張圖', read: FAILED, ready: (page) => page.waitForFunction(`${FAILED} === '說明,0 張圖'`) },
   { id: 'zoom', what: '檔案檢視器把圖放大了', read: `Math.round(document.querySelector('[role="dialog"] img').getBoundingClientRect().width)`, act: (page) => page.click('[role="dialog"] button[aria-label*="放大"]') },
 ]
-const row = ({ id, group = id, what, read, act, hidden, want, ways = WAYS, late = false, moved = false, times = 1, motion }) => ({ id, group, show: id, motion, what: want ? what : `${what}:藏起再打開還在原處`, run: async ({ page, d, mutated }) => {
+const row = ({ id, group = id, what, read, ready, act, hidden, want, ways = WAYS, late = false, moved = false, times = 1, motion }) => ({ id, group, show: id, motion, what: want ? what : `${what}:藏起再打開還在原處`, run: async ({ page, d, mutated }) => {
   const bad = [], starts = [], now = () => page.evaluate(`String(${read})`), show = async (how) => { await page.evaluate(([show, to]) => window.__show(show, to), [id, how]); await d.settle() }
   for (const { way, ...how } of ways) {
     if (starts.length || how.by !== 'activity') await show(how)
-    const start = await now(); starts.push(start)
+    await ready?.(page); const start = await now(); starts.push(start)
     if (moved && start === '0') bad.push(`${way}:一開始沒有捲過去`)
     await act?.(page); await d.settle()
     const left = await now()
@@ -230,6 +235,8 @@ const MUTANTS = [
   ['command-cleared-key', 'command-cleared-held', '照清掉那一刻的輸入判,藏著時按過鍵就把第一項補回來', 'components/Command/command-pointer-release.ts', swap(/if \(releasedAtRef\.current\) releasedAtRef\.current = getLastUserInput\(\)\n/)],
   ['command-cleared-told', ['command-cleared-held', 'command-cleared-moved'], 'cmdk 自己選的第一項照樣回報出去,蓋掉外面的值(修前)', 'components/Command/command-pointer-release.ts', swap(/if \(!\(awayRef\.current && releasedAtRef\.current\)\) /)],
   ['viewer', 'viewer', '每次打開都回到第一個檔(修前)', 'components/FileViewer/file-viewer.tsx', swap(/isNewOpen\(open, initialIndex, files\.length, indexProp\) && /)],
+  ['viewer-failed', 'viewer-failed', '失敗的大圖一打開就重新載入(修前)', 'components/FileViewer/file-viewer.tsx', swap(/return retryBehind\(file\.url, clear\)/, 'return clear()')],
+  ['viewer-failed-thumb', 'viewer-failed', '失敗的縮圖一打開就重新載入(修前)', 'components/FileViewer/file-viewer.tsx', swap(/isNewPick\(activeIndex, activeSrc\)/, 'true')],
   ['zoom', 'zoom', '每次打開都重設倍率(修前)', 'components/FileViewer/image-renderer.tsx', swap(/if \(!isNewUrl\(file\.url\)\) return\n/)],
 ].map(([id, red, what, file, apply]) => { const reds = [red].flat(); return { id: `${id}-again`, group: CELLS.find((c) => c.id === reds[0]).group ?? reds[0], what, file, red: reds, apply } })
 

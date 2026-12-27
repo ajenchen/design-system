@@ -209,6 +209,14 @@ const LazyImageRenderer = React.lazy(() =>
   import('./image-renderer').then((m) => ({ default: m.ImageRenderer })),
 )
 
+/** 失敗的圖,整塊藏起再打開(React `Activity`、重新載入):失敗的樣子留著,背景再抓一次,抓得到才換成圖 —— 直接重新載入會先閃一張破圖。回傳取消 */
+const retryBehind = (url: string, loaded: () => void) => {
+  const img = new Image()
+  img.onload = loaded
+  img.src = url
+  return () => { img.onload = null }
+}
+
 /** 圖片載入失敗 → 換成 FileNotice(file-viewer.spec.md「狀態處理的職責邊界」);縮放控制跟著收掉。切到別的檔再切回來會重新載入 */
 const ImageOrFailure: React.FC<FileRendererProps> = (props) => {
   const { file, onCapabilitiesChange } = props
@@ -216,9 +224,15 @@ const ImageOrFailure: React.FC<FileRendererProps> = (props) => {
   const allowDownload = React.useContext(FileViewerAllowDownloadContext)
   const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
   // 要用 layout effect:內嵌或已失效的本機網址失敗得很快,一般 effect 比它晚跑,會把剛記下的失敗清掉、留一張破圖
-  // 畫面上已經是失敗的才清:開發模式的 effect 掛上時多跑一次,那時的失敗是這一張剛記下、還沒畫出來的
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看換檔;加上 failedUrl 會一失敗就清掉
-  React.useLayoutEffect(() => { if (failedUrl) setFailedUrl(null) }, [file.id, file.url])
+  // 沒有失敗就不動:開發模式掛上時多跑一次,那時的失敗是這一張剛記下、還沒畫出來的
+  React.useLayoutEffect(() => {
+    if (!failedUrl) return
+    const clear = () => setFailedUrl(null)
+    if (failedUrl !== file.url) return clear()
+    // 檔案沒換又跑一次 = 整塊藏起再打開
+    return retryBehind(file.url, clear)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看換檔與再打開;加上 failedUrl 會一失敗就再抓
+  }, [file.id, file.url])
   if (failedUrl !== file.url) return <LazyImageRenderer {...props} onLoadError={() => setFailedUrl(file.url)} />
   return (
     <FileNotice
@@ -736,11 +750,15 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
   const [loadedUrls, setLoadedUrls] = React.useState<ReadonlySet<string>>(() => new Set())
   // 選到的那張重新載入,跟大圖一致(網路恢復後切回來,大圖與縮圖一起好);用 layout effect 的理由同 ImageOrFailure
   const activeSrc = thumbSource(files[activeIndex]) ?? ''
+  const isNewPick = useOncePer()
   React.useLayoutEffect(() => {
-    setLoads((all) => {
+    const reload = () => setLoads((all) => {
       const last = all.get(activeSrc)
       return last?.failed ? new Map(all).set(activeSrc, { failed: false, retries: last.retries + 1 }) : all
     })
+    if (isNewPick(activeIndex, activeSrc)) return reload()
+    if (loads.get(activeSrc)?.failed) return retryBehind(activeSrc, reload)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看選到哪張與再打開;加上 loads 會一失敗就再抓
   }, [activeIndex, activeSrc])
   const { scrollRef, atStart, atEnd, canScroll } = useOverlaidScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)

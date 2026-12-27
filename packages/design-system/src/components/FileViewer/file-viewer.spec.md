@@ -316,7 +316,7 @@ registerFileRenderer({
 |------|---------|
 | **Loading**(圖片載入中) | 由 renderer 自己處理(例:`<img>` 的自然 loading,未來 PDFRenderer 可在內部秀 skeleton);shell 不提供全頁 loading state |
 | **Empty**(`files.length === 0`) | 不渲染整個 viewer(return null);consumer 透過 `open=false` 控制 |
-| **圖片載入失敗** | 換成跟不支援的檔案同一個版面,說明用「圖片載入失敗。請下載後檢視。」(`imageLoadFailed`);`allowDownload={false}` 時只留「圖片載入失敗。」(`imageLoadFailedNoDownload`)。縮放控制收掉;切到別的檔再切回來會重新載入 |
+| **圖片載入失敗** | 換成跟不支援的檔案同一個版面,說明用「圖片載入失敗。請下載後檢視。」(`imageLoadFailed`);`allowDownload={false}` 時只留「圖片載入失敗。」(`imageLoadFailedNoDownload`)。縮放控制收掉;切到別的檔再切回來會重新載入。整塊內容藏起再打開(React `Activity`、重新載入)時說明與縮圖的圖示留著、背景再抓一次,抓得到才換成圖【AI 推導】:直接重新載入,還是壞的會先閃一張破圖 |
 | **renderer 執行出錯** | shell 不處理,由 renderer 自己處理 |
 | **Unknown file type** | FallbackRenderer 自動兜底,用 Empty 顯示檔名與「請下載後檢視」(長相照 `../Empty/empty.spec.md`,檢視器只給底色與深色主題);`allowDownload={false}` 時不提下載(`previewUnavailableNoDownload`)(resolution 順序見「Renderer Registry」) |
 
