@@ -1822,8 +1822,9 @@ function Transition() {
     calls.current = begun.current = done.current = 0
     React.startTransition(() => load((o) => ({ v: 1, rows: o.rows.slice(0, -1) })))
     for (let i = 0; i < 4; i++) { await new Promise((q) => setTimeout(q, 12)); flushSync(() => bump((x) => x + 1)) } // 固定等待:隔一小段就打斷一次,重畫要正在進行才打斷得到
+    for (const until = performance.now() + 15000; !done.current && performance.now() < until;) await new Promise(requestAnimationFrame) // 換好的資料畫完了才往下;機器慢時那一遍會很久
     await new Promise((q) => setTimeout(q, 400)) // 固定等待:要看的是之後不該再來的回呼,沒有東西可以等
-    return { calls: calls.current, dropped: begun.current - done.current }
+    return { calls: calls.current, dropped: begun.current - done.current, shown: done.current }
   }
   return <Around wide><T columns={CELLS} data={rows} maxHeight="none" selectable selection={picked} onSelectionChange={(next: any) => { calls.current += 1; set(next) }} aria-label={'表' + n} />{Array.from({ length: 60 }, (_, i) => <Late key={i} late={v} />)}</Around>
 }
@@ -2237,7 +2238,8 @@ const SOURCE_ROWS = [
     } },
   { id: 'G-transition-one-call', group: 'cells', show: 'transition', what: '產品用 startTransition 換資料,重畫到一半被別的更新打斷幾次 → 選取的回呼只叫一次',
     run: async ({ page }) => {
-      const { calls, dropped } = await page.evaluate(() => window.__transition())
+      const { calls, dropped, shown } = await page.evaluate(() => window.__transition())
+      if (!shown) throw new InstrumentError('換好的資料一直沒有畫完,量不到')
       if (dropped < 1) throw new InstrumentError('沒有一遍重畫被打斷,量不到')
       return [calls === 1, `打斷 ${dropped} 遍,叫了 ${calls} 次`]
     } },
