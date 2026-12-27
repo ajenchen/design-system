@@ -6,7 +6,6 @@
 //   綠: 沒動到信任設定 → 綠;動到受保護的檔就逐個列出改了哪幾個(test-privileged-change-authorization.mjs 兩面都跑)
 
 import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
 import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import {
@@ -277,23 +276,6 @@ function validateCandidateTrustConfiguration(candidateRoot, { now = new Date() }
   validateRuntimeProfile(runtime, { issuerRegistry: registry, now, allowUnactivated: false })
   invariant(runtime.allowedKeyIds.length > 0, 'candidate runtime policy must configure registry key references')
   return { registry, policy }
-}
-
-function closedGit(root, args, label) {
-  const result = spawnSync('/usr/bin/git', ['-C', resolve(root), ...args], {
-    cwd: resolve(root),
-    encoding: 'utf8',
-    env: {
-      GIT_CONFIG_NOSYSTEM: '1',
-      GIT_TERMINAL_PROMPT: '0',
-      LC_ALL: 'C',
-    },
-    maxBuffer: 16 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  invariant(!result.error && result.status === 0,
-    `${label} failed closed: ${(result.stderr || result.error?.message || 'unknown Git failure').trim()}`)
-  return result.stdout
 }
 
 export async function verifyPrivilegedChange({

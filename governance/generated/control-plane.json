@@ -2215,12 +2215,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0171ea686f1530a800a918cba4418d96324e9bc3e7b3876b56e969c637306e6b",
+      "hash": "sha256:c274e077348cc3d1e0a29efc9ccfae522d6ac09b06cb12fc9f5b1bfc1360cac6",
       "id": "privileged-change-verifier",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/verify-privileged-change.mjs",
-      "size": 20578,
+      "size": 20007,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 880,
-      "hash": "sha256:d3f3747d936186912d92a0d74d072794cf5eb099927f82998abc6b8f91f8e232",
+      "hash": "sha256:96731d31f70bab0fa233ae118121099f2d30a13bb8febdbe66f30b419764baa0",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

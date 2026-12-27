@@ -252,7 +252,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | plugin-alias-registry | `packages/governance/canonical/plugin-aliases.json` | `sha256:6ac910565beeefe7ccf906caaa8e22046dc5c78b082f608fded6496891bf2ea1` |
 | plugin-alias-registry-schema | `packages/governance/canonical/schemas/plugin-aliases.schema.json` | `sha256:1f35693c713d23d54ed177cde1e1ab649ecd7febc0aee84cb175e88b85a80334` |
 | privileged-change-adversarial-tests | `scripts/tests/test-privileged-change-authorization.mjs` | `sha256:c0e2e78c9794970bac873679f144aaebdd8f8d2ab533aa0c17dcfda8e502ab5f` |
-| privileged-change-verifier | `scripts/gates/static/verify-privileged-change.mjs` | `sha256:0171ea686f1530a800a918cba4418d96324e9bc3e7b3876b56e969c637306e6b` |
+| privileged-change-verifier | `scripts/gates/static/verify-privileged-change.mjs` | `sha256:c274e077348cc3d1e0a29efc9ccfae522d6ac09b06cb12fc9f5b1bfc1360cac6` |
 | privileged-trust-root-policy | `infra/governance/privileged-trust-roots.json` | `sha256:67f8d17aa28b37baa36c4a05c134895eab96e45851159de147faf0b125040106` |
 | privileged-trust-root-schema | `infra/governance/schemas/privileged-trust-roots.schema.json` | `sha256:b5df3c7a3e1c0deafb04bd4d585159d6d8eaf47b661e32c395c507122102bbc1` |
 | product-independent-review-launcher | `packages/design-system/ds-canonical/templates/product-launchers/independent-review.mjs` | `sha256:94a6c891efccf389dbc5cf9f6505b8b85bfc759fe500e81589d934fbf16dc9cc` |
@@ -322,7 +322,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:08e4d2a094a7f3e1bac92fbad96ecd1f4cf54501bbed95a27ae768eb44304827` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:779c815392fd78d42a9e8d516d1a3e87bcd74cb8d1bbc7cfdfa13f1886c55b25` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:1f89ebd44f6f1a066fc81f5915b1ac73ce66f889aa6419dc443292a92a026fea` |
-| repository-automation-corpus | `scripts` | `sha256:d3f3747d936186912d92a0d74d072794cf5eb099927f82998abc6b8f91f8e232` |
+| repository-automation-corpus | `scripts` | `sha256:96731d31f70bab0fa233ae118121099f2d30a13bb8febdbe66f30b419764baa0` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |
