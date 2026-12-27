@@ -111,15 +111,13 @@ const isLinkElement = (node: React.ReactNode): node is React.ReactElement<Breadc
 /**
  * 選單項就是那個連結,`items` 與手寫子項同一支。`BreadcrumbLink` 收到的整包(事件、`target`、`data-*`、ref …)都交給選單項,由它合到連結上,
  * 不逐一抄:2026-12-27 前只抄 `href` 與字,產品寫的 `onClick`、`target` 一收起來就不見。規則與出處 breadcrumb.spec.md「自動折疊」。
- * 不帶的只有麵包屑自己的樣子(`className`);圖示由選單畫。沒有 `href` 也沒有 `onClick` 的那一層展開時就不能點 → 停用項。
+ * 不帶的只有麵包屑自己的樣子(`className`);圖示由選單畫。沒有 `href` 也沒有 `onClick` 的那一層跟其他層長得一樣,點了只收起選單。
  */
 function collapsedItem(link: React.ReactElement<BreadcrumbLinkProps>, key: string): React.ReactElement {
   const { asChild, startIcon, className: _look, children, onClick, ...rest } = link.props
   const Plain = rest.href == null ? 'span' : 'a'
-  const own = asChild && React.isValidElement<{ onClick?: React.MouseEventHandler<HTMLAnchorElement> }>(children) ? children
-    : rest.href != null || onClick ? <Plain>{children}</Plain> : null
+  const own = asChild && React.isValidElement<{ onClick?: React.MouseEventHandler<HTMLAnchorElement> }>(children) ? children : <Plain>{children}</Plain>
   const shared = { ...(rest as object), ref: refOf(link) as React.Ref<HTMLDivElement>, startIcon }
-  if (!own) return <DropdownMenuItem key={key} {...shared} disabled>{children}</DropdownMenuItem>
   // onClick 接在元素自己的後面(順序同展開時的 Slot),不交給選單項:它擋掉換頁(`preventDefault`)時,選單項會當成「不選」而不收
   return (
     <DropdownMenuItem key={key} {...shared} asChild>
