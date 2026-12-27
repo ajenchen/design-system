@@ -109,10 +109,15 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
   return out
 }
 
-/** 存過的排序可能還寫著欄定義上的 `'owner.name'`(2026-12-27 前這個面板交出來的,表格不認、按了不會排)→ 換成表格的 id */
+/** 存過的排序可能還寫著欄定義上的 `'owner.name'`(2026-12-27 前這個面板交出來的,表格不認、按了不會排)→ 換成表格的 id;
+ *  同一欄的 `owner_name` 也在 → 只留它,表格真的在排的是那一筆 */
 function inTableIds(sorting: SortingState, columns: SortColumn[]): SortingState {
-  const known = (s: SortingState[number]) => columns.some((c) => c.id === s.id)
-  return sorting.every(known) ? sorting : sorting.map((s) => (known(s) ? s : { ...s, id: columns.find((c) => c.key === s.id)?.id ?? s.id }))
+  const known = (id: string) => columns.some((c) => c.id === id)
+  if (sorting.every((s) => known(s.id))) return sorting
+  return sorting.flatMap((s) => {
+    const id = known(s.id) ? s.id : columns.find((c) => c.key === s.id)?.id ?? s.id
+    return id !== s.id && sorting.some((other) => other.id === id) ? [] : [{ ...s, id }]
+  })
 }
 
 function DataTableSortManagerInner<TData extends RowData>({

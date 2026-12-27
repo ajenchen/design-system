@@ -2,8 +2,9 @@
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「實作 `./lib/column-sorting.ts`,data-table.tsx 欄位前處理對每個有 `meta.type`、沒自帶 `sortFn`(TanStack v8 名 `sortingFn`)的欄掛上」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「`null`、空字串、空陣列在各型比法裡當最小」
- * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**資料裡沒有跟欄同名的鍵**」
- * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「每一列都有這個鍵時,傳不傳 `columns` 答案都一樣」
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**欄名跟資料的鍵不是同一個**」
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「每一列都有這個鍵、放的不是物件時,傳不傳 `columns` 答案都一樣」
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「同名的鍵放的是**整個物件**」
  * @gate-contract
  *   保證: DataTable 每個欄型都有自己的排序比法(components/DataTable/lib/column-sorting.ts;data-table.spec.md「七、Column Type」排序表),
  *        而且**不靠 TanStack 的自動判斷**:
@@ -15,13 +16,13 @@
  *        L 列數無關:同一組人員 / 字串值放成 ≤ 10 列與 > 10 列兩張表,排出來的順序相同(自動判斷只看部分列 —— v8 `flatRows.slice(10)`、v9 前 10 列 —— 會讓兩者不同);
  *        C 呼叫端:data-table.tsx 的欄位前處理真的對每個有 meta.type 的欄掛 `sortFnForColumnType`,且 consumer 自己寫的 sortFn 不被蓋掉
  *          (瀏覽器端由 `scripts/gates/browser/data-table-column-sorting-invariant.mjs` 驗頁面真的照這個排);
- *        F 篩選拿得到值:取值函式 / 另給 id / 巢狀路徑(有沒有自己給 id、id 剛好是路徑第一段)的欄各建一張真的表格,用篩選面板的欄名與
+ *        F 篩選拿得到值:取值函式 / 另給 id / 巢狀路徑(有沒有自己給 id、id 剛好是路徑第一段)、同名的鍵放的是整個物件(文字、金額、選項、日期、清單)的欄各建一張真的表格,用篩選面板的欄名與
  *          表格自己的 id 各篩一次,留下的列 = 手寫的那幾列;排序面板給的 id 就是表格認的那一個;
- *          資料裡有跟欄同名的鍵(同鍵、空白格、取值函式只是排序名次、路徑的人員欄)→ 傳不傳 columns 逐列答案都一樣;
+ *          資料裡有跟欄同名的鍵(同鍵、空白格、取值函式只是排序名次、人員欄)→ 傳不傳 columns 逐列答案都一樣;
  *          有的列省略了空欄位、取值函式沒寫替代值 → 那幾列照樣算空白。
  *   紅: 任一格不符即 exit 1;`--selftest` 把每一型的比法換回修前(欄不掛 sortFn = TanStack `'auto'`),判定表必須抓到 ≥ 6 格不符
  *        (人員 / 多人亂排、≤ 10 列的字串分大小寫、≤ 10 列的時間照字元比、單選 / 多選照程式值…),抓不到 = 判定表沒在驗這條規則 → exit 1;
- *        F 另造五種錯法(一律拿欄名當鍵 = 修前、一律用取值函式、看值空不空而不看有沒有鍵、不認表格的 id、拿不到值時補一個字),各自必須剛好紅它那幾格。
+ *        F 另造七種錯法(一律拿欄名當鍵 = 修前、一律用取值函式、看值空不空而不看有沒有鍵、不認表格的 id、拿不到值時補一個字、物件也當成值、名次也當成值),各自必須剛好紅它那幾格。
  *   綠: 全部相符時綠;純函式 + TanStack 純邏輯(table-core),無 DOM、無時鐘、無隨機。
  *
  * Run: `node scripts/tests/test-data-table-column-sorting.mjs`(`--selftest` 跑對照組)
@@ -141,32 +142,43 @@ async function bundleFilter(file, mutate = {}) {
   })
 }
 const TASKS = [
-  { task: '供應商對帳', owner: { name: '林怡君' }, qty: 3, price: 120, status: 'done' },
-  { task: '盤點', owner: { name: '陳志明' }, qty: 0, price: 80, status: 'todo' },
-  { task: '新人訓練', owner: null, qty: 5, price: 40, status: null },
+  { task: '供應商對帳', owner: { name: '林怡君' }, qty: 3, price: 120, dept: { title: '工程部' }, budget: { amount: 1200 }, stage: { key: 'dev', name: '開發中', at: '2026-06-02' }, labels: [{ key: 'urgent' }] },
+  { task: '盤點', owner: { name: '陳志明' }, qty: 0, price: 80, dept: { title: '倉儲' }, budget: { amount: 300 }, stage: { key: 'todo', name: '未開始', at: '2026-06-09' }, labels: [] },
+  { task: '新人訓練', owner: null, qty: 5, price: 40, dept: null, budget: null, stage: null, labels: [{ key: 'hr' }, { key: 'urgent' }] },
 ]
-// 資料裡沒有跟欄同名的鍵:[欄的寫法, 欄定義, 條件, 該留下的列]
+// 拿欄名當鍵拿不到值的欄:[欄的寫法, 欄定義, 條件, 該留下的列]
 const SOURCES = [
   ['取值函式(兩欄相乘)', { id: 'total', accessorFn: (row) => row.qty * row.price }, ['gte', 200], ['供應商對帳', '新人訓練']],
   ['另給 id', { id: 'title', accessorKey: 'task' }, ['contains', '對帳'], ['供應商對帳']],
   ['路徑、另給 id', { id: 'ownerName', accessorKey: 'owner.name' }, ['is_set', ''], ['供應商對帳', '盤點']],
   ['路徑、沒給 id', { accessorKey: 'owner.name' }, ['contains', '林'], ['供應商對帳']],
-  ['路徑、id 是第一段', { id: 'owner', accessorKey: 'owner.name' }, ['contains', '林'], ['供應商對帳']],
 ]
-// 資料裡有同名的鍵:傳不傳 columns 都一樣。最後一格 = 資料沒有這個鍵時才會拿到的值
+// 資料裡有同名的鍵,放的卻是整個物件
+const OBJECTS = [
+  ['路徑、id 是第一段', { id: 'owner', accessorKey: 'owner.name', meta: { type: 'string' } }, ['contains', '林'], ['供應商對帳']],
+  ['函式拿文字', { id: 'dept', accessorFn: (row) => row.dept?.title, meta: { type: 'string' } }, ['contains', '工程'], ['供應商對帳']],
+  ['函式拿物件的 name', { id: 'owner', accessorFn: (row) => row.owner?.name, meta: { type: 'string' } }, ['contains', '林'], ['供應商對帳']],
+  ['函式拿金額', { id: 'budget', accessorFn: (row) => row.budget?.amount, meta: { type: 'currency' } }, ['gte', 1000], ['供應商對帳']],
+  ['函式拿選項(物件另有 name)', { id: 'stage', accessorFn: (row) => row.stage?.key, meta: { type: 'select' } }, ['is', ['dev']], ['供應商對帳']],
+  ['函式拿日期', { id: 'stage', accessorFn: (row) => row.stage?.at, meta: { type: 'date' } }, ['is_on_or_before', '2026-06-05'], ['供應商對帳']],
+  ['函式拿清單', { id: 'labels', accessorFn: (row) => row.labels.map((label) => label.key), meta: { type: 'multiSelect' } }, ['has_any_of', ['urgent']], ['供應商對帳', '新人訓練']],
+]
+// 資料裡有同名的鍵:傳不傳 columns 都一樣
 const RANK = { todo: 1, done: 2 }
 const OMITTED = Symbol('這一列沒有這個鍵')
 const KEYED = [
   ['同鍵', { accessorKey: 'v' }, ['盤點', '', null, undefined, 0, 3, true, false, [], ['林怡君'], '2026-06-01', { name: '林怡君' }]],
   ['取值函式只是排序名次', { id: 'v', accessorFn: (row) => RANK[row.v] ?? 0 }, ['done', 'todo', '', null, undefined]],
   ['有的列省略了空欄位', { id: 'v', accessorFn: (row) => row.v }, [12, null, OMITTED]],
+  ['物件的名次', { id: 'v', accessorFn: (row) => RANK[row.v?.name] ?? 0, meta: { type: 'select' } }, [{ name: 'done' }, { name: 'todo' }, null]],
+  ['人員欄,函式拿名次', { id: 'v', accessorFn: (row) => RANK[row.v?.name] ?? 0, meta: { type: 'person' } }, [{ name: 'done' }, { name: 'todo' }, null]],
   ['人員欄,路徑的第一段是 id', { id: 'v', accessorKey: 'v.name', meta: { type: 'person' } }, [{ name: '林怡君' }, { name: '' }, null]],
 ]
 const tree = (field, op, value) => ({ mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c', field, op, value }] })
 /** 回不符的那幾格的名字 */
 function filterMismatches({ evaluateTree, getColumnId, getTableColumnId }) {
   const bad = []
-  for (const [name, column, [op, value], want] of SOURCES) {
+  for (const [name, column, [op, value], want] of [...SOURCES, ...OBJECTS]) {
     const columns = [column]
     const makeTable = (state) => constructTable({
       features: { ...dataTableFeatures, coreReactivityFeature: storeReactivityBindings() },
@@ -195,21 +207,27 @@ function filterMismatches({ evaluateTree, getColumnId, getTableColumnId }) {
 if (!SELFTEST) {
   await bundleFilter('column-sorting-filter.mjs')
   const bad = filterMismatches(await import('../.gate-bundles/column-sorting-filter.mjs'))
-  record(bad.length === 0, `F 篩選拿得到值(${SOURCES.length} 種沒有同名鍵的欄 × 兩種欄名;${KEYED.length} 種有同名鍵的,傳 columns 前後一樣)`, bad.join(';'))
+  record(bad.length === 0, `F 篩選拿得到值(${SOURCES.length} 種沒有同名鍵、${OBJECTS.length} 種同名鍵放整個物件的欄 × 兩種欄名;${KEYED.length} 種有同名鍵的,傳 columns 前後一樣)`, bad.join(';'))
 }
 
 if (SELFTEST) {
-  const HAS_KEY = '!(field in Object(row))'
+  const OWN = 'field in Object(row) && !isUnreadable(own, personal)'
   await bundleFilter('column-sorting-filter-by-name.mjs', { 'filter-tree.ts': ['read ? read(row) : row?.[cond.field]', 'row?.[cond.field]'] })
-  await bundleFilter('column-sorting-filter-always-read.mjs', { 'filter-tree.ts': [HAS_KEY, 'true'] })
-  await bundleFilter('column-sorting-filter-blank-read.mjs', { 'filter-tree.ts': [HAS_KEY, '!(row as Record<string, unknown>)[field]'] })
+  await bundleFilter('column-sorting-filter-always-read.mjs', { 'filter-tree.ts': [OWN, 'false'] })
+  await bundleFilter('column-sorting-filter-blank-read.mjs', { 'filter-tree.ts': [OWN, 'own && !isUnreadable(own, personal)'] })
+  await bundleFilter('column-sorting-filter-object-value.mjs', { 'filter-tree.ts': [OWN, 'field in Object(row)'] })
+  await bundleFilter('column-sorting-filter-rank-value.mjs', { 'filter-tree.ts': ["own != null && typeof value === 'number' && !numeric ? own : value", 'value'] })
+  await bundleFilter('column-sorting-filter-filled.mjs', { 'filter-tree.ts': ['const value = read(row)', "const value = read(row) ?? '-'"] })
   await bundleFilter('column-sorting-filter-panel-name-only.mjs', { 'filter-tree.ts': [' ?? columns.find((col) => getTableColumnId(col) === c.field)', ''] })
-  await bundleFilter('column-sorting-filter-filled.mjs', { 'filter-tree.ts': ['? read(row) : (row as', "? (read(row) ?? '-') : (row as"] })
+  const rows = (list) => list.flatMap(([name]) => [`F ${name}:面板的欄名`, `F ${name}:表格的 id`])
+  const keyed = (...names) => names.map((name) => `F ${name}:傳 columns 前後一樣`)
   for (const [what, mod, want] of [
-    ['一律拿欄名當鍵(修前)', await import('../.gate-bundles/column-sorting-filter-by-name.mjs'), SOURCES.flatMap(([name]) => [`F ${name}:面板的欄名`, `F ${name}:表格的 id`])],
-    ['有同名的鍵也用取值函式', await import('../.gate-bundles/column-sorting-filter-always-read.mjs'), ['F 取值函式只是排序名次:傳 columns 前後一樣', 'F 人員欄,路徑的第一段是 id:傳 columns 前後一樣']],
-    ['看值空不空,不看有沒有鍵', await import('../.gate-bundles/column-sorting-filter-blank-read.mjs'), ['F 取值函式只是排序名次:傳 columns 前後一樣']],
-    ['拿不到值時補一個字', await import('../.gate-bundles/column-sorting-filter-filled.mjs'), ['F 路徑、另給 id:面板的欄名', 'F 路徑、另給 id:表格的 id', 'F 有的列省略了空欄位:傳 columns 前後一樣']],
+    ['一律拿欄名當鍵(修前)', await import('../.gate-bundles/column-sorting-filter-by-name.mjs'), rows([...SOURCES, ...OBJECTS])],
+    ['有同名的鍵也用取值函式', await import('../.gate-bundles/column-sorting-filter-always-read.mjs'), keyed('取值函式只是排序名次', '物件的名次', '人員欄,函式拿名次', '人員欄,路徑的第一段是 id')], // 兩種名次紅在空白格:null 變成第 0 名
+    ['看值空不空,不看有沒有鍵', await import('../.gate-bundles/column-sorting-filter-blank-read.mjs'), keyed('取值函式只是排序名次', '物件的名次', '人員欄,函式拿名次')],
+    ['物件也當成值', await import('../.gate-bundles/column-sorting-filter-object-value.mjs'), rows(OBJECTS)],
+    ['名次也當成值', await import('../.gate-bundles/column-sorting-filter-rank-value.mjs'), keyed('物件的名次')],
+    ['拿不到值時補一個字', await import('../.gate-bundles/column-sorting-filter-filled.mjs'), [...rows([SOURCES[2]]), ...keyed('有的列省略了空欄位')]],
     ['不認表格的 id', await import('../.gate-bundles/column-sorting-filter-panel-name-only.mjs'), ['F 路徑、沒給 id:表格的 id']],
   ]) {
     const got = filterMismatches(mod).map((line) => line.split(' | ')[0])

@@ -10,7 +10,7 @@
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「多選、多人清空後的值是 `[]`,跟從沒填過一樣 —— `is_not_set` 找得到、`is_set` 不列出」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件的值選了又全部取消(`[]`)= 沒填,照本段第一條 pass-through」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它」
- * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件裡兩種都認得,面板兩種都顯示欄名。排序面板交出來的是表格認的那一個(表格才會排),存過的 `owner.name` 也認得出是哪一欄」
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件裡兩種都認得,面板兩種都顯示欄名。排序面板交出來的是表格認的那一個(表格才會排),存過的 `owner.name` 也認得出是哪一欄;兩個都存過 → 只列表格真的在排的 `owner_name`」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「這一列在面板第一次畫出來時就在,打開的焦點落在它的「篩選欄位」」
  * @gate-contract
  *   保證: DataTable 排序面板(`DataTableSortManager`)與篩選面板(`DataTableFilterPanel`)的「恢復預設」與「清除全部」照
@@ -70,7 +70,7 @@
  *        (10) 只有時間的欄不進篩選的欄位清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項;套日期的條件必定 0 筆);
  *            關掉篩選的欄(`enableColumnFilter: false` / `meta.filterable: false`)也不進,但存下來的條件用到它時,那一列照樣顯示欄名與值。
  *        (11) 巢狀路徑沒給 id 的欄(`accessorKey: 'owner.name'`,表格認 `owner_name`;同檔第 8 節):條件裡兩種欄名都顯示「負責人」;欄頭選單帶進來的
- *            `owner_name` 照樣帶得入,交出去的是 `owner.name`;排序面板新加的、改方向的都交 `owner_name`,存過的 `owner.name` 照樣顯示欄名。
+ *            `owner_name` 照樣帶得入,交出去的是 `owner.name`;排序面板新加的、改方向的都交 `owner_name`,存過的 `owner.name` 照樣顯示欄名;兩個都存過時只列一次,方向 = 表格在排的 `owner_name` 那一筆。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
  *        按下不還原順序、搜尋要另外開才有、拖曳要另外開才有、拖曳在 consumer 的 columnOrder 上找位置、沒寫到的欄不列出來),
@@ -878,15 +878,22 @@ const MUTANTS = [
     id: 'path-sort-unknown-id',
     what: '修前:排序面板交出 owner.name,表格不認、按了不會排',
     file: SORT,
-    expectRed: ['path-sort-ids'],
+    expectRed: ['path-sort-ids', 'path-sort-both'], // 面板只認 owner.name:存過的 owner_name 變成認不出的第二列
     apply: (src) => replaceOnce(src, /const id = getTableColumnId\(col\)/, 'const id = (void getTableColumnId, getColumnId(col))'),
   },
   {
     id: 'path-sort-saved-blank',
     what: '存過的 owner.name 在排序面板認不出是哪一欄',
     file: SORT,
-    expectRed: ['path-sort-saved'],
-    apply: (src) => replaceOnce(src, /return sorting\.every\(known\) \? sorting :/, 'return sorting.every(known) || columns ? sorting :'),
+    expectRed: ['path-sort-saved', 'path-sort-both'],
+    apply: (src) => replaceOnce(src, /if \(sorting\.every\(\(s\) => known\(s\.id\)\)\) return sorting/, 'if (sorting.length) return sorting'),
+  },
+  {
+    id: 'path-sort-twice',
+    what: '同一欄的兩個名字都存過時,排序面板列出兩個「負責人」',
+    file: SORT,
+    expectRed: ['path-sort-both'],
+    apply: (src) => replaceOnce(src, /id !== s\.id && sorting\.some\(\(other\) => other\.id === id\) \? \[\] : /, ''),
   },
 ]
 
@@ -977,6 +984,7 @@ const SCENES = {
   'path-filter':  { panel: 'filter', cols: PATH_COLS, value: { mode: 'flat', conjunction: 'and', children: [PATH_COND('p1', 'owner.name'), PATH_COND('p2', 'owner_name')] } },
   'path-prefill': { panel: 'filter', cols: PATH_COLS, value: { mode: 'flat', conjunction: 'and', children: [PATH_COND('p1', 'name')] }, prefill: 'owner_name' },
   'path-sort':    { panel: 'sort', cols: PATH_COLS, value: [{ id: 'owner.name', desc: false }] },
+  'path-sort-both': { panel: 'sort', cols: PATH_COLS, value: [{ id: 'owner.name', desc: false }, { id: 'name', desc: false }, { id: 'owner_name', desc: true }] },
   'path-sort-new': { panel: 'sort', cols: PATH_COLS.slice(1), value: [] },
   // 之前存下來、用了只有時間的欄的條件
   'filter-saved-time': { panel: 'filter', value: { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c0', field: 'standup', op: 'is_set', value: '' }] } },
@@ -1993,6 +2001,9 @@ async function runChecks(page) {
     await scene('path-sort')
     const stored = await fields()
     check('path-sort-saved', 'contract', '存過的排序寫 owner.name → 排序面板照樣顯示「負責人」', JSON.stringify(stored) === JSON.stringify(['負責人']), { stored })
+    await scene('path-sort-both')
+    const once = await page.evaluate(() => [...document.querySelectorAll('[role="combobox"]')].map((c) => c.textContent.trim()))
+    check('path-sort-both', 'contract', '存過的排序同一欄兩個名字都有 → 只列一個「負責人」,方向 = 表格在排的那一筆(降冪)', JSON.stringify(once) === JSON.stringify(['名稱', '升冪', '負責人', '降冪']), { once })
     await scene('path-sort-new')
     await d.focus('[data-panel-add-row] button')
     await d.press('Enter')

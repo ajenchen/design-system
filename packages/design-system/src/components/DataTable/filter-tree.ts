@@ -251,17 +251,30 @@ export type FilterTreeColumns = ReadonlyArray<ColumnIdSource & ColumnValueSource
 export const datePrecisionOf = (col: { type?: ColumnType; includeTime?: boolean } | undefined): 'day' | 'ms' | undefined =>
   col?.type === 'date' ? (col.includeTime ? 'ms' : 'day') : undefined
 
+/** 格值是求值讀不懂的物件(清單裡有一個也算)。讀得懂的:文字、數字、日期;人員欄另外讀有 `name` 的物件 */
+const isUnreadable = (value: unknown, personal: boolean): boolean => Array.isArray(value)
+  ? value.some((v) => isUnreadable(v, personal))
+  : value !== null && typeof value === 'object' && !(value instanceof Date) && !(personal && 'name' in value)
+
 /**
- * 資料裡沒有跟條件同名的鍵時,這一欄的值怎麼拿(filter-operators.spec.md「8. 邊界案例」);不需要 = undefined。
- * 看「有沒有這個鍵」,不看值空不空:空白格還是空白格。有同名的鍵就拿它 —— 那一欄的取值函式可能只是排序用的名次。
+ * 這一欄在一列裡的值怎麼拿(filter-operators.spec.md「8. 邊界案例」);跟欄同鍵的不需要 = undefined。
+ * 資料裡有同名的鍵就拿它(看「有沒有這個鍵」,不看值空不空);沒有、或那個鍵放的是整個物件 → 照那一欄自己的取值方式。
  */
-function readerWithoutKey(col: FilterTreeColumns[number] | undefined, field: string): ((row: unknown) => unknown) | undefined {
+function readerFor(col: FilterTreeColumns[number] | undefined, field: string): ((row: unknown) => unknown) | undefined {
   if (!col || (String(col.accessorKey) === field && !field.includes('.'))) return undefined // 同鍵的欄(最常見)一格都不多做
   const read = columnValueReader(col)
   if (!read) return undefined
-  // `id: 'owner'`、路徑 `'owner.name'`:同名的鍵放的是整個物件,不是這一欄的值(人員欄例外:整個人就是值)
-  const keyIsParent = typeof col.accessorKey === 'string' && col.accessorKey.startsWith(`${field}.`) && col.meta?.type !== 'person' && col.meta?.type !== 'multiPerson'
-  return (row) => (row != null && (keyIsParent || !(field in Object(row))) ? read(row) : (row as Record<string, unknown> | null | undefined)?.[field])
+  const type = col.meta?.type
+  const personal = !type || type === 'person' || type === 'multiPerson'
+  const numeric = type === 'number' || type === 'currency' || type === 'date'
+  return (row) => {
+    if (row == null) return undefined
+    const own = (row as Record<string, unknown>)[field]
+    if (field in Object(row) && !isUnreadable(own, personal)) return own
+    const value = read(row)
+    // 不是數字欄卻拿到數字:那是排序用的名次,不是值 → 照舊讀那個物件
+    return own != null && typeof value === 'number' && !numeric ? own : value
+  }
 }
 
 // 條件沒帶的日期欄位照欄定義補好、值怎麼拿也先查好;同一個條件 × 同一份 columns 只查一次(逐列求值)
@@ -276,7 +289,7 @@ function withColumn(c: FilterCondition, columns: FilterTreeColumns): ColumnFille
   const filled = meta?.type === 'date'
     ? { ...c, datePrecision: c.datePrecision ?? datePrecisionOf(meta), weekStartsOn: c.weekStartsOn ?? resolveWeekStartsOn(meta.locale, meta.weekStartsOn) }
     : c
-  const entry = { columns, filled, read: readerWithoutKey(col, c.field) }
+  const entry = { columns, filled, read: readerFor(col, c.field) }
   columnFilledCache.set(c, entry)
   return entry
 }
@@ -294,7 +307,7 @@ function withColumn(c: FilterCondition, columns: FilterTreeColumns): ColumnFille
  *
  * `columns` = 交給 DataTable 與篩選面板的同一份欄定義。面板建的條件自己帶了 `datePrecision` / `weekStartsOn`,不傳也對;
  * 產品自己組的、以前存的條件沒帶時,照那一欄補(日期欄的「等於 / 不等於」才會照當天比)。不傳又沒帶 = 照字串比。
- * 資料裡沒有跟欄同名的鍵(`accessorFn`、另給 `id`、巢狀路徑 `'owner.name'`)時,也要靠它才拿得到值;不傳 = 這些欄怎麼篩都 0 筆。
+ * 資料裡沒有跟欄同名的鍵(`accessorFn`、另給 `id`、巢狀路徑 `'owner.name'`)、或那個鍵放的是整個物件時,也要靠它才拿得到值;不傳 = 這些欄怎麼篩都 0 筆。
  *
  * 沒有生效條件時交 `undefined`、不交空的樹:表格引擎看到有值,每次資料變動都把每一列過一遍篩選(2026-12-19;送出一格編輯同機少 1–3ms)。
  */
