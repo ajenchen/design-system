@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:965086409b343edc60ac3fae6e40e1bdbab4ba9da8e11bc86b76755c630388fd",
+      "hash": "sha256:adddcee227478b2be327496bdd560463b1b8d0ca9d910639c132b533272fa3da",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:de3974cf0bca4a96c0fcca09999fbdf6f34c982426c394ffd82c2030c939ed98",
+      "hash": "sha256:57f43b9b277eed2073b0ceebf923d845d4f1e9a930fa66a800b0952c802fb528",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:fed43620c4e17ba7ae026df18bd730261fca59fdcfd8781e40a0ce052338a1c9",
+  "inputDigest": "sha256:47343a4d43ad5072f0dfede91e4c388c4c83051c76cec7ba8b3774f1fc9494b9",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:6d50763372db641ea25e5a74c54277a0e107c64ab3785e5236fa7eb5851e8422",
+  "snapshotDigest": "sha256:a7f51ddd4474a4ff5005b09ff5b330d8df8be2e243ebf1388ca442f4f173da6b",
   "sources": [
     {
       "hash": "sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:2408365ed3a829c2bd5ce1620c30397ace0bf2a749d291661a6d124ef982a725",
+      "hash": "sha256:66b39adabc22a663095a185980c4fccde2687cd1ad1a5778baedce419100b713",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -678,7 +678,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:1b3861db8d786c12e618690393fa59ac8a8072261251e11ae2bff8710edc3809",
+      "hash": "sha256:d14b489d20697d6ff5590eff580848c6c527c83db62c5a1fb4371d4d3e22f321",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
