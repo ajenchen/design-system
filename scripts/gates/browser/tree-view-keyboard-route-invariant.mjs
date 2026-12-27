@@ -47,7 +47,16 @@
  *
  *   A1 選著 Bob:滑鼠點 Alice 的「重新命名」、關掉之後再用鍵盤 Enter 按同一顆 → 兩次對話框都打開(按鈕自己的事有做)、選的還是 Bob
  *
- * 對照組 `--selftest`:注入舊路線的三個形狀 —— 在每一列的主格裡塞一顆可 Tab 的按鈕(= 別列的按鈕在 Tab 路上)、
+ *   D-* 停用的上一層(單選、多選、會換步驟的列):從子項按 ← 走得到;按 Enter、空白鍵都不選、不勾、不換步驟,也不通知產品;← / → 照樣收合、展開。
+ *   D-name / D-name-element 停用列的名稱(純文字 / 裡面放了按鈕)被截斷 → 滑過出完整名稱;產品掛在那一列的滑鼠、指標事件一個都不叫,底色不變、沒有列尾操作
+ *   D-press 在停用列的名稱上點、雙擊、右鍵、中鍵、往外拖、從外面拖進來 → 產品收不到、不選、不搶焦點,名稱裡的按鈕也點不到
+ *   D-press-field 正在輸入框打字時點停用列的名稱 → 輸入框離開、它的 onBlur 會來(點到別處就存的就地改名靠這個),跟點同一列的圖示一樣;停用列之後仍走得到
+ *   D-press-native-drag 產品在停用列寫了瀏覽器原生的 `draggable` → 從名稱拖不起來(沒停用的列拖得起來)
+ *   D-press-opened 名稱裡產品自己用 `pointer-events-auto` 開回來的鈕(例:說明為什麼停用)→ 點得到、焦點在它身上
+ *   D-size  多選樹自己畫的勾選框 = 選單多選列的勾選框(sm / md / lg)
+ *       不讀 story:把 DS 原始碼打包成最小的一頁來量(lib/ds-source-rows.mjs);只跑這一段給 `--source`。
+ *
+ * 對照組 `--selftest`(D 組另有自己的弄壞清單):注入舊路線的三個形狀 —— 在每一列的主格裡塞一顆可 Tab 的按鈕(= 別列的按鈕在 Tab 路上)、
  * 在 document 捕獲階段吞掉 → / ←(= 方向鍵進不了按鈕)、把動作格釘成 opacity 0(= 焦點在列裡時按鈕仍隱藏)。
  * S1 / T1 / R1 / V1 必須都紅;少一條沒紅 = 那條量具沒在量它宣稱的東西 → exit 1。
  *
@@ -60,6 +69,8 @@ import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, StoryRenderInstrumentError, requireFreshStorybookBuild } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
@@ -67,6 +78,136 @@ const BUILD = resolve(ROOT, arg('build', 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const STORY = 'design-system-components-treeview-設計規格--state-behavior'
 const TREE = '[role="treegrid"][aria-label="工程團隊樹"]'
+
+// ── D 組:停用的上一層(原始碼段)──
+const LONG_NAME = '十二月北區門市開幕活動的場地租借與佈置報價單(含稅)最終版.pdf'
+const POINTER_PROPS = ['onClick', 'onClickCapture', 'onDoubleClick', 'onAuxClick', 'onContextMenu', 'onMouseDown', 'onMouseUp', 'onMouseEnter', 'onMouseLeave', 'onMouseOver', 'onMouseOut', 'onMouseMove', 'onPointerDown', 'onPointerUp', 'onPointerEnter', 'onPointerLeave', 'onPointerOver', 'onPointerMove', 'onPointerMoveCapture', 'onWheel', 'onDragOver', 'onDrop']
+const LOCKED_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
+import { MenuItem } from '@/design-system/components/Menu/menu-item'
+import { Folder, Trash2 } from 'lucide-react'
+// 弄壞對照 opened-part-blocked 用到的 class,寫在這裡樣式才編得到: [&_*]:pointer-events-none
+const told = (name: string) => () => { (window as any).__told.push(name) }
+const POINTER = Object.fromEntries(${JSON.stringify(POINTER_PROPS)}.map((name) => [name, told(name)]))
+function Locked({ element }: any) {
+  const [picked, setPicked] = React.useState(new Set(['other'])), name = '${LONG_NAME}'
+  return <><input data-field="" aria-label="名稱" onBlur={told('離開輸入框')} /><div data-source="" draggable>外面的檔案</div><TreeView aria-label="樹" selectedIds={picked} onSelectedChange={setPicked}>
+    <TreeItem id="locked" icon={Folder} disabled draggable inlineActions={[{ icon: Trash2, label: '刪除', onClick: told('刪除') }]} {...POINTER} label={element === 'opened' ? <><button type="button" className="pointer-events-auto" onClick={told('為什麼停用')}>為什麼停用</button>{name}</> : element ? <><button type="button" tabIndex={-1} onClick={told('名稱裡的按鈕')}>星號</button>{name}</> : name} />
+    <TreeItem id="other" label="基本資料" draggable /></TreeView><output>{[...picked].join('+')}</output></>
+}
+const Sizes = () => <>{(['sm', 'md', 'lg'] as const).map((size) => <div key={size} data-size={size}><TreeView aria-label={size} size={size} selectionMode="multiple"><TreeItem id="a" label="甲" /></TreeView><MenuItem size={size} checkbox checked={false}>甲</MenuItem></div>)}</>
+function Box({ mode, step, open }: any) {
+  const [picked, setPicked] = React.useState(new Set(['other']))
+  const [told, setTold] = React.useState(0)
+  return <><TreeView aria-label="樹" selectionMode={mode} stepNavigation={step} selectedIds={picked} onSelectedChange={(ids) => { setTold((n) => n + 1); setPicked(ids) }} defaultExpandedIds={['parent', 'rest']}>
+    <TreeItem id="parent" label="付款設定" disabled={!open} selectable={!step}><TreeItem id="child" label="收款帳戶" /><TreeItem id="child-2" label="撥款週期" /></TreeItem>
+    <TreeItem id="rest" label="店家資料" selectable={!step}><TreeItem id="other" label="基本資料" /></TreeItem>
+  </TreeView><output>{[...picked].sort().join('+') + ' / 通知 ' + told}</output></>
+}
+const CASES: any = { locked: () => <Locked />, 'locked-element': () => <Locked element />, 'locked-opened': () => <Locked element="opened" />, sizes: () => <Sizes />, single: () => <Box mode="single" />, multi: () => <Box mode="multiple" />, step: () => <Box mode="single" step />, 'single-open': () => <Box mode="single" open />, 'multi-open': () => <Box mode="multiple" open />, 'step-open': () => <Box mode="single" step open /> }
+const root = createRoot(document.getElementById('root')!)
+;(window as any).__show = (name: string) => flushSync(() => root.render(<TooltipProvider><div key={name} data-case={name} style={{ width: 240 }}>{CASES[name]()}</div></TooltipProvider>))
+flushSync(() => root.render(<div data-harness-ready="">ready</div>))
+`
+const lockedRow = (show, what, open) => ({
+  id: `D-${show}`, group: 'locked', show, control: Boolean(open), what: open ? `對照:沒停用的上一層(${what})按 Enter 有反應` : `停用的上一層(${what}):← 走得到,Enter、空白鍵沒反應、不通知產品,← / → 照樣收合、展開`,
+  run: async ({ page, d }) => {
+    const now = () => page.evaluate(() => ({ at: document.activeElement?.getAttribute('data-tree-row') ?? null, picked: document.querySelector('output').textContent, expanded: document.querySelector('[data-tree-row="parent"]').getAttribute('aria-expanded') }))
+    const press = async (key) => { await page.keyboard.press(key); await d.settle(); return now() }
+    await page.locator('[data-tree-row="child"]').focus()
+    const before = await now(), up = await press('ArrowLeft'), enter = await press('Enter')
+    if (open) return [up.at === 'parent' && enter.picked !== before.picked, JSON.stringify({ before, up, enter })]
+    const space = await press('Space'), shut = await press('ArrowLeft'), back = await press('ArrowRight')
+    return [before.picked === 'other / 通知 0' && up.at === 'parent' && [enter, space, shut, back].every((s) => s.at === 'parent' && s.picked === before.picked) && shut.expanded === 'false' && back.expanded === 'true', JSON.stringify({ before, up, enter, space, shut, back })]
+  },
+})
+const ON_NAME = { x: 150 } // 名稱中段;放了按鈕的那一則,按鈕在最前面
+const lockedAt = async (page) => { const box = await page.locator('[data-tree-row="locked"]').boundingBox(); return { x: box.x + ON_NAME.x, y: box.y + box.height / 2, left: box.x } }
+const lockedNow = (page) => page.evaluate(() => ({ told: [...new Set(window.__told)].join(), picked: document.querySelector('output').textContent, at: document.activeElement?.getAttribute('data-tree-row') ?? null, ground: getComputedStyle(document.querySelector('[data-tree-row="locked"]')).backgroundColor, actions: document.querySelectorAll('[data-tree-row="locked"] [data-tree-actions]').length }))
+const nameRow = (id, show, what) => ({ id, group: 'name', show, what: `停用列的名稱(${what})被截斷 → 滑過出完整名稱;產品收不到滑鼠、指標事件,底色不變、沒有列尾操作`,
+  run: async ({ page, d }) => {
+    await page.evaluate(() => { window.__told = [] }); await page.mouse.move(5, 5); await d.settle()
+    const before = await lockedNow(page), at = await lockedAt(page)
+    await page.mouse.move(at.x, at.y, { steps: 4 }); await page.mouse.move(at.x + 4, at.y)
+    const tip = await page.waitForSelector('[role=tooltip]', { state: 'attached', timeout: 3000 }).then((el) => el.textContent(), () => null)
+    const now = await lockedNow(page)
+    return [Boolean(tip?.includes(LONG_NAME)) && now.told === '' && now.ground === before.ground && now.actions === 0, `提示 ${tip};產品收到「${now.told}」;底色 ${before.ground} → ${now.ground};列尾操作 ${now.actions}`]
+  } })
+const pressRow = { id: 'D-press', group: 'name', show: 'locked-element', what: '停用列的名稱上點、雙擊、右鍵、中鍵、往外拖、從外面拖進來 → 產品收不到、不選、不搶焦點;名稱裡的按鈕也點不到',
+  run: async ({ page, d }) => {
+    await page.locator('[data-tree-row="other"]').focus(); await page.evaluate(() => { window.__told = [] })
+    const at = await lockedAt(page), star = await page.evaluate(() => { const box = document.querySelector('[data-tree-row="locked"] button[tabindex="-1"]').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 } })
+    await page.mouse.click(at.x, at.y); const kept = (await lockedNow(page)).at
+    await page.mouse.dblclick(at.x, at.y); await page.mouse.click(at.x, at.y, { button: 'right' }); await page.mouse.click(at.x, at.y, { button: 'middle' }); await page.mouse.click(star.x, star.y)
+    await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 20, at.y + 60, { steps: 4 }); await page.mouse.up()
+    const from = await page.locator('[data-source]').boundingBox()
+    await page.mouse.move(from.x + 10, from.y + 8); await page.mouse.down(); await page.mouse.move(from.x + 40, from.y + 14, { steps: 3 }); await page.mouse.move(at.x, at.y, { steps: 5 }); await page.mouse.up(); await d.settle()
+    const now = await lockedNow(page)
+    return [now.told === '' && now.picked === 'other' && kept !== 'locked' && now.at !== 'locked', JSON.stringify({ ...now, kept })]
+  } }
+const pressFieldRow = { id: 'D-press-field', group: 'name', show: 'locked', what: '正在輸入框打字時點停用列的名稱 → 輸入框離開(onBlur 會來),跟點同一列的圖示一樣;停用列還放得了焦點',
+  run: async ({ page, d }) => {
+    const at = await lockedAt(page), seen = []
+    for (const x of [at.left + 12, at.x]) { // 圖示那一段(列不接滑鼠)、名稱
+      await page.locator('[data-field]').focus(); await page.evaluate(() => { window.__told = [] })
+      await page.mouse.click(x, at.y); await d.settle()
+      seen.push(await page.evaluate(() => `${window.__told.filter((name) => name === '離開輸入框').join()} → ${document.activeElement?.tagName}`))
+    }
+    const tab = await page.evaluate(() => document.querySelector('[data-tree-row="locked"]').getAttribute('tabindex'))
+    return [seen[0] === seen[1] && seen[1].startsWith('離開輸入框') && tab === '-1', `點圖示「${seen[0]}」、點名稱「${seen[1]}」;tabindex ${tab}`]
+  } }
+const nativeDragRow = { id: 'D-press-native-drag', group: 'name', show: 'locked', what: '產品寫了瀏覽器原生的 draggable → 停用列從名稱拖不起來,沒停用的列拖得起來',
+  run: async ({ page, d }) => {
+    await page.evaluate(() => { window.__drags = []; document.addEventListener('dragstart', (e) => window.__drags.push(e.target.dataset?.treeRow ?? '其他')) })
+    for (const id of ['locked', 'other']) {
+      const box = await page.locator(`[data-tree-row="${id}"]`).boundingBox(), x = box.x + 70, y = box.y + box.height / 2
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 20, y + 40, { steps: 4 }); await page.mouse.move(x + 30, y + 90, { steps: 4 }); await page.mouse.up(); await d.settle()
+    }
+    const drags = await page.evaluate(() => window.__drags.join())
+    return [drags === 'other', `拖得起來的列:${drags || '沒有'}`]
+  } }
+const pressOpenedRow = { id: 'D-press-opened', group: 'name', show: 'locked-opened', what: '停用列的名稱裡,產品自己開回來的鈕點得到、焦點在它身上',
+  run: async ({ page, d }) => {
+    await page.evaluate(() => { window.__told = [] })
+    const box = await page.locator('[data-tree-row="locked"] button.pointer-events-auto').boundingBox() // 用座標點:外層標了 aria-disabled,locator.click 會等到逾時
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await d.settle()
+    const now = await page.evaluate(() => ({ told: window.__told.includes('為什麼停用'), at: document.activeElement?.textContent ?? '' }))
+    return [now.told && now.at === '為什麼停用', JSON.stringify({ ...now, at: now.at.slice(0, 12) })]
+  } }
+const sizeRow = { id: 'D-size', group: 'size', show: 'sizes', what: '多選樹的勾選框 = 選單多選列的勾選框,大尺寸比小尺寸大',
+  run: async ({ page }) => {
+    const sizes = await page.evaluate(() => [...document.querySelectorAll('[data-size]')].map((box) => {
+      const width = (root) => [...root.querySelectorAll('*')].find((el) => { const w = el.getBoundingClientRect().width; return w >= 12 && w <= 24 && parseFloat(getComputedStyle(el).borderTopWidth) > 0 })?.getBoundingClientRect().width ?? null
+      return [width(box.querySelector('[role=treegrid]')), width(box.lastElementChild)]
+    }))
+    return [sizes.length === 3 && sizes.every(([tree, menu]) => tree !== null && tree === menu) && sizes[2][0] > sizes[0][0], `樹 / 選單:${sizes.map((s) => s.join(' / ')).join('、')}`]
+  } }
+const TREE_VIEW = 'components/TreeView/tree-view.tsx'
+const LOCKED_GUARD = /if \(isRowEnabled\(row\)\) activateFromKeyboard\(id\)/
+const lockedExit = await runSourceRows({
+  name: 'tree-view-keyboard-route', harness: LOCKED_HARNESS, selftest: SELFTEST,
+  rows: [...[['single', '單選'], ['multi', '多選'], ['step', '會換步驟的列']].flatMap(([show, what]) => [lockedRow(show, what), lockedRow(`${show}-open`, what, true)]), nameRow('D-name', 'locked', '純文字'), nameRow('D-name-element', 'locked-element', '裡面放了按鈕'), pressRow, pressFieldRow, nativeDragRow, pressOpenedRow, sizeRow],
+  mutants: [
+    { id: 'keyboard-ignores-disabled', group: 'locked', what: '鍵盤不看停用(修前)', file: TREE_VIEW, red: ['D-single', 'D-multi', 'D-step'], apply: (s) => replaceOnce(s, LOCKED_GUARD, 'activateFromKeyboard(id)') },
+    { id: 'steps-ignore-disabled', group: 'locked', what: '只有步驟導覽樹沒看停用', file: TREE_VIEW, red: ['D-step'], apply: (s) => replaceOnce(s, LOCKED_GUARD, 'if (stepTree || isRowEnabled(row)) activateFromKeyboard(id)') },
+    { id: 'name-ignores-pointer', group: 'name', what: '停用列的名稱不接滑鼠(修前)', file: TREE_VIEW, red: ['D-name', 'D-name-element'], apply: (s) => replaceOnce(s, /'pointer-events-auto \[:where\(&_\*\)\]:pointer-events-none'/, "'pointer-events-none'") },
+    { id: 'hover-reaches-product', group: 'name', what: '滑入、移開照樣傳給產品', file: TREE_VIEW, red: ['D-name', 'D-name-element', 'D-press'], apply: (s) => replaceOnce(s, /\|Mouse\|Pointer\|/, '|MouseDown|MouseUp|PointerDown|PointerUp|') },
+    { id: 'drop-reaches-product', group: 'name', what: '從外面拖進來照樣傳給產品', file: TREE_VIEW, red: ['D-press'], apply: (s) => replaceOnce(s, /\|Drag\|Drop\|Wheel\)/, '|Wheel)') },
+    { id: 'press-takes-focus', group: 'name', what: '按下停用列搶走焦點', file: TREE_VIEW, red: ['D-press', 'D-press-field'], apply: (s) => replaceOnce(s, /disabled \? passFocusOver : props\.onMouseDown/, 'disabled ? undefined : props.onMouseDown') },
+    { id: 'press-holds-focus', group: 'name', what: '按下時誰都不動:輸入框不離開,開回來的鈕也拿不到焦點', file: TREE_VIEW, red: ['D-press-field', 'D-press-opened'], apply: (s) => replaceOnce(s, /disabled \? passFocusOver : props\.onMouseDown/, 'disabled ? (e) => e.preventDefault() : props.onMouseDown') },
+    { id: 'press-drops-tabindex', group: 'name', what: '按過之後 tabindex 沒放回:← 再也停不到停用的上一層', file: TREE_VIEW, red: ['D-press-field'], apply: (s) => replaceOnce(s, /  setTimeout\(\(\) => \{ if \(!row\.hasAttribute\('tabindex'\)\) row\.tabIndex = tabIndex \}\)\n/, '  void tabIndex\n') },
+    { id: 'native-drag-starts', group: 'name', what: '只濾事件,原生的 draggable 還掛著:停用列拖得起來', file: TREE_VIEW, red: ['D-press-native-drag'], apply: (s) => replaceOnce(s, /draggable\$\|on\(\?:/, 'on(?:') },
+    { id: 'opened-part-blocked', group: 'name', what: '名稱裡的東西一律擋掉,產品自己開回來的也點不到', file: TREE_VIEW, red: ['D-press-opened'], apply: (s) => replaceOnce(s, /\[:where\(&_\*\)\]:pointer-events-none/, '[&_*]:pointer-events-none') },
+    { id: 'inner-button-works', group: 'name', what: '名稱裡的按鈕點得到', file: TREE_VIEW, red: ['D-press'], apply: (s) => replaceOnce(s, /pointer-events-auto \[:where\(&_\*\)\]:pointer-events-none/, 'pointer-events-auto') },
+    { id: 'locked-row-hover-ground', group: 'name', what: '停用列滑過也換底色', file: TREE_VIEW, red: ['D-name', 'D-name-element'], apply: (s) => replaceOnce(s, /!disabled && 'hover:bg-neutral-hover hover:text-foreground'/, "'hover:bg-neutral-hover hover:text-foreground'") },
+    { id: 'checkbox-ignores-size', group: 'size', what: '勾選框沒跟著樹的尺寸(修前)', file: TREE_VIEW, red: ['D-size'], apply: (s) => replaceOnce(s, /<Checkbox size=\{size\} checked=\{isSelected\}/, '<Checkbox checked={isSelected}') },
+  ],
+})
+if (lockedExit || process.argv.includes('--source')) process.exit(lockedExit)
 
 // stale-build 守衛:建置比被驗的原始碼舊 = 驗到舊的 JS(假綠 / 假紅都有可能)——
 // lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)。

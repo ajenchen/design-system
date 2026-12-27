@@ -298,7 +298,7 @@ Chevron 是**展開/收合控件**,不是 prefix icon。箭頭本身就是共用
 | `Home` / `End` | 第一個 / 最後一個可見、未停用的列 |
 | `→` | 收著的資料夾 → 展開(焦點不動);已展開的資料夾或葉節點 → 進**這一列**的第一顆按鈕;沒有按鈕 → 不動 |
 | `←` | 展開的資料夾 → 收合;收著的資料夾或葉節點 → 回上一層;最外層 → 不動 |
-| `Enter` / `Space` | 選取 =「到那一步」,不開合(`expandOnSelect` 連帶的展開與開合僅限指標點擊)。步驟導覽樹裡沒有自己頁面的大步驟會到第一個子步驟,見「步驟導覽樹 → 鍵盤」 |
+| `Enter` / `Space` | 選取 =「到那一步」,不開合(`expandOnSelect` 連帶的展開與開合僅限指標點擊)。停用的上一層用 `←` 走得到,按了沒有反應。步驟導覽樹裡沒有自己頁面的大步驟會到第一個子步驟,見「步驟導覽樹 → 鍵盤」 |
 | `Tab` / `Shift+Tab` | **一下就離開整棵樹**(別列、本列的按鈕都不在 Tab 路上) |
 | 打字(可見字元) | **打字跳位**,見下 |
 | `Cmd/Ctrl+Shift+方向鍵` | 重排(僅 `draggable` 時;見「Drag and Drop → 鍵盤重排」) |
@@ -482,7 +482,7 @@ TreeItem 右側 inline actions（宣告式 `inlineActions: InlineActionConfig[]`
 [indent][chevron][checkbox?][indicator|icon?][label][suffix?]
 ```
 
-Checkbox 位於 chevron 之後、indicator / icon / label 之前（`tree-view.tsx` render 順序:chevron → checkbox → indicator / icon → label,見 tsx 內「Checkbox 在 icon 前」註解）。對齊 SelectMenu 多選 checkbox 慣例。
+Checkbox 位於 chevron 之後、indicator / icon / label 之前（`tree-view.tsx` render 順序:chevron → checkbox → indicator / icon → label,見 tsx 內「Checkbox 在 icon 前」註解）。對齊 SelectMenu 多選 checkbox 慣例;尺寸跟著樹的 `size`(lg = 20)。
 
 
 ---
@@ -505,7 +505,7 @@ TreeItem props slots(consumer 決定 node 視覺):
 | `actionsReveal` | `false \| "hover"` | 預設 `"hover"`,`false` 常駐 |
 | `inlineActionsSlot` | `ReactNode` | 右側動作要自己組時(例:掛選單);與 `inlineActions` 都給時用它 |
 | `checkbox` | `ReactNode` | 換掉多選樹內建的勾選框,見「Checkbox(多選模式)」 |
-| `disabled` | `boolean` | 停用這一列 |
+| `disabled` | `boolean` | 停用這一列:滑鼠與鍵盤都選不到,名稱被截斷時滑過仍出完整名稱;產品掛在這一列上的滑鼠、指標事件不會叫 |
 | `id` | `string`(必填) | 這一列的識別;選取、展開、拖曳都用它 |
 | `indicator` | `ReactNode` | 取代 **icon** 位置(chevron 永存),consumer 自訂的前方記號。**步驟結果不走這裡**,用下面的 `status` |
 | `acceptsChildren` | `boolean`(預設 `false`)| 沒有 `children` 的列也收子項(空資料夾);不畫展開箭頭 |

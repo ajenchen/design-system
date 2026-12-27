@@ -113,6 +113,7 @@ export const RANGE_LATEST_LANE = [
 ]
 /** 用到 ds-source-harness、但不在 lane 裡的檔(理由必填) */
 export const NOT_IN_LANE = {
+  'tree-view-keyboard-route-invariant.mjs': '主段要 storybook 建置;原始碼段(D 組)量的是 TreeView 自己看不看停用、停用列哪一段接滑鼠、勾選框多大,按鍵表也是 DS 自己的(lib/roving-list-keyboard.ts),不經任何依賴的版本行為',
   'ds-range-latest-root.mjs': '本檔(造樹與跑 lane 的工具,不是閘)',
   'test-audit-consumer-a11y.mjs': '借 ds-source-harness 把元件原始碼打包成靜態 HTML,對「已接受對比」清單的選擇器還對不對得到;看的是 DS 自己寫的標籤與 class,不經依賴的版本行為,也不認 --root',
   'tag-overflow-room-invariant.mjs': '主段要 storybook 建置;原始碼段(2026-12-26)只數 DS 自己的 Tag 列掛上時逼瀏覽器排版幾次,不經任何依賴的版本相關行為,也不認 --root',

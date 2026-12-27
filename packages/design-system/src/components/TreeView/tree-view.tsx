@@ -255,6 +255,18 @@ const rowOf = (wrapper: Element | null | undefined) => wrapper?.querySelector<HT
  * 那段時間裡的列不能再被方向鍵走到(舊查詢 `:not([hidden])` 對列本身永遠成立,擋不到)。
  */
 const isInOpenBranch = (el: Element) => !el.closest('[data-tree-children][data-state="closed"], [hidden]')
+/** 靠滑鼠、指標、觸控、拖放才有作用的 prop(含瀏覽器原生的 `draggable`);停用列不傳給產品、也不掛 */
+const POINTER_PROP = /^(?:draggable$|on(?:Click|DoubleClick|AuxClick|ContextMenu|Mouse|Pointer|GotPointer|LostPointer|Touch|Drag|Drop|Wheel))/
+/**
+ * 在停用列的名稱上按下:焦點去哪由瀏覽器決定,跟整列不接滑鼠時一樣(正在打字的輸入框照樣離開、列外能拿焦點的容器照樣拿到),只是不能停到停用列。
+ * 列要留著 tabindex 給 ← 用,所以只在這一下按下拿掉;瀏覽器在事件跑完後才搬焦點,下一個工作再放回。
+ */
+const passFocusOver = (e: React.MouseEvent<HTMLElement>) => {
+  const row = e.currentTarget
+  const { tabIndex } = row
+  row.removeAttribute('tabindex')
+  setTimeout(() => { if (!row.hasAttribute('tabindex')) row.tabIndex = tabIndex })
+}
 const isRowEnabled = (row: Element) => row.getAttribute('aria-disabled') !== 'true'
 /**
  * 動作格裡可以走到的東西 —— 全部 tabIndex=-1,只用 → / ← 走到(總帳 B9;tree-view.spec.md「鍵盤導覽」)。
@@ -1347,7 +1359,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         onCollapse: () => toggleExpand(id),
         onParent: () => { if (parentId) focusRow(parentId) },
         // 選取 = 「到那一步」:步驟導覽樹走 TreeItem 自己的判斷(A2 帶到第一個子步驟時一併展開;原地開合仍是 → / ←)
-        onActivateItem: () => activateFromKeyboard(id),
+        // 停用的上一層經 ← 走得到,按了沒有反應(同滑鼠;tree-view.spec.md「鍵盤導覽」)
+        onActivateItem: () => { if (isRowEnabled(row)) activateFromKeyboard(id) },
         onTypeahead: (char) => typeahead(char, row),
       })
     }
@@ -1883,12 +1896,13 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     // 不包 useCallback:每次 render 都要讀最新的選取 / 展開 / 子步驟結構(activate 讀的是同一輪的值),
     // 它只掛在這一列的一個 DOM 節點上(同 TreeView 的 handleKeyDownCapture)。
     const handleRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
+      if (disabled) return
       // 展開箭頭自己開合(handleChevronClick),列略過它 —— 2026-12-04 前箭頭與列都擋冒泡,擋了頁面上別的非 modal 浮層「點外面關閉」會失效(BL-214)
       if (pressLandedOnInner(e, '[data-tree-chevron]')) return
       onClick?.(e)
       // 列上 ⋯ 打開的選單畫在 body(portal),它的點擊照元件樹冒到這一列 —— 不是點這一列:不選、不搬焦點
       //(不擋的話選單關閉時焦點被搶到列上,Radix 還不了觸發鈕;判準全 DS 共用 lib/pointer-press.ts `pressLandedInDom`)
-      if (e.defaultPrevented || disabled || !pressLandedInDom(e)) return
+      if (e.defaultPrevented || !pressLandedInDom(e)) return
       // 焦點:點在列上 → 列拿到焦點(roving tabindex 的停靠點跟著搬);
       // 點在列上的按鈕(或對它按 Enter 合成的 click)→ 焦點留在那顆按鈕上,不搶(總帳 B9)。
       const fromActionCell = (e.target as HTMLElement).closest('[data-tree-actions]')
@@ -1982,6 +1996,9 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       </ItemPrefix>
     )
 
+    // 停用列只有名稱那段字接滑鼠,為了截斷時看得到全名。事件會從那段字冒到列上 → 滑鼠與指標事件一個都不傳給產品,跟整列不接滑鼠時一樣
+    const rowProps = disabled ? Object.fromEntries(Object.entries(props).filter(([name]) => !POINTER_PROP.test(name))) : props
+
     return (
       <ParentIdContext.Provider value={id}>
         <div
@@ -2005,7 +2022,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
 
           {/* Row: draggable + droppable 都在這一行(合併 ref),確保碰撞偵測只看行高 */}
           <div
-            {...props}
+            {...rowProps}
+            onMouseDown={disabled ? passFocusOver : props.onMouseDown}
             ref={(node) => {
               // 合併 drag + drop + 本地 ref 到同一個 element
               rowRef.current = node
@@ -2103,7 +2121,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                     * (預設可聚焦),aria-hidden + 可聚焦 = axe aria-hidden-focus,且會多出 Tab 停靠點
                     * (tree-view.spec.md「A11y 預設」Focus 段);ItemPrefix pointer-events-none 只擋滑鼠不擋鍵盤。
                     * 選取語意由列的 aria-selected 承載,checkbox 純視覺反映。 */}
-                  {visualCheckbox || <Checkbox checked={isSelected} disabled={disabled} aria-hidden="true" tabIndex={-1} />}
+                  {visualCheckbox || <Checkbox size={size} checked={isSelected} disabled={disabled} aria-hidden="true" tabIndex={-1} />}
                 </ItemPrefix>
               )}
 
@@ -2123,7 +2141,8 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
                   item-anatomy.spec.md 單行截斷必配「僅實際截斷時顯示」的 tooltip;稽核 M062)。外層 span 留著給列的 aria-labelledby 指(名稱 = 完整文字),
                   截斷與量測在內層。2026-10-27 前只有 truncate、沒有 tooltip,截掉的字看不到。 */}
               <span id={labelId} className={cn('flex-1 min-w-0', disabled && 'text-fg-disabled')}>
-                <TruncatedText display="block">{label}</TruncatedText>
+                {/* 停用列:名稱這一段接滑鼠(截斷時出全名),裡面放的按鈕、連結照舊點不到;產品自己用 pointer-events-auto 開回來的照舊點得到(`:where` 權重 0) */}
+                <TruncatedText display="block" className={disabled ? 'pointer-events-auto [:where(&_*)]:pointer-events-none' : undefined}>{label}</TruncatedText>
               </span>
 
               {/* 步驟結果(步驟導覽樹才有;tree-view.spec.md「步驟結果」):列尾常駐、不隨滑過隱藏,與滑過才出現的按鈕並排(同段「位置」)。
