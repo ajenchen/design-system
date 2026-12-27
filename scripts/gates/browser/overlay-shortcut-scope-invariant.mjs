@@ -83,6 +83,7 @@ import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
@@ -138,6 +139,9 @@ function Lights() {
 const CASES: Record<string, () => React.ReactNode> = {
   surfaces: () => <Surfaces />,
   lights: () => <Lights />,
+  // 內容比放得下的高度長的導覽卡,觸發處在頁面正中間:觸發處藏起來再出現,放得下的高度變了,卡片自己跟著變高變矮。
+  // 觸發處直接放在案例那一層:包得比卡片深時,定位套件量觸發處的那一支自己就會丟這種錯(0.1.0-beta.167 就有),分不出是誰。
+  'long-tour': () => <Coachmark open onOpenChange={() => {}} kind="new-features" image={<div style={{ height: 200 }} />} title="這次更新的重點" description={'報表可以排程寄送:設定每天、每週或每月的時間,系統會把最新結果寄給你指定的成員。'.repeat(6)} onNext={() => {}} isLastStep side="bottom" align="center"><button type="button" style={{ position: 'fixed', top: 390, left: '50%' }}>版本更新</button></Coachmark>,
   viewer,
   'carousel-outside-one': () => outside(1),
   'carousel-outside-one-vertical': () => outside(1, 'vertical'),
@@ -1028,6 +1032,19 @@ const MEDIA_ROWS = [
     const want = 'enter → 沒有 → 沒有 → enter → exit → enter → 沒有', wrong = Object.entries(seen).filter(([, got]) => got !== want)
     return [wrong.length === 0, wrong.length ? wrong.map(([kind, got]) => `${kind}:${got}`).join(';') : `四種都是 ${want}`]
   } },
+  { id: 'long-tour-quiet', group: 'long-tour', show: 'long-tour', motion: 'no-preference', what: '長內容的導覽卡開著,觸發處藏起來、改視窗寬、再出現(三種寬)→ 頁面沒有「ResizeObserver loop」錯誤', run: async ({ page }) => {
+    const tall = () => page.locator('[role="dialog"]').evaluate((e) => Math.round(e.getBoundingClientRect().height))
+    await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', window.__onLoop = (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
+    const trigger = (display) => page.evaluate(async (v) => { document.getElementById('root').style.display = v; for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done)) }, display)
+    const heights = []
+    for (const width of [700, 420, 900]) {
+      await trigger('none'); await page.setViewportSize({ width, height: 800 }); heights.push(await tall())
+      await trigger(''); heights.push(await tall())
+    }
+    const loops = await page.evaluate(() => { window.removeEventListener('error', window.__onLoop); return window.__loops })
+    if (heights.includes(0) || heights.some((h, i) => i && h === heights[i - 1])) throw new InstrumentError(`卡片沒有跟著變高變矮(${heights.join(' / ')})—— 情境沒造出來`)
+    return [loops === 0, `錯誤 ${loops} 次,卡片高 ${heights.join(' / ')}`]
+  } },
   { id: 'viewer-clear-image', group: 'viewer-ground', show: 'viewer-broken', control: true, what: '對照:看得到圖時,圖片周圍照舊透出背後頁面', run: async ({ page }) => {
     await failedNotice(page)
     await page.keyboard.press('ArrowRight')
@@ -1084,6 +1101,8 @@ const MEDIA_MUTANTS = [
   { id: 'surface-never-again', group: 'surface', what: '收起時不拿掉記號:收到一半又打開就沒有進場', file: OVERLAY_MOTION, red: ['surface-enter-once'], apply: (s) => replaceOnce(s, /\.removeAttribute\('data-entered'\)/, '.id') },
   { id: 'light-replays', group: 'light', what: '輕量浮層藏起來時不記(修前):切回來從頭播一次', file: OVERLAY_MOTION, red: ['light-enter-once'], apply: (s) => replaceOnce(s, /target\.toggleAttribute\('data-entered', true\)/, '') },
   { id: 'light-never-again', group: 'light', what: '輕量浮層收起時不拿掉記號:再打開就沒有進場', file: OVERLAY_MOTION, red: ['light-enter-once'], apply: (s) => replaceOnce(s, /\.removeAttribute\('data-entered'\)/, '.id') },
+  { id: 'long-tour-watch-size', group: 'long-tour', what: '用尺寸觀察看浮層有沒有被藏起來(修前)', file: OVERLAY_MOTION, red: ['long-tour-quiet'],
+    apply: (s) => replaceOnce(replaceOnce(s, /new IntersectionObserver\(/, 'new ResizeObserver('), /boundingClientRect: \{ width, height \}/, 'contentRect: { width, height }') },
   { id: 'chart-fixed-ratio', group: 'chart-ratio', what: '圖表寫死 16:9(0.1.0-beta.167)', file: CHART, red: ['chart-fills', 'chart-own-height'],
     apply: (src) => replaceOnce(src, /aspect-\[var\(--chart-ratio,16\/9\)\] w-\[var\(--chart-width,auto\)\]/, 'aspect-video') },
   { id: 'chart-ratio-only', group: 'chart-ratio', what: '只換比例、不撐寬', file: CHART, red: ['chart-fills', 'chart-own-height'],

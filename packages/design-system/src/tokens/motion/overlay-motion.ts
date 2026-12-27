@@ -79,9 +79,11 @@ export { overlayIndicatorMotion } from './overlay-indicator-motion'
 
 // 進場只播一次(motion.spec.md):浮層開著時整塊藏起來(display:none)再切回來,瀏覽器會把 CSS 動畫從頭播一次(https://drafts.csswg.org/css-animations-1/)
 // → 藏起來那一刻在元素上記一筆 `data-entered`,記著就不再播;開始收起時拿掉,再打開照樣進場。整頁聽一次,七種浮層與遮罩都不必自己接。
-if (typeof document !== 'undefined' && typeof ResizeObserver !== 'undefined') {
-  const hidden = new ResizeObserver((entries) => {
-    for (const { target } of entries) if (!target.getClientRects().length) {
+// 看的是「看不看得到」,不看尺寸:用 ResizeObserver 看著開著的浮層,浮層自己跟著變高變矮時,瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤(BL-1406)。
+// 藏的當下整個在畫面外的不通知,那時重播也看不到。
+if (typeof document !== 'undefined' && typeof IntersectionObserver !== 'undefined') {
+  const hidden = new IntersectionObserver((entries) => {
+    for (const { target, boundingClientRect: { width, height } } of entries) if (!width && !height) {
       target.toggleAttribute('data-entered', true)
       hidden.unobserve(target)
     }
