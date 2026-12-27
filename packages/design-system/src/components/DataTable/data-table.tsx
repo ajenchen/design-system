@@ -110,8 +110,8 @@ import { claimLanding, handFocusTo, isFocusLost, restingFocusOf } from '@/design
 import { createDragReleaseGuard, isOwnPointerTarget, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 
 // 格的 click 略過落在格裡「另有自己動作」的零件上的點擊(2026-12-04 BL-214 同族:零件不擋冒泡 —— 擋了,頁面上別的非 modal 浮層「點外面關閉」會失效)。
-// 選取格:勾選框 / 單選鈕自己切換;資料格:巢狀列展開箭頭、連結格的鉛筆(LinkInput `data-link-edit`)
-const SELECT_CELL_OWN_CLICK = '[role="checkbox"], [role="radio"]'
+// 選取格:勾選框 / 單選鈕自己切換(表格在 `<form>` 裡時,Radix 選完會對藏著的原生 input 再發一次 click,也是它自己的);資料格:巢狀列展開箭頭、連結格的鉛筆(LinkInput `data-link-edit`)
+const SELECT_CELL_OWN_CLICK = '[role="checkbox"], [role="radio"], input'
 const CELL_OWN_CLICK = '[data-dt-expander], [data-link-edit]'
 import { FIXED_ORIGIN_PROBE_INNER_STYLE, FIXED_ORIGIN_PROBE_STYLE, originFromProbe, toLocal, VIEWPORT_ORIGIN, type FixedLayerOrigin } from '@/design-system/lib/fixed-layer-origin'
 import { resolveI18nLabels, useI18n, type I18nHookResult } from '@/design-system/lib/i18n/i18n-context'

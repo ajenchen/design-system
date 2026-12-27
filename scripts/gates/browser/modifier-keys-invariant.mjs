@@ -85,6 +85,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'radio-tab': () => <>{quick({ defaultValue: 'b' })}<RadioGroup aria-label="交貨方式" onValueChange={(v) => w.__heard.push(v)}><RadioGroupItem value="自取" label="自取" /><RadioGroupItem value="宅配" label="宅配" /></RadioGroup></>,
   'radio-other': () => <><RadioGroup aria-label="付款條件" onValueChange={(v) => w.__heard.push(v)}>{['a', 'b'].map((v) => <RadioGroupItem key={v} value={v} label={'條件 ' + v} />)}<input data-other="" aria-label="其他條件" /></RadioGroup></>,
   'radio-table': () => table(),
+  'radio-table-form': () => <form>{table()}</form>,
   'radio-kept': () => quick({ defaultValue: 'b' }, (e: any) => e.preventDefault()),
   tree: () => <TreeView aria-label="資料夾">{['合約', '圖面', '報告'].map((v) => <TreeItem key={v} id={v} label={v} />)}</TreeView>,
 }
@@ -187,6 +188,7 @@ const QUICK = [
   ['radio-readonly', '唯讀只移焦點、不選', 'b', ''],
   ['radio-kept', '產品擋下聚焦的那一下、不選', 'b', ''],
   ['radio-table', '表格的單選列也移到就選到', 'r1', 'r1', { group: 'radio-table', to: 'r1', other: 'r2' }],
+  ['radio-table-form', '表格放在表單裡,單選列也只回報一次', 'r1', 'r1', { group: 'radio-table', to: 'r1', other: 'r2' }],
 ].map(([id, what, value, heard, { group = 'radio', to = 'd', other = 'a' } = {}]) => ({ id, group, show: id, what: `單選組按一下 ↓,放開得比焦點早或晚:${what}`, run: async ({ page }) => {
   const bad = []
   for (const late of [true, false]) {
@@ -213,6 +215,13 @@ QUICK.push({ id: 'radio-click', group: 'radio', show: 'radio-click', what: '單�
 } }, { id: 'radio-other', group: 'radio', show: 'radio-other', what: '還沒選的單選組,在組裡的「其他」輸入框按 ↓,馬上 Shift+Tab 回到圓:只移焦點、不選', run: async ({ page }) => {
   const got = await radioDown(page, true, { tab: ['Shift', 'Tab'], from: '[data-other]' })
   return [got.focus !== null && !got.value && !got.heard, `焦點 ${got.focus}、值 ${got.value || '沒有'}、回報 [${got.heard}]`]
+} }, { id: 'radio-table-click', group: 'radio-table', show: 'radio-table-form', what: '表格放在表單裡,滑鼠點單選列的圓、點格子空白處:各只回報一次', run: async ({ page }) => {
+  await page.evaluate(() => { window.__heard.length = 0 }) // 掛上時報過一次預設選取,不算
+  await page.locator('[role="radio"][value="r1"]').click(); await untilSettled(page)
+  const cell = await page.locator('[role="radio"][value="r2"]').evaluate((e) => { const r = e.closest('[role="cell"], [role="gridcell"], td').getBoundingClientRect(); return [r.x + 2, r.y + 2] })
+  await page.mouse.click(...cell); await untilSettled(page)
+  const heard = await page.evaluate(() => window.__heard.join())
+  return [heard === 'r1,r2', `回報 [${heard}]`]
 } })
 
 const gone = (pattern) => (s) => replaceOnce(s, pattern, '')
@@ -244,7 +253,8 @@ MUTANTS.push(
   { id: 'radio-click-lost', group: 'radio', what: '滑鼠剛點的被方向鍵那一下蓋掉', file: PRESS, red: ['radio-click'], apply: (s) => replaceOnce(s, /if \(group\.contains\(p\.target as Node\)\) end\(\)/, 'void p') },
   { id: 'radio-next-group', group: 'radio', what: '不分是不是同一組,Tab 到的下一組也被選', file: PRESS, red: ['radio-tab'], apply: (s) => replaceOnce(s, /!press\?\.group\.contains\(radio\)/, '!press') },
   { id: 'radio-typing', group: 'radio', what: '在「其他」輸入框按方向鍵也算要選', file: PRESS, red: ['radio-other'], apply: (s) => replaceOnce(s, / \|\| \(e\.target as Element\)\.getAttribute\('role'\) !== 'radio'/, '') },
-  { id: 'radio-table-late', group: 'radio-table', what: '表格的單選列沒接(修前)', file: 'components/DataTable/data-table.tsx', red: ['radio-table'], apply: (s) => replaceOnce(s, /\n +onKeyDown=\{trackArrowPress\}/, '') },
+  { id: 'radio-table-echo', group: 'radio-table', what: 'Radix 對藏著的 input 補的那次點擊,被格子當成點了空白處', file: 'components/DataTable/data-table.tsx', red: ['radio-table-form', 'radio-table-click'], apply: (s) => replaceOnce(s, /, \[role="radio"\], input'/, `, [role="radio"]'`) },
+  { id: 'radio-table-late', group: 'radio-table', what: '表格的單選列沒接(修前)', file: 'components/DataTable/data-table.tsx', red: ['radio-table', 'radio-table-form'], apply: (s) => replaceOnce(s, /\n +onKeyDown=\{trackArrowPress\}/, '') },
 )
 const FIELDS = [['select', 'components/Select/select.tsx', /isOpenKey\(e\) && !open/], ['combobox', 'components/Combobox/combobox.tsx', /isOpenKey\(e\) && !open/], ['date', 'components/DatePicker/date-picker.tsx', /e\.key === ' ' \|\| isOpenKey\(e\)/], ['date-typed', 'components/DatePicker/date-picker.tsx', /isOpenKey\(e\) && !open/], ['time-field', 'components/TimePicker/time-picker.tsx', /isOpenKey\(e\)/]]
 MUTANTS.push(...FIELDS.map(([id, file, pattern]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply: (s) => replaceOnce(s, pattern, (m) => m.replace('isOpenKey(e)', "e.key === 'ArrowDown'")) })))
