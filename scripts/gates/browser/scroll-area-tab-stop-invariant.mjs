@@ -60,6 +60,7 @@
 // @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「量到放不下才補的捲動區、晚到的按鈕或連結,一出現就跟其他的一樣移出 Tab 順序」
 // @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「同一份內容直接擺在頁上(不是滑過開的卡)時照各自的規格,放不下的捲動區仍是停點」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「卡裡一律沒有 Tab 停點,由卡自己處理」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「放在滑過開的卡裡時一律不是停點,由卡自己移出 Tab 順序」
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
 // @gate-contract
