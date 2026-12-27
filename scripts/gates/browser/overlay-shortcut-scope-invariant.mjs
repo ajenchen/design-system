@@ -64,7 +64,7 @@
 import { join } from 'node:path'
 import { InstrumentError, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { motionRows, runSourceRows, traceMove } from '../../lib/ds-source-rows.mjs'
-import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -1688,7 +1688,7 @@ if (instrumentFailure) {
   // 沒量到 ≠ 沒問題:story 開不起來是儀器失效(exit 2),不是產品裁決,也絕不算通過(selftest 亦同 —— 不得算成「對照組抓到 / 沒抓到」)
   console.error(`✗ ${instrumentFailure.message}`)
   report404()
-  console.error('✗ overlay-shortcut-scope:儀器失效 —— 這次什麼都沒量到')
+  console.error(`✗ ${INSTRUMENT_FAIL_MARKER} overlay-shortcut-scope —— storybook 那一段這次什麼都沒量到`)
   process.exit(2)
 }
 
