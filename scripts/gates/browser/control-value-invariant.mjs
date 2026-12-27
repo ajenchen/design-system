@@ -326,29 +326,26 @@ const toldRow = (id, ways, extra, what) => ({ id, group: 'open-told', show: id, 
   const wrong = told.flatMap((one, i) => (one === '開關' ? [] : [`${names[i]}「${one || '沒通知'}」`]))
   return [told.length === names.length && wrong.length === 0, wrong.length ? wrong.join('、') : `${names.length} 種各恰一次開、一次關`]
 } })
-/** 換行 × 欄位內搜尋 × 標籤佔滿一列:插入點染紅,數畫出來幾個點;插入點會閃,最多等一個週期 */
+/** 換行 × 欄位內搜尋 × 標籤佔滿一列:插入點染紅、不讓它閃(caret-animation: manual),數畫出來幾個點 */
 const caretRow = { id: 'wrap-caret', group: 'wrap-caret', show: 'caret-md-1-search', what: '標籤佔滿最後一列,點進欄位內搜尋框看得到插入點,也不多一列', run: async ({ page, d }) => {
   await needCjkFont(page)
-  await page.addStyleTag({ content: 'input { caret-color: #f00 !important }' })
+  await page.addStyleTag({ content: 'input { caret-color: #f00 !important; caret-animation: manual !important }' })
   const wrong = [], heights = []
   for (const size of ['sm', 'md', 'lg']) for (const count of [1, 2]) {
     const height = []
     for (const way of ['plain', 'search']) { await page.evaluate((id) => window.__show(id), `caret-${size}-${count}-${way}`); await d.settle(); height.push((await page.locator(FIELD).boundingBox()).height) }
     await page.focus(`${FIELD} input[aria-autocomplete]`)
     const clip = await page.locator(FIELD).boundingBox()
-    let dots = 0
-    for (let i = 0; i < 6 && !dots; i += 1) {
-      const shot = (await page.screenshot({ clip, caret: 'initial' })).toString('base64')
-      dots = await page.evaluate(async (data) => {
-        const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode()
-        const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), ctx = canvas.getContext('2d')
-        ctx.drawImage(image, 0, 0)
-        const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data
-        let red = 0; for (let k = 0; k < px.length; k += 4) if (px[k] > 200 && px[k + 1] < 80 && px[k + 2] < 80) red += 1
-        return red
-      }, shot)
-      if (!dots) await page.waitForTimeout(120)
-    }
+    await d.settle()
+    const shot = (await page.screenshot({ clip, caret: 'initial' })).toString('base64')
+    const dots = await page.evaluate(async (data) => {
+      const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode()
+      const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), ctx = canvas.getContext('2d')
+      ctx.drawImage(image, 0, 0)
+      const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+      let red = 0; for (let k = 0; k < px.length; k += 4) if (px[k] > 200 && px[k + 1] < 80 && px[k + 2] < 80) red += 1
+      return red
+    }, shot)
     heights.push(height[1])
     if (!dots) wrong.push(`${size} ${count} 個標籤:看不到插入點`)
     if (height[0] !== height[1]) wrong.push(`${size} ${count} 個標籤:高 ${height[1]},不可搜尋時 ${height[0]}`)
