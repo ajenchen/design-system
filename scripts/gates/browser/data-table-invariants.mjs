@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「欄寬與橫捲都跟一開始就那樣的表一樣(閘 I69)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**這個前提只對載體成立**(文字 / 數字 / 金額 / 網址(可編輯與唯讀)/ 可開啟詳情的文字(標題欄)/ 多行文字 / `DataTableCellContent`;框只有一份 `nakedCellViewBorderY`(`../Field/field-wrapper.tsx`),唯讀網址與可開啟的文字走 LinkInput 不包外殼那一支,表格裡一樣帶這兩條框 —— 0.1.0-beta.168 BL-755 起;修前那一支只畫裸的字,換行的標題兩行時第一行比同列別格高 1px。**置中的列**沒有第一行要對,換行的可開啟標題在那裡不帶(`data-table.css` `data-link-wrap`),換成兩行的那一列才不會白白高 2px);其餘內容(下拉 / 日期 / 時間 / 人員 / 多人 / 勾選框 / 開關 / 標籤、自訂格、選取格、展開箭頭、列操作鈕)高度各不相同,所以**第一行盒由格子給**(2026-11-28 BL-045):不在編輯的格,內層包裝不撐滿整列、最小高 = `--table-first-line`(一行字 + 2 × `--field-border-width` = 編輯框的第一行;`data-table.css` 註冊成長度、每一格用自己的字級算好)、比它矮的置中、比它高的多行內容從盒頂開始(載體剛好等高,位置不變);選取格的勾選框 / 單選鈕與列操作鈕放進「第一行槽」(高 = 盒高,24px 鈕上下等量溢出、不把列撐高;兩格補資料格同一份字級);巢狀展開箭頭的槽同一個盒;DS 的 Tag 區(單選標籤 / 多選 / 多人)檢視與編輯都只佔一行(`../Field/field-controls.spec.md`「Tag 自己的 y」格內那一條)。」
 // @implements packages/design-system/src/components/LinkInput/link-input.spec.md#View 模式幾何（不包 wrapper） 「表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高;置中的列沒有第一行要對,表格把換行標題的這兩條框拿掉(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級」
@@ -718,7 +719,7 @@ const widthReport = await page.evaluate(() => {
     headerRange: inBox ? boxRange + (hp.getBoundingClientRect().right - bp.getBoundingClientRect().right) : hp.scrollWidth - hp.clientWidth,
     bodyRange: inBox ? boxRange : bp.scrollWidth - bp.clientWidth,
     sumWidths: cells.reduce((a, c) => a + c.getBoundingClientRect().width, 0),
-    // 單盒結構:中間欄可分到的寬 = 捲動盒可視寬 − 左右釘選寬 − 佔版面的直向代理寬(元件 measureScrollbarGutters 同一條式子)
+    // 單盒結構:中間欄可分到的寬 = 捲動盒可視寬 − 左右釘選寬 − 佔版面的直向代理寬(元件 `centerBodyWidth` 同一條式子)
     bodyContentWidth: inBox ? box.clientWidth - laneW('left') - laneW('right') - vProxyW : bp.clientWidth,
     hasHorizontalOverflow: inBox ? boxRange > 0 : bp.scrollWidth > bp.clientWidth,
   }
@@ -6915,6 +6916,67 @@ const edge = root.getBoundingClientRect().bottom
     got[FLAT_SAME] = [flatRole === 'table' && flatSheetRole === 'grid' && [flat, flatSheet].every((rows) => Object.keys(rows).length > 20 && Object.values(rows).every((r) => r.levels.every((v) => v === null) && r.open.every((v) => v === null) && !r.says.length)), [flatRole, flatSheetRole, Object.entries(flat).slice(0, 2)]]
     if (!breakIt) for (const [name, [ok, seen]] of Object.entries(got)) rec(name, ok, JSON.stringify(seen))
     else rec(`${who} → 只紅「${mustFail.join('」「')}」`, Object.entries(got).every(([name, [ok]]) => ok !== mustFail.includes(name)), JSON.stringify(Object.fromEntries(Object.entries(got).map(([name, [ok]]) => [name, ok]))))
+  }
+  await page.setViewportSize(viewBefore)
+}
+
+// ── I69:執行中多出、拿掉一塊(勾選欄、操作欄、釘選欄),或開關列拖曳之後,欄寬照樣跟得上(2026-12-27)──────────────
+// SSOT:data-table.spec.md 六之二不變條件 (6)「可以分的寬」。量法 = 同一張表執行中變過去,跟「一開始就那樣」的新表比每一欄表頭的左緣與寬、捲動盒的內容寬、有沒有橫捲軸。
+// 2026-12-14 單盒結構後,多出一塊時捲動盒、表頭中間、內容那一層都不變大小,等觀察器響就停在舊的欄寬(0.1.0-beta.167 會縮);開關列拖曳是整張表換節點,觀察器盯著舊的(0.1.0-beta.167 也這樣)。
+{
+  const rec = (label, ok, detail = '') => { record('I69', label, ok, detail); console.log(`${ok ? '✓' : '✗'} I69 | ${label}${detail ? ' | ' + detail : ''}`) }
+  const WIDTH_PAGE = `
+    import * as React from 'react'; import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom'
+    import { DataTable } from './components/DataTable/data-table'; import { TooltipProvider } from './components/Tooltip/tooltip'
+    const COLS = [{ accessorKey: 'no', header: '單號', size: 160 }, { accessorKey: 'vendor', header: '供應商', size: 220 }, { accessorKey: 'price', header: '金額', size: 120 }]
+    const ROWS = Array.from({ length: 60 }, (_, i) => ({ id: 'r' + i, no: 'PO-' + i, vendor: '華東區供應商 ' + i, price: i * 120 })), LEFT = ['no'], RIGHT = ['price'], act = () => <button type="button" style={{ width: 64 }}>編輯</button>, noop = () => {}
+    function App() { const [s, set] = React.useState({}); window.__set = (next) => flushSync(() => set(next))
+      return <TooltipProvider><div data-density={s.density} style={{ width: s.w ?? 700, height: 400 }}><DataTable key={s.k} aria-label="採購單" columns={COLS} data={s.few ? ROWS.slice(0, 6) : ROWS} getRowId={(r) => r.id} maxHeight={s.max ?? 300} selectable={s.sel || undefined} rowActions={s.act ? act : undefined} pinnedLeftColumns={s.left ? LEFT : undefined} pinnedRightColumns={s.right ? RIGHT : undefined} enableRowDrag={s.drag} onRowReorder={noop} enableColumnResize={s.resize} /></div></TooltipProvider> }
+    createRoot(document.getElementById('root')).render(<App />)`
+  const [MORE, LESS, FRAME, DRAGGED] = ['多出一塊:欄寬、橫捲跟一開始就有的新表一樣', '拿掉一塊:欄寬長回去,跟一開始就沒有的新表一樣', '開、關列拖曳之後外框變寬、變窄、換密度:照樣跟上', '使用者拖過的欄寬:多出、拿掉一塊都不變']
+  const WIDTH_BREAKS = [
+    ['正式', null, []],
+    ['對照:外框或直捲軸變了才重算可以分的寬(修前)', (src) => replaceOnce(src, /const centerBodyWidth = (scrollBoxWidth && [^\n]*)/, 'const centerBodyWidth = React.useMemo(() => $1, [scrollBoxWidth, vScrollbarSpacer])'), [MORE, LESS, FRAME]], // 第三列也要紅:開了列拖曳多出操作欄,換密度時外框沒變寬,欄寬還停在舊的
+    ['對照:整張表重新掛上,觀察器不重接(修前)', (src) => replaceOnce(src, /(roBorder\.disconnect\(\) \}\n {2}\}, \[measureScrollbarGutters), frame\]/, '$1]'), [MORE, FRAME]], // 第一列也要紅:開列拖曳那一刻就換了節點,縮好之後沒有人重看,橫捲軸還留著
+    ['對照:拖欄寬模式也重新分配', (src) => replaceOnce(replaceOnce(src, /enableColumnResize \? 0 : centerBodyWidth/, 'centerBodyWidth'), /if \(enableColumnResize\) return NO_RESOLVED_WIDTHS/, ''), [DRAGGED]],
+  ]
+  const widthCss = await compileDsCss({ root: REPO_ROOT, extraSources: [WIDTH_PAGE] }), viewBefore = page.viewportSize()
+  for (const [who, breakIt, mustFail] of WIDTH_BREAKS) {
+    const mutate = breakIt ? mutantFor(REPO_ROOT, 'components/DataTable/data-table.tsx', breakIt) : undefined
+    const code = await bundleDsHarness({ root: REPO_ROOT, harness: WIDTH_PAGE, harnessName: 'column-widths.tsx', mutate }); mutate?.assertApplied()
+    await page.setViewportSize({ width: 1200, height: 700 }); await page.goto('about:blank')
+    await page.setContent('<!doctype html><html data-theme="light"><body><div id="root"></div></body></html>')
+    await page.addStyleTag({ content: widthCss }); await page.addScriptTag({ content: code }); await page.waitForSelector('[data-datatable-hscroll] [role="row"]')
+    let key = 0; const seen = { [MORE]: [], [LESS]: [], [FRAME]: [], [DRAGGED]: [] }
+    const show = async (state) => { await page.evaluate((next) => window.__set(next), state); await settleAfterInteraction(page, { frames: 6, capMs: 4000 }) }
+    const read = () => page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'), left = box.getBoundingClientRect().left; return [...document.querySelectorAll('[role="columnheader"]')].map((h) => { const r = h.getBoundingClientRect(); return `${Math.round(r.left - left)}+${Math.round(r.width)}` }).join(' ') + ` 內容 ${box.scrollWidth}/${box.clientWidth} 高 ${box.scrollHeight}${document.querySelector('[data-datatable-hscroll-proxy]') ? ' 橫捲' : ''}` })
+    const fresh = async (state) => { await show({ ...state, k: 'fresh' + ++key }); return read() }
+    const same = (name, what, live, want) => { if (live !== want) seen[name].push(`${what}:${live} ≠ ${want}`) }
+    const BLOCKS = { 勾選欄: { sel: true }, 操作欄: { act: true }, 釘左欄: { left: true }, 釘右欄: { right: true }, 列拖曳: { drag: true }, 勾選加操作: { sel: true, act: true } }
+    for (const [shape, base] of [['固定上限', {}], ['沒有上限', { max: 'none', few: true }], ['填滿高度', { max: '100%' }]]) {
+      const without = await fresh(base)
+      for (const [block, on] of Object.entries(BLOCKS)) {
+        const want = await fresh({ ...base, ...on }), k = 'live' + ++key
+        await show({ ...base, k }); await show({ ...base, ...on, k }); same(MORE, `${shape} ${block}`, await read(), want)
+        // 一開始就有、執行中拿掉:從新的一張開始,不接在上面後面(記著舊值的表,多了再拿掉剛好回到記著的那個,量不到)
+        await show({ ...base, ...on, k: k + 'on' }); await show({ ...base, k: k + 'on' }); same(LESS, `${shape} ${block}`, await read(), without)
+      }
+      // 開著、開了又關:整張表換過節點,之後外面再變
+      for (const [what, steps] of [['開著', [{ drag: true }]], ['開了又關', [{ drag: true }, { drag: false }]]]) for (const later of [{ w: 1000 }, { w: 420 }, { density: 'lg' }]) {
+        const k = 'frame' + ++key, end = { ...base, ...steps.at(-1), ...later }
+        await show({ ...base, k }); for (const step of steps) await show({ ...base, ...step, k }); await show({ ...end, k })
+        const live = await read(); same(FRAME, `${shape} ${what} ${JSON.stringify(later)}`, live, await fresh(end))
+      }
+    }
+    // 真的拖一次第一欄的把手,再多出、拿掉勾選欄與操作欄:每一欄的寬都不變
+    const width = () => page.evaluate(() => ['no', 'vendor', 'price'].map((id) => Math.round(document.querySelector(`[role="columnheader"][data-column-id="${id}"]`).getBoundingClientRect().width)).join())
+    await show({ resize: true, k: 'drag' }); const grip = await page.locator('[role="separator"]').first().boundingBox()
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2); await page.mouse.down(); await page.mouse.move(grip.x + 80, grip.y + 8, { steps: 4 }); await page.mouse.up(); await page.mouse.move(1190, 690)
+    await settleAfterInteraction(page, { frames: 6, capMs: 4000 }); const mine = await width(), after = []
+    for (const on of [{ sel: true, act: true }, {}, { left: true }, {}]) { await show({ resize: true, k: 'drag', ...on }); after.push(await width()) }
+    if (!(parseInt(mine) > 200 && after.every((w) => w === mine) && mine.endsWith(',220,120'))) seen[DRAGGED].push(`拖完 ${mine},之後 ${after.join(' / ')}`)
+    if (!breakIt) for (const [name, off] of Object.entries(seen)) rec(name, off.length === 0, off.slice(0, 4).join(';') || (name === DRAGGED ? `拖完 ${mine}` : ''))
+    else rec(`${who} → 只紅「${mustFail.join('」「')}」`, Object.entries(seen).every(([name, off]) => (off.length === 0) !== mustFail.includes(name)), JSON.stringify(Object.fromEntries(Object.entries(seen).map(([name, off]) => [name, off.length]))))
   }
   await page.setViewportSize(viewBefore)
 }

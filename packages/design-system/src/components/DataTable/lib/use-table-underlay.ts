@@ -48,8 +48,9 @@ function ownFrame(own: CSSStyleDeclaration, hold: string, fading: boolean): stri
  * 不寫在根節點的變數上:變數往下繼承,每寫一次整張表的樣式都要重算,換主題就算兩趟(BL-1286)、外面漸變時一格 50 到 100 毫秒(BL-1284)。
  * 產品用 className / style 換掉表格自己的底色(`bg-muted`、`bg-transparent`…)時,同樣那幾塊改疊產品的顏色(`--dt-surface`),一樣只寫在那幾塊上(BL-1340)。
  * `--surface` 不透明(light)時底下的顏色看不到,不用算。容器的底是漸層或圖片時沒有單一顏色:照 CSS 的 `--dt-underlay`,由產品宣告在容器上。
+ * `frame` 變了 = 整張表重新掛上(開、關列拖曳與分頁):換成盯著新的根節點。
  */
-export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): void {
+export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>, frame: string): void {
   const paintRef = React.useRef<(() => void) | null>(null)
   React.useLayoutEffect(() => {
     const root = rootRef.current
@@ -190,7 +191,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>): 
       paintRef.current = null
       fill(null, null)
     }
-  }, [rootRef])
+  }, [rootRef, frame])
   // 每次畫完、繪製前;平常沒有要寫的顏色就什麼都不做
   React.useLayoutEffect(() => paintRef.current?.())
 }

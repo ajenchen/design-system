@@ -239,7 +239,7 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 
 **不變條件(invariants,L2 test + hook 守)**:(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。
 - (6) **欄寬只算一次,header 與 body 寫同一個整數**(橫軸)。`distributeColumnWidths(bases, maxes, available)`(純模組 `column-widths.ts`)算出每一欄的整數寬,表頭格與資料格寫同一個數字。不交給 CSS `flex` 讓兩邊各算一次:兩邊的可用寬度只要差一點(直捲軸、框線、取整),差額就平均攤到每一欄、逐欄累積。對齊靠的是寬度只有一個來源,不是靠兩邊在同一個捲動盒 —— AG Grid v33 的表頭是另一個 viewport,也是算一次、兩邊寫同一個整數([`headerCellCtrl.ts#L428-L431`](https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/headerRendering/cells/column/headerCellCtrl.ts#L428-L431)、[`cellPositionFeature.ts#L129-L135`](https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts#L129-L135))。
-  - **可以分的寬** = 捲動盒的內容寬 − 左右釘選區(勾選欄、操作欄都在裡面)− 佔版面的直捲軸。列拖曳把手是浮層,不佔欄寬。
+  - **可以分的寬** = 捲動盒的內容寬 − 左右釘選區(勾選欄、操作欄都在裡面)− 佔版面的直捲軸,**每次重畫照現在的值算,不另外量**:執行中多出、拿掉一塊(勾選欄、操作欄、釘選欄),或開、關列拖曳與分頁(整張表重新掛上)之後,欄寬與橫捲都跟一開始就那樣的表一樣(閘 I69)。列拖曳把手是浮層,不佔欄寬。
   - **取整**用前綴和游標(`round(累積理想 − 累積已配)`,同 AG Grid `columnFlexService`)讓誤差被下一欄吸收、上限 ±0.5px 不累積,餘數補給最後一欄;撞到 `maxSize` 的欄先凍結再重分配。
   - **不參與分配的**:釘選欄(寬 = `round(getSize())`)與拖拉欄寬模式(`enableColumnResize`)的每一欄;兩邊一樣讀同一個數字。
   - **中間區尾端多留一條直捲軸寬**(`vScrollbarSpacer`):右釘選區要讓過直捲軸,不留的話捲到最右時最後一欄會被蓋住。表頭內層盒帶 `overflow-x: clip`:最後一欄的欄寬把手往外凸 3px(`../../patterns/resize-handle/resize-handle.tsx` `HIT_OUTSET`),不裁就多出 3px 可以捲(`data-table-known-defects.spec.md` V;`../../patterns/resize-handle/resize-handle.spec.md`「面板 / 捲動容器的邊界把它裁掉是預期例外」)。
