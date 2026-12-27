@@ -160,6 +160,7 @@ const NOT_MEASURED = {
   'Switch/switch.tsx': '檢視態跟 Checkbox 同一顆圖示,沒有值文字',
   'Field/field.tsx': '只排標籤與控件的位置,不畫值',
   'Field/field-value-display.tsx': 'Slider 與 SegmentedControl 的檢視態就是它,由那兩個元件量',
+  'Field/text-control.tsx': 'Input 與 Textarea 共用的接線(名稱、描述、字數),值由那兩個元件自己畫、也由它們量',
   'FileUpload/file-upload.tsx': '檢視態是檔案清單,字級歸檔案列',
   'DataTable/cell-registry.tsx': '表格格子自己的檢視 / 編輯,不是欄位的檢視態',
   'DataTable/data-table.tsx': '表格格子自己的字級,不是欄位的檢視態',
