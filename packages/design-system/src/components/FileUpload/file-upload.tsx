@@ -212,7 +212,8 @@ const FileUpload = /* @__PURE__ */ withStatics({
     const displayOnly = mode === 'view' || mode === 'readonly'
     const invalid = useResolvedFieldInvalid()
     const emptyDisplay = useFieldEmptyDisplay()
-    const onRemove = displayOnly ? undefined : onRemoveProp
+    // 停用 = 整欄不能改,清單也不能移除;fileActions(下載、預覽)照舊
+    const onRemove = displayOnly || disabled ? undefined : onRemoveProp
     // 觸發元件帶 Field 的 id(標籤與錯誤摘要指得到)。拖放區是 {...props} 落地的元素:使用端自己的 id / aria-label 優先;
     // button 款的 props 落在外層,不影響按鈕。不掛 aria-required:它不是 button 角色准用的屬性(WAI-ARIA 1.2)。
     const isButton = variant === 'button'

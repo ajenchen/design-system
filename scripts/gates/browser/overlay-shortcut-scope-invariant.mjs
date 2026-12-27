@@ -10,6 +10,7 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「**帶 `Ctrl` / `Cmd` / `Alt` 的組合不接手**:上表都是單鍵,組合鍵留給瀏覽器與應用程式(尋找、頁面縮放、上一頁;同 `ds-canonical/references/keyboard-model-canonical.md`「修飾鍵組合」列)。`Shift` 不在此列,多數鍵盤的 `+` 要按它。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade) 「看久一點再按同一個位置,還是換檔、不會關掉檢視器」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade) 「多按的那一下不關檢視器」
+ * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#Props 行為 「不能加檔案,清單也沒有移除鈕;`fileActions`(下載、預覽)照舊」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Arrow Props(API 契約,2026-07-18 決策14) 「換成別的 variant 就照那個 variant 在頁面上的樣子,跟著頁面的深淺色」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
@@ -45,7 +46,7 @@
  * 原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置):檔案與媒體元件「不搶不屬於自己的東西」——
  *   FileViewer / Carousel 不接手帶修飾鍵的組合、Carousel 不搶投影片裡控件與浮層的方向鍵(carousel.spec.md「A11y 預設」)、
  *   使用者自己改的倍率不被 resize 收回、「符合寬度」只套用一次(file-viewer.spec.md「ImageRenderer 規則」)、
- *   FileUpload 收到產品的處理程式時內建行為照跑、檢視器的換檔箭頭淡出後照樣按得到、
+ *   FileUpload 收到產品的處理程式時內建行為照跑、停用時收掉移除鈕、檢視器的換檔箭頭淡出後照樣按得到、
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
@@ -86,6 +87,7 @@ import { Slider } from '@/design-system/components/Slider/slider'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { ChartContainer, ChartLabelList } from '@/design-system/components/Chart/chart'
 import { Area, AreaChart, Bar, BarChart, Cell, ComposedChart, Funnel, FunnelChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
@@ -187,6 +189,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'file-rows': () => <div style={{ width: 400 }}>{KINDS.map((name) => <FileItem key={name} mode="rich" name={name} />)}<FileItem mode="rich" name="廠區平面圖.svg" thumbnailSrc="https://media.example.com/missing/plan.svg" /><FileItem mode="rich" name="設備立面圖.svg" thumbnailSrc="https://media.example.com/96x96/unit.svg" /></div>,
   'viewer-steps': () => <FileViewer defaultOpen files={['一', '二', '三', '四'].map((n) => image(n, '直式照片' + n + '.svg', '1000x1600'))} aria-label="附件" />,
   'viewer-steps-wide': () => <FileViewer defaultOpen files={['一', '二', '三'].map((n) => image(n, '橫式照片' + n + '.svg', '1600x500'))} aria-label="附件" />,
+  'upload-disabled': () => <div style={{ width: 400 }}>{(['field', 'own'] as const).map((who) => <div key={who} data-who={who}><Field disabled={who === 'field'}><FieldLabel>合約附件</FieldLabel><FileUpload disabled={who === 'own' || undefined} files={[{ id: 'a', name: '合約.pdf', size: 1000 }]} onRemove={log('remove ' + who)} fileActions={() => <Button iconOnly variant="text" size="xs" startIcon={ChevronLeft} aria-label="下載 合約.pdf" />} /></Field></div>)}</div>,
   'viewer-loading': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'pending')]} aria-label="附件" />,
   'viewer-strip': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />,
   'viewer-loading-two': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', 'pending'), image('b', '設備立面圖.svg', 'pending')]} aria-label="附件" />,
@@ -1061,6 +1064,10 @@ const MEDIA_ROWS = [
     const on = await nextArrow(page); await page.mouse.move(400, 8); await untilSettled(page); const off = await nextArrow(page)
     return [on.opacity === '1' && off.opacity === '0' && off.pointer === 'none', `${JSON.stringify(on)} → ${JSON.stringify(off)}`]
   } },
+  ...[['field', '外層欄位停用'], ['own', '元件自己寫 disabled']].map(([who, what]) => ({ id: `upload-${who}-disabled`, group: 'upload-disabled', show: 'upload-disabled', what: `${what} → 清單沒有移除鈕,下載照舊`, run: async ({ page }) => {
+    const names = await page.evaluate((w) => [...document.querySelectorAll(`[data-who="${w}"] [data-file-upload-list] button[aria-label*="合約"]`)].map((b) => b.getAttribute('aria-label')), who)
+    return [same(names, ['下載 合約.pdf']), names.join('、')]
+  } })),
 ]
 
 /** 每個突變 = 把一個根因還原成修前 */
@@ -1235,6 +1242,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /(arrows === 'faded' \? )stepArrowAt\([^)]*\) : undefined/, "$1stageAnyArrow : undefined").replace('const pressStartedOnFadedArrowRef', "const stageAnyArrow = {} as any\n  const pressStartedOnFadedArrowRef").replace('pressStartedOnFadedArrowRef.current === arrow', 'pressStartedOnFadedArrowRef.current') },
   { id: 'viewer-faded-blocks-wheel', group: 'viewer-arrow', what: '淡出的箭頭擋住底下的圖', file: VIEWER, red: ['viewer-arrow-faded-wheel'],
     apply: (s) => replaceOnce(s, /'opacity-0 pointer-events-none'/, "arrows === 'faded' ? 'opacity-0' : 'opacity-0 pointer-events-none'") },
+  { id: 'upload-disabled-keeps-remove', group: 'upload-disabled', what: '停用時移除鈕還在(0.1.0-beta.167)', file: UPLOAD, red: ['upload-field-disabled', 'upload-own-disabled'],
+    apply: (s) => replaceOnce(s, /displayOnly \|\| disabled \?/, 'displayOnly ?') },
   { id: 'viewer-notice-text-only', group: 'viewer-press', what: '只把說明文字當內容(點說明以外就關)', file: VIEWER, red: ['viewer-press-failed', 'viewer-press-unsupported'],
     apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{<span role="status">/, 'description={<span role="status" data-file-content="">') },
 ]

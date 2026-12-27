@@ -113,7 +113,7 @@ FileUpload 是**拖放 / 點擊上傳區塊**——可拖曳檔案進入或點�
 - `multiple`: 預設 `false`(單檔);若 `false` 且使用者拖多檔,**只取第一個**交給 `onUpload`(不拋錯,符合 Ant Design 慣例:底層 rc-upload `if (multiple === false) acceptFiles = files.slice(0, 1)`,https://github.com/react-component/upload/blob/2de7bbe4a8cfe7d722670cebb7e71ca9a961dd80/src/AjaxUploader.tsx#L100-L112)
 - `accept`: MIME filter,同時支援副檔名(`.pdf`)、通配(`image/*`)、完整 MIME(`application/pdf`)
 - `maxSize`: 單檔最大 bytes;超過靜默忽略(consumer 若要錯誤訊息,監聽 `onReject`)
-- `disabled`: 完全停用(見「四狀態視覺」)
+- `disabled`: 完全停用(見「四狀態視覺」):不能加檔案,清單也沒有移除鈕;`fileActions`(下載、預覽)照舊
 - `files`: uploaded / uploading 檔案清單(`FileUploadStatus[]`:id / name / size? / progress? / status? / description? / thumbnailSrc?)。傳入 → drop zone 下方渲染列表,每項經 `FileItem`(status 對應:uploading = progress bar / completed = 已上傳的靜態樣式,跟不傳 status 一樣 / error = ✗;`../FileItem/file-item.spec.md`「`surface="form"`」);不傳 → 不顯示。consumer 持 state(progress / status),FileUpload 只負責渲染
 - `fileListMode`: 清單每項顯示模式;預設 `'compact'`(單行),`'rich'` 含 thumbnail / size / progress bar
 - `onRemove(id)`: 清單移除 callback;有值 → 每項右側顯示 X 移除鈕(ARIA label 由 `removeAriaLabel` 模板客製,預設「移除 {name}」),無 → view-only。圖示跟 FileItem 範例的刪除(垃圾桶,`../FileItem/file-item.spec.md`「Actions」)不同,是刻意維持、不統一(user 2026-12-23:「2.維持垃圾桶」,題目是兩邊要不要統一)
@@ -136,7 +136,7 @@ const openRef = React.useRef<(() => void) | null>(null)
 - **一個開檔入口**:拖放區的點擊與 Enter / Space、`variant="button"` 的按鈕、`openRef` 走同一支開檔函式 —— `disabled` 或 `loading` 時呼叫不開(與拖放區相同);選到的檔照樣經 `accept` / `maxSize` / `multiple` 過濾後交給 `onUpload` / `onReject`,沒有第二條路。
 - **同步呼叫**:瀏覽器只在使用者剛操作的短暫時間內允許開選檔視窗,要在 click / keydown(含選單項 `onSelect`)的處理函式裡直接呼叫,不能等 `await` 之後([react-dropzone](https://github.com/react-dropzone/react-dropzone/blob/68715174280418b92d3d52ed38744a7857203a84/README.md#L394):「`open()` must run synchronously in the same event that the user triggered」)。
 - **拖放區 children 裡不另放開檔鈕**:整塊拖放區就是開檔觸發,裡面的按鈕被點會冒泡到拖放區、再開一次(react-dropzone 文件同一個提醒:「it will trigger a click on the root element too, resulting in the file dialog opening twice」,[README.md#L372](https://github.com/react-dropzone/react-dropzone/blob/68715174280418b92d3d52ed38744a7857203a84/README.md#L372))。
-- **張數上限**:FileUpload 沒有張數上限參數;要限張數由產品在 `onUpload` 處理,滿了就把自己的開檔鈕與 FileUpload 一起停用(【AI 推導 2026-11-29】,沒有新增參數)。
+- **張數上限**:FileUpload 沒有張數上限參數;要限張數由產品在 `onUpload` 處理,沒有新增參數。滿了**不停用**附件欄(停用就沒有移除鈕,刪不掉也換不了):多的檔不收,用 `<FieldError>` 說明為什麼,刪一個就能再加【AI 推導 2026-12-27】。
 - **另開一個 ref、不改 `ref`**【AI 推導 2026-11-29】:DS 元件的 `ref` 都指 DOM 元素;`openRef` 裡放一支函式,同 Calendar 範例的 `createRef`(`../Calendar/_calendar-demo.tsx`)。同名同形的先例:[Mantine Dropzone](https://github.com/mantinedev/mantine/blob/49e2bcbfe10f2b231370cd7761d7e777dcca5f16/packages/@mantine/dropzone/src/Dropzone.tsx#L116-L117)、[Yamada UI Dropzone](https://github.com/yamada-ui/yamada-ui/blob/b8d886d016e62b7043079f989c963d8e7d53d09c/packages/react/src/components/dropzone/use-dropzone.ts#L91-L93)。不採 [Polaris](https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/DropZone/DropZone.tsx#L84-L105) 的受控布林 `openFileDialog`:選檔視窗是系統畫的,受控布林要另配關閉回呼才能歸位,產品只要「打開一次」。
 
 ### 檔案列的產品動作(`fileActions`)

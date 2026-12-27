@@ -65,7 +65,7 @@ export const Overview: Story = {
                 ['multiple', 'boolean', 'false', '單檔模式只取第一個通過檢查的檔案。'],
                 ['accept', 'string', '—', '可使用副檔名或 MIME 類型，例如 .pdf、image/*。'],
                 ['maxSize', 'number', '—', '單檔上限，單位為位元組。'],
-                ['disabled', 'boolean', 'false', '停用選檔及拖曳操作。'],
+                ['disabled', 'boolean', 'false', '停用選檔及拖曳操作，清單上的檔案也不能移除。'],
                 ['variant', "'dropzone' | 'button'", "'dropzone'", '拖放區支援拖曳或點擊，按鈕只支援選檔。'],
                 ['buttonLabel', 'string', "'選擇檔案'", <>按鈕文字，也可透過 <StoryLink kind="Design System/Components/Pagination/展示" name="換成其他語言">I18nProvider</StoryLink> 設定。</>],
                 ['title', 'string', "'拖曳檔案到這裡，或點擊選取'", '拖放區的主標題，也可透過 I18nProvider 設定。'],
@@ -326,7 +326,7 @@ export const StateBehavior: Story = {
           </DocTable>
       </ExampleSection>
 
-      <ExampleSection title="停用、唯讀與出錯" description={<>停用或正在處理時，拖曳、點擊、鍵盤和外部按鈕都不能開啟選檔視窗，停用的樣子見<StoryLink kind="Design System/Components/FileUpload/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。外層 Field 設成唯讀時，只留檔案清單，不能移除，下載這類列上動作照常可用。沒有檔案就顯示「-」。出錯時拖放區的虛線變紅，按鈕不變色，原因寫在欄位下方。</>}>
+      <ExampleSection title="停用、唯讀與出錯" description={<>停用或正在處理時，拖曳、點擊、鍵盤和外部按鈕都不能開啟選檔視窗，停用的樣子見<StoryLink kind="Design System/Components/FileUpload/設計規格" name="元件檢閱器">元件檢閱器</StoryLink>。外層 Field 設成唯讀時，只留檔案清單，不能移除，下載這類列上動作照常可用。沒有檔案就顯示「-」。停用時同樣不能移除，下載照常可用。出錯時拖放區的虛線變紅，按鈕不變色，原因寫在欄位下方。</>}>
         <div className="flex max-w-lg flex-col gap-[var(--layout-space-loose)]">{/* width-container-allow: 只展示單一欄位的不同狀態(各自獨立,不是一張表單),欄寬是文件排版 */}
           <Field mode="readonly">
             <FieldLabel>已簽署的合約（唯讀）</FieldLabel>
