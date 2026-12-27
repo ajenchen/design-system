@@ -867,6 +867,7 @@ export type {
 //   - components/Sheet:handleSheetOpenAutoFocus
 //   - components/Toast:ToastSurface
 //   - components/Toast:ToastSurfaceProps
+//   - components/Tooltip:focusWithoutTooltip
 //   - components/Tooltip:markFocusAsHover
 //   - hooks/use-input-modality.ts:dispatchRelayedKey(subpath 仍有)
 //   - hooks/use-input-modality.ts:getCursorMover(subpath 仍有)
@@ -877,6 +878,7 @@ export type {
 //   - hooks/use-overflow-items.ts:decideCollapsedCount(subpath 仍有)
 //   - hooks/use-overflow-items.ts:useOverflowMenuOpen(subpath 仍有)
 //   - hooks/use-overflow-items.ts:useOverlaidScrollEdges(subpath 仍有)
+//   - hooks/use-truncated.ts:clippedTextInside(subpath 仍有)
 //   - hooks/use-truncated.ts:isCut(subpath 仍有)
 //   - hooks/use-truncated.ts:textOverflows(subpath 仍有)
 //   - hooks/use-truncated.ts:useFieldFocusTruncated(subpath 仍有)
@@ -926,6 +928,7 @@ export type {
 //   - tokens/elevation/overlay-geometry.ts:groupAlignOffset(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:lockedSideOffsets(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:repositionSubMenus(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:verticalSide(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:viewportCornerAvailableHeight(subpath 仍有)
 // 出口全部是 @internal 的 tokens / hooks / lib 模組整個不進 front-door(2026-10-07;檔頭標模組層 @internal,或每個出口都標):
 //   - hooks/use-form-reset.ts(每個出口都標 @internal;subpath 仍有)
@@ -958,6 +961,7 @@ export type {
 //   - lib/overlay-early-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-escape.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-focus-return.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/overlay-held-key.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-mask-geometry.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-modal-mask.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-nesting.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)

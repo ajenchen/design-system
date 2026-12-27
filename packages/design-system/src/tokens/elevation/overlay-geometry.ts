@@ -290,7 +290,7 @@ export function sideFallbackPlacement({ anchor, size, viewport, side, align: pre
 }
 
 /**
- * 首選在上下側的浮層開在哪一側(純函式;`elevation.spec.md`「擺放」的「打開後不換邊」):首選側放得下 → 首選側;放不下 → 空間大的那一側,一樣大照首選
+ * @internal 首選在上下側的浮層開在哪一側(純函式;`elevation.spec.md`「擺放」的「打開後不換邊」):首選側放得下 → 首選側;放不下 → 空間大的那一側,一樣大照首選
  * (同 floating-ui `flip` 的 `bestFit`)。`height` = 這次打開以來最高的一次、不受可用高限制,不是現在畫出來的高;`edges` = 看得到的視窗上下緣。
  * `now` = 現在開在哪一側、現在的內容多高:比 `height` 矮、那一側又放得下 → 不換(捲動頁面、改視窗大小時,篩短的清單不會跳到另一側)。
  */
