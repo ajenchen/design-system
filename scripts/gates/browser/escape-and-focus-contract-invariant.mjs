@@ -2338,7 +2338,7 @@ const MUTANTS = [
     what: '開啟落點把所有 role="button" 都算進來:表單上面可點的步驟搶走焦點',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-fields'],
-    apply: (src) => replaceOnce(replaceOnce(src, /'\[data-file-upload-owner\]', /, `'[role="button"]', `), /,\[data-file-upload-owner\]'/, `,[role="button"]'`),
+    apply: (src) => replaceOnce(replaceOnce(src, /'\[data-file-upload-owner\]', /, `'[role="button"]', `), /,\[data-file-upload-owner\],/, `,[role="button"],`),
   },
   {
     id: 'open-focus-button-before-field',
