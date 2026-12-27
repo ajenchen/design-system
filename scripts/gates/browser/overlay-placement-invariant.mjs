@@ -421,7 +421,7 @@ const MUTANTS = [
     what: '焦點進到截斷的字裡就強制同步重畫(BL-1241 第一版):程式放的焦點還在 React 的 effect 裡,開發模式報錯',
     file: 'patterns/element-anatomy/truncated-text.tsx',
     expectRed: ['T-late-link-focused'],
-    apply: (src) => replaceOnce(src, /onFocusCapture=\{engaged \? undefined : \(\) => setEngaged\(true\)\}/, 'onFocusCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))}'),
+    apply: (src) => replaceOnce(src, /onFocusCapture=\{engaged \? undefined : engage\}/, 'onFocusCapture={engaged ? undefined : () => flushSync(engage)}'),
   },
   {
     id: 'popper-anchor-no-reassert',
@@ -1979,9 +1979,9 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     for (const by of [1500, 700, -900]) {
       const from = (await listAt()).scrolled ?? 0
       await page.mouse.wheel(0, by)
-      await page.waitForTimeout(120)
-      await page.mouse.move(rows.x + 40 + (by > 0 ? 4 : 0), rows.y + 64) // 滑鼠動一下:反白換到指標底下那一列
       await untilSettled(page, `滾輪 ${by}`)
+      await page.mouse.move(rows.x + 40 + (by > 0 ? 4 : 0), rows.y + 64) // 滑鼠動一下:反白換到指標底下那一列
+      await untilSettled(page, `滾輪 ${by} 之後動滑鼠`)
       wheeled.push({ by, moved: (await listAt()).scrolled - from })
     }
     await page.mouse.move(1, 1)
