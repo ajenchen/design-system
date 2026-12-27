@@ -136,7 +136,7 @@ const flowBox = (child: Element): Element => (child.hasAttribute('data-dt-solo')
 const isColumn = (cs: CSSStyleDeclaration): boolean => cs.flexDirection.startsWith('column') && cs.display.includes('flex')
 /** 從這一層往外,第一個會捲的盒;整頁一起捲(只有 body、html 在捲)不算。ScrollArea 的那一層剛掛上時還沒換成會捲,認它的記號:等它換好才量,資料先到的表格會先把每一列都畫出來 */
 function scrollerOf(el: HTMLElement | null, fits: (el: HTMLElement) => boolean = () => true): HTMLElement | null {
-  while (el && !((el.hasAttribute('data-radix-scroll-area-viewport') || /auto|scroll/.test(getComputedStyle(el).overflowY)) && fits(el))) el = el.parentElement
+  for (; el; el = el.parentElement) if ((el.hasAttribute('data-radix-scroll-area-viewport') || /auto|scroll/.test(getComputedStyle(el).overflowY)) && fits(el)) break
   return el === document.body || el === document.documentElement ? null : el
 }
 /**
@@ -150,6 +150,8 @@ function scrollerOf(el: HTMLElement | null, fits: (el: HTMLElement) => boolean =
  */
 function fillHeightRoom(box: HTMLElement, parent: HTMLElement, cs: CSSStyleDeclaration): { room: number | null; grows: boolean } {
   const px = (v: string) => parseFloat(v) || 0
+  /** 放回去之後當場排一次:不排的話,同一輪裡別的觀察器(ScrollArea)讀到的是撐高那一刻的大小,下一輪送不出去就往頁面丟「ResizeObserver loop」錯誤 */
+  const restore = () => { box.style.paddingBottom = was; if (!fixed) layoutBoxHeight(parent) }
   const borders = (of: CSSStyleDeclaration) => px(of.borderTopWidth) + px(of.borderBottomWidth)
   const was = box.style.paddingBottom
   const fixed = parent.computedStyleMap?.().get('height')?.toString().endsWith('px') // 高寫死的不可能被撐大,省這一趟;認不出來就照撐
@@ -159,10 +161,10 @@ function fillHeightRoom(box: HTMLElement, parent: HTMLElement, cs: CSSStyleDecla
   if (grows) {
     const scroller = scrollerOf(parent, (el) => el.clientHeight < 99999)
     room = scroller ? Math.floor(scroller.clientHeight - scroller.scrollHeight + layoutBoxHeight(box)) : 0
-    box.style.paddingBottom = was
+    restore()
     return { grows, room: !scroller || room < scroller.clientHeight / 2 ? null : room - borders(getComputedStyle(box)) }
   }
-  box.style.paddingBottom = was
+  restore()
   room -= px(cs.paddingTop) + px(cs.paddingBottom) + borders(cs) + borders(getComputedStyle(box))
   const column = isColumn(cs)
   if (column || !/flex|grid/.test(cs.display)) for (const child of Array.from(parent.children, flowBox)) {

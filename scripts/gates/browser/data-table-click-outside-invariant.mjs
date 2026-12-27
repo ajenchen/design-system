@@ -2071,9 +2071,9 @@ const SOURCE_ROWS = [
 ]
 const SOURCE_MUTANTS = [
   { id: 'ground-keeps-watching', group: 'width', what: '看表格大小的那一支收到後沒有先放開:同一輪裡表格又變高,瀏覽器丟錯誤(BL-1399 修前)', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet'],
-    apply: (src) => replaceOnce(src, /\n +size\.unobserve\(root\)/, '') },
+    apply: (src) => replaceOnce(src, /size\.disconnect\(\)(?=\n +lookAgain)/, '') },
   { id: 'ground-never-resumes', group: 'width', what: '放開之後沒有接回來:第二次改寬就跟不上', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-width-ground'],
-    apply: (src) => replaceOnce(src, /sync\(\); size\.observe\(root\)/, 'sync()') },
+    apply: (src) => replaceOnce(src, /sync\(\); size\.observe\(watched\(\)\)/, 'sync()') },
   { id: 'paged-frame-has-box', group: 'paged', what: '分頁列不在時外面那一層有自己的盒子,量高時跳過它(BL-1370 修前;那一層的框也佔高,旁邊那張算少 2)', file: DATA_TABLE, red: ['W-paged-outside', 'W-paged-first-frame', 'W-paged-above'],
     apply: (src) => replaceOnce(replaceOnce(src, /style: \{ background: 'none', [^\n]*name\.startsWith\('--'\)\)\) \}/, "style: { display: 'block' }"), /while \(el && /, "while (el && (el.hasAttribute('data-dt-solo') || ").replace("getComputedStyle(el).display === 'contents') el = el.parentElement", "getComputedStyle(el).display === 'contents')) el = el.parentElement") },
   { id: 'paged-frame-without-class', group: 'paged', what: '產品的 class 沒有寫在外面那一層', file: DATA_TABLE, red: ['W-paged-outside'],
@@ -2092,7 +2092,7 @@ const SOURCE_MUTANTS = [
   { id: 'paged-frame-not-counted', group: 'paged', what: '撐滿高度的表算剩下的高時,漏算上面那張沒有分頁列的分頁表', file: DATA_TABLE, red: ['W-paged-above'],
     apply: (src) => replaceOnce(src, /child\.hasAttribute\('data-dt-solo'\) \? child\.firstElementChild! : child/, 'child') },
   { id: 'paged-frame-not-watched', group: 'paged', what: '同上,有算但沒有看著它:那張表變矮時不重算', file: DATA_TABLE, red: ['W-paged-above'],
-    apply: (src) => replaceOnce(src, /for \(const el of \[child, flowBox\(child\)\]\) obs\.observe\(el,/, "obs.observe(child,") },
+    apply: (src) => replaceOnce(src, /for \(const each of \[child, flowBox\(child\)\]\) obs\.observe\(each,/, "obs.observe(child,") },
   { id: 'pick-compares-detached', group: 'pick', what: '收起之後才拿觸發欄位去比先後(修前):它已經卸掉,落點每次不一定', file: 'lib/focus-after-trigger.ts', red: ['K-pick-tab', 'K-pick-tab-sheet'],
     apply: (src) => replaceOnce(src, /trigger\.isConnected \? stop\(exclude\) : before/, 'stop(exclude)') },
   { id: 'pick-stops-inside', group: 'pick', what: '把欄位裡馬上要卸掉的搜尋框算成下一站', file: 'lib/focus-after-trigger.ts', red: ['K-pick-tab', 'K-pick-tab-sheet'],
