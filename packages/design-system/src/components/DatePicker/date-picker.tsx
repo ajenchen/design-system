@@ -26,6 +26,7 @@ import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatom
 import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useFieldFocusTruncated, useTruncated } from '@/design-system/hooks/use-truncated'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -665,8 +666,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const resolvedWeekStartsOn = React.useMemo(() => resolveWeekStartsOn(locale, weekStartsOn), [locale, weekStartsOn])
     // 換字管道(I18nProvider `date-picker.*`):hook 在 view / readonly 的 early return 之前取,面板的字在下方解析(labels)
     const { t } = useI18n()
-    const [open, setOpenState] = React.useState(defaultOpen)
-    const setOpen = React.useCallback((next: boolean) => { setOpenState(next); onOpenChange?.(next) }, [onOpenChange])
+    const [open, , setOpen] = useControllable<boolean>({ defaultValue: defaultOpen, onChange: onOpenChange }) // 跟現在不同才設、才通知(同 select.tsx)
     // Radix Popover 的預設 contentId 在 content 未掛載時仍會留在 trigger。
     // DatePicker 改用穩定 ID，且只在 dialog 已掛載(open)時輸出 aria-controls，
     // 避免 closed state 的懸空 IDREF；typeable 模式則把關聯放到真正的 combobox input。

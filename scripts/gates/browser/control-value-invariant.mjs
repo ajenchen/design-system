@@ -7,7 +7,7 @@
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#停用 「**照控件的狀態**:控件停用了,同一列的文字與圖示就跟著變、游標是禁止符號,不用在列上再寫一次 `disabled`」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作 「**Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#單選 vs 多選 「打開之後才出現的,出現時反白補放到它、捲到看得見」
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「用滑鼠、鍵盤或打字打開都通知一次,收起也一次」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「用滑鼠、鍵盤或打字打開都通知一次,收起也一次;沒有真的開關就不通知」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#欄位內搜尋框的寬度 「欄位內搜尋框的最小寬 = **打的字的寬 + 插入點**,空的時候只剩插入點」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「可以改的時候送得出值的控件(給了 `name`),唯讀時照舊送同一個值;停用的不送」
  * @implements packages/design-system/src/components/Input/input.spec.md#寬度(`width`;Auto-width AR46,2026-04-21) 「寬度上限 = 父容器可用寬(wrapper `inline-flex w-auto max-w-full`);超過後 input 不再增寬」
@@ -20,7 +20,7 @@
  *        單選與分段選擇的選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起(selected-text):唯讀與純顯示都只有選中那一項的字、一行高。
  *        範圍滑桿的 Home / End 改的是正在操作的那一顆(slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
  *        單選清單已選的那一項打開之後才出現(late-*:選項晚到、先到一部分、打開才重抓、值晚到):Enter / 空白 / Tab 都不改值、那一列看得見;使用者搬過反白、滑過選項、打過字就照他的。
- *        下拉欄位的開關通知(told-*:Select、Combobox、PeoplePicker):點、Enter、空白、↓、打字打開各恰一次「開」,Esc、選完、清除 × 收起各恰一次「關」,關著再按 Esc 不通知。
+ *        有浮層的欄位的開關通知(told-*:Select、Combobox、PeoplePicker、DatePicker、TimePicker):點、Enter、空白、↓、打字打開各恰一次「開」,Esc、選完、清除 × 收起各恰一次「關」,關著再按 Esc 不通知;日期、時間欄放在對話框裡,關著按 Esc 關的是對話框(told-*-dialog)。
  *        Combobox 換行又在欄位內搜尋(wrap-caret):標籤剛好佔滿最後一列時,點進去看得到插入點(染紅後數像素),欄位高與不可搜尋時相同(不多一列)。
  *        原生表單送出(form-*):給了 name 的控件,唯讀(原生 readOnly、mode、Field 三種寫法)送的跟可以改時一樣,沒有值也一樣;停用的不送。
  *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
@@ -265,6 +265,9 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Select } from '@/design-system/components/Select/select'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
 const w = window as any
 const root = createRoot(document.getElementById('root')!)
 const ALL = Array.from({ length: 60 }, (_, i) => ({ value: 'v' + (i + 1), label: 'Item ' + (i + 1) }))
@@ -279,7 +282,11 @@ const Late = ({ start = 0, value = 'v3', late = false, refetch = false, Kind = S
   const own = Kind === PeoplePicker ? { people: people(options), value: now && { id: now, name: 'Item 3' } } : { options, value: now }
   return <><div data-now={now ?? ''} /><Kind aria-label="品項" optionsLoading={count === 0} onChange={set} onOpenChange={refetch ? (open: boolean) => { if (open) setCount(0) } : undefined} {...own} {...props} /></>
 }
+const DateField = () => <DatePicker aria-label="到貨日" value="2026-12-20" onChange={() => {}} onOpenChange={told} />
+const TimeField = () => <TimePicker aria-label="到貨時間" value="10:30" onChange={() => {}} onOpenChange={told} />
+const InDialog = ({ children }: any) => <Dialog defaultOpen><DialogContent><DialogHeader><DialogTitle>修改出貨單</DialogTitle></DialogHeader><DialogBody>{children}</DialogBody></DialogContent></Dialog>
 const CASES: Record<string, () => any> = {
+  'told-date': () => <DateField />, 'told-time': () => <TimeField />, 'told-date-dialog': () => <InDialog><DateField /></InDialog>, 'told-time-dialog': () => <InDialog><TimeField /></InDialog>,
   all: () => <Late />, part: () => <Late start={2} />, 'part-search': () => <Late start={2} searchable />, refetch: () => <Late start={5} refetch searchable />, value: () => <Late start={0} late />,
   person: () => <Late Kind={PeoplePicker} />, far: () => <Late value="v40" virtualScroll />,
   'told-select': () => <Select aria-label="品項" options={ALL.slice(0, 5)} defaultValue="v3" clearable onOpenChange={told} />,
@@ -296,7 +303,7 @@ w.__show = (id: string) => { w.__told.push([]); flushSync(() => root.render(<Too
 root.render(<p data-harness-ready="">ready</p>)
 `
 const FIELD = '[data-case] [role="combobox"]'
-const isOpen = (page, want) => page.waitForFunction((open) => !!document.querySelector('[cmdk-root]') === open, want, { timeout: 5000 }).catch(() => { throw new InstrumentError(`清單${want ? '沒有打開' : '沒有收起'}`) })
+const isOpen = (page, want) => page.waitForFunction((open) => !!document.querySelector('[role="dialog"]') === open, want, { timeout: 5000 }).catch(() => { throw new InstrumentError(`浮層${want ? '沒有打開' : '沒有收起'}`) })
 /** 打開 → 照 steps 做(數字 = 放進幾筆選項,'滑過' = 指標移到第 2 列,'打「…」' = 打字,其餘 = 按鍵)→ 讀反白與值 */
 const lateRow = (id, show, steps, want, what) => ({ id: `late-${id}`, group: 'late-selected', show, what, run: async ({ page, d }) => {
   if (steps[0] === '鍵盤') { await page.focus(FIELD); await d.press('ArrowDown') } else await d.click(FIELD)
@@ -323,12 +330,21 @@ const toldRow = (id, ways, extra, what) => ({ id, group: 'open-told', show: id, 
   await page.evaluate(() => { window.__told = [] })
   const start = async (name) => { names.push(name === ' ' ? '空白' : name); await page.evaluate((show) => window.__show(show), id) }
   const openBy = async (way) => { if (way === '點') await page.click(FIELD); else { await page.focus(FIELD); await page.keyboard.press(way) } await isOpen(page, true) }
-  for (const way of ways) { await start(way); await openBy(way); await page.keyboard.press('Escape'); await isOpen(page, false); await page.keyboard.press('Escape') }
+  for (const way of ways) { await start(way); await openBy(way); await page.keyboard.press('Escape'); await isOpen(page, false); await page.focus(FIELD); await page.keyboard.press('Escape') } // 收起後焦點晚一點才回欄位:先放回去,第二下 Esc 才真的按在欄位上
   for (const [name, selector] of extra) { await start(name); await openBy('ArrowDown'); await page.click(selector); await isOpen(page, false); await page.focus(FIELD); await page.keyboard.press('Escape') }
   await d.settle()
   const told = await page.evaluate(() => window.__told.map((one) => one.map((open) => (open ? '開' : '關')).join('')))
   const wrong = told.flatMap((one, i) => (one === '開關' ? [] : [`${names[i]}「${one || '沒通知'}」`]))
   return [told.length === names.length && wrong.length === 0, wrong.length ? wrong.join('、') : `${names.length} 種各恰一次開、一次關`]
+} })
+/** 放在對話框裡、浮層關著:Esc 不是欄位的,關的是對話框,欄位也不通知(這一下由對話框認領,lib/overlay-escape.ts;修前也對,所以是對照列) */
+const toldInDialogRow = (id, what) => ({ id, group: 'open-told', show: id, control: true, what, run: async ({ page }) => {
+  await page.evaluate((show) => { window.__told = []; window.__show(show) }, id)
+  await page.focus('[role="dialog"] [role="combobox"]')
+  await page.keyboard.press('Escape')
+  const closed = await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 5000 }).then(() => true, () => false)
+  const told = await page.evaluate(() => window.__told.flat().map((open) => (open ? '開' : '關')).join(''))
+  return [closed && !told, `對話框${closed ? '關了' : '還開著'}、欄位${told ? `通知「${told}」` : '沒有通知'}`]
 } })
 /** 換行 × 欄位內搜尋 × 標籤佔滿一列:插入點染紅、不讓它閃(caret-animation: manual),數畫出來幾個點 */
 const caretRow = { id: 'wrap-caret', group: 'wrap-caret', show: 'caret-md-1-search', what: '標籤佔滿最後一列,點進欄位內搜尋框看得到插入點,也不多一列', run: async ({ page, d }) => {
@@ -376,6 +392,10 @@ process.exitCode = sliderExit || await runSourceRows({
     toldRow('told-select-search', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [['選完', '[cmdk-item] >> nth=0'], ['清除 ×', '[data-field-clear]']], 'Select 可搜尋的開關通知'),
     toldRow('told-combobox', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [], 'Combobox 的開關通知'),
     toldRow('told-person', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [['選完', '[cmdk-item] >> nth=0']], 'PeoplePicker 的開關通知'),
+    toldRow('told-date', ['點', 'Enter', ' ', 'ArrowDown'], [], 'DatePicker 的開關通知'),
+    toldRow('told-time', ['點', 'Enter', ' ', 'ArrowDown'], [], 'TimePicker 的開關通知'),
+    toldInDialogRow('told-date-dialog', '對話框裡的 DatePicker 關著按 Esc → 關對話框、欄位不通知'),
+    toldInDialogRow('told-time-dialog', '對話框裡的 TimePicker 關著按 Esc → 關對話框、欄位不通知'),
     caretRow,
   ],
   mutants: [
@@ -399,6 +419,8 @@ process.exitCode = sliderExit || await runSourceRows({
       { id: `${id}-told-again`, group: 'open-told', what: `${id}:關著再按 Esc 又通知一次「關」`, file: `components/${file}`, red,
         apply: (s) => replaceOnce(s, /const \[open, , setOpen\] = useControllable<boolean>/, 'const [open, setOpen] = useControllable<boolean>') },
     ]),
+    ...['date', 'time'].map((id) => ({ id: `${id}-told-again`, group: 'open-told', what: `${id}:關著按 Esc 又通知一次「關」(修前)`, file: `components/${id === 'date' ? 'DatePicker/date' : 'TimePicker/time'}-picker.tsx`, red: [`told-${id}`],
+      apply: (s) => replaceOnce(s, /const \[open, , setOpen\] = useControllable<boolean>/, 'const [open, setOpen] = useControllable<boolean>') })),
     { id: 'wrap-caret-no-room', group: 'wrap-caret', what: '空的搜尋框寬 0,插入點沒有地方畫(修前)', file: 'components/Combobox/combobox.tsx', red: ['wrap-caret'],
       apply: (s) => replaceOnce(s, /marginLeft: -tagAreaGap - 2, minWidth: 2/, 'marginLeft: -tagAreaGap, minWidth: 0') },
     { id: 'wrap-caret-own-line', group: 'wrap-caret', what: '空的搜尋框留了寬卻沒有往前疊,多出一列空白', file: 'components/Combobox/combobox.tsx', red: ['wrap-caret'],

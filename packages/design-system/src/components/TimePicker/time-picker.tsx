@@ -16,6 +16,7 @@ import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatom
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
@@ -262,8 +263,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     const defaultPlaceholder = timePlaceholder(panelFormat, showSeconds, getDateTimeFormatter)
     const resolvedPlaceholder = placeholder ?? defaultPlaceholder
     const showClear = clearable && !!value && isEditable
-    const [open, setOpenState] = React.useState(defaultOpen)
-    const setOpen = React.useCallback((next: boolean) => { setOpenState(next); onOpenChange?.(next) }, [onOpenChange])
+    const [open, , setOpen] = useControllable<boolean>({ defaultValue: defaultOpen, onChange: onOpenChange }) // 跟現在不同才設、才通知(同 select.tsx)
     // 觸發欄位 + 它的面板 = 同一個欄位(lib/composite-field-focus.ts,待辦總帳 N83):焦點搬進面板不算離開;從欄位離開、從面板直接離開
     // (開著點空白處 / 點下一格)都算,consumer 的 onBlur 只跑一次(2026-10-21 r1b fields F1:修前只掛在觸發欄位,從面板直接離開時收不到 blur)。
     // 兩邊都掛:觸發欄位經 PopoverTrigger、面板經 PopoverContent。hook 必在下方 early return 之前
