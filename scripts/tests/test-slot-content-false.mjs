@@ -261,8 +261,8 @@ export const FIELD_MUTANT = [
   { filter: /Select[\\/]select\.tsx$/, swaps: [['function ReadonlyDisplay({', 'function ReadonlyDisplay({ placeholder,'], ['<ReadonlyDisplay mode=', '<ReadonlyDisplay placeholder={placeholder} mode='],
     ['const emptyDisplay = useFieldEmptyDisplay()', 'const dash = useFieldEmptyDisplay(), emptyDisplay = placeholder ?? dash']] },
   ...['Input[\\\\/]input', 'Textarea[\\\\/]textarea'].map((file) => ({ filter: new RegExp(`[\\\\/]${file}\\.tsx$`), swaps: [["resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder", 'props.placeholder']] })),
-  { filter: /DatePicker[\\/]date-picker\.tsx$/, swaps: [['{ formatOptions, locale, format }) : emptyDisplay}\n              </TruncatedText>\n              <ArrowRight', '{ formatOptions, locale, format }) : resolvedPlaceholder[0]}\n              </TruncatedText>\n              <ArrowRight'],
-    ['{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}', '{endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : resolvedPlaceholder[1]}']] },
+  { filter: /DatePicker[\\/]date-picker\.tsx$/, swaps: [['{startIso ? startText : emptyDisplay}</span>\n              <ArrowRight', '{startIso ? startText : resolvedPlaceholder[0]}</span>\n              <ArrowRight'],
+    ['{endIso ? endText : emptyDisplay}</span>\n            </>', '{endIso ? endText : resolvedPlaceholder[1]}</span>\n            </>']] },
 ]
 
 /** 選單項的 badge 與 tag 改回只看 hasSlotContent(0 與空字串算有東西)的突變(對照組) */
