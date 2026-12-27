@@ -10,6 +10,7 @@
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「多選、多人清空後的值是 `[]`,跟從沒填過一樣 —— `is_not_set` 找得到、`is_set` 不列出」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件的值選了又全部取消(`[]`)= 沒填,照本段第一條 pass-through」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它」
+ * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件裡兩種都認得,面板兩種都顯示欄名。排序面板交出來的是表格認的那一個(表格才會排),存過的 `owner.name` 也認得出是哪一欄」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「這一列在面板第一次畫出來時就在,打開的焦點落在它的「篩選欄位」」
  * @gate-contract
  *   保證: DataTable 排序面板(`DataTableSortManager`)與篩選面板(`DataTableFilterPanel`)的「恢復預設」與「清除全部」照
@@ -68,6 +69,8 @@
  *            文字欄一律比字串,同一天不同時刻的兩個 ISO 字串不相等。只有日期的值照當地那一天讀(在美洲時區量)。
  *        (10) 只有時間的欄不進篩選的欄位清單(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項;套日期的條件必定 0 筆);
  *            關掉篩選的欄(`enableColumnFilter: false` / `meta.filterable: false`)也不進,但存下來的條件用到它時,那一列照樣顯示欄名與值。
+ *        (11) 巢狀路徑沒給 id 的欄(`accessorKey: 'owner.name'`,表格認 `owner_name`;同檔第 8 節):條件裡兩種欄名都顯示「負責人」;欄頭選單帶進來的
+ *            `owner_name` 照樣帶得入,交出去的是 `owner.name`;排序面板新加的、改方向的都交 `owner_name`,存過的 `owner.name` 照樣顯示欄名。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造回一個根因突變(MUTANTS,含修前寫法:排序面板以 onReset 有無當「重置」渲染閘、
  *        兩個面板都沒有「清除全部」、欄位顯示面板以 resettable 開關 + 有隱藏欄當渲染閘、按下 = 全部顯示、只比也只還原顯示不管順序、
  *        按下不還原順序、搜尋要另外開才有、拖曳要另外開才有、拖曳在 consumer 的 columnOrder 上找位置、沒寫到的欄不列出來),
@@ -857,6 +860,34 @@ const MUTANTS = [
     expectRed: ['eval-empty-list-value'],
     apply: (src) => replaceOnce(src, COMPLETE_VALUE, "return c.value !== '' && c.value !== null && c.value !== undefined"),
   },
+  {
+    id: 'path-filter-one-name',
+    what: '修前:篩選面板只認自己交出來的欄名,表格的 owner_name 顯示空白、帶不進來',
+    file: FILTER_GROUP,
+    expectRed: ['path-filter-saved', 'path-filter-prefill'],
+    apply: (src) => replaceOnce(src, / \?\? columns\.find\(\(c\) => c\.tableId === field\)/, ''),
+  },
+  {
+    id: 'path-prefill-renames',
+    what: '欄頭選單帶進來的欄名原樣交出去(同一欄有時叫 owner.name、有時叫 owner_name)',
+    file: FILTER,
+    expectRed: ['path-filter-prefill'],
+    apply: (src) => replaceOnce(src, /field: colInfo\.id,/, 'field: prefilledColumnId,'),
+  },
+  {
+    id: 'path-sort-unknown-id',
+    what: '修前:排序面板交出 owner.name,表格不認、按了不會排',
+    file: SORT,
+    expectRed: ['path-sort-ids'],
+    apply: (src) => replaceOnce(src, /const id = getTableColumnId\(col\)/, 'const id = (void getTableColumnId, getColumnId(col))'),
+  },
+  {
+    id: 'path-sort-saved-blank',
+    what: '存過的 owner.name 在排序面板認不出是哪一欄',
+    file: SORT,
+    expectRed: ['path-sort-saved'],
+    apply: (src) => replaceOnce(src, /return sorting\.every\(known\) \? sorting :/, 'return sorting.every(known) || columns ? sorting :'),
+  },
 ]
 
 const HARNESS = `
@@ -876,6 +907,9 @@ const SORT_COLS = [
   { accessorKey: 'dueDate', header: '到期日' },
   { accessorKey: 'updatedAt', header: '更新時間' },
 ]
+// 巢狀路徑沒給 id:面板與欄定義寫 owner.name,表格認 owner_name
+const PATH_COLS = [{ accessorKey: 'name', header: '名稱', meta: { type: 'string', filterable: true } }, { accessorKey: 'owner.name', header: '負責人', meta: { type: 'string', filterable: true } }]
+const PATH_COND = (id, field) => ({ kind: 'cond', id, field, op: 'contains', value: '林' })
 const SAVED_SORT = [{ id: 'priority', desc: true }, { id: 'dueDate', desc: false }]
 const FILTER_COLS = [
   { accessorKey: 'name', header: '名稱', meta: { type: 'string', filterable: true } },
@@ -940,6 +974,10 @@ const SCENES = {
   'filter-first':         { panel: 'filter', value: EMPTY_FILTER },
   'filter-first-nested':  { panel: 'filter', value: { ...EMPTY_FILTER, mode: 'nested' } },
   'filter-first-prefill': { panel: 'filter', value: EMPTY_FILTER, prefill: 'category' },
+  'path-filter':  { panel: 'filter', cols: PATH_COLS, value: { mode: 'flat', conjunction: 'and', children: [PATH_COND('p1', 'owner.name'), PATH_COND('p2', 'owner_name')] } },
+  'path-prefill': { panel: 'filter', cols: PATH_COLS, value: { mode: 'flat', conjunction: 'and', children: [PATH_COND('p1', 'name')] }, prefill: 'owner_name' },
+  'path-sort':    { panel: 'sort', cols: PATH_COLS, value: [{ id: 'owner.name', desc: false }] },
+  'path-sort-new': { panel: 'sort', cols: PATH_COLS.slice(1), value: [] },
   // 之前存下來、用了只有時間的欄的條件
   'filter-saved-time': { panel: 'filter', value: { mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: 'c0', field: 'standup', op: 'is_set', value: '' }] } },
   // 之前存下來的條件用了後來關掉篩選的欄;第三條用一般的欄,量它的欄位清單
@@ -1053,7 +1091,7 @@ function Panel({ scene }) {
     return <DataTableColumnVisibilityPanel className="w-72" columns={s.cols || VIS_COLS} visibility={value} onVisibilityChange={setValue}
       columnOrder={order} onColumnOrderChange={setOrder} defaultVisibility={s.def} defaultColumnOrder={s.defOrder} lockedIds={s.locked} labels={s.labels} {...(s.w || {})} />
   }
-  if (s.panel === 'sort') return <DataTableSortManager columns={SORT_COLS} sorting={value} onSortingChange={setValue} defaultSorting={s.def} labels={s.labels} {...extra} />
+  if (s.panel === 'sort') return <DataTableSortManager columns={s.cols || SORT_COLS} sorting={value} onSortingChange={setValue} defaultSorting={s.def} labels={s.labels} {...extra} />
   return <DataTableFilterPanel labels={s.labels} columns={s.cols || FILTER_COLS} value={value} onChange={(next) => { sent.current += 1; setValue(next) }} defaultValue={s.def} maxConditions={s.maxConditions}
     prefilledColumnId={prefill} onPrefillConsumed={() => setPrefill(undefined)} {...extra} />
 }
@@ -1941,6 +1979,25 @@ async function runChecks(page) {
     await page.waitForSelector('[role="option"]')
     const open = await page.evaluate(() => [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent.trim()))
     check('filter-no-closed-column', 'contract', '別的條件的欄位清單沒有關掉篩選的「代號」「備註」', open.includes('名稱') && open.includes('類別') && !open.includes('代號') && !open.includes('備註'), { open })
+  }
+  // ── (11) 巢狀路徑沒給 id 的欄:面板交出 owner.name、表格認 owner_name ──
+  {
+    const fields = () => page.evaluate(() => [...document.querySelectorAll('[role="combobox"][aria-label="篩選欄位"], [role="combobox"][aria-label="排序欄位"]')].map((c) => c.textContent.trim()))
+    const value = () => page.evaluate(() => JSON.parse(window.__value()))
+    await scene('path-filter')
+    const both = await fields()
+    check('path-filter-saved', 'contract', '條件裡寫 owner.name 或 owner_name → 兩條都顯示「負責人」', JSON.stringify(both) === JSON.stringify(['負責人', '負責人']), { both })
+    await scene('path-prefill')
+    const filled = { fields: await fields(), sent: (await value()).children.map((c) => c.field) }
+    check('path-filter-prefill', 'contract', '欄頭選單帶進 owner_name → 多一條「負責人」,交出去的欄名是 owner.name', JSON.stringify(filled) === JSON.stringify({ fields: ['名稱', '負責人'], sent: ['name', 'owner.name'] }), filled)
+    await scene('path-sort')
+    const stored = await fields()
+    check('path-sort-saved', 'contract', '存過的排序寫 owner.name → 排序面板照樣顯示「負責人」', JSON.stringify(stored) === JSON.stringify(['負責人']), { stored })
+    await scene('path-sort-new')
+    await d.focus('[data-panel-add-row] button')
+    await d.press('Enter')
+    const added = await value()
+    check('path-sort-ids', 'contract', '排序面板加「負責人」→ 交出表格認得的 owner_name', JSON.stringify(added) === JSON.stringify([{ id: 'owner_name', desc: false }]), { added })
   }
   // ── (8) 刪掉一條:焦點接到下一條 → 上一條 → 加條件鈕 ──
   for (const [sc, index, id, count, want, title] of [

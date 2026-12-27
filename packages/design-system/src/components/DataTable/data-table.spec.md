@@ -504,7 +504,7 @@ Panel 額外公開兩個正交控制(`DataTableFilterPanelProps`):`maxConditions
 
 ### 二、求值策略
 
-採 TanStack `globalFilter` + 自訂 `globalFilterFn(row, _, tree) => evaluateTree(tree, row.original, columns)`(`columns` = 交給表格的同一份欄定義;為什麼要傳見 `./filter-operators.spec.md`「條件沒帶日期欄位時」),**棄 `columnFilters`**(N 條同 column 不能 OR)。`evaluateTree` SSOT 在 `filter-tree.ts`。沒有生效條件時 `state.globalFilter` 交 `undefined`(`isFilterTreeActive(tree) ? tree : undefined`)、不交空的樹 —— 引擎看到有值,每次資料變動都把每一列過一遍篩選。日期條件的**比對精度**(`condition.datePrecision`,由 `meta.includeTime` 決定)與**週起始日**(`condition.weekStartsOn`)在 panel 建 condition 時就寫進條件裡,`evaluateTree` 照條件裡的值算,條件沒帶時才照傳進來的 `columns` 補;規則與預設住 `filter-operators.spec.md`「`date` / `datetime`」與「8. 邊界案例」。
+採 TanStack `globalFilter` + 自訂 `globalFilterFn(row, _, tree) => evaluateTree(tree, row.original, columns)`(`columns` = 交給表格的同一份欄定義;為什麼要傳見 `./filter-operators.spec.md`「條件沒帶日期欄位時」與「8. 邊界案例」),**棄 `columnFilters`**(N 條同 column 不能 OR)。`evaluateTree` SSOT 在 `filter-tree.ts`。沒有生效條件時 `state.globalFilter` 交 `undefined`(`isFilterTreeActive(tree) ? tree : undefined`)、不交空的樹 —— 引擎看到有值,每次資料變動都把每一列過一遍篩選。日期條件的**比對精度**(`condition.datePrecision`,由 `meta.includeTime` 決定)與**週起始日**(`condition.weekStartsOn`)在 panel 建 condition 時就寫進條件裡,`evaluateTree` 照條件裡的值算,條件沒帶時才照傳進來的 `columns` 補;規則與預設住 `filter-operators.spec.md`「`date` / `datetime`」與「8. 邊界案例」。
 
 ### 三、Operator × ValueShape SSOT
 

@@ -13,7 +13,7 @@ import { Select, type SelectOption } from '@/design-system/components/Select/sel
 import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, resolveColumnName } from './lib/column-meta'
+import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, getTableColumnId, resolveColumnName } from './lib/column-meta'
 import { focusAfterPanelRowRemoval } from './lib/panel-row-removal'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
@@ -48,7 +48,10 @@ export type { DataTableSortManagerLabels }
  */
 
 interface SortColumn {
+  /** 表格自己認的欄 id(交出去的 `sorting` 用它,表格才會排) */
   id: string
+  /** 欄定義上寫的那個(巢狀路徑沒給 `id` 時是 `'owner.name'`,跟 `id` 不同) */
+  key: string
   label: string
   /** 拖曳播報念的欄名(`meta.headerName` → 字串欄標題;都沒有 = undefined,不退回 id —— BL-085) */
   name?: string
@@ -97,19 +100,26 @@ function isSortingEqual(a: SortingState, b: SortingState): boolean {
 function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatures, TData, any>[]): SortColumn[] {
   const out: SortColumn[] = []
   for (const col of columns) {
-    const id = getColumnId(col)
-    if (!id || id === '__select__') continue
+    const key = getColumnId(col)
+    const id = getTableColumnId(col)
+    if (!key || !id || id === '__select__') continue
     if (col.enableSorting === false) continue
-    out.push({ id, label: getColumnLabel(col, id), name: resolveColumnName(getColumnHeader(col), getColumnMeta(col), '') || undefined, enableSorting: true })
+    out.push({ id, key, label: getColumnLabel(col, key), name: resolveColumnName(getColumnHeader(col), getColumnMeta(col), '') || undefined, enableSorting: true })
   }
   return out
 }
 
+/** 存過的排序可能還寫著欄定義上的 `'owner.name'`(2026-12-27 前這個面板交出來的,表格不認、按了不會排)→ 換成表格的 id */
+function inTableIds(sorting: SortingState, columns: SortColumn[]): SortingState {
+  const known = (s: SortingState[number]) => columns.some((c) => c.id === s.id)
+  return sorting.every(known) ? sorting : sorting.map((s) => (known(s) ? s : { ...s, id: columns.find((c) => c.key === s.id)?.id ?? s.id }))
+}
+
 function DataTableSortManagerInner<TData extends RowData>({
   columns,
-  sorting,
+  sorting: sortingProp,
   onSortingChange,
-  defaultSorting,
+  defaultSorting: defaultSortingProp,
   clearable = true,
   onClose,
   labels: labelsOverride,
@@ -122,6 +132,8 @@ function DataTableSortManagerInner<TData extends RowData>({
 }: DataTableSortManagerProps<TData>, ref: React.ForwardedRef<HTMLDivElement>) {
   useWarnBelowPanelFloor('DataTableSortManager', width, SORT_PANEL_FLOOR)
   const sortableColumns = React.useMemo(() => extractColumns(columns), [columns])
+  const sorting = React.useMemo(() => inTableIds(sortingProp, sortableColumns), [sortingProp, sortableColumns])
+  const defaultSorting = React.useMemo(() => defaultSortingProp && inTableIds(defaultSortingProp, sortableColumns), [defaultSortingProp, sortableColumns])
   // labels prop → I18nProvider `data-table-sort-manager` → 預設(lib/i18n/README.md「Fallback chain」)
   const labels = useI18nLabels('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, labelsOverride)
   const directionOptions: SelectOption[] = React.useMemo(

@@ -37,7 +37,10 @@ import type { ResolvedDataTableFilterPanelLabels } from './data-table-filter-lab
 // ── Shared internal types + operator helpers(panel orchestration 也消費)────
 
 export interface FilterColumn {
+  /** 面板交出來的欄名(條件的 `field`) */
   id: string
+  /** 表格自己認的欄 id(欄頭選單帶進來的、產品照表格組的條件):巢狀路徑沒給 `id` 時跟 `id` 不同 */
+  tableId?: string
   label: string
   type: ColumnType
   /** 這一欄關掉了篩選(`lib/column-menu.ts` `columnAllowsFilter`):不能新選,存下來的條件照樣顯示 */
@@ -141,9 +144,12 @@ const valueShapeOf = (condition: FilterCondition, column: FilterColumn | undefin
   const opSpec = column ? getOperatorSpec(column.type, condition.op) : null
   return column && opSpec ? getValueShape(opSpec, column.type, column.includeTime) : null
 }
+/** 條件指的是哪一欄:面板交出來的欄名優先,表格自己的 id 也認(同 `filter-tree.ts` 求值) */
+export const columnOfField = (columns: FilterColumn[], field: string): FilterColumn | undefined =>
+  columns.find((c) => c.id === field) ?? columns.find((c) => c.tableId === field)
 /** 這個面板(平鋪 = 全部條件、巢狀 = 所有群組的條件)用哪一種排法 */
 export const filterRowLayout = (conditions: FilterCondition[], columns: FilterColumn[]): FilterRowLayout =>
-  conditions.some((c) => /^date(time)?_range$/.test(valueShapeOf(c, columns.find((col) => col.id === c.field)) ?? '')) ? RANGE_LAYOUT : PLAIN_LAYOUT
+  conditions.some((c) => /^date(time)?_range$/.test(valueShapeOf(c, columnOfField(columns, c.field)) ?? '')) ? RANGE_LAYOUT : PLAIN_LAYOUT
 /** 格子自帶 w-full(= 軌道寬,往左疊 1px 後右邊會空 1px);改成 auto 才會撐滿軌道 */
 const CELL = '!w-auto !min-w-0'
 
@@ -233,10 +239,11 @@ export function FilterRow({
   minWidth?: string
   labels: ResolvedDataTableFilterPanelLabels
 }) {
-  const colInfo = filterableColumns.find((c) => c.id === condition.field)
+  const colInfo = columnOfField(filterableColumns, condition.field)
+  const field = colInfo?.id ?? condition.field
   const fieldOptions = React.useMemo(
-    () => filterableColumns.filter((c) => canPickColumn(c, condition.field)).map((c): SelectOption => ({ value: c.id, label: c.label })),
-    [filterableColumns, condition.field],
+    () => filterableColumns.filter((c) => canPickColumn(c, field)).map((c): SelectOption => ({ value: c.id, label: c.label })),
+    [filterableColumns, field],
   )
   const operatorOptions = getOperatorOptions(colInfo?.type, labels)
   const hasField = !!condition.field
@@ -259,7 +266,7 @@ export function FilterRow({
           className={cn(CELL, '[&_.text-fg-muted:not(svg)]:!text-fg-secondary')}
           size="sm"
           options={fieldOptions}
-          value={condition.field}
+          value={field}
           onChange={onChangeField}
           placeholder={labels.fieldPlaceholder}
           aria-label={labels.fieldAriaLabel}

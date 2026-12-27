@@ -12,10 +12,11 @@ import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { ColumnType } from './column-types'
 import { columnAllowsFilter } from './lib/column-menu'
-import { getColumnId, getColumnLabel, getColumnMeta } from './lib/column-meta'
+import { getColumnId, getColumnLabel, getColumnMeta, getTableColumnId } from './lib/column-meta'
 import { dateFilterFormat } from './lib/date-format'
 import {
   canPickColumn,
+  columnOfField,
   FilterRow,
   GroupBlock,
   filterRowLayout,
@@ -92,6 +93,7 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
     if (!type) continue
     out.push({
       id,
+      tableId: getTableColumnId(col),
       label: getColumnLabel(col, id),
       type,
       closed: !columnAllowsFilter(col), // 關掉篩選的欄與時間欄照收(存下來的條件要看得到欄名與值),能不能新選看 canPickColumn
@@ -284,12 +286,12 @@ function DataTableFilterPanelInner<TData extends RowData>({
     if (handledPrefillRef.current === prefilledColumnId) return
     handledPrefillRef.current = prefilledColumnId
     if (!prefilledColumnId) return
-    const colInfo = filterableColumns.find((c) => c.id === prefilledColumnId)
+    const colInfo = columnOfField(filterableColumns, prefilledColumnId)
     if (colInfo && canPickColumn(colInfo) && canAddCondition) {
       const cond: FilterCondition = {
         kind: 'cond',
         id: newId(),
-        field: prefilledColumnId,
+        field: colInfo.id,
         op: getDefaultOperator(colInfo.type),
         value: '',
         // 2026-07-14 deep-audit fix:補 datePrecision(原漏 → datetime(includeTime=true)欄
