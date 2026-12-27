@@ -58,7 +58,6 @@ import {
 import {
   ROVING_CONTROL_SELECTOR,
   applyRovingAction,
-  adjustsWithVerticalKeys,
   isTextEntryElement,
   listRovingControls,
   pickRovingTabStop,
@@ -1317,7 +1316,6 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         controlCount: actions.length,
         controlIndex: onRow ? -1 : actions.indexOf(target),
         controlIsTextEntry: !onRow && isTextEntryElement(target),
-        controlAdjustsVertically: !onRow && adjustsWithVerticalKeys(target),
         caretAtEnd: !onRow && !isImeComposing(e) && releasesArrowRight(target, e.repeat),
         tree: { hasChildren: wrapper?.dataset.treeHasChildren === 'true', expanded: expandedIds.has(id), hasParent: parentId != null },
         // 打字跳位只在列上(按鈕上打字沒有意義;動作格裡的輸入框由 controlIsTextEntry 保住自己的打字)

@@ -60,8 +60,6 @@ export interface RovingKeyInput {
   controlIndex: number
   /** 焦點所在的東西是文字輸入(輸入框 / 多行框 / 下拉 / 可編輯區):方向鍵、Home / End、Enter / 空白鍵都屬於它自己 */
   controlIsTextEntry?: boolean
-  /** 焦點所在的東西用 ↑ ↓ 調值(`adjustsWithVerticalKeys`:滑桿、評分):↑ ↓ / Home / End / PageUp / PageDown 屬於它自己;← → 照舊在這一項的東西之間走 */
-  controlAdjustsVertically?: boolean
   /** 「這一項」本身是文字輸入(只有 Command 的搜尋框):← / Home / End / 打字屬於插入點 */
   itemIsTextEntry?: boolean
   /** 焦點在文字輸入上時(Command 的搜尋框、或列裡的輸入框):插入點已在字尾、沒有選取範圍(搜尋框 `isCaretAtEnd`、列裡的輸入框 `releasesArrowRight`)。不在字尾時 → 要留給插入點移動 */
@@ -114,8 +112,6 @@ export type RovingKeyAction =
   | { type: 'typeahead'; char: string }
 
 const REORDER_KEYS: readonly string[] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
-/** 調值的控件自己要的鍵(W3C APG Slider 的鍵盤表,扣掉 ← →) */
-const VERTICAL_ADJUST_KEYS: readonly string[] = ['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']
 const isReorderKey = (key: string): key is RovingReorderKey => REORDER_KEYS.includes(key)
 
 /**
@@ -154,10 +150,6 @@ export function resolveRovingKey(input: RovingKeyInput): RovingKeyAction {
         ? { type: 'control', index: input.controlIndex + 1 }
         : { type: 'none' }
     }
-    // 滑桿、評分:↑ ↓ 與 Home / End 留給它調值,← → 照舊走到旁邊的東西、第一個再按 ← 回項目 —— 四個方向都讓出去的話,排在它後面的「⋯」鍵盤就到不了。
-    // W3C APG Toolbar 逐字:Up Arrow / Down Arrow "can be reserved for operating controls, such as spin buttons that require vertical arrow keys to operate."
-    // (<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>)
-    if (input.controlAdjustsVertically && VERTICAL_ADJUST_KEYS.includes(key)) return { type: 'none' }
     switch (key) {
       case 'ArrowRight':
         // 已是最後一個 → 不動(W3C 樹狀表格:最右一格按 → 焦點不移動)
@@ -380,11 +372,6 @@ export function isCaretAtEnd(el: Element): boolean {
  */
 export function releasesArrowRight(el: Element, repeat: boolean): boolean {
   return !repeat && isCaretAtEnd(el) && getComputedStyle(el).direction !== 'rtl' && el.getAttribute('aria-expanded') !== 'true' && !/^(inline|both)$/.test(el.getAttribute('aria-autocomplete') ?? '')
-}
-
-/** 用 ↑ ↓ 調值的控件:滑桿的把手、可打分的評分(兩者都是 `role="slider"`)、原生 range。能打字的數字欄是文字輸入,走 `isTextEntryElement`。 */
-export function adjustsWithVerticalKeys(el: Element): boolean {
-  return el.matches('[role="slider"], input[type="range"]')
 }
 
 /**

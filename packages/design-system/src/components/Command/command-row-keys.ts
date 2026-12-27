@@ -5,7 +5,6 @@ import * as React from "react"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 // 「列上有小按鈕的一串」鍵盤路線的唯一判定(與 Sidebar / TreeView / FileUpload 共用)
 import {
-  adjustsWithVerticalKeys,
   isCaretAtEnd,
   isTextEntryElement,
   listRovingControls,
@@ -64,7 +63,6 @@ export function routeCommandRowKeys(event: React.KeyboardEvent<HTMLDivElement>, 
     controlCount: controls.length,
     controlIndex: itemEl ? controls.indexOf(target) : -1,
     controlIsTextEntry: !!itemEl && isTextEntryElement(target),
-    controlAdjustsVertically: !!itemEl && adjustsWithVerticalKeys(target),
     itemIsTextEntry: onInput,
     caretAtEnd: onInput ? isCaretAtEnd(target) : itemEl ? releasesArrowRight(target, event.repeat) : true,
     defaultPrevented: event.defaultPrevented,

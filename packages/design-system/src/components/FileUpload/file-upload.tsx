@@ -14,7 +14,6 @@ import { fieldEmptyColorClass, useFieldContext, useFieldControlIdentity, useFiel
 import {
   ROVING_CONTROL_SELECTOR,
   applyRovingAction,
-  adjustsWithVerticalKeys,
   isTextEntryElement,
   listRovingControls,
   pickRovingTabStop,
@@ -339,7 +338,6 @@ const FileUpload = /* @__PURE__ */ withStatics({
         controlCount: controls.length,
         controlIndex: onRow ? -1 : controls.indexOf(target),
         controlIsTextEntry: !onRow && isTextEntryElement(target),
-        controlAdjustsVertically: !onRow && adjustsWithVerticalKeys(target),
         caretAtEnd: !onRow && !isImeComposing(event) && releasesArrowRight(target, event.repeat),
         defaultPrevented: event.defaultPrevented,
         metaKey: event.metaKey,

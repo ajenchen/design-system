@@ -2122,14 +2122,6 @@
       "reason": "overlay-anchor-visibility.ts 的四個 class 收進 styles/base.css 的 anchor-visibility,另加「焦點在裡面時用全透明藏」;錨點看得到時兩種寫法一樣。實量:表格進編輯打開的浮層位置 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
     },
     {
-      "attr": "class",
-      "pattern": "(group-data-\\[collapsible=icon\\]:hidden pointer-events-none) row-own-click-takes-pointer$",
-      "replacement": "$1 [&_:is(button,a[href],[role=button],[tabindex])]:pointer-events-auto",
-      "seenIn": "stories|design-system-components-sidebar-展示--row-sync",
-      "change": "0.1.0-beta.168 BL-1236 側欄列尾有自己動作的控件整顆接指標",
-      "reason": "sidebar.tsx 列尾容器接指標的名單(寫在 sidebar.css 的 row-own-click-takes-pointer)由四種改成跟別的列同一份(多了輸入框、滑桿、開關、停用的控件);只影響按得到哪裡,不影響畫面。實量:四則側欄範例位置 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
-    },
-    {
       "attr": "style",
       "pattern": "--aspect-ratio-value: \\d+(?:\\.\\d+)?;\\s?",
       "replacement": "",
