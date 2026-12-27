@@ -1422,7 +1422,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       }
       if (t === container) {
         const now = axis.observedContent(entry)
-        if (Math.abs(now - u.contentW) <= FIT_EPSILON_PX) return false
+        if (!(Math.abs(now - u.contentW) > FIT_EPSILON_PX)) return false // 量不出數字的也不重量
         clearTimeout(settled)
         if (!u.still?.(now) || toolbarRowPropped(container, axis)) return true
         u.contentW = now
