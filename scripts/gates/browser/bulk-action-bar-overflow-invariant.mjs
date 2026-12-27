@@ -45,7 +45,8 @@
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
  *        file-*      FileItem 列尾同一套(file-item.spec.md「Actions」的「放不下時收進「⋯」」;不是工具列):
  *          file-fits   大小剛好放得下一行 → 四顆都在、沒有「⋯」;
- *          file-folds  剛好放得下 1 / 2 / 3 顆的寬(由量到的字寬算)→ 大小一行、鈕不凸出、不疊字,收的是最後幾顆而且不多收;
+ *          file-folds  剛好放得下 1 / 2 / 3 顆的寬(由量到的字寬算;「1023.9 KB」、很短的「12 B」、折行的長句各一輪)→ 大小一行、鈕不凸出、不疊字,
+ *                      收的是最後幾顆而且不多收;長句最多算 4rem,不為了它整排收光;
  *                      縮圖、大小加一顆「⋯」就超過了 → 仍收到只剩「⋯」,不是整排留著;
  *          file-name   沒有大小那一行(rich 沒給說明、compact)→ 檔名看得到至少一個字加刪節號,看得到就不多收;
  *          file-menu   「⋯」裡 = 收起的那幾顆(同先後、停用照停用),按下 = 那顆按鈕自己的 onClick 一次、整列的 onClick 不跟著跑;
@@ -632,18 +633,23 @@ async function runVariant(page, label, mutate) {
     const bad = (x) => [x.lines !== 1 && `大小 ${x.lines} 行`, x.outside > TOL && `凸出 ${Math.round(x.outside)}px`, x.overlap && '疊到字'].filter(Boolean).join('、')
     const say = (x) => `${x.buttons.map((b) => b.name).join('、')}${bad(x) ? `(${bad(x)})` : ''}`
     // 卡片寬由量到的字寬算(每台機器的字型寬不同,寫死像素會剛好卡在邊上):rich = 縮圖、內距、間距 94 + 一顆鈕 24;每多一顆 32
-    const LONG = '1023.9 KB', SHORT = '12 B', MIDDLE = '512 KB'
+    const LONG = '1023.9 KB', SHORT = '12 B', MIDDLE = '512 KB', SENTENCE = '檔案太大，請先壓縮到 10 MB 以下，再重新上傳一次'
     const needs = {}
     for (const size of [LONG, SHORT, MIDDLE]) needs[size] = (await file({ w: 600, size })).need
+    // 長句最多算 4rem(64),照舊折行。這一句與「12 B」離 4rem 都很遠:「1023.9 KB」在有些字型下剛好約 64,只用它的話,固定留 4rem 看不出錯(CI 2026-12-27)
+    needs[SENTENCE] = 64
     /** 剛好放得下 n 顆(收起來時「⋯」也算一顆),再多留 spare */
     const cardFor = (size, n, spare = 2) => 94 + 24 + 32 * (n - 1) + needs[size] + spare
     const fits = [await file({ w: cardFor(LONG, 4), size: LONG }), await file({ w: cardFor(SHORT, 4), size: SHORT })]
     add('file-fits', fits.every((x) => !bad(x) && same(x.buttons.map((b) => b.name), FILE_ACTIONS)), `${LONG}:${say(fits[0])};${SHORT}:${say(fits[1])}`)
     const folds = []
-    for (const n of [0, 1, 2, 3]) folds.push({ n, x: await file({ w: n ? cardFor(LONG, n) : cardFor(LONG, 1, -24), size: LONG }) })
+    for (const size of [LONG, SHORT, SENTENCE]) for (const n of [0, 1, 2, 3]) folds.push({ size, n, x: await file({ w: n ? cardFor(size, n) : cardFor(size, 1, -24), size }) })
     const folded = ({ x }) => x.buttons.length - 1 // 看得見的動作顆數(不含「⋯」)
-    add('file-folds', folds.every((f) => (f.n ? !bad(f.x) && f.x.buttons.length === f.n : f.x.lines === 1 && f.x.buttons.length === 1) && f.x.buttons.at(-1).name === MORE && same(f.x.buttons.slice(0, -1).map((b) => b.name), FILE_ACTIONS.slice(0, folded(f))) && f.x.room < f.x.pitch - TOL),
-      folds.map(({ n, x }) => `${n ? `放得下 ${n} 顆` : '連「⋯」都放不下'}:${say(x)}(文字欄多 ${Math.round(x.room)}px)`).join(';'))
+    // 長句本來就折行,不看行數;多收了沒有 = 顆數剛好 n(大小那兩種另看文字欄剩的寬放不下下一顆)
+    const foldOk = ({ size, n, x }) => (n ? x.buttons.length === n && (size === SENTENCE ? x.outside <= TOL && !x.overlap : !bad(x)) : x.buttons.length === 1 && (size === SENTENCE || x.lines === 1))
+      && x.buttons.at(-1).name === MORE && same(x.buttons.slice(0, -1).map((b) => b.name), FILE_ACTIONS.slice(0, folded({ x }))) && (size === SENTENCE || x.room < x.pitch - TOL)
+    add('file-folds', folds.every(foldOk),
+      folds.map((f) => `${f.size === SENTENCE ? '長句' : f.size} ${f.n ? `放得下 ${f.n} 顆` : '連「⋯」都放不下'}:${f.size === SENTENCE ? f.x.buttons.map((b) => b.name).join('、') : say(f.x)}(文字欄多 ${Math.round(f.x.room)}px)${foldOk(f) ? '' : ' ✗'}`).join(';'))
     // 沒有大小那一行:扣掉前綴、內距與四顆鈕(rich 94 + 120、compact 60 + 120)之後,只剩 14 給檔名 → 收;剩 34 → 一顆都不收
     const nameless = []
     for (const [mode, used] of [['rich', 214], ['compact', 180]]) for (const room of [14, 34]) nameless.push({ mode, room, x: await file({ w: used + room, mode, name: '第三季行動版結帳流程.pdf' }) })
@@ -700,7 +706,7 @@ async function runVariant(page, label, mutate) {
     add('file-loop', !looped.loops.length, `${looped.collapsed} 格收了按鈕;丟錯 ${looped.loops.length} 格${looped.loops.length ? `:${looped.loops.slice(0, 4).join('、')}…` : ''}`)
     const kept = [await file({ w: cardFor(LONG, 2), size: LONG, wrap: true }), await file({ w: cardFor(LONG, 1, -24), size: LONG, names: ['下載'] })]
     add('file-as-is', same(kept.map((x) => x.buttons.map((b) => b.name)), [FILE_ACTIONS, ['下載']]) && kept[1].outside <= TOL, kept.map((x) => `${x.buttons.map((b) => b.name).join('、')}(凸出 ${Math.round(x.outside)}px)`).join(';'))
-    const tabs = [await file({ w: cardFor(LONG, 4), size: LONG }), await file({ w: cardFor(LONG, 2), size: LONG }), await file({ w: 206, size: '檔案太大', mode: 'compact', status: 'error' })]
+    const tabs = [await file({ w: cardFor(SHORT, 4), size: SHORT }), await file({ w: cardFor(SHORT, 2), size: SHORT }), await file({ w: 206, size: '檔案太大', mode: 'compact', status: 'error' })]
     add('file-tab', tabs[0].buttons.length === 4 && tabs[1].buttons.length === 2 && tabs.every((x, i) => !x.role && x.buttons.every((b) => b.tab === 0) && x.buttons.some((b) => b.name === MORE) === i > 0), tabs.map((x) => `${x.buttons.map((b) => `${b.name}${b.tab}`).join('、')} role=${x.role}`).join(';'))
     await file({ w: cardFor(LONG, 2), size: LONG, list: true })
     const fileAt = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? 'body' : a.getAttribute('data-file-upload-row') ?? a.getAttribute('aria-label') ?? a.textContent })
