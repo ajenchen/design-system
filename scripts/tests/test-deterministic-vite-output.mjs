@@ -182,3 +182,18 @@ test('出貨的樣式檔不帶註解:規則一條都不變,授權聲明留著', 
   const day = readFileSync('node_modules/react-day-picker/src/style.css', 'utf8')
   assert.ok(rules(out) > rules(day) && rules(day) > 50)
 })
+
+test('出貨檔併進去的第三方都附了授權:JS 一個都沒併,樣式只有 react-day-picker', () => {
+  const src = path.join(root, 'src') + path.sep
+  for (const file of globSync('dist/**/*.js.map', { cwd: root })) {
+    const at = path.dirname(path.join(root, file))
+    for (const source of JSON.parse(readFileSync(path.join(root, file), 'utf8')).sources) assert.ok(path.resolve(at, source).startsWith(src), `${file} 併進了 ${source}`)
+  }
+  // 樣式沒有對照圖:從原始碼 import 的樣式認,不是相對路徑的就是別人的
+  const imported = globSync('src/**/*.{ts,tsx}', { cwd: root }).flatMap((file) => [...readFileSync(path.join(root, file), 'utf8').matchAll(/^import ['"]([^.@][^'"]*\.css)['"]/gm)].map((m) => m[1]))
+  assert.deepEqual([...new Set(imported)], ['react-day-picker/style.css'])
+  const notices = readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8')
+  const { version } = JSON.parse(readFileSync('node_modules/react-day-picker/package.json', 'utf8'))
+  assert.ok(notices.includes(readFileSync('node_modules/react-day-picker/LICENSE', 'utf8').trimEnd()), '授權全文跟裝著的那一版不同')
+  assert.ok(notices.includes(`react-day-picker-${version}.tgz`), '版本跟裝著的不同')
+})
