@@ -143,7 +143,7 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.
 const VERSION_DEPENDENT = process.argv.includes('--version-dependent')
 if (VERSION_DEPENDENT && (ONLY || process.argv.some((a) => a.startsWith('--shard=')))) { console.error('✗ --version-dependent 不與 --only / --shard 併用'); process.exit(2) }
 /**
- * `--shard=<k>/<n>`(selftest):只跑 MUTANTS 裡索引 % n === k 的那一片。CI 把對照組拆成 n 片平行跑
+ * `--shard=<k>/<n>`(selftest):只跑 MUTANTS 裡索引 % n === n − 1 − k 的那一片(除不盡多出來的落在後面幾片;第 0 片還要跑基準)。CI 把對照組拆成 n 片平行跑
  * (ci.yml verify-browser-nested-dismiss 的 matrix;同 escape-and-focus-contract-invariant.mjs):各片各自驗「每個突變剛好紅它的 expectRed」;
  * 覆蓋率改成靜態驗 —— 每一條契約列都必須出現在某個突變的 expectRed(只在第 0 片驗:同一份 MUTANTS,各片驗 = 重複)。
  * 基準 = 一趟完整判定,只在第 0 片跑(2026-11-26:每片都跑 = 同一趟判定一次 CI 跑 n 次);其他片的每個突變那一趟也量全部列、紅的列必須剛好等於 expectRed,所以現行原始碼哪一列退步,那幾片照樣紅,第 0 片的基準另印判定那一行。不給 = 一片跑全部(本機 `npm run test:overlay-nested-dismiss`、meta-test)。
@@ -1780,7 +1780,8 @@ try {
     if (!withBaseline) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:基準(一趟完整判定)與靜態覆蓋只在第 0 片跑;這一片每個突變那一趟仍量全部列,紅的列必須剛好等於 expectRed`)
     const covered = new Set()
     const RUN = (ONLY ? MUTANTS.filter((m) => ONLY.includes(m.id)) : VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS)
-      .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
+      // 從最後一片往前分:除不盡多出來的突變落在後面幾片,不落在還要跑基準的第 0 片
+      .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.n - 1 - SHARD.k)
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     if (ONLY && RUN.length !== ONLY.length) throw new InstrumentError(`--only 指名的突變不存在:${ONLY.filter((id) => !MUTANTS.some((m) => m.id === id)).join(', ')}`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)

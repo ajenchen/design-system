@@ -67,14 +67,22 @@
  *   綠: 現行原始碼每一格符合。harness 載不起來 / 找不到列 / 1280 放不下 6 顆(基準寬量不到)= 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *   不涵蓋: 收合的量法本身逐 1px 的行為(scripts/gates/browser/action-bar-toolbar-invariant.mjs);選單的長相(DropdownMenu 自己的範例)。
  *
- * 用法:node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs [--selftest] [--root=<dir>] [--lanes=<n>]
+ * 用法:node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs [--selftest [--shard=<k>/<n>]] [--root=<dir>] [--lanes=<n>]
  */
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
-import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { ciShardCount } from '../../lib/ci-shard-count.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 const SOURCE_ROOT = resolveSourceRoot()
+/**
+ * `--shard=<k>/<n>`(只跟 --selftest 用):只跑 MUTANTS 裡索引 % n === k 的那一片(CI 分幾格看 ci.yml;寫法同 form-validation-contract)。新加的突變自動分到某一片,不必登記。
+ * 不分片時 CI 那一步跑到 18.6 分,把整格頂到 25 分上限被取消(2026-12-27,BL-1450)。現行原始碼那一趟每片都跑:那一片的紅才歸得到突變。
+ * 啟動就驗:n 跟 ci.yml 的片數相同、ci.yml 剛好寫了 0/n … (n−1)/n(少一片、重複都紅)、突變名不重複、每一格都有突變宣告會弄紅它。
+ */
+const SHARD = shardFromArgs()
+if (SHARD && !SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
 const WIDTHS = [390, 768, 1280]
 const COUNTS = [4, 6]
 const NAMES = ['指派負責人', '加標籤', '移到專案', '下載', '封存', '刪除']
@@ -889,6 +897,19 @@ const lanes = pageLanes({
 try {
   const problems = []
   const covered = new Set()
+  const mine = MUTANTS.filter((_, i) => !SHARD || i % SHARD.n === SHARD.k)
+  if (SELFTEST) {
+    const twice = MUTANTS.map((m) => m.id).filter((id, i, ids) => ids.indexOf(id) !== i)
+    if (twice.length) throw new InstrumentError(`突變名重複:${twice.join('、')}`)
+    const unclaimed = CHECK_IDS.filter((id) => !MUTANTS.some((m) => m.redWhen(id)))
+    if (unclaimed.length) throw new InstrumentError(`${unclaimed.join(' / ')} 沒有任何突變宣告會弄紅它 —— 它的綠燈是零證據`)
+  }
+  if (SHARD) {
+    const inCi = ciShardCount('scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs') // 少一片、重複、兩個 job 切法不同 → 它自己丟錯
+    if (SHARD.n !== inCi) throw new InstrumentError(`--shard 分 ${SHARD.n} 片,ci.yml 分 ${inCi} 片`)
+    if (!mine.length) throw new InstrumentError(`第 ${SHARD.k}/${SHARD.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
+    console.log(`· 分片 ${SHARD.k}/${SHARD.n}:${mine.length} / ${MUTANTS.length} 個突變,加現行原始碼一趟`)
+  }
   const onBase = (base) => {
     report(base)
     const baseRed = redIds(base.checks)
@@ -904,7 +925,7 @@ try {
     else { report(result); problems.push(`${m.id}:多紅 ${red.filter((x) => !want.includes(x)).join(', ') || '無'};該紅沒紅 ${want.filter((x) => !red.includes(x)).join(', ') || '無'}`) }
   }
   await runLanes({
-    items: SELFTEST ? [null, ...MUTANTS] : [null], // null = 現行原始碼(基準)
+    items: SELFTEST ? [null, ...mine] : [null], // null = 現行原始碼(基準)
     lanes: LANES,
     ...lanes,
     run: async (m, { page }) => {
@@ -915,10 +936,11 @@ try {
     onResult: (result, m) => (m ? onMutant(result, m) : onBase(result)),
   })
   if (SELFTEST) {
-    const uncovered = CHECK_IDS.filter((id) => !covered.has(id))
+    // 分片時各片只看得到自己那幾個突變:每片證明自己的突變剛好紅宣告的格,加上開頭驗過「每一格都有突變宣告」,合起來就是全部覆蓋
+    const uncovered = SHARD ? [] : CHECK_IDS.filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) { console.log('\n✗ selftest:量具不可信 ——'); for (const p of problems) console.log(`  - ${p}`); process.exitCode = 1 }
-    else console.log(`\n✓ selftest:${MUTANTS.length} 個突變各自剛好紅了該紅的格(${CHECK_IDS.length} 格全被覆蓋)—— 量具會紅`)
+    else console.log(`\n✓ selftest${SHARD ? ` 第 ${SHARD.k}/${SHARD.n} 片` : ''}:${mine.length} 個突變各自剛好紅了該紅的格(${CHECK_IDS.length} 格${SHARD ? '都有突變宣告會弄紅它' : '全被覆蓋'})—— 量具會紅`)
   }
 } catch (error) {
   if (!(error instanceof InstrumentError)) throw error

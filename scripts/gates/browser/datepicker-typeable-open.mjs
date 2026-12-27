@@ -60,13 +60,34 @@
 //   `--selftest` 對每一條各造回修前形狀(H_MUTANTS),必須剛好紅它宣告的那幾列。`--source` = 只跑 H 段(不需要 Storybook 建置);`--root=<dir>` 改量另一棵樹。
 //   H 段的每一列、每個對照組與 G 段的對照組分給幾個瀏覽器同時做(`--lanes=<n>`,預設照核心數、最多 4;scripts/lib/browser-lanes.mjs)。
 //
-// Run: `node scripts/gates/browser/datepicker-typeable-open.mjs [--selftest] [--lanes=<n>] [--source [--root=<dir>]]`
+// 分片(2026-12-27,BL-1450;CI 分幾格看 ci.yml):`--selftest --shard=<k>/<n>`:H 段的對照組與 G 段的對照組照順序輪流分到各片(新加的自動分,不必登記);
+//   現行原始碼那一趟(A–H 全部)每片都跑,那一片的紅才歸得到對照組。啟動就驗:n 跟 ci.yml 的片數相同、ci.yml 剛好寫了 0/n … (n−1)/n、對照組名不重複。
+//   分片前這一支在 CI 跑 21 分,整格到 22.2 分(上限 25)。
+//
+// Run: `node scripts/gates/browser/datepicker-typeable-open.mjs [--selftest [--shard=<k>/<n>]] [--lanes=<n>] [--source [--root=<dir>]]`
 
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
 import { openStory, StoryRenderInstrumentError, launchBrowser, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
-import { InstrumentError, REACT19_STRICT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REACT19_STRICT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { ciShardCount } from '../../lib/ci-shard-count.mjs'
+
+/** 分片(見檔頭)。少一片、重複、兩個 job 切法不同 → ciShardCount 自己丟錯 */
+const SHARD=shardFromArgs()
+if(SHARD&&!process.argv.includes('--selftest')){ console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
+if(SHARD){
+  const inCi=ciShardCount('scripts/gates/browser/datepicker-typeable-open.mjs')
+  if(SHARD.n!==inCi){ console.error(`✗ INSTRUMENT-FAIL --shard 分 ${SHARD.n} 片,ci.yml 分 ${inCi} 片`); process.exit(1) }
+}
+/** 這一片要跑的對照組;名字重複、這一片一個都沒分到 = 儀器失效 */
+const mineOf=(controls,what)=>{
+  const twice=controls.map((c)=>c.title).filter((t,i,all)=>all.indexOf(t)!==i)
+  const mine=controls.filter((_,i)=>!SHARD||i%SHARD.n===SHARD.k)
+  if(twice.length||!mine.length){ console.error(`✗ INSTRUMENT-FAIL ${what}對照組${twice.length?`名字重複:${twice.join('、')}`:`在第 ${SHARD.k}/${SHARD.n} 片一個都沒有`}`); process.exit(1) }
+  if(SHARD) console.log(`· 分片 ${SHARD.k}/${SHARD.n}:${what}對照組 ${mine.length} / ${controls.length} 個`)
+  return mine
+}
 
 // ── H) 寫出去的值(原始碼 harness)────────────────────────────────────────────────────────────────
 const H_NOW='2026-12-22T12:39:45'
@@ -502,7 +523,7 @@ async function sourceSection(selftest){
   const rows=[]
   try {
     const base=Object.assign({},...await inLanes(Object.keys(H_ROWS),(id)=>runH([id]))); for(const [id,r] of Object.entries(H_ROWS)) rows.push([`${id} ${r.title}`,base[id]===null,base[id]??''])
-    if(selftest&&rows.every(([,ok])=>ok)) for(const [m,res] of await inLanes(H_MUTANTS,async(m)=>[m,await runH([...m.red,...m.run],m)])){
+    if(selftest&&rows.every(([,ok])=>ok)) for(const [m,res] of await inLanes(mineOf(H_MUTANTS,'H 段'),async(m)=>[m,await runH([...m.red,...m.run],m)])){
       const red=Object.keys(res).filter(id=>res[id]!==null)
       rows.push([`對照組「${m.title}」剛好紅 ${m.red.join(' / ')}`,JSON.stringify([...red].sort())===JSON.stringify([...m.red].sort()),red.map(id=>`${id}:${res[id]}`).join(' | ')||'(無)'])
     }
@@ -849,7 +870,7 @@ for(const [id,t] of Object.entries(G_ROWS)) ck(`${id} ${t}`, g0[id]?.ok, g0[id]?
 for(const id of G_T) ck(`${id}t 日期加時間那一格:${G_ROWS[id]}`, g0[id+'t']?.ok, g0[id+'t']?.detail??'沒有量到')
 if(SELFTEST){
   if(Object.values(g0).some(r=>!r.ok)) { out.push('✗ selftest:不動頁面的 G 段就紅了(先修產品,對照組才有意義)'); fail++ }
-  else for(const [c,r] of await inLanes(G_CONTROLS,async(c)=>[c,await runAll(c.init)])){
+  else for(const [c,r] of await inLanes(mineOf(G_CONTROLS,'G 段'),async(c)=>[c,await runAll(c.init)])){
     const red=[...Object.keys(G_ROWS),...G_T.map(i=>i+'t')].filter(id=>!r[id]?.ok)
     const want=[...c.red,...c.red.filter(i=>G_T.includes(i)).map(i=>i+'t')]
     const pass=JSON.stringify(red.sort())===JSON.stringify(want.sort())

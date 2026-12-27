@@ -120,7 +120,7 @@
  * 用法:
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs                判定(現行原始碼)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest     對照組(全部單一根因突變)
- *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只跑第 k 片的突變;基準與原始碼段只在第 1 片(見 SHARD)
+ *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只跑第 k 片的突變;基準只在第 1 片(見 SHARD)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --lanes=<n>       同時開幾個瀏覽器(見 LANES)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  *   node scripts/gates/browser/data-table-click-outside-invariant.mjs --shot=<dir>   另存每列動作後的畫面(前後圖用;不影響判定)
@@ -149,8 +149,8 @@ import { PNG } from 'pngjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
- * `--shard=<k>/<n>`(CI matrix 用):每片只跑分到的突變(每個突變仍量全部列,紅的列必須剛好等於 expectRed);基準(一趟完整判定)、突變對契約列的靜態覆蓋、
- * (K)(Q)原始碼段只在第 1 片(只有一片時第 0 片)跑。突變不分給第 0 片:那一格最滿(同格別支的基準也在那裡,2026-12-25 CI 19.9 分)。
+ * `--shard=<k>/<n>`(CI matrix 用):每片只跑分到的突變(每個突變仍量全部列,紅的列必須剛好等於 expectRed);基準(一趟完整判定)、突變對契約列的靜態覆蓋
+ * 只在第 1 片(只有一片時第 0 片)跑。(K)(Q)原始碼段的突變也平分給第 1 片以後(sourceMutantShards 把第 1 片那一趟現行原始碼算進去);2026-12-27 前整段壓在第 1 片,四十幾個突變,那一格 20.7 分(BL-1450)。突變不分給第 0 片:那一格最滿(同格別支的基準也在那裡,2026-12-25 CI 19.9 分)。
  * 2026-12-25 前整支塞在第 1 片:列與突變加到二十趟,那一格跑滿 25 分被取消。分片由閘自己依 k 判斷(不在 workflow 寫 `if: matrix.shard == …`:
  * 格數改了那種條件會讓步驟全被略過);matrix 必須剛好涵蓋 0..n−1,由 ci-workflow-scope.test.mjs 驗。不給 = 全跑。
  */
@@ -1510,7 +1510,7 @@ try {
   } else {
     const problems = []
     const mine = MUTANTS.filter((_, i) => !SHARD || shardOfMutant(i, SHARD.n) === SHARD.k)
-    if (!OWNER) console.log(`· 分片 ${SHARD.k}/${SHARD.n}:${mine.length} 個突變;基準、靜態覆蓋與原始碼段只在第 ${1 % SHARD.n} 片跑`)
+    if (!OWNER) console.log(`· 分片 ${SHARD.k}/${SHARD.n}:${mine.length} 個突變;基準與靜態覆蓋只在第 ${1 % SHARD.n} 片跑`)
     if (!OWNER && !mine.length) throw new InstrumentError(`第 ${SHARD.k}/${SHARD.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
     let contractIds = null
     const onBaseline = (baseline) => {
@@ -2328,4 +2328,6 @@ const AGAIN_MUTANTS = [
     apply: (src) => replaceOnce(src, /React\.useInsertionEffect\(\(\) => \(\) => queueMicrotask\(\(\) => \{[\s\S]*?\n {2}\}\), \[virtualizer\]\)/, 'React.useEffect(() => () => { if (!overlayHost?.isConnected) overlayHost?.remove() }, [overlayHost])') },
 ]
 if (OWNER && await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE })) process.exitCode = 1
-if (OWNER && await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES })) process.exitCode = 1
+// 第 0 片在檔頭就結束了,所以這一段只分給第 1 … n−1 片
+const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } : null
+if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, shard: SOURCE_SHARD })) process.exitCode = 1
