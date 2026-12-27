@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**按住 Enter 或空白鍵打開、關掉**:焦點換了地方之後,同一次按住的重複按鍵不算數,放開才照常」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#A11y 預設 「觸發鈕的 `aria-controls` 指到那個 `id`」
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「Radix 的 `aria-controls` 必解析到已掛載的 panel」
+ * @implements packages/design-system/src/components/Tabs/tabs.spec.md#A11y 預設 「**浮層關掉還回來的焦點不切換分頁**」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「值的全文一律由整個欄位出、離外框 8px」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「清單、日曆、時間面板打開的那一刻,已經出來的提示收掉」
@@ -369,6 +370,8 @@
  *                      (2026-12-24 修前:剛打開的 Popover 被認成「旁邊的常駐區」,兩層都不關)
  *   F-hovercard-press      卡片開著時點觸發點 → 卡片留著;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
+ *   F-tab-context-return   在沒選中的分頁上按右鍵,再按 Esc、從選單項開對話框再關、在外面捲動 → 焦點還給那顆分頁,選中的不變;之後按 ←、→、Enter 照平常切換(修前:一關選單就切過去)
+ *   F-tab-removed          用右鍵選單刪掉選中的分頁(值給產品管、給 DS 管)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單刪掉沒選中的 → 選中的不變
  *   S-group-unmatched      選項的 group 對不到任何分組 → 照樣列出來(歸到沒有標題的那一組);看得到的 = 「全選」選得到的
  *   S-deselect-keeps-disabled 多選按「取消全選」→ 只拿掉沒停用的;停用而已選的留著、鈕變回「全選」(select-menu.spec.md「架構」)
  *   S-tag-renderer-modes   Combobox 的 tagRenderer 在可編輯 / 唯讀 / 停用 / 純顯示都畫得出來;只有可編輯收得到 onRemove
@@ -3361,6 +3364,43 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(isOutsideLayer\?\.\(event\) && !\([^\n]*\)\) \{/, 'if (isOutsideLayer?.(event)) {'),
   },
   {
+    id: 'tab-switches-on-returned-focus',
+    what: '還回分頁的焦點也算切換(修前:右鍵選單一關,畫面就切到那個分頁)',
+    file: 'components/Tabs/tabs.tsx',
+    // F-tab-removed 連帶:用選單刪掉沒選中的,接到隔壁的焦點把畫面帶走
+    expectRed: ['F-tab-context-return', 'F-tab-removed'],
+    apply: (src) => replaceOnce(src, /isGivenBack\(tab\)/, 'false'),
+  },
+  {
+    id: 'tab-never-switches-on-focus',
+    what: '任何聚焦都不切換(方向鍵走過去,分頁不換)',
+    file: 'components/Tabs/tabs.tsx',
+    // F-tab-removed 連帶:按 Delete 刪掉選中的,焦點先接到隔壁、那一顆才拿掉 —— 接過去也要切換
+    expectRed: ['F-tab-context-return', 'F-tab-removed'],
+    apply: (src) => replaceOnce(src, /isGivenBack\(tab\)/, 'true'),
+  },
+  {
+    id: 'tab-blank-after-selected-removed',
+    what: '選中的分頁刪掉之後,接到隔壁的焦點也不切換(一個都沒選中、內容空白)',
+    file: 'components/Tabs/tabs.tsx',
+    expectRed: ['F-tab-removed'],
+    apply: (src) => replaceOnce(src, /current && current !== tab && isGivenBack/, 'isGivenBack'),
+  },
+  {
+    id: 'returned-focus-only-by-pointer',
+    what: '只有滑鼠關掉的才記得是還回去的(用 Esc 關掉右鍵選單,畫面照樣切到那個分頁)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-tab-context-return'],
+    apply: (src) => replaceOnce(src, /\n  givenBack\.set\(by, target\)\n/, "\n  if (by.kind === 'pointer') givenBack.set(by, target)\n"),
+  },
+  {
+    id: 'context-menu-scroll-return-unmarked',
+    what: '捲動收起右鍵選單時自己聚焦開啟者,不走共用的那一支(捲一下畫面就切到那個分頁)',
+    file: 'components/ContextMenu/context-menu.tsx',
+    expectRed: ['F-tab-context-return'],
+    apply: (src) => replaceOnce(src, /giveBack\(opener, true\)/, 'opener.focus({ preventScroll: true })'),
+  },
+  {
     id: 'hovercard-opens-on-any-focus',
     what: 'HoverCard 的觸發點拿到任何焦點都開卡(2026-12-23 前:滑鼠關掉對話框、焦點還回來就跳卡)',
     file: 'components/HoverCard/hover-card.tsx',
@@ -6013,6 +6053,31 @@ function CoexistChildScene({ kind }) {
     </div>
   )
 }
+// F-tab-context-return:每個檢視分頁一個右鍵選單,「重新命名」開對話框
+// F-tab-removed:「刪除」與 Delete 鍵拿掉那一個檢視,產品用 focusAfterCollectionRemoval 接焦點、沒有自己改選中的值
+function TabContextScene({ uncontrolled }) {
+  const [views, setViews] = React.useState([['list', '清單'], ['board', '看板'], ['calendar', '行事曆'], ['timeline', '時程']])
+  const [view, setView] = React.useState('list')
+  const [renaming, setRenaming] = React.useState(false)
+  const list = React.useRef(null)
+  const remove = (value) => {
+    focusAfterCollectionRemoval(list.current, { removed: list.current.querySelector('[data-view="' + value + '"]'), selector: '[role="tab"]' })
+    setViews((all) => all.filter(([v]) => v !== value))
+  }
+  return (
+    <div style={{ height: 1400 }}>
+      <Tabs {...(uncontrolled ? { defaultValue: 'list' } : { value: view, onValueChange: setView })}><TabsList ref={list} aria-label="檢視">
+        {views.map(([value, name]) => (
+          <ContextMenu key={value}>
+            <ContextMenuTrigger asChild><TabsTrigger value={value} data-view={value} onKeyDown={(e) => { if (e.key === 'Delete') remove(value) }}>{name}</TabsTrigger></ContextMenuTrigger>
+            <ContextMenuContent><DropdownMenuItem data-act="rename" onSelect={() => setRenaming(true)}>重新命名</DropdownMenuItem><DropdownMenuItem data-act="remove" onSelect={() => remove(value)}>刪除</DropdownMenuItem></ContextMenuContent>
+          </ContextMenu>
+        ))}
+      </TabsList>{views.map(([value, name]) => <TabsContent key={value} value={value}>{name}的內容</TabsContent>)}</Tabs>
+      <Dialog open={renaming} onOpenChange={setRenaming}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>重新命名檢視</DialogTitle></DialogHeader><DialogBody><label>名稱<input /></label></DialogBody></DialogContent></Dialog>
+    </div>
+  )
+}
 // F-hovercard-return:人員卡的觸發點同時是對話框的開啟鈕
 function HoverCardReturnScene() {
   const [open, setOpen] = React.useState(false)
@@ -6071,6 +6136,8 @@ const SCENES = {
   coexistChildMenu: () => <CoexistChildScene kind="menu" />,
   coexistChildViewer: () => <CoexistChildScene kind="viewer" />,
   hoverCardReturn: () => <HoverCardReturnScene />,
+  tabContext: () => <TabContextScene />,
+  tabContextOwn: () => <TabContextScene uncontrolled />,
   groupUnmatched: () => <GroupUnmatchedScene />,
   deselect: () => <DeselectScene />,
   modes: () => <ModesScene />,
@@ -10494,6 +10561,44 @@ async function runChecks(page, only, claim = () => true) {
   const keyboard = { ...await page.evaluate(() => ({ onTrigger: !!document.activeElement?.matches('[data-open]'), focusVisible: !!document.activeElement?.matches(':focus-visible') })), after: await cardWithin() }
   check('F-hovercard-return', 'contract', '人員卡的觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 對話框開著時與關掉後都不跳卡;鍵盤 Esc 關、焦點還回來 → 卡照開',
     !mouse.whileOpen && !mouse.after && keyboard.onTrigger && keyboard.focusVisible && keyboard.after, { mouse, keyboard })
+  })
+
+  await part(STYLED, async () => {
+  // ── F-tab-context-return(tabs.spec.md「A11y 預設」Focus)──
+  const tabNow = () => page.evaluate(() => `焦點 ${document.activeElement?.getAttribute('data-view')}、選中 ${document.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute('data-view')}`)
+  const MENU = '[role="menu"][data-state="open"]'
+  /** 開場:在沒選中的「行事曆」上按右鍵 → `close` 關掉 → 依序按 `keys`,每一步記一次 */
+  const afterTabMenu = async (close, keys) => {
+    await scene('tabContext')
+    await page.click('[data-view="calendar"]', { button: 'right' }); await waitSel(MENU, '右鍵選單沒開')
+    await close(); await d.settle()
+    needs(!(await page.$(MENU)) && !(await page.$(`${DIALOG}[data-state="open"]`)), 'F-tab-context-return:選單或對話框沒關')
+    const seen = [await tabNow()]
+    for (const key of keys) { await d.press(key); seen.push(await tabNow()) }
+    return seen.join(' → ')
+  }
+  const tabReturn = {
+    esc: await afterTabMenu(() => d.press('Escape'), ['ArrowLeft', 'ArrowRight']),
+    dialog: await afterTabMenu(async () => { await d.click('[data-act="rename"]'); await waitSel(`${DIALOG}[data-state="open"]`, '重新命名的對話框沒開'); await d.press('Escape') }, ['Enter']),
+    scroll: await afterTabMenu(async () => { await page.mouse.move(700, 500); await page.mouse.wheel(0, 40) }, ['ArrowRight']),
+  }
+  const returned = '焦點 calendar、選中 list'
+  check('F-tab-context-return', 'contract', '在沒選中的分頁上按右鍵,用 Esc、從選單項開對話框再關、在外面捲動關掉 → 焦點還給那顆分頁,選中的不變;之後 ←、→、Enter 照平常切換',
+    tabReturn.esc === `${returned} → 焦點 board、選中 board → 焦點 calendar、選中 calendar` && tabReturn.dialog === `${returned} → 焦點 calendar、選中 calendar` && tabReturn.scroll === `${returned} → 焦點 timeline、選中 timeline`, tabReturn)
+
+  // ── F-tab-removed(產品沒有自己改選中的值;tabs.spec.md「A11y 預設」Focus)──
+  const afterTabRemoved = async (name, view, byKey) => {
+    await scene(name)
+    if (byKey) { await d.focus(`[data-view="${view}"]`); await d.press('Delete') }
+    else { await page.click(`[data-view="${view}"]`, { button: 'right' }); await waitSel(MENU, '右鍵選單沒開'); await d.click('[data-act="remove"]') }
+    await page.waitForSelector(`[data-view="${view}"]`, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('F-tab-removed:分頁沒有刪掉') })
+    await d.settle(); await d.focusStable()
+    return `${await tabNow()}、內容 ${await page.evaluate(() => [...document.querySelectorAll('[role="tabpanel"]')].filter((el) => !el.hidden).map((el) => el.textContent).join())}`
+  }
+  const tabRemoved = { controlled: await afterTabRemoved('tabContext', 'list'), uncontrolled: await afterTabRemoved('tabContextOwn', 'list'), key: await afterTabRemoved('tabContext', 'list', true), other: await afterTabRemoved('tabContext', 'calendar') }
+  const next = '焦點 board、選中 board、內容 看板的內容'
+  check('F-tab-removed', 'contract', '用右鍵選單刪掉選中的分頁(受控、不受控)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單刪掉沒選中的 → 焦點接到隔壁,選中的與內容不變',
+    tabRemoved.controlled === next && tabRemoved.uncontrolled === next && tabRemoved.key === next && tabRemoved.other === '焦點 timeline、選中 list、內容 清單的內容', tabRemoved)
   })
 
   await part(async () => {

@@ -104,19 +104,21 @@ function showFocusOnNextKey(target: HTMLElement): void {
   })
 }
 
-/** 滑鼠的哪一下 → 因為它而還回去的那一顆。以那一下為鍵:下一次輸入一來就收得回來,不抓著已經拿掉的浮層與它背後那一塊 */
+/** 哪一下輸入 → 因為它而還回去的那一顆。以那一下為鍵:下一次輸入一來就收得回來,不抓著已經拿掉的浮層與它背後那一塊 */
 const givenBack = new WeakMap<ReturnType<typeof getLastUserInput>, HTMLElement>()
 
-/** 浮層收起、或一塊從畫面拿掉時還焦點:滑鼠造成的不捲動畫面(檔頭) */
-function giveBack(target: HTMLElement): void {
+/** @internal 浮層收起、或一塊從畫面拿掉時還焦點:滑鼠造成的不捲動畫面(檔頭);`still` = 不管什麼造成的都不捲(使用者正在捲,右鍵選單因此收起) */
+export function giveBack(target: HTMLElement, still?: boolean): void {
   const by = getLastUserInput()
-  const byPointer = by.kind === 'pointer'
-  if (byPointer) givenBack.set(by, target)
-  handFocusTo(target, { preventScroll: byPointer })
+  givenBack.set(by, target)
+  handFocusTo(target, { preventScroll: still || by.kind === 'pointer' })
 }
 
+/** @internal 一聚焦就切換的元件(分頁)先問這一支:這一顆的焦點是還回來的,不是使用者走過來的 → 不切換(再按任何一下就不算了) */
+export const isGivenBack = (el: Element): boolean => givenBack.get(getLastUserInput()) === el
+
 /** @internal 拿到焦點會自己捲進畫面的元件(TreeView 的列)先問這一支:這一顆的焦點是滑鼠按了別處才還回來的 → 不捲(再按任何一下就不算了) */
-export const isGivenBackByPointer = (el: Element): boolean => givenBack.get(getLastUserInput()) === el
+export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput().kind === 'pointer' && isGivenBack(el)
 
 /**
  * 開啟的那一刻記下「此刻握著焦點的元素」(= 之後要還的對象);焦點在 body / 沒有 → null。

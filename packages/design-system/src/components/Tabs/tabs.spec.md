@@ -486,6 +486,8 @@ Tabs anatomy 採 DS 標準結構:
 
 **Focus**:Tabs 為內嵌導覽,不困住焦點(無 focus trap);Radix `tabs` primitive 以 roving tabindex 管理 tab 之間的鍵盤移動(整組 tabs 為單一 tab stop)。選中 tab 與 TabsContent 各有 focus-visible 焦點框(tab 內描邊 `focus-ring-inset`,TabsContent 走全域外描邊;幾何見 `focus-canonical.md`「框怎麼畫」;2026-09-09 兩處訂正的舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
+**浮層關掉還回來的焦點不切換分頁**【AI 推導】:在沒選中的分頁上按右鍵,用 `Esc`、選單項或捲動關掉,或關掉從選單開的對話框,焦點照規則還給那顆分頁(`../ContextMenu/context-menu.spec.md`「A11y 預設」),選中的不變、不發 `onValueChange`。之後從那顆分頁開始,`←` / `→` 照平常切換,`Enter` / 空白鍵選它;`Tab` 離開再回來停在選中的那一顆。選單刪掉的是**沒選中的**分頁,焦點接到隔壁,選中的一樣不變;刪掉的正是選中的那一顆、整排沒有選中的了,才照舊切到接到焦點的隔壁(產品自己換了選中的值就照產品的)。
+
 **驗證**:Tabs 元件**自身結構** axe 0 critical(nested-interactive + aria-required-children 皆已修,2026-07-18 實測);逐一 activate 每個 trigger 後,其 `aria-controls` 必解析到同 value 的已掛載 `TabsContent` panel。
 **非-Tabs-結構例外**:story 內 demo 內容的 color-contrast / DataTable 巢狀(appshell story)非 Tabs 元件 own,屬各自 owner;trigger ↔ panel 的 IDREF 完整性則是 Tabs composition contract,不得列為外部例外。
 

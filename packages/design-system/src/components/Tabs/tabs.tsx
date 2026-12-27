@@ -45,6 +45,7 @@ import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
 const TABS_DISCLOSURE_ARROWS: ReadonlySet<LucideIcon> = new Set([ChevronDown, ChevronUp, ChevronLeft, ChevronRight])
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { isGivenBack } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { relayContextMenu } from '@/design-system/lib/context-menu-relay'
 import {
@@ -830,7 +831,14 @@ const TabsTriggerBase = React.forwardRef<
       // 指標按下時聚焦的分頁不畫鍵盤焦點框(focus-canonical.md「鍵盤游標只由鍵盤移動;滑鼠只上色」;lib/pointer-focus-guard.ts 第三個差異,BL-106)。
       // 消費端的同名事件先跑,再交給拖曳排序(開著時)與守衛;鍵盤(Tab / 方向鍵)聚焦照瀏覽器畫框
       onPointerDown={(e) => { props.onPointerDown?.(e); sortable?.onPointerDown?.(e); pointerFocusGuard.onPointerDown(e) }}
-      onFocus={(e) => { props.onFocus?.(e); pointerFocusGuard.onFocus(e) }}
+      onFocus={(e) => {
+        props.onFocus?.(e)
+        pointerFocusGuard.onFocus(e)
+        // Radix 一聚焦就切換。右鍵選單、從它開的對話框關掉時還回來的焦點不是使用者走過來的 → 不切換,Tab 停點也留在選中的那一顆(tabs.spec.md「A11y 預設」)。
+        // 整排已經沒有選中的(選中的那一顆剛被刪掉,焦點接到隔壁)→ 照舊切過去,否則內容整片空白
+        const tab = e.currentTarget, current = tab.closest('[role="tablist"]')?.querySelector('[role="tab"][aria-selected="true"]')
+        if (current && current !== tab && isGivenBack(tab)) e.preventDefault()
+      }}
       onKeyDown={(e) => { props.onKeyDown?.(e); sortable?.onKeyDown(e); pointerFocusGuard.onKeyDown(e) }}
       onBlur={(e) => { props.onBlur?.(e); pointerFocusGuard.onBlur(e) }}
       style={sortable ? { ...mergeTabsInlineActionStyle(style, actionPaddingRight), ...sortable.style } : mergeTabsInlineActionStyle(style, actionPaddingRight)}

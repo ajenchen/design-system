@@ -28,7 +28,7 @@ import { MenuOpenerOverrideContext, ignoreOpeningRelease } from '@/design-system
 import { OVERLAY_POINTER_OFFSET, OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { contextMenuLandedOnBody } from '@/design-system/lib/context-menu-relay'
-import { returnFocusToOpener, setAnchorOpener } from '@/design-system/lib/overlay-focus-return'
+import { giveBack, returnFocusToOpener, setAnchorOpener } from '@/design-system/lib/overlay-focus-return'
 import { useRegisterOverlayNode } from '@/design-system/lib/overlay-density'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
@@ -470,7 +470,7 @@ const ContextMenuContent = React.forwardRef<React.ElementRef<typeof DropdownMenu
             ctx.closedByScrollRef.current = false
             event.preventDefault()
             const opener = ctx.openerRef.current
-            if (connected(opener)) opener.focus({ preventScroll: true })
+            if (connected(opener)) giveBack(opener, true)
             return
           }
           // 其餘照 DS 唯一的還焦點規則(lib/overlay-focus-return.ts「沒有觸發點 + 非 modal」):Esc / 選了項目 → 回開啟者;點外面 → 不搶
