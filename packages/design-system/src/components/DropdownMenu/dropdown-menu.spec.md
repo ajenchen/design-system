@@ -172,7 +172,7 @@ SubTrigger 的 ChevronRight 由元件自動渲染，不需手動加。子選單�
 | 間距 | 觸發距離與碰撞邊距只住 `../../tokens/elevation/elevation.spec.md`「浮層間距（sideOffset）」(值、出處、例外),本表不重述 |
 | Align | 跟隨 trigger 位置,規則住 `../../tokens/elevation/elevation.spec.md`「擺放」第 2 條(左右兩側都放不下:第 3 條,子選單也照) |
 | 最小寬度 | 主選單 `max(180px, 觸發元件寬度, minWidth)`:窄觸發元件吃 180px 地板;`minWidth` prop **只能把下限往上拉**,傳得比預設小照預設畫(規則住 `../../../ds-canonical/references/props-naming.md`「尺寸參數」第 8 條,跟表格三個工具面板同一套)。子選單只有 180px 地板 |
-| 最大寬度 | 視窗寬 − 2rem(`../../tokens/elevation/overlay-geometry.ts` `OVERLAY_VIEWPORT_MAX_WIDTH`,與 SelectMenu 同一個),主選單與子選單都照,沒有參數。字比這還長就在列內截斷,滑過看得到全文(`../../patterns/element-anatomy/item-anatomy.spec.md`「單行截斷 → tooltip」);群組標題換行。跟下限衝突時下限優先(CSS `min-width` 勝過 `max-width`)。閘 `scripts/gates/browser/overlay-height-cap-invariant.mjs` W 列 |
+| 最大寬度 | 視窗寬 − 2rem(`../../tokens/elevation/overlay-geometry.ts` `OVERLAY_VIEWPORT_MAX_WIDTH`,與 SelectMenu 同一個),主選單與子選單都照,沒有參數。字比這還長就在列內截斷,滑過看得到全文(`../../patterns/element-anatomy/item-anatomy.spec.md`「單行截斷 → tooltip」)。跟下限衝突時下限優先(CSS `min-width` 勝過 `max-width`)。閘 `scripts/gates/browser/overlay-height-cap-invariant.mjs` W 列 |
 
 SubContent 使用相同規格，包括 sideOffset,以及最大寬度、高度上限與捲動(夾到觸發點那一側的可用高、超過就在選單內捲動;公式與常數 → `../../tokens/elevation/elevation.spec.md`「浮層高度上限」)。只有最小寬不同:子選單不看上一層那一項有多寬;`minWidth` / `maxHeight` 也只有 `DropdownMenuContent` 收。
 

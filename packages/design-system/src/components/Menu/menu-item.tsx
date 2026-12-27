@@ -341,8 +341,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           ref={ref}
           className={cn(
             menuItemVariants({ size }),
-            // 放不下就換行(群組標題不截斷);沒有空白的長字(信箱、檔名)在字中斷行,不跑出選單(BL-1450)
-            'font-medium text-fg-muted cursor-default pointer-events-none wrap-anywhere',
+            'font-medium text-fg-muted cursor-default pointer-events-none',
             className,
           )}
           role="presentation"
