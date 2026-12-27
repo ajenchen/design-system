@@ -161,4 +161,5 @@ const row = ({ id, unit = id, keep, first, what = `${id} 的每個範例` }) => 
 const HALF = ['animate', 'getAnimations'].map((name) => ({ id: `DataTable+${name}`, unit: 'DataTable', keep: [name], first: 6, what: `動畫的兩樣功能只有 \`${name}\` 時,資料表的前 6 個範例` }))
 const ROWS = [...UNITS, ...HALF].map(row)
 
-process.exitCode = await runSourceRows({ name: 'unit-test-dom', harness: HARNESS, selftest: process.argv.includes('--selftest'), rows: ROWS, mutants: MUTANTS, route: (page) => page.route(/^https?:/, (route) => route.abort()), launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }) })
+// 整包只能有一份 React,一律從被測的那棵樹拿:範例的輔助檔引用 `@storybook/addon-links`,那棵樹沒裝時會退回本 repo 的,它再帶進本 repo 的 React(兩份混用 → React error 525)
+process.exitCode = await runSourceRows({ name: 'unit-test-dom', harness: HARNESS, resolveFrom: { dir: SRC, packages: ['react', 'react-dom'] }, selftest: process.argv.includes('--selftest'), rows: ROWS, mutants: MUTANTS, route: (page) => page.route(/^https?:/, (route) => route.abort()), launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }) })
