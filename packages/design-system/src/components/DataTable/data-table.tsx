@@ -4079,7 +4079,9 @@ function DataTableInner<TData extends RowData>(
       // 資料或列高變了、位置跟著內容搬的那一段不是使用者捲的:上一次重畫的位置一起搬,才不會算成捲得很快、只補幾列(BL-905 快滾時分批補列)。
       // 帶 behavior 的是有人叫它捲到某一列,照算
       if (withContent) {
-        const S = shellRef.current, moved = (instance.scrollElement?.scrollTop ?? 0) - from
+        const S = shellRef.current, to = instance.scrollElement?.scrollTop ?? 0, moved = to - from
+        // 緊接著整張表就藏起來的話,瀏覽器挪的這一段不會再通知;不記,打開時會當成產品自己捲過
+        if (!isAway()) awayRef.current.seen = to
         if (S.renderOffset != null) S.renderOffset += moved
         if (S.committedRenderOffset != null) S.committedRenderOffset += moved
       }
