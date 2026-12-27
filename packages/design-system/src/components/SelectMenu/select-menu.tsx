@@ -17,7 +17,7 @@ import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { applySelectAll } from '@/design-system/lib/multi-select-ordering'
 // 觸發欄位 ↔ 清單的鍵盤橋接(方向鍵轉送 / aria-activedescendant / 開著按 Tab / 不可打字單選的空白鍵)住在 select-menu-keyboard.ts
-import { isPointerOnTrigger, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
+import { isPointerOnTrigger, useLateSelected, useSelectMenuPopupKeys, useTriggerSearch } from '@/design-system/components/SelectMenu/select-menu-keyboard'
 import { SelectMenuLoadError, type SelectMenuOptionsError } from '@/design-system/components/SelectMenu/select-menu-load-error'
 import { SelectMenuOptionRows } from '@/design-system/components/SelectMenu/select-menu-option-rows'
 import { searchOptions } from '@/design-system/components/SelectMenu/select-menu-search'
@@ -360,6 +360,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
   // 搜尋字在觸發欄位:多選挑選後清空關鍵字、打字 → 反白回第一個符合項(select-menu-keyboard.ts useTriggerSearch;規則 spec「搜尋關鍵字何時保留、何時清空」)
   const commandRef = React.useRef<HTMLDivElement>(null)
   const { clearAfterPick } = useTriggerSearch({ commandRef, active: open && isTriggerSearch, multiple, search, setSearch })
+  const lateSelected = useLateSelected({ commandRef, open, search, selected: selectedOption?.value }) // 已選的那一項晚到 → 反白補放到它
 
   const handleSelect = React.useCallback(
     (optionValue: string) => {
@@ -605,9 +606,11 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
         <Command
           ref={commandRef}
           // 觸發欄位內輸入框的 aria-activedescendant(反白 id 由 Command 根讀,見 onActiveOptionChange prop)
-          onActiveOptionChange={onActiveOptionChange}
+          onActiveOptionChange={(active) => { lateSelected.onActiveOptionChange(); onActiveOptionChange?.(active) }}
           // B11 / L7:不可打字時焦點在浮層的清單上,Tab 與空白鍵的規則掛在這裡
-          onKeyDown={popupKeys.onKeyDown}
+          onKeyDown={(e) => { lateSelected.onKeyDown(e); popupKeys.onKeyDown(e) }}
+          onPointerMoveCapture={lateSelected.onPointerMoveCapture}
+          value={lateSelected.value}
           shouldFilter={false} // 清單已由 visibleOptions 篩好
           // 2026-07-06 cursor 起點修:單選已有值時 cmdk virtual focus 落在已選項而非第一項。
           // cmdk 1.1.1 初始 state 取 defaultValue、item mount 的 selectFirstItem 有

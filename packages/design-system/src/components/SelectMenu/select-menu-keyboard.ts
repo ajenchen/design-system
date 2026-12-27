@@ -5,7 +5,8 @@
  *   2. `useActiveDescendant`  —— 觸發欄位輸入框的 aria-activedescendant + aria-controls(值由 Command 根讀、SelectMenu 轉交;2026-09-30 改)
  *   3. `useSelectMenuPopupKeys` —— 開著按 Tab / Shift+Tab(2026-09-25 待辦總帳 B11)與不可打字單選的空白鍵(2026-09-26,L7)
  *   4. `useTriggerSearch`     —— 搜尋字在觸發欄位時:打字把反白放回第一個符合項、多選挑選後清空關鍵字(2026-09-30)
- *   5. 觸發欄位上的三條按鍵規則(2026-10-07,待辦總帳 K1–K3):`moveHighlightToFirst`(一鍵清空後反白回第一列)、
+ *   5. `useLateSelected`      —— 單選已選的那一項打開之後才出現:反白補放到它
+ *   6. 觸發欄位上的三條按鍵規則(2026-10-07,待辦總帳 K1–K3):`moveHighlightToFirst`(一鍵清空後反白回第一列)、
  *      `isRemoveLastValueKey`(關鍵字空白的 Backspace = 按最後一個值的 ×)、`routeTypingToSearch`(焦點在欄位本身時打字 → 打開清單、字進搜尋框);
  *      移除時的讀屏播報區住 `select-menu-removal-status.tsx`
  * 2026-09-25 搬家理由(AI 推導):select-menu.tsx 已 799 行,加 3 會超過 `scripts/gates/static/code-quality-audit.mjs` 的 800 行上限;
@@ -19,7 +20,7 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { focusFromTrigger, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
-import { dispatchRelayedKey } from '@/design-system/hooks/use-input-modality'
+import { dispatchRelayedKey, isRealPointerMove } from '@/design-system/hooks/use-input-modality'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { RETRY_LINK_SELECTOR, isRetryEnteredFromTrigger, routeTabToRetry } from '@/design-system/components/SelectMenu/select-menu-load-error'
 import {
@@ -108,6 +109,57 @@ export function useTriggerSearch(params: {
     p.setSearch('')
   }, [])
   return { clearAfterPick }
+}
+
+/**
+ * 單選打開時反白在已選的那一項(select-menu.spec.md「單選 vs 多選」)。打開那一刻由 cmdk 的 `defaultValue` 放;那一項打開之後才出現時
+ * (選項晚到、先到一部分、打開才重抓、值晚到),cmdk 已經自己選了第一項、不會再換,按 Enter / 空白 / Tab 就把值改成第一項 —— 這裡補放、捲到它。
+ * 使用者搬過反白(方向鍵、滑過選項)而且那一列還在,或打過字(另有「第一個符合項」的規則)→ 不補。清單空著時按的鍵搬不動東西,不算。
+ * 同樣做法:Radix Select 在那一項掛上時把焦點移過去(@radix-ui/react-select 2.5.3 `focusSelectedItem`)、React Aria 等清單有東西才放
+ *(@react-aria/selection 3.24.0 `useSelectableCollection`)。
+ * 回傳的 `value` 只有補放那一次重畫有值:cmdk 沒有公開的「選這一項」,同 command-pointer-release.ts 清掉反白的做法。
+ */
+export function useLateSelected({ commandRef, open, search, selected }: {
+  commandRef: React.RefObject<HTMLElement | null>
+  open: boolean
+  search: string
+  /** 清單裡已選的那一項;還沒到、沒有值、多選 = undefined */
+  selected: string | undefined
+}) {
+  const [value, setValue] = React.useState<string>()
+  const last = React.useRef<{ open: boolean; selected?: string }>({ open: false })
+  const touched = React.useRef({ moved: false, typed: false })
+  const pending = React.useRef<string | undefined>(undefined) // 補放了、還沒捲到的那一項
+  React.useLayoutEffect(() => {
+    const was = last.current
+    last.current = { open, selected }
+    if (!open) {
+      touched.current = { moved: false, typed: false }
+      pending.current = undefined
+    }
+    if (search !== '') touched.current.typed = true
+    const { moved, typed } = touched.current
+    if (open && was.open && was.selected === undefined && !typed && !(moved && getActiveOption(commandRef.current))) {
+      pending.current = selected
+      setValue(selected)
+    }
+  }, [commandRef, open, search, selected])
+  React.useLayoutEffect(() => { if (value !== undefined) setValue(undefined) }, [value])
+  // 反白真的換到那一列才捲(`virtualScroll` 時那一列要再下一次重畫才在 DOM)
+  const onActiveOptionChange = () => {
+    const active = getActiveOption(commandRef.current)
+    if (pending.current === undefined || active?.getAttribute('data-value') !== pending.current.trim()) return
+    pending.current = undefined
+    active.scrollIntoView({ block: 'nearest' })
+  }
+  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    const moves = /^(Arrow(Up|Down)|Home|End)$/.test(e.key) || (e.ctrlKey && /^[jknp]$/.test(e.key))
+    if (moves && getActiveOption(e.currentTarget)) touched.current.moved = true
+  }
+  const onPointerMoveCapture = (e: React.PointerEvent<HTMLElement>) => {
+    if (isRealPointerMove() && (e.target as Element).closest('[cmdk-item]')) touched.current.moved = true
+  }
+  return { value, onKeyDown, onPointerMoveCapture, onActiveOptionChange }
 }
 
 // ── 觸發欄位上的三條按鍵規則(2026-10-07,待辦總帳 K1–K3;SSOT = select-menu.spec.md「A11y 預設」Keyboard 段)──────────────

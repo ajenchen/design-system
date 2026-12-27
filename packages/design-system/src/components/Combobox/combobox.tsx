@@ -2,6 +2,7 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ChevronDown, Search } from 'lucide-react'
 import { ProgressRing } from '@/design-system/components/CircularProgress/progress-ring'
@@ -571,7 +572,8 @@ function CustomCombobox({
   const { id: controlId, labelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel }, resolvedMode !== 'view')
   const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
   const iconSize = getIconSize(size)
-  const [open, setOpen] = React.useState(defaultOpen)
+  // 開關由元件管;滑鼠、鍵盤、打字都走這一支:跟現在不同才設、才通知(`onOpenChange` 開與關各一次;同 select.tsx)
+  const [open, , setOpen] = useControllable<boolean>({ defaultValue: defaultOpen, onChange: onOpenChange })
   const [search, setSearchState] = React.useState('')
   // 2026-09-29 exhaustive-deps:`onSearchChange` 走 ref、`setSearch` 身分固定(同 hooks/use-controllable.ts:24 的 onChangeRef 寫法)。
   // setSearch 以 `onSearchChange` 交給 SelectMenu,SelectMenu 的 setSearch 與依賴它的 effect(關閉時清空、欄位內多選挑選後清空)要它身分穩定;
@@ -995,7 +997,7 @@ function CustomCombobox({
         maxHeight={maxHeight}
         virtualScroll={virtualScroll}
         open={open}
-        onOpenChange={(o) => { setOpen(o); onOpenChange?.(o) }}
+        onOpenChange={setOpen}
         // 2026-05-12 Q3 fix(user 抓到 inline-searchable 開浮層應出現 cursor)— 跟 Select line 550
         // 同 SSOT pattern:preventDefault Radix default focus + 顯式 focus inline input → 開時
         // cursor 直接 visible,user 知道可 inline search。

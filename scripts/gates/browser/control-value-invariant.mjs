@@ -6,6 +6,8 @@
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#唯讀 「游標在控件與文字上都是一般箭頭,不是手形」
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#停用 「**照控件的狀態**:控件停用了,同一列的文字與圖示就跟著變、游標是禁止符號,不用在列上再寫一次 `disabled`」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作 「**Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#單選 vs 多選 「打開之後才出現的,出現時反白補放到它、捲到看得見」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「用滑鼠、鍵盤或打字打開都通知一次,收起也一次」
  * @gate-contract
  *   保證: 控件的值怎麼顯示、怎麼改。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
@@ -14,6 +16,8 @@
  *        自己帶文字的勾選框、單選、開關(cursor-on-text):文字上的游標,唯讀是一般箭頭、停用是禁止符號、可以改是手形;單選另有一格整組停用、選項列自己沒寫停用;可以改的一列、說明裡放了另一列停用的,外層仍是手形、一般字色;反過來外層停用、裡面那一列可用時,裡面的仍是手形、一般字色(圖示也是);唯讀也一樣不影響另一列。唯讀的組裡停用的那一項仍是禁止符號。
  *        單選與分段選擇的選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起(selected-text):唯讀與純顯示都只有選中那一項的字、一行高。
  *        範圍滑桿的 Home / End 改的是正在操作的那一顆(slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
+ *        單選清單已選的那一項打開之後才出現(late-*:選項晚到、先到一部分、打開才重抓、值晚到):Enter / 空白 / Tab 都不改值、那一列看得見;使用者搬過反白、滑過選項、打過字就照他的。
+ *        下拉欄位的開關通知(told-*:Select、Combobox、PeoplePicker):點、Enter、空白、↓、打字打開各恰一次「開」,Esc、選完、清除 × 收起各恰一次「關」,關著再按 Esc 不通知。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *   註: 2026-12-27 從 field-view-font-size-invariant.mjs 拆出來(那一支在 CI 跑到 180 秒的單支上限);列、突變、判定一字沒改。
@@ -228,7 +232,7 @@ const sliderRow = (id, show, at, key, want, control = false) => ({ id, group: 's
   const got = await read()
   return [got.values.join() === want.values.join() && got.focus === want.focus && got.sent.join() === want.values.join('–'), `讀屏的值 ${got.values.join('–')}、焦點在第 ${got.focus + 1} 顆、送出「${got.sent.join(';')}」`]
 } })
-process.exitCode = booleanExit || await runSourceRows({
+const sliderExit = booleanExit || await runSourceRows({
   name: 'slider-keys', harness: SLIDER_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
   rows: [
     sliderRow('home-right', 'range', 1, 'Home', { values: [0, 20], focus: 0 }),
@@ -239,4 +243,120 @@ process.exitCode = booleanExit || await runSourceRows({
     sliderRow('end-single', 'single', 0, 'End', { values: [100], focus: 0 }, true),
   ],
   mutants: [{ id: SLIDER_FIXED_EDGE_ENV.id, group: 'slider-keys', what: SLIDER_FIXED_EDGE_ENV.title, depEnv: SLIDER_FIXED_EDGE_ENV, red: ['home-right', 'end-left'] }],
+})
+
+// ── 下拉清單:已選的那一項晚到、開關通知 ──
+const MENU_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Select } from '@/design-system/components/Select/select'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+const ALL = Array.from({ length: 60 }, (_, i) => ({ value: 'v' + (i + 1), label: 'Item ' + (i + 1) }))
+const people = (list: any[]) => list.map((o) => ({ id: o.value, name: o.label }))
+const told = (open: boolean) => { w.__told[w.__told.length - 1].push(open) }
+/** 選項由頁面端 w.__options(幾筆) 放進來;打開時才去抓(refetch)= onOpenChange(true) 清空、由 __options 放回來 */
+const Late = ({ start = 0, value = 'v3', late = false, refetch = false, Kind = Select, ...props }: any) => {
+  const [count, setCount] = React.useState(start), [now, setNow] = React.useState(late ? null : value)
+  w.__options = (n: number) => flushSync(() => { setCount(n); if (late) setNow(value) })
+  const options = ALL.slice(0, count)
+  const set = (next: any) => setNow(Array.isArray(next) ? next[0].id : next)
+  const own = Kind === PeoplePicker ? { people: people(options), value: now && { id: now, name: 'Item 3' } } : { options, value: now }
+  return <><div data-now={now ?? ''} /><Kind aria-label="品項" optionsLoading={count === 0} onChange={set} onOpenChange={refetch ? (open: boolean) => { if (open) setCount(0) } : undefined} {...own} {...props} /></>
+}
+const CASES: Record<string, () => any> = {
+  all: () => <Late />, part: () => <Late start={2} />, 'part-search': () => <Late start={2} searchable />, refetch: () => <Late start={5} refetch searchable />, value: () => <Late start={0} late />,
+  person: () => <Late Kind={PeoplePicker} />, far: () => <Late value="v40" virtualScroll />,
+  'told-select': () => <Select aria-label="品項" options={ALL.slice(0, 5)} defaultValue="v3" clearable onOpenChange={told} />,
+  'told-select-search': () => <Select aria-label="品項" options={ALL.slice(0, 5)} defaultValue="v3" clearable searchable onOpenChange={told} />,
+  'told-combobox': () => <Combobox aria-label="品項" options={ALL.slice(0, 5)} value={['v3']} onChange={() => {}} searchable onOpenChange={told} />,
+  'told-person': () => <PeoplePicker aria-label="品項" people={people(ALL.slice(0, 5))} value={{ id: 'v3', name: 'Item 3' }} onChange={() => {}} onOpenChange={told} />,
+}
+let n = 0
+w.__told = []
+w.__show = (id: string) => { w.__told.push([]); flushSync(() => root.render(<TooltipProvider key={n++}><div data-case={id} style={{ width: 320, padding: 16 }}>{CASES[id]()}</div></TooltipProvider>)) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+const FIELD = '[data-case] [role="combobox"]'
+const isOpen = (page, want) => page.waitForFunction((open) => !!document.querySelector('[cmdk-root]') === open, want, { timeout: 5000 }).catch(() => { throw new InstrumentError(`清單${want ? '沒有打開' : '沒有收起'}`) })
+/** 打開 → 照 steps 做(數字 = 放進幾筆選項,'滑過' = 指標移到第 2 列,'打「…」' = 打字,其餘 = 按鍵)→ 讀反白與值 */
+const lateRow = (id, show, steps, want, what) => ({ id: `late-${id}`, group: 'late-selected', show, what, run: async ({ page, d }) => {
+  if (steps[0] === '鍵盤') { await page.focus(FIELD); await d.press('ArrowDown') } else await d.click(FIELD)
+  await isOpen(page, true)
+  const mark = () => page.evaluate(() => {
+    const list = document.querySelector('[cmdk-list]'), row = document.querySelector('[cmdk-item][data-selected="true"]')
+    if (!row) return '沒有反白'
+    let box = list; while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
+    const at = row.getBoundingClientRect(), area = (box && box.closest('[cmdk-root]') ? box : list).getBoundingClientRect()
+    return `${row.getAttribute('data-value')}${at.top >= area.top - 1 && at.bottom <= area.bottom + 1 ? '' : '(捲不到)'}${document.activeElement?.getAttribute('aria-activedescendant') === row.id ? '' : '(讀屏沒指到)'}`
+  })
+  let at = ''
+  for (const step of steps.slice(1)) {
+    if (typeof step === 'number') { await page.evaluate((n) => window.__options(n), step); await d.settle(); at = await mark() }
+    else if (step === '滑過') { const box = await page.locator('[cmdk-item]').nth(1).boundingBox(); await page.mouse.move(box.x + 30, box.y + 10); await page.mouse.move(box.x + 40, box.y + 12); await d.settle() }
+    else if (step.startsWith('打')) await d.type(step.slice(1))
+    else await d.press(step)
+  }
+  const got = `反白 ${at};值 ${await page.getAttribute('[data-now]', 'data-now')}`
+  return [got === `反白 ${want[0]};值 ${want[1]}`, got]
+} })
+const toldRow = (id, ways, extra, what) => ({ id, group: 'open-told', show: id, what, run: async ({ page, d }) => {
+  const names = []
+  await page.evaluate(() => { window.__told = [] })
+  const start = async (name) => { names.push(name === ' ' ? '空白' : name); await page.evaluate((show) => window.__show(show), id) }
+  const openBy = async (way) => { if (way === '點') await page.click(FIELD); else { await page.focus(FIELD); await page.keyboard.press(way) } await isOpen(page, true) }
+  for (const way of ways) { await start(way); await openBy(way); await page.keyboard.press('Escape'); await isOpen(page, false); await page.keyboard.press('Escape') }
+  for (const [name, selector] of extra) { await start(name); await openBy('ArrowDown'); await page.click(selector); await isOpen(page, false); await page.focus(FIELD); await page.keyboard.press('Escape') }
+  await d.settle()
+  const told = await page.evaluate(() => window.__told.map((one) => one.map((open) => (open ? '開' : '關')).join('')))
+  const wrong = told.flatMap((one, i) => (one === '開關' ? [] : [`${names[i]}「${one || '沒通知'}」`]))
+  return [told.length === names.length && wrong.length === 0, wrong.length ? wrong.join('、') : `${names.length} 種各恰一次開、一次關`]
+} })
+const KEEPS = ['v3', 'v3']
+process.exitCode = sliderExit || await runSourceRows({
+  name: 'menu-open', harness: MENU_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
+  rows: [
+    lateRow('enter', 'all', ['點', 5, 'Enter'], KEEPS, '選項全部晚到,按 Enter:值不變'),
+    lateRow('space', 'all', ['點', 5, ' '], KEEPS, '同上,按空白鍵'),
+    lateRow('tab', 'part', ['點', 5, 'Tab'], KEEPS, '先到一部分、已選的那一項後到,按 Tab:值不變'),
+    lateRow('refetch', 'refetch', ['鍵盤', 5, 'Enter'], KEEPS, '用鍵盤打開 → 收到通知才重抓 → 選項回來 → Enter:值不變'),
+    lateRow('value', 'value', ['點', 5, 'Enter'], KEEPS, '值跟選項一起晚到'),
+    lateRow('person', 'person', ['點', 5, 'Enter'], ['Item 3', 'v3'], '單選人員(選項的值是名字),名單晚到'),
+    lateRow('far', 'far', ['點', 60, 'Enter'], ['v40', 'v40'], '只畫看得到的長清單:已選的在後面,晚到也捲到看得見'),
+    lateRow('emptied', 'part', ['點', 'ArrowDown', 0, 5, 'Enter'], KEEPS, '搬過反白、清單又清空重來:反白放回已選的那一項'),
+    lateRow('key-on-empty', 'all', ['點', 'ArrowDown', 2, 5, 'Enter'], KEEPS, '清單還空著時按的方向鍵不算搬過'),
+    lateRow('moved', 'part', ['點', 'ArrowDown', 5, 'Enter'], ['v2', 'v2'], '使用者用方向鍵搬到別列:不搶,照他的選'),
+    lateRow('hover', 'part', ['點', '滑過', 5, 'Enter'], ['v2', 'v2'], '指標滑到別列:不搶'),
+    lateRow('typed', 'part-search', ['點', '打Item', 0, 5, 'Enter'], ['v1', 'v1'], '打過字、結果清空重來:照「第一個符合項」'),
+    toldRow('told-select', ['點', 'Enter', ' ', 'ArrowDown'], [['選完', '[cmdk-item] >> nth=0'], ['清除 ×', '[data-field-clear]']], 'Select 的開關通知'),
+    toldRow('told-select-search', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [['選完', '[cmdk-item] >> nth=0'], ['清除 ×', '[data-field-clear]']], 'Select 可搜尋的開關通知'),
+    toldRow('told-combobox', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [], 'Combobox 的開關通知'),
+    toldRow('told-person', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [['選完', '[cmdk-item] >> nth=0']], 'PeoplePicker 的開關通知'),
+  ],
+  mutants: [
+    { id: 'late-selected-ignored', group: 'late-selected', what: '已選的那一項晚到時反白留在第一項(修前)', file: 'components/SelectMenu/select-menu.tsx', red: ['late-enter', 'late-space', 'late-tab', 'late-refetch', 'late-value', 'late-person', 'late-far', 'late-emptied', 'late-key-on-empty'],
+      apply: (s) => replaceOnce(s, /value=\{lateSelected\.value\}/, '') },
+    { id: 'late-over-moved', group: 'late-selected', what: '使用者搬過反白照樣補放', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['late-moved', 'late-hover'],
+      apply: (s) => replaceOnce(s, /!\(moved && getActiveOption\(commandRef\.current\)\)/, 'true') },
+    { id: 'late-hover-unseen', group: 'late-selected', what: '滑過選項不算搬過', file: 'components/SelectMenu/select-menu.tsx', red: ['late-hover'],
+      apply: (s) => replaceOnce(s, /onPointerMoveCapture=\{lateSelected\.onPointerMoveCapture\}/, '') },
+    { id: 'late-over-typed', group: 'late-selected', what: '打過字照樣補放,蓋掉第一個符合項', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['late-typed'],
+      apply: (s) => replaceOnce(s, /was\.selected === undefined && !typed/, 'was.selected === undefined') },
+    { id: 'late-moved-outlives-list', group: 'late-selected', what: '清單清空重來了,還記著之前搬過', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['late-emptied'],
+      apply: (s) => replaceOnce(s, /moved && getActiveOption\(commandRef\.current\)/, 'moved') },
+    { id: 'late-empty-key-counts', group: 'late-selected', what: '清單空著時按的方向鍵也算搬過', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['late-key-on-empty'],
+      apply: (s) => replaceOnce(s, /if \(moves && getActiveOption\(e\.currentTarget\)\)/, 'if (moves)') },
+    { id: 'late-not-scrolled', group: 'late-selected', what: '反白放到了,沒有捲到', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['late-far'],
+      apply: (s) => replaceOnce(s, /    pending\.current = undefined\n    active\.scrollIntoView\(\{ block: 'nearest' \}\)/, '    pending.current = undefined') },
+    ...[['Select/select.tsx', 'select', ['told-select', 'told-select-search', 'told-person']], ['Combobox/combobox.tsx', 'combobox', ['told-combobox']]].flatMap(([file, id, red]) => [
+      { id: `${id}-keys-untold`, group: 'open-told', what: `${id}:鍵盤與打字打開沒有通知(修前)`, file: `components/${file}`, red,
+        apply: (s) => replaceOnce(replaceOnce(s, /const \[open, , setOpen\] = useControllable<boolean>\(\{ defaultValue: defaultOpen, onChange: onOpenChange \}\)/, 'const [open, setOpen] = React.useState(defaultOpen)'), /onOpenChange=\{setOpen\}/, 'onOpenChange={(o) => { setOpen(o); onOpenChange?.(o) }}') },
+      { id: `${id}-told-again`, group: 'open-told', what: `${id}:關著再按 Esc 又通知一次「關」`, file: `components/${file}`, red,
+        apply: (s) => replaceOnce(s, /const \[open, , setOpen\] = useControllable<boolean>/, 'const [open, setOpen] = useControllable<boolean>') },
+    ]),
+  ],
 })

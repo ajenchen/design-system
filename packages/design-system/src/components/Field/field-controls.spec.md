@@ -481,6 +481,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 NumberInput、LinkInput、InlineEdit、PeoplePicker 的值同樣由外層持有(沒有 `defaultValue`);前三個各自另外的理由寫在自己的規格。
 
 - **誰保存選值？** 只有外層持有時（controlled-only），表單或應用程式保存唯一的選取結果，控件只需管理搜尋、草稿等暫態，不用跟第二份選值雙向同步。這幾個控件的 `value` 與回呼在型別上都能省略，省略時仍然不提供 `defaultValue` 後備值。Select 的例外及兩種值同傳時的優先順序見 `../Select/select.spec.md`「Controlled / Uncontrolled dual-mode」。
+- **`onOpenChange` 什麼時候通知？** 用滑鼠、鍵盤或打字打開都通知一次,收起也一次。產品靠它在打開時才去抓選項,少一種打開法,用鍵盤的人就看到「沒有選項」。閘(Select、Combobox、PeoplePicker)`scripts/gates/browser/control-value-invariant.mjs` told 各列。
 - **何時只要收到開關通知？** 只要初始展開（Storybook OpenSnapshot、visual-audit M15）就用 `defaultOpen`。DataTable 在進入編輯時掛載編輯器並直接展開，再用 `onOpenChange(false)` 退出編輯（`../DataTable/cell-registry.tsx`），不用自己重演鍵盤、取消與確認流程。搜尋或草稿如何重設，見各欄位的「Open-pair」段。
 - **何時擴充狀態 API？** Radix Popover([radix-ui.com/primitives/docs/components/popover](https://www.radix-ui.com/primitives/docs/components/popover))/ Ant Select([ant.design/components/select](https://ant.design/components/select))/ MUI Select([mui.com/material-ui/api/select](https://mui.com/material-ui/api/select/))都提供受控 `open` 供外部協調。DS 欄位依實際需求決定是否開放控制權（Rule-of-3）。將上述任一單一模式擴為雙模式是重大 API 擴充。確有此需求時，沿用 `hooks/use-controllable.ts` 的 `useControllable`（Select 的值、SelectMenu 的開關已有先例），並驗證受控與非受控之間的切換。
 

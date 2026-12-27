@@ -658,7 +658,8 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     useFormReset(formInputRef, valueProp !== undefined ? null : () => { putBack(defaultValue ?? null) }, resolvedMode)
     const isTextDisplay = display === 'plain'
 
-    const [open, setOpen] = React.useState(defaultOpen)
+    // 開關由元件管;滑鼠、鍵盤、打字、清除 × 都走這一支:跟現在不同才設、才通知(`onOpenChange` 開與關各一次)
+    const [open, , setOpen] = useControllable<boolean>({ defaultValue: defaultOpen, onChange: onOpenChange })
     const [search, setSearchState] = React.useState('')
     // 一鍵清空 × 有值、或可搜尋時框裡有打的字就出現(2026-12-09 dptype;規則與 user 原話住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     const showClear = clearable && (!!value || (searchable && search !== '')) && resolvedMode === 'edit'
@@ -763,7 +764,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     const pressClear = () => {
       if (value) setValue('')
       setSearch('')
-      if (open) { setOpen(false); onOpenChange?.(false) }
+      setOpen(false)
     }
     const clearEl = showClear ? (
       <SelectClearButton size={size ?? 'md'} onClear={pressClear}
@@ -978,7 +979,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
           virtualScroll={virtualScroll}
           minWidth={minWidth}
           open={open}
-          onOpenChange={(o) => { setOpen(o); onOpenChange?.(o) }}
+          onOpenChange={setOpen}
           contentId={listboxId}
           // 觸發欄位 + 它的清單浮層 = 同一個欄位(lib/composite-field-focus.ts,待辦總帳 N83;判準由握著兩邊的 SelectMenu 掛):
           // 開啟時焦點搬進浮層(不可搜尋 → cmdk 殼;可搜尋 → 欄位內的搜尋框)不算離開,consumer 的 onBlur(規則 2 的驗證)只在真的離開時跑一次 ——
