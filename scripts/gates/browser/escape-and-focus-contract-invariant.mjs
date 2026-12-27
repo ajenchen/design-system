@@ -329,6 +329,7 @@
  *   F-open-held-key 按住 Enter / 空白鍵打開(對話框、選單、子選單、搜尋框在欄位裡的下拉):同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行,途中整塊重新載入也不中斷;按住 ↓ 打開選單照樣往下走
  *   F-close-held-key 按住 Enter / 空白鍵關掉(對話框的 ×、選單的一項、搜尋框在欄位裡的下拉選一個):只算一次,關掉後不被重複的按鍵又打開;放開之後再按一下照樣打開
  *   F-held-key-listeners 用滑鼠、用鍵盤開關、直接拿掉浮層之後,window 上的按鍵與失焦監聽數跟打開前一樣(BL-1450)
+ *   F-reload-return    受控的對話框、小面板外包 Suspense、開著時整塊重新載入(焦點掉到頁面)→ 載完還開著、焦點回到浮層裡;Esc 關閉後焦點照樣回打開它的那一顆(BL-1450)
  *   F-own-id-linked Popover、選單、分頁的內容帶產品自己的 id → 按鈕、分頁的 aria-controls 指到它;收起動畫播到一半又打開、分頁內容的 id 後來換了也是;產品自己指到浮層裡某一塊的不動,那一塊載入完才出現的也不動(BL-1450)
  *   F-own-id-focus 同上那種內容:目前那一頁被停用 → 焦點到下一個可用的分頁;Popover 打開時焦點留在按鈕上、按住 Enter → 只開一次;收合列變寬、「更多」不見 → 焦點到放回來的第一顆(BL-1450)
  *   F-open-landing-field-first 可以填的欄位優先(BL-1450):欄位前面先有一顆「重試」或一排分頁 → 停在欄位;就地編輯、有值的連結欄、放在 Field 裡的按鈕也算;欄位要捲才看得到、唯讀、在表格的列裡、是分頁列的每頁筆數、工具列的下拉、沒放在 Field 裡的分段按鈕、是開關或標籤鈕 → 停在按鈕;打開的過程沒有欄位收到「離開」;
@@ -2551,6 +2552,20 @@ const MUTANTS = [
     file: 'lib/overlay-held-key.ts',
     expectRed: ['F-open-held-key'],
     apply: (src) => replaceOnce(src, /if \(!layers\.some\(\(ref\) => ref\.deref\(\) === layer\)\) /, ''),
+  },
+  {
+    id: 'reload-forgets-opener',
+    what: '內容放回來、再派一次打開時,把記著的開啟者蓋成空的(BL-1450 修前)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-reload-return'],
+    apply: (src) => replaceOnce(src, /if \(chain\.some\(\(\{ el \}\) => el\)\) (?=layerOpeners)/, ''),
+  },
+  {
+    id: 'reload-closes-popover',
+    what: '內容放回來時,把 Radix 補派的那一次卸載當成關閉:焦點被推去打開它的按鈕,小面板自己關掉',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-reload-return'],
+    apply: (src) => replaceOnce(src, /if \(at\?\.dataset\.state === 'open' && at\.checkVisibility\?\.\(\)\) return event\.preventDefault\(\)/, 'void at'),
   },
   {
     id: 'held-key-reopens',
@@ -4945,6 +4960,7 @@ function HeldKeyScene({ kind }) {
     <DropdownMenuItem onSelect={hit('選了刪除')}>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
   const button = <button type="button" data-open onClick={() => { hit('開了')(); setOpen(true) }}>寫備註</button>
   if (kind === 'sheet') return <div>{button}<Sheet open={open} onOpenChange={setOpen}><SheetContent id="scene-dialog"><SheetHeader><SheetTitle>備註</SheetTitle></SheetHeader><SheetBody><Textarea aria-label="備註" /></SheetBody></SheetContent></Sheet></div>
+  if (kind === 'reloadPopover') return <div>{button}<React.Suspense fallback={<p>載入中</p>}><Popover open={open} onOpenChange={setOpen}><PopoverAnchor><span>備註</span></PopoverAnchor><PopoverContent id="scene-dialog" aria-label="備註"><PopoverBody><HeldLoading version={version} /><Input aria-label="標題" /></PopoverBody></PopoverContent></Popover></React.Suspense></div>
   const dialog = <Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody>{kind === 'reload' && <HeldLoading version={version} />}<Textarea aria-label="備註" /></DialogBody></DialogContent></Dialog>
   return <div>{button}{kind === 'reload' ? <React.Suspense fallback={<p>載入中</p>}>{dialog}</React.Suspense> : dialog}</div>
 }
@@ -6169,6 +6185,7 @@ const SCENES = {
   heldKey_sheet: () => <HeldKeyScene kind="sheet" />,
   heldKey_menu: () => <HeldKeyScene kind="menu" />,
   heldKey_reload: () => <HeldKeyScene kind="reload" />,
+  heldKey_reloadPopover: () => <HeldKeyScene kind="reloadPopover" />,
   heldKey_field: () => <HeldKeyScene kind="field" />,
   ...Object.fromEntries(['tabs', 'menu', 'bar', 'popover', 'auto', 'part', 'late', 'stay'].map((kind) => ['ownId_' + kind, () => <OwnIdScene kind={kind} />])),
   ...Object.fromEntries(FIELD_FIRST.flatMap(([kind, hows]) => hows.map((how) => ['fieldFirst' + kind + '_' + how, () => <FieldFirstScene kind={kind} how={how} />]))),
@@ -9005,6 +9022,27 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-open-landing-fields', 'contract', 'Dialog body 第一欄是評分 / 滑桿 / 上傳拖放區,用鍵盤開啟 → 停在那一欄,不跳到第二欄;表單上面有可點的步驟 → 停在第一欄,不停在步驟上',
     fieldRows.length === 4 && fieldRows.every((r) => r.at === (r.first === 'steps' ? 'note' : 'first')), fieldRows)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-reload-return(受控的浮層外包 Suspense,開著時整塊重新載入;BL-1450)──
+  const until = (what, why, arg) => page.waitForFunction(what, arg, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`重新載入:${why},量不到`) })
+  const reloaded = {}
+  for (const kind of ['reload', 'reloadPopover']) {
+    await scene('heldKey_' + kind)
+    await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, `${kind}:浮層沒開`)
+    await page.evaluate(() => window.__reload())
+    await until(() => document.activeElement === document.body, `${kind}:浮層藏起來時焦點沒有掉到頁面`)
+    await page.evaluate(() => window.__loaded())
+    await until((sel) => document.querySelector(sel)?.checkVisibility() !== false, `${kind}:載完之後浮層沒有再出現`, DIALOG)
+    await d.settle(); await d.settle()
+    const at = () => page.evaluate((sel) => { const now = document.activeElement; return document.querySelector(sel)?.contains(now) ? '浮層裡' : now?.hasAttribute('data-open') ? '打開它的按鈕' : now?.tagName }, DIALOG)
+    const back = await at()
+    await d.press('Escape'); await until((sel) => !document.querySelector(sel), `${kind}:按 Esc 沒有關掉`, DIALOG); await d.settle()
+    reloaded[kind] = { back, closed: await at() }
+  }
+  check('F-reload-return', 'contract', '受控的對話框、小面板外包 Suspense、開著時整塊重新載入(焦點掉到頁面)→ 載完還開著、焦點回到浮層裡;Esc 關閉後焦點照樣回打開它的那一顆(修前 body)',
+    Object.values(reloaded).every((row) => row.back === '浮層裡' && row.closed === '打開它的按鈕'), reloaded)
   })
 
   await part(STYLED, async () => {

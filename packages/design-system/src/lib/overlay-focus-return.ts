@@ -501,7 +501,8 @@ export function useTriggerlessFocusReturn(modal: boolean): {
     const chain = openerChainOf(opener ?? openerJustRemoved())
     inputAtOpen.set(content, getLastUserInput())
     for (const { el } of chain) rememberPlace(el)
-    layerOpeners.set(content, chain)
+    // 這次沒有開啟者 → 留著原本記的:對話框外包 `Suspense`、開著時整塊重新載入,焦點掉到頁面,內容放回來時 Radix 會再派一次打開(同一個節點)
+    if (chain.some(({ el }) => el)) layerOpeners.set(content, chain)
   }
   return {
     // FocusScope 派發 onOpenAutoFocus 時焦點還沒搬進來 → 讀到的是開啟者
@@ -804,6 +805,10 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     observer.observe(node, { attributes: true, attributeFilter: ['data-state'] })
   }, [observed])
   const handleCloseAutoFocus = React.useCallback((event: Event) => {
+    // 還開著、還看得到 = 不是關閉:外包 `Suspense` 的內容重新載入後放回來,FocusScope 重掛時會補派上一份的卸載。照做會把焦點推出去,小面板就自己關掉。
+    // (`<Activity>` 藏起來時也還是 open,但看不到:照舊還焦點)
+    const at = layerOf(event) as HTMLElement | null
+    if (at?.dataset.state === 'open' && at.checkVisibility?.()) return event.preventDefault()
     if (handledRef.current) {
       handledRef.current = false
       const layer = layerOf(event)
