@@ -1644,6 +1644,13 @@ const MUTANTS = [
     apply: (src) => [/\}\}/, /\},/].reduce((out, end) => replaceOnce(out, new RegExp(`el: event\\.target(, focusAt: now, lastAt: now \\}\\n\\s+\\}\\n\\s+${end.source})`), 'el: event.currentTarget$1'), src),
   },
   {
+    id: 'truncated-placed-focus-missed',
+    what: '還沒碰過的欄位,程式放上焦點(不是按 Tab):量好的提示掛上時這一下已經過了,沒有補送 → 第一次停上去不出',
+    file: 'components/Field/field-value-tip.tsx',
+    expectRed: ['T-truncated-gap'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(name === 'onFocus' && !tip\.onFocus\)[^\n]*/, ''),
+  },
+  {
     id: 'truncated-own-narrow-stale',
     what: '提示開著時欄位變窄、多截一段,停在舊的那一段',
     file: 'components/Field/field-value-tip.tsx',
@@ -7740,6 +7747,16 @@ async function runChecks(page, only, claim = () => true) {
 
   // ── T-truncated-frame ──(兩段字、有頭像、連結的停用;person-readonly 的頭像出自己的名片,滑到它那裡不出、開著的收掉)
   await scene('truncatedFrames')
+  // 還沒碰過的欄位,由程式放上焦點(產品按了什麼之後 `focus()`):前一個動作是按鍵 → 出;是滑鼠 → 不出(焦點不是 `:focus-visible`)
+  const placed = {}
+  for (const how of ['key', 'mouse']) for (const name of ['own-edit', 'person-edit', 'link-edit', 'link-readonly', 'range-readonly']) {
+    if (name !== 'own-edit' || how === 'mouse') await scene('truncatedFrames')
+    if (how === 'key') { await d.focus('[data-host-before]'); await d.press('Enter') } else await page.click('[data-host-before]')
+    await page.evaluate((name) => { const f = document.querySelector(`[data-host="input-${name}"] [data-field-mode]`); (f.matches('[tabindex="0"]') ? f : f.querySelector('a[href], [tabindex="0"]')).focus() }, name)
+    await d.settle()
+    ;(placed[how] ??= []).push(await page.evaluate((name) => `${name} ${window.tipGap(document.querySelector(`[data-host="input-${name}"] [data-field-mode]`))}`, name))
+  }
+  await scene('truncatedFrames')
   // 鍵盤一路停過去:停在欄位(或它的連結、日期的那一端)上,全文離外框也是 8
   await d.focus('[data-host-before]')
   const stopGaps = [], scrolledTo = []
@@ -7779,7 +7796,7 @@ async function runChecks(page, only, claim = () => true) {
   gaps.narrowed = await whileOpen('wide-edit', () => { document.querySelector('[data-host="input-wide-edit"]').style.width = '160px' })
   const STOPS = 'range-readonly 8,own-edit 8,bare-edit 8,code-edit 8,second-edit 8,own-readonly 8,bare-readonly 8,code-readonly 8,second-readonly 8,person-edit 8,sole-edit 8,link-edit 8,link-readonly 8,range-edit 8,range-edit 8,own-top 8'
   check('T-truncated-gap', 'contract', '有框的欄位放不下時,全文由整個欄位出、離外框 8px:單選自己畫的值(包不包截斷元件都一樣;出的是被截斷的那段字,不是選項名稱)、人員編輯、有框的連結、日期區間兩端,滑過與鍵盤一樣,翻到下面也一樣;滑到頭像只出名片、滑到清除 × 只出它自己的;提示開著時換了另給的全文、欄位變窄多截一段,字跟著換(修前:滑過離框 2px、滑到字以外沒有)',
-    gaps.fullSwapped === `${LONG_LINK_TEXT}甲 → ${LONG_LINK_TEXT}乙` && gaps.narrowed === `${LONG_LINK_TEXT} → 會計部月結對帳 ${LONG_LINK_TEXT}` && gaps.toAvatar === '' && gaps.onClear.startsWith('清除') && !gaps.onClear.includes('|') && stopGaps.join() === STOPS && Object.entries(gapWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => gaps[name][spot] === want)), { gaps, stopGaps })
+    gaps.fullSwapped === `${LONG_LINK_TEXT}甲 → ${LONG_LINK_TEXT}乙` && gaps.narrowed === `${LONG_LINK_TEXT} → 會計部月結對帳 ${LONG_LINK_TEXT}` && gaps.toAvatar === '' && gaps.onClear.startsWith('清除') && !gaps.onClear.includes('|') && stopGaps.join() === STOPS && placed.key.every((s) => s.endsWith(' 8')) && placed.mouse.every((s) => s.endsWith(' null')) && Object.entries(gapWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => gaps[name][spot] === want)), { gaps, placed, stopGaps })
   for (const [name, spots] of Object.entries(frameWant)) { frames[name] = {}; for (const spot of Object.keys(spots)) frames[name][spot] = await slideOver(name, spot, { cut: !name.startsWith('fits'), tip: spots[spot] !== '' }) }
   frames.toAvatar = await slideOver('person-readonly', 'text', { then: 'avatar' })
   // 頭像 → 名片出來 → 路過名字、滑進名片:停在名片裡,提示不出、名片還在
