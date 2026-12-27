@@ -322,8 +322,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
       // canonical」—— 修前這條路沒有任何字級 class,名字與空值符號吃外層字級(Field 裡 = 16px),同一顆控件 showDisplayEndIcon=true
       // 那條(fieldWrapperStyles 的 size 字級)是 14px(2026-11-17 A100;閘 scripts/gates/browser/field-view-font-size-invariant.mjs)。
       // 表格格子本來就帶同一個 class(data-table.tsx 格子的 fieldDisplayTextClass),格內字級不變。
+      // 最寬 = 全部露出來的寬(`max-w-max`;由墊片撐,lib/hug-room.ts `partsOf`),旁邊有填滿寬的欄位時才不搶寬、也不被壓光。
+      // 表格格子不放墊片,那裡的「內容寬」只剩目前畫的那幾位,設了最寬就永遠停在那幾位 → 格子裡不設,照欄寬露。
       return (
-        <div ref={ref} className={cn('flex w-full max-w-max me-auto min-w-0', fieldDisplayTextClass(size), className)} aria-label={ariaLabel} {...rest}>
+        <div ref={ref} className={cn('flex w-full max-w-max me-auto min-w-0 in-data-column-id:max-w-none', fieldDisplayTextClass(size), className)} aria-label={ariaLabel} {...rest}>
           {isEmpty
             ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             : isMulti

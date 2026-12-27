@@ -5086,19 +5086,23 @@ for (const [storyName, label, steps] of [
   const watchesSelf = (text) => /^(el|containerRef\.current)!?$/.test(roomOf(text))
   // 擠窄再放寬,顆數要回到原本(8 個人、欄位那一格 400 → 80 → 400px;範例每列最多 2 人,擠不出來,直接從原始碼打包一頁)。
   // 兩個弄壞的對照:那一格不看了(擠窄沒人叫醒,照畫 8 顆、超出去)、改成看頭像串自己(修前:少畫一顆就更窄,放寬也回不來)→ 都不能算跟上。
-  const STACK_PAGE = `
+  // 表格格子(`data-column-id`)另外量:那裡沒有墊片撐出「全部露出來」的寬,外層再把最寬設成內容寬,就永遠停在先畫的那幾位(2026-12-27)。欄位與產品在 `cell` 裡自己放的都走同一條。
+  const stackPage = (room, content) => `
     import * as React from 'react'; import { createRoot } from 'react-dom/client'
-    import { MultiPersonDisplay } from './components/PeoplePicker/person-display'; import { TooltipProvider } from './components/Tooltip/tooltip'
+    import { MultiPersonDisplay } from './components/PeoplePicker/person-display'; import { PeoplePicker } from './components/PeoplePicker/people-picker'; import { TooltipProvider } from './components/Tooltip/tooltip'
     const PEOPLE = ['王小明', '陳怡君', '林志豪', '張雅婷', '黃建宏', '吳佩珊', '劉家豪', '蔡宜庭'].map((name, i) => ({ id: String(i), name }))
-    createRoot(document.getElementById('root')).render(<TooltipProvider><div data-room="" style={{ display: 'flex', width: 400 }}><MultiPersonDisplay value={PEOPLE} measured /></div></TooltipProvider>)`
-  const stackCss = await compileDsCss({ root: REPO_ROOT, extraSources: [STACK_PAGE] })
-  for (const [who, file, breakIt] of [
+    createRoot(document.getElementById('root')).render(<TooltipProvider><div data-room="" ${room} style={{ display: 'flex', width: 400 }}>${content}</div></TooltipProvider>)`
+  const STACK_PAGE = stackPage('', '<MultiPersonDisplay value={PEOPLE} measured />'), CELL_PAGE = stackPage('data-column-id="people"', '<PeoplePicker multiple mode="view" people={PEOPLE} value={PEOPLE} />')
+  const stackCss = await compileDsCss({ root: REPO_ROOT, extraSources: [STACK_PAGE, CELL_PAGE] })
+  for (const [who, file, breakIt, harness = STACK_PAGE] of [
     ['擠窄再放寬,畫幾顆頭像回到原本', null, null],
+    ['表格格子裡:放得下就全部露出來,擠窄再放寬也回到原本', null, null, CELL_PAGE],
     ['對照組|那一格變寬變窄沒有人看 → 顆數不跟著變', 'lib/hug-room.ts', (text) => replaceOnce(text, /    observer\.observe\(each\)\n/, '')],
     ['對照組|改成看頭像串自己 → 放寬也回不來', 'components/PeoplePicker/person-display.tsx', (text) => replaceOnce(text, /slot: el\.parentElement, stack: el,/, 'slot: el,')],
+    ['對照組|表格格子裡最寬照樣設成內容寬 → 只剩先畫的那幾位', 'components/PeoplePicker/people-picker.tsx', (text) => replaceOnce(text, / in-data-column-id:max-w-none/, ''), CELL_PAGE],
   ]) {
     const mutate = breakIt ? mutantFor(REPO_ROOT, file, breakIt) : undefined
-    const bundle = await bundleDsHarness({ root: REPO_ROOT, harness: STACK_PAGE, harnessName: 'avatar-stack-room.tsx', mutate }); mutate?.assertApplied()
+    const bundle = await bundleDsHarness({ root: REPO_ROOT, harness, harnessName: 'avatar-stack-room.tsx', mutate }); mutate?.assertApplied()
     await page.goto('about:blank'); await page.setContent('<!doctype html><html data-theme="light"><body><div id="root"></div></body></html>')
     await page.addStyleTag({ content: stackCss }); await page.addScriptTag({ content: bundle }); await page.waitForSelector('[data-room] [data-avatar-size]')
     const seen = []
