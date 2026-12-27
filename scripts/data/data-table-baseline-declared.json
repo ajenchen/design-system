@@ -2309,6 +2309,22 @@
     },
     {
       "attr": "class",
+      "pattern": "(^|\\s)sidebar-rail-center(?=\\s|$)",
+      "replacement": "$1group-data-[collapsible=icon]:has-[[data-prefix-type=icon]]:!pl-[calc((var(--sidebar-width-icon)-var(--item-icon-size))/2)] group-data-[collapsible=icon]:has-[[data-prefix-type=avatar]]:!pl-[calc((var(--sidebar-width-icon)-var(--item-avatar-size))/2)]",
+      "seenIn": "stories|apps-template-appshell-dashboard--default",
+      "change": "0.1.0-beta.168 側欄分隔線與細列置中的長 class 取短名字",
+      "reason": "收成細列時列鈕左內距的兩個長 class 搬進 sidebar.css 取短名字,公式與條件都一樣,只有 class 字串變。比 class 前先換回原本的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)sidebar-group-line(?=\\s|$)",
+      "replacement": "$1[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:left-[var(--layout-space-loose)] [&+&]:before:right-[var(--layout-space-loose)] [&+&]:before:h-0 [&+&]:before:border-t [&+&]:before:border-t-transparent [&+&]:before:bg-divider [&+&]:before:content-['']",
+      "seenIn": "stories|apps-template-appshell-dashboard--default",
+      "change": "0.1.0-beta.168 側欄分隔線與細列置中的長 class 取短名字",
+      "reason": "群組之間那條線的九個長 class 搬進 sidebar.css 取短名字,位置、粗細、顏色都一樣,只有 class 字串變。比 class 前先換回原本的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
       "pattern": "(^|\\s)sidebar-menu-room sidebar-menu-room-reveal(?=\\s|$)",
       "replacement": "$1group-has-[[data-sidebar=menu-action]:not([data-hover-reveal])]/menu-item:pr-[var(--sidebar-menu-action-reserve)] group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-hover/menu-item:pr-[var(--sidebar-menu-action-reserve)] group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-menu-action-reserve)] group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)] group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-busy=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
       "seenIn": "stories|apps-template-appshell-dashboard--default",
