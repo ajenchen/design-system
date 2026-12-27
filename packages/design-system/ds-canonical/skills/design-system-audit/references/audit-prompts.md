@@ -19,7 +19,7 @@ Working directory: <verified-repository-root>
 
 **sub-agent 最常見失誤:不讀 scope defaults + rationale 就判 violation,造成 ~60% false positive**。每個 prompt 執行前**強制**先讀:
 
-1. `packages/design-system/ds-canonical/rules/meta-patterns.md`(全部 active M-rules,清單以該檔 cluster 表為準)
+1. `packages/design-system/ds-canonical/rules/meta-patterns.md`(全部 active M-rules,清單以該檔條文表為準)
 2. `packages/design-system/ds-canonical/references/ssot-consultation.md`(做 X 前必查 Y 對照表)
 3. `AGENTS.md`「# 稽核 canonical」的 Audit-vs-execute 分權(落地照 `packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md`「Phase 2 — Triage + authority classification」:P0/P1/P2E 自主修,只有 P2H 才批次給 user)
 4. `packages/design-system/ds-canonical/references/spec-rules.md` 的「邊界案例覆蓋(Scope 預設 — 減少重複)」節(Field 家族 / pure wrapper / semantic token 自動 scope 豁免)

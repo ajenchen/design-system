@@ -1615,7 +1615,7 @@ Chromium 單一行程、1280×900;「現行建置」= repo 的 `storybook-static
 
 規則句留在 `packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md`「三個部位的機械把手」「SurfaceBody」「Body overflow canonical」「List-as-region in overlay body」;下面是原處的經過原文。
 
-- 「三個部位的機械把手」為什麼需要:「2026-09-17 錨:`scripts/gates/browser/overlay-list-as-region-invariant.mjs` 原本寫 `[data-slot="popover-title"]` 等三個選擇器,全 DS grep 起來**一個都不存在**(當時整包只有 `tabs-list` 一個 `data-slot`),等於三個死選擇器靠最後的 `h2` 兜著才沒變成空綠。同一天補上這三個真 handle,並給該閘加了「一個面板都沒量到就算紅」的地板。」
+- 「三個部位的機械把手」為什麼需要:「2026-09-17 錨:`scripts/gates/browser/overlay-list-as-region-invariant.mjs` 原本寫 `[data-slot="popover-title"]` 等三個選擇器,全 DS grep 起來**一個都不存在**(當時整包只有 `tabs-list` 一個 `data-slot`),等於三個死選擇器靠最後的 `h2` 兜著才沒變成空綠。同一天補上這三個真 handle,並給該閘加了「一個面板都沒量到就算紅」的地板。」(那支已不存在,0.1.0-beta.168 併入 `scripts/gates/browser/overlay-footer-gutter-invariant.mjs` 的「列前緣對齊標題」那一格)
 - 「SurfaceBody」左右內距條:「(2026-11-17 前這一行寫死 `py-[var(--layout-space-tight)]`)」
 - 「SurfaceBody」永遠套 flex-1 條:「2026-05-31 infra-audit 修:原寫「無額外 flex 屬性」與 code(overlay-surface.tsx#SurfaceBody 恆套)矛盾。」
 - 「Body overflow canonical」上下內距條:「(2026-11-17 前寫死 `pb-bottom`)」
@@ -2037,6 +2037,7 @@ v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現�
 | v33 | 2026-12-23 | 全庫靜態檢查只在划算時先在本機跑(花費含前置建置) | `governance/planning/2026-12-23-work-process-evidence-v33.md` |
 | v34 | 2026-12-24 | 花費含核對;說好的時間提醒 | `governance/planning/2026-12-24-work-process-evidence-v34.md` |
 | v35 | 2026-12-25 | 逐狀態對照在本機拍 | `governance/planning/2026-12-25-work-process-evidence-v35.md` |
+| v36 | 2026-12-26 | 只讀工作派唯讀代理 | `governance/planning/2026-12-26-work-process-evidence-v36.md` |
 
 ## DataTable 自適應緩衝(2026-09-12 到 2026-12-14)
 
