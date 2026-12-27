@@ -71,6 +71,7 @@ const Slider = React.forwardRef<
   // 家族整合時繼承其 canonical」)。Slider 已有完整 data-[disabled] 視覺,故只需把 fieldCtx disabled 接上。
   // 2026-06-08 SSOT:讀 useResolvedFieldDisabled()(fieldCtx.disabled)→ <Field disabled> 與 <Field mode="disabled"> 都生效
   const fieldDisabled = useResolvedFieldDisabled()
+  const off = props.disabled || fieldDisabled
   const fieldMode = useResolvedFieldMode({ mode: undefined, disabled: undefined, readOnly: undefined })
   // 外高跟著 Field 的 size(2026-12-10 BL-381 M-02:field-controls.spec.md「Field context cascade」把 size 流給所有子控件,名單含 Slider);
   // 傳 fallback 'md' = 同 Switch / Checkbox:prop > Field 明確指定的 size > 所在區域的預設尺寸(區域清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)> md,
@@ -143,7 +144,9 @@ const Slider = React.forwardRef<
       onValueChange={(next) => { if (isControlled || !isFormResetting()) setCurrentValue(next) }}
       className={cn(sliderRootVariants({ size: resolvedSize }), className)}
       {...props}
-      disabled={(props as { disabled?: boolean }).disabled || fieldDisabled}
+      disabled={off}
+      // 停用的不隨原生表單送(field-controls.spec.md「Mode — 表單三態」):Radix 替表單放的隱形 input 不跟著停用,停用時不給它名字
+      name={off ? undefined : props.name}
     >
       {/*
         Track — rest 用 bg-secondary(n-3,「微淡可辨」),disabled 用 bg-disabled(n-2,元件停用狀態色)。
