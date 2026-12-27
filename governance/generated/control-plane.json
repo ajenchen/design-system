@@ -36,12 +36,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:00c046c927cc7e3f32e50c9f7acec88a6bff2d741cf2db270336a24e42c33ae1",
+      "hash": "sha256:9d2f89ee4de912a7d21ea8ebf0a9aa5551edec6cb16de5bc78eadc7d0d346b6c",
       "id": "authority-decision-evidence-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/src/authority-decision-evidence.mjs",
-      "size": 17019,
+      "size": 16870,
       "type": "file"
     },
     {
@@ -656,7 +656,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 34,
-      "hash": "sha256:5621c4b4ba29423eee4285f25cd37e74326815235fb93ab618f4a82e22531436",
+      "hash": "sha256:1ce15d0fc60b8f388ed968cb98dbfe2ffa99ceaaf6298b171a7d8244f3707191",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1314,12 +1314,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:2a5dcb79c1bbfc77cc49fffbd195d0158c81bc01ebe7f67e88adc99a27a5a36f",
+      "hash": "sha256:a54fc9cc914d61cd0083ef836c1cc28b435d2b3153ec342b28d0dfcc29928338",
       "id": "exact-safe-filesystem-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/shared/safe-filesystem.mjs",
-      "size": 17295,
+      "size": 16933,
       "type": "file"
     },
     {
@@ -1839,7 +1839,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 12,
-      "hash": "sha256:624cff85c5be18cd553e91f634d50732bdcdd51d57191792c65f35b79fab772a",
+      "hash": "sha256:2244d248ec57804c7d9a10a0a95bf41b63bb85ce1b23249499b34542adc76290",
       "id": "governance-package-runtime-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2607,12 +2607,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c9bcc9d4d525eafd4cdd1bc91be43fafb339fe96df22d960e04825e8be5f1f25",
+      "hash": "sha256:eb70029a356a6b7a88c9b8a78cfba44410a2595b2d81829e8f3218c22306b09b",
       "id": "provider-review-binding-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/governance/src/provider-review-binding.mjs",
-      "size": 105302,
+      "size": 105236,
       "type": "file"
     },
     {

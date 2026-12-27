@@ -1430,7 +1430,7 @@
     },
     {
       "path": "governance/bin/authority-decision-evidence.mjs",
-      "sha256": "00c046c927cc7e3f32e50c9f7acec88a6bff2d741cf2db270336a24e42c33ae1",
+      "sha256": "9d2f89ee4de912a7d21ea8ebf0a9aa5551edec6cb16de5bc78eadc7d0d346b6c",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "af9b3a5a6296909c61522d24e17dddc6c45fad70f76e60261d8c6708a4211996",
+      "sha256": "daf09323b48f66c9ab3892a713bf4cb25bafa2471925c361cbb74603d72a01a4",
       "mode": "644"
     },
     {
