@@ -267,11 +267,12 @@ export function frameSideOffset(triggerInset: number): number {
  * 放得下 = 浮層那一軸的長度 ≤ 錨點那一側到視窗邊的距離(扣 `sideOffset` 與 `padding`;同 floating-ui flip 的主軸溢出判法)。
  * `size.height` 要給**不受可用高限制時的高**(使用端自己給的 `maxHeight` 照算;左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
  * `size.tallest` = 這次打開以來最高的一次,拿它判上下側放不放得下(四側都放不下、蓋著錨點的,內容變少也留在那裡);不給 = `size.height`。
+ * `size.widest` = 判左右側放不放得下用的寬:已經改到上下側時是這次打開以來最寬的一次(內容變窄不換回左右側),不給 = `size.width`。
  * `size.now` = 現在開在上下哪一側:內容比 `tallest` 矮、那一側又放得下現在的內容 → 留在那裡(同 `verticalSide` 的 `now`)。
  * 規則住 `elevation.spec.md`「擺放」第 3 條(2026-12-08 BL-351 定、BL-352 搬過去並推到每個錨定浮層)。
  */
 export function sideFallbackPlacement({ anchor, size, viewport, side, align: preferredAlign, sideOffset, padding = OVERLAY_COLLISION_PADDING, container }: {
-  anchor: OverlayRect; size: OverlaySize & { tallest?: number; now?: OverlaySide }; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
+  anchor: OverlayRect; size: OverlaySize & { tallest?: number; widest?: number; now?: OverlaySide }; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
 }): OverlayPlacement | null {
   if (side !== 'left' && side !== 'right') return null
   const right = anchor.left + anchor.width
@@ -283,7 +284,7 @@ export function sideFallbackPlacement({ anchor, size, viewport, side, align: pre
     top: anchor.top - sideOffset - padding,
   }
   const horizontal = (s: OverlaySide) => s === 'left' || s === 'right'
-  const fits = (s: OverlaySide) => space[s] >= (horizontal(s) ? size.width : size.tallest ?? size.height)
+  const fits = (s: OverlaySide) => space[s] >= (horizontal(s) ? size.widest ?? size.width : size.tallest ?? size.height)
   const opposite = OVERLAY_OPPOSITE_SIDE[side]
   if (fits(side) || fits(opposite)) return null
   const align = anchorAlign(anchor, container ?? { left: 0, top: 0, ...viewport })

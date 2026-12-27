@@ -98,6 +98,9 @@ export function watchPopper(node: HTMLElement, onChange: () => void): () => void
   return () => { moved.disconnect(); win?.removeEventListener("resize", onChange) }
 }
 
+/** 同一格最多換幾次擺法 */
+const MAX_TURNS_PER_FRAME = 10
+
 /** 首選就在上下側、要由 DS 判換不換邊 */
 const opensVertically = (o: Options): o is Options & { side: "top" | "bottom"; collisionPadding: number } =>
   judgesSide(o) && (o.side === "top" || o.side === "bottom")
@@ -110,10 +113,10 @@ function visibleEdgesOf(node: Element, viewport: OverlaySize): { top: number; bo
 }
 
 /** 這次打開以來的高。`pressed` = 上一次看的時候正被可用高壓著;`side` = 現在開在上下哪一側 */
-interface OpenHeight { anchor: Element | null; closing?: boolean; pressed?: boolean; tallest: number; side?: OverlaySide }
+interface OpenHeight { anchor: Element | null; closing?: boolean; pressed?: boolean; tallest: number; widest: number; side?: OverlaySide }
 
-/** 量好的大小:`height` = 現在內容全部攤開的高(左右兩側都放不下才讀);`tallest` = 這次打開以來最高的一次;`now` = 現在開在上下哪一側;`drawn` = 開在上下側時現在的內容多高(被可用高壓著 = 放不下,給無限大);`edges` = `visibleEdgesOf` */
-type MeasuredSize = OverlaySize & { tallest: number; now?: OverlaySide; drawn: number; edges: { top: number; bottom: number } }
+/** 量好的大小:`height` = 現在內容全部攤開的高(左右兩側都放不下才讀);`tallest` = 這次打開以來最高的一次;`widest` = 左右側放不放得下拿它判;`now` = 現在開在上下哪一側;`drawn` = 開在上下側時現在的內容多高(被可用高壓著 = 放不下,給無限大);`edges` = `visibleEdgesOf` */
+type MeasuredSize = OverlaySize & { tallest: number; widest: number; now?: OverlaySide; drawn: number; edges: { top: number; bottom: number } }
 
 /** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣 */
 export function resolvePlacement(o: Options, reference: OverlayReference, size: MeasuredSize, viewport: OverlaySize): ResolvedOverlayPlacement | null {
@@ -144,6 +147,8 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   const watching = React.useRef<{ node: HTMLElement; stop: () => void } | null>(null)
   const unwatch = React.useCallback(() => { watching.current?.stop(); watching.current = null }, [])
   const nodeRef = React.useRef<HTMLElement | null>(null)
+  /** 現在的擺法(`shown`)、這一格換了幾次 */
+  const paced = React.useRef<{ shown: string; frame?: unknown; turns: number; later?: ReturnType<typeof setTimeout> }>({ shown: "null", turns: 0 })
   const [openHeights] = React.useState(() => new WeakMap<HTMLElement, OpenHeight>()) // 弱引用:收起後這裡還掛著,不留住關掉的那一份
   const evaluate = React.useCallback(() => {
     const node = nodeRef.current
@@ -162,7 +167,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
       // 重新打開(換一個節點,或收到一半又打開)、換錨點 → 重新記
       const closing = node.dataset.state === "closed"
       let open = openHeights.get(node)
-      if (!open || open.anchor !== reference.element || (open.closing && !closing)) openHeights.set(node, open = { anchor: reference.element, tallest: 0 })
+      if (!open || open.anchor !== reference.element || (open.closing && !closing)) openHeights.set(node, open = { anchor: reference.element, tallest: 0, widest: 0 })
       open.closing = closing
       // Radix 還沒擺過(外殼上沒有可用高)→ 高還不算數:第一次提交常比停下後高(選項清單的搜尋列下一輪才收掉),記下來就會開錯邊
       const cap = popperSize(node.parentElement, "available-height")
@@ -176,8 +181,12 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
         open.pressed = pressed
         ownCap = false
       }
+      const width = node.offsetWidth
+      if (placed) open.widest = Math.max(open.widest, width)
       next = resolvePlacement(o, reference, {
-        width: node.offsetWidth,
+        width,
+        // 已經改到上下側 → 要不要回左右側拿最寬的一次判。拿現在的寬判,內容的寬跟著開在哪一側變時會來回換個不停,又都是同步換,整頁凍住
+        widest: open.side === "top" || open.side === "bottom" ? open.widest : width,
         get height() { return spread() },
         get tallest() { return opensVertically(o) ? open.tallest : remember(spread()) },
         now: open.side,
@@ -187,7 +196,16 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
       if (placed) open.side = next?.fallbackSide ?? next?.side ?? o.side
     }
     if (!ownCap) node?.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR) // 交回 Radix 擺 → 上限也交回
-    setPlacement((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+    const pace = paced.current
+    const shown = JSON.stringify(next)
+    if (shown === pace.shown) return
+    // 換一次擺法,Radix 重擺、又回來重判,全是同步的:判定要是停不下來(例:產品的虛擬錨點跟著浮層走),擠在同一格裡整頁就凍住 → 同一格換滿了,剩的下一輪再判
+    const now = document.timeline?.currentTime
+    if (now !== pace.frame) { pace.frame = now; pace.turns = 0 }
+    clearTimeout(pace.later)
+    if (++pace.turns > MAX_TURNS_PER_FRAME) { pace.later = setTimeout(evaluate); return }
+    pace.shown = shown
+    setPlacement(next)
   }, [openHeights])
   const attach = React.useCallback((node: T | null) => {
     nodeRef.current = node

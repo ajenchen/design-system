@@ -3,6 +3,8 @@
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor`(`virtualRef` 或元素錨點,元素錨點寫在 `PopoverTrigger` 前面或後面都一樣)時,浮層貼 PopoverAnchor 定位、Trigger 只管開關」
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「開在上方或下方的浮層每一種都照這一條,左右側的照第 3 條改到上下側之後也是」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「不換回左右側:要不要回去,拿這次打開以來最寬的一次判」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「同一格最多換 10 次擺法,剩的下一輪再判」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「打字之後使用者還沒動手 → 反白第一個符合項,清單在最上面;遠端的結果晚一步到、分幾次到也一樣」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「整列看得到:選項全部回來時清單捲剛好缺的量,遠端搜尋的選項晚一步才回來也一樣」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「蓋回可見只限 DS 判的就是 Radix 定位用的那一個」
@@ -62,6 +64,8 @@
  *            L-late-results-first = 遠端搜尋,打字篩過再刪一個字,新結果晚一步才到(搜尋框在欄位內、在浮層內)→ 反白第一個符合項、清單在最上面(command.spec.md「清單換了內容,反白與捲動跟著走」);
  *            L-late-list-from-top = 指令面板打字之後才放清單,往下捲再接著打字 → 清單在最上面、反白第一個符合項;
  *            L-half-row-click-stays = 滑到露出半截的那一列、點它 → 勾起來,清單不動;
+ *            L-wide-by-side = 開在左右側、內容的寬跟著開在哪一側變 → 換一次就停在下方,不來回閃、頁面不凍住;
+ *            L-chase-alive = 虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應。
  *            對照列 C-list-below-fits:欄位在上半部 → 先到、晚到都開在下面。
  *            S-reopen-after-scroll = 剛捲完就關掉、馬上在別處打開 → 第一格就擺對(不等上一份的捲動停下)。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
@@ -131,7 +135,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
-import { INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, closeBrowserBetweenRounds, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -224,7 +228,7 @@ const MUTANTS = [
     id: 'cap-on-frame',
     what: '不改可用高,直接在外框寫死 max-height —— 蓋掉使用端自己給的,交回 Radix 擺時也還留著',
     file: 'lib/overlay-placement.ts',
-    expectRed: ['S-own-max-height', 'S-back-to-radix', 'S-content-grows', 'D-narrow-inside', 'L-inner-scroll-kept'],
+    expectRed: ['S-own-max-height', 'S-back-to-radix', 'S-one-jump', 'D-narrow-inside', 'L-inner-scroll-kept'],
     apply: (src) => replaceOnce(src, /node\.style\.setProperty\(OVERLAY_AVAILABLE_HEIGHT_VAR, /, "node.style.setProperty('max-height', "),
   },
   {
@@ -493,6 +497,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /Math\.max\(open\.tallest, height\)/, 'height'),
   },
   {
+    id: 'widest-is-current',
+    what: '改到上下側之後,拿現在的寬判要不要回左右側 —— 內容的寬跟著開在哪一側變時一直來回閃',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['L-wide-by-side'],
+    apply: (src) => replaceOnce(src, /widest: open\.side === [^\n]* : width,/, 'widest: width,'),
+  },
+  {
+    id: 'turns-uncapped',
+    what: '同一格換幾次擺法都不停 —— 判定停不下來時整頁凍住',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['L-chase-alive'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(\+\+pace\.turns > [^\n]*/, ''),
+  },
+  {
     id: 'shrunk-moves',
     what: '內容變少之後位置一變就拿最高那次的高重判 —— 篩短的清單,捲一下頁面就跳到另一側',
     file: 'tokens/elevation/overlay-geometry.ts',
@@ -624,7 +642,7 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
-import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
@@ -821,6 +839,23 @@ function ListScene({ which, top, ready, more, remote }) {
     </div>
   )
 }
+/** 內容的寬跟著開在哪一側變(左右側 360、上下側 120;by = 看哪個屬性、inner = 寬寫在內容裡面而不是外框上);chase = 虛擬錨點跟著浮層走:開在上面就跑到最上面、開在下面就跑到最下面,判定永遠停不下來 */
+function RestlessScene({ card, side, by, inner, chase }) {
+  const content = '[data-radix-popper-content-wrapper] > *'
+  const anchor = React.useRef({ getBoundingClientRect: () => new DOMRect(160, document.querySelector(content)?.dataset.side === 'top' ? 40 : 560, 80, 32) })
+  const sideways = by === 'data-side' ? ':is([data-side="left"], [data-side="right"])' : ':not([data-side-fallback])'
+  const [Root, Trigger, Content] = card ? [HoverCard, HoverCardTrigger, HoverCardContent] : [Popover, PopoverTrigger, PopoverContent]
+  return (
+    <>
+      {!chase && <style>{content + ' [data-wide], ' + content + ':not(:has([data-wide])) { width: 120px !important } ' + content + sideways + ' [data-wide], ' + content + sideways + ':not(:has([data-wide])) { width: 360px !important }'}</style>}
+      <Root open>
+        {chase && <PopoverAnchor virtualRef={anchor} />}
+        <Trigger asChild><button data-anchor="" style={{ position: 'fixed', left: 200, top: 200, width: 80, height: 32 }}>開</button></Trigger>
+        <Content side={side}><div data-wide={inner ? '' : undefined} style={{ height: 120 }}>內容</div></Content>
+      </Root>
+    </>
+  )
+}
 /** 同一個浮層,內容可多可少(big)、可換位置(top)、可關(closed);tall = 內容的高 */
 function VerticalScene({ family, big, top, closed, tall = big ? 220 : 16, count = big ? 8 : 2 }) {
   const at = { position: 'fixed', left: 160, top, width: 80, height: 32 }, open = !closed
@@ -880,6 +915,7 @@ function Scene() {
   if (s.kind === 'dialog') return <FieldsDialog width={s.width} />
   if (s.kind === 'list') return <ListScene key={s.which} which={s.which} top={s.top} ready={s.ready} more={s.more} remote={s.remote} />
   if (s.kind === 'vertical') return <VerticalScene {...s} />
+  if (s.kind === 'restless') return <RestlessScene key={JSON.stringify(s)} {...s} />
   if (s.kind === 'date-time') return <DateTimeScene key={s.which} which={s.which} />
   if (s.kind === 'side') return <SideScene family={s.family} vw={s.vw} />
   if (s.kind === 'edge') return <EdgeScene which={s.which} vw={s.vw} vh={s.vh} />
@@ -2113,6 +2149,44 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
   return checks
 }
 
+/** 凍住的頁面會拖住後面每一列(沙箱裡整個瀏覽器是同一個行程),所以自己開一個瀏覽器,凍住就關掉重開;凍住 = 等多久都沒有回應,照共用的等待上限等 */
+async function runRestlessChecks(code) {
+  let browser = null, page = null, errors = []
+  const close = async () => { await closeBrowserBetweenRounds(browser); browser = null }
+  const read = async (scene) => {
+    if (!browser) {
+      browser = await launch()
+      page = await openPage(browser)
+      await page.setViewportSize({ width: 480, height: 640 })
+      errors = (await mountHarness(page, code, '#ready')).pageErrors
+      await page.addStyleTag({ content: STYLE })
+    }
+    // 打開之後連看 30 格:每一格在哪一側
+    let timer
+    const seen = await Promise.race([
+      page.evaluate((s) => new Promise((done) => {
+        window.__scene(s)
+        const sides = []
+        const step = () => { const c = document.querySelector('[data-radix-popper-content-wrapper] > *'); if (c) sides.push(c.dataset.side); if (sides.length < 30) requestAnimationFrame(step); else done(sides) }
+        requestAnimationFrame(step)
+      }), { kind: 'restless', ...scene }).catch(() => null),
+      new Promise((done) => { timer = setTimeout(() => done(null), WAIT_CAP_MS) }),
+    ])
+    clearTimeout(timer)
+    if (!seen) await close()
+    if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
+    return { ...scene, frozen: !seen, turns: seen?.filter((side, i) => i && side !== seen[i - 1]).length, end: seen?.at(-1) }
+  }
+  const wide = []
+  for (const scene of [{ side: 'right', by: 'data-side' }, { side: 'left', by: 'data-side' }, { side: 'right', by: 'data-side-fallback' }, { side: 'right', by: 'data-side', card: true }, { side: 'right', by: 'data-side', inner: true }, { side: 'right', by: 'data-side', inner: true, card: true }]) wide.push(await read(scene))
+  const chase = await read({ side: 'bottom', chase: true })
+  await close()
+  return [
+    { id: 'L-wide-by-side', kind: 'contract', title: '開在左右側、內容的寬跟著開在哪一側變(小窗左右各一、看改擺記號的、名片;寬寫在外框上、寫在內容裡)→ 換一次就停在下方,不來回閃、頁面不凍住', pass: wide.every((m) => !m.frozen && m.turns <= 1 && m.end === 'bottom'), detail: wide },
+    { id: 'L-chase-alive', kind: 'contract', title: '虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應', pass: !chase.frozen, detail: chase },
+  ]
+}
+
 async function runVariant(page, label, mutate, opts, anchorDepEnv) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
   // T、A 兩支 harness 自己掛一般 / StrictMode(/ Activity)對照:ownsReactMode,--react19-strict 那一趟不再包一層(ds-source-harness.mjs REACT19_STRICT)
@@ -2130,13 +2204,14 @@ async function runVariant(page, label, mutate, opts, anchorDepEnv) {
   } finally {
     dispose()
   }
+  const restlessChecks = await runRestlessChecks(code)
   // T 列:另一支 harness(React 開發版),掛在同一個分頁的空白頁上
   await page.setViewportSize(WIDE)
   const triggerChecks = await runTriggerChecks(page, triggerCode)
   if (triggerCode19) triggerChecks.push(...await runTriggerChecks(page, triggerCode19, { react19: true }))
   // A 列:另一支 harness(React 19 開發版),同一個分頁的空白頁
   const anchorChecks = await runAnchorChecks(page, anchorCode)
-  return { label, checks: [...checks, ...triggerChecks, ...anchorChecks] }
+  return { label, checks: [...checks, ...restlessChecks, ...triggerChecks, ...anchorChecks] }
 }
 
 function report({ label, checks }) {
@@ -2158,13 +2233,11 @@ const openPage = async (b) => {
   await installPendingTimerLedger(page) // untilSettled 要看排隊中的計時器
   return page
 }
-const mutantLanes = pageLanes({
-  launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
-  openPage,
-})
+const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+const mutantLanes = pageLanes({ launch, openPage })
 let browser
 try {
-  browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+  browser = await launch()
   const page = await openPage(browser)
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   if (!SELFTEST) {
