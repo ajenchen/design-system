@@ -321,7 +321,7 @@
  *   F-open-held-key 按住 Enter / 空白鍵打開(對話框、選單、子選單、搜尋框在欄位裡的下拉):同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行;按住 ↓ 打開選單照樣往下走
  *   F-close-held-key 按住 Enter / 空白鍵關掉(對話框的 ×、選單的一項、搜尋框在欄位裡的下拉選一個):只算一次,關掉後不被重複的按鍵又打開;放開之後再按一下照樣打開
  *   F-held-key-listeners 用滑鼠、用鍵盤開關、直接拿掉浮層之後,window 上的按鍵與失焦監聽數跟打開前一樣(BL-1450)
- *   F-own-id-linked Popover、選單、分頁的內容帶產品自己的 id → 按鈕、分頁的 aria-controls 指到它;收起動畫播到一半又打開、分頁內容的 id 後來換了也是;產品自己指到浮層裡某一塊的不動(BL-1450)
+ *   F-own-id-linked Popover、選單、分頁的內容帶產品自己的 id → 按鈕、分頁的 aria-controls 指到它;收起動畫播到一半又打開、分頁內容的 id 後來換了也是;產品自己指到浮層裡某一塊的不動,那一塊載入完才出現的也不動(BL-1450)
  *   F-own-id-focus 同上那種內容:目前那一頁被停用 → 焦點到下一個可用的分頁;Popover 打開時焦點留在按鈕上、按住 Enter → 只開一次;收合列變寬、「更多」不見 → 焦點到放回來的第一顆(BL-1450)
  *   F-open-landing-field-first 可以填的欄位優先(BL-1450):欄位前面先有一顆「重試」或一排分頁 → 停在欄位;就地編輯、有值的連結欄、放在 Field 裡的按鈕也算;欄位要捲才看得到、唯讀、在表格的列裡、是分頁列的每頁筆數、工具列的下拉、沒放在 Field 裡的分段按鈕、是開關或標籤鈕 → 停在按鈕;打開的過程沒有欄位收到「離開」;
  *                      Popover 打開後才算出高度上限、欄位被切到看不見 → 停在按鈕
@@ -2523,10 +2523,24 @@ const MUTANTS = [
   },
   {
     id: 'own-id-overrides-product',
-    what: '不管指不指得到都換成內容的 id:產品自己指到浮層裡的清單被蓋掉',
+    what: '不看是誰寫的,一律換成內容的 id:產品自己指到浮層裡的清單被蓋掉',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-own-id-linked'],
-    apply: (src) => replaceOnce(src, / && !content\.ownerDocument\.getElementById\(id\)/, ''),
+    apply: (src) => replaceOnce(src, / \|\| !\(id\.startsWith\('radix-'\) \|\| pointedTo\.get\(trigger\) === id\)/, ''),
+  },
+  {
+    id: 'own-id-overrides-late-list',
+    what: '用「現在指不指得到」判要不要換:產品指到的清單載入完才出現,一打開就被換掉',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-own-id-linked'],
+    apply: (src) => replaceOnce(src, /!\(id\.startsWith\('radix-'\) \|\| pointedTo\.get\(trigger\) === id\)/, '!!content.ownerDocument.getElementById(id)'),
+  },
+  {
+    id: 'own-id-forgets-own',
+    what: '只認 Radix 產的,不記得自己寫過:分頁內容的 id 後來換了,分頁還指著舊的',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-own-id-linked'],
+    apply: (src) => replaceOnce(src, /\(id\.startsWith\('radix-'\) \|\| pointedTo\.get\(trigger\) === id\)/, "id.startsWith('radix-')"),
   },
   {
     id: 'open-focus-toggle-jumps',
@@ -4851,7 +4865,7 @@ const OWN_ACTIONS = ['新增', '匯入', '匯出', '分享', '封存', '刪除']
 function OwnIdScene({ kind }) {
   const [open, setOpen] = React.useState(false)
   const [id, setId] = React.useState('own-' + kind)
-  const [changed, setChanged] = React.useState(false)
+  const [changed, setChanged] = React.useState(false) // tabs = 停用目前那一頁;bar = 變寬;late = 清單載入完了
   const row = useOverflowCollapse()
   window.__closeScene = () => setOpen(false)
   window.__own = { rename: () => setId('own-' + kind + '-2'), change: () => setChanged(true) }
@@ -4864,8 +4878,8 @@ function OwnIdScene({ kind }) {
     return <div style={{ width: changed ? 700 : 200 }}><div ref={row.containerRef} style={{ display: 'flex', gap: 4, overflow: 'hidden' }}>{OWN_ACTIONS.map((name, i) => <button type="button" key={name} ref={row.registerItem(i)} style={{ width: 70, flexShrink: 0 }}>{name}</button>)}
       <DropdownMenu open={open && folded.length > 0} onOpenChange={onOpenChange}><DropdownMenuTrigger asChild><button type="button" ref={row.registerTrigger()} data-open style={{ flexShrink: 0 }}>更多</button></DropdownMenuTrigger><DropdownMenuContent id={id}>{folded.map((i) => <DropdownMenuItem key={i}>{OWN_ACTIONS[i]}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu></div></div>
   }
-  // part = 按鈕自己指到浮層裡的清單;stay = 打開時焦點留在按鈕上;auto = 裡面的欄位自己寫 autoFocus(這時 Radix 不派發開啟落點)
-  return <Popover open={open} onOpenChange={onOpenChange}><PopoverTrigger asChild><button type="button" data-open {...(kind === 'part' ? { 'aria-controls': 'own-list' } : {})}>篩選</button></PopoverTrigger><PopoverContent id={id} aria-label="篩選" onOpenAutoFocus={kind === 'stay' ? (e) => e.preventDefault() : undefined}>{kind === 'auto' ? <input aria-label="關鍵字" autoFocus /> : null}<ul id="own-list"><li>逾期</li></ul></PopoverContent></Popover>
+  // part = 按鈕自己指到浮層裡的清單,late = 那份清單載入完才出現、內容沒給 id;stay = 打開時焦點留在按鈕上;auto = 裡面的欄位自己寫 autoFocus(這時 Radix 不派發開啟落點)
+  return <Popover open={open} onOpenChange={onOpenChange}><PopoverTrigger asChild><button type="button" data-open {...(['part', 'late'].includes(kind) ? { 'aria-controls': 'own-list' } : {})}>篩選</button></PopoverTrigger><PopoverContent {...(kind === 'late' ? { 'data-late': '' } : { id })} aria-label="篩選" onOpenAutoFocus={kind === 'stay' ? (e) => e.preventDefault() : undefined}>{kind === 'auto' ? <input aria-label="關鍵字" autoFocus /> : null}{kind === 'late' && !changed ? <p>載入中</p> : <ul id="own-list"><li>逾期</li></ul>}</PopoverContent></Popover>
 }
 
 // F-open-landing-field-first(BL-1450):第一個可用的控件是按鈕,後面那一欄要不要優先。clipped = 觸發點在畫面中間,Popover 定位完才變矮、把欄位切到看不見
@@ -6065,7 +6079,7 @@ const SCENES = {
   heldKey_sheet: () => <HeldKeyScene kind="sheet" />,
   heldKey_menu: () => <HeldKeyScene kind="menu" />,
   heldKey_field: () => <HeldKeyScene kind="field" />,
-  ...Object.fromEntries(['tabs', 'menu', 'bar', 'popover', 'auto', 'part', 'stay'].map((kind) => ['ownId_' + kind, () => <OwnIdScene kind={kind} />])),
+  ...Object.fromEntries(['tabs', 'menu', 'bar', 'popover', 'auto', 'part', 'late', 'stay'].map((kind) => ['ownId_' + kind, () => <OwnIdScene kind={kind} />])),
   ...Object.fromEntries(FIELD_FIRST.flatMap(([kind, hows]) => hows.map((how) => ['fieldFirst' + kind + '_' + how, () => <FieldFirstScene kind={kind} how={how} />]))),
   ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].map((kind) => ['quietLanding' + kind, () => <QuietLandingScene kind={kind} />])),
   ...Object.fromEntries(['rating', 'slider', 'upload', 'steps'].map((first) => ['firstField_' + first, () => <FirstFieldScene first={first} />])),
@@ -8933,6 +8947,8 @@ async function runChecks(page, only, claim = () => true) {
   await scene('ownId_tabs'); linked.tabs = await link()
   await own('rename'); linked.tabsRenamed = await link()
   for (const kind of ['popover', 'auto', 'menu', 'part']) { await scene('ownId_' + kind); await show(kind); linked[kind] = await link(); await closeOverlay() }
+  await scene('ownId_late'); await d.focus('[data-open]'); await d.press('Enter'); await waitSel('[data-late][data-state="open"]', 'late 沒開')
+  linked.loading = await link(); await own('change'); linked.loaded = await link(); await closeOverlay()
   // 收起動畫播到一半就再打開:Radix 沿用同一個節點,把按鈕寫回它自己產的 id
   await scene('ownId_popover'); await show('popover')
   await page.evaluate(() => { window.__node = document.querySelector('#own-popover') })
@@ -8941,9 +8957,9 @@ async function runChecks(page, only, claim = () => true) {
   await d.focus('[data-open]'); await d.press('Enter'); await waitSel('#own-popover[data-state="open"]', '收起到一半沒有再打開'); linked.reopened = await link()
   needs(halfClosed && await page.evaluate(() => document.querySelector('#own-popover') === window.__node), '收起到一半再打開:沒有沿用同一個節點,量不到', linked)
   await closeOverlay()
-  const ids = { tabs: 'own-tabs', tabsRenamed: 'own-tabs-2', popover: 'own-popover', auto: 'own-auto', menu: 'own-menu', part: 'own-list', reopened: 'own-popover' }
-  check('F-own-id-linked', 'contract', 'Popover、選單、分頁的內容帶產品自己的 id → 按鈕、分頁的 aria-controls 指到它(收起到一半又打開也是);產品自己指到浮層裡某一塊的不動',
-    Object.entries(ids).every(([kind, id]) => linked[kind].id === id && linked[kind].found), linked)
+  const ids = { tabs: 'own-tabs', tabsRenamed: 'own-tabs-2', popover: 'own-popover', auto: 'own-auto', menu: 'own-menu', part: 'own-list', loaded: 'own-list', reopened: 'own-popover' }
+  check('F-own-id-linked', 'contract', 'Popover、選單、分頁的內容帶產品自己的 id → 按鈕、分頁的 aria-controls 指到它(收起到一半又打開也是);產品自己指到浮層裡某一塊的不動,那一塊載入完才出現的也不動',
+    Object.entries(ids).every(([kind, id]) => linked[kind].id === id && linked[kind].found) && linked.loading.id === 'own-list', linked)
 
   // ── F-own-id-focus(同上那種內容,靠 aria-controls 找浮層的三處)──
   const landed = {}, at = () => page.evaluate(() => document.activeElement?.textContent?.trim().slice(0, 12) ?? null)
