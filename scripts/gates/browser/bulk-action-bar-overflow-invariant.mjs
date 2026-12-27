@@ -47,7 +47,7 @@
  *        away        藏著、擠到寬 0 的時候動作變多或變少,回到同一個寬 → 跟直接打開一樣(收的顆數、「⋯」);
  *        hug-back    外層的寬由內容決定(依內容寬、直排靠左、行內、橫排直接放):拖窄收起來、再放寬 → 跟直接打開一樣,四顆都放回來(BulkActionBar、Toolbar);
  *        icon-hug    先只剩圖示的 Toolbar 放在寬由內容決定的地方(依內容寬、直排靠左,單獨放、跟會撐開的標題同一列):不丟錯、不折行,每個寬都跟「直接給它那麼寬」收得一樣,
- *                    單獨放又放得下時一打開就全部有字;拖窄、拖寬過來也一樣;
+ *                    單獨放又放得下時一打開就全部有字;窄到比有字的每一顆都窄(寬 60)時也不折行;拖窄、拖寬過來也一樣;
  *        icon-density 先只剩圖示、有幾顆收在「⋯」裡,從寬鬆換回標準密度 → 跟直接用標準密度打開一樣(寬剛好多放得下一顆時,那一顆放回來);
  *        same-button 換字不重裝:已換成下拉鈕的分段選另一項(字長不同)→ 選單還開著、鈕是同一個元素;先只剩圖示、還有字的鈕換字 → 同一個元素;
  *        lines       分兩、三組的 Toolbar 由寬到窄(末端溢出;以及第一組沒有收合鈕的群組溢出):分隔線左邊有看得見的按鈕、後面那一組也還有才畫,「⋯」不算;
@@ -166,7 +166,8 @@ function IconBar({ icons: { width, density } }) {
 }
 // 先只剩圖示的工具列,每一種放法 × 每一種寬一次畫完;接住丟出來的錯,壞一格不連累別格。fixed = 不放進去,直接給這麼寬(對照)
 class Caught extends React.Component { state = { broken: false }; static getDerivedStateFromError() { return { broken: true } } render() { return this.state.broken ? <b data-broken /> : this.props.children } }
-const HUG_CELLS = [['依內容寬', false], ['直排靠左', false], ['直排靠左', true]].flatMap(([hug, title]) => [240, 480, 900].map((width) => ({ hug, title, width })))
+// 寬 60:比有字的每一顆都窄,直排靠左時工具列被最寬的那一顆撐住(量錯的話按鈕折成兩行)
+const HUG_CELLS = [['依內容寬', false], ['直排靠左', false], ['直排靠左', true]].flatMap(([hug, title]) => [...(title ? [] : [60]), 240, 480, 900].map((width) => ({ hug, title, width })))
 function IconHugs({ hugs: { all, fixed } }) {
   const bar = () => <Toolbar aria-label="訂單工具列" size="md">{[0, 1, 2, 3].map((i) => <React.Fragment key={i}>{iconFirst(NAMES[i], ICONS[i], -i)}</React.Fragment>)}</Toolbar>
   return <TooltipProvider>{HUG_CELLS.map(({ hug, title, width }, i) => (
