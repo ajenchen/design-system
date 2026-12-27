@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定 「細列寬 = 2 × `--layout-space-loose`(跟 density)+ 這個 size 畫出來的圖示寬」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Collapsible 「**收起後的寬(單獨使用與在 AppShell 裡同一條)**:`offcanvas` 收起 = 0、`icon` 收起 = `--sidebar-width-icon`、展開 = `--sidebar-width`」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 2：純分組 header 不可用 SidebarMenuItem 「子 items 照常顯示:不論使用者把那一組收起或展開,收起的紀錄不動,側欄展開後仍是收起的。」
  * @gate-contract
  *   保證: 不在 AppShell 裡、單獨使用的 Sidebar,按開關(SidebarTrigger)真的收起來 —— `collapsible="icon"` 收起後外框寬 = `--sidebar-width-icon`、
  *         細列上第一個選單項點得到(不 inert、不 aria-hidden、命中測試打得到它);`collapsible="offcanvas"` 收起後外框寬 0、裡面的選單項 inert +
@@ -42,6 +43,9 @@
  *         一個元素的 class 來源 = `className=` 屬性與 `cn(` / `clsx(` / `twMerge(` / `cva(` 的引數(TypeScript 語法樹;疊加變體、具名 group 都算)。
  *         側欄的骨架列(R9;閘自己的夾具 `?scene=rows`,側欄 sm / md / lg × 標準 / 寬鬆密度六格):有圖示 / 沒圖示都跟同一個側欄的選單列一樣高
  *           (sidebar.spec.md「邊界案例」Loading:不讓內容載入時整個 shell 改形)。
+ *         收起的群組(R10;同一頁,一組元件自己記、一組產品給 `open`;sidebar.spec.md「規則 2」):
+ *           R10a 收成細列後,裡面的列點得到、鍵盤停得到;R10b 側欄再展開,兩組仍是收起的,一次開合通知都沒有發;
+ *           R10c 停在裡面的列時展開側欄,焦點到那一組標題的箭頭,不掉到頁面。
  *   紅: 任一則 story 收起後寬度不符、細列選單項點不到、offcanvas 收起後選單項仍可聚焦、展開後選單項不可操作、R1–R6 任一格不符,或靜態段找到違規 → exit 1。
  *       `--selftest` 兩種對照組:(a) 靜態:把 2026-10-14 那段 Sidebar 寫法(逐字)與同一陷阱的 8 種其他寫法(cva / cn 變數 / peer / 疊加變體 /
  *           具名 group / clsx / 樣板字串;2026-10-20 r1b 複核 D5)餵給掃描器都必須被抓到,6 種乾淨寫法不得誤報;
@@ -62,6 +66,7 @@
  *           在換密度的元素上把圖示欄重設成 1rem(= 圖示欄沒有穿過密度邊界繼承下去;不加 `!important`,SidebarProvider 外層自己的 inline 值不受影響)
  *           → 只有 F3 / F4 的 R8a / R8b / R8d 紅、其餘十格維持綠(2026-11-13 審查實測:還沒有這兩格時,這種破法十格全綠 = 當時的盲點)。
  *           骨架那兩格放回 16 高(注入 CSS;= 修前)→ R9 六格紅。
+ *           R10 三種:細列上藏起群組內容(= 修前)→ R10a 紅;收成細列時按一下箭頭(= 真的去改紀錄)→ R10b 紅;箭頭接不到焦點 → R10c 紅。
  *           另有 R8 判定表(純計算):前 6 列取自 2026-11-13 修前 / 修後建置的實量(修前 size lg 的兩列是夾具量的 = 這次的程式配修前的樣式),
  *           第 7、8 列是同日審查實測的 F3 / F4 破法數字,最後 4 列是邊界情境(設想的數字);
  *           修前寬鬆密度 × size md(展開 32 / 收合 34 / 外框 68)、修前標準密度 × size lg(26 / 24 / 48)與審查實測的兩列(34 / 32 / 64、26 / 24 / 48)必紅,其餘實量列必綠。
@@ -69,7 +74,7 @@
  *       細列內容沒有比視窗高(量不到捲軸)= 儀器失效(量不到不等於沒問題,M37 第八形);R7 沒有列鈕伸到軌道底下、找不到離開滑塊的列 = 該格紅(不放行)。
  *       R8 量不到(找不到帶圖示的列鈕、一開始不是展開、畫出來的圖示不是要量的那個 size、密度沒切到、開了全域前綴對齊)= 那一格紅並標「儀器失效」、其餘格照量,
  *       結尾另印 INSTRUMENT-FAIL、exit 1(對照組裡量不到的格不算「被抓到」)。
- *   綠: 六則 story 收起 / 展開兩步都符合、R1–R8 全部相符(含寬鬆密度、放了骨架列 / 搜尋框 / 預留動作內距的細列、AppShell 細列捲軸、收合前後圖示中心十二格)、R9 六格全部相符、靜態段 0 違規時綠。寬度比到 0.75px(瀏覽器以小數 px 排版),Tooltip 間距比到 1px。
+ *   綠: 六則 story 收起 / 展開兩步都符合、R1–R8 全部相符(含寬鬆密度、放了骨架列 / 搜尋框 / 預留動作內距的細列、AppShell 細列捲軸、收合前後圖示中心十二格)、R9 / R10 六格全部相符、靜態段 0 違規時綠。寬度比到 0.75px(瀏覽器以小數 px 排版),Tooltip 間距比到 1px。
  *
  * 出處:2026-10-15 r1b 複驗 F1(P0)—— 單獨使用的 Sidebar `icon` / `offcanvas` 收起後外框仍 240(main 是 48 / 0),offcanvas 還把看得到的選單設 inert +
  * aria-hidden(看得到、點不到、讀不到)。根因:sidebar.tsx 把 `group-data-[collapsible=…]:!w-…` 寫在帶 `group` 的那個元素自己身上。
@@ -313,9 +318,9 @@ const RAIL_CENTER_CASES = [
   { key: 'F3', kind: 'standalone', fixture: true, density: 'md', block: 'inside', blockDensity: 'lg', size: 'lg' },
   { key: 'F4', kind: 'standalone', fixture: true, density: 'lg', block: 'inside', blockDensity: 'md', size: 'lg' },
 ]
-// R9:側欄的骨架列
+// R9:側欄的骨架列;R10:收起的群組
 const ROWS_CASES = ['sm', 'md', 'lg'].flatMap((size) => ['md', 'lg'].map((density) => ({ size, density, scene: 'rows' })))
-const rowsPrefix = (c) => `夾具(骨架列)側欄 ${c.size} × ${SPEC_DENSITY_NAME[c.density]}密度`
+const rowsPrefix = (c) => `夾具(列)側欄 ${c.size} × ${SPEC_DENSITY_NAME[c.density]}密度`
 const MD_CENTER_KEYS = RAIL_CENTER_CASES.filter((c) => c.size === 'md').map((c) => c.key)
 const LG_CENTER_KEYS = RAIL_CENTER_CASES.filter((c) => c.size === 'lg').map((c) => c.key)
 const SHELL_CENTER_KEYS = RAIL_CENTER_CASES.filter((c) => c.kind === 'shell').map((c) => c.key)
@@ -961,14 +966,39 @@ async function tabCells(page, c, prefix) {
   return out
 }
 
-/** R9:骨架列跟同一個側欄的選單列一樣高 */
+/** R9:骨架列跟同一個側欄的選單列一樣高;R10:收起的群組。同一頁依序:展開 → 收成細列 → 再展開 */
 async function rowsCells(page, c) {
   const h = await page.evaluate(() => {
     const height = (selector) => document.querySelector(selector)?.getBoundingClientRect().height
     return { row: height('[data-sidebar="menu-button"]'), bare: height('[data-r9="skeleton"]'), icon: height('[data-r9="skeleton-icon"]') }
   })
   if (!h.row || !h.bare || !h.icon) throw new RailInstrumentError(`${rowsPrefix(c)}:要量的列沒畫出來(${JSON.stringify(h)})`)
-  return [{ ok: h.bare === h.row && h.icon === h.row, label: `${rowsPrefix(c)}:R9 骨架列跟選單列一樣高`, detail: `選單列 ${h.row}、沒圖示 ${h.bare}、有圖示 ${h.icon}` }]
+  /** 每一組:幾列點得到(中心打到自己)、幾個鍵盤停靠點 */
+  const groups = () => page.evaluate(() => [...document.querySelectorAll('[data-r10]')].map((group) => {
+    const rows = [...group.querySelectorAll('[data-sidebar="menu-button"]')]
+    const hit = rows.filter((el) => { const r = el.getBoundingClientRect(); const at = r.width > 0 && r.height > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!at && el.contains(at) })
+    return { name: group.dataset.r10, rows: hit.length, stops: hit.filter((el) => el.tabIndex === 0).length }
+  }))
+  const toggle = async (what) => {
+    await page.keyboard.press('Control+b')
+    if (!(await settleAfterInteraction(page, { frames: SETTLE_FRAMES })).ok) throw new RailInstrumentError(`${rowsPrefix(c)} ${what} 等不到版面靜止`)
+  }
+  const say = (list) => list.map((x) => `${x.name} ${x.rows} 列 ${x.stops} 站`).join('、')
+  const before = await groups()
+  if (before.length !== 2 || before.some((x) => x.rows)) throw new RailInstrumentError(`${rowsPrefix(c)}:兩組一開始不是收起的(${say(before)})`)
+  await toggle('收成細列')
+  const rail = await groups()
+  await page.evaluate(() => document.querySelector('[data-r10] [data-sidebar="menu-button"]')?.focus())
+  await toggle('再展開')
+  const again = await groups()
+  const after = await page.evaluate(() => ({ changes: Number(window.__groupChanges ?? 0), chevron: document.activeElement === document.querySelector('[data-r10] [data-sidebar="group-label"] button'), at: document.activeElement?.tagName }))
+  const cell = (rule, ok, what, detail) => ({ ok, label: `${rowsPrefix(c)}:${rule} ${what}`, detail })
+  return [
+    cell('R9', h.bare === h.row && h.icon === h.row, '骨架列跟選單列一樣高', `選單列 ${h.row}、沒圖示 ${h.bare}、有圖示 ${h.icon}`),
+    cell('R10a', rail.every((x) => x.rows === 2 && x.stops === 1), '收起的群組在細列上,裡面的列點得到、鍵盤停得到', say(rail)),
+    cell('R10b', again.every((x) => !x.rows) && after.changes === 0, '側欄展開後仍是收起的,沒有發開合通知', `${say(again)};通知 ${after.changes} 次`),
+    cell('R10c', after.chevron, '停在裡面的列時展開側欄,焦點到那一組的箭頭', `焦點在 ${after.at}`),
+  ]
 }
 
 async function runPages(page, sv, sabotage, only = null) {
@@ -1103,6 +1133,7 @@ const redAt = (res, re) => res.some((r) => !r.ok && re.test(r.label))
 const centerRed = (res, key, rule) => res.some((r) => r.center === key && r.rule === rule && !r.ok && !r.instrument)
 const centerGreen = (res, key, rules = null) => { const rs = res.filter((r) => r.center === key && (!rules || rules.includes(r.rule))); return rs.length > 0 && rs.every((r) => r.ok) }
 const WIDTH_RULES = ['R8a', 'R8b', 'R8d']
+const rowsRed = (res, rule) => ROWS_CASES.every((c) => res.some((r) => !r.ok && r.label.startsWith(`${rowsPrefix(c)}:${rule} `)))
 const PAGE_SABOTAGE = [
   ['收起的外框寬釘回 --sidebar-width(2026-10-14 實際症狀)', { css: '[data-side][data-collapsible="icon"],[data-side][data-collapsible="offcanvas"]{width:var(--sidebar-width)!important}' },
     { stories: STORIES.map((s) => s.id) },
@@ -1188,7 +1219,11 @@ const PAGE_SABOTAGE = [
       && RAIL_CENTER_CASES.filter((c) => !LG_INSIDE_KEYS.includes(c.key)).every((c) => centerGreen(res, c.key))],
   // R9:修前骨架直接放 16 高的條,列高少了「一行字 − 16」
   ['骨架那兩格放回 16 高', { css: '[data-sidebar="menu-skeleton"] > span{height:1rem!important}' }, { rows: true },
-    (res) => ROWS_CASES.every((c) => redAt(res, new RegExp(`${rowsPrefix(c).replace(/[()]/g, '\\$&')}:R9 `)))],
+    (res) => rowsRed(res, 'R9')],
+  // R10:修前使用者收起的群組在細列上整組不見,標題與箭頭也藏著,打不開
+  ['細列上藏起群組內容(修前)', { css: '[data-collapsible="icon"] [data-sidebar="group-content"][data-state]{display:none!important}' }, { rows: true }, (res) => rowsRed(res, 'R10a')],
+  ['收成細列時真的去改群組的開合', { script: `new MutationObserver(() => { const bar = document.querySelector('[data-side]'); if (bar?.dataset.collapsible === 'icon' && !window.__pressed) { window.__pressed = true; document.querySelector('[data-r10] [data-sidebar="group-label"] button').click() } }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-collapsible'] })` }, { rows: true }, (res) => rowsRed(res, 'R10b')],
+  ['群組的箭頭接不到焦點', { script: `const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (...args) { if (!this.closest('[data-sidebar="group-label"]')) focus.apply(this, args) }` }, { rows: true }, (res) => rowsRed(res, 'R10c')],
 ]
 
 // ── 跑 ──

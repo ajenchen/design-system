@@ -164,7 +164,7 @@ const SidebarInternalsContext = React.createContext<SidebarInternals | null>(nul
  * 收合時的 Tooltip 只給版面上的細列(浮層裡是展開的),選單的 Tab 停靠點跟著這一份的狀態重算。
  * 內容裡的 Dialog / Popover / 選單等浮層只由沒被蓋住的那一份畫(`CoveredCopyProvider`,lib/overlay-portal.tsx)。
  */
-const SidebarSurfaceContext = React.createContext<{ state: "expanded" | "collapsed"; surface: "flow" | "overlay" } | null>(null)
+const SidebarSurfaceContext = React.createContext<{ state: "expanded" | "collapsed"; surface: "flow" | "overlay"; rail?: boolean } | null>(null)
 
 function useSidebar() {
   const context = React.useContext(SidebarContext)
@@ -653,7 +653,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
               style={{ width: innerWidth, minWidth: innerWidth, ...surfaceStyle }}
               className="flex h-full shrink-0 flex-col bg-surface"
             >
-              <SidebarSurfaceContext.Provider value={{ state: flowState, surface: "flow" }}>
+              <SidebarSurfaceContext.Provider value={{ state: flowState, surface: "flow", rail: railCollapsed }}>
                 <CoveredCopyProvider covered={inShell ? overlayOpen || overlayNode !== null : null}>{children}</CoveredCopyProvider>
               </SidebarSurfaceContext.Provider>
             </div>
@@ -1071,7 +1071,8 @@ const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(({ clas
   const [localOpen, setLocalOpen] = React.useState(defaultOpen)
   const shared = !!internals && value !== undefined
   const uncontrolledOpen = shared ? (internals.groupOpen[value] ?? defaultOpen) : localOpen
-  const isOpen = open ?? uncontrolledOpen
+  // 細列上標題與箭頭都藏著,收起的群組在那裡打不開 → 裡面的列一律畫出來(sidebar.spec.md「規則 2」);只改這裡看到的開合,不寫回紀錄、不叫 onOpenChange
+  const isOpen = !!React.useContext(SidebarSurfaceContext)?.rail || (open ?? uncontrolledOpen)
   const handleOpenChange = React.useCallback((next: boolean) => {
     if (open === undefined) {
       if (shared) internals.setGroupOpen(value as string, next)
@@ -1128,6 +1129,16 @@ const SidebarGroupContent = React.forwardRef<
   React.ComponentProps<"div">
 >(({ className, ...props }, ref) => {
   const group = useSidebarGroup()
+  // 內容收起時焦點還在裡面(細列上停在這一組的列,再展開側欄)→ 交給這一組標題的箭頭,不掉到頁面。ref 在元素離開頁面之前就會收到 null,那時還看得到焦點在哪
+  const held = React.useRef<HTMLElement | null>(null)
+  const contentRef = React.useCallback((node: HTMLDivElement | null) => {
+    const was = held.current
+    held.current = node
+    if (node || !was?.contains(document.activeElement)) return
+    const chevron = was.closest('[data-sidebar="group"]')?.querySelector<HTMLElement>('[data-sidebar="group-label"] button[aria-expanded]')
+    queueMicrotask(() => { if (document.activeElement === document.body) chevron?.focus({ preventScroll: true }) })
+  }, [])
+  const collapsibleRef = useComposedRefs(ref, contentRef)
   if (group?.collapsible) {
     return (
       <CollapsiblePrimitive.Content
@@ -1137,7 +1148,7 @@ const SidebarGroupContent = React.forwardRef<
         className={cn("w-full overflow-hidden", className)}
         {...(props as React.ComponentProps<typeof CollapsiblePrimitive.Content>)}
       >
-        <div ref={ref}>{props.children}</div>
+        <div ref={collapsibleRef}>{props.children}</div>
       </CollapsiblePrimitive.Content>
     )
   }

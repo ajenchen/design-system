@@ -703,7 +703,7 @@ function FavoriteRowActions({ project, onUnfavorite, menuOpen = false }: { proje
 
 export const MixedContent: Story = {
   name: '混合內容',
-  parameters: { docs: { description: { story: '先選下方專案，再切到上方的 Inbox。底色只標示目前頁面。按「Projects」旁的加號，清單最上面會多一個專案。未讀數只標在 Inbox，其他列不放。收合側欄後，專案樹、收藏和未讀數會隱藏。收藏四列的圖示都一樣，收成圖示後分不出來，所以這裡整組一起收。' } } },
+  parameters: { docs: { description: { story: '先選下方專案，再切到上方的 Inbox。底色只標示目前頁面。按「Projects」旁的加號，清單最上面會多一個專案。未讀數只標在 Inbox，其他列不放。收合側欄後，專案樹和未讀數會隱藏。' } } },
   // openMenu 只有檔尾兩則 test-only 快照會給;這一則不給 = 選單都關著
   render: ({ openMenu }: { openMenu?: string }) => {
     // 單一 active state 跨整個 sidebar——SidebarProvider 內建 single-selection,
@@ -823,9 +823,10 @@ export const MixedContent: Story = {
             </SidebarGroup>
 
             {/* Favorites:扁平清單 + hover-reveal inline actions。
+                四列圖示一樣 → 每一列傳 tooltip,收成細列時滑過或聚焦才分得出是哪一個(sidebar.spec.md「規則 1」)。
                 每個 item 傳 `id` 就自動參與整個 sidebar 的 single-selection——
                 選 alpha 會自動 deselect Due soon / TreeView 的選項,反之亦然。 */}
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup>
               <SidebarGroupLabel>Favorites</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu ref={favoritesRef}>
@@ -835,6 +836,7 @@ export const MixedContent: Story = {
                         id={fav.id}
                         data-favorite-row={fav.id}
                         startIcon={Folder}
+                        tooltip={fav.label}
                         actionsReveal="hover"
                         inlineActionsSlot={<FavoriteRowActions project={fav.label} menuOpen={openMenu === fav.id} onUnfavorite={() => unfavorite(fav.id)} />}
                       >
@@ -849,6 +851,7 @@ export const MixedContent: Story = {
                     <SidebarMenuItem>
                       <SidebarMenuButton
                         startIcon={Folder}
+                        tooltip="發票寄送（已封存）"
                         disabled
                         actionsReveal="hover"
                         inlineActionsSlot={<FavoriteRowActions project="發票寄送" onUnfavorite={() => setShowArchived(false)} />}
