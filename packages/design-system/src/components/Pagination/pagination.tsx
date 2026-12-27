@@ -427,6 +427,8 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
     return (
       <nav
         ref={setNavRef}
+        // 同排的工具列靠它認出分頁列、照瀏覽器分寬(hooks/use-overflow-items.ts 的 `besideToolbar`)
+        data-pagination=""
         // landmark 名稱預設中文「分頁」(2026-10-28 前寫死英文 "Pagination");consumer 傳 aria-label 一樣蓋過(下方 {...props})
         aria-label={t('pagination', 'label', '分頁')} // i18n-allow: DS 預設
         className={cn(

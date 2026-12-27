@@ -635,12 +635,19 @@ const bottomOf = (container: HTMLElement) => /[\d.]+px/.exec(container.style.get
 
 /**
  * `Toolbar` 直接放在格線裡:算欄寬時百分比當 0,`min(100%, …)`(toolbar.tsx)等於沒有最窄,旁邊的字長一點就分到 0 寬、一顆都不收、整排疊出去。
- * 在格線裡不寫 100% 那一半;欄比最窄還窄時裡面本來就會超出,不靠它擋。產品自己寫了最窄寬的不動
+ * 在格線裡不寫 100% 那一半;欄比最窄還窄時裡面本來就會超出,不靠它擋。還沒量過時的那一顆多寬,照 toolbar.tsx 那一條算出來的。產品自己寫了最窄寬的(style 或 class)不動
  */
 function floorInGrid(container: HTMLElement) {
   const { style, parentElement } = container
-  if (!container.hasAttribute('data-toolbar') || !parentElement || (style.minWidth && !style.minWidth.startsWith('var(--action-bar-min-size'))) return
-  style.minWidth = /grid$/.test(getComputedStyle(parentElement).display) ? 'var(--action-bar-min-size, var(--field-height-sm))' : ''
+  const ours = style.minWidth === 'var(--action-bar-min-size)'
+  if (!container.hasAttribute('data-toolbar') || !parentElement || (style.minWidth && !ours)) return
+  if (ours) style.minWidth = ''
+  if (!/grid$/.test(getComputedStyle(parentElement).display)) return
+  // 算出來不是那一條 = 產品用 class 換掉了
+  const first = /^min\(100%, ([\d.]+px)\)$/.exec(getComputedStyle(container).minWidth)?.[1]
+  if (!first) return
+  if (!bottomOf(container)) style.setProperty('--action-bar-min-size', first)
+  style.minWidth = 'var(--action-bar-min-size)'
 }
 
 /** `Toolbar` 放的那一層是不折行的橫排;不是就沒有 */
@@ -688,7 +695,8 @@ function besideToolbar(container: HTMLElement, own: CSSStyleDeclaration, axis: C
     if (style.display === 'none') { beside.fixed.push(el); continue }
     const floor = axis.floor(style)
     const declared = /^[\d.]+(px|%)$/.test(floor) && parseFloat(floor) > 0
-    if ((parseFloat(style.flexGrow) > 0 && !declared) || el.matches('[data-toolbar]') || el.querySelector('[data-toolbar]')) return null
+    // 分頁列自己會收:最窄寬要收到底過一次才寫上去,拿來算的話,剛打開跟拖窄再拖回來是兩種樣子 → 照瀏覽器分(action-bar.spec.md 七「自己會收的一排」)
+    if ((parseFloat(style.flexGrow) > 0 && !declared) || el.matches('[data-toolbar], [data-pagination]') || el.querySelector('[data-toolbar]')) return null
     if (!declared || !(parseFloat(style.flexShrink) > 0)) { beside.fixed.push(el); continue }
     beside.floors.set(el, floor)
     beside[floor.endsWith('%') ? 'percent' : 'px'] += parseFloat(floor)

@@ -179,6 +179,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Input } from '@/design-system/components/Input/input'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { Toolbar, ToolbarGroup, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 import { Settings } from 'lucide-react'
@@ -194,6 +195,7 @@ const item = (label: string, i: number, size: 'sm' | 'md') => <ToolbarItem key={
 const BARS: any = {
   sm: <Toolbar aria-label="動作">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'sm'))}</Toolbar>,
   md: <Toolbar aria-label="動作" size="md">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'md'))}</Toolbar>,
+  自己寫最窄: <Toolbar aria-label="動作" className="min-w-60">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'sm'))}</Toolbar>,
   固定鈕: <Toolbar aria-label="動作">{['篩選', '排序'].map((label) => <Button key={label} variant="text" size="sm" iconOnly startIcon={Settings} aria-label={label} />)}{['指派', '移動'].map((label, i) => item(label, i, 'sm'))}</Toolbar>,
   群組: <Toolbar aria-label="動作"><ToolbarGroup overflow={{ label: '更多格式', icon: Settings }}>{['粗體', '斜體'].map((label, i) => item(label, i, 'sm'))}</ToolbarGroup><ToolbarGroup>{['分享', '匯出'].map((label, i) => item(label, i, 'sm'))}</ToolbarGroup></Toolbar>,
   一顆: <Toolbar aria-label="動作">{item('指派', 0, 'sm')}</Toolbar>,
@@ -238,6 +240,7 @@ w.__title = async ({ place, count, floor, width, two }: any) => {
 // 直排靠左用比下限短的標題:外層不設上限時,瀏覽器拿標題整句字的寬當那一排的最窄,字比下限長就會自己凸出去,跟工具列無關
 const yieldRow = ({ width, bar, s, give }: any) => {
   if (give !== undefined) return <div className="flex" style={{ width: Math.max(0, give) }}>{BARS[bar]}</div>
+  if (s.pages) return <div data-row className="flex items-center gap-2" style={{ width }}><Pagination total={200} defaultPageSize={20} showTotal pageSizeOptions={[20, 50]} aria-label="分頁" />{BARS[bar]}</div>
   const row = <div data-row data-snap={s.snap ? '' : undefined} className="flex items-center" style={{ gap: s.gap ?? 8, width: s.card || s.column ? undefined : width }}><span className="flex-1 truncate" style={{ minWidth: s.floor ?? 120 }}>{s.column && !s.long ? '九月出貨報表' : '供應商對帳與付款排程總表'}</span>{s.tag ? <span className="shrink-0" style={{ width: s.tag }}>進行中</span> : null}{BARS[bar]}{s.after ? <span className="shrink-0" style={{ width: s.after }}>後</span> : null}</div>
   return s.card || s.column ? <div style={{ width }}><div className={s.card ? 'w-fit max-w-full' : 'flex flex-col items-start'}>{row}</div></div> : row
 }
@@ -309,6 +312,16 @@ const yieldsRow = { id: 'title-yields', group: 'yield', show: 'beside', what: '�
     return [...document.querySelectorAll('[data-cell]')].map((cell, i) => { if (cell.querySelector('[data-caught]')) return `字比下限長 + ${list[i].bar} ${list[i].width}px:丟錯`; const over = Math.round(cell.querySelector('[data-row]').getBoundingClientRect().width - list[i].width); return over > 1 ? `字比下限長 + ${list[i].bar} ${list[i].width}px:整排凸出 ${over}px` : '' })
   })
   cells += pushed.length; bad.push(...pushed.filter(Boolean))
+  // 旁邊是分頁列:它的最窄寬要收到底過才寫上去,拖到 170px 再拖回來要跟剛打開一樣
+  const pages = await page.evaluate(async () => {
+    const list = ['sm', '圖示'].flatMap((bar) => [240, 280, 320, 400, 480, 560, 640].map((width) => ({ bar, width, s: { pages: true } })))
+    const put = async (to, fresh) => { window.__yield(list.map((c) => ({ ...c, width: to(c.width) })), fresh); for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    const look = () => [...document.querySelectorAll('[data-row]')].map((row) => [...row.querySelectorAll('button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible').map((el) => el.textContent.trim() || '圖').join('/') + ' ' + [...row.children].map((el) => Math.round(el.getBoundingClientRect().width)).join('+'))
+    await put((w) => w, true); const want = look()
+    await put((w) => w + 300, false); await put(() => 170, false); await put((w) => w, false); const got = look()
+    return list.map(({ bar, width }, i) => got[i] === want[i] ? '' : `分頁列 + ${bar} ${width}px:拖回來 ${got[i]},剛打開 ${want[i]}`)
+  })
+  cells += pages.length; bad.push(...pages.filter(Boolean))
   // 那一排在窄視窗可折行、寬視窗不折行,自己的寬不變:拉視窗跟在那個視窗剛打開一樣
   const { width: viewW, height } = page.viewportSize() ?? { width: 1280, height: 720 }, view = (width) => page.setViewportSize({ width, height })
   await page.addStyleTag({ content: '@media (max-width: 899px) { [data-snap] { flex-wrap: wrap } }' })
@@ -362,7 +375,7 @@ const hugRow = { id: 'hug-places', group: 'beside', show: 'beside', what: '寬�
 const gridRow = { id: 'grid-columns', group: 'grid', show: 'beside', what: '工具列直接放在格線的一欄、旁邊是長標題,外層 120–400px:分得到收到底的寬,按鈕照樣收,不凸出', run: async ({ page }) => {
   const { bad, cells } = await page.evaluate(async () => {
     const widths = Array.from({ length: 29 }, (_, i) => 120 + i * 10), bad = []; let cells = 0
-    for (const cols of ['auto auto', 'auto 1fr', '1fr auto', '1fr 1fr']) for (const bar of ['sm', '圖示']) {
+    for (const cols of ['auto auto', 'auto 1fr', '1fr auto', '1fr 1fr']) for (const bar of ['sm', 'md', '圖示']) {
       window.__grid(cols, bar, widths); for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
       for (const [i, cell] of [...document.querySelectorAll('[data-cell]')].entries()) {
         cells++
@@ -370,6 +383,9 @@ const gridRow = { id: 'grid-columns', group: 'grid', show: 'beside', what: '工�
         if (!seen.length || over > 1) bad.push(`${cols} + ${bar} ${widths[i]}px:${seen.length ? `凸出 ${over}px` : '一顆都看不到'}`)
       }
     }
+    // 產品用 class 寫了自己的最窄寬(240px):照它的
+    window.__grid('auto 1fr', '自己寫最窄', [340, 380]); for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
+    for (const bar of document.querySelectorAll('[data-toolbar]')) { cells++; const w = Math.round(bar.getBoundingClientRect().width); if (w < 240) bad.push(`產品自己寫最窄 240px:剩 ${w}px`) }
     return { bad, cells }
   })
   return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都對`]
@@ -396,12 +412,14 @@ const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'act
   { id: 'toolbar-form-width', group: 'beside', what: '要換樣子前不另外量一次(修前):分到的寬跟此刻畫的是圖示還是字有關,外層包很多層時打開就折成兩行', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, /container\.hasAttribute\('data-toolbar'\) && !propped && !same\(k\)/, 'false') },
   { id: 'toolbar-turns', group: 'beside', what: '同一格畫面裡換幾次都照舊兩個方向換(修前):兩條工具列並排,各自照對方此刻的樣子決定,停不下來', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, /if \(turns\.current > 3\)/, 'if (false)') },
   { id: 'grid-no-floor', group: 'grid', what: '在格線裡照樣寫 min(100%, …)(修前):欄寬算成 0,五顆全攤開疊到外面', file: 'hooks/use-overflow-items.ts', red: ['grid-columns'], apply: (s) => replaceOnce(s, /    floorInGrid\(container\)\n/, '') },
+  { id: 'grid-own-floor', group: 'grid', what: '產品用 class 寫的最窄寬也蓋過去(修前只認 style)', file: 'hooks/use-overflow-items.ts', red: ['grid-columns'], apply: (s) => replaceOnce(s, /  if \(!first\) return\n/, '') },
   { id: 'title-no-yield', group: 'yield', what: '不替按鈕留寬(修前):標題與工具列對半分,放得下也收', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /return beside\.floors\.size \? beside : null/, 'return null') },
   { id: 'title-yield-forgets-tag', group: 'yield', what: '只扣標題的下限,不扣旁邊不會縮的那一塊', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(el\.getClientRects\(\)\.length\) beside\.px \+= axis\.outer\(el\) \+ beside\.gap/, 'void el') },
   { id: 'title-yield-deaf-row', group: 'yield', what: '同一排多了一塊、換了下限都不重量', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(!beside\) return/, 'return') },
   { id: 'title-yield-deaf-gap', group: 'yield', what: '同一排換了間距不重量', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /watchSpacing\(beside \? \[container, beside\] : \[container\]/, 'watchSpacing([container]') },
   { id: 'title-yield-deaf-wrap', group: 'yield', what: '同一排跨斷點變成可折行(或換回來)不重量', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /!u\.beside !== !besideToolbar\(container, getComputedStyle\(container\), axis\) \|\| /, '') },
   { id: 'title-yield-late-row', group: 'yield', what: '整排的寬在按鈕攤開時讀:直排靠左被撐寬,按鈕折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(beside\) rowW = axis\.content\(beside\.row\)/, 'void 0') },
+  { id: 'title-yield-pages', group: 'yield', what: '旁邊是分頁列也替它留寬(修前):拖窄再拖回來跟剛打開不同', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /'\[data-toolbar\], \[data-pagination\]'/, "'[data-toolbar]'") },
   { id: 'title-yield-pushes', group: 'yield', what: '讓之前不問會不會把整排撐出去:外層沒有上限、標題字比下限長時,整排凸出去', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(beside && k < order\.length && \(propped \|\| !same\(k\)\) && unfoldedRowW > rowW \+ FIT_EPSILON_PX\)/, 'if (false)') },
 ] })
 if (besideExit || process.argv.includes('--source')) process.exit(besideExit)
