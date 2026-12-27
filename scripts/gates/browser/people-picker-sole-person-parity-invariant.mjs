@@ -406,7 +406,7 @@ w.__inline = (c: any, keep?: boolean) => { if (!keep) w.__n = (w.__n ?? 0) + 1; 
 const MIXED = ['急', '文件', '需要後端', 'Alice Chen', '很長很長的一個標籤名字', 'QA', '行動版 Safari', '法'].map((label, i) => ({ value: 'o' + i, label }))
 let wide: any = 'fill' // 標籤與多人欄位多寬:填滿,或寫死(每一排自己的 wide)
 const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <span className="min-w-0 truncate px-4">供應商對帳與付款排程總表</span> : k === 'wrapped' ? <div className="min-w-0"><div className="truncate">第三季華東區供應商對帳與付款排程總表</div></div>
-  : k === 'row' ? <div className={'flex min-w-0 items-center gap-2 ' + (size === '撐開' ? 'flex-1' : size ? 'max-w-[180px]' : '')}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
+  : k === 'row' ? <div className={'flex items-center gap-2 ' + (size === '撐開不讓' ? 'flex-1' : 'min-w-0 ' + (size === '撐開' ? 'flex-1' : size ? 'max-w-[180px]' : ''))}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'snug' ? <div className="flex items-center gap-2">{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'pinned' ? <div className="flex shrink-0 items-center gap-2" style={{ width: 300 }}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'stack' ? <div className="flex min-w-0 flex-1 flex-col gap-2">{v.map((row: any, i: number) => <React.Fragment key={i}>{Mixed(['row', row, mode])}</React.Fragment>)}</div>
@@ -771,10 +771,14 @@ const tagsBesideRow = { id: 'tags-beside-title', group: 'tags', show: 'late-insi
 } }
 
 /** 同排有沒有標籤的欄位(下拉、空的、輸入框),之後才改其中一個的內容 */
-const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', what: '一排裡標籤、多人、下拉、空的、輸入框混著放,改其中一個的內容、藏起一個、縮窄或拉寬之後:每一個都跟一開始就那樣相同(BL-1297)', run: async ({ page }) => {
+const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', what: '一排裡標籤、多人、下拉、空的、輸入框混著放,改其中一個的內容、藏起一個、縮窄或拉寬之後:每一個都跟一開始就那樣相同,欄位不超出自己那一小排、那一排不凸出(BL-1297)', run: async ({ page }) => {
   const { bad, cells } = await page.evaluate(async () => {
     const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }, rect = (e) => e.getBoundingClientRect(), shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
     const read = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => { const fields = [...box.children].filter(shown); return fields.map((f) => `${Math.round(rect(f).width)}px ${[...f.querySelectorAll('[data-tag-root], [data-avatar-size]')].filter(shown).length} 個`).join('、') })
+    // 超出多少:欄位的右緣減自己那一小排的右緣、每個直屬孩子的右緣減整排的右緣,取最大
+    const over = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => Math.max(0, ...[...box.querySelectorAll('[data-field-mode]')].filter(shown).map((f) => rect(f).right - rect(f.parentElement).right), ...[...box.children].filter(shown).map((f) => rect(f).right - rect(box).right)))
+    // `past` = 最多可以超出幾 px,預設 1。左邊那一小排寫了 `min-w-0`,會被右邊壓到 0 寬,裡面的欄位縮到最小還是超出:
+    // 只有多人 26 = 欄位最小寬;裝著標題 66 = 標題的內距 32 + 間距 8 + 26。0.1.0-beta.167 最多也是這兩個數,但這樣的寬度比較少;正確寫法是下面的「撐開不讓」
     const changes = [
       ['空的 + 多人 4→6 + 標籤', [['tags', []], ['people', 4], ['tags', [1, 3, 5, 2, 6, 7]]], [['tags', []], ['people', 6], ['tags', [1, 3, 5, 2, 6, 7]]]],
       ['多人 + 標籤清空', [['people', 5], ['tags', [3]]], [['people', 5], ['tags', []]]],
@@ -792,34 +796,37 @@ const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', 
       ['兩個唯讀標籤,一次拉寬', ...Array(2).fill([['tags', [1, 3, 5, 2, 6], 'readonly'], ['tags', [0, 4, 7], 'readonly']]), { was: 100 }],
       ['兩小排各寫了最大寬,縮窄', ...Array(2).fill([['row', [['tags', [1, 3, 5, 2, 6]]], undefined, false, '最寬 180'], ['row', [['tags', [0, 4, 7]]], undefined, false, '最寬 180']]), { was: 8 }],
       ['一小排標籤、一小排下拉,縮窄', ...Array(2).fill([['row', [['tags', [1, 3, 5, 2, 6]]]], ['row', [['select', 4]]]]), { least: 100, was: 8 }],
-      ['三小排:輸入框、多人、輸入框,再加標題', ...Array(2).fill([['row', [['input']]], ['row', [['people', 8]]], ['row', [['input']]], ['title']]), { least: 140 }],
+      ['三小排:輸入框、多人、輸入框,再加標題', ...Array(2).fill([['row', [['input']]], ['row', [['people', 8]]], ['row', [['input']]], ['title']]), { least: 140, room: 200 }], // 200 以下放不下,不判超出:0.1.0-beta.167 也超出,而且更多
       ['兩小排各一個,拉寬', ...Array(2).fill([['row', [['people', 5]]], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { was: 200 }],
-      ['左邊一小排撐開、裝著標題與多人,右邊一小排標籤,拉寬', ...Array(2).fill([['row', [['title'], ['people', 8]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { least: 280, was: 160 }],
+      ['左邊一小排撐開、裝著標題與多人,右邊一小排標籤,拉寬', ...Array(2).fill([['row', [['title'], ['people', 8]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { least: 280, was: 160, past: 66 }],
+      ['左邊一小排撐開、不讓到比裡面窄,裝著標題與多人,右邊一小排標籤,拉寬', ...Array(2).fill([['row', [['title'], ['people', 8]], undefined, false, '撐開不讓'], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { least: 400, was: 240 }],
       ['直排變成橫排之後才拉寬,兩小排各一個', ...Array(2).fill([['title'], ['row', [['people', 8]]], ['row', [['tags', [1, 3, 5, 2, 6]]]]]), { least: 400, was: 240, turned: true }],
-      ['左邊一小排撐開、只有多人 8→1,右邊一小排標籤', [['row', [['people', 8]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]], [['row', [['people', 1]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]], { least: 120 }],
+      ['左邊一小排撐開、只有多人 8→1,右邊一小排標籤', [['row', [['people', 8]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]], [['row', [['people', 1]], undefined, false, '撐開'], ['row', [['tags', [1, 3, 5, 2, 6]]]]], { least: 120, past: 26 }],
+      ['左邊一小排撐開、不讓到比裡面窄,只有多人 8→1,右邊一小排標籤', [['row', [['people', 8]], undefined, false, '撐開不讓'], ['row', [['tags', [1, 3, 5, 2, 6]]]]], [['row', [['people', 1]], undefined, false, '撐開不讓'], ['row', [['tags', [1, 3, 5, 2, 6]]]]], { least: 200 }],
       ['空的 + 標籤 + 多人,縮窄', ...Array(2).fill([['tags', []], ['tags', [0, 5, 7, 1]], ['people', 5]]), { least: 160, was: 600 }],
       ['輸入框 + 多人 2→5 + 多人', [['input'], ['people', 2], ['people', 1]], [['input'], ['people', 5], ['people', 1]]],
       ['下拉換尺寸 + 標籤', [['select', 3, undefined, undefined, 'sm'], ['tags', [1, 2]]], [['select', 3, undefined, undefined, 'lg'], ['tags', [1, 2]]]],
       ['一個標籤換尺寸 + 標籤', [['tags', [4], undefined, undefined, 'sm'], ['tags', [1, 2]]], [['tags', [4], undefined, undefined, 'lg'], ['tags', [1, 2]]]],
       ['三個標籤欄位', [['tags', [7, 0, 1, 3, 2]], ['tags', [0, 1, 2, 3]], ['tags', [1, 4, 7, 3, 0]]], [['tags', [7, 0, 1, 3, 2]], ['tags', [0, 1, 2, 3]], ['tags', [0, 1, 2]]]],
     ]
-    const list = changes.flatMap(([what, from, to, { least = 200, same = to, was, turned } = {}]) => ['edit', 'disabled'].flatMap((mode, k) => Array.from({ length: 21 }, (_, i) => ({ what, from, to, same, was, turned, mode, wide: i % 3 === 2 ? 160 : 'fill', width: least + i * 16 + k * 8 })))), got = [], want = []
+    const list = changes.flatMap(([what, from, to, { least = 200, same = to, was, turned, past = 1, room = 0 } = {}]) => ['edit', 'disabled'].flatMap((mode, k) => Array.from({ length: 21 }, (_, i) => ({ what, from, to, same, was, turned, past, room, mode, wide: i % 3 === 2 ? 160 : 'fill', width: least + i * 16 + k * 8 })))), got = [], want = [], gotOver = [], wantOver = []
     // 剛打開的那幾格不該有「ResizeObserver 沒送完」的頁面錯誤(0.1.0-beta.167 沒有)
     let opening = false, unsent = 0; const count = (e) => { if (opening && /ResizeObserver loop/.test(e.message)) unsent++ }, open = async (f) => { opening = true; window.__mix(f, true); await settle(); opening = false }
     window.addEventListener('error', count)
     // 一批 60 排:一頁放太多排,每個欄位量寬都逼整頁重排
     for (let i = 0; i < list.length; i += 60) {
       const at = (key, column) => list.slice(i, i + 60).map((c) => ({ ...c, f: c[key], column: column && c.turned, width: key !== 'from' || !c.was ? c.width : c.was < 100 ? c.width + c.was : c.was })) // `was` = 原本多寬(小於 100 = 比現在寬多少)
-      await open(at('from', true)); if (list.slice(i, i + 60).some((c) => c.turned)) { window.__mix(at('from'), false); await settle() } window.__mix(at('to'), false); await settle(); got.push(...read())
-      await open(at('same')); want.push(...read())
+      await open(at('from', true)); if (list.slice(i, i + 60).some((c) => c.turned)) { window.__mix(at('from'), false); await settle() } window.__mix(at('to'), false); await settle(); got.push(...read()); gotOver.push(...over())
+      await open(at('same')); want.push(...read()); wantOver.push(...over())
     }
     const bad = list.flatMap((c, i) => (got[i] === want[i] ? [] : `${c.what} ${c.wide} ${c.mode} ${c.width}px:改過來 ${got[i]},一開始就這樣是 ${want[i]}`))
+    for (const [how, all] of [['改過來', gotOver], ['一開始就這樣', wantOver]]) bad.push(...list.flatMap((c, i) => (c.width < c.room || all[i] <= (c.past > 1 ? c.past + 0.5 : 1) ? [] : `${c.what} ${c.wide} ${c.mode} ${c.width}px:${how}時超出自己那一小排 ${all[i].toFixed(1)}px(最多 ${c.past})`)))
     window.__show('late-inside'); await settle()
     window.removeEventListener('error', count)
     if (unsent) bad.push(`剛打開就有 ${unsent} 則「ResizeObserver 沒送完」的頁面錯誤`)
     return { bad, cells: list.length }
   })
-  return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(-1).concat(bad.slice(0, 3)).join(';')}` : `${cells} 格都相同`]
+  return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(-1).concat(bad.slice(0, 3)).join(';')}` : `${cells} 格都相同,欄位都在自己那一小排裡`]
 } }
 /**
  * 收在「+N」裡的標籤字型晚到:只換英文字母,看得見的中文與「+N」都沒變寬,欄位自己收不到尺寸通知。
@@ -1499,12 +1506,14 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /row\.px = layoutContentInlineSize\(row\.entry\.slot\)/, "row.px = layoutContentInlineSize(row.entry.slot.closest('[data-field-mode]')?.parentElement ?? row.entry.slot)") },
   { id: 'no-room-kept', group: 'fill', what: '沒有位就當版面還沒好,全部留著(修前)', file: HUG_ROOM, red: ['stack-no-room'],
     apply: (s) => replaceOnce(s, /row\.room\.pick\(Math\.max\(1, row\.px\)\)/, 'row.room.pick(row.px || 1e4)') },
-  { id: 'filler-empty', group: 'later', what: '墊片沒有寬:欄位縮成只剩「+N」', file: HUG_ROOM, red: ['row-by-content', 'drag-back', 'row-fits', 'view-beside'],
+  { id: 'filler-empty', group: 'later', what: '墊片沒有寬:欄位縮成只剩「+N」', file: HUG_ROOM, red: ['row-by-content', 'drag-back', 'row-fits', 'view-beside', 'mixed-later'],
     apply: (s) => replaceOnce(s, /`minmax\(\$\{min\}px, \$\{px\}px\)`/, "'minmax(0px, 0px)'") },
   { id: 'filler-soft', group: 'later', what: '替自己留位時不留「最寬的一個加『+N』」:跟別的東西同排,小排裡被壓到只剩「+N」', file: HUG_ROOM, red: ['row-fits'],
     apply: (s) => replaceOnce(s, /`minmax\(\$\{min\}px, \$\{px\}px\)`/, '`minmax(0px, ${px}px)`') },
-  { id: 'filler-stiff', group: 'later', what: '留的位不讓寬:外面變窄,還是要全部露出來那麼寬,那一排凸出去', file: HUG_ROOM, red: ['row-fits'],
+  { id: 'filler-stiff', group: 'later', what: '留的位不讓寬:外面變窄,還是要全部露出來那麼寬,那一排凸出去', file: HUG_ROOM, red: ['row-fits', 'mixed-later'],
     apply: (s) => replaceOnce(s, /`minmax\(\$\{min\}px, \$\{px\}px\)`/, '`${px}px`') },
+  { id: 'field-least-some', group: 'later', what: '欄位自己也不能壓得比「最寬的一個加『+N』」窄:小排寫了 `min-w-0` 時,超出自己那一小排的比欄位最小寬還多', file: HUG_ROOM, red: ['row-fits', 'own-limits', 'view-one-beside', 'mixed-later'],
+    apply: (s) => replaceOnce(s, /    if \(parts\?\.\[1\] === entry\.slot\) put\(entry\.slot, 'min-inline-size'/, "    if (parts) put(parts[0], 'min-inline-size', `${own + room.some()}px`)\n$&") },
   { id: 'view-grows', group: 'later', what: '檢視的多人欄位只拿剩下的寬:旁邊有填滿寬的欄位就被壓光(修前)', file: PICKER, red: ['view-beside'],
     apply: (s) => replaceOnce(s, /'flex w-full max-w-max me-auto min-w-0'/, "'flex grow min-w-0'") },
   { id: 'one-tag-short', group: 'later', what: '只有一個標籤時不伸進右邊的留位(修前)', file: 'components/Combobox/combobox.tsx', red: ['one-tag-room'],
@@ -1622,7 +1631,7 @@ const SOURCE_MUTANTS = [
 ]
 /** 4 秒以上的列在 CI 要幾秒(2026-12-27 本機單獨跑的秒數 × 2.4;舊的幾列照 job 160699017404 的中位數),只給分片排時間用;加了慢的列就補一筆 */
 const SOURCE_ROW_SECS = {
-  'label-whole': 37, 'mixed-later': 34, 'tags-fewer': 33, 'people-fewer': 29, 'quiet': 26, 'tags-beside-title': 18, 'late-font': 15, 'people-fixed-alone': 14, 'typing-room': 13,
+  'label-whole': 37, 'mixed-later': 37, 'tags-fewer': 33, 'people-fewer': 29, 'quiet': 26, 'tags-beside-title': 18, 'late-font': 15, 'people-fixed-alone': 14, 'typing-room': 13,
   'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
   'fraction-widths': 5, 'tags-fill-later': 4, 'listed-single': 4, 'gap-nine': 4, 'gap-more': 4, 'gap-label': 4, 'gap-focus': 4, 'gap-avatars': 4, 'picked-stack': 3, 'picked-pill': 3,
 }
