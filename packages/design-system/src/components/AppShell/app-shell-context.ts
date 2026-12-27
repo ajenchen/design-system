@@ -58,7 +58,7 @@ export interface AppShellRegistry {
   registerWidth: (panel: AppShellPanelId, registration: PanelWidthRegistration, callbacks: React.MutableRefObject<PanelWidthCallbacks>) => () => void
   registerOpen: (panel: AppShellPanelId, registration: PanelOpenRegistration, setOpen: React.MutableRefObject<(open: boolean) => void>) => () => void
   /** Menu 登記自己有沒有細列(`collapsible="icon"`,§6)。 */
-  registerMenuRail: (hasRail: boolean) => () => void
+  registerMenuRail: (hasRail: boolean) => void
   /** 使用者按 Menu 開關或 ⌘B(§3)。 */
   toggleMenu: () => void
   /** Menu 浮層開著時按 Esc 或點浮層外 → 收回暫藏(D:26)。 */
@@ -112,12 +112,42 @@ export function useAppShellPanel(
     ? lastRef.current
     : registration
   lastRef.current = stable
+  // 只有這個面板被藏起來(外面包 React `Activity`、`Suspense` 換成載入中):版面照沒有它算,它自己照藏之前的樣子留著,內容才不會拆掉
+  const shownRef = React.useRef<AppShellPanelHandle | null>(null)
+  const hiddenRef = React.useRef(false)
+  const now = panels && panels[panel]
   React.useLayoutEffect(() => {
+    hiddenRef.current = false
     if (!registry || !stable) return
-    return registry.registerWidth(panel, stable, callbacksRef)
+    const release = registry.registerWidth(panel, stable, callbacksRef)
+    return () => {
+      hiddenRef.current = true
+      release()
+    }
   }, [registry, panel, stable])
-  if (!registry || !panels) return null
-  return panels[panel]
+  React.useLayoutEffect(() => { shownRef.current = now })
+  if (!registry) return null
+  return hiddenRef.current ? shownRef.current : now
+}
+
+/**
+ * 整個殼被藏起來(React `Activity`、`Suspense` 換成載入中)時,面板的登記先留著,再出現時沒有重新登記的才拿掉。
+ *
+ * React 藏起一塊時會收掉裡面每一個 layout effect,跟面板真的被拿掉時一樣;登記跟著沒了的話,殼把面板算成不顯示、面板拆掉自己的內容,打到一半的字就不見。
+ * 分得出來的地方是順序:藏起時先收外層(殼)、再收裡面(面板);再出現時先跑裡面、再跑外層。只有面板被拿掉時,殼自己的不會收。
+ */
+export function useKeepWhileHidden(): (release: () => void) => () => void {
+  const keptRef = React.useRef<Array<() => void> | null>(null)
+  React.useLayoutEffect(() => {
+    const kept = keptRef.current
+    keptRef.current = null
+    kept?.forEach((release) => release())
+    return () => { keptRef.current = [] }
+  }, [])
+  return React.useCallback((release) => () => {
+    if (keptRef.current) keptRef.current.push(release)
+    else release()
+  }, [])
 }
 
 /** 開關的主人登記開關;AppShell 只在 §4 連帶關閉(與焦點後備)時代為呼叫 `setOpen(false)`。 */

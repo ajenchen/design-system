@@ -234,6 +234,8 @@ function TaskDetailDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 | 顯示方式 | 系統每次現算 | 並排 / 浮層 / 暫藏(只有 Menu)/ 關閉(`layout-model.ts` `PanelDisplay`;U:9、U:20-26) |
 | 寬度紀錄 | 只有使用者調整寬度 | 每個面板、每種內容類型一份(第 7 點;U:66-67、D:19) |
 
+**藏起再打開 ≠ 關閉**:整個 AppShell 或單一面板被 React `Activity` 藏起、或因 `Suspense` 換成載入中,再出現時是同一個面板 —— 內容(打到一半的字)、捲動、寬、開著的 Menu 浮層都照藏之前,不重新掛載。藏著時產品改了開關、拿掉面板,照改過的算。閘 `scripts/gates/browser/app-shell-layout-invariant.mjs` H 列。
+
 ### 3. 誰並排 —— 放得下就並排,沒有任何固定門檻
 
 視窗寬度、面板開關或顯示內容改變時,依 **Right panel → AI agent → Menu** 安排已開啟的面板(U:20)。每一步:視窗寬 − Main 最小寬 − 已決定並排面板的最小寬 ≥ 這個面板的最小寬 → 並排;**只看最小寬,不看初始寬或使用者設的寬**(U:21)。

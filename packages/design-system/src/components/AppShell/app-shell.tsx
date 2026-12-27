@@ -49,6 +49,7 @@ import {
   AppShellPanelsContext,
   AppShellRegistryContext,
   useAppShellPanel,
+  useKeepWhileHidden,
   type AppShellPanelHandle, type AppShellRegistry, type PanelWidthCallbacks, type PanelWidthRegistration,
 } from './app-shell-context'
 import { AppShellAgentHost, AppShellCoexistenceFrame, useAppShellCoexistence, type AppShellCoexistence } from './app-shell-coexistence'
@@ -474,6 +475,7 @@ function useAppShellLayoutEngine(options: {
   })
   React.useEffect(() => () => { if (revealFrameRef.current) cancelAnimationFrame(revealFrameRef.current) }, [])
 
+  const untilRemoved = useKeepWhileHidden()
   const registry = React.useMemo<AppShellRegistry>(() => ({
     asideOpenerRef,
     registerWidth: (panel, registration, callbacks) => {
@@ -508,7 +510,7 @@ function useAppShellLayoutEngine(options: {
           dispatch({ type: 'set-content-type', panel, contentType: registration.contentType })
         }
       }
-      return () => unregister(widthRegsRef, setWidthRegs, panel, entry)
+      return untilRemoved(() => unregister(widthRegsRef, setWidthRegs, panel, entry))
     },
     registerOpen: (panel, registration, setOpen) => {
       if (panel === 'right') return () => {}
@@ -523,12 +525,9 @@ function useAppShellLayoutEngine(options: {
         stateRef.current = { ...s, menuOverlayActive: false }
         setModel((m) => ({ ...m, menuOverlayActive: false }))
       }
-      return () => unregister(openOwnersRef, setOpenOwners, panel, owner)
+      return untilRemoved(() => unregister(openOwnersRef, setOpenOwners, panel, owner))
     },
-    registerMenuRail: (hasRail) => {
-      setMenuHasRail(hasRail)
-      return () => setMenuHasRail(false)
-    },
+    registerMenuRail: setMenuHasRail, // 不用收回:Menu 沒有登記寬度時不看它(state.railWidth)
     toggleMenu: () => {
       if (!widthRegsRef.current.menu) return
       dispatch({ type: 'toggle-menu' })
@@ -537,7 +536,7 @@ function useAppShellLayoutEngine(options: {
     railWidth: tokens.rail,
     // 初始 / 最大 = 量到的 --sidebar-width(rem)與最小寬取大:瀏覽器字級小於 16px 時 15rem < 240,範圍不合法(layout-model `defaultMenuWidthRange`)
     menuDefaultRange: defaultMenuWidthRange(tokens.sidebarInitial, PANEL_WIDTH_MIN_DEFAULT),
-  }), [dispatch, tokens])
+  }), [dispatch, tokens, untilRemoved])
 
   const requestAside = React.useCallback((contentType?: string) => {
     const right = widthRegsRef.current.right

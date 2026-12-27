@@ -12,10 +12,13 @@
  *         2200 → 240/500/700 Main 760、320 浮層 272、600 → 430 → 600、卡住時拖 / 只點一下)在真頁面上逐一成立;另守 AI agent 浮層的遮罩、
  *         另一側 ≥ 48、水平捲動時浮層釘在看得到的範圍、浮層時宿主不可操作、把手外側命中、Esc 依形態、焦點後備與層級 40 < 45 < 50。
  *         另守 S14–S29 的保留斷言(逐條見下方「保留斷言」)。
+ *         另守「藏起再打開」(檔尾 HIDE_ROWS;React 19、嚴格模式):整個殼或單一面板被 React `Activity` 藏起、或因 `Suspense` 換成載入中,再出現時
+ *         右側面板打到一半的字、輸入框本身、捲動、拉過的寬,主內容寬表的水平捲動,開著的 Menu 浮層都還在,第一格就對;藏著時被拿掉 / 關掉的面板照樣不在。
  *   紅: 任一步頁面與模型不符、任一個數字例子不成立、任一條保留斷言不成立 → exit 1。`--selftest` 兩種對照組:
  *       (a) 用同一批量到的頁面快照,改用 9 個改壞的模型(Right 放不下改浮層、固定 960 門檻、上限不均分、浮層不留 48、細列不先扣、拿掉連帶關閉、
  *           只點一下也寫紀錄、關閉的 Menu 照字面暫藏、捲動時 Main 不守最小寬)重算期望 —— 每一個都必須至少一格不符;
  *       (b) 對頁面注入 24 種破壞(逐條見下方「頁面破壞」)—— 每一種都必須讓指定的斷言紅。
+ *       (c) 「藏起再打開」把原始碼改回修前或拿掉一半(HIDE_MUTANTS)—— 每一個都必須剛好讓指定的列紅。
  *       story 開不起來 = 儀器失效,點名 story、exit 1(不當通過)。
  *   綠: 頁面每一步都等於模型、數字例子與保留斷言全部成立時綠;期望值由模型對同一串動作算出,寬度比到 0.75px(瀏覽器以小數 px 排版)。
  *
@@ -64,6 +67,8 @@ import {
   settleAfterInteraction,
   waitForFocusStable,
 } from '../../lib/launch-browser.mjs'
+import { REACT19_TEMPLATE, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const ROOT = process.cwd()
 const MODEL_PATH = join(ROOT, 'packages/design-system/src/components/AppShell/layout-model.ts')
@@ -983,6 +988,101 @@ const DOM_SABOTAGE = [
   ['沒傳 backgroundColor 時面不是 --surface(改成 --canvas,深色才看得出)', { css: '[data-app-shell-panel="menu"]:not([data-menu-overlay]) [data-sidebar="sidebar"]{background-color:var(--canvas)!important}' }, ['S23'], (res, ret) => ret.some((r) => r.key === 'flowBg' && !r.ok)],
 ]
 
+// ── 藏起再打開(原始碼段;React 19 的 `Activity`,嚴格模式)──
+// 藏起時 React 收掉裡面每一個 layout effect,跟面板真的被拿掉一樣:登記跟著沒了,殼把面板算成不顯示、面板拆掉自己的內容。
+const HIDE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Textarea } from '@/design-system/components/Textarea/textarea'
+import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { SidebarProvider, Sidebar, SidebarContent, SidebarTrigger } from '@/design-system/components/Sidebar/sidebar'
+const w = window as any
+const gate: any = { shown: true, go: null, wait: null }
+const Load = ({ on }: any) => { if (on) { gate.go?.(); gate.go = gate.wait = null; return null } gate.wait ??= new Promise((r) => { gate.go = r }); throw gate.wait }
+const Hide = ({ by, on, children }: any) => by === 'activity' ? <React.Activity mode={on ? 'visible' : 'hidden'}>{children}</React.Activity>
+  : by === 'load' ? <React.Suspense fallback={<p>載入中</p>}><Load on={on} />{children}</React.Suspense> : children
+const Reply = () => { const [v, set] = React.useState(''); return <div style={{ height: 1600 }}><Textarea aria-label="回覆" value={v} onChange={(e: any) => set(e.target.value)} /></div> }
+const Page = ({ id, whole, part }: any) => {
+  const [s, set] = React.useState<any>({ on: true, menu: true, open: true })
+  w.__set = (x: any) => flushSync(() => set((o: any) => ({ ...o, ...x })))
+  const aside = <Hide by={part} on={s.on}><AppShellAside title="請購單 PR-1042" widthRange={{ min: 240, initial: 320, max: 500 }}><Reply /></AppShellAside></Hide>
+  return <div data-case={id} style={{ height: '100vh', display: 'flex' }}><Hide by={whole} on={s.on}><SidebarProvider>
+    <AppShell mainMinWidth={480} asideOpen={s.open} onAsideOpenChange={(open: boolean) => set((o: any) => ({ ...o, open }))} aside={aside}
+      sidebar={s.menu && <Sidebar collapsible="icon" widthRange={{ min: 200, initial: 240, max: 320 }}><SidebarContent><div>請購單</div></SidebarContent></Sidebar>}>
+      <SidebarTrigger /><div data-wide style={{ overflowX: 'auto' }}><div style={{ width: 2400, height: 80 }}>各部門請購明細</div></div>
+    </AppShell></SidebarProvider></Hide></div>
+}
+const CASES: any = { activity: { whole: 'activity' }, load: { whole: 'load' }, 'aside-activity': { part: 'activity' }, 'aside-load': { part: 'load' } }
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => { gate.go = gate.wait = null; flushSync(() => root.render(<React.StrictMode><TooltipProvider><Page key={Math.random()} id={id} {...CASES[id]} /></TooltipProvider></React.StrictMode>)) }
+flushSync(() => root.render(<div data-harness-ready>準備好了</div>))
+`
+const HIDE_WIDTH = 900 // Main 480 + 右側 320 放得下、再加 Menu 240 放不下:Menu 收成細列,按開關 = 蓋在上面的浮層
+const readHidden = (page) => page.evaluate(() => {
+  const i = document.querySelector('[aria-label="回覆"]'), a = i?.closest('aside')
+  let box = i?.parentElement
+  while (box && !(box.scrollHeight > box.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement
+  window.__first ??= i
+  return { 字: i?.value ?? null, 同一格: i === window.__first, 面板寬: a?.getClientRects().length ? Math.round(a.getBoundingClientRect().width) : 0, 面板捲: Math.round(box?.scrollTop ?? -1),
+    寬表捲: Math.round(document.querySelector('[data-wide]')?.scrollLeft ?? -1), 浮層: document.querySelector('[data-menu-overlay]')?.dataset.state ?? '沒有' }
+})
+/** 開著 Menu 浮層、拉寬面板、打字、兩邊都捲過 → 量 */
+const useIt = async (page, d, overlay) => {
+  await page.setViewportSize({ width: HIDE_WIDTH, height: 700 })
+  await d.settle()
+  await page.evaluate(() => { window.__first = null })
+  const h = await page.locator('aside:has([aria-label="回覆"]) [role=separator]').boundingBox()
+  await page.mouse.move(h.x + h.width / 2, 400); await page.mouse.down(); await page.mouse.move(h.x + h.width / 2 + 30, 400, { steps: 4 }); await page.mouse.up()
+  await page.locator('[aria-label="回覆"]').fill('金額請再確認')
+  if (overlay) { await page.locator('#app-shell-main button').first().click(); await page.waitForSelector('[data-menu-overlay][data-state=open]', { timeout: ACTION_TIMEOUT }).catch(() => {}) }
+  await d.settle()
+  await page.evaluate(() => { let box = document.querySelector('[aria-label="回覆"]').parentElement; while (!(box.scrollHeight > box.clientHeight + 50 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement; box.scrollTop = 300; document.querySelector('[data-wide]').scrollLeft = 700 })
+  await d.settle()
+  return readHidden(page)
+}
+const setHidden = (page, x) => page.evaluate((v) => window.__set(v), x)
+/** 藏起、再打開:第一格與穩定後都要跟藏之前一樣 */
+const hideAndBack = (overlay) => async ({ page, d }) => {
+  const before = await useIt(page, d, overlay)
+  const vs = (x) => JSON.stringify(x) === JSON.stringify(before) ? '相同' : JSON.stringify(x)
+  await setHidden(page, { on: false }); await d.settle()
+  await setHidden(page, { on: true })
+  const first = await readHidden(page)
+  await d.settle()
+  const last = await readHidden(page)
+  const used = before.字 === '金額請再確認' && before.面板捲 === 300 && before.寬表捲 === 700 && before.面板寬 === 290 && before.浮層 === (overlay ? 'open' : '沒有')
+  return [used && vs(first) === '相同' && vs(last) === '相同', `前 ${JSON.stringify(before)};第一格 ${vs(first)};後 ${vs(last)}`]
+}
+/** 藏著時產品改了東西:再打開時照改過的算(`read` 讀到的要從 `was` 變成 `want`) */
+const changedWhileHidden = (change, read, was, want) => async ({ page, d }) => {
+  await useIt(page, d, false)
+  const before = await page.evaluate(read)
+  await setHidden(page, { on: false }); await setHidden(page, change); await d.settle()
+  await setHidden(page, { on: true }); await d.settle()
+  const last = await page.evaluate(read)
+  return [before === was && last === want, `${before} → ${last}(要 ${was} → ${want})`]
+}
+const HIDE_ROWS = [
+  { id: 'H-activity', group: 'hide', show: 'activity', what: '整個殼被 Activity 藏起再打開:面板的字、捲動、寬,寬表捲動,Menu 浮層都在', run: hideAndBack(true) },
+  { id: 'H-load', group: 'hide', show: 'load', what: '整個殼因 Suspense 換成載入中再回來:同上', run: hideAndBack(true) },
+  { id: 'H-aside-activity', group: 'hide', show: 'aside-activity', what: '只有右側面板被 Activity 藏起再打開:面板的字、捲動、寬都在', run: hideAndBack(false) },
+  { id: 'H-aside-load', group: 'hide', show: 'aside-load', what: '只有右側面板因 Suspense 換成載入中再回來:同上', run: hideAndBack(false) },
+  { id: 'H-removed', group: 'hide', show: 'activity', what: '藏著時產品拿掉 Menu:再打開時它的位子讓出來,右側面板可以拉得更寬', run: changedWhileHidden({ menu: false }, () => Number(document.querySelector('aside:has([aria-label="回覆"]) [role=separator]').getAttribute('aria-valuemax')), HIDE_WIDTH - 480 - 48, HIDE_WIDTH - 480) },
+  { id: 'H-closed', group: 'hide', show: 'activity', control: true, what: '對照:藏著時產品關掉右側面板,再打開時是關的', run: changedWhileHidden({ open: false }, () => !!document.querySelector('[aria-label="回覆"]'), true, false) },
+]
+const PANEL_CONTEXT = 'components/AppShell/app-shell-context.ts'
+const dropAtOnce = (src) => replaceOnce(src, /if \(keptRef\.current\) keptRef\.current\.push\(release\)\n\s+else release\(\)/, 'release()')
+const forgetShown = (src) => replaceOnce(src, /return hiddenRef\.current \? shownRef\.current : now/, 'return now')
+const HIDE_MUTANTS = [
+  { id: 'hide-as-removed', group: 'hide', what: '藏起當成拿掉(修前)', file: PANEL_CONTEXT, red: ['H-activity', 'H-load', 'H-aside-activity', 'H-aside-load'], apply: (src) => forgetShown(dropAtOnce(src)) },
+  { id: 'shell-drops-hidden', group: 'hide', what: '整個殼藏起時立刻收回登記', file: PANEL_CONTEXT, red: ['H-activity', 'H-load'], apply: dropAtOnce },
+  { id: 'panel-forgets-shown', group: 'hide', what: '單獨藏起的面板照版面的「不顯示」算', file: PANEL_CONTEXT, red: ['H-aside-activity', 'H-aside-load'], apply: forgetShown },
+  { id: 'kept-forever', group: 'hide', what: '再打開時不清掉已經不在的面板', file: PANEL_CONTEXT, red: ['H-removed'], apply: (src) => replaceOnce(src, /kept\?\.forEach\(\(release\) => release\(\)\)/, '') },
+]
+const hideRows = () => runSourceRows({ name: 'app-shell-hide-again', harness: HIDE_HARNESS, rows: HIDE_ROWS, mutants: HIDE_MUTANTS, selftest: SELFTEST, resolveFrom: REACT19_TEMPLATE, ownsReactMode: true, viewport: { width: HIDE_WIDTH, height: 700 } })
+
 const snaps = await capture()
 const results = evaluate(snaps, realModel)
 const retained = [...retainedResults(snaps), zOrder()]
@@ -997,7 +1097,7 @@ if (!SELFTEST) {
   const failed = results.filter((r) => !r.ok).length + retained.filter((r) => !r.ok).length
   console.log(failed ? `\n✗ ${failed} 格不符` : `\n✅ AppShell 版面:真頁面 ${results.length} 步都等於模型、${retained.length} 條保留斷言成立`)
   await br.close(); await sv.stop()
-  process.exit(failed ? 1 : 0)
+  process.exit(await hideRows() || failed ? 1 : 0)
 }
 
 // ── selftest ──
@@ -1034,4 +1134,4 @@ for (const [name, sabotage, only, isRed] of DOM_SABOTAGE) {
 await br.close(); await sv.stop()
 if (problems.length) { console.log(`\n✗ selftest:\n  ${problems.join('\n  ')}`); process.exit(1) }
 console.log(`\n✓ selftest:${MODEL_MUTANTS.length} 個改壞的模型與 ${DOM_SABOTAGE.length} 種頁面破壞各自讓閘紅了 —— 量具會紅`)
-process.exit(0)
+process.exit(await hideRows())
