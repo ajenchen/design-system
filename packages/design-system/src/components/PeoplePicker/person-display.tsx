@@ -14,13 +14,10 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import {
-  getAvatarStackVisibleCount,
-  measureStackAvailablePx,
-  joinStack,
-  type Stack,
-  watchStackRoom,
+  stackRoom,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
+import { enterRoom, joinRoom, type RoomEntry } from '@/design-system/lib/hug-room'
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -263,72 +260,23 @@ function MultiPersonDisplay({
   /** 重算可見數那一刻,焦點在這疊頭像裡的哪裡:在「+N」上 = 前面有幾個停點(放回來的從這一個起);在頭像上 = -1;不在裡面 = null */
   const heldFocus = React.useRef<number | null>(null)
   const stackId = React.useId(), stacks = measured && !!value && value.length > 1 // 只有一個人時不畫堆疊
-  /** 量誰,與怎麼算放得下幾顆 */
-  const stackOf = React.useCallback((el: HTMLElement): Stack | undefined => {
-    if (!value?.length) return
-    // **2026-09-06 修:量測對象必須是「被分配到的空間」,不是「自己畫多寬」**。
-    //
-    // 原本 `ro.observe(el)` + `availablePx: el.clientWidth` 量的是 stack 自己 —— 它是
-    // `inline-flex`(收縮到內容),clientWidth 等於「目前畫了幾顆圓」,不是儲存格還剩多少。
-    // 於是量測與佈局互為因果,形成單向棘輪:少畫一顆 → 量到更窄 → 再少畫一顆;而
-    // 「1 顆 avatar + 1 顆 +N」本身是這條公式的穩定不動點(2 slots ⇒ visible = 1),
-    // 空間還回來也**永遠回不去**。線上實測 grpW=46 / cellW=180 即此循環的證據 ——
-    // 這就是「明明還有空間卻顯示成溢出、重整才會好」的真因(main 上同樣有,非本次改壞)。
-    //
-    // 三個 `measured` 消費點(people-picker.tsx#PeoplePicker 裡三處 `<MultiPersonDisplay … measured`)的父層分別是
-    // `flex w-full min-w-0` 與 `flex-1 min-w-0`,寬度由外層決定、**不受本元件內容影響**,
-    // 量它才是 `getAvatarStackVisibleCount` jsdoc 講的 availablePx。
-    const box = el.parentElement ?? el
-    // **2026-09-07(B1)修:`width='hug'` 下量父層還是會自我回饋。**
-    //
-    // hug 的 field wrapper 是 `w-fit max-w-full`(field-wrapper.tsx#fieldWrapperStyles)—— 它的寬度
-    // **就是內容決定的**,所以裡面那層 `flex-1 min-w-0` 也跟著內容縮:少畫一顆 →
-    // 父層變窄 → 再少畫一顆,棘輪只是往上搬了一層,沒有被拆掉。
-    //
-    // 拆法是只看**不隨內容變**的量:外層給的寬,扣掉欄位裡頭像以外的東西(`avatar-stack-overflow.ts` `measureStackAvailablePx`)。
-    //
-    // 只有依內容寬走這條;填滿寬、固定寬與沒有 field wrapper 的用法(people-picker.tsx#PeoplePicker 顯示態根節點那個
-    // `flex w-full min-w-0`)直接量父層 —— 那時父層的寬由外層決定,而容器裡的內距與同排的東西已經扣好。
-    // 2026-10-28:這段量法搬進 `avatar-stack-overflow.ts` `measureStackAvailablePx`,編輯態(people-picker.tsx)同一支
-    //(編輯態原本量自己那一格,依內容寬時同一個棘輪,r-F3 缺陷 K)。
-    // 觀察對象在每一格都有一個,所以欄寬重分配、捲軸出現消失、列重掛,都會讓畫面上
-    // 每一個 reviewers 儲存格同時收到通知。若每次通知都重量一遍外框開銷,就是
-    // 「一次欄寬變動 × 視窗內幾十格 × 每格三次強制版面」。CPU 剖析(dpr2 + CPU×6)量到
-    // 這支回呼 self time 102.7ms,而 main 前 15 名裡根本沒有它。
-    //
-    // 寬度沒變就直接返回,連 getAvatarStackVisibleCount 與 setState 都不必跑。
-    let lastAvailable = -1
-    return [box, () => {
-      // 版面還沒好(story 切換過渡、display:none、圖未載入)→ 0:不量外框開銷、不快取垃圾值,下次回呼再量
-      const [availablePx, write] = measureStackAvailablePx(box, value.length, AVATAR_STACK_AVATAR_PX[size])
-      // (用 0 去算會鎖進收縮態且不再復原。)
-      if (availablePx <= 0) { lastAvailable = -1; write?.(); return }
-      // 寬度沒變就不必再跑分配計算與 setState(觀察對象是儲存格父層,一次欄寬變動會同時
-      // 喚醒畫面上每一格)。
-      if (availablePx === lastAvailable) return write
-      lastAvailable = availablePx
-      const visible = getAvatarStackVisibleCount({
-        availablePx,
-        total: value.length,
-        avatarPx: AVATAR_STACK_AVATAR_PX[size],
-      })
-      return () => {
-        write?.()
-        const active = document.activeElement
-        heldFocus.current = !el.contains(active) ? null : active?.matches('[data-overflow-indicator]') ? focusStopsOf(el).length - 1 : -1
-        setMeasuredCount(visible)
-      }
-    }]
-  }, [size, value])
-  // 掛上時在 insertion effect 登記,第一個跑到的 layout effect 替大家一起算(avatar-stack-overflow.ts `joinStack`)
-  React.useInsertionEffect(() => (stacks ? joinStack(stackId, stackOf) : undefined), [stackId, stacks, stackOf])
-  React.useLayoutEffect(() => {
-    const el = containerRef.current, stack = stacks && el && stackOf(el)
-    if (!stack) return
-    const [box, calc] = stack
-    // 觀察誰與為什麼不會繞圈,見 `watchStackRoom`。
-    return watchStackRoom(box, calc)
-  }, [stacks, stackOf])
+  // **2026-09-06 修:量測對象必須是「被分配到的空間」,不是「自己畫多寬」**。
+  // 原本量的是 stack 自己 —— 它是 `inline-flex`(收縮到內容),寬等於「目前畫了幾顆圓」,不是儲存格還剩多少。於是量測與佈局互為因果,形成單向棘輪:
+  // 少畫一顆 → 量到更窄 → 再少畫一顆;而「1 顆 avatar + 1 顆 +N」本身是這條公式的穩定不動點,空間還回來也**永遠回不去**
+  //(線上實測 grpW=46 / cellW=180;「明明還有空間卻顯示成溢出、重整才會好」的真因)。
+  // 所以量父層:三個 `measured` 消費點(people-picker.tsx#PeoplePicker 裡三處 `<MultiPersonDisplay … measured`)的父層就是分到的那一格。
+  // 外層的寬反過來由內容決定時(依內容寬、浮層裡的表單),這一疊跟外層要的永遠是全部露出來多寬(lib/hug-room.ts;2026-09-07 B1)
+  const stackOf = React.useCallback((el: HTMLElement): RoomEntry | undefined => el.parentElement && value ? stackRoom({
+    slot: el.parentElement, stack: el, total: value.length, avatarPx: AVATAR_STACK_AVATAR_PX[size],
+    show: (visible) => {
+      const active = document.activeElement
+      heldFocus.current = !el.contains(active) ? null : active?.matches('[data-overflow-indicator]') ? focusStopsOf(el).length - 1 : -1
+      setMeasuredCount(visible)
+    },
+  }) : undefined, [size, value])
+  // 掛上時在 insertion effect 登記,第一個跑到的 layout effect 替大家一起算(lib/hug-room.ts `joinRoom`)
+  React.useInsertionEffect(() => (stacks ? joinRoom(stackId, stackOf) : undefined), [stackId, stacks, stackOf])
+  React.useLayoutEffect(() => (stacks && containerRef.current ? enterRoom(containerRef.current, stackId, stackOf) : undefined), [stackId, stacks, stackOf])
 
   // 握著焦點的那一個卸載了 → 焦點交給接替它的那一個,不掉到 body:頭像被收進「+N」→「+N」(最後一個停點);「+N」不見了 → 這次放回來的第一個
   React.useLayoutEffect(() => {

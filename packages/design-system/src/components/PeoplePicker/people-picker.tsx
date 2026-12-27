@@ -14,14 +14,10 @@ import { Select as SelectPublic, type SelectProps } from '@/design-system/compon
 import { Combobox as ComboboxPublic, findInlineSearchMirror } from '@/design-system/components/Combobox/combobox'
 import { PersonDisplay, MultiPersonDisplay, PersonAvatarTag, buildPersonProfileCard, resolvePerson, type PersonValue } from './person-display'
 import {
-  getAvatarStackVisibleCount,
-  measureStackAvailablePx,
-  joinStack,
-  soleStack,
-  type Stack,
-  watchStackRoom,
+  stackRoom,
   AVATAR_STACK_AVATAR_PX,
 } from './avatar-stack-overflow'
+import { enterRoom, joinRoom, type RoomEntry } from '@/design-system/lib/hug-room'
 import type { WithFieldVariantInternal } from '@/design-system/components/Field/field-types'
 
 // ── @internal naked variant forward 通道(2026-07-14 API 策展 E)──────────────────────────
@@ -43,11 +39,9 @@ import {
 } from './people-picker-helpers'
 import type { SelectMenuFilterOption } from '@/design-system/components/SelectMenu/select-menu-option'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
-import { showTags } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useRowFloor } from '@/design-system/lib/row-floor'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
 // ── PeoplePicker ────────────────────────────────────────────────────────────
 // **2026-05-07 v15.6 SSOT 重構 v2**:
@@ -282,61 +276,27 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const stackContainerRef = React.useRef<HTMLDivElement | null>(null)
   const [stackVisibleCount, setStackVisibleCount] = React.useState<number | undefined>(undefined)
   const stackId = React.useId(), stackCount = selectedKeys.length
-  // 編輯中兩個人以上才收頭像(檢視、唯讀由 MultiPersonDisplay 收);0 或 1 個人只管外框多寬,檢視沒有外框的不必
-  const stacks = isMulti && multiDisplay === 'stack' && (stackCount > 1 ? resolvedMode === 'edit' : resolvedMode !== 'view' || showDisplayEndIcon)
-  /** 頭像那一格,與怎麼算它放得下幾顆。0 或 1 個人:不收頭像,寬照樣跟同排的一起分 */
-  const stackOf = React.useCallback((root: HTMLElement): Stack | undefined => {
-    if (stackCount <= 1) return soleStack(root)
+  // 編輯中兩個人以上才收頭像(檢視、唯讀由 MultiPersonDisplay 收);0 或 1 個人不收
+  const stacks = isMulti && multiDisplay === 'stack' && stackCount > 1 && resolvedMode === 'edit'
+  /** 頭像那一格,與怎麼算它放得下幾顆(與檢視態 person-display.tsx 同一支 `stackRoom`) */
+  const stackOf = React.useCallback((root: HTMLElement): RoomEntry | undefined => {
     // 2026-05-15 ROOT CAUSE FIX(user 指出之前說的問題都還是存在):
-    // stackContainerRef 透過 mergedStackRef 接 Combobox forwarded ref → root **就是** [role=combobox]
-    // div 自己。原 `root.querySelector('[role=combobox]')` 不找 self 永遠 null → trigger=null →
-    // tagArea=null → available=0 → setStackVisibleCount(0) → 整 stack 全 overflow → fallback 到
-    // Combobox DOM-based useOverflowCount(非 deterministic 那個算法)。修:用 root 自己當 trigger,
-    // 從 root 內找 tagArea(flex-1 min-w-0 div)。
-    // **元素只查一次**(2026-09-11;CPU 剖析:這個 calc 在一次 6,000px/s 手勢裡自身時間 139ms,
-    // 是 DataTable 每列成本的第三大項)。兩個 `[class*=…]` 屬性子字串選擇器很貴,而它們找的是
-    // 同一棵子樹裡固定的兩個節點 —— ResizeObserver 每次回呼重查是純浪費。查不到時不快取(第一次
-    // 掛載可能還沒渲染出來),下次回呼再查。
-    const find = () => root.querySelector<HTMLElement>('div[class*="flex-1"][class*="min-w-0"]')
-    let tagArea = find()
-    return [tagArea ?? root, () => {
-      if (!tagArea?.isConnected) tagArea = find()
-      // 可用寬 = 頭像堆疊被分配到的寬,不隨畫了幾顆變(與檢視態 person-display.tsx 同一支 `measureStackAvailablePx`)——
-      // 修前量這一格自己的 clientWidth:依內容寬(`width="hug"`)時這一格跟著內容縮,少畫一顆 → 變窄 → 再少一顆,
-      // 2 人只剩「+2」、6 人只畫 4 顆(r-F3 缺陷 K;field-controls.spec.md「寬度軸」的「定義」依內容寬 = 值的寬 + 各元素寬)。
-      // 這一格的內容寬扣掉它自己的 padding(單行 Tag 列帶焦點框留位內距,combobox.tsx `tagRowFocusRoomClass`)。
-      // 欄位內搜尋框(`searchIn='trigger'`)的位先扣掉:頭像不擠到搜尋框身上,打的字看得見(與 Combobox 的 DOM 量測同一支量尺,
-      // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變
-      const mirror = findInlineSearchMirror(tagArea)
-      // 找不到那一格時退回 root 自己,免得量到寬 0、全部收進「+N」
-      const [slotW, write] = tagArea ? measureStackAvailablePx(tagArea, stackCount, AVATAR_STACK_AVATAR_PX[size], mirror) : [root.clientWidth]
-      if (slotW <= 0) return write
-      const visible = getAvatarStackVisibleCount({
-        availablePx: slotW - (mirror ? layoutBorderBox(mirror).width : 0),
-        total: stackCount,
-        avatarPx: AVATAR_STACK_AVATAR_PX[size],
-      })
-      return () => {
-        write?.()
-        // 當場收:等重畫之後各自收,一次改很多個的寬時,每一個都逼瀏覽器重排一次
-        const list = tagArea?.querySelector<HTMLElement>('[data-overflow-list]')
-        if (list) showTags(list, visible, stackCount)
-        setStackVisibleCount(visible)
-      }
-    }]
+    // stackContainerRef 透過 mergedStackRef 接 Combobox forwarded ref → root **就是** [role=combobox] div 自己。
+    // 原 `root.querySelector('[role=combobox]')` 不找 self 永遠 null → 整 stack 全 overflow → fallback 到 Combobox 的 DOM 量測。用 root 自己,往裡找頭像那一格
+    const slot = root.querySelector<HTMLElement>('div[class*="flex-1"][class*="min-w-0"]')
+    // 欄位內搜尋框(`searchIn='trigger'`)的位先扣掉:頭像不擠到搜尋框身上,打的字看得見(與 Combobox 的 DOM 量測同一支量尺,
+    // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變
+    return slot ? stackRoom({ slot, total: stackCount, avatarPx: AVATAR_STACK_AVATAR_PX[size], mirror: findInlineSearchMirror(slot), show: setStackVisibleCount }) : undefined
   }, [stackCount, size])
   // 多了轉圈或清除鈕要自己重算(相依清單的 `loading`、`clearable`):很窄時頭像那一格只剩內距,寬不變,觀察收不到
-  // 外框、頭像那一格、同排的東西都看(`watchStackRoom`);欄位內搜尋框的量尺打字變寬也重算(外框尺寸不變,只觀察外框收不到)
-  // 掛上時在 insertion effect 登記,第一個跑到的 layout effect 替大家一起算(avatar-stack-overflow.ts `joinStack`)
   const redo = `${resolvedMode} ${searchIn} ${width} ${loading} ${clearable}`
-  React.useInsertionEffect(() => (stacks ? joinStack(stackId, stackOf) : undefined), [stackId, stacks, stackOf, redo])
+  // 掛上時在 insertion effect 登記,第一個跑到的 layout effect 替大家一起算(lib/hug-room.ts `joinRoom`)
+  React.useInsertionEffect(() => (stacks ? joinRoom(stackId, stackOf) : undefined), [stackId, stacks, stackOf, redo])
   React.useLayoutEffect(() => {
-    const root = stackContainerRef.current, stack = stacks && root && stackOf(root)
-    if (!stacks || stackCount <= 1) setStackVisibleCount(undefined)
-    if (!stack) return
-    const [slot, read] = stack
-    return watchStackRoom(slot, read, findInlineSearchMirror(root), root)
-  }, [stacks, stackCount, stackOf, redo])
+    const root = stackContainerRef.current
+    if (!stacks) setStackVisibleCount(undefined)
+    return stacks && root ? enterRoom(root, stackId, stackOf, findInlineSearchMirror(root)) : undefined
+  }, [stackId, stacks, stackOf, redo])
   // Merge ref:forward to parent + capture for ResizeObserver
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, useRowFloor(ref))
 
@@ -363,7 +323,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // 那條(fieldWrapperStyles 的 size 字級)是 14px(2026-11-17 A100;閘 scripts/gates/browser/field-view-font-size-invariant.mjs)。
       // 表格格子本來就帶同一個 class(data-table.tsx 格子的 fieldDisplayTextClass),格內字級不變。
       return (
-        <div ref={ref} className={cn('flex w-full min-w-0', fieldDisplayTextClass(size), className)} aria-label={ariaLabel} {...rest}>
+        <div ref={ref} className={cn('flex grow min-w-0', fieldDisplayTextClass(size), className)} aria-label={ariaLabel} {...rest}>
           {isEmpty
             ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             : isMulti
@@ -379,7 +339,6 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
         // 2026-07-17 Dim 9 修:D-path view root 補 ref / aria-label / {...rest} 轉發(原只套 className,
         // 遺失 root props;對齊 readonly/disabled 分支與 spec root props 契約)。
         ref={mergedStackRef}
-        data-stack-id={stacks ? stackId : undefined}
         className={cn(fieldWrapperStyles({ mode: 'view', variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
         data-field-mode="view"
         aria-label={ariaLabel}
@@ -409,7 +368,6 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
     return (
       <div
         ref={mergedStackRef}
-        data-stack-id={stacks ? stackId : undefined}
         id={controlId}
         className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
         data-field-mode={resolvedMode}
@@ -660,7 +618,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // 2026-05-15 Bug 3 fix:formula-based visible count override(避免 Combobox DOM measurement +
       // 60px fallback 不 deterministic)。SSOT in `./avatar-stack-overflow.ts`,view + edit 共用。
       // 只有 1 位 = 頭像 + 名字(spec.md §C),讓位的是名字、頭像留著,不照標籤的規則收成「+1」(收了也一樣是一個圓,沒讓出寬)
-      visibleCountOverride={selectedKeys.length === 1 ? 1 : stackVisibleCount}
+      visibleCountOverride={selectedKeys.length === 1 ? 1 : stackVisibleCount ?? (stacks ? stackCount : undefined)}
       // 2026-05-14 I4 fix(per codex+Layer A 共識):hidden items 在 `+N` overflow popover 顯
       // Tag with avatar(對齊 view path MultiPersonDisplay popover SSOT,user 抓 display vs edit
       // overflow 視覺不一致)。

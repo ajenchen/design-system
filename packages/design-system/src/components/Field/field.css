@@ -161,3 +161,17 @@
 .min-w-0.flex-wrap[style*='--field-block:']:has(> .w-fit) {
   min-width: auto;
 }
+
+/* 標籤與多人欄跟外層要的寬(lib/hug-room.ts `putWhole`):收了幾個都一樣要全部露出來那麼寬,自己排的時候不佔位、可以壓到 0。
+   `flex-basis: 0%`:算內容寬時百分比不成立,照格線那一欄的上限算;真的排的時候是 0 */
+[data-field-hidden]::after {
+  content: '';
+  display: grid;
+  grid-template-columns: inherit;
+  flex: 0 1 0%;
+  min-width: 0;
+  height: 0;
+}
+/* 不多佔一道間隔:屬性的值 = 這一層的間隔(標籤欄位 4、其他欄位 8、檢視的頭像 0) */
+[data-field-hidden='4']::after { margin-inline-start: calc(var(--spacing) * -1); }
+[data-field-hidden='8']::after { margin-inline-start: calc(var(--spacing) * -2); }

@@ -97,11 +97,13 @@ type ComboboxOverflowShape = 'circle' | 'tag'
 // Phase B2(2026-05-05):原 ComboboxDisplay sub-component 已 retire,改 inline `<Combobox mode="view">`。
 // 本 helper 只負責 tag-stack 內容渲染(OverflowTagList 消費),不包 Field wrapper。
 function ComboboxTagStack({
-  value, options, tagSize = 'md', wrap = false, bare = false, refit, mode, tagRenderer, renderHiddenTag,
+  value, options, tagSize = 'md', wrap = false, bare = false, alone = false, refit, mode, tagRenderer, renderHiddenTag,
 }: {
   value?: string[] | null; options?: ComboboxOption[]; tagSize?: 'sm' | 'md' | 'lg'
   /** true = 不自己包一層:呼叫端的欄位外框就是 Tag 列的容器(唯讀 / 停用欄位) */
   wrap?: boolean; bare?: boolean; refit?: string; mode: FieldMode
+  /** 檢視、沒有欄位外框:外面再包一層給墊片放(lib/hug-room.ts `partsOf`)。表格格子的寬 = 欄寬,不必 */
+  alone?: boolean
 } & Pick<ComboboxProps, 'tagRenderer' | 'renderHiddenTag'>) {
   const disabled = mode === 'disabled'
   const emptyDisplay = useFieldEmptyDisplay()
@@ -136,11 +138,12 @@ function ComboboxTagStack({
   // `data-table.spec.md`「十一、Cell 單行截斷原則」(空間不足一律 ellipsis,不硬裁)。
   // (2026-05-14 nakedCellRowModeAlign 同保留 — DataTable 比一行高的列裡的 cell first-line align canonical。)
   // TAG_ROW_CONTAINER_CLASS:`relative` =「+N」量尺的定位容器、`isolate` = Tag 的疊放值只在這一列裡比(OverflowTagList 檔頭)
-  return ( // 表格自動行高的格裡:整區只佔第一行盒的高(nakedCellTagAreaInsetView;單列 / 換行第一列的 Tag 都在第一行中線,不把列撐高)
+  const row = ( // 表格自動行高的格裡:整區只佔第一行盒的高(nakedCellTagAreaInsetView;單列 / 換行第一列的 Tag 都在第一行中線,不把列撐高)
     <div className={cn(TAG_ROW_CONTAINER_CLASS, 'flex-1 min-w-0 flex items-center', nakedCellRowModeAlign, nakedCellTagAreaInsetView[tagSize], wrap ? 'flex-wrap' : cn(tagRowOverflowClass, tagRowFocusRoomClass))} style={{ gap: GAP }}>
       {content}
     </div>
   )
+  return alone ? <div data-overflow-host="" className="flex flex-1 min-w-0">{row}</div> : row
 }
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -422,7 +425,7 @@ function ReadonlyMultiSelect({
       if (isUnrestrictedOnly) return <TruncatedText className={cn(fieldDisplayTextClass(sz), className)}>{unrestrictedLabel}</TruncatedText>
       if (!hasTags) return <span className={cn(fieldDisplayTextClass(sz), fieldEmptyColorClass(resolvedMode), className)}>{emptyDisplay}</span>
       return (
-        <ComboboxTagStack value={value} options={options} tagSize={sz} wrap={wrap} mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
+        <ComboboxTagStack alone={!wrap && variant !== 'naked'} value={value} options={options} tagSize={sz} wrap={wrap} mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
       )
     }
     return (
@@ -473,7 +476,7 @@ function ReadonlyMultiSelect({
       aria-disabled={resolvedMode === 'disabled' ? true : undefined} {...readonlyStop}>
       {hasTags ? (
         <ComboboxTagStack refit={width + resolvedMode} value={value} options={options} tagSize={sz} wrap={wrap}
-          bare mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
+          bare={wrap} mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
       ) : (
         unrestrictedText ?? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
       )}
