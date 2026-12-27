@@ -65,7 +65,8 @@ const SegmentedControlContext = React.createContext<SegmentedControlContextValue
 
 // ── Root ──
 const segmentedControlVariants = cva(
-  'flex items-stretch rounded-md',
+  // seam-segments:兩項疊在一起的那一邊,深色跟外框同色(segmented-control.spec.md「Item 連體手法」;樣式 → styles/base.css)
+  'seam-segments flex items-stretch rounded-md',
   {
     variants: {
       width: {
