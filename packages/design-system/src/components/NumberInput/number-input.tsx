@@ -26,11 +26,14 @@ export interface NumberFormatOptions {
   locale?: string
 }
 
+/** 沒有值:空字串也算(後端、表單常拿它當「沒填」;number-input.spec.md「邊界案例」Empty) */
+const isBlank = (value: unknown): value is null | undefined | '' => value == null || value === ''
+
 function formatNumber(
   value: number | null | undefined,
   options: NumberFormatOptions = {},
 ): string {
-  if (value == null) return ''
+  if (isBlank(value)) return ''
   const { precision, prefix = '', suffix = '', locale = 'en-US' } = options
   // 2026-07-18 決策4:precision guard —— 負數/小數/超界進 Intl.NumberFormat 會 RangeError(crash)。
   //   clamp 回合法 Intl 範圍 [0,20](spec canonical ≤6);超界 dev-warn。維持 number 型別(對齊世界級 4 家)。
@@ -178,7 +181,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
             'flex-1',
             resolvedMode === 'disabled' && 'text-fg-disabled cursor-not-allowed',
             // 2026-07-09 空值符號前景 + M24:fieldEmptyColorClass = disabled→fg-disabled / else→foreground(同 readonly value 色)
-            value == null && fieldEmptyColorClass(resolvedMode),
+            isBlank(value) && fieldEmptyColorClass(resolvedMode),
           )}
           host={(text) => (
         <div
@@ -197,7 +200,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={props.name} form={props.form} value={value == null ? '' : String(value)} />
         </div>
         )}>
-          {value == null ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
+          {isBlank(value) ? emptyDisplay : formatNumber(value, { precision, prefix, suffix, locale })}
         </TruncatedText>
       )
     }

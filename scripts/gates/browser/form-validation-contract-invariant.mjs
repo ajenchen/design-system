@@ -14,6 +14,7 @@
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#Footer 按鈕 「切到同一個對話框的別頁(改到一半的值要留著)」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「**Invalid input**(non-numeric):input 為 `type="text" inputMode="decimal"`,onChange 先去掉前後空白、再以 `Number(raw)` parse,讀不懂時去掉小數點前面這個 `locale` 的千分位符號再讀一次(`1,234` → 1234;出處見下方「千分位」),仍不是有限的數(NaN、`Infinity`、`1e999`)時忽略不觸發 `onChange`(value 維持原值);搭配 Field validation 渲 error variant(`aria-invalid="true"` + wrapper `border-error`(hover 時 `border-error-hover`)+ 下方 error message)。」
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「value 面語意不變:`''` / `'-'` 視為 `null`;只有空白也是沒填 = `null`(同 `../Field/form-validation.spec.md` 對「沒有值」的定義),不是 0。」
+ * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#邊界案例 「**Empty(null / undefined / 空字串)**:view / readonly / disabled 畫半形 `-`(同「View」)」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#錯誤說明 「開始打字、按清除 ×、Esc 還原原值時跟紅框一起消失(第 2 點);使用端換了 `value` 時也一起消失 —— 紅框說的是舊草稿,框裡已經是新的值。」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「Field 的 `id` 只給第一個控件;其餘用自己的 id,名字由 `aria-labelledby` 接欄位標籤。」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先;原生控件(輸入框、勾選框、開關)有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時也以那個標籤為準。」
@@ -74,6 +75,7 @@
  * 欄位自己的值與錯誤(同一張畫面 field-family;2026-12-22):
  *   N-blank NumberInput 全選按空白 → onChange(null),不是 0;N-finite 打 Infinity / 1e999 → 不呼叫 onChange(CN 對照:打 12 → 12);
  *   N-grouped 逐字打 1,234 離開 → 1234;貼上帶千分位的照這個語系讀,只剩千分位、小數點後面又有的不送,千分位是「.」的語系 1.5 仍是 1.5;
+ *   N-empty 沒有值(null / undefined / 空字串)× view / readonly / disabled × 有「$」「%」/ 沒有 → 都是「-」;0 照樣是「$0」「0%」;
  *   L-external LinkInput 打錯 → 紅框與說明出現(按別處離開的,這一下按完才出現),使用端換 value → 消失(空欄位打錯、按鉛筆改錯兩種);焦點還在輸入框時換成合法網址 → 焦點在鉛筆,不掉到 body;
  *   L-late 空的 LinkInput 打了網址離開(點別處 / Tab / Enter),產品晚換值或不收 → 打的字留著、沒有紅框,換了值才變連結;
  * 一個 Field 放一組控件(畫面 field-group;field.spec.md 同名段,2026-12-22):
@@ -141,7 +143,7 @@
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
  * 三則 story 各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
- * 字數超過上限連不能編輯的框也算 → R7-locked;送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite、不認千分位 → N-grouped;LinkInput 換值不清錯誤 → L-external;離開時借「正在編輯」等焦點 → L-late;
+ * 字數超過上限連不能編輯的框也算 → R7-locked;送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite、不認千分位 → N-grouped、空字串不算沒有值 → N-empty;LinkInput 換值不清錯誤 → L-external;離開時借「正在編輯」等焦點 → L-late;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;浮層裡的也算(共用的那一層 / 懸浮卡各一種)→ G-popup;
  * 沒人聽時的通知丟掉 / 朗讀區一放進來就寫字 / 舊的朗讀區晚停聽 → T-early;純顯示時停聽 / 畫完才記新預設值 / 重設被取消也放回 / 被擋住往上傳就沒人補 → F-reset-*;照收 Radix 放回的值 / 不認 form 屬性 → F-reset-*(Checkbox、Switch、RadioGroup、Slider);
  * 標籤只靠瀏覽器原生行為 / 改成替控件點一下 / 提示不認指標焦點記號 → G-label-focus;產品擋了預設照樣交焦點 → G-label-own-click;
@@ -582,6 +584,13 @@ const MUTANTS = [
     file: 'components/NumberInput/number-input.tsx',
     expectRed: ['N-grouped'],
     apply: (src) => replaceOnce(src, /if \(Number\.isNaN\(parsed\)\) parsed = [^\n]*/, ''),
+  },
+  {
+    id: 'number-input-blank-string',
+    what: 'NumberInput 的空字串不算沒有值(只剩「$」「%」;2026-12-27 前)',
+    file: 'components/NumberInput/number-input.tsx',
+    expectRed: ['N-empty'],
+    apply: (src) => replaceOnce(src, /=> value == null \|\| value === ''/, '=> value == null'),
   },
   {
     id: 'link-input-external-keeps-error',
@@ -1265,6 +1274,9 @@ function FieldFamily() {
       <StaleErrorForm />
       <LockedFieldsForm />
       <NumberInput aria-label="單價" locale={priceLocale} value={price} onChange={(v) => { window.__prices.push(String(v)); setPrice(v) }} />
+      {['view', 'readonly', 'disabled'].flatMap((mode) => [null, undefined, '', 0].flatMap((value, i) => [{ prefix: '$' }, { suffix: '%' }, {}].map((unit, n) => (
+        <div key={mode + i + n} data-empty-price={[mode, ['null', 'undefined', '空字串', '0'][i], unit.prefix ?? unit.suffix ?? '沒有單位'].join(' ')}><NumberInput aria-label="折扣" mode={mode} value={value} {...unit} /></div>
+      ))))}
       <section aria-label="文件"><LinkInput aria-label="文件連結" value={doc} onChange={setDoc} /></section>
       <section aria-label="官網"><LinkInput aria-label="官網連結" value={site} onChange={setSite} /></section>
       <LateLink />
@@ -2041,6 +2053,12 @@ async function runChecks(page, mutant) {
   const left = await page.evaluate(() => ({ last: window.__prices.at(-1), shown: document.querySelector('input[aria-label="單價"]').value }))
   if (left.last !== '1234' || left.shown !== '1234') grouped.push(`逐字打「1,234」離開:${JSON.stringify(left)}`)
   check('N-grouped', 'contract', 'NumberInput 打或貼帶千分位的數字 → 照這個語系讀(1,234 → 1234),讀不懂的不送', grouped.length === 0, grouped)
+
+  const empties = await page.evaluate(() => [...document.querySelectorAll('[data-empty-price]')].map((el) => [el.dataset.emptyPrice, el.innerText.trim()]))
+  const zero = { $: '$0', '%': '0%', 沒有單位: '0' }
+  const wrongEmpties = empties.filter(([key, shown]) => shown !== (key.includes(' 0 ') ? zero[key.split(' ')[2]] : '-')).map(([key, shown]) => `${key}:「${shown}」`)
+  if (empties.length !== 36) throw new InstrumentError(`沒有值的數字欄量到 ${empties.length} 格,應該 36`)
+  check('N-empty', 'contract', 'NumberInput 沒有值(null / undefined / 空字串)→ 檢視、唯讀、停用都是「-」,不剩單位;0 照樣畫', wrongEmpties.length === 0, wrongEmpties)
 
   const linkSnap = (label) => page.evaluate((lbl) => {
     const box = document.querySelector(`section[aria-label="${lbl}"]`)
