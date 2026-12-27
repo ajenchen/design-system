@@ -59,13 +59,15 @@ export function canCollapseActions(nodes: readonly React.ReactNode[]): boolean {
 }
 
 const rowOf = (el: HTMLElement) => el.closest('[data-item-slot="row-end"]')?.parentElement ?? null
+/** 收掉的寬寫在標了 `data-row-actions-room` 的那一層(卡片最外層),由它補進自己要多寬 */
+const keepFolded = (el: HTMLElement, width: number) => el.closest<HTMLElement>('[data-row-actions-room]')?.style.setProperty('--row-actions-room', `${width}px`)
 
 /**
  * @internal 列尾的一排動作鈕:放不下時從最後一顆起收進末端「⋯」。不是工具列 —— 不加 role、不改 Tab 停點(每一顆照舊各一站;清單自己管方向鍵時歸清單)。
  * 放在 `<ItemSuffix>` 裡;寬跟著鈕走、最多長到列給它的寬(兩層都要可縮;這一層最窄留一顆「⋯」的寬,寬是 0 時量不到)。
  */
 export function RowActions({ nodes, ...props }: Omit<React.HTMLAttributes<HTMLSpanElement>, 'children'> & { nodes: readonly React.ReactNode[] }) {
-  const { containerRef, registerItem, registerTrigger, overflowIndices } = useOverflowCollapse<HTMLSpanElement>({ rowOf })
+  const { containerRef, registerItem, registerTrigger, overflowIndices } = useOverflowCollapse<HTMLSpanElement>({ rowOf, onFolded: keepFolded })
   const menu = useOverflowMenuOpen(overflowIndices.length === 0)
   const labels = useI18nLabels('toolbar', TOOLBAR_DEFAULT_LABELS)
   const els = React.useRef(new Map<number, React.MutableRefObject<HTMLElement | null>>()).current

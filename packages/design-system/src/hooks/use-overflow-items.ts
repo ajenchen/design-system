@@ -439,6 +439,11 @@ export interface UseOverflowCollapseOptions {
    * 收起之後容器自己變窄了,列變寬、列裡別的字變短都不會讓它變寬 → 改看這一列:寬變了、裡面的字變了就重量。
    */
   rowOf?: (container: HTMLElement) => HTMLElement | null
+  /**
+   * @internal 配 `rowOf`:每次定案後告訴呼叫端收掉了多寬(px,都沒收 = 0;同一支函式,不要每次重畫換新的)。
+   * 外層的寬由內容決定時(`w-fit`、直排靠左、表格格子),整列要的寬得一直是全部攤開那麼寬,少的這一段由呼叫端補上;不補的話收了就跟著變窄,外面再放寬也不知道。
+   */
+  onFolded?: (container: HTMLElement, width: number) => void
 }
 
 // code-quality-allow: dead-export — hook return type — API surface for consumers who want to annotate(2026-11-27 H31,見 action-bar.spec.md「量法」)
@@ -663,7 +668,7 @@ const textWidth = (text: string, font: string): number | undefined => {
  * })}
  * ```
  */
-export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orientation = 'horizontal', rowOf }: UseOverflowCollapseOptions = {}): UseOverflowCollapseResult<C> {
+export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orientation = 'horizontal', rowOf, onFolded }: UseOverflowCollapseOptions = {}): UseOverflowCollapseResult<C> {
   const axis = COLLAPSE_AXES[orientation]
   const containerRef = React.useRef<C | null>(null)
   const items = React.useRef(new Map<number, CollapseItemRecord>())
@@ -1038,12 +1043,13 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     used.current = { contentW, widths, floors, unregistered, gap, spills }
     watch(asIs, registered)
     textPx.current = readText(textPx.current)
+    onFolded?.(container, Math.max(0, room))
     const groupOf = new Map<number, string>()
     for (const o of done) if (o.kind === 'collapse') groupOf.set(o.i, o.group)
     // 收完仍放不下:做完 k 步之後(k 可能已是全部)工具列仍比容器寬,或(`Toolbar`)整排仍比上一層寬
     const overflowsAfterCollapse = spills || contentAt[k] + triggerAt[k] > contentW + FIT_EPSILON_PX
     return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, menu, overflowsAfterCollapse }
-  }, [apply, axis, readText, orientation, registeredElements, watch])
+  }, [apply, axis, onFolded, readText, orientation, registeredElements, watch])
 
   /**
    * 定案之後,握著焦點的那一顆不見了 → 焦點交給接替它的那一顆,不掉到 body;焦點還在、或已經在別處的不動:
