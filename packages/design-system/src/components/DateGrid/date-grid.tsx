@@ -672,6 +672,12 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   const formatters = textFormatters || props.formatters ? { ...textFormatters, ...props.formatters } : undefined
   // 讀屏名稱裡 DS 自己的字:I18nProvider `date-grid.<鍵>` → 預設中文(見上方 DEFAULT_DATE_GRID_TEXT)
   const srText = useI18nLabels('date-grid', DEFAULT_DATE_GRID_TEXT)
+  // react-day-picker 每次掛上都把月份設回 defaultMonth(10.0.3 useCalendar.js),整塊藏起再打開(React `Activity`)也算 → 交回正在看的那個月:
+  // 翻過就是翻到的,沒翻過就是第一次看得到時的(產品常把 defaultMonth 接到選的日期,選了別的月份也不跳)
+  const [turnedTo, setTurnedTo] = React.useState<Date>()
+  const startRef = React.useRef<{ month?: Date; shown?: boolean }>({})
+  if (!startRef.current.shown) startRef.current.month = props.defaultMonth
+  React.useEffect(() => { startRef.current.shown = true }, [])
 
   // Note: react-day-picker DayPicker 未對外 forward ref 到單一 DOM 節點(內部有多 div),
   // 故 ref 簽名保留但不附著(符合 DS 統一 forwardRef 慣例;真要取 DOM 用 wrapper 包)。
@@ -755,6 +761,8 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         DayButton: ModifierSafeDayButton,
       }}
       {...props}
+      defaultMonth={turnedTo ?? startRef.current.month}
+      onMonthChange={(month) => { setTurnedTo(month); props.onMonthChange?.(month) }}
       // 根的 lang = 實際用的語系:字串語系不交給 RDP(見上方 locale),它會自己填 en-US,讀屏就用英文語音念中文日期
       lang={props.lang ?? localeCode}
       // 放在 {...props} 之後:語系字串寫的字與 consumer 的 formatters 已在上方合併(consumer 逐鍵勝過),不被整支蓋掉

@@ -34,6 +34,7 @@
  */
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
 import {
@@ -1389,9 +1390,10 @@ const AgentThinking = React.forwardRef<HTMLDivElement, AgentThinkingProps>(
     const titleDone = labelsOverride?.titleDone ?? t('agent-panel', 'titleDone', DEFAULT_THINKING_LABELS.titleDone)
     // 非受控:AI 回覆中自動展開、回覆完自動收合(拍板;三套元件庫一致慣例)。
     const [uncontrolledOpen, setUncontrolledOpen] = React.useState(thinking)
+    const isNewTurn = useOncePer()
     React.useEffect(() => {
-      if (open === undefined) setUncontrolledOpen(thinking)
-    }, [thinking, open])
+      if (isNewTurn(thinking, open) && open === undefined) setUncontrolledOpen(thinking)
+    }, [thinking, open, isNewTurn])
     const resolvedOpen = open ?? uncontrolledOpen
     const handleOpenChange = (next: boolean) => {
       setUncontrolledOpen(next)

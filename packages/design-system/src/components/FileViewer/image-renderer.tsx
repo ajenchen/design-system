@@ -5,6 +5,7 @@ import {
   type ReactZoomPanPinchRef,
   type ReactZoomPanPinchContentRef,
 } from 'react-zoom-pan-pinch'
+import { useOncePer } from '@/design-system/hooks/use-once-per'
 import type { FileRendererProps } from './file-viewer-types'
 
 /**
@@ -110,7 +111,9 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   // file.url 切換 → reset state,等 onLoad 重 fit。
   // 原本 bug:cache 命中時 onLoad 不 fire → handleImageLoad 不跑 → zoom 卡上一張的值
   // (或 shell 設的 100%)→ user 2026-04-30 看到「明明都是切到同一張圖片但每次預設的尺寸都不一樣和起始位置都不一樣,這是bug吧？」。
+  const isNewUrl = useOncePer()
   React.useEffect(() => {
+    if (!isNewUrl(file.url)) return
     setLoaded(false)
     lastFitModeRef.current = 'fit-page'
     handledFitRef.current = fitRequest

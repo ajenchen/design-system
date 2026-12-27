@@ -233,10 +233,13 @@ export function useRevealSelected<T extends HTMLElement>(
 ): void {
   const attrName = selectedAttribute?.name
   const attrValue = selectedAttribute?.value
+  /** 整塊藏起再打開(React `Activity`)會重跑下面整支 → 接著上一次記的,使用者捲走的不拉回來 */
+  const keptRef = React.useRef<{ scroller: HTMLElement; anchor: HTMLElement | null; userScrolled: boolean; last: unknown; selected: HTMLElement[] } | null>(null)
   React.useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
-    let anchor: HTMLElement | null = null
+    const kept = keptRef.current?.scroller === scroller ? keptRef.current : null
+    let anchor = kept?.anchor ?? null
     const isItem = (el: EventTarget | Node | null): el is HTMLElement =>
       el instanceof HTMLElement && scroller.contains(el) && matchesSafe(el, itemSelector)
     const selectedItems = () => Array.from(scroller.querySelectorAll<HTMLElement>(itemSelector)).filter((el) => attrName && el.getAttribute(attrName) === attrValue)
@@ -245,7 +248,7 @@ export function useRevealSelected<T extends HTMLElement>(
     // 看的是**使用者的捲動輸入**(滾輪 / 觸控 / 在捲軸或空白處按下 / 箭頭翻頁),不看 scroll 事件 —— 容器變窄時瀏覽器把
     // scrollLeft 夾回範圍內也會發 scroll 事件,那不是使用者捲的(第一版用 scroll / scrollend 判,overflow-reveal-selected 的
     // 縮放格全部變成「沒置中」,就是被這種事件誤判)。
-    let userScrolledSinceReveal = false
+    let userScrolledSinceReveal = kept?.userScrolled ?? false
     const reserve = { px: 0 }
     const measure = function* (item: HTMLElement) {
       const obstruction = (yield* resolveOverflowReservePx(scroller, reserveArrowWidth, reserve)) + FADE_WIDTH
@@ -265,7 +268,7 @@ export function useRevealSelected<T extends HTMLElement>(
     }
     type Placed = ReturnType<typeof measure> extends Generator<void, infer P> ? P : never
     /** 上一次量到的位置:被推之前看不看得到,用它配現在的捲動位置判 */
-    let last: Placed | undefined
+    let last = kept?.last as Placed | undefined
     /** 整顆看得到:沒有被兩側的箭頭與淡出蓋到(捲到底的那一側沒有箭頭與淡出);1px = 小數像素 */
     const readable = ({ itemStart, itemWidth, clientWidth, scrollWidth, obstruction }: Placed) => {
       const { scrollLeft } = scroller
@@ -295,14 +298,21 @@ export function useRevealSelected<T extends HTMLElement>(
 
     // 1. 選中狀態改變 —— 含「新加進來的項目一掛上去就是選中」(沒有屬性變動,只有 childList;2026-11-12 審查:
     //    FileViewer 原本的 useEffect([activeIndex]) 拿掉後,新縮圖帶著選中掛上來時捲去的是舊的那一個)
-    let selected = selectedItems()
-    const mo = new MutationObserver(() => {
+    let selected = kept?.selected ?? selectedItems()
+    const justChosen = () => {
       const was = selected
       selected = selectedItems()
       const added = selected.filter((el) => !was.includes(el))
       const changed = added.length ? added : was.filter((el) => !selected.includes(el) && isItem(el))
-      if (changed.length === 1) inStep([chosen(changed[0])])
+      return changed.length === 1 ? changed[0] : null
+    }
+    const mo = new MutationObserver(() => {
+      const item = justChosen()
+      if (item) inStep([chosen(item)])
     })
+    // 藏著的時候換了選中的 → 同掛上那一次,不用動畫
+    const whileHidden = justChosen()
+    if (whileHidden) { anchor = whileHidden; last = undefined; userScrolledSinceReveal = false }
     if (attrName) mo.observe(scroller, { attributes: true, attributeFilter: [attrName], subtree: true, childList: true })
 
     // 2. 鍵盤焦點移到項目上。滑鼠按著的那一下不算:點輸入框瀏覽器也判 :focus-visible
@@ -347,6 +357,7 @@ export function useRevealSelected<T extends HTMLElement>(
     sizes.again() // 不等第一次通知:在尺寸通知裡才掛上的,第一次通知要等下一格
 
     return () => {
+      keptRef.current = { scroller, anchor, userScrolled: userScrolledSinceReveal, last, selected }
       mo.disconnect()
       stopSizes()
       stopWaiting()

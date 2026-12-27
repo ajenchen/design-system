@@ -1118,7 +1118,7 @@ const HIDE_MUTANTS = [
   { id: 'agent-still-seen', group: 'hide', what: 'AI agent 藏起時不知道自己沒有版面', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-agent', 'H-agent-load', 'H-agent-alone', 'H-agent-alone-load', 'H-agent-beside'], apply: (src) => replaceOnce(src, /ro\?\.disconnect\(\); setSelfVisible\(false\)/, 'ro?.disconnect()') },
   { id: 'kept-forever', group: 'hide', what: '再打開時不清掉已經不在的面板', file: PANEL_CONTEXT, red: ['H-removed'], apply: (src) => replaceOnce(src, /kept\?\.forEach\(\(release\) => release\(\)\)/, '') },
 ]
-const hideRows = () => runSourceRows({ name: 'app-shell-hide-again', harness: HIDE_HARNESS, rows: HIDE_ROWS, mutants: HIDE_MUTANTS, selftest: SELFTEST, resolveFrom: REACT19_TEMPLATE, ownsReactMode: true, viewport: { width: HIDE_WIDTH, height: 700 } })
+const hideRows = () => runSourceRows({ name: 'app-shell-hide-again', harness: HIDE_HARNESS, rows: HIDE_ROWS, mutants: HIDE_MUTANTS, selftest: SELFTEST, resolveFrom: REACT19_TEMPLATE, reactMode: { ownsReactMode: true }, viewport: { width: HIDE_WIDTH, height: 700 } })
 
 const snaps = await capture()
 const results = evaluate(snaps, realModel)

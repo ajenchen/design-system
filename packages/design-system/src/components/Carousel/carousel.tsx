@@ -11,6 +11,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
 import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { watchSpacing } from '@/design-system/lib/watch-child-sizes'
+import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { isLaidOut } from '@/design-system/lib/when-laid-out'
 
 /**
@@ -102,12 +103,22 @@ const Carousel = React.forwardRef<
     },
     ref,
   ) => {
-    const [carouselRef, api] = useEmblaCarousel(
+    // 整塊藏起再打開(React `Activity`、`Suspense`)時 embla 拆掉、重建一個 → 一建好就停在原本那一張(等它建好再捲,第一格會先閃第一張)。
+    // `at` = 停在第幾張,`gone` = 已經拆掉的那一個。換了一疊圖片、或藏著時產品換了 startIndex → 不接著
+    const placeRef = React.useRef<{ node?: HTMLElement; at?: number; gone?: CarouselApi }>({})
+    const isNewStart = useOncePer()
+    React.useEffect(() => { if (isNewStart(opts?.startIndex) && opts?.startIndex !== undefined) placeRef.current.at = undefined }, [isNewStart, opts?.startIndex])
+    const [setViewport, api] = useEmblaCarousel(
       // 減少動態:換張直接到位、不滑(motion.spec.md);使用端自己的斷點照留
       // 整塊藏著(例:切到別的分頁)時尺寸全是 0,不重算:圓點與停的那一張留著,切回來第一格就對
-      { watchResize: (embla) => isLaidOut(embla.rootNode()), ...opts, axis: orientation === 'horizontal' ? 'x' : 'y', breakpoints: { ...opts?.breakpoints, '(prefers-reduced-motion: reduce)': { ...opts?.breakpoints?.['(prefers-reduced-motion: reduce)'], duration: 0 } } },
+      { watchResize: (embla) => isLaidOut(embla.rootNode()), ...opts, get startIndex() { const { at, gone } = placeRef.current; return (gone && at) ?? opts?.startIndex ?? at ?? 0 }, axis: orientation === 'horizontal' ? 'x' : 'y', breakpoints: { ...opts?.breakpoints, '(prefers-reduced-motion: reduce)': { ...opts?.breakpoints?.['(prefers-reduced-motion: reduce)'], duration: 0 } } },
       plugins,
     )
+    const carouselRef = React.useCallback((node: HTMLElement | null) => {
+      const place = placeRef.current
+      if (node && node !== place.node) Object.assign(place, { node, at: undefined })
+      setViewport(node)
+    }, [setViewport])
     const [canScrollPrev, setCanScrollPrev] = React.useState(false)
     const [canScrollNext, setCanScrollNext] = React.useState(false)
     const [selectedIndex, setSelectedIndex] = React.useState(0)
@@ -117,7 +128,7 @@ const Carousel = React.forwardRef<
       if (!a) return
       setCanScrollPrev(a.canScrollPrev())
       setCanScrollNext(a.canScrollNext())
-      setSelectedIndex(a.selectedScrollSnap())
+      setSelectedIndex((placeRef.current.at = a.selectedScrollSnap()))
     }, [])
 
     // reInit(動態 slide 增減 / options 變更)必刷新 scrollSnaps —— onSelect 只讀 select
@@ -139,7 +150,10 @@ const Carousel = React.forwardRef<
     }, [api, setApi])
 
     React.useEffect(() => {
-      if (!api) return
+      const place = placeRef.current
+      if (!api || api === place.gone) return
+      place.gone = undefined
+      api.on('destroy', () => { place.gone = api })
       setScrollSnaps(api.scrollSnapList())
       onSelect(api)
       api.on('reInit', onReInit)

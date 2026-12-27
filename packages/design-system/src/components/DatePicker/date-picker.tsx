@@ -1426,7 +1426,8 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const activeDate = activeEnd === 'start' ? panelStartDate : panelEndDate
     // 作用端還沒選日、今天又不可選(含順序不合)時先選的時間:記著等選日(同單日 pendingTime);換一端 / 收起就忘掉
     const [pendingTime, setPendingTime] = React.useState<TimeParts | null>(null)
-    React.useEffect(() => { setPendingTime(null) }, [open, activeEnd])
+    const pendingEndRef = React.useRef(activeEnd) // 整塊藏起再打開(React `Activity`)也會重跑:還是同一端就留著
+    React.useEffect(() => { if (!open || pendingEndRef.current !== activeEnd) setPendingTime(null); pendingEndRef.current = activeEnd }, [open, activeEnd])
     const activeTime = isoToTimeParts(activeIso) ?? pendingTime ?? { hours: 0, minutes: 0, seconds: 0 }
 
     // Range visual modifiers(自管,不靠 RDP mode='range'):

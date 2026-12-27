@@ -20,6 +20,7 @@ import {
   viewportCornerAvailableHeight,
 } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
 import { useOverlayAnchorRegistry } from '@/design-system/lib/overlay-density'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
@@ -234,10 +235,11 @@ function cornerCardName(surface: HTMLElement): string {
 function RevealAnchor({ side, id }: { side: NonNullable<CoachmarkProps['side']>; id?: string }) {
   const trigger = useOverlayAnchorRegistry('popover')?.trigger
   const sideRef = React.useRef(side), cardId = React.useRef(id) // 只看打開那一刻:開著時使用者自己捲走不追
+  const isNewCard = useOncePer()
   React.useLayoutEffect(() => {
     const anchor = trigger?.current
     // 沒有版面(display: none)捲了也沒用
-    if (!anchor?.getClientRects().length || !isOutOfSight(anchor, OVERLAY_COLLISION_PADDING)) return
+    if (!anchor?.getClientRects().length || !isNewCard(trigger) || !isOutOfSight(anchor, OVERLAY_COLLISION_PADDING)) return
     anchor.scrollIntoView?.({ block: 'center', behavior: 'instant' })
     const card = anchor.ownerDocument.getElementById(cardId.current ?? anchor.getAttribute('aria-controls') ?? '') // 產品給卡片自己的 id 時,目標的 aria-controls 對不上
     if (!card || (sideRef.current !== 'top' && sideRef.current !== 'bottom')) return
@@ -249,7 +251,7 @@ function RevealAnchor({ side, id }: { side: NonNullable<CoachmarkProps['side']>;
       if (above <= 0 || below <= 0) return
       if (el.clientHeight >= height + need) el.scrollBy({ top: sideRef.current === 'top' ? -above : below, behavior: 'instant' })
     }
-  }, [trigger])
+  }, [trigger, isNewCard])
   return null
 }
 

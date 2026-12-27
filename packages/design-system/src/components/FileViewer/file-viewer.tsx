@@ -43,6 +43,7 @@ import { ARROW_BUTTON_WIDTH_CSS,
   OVERFLOW_SCROLL_ARROW_DEFAULT_LABELS,
   OverflowScrollArrow,
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
+import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { canRenderImage } from './can-render-image'
@@ -1124,11 +1125,12 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   )
 
   // 開啟時若 uncontrolled,重置為 initialIndex
+  const isNewOpen = useOncePer()
   React.useEffect(() => {
-    if (open && indexProp === undefined) {
+    if (isNewOpen(open, initialIndex, files.length, indexProp) && open && indexProp === undefined) {
       setInternalIndex(Math.max(0, Math.min(files.length - 1, initialIndex)))
     }
-  }, [open, initialIndex, files.length, indexProp])
+  }, [open, initialIndex, files.length, indexProp, isNewOpen])
 
   // Info panel open state(shell own)
   const [infoOpen, setInfoOpen] = React.useState(false)

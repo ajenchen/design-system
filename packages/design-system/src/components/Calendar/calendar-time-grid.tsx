@@ -4,8 +4,10 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { addDays, format } from 'date-fns'
 import { cn } from '@/lib/utils'
+import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { hasModifier } from '@/design-system/lib/modifier-keys'
+import { isLaidOut } from '@/design-system/lib/when-laid-out'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
@@ -214,12 +216,20 @@ export function TimeGridView({
   )
 
   // ── 一開始捲到 scrollTime(每次切進週 / 日)──
+  const isNewView = useOncePer()
   React.useLayoutEffect(() => {
     const viewport = scrollRef.current?.querySelector<HTMLElement>('[data-radix-scroll-area-viewport]')
-    if (viewport) viewport.scrollTop = scrollSlot * CALENDAR_SLOT_HEIGHT_PX
-    // 只在切檢視時捲;換週 / 換天保留位置(使用者正在看的時段)
+    if (!viewport) return
+    // 藏著(`display: none`)時捲不動 → 先不算捲過,等它有版面的那一格、畫出來之前再捲
+    const toStart = () => { if (isLaidOut(viewport) && isNewView(view)) viewport.scrollTop = scrollSlot * CALENDAR_SLOT_HEIGHT_PX }
+    toStart()
+    if (typeof ResizeObserver === 'undefined') return
+    const shown = new ResizeObserver(toStart)
+    shown.observe(viewport)
+    return () => shown.disconnect()
+    // 只在切檢視時捲;換週 / 換天、整塊藏起再打開都保留位置(使用者正在看的時段)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看 view(2026-11-29 新增;calendar-views.spec.md「週 / 日檢視」一開始捲到 scrollTime)
-  }, [view])
+  }, [view, isNewView])
 
   // ── 鍵盤停靠點(roving tabindex;calendar-views.spec.md「鍵盤」【VIEW-KB(定)】)──
   const rows: TimeRow[] = React.useMemo(
@@ -227,7 +237,8 @@ export function TimeGridView({
     [onGoToDay],
   )
   const [focusState, setFocusState] = React.useState<{ iso: string; row: TimeRow } | null>(null)
-  React.useEffect(() => { setFocusState(null) }, [focusResetKey])
+  const isNewReset = useOncePer()
+  React.useEffect(() => { if (isNewReset(focusResetKey)) setFocusState(null) }, [focusResetKey, isNewReset])
   const focus = focusState && isos.includes(focusState.iso) && rows.includes(focusState.row)
     ? focusState
     : { iso: isos.includes(todayIso) ? todayIso : isos[0], row: scrollSlot as TimeRow }

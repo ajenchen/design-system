@@ -1804,10 +1804,13 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     // 只讀動畫、不改動畫(收合動畫的 CSS 與卸載時機不在這裡);沒有動畫(減少動態效果、子樹本來就展開著)時第一次捲動就是終點。
     // 等的是「沒有正在跑的展開動畫」而不是某一個動畫物件:實測剛掛上的子樹的動畫會被換掉一次(舊的 finished 以 AbortError 結束、
     // 新的那個才真的跑完),所以每次有動畫結束(或被換掉)就重新查一次。
+    // 整塊藏起再打開(React `Activity`)也會重跑:這一次停留已經捲過 → 不再捲,留在使用者捲到的地方。
+    const revealedRef = React.useRef(false)
     React.useEffect(() => {
-      const row = rowRef.current
+      const row = rowRef.current, seen = revealedRef.current
+      revealedRef.current = isFocused
       if (!isFocused || !row || isGivenBackByPointer(row)) return
-      row.scrollIntoView?.({ block: 'nearest' })
+      if (!seen) row.scrollIntoView?.({ block: 'nearest' })
       let current = true
       const afterOpening = (first: boolean) => {
         if (!current) return

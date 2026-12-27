@@ -434,8 +434,8 @@ const MUTANTS = [
     what: '開著時一直追 —— 使用者自己捲走,頁面又被拉回來',
     file: 'components/Coachmark/coachmark.tsx',
     expectRed: ['T-leave'],
-    apply: (src) => replaceOnce(src, /\n {2}\}, \[trigger\]\)\n {2}return null/, () => `
-  }, [trigger])
+    apply: (src) => replaceOnce(src, /\n {2}\}, \[trigger, isNewCard\]\)\n {2}return null/, () => `
+  }, [trigger, isNewCard])
   React.useEffect(() => {
     const chase = () => { if (trigger?.current && isOutOfSight(trigger.current, OVERLAY_COLLISION_PADDING)) trigger.current.scrollIntoView({ block: 'center', behavior: 'instant' }) }
     window.addEventListener('scroll', chase, true)

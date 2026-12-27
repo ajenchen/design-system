@@ -168,12 +168,15 @@ function rowPlace(row: HTMLElement) {
  * cmdk 1.1.1 只在搜尋字變的那一下選第一項,而且那時畫面還沒更新,捲的是**舊的**那一項(`dist/index.mjs` `setState('value')` 排的 `ne`);
  * 之後才到的選項它不管,反白留在舊的那一項、落在畫面外,按 Enter 會選到它。
  * 不看「列有沒有增減」來分辨是不是換了內容:`virtualScroll` 捲動時本來就會掛上、卸下列 —— 那時反白要嘛還看得到、要嘛是使用者自己捲走的,兩種都不動。
+ *
+ * `kept` = 整塊藏起(React `Activity`、重新載入)前最後記的那一次:再打開時 cmdk 會把反白那一項再捲進畫面一次,`putBack` 照它擺回去,再照「清單變矮」那條跟一次(藏著時高度可能變了)。
+ * 藏著時反白換成別項、或當時清單還沒有選項 → 不擺,照 cmdk 捲到的。
  */
-function followListContent(root: HTMLElement) {
+function followListContent(root: HTMLElement, kept?: ReturnType<typeof rowPlace>) {
   // 觸發欄位的字 Command 看不到 → 由 SelectMenu/select-menu-keyboard.ts `useTriggerSearch` 記在根上(挑選後的自動清空不記)
   const searchText = () => root.querySelector<HTMLInputElement>('[cmdk-input]')?.value ?? root.dataset.typed
   let actedAt = searchText() // 使用者上一次動手時的搜尋字(打字那一下的 keydown 在字變之前)
-  let last: ReturnType<typeof rowPlace> | undefined // 反白那一項上一次在哪;清單空著(遠端等結果)時不更新
+  let last = kept // 反白那一項上一次在哪;清單空著(遠端等結果)時不更新
   const note = () => {
     const active = getActiveOption(root)
     if (active) last = rowPlace(active)
@@ -201,6 +204,10 @@ function followListContent(root: HTMLElement) {
     }
     note()
   }
+  const putBack = () => {
+    const active = getActiveOption(root), now = active && rowPlace(active)
+    if (kept && now?.value === kept.value) { port?.scrollBy?.({ top: now.top - kept.top, behavior: 'instant' }); last = kept; follow() }
+  }
   const resized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(follow) // 觸發欄位長高、浮層變矮
   watchPort()
   root.addEventListener('scroll', note, { capture: true, passive: true })
@@ -209,8 +216,9 @@ function followListContent(root: HTMLElement) {
     resized?.disconnect()
     root.removeEventListener('scroll', note, { capture: true })
     USER_ACTS.forEach((type) => root.removeEventListener(type, onUserAct, { capture: true }))
+    return last
   }
-  return { follow, stop }
+  return { follow, putBack, stop }
 }
 
 /**
@@ -230,11 +238,12 @@ function useCommandRootObserver(
 ) {
   const onActiveOptionChangeRef = React.useRef(onActiveOptionChange)
   onActiveOptionChangeRef.current = onActiveOptionChange
+  const keptRef = React.useRef<ReturnType<typeof rowPlace> | undefined>(undefined)
   React.useLayoutEffect(() => {
     const root = rootRef.current
     if (!root) return
     let reported: CommandActiveOption | undefined
-    const list = followListContent(root)
+    const list = followListContent(root, keptRef.current)
     const syncActiveOption = (repair: boolean) => {
       const active = getActiveOption(root)
       if (active) releasedAtRef.current = null // 指標移回可選列 / 鍵盤搬了游標:清掉的狀態結束
@@ -249,8 +258,11 @@ function useCommandRootObserver(
     syncCommandRows(root)
     // 掛上的這一刻 cmdk 的第一個反白還在它自己的排程裡(列註冊後才選第一項 / 已選項)→ 只讀不補;下一格畫面 cmdk 已定,再讀一次並補
     syncActiveOption(false)
-    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => syncActiveOption(true)) : 0
-    if (typeof MutationObserver === 'undefined') return () => { cancelAnimationFrame(raf); list.stop() }
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => {
+      list.putBack()
+      syncActiveOption(true)
+    }) : 0
+    if (typeof MutationObserver === 'undefined') return () => { cancelAnimationFrame(raf); keptRef.current = list.stop() }
     const observer = new MutationObserver((records) => {
       if (records.some((r) => r.type === 'childList' || r.attributeName === 'tabindex')) syncCommandRows(root)
       list.follow()
@@ -259,7 +271,7 @@ function useCommandRootObserver(
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'data-selected', 'aria-activedescendant', 'data-typed'] })
     return () => {
       cancelAnimationFrame(raf)
-      list.stop()
+      keptRef.current = list.stop()
       observer.disconnect()
       if (reported !== undefined) onActiveOptionChangeRef.current?.(undefined)
     }

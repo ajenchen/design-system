@@ -13,7 +13,7 @@
  *   ahead = [第 0 片, 第 1 片, …] 各片在這一段以外還要花大約幾秒(同一個 job 的本體、別段的對照組;沒寫的當 0);只給分片排時間用,不影響判定。
  *   styles = 樣式從哪一支編起(相對 repo 根;預設 DS 自己的樣式)。畫 story 裡的範例要給 `.storybook/storybook.css`,範例頁自己的樣式才在。
  *   resolveFrom = 指定的套件改從別處解析(同 bundleDsHarness;要量只有 React 19 才有的行為時給 `REACT19_TEMPLATE`)。不給 = 鎖定版。
- *   ownsReactMode = harness 自己掛 StrictMode(同 bundleDsHarness)。
+ *   reactMode = harness 自己掛一般 / 嚴格模式對照時給 `{ depEnv: REACT_DEV_ENV, ownsReactMode: true }`(同 bundleDsHarness;嚴格模式多跑一次 effect 只在 React 開發版)。
  *   launch = 怎麼開瀏覽器(回 null = 開不了、已印判定);整支只有原始碼段的閘自己給,檔案裡才看得出它開瀏覽器(script-placement.mjs 判定第 4 條)。
  * selftest 另外要求:現行原始碼全綠、每一條非對照列至少被一個突變打紅過(沒有的話它的綠燈是零證據)。
  * 量不到(打包失敗、頁面例外、等不到)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
@@ -79,7 +79,7 @@ export function sourceMutantShards(rows, mutants, n, secs = {}, ahead = []) {
   return spread(mutants, weight, Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0) + (ahead[k] ?? 0)))
 }
 
-export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, ownsReactMode, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
+export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, reactMode = {}, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
   const root = resolveSourceRoot()
   const browsers = []
   try {
@@ -108,7 +108,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
     if (!first) return 0 // launchBrowserOrSkip 已印判定
 
     const measure = async (label, targets, mutate, sheet = css, depEnv, page = first, print = console.log) => {
-      const code = await bundleDsHarness({ root, harness, harnessName: `${name}-source-rows.tsx`, mutate, depEnv, resolveFrom, ownsReactMode })
+      const code = await bundleDsHarness({ root, harness, harnessName: `${name}-source-rows.tsx`, mutate, resolveFrom, ...reactMode, depEnv: [reactMode.depEnv, depEnv].flat().filter(Boolean) })
       mutate?.assertApplied()
       const { pageErrors, dispose } = await mountHarness(page, code, '[data-harness-ready]')
       const results = []

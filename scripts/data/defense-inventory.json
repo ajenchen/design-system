@@ -380,6 +380,7 @@
     "gate:scripts/gates/browser/header-content-sides-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/header-first-gap-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/header-tabs-slot-invariants.mjs": "ui-render",
+    "gate:scripts/gates/browser/hidden-return-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/hover-color-pair-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/hover-reveal-open-menu-invariant.mjs": "ui-render",

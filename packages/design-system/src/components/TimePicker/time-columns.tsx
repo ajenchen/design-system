@@ -193,7 +193,8 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
   // 只捲這一欄自己的捲動區(Radix ScrollArea = Viewport > inner-div > content,所以往上找 viewport)。不用 scrollIntoView:
   // 它連外層能捲的一起捲 —— 窄畫面時間欄排在月曆下面,點一個時整個面板就跳到底、月曆被捲走(390 × 560 量到跳 97)。
   // mount 用 'auto' 避免開啟瞬間出現飄移,後續 user 操作走 'smooth'(同 Tabs/Chip/FileViewer canonical)。
-  const isFirstRunRef = React.useRef(true)
+  // 整塊藏起再打開(React `Activity`)也會重跑:捲過這一格就不再捲,留在使用者捲到的地方。
+  const shownAtRef = React.useRef<number | undefined>(undefined)
   React.useEffect(() => {
     const list = listRef.current
     if (!list) return
@@ -204,9 +205,11 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
     const viewport = list.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
     if (!viewport) return
     // offsetTop 不受開啟動畫的縮放影響;list 是捲動內容的第一個元素,兩個 offsetTop 相減 = 在內容裡的位置
-    const top = item.offsetTop - list.offsetTop - (viewport.clientHeight - item.offsetHeight) / 2
-    viewport.scrollTo?.({ top, behavior: isFirstRunRef.current ? 'auto' : smoothUnlessReduced() })
-    isFirstRunRef.current = false
+    const at = item.offsetTop - list.offsetTop
+    if (at === shownAtRef.current) return
+    const top = at - (viewport.clientHeight - item.offsetHeight) / 2
+    viewport.scrollTo?.({ top, behavior: shownAtRef.current === undefined ? 'auto' : smoothUnlessReduced() })
+    shownAtRef.current = at
   }, [values, selected])
 
   // a11y:穩定 id 前綴,讓 listbox `aria-activedescendant` 指向目前 active(= selected)option。

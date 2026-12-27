@@ -30,7 +30,7 @@
   "humanRowsWithoutDue": [],
   "unsourcedThresholdsCount": 0,
   "unsourcedThresholds": [],
-  "ruleCoveragePendingCount": 85,
+  "ruleCoveragePendingCount": 84,
   "ruleCoveragePending": {
     "packages/design-system/ds-canonical/rules/README.md": 1,
     "packages/design-system/ds-canonical/skills/canonical-reviewer/SKILL.md": 3,
@@ -48,7 +48,6 @@
     "packages/design-system/src/components/Badge/badge.spec.md": 3,
     "packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md": 9,
     "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md": 2,
-    "packages/design-system/src/components/Calendar/calendar-views.spec.md": 2,
     "packages/design-system/src/components/Calendar/calendar.spec.md": 4,
     "packages/design-system/src/components/Carousel/carousel.spec.md": 5,
     "packages/design-system/src/components/Chart/chart.spec.md": 3,
