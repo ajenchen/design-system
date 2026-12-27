@@ -193,7 +193,7 @@ function PersonDisplay({ value, size = 'md', disabled = false, nameYielded = fal
    * 所以接在後面的搜尋框剛好從原本名字的那條線開始(打開前後字不跳位);整顆不撐滿(不帶 `w-full`),搜尋框才排得進同一列。
    */
   nameYielded?: boolean
-  /** @internal 欄位唯讀、停用:全名由外框出(people-picker.tsx `soleName`),名字自己不掛提示 */
+  /** @internal 欄位唯讀、停用:全名由外框出(people-picker.tsx `sole`),名字自己不掛提示 */
   tipByField?: boolean
 }) {
 const emptyDisplay = useFieldEmptyDisplay()

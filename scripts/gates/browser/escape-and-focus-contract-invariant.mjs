@@ -1556,6 +1556,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /, '\[tabindex="0"\]'\)/, ')'),
   },
   {
+    id: 'truncated-person-outer-stop',
+    what: '人員欄位放在自己是停點的一塊裡(分頁面板),整個外框都被當成頭像,全名不出',
+    file: 'components/Field/field-value-tip.tsx',
+    expectRed: ['T-truncated-frame'],
+    apply: (src) => replaceOnce(src, /if \(own && own !== frame && frame\.contains\(own\)\)/, 'if (own)'),
+  },
+  {
+    id: 'truncated-person-into-card',
+    what: '從頭像路過名字滑進名片,等著的全名沒有取消,跟名片一起開',
+    file: 'components/Field/field-value-tip.tsx',
+    expectRed: ['T-truncated-frame'],
+    apply: (src) => replaceOnce(src, /if \(!inside\) return tip\.onPointerLeave\?\.\(event\)/, 'if (!inside) return'),
+  },
+  {
     id: 'truncated-link-disabled-text-only',
     what: '連結欄位停用時全文提示只包住字,內距不出(BL-1407 修前)',
     file: 'components/LinkInput/link-input.tsx',
@@ -3597,6 +3611,7 @@ function TruncatedFramesScene() {
         box('person-' + mode, <PeoplePicker mode={mode} aria-label="負責人" people={[LONG_PERSON]} value={LONG_PERSON} />),
         box('sole-' + mode, <PeoplePicker mode={mode} aria-label="協作者" people={[LONG_PERSON]} value={[LONG_PERSON]} />),
       ])}
+      {box('inStop', <div tabIndex={0}><PeoplePicker mode="readonly" aria-label="負責人" people={[LONG_PERSON]} value={LONG_PERSON} /></div>)}
       {box('link-disabled', <LinkInput mode="disabled" aria-label="文件" value={LONG_LINK} />)}
       {box('fitsRange', <DatePickerRange mode="readonly" aria-label="期間" value={['2026-06-10', '2026-06-20']} />, 280)}
       {box('fitsPerson', <PeoplePicker mode="readonly" aria-label="負責人" people={[LONG_PERSON]} value={{ id: 'short', name: '王明' }} />)}
@@ -7044,14 +7059,22 @@ async function runChecks(page, only, claim = () => true) {
   const frameWant = {
     'range-readonly': { left: RANGE_TEXT, text: RANGE_TEXT, middle: RANGE_TEXT, right: RANGE_TEXT }, 'range-disabled': { left: RANGE_TEXT, middle: RANGE_TEXT, right: RANGE_TEXT },
     'person-readonly': { left: LONG_NAME_TEXT, avatar: '', text: LONG_NAME_TEXT, right: LONG_NAME_TEXT }, 'person-disabled': { left: LONG_NAME_TEXT, avatar: LONG_NAME_TEXT, right: LONG_NAME_TEXT },
-    'sole-readonly': { left: LONG_NAME_TEXT, avatar: '' }, 'sole-disabled': { left: LONG_NAME_TEXT },
+    'sole-readonly': { left: LONG_NAME_TEXT, avatar: '' }, 'sole-disabled': { left: LONG_NAME_TEXT }, inStop: { left: LONG_NAME_TEXT, avatar: '', text: LONG_NAME_TEXT },
     'link-disabled': { left: LONG_LINK_TEXT, text: LONG_LINK_TEXT, right: LONG_LINK_TEXT }, fitsRange: { middle: '' }, fitsPerson: { text: '' },
   }
   for (const [name, spots] of Object.entries(frameWant)) { frames[name] = {}; for (const spot of Object.keys(spots)) frames[name][spot] = await slideOver(name, spot, { cut: !name.startsWith('fits'), tip: spots[spot] !== '' }) }
   frames.toAvatar = await slideOver('person-readonly', 'text', { then: 'avatar' })
+  // 頭像 → 名片出來 → 路過名字、滑進名片:停在名片裡,提示不出、名片還在
+  await slideOver('person-readonly', 'avatar', { tip: false })
+  const CARD = '[data-radix-popper-content-wrapper]:not(:has([role="tooltip"]))'
+  await page.waitForSelector(CARD, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('truncatedFrames:頭像的名片沒有出來') })
+  const path = await page.evaluate((card) => { const name = document.querySelector('[data-host="input-person-readonly"] .truncate').getBoundingClientRect(), r = document.querySelector(card).getBoundingClientRect(); return [[name.left + 20, name.top + name.height / 2], [r.left + r.width / 2, r.top + r.height / 2]] }, CARD)
+  for (const [x, y] of path) await page.mouse.move(x, y, { steps: 3 })
+  await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 1200 }).catch(() => {}) // 該不出:等滿超過 500 才算
+  frames.intoCard = await page.evaluate((card) => `${document.querySelectorAll(card).length} 張名片、${document.querySelectorAll('[role="tooltip"]').length} 個提示`, CARD)
   await away()
-  check('T-truncated-frame', 'contract', '日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值(日期區間 = 起到訖)、對齊外框;唯讀的頭像只出名片,從名字移過去提示就收;放得下 → 不出(修前:要滑到字上,日期只出那一端)',
-    frames.toAvatar === '' && Object.entries(frameWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => frames[name][spot] === want)), frames)
+  check('T-truncated-frame', 'contract', '日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值(日期區間 = 起到訖)、對齊外框;唯讀的頭像只出名片,從名字移過去提示就收、從頭像滑進名片也不出;放在自己是停點的一塊裡也一樣;放得下 → 不出(修前:要滑到字上,日期只出那一端)',
+    frames.toAvatar === '' && frames.intoCard === '1 張名片、0 個提示' && Object.entries(frameWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => frames[name][spot] === want)), frames)
 
   // ── T-truncated-cell ──(clipped = 格裡被截、而且不在另一個停點(頭像、標籤)裡的字;hidden = 停上去之前沒有整格露出來,要捲)
   await scene('truncatedCells'); await d.focus('[data-host-before]')

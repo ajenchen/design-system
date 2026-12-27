@@ -14,8 +14,14 @@ const HOVER = ['onPointerMove', 'onPointerLeave', 'onPointerDown', 'onClickCaptu
 export const relayTip = (own: object, handlers: React.MutableRefObject<TipHandlers>, part?: 'hover' | 'focus', except?: string): Record<string, (event: React.SyntheticEvent) => void> =>
   Object.fromEntries((part === 'hover' ? HOVER : part ? FOCUS : [...HOVER, ...FOCUS]).map((name) => [name, (event: React.SyntheticEvent) => {
     ;(own as TipHandlers)[name]?.(event)
-    const tip = handlers.current, inside = event.currentTarget.contains(event.target as Node)
-    if (except && inside && name === 'onPointerMove' && (event.target as Element).closest(except)) { tip.onPointerLeave?.(event); tip.onClick?.(event); return }
+    const tip = handlers.current, frame = event.currentTarget, target = event.target as Element, inside = frame.contains(target)
+    if (name === 'onPointerMove') {
+      // 滑到畫在 body 的東西上(頭像的名片、提示自己):離開了欄位,React 卻不送「離開」→ 等著的取消,不然停在名片裡提示才跳出來
+      if (!inside) return tip.onPointerLeave?.(event)
+      // 只認外框裡面的那一塊;外層(分頁面板、可捲動區)或外框自己也可能是停點
+      const own = except && target.closest(except)
+      if (own && own !== frame && frame.contains(own)) { tip.onPointerLeave?.(event); tip.onClick?.(event); return }
+    }
     // 提示畫在 body,在元件樹裡卻是外框的子孫:按在提示上的事件也冒到這裡。那不是按欄位,轉了會把提示關掉、選不到提示裡的字。
     // 離開照轉:滑進提示再離開時起點是提示,不轉的話下次滑過就不出
     if (name === 'onPointerLeave' || inside) tip[name.replace('Capture', '')]?.(event)
