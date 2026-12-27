@@ -211,6 +211,25 @@ const HUGS: any = {
   '直排靠左': (bar: any) => <div data-row className="flex flex-col items-start gap-2">{bar}</div>,
 }
 w.__hug = (place: string, bar: string, width: number) => { n++; flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready style={{ width }}><Caught>{HUGS[place](BARS[bar])}</Caught></div></TooltipProvider>)) }
+// 一格一個 React root:一格停不下來不會算到別格頭上。__title 回傳 [剛打開, 拖寬 180, 拖回來] 各自的樣子
+const ICONS = ['指派', '移動', '封存', '下載報表', '複製連結'], own = document.body.appendChild(document.createElement('div'))
+w.__title = async ({ place, count, floor, width }: any) => {
+  const el = own.appendChild(document.createElement('div')), r = createRoot(el), looks: string[] = []
+  const read = async () => {
+    // 最多等 30 格讓它停(連著 3 格沒動);還在動 = 停不下來
+    let moved = 0; const mo = new MutationObserver((list) => { moved += list.length }); mo.observe(el, { subtree: true, childList: true, attributes: true })
+    await new Promise((next) => requestAnimationFrame(next))
+    for (let tries = 0; tries < 10; tries++) { moved = 0; for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)); if (!moved) break }
+    mo.disconnect()
+    const error = el.querySelector('[data-caught]')?.textContent, seen = [...el.querySelectorAll('[data-toolbar] button')].filter((b) => b.getClientRects().length && getComputedStyle(b).visibility === 'visible')
+    looks.push(error ? '丟錯:' + error.slice(0, 40) : !seen.length ? '整塊不見' : moved ? '停不下來,一直在換' : new Set(seen.map((b) => Math.round(b.getBoundingClientRect().top))).size > 1 ? '折成兩行' : '')
+  }
+  const row = <div className="flex items-center gap-2"><span className="flex-1 truncate" style={{ minWidth: floor }}>供應商對帳與付款排程總表</span><Toolbar aria-label="動作">{ICONS.slice(0, count).map((label, i) => <ToolbarItem key={label} priority={9 - i} fallback="iconOnly" menuItem={<DropdownMenuItem>{label}</DropdownMenuItem>}>{({ iconOnly, itemProps }: any) => <Button {...itemProps} variant="tertiary" size="sm" startIcon={Settings} iconOnly={iconOnly} aria-label={iconOnly ? label : undefined}>{iconOnly ? null : label}</Button>}</ToolbarItem>)}</Toolbar></div>
+  el.style.width = width + 'px'
+  try { flushSync(() => r.render(<TooltipProvider><Caught><div className={place === '直排靠左' ? 'flex flex-col items-start' : 'w-fit max-w-full'}>{row}</div></Caught></TooltipProvider>)) } catch (e: any) { looks.push('丟錯:' + String(e.message).slice(0, 40)) }
+  await read(); el.style.width = width + 180 + 'px'; await read(); el.style.width = width + 'px'; await read()
+  r.unmount(); el.remove(); return looks
+}
 w.__show = () => w.__beside([{ field: '標籤', bar: 'sm' }], 640, true)
 w.__show()
 `
@@ -269,12 +288,25 @@ const hugRow = { id: 'hug-places', group: 'beside', show: 'beside', what: '寬�
   })
   return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(';')}` : `${cells} 格都對`]
 } }
-const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, aloneRow, hugRow], selftest: SELFTEST, mutants: [
+/** 整排被「按鈕 + 標題下限」撐住時,分到的寬跟此刻畫的是圖示還是字有關:照它換樣子就兩種來回換、停不下來(React #185,整塊消失) */
+const loopRow = { id: 'hug-title', group: 'beside', show: 'beside', what: '寬由內容決定的標題列(直排靠左、依內容寬的卡片)× 三顆、五顆按鈕 × 標題下限 80 / 120 / 160 × 外層 100–560px:打開、拖寬、拖回來都不丟錯、不來回換,打開時排成一行', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const list = ['直排靠左', '依內容寬的卡片'].flatMap((place) => [3, 5].flatMap((count) => [80, 120, 160].flatMap((floor) => Array.from({ length: 47 }, (_, i) => ({ place, count, floor, width: 100 + i * 10 }))))), bad = []
+    for (let from = 0; from < list.length; from += 94) {
+      const some = list.slice(from, from + 94), looks = await Promise.all(some.map((c) => window.__title(c)))
+      looks.forEach((all, i) => { const { place, count, floor, width } = some[i], n = all.findIndex((look, at) => look && (at === 0 || look !== '折成兩行')); if (n >= 0) bad.push(`${place} ${count} 顆 標題下限 ${floor} 外層 ${width}px ${['打開', '拖寬', '拖回來'][n] ?? ''}:${all[n]}`) })
+    }
+    return { bad, cells: list.length * 3 }
+  })
+  return [!bad.length, bad.length ? `${bad.length} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都對`]
+} }
+const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, aloneRow, hugRow, loopRow], selftest: SELFTEST, mutants: [
   { id: 'toolbar-width-zero', group: 'beside', what: '工具列最窄寫回 0(修前):欄位佔滿時分到 0 寬,按鈕一顆都不收', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-0', className)") },
   { id: 'toolbar-width-one', group: 'beside', what: '工具列最窄只留一顆「⋯」(hook 沒把收到底的寬寫上來):有固定鈕、群組收合的還是折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['fields-beside'], apply: (s) => replaceOnce(s, /!remeasured && container\.hasAttribute\('data-toolbar'\) &&/, 'false &&') },
   { id: 'toolbar-remeasure-loop', group: 'beside', what: '最窄寬變了就一直重量、內距等觸發鈕放回去才量(修前):寬由內容決定時兩個數字來回跳,堆疊爆掉', file: 'hooks/use-overflow-items.ts', red: ['hug-places'], apply: (s) => replaceOnce(replaceOnce(s, /return decideNow\(true\)/, 'return decideNow()'), /\+ edges\)\}px/, '+ axis.box(container) - contentW)}px') },
   { id: 'toolbar-width-content', group: 'beside', what: '工具列最窄寫成內容寬(min-w-min):欄位佔滿時最窄變成最寬的那一顆', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-min', className)") },
   { id: 'toolbar-width-all', group: 'beside', what: '工具列最窄寫成全部攤開那麼寬(min-w-max):怎麼量都放得下,一顆都收不了', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside', 'bars-alone'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-max', className)") },
+  { id: 'toolbar-form-width', group: 'beside', what: '要換樣子前不另外量一次(修前):分到的寬跟此刻畫的是圖示還是字有關,兩種來回換停不下來', file: 'hooks/use-overflow-items.ts', red: ['hug-title'], apply: (s) => replaceOnce(s, /container\.hasAttribute\('data-toolbar'\) && !propped && !same\(k\)/, 'false') },
 ] })
 if (besideExit || process.argv.includes('--source')) process.exit(besideExit)
 

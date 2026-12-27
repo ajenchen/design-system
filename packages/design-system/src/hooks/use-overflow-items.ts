@@ -629,6 +629,17 @@ function toolbarRowSpills(container: HTMLElement, axis: CollapseAxis): boolean {
   return kids.reduce((sum, el) => sum + axis.outer(el), axis.gap(cs) * (kids.length - 1)) > axis.content(row) + FIT_EPSILON_PX
 }
 
+/** 整排、或跟它一樣寬的外層(往上最多三層)比再上一層還寬(`Toolbar`):撐住它的是按鈕加旁邊的下限,工具列分到的寬就不是外面給的 */
+function toolbarRowPropped(container: HTMLElement, axis: CollapseAxis): boolean {
+  if (!container.hasAttribute('data-toolbar')) return false
+  let el = container.parentElement
+  for (let level = 0; el?.parentElement && level < 3; level++, el = el.parentElement) {
+    const over = axis.box(el) - axis.content(el.parentElement)
+    if (Math.abs(over) > FIT_EPSILON_PX) return over > 0
+  }
+  return false
+}
+
 /** 沒註冊、以下限計的子項(標題、搜尋框、並排的下拉)現在的下限(computed `min-inline-size`,直向 `min-block-size`)與上一次決定時記下的,有一個不同就是變了(已卸載的不算) */
 function floorsChanged(floors: Map<HTMLElement, string>, axis: CollapseAxis): boolean {
   for (const [el, was] of floors) if (el.isConnected && axis.floor(getComputedStyle(el)) !== was) return true
@@ -1004,7 +1015,15 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     }
     natural += gap * Math.max(0, flowCount - 1)
     // 外層不准比內容窄的地方(直排靠左、flex 裡沒寫 min-w-0 的那一層),工具列被裡面最寬的那一顆(不折行的 = 剛好全部加起來;更窄 = 外面真的只給這麼多)撐住:這時的寬不是外面給的
-    const propped = container.hasAttribute('data-toolbar') && (cs.flexWrap === 'nowrap' ? Math.abs(contentW - natural) : contentW - widest) <= FIT_EPSILON_PX
+    const propped = container.hasAttribute('data-toolbar') && ((cs.flexWrap === 'nowrap' ? Math.abs(contentW - natural) : contentW - widest) <= FIT_EPSILON_PX || toolbarRowPropped(container, axis))
+    /** 外面真的給多寬:裡面的先不撐,換成一欄「要的是全部攤開那麼寬、可以縮到沒有」再量一次 —— 跟此刻畫成圖示還是有字無關。只動容器自己,裡面的焦點不會掉 */
+    const given = () => {
+      const { cssText } = container.style
+      container.style.cssText = `${cssText};display:grid;gap:0;grid-auto-flow:column;grid-auto-columns:0;grid-template-columns:minmax(0,${natural}px)`
+      const w = axis.content(container)
+      container.style.cssText = cssText
+      return w
+    }
     // 以下限計的子項:下限是 0 卻有內容 = 沒宣告下限(寫回在下方還原那一步,不在讀版面中途寫)
     const floorMissing = new Map<HTMLElement, boolean>()
     for (const [child] of atFloor) floorMissing.set(child, axis.outer(child) < 0.5 && axis.scroll(child) > 0.5)
@@ -1059,13 +1078,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     for (const [g, el] of triggers.current) triggerW.set(g, footprint(el))
     const dividerW = new Map<HTMLElement, number>()
     for (const [, el] of dividers.current) dividerW.set(el, footprint(el))
-    if (propped && order.length) {
-      // 裡面的先不撐:換成一欄「要的是全部攤開那麼寬、可以縮到沒有」,再量一次外面真的給多寬。只動容器自己,裡面的焦點不會掉
-      const { cssText } = container.style
-      container.style.cssText = `${cssText};display:grid;gap:0;grid-auto-flow:column;grid-auto-columns:0;grid-template-columns:minmax(0,${natural}px)`
-      contentW = axis.content(container)
-      container.style.cssText = cssText
-    }
+    if (propped && order.length) contentW = given()
     for (const [el, [position, visibility]] of saved) { el.style.position = position; el.style.visibility = visibility }
     for (const [el, [flexGrow, flexBasis]] of atFloor) {
       el.style.flexGrow = flexGrow
@@ -1144,7 +1157,18 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       const overflowsAfterCollapse = contentAt[k] + triggerAt[k] > available + FIT_EPSILON_PX
       return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, menu, overflowsAfterCollapse }
     }
-    const k = stepsAt(contentW)
+    let k = stepsAt(contentW)
+    /** 做完 n 步的樣子就是現在這個樣子 */
+    const same = (n: number) => {
+      const { indices, iconOnly, menu } = decisionRef.current
+      return order.every((o, i) => o.kind === 'collapse' ? i < n === indices.includes(o.i) : indices.includes(o.i) || i < n === (iconOnly.includes(o.i) || menu.includes(o.i)))
+    }
+    // 要換樣子了才多量一次,以它為準:整排被按鈕加標題的下限撐住時,分到的寬跟此刻畫的是圖示還是字有關,照它換就會兩種來回換、停不下來(React 丟錯,整塊消失)。
+    // 這一次量到的跟畫什麼無關 → 換過去之後再量,不是一樣就是再得到同一個答案。沒有要換就不多量,拖寬不變慢
+    if (container.hasAttribute('data-toolbar') && !propped && !same(k)) {
+      const w = given()
+      if (w > 0) k = stepsAt((contentW = w))
+    }
     const next = fold(k, contentW)
     const spills = toolbarRowSpills(container, axis)
     const tabled = roomOf && !formOf.size && !records.some(([, r]) => followsOutside(r.el))
@@ -1226,7 +1250,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       }
       if (t === container) return Math.abs(axis.observedContent(entry) - u.contentW) > FIT_EPSILON_PX
       // 工具列停在最窄寬時自己不再變窄,整排放不放得下要看上一層;不折行、剛好跟按鈕加起來一樣寬的也是(直排靠左):上一層變窄了,它凸出去、寬不變
-      if (t === container.parentElement) return toolbarRowSpills(container, axis) !== u.spills || (!decisionRef.current.overflowsAfterCollapse && axis.box(container) > axis.content(t) + FIT_EPSILON_PX)
+      if (t === container.parentElement) return toolbarRowSpills(container, axis) !== u.spills || (!decisionRef.current.overflowsAfterCollapse && (axis.box(container) > axis.content(t) + FIT_EPSILON_PX || toolbarRowPropped(container, axis)))
       // borderBoxSize 本身就是版面值(不受 transform 影響);舊瀏覽器沒給時同樣量版面盒
       const now = axis.observedBox(entry) ?? axis.box(t)
       if (watched.current.has(t)) {
