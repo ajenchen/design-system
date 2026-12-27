@@ -62,7 +62,7 @@ import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
 import { openStory, StoryRenderInstrumentError, launchBrowser, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
-import { InstrumentError, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, REACT19_STRICT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 // ── H) 寫出去的值(原始碼 harness)────────────────────────────────────────────────────────────────
 const H_NOW='2026-12-22T12:39:45'
@@ -215,14 +215,14 @@ const H_ROWS={
     }
     return bad.join(';')||null }},
   'H-closed-renders':{title:'面板收著時產品換值:欄位不為了面板多畫一遍(表格一次換很多列時才不會變慢)',run:async(h)=>{
-    const bad=[], at=(d)=>`2026-12-${d}T08:00:00`, dt={showTime:true,needConfirm:false}
+    const bad=[], at=(d)=>`2026-12-${d}T08:00:00`, dt={showTime:true,needConfirm:false}, rounds=REACT19_STRICT?2:1 // 使用端開發模式(--react19-strict)每次畫都故意叫兩遍,遍數照乘;多畫一遍照樣超過
     for(const [name,kind,from,to,props,want] of [
       ['時間','time','08:00','09:30',{},1],['日期','date','2026-12-25','2026-12-26',{},3],['日期加時間','date',at(25),at(26),dt,3],['區間','range',['2026-12-10','2026-12-12'],['2026-12-11','2026-12-13'],{},3], // 遍數 = 0.1.0-beta.167
     ]) for(const opened of [false,true]){
       await h.show({kind,value:from,props:{locale:'en-GB',...props}})
       if(opened){ await h.d.click(kind==='range'?'#field [data-range-end="start"]':hField); await h.d.press('Escape') }
       await h.page.evaluate(()=>{ window.__renders=0 }); await h.page.evaluate((v)=>window.__setValue(v),to); await h.d.settle()
-      const got=await h.page.evaluate(()=>window.__renders); if(got!==want) bad.push(`${name}${opened?'(開過再收)':''}:畫了 ${got} 遍,要 ${want}`)
+      const got=await h.page.evaluate(()=>window.__renders); if(got!==want*rounds) bad.push(`${name}${opened?'(開過再收)':''}:畫了 ${got} 遍,要 ${want*rounds}`)
     }
     return bad.join(';')||null }},
   'H-pick-late':{title:'面板裡連著選兩欄、產品晚存完:先選的那欄不掉、晚到的舊值不蓋掉後選的;別人改的值照換、收起再打開看到真的值',run:async(h)=>{

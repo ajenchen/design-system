@@ -467,6 +467,7 @@ import {
   InstrumentError,
   POINTERDOWN_OUTSIDE_ENV,
   FOCUS_SCOPE_BRANCH_FLOOR_ENV,
+  REACT19_STRICT,
   REPO_ROOT,
   wideTestFont,
   WAIT_CAP_MS,
@@ -6704,6 +6705,8 @@ async function runChecks(page, only, claim = () => true) {
 
   // ── F-list-close-once-select / F-list-close-once-tags ──
   // 注入一段收起動畫:清單還在畫面上時焦點已經回到欄位,多畫的那一次才看得到
+  // 使用端開發模式(--react19-strict)每次畫都故意叫兩遍,上限照乘;整份多畫一次照樣超過
+  const rounds = REACT19_STRICT ? 2 : 1
   const drawsOnClose = async (kind) => {
     const exitTag = await page.addStyleTag({ content: '@keyframes list-exit { from { opacity: 1 } to { opacity: 0 } } [data-radix-popper-content-wrapper] > [data-state="closed"] { animation: list-exit 300ms }' })
     await page.evaluate(() => { window.__rowDraws = 0 })
@@ -6723,11 +6726,11 @@ async function runChecks(page, only, claim = () => true) {
   }
   await part(async () => {
   const drawn = await drawsOnClose('select')
-  check('F-list-close-once-select', 'contract', '單選用鍵盤打開 40 項的清單、按 Esc → 收起的期間每一列只畫 1 次(修前 2 次)', drawn.draws <= drawn.n, drawn)
+  check('F-list-close-once-select', 'contract', '單選用鍵盤打開 40 項的清單、按 Esc → 收起的期間每一列只畫 1 次(修前 2 次)', drawn.draws <= drawn.n * rounds, drawn)
   })
   await part(async () => {
   const drawn = await drawsOnClose('tags')
-  check('F-list-close-once-tags', 'contract', '標籤欄位用鍵盤打開 40 項的清單、按 Esc → 收起的期間每一列只畫 1 次(修前 2 次)', drawn.draws <= drawn.n, drawn)
+  check('F-list-close-once-tags', 'contract', '標籤欄位用鍵盤打開 40 項的清單、按 Esc → 收起的期間每一列只畫 1 次(修前 2 次)', drawn.draws <= drawn.n * rounds, drawn)
   })
 
   await part(async () => {
