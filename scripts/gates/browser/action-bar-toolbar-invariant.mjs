@@ -33,7 +33,7 @@
  *        之後由 ResizeObserver 救回,M1 抓不到,靠這一條。
  *   覆蓋:icon 全部有字 / 一部分只剩圖示 / 全部只剩圖示 / 收進「…」、menu 換成下拉鈕 / 換了之後再收、同一個元素與重掛兩種,少一種 = 儀器失效;
  *   120 影格內沒靜止或沒畫出來 = 儀器失效。
- *   對照組(--selftest 第 2 半,STRICT_PATCHES;打包前改寫 hook 原始碼,每一處必須剛好出現一次):拿掉「probe 還沒畫出來不量」→ M1 / M3 紅;
+ *   對照組(--selftest,STRICT_PATCHES;打包前改寫 hook 原始碼,每一處必須剛好出現一次):拿掉「probe 還沒畫出來不量」→ M1 / M3 紅;
  *   整段改回修前(量的樣子取已送出的決定 + 不等 probe 畫出來)→ M1 / M3 紅。只把「量的樣子」改回已送出的決定、保留「probe 還沒畫出來不量」:
  *   React 18 實測 0 格紅 —— 等 probe 畫出來才量時,已送出的與畫面上的必然相同;那一行是不變式本身(量的就是畫面上的),沒有能單獨弄壞它的情境,不列對照組。
  *
@@ -42,7 +42,7 @@
  *   每一格的結果 = 閘自己算的「放得下的最少收法」(從最後一個起收):
  *   (V1) 直接掛在這個高;(V2) 掛在很高的框再變矮、再變高;(V3) 不註冊的那一群自己變高、沒有人重繪;(V4) 商店入口後來才出現、只有它自己重繪。
  *   覆蓋:全部放得下 / 收一部分 / 全部收掉,少一種 = 儀器失效。
- *   對照組(--selftest 第 2 半,VERTICAL_PATCHES;改寫 hook 原始碼):照舊量寬 → V1;容器變矮不重量 → V2;不監看沒註冊的子項 → V3;不看子項增減 → V4。
+ *   對照組(--selftest,VERTICAL_PATCHES;改寫 hook 原始碼):照舊量寬 → V1;容器變矮不重量 → V2;不監看沒註冊的子項 → V3;不看子項增減 → V4。
  *
  * 資料工具列(左搜尋 / 右操作)窄寬度不變條件(2026-09-16,user 抓 AgentPanel 示範的搜尋框把「新增任務」推出表格右緣)。
  *
@@ -143,7 +143,7 @@
  * 「找不到 data-toolbar-search(示範沒有消費 DataToolbar?)」,在 story 檔 404 時指控示範(實測)。
  * 「等元素而不是睡一段時間」本身的對照組(晚到 3 秒的 story 檔:固定睡眠看不到、openStory 等得到)
  * 跟著共用實作住在 scripts/tests/test-open-story.mjs(M17:一份實作、一份對照組),不在本閘重抄。
- * 用法:node scripts/gates/browser/action-bar-toolbar-invariant.mjs [--static=<dir>] [--selftest]
+ * 用法:node scripts/gates/browser/action-bar-toolbar-invariant.mjs [--static=<dir>] [--selftest [--shard=<k>/<n>]] [--source]
  */
 import fs from 'node:fs'; import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -152,21 +152,40 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
-import { replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { ciShardCount } from '../../lib/ci-shard-count.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
-// --selftest-half=1 / 2:CI 把對照組分兩格跑(ci.yml verify-browser-agent 第 c / d 格)。起因:2026-12-05 PR run 47514808291 第 b 格
-// 這支閘一步 13 分 19 秒(正常量測 3 分 46 秒、對照組 9 分 32 秒)撞 15 分上限被取消。依同一份紀錄逐組計時切半:
-// 第 1 半 = 搜尋框兩組 + 收合 + 收文字 + 縮放(約 297 秒);第 2 半 = 標題列 + 斷點 + 會縮的子項(約 269 秒)+ StrictMode(2026-12-06 BL-277,兩組各幾秒)+ 標題列第五組「第一列拿不到 ref」(BL-253,一輪標題列掃描)。
-// 不給 = 全部(本機 npm run test:action-bar-toolbar 照舊全跑)。每一組只歸一半,兩半聯集 = 全部對照組。
-const SELFTEST_HALF = arg('selftest-half', 'all')
-if (!['all', '1', '2'].includes(SELFTEST_HALF) || (SELFTEST_HALF !== 'all' && !SELFTEST)) {
-  console.error(`✗ --selftest-half 只能是 1 或 2,而且要跟 --selftest 一起給(收到 ${SELFTEST_HALF})`)
-  process.exit(1)
+/**
+ * `--shard=<k>/<n>`(只跟 --selftest 用;CI 分幾格看 ci.yml verify-browser-agent):只跑第 k 片的對照組,各片聯集 = 全部。不給 = 全部(本機 npm run test:action-bar-toolbar)。
+ * 2026-12-27 前照主題分兩半,標題旁邊那幾段加進來之後第 2 半跑滿 15 分被取消(BL-1450)→ 照實測秒數分:
+ * 建置段一段一段放(STORY_SECS,重的先放、放進目前最輕的那一片),原始碼段的突變再把各片補平(sourceMutantShards 的 ahead);新加的突變自動分到某一片,不必登記。
+ * 啟動就驗:n 跟 ci.yml 的片數相同、ci.yml 剛好寫了 0/n … (n−1)/n(少一片、重複都紅);段名沒登記秒數也紅。
+ */
+const SHARD = shardFromArgs()
+if (SHARD && !SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
+const CI_SHARDS = SHARD && ciShardCount('scripts/gates/browser/action-bar-toolbar-invariant.mjs')
+if (SHARD && SHARD.n !== CI_SHARDS) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--shard 分 ${SHARD.n} 片,ci.yml 分 ${CI_SHARDS} 片`); process.exit(1) }
+/** 建置段每一段的對照組要幾秒(2026-12-27 本機整趟逐行計時,合計 666 秒;只拿來分片,不是時限)。標題列那一段最長,照「注入樣式 / 改寫程式」再分兩段 */
+const STORY_SECS = { 搜尋框: 46, 收合: 67, 縮放: 74, 收文字: 82, '標題列(注入樣式)': 165, '標題列(改寫程式)': 111, 斷點: 35, 會縮的子項: 61, StrictMode: 8, 直向: 14 }
+/** 原始碼段每一列要幾秒:兩條線同時跑突變,所以是單跑的一半;現行原始碼那一趟只有一條線、單跑 64 秒,差的那一半先記在第 0 片 */
+const SOURCE_LANES = 2
+const SOURCE_SECS = { 'fields-beside': 3.5, 'title-yields': 5.5, 'bars-alone': 0.5, 'hug-places': 3.5, 'hug-title': 10, 'grid-columns': 1.5, 'hug-scroll': 0.5 }
+const storyLoad = Array.from({ length: SHARD?.n ?? 1 }, (_, k) => (k === 0 ? 39 : 0))
+const storyShard = new Map()
+for (const [part, secs] of Object.entries(STORY_SECS).sort((a, b) => b[1] - a[1])) {
+  const k = storyLoad.indexOf(Math.min(...storyLoad))
+  storyLoad[k] += secs
+  storyShard.set(part, k)
 }
-const inHalf = (h) => SELFTEST_HALF === 'all' || SELFTEST_HALF === String(h)
+/** 建置段的這一段歸不歸這一趟跑 */
+const mine = (part) => {
+  if (!storyShard.has(part)) throw new Error(`${INSTRUMENT_FAIL_MARKER}:「${part}」沒有登記在 STORY_SECS,不知道該由哪一片跑`)
+  return !SHARD || storyShard.get(part) === SHARD.k
+}
+if (SHARD) console.log(`· 分片 ${SHARD.k}/${SHARD.n}:建置段 ${Object.keys(STORY_SECS).filter(mine).join('、') || '(無)'},加原始碼段分到的突變`)
 // ── 「同排有欄位」段(原始碼段,2026-12-27 BL-1297;`--source` 只跑這段,不需要 storybook 建置)──────────────
 // 標題列放「標題 + 欄位 + 工具列」。工具列起始寬是 0:欄位的起始寬加起來滿了,最窄又寫 0 的話,它分到 0 寬、收合量不到,按鈕一顆都不收、直排疊到外面。
 const BESIDE_HARNESS = `
@@ -440,7 +459,7 @@ const scrollRow = { id: 'hug-scroll', group: 'beside', show: 'beside', what: '�
   await cdp.detach()
   return [count === 0 && moved.every((n) => n > 200), `捲到 ${moved.join('、')},排版 ${count} 次`]
 } }
-const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, yieldsRow, aloneRow, hugRow, loopRow, gridRow, scrollRow], selftest: SELFTEST, mutants: [
+const besideExit = await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, yieldsRow, aloneRow, hugRow, loopRow, gridRow, scrollRow], selftest: SELFTEST, lanes: SOURCE_LANES, shard: SHARD, secs: SOURCE_SECS, ahead: storyLoad, mutants: [
   { id: 'toolbar-width-zero', group: 'beside', what: '工具列最窄寫回 0(修前):欄位佔滿時分到 0 寬,按鈕一顆都不收', file: 'patterns/action-bar/toolbar.tsx', red: ['hug-title', 'fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-0', className)") },
   { id: 'toolbar-width-one', group: 'beside', what: '工具列最窄只留一顆「⋯」(沒算進固定鈕、群組代表):有固定鈕、群組收合的還是折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['fields-beside'], apply: (s) => replaceOnce(s, /Math\.min\(\.\.\.contentAt\.map\(/, 'Math.min(28, ...contentAt.map(') },
   { id: 'toolbar-remeasure-loop', group: 'beside', what: '最窄寬變了就一直重量、內距等觸發鈕放回去才量(修前):寬由內容決定時兩個數字來回跳,堆疊爆掉', file: 'hooks/use-overflow-items.ts', red: ['hug-title', 'hug-places'], apply: (s) => replaceOnce(replaceOnce(s, /return decideNow\(true\)/, 'return decideNow()'), /\+ edges\)\}px/, '+ axis.box(container) - contentW)}px') },
@@ -1709,7 +1728,7 @@ async function measurePass(sabotage) {
 const SABOTAGE_RED = [(c) => c.fits && !(c.noOverflow && c.aligned), (c) => !c.capHeld]
 if (SELFTEST) {
   const reds = []
-  for (const [k, s] of (inHalf(1) ? SABOTAGES : []).entries()) {
+  for (const [k, s] of (mine('搜尋框') ? SABOTAGES : []).entries()) {
     console.log(`— 對照組「${s.name}」:注入 ${s.css} → 預期 ${s.expect} 紅`)
     let n = 0
     for (const c of await measurePass(s)) {
@@ -1721,7 +1740,7 @@ if (SELFTEST) {
   }
   // 「收合」段的對照組:每一個各改掉一處修正(COLLAPSE_PATCHES)→ 各自必有格子在它要證明的那一條紅
   const collapseReds = []
-  for (const patch of inHalf(1) ? COLLAPSE_PATCHES : []) {
+  for (const patch of mine('收合') ? COLLAPSE_PATCHES : []) {
     console.log(`— 對照組「${patch.name}」:改寫 story 程式的 ${patch.where} → 預期 ${patch.expect} 紅`)
     const sab = await measureCollapse(patch)
     let reds = 0
@@ -1737,7 +1756,7 @@ if (SELFTEST) {
   }
   // 「收文字」段的對照組:每一個各改掉一處(LABEL_PATCHES)→ 各自必有格子(或焦點)在它要證明的那一條紅
   const labelReds = []
-  for (const patch of inHalf(1) ? LABEL_PATCHES : []) {
+  for (const patch of mine('收文字') ? LABEL_PATCHES : []) {
     console.log(`— 對照組「${patch.name}」:改寫 story 程式的 ${patch.where} → 預期 ${patch.expect} 紅`)
     const sab = await measureLabel(patch)
     let reds = 0
@@ -1757,7 +1776,7 @@ if (SELFTEST) {
   }
   // 「標題列」段的對照組(TITLE_SABOTAGES):三組注入樣式 + 一組改寫 hook → 各自必有格子在它要證明的那一條紅
   const titleReds = []
-  for (const s of inHalf(2) ? TITLE_SABOTAGES : []) {
+  for (const s of TITLE_SABOTAGES.filter((s) => mine(s.patch ? '標題列(改寫程式)' : '標題列(注入樣式)'))) {
     console.log(`— 對照組「${s.name}」:${s.patch ? `改寫 story 程式的 ${s.where}` : `注入 ${s.css}`} → 預期 ${s.expect} 紅`)
     const sab = await measureTitleRow(s)
     let n = 0
@@ -1773,7 +1792,7 @@ if (SELFTEST) {
   }
   // 斷點案的對照組(TITLE_BP_PATCH):hook 跨過斷點不重量 → 跨過來的格子 T4 / T6 紅
   let bpReds = 0
-  if (inHalf(2)) {
+  if (mine('斷點')) {
     console.log(`— 對照組「${TITLE_BP_PATCH.name}」:改寫 story 程式的 ${TITLE_BP_PATCH.where} → 預期 ${TITLE_BP_PATCH.expect} 紅`)
     const sab = await measureTitleBreakpoint(TITLE_BP_PATCH)
     if (sab.instrument) instrumentFails.push({ cell: `[對照組:${TITLE_BP_PATCH.name}] 掃描`, detail: sab.instrument })
@@ -1787,7 +1806,7 @@ if (SELFTEST) {
   }
   // 「會縮的子項」段的對照組(SHRINK_SABOTAGES):修前 hook + 拿掉下拉的下限 → 各自必有格子在它要證明的那一條紅
   const shrinkReds = []
-  for (const s of inHalf(2) ? SHRINK_SABOTAGES : []) {
+  for (const s of mine('會縮的子項') ? SHRINK_SABOTAGES : []) {
     console.log(`— 對照組「${s.name}」:${s.patch ? `改寫 story 程式的 ${s.where}` : `注入 ${s.css}`} → 預期 ${s.expect} 紅`)
     const sab = await measureShrinkRow(s)
     let n = 0
@@ -1803,7 +1822,7 @@ if (SELFTEST) {
   }
   // 「StrictMode」段的對照組(STRICT_PATCHES):打包前改寫 hook 原始碼 → 各自必有格子 M1 或 M3 紅
   const strictReds = []
-  for (const patch of inHalf(2) ? STRICT_PATCHES : []) {
+  for (const patch of mine('StrictMode') ? STRICT_PATCHES : []) {
     console.log(`— 對照組「${patch.name}」:改寫 hook 原始碼 ${patch.edits.length} 處 → 預期 ${patch.expect} 紅`)
     const sab = await measureStrict(patch)
     let n = 0
@@ -1819,7 +1838,7 @@ if (SELFTEST) {
   }
   // 「直向」段的對照組:各自必有它要證明的那一種格子紅
   const verticalReds = []
-  for (const patch of inHalf(2) ? VERTICAL_PATCHES : []) {
+  for (const patch of mine('直向') ? VERTICAL_PATCHES : []) {
     const sab = await measureVertical(patch)
     if (sab.instrument) instrumentFails.push({ cell: `[對照組:${patch.name}] 掛載`, detail: sab.instrument })
     verticalReds.push((sab.cells ?? []).filter((c) => c.kind === patch.kind && !c.pass).length)
@@ -1827,9 +1846,9 @@ if (SELFTEST) {
   // C8 對照組:getComputedStyle 的 width 換成畫面上的寬(= 修前量法)→ 縮放中掛載與不縮放掛載的收起數至少一格不同
   let scaleReds = 0
   let samplingReds = 0 // 對照組:隔一個門檻量一次(= 0.1.0-beta.168 前)→ 沒取樣到的門檻要被點名
-  if (inHalf(1)) console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
-  const base = inHalf(1) ? await measureCollapse(null) : null // 第 2 半不跑縮放對照組
-  if (!base) { /* 第 2 半:略過 */ } else if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
+  if (mine('縮放')) console.log('— 對照組「收合:量畫面上的寬(修前量法)」:縮放中掛載 vs 不縮放掛載 → 預期 C8 紅')
+  const base = mine('縮放') ? await measureCollapse(null) : null
+  if (!base) { /* 這一段在別片 */ } else if (base.instrument) instrumentFails.push({ cell: '[對照組:縮放] 掃描', detail: base.instrument })
   else {
     const widths = scaleSampleWidths(base.cells)
     const everyOther = collapseEdges(base.cells).filter((_, i) => i % 2 === 0).flatMap((w) => SCALE_SAMPLES_PER_EDGE.map((d) => w + d))
@@ -1853,31 +1872,31 @@ if (SELFTEST) {
     console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 格沒量到 —— 紅的不全是對照組造成的,不能宣稱「紅得對」:`)
     for (const f of instrumentFails) console.log(`  · ${f.cell}:${f.detail}`)
   }
-  for (const [k, s] of (inHalf(1) ? SABOTAGES : []).entries()) {
+  for (const [k, s] of (mine('搜尋框') ? SABOTAGES : []).entries()) {
     console.log(reds[k] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${reds[k]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  for (const [n, patch] of (inHalf(1) ? COLLAPSE_PATCHES : []).entries()) {
+  for (const [n, patch] of (mine('收合') ? COLLAPSE_PATCHES : []).entries()) {
     console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
-  if (inHalf(1)) console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
-  if (inHalf(1)) console.log(samplingReds >= 1 ? `✓ selftest:對照組「收合:隔一個門檻量一次」點名 ${samplingReds} 個沒取樣的門檻,全部取樣時 0 個` : '✗ selftest:對照組「收合:隔一個門檻量一次」沒有點名任何門檻 —— 量具無效')
-  for (const [n, patch] of (inHalf(1) ? LABEL_PATCHES : []).entries()) {
+  if (mine('縮放')) console.log(scaleReds >= 1 ? `✓ selftest:對照組「收合:量畫面上的寬」讓 ${scaleReds} 個寬 C8 紅,量具會紅` : '✗ selftest:對照組「收合:量畫面上的寬」沒有任何一個寬 C8 紅 —— 量具無效')
+  if (mine('縮放')) console.log(samplingReds >= 1 ? `✓ selftest:對照組「收合:隔一個門檻量一次」點名 ${samplingReds} 個沒取樣的門檻,全部取樣時 0 個` : '✗ selftest:對照組「收合:隔一個門檻量一次」沒有點名任何門檻 —— 量具無效')
+  for (const [n, patch] of (mine('收文字') ? LABEL_PATCHES : []).entries()) {
     console.log(labelReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${labelReds[n]} ${patch.redFocus ? '次焦點' : '格'} ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有讓 ${patch.expect} 紅 —— 量具無效`)
   }
-  for (const [n, s] of (inHalf(2) ? TITLE_SABOTAGES : []).entries()) {
+  for (const [n, s] of (TITLE_SABOTAGES.filter((s) => mine(s.patch ? '標題列(改寫程式)' : '標題列(注入樣式)'))).entries()) {
     console.log(titleReds[n] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${titleReds[n]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  if (inHalf(2)) console.log(bpReds >= 1 ? `✓ selftest:對照組「${TITLE_BP_PATCH.name}」讓 ${bpReds} 格 ${TITLE_BP_PATCH.expect} 紅,量具會紅` : `✗ selftest:對照組「${TITLE_BP_PATCH.name}」沒有任何一格 ${TITLE_BP_PATCH.expect} 紅 —— 量具無效`)
-  for (const [n, s] of (inHalf(2) ? SHRINK_SABOTAGES : []).entries()) {
+  if (mine('斷點')) console.log(bpReds >= 1 ? `✓ selftest:對照組「${TITLE_BP_PATCH.name}」讓 ${bpReds} 格 ${TITLE_BP_PATCH.expect} 紅,量具會紅` : `✗ selftest:對照組「${TITLE_BP_PATCH.name}」沒有任何一格 ${TITLE_BP_PATCH.expect} 紅 —— 量具無效`)
+  for (const [n, s] of (mine('會縮的子項') ? SHRINK_SABOTAGES : []).entries()) {
     console.log(shrinkReds[n] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${shrinkReds[n]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
-  for (const [n, patch] of (inHalf(2) ? STRICT_PATCHES : []).entries()) {
+  for (const [n, patch] of (mine('StrictMode') ? STRICT_PATCHES : []).entries()) {
     console.log(strictReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${strictReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
   }
-  for (const [n, patch] of (inHalf(2) ? VERTICAL_PATCHES : []).entries()) {
+  for (const [n, patch] of (mine('直向') ? VERTICAL_PATCHES : []).entries()) {
     console.log(verticalReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${verticalReds[n]} 格 ${patch.kind} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.kind} 紅 —— 量具無效`)
   }
-  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!inHalf(1) || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!inHalf(2) || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && collapseReds.every((n) => n >= 1) && (!mine('縮放') || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!mine('斷點') || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const collapse = await measureCollapse(null)

@@ -2564,8 +2564,9 @@ jobs:
     # 整頁示範等級的閘:代理整頁示範、資料工具列、浮層錨點(Storybook 層的 docs 競態 / Devmode 與虛擬游標在 verify-browser-cursor)。
     # 自成一個 job:疊在 verify-browser-interaction 裡被 15 分上限取消過(2026-09-10)。上限 15 不調高,一格太重就再拆。
     # 四格照逐支實測切,不照主題:照主題切兩格時,2026-12-05 PR run 47514808291 第 b 格撞 15 分上限被取消 —— 資料工具列一支就 13 分 19 秒
-    #(正常量測 3 分 46 秒、對照組 9 分 32 秒)。a 代理示範(那一輪整格 6 分);b 資料工具列正常量測 + 浮層錨點;c / d 資料工具列對照組兩半
-    #(--selftest-half=1 約 297 秒 / =2 約 269 秒,切法住 scripts/gates/browser/action-bar-toolbar-invariant.mjs)。估每格 6–8 分。
+    #(正常量測 3 分 46 秒、對照組 9 分 32 秒)。a 代理示範(那一輪整格 6 分);b 資料工具列正常量測 + 浮層錨點;c 起資料工具列對照組。
+    # 2026-12-27:對照組照主題分兩半時,第 2 半(標題旁邊那幾段都加在裡面)跑滿 15 分被取消 → 照實測秒數平分四片(BL-1450):c = 0/4、d = 1/4、e = 2/4、f = 3/4。
+    # 哪一段在哪一片由 scripts/gates/browser/action-bar-toolbar-invariant.mjs 依登記的秒數算;本機兩片同時跑,每片約 4.5 分。
     name: Verify browser(agent demo + toolbar + detached anchor)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -2574,7 +2575,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c', 'd']
+        part: ['a', 'b', 'c', 'd', 'e', 'f']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2618,21 +2619,31 @@ jobs:
         if: matrix.part == 'b'
         run: |
           # 資料工具列窄寬度(2026-09-16 user:「搜尋框在視窗小的情況會把新增任務按鈕往右推出去,導致按鈕右側無法與 table 右側對齊」):
-          # 列不溢出、最後一顆操作鈕右緣 = 內容右緣、搜尋框守住下限;群組收合、收文字、標題列等段也在同一支,全部寫在閘檔頭。對照組在第 c / d 格。
+          # 列不溢出、最後一顆操作鈕右緣 = 內容右緣、搜尋框守住下限;群組收合、收文字、標題列等段也在同一支,全部寫在閘檔頭。對照組在第 c–f 格。
           npm run test:action-bar-toolbar-scan
           # 浮層錨點失去版面時不得畫在視窗左上角(2026-09-16 user:「關閉那顆按鈕的 tooltip 會跑去視窗左上角閃動一下」);別名一次跑判定與對照組。
           npm run test:overlay-detached-anchor
 
-      - name: Data toolbar control groups, first half (browser)
+      # 資料工具列對照組分四片,聯集 = 全部對照組;片數與腳本對不上時腳本啟動就紅。
+      - name: Data toolbar control groups, slice 1 of 4 (browser)
         if: matrix.part == 'c'
         run: |
-          # 資料工具列對照組第 1 半,第 2 半在第 d 格;兩半各是哪幾組寫在閘裡 --selftest-half 的說明,聯集 = 全部對照組
-          npm run test:action-bar-toolbar-selftest-1
+          node scripts/gates/browser/action-bar-toolbar-invariant.mjs --selftest --shard=0/4
 
-      - name: Data toolbar control groups, second half (browser)
+      - name: Data toolbar control groups, slice 2 of 4 (browser)
         if: matrix.part == 'd'
         run: |
-          npm run test:action-bar-toolbar-selftest-2
+          node scripts/gates/browser/action-bar-toolbar-invariant.mjs --selftest --shard=1/4
+
+      - name: Data toolbar control groups, slice 3 of 4 (browser)
+        if: matrix.part == 'e'
+        run: |
+          node scripts/gates/browser/action-bar-toolbar-invariant.mjs --selftest --shard=2/4
+
+      - name: Data toolbar control groups, slice 4 of 4 (browser)
+        if: matrix.part == 'f'
+        run: |
+          node scripts/gates/browser/action-bar-toolbar-invariant.mjs --selftest --shard=3/4
 
   verify-browser-cursor:
     # 「什麼時候畫焦點 / 浮層」的閘(docs 生命週期競態、虛擬游標、唯讀欄位焦點)與 Devmode addon 視覺驗證。

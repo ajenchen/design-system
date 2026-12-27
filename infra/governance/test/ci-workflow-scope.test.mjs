@@ -314,15 +314,16 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     searchableMenu.onlyIn(/^node scripts\/gates\/browser\/searchable-menu-focus-invariant\.mjs --selftest$/, 'b')
     // 2026-12-03(BL-046 第三輪):verify-browser-agent(最近四輪 74–98%)與 verify-browser-doc-headings(64–94%)同一做法拆兩格
     // 2026-12-05:verify-browser-agent 第 b 格 15 分撞上限(資料工具列一支 13 分 19 秒,對照組佔 9 分 32 秒)→ 照實測改四格:
-    // 資料工具列的正常量測在 b、對照組兩半在 c / d(--selftest-half;本機 test:action-bar-toolbar 必須仍三段全跑)
-    const agent = splitJob('verify-browser-agent', ['a', 'b', 'c', 'd'])
+    // 資料工具列的正常量測在 b、對照組在 c 起(本機 test:action-bar-toolbar 必須仍是正常量測 + 對照組整趟)
+    // 2026-12-27(BL-1450):對照組第 2 半跑滿 15 分被取消 → 照實測秒數分四片(c = 0/4 … f = 3/4);少一片、兩格跑同一片、改回不分片都紅在這裡
+    const agent = splitJob('verify-browser-agent', ['a', 'b', 'c', 'd', 'e', 'f'])
     agent.onlyIn(/^node scripts\/gates\/browser\/agent-url-registry-demo-invariant\.mjs --selftest$/, 'a')
     agent.onlyIn(/^npm run test:agent-url-registry-demo$/, 'a')
     for (const alias of ['action-bar-toolbar-scan', 'overlay-detached-anchor']) agent.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
-    agent.onlyIn(/^npm run test:action-bar-toolbar-selftest-1$/, 'c')
-    agent.onlyIn(/^npm run test:action-bar-toolbar-selftest-2$/, 'd')
+    for (const [k, part] of ['c', 'd', 'e', 'f'].entries()) agent.onlyIn(new RegExp(`^node scripts/gates/browser/action-bar-toolbar-invariant\\.mjs --selftest --shard=${k}/4$`), part)
+    assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /action-bar-toolbar/.test(line)).length, 5, 'ci.yml 只准這五行跑資料工具列那支(正常量測一次、四片合起來 = 每一個對照組各一次)')
     assert.ok(Object.values(agent.commands).every((lines) => !lines.some((line) => /^npm run test:action-bar-toolbar$/.test(line))),
-      'verify-browser-agent:不得再跑整支 test:action-bar-toolbar(三段已分格,再跑一次 = 同一支 CI 跑兩次)')
+      'verify-browser-agent:不得再跑整支 test:action-bar-toolbar(已分格,再跑一次 = 同一支 CI 跑兩次)')
     // 2026-12-22:標題盤點一格 25.2 分撞上限被取消 → 分三片(a = 0/3 + 對照組、c、d);少一片、兩格跑同一片、改回不分片的整趟都紅在這裡
     const docHeadings = splitJob('verify-browser-doc-headings', ['a', 'b', 'c', 'd'])
     for (const [k, part] of ['a', 'c', 'd'].entries()) docHeadings.onlyIn(new RegExp(`^node scripts/gates/browser/doc-heading-inventory-invariant\\.mjs --shard=${k}/3$`), part)
@@ -352,8 +353,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     assert.match(pkgScripts['test:overlay-footer-gutter-breaks'], /(?:^|&& )node scripts\/gates\/browser\/overlay-footer-gutter-invariant\.mjs --selftest --break=rows --story=\S+(?: &&|$)/, '-breaks 必須帶列前緣那一格的對照組')
     // 範例不印錯誤同一個道理(2026-12-25 BL-936)
     assert.match(pkgScripts['test:overlay-footer-gutter-breaks'], /(?:^|&& )node scripts\/gates\/browser\/overlay-footer-gutter-invariant\.mjs --selftest --break=console --story=\S+(?: &&|$)/, '-breaks 必須帶範例不印錯誤那一格的對照組')
-    assert.equal(pkgScripts['test:action-bar-toolbar'], 'npm run test:action-bar-toolbar-scan && npm run test:action-bar-toolbar-selftest-1 && npm run test:action-bar-toolbar-selftest-2',
-      '本機的 test:action-bar-toolbar 必須仍是正常量測 + 對照組兩半全跑(CI 三格各跑一段)')
+    assert.equal(pkgScripts['test:action-bar-toolbar'], 'npm run test:action-bar-toolbar-scan && node scripts/gates/browser/action-bar-toolbar-invariant.mjs --selftest',
+      '本機的 test:action-bar-toolbar 必須仍是正常量測 + 對照組整趟(CI 分五格跑)')
     // 2026-12-06(BL-046,0.1.0-beta.161):verify-browser-tree-navigation(七輪 65–93% / 上限 15,PR #189 47627429168 15.3 分撞上限被取消)同一做法拆兩格,切法照 job 日誌逐支時間戳:
     // 第 a 格 TreeView 三支 + Toast 落點、第 b 格疊放順序 + Coachmark 角落 + 樣板複製品比對。對照:任一支放錯格或兩格都跑,onlyIn 指名那一支紅。
     const treeNavigation = splitJob('verify-browser-tree-navigation')
