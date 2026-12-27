@@ -41,6 +41,7 @@
  * @implements packages/design-system/src/components/Toast/toast.spec.md#邊界案例 「後面那幾則不高過最前面那則」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「清單正開在欄位上方 → 提示首選改成下方,不蓋清單」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#游標指引 「跟外框一樣 `cursor-pointer`:按下去是開關清單」
  * @implements packages/design-system/src/components/Select/select.spec.md#tag 模式 「滑過標籤或用鍵盤停上去看得到全文,由標籤自己出」
  * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」
@@ -206,6 +207,7 @@
  *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片(BL-1450)
  *   T-truncated-tag    單選用標籤顯示、編輯中,標籤的字放不下:滑過標籤 → 標籤自己出全文、離標籤 8px;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
+ *   T-tag-tip-side     複選的清單往上開時,標籤的全文出在下面、不蓋清單;換行、打字的地方在它下面 → 留在上面(BL-1450)
  *   T-truncated-frame  日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值;唯讀的頭像只出名片,名字移過去提示就收;放得下不出(BL-1432、BL-1433)
  *   T-truncated-mode   單選、不限、日期、日期區間、時間欄位從停用、唯讀、檢視換成可編輯:Tab 停上去 → 一個提示、寫的是全文(BL-1450)
  *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
@@ -1666,6 +1668,20 @@ const MUTANTS = [
     file: 'components/Select/select.tsx',
     expectRed: ['T-truncated-tag'],
     apply: (src) => replaceOnce(src, /open && 'pointer-events-none', nakedCellTagAreaInsetEdit/, 'nakedCellTagAreaInsetEdit'),
+  },
+  {
+    id: 'tag-tip-over-list',
+    what: '清單往上開,標籤的全文照舊出在上面(BL-1450 修前)',
+    file: 'components/Tag/tag.tsx',
+    expectRed: ['T-tag-tip-side'],
+    apply: (src) => replaceOnce(src, / side=\{side\}/, ''),
+  },
+  {
+    id: 'tag-tip-over-typing',
+    what: '清單往上開,不看打字的地方在不在標籤下面',
+    file: 'components/Tag/tag.tsx',
+    expectRed: ['T-tag-tip-side'],
+    apply: (src) => replaceOnce(src, /!\(search && [^\n]*\) \?/, 'true ?'),
   },
   {
     id: 'tag-cursor-text',
@@ -4100,11 +4116,14 @@ function TruncatedFramesScene() {
   )
 }
 // 單選用標籤顯示、編輯中:標籤自己出全文,點它照樣開清單(BL-1450)
+const UP_OPTIONS = [0, 1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: (n + 1) + ' 區經銷通路季度促銷活動專案與後續檢討報告' }))
 function TruncatedTagScene() {
   const field = (name, label, width) => <div style={{ width, marginBottom: 16 }} data-host={'tag-' + name}><Select display="tag" aria-label="階段" value="a" options={[{ value: 'a', label }, { value: 'b', label: '完成' }]} onChange={() => {}} /></div>
   return <div style={{ margin: '120px 0 0 300px' }}>{field('long', LONG_LINK, 120)}{field('fits', '驗收', 200)}
     <div style={{ width: 200, marginBottom: 16 }} data-host="tag-multi"><Combobox aria-label="標籤" searchable searchIn="trigger" value={['a']} options={[{ value: 'a', label: '驗收' }]} onChange={() => {}} /></div>
     <div style={{ width: 240 }} data-host="tag-people"><PeoplePicker multiple multiDisplay="pill" aria-label="協作者" people={[LONG_PERSON]} value={[LONG_PERSON]} onChange={() => {}} /></div>
+    <div style={{ position: 'fixed', bottom: 110, left: 200, width: 190 }} data-host="tag-up"><Combobox aria-label="往上開" value={['0']} options={UP_OPTIONS} onChange={() => {}} /></div>
+    <div style={{ position: 'fixed', bottom: 110, left: 700, width: 190 }} data-host="tag-upwrap"><Combobox aria-label="往上開、換行" wrap searchable searchIn="trigger" value={['0', '1']} options={UP_OPTIONS} onChange={() => {}} /></div>
   </div>
 }
 // 就地編輯的表格:停點是格子自己,字由格裡的元件畫(BL-1366);寬 240 → 後面幾欄要捲進來才看得到
@@ -7787,6 +7806,17 @@ async function runChecks(page, only, claim = () => true) {
   // 編輯中的標籤按下去是開關清單:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標
   const cursors = await page.evaluate(() => Object.fromEntries(['long', 'multi', 'people'].map((name) => { const host = document.querySelector(`[data-host="tag-${name}"]`), of = (sel) => { const el = host.querySelector(sel); return el && getComputedStyle(el).cursor }; return [name, [of('[role="combobox"]'), of('[data-tag-text]'), of('input[aria-autocomplete]')].join()] })))
   check('T-tag-cursor', 'contract', '編輯中的單選、複選、選人的標籤,游標跟外框一樣是手指;欄位內可以打字的那一格是文字游標(修前:標籤上是文字游標)', cursors.long === 'pointer,pointer,' && cursors.multi === 'pointer,pointer,text' && cursors.people === 'pointer,pointer,', cursors)
+
+  // ── T-tag-tip-side ──(清單往上開時,標籤的全文不蓋清單)
+  const upTip = {}
+  for (const name of ['up', 'upwrap']) {
+    await d.focus(`[data-host="tag-${name}"] [role="combobox"]`); await d.press('Enter')
+    const { tip } = await overTag(name)
+    upTip[name] = [tip.replace(/ -?\d+$/, ''), await page.evaluate(() => { const box = (role) => document.querySelector(`[role="${role}"]`)?.closest('[data-side]'), tip = box('tooltip'), list = box('listbox'), a = tip?.getBoundingClientRect(), b = list?.getBoundingClientRect(); return `清單 ${list?.dataset.side}、提示 ${tip?.dataset.side}、${a && b && a.top < b.bottom && b.top < a.bottom ? '蓋到清單' : '沒蓋到'}` })].join(' ')
+    await d.press('Escape'); await away()
+  }
+  const upText = '1 區經銷通路季度促銷活動專案與後續檢討報告'
+  check('T-tag-tip-side', 'contract', '複選的清單往上開 → 滑過標籤,全文出在下面、不蓋清單(修前:蓋住清單最下面那一列);換行、打字的地方在這顆標籤下面 → 留在上面,不蓋正在打的字', upTip.up === `${upText} 清單 top、提示 bottom、沒蓋到` && upTip.upwrap === `${upText} 清單 top、提示 top、蓋到清單`, upTip)
 
   // ── T-truncated-mode ──(停用、唯讀、檢視換成可編輯之後,鍵盤一路停過去;區間有起、訖兩個停點)
   const switched = {}

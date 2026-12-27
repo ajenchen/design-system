@@ -168,6 +168,16 @@ function TagInner(
   })
   const ownRef = React.useRef<HTMLDivElement>(null)
   const composedRef = useComposedRefs<HTMLDivElement>(ownRef, forwardedRef)
+  // 在下拉欄位裡、清單正開在上方:全文改出在下面,不蓋清單(elevation.spec.md「擺放」第 1 條)。欄位內打字的地方就在下面 → 不換;下面放不下由擺放那一支換回上面。
+  // 清單開著才有這顆 id。提示畫出來的當下才看,還沒畫到螢幕就換好
+  const [side, setSide] = React.useState<'bottom'>()
+  const awayFromList = React.useCallback((tip: HTMLElement | null) => {
+    const tag = ownRef.current, field = tag?.closest('[role="combobox"]')
+    if (!tip || !tag || !field) return
+    const search = field.querySelector('input')
+    setSide(document.getElementById(field.getAttribute('aria-controls') ?? '')?.closest('[data-side="top"]')
+      && !(search && search.getBoundingClientRect().top >= tag.getBoundingClientRect().bottom) ? 'bottom' : undefined)
+  }, [])
 
   const label = typeof children === 'string' ? children : ''
 
@@ -232,7 +242,7 @@ function TagInner(
   return (
     <Tooltip open={isTruncated ? undefined : false}>
       <TooltipTrigger asChild>{tag}</TooltipTrigger>
-      <TooltipContent>{children}</TooltipContent>
+      <TooltipContent ref={awayFromList} side={side}>{children}</TooltipContent>
     </Tooltip>
   )
 }
