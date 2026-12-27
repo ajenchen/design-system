@@ -118,7 +118,7 @@ const ContextMenu = ({ children, onOpenChange, modal = false, dir }: ContextMenu
     originRef.current = origin
     openedByTouchRef.current = how === 'touch'
     releaseGuardRef.current?.()
-    releaseGuardRef.current = press ? ignoreOpeningRelease((origin ?? opener)?.ownerDocument ?? document, press, () => contentNodeRef.current) : null
+    releaseGuardRef.current = press ? ignoreOpeningRelease((origin ?? opener)?.ownerDocument ?? document, press) : null
     // 每次打開換一個錨點節點(key = seq):選單還開著時又在別處按右鍵,Radix 拿新節點重新定位
     seqRef.current += 1
     setPlace({ ...next, seq: seqRef.current })

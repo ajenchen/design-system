@@ -222,7 +222,7 @@ type TriggerFocusHandlers = {
  * 判準照「拖曳 vs 點擊」(AGENTS.md 失敗記憶索引):放開點離按下點不到拖曳門檻(`DRAG_ACTIVATION_DISTANCE_PX`)= 只是放開;拖過門檻再放開 = 按住拖過去選,照 Radix。
  * 補完 click、取消、或下一次按下(Windows 的右鍵在放開後才派 contextmenu;同「吞 click 旗標由下一次 pointerdown 清」)就拆掉,不靠計時器。回傳拆掉的函式。
  */
-export function ignoreOpeningRelease(doc: Document, press: { x: number; y: number }, menu: () => Element | null): () => void {
+export function ignoreOpeningRelease(doc: Document, press: { x: number; y: number }): () => void {
   const stop = () => {
     doc.removeEventListener('pointerup', onRelease, true)
     doc.removeEventListener('click', onClick, true)
@@ -230,7 +230,8 @@ export function ignoreOpeningRelease(doc: Document, press: { x: number; y: numbe
     doc.removeEventListener('pointerdown', stop, true)
   }
   const still = (event: MouseEvent) => Math.hypot(event.clientX - press.x, event.clientY - press.y) < DRAG_ACTIVATION_DISTANCE_PX
-  const onMenu = (event: MouseEvent) => event.target instanceof Node && !!menu()?.contains(event.target)
+  // 不必認是哪一個選單:放開點沒離開按下點,底下的選單只可能是這一下打開的(選單的 id 產品可以自己給,拿觸發鈕的 aria-controls 找會找不到)
+  const onMenu = (event: MouseEvent) => !!(event.target as Element | null)?.closest?.('[role="menu"]')
   function onRelease(event: PointerEvent) {
     if (!still(event)) stop()
     else if (onMenu(event)) event.preventDefault()
@@ -264,8 +265,7 @@ export function triggerPointerFocusHandlers(own: TriggerFocusHandlers): Required
   return {
     onPointerDown: (e) => {
       own.onPointerDown?.(e); pointerFocusGuard.onPointerDown(e)
-      const { currentTarget: trigger, clientX: x, clientY: y } = e, doc = trigger.ownerDocument
-      ignoreOpeningRelease(doc, { x, y }, () => doc.getElementById(trigger.getAttribute('aria-controls') ?? ''))
+      ignoreOpeningRelease(e.currentTarget.ownerDocument, { x: e.clientX, y: e.clientY })
     },
     onFocus: (e) => { own.onFocus?.(e); pointerFocusGuard.onFocus(e) },
     onKeyDown: (e) => { own.onKeyDown?.(e); pointerFocusGuard.onKeyDown(e) },

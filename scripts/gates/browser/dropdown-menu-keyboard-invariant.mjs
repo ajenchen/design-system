@@ -77,7 +77,7 @@
  *   RM 選單開著、焦點(或滑鼠)停在一項上,產品這時把它拿掉(權限變了、藏起來、變成停用)→ 焦點接到該接的那一項、不掉到頁面,再按 ↓ 走得動(REMOVAL_CASES;judgeItemRemoval)。
  *      修前(0.1.0-beta.168 前)除了鎖焦點的選單都掉到頁面、方向鍵從此不動。不用 story:DS 原始碼直接打包進空白頁
  *   PR 選單蓋住指標打開時,打開它的那一下放開(滑鼠、手指、右鍵選單長按)→ 沒選到項目、選單留著;按住拖到某一項再放開 → 選那一項(PRESS_CASES;judgeOpeningPress)。
- *      0.1.0-beta.168 前下拉選單的滑鼠與手指、右鍵選單的長按都會選到指標底下那一項。不用 story:DS 原始碼直接打包進空白頁
+ *      0.1.0-beta.168 前下拉選單的滑鼠與手指、右鍵選單的長按都會選到指標底下那一項。下拉選單自己給 id(產品可以給),右鍵選單不給。不用 story:DS 原始碼直接打包進空白頁
  * 對照組(--selftest):在頁面上掛 capture 監聽把舊行為造回來 ——
  *   Tab 被吞(= Radix 擋 Tab)、Esc 改成「點外面」(= 一次全關)、浮鈕選單**卸載後**下一個 macrotask 把焦點搶回浮鈕
  *   (= 舊 onCloseAutoFocus 的真實時序,不是閘自己睡完再 .focus())—— 每個情境都必須被判紅,儀器才算有效。
@@ -232,7 +232,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
 const files = Array.from({ length: 30 }, (_, i) => <DropdownMenuItem key={i} onSelect={() => { window.__picked++ }}>{'第三季各區業績與成本分析報告(含附件與會議紀錄)'.repeat(4) + (i + 1)}</DropdownMenuItem>)
 const MENUS = {
-  下拉: <DropdownMenu><DropdownMenuTrigger asChild><Button data-press>最近開過的檔案</Button></DropdownMenuTrigger><DropdownMenuContent side="right">{files}</DropdownMenuContent></DropdownMenu>,
+  下拉: <DropdownMenu><DropdownMenuTrigger asChild><Button data-press>最近開過的檔案</Button></DropdownMenuTrigger><DropdownMenuContent id="recent-files" side="right">{files}</DropdownMenuContent></DropdownMenu>,
   右鍵: <ContextMenu><ContextMenuTrigger asChild><button type="button" data-press>合約.pdf</button></ContextMenuTrigger><ContextMenuContent>{files}</ContextMenuContent></ContextMenu>,
 }
 const root = createRoot(document.getElementById('root')); let n = 0
@@ -248,8 +248,9 @@ const PRESS_CASES = [
   { name: '下拉選單,按住拖到一項再放開 → 選那一項', menu: '下拉', by: '拖過去', expected: { picked: 1, openAfter: 0 } },
 ]
 const PRESS_MUTANTS = [
-  { id: '下拉選單沒接上(修前)', apply: (src) => replaceOnce(src, /\n {6}ignoreOpeningRelease\(doc, [^\n]*/, ''), red: ['下拉選單,滑鼠按一下 → 沒選到、留著', '下拉選單,手指點一下 → 沒選到、留著'] },
+  { id: '下拉選單沒接上(修前)', apply: (src) => replaceOnce(src, /\n {6}ignoreOpeningRelease\(e\.[^\n]*/, ''), red: ['下拉選單,滑鼠按一下 → 沒選到、留著', '下拉選單,手指點一下 → 沒選到、留著'] },
   { id: '只擋滑鼠放開,不擋手指放開後補的 click(修前的右鍵選單)', apply: (src) => replaceOnce(src, /\n {2}doc\.addEventListener\('click', onClick, true\)/, ''), red: ['下拉選單,手指點一下 → 沒選到、留著', '右鍵選單,手指長按 → 沒選到、留著'] },
+  { id: '只認沒有自己給 id 的選單(拿觸發鈕的 aria-controls 找就是這樣)', apply: (src) => replaceOnce(src, /\[role="menu"\]'\)\n/, `[role="menu"][id^="radix-"]')\n`), red: ['下拉選單,滑鼠按一下 → 沒選到、留著', '下拉選單,手指點一下 → 沒選到、留著'] },
   { id: '不看拖了多遠,放開一律不選', apply: (src) => replaceOnce(src, /< DRAG_ACTIVATION_DISTANCE_PX/, '< Infinity'), red: ['下拉選單,按住拖到一項再放開 → 選那一項'] },
 ]
 /** 四種按法各一列;`selftest` = 逐個弄壞重跑。自己開瀏覽器(要觸控) */
