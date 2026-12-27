@@ -39,7 +39,7 @@ import {
 } from '@/design-system/components/TimePicker/time-columns'
 import { useLatePick } from '@/design-system/components/TimePicker/use-late-pick'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
-import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
+import { DEFAULT_DATE_LOCALE, getDateTimeFormatter } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { isOpenKey } from '@/design-system/lib/modifier-keys'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -93,21 +93,6 @@ export interface TimeFormatOptions {
   formatOptions?: Intl.DateTimeFormatOptions
   /** locale(預設 'zh-TW' = DS 日期元件共用的 `DEFAULT_DATE_LOCALE`;沒傳 formatOptions 時也決定 12 / 24 小時) */
   locale?: string
-}
-
-// 2026-07-06 D3 perf:Intl.DateTimeFormat 是標準庫最貴 constructor 之一(locale data
-// resolution)。formatTime 無 cheap path,view/readonly/edit 每 render 必建;DataTable time 欄
-// 轉發 config 時每 cell × 每次表格 re-render 重建。module-level cache 重用實例(DateTimeFormat
-// 無狀態可安全重用),key = locale|JSON.stringify(options)。行為 Δ=0。
-const dtfCache = new Map<string, Intl.DateTimeFormat>()
-function getDateTimeFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = locale + '|' + JSON.stringify(options)
-  let fmt = dtfCache.get(key)
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat(locale, options)
-    dtfCache.set(key, fmt)
-  }
-  return fmt
 }
 
 /**

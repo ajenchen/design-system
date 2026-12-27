@@ -23,7 +23,7 @@
  *   (`resolveTimePanelFormat`:欄位寫法交給 Intl、讀回 hourCycle);MUI TimePicker `ampm` 預設 = `adapter.is12HourCycleInCurrentLocale()`
  *   (https://mui.com/x/api/date-pickers/time-picker/);rc-picker TimePanelBody 12 小時制才畫上下午欄、排在最後
  *   (https://github.com/react-component/picker/blob/master/src/PickerPanel/TimePanel/TimePanelBody/index.tsx)
- * - 語系預設與 formatter 快取: 由呼叫端傳入(`lib/date-locale.ts` `DEFAULT_DATE_LOCALE`、`date-picker.tsx` `getDateTimeFormatter`);
+ * - 語系預設與 formatter 快取: 由呼叫端傳入(`lib/date-locale.ts` `DEFAULT_DATE_LOCALE`、同一檔的 `getDateTimeFormatter`);
  *   本檔不 import 任何模組,Node 可直接讀、判定表不必經過 React
  * - 產品給的日期段寫法(函式,`DateFormatOptions.format`;BL-095 2026-12-01): 下方「產品給的日期段寫法」段 —— 只換日期段,
  *   時間段、日期與時間之間的字、區間連接字照 Intl 跟語系(date-picker.spec.md「格式化」日期段寫法函式)

@@ -55,7 +55,7 @@ import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { afterFocusLands } from '@/design-system/lib/focus-landing'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { isOpenKey } from '@/design-system/lib/modifier-keys'
-import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
+import { DEFAULT_DATE_LOCALE, getDateTimeFormatter, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, keepFocusOnPointerPress, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { POINTER_FOCUS_ATTR, pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { resolveI18nLabels, useI18n, type I18nTranslate } from '@/design-system/lib/i18n/i18n-context'
@@ -90,20 +90,6 @@ export interface DateFormatOptions {
  * (跟 ISO date 視覺對不上,跟 sort 順序也對不上)。
  * Consumer 想自訂可傳 `formatOptions` + `locale`。
  */
-// 2026-07-06 D3 perf:formatOptions/locale 顯式傳入時走 Intl.DateTimeFormat(貴 constructor)。
-// DataTable date 欄轉發此 config → 每 cell × 每次表格 re-render 重建。module-level cache 重用實例
-// (無狀態可安全重用),key = locale|JSON.stringify(options)。行為 Δ=0。
-const dtfCache = new Map<string, Intl.DateTimeFormat>()
-function getDateTimeFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = locale + '|' + JSON.stringify(options)
-  let fmt = dtfCache.get(key)
-  if (!fmt) {
-    fmt = new Intl.DateTimeFormat(locale, options)
-    dtfCache.set(key, fmt)
-  }
-  return fmt
-}
-
 function formatDate(
   value: string | number | Date,
   options: DateFormatOptions = {},
