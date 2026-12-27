@@ -178,6 +178,7 @@
  *   F-menu-select      按鈕觸發的 SelectMenu,底部按鈕在同一刻收起選單、打開受控 Dialog → Esc → 焦點回觸發鈕(不是 body)
  *                      (2026-12-22:觸發鈕的 aria-controls 那一刻已經拿掉,只認它就找不到觸發鈕)
  *   F-menu-select-still 同上,使用者要求減少動態(沒有收起動畫,選單比對話框早一步拿掉、焦點已在 body)
+ *   F-list-close-once-select / -tags  一般單選、標籤欄位(值不是別人畫的)用鍵盤打開再按 Esc → 清單收起的期間每一列只畫 1 次;焦點回到欄位不讓整份清單再畫一次(BL-1336)
  *   F-popover-titled   有標題的 Popover(標題在自己裡面、或名字用頁面上的標題)裡的按鈕打開受控 Dialog(Popover 跟著關)→ Esc → 焦點回 Popover 的觸發鈕(不是 body)
  *                      (2026-12-24:Popover 的 aria-labelledby 指到標題,被當成觸發鈕就找不到真的那一顆)
  *   F-opener-gone      (2026-12-24)打開對話框 / 選單的那一顆在關掉時停用了、不見了,或按下那一刻就跟著消失 → 焦點到它原來位置的下一站,沒有才上一站(修前 body);
@@ -1453,6 +1454,13 @@ const MUTANTS = [
     file: 'hooks/use-truncated.ts',
     expectRed: ['T-truncated-field', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /setFocused\(byOther && /, 'setFocused(false && '),
+  },
+  {
+    id: 'truncated-field-listens-all',
+    what: '一般單選、標籤欄位也記「鍵盤停在欄位上」(2026-12-27 前):清單關掉、焦點回到欄位時,整份清單多畫一次',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['F-list-close-once-select', 'F-list-close-once-tags'],
+    apply: (src) => replaceOnce(src, /setFocused\(byOther && /, 'setFocused('),
   },
   {
     id: 'truncated-cell-no-tip',
@@ -4845,6 +4853,20 @@ function LongListScene({ virtual }) {
   )
 }
 
+// F-list-close-once-*:每一列的圖示當計數器,畫一次加一
+const CountedIcon = React.forwardRef((_props, ref) => { window.__rowDraws += 1; return <svg ref={ref} width={16} height={16} /> })
+const COUNTED = Array.from({ length: 40 }, (_, i) => ({ value: 'w' + i, label: '工單 ' + (i + 1), icon: CountedIcon }))
+function CountedListScene() {
+  const [one, setOne] = React.useState(null)
+  const [many, setMany] = React.useState([])
+  return (
+    <div style={{ width: 240 }}>
+      <div data-counted="select"><Select aria-label="主要工單" options={COUNTED} value={one} onChange={setOne} /></div>
+      <div data-counted="tags"><Combobox aria-label="相關工單" options={COUNTED} value={many} onChange={setMany} /></div>
+    </div>
+  )
+}
+
 // F-folded-tag:三種會收成「+N」的列,同一個寬度可以變的容器(多選編輯、人員編輯、人員唯讀)
 const FOLDED = ['林雅婷', '陳志明', '張美玲', '王怡君', '李俊傑', '黃淑芬'].map((name, i) => ({ value: 'p' + i, label: name, id: 'p' + i, name }))
 function FoldedTagScene() {
@@ -5393,6 +5415,7 @@ const SCENES = {
   inlineDisabled: () => <InlineDisabledScene />,
   longList: () => <LongListScene virtual />,
   longListOff: () => <LongListScene virtual={false} />,
+  countedList: () => <CountedListScene />,
   foldedTag: () => <FoldedTagScene />,
   foldedRows: () => <FoldedRowsScene />,
   lateRead: () => <LateReadScene />,
@@ -6657,6 +6680,34 @@ async function runChecks(page, only, claim = () => true) {
   s = await closeDialogFromMenu(null)
   check('F-menu-select-still', 'contract', '按鈕觸發的 SelectMenu 底部按鈕在同一刻收起選單、打開受控 Dialog(減少動態,選單當下拿掉)→ Esc 關閉後焦點回觸發鈕「來源」(修前 body)',
     !s.dialog && s.active === 'BUTTON:來源', s)
+  })
+
+  // ── F-list-close-once-select / F-list-close-once-tags ──
+  // 注入一段收起動畫:清單還在畫面上時焦點已經回到欄位,多畫的那一次才看得到
+  const drawsOnClose = async (kind) => {
+    const exitTag = await page.addStyleTag({ content: '@keyframes list-exit { from { opacity: 1 } to { opacity: 0 } } [data-radix-popper-content-wrapper] > [data-state="closed"] { animation: list-exit 300ms }' })
+    await page.evaluate(() => { window.__rowDraws = 0 })
+    await scene('countedList')
+    await d.focus(`[data-counted="${kind}"] [role="combobox"]`)
+    await d.press('Enter')
+    await waitSel('[role="option"]', `countedList:${kind} 沒開`)
+    await d.settle()
+    const rows = await page.evaluate(() => { const n = document.querySelectorAll('[role="option"]').length, opened = window.__rowDraws; window.__rowDraws = 0; return { n, opened } })
+    needs(rows.n === 40 && rows.opened >= rows.n, `countedList:${kind} 的 40 列要都畫出來、而且數得到`, rows)
+    await d.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('[role="option"]'), undefined, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`countedList:${kind} 按 Esc 沒收起`) })
+    const closed = await page.evaluate((k) => ({ draws: window.__rowDraws, back: document.activeElement?.closest('[data-counted]')?.dataset.counted === k }), kind)
+    await exitTag.evaluate((el) => el.remove())
+    needs(closed.back, `countedList:${kind} 收起後焦點要回到欄位`, closed)
+    return { ...rows, ...closed }
+  }
+  await part(async () => {
+  const drawn = await drawsOnClose('select')
+  check('F-list-close-once-select', 'contract', '單選用鍵盤打開 40 項的清單、按 Esc → 收起的期間每一列只畫 1 次(修前 2 次)', drawn.draws <= drawn.n, drawn)
+  })
+  await part(async () => {
+  const drawn = await drawsOnClose('tags')
+  check('F-list-close-once-tags', 'contract', '標籤欄位用鍵盤打開 40 項的清單、按 Esc → 收起的期間每一列只畫 1 次(修前 2 次)', drawn.draws <= drawn.n, drawn)
   })
 
   await part(async () => {
