@@ -185,6 +185,8 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 
 **為何 flex-shrink hierarchy 不用 fixed max-width**:容器寬或項目少時各項照自然寬,**不浪費剩餘空間**;容器窄時照上表的先後縮(`root` 也會截斷,不是 `shrink-0`)。每項最窄 24px(1.5rem),放不下的字截斷 + Tooltip 補完整文字。
 
+**跟別的東西排在一起**(跟標題同一排、靠右、置中、直排靠一側):整條照分到的寬截斷、不凸出外層(每一層都縮到 24px 還放不下時除外)。同一排誰先讓照 `../../patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級」:旁邊寫 `flex-1` 加下限的(標題、搜尋框)先縮到下限,麵包屑才截;依內容寬的跟麵包屑照比例一起讓。要麵包屑填滿剩下的寬,`Breadcrumb` 寫 `flex-1`、旁邊的標題就不要也撐開【AI 推導 2026-12-27】。閘 `scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`beside` 組)。
+
 **Truncate-on-overflow + tooltip canonical**(消費 Tooltip「資訊補救」canonical,見 `tooltip.principles.stories.tsx`):
 - 每 BreadcrumbLink / BreadcrumbPage 內部 wrap `<TruncatedText>`(`../../patterns/element-anatomy/truncated-text.spec.md`)— 與 DataTable 格、Tag 的截斷同一個 primitive(偵測機制詳 `breadcrumb.tsx`)
 - 一項裡並排兩塊以上、其中有標籤時(例:`<span>#12</span><span>北區</span>`)不自動包:它們是連結的直接子元素,中間 8px(`gap-2`)由連結給;要截斷就在連結裡自己放 `<TruncatedText>`。`items` 寫法照舊包。

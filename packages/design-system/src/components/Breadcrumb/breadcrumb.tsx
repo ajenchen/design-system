@@ -166,9 +166,10 @@ const BREADCRUMB_ICON_SIZE: Record<BreadcrumbSize, number> = {
 const Breadcrumb = React.forwardRef<
   HTMLElement,
   React.ComponentPropsWithoutRef<'nav'>
->(({ 'aria-label': ariaLabel, ...props }, ref) => {
+>(({ 'aria-label': ariaLabel, className, ...props }, ref) => {
   const { t } = useI18n()
-  return <nav ref={ref} aria-label={ariaLabel ?? t('breadcrumb', 'navigation', '麵包屑') /* i18n-allow: DS 預設 */} {...props} />
+  // 橫排裡(`min-w-0`)、直排靠一側時(`max-w-full`)瀏覽器才准它比整條路徑窄,各層才會照順序截斷;沒有的話整條凸出外層
+  return <nav ref={ref} className={cn('min-w-0 max-w-full', className)} aria-label={ariaLabel ?? t('breadcrumb', 'navigation', '麵包屑') /* i18n-allow: DS 預設 */} {...props} />
 })
 Breadcrumb.displayName = 'Breadcrumb'
 
