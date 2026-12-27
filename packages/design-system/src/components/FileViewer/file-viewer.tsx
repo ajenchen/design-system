@@ -490,7 +490,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
 
           ── gap-2 canonical(2026-04-21 follow-up)──
           按鈕間距 **8px**(gap-2),對齊 Dialog footer `gap-2` / CLAUDE 按鈕間距 SSOT。
-          zoom group(ZoomInput)內部同樣是 gap-2(見 `ZoomInput` L197),
+          zoom group(ZoomInput)內部同樣是 gap-2(見 `ZoomInput`),
           與這裡 action-group-to-action-group 的 gap-2 一致。 */}
       <div className="flex items-center gap-2 shrink-0">
         {capabilities.zoom && (

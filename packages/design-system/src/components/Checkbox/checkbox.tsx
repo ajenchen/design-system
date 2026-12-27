@@ -201,7 +201,7 @@ const Checkbox = React.forwardRef<
     const inputId = identity.id ?? generatedId
     // mode='disabled'(如 DataTable disabled cell 直傳)必須落到真 disabled chrome —
     // 2026-06-12 修:原本只看 resolvedDisabled(prop/fieldCtx),mode='disabled' 無人消費
-    // → disabled boolean cell 渲出可 focus 的正常外觀 checkbox(違 field-controls.spec L286)
+    // → disabled boolean cell 渲出可 focus 的正常外觀 checkbox(停用要看得出來、停不住焦點)
     const effectiveDisabled = resolvedDisabled || resolvedMode === 'disabled'
     // 明寫 mode="edit" 又寫 readOnly / disabled:照窄的那個鎖住(field-controls.spec.md「原生屬性與 mode」);兩個都寫是停用。
     const effectiveReadOnly = resolvedMode === 'readonly' || (readOnly && resolvedMode === 'edit' && !effectiveDisabled)

@@ -380,8 +380,8 @@ export interface DataTableProps<TData extends RowData>
    * 高度上限。表格**永遠跟著資料長高**(資料少 = 內容高度),超過上限才在表身內捲動(表頭固定、資料多時啟用虛擬捲動)。
    * - 數字 = px(`maxHeight={400}`);也收 CSS 長度字串(`"30rem"`)。固定長度管的是**表身**(資料列捲動區)的上限,表頭另計
    *   (2026-11-15 量:`maxHeight={300}` 50 筆 → 整張表 342 = 表頭 40 + 表身 300 + 上下外框 2)。
-   * - `"100%"`(或 `"100vh"`)= 整張表的上限是父層給的格子:量父層內容盒、扣掉同一流向裡的工具列 / 分頁列,表身拿扣掉表頭後的剩餘
-   *   (data-table.spec.md「二、高度模式」)。
+   * - `"100%"`(或 `"100vh"`)= 整張表(有分頁列時連分頁列)的上限是父層給的格子,表身拿扣掉表頭後的剩餘。父層是直排 flex 時由 CSS 分,
+   *   其他父層量內容盒、扣掉同一流向裡的工具列(data-table.spec.md「二、高度模式」)。
    * - `"none"` = 沒有上限,整張表跟著頁面一起捲(少量資料的嵌入式表格)。
    * - 不傳:沒開分頁 = `400`;開了分頁 = `"none"`(L5 分頁 2026-07-06:頁碼是唯一導覽通道,再疊表身內捲動 = 雙重導覽;
    *   高度罩是顯式選配)。明寫的值一律尊重(分頁 + 頁內捲動可並用)。
@@ -697,7 +697,7 @@ export interface DataTablePaginationOptions {
 // ── Cell Rendering(Phase C 2026-05-05 — type-keyed registry SSOT)─────────────
 //
 // 原 `renderTypedValue` switch + `EditableCellContent` switch 兩條平行 type-switch
-// 已 collapse 為單一 `cellRegistry`(./cell-registry.ts)— 每個 type → 一個 cell component,
+// 已 collapse 為單一 `cellRegistry`(./cell-registry.tsx)— 每個 type → 一個 cell component,
 // 同時處理 view + edit mode(底層 Field control 的 mode prop)。對齊 M17 SSOT consolidation。
 //
 // 對齊 Notion / Airtable type-aware inline edit canonical(詳 spec §十二):
@@ -4023,34 +4023,10 @@ function DataTableInner<TData extends RowData>(
     if (!isFillHeight || !body || !table || typeof ResizeObserver === 'undefined') return
     /** 有分頁列時外面那一層:要塞進父層的是它,上限寫在它身上,表格在它裡面由 CSS 先縮 */
     const paged = table.parentElement?.hasAttribute('data-dt-paged') ? table.parentElement : null
-    // **R4 真根因 fix(2026-05-09 v2 — codex Q3.6 root cause + Q3.9 reproduce verified)**:
-    //
-    // Bug:isFillHeight 時 outer 用 `style={{ maxHeight: height }}`(L1819-1824)沒 explicit height
-    // → outer.getBoundingClientRect().height 受 children 反向影響(因 outer = children intrinsic,
-    // children 又被 bodyMaxHeight 限制)→ **circular dependency**。
-    //
-    // 表現:viewport / layout 變化時 parent 變(392→672)但 outer 永遠卡(282)→ body 永遠 240,
-    // 不跟 parent 變大時填滿。Initial mount 過程則看起來像 stepping(parent 從 0 慢慢長,outer 跟著
-    // 一階一階長)。
-    //
-    // 真 fix:**改量 parent slot,不量 outer**。Parent 是 definite height 限制因子,不被 child 反向影響。
-    //   - diff guard:< 1px 不 setState(防 micro-step)
-    //   - **observe parent 而非 self**(打破 circular)
-    //
-    // Codex root cause cite:circular feedback `tableRef.height ↔ bodyMaxHeight ↔ body layout ↔ tableRef.height`
-    // Reproduce verified:viewport 1280→1920→900,parentH 392/672/292 變化,但 a524e03 fix 下 bodyRectH 永遠 240。
-    //
-    // **2026-09-29 兩處修正(待辦總帳 OE3;實測 roadmap story:父層加 40px 內距 → 表身底部被外框裁掉 39px、
-    // 表頭墊高 20px → 裁掉 19px,兩者都是「量錯 / 沒觀察」的直接後果)**:
-    //   (1) **量錯父層**:先前拿 parent 的 border-box 高(`getBoundingClientRect().height`)當格子,父層的 padding / border
-    //       與**同一個流向裡的兄弟**(工具列、分頁列)都被算進可用高;而 outer 自己的 CSS `maxHeight:100%` 是對父層
-    //       **內容盒**算的 → JS 給 body 的上限比 outer 拿得到的格子大,多出來的部分被 outer 的 `overflow:hidden` 裁掉
-    //       (裁的正是水平捲軸與最後一列)。現在量的是 outer **真正拿到的格子**:父層內容盒 − 同流向的兄弟(margin box)
-    //       (`fillHeightRoom`;父層是直排時由 CSS 分);分頁列從此不必另記 ref 特別扣(它就是 composedContent 裡的一個兄弟)。
-    //   (2) **只觀察父層**:表頭變高(size 切換、表頭換行)、兄弟變高(工具列換行、分頁列出現)都不改父層的盒子,
-    //       ResizeObserver 不會響 → body 上限停在過期值。現在表頭與每個兄弟都在觀察名單上,父層子節點增減
-    //       (分頁列在資料到齊後才出現)由 MutationObserver 重綁。
-    //   閘:`scripts/gates/browser/data-table-invariants.mjs` I37(父層加內距 / 表頭墊高之後,表身底 ≤ 外框底,上限恰好少掉注入量)。
+    // 量的是父層能給多少,不量這一盒自己:自己的高是裡面的列撐出來的,拿它當上限會卡在第一次量到的值,父層變大也長不回來。
+    // 父層算內容盒,再扣掉同一個流向裡的兄弟(`fillHeightRoom`)。以前拿父層連內距的高、又只觀察父層:父層有內距、
+    // 工具列變高時,橫捲軸與最後一列被外框裁掉(待辦總帳 OE3)。表頭多高不必量:外框裡面由 CSS 自己縮。
+    //   閘:`scripts/gates/browser/data-table-invariants.mjs` I37。
     const outer = paged ?? table
     let parentEl: HTMLElement | null = null
     const compute = () => {
@@ -7793,7 +7769,7 @@ function DataTableInner<TData extends RowData>(
           // title(可開啟的文字欄,2026-11-29)同 url:可編輯就出,有沒有可開的目標都一樣
           const EDITABLE_HOVER_TYPES = ['string', 'number', 'currency', 'date', 'time', 'select', 'multiSelect', 'person', 'multiPerson', 'combobox', 'url', 'title']
           if (!EDITABLE_HOVER_TYPES.includes(meta.type)) return false
-          // Row-level editable(row) function support(canonical per `isCellEditable` L720)
+          // Row-level editable(row) function support(同上方 `isCellEditable`)
           // 2026-05-13:canEditCell helper consolidation(per V4)
           const row = table.getRowModel().rowsById[rowId]
           if (!row) return false

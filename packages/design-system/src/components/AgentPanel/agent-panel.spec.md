@@ -116,7 +116,7 @@ traits:
 - **標題維持 16、不取 14**(2026-09-02 user 問「我覺得 ai agent 的 overlay header 的字體大小可以客製化選用14px那個，你看到底要用哪一個比較好」→ 判定維持 16):14 是 non-modal 浮層(Popover / Coachmark / Tooltip)的專屬檔(`popover.spec.md` Modal / Non-modal 字級表);面板是與 AppShell aside 同級的常駐面板,改 14 會與相鄰 aside 標題不同級,標誌 24 / 箭頭 20 也是照 16 字配的。
 - Anatomy:`[AgentLogo 24][gap-2][標題+chevron 複合觸發]…[新對話 +][ButtonDivider][關閉 ×]`。
   - 標誌+標題=側欄品牌區前例(gap-2 + 24 標誌);標誌隨代理狀態動畫(思考=think 態)。
-  - **標題+chevron 是同一顆觸發**(原生 button,`gap-2`、零 padding、無懸停底;focus-visible ring 同 AgentThinking 標題列):點標題或 chevron 都開歷史浮層。標題 `text-body-lg font-medium` 單行截斷(消費 `<TruncatedText>`:截斷時才顯 tooltip 補全,`tooltip.spec.md`「何時用」截斷文字那一條、`truncated-text.spec.md`;禁手刻 truncate span)。禁用 Button 殼 —— 會多出左 9 / 右 5 內距與 28 高懸停底,破壞品牌區間距。
+  - **標題+chevron 是同一顆觸發**(原生 button,`gap-2`、零 padding、無懸停底;focus-visible ring 同 AgentThinking 標題列):點標題或 chevron 都開歷史浮層。標題 `text-body-lg font-medium` 單行截斷,截斷時才出提示補全;提示的觸發點是這顆鈕(鍵盤停上來也看得到全文),量的是裡面的字(`tooltip.spec.md`「何時用」截斷文字那一條、`truncated-text.spec.md`「兩層架構(對齊世界級聯集)」);歷史浮層開著時不出。禁用 Button 殼 —— 會多出左 9 / 右 5 內距與 28 高懸停底,破壞品牌區間距。
   - chevron 只是指示,與 Select 觸發器同款:色 `text-fg-muted`(`../Field/field-controls.spec.md` icon 純指示方向)、線粗同全域 1.75、尺寸走「字級↔icon tier」= `ICON_SIZE.lg` 20(對應標題 text-body-lg)、開啟時 `rotate-180`(與歷史浮層同一份時長與曲線 = `overlayIndicatorMotion`,見「動畫總表」)。
   - 關閉=`<Button dismiss size="sm">`(header 專屬 sm);新對話=Button text sm iconOnly。
   - **固定 anatomy 恆渲染**:標題觸發、新對話 +、關閉 × 不因缺 callback 而消失 —— 以 callback 有無決定渲染,同一個面板在不同頁就長得不一樣:`onNewConversation`/`onClose` 為必填 prop;歷史相關 callback 可省略但列仍顯示。

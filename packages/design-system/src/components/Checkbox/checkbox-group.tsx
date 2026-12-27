@@ -76,7 +76,7 @@ const CheckboxGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @
   ({ className, orientation = 'vertical', ...props }, ref) => {
     // Field 整合 a11y(2026-07-17 d10i1):role="group" 的 <div> 無法被 <FieldLabel htmlFor> 命名 →
     // 自讀 fieldCtx 接 aria-labelledby / aria-describedby / aria-invalid,讓群組在 accessibility tree
-    // 有名稱、描述與錯誤狀態(對齊 RadioGroup Root 的 fieldCtx 接線,radio-group.tsx L164-166)。
+    // 有名稱、描述與錯誤狀態(同 radio-group.tsx 的 RadioGroup)。
     // standalone(無 Field)時皆 undefined,consumer 經 {...props} 傳的 aria-* 照舊生效(置於 spread 前故可被覆蓋)。
     const fieldCtx = useFieldContext()
     return (
