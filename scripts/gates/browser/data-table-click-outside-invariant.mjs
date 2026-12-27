@@ -2146,8 +2146,13 @@ const keepAt = async (page, d, id, part) => {
   for (let k = 0; part && k < 3; k++) { await page.evaluate((part) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = Math.round((box.scrollHeight - box.clientHeight) * part) }, part); await d.settle() }
   const at = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop); if (part ? at < 100 : at !== 0) throw new InstrumentError(`${id}:沒有捲到位(${at})`)
 }
-/** 動一次資料,接下來 12 格畫面裡,原本看得到、還在的列離原處最遠多少(999 = 有列不見) */
-const movedBy = (page, how) => page.evaluate(async ({ how, look }) => { const seen = new Function('return ' + look)(), all = seen(), was = how === '拿掉頂端' ? all.slice(1) : all, far = []; window.__keepNo = all[0][0]; window.__keep(how); for (let i = 0; i < 12; i++) { await new Promise((r) => requestAnimationFrame(r)); const now = new Map(seen()); far.push(...was.map(([no, y]) => (now.has(no) ? Math.round(Math.abs(now.get(no) - y)) : 999))) } return Math.max(...far) }, { how, look: KEEP_LOOK })
+/** 動一次資料,接下來 12 格畫面裡,原本看得到、還在的列離原處最遠多少(999 = 有列不見)。給 `away` = 動資料前先把整張表藏起來(分頁籤切走),動完那幾次再打開、從打開後量 */
+const movedBy = (page, how, away) => page.evaluate(async ({ how, away, look }) => { const seen = new Function('return ' + look)(), all = seen(), was = how === '拿掉頂端' ? all.slice(1) : all, far = []; window.__keepNo = all[0][0]
+  const tab = document.querySelector('#before').parentElement, pause = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r)) }
+  if (away?.[0] === '捲一點') { document.querySelector('[data-datatable-hscroll]').scrollTop -= 15; away = away.slice(1) }
+  if (away) { tab.style.display = 'none'; await pause(); for (const one of away) { window.__keep(one); await pause() } tab.style.display = '' }
+  if (how) window.__keep(how)
+  for (let i = 0; i < 12; i++) { await new Promise((r) => requestAnimationFrame(r)); const now = new Map(seen()); far.push(...was.map(([no, y]) => (now.has(no) ? Math.round(Math.abs(now.get(no) - y)) : 999))) } return Math.max(...far) }, { how, away, look: KEEP_LOOK })
 /** 自己掛一張有選單的表 → `open` 打開選單、回傳怎麼關 → 換成別的、強制回收 → 表格與選單都要不在 */
 const closeFrees = (open) => async ({ page, d }) => {
   const cdp = await page.context().newCDPSession(page)
@@ -2398,6 +2403,35 @@ const SOURCE_ROWS = [
       }
       return [out.every(([, moved]) => moved <= 1), out.map(([name, moved]) => `${name} ${moved === 999 ? '有列不見' : moved}`).join('、')]
     } },
+  { id: 'Q-keep-place-hidden', group: 'keep', show: 'keep-30', what: '整張表藏著時(分頁籤切走)上面的列多了、少了一次或兩次,或打開的同一刻才換,跨不跨虛擬捲動門檻都有(單行、換行、釘欄)→ 打開後每一格畫面,看得到的列都停在原處;剛換完就藏起來、藏著又換一次也一樣',
+    run: async ({ page, d }) => {
+      const out = [], at = async (tail, n) => { await keepAt(page, d, n === 200 ? `keep-virtual${tail}` : `keep-${n}${tail}`, 0.5) }
+      for (const [name, tail] of [['單行', '-flat'], ['換行', ''], ['釘欄', '-pins']]) for (const [n, ...away] of [[30, '刪'], [30, '插'], [30, '加很多'], [31, '刪'], [200, '刪'], [200, '插', '插'], [200, '剩十列']]) { await at(tail, n); out.push([`${name}${n}藏著${away.join('')}`, await movedBy(page, '', away)]) }
+      for (const n of [30, 200]) { await at('', n); out.push([`換行${n}打開時插`, await movedBy(page, '插', [])]) }
+      // 捲到一半就切走:最後那一點還沒回報,以回報過的位置為準
+      for (const n of [30, 200]) { await at('', n); out.push([`換行${n}捲一點就藏又刪`, await movedBy(page, '', ['捲一點', '刪'])]) }
+      for (const [name, tail] of [['換行', ''], ['釘欄', '-pins']]) {
+        await at(tail, 200); const was = await page.evaluate((look) => new Function('return ' + look)()(), KEEP_LOOK)
+        await page.evaluate(() => { window.__keep('插'); document.querySelector('#before').parentElement.style.display = 'none' }); await d.settle()
+        await page.evaluate(() => window.__keep('刪')); await d.settle(); await page.evaluate(() => { document.querySelector('#before').parentElement.style.display = '' }); await d.settle()
+        const now = new Map(await page.evaluate((look) => new Function('return ' + look)()(), KEEP_LOOK)); out.push([`${name}200插完就藏又刪`, Math.max(...was.map(([no, y]) => (now.has(no) ? Math.round(Math.abs(now.get(no) - y)) : 999)))])
+      }
+      return [out.every(([, moved]) => moved <= 1), out.map(([name, moved]) => `${name} ${moved === 999 ? '有列不見' : moved}`).join('、')]
+    } },
+  { id: 'Q-keep-place-own-scroll', group: 'keep', show: 'keep-30', what: '整張表藏著時上面的列多了、少了,打開的同時產品自己捲(停在剛新增的那一列、捲回最上面)→ 停在產品捲到的位置,不被放回原處',
+    run: async ({ page, d }) => {
+      const out = []
+      for (const [name, tail] of [['單行', '-flat'], ['換行', '']]) for (const n of [30, 200]) for (const how of ['刪', '插']) for (const to of ['最上面', '最底']) {
+        if (to === '最底' && name === '換行' && n === 200) continue // 底下的列掛上才量得到多高,底會跟著長,不是這裡要量的
+        await keepAt(page, d, n === 200 ? `keep-virtual${tail}` : `keep-${n}${tail}`, 0.5)
+        out.push([`${name}${n}藏著${how}打開時捲到${to}`, await page.evaluate(async ({ how, to }) => {
+          const box = document.querySelector('[data-datatable-hscroll]'), tab = document.querySelector('#before').parentElement, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r)) }
+          tab.style.display = 'none'; await frames(3); window.__keep(how); await frames(3); tab.style.display = ''; const end = () => box.scrollHeight - box.clientHeight, asked = to === '最底' ? end() : 0; box.scrollTop = asked
+          await frames(12); return Math.round(Math.abs(box.scrollTop - Math.min(asked, end())))
+        }, { how, to })])
+      }
+      return [out.every(([, off]) => off <= 1), out.map(([name, off]) => `${name} 差 ${off}`).join('、')]
+    } },
   { id: 'Q-keep-place-filter', group: 'keep', show: 'keep-virtual', what: '捲在中間,篩掉一半的列 → 還在的第一列停在原處,同一張表虛擬、不虛擬都一樣',
     run: async ({ page, d }) => {
       const look = () => page.evaluate((look) => new Function('return ' + look)()(), KEEP_LOOK), out = []
@@ -2638,14 +2672,28 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /anchorTo: keepPlace \? 'end' : 'start'/, "anchorTo: 'start'") },
   { id: 'only-top-row-anchors', group: 'keep', what: '只認最上面看得到的那一列:它自己被拿掉就不補(虛擬化器原本的做法)', file: DATA_TABLE, red: ['Q-keep-place'],
     apply: (src) => replaceOnce(src, /const topIsBack = keepPlace && /, 'const topIsBack = false && ') },
-  { id: 'cross-on-jumps', group: 'keep', what: '換成虛擬捲動的那一次,捲動位置照舊、不照那一列的新位置(修前)', file: DATA_TABLE, red: ['Q-keep-place-cross'],
+  { id: 'cross-on-jumps', group: 'keep', what: '換成虛擬捲動的那一次,捲動位置照舊、不照那一列的新位置(修前)', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-hidden'],
     apply: (src) => replaceOnce(src, /if \(useVirtual && heldRow\) \{/, 'if (false) {') },
   { id: 'cross-back-jumps', group: 'keep', what: '跨過去再跨回來:虛擬化器掛回同一個捲動盒時改用盒子此刻的位置', file: DATA_TABLE, red: ['Q-keep-place-cross'],
-    apply: (src) => replaceOnce(src, /virtualizer\.scrollOffset = Math\.max\(0, row\.start - heldRow\.below\)\n[^\n]*\n\s*virtualizer\['_detachedFrom'\] = null/, 'virtualizer.scrollOffset = Math.max(0, row.start - heldRow.below)') },
+    apply: (src) => replaceOnce(src, /    virtualizer\['_detachedFrom'\] = null\n/, '') },
   { id: 'cross-off-jumps', group: 'keep', what: '換回整張都畫的那一次,不把那一列捲回原處(修前)', file: DATA_TABLE, red: ['Q-keep-place-cross'],
-    apply: (src) => replaceOnce(src, /if \(box && to !== null\) box\.scrollTop = to/, '') },
-  { id: 'cross-heights-lost', group: 'keep', what: '換成虛擬捲動時不把量好的列高交給虛擬化器:每一列從估計高重來', file: DATA_TABLE, red: ['Q-keep-place-cross'],
+    apply: (src) => replaceOnce(src, /if \(!useVirtual\) show\(\); return/, 'return') },
+  { id: 'cross-heights-lost', group: 'keep', what: '換成虛擬捲動時不把量好的列高交給虛擬化器:每一列從估計高重來', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-hidden'],
     apply: (src) => replaceOnce(src, /heldRow\?\.sizes \?\? EMPTY_VIRTUAL_ITEMS/, 'EMPTY_VIRTUAL_ITEMS') },
+  { id: 'away-not-kept', group: 'keep', what: '藏著時資料變了,照藏著的捲動盒讀到的 0 算:當成捲在最上面,不留(修前)', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
+    apply: (src) => replaceOnce(src, /const isAway = \(\) => centerBodyRef\.current\?\.clientHeight === 0/, 'const isAway = () => false') },
+  { id: 'away-heights-not-kept', group: 'keep', what: '整張都畫的換行表不記每一列多高:藏著時資料變了,照估計高算那一列在哪', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
+    apply: (src) => replaceOnce(src, /store\.heights\.set\(idOf\.get\(target\), blockSize\)/, 'void 0') },
+  { id: 'away-zero-counts', group: 'keep', what: '補位置的那一筆還沒送到就藏起來,送到時讀到的 0 當成捲到最上面', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
+    apply: (src) => replaceOnce(src, /!offset && instance\.scrollElement\?\.clientHeight === 0 \? instance\.scrollOffset \?\? 0 : offset/, 'offset') },
+  { id: 'away-not-placed', group: 'keep', what: '再打開時沒有人放位置:停在瀏覽器放回來的藏之前的位置', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
+    apply: (src) => replaceOnce(src, /if \(!\(Math\.abs\(box\.scrollTop - Math\.min\(store\.seen, box\.scrollHeight - box\.clientHeight\)\) > 1\)\) show\(\)/, 'void 0') },
+  { id: 'away-own-scroll-lost', group: 'keep', what: '再打開時不看位置是誰放的:打開的同時產品自己捲過,也被捲回去', file: DATA_TABLE, red: ['Q-keep-place-own-scroll'],
+    apply: (src) => replaceOnce(src, /if \(!\(Math\.abs\(box\.scrollTop - Math\.min\(store\.seen, box\.scrollHeight - box\.clientHeight\)\) > 1\)\) show\(\)/, 'show()') },
+  { id: 'away-own-scroll-recorded', group: 'keep', what: '產品自己捲的那一筆先記成「藏之前的位置」,才輪到放位置:看起來沒人捲過', file: DATA_TABLE, red: ['Q-keep-place-own-scroll'],
+    apply: (src) => replaceOnce(src, /    if \(cb\.clientHeight\) store\.show\(\)[^\n]*\n/, '') },
+  { id: 'away-zero-kept', group: 'keep', what: '整張都畫的表剛捲一點就藏起來,那一筆送到時讀到的 0 當成位置記下來', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
+    apply: (src) => replaceOnce(src, /store\.seen = cb\.clientHeight \? store\.top = cb\.scrollTop : NaN/, 'store.seen = store.top = cb.scrollTop') },
   { id: 'moved-with-content-counts', group: 'keep', what: '位置跟著內容搬的那一段算成使用者捲的:捲動中篩選就進「快滾時分批補列」,只補幾列(修前)', file: DATA_TABLE, red: ['Q-keep-place-rolling'],
     apply: (src) => replaceOnce(src, /if \(withContent\) \{/, 'if (false) {') },
   { id: 'pulled-to-end-counts', group: 'keep', what: '列變少、瀏覽器把位置收回到底的那一段算成使用者捲的:捲到快到底時篩選就只補幾列(修前)', file: DATA_TABLE, red: ['Q-keep-place-rolling'],
