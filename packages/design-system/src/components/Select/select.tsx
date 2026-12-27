@@ -449,8 +449,9 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
   return (
     <>
       {value
-        // 表格自動行高的格裡:Tag 只佔編輯框框內一行字的高(nakedCellTagAreaInsetEdit;進編輯不位移、列不長高)
-        ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{selectedLabel}</Tag>
+        // 表格自動行高的格裡:Tag 只佔編輯框框內一行字的高(nakedCellTagAreaInsetEdit;進編輯不位移、列不長高)。
+        // 收滑鼠:截斷時滑過看得到全文,跟唯讀、多選一樣;點它照樣開清單,所以游標跟外框一樣。清單開著時不收,提示才不會跟清單疊在一起
+        ? <Tag size={size} color={optionTagColor(selectedOpt)} className={cn('cursor-pointer', open && 'pointer-events-none', nakedCellTagAreaInsetEdit[size])}>{selectedLabel}</Tag>
         : <span className="min-w-0 truncate text-fg-muted">{placeholder ?? defaultPlaceholder}</span>
       }
       <span className="flex-1" />

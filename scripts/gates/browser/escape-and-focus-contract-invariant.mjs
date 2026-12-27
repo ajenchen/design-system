@@ -41,6 +41,7 @@
  * @implements packages/design-system/src/components/Toast/toast.spec.md#邊界案例 「後面那幾則不高過最前面那則」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」
+ * @implements packages/design-system/src/components/Select/select.spec.md#tag 模式 「滑過標籤或用鍵盤停上去看得到全文,由標籤自己出」
  * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#邊界案例 「跟直接寫一樣,檢視 / 唯讀模式照樣顯示選中那一項的名稱」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 + show-all navigator dropdown 「用 Fragment 包起來或條件渲染的 chip 逐一列進選單」
@@ -202,6 +203,7 @@
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
  *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、前面有頭像的選單、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
  *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片(BL-1450)
+ *   T-truncated-tag    單選用標籤顯示、編輯中,標籤的字放不下:滑過標籤 → 標籤自己出全文、離標籤 8px;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
  *   T-truncated-frame  日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值;唯讀的頭像只出名片,名字移過去提示就收;放得下不出(BL-1432、BL-1433)
  *   T-truncated-mode   單選、不限、日期、日期區間、時間欄位從停用、唯讀、檢視換成可編輯:Tab 停上去 → 一個提示、寫的是全文(BL-1450)
  *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
@@ -1648,6 +1650,20 @@ const MUTANTS = [
     file: 'components/Select/select.tsx',
     expectRed: ['T-truncated-gap'],
     apply: (src) => replaceOnce(src, /\{\.\.\.rendered\.frameProps\(rest\)\}/, '{...rendered.frameProps(rest)} onPointerMove={rest.onPointerMove}'),
+  },
+  {
+    id: 'truncated-tag-hover-deaf',
+    what: '單選的標籤編輯中不收滑鼠,滑過看不到全文(BL-1450 修前)',
+    file: 'components/Select/select.tsx',
+    expectRed: ['T-truncated-tag'],
+    apply: (src) => replaceOnce(src, /open && 'pointer-events-none', nakedCellTagAreaInsetEdit/, "'pointer-events-none', nakedCellTagAreaInsetEdit"),
+  },
+  {
+    id: 'truncated-tag-over-list',
+    what: '單選的清單開著時標籤還收滑鼠,全文跟清單一起出現',
+    file: 'components/Select/select.tsx',
+    expectRed: ['T-truncated-tag'],
+    apply: (src) => replaceOnce(src, /open && 'pointer-events-none', nakedCellTagAreaInsetEdit/, 'nakedCellTagAreaInsetEdit'),
   },
   {
     id: 'truncated-range-end-near',
@@ -4074,6 +4090,11 @@ function TruncatedFramesScene() {
     </div>
   )
 }
+// 單選用標籤顯示、編輯中:標籤自己出全文,點它照樣開清單(BL-1450)
+function TruncatedTagScene() {
+  const field = (name, label, width) => <div style={{ width, marginBottom: 16 }} data-host={'tag-' + name}><Select display="tag" aria-label="階段" value="a" options={[{ value: 'a', label }, { value: 'b', label: '完成' }]} onChange={() => {}} /></div>
+  return <div style={{ margin: '120px 0 0 300px' }}>{field('long', LONG_LINK, 120)}{field('fits', '驗收', 200)}</div>
+}
 // 就地編輯的表格:停點是格子自己,字由格裡的元件畫(BL-1366);寬 240 → 後面幾欄要捲進來才看得到
 const CELL_COLS = [
   { accessorKey: 'name', header: '品項', meta: { type: 'string', width: 110, editable: true } }, { accessorKey: 'step', header: '階段', meta: { type: 'select', width: 110, editable: true, options: [{ value: 'a', label: LONG_LINK }, { value: 'b', label: '完成' }] } },
@@ -6022,6 +6043,7 @@ const SCENES = {
   truncatedStops: () => <TruncatedStopsScene />,
   truncatedModes: () => <TruncatedModesScene />,
   truncatedFrames: () => <TruncatedFramesScene />,
+  truncatedTag: () => <TruncatedTagScene />,
   truncatedCells: () => <TruncatedCellsScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
   ...Object.fromEntries(['dialog', 'sheet', 'popover'].flatMap((kind) => ['auto', 'effect'].map((how) => ['selfFocus-' + kind + '-' + how, () => <SelfFocusScene kind={kind} how={how} />]))),
@@ -7731,6 +7753,25 @@ async function runChecks(page, only, claim = () => true) {
   await away()
   check('T-truncated-frame', 'contract', '日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值(日期區間 = 起到訖)、對齊外框;唯讀的頭像只出名片,從名字移過去提示就收、從頭像滑進名片也不出;放在自己是停點的一塊裡也一樣;放得下 → 不出(修前:要滑到字上,日期只出那一端)',
     frames.toAvatar === '' && frames.intoCard === '1 張名片、0 個提示' && Object.entries(frameWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => frames[name][spot] === want)), frames)
+
+  // ── T-truncated-tag ──(標籤原本不收滑鼠,滑過看不到全文;收了之後點它還要能開清單,清單開著時不出)
+  await scene('truncatedTag')
+  const overTag = async (name, wait = 2500) => {
+    await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 9)
+    const at = await page.evaluate((name) => { const tag = document.querySelector(`[data-host="tag-${name}"] [data-tag-root]`), text = tag.querySelector('[data-tag-text]'), r = tag.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, cut: text.scrollWidth > text.clientWidth } }, name)
+    await page.mouse.move(at.x, at.y, { steps: 3 })
+    await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: wait }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
+    await d.settle()
+    return { ...at, tip: await page.evaluate((name) => { const tips = [...document.querySelectorAll('[role="tooltip"]')]; return tips.map((t) => t.textContent).join('|') + (tips.length ? ` ${tipGap(document.querySelector(`[data-host="tag-${name}"] [data-tag-root]`))}` : '') }, name) }
+  }
+  const expanded = () => page.evaluate(() => document.querySelector('[data-host="tag-long"] [role="combobox"]').getAttribute('aria-expanded') === 'true')
+  const tagFits = await overTag('fits', 900), tagLong = await overTag('long')
+  needs(tagLong.cut && !tagFits.cut, 'truncatedTag:長的標籤沒有被截,或短的被截了', { tagLong, tagFits })
+  await page.mouse.click(tagLong.x, tagLong.y); await d.settle()
+  const tagPress = { open: await expanded(), tip: (await overTag('long', 900)).tip, stillOpen: await expanded() }
+  check('T-truncated-tag', 'contract', '單選用標籤顯示、編輯中,字放不下 → 滑過標籤只出一個提示、寫的是全文、離標籤 8px;放得下 → 不出;點標籤照樣開清單,清單開著時滑過不出(修前:只有鍵盤停上去看得到)',
+    tagLong.tip === `${LONG_LINK_TEXT} 8` && tagFits.tip === '' && tagPress.open && tagPress.stillOpen && tagPress.tip === '', { long: tagLong.tip, fits: tagFits.tip, ...tagPress })
+  await d.press('Escape'); await away()
 
   // ── T-truncated-mode ──(停用、唯讀、檢視換成可編輯之後,鍵盤一路停過去;區間有起、訖兩個停點)
   const switched = {}
