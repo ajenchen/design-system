@@ -177,7 +177,7 @@ prefix icon 跟 label 同色（foreground），不是 fg-muted：它是 label �
 - `font-medium` (500)
 - `text-fg-muted` (neutral-7);DropdownMenu / ContextMenu 的 `DropdownMenuLabel` 用 `fg-secondary`(`../DropdownMenu/dropdown-menu.spec.md`「A11y 預設」)
 - 不可選、不可 hover
-- 尺寸與一般 item 相同
+- 尺寸與一般 item 相同;放不下時換行、不截斷,沒有空白的長字在字中斷行
 
 ### Message row(訊息列,2026-09-08 AI 建議、user 採納:原話(逐字)「沒有結果的高度可以跟只有一列選項的時候一樣，我沒意見」「那就照empty 的文字」,登記簿 UD-H11 / UD-H12)
 

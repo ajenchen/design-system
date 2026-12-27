@@ -25,6 +25,8 @@
  *         W          SelectMenu 面板寬的視窗上限(2026-11-28 R93;select-menu.spec.md「架構」:視窗不夠寬時照浮層通則縮,上限 = 視窗寬 − 2rem):
  *                    選項字比視窗長、視窗 360 寬 → 面板寬 = 視窗寬 − 2rem、整個在視窗內、第一列的字在列內截斷(有省略號、不凸出面板);
  *                    對照列:同一份選項在 1280 寬 → 面板比上限窄(上限不作用)、字不截斷(一般寬度畫面不變)。
+ *                    DropdownMenuContent、DropdownMenuSubContent 同一條(BL-1450;dropdown-menu.spec.md「浮層規格」最大寬度;右鍵選單、分割按鈕、帳號選單、路徑收合都是這兩個):
+ *                    同樣兩種視窗,而且窄的那一種滑過截斷的字要出全文提示(item-anatomy.spec.md「單行截斷 → tooltip」)。
  *         (Calendar「+N」清單的半列上限 —— 標題列 + N 列 + 半列、上限寫在 PopoverContent 外殼上 —— 由 scripts/gates/browser/calendar-month-invariant.mjs
  *          ML-half 在真的月曆上量「捲在頂端時可見底邊切在第 N + 1 列的一半」,對照組 = maxHeight 不設;公式 halfRowCap 與本閘 L 列同一支。2026-11-26)
  *         每一格另外量定位外殼:1 倍螢幕上 computed `will-change` 是 transform(自己一層合成圖層;沒有這一層,1 倍螢幕上底下的捲動區可能捲不動)。
@@ -41,6 +43,7 @@
  *       (c″) list-cap  CommandList 不理會 maxHeight 參數                           → L-list-cap、L-list-cap-tall 紅
  *       (d) submenu    DropdownMenuSubContent 拿掉 maxHeight(修前的缺口)           → S 紅
  *       (e) select-menu-width  SelectMenu 面板拿掉 maxWidth(修前:沒有視窗上限,360 寬時面板 665、右緣超出 313)→ W-select-menu-narrow 紅(W-select-menu-wide 是對照列,照綠)
+ *       (e′) dropdown-width / submenu-width  主選單 / 子選單拿掉 maxWidth(修前)→ 各自的 narrow 紅;menu-text-pointer  列裡的字不收指標(修前)→ 兩個 narrow 紅(沒有全文提示)
  *       (f) overflow-names-*  「+N」名單拿掉捲動區 / 觸發點不捲 / 捲動區自己當 Tab 停點  → N-overflow-long 紅
  *       (h) command-dialog-*  外框改回跟著內容 → K-dialog、K-dialog-loading 紅;CommandList 不告訴外框它的上限 → K-dialog-cap 紅
  *       (g) own-layer  樣式表拿掉外殼的 will-change(修前:只有 1.5 倍以上螢幕由 floating-ui 寫) → 每一格都紅(K 除外:對話框不是錨定浮層,沒有定位外殼)
@@ -104,6 +107,10 @@ const CASES = [
   { id: 'N-overflow-short', q: { case: 'overflow-short' }, names: 'fits', what: '對照列:「+N」名單 4 個 → 卡片包住內容、不是捲動區' },
   { id: 'W-select-menu-narrow', q: { case: 'select-menu-long' }, width: 'clamped', viewport: { width: 360, height: 600 }, what: 'SelectMenu 選項字比視窗長、視窗 360 寬 → 面板寬 = 視窗寬 − 2rem、整個在視窗內、長字在列內截斷' },
   { id: 'W-select-menu-wide', q: { case: 'select-menu-long' }, width: 'natural', what: '對照列:同一份選項、視窗 1280 寬 → 面板比上限窄、字不截斷(一般寬度畫面不變)' },
+  { id: 'W-dropdown-narrow', q: { case: 'dropdown-long' }, width: 'clamped', fullText: true, viewport: { width: 360, height: 600 }, what: 'DropdownMenu 項目字比視窗長、視窗 360 寬 → 選單寬 = 視窗寬 − 2rem、字在列內截斷、滑過看得到全文' },
+  { id: 'W-dropdown-wide', q: { case: 'dropdown-long' }, width: 'natural', what: '對照列:同一份項目、視窗 1280 寬 → 選單比上限窄、字不截斷' },
+  { id: 'W-submenu-narrow', q: { case: 'submenu-long' }, width: 'clamped', fullText: true, viewport: { width: 360, height: 600 }, what: '子選單同一條:360 寬 → 寬 = 視窗寬 − 2rem、截斷、滑過看得到全文' },
+  { id: 'W-submenu-wide', q: { case: 'submenu-long' }, width: 'natural', what: '對照列:子選單、視窗 1280 寬 → 比上限窄、字不截斷' },
 ]
 /** W 列第一個選項的字(= 夾具 LONG_ISSUES[0];量它所在的元素有沒有截斷) */
 const LONG_LABEL = 'PLAT-1204 匯出報表在資料量超過十萬筆時逾時並回傳空白檔案,需調整查詢分頁與背景佇列'
@@ -123,6 +130,9 @@ const MUTATIONS = [
   { name: 'overflow-names-keys', what: '「+N」觸發點不捲名單(只有滑鼠捲得到)', re: /onKeyDown: scrollNames/g, to: 'onKeyDown: undefined', mustFail: ['N-overflow-long'] },
   { name: 'overflow-names-tab-stop', what: '「+N」名單的捲動區自己當 Tab 停點', re: /(ref: namesRef, fillX: true, )viewportTabIndex: -1, /g, to: '$1', mustFail: ['N-overflow-long'] },
   { name: 'select-menu-width', what: 'SelectMenu 面板拿掉 maxWidth(修前:沒有視窗上限)', re: /(: "max\(var\(--radix-popover-trigger-width\), 15rem\)"),\s*maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH\d*/g, to: '$1', mustFail: ['W-select-menu-narrow'] },
+  { name: 'dropdown-width', what: 'DropdownMenuContent 拿掉 maxWidth(修前)', re: /maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH\d*,(\s*(?:\/\/[^\n]*\n\s*)*maxHeight: capHeight\d*\(OVERLAY_AVAILABLE_HEIGHT\d*, maxHeight\))/g, to: '$1', mustFail: ['W-dropdown-narrow'] },
+  { name: 'submenu-width', what: 'DropdownMenuSubContent 拿掉 maxWidth(修前)', re: /(maxHeight: capHeight\d*\(OVERLAY_AVAILABLE_HEIGHT\d*\)), maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH\d*/g, to: '$1', mustFail: ['W-submenu-narrow'] },
+  { name: 'menu-text-pointer', what: 'DropdownMenu 列裡的字不收指標(修前:截斷的字滑過沒有全文)', re: /textTakesPointer && !disabled && "pointer-events-auto"/g, to: 'false', mustFail: ['W-dropdown-narrow', 'W-submenu-narrow'] },
   { name: 'own-layer', css: true, what: '樣式表拿掉定位外殼的 will-change(修前)', re: /(\[data-radix-popper-content-wrapper\]\s*\{\s*)will-change:\s*transform;?/g, to: '$1', mustFail: CASES.filter((c) => !c.dialog).map((c) => c.id) },
 ]
 
@@ -164,11 +174,11 @@ const MEASURE = (longLabel) => {
   })()
   // W 列:長選項的字所在的最內層元素(找字,不靠 class);截斷 = 內容比框寬 / 高,省略號 = text-overflow 或單行 line-clamp
   const label = (() => {
-    const el = [...c.querySelectorAll('[cmdk-item] *')].filter((e) => e.textContent === longLabel).pop()
+    const el = [...c.querySelectorAll('[cmdk-item] *, [role="menuitem"] *')].filter((e) => e.textContent === longLabel).pop()
     if (!el) return null
     const s = getComputedStyle(el)
     const b = el.getBoundingClientRect()
-    return { right: b.right, truncated: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1, ellipsis: s.textOverflow === 'ellipsis' || s.webkitLineClamp === '1' }
+    return { left: b.left, top: b.top, bottom: b.bottom, right: b.right, truncated: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1, ellipsis: s.textOverflow === 'ellipsis' || s.webkitLineClamp === '1' }
   })()
   const shell = c.closest('[data-radix-popper-content-wrapper]')
   return { layer: shell && getComputedStyle(shell).willChange, dpr: window.devicePixelRatio, avail: px(cs.getPropertyValue('--radix-popper-available-height')), maxH: px(cs.maxHeight), maxHraw: cs.maxHeight, h: r.height, inner: c.clientHeight, top: r.top, bottom: r.bottom,
@@ -250,6 +260,15 @@ async function runAll(mutation = null) {
       if (c.width === 'clamped') {
         if (!near(m.w, wCap, 0.5)) problems.push(`面板寬 ${m.w.toFixed(1)} ≠ 視窗寬 − 2rem = ${wCap}(選項字比視窗長,應被夾住)`)
         if (!(m.label.truncated && m.label.ellipsis)) problems.push(`長選項沒有在列內截斷(截斷 ${m.label.truncated}、省略號 ${m.label.ellipsis})`)
+        if (c.fullText) {
+          // 滑過截斷的字 → 全文提示(夾具的停留時間 500ms);提示的字要跟選項一樣長
+          const y = (m.label.top + m.label.bottom) / 2
+          await page.mouse.move(m.label.left + 40, y)
+          await page.mouse.move(m.label.left + 48, y, { steps: 4 })
+          const shown = await page.waitForFunction((t) => [...document.querySelectorAll('[role="tooltip"]')].some((e) => e.textContent === t), LONG_LABEL, { timeout: 3000, polling: 'raf' }).then(() => true, () => false)
+          if (!shown) problems.push('滑過截斷的字沒有出現全文提示')
+          await page.mouse.move(1, 1, { steps: 4 })
+        }
       } else {
         if (!(m.w < wCap - 0.5)) problems.push(`一般寬度:面板寬 ${m.w.toFixed(1)} 碰到上限 ${wCap}(上限不該作用)`)
         if (m.label.truncated) problems.push('一般寬度:長選項被截斷(上限不該作用)')

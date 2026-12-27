@@ -199,6 +199,11 @@ export interface MenuItemProps
    * Consumer 若有合理理由要 2 行 description,可顯式 override。
    */
   descMaxLines?: number | 'none'
+  /**
+   * @internal 整列不收指標時(DropdownMenu 的列:滑過、點選都由外層的 Radix 項目接),放名字與說明的那兩格照樣收 ——
+   * 不收的話,截斷的字滑過出不了全文(item-anatomy.spec.md「單行截斷 → tooltip」;BL-1450)。停用的列照外層,不收。
+   */
+  textTakesPointer?: boolean
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -227,6 +232,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
       size,
       labelMaxLines = 1,
       descMaxLines = 1,
+      textTakesPointer,
       className,
       ...props
     },
@@ -235,6 +241,7 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     const sizeKey = size ?? 'md'
     const labelClampClass = maxLinesClass(labelMaxLines)
     const descClampClass = maxLinesClass(descMaxLines)
+    const textPointerClass = textTakesPointer && !disabled && 'pointer-events-auto'
     const iconPx = ICON_SIZE[sizeKey]
 
     // ── 決定 avatar 容器尺寸 + 對齊模式(item-anatomy.spec.md「Avatar 尺寸選擇」)──
@@ -334,7 +341,8 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           ref={ref}
           className={cn(
             menuItemVariants({ size }),
-            'font-medium text-fg-muted cursor-default pointer-events-none',
+            // 放不下就換行(群組標題不截斷);沒有空白的長字(信箱、檔名)在字中斷行,不跑出選單(BL-1450)
+            'font-medium text-fg-muted cursor-default pointer-events-none wrap-anywhere',
             className,
           )}
           role="presentation"
@@ -441,8 +449,8 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
           size={sizeKey === 'lg' ? 'lg' : 'md'}
           descriptionTone={disabled ? 'disabled' : 'secondary'}
           labelTruncate={false}
-          labelClassName={cn(labelClampClass || 'break-words', disabled && 'text-fg-disabled')}
-          descriptionClassName={cn(descClampClass || 'break-words')}
+          labelClassName={cn(labelClampClass || 'break-words', textPointerClass, disabled && 'text-fg-disabled')}
+          descriptionClassName={cn(descClampClass || 'break-words', textPointerClass)}
           labelEndContent={dim(labelEndContent)}
           labelLineEndContent={lineEndsInItemContent ? dim(hasRowEnd ? tag : hasSlotContent(tag) || hasEndOps ? <>{tag}{endContent}{switchIndicator}</> : undefined) : undefined}
           descriptionLineEndContent={lineEndsInContent ? dim(descriptionLineEndContent) : undefined}

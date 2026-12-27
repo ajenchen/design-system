@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { named } from '@/design-system/lib/named-component'
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
 import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"; import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'; import { hasSlotContent } from "@/design-system/lib/slot-content" // 同一行:本檔超過 800 行上限,只准不變長
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, repositionSubMenus, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, repositionSubMenus, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
@@ -292,6 +292,7 @@ const DropdownMenuContent = React.forwardRef<
         minWidth: minWidth != null
           ? `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width), ${minWidth}px)`
           : `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width))`,
+        maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH, // 字比視窗長時夾在視窗內、由列截斷(BL-1450;dropdown-menu.spec.md「浮層規格」最大寬度)
         // 2026-07-18 viewport-adaptive max-h(對齊 HoverCard/Popover 既有 canonical):夾到「trigger 到
         //   碰撞邊界(已內縮 collisionPadding=8px)的剩餘高度」→ 高選單不溢出視窗、離視窗邊 ≥8px、
         //   短選單仍貼內容;consumer `maxHeight` 為**可選更低上限**(min 取小者)。inline style 非 class,
@@ -359,7 +360,7 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       // 比可用高還高時超出視窗被切掉而且捲不到。現在夾到可用高、超過就在 ScrollArea 裡捲;
       // 短子選單 flex-1 貼內容,畫面與修前相同(py-2 搬到捲動區內層,跟 DropdownMenuContent 同一套)。
       className={cn(floatingLayerClass, 'flex flex-col min-h-0', className)}
-      style={{ boxShadow: 'var(--elevation-200)', minWidth: DROPDOWN_MENU_MIN_WIDTH_PX, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), ...style }}
+      style={{ boxShadow: 'var(--elevation-200)', minWidth: DROPDOWN_MENU_MIN_WIDTH_PX, maxHeight: capHeight(OVERLAY_AVAILABLE_HEIGHT), maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH, ...style }}
       {...props}
       asChild={false}
       onAnimationEnd={(event) => { props.onAnimationEnd?.(event); repositionSubMenus(event) }}
@@ -466,7 +467,7 @@ const DropdownMenuItem = React.forwardRef<
       labelEndContent={labelEndContent} tag={lineEnd} descriptionLineEndContent={badgeAtSecondLine ? badge : descriptionLineEndContent} endContent={endContent} disabled={disabled}
       // Pure visual — Radix parent handles role/aria/interaction
       role="presentation"
-      className="bg-transparent! hover:!bg-transparent pointer-events-none"
+      className="bg-transparent! hover:!bg-transparent pointer-events-none" textTakesPointer
     >
       {label}
     </MenuItem>
@@ -564,7 +565,7 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
         startContent={startContent}
         endContent={endContent}
         role="presentation"
-        className="bg-transparent! hover:!bg-transparent pointer-events-none"
+        className="bg-transparent! hover:!bg-transparent pointer-events-none" textTakesPointer
       >
         {children}
       </MenuItem>
@@ -641,7 +642,7 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
         description={description} readingMode={readingMode}
         disabled={disabled}
         role="presentation"
-        className="bg-transparent! hover:!bg-transparent pointer-events-none"
+        className="bg-transparent! hover:!bg-transparent pointer-events-none" textTakesPointer
       >
         {children}
       </MenuItem>
@@ -743,7 +744,7 @@ const DropdownMenuRadioItem = /* @__PURE__ */ named('DropdownMenuRadioItem', /* 
         description={description} readingMode={readingMode}
         disabled={disabled}
         role="presentation"
-        className="bg-transparent! hover:!bg-transparent pointer-events-none"
+        className="bg-transparent! hover:!bg-transparent pointer-events-none" textTakesPointer
       >
         {children}
       </MenuItem>
