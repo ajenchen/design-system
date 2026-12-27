@@ -109,6 +109,17 @@ const isLinkElement = (node: React.ReactNode): node is React.ReactElement<Breadc
   React.isValidElement<BreadcrumbLinkProps>(node) && (node.type === BreadcrumbLink || node.props.href != null || (node.props.asChild === true && React.isValidElement(node.props.children)))
 
 /**
+ * 那一層的連結:有 `BreadcrumbLink` 就是它;沒有、只放了一個元件或 `<a>` / `<button>`(產品自己包的連結)→ 當成 `asChild`,由選單項按裡面那一顆;
+ * 其他是純文字。元件裡面是什麼這裡看不到:只畫字的元件也會當成連結,點了沒事。
+ */
+function linkIn(content: React.ReactNode): React.ReactElement<BreadcrumbLinkProps> {
+  const nodes = flattenChildren(content)
+  const [only] = nodes
+  const own = nodes.length === 1 && React.isValidElement(only) && (typeof only.type !== 'string' || only.type === 'a' || only.type === 'button')
+  return nodes.filter(isLinkElement).pop() ?? <BreadcrumbLink asChild={own}>{own ? only : content}</BreadcrumbLink>
+}
+
+/**
  * 選單項就是那個連結,`items` 與手寫子項同一支。`BreadcrumbLink` 收到的整包(事件、`target`、`data-*`、ref …)都交給選單項,由它合到連結上,
  * 不逐一抄:2026-12-27 前只抄 `href` 與字,產品寫的 `onClick`、`target` 一收起來就不見。規則與出處 breadcrumb.spec.md「自動折疊」。
  * 不帶的只有麵包屑自己的樣子(`className`);圖示由選單畫。沒有 `href` 也沒有 `onClick` 的那一層跟其他層長得一樣,點了只收起選單。
@@ -287,7 +298,7 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
                   <BreadcrumbEllipsis />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
-                  {entry.ellipsisOf.map((s, j) => collapsedItem(<BreadcrumbLink href={s.href} asChild={s.asChild} startIcon={s.startIcon}>{s.label}</BreadcrumbLink>, `${j}`))}
+                  {entry.ellipsisOf.map((s, j) => collapsedItem(React.cloneElement(s.href == null && !s.asChild ? linkIn(s.label) : <BreadcrumbLink href={s.href} asChild={s.asChild}>{s.label}</BreadcrumbLink>, { startIcon: s.startIcon }), `${j}`))}
                 </DropdownMenuContent>
               </DropdownMenu>
             </BreadcrumbItem>
@@ -350,7 +361,7 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
                 <BreadcrumbEllipsis />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
-                {collapsedItems.map((item, j) => collapsedItem(flattenChildren(item.props.children).filter(isLinkElement).pop() ?? <BreadcrumbLink>{item.props.children}</BreadcrumbLink>, `collapsed-${j}`))}
+                {collapsedItems.map((item, j) => collapsedItem(linkIn(item.props.children), `collapsed-${j}`))}
               </DropdownMenuContent>
             </DropdownMenu>
           </BreadcrumbItem>
