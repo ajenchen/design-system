@@ -382,7 +382,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 | Ariakit 0.4.19 [`tab-store` 原始碼](https://unpkg.com/@ariakit/core@0.4.19/esm/tab/tab-store.js) | 沒指定預設頁時,選第一個可用的 | 不換 |
 | Radix Tabs(本元件的底) | 不處理 | 不換 |
 
-「選中之後才停用就換」查到 WordPress `TabPanel` 與 Base UI 兩家,不是各家一致;指定的預設頁一開始就停用時,Base UI 刻意留著,跟本元件不同。採用的依據是上面那三點。
+「選中之後才停用就換」查到 WordPress `TabPanel` 與 Base UI([原始碼](https://unpkg.com/@base-ui/react@1.10.0/tabs/root/TabsRoot.mjs))兩家,不是各家一致;指定的預設頁一開始就停用時,Base UI 刻意留著,跟本元件不同。採用的依據是上面那三點。
 
 **同類元件**:
 
