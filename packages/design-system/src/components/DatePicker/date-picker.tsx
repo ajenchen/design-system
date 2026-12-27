@@ -258,8 +258,7 @@ function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: 
   if (isoDateMatch) {
     const [, y, m, d, timeText] = isoDateMatch
     // 時間段:越界(25:99、下午13:00)或認不得的字 → 不合法(JS Date 會把越界的時分默默進位,不能交給它判)
-    // 英文的 AM / PM 任何語系都收(en-CA 自己寫「p.m.」)
-    const time = timeText === undefined ? null : parseTimeText(timeText, opts.locale, getDateTimeFormatter) ?? parseTimeText(timeText, 'en-US', getDateTimeFormatter)
+    const time = timeText === undefined ? null : parseTimeText(timeText, opts.locale, getDateTimeFormatter)
     if (timeText !== undefined && time === null) return { iso: null, valid: false }
     const date = new Date(Number(y), Number(m) - 1, Number(d))
     if (isNaN(date.getTime()) || date.getMonth() !== Number(m) - 1) return { iso: null, valid: false }

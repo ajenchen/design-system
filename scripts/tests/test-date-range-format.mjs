@@ -283,6 +283,7 @@ const ROWS = [
   ['Q13', 'en-US「2:61 PM」→ null(分 0–59)', (lib) => parsed(lib, '2:61 PM', 'en-US'), null],
   ['Q14', 'zh-TW 帶秒「下午2:30:15」→ 14:30:15', (lib) => parsed(lib, '下午2:30:15', 'zh-TW'), '14:30:15'],
   ['Q15', '往返:zh-TW / en-US / en-GB × 0–23 點,預設時間寫法寫出來的字打回去認得回同一個時刻', (lib) => roundTrip(lib), '[]'],
+  ['Q22', '英文 AM / PM 任何語系都收:en-CA(自己寫 p.m.)、zh-TW「2:30 pm」→ 14:30;「13:00 PM」→ null', (lib) => [parsed(lib, '2:30 pm', 'en-CA'), parsed(lib, '2:30 PM', 'zh-TW'), parsed(lib, '13:00 PM', 'zh-TW')].join(), '14:30:0,14:30:0,'],
   // 打字的日期照語系讀(BL-1435)
   ['Q16', '日期往返:10 個語系 × 月份四種寫法 × 年兩種 × 有沒有星期,寫出來的字打回去是同一天', (lib) => shownRoundTrip(lib), '[]'],
   ['Q17', '月份只寫一個字母(J 是 1、6、7 月)→ null,不挑一個', (lib) => shownDay(lib, 'J 5, 2026', 'en-US', { year: 'numeric', month: 'narrow', day: 'numeric' }), null],
@@ -631,6 +632,7 @@ const MUTANTS = [
   ['星期帶的數字也算進年月日(vi)', (s, n) => replaceOnce(s, "rest.replace(name, '')", 'rest', n), ['Q16']],
   ['好幾天寫出來一樣時挑第一天', (s, n) => replaceOnce(s, 'found.length === 1 ? found[0] : null', 'found[0]', n), ['Q17']],
   ['前後找到一千年', (s, n) => replaceOnce(s, 'SHOWN_DAYS_AROUND = 300', 'SHOWN_DAYS_AROUND = 1000', n), ['Q19']],
+  ['英文 AM / PM 只有英文語系收', (s, n) => replaceOnce(s, ' ?? dayPeriodHours(ANY_LOCALE_PERIODS, getFormatter).get(key)', '', n), ['Q22']],
   ['「月」字要打對聲調才認(vi「thang」漏掉)', (s, n) => replaceOnce(s, ".normalize('NFD').replace(/\\p{M}/gu, '')", '', n), ['Q21']],
   ['「月」字後面不能有句點(vi「thg.」漏掉)', (s, n) => replaceOnce(s, ".toLowerCase().trim().replace(/\\.$/, '')", '.toLowerCase().trim()', n), ['Q21']],
   ['「月」字只認長寫(vi「thg」漏掉)', (s, n) => replaceOnce(s, "return (['long', 'short'] as const).some(", "return (['long'] as const).some(", n), ['Q21']],

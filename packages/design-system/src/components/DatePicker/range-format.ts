@@ -308,10 +308,13 @@ function dayPeriodHours(locale: string, getFormatter: DateRangeFormatterFactory)
   return table
 }
 
+/** 任何語系都收的上下午字:英文 AM / PM */
+const ANY_LOCALE_PERIODS = 'en-US'
+
 /**
  * 打字解析的時間段(DatePicker `typeable` 的輸入框:顯示跟語系之後,框裡是「下午2:30」「2:30 PM」這種寫法)【AI 推導 2026-11-26】:
  * - 沒有上下午的字 → 24 小時(0–23),與改前相同(「14:30」照舊打得進去);
- * - 有上下午的字 → 只認這個語系 12 小時制寫得出來的字(大小寫不分),時必須是那個字底下真的會出現的值(「下午13:00」不收);
+ * - 有上下午的字 → 只認這個語系 12 小時制寫得出來的字、與英文的 AM / PM(大小寫不分;en-CA 自己寫「p.m.」,打「2:30 pm」一樣要收),時必須是那個字底下真的會出現的值(「下午13:00」不收);
  * - 分、秒 0–59;認不得的字、前後都有字 → `null`(呼叫端標 aria-invalid)。
  */
 export function parseTimeText(text: string, locale: string, getFormatter: DateRangeFormatterFactory = defaultFactory): TimeOfDay | null {
@@ -325,7 +328,8 @@ export function parseTimeText(text: string, locale: string, getFormatter: DateRa
   if (minutes > 59 || seconds > 59) return null
   const shownHour = Number(hourText)
   if (markers.length === 0) return shownHour <= 23 ? { hours: shownHour, minutes, seconds } : null
-  const hours = dayPeriodHours(locale, getFormatter).get(`${markers[0].toLocaleLowerCase(locale)}|${shownHour}`)
+  const key = `${markers[0].toLocaleLowerCase(locale)}|${shownHour}`
+  const hours = dayPeriodHours(locale, getFormatter).get(key) ?? dayPeriodHours(ANY_LOCALE_PERIODS, getFormatter).get(key)
   return hours === undefined ? null : { hours, minutes, seconds }
 }
 
