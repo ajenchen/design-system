@@ -218,7 +218,7 @@ function useOverflowCount({
 }): { visibleCount: number; listId: string } {
   const [visibleCount, setVisibleCount] = React.useState(totalCount)
   const listId = React.useId()
-  // totalCount=1 fast path:single-tag case 直接 visible 不跑 measurement loop(後面有欄位內搜尋框時照量:要替打的字讓位,見 `startFit` soleStays)。
+  // totalCount=1 fast path:single-tag case 直接 visible 不跑 measurement loop(後面有欄位內搜尋框時照量:要替打的字讓位,見 `tagRoom` soleStays)。
   // (歷史:c90d029 曾移除此 bypass,後復原 — 移除會造成 narrow cell 1-selected 跑 unbounded Tag
   // measurement 後 visibleCount=0 → 顯 +1 indicator 而非 single tag,違反 PeoplePicker length===1
   // 走 PersonDisplay SSOT。)明確 unhide(從 length>1 降到 1 時可能殘留 hidden)。
@@ -361,7 +361,7 @@ export function OverflowTagList({ items, size, wrap, renderTag, renderHiddenTag,
   // Select 的 tag 模式沒有這層 wrapper,一直是正的 —— 這層 wrapper 是 useOverflowCount 量寬用的,寬度量法不變
   //(flex 容器在 flex row 裡 shrink-0 的 max-content 寬 = 內容寬,跟區塊盒相同)。閘:`scripts/gates/browser/tag-field-vertical-inset.mjs`。
   return (
-    <span ref={listRef} data-overflow-list={listId} data-overflow-circle={overflowShape === 'circle' ? '' : undefined} className="contents">
+    <span ref={listRef} data-overflow-list={listId} className="contents">
       {items.map((item, i) => (
         // 2026-05-14 I5 fix(per codex M31 verdict + user 抓到 avatar stack 堆疊方向不一致):
         // 加 z-index per-index — 前 item z 高(對齊 MultiPersonDisplay zIndex: visible.length - i

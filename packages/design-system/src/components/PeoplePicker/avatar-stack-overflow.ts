@@ -45,7 +45,7 @@ import { FIT_EPSILON_PX, layoutBorderBox } from '@/design-system/lib/layout-box'
  * @param overlapPx — Negative margin overlap between siblings(default = `AVATAR_STACK_OVERLAP_PX`,CSS 雙生 `--avatar-stack-overlap`)
  * @returns visible count(0 ≤ visible ≤ total)。若全部 fit 則 visible = total(無 +N chip);否則 visible 為 max fit。
  */
-export function getAvatarStackVisibleCount({
+function getAvatarStackVisibleCount({
   availablePx,
   total,
   avatarPx,
