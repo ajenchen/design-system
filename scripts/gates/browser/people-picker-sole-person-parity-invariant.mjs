@@ -52,6 +52,7 @@
  *         收在「+N」裡的標籤字型晚到,當下與之後改寬都跟直接這樣打開相同,那一排不凸出(BL-1292、BL-1356)。
  *         多人欄位在欄位內搜尋打字:放得下時頭像都在,打再長欄位都是那個寬;還露著頭像時字沒被切掉(BL-1408)。
  *         窄的時候,標籤樣式下拉的提示字與唯讀的時間只有一行(BL-1378)。
+ *         標籤欄位原地換模式、換尺寸:每個零件的位置跟一開始就那樣相同,0 次「ResizeObserver loop」錯誤(BL-1431)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
@@ -418,6 +419,9 @@ const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <
   : k === 'sized' ? <PeoplePicker multiple width={size} mode={mode} clearable={loading === '清除鈕'} loading={loading === true} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" />
   : k === 'rigid' ? <span style={{ flex: 'none', width: v, height: 20 }} /> : k === 'fixed' ? (v === 'people' ? <PeoplePicker multiple clearable width={60} people={TEAM} value={TEAM.slice(0, 2)} onChange={() => {}} aria-label="負責人" /> : <Select clearable width={60} options={MIXED} value="o1" onChange={() => {}} aria-label="狀態" />)
   : k === 'people' ? <PeoplePicker multiple width={wide} mode={mode} loading={loading} className={className} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" /> : <Combobox width={wide} size={size} mode={mode} className={className} options={MIXED} value={v.map((n: number) => 'o' + n)} onChange={() => {}} aria-label="標籤" />
+// 原地換模式、換尺寸的標籤欄位:單獨放(檢視也畫箭頭),或跟一個多人欄位包在一小排、旁邊有標題
+w.__swap = (mode: any, size: any, fresh: boolean, widths: number[], beside: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="swap">{widths.map((width) => { const tags = <Combobox multiple searchable searchIn="trigger" clearable showDisplayEndIcon size={size} mode={mode} options={TAGS} value={TAGS.slice(0, 5).map((o) => o.value)} onChange={() => {}} aria-label="標籤" />
+  return <div key={width} data-swap={width} className="flex items-center gap-2" style={{ width }}>{beside ? <><span className="min-w-0 truncate">供應商對帳與付款排程總表</span><div className="flex min-w-0 items-center gap-2">{tags}<PeoplePicker multiple clearable width={124} size={size} mode={mode} people={TEAM} value={TEAM.slice(0, 1)} onChange={() => {}} aria-label="審核人" /></div></> : tags}</div> })}</div></TooltipProvider>)) }
 // 窄的時候只有一行:標籤樣式的下拉還沒選值、唯讀的時間
 w.__lines = (widths: any) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="lines">{widths.select.map((width: number) => <div key={'s' + width} data-cell={'下拉 ' + width}><Select display="tag" width={width} options={TAGS} value="" placeholder="請選擇一個處理狀態" onChange={() => {}} aria-label="狀態" /></div>)}{widths.time.map((width: number) => <div key={'t' + width} data-cell={'時間 ' + width}><TimePicker mode="readonly" width={width} locale="zh-TW" value="10:30" onChange={() => {}} aria-label="時間" /></div>)}</div></TooltipProvider>)) }
 // 拖窄再拖寬:並排的水平表單、標題旁邊的小排,裡面的標籤與多人欄位填滿寬
@@ -1209,6 +1213,29 @@ const rowFitsRow = { id: 'row-fits', group: 'later', show: 'late-inside', what: 
   return [!bad.length, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(0, 4).join(';')}` : `${cells} 格都對`]
 } }
 
+/** 只剩「+N」時,放標籤的那一格換了模式也不變寬,尺寸通知叫不醒它。換尺寸一次只畫一排:同頁還有別排時,那一排的錯誤會被蓋掉 */
+const swapRow = { id: 'swap-in-place', group: 'swap', show: 'late-inside', what: '標籤欄位原地換模式(唯讀、停用、檢視)、換尺寸:每個零件的位置跟一開始就那樣相同,頁面收到 0 次「ResizeObserver loop」錯誤(BL-1431)', run: async ({ page }) => {
+  const { bad, cells, only } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)) }, seen = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible', boxes = () => [...document.querySelectorAll('[data-swap]')]
+    const read = () => boxes().map((box) => [...box.querySelectorAll('[data-tag-root], [data-overflow-indicator], svg')].filter(seen).map((e) => { const r = e.getBoundingClientRect(), x = box.getBoundingClientRect().left; return `${e.matches('svg') ? '圖示' : e.matches('[data-tag-root]') ? '標籤' : e.textContent.trim()} ${Math.round(r.left - x)}–${Math.round(r.right - x)}` }).join('、'))
+    const modes = ['readonly', 'disabled', 'view'], steps = (from, to, by) => Array.from({ length: (to - from) / by + 1 }, (_, i) => from + i * by), bad = []; let cells = 0, only = 0, loops = 0
+    const hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }; window.addEventListener('error', hear)
+    const swap = async (from, to, widths, beside) => {
+      window.__swap(...from, true, widths, beside); await settle(); loops = 0; window.__swap(...to, false, widths, beside); await settle(); const got = read(), late = loops, at = `${beside ? '一小排 ' : ''}${from.join(' ')} → ${to.join(' ')}`
+      only += boxes().filter((box) => ![...box.querySelectorAll('[data-tag-root]')].some(seen)).length; cells += widths.length
+      window.__swap(...to, true, widths, beside); await settle(); const want = read()
+      if (late) bad.push(`${at} ${widths[0]}px 起:${late} 次「ResizeObserver loop」`)
+      got.forEach((text, i) => { if (text !== want[i]) bad.push(`${at} ${widths[i]}px:換過來 ${text},一開始就這樣是 ${want[i]}`) })
+    }
+    for (const a of modes) for (const b of modes) if (a !== b) await swap([a, 'md'], [b, 'md'], steps(40, 400, 8), false)
+    for (const width of steps(230, 390, 10)) { await swap(['edit', 'md'], ['edit', 'lg'], [width], true); await swap(['edit', 'lg'], ['edit', 'md'], [width], true) }
+    window.removeEventListener('error', hear); window.__show('late-inside'); await settle()
+    return { bad, cells, only }
+  })
+  if (only < 20) throw new InstrumentError(`swap-in-place:只有 ${only} 格只剩「+N」,量不到`)
+  return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(0, 4).join(';')}` : `${cells} 格都相同`]
+} }
+
 /** 很窄、只剩「+N」時它是唯一的資訊:那一格的最窄寬少算左右內距,就被裁一截 */
 const plusWholeRow = { id: 'plus-whole', group: 'tags', show: 'late-inside', what: '標籤欄位很窄、只剩「+N」(唯讀、停用、檢視):外框放得下「+N」時整個看得到,不被裁一截、不跑到自己那一格外(BL-1297)', run: async ({ page }) => {
   const [bad, cells, only] = await page.evaluate(async () => {
@@ -1402,6 +1429,7 @@ const SOURCE_ROWS = [
   firstPaintRow,
   ownLimitsRow,
   plusWholeRow,
+  swapRow,
   viewOneRow,
   oneTagRoomRow,
   shownQuietRow,
@@ -1499,6 +1527,10 @@ const TAG_LIST = 'components/OverflowIndicator/overflow-tag-list.tsx'
 const HUG_ROOM = 'lib/hug-room.ts'
 const LAYOUT_BOX = 'lib/layout-box.ts'
 const SOURCE_MUTANTS = [
+  { id: 'mode-unheard', group: 'swap', what: '唯讀、停用、檢視互換時沒有重算:只剩「+N」時箭頭多讓或少讓 8px', file: 'components/Combobox/combobox.tsx', red: ['swap-in-place'],
+    apply: (s) => replaceOnce(s, / refit=\{width \+ resolvedMode\}/, '') },
+  { id: 'size-unheard', group: 'swap', what: '換尺寸時沒有當場重算:等尺寸通知才算,頁面收到「ResizeObserver loop」', file: TAG_LIST, red: ['swap-in-place'],
+    apply: (s) => replaceOnce(s, / \+ refit \+ size\n/, ' + refit\n') },
   { id: 'typing-room-unclaimed', group: 'typing', what: '全部露出來要多寬,沒算打的字', file: OVERFLOW, red: ['fraction-widths'],
     apply: (s) => replaceOnce(s, /whole: \(\) => needs\(total\)/, 'whole: () => needs(total) - typed') },
   { id: 'shadow-parent', group: 'later', what: '修前:當作外框外面一定有 parentElement', file: HUG_ROOM, red: ['shadow-root'],
@@ -1633,7 +1665,7 @@ const SOURCE_MUTANTS = [
 /** 4 秒以上的列在 CI 要幾秒(2026-12-27 本機單獨跑的秒數 × 2.4;舊的幾列照 job 160699017404 的中位數),只給分片排時間用;加了慢的列就補一筆 */
 const SOURCE_ROW_SECS = {
   'label-whole': 37, 'mixed-later': 37, 'tags-fewer': 33, 'people-fewer': 29, 'quiet': 26, 'tags-beside-title': 18, 'late-font': 15, 'people-fixed-alone': 14, 'typing-room': 13,
-  'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
+  'swap-in-place': 16, 'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
   'fraction-widths': 5, 'tags-fill-later': 4, 'listed-single': 4, 'gap-nine': 4, 'gap-more': 4, 'gap-label': 4, 'gap-focus': 4, 'gap-avatars': 4, 'picked-stack': 3, 'picked-pill': 3,
 }
 /** 判定時把紅的列連同量到的值再印在最後:CI 只留每一支的最後 40 行,紅的常常在前面被截掉 */
