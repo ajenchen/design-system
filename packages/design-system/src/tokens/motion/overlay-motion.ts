@@ -79,7 +79,7 @@ export { overlayIndicatorMotion } from './overlay-indicator-motion'
 
 // 進場只播一次(motion.spec.md):浮層開著時整塊藏起來(display:none)再切回來,瀏覽器會把 CSS 動畫從頭播一次(https://drafts.csswg.org/css-animations-1/)
 // → 藏起來那一刻在元素上記一筆 `data-entered`,記著就不再播;開始收起時拿掉,再打開照樣進場。整頁聽一次,七種浮層與遮罩都不必自己接。
-if (typeof ResizeObserver !== 'undefined') {
+if (typeof document !== 'undefined' && typeof ResizeObserver !== 'undefined') {
   const hidden = new ResizeObserver((entries) => {
     for (const { target } of entries) if (!target.getClientRects().length) {
       target.toggleAttribute('data-entered', true)
