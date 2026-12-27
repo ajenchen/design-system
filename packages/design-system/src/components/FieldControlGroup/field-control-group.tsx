@@ -100,9 +100,8 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           // (聚焦那條 → 滑過那條 → 開著那條;2026-11-13 拿 repo 裝的 tailwindcss 4.2.2 編這幾個 class 實看)—— 只寫上一行的話,
           // 聚焦又被滑過的那一格會被滑過那條蓋回 3。下面兩條多帶一個條件、權重較高,不看排序。
           '[&>*:focus-within:hover]:z-[4] [&>*[data-field-open]:hover]:z-[4]',
-          // 停用 = 0,滑過也不抬;認誰、為什麼 → field-control-group.spec.md「停用的那一格」。只看成員自己,不往成員裡面找。
-          // 多帶自己的 `[data-field-control-group]`:權重才高過上面滑過 / 聚焦那幾條,不看樣式表排序。
-          '[&[data-field-control-group]>:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]:not(:focus))]:z-0',
+          // 停用的那一格:最底層、補框、鄰居畫共用的那條線(樣式 → styles/base.css;認誰、為什麼 → field-control-group.spec.md「停用的那一格」)
+          'field-group-disabled',
           // 驗證錯誤的成員,那一圈畫在紅框裡面:鄰居緊貼著,四周沒有空間(focus-canonical.md「問題二」;什麼時候畫 → field.spec.md「Error × focus 疊加 canonical」)
           '[&>[aria-invalid=true]:focus-visible:not([data-pointer-focus]):not(:read-write)]:focus-ring-inset-in-border [&>[aria-invalid=true][data-field-open][data-field-keyboard-open]]:focus-ring-inset-in-border',
           // border overlap(重疊一個欄位框寬,讀 --field-border-width;2026-11-25 前寫死 -ml-px,值不變)
@@ -111,16 +110,8 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           '[&>*:not(:first-child):not(:last-child)]:rounded-none',
           '[&>*:first-child:not(:last-child)]:rounded-r-none',
           '[&>*:last-child:not(:first-child)]:rounded-l-none',
-          // 停用格的框(K12);為什麼補、兩個主題的顏色為什麼不同 → field-control-group.spec.md「停用的那一格」。灰底照全域 `bg-disabled`,不動。
-          // 認 `framed-control` 記號 = 平常就沒有框的文字鈕不補;多帶自己的屬性 = 權重高過 Button 自己「停用又被滑過 / 按住」的框色
-          '[&[data-field-control-group]>:is([data-field-mode=disabled],button.framed-control:is(:disabled,[data-disabled-focusable]))]:border-[var(--border-on-disabled)]',
-          // 停用格補的框,跟鄰居共用的那一邊不補(鄰居有看得見的框才算):停用的在最底層,那條線由鄰居畫
-          '[&[data-field-control-group]>.framed-control:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]):has(+.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])))]:border-r-transparent',
-          '[&[data-field-control-group]>.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])):not([data-field-mode=disabled],:disabled,[data-disabled-focusable])+.framed-control:is([data-field-mode=disabled],:disabled,[data-disabled-focusable])]:border-l-transparent',
           // 兩格共用的那條線:深色只由一格畫,跟外框同色(field-control-group.spec.md「共用的那條線」;樣式 → styles/base.css)
           'seam-row',
-          // 停用的次要、三級按鈕留著平常的底(Button 自己停用時底是透明的,深色的框少疊那一層就比旁邊暗)→ 同一段。按下的切換鈕停用時照 Button 自己的底
-          '[&[data-field-control-group]>button.framed-control:is(:disabled,[data-disabled-focusable]):not(.text-on-emphasis,[aria-pressed=true],[data-state=on])]:bg-surface',
           className,
         )}
         data-field-control-group=""
