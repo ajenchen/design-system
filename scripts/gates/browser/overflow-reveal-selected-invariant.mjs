@@ -2522,7 +2522,7 @@ const ROW_SECS = {
  * 分片時各片另外要做的事大約幾秒:第 0 片 = 本體(兩段)加現行原始碼那一趟,最後一片 = storybook 那一段的對照組。
  * 它們一次只用一條線,突變是三條線一起跑,所以乘 3。
  */
-const LANES = 3, BODY_SECS = LANES * 350, STORY_CONTROL_SECS = LANES * 140
+const SOURCE_LANES = 3, BODY_SECS = SOURCE_LANES * 350, STORY_CONTROL_SECS = SOURCE_LANES * 140
 
 // 比真實路徑(lib/direct-run.mjs):經符號連結叫的時候只比字串會什麼都不跑、exit 0
 if (isDirectRun(import.meta.url)) {
@@ -2531,7 +2531,7 @@ if (isDirectRun(import.meta.url)) {
   // 原始碼段先跑(不需要 storybook 建置);`--source` 只跑這段,分片時只有最後一片跑後面 storybook 那一段
   const sourceOnly = ARGS.includes('--source') || (SHARD && SHARD.k !== SHARD.n - 1)
   if (!sourceOnly) requireStorybookBuild(path.join(STATIC, 'index.json')) // 缺建置就照舊馬上結束,不先開瀏覽器
-  const sourceExit = await runSourceRows({ name: 'overflow-reveal-selected', harness: MOTION_HARNESS, rows: MOTION_ROWS, mutants: MOTION_MUTANTS, selftest: SELFTEST, lanes: LANES, shard: SHARD, secs: ROW_SECS, ahead: SHARD ? Array.from({ length: SHARD.n }, (_, k) => (k === 0 ? BODY_SECS : 0) + (k === SHARD.n - 1 ? STORY_CONTROL_SECS : 0)) : undefined })
+  const sourceExit = await runSourceRows({ name: 'overflow-reveal-selected', harness: MOTION_HARNESS, rows: MOTION_ROWS, mutants: MOTION_MUTANTS, selftest: SELFTEST, lanes: SOURCE_LANES, shard: SHARD, secs: ROW_SECS, ahead: SHARD ? Array.from({ length: SHARD.n }, (_, k) => (k === 0 ? BODY_SECS : 0) + (k === SHARD.n - 1 ? STORY_CONTROL_SECS : 0)) : undefined })
   if (sourceExit || sourceOnly) process.exit(sourceExit)
   try {
     if (SELFTEST) {
