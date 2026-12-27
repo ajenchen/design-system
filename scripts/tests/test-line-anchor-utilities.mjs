@@ -7,7 +7,7 @@
  * (2) 單一屬性的 class 排在 line-slot 後面:呼叫處加 `items-start` / `h-*` / `hidden` 就蓋過格子的那一個屬性。
  * (3) tailwind-merge(lib/utils.ts)登記:`cn('my-2', line-bleed)` 只留後者、反過來只留 my-2;`cn('flex items-center h-[1lh]', 'line-slot')` 只留格子;
  *     line-slot 與 line-slot-[…] 互蓋;先寫格子後寫單一屬性兩個都留。
- * (4) Badge / OverflowIndicator 的 10px 數字:leading-none 寫在字級後面,行高不隨產品裝到哪一版 tailwind-merge 而變。
+ * (4) Badge / OverflowIndicator 的 10px 數字:不寫 leading-*,行高跟著外層,也不隨產品裝到哪一版 tailwind-merge 而變(畫出來的位置由 scripts/gates/browser/global-body-font-invariant.mjs 的 C1 量)。
  * (5) 同一條用在全部元件:cn / cva 裡字級(text-body 等)那一串前面已寫過 leading-* 的,字級自己那一串要把 leading-* 寫在後面(2026-12-22,Steps 步驟名稱)。
  * (6) 自己會捲的元素的底(tokens/color/semantic.css `@utility bg-scroller-*`,BL-896):展開 = 透明底色 + 同一個顏色的底圖,
  *     `bg-scroller-surface` 只有深色這樣畫、淺色是一般底色(直角的框開始捲動才不用等網頁程式);
@@ -19,7 +19,7 @@
  * 對照組:
  *   (a) 沒有擴充的 tailwind-merge(套件預設)跑 (3) 的第一格必紅(兩個都留)—— 證明是登記讓它過,不是預設行為剛好對;
  *   (b) 把 base.css 的 line-bleed 改成少除 2 的式子再展開,(1) 必紅 —— 證明 (1) 真的在比式子,不是比空字串;
- *   (c) leading-none 寫在字級前面或拆成另一串,(4) 必紅;
+ *   (c) 放回 leading-none(字級後面、前面或另一串)或寫死別的行高,(4) 必紅;
  *   (d) leading-compact 與字級拆成前後兩串,(5) 必紅;
  *   (e) 底直接寫成 `bg-transparent bg-[image:…]` 兩個 class,(6) 必紅(底圖留著,產品的底色被蓋住);(f) `style` 換底色時仍畫底圖,(6) 必紅;(g) 有 `hover:bg-*` 仍畫底圖,(6) 必紅;(h) 淺色也畫成底圖,(6) 必紅;
  *   (i) 沒有登記字級的 tailwind-merge(套件預設)跑 (7) 必紅(字級被當成顏色刪掉)。
@@ -33,6 +33,7 @@
  *   綠: 全部相符時綠;純運算(固定輸入的 esbuild + Tailwind 編譯),無網路、無時鐘、無亂數、無瀏覽器,重複跑結果恆等。
  *
  * @implements packages/design-system/ds-canonical/rules/ui-development.md#Tailwind 5 條核心 「**自訂 utility 必在 `lib/utils.ts` 註冊 group**(單純的顏色不用,預設就當顏色)」
+ * @implements packages/design-system/src/components/Badge/badge.spec.md#字體例外：`text-[10px]`（documented micro-indicator 例外） 「**行高跟著外層,不另寫 `leading-*`**」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`bg-scroller-*` 把同一個顏色畫成底圖、`background-color` 留透明,瀏覽器就改看 `color-scheme`」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`bg-scroller-surface` 只有深色這樣畫:淺色的 `--surface` 不透明,瀏覽器判得對,照舊是一般底色」
  * @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「`Textarea` 的 `style` 兩種寫法都可以」
@@ -184,14 +185,15 @@ check('(3) cn:先格子後單一屬性兩個都留(靠 CSS 先後蓋過)', () =>
   assert.equal(cn('line-slot', 'h-auto'), 'line-slot h-auto')
 })
 
-// (4) 10px 小數字(Badge / OverflowIndicator sm;badge.spec.md「字體例外」要 leading-none):多數版本的 tailwind-merge 會刪掉字級前面的 leading-*(3.7.1 例外),
-//     寫在前面 = 行高看產品裝到哪一版。兩支都要寫成「字級在前、leading-none 在後」同一串。
+// (4) 10px 小數字(Badge / OverflowIndicator sm;badge.spec.md「字體例外」「行高跟著外層,不另寫 leading-*」):寫在字級前面,多數版本的 tailwind-merge 會刪掉
+//     (3.7.1 例外)、行高看產品裝到哪一版;寫在字級後面,行高就跟外層不一致。這兩支元件檔的 class 字串裡一個 leading-* 都不寫。
 const tenPxProblems = (src) => {
-  const strings = [...src.matchAll(/'([^'\n]*)'/g)].map((m) => m[1]).filter((s) => /(?:^| )(?:text-\[10px\]|leading-none)(?: |$)/.test(s))
-  return strings.filter((s) => !/text-\[10px\] leading-none(?: |$)/.test(s) || !cn(s).includes('leading-none'))
+  const strings = [...src.matchAll(/'([^'\n]*)'/g)].map((m) => m[1])
+  assert.ok(strings.some((s) => /(?:^| )text-\[10px\](?: |$)/.test(s)), '找不到 text-[10px] 那一串(儀器失效)')
+  return strings.filter((s) => /(?:^|[ :])leading-/.test(s))
 }
 for (const rel of ['Badge/badge.tsx', 'OverflowIndicator/overflow-indicator.tsx']) {
-  check(`(4) ${rel}:10px 數字的行高不看 tailwind-merge 版本`, () => assert.deepEqual(tenPxProblems(readFileSync(join(ROOT, 'packages/design-system/src/components', rel), 'utf8')), []))
+  check(`(4) ${rel}:10px 數字不寫行高,跟著外層`, () => assert.deepEqual(tenPxProblems(readFileSync(join(ROOT, 'packages/design-system/src/components', rel), 'utf8')), []))
 }
 
 // (5) 全部元件:一次 cn / cva 呼叫裡,前面的字串寫了 leading-*、後面的字串寫字級而沒有自己在字級後面補 leading-* → 行高留不留得住要看合併工具的版本
@@ -324,9 +326,9 @@ check('對照組 (d):行高與字級拆成前後兩串 → (5) 必紅;同一串�
   assert.equal(splitLeading('probe.tsx', "cn('font-medium leading-compact', lg ? 'text-body-lg' : 'text-body')").length, 2)
   assert.equal(splitLeading('probe.tsx', "cn('font-medium', lg ? 'text-body-lg leading-compact' : 'text-body leading-compact')").length, 0)
 })
-check('對照組 (c):leading-none 寫在字級前面、或拆在另一串 → (4) 必紅', () => {
-  assert.equal(tenPxProblems("'leading-none text-[10px]'").length, 1)
-  assert.equal(tenPxProblems("'rounded-full leading-none', { false: 'px-1 text-[10px]' }").length, 2)
+check('對照組 (c):10px 數字放回 leading-none(後面、前面、另一串)或寫死 1.5 → (4) 必紅;不寫 → 不紅', () => {
+  for (const src of ["'px-1 text-[10px] leading-none font-medium'", "'leading-none text-[10px]'", "'rounded-full leading-none', { false: 'px-1 text-[10px]' }", "'text-[10px] leading-[1.5]'"]) assert.equal(tenPxProblems(src).length, 1, src)
+  assert.deepEqual(tenPxProblems("'px-1 text-[10px] font-medium'"), [])
 })
 check('對照組 (a):沒擴充的 tailwind-merge 兩個都留(是登記讓 (3) 第一格過)', () => {
   assert.equal(defaultTwMerge('my-2', 'line-bleed-[var(--tag-height-md)]'), 'my-2 line-bleed-[var(--tag-height-md)]')
