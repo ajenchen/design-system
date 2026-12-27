@@ -58,25 +58,26 @@ interface Watch {
 }
 const watches = new WeakMap<Document, Watch>()
 
+/** 一份文件一筆,建了就一直留著。不寫在 `watch` 裡:在那裡建,它會一直抓著第一個浮層,關掉之後整塊都收不回來 */
+function createWatch(doc: Document): Watch {
+  const gesture: WheelGesture = { start: null, at: Number.NEGATIVE_INFINITY, taken: null, release: null }
+  const created: Watch = {
+    gesture,
+    boxes: [],
+    leaveEdge: null,
+    onWheel: (event) => {
+      if (event.timeStamp - gesture.at >= WHEEL_GESTURE_GAP_MS) { gesture.start = event.target; gesture.taken = null }
+      gesture.at = event.timeStamp
+      if (!created.leaveEdge && !gesture.taken && onEdge(event, created.boxes)) watchEdge(doc, created)
+    },
+  }
+  watches.set(doc, created)
+  return created
+}
+
 /** 有浮層開著時才看(捕獲階段,早於其他監聽;只讀不擋);最後一個浮層關掉就全部拿掉 */
 function watch(doc: Document, box: HTMLElement): { gesture: WheelGesture; release: () => void } {
-  let current = watches.get(doc)
-  if (!current) {
-    const gesture: WheelGesture = { start: null, at: Number.NEGATIVE_INFINITY, taken: null, release: null }
-    const created: Watch = {
-      gesture,
-      boxes: [],
-      leaveEdge: null,
-      onWheel: (event) => {
-        if (event.timeStamp - gesture.at >= WHEEL_GESTURE_GAP_MS) { gesture.start = event.target; gesture.taken = null }
-        gesture.at = event.timeStamp
-        if (!created.leaveEdge && !gesture.taken && onEdge(event, created.boxes)) watchEdge(doc, created)
-      },
-    }
-    watches.set(doc, created)
-    current = created
-  }
-  const { gesture, boxes, onWheel } = current
+  const { gesture, boxes, onWheel } = watches.get(doc) ?? createWatch(doc)
   if (!boxes.length) doc.addEventListener('wheel', onWheel, { capture: true, passive: true })
   boxes.push(box)
   return {
