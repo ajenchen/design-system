@@ -533,6 +533,7 @@ const BREAKS = {
       f.style.justifyContent = 'flex-end'
       for (const child of f.children) {
         const btns = child.matches('button:not([role]), [role="button"]') ? [child] : [...child.querySelectorAll('button:not([role]), [role="button"]')]
+        child.style.marginRight = '0' // 左邊那一個靠 mr-auto 留在左邊,不拿掉就搬不動
         child.style.order = btns.length > 0 && btns.every(isSel) ? '1' : '2'
       }
     }
