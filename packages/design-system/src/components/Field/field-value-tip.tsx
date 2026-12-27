@@ -6,6 +6,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/compone
 // ── 消費的 SSOT ──
 // - components/Tooltip(Tooltip / TooltipTrigger / TooltipContent):時機、讓位與讀屏照它
 // - spec: patterns/element-anatomy/truncated-text.spec.md「消費者變異點」
+// @story-baseline-allow: 只負責值放不下時的全文提示;Input、TimePicker 的範例沒有值放不下的那一種,畫面由 escape-and-focus-contract 的全文提示那幾列量
 
 export type TipHandlers = Record<string, ((event: React.SyntheticEvent) => void) | undefined>
 const HOVER = ['onPointerMove', 'onPointerLeave', 'onPointerDown', 'onClickCapture'], FOCUS = ['onFocus', 'onBlur']

@@ -12,6 +12,7 @@ import { TOOLBAR_DEFAULT_LABELS } from './toolbar'
 // ── 消費的 SSOT ──
 // - bulk-action-bar.spec.md「寬度邊界」(直接給 `<Button>` 就會收:哪些收、選單項照什麼、按下做什麼)
 // - action-bar.spec.md 第六、七節(末端「⋯」、收合順序、量法)
+// @story-baseline: packages/design-system/src/components/BulkActionBar/bulk-action-bar.stories.tsx#CollapsesWhenNarrow
 // 兩個使用者:BulkActionBar 的 `actions`(整條是 Toolbar)、FileItem 的 `actions`(列尾,不是工具列)。
 
 /** @internal 看得出字、不是切換鈕、不是 asChild 的 `<Button>` = 收起時的選單項推得出來。產品自己寫 `hidden` 藏起來的不收、原樣畫(不出現在列上,也不進「⋯」) */
