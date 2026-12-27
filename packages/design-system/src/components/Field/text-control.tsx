@@ -12,6 +12,11 @@ import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '.
 import { FieldError } from './field'
 import type { FieldMode, FieldVariantInternal } from './field-types'
 
+// ── 消費的 SSOT ──
+// - components/Field(FieldDescriptionRow / FieldError / field-context / field-count):說明列、錯誤字、字數計數照它們
+// - hooks/use-controllable、use-form-reset:受控值與表單重設
+// - spec: components/Field/field-controls.spec.md、form-validation.spec.md
+
 type TextValue = string | number | readonly string[]
 type TextElement = HTMLInputElement | HTMLTextAreaElement
 
