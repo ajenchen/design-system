@@ -127,6 +127,11 @@ IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../..
 
 在面板選日期、時間或按「確定」,框裡打的字(產品沒收下的、打錯的)一樣換成那個值的寫法。
 
+**換回顯示寫法**別家同樣做:
+- [Blueprint `dateInput.tsx`](https://unpkg.com/@blueprintjs/datetime@6.3.8/src/components/date-input/dateInput.tsx):離開欄位後一律顯示格式化的值「`value={(isInputFocused ? inputValue : formattedDateString) ?? ""}`」。
+- [Mantine `DateInput`](https://unpkg.com/@mantine/dates@9.9.2/esm/components/DateInput/DateInput.mjs):預設離開就換回「`fixOnBlur && setInputValue(formatValue(_value))`」;只在離開時換,按 `Enter` 不換(按 `Enter` 也換的依據是下一家)。
+- [Fluent UI `useDatePicker.js`](https://unpkg.com/@fluentui/react-datepicker-compat@0.6.42/lib/components/DatePicker/useDatePicker.js):離開或 `Enter` 都走 `validateTextInput`,讀得出來就換成「`setFormattedDate(newDate && formatDate ? formatDate(newDate) : '')`」。
+
 **打字途中外面換了值**(產品晚一點才存完、別人改了):框裡先留使用者打的字,離開欄位或 `Enter` 時送打完的那一份;沒有要改(改回原本的字、打成新值的寫法)或按 `Esc`,就換成新的值、不送。焦點不在框裡、或在框裡但沒改字時,當下就換【AI 推導 2026-12-26;Blueprint [`DateInput`](https://github.com/palantir/blueprint/blob/develop/packages/datetime/src/components/date-input/dateInput.tsx) 輸入框有焦點時不同步外面的值】。
 
 **數字日期照 `locale` 的日月順序讀**(BL-1435;順序取自 Intl `formatToParts`)【AI 推導 2026-12-27】。別家同樣照語系:

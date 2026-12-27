@@ -73,7 +73,8 @@ Command 是**搜尋 + 鍵盤導覽的指令清單**——提供搜尋框、分�
 Consumer 保留 cmdk 原結構、使用 `<CommandInput>` / `<CommandList>` / `<CommandItem>` 即可,下面每一條都由本元件做好:
 
 - **角色與名稱**:清單 `role="listbox"`,名稱預設「選項」(傳 `label` 覆寫;CommandList 上的 `aria-label` 會被 cmdk 靜默蓋掉)。搜尋框 `role="combobox"` + `aria-expanded` / `aria-controls` 指向清單;**它的讀屏名稱 = Command 根的 `label`**:`CommandDialog` 預設「搜尋指令」、SelectMenu 傳 `searchAriaLabel`、AgentPanel 歷史傳「歷史對話」。**inline `<Command>` 沒有預設**,沒傳 = 名稱空白,而且 axe 量不到。
-- **沒有搜尋框的清單自己佔一站**(2026-12-22【AI 推導:`../../patterns/overlay-surface/overlay-surface.spec.md`「預設:浮層的 body 是一份可選清單 → 走選單列」的「容器必須提供鍵盤與 listbox 結構」】):清單放在 Dialog / Sheet / Popover 主體裡、沒有 `CommandInput` 時,`Tab` 停在清單,`↑` / `↓` 換列,`Enter` 或空白鍵選這一列(勾選清單 = 勾 / 取消),再按 `Tab` 離開到底部按鈕;浮層打開時焦點也落在清單(`../Dialog/dialog.spec.md`「開啟落點」)。
+- **沒有搜尋框的清單自己佔一站**(2026-12-22):清單放在 Dialog / Sheet / Popover 主體裡、沒有 `CommandInput` 時,`Tab` 停在清單,`↑` / `↓` 換列,`Enter` 或空白鍵選這一列(勾選清單 = 勾 / 取消),再按 `Tab` 離開到底部按鈕;浮層打開時焦點也落在清單(`../Dialog/dialog.spec.md`「開啟落點」)。
+  - 出處:[APG Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)「When a single-select listbox receives focus」、「Down Arrow: Moves focus to the next option」;[Headless UI Listbox](https://headlessui.com/react/listbox)「when the listbox is open, the list of options receives focus and is automatically navigable via the keyboard」、「Enter or Space when listbox is open Selects the current item」;[Cloudscape `use-select.js`](https://unpkg.com/@cloudscape-design/components@3.0.1442/select/utils/use-select.js) 沒有搜尋框時打開就聚焦清單「`const activeRef = hasFilter ? filterRef : listbox.listRef`」。後兩家是下拉選單、不是放在對話框裡的清單,清單自己佔一站主要依據 APG。
   - 清單長到要捲也只佔這一站:外面的捲動區讓開(`../ScrollArea/scroll-area.spec.md`「鍵盤捲動」的 `{-1}`)。
   - 有搜尋框時焦點停在搜尋框,清單自己不佔一站;長到要捲時,外面的捲動區照預設佔一站(`../ScrollArea/scroll-area.spec.md`「鍵盤捲動」)。
   - 沒有一列 `↑` / `↓` 停得到時(空的、載入中、全部停用)也不佔,浮層打開時焦點照「開啟落點」往下找。全部停用但帶 `disabledReason` 的停得到,照樣佔一站,打開時焦點一樣不落在清單。

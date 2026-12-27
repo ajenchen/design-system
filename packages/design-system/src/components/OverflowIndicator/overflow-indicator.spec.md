@@ -73,6 +73,7 @@ sm / md 跟 Tag 同階（20/24px），lg 對齊 md（尺寸需求一致，不需
 
 - 底色與字是兩個同大的層(`overflow-indicator.tsx` `CircleFace`),都不是接焦點的觸發點:**底讓左邊那顆頭像的縫與它的移除 ×,字只讓移除 ×**。規則與理由只住 `../Avatar/avatar.spec.md`「頭像堆疊」表「哪一層讓」與「前一項的移除 ×」兩列。
 - 挖不挖由結構決定:所在那一項前面有看得見的堆疊項目(`stacked` 頭像)才挖。Combobox 等消費者不必多傳 prop;單獨出現的 circle `+N` 不挖。
+  - 出處:四家的「+N」自己都是完整的圓,讓位只由外面那一組給。[MUI `AvatarGroup.js`](https://unpkg.com/@mui/material@9.6.0/AvatarGroup/AvatarGroup.js)「+N」就是一顆 Avatar、白邊寫在群組上;[Ant Design `AvatarGroup.js`](https://unpkg.com/antd@6.7.5/es/avatar/AvatarGroup.js) 同樣放一顆 Avatar;[Atlassian `more-indicator.js`](https://unpkg.com/@atlaskit/avatar-group@14.4.20/dist/es2019/components/more-indicator.js) 圓角 50%、外面一圈陰影,不挖;[GitHub Primer `AvatarStack.module.css`](https://github.com/primer/react/blob/%40primer/react%4038.40.0/packages/react/src/AvatarStack/AvatarStack.module.css#L168-L194) 只挖那一組裡第 2 顆起。
 - 堆疊契約是同尺寸:circle 的 `sm` / `md` / `lg`(20 / 24 / 24px)要配同直徑的頭像。
 
 ---
