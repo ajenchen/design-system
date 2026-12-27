@@ -594,7 +594,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // disabled — 顯示純文字 fg-disabled（不可點擊）
     if (!isEditable) {
       const displayText = value ? linkDisplayText(value, label) : null
-      return (
+      const frame = (content: React.ReactNode) => (
         <div
           // readonly:整個外殼開連結(見 renderLinkAnchor;`relative` = 延伸範圍到外殼為止)
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, size, width: fieldWidthVariant(width) }), resolvedMode === 'readonly' && !linkHitAreaFromHost && 'relative', className)}
@@ -607,20 +607,15 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           aria-disabled={resolvedMode === 'disabled' || undefined}
         >
           <span className={cn('flex-1', LINK_HOST_CLASS)}>
-            {resolvedMode === 'disabled'
-              ? (displayText
-                  // 停用:圖示跟字一起是停用色(M24;同 Select 值圖示停用時 fg-disabled 勝出);截斷照樣滑過看全文(同 DatePicker / Select 停用)
-                  ? (valueIcon
-                      ? renderIconRow(valueIcon, <TruncatedText display="block">{displayText}</TruncatedText>, 'text-fg-disabled')
-                      : <TruncatedText display="block" className="text-fg-disabled">{displayText}</TruncatedText>)
-                  : <span className={cn('block truncate', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>)
-              : (value
-                  ? renderLinkValue(value, label, true, valueIcon)
-                  : <span className={cn('block truncate', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>)
-            }
+            {content}
           </span>
         </div>
       )
+      if (!value || !displayText) return frame(<span className={cn('block truncate', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>)
+      if (resolvedMode === 'readonly' && isLinkable(value)) return frame(renderLinkValue(value, label, true, valueIcon))
+      // 停用、唯讀但不是連結的值:截斷照樣滑過看全文,觸發點是整個外框(同 NumberInput / DatePicker / Select)。停用時圖示跟字一起是停用色(M24)
+      const tone = resolvedMode === 'disabled' ? 'text-fg-disabled' : undefined
+      return <TruncatedText display="block" className={valueIcon ? undefined : tone} host={(text) => frame(valueIcon ? renderIconRow(valueIcon, text, tone) : text)}>{displayText}</TruncatedText>
     }
 
     // edit — link 顯示分支（有合法 URL 且未在編輯中）

@@ -1512,6 +1512,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /\n {8}\{\.\.\.\(everLocked && relayTip\(\{\}, tipHandlers, 'hover'\)\)\}/, ''), /relayTip\(\{ \.\.\.props, onBlur \}, tipHandlers, 'focus'\)/, 'relayTip({ ...props, onBlur }, tipHandlers)'),
   },
   {
+    id: 'truncated-input-press-late',
+    what: '文字欄位的提示還沒出來就按在內距上,沒有取消,之後才跳出來',
+    file: 'components/Field/field-value-tip.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /, 'onClickCapture'\]/, ']'),
+  },
+  {
     id: 'truncated-title-no-tip',
     what: '智慧代理的標題被截、鍵盤停在標題鈕上不出全文(BL-1353 修前)',
     file: 'components/AgentPanel/agent-panel.tsx',
@@ -6931,26 +6938,29 @@ async function runChecks(page, only, claim = () => true) {
   // 文字欄位:左內距、圖示、字、右內距各滑一次;每次從外面進來
   const overInput = {}
   await d.focus('[data-host-before]') // 上面那一路 Tab 可能停在某一欄,那一欄的提示還開著
-  for (const [name, spots] of Object.entries({ readonly: ['left', 'icon', 'text', 'right'], disabled: ['left', 'icon', 'text', 'right'], edit: ['text'], inner: ['icon', 'right'], reason: ['icon', 'text'] })) for (const spot of spots) {
+  for (const [name, spots] of Object.entries({ readonly: ['left', 'icon', 'text', 'right'], disabled: ['left', 'icon', 'text', 'right'], edit: ['text'], inner: ['icon', 'right'], reason: ['icon', 'text'], press: ['left'] })) for (const spot of spots) {
     await away(); await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 9) // Radix 離開那一下先留緩衝區,再動一下才收
     await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('truncatedStops:上一個提示收不掉') })
+    const early = name === 'press', host = early ? 'readonly' : name // press = 提示還沒出來就按下去:之後也不出
     const at = await page.evaluate(([name, spot]) => {
       const frame = document.querySelector(`[data-host="input-${name}"] [data-field-mode]`); frame.scrollIntoView({ block: 'center' })
       const r = frame.getBoundingClientRect(), icon = frame.firstElementChild.getBoundingClientRect(), input = frame.querySelector('input')
       return { x: { left: r.left + 4, icon: icon.left + icon.width / 2, text: input.getBoundingClientRect().left + 30, right: r.right - 4 }[spot], y: r.top + r.height / 2, cut: input.scrollWidth > input.clientWidth }
-    }, [name, spot])
+    }, [host, spot])
     needs(at.cut, `truncatedStops:input-${name} 的字放得下`, at)
+    if (early) await page.waitForTimeout(400) // 剛收掉一個的 300 毫秒內,下一個不等 500 就出:那樣按下去時已經出了
     await page.mouse.move(at.x, at.y)
+    if (early) { await page.mouse.down(); await page.mouse.up() }
     await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 900 }).catch(() => {}) // 滑過停 500 才出;編輯中不出,等滿才算
     await d.settle()
     ;(overInput[name] ??= {})[spot] = await page.evaluate((name) => {
       const tips = [...document.querySelectorAll('[role="tooltip"]')], mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2 }, box = document.querySelector('[data-radix-popper-content-wrapper]')
       return tips.map((t) => t.textContent).join('|') + (box && Math.abs(mid(box) - mid(document.querySelector(`[data-host="input-${name}"] [data-field-mode]`))) > 1 ? '(沒對齊外框)' : '')
-    }, name)
+    }, host)
   }
   await away()
   const everySpot = (name, text) => Object.values(overInput[name]).every((tip) => tip === text)
-  const inputsRight = everySpot('readonly', LONG_LINK_TEXT) && everySpot('disabled', LONG_LINK_TEXT) && everySpot('edit', '') && everySpot('reason', '送審中不能改') && overInput.inner.icon.startsWith('查廠商') && !overInput.inner.icon.includes('|') && overInput.inner.right === LONG_LINK_TEXT
+  const inputsRight = everySpot('readonly', LONG_LINK_TEXT) && everySpot('disabled', LONG_LINK_TEXT) && everySpot('edit', '') && everySpot('press', '') && everySpot('reason', '送審中不能改') && overInput.inner.icon.startsWith('查廠商') && !overInput.inner.icon.includes('|') && overInput.inner.right === LONG_LINK_TEXT
   check('T-truncated-stops', 'contract', '欄位或按鈕自己是停點、字放不下 → 鍵盤停上去只有一個提示、寫的是全文(日期區間 = 兩端),讀屏不再當說明念一次;放得下 → 不出(修前:只有滑過看得到)。文字欄位唯讀、停用:滑過外框任何一處都出、對齊外框,裡面的按鈕、外層的停用原因照舊只出自己的',
     inputsRight && Object.values(cutStops).every((s) => s.tips.length === 1 && s.tips[0] === s.clipped && !s.said) && rangeStop.tips.length === 1 && rangeStop.tips[0].startsWith(rangeStop.clipped) && rangeStop.tips[0].length > rangeStop.clipped.length && !rangeStop.said && !fitsStop.tips.length, { ...stops, overInput })
 
