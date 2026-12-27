@@ -6948,7 +6948,7 @@ async function runChecks(page, only, claim = () => true) {
       return { x: { left: r.left + 4, icon: icon.left + icon.width / 2, text: input.getBoundingClientRect().left + 30, right: r.right - 4 }[spot], y: r.top + r.height / 2, cut: input.scrollWidth > input.clientWidth }
     }, [host, spot])
     needs(at.cut, `truncatedStops:input-${name} 的字放得下`, at)
-    if (early) await page.waitForTimeout(400) // 剛收掉一個的 300 毫秒內,下一個不等 500 就出:那樣按下去時已經出了
+    if (early) await page.waitForTimeout(400) // 固定等待:剛收掉一個的 300 毫秒內,下一個不等 500 就出:那樣按下去時已經出了
     await page.mouse.move(at.x, at.y)
     if (early) { await page.mouse.down(); await page.mouse.up() }
     await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 900 }).catch(() => {}) // 滑過停 500 才出;編輯中不出,等滿才算
