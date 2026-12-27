@@ -22,7 +22,7 @@
  *          有的列省略了空欄位、取值函式沒寫替代值 → 那幾列照樣算空白。
  *   紅: 任一格不符即 exit 1;`--selftest` 把每一型的比法換回修前(欄不掛 sortFn = TanStack `'auto'`),判定表必須抓到 ≥ 6 格不符
  *        (人員 / 多人亂排、≤ 10 列的字串分大小寫、≤ 10 列的時間照字元比、單選 / 多選照程式值…),抓不到 = 判定表沒在驗這條規則 → exit 1;
- *        F 另造八種錯法(一律拿欄名當鍵 = 修前、一律用取值函式、看值空不空而不看有沒有鍵、不認表格的 id、拿不到值時補一個字、物件也當成值、名次也當成值、沒有 name 的物件拿到數字也當成名次),各自必須剛好紅它那幾格。
+ *        F 另造七種錯法(一律拿欄名當鍵 = 修前、一律用取值函式、看值空不空而不看有沒有鍵、不認表格的 id、拿不到值時補一個字、物件也當成值、物件有 name 時拿到的數字當成名次),各自必須剛好紅它那幾格。
  *   綠: 全部相符時綠;純函式 + TanStack 純邏輯(table-core),無 DOM、無時鐘、無隨機。
  *
  * Run: `node scripts/tests/test-data-table-column-sorting.mjs`(`--selftest` 跑對照組)
@@ -142,9 +142,9 @@ async function bundleFilter(file, mutate = {}) {
   })
 }
 const TASKS = [
-  { task: '供應商對帳', owner: { name: '林怡君' }, qty: 3, price: 120, dept: { title: '工程部' }, lane: { id: 3, title: '開發' }, floor: { no: 13 }, budget: { amount: 1200 }, stage: { key: 'dev', name: '開發中', at: '2026-06-02' }, labels: [{ key: 'urgent' }] },
-  { task: '盤點', owner: { name: '陳志明' }, qty: 0, price: 80, dept: { title: '倉儲' }, lane: { id: 5, title: '測試' }, floor: { no: 2 }, budget: { amount: 300 }, stage: { key: 'todo', name: '未開始', at: '2026-06-09' }, labels: [] },
-  { task: '新人訓練', owner: null, qty: 5, price: 40, dept: null, lane: null, floor: null, budget: null, stage: null, labels: [{ key: 'hr' }, { key: 'urgent' }] },
+  { task: '供應商對帳', owner: { name: '林怡君' }, qty: 3, price: 120, dept: { title: '工程部' }, lane: { id: 3, title: '開發' }, floor: { no: 13 }, depot: { id: 3, name: '北倉' }, budget: { amount: 1200 }, stage: { key: 'dev', name: '開發中', at: '2026-06-02' }, labels: [{ key: 'urgent' }] },
+  { task: '盤點', owner: { name: '陳志明' }, qty: 0, price: 80, dept: { title: '倉儲' }, lane: { id: 5, title: '測試' }, floor: { no: 2 }, depot: { id: 5, name: '南倉' }, budget: { amount: 300 }, stage: { key: 'todo', name: '未開始', at: '2026-06-09' }, labels: [] },
+  { task: '新人訓練', owner: null, qty: 5, price: 40, dept: null, lane: null, floor: null, depot: null, budget: null, stage: null, labels: [{ key: 'hr' }, { key: 'urgent' }] },
 ]
 // 拿欄名當鍵拿不到值的欄:[欄的寫法, 欄定義, 條件, 該留下的列]
 const SOURCES = [
@@ -163,6 +163,9 @@ const OBJECTS = [
   ['函式拿選項,值本來就是數字', { id: 'lane', accessorFn: (row) => row.lane?.id, meta: { type: 'select' } }, ['is', ['3']], ['供應商對帳']],
   ['路徑拿選項,值本來就是數字', { id: 'lane', accessorKey: 'lane.id', meta: { type: 'select' } }, ['is', ['3']], ['供應商對帳']],
   ['函式拿文字,值本來就是數字', { id: 'floor', accessorFn: (row) => row.floor?.no, meta: { type: 'string' } }, ['contains', '3'], ['供應商對帳']],
+  ['函式拿文字,值是數字、物件另有 name:包含', { id: 'depot', accessorFn: (row) => row.depot?.id, meta: { type: 'string' } }, ['contains', '3'], ['供應商對帳']],
+  ['函式拿文字,值是數字、物件另有 name:是', { id: 'depot', accessorFn: (row) => row.depot?.id, meta: { type: 'string' } }, ['is', '3'], ['供應商對帳']],
+  ['函式拿選項,值是數字、物件另有 name', { id: 'depot', accessorFn: (row) => row.depot?.id, meta: { type: 'select' } }, ['is', ['3']], ['供應商對帳']],
   ['函式拿日期', { id: 'stage', accessorFn: (row) => row.stage?.at, meta: { type: 'date' } }, ['is_on_or_before', '2026-06-05'], ['供應商對帳']],
   ['函式拿清單', { id: 'labels', accessorFn: (row) => row.labels.map((label) => label.key), meta: { type: 'multiSelect' } }, ['has_any_of', ['urgent']], ['供應商對帳', '新人訓練']],
 ]
@@ -173,7 +176,6 @@ const KEYED = [
   ['同鍵', { accessorKey: 'v' }, ['盤點', '', null, undefined, 0, 3, true, false, [], ['林怡君'], '2026-06-01', { name: '林怡君' }]],
   ['取值函式只是排序名次', { id: 'v', accessorFn: (row) => RANK[row.v] ?? 0 }, ['done', 'todo', '', null, undefined]],
   ['有的列省略了空欄位', { id: 'v', accessorFn: (row) => row.v }, [12, null, OMITTED]],
-  ['物件的名次', { id: 'v', accessorFn: (row) => RANK[row.v?.name] ?? 0, meta: { type: 'select' } }, [{ name: 'done' }, { name: 'todo' }, null]],
   ['人員欄,函式拿名次', { id: 'v', accessorFn: (row) => RANK[row.v?.name] ?? 0, meta: { type: 'person' } }, [{ name: 'done' }, { name: 'todo' }, null]],
   ['人員欄,路徑的第一段是 id', { id: 'v', accessorKey: 'v.name', meta: { type: 'person' } }, [{ name: '林怡君' }, { name: '' }, null]],
 ]
@@ -219,19 +221,17 @@ if (SELFTEST) {
   await bundleFilter('column-sorting-filter-always-read.mjs', { 'filter-tree.ts': [OWN, 'false'] })
   await bundleFilter('column-sorting-filter-blank-read.mjs', { 'filter-tree.ts': [OWN, 'own && !isUnreadable(own, personal)'] })
   await bundleFilter('column-sorting-filter-object-value.mjs', { 'filter-tree.ts': [OWN, 'field in Object(row)'] })
-  await bundleFilter('column-sorting-filter-rank-value.mjs', { 'filter-tree.ts': ["own != null && !isUnreadable(own, true) && typeof value === 'number' && !numeric ? own : value", 'value'] })
-  await bundleFilter('column-sorting-filter-number-is-rank.mjs', { 'filter-tree.ts': ['own != null && !isUnreadable(own, true) && typeof', 'own != null && typeof'] })
-  await bundleFilter('column-sorting-filter-filled.mjs', { 'filter-tree.ts': ['const value = read(row)', "const value = read(row) ?? '-'"] })
+  await bundleFilter('column-sorting-filter-number-is-rank.mjs', { 'filter-tree.ts': ['return read(row)', "const value = read(row)\n    return own != null && !isUnreadable(own, true) && typeof value === 'number' && !/number|currency|date/.test(type ?? '') ? own : value"] })
+  await bundleFilter('column-sorting-filter-filled.mjs', { 'filter-tree.ts': ['return read(row)', "return read(row) ?? '-'"] })
   await bundleFilter('column-sorting-filter-panel-name-only.mjs', { 'filter-tree.ts': [' ?? columns.find((col) => getTableColumnId(col) === c.field)', ''] })
   const rows = (list) => list.flatMap(([name]) => [`F ${name}:面板的欄名`, `F ${name}:表格的 id`])
   const keyed = (...names) => names.map((name) => `F ${name}:傳 columns 前後一樣`)
   for (const [what, mod, want] of [
     ['一律拿欄名當鍵(修前)', await import('../.gate-bundles/column-sorting-filter-by-name.mjs'), rows([...SOURCES, ...OBJECTS])],
-    ['有同名的鍵也用取值函式', await import('../.gate-bundles/column-sorting-filter-always-read.mjs'), keyed('取值函式只是排序名次', '物件的名次', '人員欄,函式拿名次', '人員欄,路徑的第一段是 id')], // 兩種名次紅在空白格:null 變成第 0 名
-    ['看值空不空,不看有沒有鍵', await import('../.gate-bundles/column-sorting-filter-blank-read.mjs'), keyed('取值函式只是排序名次', '物件的名次', '人員欄,函式拿名次')],
+    ['有同名的鍵也用取值函式', await import('../.gate-bundles/column-sorting-filter-always-read.mjs'), keyed('取值函式只是排序名次', '人員欄,函式拿名次', '人員欄,路徑的第一段是 id')], // 名次紅在空白格:null 變成第 0 名
+    ['看值空不空,不看有沒有鍵', await import('../.gate-bundles/column-sorting-filter-blank-read.mjs'), keyed('取值函式只是排序名次', '人員欄,函式拿名次')],
     ['物件也當成值', await import('../.gate-bundles/column-sorting-filter-object-value.mjs'), rows(OBJECTS)],
-    ['名次也當成值', await import('../.gate-bundles/column-sorting-filter-rank-value.mjs'), keyed('物件的名次')],
-    ['物件沒有 name,數字也當成名次', await import('../.gate-bundles/column-sorting-filter-number-is-rank.mjs'), rows(OBJECTS.filter(([name]) => name.endsWith('值本來就是數字')))],
+    ['物件有 name 時,拿到的數字當成名次', await import('../.gate-bundles/column-sorting-filter-number-is-rank.mjs'), rows(OBJECTS.filter(([name]) => name.includes('物件另有 name:') || name.endsWith('值是數字、物件另有 name')))],
     ['拿不到值時補一個字', await import('../.gate-bundles/column-sorting-filter-filled.mjs'), [...rows([SOURCES[2]]), ...keyed('有的列省略了空欄位')]],
     ['不認表格的 id', await import('../.gate-bundles/column-sorting-filter-panel-name-only.mjs'), ['F 路徑、沒給 id:表格的 id']],
   ]) {

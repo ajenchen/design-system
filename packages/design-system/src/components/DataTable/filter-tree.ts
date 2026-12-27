@@ -266,14 +266,11 @@ function readerFor(col: FilterTreeColumns[number] | undefined, field: string): (
   if (!read) return undefined
   const type = col.meta?.type
   const personal = !type || type === 'person' || type === 'multiPerson'
-  const numeric = type === 'number' || type === 'currency' || type === 'date'
   return (row) => {
     if (row == null) return undefined
     const own = (row as Record<string, unknown>)[field]
     if (field in Object(row) && !isUnreadable(own, personal)) return own
-    const value = read(row)
-    // 不是數字欄卻拿到數字,而物件有 name 可讀:那個數字是排序用的名次 → 照舊讀物件;沒有 name 的物件讀不出東西,數字就是值
-    return own != null && !isUnreadable(own, true) && typeof value === 'number' && !numeric ? own : value
+    return read(row)
   }
 }
 
