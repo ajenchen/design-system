@@ -10812,16 +10812,18 @@ async function runVariant(page, label, mutate, depEnv, only = null) {
  * 完整判定那一趟(判定模式;selftest 的基準與依賴環境的乾淨基準):每條 lane 掛同一份原始碼,照順序走,別條已經領走的段跳過(段與段互不相依,突變那幾趟本來就只挑幾段走)。判的列與判準跟一條走到底相同,
  * 合回來照段的順序報;任何一列沒有人量到 = 儀器失效。
  * 為什麼:一條走到底在 CI 從 455 秒(2026-12-23)長到超過 600 秒,撞到範圍內最新依賴那條 lane 的每支上限,兩格都被砍(run 51565263133)。
+ * 突變也能這樣走(mutate、only = 它要量的列):這一片的突變比 lane 少時用,見 selftest 的 shared。
  */
-async function runWhole(pages, label, depEnv) {
-  const code = await bundle(null, depEnv)
+async function runWhole(pages, label, depEnv, mutate = null, only = null) {
+  const code = await bundle(mutate, depEnv)
+  mutate?.assertApplied?.()
   const taken = new Set()
   let failure = null
   const claim = (no) => !failure && !taken.has(no) && Boolean(taken.add(no))
-  const lanes = (await Promise.allSettled(pages.map((page) => walk(page, code, null, claim).catch((error) => { failure ??= error; throw error })))).map((r) => r.value)
+  const lanes = (await Promise.allSettled(pages.map((page) => walk(page, code, only, claim).catch((error) => { failure ??= error; throw error })))).map((r) => r.value)
   if (failure) throw failure
   const checks = lanes.flatMap((lane) => lane.checks).sort((a, b) => a.part - b.part)
-  const missing = [...lanes[0].rows].filter((row) => !checks.some((c) => c.id === row))
+  const missing = [...(only ?? lanes[0].rows)].filter((row) => !checks.some((c) => c.id === row))
   if (missing.length) throw new InstrumentError(`分給 ${pages.length} 條 lane 之後,沒有人量到 ${missing.join(' / ')}`)
   return { label, checks }
 }
@@ -10890,14 +10892,16 @@ try {
       ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env })),
     ]
     const results = new Array(queue.length)
-    const lanePages = await openLanes(whole.length ? LANES : Math.min(LANES, queue.length))
-    for (const [i, { title, env }] of whole.entries()) {
-      results[i] = await runWhole(lanePages, title, env).catch((error) => {
-        if (error instanceof InstrumentError) error.message = `${title}:${error.message}`
+    // 突變比 lane 少的片,突變也由全部 lane 分著走:各領一個時多的 lane 空等,而那種片裡的是要換依賴環境、列最多的(return-focus-defer-parked 一條 lane 走 824 秒)
+    const shared = RUN.length < LANES ? queue.length : whole.length
+    const lanePages = await openLanes(LANES)
+    for (const [i, { title, m, env }] of queue.slice(0, shared).entries()) {
+      results[i] = await runWhole(lanePages, title, env, m && mutantFor(SOURCE_ROOT, m.file, m.apply), m && rowsFor(m)).catch((error) => {
+        if (error instanceof InstrumentError) error.message = `${m ? `突變 ${m.id}` : title}:${error.message}`
         throw error
       })
     }
-    let next = whole.length
+    let next = shared
     let laneFailure = null
     const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
       // 任一條 lane 儀器失效就不再領新的突變(整趟本來就不能算通過),其他 lane 把手上那一個跑完再收
