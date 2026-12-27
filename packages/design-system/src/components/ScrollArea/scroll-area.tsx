@@ -162,7 +162,7 @@ const Bar = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
   // asChild Omit(BL-705):子固定是滑塊,傳了合併到的是滑塊、軌道整個不見
   Omit<React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>, 'asChild'>
->(({ className, orientation = 'vertical', ...props }, ref) => (
+>(({ className, orientation, ...props }, ref) => (
   <ScrollAreaPrimitive.ScrollAreaScrollbar
     ref={ref}
     orientation={orientation}
@@ -172,7 +172,7 @@ const Bar = React.forwardRef<
       // z 1:捲軸疊在 z 1 以內的捲動內容(黏頂列)上面;不給更大,否則捲軸會穿出外層頁面 z 2 以上的黏頂列;
       // 外層那一列剛好 z 1 時同值、捲軸在上,仍會穿出(scroll-area.spec.md「A11y 預設」)
       'z-1 flex touch-none select-none',
-      orientation === 'vertical' ? 'h-full w-2.5 border-l border-l-transparent p-[1px]' : 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
+      orientation === 'horizontal' ? 'h-2.5 flex-col border-t border-t-transparent p-[1px]' : 'h-full w-2.5 border-l border-l-transparent p-[1px]',
       className,
     )}
     {...props}
@@ -190,9 +190,9 @@ const Bar = React.forwardRef<
 ))
 
 /** 使用端放在 ScrollArea 內容裡的捲軸(多半是橫向那一條):直接放、包在 Fragment 或別的元件裡,都畫到外框的邊上 */
-const ScrollBar = React.forwardRef<React.ElementRef<typeof Bar>, React.ComponentPropsWithoutRef<typeof Bar>>((props, ref) => {
+const ScrollBar = React.forwardRef<React.ElementRef<typeof Bar>, React.ComponentPropsWithoutRef<typeof Bar>>(({ orientation = 'vertical', ...props }, ref) => {
   const host = React.useContext(BarHost)
-  const bar = <Bar ref={ref} {...props} />
+  const bar = <Bar ref={ref} orientation={orientation} {...props} />
   return host === undefined ? bar : host && createPortal(bar, host)
 })
 ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
