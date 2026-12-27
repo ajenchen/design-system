@@ -7,6 +7,8 @@
  *   2. 之後才停用(`useTabsDisabledFallback`):每個分頁畫出來時登記自己的值、元素與停不停用。目前的那一頁停用、還有可用的
  *      → 在瀏覽器畫出來之前換過去(layout effect),看不到停用的那一刻。
  *   3. 產品控制(傳 `value`):不替產品換,只在開發模式提醒。
+ * 另外管一件:選中的那一顆被刪掉、焦點在另一顆上 → 選它(tabs.spec.md「A11y 預設」;產品控制也通知,換不換由產品)。本來就沒有選中的不管。
+ *   DS 自己判:Radix 分頁從 1.2.6 到 1.2.8 拿掉了一聚焦就切換(只剩方向鍵、Home、End 走過去才切),靠它的話刪完內容空白(BL-1450)。
  */
 import * as React from 'react'
 import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -24,6 +26,10 @@ export interface TabsRegistry {
   register: (value: string, tab: RegisteredTab) => () => void
   /** 內容登記自己:帶產品自己的 `id` 時,分頁的 `aria-controls` 換成那一個(tabs.spec.md「Trigger ↔ panel IDREF 鐵律」) */
   registerPanel: (value: string, panel: HTMLElement) => void
+  /** 焦點到了 `value` 這一顆:選中的是別顆(而且還在)→ true;選中的剛被刪掉 → 重看要不要選它 */
+  focused: (value: string) => boolean | undefined
+  /** Radix 要換頁 */
+  pick: (value: string) => void
 }
 
 export const TabsRegistryContext = React.createContext<TabsRegistry | null>(null)
@@ -60,7 +66,7 @@ export function initialTabValue(defaultValue: string, children: React.ReactNode,
   return tabs.find((tab) => !tab.disabled)?.value ?? defaultValue
 }
 
-const inDocumentOrder = (a: RegisteredTab, b: RegisteredTab) =>
+const inDocumentOrder = ([, a]: [string, RegisteredTab], [, b]: [string, RegisteredTab]) =>
   a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
 
 const panelOf = (tab: RegisteredTab) => tab.el.ownerDocument.getElementById(tab.el.getAttribute('aria-controls') ?? '')
@@ -84,9 +90,11 @@ function focusIsLost(from: RegisteredTab): boolean {
   return focused === null || focused.contains(from.el) || Boolean(panelOf(from)?.contains(focused))
 }
 
-export function useTabsDisabledFallback({ value, controlled, select }: {
+export function useTabsDisabledFallback({ value, controlled, manual, select }: {
   value: string
   controlled: boolean
+  /** 手動切換(`activationMode="manual"`):聚焦不選 */
+  manual: boolean
   select: (value: string) => void
 }): TabsRegistry {
   const tabs = React.useRef(new Map<string, RegisteredTab>())
@@ -100,11 +108,12 @@ export function useTabsDisabledFallback({ value, controlled, select }: {
     valueRef.current = value
   }
   const shownValue = React.useRef(value)
-  /** 已經替哪一頁換過;React 嚴格模式會把 effect 跑兩次,不記就通知兩次 */
+  /** 已經從哪一頁換走(DS 換的、或 Radix 換的);React 嚴格模式會把 effect 跑兩次、產品也可能慢一拍才改 `value`,不記就通知兩次。焦點換一顆就重算 */
   const leftValue = React.useRef<string | null>(null)
   const warned = React.useRef(false)
-  // 只有目前那一頁停用時才加一,平常分頁登記不會讓 Tabs 多畫一次
-  const [checks, setChecks] = React.useState(0)
+  // 只有目前那一頁停用、或已經不在時才加一,平常分頁登記不會讓 Tabs 多畫一次
+  // `gone[0]` = 選中著被刪掉的那一頁;不帶值 = 照舊那一頁,只重看一次(每次都是新陣列,effect 才會再跑)
+  const [gone, recheck] = React.useReducer((last: unknown[], value: string | undefined) => [value ?? last[0]], [])
 
   const registry = React.useMemo<TabsRegistry>(() => ({
     registerPanel: (tabValue, panel) => {
@@ -115,12 +124,22 @@ export function useTabsDisabledFallback({ value, controlled, select }: {
       tabs.current.set(tabValue, tab)
       const panel = panels.current.get(tabValue)
       if (panel) pointAtContent(tab.el, panel)
-      if (tabs.current.get(valueRef.current)?.disabled) setChecks((n) => n + 1)
+      if (tabs.current.get(valueRef.current)?.disabled) recheck(undefined)
       return () => {
         if (tabs.current.get(tabValue) === tab) tabs.current.delete(tabValue)
+        if (tabValue === valueRef.current) recheck(tabValue)
       }
     },
-  }), [])
+    focused: (tabValue) => {
+      leftValue.current = null
+      if (tabs.current.has(valueRef.current)) return tabValue !== valueRef.current
+      recheck(undefined)
+    },
+    pick: (tabValue) => {
+      leftValue.current = valueRef.current
+      select(tabValue)
+    },
+  }), [select])
 
   React.useLayoutEffect(() => {
     if (shownValue.current !== value) {
@@ -136,12 +155,13 @@ export function useTabsDisabledFallback({ value, controlled, select }: {
       }
       heldFocus.current = false
     }
-    if (controlled || leftValue.current === value || !tabs.current.get(value)?.disabled) return
-    const next = [...tabs.current].filter(([, tab]) => !tab.disabled).sort(([, a], [, b]) => inDocumentOrder(a, b))[0]
+    const current = tabs.current.get(value)
+    if (leftValue.current === value || (current ? controlled || !current.disabled : manual || gone[0] !== value)) return
+    const next = [...tabs.current].filter(([, tab]) => !tab.disabled && (current || tab.el.matches(':focus'))).sort(inDocumentOrder)[0]
     if (!next) return
     leftValue.current = value
     select(next[0])
-  }, [checks, value, controlled, select])
+  }, [gone, value, controlled, manual, select])
 
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production') {
@@ -158,7 +178,7 @@ export function useTabsDisabledFallback({ value, controlled, select }: {
       }, CONTROLLED_WARNING_DELAY_MS)
       return () => window.clearTimeout(timer)
     }
-  }, [checks, value, controlled])
+  }, [gone, value, controlled])
 
   return registry
 }

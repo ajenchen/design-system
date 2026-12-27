@@ -166,7 +166,7 @@ const Tabs = React.forwardRef<
     defaultValue: initialValue,
     onChange: onValueChange,
   })
-  const registry = useTabsDisabledFallback({ value: currentValue, controlled: value !== undefined, select: setCurrentValue })
+  const registry = useTabsDisabledFallback({ value: currentValue, controlled: value !== undefined, manual: props.activationMode === 'manual', select: setCurrentValue })
   // 一開始就換過頁也要讓產品知道現在是哪一頁;只通知一次
   const initialChange = React.useRef(value === undefined && initialValue !== (defaultValue ?? '') ? initialValue : null)
   React.useEffect(() => {
@@ -187,7 +187,7 @@ const Tabs = React.forwardRef<
         <TabsPrimitive.Root
           ref={ref}
           value={currentValue}
-          onValueChange={setCurrentValue}
+          onValueChange={registry.pick}
           {...props}
           // Root 本來是裸 Radix(`display: block`),在「高度受限的 flex column 容器」裡會**斷鏈**:
           // Dialog / Sheet 的契約是 header/footer `shrink-0` + Body `flex-1 min-h-0` → 空間不夠時 body 內捲
@@ -834,10 +834,9 @@ const TabsTriggerBase = React.forwardRef<
       onFocus={(e) => {
         props.onFocus?.(e)
         pointerFocusGuard.onFocus(e)
-        // Radix 一聚焦就切換。右鍵選單、從它開的對話框關掉時還回來的焦點不是使用者走過來的 → 不切換,Tab 停點也留在選中的那一顆(tabs.spec.md「A11y 預設」)。
-        // 整排已經沒有選中的(選中的那一顆剛被刪掉,焦點接到隔壁)→ 照舊切過去,否則內容整片空白
-        const tab = e.currentTarget, current = tab.closest('[role="tablist"]')?.querySelector('[role="tab"][aria-selected="true"]')
-        if (current && current !== tab && isGivenBack(tab)) e.preventDefault()
+        // 舊版 Radix(1.2.6)一聚焦就切換。右鍵選單、從它開的對話框關掉時還回來的焦點不是使用者走過來的 → 不切換,Tab 停點也留在選中的那一顆(tabs.spec.md「A11y 預設」)。
+        // 整排已經沒有選中的(選中的那一顆剛被刪掉,焦點接到隔壁)→ 切過去,否則內容整片空白(tabs-disabled-fallback.ts)
+        if (registry?.focused(tabValue) && isGivenBack(e.currentTarget)) e.preventDefault()
       }}
       onKeyDown={(e) => { props.onKeyDown?.(e); sortable?.onKeyDown(e); pointerFocusGuard.onKeyDown(e) }}
       onBlur={(e) => { props.onBlur?.(e); pointerFocusGuard.onBlur(e) }}
