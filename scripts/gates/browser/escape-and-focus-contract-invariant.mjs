@@ -306,7 +306,11 @@
  *                      (focus-canonical.md「E. 浮層程式落點」;2026-11-26 產品 canary 回報 C11:修前 Dialog / Sheet 畫 2px 框,Popover 同族、早已抑制)
  *   F-open-landing     Dialog / Sheet / Popover 的 body 第一個欄位是 DS 下拉(Select;表單最前面有 type=hidden、Select 內有表單鏡像輸入框):鍵盤開啟 →
  *                      焦點在下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 = 欄位標籤)→ Tab 到下一個欄位
- *                      (dialog.spec.md「A11y 預設」開啟落點;2026-12-04 b160 審查 N9:修前落在鏡像輸入框,讀屏念不到、Enter 打不開、Tab 跳過那一格)
+ *                      (dialog.spec.md「A11y 預設」開啟落點;2026-12-04 b160 審查 N9:修前落在鏡像輸入框,讀屏念不到、Enter 打不開、Tab 跳過那一格);
+ *                      第一欄標籤有說明圖示 ⓘ 也一樣,不落在 ⓘ 上(BL-1450)
+ *   F-open-landing-info-only Dialog / Popover 裡除了 × 只有一顆說明圖示 ⓘ:鍵盤開啟 → 落在 ⓘ 上(跳過的是「還有別的可填」時;BL-1450)
+ *   F-open-landing-own Dialog / Sheet / Popover 由產品指定落點:第二欄寫 autoFocus、onOpenAutoFocus 指到第二欄、指到 ⓘ → 停在指定的那一個、
+ *                      打的字進第二欄(ⓘ 那格不進任何一欄)、關閉後回打開它的按鈕(BL-1450)
  *   F-open-landing-footer Dialog / Sheet 的 body 沒有可聚焦控件 → 頁尾第一顆按得到的按鈕(藏起來佔位的不算)
  *   F-open-landing-roving Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;選中的不是第一項):
  *                      鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項;一次 Tab 離開群組(2026-12-05 b160 misc 規格核對 M1:4bb42b4c1 逐項看 tabindex,
@@ -429,7 +433,7 @@
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
  *   Popover 不放頁首頁尾的護欄 → F-leave-page-back / F-leave-page-forward / F-leave-page-dropped / F-leave-page-clean;只少頁首那個 → F-leave-page-back;只少頁尾那個 → F-leave-page-forward / F-leave-page-dropped;沒打開也放 → F-leave-page-clean;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
- *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點 → F-open-landing-own;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -755,7 +759,8 @@ const MUTANTS = [
     id: 'self-focus-opener-unrecorded',
     what: '內容自己先拿走焦點(欄位寫了 autoFocus、或在 effect 裡 focus())時不記開啟者(0.1.0-beta.167 的寫法:只在 onOpenAutoFocus 記,Radix 那時不派發;BL-1367)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-self-focus-return'],
+    // F-open-landing-own 連帶(BL-1450):它的 autoFocus 那三格關閉後也要回打開它的按鈕
+    expectRed: ['F-self-focus-return', 'F-open-landing-own'],
     apply: (src) => replaceOnce(src, /if \(recordedRef\.current === content \|\| [^\n]+\) return\n/, 'if (content) return\n'),
   },
   {
@@ -2268,6 +2273,34 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /'button', '\[role="combobox"\]', /, "'button', "),
   },
   {
+    id: 'open-focus-info-first',
+    what: '開啟落點把說明圖示 ⓘ 當一般按鈕(BL-1450 修前):第一欄標籤有 ⓘ 就落在它上面,打字進不了欄位',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing'],
+    apply: (src) => replaceOnce(src, /\{ if \(isTabbableElement\(el\)\) info \?\?= el; continue \}/, '{ if (isTabbableElement(el)) return el }'),
+  },
+  {
+    id: 'open-focus-info-never',
+    what: '說明圖示 ⓘ 一律不算:只有它時焦點落在外框',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-info-only'],
+    apply: (src) => replaceOnce(src, /\n  return info\n/, '\n  return null\n'),
+  },
+  {
+    id: 'open-focus-ignores-consumer-dialog',
+    what: 'Dialog 不管產品有沒有自己指定落點,一律搬到預設那一欄',
+    file: 'components/Dialog/dialog.tsx',
+    expectRed: ['F-open-landing-own'],
+    apply: (src) => replaceOnce(src, /    if \(e\.defaultPrevented\) return\n    e\.preventDefault\(\)\n/, '    e.preventDefault()\n'),
+  },
+  {
+    id: 'open-focus-ignores-consumer-sheet',
+    what: 'Sheet 不管產品有沒有自己指定落點,一律搬到預設那一欄',
+    file: 'components/Sheet/sheet.tsx',
+    expectRed: ['F-open-landing-own'],
+    apply: (src) => replaceOnce(src, /if \(!e\.defaultPrevented\) handleSheetOpenAutoFocus\(e\)/, 'handleSheetOpenAutoFocus(e)'),
+  },
+  {
     id: 'open-focus-no-tabbable-filter',
     what: '開啟落點不看「此刻在不在 Tab 路上」(type=hidden / tabindex=-1 / 隱藏也收;修前的選擇器只排除 disabled)',
     file: 'lib/focus-after-trigger.ts',
@@ -3059,6 +3092,7 @@ const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetBody, SheetFooter } from '@/design-system/components/Sheet/sheet'
@@ -4390,7 +4424,8 @@ function ShellRingScene({ kind }) {
 }
 
 // F-open-landing(2026-12-04,b160 審查 N9;dialog.spec.md「A11y 預設」開啟落點):浮層 body 第一個欄位是 DS 下拉(Select,role="combobox" 的 div)。
-// 陷阱兩層都擺上:表單最前面一個 type=hidden(帶著要移的議題編號 —— 表單常見寫法),Select 裡面有表單鏡像輸入框(aria-hidden + tabindex=-1)。
+// 陷阱三層都擺上:表單最前面一個 type=hidden(帶著要移的議題編號 —— 表單常見寫法),第一欄標籤有說明圖示 ⓘ(是按鈕、排在欄位前面;BL-1450),
+// Select 裡面有表單鏡像輸入框(aria-hidden + tabindex=-1)。
 // 修前三支浮層的選擇器只認 input / textarea / select / button:先撞到 hidden、再撞到鏡像輸入框,DS 下拉本身根本不在候選裡。
 const MOVE_PROJECTS = [{ value: 'app', label: '行動 App 改版' }, { value: 'web', label: '官網改版' }, { value: 'member', label: '會員系統' }]
 const MOVE_STATUS = [{ value: 'todo', label: '待辦' }, { value: 'doing', label: '進行中' }, { value: 'done', label: '已完成' }]
@@ -4398,7 +4433,7 @@ function OpenLandingFields() {
   return (
     <form aria-label="移動議題">
       <input type="hidden" name="issue" value="SHOP-101" />
-      <Field data-landing="project"><FieldLabel>專案</FieldLabel><Select name="project" searchable defaultValue="web" options={MOVE_PROJECTS} /></Field>
+      <Field data-landing="project"><FieldLabel info="搬過去後,原專案的成員還是看得到這一則">專案</FieldLabel><Select name="project" searchable defaultValue="web" options={MOVE_PROJECTS} /></Field>
       <Field data-landing="status"><FieldLabel>狀態</FieldLabel><Select name="status" defaultValue="todo" options={MOVE_STATUS} /></Field>
     </form>
   )
@@ -4443,6 +4478,28 @@ function OpenLandingScene({ kind }) {
       )}
     </div>
   )
+}
+
+// F-open-landing-info-only(BL-1450):說明圖示 ⓘ 只在「還有別的可填」時跳過;整個浮層只有它時照舊落得到
+function InfoOnlyScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  const body = <p>本月用量 82% <InfoTooltip info="每月 1 日重新計算" /></p>
+  return kind === 'popover'
+    ? <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><Button data-open>看用量</Button></PopoverTrigger><PopoverContent id="scene-popover"><PopoverHeader><PopoverTitle>用量</PopoverTitle></PopoverHeader><PopoverBody>{body}</PopoverBody></PopoverContent></Popover>
+    : <div><button type="button" data-open onClick={() => setOpen(true)}>看用量</button><Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug" width={480}><DialogHeader><DialogTitle>用量</DialogTitle></DialogHeader><DialogBody>{body}</DialogBody></DialogContent></Dialog></div>
+}
+
+// F-open-landing-own(BL-1450):產品自己指定打開後停在哪。how:auto = 第二欄寫 autoFocus、second / info = onOpenAutoFocus 指到第二欄 / ⓘ
+function OwnLandingScene({ kind, how }) {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  const own = how === 'auto' ? {} : { onOpenAutoFocus: (e) => { e.preventDefault(); e.currentTarget.querySelector(how === 'second' ? '[data-phone]' : '[data-slot="info-tooltip"]').focus() } }
+  const body = <div><Field><FieldLabel info="合約上的姓名">姓名</FieldLabel><Input data-name /></Field><Field><FieldLabel>電話</FieldLabel><Input data-phone autoFocus={how === 'auto'} /></Field></div>
+  const button = <button type="button" data-open onClick={() => setOpen(true)}>新增聯絡人</button>
+  if (kind === 'Popover') return <Popover open={open} onOpenChange={setOpen}><PopoverAnchor asChild>{button}</PopoverAnchor><PopoverContent id="scene-popover" data-own {...own}><PopoverHeader><PopoverTitle>新增聯絡人</PopoverTitle></PopoverHeader><PopoverBody>{body}</PopoverBody></PopoverContent></Popover>
+  if (kind === 'Sheet') return <div>{button}<Sheet open={open} onOpenChange={setOpen}><SheetContent id="scene-dialog" data-own {...own}><SheetHeader><SheetTitle>新增聯絡人</SheetTitle></SheetHeader><SheetBody>{body}</SheetBody></SheetContent></Sheet></div>
+  return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" data-own height="hug" {...own}><DialogHeader><DialogTitle>新增聯絡人</DialogTitle></DialogHeader><DialogBody>{body}</DialogBody></DialogContent></Dialog></div>
 }
 
 // F-open-landing-footer(BL-247;同一段規格的頁尾那一步):body 只有說明文字 → 開啟落點是頁尾第一顆按得到的按鈕。
@@ -5598,6 +5655,9 @@ const SCENES = {
   landingSheet: () => <OpenLandingScene kind="sheet" />,
   landingPopover: () => <OpenLandingScene kind="popover" />,
   landingPopoverBody: () => <OpenLandingScene kind="popoverBody" />,
+  infoOnlyDialog: () => <InfoOnlyScene kind="dialog" />,
+  infoOnlyPopover: () => <InfoOnlyScene kind="popover" />,
+  ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].flatMap((kind) => ['auto', 'second', 'info'].map((how) => ['ownLanding' + kind + '_' + how, () => <OwnLandingScene kind={kind} how={how} />]))),
   footerLandingDialog: () => <FooterLandingScene kind="dialog" />,
   footerLandingSheet: () => <FooterLandingScene kind="sheet" />,
   listLandingPopover: () => <ListLandingScene kind="popover" />,
@@ -5964,7 +6024,7 @@ async function runChecks(page, only, claim = () => true) {
     return {
       tag: a?.tagName ?? null, role: a?.getAttribute('role') ?? null, tabIndex: a ? a.tabIndex : null, type: a?.getAttribute('type') ?? null,
       inAriaHidden: !!a?.closest('[aria-hidden="true"]'), name: label(a), field: a?.closest('[data-landing]')?.getAttribute('data-landing') ?? null,
-      traps: { hidden: !!document.querySelector('input[type="hidden"][name="issue"]'), mirror: !!document.querySelector('[data-landing="project"] input[aria-hidden="true"][tabindex="-1"]') },
+      traps: { hidden: !!document.querySelector('input[type="hidden"][name="issue"]'), info: !!document.querySelector('[data-landing="project"] [data-slot="info-tooltip"]'), mirror: !!document.querySelector('[data-landing="project"] input[aria-hidden="true"][tabindex="-1"]') },
     }
   })
   const anchorOpener = (s) => s.active.startsWith('BUTTON:狀態:')
@@ -8262,15 +8322,48 @@ async function runChecks(page, only, claim = () => true) {
     await d.press('Enter')
     await waitSel(`${sel}[data-state="open"]`, `${kind} 沒開`)
     const opened = await landingState()
-    needs(opened.traps.hidden && opened.traps.mirror, `${kind}:陷阱不在場(type=hidden / Select 鏡像輸入框),量不到修前的錯`, opened)
+    needs(opened.traps.hidden && opened.traps.info && opened.traps.mirror, `${kind}:陷阱不在場(type=hidden / 說明圖示 ⓘ / Select 鏡像輸入框),量不到修前的錯`, opened)
     await d.press('Tab')
     const afterTab = await landingState()
     landingRows.push({ kind, opened, afterTab: { field: afterTab.field, role: afterTab.role, name: afterTab.name } })
     await closeOverlay()
   }
-  check('F-open-landing', 'contract', '浮層 body 第一個欄位是 DS 下拉(Dialog / Sheet / Popover / Popover 有標題列動作與 PopoverBody;表單最前面有 type=hidden、Select 內有鏡像輸入框),用鍵盤開啟 → 焦點在那個下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 =「專案」);按 Tab 到下一個欄位「狀態」(修前落在鏡像輸入框 / hidden:讀屏念不到、Enter 打不開、Tab 跳過「專案」)',
+  check('F-open-landing', 'contract', '浮層 body 第一個欄位是 DS 下拉(Dialog / Sheet / Popover / Popover 有標題列動作與 PopoverBody;表單最前面有 type=hidden、第一欄標籤有說明圖示 ⓘ、Select 內有鏡像輸入框),用鍵盤開啟 → 焦點在那個下拉的觸發欄位(role=combobox、在 Tab 路上、不在 aria-hidden 裡、可及名稱 =「專案」);按 Tab 到下一個欄位「狀態」(修前落在鏡像輸入框 / hidden:讀屏念不到、Enter 打不開、Tab 跳過「專案」)',
     landingRows.length === 4 && landingRows.every((r) => r.opened.role === 'combobox' && r.opened.tabIndex >= 0 && !r.opened.inAriaHidden && r.opened.name === '專案'
       && r.opened.field === 'project' && r.afterTab.field === 'status' && r.afterTab.role === 'combobox'), landingRows)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-open-landing-info-only(除了 × 只有一顆說明圖示 ⓘ → 照舊落在它身上;BL-1450)──
+  const infoRows = []
+  for (const [kind, sel] of [['Dialog', DIALOG], ['Popover', '#scene-popover']]) {
+    await scene(`infoOnly${kind}`)
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel(`${sel}[data-state="open"]`, `${kind} 沒開`)
+    infoRows.push({ kind, slot: await page.evaluate(() => document.activeElement?.getAttribute('data-slot') ?? document.activeElement?.tagName ?? null) })
+    await closeOverlay()
+  }
+  check('F-open-landing-info-only', 'contract', 'Dialog / Popover 裡除了 × 只有一顆說明圖示 ⓘ,用鍵盤開啟 → 焦點在 ⓘ(還有別的可填時才跳過它)',
+    infoRows.length === 2 && infoRows.every((r) => r.slot === 'info-tooltip'), infoRows)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-open-landing-own(產品自己指定落點 → 停在那裡,預設不搶;BL-1450)──
+  const ownRows = []
+  for (const kind of ['Dialog', 'Sheet', 'Popover']) for (const how of ['auto', 'second', 'info']) {
+    await scene(`ownLanding${kind}_${how}`)
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel('[data-own][data-state="open"]', `${kind} 沒開`)
+    const at = await page.evaluate(() => { const a = document.activeElement; return a?.hasAttribute('data-phone') ? 'second' : a?.dataset.slot === 'info-tooltip' ? 'info' : a?.hasAttribute('data-name') ? 'first' : a?.tagName ?? null })
+    await page.keyboard.type('02')
+    const typed = await page.evaluate(() => ['name', 'phone'].map((k) => document.querySelector(`[data-own] [data-${k}]`)?.value).join('|'))
+    await closeOverlay()
+    ownRows.push({ kind, how, at, typed, back: await page.evaluate(() => !!document.activeElement?.hasAttribute('data-open')) })
+  }
+  check('F-open-landing-own', 'contract', '產品自己指定打開後停在哪(第二欄寫 autoFocus、onOpenAutoFocus 指到第二欄或 ⓘ),Dialog / Sheet / Popover → 停在指定的那一個、打的字進那一欄,關閉後焦點回打開它的按鈕',
+    ownRows.length === 9 && ownRows.every((r) => r.at === (r.how === 'auto' ? 'second' : r.how) && r.typed === (r.how === 'info' ? '|' : '|02') && r.back), ownRows)
   })
 
   await part(STYLED, async () => {

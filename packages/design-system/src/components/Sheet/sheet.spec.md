@@ -141,7 +141,7 @@ Sheet 為容器,內容由 consumer 決定;focus trap + Escape close + `aria-labe
 
 **Focus**:
 
-- **開啟落點、退回外框時不畫框**:同 `../Dialog/dialog.spec.md`「A11y 預設」(同一支;body = `SheetBody`,`sheet.tsx` `handleSheetOpenAutoFocus`)。
+- **開啟落點、產品要停在別的地方、退回外框時不畫框**:同 `../Dialog/dialog.spec.md`「A11y 預設」(同一支;body = `SheetBody`,`sheet.tsx` `handleSheetOpenAutoFocus`)。
 - **關閉後還給誰、什麼時候還**:同 `../Dialog/dialog.spec.md`「A11y 預設」Focus return —— 沒有 `SheetTrigger` 的受控側板也還給開啟那一刻記下的開啟者(不還就掉到 `<body>`,WCAG 2.4.3)。
 - **consumer 自己接了 `onOpenAutoFocus` / `onCloseAutoFocus`** → 先跑,擋了預設就勝出(例:AppShell 的 Menu 左側浮層,`../Sidebar/sidebar.tsx`)。
 - `Sheet`(Root)的 `modal` 經 context 交給 Content(非 modal 點外面收起不搶焦點)。
