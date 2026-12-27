@@ -450,7 +450,8 @@ function checkStatic(src, indexSrc) {
 }
 /** 從 date-picker.tsx 切出 DatePickerRange 的 view 分支(到 readonly / disabled 那段為止) */
 function rangeViewBranch(picker) {
-  const at = picker.indexOf('const DatePickerRange = React.forwardRef')
+  // 宣告前可以有「沒有副作用」的標記(`/* @__PURE__ */`)
+  const at = picker.search(/^const DatePickerRange = (?:\/\* @__PURE__ \*\/ )?React\.forwardRef/m)
   if (at === -1) return null
   const from = picker.indexOf("if (resolvedMode === 'view') {", at)
   const to = picker.indexOf('// readonly / disabled view', from)
