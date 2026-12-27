@@ -425,17 +425,15 @@ const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <
 // 原地換模式、換尺寸的標籤欄位:單獨放(檢視也畫箭頭),或跟一個多人欄位包在一小排、旁邊有標題
 w.__swap = (mode: any, size: any, fresh: boolean, widths: number[], beside: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="swap">{widths.map((width) => { const tags = <Combobox multiple searchable searchIn="trigger" clearable showDisplayEndIcon size={size} mode={mode} options={TAGS} value={TAGS.slice(0, 5).map((o) => o.value)} onChange={() => {}} aria-label="標籤" />
   return <div key={width} data-swap={width} className="flex items-center gap-2" style={{ width }}>{beside ? <><span className="min-w-0 truncate">供應商對帳與付款排程總表</span><div className="flex min-w-0 items-center gap-2">{tags}<PeoplePicker multiple clearable width={124} size={size} mode={mode} people={TEAM} value={TEAM.slice(0, 1)} onChange={() => {}} aria-label="審核人" /></div></> : tags}</div> })}</div></TooltipProvider>)) }
-// 標籤樣式下拉的檢視:寬寫死的外層(每一種寬)與寬由內容決定的外層 × 三個長短不一的標籤(最長的超過 160px)
+// 標籤樣式下拉的檢視:寬寫死的外層(每一種寬)與寬由內容決定的外層 × 三個長短不一的標籤(最長的超過 160px)。描述清單的值那一格(dd)是元件自己畫的,記號(空的 <i>)放在它裡面,量的時候往外找;不在掛上之後才搬記號 —— 嚴格模式同一段會跑兩次
 const VIEW_TAG = ['文件', '供應商資料待補齊', '供應商資料待補齊請重新上傳三份文件'].map((label, i) => ({ value: 'v' + i, label }))
 const HELD: any = { '一塊': {}, '靠左的直排': { display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }, '格線': { display: 'grid', gridTemplateColumns: 'minmax(0,1fr)' }, '表格的一格': { display: 'flex' } }
 const OWN: any = { '依內容寬': { width: 'fit-content' }, '最大內容寬': { width: 'max-content' }, '行內塊': { display: 'inline-block' }, '浮著': { position: 'absolute' } }
 w.__viewTag = (widths: number[]) => { w.__n = (w.__n ?? 0) + 1; const tag = (i: number) => <Select display="tag" mode="view" options={VIEW_TAG} value={'v' + i} aria-label="狀態" />
   flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="view-tag" style={{ width: 640 }}>{VIEW_TAG.map((_, i) => <React.Fragment key={i}><div data-vt="夠寬" data-i={i} style={{ width: 600 }}>{tag(i)}</div>
     {Object.keys(HELD).flatMap((k) => widths.map((width) => <div key={k + width} data-vt={k + ' ' + width + 'px'} data-i={i} data-held="" style={{ width, ...HELD[k] }}>{tag(i)}</div>))}
-    {widths.map((width) => <div key={'d' + width} style={{ width }}>{(['vertical', 'horizontal'] as const).map((way) => <DescriptionList key={way} orientation={way}><DescriptionItem label="狀態"><Held at={(way === 'vertical' ? '直' : '橫') + '式描述清單 ' + width + 'px'} i={i}>{tag(i)}</Held></DescriptionItem></DescriptionList>)}</div>)}
+    {widths.map((width) => <div key={'d' + width} style={{ width }}>{(['vertical', 'horizontal'] as const).map((way) => <DescriptionList key={way} orientation={way}><DescriptionItem label="狀態">{tag(i)}<i data-vt={(way === 'vertical' ? '直' : '橫') + '式描述清單 ' + width + 'px'} data-i={i} data-held="" /></DescriptionItem></DescriptionList>)}</div>)}
     {Object.keys(OWN).map((k) => <div key={k} className="relative flex flex-col items-start" style={{ width: 600, height: 40 }}><div data-vt={k} data-i={i} data-own="" style={OWN[k]}>{tag(i)}</div></div>)}</React.Fragment>)}</div></TooltipProvider>)) }
-// 描述清單的值那一格(dd)是元件自己畫的:掛上之後把記號寫在它身上
-const Held = ({ at, i, children }: any) => { const mark = React.useRef<HTMLElement>(null); React.useLayoutEffect(() => { const cell = mark.current!.closest('dd')!; cell.setAttribute('data-vt', at); cell.setAttribute('data-i', i); cell.setAttribute('data-held', ''); mark.current!.remove() }, []); return <>{children}<i ref={mark} /></> }
 // 窄的時候只有一行:標籤樣式的下拉還沒選值、唯讀的時間
 w.__lines = (widths: any) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="lines">{widths.select.map((width: number) => <div key={'s' + width} data-cell={'下拉 ' + width}><Select display="tag" width={width} options={TAGS} value="" placeholder="請選擇一個處理狀態" onChange={() => {}} aria-label="狀態" /></div>)}{widths.time.map((width: number) => <div key={'t' + width} data-cell={'時間 ' + width}><TimePicker mode="readonly" width={width} locale="zh-TW" value="10:30" onChange={() => {}} aria-label="時間" /></div>)}</div></TooltipProvider>)) }
 // 拖窄再拖寬:並排的水平表單、標題旁邊的小排,裡面的標籤與多人欄位填滿寬
@@ -1421,7 +1419,7 @@ const asManyRow = { id: 'as-many-as-167', group: 'as-167', show: 'late-inside', 
 const selectTagViewRow = { id: 'select-tag-view', group: 'later', show: 'late-inside', what: '標籤樣式下拉的檢視:那一格 20–200px、放不下時標籤用滿那一格並截字,不超出;寬由內容決定的外層照樣是整個字的寬、最寬 160px(BL-1356)', run: async ({ page }) => {
   const { bad, held, tight, own, full } = await page.evaluate(async () => {
     window.__viewTag(Array.from({ length: 19 }, (_, i) => 20 + i * 10)); for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next))
-    const seen = [...document.querySelectorAll('[data-vt]')].map((el) => { const tag = el.querySelector('[data-tag-root]'), text = tag.querySelector('[data-tag-text]'), box = el.getBoundingClientRect(), t = tag.getBoundingClientRect()
+    const seen = [...document.querySelectorAll('[data-vt]')].map((el) => { const cell = el.closest('dd') ?? el, tag = cell.querySelector('[data-tag-root]'), text = tag.querySelector('[data-tag-text]'), box = cell.getBoundingClientRect(), t = tag.getBoundingClientRect()
       return { at: el.dataset.vt, i: +el.dataset.i, held: el.hasAttribute('data-held'), own: el.hasAttribute('data-own'), room: box.width, wide: t.width, past: Math.max(t.right - box.right, box.left - t.left), short: text.scrollWidth > text.clientWidth } })
     const full = seen.filter((x) => x.at === '夠寬').map((x) => x.wide), held = seen.filter((x) => x.held), own = seen.filter((x) => x.own)
     // 標籤自己的內距加框是 10px,再窄就縮不下去
