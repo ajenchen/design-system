@@ -12,7 +12,8 @@
 // 網址參數 `?size=sm|md|lg`(沒給或不認得 = lg);密度由閘寫在 <html data-density>(同 Storybook 預覽的寫法)。
 // 閘另有兩格(F3 / F4)在開頁之後把 `data-density` 掛到側欄外框上(標準密度頁面掛寬鬆密度、寬鬆密度頁面鎖回標準密度),
 // 驗 SidebarProvider 外層設的圖示欄穿過外框這道密度邊界繼承下去 —— 那個屬性由閘掛,這支夾具不用為它多一個參數。
-// 網址參數 `?scene=rows`:同一個側欄多放兩條骨架列(有圖示 / 沒圖示;閘的 R9)與兩組收起的群組(元件自己記的、產品給 `open` 的;閘的 R10)。
+// 網址參數 `?scene=rows`:同一個側欄多放兩條骨架列(有圖示 / 沒圖示;閘的 R9)與兩組收起的群組(元件自己記的、產品給 `open` 的;閘的 R10)、
+// 兩列自己改尺寸(側欄 lg 放 md 列,其餘放 lg 列;一列帶 `inlineActions`、一列帶 `SidebarMenuAction`;閘的 R11)。
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -23,6 +24,7 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSkeleton,
@@ -37,6 +39,23 @@ type FixtureSize = (typeof SIZES)[number]
 const query = new URLSearchParams(window.location.search)
 const requested = query.get('size')
 const size: FixtureSize = SIZES.find((s) => s === requested) ?? 'lg'
+
+const rowSize: FixtureSize = size === 'lg' ? 'md' : 'lg'
+const [FIRST, SECOND] = MAIN_NAV
+/** 自己改尺寸的兩列 */
+function OwnSizeRows() {
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem data-r11="inline">
+        <SidebarMenuButton size={rowSize} startIcon={FIRST.icon} inlineActions={[{ icon: SECOND.icon, label: '更多', onClick: () => {} }]}>{FIRST.label}</SidebarMenuButton>
+      </SidebarMenuItem>
+      <SidebarMenuItem data-r11="action">
+        <SidebarMenuButton size={rowSize} startIcon={SECOND.icon}>{SECOND.label}</SidebarMenuButton>
+        <SidebarMenuAction icon={FIRST.icon} aria-label="更多" />
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}
 
 /** 收起的群組;`open` 給了 = 產品自己管(受控)。產品收到幾次開合通知記在 `window.__groupChanges` */
 function ClosedGroup({ name, open, items }: { name: string; open?: boolean; items: typeof MAIN_NAV }) {
@@ -77,6 +96,7 @@ function Fixture() {
             <>
               <SidebarMenuSkeleton data-r9="skeleton" />
               <SidebarMenuSkeleton data-r9="skeleton-icon" showIcon />
+              <OwnSizeRows />
               <ClosedGroup name="收藏" items={MAIN_NAV.slice(0, 2)} />
               <ClosedGroup name="報表" open={false} items={MAIN_NAV.slice(2, 4)} />
             </>

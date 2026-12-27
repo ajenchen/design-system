@@ -115,7 +115,7 @@ SidebarProvider              ← 全域 context（open 狀態、cookie、快捷�
 </SidebarProvider>
 ```
 
-**個別覆寫**（少見）：若某個 button 特別需要不同 size，可在 `SidebarMenuButton` 傳 `size` prop 覆寫 context 值。
+**個別覆寫**（少見）：若某個 button 特別需要不同 size，可在 `SidebarMenuButton` 傳 `size` prop 覆寫 context 值。這一列的列高、字級、圖示、頭像與列尾動作一起換。
 
 **Row geometry 對齊 item-layout**：sm/md/lg 三個 size 的 row height / text size / icon size 跟 `TreeView` / `MenuItem` 完全一致——跨元件視覺無縫。
 

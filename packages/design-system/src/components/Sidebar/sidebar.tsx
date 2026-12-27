@@ -58,6 +58,7 @@ import {
   hoverRevealSelfClassName,
   observeRowEndShown,
   RowSizeProvider,
+  useRowSize,
   getUniformPrefixSlotStyle,
   ROW_PADDING_BY_SIZE,
   type RowSize,
@@ -1552,6 +1553,7 @@ SidebarMenu.displayName = "SidebarMenu"
  * 同一列也有動作(row-suffix.spec.md「側欄列的徽章與動作」):
  *   - 常駐的動作:並排,徽章在左。反過來由列鈕回報自己的動作佔多寬,徽章照它往左讓。沒有徽章的列不回報。
  *   - 滑過才出現的動作:互換。動作出現時(`data-row-end-shown`,同成組切換)徽章藏起、列鈕只讓動作的寬。
+ * 列鈕自己改了尺寸時也回報(`rowSize`):`SidebarMenuAction` 同樣是同層兄弟,照這一列的尺寸畫、不照整個側欄的。
  */
 type SidebarRowActions = { width: number; iconSize: number }
 const SidebarMenuBadgeWidthContext = React.createContext<{
@@ -1559,6 +1561,8 @@ const SidebarMenuBadgeWidthContext = React.createContext<{
   hasBadge: boolean
   actions: SidebarRowActions | null
   reportActions: (actions: SidebarRowActions | null) => void
+  rowSize: RowSize | null
+  reportSize: (size: RowSize | null) => void
 } | null>(null)
 
 /** 徽章與動作之間 = 後綴之間的 `gap-2` */
@@ -1572,10 +1576,11 @@ const SidebarMenuItem = React.forwardRef<
 >(({ className, style, ...props }, ref) => {
   const [badgeWidth, setBadgeWidth] = React.useState<number | null>(null)
   const [actions, setActions] = React.useState<SidebarRowActions | null>(null)
+  const [rowSize, setRowSize] = React.useState<RowSize | null>(null)
   const hasBadge = badgeWidth !== null
   const rowEnd = React.useMemo(
-    () => ({ reportWidth: setBadgeWidth, hasBadge, actions, reportActions: setActions }),
-    [hasBadge, actions],
+    () => ({ reportWidth: setBadgeWidth, hasBadge, actions, reportActions: setActions, rowSize, reportSize: setRowSize }),
+    [hasBadge, actions, rowSize],
   )
   return (
     <SidebarMenuBadgeWidthContext.Provider value={rowEnd}>
@@ -1907,6 +1912,13 @@ const SidebarMenuButton = React.forwardRef<
       reportActions({ width: fixedActionsWidth, iconSize: iconSz })
       return () => reportActions(null)
     }, [hasBadge, reportActions, fixedActionsWidth, iconSz])
+    const ownSize = size === contextSize ? null : size
+    const reportSize = rowEnd?.reportSize
+    React.useLayoutEffect(() => {
+      if (!ownSize || !reportSize) return
+      reportSize(ownSize)
+      return () => reportSize(null)
+    }, [ownSize, reportSize])
 
     const button = (
       <Comp
@@ -1927,6 +1939,8 @@ const SidebarMenuButton = React.forwardRef<
         aria-current={isActive ? 'page' : undefined}
         className={cn(
           sidebarMenuButtonVariants({ size, variant }),
+          // 寫成 class 不寫行內:開了前綴對齊時外層那條「圖示欄 = 固定槽」要蓋得過它
+          ownSize && "[--item-icon-size:var(--sidebar-menu-row-icon-size)]",
           revealReserve && "sidebar-inline-room",
           className,
           // 列裡放了 SidebarMenuBadge(同樣絕對定位在列尾)→ 同一條讓出:loose + 徽章寬 + loose(2026-12-03 BL-067;徽章寬由徽章自己量、寫在列上,
@@ -1934,6 +1948,11 @@ const SidebarMenuButton = React.forwardRef<
           hasBadge && "pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))]",
         )}
         style={{
+          // 這一列自己改了尺寸:細列的置中公式讀這一列的圖示與頭像寬(圖示寬由上面的 class 套用)
+          ...(ownSize && {
+            ["--sidebar-menu-row-icon-size" as string]: `${iconSz}px`,
+            ["--item-avatar-size" as string]: `${AVATAR_SIZE.inline[ownSize]}px`,
+          }),
           // SidebarMenuAction 的預留(「sidebar-menu-room」讀它):loose + 動作寬(= 本列 ICON_SIZE)+ loose
           ['--sidebar-menu-action-reserve' as string]: `calc(var(--layout-space-loose) + ${iconSz}px + var(--layout-space-loose)${hasBadge ? " + var(--sidebar-menu-badge-beside, 0px)" : ""})`,
           // 常駐的列尾動作:一直讓出;滑過才出現的:值放變數,出現時才由上面的 class 讓出(見 revealReserve)
@@ -2009,12 +2028,12 @@ const SidebarMenuButton = React.forwardRef<
       button
     )
 
-    if (!suffixNode) return buttonWithTooltip
+    // 圖示、頭像、列尾動作的大小照這一列的尺寸(`size` 蓋過側欄那一份時也是)
     return (
-      <>
+      <RowSizeProvider value={size}>
         {buttonWithTooltip}
         {suffixNode}
-      </>
+      </RowSizeProvider>
     )
   }
 )
@@ -2031,7 +2050,8 @@ const SidebarMenuAction = React.forwardRef<
   const rowEnd = React.useContext(SidebarMenuBadgeWidthContext)
   const swaps = showOnHover && !!rowEnd?.hasBadge
   React.useLayoutEffect(() => (swaps && own.current ? observeRowEndShown(own.current) : undefined), [swaps])
-  return <ItemInlineActionButton
+  const sidebarSize = useRowSize()
+  return <RowSizeProvider value={rowEnd?.rowSize ?? sidebarSize}><ItemInlineActionButton
     ref={setRef}
     data-sidebar="menu-action"
     // 滑過才出現:沒出現不佔位(BL-221,row-suffix.spec.md「滑過才出現的列尾後綴:沒出現不佔位」)—— 兩態與出現條件(滑過這一列 /
@@ -2055,7 +2075,7 @@ const SidebarMenuAction = React.forwardRef<
       className
     )}
     {...props}
-  />
+  /></RowSizeProvider>
 })
 SidebarMenuAction.displayName = "SidebarMenuAction"
 
