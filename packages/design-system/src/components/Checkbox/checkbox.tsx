@@ -197,7 +197,7 @@ const Checkbox = React.forwardRef<
     const resolvedDisabled = useResolvedFieldDisabled(disabled)
     const resolvedMode = useResolvedFieldMode({ mode, disabled, readOnly })
     // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
-    const identity = useFieldControlIdentity({ id: idProp ?? (insideGroup ? generatedId : undefined), ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
+    const identity = useFieldControlIdentity({ id: idProp ?? (insideGroup ? generatedId : undefined), ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view' && !insideGroup)
     const inputId = identity.id ?? generatedId
     // mode='disabled'(如 DataTable disabled cell 直傳)必須落到真 disabled chrome —
     // 2026-06-12 修:原本只看 resolvedDisabled(prop/fieldCtx),mode='disabled' 無人消費

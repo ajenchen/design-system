@@ -215,10 +215,11 @@ Field 透過 Context 暴露下表的狀態;DS 控件用 `useFieldContext()` 讀(
 
 ### 一個 Field 放一組控件
 
-國碼 + 電話、證號 + 上傳按鈕、開店 + 打烊時間這類「同一個欄位、好幾個控件」(接合成一框 = `../FieldControlGroup/field-control-group.spec.md`)。DS 控件自動處理,規則如下【AI 推導 2026-12-22:依本檔「FieldContext」表的 `id` 列與 `./field-controls.spec.md`「Focus 行為」的「`id` 照帶」】。做法:DS 控件一律走 `field-context.ts` `useFieldControlIdentity`。閘:`scripts/gates/browser/form-validation-contract-invariant.mjs`(G- 六列)、`scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)。
+國碼 + 電話、證號 + 上傳按鈕、開店 + 打烊時間這類「同一個欄位、好幾個控件」(接合成一框 = `../FieldControlGroup/field-control-group.spec.md`)。DS 控件自動處理,規則如下【AI 推導 2026-12-22:依本檔「FieldContext」表的 `id` 列與 `./field-controls.spec.md`「Focus 行為」的「`id` 照帶」】。做法:DS 控件一律走 `field-context.ts` `useFieldControlIdentity`。閘:`scripts/gates/browser/form-validation-contract-invariant.mjs`(G- 各列)、`scripts/gates/static/field-label-binding-invariant.mjs` 保證(六)。
 
 - Field 的 `id` 只給第一個控件;其餘用自己的 id,名字由 `aria-labelledby` 接欄位標籤。點標籤、錯誤摘要連結都到第一個。第一個 = 畫面上排最前面的,後來才出現、重掛、換位置都照這條;它卸載時由下一個接手。
 - **點標籤,焦點到第一個控件,不分它是不是原生元素**:瀏覽器只替原生的輸入框與按鈕交焦點,Select / Combobox / PeoplePicker / DatePicker / TimePicker 的觸發欄位、日期區間由 `FieldLabel` 代交 —— 只給焦點,不打開選單、不切換;停用的不給;算滑鼠點(`../../../ds-canonical/references/focus-canonical.md`「什麼時候畫(真焦點)」)。`id` 掛的元素自己不收焦點(日期區間的外框)→ 給裡面第一個按鈕或輸入框。產品自己寫的控件同一條;產品給標籤的 `onClick` 先跑,擋了預設就不交【AI 推導 2026-12-23;使用者 2026-12-23 授權照建議】。
+- 使用端自己給 `id` 的控件不領 Field 的 `id`:它是第一個控件時,標籤指它的 `id`,點標籤一樣到它;`id` 換掉、控件重掛都跟著。`FieldLabel` 自己寫了 `htmlFor` 照寫的。這時錯誤摘要的連結要寫控件的那個 `id`,寫 Field 的到不了它【AI 推導 2026-12-27:依上面「點標籤,焦點到第一個控件」】。
 - 使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先;原生控件(輸入框、勾選框、開關)有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時也以那個標籤為準。例外:Select、Combobox、Slider 與編輯中的 PeoplePicker 不收 `aria-labelledby`,要自己命名就給 `aria-label`;FileUpload 的 `variant="button"` 收到的 `id` 與 `aria-label` 都落在包著按鈕的那一層,那一層沒有角色,讀屏不保證念得到、不要靠它命名;按鈕的名稱固定是欄位標籤 + 按鈕上的字(`../FileUpload/file-upload.spec.md`「放進 Field」)。同一格的控件只接欄位標籤會同名(兩個都念「營業時段」)→ 每個給自己的 `aria-label`(「開店時間」「打烊時間」)。
 - 表格放在 Field 裡時,格子裡的控件不算這個 Field 的控件(自己寫的 `cell`、表頭、列操作同一條):不拿它的 `id`,點標籤不會跳進格子;內建型別的格子由表格給名稱。
 - 從 Field 裡打開的浮層(Popover、Dialog、Sheet、HoverCard、選單)、放在 Field 裡的排序清單(SortableList)的列,裡面的控件也不算;Field 自己沒有控件時,裡面第一個仍拿它的 `id`。

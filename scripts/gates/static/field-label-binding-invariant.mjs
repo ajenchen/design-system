@@ -33,6 +33,8 @@
  * @gate-contract
  *   保證: `<Field>` 內的可編輯控件不得自帶 `id` —— 否則 FieldLabel 的 htmlFor 會指向不存在的元素,
  *         標籤與控件的關聯**沉默斷掉**(畫面正常,只有輔助技術壞掉;axe 報 label,critical)。
+ *         (0.1.0-beta.168 起控件自帶 `id` 時 Field 掛上後把標籤改指它,form-validation-contract-invariant G-own-id 量;伺服器先畫的那一版與錯誤摘要的連結仍指 Field 的 `id`,
+ *         DS 自己的範例照舊把 `id` 給 Field。)
  *   紅: 控件自帶 id 且同一個 Field 內有 FieldLabel、而 Field 自己沒有 id → 列出檔名行號並 exit 1
  *        (--selftest 以合成片段驗過會紅)。
  *   綠: 沒有這種寫法時綠;id 給 Field 的、沒有 FieldLabel 的、不在 Field 內的三種合法樣本

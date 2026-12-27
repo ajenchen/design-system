@@ -78,6 +78,10 @@ export interface FieldContextValue {
   claimControlId?: (setTaken: (taken: boolean) => void, ownId: string) => () => void
   /** 沒拿到的控件換上自己的 id 之後呼叫:它在畫面上其實排最前面時,Field 的 id 換給它。 */
   settleControlId?: () => void
+  /** 使用端自己給了 `id` 的控件來登記(不排隊領 Field 的 id);回傳的函式在卸載或換 `id` 時收回。 */
+  registerOwnControlId?: (ownId: string) => () => void
+  /** 第一個控件的 `id` 是使用端自己給的 → 就是那個 `id`,標籤改指它;否則 undefined(標籤指 Field 的 `id`)。 */
+  ownControlId?: string
   orientation: FieldOrientation
   controlLayout: FieldControlLayout
   /** 標籤欄的寬看內容(沒有人給寬,或 FieldGroup 給 `fit-content(…)`):水平排的標籤換行時第一行照樣對值的第一行(field-group.spec.md「標籤欄寬」) */
@@ -567,6 +571,7 @@ export function useFieldFillHeight(active: boolean = true): void {
  * 一個 Field 可以放一組控件(FieldControlGroup 的國碼 + 電話、證號 + 上傳按鈕、開店 + 打烊時間),但 Field 的 id 只有一個:
  * - 第一個控件拿 Field 的 id —— `<FieldLabel>` 的 `for`、錯誤摘要的 `#id` 連結指到它。
  * - 其餘用自己的 id、名字改由 `aria-labelledby` 接欄位標籤;修前每個控件都掛同一個 id,`for` 只認第一個,後面的原生輸入框就沒有名字。
+ * - 使用端自己給 `id` 的不領 Field 的 id,登記給 Field:它排最前面時標籤指它(`ownControlId`)。
  * - 使用端自己給的 `id` / `aria-label` / `aria-labelledby` 一律優先;控件有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時念那一個,不接欄位標籤。
  * - 放在 Field 裡的表格與排序清單的列、從 Field 裡打開的浮層,裡面的控件不是這個 Field 的控件(FieldInnerLayerProvider):表格裡不拿它的 id;
  *   原生輸入框與按鈕不接欄位標籤,念自己的字(提示字、自己的 `<label>`);沒有字可念的觸發欄位照舊接。
@@ -587,20 +592,24 @@ export function useFieldControlIdentity(
   const claim = own.id == null && claims ? field?.claimControlId : undefined
   React.useLayoutEffect(() => claim?.(setTaken, fallbackId), [claim, fallbackId])
   // 自己的 id 掛上元素之後才比得出誰在前面;每次重繪都比,控件在自己的小元件裡換位置時 Field 不會重繪
-  const settle = claim && taken ? field?.settleControlId : undefined
+  const ownId = claims && !layer && own.id !== ctx?.id ? own.id : undefined
+  const registerOwn = ctx?.registerOwnControlId
+  React.useLayoutEffect(() => (ownId ? registerOwn?.(ownId) : undefined), [registerOwn, ownId])
+  const settle = ownId || (claim && taken) ? field?.settleControlId : undefined
   React.useLayoutEffect(() => settle?.())
   const id = own.id ?? (field ? (claim && taken ? fallbackId : field.id) : undefined)
   const labelledBy = own.ariaLabelledBy ?? (own.ariaLabel ? undefined : ctx?.labelId)
   // `aria-labelledby` 比原生標籤優先,接了就蓋掉它 → 掛上後看元素自己有沒有標籤(沒有才接;不是原生表單元素的沒有 `labels`)
   const [ownLabel, setOwnLabel] = React.useState(false)
-  const fieldLabelId = field && !layer && id !== field.id && labelledBy === field.labelId ? labelledBy : undefined
+  const named = field && id === field.id && !field.ownControlId // 標籤的 `for` 就指它
+  const fieldLabelId = field && !layer && !named && labelledBy === field.labelId ? labelledBy : undefined
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 每次重繪都看:標籤是 DOM 上的事,出現或拿掉時 id 不變;只寫 true / false,同值不再重繪(2026-12-24 新增)
   React.useLayoutEffect(() => {
     if (!id || !fieldLabelId) return
     const labels = (document.getElementById(id) as HTMLInputElement | null)?.labels
     setOwnLabel(!!labels && Array.from(labels).some((label) => label.id !== fieldLabelId))
   })
-  return { id, labelledBy, inputLabelledBy: layer || (field && (id === field.id || (fieldLabelId && ownLabel))) ? own.ariaLabelledBy : labelledBy }
+  return { id, labelledBy, inputLabelledBy: layer || named || (fieldLabelId && ownLabel) ? own.ariaLabelledBy : labelledBy }
 }
 
 /** 登記給 Field 的一段說明:`own` = 使用端自己給的 id;`el` 用來照畫面先後排。 */

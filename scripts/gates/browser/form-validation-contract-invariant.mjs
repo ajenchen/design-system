@@ -19,6 +19,7 @@
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「Field 的 `id` 只給第一個控件;其餘用自己的 id,名字由 `aria-labelledby` 接欄位標籤。」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「使用端自己給的 `id`、`aria-label`、`aria-labelledby` 一律優先;原生控件(輸入框、勾選框、開關)有自己的原生 `<label>`(`htmlFor` 指到它或包住它)時也以那個標籤為準。」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「只給焦點,不打開選單、不切換;停用的不給」
+ * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「它是第一個控件時,標籤指它的 `id`,點標籤一樣到它;`id` 換掉、控件重掛都跟著。`FieldLabel` 自己寫了 `htmlFor` 照寫的。」
  * @implements packages/design-system/src/components/Field/field.spec.md#一個 Field 放一組控件 「產品給標籤的 `onClick` 先跑,擋了預設就不交」
  * @implements packages/design-system/src/components/Field/field.spec.md#產品自己寫的控件怎麼接 aria-*(2026-11-26) 「說明包在自己的小元件或 `div` 裡,控件一樣接得到。」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「朗讀區還沒開始聽時發的(例:寫在 `<Toaster>` 前面的元件一掛上就發),開始聽時補念還開著的,同一級有好幾則就接成一句」
@@ -86,6 +87,8 @@
  *   G-description 說明直接放、包在自己的小元件或 div 裡、兩段、自己給 id、有字數計數 → 控件指到的 id 都在畫面上、各只有一個,念的順序 = 畫面上的順序;沒有說明 → 不指;
  *     包起來的第一次畫出來就接好;後來才出現 / 收掉時跟著接上 / 拿掉,打到一半的字還在(field.spec.md「驗證與 aria 屬性」);
  *   G-first 前面的控件後來才出現、第一個控件用 key 重掛、兩個控件換位置(Field 有重繪、沒重繪各一種)、第一個自己收掉而後來插進來的排在第二 → Field 的 id 都在畫面上的第一個,沒有重複的 id,點標籤焦點到它;
+ *   G-own-id 控件自己給 id(編輯、唯讀、停用;單獨、排在沒給的前面或後面、兩個都給、換 id、重掛、前面後來才出現、第一個收掉)→ 標籤指畫面上的第一個控件,點了焦點到它、名稱都對;
+ *     FieldLabel 自己寫 htmlFor 照寫的;沒給 id 的、勾選群組的標籤照舊指 Field 的 id;表格與浮層裡自己給 id 的搶不走標籤;
  *   G-cell 表格放在 Field 裡 → 格子裡的控件不拿 Field 的 id,格子後面的輸入框才是第一個(真表格的各種格子在 field-label-binding-invariant 保證(六));
  *   G-popup 從 Field 裡打開的 Popover、HoverCard → 搜尋框念提示字、開關與分段不接欄位標籤、上傳念自己的字、沒命名的下拉念欄位標籤、點欄位標籤仍到 Field 自己的輸入框;
  *   G-label-focus 第一個控件不是原生元素(下面 FIRSTS;編輯、唯讀、停用)→ 滑鼠點標籤焦點就在它上面、選單與提示都沒開、帶指標焦點記號(不畫鍵盤焦點框);停用的不動;勾選框點一下只切一次;
@@ -644,6 +647,41 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!others\.length\) return/, 'if (others.length + 1) return'),
   },
   {
+    id: 'field-own-id-unseen',
+    what: '控件自己給的 id 不告訴標籤(修前:標籤指不到,點了沒有焦點)',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-own-id'],
+    apply: (src) => replaceOnce(src, /ctx\?\.ownControlId \?\? ctx\?\.id/, 'ctx?.id'),
+  },
+  {
+    id: 'field-own-id-always',
+    what: '有人自己給 id 就指它,不比誰在前面',
+    file: 'components/Field/field.tsx',
+    expectRed: ['G-own-id'],
+    apply: (src) => replaceOnce(src, /if \(el && !\(target && [^\n]*?FOLLOWING\)\)/, 'if (el)'),
+  },
+  {
+    id: 'field-own-id-inner-layer',
+    what: '表格與浮層裡自己給 id 的也來登記(標籤被搶走)',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-own-id'],
+    apply: (src) => replaceOnce(src, /claims && !layer && own\.id !== ctx\?\.id/, 'claims && own.id !== ctx?.id'),
+  },
+  {
+    id: 'field-own-id-group-option',
+    what: '勾選群組裡元件自己產的 id 當成使用端給的(點欄位標籤勾到第一項)',
+    file: 'components/Checkbox/checkbox.tsx',
+    expectRed: ['G-own-id'],
+    apply: (src) => replaceOnce(src, / && !insideGroup\)\n/, ')\n'),
+  },
+  {
+    id: 'field-own-id-second-nameless',
+    what: '標籤改指自己給 id 的那一個之後,拿著 Field 的 id 的第二個沒有名稱',
+    file: 'components/Field/field-context.ts',
+    expectRed: ['G-own-id'],
+    apply: (src) => replaceOnce(src, /id === field\.id && !field\.ownControlId/, 'id === field.id'),
+  },
+  {
     id: 'field-id-inner-swap',
     what: '控件在自己的小元件裡換位置、Field 沒重繪時不重新比誰在前面(點標籤仍到第二個)',
     file: 'components/Field/field-context.ts',
@@ -1073,6 +1111,7 @@ import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { Slider } from '@/design-system/components/Slider/slider'
@@ -1414,6 +1453,39 @@ function FieldGroupPairs() {
   )
 }
 
+// 控件自己給 id(G-own-id):[名稱, 標籤該指的 id('' = Field 自己的 id), 內容]。前面那些一開始就對,帶 step 的按過 window.__ownStep 之後才量
+const OWN_KINDS = {
+  Input: (p) => <Input {...p} />, Textarea: (p) => <Textarea {...p} />, NumberInput: (p) => <NumberInput {...p} />, LinkInput: (p) => <LinkInput {...p} />,
+  Select: (p) => <Select options={CODES} {...p} />, Combobox: (p) => <Combobox options={CODES} {...p} />, DatePicker: (p) => <DatePicker {...p} />,
+  DateRange: (p) => <DatePicker.Range {...p} />, TimePicker: (p) => <TimePicker {...p} />, PeoplePicker: (p) => <PeoplePicker people={[]} {...p} />,
+  Checkbox: (p) => <Checkbox {...p} />, Switch: (p) => <Switch {...p} />, Dropzone: (p) => <FileUpload {...p}>把照片拖到這裡</FileUpload>,
+}
+// 唯讀的拖放區沒有觸發的那一塊,只列檔案:給不給 id 都沒有東西可指
+const ownKindsIn = (mode) => Object.entries(OWN_KINDS).filter(([kind]) => mode !== 'readonly' || kind !== 'Dropzone')
+// 狀態在自己的小元件裡:出現、收掉、換 id 時 Field 不重繪
+function OwnStep({ children }) {
+  const [after, setAfter] = React.useState(false)
+  React.useEffect(() => { (window.__ownSteps ??= new Set()).add(setAfter); window.__ownStep = () => window.__ownSteps.forEach((set) => set(true)); return () => { window.__ownSteps.delete(setAfter) } }, [])
+  return children(after)
+}
+const OWN_CASES = [
+  ...['edit', 'readonly', 'disabled'].flatMap((mode) => ownKindsIn(mode).map(([kind, make]) => [mode + '-' + kind, 'own-' + mode + kind, make({ id: 'own-' + mode + kind }), { mode }])),
+  ...['edit', 'readonly', 'disabled'].flatMap((mode) => ownKindsIn(mode).map(([kind, make]) => ['none-' + mode + '-' + kind, '', make({}), { mode }])),
+  ['before', 'o-before', <><Input id="o-before" /><Input /></>], ['after', '', <><Input /><Input id="o-after" /></>], ['both', 'o-one', <><Input id="o-one" /><Input id="o-two" /></>],
+  ['html-for', 'o-second', <><Input id="o-first" /><Input id="o-second" /></>, { htmlFor: 'o-second' }],
+  ['group', '', <CheckboxGroup><Checkbox value="a" label="甲" /><Checkbox value="b" label="乙" id="o-option" /></CheckboxGroup>],
+  ['cell', '', <><FieldInnerLayerProvider table><Input id="o-cell" /></FieldInnerLayerProvider><FieldInnerLayerProvider><Input id="o-layer" /></FieldInnerLayerProvider><Input /></>],
+  ['renamed', 'o-new', <OwnStep>{(after) => <Input id={after ? 'o-new' : 'o-old'} />}</OwnStep>],
+  ['remount', 'o-again', <OwnStep>{(after) => <><Input key={String(after)} id="o-again" /><Input /></>}</OwnStep>],
+  ['given', 'o-given', <OwnStep>{(after) => <Input id={after ? 'o-given' : undefined} />}</OwnStep>], ['dropped', '', <OwnStep>{(after) => <Input id={after ? undefined : 'o-dropped'} />}</OwnStep>],
+  ['late-plain', '', <><OwnStep>{(after) => after && <Input />}</OwnStep><Input id="o-later" /></>], ['late-own', 'o-early', <><OwnStep>{(after) => after && <Input id="o-early" />}</OwnStep><Input /></>],
+  ['swap', 'o-back', <OwnStep>{(after) => { const pair = [<Input key="a" />, <Input key="b" id="o-back" />]; return after ? [pair[1], pair[0]] : pair }}</OwnStep>],
+  ['gone-own', '', <><OwnStep>{(after) => !after && <Input id="o-gone" />}</OwnStep><Input /></>], ['gone-plain', 'o-left', <><OwnStep>{(after) => !after && <Input />}</OwnStep><Input id="o-left" /></>],
+]
+const FieldOwnIds = () => OWN_CASES.map(([name, want, content, { mode, htmlFor } = {}]) => (
+  <div key={name} data-pair={'id-' + name} data-want={want} data-mode={mode}><Field mode={mode}><FieldLabel htmlFor={htmlFor}>證號 {name}</FieldLabel><div>{content}</div></Field></div>
+))
+
 // 表單重設(F-reset-*):只給預設值的欄位。patch 與 reset 放在同一次更新裡(外層的 layout effect 送);通知使用端的值記在 window.__told
 window.__told = []
 const told = (v) => { window.__told.push(String(v)) }
@@ -1488,6 +1560,7 @@ function App({ mount, view }) {
   if (view === 'early-toast') return <TooltipProvider><main data-mount={mount} data-view={view}><EarlyPage /><Toaster /><p>首頁</p></main></TooltipProvider>
   if (view === 'field-family') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldFamily /></main></TooltipProvider>
   if (view === 'field-label') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldLabelClicks /></main></TooltipProvider>
+  if (view === 'field-own-id') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldOwnIds /></main></TooltipProvider>
   if (view === 'field-group') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldGroupPairs /></main></TooltipProvider>
   // 送出成功 → Toast 的三列直接掛三則 story 的原始碼(field.stories / rating.stories 的 render),一次只掛一則(各自帶自己的 <Toaster />)
   if (view === 'story-field') return <TooltipProvider><main data-mount={mount} data-view={view}>{FormValidation.render()}</main></TooltipProvider>
@@ -2194,6 +2267,32 @@ async function runChecks(page, mutant) {
   const first = await page.evaluate(() => window.__firstDescribed())
   check('G-description', 'contract', '說明直接放、包在小元件或 div 裡、兩段、自己給 id → 控件指到的都在畫面上、照先後;第一次畫出來就接好;後來出現 / 收掉跟著變,字還在',
     Object.entries(wants).every(([kind, want]) => hints[kind] === want) && lateHint.shown === '甲' && lateHint.hidden === '' && lateHint.typed === 'abc' && first === '甲', { hints, lateHint, first })
+
+  // 控件自己給 id:標籤指到誰、點了焦點在哪、念什麼
+  await view(page, 'field-own-id', '[data-pair="id-gone-plain"]')
+  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-pair] input[type="file"]')) el.hidden = true; window.__ownStep() }); await settle(page)
+  const cdpOwn = await page.context().newCDPSession(page); await cdpOwn.send('Accessibility.enable')
+  const ownIds = [], focusedPlain = {} // 沒給 id 的同一格點標籤有沒有焦點(空的唯讀格、停用的本來就沒有):自己給 id 的要一樣
+  for (const name of await page.evaluate(() => [...document.querySelectorAll('[data-pair]')].map((el) => el.dataset.pair).sort((a, b) => b.startsWith('id-none-') - a.startsWith('id-none-')))) {
+    const before = await pair(name).evaluate((box) => {
+      const label = box.querySelector('label'), target = document.getElementById(label.htmlFor), own = label.id.replace(/-label$/, '')
+      return { target: label.htmlFor === own ? '' : label.htmlFor, want: box.dataset.want, inside: !!target && box.contains(target), ids: [...box.querySelectorAll('[id]')].map((el) => el.id) }
+    })
+    const group = name === 'id-group' // 群組不收 Field 的 id:標籤照舊指 Field 的 id,點了什麼都不勾
+    await pair(name).locator('label').first().click({ force: true }); await focusStable(page) // 停用的標籤也要點
+    const after = await pair(name).evaluate((box) => {
+      const target = document.getElementById(box.querySelector('label').htmlFor), at = document.activeElement
+      return { focused: !!target && (target === at || target.contains(at)), checked: box.querySelectorAll('[role="checkbox"][aria-checked="true"]').length, open: !!box.querySelector('[aria-expanded="true"]') }
+    })
+    const { root } = await cdpOwn.send('DOM.getDocument', { depth: 0 }), { nodeId } = await cdpOwn.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-pair="${name}"]` })
+    const { nodes } = await cdpOwn.send('Accessibility.queryAXTree', { nodeId, role: 'textbox' }), unnamed = nodes.filter((n) => !n.ignored && !(n.name?.value ?? '').includes('證號')).length
+    const right = before.target === before.want && new Set(before.ids).size === before.ids.length && !after.open && (group ? after.checked === 0 && !after.focused
+      : before.inside && after.focused === (focusedPlain[name] ?? (name.startsWith('id-none-') ? after.focused : true)) && unnamed === (name === 'id-cell' ? 2 : 0))
+    if (name.startsWith('id-none-')) focusedPlain[name.replace('none-', '')] = after.focused
+    if (!right || (name.startsWith('id-none-edit') && !after.focused)) ownIds.push({ name, ...before, ...after, unnamed })
+  }
+  await cdpOwn.detach()
+  check('G-own-id', 'contract', '控件自己給 id:標籤指畫面上的第一個控件、點了焦點到它、名稱都對;沒給的、寫了 htmlFor 的、勾選群組照舊;格子與浮層裡的搶不走', ownIds.length === 0, ownIds)
 
   // ═══ 點標籤,焦點到第一個控件(field.spec.md 同名段)═══
   await view(page, 'field-label', '[data-label="prevented"]')

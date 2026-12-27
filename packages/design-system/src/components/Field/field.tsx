@@ -335,7 +335,16 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
     // Field 的 id 只給一個控件(field-context.ts useFieldControlIdentity):排隊領,隊伍第一個拿到;它卸載時由下一個接手。
     // 一起掛上時 layout effect 由前往後跑,隊伍第一個就是畫面上的第一個;後來才出現、重掛、換位置的會排錯 → settleControlId 照 DOM 先後換過來。
     const controlIdQueue = React.useRef<Array<{ setTaken: (taken: boolean) => void; ownId: string }>>([])
+    // 使用端自己給 `id` 的控件不領 Field 的 id,登記在這裡;畫面上排最前面的是它時,標籤改指它(field.spec.md「一個 Field 放一組控件」)
+    const ownControlIds = React.useRef<string[]>([])
+    const [ownControlId, setOwnControlId] = React.useState<string>()
     const settleControlId = React.useCallback(() => {
+      let target = document.getElementById(id), targetId: string | undefined
+      for (const ownId of ownControlIds.current) {
+        const el = document.getElementById(ownId)
+        if (el && !(target && target.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) [target, targetId] = [el, ownId]
+      }
+      setOwnControlId(targetId)
       const [holder, ...others] = controlIdQueue.current
       if (!others.length) return
       // 剛接手、還沒重繪的那一個,元素上還是自己的 id → 先找自己的,再找 Field 的
@@ -353,7 +362,9 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
       const claim = { setTaken, ownId }
       controlIdQueue.current.push(claim)
       setTaken(controlIdQueue.current[0] !== claim)
+      if (ownControlIds.current.length) resettle()
       return () => {
+        if (ownControlIds.current.length) resettle()
         const wasFirst = controlIdQueue.current[0] === claim
         controlIdQueue.current = controlIdQueue.current.filter((queued) => queued !== claim)
         if (!wasFirst) return
@@ -361,6 +372,16 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         settleControlId()
       }
     }, [settleControlId])
+    // 掛上、卸下或換 `id` 都讓 Field 重繪一次,由下面那個 effect 對(卸下的當下元素還在畫面上,對不準)
+    const [, resettle] = React.useReducer((n: number) => n + 1, 0)
+    const registerOwnControlId = React.useCallback((ownId: string) => {
+      ownControlIds.current.push(ownId)
+      resettle()
+      return () => {
+        ownControlIds.current.splice(ownControlIds.current.indexOf(ownId), 1)
+        resettle()
+      }
+    }, [])
     // 換位置沒有人掛上或卸下 → 每次重繪後對一次;只有一個控件時什麼都不做
     React.useLayoutEffect(settleControlId)
     const registerFillToGroup = groupCtx.registerFill
@@ -415,12 +436,14 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
         registerControlHeight,
         claimControlId,
         settleControlId,
+        registerOwnControlId,
+        ownControlId,
         orientation,
         controlLayout,
         labelAuto: effectiveLabelWidth == null || isContentSizedLabel(effectiveLabelWidth),
         hasFieldWrapper: true,
       }),
-      [id, labelId, defaultDescriptionId, descriptionId, registerDescription, nestedDescriptionIds, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, settleControlId, orientation, controlLayout, effectiveLabelWidth]
+      [id, labelId, defaultDescriptionId, descriptionId, registerDescription, nestedDescriptionIds, errorId, mode, variant, disabled, required, invalid, size, sizeExplicit, registerPreferredSize, registerControlError, countId, registerControlCount, registerControlHeight, claimControlId, settleControlId, registerOwnControlId, ownControlId, orientation, controlLayout, effectiveLabelWidth]
     )
 
     // Control area：兩種佈局模型,「第一行內容中線」都錨在 field-height/2,
@@ -569,7 +592,7 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
     const ctx = useFieldContext()
     const required = requiredProp ?? ctx?.required ?? false
     const disabled = ctx?.disabled ?? false
-    const htmlFor = htmlForProp ?? ctx?.id
+    const htmlFor = htmlForProp ?? ctx?.ownControlId ?? ctx?.id
     // 純顯示(`<Field mode="view">`)底下沒有輸入框可對:`<label for>` 指向不存在的控件 = a11y 錯(axe label 類規則),
     // 改渲 span(同 id,控件的 aria-labelledby 照樣接得到)。
     // 直接讀 ctx.mode(不走 useResolvedFieldMode):這是 Field 讀自己的 mode prop,不是子控件解析 cascade;
