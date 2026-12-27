@@ -171,7 +171,7 @@ if (SHARD && SHARD.n !== CI_SHARDS) { console.error(`✗ ${INSTRUMENT_FAIL_MARKE
 /** 建置段每一段的對照組要幾秒(2026-12-27 本機整趟逐行計時,合計 666 秒;只拿來分片,不是時限)。標題列那一段最長,照「注入樣式 / 改寫程式」再分兩段 */
 const STORY_SECS = { 搜尋框: 46, 收合: 67, 縮放: 74, 收文字: 82, '標題列(注入樣式)': 165, '標題列(改寫程式)': 111, 斷點: 35, 會縮的子項: 61, StrictMode: 8, 直向: 14 }
 /** 原始碼段每一列要幾秒:兩條線同時跑突變,所以是單跑的一半;現行原始碼那一趟只有一條線、單跑 64 秒,差的那一半先記在第 0 片 */
-const SOURCE_LANES = 2
+const TOOLBAR_LANES = 2
 const SOURCE_SECS = { 'fields-beside': 3.5, 'title-yields': 5.5, 'bars-alone': 0.5, 'hug-places': 3.5, 'hug-title': 10, 'grid-columns': 1.5, 'hug-scroll': 0.5 }
 const storyLoad = Array.from({ length: SHARD?.n ?? 1 }, (_, k) => (k === 0 ? 39 : 0))
 const storyShard = new Map()
@@ -459,7 +459,7 @@ const scrollRow = { id: 'hug-scroll', group: 'beside', show: 'beside', what: '�
   await cdp.detach()
   return [count === 0 && moved.every((n) => n > 200), `捲到 ${moved.join('、')},排版 ${count} 次`]
 } }
-const besideExit = await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, yieldsRow, aloneRow, hugRow, loopRow, gridRow, scrollRow], selftest: SELFTEST, lanes: SOURCE_LANES, shard: SHARD, secs: SOURCE_SECS, ahead: storyLoad, mutants: [
+const besideExit = await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, yieldsRow, aloneRow, hugRow, loopRow, gridRow, scrollRow], selftest: SELFTEST, lanes: TOOLBAR_LANES, shard: SHARD, secs: SOURCE_SECS, ahead: storyLoad, mutants: [
   { id: 'toolbar-width-zero', group: 'beside', what: '工具列最窄寫回 0(修前):欄位佔滿時分到 0 寬,按鈕一顆都不收', file: 'patterns/action-bar/toolbar.tsx', red: ['hug-title', 'fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-0', className)") },
   { id: 'toolbar-width-one', group: 'beside', what: '工具列最窄只留一顆「⋯」(沒算進固定鈕、群組代表):有固定鈕、群組收合的還是折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['fields-beside'], apply: (s) => replaceOnce(s, /Math\.min\(\.\.\.contentAt\.map\(/, 'Math.min(28, ...contentAt.map(') },
   { id: 'toolbar-remeasure-loop', group: 'beside', what: '最窄寬變了就一直重量、內距等觸發鈕放回去才量(修前):寬由內容決定時兩個數字來回跳,堆疊爆掉', file: 'hooks/use-overflow-items.ts', red: ['hug-title', 'hug-places'], apply: (s) => replaceOnce(replaceOnce(s, /return decideNow\(true\)/, 'return decideNow()'), /\+ edges\)\}px/, '+ axis.box(container) - contentW)}px') },
