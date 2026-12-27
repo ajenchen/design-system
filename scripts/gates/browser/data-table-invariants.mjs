@@ -438,9 +438,10 @@ const firstHalf = async () => {
   const lineTags = bandMarkup.match(/<line\b[^>]*>/gu) ?? []
   const shifts = body.match(/transform:/gu) ?? []
   const shiftGroups = ['data-left', 'system', 'data-right', 'short-left', 'short-right'].filter((k) => new RegExp(`\\['${k}', (?:'[^']+'|\`[^\`]+\`)\\]`, 'u').test(body))
+  const shifted = body.match(/\['[\w-]+', (?:'[^']+'|`[^`]+`)\]/gu) ?? [] // 清單裡有位移的每一筆:多一組、同一組寫兩筆也要抓到
   const shiftOnGroup = /groups: [^\n]*\{ key, shift: by \? \{ transform: `translateX\(\$\{by\}\)` \} : undefined,/u.test(body)
   record('S1', '骨架帶的線自己不帶 transform:位移只放在群組上(函式體的 transform 剛好一處、寫在群組上;有位移的群組剛好五組 = 靠左 / 系統欄 / 置右,與短色條的靠左 / 置右;標記裡的 <line> 沒有 transform)',
-    lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 1 && shiftOnGroup && shiftGroups.length === 5 && body.includes("['data-center', '']"),
+    lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 1 && shiftOnGroup && shiftGroups.length === 5 && shifted.length === 5 && body.includes("['data-center', '']"),
     `<line> ${lineTags.length} 個、其中帶 transform ${lineTags.filter((t) => /transform/u.test(t)).length} 個;函式體 transform ${shifts.length} 處、帶位移的群組 [${shiftGroups.join(',')}]`)
   // 幾何:骨架底的色條尺寸 = 規格寫的 `Skeleton` 尺寸(h-3 w-3/5 / 系統欄 h-4 w-4;data-table-scroll-performance.spec.md「樣子」)。
   // 虛線的樣式只能吃數字,所以在這裡把規格與程式兩份對起來:一邊改了、另一邊沒跟 → 紅。
