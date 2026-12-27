@@ -446,7 +446,7 @@ export interface UseOverflowCollapseOptions {
 
 // code-quality-allow: dead-export — hook return type — API surface for consumers who want to annotate(2026-11-27 H31,見 action-bar.spec.md「量法」)
 export interface UseOverflowCollapseResult<C extends HTMLElement> {
-  /** 綁在工具列本身(項目、觸發鈕、分隔線的父元素);它的寬**不能由內容決定**(例如 `flex-1 min-w-0` 或 `w-full`) */
+  /** 綁在工具列本身(項目、觸發鈕、分隔線的父元素);它的寬**不能由內容決定**(例如 `flex-1 min-w-0` 或 `w-full`;`Toolbar` 例外,見下方前提) */
   containerRef: React.RefObject<C>
   /** 為每個可收起的項目註冊(回傳 callback ref);`index` = 呼叫端自己的索引(回傳的 overflowIndices 用它) */
   registerItem: (index: number, options?: OverflowCollapseItemOptions) => (el: HTMLElement | null) => void
@@ -632,6 +632,7 @@ export function useOverflowMenuOpen(empty: boolean): { open: boolean; onOpenChan
  *   - 項目、觸發鈕、分隔線都是容器的**直接子項**,同一排 flex、間距用 `gap`(`ButtonGroup` 就是)。中間不得夾 `display: contents` 的包裝。
  *   - 容器的寬**不由內容決定**(`flex-1 min-w-0`、`w-full`…);依內容寬的容器量不出放不放得下:攤開就變寬,永遠「放得下」;
  *     有 `iconOnlyFallback` 時反過來 —— 收成圖示後容器跟著變窄,量到的一直是放不下,放寬也變不回有字(2026-12-04 BL-183 實測)。
+ *     `Toolbar`(`data-toolbar`)例外,放在依內容寬的外層也收得對:少掉的寬由本 hook 補(action-bar.spec.md 七「收了幾顆不改變它要多寬」)。
  *   - 容器裡可以另有**不註冊、可壓縮**的子項(action-bar.spec.md 七「搜尋框 / 標題」的可壓縮項目):會撐開的標題 / 搜尋框(`flex-1`)、
  *     會縮但不撐開的並排下拉。每一個都要寫明確下限(`min-w-*`,不得是 0),hook 量的時候不讓它撐開、以下限計 —— 先縮到下限、按鈕才收,
  *     收到哪一階只看容器寬,與它的內容(標題、下拉的值)長短無關;下限是 0 卻有內容的帶 `data-overflow-floor-missing`。
@@ -842,7 +843,6 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // StrictMode 掛載時在 probe 重繪之前多跑的那一次 layout effect 就是這一輪:那時量到的是原本的樣子,修前記成另一種 →
     // 兩種同寬、收成圖示省 0px → 直接收進「…」、整顆不見(2026-12-06 BL-277,workspace 回報;閘 action-bar-toolbar-invariant「StrictMode」段)
     if (pendingProbe.current && !sameForms(renderedDecision.current, pendingProbe.current)) return null
-    container.removeAttribute(ROOM_ATTR)
     onFolded?.(container, 0) // 補的寬也先拿掉:全部攤開加上它,寬自動的表格會把這一欄排得更寬,量完又變窄,一直收放停不下來
     // ① 攤開(觸發鈕轉量尺:絕對定位、看不見;原本的行內樣式記下來,量完放回去)。常駐觸發鈕一律顯示、照常佔位
     absent.current = new Set()
@@ -860,6 +860,29 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       el.style.visibility = 'hidden'
     }
     for (const [, el] of dividers.current) el.hidden = false
+    // 外層的寬由內容決定時(依內容寬、直排靠左、表格格子):跟外層要的寬一律是全部攤開、都是原本樣子那麼寬,少掉的那一段由看不見的墊片補(styles/base.css)。
+    // 量的這一刻也要補(收起來的已經攤開,只差畫成精簡樣子的那幾顆省下的寬):不補的話外層跟著圖示變窄,同一個寬,畫著字量到放得下、
+    // 畫著圖示量到放不下 —— 一打開就只剩圖示,跟會撐開的標題同列時還會兩種來回換、停不下來(React 丟錯,整塊消失)。
+    // 只有 `Toolbar`,其他用這支的由旁邊的標題、檔名決定讓多少;兩端對齊的(`justify-between`)多一個墊片會被分到間隔,不補
+    const cs = getComputedStyle(container)
+    /** 補寬時要扣的間隔(-1 = 這一條不補)。只讀一次、最晚跟著量的那一段讀:收完寫完再讀會逼瀏覽器多算一次樣式 */
+    let padGap: number | undefined
+    const readPadGap = () => (padGap ??= container.hasAttribute('data-toolbar') && cs.display.endsWith('flex') && !cs.justifyContent.startsWith('space') ? axis.gap(cs) : -1)
+    const pad = (room: number) => {
+      const on = room > FIT_EPSILON_PX && readPadGap() >= 0
+      container.toggleAttribute(ROOM_ATTR, on)
+      if (!on) return
+      container.style.setProperty('--action-bar-room', `${room}px`)
+      container.style.setProperty('--action-bar-gap', `${readPadGap()}px`)
+    }
+    // 能換樣子的項目(只剩圖示 / 下拉鈕)此刻畫的是哪一種:畫面上那一個決定,不是已送出的
+    const shownCompact = new Set([...renderedDecision.current.iconOnly, ...renderedDecision.current.menu])
+    let saving = 0
+    for (const [i, r] of mounted) {
+      const { full, compact } = formWidths.current.get(i) ?? {}
+      if (full && shownCompact.has(i) && !absent.current.has(i)) saving += full.width - (compact?.width ?? axis.outer(r.el))
+    }
+    pad(saving)
     // 沒註冊、可壓縮的子項一律以下限計(action-bar.spec.md 七「搜尋框 / 標題」可壓縮的項目:先縮到下限,按鈕才收;按鈕收不收不因值的長短而變)——
     //   · 會撐開的(標題列的標題、搜尋框:外層 flex-1):撐開的那一段是剩下的空間,算進去的話收成圖示省下的寬被它吃掉,量到的永遠「放不下」、
     //     放寬也變不回有字(2026-12-04 BL-183 實測:修前從 900px 寬起就一直只剩圖示);
@@ -903,26 +926,28 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       else if (unregistered.has(child) ? child.getClientRects().length > 0 : [...triggers.current].some(([g, el]) => el === child && g !== DEFAULT_OVERFLOW_GROUP && pinnedTriggers.current.has(g))) section.fixed = true
     }
     // ② 量(這一次讀版面就把下面要量的全部排好;一律版面盒 —— lib/layout-box.ts,祖先縮放中也量到不縮放時的寬)
-    const contentW = axis.content(container)
+    let contentW = axis.content(container)
     const edges = axis.box(container) - contentW // 同一刻量:下面把觸發鈕放回去之後,寬由內容決定的容器會變
-    const cs = getComputedStyle(container)
     const gap = axis.gap(cs)
-    // 收了之後補不補墊片(下面寫回那一步):只有 `Toolbar`,其他用這支的由旁邊的標題、檔名決定讓多少;
-    // 兩端對齊的(`justify-between`)多一個墊片會被分到間隔,不補
-    const padsRoom = container.hasAttribute('data-toolbar') && cs.display.endsWith('flex') && !cs.justifyContent.startsWith('space')
+    readPadGap()
     /** 沒註冊、照常量的子項:之後它們的寬變了要重量(以下限計的不在裡面 —— 收不收與它們此刻多寬無關) */
     const asIs = new Set<Element>()
     let natural = 0
     let flowCount = 0
+    let widest = 0
     for (const child of Array.from(container.children)) {
       const pos = getComputedStyle(child).position
       if (pos === 'absolute' || pos === 'fixed' || saved.has(child as HTMLElement)) continue
       if (unregistered.has(child) && !atFloor.has(child as HTMLElement)) asIs.add(child)
       if (child.getClientRects().length === 0) continue
-      natural += axis.outer(child)
+      const w = axis.outer(child)
+      natural += w
       flowCount++
+      widest = Math.max(widest, w)
     }
     natural += gap * Math.max(0, flowCount - 1)
+    // 外層不准比內容窄的地方(直排靠左、flex 裡沒寫 min-w-0 的那一層),工具列被裡面最寬的那一顆(不折行的 = 剛好全部加起來;更窄 = 外面真的只給這麼多)撐住:這時的寬不是外面給的
+    const propped = container.hasAttribute('data-toolbar') && (cs.flexWrap === 'nowrap' ? Math.abs(contentW - natural) : contentW - widest) <= FIT_EPSILON_PX
     // 以下限計的子項:下限是 0 卻有內容 = 沒宣告下限(寫回在下方還原那一步,不在讀版面中途寫)
     const floorMissing = new Map<HTMLElement, boolean>()
     for (const [child] of atFloor) floorMissing.set(child, axis.outer(child) < 0.5 && axis.scroll(child) > 0.5)
@@ -933,8 +958,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       widths.set(el, axis.box(el))
       return w + gap
     }
-    // 能換樣子的項目(只剩圖示 / 下拉鈕):此刻畫的是哪一種(畫面上那一個決定,不是已送出的),量到的寬記進那一種;另一種沒量過 → 記下來,待會先讓它畫一次(probe)
-    const shownCompact = new Set([...renderedDecision.current.iconOnly, ...renderedDecision.current.menu])
+    // 能換樣子的項目:量到的寬記進此刻畫的那一種;另一種沒量過 → 記下來,待會先讓它畫一次(probe)
     const missing: number[] = []
     const formOf = new Map<number, { full: number; compact: number }>()
     for (const [i, r] of records) {
@@ -978,6 +1002,13 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     for (const [g, el] of triggers.current) triggerW.set(g, footprint(el))
     const dividerW = new Map<HTMLElement, number>()
     for (const [, el] of dividers.current) dividerW.set(el, footprint(el))
+    if (propped && order.length) {
+      // 裡面的先不撐:換成一欄「要的是全部攤開那麼寬、可以縮到沒有」,再量一次外面真的給多寬。只動容器自己,裡面的焦點不會掉
+      const { cssText } = container.style
+      container.style.cssText = `${cssText};display:grid;gap:0;grid-auto-flow:column;grid-auto-columns:0;grid-template-columns:minmax(0,${natural}px)`
+      contentW = axis.content(container)
+      container.style.cssText = cssText
+    }
     for (const [el, [position, visibility]] of saved) { el.style.position = position; el.style.visibility = visibility }
     for (const [el, [flexGrow, flexBasis]] of atFloor) {
       el.style.flexGrow = flexGrow
@@ -1045,14 +1076,9 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const iconOnly = done.filter((o) => o.kind === 'label' && !collapsed.has(o.i)).map((o) => o.i).sort((a, b) => a - b)
     const menu = done.filter((o) => o.kind === 'menu').map((o) => o.i).sort((a, b) => a - b)
     apply(collapsed)
-    // 外層的寬由內容決定時(依內容寬、直排靠左、表格格子):跟外層要的寬一律是全部攤開那麼寬,收掉的那一段由看不見的墊片補(styles/base.css)。
     // 不補的話收了就跟著變窄,外面再放寬也不知道
     const room = contentAt[0] - contentAt[k] - triggerAt[k]
-    if (padsRoom && room > FIT_EPSILON_PX) {
-      container.style.setProperty('--action-bar-room', `${room}px`)
-      container.style.setProperty('--action-bar-gap', `${gap}px`)
-      container.setAttribute(ROOM_ATTR, '')
-    }
+    pad(room)
     const spills = toolbarRowSpills(container, axis)
     used.current = { contentW, widths, floors, unregistered, gap, spills }
     watch(asIs, registered)
@@ -1132,8 +1158,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
         return Math.abs(rowSize - was) > FIT_EPSILON_PX
       }
       if (t === container) return Math.abs(axis.observedContent(entry) - u.contentW) > FIT_EPSILON_PX
-      // 工具列停在最窄寬時自己不再變窄,整排放不放得下要看上一層
-      if (t === container.parentElement) return toolbarRowSpills(container, axis) !== u.spills
+      // 工具列停在最窄寬時自己不再變窄,整排放不放得下要看上一層;不折行、剛好跟按鈕加起來一樣寬的也是(直排靠左):上一層變窄了,它凸出去、寬不變
+      if (t === container.parentElement) return toolbarRowSpills(container, axis) !== u.spills || (!decisionRef.current.overflowsAfterCollapse && axis.box(container) > axis.content(t) + FIT_EPSILON_PX)
       // borderBoxSize 本身就是版面值(不受 transform 影響);舊瀏覽器沒給時同樣量版面盒
       const now = axis.observedBox(entry) ?? axis.box(t)
       if (watched.current.has(t)) {
