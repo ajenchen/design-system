@@ -14,7 +14,9 @@
 
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { rejudgeLayersOnEscape } from "@/design-system/lib/overlay-escape"
+import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { ToolbarRadiosContext } from "@/design-system/lib/toolbar-radios-context"
 
 /** `null` = 這裡只畫一份(沒有另一份會蓋住它)→ 傳送門原樣交給 Radix;`true` / `false` = 有兩份的區域,此刻這一份有沒有被蓋住 */
@@ -52,11 +54,13 @@ DrawnProbe.displayName = "OverlayPortalDrawnProbe"
  *   晚一輪,外層一定先登記。閘 `scripts/gates/browser/overlay-scroll-handoff-invariant.mjs` 的 `dialog:` 各列。
  * - 內容第一次畫時,頁面上其他東西的 effect 還沒跑,讀不到它們登記的資料(TreeView 列選單的搬移項整組不見;閘 `tree-view-move-menu-invariant.mjs` D-reason)。
  * 放在 Radix 的 Presence 裡面:沒打開的浮層不掛、不多畫。指定了 `container` 的照 1.2.3 不等。ref 與 props 原樣轉給子元素。
+ * 內容掛上的那一刻就是這一層打開:打開它的那顆鍵還按著的話,重複的不算(lib/overlay-held-key.ts)。
  */
 const NextPass = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>((props, ref) => {
   const [ready, setReady] = React.useState(false)
+  const refs = useComposedRefs(ref, ignoreHeldPress)
   React.useLayoutEffect(() => setReady(true), [])
-  return ready ? <Slot ref={ref} {...props} /> : null
+  return ready ? <Slot ref={refs} {...props} /> : null
 })
 NextPass.displayName = "OverlayPortalNextPass"
 
@@ -64,7 +68,7 @@ NextPass.displayName = "OverlayPortalNextPass"
 const mapChildren = (children: React.ReactNode, wrap: (child: React.ReactNode) => React.ReactNode) =>
   React.isValidElement(children) ? wrap(children) : React.Children.map(children, wrap)
 type PortalProps = { children?: React.ReactNode; container?: Element | DocumentFragment | null }
-const onNextPass = (child: React.ReactNode, { container }: PortalProps) => (container || !React.isValidElement(child) ? child : <NextPass>{child}</NextPass>)
+const onNextPass = (child: React.ReactNode, { container }: PortalProps) => (!React.isValidElement(child) ? child : container ? <Slot ref={ignoreHeldPress}>{child}</Slot> : <NextPass>{child}</NextPass>)
 
 function CopyAwarePortal<P extends PortalProps>({ Portal, covered, portalProps }: { Portal: React.ComponentType<P>; covered: boolean; portalProps: P }) {
   const [drawn, setDrawn] = React.useState(0)

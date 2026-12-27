@@ -11,6 +11,7 @@ import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/el
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
+import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
@@ -340,6 +341,7 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
   const attachPlacement = overlayPlacement.attach
   const placement = overlayPlacement.placement
   const contentRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.SubContent> | null) => {
+    ignoreHeldPress(node) // 子選單不經傳送門,自己掛
     attachPlacement(node)
     layerRef(node)
   }, [attachPlacement, layerRef])
