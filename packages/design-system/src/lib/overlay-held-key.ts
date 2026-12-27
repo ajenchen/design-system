@@ -13,27 +13,29 @@
  * 只管 Enter 與空白鍵(會按下去的那兩顆);按住方向鍵打開選單、接著往下走照舊。
  */
 
-/** 掛著的浮層;拿掉的在下一層掛上時清掉 */
-const layers = new Set<Element>()
-/** 新按的那一下開著的 */
-let openThen: Element[] = []
-/** 其中按到的 */
-let pressedOn: Element[] = []
-
-const isClosed = (layer: Element): boolean => !layer.isConnected || layer.matches('[data-state="closed"]')
-const worksOn = (target: EventTarget | null, layer: Element): boolean =>
-  target instanceof Element && (layer.contains(target)
-    || (target.closest('[aria-controls]')?.getAttribute('aria-controls') ?? '').split(' ').some((id) => layer.contains(document.getElementById(id))))
+/**
+ * 掛著的一層:新按的那一下它開著嗎、按到的是它嗎。
+ * 只弱引用元素:這一份整頁共用、留到下一次按鍵,直接拿著的話,最後關掉的那一層(連同它背後的整張表)就收不回來。
+ */
+type Layer = WeakRef<Element> & { openThen?: boolean; pressed?: boolean }
+let layers: Layer[] = []
 
 const onKeyDown = (event: KeyboardEvent) => {
-  if (event.key !== 'Enter' && event.key !== ' ') return
-  if (!event.repeat) {
-    openThen = [...layers].filter((layer) => !isClosed(layer))
-    pressedOn = openThen.filter((layer) => worksOn(event.target, layer))
-  } else if (pressedOn.some(isClosed) || [...layers].some((layer) => !openThen.includes(layer) && worksOn(event.target, layer))) {
-    // 空白鍵的重複也要擋:按鈕收到它就算「按著」,放開時會送出 click
-    event.preventDefault()
-    event.stopImmediatePropagation()
+  const target = event.target
+  if (!(target instanceof Element) || (event.key !== 'Enter' && event.key !== ' ')) return
+  const controls = (target.closest('[aria-controls]')?.getAttribute('aria-controls') ?? '').split(' ')
+  for (const ref of layers) {
+    const layer = ref.deref()
+    const isOpen = layer?.isConnected && !layer.matches('[data-state="closed"]')
+    const worksOn = layer && (layer.contains(target) || controls.some((id) => layer.contains(document.getElementById(id))))
+    if (!event.repeat) {
+      ref.openThen = isOpen
+      ref.pressed = isOpen && worksOn
+    } else if ((ref.pressed && !isOpen) || (!ref.openThen && worksOn)) {
+      // 空白鍵的重複也要擋:按鈕收到它就算「按著」,放開時會送出 click
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
   }
 }
 
@@ -43,6 +45,7 @@ if (typeof window !== 'undefined') window.addEventListener('keydown', onKeyDown,
 /** 浮層的內容元素掛上時呼叫(直接當 `ref` 用) */
 export function ignoreHeldPress(layer: Element | null): void {
   if (!layer) return
-  layers.forEach((old) => old.isConnected || layers.delete(old))
-  layers.add(layer)
+  // 按到的那一層收回記憶體了也先留著(到下一次新按):同一次按住還要認得它
+  layers = layers.filter((ref) => ref.pressed || ref.deref())
+  if (!layers.some((ref) => ref.deref() === layer)) layers.push(new WeakRef(layer))
 }

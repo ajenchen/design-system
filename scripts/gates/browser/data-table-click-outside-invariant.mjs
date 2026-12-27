@@ -2121,6 +2121,28 @@ const keepAt = async (page, d, id, part) => {
 }
 /** 動一次資料,接下來 12 格畫面裡,原本看得到、還在的列離原處最遠多少(999 = 有列不見) */
 const movedBy = (page, how) => page.evaluate(async ({ how, look }) => { const seen = new Function('return ' + look)(), all = seen(), was = how === '拿掉頂端' ? all.slice(1) : all, far = []; window.__keepNo = all[0][0]; window.__keep(how); for (let i = 0; i < 12; i++) { await new Promise((r) => requestAnimationFrame(r)); const now = new Map(seen()); far.push(...was.map(([no, y]) => (now.has(no) ? Math.round(Math.abs(now.get(no) - y)) : 999))) } return Math.max(...far) }, { how, look: KEEP_LOOK })
+/** 自己掛一張有選單的表 → `open` 打開選單、回傳怎麼關 → 換成別的、強制回收 → 表格與選單都要不在 */
+const closeFrees = (open) => async ({ page, d }) => {
+  const cdp = await page.context().newCDPSession(page)
+  await page.evaluate(() => window.__show('close-free')) // 自己掛:架子等案例出現時會拿著它不放
+  await page.waitForFunction(() => !!document.querySelector('[data-data-table-outer] [data-row-index]'))
+  await d.settle()
+  const at = await page.evaluate(() => { const r = [...document.querySelectorAll('[data-menu="end-r1"]')].findLast((el) => el.checkVisibility({ visibilityProperty: true })).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }) // 不經 locator:它也會拿著元素不放
+  const close = await open({ page, d, at })
+  if (await page.evaluate(() => { const menu = document.querySelector('[role="menu"]'); window.__menu = menu && new WeakRef(menu); return !menu })) throw new InstrumentError('選單沒有打開')
+  await close()
+  await d.settle()
+  await page.evaluate(() => { window.__closed = new WeakRef(document.querySelector('[data-data-table-outer]')) })
+  for (const id of ['blank', 'blank-2', 'blank']) { await page.evaluate((id) => window.__show(id), id); await d.settle() } // React 自己留著最後畫的那一份,到下一次重畫才放
+  const [ax, ay] = await page.evaluate(() => { const r = document.querySelector('#alive').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })
+  await page.mouse.click(ax, ay) // 最後一個事件、最後一次輸入、最後停過焦點的那一顆都有人記著,到下一次才放
+  await d.settle()
+  for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
+  const { kept, mounted } = await page.evaluate(() => { const left = [['表格', window.__closed], ['選單', window.__menu]].filter(([, ref]) => ref.deref()); return { kept: left.map(([name]) => name).join('、'), mounted: left.some(([, ref]) => ref.deref().isConnected) } })
+  if (mounted) throw new InstrumentError('表格或選單沒有關掉')
+  if (!(await page.evaluate(() => !!window.__table?.options))) throw new InstrumentError('沒有拿著這張表的 table')
+  return [!kept, kept ? `回收後還在:${kept}` : '回收後不在了']
+}
 const SOURCE_ROWS = [
   { id: 'G-click-after-overlay', group: 'cells', show: 'cells-sheet', what: '試算表:選單、人員、多選、日期的浮層開著時點別格 → 藍框就到那一格,按 ↓ 從那一格往下',
     run: async ({ page, d }) => {
@@ -2163,28 +2185,28 @@ const SOURCE_ROWS = [
     } },
   // 一定排第一:整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
   { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
-    run: async ({ page, d }) => {
-      const cdp = await page.context().newCDPSession(page)
-      await page.evaluate(() => window.__show('close-free')) // 自己掛:架子等案例出現時會拿著它不放
-      await page.waitForFunction(() => !!document.querySelector('[data-data-table-outer] [data-row-index]'))
+    run: closeFrees(async ({ page, d, at }) => {
+      if (await page.evaluate(() => window.__rows || (window.__rows = 1, 0))) throw new InstrumentError('不是頁面上的第一張表')
+      await page.mouse.click(...at)
       await d.settle()
-      const [x, y] = await page.evaluate(() => { const r = [...document.querySelectorAll('[data-menu="end-r1"]')].findLast((el) => el.checkVisibility({ visibilityProperty: true })).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }) // 不經 locator:它也會拿著元素不放
-      await page.mouse.click(x, y)
+      return () => page.keyboard.press('Escape')
+    }) },
+  { id: 'M-close-frees-enter', group: 'close-free', show: 'blank', what: '按 Enter 打開選單、再按 Enter 選一項,之後沒再按任何鍵、表格換成別的 → 整張表與那個選單都收得回來(BL-1450)',
+    run: closeFrees(async ({ page, d }) => {
+      await page.evaluate(() => [...document.querySelectorAll('[data-menu="end-r1"]')].findLast((el) => el.checkVisibility({ visibilityProperty: true })).focus())
+      await page.keyboard.press('Enter')
       await d.settle()
-      if (await page.evaluate(() => { const menu = document.querySelector('[role="menu"]'); window.__menu = menu && new WeakRef(menu); return !menu })) throw new InstrumentError('選單沒有打開')
-      await page.keyboard.press('Escape')
+      if (!(await page.evaluate(() => !!document.activeElement?.closest('[role="menuitem"]')))) throw new InstrumentError('焦點沒有在選單的一項上')
+      return () => page.keyboard.press('Enter')
+    }) },
+  { id: 'M-close-frees-click', group: 'close-free', show: 'blank', what: '用滑鼠打開選單、點一項,焦點還給開啟的那一顆之後表格換成別的 → 整張表與那個選單都收得回來(BL-1450)',
+    run: closeFrees(async ({ page, d, at }) => {
+      await page.mouse.click(...at)
       await d.settle()
-      if (await page.evaluate(() => { window.__closed = new WeakRef(document.querySelector('[data-data-table-outer]')); return window.__rows || (window.__rows = 1, 0) })) throw new InstrumentError('不是頁面上的第一張表')
-      for (const id of ['blank', 'blank-2', 'blank']) { await page.evaluate((id) => window.__show(id), id); await d.settle() } // React 自己留著最後畫的那一份,到下一次重畫才放
-      const [ax, ay] = await page.evaluate(() => { const r = document.querySelector('#alive').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })
-      await page.mouse.click(ax, ay) // 最後一個事件、最後一次輸入、最後停過焦點的那一顆都有人記著,到下一次才放
-      await d.settle()
-      for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
-      const { kept, mounted } = await page.evaluate(() => { const left = [['表格', window.__closed], ['選單', window.__menu]].filter(([, ref]) => ref.deref()); return { kept: left.map(([name]) => name).join('、'), mounted: left.some(([, ref]) => ref.deref().isConnected) } })
-      if (mounted) throw new InstrumentError('表格或選單沒有關掉')
-      if (!(await page.evaluate(() => !!window.__table?.options))) throw new InstrumentError('沒有拿著這張表的 table')
-      return [!kept, kept ? `回收後還在:${kept}` : '回收後不在了']
-    } },
+      const item = await page.evaluate(() => { const r = document.querySelector('[role="menuitem"]')?.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2] })
+      if (!item) throw new InstrumentError('選單沒有項目')
+      return () => page.mouse.click(...item)
+    }) },
   { id: 'Q-hide-width-quiet', group: 'width', show: 'hide-width', what: '表格藏著時改寬、再打開 → 頁面不多丟「ResizeObserver loop」錯誤(BL-1399)',
     run: async ({ page, d }) => {
       await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', window.__countLoops = (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
@@ -2642,12 +2664,18 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /new ResizeObserver\(markRowEndShown\)/, 'new ResizeObserver((entries) => markRowEndShown(entries))') },
   { id: 'wheel-keeps-first', group: 'close-free', what: '整份文件共用的滾輪紀錄在第一個浮層的函式裡建,一直抓著它(修前)', file: 'lib/overlay-scroll-handoff.ts', red: ['M-close-frees-table'],
     apply: (src) => replaceOnce(src, /watches\.get\(doc\) \?\? createWatch\(doc\)/, 'watches.get(doc) ?? ((made) => Object.assign(made, { onWheel: ((on) => (event: WheelEvent) => on(event))(made.onWheel) }))(createWatch(doc))') },
-  { id: 'closed-keeps-scroller', group: 'close-free', what: '關掉的表,虛擬化器還記著剛放開的捲動盒(修前)', file: DATA_TABLE, red: ['M-close-frees-table'],
-    apply: (src) => replaceOnce(src, /virtualizer\['_detachedFrom'\] = null\n/, '\n') },
-  { id: 'closed-keeps-marked', group: 'close-free', what: '關掉的表還記著滑過時標過的列(修前)', file: DATA_TABLE, red: ['M-close-frees-table'],
+  { id: 'closed-keeps-scroller', group: 'close-free', what: '關掉的表,虛擬化器還記著剛放開的捲動盒(修前)', file: DATA_TABLE, red: ['M-close-frees-table', 'M-close-frees-enter', 'M-close-frees-click'],
+    apply: (src) => replaceOnce(src, /\n {4}virtualizer\['_detachedFrom'\] = null\n/, '\n') },
+  { id: 'closed-keeps-marked', group: 'close-free', what: '關掉的表還記著滑過時標過的列(修前)', file: DATA_TABLE, red: ['M-close-frees-table', 'M-close-frees-click'],
     apply: (src) => replaceOnce(src, /markedRef\.current = \[\]\n(?=\s+virtualizer\['_detachedFrom'\])/, '\n') },
-  { id: 'closed-keeps-host', group: 'close-free', what: '關掉的表,拖曳的浮層宿主還接在拆下來的那棵樹上(修前)', file: DATA_TABLE, red: ['M-close-frees-table'],
+  { id: 'closed-keeps-host', group: 'close-free', what: '關掉的表,拖曳的浮層宿主還接在拆下來的那棵樹上(修前)', file: DATA_TABLE, red: ['M-close-frees-table', 'M-close-frees-enter', 'M-close-frees-click'],
     apply: (src) => replaceOnce(src, /lastHostRef\.current\?\.remove\(\)\n/, '\n') },
+  { id: 'held-key-keeps-layer', group: 'close-free', what: '「按住 Enter 不算數」整頁共用的紀錄直接拿著掛過的浮層(修前)', file: 'lib/overlay-held-key.ts', red: ['M-close-frees-table', 'M-close-frees-enter', 'M-close-frees-click'],
+    apply: (src) => replaceOnce(src, /new WeakRef\(layer\)/, '{ deref: () => layer } as WeakRef<Element>') },
+  { id: 'held-key-keeps-pressed', group: 'close-free', what: '只有「這一下按在哪一層」直接拿著元素:按 Enter 選了一項、之後沒再按鍵,關掉的選單一直在(修前)', file: 'lib/overlay-held-key.ts', red: ['M-close-frees-enter'],
+    apply: (src) => replaceOnce(src, /ref\.pressed = isOpen && worksOn\n/, '$&      if (ref.pressed) ref.deref = () => layer\n') },
+  { id: 'given-back-kept', group: 'close-free', what: '用滑鼠關掉浮層後,一直記著焦點還給了哪一顆、是哪一下造成的,到下一次關浮層才換掉(修前)', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-click'],
+    apply: (src) => replaceOnce(src, /givenBack\.set\(by, target\)/, 'Object.assign(giveBack, { by, target })') },
   { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
     apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i, (\{[^}]*\})\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, $1)))') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],

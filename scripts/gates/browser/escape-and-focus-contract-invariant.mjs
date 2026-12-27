@@ -2459,28 +2459,35 @@ const MUTANTS = [
     what: '放開之後還在擋:文字框裡按住 Enter 只換得了一行',
     file: 'lib/overlay-held-key.ts',
     expectRed: ['F-open-held-key'],
-    apply: (src) => replaceOnce(src, /openThen\.filter\(\(layer\) => worksOn\(event\.target, layer\)\)/, '$&\n    openThen = []'),
+    apply: (src) => replaceOnce(src, /ref\.openThen = isOpen\n/, 'ref.openThen = false\n'),
   },
   {
     id: 'held-key-same-node',
     what: '只把新掛上的層當成這次打開的:收起動畫還沒播完就按住 Enter 再打開,沿用同一個節點,重複的按鍵落在裡面第一個控件',
     file: 'lib/overlay-held-key.ts',
     expectRed: ['F-open-held-key'],
-    apply: (src) => replaceOnce(src, /\.filter\(\(layer\) => !isClosed\(layer\)\)/, ''),
+    apply: (src) => replaceOnce(src, /ref\.openThen = isOpen\n/, 'ref.openThen = true\n'),
   },
   {
     id: 'held-key-listens-per-layer',
     what: '每一層浮層各掛一組按鍵監聽:只用滑鼠的人滑過提示、開關浮層,監聽一直累積、抓著已經拿掉的浮層',
     file: 'lib/overlay-held-key.ts',
     expectRed: ['F-held-key-listeners'],
-    apply: (src) => replaceOnce(src, /\n {2}layers\.add\(layer\)/, "$&\n  window.addEventListener('keydown', (event) => onKeyDown(event), true)"),
+    apply: (src) => replaceOnce(src, /layers\.push\(new WeakRef\(layer\)\)/, "$&\n  window.addEventListener('keydown', (event) => onKeyDown(event), true)"),
+  },
+  {
+    id: 'held-key-forgets-node',
+    what: '同一個節點再登記一次就換一筆紀錄:認不出按下那一刻它已經開著,在文字框裡按住 Enter 只換得了一行',
+    file: 'lib/overlay-held-key.ts',
+    expectRed: ['F-open-held-key'],
+    apply: (src) => replaceOnce(src, /if \(!layers\.some\(\(ref\) => ref\.deref\(\) === layer\)\) /, ''),
   },
   {
     id: 'held-key-reopens',
     what: '只擋打開那一半:在 × 上按住 Enter,關掉後焦點回到按鈕,重複的按鍵又把對話框打開(BL-1450 修前)',
     file: 'lib/overlay-held-key.ts',
     expectRed: ['F-close-held-key'],
-    apply: (src) => replaceOnce(src, /pressedOn\.some\(isClosed\) \|\| /, ''),
+    apply: (src) => replaceOnce(src, /\(ref\.pressed && !isOpen\) \|\| /, ''),
   },
   {
     id: 'open-focus-toggle-jumps',
@@ -3365,6 +3372,7 @@ import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, useSidebar } from '@/design-system/components/Sidebar/sidebar'
 import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff, Archive as ArchiveIcon, Search } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { ignoreHeldPress } from '@/design-system/lib/overlay-held-key'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
 import { Command as CommandRoot, CommandDialog, CommandEmpty, CommandInput, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
@@ -4784,6 +4792,7 @@ const FIELD_FIRST = [['Dialog', ['button', 'tabs', 'below', 'table', 'readonly',
 // F-open-held-key / F-close-held-key / F-held-key-listeners(BL-1450):按住打開或關掉的那顆鍵不放。被動到的都記進 window.__held
 function HeldKeyScene({ kind }) {
   const [open, setOpen] = React.useState(false)
+  const [text, setText] = React.useState('')
   window.__closeScene = () => setOpen(false)
   const hit = (what) => () => { window.__held.push(what) }
   React.useLayoutEffect(() => { window.__held = [] }, [])
@@ -4791,9 +4800,10 @@ function HeldKeyScene({ kind }) {
   if (kind === 'menu') return <DropdownMenu onOpenChange={(next) => { if (!next) hit('關了')() }}><DropdownMenuTrigger asChild><button type="button" data-open>更多</button></DropdownMenuTrigger><DropdownMenuContent>
     <DropdownMenuSub><DropdownMenuSubTrigger>移到</DropdownMenuSubTrigger><DropdownMenuSubContent><DropdownMenuItem onSelect={hit('選了收件匣')}>收件匣</DropdownMenuItem></DropdownMenuSubContent></DropdownMenuSub>
     <DropdownMenuItem onSelect={hit('選了刪除')}>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-  const button = <button type="button" data-open onClick={() => { hit('開了')(); setOpen(true) }}>寫備註</button>
+  const button = <button type="button" data-open onClick={() => { hit('開了')(); setText(''); setOpen(true) }}>寫備註</button>
   if (kind === 'sheet') return <div>{button}<Sheet open={open} onOpenChange={setOpen}><SheetContent id="scene-dialog"><SheetHeader><SheetTitle>備註</SheetTitle></SheetHeader><SheetBody><Textarea aria-label="備註" /></SheetBody></SheetContent></Sheet></div>
-  return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Textarea aria-label="備註" /></DialogBody></DialogContent></Dialog></div>
+  // 每打一鍵就對同一個節點再登記一次(ref 重掛就是這樣;現在的 Radix 會把 ref 固定住,畫面上走不到,所以直接叫):要一直認得是同一層
+  return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Textarea aria-label="備註" value={text} onChange={(event) => { setText(event.target.value); ignoreHeldPress(document.getElementById('scene-dialog')) }} /></DialogBody></DialogContent></Dialog></div>
 }
 
 // F-open-landing-field-first(BL-1450):第一個可用的控件是按鈕,後面那一欄要不要優先。clipped = 觸發點在畫面中間,Popover 定位完才變矮、把欄位切到看不見
