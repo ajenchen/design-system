@@ -147,7 +147,7 @@ export const handleSheetOpenAutoFocus = (e: Event) => {
   const content = e.currentTarget as HTMLElement
   const firstBodyTarget = firstOpenFocusTarget(content, '[data-sheet-body]')
   const firstFooterButton = firstOpenFocusTarget(content, '[data-sheet-footer]', 'button')
-  ;(firstBodyTarget ?? firstFooterButton ?? content).focus({ preventScroll: true })
+  ;(firstBodyTarget ?? firstFooterButton ?? firstOpenFocusTarget(content, '[data-sheet-body]', 'info') ?? content).focus({ preventScroll: true })
 }
 
 const SheetContent = React.forwardRef<

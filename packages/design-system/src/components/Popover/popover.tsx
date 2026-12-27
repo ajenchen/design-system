@@ -275,7 +275,7 @@ const handlePopoverOpenAutoFocus = (e: Event) => {
   const content = e.currentTarget as HTMLElement
   const firstBodyTarget = firstOpenFocusTarget(content, '[data-popover-body]')
   const firstBareTarget = firstOpenFocusTarget(content, null)
-  ;(firstBodyTarget ?? firstBareTarget ?? content).focus({ preventScroll: true })
+  ;(firstBodyTarget ?? firstBareTarget ?? firstOpenFocusTarget(content, null, 'info') ?? content).focus({ preventScroll: true })
 }
 
 // ── PopoverTitle → aria-labelledby 自動接線(2026-07-05,照 Radix Dialog Title 機制補 DS 層)──

@@ -160,29 +160,29 @@ export function focusTargetOutside(part: HTMLElement): HTMLElement | null {
  * 滑桿與評分(`role="slider"`)/ 上傳拖放區(BL-1450:修前漏認這三種,放第一欄時焦點跳到第二欄)。不收所有 `role="button"`:Steps 可點的步驟也是,會搶在表單前面。
  */
 const OPEN_FOCUS_CONTROLS = ['input', 'textarea', 'select', 'button', '[role="combobox"]', '[role="slider"]', '[data-file-upload-owner]', '[cmdk-list]']
+const OPEN_FOCUS_INFO = '[data-slot="info-tooltip"]'
 
 /**
  * Dialog / Sheet / Popover 開啟落點的唯一比對(2026-12-04 由三份選擇器合一;順序與理由住 `components/Dialog/dialog.spec.md`「A11y 預設」開啟落點,
  * Sheet / Popover 同一套):`scope` 裡(給了 `region` 就只看那一區)按文件順序第一個**此刻在 Tab 路上**的控件;`kind: 'button'` 只認按鈕(頁尾那一步)。
  * roving 複合元件(RadioGroup / SegmentedControl / Tabs)整組算一個控件,落它的停靠項(選中的 → 第一個可用的;`lib/roving-list-keyboard.ts` `compositeTabStopOf`,
  * W3C APG 單選群組 / 分頁的鍵盤說明,原文與出處在 `components/Dialog/dialog.spec.md`「A11y 預設」開啟落點)。
- * 說明圖示 ⓘ(InfoTooltip,`FieldLabel info` 那一顆)先跳過,整區沒有別的控件才落在它身上(BL-1450:它是給資訊的,打開表單是要填欄位)。
+ * 說明圖示 ⓘ(InfoTooltip,`FieldLabel info` 那一顆)不算控件(BL-1450:它是給資訊的,打開表單是要填欄位);各浮層的其他步驟都落空才用 `kind: 'info'` 找它。
  * 不算:停用(`:disabled` / `aria-disabled="true"`;清單 = 沒有一列可選)、標題列的 ×(`data-dismiss`)、不在 Tab 路上(`isTabbableElement`:tabindex=-1、type=hidden、
  * 隱藏、inert)、在 `aria-hidden` 子樹裡。修前各寫一份 `input:not([disabled])…`:Select 給表單提交用的鏡像輸入框(aria-hidden + tabindex=-1)
  * 排在觸發欄位前面就被選中 —— 讀屏念不到名字、Enter / 方向鍵打不開清單、Tab 跳過那一格(b160 審查 N9 探針實測)。
  */
-export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, kind: 'control' | 'button' = 'control'): HTMLElement | null {
-  const selector = (kind === 'button' ? ['button'] : OPEN_FOCUS_CONTROLS).map((k) => (region ? `${region} ${k}` : k)).join(',')
-  let info: HTMLElement | null = null
+export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, kind: 'control' | 'button' | 'info' = 'control'): HTMLElement | null {
+  const selector = { control: OPEN_FOCUS_CONTROLS, button: ['button'], info: [OPEN_FOCUS_INFO] }[kind].map((k) => (region ? `${region} ${k}` : k)).join(',')
   for (const el of Array.from(scope.querySelectorAll<HTMLElement>(selector))) {
     if (el.matches('[aria-disabled="true"],[data-dismiss]') || el.closest('[aria-hidden="true"]')) continue
     if (el.hasAttribute('cmdk-list') && !el.querySelector('[cmdk-item]:not([aria-disabled="true"])')) continue
-    if (el.matches('[data-slot="info-tooltip"]')) { if (isTabbableElement(el)) info ??= el; continue }
+    if (kind !== 'info' && el.matches(OPEN_FOCUS_INFO)) continue
     if (isTabbableElement(el)) return el
     const rovingStop = compositeTabStopOf(el)
     if (rovingStop) return rovingStop
   }
-  return info
+  return null
 }
 
 /**

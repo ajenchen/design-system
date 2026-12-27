@@ -429,7 +429,7 @@ function returnFocusFromDetachingLayer(layer: HTMLElement): void {
     if (now !== overlay && !isFocusLost(now, overlay) && !resting.layers.some((open) => open.contains(now))) return null
     const to = canTakeFocus(opener) ? opener : (takeRemovedOpenerReplacement(opener) ?? ((opener as Node).getRootNode() === layer.getRootNode() ? overlay : landingNear(opener)))
     // 還給包著它的浮層(記的就是浮層本身,或記的那一顆不在了)→ 浮層裡第一個接得住的控件(同打開時的落點,這一塊已經不在),都沒有才是外框
-    return to?.matches(OVERLAY_SELECTOR) ? (firstOpenFocusTarget(to, null) ?? to) : to
+    return to?.matches(OVERLAY_SELECTOR) ? (firstOpenFocusTarget(to, null) ?? firstOpenFocusTarget(to, null, 'info') ?? to) : to
   }
   // 焦點在從它開的浮層裡:由浮層關閉那一步還。現在就登記(浮層收起那一刻就會來問)
   if (resting.layers.length > 0) replaceRemovedOpener([resting.element, ...resting.layers], landing, 'builtin')
