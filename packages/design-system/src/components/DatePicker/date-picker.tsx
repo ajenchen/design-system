@@ -33,7 +33,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { DateGrid, EMPHASIS_FOCUS_RING_CLASSNAME, RANGE_PREVIEW_ARMED_CLASSNAME, RANGE_PREVIEW_CLASSNAMES, RANGE_TRACK_CLASSNAMES } from '@/design-system/components/DateGrid/date-grid'
 import { computeRangePreview, rangePreviewModifiers } from './range-preview'
 // 合併顯示 + 日期 / 時間的預設寫法 + 打字解析的上下午(DATE-TIME(定)2026-11-26:日期一律補零、時間 12 / 24 跟語系;date-picker.spec.md「格式化」)
-import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'
+import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, monthWordsToEnglish, ENGLISH_MONTHS, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'
 // 產品給的日期段寫法(`DateFormatOptions.format`,BL-095):帶時間的值把日期段換成它寫的字,其餘照 Intl 跟語系(date-picker.spec.md「格式化」)
 import { dateSegmentSlotOptions, formatWithDateSegment } from './range-format'
 import { Button } from '@/design-system/components/Button/button'
@@ -196,8 +196,10 @@ const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).jo
  * Partial input(打到一半)→ valid=false 但不顯 error UI(consumer 用 onBlur / Enter 才檢驗)。
  *
  */
-const TYPED_MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
-const TYPED_WEEKDAY = '(?:(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?)(?:day)?[\\s,./-]+)?'
+/** 瀏覽器認月份只看前三個字母:「Juli」「octobre」「Mayo」也讀得懂 */
+const TYPED_MONTH = '((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\p{L}*)'
+/** 日期前面的字(星期、「the」)瀏覽器不看;年月日齊不齊、是不是打的那一天照樣要驗 */
+const TYPED_LEAD = '(?:\\D*[\\s,./()-])?'
 /** 時間寫在日期前面(「14:30 2026/07/05」) */
 const TYPED_LEADING_TIME = '(?:\\d{1,2}(?::\\d{2}){1,2}(?:\\s*[ap]m)?\\s+)?'
 const TYPED_DAY = '(\\d{1,2})'
@@ -205,31 +207,35 @@ const TYPED_YEAR = '(\\d{4}|\\d{2})'
 /** 兩個數字之間一定要有分隔(空白、逗號、點、斜線、橫線、兩位數年前面的「'」,可以混用);英文月份旁邊可以省 */
 const TYPED_GAP = "[\\s,./'-]+"
 const TYPED_LOOSE_GAP = "[\\s,./'-]*"
-/** 三段的先後,不逐一列寫法;前面可以有時間或星期,後面可以有一個點(「2026. 07. 15.」)、再接時間(對不對由瀏覽器讀) */
+/** 年寫在前面:四位數,或不可能是日的兩位數(「99/11/9」) */
+const TYPED_LEADING_YEAR = '(\\d{4}|3[2-9]|[4-9]\\d)'
+/** 日期到這裡結束:後面沒有字,或接空白、逗號、括號、「-14:30」 */
+const TYPED_END = '(?=\\.?(?:$|[\\s,(]|-\\d{1,2}:))'
+/** 三段的先後,不逐一列寫法;前面可以有時間或別的字(星期),後面可以有一個點(「2026. 07. 15.」)、再接時間(對不對由瀏覽器讀) */
 const TYPED_FALLBACK_PATTERNS = ([
   [TYPED_DAY + TYPED_GAP + TYPED_DAY + TYPED_GAP + TYPED_YEAR, 'mdy'],
-  [`(\\d{4})${TYPED_GAP}${TYPED_DAY}${TYPED_GAP}${TYPED_DAY}`, 'ymd'],
+  [TYPED_LEADING_YEAR + TYPED_GAP + TYPED_DAY + TYPED_GAP + TYPED_DAY, 'ymd'],
   [TYPED_MONTH + TYPED_LOOSE_GAP + TYPED_DAY + TYPED_GAP + TYPED_YEAR, 'mdy'],
   [TYPED_DAY + TYPED_LOOSE_GAP + TYPED_MONTH + TYPED_LOOSE_GAP + TYPED_YEAR, 'dmy'],
-  [`(\\d{4})${TYPED_LOOSE_GAP}${TYPED_MONTH}${TYPED_LOOSE_GAP}${TYPED_DAY}`, 'ymd'],
-] as const).map(([source, order]) => [new RegExp(`^${TYPED_LEADING_TIME}${TYPED_WEEKDAY}${source}(?=\\.?(?:$|[\\s,]))`, 'i'), order] as const)
-const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
-
+  [TYPED_LEADING_YEAR + TYPED_LOOSE_GAP + TYPED_MONTH + TYPED_LOOSE_GAP + TYPED_DAY, 'ymd'],
+] as const).map(([source, order]) => [new RegExp(`^${TYPED_LEADING_TIME}${TYPED_LEAD}${source}${TYPED_END}`, 'iu'), order] as const)
 /**
  * 瀏覽器寬鬆解析的守門:字裡年、月、日三段齊,而且瀏覽器讀回的正是打的那一天 —— 否則 null。
  * 沒有它,缺年的字變 2001 年、「02/30/2026」進位成 3/2、帶時區的字在別的時區差一天,都不會標錯。
  */
 function typedFallbackDate(text: string): Date | null {
   if (/:[6-9]\d/.test(text)) return null // 分、秒越界:「May 20 2026 10:75」瀏覽器會讀成 10:00
+  const parsed = new Date(text)
+  if (isNaN(parsed.getTime())) return null
   for (const [pattern, order] of TYPED_FALLBACK_PATTERNS) {
     const match = text.match(pattern)
     if (!match) continue
     const part = (key: 'y' | 'm' | 'd') => match[order.indexOf(key) + 1]
     const monthText = part('m').toLowerCase()
-    const month = /^\d/.test(monthText) ? Number(monthText) - 1 : MONTH_KEYS.indexOf(monthText.slice(0, 3))
-    const parsed = new Date(text)
-    if (isNaN(parsed.getTime()) || parsed.getMonth() !== month || parsed.getDate() !== Number(part('d'))) return null
-    if (parsed.getFullYear() % 10 ** part('y').length !== Number(part('y'))) return null
+    const month = /^\d/.test(monthText) ? Number(monthText) - 1 : ENGLISH_MONTHS.indexOf(monthText.slice(0, 3))
+    // 讀出來不是這個先後的那一天 → 換下一個先後(「60/3/12」是 1960 年)
+    if (parsed.getMonth() !== month || parsed.getDate() !== Number(part('d'))) continue
+    if (parsed.getFullYear() % 10 ** part('y').length !== Number(part('y'))) continue
     return parsed
   }
   return null
@@ -243,7 +249,8 @@ function parseDateInput(input: string, opts: { allowTime: boolean; locale: strin
   if (isoDateMatch) {
     const [, y, m, d, timeText] = isoDateMatch
     // 時間段:越界(25:99、下午13:00)或認不得的字 → 不合法(JS Date 會把越界的時分默默進位,不能交給它判)
-    const time = timeText === undefined ? null : parseTimeText(timeText, opts.locale, getDateTimeFormatter)
+    // 英文的 AM / PM 任何語系都收(en-CA 自己寫「p.m.」)
+    const time = timeText === undefined ? null : parseTimeText(timeText, opts.locale, getDateTimeFormatter) ?? parseTimeText(timeText, 'en-US', getDateTimeFormatter)
     if (timeText !== undefined && time === null) return { iso: null, valid: false }
     const date = new Date(Number(y), Number(m) - 1, Number(d))
     if (isNaN(date.getTime()) || date.getMonth() !== Number(m) - 1) return { iso: null, valid: false }
@@ -253,7 +260,7 @@ function parseDateInput(input: string, opts: { allowTime: boolean; locale: strin
   }
   // 2. US / EU locale MM/DD/YYYY or DD/MM/YYYY — ambiguous;v1 fallback Date.parse 並接受結果
   // 3. native Date.parse fallback(RFC-style 'Mar 12 2025')
-  const parsed = typedFallbackDate(trimmed)
+  const parsed = typedFallbackDate(monthWordsToEnglish(trimmed, opts.locale, getDateTimeFormatter))
   if (parsed) {
     const datePart = dateToIso(parsed)
     if (opts.allowTime) {

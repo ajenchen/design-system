@@ -329,6 +329,27 @@ export function parseTimeText(text: string, locale: string, getFormatter: DateRa
   return hours === undefined ? null : { hours, minutes, seconds }
 }
 
+// ── 打字的日期照語系讀(BL-1435)──────────────────────────────────────────────────────────────────
+
+/**
+ * 這個語系的月份字(長、短寫)換成英文前三個字母,交給瀏覽器讀才不會認錯:它只看前三個字母,fi「marraskuuta」(11 月)會變成 3 月。
+ * 月份帶數字的(zh「7月」)、不是西曆的、年寫在前面的(hu:兩位數的「26. máj. 20.」分不出哪個是年)不換。
+ */
+export function monthWordsToEnglish(text: string, locale: string, getFormatter: DateRangeFormatterFactory = defaultFactory): string {
+  const english = new Map<string, string>()
+  for (const month of ['long', 'short'] as const) {
+    const formatter = getFormatter(locale, { year: 'numeric', month, day: 'numeric' })
+    const order = formatter.formatToParts(0).map(({ type }) => type)
+    if (formatter.resolvedOptions().calendar !== 'gregory' || order.indexOf('year') < order.indexOf('day')) return text
+    ENGLISH_MONTHS.forEach((key, i) => {
+      const name = formatter.formatToParts(new Date(2026, i, 15)).find(({ type }) => type === 'month')?.value.toLowerCase().replace(/\.$/, '') ?? ''
+      if (/^[\p{L}\p{M}]+$/u.test(name)) english.set(name, key)
+    })
+  }
+  return text.replace(/[\p{L}\p{M}]+/gu, (word) => english.get(word.toLowerCase()) ?? word)
+}
+export const ENGLISH_MONTHS: readonly string[] = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
 // ── 下拉時間面板的 12 / 24 小時(TIME-12H-PANEL(定)2026-11-26)────────────────────────────────────
 // user 第三輪決策卡點選「A:12 小時語系時,面板加一欄「上午 / 下午」,時欄改成 1–12;面板標題和空白提示字也用 12 小時」,
 // 對話內兩次點「可以,照 A 做」;24 小時語系不變。判斷 12 / 24 與欄位裡的字同一份(欄位的寫法交給 Intl 後讀 resolvedOptions().hourCycle),
