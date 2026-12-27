@@ -318,7 +318,7 @@ const COLUMN_MUTANTS = [
   { id: 'walk-column-order', what: '試算表的方向鍵、選取範圍照欄序、不照畫面', rows: ['walk-left', 'walk-right'],
     make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => src.replaceAll('const allCols = columnsOnScreen(table)', 'const allCols = table.getVisibleLeafColumns()')) },
   { id: 'line-elsewhere', what: '線畫在另一側(線與放開對不上)', rows: ['left-past', 'right-past'],
-    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /side: columnDropSide\(reorderableColumnIdsRef\.current, String\(active\.id\), String\(over\.id\)\)/, 'side: columnDropSide(reorderableColumnIdsRef.current, String(over.id), String(active.id))')) },
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /side: columnDropSide\(reorderableColumnIdsRef\.current, sourceId, targetId\)/, 'side: columnDropSide(reorderableColumnIdsRef.current, targetId, sourceId)')) },
 ]
 /** 跑指定的格,回 [{ id, what, got: { line, order }, pass }] */
 async function runColumns(page, css, mutate, only) {
