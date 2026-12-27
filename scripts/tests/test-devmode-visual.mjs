@@ -140,8 +140,10 @@ const OUT_DIR = 'tmp'
 // 每一步「等某個東西出現」的上限 —— 只是等不到的上限,不是「已經好了」的代理;成功一律由那個東西真的出現決定。
 // 流程畫布的案例同時開十幾個瀏覽器,機器忙時光是把頁面打開就要 23–30 秒(4 核同開 22 個實測),20 秒會把慢讀成沒有。
 const STEP_TIMEOUT_MS = 60_000
-// 流程畫布一個案例最久跑多久。CI 那一格 15 分鐘會整格被砍,砍掉就看不出停在哪一案;要在那之前自己停下來並指名。
-const CASE_TIMEOUT_MS = 10 * 60_000
+// 流程畫布的案例最晚跑到什麼時候,從這支腳本開始算。CI 那一格 15 分鐘會整格被砍,砍掉就看不出停在哪一案;要在那之前自己停下來並指名。
+// 從案例開始算不行:前面的面板案例和取景先花掉的時間會把它推過 15 分鐘。
+const RUN_LIMIT_MS = 10 * 60_000
+const timeLeft = () => Math.max(1, Math.round(RUN_LIMIT_MS - performance.now()))
 // 開頁健康檢查自己的上限,30 秒是 scripts/lib/storybook-render-health.mjs 允許的最大值。
 const HEALTH_TIMEOUT_MS = 30_000
 // 工具列開關(manager.tsx 的 ToggleButton:role=switch、aria-label 固定、狀態在 aria-checked)。
@@ -212,7 +214,7 @@ async function addonStep(label, promise) {
 /** 在瀏覽器裡跑的程式、整個案例,都可能一直不回來。到時限就指名是哪一步,算沒量到。 */
 async function capped(label, promise, ms = STEP_TIMEOUT_MS) {
   let timer
-  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new InstrumentStepError(`${label}:等了 ${ms / 1000} 秒沒有回來`)), ms) })
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new InstrumentStepError(`${label}:等了 ${Math.round(ms / 1000)} 秒沒有回來`)), ms) })
   try { return await Promise.race([promise, late]) } finally { clearTimeout(timer) }
 }
 
@@ -400,16 +402,19 @@ const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
 
 function runTool(label, args) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], timeout: CASE_TIMEOUT_MS })
+    // 比案例的時限早 5 秒停,才來得及收掉它的瀏覽器、印出它做到哪;同時到的話,這支腳本先結束,它會留在機器上繼續跑
+    const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], timeout: Math.max(1, timeLeft() - 5_000) })
     let text = ''
     child.stdout.on('data', (data) => (text += data))
     child.stderr.on('data', (data) => (text += data))
     child.on('error', reject)
-    child.on('exit', (code) => {
+    child.on('exit', (code, signal) => {
       if (code === 0) return resolve(text)
-      // 工具用 2 表示情境沒有擺成(儀器失效);沒有結束碼 = 到時限被停掉,也沒量到。其他都是產品失敗。
-      const Failure = code === 2 || code === null ? InstrumentStepError : AddonStepError
-      reject(new Failure(`${label} exit ${code ?? '到時限被停掉'}\n${text.trim().slice(-1500)}`))
+      // 工具用 2 表示情境沒有擺成(儀器失效);到時限被停掉、被系統收掉,也都是沒量到。其他都是產品失敗。
+      // 到時限要看 child.killed:瀏覽器先被收掉,它剩下的項目會全部失敗,用 1 結束,看起來像產品壞。
+      const stopped = child.killed ? '到時限被停掉' : signal && `被外面收掉(${signal})`
+      const Failure = code === 2 || stopped ? InstrumentStepError : AddonStepError
+      reject(new Failure(`${label} ${stopped || `exit ${code}`}\n${text.trim().slice(-1500)}`))
     })
   })
 }
@@ -450,7 +455,7 @@ async function runFlowCases() {
     return await Promise.all(cases.map(async ([name, run]) => {
       const t = { name, storyId: FLOW_STORY }, started = Date.now()
       try {
-        await capped(`「${name}」沒有跑完`, run(), CASE_TIMEOUT_MS)
+        await capped(`「${name}」沒有跑完`, run(), timeLeft())
         console.log(`  ✓ ${name}(${Math.round((Date.now() - started) / 1000)} 秒)`)
         return { t, ok: true, shots: [] }
       } catch (reason) {
