@@ -1808,8 +1808,8 @@ function Transition() {
   ;(window as any).__transition = async () => {
     calls.current = begun.current = done.current = 0
     React.startTransition(() => load((o) => ({ v: 1, rows: o.rows.slice(0, -1) })))
-    for (let i = 0; i < 4; i++) { await new Promise((q) => setTimeout(q, 12)); flushSync(() => bump((x) => x + 1)) }
-    await new Promise((q) => setTimeout(q, 400))
+    for (let i = 0; i < 4; i++) { await new Promise((q) => setTimeout(q, 12)); flushSync(() => bump((x) => x + 1)) } // 固定等待:隔一小段就打斷一次,重畫要正在進行才打斷得到
+    await new Promise((q) => setTimeout(q, 400)) // 固定等待:要看的是之後不該再來的回呼,沒有東西可以等
     return { calls: calls.current, dropped: begun.current - done.current }
   }
   return <Around wide><T columns={CELLS} data={rows} maxHeight="none" selectable selection={picked} onSelectionChange={(next: any) => { calls.current += 1; set(next) }} aria-label={'表' + n} />{Array.from({ length: 60 }, (_, i) => <Late key={i} late={v} />)}</Around>
