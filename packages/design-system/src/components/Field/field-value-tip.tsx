@@ -60,16 +60,19 @@ export function ValueTip({ open, text, anchor, handlers }: { open: boolean; text
   ) : null
 }
 
-/** 被截斷的那段字。畫的字可以跟選項的名稱不同(畫全名、名稱是代號),所以讀畫面上的;讀不到才用 `fallback`。開著時那一格換了字,還沒畫到螢幕就跟著換 */
+/** 被截斷的那段字。畫的字可以跟選項的名稱不同(畫全名、名稱是代號),所以讀畫面上的;讀不到才用 `fallback`。開著時那一格換了字、換了另給的全文、或寬變了截斷的段落不同,都跟著換 */
 function ClippedText({ slot, fallback }: { slot: React.RefObject<HTMLElement | null>; fallback: string }) {
   const read = React.useCallback(() => clippedTextInside(slot.current) ?? fallback, [slot, fallback])
   const [text, setText] = React.useState(read)
   React.useLayoutEffect(() => {
     const reread = () => setText(read())
     reread()
-    const redrawn = new MutationObserver(reread)
-    if (slot.current) redrawn.observe(slot.current, { childList: true, characterData: true, subtree: true })
-    return () => redrawn.disconnect()
+    const redrawn = new MutationObserver(reread), resized = new ResizeObserver(reread)
+    if (slot.current) {
+      redrawn.observe(slot.current, { childList: true, characterData: true, subtree: true, attributeFilter: ['data-full-text'] })
+      resized.observe(slot.current)
+    }
+    return () => { redrawn.disconnect(); resized.disconnect() }
   }, [slot, read])
   return <>{text}</>
 }

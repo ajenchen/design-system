@@ -1471,29 +1471,29 @@ const MUTANTS = [
     id: 'truncated-field-no-tip',
     what: '人員欄位的名字被截、鍵盤停在欄位上不出全名(BL-1336 修前)',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-field', 'T-truncated-frame', 'T-truncated-stops'],
+    expectRed: ['T-truncated-field', 'T-truncated-frame', 'T-truncated-stops', 'T-truncated-gap'],
     apply: (src) => replaceOnce(src, /isTruncated: touched && isTruncated/, 'isTruncated: false'),
   },
   {
     id: 'truncated-field-deaf',
-    what: '人員欄位不聽焦點(當成值不是別人畫的):鍵盤停在欄位上不出全名',
-    file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-field'],
-    apply: (src) => replaceOnce(src, /setFocused\(byOther && /, 'setFocused(false && '),
+    what: '值由別人畫的欄位(人員、單選自己畫的值、連結)不聽焦點:鍵盤停在欄位上不出全文',
+    file: 'components/Field/field-value-tip.tsx',
+    expectRed: ['T-truncated-field', 'T-truncated-stops', 'T-truncated-gap'],
+    apply: (src) => replaceOnce(src, /\{ \.\.\.focusProps, \.\.\.relayTip/, '{ ...focusProps, onFocusCapture: undefined, ...relayTip'),
   },
   {
     id: 'truncated-hover-field-deaf',
-    what: '滑過也歸欄位自己的那幾種(日期區間、人員唯讀與停用),鍵盤停上去不看裡面的字',
+    what: '全文由欄位自己出的全部不聽焦點(多日期區間、人員唯讀與停用),鍵盤停上去不看裡面的字',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-stops'],
-    apply: (src) => replaceOnce(src, /onFocusCapture: \(\) => setFocused\(true\),/, ''),
+    expectRed: ['T-truncated-field', 'T-truncated-stops', 'T-truncated-gap'],
+    apply: (src) => replaceOnce(src, /onFocusCapture: \(\) => setTouched\(true\),/, ''),
   },
   {
     id: 'truncated-field-listens-all',
     what: '一般單選、標籤欄位也記「鍵盤停在欄位上」(2026-12-27 前):清單關掉、焦點回到欄位時,整份清單多畫一次',
-    file: 'hooks/use-truncated.ts',
+    file: 'components/Field/field-value-tip.tsx',
     expectRed: ['F-list-close-once-select', 'F-list-close-once-tags'],
-    apply: (src) => replaceOnce(src, /setFocused\(byOther && /, 'setFocused('),
+    apply: (src) => replaceOnce(src, /frameProps: \(own: object\) => \(on \?/, 'frameProps: (own: object) => (true ?'),
   },
   {
     id: 'truncated-cell-no-tip',
@@ -1555,7 +1555,7 @@ const MUTANTS = [
     id: 'truncated-range-end-deaf',
     what: '編輯中的日期區間,起點那顆的事件沒轉給提示,停上去不出全文',
     file: 'components/DatePicker/date-picker.tsx',
-    expectRed: ['T-truncated-stops', 'T-truncated-mode'],
+    expectRed: ['T-truncated-stops', 'T-truncated-mode', 'T-truncated-gap'],
     apply: (src) => replaceOnce(src, /relayTip\(pointerFocusGuard, startTip\)/, 'pointerFocusGuard'),
   },
   {
@@ -1576,7 +1576,7 @@ const MUTANTS = [
     id: 'truncated-range-focus-only',
     what: '日期區間的唯讀、停用只在鍵盤停上來才看字有沒有被截,滑過不出整段(BL-1432 修前)',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-frame'],
+    expectRed: ['T-truncated-frame', 'T-truncated-gap'],
     apply: (src) => replaceOnce(src, /onPointerMoveCapture: touched \? undefined : \(\) => flushSync\(\(\) => setTouched\(true\)\)/, 'onPointerMoveCapture: undefined'),
   },
   {
@@ -1608,6 +1608,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /clippedTextInside\(slot\.current\) \?\? fallback/, 'fallback'),
   },
   {
+    id: 'truncated-own-full-stale',
+    what: '提示開著時只換另給的全文,停在舊的',
+    file: 'components/Field/field-value-tip.tsx',
+    expectRed: ['T-truncated-gap'],
+    apply: (src) => replaceOnce(src, /, attributeFilter: \['data-full-text'\]/, ''),
+  },
+  {
+    id: 'truncated-own-narrow-stale',
+    what: '提示開著時欄位變窄、多截一段,停在舊的那一段',
+    file: 'components/Field/field-value-tip.tsx',
+    expectRed: ['T-truncated-gap'],
+    apply: (src) => replaceOnce(src, /resized\.observe\(slot\.current\)/, 'void 0'),
+  },
+  {
     id: 'truncated-own-hover-deaf',
     what: '自己畫的值只在鍵盤停上來時由欄位出,滑過框裡沒有全文(BL-1450 修前)',
     file: 'components/Select/select.tsx',
@@ -1632,7 +1646,7 @@ const MUTANTS = [
     id: 'truncated-person-outer-stop',
     what: '人員欄位放在自己是停點的一塊裡(分頁面板),整個外框都被當成頭像,全名不出',
     file: 'components/Field/field-value-tip.tsx',
-    expectRed: ['T-truncated-frame'],
+    expectRed: ['T-truncated-frame', 'T-truncated-gap'],
     apply: (src) => replaceOnce(src, /if \(own && own !== frame && frame\.contains\(own\)\)/, 'if (own)'),
   },
   {
@@ -1676,14 +1690,14 @@ const MUTANTS = [
     what: '截斷的字只在掛載當下看一次裡面有沒有連結(0.1.0-beta.167:之後才換成連結的不出提示)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
     expectRed: ['T-truncated-late-link', 'T-truncated-inner-link'],
-    apply: (src) => replaceOnce(src, / onFocusCapture=\{engaged \? undefined : \(\) => setEngaged\(true\)\}/, ''),
+    apply: (src) => replaceOnce(src, / onFocusCapture=\{engaged \? undefined : engage\}/, ''),
   },
   {
     id: 'truncated-inner-link-unseen',
     what: '之後才換成連結的只在交進來的內容換了時看得到(BL-1241 修前:裡面的元件自己換的不出提示)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
     expectRed: ['T-truncated-inner-link'],
-    apply: (src) => replaceOnce(replaceOnce(src, / onFocusCapture=\{engaged \? undefined : \(\) => setEngaged\(true\)\}/, ''), /\[ref, engaged\]\)/, '[ref, engaged, children])'),
+    apply: (src) => replaceOnce(replaceOnce(src, / onFocusCapture=\{engaged \? undefined : engage\}/, ''), /\[ref, engaged, engage\]\)/, '[ref, engaged, engage, children])'),
   },
   {
     id: 'table-relay-plain-focus',
@@ -3944,6 +3958,8 @@ function TruncatedModesScene() {
 // 裡面的字不只一段、或旁邊有頭像的欄位:滑過外框也要出整個值(BL-1432、BL-1433),放得下的不出
 const OWN_OPTIONS = [{ value: 'a', label: LONG_LINK }], ownValue = (o) => <span className="flex w-full min-w-0"><TruncatedText>{o.label}</TruncatedText></span>
 function TruncatedFramesScene() {
+  const [full, setFull] = React.useState(LONG_LINK + '甲')
+  React.useEffect(() => { window.setTipFull = setFull }, [])
   const box = (name, node, width = 120) => <div key={name} style={{ width }} data-host={'input-' + name}>{node}</div>
   return (
     <div style={{ marginLeft: 300 }}>
@@ -3963,6 +3979,9 @@ function TruncatedFramesScene() {
         box('code-' + mode, <Select mode={mode} aria-label="工單" value="a" options={[{ value: 'a', label: 'PRJ-1204' }]} selectedItemRenderer={() => <span className="flex w-full min-w-0"><TruncatedText>{LONG_LINK}</TruncatedText></span>} onChange={() => {}} />),
         box('second-' + mode, <Select mode={mode} aria-label="會簽" value="a" options={[{ value: 'a', label: '對帳' }]} selectedItemRenderer={(o) => <span className="flex w-full min-w-0 gap-2"><span className="truncate shrink-0">{o.label}</span><span className="truncate min-w-0">{LONG_LINK}</span></span>} onChange={() => {}} />, 150),
       ])}
+      {/* 提示開著時那一格變了:只換另給的全文;寬變窄,第一段也放不下 */}
+      {box('full-edit', <Select aria-label="備註" value="a" options={OWN_OPTIONS} selectedItemRenderer={() => <span className="flex w-full min-w-0"><TruncatedText tooltip={full}>{LONG_LINK}</TruncatedText></span>} onChange={() => {}} />)}
+      {box('wide-edit', <Select aria-label="分攤" value="a" options={OWN_OPTIONS} selectedItemRenderer={() => <span className="flex w-full min-w-0 gap-2"><span className="truncate shrink-0" style={{ maxWidth: '50%' }}>會計部月結對帳</span><span className="truncate min-w-0">{LONG_LINK}</span></span>} onChange={() => {}} />, 330)}
       {box('person-edit', <PeoplePicker mode="edit" clearable aria-label="負責人" people={[LONG_PERSON]} value={LONG_PERSON} onChange={() => {}} />, 150)}
       {box('sole-edit', <PeoplePicker mode="edit" multiple aria-label="協作者" people={[LONG_PERSON]} value={[LONG_PERSON]} onChange={() => {}} />)}
       {['edit', 'readonly'].map((mode) => box('link-' + mode, <LinkInput mode={mode} aria-label="網址" label={LONG_LINK} value="https://example.com/report" onChange={() => {}} />))}
@@ -7579,9 +7598,17 @@ async function runChecks(page, only, claim = () => true) {
   for (const [name, spots] of Object.entries(gapWant)) { gaps[name] = {}; for (const spot of Object.keys(spots)) gaps[name][spot] = await slideOver(name, spot, { tip: spots[spot] !== '' }) }
   gaps.toAvatar = await slideOver('person-edit', 'text', { then: 'avatar' })
   gaps.onClear = await slideOver('person-edit', 'clear')
+  /** 提示開著,那一格變了 → 提示的字 */
+  const whileOpen = async (name, change) => {
+    const before = await slideOver(name, 'left')
+    await page.evaluate(change); await d.settle()
+    return before + ' → ' + await page.evaluate(() => [...document.querySelectorAll('[role="tooltip"]')].map((t) => t.textContent).join('|'))
+  }
+  gaps.fullSwapped = await whileOpen('full-edit', () => window.setTipFull((t) => t.slice(0, -1) + '乙'))
+  gaps.narrowed = await whileOpen('wide-edit', () => { document.querySelector('[data-host="input-wide-edit"]').style.width = '160px' })
   const STOPS = 'range-readonly 8,own-edit 8,bare-edit 8,code-edit 8,second-edit 8,own-readonly 8,bare-readonly 8,code-readonly 8,second-readonly 8,person-edit 8,sole-edit 8,link-edit 8,link-readonly 8,range-edit 8,range-edit 8,own-top 8'
-  check('T-truncated-gap', 'contract', '有框的欄位放不下時,全文由整個欄位出、離外框 8px:單選自己畫的值(包不包截斷元件都一樣;出的是被截斷的那段字,不是選項名稱)、人員編輯、有框的連結、日期區間兩端,滑過與鍵盤一樣,翻到下面也一樣;滑到頭像只出名片、滑到清除 × 只出它自己的(修前:滑過離框 2px、滑到字以外沒有)',
-    gaps.toAvatar === '' && gaps.onClear.startsWith('清除') && !gaps.onClear.includes('|') && stopGaps.join() === STOPS && Object.entries(gapWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => gaps[name][spot] === want)), { gaps, stopGaps })
+  check('T-truncated-gap', 'contract', '有框的欄位放不下時,全文由整個欄位出、離外框 8px:單選自己畫的值(包不包截斷元件都一樣;出的是被截斷的那段字,不是選項名稱)、人員編輯、有框的連結、日期區間兩端,滑過與鍵盤一樣,翻到下面也一樣;滑到頭像只出名片、滑到清除 × 只出它自己的;提示開著時換了另給的全文、欄位變窄多截一段,字跟著換(修前:滑過離框 2px、滑到字以外沒有)',
+    gaps.fullSwapped === `${LONG_LINK_TEXT}甲 → ${LONG_LINK_TEXT}乙` && gaps.narrowed === `${LONG_LINK_TEXT} → 會計部月結對帳 ${LONG_LINK_TEXT}` && gaps.toAvatar === '' && gaps.onClear.startsWith('清除') && !gaps.onClear.includes('|') && stopGaps.join() === STOPS && Object.entries(gapWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => gaps[name][spot] === want)), { gaps, stopGaps })
   for (const [name, spots] of Object.entries(frameWant)) { frames[name] = {}; for (const spot of Object.keys(spots)) frames[name][spot] = await slideOver(name, spot, { cut: !name.startsWith('fits'), tip: spots[spot] !== '' }) }
   frames.toAvatar = await slideOver('person-readonly', 'text', { then: 'avatar' })
   // 頭像 → 名片出來 → 路過名字、滑進名片:停在名片裡,提示不出、名片還在
