@@ -1444,7 +1444,7 @@ const MUTANTS = [
     id: 'truncated-field-no-tip',
     what: '人員欄位的名字被截、鍵盤停在欄位上不出全名(BL-1336 修前)',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-field', 'T-truncated-stops'],
+    expectRed: ['T-truncated-field', 'T-truncated-frame', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /isTruncated: focused && isTruncated/, 'isTruncated: false'),
   },
   {
