@@ -50,7 +50,6 @@ const ALLOW_ROW = {
   isRight: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey',
   isPrimaryRegion: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey',
   regionRole: 'renderBodyRows 的 per-region 常數;快取 key 含 regionKey',
-  setEditingCellId: 'useState setter,身分恆定',
   headerIdBase: 'React.useId() 回傳值,元件生命週期內恆定(欄頭 id、欄寬把手 aria-controls、格子錯誤說明 id 的前綴)',
   setRangeAnchor: 'useState setter,身分恆定',
   setRangeFocus: 'useState setter,身分恆定',
