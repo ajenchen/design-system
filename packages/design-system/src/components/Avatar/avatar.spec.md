@@ -99,7 +99,7 @@ Avatar 堆疊的「+N」hover 也出 **HoverCard**（不是 Tooltip）——列�
 |---|---|---|---|
 | **Image** | 有 `src` | 圖片填滿 | 照片、上傳頭像 |
 | **Icon** | 有 `icon` 或 src 載入失敗且無 alt | LucideIcon 在底色背景 | 類別標識、預設頭像 |
-| **Text** | 有 `alt` 且無 src/icon | 首字大寫;取完整的字,emoji、罕用字不切成半個【AI 推導】 | 無照片時的 fallback |
+| **Text** | 有 `alt` 且無 src/icon | 首字大寫;取完整的字,emoji、罕用字不切成半個;國旗與組合 emoji 只取第一個部件(國旗畫成一個字母、女工程師畫成女人)【AI 推導】 | 無照片時的 fallback |
 
 ## 尺寸
 

@@ -26,6 +26,7 @@
  * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「狀態五組字沿用 ProfileCard 的 I18nProvider 鍵(`profile-card.statusOnline` / `.statusBusy` / `.statusDoNotDisturb` / `.statusAway` / `.statusOffline`,換語言時兩處一起換)」
  * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「兩段之間的接字 = `account-menu.triggerWithStatus(label, status)`」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#三種內容模式 「取完整的字,emoji、罕用字不切成半個」
+ * @implements packages/design-system/src/components/Avatar/avatar.spec.md#三種內容模式 「國旗與組合 emoji 只取第一個部件」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#A11y 預設 「沒給 `alt`、或給空字串時名字是「查看個人資訊」」
  * @gate-contract
  *   保證: 在線狀態點(畫法 `packages/design-system/src/components/Avatar/avatar-presence.tsx` PresenceDotShape,BL-425;
@@ -43,7 +44,7 @@
  *             且內容逐字等於 PresenceDotShape;不傳 size 跟 RowSizeProvider,沒有 provider = md。
  *         (7) 狀態文字:ProfileCard 狀態列的字 = 規格表那組(線上 / 忙碌 / 請勿打擾 / 離開 / 離線),AccountMenu 觸發鈕名稱 = 「帳號與設定，<那組字>」;
  *             I18nProvider 給 `profile-card.status*` 之後兩處一起換(AccountMenu 沿用 ProfileCard 的鍵,不另開)。
- *         (9) 頭像的首字是完整的一個字:emoji、罕用字開頭的名字不畫半個字(壞字);英文字首照樣大寫。
+ *         (9) 頭像的首字是完整的一個字:emoji、罕用字開頭的名字不畫半個字(壞字);國旗與組合 emoji 取第一個部件;英文字首照樣大寫。
  *         (10) 滑過出名片的頭像一定有讀屏名稱:沒給 alt、給空字串都是「查看個人資訊」,有未讀數照樣接在後面。
  *   紅: 對照組 —— 改前的畫法(五種都是一個實心圓、只差顏色;Avatar 是 `<span class="rounded-full">` 不是 PresenceDot)必須被 (2)(3)(5) 指名;
  *       請勿打擾拿掉橫槓 / 離線填色 / 時鐘改白色 / semantic.css 把 online 改指 blue-6 / Avatar 點改大小 / 原始碼多一份畫法 /
@@ -84,7 +85,7 @@ export const DEFAULT_LABELS = { online: '線上', busy: '忙碌', 'do-not-distur
 export const LABEL_KEYS = { online: 'statusOnline', busy: 'statusBusy', 'do-not-disturb': 'statusDoNotDisturb', away: 'statusAway', offline: 'statusOffline' }
 export const TRIGGER_LABEL = '帳號與設定'
 /** (9) 名字 → 首字 */
-export const INITIALS = { 'ada chen': 'A', '🐼 小圓': '🐼', '𠮷田 直樹': '𠮷', '  王小明': '王' }
+export const INITIALS = { 'ada chen': 'A', '🐼 小圓': '🐼', '𠮷田 直樹': '𠮷', '  王小明': '王', '🇹🇼 台灣團隊': '🇹', '👩‍💻 值班': '👩' }
 /** (10) 滑過出名片的頭像:alt(null = 不給)、未讀數 → 讀屏名稱 */
 export const HOVER_NAMES = [[null, 0, '查看個人資訊'], ['', 0, '查看個人資訊'], ['', 3, '查看個人資訊，3 則未讀'], ['Ada Chen', 3, 'Ada Chen，3 則未讀']]
 
