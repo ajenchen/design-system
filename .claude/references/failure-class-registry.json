@@ -1933,7 +1933,7 @@
   }
  },
  "textOnlyRules": [
-  {"ref":"packages/design-system/src/components/Coachmark/coachmark.spec.md#目標在畫面外","sha":"3b2de105bd0c","rest":true,"reason":"新的一節。元件自己做的五條規則各由 overlay-cover-anchor-invariant.mjs 的 T 列量(T-page、T-box、T-edge、T-still、T-leave,各有弄壞對照);「產品自己的外層要裁切時用 overflow: clip,不用 hidden」是給產品的寫法建議,元件裡沒有可量的東西;「【AI 推導 2026-12-27】每次打開都看、看不到才捲」與「不照 react-joyride」是別家做法的來源"},
+  {"ref":"packages/design-system/src/components/Coachmark/coachmark.spec.md#目標在畫面外","sha":"cfa041bd5482","rest":true,"reason":"這次只改「【AI 推導 2026-12-27】」那一句的來源寫法:「同檔 24 行」改成網址後面直接接 24、62 兩個行號(原本的行號解析不到檔),意思沒變。元件自己做的五條規則沒動,仍由 overlay-cover-anchor-invariant.mjs 的 T-page、T-box、T-edge、T-still、T-leave 量;「外層要裁切時用 overflow: clip」是給產品的寫法建議,沒有可量的東西"},
   {"ref":"packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#a11y 預設","sha":"f69b7102ece3","rest":true,"reason":"局部整理:少了「2026-07-06 到 2026-12-19 之間曾是 `group`,理由是當時沒有方向鍵;方向鍵補上後那個理由不再成立」,換成「角色改過的經過 → `governance/archive/2026-12-23-spec-moved/bulk-action-bar.md`」。日期與理由都在那份封存檔「角色在 toolbar 與 group 之間改兩次的經過」。整條只停一次 Tab、用方向鍵切換那條規則一字未動,示範焦點那支檢查量的是示範的焦點落點,不受影響"},
   {"ref":"packages/design-system/src/components/Chart/chart.spec.md#滑過指示(Recharts 叫 tooltip cursor)","sha":"b93592249a4f","rest":true,"reason":"實作 overlay-shortcut-scope-invariant.mjs 這次加了 chart-cursor 一列守「帶 = `--neutral-hover`,不描邊」與「長條加線的組合圖是一條線」,明暗各量九種圖;「Recharts 3.11.3 把兩者的填色與描邊都寫死成 `#ccc`」是套件現況與出處,只有文字"},
   {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#三種內容模式","sha":"16d36b38e8bf","rest":true,"reason":"文字那一列寫出首字的限度「國旗與組合 emoji 只取第一個部件」:前一句「不切成半個」講的是不畫壞字,國旗是兩個部件組成的,會只剩一個。test-presence-dot-shapes.mjs 第 9 條加國旗、組合 emoji 各一個名字守這一句;圖片與圖示兩列一字未改。"},

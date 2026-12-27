@@ -204,7 +204,7 @@ const steps = [
 - **只在打開那一刻捲**:開著時使用者自己捲走,不捲回來
 - **產品自己的外層要裁切時用 `overflow: clip`,不用 `hidden`**:瀏覽器捲目標時連 `hidden` 的外層一起捲,使用者捲不回來
 
-【AI 推導 2026-12-27】每次打開都看、看不到才捲:Ant Design 的 Tour(<https://unpkg.com/@rc-component/tour@2.4.1/es/hooks/useTarget.js> 22 行;置中、沒有動畫 <https://unpkg.com/@rc-component/tour@2.4.1/es/Tour.js> 20–23 行)、driver.js(<https://unpkg.com/driver.js@1.14.0/dist/driver.js.mjs>,置中、預設沒有動畫)、Reactour(<https://unpkg.com/@reactour/tour@3.8.0/dist/index.mjs> 82–93 行)。不照 react-joyride:第一步預設不捲(<https://unpkg.com/react-joyride@3.2.0/src/defaults.ts> 62 行)、捲到離頂端 20px(同檔 24 行),黏住的頁首會蓋住目標。
+【AI 推導 2026-12-27】每次打開都看、看不到才捲:Ant Design 的 Tour(<https://unpkg.com/@rc-component/tour@2.4.1/es/hooks/useTarget.js> 22 行;置中、沒有動畫 <https://unpkg.com/@rc-component/tour@2.4.1/es/Tour.js> 20–23 行)、driver.js(<https://unpkg.com/driver.js@1.14.0/dist/driver.js.mjs>,置中、預設沒有動畫)、Reactour(<https://unpkg.com/@reactour/tour@3.8.0/dist/index.mjs> 82–93 行)。不照 react-joyride(<https://unpkg.com/react-joyride@3.2.0/src/defaults.ts> 24、62 行):捲到離頂端 20px,黏住的頁首會蓋住目標;第一步預設不捲。
 
 ---
 
