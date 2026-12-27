@@ -23,6 +23,7 @@
  * (`restingFocusOf`,沿著浮層的開啟者往回找到清單裡)當作焦點所在,在移除前把落點算好、交給浮層關閉那一步
  * (`lib/overlay-focus-return.ts` `replaceRemovedOpener`;DropdownMenu 的關閉與 Dialog / Sheet / Popover 的 `returnFocusToOpener` 都會問它),
  * 不在浮層還開著時搶焦點。`removed` 傳浮層裡按下的那一顆也可以(會追回開啟浮層的那一顆)。
+ * 晚一點才拿掉(等伺服器回應):浮層先關、焦點回到那一項,等它真的離開畫面、焦點那時還在它裡面才接(`relayWhenRemoved`)。
  *
  * 2026-10-01 之前的三份:`combobox.tsx` `focusAfterTagRemoval`(最完整:只在焦點會消失時才動 + rAF 重套)、
  * `file-upload.tsx` `focusAfterFileRemoval`(不看焦點在哪一律搬)、AgentPanel 輸入盒附件 ×(一份都沒有,焦點掉到 body —— 待辦總帳 OE30)。
@@ -40,7 +41,7 @@
  * rc-select 清空後聚焦容器(https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L711-L721)。
  */
 
-import { canTakeFocus, handFocusTo, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { canTakeFocus, giveBack, handFocusTo, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 每一項的移除鈕掛 `data-collection-remove`(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×、產品清單列尾的 ×);本選擇器是 `selector` 的預設值。 */
 export const COLLECTION_REMOVE_SELECTOR = '[data-collection-remove]'
@@ -103,6 +104,22 @@ export interface CollectionRemovalFocusOptions {
   selector?: string
 }
 
+/** 晚一點才拿掉的那一項:它離開畫面的那一刻焦點在它裡面 → 接到落點;使用者已經走開(到別處、或點了空白)→ 不搶 */
+function relayWhenRemoved(item: HTMLElement, landing: () => HTMLElement | null): void {
+  let held = false
+  // 握著焦點被拿掉時也會收到 focusout:等這一步做完,那一項已經不在畫面上 → 不算走開
+  const track = () => queueMicrotask(() => { if (item.isConnected) held = item.contains(document.activeElement) })
+  item.addEventListener('focusin', track)
+  item.addEventListener('focusout', track)
+  const observer = new MutationObserver(() => {
+    if (item.isConnected) return
+    observer.disconnect()
+    const to = held && landing()
+    if (to && isFocusLost(document.activeElement, to)) giveBack(to)
+  })
+  observer.observe(item.ownerDocument, { childList: true, subtree: true })
+}
+
 /**
  * 在呼叫 `onRemove` / 更新 state **之前**呼叫(那時被移除的那一項還在 DOM,位置算得出來);`container` = 包住所有項的清單容器。
  * 回傳是否動了焦點(焦點不在被移除的那一項、也不在容器裡 → `false`,不搶);焦點在這一項開出來的浮層裡時,回傳 `true` = 已交給浮層關閉那一步。
@@ -141,10 +158,12 @@ export function focusAfterCollectionRemoval(
 
   if (viaLayer && resting) {
     // 浮層還開著:現在搬焦點會被浮層的焦點鎖拉回去、浮層關閉時又被它還給已移除的那一顆 —— 交給浮層關閉那一步,那時(項已移除)才算落點
-    replaceRemovedOpener([resting.element, ...resting.layers], () => {
+    const landing = () => {
       const target = removalRelayTarget(all, index, fallback)
       return target && target !== fallback ? target : rescue()
-    })
+    }
+    replaceRemovedOpener([resting.element, ...resting.layers], landing)
+    relayWhenRemoved(item ?? resting.element, landing)
     return true
   }
 

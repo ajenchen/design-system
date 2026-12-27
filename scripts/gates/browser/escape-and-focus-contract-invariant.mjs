@@ -1146,11 +1146,25 @@ const MUTANTS = [
   },
   // ── 鍵盤移除接力的公開做法(2026-11-29,keyboard-model-canonical.md「鍵盤移除接力」;下游工作區 H15 / H19)──
   {
+    id: 'removal-late-not-relayed',
+    what: '從選單移除、晚一點才拿掉的那一項不接(選單先關、焦點回到它,它離開畫面後焦點掉到 body)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-late'],
+    apply: (src) => replaceOnce(src, /\n {4}relayWhenRemoved\(item \?\? resting\.element, landing\)\n/, '\n'),
+  },
+  {
+    id: 'removal-late-steals',
+    what: '晚一點才拿掉的那一項離開畫面時,不管使用者是不是已經走開都接(點了空白之後焦點又被搬回清單)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-late'],
+    apply: (src) => replaceOnce(src, /const to = held && landing\(\)/, 'const to = landing()'),
+  },
+  {
     id: 'removal-prev-before-next',
     what: '移除接力先找上一項、才找下一項(順序反了)',
     file: 'lib/collection-removal-focus.ts',
     // 順序判斷只有一支(removalRelayTarget):浮層關閉的延後接力與 DataTable 內建同一個根因連帶紅(2026-11-29 --only 實跑)
-    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open'],
+    expectRed: ['F-remove-list-mid', 'F-remove-menu', 'F-remove-late', 'F-remove-table-next', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-bulk-remove', 'F-remove-same-dialog', 'F-inner-still-open'],
     apply: (src) => replaceOnce(src, /const target = next \?\? prev \?\? fallback/, 'const target = prev ?? next ?? fallback'),
   },
   {
@@ -1241,7 +1255,7 @@ const MUTANTS = [
     // F-remove-table-own 的第二步、「混合內容」範例的取消收藏也是從 ⋯ 選單裡呼叫公開做法,給的退路沒被登記 → 連帶紅。
     // F-remove-ring-* 不連帶(BL-1083):觸發鈕跟著列不見時,⋯ 選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式;落在哪一顆由 F-remove-menu 判,照樣紅
     // F-bulk-remove 不連帶(BL-1049):產品自組清單從批次動作列移除時,沒登記接力也會找「原來位置的下一站」,在那幾種情形剛好是同一顆
-    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-table-own', 'F-unfavorite-focus'],
+    expectRed: ['F-remove-menu', 'F-remove-confirm', 'F-remove-late', 'F-remove-table-own', 'F-unfavorite-focus'],
     apply: (src) => replaceOnce(src, /const viaLayer = !!resting && resting\.layers\.length > 0 && /, 'const viaLayer = false && '),
   },
   {
@@ -4480,13 +4494,15 @@ function MemberListScene() {
 }
 // F-remove-menu / F-remove-confirm(2026-11-29,BL-064):同一種成員清單,每一列一顆「⋯」;從選單直接移除、或經確認框移除。清單後面還有一顆按鈕:移除最後一列時要回清單裡的上一列,不是跑到那一顆。
 // 產品在選單項 onSelect / 確認框「移除」裡、更新資料之前呼叫公開做法,selector 指到每一列的 ⋯(浮層關閉後焦點本來要回去的那一顆)
-function RowMenuScene() {
+// late = 等伺服器回應才拿掉
+function RowMenuScene({ late }) {
   const [members, setMembers] = React.useState(MEMBERS)
   const [confirming, setConfirming] = React.useState(null)
   const listRef = React.useRef(null)
   const ownerRef = React.useRef(null)
   const relay = (removed) => focusAfterCollectionRemoval(listRef.current, { removed, fallback: ownerRef.current, selector: '[data-row-menu]' })
-  const removeMember = (id) => { count('menuRemove'); setMembers((ms) => ms.filter((m) => m.id !== id)) }
+  const drop = (id) => setMembers((ms) => ms.filter((m) => m.id !== id))
+  const removeMember = (id) => { count('menuRemove'); if (late) setTimeout(() => drop(id), 300); else drop(id) }
   return (
     <div>
       <input ref={ownerRef} aria-label="新增成員" />
@@ -6349,6 +6365,7 @@ const SCENES = {
   remove: () => <RemoveScene />,
   members: () => <MemberListScene />,
   rowMenu: () => <RowMenuScene />,
+  rowMenuLate: () => <RowMenuScene late />,
   ...Object.fromEntries(['menu', 'popover', 'anchored', 'list', 'card'].map((kind) => ['scrollAway-' + kind, () => <ScrollAwayScene kind={kind} />])),
   tableRemove: () => <TableRemoveScene />,
   tableRemoveOwn: () => <TableRemoveOwnScene />,
@@ -8446,6 +8463,23 @@ async function runChecks(page, only, claim = () => true) {
   needs(menuSteps[1].removes === 2, '⋯ 選單的「移除」沒有呼叫到移除', menuSteps)
   check('F-remove-menu', 'contract', '⋯ 選單直接移除中間那列(陳大文)→ 焦點接到下一列的 ⋯(張美玲);再移除最後一列(張美玲)→ 上一列的 ⋯(王小明);從不落 body(修前選單把焦點還給已移除的 ⋯ → body)',
     menuSteps[0].rows === 2 && menuSteps[0].active === 'BUTTON:更多動作:張美玲' && menuSteps[1].rows === 1 && menuSteps[1].active === 'BUTTON:更多動作:王小明' && neverBody(menuSteps), menuSteps)
+  })
+
+  await part(async () => {
+  // ── F-remove-late(選單先關、焦點回到那一列的 ⋯,那一列晚一點才離開畫面)──
+  const afterLateRemove = async (meanwhile) => {
+    await scene('rowMenuLate')
+    await pickRowMenu('陳大文', 0); await d.settle()
+    const waiting = await snap('rowMenu')
+    needs(waiting.rows === 3 && waiting.active === 'BUTTON:更多動作:陳大文', 'F-remove-late:選單關掉後焦點沒回到那一列的 ⋯,或那一列已經拿掉', waiting)
+    if (meanwhile) await page.evaluate(meanwhile)
+    await page.waitForFunction(() => document.querySelectorAll('[data-menu-list] > li').length === 2, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('F-remove-late:那一列沒有拿掉') })
+    await d.settle(); await d.focusStable()
+    return (await snap('rowMenu')).active
+  }
+  const lateRemove = { stayed: await afterLateRemove(), left: await afterLateRemove(() => document.activeElement.blur()) }
+  check('F-remove-late', 'contract', '⋯ 選單移除中間那列、等伺服器回應才拿掉:焦點還在那一列 → 接到下一列的 ⋯(張美玲);等的時候使用者已經點了空白 → 不搶',
+    lateRemove.stayed === 'BUTTON:更多動作:張美玲' && lost(lateRemove.left), lateRemove)
   })
 
   await part(async () => {
