@@ -943,20 +943,36 @@ export function runChecks(ctx) {
     const banned = termBanned(specT)
     if (!banned.length) P.C11.push(`讀不到 ${dsRel(TERM_SPEC)}「用詞」段「不用的說法」那一行的反引號字 —— 沒有清單就不能判(INSTRUMENT,不是放行)`)
     for (const [p, text] of ctx.termFiles) {
-      let inTerm = false
-      text.split('\n').forEach((line, i) => {
-        if (p === TERM_SPEC && /^## /.test(line)) inTerm = TERM_SECTION.test(line)
-        if (inTerm) return
-        // 「…」裡是別人的原話(user 原話、外部文件引文),一律逐字(M36(a)),不算 DS 自己的用詞(2026-11-15 審查)
-        const low = line.replace(/「[^」]*」/g, ' ').toLowerCase()
-        for (const w of banned) {
-          if (low.includes(w.toLowerCase())) P.C11.push(`${p}:${i + 1} 用了「${w}」—— 品牌色(--brand)、互動色(--primary)、主題(亮 / 暗)是三件事,照 ${dsRel(TERM_SPEC)}「用詞」改寫`)
-        }
-      })
+      for (const [line, w] of termHits(text, banned, p === TERM_SPEC)) {
+        P.C11.push(`${p}:${line} 用了「${w}」—— 品牌色(--brand)、互動色(--primary)、主題(亮 / 暗)是三件事,照 ${dsRel(TERM_SPEC)}「用詞」改寫`)
+      }
     }
   }
 
   return { problems: P, info: { need, model: m, missingSpec, missingRestore: [...new Set(missingRestore)], productReads: [...new Set(productRead)], productWrites: [...new Set(productWrite)], dsRawColorReads: [...new Set(dsRaw)], unread } }
+}
+
+/**
+ * 一份內容裡用了「不用的說法」的地方:[行號, 字]。isTermSpec = 這一份就是寫清單的那支規格(略過它的「用詞」段)。
+ * 結果只看內容、清單與 isTermSpec,同一份內容只掃一次:--selftest 每一格都拿整個設計系統來判,內容幾乎都一樣,原本七成時間在重掃(2026-12-27)。
+ */
+const termScanned = new Map()
+function termHits(text, banned, isTermSpec) {
+  const key = JSON.stringify([isTermSpec, banned])
+  if (!termScanned.has(key)) termScanned.set(key, new Map())
+  const byText = termScanned.get(key)
+  if (byText.has(text)) return byText.get(text)
+  const hits = []
+  let inTerm = false
+  text.split('\n').forEach((line, i) => {
+    if (isTermSpec && /^## /.test(line)) inTerm = TERM_SECTION.test(line)
+    if (inTerm) return
+    // 「…」裡是別人的原話(user 原話、外部文件引文),一律逐字(M36(a)),不算 DS 自己的用詞(2026-11-15 審查)
+    const low = line.replace(/「[^」]*」/g, ' ').toLowerCase()
+    for (const w of banned) if (low.includes(w.toLowerCase())) hits.push([i + 1, w])
+  })
+  byText.set(text, hits)
+  return hits
 }
 
 /** 已知名單:現況違規 ⊆ 名單;名單裡的都還是違規(修好就刪);main 有分類表時,名單不得比 main 多。 */
