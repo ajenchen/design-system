@@ -15,7 +15,7 @@
  *         另一側 ≥ 48、水平捲動時浮層釘在看得到的範圍、浮層時宿主不可操作、把手外側命中、Esc 依形態、焦點後備與層級 40 < 45 < 50。
  *         另守 S14–S29 的保留斷言(逐條見下方「保留斷言」)。
  *         另守「藏起再打開」(檔尾 HIDE_ROWS;React 19、嚴格模式):整個殼或單一面板被 React `Activity` 藏起、或因 `Suspense` 換成載入中,再出現時
- *         右側面板打到一半的字、輸入框本身、捲動、拉過的寬,主內容寬表的水平捲動,開著的 Menu 浮層都還在,第一格就對;藏著時被拿掉 / 關掉的面板照樣不在。
+ *         右側面板打到一半的字、輸入框本身、捲動、拉過的寬,主內容寬表的水平捲動,開著的 Menu 浮層都還在,第一格就對;AI agent 不重播進場,蓋在上面時焦點回面板、Esc 收得掉,並排時不搶焦點;藏著時被拿掉 / 關掉的面板照樣不在。
  *   紅: 任一步頁面與模型不符、任一個數字例子不成立、任一條保留斷言不成立 → exit 1。`--selftest` 兩種對照組:
  *       (a) 用同一批量到的頁面快照,改用 9 個改壞的模型(Right 放不下改浮層、固定 960 門檻、上限不均分、浮層不留 48、細列不先扣、拿掉連帶關閉、
  *           只點一下也寫紀錄、關閉的 Menu 照字面暫藏、捲動時 Main 不守最小寬)重算期望 —— 每一個都必須至少一格不符;
@@ -999,6 +999,7 @@ import { flushSync } from 'react-dom'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { AgentPanel, AgentConversation, AgentMessage } from '@/design-system/components/AgentPanel/agent-panel'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarTrigger } from '@/design-system/components/Sidebar/sidebar'
 const w = window as any
 const gate: any = { shown: true, go: null, wait: null }
@@ -1016,9 +1017,17 @@ const Page = ({ id, whole, part }: any) => {
       <SidebarTrigger /><div data-wide style={{ overflowX: 'auto' }}><div style={{ width: 2400, height: 80 }}>各部門請購明細</div></div>
     </AppShell></SidebarProvider></Hide></div>
 }
-const CASES: any = { activity: { whole: 'activity' }, load: { whole: 'load' }, 'aside-activity': { part: 'activity' }, 'aside-load': { part: 'load' } }
+/** 視窗窄、AI agent 蓋在上面(浮層) */
+const AgentPage = ({ id, whole, part }: any) => {
+  const [s, set] = React.useState<any>({ on: true, ai: false })
+  w.__set = (x: any) => flushSync(() => set((o: any) => ({ ...o, ...x })))
+  const agent = <Hide by={part} on={s.on}><AgentPanel open={s.ai} onClose={() => set((o: any) => ({ ...o, ai: false }))}><AgentConversation><AgentMessage role="agent"><Textarea aria-label="問助理" /></AgentMessage></AgentConversation></AgentPanel></Hide>
+  return <div data-case={id} style={{ height: '100vh', display: 'flex' }}><Hide by={whole} on={s.on}><AppShell mainMinWidth={480} agent={agent}><button id="ask" onClick={() => w.__set({ ai: true })}>問助理</button></AppShell></Hide></div>
+}
+const CASES: any = { activity: { whole: 'activity' }, load: { whole: 'load' }, 'aside-activity': { part: 'activity' }, 'aside-load': { part: 'load' },
+  agent: { whole: 'activity', View: AgentPage }, 'agent-load': { whole: 'load', View: AgentPage }, 'agent-alone': { part: 'activity', View: AgentPage }, 'agent-alone-load': { part: 'load', View: AgentPage } }
 const root = createRoot(document.getElementById('root')!)
-w.__show = (id: string) => { gate.go = gate.wait = null; flushSync(() => root.render(<React.StrictMode><TooltipProvider><Page key={Math.random()} id={id} {...CASES[id]} /></TooltipProvider></React.StrictMode>)) }
+w.__show = (id: string) => { gate.go = gate.wait = null; const { View = Page, ...how } = CASES[id]; flushSync(() => root.render(<React.StrictMode><TooltipProvider><View key={Math.random()} id={id} {...how} /></TooltipProvider></React.StrictMode>)) }
 flushSync(() => root.render(<div data-harness-ready>準備好了</div>))
 `
 const HIDE_WIDTH = 900 // Main 480 + 右側 320 放得下、再加 Menu 240 放不下:Menu 收成細列,按開關 = 蓋在上面的浮層
@@ -1066,11 +1075,36 @@ const changedWhileHidden = (change, read, was, want) => async ({ page, d }) => {
   const last = await page.evaluate(read)
   return [before === was && last === want, `${before} → ${last}(要 ${was} → ${want})`]
 }
+/** AI agent 藏起再打開:直接在定位(不從頭播一次進場);蓋在上面時焦點回面板、按 Esc 收得掉,並排時不搶焦點 */
+const agentHideAndBack = (mode) => async ({ page, d }) => {
+  await page.setViewportSize({ width: mode === 'overlay' ? 700 : 1200, height: 700 })
+  const read = () => page.evaluate(() => {
+    const p = document.querySelector('[data-app-shell-panel="agent"]'), box = p?.getBoundingClientRect()
+    return { 形態: p?.dataset.agentPanelMode ?? null, 左: box?.width ? Math.round(box.left) : null, 焦點在面板: !!p?.contains(document.activeElement),
+      進場: document.getAnimations().filter((x) => x.animationName && x.playState === 'running' && p?.contains(x.effect.target)).length }
+  })
+  await page.locator('#ask').click(); await page.waitForFunction(() => document.querySelector('[data-app-shell-panel="agent"]')?.contains(document.activeElement), null, { timeout: ACTION_TIMEOUT }).catch(() => {})
+  await page.waitForTimeout(500) // 進場要播完,藏之前才是停好的樣子
+  const before = await read()
+  await setHidden(page, { on: false }); await d.settle()
+  await setHidden(page, { on: true })
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  const first = await read()
+  await d.settle()
+  const last = await read()
+  await page.keyboard.press('Escape'); await d.settle()
+  const shut = (await read()).左 === null
+  const want = JSON.stringify({ ...before, 焦點在面板: mode === 'overlay' }), same = (x) => JSON.stringify(x) === want
+  return [before.形態 === mode && before.焦點在面板 && before.進場 === 0 && same(first) && same(last) && shut === (mode === 'overlay'), `前 ${JSON.stringify(before)};剛打開 ${same(first) ? '對' : JSON.stringify(first)};後 ${same(last) ? '對' : JSON.stringify(last)};Esc ${shut ? '收掉' : '沒反應'}`]
+}
 const HIDE_ROWS = [
   { id: 'H-activity', group: 'hide', show: 'activity', what: '整個殼被 Activity 藏起再打開:面板的字、捲動、寬,寬表捲動,Menu 浮層都在', run: hideAndBack(true) },
   { id: 'H-load', group: 'hide', show: 'load', what: '整個殼因 Suspense 換成載入中再回來:同上', run: hideAndBack(true) },
   { id: 'H-aside-activity', group: 'hide', show: 'aside-activity', what: '只有右側面板被 Activity 藏起再打開:面板的字、捲動、寬都在', run: hideAndBack(false) },
   { id: 'H-aside-load', group: 'hide', show: 'aside-load', what: '只有右側面板因 Suspense 換成載入中再回來:同上', run: hideAndBack(false) },
+  ...[['agent', '整個殼', 'Activity'], ['agent-load', '整個殼', 'Suspense'], ['agent-alone', '只有 AI agent', 'Activity'], ['agent-alone-load', '只有 AI agent', 'Suspense']].map(([show, who, by]) => (
+    { id: `H-${show}`, group: 'hide', show, motion: 'no-preference', what: `AI agent 蓋在上面時${who}被 ${by} 藏起再打開:焦點回面板、Esc 收得掉、不重播進場`, run: agentHideAndBack('overlay') })),
+  { id: 'H-agent-beside', group: 'hide', show: 'agent', motion: 'no-preference', what: 'AI agent 並排時整個殼被 Activity 藏起再打開:不重播進場、不搶焦點', run: agentHideAndBack('side-by-side') },
   { id: 'H-removed', group: 'hide', show: 'activity', what: '藏著時產品拿掉 Menu:再打開時它的位子讓出來,右側面板可以拉得更寬', run: changedWhileHidden({ menu: false }, () => Number(document.querySelector('aside:has([aria-label="回覆"]) [role=separator]').getAttribute('aria-valuemax')), HIDE_WIDTH - 480 - 48, HIDE_WIDTH - 480) },
   { id: 'H-closed', group: 'hide', show: 'activity', control: true, what: '對照:藏著時產品關掉右側面板,再打開時是關的', run: changedWhileHidden({ open: false }, () => !!document.querySelector('[aria-label="回覆"]'), true, false) },
 ]
@@ -1081,6 +1115,7 @@ const HIDE_MUTANTS = [
   { id: 'hide-as-removed', group: 'hide', what: '藏起當成拿掉(修前)', file: PANEL_CONTEXT, red: ['H-activity', 'H-load', 'H-aside-activity', 'H-aside-load'], apply: (src) => forgetShown(dropAtOnce(src)) },
   { id: 'shell-drops-hidden', group: 'hide', what: '整個殼藏起時立刻收回登記', file: PANEL_CONTEXT, red: ['H-activity', 'H-load'], apply: dropAtOnce },
   { id: 'panel-forgets-shown', group: 'hide', what: '單獨藏起的面板照版面的「不顯示」算', file: PANEL_CONTEXT, red: ['H-aside-activity', 'H-aside-load'], apply: forgetShown },
+  { id: 'agent-still-seen', group: 'hide', what: 'AI agent 藏起時不知道自己沒有版面', file: 'components/AgentPanel/agent-panel.tsx', red: ['H-agent', 'H-agent-load', 'H-agent-alone', 'H-agent-alone-load', 'H-agent-beside'], apply: (src) => replaceOnce(src, /ro\?\.disconnect\(\); setSelfVisible\(false\)/, 'ro?.disconnect()') },
   { id: 'kept-forever', group: 'hide', what: '再打開時不清掉已經不在的面板', file: PANEL_CONTEXT, red: ['H-removed'], apply: (src) => replaceOnce(src, /kept\?\.forEach\(\(release\) => release\(\)\)/, '') },
 ]
 const hideRows = () => runSourceRows({ name: 'app-shell-hide-again', harness: HIDE_HARNESS, rows: HIDE_ROWS, mutants: HIDE_MUTANTS, selftest: SELFTEST, resolveFrom: REACT19_TEMPLATE, ownsReactMode: true, viewport: { width: HIDE_WIDTH, height: 700 } })

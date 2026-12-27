@@ -419,7 +419,8 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       watchPath() // 面板自己也在裡面:它從隱藏變可見時尺寸 0 → N,藉此重新解析宿主
       measure()
       measureRef.current = measure
-      return () => { cancelAnimationFrame(late); ro?.disconnect() }
+      // 不量了 = 沒有版面:外層被 React `Activity`、`Suspense` 藏起時也會走到這裡,下面才知道面板藏過
+      return () => { cancelAnimationFrame(late); ro?.disconnect(); setSelfVisible(false) }
       // `open` 關著時不畫、沒有東西可量:打開那一次要重新找宿主、重新開始看,不然一直當成看不到,蓋在主區上面卻沒有遮罩
     }, [open])
     // 整塊藏起來再切回來的那一次當場畫,第一格就有背後的遮罩。另掛一支、在 effect 裡才掛:通知照掛上的先後送,要排在 AppShell 量寬那支(layout effect)後面。
