@@ -326,7 +326,7 @@
  *   F-open-landing-own Dialog / Sheet / Popover 由產品指定落點:第二欄寫 autoFocus、onOpenAutoFocus 指到第二欄、指到 ⓘ → 停在指定的那一個、
  *                      打的字進第二欄(ⓘ 那格不進任何一欄)、關閉後回打開它的按鈕;接了 onOpenAutoFocus 但沒擋預設 → 照預設停在第一欄(BL-1450)
  *   F-open-landing-fields Dialog body 第一欄是評分 / 滑桿 / 上傳拖放區 → 停在那一欄;表單上面有可點的步驟 → 停在第一欄,不停在步驟上(BL-1450)
- *   F-open-held-key 按住 Enter / 空白鍵打開(對話框、選單、子選單、搜尋框在欄位裡的下拉):同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行;按住 ↓ 打開選單照樣往下走
+ *   F-open-held-key 按住 Enter / 空白鍵打開(對話框、選單、子選單、搜尋框在欄位裡的下拉):同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行,途中整塊重新載入也不中斷;按住 ↓ 打開選單照樣往下走
  *   F-close-held-key 按住 Enter / 空白鍵關掉(對話框的 ×、選單的一項、搜尋框在欄位裡的下拉選一個):只算一次,關掉後不被重複的按鍵又打開;放開之後再按一下照樣打開
  *   F-held-key-listeners 用滑鼠、用鍵盤開關、直接拿掉浮層之後,window 上的按鍵與失焦監聽數跟打開前一樣(BL-1450)
  *   F-own-id-linked Popover、選單、分頁的內容帶產品自己的 id → 按鈕、分頁的 aria-controls 指到它;收起動畫播到一半又打開、分頁內容的 id 後來換了也是;產品自己指到浮層裡某一塊的不動,那一塊載入完才出現的也不動(BL-1450)
@@ -2546,7 +2546,7 @@ const MUTANTS = [
   },
   {
     id: 'held-key-forgets-node',
-    what: '同一個節點再登記一次就換一筆紀錄:認不出按下那一刻它已經開著,在文字框裡按住 Enter 只換得了一行',
+    what: '同一個節點再登記一次就換一筆紀錄:文字框裡按住 Enter、途中整塊重新載入(外面包 Suspense),認不出按下那一刻它已經開著,換行就停住',
     file: 'lib/overlay-held-key.ts',
     expectRed: ['F-open-held-key'],
     apply: (src) => replaceOnce(src, /if \(!layers\.some\(\(ref\) => ref\.deref\(\) === layer\)\) /, ''),
@@ -3492,7 +3492,6 @@ import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, useSidebar } from '@/design-system/components/Sidebar/sidebar'
 import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff, Archive as ArchiveIcon, Search } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
-import { ignoreHeldPress } from '@/design-system/lib/overlay-held-key'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
 import { Command as CommandRoot, CommandDialog, CommandEmpty, CommandInput, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
@@ -4923,9 +4922,19 @@ function FirstFieldScene({ first }) {
 
 const FIELD_FIRST = [['Dialog', ['button', 'tabs', 'below', 'table', 'readonly', 'pager', 'segment', 'toolbar', 'inline', 'link', 'field', 'toggle', 'chip', 'toggleFirst']], ['Sheet', ['button', 'below']], ['Popover', ['button', 'below', 'clipped']]]
 // F-open-held-key / F-close-held-key / F-held-key-listeners(BL-1450):按住打開或關掉的那顆鍵不放。被動到的都記進 window.__held
+// 內容還在載(每一版等 window.__loaded() 才載完);載入中外面那層 Suspense 把整個對話框藏起來,載完沿用同一個節點、ref 卸了再掛
+const heldLoads = new Map()
+function HeldLoading({ version }) {
+  if (version === 0) return null
+  if (!heldLoads.has(version)) { const load = { done: false }; load.promise = new Promise((resolve) => { window.__loaded = () => { load.done = true; resolve() } }); heldLoads.set(version, load) }
+  const load = heldLoads.get(version)
+  if (!load.done) throw load.promise
+  return null
+}
 function HeldKeyScene({ kind }) {
   const [open, setOpen] = React.useState(false)
-  const [text, setText] = React.useState('')
+  const [version, setVersion] = React.useState(0)
+  window.__reload = () => { heldLoads.clear(); setVersion((v) => v + 1) }
   window.__closeScene = () => setOpen(false)
   const hit = (what) => () => { window.__held.push(what) }
   React.useLayoutEffect(() => { window.__held = [] }, [])
@@ -4933,10 +4942,10 @@ function HeldKeyScene({ kind }) {
   if (kind === 'menu') return <DropdownMenu onOpenChange={(next) => { if (!next) hit('關了')() }}><DropdownMenuTrigger asChild><button type="button" data-open>更多</button></DropdownMenuTrigger><DropdownMenuContent>
     <DropdownMenuSub><DropdownMenuSubTrigger>移到</DropdownMenuSubTrigger><DropdownMenuSubContent><DropdownMenuItem onSelect={hit('選了收件匣')}>收件匣</DropdownMenuItem></DropdownMenuSubContent></DropdownMenuSub>
     <DropdownMenuItem onSelect={hit('選了刪除')}>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-  const button = <button type="button" data-open onClick={() => { hit('開了')(); setText(''); setOpen(true) }}>寫備註</button>
+  const button = <button type="button" data-open onClick={() => { hit('開了')(); setOpen(true) }}>寫備註</button>
   if (kind === 'sheet') return <div>{button}<Sheet open={open} onOpenChange={setOpen}><SheetContent id="scene-dialog"><SheetHeader><SheetTitle>備註</SheetTitle></SheetHeader><SheetBody><Textarea aria-label="備註" /></SheetBody></SheetContent></Sheet></div>
-  // 每打一鍵就對同一個節點再登記一次(ref 重掛就是這樣;現在的 Radix 會把 ref 固定住,畫面上走不到,所以直接叫):要一直認得是同一層
-  return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Textarea aria-label="備註" value={text} onChange={(event) => { setText(event.target.value); ignoreHeldPress(document.getElementById('scene-dialog')) }} /></DialogBody></DialogContent></Dialog></div>
+  const dialog = <Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody>{kind === 'reload' && <HeldLoading version={version} />}<Textarea aria-label="備註" /></DialogBody></DialogContent></Dialog>
+  return <div>{button}{kind === 'reload' ? <React.Suspense fallback={<p>載入中</p>}>{dialog}</React.Suspense> : dialog}</div>
 }
 
 // F-own-id-linked / F-own-id-focus(BL-1450):內容的 id 是產品自己給的(= Radix 產的那個指不到東西)
@@ -6158,6 +6167,7 @@ const SCENES = {
   heldKey_dialog: () => <HeldKeyScene kind="dialog" />,
   heldKey_sheet: () => <HeldKeyScene kind="sheet" />,
   heldKey_menu: () => <HeldKeyScene kind="menu" />,
+  heldKey_reload: () => <HeldKeyScene kind="reload" />,
   heldKey_field: () => <HeldKeyScene kind="field" />,
   ...Object.fromEntries(['tabs', 'menu', 'bar', 'popover', 'auto', 'part', 'late', 'stay'].map((kind) => ['ownId_' + kind, () => <OwnIdScene kind={kind} />])),
   ...Object.fromEntries(FIELD_FIRST.flatMap(([kind, hows]) => hows.map((how) => ['fieldFirst' + kind + '_' + how, () => <FieldFirstScene kind={kind} how={how} />]))),
@@ -9006,6 +9016,18 @@ async function runChecks(page, only, claim = () => true) {
   needs(await page.evaluate(() => document.activeElement?.tagName === 'TEXTAREA'), '按住 Enter 打開對話框:焦點沒進文字框,量不到', held.dialog)
   await hold('Enter'); held.dialogAfter = await now()
   await closeOverlay()
+  // 文字框裡按住 Enter、途中整塊重新載入:對話框藏起來再出現,還是按下那一刻就開著的那一層 → 換行不中斷
+  await scene('heldKey_reload')
+  await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
+  await d.focus(`${DIALOG} textarea`); await now()
+  await page.evaluate((sel) => { window.__node = document.querySelector(sel) }, DIALOG)
+  const shown = (want) => page.waitForFunction((want) => window.__node.checkVisibility() === want, want, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`重新載入:對話框${want ? '沒有再出現' : '沒有先藏起來'}`) })
+  await page.keyboard.down('Enter'); await page.keyboard.down('Enter')
+  await page.evaluate(() => window.__reload()); await shown(false)
+  await page.evaluate(() => window.__loaded()); await shown(true); await d.settle()
+  needs(await page.evaluate((sel) => document.querySelector(sel) === window.__node && document.activeElement?.tagName === 'TEXTAREA', DIALOG), '重新載入之後不是同一個節點,或焦點不在文字框,量不到', await now())
+  await hold('Enter', 2); held.reload = await now()
+  await closeOverlay()
   // 收起動畫播到一半就再打開:Radix 沿用同一個節點,只記「新掛上的層」會漏。動畫停在那一格才按,量的不是機器快慢
   const halfways = ['dialog', 'sheet'].flatMap((kind) => [30, 80].map((ms) => ({ kind, ms, row: kind + ms })))
   for (const { kind, ms, row } of halfways) {
@@ -9028,8 +9050,8 @@ async function runChecks(page, only, claim = () => true) {
   await scene('heldKey_field')
   await d.focus('[role="combobox"]'); await hold('Enter'); held.field = await now()
   const quiet = (row, menus, at) => !!row && row.did.length === 0 && row.menus === menus && row.at === at
-  check('F-open-held-key', 'contract', '按住 Enter / 空白鍵打開對話框、選單、子選單、搜尋框在欄位裡的下拉 → 同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行;按住 ↓ 打開選單照樣往下走(patterns/overlay-surface/overlay-surface.spec.md「A11y 預設」)',
-    held.dialog.text === '' && held.dialogAfter.text === '\n'.repeat(4) && halfways.every(({ row }) => held[row].text === '' && held[row].did.length === 1) && ['Enter', 'Space'].every((key) => quiet(held['menu' + key], 1, '移到') && quiet(held['sub' + key], 2, '收件匣')) && held.arrow.at === '刪除' && held.field.did.length === 0 && held.field.list > 0, held)
+  check('F-open-held-key', 'contract', '按住 Enter / 空白鍵打開對話框、選單、子選單、搜尋框在欄位裡的下拉 → 同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行,途中整塊重新載入也不中斷;按住 ↓ 打開選單照樣往下走(patterns/overlay-surface/overlay-surface.spec.md「A11y 預設」)',
+    held.dialog.text === '' && held.dialogAfter.text === '\n'.repeat(4) && held.reload.text === '\n'.repeat(4) && halfways.every(({ row }) => held[row].text === '' && held[row].did.length === 1) && ['Enter', 'Space'].every((key) => quiet(held['menu' + key], 1, '移到') && quiet(held['sub' + key], 2, '收件匣')) && held.arrow.at === '刪除' && held.field.did.length === 0 && held.field.list > 0, held)
 
   // ── F-close-held-key(按住關掉的那顆鍵,重複的不把它又打開;放開之後再按一下照樣打開)──
   const shut = {}
