@@ -231,7 +231,7 @@ const ImageOrFailure: React.FC<FileRendererProps> = (props) => {
     if (failedUrl !== file.url) return clear()
     // 檔案沒換又跑一次 = 整塊藏起再打開
     return retryBehind(file.url, clear)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看換檔與再打開;加上 failedUrl 會一失敗就再抓
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 2026-12-27 只看換檔與再打開;加上 failedUrl 會一失敗就再抓
   }, [file.id, file.url])
   if (failedUrl !== file.url) return <LazyImageRenderer {...props} onLoadError={() => setFailedUrl(file.url)} />
   return (
@@ -758,7 +758,7 @@ const Filmstrip = React.memo(function Filmstrip({ files, activeIndex, onSelect, 
     })
     if (isNewPick(activeIndex, activeSrc)) return reload()
     if (loads.get(activeSrc)?.failed) return retryBehind(activeSrc, reload)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看選到哪張與再打開;加上 loads 會一失敗就再抓
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 2026-12-27 只看選到哪張與再打開;加上 loads 會一失敗就再抓
   }, [activeIndex, activeSrc])
   const { scrollRef, atStart, atEnd, canScroll } = useOverlaidScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
