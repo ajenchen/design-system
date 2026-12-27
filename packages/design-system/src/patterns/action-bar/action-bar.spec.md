@@ -349,7 +349,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 3. 單一按鈕的群組不需要溢出，空間極端不足時整個隱藏
 ```
 
-**預設接口 = `./toolbar.tsx` `Toolbar`(2026-12-19 BL-633)**:產品只給「有哪些按鈕(`ToolbarGroup` 分群、`ToolbarItem`)、誰先收(`priority`)、收起時在選單裡顯示什麼(`menuItem`)」,下面這一段的量法、觸發鈕、選單、群組之間的分隔線(第五節)、沒有觸發鈕的組整組收起時那條線一起藏、整條一個 Tab 停點(`keyboard-model-canonical.md`「工具列:整條一站 + ← →」)都由它做,不新訂行為;末端 / 群組溢出照第六節「判斷標準」由「有沒有任何一組給 `overflow`」決定。列裡是 md 按鈕時給 `size="md"`,收合鈕跟著畫成 md(預設 sm);批次操作列(`BulkActionBar`)已內建這一份,產品直接給 `actions`。要自己接 hook 的(版面特殊、`Toolbar` 包不住)才照下面這段。
+**預設接口 = `./toolbar.tsx` `Toolbar`(2026-12-19 BL-633)**:產品只給「有哪些按鈕(`ToolbarGroup` 分群、`ToolbarItem`)、誰先收(`priority`)、收起時在選單裡顯示什麼(`menuItem`)」,下面這一段的量法、觸發鈕、選單、群組之間的分隔線(第五節)、沒有觸發鈕的組整組收起時那條線一起藏、整條一個 Tab 停點(`keyboard-model-canonical.md`「工具列:整條一站 + ← →」)都由它做,不新訂行為;末端 / 群組溢出照第六節「判斷標準」由「有沒有任何一組給 `overflow`」決定。**同一排有欄位、搜尋框時,不夠的寬由它們讓,工具列最窄留得下「⋯」**(sm / md 按鈕的寬;AI 推導:照下方「先縮到下限,操作群的按鈕才收」,工具列分到 0 寬就量不到、也收不了)。列裡是 md 按鈕時給 `size="md"`,收合鈕跟著畫成 md(預設 sm);批次操作列(`BulkActionBar`)已內建這一份,產品直接給 `actions`。要自己接 hook 的(版面特殊、`Toolbar` 包不住)才照下面這段。
 
 **量法 = `../../hooks/use-overflow-items.ts` `useOverflowCollapse`**(末端溢出與群組溢出同一支公開 hook;用法與前提見它的 JSDoc):量容器寬與每一項的寬,把放不下的依消費端給的 `priority`(數字越大越晚收)收進所屬群組的觸發鈕。
 - **全部放得下時不出觸發鈕、不替它留位**;真的放不下才替收了東西的那一組留觸發鈕寬(與 `../../components/Combobox/combobox.spec.md`「單行溢出」同一條、同一份決定 `decideCollapsedCount`)。

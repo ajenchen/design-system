@@ -31,7 +31,7 @@
  * (3) 資料形狀不同:頁首是固定插槽(標題 / 分頁 / 左格),工具列是「一串有分群與先後的項目 + 收起時的選單項」。
  *
  * ── API(照 Calendar 工具列零件的既有寫法:`CalendarToolbarItem` priority / menuItem、`CalendarOverflowMenu` 固定項目 = 常駐)──
- *   <Toolbar aria-label>                      工具列本身(ButtonGroup + role="toolbar" / 不足 3 顆 "group";寬由外面給,自己 flex-1 min-w-0)
+ *   <Toolbar aria-label>                      工具列本身(ButtonGroup + role="toolbar" / 不足 3 顆 "group";寬由外面給,自己 flex-1、最窄留得下「⋯」)
  *     <ToolbarGroup overflow?>                一組(不畫 DOM;第二組起前面自動一條分隔線)。overflow = 這組自己的收合鈕
  *       <ToolbarItem priority menuItem>       一顆會收的項目(element 子項 = 直接接上;函式子項 = 拿到 iconOnly / menu 與 itemProps 自己接)
  *     <ToolbarOverflowMenu>                   末端「⋯」放固定項目時才需要放(放了 = 常駐);沒放 = 末端溢出模式下 Toolbar 自己接一顆,收了東西才出現
@@ -117,7 +117,9 @@ export type ToolbarProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'role' | '
 /**
  * 工具列本身。名稱必給,型別層二擇一 —— W3C APG Toolbar:有看得見的標題時「it is referenced by aria-labelledby on the toolbar element」,
  * 否則「the toolbar element has a label provided by aria-label」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。
- * 寬不能由內容決定(收合要量「給它多寬」):本身 `flex-1 min-w-0`,放在 ChromeHeader / 任何橫排裡會拿剩下的寬。
+ * 寬不能由內容決定(收合要量「給它多寬」):本身 `flex-1`,放在 ChromeHeader / 任何橫排裡會拿剩下的寬;
+ * 最窄 = 「⋯」那一顆:旁邊的欄位、搜尋框起始寬加起來已經滿的時候,由它們讓。最窄是 0 會分到 0 寬、收合量不到,按鈕直排疊到外面;
+ * 寫 `min-w-min` 也不行:不折行的那種(BulkActionBar)會變成全部按鈕加起來,一顆都收不了。
  */
 export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function Toolbar(
   { children, className, size = 'sm', labels: labelsOverride, onKeyDownCapture, onFocusCapture, ...props },
@@ -158,7 +160,7 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
         data-toolbar=""
         data-toolbar-mode={mode}
         data-toolbar-overflowing={collapse.overflowsAfterCollapse ? '' : undefined}
-        className={cn('flex-1 min-w-0', className)}
+        className={cn('flex-1', size === 'md' ? 'min-w-[var(--field-height-md)]' : 'min-w-[var(--field-height-sm)]', className)}
         onKeyDownCapture={(e) => { onKeyDownCapture?.(e); keyboard.onKeyDownCapture(e) }}
         onFocusCapture={(e) => { onFocusCapture?.(e); keyboard.onFocusCapture(e) }}
         {...props}

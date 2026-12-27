@@ -3,14 +3,16 @@
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**全部放得下時不出觸發鈕、不替它留位**」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**預設接口 = `./toolbar.tsx` `Toolbar`(2026-12-19 BL-633)**:產品只給「有哪些按鈕(`ToolbarGroup` 分群、`ToolbarItem`)、誰先收(`priority`)、收起時在選單裡顯示什麼(`menuItem`)」,下面這一段的量法、觸發鈕、選單、群組之間的分隔線(第五節)、沒有觸發鈕的組整組收起時那條線一起藏、整條一個 Tab 停點(`keyboard-model-canonical.md`「工具列:整條一站 + ← →」)都由它做,不新訂行為;末端 / 群組溢出照第六節「判斷標準」由「有沒有任何一組給 `overflow`」決定。」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**同一排有欄位、搜尋框時,不夠的寬由它們讓,工具列最窄留得下「⋯」**」
 /**
  * @gate-contract
  *   保證: 工具列在每一個寬度都照 action-bar.spec.md 第七節降級 —— 資料工具列搜尋框守住下限與上限、列不溢出;群組溢出依 priority 收、
  *         只在有收時出觸發鈕、全部放得下不收、不多收;末端溢出能只剩圖示的先收成圖示(讀屏名 = 原本的字、有 Tooltip)再收進「…」、換樣子焦點不掉;
  *         標題列:同寬下短 / 長標題的按鈕同一階、標題守住下限、在按鈕前一個 loose 才截斷、列不溢出、按鈕不被擠、縮放兩向都不多收;
  *         標題下限隨視窗斷點變時,跨過斷點(標題列寬不變)也照當下的下限收;
+ *         標題列還有欄位(標籤、多人、輸入框)時,工具列不會被分到 0 寬:按鈕照樣收、排一行、不凸出(原始碼段,`--source`);
  *         React StrictMode(開發模式)掛載時,能只剩圖示 / 換成下拉鈕的項目與非 StrictMode 同一個結果,最後看得見的項目中途不被藏
- *   紅: --selftest 逐一弄壞:注入拿掉搜尋框下限 / 上限改回 384、改寫送到瀏覽器的 hook 程式(全部放得下也扣觸發鈕寬、拿掉群組代表、旗標永遠假、
+ *   紅: --selftest 逐一弄壞:工具列最窄寫成 0 或內容寬、注入拿掉搜尋框下限 / 上限改回 384、改寫送到瀏覽器的 hook 程式(全部放得下也扣觸發鈕寬、拿掉群組代表、旗標永遠假、
  *       拿掉 iconOnlyFallback、收進「…」不等全部收成圖示、換樣子後不還焦點、量的時候標題照樣撐開、跨過斷點不重量)、量畫面上的寬、
  *       注入標題自帶寬(Carbon 型)/ 拿掉標題下限 / 拿掉按鈕 shrink-0、打包前改寫 hook 原始碼(拿掉「probe 還沒畫出來不量」/ 整段改回修前)
  *       —— 每一個都必須讓它要證明的那一條至少一格紅,改到 0 處算儀器失效
@@ -148,6 +150,8 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireFreshStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
+import { replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const SELFTEST = process.argv.includes('--selftest')
@@ -161,6 +165,83 @@ if (!['all', '1', '2'].includes(SELFTEST_HALF) || (SELFTEST_HALF !== 'all' && !S
   process.exit(1)
 }
 const inHalf = (h) => SELFTEST_HALF === 'all' || SELFTEST_HALF === String(h)
+// ── 「同排有欄位」段(原始碼段,2026-12-27 BL-1297;`--source` 只跑這段,不需要 storybook 建置)──────────────
+// 標題列放「標題 + 欄位 + 工具列」。工具列起始寬是 0:欄位的起始寬加起來滿了,最窄又寫 0 的話,它分到 0 寬、收合量不到,按鈕一顆都不收、直排疊到外面。
+const BESIDE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
+import { Button } from '@/design-system/components/Button/button'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Input } from '@/design-system/components/Input/input'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+const noop = () => {}
+const LABELS = ['需要後端', 'Safari 17', '行動版', '金流'].map((label, i) => ({ value: 'o' + i, label }))
+const TEAM = ['陳怡君', '林冠宇', 'Alice Chen', '王小明', '張雅婷'].map((name, i) => ({ id: 'u' + i, name }))
+const FIELDS: any = {
+  標籤: () => <Combobox width="hug" options={LABELS} value={LABELS.map((o) => o.value)} onChange={noop} aria-label="標籤" />,
+  多人: () => <PeoplePicker multiple width="hug" people={TEAM} value={TEAM} onChange={noop} aria-label="負責人" />,
+  輸入框: () => <Input width={240} value="第三季對帳" onChange={noop} aria-label="名稱" />,
+}
+const item = (label: string, i: number, size: 'sm' | 'md') => <ToolbarItem key={label} priority={3 - i} menuItem={<DropdownMenuItem>{label}</DropdownMenuItem>}><Button variant="tertiary" size={size}>{label}</Button></ToolbarItem>
+const BARS: any = {
+  sm: <Toolbar aria-label="動作">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'sm'))}</Toolbar>,
+  md: <Toolbar aria-label="動作" size="md">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'md'))}</Toolbar>,
+  批次: <BulkActionBar selection={['a', 'b']} onClearSelection={noop} actions={<>{['指派負責人', '移動到專案', '封存', '匯出'].map((label) => <Button key={label} variant="tertiary">{label}</Button>)}</>} />,
+}
+const root = createRoot(document.getElementById('root')!), w = window as any
+let n = 0
+w.__beside = (cells: any[], width: number, fresh: boolean) => { if (fresh) n++; flushSync(() => root.render(<TooltipProvider key={n}><div data-case="beside" data-harness-ready>{cells.map((c, i) => <div key={i} data-row className="flex min-w-0 items-center gap-2" style={{ width }}>{c.field ? <span className="min-w-[120px] flex-1 truncate">供應商對帳與付款排程總表</span> : null}{c.field ? FIELDS[c.field]() : null}{BARS[c.bar]}</div>)}</div></TooltipProvider>)) }
+w.__show = () => w.__beside([{ field: '標籤', bar: 'sm' }], 640, true)
+w.__show()
+`
+/** 每個寬:整排不凸出、工具列一行;拖窄再拖寬也是。看得到幾顆跟剛打開比只看輸入框:標籤、多人欄位自己露幾個由它們的檢查守 */
+const besideRow = { id: 'fields-beside', group: 'beside', show: 'beside', what: '標題列「標題 + 欄位 + 工具列」300–640px:整排不凸出、工具列一行、按鈕不被切,拖窄再拖寬也一樣(BL-1297)', run: async ({ page }) => {
+  const { bad, cells } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }
+    const list = ['標籤', '多人', '輸入框'].flatMap((field) => ['sm', 'md'].map((bar) => ({ field, bar }))), bad = [], want = {}
+    const read = () => [...document.querySelectorAll('[data-row]')].map((row) => {
+      const edge = row.getBoundingClientRect(), buttons = [...row.querySelectorAll('[data-toolbar] button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible').map((el) => el.getBoundingClientRect())
+      return { out: Math.round(Math.max(...[...row.children].map((el) => el.getBoundingClientRect().right), ...buttons.map((r) => r.right)) - edge.right), lines: new Set(buttons.map((r) => Math.round(r.top))).size, shown: buttons.length }
+    })
+    const widths = Array.from({ length: 18 }, (_, i) => 300 + i * 20), check = (at, width) => read().forEach((got, i) => {
+      const { field, bar } = list[i], say = (what) => bad.push(`${field} + ${bar} ${width}px ${at}:${what}`)
+      if (got.out > 1) say(`凸出 ${got.out}px`)
+      if (got.lines !== 1) say(`按鈕排成 ${got.lines} 行`)
+      if (at === '剛打開') (want[width] ??= [])[i] = got.shown
+      else if (field === '輸入框' && got.shown !== want[width][i]) say(`看得到 ${got.shown} 顆,剛打開是 ${want[width][i]} 顆`)
+    })
+    for (const width of widths) { window.__beside(list, width, true); await settle(); check('剛打開', width) }
+    for (const width of [...widths].reverse().concat(widths)) { window.__beside(list, width, false); await settle(); check('拖過來', width) }
+    return { bad, cells: list.length * widths.length * 3 }
+  })
+  return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')}` : `${cells} 格都對`]
+} }
+/** 工具列自己一排、批次操作列(同一支 Toolbar,不折行):寬夠全部看得到,窄了照順序收 */
+const aloneRow = { id: 'bars-alone', group: 'beside', show: 'beside', what: '工具列自己一排、批次操作列:寬夠全部看得到,窄了照順序收成「⋯」,不凸出、不折行', run: async ({ page }) => {
+  const seen = await page.evaluate(async () => {
+    const out = []
+    for (const [bar, all, widths] of [['sm', 3, [400, 160, 100]], ['批次', 5, [700, 420, 260]]]) for (const width of widths) {
+      window.__beside([{ bar }], width, true)
+      for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
+      const row = document.querySelector('[data-row]'), shown = [...row.querySelectorAll('button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible').map((el) => el.getBoundingClientRect())
+      const over = Math.round(Math.max(...shown.map((r) => r.right)) - row.getBoundingClientRect().right), full = width === widths[0]
+      out.push({ at: `${bar} ${width}px ${shown.length} 顆${over > 1 ? `、凸出 ${over}px` : ''}`, ok: over <= 1 && new Set(shown.map((r) => Math.round(r.top))).size === 1 && (full ? shown.length === all : shown.length <= all) })
+    }
+    return out
+  })
+  return [seen.every(({ ok }) => ok), seen.map(({ at }) => at).join('、')]
+} }
+const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, aloneRow], selftest: SELFTEST, mutants: [
+  { id: 'toolbar-width-zero', group: 'beside', what: '工具列最窄寫回 0(修前):欄位佔滿時分到 0 寬,按鈕一顆都不收', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-0', className)") },
+  { id: 'toolbar-width-content', group: 'beside', what: '工具列最窄寫成內容寬(min-w-min):不折行的批次操作列變成全部按鈕加起來,一顆都收不了', file: 'patterns/action-bar/toolbar.tsx', red: ['bars-alone'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-min', className)") },
+] })
+if (besideExit || process.argv.includes('--source')) process.exit(besideExit)
+
 const root = path.resolve(REPO, arg('static', 'storybook-static'))
 // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
 requireFreshStorybookBuild(root, [
