@@ -72,12 +72,12 @@ import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss,
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
- * `--shard=<k>/<n>`(CI matrix 用,2026-11-26):整支只在第 0 片跑,其他片印略過原因、exit 0 —— 這支一趟(判定 + 對照組)只要數十秒,
+ * `--shard=<k>/<n>`(CI matrix 用,2026-11-26):整支只在第 0 片跑,其他片印略過原因、exit 0 —— 這支一趟(判定 + 對照組)約一分半,
  * 不值得分片;同一個 matrix 每格都跑 = 同一份原始碼、同一組列一次 CI 跑 n 次。由閘自己依 k 判斷、與 n 無關(不在 workflow 寫
  * `if: matrix.shard == …`:格數改了那種條件會讓步驟全被略過);matrix 必須剛好涵蓋 0..n−1,由 ci-workflow-scope.test.mjs 驗。不給 = 照常跑。
  */
 const SHARD = shardFromArgs()
-if (SHARD && SHARD.k !== 0) { console.log(`· overlay-cover-anchor:分片 ${SHARD.k}/${SHARD.n} 不跑(只在第 0 片跑;一趟數十秒,各片都跑 = 重複)`); process.exit(0) }
+if (SHARD && SHARD.k !== 0) { console.log(`· overlay-cover-anchor:分片 ${SHARD.k}/${SHARD.n} 不跑(只在第 0 片跑;一趟約一分半,各片都跑 = 重複)`); process.exit(0) }
 const SOURCE_ROOT = resolveSourceRoot()
 const VIEWPORT = { width: 1280, height: 720 }
 /** 規格值(popover.spec.md「蓋在錨點上(展開型)」:碰邊推回、離邊 8;可用高 = 視窗高 − 上下各 8)—— 刻意不 import 元件常數 */
@@ -638,8 +638,14 @@ async function tourRows(page, check) {
   await page.evaluate(() => document.scrollingElement.scrollTo(0, 0))
 }
 
-/** `only: 'tour'` = 只走導覽提示那幾列與對照列(給 `tour-*` 突變:別的列都沒有用到 Coachmark,改它一格都不會變) */
-async function runChecks(page, only) {
+/**
+ * 一趟分成六站,一站自己掛場景、不靠前一站留下的東西,所以可以各開一個瀏覽器同時走(2026-12-27:列加到 62 列,一站接一站走要 42 秒,幾乎都在等影格)。
+ * 六站的列加起來就是整趟;每個突變照樣走完六站。
+ */
+const STOPS = ['place', 'follow', 'resize', 'scroll', 'submenu', 'tour']
+/** `only: 'tour'` 的突變只走導覽提示那幾列與對照列(別的列都沒有用到 Coachmark,改它一格都不會變);其他的分三份走,各約 10 秒、CPU 差不多重 */
+const stopGroupsOf = (m) => m.only ? [[m.only]] : [['place', 'resize', 'tour'], ['follow', 'submenu'], ['scroll']]
+async function runChecks(page, stops) {
   const checks = []
   const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
   /** 等浮層位置連續 3 個影格不動、而且自己身上沒有還在播的動畫(M 列不減少動態,開合動畫的縮放會改量到的矩形;不用固定睡眠) */
@@ -683,402 +689,436 @@ async function runChecks(page, only) {
     check('R-plain-virtual', 'control', '沒開 coverAnchor 的 virtualRef 浮層:頂邊 = 錨點底邊 + 8、水平置中於錨點',
       r.visible && Math.abs(r.c.t - (r.cell.b + 8)) <= 1 && Math.abs(r.c.l + r.c.w / 2 - rx) <= 1, { got: r.c, cell: r.cell })
   }
-  if (only === 'tour') { await tourRows(page, check); await plainRow(); return checks }
 
-  for (const [cname, [x, y]] of Object.entries(CELLS)) {
-    for (const [rname, rows] of Object.entries(ROWS)) {
-      await scene({ cover: true, x, y, rows })
-      const m = await measure()
-      const cx = m.cell.l + m.cell.w / 2, cy = m.cell.t + m.cell.h / 2
-      const want = { l: clamp(cx - m.c.w / 2, PAD, VIEWPORT.width - PAD - m.c.w), t: clamp(cy - m.c.h / 2, PAD, VIEWPORT.height - PAD - m.c.h) }
-      const push = { x: +(want.l - (cx - m.c.w / 2)).toFixed(1), y: +(want.t - (cy - m.c.h / 2)).toFixed(1) }
-      const err = { x: +(m.c.l - want.l).toFixed(2), y: +(m.c.t - want.t).toFixed(2) }
-      check(`C-${cname}-${rname}`, 'contract', `蓋在錨點上:錨點 ${cname} × 內容 ${rname} → 中心 = 錨點中心、碰邊推回離邊 ${PAD}(應推回 x ${push.x} / y ${push.y})`,
-        m.visible && Math.abs(err.x) <= 1 && Math.abs(err.y) <= 1, { want, got: { l: m.c.l, t: m.c.t, w: m.c.w, h: m.c.h }, push, err, visible: m.visible })
-    }
-  }
-
-  // H:比視窗還高 → 高 = 視窗高 − 16;標題列固定、內文區自己捲(捲 100 之後標題列不動、內文頂邊 = 標題列底邊)
-  await scene({ cover: true, x: 570, y: 300, rows: ROWS.over })
-  const before = await measure()
-  await page.evaluate(() => { document.querySelector('[data-body]').scrollTop = 100 })
-  await page.waitForFunction(() => document.querySelector('[data-body]').scrollTop === 100, null, { timeout: WAIT_CAP_MS }).catch(() => {})
-  const after = await measure()
-  const scrolled = await page.evaluate(() => document.querySelector('[data-body]').scrollTop)
-  const hOk = Math.abs(before.c.h - (VIEWPORT.height - 2 * PAD)) <= 1
-  const headerFixed = !!before.header && !!after.header && Math.abs(after.header.t - before.header.t) <= 0.5 && Math.abs(after.header.t - before.c.t - 1) <= 1.5
-  const bodyScrolls = scrolled === 100 && !!after.body && after.body.sh > after.body.ch && Math.abs(after.body.t - after.header.b) <= 0.5
-  check('H-over-viewport', 'contract', `內容比視窗還高 → 浮層高 = 視窗高 − ${2 * PAD}、標題列固定在頂端、內文區自己捲(捲 100 後標題列不動、內文頂邊 = 標題列底邊)`,
-    hOk && headerFixed && bodyScrolls, { height: before.c.h, want: VIEWPORT.height - 2 * PAD, header: [before.header, after.header], body: after.body, scrolled })
-
-  // V / D:錨點在捲動區裡(2026-12-03 BL-214 (A))—— 「錨點看不到就藏」判的是**真的錨點**,不是交給 Radix 的虛擬矩形。
-  // V:錨點貼著捲動區頂(月曆第一週的格子),浮層置中後上緣高過捲動區頂 → 照畫、中心 = 錨點中心(popper 1.4.0 拿虛擬矩形判會藏掉,下游 ws-1203-1)
-  const CLIP = { x: 300, y: 300, w: 600, h: 300, inner: 1200 }
-  await scene({ cover: true, clip: CLIP, rows: ROWS.short })
-  const v = await measure()
-  {
-    const cx = v.cell.l + v.cell.w / 2, cy = v.cell.t + v.cell.h / 2
-    const want = { l: clamp(cx - v.c.w / 2, PAD, VIEWPORT.width - PAD - v.c.w), t: clamp(cy - v.c.h / 2, PAD, VIEWPORT.height - PAD - v.c.h) }
-    const err = { x: +(v.c.l - want.l).toFixed(2), y: +(v.c.t - want.t).toFixed(2) }
-    // 前提只看場景本身(錨點在捲動區裡、照規格置中的上緣會高過捲動區頂),不看量到的浮層 —— 浮層擺錯是產品裁決,不是前提
-    const premise = want.t < CLIP.y && v.cell.t >= CLIP.y - 0.5
-    if (!premise) throw new InstrumentError(`V-clip-top-row 前提沒成立:照規格置中的上緣 ${want.t} 要高過捲動區頂 ${CLIP.y}、錨點要在捲動區裡(${v.cell.t})`)
-    check('V-clip-top-row', 'contract', `錨點貼著捲動區頂、浮層上緣高過捲動區頂 → 照畫(錨點看得到),中心 = 錨點中心`,
-      v.visible && Math.abs(err.x) <= 1 && Math.abs(err.y) <= 1, { want, got: { l: v.c.l, t: v.c.t, w: v.c.w, h: v.c.h }, err, visible: v.visible, clipTop: CLIP.y })
-  }
-  // D:錨點整個捲出捲動區(仍在視窗裡)→ 藏起來;錨點沒有版面(display:none)→ 藏起來
-  await page.evaluate(() => { document.getElementById('scroller').scrollTop = 200 })
-  await page.waitForFunction(() => document.getElementById('scroller').scrollTop === 200, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('捲動區捲不到 200') })
-  await settle()
-  const d = await measure()
-  if (!(d.cell.b <= CLIP.y && d.cell.t >= 0)) throw new InstrumentError(`D-clip-scrolled-out 前提沒成立:錨點要整個在捲動區頂(${CLIP.y})之上、仍在視窗裡(實得 ${d.cell.t}–${d.cell.b})`)
-  check('D-clip-scrolled-out', 'contract', '錨點整個捲出捲動區(仍在視窗裡)→ 浮層藏起來', !d.visible, { visible: d.visible, cell: d.cell })
-  await scene({ cover: true, x: 570, y: 300, rows: ROWS.short, noLayout: true })
-  const n = await measure()
-  check('D-no-layout', 'contract', '錨點沒有版面(display:none)→ 浮層藏起來', !n.visible, { visible: n.visible, cell: n.cell, got: n.c })
-
-  // P:一般擺法(沒開 coverAnchor;2026-12-07)—— 捲動區裡只露一小條也算看得到、不扣邊距;整個看不到才藏;視窗那一關扣 collisionPadding(升版前)
-  await scene({ cover: false, clip: CLIP, rows: ROWS.short })
-  const SLIVER = 6
-  await page.evaluate((top) => { document.getElementById('scroller').scrollTop = top }, CELL.height - SLIVER)
-  await page.waitForFunction((top) => document.getElementById('scroller').scrollTop === top, CELL.height - SLIVER, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`捲動區捲不到 ${CELL.height - SLIVER}`) })
-  await settle()
-  const ps = await measure()
-  const shown = +(ps.cell.b - CLIP.y).toFixed(1)
-  // 前提:錨點只露一小條在捲動區裡,而且少於 Radix 扣的 collisionPadding(PAD)—— 不然量不到「扣邊距」這件事
-  if (!(ps.cell.t < CLIP.y && shown > 0 && shown < PAD)) throw new InstrumentError(`P-plain-sliver 前提沒成立:錨點要只露 0–${PAD}px 在捲動區頂之下(實得 ${shown}px,錨點 ${ps.cell.t}–${ps.cell.b})`)
-  // 位置照一般擺法(同 R 列):頂邊 = 錨點底邊 + 8、水平置中 —— 看得到、點得到但畫在別處也是錯的(BL-650)
-  const psWant = { l: clamp(ps.cell.l + ps.cell.w / 2 - ps.c.w / 2, PAD, VIEWPORT.width - PAD - ps.c.w), t: ps.cell.b + 8 }
-  check('P-plain-sliver', 'contract', `一般擺法:錨點只露 ${SLIVER}px 在捲動區裡(少於 collisionPadding ${PAD})→ 照畫、點得到、貼在錨點下方 8 且水平置中`,
-    ps.visible && ps.clickable && Math.abs(ps.c.l - psWant.l) <= 1 && Math.abs(ps.c.t - psWant.t) <= 1,
-    { visible: ps.visible, clickable: ps.clickable, want: psWant, got: { l: ps.c.l, t: ps.c.t }, shownPx: shown, cell: ps.cell })
-  await page.evaluate(() => { document.getElementById('scroller').scrollTop = 200 })
-  await page.waitForFunction(() => document.getElementById('scroller').scrollTop === 200, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('捲動區捲不到 200') })
-  await settle()
-  const po = await measure()
-  if (!(po.cell.b <= CLIP.y && po.cell.t >= 0)) throw new InstrumentError(`P-plain-scrolled-out 前提沒成立:錨點要整個在捲動區頂(${CLIP.y})之上、仍在視窗裡(實得 ${po.cell.t}–${po.cell.b})`)
-  check('P-plain-scrolled-out', 'contract', '一般擺法:錨點整個捲出捲動區(仍在視窗裡)→ 浮層藏起來', !po.visible, { visible: po.visible, cell: po.cell })
-  await scene({ cover: false, x: 570, y: 300, rows: ROWS.short, noLayout: true })
-  const pn = await measure()
-  check('P-plain-no-layout', 'contract', '一般擺法:錨點沒有版面(display:none)→ 浮層藏起來', !pn.visible, { visible: pn.visible, cell: pn.cell, got: pn.c })
-  // 視窗那一關照升版前(popper 1.2.8:只比視窗、扣 collisionPadding):錨點離視窗底只露 6px → 藏
-  await scene({ cover: false, x: 570, y: VIEWPORT.height - SLIVER, rows: ROWS.short })
-  const pv = await measure()
-  const shownV = +(VIEWPORT.height - pv.cell.t).toFixed(1)
-  if (!(pv.cell.b > VIEWPORT.height && shownV > 0 && shownV < PAD)) throw new InstrumentError(`P-plain-viewport-sliver 前提沒成立:錨點要只露 0–${PAD}px 在視窗底(實得 ${shownV}px,錨點 ${pv.cell.t}–${pv.cell.b})`)
-  check('P-plain-viewport-sliver', 'contract', `一般擺法:錨點離視窗底只露 ${SLIVER}px(少於 collisionPadding ${PAD})→ 浮層藏起來(= 升版前 popper 1.2.8)`,
-    !pv.visible, { visible: pv.visible, shownPx: shownV, cell: pv.cell })
-
-  // P-context:右鍵選單 —— 定位用的是按下那一點(指標打開時寬高 0 的透明點),「沒有版面 / 裁切祖先」那一關判整個觸發區
-  const REGION = { x: 300, y: 520, w: 600, h: VIEWPORT.height - 520 }
-  const rightClickAt = async (y, x = REGION.x + 200, region = REGION) => {
-    await page.evaluate(() => window.__scene(null))
-    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-    await page.evaluate((x) => window.__scene(x), { context: region })
-    await page.waitForSelector('#region', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('右鍵選單的觸發區沒有掛上') })
-    await page.mouse.click(x, y, { button: 'right' })
-    await page.waitForSelector('#menu', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`在 (${x}, ${y}) 按右鍵,選單沒有打開`) })
-    await settle('menu')
-    return page.evaluate(() => {
-      const el = document.getElementById('menu')
-      const point = document.querySelector('[data-context-menu-anchor]')?.getBoundingClientRect()
-      return { visible: getComputedStyle(el).visibility !== 'hidden' && Number(getComputedStyle(el).opacity) > 0, clickable: getComputedStyle(el).pointerEvents !== 'none',
-        inside: (({ left, top, right, bottom }) => left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight)(el.getBoundingClientRect()),
-        point: point ? { l: point.left, t: point.top, w: point.width, h: point.height } : null }
-    })
-  }
-  const cp = await rightClickAt(REGION.y + 100)
-  // 前提:定位用的那一點寬高都是 0 —— 不然量不到「判那一點會被當成沒有版面」這件事
-  if (!(cp.point && cp.point.w === 0 && cp.point.h === 0)) throw new InstrumentError(`P-context-pointer 前提沒成立:指標打開時定位點要寬高 0(實得 ${JSON.stringify(cp.point)})`)
-  check('P-context-pointer', 'contract', '右鍵選單:在觸發區中間按右鍵 → 選單看得到、點得到(定位點寬高 0,判的是整個觸發區)',
-    cp.visible && cp.clickable, cp)
-  // 貼著視窗四邊:整個在視窗裡就看得到,而且浮層自己在視窗內
-  const NEAR_EDGE_PX = 4 // @value-role: fixture — 造情境用的按點位置(離視窗邊幾 px),改它不會放寬判定
-  const { width: W, height: H } = VIEWPORT
-  const FULL = { x: 0, y: 0, w: W, h: H }
-  const edges = {}
-  for (const [side, x, y] of [['左', NEAR_EDGE_PX, 300], ['右', W - NEAR_EDGE_PX, 300], ['上', 600, NEAR_EDGE_PX], ['下', 600, H - NEAR_EDGE_PX]]) {
-    const at = await rightClickAt(y, x, FULL)
-    if (!(at.point && Math.abs(at.point.l - x) < 1 && Math.abs(at.point.t - y) < 1)) throw new InstrumentError(`P-context-viewport-edge 前提沒成立:定位點要在按下的 (${x}, ${y})(實得 ${JSON.stringify(at.point)})`)
-    edges[side] = at
-  }
-  check('P-context-viewport-edge', 'contract', `右鍵選單:在離視窗左、右、上、下 ${NEAR_EDGE_PX}px 處按右鍵(少於 collisionPadding ${PAD})→ 選單都看得到、點得到、整塊在視窗內`,
-    Object.values(edges).every((at) => at.visible && at.clickable && at.inside), edges)
-  for (const box of WRAP_DISPLAYS) {
-    await scene({ box, rows: ROWS.short })
-    const m = await measure()
-    const real = await page.evaluate(() => { const r = document.getElementById('cell').getBoundingClientRect(); return { display: getComputedStyle(document.getElementById('box')).display, shown: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id === 'cell' } })
-    if (real.display !== box || !real.shown) throw new InstrumentError(`P-box-${box} 前提沒成立:外面那一層要是 ${box}、錨點要真的露著(實得 ${JSON.stringify(real)})`)
-    check(`P-box-${box}`, 'contract', `一般擺法:錨點絕對定位、真的露著,外面那一層是 ${box}(${box === 'inline' ? '`overflow`' : '`position`'} 對它沒有作用)→ 浮層看得到`, m.visible, { visible: m.visible, cell: m.cell })
-  }
-  const thin = {}
-  for (const [side, x, y, size] of [['左', 0, 300, [4, 40]], ['右', W - 4, 300, [4, 40]], ['上', 600, 0, [40, 4]], ['下', 600, H - 4, [40, 4]]]) {
-    await scene({ cover: false, x, y, size, rows: ROWS.short })
-    const m = await measure()
-    thin[side] = { visible: m.visible, cell: m.cell }
-  }
-  check('P-plain-edge-inside', 'contract', '一般擺法:貼著視窗左、右、上、下的 4px 細錨點(整個在視窗裡)→ 浮層都看得到', Object.values(thin).every((m) => m.visible), thin)
-  // 視窗縮小,按下的那一點不在畫面上了(觸發區還露著)→ 藏,不浮在別處
-  await rightClickAt(300, 1000, FULL)
-  try {
-    await page.setViewportSize({ width: 800, height: H })
-    await settle('menu')
-    const gone = await page.evaluate(() => { const c = getComputedStyle(document.getElementById('menu')); return Number(c.opacity) > 0 ? c.visibility : 'hidden' }) // 焦點在裡面時用全透明藏(BL-1234)
-    check('P-context-point-gone', 'contract', '右鍵選單:開著時視窗縮小、按下的那一點不在畫面上了 → 選單藏起來', gone === 'hidden', { visibility: gone })
-  } finally { await page.setViewportSize(VIEWPORT) }
-
-  // F:觸發元素只露一部分,整塊被推走 50px;`swap` = 開著時先換成新的一顆(位置不變)再推
-  const push = 50
-  await page.evaluate(() => { window.__pageResize = 0; for (const t of [window, window.visualViewport]) t.addEventListener('resize', (e) => { if (!e.isTrusted) window.__pageResize++ }) }) // 只數程式發的:上一段把視窗放回原大小,瀏覽器自己的那一則會晚到
-  for (const [kind, swap, wrap] of [...FOLLOW_KINDS.map((k) => [k]), ...SWAP_KINDS.map((k) => [k, true]), ...WRAP_DISPLAYS.map((d) => ['popover', false, d])]) {
-    const id = wrap ? `F-${wrap}-push` : `F-${swap ? 'swapped' : 'clipped'}-push-${kind}`
-    await page.evaluate(() => window.__scene(null))
-    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-    await page.evaluate((x) => window.__scene(x), { follow: kind, wrap })
-    const at = () => page.evaluate(() => new Promise((res) => {
-      let last = '', same = 0, n = 0
-      const tick = () => {
-        const t = document.querySelector('[data-follow-trigger], #follow-clip [role=combobox]')?.getBoundingClientRect(), w = document.querySelector('[data-radix-popper-content-wrapper]')?.getBoundingClientRect()
-        const k = t && w ? [t.top, t.height, w.top].join() : ''
-        same = k && k === last ? same + 1 : 0; last = k
-        if (same >= 12) res({ trigger: t.top, height: t.height, gap: w.top - t.top, seen: getComputedStyle(document.querySelector('[data-radix-popper-content-wrapper]').firstElementChild).visibility === 'visible', shown: document.getElementById('follow-clip').getBoundingClientRect().bottom - t.top }); else if (++n > 600) res(null); else requestAnimationFrame(tick)
+  if (stops.includes('place')) {
+    for (const [cname, [x, y]] of Object.entries(CELLS)) {
+      for (const [rname, rows] of Object.entries(ROWS)) {
+        await scene({ cover: true, x, y, rows })
+        const m = await measure()
+        const cx = m.cell.l + m.cell.w / 2, cy = m.cell.t + m.cell.h / 2
+        const want = { l: clamp(cx - m.c.w / 2, PAD, VIEWPORT.width - PAD - m.c.w), t: clamp(cy - m.c.h / 2, PAD, VIEWPORT.height - PAD - m.c.h) }
+        const push = { x: +(want.l - (cx - m.c.w / 2)).toFixed(1), y: +(want.t - (cy - m.c.h / 2)).toFixed(1) }
+        const err = { x: +(m.c.l - want.l).toFixed(2), y: +(m.c.t - want.t).toFixed(2) }
+        check(`C-${cname}-${rname}`, 'contract', `蓋在錨點上:錨點 ${cname} × 內容 ${rname} → 中心 = 錨點中心、碰邊推回離邊 ${PAD}(應推回 x ${push.x} / y ${push.y})`,
+          m.visible && Math.abs(err.x) <= 1 && Math.abs(err.y) <= 1, { want, got: { l: m.c.l, t: m.c.t, w: m.c.w, h: m.c.h }, push, err, visible: m.visible })
       }
-      tick()
-    }))
-    const before = await at()
-    if (!before || Math.abs(before.height - 100) > 1 || !(before.shown > 0 && before.shown < before.height)) throw new InstrumentError(`${id} 前提沒成立:浮層要開著、觸發元素高 100 而且只露一部分(實得 ${JSON.stringify(before)})`)
-    if (wrap) {
-      const box = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-follow-wrap]')); return [c.display, c.overflow] })
-      if (box.join() !== `${wrap},hidden`) throw new InstrumentError(`${id} 前提沒成立:外面那一層要是 ${wrap}、overflow hidden(實得 ${box})`)
     }
-    if (swap) {
-      await page.evaluate((x) => { window.__old = document.querySelector('[data-follow-trigger]'); window.__scene(x) }, { follow: kind, swapped: 1 })
-      await at() // 舊的那顆離開頁面會醒來跟 12 格(`STILL_FRAMES`);等兩輪、確定睡了才推,不然是那幾格順便跟到的
-      const now = await at(), same = await page.evaluate(() => window.__old.isConnected)
-      if (same || !now || Math.abs(now.gap - before.gap) > 1) throw new InstrumentError(`${id} 前提沒成立:要換成新的一顆、浮層還開在同一個位置(${JSON.stringify({ same, before, now })})`)
+
+    // H:比視窗還高 → 高 = 視窗高 − 16;標題列固定、內文區自己捲(捲 100 之後標題列不動、內文頂邊 = 標題列底邊)
+    await scene({ cover: true, x: 570, y: 300, rows: ROWS.over })
+    const before = await measure()
+    await page.evaluate(() => { document.querySelector('[data-body]').scrollTop = 100 })
+    await page.waitForFunction(() => document.querySelector('[data-body]').scrollTop === 100, null, { timeout: WAIT_CAP_MS }).catch(() => {})
+    const after = await measure()
+    const scrolled = await page.evaluate(() => document.querySelector('[data-body]').scrollTop)
+    const hOk = Math.abs(before.c.h - (VIEWPORT.height - 2 * PAD)) <= 1
+    const headerFixed = !!before.header && !!after.header && Math.abs(after.header.t - before.header.t) <= 0.5 && Math.abs(after.header.t - before.c.t - 1) <= 1.5
+    const bodyScrolls = scrolled === 100 && !!after.body && after.body.sh > after.body.ch && Math.abs(after.body.t - after.header.b) <= 0.5
+    check('H-over-viewport', 'contract', `內容比視窗還高 → 浮層高 = 視窗高 − ${2 * PAD}、標題列固定在頂端、內文區自己捲(捲 100 後標題列不動、內文頂邊 = 標題列底邊)`,
+      hOk && headerFixed && bodyScrolls, { height: before.c.h, want: VIEWPORT.height - 2 * PAD, header: [before.header, after.header], body: after.body, scrolled })
+
+    // V / D:錨點在捲動區裡(2026-12-03 BL-214 (A))—— 「錨點看不到就藏」判的是**真的錨點**,不是交給 Radix 的虛擬矩形。
+    // V:錨點貼著捲動區頂(月曆第一週的格子),浮層置中後上緣高過捲動區頂 → 照畫、中心 = 錨點中心(popper 1.4.0 拿虛擬矩形判會藏掉,下游 ws-1203-1)
+    const CLIP = { x: 300, y: 300, w: 600, h: 300, inner: 1200 }
+    await scene({ cover: true, clip: CLIP, rows: ROWS.short })
+    const v = await measure()
+    {
+      const cx = v.cell.l + v.cell.w / 2, cy = v.cell.t + v.cell.h / 2
+      const want = { l: clamp(cx - v.c.w / 2, PAD, VIEWPORT.width - PAD - v.c.w), t: clamp(cy - v.c.h / 2, PAD, VIEWPORT.height - PAD - v.c.h) }
+      const err = { x: +(v.c.l - want.l).toFixed(2), y: +(v.c.t - want.t).toFixed(2) }
+      // 前提只看場景本身(錨點在捲動區裡、照規格置中的上緣會高過捲動區頂),不看量到的浮層 —— 浮層擺錯是產品裁決,不是前提
+      const premise = want.t < CLIP.y && v.cell.t >= CLIP.y - 0.5
+      if (!premise) throw new InstrumentError(`V-clip-top-row 前提沒成立:照規格置中的上緣 ${want.t} 要高過捲動區頂 ${CLIP.y}、錨點要在捲動區裡(${v.cell.t})`)
+      check('V-clip-top-row', 'contract', `錨點貼著捲動區頂、浮層上緣高過捲動區頂 → 照畫(錨點看得到),中心 = 錨點中心`,
+        v.visible && Math.abs(err.x) <= 1 && Math.abs(err.y) <= 1, { want, got: { l: v.c.l, t: v.c.t, w: v.c.w, h: v.c.h }, err, visible: v.visible, clipTop: CLIP.y })
     }
-    await page.evaluate((px) => { document.getElementById('follow-push').style.height = `${px}px` }, push)
-    const after = await at()
-    if (!after || Math.abs(after.trigger - before.trigger - push) > 1) throw new InstrumentError(`${id}:觸發元素沒有被推走 ${push}px(${JSON.stringify(after)})`)
-    check(id, 'contract', `${kind}:觸發元素只露一部分${swap ? '、開著時換成新的一顆' : ''}${wrap ? `、外面包一層 ${wrap} 的 overflow: hidden` : ''}、整塊被推走 ${push}px → 浮層跟著它(離觸發元素的距離不變)、看得到`, Math.abs(after.gap - before.gap) <= 1 && before.seen && after.seen, { before, after })
-  }
-  const heard = await page.evaluate(() => window.__pageResize)
-  check('F-page-resize-quiet', 'contract', `推這 ${FOLLOW_KINDS.length + SWAP_KINDS.length + WRAP_DISPLAYS.length} 次時,產品自己在 window、visualViewport 上聽的 resize 沒有被叫`, heard === 0, { heard })
+    // D:錨點整個捲出捲動區(仍在視窗裡)→ 藏起來;錨點沒有版面(display:none)→ 藏起來
+    await page.evaluate(() => { document.getElementById('scroller').scrollTop = 200 })
+    await page.waitForFunction(() => document.getElementById('scroller').scrollTop === 200, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('捲動區捲不到 200') })
+    await settle()
+    const d = await measure()
+    if (!(d.cell.b <= CLIP.y && d.cell.t >= 0)) throw new InstrumentError(`D-clip-scrolled-out 前提沒成立:錨點要整個在捲動區頂(${CLIP.y})之上、仍在視窗裡(實得 ${d.cell.t}–${d.cell.b})`)
+    check('D-clip-scrolled-out', 'contract', '錨點整個捲出捲動區(仍在視窗裡)→ 浮層藏起來', !d.visible, { visible: d.visible, cell: d.cell })
+    await scene({ cover: true, x: 570, y: 300, rows: ROWS.short, noLayout: true })
+    const n = await measure()
+    check('D-no-layout', 'contract', '錨點沒有版面(display:none)→ 浮層藏起來', !n.visible, { visible: n.visible, cell: n.cell, got: n.c })
 
-  // F:開著時觸發元素自己變寬、再變窄(欄位裡打字、換了標籤)。浮層的最小寬跟著它
-  const wider = []
-  for (const kind of ['menu', 'select']) {
-    await page.evaluate(() => window.__scene(null))
-    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-    await page.evaluate((x) => window.__scene(x), { follow: kind, deep: true })
-    wider.push(await page.evaluate(async (kind) => {
-      const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((next) => requestAnimationFrame(next)) }
-      const trigger = () => document.querySelector('[data-follow-trigger], #follow-clip [role=combobox]'), shell = () => document.querySelector('[data-radix-popper-content-wrapper]')
-      await frames(20)
-      let loops = 0; const widths = [], hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
-      window.addEventListener('error', hear)
-      for (const wide of [320, 480, 200, 400]) {
-        if (kind === 'menu') window.__scene({ follow: kind, deep: true, wide }); else trigger().style.width = `${wide}px`
-        await frames(4)
-        widths.push([wide, Math.round(shell().getBoundingClientRect().width)])
-      }
-      window.removeEventListener('error', hear)
-      return { kind, loops, widths }
-    }, kind))
-  }
-  if (!wider.every((w) => w.widths.every(([wide, got]) => got >= Math.min(wide, 240) - 1))) throw new InstrumentError(`F-wider-quiet 前提沒成立:浮層要跟著觸發元素變寬(${JSON.stringify(wider)})`)
-  check('F-wider-quiet', 'contract', '開著時觸發元素變寬、變窄 → 浮層跟著變,頁面收到 0 次「ResizeObserver loop」錯誤', wider.every((w) => w.loops === 0), wider)
+    // P:一般擺法(沒開 coverAnchor;2026-12-07)—— 捲動區裡只露一小條也算看得到、不扣邊距;整個看不到才藏;視窗那一關扣 collisionPadding(升版前)
+    await scene({ cover: false, clip: CLIP, rows: ROWS.short })
+    const SLIVER = 6
+    await page.evaluate((top) => { document.getElementById('scroller').scrollTop = top }, CELL.height - SLIVER)
+    await page.waitForFunction((top) => document.getElementById('scroller').scrollTop === top, CELL.height - SLIVER, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`捲動區捲不到 ${CELL.height - SLIVER}`) })
+    await settle()
+    const ps = await measure()
+    const shown = +(ps.cell.b - CLIP.y).toFixed(1)
+    // 前提:錨點只露一小條在捲動區裡,而且少於 Radix 扣的 collisionPadding(PAD)—— 不然量不到「扣邊距」這件事
+    if (!(ps.cell.t < CLIP.y && shown > 0 && shown < PAD)) throw new InstrumentError(`P-plain-sliver 前提沒成立:錨點要只露 0–${PAD}px 在捲動區頂之下(實得 ${shown}px,錨點 ${ps.cell.t}–${ps.cell.b})`)
+    // 位置照一般擺法(同 R 列):頂邊 = 錨點底邊 + 8、水平置中 —— 看得到、點得到但畫在別處也是錯的(BL-650)
+    const psWant = { l: clamp(ps.cell.l + ps.cell.w / 2 - ps.c.w / 2, PAD, VIEWPORT.width - PAD - ps.c.w), t: ps.cell.b + 8 }
+    check('P-plain-sliver', 'contract', `一般擺法:錨點只露 ${SLIVER}px 在捲動區裡(少於 collisionPadding ${PAD})→ 照畫、點得到、貼在錨點下方 8 且水平置中`,
+      ps.visible && ps.clickable && Math.abs(ps.c.l - psWant.l) <= 1 && Math.abs(ps.c.t - psWant.t) <= 1,
+      { visible: ps.visible, clickable: ps.clickable, want: psWant, got: { l: ps.c.l, t: ps.c.t }, shownPx: shown, cell: ps.cell })
+    await page.evaluate(() => { document.getElementById('scroller').scrollTop = 200 })
+    await page.waitForFunction(() => document.getElementById('scroller').scrollTop === 200, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('捲動區捲不到 200') })
+    await settle()
+    const po = await measure()
+    if (!(po.cell.b <= CLIP.y && po.cell.t >= 0)) throw new InstrumentError(`P-plain-scrolled-out 前提沒成立:錨點要整個在捲動區頂(${CLIP.y})之上、仍在視窗裡(實得 ${po.cell.t}–${po.cell.b})`)
+    check('P-plain-scrolled-out', 'contract', '一般擺法:錨點整個捲出捲動區(仍在視窗裡)→ 浮層藏起來', !po.visible, { visible: po.visible, cell: po.cell })
+    await scene({ cover: false, x: 570, y: 300, rows: ROWS.short, noLayout: true })
+    const pn = await measure()
+    check('P-plain-no-layout', 'contract', '一般擺法:錨點沒有版面(display:none)→ 浮層藏起來', !pn.visible, { visible: pn.visible, cell: pn.cell, got: pn.c })
+    // 視窗那一關照升版前(popper 1.2.8:只比視窗、扣 collisionPadding):錨點離視窗底只露 6px → 藏
+    await scene({ cover: false, x: 570, y: VIEWPORT.height - SLIVER, rows: ROWS.short })
+    const pv = await measure()
+    const shownV = +(VIEWPORT.height - pv.cell.t).toFixed(1)
+    if (!(pv.cell.b > VIEWPORT.height && shownV > 0 && shownV < PAD)) throw new InstrumentError(`P-plain-viewport-sliver 前提沒成立:錨點要只露 0–${PAD}px 在視窗底(實得 ${shownV}px,錨點 ${pv.cell.t}–${pv.cell.b})`)
+    check('P-plain-viewport-sliver', 'contract', `一般擺法:錨點離視窗底只露 ${SLIVER}px(少於 collisionPadding ${PAD})→ 浮層藏起來(= 升版前 popper 1.2.8)`,
+      !pv.visible, { visible: pv.visible, shownPx: shownV, cell: pv.cell })
 
-  // F:開著時觸發元素自己變高、再變矮(選的標籤換到第二列)。浮層內容放不下,高度跟著剩下的地方變
-  const taller = []
-  for (const kind of ['menu', 'hover-card']) {
-    await page.evaluate(() => window.__scene(null))
-    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-    await page.evaluate((x) => window.__scene(x), { follow: kind, long: true })
-    taller.push(await page.evaluate(async (kind) => {
-      const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((next) => requestAnimationFrame(next)) }
-      await frames(20)
-      let loops = 0; const heights = [], hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
-      window.addEventListener('error', hear)
-      for (const high of [132, 172, 100]) {
-        window.__scene({ follow: kind, long: true, high })
-        await frames(4)
-        heights.push([high, Math.round(document.querySelector('[data-radix-popper-content-wrapper]').getBoundingClientRect().height)])
-      }
-      window.removeEventListener('error', hear)
-      return { kind, loops, heights }
-    }, kind))
-  }
-  if (!taller.every(({ heights: [[, a], [, b], [, c]] }) => a - b === 40 && c - b === 72)) throw new InstrumentError(`F-taller-quiet 前提沒成立:浮層的高要跟著剩下的地方變(${JSON.stringify(taller)})`)
-  check('F-taller-quiet', 'contract', '開著時觸發元素變高、變矮,浮層的高跟著剩下的地方變 → 頁面收到 0 次「ResizeObserver loop」錯誤', taller.every((w) => w.loops === 0), taller)
-
-  // F:浮層裡的捲動區也看著自己的大小(放不放得下)。每一種都要真的變高變矮
-  const scrolling = []
-  for (const kind of ['popover', 'popover-no-avoid', 'popover-own-padding', 'popover-scroll-area', 'tags', 'people', 'tags-picked', 'people-picked']) for (const hover of kind.endsWith('-picked') ? [true] : [false, true]) {
-    await page.mouse.move(2, 2)
-    await page.evaluate(() => window.__scene(null))
-    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-    const [grows, real] = kind.split('-picked')
-    await page.evaluate((x) => window.__scene(x), { grows, high: 32 })
-    const read = (frames) => page.evaluate(async (frames) => {
-      for (let i = 0; i < frames; i++) await new Promise((next) => requestAnimationFrame(next))
-      const shell = document.querySelector('[data-radix-popper-content-wrapper]'), box = shell.getBoundingClientRect()
-      return { x: box.x + box.width / 2, y: box.y + 60, bars: shell.querySelectorAll('[data-orientation][data-state]').length, high: [document.querySelector('[data-grows]').getBoundingClientRect().height, box.height].map(Math.round) }
-    }, frames)
-    const at = await read(20)
-    if (hover) { await page.mouse.move(at.x, at.y); await page.mouse.move(at.x + 3, at.y + 3) }
-    const { bars } = await read(30), heights = []
-    if (hover && !/^popover(-no-avoid|-own-padding)?$/.test(grows) && !bars) throw new InstrumentError(`F-scroll-hover-quiet 前提沒成立:滑鼠停上去捲軸要出來(${kind})`)
-    await page.evaluate(() => { window.__loops = 0; window.__hear ??= (window.addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }), true) })
-    if (real === undefined) for (const high of [60, 116, 32]) {
-      await page.evaluate((x) => window.__scene(x), { grows, high })
-      heights.push((await read(5)).high)
-    } else for (let i = 1; i <= 5; i++) {
-      await page.locator('[role=option]').nth(i).click({ timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`點不到第 ${i + 1} 個選項(${kind})`) })
-      heights.push((await read(12)).high)
-    }
-    scrolling.push({ kind, hover, real: real !== undefined, loops: await page.evaluate(() => window.__loops), heights })
-  }
-  await page.mouse.move(2, 2)
-  if (!scrolling.every(({ real, heights: [a, b, c, , e] }) => real ? e[0] > a[0] && e[1] < a[1] : b[0] > a[0] && a[0] > c[0] && a[1] < c[1] && b[1] < c[1])) throw new InstrumentError(`F-scroll-quiet 前提沒成立:觸發元素變高時浮層要跟著變矮(${JSON.stringify(scrolling)})`)
-  for (const [id, hover, how] of [['F-scroll-quiet', false, ''], ['F-scroll-hover-quiet', true, ',滑鼠停在上面、真的點選項']]) {
-    const rows = scrolling.filter((w) => w.hover === hover)
-    check(id, 'contract', `裡面有捲動區的浮層(小窗、多選、多人的清單)開著時觸發元素變高、變矮${how} → 頁面收到 0 次「ResizeObserver loop」錯誤`, rows.every((w) => w.loops === 0), rows)
-  }
-
-  // F:各邊各給留白的由 Floating UI 換邊。觸發元素上緣 280:變到 360 高時下方剩 42,上方有 252
-  await page.evaluate(() => window.__scene(null))
-  await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-  const flips = []
-  for (const high of [32, 116, 360]) {
-    await page.evaluate((x) => window.__scene(x), { grows: 'popover-own-padding', high })
-    flips.push(await page.evaluate(async (high) => {
-      for (let i = 0; i < 20; i++) await new Promise((next) => requestAnimationFrame(next))
-      const box = document.querySelector('[data-radix-popper-content-wrapper]').getBoundingClientRect()
-      return { high, side: box.bottom <= document.querySelector('[data-grows]').getBoundingClientRect().top ? 'top' : 'bottom', height: Math.round(box.height) }
-    }, high))
-  }
-  if (flips[0].side !== 'bottom') throw new InstrumentError(`F-own-padding-flip 前提沒成立:一開始要在下方(${JSON.stringify(flips)})`)
-  check('F-own-padding-flip', 'contract', '各邊各給留白的小窗開著時,觸發元素變高到下方剩一點 → 換到上方,用得到上方的高', flips[2].side === 'top' && flips[2].height > 200, flips)
-
-  // F:進場動畫中就開了子選單。停歪與否看最後一格算到哪,不是每次都歪(修前約一半)→ 開 15 次,次次都要對
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  try {
-    const gaps = []
-    for (let i = 0; i < 15; i++) {
+    // P-context:右鍵選單 —— 定位用的是按下那一點(指標打開時寬高 0 的透明點),「沒有版面 / 裁切祖先」那一關判整個觸發區
+    const REGION = { x: 300, y: 520, w: 600, h: VIEWPORT.height - 520 }
+    const rightClickAt = async (y, x = REGION.x + 200, region = REGION) => {
       await page.evaluate(() => window.__scene(null))
       await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-      await page.evaluate(async (frames) => { // 選單打開後第 0 / 2 / 4 / 6 / 8 格開子選單
-        window.__scene({ submenu: frames ? 'closed' : 'open' })
-        for (let k = 0; k < frames; k++) await new Promise(requestAnimationFrame)
-        window.__scene({ submenu: 'open' })
-      }, (i % 5) * 2)
-      gaps.push(await page.evaluate(() => new Promise((res) => {
-        let same = 0, last = '', seen = false, n = 0
+      await page.evaluate((x) => window.__scene(x), { context: region })
+      await page.waitForSelector('#region', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('右鍵選單的觸發區沒有掛上') })
+      await page.mouse.click(x, y, { button: 'right' })
+      await page.waitForSelector('#menu', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`在 (${x}, ${y}) 按右鍵,選單沒有打開`) })
+      await settle('menu')
+      return page.evaluate(() => {
+        const el = document.getElementById('menu')
+        const point = document.querySelector('[data-context-menu-anchor]')?.getBoundingClientRect()
+        return { visible: getComputedStyle(el).visibility !== 'hidden' && Number(getComputedStyle(el).opacity) > 0, clickable: getComputedStyle(el).pointerEvents !== 'none',
+          inside: (({ left, top, right, bottom }) => left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight)(el.getBoundingClientRect()),
+          point: point ? { l: point.left, t: point.top, w: point.width, h: point.height } : null }
+      })
+    }
+    const cp = await rightClickAt(REGION.y + 100)
+    // 前提:定位用的那一點寬高都是 0 —— 不然量不到「判那一點會被當成沒有版面」這件事
+    if (!(cp.point && cp.point.w === 0 && cp.point.h === 0)) throw new InstrumentError(`P-context-pointer 前提沒成立:指標打開時定位點要寬高 0(實得 ${JSON.stringify(cp.point)})`)
+    check('P-context-pointer', 'contract', '右鍵選單:在觸發區中間按右鍵 → 選單看得到、點得到(定位點寬高 0,判的是整個觸發區)',
+      cp.visible && cp.clickable, cp)
+    // 貼著視窗四邊:整個在視窗裡就看得到,而且浮層自己在視窗內
+    const NEAR_EDGE_PX = 4 // @value-role: fixture — 造情境用的按點位置(離視窗邊幾 px),改它不會放寬判定
+    const { width: W, height: H } = VIEWPORT
+    const FULL = { x: 0, y: 0, w: W, h: H }
+    const edges = {}
+    for (const [side, x, y] of [['左', NEAR_EDGE_PX, 300], ['右', W - NEAR_EDGE_PX, 300], ['上', 600, NEAR_EDGE_PX], ['下', 600, H - NEAR_EDGE_PX]]) {
+      const at = await rightClickAt(y, x, FULL)
+      if (!(at.point && Math.abs(at.point.l - x) < 1 && Math.abs(at.point.t - y) < 1)) throw new InstrumentError(`P-context-viewport-edge 前提沒成立:定位點要在按下的 (${x}, ${y})(實得 ${JSON.stringify(at.point)})`)
+      edges[side] = at
+    }
+    check('P-context-viewport-edge', 'contract', `右鍵選單:在離視窗左、右、上、下 ${NEAR_EDGE_PX}px 處按右鍵(少於 collisionPadding ${PAD})→ 選單都看得到、點得到、整塊在視窗內`,
+      Object.values(edges).every((at) => at.visible && at.clickable && at.inside), edges)
+    for (const box of WRAP_DISPLAYS) {
+      await scene({ box, rows: ROWS.short })
+      const m = await measure()
+      const real = await page.evaluate(() => { const r = document.getElementById('cell').getBoundingClientRect(); return { display: getComputedStyle(document.getElementById('box')).display, shown: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id === 'cell' } })
+      if (real.display !== box || !real.shown) throw new InstrumentError(`P-box-${box} 前提沒成立:外面那一層要是 ${box}、錨點要真的露著(實得 ${JSON.stringify(real)})`)
+      check(`P-box-${box}`, 'contract', `一般擺法:錨點絕對定位、真的露著,外面那一層是 ${box}(${box === 'inline' ? '`overflow`' : '`position`'} 對它沒有作用)→ 浮層看得到`, m.visible, { visible: m.visible, cell: m.cell })
+    }
+    const thin = {}
+    for (const [side, x, y, size] of [['左', 0, 300, [4, 40]], ['右', W - 4, 300, [4, 40]], ['上', 600, 0, [40, 4]], ['下', 600, H - 4, [40, 4]]]) {
+      await scene({ cover: false, x, y, size, rows: ROWS.short })
+      const m = await measure()
+      thin[side] = { visible: m.visible, cell: m.cell }
+    }
+    check('P-plain-edge-inside', 'contract', '一般擺法:貼著視窗左、右、上、下的 4px 細錨點(整個在視窗裡)→ 浮層都看得到', Object.values(thin).every((m) => m.visible), thin)
+    // 視窗縮小,按下的那一點不在畫面上了(觸發區還露著)→ 藏,不浮在別處
+    await rightClickAt(300, 1000, FULL)
+    try {
+      await page.setViewportSize({ width: 800, height: H })
+      await settle('menu')
+      const gone = await page.evaluate(() => { const c = getComputedStyle(document.getElementById('menu')); return Number(c.opacity) > 0 ? c.visibility : 'hidden' }) // 焦點在裡面時用全透明藏(BL-1234)
+      check('P-context-point-gone', 'contract', '右鍵選單:開著時視窗縮小、按下的那一點不在畫面上了 → 選單藏起來', gone === 'hidden', { visibility: gone })
+    } finally { await page.setViewportSize(VIEWPORT) }
+  }
+
+  if (stops.includes('follow')) {
+    // F:觸發元素只露一部分,整塊被推走 50px;`swap` = 開著時先換成新的一顆(位置不變)再推
+    const push = 50
+    await page.evaluate(() => { window.__pageResize = 0; for (const t of [window, window.visualViewport]) t.addEventListener('resize', (e) => { if (!e.isTrusted) window.__pageResize++ }) }) // 只數程式發的:上一段把視窗放回原大小,瀏覽器自己的那一則會晚到
+    for (const [kind, swap, wrap] of [...FOLLOW_KINDS.map((k) => [k]), ...SWAP_KINDS.map((k) => [k, true]), ...WRAP_DISPLAYS.map((d) => ['popover', false, d])]) {
+      const id = wrap ? `F-${wrap}-push` : `F-${swap ? 'swapped' : 'clipped'}-push-${kind}`
+      await page.evaluate(() => window.__scene(null))
+      await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+      await page.evaluate((x) => window.__scene(x), { follow: kind, wrap })
+      const at = () => page.evaluate(() => new Promise((res) => {
+        let last = '', same = 0, n = 0
         const tick = () => {
-          const row = document.getElementById('sub-row'), menu = document.getElementById('sub-menu')
-          const moving = !!row && document.getAnimations().some((a) => a.playState === 'running')
-          seen ||= moving
-          const a = row?.getBoundingClientRect(), b = menu?.getBoundingClientRect(), k = a && b && !moving ? [b.left - a.right, b.top - a.top].join() : ''
+          const t = document.querySelector('[data-follow-trigger], #follow-clip [role=combobox]')?.getBoundingClientRect(), w = document.querySelector('[data-radix-popper-content-wrapper]')?.getBoundingClientRect()
+          const k = t && w ? [t.top, t.height, w.top].join() : ''
           same = k && k === last ? same + 1 : 0; last = k
-          if (same >= 6) res({ x: b.left - a.right, y: b.top - a.top, seen }); else if (++n > 600) res(null); else requestAnimationFrame(tick)
+          if (same >= 12) res({ trigger: t.top, height: t.height, gap: w.top - t.top, seen: getComputedStyle(document.querySelector('[data-radix-popper-content-wrapper]').firstElementChild).visibility === 'visible', shown: document.getElementById('follow-clip').getBoundingClientRect().bottom - t.top }); else if (++n > 600) res(null); else requestAnimationFrame(tick)
         }
         tick()
-      })))
-    }
-    if (gaps.some((g) => !g?.seen)) throw new InstrumentError(`F-submenu-while-entering 前提沒成立:要在進場動畫中打開、停下後量得到(${JSON.stringify(gaps)})`)
-    check('F-submenu-while-entering', 'contract', '選單進場動畫中就開了子選單(打開後第 0 到 8 格,共 15 次)→ 停下後離觸發列 8、上緣對齊', gaps.every((g) => Math.abs(g.x - 8) < 0.5 && Math.abs(g.y) < 0.5), gaps.map((g) => `${g.x},${g.y}`))
-  } finally { await page.emulateMedia({ reducedMotion: 'reduce' }) }
-
-  await tourRows(page, check)
-  await plainRow()
-
-  // M:換錨點 —— 不開減少動態(收起時浮層還掛著播收起動畫;減少動態下一收起就卸載,重新打開是新的浮層,量不到這件事)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  try {
-    for (const cover of [false, true]) {
-      for (const how of ['open', 'closing']) {
-        const id = `M-${how}-${cover ? 'cover' : 'plain'}`
-        await scene({ cover, ...REANCHOR.from, rows: ROWS.short, other: REANCHOR.to, open: true })
-        const before = await measure('cell')
-        if (how === 'open') {
-          // 一直開著:改指另一格 + 重畫
-          await page.evaluate(() => { window.__openNode = document.getElementById('content'); window.__reanchor('other', true) })
-        } else {
-          // 收起動畫中又打開:先關(等到這個節點變 closed —— 它還掛著播收起動畫),同一個影格裡改指另一格 + 打開
-          const pre = await page.evaluate(() => new Promise((res) => {
-            const node = document.getElementById('content')
-            window.__openNode = node
-            window.__setOpen(false)
-            const deadline = performance.now() + 2000
-            const tick = () => {
-              const el = document.getElementById('content')
-              if (el !== node) return res({ ok: false, why: el ? '浮層換了一個節點' : '浮層一收起就卸載了(沒有收起動畫 —— 減少動態沒切掉?)' })
-              if (el.getAttribute('data-state') === 'closed') {
-                const exiting = el.getAnimations().some((a) => a.playState === 'running')
-                window.__reanchor('other', true)
-                return res({ ok: true, exiting })
-              }
-              if (performance.now() > deadline) return res({ ok: false, why: '2 秒內等不到 data-state=closed' })
-              requestAnimationFrame(tick)
-            }
-            tick()
-          }))
-          if (!pre.ok) throw new InstrumentError(`${id} 前提沒成立:${pre.why}`)
-          if (!pre.exiting) throw new InstrumentError(`${id} 前提沒成立:收起時浮層沒有在播收起動畫 —— 量的不是「收起動畫中又打開」`)
-        }
-        await page.waitForFunction(() => document.getElementById('content')?.getAttribute('data-state') === 'open', null, { timeout: WAIT_CAP_MS })
-          .catch(() => { throw new InstrumentError(`${id}:重新打開後 ${WAIT_CAP_MS}ms 內浮層沒有回到 open`) })
-        await settle()
-        const sameNode = await page.evaluate(() => window.__openNode === document.getElementById('content'))
-        if (!sameNode) throw new InstrumentError(`${id} 前提沒成立:換錨點時浮層被卸載又重掛 —— 這一列量的是「浮層還掛著時換錨點」`)
-        const m = await measure('other')
-        const cx = m.cell.l + m.cell.w / 2, cy = m.cell.t + m.cell.h / 2
-        const want = cover
-          ? { l: clamp(cx - m.c.w / 2, PAD, VIEWPORT.width - PAD - m.c.w), t: clamp(cy - m.c.h / 2, PAD, VIEWPORT.height - PAD - m.c.h) }
-          : { l: cx - m.c.w / 2, t: m.cell.b + 8 }
-        const err = { x: +(m.c.l - want.l).toFixed(2), y: +(m.c.t - want.t).toFixed(2) }
-        check(id, 'contract',
-          `換錨點(不減少動態;${how === 'open' ? '一直開著就換' : '收起動畫中又打開、同時換'}${cover ? ';coverAnchor' : ''})→ 浮層跟到新的那一格:${cover ? '中心 = 新錨點中心' : '頂邊 = 新錨點底邊 + 8、水平置中'}`,
-          m.visible && Math.abs(err.x) <= 1 && Math.abs(err.y) <= 1, { want, got: { l: m.c.l, t: m.c.t, w: m.c.w, h: m.c.h }, err, before: { l: before.c.l, t: before.c.t }, anchor: m.cell, visible: m.visible })
+      }))
+      const before = await at()
+      if (!before || Math.abs(before.height - 100) > 1 || !(before.shown > 0 && before.shown < before.height)) throw new InstrumentError(`${id} 前提沒成立:浮層要開著、觸發元素高 100 而且只露一部分(實得 ${JSON.stringify(before)})`)
+      if (wrap) {
+        const box = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-follow-wrap]')); return [c.display, c.overflow] })
+        if (box.join() !== `${wrap},hidden`) throw new InstrumentError(`${id} 前提沒成立:外面那一層要是 ${wrap}、overflow hidden(實得 ${box})`)
       }
+      if (swap) {
+        await page.evaluate((x) => { window.__old = document.querySelector('[data-follow-trigger]'); window.__scene(x) }, { follow: kind, swapped: 1 })
+        await at() // 舊的那顆離開頁面會醒來跟 12 格(`STILL_FRAMES`);等兩輪、確定睡了才推,不然是那幾格順便跟到的
+        const now = await at(), same = await page.evaluate(() => window.__old.isConnected)
+        if (same || !now || Math.abs(now.gap - before.gap) > 1) throw new InstrumentError(`${id} 前提沒成立:要換成新的一顆、浮層還開在同一個位置(${JSON.stringify({ same, before, now })})`)
+      }
+      await page.evaluate((px) => { document.getElementById('follow-push').style.height = `${px}px` }, push)
+      const after = await at()
+      if (!after || Math.abs(after.trigger - before.trigger - push) > 1) throw new InstrumentError(`${id}:觸發元素沒有被推走 ${push}px(${JSON.stringify(after)})`)
+      check(id, 'contract', `${kind}:觸發元素只露一部分${swap ? '、開著時換成新的一顆' : ''}${wrap ? `、外面包一層 ${wrap} 的 overflow: hidden` : ''}、整塊被推走 ${push}px → 浮層跟著它(離觸發元素的距離不變)、看得到`, Math.abs(after.gap - before.gap) <= 1 && before.seen && after.seen, { before, after })
     }
-  } finally {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const heard = await page.evaluate(() => window.__pageResize)
+    check('F-page-resize-quiet', 'contract', `推這 ${FOLLOW_KINDS.length + SWAP_KINDS.length + WRAP_DISPLAYS.length} 次時,產品自己在 window、visualViewport 上聽的 resize 沒有被叫`, heard === 0, { heard })
+  }
+
+  if (stops.includes('resize')) {
+    // F:開著時觸發元素自己變寬、再變窄(欄位裡打字、換了標籤)。浮層的最小寬跟著它
+    const wider = []
+    for (const kind of ['menu', 'select']) {
+      await page.evaluate(() => window.__scene(null))
+      await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+      await page.evaluate((x) => window.__scene(x), { follow: kind, deep: true })
+      wider.push(await page.evaluate(async (kind) => {
+        const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((next) => requestAnimationFrame(next)) }
+        const trigger = () => document.querySelector('[data-follow-trigger], #follow-clip [role=combobox]'), shell = () => document.querySelector('[data-radix-popper-content-wrapper]')
+        await frames(20)
+        let loops = 0; const widths = [], hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
+        window.addEventListener('error', hear)
+        for (const wide of [320, 480, 200, 400]) {
+          if (kind === 'menu') window.__scene({ follow: kind, deep: true, wide }); else trigger().style.width = `${wide}px`
+          await frames(4)
+          widths.push([wide, Math.round(shell().getBoundingClientRect().width)])
+        }
+        window.removeEventListener('error', hear)
+        return { kind, loops, widths }
+      }, kind))
+    }
+    if (!wider.every((w) => w.widths.every(([wide, got]) => got >= Math.min(wide, 240) - 1))) throw new InstrumentError(`F-wider-quiet 前提沒成立:浮層要跟著觸發元素變寬(${JSON.stringify(wider)})`)
+    check('F-wider-quiet', 'contract', '開著時觸發元素變寬、變窄 → 浮層跟著變,頁面收到 0 次「ResizeObserver loop」錯誤', wider.every((w) => w.loops === 0), wider)
+
+    // F:開著時觸發元素自己變高、再變矮(選的標籤換到第二列)。浮層內容放不下,高度跟著剩下的地方變
+    const taller = []
+    for (const kind of ['menu', 'hover-card']) {
+      await page.evaluate(() => window.__scene(null))
+      await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+      await page.evaluate((x) => window.__scene(x), { follow: kind, long: true })
+      taller.push(await page.evaluate(async (kind) => {
+        const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((next) => requestAnimationFrame(next)) }
+        await frames(20)
+        let loops = 0; const heights = [], hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
+        window.addEventListener('error', hear)
+        for (const high of [132, 172, 100]) {
+          window.__scene({ follow: kind, long: true, high })
+          await frames(4)
+          heights.push([high, Math.round(document.querySelector('[data-radix-popper-content-wrapper]').getBoundingClientRect().height)])
+        }
+        window.removeEventListener('error', hear)
+        return { kind, loops, heights }
+      }, kind))
+    }
+    if (!taller.every(({ heights: [[, a], [, b], [, c]] }) => a - b === 40 && c - b === 72)) throw new InstrumentError(`F-taller-quiet 前提沒成立:浮層的高要跟著剩下的地方變(${JSON.stringify(taller)})`)
+    check('F-taller-quiet', 'contract', '開著時觸發元素變高、變矮,浮層的高跟著剩下的地方變 → 頁面收到 0 次「ResizeObserver loop」錯誤', taller.every((w) => w.loops === 0), taller)
+  }
+
+  if (stops.includes('scroll')) {
+    // F:浮層裡的捲動區也看著自己的大小(放不放得下)。每一種都要真的變高變矮
+    const scrolling = []
+    for (const kind of ['popover', 'popover-no-avoid', 'popover-own-padding', 'popover-scroll-area', 'tags', 'people', 'tags-picked', 'people-picked']) for (const hover of kind.endsWith('-picked') ? [true] : [false, true]) {
+      await page.mouse.move(2, 2)
+      await page.evaluate(() => window.__scene(null))
+      await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+      const [grows, real] = kind.split('-picked')
+      await page.evaluate((x) => window.__scene(x), { grows, high: 32 })
+      // `still` = 連續幾格都沒變才讀;不給 = 剛好等 `frames` 格(量的那幾步)。60 格還在變就照樣讀,前提與判定自己會說不對
+      const read = (frames, still) => page.evaluate(async ({ frames, still }) => {
+        const now = () => {
+          const shell = document.querySelector('[data-radix-popper-content-wrapper]'), box = shell?.getBoundingClientRect()
+          return box && { x: box.x + box.width / 2, y: box.y + 60, bars: shell.querySelectorAll('[data-orientation][data-state]').length, high: [document.querySelector('[data-grows]').getBoundingClientRect().height, box.height].map(Math.round) }
+        }
+        for (let i = 0, same = 0, last = ''; i < frames && !(still && same >= still); i++) {
+          await new Promise((next) => requestAnimationFrame(next))
+          const key = still ? JSON.stringify(now() ?? '') : ''
+          same = key.length > 2 && key === last ? same + 1 : 0; last = key
+        }
+        return now()
+      }, { frames, still })
+      if (hover) { const at = await read(60, 3); await page.mouse.move(at.x, at.y); await page.mouse.move(at.x + 3, at.y + 3) }
+      // 打開後浮層會醒著跟 12 格(`STILL_FRAMES`):多等兩格、確定睡了才開始量,不然是那幾格順便寫好的
+      const { bars } = await read(60, 14), heights = []
+      if (hover && !/^popover(-no-avoid|-own-padding)?$/.test(grows) && !bars) throw new InstrumentError(`F-scroll-hover-quiet 前提沒成立:滑鼠停上去捲軸要出來(${kind})`)
+      await page.evaluate(() => { window.__loops = 0; window.__hear ??= (window.addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }), true) })
+      if (real === undefined) for (const high of [60, 116, 32]) {
+        await page.evaluate((x) => window.__scene(x), { grows, high })
+        heights.push((await read(5)).high)
+      } else for (let i = 1; i <= 5; i++) {
+        await page.locator('[role=option]').nth(i).click({ timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`點不到第 ${i + 1} 個選項(${kind})`) })
+        heights.push((await read(12)).high)
+      }
+      scrolling.push({ kind, hover, real: real !== undefined, loops: await page.evaluate(() => window.__loops), heights })
+    }
+    await page.mouse.move(2, 2)
+    if (!scrolling.every(({ real, heights: [a, b, c, , e] }) => real ? e[0] > a[0] && e[1] < a[1] : b[0] > a[0] && a[0] > c[0] && a[1] < c[1] && b[1] < c[1])) throw new InstrumentError(`F-scroll-quiet 前提沒成立:觸發元素變高時浮層要跟著變矮(${JSON.stringify(scrolling)})`)
+    for (const [id, hover, how] of [['F-scroll-quiet', false, ''], ['F-scroll-hover-quiet', true, ',滑鼠停在上面、真的點選項']]) {
+      const rows = scrolling.filter((w) => w.hover === hover)
+      check(id, 'contract', `裡面有捲動區的浮層(小窗、多選、多人的清單)開著時觸發元素變高、變矮${how} → 頁面收到 0 次「ResizeObserver loop」錯誤`, rows.every((w) => w.loops === 0), rows)
+    }
+  }
+
+  if (stops.includes('resize')) {
+    // F:各邊各給留白的由 Floating UI 換邊。觸發元素上緣 280:變到 360 高時下方剩 42,上方有 252
+    await page.evaluate(() => window.__scene(null))
+    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+    const flips = []
+    for (const high of [32, 116, 360]) {
+      await page.evaluate((x) => window.__scene(x), { grows: 'popover-own-padding', high })
+      flips.push(await page.evaluate(async (high) => {
+        for (let i = 0; i < 20; i++) await new Promise((next) => requestAnimationFrame(next))
+        const box = document.querySelector('[data-radix-popper-content-wrapper]').getBoundingClientRect()
+        return { high, side: box.bottom <= document.querySelector('[data-grows]').getBoundingClientRect().top ? 'top' : 'bottom', height: Math.round(box.height) }
+      }, high))
+    }
+    if (flips[0].side !== 'bottom') throw new InstrumentError(`F-own-padding-flip 前提沒成立:一開始要在下方(${JSON.stringify(flips)})`)
+    check('F-own-padding-flip', 'contract', '各邊各給留白的小窗開著時,觸發元素變高到下方剩一點 → 換到上方,用得到上方的高', flips[2].side === 'top' && flips[2].height > 200, flips)
+  }
+
+  if (stops.includes('submenu')) {
+    // F:進場動畫中就開了子選單。停歪與否看最後一格算到哪,不是每次都歪(修前約一半)→ 開 15 次,次次都要對
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    try {
+      const gaps = []
+      for (let i = 0; i < 15; i++) {
+        await page.evaluate(() => window.__scene(null))
+        await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+        // 選單打開後第 0 / 2 / 4 / 6 / 8 格(60Hz)開子選單。機器忙時一格可以比整段動畫還長,數格數會數過頭 →
+        // 一看到主選單的進場動畫就停住、撥到那一格的時刻,開了子選單再放開讓它自己播完
+        const entering = await page.evaluate(async (frames) => {
+          const menu = () => document.getElementById('sub-row')?.closest('[role=menu]')
+          window.__entered = false
+          window.__hearEnter ??= (document.addEventListener('animationstart', (e) => { if (e.target === menu()) window.__entered = true }, true), true)
+          window.__scene({ submenu: frames ? 'closed' : 'open' })
+          if (!frames) return 'together' // 跟選單同時開 = 進場動畫還沒開始;動畫真的播了,由聽到的 animationstart 說
+          let entrance
+          for (let n = 0; !entrance && n < 60; n++) {
+            await new Promise(requestAnimationFrame)
+            entrance = menu()?.getAnimations().find((a) => a.playState === 'running')
+          }
+          if (!entrance) return false
+          entrance.pause()
+          entrance.currentTime = frames * 1000 / 60
+          const during = entrance.currentTime < entrance.effect.getComputedTiming().endTime // 開的那一刻主選單自己還在進場(子選單的動畫不算)
+          window.__scene({ submenu: 'open' })
+          entrance.play()
+          return during
+        }, (i % 5) * 2)
+        gaps.push(await page.evaluate((entering) => new Promise((res) => {
+          let same = 0, last = '', n = 0
+          const tick = () => {
+            const row = document.getElementById('sub-row'), menu = document.getElementById('sub-menu')
+            const moving = !!row && document.getAnimations().some((a) => a.playState === 'running')
+            const a = row?.getBoundingClientRect(), b = menu?.getBoundingClientRect(), k = a && b && !moving ? [b.left - a.right, b.top - a.top].join() : ''
+            same = k && k === last ? same + 1 : 0; last = k
+            if (same >= 6) res({ x: b.left - a.right, y: b.top - a.top, seen: entering && window.__entered }); else if (++n > 600) res(null); else requestAnimationFrame(tick)
+          }
+          tick()
+        }), entering))
+      }
+      if (gaps.some((g) => !g?.seen)) throw new InstrumentError(`F-submenu-while-entering 前提沒成立:要在進場動畫中打開、停下後量得到(${JSON.stringify(gaps)})`)
+      check('F-submenu-while-entering', 'contract', '選單進場動畫中就開了子選單(打開後第 0 到 8 格,共 15 次)→ 停下後離觸發列 8、上緣對齊', gaps.every((g) => Math.abs(g.x - 8) < 0.5 && Math.abs(g.y) < 0.5), gaps.map((g) => `${g.x},${g.y}`))
+    } finally { await page.emulateMedia({ reducedMotion: 'reduce' }) }
+  }
+
+  if (stops.includes('tour')) {
+    await tourRows(page, check)
+    await plainRow()
+  }
+
+  if (stops.includes('submenu')) {
+    // M:換錨點 —— 不開減少動態(收起時浮層還掛著播收起動畫;減少動態下一收起就卸載,重新打開是新的浮層,量不到這件事)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    try {
+      for (const cover of [false, true]) {
+        for (const how of ['open', 'closing']) {
+          const id = `M-${how}-${cover ? 'cover' : 'plain'}`
+          await scene({ cover, ...REANCHOR.from, rows: ROWS.short, other: REANCHOR.to, open: true })
+          const before = await measure('cell')
+          if (how === 'open') {
+            // 一直開著:改指另一格 + 重畫
+            await page.evaluate(() => { window.__openNode = document.getElementById('content'); window.__reanchor('other', true) })
+          } else {
+            // 收起動畫中又打開:先關(等到這個節點變 closed —— 它還掛著播收起動畫),同一個影格裡改指另一格 + 打開
+            const pre = await page.evaluate(() => new Promise((res) => {
+              const node = document.getElementById('content')
+              window.__openNode = node
+              window.__setOpen(false)
+              const deadline = performance.now() + 2000
+              const tick = () => {
+                const el = document.getElementById('content')
+                if (el !== node) return res({ ok: false, why: el ? '浮層換了一個節點' : '浮層一收起就卸載了(沒有收起動畫 —— 減少動態沒切掉?)' })
+                if (el.getAttribute('data-state') === 'closed') {
+                  const exiting = el.getAnimations().some((a) => a.playState === 'running')
+                  window.__reanchor('other', true)
+                  return res({ ok: true, exiting })
+                }
+                if (performance.now() > deadline) return res({ ok: false, why: '2 秒內等不到 data-state=closed' })
+                requestAnimationFrame(tick)
+              }
+              tick()
+            }))
+            if (!pre.ok) throw new InstrumentError(`${id} 前提沒成立:${pre.why}`)
+            if (!pre.exiting) throw new InstrumentError(`${id} 前提沒成立:收起時浮層沒有在播收起動畫 —— 量的不是「收起動畫中又打開」`)
+          }
+          await page.waitForFunction(() => document.getElementById('content')?.getAttribute('data-state') === 'open', null, { timeout: WAIT_CAP_MS })
+            .catch(() => { throw new InstrumentError(`${id}:重新打開後 ${WAIT_CAP_MS}ms 內浮層沒有回到 open`) })
+          await settle()
+          const sameNode = await page.evaluate(() => window.__openNode === document.getElementById('content'))
+          if (!sameNode) throw new InstrumentError(`${id} 前提沒成立:換錨點時浮層被卸載又重掛 —— 這一列量的是「浮層還掛著時換錨點」`)
+          const m = await measure('other')
+          const cx = m.cell.l + m.cell.w / 2, cy = m.cell.t + m.cell.h / 2
+          const want = cover
+            ? { l: clamp(cx - m.c.w / 2, PAD, VIEWPORT.width - PAD - m.c.w), t: clamp(cy - m.c.h / 2, PAD, VIEWPORT.height - PAD - m.c.h) }
+            : { l: cx - m.c.w / 2, t: m.cell.b + 8 }
+          const err = { x: +(m.c.l - want.l).toFixed(2), y: +(m.c.t - want.t).toFixed(2) }
+          check(id, 'contract',
+            `換錨點(不減少動態;${how === 'open' ? '一直開著就換' : '收起動畫中又打開、同時換'}${cover ? ';coverAnchor' : ''})→ 浮層跟到新的那一格:${cover ? '中心 = 新錨點中心' : '頂邊 = 新錨點底邊 + 8、水平置中'}`,
+            m.visible && Math.abs(err.x) <= 1 && Math.abs(err.y) <= 1, { want, got: { l: m.c.l, t: m.c.t, w: m.c.w, h: m.c.h }, err, before: { l: before.c.l, t: before.c.t }, anchor: m.cell, visible: m.visible })
+        }
+      }
+    } finally {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+    }
   }
   return checks
 }
 
-/** 一趟最多多久:平常 13–24 秒,超過就是頁面卡死。說出是哪一趟、停在哪個函式再結束;不等外層 180 秒砍掉(砍掉就什麼都沒印) */
+/** 一次(一站或三分之一趟)最多多久:超過就是頁面卡死。說出是哪一趟、停在哪個函式再結束;不等外層 180 秒砍掉(砍掉就什麼都沒印) */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「一趟平常實量 285 次最慢 23.5 秒;等 60000 毫秒還沒結束就當頁面卡死,約 2.5 倍(倍數是 AI 推導)」
 const RUN_CAP_MS = 60_000
-// 先跑的那一趟量得到這台機器平常多久;後面每一趟最多給它的 3 倍,說得出來的那一句才趕在外層 180 秒之前印出來
-// @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「四條一起跑時,最慢的一趟是先單獨跑那一趟的 2.1 倍;給 3 倍(位置是 AI 推導)」
-const RUN_CAP_TIMES = 3
-let usualMs = null
 const whereOf = new WeakMap()
 const openPage = async (b) => {
   const page = await (await b.newContext({ viewport: VIEWPORT, reducedMotion: 'reduce' })).newPage()
   whereOf.set(page, await stuckLocator(page))
   return page
 }
-const runVariant = async (page, label, mutate, only) => {
-  const started = Date.now()
-  const capMs = usualMs === null ? RUN_CAP_MS : Math.min(RUN_CAP_MS, RUN_CAP_TIMES * usualMs)
-  const result = await finishWithin(() => walkVariant(page, label, mutate, only), {
-    capMs, where: whereOf.get(page),
-    fail: (at) => new InstrumentError(`「${label}」跑了 ${Math.round(capMs / 1000)} 秒沒有結束,頁面停在:${at}`),
+const runVariant = async (page, label, code, stops) => {
+  return finishWithin(() => walkVariant(page, label, code, stops), {
+    capMs: RUN_CAP_MS, where: whereOf.get(page),
+    fail: (at) => new InstrumentError(`「${label}」(${stops.join('、')})跑了 ${RUN_CAP_MS / 1000} 秒沒有結束,頁面停在:${at}`),
   })
-  usualMs ??= Date.now() - started
-  return result
 }
-async function walkVariant(page, label, mutate, only) {
+/** 打包一次,同一種原始碼的每一站共用 */
+async function bundleVariant(mutate) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-cover-anchor-harness.tsx', mutate })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
+  return code
+}
+async function walkVariant(page, label, code, stops) {
+  const { pageErrors, dispose } = await mountHarness(page, await code, '#ready')
   try {
     await page.addStyleTag({ content: STYLE })
-    const checks = await runChecks(page, only)
+    const checks = await runChecks(page, stops)
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return { label, checks }
   } finally {
@@ -1099,23 +1139,46 @@ const verdictRedLine = (red) => `\n✗ 蓋在錨點上的浮層:${red.length} �
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 /**
- * 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干。
- * 預設是共用值的三倍:一趟約 19 秒幾乎都在等影格與進場動畫,4 個瀏覽器同時跑時 4 核只用掉約 27%(2026-12-27 實量:整支 149 秒 → 80 秒)。
- * 12 個一起跑時,最慢的一趟是先單獨跑那一趟的 1.8 倍(只給 2 核時 2.15 倍),仍在 RUN_CAP_TIMES 之內。
+ * 同時開幾個瀏覽器(`--lanes=<n>`);每一站自己重新載入頁面,彼此不相干。
+ * 預設是共用值的五倍:走一站大半在等影格與進場動畫。4 核實量整支 `--selftest`(2026-12-27,41 種突變):12 個 118 秒、20 個 99 秒(那時突變分兩份走)。
  */
-const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 3)
-const mutantLanes = pageLanes({
-  launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 5)
+/** 開過的瀏覽器全部:收尾時有關不掉的就直接結束行程,不等 Playwright 每個 30 秒 */
+const opened = []
+const lanePages = pageLanes({
+  launch: async () => {
+    const browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
+    opened.push(browser)
+    return browser
+  },
   openPage,
 })
 
-let browser
+/** 走完幾種原始碼,`trips` = [{ label, mutate, groups }],一組 = 一個瀏覽器走的那幾站;每一種的列照站的順序接回來,照 `trips` 的順序交給 `onTrip` */
+async function walkTrips(trips, onTrip) {
+  let checks = []
+  const items = trips.flatMap((trip) => {
+    let code // 打包一次,同一種原始碼的每一組共用
+    return trip.groups.map((stops, i, { length }) => ({ trip, stops, last: i === length - 1, code: () => (code ??= bundleVariant(trip.mutate)) }))
+  })
+  await runLanes({
+    items, lanes: LANES, ...lanePages,
+    run: ({ trip, stops, code }, { page }) => runVariant(page, trip.label, code(), stops),
+    onResult: (part, { trip, last }) => {
+      checks.push(...part.checks)
+      if (!last) return
+      onTrip({ label: trip.label, checks }, trip)
+      checks = []
+    },
+  })
+}
+const currentTrip = (label) => ({ label, mutate: null, groups: STOPS.map((stop) => [stop]) })
+
 try {
-  browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-  const page = await openPage(browser)
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   if (!SELFTEST) {
-    const result = await runVariant(page, `原始碼 = ${rootLabel}`, null)
+    let result
+    await walkTrips([currentTrip(`原始碼 = ${rootLabel}`)], (trip) => { result = trip })
     report(result)
     const red = redIds(result.checks)
     if (red.length) {
@@ -1125,28 +1188,30 @@ try {
       console.log(`\n✓ 蓋在錨點上的浮層:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
     }
   } else {
-    const baseline = await runVariant(page, '現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)', null)
-    report(baseline)
     const problems = []
-    if (redIds(baseline.checks).length) {
-      console.log(verdictRedLine(redIds(baseline.checks)))
-      problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
-    }
-    const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
-    await runLanes({
-      items: MUTANTS, lanes: LANES, ...mutantLanes,
-      run: (m, { page: lanePage }) => runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply), m.only),
-      onResult: (result, m) => {
-        report(result)
-        const red = redIds(result.checks)
-        const want = [...m.expectRed].sort()
-        const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
-        if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
-        if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
-        if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
-        for (const id of red) covered.add(id)
-      },
+    let allIds, contractIds
+    const onBaseline = (baseline) => {
+      report(baseline)
+      if (redIds(baseline.checks).length) {
+        console.log(verdictRedLine(redIds(baseline.checks)))
+        problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
+      }
+      allIds = baseline.checks.map((c) => c.id).sort().join()
+      contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
+    }
+    const trips = MUTANTS.map((m) => ({ m, label: `突變 ${m.id}:${m.what}`, mutate: mutantFor(SOURCE_ROOT, m.file, m.apply), groups: stopGroupsOf(m) }))
+    await walkTrips([currentTrip('現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)'), ...trips], (result, { m }) => {
+      if (!m) return onBaseline(result)
+      report(result)
+      if (!m.only && result.checks.map((c) => c.id).sort().join() !== allIds) problems.push(`${m.id}:走到的列跟基準不同 —— 分站走漏了列`)
+      const red = redIds(result.checks)
+      const want = [...m.expectRed].sort()
+      const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
+      if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
+      if (!red.length) problems.push(`${m.id}:一條都沒紅 —— 量具看不到這個根因`)
+      if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
+      for (const id of red) covered.add(id)
     })
     const uncovered = contractIds.filter((id) => !covered.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
@@ -1163,5 +1228,5 @@ try {
   console.error(error instanceof InstrumentError ? `\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過` : error)
   process.exitCode = 1
 } finally {
-  await closeBrowsersAtExit([browser])
+  await closeBrowsersAtExit(opened)
 }
