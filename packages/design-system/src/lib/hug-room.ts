@@ -151,8 +151,8 @@ function onSizes(entries: ResizeObserverEntry[]): void {
     stale.add(entry)
   })
   if (!stale.size) return
-  // 收到的是裡面的:收起、放回來的跟它一樣深,看著的每一個都要比;收到的是這一格:裡面的比較深,瀏覽器這一輪還會送
-  const was = (inner ? [...watchers.keys()] : [...live].map(({ slot }) => slot)).map((el) => [el, layoutContentInlineSize(el)] as const)
+  // 收到的是裡面的:收起、放回來的跟它一樣深,看著的每一個都要比;收到的是這一格:裡面的比較深,瀏覽器這一輪還會送,外層比較淺,不會再送
+  const was = (inner ? [...watchers.keys()] : [...live].flatMap(({ slot, outer }) => (outer ? [slot, outer] : [slot]))).map((el) => [el, layoutContentInlineSize(el)] as const)
   run(stale)
   stale.forEach(watch) // 藏著掛上的,打開時才量得到裡面有哪些
   // 收完寬又變的(藏著的第一次量、字變寬):跟剛通知的一樣深,瀏覽器這一輪不會再送,硬等就往頁面丟「ResizeObserver loop」。先不看,下一格再接著看;重看一定再通知一次,不會漏。
