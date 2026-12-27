@@ -50,6 +50,17 @@ function formatNumber(
   return `${prefix}${formatted}${suffix}`
 }
 
+/**
+ * 去掉這個語系的千分位符號(en-US「,」、fr-FR 窄空白,打一般空白也算):畫面平常就顯示它,照著打、整串貼回來要讀得懂。
+ * 只去小數點前面的 —— 千分位不會在小數點後面,「1.234,5」照舊讀不懂。編輯中的小數點一律是「.」,所以千分位是「.」的語系(de-DE)不去。
+ */
+function withoutGroups(raw: string, locale = 'en-US'): string {
+  const group = new Intl.NumberFormat(locale).formatToParts(1234567).find((part) => part.type === 'group')?.value
+  if (!group || group === '.') return raw
+  const [whole] = raw.split('.', 1)
+  return whole.split(group.trim() ? group : /\s/).join('') + raw.slice(whole.length)
+}
+
 // Phase B1(2026-05-05):NumberInputDisplay 退場。
 // 改用 `<NumberInput mode="view" value={...} prefix={...} ... />`,format 邏輯在 mode='view' 分支重用。
 
@@ -201,7 +212,9 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         onChange(null)
         return
       }
-      const parsed = Number(raw)
+      let parsed = Number(raw)
+      // 讀不懂才去千分位(只剩千分位的「,」照舊是讀不懂:Number('') 是 0)
+      if (Number.isNaN(parsed)) parsed = Number(withoutGroups(raw, locale) || NaN)
       // 只收有限的數:Infinity、1e999 不是 NaN,但不是使用者能存的數值
       if (Number.isFinite(parsed)) {
         onChange(parsed)
