@@ -138,21 +138,25 @@ const dragShorter = async (page) => {
 }
 const WAYS = [{ way: '藏起', by: 'activity' }, { way: '嚴格模式藏起', by: 'activity', strict: true }, { way: '藏起、點一下就打開', by: 'activity', tap: true }, { way: '重新載入', by: 'load' }]
 const DISPLAY = [{ way: 'display: none', by: 'display' }, { way: '嚴格模式 display: none', by: 'display', strict: true }]
-/** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著。`times` = 連藏幾次(每次偏一點的錯會累加)。`motion` = 不減少動態地量 */
-/** 清單一次矮半個 px,共 20 次。每一步等它真的矮下來、那一格的尺寸通知也送完才走下一步:機器忙時兩步併成一格,一次矮 1px 就量不到「慢慢縮」 */
+/** 清單一次矮半個 px,共 20 次。每一步等「清單矮了」的尺寸通知送到才走下一步(元件的觀察先建,先收到):機器忙時兩步併成一次通知,一次矮 1px 就量不到「慢慢縮」 */
 const shrinkSlowly = async (page) => {
   const steps = await page.evaluate(async () => {
     const list = document.querySelector('[data-stage] [data-radix-scroll-area-viewport]'), tall = () => list.getBoundingClientRect().height, steps = []
     for (let h = 259.5; h >= 250; h -= 0.5) {
       const was = tall()
-      window.__pick(h)
-      for (let i = 0; tall() === was && i < 60; i++) await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+      await new Promise((done) => {
+        const watch = new ResizeObserver(() => { if (tall() !== was) { watch.disconnect(); setTimeout(done) } })
+        watch.observe(list)
+        setTimeout(done, 3000) // 沒有變矮:步距是 0,下面判成量具失效
+        window.__pick(h)
+      })
       steps.push(was - tall())
     }
     return steps
   })
   if (steps.length !== 20 || steps.some((step) => step !== 0.5)) throw new InstrumentError(`清單沒有一次剛好矮半個 px:${steps.join('、')}`)
 }
+/** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著。`times` = 連藏幾次(每次偏一點的錯會累加)。`motion` = 不減少動態地量 */
 const CELLS = [
   { id: 'week', what: '行事曆週檢視捲到的時段', read: TOP, act: scrollTo(100), moved: true },
   { id: 'week-first', group: 'week', ways: DISPLAY, late: true, want: 'start', what: '行事曆週檢視一開始就藏著,第一次打開捲到開始時段', read: TOP, moved: true },
