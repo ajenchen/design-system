@@ -8,10 +8,10 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/compone
 // - spec: patterns/element-anatomy/truncated-text.spec.md「消費者變異點」
 
 export type TipHandlers = Record<string, ((event: React.SyntheticEvent) => void) | undefined>
-const HOVER = ['onPointerMove', 'onPointerLeave', 'onPointerDown'], FOCUS = ['onClick', 'onFocus', 'onBlur']
-/** 觸發點自己的事件先跑,再轉給提示:寫在觸發點的 `{...props}` 之後。滑過的在外框、焦點的在裡面的輸入框時,`part` 各接一半 */
+const HOVER = ['onPointerMove', 'onPointerLeave', 'onPointerDown', 'onClickCapture'], FOCUS = ['onFocus', 'onBlur']
+/** 觸發點自己的事件先跑,再轉給提示:寫在觸發點的 `{...props}` 之後。滑過的在外框、焦點的在裡面的輸入框時,`part` 各接一半。按下走 `onClickCapture`:外框是 div,掛 `onClick` 讀屏會把它當成可以點的東西 */
 export const relayTip = (own: object, handlers: React.MutableRefObject<TipHandlers>, part?: 'hover' | 'focus'): Record<string, (event: React.SyntheticEvent) => void> =>
-  Object.fromEntries((part === 'hover' ? HOVER : part ? FOCUS : [...HOVER, ...FOCUS]).map((name) => [name, (event: React.SyntheticEvent) => { (own as TipHandlers)[name]?.(event); handlers.current[name]?.(event) }]))
+  Object.fromEntries((part === 'hover' ? HOVER : part ? FOCUS : [...HOVER, ...FOCUS]).map((name) => [name, (event: React.SyntheticEvent) => { (own as TipHandlers)[name]?.(event); handlers.current[name.replace('Capture', '')]?.(event) }]))
 
 /** 不畫東西。Radix 交給觸發點的 ref 與事件,由這裡轉給 `anchor` */
 const TipAnchor = /* @__PURE__ */ React.forwardRef<HTMLElement, { anchor: React.RefObject<HTMLElement | null>; handlers: React.MutableRefObject<TipHandlers> }>(({ anchor, handlers, ...tip }, ref) => {
