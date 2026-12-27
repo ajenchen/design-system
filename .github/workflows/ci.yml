@@ -732,7 +732,6 @@ jobs:
       - name: Focused governance and release SSOT checks
         if: matrix.part == 'd'
         run: |
-          node --test infra/governance/test/ci-workflow-scope.test.mjs
           # 出貨的 Playwright 安裝(BL-589 / BL-576 第 6 點):Linux 系統函式庫的 apt 只讀發行版簽章來源;宣告 playwrightBrowserMirror 才帶 PLAYWRIGHT_DOWNLOAD_HOST;
           # 封閉網路下載不到印「沒量到」。全用假工具(PATH 前置假 apt-get / sudo),不碰這台的 apt。
           node --test infra/governance/test/playwright-runtime.test.mjs
@@ -3810,6 +3809,9 @@ jobs:
 
       - name: Governance control-plane suites
         run: |
+          # 守「每個 job 分幾格、每一步在哪一格」的這支,只能住在不分格又必過的 job:住在 verify-static 某一格時,那一格從 matrix 掉了,
+          # 它自己就跟著不跑,彙總只看到剩下的格全綠(2026-12-27,BL-1450)。
+          node --test infra/governance/test/ci-workflow-scope.test.mjs
           # test:provider-neutral-residue / test:waived-self-review 已在下一行的組合指令裡(package.json),不另外單跑。
           npm run --silent test:governance-evidence-control-plane
           npm run --silent test:governance-control-plane

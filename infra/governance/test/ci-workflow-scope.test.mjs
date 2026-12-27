@@ -420,12 +420,16 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const command of [
       'node scripts/tests/gates/static/test-check-field-cascade-resolve.mjs',
       'node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs',
-      'node --test infra/governance/test/ci-workflow-scope.test.mjs',
       'npm run --silent audit:workflow-security',
       'node --test infra/governance/test/release-workflow.test.mjs',
       'node scripts/gates/static/governance-build-graph.mjs --check',
       'node scripts/gates/static/previous-release-upgrade-compat.mjs --selftest',
     ]) verifyStatic.onlyIn(new RegExp(`^${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), 'd')
+    // 守分格的這支自己只准在不分格、必過、不依改動略過的 job 跑:住在某一格時,那一格從 matrix 掉了它就不跑,CI 照樣綠
+    const self = 'node --test infra/governance/test/ci-workflow-scope.test.mjs', home = loadYaml(source).jobs['governance-control-plane']
+    assert.deepEqual([home.strategy, home.if, home.needs, home['continue-on-error']], [undefined, undefined, undefined, undefined], 'governance-control-plane 不分格、不帶條件(守分格的那支住在這裡)')
+    assert.deepEqual(home.steps.filter((s) => (s.run ?? '').split('\n').some((line) => line.trim() === self)).map((s) => [s.if, s['continue-on-error']]), [[undefined, undefined]], `governance-control-plane 必須剛好一步跑「${self}」,而且不帶條件`)
+    assert.equal(source.split('\n').filter((line) => line.trim() === self).length, 1, `ci.yml 只准一處跑「${self}」(放進分格的 job = 那一格掉了就沒人守)`)
     // 2026-12-23:不進瀏覽器的判定表與靜態閘從瀏覽器 job 搬到第 b 格(紅得早、不佔瀏覽器 job 的時間)。
     // 守:每支在第 b 格剛好一行,而且整份 ci.yml 只有這一處 —— 掉了、搬回瀏覽器 job、兩邊都跑,都指名那一支紅。
     for (const command of [
