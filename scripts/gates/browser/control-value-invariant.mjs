@@ -9,9 +9,10 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#單選 vs 多選 「打開之後才出現的,出現時反白補放到它、捲到看得見」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「用滑鼠、鍵盤或打字打開都通知一次,收起也一次」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#欄位內搜尋框的寬度 「欄位內搜尋框的最小寬 = **打的字的寬 + 插入點**,空的時候只剩插入點」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「可以改的時候送得出值的控件(給了 `name`),唯讀時照舊送同一個值;停用的不送」
  * @implements packages/design-system/src/components/Input/input.spec.md#寬度(`width`;Auto-width AR46,2026-04-21) 「寬度上限 = 父容器可用寬(wrapper `inline-flex w-auto max-w-full`);超過後 input 不再增寬」
  * @gate-contract
- *   保證: 控件的值怎麼顯示、怎麼改。
+ *   保證: 控件的值怎麼顯示、怎麼改、怎麼送出。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
  *        CheckboxGroup 的選項在檢視時(group-names):每一項都列(沒勾的也列)、圖示對、讀屏念一次「選項名稱 + 是 / 否」,名稱不是手形;圖示在唯讀方框的正中間,名稱與說明的位置、字級、行高、字色、列高、
  *        換行跟同一組唯讀逐項相同(直排、橫排、窄到換行、頭像加說明、lg)。
@@ -21,6 +22,7 @@
  *        單選清單已選的那一項打開之後才出現(late-*:選項晚到、先到一部分、打開才重抓、值晚到):Enter / 空白 / Tab 都不改值、那一列看得見;使用者搬過反白、滑過選項、打過字就照他的。
  *        下拉欄位的開關通知(told-*:Select、Combobox、PeoplePicker):點、Enter、空白、↓、打字打開各恰一次「開」,Esc、選完、清除 × 收起各恰一次「關」,關著再按 Esc 不通知。
  *        Combobox 換行又在欄位內搜尋(wrap-caret):標籤剛好佔滿最後一列時,點進去看得到插入點(染紅後數像素),欄位高與不可搜尋時相同(不多一列)。
+ *        原生表單送出(form-*):給了 name 的控件,唯讀(原生 readOnly、mode、Field 三種寫法)送的跟可以改時一樣,沒有值也一樣;停用的不送。
  *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
@@ -435,5 +437,60 @@ process.exitCode ||= await runSourceRows({
   mutants: [
     { id: 'hug-no-cap', group: 'hug-room', what: '依內容寬的輸入框沒有上限(修前)', file: 'components/Input/input.tsx', red: ['hug-room'], apply: recapped('hug-no-cap', "'inline-flex w-auto'") },
     { id: 'hug-as-fill', group: 'hug-room', what: '依內容寬的輸入框變成撐滿', file: 'components/Input/input.tsx', red: ['hug-room'], apply: recapped('hug-as-fill', "'w-full'") },
+  ],
+})
+
+// ── 送出 ──
+// 會隨原生表單送的控件都在這裡;有值、沒有值各一份。DatePicker、TimePicker、Combobox、LinkInput、多選的 PeoplePicker 可以改時就不送,不在表裡
+const FORM_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Field } from '@/design-system/components/Field/field'
+import { Input } from '@/design-system/components/Input/input'
+import { Textarea } from '@/design-system/components/Textarea/textarea'
+import { NumberInput } from '@/design-system/components/NumberInput/number-input'
+import { Select } from '@/design-system/components/Select/select'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Switch } from '@/design-system/components/Switch/switch'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { Slider } from '@/design-system/components/Slider/slider'
+const w = window as any, noop = () => {}
+const LIN = { id: 'lin', name: '林怡君' }, OPTIONS = [{ value: 'net30', label: '月結 30 天' }]
+const CONTROLS: Record<string, (full: boolean, p: any) => React.ReactNode> = {
+  Input: (full, p) => <Input name="v" value={full ? '林怡君' : ''} onChange={noop} {...p} />,
+  Textarea: (full, p) => <Textarea name="v" value={full ? '月底前付款' : ''} onChange={noop} {...p} />,
+  NumberInput: (full, p) => <NumberInput name="v" value={full ? 1200 : null} {...p} />,
+  Select: (full, p) => <Select name="v" options={OPTIONS} value={full ? 'net30' : undefined} {...p} />,
+  PeoplePicker: (full, p) => <PeoplePicker name="v" people={[LIN]} value={full ? LIN : null} {...p} />,
+  RadioGroup: (full, p) => <RadioGroup name="v" value={full ? 'mail' : ''} {...p}><RadioGroupItem value="mail" label="電子郵件" /></RadioGroup>,
+  Checkbox: (full, p) => <Checkbox name="v" checked={full} {...p} />, Switch: (full, p) => <Switch name="v" checked={full} {...p} />,
+  Slider: (full, p) => <Slider name="v" value={full ? [20, 60] : [0]} {...p} />,
+}
+const WAYS: Record<string, [any, any]> = { edit: [{}, {}], readOnly: [{}, { readOnly: true }], fieldReadonly: [{ mode: 'readonly' }, {}], disabled: [{}, { disabled: true }], fieldDisabled: [{ disabled: true }, {}] }
+const Forms = () => <>{Object.entries(CONTROLS).flatMap(([kind, make]) => Object.entries(WAYS).flatMap(([way, [field, own]]) => [true, false].map((full) => <form key={kind + way + full} data-form={[kind, full ? '有值' : '沒有值', way].join('|')}><Field {...field}>{make(full, own)}</Field></form>)))}</>
+const root = createRoot(document.getElementById('root')!)
+w.__show = (id: string) => root.render(<TooltipProvider key={id}><div data-case={id}><Forms /></div></TooltipProvider>)
+root.render(<p data-harness-ready="">ready</p>)
+`
+const sentRow = (id, what, judge) => ({ id, group: 'form', show: 'forms', what, run: async ({ page }) => {
+  const sent = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-form]')].map((form) => [form.dataset.form, [...new FormData(form).entries()].map(([name, value]) => `${name}=${value}`).join('&') || '不送'])))
+  const cells = Object.keys(sent).map((key) => key.split('|')), edit = (kind, full) => sent[`${kind}|${full}|edit`]
+  if (cells.length !== 90 || ['Input', 'Textarea', 'NumberInput', 'Select', 'PeoplePicker'].some((kind) => edit(kind, '沒有值') !== 'v=')) throw new InstrumentError(`${id}:可以改的空欄位沒有送出空字串(${JSON.stringify(sent).slice(0, 200)})—— 量不到`)
+  const bad = cases(cells, judge).filter(([kind, full, way]) => sent[`${kind}|${full}|${way}`] !== judge(way, edit(kind, full)))
+  return [bad.length === 0, bad.length ? bad.map(([kind, full, way]) => `${kind} ${full} ${way} 送「${sent[`${kind}|${full}|${way}`]}」,應為「${judge(way, edit(kind, full))}」`).join(';') : `${cases(cells, judge).length} 格都對`]
+} })
+const cases = (cells, judge) => cells.filter(([, , way]) => judge(way, '') !== undefined)
+process.exitCode ||= await runSourceRows({
+  name: 'control-form', harness: FORM_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
+  rows: [
+    sentRow('form-readonly', '唯讀送的跟可以改時一樣,沒有值也一樣', (way, edit) => (way === 'readOnly' || way === 'fieldReadonly' ? edit : undefined)),
+    sentRow('form-disabled', '停用的不送', (way) => (way === 'disabled' || way === 'fieldDisabled' ? '不送' : undefined)),
+  ],
+  mutants: [
+    { id: 'empty-input-missing', group: 'form', what: '唯讀又沒有值的 Input 少了那一欄(修前)', file: 'components/Input/input.tsx', red: ['form-readonly'], apply: (s) => replaceOnce(s, /!isView && <ReadonlyFormValue/, 'false && <ReadonlyFormValue') },
+    { id: 'empty-textarea-missing', group: 'form', what: '唯讀又沒有值的 Textarea 少了那一欄(修前)', file: 'components/Textarea/textarea.tsx', red: ['form-readonly'], apply: (s) => replaceOnce(s, /!isView && <ReadonlyFormValue/, 'false && <ReadonlyFormValue') },
+    { id: 'disabled-slider-sent', group: 'form', what: '停用的滑桿照樣送出(修前)', file: 'components/Slider/slider.tsx', red: ['form-disabled'], apply: (s) => replaceOnce(s, /name=\{off \? undefined : props\.name\}/, 'name={props.name}') },
   ],
 })
