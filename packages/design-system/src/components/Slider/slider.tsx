@@ -246,7 +246,7 @@ const Slider = React.forwardRef<
           // Radix 1.6 自己改成 `focus({ focusVisible: false })`,同一個意思(lib/pointer-focus-guard.ts 第三個差異)
           onPointerDown={pointerFocusGuard.onPointerDown}
           onFocus={pointerFocusGuard.onFocus}
-          onKeyDown={(e) => { pointerFocusGuard.onKeyDown(e); skipModified(e) }}
+          onKeyDown={skipModified(pointerFocusGuard.onKeyDown)}
           onBlur={pointerFocusGuard.onBlur}
         />
       ))}

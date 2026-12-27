@@ -75,7 +75,7 @@ const AccordionTrigger = React.forwardRef<
         'disabled:text-fg-disabled disabled:cursor-not-allowed disabled:hover:text-fg-disabled',
         className,
       )}
-      onKeyDown={(e) => { onKeyDown?.(e); skipModified(e) }}
+      onKeyDown={skipModified(onKeyDown)}
       {...props}
     >
       {children}

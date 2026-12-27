@@ -218,7 +218,7 @@ export function routeTypingToSearch(e: React.KeyboardEvent, { open, openNow, sea
   /** 打開之後的搜尋框(欄位內 / 浮層內) */
   searchBox: () => HTMLElement | null | undefined
 }): boolean {
-  if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return false
+  if (e.target !== e.currentTarget || hasModifier(e)) return false
   const typing = isImeComposing(e) || e.key === 'Process' || (e.key.length === 1 && e.key !== ' ')
   if (!typing) return false
   if (!open) openNow()
@@ -347,7 +347,7 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
 
   const onKeyDown = React.useCallback((e: React.KeyboardEvent) => {
     const p = latest.current
-    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (hasModifier(e)) return
     // IME 組字中不動(判準唯一住所 lib/ime-composition.ts)
     if (isImeComposing(e)) return
     if (!p.open || e.defaultPrevented) return

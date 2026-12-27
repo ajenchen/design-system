@@ -7001,7 +7001,7 @@ function DataTableInner<TData extends RowData>(
     const doc = centerBodyRef.current?.ownerDocument ?? document
     let timer = 0
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.key !== 'Tab' || hasModifier(e)) return
       const box = centerBodyRef.current
       tabKeyRef.current = { shift: e.shiftKey, left: box?.scrollLeft ?? 0, top: box?.scrollTop ?? 0 }
       window.clearTimeout(timer)
@@ -7039,7 +7039,7 @@ function DataTableInner<TData extends RowData>(
     entry.focus(entry === scrollStopRef.current ? { preventScroll: true } : undefined)
   }, [bodyTabOrder, applyScrollX])
   const onBodyTabKey = React.useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'Tab' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.key !== 'Tab' || e.defaultPrevented || hasModifier(e)) return
     const box = e.currentTarget
     // 往回走時跳過目前這一項的群組根(單選鈕、分段控制):焦點給它會轉回同一項,走不出去(見 compositeRootOf)
     const ownRoot = e.shiftKey && document.activeElement ? compositeRootOf(document.activeElement) : null
@@ -7364,7 +7364,7 @@ function DataTableInner<TData extends RowData>(
   // (直向一格 = 一列高的量級 KEYBOARD_HSCROLL_PX;一頁 = 可視列區高扣一列,同瀏覽器「保留一點重疊」的翻頁)。
   const onScrollerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (enabled) skipRootOnShiftTab(e)
-    if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.target !== e.currentTarget || hasModifier(e)) return
     const cb = centerBodyRef.current
     if (!cb) return
     const [down, dir] = CELL_STEP[e.key] ?? [0, 0]

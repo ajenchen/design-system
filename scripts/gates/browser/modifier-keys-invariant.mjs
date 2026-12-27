@@ -134,27 +134,29 @@ const row = ({ id, group = id, what, at, read, keys, before = [], click, opens, 
 } })
 
 const gone = (pattern) => (s) => replaceOnce(s, pattern, '')
+/** 拿掉包在外面的 skipModified,裡面原來那一支照跑 */
+const bare = (pattern) => (s) => replaceOnce(s, pattern, '$1')
 const MUTANTS = [
   ['rating', 'components/Rating/rating.tsx', gone(/ \|\| hasModifier\(e\)/)],
   ['month', 'components/Calendar/calendar-month-keyboard.ts', gone(/if \(hasModifier\(event\)\) return\n/)],
   ['slots', 'components/Calendar/calendar-time-grid.tsx', gone(/ \|\| hasModifier\(event\)/)],
   ['days', 'components/DateGrid/date-grid.tsx', gone(/\n {8}DayButton: ModifierSafeDayButton,/)],
   ['time', 'components/TimePicker/time-columns.tsx', gone(/if \(hasModifier\(e\)\) return\n/)],
-  ['slider', 'components/Slider/slider.tsx', gone(/; skipModified\(e\)/)],
-  ['accordion', 'components/Accordion/accordion.tsx', gone(/; skipModified\(e\)/)],
+  ['slider', 'components/Slider/slider.tsx', bare(/skipModified\((pointerFocusGuard\.onKeyDown)\)/)],
+  ['accordion', 'components/Accordion/accordion.tsx', bare(/skipModified\((onKeyDown)\)/)],
   ['resize', 'patterns/resize-handle/resize-handle.tsx', gone(/ \|\| hasModifier\(e\)/)],
   ['fab', 'components/AgentPanel/agent-panel-fab.tsx', gone(/if \(hasModifier\(e\)\) return\n/)],
   ['sheet', 'components/DataTable/data-table.tsx', gone(/if \(e\.key\.startsWith\('Arrow'\) && hasModifier\(e\)\) return\n/)],
   ['sort', 'lib/drag-visual.ts', gone(/ \|\| hasModifier\(event\)/)],
-  ['menu', 'components/DropdownMenu/dropdown-menu-keyboard.ts', gone(/(?<=handleMenuTab\(event, keyboard\)\n)      skipModified\(event\)\n(?=    \},\n    \/\/ 選單已經在收)/)],
-  ['submenu', 'components/DropdownMenu/dropdown-menu.tsx', gone(/; skipModified\(e\)/)],
-  ['menu-button', 'components/DropdownMenu/dropdown-menu-keyboard.ts', gone(/; if \(!e\.altKey\) skipModified\(e\)/)],
+  ['menu', 'components/DropdownMenu/dropdown-menu-keyboard.ts', bare(/skipModified\((\(event: React\.KeyboardEvent<T>\) => \{\n      onKeyDown\?\.\(event\)\n      handleMenuTab\(event, keyboard\)\n    \})\)(?=,\n    \/\/ 選單已經在收)/)],
+  ['submenu', 'components/DropdownMenu/dropdown-menu.tsx', bare(/skipModified\((props\.onKeyDown)\)/)],
+  ['menu-button', 'components/DropdownMenu/dropdown-menu-keyboard.ts', gone(/; if \(!e\.altKey\) skipModified\(\)\(e\)/)],
 ].map(([id, file, apply]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply }))
 const FIELDS = [['select', 'components/Select/select.tsx', /isOpenKey\(e\) && !open/], ['combobox', 'components/Combobox/combobox.tsx', /isOpenKey\(e\) && !open/], ['date', 'components/DatePicker/date-picker.tsx', /e\.key === ' ' \|\| isOpenKey\(e\)/], ['date-typed', 'components/DatePicker/date-picker.tsx', /isOpenKey\(e\) && !open/], ['time-field', 'components/TimePicker/time-picker.tsx', /isOpenKey\(e\)/]]
 MUTANTS.push(...FIELDS.map(([id, file, pattern]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply: (s) => replaceOnce(s, pattern, (m) => m.replace('isOpenKey(e)', "e.key === 'ArrowDown'")) })))
 MUTANTS.push({ id: 'typing-steals', group: 'typing', what: '字打在欄位裡時,轉給清單的 ↑↓ 不分有沒有按著修飾鍵(修前)', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['select-typing', 'combobox-typing'], apply: (s) => replaceOnce(s, /hasModifier\(e\) \|\| /, '') })
-MUTANTS.push({ id: 'alt-down-shut', group: 'select', what: '欄位把 Alt+↓ 也擋掉', file: 'lib/modifier-keys.ts', red: ['select'], apply: (s) => replaceOnce(s, /\(e\.altKey \|\| !hasModifier\(e\)\)/, '!hasModifier(e)') })
-MUTANTS.push({ id: 'alt-down-shut-menu', group: 'menu-button', what: '選單鈕把 Alt+↓ 也擋掉', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['menu-button'], apply: (s) => replaceOnce(s, /if \(!e\.altKey\) skipModified\(e\)/, 'skipModified(e)') })
+MUTANTS.push({ id: 'alt-down-shut', group: 'select', what: '欄位把 Alt+↓ 也擋掉', file: 'lib/modifier-keys.ts', red: ['select'], apply: (s) => replaceOnce(s, /!\(e\.ctrlKey \|\| e\.metaKey\)/, '!hasModifier(e)') })
+MUTANTS.push({ id: 'alt-down-shut-menu', group: 'menu-button', what: '選單鈕把 Alt+↓ 也擋掉', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['menu-button'], apply: (s) => replaceOnce(s, /if \(!e\.altKey\) skipModified\(\)\(e\)/, 'skipModified()(e)') })
 MUTANTS.push({ id: 'days-product-deaf', group: 'days', what: '日期格擋掉之後,產品的 onDayKeyDown 也收不到', file: 'components/DateGrid/date-grid.tsx', red: ['days'],
   apply: (s) => replaceOnce(s, /hasModifier\(e\) \? onDayKeyDown\?\.\([^)]*\)/, 'hasModifier(e) ? undefined') })
 

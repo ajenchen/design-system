@@ -20,7 +20,7 @@ import { flushSync } from 'react-dom'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
-import { skipModified } from '@/design-system/lib/modifier-keys'
+import { hasModifier, skipModified } from '@/design-system/lib/modifier-keys'
 import { noteLayerLeftOpen, pointAtContent, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
@@ -98,7 +98,7 @@ const DropdownMenuLevelContext = React.createContext<DropdownMenuLevel | null>(n
  */
 function handleMenuTab(event: React.KeyboardEvent<HTMLElement>, keyboard: DropdownMenuKeyboard | null) {
   if (!keyboard || event.key !== 'Tab' || event.defaultPrevented) return
-  if (event.altKey || event.ctrlKey || event.metaKey) return
+  if (hasModifier(event)) return
   if ((event.target as Element).closest('[data-radix-menu-content]') !== event.currentTarget) return
   const opener = keyboard.resolveOpener?.() ?? menuOpener(keyboard.triggerRef.current, keyboard.contentRef.current)
   if (!opener) return // 找不到開啟者 → 留給 Radix 預設(不動),總比把焦點丟到頁尾好
@@ -272,7 +272,7 @@ export function triggerPointerFocusHandlers(own: TriggerFocusHandlers): Required
       ignoreOpeningRelease(e.currentTarget.ownerDocument, { x: e.clientX, y: e.clientY })
     },
     onFocus: (e) => { own.onFocus?.(e); pointerFocusGuard.onFocus(e) },
-    onKeyDown: (e) => { own.onKeyDown?.(e); pointerFocusGuard.onKeyDown(e); if (!e.altKey) skipModified(e) }, // `Alt+↓` 是標準的打開鍵,照舊打開
+    onKeyDown: (e) => { own.onKeyDown?.(e); pointerFocusGuard.onKeyDown(e); if (!e.altKey) skipModified()(e) }, // `Alt+↓` 是標準的打開鍵,照舊打開
     onBlur: (e) => { own.onBlur?.(e); pointerFocusGuard.onBlur(e) },
   }
 }
@@ -402,11 +402,10 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     ref: setRef,
     /** 交給 Radix Content 的 key:每次打開換一份新的內容(見上方說明) */
     contentKey: session.key,
-    onKeyDown: (event: React.KeyboardEvent<T>) => {
+    onKeyDown: skipModified((event: React.KeyboardEvent<T>) => {
       onKeyDown?.(event)
       handleMenuTab(event, keyboard)
-      skipModified(event)
-    },
+    }),
     // 選單已經在收 → 這一下不屬於它,交給下一層(lib/overlay-escape.ts);其餘照舊交給 consumer,再由 Radix 預設關整棵
     escapeProps: { onEscapeKeyDown: (event: KeyboardEvent) => {
       if (passEscapeOnIfClosing(event, keyboard?.contentRef.current)) return
@@ -437,11 +436,10 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
   const setRef = useComposedRefs<T>(nodeRef as React.Ref<T>, useItemRemovalRelay(), ref)
   return {
     ref: setRef,
-    onKeyDown: (event: React.KeyboardEvent<T>) => {
+    onKeyDown: skipModified((event: React.KeyboardEvent<T>) => {
       onKeyDown?.(event)
       handleMenuTab(event, keyboard)
-      skipModified(event)
-    },
+    }),
     escapeProps: { onEscapeKeyDown: (event: KeyboardEvent) => {
       if (passEscapeOnIfClosing(event, nodeRef.current)) return
       onEscapeKeyDown?.(event)

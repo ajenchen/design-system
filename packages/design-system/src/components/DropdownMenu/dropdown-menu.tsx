@@ -557,7 +557,7 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
       )}
       {...rowAttributes}
       {...props}
-      onKeyDown={(e) => { props.onKeyDown?.(e); skipModified(e) }}
+      onKeyDown={skipModified(props.onKeyDown)}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
       onPointerMove={touchAsHoverTwice(props.onPointerMove)}
       onPointerLeave={touchAsHoverTwice(props.onPointerLeave)}
