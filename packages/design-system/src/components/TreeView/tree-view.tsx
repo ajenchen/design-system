@@ -681,7 +681,11 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     const autoExpandTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
     const autoExpandIdRef = React.useRef<string | null>(null)
     // 2026-05-16 audit codex Round 6:unmount cleanup(原 cleanup 只在 dragEnd/dragCancel,unmount-during-drag 漏 cancel)
-    React.useEffect(() => () => { if (autoExpandTimerRef.current) clearTimeout(autoExpandTimerRef.current) }, [])
+    const cancelAutoExpand = React.useCallback(() => {
+      if (autoExpandTimerRef.current) clearTimeout(autoExpandTimerRef.current)
+      autoExpandTimerRef.current = null
+    }, [])
+    React.useEffect(() => cancelAutoExpand, [cancelAutoExpand])
     // Ref for toggleExpand — handleDragOver 定義在 toggleExpand 之前(hook 順序限制),
     // 用 ref 打斷 temporal dead zone。
     const toggleExpandRef = React.useRef<(id: string) => void>(() => {})
@@ -764,7 +768,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       // 不設 dropTarget(拖 folder 進自己子樹會發出非法 TreeDragEndEvent;guard SSOT = isInSubtree,
       // 鍵盤 reorder 路徑共用同一 helper)。
       if (!over || isInSubtree(String(over.id), String(active.id))) {
-        if (autoExpandTimerRef.current) { clearTimeout(autoExpandTimerRef.current); autoExpandTimerRef.current = null }
+        cancelAutoExpand()
         setDropTarget(null)
         return
       }
@@ -845,16 +849,16 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       if (position === 'inside' && hasChildren && !expandedIds.has(String(over.id))) {
         // 已經在等同一個資料夾 → 不重新計時(每一步移動都會走到這裡,手微微抖動不該讓它永遠不展開)
         if (autoExpandTimerRef.current && autoExpandIdRef.current === String(over.id)) return
-        if (autoExpandTimerRef.current) clearTimeout(autoExpandTimerRef.current)
+        cancelAutoExpand()
         autoExpandIdRef.current = String(over.id)
         autoExpandTimerRef.current = setTimeout(() => {
           autoExpandTimerRef.current = null
           toggleExpandRef.current(String(over.id))
         }, 500)
       } else {
-        if (autoExpandTimerRef.current) { clearTimeout(autoExpandTimerRef.current); autoExpandTimerRef.current = null }
+        cancelAutoExpand()
       }
-    }, [expandedIds, isInSubtree, size])
+    }, [cancelAutoExpand, expandedIds, isInSubtree, size])
 
     const dropTargetRef = React.useRef(dropTarget)
     dropTargetRef.current = dropTarget
@@ -919,7 +923,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
 
     const handleDragEnd = React.useCallback((event: DragEndEvent) => {
       dragOutcomeRef.current = null
-      if (autoExpandTimerRef.current) { clearTimeout(autoExpandTimerRef.current); autoExpandTimerRef.current = null }
+      cancelAutoExpand()
       const { active, over } = event
       const dt = dropTargetRef.current
       // descendant guard 同 handleDragOver(dt 已由 dragOver guard 保證為 null,此為 belt-and-braces)
@@ -934,13 +938,13 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
       setDraggingId(null)
       setDropTarget(null)
-    }, [onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination])
+    }, [cancelAutoExpand, onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination])
 
     const handleDragCancel = React.useCallback(() => {
-      if (autoExpandTimerRef.current) { clearTimeout(autoExpandTimerRef.current); autoExpandTimerRef.current = null }
+      cancelAutoExpand()
       setDraggingId(null)
       setDropTarget(null)
-    }, [])
+    }, [cancelAutoExpand])
 
     // ── Actions ──
     const toggleExpand = React.useCallback(
