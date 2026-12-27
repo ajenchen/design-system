@@ -28,12 +28,16 @@ export function onlyAddedOrRemoved(before: readonly RowLike[], after: readonly R
  * 捲在最上面時不留(`scrolled` 回 false):新的列要看得到,同瀏覽器。
  */
 export function useKeepPlace<R extends RowLike>(rows: readonly R[], scrolled: () => boolean): { ids: readonly R[]; before: readonly R[]; keep: boolean } {
-  const held = React.useRef({ ids: rows, seen: rows })
-  const { ids, seen } = held.current
-  if (seen === rows) return { ids, before: ids, keep: false }
-  const same = ids.length === rows.length && rows.every((row, i) => row.id === ids[i]!.id)
-  held.current = { ids: same ? ids : rows, seen: rows }
-  return { ids: held.current.ids, before: ids, keep: !same && scrolled() && onlyAddedOrRemoved(ids, rows) }
+  const held = React.useRef({ seen: rows, ids: rows, before: rows, keep: false })
+  if (held.current.seen !== rows) {
+    const { ids } = held.current
+    const same = ids.length === rows.length && rows.every((row, i) => row.id === ids[i]!.id)
+    held.current = { seen: rows, ids: same ? ids : rows, before: ids, keep: !same && scrolled() && onlyAddedOrRemoved(ids, rows) }
+  }
+  const { ids, before, keep } = held.current
+  // 提交了才算用掉:提交之前可能重畫好幾遍(StrictMode、重畫中又更新狀態),每一遍要拿到同一個答案
+  React.useLayoutEffect(() => { held.current.before = held.current.ids; held.current.keep = false })
+  return { ids, before, keep }
 }
 
 /**
