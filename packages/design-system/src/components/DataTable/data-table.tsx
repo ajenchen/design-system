@@ -4770,7 +4770,8 @@ function DataTableInner<TData extends RowData>(
     if (!heldColumnSizing) touched.clear()
   })
 
-  const syncSharedRowHeights = React.useCallback((full = true) => {
+  /** full = 全量;不是的話只量還沒量過的列,加上 `again` 點名要重量的列號 */
+  const syncSharedRowHeights = React.useCallback((full = true, again: readonly number[] = []) => {
     const prev = sharedRowHeightsRef.current
     if (!rowsMayGrow || !multiRegion) {
       if (prev.size) setSharedRowHeights(new Map())
@@ -4790,7 +4791,7 @@ function DataTableInner<TData extends RowData>(
     // 原本每次都清掉所有列的 minHeight → 逐列 getBoundingClientRect → 寫回,一趟三次 layout,
     // 且掛在無依賴的 layoutEffect 上每次 render 都跑 —— 火焰圖裡 getBoundingClientRect 佔最大宗。
     // full=true(掛載 / 尺寸 / 字型 / 資料或欄寬變動)才全量重量。
-    const els = full ? all : all.filter((el) => !prev.has(Number(el.dataset.rowIndex)))
+    const els = full ? all : all.filter((el) => !prev.has(Number(el.dataset.rowIndex)) || again.includes(Number(el.dataset.rowIndex)))
     if (els.length === 0) {
       if (full && prev.size) setSharedRowHeights(new Map())
       return
@@ -4803,7 +4804,7 @@ function DataTableInner<TData extends RowData>(
     // 先存下現有 inline min-height(React 認為它已經寫上去了,不會替我們補寫回來),再整批清空。
     const saved = els.map((el) => el.style.minHeight)
     for (const el of els) el.style.minHeight = ''
-    const next = full ? new Map<number, number>() : new Map(prev)
+    const next = full ? new Map<number, number>() : new Map([...prev].filter(([idx]) => !again.includes(idx)))
     const heights: number[] = []
     for (const el of els) {
       const idx = Number(el.dataset.rowIndex)
@@ -4849,17 +4850,35 @@ function DataTableInner<TData extends RowData>(
   // 修前不重量:內容消失後列停在長高後的高(55.59 對自然 40)、固定高的表出現時三區錯開(55.59 / 40 / 40)。用「此刻宣告的列 id」當鍵,不拿函式身分(同 cellErrorsKey)。
   const extraContentKey = React.useMemo(() => (getRowHasExtraContent ? rows.filter((r) => getRowHasExtraContent(r.original) === true).map((r) => r.id).join('\u0000') : ''), [rows, getRowHasExtraContent])
   React.useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
-  // 離開編輯、資料沒換(按 Esc、沒改就離開):上面那條不會跑,編輯時撐高的列會停在撐高後的高。只重量那一列;有存檔的,資料換了照上面全量重量
+  // 正在編輯的那一列:進編輯(錯誤訊息收起)、打字(刪掉幾行)、離開而資料沒換(按 Esc、沒改),上面那條都不會跑,列會停在撐高後的高 → 只重量那一列。
+  // 編輯框撐滿整格,格子的盒看不出內容變矮(lib/row-height-watch.ts),所以打字時直接重量;沒撐高的列不量。字變多也可能變矮(長網址中間打一個空白),不挑
   const editedCellRef = React.useRef(editingCellId)
   React.useLayoutEffect(() => {
+    const remeasure = (...cellIds: (string | null)[]) => {
+      const tall = cellIds.flatMap((id) => (id == null ? [] : editingRowIndexesOf(id, rows.map((r) => r.id), table.getAllLeafColumns().map((c) => c.id)))).filter((idx) => (sharedRowHeightsRef.current.get(idx) ?? 0) > rowHeightWatchInputRef.current.standard + 0.5)
+      if (tall.length > 0) syncSharedRowHeights(false, tall)
+    }
     const left = editedCellRef.current
     editedCellRef.current = editingCellId
-    if (left == null || left === editingCellId) return
-    const known = sharedRowHeightsRef.current
-    const tall = editingRowIndexesOf(left, rows.map((r) => r.id), table.getAllLeafColumns().map((c) => c.id)).filter((idx) => (known.get(idx) ?? 0) > rowHeightWatchInputRef.current.standard + 0.5)
-    if (tall.length === 0) return
-    for (const idx of tall) known.delete(idx)
-    syncSharedRowHeights(false)
+    if (left !== editingCellId) remeasure(left, editingCellId)
+    const container = rowsContainerRef.current
+    if (editingCellId == null || !container) return
+    let frame = 0
+    const onInput = (e: Event) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        // 先只問打字的那一區(三區都拿掉再排,每打一個字多忙一倍):比寫回的高矮了,才重量整列
+        const row = (e.target as Element).closest<HTMLElement>('[data-row-index]')
+        const held = row?.style.minHeight ?? ''
+        if (!row || !(parseFloat(held) > rowHeightWatchInputRef.current.standard + 0.5)) return
+        row.style.minHeight = ''
+        const own = layoutBoxHeight(row)
+        row.style.minHeight = held
+        if (own < parseFloat(held) - 0.5) remeasure(editingCellId)
+      })
+    }
+    container.addEventListener('input', onInput)
+    return () => { cancelAnimationFrame(frame); container.removeEventListener('input', onInput) }
   }, [editingCellId, rows, table, syncSharedRowHeights])
   // 置中的表裡「有一列比其他置中列高」的開發提醒(2026-12-11 BL-416、BL-428;規格「四、行高模式」垂直對齊):量此刻畫出來的置中列,
   // 某一列比其他置中列高(> 0.5px)、撐高它的格子不是 DS 自己負責置中的兩行格、也不是每一列都有 → 開發時提醒一次、逐一指名那幾列與欄。

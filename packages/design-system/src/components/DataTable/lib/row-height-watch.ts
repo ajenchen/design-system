@@ -7,6 +7,7 @@
  *   加列、刪列、重量後寫回 min-height 也會改容器高,那時各區齊平,不重量。
  * - **變矮**:列被寫回的 min-height 撐著,列與容器都不會動,所以另外觀察「長高過的列」裡格子內容的盒(`data-dt-cell-box`,不隨列拉伸)。
  *   標準列高的列一個都不觀察。盒的高由回呼直接給,不另外讀版面;換算後等於上次量到的列高(= 重量已經算進去)就不重量。
+ *   登記只有一個入口(`record`),每次重量都走:記的換算不回量到的高就整份重記 —— 錯誤訊息出現、藏欄再放回、換釘選區,盒都會換成別的元素。
  *
  * 換上字型時,「字型載完」(data-table.tsx 聽 loadingdone)一定重量一次,不為同一套字型量兩次。換好的排版跟那則通知誰先到都有:
  * 排版先到 → 先等通知,還不齊才量(還在載就只等兩個影格);通知先到、已經量過 → 等量到的高寫回畫面(兩個影格),還不齊才量(`hold`)。
@@ -14,6 +15,7 @@
  * 一次回呼最多重量一次:瀏覽器每個畫面影格只送一次,連續變動(展開動畫)不會在同一影格重複量。
  * 虛擬捲動的表容器高 = 估計總高,捲動中一直在變,第二條改成看每一區掛著的列(`see`):列比寫回的 min-height 高 = 有一區自己長高,才重量。
  * 自己長高的列捲出去就卸下來,格子裡展開的東西跟著收掉 —— 交回那一列量過的高(`forget`),捲回來重新量,不停在長高後的高(2026-12-25)。
+ * 其他高列捲回來是新的元素、列高還記著,不重量;「列高 − 盒高」記在哪一區第幾列上(`chromeAt`),直接接著看。
  */
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { OWN_ROW } from './own-table'
@@ -54,11 +56,12 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
   const tallRows = new WeakMap<HTMLElement, TallRow>()
   const rowOfBox = new WeakMap<Element, HTMLElement>()
 
-  const observeBoxes = (row: HTMLElement, tall: TallRow) => {
-    for (const box of row.querySelectorAll<HTMLElement>('[data-dt-cell-box]')) {
-      // 格子裡再放一張表時,裡面那張表的盒不是這一列的
-      if (tall.boxes.has(box) || box.closest('[data-row-auto]') !== row) continue
-      tall.boxes.set(box, layoutBorderBox(box).height)
+  // 格子裡再放一張表時,裡面那張表的盒不是這一列的
+  const boxesIn = (row: HTMLElement) => [...row.querySelectorAll<HTMLElement>('[data-dt-cell-box]')].filter((box) => box.closest('[data-row-auto]') === row)
+  const startWatching = (row: HTMLElement, tall: TallRow) => {
+    tallRows.set(row, tall)
+    for (const box of tall.boxes.keys()) {
+      if (rowOfBox.has(box)) continue
       rowOfBox.set(box, row)
       // 下一個影格才開始看:多半是在回呼裡重量完走到這裡,當場觀察的盒這一輪送不出去,瀏覽器會往頁面丟
       // 「ResizeObserver loop completed with undelivered notifications」,產品的錯誤監看會收到
@@ -74,11 +77,19 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
     const tall = tallRows.get(row)!
     return Math.abs(tallestBox(tall) + tall.chrome - tall.height) > 0.5
   }
-  const settle = (rows: Iterable<HTMLElement>) => {
-    for (const row of rows) {
-      const tall = tallRows.get(row)!
-      tall.chrome = tall.height - tallestBox(tall)
+  /** 虛擬捲動的列捲走就換元素:哪一區第幾列的 chrome */
+  const chromeAt = new Map<string, number>()
+  const placeOf = (row: HTMLElement) => `${row.closest<HTMLElement>('[data-datatable-panel]')?.dataset.datatablePanel}|${row.dataset.rowIndex}`
+  /** 量好一列就登記。記的換算得回量到的高 → 只換列高;換算不回去(盒換成別的元素、內距變了、剛長高)→ 當場把此刻的盒整份重記 */
+  const record = (row: HTMLElement, height: number) => {
+    let tall = tallRows.get(row)
+    if (tall) tall.height = height
+    if (!tall || outdated(row)) {
+      tall = { height, chrome: 0, boxes: new Map(boxesIn(row).map((box) => [box, layoutBorderBox(box).height])) }
+      tall.chrome = height - tallestBox(tall)
+      startWatching(row, tall)
     }
+    if (isVirtual()) chromeAt.set(placeOf(row), tall.chrome)
   }
   const seen = new WeakSet<Element>()
   const grown = new WeakSet<Element>()
@@ -107,7 +118,6 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
     queued = false
     if (stopped || container.clientWidth === 0) return
     if ((!isVirtual() && !lanesLevel(container)) || [...waiting].some(outdated)) remeasure()
-    settle(waiting)
     waiting.clear()
   }
 
@@ -137,12 +147,10 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       if (!row || !tall) continue
       if (!box.isConnected) {
         ro.unobserve(box)
-        tall.boxes.delete(box)
-        // 列還在、只有盒換了一個(出現 / 清掉錯誤訊息時格子換結構):接著看新的那個
-        if (row.isConnected) observeBoxes(row, tall)
+        if (tall.boxes.delete(box) && row.isConnected) touched.add(row)
         continue
       }
-      // 編輯中的格沒有這個記號、盒撐滿整格:高不是內容的高,不看。離開編輯時由 data-table.tsx 重量那一列
+      // 編輯中的格沒有這個記號、盒撐滿整格:高不是內容的高,不看。進編輯、打字、離開由 data-table.tsx 重量那一列
       if (!box.hasAttribute('data-dt-cell-box')) continue
       tall.boxes.set(box, entry.borderBoxSize?.[0]?.blockSize ?? box.offsetHeight)
       touched.add(row)
@@ -155,7 +163,6 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       if (!widthChanged) return
     }
     if (stale) remeasure()
-    settle(touched)
   })
   ro.observe(container)
 
@@ -168,8 +175,11 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         if (seen.has(row) || row.closest('[data-datatable-rows]') !== container) continue
         seen.add(row)
         arriving.push(row)
+        // 帶著記住的高掛上來的(捲回來):盒的高等觀察者送來,不為它重排
+        const chrome = chromeAt.size && row.style.minHeight && !tallRows.has(row) ? chromeAt.get(placeOf(row)) : undefined
+        if (chrome !== undefined) startWatching(row, { height: parseFloat(row.style.minHeight), chrome, boxes: new Map(boxesIn(row).map((box) => [box, 0])) })
       }
-      // 下一個影格才開始看:理由同 observeBoxes
+      // 下一個影格才開始看:理由同 startWatching
       if (wasIdle && arriving.length > 0) requestAnimationFrame(() => {
         for (const row of arriving) if (!stopped && row.isConnected) ro.observe(row)
         arriving = []
@@ -177,15 +187,9 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
     },
     track(rows, heights, shared, standard) {
       rows.forEach((row, i) => {
-        const height = heights[i]
-        const known = tallRows.get(row)
-        if (known) { known.height = height; return }
         // 只看撐高這一列的那一區;比較矮的區怎麼變矮都不影響列高
-        if (height <= standard + 0.5 || height < (shared.get(Number(row.dataset.rowIndex)) ?? 0) - 0.5) return
-        const tall: TallRow = { height, chrome: 0, boxes: new Map() }
-        tallRows.set(row, tall)
-        observeBoxes(row, tall)
-        settle([row])
+        if (tallRows.has(row) || (heights[i] > standard + 0.5 && heights[i] >= (shared.get(Number(row.dataset.rowIndex)) ?? 0) - 0.5)) record(row, heights[i])
+        else if (chromeAt.size) chromeAt.delete(placeOf(row))
       })
     },
     hold() {

@@ -63,10 +63,14 @@
  *   H-no-page-error          左右兩區同一列都展開過、再收起一邊 → 頁面沒有多丟「ResizeObserver loop」錯誤
  *   H-idle-cost              加一列 = 剛好重量一次(同修前),內容沒變時不重量;內容連續長高 10 個影格 → 重量不超過 10 次
  *   H-open-tall              一打開就展開著的列,之後收起、第一趟或第二趟剛量完就自己收起(先畫骨架、馬上換成內容)→ 各區都縮回標準列高
+ *   H-error-while-open       格子裡展開著時出現錯誤訊息(內容盒換成另一個元素)→ 收起後各區都縮回有錯誤訊息那一列該有的高
+ *   H-cells-back             格子裡展開著時那一欄藏起來再放回、換到左邊釘選再換回 → 收起後各區都縮回
  *   H-font-once              「字型載完」的通知比換好的排版先到(同一個影格裡列長高、接著發通知)→ 每張表只重量一次、三區等高
  *   H-virtual-expand         虛擬捲動(80 列、左右釘選、勾選欄、列尾操作):中間、左邊各展開一次 → 那一列各區都跟著長高,收起都縮回
- *   H-virtual-scroll-back    虛擬捲動:展開 → 捲遠到那一列卸下 → 捲回來(明細已收掉)→ 各區都是原本的高,沒有停在長高後的高
+ *   H-virtual-return         虛擬捲動、展開狀態放在格子外面:捲遠再捲回來還展開著、之後收起,或捲遠時就在外面收起 → 各區都縮回標準列高
+ *   H-virtual-scroll-back    虛擬捲動:展開 → 捲遠到那一列卸下 → 捲回來(明細已收掉)→ 各區都是原本的高,而且畫出來之前就量好:不先用長高後的高畫一格、再整表重量
  *   H-virtual-idle           虛擬捲動:一路捲過 60 列 → 只量新掛上的列,全部重量 0 次
+ *   H-edit-backspace         換行欄編輯時打了幾行又刪掉、有錯誤訊息的格進編輯(訊息收起)→ 還在編輯時各區就縮回
  *   H-edit-escape            換行欄編輯時把列撐高 → 按 Esc → 各區都縮回編輯前的高
  *   H-moved-delete           虛擬捲動、列有高有矮,捲到中間 → 刪掉上面的一列 → 看得到的每一列都接著上一列,沒有疊到、沒有空一塊
  *   H-moved-insert           同上 → 在最上面插一列
@@ -96,11 +100,14 @@
  *   篩選時完全不清 → S-filter-clears / S-filter-clears-child
  *   列容器只認寬變(2026-12-14 → 12-24 的寫法)→ H-pinned-expand / H-select-image / H-actions-typing
  *   回呼裡當場觀察新的內容盒 → H-no-page-error
- *   不看長高過的列裡的內容盒 → H-pinned-collapse / H-actions-typing / H-virtual-expand / H-open-tall
+ *   不看長高過的列裡的內容盒 → H-pinned-collapse / H-actions-typing / H-virtual-expand / H-open-tall / H-error-while-open / H-cells-back / H-virtual-return
  *   列容器高一變就重量(不先比各區齊不齊)→ H-idle-cost
- *   內容盒的高等觀察者送來才記,不在量列高那一刻讀(2026-12-27 前的寫法)→ H-open-tall
- *   虛擬捲動時不看掛著的列(2026-12-25 前的寫法)→ H-virtual-expand
+ *   內容盒的高等觀察者送來才記,不在量列高那一刻讀(2026-12-27 前的寫法)→ H-open-tall / H-virtual-return / H-cells-back
+ *   長高過的列只在第一次重量時記內容盒,之後換了元素不知道(2026-12-27 前的寫法)→ H-error-while-open / H-cells-back
+ *   只在離開編輯時重量那一列(2026-12-27 前的寫法)→ H-edit-backspace
+ *   虛擬捲動時不看掛著的列(2026-12-25 前的寫法)→ H-virtual-expand / H-virtual-return
  *   自己長高的列捲走之後不交回高 → H-virtual-scroll-back
+ *   捲回來的列不接著看(2026-12-27 前的寫法)→ H-virtual-return
  *   虛擬捲動時列一掛上就重量,不先比寫回的高 → H-virtual-idle
  *   離開編輯不重量(2026-12-25 前的寫法)→ H-edit-escape
  *   列換了第幾列不重量(ref 固定成同一支)→ H-moved-delete / H-moved-insert / H-moved-sort
@@ -314,7 +321,7 @@ const MUTANTS = [
     id: 'watch-rows-from-table-mount',
     what: '看列高的那一支寫回表格自己的 effect:列容器不在時就結束,晚出現、整個換掉之後沒人看(BL-1343 修前)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['H-late-rows', 'H-empty-and-back', 'H-virtual-toggle', 'H-open-tall'],
+    expectRed: ['H-late-rows', 'H-empty-and-back', 'H-virtual-toggle', 'H-open-tall', 'H-error-while-open', 'H-cells-back', 'H-virtual-return'],
     apply: (src) => replaceOnce(replaceOnce(src, /\n\s*<WhileMounted start=\{watchRowsContainer\} \/>/, ''), /(  \}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)\n)/, '$1  React.useEffect(watchRowsContainer, [watchRowsContainer])\n'),
   },
   {
@@ -349,15 +356,22 @@ const MUTANTS = [
     id: 'row-height-never-shrinks',
     what: '不看長高過的列裡的內容盒:收起來之後列停在長高後的高',
     file: ROW_HEIGHT_WATCH,
-    expectRed: ['H-pinned-collapse', 'H-actions-typing', 'H-virtual-expand', 'H-open-tall'],
+    expectRed: ['H-pinned-collapse', 'H-actions-typing', 'H-virtual-expand', 'H-open-tall', 'H-error-while-open', 'H-cells-back', 'H-virtual-return'],
     apply: (src) => replaceOnce(src, /\n\s+if \(!stopped && box\.isConnected\) ro\.observe\(box\)/, ''),
   },
   {
     id: 'row-height-box-read-late',
     what: '內容盒的高等觀察者送來才記,不在量列高那一刻讀:剛量完就自己收矮的列停在高的(2026-12-27 前的寫法)',
     file: ROW_HEIGHT_WATCH,
-    expectRed: ['H-open-tall'],
-    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layoutBorderBox\(box\)\.height/, '0'), /chrome: 0, boxes/, 'chrome: NaN, boxes'), /\n\s+settle\(\[row\]\)/, ''),
+    expectRed: ['H-open-tall', 'H-virtual-return', 'H-cells-back'],
+    apply: (src) => replaceOnce(replaceOnce(src, /tall\.chrome = height - tallestBox\(tall\)/, 'tall.chrome = NaN'), /return (Math\.abs\(tallestBox\(tall\) \+ tall\.chrome - tall\.height\) > 0\.5)/, 'if (Number.isNaN(tall.chrome)) tall.chrome = tall.height - tallestBox(tall)\n    return $1'),
+  },
+  {
+    id: 'row-height-boxes-once',
+    what: '長高過的列只在第一次重量時記內容盒:錯誤訊息出現、盒換成另一個元素之後,看的還是舊的那個',
+    file: ROW_HEIGHT_WATCH,
+    expectRed: ['H-error-while-open', 'H-cells-back'],
+    apply: (src) => replaceOnce(src, /if \(!tall \|\| outdated\(row\)\) \{/, 'if (!tall) {'),
   },
   {
     id: 'row-height-observe-in-callback',
@@ -384,8 +398,15 @@ const MUTANTS = [
     id: 'virtual-rows-not-watched',
     what: '虛擬捲動時不看掛著的列:格子內容自己長高,別區停在舊高(2026-12-25 前的寫法)',
     file: ROW_HEIGHT_WATCH,
-    expectRed: ['H-virtual-expand', 'H-virtual-toggle'],
+    expectRed: ['H-virtual-expand', 'H-virtual-toggle', 'H-virtual-return'],
     apply: (src) => replaceOnce(src, /if \(!isVirtual\(\)\) return/, 'if (rows) return'),
+  },
+  {
+    id: 'virtual-return-not-watched',
+    what: '捲回來的列是新的元素,表記得它的高、不重量,就沒有人看著它變矮(2026-12-27 前的寫法)',
+    file: ROW_HEIGHT_WATCH,
+    expectRed: ['H-virtual-return'],
+    apply: (src) => replaceOnce(src, /chromeAt\.get\(placeOf\(row\)\)/, 'undefined'),
   },
   {
     id: 'virtual-grown-height-kept',
@@ -406,7 +427,14 @@ const MUTANTS = [
     what: '離開編輯(Esc)不重量:撐高的列停在撐高後的高(2026-12-25 前的寫法)',
     file: DATA_TABLE,
     expectRed: ['H-edit-escape'],
-    apply: (src) => replaceOnce(src, /if \(left == null \|\| left === editingCellId\) return/, 'return'),
+    apply: (src) => replaceOnce(src, /remeasure\(left, editingCellId\)/, 'remeasure(editingCellId)'),
+  },
+  {
+    id: 'edit-only-leave-measured',
+    what: '只在離開編輯時重量那一列:編輯中刪掉幾行、錯誤訊息收起,列都不縮(2026-12-27 前的寫法)',
+    file: DATA_TABLE,
+    expectRed: ['H-edit-backspace'],
+    apply: (src) => replaceOnce(replaceOnce(src, /remeasure\(left, editingCellId\)/, 'remeasure(left)'), /container\.addEventListener\('input', onInput\)/, 'void onInput'),
   },
   {
     id: 'moved-row-not-measured',
@@ -635,12 +663,20 @@ const MixedTable = () => {
   window.__moveRows = setData
   return <DataTable columns={MIXED_COLS} data={data} maxHeight={400} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
 }
+// (H-edit)window.__editErrors(…)換錯誤訊息
+const EditTable = () => {
+  const [errors, setErrors] = React.useState()
+  window.__editErrors = setErrors
+  return <DataTable cellErrors={errors} columns={MEMO_COLS} data={MEMO_ROWS} maxHeight="none" inlineEdit pinnedLeftColumns={LEFT_TITLE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} onCellCommit={noop} />
+}
 // (H-late)資料晚到、清空再回來、列數過虛擬捲動的門檻。window.__late(n) = 換成 n 列
 const LateTable = () => {
   const [n, setN] = React.useState(0)
   window.__late = setN
+  const [props, setProps] = React.useState({})
+  window.__lateProps = setProps
   const data = React.useMemo(() => FAR_ROWS.slice(0, n), [n])
-  return <DataTable columns={GROW_FAR_COLS} data={data} maxHeight={240} pinnedLeftColumns={LEFT_MORE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} />
+  return <DataTable columns={GROW_FAR_COLS} data={data} maxHeight={240} pinnedLeftColumns={LEFT_MORE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} {...props} />
 }
 // (W)字打到一半切換。window.__draft({ n, max }) 改列數 / 高度上限;存進去的值記在 window.__drafts
 const DRAFT_COLS = [{ accessorKey: 'title', header: '期別', meta: { type: 'string', editable: true, width: 200 } }, TASK_COLS[1]]
@@ -690,7 +726,7 @@ function App() {
         <section data-sheet="draft" aria-label="draft"><DraftTable /></section>
         <section data-sheet="paged-spots" aria-label="paged-spots"><PagedSpots /></section>
         <section data-sheet="grow-edit" aria-label="grow-edit">
-          <DataTable columns={MEMO_COLS} data={MEMO_ROWS} maxHeight="none" inlineEdit pinnedLeftColumns={LEFT_TITLE} pinnedRightColumns={RIGHT_OWNER} getRowId={(r) => r.id} tableOptions={{ getRowId: (r) => r.id }} onCellCommit={noop} />
+          <EditTable />
         </section>
         <Grow id="grow-actions" kind="memo" rowActions={rowActions} enableRowDrag onRowReorder={noop} />
         <section data-sheet="mixed-rows" aria-label="mixed-rows" style={{ width: 460 }}><MixedTable /></section>
@@ -1043,9 +1079,38 @@ async function runChecks(page, label) {
     await page.evaluate(() => document.activeElement?.blur())
     await scrollTo(2400)
     if (await page.locator('[data-sheet="grow-far"] [data-row-index="1"]').count()) throw new InstrumentError('捲遠之後那一列還掛著')
+    await startCount()
     await scrollTo(0)
     const back = await settleZones('grow-far', 'short')
-    check('H-virtual-scroll-back', 'contract', '虛擬捲動:展開 → 捲遠再捲回來 → 三區都是原本的高', JSON.stringify(back.z) === JSON.stringify(before), { before, back: back.z })
+    const { full } = await page.evaluate(() => window.__dtHeightSyncStats)
+    check('H-virtual-scroll-back', 'contract', '虛擬捲動:展開 → 捲遠再捲回來 → 三區都是原本的高,沒有先用舊的高畫一格再整表重量', JSON.stringify(back.z) === JSON.stringify(before) && full === 0, { before, back: back.z, full })
+  }
+  {
+    // 展開著的列捲遠卸下、捲回來。window.__openRow 當成放在格子外面的展開狀態:掛上時照它
+    const seen = {}
+    for (const away of [false, true]) {
+      await fresh()
+      const scrollTo = async (top) => { await page.evaluate((y) => { document.querySelector('[data-sheet="grow-late"] [data-datatable-hscroll]').scrollTop = y }, top); await d.settle() }
+      const mounted = () => page.locator('[data-sheet="grow-late"] [data-row-index="1"]').count()
+      await page.evaluate(() => { window.__openRow = 'FAR-2'; window.__late(80) })
+      await page.waitForSelector('[data-sheet="grow-late"] [data-more="FAR-2"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('80 列的表沒有畫出來') })
+      await d.settle()
+      if (!((await settleZones('grow-late', 'tall')).tallest > 60)) throw new InstrumentError('一打開就該展開的那一列沒有長高')
+      await scrollTo(2400)
+      if (await mounted()) throw new InstrumentError('捲遠之後那一列還掛著')
+      if (away) await page.evaluate(() => { window.__openRow = undefined })
+      await scrollTo(0)
+      if (!(await mounted())) throw new InstrumentError('捲回來之後那一列沒有掛上')
+      if (!away) {
+        const back = await settleZones('grow-late', 'tall')
+        if (!(back.level && back.tallest > 60)) throw new InstrumentError(`捲回來之後那一列不是展開的:${JSON.stringify(back.z)}`)
+        await page.evaluate(() => window.__shutRow())
+      }
+      const shut = await settleZones('grow-late', 'short')
+      seen[away ? '捲遠時收起' : '捲回來才收起'] = shut.level && shut.tallest < 60 ? '對' : shut.z
+      await page.evaluate(() => { window.__openRow = undefined })
+    }
+    check('H-virtual-return', 'contract', '虛擬捲動、展開狀態在格子外面:捲回來才收起、捲遠時收起 → 各區都縮回標準列高', Object.values(seen).every((v) => v === '對'), seen)
   }
   await fresh()
   {
@@ -1084,6 +1149,7 @@ async function runChecks(page, label) {
       await fresh()
       await page.evaluate((k) => {
         let n = 0
+        window.__shutAt = 0
         window.__openRow = 'FAR-2'
         window.__dtHeightSyncStats = { full: 0, get passes() { return n }, set passes(v) { n = v; if (v === k) { window.__shutAt = k; queueMicrotask(() => window.__shutRow()) } } }
         window.__late(4)
@@ -1102,6 +1168,52 @@ async function runChecks(page, label) {
   }
   await fresh()
   {
+    const errors = { 'FAR-2:more': '金額超過合約上限' }
+    await page.evaluate((e) => { window.__openRow = undefined; window.__late(4); window.__lateProps({ cellErrors: e }) }, errors)
+    await page.waitForSelector('[data-sheet="grow-late"] [data-dt-cell-error]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('錯誤訊息沒有出現') })
+    await d.settle()
+    const want = await zones('grow-late') // 收著、有錯誤訊息的高
+    // 清掉、展開,展開著時錯誤才出現(__openRow:格子換結構會重新掛上,掛上時還是展開的)
+    await page.evaluate(() => { window.__lateProps({}); window.__openRow = 'FAR-2'; window.__late(0) })
+    await d.settle()
+    await page.evaluate(() => window.__late(4))
+    await settleZones('grow-late', 'tall')
+    await d.settle() // 列高的那支看著它了,錯誤才出現
+    await page.evaluate((e) => window.__lateProps({ cellErrors: e }), errors)
+    await page.waitForSelector('[data-sheet="grow-late"] [data-dt-cell-error]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('錯誤訊息沒有出現') })
+    await d.settle()
+    const open = await zones('grow-late')
+    if (!(rowHeightOf(open[0], 1) > rowHeightOf(want[0], 1) + 30)) throw new InstrumentError(`展開著、有錯誤訊息的那一列沒有比較高:${JSON.stringify({ want, open })}`)
+    await page.evaluate(() => window.__shutRow())
+    await page.waitForFunction((w) => JSON.stringify(window.__zones('grow-late')) === w, JSON.stringify(want), { timeout: GRACE_MS }).catch(() => {})
+    const shut = await zones('grow-late')
+    check('H-error-while-open', 'contract', '格子裡展開著時出現錯誤訊息 → 收起後各區都縮回來', JSON.stringify(shut) === JSON.stringify(want), { want, open, shut })
+    await page.evaluate(() => { window.__openRow = undefined })
+  }
+  {
+    const seen = {}
+    for (const [name, props] of [['藏起來再放回', { columnVisibility: { more: false } }], ['換到左邊再換回', { pinnedLeftColumns: ['moreLeft', 'more'] }]]) {
+      await fresh()
+      await page.evaluate(() => { window.__openRow = 'FAR-2'; window.__late(4) })
+      await settleZones('grow-late', 'tall')
+      await d.settle()
+      const lane = () => page.evaluate(() => document.querySelector('[data-sheet="grow-late"] [data-more="FAR-2"]')?.closest('[data-datatable-panel]').getAttribute('data-datatable-panel'))
+      await page.evaluate((p) => window.__lateProps(p), props)
+      await d.settle()
+      if (await lane() === 'center') throw new InstrumentError(`${name}:那一欄還在中間`)
+      await page.evaluate(() => window.__lateProps({}))
+      await d.settle()
+      const open = await settleZones('grow-late', 'tall')
+      if (await lane() !== 'center' || !(open.tallest > 60)) throw new InstrumentError(`${name}:放回來之後那一列不是展開的:${JSON.stringify(open.z)}`)
+      await page.evaluate(() => window.__shutRow())
+      const shut = await settleZones('grow-late', 'short')
+      seen[name] = shut.level && shut.tallest < 60 ? '對' : shut.z
+      await page.evaluate(() => { window.__openRow = undefined })
+    }
+    check('H-cells-back', 'contract', '格子裡展開著時那一欄藏起來再放回、換釘選再換回 → 收起後各區都縮回', Object.values(seen).every((v) => v === '對'), seen)
+  }
+  await fresh()
+  {
     const before = await zones('grow-edit')
     await d.click('[data-sheet="grow-edit"] [data-cell-id="INV-2:memo"]')
     if (!(await page.evaluate(() => document.activeElement?.matches('[data-sheet="grow-edit"] textarea')))) throw new InstrumentError('說明欄沒有進編輯')
@@ -1109,10 +1221,24 @@ async function runChecks(page, label) {
     for (let i = 0; i < 4; i += 1) await d.press('Shift+Enter')
     const tall = await settleZones('grow-edit', 'tall')
     if (tall.tallest < 60) throw new InstrumentError(`編輯時打了四行,那一列沒有長高:${JSON.stringify(tall.z)}`)
+    for (let i = 0; i < 4; i += 1) await d.press('Backspace')
+    const erased = await settleZones('grow-edit', 'short')
+    for (let i = 0; i < 4; i += 1) await d.press('Shift+Enter')
+    await settleZones('grow-edit', 'tall')
     await d.press('Escape')
     if (await page.evaluate(() => !!document.querySelector('[data-sheet="grow-edit"] textarea'))) throw new InstrumentError('按了 Esc 還在編輯')
     const after = await settleZones('grow-edit', 'short')
     check('H-edit-escape', 'contract', '換行欄編輯時撐高 → 按 Esc → 三區縮回編輯前的高', JSON.stringify(after.z) === JSON.stringify(before), { before, tall: tall.z, after: after.z })
+
+    await page.evaluate(() => window.__editErrors({ 'INV-2:memo': '說明不能空白' }))
+    const withError = await settleZones('grow-edit', 'tall')
+    if (withError.tallest < 60) throw new InstrumentError(`錯誤訊息出現後那一列沒有長高:${JSON.stringify(withError.z)}`)
+    await d.click('[data-sheet="grow-edit"] [data-cell-id="INV-2:memo"]')
+    const editing = await settleZones('grow-edit', 'short')
+    if (!(await page.evaluate(() => document.activeElement?.matches('[data-sheet="grow-edit"] textarea')))) throw new InstrumentError('有錯誤訊息的說明欄沒有進編輯')
+    await d.press('Escape')
+    const ok = [erased, editing].map(({ level, tallest }) => level && tallest < 60)
+    check('H-edit-backspace', 'contract', '編輯時打了幾行又刪掉、有錯誤訊息的格進編輯 → 還在編輯時各區就縮回', ok.every(Boolean), { tall: tall.z, erased: erased.z, withError: withError.z, editing: editing.z })
   }
   // 刪、插、排序:元素照列 id 沿用、只換了第幾列,自己的高沒變,瀏覽器不會通知重量(0.1.0-beta.167 每次重畫都重量,沒有這個問題)
   for (const [id, what, move] of [
