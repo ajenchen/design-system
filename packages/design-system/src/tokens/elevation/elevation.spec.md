@@ -151,6 +151,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 | `components/Tabs/tabs-trailing.tsx` | `PopoverContent` | `align="end"` | 收合的分頁在分頁列尾端 → 第 2 條「右側」 |
 | `components/Tabs/tabs-trailing.tsx` | `DropdownMenuContent` | `align="end"` | 同上(清單形式) |
 | `components/TreeView/tree-view.tsx` | `DropdownMenuContent` | `align="end"` | 列尾的更多動作 → 第 2 條「右側」(相對於那一列) |
+| `patterns/action-bar/_plain-actions.tsx` | `DropdownMenuContent` | `align="end"` | 收合用的「⋯」在批次操作列、檔案卡列尾的最右邊 → 第 2 條「右側 / 右上」 |
 | `patterns/action-bar/toolbar.tsx` | `DropdownMenuContent` | `align="start"` | 群組溢出的收合鈕接在那一群末端,群組溢出用在沒有標題、按鈕靠左的編輯器工具列(`../../patterns/action-bar/action-bar.spec.md`「對齊方向的決定」)→ 第 2 條「左側 / 左上」;BL-633 之前的範例手排時同值 |
 | `patterns/action-bar/toolbar.tsx` | `DropdownMenuContent` | `align="end"` | 末端 ⋯ 在操作列絕對末端(`../../patterns/action-bar/action-bar.spec.md`「末端溢出」)→ 第 2 條「右側 / 右上」;看板工具列的更多動作經這一處,BL-633 之前登記在 `components/AppShell/_board-toolbar.tsx` |
 <!-- overlay-placement-literals:end -->
