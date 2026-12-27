@@ -2295,6 +2295,30 @@
     },
     {
       "attr": "class",
+      "pattern": "(^|\\s)sidebar-menu-room sidebar-menu-room-reveal(?=\\s|$)",
+      "replacement": "$1group-has-[[data-sidebar=menu-action]:not([data-hover-reveal])]/menu-item:pr-[var(--sidebar-menu-action-reserve)] group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-hover/menu-item:pr-[var(--sidebar-menu-action-reserve)] group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-menu-action-reserve)] group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)] group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-busy=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+      "seenIn": "stories|apps-template-appshell-dashboard--default",
+      "change": "0.1.0-beta.168 側欄列鈕讓位的長選擇器取短名字",
+      "reason": "列鈕右邊讓位的長選擇器搬進 sidebar.css 取短名字,條件、數值、特異度都一樣;三種尺寸 × 有無徽章 × 展開收合 × 靜止、滑過、鍵盤共 5,220 格,右內距與截圖 0 不同,只有 class 字串變。比 class 前先換回原本的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)sidebar-inline-room(?=\\s|$)",
+      "replacement": "$1group-hover/menu-item:pr-[var(--sidebar-inline-actions-reserve)] group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-inline-actions-reserve)] group-has-[[data-hover-reveal]_[aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)] group-has-[[data-hover-reveal]_[aria-busy=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
+      "seenIn": "stories|design-system-components-sidebar-展示--row-sync",
+      "change": "0.1.0-beta.168 側欄列鈕讓位的長選擇器取短名字",
+      "reason": "列鈕右邊讓位的長選擇器搬進 sidebar.css 取短名字,條件、數值、特異度都一樣;三種尺寸 × 有無徽章 × 展開收合 × 靜止、滑過、鍵盤共 5,220 格,右內距與截圖 0 不同,只有 class 字串變。比 class 前先換回原本的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)sidebar-badge-beside(?=\\s|$)",
+      "replacement": "$1has-[[data-sidebar=menu-action]:not([data-hover-reveal])]:[--sidebar-menu-badge-beside:calc(var(--sidebar-menu-badge-w)+0.5rem)]",
+      "seenIn": "stories|design-system-components-sidebar-展示--nav-count-badge",
+      "change": "0.1.0-beta.168 側欄列鈕讓位的長選擇器取短名字",
+      "reason": "列鈕右邊讓位的長選擇器搬進 sidebar.css 取短名字,條件、數值、特異度都一樣;三種尺寸 × 有無徽章 × 展開收合 × 靜止、滑過、鍵盤共 5,220 格,右內距與截圖 0 不同,只有 class 字串變。比 class 前先換回原本的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
       "pattern": "(\\[aria-busy=true\\]\\]/menu-item:pr-\\[var\\(--sidebar-menu-action-reserve\\)\\]) (?=group-data-\\[collapsible=icon\\]:)",
       "replacement": "$1 group-has-[[data-sidebar=menu-badge]]/menu-item:pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))] ",
       "seenIn": "stories|apps-template-appshell-dashboard--default",

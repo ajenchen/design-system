@@ -25,7 +25,7 @@ import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, type FieldSize } fro
  *
  * 跟 Tooltip 的差異：內容可互動（按鈕、連結、hover 子元素）。
  *
- * **不含視覺樣式**——bg、border、shadow、padding 由 consumer 決定。兩種常見外殼各有一份常數(下方),所有使用方消費它、不另抄:
+ * **不含視覺樣式**——底色、邊框、陰影、內距由 consumer 決定。兩種常見外殼各有一份常數(下方),所有使用方消費它、不另抄:
  * - ProfileCard / 內容預覽:`HOVER_CARD_SURFACE_CLASS`(亮色卡片殼,跟隨頁面主題)
  * - OverflowIndicator 溢出清單:`HOVER_CARD_TOOLTIP_SURFACE_CLASS` + `data-theme="dark"`(深色 tooltip 殼)
  *

@@ -1553,7 +1553,7 @@ const SidebarMenuBadgeWidthContext = React.createContext<{
 /** 徽章與動作之間 = 後綴之間的 `gap-2` */
 const ROW_END_GAP = "0.5rem"
 /** 列裡有常駐的 SidebarMenuAction 時讓位;列鈕讓字、徽章讓自己,同一份 */
-const FIXED_MENU_ACTION_RESERVE = "group-has-[[data-sidebar=menu-action]:not([data-hover-reveal])]/menu-item:pr-[var(--sidebar-menu-action-reserve)]"
+const FIXED_MENU_ACTION_RESERVE = "sidebar-menu-room"
 
 const SidebarMenuItem = React.forwardRef<
   HTMLLIElement,
@@ -1572,7 +1572,7 @@ const SidebarMenuItem = React.forwardRef<
         ref={ref}
         data-sidebar="menu-item"
         // 並排時(有常駐的 SidebarMenuAction)列鈕另外讓出徽章寬 + 間距
-        className={cn("group/menu-item relative", hasBadge && "has-[[data-sidebar=menu-action]:not([data-hover-reveal])]:[--sidebar-menu-badge-beside:calc(var(--sidebar-menu-badge-w)+0.5rem)]", className)}
+        className={cn("group/menu-item relative", hasBadge && "sidebar-badge-beside", className)}
         style={badgeWidth === null ? style : { ["--sidebar-menu-badge-w" as string]: `${badgeWidth}px`, ...style }}
         {...props}
       />
@@ -1661,10 +1661,7 @@ const sidebarMenuButtonVariants = cva(
     // 常駐的一直讓出;`showOnHover`(帶 data-hover-reveal)**沒出現不佔位**,只在出現時讓出(BL-221,item-anatomy.spec.md
     // 「滑過才出現的列尾後綴:沒出現不佔位」)—— 出現條件同 SidebarMenuButton 的 revealReserve(滑過這一列 / 列裡有鍵盤焦點 / 它的選單開著)。
     FIXED_MENU_ACTION_RESERVE,
-    "group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-hover/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
-    "group-has-[[data-sidebar=menu-action][data-hover-reveal]]/menu-item:group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
-    "group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
-    "group-has-[[data-sidebar=menu-action][data-hover-reveal][aria-busy=true]]/menu-item:pr-[var(--sidebar-menu-action-reserve)]",
+    "sidebar-menu-room-reveal",
     // 2026-05-21 v5 restore label 硬隱藏(user 回報收合後 label 沒有消失;原話查無,轉述):
     // C* outer overflow-x:hidden 理論 clip,但 label.x=40 在 sidebar-width-icon=48 內 → 首字
     // 部分可見。instant 切換非 main animation,跟 C* 「不用 display:none 做主
@@ -1919,12 +1916,7 @@ const SidebarMenuButton = React.forwardRef<
         aria-current={isActive ? 'page' : undefined}
         className={cn(
           sidebarMenuButtonVariants({ size, variant }),
-          revealReserve && [
-            "group-hover/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
-            "group-has-[:focus-visible:not([data-pointer-focus])]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
-            "group-has-[[data-hover-reveal]_[aria-haspopup][aria-expanded=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
-            "group-has-[[data-hover-reveal]_[aria-busy=true]]/menu-item:pr-[var(--sidebar-inline-actions-reserve)]",
-          ],
+          revealReserve && "sidebar-inline-room",
           className,
           // 列裡放了 SidebarMenuBadge(同樣絕對定位在列尾)→ 同一條讓出:loose + 徽章寬 + loose(2026-12-03 BL-067;徽章寬由徽章自己量、寫在列上,
           // 見 SidebarMenuBadgeWidthContext;徽章掛上時就量,畫面更新前定案)。不帶條件變體:動作出現時的讓位要蓋得過它;排在 className 後面:列的 px / pr 蓋不掉它。

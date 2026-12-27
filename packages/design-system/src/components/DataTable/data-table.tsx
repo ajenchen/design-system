@@ -1274,7 +1274,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 // 帶裡的節點數 = 欄數 + 4(有置右 / 置中欄時各多一個群組;跟著捲的那幾帶另有一塊不透明的底,再多 1 個),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
 // 捲動時的帶色條長短錯開(下方 `SKELETON_CYCLE`),每個資料欄多一條線、短的那幾條另成一到兩個群組。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何 = `Skeleton` 的
-// `h-3 w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
+// 高 12px、寬 `w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
 // 色條照欄的對齊(`resolveColumnAlign`,與表身格子同一份):靠左欄從「欄左緣 + 格內距」起、置右欄收在「欄右緣 − 格內距」、置中欄置中,
 // 跟資料到了之後的內容同一側(`skeleton.spec.md`「用灰色色塊模擬真實內容的形狀與排版」;BL-723 規格核對 N1)。
 // 已知落差:虛線的實段是直角,沒有 `Skeleton` 的 `rounded-md` 圓角。快速捲動時這一層只出現在「本來會是全白」的地方、
@@ -3084,7 +3084,7 @@ function DataTableInner<TData extends RowData>(
    *   同步 `scrollLeft`(跟我們一樣);而欄寬同時只算一次存進 `AgColumn.actualWidth`
    *   (唯一寫入口 `setActualWidth`,進門先夾 min 再夾 max),`HeaderCellCtrl.setupWidth` 與
    *   `CellPositionFeature.onWidthChanged` 各自訂閱同一個 `widthChanged`、各自讀同一個
-   *   `getActualWidth()` 寫成 inline px。**兩邊沒有任何 `flex-grow`**(`.ag-cell` 是
+   *   `getActualWidth()` 寫成 inline px。**兩邊沒有任何 `flexGrow`**(`.ag-cell` 是
    *   `position:absolute` + inline px)→ 分歧在結構上不可能發生。
    * - **更正(2026-09-04 對抗式稽核)**:假捲軸 **v33 就有**(`fakeVScrollComp.ts` /
    *   `fakeHScrollComp.ts` / `abstractFakeScrollComp.ts` 都在 v33.3.2 的目錄樹裡,且出現在

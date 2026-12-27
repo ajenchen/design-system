@@ -687,7 +687,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
 
     // Sync draft from value:closed 期間恆跟隨 + open false→true 同步(避免 popover 開啟期間
     // value 改變 clobber user 的編輯)。
-    // 2026-07-14 audit Dim 26(V4 state shadow):needConfirm trigger 讀 draft,原「只在 false→true
+    // 2026-07-14 audit Dim 26(V4,state 留了一份影子):needConfirm trigger 讀 draft,原「只在 false→true
     // 同步」使 controlled value 於關閉期間更新後,trigger 仍顯示舊值直到再次開啟 —— 改為
     // 只要 open=false 就同步(與 range picker 分支 L83x 同款 canonical)。
     const lastOpenRef = React.useRef(open)

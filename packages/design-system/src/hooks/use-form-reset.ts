@@ -37,8 +37,8 @@ export function useFormReset(node: React.RefObject<Element | null>, onReset: (()
     }
     const putBack = (event: Event) => { if (event.target === form) settle(event) }
     const putBackLater = (event: Event) => {
-      late = true // shadow root 裡讀不到 `window.event`,這一下還在跑時也靠它
-      const ours = event.target === form // 先記:shadow root 裡的事件跑完,`target` 會被瀏覽器清掉
+      late = true // shadow-root 裡讀不到 `window.event`,這一下還在跑時也靠它
+      const ours = event.target === form // 先記:shadow-root 裡的事件跑完,`target` 會被瀏覽器清掉
       setTimeout(() => {
         late = true
         setTimeout(() => { late = false }) // 比這一下裡排的都晚

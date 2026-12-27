@@ -366,7 +366,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         data-error={isEditable && error ? '' : undefined}
         className={fillClass(cn(
           textareaVariants({ mode: resolvedMode, variant: variant, size, error }),
-          // 撐滿:在 flex 直欄裡長高(flex-grow;基準 = rows 的高);撐滿了再拖沒有意義 → 關掉拖拉手把
+          // 撐滿:在 flex 直欄裡長高(flexGrow;基準 = rows 的高);撐滿了再拖沒有意義 → 關掉拖拉手把
           fill && 'grow resize-none',
           // 自動長高又寫了 rows:框最矮 = rows 行(空的、字少時不縮成一行)。用 class 不用行內 min-height,產品的 `min-h-*` 才照舊蓋得過
           autoSize && rowsProp !== undefined && 'min-h-[var(--textarea-min-height)]',

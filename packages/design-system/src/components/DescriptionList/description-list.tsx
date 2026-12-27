@@ -25,7 +25,7 @@ import { EMPTY_DISPLAY } from '@/design-system/components/Field/field-wrapper' /
  *
  * ── 標籤與值的對齊(horizontal;2026-12-16)──
  * 錨線 = 文字一行(1lh):標籤與值第一行內容的中線都在第一行的中線上(Field「Control area」核心原則,錨高換成文字行)。
- * 兩邊都以字開頭:列是 `items-baseline`,值放大(例:總計 text-h4)也同一條基線。有一邊以圖示、圖片、頭像開頭:`items-start`(ROW_ALIGN),
+ * 兩邊都以字開頭:列是 `items-baseline`,值放大(例:總計用標題字級)也同一條基線。有一邊以圖示、圖片、頭像開頭:`items-start`(ROW_ALIGN),
  * dt / dd 同字級同行高(text-body 1.5),兩邊的第一行從同一個頂開始;
  * 值以頭像開頭,由值自己把它包成一行高的盒子(item-anatomy ItemPrefix `h-[1lh]`)置中在第一行;
  * 值是 Tag(一個或一組):Tag 裡的字也是字,照基線;比一行高的上下各收 (1lh − Tag 高)/2,列高 = 純文字列(VALUE_TAG_LINE)。

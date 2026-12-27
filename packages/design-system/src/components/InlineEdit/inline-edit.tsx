@@ -105,7 +105,7 @@ export interface InlineEditProps<T = string> {
   size?: FieldSize
   /** view 態語意標籤(標題場景傳 'h1'/'h2' 維持文件大綱;預設 'span') */
   as?: ReadTag
-  /** view 態文字樣式(如標題 `text-h4 font-bold`) */
+  /** view 態文字樣式(如標題的字級與粗細) */
   readClassName?: string
   /** 外層容器 className */
   className?: string

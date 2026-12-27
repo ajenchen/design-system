@@ -120,7 +120,7 @@ const ScrollArea = React.forwardRef<
         疊在右緣調寬把手 `z-1` 上面、重疊那段由捲軸收(elevation.spec.md「疊放順序」第 1 列;閘 sidebar-handle-scrollbar-hit-invariant.mjs H1)。
         Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。 */}
     {focused && (
-      <span aria-hidden className="rounded-[inherit] p-[inherit]! [[data-radix-scroll-area-viewport]:focus-visible~&]:contents [[data-radix-scroll-area-viewport]:not(:focus-visible)~&]:hidden">
+      <span aria-hidden className="hidden rounded-[inherit] p-[inherit]! [[data-radix-scroll-area-viewport]:focus-visible~&]:contents">
         <span className="pointer-events-none absolute inset-0 z-1 rounded-[inherit] bg-transparent! p-[inherit]!">
           <span data-scroll-ring="" className="block size-full rounded-[inherit] bg-transparent! focus-ring-inset" />
         </span>

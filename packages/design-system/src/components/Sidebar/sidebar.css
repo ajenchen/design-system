@@ -68,3 +68,32 @@
 [data-sidebar="wrapper"] {
   --sidebar-width-icon: calc(2 * var(--layout-space-loose, 1rem) + var(--sidebar-rail-icon-slot, 1rem));
 }
+
+/* 列鈕右邊的讓位(什麼時候讓、讓多少見 sidebar.tsx)。選擇器長、一條就十幾種狀態,寫在這裡取短名字;寫成 class 的任意值,整串選擇器會在樣式檔裡出現兩次。
+   兩組同時成立時後面那一組(列尾的 SidebarMenuAction)贏:Tailwind 照名字排,inline 在 menu 前面,改名要保持這個順序。 */
+@utility sidebar-badge-beside {
+  &:has([data-sidebar=menu-action]:not([data-hover-reveal])) {
+    --sidebar-menu-badge-beside: calc(var(--sidebar-menu-badge-w) + 0.5rem);
+  }
+}
+@utility sidebar-inline-room {
+  :where(.group\/menu-item):hover &,
+  :where(.group\/menu-item):has(:focus-visible:not([data-pointer-focus])) &,
+  :where(.group\/menu-item):has([data-hover-reveal] [aria-busy=true]) &,
+  :where(.group\/menu-item):has([data-hover-reveal] [aria-haspopup][aria-expanded=true]) & {
+    padding-right: var(--sidebar-inline-actions-reserve);
+  }
+}
+@utility sidebar-menu-room {
+  :where(.group\/menu-item):has([data-sidebar=menu-action]:not([data-hover-reveal])) & {
+    padding-right: var(--sidebar-menu-action-reserve);
+  }
+}
+@utility sidebar-menu-room-reveal {
+  :where(.group\/menu-item):hover:has([data-sidebar=menu-action][data-hover-reveal]) &,
+  :where(.group\/menu-item):has(:focus-visible:not([data-pointer-focus])):has([data-sidebar=menu-action][data-hover-reveal]) &,
+  :where(.group\/menu-item):has([data-sidebar=menu-action][data-hover-reveal][aria-haspopup][aria-expanded=true]) &,
+  :where(.group\/menu-item):has([data-sidebar=menu-action][data-hover-reveal][aria-busy=true]) & {
+    padding-right: var(--sidebar-menu-action-reserve);
+  }
+}
