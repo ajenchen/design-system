@@ -804,8 +804,8 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => { cast.push({ data, ts: metadata.timestamp }); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
     await cdp.send('Page.startScreencast', { format: 'png', maxWidth: VW, maxHeight: VH, everyNthFrame: 1 })
     for (const end = Date.now() + 5_000; !cast.length && Date.now() < end;) await page.waitForTimeout(10) // 截圖串流送來第一格之後才出手 —— 固定等待:輪詢間隔
-    // 正對照在所有模式都要把**兩層**防空白機制關掉(理由見 gesture 分支的長註解):
-    // 只忙等主執行緒已經不會產生空白,只關一層則變成在量機器快慢。
+    // 正對照在所有模式都要把骨架底關掉、列殼也一起(理由見 gesture 分支的註解):
+    // 只忙等主執行緒已經不會產生空白。
     if (sabotage) await page.addStyleTag({ content: '[data-row-shell-band],[data-row-shell]{display:none !important}' })
     // 第三階對照組:直接把列內容藏掉,中央區必然沒有墨跡 —— 證明的是「偵測器會紅」,
     // 不是「這台機器重現得出真實空白」。兩者要分開報,不可混為一談(見下方 tier 說明)。
@@ -835,15 +835,11 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       await page.waitForFunction((n) => window.__fsLagSteps >= n, LAG_CONTROL_STEPS, { timeout: 60_000 }).catch(() => {})
       ticks = { applied: 1, wallMs: Date.now() - t0 }
     } else if (mode === 'gesture') {
-      // 真實呈現幀:合成手勢走原生輸入管線捲中央區;正對照 = 每個 scroll 事件忙等
-      // 正對照 = 「儀器在該紅的時候會紅」。原本只忙等主執行緒,前提是「主執行緒卡住 ⇒ 一定空白」。
-      // 2026-09-12 起這個前提**不再成立**:未掛載區已經預先鋪了骨架底(`[data-row-shell-band]`),
-      // 由合成器搬運,主執行緒卡死也照樣有東西可畫 —— CI 實測忙等 120ms 之後空白 0 幀,對照組因此失效。
-      // (那不是偵測器壞了,正是這次修正要消滅的因果。)所以正對照要**連骨架底一起關掉**:
+      // 真實呈現幀:合成手勢走原生輸入管線捲中央區。
+      // 正對照 = 「儀器在該紅的時候會紅」。只忙等主執行緒不會空白:未掛載區鋪著骨架底(`[data-row-shell-band]`),
+      // 由合成器搬運,主執行緒卡死也有東西可畫(CI 實測忙等 120ms 空白 0 幀)。所以**連骨架底一起關掉**(已在上面統一處理):
       // 沒有地板 + 主執行緒卡死 = 真的什麼都沒有,偵測器不紅就是偵測器壞了。
-      // **兩層都要關**(已在上面統一處理)。只關骨架底在快機器上會紅、在 CI 上不會 —— 因為 CI 慢,
-      // 真的**列殼**(`[data-row-shell]`)會大量出動把畫面填滿(實測 7–8 幀、最多 84 列),偵測器照樣看到內容。
-      // 正對照要證明的是「偵測器在什麼都沒有的時候會紅」,所以兩層一起拿掉,只留一個卡死的主執行緒。
+      // 列殼(`[data-row-shell]`)元件已經不畫,仍一起關:有人又加回來,它會把空白填滿,正對照就紅不了。
       if (sabotage) {
         if (busyMs > 0) await page.evaluate((ms) => { document.querySelector('[data-datatable-hscroll]').addEventListener('scroll', () => { const b = performance.now(); while (performance.now() - b < ms) { /* busy */ } }, { passive: true }) }, busyMs)
       }

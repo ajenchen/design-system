@@ -339,8 +339,7 @@ const DialogContent = React.forwardRef<
       className={cn(
         // 並存面(有 persistentElements)降到 z-40:AI agent 浮層時常駐區(AgentPanel 浮層 z-[45])要蓋在
         // **它**上面;沒有 URL 的一般確認框維持 z-50,必須蓋在常駐區上面(v14 條 A)。
-        // 置中用外距,不用 `translate: -50%`:位移不對齊像素,高是奇數、或瀏覽器縮放 90 / 110 / 125% 時整個對話框落在半個像素,
-        // 標頭底線、欄內標頭底線、頁尾線與字都糊成兩個淡的像素、看起來比別的線粗;外距走排版,瀏覽器會對齊(BL-359)。
+        // 置中用外距,不用 `translate: -50%`:位移不對齊像素,線與字會糊(dialog.spec.md「置中用外距」,BL-359)
         persistentElements ? "fixed inset-0 z-40 m-auto h-fit w-full"
                            : "fixed inset-0 z-50 m-auto h-fit w-full",
         // `overflow-hidden min-h-0` 是 overlay-surface primitive 明文要求的父層契約

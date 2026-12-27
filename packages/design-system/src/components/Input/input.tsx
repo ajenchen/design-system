@@ -343,7 +343,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           onBlur={onBlur}
           {...(everLocked && relayTip({ ...props, onBlur }, tipHandlers, 'focus'))}
         />
-        {/* 唯讀 / 停用的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText;滑過的觸發點是外框、焦點的是輸入框(見 Field/field-value-tip.tsx)。
+        {/* 見上方 LockedValueTip:滑過的觸發點是外框,焦點的是輸入框(Field/field-value-tip.tsx)。
             讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
         {everLocked && <LockedValueTip locked={isLockedValue} text={displayValue} input={innerRef} frame={frameRef} handlers={tipHandlers} />}
         {loading ? (

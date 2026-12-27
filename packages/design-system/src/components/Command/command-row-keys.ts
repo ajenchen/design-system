@@ -38,7 +38,7 @@ const isCmdkKey = (event: React.KeyboardEvent) =>
 
 /** `getActiveOption` = 反白列的唯一讀法(command.tsx),由呼叫端給(同 command-row-roles.ts useListTabStop) */
 export function routeCommandRowKeys(event: React.KeyboardEvent<HTMLDivElement>, getActiveOption: (root: ParentNode | null | undefined) => HTMLElement | null) {
-  if (isImeComposing(event)) return // 判準唯一住所 lib/ime-composition.ts(2026-09-30 前只看 isComposing)
+  if (isImeComposing(event)) return // 判準唯一住所 lib/ime-composition.ts
   const root = event.currentTarget
   const target = event.target as HTMLElement
   const input = root.querySelector<HTMLInputElement>('[cmdk-input]')

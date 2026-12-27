@@ -389,7 +389,7 @@ const useAvatarOverlays: UseOverlays = ({ status, badgeCount, badgeAriaLabel, di
   const { t } = useI18n()
   // Status dot 尺寸 = 頭像 × 0.28 夾 8–28(avatar.spec.md「Status dot 尺寸與比例」;算法只住 avatar-presence.tsx presenceDotSizeOnAvatar)。
   // fill 模式的直徑由父容器決定、render 時不知道:量圓那一層的寬再套同一條(同下方計數徽章用 ResizeObserver 量盒子);
-  // 量到之前(伺服器渲染、第一次 layout 前)照 fill 的基準 numSize 算。2026-12-19 前 fill 固定 10 —— 規格沒寫過這個例外(BL-426 判定)。
+  // 量到之前(伺服器渲染、第一次 layout 前)照 fill 的基準 numSize 算。
   const circleBox = useMeasured(isFill && status ? circleRef : NO_ELEMENT, wrapped)
   const dotAvatarPx = (isFill && circleBox?.widthPx) || numSize
   const dotSize = presenceDotSizeOnAvatar(dotAvatarPx)
@@ -415,7 +415,7 @@ const useAvatarOverlays: UseOverlays = ({ status, badgeCount, badgeAriaLabel, di
     status || hasBadge ? (
       <>
         {/* Status dot:bottom-right,中心落在 circle avatar 圓周 45° / square avatar 貼右下直角(right / bottom = dotInset,
-            只從 avatar-presence.tsx presenceDotInsetOnAvatar 來;2026-12-20 前一律 bottom-0 right-0 貼外框角,BL-758);
+            只從 avatar-presence.tsx presenceDotInsetOnAvatar 來);
             五種形狀畫在 `./avatar-presence.tsx`(avatar.spec.md「Status 形狀(五態)」)。
             與頭像之間的縫是從圓上挖出來的(上方「疊在頭像上的東西」段),圓點本身不畫外圈 —— 離線的空心圈中間因此露出真正的頁面底。
             a11y:`aria-hidden`,狀態由 consumer 寫進 `alt`(avatar.spec.md「A11y 預設」),
