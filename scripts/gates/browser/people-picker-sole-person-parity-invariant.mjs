@@ -45,7 +45,7 @@
  *         欄位自己不設最窄寬(同 0.1.0-beta.167;要標題先縮,在標題上寫 `flex-1 min-w-40`):分到的比「+N」加箭頭還窄的格不算,格數印在那一列。
  *         多人欄位寫死寬:用得到箭頭前的空隙(沒有箭頭 = 右內距,到外框內緣為止);填滿寬單獨放不借,跟別的東西同排時才借;要收「+N」時只算自己那一格。都跟 0.1.0-beta.167 一樣(BL-1297)。
  *         跟標題、按鈕、別的欄位同排:那一排不凸出;小排沒寫 min-w-0 時至少露一個再收「+N」;檢視的 3 位、檢視的一個標籤不被旁邊壓光;很窄、只剩「+N」時它整個看得到(BL-1297)。標題照規格寫最小寬、小排寫 min-w-0 時,下拉與多人、標籤的箭頭都在框裡(BL-1350、BL-1381)。
- *         只有一個標籤、欄位窄時,先用掉右邊的空隙才截字(BL-1356)。
+ *         只有一個標籤、欄位窄時,先用掉右邊的空隙才截字;檢視沒有外框也沒有箭頭,不超出自己那一格(BL-1356)。
  *         表格格子裡、填滿寬單獨放、跟別的東西同排:多人與標籤露的個數逐格不比 0.1.0-beta.167 少(BL-1297)。
  *         剛打開的第一張畫面就是收好的樣子;使用端自己在外框寫的最小、最大寬照它(BL-1350)。
  *         移除 × 滑過換一階、按住再深一階(color.spec.md「現有配對一覽」反相底上的透明子元素)。
@@ -1401,20 +1401,20 @@ const asManyRow = { id: 'as-many-as-167', group: 'as-167', show: 'late-inside', 
   return [!bad.length, bad.length ? `${bad.length}/${compared} 格:${bad.slice(0, 4).join(';')}` : `${compared} 格都不比它少`]
 } }
 
-/** 只有一個標籤、欄位窄:先用掉離箭頭 4px 以外的空隙才截字,跟 0.1.0-beta.167 一樣露得完 */
-const oneTagRoomRow = { id: 'one-tag-room', group: 'later', show: 'late-inside', what: '只有一個標籤的欄位,編輯寬 100–180px、唯讀 60–140px:截了字的,編輯離箭頭、唯讀離外框都不超過 4px,也不壓到(BL-1356)', run: async ({ page }) => {
+/** 只有一個標籤、欄位窄:先用掉離箭頭 4px 以外的空隙才截字,跟 0.1.0-beta.167 一樣露得完。檢視沒有外框也沒有箭頭,右邊沒有空隙可用:用滿自己那一格、不超出 */
+const oneTagRoomRow = { id: 'one-tag-room', group: 'later', show: 'late-inside', what: '只有一個標籤的欄位,編輯寬 100–180px、唯讀與檢視 60–140px:截了字的,編輯離箭頭、唯讀離外框都不超過 4px,也不壓到;檢視用滿自己那一格、不超出(BL-1356)', run: async ({ page }) => {
   const { bad, cells, cut } = await page.evaluate(async () => {
-    const list = ['edit', 'readonly'].flatMap((mode) => [0, 1, 2].flatMap((n) => Array.from({ length: 21 }, (_, i) => ({ mode, width: (mode === 'edit' ? 100 : 60) + i * 4, f: [['tags', [n], mode]] }))))
+    const list = ['edit', 'readonly', 'view'].flatMap((mode) => [0, 1, 2].flatMap((n) => Array.from({ length: 21 }, (_, i) => ({ mode, width: (mode === 'edit' ? 100 : 60) + i * 4, f: [['tags', [n], mode]] }))))
     window.__mix(list, true); for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
     const seen = [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box, i) => {
       const tag = box.querySelector('[data-tag-root]'), text = tag?.querySelector('[data-tag-text]')
       const arrow = [...box.querySelectorAll('svg')].filter((e) => !e.closest('[data-tag-root]') && e.getClientRects().length).map((e) => e.getBoundingClientRect().left)
-      const end = arrow.length ? Math.min(...arrow) : box.querySelector('[data-field-mode]').getBoundingClientRect().right
-      return text && { i, short: text.scrollWidth > text.clientWidth, gap: end - tag.getBoundingClientRect().right }
+      const bare = list[i].mode === 'view', end = bare ? box.getBoundingClientRect().right : arrow.length ? Math.min(...arrow) : box.querySelector('[data-field-mode]').getBoundingClientRect().right
+      return text && { i, need: bare ? 0 : 4, short: text.scrollWidth > text.clientWidth, gap: end - tag.getBoundingClientRect().right }
     })
-    return { cells: seen.filter(Boolean).length, cut: seen.filter((x) => x?.short).length, bad: seen.filter((x) => x && (x.gap < 3.5 || (x.short && x.gap > 4.5))).map((x) => `${list[x.i].mode} ${list[x.i].width}px 第 ${list[x.i].f[0][1][0] + 1} 個標籤:${x.short ? '截了字' : '沒截'}、右邊還有 ${x.gap.toFixed(1)}px`) }
+    return { cells: seen.filter(Boolean).length, cut: seen.filter((x) => x?.short).length, bad: seen.filter((x) => x && (x.gap < x.need - 0.5 || (x.short && x.gap > x.need + 0.5))).map((x) => `${list[x.i].mode} ${list[x.i].width}px 第 ${list[x.i].f[0][1][0] + 1} 個標籤:${x.short ? '截了字' : '沒截'}、右邊還有 ${x.gap.toFixed(1)}px`) }
   })
-  if (cells < 126 || !cut) throw new InstrumentError(`one-tag-room:只量到 ${cells}/126 格、截了字的 ${cut} 格`)
+  if (cells < 189 || !cut) throw new InstrumentError(`one-tag-room:只量到 ${cells}/189 格、截了字的 ${cut} 格`)
   return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(' | ')}` : `${cells} 格都對,其中 ${cut} 格截了字`]
 } }
 
@@ -1679,13 +1679,15 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /items\.length === 1 && !inlineSearch \? soleTagRoomClass : undefined/, 'undefined') },
   { id: 'one-tag-short-readonly', group: 'later', what: '唯讀只有一個標籤時右內距不借(修前)', file: 'components/Combobox/combobox.tsx', red: ['one-tag-room'],
     apply: (s) => replaceOnce(s, /mode === 'readonly' \? soleTagReadonlyRoomClass : soleTagRoomClass/, 'undefined') },
+  { id: 'one-tag-view-past', group: 'later', what: '檢視只有一個標籤,也伸進右邊的留位:沒有外框也沒有箭頭,超出自己那一格 4px(修前)', file: 'components/Combobox/combobox.tsx', red: ['one-tag-room'],
+    apply: (s) => replaceOnce(s, /items\.length > 1 \|\| disabled \|\| alone \?/, 'items.length > 1 || disabled ?') },
   { id: 'shown-looked-at-once', group: 'later', what: '第一次量完寬又變的照樣當場看著(修前)', file: HUG_ROOM, red: ['shown-quiet'],
     apply: (s) => replaceOnce(s, /  for \(const el of moved\) observer!\.unobserve\(el\)\n/, '') },
   { id: 'shown-never-again', group: 'later', what: '先不看之後沒有接著看:之後改寬不重算', file: HUG_ROOM, red: ['shown-quiet'],
     apply: (s) => replaceOnce(s, /if \(watchers\.has\(el\)\) observer!\.observe\(el\)/, ';') },
   { id: 'view-one-crushed', group: 'later', what: '檢視只有一個標籤時外層也可以縮到沒有寬(修前)', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside'],
     apply: (s) => replaceOnce(s, /value\.length > 1 \? 'flex-1' : 'w-full max-w-max me-auto'/, "'flex-1'") },
-  { id: 'view-one-rigid', group: 'later', what: '檢視只有一個標籤時外層縮不了:整排很窄就凸出去', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside'],
+  { id: 'view-one-rigid', group: 'later', what: '檢視只有一個標籤時外層縮不了:整排很窄就凸出去', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside', 'one-tag-room'],
     apply: (s) => replaceOnce(s, /'flex min-w-0', value\.length > 1 \? 'flex-1' : 'w-full max-w-max me-auto'/, "'flex flex-1', value.length > 1 ? 'min-w-0' : 'min-w-min'") },
   { id: 'own-max-lifted', group: 'later', what: '收「+N」時解除使用端自己寫的最大寬(修前,BL-1350)', file: HUG_ROOM, red: ['own-limits'],
     apply: (s) => replaceOnce(s, /  put\(held, 'contain', 'inline-size'\)\n/, "$&  put(host, 'max-width', 'none')\n") },

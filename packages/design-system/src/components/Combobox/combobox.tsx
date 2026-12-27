@@ -48,7 +48,7 @@ const tagRowOverflowClass = 'overflow-x-clip'
  */
 const tagRowFocusRoomClass = '-mx-[calc(var(--stack-gap)_+_2px)] px-[calc(var(--stack-gap)_+_2px)]'
 /** 只有一個標籤:放不下時先伸進上面那 4px 留位、離箭頭還有 4px,再不夠才截字;放得下時那 4px 照樣空著(同 0.1.0-beta.167)。停用的箭頭本來就只隔 4px,不伸;
- *  唯讀右邊沒有箭頭,可以伸到離外框 4px,跟左邊一樣 */
+ *  唯讀右邊沒有箭頭,可以伸到離外框 4px,跟左邊一樣。檢視沒有外框也沒有箭頭時(`alone`)右邊沒有空隙,伸了就超出自己那一格,不伸 */
 const soleTagRoomClass = "-me-[calc(var(--stack-gap)_+_2px)] after:w-[calc(var(--stack-gap)_+_2px)] after:shrink-[99999] after:content-['']"
 const soleTagReadonlyRoomClass = "-me-[calc(var(--field-px)-3px)] after:w-[calc(var(--field-px)-3px)] after:shrink-[99999] after:content-['']"
 
@@ -116,7 +116,7 @@ function ComboboxTagStack({
 
   const content = (
     <OverflowTagList refit={refit} items={items} size={tagSize} wrap={wrap}
-      tagWrapperClassName={items.length > 1 || disabled ? undefined : mode === 'readonly' ? soleTagReadonlyRoomClass : soleTagRoomClass}
+      tagWrapperClassName={items.length > 1 || disabled || alone ? undefined : mode === 'readonly' ? soleTagReadonlyRoomClass : soleTagRoomClass}
       // 2026-05-18 7B' fix(per user 拍板「執行」+ Codex Round 3 共識)— 移除 `unbounded`,Tag 回預設
       // 「max-w-40」 cap(160px)+ 內建 `[data-tag-text] truncate min-w-0` 自帶 ellipsis。原 unbounded 是
       // 「cell-as-input narrow cell < 160px」設計(Tag 的 `unbounded` 說明),但 generic Combobox tag display
