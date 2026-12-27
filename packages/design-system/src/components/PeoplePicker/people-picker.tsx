@@ -292,15 +292,14 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
     // combobox.tsx `findInlineSearchMirror`;規則 combobox.spec.md「欄位內搜尋框的寬度」)。沒有欄位內搜尋框 → 0,公式不變
     return slot ? stackRoom({ slot, total: stackCount, avatarPx: AVATAR_STACK_AVATAR_PX[size], mirror: findInlineSearchMirror(slot), show: setStackVisibleCount }) : undefined
   }, [stackCount, size])
-  // 多了轉圈或清除鈕要自己重算(相依清單的 `loading`、`clearable`):很窄時頭像那一格只剩內距,寬不變,觀察收不到
-  const redo = `${resolvedMode} ${searchIn} ${width} ${loading} ${clearable}`
+  // 換了搜尋框的位置(`searchIn`)要重掛:看著打字的是那時的搜尋框。換模式、多了轉圈或清除鈕不必:頭像那一格會變寬變窄
   // 掛上時在 insertion effect 登記,第一個跑到的 layout effect 替大家一起算(lib/hug-room.ts `joinRoom`)
-  React.useInsertionEffect(() => (stacks ? joinRoom(stackId, stackOf) : undefined), [stackId, stacks, stackOf, redo])
+  React.useInsertionEffect(() => (stacks ? joinRoom(stackId, stackOf) : undefined), [stackId, stacks, stackOf, searchIn])
   React.useLayoutEffect(() => {
     const root = stackContainerRef.current
     if (!stacks) setStackVisibleCount(undefined)
     return stacks && root ? enterRoom(root, stackId, stackOf, findInlineSearchMirror(root)) : undefined
-  }, [stackId, stacks, stackOf, redo])
+  }, [stackId, stacks, stackOf, searchIn])
   // Merge ref:forward to parent + capture for ResizeObserver
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, useRowFloor(ref))
 
