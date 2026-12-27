@@ -2287,13 +2287,13 @@ const SOURCE_ROWS = [
       }
       return [out.every(([, was, now]) => was === now), out.map(([name, was, now]) => `${name} ${was} → ${was === now ? '一樣' : now}`).join(';')]
     } },
-  { id: 'Q-keep-place', group: 'keep', show: 'keep-virtual', what: '捲在中間,刪掉上面一列、在最上面插一列 → 看得到的列每一格畫面都停在原處(不虛擬又釘了欄、虛擬單行、虛擬換行、虛擬換行又釘了欄)',
+  { id: 'Q-keep-place', group: 'keep', show: 'keep-virtual', what: '捲在中間、最底,刪掉上面一列、在最上面插一列 → 看得到的列每一格畫面都停在原處(不虛擬又釘了欄、虛擬單行、虛擬換行、虛擬換行又釘了欄)',
     run: async ({ page, d }) => {
       const out = []
-      for (const [name, id] of [['不虛擬釘欄', 'keep-pins'], ['虛擬單行', 'keep-virtual-flat'], ['虛擬換行', 'keep-virtual'], ['虛擬釘欄', 'keep-virtual-pins']]) for (const how of ['刪', '插']) {
-        await keepAt(page, d, id, 0.5)
+      for (const [name, id] of [['不虛擬釘欄', 'keep-pins'], ['虛擬單行', 'keep-virtual-flat'], ['虛擬換行', 'keep-virtual'], ['虛擬釘欄', 'keep-virtual-pins']]) for (const [where, part] of [['中', 0.5], ['底', 1]]) for (const how of ['刪', '插']) {
+        await keepAt(page, d, id, part)
         const moved = await page.evaluate(async ({ how, look }) => { const seen = new Function('return ' + look)(), was = seen(), far = []; window.__keep(how); for (let i = 0; i < 12; i++) { await new Promise((r) => requestAnimationFrame(r)); const now = new Map(seen()); far.push(...was.map(([no, y]) => (now.has(no) ? Math.round(Math.abs(now.get(no) - y)) : 999))) } return Math.max(...far) }, { how, look: KEEP_LOOK })
-        out.push([`${name}${how}`, moved])
+        out.push([`${name}${where}${how}`, moved])
       }
       return [out.every(([, moved]) => moved <= 1), out.map(([name, moved]) => `${name} ${moved === 999 ? '有列不見' : moved}`).join('、')]
     } },
@@ -2495,7 +2495,7 @@ const SOURCE_MUTANTS = [
   { id: 'rows-not-held-open', group: 'jump', what: '全部重量列高時沒有先撐住內容:內容變矮的那一刻,捲在最底的位置被往上夾(修前)', file: DATA_TABLE, red: ['Q-again-bottom', 'Q-again-hidden'],
     apply: (src) => replaceOnce(src, /const heldOpen = full && container\.style\.height === ''/, 'const heldOpen = false') },
   { id: 'rows-stay-held-open', group: 'jump', what: '量完沒有放掉撐住的高:換成短的資料,列底下留一大塊空白', file: DATA_TABLE, red: ['Q-again-bottom', 'Q-again-hidden'],
-    apply: (src) => replaceOnce(src, /if \(heldOpen\) container\.style\.minHeight = ''/, '') },
+    apply: (src) => replaceOnce(src, /if \(heldOpen\) \{\n      container\.style\.minHeight = ''/, 'if (heldOpen) {') },
   { id: 'hidden-heights-taken', group: 'jump', what: '藏著時每一列量到的 0 當成真的高寫回去:打開的那一刻內容變矮,位置被往上夾(修前)', file: DATA_TABLE, red: ['Q-again-hidden', 'Q-again-hidden-virtual'],
     apply: (src) => replaceOnce(src, /const hidden = heights\.every\(\(h\) => h === 0\)/, 'const hidden = false') },
   { id: 'rewritten-heights-unlaid', group: 'jump', what: '尺寸通知裡重量完、把列高寫回去之後沒有當場排版:同一輪接著的虛擬化器拿到清掉那一刻的高,打開分頁籤後列跑掉(修前)', file: ROW_HEIGHT_WATCH, red: ['Q-again-hidden-virtual'],
@@ -2506,6 +2506,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /keep: !same && scrolled\(\) && onlyAddedOrRemoved\(ids, rows\)/, 'keep: !same') },
   { id: 'shared-heights-by-index', group: 'keep', what: '釘了欄的表,量好的列高留在「第幾列」、不跟著列 id 搬:每一列先換成別列的高,瀏覽器就不留位置(修前)', file: DATA_TABLE, red: ['Q-keep-place'],
     apply: (src) => replaceOnce(src, /if \(heightsOfRef\.current\.ids !== rowIds\) sharedRowHeightsRef\.current = [^\n]*/, '') },
+  { id: 'anchor-picked-while-measuring', group: 'keep', what: '量列高的那一刻(列都清矮)讓瀏覽器挑錨點:捲在最底時它改挑外層的盒,上面的列變高就不留位置(修前)', file: DATA_TABLE, red: ['Q-keep-place'],
+    apply: (src) => replaceOnce(src, /px`, overflowAnchor: 'none' \}/, 'px` }') },
   { id: 'ground-never-resumes', group: 'width', what: '放開之後沒有接回來:第二次改寬就跟不上', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet', 'Q-width-ground'],
     apply: (src) => replaceOnce(src, /sync\(\); size\.observe\(watched\(\)\)/, 'sync()') },
   { id: 'paged-frame-has-box', group: 'paged', what: '分頁列不在時外面那一層有自己的盒子,量高時跳過它(BL-1370 修前;那一層的框也佔高,旁邊那張算少 2)', file: DATA_TABLE, red: ['W-paged-outside', 'W-paged-first-frame', 'W-paged-above'],

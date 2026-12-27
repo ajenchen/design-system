@@ -4834,7 +4834,8 @@ function DataTableInner<TData extends RowData>(
     // 捲在最底時,瀏覽器當場把位置往上夾,還原之後不會自己回來 → 先把列容器撐在此刻的高,量完一起放掉:位置沒動過,也就沒有捲動事件。
     // 虛擬捲動的列容器自己寫了總高,不會變矮;只重量幾列的那條(捲動、編輯)其他列都還撐著,也不會。+0.01:算好的高只給到小數三位,不補會少 1/64px
     const heldOpen = full && container.style.height === ''
-    if (heldOpen) container.style.minHeight = `${layoutBoxHeight(container) + 0.01}px`
+    // 量的時候也不讓瀏覽器挑錨點(overflow-anchor):捲在最底、列都清矮時,看得到的那一段一列都沒有,它會改挑外層的盒,之後上面的列變高,看得到的列就不留在原處
+    if (heldOpen) Object.assign(container.style, { minHeight: `${layoutBoxHeight(container) + 0.01}px`, overflowAnchor: 'none' })
     for (const el of els) el.style.minHeight = ''
     const next = full ? new Map<number, number>() : new Map([...prev].filter(([idx]) => !again.includes(idx)))
     const heights: number[] = []
@@ -4855,7 +4856,11 @@ function DataTableInner<TData extends RowData>(
     if (!hidden) rowHeightWatchRef.current?.track(els, heights, next, rowHeightWatchInputRef.current.standard)
     // 同步還原 —— 一定要在讓出這一幀之前做完,否則 ResizeObserver 會觀測到「高度歸零又長回來」。
     els.forEach((el, i) => { el.style.minHeight = saved[i] })
-    if (heldOpen) container.style.minHeight = ''
+    if (heldOpen) {
+      container.style.minHeight = ''
+      layoutBoxHeight(container) // 先排回原來的樣子,再讓它挑
+      container.style.overflowAnchor = ''
+    }
     if (hidden) return
     if (next.size === prev.size && [...next].every(([k, v]) => Math.abs((prev.get(k) ?? -1) - v) < 0.5)) return
     sharedRowHeightsRef.current = next // 同一次重畫裡後面再量一次的(離開編輯),接著這一份算,不蓋掉
