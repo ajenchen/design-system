@@ -168,7 +168,11 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       queued = true
       if (!widthChanged) return
     }
-    if (stale) remeasure()
+    if (!stale) return
+    remeasure()
+    // 量的時候清掉過 min-height,寫回去之後還沒排版。同一輪接著收到通知的虛擬化器,瀏覽器給它的還是清掉那一刻的高:先扣掉、下一輪再補回來,
+    // 扣的時候跟補的時候算在「看得到的上面」的列不一樣,捲動位置就跑了(切到別的分頁籤再切回來,釘了欄的換行長表移 147px)→ 當場排好再讓出去
+    if (isVirtual()) layoutBorderBox(container)
   })
   ro.observe(container)
   const watched = pauseWatch(ro, container)
