@@ -47,6 +47,13 @@ const PROGRESS_STATUS_MAP = {
 const AVATAR_SIZE = 48
 const ICON_PX = 16
 
+/** 收得起來的列:文字一欄(最窄 = ::before 的寬)、列尾一欄(先拿到全寬,不夠時縮);::before 疊在文字那一格、高 0、看不見,讀屏與找字都碰不到 */
+const KEEP_ROOM_ROW =
+  "grid grid-cols-[minmax(min-content,1fr)_minmax(0,max-content)] before:invisible before:col-start-1 before:row-start-1 before:h-0 before:overflow-hidden before:whitespace-nowrap before:content-[attr(data-keep-wide)]"
+const KEEP_DESCRIPTION = 'before:max-w-16 before:text-[length:var(--font-caption-size)]'
+/** ::before 要寫的字。說明不是純文字時讀不到有多寬 → 用一串一定超過上限的字 = 留滿 4rem */
+const keepWide = (text: React.ReactNode) => ({ 'data-keep-wide': typeof text === 'string' || typeof text === 'number' ? String(text) : 'M'.repeat(16) })
+
 export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   name: string
   /**
@@ -300,7 +307,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           // 緊貼進度條的那一行 → 列尾每一顆鈕的焦點框往內(見上方 rowEndAboveBar;外層元件承擔往內的決定,
           // 鈕本身維持預設往外 —— focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」,寫法同 tag.tsx 頭像槽)
           rowEndAboveBar && '[&_*:focus-visible]:focus-ring-inset',
-          collapses && 'min-w-0 shrink',
+          collapses && 'col-start-2 row-start-1 ml-0 min-w-0',
         )}
       >
         {status === 'uploading' && isRich && (
@@ -334,12 +341,12 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // typography:scanning mode(file-item.spec.md「Typography」)—— label body(14/1.3) + desc caption(12/1.3);
     // row 本身加 `leading-compact` 配合 scanning idiom(同 MenuItem row)。
     const contentRow = (
-      <div className="flex items-start gap-2">
+      // 收得起來的列用格線分開兩件事(只有 max-width 做不到,2026-12-27):
+      //   「最窄留多寬」= ::before 那一串看不見的字(說明一行的寬、最多 4rem;沒有說明 = 檔名、最多 2em),高 0、不佔位;
+      //   「自己要多寬」= 檔名與說明的全寬(ItemContent 裡那一欄 minmax(0,1fr):算最窄時是 0、算自己要多寬時是整串字)加按鈕全寬 —— 放在依內容決定寬度的容器裡時照這個寬。
+      <div {...(collapses && keepWide(showDesc ? description : name))} className={cn('gap-2 items-start', collapses ? cn(KEEP_ROOM_ROW, showDesc ? KEEP_DESCRIPTION : 'before:max-w-[2em]') : 'flex')}>
         <ItemContent
-          // 下限的寫法:`max-w-*` 管「算多寬」,`min-w-full` 管「畫多寬」—— 百分比在算內容寬時不算數,畫的時候又蓋過 max-width,所以兩行字照樣佔滿整欄
-          className={collapses ? 'min-w-max' : undefined}
-          labelClassName={collapses ? cn('min-w-full', showDesc ? 'max-w-0' : 'max-w-[2em]') : undefined}
-          descriptionClassName={collapses ? 'max-w-16 min-w-full' : undefined}
+          className={collapses ? 'col-start-1 row-start-1 grid grid-cols-[minmax(0,1fr)]' : undefined}
           label={name}
           description={showDesc ? description : undefined}
           mode="scanning"

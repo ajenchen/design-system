@@ -9,6 +9,7 @@
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「工具列跟外層要的一律是全部攤開那麼寬」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **裡面有自己要用 `←` `→` 的控件(打字的輸入框、滑桿、單選鈕、頁籤、膠囊群組、清單…)= 不當工具列**」
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical） 「檔名底下那行(檔案大小)放不下一行時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」;放得下時一顆都不收、沒有「⋯」」
+ * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical） 「放在依內容決定寬度的容器(直排靠左、`w-fit`、表格)裡,地方夠時檔名不截、一顆都不收」
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical） 「從「⋯」裡移除一個檔案,焦點到下一列的「⋯」」
  * @gate-contract
  *   保證: 批次操作列在窄畫面每一顆動作都按得到(BL-633)。真的 DS 原始碼 + 用 tailwindcss 原始碼編出的 DS 樣式塞進空白頁(不需要 storybook),
@@ -55,6 +56,7 @@
  *          file-menu   「⋯」裡 = 收起的那幾顆(同先後、停用照停用),按下 = 那顆按鈕自己的 onClick 一次、整列的 onClick 不跟著跑;
  *          file-back   變窄再變寬、大小的字變短變長、上傳開始與完成 → 跟一開始就長這樣一模一樣;
  *          file-loop   寬 180–300,% 多一位、開始上傳、大小變長而要收按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤;
+ *          file-hug    放在依內容決定寬度的容器(`w-fit max-w-full`):地方夠時檔名不截、一顆都不收;窄的時候跟一般區塊同寬的一樣;拉回寬照舊放回來;
  *          file-as-is  外面包了一層的、只有一顆圖示鈕的(收了也不省寬)→ 原樣畫、沒有「⋯」,一顆的不替大小留寬、不凸出;
  *          file-tab    列尾沒有工具列身分,看得見的每一顆照舊各是一個 Tab 停點;
  *          file-list   FileUpload 清單:↓ 換列、→ 走得到「⋯」,從選單移除 → 焦點到下一列的「⋯」(它的移除鈕也收在裡面);
@@ -81,7 +83,7 @@ const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` }
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
   'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'away', 'hug-back', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
-  'file-fits', 'file-folds', 'file-name', 'file-menu', 'file-back', 'file-loop', 'file-as-is', 'file-tab', 'file-list',
+  'file-fits', 'file-folds', 'file-name', 'file-menu', 'file-back', 'file-loop', 'file-hug', 'file-as-is', 'file-tab', 'file-list',
 ].sort()
 
 const HARNESS = `
@@ -232,13 +234,15 @@ function Inputs({ host, field }) {
 // 檔案卡的列尾:四顆圖示鈕,最後一顆停用;wrap = 產品在外面包了一層
 const FILE_ACTIONS = ['預覽', '下載', '複製連結', '刪除']
 const fileActions = (names) => names.map((name) => <Button key={name} variant="text" size="xs" iconOnly startIcon={ICONS[FILE_ACTIONS.indexOf(name) + 2]} aria-label={name} disabled={name === '刪除'} onClick={(e) => window.__hits.push({ name, on: e.currentTarget.getAttribute('aria-label') })} />)
-function Files({ file: { w, size, progress = 45, mode = 'rich', names = FILE_ACTIONS, status, wrap, list, name = 'checkout-api-timeout-trend.png' } }) {
+function Files({ file: { w, hug, size, progress = 45, mode = 'rich', names = FILE_ACTIONS, status, wrap, list, name = 'checkout-api-timeout-trend.png' } }) {
   const [files, setFiles] = React.useState(['a', 'b', 'c'].map((id) => ({ id, name: 'checkout-api-timeout-trend-' + id + '.png', status: 'completed', description: size })))
   return (
     <TooltipProvider>
       <div data-bar style={{ width: w }}>
+        <div style={hug ? { width: 'fit-content', maxWidth: '100%' } : undefined}>
         {list ? <FileUpload files={files} fileListMode="rich" fileActions={() => <>{fileActions(['預覽', '下載', '複製連結'])}</>} onRemove={(id) => setFiles((all) => all.filter((f) => f.id !== id))} />
           : <FileItem mode={mode} name={name} description={size} status={status} progress={progress} onClick={() => window.__hits.push({ name: '整列' })} actions={wrap ? <span className="inline-flex gap-1">{fileActions(names)}</span> : <>{fileActions(names)}</>} />}
+        </div>
       </div>
     </TooltipProvider>
   )
@@ -286,6 +290,7 @@ const READ_FILE = () => {
     lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, outside: Math.max(0, ...rects.map((r) => r.right - box.right)),
     overlap: rects.some((r) => r.left < words.right - 0.5 && r.right > words.left + 0.5 && r.top < words.bottom - 0.5 && r.bottom > words.top + 0.5),
     room: text.getBoundingClientRect().width - words.width, need: words.width, pitch: (rects[0]?.width ?? 0) + 8, // 放回一顆要多佔的寬(24 的鈕 + 間距 8)
+    width: box.width, cut: (() => { const n = card.querySelector('.truncate'), g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().width > n.getBoundingClientRect().width + 0.5 })(), // 檔名有沒有被截
     role: card.querySelector('[data-file-item-actions]')?.getAttribute('role') ?? null,
   }
 }
@@ -741,6 +746,17 @@ async function runVariant(page, label, mutate) {
     }, FILE_ACTIONS)
     if (!looped.collapsed && !mutate) throw new InstrumentError('寬 180–300 沒有一格因為字變長而收按鈕,錯誤數讀不出東西')
     add('file-loop', !looped.loops.length, `${looped.collapsed} 格收了按鈕;丟錯 ${looped.loops.length} 格${looped.loops.length ? `:${looped.loops.slice(0, 4).join('、')}…` : ''}`)
+    // 依內容決定寬度的容器(`w-fit max-w-full`):地方夠時自己的寬 = 檔名全寬加按鈕全寬;窄的時候跟一般區塊同寬的一模一樣;從窄拉回寬跟一開始就寬的一樣
+    const fileHugs = []
+    for (const [title, base] of [['有大小', { size: LONG }], ['長句', { size: SENTENCE }], ['沒說明', {}], ['緊湊', { mode: 'compact' }], ['緊湊失敗', { mode: 'compact', status: 'error', size: SENTENCE }], ['上傳清單', { list: true, size: LONG }]]) {
+      for (const names of base.list ? [undefined] : [FILE_ACTIONS.slice(0, 2), FILE_ACTIONS]) {
+        const card = { ...base, names, hug: true }
+        const wide = await file({ ...card, w: 900 }), tight = await file({ ...card, w: 200 }), back = await file({ ...card, w: 900 }, true), block = await file({ ...card, w: 200, hug: false })
+        const why = [wide.width > 700 && '沒有依內容寬(儀器)', wide.cut && '檔名被截', wide.buttons.some((b) => b.name === MORE) && '按鈕被收', looksLike(tight) !== looksLike(block) && '窄的時候跟一般區塊不同', looksLike(back) !== looksLike(wide) && '拉回寬跟一開始就寬不同'].filter(Boolean)
+        fileHugs.push({ title: `${title} ${names?.length ?? 4} 顆`, why, card: Math.round(wide.width) })
+      }
+    }
+    add('file-hug', fileHugs.every((x) => !x.why.length), fileHugs.map((x) => `${x.title}:卡寬 ${x.card}${x.why.length ? ` ✗ ${x.why.join('、')}` : ''}`).join(';'))
     const kept = [await file({ w: cardFor(LONG, 2), size: LONG, wrap: true }), await file({ w: cardFor(LONG, 1, -24), size: LONG, names: ['下載'] })]
     add('file-as-is', same(kept.map((x) => x.buttons.map((b) => b.name)), [FILE_ACTIONS, ['下載']]) && kept[1].outside <= TOL, kept.map((x) => `${x.buttons.map((b) => b.name).join('、')}(凸出 ${Math.round(x.outside)}px)`).join(';'))
     const tabs = [await file({ w: cardFor(SHORT, 4), size: SHORT }), await file({ w: cardFor(SHORT, 2), size: SHORT }), await file({ w: 206, size: '檔案太大', mode: 'compact', status: 'error' })]
@@ -822,16 +838,17 @@ const MUTANTS = [
   { id: 'icon-width-kept', what: '只剩圖示的換了名字,還用舊字的寬判斷放不放得下', file: HOOK, apply: (s) => replaceOnce(s, /, full: undefined \}\)/, ' })'), redWhen: (id) => id === 'icon-relabel' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
   { id: 'file-no-collapse', what: '檔案卡的鈕不收(0.1.0-beta.167 起的樣子)', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return false'), redWhen: (id) => ['file-folds', 'file-name', 'file-menu', 'file-back', 'file-tab', 'file-list'].includes(id) },
-  { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'max-w-16 min-w-full'/, "'min-w-16'"), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab'].includes(id) },
-  { id: 'file-name-gone', what: '沒有大小那一行時不替檔名留寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'max-w-\[2em\]'/, "'max-w-0'"), redWhen: (id) => id === 'file-name' },
-  { id: 'file-row-unseen', what: '收起之後不看整列的寬與字', file: PLAIN, apply: (s) => replaceOnce(s, /useOverflowCollapse<HTMLSpanElement>\(\{ rowOf \}\)/, 'useOverflowCollapse<HTMLSpanElement>()'), redWhen: (id) => ['file-back', 'file-loop'].includes(id) },
+  { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'before:max-w-16 /, "'before:min-w-16 "), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab'].includes(id) },
+  { id: 'file-name-gone', what: '沒有大小那一行時不替檔名留寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'before:max-w-\[2em\]'/, "'before:max-w-0'"), redWhen: (id) => id === 'file-name' },
+  { id: 'file-narrow-hug', what: '自己要多寬只算要留的那一點(依內容寬的容器裡檔名被截、按鈕被收;2026-12-27 前)', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'col-start-1 row-start-1 grid grid-cols-\[minmax\(0,1fr\)\]'/, "'col-start-1 row-start-1 w-0 min-w-full'"), redWhen: (id) => id === 'file-hug' },
+  { id: 'file-row-unseen', what: '收起之後不看整列的寬與字', file: PLAIN, apply: (s) => replaceOnce(s, /useOverflowCollapse<HTMLSpanElement>\(\{ rowOf \}\)/, 'useOverflowCollapse<HTMLSpanElement>()'), redWhen: (id) => ['file-back', 'file-loop', 'file-hug'].includes(id) }, // file-hug:從窄拉回寬那一步同一個原因(拉寬了沒人看)
   { id: 'file-late', what: '一顆都沒收時等看尺寸那一段才收', file: HOOK, apply: (s) => replaceOnce(s, /decisionRef\.current\.indices\.length \|\| squeezed\(\)/, 'decisionRef.current.indices.length'), redWhen: (id) => id === 'file-loop' },
   { id: 'file-one-folds', what: '只有一顆圖示鈕也收', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return plain.length > 0'), redWhen: (id) => id === 'file-as-is' },
   { id: 'file-toolbar', what: '列尾當成工具列', file: PLAIN, apply: (s) => replaceOnce(s, /<span ref=\{containerRef\}/, '<span role="toolbar" ref={containerRef}'), redWhen: (id) => id === 'file-tab' },
   { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },
 ]
 
-const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, 'min-w-16'] })
+const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, 'before:min-w-16 before:max-w-0 w-0 min-w-full'] })
 const report = ({ label, checks }) => { console.log(`\n── ${label} ──`); for (const c of checks) console.log(`  ${c.pass ? '✓' : '✗'} ${c.id.padEnd(14)} ${c.detail}`) }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 const verdict = (red) => `\n✗ 批次操作列收合:${red.length} 格不符(${red.join(' / ')})—— SSOT bulk-action-bar.spec.md「寬度邊界」`
