@@ -565,6 +565,8 @@ Consumer 只要加 `collapsible` 與群組識別 `value`(必填):
 - `showOnHover` 動作鈕放在當前項旁時靜止是 `foreground`,滑過 / 按下**維持** `foreground`:已在色階頂端,不往回降(`inline-action.spec.md`「Icon 色彩」)。
 - 閘 `scripts/gates/browser/sidebar-menu-keyboard-invariant.mjs` S9。
 
+**在動作鈕上按右鍵**(`inlineActions` / `inlineActionsSlot`):列包了右鍵選單時,開的是列的右鍵選單,同按在列上(規則住 `../ContextMenu/context-menu.spec.md`「結構」)【AI 推導】。`SidebarMenuAction` 是另外放的零件,要一起包到就把 `ContextMenuTrigger` 合在 `SidebarMenuItem` 上。
+
 ### 鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點(2026-09-25)
 
 依據:待辦總帳 B9(`governance/planning/2026-09-25-interaction-and-hover-remediation.md`),user 選乙,逐字:「確定建議符合我們一致的設計語言且不違背世界級的設計就照建議」(附條件;查證成立記在同一列)。判定與執行 = `../../lib/roving-list-keyboard.ts`(與 TreeView / FileUpload / Command 共用;判定表 `scripts/tests/test-roving-list-keyboard.mjs`),本元件只提供「誰是列、誰是動作鈕」。

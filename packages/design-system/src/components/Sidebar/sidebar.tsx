@@ -22,6 +22,7 @@ import {
 import { Skeleton } from "@/design-system/components/Skeleton/skeleton"
 import { ChromeHeader } from "@/design-system/patterns/header-canonical/chrome-header"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { relayContextMenu } from "@/design-system/lib/context-menu-relay"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { INERT_SPREAD } from "@/design-system/lib/inert"
 import { layoutBorderBox, layoutOuterInlineSize } from "@/design-system/lib/layout-box"
@@ -1818,6 +1819,8 @@ const SidebarMenuButton = React.forwardRef<
     ref
   ) => {
     const Comp = asChild ? Slot : "button"
+    const buttonRef = React.useRef<HTMLButtonElement | null>(null)
+    const setButtonRef = useComposedRefs<HTMLButtonElement>(buttonRef, ref)
     // 沒傳 size 就從 SidebarProvider context 繼承(預設 md)
     const { state: providerState, size: contextSize, activeId, setActiveId } = useSidebar()
     const rowEnd = React.useContext(SidebarMenuBadgeWidthContext)
@@ -1936,7 +1939,7 @@ const SidebarMenuButton = React.forwardRef<
 
     const button = (
       <Comp
-        ref={ref}
+        ref={setButtonRef}
         data-sidebar="menu-button"
         data-active={isActive}
         // 2026-09-24:先前這裡**只有** data-active 這個純樣式 attribute,螢幕閱讀器讀不到
@@ -1993,6 +1996,8 @@ const SidebarMenuButton = React.forwardRef<
       <ItemSuffix
         ref={suffixRef}
         data-sidebar="menu-inline-actions"
+        // 在動作鈕上按右鍵 = 在這一列上按右鍵(sidebar.spec.md「Inline actions」)
+        {...relayContextMenu(props.onContextMenu, buttonRef)}
         hoverReveal={actionsReveal === "hover"}
         hoverGroup="menu-item"
         className={cn(

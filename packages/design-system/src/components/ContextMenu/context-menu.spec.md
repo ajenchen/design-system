@@ -68,6 +68,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
 
 - **一個 ContextMenu 一個觸發區**。一長串列各自要選單時,每一列一個 ContextMenu;或整張表一個 ContextMenu,在 `ContextMenuTrigger` 的 `onContextMenu` / `onKeyDown` 記下是哪一列(範例「表格列右鍵」)。
 - **同一份項目另放一個看得到的入口**(見「禁止事項」第一條):列尾 `⋯`(`MoreVertical`)開的 DropdownMenu、表格 `rowActions`、分頁 `inlineAction`,項目寫成一個元件、兩個選單共用 —— 鍵盤停得到那顆 `⋯` 就能完成同樣的動作(三則範例都這樣寫)。
+- **在本體自己的動作鈕(`⋯`)上按右鍵,也開本體的右鍵選單**,位置同按在本體上【AI 推導】。檔案列、表格列、樹狀列的 `⋯` 在列裡面,本來就會;分頁的 `inlineAction` 與側欄列的 `inlineActions` / `inlineActionsSlot` 畫在本體外面(分頁列與按鈕裡不能再放按鈕),由元件把右鍵轉交給本體(`../../lib/context-menu-relay.ts`),產品不用另外寫。`⋯` 的左鍵、焦點與觸控長按(開它自己的選單)不變;它的選單開著時,在那份選單的項目上按右鍵不算按在本體上。`Shift+F10` 在瀏覽器會派 contextmenu 事件的平台上一樣。
 - **沒有 `open` / `defaultOpen`**:右鍵選單一定是使用者在某個位置打開的(同 Radix ContextMenu 的 Root 參數,<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/context-menu/src/context-menu.tsx#L51>);要知道開關用 `onOpenChange`。
 - `ContextMenuContent` 不收 `side` / `align` / `sideOffset` / `alignOffset`:開在哪裡由下一節決定,產品只選對齊什麼(`ContextMenuTrigger` 的 `anchor`)。
 

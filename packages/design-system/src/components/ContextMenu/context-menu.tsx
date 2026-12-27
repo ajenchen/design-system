@@ -255,7 +255,9 @@ const claimedEvents = new WeakSet<Event>()
 
 function closestFocusableWithin(target: Element, region: Element): HTMLElement | null {
   const hit = target.closest<HTMLElement>(FOCUSABLE)
-  return hit && region.contains(hit) && !hit.matches(':disabled') ? hit : null
+  if (!hit || hit.matches(':disabled')) return null
+  // 在觸發區外面還收得到右鍵的:本體把自己的動作鈕畫在外面、轉交過來(lib/context-menu-relay.ts)→ 開啟者是那顆鈕;傳送出去的選單項目不算
+  return region.contains(hit) || (!region.contains(target) && !hit.closest('[role="menu"]')) ? hit : null
 }
 /** 此刻握著焦點的元素(在 body、在別的選單裡 = 沒有) */
 function activeOpener(doc: Document): HTMLElement | null {

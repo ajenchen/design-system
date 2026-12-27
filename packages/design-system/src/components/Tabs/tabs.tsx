@@ -46,6 +46,7 @@ const TABS_DISCLOSURE_ARROWS: ReadonlySet<LucideIcon> = new Set([ChevronDown, Ch
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
+import { relayContextMenu } from '@/design-system/lib/context-menu-relay'
 import {
   getTabsInlineActionPaddingRight,
   mergeTabsInlineActionStyle,
@@ -865,8 +866,10 @@ const TabsTriggerBase = React.forwardRef<
           // 所以 span 自己不接指標、只有 action 接([&>*]:pointer-events-auto):上下兩塊落回底下的 trigger(那是 trigger
           // 右緣預留的 paddingRight 區,tabs.spec.md `inlineAction` 條),點了切分頁、滑過由 trigger 自己的 :hover 變色。
           // 原生 mouseenter/leave 仍在指標進出 action 時送到 span(事件依 DOM 樹傳給祖先,與 pointer-events 無關),巢狀滑過照常。
+          // 在 action 上按右鍵 = 在這個分頁上按右鍵(tabs.spec.md `inlineAction` 條)。
           <span
             ref={setActionWrapEl}
+            {...relayContextMenu(props.onContextMenu, triggerElRef)}
             className="pointer-events-none [&>*]:pointer-events-auto absolute inline-flex -translate-x-full items-center"
             style={{ left: actionPos.left, top: actionPos.top, height: actionPos.height }}
           >
