@@ -10,7 +10,7 @@
  */
 import * as React from 'react'
 import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { pointAtContent, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 interface RegisteredTab {
   el: HTMLElement
@@ -22,6 +22,8 @@ interface RegisteredTab {
 export interface TabsRegistry {
   /** 分頁登記自己;回傳的函式撤掉登記 */
   register: (value: string, tab: RegisteredTab) => () => void
+  /** 內容登記自己:帶產品自己的 `id` 時,分頁的 `aria-controls` 換成那一個(tabs.spec.md「Trigger ↔ panel IDREF 鐵律」) */
+  registerPanel: (value: string, panel: HTMLElement) => void
 }
 
 export const TabsRegistryContext = React.createContext<TabsRegistry | null>(null)
@@ -88,6 +90,7 @@ export function useTabsDisabledFallback({ value, controlled, select }: {
   select: (value: string) => void
 }): TabsRegistry {
   const tabs = React.useRef(new Map<string, RegisteredTab>())
+  const panels = React.useRef(new Map<string, HTMLElement>())
   // 換頁前一刻(畫之前)焦點在不在要離開的那一頁;畫完內容已經卸載,看不到了
   const valueRef = React.useRef(value)
   const heldFocus = React.useRef(false)
@@ -104,8 +107,14 @@ export function useTabsDisabledFallback({ value, controlled, select }: {
   const [checks, setChecks] = React.useState(0)
 
   const registry = React.useMemo<TabsRegistry>(() => ({
+    registerPanel: (tabValue, panel) => {
+      panels.current.set(tabValue, panel)
+      pointAtContent(tabs.current.get(tabValue)?.el, panel)
+    },
     register: (tabValue, tab) => {
       tabs.current.set(tabValue, tab)
+      const panel = panels.current.get(tabValue)
+      if (panel) pointAtContent(tab.el, panel)
       if (tabs.current.get(valueRef.current)?.disabled) setChecks((n) => n + 1)
       return () => {
         if (tabs.current.get(tabValue) === tab) tabs.current.delete(tabValue)

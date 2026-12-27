@@ -532,6 +532,17 @@ export function useTriggerlessFocusReturn(modal: boolean): {
 /** 正在收起、握不住焦點的那一層:已設成 inert,或 Radix 浮層已進收起(兩者同一刻發生,誰的 observer 先跑不一定)。 */
 const CLOSING_LAYER_SELECTOR = ['[inert]', ...['menu', 'dialog', 'alertdialog'].map((role) => `[role="${role}"][data-state="closed"]`)].join(',')
 
+/**
+ * 產品自己給內容 `id` 時,Radix 寫在觸發鈕上的 `aria-controls` 還是它自己產的那個,指不到東西 → 換成內容真正的 `id`。
+ * 讀屏靠它找到浮層,DS 也有好幾處照它找(並存對話框的捲動鎖、按住 Enter、收合列的焦點接力、`radixTriggerOf`)。
+ * 同 Radix 自己的 Dialog(`@radix-ui/react-dialog` 1.3.6 `setContentId`);Popover 1.4.1、DropdownMenu 2.3.1 還沒有。
+ * 指得到東西的不動(產品指到浮層裡的清單)。關掉時 Radix 會拿掉、再打開時寫回它自己的:內容掛上、收起途中又打開都要叫,而且排在 `useExitStartFocusReturn` 的 ref 前面。
+ */
+export function pointAtContent(trigger: HTMLElement | null | undefined, content: HTMLElement) {
+  const id = trigger?.getAttribute('aria-controls')
+  if (id && content.id && !content.ownerDocument.getElementById(id)) trigger?.setAttribute('aria-controls', content.id)
+}
+
 /** 浮層內容 → 打開那一刻的觸發鈕(`useExitStartFocusReturn` 掛上時記)。產品自己給觸發鈕寫了 `id` 時,選單的 `aria-labelledby` 指不到它,收起後 `aria-controls` 又已經拿掉。 */
 const triggerAtOpen = new WeakMap<Element, HTMLElement>()
 

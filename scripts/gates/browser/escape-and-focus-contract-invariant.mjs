@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**按住 Enter 或空白鍵打開、關掉**:焦點換了地方之後,同一次按住的重複按鍵不算數,放開才照常」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#A11y 預設 「觸發鈕的 `aria-controls` 指到那個 `id`」
+ * @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「Radix 的 `aria-controls` 必解析到已掛載的 panel」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「值的全文一律由整個欄位出、離外框 8px」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#公開與用法(2026-12-05) 「**`ref` 掛在放字的那一格**,不掛外面整顆」
@@ -319,6 +321,8 @@
  *   F-open-held-key 按住 Enter / 空白鍵打開(對話框、選單、子選單、搜尋框在欄位裡的下拉):同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行;按住 ↓ 打開選單照樣往下走
  *   F-close-held-key 按住 Enter / 空白鍵關掉(對話框的 ×、選單的一項、搜尋框在欄位裡的下拉選一個):只算一次,關掉後不被重複的按鍵又打開;放開之後再按一下照樣打開
  *   F-held-key-listeners 用滑鼠、用鍵盤開關、直接拿掉浮層之後,window 上的按鍵與失焦監聽數跟打開前一樣(BL-1450)
+ *   F-own-id-linked Popover、選單、分頁的內容帶產品自己的 id → 按鈕、分頁的 aria-controls 指到它;收起動畫播到一半又打開、分頁內容的 id 後來換了也是;產品自己指到浮層裡某一塊的不動(BL-1450)
+ *   F-own-id-focus 同上那種內容:目前那一頁被停用 → 焦點到下一個可用的分頁;Popover 打開時焦點留在按鈕上、按住 Enter → 只開一次;收合列變寬、「更多」不見 → 焦點到放回來的第一顆(BL-1450)
  *   F-open-landing-field-first 可以填的欄位優先(BL-1450):欄位前面先有一顆「重試」或一排分頁 → 停在欄位;就地編輯、有值的連結欄、放在 Field 裡的按鈕也算;欄位要捲才看得到、唯讀、在表格的列裡、是分頁列的每頁筆數、工具列的下拉、沒放在 Field 裡的分段按鈕、是開關或標籤鈕 → 停在按鈕;打開的過程沒有欄位收到「離開」;
  *                      Popover 打開後才算出高度上限、欄位被切到看不見 → 停在按鈕
  *   F-open-landing-quiet Dialog / Sheet / Popover 打開後停在有提示的圖示鈕:提示不自己跳出來、按一次 Esc 就關;使用者按 Tab 離開再回來 → 提示照常顯示(BL-1450)
@@ -2490,6 +2494,41 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\(ref\.pressed && !isOpen\) \|\| /, ''),
   },
   {
+    id: 'own-id-popover-unlinked',
+    what: '內容掛上時不對:裡面的欄位自己寫了 autoFocus 時 Radix 不派發開啟落點,按鈕還是指到 Radix 產的 id',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-own-id-linked'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(node\) pointAtContent\([^\n]*/, ''),
+  },
+  {
+    id: 'own-id-popover-reopen',
+    what: '只在內容掛上時對一次:收起到一半又打開(沿用同一個節點),Radix 把按鈕寫回它自己產的 id',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-own-id-linked'],
+    apply: (src) => replaceOnce(src, /\n {4}pointAtContent\(triggerNodeRef\?\.current, e\.currentTarget[^\n]*/, ''),
+  },
+  {
+    id: 'own-id-menu-unlinked',
+    what: '選單的內容帶產品自己的 id:按鈕指不到它(BL-1450 修前)',
+    file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
+    expectRed: ['F-own-id-linked', 'F-own-id-focus'],
+    apply: (src) => replaceOnce(src, /\n {8}pointAtContent\([^\n]*/, ''),
+  },
+  {
+    id: 'own-id-tabs-unlinked',
+    what: '分頁的內容帶產品自己的 id:分頁指不到它,那一頁被停用時不知道焦點在裡面(BL-1450 修前)',
+    file: 'components/Tabs/tabs.tsx',
+    expectRed: ['F-own-id-linked', 'F-own-id-focus'],
+    apply: (src) => replaceOnce(src, /registry\?\.registerPanel\(value, contentRef\.current\)/, 'void registry'),
+  },
+  {
+    id: 'own-id-overrides-product',
+    what: '不管指不指得到都換成內容的 id:產品自己指到浮層裡的清單被蓋掉',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-own-id-linked'],
+    apply: (src) => replaceOnce(src, / && !content\.ownerDocument\.getElementById\(id\)/, ''),
+  },
+  {
     id: 'open-focus-toggle-jumps',
     what: '第一個欄位是開關、標籤鈕時也越過前面的按鈕(它本來就不能打字,越過去沒有好處)',
     file: 'lib/focus-after-trigger.ts',
@@ -3392,6 +3431,7 @@ import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/design-system/components/Tabs/tabs'
+import { useOverflowCollapse } from '@/design-system/hooks/use-overflow-items'
 
 window.__calls = {}
 const count = (k) => { window.__calls[k] = (window.__calls[k] ?? 0) + 1 }
@@ -4806,6 +4846,28 @@ function HeldKeyScene({ kind }) {
   return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Textarea aria-label="備註" value={text} onChange={(event) => { setText(event.target.value); ignoreHeldPress(document.getElementById('scene-dialog')) }} /></DialogBody></DialogContent></Dialog></div>
 }
 
+// F-own-id-linked / F-own-id-focus(BL-1450):內容的 id 是產品自己給的(= Radix 產的那個指不到東西)
+const OWN_ACTIONS = ['新增', '匯入', '匯出', '分享', '封存', '刪除']
+function OwnIdScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  const [id, setId] = React.useState('own-' + kind)
+  const [changed, setChanged] = React.useState(false)
+  const row = useOverflowCollapse()
+  window.__closeScene = () => setOpen(false)
+  window.__own = { rename: () => setId('own-' + kind + '-2'), change: () => setChanged(true) }
+  React.useLayoutEffect(() => { window.__held = [] }, [])
+  const onOpenChange = (next) => { window.__held.push(next); setOpen(next) }
+  if (kind === 'tabs') return <Tabs defaultValue="detail"><TabsList><TabsTrigger value="overview">總覽</TabsTrigger><TabsTrigger value="detail" data-open disabled={changed}>細節</TabsTrigger></TabsList><TabsContent value="overview">合約總覽</TabsContent><TabsContent value="detail" id={id}><button type="button" data-inside>編輯</button></TabsContent></Tabs>
+  if (kind === 'menu') return <DropdownMenu open={open} onOpenChange={onOpenChange}><DropdownMenuTrigger asChild><button type="button" data-open>更多</button></DropdownMenuTrigger><DropdownMenuContent id={id}><DropdownMenuItem>封存</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+  if (kind === 'bar') {
+    const folded = row.overflowIndices
+    return <div style={{ width: changed ? 700 : 200 }}><div ref={row.containerRef} style={{ display: 'flex', gap: 4, overflow: 'hidden' }}>{OWN_ACTIONS.map((name, i) => <button type="button" key={name} ref={row.registerItem(i)} style={{ width: 70, flexShrink: 0 }}>{name}</button>)}
+      <DropdownMenu open={open && folded.length > 0} onOpenChange={onOpenChange}><DropdownMenuTrigger asChild><button type="button" ref={row.registerTrigger()} data-open style={{ flexShrink: 0 }}>更多</button></DropdownMenuTrigger><DropdownMenuContent id={id}>{folded.map((i) => <DropdownMenuItem key={i}>{OWN_ACTIONS[i]}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu></div></div>
+  }
+  // part = 按鈕自己指到浮層裡的清單;stay = 打開時焦點留在按鈕上;auto = 裡面的欄位自己寫 autoFocus(這時 Radix 不派發開啟落點)
+  return <Popover open={open} onOpenChange={onOpenChange}><PopoverTrigger asChild><button type="button" data-open {...(kind === 'part' ? { 'aria-controls': 'own-list' } : {})}>篩選</button></PopoverTrigger><PopoverContent id={id} aria-label="篩選" onOpenAutoFocus={kind === 'stay' ? (e) => e.preventDefault() : undefined}>{kind === 'auto' ? <input aria-label="關鍵字" autoFocus /> : null}<ul id="own-list"><li>逾期</li></ul></PopoverContent></Popover>
+}
+
 // F-open-landing-field-first(BL-1450):第一個可用的控件是按鈕,後面那一欄要不要優先。clipped = 觸發點在畫面中間,Popover 定位完才變矮、把欄位切到看不見
 function FieldFirstScene({ kind, how }) {
   const [open, setOpen] = React.useState(() => { window.__left = 0; return false })
@@ -6003,6 +6065,7 @@ const SCENES = {
   heldKey_sheet: () => <HeldKeyScene kind="sheet" />,
   heldKey_menu: () => <HeldKeyScene kind="menu" />,
   heldKey_field: () => <HeldKeyScene kind="field" />,
+  ...Object.fromEntries(['tabs', 'menu', 'bar', 'popover', 'auto', 'part', 'stay'].map((kind) => ['ownId_' + kind, () => <OwnIdScene kind={kind} />])),
   ...Object.fromEntries(FIELD_FIRST.flatMap(([kind, hows]) => hows.map((how) => ['fieldFirst' + kind + '_' + how, () => <FieldFirstScene kind={kind} how={how} />]))),
   ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].map((kind) => ['quietLanding' + kind, () => <QuietLandingScene kind={kind} />])),
   ...Object.fromEntries(['rating', 'slider', 'upload', 'steps'].map((first) => ['firstField_' + first, () => <FirstFieldScene first={first} />])),
@@ -8860,6 +8923,39 @@ async function runChecks(page, only, claim = () => true) {
   needs(during === 1, '對話框沒有真的打開過,量不到監聽', { during })
   check('F-held-key-listeners', 'contract', '用滑鼠開關對話框與選單、用鍵盤打開再按 Esc、還開著就直接拿掉 → window 上的按鍵與失焦監聽數跟打開前一樣',
     Object.values(left).every((types) => types.length === 0), left)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-own-id-linked(內容帶產品自己的 id,按鈕指得到它;BL-1450)──
+  const linked = {}, link = () => page.evaluate(() => { const id = document.querySelector('[data-open]')?.getAttribute('aria-controls') ?? null; return { id, found: !!id && !!document.getElementById(id) } })
+  const own = (what) => page.evaluate((name) => window.__own[name](), what).then(() => d.settle())
+  const show = async (kind) => { await d.focus('[data-open]'); await d.press('Enter'); await waitSel('#own-' + kind + '[data-state="open"]', kind + ' 沒開') }
+  await scene('ownId_tabs'); linked.tabs = await link()
+  await own('rename'); linked.tabsRenamed = await link()
+  for (const kind of ['popover', 'auto', 'menu', 'part']) { await scene('ownId_' + kind); await show(kind); linked[kind] = await link(); await closeOverlay() }
+  // 收起動畫播到一半就再打開:Radix 沿用同一個節點,把按鈕寫回它自己產的 id
+  await scene('ownId_popover'); await show('popover')
+  await page.evaluate(() => { window.__node = document.querySelector('#own-popover') })
+  await page.keyboard.press('Escape')
+  const halfClosed = await page.evaluate(() => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = 30 }); return going.length > 0 && window.__node.dataset.state === 'closed' })
+  await d.focus('[data-open]'); await d.press('Enter'); await waitSel('#own-popover[data-state="open"]', '收起到一半沒有再打開'); linked.reopened = await link()
+  needs(halfClosed && await page.evaluate(() => document.querySelector('#own-popover') === window.__node), '收起到一半再打開:沒有沿用同一個節點,量不到', linked)
+  await closeOverlay()
+  const ids = { tabs: 'own-tabs', tabsRenamed: 'own-tabs-2', popover: 'own-popover', auto: 'own-auto', menu: 'own-menu', part: 'own-list', reopened: 'own-popover' }
+  check('F-own-id-linked', 'contract', 'Popover、選單、分頁的內容帶產品自己的 id → 按鈕、分頁的 aria-controls 指到它(收起到一半又打開也是);產品自己指到浮層裡某一塊的不動',
+    Object.entries(ids).every(([kind, id]) => linked[kind].id === id && linked[kind].found), linked)
+
+  // ── F-own-id-focus(同上那種內容,靠 aria-controls 找浮層的三處)──
+  const landed = {}, at = () => page.evaluate(() => document.activeElement?.textContent?.trim().slice(0, 12) ?? null)
+  await scene('ownId_tabs'); await d.focus('[data-inside]'); await own('change'); await d.focusStable(); landed.tabs = await at()
+  await scene('ownId_stay'); await d.focus('[data-open]')
+  for (let i = 0; i < 5; i += 1) { await page.keyboard.down('Enter'); await d.settle() }
+  await page.keyboard.up('Enter'); await d.settle(); landed.held = await page.evaluate(() => window.__held); await closeOverlay()
+  await scene('ownId_bar'); await show('bar'); const foldedAt = await at(); await own('change')
+  await page.waitForFunction(() => !document.querySelector('#own-bar[data-state="open"]'), null, { timeout: WAIT_CAP_MS }); await d.focusStable(); landed.bar = await at()
+  needs(foldedAt === '匯出', '收合列:選單第一項不是「匯出」,量不到', { foldedAt, ...landed })
+  check('F-own-id-focus', 'contract', '內容帶產品自己的 id:目前那一頁被停用 → 焦點到下一個可用的分頁;打開時焦點留在按鈕上、按住 Enter → 只開一次;收合列變寬、「更多」不見 → 焦點到放回來的第一顆',
+    landed.tabs === '總覽' && landed.held.join() === 'true' && landed.bar === '匯出', landed)
   })
 
   await part(STYLED, async () => {

@@ -185,6 +185,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 - **點外 / 焦點被移走即關(Radix 內建,non-modal)**:**滑鼠點到別處、程式把焦點移走**時焦點可以離開,一離開就自動關閉;**不是**「Tab 可以走出去」。JSX 寫在這一層裡面的另一個浮層不算外面,不管錨在哪裡。**DS 覆寫(2026-11-24)**:從這一層開出來的另一層(錨點在這一層裡、比這一層晚開,含它再往下開的層)也不算外面 —— 判準 `../../lib/overlay-nesting.ts`,規則住 `../../patterns/overlay-surface/overlay-surface.spec.md`「Esc / 點外面關閉」
 - **例外:選單類浮層按 Tab = 收起並往下走**(DropdownMenu、單選下拉);多選下拉的搜尋框在浮層裡時照上面「Tab 留在面板裡」,在欄位裡時照頁面順序走、浮層收起。兩類怎麼分住 `../../../ds-canonical/references/keyboard-model-canonical.md`「彈出框開著時按 `Tab`」。
 - **ARIA(Radix 內建)**：trigger 自動 `aria-expanded` / `aria-controls`，content `role="dialog"`
+- **內容自己給 `id` 時,觸發鈕的 `aria-controls` 指到那個 `id`(DS 覆寫)**【AI 推導 2026-12-27】:Radix 寫的是它自己產的 id,指不到東西;指不到,DS 拿它找浮層的地方(按住 `Enter`、並存對話框的捲動、收合列的焦點接力)也會找不到。DropdownMenu 同一條
 - **Accessible name(DS 覆寫)**:`<PopoverTitle>` 掛載時自動把 id 接上 content 的 `aria-labelledby`(`popover.tsx` `PopoverTitleContext`;Radix Popover 沒有這條接線);consumer 自傳 `aria-label` / `aria-labelledby` 一律優先。**沒有 `<PopoverTitle>` 的浮層要自傳 `aria-label`**,否則 `role="dialog"` 沒有名字。
 - **× 的讀屏名稱(DS 覆寫)**:取值順序 = `closeAriaLabel` 參數 > `I18nProvider` 的 `popover.close` > DS 預設「關閉」(`../../lib/i18n/README.md`「Fallback chain」)。參數用在逐個換(例:`../Calendar/calendar.spec.md`「字串可覆寫」裡清單 / 詳情的關閉),全站換語言用 `I18nProvider`。名字用 close、不用 dismiss:Popover 的 × 是關閉浮層,屬 `onClose` 那一類(`../../../ds-canonical/references/props-naming.md`「關閉 / 移除類 callback canonical」)。閘:`popover.anatomy.stories.tsx` `EditableTitleHeaderProbe` 的 play。
 

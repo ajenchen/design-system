@@ -14,7 +14,7 @@ import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETAC
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { canTakeFocus, useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
+import { canTakeFocus, pointAtContent, useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
 import { isHandingBackToastFocus } from "@/design-system/lib/toast-focus"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
@@ -383,6 +383,7 @@ const PopoverContent = React.forwardRef<
   const interactedOutsideRef = React.useRef(false)
   // consumer 的先跑、沒擋才接 DS 預設(同 Dialog / Sheet;BL-1450:修前傳了就整個取代,沒擋的會落到 Radix 預設 = 右上 ×)
   const handleOpenAutoFocus = (e: Event) => {
+    pointAtContent(triggerNodeRef?.current, e.currentTarget as HTMLElement) // 收起途中又打開:Radix 剛寫回它自己的 id
     onOpenAutoFocus?.(e)
     if (!e.defaultPrevented) handlePopoverOpenAutoFocus(e)
   }
@@ -437,6 +438,7 @@ const PopoverContent = React.forwardRef<
   const attachSideFallback = overlayPlacement.attach
   const innerRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
+    if (node) pointAtContent(triggerNodeRef?.current, node)
     attachExitFocus(node)
     attachLayer(node)
     attachDroppedPress(node)
@@ -444,7 +446,7 @@ const PopoverContent = React.forwardRef<
     attachSideFallback(node)
     // 蓋在錨點上:PopoverAnchor 的虛擬錨點在定位計算的那一刻讀這個節點的尺寸(見 PopoverAnchor 上方「蓋在錨點上」)
     if (anchorRegistry) anchorRegistry.coverContent.current = node && coverRef.current ? node : null
-  }, [attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry]), ref)
+  }, [attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry, triggerNodeRef]), ref)
   // 開發期提醒:coverAnchor 的位置由 PopoverAnchor 的虛擬錨點算,沒有它就只是一般擺法(Anchor 的登記在 layout effect,這裡讀得到)
   useDevEffect(() => {
     if (process.env.NODE_ENV !== 'production' && coverAnchor && anchorRegistry && !anchorRegistry.virtualAnchor.current) {

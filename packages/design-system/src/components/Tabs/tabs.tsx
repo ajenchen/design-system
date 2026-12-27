@@ -883,9 +883,14 @@ TabsTriggerBase.displayName = 'TabsTriggerBase'
 const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content
-    ref={ref}
+>(({ className, ...props }, ref) => {
+  const { value, id } = props
+  const registry = React.useContext(TabsRegistryContext)
+  const contentRef = React.useRef<HTMLDivElement | null>(null)
+  const setRef = useComposedRefs<HTMLDivElement>(contentRef, ref)
+  React.useLayoutEffect(() => { if (contentRef.current) registry?.registerPanel(value, contentRef.current) }, [registry, value, id])
+  return <TabsPrimitive.Content
+    ref={setRef}
     className={cn(
       // 與 TabsList 的間距 canonical(2026-06-12 user 拍板):--layout-space-tight(md 12px,
       // density 連動)。依 layoutSpace.spec「親疏 3 級」:Tabs↔Content 同 bundle(第一級,
@@ -902,7 +907,7 @@ const TabsContent = React.forwardRef<
     )}
     {...props}
   />
-))
+})
 TabsContent.displayName = 'TabsContent'
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)

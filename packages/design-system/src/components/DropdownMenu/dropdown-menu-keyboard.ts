@@ -20,7 +20,7 @@ import { flushSync } from 'react-dom'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
-import { noteLayerLeftOpen, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+import { noteLayerLeftOpen, pointAtContent, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
 import { passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
@@ -390,7 +390,10 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       if (keyboard) keyboard.contentRef.current = node
       // 新掛上的一份內容(每次打開一份):「互動過外面」從頭記
       if (node && node !== mountedNodeRef.current) { interactedOutsideRef.current = false; earlyClosedRef.current = false; openedFromRef.current = keyboard?.triggerRef.current ?? null }
-      if (node) mountedNodeRef.current = node
+      if (node) {
+        mountedNodeRef.current = node
+        pointAtContent(keyboard?.triggerRef.current, node)
+      }
       attachExitFocus(node)
       attachEarlyPress(node)
       attachItemRemoval(node)
