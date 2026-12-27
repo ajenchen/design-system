@@ -9,6 +9,7 @@
  *   shard = `shardFromArgs()` 的 { k, n }(CI matrix 用;只跟 selftest 一起):第 0 片跑「現行原始碼」那一整趟,突變照要量幾秒平分給各片(sourceMutantShards),
  *          每個突變照樣量同 group 的全部列。每一條非對照列至少有一個突變宣告會讓它紅,由第 0 片驗(分片時各片只看得到自己那幾個)。
  *   secs = { 列 id: 大約幾秒 }(沒寫的當 1 秒);只給分片排時間用,不影響判定。寫了不存在的列 = 儀器失效(改名沒跟著改)。
+ *   ahead = [第 0 片, 第 1 片, …] 各片在這一段以外還要花大約幾秒(同一個 job 的本體、別段的對照組;沒寫的當 0);只給分片排時間用,不影響判定。
  *   styles = 樣式從哪一支編起(相對 repo 根;預設 DS 自己的樣式)。畫 story 裡的範例要給 `.storybook/storybook.css`,範例頁自己的樣式才在。
  *   resolveFrom = 指定的套件改從別處解析(同 bundleDsHarness;要量只有 React 19 才有的行為時給 `REACT19_TEMPLATE`)。不給 = 鎖定版。
  *   launch = 怎麼開瀏覽器(回 null = 開不了、已印判定);整支只有原始碼段的閘自己給,檔案裡才看得出它開瀏覽器(script-placement.mjs 判定第 4 條)。
@@ -48,14 +49,14 @@ export const motionRows = ({ id, group, show, what, move }) => ['reduce', 'no-pr
 
 /**
  * 每個突變分到第幾片 → Map(突變 → 片號)。重的先放、每次放進目前最輕的那一片(同 escape-and-focus-contract 的 shardOf);
- * 一個突變的輕重 = 重新打包 1 秒 + 它要量的那一組列合起來幾秒;第 0 片先算進「現行原始碼」那一整趟。
+ * 一個突變的輕重 = 重新打包 1 秒 + 它要量的那一組列合起來幾秒;第 0 片先算進「現行原始碼」那一整趟,`ahead` 是各片另外要做的事幾秒。
  */
-export function sourceMutantShards(rows, mutants, n, secs = {}) {
+export function sourceMutantShards(rows, mutants, n, secs = {}, ahead = []) {
   const gone = Object.keys(secs).filter((id) => !rows.some((row) => row.id === id))
   if (gone.length) throw new InstrumentError(`分片用的秒數寫了不存在的列:${gone.join(' / ')}`)
   const secsOf = (list) => list.reduce((sum, row) => sum + (secs[row.id] ?? 1), 0)
   const weight = (m) => 1 + secsOf(rows.filter((row) => row.group === m.group))
-  const load = Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0))
+  const load = Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0) + (ahead[k] ?? 0))
   const picked = new Map()
   for (const m of [...mutants].sort((a, b) => weight(b) - weight(a))) {
     const k = load.indexOf(Math.min(...load))
@@ -65,12 +66,12 @@ export function sourceMutantShards(rows, mutants, n, secs = {}) {
   return picked
 }
 
-export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
+export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
   const root = resolveSourceRoot()
   if (shard && !selftest) throw new TypeError('runSourceRows:shard 只能跟 selftest 一起用(判定只有一趟,不分片)')
   const browsers = []
   try {
-    const picked = shard && sourceMutantShards(rows, mutants, shard.n, secs)
+    const picked = shard && sourceMutantShards(rows, mutants, shard.n, secs, ahead)
     const mine = picked ? mutants.filter((m) => picked.get(m) === shard.k) : mutants
     const withBase = !shard || shard.k === 0
     const compileCss = (appendCss) => compileDsCss({ root, extraSources: [harness], entry: styles, appendCss })

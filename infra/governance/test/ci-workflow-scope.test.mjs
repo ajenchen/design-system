@@ -119,6 +119,14 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   //(前一次綠 21.6 分),版面間距 / 密度 / 浮層標題區十支合計 515 秒 + 從 interaction 搬來的水平溢出閘。
   // 2026-11-14:verify-browser-horizontal-overflow(自 verify-browser-layout)沿用原 job 的 25(不是調高):水平溢出閘加了夾具那一段(A7 ②),
   // 原 job 在 1859b728 那一輪 19 分 45 秒 / 上限 25;本機 146 秒。
+  // 2026-12-27(BL-1450)拆三格(不調高上限):一格跑 20 分還沒完。對照組每格跑自己那一片,本體只在第 0 格;少一片、每格都跑本體、改回不分片都紅在這裡。
+  {
+    const raw = loadYaml(source).jobs['verify-browser-horizontal-overflow'], gate = 'node scripts/gates/browser/overflow-reveal-selected-invariant.mjs'
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/3', '1/3', '2/3'] } })
+    assert.deepEqual(raw.steps.flatMap((s) => (s.run ?? '').split('\n').map((line) => line.trim()).filter((line) => line.startsWith(gate)).map((line) => [s.if, s.env?.SHARD, line])),
+      [[undefined, '${{ matrix.shard }}', `${gate} --selftest --shard="$SHARD"`], ["always() && matrix.shard == '0/3'", undefined, gate]])
+    assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /overflow-reveal-selected/.test(line)).length, 2, 'ci.yml 只准這兩行跑水平溢出那支(三片合起來 = 每一個對照組各一次)')
+  }
   // 2026-11-14:verify-browser-doc-headings(新 job,A7 ⑤ 說明頁標題全站盤點)25:同 sweeps 的全 story 掃描等級(一趟半再加重畫),
   // 本機並行 4 主跑 216–300 秒。
   // 2026-11-17:verify-browser-layout-edges(新 job,A102 容器底距全站盤點)25:同 doc-headings 的全 story 掃描等級(另加每個觸發點重開一次、

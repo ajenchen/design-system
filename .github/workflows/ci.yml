@@ -2313,11 +2313,17 @@ jobs:
     # 上限沿用原 job 的 25,準備步驟與原 job 逐字相同(簽出深度除外;ci-workflow-scope 斷言)。CI 每次 338–502 秒(PR #174 5a96153c → 0d2de1b5 六次),加準備約 2 分。
     # 另外兩支再拆出去的原因:DatePicker 區間線閘(同六次 800–972 秒)跟它放一起到 25.3 分撞上限被取消(沒有裁決),Calendar 月檢視閘(14.1 分未完)也撞過;
     # 現在各自一個 job(verify-browser-datepicker-range-underline、verify-browser-calendar-month)。
+    # 2026-12-27(BL-1450)拆三格:本體加對照組一格跑 20 分還沒完,離上限太近。本體與現行原始碼那一趟在第 0 格,storybook 那一段的對照組在最後一格,
+    # 其餘對照組照要量幾秒平分(切法住 scripts/lib/ds-source-rows.mjs sourceMutantShards)。
     name: Verify browser(horizontal overflow reveal-selected gate)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     needs: [ci-scope, build-browser-artifact]
     if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-horizontal-overflow')
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['0/3', '1/3', '2/3']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2345,14 +2351,22 @@ jobs:
       - name: Restore the shared browser build
         run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
 
-      - name: Horizontal overflow reveal-selected invariant (browser)
+      - name: Horizontal overflow reveal-selected —— control group (browser)
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
           # 水平溢出「選到就露出來」(2026-11-11 user「都先B」;horizontal-overflow.spec.md):剛動到的那一項置中(兩端夾住另判)且完整可讀。
           # 夾具那一段守的是規格觸發表裡【AI 推導】的三句,不是 user 的決定;--selftest 三種破法各自「紅的集合 = 期望」。
           # 什麼時候量:等觸發送達、等到 hook 自己傳給 scrollTo 的位置到位,不數影格 —— 舊的「連續 12 格不動」判準會量早。
-          npm run test:overflow-reveal-selected
+          node scripts/gates/browser/overflow-reveal-selected-invariant.mjs --selftest --shard="$SHARD"
+        env:
+          SHARD: ${{ matrix.shard }}
+
+      - name: Horizontal overflow reveal-selected invariant (browser)
+        if: always() && matrix.shard == '0/3'
+        run: |
+          # 上一步那支閘的本體,只在第 0 格跑;對照組紅了照跑,各自的裁決都留得下。Chromium 由上一步裝。
+          node scripts/gates/browser/overflow-reveal-selected-invariant.mjs
 
   verify-browser-datepicker-range-underline:
     # 擋:DatePicker.Range「現在在選哪一端」的作用端盒子畫得對不對(date-picker.spec.md「Active-end 機制」)。一支閘一個 job:2026-11-27 自 verify-browser-horizontal-overflow 拆出,

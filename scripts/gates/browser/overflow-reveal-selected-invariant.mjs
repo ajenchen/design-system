@@ -81,7 +81,9 @@
  *         `resizePlan` 切不出來就回 null(不再退而回一個只能夾住的寬度)。天然排版下縮放切不出來 → 這一排改用自備幾何整圈重量;
  *         還是切不出來 = 儀器失效(這一段跟字型無關,照留)。
  *
- * Run: node scripts/gates/browser/overflow-reveal-selected-invariant.mjs [--static=<dir>] [--dump=<檔>] [--selftest [--control-static=<修前建置>]]
+ * Run: node scripts/gates/browser/overflow-reveal-selected-invariant.mjs [--static=<dir>] [--dump=<檔>] [--selftest [--shard=<k>/<n>] [--control-static=<修前建置>]]
+ *      --shard(CI matrix 用,只跟 --selftest 一起):原始碼段的突變照要量幾秒分到各片,現行原始碼那一趟與靜態覆蓋在第 0 片(ds-source-rows.mjs);
+ *      storybook 那一段的對照組整段在最後一片 —— 第 0 片在 CI 還要跑本體。
  *      --dump:主跑把每一格寫成 JSON —— story 那一段「排 / 輸入 / 步驟 / 項目 / 判定 / 偏移」、夾具那一段「排 / 格 / 判定 / 偏移 / 產品呼叫次數」
  *      (工程比對用:換量法前後、本機對 CI)。
  * 結束碼:0 綠 / 1 紅 / 2 儀器失效(一律同時印 INSTRUMENT-FAIL 標記;lib/gate-selftest-meta.mjs 看標記不看結束碼)。
@@ -97,7 +99,7 @@ import { GEOMETRY_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { isDirectRun, missingBuildViaSymlinkControl } from '../../lib/direct-run.mjs'
-import { InstrumentError, replaceOnce, WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, replaceOnce, shardFromArgs, WAIT_CAP_MS } from '../../lib/ds-source-harness.mjs'
 import { motionRows, runSourceRows, traceMove } from '../../lib/ds-source-rows.mjs'
 import { FixtureInstrumentError, startStorybookCssFixture } from '../../lib/storybook-css-fixture.mjs'
 
@@ -2509,14 +2511,30 @@ const MOTION_MUTANTS = [
   { id: 'label-rich-wrapped', group: 'label', what: '改動前:不可收合的標題一律包進一段截斷文字', file: 'components/Sidebar/sidebar.tsx', red: ['label-rich'], apply: (s) => replaceOnce(s, /isPlainText\(children\) \?/, 'true ?') },
 ]
 
+/** 1.5 秒以上的列幾秒(2026-12-27 本機),只給分片排時間用;加了慢的列就補一筆 */
+const ROW_SECS = {
+  'edge-quiet': 20, 'edge-turns-slot': 16, 'edge-together': 10, 'edge-tabs-menu': 5, 'edge-density': 5, 'edge-tabs-scroll': 5, 'edge-turns-title': 4, 'edge-tabs-none': 4, 'edge-density-none': 4,
+  'edge-chips-pair': 3, 'edge-density-all': 3, 'edge-slot-changes': 2, 'edge-chips-menu': 2, 'edge-chips-scroll': 2, 'edge-open': 2, 'edge-slot-returns': 2, 'edge-rem': 2, 'edge-reach-end': 2,
+  'push-held': 5, 'push-release': 5, 'push-still-seen': 5, 'push-left-alone': 5, 'push-out': 4, 'push-near': 4,
+  'spaced-carousel': 8, 'spaced-edges': 3, 'spaced-collapse': 3, 'label-collapsible': 3, 'label-plain': 3, 'hide-tabs-end': 2, 'density-shared': 2,
+}
+/**
+ * 分片時各片另外要做的事大約幾秒:第 0 片 = 本體(兩段)加現行原始碼那一趟,最後一片 = storybook 那一段的對照組。
+ * 它們一次只用一條線,突變是三條線一起跑,所以乘 3。
+ */
+const LANES = 3, BODY_SECS = LANES * 350, STORY_CONTROL_SECS = LANES * 140
+
 // 比真實路徑(lib/direct-run.mjs):經符號連結叫的時候只比字串會什麼都不跑、exit 0
 if (isDirectRun(import.meta.url)) {
-  // 原始碼段先跑(不需要 storybook 建置);`--source` 只跑這段
-  if (!ARGS.includes('--source')) requireStorybookBuild(path.join(STATIC, 'index.json')) // 缺建置就照舊馬上結束,不先開瀏覽器
-  const sourceExit = await runSourceRows({ name: 'overflow-reveal-selected', harness: MOTION_HARNESS, rows: MOTION_ROWS, mutants: MOTION_MUTANTS, selftest: ARGS.includes('--selftest'), lanes: 3 })
-  if (sourceExit || ARGS.includes('--source')) process.exit(sourceExit)
+  const SELFTEST = ARGS.includes('--selftest'), SHARD = shardFromArgs()
+  if (SHARD && !SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
+  // 原始碼段先跑(不需要 storybook 建置);`--source` 只跑這段,分片時只有最後一片跑後面 storybook 那一段
+  const sourceOnly = ARGS.includes('--source') || (SHARD && SHARD.k !== SHARD.n - 1)
+  if (!sourceOnly) requireStorybookBuild(path.join(STATIC, 'index.json')) // 缺建置就照舊馬上結束,不先開瀏覽器
+  const sourceExit = await runSourceRows({ name: 'overflow-reveal-selected', harness: MOTION_HARNESS, rows: MOTION_ROWS, mutants: MOTION_MUTANTS, selftest: SELFTEST, lanes: LANES, shard: SHARD, secs: ROW_SECS, ahead: SHARD ? Array.from({ length: SHARD.n }, (_, k) => (k === 0 ? BODY_SECS : 0) + (k === SHARD.n - 1 ? STORY_CONTROL_SECS : 0)) : undefined })
+  if (sourceExit || sourceOnly) process.exit(sourceExit)
   try {
-    if (ARGS.includes('--selftest')) {
+    if (SELFTEST) {
       const ok = await selftest()
       console.log(ok ? '✅ overflow-reveal-selected selftest PASS' : '❌ overflow-reveal-selected selftest FAIL')
       process.exit(ok ? 0 : 1)
