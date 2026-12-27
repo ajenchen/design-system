@@ -144,7 +144,7 @@ const EDIT_ARROW_ANCHOR = /className="shrink-0 text-fg-muted" aria-hidden/
 const OFF_ARROW_ANCHOR = /<ArrowRight size=\{iconSize\} className=\{cn\('shrink-0', /
 const ROW_ANCHOR = /const RANGE_ROW_CLASS = '[^']*'/
 const COLUMNS_ANCHOR = /grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\]/
-const EDIT_SUFFIX_ANCHOR = /RANGE_END_BOX_PAD\.end,/
+const EDIT_SUFFIX_ANCHOR = /RANGE_END_BOX_PAD\[end\],/
 const ARROW_BLANK_ANCHOR = /(?<=const RANGE_ARROW_BLANK = )5 \/ 24/
 const SUFFIX_BLANK_ANCHOR = /(?<=const RANGE_SUFFIX_BLANK = )3 \/ 24/
 const VIEW_ARROW_ANCHOR = /className="shrink-0 text-fg-muted mx-2"/
@@ -173,13 +173,13 @@ const MUTANTS = [
     id: 'no-open-fill', file: MUTANT_FILE,
     what: '面板開著那一端不鋪底(一般與錯誤都不鋪)',
     redWhen: (row) => (row.kind === 'fill' && !row.forced) || row.kind === 'hover',
-    apply: (src) => replaceAll(src, FILL_ANCHOR, "error ? '' : ''", 2),
+    apply: (src) => replaceAll(src, FILL_ANCHOR, "error ? '' : ''", 1),
   },
   {
     id: 'error-fill-stays-primary', file: MUTANT_FILE,
     what: '欄位錯誤時作用端仍鋪淺藍(沒跟外框換成錯誤淡色)',
     redWhen: (row) => row.kind === 'fill' && row.error,
-    apply: (src) => replaceAll(src, FILL_ANCHOR, "error ? 'data-[active-end=true]:bg-primary-subtle' : 'data-[active-end=true]:bg-primary-subtle'", 2),
+    apply: (src) => replaceAll(src, FILL_ANCHOR, "error ? 'data-[active-end=true]:bg-primary-subtle' : 'data-[active-end=true]:bg-primary-subtle'", 1),
     scope: { cases: ['md-md', 'md-md-error', 'lg-md-error'] },
   },
   {
@@ -229,7 +229,7 @@ const MUTANTS = [
     id: 'end-to-suffix-12', file: MUTANT_FILE,
     what: '編輯時結束的字到右側(清除鈕、日曆圖示)變成 12(比箭頭兩側寬)',
     redWhen: (row) => (row.kind === 'geom' && row.end === 'end') || row.kind === 'width' || (row.kind === 'hug' && row.editable),
-    apply: (src) => replaceOnce(src, EDIT_SUFFIX_ANCHOR, "RANGE_END_BOX_PAD.end, 'mr-[calc(var(--range-end-inset)_-_4px)]',"),
+    apply: (src) => replaceOnce(src, EDIT_SUFFIX_ANCHOR, "RANGE_END_BOX_PAD[end], end === 'end' && 'mr-[calc(var(--range-end-inset)_-_4px)]',"),
   },
   {
     id: 'hug-split-by-sum', file: MUTANT_FILE,

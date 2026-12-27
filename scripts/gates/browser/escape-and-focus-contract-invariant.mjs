@@ -1610,7 +1610,7 @@ const MUTANTS = [
     what: '編輯中的日期區間,起點那顆的事件沒轉給提示,停上去不出全文',
     file: 'components/DatePicker/date-picker.tsx',
     expectRed: ['T-truncated-stops', 'T-truncated-mode', 'T-truncated-gap'],
-    apply: (src) => replaceOnce(src, /relayTip\(pointerFocusGuard, startTip\)/, 'pointerFocusGuard'),
+    apply: (src) => replaceOnce(src, /relayTip\(pointerFocusGuard, tip\)/, "(end === 'start' ? pointerFocusGuard : relayTip(pointerFocusGuard, tip))"),
   },
   {
     id: 'truncated-input-chrome-deaf',

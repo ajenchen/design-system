@@ -1392,10 +1392,6 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const formatIso = (iso: string) => formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format })
     const startText = startIso ? formatIso(startIso) : resolvedPlaceholder[0]
     const endText = endIso ? formatIso(endIso) : resolvedPlaceholder[1]
-    // 端點鈕的讀屏名稱(date-picker.spec.md「A11y 預設」;2026-12-01 修):有值 = 端點名 + 鈕上看得到的那串值(labels.rangeEndpointValue),
-    // 沒值 = 端點名。`aria-label` 會蓋掉鈕的內容(accname 2D 先於 2F),修前一律只給端點名 → 讀屏念不到已選的日期
-    const startAriaLabel = startIso ? labels.rangeEndpointValue(resolvedPlaceholder[0], startText) : resolvedPlaceholder[0]
-    const endAriaLabel = endIso ? labels.rangeEndpointValue(resolvedPlaceholder[1], endText) : resolvedPlaceholder[1]
     // 兩顆端點鈕念得到欄位的說明,出錯時再加錯誤訊息(date-picker.spec.md「A11y 預設」)。button 不准用 aria-errormessage / aria-required
     // (WAI-ARIA 1.2),所以錯誤接在 aria-describedby(同 file-upload.tsx 的觸發鈕),必填靠標籤的 `*`(field.spec.md「驗證與 aria 屬性」)
     const endDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, error && (ariaErrorMessageProp ?? fieldCtx?.errorId)].filter(Boolean).join(' ') || undefined
@@ -1410,8 +1406,6 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     // 唯讀、停用:欄位是一個停點、裡面兩段字 → 鍵盤停在欄位上、滑過外框任何一處,都由欄位出起到訖整段(BL-1432)
     const readonlyText = useFieldFocusTruncated<HTMLDivElement>(!isEditable, [startText, endText])
     const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, ref), readonlyTip = React.useRef<TipHandlers>({})
-    const startTooltipActive = !!startIso && startTruncated && !open
-    const endTooltipActive = !!endIso && endTruncated && !open
     const startTip = React.useRef<TipHandlers>({}), endTip = React.useRef<TipHandlers>({})
 
     const panelRange = needConfirm ? draft : picked
@@ -1637,6 +1631,46 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
       )
     }
 
+    // 兩端各一顆,差在哪一端、它的值與兩個 ref
+    const rangeEndButton = (
+      end: 'start' | 'end', btnRef: React.RefObject<HTMLButtonElement>, tip: React.MutableRefObject<TipHandlers>,
+      textRef: React.Ref<HTMLSpanElement>, truncated: boolean, iso: string | null, text: string,
+    ) => {
+      // 端點鈕的讀屏名稱(date-picker.spec.md「A11y 預設」;2026-12-01 修):有值 = 端點名 + 鈕上看得到的那串值(labels.rangeEndpointValue),
+      // 沒值 = 端點名。`aria-label` 會蓋掉鈕的內容(accname 2D 先於 2F),修前一律只給端點名 → 讀屏念不到已選的日期
+      const name = resolvedPlaceholder[end === 'start' ? 0 : 1]
+      const tipActive = !!iso && truncated && !open
+      return (
+        <>
+          <button
+            type="button"
+            ref={btnRef}
+            onClick={() => openWithActive(end)}
+            // 指標按著時落下的焦點不畫框、真的按鍵才畫(外框空白處按下時程式聚焦這一顆,見上方外框 onMouseDown;BL-301)
+            onKeyDown={pointerFocusGuard.onKeyDown}
+            {...relayTip(pointerFocusGuard, tip)}
+            data-active-end={open && activeEnd === end ? 'true' : undefined}
+            aria-label={iso ? labels.rangeEndpointValue(name, text) : name}
+            aria-describedby={endDescribedBy}
+            aria-haspopup="dialog"
+            aria-expanded={open && activeEnd === end}
+            data-range-end={end}
+            className={cn(
+              bareInputStyles,
+              // 作用端盒子(RANGE_END_BOX):Tag 內縮矩形、面板開著鋪淺藍底、鍵盤停在這一顆畫往內焦點框;字的位置不變
+              'flex items-center text-left cursor-pointer',
+              RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD[end],
+              error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
+              !iso && 'text-fg-muted',
+            )}
+          >
+            <span ref={textRef} className={RANGE_END_TEXT_CLASS}>{text}</span>
+          </button>
+          <ValueTip open={tipActive} text={tipActive ? text : null} anchor={btnRef} handlers={tip} />
+        </>
+      )
+    }
+
     return (
       <Popover open={open} onOpenChange={setOpen}>
         {/* 元件樹記號(rangeTree)掛在 Anchor 上:Slot 與外框自己的 handler 組合,不蓋掉 consumer 經 {...props} 傳的 */}
@@ -1690,57 +1724,9 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
             {...fieldOpenProps(open)}
           >
             {/* 兩端的全文提示:按鈕不包,提示掛在旁邊、不畫東西(Field/field-value-tip.tsx)。內層 span = 量測點(見 startTruncationRef 註解)。 */}
-            <button
-              type="button"
-              ref={startBtnRef}
-              onClick={() => openWithActive('start')}
-              // 指標按著時落下的焦點不畫框、真的按鍵才畫(外框空白處按下時程式聚焦這一顆,見上方外框 onMouseDown;BL-301)
-              onKeyDown={pointerFocusGuard.onKeyDown}
-              {...relayTip(pointerFocusGuard, startTip)}
-              data-active-end={open && activeEnd === 'start' ? 'true' : undefined}
-              aria-label={startAriaLabel}
-              aria-describedby={endDescribedBy}
-              aria-haspopup="dialog"
-              aria-expanded={open && activeEnd === 'start'}
-              data-range-end="start"
-              className={cn(
-                bareInputStyles,
-                // 作用端盒子(RANGE_END_BOX):Tag 內縮矩形、面板開著鋪淺藍底、鍵盤停在這一顆畫往內焦點框;字的位置不變
-                'flex items-center text-left cursor-pointer',
-                RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD.start,
-                error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
-                !startIso && 'text-fg-muted',
-              )}
-            >
-              <span ref={startTruncationRef} className={RANGE_END_TEXT_CLASS}>{startText}</span>
-            </button>
-            <ValueTip open={startTooltipActive} text={startTooltipActive ? startText : null} anchor={startBtnRef} handlers={startTip} />
+            {rangeEndButton('start', startBtnRef, startTip, startTruncationRef, startTruncated, startIso, startText)}
             <ArrowRight size={iconSize} className="shrink-0 text-fg-muted" aria-hidden />
-            <button
-              type="button"
-              ref={endBtnRef}
-              onClick={() => openWithActive('end')}
-              // 同起始端那顆(BL-301)
-              onKeyDown={pointerFocusGuard.onKeyDown}
-              {...relayTip(pointerFocusGuard, endTip)}
-              data-active-end={open && activeEnd === 'end' ? 'true' : undefined}
-              aria-label={endAriaLabel}
-              aria-describedby={endDescribedBy}
-              aria-haspopup="dialog"
-              aria-expanded={open && activeEnd === 'end'}
-              data-range-end="end"
-              className={cn(
-                bareInputStyles,
-                // 作用端盒子:同起始端那顆(靠箭頭那側撐到箭頭 + 內縮、右側撐到右側圖示 − 內縮)
-                'flex items-center text-left cursor-pointer',
-                RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD.end,
-                error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
-                !endIso && 'text-fg-muted',
-              )}
-            >
-              <span ref={endTruncationRef} className={RANGE_END_TEXT_CLASS}>{endText}</span>
-            </button>
-            <ValueTip open={endTooltipActive} text={endTooltipActive ? endText : null} anchor={endBtnRef} handlers={endTip} />
+            {rangeEndButton('end', endBtnRef, endTip, endTruncationRef, endTruncated, endIso, endText)}
             {showClear && (
               <FieldClearButton
                 size={size ?? 'md'}
