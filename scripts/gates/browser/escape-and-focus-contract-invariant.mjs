@@ -1494,7 +1494,7 @@ const MUTANTS = [
     what: '時間欄位的值被截、鍵盤停在欄位上不出全文(BL-1353 修前)',
     file: 'components/TimePicker/time-picker.tsx',
     expectRed: ['T-truncated-stops'],
-    apply: (src) => replaceOnce(src, /open=\{valueTipActive \? undefined : false\}/, 'open={false}'),
+    apply: (src) => replaceOnce(src, /open=\{valueTipActive\}/, 'open={false}'),
   },
   {
     id: 'truncated-title-no-tip',
