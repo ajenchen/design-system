@@ -351,6 +351,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
     truncationRef,
     renderedSlot,
   } = props
+  const startPrefix = StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>
   // Searchable + open: 顯示搜尋 input
   // 2026-05-15 Bug 2 fix(Claude+Codex Step 5 比稿 consensus,user verbatim「就 A」):
   // 撤掉 native `<input placeholder=selectedLabel>` 不可靠 ellipsis renderer(browser-specific
@@ -379,7 +380,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
     // 修前外面多包一層沒有間距的 span:有起始圖示時打開字往左跳 8px、依內容寬的欄位窄 8px,覆蓋的名字還壓在圖示上(K7 同一條:框線、互動、樣式不變)。
     return (
       <>
-        {StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>}
+        {startPrefix}
         <span className="relative flex-1 min-w-0 grid grid-cols-[minmax(0,100%)] items-center">
           <input
             ref={inputRef as React.RefObject<HTMLInputElement>}
@@ -426,7 +427,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
   if (selectedItemRenderer && value && selectedOpt) {
     return (
       <>
-        {StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>}
+        {startPrefix}
         {/* 2026-05-14 item-anatomy SSOT fix(per codex H2 propagation 斷點):加 nakedCellRowModeAlign
             → DataTable 比一行高的列裡的 cell 內 selected renderer 也對齊 first-line,不再 vertical-center 整 row。 */}
         <span {...renderedSlot} className={cn("flex-1 min-w-0 inline-flex items-center", nakedCellRowModeAlign)}>{selectedItemRenderer(selectedOpt)}</span>
@@ -437,7 +438,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
   if (isTextDisplay) {
     return (
       <>
-        {StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>}
+        {startPrefix}
         {/* 值前綴 = 選中項的前綴(select.spec.md 圖示對照表「Value icon」;畫法唯一住所 SelectedValuePrefix) */}
         {!StartIcon && value && <SelectedValuePrefix icon={SelectedIcon} iconClassName={selectedOpt?.iconClassName} startContent={SelectedStartContent} iconSize={iconSize} />}
         <span ref={truncationRef} className={cn('flex-1 min-w-0 truncate', !value && 'text-fg-muted')}>
@@ -586,7 +587,8 @@ function ReadonlyDisplay({
   // naked cell 情境依 showDisplayEndIcon = isEditable,維持 2026-05-10 cell canonical「非可編欄不顯」。
   // aria-disabled:styled-disabled(非 native disabled 元素)需明告 AT「inactive」,同時讓 axe 正確
   // 豁免 disabled 文字的 color-contrast(WCAG 1.4.3 inactive UI 例外)。
-  const showIndicator = variant === 'naked' ? !!showDisplayEndIcon : resolvedMode === 'disabled'
+  const indicator = (variant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled') && <ItemSuffix className="pointer-events-none"><ChevronDown size={iconSize} className={cn('shrink-0', iconColor)} aria-hidden /></ItemSuffix>
+  const startPrefix = StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>
   const ariaDisabled = resolvedMode === 'disabled' ? true : undefined
   const formValue = <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={name} form={form} value={value ?? ''} />
 
@@ -597,11 +599,11 @@ function ReadonlyDisplay({
   if (selectedItemRenderer && value && selectedOpt) {
     return (
       <div ref={rendered.frame} className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}{...rendered.frameProps({})}>
-        {StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>}
+        {startPrefix}
         <span {...rendered.slot} className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {selectedItemRenderer(selectedOpt)}
         </span>
-        {showIndicator && <ItemSuffix className="pointer-events-none"><ChevronDown size={iconSize} className={cn('shrink-0', iconColor)} aria-hidden /></ItemSuffix>}{formValue}{rendered.tip}
+        {indicator}{formValue}{rendered.tip}
       </div>
     )
   }
@@ -610,11 +612,11 @@ function ReadonlyDisplay({
     return (
       <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')} host={(text) => (
       <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
-        {StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>}
+        {startPrefix}
         {valuePrefix}
         {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無下拉入口,tooltip 是唯一補救路徑 */}
         {text}
-        {showIndicator && <ItemSuffix className="pointer-events-none"><ChevronDown size={iconSize} className={cn('shrink-0', iconColor)} aria-hidden /></ItemSuffix>}{formValue}
+        {indicator}{formValue}
       </div>
       )}>
         {value ? label : <span className={emptyColorCls}>{emptyDisplay}</span>}
@@ -628,7 +630,7 @@ function ReadonlyDisplay({
       {value ? (resolvedMode === 'disabled'
         ? <Tag size={sz} className={FIELD_DISABLED_TAG_CLASS}>{label}</Tag>
         : <Tag size={sz} color={optionTagColor(selectedOpt)}>{label}</Tag>) : <span className={emptyColorCls}>{emptyDisplay}</span>}
-      {showIndicator && <ItemSuffix className="pointer-events-none"><ChevronDown size={iconSize} className={cn('shrink-0', iconColor)} aria-hidden /></ItemSuffix>}{formValue}
+      {indicator}{formValue}
     </div>
   )
 }

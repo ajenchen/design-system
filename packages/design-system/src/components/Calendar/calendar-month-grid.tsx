@@ -10,7 +10,7 @@ import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 import { pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { layoutDay, type CalendarEventSegment, type CalendarLayoutPiece, type CalendarMonthLayout, type NormalizedCalendarEvent } from './calendar-layout'
 import { CalendarMoreList } from './calendar-more-list'
-import { MonthEventPiece, type EventPieceMode } from './calendar-event-piece'
+import { MonthEventPiece, eventListItem, type EventPieceMode } from './calendar-event-piece'
 import { CALENDAR_OWN_CLICK, closeOtherMoreList } from './calendar-grid-helpers'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -415,26 +415,9 @@ export function CalendarMonthGrid({
                             cellWidth={columnWidth}
                             maxHeight={moreListMaxHeight}
                             fallbackFocus={() => dayStopByIso(iso)}
-                            renderRows={() => layoutDay({ day: date, events: normalizedEvents, locale }).map(({ entry, segment }) => {
-                              // 清單的列 = 格內同一個元件(MonthEventPiece),只換宿主:原生 <button>;
+                            renderRows={() => layoutDay({ day: date, events: normalizedEvents, locale }).map(({ entry, segment }) =>
                               // 順序同格內排序、跨日事件以「這一天」為範圍算兩端(calendar-layout.ts layoutDay)
-                              const { time, name } = eventText(entry, segment, null)
-                              return (
-                                <div key={entry.event.id} role="listitem">
-                                  <MonthEventPiece
-                                    entry={entry}
-                                    segment={segment}
-                                    grid={null}
-                                    color={eventColorOf(entry.event)} bar={barOf(entry.event)}
-                                    time={time}
-                                    name={name}
-                                    mode={eventModeOf(entry.event)}
-                                    renderEventTile={renderEventTile}
-                                    detailOpen={detailOpenIn('list', entry.event.id)}
-                                  />
-                                </div>
-                              )
-                            })}
+                              eventListItem(entry, segment, eventText(entry, segment, null), detailOpenIn('list', entry.event.id), { eventColorOf, barOf, eventModeOf, renderEventTile }))}
                           />
                         )}
                         </>}

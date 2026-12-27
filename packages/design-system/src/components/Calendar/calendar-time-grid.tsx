@@ -40,7 +40,7 @@ import {
   type NormalizedCalendarEvent,
 } from './calendar-layout'
 import { CalendarMoreList } from './calendar-more-list'
-import { MonthEventPiece, type EventPieceMode } from './calendar-event-piece'
+import { MonthEventPiece, eventListItem, type EventPieceMode } from './calendar-event-piece'
 import { CALENDAR_OWN_CLICK, calendarSlotKey, cellAtPoint, nearestShownDay, closeOtherMoreList } from './calendar-grid-helpers'
 import { DATE_BOX_LAYOUT } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
@@ -132,6 +132,7 @@ export function TimeGridView({
   isShown, focusResetKey, scrollTime, eventTimeFormat, timeFormat, timeRangeText, formatters, barText, moreLabel,
   moreListKey, onMoreListKeyChange, moreListMaxHeight, eventModeOf, eventColorOf, barOf, renderEventTile, detailOpenIn,
 }: TimeGridViewProps) {
+  const look = { eventColorOf, barOf, eventModeOf, renderEventTile }
   const isoOf = (date: Date) => format(date, 'yyyy-MM-dd')
   const isos = days.map(isoOf)
   const todayIso = format(todayMs, 'yyyy-MM-dd')
@@ -530,15 +531,8 @@ export function TimeGridView({
                       cellWidth={column ? column.outer : null}
                       maxHeight={moreListMaxHeight}
                       fallbackFocus={() => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${iso}|allday"]`) ?? null}
-                      renderRows={() => layoutDay({ day, events: barEvents, locale }).map(({ entry, segment }) => {
-                        const { time, name } = barText(entry, segment, null)
-                        return (
-                          <div key={entry.event.id} role="listitem">
-                            <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} bar={barOf(entry.event)} time={time} name={name}
-                              mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpenIn('list', entry.event.id)} />
-                          </div>
-                        )
-                      })}
+                      renderRows={() => layoutDay({ day, events: barEvents, locale }).map(({ entry, segment }) =>
+                        eventListItem(entry, segment, barText(entry, segment, null), detailOpenIn('list', entry.event.id), look))}
                     />
                   )}
                 </>}
@@ -667,17 +661,10 @@ export function TimeGridView({
                             cellWidth={column ? column.outer : null}
                             maxHeight={moreListMaxHeight}
                             fallbackFocus={() => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-slot="${iso}|${slot}"]`) ?? null}
-                            renderRows={() => more.entries.map((entry) => {
-                              const rangeText = timeRangeText(entry.start, entry.end)
-                              return (
-                                <div key={entry.event.id} role="listitem">
-                                  <MonthEventPiece entry={entry} segment={{ isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false }}
-                                    grid={null} color={eventColorOf(entry.event)} bar={barOf(entry.event)} time={timeFormat.format(entry.start)}
-                                    name={labels.event(entry.event.title, rangeText, false)} mode={eventModeOf(entry.event)}
-                                    renderEventTile={renderEventTile} detailOpen={detailOpenIn('list', entry.event.id)} />
-                                </div>
-                              )
-                            })}
+                            renderRows={() => more.entries.map((entry) => eventListItem(entry,
+                              { isStart: true, isEnd: true, continuesBefore: false, continuesAfter: false, isSegmentRepeat: false },
+                              { time: timeFormat.format(entry.start), name: labels.event(entry.event.title, timeRangeText(entry.start, entry.end), false) },
+                              detailOpenIn('list', entry.event.id), look))}
                           />
                         )
                       })}

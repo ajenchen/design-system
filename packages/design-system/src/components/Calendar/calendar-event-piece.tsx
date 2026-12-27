@@ -405,3 +405,24 @@ export function MonthEventPiece({
     </Tooltip>
   )
 }
+
+/** 清單裡的一列(「+N」清單、議程):跟格內同一個元件,只換宿主 = 原生 <button> */
+export function eventListItem(
+  entry: React.ComponentProps<typeof MonthEventPiece>['entry'],
+  segment: CalendarEventSegment,
+  { time, name }: { time: string | null; name: string },
+  detailOpen: boolean,
+  { eventColorOf, barOf, eventModeOf, renderEventTile }: {
+    eventColorOf: (event: CalendarEvent) => CategoricalColor
+    barOf: (event: CalendarEvent) => { color: CategoricalColor; onFill: boolean }
+    eventModeOf: (event: CalendarEvent) => EventPieceMode
+    renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
+  },
+) {
+  return (
+    <div key={entry.event.id} role="listitem">
+      <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} bar={barOf(entry.event)} time={time} name={name}
+        mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpen} />
+    </div>
+  )
+}

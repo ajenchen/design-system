@@ -7,7 +7,7 @@ import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
 import { layoutDay, type CalendarEventSegment, type CalendarLayoutPiece, type NormalizedCalendarEvent } from './calendar-layout'
-import { MonthEventPiece, type EventPieceMode } from './calendar-event-piece'
+import { eventListItem, type EventPieceMode } from './calendar-event-piece'
 import { DATE_BOX_LAYOUT } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -95,15 +95,7 @@ export function AgendaView({ gridRef, days, events, locale, labels, listName, fr
                   <div role="list" className="flex flex-col gap-[var(--calendar-gap)] min-w-0">
                     {loading ? (
                       <div role="listitem"><Skeleton aria-hidden className="h-[var(--tag-height-md)] w-full" /></div>
-                    ) : rows.map(({ entry, segment }) => {
-                      const { time, name } = rowText(entry)
-                      return (
-                        <div key={entry.event.id} role="listitem">
-                          <MonthEventPiece entry={entry} segment={segment} grid={null} color={eventColorOf(entry.event)} bar={barOf(entry.event)} time={time} name={name}
-                            mode={eventModeOf(entry.event)} renderEventTile={renderEventTile} detailOpen={detailOpenIn('grid', entry.event.id)} />
-                        </div>
-                      )
-                    })}
+                    ) : rows.map(({ entry, segment }) => eventListItem(entry, segment, rowText(entry), detailOpenIn('grid', entry.event.id), { eventColorOf, barOf, eventModeOf, renderEventTile }))}
                   </div>
                 </div>
               )
