@@ -29,8 +29,8 @@
  *        (2) 真對照組 —— 在修好的建置上,RDM-101 編輯格疊一份修前那個畫面(Tag 區複製一份:收掉 backend、「+1」改成「+2」),逐格取樣必須在那一格紅;
  *        (3) 強制時序真的生效(被改走同一個工作的排程訊息 > 0),沒生效 = 儀器失效,不是綠。
  *        (5) 標籤改回不能縮(`flex-shrink: 0`,修前寫法)→ 只有一顆、換行、單選三種各自必紅(2026-12-23 修前 122px 時只有一顆的 18 顆切掉 15 顆)。
- *        (6) 搜尋框要的寬不算數(量尺藏掉)→ 只有一顆那一段必紅(39f4f5f28 修前實跑:122px 時輸入框寬 0,打什麼都看不到)。
- *        (7) 掛上只認表格、掛上不認依內容寬的、改寬各看各的、表格與欄位混成一批 → 各自剛好那一種的排版次數跟著變多,必紅。
+ *        (6) 打了字還當成沒打(量尺藏掉,量尺的字也讀成空的)→ 標籤照樣留著、不替字讓位,「打了字」那一步必紅(39f4f5f28 修前實跑:122px 時輸入框寬 0,打什麼都看不到)。
+ *        (7) 掛上各算各的、掛上時外層貼齊內容的各算各的、改寬各算各的 → 各自剛好那幾種的排版次數跟著變多,必紅。
  *        story 沒渲染 / 等不到靜止 / 一格都沒取樣到 / 找不到要量的格子 / 清單裡的 story 沒有 Tag 列 / 掃描沒看到預期的三種狀態
  *        = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *
@@ -573,7 +573,7 @@ async function tagClip(page, label) {
 
 /**
  * 只有一顆標籤也讓位給打的字(2026-12-23,BL-931)。單行只有一顆原本不走「量完再收」那條路,欄位窄時標籤佔滿整列、輸入框寬 0。
- * 一次量三步:還沒打字、打一個字、字刪光。`fits` 用輸入框自己的 scrollWidth 比看得見的寬,不靠量尺(對照組 (6) 就是把量尺藏掉)。
+ * 一次量三步:還沒打字、打一個字、字刪光。`fits` 用輸入框自己的 scrollWidth 比看得見的寬,不靠量尺(對照組 (6) 就是讓量尺量不到、讀不到)。
  */
 export const SOLE_SEARCH = Object.freeze({ story: 'design-system-components-combobox-展示--searchable', label: '文章標籤(欄位內搜尋)', width: 122, typed: 'e' })
 /** @param {{ empty: object, typed: object, cleared: object }} m 每一步 { tags, plus, shown: 輸入框看得見的寬, need: 打的字的寬, tagW: 標籤沒讓位時的寬, row } */
@@ -893,17 +893,24 @@ async function selftest({ build }) {
       if (missed.length) bad.push(`(5) 標籤改回不能縮之後,${missed.map((kind) => CLIP_KINDS[kind]).join('、')}沒紅`)
       else console.log(`(5) 標籤改回不能縮 → 紅:${Object.entries(red).map(([kind, n]) => `${CLIP_KINDS[kind]} ${n} 次`).join('、')}`)
     }
-    // (6) 只有一顆也讓位的對照組:搜尋框要的寬不算數(量尺藏掉)→ 打的字必看不到;同一頁沒改時必綠
+    // (6) 只有一顆也讓位的對照組:打了字還當成沒打 → 標籤留著,打的字必看不到;同一頁沒改時必綠。
+    // 只藏量尺不夠:量得到量不到之外,決定還看量尺裡有沒有字(OverflowIndicator/overflow-tag-list.tsx `soleStays`),有字就收成「+1」
     for (const css of ['', '[data-inline-search-mirror] { display: none !important }']) {
       const sbrowser = await launchBrowser() // 理由同 (4)
       const spage = await newPage(sbrowser)
       await openAndSettle(spage, storyUrl(server.origin, SOLE_SEARCH.story, 'normal'), SOLE_SEARCH.story, server.notFound)
-      if (css) await spage.addStyleTag({ content: css })
+      if (css) {
+        await spage.addStyleTag({ content: css })
+        await spage.evaluate(() => {
+          const text = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent')
+          Object.defineProperty(Node.prototype, 'textContent', { ...text, get() { return this instanceof Element && this.matches('[data-inline-search-mirror]') ? '' : text.get.call(this) } })
+        })
+      }
       const problems = soleSearchProblems(await soleSearch(spage))
       await closeBrowserBetweenRounds(sbrowser)
       if (!css && problems.length) bad.push(`(6) 沒改時就紅:${problems.join(' / ')}`)
-      if (css && !problems.some((x) => x.startsWith('打了字'))) bad.push(`(6) 搜尋框要的寬不算數之後,只有一顆沒紅(${problems.join(' / ') || '0 筆'})`)
-      else if (css) console.log(`(6) 搜尋框要的寬不算數 → 紅:${problems.find((x) => x.startsWith('打了字'))}`)
+      if (css && !problems.some((x) => x.startsWith('打了字'))) bad.push(`(6) 打了字還當成沒打之後,只有一顆沒紅(${problems.join(' / ') || '0 筆'})`)
+      else if (css) console.log(`(6) 打了字還當成沒打 → 紅:${problems.find((x) => x.startsWith('打了字'))}`)
     }
     // (7) 一起量的對照組:三種各拿掉一個條件,剛好那一種的次數跟著變多
     for (const m of BATCH_MUTANTS) {
@@ -933,7 +940,7 @@ try {
   if (SELFTEST) {
     const bad = await selftest({ build })
     if (bad.length) { console.log(`\n✗ --selftest 失敗:\n  ${bad.join('\n  ')}`); process.exit(1) }
-    console.log('\n✓ --selftest:判定表全對、疊上修前畫面兩種時序都紅、強制時序有生效、標籤改回不能縮時三種列都紅、搜尋框要的寬不算數時只有一顆紅、多選欄位各量各的時紅')
+    console.log('\n✓ --selftest:判定表全對、疊上修前畫面兩種時序都紅、強制時序有生效、標籤改回不能縮時三種列都紅、打了字還當成沒打時只有一顆紅、多選欄位各量各的時紅')
   } else {
     const { findings, lines } = await run({ build })
     console.log(lines.join('\n'))
