@@ -176,8 +176,6 @@ export function placementReferenceOf(registry: Registry | null, family: OverlayF
 const MOVES = ["pointerover", "pointerout", "transitionstart", "animationstart"]
 const HIDDEN = "data-anchor-hidden"
 const SHOWN = "data-anchor-shown"
-/** 錨點看不到、藏起來的浮層(一般擺法與蓋在錨點上) */
-const HIDDEN_LAYER = `[${HIDDEN}],[data-cover-anchor-hidden]`
 
 /** 這個元素此刻整個看不到(在視窗外,或被捲動區等裁切祖先整個裁掉);給 `padding` = 指著它、`collisionPadding` 是這個數的浮層此刻會不會藏(檔頭兩關) */
 export const isOutOfSight = (el: Element, padding = 0): boolean => {
@@ -193,7 +191,8 @@ type LayerKeyGuard = (event: KeyboardEvent, node: HTMLElement, anchor: Element |
  * 焦點進得去的浮層都要帶(Popover、選單、名片 —— 滑鼠點過名片裡的按鈕,焦點就在裡面);只有提示不帶:裡面沒有可以點的東西,每顆 Button 都含提示,體積算在它頭上。
  */
 export const guardUnseenKeys: LayerKeyGuard = (event, node, anchor) => {
-  if (!node.matches(HIDDEN_LAYER) || event.key === "Escape" || event.key === "Tab" || !isKeyboardModalityKey(event)) return
+  // 錨點看不到、藏起來的浮層(一般擺法與蓋在錨點上)才擋
+  if (!node.matches(`[${HIDDEN}],[data-cover-anchor-hidden]`) || event.key === "Escape" || event.key === "Tab" || !isKeyboardModalityKey(event)) return
   anchor?.scrollIntoView({ block: "nearest", inline: "nearest" })
   if (event.key !== "Enter" && event.target instanceof Element && isTextEntryElement(event.target)) return
   event.preventDefault()

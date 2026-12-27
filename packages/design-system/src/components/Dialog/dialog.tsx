@@ -242,19 +242,10 @@ const DialogContent = React.forwardRef<
     () => (persistentElements ? createPersistentGuard(persistentElements, () => contentElRef.current) : () => false),
     [persistentElements],
   )
-  const guardOutside = persistentElements
-    ? {
-        onPointerDownOutside: (e: CustomEvent<{ originalEvent: PointerEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-        },
-        onFocusOutside: (e: CustomEvent<{ originalEvent: FocusEvent }>) => {
-          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-        },
-        onInteractOutside: (e: CustomEvent<{ originalEvent: Event }>) => {
-          if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-        },
-      }
-    : {}
+  const keepOpen = (e: CustomEvent<{ originalEvent: Event }>) => {
+    if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
+  }
+  const guardOutside = persistentElements ? { onPointerDownOutside: keepOpen, onFocusOutside: keepOpen, onInteractOutside: keepOpen } : {}
 
   const insetCalc = `${MODAL_VIEWPORT_INSET} * 2`
   // 可用高 = MODAL_AVAILABLE_HEIGHT(tokens/elevation/overlay-geometry.ts;2026-11-24 從這裡搬過去,式子逐字不變):

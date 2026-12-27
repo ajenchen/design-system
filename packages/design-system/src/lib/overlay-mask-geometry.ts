@@ -60,15 +60,13 @@ export type MaskShape =
 
 const n = (v: number) => Math.round(v * 100) / 100
 
-/** 夾進外框、圓角依 CSS 規則收斂(單角不超過短邊一半;相鄰兩角相加超過邊長時等比縮,css-backgrounds-3 §5.5 corner-overlap)。 */
+/** 夾進外框,每個圓角最多是寬、高的一半(所以相鄰兩角相加不會大於那一邊,css-backgrounds-3 §5.5 corner-overlap 的等比縮用不到)。 */
 function clampHole(width: number, height: number, hole: MaskHole): MaskHole | null {
   const x1 = Math.max(0, hole.x1), y1 = Math.max(0, hole.y1)
   const x2 = Math.min(width, hole.x2), y2 = Math.min(height, hole.y2)
   if (!(x2 > x1 && y2 > y1)) return null
   const w = x2 - x1, h = y2 - y1
-  let radii = hole.radii.map((r) => Math.max(0, Math.min(r, w / 2, h / 2))) as [number, number, number, number]
-  const f = Math.min(1, w / ((radii[0] + radii[1]) || 1), w / ((radii[2] + radii[3]) || 1), h / ((radii[0] + radii[3]) || 1), h / ((radii[1] + radii[2]) || 1))
-  if (f < 1) radii = radii.map((r) => r * f) as [number, number, number, number]
+  const radii = hole.radii.map((r) => Math.max(0, Math.min(r, w / 2, h / 2))) as [number, number, number, number]
   return { x1, y1, x2, y2, radii }
 }
 

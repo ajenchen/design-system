@@ -61,8 +61,8 @@ const CURSOR_KEYS_IN_TEXT_ENTRY = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", 
 const isTextEntryTarget = (target: EventTarget | null) => target instanceof Element && isTextEntryElement(target)
 // Chromium 在內容捲動後會補發一個**座標不變**的 pointermove(讓 :hover 重新計算),那不是使用者在搶;
 // 只有座標真的變了才算滑鼠在動。
-let lastPointerX = Number.NaN
-let lastPointerY = Number.NaN
+let lastPointerX = NaN
+let lastPointerY = NaN
 let lastPointerMoveWasReal = false
 
 function setMover(next: InputModality) {

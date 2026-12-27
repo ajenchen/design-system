@@ -107,8 +107,7 @@ function inertOutside(targets: Element[]): () => void {
       const count = (inertLocks.get(el) ?? 1) - 1
       if (count > 0) { inertLocks.set(el, count); continue }
       inertLocks.delete(el)
-      if (inertBeforeLock.has(el)) inertBeforeLock.delete(el)
-      else el.removeAttribute(attr)
+      if (!inertBeforeLock.delete(el)) el.removeAttribute(attr)
     }
   }
 }
@@ -141,13 +140,10 @@ function logicalPath(path: readonly EventTarget[]): Element[] {
 }
 function withMaskHostSegments(targets: Element[]): Element[] {
   const out = [...targets]
-  for (const target of targets) {
-    const stages = target.matches('[data-coexistence-mask]') ? [target] : []
-    stages.push(...Array.from(target.querySelectorAll('[data-coexistence-mask]')))
-    for (const stage of stages) {
-      const host = maskHostSegments.get(stage)
-      if (host && host.isConnected && !out.includes(host)) out.push(host)
-    }
+  // 對應表的鍵只有舞台那段,所以節點自己直接查,不是遮罩就查不到
+  for (const target of targets) for (const stage of [target, ...target.querySelectorAll('[data-coexistence-mask]')]) {
+    const host = maskHostSegments.get(stage)
+    if (host?.isConnected && !out.includes(host)) out.push(host)
   }
   return out
 }
@@ -167,18 +163,12 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
   React.useEffect(() => {
     if (!active || !keep) return
     let undo: (() => void) | undefined
-    let frame = 0
-    const apply = () => {
-      frame = 0
-      undo = suppressOutside(keep)
-    }
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(apply) }
     // **等一個影格再套用**。保留集合通常含「浮層自己的 Content」,而 Content 走 Portal、
     // 又可能被 Radix 的 Presence 包住延後掛載 —— effect 跑的當下它不一定在 DOM 裡。
     // 少了它,`inertOutside` 就會把**浮層自己**一起 inert 掉:實測 Dialog 的
     // `role="dialog"` 節點自己帶上 inert=true,框內按鈕完全 focus 不進去(2026-09-08)。
     // rAF 之後版面已經 commit 完,保留集合才是完整的。
-    schedule()
+    const frame = requestAnimationFrame(() => { undo = suppressOutside(keep) })
     // **刻意不在之後的 DOM 變動時重套**(2026-09-09 實測撤回):`inertOutside` 只標記呼叫當下的節點,
     // 曾想用 MutationObserver 在有新節點 portal 到 body 時重套一次,結果保留區**自己開出來的浮層**
     // (並存 modal 裡的 PeoplePicker / Select 選單、浮層態代理面板的歷史浮層,都 portal 到 body)也被抑制,
@@ -186,7 +176,7 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
     // 由層級(AI agent 浮層 z-[45] > 並存面 z-40)與 portal 進被抑制的宿主容器承接,不在這裡硬補。
     // 解鎖綁在這次 effect 的生命週期上(浮層關閉 / 卸載 / 保留集合換了),而且只解這一次上的鎖 —— 別人的鎖(Radix 的 aria-hidden、
     // 另一個並存浮層的 inert)不受解鎖順序影響(inertOutside 的說明)
-    return () => { if (frame) cancelAnimationFrame(frame); undo?.(); undo = undefined }
+    return () => { cancelAnimationFrame(frame); undo?.() }
   }, [active, keep])
 }
 
@@ -346,7 +336,7 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       const PAINTS = new Set(['svg', 'img', 'canvas', 'video'])
       // 洞 = 元素的**可視形狀**,不是外接矩形(2026-09-09 user:「圖一為何dialog遮罩不能在視覺上沒有沿著fab的形狀？而是在視覺上切出一個正方形放fab?」):
       // 圓形入口鈕原本挖 40×40 的方洞,四個角露出沒被遮的底色 = 那個「白方塊」。四個角各讀實際 border-radius(px / %;
-      // `rounded-full` 的 9999px 依 CSS 規則夾到邊長一半,相鄰兩角相加超過邊長時等比縮),用弧線畫子路徑;直角元素路徑與舊版相同。
+      // `rounded-full` 的 9999px 由 overlay-mask-geometry.ts `clampHole` 夾到邊長一半),用弧線畫子路徑;直角元素路徑與舊版相同。
       type Hole = { r: DOMRect; radii: [number, number, number, number] }
       const radiusPx = (value: string, w: number) => {
         const v = value.trim().split(/\s+/)[0] ?? '0' // 「a / b」橢圓角只取水平值(DS 沒有橢圓角)
@@ -363,11 +353,8 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
         const cs = getComputedStyle(el)
         const hitTestable = cs.pointerEvents !== 'none'
         if (!(hitTestable || PAINTS.has(el.tagName.toLowerCase()))) return [...el.children].flatMap(boxes)
-        let radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
-          .map((v) => Math.max(0, Math.min(radiusPx(v, r.width), r.width / 2, r.height / 2))) as [number, number, number, number]
-        // CSS「相鄰圓角相加不得超過該邊長」:超過就全體等比縮(css-backgrounds-3 §5.5 corner-overlap)
-        const f = Math.min(1, r.width / ((radii[0] + radii[1]) || 1), r.width / ((radii[2] + radii[3]) || 1), r.height / ((radii[0] + radii[3]) || 1), r.height / ((radii[1] + radii[2]) || 1))
-        if (f < 1) radii = radii.map((v) => v * f) as [number, number, number, number]
+        const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
+          .map((v) => radiusPx(v, r.width)) as [number, number, number, number]
         return [{ r, radii }]
       }
       const holesData = mountedOf(keep).flatMap(boxes)

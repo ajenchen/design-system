@@ -238,8 +238,6 @@ const openerNow = (chain: OpenerChain | undefined): HTMLElement | null =>
 const layerOpeners = new WeakMap<Element, OpenerChain>()
 const recordedOpener = (layer: Element): HTMLElement | null => openerNow(layerOpeners.get(layer))
 const OVERLAY_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"], [data-radix-popper-content-wrapper] > [role]'
-/** 浮層,加上不是浮層、但自己會消失的區塊(下方 useFocusLayer) */
-const LAYER_SELECTOR = `${OVERLAY_SELECTOR}, [data-focus-layer]`
 
 /** 這一塊住在哪一個浮層裡(沒有 → null) */
 const overlayAround = (el: Element | undefined): HTMLElement | null => el?.parentElement?.closest<HTMLElement>(OVERLAY_SELECTOR) ?? null
@@ -264,7 +262,8 @@ export function restingFocusOf(el: Element | null, within: Element): { element: 
   let current: Element | null = detachingFocus && el === el?.ownerDocument.body ? detachingFocus : el
   const layers: Element[] = []
   while (current && !within.contains(current)) {
-    const layer = current.closest(LAYER_SELECTOR) ?? (current.isConnected ? null : overlayAround(layers[layers.length - 1]))
+    // 浮層,加上不是浮層、但自己會消失的區塊(下方 useFocusLayer)
+    const layer = current.closest(`${OVERLAY_SELECTOR}, [data-focus-layer]`) ?? (current.isConnected ? null : overlayAround(layers[layers.length - 1]))
     if (!layer || layers.includes(layer)) return null
     layers.push(layer)
     current = openerOfLayer(layer)
