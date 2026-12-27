@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import * as RechartsPrimitive from 'recharts'
 import { cn } from '@/lib/utils'
 import { CATEGORICAL_HUES, CAT_SOLID_TOKENS, type CategoricalHue } from '@/design-system/tokens/categorical-color'
@@ -38,14 +39,17 @@ export type ChartConfig = {
 /** 提示的標題取哪一條軸的值,看圖表的方向(Recharts 3.11.3 `state/selectors/selectTooltipAxisType.js`) */
 const TITLE_AXIS = { horizontal: 'XAxis', vertical: 'YAxis', centric: 'PolarAngleAxis', radial: 'PolarRadiusAxis' }
 
-/** 這條軸有沒有寫 `dataKey`。沒寫,或沒有這條軸,Recharts 拿第幾筆當軸的值(同版 `state/selectors/axisSelectors.js` computeDomainOfTypeCategory) */
-function hasKeyedAxis(node: unknown, axis: string): boolean {
-  if (Array.isArray(node)) return node.some((child) => hasKeyedAxis(child, axis))
-  if (!React.isValidElement<{ dataKey?: unknown; children?: unknown }>(node)) return false
-  return ((node.type as { displayName?: string }).displayName === axis && node.props.dataKey != null) || hasKeyedAxis(node.props.children, axis)
+/**
+ * 圖表裡寫了 `dataKey` 的元件名,連成一串(`XAxis,Bar,…`)。標題那條軸不在裡面 = 沒寫,或沒有這條軸:Recharts 拿第幾筆當軸的值
+ * (同版 `state/selectors/axisSelectors.js` computeDomainOfTypeCategory)
+ */
+function keyedNames(node: unknown): string {
+  if (Array.isArray(node)) return node.map(keyedNames).join()
+  if (!React.isValidElement<{ dataKey?: unknown; children?: unknown }>(node)) return ''
+  return `${node.props.dataKey != null && (node.type as { displayName?: string }).displayName},${keyedNames(node.props.children)}`
 }
 
-/** `keyed`:哪幾種方向的標題軸寫了 `dataKey` */
+/** `keyed`:見 `keyedNames` */
 type ChartContextProps = { config: ChartConfig; keyed: string }
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
@@ -55,15 +59,6 @@ function useChart() {
   if (!ctx) throw new Error('useChart 必須在 <ChartContainer> 內使用')
   return ctx
 }
-
-// ── 系列名撞原料色(2026-11-15,稽核 P19 與反查更正)──────────────────────────
-// ChartStyle 在容器上注入 `--color-<key>`(shadcn 慣例:ChartStyle 逐鍵寫 `--color-${key}: ${color};`,
-// https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx ;
-// 保留不改 —— 產品寫 var(--color-desktop)),原料色也叫 `--color-*`。
-// 真的會出事的只有兩種:系列名是原料色名(圖表裡直接讀原料色的分類色被換掉),或是 white / black(帶 data-theme 的
-// 子元素重算語意色時讀到被換掉的值)。兩種都是「系列名 = 原料色名」,在開發期警告,不改任何行為(chart.spec.md「邊界案例」)。
-// 原料色名的色相清單消費 CATEGORICAL_HUES(加上 neutral 與 white / black),不另寫一份。
-const isRawColorKey = (key: string) => new RegExp(`^(?:white|black|(?:neutral|${CATEGORICAL_HUES.join('|')})-\\d+(?:-opaque)?)$`).test(key)
 
 // ── ChartContainer ─────────────────────────────────────────────────────────
 
@@ -79,10 +74,9 @@ interface ChartContainerProps extends React.ComponentProps<'div'> {
  */
 function usePieOutOfTabOrder(ref: React.RefObject<HTMLDivElement | null>) {
   React.useEffect(() => {
-    const host = ref.current
-    if (!host) return
+    const host = ref.current!
     const sync = () => {
-      for (const pie of host.querySelectorAll('.recharts-pie[tabindex="0"]')) pie.setAttribute('tabindex', '-1')
+      host.querySelectorAll<SVGElement>('.recharts-pie[tabindex="0"]').forEach((pie) => { pie.tabIndex = -1 })
     }
     sync()
     const observer = new MutationObserver(sync)
@@ -104,62 +98,115 @@ function sameContent(a: unknown, b: unknown, depth = 0): boolean {
   return keys.length === Object.keys(b).length && keys.every((key) => sameContent(a[key as never], b[key as never], depth + 1))
 }
 
-type Chart = React.ReactElement<{ onMouseEnter?: (...args: unknown[]) => void }> | undefined
+type Heard = (...args: never[]) => void
+type Chart = React.ReactElement<{ onMouseEnter?: Heard; onMouseLeave?: Heard }> | undefined
+
+/** 自己送的事件的記號:真的 mouseout、keydown 的 `detail` 是 0 */
+const OWN = { bubbles: true, detail: -1 }
 
 /**
- * 滑鼠停著不動、換了資料或座標軸的範圍:提示改寫滑鼠底下現在那一格。Recharts 只在滑鼠進來、移動時算「停在第幾格」、存起來
- * (3.11.3 `state/mouseEventsMiddleware.js`),換了不重算,提示就留在舊的那一格。這裡換完之後,照最後的位置再送一次「滑鼠進來」給它。
- * 送的是進來、不是移動:產品的 `onMouseMove` 不會收到,在那裡換資料的(停在最右邊就載入更多)才不會自己一直換下去。
+ * 替滑鼠送一次「進來」或「離開」。React 的 onMouseEnter、onMouseLeave 由「離開這一層、進到那一層」的 mouseout 算出來,只有圖表自己收到。
+ * `under`:連滑鼠底下那一塊(扇形、點)也收到,圓餅、散佈這類的提示聽的是那一塊。
  */
-function useTooltipFollowsData(ref: React.RefObject<HTMLDivElement | null>, chart: Chart, onMouseOut: ChartContainerProps['onMouseOut']) {
-  const mouse = React.useRef<{ last?: MouseEvent | null; replay?: Event; drawn: Chart }>({ drawn: chart }).current
+function sendMouse(host: HTMLElement | null, enter: boolean, { clientX, clientY }: MouseEvent, under?: boolean) {
+  const plot = host?.querySelector('.recharts-wrapper'), around = plot?.parentElement
+  ;(enter ? around : plot)?.dispatchEvent(new MouseEvent('mouseout', { ...OWN, clientX, clientY, relatedTarget: under ? document.elementFromPoint(clientX, clientY) : enter ? plot : around }))
+}
+
+/**
+ * 替鍵盤按一次左右鍵,回傳提示有沒有換。鍵名寫舊的那一種,React 會換成 ArrowLeft、ArrowRight;產品自己聽原生事件的只認新的,不會當成使用者按的。
+ * 空的鍵名沒有作用,只用來取消前一下:圖表設了 `throttledEvents` 讓按鍵延後時,那一下還沒走,不取消就會自己多走一格。
+ */
+function press(tip: Element, key: 'Left' | 'Right' | '') {
+  const was = tip.outerHTML
+  flushSync(() => { tip.dispatchEvent(new KeyboardEvent('keydown', { ...OWN, key })) })
+  return was !== tip.outerHTML
+}
+
+/**
+ * 提示跟著最後一個動作走。Recharts 3.11.3 有三處不會自己跟上,都沒有開關:
+ * - 滑鼠停著、換了資料:只在滑鼠進來、移動時算「停在第幾格」(`state/mouseEventsMiddleware.js`)。換完照最後的位置再送一次「滑鼠進來」;
+ *   不送移動,產品的 `onMouseMove` 不會收到,在那裡換資料的(停在最右邊就載入更多)才不會自己一直換下去。
+ * - 滑鼠停著、按左右鍵:滑鼠還在圖上就一律聽滑鼠(`state/selectors/combiners/combineTooltipInteractionState.js`)。替它送一次「滑鼠離開」;
+ *   那一下沒有換格(已經在頭尾、焦點不在圖上)提示會整個不見,就再送「滑鼠進來」放回去。滑鼠真的再動,照舊聽滑鼠。
+ * - 鍵盤停在某一筆、換了資料:第幾筆不變,標線的位置卻是按鍵那一刻存下來的(`state/keyboardEventsMiddleware.js`)。替它往旁邊走一格再走回來,位置由它自己重算。
+ */
+function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: Chart, { onMouseOut, onKeyDown }: Pick<ChartContainerProps, 'onMouseOut' | 'onKeyDown'>) {
+  // `last`:滑鼠停在圖上的位置;`left`:在哪個位置把提示交給了鍵盤。兩個一樣 = 滑鼠還沒再動,提示歸鍵盤
+  const mouse = React.useRef<{ last?: MouseEvent; left: MouseEvent | null; drawn: Chart }>({ left: null, drawn: chart }).current
   React.useEffect(() => {
-    const host = ref.current
-    if (!host) return
-    const keep = (e: MouseEvent) => { mouse.last = e }
+    const host = ref.current!
+    const keep = (e: MouseEvent) => { if (mouse.last === mouse.left) sendMouse(host, true, e, true); mouse.last = e }
     // 手指點開的提示沒有 mouseleave,碰到圖表外面才收(同 Recharts `chart/RechartsWrapper.js` releaseTap);不跟著忘掉,收掉的提示會自己跑回來
-    const drop = (e: Event) => { if (e.target === host || !host.contains(e.target as Node)) mouse.last = null }
-    const outside = ['pointerdown', 'pointermove']
-    host.addEventListener('mousemove', keep)
-    host.addEventListener('mouseleave', drop)
-    for (const type of outside) document.addEventListener(type, drop, true)
-    return () => {
-      host.removeEventListener('mousemove', keep)
-      host.removeEventListener('mouseleave', drop)
-      for (const type of outside) document.removeEventListener(type, drop, true)
+    const drop = (e: Event) => { if (e.target === host || !host.contains(e.target as Node)) mouse.last = undefined }
+    // 聽在 document:Recharts 先換好鍵盤那一格,這裡才放掉滑鼠
+    const byKey = (e: KeyboardEvent) => {
+      const at = mouse.last
+      if (!at || !host.contains(e.target as Node) || !/^Arrow[LR]/.test(e.key)) return
+      flushSync(() => sendMouse(host, false, at))
+      const gone = host.querySelector('.recharts-tooltip-wrapper[style*="visibility: hidden"]')
+      mouse.left = gone ? null : at
+      if (gone) sendMouse(host, true, at, true)
     }
+    const listen = (on: 'addEventListener' | 'removeEventListener') => {
+      host[on]('mousemove', keep as EventListener)
+      host[on]('mouseleave', drop)
+      document[on]('pointerdown', drop, true)
+      document[on]('pointermove', drop, true)
+      document[on]('keydown', byKey as EventListener)
+    }
+    listen('addEventListener')
+    return () => listen('removeEventListener')
   }, [ref, mouse])
   React.useEffect(() => {
-    const was = mouse.drawn, plot = ref.current?.querySelector('.recharts-wrapper')
+    const was = mouse.drawn
     mouse.drawn = chart
-    if (!mouse.last || !plot || sameContent(was, chart)) return
-    const { clientX, clientY } = mouse.last
-    // React 的 onMouseEnter 由「離開外面那一層、進到這一層」的 mouseout 算出來,只有圖表自己收到
-    plot.parentElement?.dispatchEvent((mouse.replay = new MouseEvent('mouseout', { bubbles: true, clientX, clientY, relatedTarget: plot })))
+    if (sameContent(was, chart)) return
+    if (mouse.last && mouse.last !== mouse.left) return sendMouse(ref.current, true, mouse.last)
+    // 等這一輪畫完再走:新的資料要先寫進提示,才分得出那一步有沒有換格
+    queueMicrotask(() => {
+      const tip = ref.current?.querySelector('.recharts-wrapper:focus-within .recharts-tooltip-wrapper[style*="visibility: visible"]')
+      if (tip) void (press(tip, 'Left') ? press(tip, 'Right') : press(tip, 'Right') ? press(tip, 'Left') : press(tip, ''))
+    })
   })
-  const heard = chart?.props?.onMouseEnter
+  // 自己送的那幾次,產品收不到:寫在圖表上的不交給它,也不傳到圖表外面。傳遞只能在外框這一層停:React 把同一次「進來」的每一層排在一起,
+  // 在圖表那一層停掉,底下的扇形、點也收不到。桑基圖的參數比別的圖多,事件一律是最後一個
+  const real = (heard?: Heard) => (...args: never[]) => {
+    const e: React.UIEvent = args[args.length - 1]
+    if (e.detail >= 0) heard?.(...args)
+    else if (e.currentTarget === ref.current) e.stopPropagation()
+  }
+  const { onMouseEnter, onMouseLeave } = chart?.props ?? {}
   return {
-    chart: heard ? React.cloneElement(chart, { onMouseEnter: (...args) => { if ((args[args.length - 1] as React.MouseEvent).nativeEvent !== mouse.replay) heard(...args) } }) : chart,
-    onMouseOut: (e: React.MouseEvent<HTMLDivElement>) => { if (e.nativeEvent === mouse.replay) e.stopPropagation(); else onMouseOut?.(e) },
+    chart: onMouseEnter || onMouseLeave ? React.cloneElement(chart!, { onMouseEnter: real(onMouseEnter), onMouseLeave: real(onMouseLeave) }) : chart,
+    heard: { onMouseOut: real(onMouseOut), onKeyDown: real(onKeyDown) },
   }
 }
 
 const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
-  ({ id, className, children, config, onMouseOut, ...props }, ref) => {
+  ({ id, className, children, config, onMouseOut, onKeyDown, ...props }, ref) => {
     const uniqueId = React.useId()
     const innerRef = React.useRef<HTMLDivElement | null>(null)
     // 外面的 ref 拿到同一個元素;清理函式照 React 自己的規則跑
     React.useImperativeHandle(ref, () => innerRef.current as HTMLDivElement, [])
     usePieOutOfTabOrder(innerRef)
-    const follow = useTooltipFollowsData(innerRef, children as Chart, onMouseOut)
+    const follow = useTooltipFollows(innerRef, children as Chart, { onMouseOut, onKeyDown })
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
-    const keyed = Object.entries(TITLE_AXIS).filter(([, axis]) => hasKeyedAxis(children, axis)).map(([layout]) => layout).join()
+    const keyed = keyedNames(children)
     const ctxValue = React.useMemo(() => ({ config, keyed }), [config, keyed])
-    // 開發期:系列名撞原料色名就警告(見上方 isRawColorKey;只印訊息,不改行為)
+    // 開發期:系列名撞原料色名就警告(2026-11-15,稽核 P19 與反查更正;只印訊息,不改行為)。
+    // ChartStyle 在容器上注入 `--color-<key>`(shadcn 慣例:ChartStyle 逐鍵寫 `--color-${key}: ${color};`,
+    // https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx ;
+    // 保留不改 —— 產品寫 var(--color-desktop)),原料色也叫 `--color-*`。
+    // 真的會出事的只有兩種:系列名是原料色名(圖表裡直接讀原料色的分類色被換掉),或是 white / black(帶 data-theme 的
+    // 子元素重算語意色時讀到被換掉的值)。兩種都是「系列名 = 原料色名」,在開發期警告,不改任何行為(chart.spec.md「邊界案例」)。
+    // 原料色名的色相清單消費 CATEGORICAL_HUES(加上 neutral 與 white / black),不另寫一份。
+    // 正規式寫在這裡面,不放到外層:外層的會跟著進正式版
     useDevEffect(() => {
       if (process.env.NODE_ENV === 'production') return
-      const hits = Object.keys(config).filter((key) => isRawColorKey(key))
+      const rawColor = new RegExp(`^(?:white|black|(?:neutral|${CATEGORICAL_HUES.join('|')})-\\d+(?:-opaque)?)$`)
+      const hits = Object.keys(config).filter((key) => rawColor.test(key))
       if (hits.length) {
         dsDevWarn(
           'chart/series-name-collides-raw-color',
@@ -196,7 +243,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
             className,
           )}
           {...props}
-          onMouseOut={follow.onMouseOut}
+          {...follow.heard}
         >
           <ChartStyle id={chartId} config={config} />
           <RechartsPrimitive.ResponsiveContainer>
@@ -232,25 +279,20 @@ const AXIS_TEXT = `@layer utilities {
 `
 
 function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
-  const entries = Object.entries(config).filter(([, v]) => 'color' in v || 'theme' in v)
+  // 每個主題一條規則;沒有系列給顏色就不寫
+  const colors = Object.entries(THEMES).map(([theme, prefix]) => {
+    const vars = Object.entries(config).map(([key, item]) => {
+      const color = item.theme ? item.theme[theme as keyof typeof THEMES] : item.color
+      return color ? `  --color-${key}: ${color};\n` : ''
+    }).join('')
+    return vars && `${prefix}[data-chart=${id}] {\n${vars}}\n`
+  })
 
   return (
     <style
       hidden // 產品改了每個子層的 display 時,樣式的原始碼不會顯示在頁面上
       dangerouslySetInnerHTML={{
-        __html: AXIS_TEXT + (entries.length === 0 ? '' : Object.entries(THEMES)
-          .map(([theme, prefix]) => {
-            const vars = entries
-              .map(([key, item]) => {
-                const color =
-                  'theme' in item ? item.theme?.[theme as keyof typeof item.theme] : item.color
-                return color ? `  --color-${key}: ${color};` : null
-              })
-              .filter(Boolean)
-              .join('\n')
-            return `${prefix}[data-chart=${id}] {\n${vars}\n}`
-          })
-          .join('\n')),
+        __html: AXIS_TEXT + colors.join(''),
       }}
     />
   )
@@ -314,24 +356,23 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
     ref,
   ) => {
     const { config, keyed } = useChart()
-    const layout = RechartsPrimitive.useChartLayout() ?? ''
+    const layout = RechartsPrimitive.useChartLayout()
     // 軸沒寫 dataKey 時收到的是第幾筆,不是資料。圖表包成自己的元件就看不到軸寫了什麼,值跟第幾筆不同的一定是資料
-    const isRowNumber = typeof label === 'number' && label === Number(activeIndex) && !keyed.includes(layout)
-
-    const tooltipLabel = React.useMemo(() => {
-      if (hideLabel || !payload?.length) return null
-      const [item] = payload
-      const key = `${labelKey || item.dataKey || item.name || 'value'}`
-      const itemConfig = getPayloadConfig(config, item, key)
-      // 標題寫滑鼠停在的那個橫軸值,0、時間戳、日期都是(同 Recharts 自己的提示,3.11.3 `component/DefaultTooltipContent.js` hasLabel);
-      // 沒有橫軸的圖(圓餅)收不到這個值、軸沒寫 `dataKey` 的只收到第幾筆,才寫系列名。shadcn 只認字串,數字軸就寫成系列名(來源:https://github.com/shadcn-ui/ui/blob/6f31c22f1147ae1c48d7b2b78e8ded6b68cff2ff/apps/v4/registry/new-york-v4/ui/chart.tsx#L139-L142)
-      const value = labelKey || label == null || isRowNumber ? itemConfig?.label : (typeof label === 'string' && config[label]?.label) || label
-      if (labelFormatter) return <div className={cn('font-medium', labelClassName)}>{labelFormatter(value, payload)}</div>
-      if (value == null || value === '') return null
-      return <div className={cn('font-medium', labelClassName)}>{value instanceof Date ? String(value) : (value as React.ReactNode)}</div>
-    }, [label, isRowNumber, labelFormatter, payload, hideLabel, labelClassName, config, labelKey])
+    const isRowNumber = label === Number(activeIndex) && layout && !keyed.includes(TITLE_AXIS[layout])
 
     if (!active || !payload?.length) return null
+
+    const [first] = payload
+    // 標題寫滑鼠停在的那個橫軸值,0、時間戳、日期都是(同 Recharts 自己的提示,3.11.3 `component/DefaultTooltipContent.js` hasLabel);
+    // 沒有橫軸的圖(圓餅)收不到這個值、軸沒寫 `dataKey` 的只收到第幾筆,才寫系列名。shadcn 只認字串,數字軸就寫成系列名(來源:https://github.com/shadcn-ui/ui/blob/6f31c22f1147ae1c48d7b2b78e8ded6b68cff2ff/apps/v4/registry/new-york-v4/ui/chart.tsx#L139-L142)
+    const title = labelKey || label == null || isRowNumber
+      ? getPayloadConfig(config, first, labelKey || first.dataKey || first.name)?.label
+      : (typeof label === 'string' && config[label]?.label) || label
+    const tooltipLabel = hideLabel || (!labelFormatter && (title == null || title === '')) ? null : (
+      <div className={cn('font-medium', labelClassName)}>
+        {labelFormatter ? labelFormatter(title, payload) : title instanceof Date ? String(title) : (title as React.ReactNode)}
+      </div>
+    )
 
     const nestLabel = payload.length === 1 && indicator !== 'dot'
 
@@ -347,11 +388,10 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
           className,
         )}
       >
-        {!nestLabel ? tooltipLabel : null}
+        {!nestLabel && tooltipLabel}
         <div className="grid gap-1.5">
           {payload.map((item, index) => {
-            const key = `${nameKey || item.name || item.dataKey || 'value'}`
-            const itemConfig = getPayloadConfig(config, item, key)
+            const itemConfig = getPayloadConfig(config, item, nameKey || item.name || item.dataKey)
             const indicatorColor = color || (item.payload as { fill?: string })?.fill || item.color
 
             return (
@@ -362,7 +402,7 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
                   indicator === 'dot' && 'items-center',
                 )}
               >
-                {formatter && item?.value !== undefined && item.name ? (
+                {formatter && item.value !== undefined && item.name ? (
                   formatter(item.value, item.name, item, index, item.payload)
                 ) : (
                   <>
@@ -393,7 +433,7 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
                       )}
                     >
                       <div className="grid gap-1.5">
-                        {nestLabel ? tooltipLabel : null}
+                        {nestLabel && tooltipLabel}
                         <span className="text-fg-secondary">{itemConfig?.label || item.name}</span>
                       </div>
                       {/* 2026-07-04 修:falsy check 會讓合法資料值 0 不渲染(shadcn 上游同病)→ null check(來源:https://github.com/shadcn-ui/ui/blob/6f31c22f1147ae1c48d7b2b78e8ded6b68cff2ff/apps/v4/registry/new-york-v4/ui/chart.tsx#L237) */}
@@ -449,8 +489,7 @@ const ChartLegendContent = React.forwardRef<HTMLDivElement, ChartLegendContentPr
         )}
       >
         {payload.map((item) => {
-          const key = `${nameKey || item.dataKey || 'value'}`
-          const itemConfig = getPayloadConfig(config, item, key)
+          const itemConfig = getPayloadConfig(config, item, nameKey || item.dataKey)
           return (
             <div
               key={String(item.value)}
@@ -490,8 +529,7 @@ const SOLID_HUES: Record<string, CategoricalHue> = {
 
 /** 站在這個填色上的字:系列色 `var(--color-<key>)` 先換回 config 給的色,再看它是哪個色相;認不出來的自訂色一律白字 */
 function onFillColor(fill: string | undefined, config: ChartConfig): string {
-  const key = fill?.match(/^var\(--color-(.+)\)$/)?.[1]
-  const series = key ? config[key] : undefined
+  const series = config[fill?.match(/^var\(--color-(.+)\)$/)?.[1] ?? '']
   const color = series?.color ?? series?.theme?.light ?? fill ?? ''
   const token = color.match(/--(?:color-)?(chart-\d|warning)(?![\w-])/)?.[1]
   const hue = token ? SOLID_HUES[token] : CATEGORICAL_HUES.find((h) => color.includes(`--color-${h}-`))
@@ -550,23 +588,11 @@ function ChartLabelList(props: ChartLabelListProps) {
 }
 ChartLabelList.displayName = 'ChartLabelList'
 
-function getPayloadConfig(
-  config: ChartConfig,
-  payload: unknown,
-  key: string,
-) {
-  if (typeof payload !== 'object' || payload === null) return undefined
-  const payloadPayload =
-    'payload' in payload && typeof payload.payload === 'object' && payload.payload !== null
-      ? payload.payload
-      : undefined
-  let configLabelKey: string = key
-  if (key in (payload as Record<string, unknown>) && typeof (payload as Record<string, unknown>)[key] === 'string') {
-    configLabelKey = (payload as Record<string, string>)[key]
-  } else if (payloadPayload && key in payloadPayload && typeof (payloadPayload as Record<string, unknown>)[key] === 'string') {
-    configLabelKey = (payloadPayload as Record<string, string>)[key]
-  }
-  return configLabelKey in config ? config[configLabelKey] : config[key]
+/** 這一項的設定。鍵名那一欄寫的是字串(每一筆自己的系列名)就用它;先看 Recharts 給的那一項,再看原始資料那一筆 */
+function getPayloadConfig(config: ChartConfig, item: { payload?: unknown }, key: string | number | undefined) {
+  const at = key || 'value'
+  const name = [item[at as never], item.payload?.[at as never]].find((value) => typeof value === 'string') as string | undefined
+  return config[name ?? at] ?? config[at]
 }
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
