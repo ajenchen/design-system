@@ -41,6 +41,7 @@
  *        focus-unfolded 焦點停在「⋯」、變寬到全部放得下 → 焦點交給放回來的第一顆,不掉到最外層;「⋯」的選單開著時變寬 → 選單關掉、焦點一樣交過去(BL-1223);
  *        text-shrinks 收在「⋯」裡的按鈕字變短、放得下了 → 不改寬度就放回列上(產品換字、按鈕元件自己換字各一次;BL-1223);
  *        icon-relabel 只剩圖示的按鈕換成短的名字、放得下字了 → 變回有字(BL-1223);
+ *        away        藏著、擠到寬 0 的時候動作變多或變少,回到同一個寬 → 跟直接打開一樣(收的顆數、「⋯」);
  *        focus-back  從勾選框進列 → 開「⋯」鍵盤選「封存」、或在列上按「清除選取」清掉選取 → 焦點回勾選框,不跑去列後面的「下一頁」;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
  *        file-*      FileItem 列尾同一套(file-item.spec.md「Actions」的「放不下時收進「⋯」」;不是工具列):
@@ -77,7 +78,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'away', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
   'file-fits', 'file-folds', 'file-name', 'file-menu', 'file-back', 'file-loop', 'file-as-is', 'file-tab', 'file-list',
 ].sort()
 
@@ -421,6 +422,18 @@ async function runVariant(page, label, mutate) {
     await show(selfAt, { kind: 'self' }, true)
     for (const [step, name] of [['自己換長', LONGER], ['自己換短', '匯出']]) { await page.evaluate((text) => window.__rename(text), name); await d.settle(); renamed[step] = await looks() }
     const back = (x) => !x.folded && x.list.includes('匯出')
+    // 回到藏之前同一個寬:寬沒有「變」,一樣要重量。視窗 = 兩顆剛好放得下:六顆時收到只剩一顆加「⋯」
+    const away = [], awayAt = fitWidth(await show(1280, { scene: 'list', n: 2 }))
+    for (const [title, css, from, to] of [['擠到 0 時變多', 'width:0;overflow:hidden', 2, 6], ['藏著時變少', 'display:none', 6, 2]]) {
+      const box = async (style) => { await page.evaluate((style) => { document.getElementById('root').style.cssText = style }, style); await d.settle() }
+      await show(awayAt, { scene: 'list', n: from })
+      await box(css)
+      await show(awayAt, { scene: 'list', n: to }, true)
+      await box('')
+      const live = names(await page.evaluate(READ, NAMES)), fresh = names(await show(awayAt, { scene: 'list', n: to }))
+      away.push({ title, live, fresh })
+    }
+    add('away', away.every((a) => same(a.live, a.fresh)) && away[0].fresh.length < 6, away.map((a) => `${a.title}:${a.live.join('、')}(直接打開 ${a.fresh.join('、')})`).join(';'))
     add('text-shrinks', back(renamed.先) && renamed.長.folded && back(renamed.短) && renamed.自己換長.folded && back(renamed.自己換短),
       Object.entries(renamed).map(([step, x]) => `${step}:${x.list.join('、')}${x.folded ? ' + ⋯' : ''}`).join(';'))
     const iconAt = fitWidth(await show(1280, { kind: 'icon', name: '匯出' }))
@@ -759,6 +772,7 @@ const MUTANTS = [
   { id: 'hide-no-remeasure', what: '產品把看得見的那一顆藏掉之後不重量', file: HOOK, apply: (s) => replaceOnce(s, /return Boolean\(was\) && !hiddenByHook/, 'return false && !hiddenByHook'), redWhen: (id) => id === 'item-hidden' },
   { id: 'absent-listed', what: '不佔位的也收進選單', file: HOOK, apply: (s) => replaceOnce(s, /if \(axis\.box\(r\.el\) < 0\.5 && axis\.scroll\(r\.el\) < 0\.5\)/, 'if (false)'), redWhen: (id) => id === 'screen-hidden' },
   { id: 'no-watch', what: '沒註冊的子項變寬不重量', file: HOOK, apply: (s) => replaceOnce(s, /watch\(asIs, registered\)/, ''), redWhen: (id) => id === 'count-grows' },
+  { id: 'away-keeps-width', what: '藏著、擠到寬 0 時留著舊的寬,回到同一個寬就不重量', file: HOOK, apply: (s) => replaceOnce(s, /if \(contentW <= 0\) \{ used\.current = null; /, 'if (contentW <= 0) { '), redWhen: (id) => id === 'away' },
   { id: 'no-child-list', what: '直屬子項增減不重量', file: HOOK, apply: (s) => replaceOnce(s, /mo\.observe\(container, \{ childList: true \}\)/, ''), redWhen: (id) => id === 'action-added' },
   { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
   { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => ['one-stop', 'pickers', 'own-arrows', 'segment'].includes(id) || INPUTS.includes(id) },

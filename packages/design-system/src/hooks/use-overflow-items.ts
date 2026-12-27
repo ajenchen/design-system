@@ -962,7 +962,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
         dsDevWarn('overflow-collapse/item-without-min-width', `[useOverflowCollapse] 容器裡沒註冊、可壓縮的子項下限是 0(\`${axis.floorClass}-0\`,或 \`truncate\` 沒寫下限):它會先被擠到看不見,按鈕永遠不收。請寫明確下限 \`${axis.floorClass}-*\`(action-bar.spec.md 七「搜尋框 / 標題」第一列)。`, { detail: el })
       }
     }
-    if (contentW <= 0) { apply(new Set(decisionRef.current.indices)); return null }
+    // 沒有寬(藏著、被擠到 0)量不出來 → 留著上一次的。之前量的也作廢:這段時間動作可能增減,回到同一個寬也要重量
+    if (contentW <= 0) { used.current = null; apply(new Set(decisionRef.current.indices)); return null }
     // 另一種樣子還沒量過 → 照上一次的收合、把那幾顆換成另一種樣子畫一次(畫面更新前完成),量到了再決定。
     // 只試一次:畫了仍量不到(呼叫端沒照 iconOnlyIndices 畫)就照現在的寬決定,不無限重畫
     if (missing.length && !pendingProbe.current) {
