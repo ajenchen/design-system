@@ -2,7 +2,6 @@ import * as React from 'react'
 import { createPortal } from 'react-dom'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
-import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isLaidOut } from '@/design-system/lib/when-laid-out'
 
 /**
@@ -73,14 +72,13 @@ const ScrollArea = React.forwardRef<
   const named = !ownRole && !!(ariaLabel || ariaLabelledby)
   // 不傳 viewportTabIndex、或有名稱時才量(量的是 viewport 本身捲不捲得動);其餘照傳的值,不掛觀察器
   const [viewport, setViewport] = React.useState<HTMLDivElement | null>(null)
-  const [root, setRoot] = React.useState<HTMLElement | null>(null)
   const overflows = useViewportOverflows(viewportTabIndex === undefined || named ? viewport : null)
   const tabIndex = viewportTabIndex === undefined ? (overflows ? 0 : undefined) : (viewportTabIndex ?? undefined)
   const [focused, setFocused] = React.useState(false)
   const names = { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby }
   return (
   <ScrollAreaPrimitive.Root
-    ref={useComposedRefs(ref, setRoot)}
+    ref={ref}
     className={cn('relative flex flex-col overflow-hidden', className)}
     {...(ownRole ? { role, ...names } : undefined)}
     {...props}
@@ -112,7 +110,7 @@ const ScrollArea = React.forwardRef<
         fillY && '[&>div]:!grid [&>div]:!w-full [&>div]:!min-w-0 [&>div]:!min-h-full [&>div]:grid-cols-[minmax(0,1fr)]',
       )}
     >
-      <BarHost.Provider value={root}>{children}</BarHost.Provider>
+      <BarHost.Provider value={viewport && viewport.parentElement}>{children}</BarHost.Provider>
     </ScrollAreaPrimitive.Viewport>
     <Bar />
     <ScrollAreaPrimitive.Corner />
@@ -188,8 +186,7 @@ const Bar = React.forwardRef<
       // z 1:捲軸疊在 z 1 以內的捲動內容(黏頂列)上面;不給更大,否則捲軸會穿出外層頁面 z 2 以上的黏頂列;
       // 外層那一列剛好 z 1 時同值、捲軸在上,仍會穿出(scroll-area.spec.md「A11y 預設」)
       'z-1 flex touch-none select-none',
-      orientation === 'vertical' && 'h-full w-2.5 border-l border-l-transparent p-[1px]',
-      orientation === 'horizontal' && 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
+      orientation === 'vertical' ? 'h-full w-2.5 border-l border-l-transparent p-[1px]' : 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
       className,
     )}
     {...props}
@@ -201,11 +198,10 @@ const Bar = React.forwardRef<
          前身直接 `bg-border` borrowing(2026-04 ship)→ semantic alias 收斂 SSOT(避免 thumb 視覺
          未來演化時誤動 Field/Input/Checkbox border 視覺)。 */}
     <ScrollAreaPrimitive.ScrollAreaThumb
-      className={cn('relative flex-1 rounded-full bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]')}
+      className="relative flex-1 rounded-full bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]"
     />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
 ))
-Bar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
 
 /** 使用端放在 ScrollArea 內容裡的捲軸(多半是橫向那一條):直接放、包在 Fragment 或別的元件裡,都畫到外框的邊上 */
 const ScrollBar = React.forwardRef<React.ElementRef<typeof Bar>, React.ComponentPropsWithoutRef<typeof Bar>>((props, ref) => {
@@ -213,7 +209,7 @@ const ScrollBar = React.forwardRef<React.ElementRef<typeof Bar>, React.Component
   const bar = <Bar ref={ref} {...props} />
   return host === undefined ? bar : host && createPortal(bar, host)
 })
-ScrollBar.displayName = Bar.displayName
+ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs
