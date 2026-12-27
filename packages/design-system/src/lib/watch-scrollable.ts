@@ -9,7 +9,7 @@ import { isLaidOut } from "@/design-system/lib/when-laid-out"
  * 各邊各給留白的浮層,觸發元素變大小時由 Floating UI 在尺寸通知裡改高(其他的 `overlay-anchor-visibility.ts` 先寫好了),瀏覽器那一輪送不完捲動區的通知,會往頁面丟「ResizeObserver loop」錯誤(BL-1450)。
  * 所以定位外殼一被改樣式就先不看,下一格再接著看(重看一次 = 再送一次)。不在浮層裡的看自己的樣式,只是不必分兩條寫。不由 `overlay-placement.ts` 通知:這種浮層它不看大小。
  */
-export function watchScrollable(region: HTMLElement | null, onChange: (scrolls: boolean) => void, members?: boolean) {
+export function watchScrollable(region: HTMLElement | null | undefined, onChange: (scrolls: boolean) => void, members?: boolean) {
   if (!region || typeof ResizeObserver === "undefined") return
   let frame = 0
   const sizes = new ResizeObserver(() => {

@@ -10,7 +10,7 @@
 // @story-baseline: packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx#ThousandsOfItems
 // ── 消費的 SSOT ──
 // - 捲動容器:../ScrollArea/scroll-area.tsx;列的尺寸與頭像大小:patterns/element-anatomy/item-anatomy.tsx
-// - 只畫看得到的列:lib/windowed-rows.tsx;Field 尺寸不往選單裡傳:../Field/field-context.ts
+// - 只畫看得到的列:lib/windowed-rows.tsx;變矮時的監看:lib/watch-scrollable.ts;Field 尺寸不往選單裡傳:../Field/field-context.ts
 // - 設計規則:./dropdown-menu.spec.md
 import * as React from 'react'
 import { flushSync } from 'react-dom'
@@ -19,7 +19,8 @@ import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
 import { RowAvatarScope, RowSizeProvider, useRowSize, type RowSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { WindowedRowContext, WindowedRows, widestTextIndex } from '@/design-system/lib/windowed-rows'
+import { WindowedRowContext, WindowedRows, scrollAreaOf, widestTextIndex } from '@/design-system/lib/windowed-rows'
+import { watchScrollable } from '@/design-system/lib/watch-scrollable'
 
 // 用 dropdown-menu.tsx 自己寫死的 displayName 認(Radix 2.2.4 起不再給 displayName,不能從它抄),不 import 那一支 —— 它 import 本檔,會成環。
 // RadioGroup 直接就是 Radix 那一個,認元件本身。
@@ -51,12 +52,23 @@ const textOf = (row: RowElement) => row.props.textValue ?? (typeof row.props.chi
  * WindowedRowContext 歸零:子選單在 React 樹裡住在上一層的某一列底下,不能沿用那一列的「第幾項」。
  */
 export function MenuBody({ size, virtualScroll, children }: { size: RowSize; virtualScroll?: boolean; children?: React.ReactNode }) {
+  const body = React.useRef<HTMLDivElement>(null)
+  // 開著時變矮(視窗、手機鍵盤):目前那一項(子選單開著時 = 開它的那一項)變矮前看得到,變矮後也要看得到;自己捲走的不拉回(dropdown-menu.spec.md「浮層規格」)
+  React.useLayoutEffect(() => {
+    const viewport = scrollAreaOf(body.current)
+    let height = 0
+    return watchScrollable(viewport, () => {
+      const row = viewport!.querySelector('[role=menuitem][data-state=open],[data-highlighted]'), top = row?.getBoundingClientRect().top! - viewport!.getBoundingClientRect().top // 沒有那一項 = NaN,下面兩個比較都不成立
+      if (top > -1 && top < height) row!.scrollIntoView({ block: 'nearest' })
+      height = viewport!.clientHeight
+    })
+  }, [])
   return (
     <RowSizeProvider value={size}>
       <RowAvatarScope>
         <WindowedRowContext.Provider value={null}>
           <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-            <div className="py-2"><FieldSurfaceSizeBoundary>{virtualScroll ? <MenuRows>{children}</MenuRows> : children}</FieldSurfaceSizeBoundary></div>
+            <div ref={body} className="py-2"><FieldSurfaceSizeBoundary>{virtualScroll ? <MenuRows>{children}</MenuRows> : children}</FieldSurfaceSizeBoundary></div>
           </ScrollArea>
         </WindowedRowContext.Provider>
       </RowAvatarScope>

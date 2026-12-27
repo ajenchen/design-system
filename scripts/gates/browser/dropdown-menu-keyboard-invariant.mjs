@@ -8,6 +8,7 @@
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「列高、留白、整列寬與停用時按了不做事都跟一般項目一樣,不論那個元素原本怎麼排字。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「照一般項目畫、放在字的位置,點這一列或按 `Enter` 時替使用者按它。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#邊界案例 「打開選單的那一下放開,不選項目、選單留著」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#浮層規格 「目前那一項變矮前看得到,變矮後也看得到;自己把它捲走的不拉回來。」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 + show-all navigator dropdown 「選單項跟可見的 chip 一起停用,不能從選單改選取」
  * @font-independent: 選單項包使用端元素那一段的 Range 只取每一列字的左緣與上緣,跟同一個選單裡的一般項目比相對位置;字都靠左排、同一個字級,換字型兩邊一起動
  * @gate-contract
@@ -26,6 +27,7 @@
  *       RM 的對照組改的是 dropdown-menu-item-removal.ts(REMOVAL_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
  *       PR 的對照組改的是 dropdown-menu-keyboard.ts(PRESS_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
  *       story 開不起來或層數 / 焦點量不到 = INSTRUMENT-FAIL,不算通過也不算對照組抓到
+ *       SH 的對照組改的是 dropdown-menu-rows.tsx(SHRINK_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
  *   綠: 沒弄壞時必須綠;「下一站」的正確答案由瀏覽器在選單關著時實按一次得出(不由本閘自算),每個情境重開 story,
  *       層數與焦點身分以 waitForFunction 逐影格等到再判,判定式是純函式(判定表 scripts/tests/gates/browser/test-dropdown-menu-keyboard-invariant.mjs,含量不到那幾格)
  *
@@ -78,6 +80,9 @@
  *      修前(0.1.0-beta.168 前)除了鎖焦點的選單都掉到頁面、方向鍵從此不動。不用 story:DS 原始碼直接打包進空白頁
  *   PR 選單蓋住指標打開時,打開它的那一下放開(滑鼠、手指、右鍵選單長按)→ 沒選到項目、選單留著(項目自己接 onClick 的也沒跑到,外面只認「點外面」的浮層照樣關);按住拖到某一項再放開 → 選那一項(PRESS_CASES;judgeOpeningPress)。
  *      0.1.0-beta.168 前下拉選單的滑鼠與手指、右鍵選單的長按都會選到指標底下那一項。下拉選單自己給 id(產品可以給),右鍵選單不給。不用 story:DS 原始碼直接打包進空白頁
+ *   SH 選單開著時視窗變矮(每次一點、一次很多)→ 目前那一項(子選單開著時 = 開它的那一項)還整列看得到;使用者自己捲走的不拉回(SHRINK_CASES;judgeMenuShrink)。
+ *      滑鼠停在選單上、用鍵盤走時也一樣,反白不換成別項;滑鼠移上子選單項、馬上按 ↓ 再移開,子選單不打開。
+ *      0.1.0-beta.168 前落在選單外面看不到。不用 story:DS 原始碼直接打包進空白頁
  * 對照組(--selftest):在頁面上掛 capture 監聽把舊行為造回來 ——
  *   Tab 被吞(= Radix 擋 Tab)、Esc 改成「點外面」(= 一次全關)、浮鈕選單**卸載後**下一個 macrotask 把焦點搶回浮鈕
  *   (= 舊 onCloseAutoFocus 的真實時序,不是閘自己睡完再 .focus())—— 每個情境都必須被判紅,儀器才算有效。
@@ -296,6 +301,132 @@ export async function runOpeningPress({ repo, selftest, rec, launchBrowser, sett
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
     rec('PR', 'instrument', error.message)
+  }
+  return browser
+}
+
+/** 開著時變矮:`before` / `after` = 目前那一項露在捲動區外面幾 px(0 以下 = 整列看得到);`away` = 變矮前使用者先捲走了,`same` = 變矮後還是同一項,`moved` = 變矮後又被捲了幾 px */
+export function judgeMenuShrink({ before, after, moved, away = false, same = true }) {
+  if (unmeasured(before) || unmeasured(after) || unmeasured(moved) || away !== before > 0) return 'instrument'
+  return same && (away ? moved === 0 : after <= 1) ? 'pass' : 'fail'
+}
+
+// ── 選單開著時變矮(SH):DS 原始碼直接打包進空白頁;20 項、反白在下半段,視窗從 700 高變成 300 ──
+const SHRINK_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
+const PROJECTS = ['行動 App 改版', '官網改版', '客服系統', '會員中心', '資料平台', '內部工具', '行銷活動', '品牌識別', '支付串接', '物流追蹤', '報表中心', '權限管理', '通知中心', '搜尋服務', '簽核流程', '合約管理', '庫存系統', '教育訓練', '法務審閱', '年度規劃']
+const rows = (sub) => PROJECTS.map((name, i) => [sub].flat().includes(i) ? <DropdownMenuSub key={name}><DropdownMenuSubTrigger>{name}</DropdownMenuSubTrigger><DropdownMenuSubContent>{rows()}</DropdownMenuSubContent></DropdownMenuSub> : <DropdownMenuItem key={name}>{name}</DropdownMenuItem>)
+const MENUS = {
+  下拉: <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open>移到專案</button></DropdownMenuTrigger><DropdownMenuContent>{rows()}</DropdownMenuContent></DropdownMenu>,
+  右鍵: <ContextMenu><ContextMenuTrigger asChild><button type="button" data-open>合約.pdf</button></ContextMenuTrigger><ContextMenuContent>{rows()}</ContextMenuContent></ContextMenu>,
+  子選單: <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open>移到專案</button></DropdownMenuTrigger><DropdownMenuContent>{rows(0)}</DropdownMenuContent></DropdownMenu>,
+  開子選單: <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open>移到專案</button></DropdownMenuTrigger><DropdownMenuContent>{rows(14)}</DropdownMenuContent></DropdownMenu>,
+  // 展開的分組自己也帶 data-state="open",不是開著的選單項
+  // 滑鼠底下接連是子選單觸發項
+  連著: <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open>移到專案</button></DropdownMenuTrigger><DropdownMenuContent>{rows([1, 2, 3, 4, 5, 6, 7, 8])}</DropdownMenuContent></DropdownMenu>,
+  分組: <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-open>移到專案</button></DropdownMenuTrigger><DropdownMenuContent><div data-state="open">{rows().slice(0, 3)}</div>{rows().slice(3)}</DropdownMenuContent></DropdownMenu>,
+}
+const root = createRoot(document.getElementById('root')); let n = 0
+window.__show = (menu) => flushSync(() => root.render(<TooltipProvider key={++n}>{MENUS[menu]}</TooltipProvider>))
+root.render(<p data-ready>空的</p>)
+`
+const SHRINK_FILE = 'components/DropdownMenu/dropdown-menu-rows.tsx'
+const SHRINK_MOUSE = ['滑鼠停在一般項上 → 反白的還是同一項', '滑鼠停在接連的子選單項上 → 反白的還是同一項']
+const SHRINK_QUICK = '滑鼠移上子選單項、馬上按 ↓ 再移開 → 子選單不打開'
+const SHRINK_CASES = [
+  { name: '下拉選單,一次矮 40 → 反白的還看得到', menu: '下拉', step: 40 },
+  { name: '下拉選單,一次矮 400 → 反白的還看得到', menu: '下拉', step: 400 },
+  { name: '右鍵選單 → 反白的還看得到', menu: '右鍵', step: 40 },
+  { name: '子選單 → 子選單裡反白的還看得到', menu: '子選單', step: 40 },
+  { name: '子選單開著 → 開它的那一項還看得到', menu: '開子選單', step: 40 },
+  { name: '選單裡有展開的分組 → 反白的還看得到', menu: '分組', step: 40 },
+  { name: '滑鼠停在一般項上 → 反白的還是同一項', menu: '下拉', step: 40, mouse: true },
+  { name: '滑鼠停在接連的子選單項上 → 反白的還是同一項', menu: '連著', step: 40, mouse: true },
+  { name: '自己捲到最上面,反白的在下面 → 不拉回', menu: '下拉', step: 40, away: 'top' },
+  { name: '自己捲到最下面,反白的在上面 → 不拉回', menu: '下拉', step: 40, away: 'bottom' },
+  { name: SHRINK_QUICK, menu: '子選單', quick: true },
+]
+const dropSubLeave = (src) => replaceOnce(src, /if \(byKeyboard\) \{ e\.pointerType = 'pen'; return readOnceAs\(e, 'pointerType', 'mouse'\) \} /, '')
+const SHRINK_MUTANTS = [
+  { id: '不跟(修前)', apply: (src) => replaceOnce(src, /if \(top > -1 && top < height\)/, 'if (false)'), red: SHRINK_CASES.filter((c) => !c.away && !c.quick).map((c) => c.name) },
+  { id: '捲走了也拉回', apply: (src) => replaceOnce(src, /if \(top > -1 && top < height\)/, 'if (row)'), red: SHRINK_CASES.filter((c) => c.away).map((c) => c.name) },
+  { id: '不認開著子選單的那一項', apply: (src) => replaceOnce(src, /\[role=menuitem\]\[data-state=open\],/, ''), red: ['子選單開著 → 開它的那一項還看得到'] },
+  { id: '開著的不限選單項', apply: (src) => replaceOnce(src, /\[role=menuitem\](?=\[data-state=open\])/, ''), red: ['選單裡有展開的分組 → 反白的還看得到'] },
+  { id: '捲動後補發的離開照樣收焦點', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => dropSubLeave(replaceOnce(src, /if \(byKeyboard\) e\.pointerType = 'pen'; /, '')), red: SHRINK_MOUSE },
+  { id: '子選單項的離開照樣收焦點', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => dropSubLeave(src), red: SHRINK_MOUSE.slice(1) },
+  { id: '子選單項的離開整個不理', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /return readOnceAs\(e, 'pointerType', 'mouse'\)/, 'return'), red: [SHRINK_QUICK] },
+]
+/** 每一種變矮各一列;`selftest` = 逐個弄壞重跑。自己開瀏覽器(要改視窗高) */
+export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle }) {
+  const browser = await launchBrowser(), sh = await browser.newPage({ viewport: { width: 1000, height: 700 } })
+  try {
+    const css = await compileDsCss({ root: repo, extraSources: [SHRINK_HARNESS] })
+    const tall = async (height) => { await sh.setViewportSize({ width: 1000, height }); await settle(sh, { frames: 6 }) }
+    for (const mutant of selftest ? SHRINK_MUTANTS : [null]) {
+      const mutate = mutant && mutantFor(repo, mutant.file ?? SHRINK_FILE, mutant.apply)
+      const code = await bundleDsHarness({ root: repo, harness: SHRINK_HARNESS, harnessName: 'dropdown-menu-shrink-harness.tsx', mutate: mutate ?? undefined })
+      mutate?.assertApplied()
+      const mounted = await mountHarness(sh, code, '[data-ready]')
+      await sh.addStyleTag({ content: css })
+      // 弄壞時只跑該紅的,加兩格不該紅的當對照
+      for (const c of SHRINK_CASES.filter((c) => !mutant || mutant.red.includes(c.name) || c.step === 400 || c.away === 'top')) {
+        await tall(700)
+        await sh.evaluate((menu) => window.__show(menu), c.menu)
+        await sh.mouse.move(980, 680)
+        // 滑鼠先停好,選單才在它底下打開:不移動就不會搶反白、也不會打開子選單
+        if (c.mouse) { const at = await sh.locator('[data-open]').boundingBox(); await sh.mouse.move(at.x + 30, at.y + at.height + 70) }
+        if (c.menu === '右鍵') await sh.locator('[data-open]').click({ button: 'right' })
+        else { await sh.locator('[data-open]').focus(); await sh.keyboard.press('Enter') }
+        const press = async (key, times = 1) => { for (let i = 0; i < times; i++) { await sh.keyboard.press(key); await settle(sh, { frames: 2 }) } }
+        const levels = (count) => sh.waitForFunction((n) => document.querySelectorAll('[role="menu"][data-state="open"]').length === n, count, { timeout: 3000 }).catch(() => { throw new InstrumentError(`${c.name}:選單沒有開到第 ${count} 層`) })
+        await levels(1); await settle(sh, { frames: 10 })
+        if (c.quick) {
+          // 三步在同一個工作裡送完(中間只讓 React 重繪):開啟計時 100 毫秒,分開送會看機器快慢
+          await sh.evaluate(async () => {
+            const [row, , away] = document.querySelectorAll('[role="menuitem"]'), send = (el, type, over) => { const r = over.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', clientX: r.left + 30, clientY: r.top + 9, relatedTarget: type === 'pointerout' ? away : null })) }
+            const drawn = async () => { for (let i = 0; i < 20; i++) await Promise.resolve() }
+            send(row, 'pointermove', row); await drawn()
+            row.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await drawn()
+            send(row, 'pointerout', away); await drawn()
+            send(away, 'pointermove', away)
+          })
+          await sh.waitForTimeout(300) // 固定等待:被驗的時間窗(開啟計時 100ms,過了還是沒打開)
+          const open = await sh.evaluate(() => document.querySelectorAll('[role="menu"]').length)
+          rec(`SH${mutant ? `(${mutant.id})` : ''} ${c.name}`, open === 1 ? 'pass' : 'fail', `選單開著 ${open} 層`, { sabotaged: !!mutant?.red.includes(c.name) })
+          continue
+        }
+        if (c.menu === '子選單') { await press('Home'); await press('ArrowRight'); await levels(2); await settle(sh, { frames: 10 }) }
+        await press('Home'); await press('ArrowDown', 14)
+        if (c.menu === '開子選單') { await press('ArrowRight'); await levels(2); await settle(sh, { frames: 10 }) }
+        const read = () => sh.evaluate((parent) => {
+          const row = document.querySelector(parent ? '[role="menuitem"][data-state="open"]' : '[role="menuitem"][data-highlighted]'), area = row?.closest('[data-radix-scroll-area-viewport]')
+          if (!row) return {}
+          const r = row.getBoundingClientRect(), a = area.getBoundingClientRect()
+          return { name: row.textContent, under: !!document.querySelector('[role="menuitem"]:hover'), out: Math.round(Math.max(r.bottom - a.bottom, a.top - r.top)), scroll: area.scrollTop }
+        }, c.menu === '開子選單')
+        if (c.away) {
+          await press('Home'); if (c.away === 'top') await press('ArrowDown', 14)
+          await tall(420)
+          await sh.evaluate((to) => { const area = document.querySelector('[role="menuitem"][data-highlighted]').closest('[data-radix-scroll-area-viewport]'); area.scrollTop = to === 'top' ? 0 : area.scrollHeight }, c.away)
+          await settle(sh, { frames: 6 })
+        }
+        const before = await read()
+        for (let height = (c.away ? 420 : 700) - c.step; height > 300; height -= c.step) await tall(height)
+        await tall(300)
+        const after = await read()
+        if (c.mouse && !before.under) throw new InstrumentError(`${c.name}:滑鼠沒有停在選單上`)
+        rec(`SH${mutant ? `(${mutant.id})` : ''} ${c.name}`, judgeMenuShrink({ same: after.name === before.name, before: before.out, after: after.out, moved: after.scroll - before.scroll, away: !!c.away }), `${before.name} → ${after.name},露在外面 ${before.out} → ${after.out}px,捲動位置 ${before.scroll} → ${after.scroll}`, { sabotaged: !!mutant?.red.includes(c.name) })
+      }
+      mounted.dispose()
+    }
+  } catch (error) {
+    if (!(error instanceof InstrumentError)) throw error
+    rec('SH', 'instrument', error.message)
   }
   return browser
 }
@@ -1060,6 +1191,7 @@ async function main() {
 
   // PR:打開選單的那一下放開
   await closeBrowserBetweenRounds(await runOpeningPress({ repo: REPO, selftest: SELFTEST, rec, launchBrowser, settle: settleAfterInteraction }))
+  await closeBrowserBetweenRounds(await runMenuShrink({ repo: REPO, selftest: SELFTEST, rec, launchBrowser, settle: settleAfterInteraction }))
 
   // CH3:Chip 整排停用(另開一個瀏覽器,打包原始碼)
   const chipBrowser = await launchBrowser(); const chips = await chipBrowser.newPage({ viewport: { width: 1280, height: 800 } })

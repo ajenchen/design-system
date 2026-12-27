@@ -12,7 +12,7 @@
  * 量不到必須回 'instrument',不得被讀成 pass 或 fail(M37 第八個形狀:沒觀察到 ≠ 沒發生)。
  */
 import assert from 'node:assert/strict'
-import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeItemRemoval, judgeOpeningPress, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
+import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeItemRemoval, judgeMenuShrink, judgeOpeningPress, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
 
 /** 開關列契約全對的一格(其餘格各改一個欄位) */
 const SW_OK = { role: 'menuitemcheckbox', ariaChecked: 'false', switchState: 'unchecked', switchHidden: true, switchFocused: false, switchAfterLabel: true, endGap: 12, endGapMax: 13 }
@@ -28,6 +28,14 @@ const PRESS_OK = { under: true, picked: 0, openAfter: 1, expected: { picked: 0, 
 
 const cases = [
   // ── 打開選單的那一下放開 ──
+  ['開著時變矮:還看得到', judgeMenuShrink({ before: -168, after: 0, moved: 227 }), 'pass'],
+  ['開著時變矮:落在外面', judgeMenuShrink({ before: -168, after: 227, moved: 0 }), 'fail'],
+  ['開著時變矮:看得到,但換成別項', judgeMenuShrink({ before: -168, after: 0, moved: 227, same: false }), 'fail'],
+  ['開著時變矮:自己捲走,沒被拉回', judgeMenuShrink({ before: 107, after: 227, moved: 0, away: true }), 'pass'],
+  ['開著時變矮:自己捲走,被拉回', judgeMenuShrink({ before: 107, after: 0, moved: 227, away: true }), 'fail'],
+  ['開著時變矮:變矮前就看不到,不是自己捲走的', judgeMenuShrink({ before: 12, after: 0, moved: 5 }), 'instrument'],
+  ['開著時變矮:說捲走了,其實還看得到', judgeMenuShrink({ before: -4, after: 0, moved: 0, away: true }), 'instrument'],
+  ['開著時變矮:沒讀到目前那一項', judgeMenuShrink({ before: undefined, after: undefined, moved: NaN }), 'instrument'],
   ['打開選單的那一下放開:沒選到、選單留著', judgeOpeningPress(PRESS_OK), 'pass'],
   ['打開選單的那一下放開:選到指標底下那一項', judgeOpeningPress({ ...PRESS_OK, picked: 1, openAfter: 0 }), 'fail'],
   ['打開選單的那一下放開:沒選到但選單收了', judgeOpeningPress({ ...PRESS_OK, openAfter: 0 }), 'fail'],

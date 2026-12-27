@@ -18,7 +18,7 @@ import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnch
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
-import { treatTouchAsHover } from '@/design-system/lib/touch-hover'
+import { readOnceAs, treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
 import { MenuBody } from './dropdown-menu-rows'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
@@ -98,16 +98,21 @@ const radixCursorClass = (cursorByKeyboard: boolean) =>
     ? 'data-[highlighted]:focus-ring-inset'
     : 'data-[highlighted]:bg-neutral-hover'
 /** 滑鼠或觸控移過項目 = 指標搶走反白(鏡射 Radix Menu 的 whenMouse 加上下面的 touchAsHover —— https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx);capture 版搶在 Radix 自己的 onPointerMove 之前記來歷。2026-12-20 前只算 mouse(當時 Radix 不理觸控);觸控一定先有 pointerdown(模組層已記成指標),加進來只是讓鏡射跟 Radix 實際放行的一致。筆照 Radix 不理。 */
-const radixGrab = (e: React.PointerEvent) => { if (e.pointerType === 'mouse' || e.pointerType === 'touch') markPointerGrab(e) }
+const radixGrab = (consumer: PointerHandler) => (e: React.PointerEvent<HTMLDivElement>) => { if (e.pointerType === 'mouse' || e.pointerType === 'touch') markPointerGrab(e); consumer?.(e) }
 
 // ── 觸控也走滑過(2026-12-20,BL-006 通盤盤點補上;機制與依據住 lib/touch-hover.ts)──
 // Radix Menu 的項目反白、子選單「停 100ms 打開」、內容記指標方向都包 `whenMouse`(只放行 mouse);這裡在 Radix 讀 `pointerType` 的那一次報成 mouse,
 // 觸控照滑鼠那條路走(計時、寬限區全照 Radix,不另寫觸控規則);滑鼠 / 筆原樣。consumer 自己的 handler 先跑、看到的仍是真的 touch。全部 Radix 的觸控略過與 DS 接上的地方由 scripts/tests/test-hover-revealed-affordances.mjs 第 (4) 條對帳。
 type PointerHandler = React.PointerEventHandler<HTMLDivElement> | undefined
-const touchAsHover = (consumer: PointerHandler) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); treatTouchAsHover(e) }
+// 鍵盤在搬反白時,滑鼠「離開」某一列不搶焦點(真的移到別列才搶,見 radixGrab):清單自己捲了、滑鼠底下換了一列,瀏覽器也會補發離開,Radix 收到就把焦點收回選單再落到第一項(dropdown-menu.spec.md「浮層規格」開著時變矮)。
+// `byKeyboard`(只有離開才給):寫成 pen = 選單收焦點的那一次讀不到滑鼠;子選單觸發項自己的那一次(清掉開啟計時、寬限區)在前面,照舊讀到滑鼠
+const touchAsHover = (consumer: PointerHandler, byKeyboard?: boolean) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); if (byKeyboard) e.pointerType = 'pen'; treatTouchAsHover(e) }
 // 子選單觸發項補兩次(2026-12-20 tb2 規格核對 M1):Radix 的 MenuSubTrigger 把自己的 whenMouse(開子選單計時)組進 props 再交給 MenuItemImpl,MenuItemImpl 又組一層自己的 whenMouse(反白 + 聚焦)—— 同一顆 move / leave 讀兩次 pointerType(@radix-ui/react-menu 2.2.4 dist/index.mjs
 // MenuSubTrigger 的 onPointerMove / onPointerLeave → MenuItemImpl 的同名 handler)。只補一次 = 只開子選單、不反白;疊兩次照 touch-hover.ts「疊在同一顆事件上」。每顆事件該補幾次由 test-hover-revealed-affordances.mjs 第 (4) 條從 Radix 原始碼數出來對帳。
-const touchAsHoverTwice = (consumer: PointerHandler) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); treatTouchAsHover(e); treatTouchAsHover(e) }
+const touchAsHoverTwice = (consumer: PointerHandler, byKeyboard?: boolean) => (e: React.PointerEvent<HTMLDivElement>) => { consumer?.(e); if (byKeyboard) { e.pointerType = 'pen'; return readOnceAs(e, 'pointerType', 'mouse') } treatTouchAsHover(e); treatTouchAsHover(e) }
+
+/** 項目裡面那一列只負責畫:角色、底色、指標都由外層的 Radix 項目管 */
+const DRAWN_ROW = { role: 'presentation', className: 'bg-transparent! hover:!bg-transparent pointer-events-none', textTakesPointer: true } as const
 
 // ── 鍵盤:選單開著時按 Tab / 子選單裡按 Esc(2026-09-25 user 拍板,待辦總帳 B10 / B11)──
 // 規則住所 = ds-canonical/references/keyboard-model-canonical.md「彈出框開著時的 Tab 與 Esc」;機械落地 = ./dropdown-menu-keyboard.ts(「從觸發點算下一站」與 SelectMenu 共用 lib/focus-after-trigger.ts)。
@@ -291,9 +296,7 @@ const DropdownMenuContent = React.forwardRef<
       className={cn(floatingLayerClass, 'flex flex-col min-h-0', ANCHOR_VISIBILITY_CLASS /* 錨點看不到 → 藏;只露一小條、Radix 卻藏了外殼 → 蓋回可見(lib/overlay-anchor-visibility.ts) */, className)}
       style={{
         boxShadow: 'var(--elevation-200)',
-        minWidth: minWidth != null
-          ? `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width), ${minWidth}px)`
-          : `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width))`,
+        minWidth: `max(${DROPDOWN_MENU_MIN_WIDTH_PX}px, var(--radix-dropdown-menu-trigger-width)${minWidth != null ? `, ${minWidth}px` : ''})`,
         maxWidth: OVERLAY_VIEWPORT_MAX_WIDTH, // 字比視窗長時夾在視窗內、由列截斷(BL-1450;dropdown-menu.spec.md「浮層規格」最大寬度)
         // 2026-07-18 viewport-adaptive max-h(對齊 HoverCard/Popover 既有 canonical):夾到「trigger 到
         //   碰撞邊界(已內縮 collisionPadding=8px)的剩餘高度」→ 高選單不溢出視窗、離視窗邊 ≥8px、
@@ -330,7 +333,7 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
   const layerRef = useOverlayLayer<React.ElementRef<typeof DropdownMenuPrimitive.SubContent>>(subTriggerOf, subKeyboard.ref)
   // 擺放(全 DS 一支,lib/overlay-placement.ts;elevation.spec.md「擺放」):左右兩側都放不下 → 下方 → 上方 → 空間最大再推回;
   // side 被 Radix 鎖在右側(OVERLAY_PREFERRED_PLACEMENT.subMenu),改擺時改交位移(overlay-geometry.ts lockedSideOffsets)
-  const overlayPlacement = useOverlayPlacement<React.ElementRef<typeof DropdownMenuPrimitive.SubContent>>({
+  const { attach: attachPlacement, placement } = useOverlayPlacement<React.ElementRef<typeof DropdownMenuPrimitive.SubContent>>({
     enabled: true, side: OVERLAY_PREFERRED_PLACEMENT.subMenu.side, align: OVERLAY_PREFERRED_PLACEMENT.subMenu.align, sideOffset, avoidCollisions, collisionPadding,
     lockedSide: OVERLAY_PREFERRED_PLACEMENT.subMenu.side,
     reference: (node) => {
@@ -339,8 +342,6 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       return trigger && rect ? { rect, element: trigger, laidOut: rect.width > 0 || rect.height > 0 } : null
     },
   })
-  const attachPlacement = overlayPlacement.attach
-  const placement = overlayPlacement.placement
   const contentRef = React.useCallback((node: React.ElementRef<typeof DropdownMenuPrimitive.SubContent> | null) => {
     ignoreHeldPress(node) // 子選單不經傳送門,自己掛
     attachPlacement(node)
@@ -386,10 +387,9 @@ function subTriggerOf(node: Element): HTMLElement | null {
 function buildEndContent(
   size: SizeKey,
   badge?: React.ReactNode,
-  endIcon?: LucideIcon,
+  EndIcon?: LucideIcon,
   shortcut?: string,
 ): React.ReactNode | undefined {
-  const EndIcon = endIcon
   if (!hasSlotContent(badge) && !EndIcon && !shortcut) return undefined
   const iconPx = ICON_SIZE[size]
   return (
@@ -468,9 +468,7 @@ const DropdownMenuItem = React.forwardRef<
       size={size} startIcon={startIcon} startIconClassName={startIconClassName}
       startContent={startContent} avatar={avatar} description={description} readingMode={readingMode}
       labelEndContent={labelEndContent} tag={lineEnd} descriptionLineEndContent={badgeAtSecondLine ? badge : descriptionLineEndContent} endContent={endContent} disabled={disabled}
-      // Pure visual — Radix parent handles role/aria/interaction
-      role="presentation"
-      className="bg-transparent! hover:!bg-transparent pointer-events-none" textTakesPointer
+      {...DRAWN_ROW}
     >
       {label}
     </MenuItem>
@@ -499,9 +497,9 @@ const DropdownMenuItem = React.forwardRef<
       {...rowAttributes}
       {...own.itemProps(props)}
       {...disabledReasonItemProps(disabled, explained, reasonId, props)}
-      onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
+      onPointerMoveCapture={radixGrab(props.onPointerMoveCapture)}
       onPointerMove={touchAsHover(props.onPointerMove)}
-      onPointerLeave={touchAsHover(props.onPointerLeave)}
+      onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}
     >
       {own.fill(rowOf)}
     </DropdownMenuPrimitive.Item>,
@@ -558,9 +556,9 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
       {...rowAttributes}
       {...props}
       onKeyDown={skipModified(props.onKeyDown)}
-      onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
+      onPointerMoveCapture={radixGrab(props.onPointerMoveCapture)}
       onPointerMove={touchAsHoverTwice(props.onPointerMove)}
-      onPointerLeave={touchAsHoverTwice(props.onPointerLeave)}
+      onPointerLeave={touchAsHoverTwice(props.onPointerLeave, cursorByKeyboard)}
     >
       <MenuItem
         size={size}
@@ -568,8 +566,7 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
         startIconClassName={startIconClassName}
         startContent={startContent}
         endContent={endContent}
-        role="presentation"
-        className="bg-transparent! hover:!bg-transparent pointer-events-none" textTakesPointer
+        {...DRAWN_ROW}
       >
         {children}
       </MenuItem>
@@ -602,15 +599,14 @@ function useChoiceItem(
       ...rowAttributes,
       ...props,
       ...disabledReasonItemProps(disabled, explained, reasonId, props),
-      onPointerMoveCapture: (e: React.PointerEvent<HTMLDivElement>) => { radixGrab(e); props.onPointerMoveCapture?.(e) },
+      onPointerMoveCapture: radixGrab(props.onPointerMoveCapture),
     },
     row: {
       size, startIcon, startIconClassName, startContent, description, readingMode, disabled, children,
-      role: 'presentation',
-      className: 'bg-transparent! hover:!bg-transparent pointer-events-none',
-      textTakesPointer: true,
+      ...DRAWN_ROW,
     },
     explain: (item: React.ReactElement) => withDisabledReason(item, explained, reasonId, disabledReason),
+    cursorByKeyboard,
   } as const
 }
 
@@ -648,9 +644,9 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
   React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
   DropdownMenuCheckboxItemProps
 >(({ checked, checkboxColor, indicator = 'checkbox', ...props }, ref) => {
-  const { item, row, explain } = useChoiceItem(props)
+  const { item, row, explain, cursorByKeyboard } = useChoiceItem(props)
   return explain(
-    <DropdownMenuPrimitive.CheckboxItem ref={ref} checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave)}>
+    <DropdownMenuPrimitive.CheckboxItem ref={ref} checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
       <MenuItem
         {...row}
         checkbox={indicator === 'checkbox'}
@@ -728,9 +724,9 @@ const DropdownMenuRadioItem = /* @__PURE__ */ named('DropdownMenuRadioItem', /* 
   // 因內層 MenuItem 自帶 `bg-transparent!` 會蓋掉子層 bg → 選中底色從不顯示。
   // 改 parent-bg pattern(對齊 DropdownMenuItem selected):RadioItem 上底色,MenuItem 透明讓它透出。
   // 2026-07-04 Q2:checked 亦勝 highlighted(同 DropdownMenuItem selected 規則);鍵盤游標的框由 radixCursorClass 疊在 checked 底色上(2026-09-09)
-  const { item, row, explain } = useChoiceItem(props, 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected')
+  const { item, row, explain, cursorByKeyboard } = useChoiceItem(props, 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected')
   return explain(
-    <DropdownMenuPrimitive.RadioItem ref={ref} value={value} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave)}>
+    <DropdownMenuPrimitive.RadioItem ref={ref} value={value} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
       <MenuItem {...row} />
     </DropdownMenuPrimitive.RadioItem>,
   )

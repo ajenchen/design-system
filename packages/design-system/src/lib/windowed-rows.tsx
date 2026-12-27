@@ -144,7 +144,7 @@ class RowHeights {
   }
 }
 
-const scrollAreaOf = (container: HTMLElement | null) => container?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
+export const scrollAreaOf = (container: HTMLElement | null) => container?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
 const NEVER = () => false
 const ONE_KIND = () => ''
 const NONE: readonly number[] = []
