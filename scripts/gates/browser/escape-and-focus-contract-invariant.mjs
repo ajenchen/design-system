@@ -312,7 +312,7 @@
  *   F-open-landing-own Dialog / Sheet / Popover 由產品指定落點:第二欄寫 autoFocus、onOpenAutoFocus 指到第二欄、指到 ⓘ → 停在指定的那一個、
  *                      打的字進第二欄(ⓘ 那格不進任何一欄)、關閉後回打開它的按鈕;接了 onOpenAutoFocus 但沒擋預設 → 照預設停在第一欄(BL-1450)
  *   F-open-landing-fields Dialog body 第一欄是評分 / 滑桿 / 上傳拖放區 → 停在那一欄;表單上面有可點的步驟 → 停在第一欄,不停在步驟上(BL-1450)
- *   F-open-landing-field-first 可以填的欄位優先(BL-1450):欄位前面先有一顆「重試」或一排分頁 → 停在欄位;就地編輯、有值的連結欄、放在 Field 裡的按鈕也算;欄位要捲才看得到、唯讀、在表格的列裡、是分頁列的每頁筆數、是開關或標籤鈕 → 停在按鈕;打開的過程沒有欄位收到「離開」;
+ *   F-open-landing-field-first 可以填的欄位優先(BL-1450):欄位前面先有一顆「重試」或一排分頁 → 停在欄位;就地編輯、有值的連結欄、放在 Field 裡的按鈕也算;欄位要捲才看得到、唯讀、在表格的列裡、是分頁列的每頁筆數、工具列的下拉、沒放在 Field 裡的分段按鈕、是開關或標籤鈕 → 停在按鈕;打開的過程沒有欄位收到「離開」;
  *                      Popover 打開後才算出高度上限、欄位被切到看不見 → 停在按鈕
  *   F-open-landing-quiet Dialog / Sheet / Popover 打開後停在有提示的圖示鈕:提示不自己跳出來、按一次 Esc 就關;使用者按 Tab 離開再回來 → 提示照常顯示(BL-1450)
  *   F-open-landing-footer Dialog / Sheet 的 body 沒有可聚焦控件 → 頁尾第一顆按得到的按鈕(藏起來佔位的不算)
@@ -2394,7 +2394,21 @@ const MUTANTS = [
     what: '分頁列的每頁筆數也當成要填的欄位:表格加分頁列的對話框一打開就停在最下面',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-field-first'],
-    apply: (src) => replaceOnce(src, /,tr,nav'/, ",tr'"),
+    apply: (src) => replaceOnce(src, /,tr,nav,/, ',tr,'),
+  },
+  {
+    id: 'open-focus-segment-counts',
+    what: '沒放在 Field 裡的分段按鈕(圖表的長條 / 折線)也當成要填的欄位,越過前面的按鈕',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-field-first'],
+    apply: (src) => replaceOnce(src, /\[role="radio"\]\[data-state\$="checked"\]/, '[role="radio"]'),
+  },
+  {
+    id: 'open-focus-toolbar-counts',
+    what: '工具列的排序下拉也當成要填的欄位,越過前面的按鈕',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-field-first'],
+    apply: (src) => replaceOnce(src, /,nav,\[data-toolbar\] [^']*'/, ",nav'"),
   },
   {
     id: 'open-focus-tooltip-pops',
@@ -4625,7 +4639,7 @@ function FirstFieldScene({ first }) {
   return <div><button type="button" data-open onClick={() => setOpen(true)}>回報</button><Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>回報</DialogTitle></DialogHeader><DialogBody><div data-first={first}>{top}</div><Field><FieldLabel>說明</FieldLabel><Input data-note /></Field></DialogBody></DialogContent></Dialog></div>
 }
 
-const FIELD_FIRST = [['Dialog', ['button', 'tabs', 'below', 'table', 'readonly', 'pager', 'inline', 'link', 'field', 'toggle', 'chip', 'toggleFirst']], ['Sheet', ['button', 'below']], ['Popover', ['button', 'below', 'clipped']]]
+const FIELD_FIRST = [['Dialog', ['button', 'tabs', 'below', 'table', 'readonly', 'pager', 'segment', 'toolbar', 'inline', 'link', 'field', 'toggle', 'chip', 'toggleFirst']], ['Sheet', ['button', 'below']], ['Popover', ['button', 'below', 'clipped']]]
 // F-open-landing-field-first(BL-1450):第一個可用的控件是按鈕,後面那一欄要不要優先。clipped = 觸發點在畫面中間,Popover 定位完才變矮、把欄位切到看不見
 function FieldFirstScene({ kind, how }) {
   const [open, setOpen] = React.useState(() => { window.__left = 0; return false })
@@ -4637,6 +4651,8 @@ function FieldFirstScene({ kind, how }) {
     table: <div>{lead}<div role="table" aria-label="附件"><div role="row"><div role="cell"><Input aria-label="檔名" data-note /></div></div></div></div>,
     readonly: <div>{lead}<Field><FieldLabel>備註</FieldLabel><Input data-note readOnly defaultValue="已歸檔" /></Field></div>,
     pager: <div>{lead}<div data-note><Pagination total={120} defaultPageSize={20} pageSizeOptions={[20, 50]} /></div></div>,
+    segment: <div>{lead}<div data-note><SegmentedControl aria-label="圖表" defaultValue="a"><SegmentedControlItem value="a">長條</SegmentedControlItem><SegmentedControlItem value="b">折線</SegmentedControlItem></SegmentedControl></div></div>,
+    toolbar: <div>{lead}<div data-toolbar="" data-note><Select aria-label="排序" options={[{ value: 'a', label: '最新' }]} value="a" onChange={() => {}} /></div></div>,
     // 停的是一顆按鈕的欄位:還在檢視樣子的就地編輯、已經有值的連結欄(都不在 Field 裡)、放在 Field 裡的按鈕
     inline: <div>{lead}<div data-note><InlineEdit label="標題" value="合約" onCommit={() => {}} /></div></div>,
     link: <div>{lead}<div data-note><LinkInput aria-label="網址" value="https://a.example/contract" onChange={() => {}} /></div></div>,
@@ -8549,21 +8565,21 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   // ── F-open-landing-field-first(可以填的欄位優先於前面的按鈕;要捲才看得到、唯讀、表格列首的選取框不算;BL-1450)──
   const firstRows = []
-  for (const [kind, how] of [['Dialog', ['button', 'tabs', 'below', 'table', 'readonly', 'pager', 'inline', 'link', 'field', 'toggle', 'chip', 'toggleFirst']], ['Sheet', ['button', 'below']], ['Popover', ['button', 'below', 'clipped']]].flatMap(([kind, hows]) => hows.map((how) => [kind, how]))) {
+  for (const [kind, how] of [['Dialog', ['button', 'tabs', 'below', 'table', 'readonly', 'pager', 'segment', 'toolbar', 'inline', 'link', 'field', 'toggle', 'chip', 'toggleFirst']], ['Sheet', ['button', 'below']], ['Popover', ['button', 'below', 'clipped']]].flatMap(([kind, hows]) => hows.map((how) => [kind, how]))) {
     await scene(`fieldFirst${kind}_${how}`)
     await d.focus('[data-open]')
     await d.press('Enter')
     await waitSel(`${kind === 'Popover' ? '#scene-popover' : DIALOG}[data-state="open"]`, `${kind} 沒開`)
     const row = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
       const a = document.activeElement, note = document.querySelector('[data-note]'), body = note.closest('[data-dialog-body],[data-sheet-body],[data-popover-body]')
-      done({ at: a?.matches('[data-lead]') ? 'lead' : note.contains(a) ? 'note' : a?.tagName ?? null, seen: note.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 1, stop: !!(note.matches('input,button') ? note : note.querySelector('button')), left: window.__left })
+      done({ at: a?.matches('[data-lead]') ? 'lead' : note.contains(a) ? 'note' : a?.tagName ?? null, seen: note.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 1, stop: !!(note.matches('input,button') ? note : note.querySelector('button,[role="combobox"]')), left: window.__left })
     }))))
     needs(row.stop && row.seen === !['below', 'clipped'].includes(how), `${kind} ${how}:欄位看不看得到跟這一格要量的不一樣`, row)
     firstRows.push({ kind, how, ...row })
     await closeOverlay()
   }
-  check('F-open-landing-field-first', 'contract', '浮層裡第一個控件是「重試」(或一排分頁)、後面才是欄位,用鍵盤開啟 → 停在欄位(Dialog / Sheet / Popover);停的是一顆按鈕的欄位(就地編輯、有值的連結欄、放在 Field 裡的按鈕)也算;欄位要捲才看得到(含 Popover 定位完才被切掉)、唯讀、在表格的列裡、是分頁列的每頁筆數、是開關或標籤鈕 → 停在「重試」;開關排第一(標籤有 ⓘ)就停在開關;打開的過程沒有欄位收到「離開」',
-    firstRows.length === 17 && firstRows.every((r) => !r.left && r.at === (['button', 'tabs', 'inline', 'link', 'field', 'toggleFirst'].includes(r.how) ? 'note' : 'lead')), firstRows)
+  check('F-open-landing-field-first', 'contract', '浮層裡第一個控件是「重試」(或一排分頁)、後面才是欄位,用鍵盤開啟 → 停在欄位(Dialog / Sheet / Popover);停的是一顆按鈕的欄位(就地編輯、有值的連結欄、放在 Field 裡的按鈕)也算;欄位要捲才看得到(含 Popover 定位完才被切掉)、唯讀、在表格的列裡、是分頁列的每頁筆數、工具列的下拉、沒放在 Field 裡的分段按鈕、是開關或標籤鈕 → 停在「重試」;開關排第一(標籤有 ⓘ)就停在開關;打開的過程沒有欄位收到「離開」',
+    firstRows.length === 19 && firstRows.every((r) => !r.left && r.at === (['button', 'tabs', 'inline', 'link', 'field', 'toggleFirst'].includes(r.how) ? 'note' : 'lead')), firstRows)
   })
 
   await part(STYLED, async () => {
