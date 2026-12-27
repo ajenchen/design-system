@@ -3913,6 +3913,16 @@ function DataTableInner<TData extends RowData>(
    */
   const hoveredRowIdRef = React.useRef<string | null>(null)
   const markedRef = React.useRef<HTMLElement[]>([])
+  // 關掉的表放掉自己記著的畫面:瀏覽器引擎或產品只要還拿著這張表的 `table`,就經由它的設定連到這支元件手上的元素,整張表的畫面跟著收不掉(BL-1427)。
+  // 三處:標過的列;虛擬化器剛放開的捲動盒(virtual-core `cleanup` 的 `_detachedFrom`,等同一個盒再掛回來);浮層宿主(拖曳的設定也拿著它,從拆下來的那棵樹拿開就只剩它自己)。
+  // 寫成 insertion effect:它的收尾只有真的關掉才跑,整塊藏起來、嚴格模式都不跑;看「元素還在不在頁面上」分不出來 —— 產品自己掛的容器可能先移走。等這次更新做完才放:浮層宿主 React 自己也要拿開
+  const lastHostRef = React.useRef(overlayHost)
+  if (overlayHost) lastHostRef.current = overlayHost
+  React.useInsertionEffect(() => () => queueMicrotask(() => {
+    markedRef.current = []
+    virtualizer['_detachedFrom'] = null
+    lastHostRef.current?.remove()
+  }), [virtualizer])
   /** 這一趟拖曳有沒有丟掉過「滑進來」(寫入端 = enterLeaveHandlers.onMouseOver,讀取端 = syncMissedHover) */
   const missedHoverRef = React.useRef(false)
   rowsRef.current = rows

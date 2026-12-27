@@ -128,6 +128,7 @@ import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer } from '../../
 import {
   EXPECTED_CHANGE_CAP_MS,
   InstrumentError,
+  REACT19_TEMPLATE,
   REPO_ROOT,
   WAIT_CAP_MS,
   bundleDsHarness,
@@ -1582,6 +1583,8 @@ function Width({ children }: any) { const [v, set] = React.useState({ on: true, 
 // 寬是旁邊那一欄讓出來的:表格外面沒有任何一層的屬性變,只有大小變
 function Ground({ start }: any) { const [w, set] = React.useState(start); (window as any).__width = (x: any) => set(x.w); return <><style>{'@container (max-width: 500px) { .ground-table { background-color: color-mix(in srgb, var(--foreground) 30%, transparent) } }'}</style><div style={{ display: 'flex', width: 900 }}><aside style={{ width: 900 - w, flex: 'none' }} /><div style={{ flex: '1 1 0', minWidth: 0, containerType: 'inline-size' }}><T columns={PLAIN.slice(0, 2)} data={R3} className="ground-table" /></div></div></> }
 const TAGGED: any = [...PLAIN.slice(0, 3), { id: 'tags', accessorFn: () => ['a', 'b', 'c'], header: '標籤', meta: { type: 'multiSelect', width: 120, options: [{ value: 'a', label: '急件' }, { value: 'b', label: '待付款' }, { value: 'c', label: '已開票' }] } }]
+/** 產品把這張表的 table 留在自己手上 */
+const HELD: any = [...TAGGED, { id: 'held', header: '合計', meta: { width: 80 }, cell: ({ table }: any) => { (window as any).__table = table; return '—' } }]
 const CASES: any = {
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
   'ground-width': () => <Ground start={700} />,
@@ -1606,7 +1609,7 @@ const CASES: any = {
   fill: () => <Hide style={{ width: 700, height: 840 }}><Fill /></Hide>,
   'fill-attr': () => <Hide attr style={{ width: 700, height: 840 }}><Fill /></Hide>,
   'scroll-free': () => <T columns={PLAIN} data={R400} maxHeight={300} />,
-  'close-free': () => <T columns={TAGGED} data={R40} rowActions={actions} maxHeight={300} />,
+  'close-free': () => <T columns={HELD} data={R40} rowActions={actions} maxHeight={300} enableRowDrag onRowReorder={noop} />,
   blank: () => <button type="button" id="alive">空</button>, 'blank-2': () => <p>空的</p>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
@@ -1875,7 +1878,7 @@ const widths = async (page, d, list, read, before, after) => {
 }
 const SOURCE_ROWS = [
   // 一定排第一:整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
-  { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的 → 整張表與那個選單都收得回來',
+  { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
     run: async ({ page, d }) => {
       const cdp = await page.context().newCDPSession(page)
       await page.evaluate(() => window.__show('close-free')) // 自己掛:架子等案例出現時會拿著它不放
@@ -1895,6 +1898,7 @@ const SOURCE_ROWS = [
       for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
       const { kept, mounted } = await page.evaluate(() => { const left = [['表格', window.__closed], ['選單', window.__menu]].filter(([, ref]) => ref.deref()); return { kept: left.map(([name]) => name).join('、'), mounted: left.some(([, ref]) => ref.deref().isConnected) } })
       if (mounted) throw new InstrumentError('表格或選單沒有關掉')
+      if (!(await page.evaluate(() => !!window.__table?.options))) throw new InstrumentError('沒有拿著這張表的 table')
       return [!kept, kept ? `回收後還在:${kept}` : '回收後不在了']
     } },
   { id: 'Q-hide-width-quiet', group: 'width', show: 'hide-width', what: '表格藏著時改寬、再打開 → 頁面不多丟「ResizeObserver loop」錯誤(BL-1399)',
@@ -2123,6 +2127,12 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /onFontsLoaded\(onFonts\)/, 'onFontsLoaded(() => onFonts())') },
   { id: 'wheel-keeps-first', group: 'close-free', what: '整份文件共用的滾輪紀錄在第一個浮層的函式裡建,一直抓著它(修前)', file: 'lib/overlay-scroll-handoff.ts', red: ['M-close-frees-table'],
     apply: (src) => replaceOnce(src, /watches\.get\(doc\) \?\? createWatch\(doc\)/, 'watches.get(doc) ?? ((made) => Object.assign(made, { onWheel: ((on) => (event: WheelEvent) => on(event))(made.onWheel) }))(createWatch(doc))') },
+  { id: 'closed-keeps-scroller', group: 'close-free', what: '關掉的表,虛擬化器還記著剛放開的捲動盒(修前)', file: DATA_TABLE, red: ['M-close-frees-table'],
+    apply: (src) => replaceOnce(src, /virtualizer\['_detachedFrom'\] = null\n/, '\n') },
+  { id: 'closed-keeps-marked', group: 'close-free', what: '關掉的表還記著滑過時標過的列(修前)', file: DATA_TABLE, red: ['M-close-frees-table'],
+    apply: (src) => replaceOnce(src, /markedRef\.current = \[\]\n(?=\s+virtualizer\['_detachedFrom'\])/, '\n') },
+  { id: 'closed-keeps-host', group: 'close-free', what: '關掉的表,拖曳的浮層宿主還接在拆下來的那棵樹上(修前)', file: DATA_TABLE, red: ['M-close-frees-table'],
+    apply: (src) => replaceOnce(src, /lastHostRef\.current\?\.remove\(\)\n/, '\n') },
   { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
     apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i, (\{[^}]*\})\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, $1)))') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
@@ -2138,4 +2148,54 @@ const SOURCE_MUTANTS = [
   { id: 'drag-scroll-never-stops', group: 'drag', what: '放開、取消、拿掉時沒有停', file: DRAG_SCROLL, red: ['D-stops'],
     apply: (src) => replaceOnce(src, /stop\(\) \{\n/, 'stop() {\n      if (timer !== undefined) return\n') },
 ]
+/** React 19 才有的「整塊藏起來」(`Activity`):藏起來 ≠ 關掉。表格放在產品自己建、在 effect 裡掛上頁面、收尾時移走的容器裡(常見的彈窗寫法) */
+const AGAIN_HARNESS = `
+import * as React from 'react'
+import { createPortal } from 'react-dom'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+const COLS: any = [{ accessorKey: 'po', header: '採購單' }, { accessorKey: 'vendor', header: '供應商' }], Activity = (React as any).Activity
+const DATA = Array.from({ length: 40 }, (_, i) => ({ id: 'r' + i, po: 'PO-' + (1001 + i), vendor: '供應商 ' + (i + 1) }))
+function OwnBox({ children }: any) {
+  const [box] = React.useState(() => document.createElement('div'))
+  React.useEffect(() => { document.body.appendChild(box); return () => box.remove() }, [box])
+  return createPortal(children, box)
+}
+function Again() {
+  const [on, set] = React.useState(true)
+  ;(window as any).__on = set
+  return <Activity mode={on ? 'visible' : 'hidden'}><OwnBox><div style={{ width: 600 }}><DataTable columns={COLS} data={DATA} getRowId={(r: any) => r.id} maxHeight={300} enableRowDrag onRowReorder={() => {}} aria-label="採購單" /></div></OwnBox></Activity>
+}
+const root = createRoot(document.getElementById('root')!)
+;(window as any).__show = (id: string) => root.render(<TooltipProvider><div data-case={id}><Again /></div></TooltipProvider>)
+root.render(<div data-harness-ready>ready</div>)
+`
+const AGAIN_ROWS = [
+  { id: 'H-again-handle', group: 'again', show: 'again', what: '可以拖列的表整塊藏起再出現(React 19 `Activity`、產品自己掛的容器)→ 滑過列,把手還在(BL-1427)',
+    run: async ({ page, d }) => {
+      const handles = async () => {
+        await page.mouse.move(0, 0)
+        const at = await page.evaluate(() => { const r = document.querySelector('[data-row-index="2"]')?.getBoundingClientRect(); return r && [r.x + 80, r.y + r.height / 2] })
+        if (!at) throw new InstrumentError('表格沒有列')
+        await page.mouse.move(...at, { steps: 3 })
+        await d.settle()
+        return page.evaluate(() => [...document.querySelectorAll('[data-row-drag-handle]')].filter((el) => el.checkVisibility({ opacityProperty: true })).length)
+      }
+      const before = await handles()
+      if (!before) throw new InstrumentError('一開始滑過列就沒有把手')
+      await page.evaluate(() => window.__on(false))
+      await d.settle()
+      if (await page.evaluate(() => !!document.querySelector('[data-row-index]'))) throw new InstrumentError('表格沒有藏起來')
+      await page.evaluate(() => window.__on(true))
+      await d.settle()
+      const after = await handles()
+      return [after === before, `藏之前 ${before} 顆,再出現後 ${after} 顆`]
+    } },
+]
+const AGAIN_MUTANTS = [
+  { id: 'hidden-counts-as-closed', group: 'again', what: '看「元素還在不在頁面上」分藏起來與關掉:產品的容器先移走,藏起來就被當成關掉', file: DATA_TABLE, red: ['H-again-handle'],
+    apply: (src) => replaceOnce(src, /React\.useInsertionEffect\(\(\) => \(\) => queueMicrotask\(\(\) => \{[\s\S]*?\n {2}\}\), \[virtualizer\]\)/, 'React.useEffect(() => () => { if (!overlayHost?.isConnected) overlayHost?.remove() }, [overlayHost])') },
+]
+if (OWNER && await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE })) process.exitCode = 1
 if (OWNER && await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES })) process.exitCode = 1
