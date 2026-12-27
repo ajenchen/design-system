@@ -153,7 +153,7 @@ Breadcrumb 是 page header 內的階層定位提示，不取代承載全域與�
 **自動折疊**:用 `items` 或手寫子項都一樣 —— `maxItems`(**default 4**,user-tuned)+ `itemsBeforeCollapse`(default 1)+ `itemsAfterCollapse`(default 1)。折疊保留 root 與目前位置兩端，中段點 ⋯ 展開。要自己控制折哪幾項時才手放 `<BreadcrumbEllipsis>`,外包 `<DropdownMenuTrigger asChild>`。
 
 **收進 ⋯ 的那一層,做的事跟展開時一樣**(2026-12-27):`BreadcrumbLink`(或 `asChild` 的連結元素)收到的事件與屬性整包帶進選單項 —— `onClick`、`target`、`preventDefault`、按著 Ctrl / ⌘ 開新分頁都照舊,選單跟著收起;只有麵包屑自己的樣子(`className`)不帶。展開時點不了的層(沒有 `href` 也沒有 `onClick`)在選單裡跟其他層長得一樣,點了只收起選單,跟展開時一樣不另外畫(「邊界案例」中段項無 `href`)。
-- 同 Primer:選單項拿 `Breadcrumbs.Item` 的全部屬性([Breadcrumbs.js](https://cdn.jsdelivr.net/npm/@primer/react@38.50.0/dist/Breadcrumbs/Breadcrumbs.js))。Atlassian 逐一抄 `href`、`target`、`onClick` 三樣([ellipsis-popup.js](https://cdn.jsdelivr.net/npm/@atlaskit/breadcrumbs@17.8.6/dist/es2019/components/internal/ellipsis-popup.js)),其他的會漏,不跟。Ant Design 不自動折疊。三家都沒有點不了的層的專門畫法。
+- 同 Primer:選單項拿 `Breadcrumbs.Item` 的全部屬性([Breadcrumbs.js](https://cdn.jsdelivr.net/npm/@primer/react@38.50.0/dist/Breadcrumbs/Breadcrumbs.js))。Atlassian 逐一抄 `href`、`target`、`onClick` 三樣([ellipsis-popup.js](https://cdn.jsdelivr.net/npm/@atlaskit/breadcrumbs@17.8.6/dist/es2019/components/internal/ellipsis-popup.js)),其他的會漏,不跟。兩家都沒有點不了的層的專門畫法。
 - 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` S-breadcrumb-collapsed
 
 ```tsx
