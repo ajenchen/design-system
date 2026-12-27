@@ -170,7 +170,8 @@ export function WindowedRows({
   const offsets = rowOffsets(count, (i) => heights.of(rowKey(i), rowKind(i)))
   const now = { offsets, range, count, all, rowKey, rowKind }
   const latest = React.useRef(now)
-  latest.current = now
+  // 提交才換:捲動、尺寸的通知拿它去對畫面上的列,重畫時就換的話,資料換到一半(還沒換上)時一捲就跳走
+  React.useInsertionEffect(() => { latest.current = now })
 
   /** 量列高、把看到的那幾筆留在原處、照捲動位置補畫。每次畫完、捲動、尺寸變了都走這一支;沒有要改的就不重畫。 */
   const follow = React.useCallback((sizeChanged: boolean) => {

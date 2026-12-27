@@ -2797,6 +2797,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(match\) flushSync\(\(\) => match\.run\.draw\(match\.index\)\)/, 'void match'),
   },
   {
+    id: 'virtual-typeahead-next-rows',
+    what: 'virtualScroll 的選單:「有哪些列」在重畫當下就換,資料換到一半時打字拿還沒換上的那一份去對畫面上的列號,跳不過去',
+    file: 'components/DropdownMenu/dropdown-menu-rows.tsx',
+    expectRed: ['V-virtual-typeahead'],
+    apply: (src) => replaceOnce(src, /React\.useInsertionEffect\(\(\) => \{ rowsRef\.current = rows \}\)/, 'rowsRef.current = rows'),
+  },
+  {
+    id: 'virtual-place-next-rows',
+    what: 'virtualScroll:畫哪幾筆、各在哪裡在重畫當下就換,資料換到一半時一捲動就拿還沒換上的那一份去算,清單跳走',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-place'],
+    apply: (src) => replaceOnce(src, /React\.useInsertionEffect\(\(\) => \{ latest\.current = now \}\)/, 'latest.current = now'),
+  },
+  {
     id: 'virtual-scroll-not-followed',
     what: 'virtualScroll:捲動時不補畫(捲到哪裡都是空白)',
     file: 'lib/windowed-rows.tsx',
@@ -4359,10 +4373,10 @@ function AnchoredNote({ children }) {
   return <Popover open={open} onOpenChange={setOpen}><PopoverAnchor asChild>{React.cloneElement(children, { onClick: () => setOpen(true) })}</PopoverAnchor><PopoverContent id="scene-popover" data-away-layer aria-label="備註"><input aria-label="備註" /></PopoverContent></Popover>
 }
 const FAR_ROWS = Array.from({ length: 200 }, (_, i) => ({ id: 'far-' + i, name: '第 ' + (i + 1) + ' 筆' }))
-// 用 startTransition 換資料、表格後面的內容第一遍還沒好:畫好的那一遍整個丟掉,好了再重來一遍才換上
+// 用 startTransition 換資料、後面的內容第一遍還沒好:畫好的那一遍整個丟掉,好了再重來一遍才換上(hold = 等到量完才放行)
 function LateContent({ job }) {
   React.useEffect(() => { job?.shown() }, [job])
-  if (job && !job.ready) throw (job.wait ??= new Promise((go) => setTimeout(() => { job.ready = true; go() }, 50)))
+  if (job && !job.ready) throw (job.wait ??= new Promise((go) => { job.go = () => { job.ready = true; go() }; if (!job.hold) setTimeout(job.go, 50) }))
   return null
 }
 function ScrollAwayScene({ kind }) {
@@ -5737,6 +5751,8 @@ function LongListScene({ virtual }) {
   // 開著的時候前面多出幾筆(V-virtual-data)
   const [added, setAdded] = React.useState(0)
   const [shape, setShape] = React.useState({ count: BINS.length, toEnd: null }) // toEnd = 哪一筆移到最後
+  const [job, setJob] = React.useState(null) // 前面多出幾筆,換到一半先停著
+  React.useEffect(() => { window.__holdBins = (n) => React.startTransition(() => { setAdded(n); setJob(window.__binsJob = { hold: true }) }) }, [])
   React.useEffect(() => { window.__addBins = setAdded; window.__shapeBins = (next) => setShape({ count: BINS.length, toEnd: null, ...next }) }, [])
   const bins = React.useMemo(() => [...Array.from({ length: added }, (_, i) => ({ value: 'n' + (i + 1), label: 'N' + (i + 1) + ' 貨位', disabled: false })), ...[false, true].flatMap((last) => BINS.slice(0, shape.count).filter((b) => (b.label === shape.toEnd) === last))], [added, shape])
   return (
@@ -5746,6 +5762,7 @@ function LongListScene({ virtual }) {
         <DropdownMenuContent virtualScroll={virtual}><DropdownMenuRadioGroup><DropdownMenuLabel>全部貨位</DropdownMenuLabel>{bins.map((b) => <DropdownMenuItem key={b.value} disabled={b.disabled}>{b.label}</DropdownMenuItem>)}<DropdownMenuSeparator /></DropdownMenuRadioGroup></DropdownMenuContent>
       </DropdownMenu>
       <div data-long="select" style={{ width: 240 }}><Select aria-label="貨位" options={bins} value={bin} onChange={setBin} virtualScroll={virtual} /></div>
+      <React.Suspense><LateContent job={job} /></React.Suspense>
     </div>
   )
 }
@@ -9848,6 +9865,14 @@ async function runChecks(page, only, claim = () => true) {
     })
     await d.settle()
   }
+  const scrollBy = async (dy) => {
+    await page.evaluate((by) => {
+      const list = document.querySelector('[role="menu"],[role="listbox"]')
+      const viewport = list.closest('[data-radix-scroll-area-viewport]') ?? list.querySelector('[data-radix-scroll-area-viewport]')
+      viewport.scrollTop += by
+    }, dy)
+    await d.settle()
+  }
   const long = {}
   const longStyle = await page.addStyleTag({ content: STYLE })
   try {
@@ -9866,6 +9891,21 @@ async function runChecks(page, only, claim = () => true) {
         await d.press('ArrowUp'); got.beforeEnd = await listState()
         await d.press('Home'); got.home = await listState()
         if (kind === 'menu') { await page.keyboard.type('e59', { delay: 30 }); await d.settle(); got.typed = await listState() }
+        if (mode === 'on') {
+          // 前面多出 30 筆、還沒換上(畫面上是舊的那一份)時做一件事,再放行、換回原本的筆數
+          const midway = async (act) => {
+            await page.evaluate(() => window.__holdBins(30)); await page.waitForFunction(() => Boolean(window.__binsJob.go), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('資料沒有停在換到一半') })
+            await act(); await d.settle(); const state = await listState()
+            await page.evaluate(() => new Promise((shown) => { window.__binsJob.shown = shown; window.__binsJob.go() })); await page.evaluate(() => window.__addBins(0)); await d.settle()
+            return state
+          }
+          if (kind === 'menu') {
+            await d.press('Home'); await page.waitForTimeout(1100) // 固定等待:選單隔 1 秒沒按鍵才重新算一串字
+            got.typedMidway = await midway(() => page.keyboard.type('e59', { delay: 30 }))
+          }
+          await scrollBy(1e6); got.bottom = await listState()
+          got.backMidway = await midway(() => scrollBy(-64))
+        }
         await scrollToMiddle(); got.middle = await listState()
         got.edited = []
         for (const n of [30, 31, 30, 0]) { await page.evaluate((count) => window.__addBins(count), n); await d.settle(); got.edited.push(await listState()) }
@@ -9900,8 +9940,8 @@ async function runChecks(page, only, claim = () => true) {
   const noBlank = (g) => g.middle.seen >= 5 && g.middle.blank <= 8 && Number(g.middle.first.match(/\d+/)[0]) > 200
   check('V-virtual-keys', 'contract', '開了 virtualScroll(選單、Select 各 600 項,頭尾停用):End / Home 走到真正的頭尾並捲進畫面、↑ 到前一項,而且 DOM 裡不到 200 列',
     everyLong('on', (g) => realEnds(g) && g.opened.drawn < 200 && g.end.drawn < 200 && g.middle.drawn < 200), { menu: long['on-menu'], select: long['on-select'] })
-  check('V-virtual-typeahead', 'contract', '開了 virtualScroll 的選單:打字跳得到還沒畫出來的項目(e59 → E590),並捲進畫面',
-    long['on-menu'].typed.active === 'E590 貨位' && long['on-menu'].typed.activeSeen, long['on-menu'].typed)
+  check('V-virtual-typeahead', 'contract', '開了 virtualScroll 的選單:打字跳得到還沒畫出來的項目(e59 → E590),並捲進畫面;資料換到一半、還沒換上時打字也一樣',
+    long['on-menu'].typed.active === 'E590 貨位' && long['on-menu'].typed.activeSeen && long['on-menu'].typedMidway.active === 'E590 貨位', { 平常: long['on-menu'].typed, 換到一半: long['on-menu'].typedMidway })
   // 列高是量到的實數,加總後捲動高只差捨入
   const sameHeight = (kind) => Math.abs(long[`on-${kind}`].opened.scrollable - long[`off-${kind}`].opened.scrollable) <= 2
   check('V-virtual-scroll', 'contract', '開了 virtualScroll:捲動總高與不開時相同(沒畫的列有空白撐著),捲到中間,看得到的範圍裡沒有空白', everyLong('on', noBlank) && sameHeight('menu') && sameHeight('select'),
@@ -9914,8 +9954,10 @@ async function runChecks(page, only, claim = () => true) {
   check('V-virtual-data', 'contract', '開了 virtualScroll、清單開著時前面多出 30 筆:焦點 / 反白留在同一筆,↑ 走到它的前一筆',
     keepsRow('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, { before: long[key].middle.active, added: long[key].added.active, up: long[key].addedUp.active }])))
   const keepsPlace = (mode) => everyLong(mode, ({ middle, edited }) => middle.firstAt !== null && edited.every((s) => s.first === middle.first && Math.abs(s.firstAt - middle.firstAt) < 1.5 && s.blank <= 8))
-  check('V-virtual-place', 'contract', '開了 virtualScroll、捲到中間時,前面依序多 30 筆、多 1 筆、少 1 筆、少 30 筆:看到的第一筆都在原處、沒有空白',
-    keepsPlace('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, [long[key].middle, ...long[key].edited].map((s) => `${s.first} ${s.firstAt === null ? '' : s.firstAt.toFixed(1)}`)])))
+  // 資料換到一半、還沒換上時,從最底往回捲 64px 就是往回兩三筆,不會跳走
+  const backByRows = ({ bottom, backMidway }) => Number(bottom.first.match(/\d+/)[0]) - Number(backMidway.first.match(/\d+/)[0])
+  check('V-virtual-place', 'contract', '開了 virtualScroll、捲到中間時,前面依序多 30 筆、多 1 筆、少 1 筆、少 30 筆:看到的第一筆都在原處、沒有空白;資料換到一半、還沒換上時從最底往回捲,也只走捲的那幾筆',
+    keepsPlace('on') && everyLong('on', (g) => backByRows(g) >= 1 && backByRows(g) <= 3), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, [long[key].middle, ...long[key].edited, long[key].bottom, long[key].backMidway].map((s) => `${s.first} ${s.firstAt === null ? '' : s.firstAt.toFixed(1)}`)])))
   // 只有看到的第一筆被移走:其餘幾筆還在原處,畫面不跟著它跑到最後
   const keepsRest = (mode) => everyLong(mode, ({ middle, moved }) => middle.secondAt !== null && Math.abs(moved.followedAt - middle.secondAt) < 1.5 && moved.blank <= 8)
   check('V-virtual-moved', 'contract', '開了 virtualScroll、捲到中間時,看到的第一筆被移到清單最後:其餘看到的幾筆都在原處,畫面不跟著它跳到底',
