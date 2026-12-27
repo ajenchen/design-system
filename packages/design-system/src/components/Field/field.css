@@ -152,6 +152,6 @@
   min-width: 0;
   height: 0;
 }
-/* 不多佔一道間隔:屬性的值 = 這一層的間隔(標籤欄位 4、其他欄位 8、檢視的頭像 0) */
-[data-field-hidden='4']::after { margin-inline-start: calc(var(--spacing) * -1); }
+/* 不多佔一道間隔:屬性的值 = 這一層的間隔(lib/hug-room.ts `fit`)。4 = 標籤欄位寫死的 4px;8 = 其他欄位的 `gap-2`,跟著瀏覽器字級變;檢視的頭像 0 */
+[data-field-hidden='4']::after { margin-inline-start: -4px; }
 [data-field-hidden='8']::after { margin-inline-start: calc(var(--spacing) * -2); }

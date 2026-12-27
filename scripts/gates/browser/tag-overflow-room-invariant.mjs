@@ -22,6 +22,7 @@
  *        同一組改寬;表格格子掛上時同頁有一張寬隨內容變的小表單(小表單退回一個一個量,不連累表格)。
  *        有「…」⇔ 有全文(2026-12-27):十個字串 × 兩種大小,標籤最寬從「剛好放得下」少 2px 到多 2px 每 0.25px 一格,頁面縮放 100% / 80% / 110%、放大動畫中(scale .95)、從 0 開始放大時掛上的(scale 0,差 1.5px 以上才看)——
  *        放不下的每一格都多一個 Tab 停點(滑過就有全文),放得下的一格都沒有。
+ *        瀏覽器字級不是 16(2026-12-27):字級 16 / 18 / 20 / 24 × 欄寬 160 / 320,單選、多選標籤、多人(標籤與多人另加停用)的箭頭離外框右緣一樣遠(外框 1px + 0.75rem),重新掛上、開著時才改字級都一樣。
  *   紅: 任一格畫面違反 → 點名 story / 格子 / 第幾格 / 看得見幾顆 / +N / 空位多寬 / 下一顆要多寬,exit 1。
  *        建置裡有單行 Tag 列、卻不在 `STORIES` 清單裡的 story → 紅(清單漏了;清單只是「這些一定要有 Tag 列」的釘子,不是取樣)。
  *        0fe34e2e(修前)實跑:DataTable「專案排程全功能整合」標籤格 RDM-101 / RDM-105 點進編輯 —— 一般時序先畫一格空白、再畫「+2」才變對;
@@ -37,6 +38,7 @@
  *        (6) 打了字還當成沒打(量尺藏掉,量尺的字也讀成空的)→ 標籤照樣留著、不替字讓位,「打了字」那一步必紅(39f4f5f28 修前實跑:122px 時輸入框寬 0,打什麼都看不到)。
  *        (7) 掛上各算各的、掛上時外層貼齊內容的各算各的、改寬各算各的 → 各自剛好那幾種的排版次數跟著變多,必紅。
  *        (8) 量法換回整數、從 0 放大時照樣用畫面尺寸比、容差拿掉 → 前兩個漏、最後一個多冒,各自必紅。
+ *        (9) 收起時抵銷的間隔改回直接記量到的 px → 可編輯的標籤與多人在字級 18 / 20 / 24 必紅;寫死的 4px 也拿去換算 → 停用的標籤在 20 / 24 必紅。各自剛好那幾種。
  *        story 沒渲染 / 等不到靜止 / 一格都沒取樣到 / 找不到要量的格子 / 清單裡的 story 沒有 Tag 列 / 掃描沒看到預期的三種狀態
  *        = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *
@@ -732,6 +734,64 @@ const CUT_MUTANTS = Object.freeze([
   { what: '容差拿掉', find: / > box \+ 0\.04/, put: ' > box', red: '多了提示' },
 ])
 
+// ── 瀏覽器字級不是 16 時,箭頭位置 ──────────────────────────────────────
+const FONT_SIZES = Object.freeze([16, 18, 20, 24]), FONT_WIDTHS = Object.freeze([160, 320])
+const FONT_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from './components/Tooltip/tooltip'
+import { Combobox } from './components/Combobox/combobox'
+import { PeoplePicker } from './components/PeoplePicker/people-picker'
+import { Select } from './components/Select/select'
+const TAGS = ['急', '文件', '需要後端', 'QA', '行動版 Safari', '法務'].map((label) => ({ value: label, label })), ALL = TAGS.map((o) => o.value)
+const PEOPLE = ['Alice Chen', 'Bob Lin', 'Carol Wu', 'Dan Ho', 'Eve Su', 'Fay Kuo', 'Gus Yu', 'Hal Ma'].map((name) => ({ id: name, name })), noop = () => {}
+const root = createRoot(document.getElementById('root'))
+let mounted = 0
+window.__fields = (width, remount) => flushSync(() => root.render(<TooltipProvider key={remount ? ++mounted : mounted}><div data-harness-ready>{Object.entries({
+  單選: <Select options={TAGS} value={ALL[0]} onChange={noop} aria-label="單選" />,
+  '標籤 2 顆': <Combobox options={TAGS} value={ALL.slice(0, 2)} onChange={noop} aria-label="標籤" />,
+  '標籤 6 顆': <Combobox options={TAGS} value={ALL} onChange={noop} aria-label="標籤" />,
+  '標籤 6 顆,停用': <Combobox options={TAGS} value={ALL} onChange={noop} disabled aria-label="標籤" />,
+  '多人 2 位': <PeoplePicker multiple people={PEOPLE} value={PEOPLE.slice(0, 2)} onChange={noop} aria-label="多人" />,
+  '多人 8 位': <PeoplePicker multiple people={PEOPLE} value={PEOPLE} onChange={noop} aria-label="多人" />,
+  '多人 8 位,停用': <PeoplePicker multiple people={PEOPLE} value={PEOPLE} onChange={noop} disabled aria-label="多人" />,
+}).map(([kind, field]) => <div key={kind} data-kind={kind} style={{ width }}>{field}</div>)}</div></TooltipProvider>))
+window.__fields(320)`
+/** 每一種字級、欄寬:各欄位箭頭離外框右緣幾 px、有沒有收起 */
+async function fontSweep(mutate) {
+  const [code, css] = await Promise.all([bundleDsHarness({ root: ROOT, harness: FONT_HARNESS, harnessName: 'field-font.tsx', mutate }), compileDsCss({ root: ROOT, extraSources: [FONT_HARNESS] })])
+  const browser = await launchBrowser()
+  try {
+    const page = await browser.newPage()
+    await mountHarness(page, code, '[data-harness-ready]')
+    await page.addStyleTag({ content: css })
+    const out = []
+    for (const width of FONT_WIDTHS) for (const remount of [true, false]) for (const font of [...FONT_SIZES, 16]) {
+      const rows = await page.evaluate(async ({ font, width, remount }) => {
+        document.documentElement.style.fontSize = font + 'px'
+        window.__fields(width, remount)
+        for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done))
+        return [...document.querySelectorAll('[data-kind]')].map((el) => {
+          const box = el.querySelector('[data-field-mode]'), arrow = [...(box?.querySelectorAll('svg') ?? [])].filter((x) => x.getClientRects().length && !x.closest('[data-tag-root], [data-avatar-size]')).at(-1)
+          return { kind: el.dataset.kind, right: arrow ? box.getBoundingClientRect().right - arrow.getBoundingClientRect().right : null, folded: !!box?.querySelector('[data-field-hidden]') || !!box?.dataset.fieldHidden }
+        })
+      }, { font, width, remount })
+      if (rows.length !== 7 || rows.some((x) => !Number.isFinite(x.right))) throw new InstrumentError(`字級 ${font}、欄寬 ${width}px:找不到箭頭(${rows.map((x) => `${x.kind} ${x.right}`).join('、')})`)
+      out.push({ font, width, remount, rows })
+    }
+    if (!out.some((x) => x.font !== 16 && x.rows.some((row) => row.folded))) throw new InstrumentError('字級不是 16 時沒有任何欄位收起 —— 沒量到要抓的情況')
+    return out
+  } finally {
+    await closeBrowserBetweenRounds(browser)
+  }
+}
+const fontProblems = (sweep) => sweep.flatMap((x) => x.rows.filter((row) => Math.abs(row.right - (1 + x.font * 0.75)) > 0.6).map((row) => ({ font: x.font, kind: row.kind, text: `字級 ${x.font}(${x.remount ? '重新掛上' : '開著時改'})、欄寬 ${x.width}px、${row.kind}:箭頭離外框右緣 ${row.right.toFixed(1)}px,應為 ${(1 + x.font * 0.75).toFixed(1)}px` })))
+
+const FONT_MUTANTS = Object.freeze([
+  { what: '改回直接記量到的 px', find: /Math\.round\(px\(getComputedStyle\(host\)\.columnGap\) \/ scale\)/, put: 'px(getComputedStyle(host).columnGap)', kinds: ['標籤 2 顆', '標籤 6 顆', '多人 2 位', '多人 8 位', '多人 8 位,停用'], fonts: [18, 20, 24] },
+  { what: '寫死的 4px 也拿去換算', find: /px\(host\.style\.columnGap\) \|\| /, put: '', kinds: ['標籤 6 顆,停用'], fonts: [20, 24] },
+])
+
 async function run({ build }) {
   requireStorybookBuild(build)
   const server = await startA11yStaticServer({ rootDirectory: build, defaultFile: 'iframe.html' })
@@ -807,6 +867,9 @@ async function run({ build }) {
         const sweep = await cutSweep()
         findings.push(...cutProblems(sweep))
         lines.push(`有「…」⇔ 有全文:${sweep.map((x) => `頁面 ${x.page} 放不下的 ${x.cut} 格漏 ${x.missing.length}、放得下多冒 ${x.extra.length}`).join(';')}`)
+        const fonts = await fontSweep(), off = fontProblems(fonts)
+        findings.push(...off.map((x) => x.text))
+        lines.push(`  ${off.length ? '✗' : '✓'} 瀏覽器字級 ${FONT_SIZES.join(' / ')}:${fonts.length} 種畫面、${fonts.reduce((n, x) => n + x.rows.length, 0)} 個欄位,箭頭位置不對 ${off.length} 個`)
         const counts = await batchLayouts(), red = batchRed(counts)
         for (const kind of red) findings.push(`[normal] 很多個多選欄位(${BATCH_KINDS[kind]}):排版次數跟著個數變多(${BATCH_COUNTS.map((n, k) => `${n} 個 ${counts[kind][k]} 次`).join('、')}),每一個各逼瀏覽器排版一次`)
         lines.push(`  ${red.length ? '✗' : '✓'} [normal] 多選欄位一起量,排版次數:${batchLine(counts)}`)
@@ -991,6 +1054,13 @@ async function selftest({ build }) {
       const problems = cutProblems(await cutSweep((path, src) => (path.endsWith('hooks/use-truncated.ts') ? replaceOnce(src, m.find, m.put) : src)))
       if (!problems.length || !problems.every((x) => x.includes(m.red))) bad.push(`(8) ${m.what}:應該只紅「${m.red}」,得到 ${problems.join(' / ') || '沒有紅'}`)
       else console.log(`(8) ${m.what} → 紅:${problems[0]}`)
+    }
+    // (9) 字級的對照組:剛好那幾種欄位、那幾種字級紅
+    for (const m of FONT_MUTANTS) {
+      const problems = fontProblems(await fontSweep((path, src) => (path.endsWith('lib/hug-room.ts') ? replaceOnce(src, m.find, m.put) : src)))
+      const got = [...new Set(problems.map((x) => `${x.kind} ${x.font}`))].sort(), want = m.kinds.flatMap((kind) => m.fonts.map((font) => `${kind} ${font}`)).sort()
+      if (got.join() !== want.join()) bad.push(`(9) ${m.what}:應該剛好紅 ${want.join('、')},得到 ${got.join('、') || '沒有紅'}`)
+      else console.log(`(9) ${m.what} → 紅 ${problems.length} 個:${problems[0].text}`)
     }
     // (7) 一起量的對照組:三種各拿掉一個條件,剛好那一種的次數跟著變多
     for (const m of BATCH_MUTANTS) {

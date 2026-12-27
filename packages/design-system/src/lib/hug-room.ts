@@ -87,11 +87,13 @@ function fit(entries: Iterable<RoomEntry>): void {
     return [{ entry, fresh, room: (entry.room ??= entry.start()), parts: partsOf(entry), gap: 0, own: 0, px: 0, count: 0 }]
   })
   for (const { fresh, room } of rows) if (fresh) room.open()
+  // 間隔有兩種:寫死 px 的(行內,Combobox 唯讀、停用)照記;跟瀏覽器字級走的換算成字級 16 時的數,field.css 才認得,字級變了也不必重記
+  const scale = rows[0] ? (parseFloat(getComputedStyle(rows[0].entry.slot.ownerDocument.documentElement).fontSize) || 16) / 16 : 1
   for (const row of rows) {
     row.room.read()
     if (!row.parts) continue
     const [host, held] = row.parts, cs = getComputedStyle(held), px = (value: string) => parseFloat(value) || 0
-    row.gap = px(getComputedStyle(host).columnGap)
+    row.gap = px(host.style.columnGap) || Math.round(px(getComputedStyle(host).columnGap) / scale)
     // 這一格的最窄寬與留位內距,外層本來就算進去了
     row.own = Math.max(held === row.entry.slot ? row.room.least() : 0, px(cs.paddingLeft) + px(cs.paddingRight)) + px(cs.marginLeft) + px(cs.marginRight)
   }
