@@ -2386,6 +2386,30 @@
       "seenIn": "stories|design-system-components-agentpanel-展示--url-registry-demo",
       "change": "0.1.0-beta.168 BL-814 頁籤停用又選中的灰底線上下同色",
       "reason": "分頁(tabs.tsx)多三個 class:停用又選中時,2px 灰底線的下半改用偽元素的下框畫淡一點(tabs.spec.md「Underline 與 TabsList border 的視覺關係」)。沒停用的分頁框寬是 0,看不到。實量(同一台機器,底 93c60f63e 對改後):每則 2 個分頁的 class 不同,幾何 0、style 0、像素 0。比 class 前把這三個拿掉"
+    },
+    {
+      "attr": "class",
+      "pattern": "\\s\\[&>\\[data-tag-text\\]\\]:max-w-\\[calc\\(9\\.5rem-2px\\)\\](?=\\s|$)",
+      "replacement": "",
+      "seenIn": "edit|md|hug|t_selecttag",
+      "change": "0.1.0-beta.168 BL-1356 標籤樣式的下拉在檢視放不下時跟著那一格縮",
+      "reason": "檢視的下拉標籤,最寬改成跟著那一格(select.tsx),平常那條 160px 的上限搬到裡面的字上,所以標籤多這個 class。放得下時照樣是字的寬、最寬 160px。比 class 前先拿掉;實量位置 0、像素 0。另外拿超長的字放進真的表格,欄寬 60 到 480 各種寬,跟 0.1.0-beta.167 一格不差。其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": "^max-width: var\\(--tag-max-inline-size, 100%\\);$",
+      "replacement": "max-width: min(var(--tag-max-inline-size, 10rem), 10rem);",
+      "seenIn": "edit|md|hug|t_selecttag",
+      "change": "0.1.0-beta.168 BL-1356 標籤樣式的下拉在檢視放不下時跟著那一格縮",
+      "reason": "同上一筆:標籤自己的上限由「最多 160px」換成「最多那一格的寬」,160px 改由裡面的字守。比 style 前先換回基準的寫法;位置 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": "\\s?--action-bar-room: \\d+(?:\\.\\d+)?px; --action-bar-gap: \\d+(?:\\.\\d+)?px;",
+      "replacement": "",
+      "seenIn": "stories|design-system-components-bulkactionbar-展示--collapses-when-narrow",
+      "change": "0.1.0-beta.168 BL-1376 工具列收了東西時,跟外層要的寬照舊是全部攤開那麼寬",
+      "reason": "工具列收了東西時把「全部攤開的寬」與間隔寫成自己的兩個變數(hooks/use-overflow-items.ts),由一個不佔位的偽元素撐著,放在依內容寬的容器裡拖窄再放寬才會放回來(styles/base.css)。比 style 前先拿掉;實量位置 0、像素 0。其餘差異照算"
     }
   ],
   "added": [
