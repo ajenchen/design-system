@@ -5296,7 +5296,7 @@ function DataTableInner<TData extends RowData>(
       return (
         <div
           key={cell.id}
-          // grid 的子代必須是 gridcell(role 跟著根節點走,見根節點 `role={spreadsheetMode ? 'grid' : 'table'}` 那段說明)
+          // grid 的子代必須是 gridcell(role 跟著根節點走,treegrid 也一樣;見根節點 `role={spreadsheetMode ? …}` 那段說明)
           role={spreadsheetMode ? 'gridcell' : 'cell'}
           // data-column-id 給 CSS scope:`[data-column-id="__select__"]` 在 data-table.css 加
           // border-right divider,視覺把 system selection col 跟 data col 切開。

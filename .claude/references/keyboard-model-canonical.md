@@ -88,7 +88,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 | `TreeView` | 五條全中;列上也有小按鈕 | 樹狀表格(`role="treegrid"`),整棵一站(列上的 roving tabindex,容器不可聚焦);按鍵同上 |
 | `FileUpload` 內的 FileItem 清單 | 不是階層,也不是 composite 小工具;列上有小按鈕 | 一串一站;按鍵同上 |
 | `SelectMenu` / `DropdownMenu` / `TimePicker` 的欄 | 不是樹(五條只中 1、2、5);收成一站是因為它是選單 / 選項清單,每一項是它的值 | **容器單一停靠點 + 方向鍵 / `aria-activedescendant`** |
-| `DataTable` 試算表模式(`spreadsheetMode`,`role="grid"`) | 不是樹(五條只中 1、2);收成一站是因為它是格陣,每一格是它的值 | **容器單一停靠點 + 方向鍵**。一般表格是 `role="table"`,不套本列;可以編輯的格(看 `meta.editable`,不看 `inlineEdit`)每格一站,連結格與開關格由格裡的控件停(`data-table.spec.md`「A11y 預設」) |
+| `DataTable` 試算表模式(`spreadsheetMode`,`role="grid"`,有子列時 `role="treegrid"`) | 不是樹(五條只中 1、2);收成一站是因為它是格陣,每一格是它的值 | **容器單一停靠點 + 方向鍵**。一般表格是 `role="table"`,不套本列;可以編輯的格(看 `meta.editable`,不看 `inlineEdit`)每格一站,連結格與開關格由格裡的控件停(`data-table.spec.md`「A11y 預設」) |
 | `Calendar` 的格、`RadioGroup`、`SegmentedControl`、`Tabs` | 使用者認得的 pattern(格陣、單選組、分頁籤) | 一站 + 方向鍵,按鍵表住各自的規格 |
 | `Toolbar`、`BulkActionBar`、`Calendar` 的工具列 | 工具列 | 整條一站 + `←` `→`(「工具列」) |
 | `Pagination`、頁面導覽連結、對話框底部的按鈕 | 兩種理由都沒有 | 每顆一站 |

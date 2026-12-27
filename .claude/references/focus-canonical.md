@@ -163,7 +163,7 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 
 ## 已知未收斂(不得當成已定案)
 
-- **DataTable 沒有列層級的鍵盤游標**(一般模式是 `role="table"`;試算表模式是 `role="grid"`,但完整的 APG grid 按鍵還沒做,見 `data-table.spec.md`「A11y 預設」)。要補之前先解三件事:
+- **DataTable 沒有列層級的鍵盤游標**(一般模式是 `role="table"`;試算表模式是 `role="grid"`(有子列時 `treegrid`),但完整的 APG grid 按鍵還沒做,見 `data-table.spec.md`「A11y 預設」)。要補之前先解三件事:
   `role="table"` 不能合法帶 `aria-activedescendant`;虛擬捲動下它指向的元素必須真的在畫面上;同一列在三個面板各渲染一次,游標歸哪一份還沒定。
 - **cmdk 對捲動後補發的 pointermove 不設防(上游行為,沒有實測過)**:內容捲動後 Chromium 可能補發一個座標不變的 pointermove,cmdk 照樣把反白搬回滑鼠停留的那一項。
   DS 的 `markPointerGrab` 已忽略座標不變的事件(不會被畫成底色),反白跳動本身要改 cmdk。
