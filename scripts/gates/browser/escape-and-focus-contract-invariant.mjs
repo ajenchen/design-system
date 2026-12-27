@@ -2802,7 +2802,7 @@ const MUTANTS = [
     what: 'virtualScroll 的選單:「有哪些列」在重畫當下就換,資料換到一半時打字拿還沒換上的那一份去對畫面上的列號,跳不過去',
     file: 'components/DropdownMenu/dropdown-menu-rows.tsx',
     expectRed: ['V-virtual-typeahead'],
-    apply: (src) => replaceOnce(src, /React\.useInsertionEffect\(\(\) => \{ rowsRef\.current = rows \}\)/, 'rowsRef.current = rows'),
+    apply: (src) => replaceOnce(src, /const rowsRef = useLatest\(rows\)/, 'const rowsRef = React.useRef(rows)\n  rowsRef.current = rows'),
   },
   {
     id: 'virtual-place-next-rows',
