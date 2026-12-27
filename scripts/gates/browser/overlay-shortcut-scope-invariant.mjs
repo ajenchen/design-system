@@ -22,6 +22,7 @@
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「直接放進 `AspectRatio` 時,預設比例改用那個框的、寬撐滿,剛好填滿」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「自己寫的比例與高度照樣算數」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#視覺 token 「產品在 `tick` 傳了 `fill` 或 `style.fill`、給軸 `stroke`、或用 class 給色,就照產品的」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#滑過指示(Recharts 叫 tooltip cursor) 「帶 = `--neutral-hover`,不描邊,跟資料表格列滑過同一色」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
  *
  * FileViewer 的 window keydown 舊版只排除 input / textarea / contentEditable,其餘一律接手。
@@ -46,7 +47,7 @@
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
- *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、頁面忙時捏合工具列的百分比仍跟圖一致、圖表直接放進比例框時照那個框的比例填滿、自己給的比例與高度照舊、減少動態下輪播換張直接到位(一般設定照滑)。
+ *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、頁面忙時捏合工具列的百分比仍跟圖一致、圖表直接放進比例框時照那個框的比例填滿、自己給的比例與高度照舊、滑過長條圖的帶不描邊、減少動態下輪播換張直接到位(一般設定照滑)。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  *
  * Run: `node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs [--selftest [--shard=<k>/<n>]] [--source]`(讀 `<cwd>/storybook-static`;--source 只跑原始碼段)
@@ -85,7 +86,7 @@ import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { ChartContainer, ChartLabelList } from '@/design-system/components/Chart/chart'
-import { Bar, BarChart, Cell, Funnel, FunnelChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, Bar, BarChart, Cell, ComposedChart, Funnel, FunnelChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
 
 const w = window as any
 w.__log = []
@@ -156,6 +157,22 @@ const CASES: Record<string, () => React.ReactNode> = {
       {box('折線', 'beside', <LineChart data={five}><Line dataKey="value" stroke="var(--color-a)" isAnimationActive={false}><ChartLabelList /></Line></LineChart>)}
       {box('自己給 fill', 'own', bars(<ChartLabelList fill="rgb(200, 0, 0)" />))}
       {box('自己給 style', 'own', bars(<ChartLabelList style={{ fill: 'rgb(200, 0, 0)' }} />))}
+    </div>)}</div>
+  },
+  'chart-cursor': () => {
+    const still = { dataKey: 'amount', isAnimationActive: false }
+    const box = (cell: string, on: string, chart: any) => <div data-cell={cell} data-on={on}><ChartContainer config={{ amount: { label: '金額' } }}>{chart}</ChartContainer></div>
+    const bars = (cursor?: any, more: any = {}) => <BarChart data={SALES} {...more}><XAxis {...(more.layout ? { type: 'number' } : { dataKey: 'month' })} /><YAxis {...(more.layout && { type: 'category', dataKey: 'month' })} /><Tooltip defaultIndex={1} cursor={cursor} /><Bar {...still} stackId="s" /><Bar {...still} stackId="s" /></BarChart>
+    return <div style={{ width: 400 }}>{['light', 'dark'].map((theme) => <div key={theme} data-theme={theme}><span data-band className="bg-neutral-hover">帶</span><span data-line className="border border-border">線</span>
+      {box('長條', 'band', bars())}
+      {box('橫條', 'band', bars(undefined, { layout: 'vertical' }))}
+      {box('產品給填色', 'own-fill', bars({ fill: 'rgb(200, 0, 0)' }))}
+      {box('產品給描邊', 'own-stroke', bars({ stroke: 'rgb(200, 0, 0)' }))}
+      {box('長條加線', 'line', <ComposedChart data={SALES}><XAxis dataKey="month" /><Tooltip defaultIndex={1} /><Bar {...still} /><Line {...still} /></ComposedChart>)}
+      {box('折線', 'line', <LineChart data={SALES}><XAxis dataKey="month" /><Tooltip defaultIndex={1} /><Line {...still} /></LineChart>)}
+      {box('面積', 'line', <AreaChart data={SALES}><XAxis dataKey="month" /><Tooltip defaultIndex={1} /><Area {...still} /></AreaChart>)}
+      {box('雷達', 'line', <RadarChart data={SALES}><PolarAngleAxis dataKey="month" /><Tooltip defaultIndex={1} /><Radar {...still} /></RadarChart>)}
+      {box('散佈', 'line', <ScatterChart><XAxis type="number" dataKey="amount" /><YAxis type="number" dataKey="amount" /><Tooltip defaultIndex={1} /><Scatter data={SALES} isAnimationActive={false} /></ScatterChart>)}
     </div>)}</div>
   },
   'chart-alone': () => <div style={{ width: 400 }}><div data-cell="單獨放">{chart()}</div><AspectRatio ratio={1}><div data-cell="隔一層">{chart()}</div></AspectRatio></div>,
@@ -478,6 +495,15 @@ const MEDIA_ROWS = [
     }))
     const bad = cells.filter((c) => c.got !== c.want)
     return [cells.length === 26 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got || '找不到字'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
+  } },
+  { id: 'chart-cursor', group: 'chart-cursor', show: 'chart-cursor', what: '滑過指示:長條的帶是滑過色、不描邊,其他圖的線是框線色,深淺主題都是;產品自己給色就照產品的', run: async ({ page }) => {
+    const cells = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => {
+      const theme = cell.closest('[data-theme]'), band = getComputedStyle(theme.querySelector('[data-band]')).backgroundColor, line = getComputedStyle(theme.querySelector('[data-line]')).borderTopColor
+      const got = [...cell.querySelectorAll('.recharts-tooltip-cursor')].map((mark) => { const { fill, stroke } = getComputedStyle(mark); return cell.dataset.on === 'line' ? stroke : `${fill} / ${stroke}` })
+      return { cell: `${theme.dataset.theme} ${cell.dataset.cell}`, got: got.join(), want: { band: `${band} / none`, line, 'own-fill': 'rgb(200, 0, 0) / none', 'own-stroke': `${band} / rgb(200, 0, 0)` }[cell.dataset.on] }
+    }))
+    const bad = cells.filter((c) => c.got !== c.want)
+    return [cells.length === 18 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got || '找不到指示'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
   } },
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
   { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'blank', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
@@ -1023,6 +1049,10 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /'chart-4': 'yellow'/, "'chart-4': 'blue'") },
   { id: 'chart-data-label-series-color', group: 'chart-data-label', what: '逐條換色時字仍配系列色', file: CHART, red: ['chart-data-label'],
     apply: (s) => replaceOnce(s, /shapeColors\.set\(index, entry\.fill\)/, 'shapeColors.delete(index)') },
+  { id: 'chart-band-outlined', group: 'chart-cursor', what: '帶也描邊(0.1.0-beta.167:套件升到帶上同時有 fill 與 stroke 之後,線那條規則連帶也套到)', red: ['chart-cursor'],
+    css: '.chart-recharts .recharts-tooltip-cursor[stroke="#ccc"] { stroke: var(--border); }' },
+  { id: 'chart-line-taken-for-band', group: 'chart-cursor', what: '有 fill 就當成帶、不描邊(線也有 fill,整條不見)', red: ['chart-cursor'],
+    css: '.chart-recharts .recharts-tooltip-cursor[fill="#ccc"] { stroke: none; }' },
   { id: 'viewer-steals-combos', group: 'viewer', what: 'FileViewer 不看修飾鍵', file: VIEWER, red: ['viewer-combo'],
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
   { id: 'viewer-forgets-manual', group: 'viewer', what: '只有滾輪 / 捏合 / 雙擊算手動縮放', file: IMAGE, red: ['viewer-key-zoom-info', 'viewer-fast-zoom-info', 'viewer-zero-resize'],

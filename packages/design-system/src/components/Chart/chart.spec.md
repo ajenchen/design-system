@@ -136,11 +136,11 @@ const config = {
 
 ### 滑過指示(Recharts 叫 tooltip cursor)
 
-滑鼠停在圖上時,Recharts 除了浮出提示,還會標出「提示在講哪一個類別」:長條圖是整個類別位置上的一條帶,折線、面積、散佈、雷達圖是一條線。
+滑鼠停在圖上時,Recharts 除了浮出提示,還會標出「提示在講哪一個類別」:長條圖是整個類別位置上的一條帶,折線、面積、散佈、雷達圖與長條加線的組合圖是一條線。
 
 - **為什麼可以有**:圖表不能點,滑過時本來不該變;這是全 DS 滑過原則的例外清單第 ② 項,規則與 Recharts 自己的說明住 `../../../ds-canonical/references/hit-area-canonical.md`「滑過原則」三-2,本檔只寫顏色。
-- **顏色**:Recharts 3.8.1 把兩者寫死成 `#ccc`(帶 [`getCursorRectangle.ts#L22`](https://github.com/recharts/recharts/blob/v3.8.1/src/util/cursor/getCursorRectangle.ts#L22)、線 [`Cursor.tsx#L107`](https://github.com/recharts/recharts/blob/v3.8.1/src/component/Cursor.tsx#L107)),深色主題下是一條亮灰直條。`chart.tsx` 改成:
-  - 帶 = `--neutral-hover`,跟資料表格列滑過同一色。它是半透明的,疊在圖表所在的底(頁面或卡片)上,底色本身不換 —— 跟 `../../tokens/color/color.spec.md`「Hover 換色配對總則」對「底」的做法(疊一層 `--neutral-hover`)同一件事。
+- **顏色**:Recharts 3.11.3 把兩者的填色與描邊都寫死成 `#ccc`([`Cursor.tsx#L57-L60`](https://github.com/recharts/recharts/blob/v3.11.3/src/component/Cursor.tsx#L57-L60)),深色主題下是一條亮灰直條。`chart.css` 改成:
+  - 帶 = `--neutral-hover`,不描邊,跟資料表格列滑過同一色。它是半透明的,疊在圖表所在的底(頁面或卡片)上,底色本身不換 —— 跟 `../../tokens/color/color.spec.md`「Hover 換色配對總則」對「底」的做法(疊一層 `--neutral-hover`)同一件事。
   - 線 = `--border`,比網格線 `--divider` 高一階,才看得出「這條是滑過指示、不是網格」。
   - 只換 Recharts 的預設值(選擇器看屬性值 `#ccc`),跟同檔網格、參考線的覆寫同一種寫法。
 - **為什麼選這兩個顏色**:帶跟表格列同一色,是為了全 DS 同一種滑過語言(2026-09-26 user:「圖表灰帶確保符合我們一致的設計語言且視覺上合理就可以」)。不用 `--muted`:它在本 DS 的意思是「靜態、不可操作的面」(`color.spec.md`「Static Subtle Background」),不是滑過。因此比 MUI X([`ChartsAxisHighlightPath.ts#L10-L22`](https://github.com/mui/mui-x/blob/6503fbca0b62a298eebe6cf1af619a014a0f16b7/packages/x-charts/src/ChartsAxisHighlight/ChartsAxisHighlightPath.ts#L10-L22))與 shadcn([`chart.tsx#L67`](https://github.com/shadcn-ui/ui/blob/98a1fe67/apps/v4/registry/new-york-v4/ui/chart.tsx#L67))淡;要改深淺就改 `--neutral-hover` 那一個值,表格列與圖表一起變。逐點取色的實測 → `governance/archive/2026-12-23-spec-moved/chart.md`。
