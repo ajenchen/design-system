@@ -4009,18 +4009,20 @@ function DataTableInner<TData extends RowData>(
     if (!pass.draft) return
     // 畫完到提交之間又捲了多少,一起算進去(補捲動、列高變了都會叫它重畫,不會走到這裡)。整張都畫時虛擬化器沒在記,看捲動事件;
     // 不當場讀捲動盒:這一刻列已經換了一半,讀到的是瀏覽器收過的位置
-    const { top } = awayRef.current
-    const moved = wasVirtualRef.current ? virtualizerRef.current!.scrollOffset! - shown!.scrollOffset! : top === lastTop ? 0 : top - topNow
+    const [now, then] = wasVirtualRef.current ? [virtualizerRef.current!.scrollOffset!, shown!.scrollOffset] : [awayRef.current.top, lastTop]
+    const moved = now === then ? 0 : now - topNow
     if (pass.row) pass.row.below -= moved
     pass.draft.scrollOffset! += moved
     switchTo(pass.draft)
   })
   const { ids: rowIds, before: rowIdsBefore, keep: mayKeep } = useKeepPlace(rows), box = centerBodyRef.current
-  // 關掉的虛擬化器記的位置是舊的,整張都畫時讀捲動盒
-  const topNow = (wasVirtualRef.current ? shown?.scrollOffset : hidden ? awayRef.current.top : box?.scrollTop) ?? 0, keep = mayKeep && topNow > 0
+  const changed = rowIds !== rowIdsBefore, live = changed && !hidden && wasVirtualRef.current
+  // 關掉的虛擬化器記的位置是舊的,整張都畫時讀捲動盒。換資料時也讀:產品在同一刻自己捲過,虛擬化器晚一格才知道,照它記的算會捲回舊位置
+  const topNow = (live ? box!.scrollTop + shown!._holdOffset : wasVirtualRef.current ? shown?.scrollOffset : hidden ? awayRef.current.top : box?.scrollTop) ?? 0, keep = mayKeep && topNow > 0
+  // 只給這一遍用,不寫進 `shown`:這一遍沒提交時,虛擬化器要等通知到了才知道捲過,才會掛上那裡的列
+  if (live) virtualizerRef.current!.scrollOffset = topNow
   const crossing = wasVirtualRef.current !== useVirtual
   // 要停在原處的那一列。看得見又沒跨門檻的由虛擬化器或瀏覽器自己留;整張都畫的照樣先記著:藏起來跟換資料可能是同一次更新,提交時才知道
-  const changed = rowIds !== rowIdsBefore
   const was = keep && (!hidden && crossing ? changed && rowsDrawn(box!) : !wasVirtualRef.current ? rowsStacked(rowIdsBefore, awayRef.current.heights, resolvedEstimate) : hidden && changed && virtualizerRef.current!.measurementsCache)
   const heldRow = pass.row = was ? heldAmong(was, hidden ? topNow : box!.scrollTop, scrollGeomRef.current.height, rowIdsBefore, rowIds) : null
   const keepPlace = keep && changed && useVirtual && !crossing && !heldRow

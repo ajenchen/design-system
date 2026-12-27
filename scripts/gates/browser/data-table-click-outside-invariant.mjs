@@ -2914,6 +2914,7 @@ const After = ({ rows }: any) => { if (rows !== late.shown) { late.drawn++; if (
 function Late({ n }: any) {
   const [rows, change] = React.useState(() => orders(n)), [limit, cap] = React.useState<any>(300), [beat, again] = React.useState(0), seen = limit === 300 ? rows : limit, columns = React.useMemo(() => cols(true), [])
   React.useLayoutEffect(() => { late.shown = seen; late.drawn = 0 })
+  late.now = (how: string) => { late.wait = null; flushSync(() => change(NEXT[how])) }
   late.start = (how: string, { ms = 0, wait = false }: any) => { late.ms = ms; late.wait = wait && new Promise<void>((go) => { late.go = () => { late.wait = null; go() } }); React.startTransition(() => (how === '拿掉限高' ? cap('none') : change(NEXT[how]))) }
   late.beat = () => { const lost = late.drawn; flushSync(() => again((x) => x + 1)); return lost }
   return <><div style={{ width: 600 }}><DataTable columns={columns} data={rows} getRowId={(r: any) => r.id} maxHeight={limit} aria-label={'採購單' + beat} /></div><React.Suspense fallback={null}>{Array.from({ length: 12 }, (_, i) => <After key={i} rows={seen} beat={beat} />)}</React.Suspense></>
@@ -3033,10 +3034,28 @@ const AGAIN_ROWS = [
       }
       await page.mouse.move(0, 0); return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
     } },
+  { id: 'H-again-jump', group: 'again-jump', show: 'late-200', what: '換資料(新增、刪除)的同一刻產品自己捲:捲回最上面、捲到最底、把某一列捲進來(scrollIntoView)→ 停在產品捲到的地方,不捲回原處;轉場也一樣,而且還沒換上時,捲到的地方照樣掛滿列',
+    run: async ({ page, d }) => {
+      const out = []
+      for (const wait of [false, true]) for (const how of ['加五列', '刪五列']) for (const to of ['最上面', '最底', '某一列']) {
+        await placeAt(page, d, 'late-200')
+        const row = await page.evaluate(({ wait, how, to }) => {
+          const box = document.querySelector('[data-datatable-hscroll]'), last = [...box.querySelectorAll('[data-row-index]')].filter((el) => /PO-\d+/.test(el.textContent)).at(-1)
+          if (to === '某一列') last.scrollIntoView({ block: 'center' }); else box.scrollTop = to === '最底' ? box.scrollHeight : 0
+          const at = [last.textContent.match(/PO-\d+/)[0], last.getBoundingClientRect().top]; if (wait) window.__late.start(how, { wait }); else window.__late.now(how); return at
+        }, { wait, how, to })
+        // 最底容許差一兩列:底下的列掛上才量得到多高,底會跟著長
+        const off = async () => { const { rows, end, top, on } = await page.evaluate((look) => { const box = document.querySelector('[data-datatable-hscroll]'), b = box.getBoundingClientRect(); return { ...new Function('return ' + look)(), end: box.scrollHeight - box.clientHeight, on: [...box.querySelectorAll('[data-row-index]')].filter((el) => { const r = el.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom }).length } }, PLACE_LOOK); return on < 4 ? '沒有列' : to === '某一列' ? shiftOf({ rows: [row] }, { rows }) : to === '最上面' ? Math.round(top) : end - top < 100 ? 0 : Math.round(end - top) }
+        await d.settle(); let mid = 0
+        if (wait) { await page.waitForFunction(() => window.__late.drawn > 0); mid = await off(); await page.evaluate(() => window.__late.go()); await page.waitForFunction(() => window.__late.shown.length !== 200); await d.settle() }
+        out.push([`${wait ? '轉場' : ''}${how}捲到${to}`, mid || await off()])
+      }
+      return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
+    } },
 ]
 const AGAIN_MUTANTS = [
   { id: 'activity-not-away', group: 'again', what: '只認「高是 0」是藏著:`Activity` 藏起來時表格的 ref 被拔掉、讀不到高,當成看得到,藏著時換一次資料就移(修前)', file: DATA_TABLE, red: ['H-again-place', 'H-again-words'],
-    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /!centerBodyRef\.current\?\.clientHeight \/\//, 'centerBodyRef.current?.clientHeight === 0 //'), /hidden \? topNow : box!\.scrollTop/, 'hidden ? topNow : box?.scrollTop ?? 0'), /changed && rowsDrawn\(box!\)/, 'changed && box && rowsDrawn(box)') },
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(replaceOnce(src, /box!\.scrollTop \+ shown!/, '(box?.scrollTop ?? 0) + shown!'), /!centerBodyRef\.current\?\.clientHeight \/\//, 'centerBodyRef.current?.clientHeight === 0 //'), /hidden \? topNow : box!\.scrollTop/, 'hidden ? topNow : box?.scrollTop ?? 0'), /changed && rowsDrawn\(box!\)/, 'changed && box && rowsDrawn(box)') },
   { id: 'activity-twice-from-there', group: 'again', what: '`Activity` 藏著時換第二次,從第一次換完的接著算,不從藏之前那一份開始', file: DATA_TABLE, red: ['H-again-place', 'H-again-words'],
     apply: (src) => replaceOnce(src, /if \(hidden && awayRef\.current\.shown\) switchTo\(awayRef\.current\.shown\)/, '') },
   { id: 'opened-a-frame-late', group: 'again', what: '再打開的那一次提交不當場放位置,等下一格:在畫面更新的回呼裡打開時,第一格停在錯的地方', file: DATA_TABLE, red: ['H-again-place'],
@@ -3051,13 +3070,17 @@ const AGAIN_MUTANTS = [
     apply: (src) => replaceOnce(src, /requestAnimationFrame\(\(\) => store\.show\?\.\(\)\)/, '') },
   { id: 'late-draft-left-in', group: 'again', what: '畫完不換回畫面上那一份:還沒提交時列高變了,照還沒上畫面的列去補,捲動盒被推走(修前)', file: DATA_TABLE, red: ['H-again-late'], apply: LEAVE_DRAFT },
   { id: 'late-scroll-lost', group: 'again', what: '畫完到提交之間又捲的那一段沒有算進去', file: DATA_TABLE, red: ['H-again-late'],
-    apply: (src) => replaceOnce(src, /const moved = wasVirtualRef\.current \? virtualizerRef\.current!\.scrollOffset! - shown!\.scrollOffset! : top === lastTop \? 0 : top - topNow/, 'const moved = 0') },
+    apply: (src) => replaceOnce(src, /const moved = now === then \? 0 : now - topNow/, 'const moved = 0') },
   { id: 'late-scroll-lost-before-virtual', group: 'again', what: '整張都畫、換完才變成虛擬捲動:畫完到提交之間又捲的那一段沒有算進去(虛擬化器那時沒在記)', file: DATA_TABLE, red: ['H-again-late'],
-    apply: (src) => replaceOnce(src, /top === lastTop \? 0 : top - topNow/, '0') },
+    apply: (src) => replaceOnce(src, /\[awayRef\.current\.top, lastTop\]/, '[0, 0]') },
   { id: 'late-range-left', group: 'again', what: '換回畫面上那一份時沒有把「該掛哪些列」一起換回:每捲一下都多重畫一次,轉場一直被打斷、換不上去', file: DATA_TABLE, red: ['H-again-late'],
     apply: (src) => replaceOnce(src, /to\)\.getVirtualItems\(\)/, 'to).getTotalSize()') },
   { id: 'late-closed-early', group: 'again', what: '轉場拿掉限高(換回整張都畫):重畫時就關掉虛擬化器,還沒換上時捲一下,量好的列高已經清了、列不見(修前)', file: DATA_TABLE, red: ['H-again-late'],
     apply: (src) => replaceOnce(src, /enabled: useVirtual \|\| wasVirtualRef\.current/, 'enabled: useVirtual') },
+  { id: 'jump-lost', group: 'again-jump', what: '換資料時照虛擬化器記的捲動位置算:產品在同一刻自己捲的那一下還沒通知到,提交時捲回原處(修前)', file: DATA_TABLE, red: ['H-again-jump'],
+    apply: (src) => replaceOnce(src, /box!\.scrollTop \+ shown!\._holdOffset/, 'shown!.scrollOffset!') },
+  { id: 'jump-told-early', group: 'again-jump', what: '還沒換上就把產品捲到的位置寫進畫面上那一份:捲動的通知到時看起來沒變,那裡的列不掛,整張表是空的', file: DATA_TABLE, red: ['H-again-jump'],
+    apply: (src) => replaceOnce(src, /if \(live\) virtualizerRef\.current!\.scrollOffset = topNow/, 'if (live) virtualizerRef.current!.scrollOffset = shown!.scrollOffset = topNow') },
   { id: 'late-hold-left-in', group: 'again-wheel', what: '換回畫面上那一份時,漏了滾輪正在滾時「先記著、還沒補」的那一段', file: DATA_TABLE, red: ['H-again-wheel'],
     apply: (src) => replaceOnce(src, /, _holdOffset: v\['_holdOffset'\] \}/, ' }') },
   { id: 'hidden-counts-as-closed', group: 'again', what: '看「元素還在不在頁面上」分藏起來與關掉:產品的容器先移走,藏起來就被當成關掉', file: DATA_TABLE, red: ['H-again-handle'],
@@ -3071,7 +3094,7 @@ const JUDGE_BODY = 212
 // 對照組的第 0 片在檔頭就結束了,所以對照組的原始碼段只分給第 1 … n−1 片
 const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } : null
 // 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;第 1 片還有整支的基準,先算進去,不再分突變給它
-const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7 }
+const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10 }
 const ROW_SECS = {
   'G-click-after-overlay': 6, 'M-close-frees-each': 20, 'Q-hide-width-quiet': 7, 'Q-jump-quiet': 4, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
