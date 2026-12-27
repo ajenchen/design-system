@@ -1,6 +1,8 @@
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
+import { isLaidOut } from '@/design-system/lib/when-laid-out'
 
 /**
  * ScrollArea — 自訂樣式的捲動區(Radix ScrollArea primitive 包裝)
@@ -30,6 +32,11 @@ import { cn } from '@/lib/utils'
  * - 單行 truncate(用 text-overflow:ellipsis 就夠)
  * - 極短內容(不會捲動 → 不需 wrapper)
  */
+
+/** 整塊藏著沒有,給捲軸凍住用。只有捲軸不靠滑過就看得到的類型(always / auto / scroll)、而且量過一次之後才有值;沒有值 = 不凍 */
+const BarsHiddenContext = React.createContext<boolean | undefined>(undefined)
+/** 永遠等不完:畫到它,外面那層 Suspense 就把旁邊的一起停住。不用真的 Promise:React 每停一次就在上面多掛一個回呼,收不回來 */
+const Freeze = () => { throw { then() {} } }
 
 const ScrollArea = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.Root>,
@@ -64,11 +71,13 @@ const ScrollArea = React.forwardRef<
   const named = !ownRole && !!(ariaLabel || ariaLabelledby)
   // 不傳 viewportTabIndex、或有名稱時才量(量的是 viewport 本身捲不捲得動);其餘照傳的值,不掛觀察器
   const [viewport, setViewport] = React.useState<HTMLDivElement | null>(null)
-  const overflows = useViewportOverflows(viewportTabIndex === undefined || named ? viewport : null)
+  const barsStay = !!props.type && props.type !== 'hover'
+  const [overflows, hidden] = useViewportOverflows(viewportTabIndex === undefined || named || barsStay ? viewport : null, barsStay)
   const tabIndex = viewportTabIndex === undefined ? (overflows ? 0 : undefined) : (viewportTabIndex ?? undefined)
   const [focused, setFocused] = React.useState(false)
   const names = { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby }
   return (
+  <BarsHiddenContext.Provider value={barsStay ? hidden : undefined}>
   <ScrollAreaPrimitive.Root
     ref={ref}
     className={cn('relative flex flex-col overflow-hidden', className)}
@@ -126,6 +135,7 @@ const ScrollArea = React.forwardRef<
       </span>
     )}
   </ScrollAreaPrimitive.Root>
+  </BarsHiddenContext.Provider>
   )
 })
 ScrollArea.displayName = 'ScrollArea'
@@ -135,8 +145,9 @@ ScrollArea.displayName = 'ScrollArea'
  * viewport 本身(外殼被壓矮)或裡面的內容(圖片載入、文字換行、展開)尺寸一變就重量。
  * 2026-12-01 由 Coachmark 的 useContentRegionOverflows 收進這裡(BL-042,一份判定;Coachmark 改用 ScrollArea 預設)。
  */
-function useViewportOverflows(viewport: HTMLElement | null) {
+function useViewportOverflows(viewport: HTMLElement | null, barsStay: boolean) {
   const [overflows, setOverflows] = React.useState(false)
+  const [hidden, setHidden] = React.useState<boolean>()
   React.useLayoutEffect(() => {
     if (!viewport) {
       setOverflows(false)
@@ -145,30 +156,32 @@ function useViewportOverflows(viewport: HTMLElement | null) {
     const measure = () => {
       // 整塊藏著時四個大小都是 0,不是放得下:留著藏之前的,切回來第一格就在 Tab 路上(BL-1373;同 lib/when-laid-out.ts 的「藏著時不量」)。
       // 不包 whenLaidOut:它一建立就同步讀版面,下面那段說明為什麼這裡不讀
-      if (!viewport.getClientRects().length) return
-      setOverflows(viewport.scrollHeight - viewport.clientHeight > 1 || viewport.scrollWidth - viewport.clientWidth > 1)
+      const shown = isLaidOut(viewport)
+      // 跟 Radix 的通知同一輪送到,它要等下一格才量 → 來得及凍住;再出現時在畫之前放開
+      if (barsStay) flushSync(() => setHidden(!shown))
+      if (shown) setOverflows(viewport.scrollHeight - viewport.clientHeight > 1 || viewport.scrollWidth - viewport.clientWidth > 1)
     }
     // 首次量測交給 ResizeObserver 的首次回呼(observe 之後、下一幀版面算完才送),不在掛載當下同步讀:
     // 浮層開啟時這個 layout effect 夾在 Radix 兩批整頁失效中間,同步讀 scrollHeight = 整頁樣式重算多一次
     // (governance/planning/2026-12-13-bl481-dialog-open-close-performance.md H1)。overflows 只決定 viewport 進不進 Tab 路,
     // 晚一幀不影響畫面;Dialog / Sheet 的開啟落點只找輸入框與按鈕(lib/focus-after-trigger.ts firstOpenFocusTarget),不看它。
-    if (typeof ResizeObserver === 'undefined') {
-      measure()
-      return
-    }
+    // 沒有 ResizeObserver 的只有不算版面的測試環境(jsdom),量也量不到
+    if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
     observer.observe(viewport)
     if (viewport.firstElementChild) observer.observe(viewport.firstElementChild)
     return () => observer.disconnect()
-  }, [viewport])
-  return overflows
+  }, [viewport, barsStay])
+  return [overflows, hidden] as const
 }
 
 const ScrollBar = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
   // asChild Omit(BL-705):子固定是滑塊,傳了合併到的是滑塊、軌道整個不見
   Omit<React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>, 'asChild'>
->(({ className, orientation = 'vertical', ...props }, ref) => (
+>(({ className, orientation = 'vertical', ...props }, ref) => {
+  const hidden = React.useContext(BarsHiddenContext)
+  const bar = (
   <ScrollAreaPrimitive.ScrollAreaScrollbar
     ref={ref}
     orientation={orientation}
@@ -194,7 +207,14 @@ const ScrollBar = React.forwardRef<
       className={cn('relative flex-1 rounded-full bg-[var(--scrollbar-thumb)] hover:bg-[var(--scrollbar-thumb-hover)]')}
     />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
-))
+  )
+  // 整塊藏起來時把捲軸凍住,切回來第一格滑塊就在原位(BL-1385)。
+  // Radix 在尺寸通知之後隔一個 requestAnimationFrame 再加 10 毫秒才量(@radix-ui/react-scroll-area `useResizeObserver` + `useDebounceCallback`),
+  // 沒有開關:藏著時量到 0 就把滑塊拿掉,再出現又要等一輪。藏著的那一刻讓 React 停住這一段:排好的那次量測跟著取消,狀態與 DOM 都留著。
+  // 沒有值就不包:預設類型的捲軸滑過才出現,用不到;伺服器先畫的,接手完成前更新到 Suspense 會丟錯(React #421)。
+  // 試過、不行(2026-12-26 實測):重新掛上 —— 它剛掛上時也是隔兩格才量;讓它藏著時讀到藏之前的大小 —— 滑塊在,但捲動位置讀到 0,先畫在頂端。
+  return hidden === undefined ? bar : <React.Suspense>{hidden && <Freeze />}{bar}</React.Suspense>
+})
 ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)

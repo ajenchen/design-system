@@ -36,6 +36,11 @@
 //
 //   I. 整塊藏起來再切回來(BL-1373):切回來畫完的第一格,`tabindex` 與名稱就跟藏之前一樣,不晚一格才掛回去。
 //
+//   J. 捲軸一直看得到的類型(always / auto,直橫兩條)整塊藏起來再切回來(BL-1385):真正畫出來的前三格,滑塊的位置與長短就跟藏之前一樣,不先少一段時間。
+//
+//   K. 為了 J 停住捲軸的那一段不帶來別的錯(BL-1385):伺服器先畫、瀏覽器接手時 0 個錯(預設與 always);藏著時換成 hover 或拿掉類型,切回來滑過、
+//      捲一下照樣有捲軸;反覆掛上 → 藏 → 拿掉,記憶體收得回來。
+//
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
 //
@@ -47,6 +52,7 @@
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 裡的一個元素,Viewport 有焦點時才放進來,z 1,疊在 z 1 以內的捲動內容上面;不佔 Root 的 `::after`,使用端自己寫的 `after:` 照寫的位置畫;Viewport 自己不 `isolate`,放在捲動區裡的全螢幕層才蓋得過旁邊的面板),內容的 z 值在 1 以內時四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「ScrollArea 本身有內距時,框圖層跟 Viewport 一樣退在內距裡,只看得到一圈」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「- **整塊藏起來再切回來**(切到別的分頁):一直看得到捲軸的類型(`type` 是 always / auto),切回來第一格滑塊就在藏之前的位置與長短,不先消失再出現【AI 推導 2026-12-26,BL-1385】」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「內文有焦點時,在 SurfaceBody 前面放一個跟它同位置、同大小的框元素」
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
@@ -62,6 +68,8 @@
 //       (G)對照組 = 框圖層直接貼 Root 內緣的原始碼(0.1.0-beta.168 修前):有內距的三格框比 Viewport 大一圈,紅;--selftest 判定表三格必紅。
 //       (H)對照組 = 0.1.0-beta.168 沒有 BodyFocusRing 的原始碼:四種外殼的框都整圈沒畫出,紅;--selftest 判定表四格必紅。
 //       (I)對照組 = 0.1.0-beta.168 修前的原始碼(藏著也量):切回來第一格沒有 tabindex、沒有名稱,紅;--selftest 判定表三格必紅。
+//       (J)對照組 = 0.1.0-beta.168 修前的原始碼(藏著時 Radix 照量到的 0 把滑塊拿掉):三條滑塊前 2–4 格都沒畫,紅;--selftest 判定表四格必紅。
+//       (K)對照組 = (J) 的第一版(每一種類型都包 Suspense、停住用的是真的 Promise、換掉類型沒有放開):三件各自紅;--selftest 判定表五格必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -255,8 +263,63 @@ const RESHOW_TABLE = [
   ['正確', { before: '0 / region / 任務清單', hidden: true, first: '0 / region / 任務清單' }, true],
 ]
 
+/**
+ * (J)滑塊。`before` = 藏之前每一條滑塊的框(沒畫 = null)、`frames` = 切回來真正畫出來的前三格
+ * @param {{ before?: Record<string, string|null>, hidden?: boolean, frames?: Record<string, string|null>[] }} m
+ */
+export function judgeBars({ before, hidden, frames }) {
+  const names = Object.keys(before ?? {})
+  if (!hidden || !names.length || names.some((n) => !before[n]) || frames?.length !== 3) return [`捲軸滑塊:沒量到(藏之前 ${JSON.stringify(before)}、藏住 ${hidden}),儀器失效不算通過`]
+  return names.flatMap((n) => {
+    const at = frames.findIndex((f) => f[n] !== before[n])
+    return at < 0 ? [] : [`捲軸滑塊「${n}」:切回來第 ${at + 1} 格是 ${frames[at][n] ?? '沒畫'},應跟藏之前一樣 ${before[n]}(scroll-area.tsx ScrollBar:藏著時凍住)`]
+  })
+}
+const BARS_TABLE = [
+  ['修前形狀:滑塊沒畫', { before: { 直: '292,27,7,42' }, hidden: true, frames: [{ 直: null }, { 直: null }, { 直: '292,27,7,42' }] }, false],
+  ['滑塊在、位置跑到頂端', { before: { 直: '292,27,7,42' }, hidden: true, frames: [{ 直: '292,1,7,42' }, { 直: '292,27,7,42' }, { 直: '292,27,7,42' }] }, false],
+  ['藏之前就沒有滑塊 = 沒量到', { before: { 直: null }, hidden: true, frames: [{}, {}, {}] }, false],
+  ['沒量到 = 紅', {}, false],
+  ['正確', { before: { 直: '292,27,7,42' }, hidden: true, frames: [{ 直: '292,27,7,42' }, { 直: '292,27,7,42' }, { 直: '292,27,7,42' }] }, true],
+]
+
+/** (K)反覆掛上 → 藏 → 拿掉幾次再數一次還活著的 React 節點:每次都收不回的話,至少多這麼多 */
+const CYCLES = 40
+/**
+ * (K)停住捲軸的那一段。`hydrate` = 每一種類型接手時的錯、`swapped` = 藏著時換掉類型,切回來滑過捲一下看到幾條滑塊、`leak` = 再掛上 → 藏 → 拿掉 CYCLES 次之後,還活著的 React 節點多了幾個
+ * @param {{ hydrate?: Record<string, string[]>, swapped?: Record<string, number>, leak?: number }} m
+ */
+export function judgeBarsLife({ hydrate, swapped, leak }) {
+  if (!Object.keys(hydrate ?? {}).length || !Object.keys(swapped ?? {}).length || !Number.isFinite(leak)) return ['停住捲軸的那一段:沒量到,儀器失效不算通過']
+  return [
+    ...Object.entries(hydrate).filter(([, errors]) => errors.length).map(([type, errors]) => `伺服器先畫、瀏覽器接手(類型 ${type}):${errors[0]}(scroll-area.tsx ScrollBar:沒有值就不包 Suspense)`),
+    ...Object.entries(swapped).filter(([, bars]) => !bars).map(([name]) => `藏著時換類型(${name}):切回來滑過、捲一下都沒有捲軸(scroll-area.tsx BarsHiddenContext:不是一直看得到的類型就沒有值)`),
+    ...(leak >= CYCLES ? [`反覆掛上 → 藏 → 拿掉 ${CYCLES} 次:多了 ${leak} 個收不回的 React 節點(scroll-area.tsx Freeze 不能用真的 Promise)`] : []),
+  ]
+}
+const BARS_LIFE_TABLE = [
+  ['接手時丟錯', { hydrate: { 預設: ['#421'], always: [] }, swapped: { 'always → hover': 1 }, leak: 0 }, false],
+  ['換類型後沒有捲軸', { hydrate: { 預設: [] }, swapped: { 'always → hover': 0 }, leak: 0 }, false],
+  ['記憶體收不回來', { hydrate: { 預設: [] }, swapped: { 'always → hover': 1 }, leak: 40 }, false],
+  ['沒量到 = 紅', {}, false],
+  ['記憶體沒量到 = 紅', { hydrate: { 預設: [] }, swapped: { 'always → hover': 1 }, leak: NaN }, false],
+  ['正確', { hydrate: { 預設: [], always: [] }, swapped: { 'always → hover': 2 }, leak: 0 }, true],
+]
+
 function selftest() {
   let fail = 0
+  for (const [name, m, wantPass] of BARS_LIFE_TABLE) {
+    const pass = judgeBarsLife(m).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(停住捲軸的那一段)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
+  for (const [name, m, wantPass] of BARS_TABLE) {
+    const pass = judgeBars(m).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(捲軸滑塊)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
   for (const [name, m, wantPass] of RESHOW_TABLE) {
     const pass = judgeReshow(m).length === 0
     const ok = pass === wantPass
@@ -467,7 +530,7 @@ for (const [name, id, sel] of RING_STORIES) {
 const { bundleDsHarness, compileDsCss } = await import('../../lib/ds-source-harness.mjs')
 const AFTER_HARNESS = `import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 const rows = <div style={{ height: 600 }}><p>任務</p></div>
 createRoot(document.getElementById('root')!).render(<ScrollArea data-bar="" className="h-40 after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-error [&>*]:bg-surface [&_span]:bg-surface">{rows}</ScrollArea>)
 const filled = <div className="relative bg-secondary" style={{ height: 600 }}><p>任務</p></div>
@@ -475,7 +538,9 @@ const ONE_RING = [
   ['沒有內距', {}], ['有內距(class)', { className: 'p-6' }], ['有內距(行內,四邊不同)', { style: { padding: '8px 24px 16px 12px' } }],
   ['有內距,使用端寫 [&>*]:p-* 與 [&_span]:p-*', { className: 'p-6 [&>*]:p-2 [&_span]:p-1' }], ['貼底線', { className: 'border-b-4 border-error' }], ['貼底線 + 有內距', { className: 'border-b-4 border-error p-6' }],
 ]
-createRoot(document.getElementById('rings')!).render(<>{ONE_RING.map(([name, { className = '', style }]: any) => <ScrollArea key={name} data-ring-case={name} className={'h-40 ' + className} style={style}>{filled}</ScrollArea>)}<div id="reshow"><ScrollArea aria-label="任務清單" className="h-40">{filled}</ScrollArea></div></>)`
+createRoot(document.getElementById('rings')!).render(<>{ONE_RING.map(([name, { className = '', style }]: any) => <ScrollArea key={name} data-ring-case={name} className={'h-40 ' + className} style={style}>{filled}</ScrollArea>)}<div id="reshow"><ScrollArea aria-label="任務清單" className="h-40">{filled}</ScrollArea></div>
+<div id="bars" style={{ width: 300 }}>{(['always', 'auto'] as const).map((type) => <ScrollArea key={type} type={type} data-bars={type} className="h-40">{filled}</ScrollArea>)}
+  <ScrollArea type="always" data-bars="always 橫" className="h-40"><div style={{ width: 900, height: 40 }}>任務</div><ScrollBar orientation="horizontal" /></ScrollArea></div></>)`
 const [afterCode, afterCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: AFTER_HARNESS, harnessName: 'own-after.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [AFTER_HARNESS] })])
 const SURFACE_HARNESS = `import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -546,6 +611,87 @@ const reshow = await pg.evaluate(async (vp) => {
   return { before, hidden, first: read() }
 }, VP)
 console.log(`  藏起來再切回來:${JSON.stringify(reshow)}`)
+// (J)滑塊:先捲到一半再藏;第一格 = 那一格最後一支尺寸通知裡、繪製之前讀
+await pg.waitForFunction(() => document.querySelectorAll('#bars [data-bars] .rounded-full').length >= 3, null, { timeout: 10000 }).catch(() => {})
+const bars = await pg.evaluate(async (vp) => {
+  const box = document.querySelector('#bars')
+  const read = () => Object.fromEntries([...box.querySelectorAll('[data-bars]')].map((area) => {
+    const t = area.querySelector('.rounded-full')?.getBoundingClientRect(), o = area.getBoundingClientRect()
+    return [area.dataset.bars, t?.width ? [t.x - o.x, t.y - o.y, t.width, t.height].map((v) => Math.round(v)).join() : null]
+  }))
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms)) // 固定等待:Radix 隔一個畫面更新再加 10 毫秒才量;在計時器裡切回,不在 rAF 裡(會讀到第二格)
+  const atPaint = () => new Promise((done) => requestAnimationFrame(() => {
+    const mark = Object.assign(document.createElement('i'), { style: 'position:fixed;width:1px;height:1px' })
+    document.body.append(mark)
+    const last = new ResizeObserver(() => { last.disconnect(); mark.remove(); done(read()) })
+    last.observe(mark)
+  }))
+  for (const v of box.querySelectorAll(vp)) { v.scrollTop = 100; v.scrollLeft = 100 }
+  await wait(200)
+  const before = read()
+  box.style.display = 'none'
+  await wait(200)
+  const hidden = box.offsetWidth === 0
+  box.style.display = ''
+  return { before, hidden, frames: [await atPaint(), await atPaint(), await atPaint()] }
+}, VP)
+console.log(`  捲軸滑塊:${JSON.stringify(bars)}`)
+// (K)停住捲軸的那一段:伺服器先畫再接手、藏著時換類型、反覆掛上再拿掉
+const LIFE_HARNESS = `import * as React from 'react'
+import { createRoot, hydrateRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { renderToString } from 'react-dom/server.browser'
+import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
+const One = (p: any) => <ScrollArea {...p} style={{ height: 120, width: 200 }}><div style={{ height: 900, width: 700 }}>任務</div><ScrollBar orientation="horizontal" /></ScrollArea>
+const w = window as any, frame = () => new Promise(requestAnimationFrame)
+w.__hydrate = async (type?: string) => {
+  const errors: string[] = [], el = document.createElement('div')
+  el.innerHTML = renderToString(<One type={type} />); document.body.append(el)
+  const root = hydrateRoot(el, <One type={type} />, { onRecoverableError: (e: any) => errors.push(e.message) })
+  for (let i = 0; i < 12; i++) await frame() // 尺寸通知(下一格)與 Radix 的量測(再隔一格加 10 毫秒)都要落在接手之後
+  const live = Object.keys(el.firstElementChild!).some((k) => k.startsWith('__reactFiber'))
+  root.unmount(); el.remove()
+  return live ? errors : null
+}
+const App = () => { const [s, set] = React.useState<any>({ key: 0 }); w.__set = (next: any) => flushSync(() => set(next)); return <div id="life">{s.on && <One key={s.key} type={s.type} />}</div> }
+createRoot(document.getElementById('root')!).render(<App />)
+w.__cycle = async (n: number) => { const box = document.getElementById('life')!; for (let i = 0; i < n; i++) { w.__set({ on: true, key: Math.random(), type: 'always' }); await frame(); await frame(); box.style.display = 'none'; await frame(); await frame(); w.__set({}); box.style.display = '' } }`
+const lifeCode = await bundleDsHarness({ root: process.cwd(), harness: LIFE_HARNESS, harnessName: 'bars-life.tsx' })
+await pg.setContent('<!doctype html><html><body><div id="root"></div></body></html>')
+await pg.addStyleTag({ content: afterCss }); await pg.addScriptTag({ content: lifeCode })
+const life = { hydrate: {}, swapped: {} }
+for (const type of [undefined, 'always']) {
+  const errors = await pg.evaluate((t) => window.__hydrate(t), type)
+  if (errors) life.hydrate[type ?? '預設'] = errors
+}
+for (const to of ['hover', undefined]) {
+  await pg.mouse.move(600, 500)
+  await pg.evaluate(() => window.__set({ on: true, key: Math.random(), type: 'always' })); await settle()
+  await pg.evaluate(() => { document.querySelector('#life').style.display = 'none' }); await settle()
+  await pg.evaluate((type) => window.__set((s) => ({ ...s, type })), to); await settle()
+  await pg.evaluate(() => { document.querySelector('#life').style.display = '' })
+  await pg.hover(`#life ${VP}`); await pg.mouse.wheel(0, 40)
+  life.swapped[`always → ${to ?? '不給'}`] = await pg.waitForFunction(() => [...document.querySelectorAll('#life .rounded-full')].filter((t) => t.getClientRects().length).length, null, { timeout: 5000 }).then((h) => h.jsonValue(), () => 0)
+}
+// 記憶體量「還活著的 React 節點數」:每停一次就多留一個回呼的話,那一格的 Suspense 節點也跟著收不回。數得出整數,不受程式編譯、回收時機影響
+const heap = await pg.context().newCDPSession(pg)
+const fibers = async () => {
+  // 拿掉的節點整批被 React 最後一次更新的舊節點牽著,再更新才放;放掉之後還要回收幾輪才清得完。少一樣讀數就會飄,弄壞的也可能讀成沒事
+  await pg.evaluate(async () => { for (let i = 0; i < 2; i++) { window.__set({ i }); await new Promise(requestAnimationFrame) } })
+  for (let i = 0; i < 3; i++) { await heap.send('HeapProfiler.collectGarbage'); await pg.evaluate(() => new Promise(requestAnimationFrame)) }
+  const { result: proto } = await heap.send('Runtime.evaluate', { expression: `(() => { const e = document.getElementById('life'); return Object.getPrototypeOf(e[Object.keys(e).find((k) => k.startsWith('__reactFiber'))]) })()` })
+  const { objects } = await heap.send('Runtime.queryObjects', { prototypeObjectId: proto.objectId })
+  const { result } = await heap.send('Runtime.callFunctionOn', { objectId: objects.objectId, functionDeclaration: 'function () { return this.length }', returnByValue: true })
+  await heap.send('Runtime.releaseObject', { objectId: objects.objectId })
+  return result.value
+}
+const cycle = () => pg.evaluate((n) => window.__cycle(n), CYCLES)
+await cycle()
+const kept = await fibers()
+await cycle()
+life.leak = await fibers() - kept
+await heap.detach()
+console.log(`  停住捲軸的那一段:${JSON.stringify(life)}`)
 // (H)SurfaceBody:每一格單獨掛(Popover 開著會搶焦點),捲到一半再聚焦
 const surfaceRows = []
 await pg.setContent('<!doctype html><html><body><div id="root"></div></body></html>')
@@ -569,7 +715,7 @@ for (const { name, none } of await pg.evaluate(() => window.__surfaces ?? [])) {
 console.log(`  SurfaceBody 的框:${JSON.stringify(surfaceRows)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeReshow(reshow)]
+const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeReshow(reshow), ...judgeBars(bars), ...judgeBarsLife(life)]
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點、滑塊就在原位)`)
 process.exit(bad.length ? 1 : 0)
