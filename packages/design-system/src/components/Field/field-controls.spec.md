@@ -212,11 +212,14 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 
 | 控件 | `width` 收什麼 |
 |---|---|
-| Input / Select / Combobox / PeoplePicker / DatePicker / DatePicker.Range / TimePicker | `FieldWidth` = `'fill'` / `'hug'` / 數字(TimePicker 也收 `width` 是【AI 推導 2026-11-15】) |
+| Input / Select / PeoplePicker 單選 / DatePicker / DatePicker.Range / TimePicker | `FieldWidth` = `'fill'` / `'hug'` / 數字(TimePicker 也收 `width` 是【AI 推導 2026-11-15】) |
+| Combobox / PeoplePicker 多選 | `'fill'` / 數字(一次放好幾個值,見下方「裝好幾個值的欄位不收 `hug`」) |
 | NumberInput / LinkInput | `'fill'` / 數字(依內容寬會隨輸入跳動、目前沒有情境,不開【AI 推導 2026-11-15】) |
 | Textarea | 不收(多行輸入一律撐滿) |
 
 - **實作只有一份**:所有收 `width` 的控件一律經 `field-wrapper.tsx` 的 `fieldWidthVariant` / `fieldWidthStyle`。Input / NumberInput / LinkInput 的 HTML 原生 `width` / `height` 已從型別拿掉(對文字輸入沒有作用,寫了不報錯也不生效)。這兩支沒有公開出口:產品自己寫的控件,寬度由產品給在自己的外框上。
+- **裝好幾個值的欄位不收 `hug`**(Combobox、PeoplePicker 多選;2026-12-27,待使用者確認):值有幾個會變,放不下又要收成「+N」,依內容寬就有時貼齊內容、有時不貼齊。寫 `width="hug"` 型別會報錯;執行時還是拿到(JavaScript、繞過型別)就當 `fill`。工具列、並排時給數字;要靠內容決定寬的那一塊,欄位照樣寫 `fill`,由外層收縮。
+- **標題旁邊放一小排欄位**:標題寫 `flex-1 min-w-40`,裝欄位的那一排不寫 `flex-1`,欄位才不會在標題還有得讓時先收成「+N」;多選給數字寬最穩【AI 判斷 2026-12-27】。
 - **`hug` 何時不用**:form 直欄(fill 對齊)、DataTable cell(naked 已 `!h-full` 滿格,cell 寬由 column 管)
 - **欄位內搜尋讓位不改欄寬**:可搜尋欄位打開時,用文字畫的值讓位給搜尋框,原本的寬留在那一格 —— hug 欄位打開前後、打的字沒超過那段值之前欄寬不變,打的字比值寬才跟著長。單選、多選(只選「不限」、PeoplePicker 多人只選 1 位的名字)同一條(規則 `../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」、`../PeoplePicker/people-picker.spec.md` §C;單選實作 `../Select/select.tsx` `CustomSelectTriggerContent`;閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs`)。
 - **多選文字標籤不縮成只剩「+N」**:可見數量的是「全部攤開」那一刻的寬,不受上一次決定影響 —— 三顆放得下就三顆都在,容器(`max-w-full`)真的放不下才收進「+N」;父層再變寬就放回去(規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`)。

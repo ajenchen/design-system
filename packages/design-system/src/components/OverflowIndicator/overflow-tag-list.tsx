@@ -92,9 +92,9 @@ function tagRoom(list: HTMLElement, container: HTMLElement, totalCount: number, 
     read() {
       reserveW = reserveEl ? layoutBorderBox(reserveEl).width : 0
       reserve = reserveW > 0 ? gap + reserveW : 0
-      // 唯讀、停用:箭頭只隔 4px,最窄寬要連這一格的留位內距一起算,「+N」才不被裁掉一截
+      // 唯讀、停用箭頭只隔 4px,檢視右邊就是下一個東西:最窄寬要連這一格的留位內距一起算,「+N」才不被裁掉一截、不凸出去
       const { paddingLeft, paddingRight } = getComputedStyle(container)
-      room = container.parentElement?.matches('[data-field-mode="readonly"], [data-field-mode="disabled"]') ? (parseFloat(paddingLeft) || 0) + (parseFloat(paddingRight) || 0) : 0
+      room = container.parentElement?.matches('[data-field-mode="readonly"], [data-field-mode="disabled"], [data-overflow-host]') ? (parseFloat(paddingLeft) || 0) + (parseFloat(paddingRight) || 0) : 0
       if (prefix.length > 1) return // 內容沒換:照上次量的,只有這一格的寬變了
       // Tag 寬:量 paint target `[data-tag-root]`(2026-05-18 Round 5:wrapper 可能被 consumer 的 class 撐寬)。
       // 量的是沒有寬上限變數時的寬(Tag 自己的 160px 上限照舊):比可用寬還寬的那顆本來就放不進

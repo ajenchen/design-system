@@ -143,7 +143,7 @@ function ComboboxTagStack({
       {content}
     </div>
   )
-  return alone ? <div data-overflow-host="" className="flex flex-1 min-w-0">{row}</div> : row
+  return alone ? <div data-overflow-host="" className="flex flex-1 min-w-min">{row}</div> : row
 }
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -183,10 +183,10 @@ export interface ComboboxProps {
   mode?: FieldMode
   /** Field chrome variant. Default = context.variant ?? 'default'. Per-prop override. */
   variant?: FieldVariant
-  /** 寬度軸 — `fill` 填滿容器(default)/ `hug` 依內容收縮:value 寬 + slot 元素寬 + gap +
-   *  field 內 padding / 數字 = 固定寬(px,窄容器裡不超出容器);chrome 與互動不變。
+  /** 寬度軸 — `fill` 填滿容器(default)/ 數字 = 固定寬(px,窄容器裡不超出容器);chrome 與互動不變。
+   *  不收 `'hug'`:值有幾個會變,放不下又要收成「+N」,依內容寬會有時貼齊、有時不貼齊;執行時還是拿到就當 `fill`。
    *  SSOT → field-controls.spec.md「寬度軸(width: fill / hug)」。 */
-  width?: FieldWidth
+  width?: Exclude<FieldWidth, 'hug'>
   error?: boolean
   size?: 'sm' | 'md' | 'lg'
   options: ComboboxOption[]
@@ -311,7 +311,7 @@ export interface ComboboxProps {
    * @internal PeoplePicker 內部協議 — end-user 勿用(2026-10-07,待辦總帳 K4 驗證回報)。
    * `tagRenderer` 在欄位內搜尋框開著(`ComboboxTagRenderState.searchActive`)時**讓位**出去的那段文字 —— PeoplePicker 多人只選 1 位時是那個人的名字
    * (people-picker.spec.md §C open + inline-search 列)。名字讓位之後,它原本佔的寬併進搜尋框那一格(看不見的量尺),
-   * 欄寬因此不因打開而變、打的字沒超過名字之前也不變;沒有這一格時依內容寬(`width="hug"`)的欄位一打開就縮(實測 154.92 → 85.8px)。
+   * 欄寬因此不因打開而變、打的字沒超過名字之前也不變;沒有這一格時寬跟著內容走的欄位(外層貼齊內容)一打開就縮(實測 154.92 → 85.8px)。
    * 只在 `tagRenderer` 真的讓位時傳(PeoplePicker 用同一個判斷式決定兩件事);不讓位的 Tag(有框)不傳。
    */
   yieldedTagText?: string
@@ -899,7 +899,7 @@ function CustomCombobox({
             )}
             {/* 讓位的值留下的寬(2026-10-07,待辦總帳 K4 驗證回報「hug 欄位一打開縮 69px」):值裡用文字畫的部分讓位給搜尋框之後,
                 它原本佔的寬併進這一格 —— 看不見、高 0、讀屏略過的量尺,與上面打字量尺同一種(這一格的寬 = 兩者取大)。
-                所以依內容寬(`width="hug"`)的欄位打開前後欄寬一樣,打的字沒超過那段值之前也一樣,超過才跟著字長(同一般欄位內搜尋);
+                所以外層貼齊內容時,欄位打開前後欄寬一樣,打的字沒超過那段值之前也一樣,超過才跟著字長(同一般欄位內搜尋);
                 填滿寬的欄位看不出差別(這一格本來就吃掉這一列剩下的空間)。兩種讓位,量尺內容照「關著時那一段原本是什麼」:
                 · 只選「不限」:關著時「不限」就畫在這一格裡(上面那層字),打字讓位後留下「不限」本身的寬;
                 · PeoplePicker 多人 1 位(`yieldedTagText`):關著時名字在 Tag 那一格、後面接著這一格空的插入點,所以留下「名字 + 一個插入點空白」
@@ -1053,7 +1053,7 @@ const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
     // 「過 WCAG 2.2 AA(24×24)」已於 2026-09-24 撤回(本 DS 以滑鼠精度為前提,見
     // ds-canonical/references/hit-area-canonical.md「本 DS 不採納觸控尺寸建議」);
     // 同時把 24 門檻的出處從 overlay-surface.spec.md 的舊段落(只記檔名不記行號:那份規格常改、行號會漂;該段 2026-09-27 起住 overlay-chrome-sizing.spec.md「為什麼用負 margin 而非 fixed wrapper / size="xs"」)改指真正的 owner(上一行)。
-    return <CustomCombobox {...props} size={size} __triggerRef={ref} />
+    return <CustomCombobox {...props} width={(props.width as FieldWidth) === 'hug' ? 'fill' : props.width} size={size} __triggerRef={ref} />
   }
 )
 Combobox.displayName = 'Combobox'

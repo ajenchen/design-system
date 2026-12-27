@@ -70,9 +70,9 @@ export interface PeoplePickerProps extends Omit<React.HTMLAttributes<HTMLDivElem
   mode?: FieldMode
   /** Field chrome variant(對齊 Select / Combobox)*/
   variant?: FieldVariant
-  /** 寬度軸 — `fill` 填滿容器(default)/ `hug` 依內容收縮(value 寬 + slot 寬 + gap + 內 padding)/ 數字 = 固定寬(px,
-   *  窄容器裡不超出容器);chrome 與互動不變。SSOT → field-controls.spec.md「寬度軸(width: fill / hug)」。 */
-  width?: FieldWidth
+  /** 寬度軸 — `fill` 填滿容器(default)/ 數字 = 固定寬(px,窄容器裡不超出容器);單選另收 `hug` 依內容收縮(`SinglePersonProps`)。
+   *  多選不收 `hug`:理由與執行時的處理同 Combobox `width`。SSOT → field-controls.spec.md「寬度軸(width: fill / hug)」。 */
+  width?: Exclude<FieldWidth, 'hug'>
   size?: 'sm' | 'md' | 'lg'
   /** 當前已選的人(單選 PersonValue,多選 PersonValue[])*/
   value?: PersonValue | PersonValue[] | null
@@ -178,10 +178,13 @@ export interface PeoplePickerProps extends Omit<React.HTMLAttributes<HTMLDivElem
   'aria-label'?: string
 }
 
-const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(function PeoplePicker({
+/** 單選:一個值,`width` 照 Select 可以依內容寬 */
+type SinglePersonProps = Omit<PeoplePickerProps, 'value' | 'width'> & { value?: PersonValue | null; width?: FieldWidth }
+
+const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | SinglePersonProps>(function PeoplePicker({
   mode: modeProp,
   variant: variantProp,
-  width,
+  width: widthProp,
   size: sizeProp,
   value,
   onChange,
@@ -234,6 +237,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   const fieldCtx = useFieldContext()
   const resolvedVariant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
   const isMulti = Array.isArray(value)
+  const width = isMulti && widthProp === 'hug' ? 'fill' : widthProp
   const isEmpty = !value || (isMulti && value.length === 0)
   // 觸控多選跟桌機一樣(2026-12-20 user 回答協調者選項題「乙:改成跟桌機一樣，用頭像疊在一起顯示。缺點是在手機上比較容易誤刪。」
   // 原話「改成跟桌機一樣」,取代 2026-08-05 的「觸控多選在 form surface 自動換成 pill」):不看裝置,照 consumer 給的 multiDisplay。
@@ -300,8 +304,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
   // Merge ref:forward to parent + capture for ResizeObserver
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, useRowFloor(ref))
 
-  // 頭像堆疊填滿寬、固定寬時最窄留一個頭像(0、1 位照 md 的大小);依內容寬的由分寬那一支給,表格格子的寬 = 欄寬,都不留
-  const stackAvatarPx = !isMulti || width === 'hug' || surface !== 'form' ? undefined
+  // 頭像堆疊最窄留一個頭像(0、1 位照 md 的大小);表格格子的寬 = 欄寬,不留
+  const stackAvatarPx = !isMulti || surface !== 'form' ? undefined
     : selectedKeys.length > 1 ? AVATAR_STACK_AVATAR_PX[size] : multiDisplay === 'stack' ? AVATAR_STACK_AVATAR_PX.md : undefined
   // ── mode='view' ────────────────────────────────────────────────────────
   // Default(showDisplayEndIcon=false):裸 PersonDisplay / MultiPersonDisplay(理由:檢視態只顯示值,見 prop docblock)。
@@ -601,7 +605,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps>(functio
       // SSOT helper `getPeoplePickerTagWrapperClass(count)` 集中,future 改 wrapper 行為改一處。
       // 搜尋框在欄位內時,多人 1 位那一格只拿自己要的寬(不跟搜尋框那一格平分空間;helper 註解)
       tagWrapperClassName={getPeoplePickerTagWrapperClass(selectedKeys.length, searchIn === 'trigger')}
-      // 名字讓位之後留下它的寬(搜尋框那一格的量尺;依內容寬的欄位打開前後欄寬不變 —— spec.md §C open + inline-search 列,2026-10-07 待辦總帳 K4)
+      // 名字讓位之後留下它的寬(搜尋框那一格的量尺;外層貼齊內容時,欄位打開前後欄寬不變 —— spec.md §C open + inline-search 列,2026-10-07 待辦總帳 K4)
       yieldedTagText={soleName}
       // 2026-05-16 真 root cause fix:overflow chip wrapper 套同 「-ml-0.5」 讓 chip 物理上
       // 跟 avatar 同 slot(等寬同 step,non-overlapping 多 24px 區塊不再 saw)。對齊 user
