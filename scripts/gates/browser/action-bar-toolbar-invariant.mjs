@@ -548,8 +548,12 @@ const PROBE_LABEL = () => {
   const gap = parseFloat(cs.columnGap) || 0
   const outer = (el) => { const s = getComputedStyle(el); return el.getBoundingClientRect().width + (parseFloat(s.marginLeft) || 0) + (parseFloat(s.marginRight) || 0) }
   const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).position !== 'absolute'
-  const contentW = bar.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
+  const barW = bar.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)
     - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0)
+  // 工具列有最窄寬(收到底還留著的那幾顆):整排比上一層寬時,多出來的那一段要扣掉,才是真的留給它的寬
+  const row = bar.parentElement, rs = getComputedStyle(row), mates = Array.from(row.children).filter(shown)
+  const rowW = row.clientWidth - (parseFloat(rs.paddingLeft) || 0) - (parseFloat(rs.paddingRight) || 0)
+  const contentW = barW - Math.max(0, mates.reduce((sum, el) => sum + outer(el), (parseFloat(rs.columnGap) || 0) * (mates.length - 1)) - rowW)
   const kids = Array.from(bar.children).filter(shown)
   const used = kids.reduce((s, el) => s + outer(el), 0) + gap * Math.max(0, kids.length - 1)
   const items = Array.from(bar.querySelectorAll('[data-label-item]')).map((el) => {

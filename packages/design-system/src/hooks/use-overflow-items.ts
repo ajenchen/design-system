@@ -547,6 +547,20 @@ const COLLAPSE_AXES: Record<'horizontal' | 'vertical', CollapseAxis> = {
   },
 }
 
+/**
+ * `Toolbar` 已經在最窄寬,同一排還是比上一層寬:不夠的寬不在工具列身上(它有最窄寬),要看上一層的孩子加起來有沒有超過。
+ * 只認上一層是不折行的橫排;其他用 `useOverflowCollapse` 的沒有最窄寬,一律不算。
+ */
+function toolbarRowSpills(container: HTMLElement, axis: CollapseAxis): boolean {
+  const row = container.parentElement
+  const least = parseFloat(container.style.getPropertyValue('--action-bar-min-size'))
+  if (!row || !container.hasAttribute('data-toolbar') || !(axis.box(container) <= least + FIT_EPSILON_PX)) return false
+  const cs = getComputedStyle(row)
+  if (!/flex$/.test(cs.display) || !cs.flexDirection.startsWith('row') || cs.flexWrap !== 'nowrap') return false
+  const kids = Array.from(row.children).filter((el) => el.getClientRects().length > 0 && !/^(absolute|fixed)$/.test(getComputedStyle(el).position))
+  return kids.reduce((sum, el) => sum + axis.outer(el), axis.gap(cs) * (kids.length - 1)) > axis.content(row) + FIT_EPSILON_PX
+}
+
 /** 沒註冊、以下限計的子項(標題、搜尋框、並排的下拉)現在的下限(computed `min-inline-size`,直向 `min-block-size`)與上一次決定時記下的,有一個不同就是變了(已卸載的不算) */
 function floorsChanged(floors: Map<HTMLElement, string>, axis: CollapseAxis): boolean {
   for (const [el, was] of floors) if (el.isConnected && axis.floor(getComputedStyle(el)) !== was) return true
@@ -659,7 +673,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   const observer = React.useRef<ResizeObserver | null>(null)
   /** 這次決定用過的寬(ResizeObserver 拿來比:一樣就不重算)、沒註冊、以下限計的子項各自的下限(視窗尺寸變了拿來比:`floorsChanged`),
    *  與當時沒註冊的直屬子項(`unregistered`:增減了拿來比) */
-  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element>; gap: number } | null>(null)
+  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element>; gap: number; spills: boolean } | null>(null)
   /** 監看中的「沒註冊、照常量」的子項 → 平常(不是攤開量的那一刻)最後看到的寬;還沒回報過 = undefined */
   const watched = React.useRef(new Map<Element, number | undefined>())
   /** 註冊有變(新項目、換優先順序、換群組、卸載)就加一:layout effect 只在它變了時重量 */
@@ -1004,13 +1018,14 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const iconOnly = done.filter((o) => o.kind === 'label' && !collapsed.has(o.i)).map((o) => o.i).sort((a, b) => a - b)
     const menu = done.filter((o) => o.kind === 'menu').map((o) => o.i).sort((a, b) => a - b)
     apply(collapsed)
-    used.current = { contentW, widths, floors, unregistered, gap }
+    const spills = toolbarRowSpills(container, axis)
+    used.current = { contentW, widths, floors, unregistered, gap, spills }
     watch(asIs, registered)
     textPx.current = readText(textPx.current)
     const groupOf = new Map<number, string>()
     for (const o of done) if (o.kind === 'collapse') groupOf.set(o.i, o.group)
-    // 收完仍放不下:做完 k 步之後(k 可能已是全部)工具列仍比容器寬
-    const overflowsAfterCollapse = contentAt[k] + triggerAt[k] > contentW + FIT_EPSILON_PX
+    // 收完仍放不下:做完 k 步之後(k 可能已是全部)工具列仍比容器寬,或(`Toolbar`)整排仍比上一層寬
+    const overflowsAfterCollapse = spills || contentAt[k] + triggerAt[k] > contentW + FIT_EPSILON_PX
     return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, menu, overflowsAfterCollapse }
   }, [apply, axis, readText, orientation, registeredElements, watch])
 
@@ -1082,6 +1097,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
         return Math.abs(rowSize - was) > FIT_EPSILON_PX
       }
       if (t === container) return Math.abs(axis.observedContent(entry) - u.contentW) > FIT_EPSILON_PX
+      // 工具列停在最窄寬時自己不再變窄,整排放不放得下要看上一層
+      if (t === container.parentElement) return toolbarRowSpills(container, axis) !== u.spills
       // borderBoxSize 本身就是版面值(不受 transform 影響);舊瀏覽器沒給時同樣量版面盒
       const now = axis.observedBox(entry) ?? axis.box(t)
       if (watched.current.has(t)) {
@@ -1113,6 +1130,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       observer.current = ro
       ro.observe(container)
       if (row) ro.observe(row)
+      if (container.parentElement && container.hasAttribute('data-toolbar')) ro.observe(container.parentElement)
       for (const [, r] of items.current) ro.observe(r.el, { box: 'border-box' })
       for (const [, el] of triggers.current) ro.observe(el, { box: 'border-box' })
       for (const [, el] of dividers.current) ro.observe(el, { box: 'border-box' })
