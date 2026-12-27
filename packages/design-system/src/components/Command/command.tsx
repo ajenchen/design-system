@@ -29,6 +29,7 @@ import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { isOwnPointerTarget, keepFocusOnPointerPress } from "@/design-system/lib/pointer-press"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { hasSlotContent } from '@/design-system/lib/slot-content'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
 type CommandSize = 'sm' | 'md' | 'lg'
 
@@ -163,7 +164,7 @@ const isSame = (a: number, b: number) => Math.abs(a - b) < 1
 function rowPlace(row: HTMLElement) {
   const value = row.getAttribute('data-value'), box = row.closest<HTMLElement>('[data-radix-scroll-area-viewport]'), port = box?.getBoundingClientRect(), r = row.getBoundingClientRect()
   if (!box || !port) return { value, top: 0, room: 0, seen: true, whole: true }
-  const scale = box.offsetHeight / port.height || 1 // 浮層的進場動畫從 95% 放大,量到的是縮小後的距離 → 換算回版面的(同 lib/layout-box.ts 說的那一類)
+  const scale = layoutBorderBox(box).height / port.height || 1 // 浮層的進場動畫從 95% 放大,量到的是縮小後的距離 → 換算回版面的。高要含小數:取整數的話,離得遠的那一項會差幾十 px
   return { value, top: (r.top - port.top) * scale, room: port.height * scale, seen: r.bottom > port.top && r.top < port.bottom, whole: r.top >= port.top - 1 && r.bottom <= port.bottom + 1 }
 }
 
@@ -204,7 +205,10 @@ function followListContent(root: HTMLElement, kept?: ReturnType<typeof rowPlace>
       if (active !== first) moveCursorToFirstOption(root)
     } else if (active && last?.seen) {
       const now = rowPlace(active)
-      if (now.value === last.value && !now.whole && !(now.seen && isSame(now.top, last.top) && isSame(now.room, last.room))) active.scrollIntoView({ block: 'nearest' })
+      if (now.value === last.value && !now.whole) {
+        if (now.seen && isSame(now.top, last.top) && isSame(now.room, last.room)) return // 沒動就不重記:清單每格矮半個 px 慢慢縮時,差距要累計得起來
+        active.scrollIntoView({ block: 'nearest' })
+      }
     }
     note()
   }

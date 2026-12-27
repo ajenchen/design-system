@@ -621,7 +621,7 @@ const MUTANTS = [
     what: '反白在露出半截的那一列就把它捲成整列 —— 滑過去、點它,清單在滑鼠底下自己動',
     file: 'components/Command/command.tsx',
     expectRed: ['L-half-row-click-stays'],
-    apply: (src) => replaceOnce(src, / && !\(now\.seen && isSame\(now\.top, last\.top\) && isSame\(now\.room, last\.room\)\)/, ''),
+    apply: (src) => replaceOnce(src, /if \(now\.seen && isSame\(now\.top, last\.top\) && isSame\(now\.room, last\.room\)\) return/, ''),
   },
   {
     id: 'date-time-always-beside',

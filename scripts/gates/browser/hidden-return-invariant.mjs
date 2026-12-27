@@ -47,7 +47,8 @@ const tabs = () => <div style={{ width: 300 }}><Held first="t0">{(value: any, se
 const projects = (n: number) => many(n, (i) => <CommandItem key={i} value={'專案 ' + (i + 1)}>{'專案 ' + (i + 1)}</CommandItem>)
 const commands = () => <Held first="專案 30">{(value: any, set: any) => <div style={{ width: 300 }}><Command value={value} onValueChange={set}><CommandInput placeholder="搜尋專案" /><CommandList>{projects(60)}</CommandList></Command></div>}</Held>
 const photos = (opts: any) => () => <Held first={{ opts, album: 'a' }}>{(now: any) => <div style={{ width: 300, padding: 40 }}><Carousel aria-label="活動" opts={now.opts}><CarouselContent key={now.album}>{many(6, (i) => <CarouselItem key={i}><div style={{ height: 80 }}>{'第 ' + (i + 1) + ' 張'}</div></CarouselItem>)}</CarouselContent><CarouselNext /></Carousel></div>}</Held>
-const pickOne = () => <Select aria-label="專案" defaultOpen value="p40" onChange={nothing} options={many(60, (i) => ({ value: 'p' + (i + 1), label: '專案 ' + (i + 1) }))} />
+const shrinking = () => <Held first={260}>{(height: number) => <div style={{ width: 300 }}><Command defaultValue="專案 30"><CommandInput placeholder="搜尋專案" /><CommandList maxHeight={height}>{projects(60)}</CommandList></Command></div>}</Held>
+const picking = (count: number, at: number, maxHeight?: number) => () => <Select aria-label="專案" defaultOpen value={'p' + at} onChange={nothing} maxHeight={maxHeight} options={many(count, (i) => ({ value: 'p' + (i + 1), label: '專案 ' + (i + 1) }))} />
 const CASES: Record<string, () => React.ReactNode> = {
   week: calendar, slot: calendar, 'week-first': calendar, 'week-switched': calendar,
   card: () => <div style={{ width: 400, height: 420, position: 'relative', display: 'flex' }}><AgentPanel open onClose={nothing}><AgentConversation><AgentMessage role="agent">請選一組</AgentMessage></AgentConversation><div className="relative"><AgentPromptInput value="" onValueChange={nothing} onSubmit={nothing} attachments={[]} onRemoveAttachment={nothing} onAddAttachment={nothing} /><AgentDecisionCard questions={ASK} onSubmit={nothing} onCancel={nothing} /></div></AgentPanel></div>,
@@ -61,8 +62,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'month-picked': () => <Held first={{ from: DAY }}>{(range: any, set: any) => <DateGrid mode="range" numberOfMonths={2} defaultMonth={range?.from} today={DAY} selected={range} onSelect={set} />}</Held>,
   'range-time': () => <DatePicker.Range aria-label="展期" showTime defaultOpen value={[null, null]} onChange={nothing} disabledDate={(day: Date) => day <= new Date()} />,
   command: commands, 'command-moved': commands,
-  'command-shorter': () => <Held first={260}>{(height: number) => <div style={{ width: 300 }}><Command defaultValue="專案 30"><CommandInput placeholder="搜尋專案" /><CommandList maxHeight={height}>{projects(60)}</CommandList></Command></div>}</Held>,
-  select: pickOne, 'select-half': pickOne,
+  'command-shorter': shrinking, 'command-shrink': shrinking,
+  select: picking(60, 40), 'select-half': picking(60, 40), 'select-fraction': picking(300, 290, 220.45),
   'command-late': () => <Held first={0}>{(n: number) => <div style={{ width: 300 }}><Command defaultValue="專案 30"><CommandInput placeholder="搜尋專案" /><CommandList>{projects(n)}</CommandList></Command></div>}</Held>,
   viewer: () => <FileViewer open onOpenChange={nothing} files={DRAWINGS} />,
   zoom: () => <FileViewer open onOpenChange={nothing} files={DRAWINGS.slice(0, 1)} />,
@@ -129,8 +130,10 @@ const CELLS = [
   { id: 'command-moved', group: 'command', what: '藏著的時候反白換成別項,打開就看得到那一項', want: 'true', read: ACTIVE_SEEN, act: scrollTo(100), hidden: (page) => page.evaluate(() => window.__pick('專案 55')) },
   { id: 'command-late', group: 'command', what: '選項還沒來就藏起,藏著時才到,打開看得到反白的那一項', want: 'true', read: ACTIVE_SEEN, hidden: (page) => page.evaluate(() => window.__pick(60)) },
   { id: 'command-shorter', group: 'command', what: '藏著的時候清單變矮,打開看得到反白的那一項', want: 'true', read: ACTIVE_SEEN, hidden: (page) => page.evaluate(() => window.__pick(120)) },
+  { id: 'command-shrink', group: 'command', what: '開著時清單每格矮半個 px 慢慢縮,反白的那一項一直看得到,藏起再打開也是', want: 'true', read: ACTIVE_SEEN, act: (page) => page.evaluate(async () => { for (let h = 260; h >= 250; h -= 0.5) { window.__pick(h); await new Promise(requestAnimationFrame) } }) },
   { id: 'select', motion: 'no-preference', times: 2, what: '下拉選單捲到哪(打開時有放大的進場動畫),連藏兩次', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 300`), moved: true },
   { id: 'select-half', group: 'select', motion: 'no-preference', what: '下拉選單捲到反白那一項只露出一半', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 961`), moved: true },
+  { id: 'select-fraction', group: 'select', motion: 'no-preference', times: 2, what: '下拉選單的高帶小數、反白在很遠的地方,連藏兩次', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 500`), moved: true },
   { id: 'viewer', what: '檔案檢視器看到第幾個檔', read: `document.querySelector('[role="dialog"]').textContent.match(/圖面 \\d/)[0]`, act: async (page) => { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight') } },
   { id: 'zoom', what: '檔案檢視器把圖放大了', read: `Math.round(document.querySelector('[role="dialog"] img').getBoundingClientRect().width)`, act: (page) => page.click('[role="dialog"] button[aria-label*="放大"]') },
 ]
@@ -149,7 +152,7 @@ const row = ({ id, group = id, what, read, act, hidden, want, ways = WAYS, late 
       await page.waitForFunction(() => !document.querySelector('[data-stage]').checkVisibility())
       if (hidden) { await hidden(page); await d.settle() }
       const [frames] = await Promise.all([page.evaluate(([r, tap]) => window.__frames(r, tap), [read, how.tap === true]), how.tap && page.click('[data-open]')]); await d.settle()
-      for (const value of [...frames, await now()]) all.add(value)
+      for (const value of [...frames, await now().catch(() => '讀不到')]) all.add(value)
     }
     if ([...all].some((value) => value !== to)) bad.push(`${way}:該是 ${to},打開後 ${[...all].join(' → ')}`)
   }
@@ -184,9 +187,11 @@ const MUTANTS = [
   ['command-strict', 'command', '第一格之前收掉就忘了,嚴格模式打開時多跑一次又捲走', 'components/Command/command.tsx', swap(/let last = kept /, 'let last: typeof kept = undefined ')],
   ['command-moved', 'command-moved', '不看反白是不是還是同一項就放回去', 'components/Command/command.tsx', swap(/now\?\.value === kept\.value/, 'now')],
   ['command-shorter', 'command-shorter', '擺回去之後不看清單變矮了', 'components/Command/command.tsx', swap(/last = kept; follow\(\)/, 'note()')],
-  ['select', ['select', 'select-half'], '進場動畫縮小著時量到多少就當多少', 'components/Command/command.tsx', swap(/box\.offsetHeight \/ port\.height \|\| 1/, '1')],
+  ['select', ['select', 'select-half', 'select-fraction'], '進場動畫縮小著時量到多少就當多少', 'components/Command/command.tsx', swap(/layoutBorderBox\(box\)\.height \/ port\.height \|\| 1/, '1')],
+  ['select-fraction', 'select-fraction', '用取整數的高去換算', 'components/Command/command.tsx', swap(/layoutBorderBox\(box\)\.height/, 'box.offsetHeight')],
+  ['command-shrink', 'command-shrink', '差不到 1px 也重記,慢慢縮的差距累計不起來', 'components/Command/command.tsx', swap(/(isSame\(now\.room, last\.room\)\)) return/, '$1 return note()')],
   ['select-half', 'select-half', '差零點幾 px 就當成動過,把它整列捲進來', 'components/Command/command.tsx', swap(/Math\.abs\(a - b\) < 1/, 'a === b')],
-  ['command-late', ['command', 'command-late', 'command-shorter'], '沒有記過也放回最上面', 'components/Command/command.tsx', swap(/const putBack = \(\) => \{/, "$&\n    if (!kept) { port?.scrollTo({ top: 0 }); note() }")],
+  ['command-late', ['command', 'command-late', 'command-shorter', 'command-shrink'], '沒有記過也放回最上面', 'components/Command/command.tsx', swap(/const putBack = \(\) => \{/, "$&\n    if (!kept) { port?.scrollTo({ top: 0 }); note() }")],
   ['viewer', 'viewer', '每次打開都回到第一個檔(修前)', 'components/FileViewer/file-viewer.tsx', swap(/isNewOpen\(open, initialIndex, files\.length, indexProp\) && /)],
   ['zoom', 'zoom', '每次打開都重設倍率(修前)', 'components/FileViewer/image-renderer.tsx', swap(/if \(!isNewUrl\(file\.url\)\) return\n/)],
 ].map(([id, red, what, file, apply]) => { const reds = [red].flat(); return { id: `${id}-again`, group: CELLS.find((c) => c.id === reds[0]).group ?? reds[0], what, file, red: reds, apply } })
