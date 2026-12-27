@@ -226,7 +226,7 @@ Checkbox 和 Radio 是**選擇控件**:長相共用一套,差別只有形狀和�
 
 `mode?: 'edit' | 'view' | 'readonly' | 'disabled'`(沒寫時跟著 Field,都沒有就是 `'edit'`)。四種的共同規則 → `../Field/field-controls.spec.md`「Mode — 表單三態」;Checkbox 的樣子:
 - `edit`:可勾選。
-- `view`:只畫值 —— 勾 / 叉 / 橫槓圖示,`text-foreground`,不可互動、沒有外框;DataTable 布林格不編輯時共用。圖示唯一住所 = `../SelectionControl/boolean-value.tsx`。叉用中性色、不用紅:「否」是值,不是錯誤(MUI X DataGrid [GridRootStyles.ts#L702-L707](https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L702-L707)、React-admin [BooleanField.tsx#L34-L35](https://github.com/marmelab/react-admin/blob/v5.10.0/packages/ra-ui-materialui/src/field/BooleanField.tsx#L34-L35))。
+- `view`:只畫值 —— 勾 / 叉 / 橫槓圖示,`text-foreground`,不可互動、沒有外框;DataTable 布林格不編輯時共用。**CheckboxGroup 的選項連名稱一起畫**:排法同唯讀那一列,方框換成圖示,沒勾的也列 —— 欄位標籤是整組的名字,只剩圖示看不出是哪一項【AI 推導】。圖示唯一住所 = `../SelectionControl/boolean-value.tsx`。叉用中性色、不用紅:「否」是值,不是錯誤(MUI X DataGrid [GridRootStyles.ts#L702-L707](https://github.com/mui/mui-x/blob/7d387072c89002693bd423eef0b3ab6db87837f9/packages/x-data-grid/src/components/containers/GridRootStyles.ts#L702-L707)、React-admin [BooleanField.tsx#L34-L35](https://github.com/marmelab/react-admin/blob/v5.10.0/packages/ra-ui-materialui/src/field/BooleanField.tsx#L34-L35))。
 - `readonly`:放在 Field 裡而且沒有自己的標籤 → 灰框 + 勾 / 叉 / 橫槓【AI 推導,BL-269】;單獨用或自帶標籤 → 正常色、鎖互動(`../SelectionControl/selection-item.spec.md`「唯讀」)。
 - **部分勾選(`checked="indeterminate"`)在 `view` 與 Field 內的 `readonly` 畫橫槓**,跟可以改時同一個符號,讀屏念「部分勾選」(`boolean-value.mixed`);畫成叉會被讀成「全部沒勾」。依據:三家唯讀時的部分勾選都照畫橫槓 —— [Carbon](https://carbondesignsystem.com/components/checkbox/usage/)「Unselected, selected and indeterminate checkboxes across focus, disabled, read-only, error, and warning states.」;[Spectrum 2](https://github.com/adobe/react-spectrum/blob/881262e6fd6c425207965b4f2d5d30388049db94/packages/@react-spectrum/s2/src/Checkbox.tsx#L247-L249)「renderProps.isIndeterminate && ( <DashIcon」,不看唯讀;[Vuetify](https://github.com/vuetifyjs/vuetify/blob/eeb745cbfe9430a6456e522764e2cb412d89e7ae/packages/vuetify/src/components/VSelectionControl/VSelectionControl.tsx#L108-L112)「props.indeterminate ? props.indeterminateIcon」,同樣不看唯讀。`view` 沿用唯讀那一種符號
 - `disabled`:與 `disabled` 參數等效(變灰、不可聚焦)。DataTable 格子沒有停用態。
@@ -312,7 +312,7 @@ Checkbox 靠它知道自己在不在群組裡:
 - 單一 Checkbox:`aria-describedby`、`aria-invalid`、`aria-errormessage`、`aria-required`,唯讀灰框同樣接。
 - CheckboxGroup:群組帶名稱、說明與 `aria-invalid`;`aria-errormessage` 由每個方框各自帶(`role="group"` 不在它的適用角色)。必填不接:`group` 不支援 `aria-required`,每格各帶會變成「每一項都要勾」。
 - 唯讀灰框的半選輸出 `aria-checked="mixed"`。
-- `view` 的名稱 = 欄位標籤 + 是 / 否 / 部分勾選,例「已同意條款 是」;自帶 `aria-label` 時照自帶的。
+- `view` 的名稱 = 欄位標籤 + 是 / 否 / 部分勾選,例「已同意條款 是」;自帶 `aria-label` 時照自帶的。CheckboxGroup 的選項 = 選項名稱 + 是 / 否 / 部分勾選,例「電子郵件 是」。
 
 **唯讀**:輸出 `aria-readonly`,Field 內的灰框與單獨用的都一樣。
 

@@ -156,7 +156,7 @@ const COMPONENTS = {
 }
 /** 有檢視態但不用在這裡量的元件檔,與原因 */
 const NOT_MEASURED = {
-  'Checkbox/checkbox.tsx': '檢視態是勾 / 叉 / 橫槓圖示,沒有值文字(符號由 control-value-invariant.mjs 量)',
+  'Checkbox/checkbox.tsx': '檢視態是勾 / 叉 / 橫槓圖示,沒有值文字(符號由 control-value-invariant.mjs 量;CheckboxGroup 裡的選項名稱也在那一支跟唯讀逐項比)',
   'Switch/switch.tsx': '檢視態跟 Checkbox 同一顆圖示,沒有值文字',
   'Field/field.tsx': '只排標籤與控件的位置,不畫值',
   'Field/field-value-display.tsx': 'Slider 與 SegmentedControl 的檢視態就是它,由那兩個元件量',

@@ -185,9 +185,11 @@ const DESC_FONT: Record<RowTextKind, Record<SizeKey, string>> = {
   scanning: { sm: 'var(--font-caption-size)', md: 'var(--font-caption-size)', lg: 'var(--font-body-size)' },
 }
 function ContentSlot({ mode, htmlFor, disabled, label, description, sizeKey, labelClampClass, descClampClass }: ContentSlotProps) {
+  // 沒有控件可以點(CheckboxGroup 的檢視模式):名稱是一般文字,不是 <label>,也不是手形
+  const Name = (htmlFor ? 'label' : 'span') as 'label'
   return (
     <div className="min-w-0 flex-1">
-      <label
+      <Name
         htmlFor={htmlFor}
         // 2026-06-10 a11y:styled-disabled label 明告 inactive(WCAG 1.4.3 豁免可機判;對齊 FieldLabel 同修;a11y 補強不動 SSOT = AUTO 分權,user 要求所有任務都做到完美完整)
         aria-disabled={disabled || undefined}
@@ -195,12 +197,12 @@ function ContentSlot({ mode, htmlFor, disabled, label, description, sizeKey, lab
           'block break-words',
           labelClampClass,
           // 唯讀點了不會變,游標是一般箭頭(selection-item.spec.md「唯讀」)。唯讀記號在控件上(整組唯讀由 RadioGroup 往下傳),這裡看它,不用每個使用端再說一次;唯讀的組裡停用的那一項是禁止符號,所以唯讀那條要排除停用
-          disabled ? 'text-fg-disabled cursor-not-allowed' : 'text-foreground cursor-pointer [[data-selection-control]:has([data-readonly=true]):not(:has([data-disabled]))~*>&]:cursor-default [[data-selection-control]:has([data-disabled])~*>&]:cursor-not-allowed',
+          disabled ? 'text-fg-disabled cursor-not-allowed' : !htmlFor ? 'text-foreground' : 'text-foreground cursor-pointer [[data-selection-control]:has([data-readonly=true]):not(:has([data-disabled]))~*>&]:cursor-default [[data-selection-control]:has([data-disabled])~*>&]:cursor-not-allowed',
           !disabled && DISABLED_BY_CONTROL_TEXT,
         )}
       >
         {label}
-      </label>
+      </Name>
       {description && (
         <p
           // 2026-09-29 a11y(待辦總帳 OE21):與上方 label 同一條理由 —— 說明文字跟著降成 fg-disabled 時也要明告 inactive,

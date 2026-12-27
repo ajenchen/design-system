@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#`mode` prop(Field mode,正交於 size) 「**部分勾選(`checked="indeterminate"`)在 `view` 與 Field 內的 `readonly` 畫橫槓**」
+ * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#`mode` prop(Field mode,正交於 size) 「CheckboxGroup 的選項連名稱一起畫」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「Checkbox 部分勾選 = Minus 橫槓」
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#唯讀 「游標在控件與文字上都是一般箭頭,不是手形」
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#停用 「**照控件的狀態**:控件停用了,同一列的文字與圖示就跟著變、游標是禁止符號,不用在列上再寫一次 `disabled`」
@@ -8,6 +9,8 @@
  * @gate-contract
  *   保證: 控件的值怎麼顯示、怎麼改。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
+ *        CheckboxGroup 的選項在檢視時(group-names):每一項都列(沒勾的也列)、圖示對、讀屏念一次「選項名稱 + 是 / 否」,名稱不是手形;圖示在唯讀方框的正中間,名稱與說明的位置、字級、行高、字色、列高、
+ *        換行跟同一組唯讀逐項相同(直排、橫排、窄到換行、頭像加說明、lg)。
  *        自己帶文字的勾選框、單選、開關(cursor-on-text):文字上的游標,唯讀是一般箭頭、停用是禁止符號、可以改是手形;單選另有一格整組停用、選項列自己沒寫停用;可以改的一列、說明裡放了另一列停用的,外層仍是手形、一般字色;反過來外層停用、裡面那一列可用時,裡面的仍是手形、一般字色(圖示也是);唯讀也一樣不影響另一列。唯讀的組裡停用的那一項仍是禁止符號。
  *        單選與分段選擇的選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起(selected-text):唯讀與純顯示都只有選中那一項的字、一行高。
  *        範圍滑桿的 Home / End 改的是正在操作的那一顆(slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
@@ -39,6 +42,7 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Mail } from 'lucide-react'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { CheckboxGroup } from '@/design-system/components/Checkbox/checkbox-group'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { SelectionItem } from '@/design-system/components/SelectionControl/selection-item'
@@ -72,7 +76,17 @@ const TEXTS: Record<string, any> = {
   segmentedCard: <SegmentedControl value="sms"><Card><View value="mail" /></Card><Card><View value="sms" /></Card></SegmentedControl>,
 }
 const Texts = () => <>{['view', 'readonly'].flatMap((mode) => Object.entries(TEXTS).map(([k, control]) => <div key={mode + k} data-text={mode + ' ' + k}><Field mode={mode as any}><FieldLabel>通知方式</FieldLabel>{control}</Field></div>))}</>
-w.__show = (id: string) => root.render(<TooltipProvider key={id}><div data-case={id}>{id === 'cursor' ? <Ways /> : id === 'texts' ? <Texts /> : Object.entries(CELLS).map(([k, control]) => <div key={k} data-v={k}><Field mode={id as any}><FieldLabel>專案通知</FieldLabel>{control}</Field></div>)}</div></TooltipProvider>)
+// 勾選群組的檢視與唯讀各畫一次,逐項比
+const person = (alt: string) => ({ src: '', alt })
+const GROUPS: Record<string, { size?: 'lg'; width?: number; el: any }> = {
+  down: { el: <CheckboxGroup><Checkbox label="電子郵件" checked /><Checkbox label="簡訊" checked={false} /><Checkbox label="手機推播" description="登入過手機版才收得到" checked /></CheckboxGroup> },
+  across: { el: <CheckboxGroup orientation="horizontal"><Checkbox label="電子郵件" checked /><Checkbox label="簡訊" checked={false} /><Checkbox label="手機推播" checked /></CheckboxGroup> },
+  narrow: { width: 150, el: <CheckboxGroup><Checkbox label="每週一寄送專案進度與待辦事項摘要" description="寄到登入用的信箱,週末不寄" icon={Mail} checked /><Checkbox label="簡訊" checked={false} /><Checkbox label="手機推播" checked /></CheckboxGroup> },
+  faces: { el: <CheckboxGroup><Checkbox label="Ada Chen" description="設計師" avatar={person('Ada Chen')} checked /><Checkbox label="Bo Lin" avatar={person('Bo Lin')} checked={false} /><Checkbox label="Cy Wu" description="工程師" readingMode="scanning" avatar={person('Cy Wu')} checked /></CheckboxGroup> },
+  large: { size: 'lg', el: <CheckboxGroup><Checkbox label="電子郵件" checked /><Checkbox label="簡訊" checked={false} /><Checkbox label="手機推播" description="登入過手機版才收得到" checked /></CheckboxGroup> },
+}
+const Groups = () => <>{['view', 'readonly'].flatMap((mode) => Object.entries(GROUPS).map(([k, { size, width = 320, el }]) => <div key={mode + k} data-group={mode + ' ' + k} style={{ width }}><Field mode={mode as any} size={size}><FieldLabel>通知方式</FieldLabel>{el}</Field></div>))}</>
+w.__show = (id: string) => root.render(<TooltipProvider key={id}><div data-case={id}>{id === 'cursor' ? <Ways /> : id === 'groups' ? <Groups /> : id === 'texts' ? <Texts /> : Object.entries(CELLS).map(([k, control]) => <div key={k} data-v={k}><Field mode={id as any}><FieldLabel>專案通知</FieldLabel>{control}</Field></div>)}</div></TooltipProvider>)
 root.render(<p data-harness-ready="">ready</p>)
 `
 /** 每一格 = 圖示 + 讀屏念的值 + 標籤以外的文字(應該沒有) */
@@ -109,9 +123,38 @@ const selectedTextRow = { id: 'selected-text', group: 'boolean', show: 'texts', 
   const want = { wrapped: '簡訊', row: '簡訊', card: '簡訊', heading: '簡訊', separate: 'sms', unlisted: 'fax', segmented: '簡訊', segmentedCard: '簡訊' }
   return [['view', 'readonly'].every((mode) => Object.entries(want).every(([k, text]) => got[`${mode} ${k}`] === text)), JSON.stringify(got)]
 } }
+/** 勾選群組的檢視:每一項的圖示與名稱都在,排法跟唯讀逐項相同 */
+const groupNamesRow = { id: 'group-names', group: 'boolean', show: 'groups', what: '勾選群組的檢視:沒勾的也列,圖示與名稱都在、讀屏念一次「選項名稱 + 是 / 否」、名稱不是手形;排法與唯讀逐項相同', run: async ({ page }) => {
+  const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-group]')].map((el) => {
+    const group = el.querySelector('[role="group"]'), at = group.getBoundingClientRect(), near = (n) => Math.round(n * 2) / 2
+    return [el.dataset.group, [...group.children].map((row) => {
+      const box = row.getBoundingClientRect(), walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT), texts = []
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (n.parentElement.closest('.sr-only')) continue // 只給讀屏的「是 / 否」
+        const range = document.createRange(); range.selectNodeContents(n)
+        const style = getComputedStyle(n.parentElement)
+        texts.push([n.textContent, ...[...range.getClientRects()].map((q) => [q.left - at.left, q.top - at.top, q.width, q.height].map(near).join(',')), style.fontSize, style.lineHeight, style.color].join(' '))
+      }
+      const cell = row.querySelector('[data-selection-control]') ?? row, icon = cell.querySelector('svg'), mark = (cell.querySelector('[role="checkbox"]') ?? icon).getBoundingClientRect()
+      return { layout: [near(box.left - at.left), near(box.top - at.top), near(box.width), near(box.height), ...texts].join(' | '), icon: /lucide-(minus|check|x)\b/.exec(icon?.getAttribute('class') ?? '')?.[1], center: [near((mark.left + mark.right) / 2 - at.left), near((mark.top + mark.bottom) / 2 - at.top)].join(','), hand: getComputedStyle(row.querySelector('[class*="break-words"]') ?? row).cursor === 'pointer' }
+    })]
+  })))
+  const wrong = []
+  for (const key of Object.keys(got).filter((k) => k.startsWith('view ')).map((k) => k.slice(5))) {
+    const view = got[`view ${key}`], read = got[`readonly ${key}`]
+    if (view.map((row) => row.icon).join() !== 'check,x,check') wrong.push(`${key} 圖示 ${view.map((row) => row.icon ?? '沒有').join()}`)
+    if (view.some((row) => row.hand)) wrong.push(`${key} 名稱是手形`)
+    if (view.map((row) => row.center).join() !== read.map((row) => row.center).join()) wrong.push(`${key} 圖示中心 ${view[0].center}、唯讀方框中心 ${read[0].center}`)
+    read.forEach((row, i) => { if (view[i]?.layout !== row.layout) wrong.push(`${key} 第 ${i + 1} 項排法:檢視「${view[i]?.layout ?? '沒有這一列'}」、唯讀「${row.layout}」`) })
+  }
+  // 讀屏念的整段(瀏覽器的無障礙樹):每一項只念一次名稱,值接在後面
+  const said = (await page.locator('[data-group="view down"] [role="group"]').ariaSnapshot()).replace(/^- group "通知方式":\s*/, '').replace(/\s*- (?:text: |paragraph: )/g, ' ').trim()
+  if (said !== '電子郵件 是 簡訊 否 手機推播 是 登入過手機版才收得到') wrong.push(`讀屏念「${said}」`)
+  return [Object.keys(got).length === 10 && wrong.length === 0, wrong.length ? wrong.slice(0, 4).join(';') : `${Object.keys(got).length / 2} 種群組,每項與唯讀相同`]
+} }
 const booleanExit = await runSourceRows({
   name: 'field-view-boolean', harness: BOOLEAN_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
-  rows: [cursorRow, selectedTextRow, ...['view', 'readonly'].flatMap((mode) => {
+  rows: [cursorRow, selectedTextRow, groupNamesRow, ...['view', 'readonly'].flatMap((mode) => {
     const [mixed, yes, no] = mode === 'view' ? ['部分勾選', '是', '否'] : ['mixed', 'true', 'false']
     return [
       booleanRow('mixed', mode, `Checkbox ${mode}:部分勾選 = 橫槓、有勾 = 勾、沒勾 = 叉;讀屏分得出三種;沒有文字`, { mixed: `minus ${mixed}`, on: `check ${yes}`, off: `x ${no}` }),
@@ -139,11 +182,25 @@ const booleanExit = await runSourceRows({
       apply: (s) => { const next = s.replaceAll('[[data-selection-control]:has([data-disabled])~*>&]', 'group-has-[>[data-selection-control]_[data-disabled]]/selection-item'); if (next === s) throw new Error('SELFTEST-STALE outer-disabled-leaks'); return next } },
     { id: 'nested-disabled-leaks', group: 'boolean', what: '說明裡放了停用的一列,外層也變成停用的樣子', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
       apply: (s) => { const next = s.replaceAll('[[data-selection-control]:has([data-disabled])~*>&]', 'group-has-[[data-selection-control]_[data-disabled]]/selection-item'); if (next === s) throw new Error('SELFTEST-STALE nested-disabled-leaks'); return next } },
+    { id: 'group-view-names-dropped', group: 'boolean', what: '勾選群組的檢視只剩圖示,看不到是哪一項(修前)', file: 'components/Checkbox/checkbox.tsx', red: ['group-names'],
+      apply: (s) => replaceOnce(s, /if \(!namedOption\) return valueEl/, 'return valueEl') },
+    { id: 'group-view-checked-only', group: 'boolean', what: '勾選群組的檢視不列沒勾的', file: 'components/Checkbox/checkbox.tsx', red: ['group-names'],
+      apply: (s) => replaceOnce(s, /if \(!namedOption\) return valueEl/, '$&\n      if (!resolvedChecked) return null') },
+    { id: 'group-view-icon-off', group: 'boolean', what: '圖示在格子裡靠左,比唯讀的方框偏 1–2px', file: 'components/Checkbox/checkbox.tsx', red: ['group-names'],
+      apply: (s) => replaceOnce(s, /'items-center justify-center', CHECKBOX_BOX_SIZE/, "'items-center', CHECKBOX_BOX_SIZE") },
+    { id: 'group-view-icon-narrower', group: 'boolean', what: '圖示的格子比方框小,名稱比唯讀往左', file: 'components/Checkbox/checkbox.tsx', red: ['group-names'],
+      apply: (s) => replaceOnce(s, /namedOption && \['items-center justify-center', CHECKBOX_BOX_SIZE\[sizeKey\]\]/, 'false') },
+    { id: 'group-view-name-twice', group: 'boolean', what: '圖示自己也念,名稱與值各念兩次', file: 'components/Checkbox/checkbox.tsx', red: ['group-names'],
+      apply: (s) => replaceOnce(s, /valueInName \? \{\} : \{ role: 'img'/, "false ? {} : { role: 'img'") },
+    { id: 'group-view-value-unread', group: 'boolean', what: '讀屏只念名稱,沒念有沒有勾', file: 'components/Checkbox/checkbox.tsx', red: ['group-names'],
+      apply: (s) => replaceOnce(s, /<span className="sr-only"> \{viewAriaLabel\}<\/span>/, '') },
+    { id: 'group-view-name-pointer', group: 'boolean', what: '檢視的名稱點不了卻是手形', file: 'components/SelectionControl/selection-item.tsx', red: ['group-names'],
+      apply: (s) => replaceOnce(s, /!htmlFor \? 'text-foreground' : /, '') },
     { id: 'mixed-as-false', group: 'boolean', what: '部分勾選畫成叉(修前)', file: 'components/SelectionControl/boolean-value.tsx', red: ['mixed-view', 'mixed-readonly'],
       apply: (s) => replaceOnce(s, /checked === 'indeterminate' \? Minus : checked \? Check : X/, 'checked === true ? Check : X') },
     { id: 'switch-view-no-icon', group: 'boolean', what: 'Switch 檢視態沒有圖示', file: 'components/Switch/switch.tsx', red: ['switch-view'],
       apply: (s) => replaceOnce(s, /<BooleanValueIcon checked=\{isChecked\} size=\{sizeKey\} \/>/, '{null}') },
-    { id: 'value-with-text', group: 'boolean', what: '圖示旁邊多了文字', file: 'components/SelectionControl/boolean-value.tsx', red: ['mixed-view', 'mixed-readonly', 'switch-view', 'switch-readonly'],
+    { id: 'value-with-text', group: 'boolean', what: '圖示旁邊多了文字', file: 'components/SelectionControl/boolean-value.tsx', red: ['group-names', 'mixed-view', 'mixed-readonly', 'switch-view', 'switch-readonly'],
       apply: (s) => replaceOnce(s, /return (<Icon aria-hidden className=\{cn\(booleanIconSize\[size\], 'text-foreground', className\)\} \/>)/, 'return <>$1<span>已開啟</span></>') },
   ],
 })

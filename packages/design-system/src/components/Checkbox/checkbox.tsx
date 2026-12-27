@@ -97,7 +97,7 @@ export interface CheckboxProps
   /**
    * Field mode(2026-05-05 Phase B3 align):
    *   edit     — 一般可互動 checkbox(預設)
-   *   view     — **純展示**:渲染 Check / X icon(true=勾 / false=叉,無互動 primitive、無 input chrome);
+   *   view     — **純展示**:渲染 Check / X icon(true=勾 / false=叉,無互動 primitive、無 input chrome),CheckboxGroup 裡連選項名稱一起畫;
    *              DataTable boolean cell 同一場景。取代既有 BooleanDisplay。
    *   readonly — 同 readOnly prop:checkbox 視覺保留 + 鎖互動 + a11y readonly signal
    *   disabled — 同 disabled prop:降色 + 鎖互動
@@ -239,6 +239,21 @@ const Checkbox = React.forwardRef<
     // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref。
     const setRef = useComposedRefs<HTMLButtonElement>(innerRef, ref)
 
+    // 帶名稱的那一列:可以改、唯讀、停用、群組裡的檢視都是這一份,只換前面那一格。檢視沒有控件可以點,不給 controlId
+    const optionRow = (control: React.ReactNode, name: React.ReactNode, controlId?: string) => (
+      <SelectionItem
+        control={control}
+        label={name}
+        description={effectiveDescription}
+        icon={icon}
+        avatar={avatar}
+        readingMode={readingMode}
+        htmlFor={controlId}
+        disabled={controlId !== undefined && effectiveDisabled}
+        size={sizeKey}
+      />
+    )
+
     // ── mode='view'(下移至所有 hooks 之後,per #35 Rules of Hooks)──────────
     // 純展示模式:無互動 primitive、渲染 Check / X / Minus icon(true=勾 / false=叉 / 部分勾選=橫槓,中性 foreground 色)。
     // boolean 值展示符號 SSOT = SelectionControl/boolean-value.tsx(勾/叉 icon + 中性色 + M22 世界級對照)。取代 BooleanDisplay。
@@ -251,7 +266,10 @@ const Checkbox = React.forwardRef<
       // 群組裡的選項不接:欄位標籤是整組的名字,已由群組帶
       const namedByField = shouldSuppressLabel && consumerLabel == null && ownFieldLabelId != null
       const viewId = idProp ?? (namedByField ? generatedId : undefined)
-      return (
+      // 群組裡的選項連名稱一起畫(checkbox.spec.md「`mode` prop」);值接在名稱後面念(「電子郵件 是」),圖示自己不念,名稱才不會念兩次
+      const namedOption = insideGroup && hasSlotContent(effectiveLabel)
+      const valueInName = namedOption && consumerLabel == null
+      const valueEl = (
         <span
           {...(namedByField ? { 'aria-labelledby': `${ownFieldLabelId} ${viewId}` } : {})}
           {...restDomProps}
@@ -260,13 +278,15 @@ const Checkbox = React.forwardRef<
           // CheckboxGroup 裡的選項不掛(那是一組選項列,不是這一欄的值)
           {...fieldFramelessValueProps(framelessInField)}
           ref={ref as React.Ref<HTMLSpanElement>}
-          role="img"
-          aria-label={viewAriaLabel}
-          className="inline-flex"
+          {...(valueInName ? {} : { role: 'img', 'aria-label': viewAriaLabel })}
+          // 群組裡:格子跟方框一樣大、圖示置中,圖示與名稱就跟唯讀的方框與名稱同一個位置
+          className={cn('inline-flex', namedOption && ['items-center justify-center', CHECKBOX_BOX_SIZE[sizeKey]])}
         >
           <BooleanValueIcon checked={resolvedChecked} size={sizeKey} />
         </span>
       )
+      if (!namedOption) return valueEl
+      return optionRow(valueEl, valueInName ? <>{effectiveLabel}<span className="sr-only"> {viewAriaLabel}</span></> : effectiveLabel)
     }
 
     // ── mode='readonly' in Field(2026-06-12 起「灰框 + 勾/叉」,AI 推導;2026-07-09 ✓/— glyph → Check/X icon)─
@@ -358,19 +378,7 @@ const Checkbox = React.forwardRef<
     if (!hasSlotContent(effectiveLabel)) return rootEl
 
     // 有 label → 透過 SelectionItem 包裝（control 在左、label+description 在右）
-    return (
-      <SelectionItem
-        control={rootEl}
-        label={effectiveLabel}
-        description={effectiveDescription}
-        icon={icon}
-        avatar={avatar}
-        readingMode={readingMode}
-        htmlFor={inputId}
-        disabled={effectiveDisabled}
-        size={sizeKey}
-      />
-    )
+    return optionRow(rootEl, effectiveLabel, inputId)
   }
 )
 Checkbox.displayName = CheckboxPrimitive.Root.displayName
