@@ -11,7 +11,7 @@
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Arrow Props(API 契約,2026-07-18 決策14) 「換成別的 variant 就照那個 variant 在頁面上的樣子,跟著頁面的深淺色」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「對話框、側板、檢視器開著時,外層把整塊藏起來再切回來,本體與遮罩直接在定位,不重播;收起、再打開、收到一半又打開照樣播」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「對話框、側板、檢視器、Popover、選單、名片、提示開著時,外層把整塊藏起來再切回來,本體與遮罩直接在定位,不重播;收起、再打開、收到一半又打開照樣播」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「圖片載入後才墊,載入中不會先閃一塊白」
