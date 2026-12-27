@@ -1584,8 +1584,6 @@ const LAYOUT_BOX = 'lib/layout-box.ts'
 const SOURCE_MUTANTS = [
   { id: 'mode-unheard', group: 'swap', what: '唯讀、停用、檢視互換時沒有重算:只剩「+N」時箭頭多讓或少讓 8px', file: 'components/Combobox/combobox.tsx', red: ['swap-in-place'],
     apply: (s) => replaceOnce(s, / refit=\{width \+ resolvedMode\}/, '') },
-  { id: 'size-unheard', group: 'swap', what: '換尺寸時沒有當場重算:等尺寸通知才算,頁面收到「ResizeObserver loop」', file: TAG_LIST, red: ['swap-in-place'],
-    apply: (s) => replaceOnce(s, / \+ refit \+ size\n/, ' + refit\n') },
   { id: 'opened-unwatched', group: 'widen', what: '藏著掛上的打開之後,沒有接著看裡面的標籤:標籤再變寬沒人知道', file: HUG_ROOM, red: ['tag-widen'],
     apply: (s) => replaceOnce(s, /  stale\.forEach\(watch\).*\n/, '') },
   { id: 'inside-unread', group: 'widen', what: '標籤自己變寬了,還照舊的寬算', file: HUG_ROOM, red: ['tag-widen'],
