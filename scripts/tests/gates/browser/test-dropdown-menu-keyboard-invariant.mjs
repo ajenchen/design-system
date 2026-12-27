@@ -12,7 +12,7 @@
  * 量不到必須回 'instrument',不得被讀成 pass 或 fail(M37 第八個形狀:沒觀察到 ≠ 沒發生)。
  */
 import assert from 'node:assert/strict'
-import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
+import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeItemRemoval, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
 
 /** 開關列契約全對的一格(其餘格各改一個欄位) */
 const SW_OK = { role: 'menuitemcheckbox', ariaChecked: 'false', switchState: 'unchecked', switchHidden: true, switchFocused: false, switchAfterLabel: true, endGap: 12, endGapMax: 13 }
@@ -20,7 +20,17 @@ const SW_OK = { role: 'menuitemcheckbox', ariaChecked: 'false', switchState: 'un
 /** 選單裡一列一般項目量到的樣子(其餘格各改一個欄位) */
 const ROW_OK = { role: 'menuitem', text: '設定', left: 9, width: 206, height: 32, textLeft: 12, textTop: 6.9, hover: '反白 底 灰 框 無' }
 
+/** 焦點那一項被拿掉:該接的都接到(其餘格各改一個欄位) */
+const REMOVED_OK = { before: '複製連結', from: '複製連結', frames: ['刪除檔案', '刪除檔案'], down: '封存', expected: { to: '刪除檔案', down: '封存' } }
+
 const cases = [
+  // ── 焦點那一項被拿掉 ──
+  ['焦點那一項被拿掉:接到下一項、↓ 走得動', judgeItemRemoval(REMOVED_OK), 'pass'],
+  ['焦點那一項被拿掉:掉到頁面', judgeItemRemoval({ ...REMOVED_OK, frames: ['頁面', '頁面'], down: '頁面' }), 'fail'],
+  ['焦點那一項被拿掉:晚一格才接到', judgeItemRemoval({ ...REMOVED_OK, frames: ['頁面', '刪除檔案'] }), 'fail'],
+  ['焦點那一項被拿掉:接到了、↓ 走錯項', judgeItemRemoval({ ...REMOVED_OK, down: '預覽' }), 'fail'],
+  ['焦點那一項被拿掉:拿掉之前焦點不在那一項', judgeItemRemoval({ ...REMOVED_OK, before: '預覽' }), 'instrument'],
+  ['焦點那一項被拿掉:一格都沒讀到', judgeItemRemoval({ ...REMOVED_OK, frames: [] }), 'instrument'],
   // ── 選單項是使用端的元素(asChild)──
   ['asChild 按下去:動作一次、onSelect 一次、選單關', judgeOwnElementPress({ ran: 1, selected: 1, openAfter: 0 }), 'pass'],
   ['asChild 按下去:方向鍵走不到,什麼都沒跑', judgeOwnElementPress({ ran: 0, selected: 0, openAfter: 1 }), 'fail'],

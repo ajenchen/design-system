@@ -24,6 +24,7 @@ import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
 import { passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
 import { isInChildLayer } from '@/design-system/lib/overlay-nesting'
+import { useItemRemovalRelay } from './dropdown-menu-item-removal'
 
 /**
  * Radix 「點到 / 聚焦到外面」事件(與 @radix-ui/react-dismissable-layer dist/index.d.ts 的 PointerDownOutsideEvent | FocusOutsideEvent 同形)。
@@ -318,6 +319,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     modal,
   })
   const attachExitFocus = exitFocus.ref
+  const attachItemRemoval = useItemRemovalRelay() // 焦點那一項被拿掉 → 接到下一項(dropdown-menu-item-removal.ts)
   // 選了一項、在外面捲動,照先後記:最後一件是捲動 = 那一列是被捲走的(closedRef)。打開時歸零:上一次關過、這次由程式打開的也算
   React.useEffect(() => {
     if (!keyboard || !open) return
@@ -345,8 +347,9 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       if (node) mountedNodeRef.current = node
       attachExitFocus(node)
       attachEarlyPress(node)
+      attachItemRemoval(node)
     },
-    [keyboard, attachExitFocus, attachEarlyPress],
+    [keyboard, attachExitFocus, attachEarlyPress, attachItemRemoval],
   ), ref)
   return {
     ref: setRef,
@@ -383,7 +386,7 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
   const keyboard = React.useContext(DropdownMenuKeyboardContext)
   const level = React.useContext(DropdownMenuLevelContext)
   const nodeRef = React.useRef<T | null>(null)
-  const setRef = useComposedRefs<T>(nodeRef as React.Ref<T>, ref)
+  const setRef = useComposedRefs<T>(nodeRef as React.Ref<T>, useItemRemovalRelay(), ref)
   return {
     ref: setRef,
     onKeyDown: (event: React.KeyboardEvent<T>) => {

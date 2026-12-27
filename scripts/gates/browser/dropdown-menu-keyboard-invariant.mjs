@@ -3,6 +3,8 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「子選單 → 只關這一層、焦點回上一層打開它的那一項(與 `←` 同效果)」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「**收起全部層(含子選單),焦點從開啟選單的那顆鈕往下 / 往上走一站** —— 效果等於在觸發鈕上按 `Tab` / `Shift+Tab`。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#鍵盤操作 「`Escape` 或選了項目 → 回觸發鈕;點外面 → 留在點的地方」
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#鍵盤移除接力 > 規則 「**焦點不可因 DOM unmount 掉到 `body`**」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#A11y 預設 「焦點停著的那一項被拿掉 → 下一項,沒有就上一項,一項都沒有就停在選單本身。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「列高、留白、整列寬與停用時按了不做事都跟一般項目一樣,不論那個元素原本怎麼排字。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「照一般項目畫、放在字的位置,點這一列或按 `Enter` 時替使用者按它。」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 + show-all navigator dropdown 「選單項跟可見的 chip 一起停用,不能從選單改選取」
@@ -20,6 +22,7 @@
  *       建置 = 新鎖檔、DS 還沒有 recoverUnhandledEscape 的 edc64ebd):6 輪 6 輪判紅(剩 1 層、焦點「移動到」),修後 6 輪 0 輪錯;
  *       W1 把開關改回可聚焦且在無障礙樹裡(= Switch 自己接點擊的舊寫法)、W2 點了列就送 Esc(= 選了就關)、W3 吞掉整列上的空白鍵 / Enter,三格都必須判紅;
  *       O1–O4 的對照組改的是 DS 原始碼(OWN_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
+ *       RM 的對照組改的是 dropdown-menu-item-removal.ts(REMOVAL_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
  *       story 開不起來或層數 / 焦點量不到 = INSTRUMENT-FAIL,不算通過也不算對照組抓到
  *   綠: 沒弄壞時必須綠;「下一站」的正確答案由瀏覽器在選單關著時實按一次得出(不由本閘自算),每個情境重開 story,
  *       層數與焦點身分以 waitForFunction 逐影格等到再判,判定式是純函式(判定表 scripts/tests/gates/browser/test-dropdown-menu-keyboard-invariant.mjs,含量不到那幾格)
@@ -69,6 +72,8 @@
  *      旁邊沒停用的同一種按鈕按 Enter 一定要跑到(跑不到 = 沒有眼睛,儀器失效)(judgeDisabledOwnElement)
  *   O3 按下去:方向鍵走到那一列按 Enter、滑鼠點那一列的列尾、讀屏直接按裡面的連結,而且那個連結自己擋掉瀏覽器換頁(用程式換頁的寫法)→ 元素自己的 onClick 跑一次、onSelect 跑一次、選單關(judgeOwnElementPress)
  *   O4 className / style 寫成函式(NavLink):兩個都套用得到(judgeFunctionStyled)
+ *   RM 選單開著、焦點(或滑鼠)停在一項上,產品這時把它拿掉(權限變了、藏起來、變成停用)→ 焦點接到該接的那一項、不掉到頁面,再按 ↓ 走得動(REMOVAL_CASES;judgeItemRemoval)。
+ *      修前(0.1.0-beta.168 前)除了鎖焦點的選單都掉到頁面、方向鍵從此不動。不用 story:DS 原始碼直接打包進空白頁
  * 對照組(--selftest):在頁面上掛 capture 監聽把舊行為造回來 ——
  *   Tab 被吞(= Radix 擋 Tab)、Esc 改成「點外面」(= 一次全關)、浮鈕選單**卸載後**下一個 macrotask 把焦點搶回浮鈕
  *   (= 舊 onCloseAutoFocus 的真實時序,不是閘自己睡完再 .focus())—— 每個情境都必須被判紅,儀器才算有效。
@@ -200,6 +205,69 @@ export function judgeDisabledOwnElement({ ranDisabled, openAfter, ranEnabled }) 
   return ranDisabled === 0 && openAfter === 1 ? 'pass' : 'fail'
 }
 
+/** 焦點那一項被拿掉之後落在 `to`(選單項的字,或「選單本身」),再按 ↓ 落在 `down`;拿掉之前焦點不在該在的那一項 = 沒量到。`frames` = 接下來幾格的落點,一格都不能不一樣 */
+export function judgeItemRemoval({ before, from, frames, down, expected }) {
+  if (unmeasured(before) || before !== from || !frames?.length || frames.some(unmeasured) || unmeasured(down)) return 'instrument'
+  return frames.every((at) => at === expected.to) && down === expected.down ? 'pass' : 'fail'
+}
+
+// ── 焦點那一項被拿掉(RM):DS 原始碼直接打包進空白頁 ──
+const REMOVAL_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Button } from '@/design-system/components/Button/button'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
+import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+const NAMES = ['預覽', '下載檔案', '複製連結', '刪除檔案', '封存']
+const HOW = { 停用: { disabled: true }, 停用有原因: { disabled: true, disabledReason: '只有管理員可以下載' }, 藏起來: { className: 'hidden' } }
+const items = (now) => NAMES.filter((name) => now[name] !== '拿掉').map((name) => <DropdownMenuItem key={name} {...HOW[now[name]]}>{name}</DropdownMenuItem>)
+const trigger = <DropdownMenuTrigger asChild><Button data-trigger>更多動作</Button></DropdownMenuTrigger>
+const MENUS = {
+  一般: (now) => <DropdownMenu>{trigger}<DropdownMenuContent>{items(now)}</DropdownMenuContent></DropdownMenu>,
+  鎖焦點: (now) => <DropdownMenu modal>{trigger}<DropdownMenuContent>{items(now)}</DropdownMenuContent></DropdownMenu>,
+  子選單: (now) => <DropdownMenu>{trigger}<DropdownMenuContent>
+    <DropdownMenuItem>重新命名</DropdownMenuItem>
+    {now['移動到'] !== '拿掉' && <DropdownMenuSub><DropdownMenuSubTrigger>移動到</DropdownMenuSubTrigger><DropdownMenuSubContent>{items(now)}</DropdownMenuSubContent></DropdownMenuSub>}
+    <DropdownMenuItem>分享</DropdownMenuItem><DropdownMenuItem>加入最愛</DropdownMenuItem>
+  </DropdownMenuContent></DropdownMenu>,
+  右鍵: (now) => <ContextMenu><ContextMenuTrigger asChild><button type="button" data-trigger>合約.pdf</button></ContextMenuTrigger><ContextMenuContent>{items(now)}</ContextMenuContent></ContextMenu>,
+  收進更多: (now) => <div style={{ width: 210 }}><Toolbar aria-label="檔案" size="md">{NAMES.map((name, i) => now[name] === '拿掉' ? null : <ToolbarItem key={name} priority={-i} menuItem={<DropdownMenuItem>{name}</DropdownMenuItem>}><Button variant="tertiary" size="md">{name}</Button></ToolbarItem>)}</Toolbar></div>,
+}
+const Case = ({ menu }) => { const [now, set] = React.useState({}); window.__change = (next) => flushSync(() => set(next)); return MENUS[menu](now) }
+const root = createRoot(document.getElementById('root')); let n = 0
+window.__show = (menu) => flushSync(() => root.render(<TooltipProvider key={++n}><div data-case={menu} style={{ padding: 40 }}><Case menu={menu} /></div></TooltipProvider>))
+root.render(<p data-ready>空的</p>)
+`
+const REMOVAL_FILE = 'components/DropdownMenu/dropdown-menu-item-removal.ts'
+/** 每一列:哪一種選單、怎麼走到那一項、產品改了什麼、焦點該在哪、再按 ↓ 到哪 */
+const REMOVAL_CASES = [
+  { name: '鍵盤停在中間那一項,被拿掉 → 下一項', menu: '一般', keys: ['ArrowDown', 'ArrowDown'], from: '複製連結', change: { 複製連結: '拿掉' }, to: '刪除檔案', down: '封存' },
+  { name: '最後一項被拿掉 → 上一項', menu: '一般', keys: ['End'], from: '封存', change: { 封存: '拿掉' }, to: '刪除檔案', down: '刪除檔案' },
+  { name: '拿掉的同時,下一項變停用 → 再往後找', menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '拿掉', 複製連結: '停用' }, to: '刪除檔案', down: '封存' },
+  { name: '每一項都被拿掉 → 選單本身', menu: '一般', keys: [], from: '預覽', change: Object.fromEntries(['預覽', '下載檔案', '複製連結', '刪除檔案', '封存'].map((name) => [name, '拿掉'])), to: '選單本身', down: '選單本身' },
+  { name: '前後三項同時變成停用、說明原因(整顆重掛)→ 還在同一項', menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 預覽: '停用有原因', 下載檔案: '停用有原因', 複製連結: '停用有原因' }, to: '下載檔案', down: '複製連結' },
+  { name: '那一項用樣式藏起來 → 下一項', menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '藏起來' }, to: '複製連結', down: '刪除檔案' },
+  { name: '別項被拿掉 → 焦點不動', menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 預覽: '拿掉', 複製連結: '拿掉' }, to: '下載檔案', down: '刪除檔案' },
+  { name: '滑鼠停著的那一項被拿掉 → 下一項', menu: '一般', hover: '複製連結', from: '複製連結', change: { 複製連結: '拿掉' }, to: '刪除檔案', down: '封存' },
+  { name: '鎖焦點的選單 → 同樣是下一項', menu: '鎖焦點', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '拿掉' }, to: '複製連結', down: '刪除檔案' },
+  { name: '子選單裡的一項 → 子選單的下一項', menu: '子選單', keys: ['ArrowDown', 'ArrowRight', 'ArrowDown'], from: '下載檔案', change: { 下載檔案: '拿掉' }, to: '複製連結', down: '刪除檔案' },
+  { name: '焦點在子選單裡,整個子選單被拿掉 → 上一層的下一項', menu: '子選單', keys: ['ArrowDown', 'ArrowRight', 'ArrowDown'], from: '下載檔案', change: { 移動到: '拿掉' }, to: '分享', down: '加入最愛' },
+  { name: '右鍵選單 → 下一項', menu: '右鍵', keys: ['ArrowDown', 'ArrowDown'], from: '下載檔案', change: { 下載檔案: '拿掉' }, to: '複製連結', down: '刪除檔案' },
+  { name: '收進「⋯」的按鈕被拿掉 → 上一項', menu: '收進更多', keys: ['End'], from: '封存', change: { 封存: '拿掉' }, to: '刪除檔案', down: '刪除檔案' },
+]
+/** 對照組:一次改回一個根因,該紅的剛好是 red 那幾列(REMOVAL_CASES 的 name) */
+const REMOVAL_MUTANTS = [
+  { id: '不接(修前)', apply: (src) => replaceOnce(src, /if \(target\) handFocusTo\(target\)/, ''), red: REMOVAL_CASES.map((c) => c.name).filter((name) => name !== '別項被拿掉 → 焦點不動') },
+  { id: '一律回選單本身', apply: (src) => replaceOnce(src, /const target = removalRelayTarget\(.*\)\n/, 'const target = menu\n'), red: REMOVAL_CASES.map((c) => c.name).filter((name) => !/^(別項|每一項)/.test(name)) },
+  { id: '停用的也當落點', apply: (src) => replaceOnce(src, /=> !item\.hasAttribute\('data-disabled'\) \|\| /, '=> true || '), red: ['拿掉的同時,下一項變停用 → 再往後找'] },
+  { id: '重掛當成拿掉', apply: (src) => replaceOnce(src, /while \(at < start \+ fresh.*\) at\+\+/, ''), red: ['前後三項同時變成停用、說明原因(整顆重掛)→ 還在同一項'] },
+  { id: '只認拿掉、不認藏起來', apply: (src) => replaceOnce(src, / && gone\.getClientRects\(\)\.length > 0/, ''), red: ['那一項用樣式藏起來 → 下一項'] },
+  { id: '子選單的項目算在上一層', apply: (src) => replaceOnce(src, / \|\| target\.closest\(MENU\) !== menu/, ''), red: ['子選單裡的一項 → 子選單的下一項', '焦點在子選單裡,整個子選單被拿掉 → 上一層的下一項'] },
+]
+
 // ── 選單項是使用端的元素(O1–O4):DS 原始碼直接打包進空白頁 ──
 const OWN_HARNESS = `
 import * as React from 'react'
@@ -291,7 +359,7 @@ async function main() {
   // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
   // dropdown-menu-keyboard.ts / lib/focus-after-trigger.ts:2026-09-26 從 dropdown-menu.tsx 拆出的鍵盤接線與共用落點計算,只改它們時也要擋住舊建置
   // context-menu.tsx:浮鈕的右鍵選單 2026-12-01 起經 ContextMenu(BL-077),F1–F3 量的是它
-  requireFreshStorybookBuild(root, ['packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx', 'packages/design-system/src/components/Menu/menu-item.tsx', 'packages/design-system/src/components/Chip/chip.tsx', 'packages/design-system/src/components/Chip/chip.stories.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu-keyboard.ts', 'packages/design-system/src/lib/focus-after-trigger.ts', 'packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx', 'packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx', 'packages/design-system/src/components/ContextMenu/context-menu.tsx'])
+  requireFreshStorybookBuild(root, ['packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu-item-removal.ts', 'packages/design-system/src/components/Menu/menu-item.tsx', 'packages/design-system/src/components/Chip/chip.tsx', 'packages/design-system/src/components/Chip/chip.stories.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu-keyboard.ts', 'packages/design-system/src/lib/focus-after-trigger.ts', 'packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx', 'packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx', 'packages/design-system/src/components/ContextMenu/context-menu.tsx'])
   const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
   process.once('exit', (code) => { if (code && server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) })
   const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -846,6 +914,56 @@ async function main() {
     rec('O1–O4', 'instrument', error.message)
   }
   await closeBrowserBetweenRounds(ownBrowser)
+
+  // RM:焦點那一項被拿掉(另開一個瀏覽器,每種弄壞在同一頁重掛)
+  const removalBrowser = await launchBrowser(); const rm = await removalBrowser.newPage({ viewport: { width: 1280, height: 800 } })
+  try {
+    const css = await compileDsCss({ root: REPO, extraSources: [REMOVAL_HARNESS] })
+    const where = () => {
+      const el = document.activeElement
+      return el === document.body || !el ? '頁面' : el.matches('[role="menu"]') ? '選單本身' : el.textContent
+    }
+    for (const mutant of SELFTEST ? REMOVAL_MUTANTS : [null]) {
+      const mutate = mutant && mutantFor(REPO, REMOVAL_FILE, mutant.apply)
+      const code = await bundleDsHarness({ root: REPO, harness: REMOVAL_HARNESS, harnessName: 'dropdown-menu-item-removal-harness.tsx', mutate: mutate ?? undefined })
+      mutate?.assertApplied()
+      const mounted = await mountHarness(rm, code, '[data-ready]')
+      await rm.addStyleTag({ content: css })
+      for (const c of REMOVAL_CASES) {
+        await rm.mouse.move(1270, 790)
+        await rm.evaluate((menu) => window.__show(menu), c.menu)
+        await settleAfterInteraction(rm, { frames: 10 })
+        const opener = rm.locator(c.menu === '收進更多' ? '[data-case] [aria-haspopup="menu"]' : '[data-trigger]')
+        if (c.menu === '右鍵') await opener.click({ button: 'right' })
+        else if (c.hover) await opener.click()
+        else { await opener.focus(); await rm.keyboard.press('Enter') }
+        await rm.waitForSelector('[role="menu"][data-state="open"]', { timeout: 3000 }).catch(() => { throw new InstrumentError(`${c.name}:選單打不開`) })
+        await settleAfterInteraction(rm, { frames: 10 })
+        // Radix 把焦點搬到下一列排在計時器裡、子選單掛上才拿焦點:每按一下等焦點落地
+        for (const key of c.keys ?? []) { await rm.keyboard.press(key); await settleAfterInteraction(rm, { frames: 4 }) }
+        if (c.hover) { await rm.getByRole('menuitem', { name: c.hover, exact: true }).hover(); await settleAfterInteraction(rm, { frames: 4 }) }
+        const before = await rm.evaluate(where)
+        // 拿掉的同一個工作裡就讀第一次(接晚一格 = 那一格方向鍵沒有人收),再讀接下來 6 格
+        const frames = await rm.evaluate(async ([change, read]) => {
+          const at = new Function(`return (${read})()`)
+          window.__change(change)
+          await Promise.resolve()
+          const seen = [at()]
+          for (let i = 0; i < 6; i++) { await new Promise((next) => requestAnimationFrame(next)); seen.push(at()) }
+          return seen
+        }, [c.change, String(where)])
+        await rm.keyboard.press('ArrowDown')
+        await settleAfterInteraction(rm, { frames: 4 })
+        const down = await rm.evaluate(where)
+        rec(`RM${mutant ? `(${mutant.id})` : ''} ${c.name}`, judgeItemRemoval({ before, from: c.from, frames, down, expected: c }), `「${before}」→「${[...new Set(frames)].join('」→「')}」,再按 ↓「${down}」(應為「${c.to}」、「${c.down}」)`, { sabotaged: Boolean(mutant?.red.includes(c.name)) })
+      }
+      mounted.dispose()
+    }
+  } catch (error) {
+    if (!(error instanceof InstrumentError)) throw error
+    rec('RM', 'instrument', error.message)
+  }
+  await closeBrowserBetweenRounds(removalBrowser)
 
   // CH3:Chip 整排停用(另開一個瀏覽器,打包原始碼)
   const chipBrowser = await launchBrowser(); const chips = await chipBrowser.newPage({ viewport: { width: 1280, height: 800 } })

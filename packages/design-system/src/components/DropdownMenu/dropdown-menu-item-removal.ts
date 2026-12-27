@@ -1,0 +1,71 @@
+/**
+ * @internal — 選單開著時,焦點停著的那一項被拿掉(產品這時才藏起它、權限變了、按了不關選單的「移除」)→ 焦點接到哪(2026-12-27,BL-1450)。
+ * 不進 barrel(只有 dropdown-menu-keyboard.ts 消費):主選單與子選單各掛一份,右鍵選單、工具列的「⋯」、分割按鈕、
+ * 帳號選單的內容都是 DropdownMenuContent,一起生效。
+ *
+ * 規則住 `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」:下一項 → 上一項 → 選單本身,焦點不可因 DOM unmount 掉到 `body`。
+ * 順序判斷不在這裡另寫:呼叫 `lib/collection-removal-focus.ts` 的 `removalRelayTarget`。本檔只回答「選單裡有哪幾項」與「什麼時候算被移除」。
+ *
+ * 為什麼要自己接:Radix 只有鎖焦點的選單會接(`@radix-ui/react-focus-scope` 1.3.5 dist/index.mjs 的 handleMutations 掛在 `if (!trapped) return` 後面;
+ * `trapped` = `@radix-ui/react-menu` 2.3.1 的 `trapFocus`,`modal={false}` 與每一層子選單都是 false),我們的選單預設不鎖
+ * (dropdown-menu.spec.md「A11y 預設」)→ 焦點掉到 `body`,方向鍵、`Esc` 以外的鍵都送不進選單。鎖焦點的那一種 Radix 接到選單本身,
+ * 鍵盤打開時再從第一項開始;這裡先接好,兩種選單落點一樣(觀察器在節點掛上時就建立,比 Radix 掛在 effect 裡的早收到)。
+ */
+import * as React from 'react'
+import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
+
+/** 每一層選單的內容根(Radix 掛的;子選單住在父選單的 DOM 裡,所以要一層一層認) */
+const MENU = '[data-radix-menu-content]'
+const ITEM = '[role^="menuitem"]'
+/** 停用又沒說明原因的,鍵盤停不到(dropdown-menu-disabled-reason.tsx:有原因的帶著說明原因的 `aria-describedby`)→ 不是落點 */
+const isStop = (item: HTMLElement) => !item.hasAttribute('data-disabled') || item.hasAttribute('aria-describedby')
+
+/** 看著一層選單;回傳停看的函式。 */
+function watchItemRemoval(menu: HTMLElement): () => void {
+  /** 焦點停著的那一項;焦點在子選單裡 = 打開它的那一項(兩個一起被拿掉時,由這一層接) */
+  let held: HTMLElement | null = null
+  /** 這一層的每一項,照順序;拿掉之後靠它從原來的位置找。項目有增減就重算 */
+  let items: HTMLElement[] = []
+  const list = () => Array.from(menu.querySelectorAll<HTMLElement>(ITEM)).filter((item) => item.closest(MENU) === menu)
+  const onFocusIn = ({ target }: FocusEvent) => {
+    if (!(target instanceof Element) || target.closest(MENU) !== menu) return
+    held = target.closest<HTMLElement>(ITEM)
+    if (held && !items.includes(held)) items = list()
+  }
+  const observer = new MutationObserver(() => {
+    const [gone, before] = [held, items]
+    items = list()
+    // 還在、也看得見(用 `hidden` 或樣式藏起來的一樣接不住焦點)→ 沒事
+    if (!gone || (menu.contains(gone) && gone.getClientRects().length > 0)) return
+    held = null
+    // 焦點已經在別處(產品自己搬走、使用者點了外面),或選單正在收起(關閉那一步會還焦點)→ 不搶
+    const now = menu.ownerDocument.activeElement
+    if (menu.dataset.state !== 'open' || (now !== gone && !isFocusLost(now, menu))) return
+    // 它原來的位置 = 留下來的上一項之後,再數過中間換掉的幾項:同一項只是重掛(變成停用、說明原因;整份換 key)→ 落在新的那一顆
+    const above = before.slice(0, before.indexOf(gone))
+    const kept = above.filter((item) => items.includes(item)).pop()
+    const fresh = above.length - (kept ? above.indexOf(kept) + 1 : 0)
+    const start = kept ? items.indexOf(kept) + 1 : 0
+    let at = start
+    while (at < start + fresh && at < items.length && !before.includes(items[at])) at++
+    const stops = items.map((item) => (isStop(item) ? item : null))
+    const target = removalRelayTarget([...stops.slice(0, at), null, ...stops.slice(at)], at, menu)
+    if (target) handFocusTo(target)
+  })
+  menu.addEventListener('focusin', onFocusIn)
+  observer.observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] })
+  return () => {
+    menu.removeEventListener('focusin', onFocusIn)
+    observer.disconnect()
+  }
+}
+
+/** 掛在每一層選單內容上的 ref(主選單、子選單各一份) */
+export function useItemRemovalRelay(): (node: HTMLElement | null) => void {
+  const stop = React.useRef<(() => void) | null>(null)
+  return React.useCallback((node) => {
+    stop.current?.()
+    stop.current = node ? watchItemRemoval(node) : null
+  }, [])
+}

@@ -319,6 +319,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
 
 - **預設非 modal**:焦點不鎖在選單裡,開著時點外面的第一下同時收起選單、也點到那個目標。理由:選單是浮層,不是對話框(user 2026-09-10「為何該選單打開後點擊其他 tab 沒有反應?要再點第二下才有反應…這個是 popover 類型的互動的東西不是 dialog 類型的互動的東西欸」,`governance/planning/2026-09-06-focus-and-drag-remediation.md` AD80)。要擋住背景互動的情境才傳 `modal`。
 - **打開時焦點落在哪,看怎麼打開的**:鍵盤(`Enter` / `Space` / `↓`)→ 第一項;指標(點觸發鈕)→ 選單本身、不反白任何一項,方向鍵按下去才從第一項開始。理由:反白是這裡唯一的游標,指標打開就反白第一項 = 畫出一個使用者沒移動過的游標。依據:W3C APG 選單鈕只規定鍵盤那一半「Enter: opens the menu and places focus on the first menu item.」(<https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/>,2026-12-10 讀);Radix 同一個做法,「only focus first item when using keyboard」「when opening, explicitly focus the content area only」(<https://github.com/radix-ui/primitives/blob/main/packages/react/menu/src/menu.tsx>,2026-12-10 讀)。
+- **開著時少了一項**:焦點停著的那一項被拿掉 → 下一項,沒有就上一項,一項都沒有就停在選單本身。用樣式藏起來的一樣;變成停用、說明原因的還停在那一項。子選單、右鍵選單、工具列的「⋯」同一套(規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」)。閘:`scripts/gates/browser/dropdown-menu-keyboard-invariant.mjs` RM。
 - **關閉後焦點去哪**:見「鍵盤操作」。還的時機 = 關閉的那一刻,不等收起動畫;每次打開都是全新的一份內容,收起中又被打開也照上一條(規則住 `../../../ds-canonical/references/keyboard-model-canonical.md`「什麼時候還」)。
 - **反白長什麼樣子**:見「StateBehavior」。
 - **觸發鈕的框**:走全域 `:focus-visible` 外描邊(`styles/base.css`),`asChild` 時由子元件畫。**滑鼠收起不畫框**:點觸發鈕收起、滑鼠點選項收起 → 焦點照樣回觸發鈕,但不畫鍵盤焦點框;`Esc` / 鍵盤選項收起照畫(BL-444;`../../lib/pointer-focus-guard.ts` `pointerFocusGuard`、`../../lib/overlay-focus-return.ts` `returnFocusToOpener`)。
