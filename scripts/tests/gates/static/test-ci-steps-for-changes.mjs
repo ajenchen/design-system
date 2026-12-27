@@ -1637,9 +1637,9 @@ for (const [list, bad] of [
     const two = wf(['0/2', '1/2']); two.jobs.b = { strategy: { matrix: { shard: ['0/3', '1/3', '2/3'] } }, steps: [{ run: 'node scripts/g.mjs --shard="$SHARD"' }] }
     assert.throws(() => shardCountFromWorkflow(two, 'scripts/g.mjs'), /切法不同/)
   })
-  check('真 ci.yml:照片數判斷自己那一片的閘讀得到分母(4 / 12 / 36 / 12 / 3 / 2 / 2 / 4)', () => {
+  check('真 ci.yml:照片數判斷自己那一片的閘讀得到分母(4 / 12 / 36 / 12 / 4 / 2 / 2 / 4)', () => {
     assert.deepEqual(['calendar-month-invariant', 'data-table-panel-reset-clear-invariant', 'escape-and-focus-contract-invariant', 'overlay-nested-dismiss-invariant', 'bulk-action-bar-overflow-invariant', 'datepicker-typeable-open', 'data-table-invariants', 'action-bar-toolbar-invariant']
-      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 12, 36, 12, 3, 2, 2, 4])
+      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 12, 36, 12, 4, 2, 2, 4])
   })
 }
 

@@ -2907,7 +2907,7 @@ jobs:
     # 兩格,對照組跟著各自的閘走:合在一格時 PR #179 457e61b7(run 46121554598)跑滿 25 分被取消 —— Avatar 958 秒 + 示範焦點 435 秒(main a7c5e3d8 是 773 + 321 秒)。
     # 依這兩輪估:a = Avatar 外框 15.5–18.5 分(上限 62–74%)、b = 示範焦點 8–10 分,小閘放 b。
     # Avatar 掃描是單分頁逐則開,再逼近上限就該給它加 --shard。
-    # 2026-12-27:批次操作列的對照組加到五十幾種,b 格那一步跑 18.6 分還沒完、整格撞 25 分被取消 → 分三片(BL-1450):b 示範焦點 + 狀態點 + 0/3、c 1/3、d 2/3。
+    # 2026-12-27:批次操作列的對照組一片在 CI 跑 16.3–16.7 分,跟示範焦點同一格時整格 22.6 分,再加幾道就撞上限 → 分四片、自己佔 c–f 四格(BL-1450),b 只留示範焦點 + 狀態點。
     name: Verify browser(DS-wide story sweeps)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -2916,7 +2916,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c', 'd']
+        part: ['a', 'b', 'c', 'd', 'e', 'f']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2966,19 +2966,23 @@ jobs:
           # --selftest 開頭的基準就是一趟完整判定。放第 b 格:第 a 格的 Avatar 外框掃描已近上限。
           npm run test:avatar-presence-dot-position
       # 批次操作列放不下就收進末端「⋯」(BL-633;bulk-action-bar.spec.md「寬度邊界」)。DS 原始碼 harness(不需要 storybook),八個瀏覽器同時跑。
-      # 對照組分三片,現行原始碼那一趟(= 一次完整判定)每片都跑;片數與腳本對不上時腳本啟動就紅。
-      - name: BulkActionBar overflow collapse (browser, DS source harness)
-        if: matrix.part == 'b'
-        run: |
-          node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs --selftest --shard=0/3
-      - name: BulkActionBar overflow collapse, slice 2 of 3 (browser, DS source harness)
+      # 對照組分四片,現行原始碼那一趟(= 一次完整判定)每片都跑;片數與腳本對不上時腳本啟動就紅。
+      - name: BulkActionBar overflow collapse, slice 1 of 4 (browser, DS source harness)
         if: matrix.part == 'c'
         run: |
-          node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs --selftest --shard=1/3
-      - name: BulkActionBar overflow collapse, slice 3 of 3 (browser, DS source harness)
+          node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs --selftest --shard=0/4
+      - name: BulkActionBar overflow collapse, slice 2 of 4 (browser, DS source harness)
         if: matrix.part == 'd'
         run: |
-          node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs --selftest --shard=2/3
+          node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs --selftest --shard=1/4
+      - name: BulkActionBar overflow collapse, slice 3 of 4 (browser, DS source harness)
+        if: matrix.part == 'e'
+        run: |
+          node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs --selftest --shard=2/4
+      - name: BulkActionBar overflow collapse, slice 4 of 4 (browser, DS source harness)
+        if: matrix.part == 'f'
+        run: |
+          node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs --selftest --shard=3/4
 
   verify-browser-doc-headings:
     # 說明頁每一個標題照 typography.spec.md「文件樣式」(全部 story 逐則開、不抽樣),加全 story 圓角盤點。

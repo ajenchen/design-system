@@ -183,11 +183,11 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 兩支全 story 掃描各只在自己那一格跑一次,而且對照組跟著閘走:別名本身是「判定 && --selftest」,拆格不得讓任何一支的 --selftest 消失。
   {
     const raw = loadYaml(source).jobs['verify-browser-sweeps']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { part: ['a', 'b', 'c', 'd'] } })
-    // 2026-12-27(BL-1450):批次操作列的對照組一步跑 18.6 分還沒完、b 格撞上限被取消 → 分三片(b = 0/3、c = 1/3、d = 2/3,現行原始碼那一趟每片都跑);少一片、兩格跑同一片、改回不分片都紅在這裡
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { part: ['a', 'b', 'c', 'd', 'e', 'f'] } })
+    // 2026-12-27(BL-1450):批次操作列的對照組分四片、自己佔 c–f 四格(現行原始碼那一趟每片都跑):跟示範焦點同一格時整格 22.6 分,再加幾道就撞上限;少一片、兩格跑同一片、搬回 b 格、改回不分片都紅在這裡
     assert.deepEqual(raw.steps.filter((s) => /bulk-action-bar-overflow/.test(s.run ?? '')).map((s) => [s.if, s.run.trim()]),
-      [['b', '0/3'], ['c', '1/3'], ['d', '2/3']].map(([part, shard]) => [`matrix.part == '${part}'`, `node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs --selftest --shard=${shard}`]))
-    assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /bulk-action-bar-overflow/.test(line)).length, 3, 'ci.yml 只准這三行跑批次操作列那支(三片合起來 = 每一個對照組各一次)')
+      [['c', '0/4'], ['d', '1/4'], ['e', '2/4'], ['f', '3/4']].map(([part, shard]) => [`matrix.part == '${part}'`, `node scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs --selftest --shard=${shard}`]))
+    assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /bulk-action-bar-overflow/.test(line)).length, 4, 'ci.yml 只准這四行跑批次操作列那支(四片合起來 = 每一個對照組各一次)')
     const pkgScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
     for (const [alias, file, part] of [['test:avatar-anchor-box', 'avatar-anchor-box-invariant', 'a'], ['test:story-demo-focus', 'story-demo-focus-invariant', 'b']]) {
       const steps = raw.steps.filter((s) => new RegExp(`^\\s*npm run ${alias}\\s*$`, 'm').test(s.run ?? ''))
