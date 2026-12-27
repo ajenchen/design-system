@@ -4822,6 +4822,11 @@ function DataTableInner<TData extends RowData>(
     if (syncStats) { syncStats.passes += 1; if (full) syncStats.full += 1 }
     // 先存下現有 inline min-height(React 認為它已經寫上去了,不會替我們補寫回來),再整批清空。
     const saved = els.map((el) => el.style.minHeight)
+    // 全部清空時,量的那一刻內容會變矮:每一列由哪一區撐高不一定(這列是左釘選區的長字、下一列是中間的),三區各自加總都比「每列取最高」的總和矮。
+    // 捲在最底時,瀏覽器當場把位置往上夾,還原之後不會自己回來 → 先把列容器撐在此刻的高,量完一起放掉:位置沒動過,也就沒有捲動事件。
+    // 虛擬捲動的列容器自己寫了總高,不會變矮;只重量幾列的那條(捲動、編輯)其他列都還撐著,也不會。+0.01:算好的高只給到小數三位,不補會少 1/64px
+    const heldOpen = full && container.style.height === ''
+    if (heldOpen) container.style.minHeight = `${layoutBoxHeight(container) + 0.01}px`
     for (const el of els) el.style.minHeight = ''
     const next = full ? new Map<number, number>() : new Map([...prev].filter(([idx]) => !again.includes(idx)))
     const heights: number[] = []
@@ -4839,6 +4844,7 @@ function DataTableInner<TData extends RowData>(
     rowHeightWatchRef.current?.track(els, heights, next, rowHeightWatchInputRef.current.standard)
     // 同步還原 —— 一定要在讓出這一幀之前做完,否則 ResizeObserver 會觀測到「高度歸零又長回來」。
     els.forEach((el, i) => { el.style.minHeight = saved[i] })
+    if (heldOpen) container.style.minHeight = ''
     if (next.size === prev.size && [...next].every(([k, v]) => Math.abs((prev.get(k) ?? -1) - v) < 0.5)) return
     sharedRowHeightsRef.current = next // 同一次重畫裡後面再量一次的(離開編輯),接著這一份算,不蓋掉
     setSharedRowHeights(next)
