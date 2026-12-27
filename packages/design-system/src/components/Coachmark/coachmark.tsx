@@ -473,6 +473,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
               className={cn('w-80 p-0 overflow-hidden', className)}
               aria-labelledby={bodyTitleLabelledBy}
               aria-label={headerTitle || title ? undefined : labels.ariaLabel}
+              id={id}
               {...surfaceProps}
               onFocus={(e) => {
                 // 從卡片外面進來(熱鍵 / Tab / 點):記下從哪裡來,關閉時還給它

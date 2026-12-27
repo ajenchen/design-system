@@ -42,7 +42,7 @@
  *            F-wider-quiet:開著時觸發元素自己變寬、變窄(欄位裡打字)→ 浮層的最小寬跟著變,頁面不收到「ResizeObserver loop」錯誤(BL-1375)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *         T  導覽提示(Coachmark 多步)按「下一步」,下一個目標不在畫面上 → 先捲到看得到,卡片看得到、焦點在卡片裡、內文沒有被壓矮(coachmark.spec.md「目標在畫面外」)。
- *            T-page:整頁捲、上下各一條黏住的 64px(第 2 步卡片帶產品自己的 id,第 3 步 `id={undefined}`),走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方。
+ *            T-page:整頁捲、上下各一條黏住的 64px(第 2 步卡片帶產品自己的 id,第 3 步 `id={undefined}`),走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方;T-corner-id:沒有目標、開在角落的卡片也接產品給的 id。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
  *       之後,沒開 coverAnchor 的浮層畫面不得變)在現行原始碼與每個突變上都綠。M 列的對照突變 = 266ec7ae 的寫法原文(交給 Radix 一個永遠不變的
@@ -356,6 +356,14 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\{\.\.\.\(id !== undefined && \{ id \}\)\}/, 'id={id}'),
   },
   {
+    id: 'tour-corner-drops-id',
+    only: 'tour',
+    what: '開在角落的卡片沒有接產品給的 id',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-corner-id'],
+    apply: (src) => replaceOnce(src, /\n {14}id=\{id\}/, ''),
+  },
+  {
     id: 'tour-reveal-box-makes-room',
     only: 'tour',
     what: '矮的捲動區也替卡片讓位(不看裝不裝得下)—— 目標被推到黏住的表頭底下、或推出捲動區',
@@ -437,6 +445,7 @@ function Tour({ kind }) {
     )
   }
   const gap = (height) => <div style={{ height }} />
+  if (kind === 'corner') return <Coachmark id="whats-new" open title={TOUR[0][0]} description={TOUR[0][1]} />
   if (kind === 'box') return <div style={{ padding: 24 }}>{stop(0)}<div id="tour-box" style={{ height: 160, marginTop: 224, overflow: 'auto', outline: '1px solid' }}><Bar at="top" height={40} />{gap(200)}{stop(2)}{gap(100)}{stop(1)}{gap(900)}</div></div>
   if (kind === 'still') return <div style={{ padding: 24 }}>{stop(0)}{gap(200)}{stop(1)}{gap(200)}{stop(2)}{gap(3000)}</div>
   if (kind === 'edge') return <div><div style={{ height: ${VIEWPORT.height} - 4 }}>{stop(0)}</div>{stop(1)}{gap(1500)}{stop(2)}{gap(1500)}</div>
@@ -580,6 +589,10 @@ async function tourRows(page, check) {
     tick()
   }))
   check('T-leave', 'contract', '導覽提示開著時使用者用滾輪把目標捲出畫面 → 停在使用者捲到的地方(捲 600 就是 600),不被拉回來', left.top - from === 600 && left.target < 0, { from, ...left })
+  await page.evaluate(() => window.__scene(null))
+  await page.evaluate(() => window.__scene({ tour: 'corner' }))
+  const corner = await page.waitForSelector('[data-coachmark-corner][data-state=open]', { timeout: WAIT_CAP_MS }).then((card) => card.getAttribute('id'), () => { throw new InstrumentError('T-corner-id:角落的卡片沒有打開') })
+  check('T-corner-id', 'contract', '導覽提示沒有目標、開在角落 → 產品給的 id 在卡片上', corner === 'whats-new', { id: corner })
   await page.evaluate(() => document.scrollingElement.scrollTo(0, 0))
 }
 
