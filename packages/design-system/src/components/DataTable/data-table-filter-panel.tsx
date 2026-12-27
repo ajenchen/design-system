@@ -108,11 +108,12 @@ function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatu
   return out
 }
 
-const newCondition = (firstCol: FilterColumn | undefined): FilterCondition => ({
+// datePrecision 一定要帶(2026-07-14:帶入那一條漏寫,含時間的欄掉成以「日」比較)
+const newCondition = ({ field, firstCol }: { field: string; firstCol: FilterColumn }): FilterCondition => ({
   kind: 'cond',
   id: newId(),
-  field: firstCol?.id ?? '',
-  op: firstCol ? getDefaultOperator(firstCol.type) : '',
+  field,
+  op: getDefaultOperator(firstCol.type),
   value: '',
   datePrecision: datePrecisionOf(firstCol),
   weekStartsOn: weekStartsOnOf(firstCol),
@@ -128,19 +129,15 @@ const newEmptyCondition = (): FilterCondition => ({
   value: '',
 })
 
-const newGroup = (firstCol: FilterColumn | undefined): FilterGroup => ({
+const newGroup = (condition: FilterCondition): FilterGroup => ({
   kind: 'group',
   id: newId(),
   conjunction: 'or',                                // group 內 default OR(對齊 ref 圖)
-  children: [newCondition(firstCol)],
+  children: [condition],
 })
 
-const newEmptyGroup = (): FilterGroup => ({
-  kind: 'group',
-  id: newId(),
-  conjunction: 'or',
-  children: [newEmptyCondition()],
-})
+const patchCondition = (conditions: FilterCondition[], id: string, patch: Partial<FilterCondition>) =>
+  conditions.map((c) => (c.id === id ? { ...c, ...patch } : c))
 
 const countFilterConditions = (tree: FilterTree): number =>
   tree.mode === 'flat'
@@ -274,7 +271,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
     if (value.mode === 'flat') {
       onChange({ ...value, children: [newEmptyCondition()] } as FilterTreeFlat)
     } else {
-      onChange({ ...value, children: [newEmptyGroup()] } as FilterTreeNested)
+      onChange({ ...value, children: [newGroup(newEmptyCondition())] } as FilterTreeNested)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterableColumns.length])
@@ -288,23 +285,13 @@ function DataTableFilterPanelInner<TData extends RowData>({
     if (!prefilledColumnId) return
     const colInfo = columnOfField(filterableColumns, prefilledColumnId)
     if (colInfo && canPickColumn(colInfo) && canAddCondition) {
-      const cond: FilterCondition = {
-        kind: 'cond',
-        id: newId(),
-        field: colInfo.id,
-        op: getDefaultOperator(colInfo.type),
-        value: '',
-        // 2026-07-14 deep-audit fix:補 datePrecision(原漏 → datetime(includeTime=true)欄
-        // prefill 掉到 undefined=day 精度忽略 ms;對齊初始 add / changeField 路徑的 datePrecisionOf)
-        datePrecision: datePrecisionOf(colInfo),
-        weekStartsOn: weekStartsOnOf(colInfo),
-      }
+      const cond = newCondition({ field: colInfo.id, firstCol: colInfo })
       if (value.mode === 'flat') {
         onChange({ ...value, children: [...value.children, cond] })
       } else {
         // nested mode:add 到第 1 個 group(若無則新建)
         if (value.children.length === 0) {
-          onChange({ ...value, children: [{ ...newGroup(colInfo), children: [cond] }] })
+          onChange({ ...value, children: [newGroup(cond)] })
         } else {
           const updatedGroups = value.children.map((g, i) =>
             i === 0 ? { ...g, children: [...g.children, cond] } : g
@@ -319,16 +306,8 @@ function DataTableFilterPanelInner<TData extends RowData>({
 
   // ── flat-mode mutators ──
   const flatTree = value.mode === 'flat' ? value : null
-  const updateFlatCondition = (id: string, patch: Partial<FilterCondition>) => {
-    if (!flatTree) return
-    onChange({
-      ...flatTree,
-      children: flatTree.children.map((c) => (c.id === id ? { ...c, ...patch } : c)),
-    })
-  }
-  const removeFlatCondition = (id: string) => {
-    if (!flatTree) return
-    onChange({ ...flatTree, children: flatTree.children.filter((c) => c.id !== id) })
+  const patchFlat = (id: string, patch: Partial<FilterCondition>) => {
+    if (flatTree) onChange({ ...flatTree, children: patchCondition(flatTree.children, id, patch) })
   }
   const addFlatCondition = () => {
     if (!flatTree || !canAddCondition) return
@@ -336,10 +315,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
     //   不 auto-select;跟 initial mount 同一條
     onChange({ ...flatTree, children: [...flatTree.children, newEmptyCondition()] })
   }
-  const setFlatConjunction = (conj: Conjunction) => {
-    if (!flatTree) return
-    onChange({ ...flatTree, conjunction: conj })
-  }
+  const setRootConjunction = (conjunction: Conjunction) => onChange({ ...value, conjunction })
 
   // ── nested-mode mutators ──
   const nestedTree = value.mode === 'nested' ? value : null
@@ -347,41 +323,11 @@ function DataTableFilterPanelInner<TData extends RowData>({
   const rowLayout = filterRowLayout(value.mode === 'flat' ? value.children : value.children.flatMap((g) => g.children), filterableColumns)
   // 平常的排法窄的時候自己讓寬,不必停在下限的列寬(data-table-filter-group.tsx `NARROW`)
   const rowMinWidth = rowLayout.narrow ? '0px' : panelRowMinWidth(widthFloor)
-  const updateGroup = (groupId: string, patch: Partial<FilterGroup>) => {
+  const updateGroup = (groupId: string, update: (group: FilterGroup) => Partial<FilterGroup>) => {
     if (!nestedTree) return
     onChange({
       ...nestedTree,
-      children: nestedTree.children.map((g) => (g.id === groupId ? { ...g, ...patch } : g)),
-    })
-  }
-  const updateGroupCondition = (groupId: string, condId: string, patch: Partial<FilterCondition>) => {
-    if (!nestedTree) return
-    onChange({
-      ...nestedTree,
-      children: nestedTree.children.map((g) =>
-        g.id === groupId
-          ? { ...g, children: g.children.map((c) => (c.id === condId ? { ...c, ...patch } : c)) }
-          : g
-      ),
-    })
-  }
-  const removeGroupCondition = (groupId: string, condId: string) => {
-    if (!nestedTree) return
-    onChange({
-      ...nestedTree,
-      children: nestedTree.children.map((g) =>
-        g.id === groupId ? { ...g, children: g.children.filter((c) => c.id !== condId) } : g
-      ),
-    })
-  }
-  // K13 fix(2026-05-04):同 addFlatCondition,巢狀內加條件也 empty row
-  const addConditionToGroup = (groupId: string) => {
-    if (!nestedTree || !canAddCondition) return
-    onChange({
-      ...nestedTree,
-      children: nestedTree.children.map((g) =>
-        g.id === groupId ? { ...g, children: [...g.children, newEmptyCondition()] } : g
-      ),
+      children: nestedTree.children.map((g) => (g.id === groupId ? { ...g, ...update(g) } : g)),
     })
   }
   const removeGroup = (groupId: string) => {
@@ -391,11 +337,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
   const addGroup = () => {
     if (!nestedTree || !canAddCondition) return
     // K13:加群組也用 empty group
-    onChange({ ...nestedTree, children: [...nestedTree.children, newEmptyGroup()] })
-  }
-  const setRootConjunction = (conj: Conjunction) => {
-    if (!nestedTree) return
-    onChange({ ...nestedTree, conjunction: conj })
+    onChange({ ...nestedTree, children: [...nestedTree.children, newGroup(newEmptyCondition())] })
   }
 
   return (
@@ -451,14 +393,14 @@ function DataTableFilterPanelInner<TData extends RowData>({
             condition={cond}
             conjunction={flatTree.conjunction}
             filterableColumns={filterableColumns}
-            onChangeConjunction={setFlatConjunction}
+            onChangeConjunction={setRootConjunction}
             onChangeField={(v) => {
               const newCol = filterableColumns.find((c) => c.id === v)
-              updateFlatCondition(cond.id, { field: v, op: getDefaultOperator(newCol?.type), value: '', datePrecision: datePrecisionOf(newCol), weekStartsOn: weekStartsOnOf(newCol) })
+              patchFlat(cond.id, { field: v, op: getDefaultOperator(newCol?.type), value: '', datePrecision: datePrecisionOf(newCol), weekStartsOn: weekStartsOnOf(newCol) })
             }}
-            onChangeOp={(v) => updateFlatCondition(cond.id, { op: v, value: '' })}
-            onChangeValue={(v) => updateFlatCondition(cond.id, { value: v })}
-            onRemove={(trigger) => { focusAfterPanelRowRemoval(bodyRef.current, trigger, addRef.current); removeFlatCondition(cond.id) }}
+            onChangeOp={(v) => patchFlat(cond.id, { op: v, value: '' })}
+            onChangeValue={(v) => patchFlat(cond.id, { value: v })}
+            onRemove={(trigger) => { focusAfterPanelRowRemoval(bodyRef.current, trigger, addRef.current); onChange({ ...flatTree, children: flatTree.children.filter((c) => c.id !== cond.id) }) }}
             minWidth={rowMinWidth}
             layout={rowLayout}
             mode="flat"
@@ -474,10 +416,10 @@ function DataTableFilterPanelInner<TData extends RowData>({
             rootConjunction={nestedTree.conjunction}
             filterableColumns={filterableColumns}
             onChangeRootConjunction={setRootConjunction}
-            onChangeGroupConjunction={(c) => updateGroup(group.id, { conjunction: c })}
-            onChangeCondition={(condId, patch) => updateGroupCondition(group.id, condId, patch)}
-            onRemoveCondition={(condId) => removeGroupCondition(group.id, condId)}
-            onAddCondition={() => addConditionToGroup(group.id)}
+            onChangeGroupConjunction={(c) => updateGroup(group.id, () => ({ conjunction: c }))}
+            onChangeCondition={(condId, patch) => updateGroup(group.id, (g) => ({ children: patchCondition(g.children, condId, patch) }))}
+            onRemoveCondition={(condId) => updateGroup(group.id, (g) => ({ children: g.children.filter((c) => c.id !== condId) }))}
+            onAddCondition={() => { if (canAddCondition) updateGroup(group.id, (g) => ({ children: [...g.children, newEmptyCondition()] })) }}
             onRemoveGroup={(trigger) => { focusAfterPanelGroupRemoval(bodyRef.current, trigger, addRef.current); removeGroup(group.id) }}
             canAddCondition={canAddCondition}
             minWidth={rowMinWidth}
