@@ -441,9 +441,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-12-26 十二格 → 十四格:257 個突變時實測 17.8–21.8 分(run 51914374237),突變長到 267 個,留餘裕。
   // 同一天十四格 → 二十格:289 個突變時實測 18.3–20.7 分(加準備已過上限的八成),突變長到 297 個。
   // 同一天二十格 → 二十六格:316 個突變時實測 19–21.5 分(run 52000244043);基準同時改由 4 條 lane 分著走,不然帶基準的那幾格不會變短。
+  // 2026-12-27 二十六格 → 三十六格:398 個突變時實測 20.7–25.2 分(第 0、2 格除外),最長一格跑滿 25 分被切掉;估法與為什麼不是三十四格記在 ci.yml 該 job 檔頭。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 26 }, (_, k) => `${k}/26`) } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 36 }, (_, k) => `${k}/36`) } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
   }
