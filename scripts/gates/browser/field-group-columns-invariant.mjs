@@ -33,8 +33,7 @@ const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybo
 // 有自己排的,控件左緣也要一樣;沒有的(aligned),控件要在同一條線,而且不是本來就在同一條。
 const COLUMNS_HARNESS = `
 import * as React from 'react'
-import { flushSync } from 'react-dom'
-import { createRoot, hydrateRoot } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server.browser'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Field, FieldLabel, FieldLabelAction, FieldGroup } from '@/design-system/components/Field/field'
@@ -70,7 +69,7 @@ const CASES: Record<string, any[]> = {
   aligned: [
     ['沒寫', group({})], ...classes(group, ['gap-2', 'relative p-4', 'w-80', 'max-w-[400px] bg-surface']), ...classes(row, ['w-full', 'min-w-0', 'md:pt-2 border-b']), ...styles(row, [{ minWidth: 0 }, { opacity: 0.5 }]),
     ...classes(item, ['self-start', 'self-center', 'self-end', 'flex justify-end gap-2', 'mt-4']),
-    ['按鈕 self-end', (G: any) => <G><F /><Phone /><Button data-m="" className="self-end">新增</Button></G>], ['有原始大小的東西', (G: any) => <G><F /><Phone /><canvas data-m="" width={80} height={40} /></G>], ['內層組', (G: any) => <G><F /><G className="gap-2"><Phone /></G></G>], ['頭尾自己寫內距', (G: any) => <G><F className="first:pt-4" /><Hidden /><Phone className="last:pb-6" /></G>], ['Fragment', (G: any) => <G><F /><><Phone /><Box /></></G>],
+    ['按鈕 self-end', (G: any) => <G><F /><Phone /><Button data-m="" className="self-end">新增</Button></G>], ['有原始大小的東西', (G: any) => <G><F /><Phone /><canvas data-m="" width={80} height={40} /></G>], ['內層組', (G: any) => <G><F /><G className="gap-2"><Phone /></G></G>], ['Fragment', (G: any) => <G><F /><><Phone /><Box /></></G>],
   ],
   group: [...classes(group, ['flex', 'md:flex', 'block', 'inline-flex', 'flex-row', 'flex-col-reverse', 'grid grid-cols-2', 'grid grid-flow-col', 'grid [grid-template-columns:1fr_1fr]', 'own-flex', 'own-two', 'items-end', 'h-[240px] justify-between', '[&>*]:w-1/2']),
     ...styles(group, [{ display: 'flex' }, { alignItems: 'flex-end' }]), ['grid 加 style 欄寬', group({ className: 'grid', style: { gridTemplateColumns: '1fr 1fr' } })],
@@ -98,14 +97,8 @@ const LABELS: Record<string, (label: string) => React.ReactNode> = {
 const root = createRoot(document.getElementById('root')!)
 w.__show = (id: string) => root.render(id === 'label-word' ? <TooltipProvider key={id}><div data-case={id} style={{ width: 240 }}>{Object.entries(LABELS).map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}><div data-word="long">{make(LONG)}</div><div data-word="short">{make(SHORT)}</div></section>)}</div></TooltipProvider> : <TooltipProvider key={id}><style>{'.own-flex{display:flex}.own-two{display:grid;grid-template-columns:1fr 1fr}.own-half{width:50%}'}</style><div data-case={id} style={{ width: 500 }}>
   {CASES[id].map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}><div data-side="real">{make(Real)}</div><div data-side="plain">{make(Plain)}</div></section>)}</div></TooltipProvider>)
-// 伺服器先畫好的 HTML:放進去時 React 還沒接手;w.__takeOver 才接手
-const Served = ({ id }: any) => <TooltipProvider><div style={{ width: 500 }}>{CASES[id].map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}>{make(Real)}</section>)}</div></TooltipProvider>
-let served: any
-w.__serve = (id: string) => { served?.root?.unmount(); served?.box.remove(); const box = document.body.appendChild(document.createElement('div')); box.dataset.served = ''; box.innerHTML = renderToString(<Served id={id} />); served = { box, id } }
-// 會把 <style> 放進自己子層的元件(全庫就這兩個),伺服器先畫的 HTML
-w.__withStyle = () => renderToString(<TooltipProvider><div data-name="水平欄位組">{CASES.hidden[0][1](Real)}</div><div data-name="圖表"><ChartContainer config={{ amount: { label: '金額', color: 'var(--chart-1)' } }}><div /></ChartContainer></div></TooltipProvider>)
-w.__mismatch = 0 // 接手時 React 發現跟伺服器的 HTML 不一致、整段重畫的次數
-w.__takeOver = () => flushSync(() => { served.root = hydrateRoot(served.box, <Served id={served.id} />, { onRecoverableError: () => { w.__mismatch++ } }) })
+// 會把 <style> 放進自己子層的元件(全庫只有圖表),拿它的 HTML
+w.__withStyle = () => renderToString(<TooltipProvider><div data-name="圖表"><ChartContainer config={{ amount: { label: '金額', color: 'var(--chart-1)' } }}><div /></ChartContainer></div></TooltipProvider>)
 root.render(<p data-harness-ready="">ready</p>)
 `
 const readColumns = () => [...document.querySelectorAll('[data-case] section')].map((section) => {
@@ -139,31 +132,15 @@ const labelWordRow = { id: 'label-long-word', group: 'field-columns', show: 'lab
   const bad = cases.filter(({ name, long, short }) => (!name.includes('只看短標籤') && (long.over > 0 || long.spill > 0)) || short.over > 0 || short.lines !== 1)
   return [cases.length > 0 && bad.length === 0, bad.length ? bad.map((c) => `「${c.name}」長字超出外層 ${c.long.over}、超出標籤 ${c.long.spill};短標籤 ${c.short.lines} 行`).join(';') : `${cases.length} 種都對`]
 } }
-/** 伺服器先畫好的那一格,跟 React 接手之後,每個東西的位置與大小相同;接手後不留暫時的樣式(留著每改一次行內樣式就整頁重查) */
-const firstPaintRow = { id: 'columns-first-paint', group: 'field-columns', show: 'aligned', what: '伺服器先畫好的水平欄位組,React 接手前後畫面不跳;接手後暫時的樣式拿掉', run: async ({ page }) => {
-  const { bad, seen, after, mismatch } = await page.evaluate(async () => {
-    const at = () => [...document.querySelectorAll('[data-served] section')].map((section) => { const o = section.getBoundingClientRect(); return [...section.querySelectorAll('[data-m], [data-field-slot]')].map((e) => { const r = e.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.width, r.height].map((n) => Math.round(n * 10) / 10).join(',') }).join(' | ') })
-    const bad = []; let seen = 0, after = 0
-    for (const id of ['aligned', 'group', 'row', 'item', 'hidden', 'late', 'late-aligned']) {
-      window.__serve(id); const first = at(), names = [...document.querySelectorAll('[data-served] section')].map((e) => e.dataset.name)
-      window.__takeOver(); for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next))
-      at().forEach((now, i) => { seen++; if (now !== first[i]) bad.push(`${id}「${names[i]}」接手前 ${first[i]};接手後 ${now}`) }); after += [...document.querySelectorAll('[data-served] style')].filter((e) => e.media !== 'not all').length
-    }
-    window.__later.splice(0); document.querySelector('[data-served]').style.display = 'none'
-    return { bad, seen, after, mismatch: window.__mismatch }
-  })
-  return [bad.length === 0 && after === 0 && mismatch === 0, bad.length ? `${bad.length}/${seen} 種會跳:${bad.slice(0, 2).join(';')}` : after ? `接手後還留著 ${after} 段暫時的樣式` : mismatch ? `接手時 React 有 ${mismatch} 次跟伺服器的 HTML 不一致` : `${seen} 種都不跳`]
-} }
 /** 產品把子層的 display 全改掉(連 `!important`)時,元件放在子層裡的 `<style>` 不把原始碼顯示在頁面上 */
-const styleSourceRow = { id: 'style-source-hidden', group: 'field-columns', show: 'aligned', what: '產品把每個子層都改成 display: flex:伺服器先畫的 HTML 裡,元件附帶的樣式不把原始碼顯示在頁面上', run: async ({ page }) => {
+const styleSourceRow = { id: 'style-source-hidden', group: 'field-columns', show: 'aligned', what: '產品把每個子層都改成 display: flex:元件附帶的樣式不把原始碼顯示在頁面上', run: async ({ page }) => {
   const seen = await page.evaluate(() => {
     const box = document.body.appendChild(document.createElement('div')), product = document.head.appendChild(document.createElement('style'))
     box.dataset.leak = ''; box.innerHTML = window.__withStyle(); product.textContent = '[data-leak] * { display: flex !important }'
     const seen = [...box.querySelectorAll('[data-name]')].map((part) => ({ name: part.dataset.name, styles: part.querySelectorAll('style').length, shown: [...part.querySelectorAll('style')].filter((e) => e.getClientRects().length).length }))
     box.remove(); product.remove(); return seen
   })
-  // 沒有合成兩欄的組本來就沒有那一段(有沒有真的量到,由弄壞對照保證);兩個都沒有才是量不到
-  if (seen.length !== 2 || seen.every((part) => !part.styles)) throw new InstrumentError('style-source-hidden:頁面上沒有元件附帶的樣式 —— 量不到')
+  if (!seen.length || seen.some((part) => !part.styles)) throw new InstrumentError('style-source-hidden:頁面上沒有元件附帶的樣式 —— 量不到')
   const bad = seen.filter((part) => part.shown).map((part) => part.name)
   return [bad.length === 0, bad.length ? `${bad.join('、')}的樣式原始碼露在頁面上` : `${seen.map((part) => part.name).join('、')}都看不到`]
 } }
@@ -214,7 +191,7 @@ process.exitCode = await runSourceRows({
     columnsRow('aligned', '都沒有自己排:標籤欄同寬,其他東西跟一般直欄一樣', true),
     columnsRow('group', '組自己寫了排法、寬或靠法:照一般直欄'), columnsRow('row', '有一列自己寫了排法、寬或靠法:照一般直欄'),
     columnsRow('item', '組裡其他東西自己寫了寬、靠法、位置或高:照一般直欄'), columnsRow('hidden', '同上,包在產品元件裡、看不到 class'),
-    columnsRow('late', '同上,之後才寫或才有,外面的組沒有重畫'), columnsRow('late-aligned', '之後拿掉了:標籤欄回到同寬', true), firstPaintRow, styleSourceRow, hasStyleRow, columnsCostRow,
+    columnsRow('late', '同上,之後才寫或才有,外面的組沒有重畫'), columnsRow('late-aligned', '之後拿掉了:標籤欄回到同寬', true), styleSourceRow, hasStyleRow, columnsCostRow,
     labelWordRow,
   ],
   mutants: [
@@ -228,14 +205,8 @@ process.exitCode = await runSourceRows({
     { id: 'columns-any-item', group: 'field-columns', what: '不看組裡其他東西寫了什麼', file: COLUMNS, red: ['columns-item'], apply: (s) => replaceOnce(s, /(\.every\(\(child\) => )/, '$1true || ') },
     { id: 'columns-prefix-ignored', group: 'field-columns', what: '帶斷點的寫法不看(w-full md:w-1/2 只看 w-full)', file: COLUMNS, red: ['columns-group', 'columns-row', 'columns-item'], apply: (s) => replaceOnce(s, /!name \|\| allowed/, "!name || name.includes('md:') || allowed") },
     { id: 'columns-natural-size', group: 'field-columns', what: '有原始大小的東西不撐滿', red: ['columns-aligned'], css: '\n[data-field-columns] > canvas { justify-self: normal !important; }\n' },
-    { id: 'columns-inline-blind', group: 'field-columns', what: '包在產品元件裡的行內樣式不看 DOM', file: COLUMNS, red: ['columns-hidden', 'columns-late', 'columns-first-paint'], apply: (s) => replaceOnce(s, /OWN_LAYOUT_STYLE\.test\(child/, "!'s'.length && OWN_LAYOUT_STYLE.test(child") },
+    { id: 'columns-inline-blind', group: 'field-columns', what: '包在產品元件裡的行內樣式不看 DOM', file: COLUMNS, red: ['columns-hidden', 'columns-late'], apply: (s) => replaceOnce(s, /OWN_LAYOUT_STYLE\.test\(child/, "!'s'.length && OWN_LAYOUT_STYLE.test(child") },
     { id: 'columns-inline-once', group: 'field-columns', what: '行內樣式只在掛上時看一次,之後改了不重看', file: COLUMNS, red: ['columns-late', 'columns-late-aligned'], apply: (s) => replaceOnce(s, /new MutationObserver\(mark\)/, 'new MutationObserver(() => {})') },
-    { id: 'first-paint-bare', group: 'field-columns', what: '伺服器先畫的那一格不看行內樣式,接手時跳(修前)', file: COLUMNS, red: ['columns-first-paint'], apply: (s) => replaceOnce(s, /\{display:flex;[^}]*\}/, '{}') },
-    { id: 'first-paint-kept', group: 'field-columns', what: '暫時的樣式接手後沒有拿掉', file: COLUMNS, red: ['columns-first-paint', 'styles-has-inline'], apply: (s) => replaceOnce(replaceOnce(s, /\(never, \(\) => false, \(\) => true\)/, '(never, () => true, () => true)'), /own\.media = 'not all'/, '') },
-    { id: 'first-paint-last', group: 'field-columns', what: '暫時的樣式插在最後:伺服器先畫的那一格,產品寫的 last: 認不到最後一列', file: COLUMNS, red: ['columns-first-paint'], apply: (s) => replaceOnce(s, /splice\(1, 0,/, 'splice(list.length, 0,') },
-    { id: 'first-paint-first', group: 'field-columns', what: '暫時的樣式插在最前:產品寫的 first: 認不到第一列', file: COLUMNS, red: ['columns-first-paint'], apply: (s) => replaceOnce(s, /splice\(1, 0,/, 'splice(0, 0,') },
-    { id: 'first-paint-source-shown', group: 'field-columns', what: '欄位組暫時的樣式沒有藏起來(修前)', file: COLUMNS, red: ['style-source-hidden'], apply: (s) => replaceOnce(s, /id, hidden: true, /, 'id, ') },
-    { id: 'first-paint-source-inline', group: 'field-columns', what: '改用行內的 display: none:蓋不過產品的 !important', file: COLUMNS, red: ['style-source-hidden'], apply: (s) => replaceOnce(s, /id, hidden: true, /, "id, style: { display: 'none' }, ") },
     { id: 'chart-source-shown', group: 'field-columns', what: '圖表的樣式沒有藏起來(修前)', file: 'components/Chart/chart.tsx', red: ['style-source-hidden'], apply: (s) => replaceOnce(s, /\n {6}hidden [^\n]*/, '') },
     { id: 'styles-has-inline-back', group: 'field-columns', what: '樣式檔的 :has() 又認行內樣式(修前)', red: ['styles-has-inline'], css: '\n[data-field-columns]:has(> :is(.never, [style*="grid-"])) { column-gap: 1px; }\n' },
     { id: 'columns-asked-per-row', group: 'field-columns', what: '條件寫在每一個小孩身上(修前)', red: ['columns-cost'], css: `\n${mergedSelector()} > * { order: 0; }\n` },

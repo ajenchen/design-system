@@ -121,7 +121,6 @@ const AGGREGATOR = 'styles/tokens.css'
 /** C12 登記:檔 → 幾個選擇器、為什麼可以 */
 export const INLINE_STYLE_SELECTORS = {
   'components/Chart/chart.tsx': { count: 3, why: '套件把座標字的灰寫在行內樣式上,只有看它才分得出是不是產品自己給的色;跟著圖表放,沒有圖表的頁面不受影響(寫在樣式檔時,4,500 個元素的表格拖外框一格 0.09 → 0.17ms)' },
-  'components/Field/field-columns.ts': { count: 4, why: '只在伺服器先畫的那一格,瀏覽器接手的同一次提交就關掉;只在瀏覽器畫的頁面從頭到尾沒有' },
 }
 /** 主人規格的點名句開頭(C7 丙;寫法定義住 token-system.spec.md「誰可以讀」) */
 export const NAMED = '主人規格點名・產品可讀'

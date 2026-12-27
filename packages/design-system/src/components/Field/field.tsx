@@ -62,7 +62,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs' // (本行原
 import type { FieldMode, FieldVariant, FieldOrientation, FieldSize, FieldControlLayout, FieldContextValue, NestedFieldDescription } from './field-context'
 import { FieldContext, FieldDirectDescriptionContext, FieldGroupLabelWidthContext, FieldGroupOrientationContext, useFieldContext, useFieldDescriptionIdentity, useFieldRegionSize, resolveGroupPreferredSize, FIELD_TEXT_CLASS } from './field-context'
 import { FieldDescriptionRow, useFieldCountRegistry } from './field-count'
-import { groupColumns, isPlainRow, useMarkInlineLayout, withFirstPaint } from './field-columns'
+import { groupColumns, isPlainRow, useMarkInlineLayout } from './field-columns'
 
 // ── Internal helpers ────────────────────────────────────────────────────────
 
@@ -923,9 +923,7 @@ const FieldGroup = /* @__PURE__ */ named('FieldGroup', /* @__PURE__ */ React.for
               data-field-columns={columns}
               data-field-scope={parent.scope ? undefined : ''}
               {...props}
-            >
-              {withFirstPaint(props.children, columns, [Field, FieldGroup])}
-            </div>
+            />
           </FieldGroupLabelWidthContext.Provider>
         </FieldGroupOrientationContext.Provider>
       </FieldGroupContext.Provider>
