@@ -1321,7 +1321,10 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     if (tabled) note()
     // 工具列自己變寬變窄、收的還是一樣多 → 不必攤開重量(拖寬時每一步都攤開,一頁十條就頓)。只算寬跟收幾顆無關的:旁邊沒有先讓的、沒有會換樣子的、
     // 收好之後跟攤開量的一樣寬(被按鈕撐住的,攤開會比較寬);收著的那幾顆看不到寬,會跟著外層的寬變的也不算。
-    // 沒有比最寬的那一顆寬、離要變的邊界不到 0.05px 的照舊重量
+    // 沒有比最寬的那一顆寬、離要變的邊界不到 0.05px 的照舊重量。
+    // 做得到:拖的每一步都跟直接在那個寬打開一樣 —— 拖視窗、跨斷點、容器查詢、外層換 class、屬性、樣式都算。
+    // 做不到:樣式表自己換掉,或靠外層自己與旁邊元素的狀態(`:hover`、`:focus-within`、`:has()`、`+`、`~`)去藏、去改收著的那幾顆 —— 沒有人通知,
+    // 拖的途中可能少露一顆或多一顆「⋯」,不會凸出去,停手 0.15 秒(`SETTLED_MS`)後對回來
     const steady = hiddenByProductOnly && container.hasAttribute('data-toolbar') && !beside && !formOf.size && !propped && !spills
       && Math.abs(axis.content(container) - contentW) <= FIT_EPSILON_PX && !records.some(([, r]) => followsOutside(r.el))
       && ([...registeredElements()] as HTMLElement[]).every((el) => !el.hidden || hiddenLookOf(el) !== null) && !inQueryContainer(container)
@@ -1423,7 +1426,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
         clearTimeout(settled)
         if (!u.still?.(now) || toolbarRowPropped(container, axis)) return true
         u.contentW = now
-        // 停手之後照舊攤開量一次(還在拖就往後延):樣式表自己換掉這種沒有人通知的,最晚這時對回來
+        // 停手之後照舊攤開量一次(還在拖就往後延):沒有人通知的那幾種(見 `steady` 上面的「做不到」)這時對回來
         settled = window.setTimeout(measure, SETTLED_MS)
         return false
       }
