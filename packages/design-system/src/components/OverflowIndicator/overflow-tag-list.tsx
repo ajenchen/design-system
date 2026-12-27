@@ -315,6 +315,7 @@ function isStale(used: Map<Element | null, number>, target: Element, width: numb
 
 /** 一個 ResizeObserver 看很多列:輸入變了的列一起重算 */
 function createTagRowWatcher(): (row: TagRow, list: HTMLElement) => () => void {
+  if (typeof ResizeObserver === 'undefined') return () => () => {} // 產品的單元測試沒有它:那裡沒有版面,全部照畫
   const watchedBy = new Map<Element, Map<TagRow, HTMLElement>>()
   const observer = new ResizeObserver((entries) => {
     const stale = new Map<TagRow, HTMLElement>()

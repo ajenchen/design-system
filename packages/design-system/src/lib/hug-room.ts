@@ -294,6 +294,7 @@ export function watchTyped(mirror: Element | null | undefined, refit: () => void
  * 欄位的寬寫死之後,多一個少一個與換字時沒有誰的寬會變,`ResizeObserver` 收不到,所以另外看。依內容寬的欄位裡面的變動不看(重算時會暫時改自己的字)。
  */
 export function watchBeside(frame: Element | null, refit: () => void, ...also: (Element | null)[]): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => {}
   const hug = frame?.classList.contains('w-fit') && frame
   // 答案用到的:整排的寬、可以換行的那一塊最寬到哪、旁邊平常佔的、旁邊壓到底佔的、另外看的東西多寬。分開比:沒有標籤的欄位讀到的是它現在(被壓窄)的寬,跟整排一起變(直排、拖寬)或只換了尺寸時,相減看不出來。直排、區塊不分寬,只看外面多寬:一欄幾百個欄位各把整欄讀一遍會是份數的平方
   const look = () => {

@@ -881,15 +881,17 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import * as DS from '@/design-system/index'
-const OPTIONS = [{ value: 'a', label: '進行中' }, { value: 'b', label: '待簽核' }], idle = () => {}
+const OPTIONS = [{ value: 'a', label: '進行中' }, { value: 'b', label: '待簽核' }], PEOPLE = [{ id: 'a', name: '王小明' }, { id: 'b', name: '陳小華' }], idle = () => {}
 const PARTS = {
   輸入框: () => <DS.Input aria-label="單號" defaultValue="PO-1" />,
   欄位裡的輸入框: () => <DS.Field><DS.FieldLabel>單號</DS.FieldLabel><DS.Input defaultValue="PO-1" /></DS.Field>,
   網址欄: () => <DS.LinkInput aria-label="網址" value="https://a.b" onChange={idle} />,
   下拉: () => <DS.Select aria-label="狀態" options={OPTIONS} value="a" onChange={idle} />,
+  輸入式下拉: () => <DS.Combobox aria-label="標籤" options={OPTIONS} value={['a', 'b']} onChange={idle} />,
   日期: () => <DS.DatePicker aria-label="交期" />,
   時間: () => <DS.TimePicker aria-label="時間" />,
   人員: () => <DS.PeoplePicker aria-label="承辦" people={[]} options={[]} value={null} onChange={idle} />,
+  選了人的多人欄位: () => <DS.PeoplePicker aria-label="參與" people={PEOPLE} value={PEOPLE} onChange={idle} />,
   標籤: () => <DS.Tag>進行中</DS.Tag>,
   提醒: () => <DS.Alert title="已儲存" />,
   選單: () => <DS.DropdownMenu open><DS.DropdownMenuTrigger>更多</DS.DropdownMenuTrigger><DS.DropdownMenuContent><DS.DropdownMenuItem>複製</DS.DropdownMenuItem></DS.DropdownMenuContent></DS.DropdownMenu>,
@@ -931,11 +933,14 @@ async function measureBare(page, mutate) {
 }
 const GUARD = / \|\| typeof ResizeObserver === 'undefined'/
 const BARE = [
-  ['截斷提示照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function observeShared[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['輸入框', '欄位裡的輸入框', '下拉', '日期', '時間', '人員', '標籤', '提醒', '選單', '捲動的標籤列']],
+  ['截斷提示照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function observeShared[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['輸入框', '欄位裡的輸入框', '下拉', '輸入式下拉', '日期', '時間', '人員', '標籤', '提醒', '選單', '捲動的標籤列']],
   ['就地編輯照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function watchTruncateInside[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['就地編輯']],
   ['工具列照樣看尺寸(修前)', 'hooks/use-overflow-items.ts', (src) => replaceOnce(src, GUARD, ''), ['批次操作列']],
   ['分頁照樣看尺寸(修前)', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, GUARD, ''), ['分頁']],
   ['表格的底照樣看尺寸(修前)', 'components/DataTable/lib/use-table-underlay.ts', (src) => replaceOnce(src, GUARD, ''), ['表格']],
+  ['一列標籤照樣看尺寸(修前)', 'components/OverflowIndicator/overflow-tag-list.tsx', (src) => replaceOnce(src, /(function createTagRowWatcher[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['輸入式下拉', '選了人的多人欄位']],
+  ['頭像堆疊照樣看尺寸(修前)', 'components/PeoplePicker/avatar-stack-overflow.ts', (src) => replaceOnce(src, /(const watchFill[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['選了人的多人欄位']],
+  ['同一排的寬照樣看尺寸(修前)', 'lib/hug-room.ts', (src) => replaceOnce(src, /(function watchBeside[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['輸入式下拉', '選了人的多人欄位']],
   ['頁籤與標籤列照樣看尺寸(修前)', 'lib/in-step.ts', (src) => replaceOnce(src, /(function sharedSizes[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['捲動的頁籤', '捲動的標籤列']],
   ['縮圖列照樣看尺寸(修前)', 'lib/in-step.ts', (src) => replaceOnce(src, /(function ownSizes[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['檔案檢視']],
   ['標誌照樣問動畫偏好(修前)', 'components/AgentPanel/agent-panel-logo.tsx', (src) => replaceOnce(src, / {4}if \(typeof window\.matchMedia[^\n]*\n/, ''), ['代理標誌']],

@@ -136,6 +136,7 @@ const fills = new Map<Element, Set<Read>>()
 let fillSizes: ResizeObserver | undefined
 /** 填滿寬、旁邊沒有別的欄位的(表單、清單裡幾十個)共用一個觀察:一次改很多個的寬時一次收齊,一起量、只重畫一次 */
 const watchFill = (read: Read, els: (Element | null)[]): (() => void) => {
+  if (typeof ResizeObserver === 'undefined') return () => {}
   fillSizes ??= new ResizeObserver((entries) => {
     const stale = new Set(entries.flatMap(({ target }) => [...(fills.get(target) ?? [])]))
     if (!stale.size) return
