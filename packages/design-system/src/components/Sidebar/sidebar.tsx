@@ -1105,7 +1105,7 @@ const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(({ clas
   // 量具從 DOM 分不出來(舊閘 NOT_COVERED「Sidebar 標頭 → nav」),所以由元件自己宣告;閘另驗「無框、第一 / 最後一列不貼邊」。
   const baseClass = cn(
     "relative flex w-full min-w-0 flex-col py-2",
-    "[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:left-[var(--layout-space-loose)] [&+&]:before:right-[var(--layout-space-loose)] [&+&]:before:h-0 [&+&]:before:border-t [&+&]:before:border-t-transparent [&+&]:before:bg-divider [&+&]:before:content-['']",
+    "sidebar-group-line", // 兩組之間那條線(sidebar.css)
     className
   )
 
@@ -1714,8 +1714,7 @@ const sidebarMenuButtonVariants = cva(
     // 公式: pl = (rail - prefix-width) / 2,prefix-width 由 SidebarProvider 注入的
     // --item-icon-size / --item-avatar-size CSS var(JS const mirror)提供。
     // 任何 row size(sm/md/lg)× density(md/lg)× prefix type(icon/avatar)6 cell 全對齊。
-    "group-data-[collapsible=icon]:has-[[data-prefix-type=icon]]:!pl-[calc((var(--sidebar-width-icon)-var(--item-icon-size))/2)]",
-    "group-data-[collapsible=icon]:has-[[data-prefix-type=avatar]]:!pl-[calc((var(--sidebar-width-icon)-var(--item-avatar-size))/2)]",
+    "sidebar-rail-center",
   ],
   {
     variants: {
@@ -1955,7 +1954,7 @@ const SidebarMenuButton = React.forwardRef<
         className={cn(
           sidebarMenuButtonVariants({ size, variant }),
           // 寫成 class 不寫行內:開了前綴對齊時外層那條「圖示欄 = 固定槽」要蓋得過它
-          ownSize && "[--item-icon-size:var(--sidebar-menu-row-icon-size)]",
+          ownSize && "sidebar-own-icon",
           revealReserve && "sidebar-inline-room",
           className,
           // 列裡放了 SidebarMenuBadge(同樣絕對定位在列尾)→ 同一條讓出:loose + 徽章寬 + loose(2026-12-03 BL-067;徽章寬由徽章自己量、寫在列上,

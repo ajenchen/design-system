@@ -75,8 +75,36 @@
   display: none;
 }
 /* 上面的組都收掉了,就沒有東西要分隔 */
-[data-side][data-collapsible="icon"] [data-sidebar="group"]:not([data-sidebar="group"]:is(:not(:has([role="treegrid"])), :has([data-sidebar="menu-button"] [data-prefix-type])) ~ *)::before {
+[data-side][data-collapsible="icon"] [data-sidebar="group"]:not([data-sidebar="group"]:not(:has([role="treegrid"]):not(:has([data-sidebar="menu-button"] [data-prefix-type]))) ~ *)::before {
   display: none;
+}
+
+/* 群組之間的分隔線:0 高的盒加 1px 透明上框、底色鋪到框底下(縮放頁面時線不變細,同 Separator)。九個長 class 收成一個短名字 */
+@utility sidebar-group-line {
+  & + &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: var(--layout-space-loose);
+    right: var(--layout-space-loose);
+    height: 0;
+    border-top: 1px solid transparent;
+    background-color: var(--divider);
+  }
+}
+
+/* 收成細列時,列鈕的左內距讓圖示 / 頭像的中心落在細列中線 */
+@utility sidebar-rail-center {
+  :where(.group)[data-collapsible="icon"] &:has([data-prefix-type="icon"]) {
+    padding-left: calc((var(--sidebar-width-icon) - var(--item-icon-size)) / 2) !important;
+  }
+  :where(.group)[data-collapsible="icon"] &:has([data-prefix-type="avatar"]) {
+    padding-left: calc((var(--sidebar-width-icon) - var(--item-avatar-size)) / 2) !important;
+  }
+}
+/* 自己改了尺寸的列:置中公式讀這一列的圖示寬 */
+@utility sidebar-own-icon {
+  --item-icon-size: var(--sidebar-menu-row-icon-size);
 }
 
 /* 列鈕右邊的讓位(什麼時候讓、讓多少見 sidebar.tsx)。選擇器長、一條就十幾種狀態,寫在這裡取短名字;寫成 class 的任意值,整串選擇器會在樣式檔裡出現兩次。

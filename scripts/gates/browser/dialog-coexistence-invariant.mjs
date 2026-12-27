@@ -1172,15 +1172,16 @@ createRoot(document.getElementById('root')!).render(<TooltipProvider><SidebarPro
   {[...Array(8).keys()].map((i) => <div key={i} style={{ width: 400, paddingTop: i * 0.37 }}>{steps('horizontal')}</div>)}
 </div></SidebarProvider></TooltipProvider>)`
 // 對照組:每個元件都改回 1px 的底色塊
+const GROUP_LINE_BLOCK = '[&+&]:before:absolute [&+&]:before:top-0 [&+&]:before:left-[var(--layout-space-loose)] [&+&]:before:right-[var(--layout-space-loose)] [&+&]:before:h-px [&+&]:before:bg-divider'
 const ONE_PX_BLOCK = {
   'Separator/separator.tsx': [['h-0 w-full border-t border-t-transparent', 'h-px w-full'], ['h-full w-0 border-l border-l-transparent', 'h-full w-px']],
   'DropdownMenu/dropdown-menu.tsx': [['my-2 h-0 border-t border-t-transparent', 'my-2 h-px']],
   'Command/command.tsx': [['h-0 border-t border-t-transparent bg-divider', 'h-px bg-divider']],
   'Button/button-group.tsx': [['w-0 border-l border-l-transparent', 'w-px'], ['h-0 border-t border-t-transparent', 'h-px']],
-  'Sidebar/sidebar.tsx': [['[&+&]:before:h-0 [&+&]:before:border-t [&+&]:before:border-t-transparent', '[&+&]:before:h-px']],
+  'Sidebar/sidebar.tsx': [['"sidebar-group-line"', `"${GROUP_LINE_BLOCK}"`]],
   'Steps/steps.tsx': [['w-0 border-l border-l-transparent', 'w-px'], ['h-0 w-full border-t border-t-transparent', 'h-px w-full']],
 }
-const oneLineCss = await compileDsCss({ root: REPO, extraSources: ['h-px w-px [&+&]:before:h-px'] })
+const oneLineCss = await compileDsCss({ root: REPO, extraSources: [`h-px w-px ${GROUP_LINE_BLOCK}`] })
 const lineBundle = (block) => {
   const left = new Set(block ? Object.keys(ONE_PX_BLOCK) : [])
   return bundleDsHarness({ root: REPO, harness: LINE_HARNESS, harnessName: 'one-pixel-lines.tsx', mutate: (file, src) => {

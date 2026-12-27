@@ -778,7 +778,7 @@ export const MixedContent: Story = {
                 `collapsible` 讓整個 group 可收合——label 尾端自動加 chevron button 作為
                 Collapsible.Trigger(label 本身維持 presentation div,不升格為 button),
                 content 用 Radix Collapsible 包起來。
-                群組之間的分隔線由 SidebarGroup 的 [&+&]:before 自動處理。
+                群組之間的分隔線由 SidebarGroup 自動處理。
                 標題右邊的加號 = 這一組的「新增一筆」,跟收合箭頭並排(sidebar.spec.md「行內動作的命中區 = 懸停底色」)。 */}
             <SidebarGroup collapsible value="projects" open={projectsOpen} onOpenChange={setProjectsOpen}>
               <SidebarGroupLabel>Projects</SidebarGroupLabel>
