@@ -1799,9 +1799,24 @@ const HELD: any = [...TAGGED, { id: 'held', header: '合計', meta: { width: 80 
 const CELLS: any = [...PICK_COLS.slice(0, 4), { accessorKey: 'tags', header: '標籤', meta: { type: 'multiSelect', editable: true, options: [{ value: 'a', label: '急件' }, { value: 'b', label: '補件' }], width: 160 } }, { accessorKey: 'due', header: '到期日', meta: { type: 'date', editable: true, width: 160 } }]
 const CELL_ROWS = PICK_ROWS.map((r) => ({ ...r, tags: ['a'], due: '2026-12-27' }))
 function Cells({ sheet, all }: any) { const [picked, set] = React.useState<any>(all ? { mode: 'all', excluded: [] } : { mode: 'include', ids: [] }); return <Around wide><T columns={CELLS} data={CELL_ROWS} maxHeight="none" inlineEdit spreadsheetMode={sheet} onCellCommit={noop} selectable selection={picked} onSelectionChange={set} isRowSelectable={all ? (r: any) => r.id !== 'r2' : undefined} /></Around> }
+/** 產品用 startTransition 換資料,重畫到一半被別的更新打斷:Late 讓那一遍夠久,打斷得到 */
+const Late = ({ late }: any) => { const until = performance.now() + (late ? 3 : 0); while (performance.now() < until); return null }
+function Transition() {
+  const [{ v, rows }, load] = React.useState({ v: 0, rows: PICK_ROWS }), [n, bump] = React.useState(0), [picked, set] = React.useState<any>({ mode: 'include', ids: ['r1', 'r2'] }), calls = React.useRef(0), begun = React.useRef(0), done = React.useRef(0)
+  if (v) begun.current += 1
+  React.useEffect(() => { if (v) done.current += 1 })
+  ;(window as any).__transition = async () => {
+    calls.current = begun.current = done.current = 0
+    React.startTransition(() => load((o) => ({ v: 1, rows: o.rows.slice(0, -1) })))
+    for (let i = 0; i < 4; i++) { await new Promise((q) => setTimeout(q, 12)); flushSync(() => bump((x) => x + 1)) }
+    await new Promise((q) => setTimeout(q, 400))
+    return { calls: calls.current, dropped: begun.current - done.current }
+  }
+  return <Around wide><T columns={CELLS} data={rows} maxHeight="none" selectable selection={picked} onSelectionChange={(next: any) => { calls.current += 1; set(next) }} aria-label={'表' + n} />{Array.from({ length: 60 }, (_, i) => <Late key={i} late={v} />)}</Around>
+}
 function Filters() { const [v, set] = React.useState<any>({ mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: '1', field: 'state', op: 'is', value: ['a'] }, { kind: 'cond', id: '2', field: '', op: '', value: null }] }); return <Popover><DataTableFilterPanel columns={CELLS} value={v} onChange={set} /></Popover> }
 const CASES: any = {
-  cells: () => <Cells />, 'cells-sheet': () => <Cells sheet />, 'cells-all': () => <Cells all />, filters: () => <Filters />,
+  cells: () => <Cells />, 'cells-sheet': () => <Cells sheet />, 'cells-all': () => <Cells all />, filters: () => <Filters />, transition: () => <Transition />,
   loading: () => <T columns={PLAIN} data={NONE} loading pagination={{ pageSize: 5 }} />, loaded: () => <T columns={PLAIN} data={R8} pagination={{ pageSize: 5 }} />,
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
   'under-fill': () => <Capped />,
@@ -2207,6 +2222,12 @@ const SOURCE_ROWS = [
       const on = await readCells(page); await page.locator('[role="columnheader"][data-column-id="__select__"] [role="checkbox"]').click(); await d.settle(); const off = await readCells(page)
       return [on.checked === 'true true true false true true true true true' && !off.checked.includes('true'), `${on.checked} → ${off.checked}`]
     } },
+  { id: 'G-transition-one-call', group: 'cells', show: 'transition', what: '產品用 startTransition 換資料,重畫到一半被別的更新打斷幾次 → 選取的回呼只叫一次',
+    run: async ({ page }) => {
+      const { calls, dropped } = await page.evaluate(() => window.__transition())
+      if (dropped < 1) throw new InstrumentError('沒有一遍重畫被打斷,量不到')
+      return [calls === 1, `打斷 ${dropped} 遍,叫了 ${calls} 次`]
+    } },
   { id: 'G-loading-bottom', group: 'cells', show: 'loading', what: '載入中(每頁 5 筆)的外框底邊只有一條線,跟資料到了一樣',
     run: async ({ page, d }) => { const lines = [await bottomLines(page, d, 'loading'), await bottomLines(page, d, 'loaded')]; if (lines[1] !== 1 || lines[0] < 1) throw new InstrumentError(`資料到了的底邊量到 ${lines[1]} 個像素`); return [lines[0] === 1, `載入中 ${lines[0]}、資料到了 ${lines[1]} 個像素`] } },
   { id: 'G-filter-arrows', group: 'cells', show: 'filters', what: '篩選列每一格的下拉箭頭同一個色,「選擇欄位」的提示字照舊深一階',
@@ -2421,14 +2442,15 @@ const SOURCE_ROWS = [
   { id: 'Q-keep-place-own-scroll', group: 'keep', show: 'keep-30', what: '整張表藏著時上面的列多了、少了,打開的同時產品自己捲(停在剛新增的那一列、捲回最上面)→ 停在產品捲到的位置,不被放回原處',
     run: async ({ page, d }) => {
       const out = []
-      for (const [name, tail] of [['單行', '-flat'], ['換行', '']]) for (const n of [30, 200]) for (const how of ['刪', '插']) for (const to of ['最上面', '最底']) {
+      // 兩種時機:在按鈕的事件裡打開 → 捲動那一筆先到;在畫面更新的回呼裡打開 → 同一格就先量到尺寸
+      for (const [name, tail] of [['單行', '-flat'], ['換行', '']]) for (const n of [30, 200]) for (const how of ['刪', '插']) for (const to of ['最上面', '最底']) for (const at of ['事件裡', '畫面更新裡']) {
         if (to === '最底' && name === '換行' && n === 200) continue // 底下的列掛上才量得到多高,底會跟著長,不是這裡要量的
         await keepAt(page, d, n === 200 ? `keep-virtual${tail}` : `keep-${n}${tail}`, 0.5)
-        out.push([`${name}${n}藏著${how}打開時捲到${to}`, await page.evaluate(async ({ how, to }) => {
+        out.push([`${name}${n}藏著${how}、${at}打開時捲到${to}`, await page.evaluate(async ({ how, to, at }) => {
           const box = document.querySelector('[data-datatable-hscroll]'), tab = document.querySelector('#before').parentElement, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r)) }
-          tab.style.display = 'none'; await frames(3); window.__keep(how); await frames(3); tab.style.display = ''; const end = () => box.scrollHeight - box.clientHeight, asked = to === '最底' ? end() : 0; box.scrollTop = asked
+          tab.style.display = 'none'; await frames(3); window.__keep(how); await frames(3); if (at === '事件裡') await new Promise((r) => setTimeout(r)); tab.style.display = ''; const end = () => box.scrollHeight - box.clientHeight, asked = to === '最底' ? end() : 0; box.scrollTop = asked
           await frames(12); return Math.round(Math.abs(box.scrollTop - Math.min(asked, end())))
-        }, { how, to })])
+        }, { how, to, at })])
       }
       return [out.every(([, off]) => off <= 1), out.map(([name, off]) => `${name} 差 ${off}`).join('、')]
     } },
@@ -2641,6 +2663,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /e\.key\.toLowerCase\(\) === 'a'/, "e.key === 'a'") },
   { id: 'all-includes-locked', group: 'cells', what: '擴到全部時不看能不能選', file: DATA_TABLE, red: ['G-all-skips-locked'],
     apply: (src) => replaceOnce(src, /selectableSet\.has\(id\) && !namedSet/, '!namedSet') },
+  { id: 'stable-list-in-render', group: 'cells', what: '記住上一份清單時,被丟掉的那一遍重畫也記(修前)', file: DATA_TABLE, red: ['G-transition-one-call'],
+    apply: (src) => replaceOnce(src, /React\.useLayoutEffect\(\(\) => \{ ref\.current = kept \}\)/, 'ref.current = kept') },
   { id: 'loading-double-line', group: 'cells', what: '骨架的列底線畫到最後一個像素', file: DATA_TABLE, red: ['G-loading-bottom'],
     apply: (src) => replaceOnce(src, /band\.key === 'loading' && bordered !== false \?/, "band.key === 'loading' && bordered === false ?") },
   { id: 'filter-arrow-darker', group: 'cells', what: '改提示字時連箭頭一起改', file: 'components/DataTable/data-table-filter-group.tsx', red: ['G-filter-arrows'],
@@ -2680,7 +2704,7 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!useVirtual\) show\(\); return/, 'return') },
   { id: 'cross-heights-lost', group: 'keep', what: '換成虛擬捲動時不把量好的列高交給虛擬化器:每一列從估計高重來', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-hidden'],
     apply: (src) => replaceOnce(src, /heldRow\?\.sizes \?\? EMPTY_VIRTUAL_ITEMS/, 'EMPTY_VIRTUAL_ITEMS') },
-  { id: 'away-not-kept', group: 'keep', what: '藏著時資料變了,照藏著的捲動盒讀到的 0 算:當成捲在最上面,不留(修前)', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
+  { id: 'away-not-kept', group: 'keep', what: '藏著時資料變了,照藏著的捲動盒讀到的 0 算:當成捲在最上面,不留(修前)', file: DATA_TABLE, red: ['Q-keep-place-hidden', 'Q-keep-place-own-scroll'],
     apply: (src) => replaceOnce(src, /const isAway = \(\) => centerBodyRef\.current\?\.clientHeight === 0/, 'const isAway = () => false') },
   { id: 'away-heights-not-kept', group: 'keep', what: '整張都畫的換行表不記每一列多高:藏著時資料變了,照估計高算那一列在哪', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
     apply: (src) => replaceOnce(src, /store\.heights\.set\(idOf\.get\(target\), blockSize\)/, 'void 0') },

@@ -2297,9 +2297,10 @@ function useDepsEpoch(deps: unknown[]): object {
 /** 內容(逐項 Object.is)相同就回上一次的陣列(產品現做的字串陣列,例 `pinnedLeftColumns={['id']}`)。 */
 function useStableList<T extends unknown[] | undefined>(list: T): T {
   const ref = React.useRef(list)
-  const prev = ref.current
-  if (prev !== list && !(list && sameDeps(prev, list))) ref.current = list
-  return ref.current
+  const kept = list && list !== ref.current && sameDeps(ref.current, list) ? ref.current : list
+  // 提交了才記:重畫到一半被丟掉的那一遍(startTransition 被打斷)也記,下一遍就以為內容變了
+  React.useLayoutEffect(() => { ref.current = kept })
+  return kept
 }
 
 /**

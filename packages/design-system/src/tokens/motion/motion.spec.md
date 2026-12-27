@@ -169,7 +169,7 @@ benchmark:
 
 | 箭頭打開的是 | 箭頭常數 | 時長 | 曲線 | 消費者 |
 |---|---|---|---|---|
-| 原地展開(內容在原處長出來 / 收起來) | `disclosureIndicatorMotion`(`disclosure-motion.ts`;與 `disclosureMotion` 共用 `DISCLOSURE_TIMING`) | `--motion-duration-disclosure` 200ms | `--motion-easing-standard`(兩頭緩) | TreeView 子項(`components/TreeView/tree-view.tsx#TreeItem`)、Accordion 標題(`components/Accordion/accordion.tsx#AccordionTrigger`)、AgentPanel 思考塊(`components/AgentPanel/agent-panel.tsx#AgentThinking`)、Sidebar 可收合群組(`components/Sidebar/sidebar.tsx#SidebarGroupLabel`)、DataTable 展開列(`components/DataTable/data-table.tsx#DataTableInner`)、看板範例的泳道收合鈕(`components/AppShell/_board-view.tsx#LaneToggleChevron`) |
+| 原地展開(內容在原處長出來 / 收起來) | `disclosureIndicatorMotion`(`disclosure-indicator-motion.ts`;與 `disclosureMotion` 共用 `DISCLOSURE_TIMING`) | `--motion-duration-disclosure` 200ms | `--motion-easing-standard`(兩頭緩) | TreeView 子項(`components/TreeView/tree-view.tsx#TreeItem`)、Accordion 標題(`components/Accordion/accordion.tsx#AccordionTrigger`)、AgentPanel 思考塊(`components/AgentPanel/agent-panel.tsx#AgentThinking`)、Sidebar 可收合群組(`components/Sidebar/sidebar.tsx#SidebarGroupLabel`)、DataTable 展開列(`components/DataTable/data-table.tsx#DataTableInner`)、看板範例的泳道收合鈕(`components/AppShell/_board-view.tsx#LaneToggleChevron`) |
 | 浮層(打開 Popover 的觸發點) | `overlayIndicatorMotion(open)`(`overlay-motion.ts`;常數 `OVERLAY_INDICATOR_OPEN` / `OVERLAY_INDICATOR_CLOSED`) | `--motion-duration-overlay` 150ms | 打開 `--motion-easing-enter`、收起 `--motion-easing-exit` | Select(`components/Select/select.tsx#Select`)、Combobox(`components/Combobox/combobox.tsx#CustomCombobox`)、AgentPanel 歷史(`components/AgentPanel/agent-panel.tsx#AgentPanelHeader`) |
 
 - **新增會轉的箭頭,先在這張表登記**:這張表是閘的登記簿(`motion-ssot-invariant` M6e 直接讀),每處以 **`檔案#它所在的頂層宣告`** 對應到一列,必須用該列的箭頭常數;同一檔有兩種箭頭靠宣告名分開。沒登記、用了另一組、登記了卻找不到箭頭、用行號登記(行號一改檔就過期),閘都紅。
@@ -211,7 +211,7 @@ benchmark:
 |---|---|---|
 | 對話框開著換寬 | `--motion-duration-surface` 250ms | `overlay-motion.ts` 的 `surfaceResizeMotion`(上一段) |
 | 側欄收合 / 展開的寬度與標頭內距(細列與 offcanvas 是同一個外框) | 200ms(元件值:只有側欄讀,照 `../token-system.spec.md` 判斷流程第 0 題不開 token) | `components/Sidebar/sidebar.tsx` 的 `Sidebar` 外框、`SidebarHeader` |
-| 原地展開的內容高度與箭頭(TreeView / Accordion / AgentPanel 思考塊 / Sidebar 群組箭頭 / DataTable 展開列箭頭) | `--motion-duration-disclosure` 200ms | `disclosure-motion.ts` 的 `DISCLOSURE_TIMING` |
+| 原地展開的內容高度與箭頭(TreeView / Accordion / AgentPanel 思考塊 / Sidebar 群組箭頭 / DataTable 展開列箭頭) | `--motion-duration-disclosure` 200ms | `disclosure-indicator-motion.ts` 的 `DISCLOSURE_TIMING` |
 | 輪播指示點寬度 | 150ms(元件值) | `components/Carousel/carousel.tsx` 的 `CarouselDots` |
 
 **來源**:

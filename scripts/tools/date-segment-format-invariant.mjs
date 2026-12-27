@@ -316,8 +316,8 @@ const MUTANTS = [
   { id: 'endpoint-joiner-no-i18n', what: '端點名接值的寫法不讀 I18nProvider(只用 DS 預設)', file: DATE_PICKER,
     expectRed: ['EP-I18N'],
     apply: (src) => replaceOnce(
-      replaceOnce(src, /labels\.rangeEndpointValue\(resolvedPlaceholder\[0\]/, 'DEFAULT_DATE_PICKER_LABELS.rangeEndpointValue(resolvedPlaceholder[0]'),
-      /labels\.rangeEndpointValue\(resolvedPlaceholder\[1\]/, 'DEFAULT_DATE_PICKER_LABELS.rangeEndpointValue(resolvedPlaceholder[1]') },
+      replaceOnce(src, /labels\.rangeEndpointValue\(resolvedPlaceholder\[0\]/, 'DEFAULT_DATE_RANGE_LABELS.rangeEndpointValue(resolvedPlaceholder[0]'),
+      /labels\.rangeEndpointValue\(resolvedPlaceholder\[1\]/, 'DEFAULT_DATE_RANGE_LABELS.rangeEndpointValue(resolvedPlaceholder[1]') },
   { id: 'calendar-default-path-changed', what: 'Calendar 議程沒傳 eventDateFormat 也套平台寫法(預設被改)', file: CALENDAR,
     expectRed: ['DEF-CAL'],
     apply: (src) => replaceOnce(src, /formatRangeText\(agendaDateTime, entry\.start, entry\.end, detailDateFormat\)/,
