@@ -37,7 +37,7 @@
 //   I. 整塊藏起來再切回來(BL-1373):切回來畫完的第一格,`tabindex` 與名稱就跟藏之前一樣,不晚一格才掛回去。
 //
 //   K. 小浮層的內文(SurfaceBody,BL-1450):放不下、裡面又沒有可 Tab 的東西時,打開後按 Tab 停得到內文、按 End 捲得到底;
-//      放得下、或裡面有可 Tab 的東西時不多一站;打開後裡面換了一批(大小不變)也跟著變;使用端明傳的 `tabIndex` 照傳的值。
+//      放得下、或裡面有可 Tab 的東西時不多一站;打開後裡面換了一批、換進來的之後又變高(內文自己的大小都不變)也跟著變;使用端明傳的 `tabIndex` 照傳的值。
 //
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
@@ -68,7 +68,7 @@
 //       (G)對照組 = 框圖層直接貼 Root 內緣的原始碼(0.1.0-beta.168 修前):有內距的三格框比 Viewport 大一圈,紅;--selftest 判定表三格必紅。
 //       (H)對照組 = 0.1.0-beta.168 沒有 BodyFocusRing 的原始碼:四種外殼的框都整圈沒畫出,紅;--selftest 判定表四格必紅。
 //       (I)對照組 = 0.1.0-beta.168 修前的原始碼(藏著也量):切回來第一格沒有 tabindex、沒有名稱,紅;--selftest 判定表三格必紅。
-//       (K)對照組 = 0.1.0-beta.168 修前的原始碼(SurfaceBody 不掛 tabIndex):只有長文字的兩格按 Tab 都停不到內文,紅;--selftest 判定表五格必紅。
+//       (K)對照組 = 0.1.0-beta.168 修前的原始碼(SurfaceBody 不掛 tabIndex):該停的三格按 Tab 都停不到內文,紅;新來的不看、或換了一批時不重看 → 都是只有「照片載好變高」那格紅;--selftest 判定表五格必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -528,9 +528,10 @@ const CASES: any = {
 }
 const text = Array.from({ length: 60 }, (_, i) => <p key={i}>第 {i + 1} 條</p>)
 const Swap = () => { const [button, setButton] = React.useState(true); w.__swap = () => setButton(false); return <>{button && <button>前往說明</button>}{text}</> }
-const pop = (children: any, props = {}) => <Popover><PopoverTrigger asChild><button id="trigger">退貨規則</button></PopoverTrigger><PopoverContent><PopoverHeader><PopoverTitle>退貨規則</PopoverTitle></PopoverHeader><PopoverBody {...props}>{children}</PopoverBody></PopoverContent></Popover>
+const Late = () => { const [step, setStep] = React.useState(0); w.__swap = () => setStep((n) => n + 1); return step === 0 ? <div key="wait">載入中</div> : <div key="photo" style={{ height: step === 1 ? 40 : 1500 }}>退貨包裝照片</div> }
+const pop = (children: any, props = {}, height?: number) => <Popover><PopoverTrigger asChild><button id="trigger">退貨規則</button></PopoverTrigger><PopoverContent style={{ height }}><PopoverHeader><PopoverTitle>退貨規則</PopoverTitle></PopoverHeader><PopoverBody {...props}>{children}</PopoverBody></PopoverContent></Popover>
 const w = window as any
-const STOPS: any = { '只有長文字': [true, pop(text)], '打開後裡面的按鈕拿掉,只剩長文字': [true, pop(<Swap />)], '短文字': [false, pop(text.slice(0, 3))], '長文字裡有按鈕': [false, pop([...text, <button key="b">看全文</button>])], '使用端明傳 -1': [false, pop(text, { tabIndex: -1 })] }
+const STOPS: any = { '只有長文字': [true, pop(text)], '打開後裡面的按鈕拿掉,只剩長文字': [true, pop(<Swap />)], '打開後換成照片、照片載好變高(定高 300)': [true, pop(<Late />, {}, 300)], '短文字': [false, pop(text.slice(0, 3))], '長文字裡有按鈕': [false, pop([...text, <button key="b">看全文</button>])], '使用端明傳 -1': [false, pop(text, { tabIndex: -1 })] }
 w.__stops = Object.entries(STOPS).map(([name, [want]]: any) => ({ name, want }))
 w.__mountStop = (name: string) => root.render(<div key={name}>{STOPS[name][1]}</div>)
 w.__surfaces = Object.keys(CASES).map((name) => ({ name, none: name.startsWith('不該有框') }))
@@ -612,7 +613,7 @@ for (const { name, want } of await pg.evaluate(() => window.__stops ?? [])) {
   await settle() // 上一格的浮層卸掉時會還焦點,等它還完再按
   await pg.focus('#trigger'); await pg.keyboard.press('Enter')
   await pg.waitForSelector('[data-popover-body]', { timeout: 10000 }).catch(() => {})
-  if (name.startsWith('打開後')) { await settle(); await pg.focus('[data-dismiss]'); await pg.evaluate(() => window.__swap()) } // 焦點先移到 ×:拿掉握著焦點的東西是另一件事
+  if (name.startsWith('打開後')) { await settle(); await pg.focus('[data-dismiss]'); for (let i = 0; i < (name.includes('照片') ? 2 : 1); i++) { await pg.evaluate(() => window.__swap()); await settle() } } // 焦點先移到 ×:拿掉握著焦點的東西是另一件事
   await settle()
   const read = () => pg.evaluate(() => { const b = document.querySelector('[data-popover-body]'); return b ? { dy: b.scrollHeight - b.clientHeight, stop: b.getAttribute('tabindex'), at: document.activeElement === b, left: b.scrollHeight - b.clientHeight - b.scrollTop } : {} })
   const { dy, stop } = await read()

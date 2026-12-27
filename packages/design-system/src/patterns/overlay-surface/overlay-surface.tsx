@@ -369,9 +369,10 @@ function useScrollStop(ref: React.RefObject<HTMLElement | null>): 0 | undefined 
     if (!body || typeof ResizeObserver === 'undefined') return
     const check = () => { if (isLaidOut(body)) setStop((body.scrollHeight - body.clientHeight > 1 || body.scrollWidth - body.clientWidth > 1) && tabbableOrder(body).length === 0) }
     const sizes = new ResizeObserver(check)
-    for (const el of [body, ...body.children]) sizes.observe(el)
-    // 內文已經頂到高度上限時,裡面換一批(多了或少了可 Tab 的)大小不變
-    const members = new MutationObserver(check)
+    const watch = () => { for (const el of [body, ...body.children]) sizes.observe(el) }
+    watch()
+    // 內文的高已經固定(頂到上限、或定高的浮層)時,裡面換一批它自己的大小不變 → 換的時候重看;新來的也要看,它之後可能再變高(圖片載好)
+    const members = new MutationObserver(() => { watch(); check() })
     members.observe(body, { childList: true, subtree: true })
     return () => { sizes.disconnect(); members.disconnect() }
   }, [ref])
