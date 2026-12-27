@@ -1604,6 +1604,7 @@ const CASES: any = {
   // 上面那張的父層是直排:高由 CSS 分,不量。下面那張是一般區塊、高寫百分比:高是量出來的,藏著時量不到 → 沒擋住就只有它會塌(寫死 px 的藏著也讀得到,不會塌)
   fill: () => <Hide style={{ width: 700, height: 840 }}><Fill /></Hide>,
   'fill-attr': () => <Hide attr style={{ width: 700, height: 840 }}><Fill /></Hide>,
+  'scroll-free': () => <T columns={PLAIN} data={R400} maxHeight={300} />,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
   'drag-pins': () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS2} maxHeight={400} enableColumnReorder onColumnReorder={noop} /></Around>,
@@ -2009,6 +2010,32 @@ const SOURCE_ROWS = [
     () => Math.min(...[...document.querySelectorAll('[data-data-table-outer]')].map((t) => Math.round(t.getBoundingClientRect().height)))),
   { ...hideRow('Q-fill-keep-height-attr', 'fill-attr', '同上,用 hidden 屬性藏(分頁籤留著面板)', noop,
     () => Math.min(...[...document.querySelectorAll('[data-data-table-outer]')].map((t) => Math.round(t.getBoundingClientRect().height)))), group: 'fill' },
+  { id: 'M-scroll-frees-rows', group: 'scroll-free', show: 'scroll-free', what: '來回捲 90 步 → 捲走的列都收得回來(活著的節點、Map 都不增加)',
+    run: async ({ page, d }) => {
+      const cdp = await page.context().newCDPSession(page)
+      /** 強制回收後還活著幾個:[頁面節點, Map]。Map = 每畫一次就有的那幾份;只放掉節點、列元素照樣串著長時,看它才看得到 */
+      const alive = async () => {
+        await d.settle()
+        for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
+        const { nodes } = await cdp.send('Memory.getDOMCounters')
+        const { result: { objectId: prototypeObjectId } } = await cdp.send('Runtime.evaluate', { expression: 'Map.prototype', objectGroup: 'alive' })
+        const { objects: { objectId } } = await cdp.send('Runtime.queryObjects', { prototypeObjectId, objectGroup: 'alive' })
+        const { result: { value: maps } } = await cdp.send('Runtime.callFunctionOn', { objectId, functionDeclaration: 'function () { return this.length }', returnByValue: true })
+        await cdp.send('Runtime.releaseObjectGroup', { objectGroup: 'alive' })
+        return [nodes, maps]
+      }
+      const scroll = (steps, by) => page.evaluate(async ([steps, by]) => {
+        const box = document.querySelector('[data-datatable-hscroll]')
+        for (let i = 0; i < steps; i++) { box.scrollTop += by; await new Promise((done) => requestAnimationFrame(done)) }
+        return box.scrollTop
+      }, [steps, by])
+      const at = await scroll(20, 120) // 先捲過:上下的緩衝列都掛齊了才當起點
+      const before = await alive()
+      await scroll(45, 120)
+      if (await scroll(45, -120) !== at || at < 1200) throw new InstrumentError(`來回捲完沒有回到原位(${at})`)
+      const after = await alive()
+      return [after[0] - before[0] < 300 && after[1] - before[1] < 30, `先捲 20 步:節點 ${before[0]}、Map ${before[1]};再來回 90 步:${after[0]}、${after[1]}`]
+    } },
   hideRow('Q-pins-keep', 'pins', '釘選欄放不下、自動解除一部分的表 → 藏 → 打開 → 解除的還是解除', noop,
     () => document.querySelector('[data-datatable-panel="left"]').querySelectorAll('[role="row"]:first-child [role="cell"], [role="row"]:first-child [role="gridcell"]').length),
 ]
@@ -2064,6 +2091,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /const follow = whenLaidOut\(rowEl, (\(\) => updateRef\.current\?\.\(\))\)/, 'const follow = $1'), /shown\.observe\(rowEl\)/, '') },
   { id: 'hidden-fill-zero', group: 'fill', what: '藏著時把可用高度記成 0', file: DATA_TABLE, red: ['Q-fill-keep-height', 'Q-fill-keep-height-attr'],
     apply: (src) => replaceOnce(src, /if \(table\.offsetWidth === 0\) return/, '') },
+  { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
+    apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i, (\{[^}]*\})\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, $1)))') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
     apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)([^\n]*\n {4}measure\(\)\n {4}const obs = new ResizeObserver\()whenLaidOut\(el, measure\)/, 'setFrameWidth(w)$1measure') },
   { id: 'drag-scroll-whole-box', group: 'drag', what: '自動捲動整個交回 dnd-kit(從捲動盒四邊量;2026-12-25 前的寫法)', file: DRAG_SCROLL, red: ['D-row-edges', 'D-row-sides', 'D-column-sideways-only', 'D-pinned-order', 'D-stops'],

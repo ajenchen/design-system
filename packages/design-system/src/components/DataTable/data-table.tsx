@@ -6695,7 +6695,11 @@ function DataTableInner<TData extends RowData>(
             // 焦點所在的列被移除後接力(BL-062;data-table-removal-focus.ts):React 18 在拆掉列的節點之前先解 ref(收到 null),
             // 那一刻鄰列都還在 —— 記下這一次掛上的節點,解開時交給接力(只是重畫的話節點還在文件裡,那邊會跳過)
             if (el) attachedRow = el
-            else if (attachedRow) relayFocusFromDetachingRow(attachedRow, tableRef.current, () => !table.getCoreRowModel().rowsById[row.id])
+            else if (attachedRow) {
+              const gone = attachedRow
+              attachedRow = null // 存起來重用的列元素還抓著這個函式:拆掉了就放手,不替它留著整列節點
+              relayFocusFromDetachingRow(gone, tableRef.current, () => !table.getCoreRowModel().rowsById[row.id])
+            }
           }}
           // 虛擬捲動時中間那一列帶 data-index(「這是虛擬捲動的列」的既有標記,同 main);單盒結構的定位與量高另在各面板裡那一列的外層元素上(它也帶 data-index;量高只有中面板那一份)
           data-index={isCenter && opts?.indexAttr ? idx : undefined}
@@ -6800,7 +6804,9 @@ function DataTableInner<TData extends RowData>(
       for (const vr of rowVirtualItems) {
         laneOut.set(vr.index, rowEl(rows[vr.index], vr.index, { isLast: vr.index === rows.length - 1, indexAttr: true }))
       }
-    } else rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, { isLast: i === rows.length - 1 })))
+    } else for (let i = 0; i < rows.length; i++) laneOut.set(i, rowEl(rows[i], i, { isLast: i === rows.length - 1 }))
+    // ↑ `laneOut` 不准被這一支裡的任何函式抓住(例:寫成 forEach 的回呼):存起來重用的列元素帶著同一個作用域的函式,會連著這一次畫的每一列;
+    // 下一次又重用其中幾列 → 一次串一次,捲走的列與關掉的整張表都收不回來(BL-1424)
     prune()
     return null
   }
