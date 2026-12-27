@@ -78,7 +78,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 **觸發欄位裡的純文字值**(2026-12-22 BL-846):Select 的單選值、Combobox 只選「不限」(`../../components/SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)在可編輯時,觸發點是整個欄位、量的是裡面那段字 → 用 hook 自組;清單開著時不出。欄位內有搜尋框時那段字不收滑鼠,觸發點更不能是字自己。唯讀、停用由外框當觸發點(`<TruncatedText>` 的 `host`,見「A11y 預設」);檢視時 NumberInput 同唯讀,其他直接用 `<TruncatedText>`、提示掛在字上。
 
 **有框的欄位,值的全文一律由整個欄位出、離外框 8px**(`../../tokens/elevation/elevation.spec.md`「浮層間距」)【AI 判斷,2026-12-27】:編輯、唯讀、停用都一樣,滑過框裡任何一處或鍵盤停上去,出的是同一個。
-- 值由別人畫的也算(人員的頭像 + 名字、單選的 `selectedItemRenderer`、連結)→ `../../components/Field/field-value-tip.tsx` 的 `useRenderedValueTip`;裡面放了 `<TruncatedText>` 也不另外出,產品包不包都一樣。
+- 值由別人畫的也算(人員的頭像 + 名字、單選的 `selectedItemRenderer`、連結)→ `../../components/Field/field-value-tip.tsx` 的 `useRenderedValueTip`;裡面放了 `<TruncatedText>` 也不另外出,產品包不包都一樣。出的是被截斷的那段字,不是選項名稱(畫全名、名稱是代號時才看得到全名)。
 - 日期區間編輯是兩顆按鈕,各出各的那一端;距離照樣從外框算。
 - 裡面自己另有浮層的零件(頭像的名片、清除 ×、鉛筆、標籤、「+N」),滑到它那裡由它出,欄位的收起來。
 - 沒有框的(檢視、表格的靜止格)照舊離字 8px。

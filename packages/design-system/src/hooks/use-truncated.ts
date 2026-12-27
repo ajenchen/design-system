@@ -215,6 +215,12 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
 
 const clippedInside = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('.truncate')).some(isCut)
 
+/** @internal 被截斷的那幾段字(一層包一層的只算裡面那層);沒有 = null。`TruncatedText` 另給了全文就用那一份 */
+export function clippedTextInside(el: HTMLElement | null): string | null {
+  const cut = Array.from(el?.querySelectorAll<HTMLElement>('.truncate') ?? []).filter(isCut)
+  return cut.filter((a) => !cut.some((b) => a !== b && a.contains(b))).map((a) => a.dataset.fullText ?? a.textContent ?? '').join(' ') || null
+}
+
 /**
  * @internal 觸發點是整個欄位、裡面的字由別人畫(人員的頭像 + 名字、日期區間的兩段字)時:第一次滑進來、鍵盤停上來的當下量好,之後一直看著(BL-1336、BL-1432、BL-1433)。
  * 沒人碰過的不量。`byOther` = 現在要不要看;不看的時候別把 `focusProps` 掛上去:掛了,第一次碰到時整個欄位會多重畫一次,連打開的清單也重畫。

@@ -3,7 +3,7 @@ import * as React from 'react'
 
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
-import { useFieldFocusTruncated } from '@/design-system/hooks/use-truncated'
+import { clippedTextInside, useFieldFocusTruncated } from '@/design-system/hooks/use-truncated'
 
 // ── 消費的 SSOT ──
 // - components/Tooltip(Tooltip / TooltipTrigger / TooltipContent):時機、讓位與讀屏照它
@@ -60,9 +60,17 @@ export function ValueTip({ open, text, anchor, handlers }: { open: boolean; text
   ) : null
 }
 
+/** 被截斷的那段字。畫的字可以跟選項的名稱不同(畫全名、名稱是代號),所以讀畫面上的;讀不到才用 `fallback`。每次重畫都再讀一次,開著時值換了跟著換 */
+function ClippedText({ slot, fallback }: { slot: React.RefObject<HTMLElement | null>; fallback: string }) {
+  const read = () => clippedTextInside(slot.current) ?? fallback
+  const [text, setText] = React.useState(read)
+  React.useLayoutEffect(() => setText(read()))
+  return <>{text}</>
+}
+
 /**
  * 值由別人畫(頭像 + 名字、產品自己的 `selectedItemRenderer`)的有框欄位:滑過任何一處、鍵盤停上去,都由整個欄位出全文,離外框 8px(truncated-text.spec.md「消費者變異點」)。
- * `slot` 給放值的那一格:裡面的 `TruncatedText` 認得它,不另外出。滑到裡面自己另有浮層的(頭像的名片、清除 ×),由那一個出。`text` 是 null = 這時不歸它。
+ * `slot` 給放值的那一格:裡面的 `TruncatedText` 認得它,不另外出;出的字是被截斷的那一段。滑到裡面自己另有浮層的(頭像的名片、清除 ×),由那一個出。`text` = 值的名稱,null = 這時不歸它。
  */
 export function useRenderedValueTip<S extends HTMLElement>(text: string | null, closed = false) {
   const frame = React.useRef<HTMLDivElement>(null), handlers = React.useRef<TipHandlers>({}), on = text != null
@@ -70,6 +78,6 @@ export function useRenderedValueTip<S extends HTMLElement>(text: string | null, 
   return {
     frame, slot: { ref, 'data-value-by-field': on ? '' : undefined },
     frameProps: (own: object) => (on ? { ...focusProps, ...relayTip(own, handlers, undefined, 'button, [tabindex="0"], [data-tag-root]') } : undefined),
-    tip: on && <ValueTip open={isTruncated && !closed} text={text} anchor={frame} handlers={handlers} />,
+    tip: on && <ValueTip open={isTruncated && !closed} text={<ClippedText slot={ref} fallback={text} />} anchor={frame} handlers={handlers} />,
   }
 }

@@ -94,7 +94,7 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
   const hosted = !!host
   React.useEffect(() => (hosted && !engaged ? measureBeforeKeyboardFocus(engage) : undefined), [hosted, engaged])
   const text = (
-    <span ref={ref} onPointerMoveCapture={engaged ? undefined : () => flushSync(engage)} onFocusCapture={engaged ? undefined : engage} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
+    <span ref={ref} data-full-text={typeof tooltip === 'string' ? tooltip : undefined} onPointerMoveCapture={engaged ? undefined : () => flushSync(engage)} onFocusCapture={engaged ? undefined : engage} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
       {children}
     </span>
   )
