@@ -52,12 +52,12 @@ const KEEP_ROOM_ROW =
   "grid grid-cols-[minmax(min-content,1fr)_minmax(0,max-content)] before:invisible before:col-start-1 before:row-start-1 before:h-0 before:overflow-hidden before:whitespace-nowrap before:content-[attr(data-keep-wide)]"
 const KEEP_DESCRIPTION = 'before:max-w-16 before:text-[length:var(--font-caption-size)]'
 /**
- * 卡片最外層的 ::after:收掉的那幾顆有多寬(`--row-actions-room`,列尾那一排寫的)就補多寬,整張卡要的寬一直是全部攤開那麼寬 ——
+ * 卡片最外層的 ::after:收掉的那幾顆有多寬(`--action-bar-folded`,列尾那一排寫的)就補多寬,整張卡要的寬一直是全部攤開那麼寬 ——
  * 不補的話,放在依內容決定寬度的容器裡,收了就跟著變窄,外面再放寬也放不回來。
  * `basis-[0%]`:算自己要多寬時百分比不成立,照格線那一欄的上限算;真的排的時候是 0,負外距把它那一道間隔也收掉。
  */
 const KEEP_FOLDED_ROOM =
-  "after:grid after:h-0 after:min-w-0 after:grow-0 after:basis-[0%] after:-ms-2 after:grid-cols-[minmax(0,var(--row-actions-room,0px))] after:content-['']"
+  "after:grid after:h-0 after:min-w-0 after:grow-0 after:basis-[0%] after:-ms-2 after:grid-cols-[minmax(0,var(--action-bar-folded,0px))] after:content-['']"
 /** ::before 要寫的字。說明不是純文字時讀不到有多寬 → 用一串一定超過上限的字 = 留滿 4rem */
 const keepWide = (text: React.ReactNode) => ({ 'data-keep-wide': typeof text === 'string' || typeof text === 'number' ? String(text) : 'M'.repeat(16) })
 

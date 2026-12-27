@@ -60,7 +60,7 @@ export function canCollapseActions(nodes: readonly React.ReactNode[]): boolean {
 
 const rowOf = (el: HTMLElement) => el.closest('[data-item-slot="row-end"]')?.parentElement ?? null
 /** 收掉的寬寫在標了 `data-row-actions-room` 的那一層(卡片最外層),由它補進自己要多寬 */
-const keepFolded = (el: HTMLElement, width: number) => el.closest<HTMLElement>('[data-row-actions-room]')?.style.setProperty('--row-actions-room', `${width}px`)
+const keepFolded = (el: HTMLElement, width: number) => el.closest<HTMLElement>('[data-row-actions-room]')?.style.setProperty('--action-bar-folded', `${width}px`)
 
 /**
  * @internal 列尾的一排動作鈕:放不下時從最後一顆起收進末端「⋯」。不是工具列 —— 不加 role、不改 Tab 停點(每一顆照舊各一站;清單自己管方向鍵時歸清單)。
