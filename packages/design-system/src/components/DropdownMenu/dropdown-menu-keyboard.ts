@@ -22,6 +22,7 @@ import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
 import { hasModifier, isOpenKey, skipModified } from '@/design-system/lib/modifier-keys'
 import { noteLayerLeftOpen, pointAtContent, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
 import { passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
@@ -74,7 +75,7 @@ export interface DropdownMenuKeyboard {
   contentRef: React.MutableRefObject<HTMLElement | null>
   /** 這次關閉是 Tab 離開 → 焦點已由使用者帶走,關閉時不再自動聚焦(不還觸發點、也不呼叫 consumer 的 onCloseAutoFocus) */
   tabbedOutRef: React.MutableRefObject<boolean>
-  /** 有人要它關,或選了一項(產品擋掉預設、自己關或直接刪的也算);之後又在外面捲動、開著就整份被拿掉的不算 —— 虛擬列表把那一列捲走,資料還在、使用者正在捲 */
+  /** 有人要它關,或選了一項(產品擋掉預設、自己關或直接刪的也算);之後那一列被捲到看不到、開著就整份被拿掉的不算 —— 虛擬列表把那一列捲走,資料還在、使用者正在捲 */
   closedRef: React.MutableRefObject<boolean>
 }
 
@@ -367,15 +368,21 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
   })
   const attachExitFocus = exitFocus.ref
   const attachItemRemoval = useItemRemovalRelay() // 焦點那一項被拿掉 → 接到下一項(dropdown-menu-item-removal.ts)
-  // 選了一項、在外面捲動,照先後記:最後一件是捲動 = 那一列是被捲走的(closedRef)。打開時歸零:上一次關過、這次由程式打開的也算
+  // 選了一項之後,每次在外面捲動都看打開它的那一顆還看不看得到(closedRef):看不到 = 那一列是被捲走的;看得到(清單自己捲了一下、框變高捲動位置被夾住、
+  // 旁邊另一塊在捲)→ 之後不見了就是刪掉的。沒選過就在捲的不算。打開時歸零:上一次關過、這次由程式打開的也算
   React.useEffect(() => {
     if (!keyboard || !open) return
-    const { closedRef, contentRef } = keyboard
+    const { closedRef, contentRef, triggerRef, resolveOpener } = keyboard
+    let chosen = false
     closedRef.current = false
     const doc = contentRef.current?.ownerDocument ?? document
     const inMenu = (event: Event) => event.target instanceof Node && !!contentRef.current?.contains(event.target)
-    const onSelect = (event: Event) => { if (inMenu(event)) closedRef.current = true }
-    const onScroll = (event: Event) => { if (!inMenu(event)) closedRef.current = false }
+    const onSelect = (event: Event) => { if (inMenu(event)) closedRef.current = chosen = true }
+    const onScroll = (event: Event) => {
+      if (inMenu(event)) return
+      const opener = resolveOpener?.() ?? triggerRef.current
+      closedRef.current = chosen && !!opener && !isOutOfSight(opener)
+    }
     doc.addEventListener('menu.itemSelect', onSelect, true)
     doc.addEventListener('scroll', onScroll, true)
     return () => {
