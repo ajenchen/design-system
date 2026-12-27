@@ -816,6 +816,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - `field.spec.md`
 - `filter-operators.spec.md`
 - `header-canonical.spec.md`
+- `horizontal-overflow.spec.md`
 - `link-input.spec.md`
 - `pagination.spec.md`
 - `scroll-area.spec.md`
