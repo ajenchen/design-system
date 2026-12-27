@@ -54,7 +54,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 - **連結盒子 = 網址文字本身**：連結只有文字那麼寬，太長時縮到欄寬並截斷；不撐滿整行(所有模式;由連結自己保證,`link-input.tsx` `renderLinkAnchor` 的 `inline-block max-w-full align-top`,不靠外層排版)。**點擊範圍 = 框裡 Pencil 以外全部**(user 2026-11-06 原話「照①乙②b」,回覆決策頁 n8;user 10-29 原則原話「…框內非按鈕或是連結的地方到底點擊後該觸發什麼 我認為應該是最常被用的功能 然後link input類的東西應該是開啟連結」):
   - **能不能編輯都一樣**:框裡不是按鈕的地方(網址文字、右側空白、內距)點了都開連結 —— 編輯模式的連結狀態(外殼含看得見的 1px 邊框)、readonly、view(有沒有 `viewEditAction` 都一樣;裸 view 是那一行)、DataTable 網址格(整格;試算表模式沒選中的格第一下仍只選格,`../DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」第 1 條)
   - **滑過有變化的範圍 = 點擊範圍**:滑過整框就出網址底線 + 手形(`../../../ds-canonical/references/hit-area-canonical.md`「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」)。編輯模式外框滑過變深是 Field 家族共用外觀,照留(變色的地方都點得開);DataTable 網址格**能編輯**的滑過出淺框(`../Field/field.spec.md` L4,意思 = 這格可以編輯),**不能編輯**的不出(同 readonly)(2026-11-10 user「表格跟輸入框難道不應該是類似的邏輯嗎？hover連結表格難道不應該出現更深顏色的框嗎？然後同時在非筆的地方都是會開啟最常用的功能（開啟連結）？這樣做有什麼問題？這樣不是跟輸入框一致？」)
-  - **做法 = 延伸連結**:連結自己的 `::before` 鋪滿最近的定位祖先(`renderLinkAnchor` 的 `stretch` + `data-link-stretch`;框是 `relative`,表格由 `linkHitAreaFromHost` 交給格),所以中鍵 / Ctrl+點 / 右鍵選單都是真的連結(同 Bootstrap `.stretched-link`:https://github.com/twbs/bootstrap/blob/v5.3.3/scss/helpers/_stretched-link.scss#L1-L15;它用 ::after,我們用 ::before,文字那一層才照順序畫在上面)
+  - **做法 = 延伸連結**:連結自己的 `::before` 鋪滿最近的定位祖先(`renderLinkAnchor` 的 `data-link-stretch`;框是 `relative`,表格由 `linkHitAreaFromHost` 交給格),所以中鍵 / Ctrl+點 / 右鍵選單都是真的連結(同 Bootstrap `.stretched-link`:https://github.com/twbs/bootstrap/blob/v5.3.3/scss/helpers/_stretched-link.scss#L1-L15;它用 ::after,我們用 ::before,文字那一層才照順序畫在上面)
   - **能編輯的地方,Pencil = 滑鼠唯一的編輯入口**(畫在延伸區上面);鍵盤照「A11y 預設」段,不變
   - **沒有合法網址就沒有連結可開**:編輯模式空值 / 不合法 = 直接是輸入框(「Input 狀態」),點框 = 打字;DataTable 可編輯的網址格空值 / 不是網址 = 照其他可編輯格(滑過淺框、點格進編輯);readonly / view 的空值與一般文字沒有反應。同一條 user 原則推得:框裡沒有連結時,最常用的就是填網址【AI 推導】
 - 在框裡按下後拖動 = 拖連結(瀏覽器原生),不開連結、不進編輯
@@ -138,7 +138,7 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 ## 極長 URL（邊界）
 
 - **顯示文字 = hostname**:link 狀態預設只顯示 hostname（去 `www.`,如 `https://github.com/org/repo` → `github.com`）,非完整 URL;`label` prop 可覆寫顯示文字。完整 URL 載於 `href`
-- **單行 truncate**:link / readonly / view / disabled 狀態超寬時 ellipsis 截斷,不換行;截斷時 hover 顯 tooltip 顯完整文字(僅實際截斷才顯——rule owner `components/Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。」;anchor 內與停用的灰字都消費 `<TruncatedText>`,那段字自身即 hover 目標,SSOT `patterns/element-anatomy/truncated-text.spec.md`)
+- **單行 truncate**:link / readonly / view / disabled 狀態超寬時 ellipsis 截斷,不換行;截斷時 hover 顯 tooltip 顯完整文字(僅實際截斷才顯——rule owner `components/Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。」;都消費 `<TruncatedText>`;觸發點:連結 = 連結自己,停用與唯讀但不是連結的值 = 整個外框(同 NumberInput / DatePicker / Select),檢視但不是連結的值 = 那段字,SSOT `patterns/element-anatomy/truncated-text.spec.md`)
 - **編輯態**:原生 input 水平捲動,無長度上限
 
 ---
@@ -155,7 +155,7 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
   - **值不是網址**(畫成一般文字的 readonly / view / 表格格):照畫,跟字同為一般文字色 —— 值還在,它的圖示就在【AI 推導 2026-11-27】
   - **空值**:不畫【AI 推導】
   - **打字狀態**(按 Pencil 後、空值、網址不合法):不畫 —— 框裡是正在改的完整網址、不是值的顯示,進編輯時字往左移一個圖示 + 間距(user 在 152 決策頁第 14 題選「甲 打字狀態不畫圖示」)。**同族都照這一句**:Input / Textarea 的 `startContent`、DataTable 標題欄的前置節點(`../DataTable/data-table.spec.md`「前置節點」)、Select 的值圖示與值節點 —— 打字狀態一律不畫;閘 `scripts/tools/link-input-url-display-invariant.mjs` 打字狀態那一組
-- **截斷**:字截斷、圖示不縮(`ItemPrefix` `shrink-0`;同 `../DataTable/data-table.spec.md`「十一、Cell 單行截斷原則」Person「avatar 不縮 name truncate」);截斷提示照舊在字上(`TruncatedText`)【AI 推導:沿用該條既有規則,不是 user 這次的原話】
+- **截斷**:字截斷、圖示不縮(`ItemPrefix` `shrink-0`;同 `../DataTable/data-table.spec.md`「十一、Cell 單行截斷原則」Person「avatar 不縮 name truncate」);提示的觸發點不因圖示改變(見上「單行 truncate」)【AI 推導:沿用該條既有規則,不是 user 這次的原話】
 - **讀屏**:圖示 `aria-hidden`,連結的名字仍是顯示的字(`label` 或主機名)加下方「新分頁預告」,不因加圖示改變(同 `../Field/field-controls.spec.md`「startIcon」的 `aria-hidden` —— 圖示不另帶意思,意思在字上)
 - **範例**:展示頁「可清除」;閘 `scripts/tools/link-input-url-display-invariant.mjs`(各模式 × 各種值:圖示在不在連結裡、讀屏略過、名字不變;靜態)+ `scripts/gates/browser/data-table-link-cell-invariant.mjs` L11(圖示在連結裡、顏色 = 字色、滑過圖示 = 滑過連結、圖示 ↔ 字 8、截斷不縮、停用同色;瀏覽器)
 

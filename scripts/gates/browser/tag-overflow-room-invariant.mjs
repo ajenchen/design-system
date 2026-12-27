@@ -438,7 +438,7 @@ export function storyCandidates(index) {
 }
 
 /** 改容器寬、每一格畫面都判:寬度掃描(SWEEP)與依內容寬父層來回(HUG_RESIZE)共用。回傳 findings 與看到的狀態 */
-async function resizeRow(page, { label, field, widths, holdFrames, order }) {
+async function resizeRow(page, { label, field, widths, holdFrames }) {
   const before = await page.evaluate(() => ({ frames: window.__tagRoom.frames, records: window.__tagRoom.records.length }))
   const res = await page.evaluate(async ({ field, widths, holdFrames }) => {
     const host = document.querySelector(`[aria-label="${field}"]`)
@@ -819,7 +819,7 @@ async function run({ build }) {
         const widths = []
         for (let w = SWEEP.from; w >= SWEEP.to; w -= SWEEP.step) widths.push(w)
         for (let w = SWEEP.to + SWEEP.step; w <= SWEEP.from; w += SWEEP.step) widths.push(w)
-        const r = await resizeRow(page, { label, field: SWEEP.label, widths, holdFrames: 1, order })
+        const r = await resizeRow(page, { label, field: SWEEP.label, widths, holdFrames: 1 })
         // 儀器要看得到它要抓的事:掃描範圍必須涵蓋「全顯示」「部分 + N」「只剩 +N」三種狀態,否則邊界窗可能不在範圍裡
         const kinds = new Set(r.states.map((st) => { const [tags, plus] = st.split('|'); return plus === 'null' ? 'all' : Number(tags) > 0 ? 'some' : 'none' }))
         if (kinds.size < 3) throw new InstrumentError(`${label}:${SWEEP.from} → ${SWEEP.to}px 只看到 ${[...kinds].join(' / ')} —— 範圍沒有跨過全部邊界`)
@@ -839,7 +839,7 @@ async function run({ build }) {
       {
         const label = `[normal] 依內容寬父層來回 ${HUG_RESIZE.label}`
         await openAndSettle(page, storyUrl(server.origin, HUG_RESIZE.story, order), HUG_RESIZE.story, server.notFound)
-        const r = await resizeRow(page, { label, field: HUG_RESIZE.label, widths: HUG_RESIZE.widths, holdFrames: SETTLE_FRAMES, order })
+        const r = await resizeRow(page, { label, field: HUG_RESIZE.label, widths: HUG_RESIZE.widths, holdFrames: SETTLE_FRAMES })
         // 逐格判之外再直接看結果:父層 400px 時三顆都要在、沒有 +N(判定的「空位」依內容寬時用父層右緣算;這裡不靠它也要紅)
         for (const a of r.at) if (a.w === HUG_RESIZE.allFitAt && (a.tags !== r.total || a.plus)) findings.push(`${label}:父層 ${a.w}px 時只顯示 ${a.tags}/${r.total} 顆${a.plus ? ` + 「${a.plus}」` : ''}(放得下卻沒放回去)`)
         findings.push(...r.findings)
