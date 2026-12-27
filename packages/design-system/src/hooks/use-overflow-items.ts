@@ -440,7 +440,7 @@ export interface UseOverflowCollapseOptions {
    */
   rowOf?: (container: HTMLElement) => HTMLElement | null
   /**
-   * @internal 配 `rowOf`:每次定案後告訴呼叫端收掉了多寬(px,都沒收 = 0;同一支函式,不要每次重畫換新的)。
+   * @internal 配 `rowOf`:每次定案後告訴呼叫端收掉了多寬(px,都沒收 = 0;量之前先叫一次 0;同一支函式,不要每次重畫換新的)。
    * 外層的寬由內容決定時(`w-fit`、直排靠左、表格格子),整列要的寬得一直是全部攤開那麼寬,少的這一段由呼叫端補上;不補的話收了就跟著變窄,外面再放寬也不知道。
    */
   onFolded?: (container: HTMLElement, width: number) => void
@@ -841,6 +841,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // 兩種同寬、收成圖示省 0px → 直接收進「…」、整顆不見(2026-12-06 BL-277,workspace 回報;閘 action-bar-toolbar-invariant「StrictMode」段)
     if (pendingProbe.current && !sameForms(renderedDecision.current, pendingProbe.current)) return null
     container.removeAttribute(ROOM_ATTR)
+    onFolded?.(container, 0) // 補的寬也先拿掉:全部攤開加上它,寬自動的表格會把這一欄排得更寬,量完又變窄,一直收放停不下來
     // ① 攤開(觸發鈕轉量尺:絕對定位、看不見;原本的行內樣式記下來,量完放回去)。常駐觸發鈕一律顯示、照常佔位
     absent.current = new Set()
     for (const [i, r] of mounted) {
