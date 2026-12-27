@@ -3,8 +3,6 @@
  * @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#結構:四個獨立 slot 「列的 click 略過落在它上面的點擊(`lib/pointer-press.ts` `pressLandedOnInner`);**不用 `stopPropagation`**(2026-12-04 BL-214:擋了冒泡,頁面上別的非 modal 浮層「點外面關閉」會失效)」
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**延後判的那一下不准弄丟(2026-12-05 BL-261)**:同一下點擊在 click 冒泡到 document 之前就掛上蓋全頁的層」
  * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#行為 「點後綴裡的按鈕、連結、開關、輸入框只做那個控件的事,⋯ 選單裡的選項也一樣 —— 由列略過落在它們上面的點擊(`../../lib/pointer-press.ts`,同 `FileItem`),產品的按鈕不必、也不要自己擋冒泡(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列)。」
- *   Inline Action 那一列「不用 stopPropagation、宿主略過」一字未改,本閘判定不用改
- *   不再自己寫死「放列尾」(那一節的判斷表多了第 1 題);Inline Action 那一列一字未改,本閘判定不用改
  * @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「欄位自己跳出的提示(放不下的全文、按鈕的名稱),按下不開不關、不搶焦點。」
  * @implements packages/design-system/src/components/Input/input.spec.md#點外框 = 點輸入處(2026-09-26,待辦總帳 N53③) 「欄位自己跳出的提示(放不下的全文、動作鈕的名稱)、`endSlot` 裡的選單與彈出框不算外框:點它們,焦點不搬進來;正在這一欄打字的照舊留著。」
  * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#Single-line + Overflow / 長路徑處理(2026-05-10 升級) 「點提示不算點連結(`href` 與 `asChild` 同一條):不換頁、不觸發它的 `onClick`」

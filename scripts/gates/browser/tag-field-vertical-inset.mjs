@@ -2,7 +2,6 @@
 /**
  * @implements packages/design-system/src/components/Tag/tag.spec.md#圓角與間距 「Field 內包含 Tag 時，Field 的 padding 改為 **`(field-height − 2px 邊框 − tag-height) / 2`**（sm 3 / md 3 / lg 5），確保 tag **四邊等距**。」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「**右側元素(clear / chevron / calendar / clock)右緣水平內距 = `--field-px`(12px,SSOT `tokens/uiSize/uiSize.css`),edit / readonly / disabled / view 全 mode 一致**」
- *   箭頭鎖第一行 tag 中線、右緣內距 = `--field-px` 都一字未改,本閘判定不用改
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#下拉箭頭 「tags 換行、容器動態變高時,右側 chevron **鎖第一行 tag 中線**(非整體置中)」
  * Tag 在 Field control 裡的垂直內距不變條件(2026-09-15,user 抓「Combobox sm 的 tag 沒垂直置中」)。
  *

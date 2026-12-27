@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「**story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。」
-// 「**story 清單與 a11y 基線**:最後一次新增 / 改名 story 後重生一次。」一字未改;同一條另加回 v5 的「axe 違規只由 CI 判」—— 本檔判的是基線清單,判定不用改
 /**
  * @gate-contract
  *   保證: a11y 基線(infra/governance/baseline/a11y-baseline.json)的 story 清單 = 這次建置的 story 清單 ——

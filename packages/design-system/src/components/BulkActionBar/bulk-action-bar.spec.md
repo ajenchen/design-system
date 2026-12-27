@@ -218,7 +218,7 @@ interface BulkActionBarLabels {
 ## a11y 預設
 
 - **角色**:走得到的控件 3 顆以上 = `role="toolbar"` + `aria-label`(預設「批次操作」,`labels.ariaLabel` 可換);少於 3 顆(只有清除與一個動作)= `role="group"`,每顆一站、不接方向鍵。APG「Use toolbar as a grouping element only if the group contains 3 or more controls.」(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>;門檻 `TOOLBAR_MIN_CONTROLS`)
-- **整條只停一次 Tab、用方向鍵切換**:規則與 user 原話住 `ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」。2026-07-06 到 2026-12-19 之間曾是 `group`,理由是當時沒有方向鍵;方向鍵補上後那個理由不再成立(經過 → `governance/archive/2026-12-23-spec-moved/bulk-action-bar.md`)
+- **整條只停一次 Tab、用方向鍵切換**:規則與 user 原話住 `ds-canonical/references/keyboard-model-canonical.md`「工具列:整條一站 + ← →」。角色改過的經過 → `governance/archive/2026-12-23-spec-moved/bulk-action-bar.md`
 - count 文字用 `aria-live="polite"` + `aria-atomic="true"`(selection 變更時 SR 整句重讀「已選 3 項」)
 - Clear button:`aria-label="清除選取"`
 - 擴選提示列(Alert)自帶 `role="status"` + `aria-live="polite"`(state 切換時通知);句中連結是原生 `<button>`(`Button inline`),Tab 停得到、Enter / 空白觸發

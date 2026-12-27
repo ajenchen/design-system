@@ -5,7 +5,6 @@
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「24px 把手置中於列中心,上下任一邊超出可視帶就不顯示(部分露出的列沒有把手,捲進一點就有);把手永遠不出現在 body 可視帶之外。」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**整顆放得進 body 可視帶才顯示**:可視帶 = 表身捲動盒的 client box 扣掉盒裡黏頂的表頭(不含水平捲軸;傳統 17px 捲軸下把手不得坐在捲軌上、也不得疊在表頭上)。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「按 Esc 取消、拖影拿掉後,滑鼠停在哪一列,哪一列就亮、出把手,不用先離開再回來」
- *   本閘的量法跟著改:可視帶上緣 = 盒內黏頂表頭下緣、列取每列中間 lane 的 row(geometry);判定式不變
  * DataTable 列拖曳把手「可視帶 + 捲動閂鎖」閘(2026-09-10 取代 2026-09-09 的 clip-path 閘;檔名沿用,CI 已接)
  *
  * user 2026-09-09:「drag button 出現在 table body 的垂直可視範圍之外是合理的嗎?」→ 把手不得出現在 body 可視帶之外。

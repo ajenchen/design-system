@@ -1933,6 +1933,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#a11y 預設","sha":"f69b7102ece3","rest":true,"reason":"局部整理:少了「2026-07-06 到 2026-12-19 之間曾是 `group`,理由是當時沒有方向鍵;方向鍵補上後那個理由不再成立」,換成「角色改過的經過 → `governance/archive/2026-12-23-spec-moved/bulk-action-bar.md`」。日期與理由都在那份封存檔「角色在 toolbar 與 group 之間改兩次的經過」。整條只停一次 Tab、用方向鍵切換那條規則一字未動,示範焦點那支檢查量的是示範的焦點落點,不受影響"},
   {"ref":"packages/design-system/src/components/Chart/chart.spec.md#滑過指示(Recharts 叫 tooltip cursor)","sha":"b93592249a4f","rest":true,"reason":"實作 overlay-shortcut-scope-invariant.mjs 這次加了 chart-cursor 一列守「帶 = `--neutral-hover`,不描邊」與「長條加線的組合圖是一條線」,明暗各量九種圖;「Recharts 3.11.3 把兩者的填色與描邊都寫死成 `#ccc`」是套件現況與出處,只有文字"},
   {"ref":"packages/design-system/src/components/Avatar/avatar.spec.md#三種內容模式","sha":"16d36b38e8bf","rest":true,"reason":"文字那一列寫出首字的限度「國旗與組合 emoji 只取第一個部件」:前一句「不切成半個」講的是不畫壞字,國旗是兩個部件組成的,會只剩一個。test-presence-dot-shapes.mjs 第 9 條加國旗、組合 emoji 各一個名字守這一句;圖片與圖示兩列一字未改。"},
   {"ref":"packages/design-system/ds-canonical/skills/scan-similar-bugs/SKILL.md#Phase 0.5 — 跟時機有關的錯:先列「什麼時候會發生」,列完才修","sha":"2807d6295dfc","reason":"新的一步:「列完才修」、「沒有空格了才動手」。橫的一串含「旁邊的東西變大變小、換定位或換父層」(BL-1237 漏過的時機);「不成立」要附「搜了什麼字、0 處」,標準同 self-verify「沒有同類」那一列。表列得全不全要看規格、範例與產品用法判斷,機器量不到;每一格紅不紅由各元件自己的檢查量。 / 2026-12-27(整理):「不成立」的條件改成「這種情境為什麼不會發生,或規格 檔:行 寫明不建議」,補「產品或範例搜到 0 處不算不成立」,跟分診同一把尺;仍由做的人逐格判,沒有程式判;分診的指標寫成「共同 bootstrap「分診與預算」」,各工具的檢視都讀得到"},
