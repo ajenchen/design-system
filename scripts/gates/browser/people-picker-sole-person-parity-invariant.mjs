@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @font-independent: 標題用固定寬的盒子、不靠文字撐寬;標籤與名字的寬每一格都當場量,欄寬一段一段掃,判的是露幾個、有沒有凸出、離圖示多遠;字寬是小數、字型晚到那兩列沒量到就報錯,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
+// @font-independent: 標題用固定寬的盒子、不靠文字撐寬;標籤與名字的寬每一格都當場量,欄寬一段一段掃,判的是露幾個、有沒有凸出、離圖示多遠;字寬是小數那一列沒量到就報錯,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 /**
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#E. 共享 SSOT 「互動:滑過 / 聚焦頭像只出名片,**不出移除 ×**」
  * @implements packages/design-system/src/components/PeoplePicker/people-picker.spec.md#邊界案例 「**`people` 清單變動(async fetch 後更新)**:已選 value 顯示不依賴 `people` 查找 — display 路徑直接渲染 value 自帶資料;edit 路徑回查 `people` 與 `suggestions`(兩邊都有 `id` 比 `id`,否則比姓名),查不到就用值自己帶的資料(頭像加名字;沒有照片用姓名縮寫),不報錯(`people-picker-helpers.ts#indexPeople`)。在名單裡出現過的人照 `id` 記住:選了他之後,清單清空、換成別人或換成同名的另一位,欄位都是他本人的名字與頭像。同一位的名字在值與名單(或記住的)不同時,欄位、表單與移除播報照值,值沒寫的頭像等用名單的補;選單那一列照名單、照樣打勾,點它就換成名單那一筆。選單選項即時跟隨 props 重渲。」
@@ -50,7 +50,6 @@
  *         剛打開的第一張畫面就是收好的樣子;使用端自己在外框寫的最小、最大寬照它(BL-1350)。
  *         移除 × 滑過換一階、按住再深一階(color.spec.md「現有配對一覽」反相底上的透明子元素)。
  *         標籤與多人欄位在欄位內搜尋打字、整排拖寬、一次變寬變窄很多,或藏著掛上之後才出現,頁面收到 0 次「ResizeObserver loop」錯誤(lib/hug-room.ts;BL-1375)。
- *         收在「+N」裡的標籤字型晚到,當下與之後改寬都跟直接這樣打開相同,那一排不凸出(BL-1292、BL-1356)。
  *         多人欄位在欄位內搜尋打字:放得下時頭像都在,打再長欄位都是那個寬;還露著頭像時字沒被切掉(BL-1408)。
  *         窄的時候,標籤樣式下拉的提示字與唯讀的時間只有一行(BL-1378)。
  *         標籤欄位原地換模式、換尺寸:每個零件的位置跟一開始就那樣相同,0 次「ResizeObserver loop」錯誤(BL-1431)。
@@ -59,7 +58,6 @@
  */
 import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
-import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
@@ -844,42 +842,6 @@ const mixedLaterRow = { id: 'mixed-later', group: 'later', show: 'late-inside', 
   })
   return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(-1).concat(bad.slice(0, 3)).join(';')}` : `${cells} 格都相同,欄位都在自己那一小排裡`]
 } }
-/**
- * 收在「+N」裡的標籤字型晚到:只換英文字母,看得見的中文與「+N」都沒變寬,欄位自己收不到尺寸通知。
- * 字型到的那一刻、之後改寬都要跟「字型本來就在、直接這樣打開」相同 —— 同排的一個先重算、另一個還拿舊的寬來分,兩個加起來就超過整排。
- */
-const lateFontRow = { id: 'late-font', group: 'font', show: 'late-inside', what: '收在「+N」裡的英文標籤字型晚到:當下與之後改寬,標籤欄位、多人欄位都跟直接這樣打開相同,那一排不凸出(BL-1292、BL-1356)', run: async ({ page }) => {
-  const font = readFileSync(path.join(REPO, 'node_modules/storybook/assets/browser/nunito-sans-regular.woff2')).toString('base64')
-  const { bad, cells, moved } = await page.evaluate(async (data) => {
-    const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((next) => requestAnimationFrame(next)) }, shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
-    const long = [7, 0, 1, 2, 3, 5, 6], fields = [[['tags', long], ['tags', [0, 7, 3, 6]]], [['title'], ['tags', long], ['tags', [0, 7, 3, 6]]], [['tags', [0, 7, 3, 6]], ['tags', long], ['people', 5]], [['tags', [3]], ['tags', long]],
-      [['row', [['title'], ['tags', long]], undefined, false, '撐開'], ['row', [['tags', [0, 7, 3, 6]]]]]]
-    const list = ['edit', 'readonly', 'disabled'].flatMap((mode) => fields.map((f) => ({ mode, f })))
-    const read = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => {
-      const right = Math.max(...[...box.querySelectorAll(':scope > *, [data-field-mode]')].map((e) => e.getBoundingClientRect().right)) - box.getBoundingClientRect().right
-      return { out: right > 1 ? right : 0, look: [...box.querySelectorAll('[data-field-mode]')].map((e) => `${Math.round(e.getBoundingClientRect().width)}px ${[...e.querySelectorAll('[data-tag-root], [data-avatar-size]')].filter(shown).length} 個`).join('+') }
-    })
-    const at = async (width, fresh) => { window.__mix(list.map((c) => ({ ...c, width })), fresh); await settle(); return read() }
-    const bad = []; let cells = 0, moved = 0
-    for (const sizeAdjust of ['50%', '150%']) for (const [from, to] of [[360, 440], [360, 560], [620, 500], [500, 620]]) {
-      const plain = await at(to, true); await at(from, true)
-      const face = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', unicodeRange: 'U+41-5A, U+61-7A', sizeAdjust })
-      document.fonts.add(face); await face.load(); await settle()
-      const landed = read(), later = await at(to, false), wants = [await at(from, true), await at(to, true)]
-      document.fonts.delete(face); await settle()
-      ;[landed, later].forEach((seen, step) => seen.forEach(({ out, look }, i) => {
-        const want = wants[step][i], where = `${list[i].mode} 第 ${fields.indexOf(list[i].f) + 1} 種 字 ${sizeAdjust} ${step ? `${from} → ${to}` : from}px`
-        cells++; if (step && want.look !== plain[i].look) moved++
-        if (out > want.out + 1) bad.push(`${where}:凸出 ${Math.round(out)}px`); else if (look !== want.look) bad.push(`${where}:${look},直接打開 ${want.look}`)
-      }))
-    }
-    window.__show('late-inside'); await settle()
-    return { bad, cells, moved }
-  }, font)
-  if (moved < 10) throw new InstrumentError(`late-font:換了字型,排法只有 ${moved} 格不同 —— 字型沒有生效`)
-  return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 6).join(';')}` : `${cells} 格都對`]
-} }
-
 /** 尺寸通知照觀察器建立的先後送:替欄位守最窄寬的排在標籤列前面時,標籤列接著改寬,前面看過的那一層就送不完 */
 const jumpQuiet = async ({ page }) => {
   const [loops, cells] = await page.evaluate(async () => {
@@ -1581,7 +1543,6 @@ const SOURCE_ROWS = [
   typingRoomRow,
   searchMovedRow,
   mixedLaterRow,
-  lateFontRow,
   tagsBesideRow,
   tagsFillRow,
   tagsLaterRow('tags-fewer', '標籤欄位填滿寬、固定寬:項目變少、清空、換成換行之後,欄寬與標籤跟一開始就那樣相同(BL-1277)', FEWER_STEPS),
@@ -1734,8 +1695,6 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(replaceOnce(s, /\n    fit\(now\)\n/, '\n    requestAnimationFrame(() => fit(now))\n'), /\n  run\(stale\)\n/, '\n  requestAnimationFrame(() => run(stale))\n') },
   { id: 'restless', group: 'typing', what: '收到尺寸通知就把自己那一格改寬 1px:兩個欄位互相叫醒,停不下來', file: HUG_ROOM, red: ['quiet'],
     apply: (s) => replaceOnce(s, /\n  if \(!stale\.size\) return\n/, "$&  stale.forEach(({ slot }) => { slot.style.marginInlineEnd = slot.style.marginInlineEnd === '1px' ? '2px' : '1px' })\n") },
-  { id: 'fonts-unheard', group: 'font', what: '收在「+N」裡的標籤字型晚到,沒有重算', file: HUG_ROOM, red: ['late-font'],
-    apply: (s) => replaceOnce(s, /  if \(!live\.size\) stopFonts = onFontsLoaded\(.*\n/, '\n') },
   { id: 'slot-unwatched', group: 'hidden', what: '掛上之後不看自己那一格多寬', file: HUG_ROOM, red: ['hidden-tags', 'hidden-people'],
     apply: (s) => replaceOnce(s, /for \(const each of \[entry\.slot, \.\.\./, 'for (const each of [...') },
   { id: 'join-alone', group: 'fill', what: '一次掛上的各量各的、各寫各的(修前)', file: HUG_ROOM, red: ['many-stacks'],
@@ -1837,7 +1796,7 @@ const SOURCE_MUTANTS = [
 ]
 /** 4 秒以上的列在 CI 要幾秒(2026-12-27 本機單獨跑的秒數 × 2.4;舊的幾列照 job 160699017404 的中位數),只給分片排時間用;加了慢的列就補一筆 */
 const SOURCE_ROW_SECS = {
-  'label-whole': 37, 'mixed-later': 37, 'tags-fewer': 33, 'people-fewer': 29, 'quiet': 26, 'tags-beside-title': 18, 'late-font': 15, 'people-fixed-alone': 14, 'typing-room': 13,
+  'label-whole': 37, 'mixed-later': 37, 'tags-fewer': 33, 'people-fewer': 29, 'quiet': 26, 'tags-beside-title': 18, 'people-fixed-alone': 14, 'typing-room': 13,
   'swap-in-place': 16, 'tag-widen': 12, 'widen-quiet': 8, 'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
   'fraction-widths': 5, 'tags-fill-later': 4, 'listed-single': 4, 'gap-nine': 4, 'gap-more': 4, 'gap-label': 4, 'gap-focus': 4, 'gap-avatars': 4, 'picked-stack': 3, 'picked-pill': 3,
 }

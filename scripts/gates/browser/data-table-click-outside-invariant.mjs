@@ -2165,8 +2165,6 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(table\.offsetWidth === 0\) return/, '') },
   { id: 'observer-keeps-first', group: 'close-free', what: '整頁共用的觀察在第一個列尾的函式裡建,一直抓著它(修前)', file: 'patterns/element-anatomy/item-anatomy.tsx', red: ['M-close-frees-table'],
     apply: (src) => replaceOnce(src, /new ResizeObserver\(markRowEndShown\)/, 'new ResizeObserver((entries) => markRowEndShown(entries))') },
-  { id: 'fonts-keep-first', group: 'close-free', what: '全部標籤欄共用的「字型載完」回呼在第一個欄位的函式裡建,一直抓著它(修前)', file: 'lib/hug-room.ts', red: ['M-close-frees-table'],
-    apply: (src) => replaceOnce(src, /onFontsLoaded\(onFonts\)/, 'onFontsLoaded(() => onFonts())') },
   { id: 'wheel-keeps-first', group: 'close-free', what: '整份文件共用的滾輪紀錄在第一個浮層的函式裡建,一直抓著它(修前)', file: 'lib/overlay-scroll-handoff.ts', red: ['M-close-frees-table'],
     apply: (src) => replaceOnce(src, /watches\.get\(doc\) \?\? createWatch\(doc\)/, 'watches.get(doc) ?? ((made) => Object.assign(made, { onWheel: ((on) => (event: WheelEvent) => on(event))(made.onWheel) }))(createWatch(doc))') },
   { id: 'closed-keeps-scroller', group: 'close-free', what: '關掉的表,虛擬化器還記著剛放開的捲動盒(修前)', file: DATA_TABLE, red: ['M-close-frees-table'],

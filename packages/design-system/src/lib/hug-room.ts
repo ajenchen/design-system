@@ -10,7 +10,6 @@
  */
 
 import { flushSync } from 'react-dom'
-import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { FIT_EPSILON_PX, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 
 /** 一列怎麼算。寫跟讀分開:每一步大家都做完才走下一步,瀏覽器排版的次數跟列數無關 */
@@ -124,7 +123,7 @@ const run = (entries: Iterable<RoomEntry>): void => flushSync(() => fit(entries)
 /** 掛在畫面上的每一列 */
 const live = new Set<RoomEntry>()
 const watchers = new Map<Element, Set<RoomEntry>>()
-let observer: ResizeObserver | undefined, stopFonts: (() => void) | undefined
+let observer: ResizeObserver | undefined
 /** 看著這一格與裡面的每一個;已經看著的不再看一次 */
 function watch(entry: RoomEntry): void {
   if (typeof ResizeObserver === 'undefined') return // 產品的單元測試沒有它:那裡沒有版面,全部照畫
@@ -159,9 +158,6 @@ function onSizes(entries: ResizeObserverEntry[]): void {
   if (moved.length) requestAnimationFrame(() => { for (const el of moved) if (watchers.has(el)) observer!.observe(el) })
 }
 
-/** 寫在外面:寫在 `enterRoom` 裡的話,`stopFonts` 會一直抓著最後那一區 */
-const onFonts = (): void => { live.forEach((each) => { each.room = undefined }); run(live) }
-
 /** 這次畫面更新掛上的:insertion effect 登記,那時還沒有元素;鍵 = 畫面上的 `data-overflow-list`、`data-stack-id` */
 const joining = new Map<string, (el: HTMLElement) => RoomEntry | undefined>()
 const joined = new WeakMap<Element, RoomEntry>()
@@ -192,14 +188,11 @@ export function enterRoom(el: HTMLElement, id: string, of: (el: HTMLElement) => 
   if (!entry) return
   const parts = partsOf(entry), typed = new MutationObserver(() => { entry.room = undefined; run([entry]) })
   if (mirror) typed.observe(mirror, { characterData: true, childList: true, subtree: true })
-  // 字型載完:收在「+N」裡的標籤變寬變窄,沒有尺寸通知
-  if (!live.size) stopFonts = onFontsLoaded(onFonts)
   live.add(entry)
   watch(entry)
   return () => {
     typed.disconnect()
     live.delete(entry)
-    if (!live.size) stopFonts?.()
     for (const each of entry.seen ?? []) {
       const all = watchers.get(each)
       if (all?.delete(entry) && !all.size) { watchers.delete(each); observer!.unobserve(each) }
