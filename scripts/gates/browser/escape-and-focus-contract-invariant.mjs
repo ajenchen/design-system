@@ -3452,6 +3452,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /radixTriggerOf\(node\) \?\? triggerByLabel\(node\)/, 'radixTriggerOf(node)'),
   },
   {
+    id: 'tab-reentry-stuck-on-list',
+    what: '滑鼠點過分頁之後,鍵盤走進整排不送到選中的那一顆(停在整排容器,方向鍵沒反應)',
+    file: 'components/Tabs/tabs.tsx',
+    expectRed: ['F-tab-context-return'],
+    apply: (src) => replaceOnce(src, /if \(e\.target\.matches\('\[data-slot="tabs-list"\]:focus-visible'\)\)/, 'if (false)'),
+  },
+  {
     id: 'tab-removed-focus-switches',
     what: '分頁被拿掉後接到隔壁的焦點當成使用者走過去的(產品同時改選別頁,還多通知一次隔壁)',
     file: 'components/Tabs/tabs-disabled-fallback.ts',
@@ -10711,8 +10718,13 @@ async function runChecks(page, only, claim = () => true) {
     dialog: await afterTabMenu(async () => { await d.click('[data-act="rename"]'); await waitSel(`${DIALOG}[data-state="open"]`, '重新命名的對話框沒開'); await d.press('Escape') }, ['Enter']),
     scroll: await afterTabMenu(async () => { await page.mouse.move(700, 500); await page.mouse.wheel(0, 40) }, ['ArrowRight']),
   }
+  // 滑鼠按過分頁、或按過它開的選單 → Tab 離開再回來
+  tabReturn.menuBack = await afterTabMenu(async () => { await page.click('[data-act="rename"]'); await waitSel(`${DIALOG}[data-state="open"]`, '重新命名的對話框沒開'); await d.press('Escape') }, ['Shift+Tab', 'Tab'])
+  await scene('tabContext'); await d.click('[data-view="board"]'); await d.settle(); await d.press('Shift+Tab'); await d.press('Tab')
+  tabReturn.pressBack = await tabNow()
   const returned = '焦點 calendar、選中 list'
-  check('F-tab-context-return', 'contract', '在沒選中的分頁上按右鍵,用 Esc、從選單項開對話框再關、在外面捲動關掉 → 焦點還給那顆分頁,選中的不變;之後 ←、→、Enter 照平常切換',
+  check('F-tab-context-return', 'contract', '在沒選中的分頁上按右鍵,用 Esc、從選單項開對話框再關、在外面捲動關掉 → 焦點還給那顆分頁,選中的不變;之後 ←、→、Enter 照平常切換;滑鼠點過分頁或它開的選單,Tab 離開再回來 → 停在選中的那一顆',
+    tabReturn.menuBack.endsWith(' → 焦點 list、選中 list') && tabReturn.pressBack === '焦點 board、選中 board' &&
     tabReturn.esc === `${returned} → 焦點 board、選中 board → 焦點 calendar、選中 calendar` && tabReturn.dialog === `${returned} → 焦點 calendar、選中 calendar` && tabReturn.scroll === `${returned} → 焦點 timeline、選中 timeline`, tabReturn)
 
   // ── F-tab-removed(產品沒有自己改選中的值;tabs.spec.md「A11y 預設」Focus)──

@@ -190,6 +190,11 @@ const Tabs = React.forwardRef<
           value={currentValue}
           onValueChange={registry.pick}
           {...props}
+          // 鍵盤走進整排 → 選中的那一顆。Radix 平常自己會送;滑鼠按過分頁或它開的選單之後,它把下一次當成滑鼠點的,焦點就停在整排容器、方向鍵沒反應
+          onFocus={(e) => {
+            props.onFocus?.(e)
+            if (e.target.matches('[data-slot="tabs-list"]:focus-visible')) e.target.querySelector<HTMLElement>('[data-state="active"]')?.focus()
+          }}
           // Root 本來是裸 Radix(`display: block`),在「高度受限的 flex column 容器」裡會**斷鏈**:
           // Dialog / Sheet 的契約是 header/footer `shrink-0` + Body `flex-1 min-h-0` → 空間不夠時 body 內捲
           // (`dialog.spec.md`「父層契約」:「內容溢出走 body 捲動」)。但只要中間夾一層 `display: block` 且
