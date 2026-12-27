@@ -2630,9 +2630,9 @@ export const WithBulkActionsContract: Story = {
   parameters: { ...WithBulkActions.parameters, demoFocus: 'keep' }, // play 用鍵盤:焦點留在原地(story-rules.md「示範時的焦點」)
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const checkAll = () => canvas.getAllByRole('checkbox')[0]
+    const headerCheckbox = () => canvas.getAllByRole('checkbox')[0]
     const bar = () => canvas.queryByRole('group', { name: '批次操作' }) ?? canvas.queryByRole('toolbar', { name: '批次操作' })
-    await userEvent.click(checkAll())
+    await userEvent.click(headerCheckbox())
     await userEvent.click(await canvas.findByRole('button', { name: '點此選取全部 5,370 個項目' }))
     await expect(bar()).toHaveTextContent('5,370')
     // 擴選後再搜尋:總數 = 符合搜尋的筆數,不再停在 5,370
