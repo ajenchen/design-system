@@ -3336,6 +3336,7 @@ function DataTableInner<TData extends RowData>(
     isEmptyRef.current = isEmpty
     measureScrollbarGutters()
   }, [isEmpty, measureScrollbarGutters])
+  const holdContentRef = React.useRef<(() => void) | null>(null)
   React.useLayoutEffect(() => {
     const body = centerBodyRef.current
     if (!body || typeof ResizeObserver === 'undefined') return
@@ -3359,6 +3360,10 @@ function DataTableInner<TData extends RowData>(
     // 不是列容器。要觀察的是列容器(它的寬 = 欄寬總和,欄集合變動時會變)。
     const inner = body.querySelector(':scope > div:not([role="presentation"])')
     if (inner) ro.observe(inner)
+    // 捲到沒量過的列:虛擬化器在列的尺寸通知裡把這一層改高,它比列淺,瀏覽器那一輪送不到,會往頁面丟「ResizeObserver loop」錯誤。
+    // 改高那一刻先不看,下一格再接著看(接上時一定會通知一次)—— 本來就是下一格才輪到它,量的時間不變
+    let held = 0
+    holdContentRef.current = () => { if (!inner || held) return; ro.unobserve(inner); held = requestAnimationFrame(() => { held = 0; ro.observe(inner) }) }
     // 單盒結構:上面那個 inner 是可捲內容那一層(寬 = 左 + 中 + 右 + 直捲軸寬,寫死在 style 上)—— 欄寬重分配後它跟著變,
     // 代理捲軸不會一直留著(I58:縮窄 40px 後代理要消失)。空表時中間區另看一次(它的寬 = L + C + R,不在 inner 的 style 上)。
     const centerPanel = centerPanelRef.current
@@ -3373,7 +3378,7 @@ function DataTableInner<TData extends RowData>(
     // 不會形成量測迴圈:量完寫回的是釘選面板的讓位邊框與凹槽(都不在表身裡),表身的外框高只跟自己的內容與捲軸有關。
     const roBorder = new ResizeObserver(measure)
     roBorder.observe(body, { box: 'border-box' })
-    return () => { ro.disconnect(); roBorder.disconnect() }
+    return () => { cancelAnimationFrame(held); holdContentRef.current = null; ro.disconnect(); roBorder.disconnect() }
   }, [measureScrollbarGutters, frame])
 
   // estimate 預設 size-aware 對齊 token(--table-row-{sm,md,lg})
@@ -3975,8 +3980,11 @@ function DataTableInner<TData extends RowData>(
     // 整張表藏起來時每一列都量到 0:當成真的 0,再打開時上方的列一列列「長回來」,直向位置就被補償推走 —— 沿用藏之前的高(2026-12-24)
     measureElement: (el, entry, instance) => {
       const size = measureElement(el, entry, instance)
-      if (size > 0 || (instance.scrollElement?.clientWidth ?? 0) > 0) return size
       const index = instance.indexFromElement(el)
+      if (size > 0 || (instance.scrollElement?.clientWidth ?? 0) > 0) {
+        if (entry && instance.measurementsCache[index]?.size !== size) holdContentRef.current?.()
+        return size
+      }
       return instance.itemSizeCache.get(instance.options.getItemKey(index)) ?? instance.options.estimateSize(index)
     },
     // 表頭在捲動盒裡黏頂(照 AG 37):捲到某一列(scrollToIndex,格游標 / focusCell)時,可視窗下緣要扣掉被表頭佔去的那一段,
