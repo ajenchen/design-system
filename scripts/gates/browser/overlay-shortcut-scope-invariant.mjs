@@ -147,7 +147,8 @@ const HeardChart = ({ cell }: any) => {
   const [event, outside, own, still] = HEARD[cell], [count, setCount] = React.useState(12), [, redraw] = React.useState(0)
   const heard = { [event]: () => { w.__heard[cell] = (w.__heard[cell] ?? 0) + 1; if (!still) setCount((n) => Math.min(n + 1, 30)) } }, on = outside ? {} : heard
   w.__add[cell] = () => flushSync(() => setCount((n) => n + 6)); w.__redraw[cell] = () => flushSync(() => redraw((n) => n + 1))
-  return <div data-cell={cell}><ChartContainer config={CHART_CONFIG} {...(outside ? heard : {})}>{own ? <OwnChart rows={nth(count)} hear={on} /> : <LineChart data={nth(count)} {...on}><XAxis dataKey="month" />{TIP}<Line {...STILL} /></LineChart>}</ChartContainer></div>
+  // 圖表外面那一層只數「滑鼠離開這一格」,在裡面的東西之間移動不算
+  return <div data-cell={cell} onMouseOut={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) w.__left[cell] = (w.__left[cell] ?? 0) + 1 }}><ChartContainer config={CHART_CONFIG} {...(outside ? heard : {})}>{own ? <OwnChart rows={nth(count)} hear={on} /> : <LineChart data={nth(count)} {...on}><XAxis dataKey="month" />{TIP}<Line {...STILL} /></LineChart>}</ChartContainer></div>
 }
 const KINDS = ${JSON.stringify(FILE_KINDS.map(([name]) => name))}
 const CASES: Record<string, () => React.ReactNode> = {
@@ -210,7 +211,7 @@ const CASES: Record<string, () => React.ReactNode> = {
     </div>)}</div>
   },
   'chart-data-swap': () => <SwapData />,
-  'chart-data-heard': () => { w.__heard = {}; w.__add = {}; w.__redraw = {}; w.__heardCells = Object.keys(HEARD); return <div style={{ width: 400 }}>{Object.keys(HEARD).map((cell) => <HeardChart key={cell} cell={cell} />)}</div> },
+  'chart-data-heard': () => { w.__heard = {}; w.__left = {}; w.__add = {}; w.__redraw = {}; w.__heardCells = Object.keys(HEARD); return <div style={{ width: 400 }}>{Object.keys(HEARD).map((cell) => <HeardChart key={cell} cell={cell} />)}</div> },
   'chart-alone': () => <div style={{ width: 400 }}><div data-cell="單獨放">{chart()}</div><AspectRatio ratio={1}><div data-cell="隔一層">{chart()}</div></AspectRatio></div>,
   // 裡面那張只放空的 svg:recharts 的圖表放在另一張裡面時一律用外層的寬高(ResponsiveContainer 的設計),放真的圖表量不到自己的比例
   'chart-nested': () => <div style={{ width: 400 }}><AspectRatio ratio={1}><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /><Tooltip active defaultIndex={0} content={() => <div data-cell="提示裡的圖表" style={{ width: 160 }}><ChartContainer config={{ amount: { label: '金額' } }}><svg width="10" height="10" /></ChartContainer></div>} /></BarChart></ChartContainer></AspectRatio></div>,
@@ -611,6 +612,20 @@ const MEDIA_ROWS = [
       await run('剛動完就換資料', cell === '聽滑鼠進來' ? 0 : 1, () => page.evaluate(([c, x, y]) => { document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y })); window.__add[c]() }, [cell, x + 2, y]))
     }
     return [bad.length === 0, bad.length ? bad.join(';') : '六種聽法都對']
+  } },
+  { id: 'chart-tooltip-leave-heard', group: 'chart-tooltip-heard', show: 'chart-data-heard', what: '滑鼠停在圖上、換過資料(補送過)之後真的移出圖表 → 圖表外面那一層的 `onMouseOut` 收到一次,跟沒補送過一樣', run: async ({ page, d }) => {
+    const bad = []
+    for (const cell of await page.evaluate(() => window.__heardCells)) {
+      await page.mouse.move(0, 0); await d.settle()
+      const [x, y] = await inChart(page, cell), left = () => page.evaluate((c) => window.__left[c] ?? 0, cell)
+      for (const swap of [false, true]) {
+        await page.mouse.move(x, y); await d.settle()
+        if (swap) { await page.evaluate((c) => window.__add[c](), cell); await d.settle() }
+        const from = await left(); await page.mouse.move(-5, y); await d.settle(); const got = await left() - from
+        if (got !== 1) bad.push(`${cell}${swap ? ',換過資料' : ''}:收到 ${got} 次,應是 1 次`)
+      }
+    }
+    return [bad.length === 0, bad.length ? bad.join(';') : '六種聽法、換不換資料都收到一次']
   } },
 
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
@@ -1202,6 +1217,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(e\.nativeEvent !== mouse\.replay\) (?=heard)/, '') },
   { id: 'chart-tooltip-bubbles-out', group: 'chart-tooltip-heard', what: '補送的那一次傳到圖表外框', file: CHART, red: ['chart-tooltip-move-is-real'],
     apply: (s) => replaceOnce(s, /if \(e\.nativeEvent === mouse\.replay\) e\.stopPropagation\(\); else /, '') },
+  { id: 'chart-tooltip-stops-real-leave', group: 'chart-tooltip-heard', what: '使用者真的移出的那一次也擋在圖表裡', file: CHART, red: ['chart-tooltip-leave-heard'],
+    apply: (s) => replaceOnce(s, /if \(e\.nativeEvent === mouse\.replay\) e\.stopPropagation\(\); else /, 'e.stopPropagation(); if (e.nativeEvent !== mouse.replay) ') },
   { id: 'chart-tooltip-every-redraw', group: 'chart-tooltip-heard', what: '每次重畫都補送,不比內容', file: CHART, red: ['chart-tooltip-move-is-real'],
     apply: (s) => replaceOnce(s, / \|\| sameContent\(was, chart\)/, '') },
   { id: 'chart-tooltip-back-after-leave', group: 'chart-tooltip-closed', what: '滑鼠離開後還記著最後的位置', file: CHART, red: ['chart-tooltip-stays-closed'],
