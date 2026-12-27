@@ -129,8 +129,7 @@ const MUTANTS = [
     id: 'follow-optimized',
     what: '只靠 Radix 預設的跟法(靠瀏覽器通知)—— 觸發元素只露一部分、整塊被推走時收不到,浮層留在原地',
     file: 'lib/overlay-anchor-visibility.ts',
-    // F-wider-quiet 連帶:看不看觸發元素變寬也在這一步決定
-    expectRed: [...FOLLOW_KINDS.map((k) => `F-clipped-push-${k}`), ...SWAP_KINDS.map((k) => `F-swapped-push-${k}`), ...WRAP_DISPLAYS.map((d) => `F-${d}-push`), 'F-wider-quiet'],
+    expectRed: [...FOLLOW_KINDS.map((k) => `F-clipped-push-${k}`), ...SWAP_KINDS.map((k) => `F-swapped-push-${k}`), ...WRAP_DISPLAYS.map((d) => `F-${d}-push`)],
     apply: (src) => replaceOnce(src, /\n {4}follow\(anchor\?\.element \?\? null\)/, ''),
   },
   {
@@ -166,7 +165,7 @@ const MUTANTS = [
     what: '觸發元素變寬時等尺寸通知才把寬度寫給浮層(2026-12-27 前)—— 浮層在通知裡變寬,頁面收到「ResizeObserver loop」錯誤(BL-1375)',
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: ['F-wider-quiet'],
-    apply: (src) => replaceOnce(src, /\n {4}if \(el\) changed\?\.observe\([^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /\n {2}changed\?\.observe\([^\n]*/, ''),
   },
   {
     id: 'follow-page-resize',

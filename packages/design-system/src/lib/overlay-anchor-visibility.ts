@@ -42,7 +42,7 @@ import { isKeyboardModalityKey } from "@/design-system/lib/pointer-focus-guard"
 import { isTextEntryElement } from "@/design-system/lib/roving-list-keyboard"
 import { viewportOf, watchPopper } from "@/design-system/lib/overlay-placement"
 import { elementOfVirtual, useOverlayAnchorRegistry, type OverlayFamily } from "@/design-system/lib/overlay-density"
-import { followShift } from "@/design-system/lib/watch-shift"
+import { STILL_FRAMES, followShift } from "@/design-system/lib/watch-shift"
 
 /** 內容根元素上的兩個記號的樣式(四個使用者的 className 都放;怎麼藏寫在 styles/base.css `@utility anchor-visibility`) */
 export const ANCHOR_VISIBILITY_CLASS = "anchor-visibility"
@@ -211,19 +211,27 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   // 沒有捲動框就不看:超出視窗的部分在它的觀察範圍裡,它自己跟得上
   let followed: Element | null = null
   let stopFollow: (() => void) | undefined
-  // 欄位的內容變了(打字、換了標籤)→ 寬度當場先寫給 Popover(選項清單的最小寬跟著它)。等 Floating UI 的尺寸通知才寫的話,清單在通知裡變寬,
-  // 瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤(BL-1375)。寫的是 Radix 每次定位自己寫的那一個值(出處見 `radixAnchorLost`);
-  // Radix 還沒寫、或它量到 0(錨點不見了)時不寫,那兩種要留給 `radixAnchorLost` 判
-  const changed = family === "popover" && typeof MutationObserver !== "undefined" ? new MutationObserver(() => {
-    const width = positionRectOf(registry, family)?.width
-    if (wrapper && width && Number.parseFloat(wrapper.style.getPropertyValue(ANCHOR_WIDTH)) > 0) wrapper.style.setProperty(ANCHOR_WIDTH, `${width}px`)
-  }) : null
+  // 觸發元素變寬變窄(打字、換了標籤、外層被推窄)→ 寬度當場先寫給浮層(選項清單、選單的最小寬跟著它)。等 Floating UI 的尺寸通知才寫的話,浮層在通知裡變寬,
+  // 瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤(BL-1375、BL-1450)。哪裡動了會推到它猜不到 → 看整頁;動完可能還有過場,逐格看到不變了才睡(同 `followShift`)。
+  // 寫的是 Radix 每次定位自己寫的那一個值(出處見 `radixAnchorLost`);Radix 還沒寫、或它量到 0(錨點不見了)時不寫,那兩種要留給 `radixAnchorLost` 判
+  let frame = 0
+  let still = 0
+  const writeWidth = () => {
+    const width = positionRectOf(registry, family)?.width, written = Number.parseFloat(wrapper?.style.getPropertyValue(ANCHOR_WIDTH) ?? "")
+    still++
+    if (width && written > 0 && written !== width) {
+      wrapper?.style.setProperty(ANCHOR_WIDTH, `${width}px`)
+      still = 0
+    }
+    frame = still < STILL_FRAMES ? requestAnimationFrame(writeWidth) : 0
+  }
+  const changed = (family === "popover" || family === "dropdown-menu") && typeof MutationObserver !== "undefined"
+    ? new MutationObserver(() => { cancelAnimationFrame(frame); still = 0; writeWidth() }) : null
+  changed?.observe(node.ownerDocument.body, { subtree: true, childList: true, characterData: true, attributes: true })
   const follow = (el: Element | null) => {
     if (el === followed) return
     stopFollow?.()
-    changed?.disconnect()
     followed = el
-    if (el) changed?.observe(el, { subtree: true, childList: true, characterData: true, attributeFilter: ["style", "class"] })
     let box = el?.parentElement
     for (; box; box = box.parentElement) {
       const style = getComputedStyle(box)
@@ -260,6 +268,8 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   return () => {
     node.removeEventListener("keydown", onKeyDown, true)
     follow(null)
+    changed?.disconnect()
+    cancelAnimationFrame(frame)
     stop()
     view?.removeEventListener("scroll", judge, { capture: true })
   }
