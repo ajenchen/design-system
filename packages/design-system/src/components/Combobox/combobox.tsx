@@ -869,13 +869,13 @@ function CustomCombobox({
             高 = 一列 Tag 高(與右側箭頭鎖第一行同一個值):與 Tag 同列、或打的字放不下換到下一列時,那一列也是一列 Tag 高
             (field-controls.spec.md「列數 × Tag 高 + (列數−1) × 4px」);單行 / 空值時欄位高固定、垂直置中,視覺不變。 */}
         {inlineSearch && (
-          // 閒著(換行 × 已有 Tag × 還沒打字):不參與換列 —— 基準寬 0(`flex: 1 1 0%` + `min-width: 0`),再用負外距抵掉前面那一道 Tag 間距,
+          // 閒著(換行 × 已有 Tag × 還沒打字):不參與換列 —— 基準寬 0(`flex: 1 1 0%`)、最小寬 2(插入點),再用負外距抵掉前面那一道 Tag 間距與那 2px,
           // 所以最後一列剩不到一個插入點寬(甚至 0:每個 Tag 都撐滿一整列)時也不自己換到下一列;插入點的位置由輸入框的 text-indent 補回同一道間距,
           // 有空間時看起來與修前相同(combobox.spec.md「欄位內搜尋框的寬度」wrap 那條「空的時候不會自己佔一整列」;修前多一列空白,r-F3 缺陷 E)。
           // 一打字基準寬就回到量尺寬、外距歸零,放不下才換列(同一條規則的前半句)。讓位留寬(只選「不限」/ 多人 1 位打開)與單行(+N)不走這條。
           <span className={cn('relative z-10 grid grid-cols-[minmax(0,100%)] max-w-full', FIELD_TEXT_ENTRY_CURSOR,
-            searchCellIdle ? 'flex-1 min-w-0' : 'flex-auto')}
-            style={searchCellIdle ? { marginLeft: -tagAreaGap } : undefined}>
+            searchCellIdle ? 'flex-1' : 'flex-auto')}
+            style={searchCellIdle ? { marginLeft: -tagAreaGap - 2, minWidth: 2 } : undefined}>
             {/* 量尺:與輸入框同一格、同字級(兩者都繼承欄位字型),高 0 不佔列高;justify-self-start = 寬就是字寬(findInlineSearchMirror 找它)。
                 空值、還沒打字時量尺放提示字本身:依內容寬的欄位才放得下整句提示字(field-controls.spec.md「寬度軸」;
                 combobox.spec.md「邊界案例」「字級、顏色、左緣與上一條的 span 逐像素相同」;修前量尺只有一個插入點寬,提示字被切,r-F3 缺陷 P) */}
@@ -922,7 +922,7 @@ function CustomCombobox({
               // (只在清單開著時才有;textbox 不支援 aria-expanded,展開狀態由外層 role=combobox 宣告)
               aria-autocomplete="list"
               className={cn(bareInputStyles, 'col-start-1 row-start-1 w-0 min-w-full')}
-              style={{ height: tagHeight, ...(searchCellIdle ? { textIndent: tagAreaGap } : undefined) }} />
+              style={{ height: tagHeight, ...(searchCellIdle ? { textIndent: `min(${tagAreaGap + 2}px, 100% - 2px)` } : undefined) }} />
           </span>
         )}
       </div>

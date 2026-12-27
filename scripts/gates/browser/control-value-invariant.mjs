@@ -8,6 +8,7 @@
  * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作 「**Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#單選 vs 多選 「打開之後才出現的,出現時反白補放到它、捲到看得見」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「用滑鼠、鍵盤或打字打開都通知一次,收起也一次」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#欄位內搜尋框的寬度 「欄位內搜尋框的最小寬 = **打的字的寬 + 插入點**,空的時候只剩插入點」
  * @gate-contract
  *   保證: 控件的值怎麼顯示、怎麼改。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
@@ -18,6 +19,7 @@
  *        範圍滑桿的 Home / End 改的是正在操作的那一顆(slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
  *        單選清單已選的那一項打開之後才出現(late-*:選項晚到、先到一部分、打開才重抓、值晚到):Enter / 空白 / Tab 都不改值、那一列看得見;使用者搬過反白、滑過選項、打過字就照他的。
  *        下拉欄位的開關通知(told-*:Select、Combobox、PeoplePicker):點、Enter、空白、↓、打字打開各恰一次「開」,Esc、選完、清除 × 收起各恰一次「關」,關著再按 Esc 不通知。
+ *        Combobox 換行又在欄位內搜尋(wrap-caret):標籤剛好佔滿最後一列時,點進去看得到插入點(染紅後數像素),欄位高與不可搜尋時相同(不多一列)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *   註: 2026-12-27 從 field-view-font-size-invariant.mjs 拆出來(那一支在 CI 跑到 180 秒的單支上限);列、突變、判定一字沒改。
@@ -276,6 +278,9 @@ const CASES: Record<string, () => any> = {
   'told-combobox': () => <Combobox aria-label="品項" options={ALL.slice(0, 5)} value={['v3']} onChange={() => {}} searchable onOpenChange={told} />,
   'told-person': () => <PeoplePicker aria-label="品項" people={people(ALL.slice(0, 5))} value={{ id: 'v3', name: 'Item 3' }} onChange={() => {}} onOpenChange={told} />,
 }
+const LONG = ['產品路線圖與季度規劃與排程', '設計系統元件與規格與範例頁'].map((label, i) => ({ value: 'w' + i, label }))
+for (const size of ['sm', 'md', 'lg'] as const) for (const count of [1, 2]) for (const search of [true, false]) CASES[['caret', size, count, search ? 'search' : 'plain'].join('-')] = () =>
+  <Combobox aria-label="專案" width={150} wrap size={size} options={LONG} value={LONG.slice(0, count).map((o) => o.value)} onChange={() => {}} searchable={search} {...(search ? { searchIn: 'trigger' } : {})} />
 let n = 0
 w.__told = []
 w.__show = (id: string) => { w.__told.push([]); flushSync(() => root.render(<TooltipProvider key={n++}><div data-case={id} style={{ width: 320, padding: 16 }}>{CASES[id]()}</div></TooltipProvider>)) }
@@ -316,6 +321,34 @@ const toldRow = (id, ways, extra, what) => ({ id, group: 'open-told', show: id, 
   const wrong = told.flatMap((one, i) => (one === '開關' ? [] : [`${names[i]}「${one || '沒通知'}」`]))
   return [told.length === names.length && wrong.length === 0, wrong.length ? wrong.join('、') : `${names.length} 種各恰一次開、一次關`]
 } })
+/** 換行 × 欄位內搜尋 × 標籤佔滿一列:插入點染紅,數畫出來幾個點;插入點會閃,最多等一個週期 */
+const caretRow = { id: 'wrap-caret', group: 'wrap-caret', show: 'caret-md-1-search', what: '標籤佔滿最後一列,點進欄位內搜尋框看得到插入點,也不多一列', run: async ({ page, d }) => {
+  await page.addStyleTag({ content: 'input { caret-color: #f00 !important }' })
+  const wrong = [], heights = []
+  for (const size of ['sm', 'md', 'lg']) for (const count of [1, 2]) {
+    const height = []
+    for (const way of ['plain', 'search']) { await page.evaluate((id) => window.__show(id), `caret-${size}-${count}-${way}`); await d.settle(); height.push((await page.locator(FIELD).boundingBox()).height) }
+    await page.focus(`${FIELD} input[aria-autocomplete]`)
+    const clip = await page.locator(FIELD).boundingBox()
+    let dots = 0
+    for (let i = 0; i < 6 && !dots; i += 1) {
+      const shot = (await page.screenshot({ clip, caret: 'initial' })).toString('base64')
+      dots = await page.evaluate(async (data) => {
+        const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode()
+        const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), ctx = canvas.getContext('2d')
+        ctx.drawImage(image, 0, 0)
+        const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+        let red = 0; for (let k = 0; k < px.length; k += 4) if (px[k] > 200 && px[k + 1] < 80 && px[k + 2] < 80) red += 1
+        return red
+      }, shot)
+      if (!dots) await page.waitForTimeout(120)
+    }
+    heights.push(height[1])
+    if (!dots) wrong.push(`${size} ${count} 個標籤:看不到插入點`)
+    if (height[0] !== height[1]) wrong.push(`${size} ${count} 個標籤:高 ${height[1]},不可搜尋時 ${height[0]}`)
+  }
+  return [heights.length === 6 && wrong.length === 0, wrong.length ? wrong.join('、') : `6 種都看得到,高 ${heights.join('/')}`]
+} }
 const KEEPS = ['v3', 'v3']
 process.exitCode = sliderExit || await runSourceRows({
   name: 'menu-open', harness: MENU_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
@@ -336,6 +369,7 @@ process.exitCode = sliderExit || await runSourceRows({
     toldRow('told-select-search', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [['選完', '[cmdk-item] >> nth=0'], ['清除 ×', '[data-field-clear]']], 'Select 可搜尋的開關通知'),
     toldRow('told-combobox', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [], 'Combobox 的開關通知'),
     toldRow('told-person', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [['選完', '[cmdk-item] >> nth=0']], 'PeoplePicker 的開關通知'),
+    caretRow,
   ],
   mutants: [
     { id: 'late-selected-ignored', group: 'late-selected', what: '已選的那一項晚到時反白留在第一項(修前)', file: 'components/SelectMenu/select-menu.tsx', red: ['late-enter', 'late-space', 'late-tab', 'late-refetch', 'late-value', 'late-person', 'late-far', 'late-emptied', 'late-key-on-empty'],
@@ -358,5 +392,9 @@ process.exitCode = sliderExit || await runSourceRows({
       { id: `${id}-told-again`, group: 'open-told', what: `${id}:關著再按 Esc 又通知一次「關」`, file: `components/${file}`, red,
         apply: (s) => replaceOnce(s, /const \[open, , setOpen\] = useControllable<boolean>/, 'const [open, setOpen] = useControllable<boolean>') },
     ]),
+    { id: 'wrap-caret-no-room', group: 'wrap-caret', what: '空的搜尋框寬 0,插入點沒有地方畫(修前)', file: 'components/Combobox/combobox.tsx', red: ['wrap-caret'],
+      apply: (s) => replaceOnce(s, /marginLeft: -tagAreaGap - 2, minWidth: 2/, 'marginLeft: -tagAreaGap, minWidth: 0') },
+    { id: 'wrap-caret-own-line', group: 'wrap-caret', what: '空的搜尋框留了寬卻沒有往前疊,多出一列空白', file: 'components/Combobox/combobox.tsx', red: ['wrap-caret'],
+      apply: (s) => replaceOnce(s, /marginLeft: -tagAreaGap - 2, minWidth: 2/, 'marginLeft: -tagAreaGap, minWidth: 2') },
   ],
 })
