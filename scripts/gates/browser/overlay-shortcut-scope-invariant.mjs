@@ -95,7 +95,7 @@ import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { ChartContainer, ChartLabelList, ChartTooltipContent } from '@/design-system/components/Chart/chart'
-import { Area, AreaChart, Bar, BarChart, Cell, ComposedChart, Funnel, FunnelChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, Bar, BarChart, Cell, ComposedChart, Funnel, FunnelChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, Tooltip, XAxis, YAxis, Sankey } from 'recharts'
 
 const w = window as any
 w.__log = []
@@ -160,6 +160,11 @@ const HeardChart = ({ cell }: any) => {
   w.__add[cell] = () => flushSync(() => setCount((n) => n + 6)); w.__redraw[cell] = () => flushSync(() => redraw((n) => n + 1))
   // 圖表外面那一層只數「滑鼠離開這一格」,在裡面的東西之間移動不算
   return <div data-cell={cell} onMouseOut={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) w.__left[cell] = (w.__left[cell] ?? 0) + 1 }}><ChartContainer config={CHART_CONFIG} {...(outside ? heard : {})}>{own ? <OwnChart rows={nth(count)} hear={on} /> : <LineChart data={nth(count)} {...on}><XAxis dataKey="month" />{TIP}<Line {...STILL} /></LineChart>}</ChartContainer></div>
+}
+const FlowChart = () => {
+  const [step, setStep] = React.useState(0); w.__step = (n: number) => flushSync(() => setStep(n)); w.__flow = []
+  const data = { nodes: [{ name: '下單' }, { name: '出貨' }, { name: '退回' }], links: [{ source: 0, target: 1, value: 8 + step }, { source: 0, target: 2, value: 3 }] }
+  return <div data-cell="流向" style={{ width: 400 }}><ChartContainer config={{ value: { label: '件數' } }}><Sankey data={data} nodeWidth={24} onMouseEnter={(item: any, type: any, e: any) => { w.__flow.push([item && typeof item === 'object' ? '物件' : String(item), type, e?.nativeEvent instanceof MouseEvent ? 'mouse' : '沒有事件'].join('/')) }}><Tooltip /></Sankey></ChartContainer></div>
 }
 const KINDS = ${JSON.stringify(FILE_KINDS.map(([name]) => name))}
 const CASES: Record<string, () => React.ReactNode> = {
@@ -229,6 +234,7 @@ const CASES: Record<string, () => React.ReactNode> = {
       ? <LineChart data={axis.type === 'number' ? [data[0], { at: at + 10, amount: 5 }] : data}><XAxis dataKey="at" {...axis} />{tip}<Line {...STILL} /></LineChart>
       : <PieChart>{tip}<Pie data={data} {...STILL} nameKey="at" /></PieChart>}</ChartContainer></div>
   }))}</div>,
+  'chart-flow': () => <FlowChart />,
   'chart-data-heard': () => { w.__heard = {}; w.__left = {}; w.__add = {}; w.__redraw = {}; w.__heardCells = Object.keys(HEARD); return <div style={{ width: 400 }}>{Object.keys(HEARD).map((cell) => <HeardChart key={cell} cell={cell} />)}</div> },
   'chart-alone': () => <div style={{ width: 400 }}><div data-cell="單獨放">{chart()}</div><AspectRatio ratio={1}><div data-cell="隔一層">{chart()}</div></AspectRatio></div>,
   // 裡面那張只放空的 svg:recharts 的圖表放在另一張裡面時一律用外層的寬高(ResponsiveContainer 的設計),放真的圖表量不到自己的比例
@@ -638,6 +644,21 @@ const MEDIA_ROWS = [
       await run('剛動完就換資料', cell === '聽滑鼠進來' ? 0 : 1, () => page.evaluate(([c, x, y]) => { document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y })); window.__add[c]() }, [cell, x + 2, y]))
     }
     return [bad.length === 0, bad.length ? bad.join(';') : '六種聽法都對']
+  } },
+  { id: 'chart-enter-all-args', group: 'chart-tooltip-heard', show: 'chart-flow', what: '桑基圖的 `onMouseEnter` 照 Recharts 收到三個:那一塊、「node」或「link」、滑鼠事件;換過資料也一樣', run: async ({ page, d }) => {
+    const bad = []
+    for (const after of ['還沒換資料', '換過資料']) {
+      for (const [kind, sel] of [['node', '.recharts-sankey-nodes path, .recharts-sankey-nodes rect'], ['link', '.recharts-sankey-links path']]) {
+        await page.mouse.move(-5, 0); await d.settle()
+        const at = await page.evaluate((sel) => { const el = document.querySelector(`[data-cell="流向"] :is(${sel})`), r = el?.getBoundingClientRect(); return r && [r.left + r.width / 2, r.top + r.height / 2] }, sel)
+        if (!at) throw new InstrumentError(`桑基圖沒有畫出 ${kind}`)
+        await page.evaluate(() => { window.__flow = [] }); await page.mouse.move(...at); await d.settle()
+        const got = await page.evaluate(() => window.__flow)
+        if (got.join() !== `物件/${kind}/mouse`) bad.push(`${after},滑到 ${kind}:收到「${got.join() || '沒有收到'}」`)
+      }
+      await page.evaluate(() => window.__step(1)); await d.settle()
+    }
+    return [bad.length === 0, bad.length ? bad.join(';') : '四次都收到三個']
   } },
   { id: 'chart-tooltip-leave-heard', group: 'chart-tooltip-heard', show: 'chart-data-heard', what: '滑鼠停在圖上、換過資料(補送過)之後真的移出圖表 → 圖表外面那一層的 `onMouseOut` 收到一次,跟沒補送過一樣', run: async ({ page, d }) => {
     const bad = []
@@ -1250,7 +1271,9 @@ const MEDIA_MUTANTS = [
   { id: 'chart-tooltip-tells-product', group: 'chart-tooltip-heard', what: '補送的是「移動」,產品的 onMouseMove 收得到', file: CHART, red: ['chart-tooltip-move-is-real'],
     apply: (s) => replaceOnce(replaceOnce(s, /plot\.parentElement\?\.(?=dispatchEvent)/, 'plot.'), /MouseEvent\('mouseout'/, "MouseEvent('mousemove'") },
   { id: 'chart-tooltip-tells-enter', group: 'chart-tooltip-heard', what: '補送的那一次也交給圖表的 onMouseEnter', file: CHART, red: ['chart-tooltip-move-is-real'],
-    apply: (s) => replaceOnce(s, /if \(e\.nativeEvent !== mouse\.replay\) (?=heard)/, '') },
+    apply: (s) => replaceOnce(s, /if \(\(args\[args\.length - 1\] as React\.MouseEvent\)\.nativeEvent !== mouse\.replay\) (?=heard)/, '') },
+  { id: 'chart-enter-two-args', group: 'chart-tooltip-heard', what: '把第二個參數當成滑鼠事件、只轉給產品兩個(修前)', file: CHART, red: ['chart-enter-all-args'],
+    apply: (s) => replaceOnce(s, /\(\.\.\.args\) => \{ if \(\(args\[args\.length - 1\] as React\.MouseEvent\)\.nativeEvent !== mouse\.replay\) heard\(\.\.\.args\) \}/, '(state: any, e: any) => { if (e.nativeEvent !== mouse.replay) heard(state, e) }') },
   { id: 'chart-tooltip-bubbles-out', group: 'chart-tooltip-heard', what: '補送的那一次傳到圖表外框', file: CHART, red: ['chart-tooltip-move-is-real'],
     apply: (s) => replaceOnce(s, /if \(e\.nativeEvent === mouse\.replay\) e\.stopPropagation\(\); else /, '') },
   { id: 'chart-tooltip-stops-real-leave', group: 'chart-tooltip-heard', what: '使用者真的移出的那一次也擋在圖表裡', file: CHART, red: ['chart-tooltip-leave-heard'],

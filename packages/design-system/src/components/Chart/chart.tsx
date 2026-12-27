@@ -104,7 +104,7 @@ function sameContent(a: unknown, b: unknown, depth = 0): boolean {
   return keys.length === Object.keys(b).length && keys.every((key) => sameContent(a[key as never], b[key as never], depth + 1))
 }
 
-type Chart = React.ReactElement<{ onMouseEnter?: (state: unknown, e: React.MouseEvent) => void }> | undefined
+type Chart = React.ReactElement<{ onMouseEnter?: (...args: unknown[]) => void }> | undefined
 
 /**
  * 滑鼠停著不動、換了資料或座標軸的範圍:提示改寫滑鼠底下現在那一格。Recharts 只在滑鼠進來、移動時算「停在第幾格」、存起來
@@ -139,7 +139,7 @@ function useTooltipFollowsData(ref: React.RefObject<HTMLDivElement | null>, char
   })
   const heard = chart?.props?.onMouseEnter
   return {
-    chart: heard ? React.cloneElement(chart, { onMouseEnter: (state, e) => { if (e.nativeEvent !== mouse.replay) heard(state, e) } }) : chart,
+    chart: heard ? React.cloneElement(chart, { onMouseEnter: (...args) => { if ((args[args.length - 1] as React.MouseEvent).nativeEvent !== mouse.replay) heard(...args) } }) : chart,
     onMouseOut: (e: React.MouseEvent<HTMLDivElement>) => { if (e.nativeEvent === mouse.replay) e.stopPropagation(); else onMouseOut?.(e) },
   }
 }
