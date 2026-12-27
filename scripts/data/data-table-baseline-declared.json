@@ -2728,6 +2728,14 @@
       "seenIn": "stories|design-system-components-datatable-展示--with-pagination",
       "change": "0.1.0-beta.168 BL-1450 分頁列跟別的東西排在一起時照階梯收窄",
       "reason": "分頁列最外層(pagination.tsx 的 PaginationBar)多 min-w-0 與 max-w-full,跟別的東西排在同一排、或直排靠一側時才准比內容窄,各階才會依序收起;放得下時畫面不變。只有分頁列最外層產生這一串字。實量 7 則:位置 0、像素 0,只有這一個節點的 class 變"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(inline-flex items-center rounded-md border border-transparent transition-colors )(aria-disabled:cursor-not-allowed .*?) cursor-pointer(?=\\s|$)",
+      "replacement": "$1cursor-text $2",
+      "seenIn": "edit|lg|hug|t_selecttag",
+      "change": "0.1.0-beta.168 BL-1450 編輯中的標籤游標跟外框一樣是手指",
+      "reason": "編輯中的單選、複選標籤(select.tsx、combobox.tsx)按下去是開關清單,游標改成手指,標籤自己的文字游標那個 class 被換掉(field-controls.spec.md「游標指引」)。唯讀、停用、檢視的標籤不帶這個 class,不受這條影響。靜止畫面不變;實量 13 則:像素都 0,差的 class 都是標籤這一個。比 class 前先換回基準的寫法,其餘差異照算。唯讀、停用、檢視的標籤若也變成手指,這裡看不出來"
     }
   ],
   "added": [
