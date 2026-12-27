@@ -1089,7 +1089,7 @@ const manyStacksRow = { id: 'many-stacks', group: 'fill', show: 'late-inside', w
 } }
 
 /** 寫死寬的差箭頭前那幾 px 就能全露時全露,後面沒有圖示的可以伸進右內距、到外框內緣為止;填滿寬單獨放不借,要收「+N」的只算自己那一格 */
-const aloneRow = { id: 'people-fixed-alone', group: 'late', show: 'late-inside', what: '多人欄位寫死寬:用掉後面圖示前的空隙(沒有圖示 = 右內距,到外框內緣為止)就露得完的全露;填滿寬單獨放:只用自己那一格,跟別的東西同排時也用那段空隙。都跟 0.1.0-beta.167 一樣;不壓到圖示、不壓到外框,要收「+N」時不超出自己那一格、右邊空不到再露一位(BL-1297)', run: async ({ page }) => {
+const aloneRow = { id: 'people-fixed-alone', group: 'late', show: 'late-inside', what: '多人欄位寫死寬:用掉後面圖示前的空隙(沒有圖示 = 右內距,到外框內緣為止)就露得完的全露;填滿寬單獨放、只有一欄的格線:只用自己那一格,跟別的東西同排、在兩欄的格線裡時也用那段空隙。都跟 0.1.0-beta.167 一樣;不壓到圖示、不壓到外框,要收「+N」時不超出自己那一格、右邊空不到再露一位(BL-1297)', run: async ({ page }) => {
   const seen = await page.evaluate(async () => {
     const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible', rect = (e) => e.getBoundingClientRect()
     const list = [['edit', false], ['edit', '清除鈕'], ['edit', true], ['disabled', false], ['readonly', false]].flatMap(([mode, more]) => [3, 5, 6, 7, 8].flatMap((n) => Array.from({ length: 31 }, (_, i) => ({ mode, more, n, w: 120 + i * 4 }))))
@@ -1099,8 +1099,8 @@ const aloneRow = { id: 'people-fixed-alone', group: 'late', show: 'late-inside',
       return { faces: faces.length, plus: plus.length, own: last - rect(slot).right, pad: parseFloat(getComputedStyle(slot).paddingRight) || 0, next: !!next, over: last - end, room: end - rect(slot).left, inner: rect(slot).width - (parseFloat(getComputedStyle(slot).paddingRight) || 0), cut: getComputedStyle(slot).overflowX !== 'visible' ? last - rect(slot).right : 0, step: faces[1] ? rect(faces[1]).left - rect(faces[0]).left : 0, lead: Math.min(...[...faces, ...plus].map((e) => rect(e).left)) - rect(slot).left }
     })
     const out = []
-    for (const [how, cell] of [['固定寬', (c) => ({ mode: c.mode, width: 600, f: [['sized', c.n, c.mode, c.more, c.w]] })], ['填滿寬', (c) => ({ mode: c.mode, width: c.w, f: [['sized', c.n, c.mode, c.more, 'fill']] })], ['同排填滿寬', (c) => ({ mode: c.mode, width: c.w + 48, f: [['rigid', 40], ['sized', c.n, c.mode, c.more, 'fill']] })]]) {
-      const some = how === '同排填滿寬' ? list.filter((c) => !c.more && c.n % 2) : list
+    for (const [how, cell] of [['固定寬', (c) => ({ mode: c.mode, width: 600, f: [['sized', c.n, c.mode, c.more, c.w]] })], ['填滿寬', (c) => ({ mode: c.mode, width: c.w, f: [['sized', c.n, c.mode, c.more, 'fill']] })], ['同排填滿寬', (c) => ({ mode: c.mode, width: c.w + 48, f: [['rigid', 40], ['sized', c.n, c.mode, c.more, 'fill']] })], ['兩欄格線', (c) => ({ mode: c.mode, width: c.w + 48, grid: '40px minmax(0, 1fr)', f: [['rigid', 40], ['sized', c.n, c.mode, c.more, 'fill']] })], ['兩欄格線 那一列只有自己', (c) => ({ mode: c.mode, width: c.w + 48, grid: 'minmax(0, 1fr) 40px', f: [['rigid', 40], ['rigid', 40], ['sized', c.n, c.mode, c.more, 'fill']] })], ['一欄格線', (c) => ({ mode: c.mode, width: c.w, grid: 'minmax(0, 1fr)', f: [['rigid', 40], ['sized', c.n, c.mode, c.more, 'fill']] })]]) {
+      const some = how === '固定寬' || how === '填滿寬' ? list : list.filter((c) => !c.more && c.n % 2)
       window.__mix(some.map(cell), true); await settle(); look().forEach((x, i) => out.push({ how, ...some[i], ...x }))
     }
     window.__show('late-inside'); await settle()
@@ -1109,15 +1109,15 @@ const aloneRow = { id: 'people-fixed-alone', group: 'late', show: 'late-inside',
   if (new Set(seen.map((c) => c.faces)).size < 6) throw new InstrumentError('people-fixed-alone:寬窄不同,露的人數沒有跟著變,量不到')
   const step = Math.max(...seen.map((c) => c.step)), one = step + 0.5 // 多露一位要多寬
   // 從那一格的左緣算:全部露出來到哪裡、可以用到哪裡
-  const all = (c) => c.lead + 24 + step * (c.n - 1), room = (c) => (c.how === '填滿寬' ? c.inner : c.room)
+  const alone = (c) => c.how === '填滿寬' || c.how === '一欄格線', all = (c) => c.lead + 24 + step * (c.n - 1), room = (c) => (alone(c) ? c.inner : c.room)
   const name = (c) => `${c.how} ${c.mode}${c.more === true ? ' 轉圈' : c.more ? ' 清除鈕' : ''} ${c.w}px ${c.n} 人`
   const bad = seen.flatMap((c) => [
     c.plus > 0 && c.own > 0.5 && `收了「+N」,超出自己那一格 ${c.own.toFixed(1)}px`, c.plus > 0 && -c.own - c.pad > one && `「+N」右邊空 ${(-c.own - c.pad).toFixed(1)}px,還放得下一位`, c.next ? c.over > 0.5 && `壓到後面的圖示 ${c.over.toFixed(1)}px` : c.over > 0.01 && `壓到外框 ${c.over.toFixed(1)}px`, c.cut > 0.5 && `最後一顆被裁掉 ${c.cut.toFixed(1)}px`,
-    c.how === '填滿寬' && !c.plus && c.own + c.pad > 0.5 && `填滿寬單獨放卻借了 ${(c.own + c.pad).toFixed(1)}px 空隙(0.1.0-beta.167 不借)`,
+    alone(c) && !c.plus && c.own + c.pad > 0.5 && `${c.how}卻借了 ${(c.own + c.pad).toFixed(1)}px 空隙(0.1.0-beta.167 不借)`,
     c.plus > 0 && all(c) <= room(c) + 0.01 && `全部放得下(要 ${all(c).toFixed(0)}px、有 ${room(c).toFixed(0)}px)卻收成 ${c.faces} 位`,
   ].filter(Boolean).map((why) => `${name(c)}:${why}`))
-  // 同排的填滿寬跟同一個寬的固定寬露一樣多
-  for (const c of seen.filter((x) => x.how === '同排填滿寬')) { const same = seen.find((x) => x.how === '固定寬' && x.mode === c.mode && x.more === c.more && x.w === c.w && x.n === c.n); if (c.faces !== same.faces) bad.push(`${name(c)} 露 ${c.faces} 位,同寬的固定寬露 ${same.faces} 位`) }
+  // 同排、兩欄格線裡的填滿寬跟同一個寬的固定寬露一樣多;一欄格線的跟單獨放一樣多
+  for (const c of seen.filter((x) => x.how !== '固定寬' && x.how !== '填滿寬')) { const like = alone(c) ? '填滿寬' : '固定寬', same = seen.find((x) => x.how === like && x.mode === c.mode && x.more === c.more && x.w === c.w && x.n === c.n); if (c.faces !== same.faces) bad.push(`${name(c)} 露 ${c.faces} 位,同寬的${like}露 ${same.faces} 位`) }
   // 0.1.0-beta.167 量到的(固定寬)
   for (const [mode, more, w, n, faces] of [['edit', false, 160, 5, 5], ['disabled', false, 160, 5, 5], ['disabled', false, 200, 7, 7], ['readonly', false, 128, 5, 5], ['readonly', false, 152, 6, 6], ['edit', '清除鈕', 160, 6, 2]]) { const c = seen.find((x) => x.how === '固定寬' && x.mode === mode && x.more === more && x.w === w && x.n === n); if (c.faces !== faces) bad.push(`${name(c)} 露 ${c.faces} 位,0.1.0-beta.167 是 ${faces} 位`) }
   return [bad.length === 0, bad.length ? `${bad.length} 處(${seen.length} 格):${bad.slice(0, 4).join(';')}` : `${seen.length} 格都對`]
@@ -1740,11 +1740,15 @@ const SOURCE_MUTANTS = [
   { id: 'gap-only-beside', group: 'late', what: '旁邊有東西才借箭頭前的空隙:寫死寬單獨一個差幾 px 就少露兩位(修前)', file: OVERFLOW, red: ['people-fixed-alone'],
     apply: (s) => replaceOnce(s, /return frame\.style\.width \|\| /, 'return ') },
   { id: 'gap-row-refused', what: '跟標題、按鈕同排的填滿寬不借箭頭前的空隙:差幾 px 就少露一兩位', group: 'late', file: OVERFLOW, red: ['people-fixed-alone'],
-    apply: (s) => replaceOnce(s, /\/flex\/\.test\(getComputedStyle\(row\)\.display\) && inFlow\(row\) > 1/, 'false') },
+    apply: (s) => replaceOnce(s, /sharesWidth\(frame, row\)/, 'false') },
   { id: 'plus-over-padding', what: '唯讀、停用的標籤欄位量「+N」時沒有扣掉左右內距:「+N」被裁一截', group: 'tags', file: TAG_LIST, red: ['plus-whole'],
     apply: (s) => replaceOnce(s, /\(parseFloat\(paddingLeft\) \|\| 0\) \+ \(parseFloat\(paddingRight\) \|\| 0\) : 0/, '0 : 0') },
+  { id: 'gap-grid-refused', group: 'late', what: '只認 flex:兩欄的格線裡差幾 px 就少露(修前)', file: OVERFLOW, red: ['people-fixed-alone'],
+    apply: (s) => replaceOnce(s, /\/grid\/\.test\(display\) \? .* > 1 : /, '') },
+  { id: 'gap-grid-stacked', group: 'late', what: '只有一欄、往下排的格線也當成同排:佔滿了還借空隙', file: OVERFLOW, red: ['people-fixed-alone'],
+    apply: (s) => replaceOnce(s, /layoutContentInlineSize\(row\) - layoutBorderBox\(frame\)\.width > 1/, 'true') },
   { id: 'gap-fill-alone', group: 'late', what: '填滿寬單獨放也借箭頭前的空隙:跟 0.1.0-beta.167 不同', file: OVERFLOW, red: ['people-fixed-alone'],
-    apply: (s) => replaceOnce(s, /return frame\.style\.width \|\| .* > 1 \? parseFloat\(/, 'return true ? parseFloat(') },
+    apply: (s) => replaceOnce(s, /return frame\.style\.width \|\| sharesWidth\(frame, row\) \? parseFloat\(/, 'return true ? parseFloat(') },
   { id: 'width-once', group: 'later', what: '那一格多寬只量第一次,之後照舊的', file: HUG_ROOM, red: ['drag-back', 'shown-quiet', 'mixed-later'],
     apply: (s) => replaceOnce(s, /row\.px = layoutContentInlineSize\(row\.entry\.slot\)/, 'row.px = ((row.entry.slot as any).__px ??= layoutContentInlineSize(row.entry.slot))') },
   { id: 'width-once-tags', group: 'tags', what: '標籤那一組:那一格多寬只量第一次,之後照舊的', file: HUG_ROOM, red: ['tags-fill-later'],
