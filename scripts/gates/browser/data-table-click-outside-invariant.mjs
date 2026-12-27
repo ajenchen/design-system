@@ -3017,13 +3017,14 @@ const AGAIN_ROWS = [
       }
       return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
     } },
-  { id: 'H-again-wheel', group: 'again-wheel', show: 'late-200', what: 'Safari 上滾輪正在滾時轉場換資料(虛擬化器先記著要補的捲動位置,停了才補)→ 看得到的列只移了滾輪滾的那麼多',
+  { id: 'H-again-wheel', group: 'again-wheel', show: 'late-200', what: 'Safari 上滾輪正在滾時轉場換資料(虛擬化器先記著要補的捲動位置,停了才補)→ 看得到的列只移了滾輪滾的那麼多,跨不跨虛擬捲動門檻都一樣',
     run: async ({ page, d }) => {
       const out = [], roll = async (k) => { for (let i = 0; i < k; i++) { await page.mouse.wheel(0, 4); await page.waitForTimeout(16) } } // 固定等待:滾輪的輸入節奏(一格一下,中間不能停到 150ms)
-      // 只量前後都是虛擬捲動的:跨門檻時,換上那一刻最後一下滾輪可能還沒送到,會差一下(時機不一定);那兩種由 H-again-late「等的時候捲」判
-      for (const [n, how] of [[200, '加五列'], [200, '刪五列']]) {
+      for (const [n, how] of [[200, '加五列'], [200, '刪五列'], [28, '加五列'], [34, '刪五列']]) {
         const was = await placeAt(page, d, `late-${n}`), at = await page.evaluate(() => { const r = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(); return [r.left + 100, r.top + 200] })
         await page.mouse.move(...at); await roll(3); await page.evaluate((how) => window.__late.start(how, { wait: true }), how); await page.waitForFunction(() => window.__late.drawn > 0); await roll(5)
+        // 送出去的滾輪要走到了才讀:早一格讀會剛好少一下(4px)
+        await page.waitForFunction((to) => document.querySelector('[data-datatable-hscroll]').scrollTop >= to, was.top + 32, { timeout: EXPECTED_CHANGE_CAP_MS }).catch(() => { throw new InstrumentError(`${n} ${how}:滾輪沒有走到該到的位置`) })
         const mid = shiftOf(was, await page.evaluate(PLACE_LOOK), 32); await page.evaluate(() => window.__late.go()); await roll(8); await d.settle()
         if (await page.evaluate((n) => window.__late.shown.length === n, n)) throw new InstrumentError(`${n} ${how}:資料沒有換上`)
         out.push([`${n}${how}`, mid || shiftOf(was, await page.evaluate(PLACE_LOOK), 64)])
@@ -3063,6 +3064,6 @@ const AGAIN_MUTANTS = [
 // 第 0 片在檔頭就結束了,所以原始碼段只分給第 1 … n−1 片
 const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } : null
 // 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;第 1 片還有整支的基準,先算進去,不再分突變給它
-const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 4 }
+const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7 }
 if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, shard: SOURCE_SHARD, secs: AGAIN_SECS, ahead: [240], resolveFrom: REACT19_TEMPLATE })) process.exitCode = 1
 if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, shard: SOURCE_SHARD })) process.exitCode = 1
