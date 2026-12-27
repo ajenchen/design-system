@@ -1275,14 +1275,14 @@ const oneTagRoomRow = { id: 'one-tag-room', group: 'later', show: 'late-inside',
 /** 藏著量不到,出現後在尺寸通知裡才第一次量,量完寬又變:那一輪瀏覽器送不出去 */
 const shownQuietRow = { id: 'shown-quiet', group: 'later', show: 'late-inside', what: '標籤、多人欄位藏著掛上之後才出現:頁面收到 0 次「ResizeObserver loop」錯誤,看得到的跟一開始就出現相同,之後改寬也是(BL-1297)', run: async ({ page }) => {
   const { loops, bad, cells } = await page.evaluate(async () => {
-    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }; let loops = 0, listening = false
+    const settle = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise((next) => requestAnimationFrame(next)) }; let loops = 0, listening = false
     const hear = (e) => { if (listening && /ResizeObserver loop/.test(e.message)) loops++ }; window.addEventListener('error', hear)
     const mixes = [[['title'], ['row', [['tags', [0, 1, 2, 3, 4]]]]], [['title'], ['people', 6]], [['tags', [0, 1, 2, 3]], ['people', 5]], [['row', [['people', 6], ['tags', [1, 3, 5]]]], ['button']]]
     const list = mixes.flatMap((f) => ['edit', 'readonly', 'view'].flatMap((mode) => [240, 420, 640].map((width) => ({ mode, width, f }))))
     const read = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => [...box.querySelectorAll('[data-tag-root], [data-avatar-size], [data-overflow-indicator]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible').map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.width].map(Math.round) }).join(' '))
     const slim = list.map((c) => ({ ...c, width: c.width - 60 }))
     window.__mix(slim, true); await settle(); const thin = read(); window.__mix(list, true); await settle(); const want = read(); listening = true
-    for (const cell of list) { window.__mix([{ ...cell, hide: true }], true); await settle(); window.__mix([cell], false); await settle() }
+    for (const cell of list) { window.__mix([{ ...cell, hide: true }], true); await settle(1); window.__mix([cell], false); await settle(3) }
     window.__mix(list.map((c) => ({ ...c, hide: true })), true); await settle(); window.__mix(list, false); await settle(); const got = read(); window.__mix(slim, false); await settle(); const later = read()
     window.removeEventListener('error', hear); window.__show('late-inside'); await settle()
     return { loops, cells: list.length, bad: [[got, want, '出現'], [later, thin, '出現後再縮 60px']].flatMap(([a, b, how]) => a.flatMap((x, i) => (x === b[i] ? [] : [`${how} ${list[i].width}px ${list[i].mode} ${JSON.stringify(list[i].f)}:${x};一開始就那樣是 ${b[i]}`]))) }
@@ -1537,7 +1537,7 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\(watchers\.get\(each\) \?\? new Set\(\)\)\.add\(entry\)/, 'new Set([entry])') },
   { id: 'typing-waits-for-notice', group: 'typing', what: '修前:打的字變寬了,等尺寸通知才重算', file: HUG_ROOM, red: ['quiet'],
     apply: (s) => replaceOnce(s, /  if \(mirror\) typed\.observe\(.*\n/, '\n') },
-  { id: 'hold-width', group: 'later', what: '收完把外框的最大寬寫死成那時的寬:旁邊的東西拿掉之後放不回來', file: HUG_ROOM, red: ['beside-arrives', 'row-by-content', 'drag-back', 'row-fits', 'mixed-later'],
+  { id: 'hold-width', group: 'later', what: '收完把外框的最大寬寫死成那時的寬:旁邊的東西拿掉之後放不回來', file: HUG_ROOM, red: ['beside-arrives', 'row-by-content', 'drag-back', 'row-fits', 'shown-quiet', 'mixed-later'],
     apply: (s) => replaceOnce(s, /    entry\.px = px\n/, "$&    if (parts && px > 0) put(parts[0], 'max-width', `${parts[0].getBoundingClientRect().width}px`)\n").replace('for (const { entry, room, count, px } of rows) {', 'for (const { entry, room, count, px, parts } of rows) {') },
   { id: 'slot-still-clips', group: 'late', what: '用掉箭頭前的空隙時,那一格照舊裁切:最後那顆圓少一邊', file: OVERFLOW, red: ['people-fixed-alone'],
     apply: (s) => replaceOnce(s, /\? 'visible' : ''\)/, "? '' : '')") },
@@ -1575,7 +1575,7 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\(parseFloat\(paddingLeft\) \|\| 0\) \+ \(parseFloat\(paddingRight\) \|\| 0\) : 0/, '0 : 0') },
   { id: 'gap-fill-alone', group: 'late', what: '填滿寬單獨放也借箭頭前的空隙:跟 0.1.0-beta.167 不同', file: OVERFLOW, red: ['people-fixed-alone'],
     apply: (s) => replaceOnce(s, /return frame\.style\.width \|\| .*\? \(/, 'return true ? (') },
-  { id: 'width-once', group: 'later', what: '那一格多寬只量第一次,之後照舊的', file: HUG_ROOM, red: ['drag-back', 'mixed-later'],
+  { id: 'width-once', group: 'later', what: '那一格多寬只量第一次,之後照舊的', file: HUG_ROOM, red: ['drag-back', 'shown-quiet', 'mixed-later'],
     apply: (s) => replaceOnce(s, /row\.px = layoutContentInlineSize\(row\.entry\.slot\)/, 'row.px = ((row.entry.slot as any).__px ??= layoutContentInlineSize(row.entry.slot))') },
   { id: 'width-once-tags', group: 'tags', what: '標籤那一組:那一格多寬只量第一次,之後照舊的', file: HUG_ROOM, red: ['tags-fill-later'],
     apply: (s) => replaceOnce(s, /row\.px = layoutContentInlineSize\(row\.entry\.slot\)/, 'row.px = ((row.entry.slot as any).__px ??= layoutContentInlineSize(row.entry.slot))') },
@@ -1623,7 +1623,7 @@ const SOURCE_MUTANTS = [
 /** 4 秒以上的列在 CI 要幾秒(2026-12-27 本機單獨跑的秒數 × 2.4;舊的幾列照 job 160699017404 的中位數),只給分片排時間用;加了慢的列就補一筆 */
 const SOURCE_ROW_SECS = {
   'label-whole': 37, 'mixed-later': 34, 'tags-fewer': 33, 'people-fewer': 29, 'quiet': 26, 'tags-beside-title': 18, 'late-font': 15, 'people-fixed-alone': 14, 'typing-room': 13,
-  'remove-press': 11, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
+  'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
   'fraction-widths': 5, 'tags-fill-later': 4, 'listed-single': 4, 'gap-nine': 4, 'gap-more': 4, 'gap-label': 4, 'gap-focus': 4, 'gap-avatars': 4, 'picked-stack': 3, 'picked-pill': 3,
 }
 /** 判定時把紅的列連同量到的值再印在最後:CI 只留每一支的最後 40 行,紅的常常在前面被截掉 */
