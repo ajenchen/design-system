@@ -23,6 +23,8 @@
  * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#結構 「名稱在不能點的列用停用色,可點的列(例:固定在第一個的檢視,點了照樣切過去)維持正文色」
  * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`inside`(成為子 node;有子項的列,或宣告 `acceptsChildren` 的空資料夾」
  * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#鍵盤重排(2026-07-14 v1) 「移入上一個 sibling(需為 folder,含宣告 `acceptsChildren` 的空資料夾」
+ * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#a11y 預設 「產品接:在本列與清單的**共同外層**呼叫 `onClearSelection()`,不接整頁」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「filter 變動時 selection set 隨 filter **自然重算**(M 跟著變)」
  * @gate-contract
  *   保證: 每一支 story 載入(含 play)之後,若沒有宣告 `parameters.demoFocus = 'keep'`,畫面上不會留著一個被瀏覽器判成
  *        鍵盤焦點(`:focus-visible`)而且真的畫出 outline 的元素 —— 示範 = 滑鼠使用者(user 2026-09-23:「我不要用滑鼠看

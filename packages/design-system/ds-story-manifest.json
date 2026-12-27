@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-26T12:01:47.052Z"
+    "generatedAt": "2026-12-27T09:48:06.913Z"
   },
   "components": {
     "accordion": {
@@ -251,6 +251,7 @@
       "tiers": {
         "展示": [
           "design-system-components-bulkactionbar-展示--collapses-when-narrow",
+          "design-system-components-bulkactionbar-展示--escape-clears-selection",
           "design-system-components-bulkactionbar-展示--default",
           "design-system-components-bulkactionbar-展示--focus-returns-after-clear"
         ],
@@ -633,6 +634,7 @@
           "design-system-components-datatable-展示--loading",
           "design-system-components-datatable-展示--container-height",
           "design-system-components-datatable-展示--row-actions",
+          "design-system-components-datatable-展示--row-actions-menu-has-all",
           "design-system-components-datatable-展示--pinned-columns",
           "design-system-components-datatable-展示--pinned-auto-unfreeze",
           "design-system-components-datatable-展示--inline-edit",
@@ -660,6 +662,7 @@
           "design-system-components-datatable-展示--tree-openable-title-probe",
           "design-system-components-datatable-展示--virtual-scroll",
           "design-system-components-datatable-展示--with-bulk-actions",
+          "design-system-components-datatable-展示--with-bulk-actions-contract",
           "design-system-components-datatable-展示--selection-keyboard-and-shift",
           "design-system-components-datatable-展示--selection-without-select-all",
           "design-system-components-datatable-展示--selection-disabled-rows",
@@ -1946,5 +1949,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 997
+  "totalStories": 1000
 }
