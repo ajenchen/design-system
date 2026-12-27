@@ -8,6 +8,8 @@
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**被推之前整顆看得到、之後看不到** → 揭露;還整顆看得到 → 不動;使用者自己捲走、本來就看不到 → 不拉回來」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers 「含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Hook re-export 「執行中加減項目、變寬變窄都會重算;「…」鈕放在容器旁邊、有溢出才出現就好,不用登記,也不必替它留位。」
+ * @implements packages/design-system/src/components/Chip/chip.spec.md#Layout 「分到多寬就在那個寬裡換行、捲動、收進選單或截斷,不凸出外層」
+ * @implements packages/design-system/src/components/Chip/chip.spec.md#一排 assist chip(訊息附件以外) 「最長的一顆也不凸出外層」
  * @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正) 「後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)」
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「捲動是平滑的;系統設「減少動態」時直接到位」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 2：純分組 header 不可用 SidebarMenuItem 「**標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種」
@@ -22,6 +24,7 @@
  *         門檻附近(同一段,BL-1335):分頁 menu / scroll / none × 尾端沒有 / 一直在 / 放不下就不畫、膠囊 menu / scroll,同一個寬不管變窄、變寬、重新掛上都是同一個樣子,停住後不再動。
  *         藏起來再切回來(同一段,2026-12-26):分頁列尾端、列尾、面板標題、整頁框架、工具列的身分(role),真正畫出來的第一格就跟停下後一樣、沿用同一批元素;
  *         藏著時換了寬度、一開始就藏著也一樣(箭頭、選單鈕、輪播、月曆由 pagination-narrow-ladder 的 P17 判)。
+ *         標籤列跟別的東西排在一起(同一段):跟標題同一排、靠右、置中、直排靠一側,三種 layout、單獨的與一排按鈕型標籤都不凸出外層;捲動、選單兩種照樣捲得動。
  *         側欄群組標題(同一段):長的截成一行、滑過出全文,短的不出;可收合與不可收合同一種。
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
  *         horizontal-overflow.spec.md「選到就露出來」對齊 B(user 2026-11-11「都先B」):四種輸入
@@ -1698,7 +1701,20 @@ const HIDDEN: Record<string, () => React.ReactNode> = {
 }
 w.__hide = ({ off, width }: any) => { const style = document.querySelector<HTMLElement>('[data-hide]')!.style; if (off !== undefined) style.display = off ? 'none' : 'block'; if (width) style.width = width + 'px' }
 const Hidden = ({ kind, off = false }: any) => <div data-hide="" style={{ width: 420, display: off ? 'none' : 'block' }}>{HIDDEN[kind]()}</div>
+// 標籤列跟別的東西排在一起:[擺法, 外層 class, 前面有沒有標題]
+const BESIDE: any = { '一般區塊': '', '跟標題同一排': 'flex gap-2', '靠右': 'flex justify-end', '標題在左、標籤在右': 'flex justify-between gap-2', '標題照規格寫(撐開、有下限)': 'flex gap-2', '直排靠左': 'flex flex-col items-start', '直排置中': 'flex flex-col items-center' }
+const LONG_CHIP = '需要財務與法務共同確認的跨部門採購合約'
+const chipRow = (layout: any, names: string[]) => <ChipGroup type="multiple" layout={layout} value={[]} onValueChange={noop} aria-label="類型">{names.map((n) => <Chip key={n} value={n}>{n}</Chip>)}</ChipGroup>
+const BESIDE_KINDS: any = {
+  wrap: () => chipRow('wrap', ['已核准', LONG_CHIP]), scroll: () => chipRow('scroll', EDGE_NAMES), menu: () => chipRow('menu', EDGE_NAMES),
+  assist: () => <Chip variant="assist">{LONG_CHIP}</Chip>,
+  // 一排按鈕型標籤:照 chip.spec.md 的範例寫
+  list: () => <ul role="list" className="flex min-w-0 max-w-full flex-wrap gap-1">{['報價單', LONG_CHIP].map((n) => <li key={n} className="max-w-full"><Chip variant="assist">{n}</Chip></li>)}</ul>,
+}
+const Beside = ({ kind }: any) => <>{[200, 264, 900].flatMap((width) => Object.keys(BESIDE).map((at) => <div key={at + width} data-beside={at + ' ' + width} className={BESIDE[at]} style={{ width, margin: '8px 400px' }}>
+  {/標題/.test(at) && (/規格/.test(at) ? <span data-gives-first className="flex-1 truncate" style={{ minWidth: 80 }}>北區門市季度盤點與設備汰換追蹤</span> : <span className="shrink-0">類型</span>)}{BESIDE_KINDS[kind]()}</div>))}</>
 const CASES: Record<string, () => React.ReactNode> = {
+  ...Object.fromEntries(Object.keys(BESIDE_KINDS).map((kind) => ['beside-' + kind, () => <Beside kind={kind} />])),
   form: () => <LongForm />,
   ...Object.fromEntries(Object.keys(HIDDEN).flatMap((kind) => [['hide-' + kind, () => <Hidden kind={kind} />], ['hide-' + kind + '-off', () => <Hidden kind={kind} off />]])),
   'edge-turns-title': () => <Edge view={(end: string) => TURNS[end]()} ends={['title']} />,
@@ -2259,6 +2275,32 @@ const hideRow = (kind, what, wide, { remounts = false, quiet = false } = {}) => 
   if (quiet && loops) wrong.push(`頁面多收到 ${loops} 次「ResizeObserver loop」錯誤`)
   return [!wrong.length, wrong.join(';') || '同寬、換寬、一開始就藏著,第一格都對']
 } })
+// 標籤列放進六種擺法 × 三種寬:外框與看得到的標籤都在外層裡;放不下的捲動、選單排法真的捲得動(有箭頭 / 「⌄」),放得下就照自己的寬、不撐滿
+const besideRow = (kind, what, more = '') => ({ id: `beside-${kind}`, group: 'beside', show: `beside-${kind}`, what: `跟別的東西排在一起,${what}:不凸出外層,會縮的標題先縮到下限`, run: async ({ page }) => {
+  await page.waitForFunction(() => document.querySelectorAll('[data-beside]').length === 21)
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  const bad = await page.evaluate((more) => [...document.querySelectorAll('[data-beside]')].flatMap((outer) => {
+    const at = outer.dataset.beside, o = outer.getBoundingClientRect(), row = outer.lastElementChild, out = []
+    const past = (el) => { const b = el.getBoundingClientRect(); return Math.round(Math.max(b.right - o.right, o.left - b.left)) }
+    const scroller = [...row.querySelectorAll('*')].find((el) => /auto|scroll/.test(getComputedStyle(el).overflowX))
+    const over = Math.max(past(row), ...(scroller ? [past(scroller)] : [...row.querySelectorAll('button')].map(past)))
+    if (over > 0) out.push(`${at}:凸出 ${over}px`)
+    const tight = !at.endsWith('900')
+    if (more && !!outer.querySelector(more) !== tight) out.push(`${at}:${tight ? '放不下卻沒有' : '放得下卻有'}捲動工具`)
+    const title = outer.querySelector('[data-gives-first]')?.getBoundingClientRect().width
+    if (tight && title > 81) out.push(`${at}:標題還有 ${Math.round(title)}px、沒縮到下限 80,標籤就先讓`)
+    if (!tight && outer.className && row.getBoundingClientRect().width > 860) out.push(`${at}:放得下卻撐滿`)
+    return out
+  }), more)
+  return [bad.length === 0, bad.join(';') || '七種擺法 × 三種寬都在外層裡,標題先縮到下限']
+} })
+const BESIDE_ROWS = [
+  besideRow('wrap', '換行的標籤列有一個長字'),
+  besideRow('scroll', '捲動的標籤列', 'button[aria-label="向右捲動"]'),
+  besideRow('menu', '帶選單的標籤列', 'button[aria-haspopup="menu"]'),
+  besideRow('assist', '單獨一顆按鈕型標籤,字很長'),
+  besideRow('list', '一排按鈕型標籤,有一個長字'),
+]
 const MOTION_ROWS = [
   hideRow('tabs-end', '分頁列尾端跟著「放不下」換的內容', 1100, { quiet: true }),
   hideRow('row-end', '高的列尾對兩行中間', 700, { quiet: true }),
@@ -2304,6 +2346,7 @@ const MOTION_ROWS = [
   pushRow('push-held', '按住的時候 → 不捲', { push: 6, stays: true, hold: true }),
   pushRow('push-release', '按住時被推走、原地放開 → 放開那一刻捲回中間', { push: 6, stays: true, hold: 'release' }),
   pushRow('push-still-seen', '使用者捲了一點、還整顆看得到,之後才被推出去 → 捲回中間', { wheel: 30, push: 6 }),
+  ...BESIDE_ROWS,
   ...EDGE_ROWS,
   ...SPACED_ROWS,
   ...INDICES_ROWS,
@@ -2343,6 +2386,7 @@ const MOTION_ROWS = [
   } },
 ].map(stops)
 const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "一律 smooth(不看減少動態)", file, red: [red], apply: (s) => replaceOnce(s, re, to) })
+const CHIP_FILE = 'components/Chip/chip.tsx'
 const INDICES_FILE = 'hooks/use-overflow-items.ts'
 const ROOM_FILE = 'lib/overflow-judge.ts'
 const STEP_FILE = 'lib/in-step.ts'
@@ -2420,6 +2464,11 @@ const MOTION_MUTANTS = [
   alwaysSmooth('components/Field/use-form-validation.ts', 'form-ignores-motion', 'form-motion', /block: 'center', behavior: smoothUnlessReduced\(\)/, "block: 'center', behavior: 'smooth'"),
   { id: 'label-plain-wraps', group: 'label', what: '修前:可收合的只截斷沒有提示、不可收合的換行', file: 'components/Sidebar/sidebar.tsx', red: ['label-collapsible', 'label-plain'],
     apply: (s) => replaceOnce(replaceOnce(s, /\{isPlainText\(children\) \? <SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText> : children\}/, '{children}'), /<SidebarGroupLabelText>\{children\}<\/SidebarGroupLabelText>/, '<span className="min-w-0 flex-1 truncate">{children}</span>') },
+  { id: 'beside-keeps-content-width', group: 'beside', what: '修前:橫排裡不准標籤列比自己的內容窄', file: CHIP_FILE, red: ['beside-wrap', 'beside-scroll', 'beside-menu'], apply: (s) => replaceOnce(s, /CHIP_ROW_FITS = 'min-w-0 max-w-full'/, "CHIP_ROW_FITS = 'max-w-full'") },
+  { id: 'beside-no-limit', group: 'beside', what: '修前:直排靠一側時沒有上限', file: CHIP_FILE, red: ['beside-wrap', 'beside-scroll', 'beside-menu'], apply: (s) => replaceOnce(s, /CHIP_ROW_FITS = 'min-w-0 max-w-full'/, "CHIP_ROW_FITS = 'min-w-0'") },
+  { id: 'beside-takes-half', group: 'beside', what: '標籤列跟標題平分這一排,標題還沒縮到下限就換行', file: CHIP_FILE, red: ['beside-wrap', 'beside-scroll', 'beside-menu'], apply: (s) => replaceOnce(s, /CHIP_ROW_FITS = 'min-w-0 max-w-full'/, "CHIP_ROW_FITS = 'min-w-0 max-w-full flex-1'") },
+  { id: 'beside-chip-no-limit', group: 'beside', what: '標籤沒有上限(最寬 = 所在容器)', file: CHIP_FILE, red: ['beside-assist', 'beside-list'], apply: (s) => replaceOnce(s, /'min-w-0 max-w-full',\n {4}'h-field-sm/, "'min-w-0',\n    'h-field-sm") },
+  { id: 'beside-chip-keeps-width', group: 'beside', what: '修前:單獨一顆在橫排裡不准比自己的字窄', file: CHIP_FILE, red: ['beside-assist'], apply: (s) => replaceOnce(s, /'min-w-0 max-w-full',\n {4}'h-field-sm/, "'max-w-full',\n    'h-field-sm") },
   { id: 'label-rich-wrapped', group: 'label', what: '改動前:不可收合的標題一律包進一段截斷文字', file: 'components/Sidebar/sidebar.tsx', red: ['label-rich'], apply: (s) => replaceOnce(s, /isPlainText\(children\) \?/, 'true ?') },
 ]
 

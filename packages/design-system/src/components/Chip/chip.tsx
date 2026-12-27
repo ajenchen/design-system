@@ -34,6 +34,10 @@ import { sharedSizes } from '@/design-system/lib/in-step'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { formatCount } from '@/design-system/lib/format-count'
 
+// 三種 layout 的最外層都要:`min-w-0`(橫排裡)、`max-w-full`(直排靠一側時)瀏覽器才准這一排比自己的內容窄;
+// 沒有的話跟標題放同一排時,換行的照最長的標籤排、捲動的照全部標籤排,整排凸出外層。
+const CHIP_ROW_FITS = 'min-w-0 max-w-full'
+
 // 「選到就露出來」(horizontal-overflow.spec.md):Chip 的項目與選中屬性。scroll / menu 兩模式共用,只差兩側箭頭預留寬。
 const CHIP_REVEAL = { itemSelector: '[data-slot="chip"]', selectedAttribute: { name: 'data-state', value: 'on' }, sizesOf: sharedSizes } as const
 
@@ -68,7 +72,8 @@ const chipVariants = cva(
   [
     'inline-flex items-center justify-center',
     // 最寬 = 所在容器(BL-146,2026-12-01):長標籤不撐破容器(訊息泡泡、窄欄),放不下的那段由標籤截斷(下方 Chip 的 labelRef)
-    'max-w-full',
+    // `min-w-0`:單獨擺在一排裡時,瀏覽器才准它比標籤窄;沒有的話照整段字的寬排、凸出外層
+    'min-w-0 max-w-full',
     'h-field-sm px-3 gap-1',
     'rounded-full border border-border',
     // 預設文字: text-fg-secondary (neutral-8) — 對齊 SegmentedControl / Tabs 未選狀態
@@ -283,7 +288,7 @@ const ChipGroup = React.forwardRef<HTMLDivElement, ChipGroupProps>(
     return (
       <ToggleGroupPrimitive.Root
         ref={ref}
-        className={cn('flex flex-wrap gap-2', className)}
+        className={cn('flex flex-wrap gap-2', CHIP_ROW_FITS, className)}
         {...props}
       >
         {children}
@@ -318,7 +323,7 @@ const ScrollChipGroup = React.forwardRef<
   })
 
   return (
-    <div className="relative">
+    <div className={cn('relative', CHIP_ROW_FITS)}>
       <div
         ref={scrollRef}
         className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -429,7 +434,7 @@ const MenuChipGroup = React.forwardRef<
   )
 
   return (
-    <div className="flex items-center">
+    <div className={cn('flex items-center', CHIP_ROW_FITS)}>
       <div
         ref={scrollRef}
         className="flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
