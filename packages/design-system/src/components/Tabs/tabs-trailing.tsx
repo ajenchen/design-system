@@ -15,7 +15,6 @@ import {
 } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { formatCount } from '@/design-system/lib/format-count'
 import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
-import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { isLaidOut } from '@/design-system/lib/when-laid-out'
 import { inStep, sharedSizes } from '@/design-system/lib/in-step'
 import { readRegionDensity } from '@/design-system/lib/overlay-density'
@@ -117,8 +116,6 @@ export function useRowOverflowing(row: HTMLElement | null): boolean {
     sizes.again()
     // 內容變寬或變窄不改變這一列自己的大小 → 一併看列裡的每一塊(分頁列、尾端插槽)與每個分頁
     const stops = [row, list].map((el) => watchChildSizes(el, sizes.again, [], sizes))
-    // 字型檔晚到:收著的插槽不佔位、沒有尺寸通知,記著的寬是備用字型的 → 當過期,同換密度那一條
-    stops.push(onFontsLoaded(() => { tier = ''; sizes.again() }))
     return () => stops.forEach((stop) => stop())
   }, [row])
   return overflowing

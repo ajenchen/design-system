@@ -1,6 +1,5 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { matchesFocusVisible } from '@/design-system/lib/radix-open-guard'
 
 // ── useTruncated — 單行文字截斷偵測引擎(SSOT)─────────────────────────────────
@@ -23,7 +22,7 @@ import { matchesFocusVisible } from '@/design-system/lib/radix-open-guard'
 type RoCallback = () => void
 
 let sharedRO: ResizeObserver | null = null
-const sharedROCallbacks = new Map<Element, RoCallback>()
+const sharedROCallbacks = new WeakMap<Element, RoCallback>()
 
 // 全 DS 共用單一 ResizeObserver,dispatch 到 per-element callback(2026-04-22 DataTable D3 perf audit
 // 成果:10 col × 100 row = 1 RO 而非 1000)。element 卸載時 cleanup,singleton RO 本身不 disconnect。
@@ -34,8 +33,6 @@ function getSharedRO(): ResizeObserver {
       sharedROCallbacks.get(e.target)?.()
     })
   })
-  // 字型檔晚到:字變寬,框的寬不一定變(寬由容器決定的欄位、事件方塊),觀察者不會響(BL-1292)。跟觀察者一樣全 DS 只掛一支
-  onFontsLoaded(() => sharedROCallbacks.forEach((cb) => cb()))
   return sharedRO
 }
 
@@ -68,11 +65,9 @@ export function watchTruncateInside(el: HTMLElement, onChange: () => void): () =
   const nodes = new MutationObserver(collect)
   nodes.observe(el, { childList: true, characterData: true, subtree: true })
   collect()
-  const stopFonts = onFontsLoaded(onChange)
   return () => {
     nodes.disconnect()
     sizes.disconnect()
-    stopFonts()
   }
 }
 

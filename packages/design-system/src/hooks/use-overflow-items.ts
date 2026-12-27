@@ -1,12 +1,10 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { FIT_EPSILON_PX, layoutBorderBox, layoutContentBlockSize, layoutContentInlineSize, layoutOuterBlockSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { compositeTabStopOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { ownSizes, sharedSizes, type Run } from '@/design-system/lib/in-step'
 import { overflowJudge } from '@/design-system/lib/overflow-judge'
-import { restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import { watchChildSizes, watchSpacing } from '@/design-system/lib/watch-child-sizes'
 
 /**
@@ -584,14 +582,6 @@ export function useOverflowMenuOpen(empty: boolean): { open: boolean; onOpenChan
   return { open: open && !empty, onOpenChange }
 }
 
-let pen: CanvasRenderingContext2D | null | undefined
-/** 用畫布量一段字(不動畫面) */
-const textWidth = (text: string, font: string): number | undefined => {
-  pen ??= document.createElement('canvas').getContext('2d')
-  if (pen) pen.font = font
-  return pen?.measureText(text).width
-}
-
 /**
  * 不捲動的工具列:量容器寬與每一項的寬,**依呼叫端給的優先順序**把放不下的收進觸發鈕;**全部放得下時不扣觸發鈕寬、不出觸發鈕**。
  * 規則 `patterns/action-bar/action-bar.spec.md` 第六節(末端溢出 / 群組溢出)與第七節(空間不足時的降級);2026-11-27 workspace H31。
@@ -689,15 +679,6 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   /** 能換樣子的項目(只剩圖示 / 下拉鈕)兩種樣子各自的寬(連外距,不含欄距):`full` = 原本的樣子、`compact` = 精簡的那一種;
    *  量到哪一種就記哪一種;另一種還沒量過時先讓它畫一次再決定 */
   const formWidths = React.useRef(new Map<number, { full?: number; compact?: number }>())
-  /** 現在這幾顆的字(連字型設定)各多寬:字型載完時比同一段字,看它真的變寬變窄了沒有。每次量完就記(按鈕晚載入、改名、換過樣子),
-   *  記過的照舊 —— 換上字型時尺寸通知可能比「載完」先到,重記就看不出變了 */
-  const textPx = React.useRef(new Map<string, number | undefined>())
-  const readText = React.useCallback((known: Map<string, number | undefined>) => new Map([...items.current.values()].map(({ el }) => {
-    const font = getComputedStyle(el).font
-    const label = el.getAttribute('aria-label') ?? el.textContent ?? ''
-    const text = `${font}|${label}`
-    return [text, known.has(text) ? known.get(text) : textWidth(label, font)]
-  })), [])
   /** 剛送出、還沒量的「先畫另一種樣子給 hook 量」(probe)那個決定;沒有 = null。有的時候下一次 layout effect 一定要重量,不看 version;
    *  畫面上還不是它(`renderedDecision` 的樣子與它不同)時不量、不定案、不消耗「只試一次」(2026-12-06 BL-277,見 decide) */
   const pendingProbe = React.useRef<CollapseDecision | null>(null)
@@ -1043,14 +1024,13 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const spills = toolbarRowSpills(container, axis)
     used.current = { contentW, widths, floors, unregistered, gap, spills }
     watch(asIs, registered)
-    textPx.current = readText(textPx.current)
     onFolded?.(container, Math.max(0, room))
     const groupOf = new Map<number, string>()
     for (const o of done) if (o.kind === 'collapse') groupOf.set(o.i, o.group)
     // 收完仍放不下:做完 k 步之後(k 可能已是全部)工具列仍比容器寬,或(`Toolbar`)整排仍比上一層寬
     const overflowsAfterCollapse = spills || contentAt[k] + triggerAt[k] > contentW + FIT_EPSILON_PX
     return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, menu, overflowsAfterCollapse }
-  }, [apply, axis, onFolded, readText, orientation, registeredElements, watch])
+  }, [apply, axis, onFolded, orientation, registeredElements, watch])
 
   /**
    * 定案之後,握著焦點的那一顆不見了 → 焦點交給接替它的那一顆,不掉到 body;焦點還在、或已經在別處的不動:
@@ -1221,25 +1201,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       const u = used.current
       if (u && (axis.gap(getComputedStyle(container)) !== u.gap || floorsChanged(u.floors, axis))) commit(decide(), true)
     })
-    // 字型檔晚到:收起來的、只剩圖示的那幾顆同樣沒有尺寸通知,記著的寬是備用字型的 → 忘掉重量。
-    // 這幾顆的字真的變寬變窄才做:重量要把每一顆換個樣子重掛,打開著的浮層裡正在打字的游標會不見(分段載入的字型,打到新的字就會載一段)
-    // 焦點在從這一列打開的浮層裡(正在打字)→ 先不量,焦點離開那一格之後再補
-    let owed = 0
-    const refit = () => {
-      if (restingFocusOf(document.activeElement, container)?.layers.length) return document.addEventListener('focusout', refitLater, { once: true })
-      formWidths.current.clear()
-      commit(decide(), true)
-    }
-    const refitLater = () => { cancelAnimationFrame(owed); owed = requestAnimationFrame(refit) }
-    const stopFonts = onFontsLoaded(() => {
-      const was = textPx.current
-      textPx.current = readText(new Map())
-      // 沒記過的 = 換了字、寬剛好一樣(計數 12 → 13):不算
-      if ([...textPx.current].every(([text, px]) => !was.has(text) || was.get(text) === px)) return
-      refit()
-    })
-    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); rowText.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing(); stopFonts(); cancelAnimationFrame(owed); document.removeEventListener('focusout', refitLater) }
-  }, [axis, commit, decide, readText, registeredElements, rowOf])
+    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); rowText.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing() }
+  }, [axis, commit, decide, registeredElements, rowOf])
 
   const overflowIndicesOf = React.useCallback(
     (group: string = DEFAULT_OVERFLOW_GROUP) => decision.indices.filter((i) => decision.groupOf.get(i) === group),

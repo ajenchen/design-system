@@ -20,7 +20,6 @@ import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
 import { watchSpacing } from '@/design-system/lib/watch-child-sizes'
@@ -138,14 +137,9 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     const ro = new ResizeObserver(() => flushSync(measure))
     // flushSync:尺寸通知在繪製前送達,同一格就收好,不會先畫一格超出容器的(例:一開始藏著、第一次打開)
     ro.observe(nav)
-    // 字型檔晚到:每一階記下的寬都是用備用字型量的,清掉重量。不能只看畫著的這一階:頁碼鈕有最小寬,字變窄了它也不變
-    const stopFonts = onFontsLoaded(() => {
-      needRef.current = []
-      measure()
-    })
     // 間距或密度可能換了(外層的密度屬性、斷點、產品的 class;BL-1311、BL-1316):再量一次。要不要清掉由 measure 看排版條件有沒有真的變 —— 寫回同一個值不能換階
     const stopSpacing = watchSpacing([nav], measure)
-    return () => { ro.disconnect(); stopFonts(); stopSpacing() }
+    return () => { ro.disconnect(); stopSpacing() }
   }, [nav, measure])
 
   return { tier, pageSlotRef }

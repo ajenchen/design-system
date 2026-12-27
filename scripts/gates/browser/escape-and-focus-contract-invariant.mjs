@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#兩層架構(對齊世界級聯集) 「單一「字型檔載完」的監聽(框的寬沒變、字變寬時觀察者不響;BL-1292)」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#公開與用法(2026-12-05) 「**`ref` 掛在放字的那一格**,不掛外面整顆」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
@@ -86,7 +85,7 @@
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「換到另一頁(開啟者連頁面外殼一起不見,認不出原來的位置)」
  * @implements packages/design-system/src/components/Alert/alert.spec.md#A11y 預設 「同一下關掉 Alert 又開對話框也一樣:對話框關閉後,焦點回進 Alert 之前的那一顆」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#七、Column Type 「檢視跟編輯同一種寫法,都是日期加時間」
- * @font-independent: 量字寬的只有 F-tag-late-font 一列:標籤與欄位是英數字「Q3 supplier 2026」,框的寬照當下量到的字現算,再換上自帶的英文寬字看有沒有重判;不靠中文字寬(BL-276)。
+ * @font-independent: 量字寬的只有 F-tag-late-remove 一列:標籤是英數字「Q3 supplier 2026」,框的寬照當下量到的字現算,再多一顆移除鈕看有沒有重判;不靠中文字寬(BL-276)。
  * @gate-contract
  *   保證: 「這一下 Esc 由誰處理」與「焦點不掉到 body」兩條跨元件規則(ds-canonical/references/keyboard-model-canonical.md
  *        「焦點所在的控件自己那一層也算一層」「按了之後自己變停用:焦點留在原處」「關了之後焦點去哪」)在**每一個宣告了自己有一層的 DS 控件**上
@@ -351,7 +350,6 @@
  *   F-unfolded-rows    好幾列同時變寬、「+N」一起不見(BL-1298):只能看的表格格 → 留在同一列同一格放回來的第一顆,不進 Tab 序;
  *                      停用的標籤欄位、後面沒有停點 → 前面那一站(修前兩種都落到隔壁列剛放回來、正要拿掉停點的標籤)
  *   F-tag-untruncated  截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,離開之後不進 Tab 序(BL-1223)
- *   F-tag-late-font    寬由容器決定的標籤與 Select 欄位,畫好之後字型檔才到、換成更寬的字 → 框的寬沒變也要重判截斷:標籤變成停得住、欄位停在上面看得到全文(BL-1292)
  *   F-tag-late-remove  寬由容器決定的標籤,後來才多了移除鈕、字被擠到放不下 → 外框沒變也要重判截斷:變成停得住、有提示;移除鈕拿掉又放得下 → 不再停(2026-12-26)
  *   F-read-late-icon   InlineEdit 用 renderRead 畫 Select,值沒變、選項後來才多了圖示,字被擠到放不下 → 停在上面看得到全文;圖示拿掉又放得下 → 不出;
  *                      控件自己把短字換成長字(InlineEdit 沒跟著重畫;換節點、或節點與寬都不變只換字)也一樣(2026-12-26)
@@ -470,7 +468,6 @@ import {
   FOCUS_SCOPE_BRANCH_FLOOR_ENV,
   REACT19_STRICT,
   REPO_ROOT,
-  wideTestFont,
   WAIT_CAP_MS,
   bundleDsHarness,
   compileDsCss,
@@ -2476,14 +2473,6 @@ const MUTANTS = [
     file: 'components/InlineEdit/inline-edit.tsx',
     expectRed: ['F-read-keyboard'],
     apply: (src) => replaceOnce(src, /if \(event\.target === readButtonRef\.current\) markFocusWithin/, 'markFocusWithin'),
-  },
-  {
-    id: 'truncation-ignores-font-load',
-    what: '字型檔晚到時不重判截斷(BL-1292 修前)',
-    file: 'hooks/use-truncated.ts',
-    // 紅在 Select 欄位那一半:放字的那一格撐滿空位、寬不變,尺寸觀察者收不到。標籤那一半由尺寸觀察者接住,照綠
-    expectRed: ['F-tag-late-font'],
-    apply: (src) => replaceOnce(src, /\n {2}onFontsLoaded\(.*\)\n/, '\n'),
   },
   {
     id: 'overflow-menu-focus-dropped',
@@ -5006,7 +4995,6 @@ function LateReadScene() {
       {row('icon', <InlineEdit label="狀態" value={value} onCommit={() => {}} renderRead={(v) => <Select mode="view" value={v} options={options} />} renderEdit={() => <input />} />)}
       {row('own', <InlineEdit label="進度" value="a" onCommit={() => {}} renderRead={readOwnText} renderEdit={() => <input />} />)}
       {row('same', <InlineEdit label="階段" value="a" onCommit={() => {}} renderRead={readSameNode} renderEdit={() => <input />} />)}
-      {row('field', <Select aria-label="來源" value="q3" onChange={() => {}} options={[{ value: 'q3', label: 'Q3 supplier 2026' }]} />)}
       {row('person', <InlineEdit label="負責人" value={READ_PERSON} onCommit={() => {}} renderRead={(v) => <PeoplePicker mode="view" size="sm" people={[READ_PERSON]} value={v} />} renderEdit={() => <input />} />)}
       {row('plain', <InlineEdit label="標題" value={READ_TEXT} onCommit={() => {}} />)}
     </div>
@@ -8640,22 +8628,14 @@ async function runChecks(page, only, claim = () => true) {
   needs(solo.narrow.on, 'foldedTag:窄的時候標籤沒有截斷(停不住焦點)', solo)
   check('F-tag-untruncated', 'contract', '截斷的標籤握著焦點、變寬到放得下 → 焦點留在它身上,而且不再進 Tab 序(修前掉到 body)', solo.wide.on && !solo.wide.stop && !solo.left.stop, solo)
 
-  // ── F-tag-late-font(BL-1292;框的寬剛好放得下現在的字,換上放大到 150% 的字就放不下)──
+  // ── F-tag-late-remove(2026-12-26;框的寬剛好放得下現在的字、不變,多一顆移除鈕,放字的那一格變窄)──
   const lateTag = () => page.evaluate(() => { const tag = document.querySelector('[data-fold="tagFull"] [data-tag-root]'); return { stop: tag.tabIndex === 0, width: tag.getBoundingClientRect().width } })
   await page.evaluate(() => { const range = document.createRange(), box = document.querySelector('[data-fold="tagFull"]'); range.selectNodeContents(box.querySelector('[data-tag-text]')); box.style.width = `${Math.ceil(range.getBoundingClientRect().width) + 24}px` }); await d.settle()
-
-  // ── F-tag-late-remove(2026-12-26;排在換字型之前:弄壞版不會從換過的字型恢復;框的寬不變,多一顆移除鈕,放字的那一格變窄)──
   const lateRemove = { before: await lateTag() }
   await page.evaluate(() => window.__tagRemovable(true)); await d.settle(); lateRemove.with = await lateTag()
   await page.evaluate(() => window.__tagRemovable(false)); await d.settle(); lateRemove.without = await lateTag()
   needs(!lateRemove.before.stop && lateRemove.before.width === lateRemove.with.width, 'foldedTag:多移除鈕之前標籤就截斷了,或框的寬跟著變', lateRemove)
   check('F-tag-late-remove', 'contract', '寬由容器決定的標籤,後來才多了移除鈕 → 重判成截斷(停得住、有提示);拿掉又放得下 → 不再停', lateRemove.with.stop && !lateRemove.without.stop, lateRemove)
-
-  const lateFont = { before: await lateTag() }
-  await page.evaluate(async (data) => { window.__lateFont = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' }); document.fonts.add(window.__lateFont); await window.__lateFont.load() }, wideTestFont()); await d.settle()
-  lateFont.after = await lateTag()
-  await page.evaluate(() => document.fonts.delete(window.__lateFont))
-  needs(!lateFont.before.stop && lateFont.before.width === lateFont.after.width, 'foldedTag:換字之前標籤就截斷了,或框的寬跟著變', lateFont)
 
   // ── F-unfolded-tag / F-unfolded-menu(焦點在「+N」「⌄」上,變寬到它不見了)──
   const unfolded = {}
@@ -8774,17 +8754,6 @@ async function runChecks(page, only, claim = () => true) {
     'lateRead:沒停到檢視鈕或頭像,或字的長短不是預期的', keyed)
   check('F-read-keyboard', 'contract', 'InlineEdit 的字放不下 → 鍵盤停到它(含按 Esc 離開編輯後)看得到全文;放得下、停在值裡面的頭像、或用滑鼠點進點出 → 不出(修前鍵盤一律不出)',
     !keyed.fits.tip && cutKeys.every((k) => keyed[k].tip === READ_TEXT) && !keyed.avatar.tip && keyed.person.tip === 'Alexandria Montgomery' && keyed.mouse.viewing && !keyed.mouse.tip, keyed)
-
-  // ── F-tag-late-font 的另一半(BL-1292):欄位裡放字的那一格撐滿空位,字變寬它的寬也不變,尺寸觀察者收不到 —— 只有「字型檔載完」那一聲叫得動。
-  //    上面那顆標籤放字的那一格跟著字變寬,尺寸觀察者也接得住,單靠它分不出有沒有在聽(2026-12-26)
-  await scene('lateRead'); await readWidth('field', 6)
-  lateFont.fieldBefore = await readTip('field')
-  await page.evaluate(async (data) => { window.__lateFont = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' }); document.fonts.add(window.__lateFont); await window.__lateFont.load() }, wideTestFont()); await d.settle()
-  lateFont.fieldAfter = await readTip('field')
-  await page.evaluate(() => document.fonts.delete(window.__lateFont))
-  needs(lateFont.fieldBefore.viewing && readStaged(lateFont.fieldBefore, false) && readStaged(lateFont.fieldAfter, true), 'lateRead:欄位在換字之前就放不下,或換字之後還放得下', lateFont)
-  check('F-tag-late-font', 'contract', '寬由容器決定的標籤與欄位,畫好之後字型檔才到、換成更寬的字 → 重判成截斷(標籤停得住;欄位停在上面看得到全文)',
-    lateFont.after.stop && !lateFont.fieldBefore.tip && lateFont.fieldAfter.tip === 'Q3 supplier 2026', lateFont)
 
   await scene('foldedRows')
   const rows = []
