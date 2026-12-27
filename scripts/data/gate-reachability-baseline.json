@@ -97,7 +97,7 @@
     "packages/design-system/src/components/Steps/steps-state-visuals.spec.md": 5,
     "packages/design-system/src/components/Steps/steps.spec.md": 7,
     "packages/design-system/src/components/Tabs/tabs.spec.md": 5,
-    "packages/design-system/src/components/Tag/tag.spec.md": 4,
+    "packages/design-system/src/components/Tag/tag.spec.md": 3,
     "packages/design-system/src/components/Textarea/textarea.spec.md": 5,
     "packages/design-system/src/components/TimePicker/time-picker.spec.md": 4,
     "packages/design-system/src/components/Toast/toast.spec.md": 2,

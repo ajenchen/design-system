@@ -12,8 +12,8 @@ import { matchesFocusVisible } from '@/design-system/lib/radix-open-guard'
 //   上層 `<TruncatedText>`(patterns/element-anatomy)對應 Ant `Typography.Text ellipsis` 高階元件。
 //
 // 三處變異點皆以 options 注入,**行為零漂移**:
-//   - Breadcrumb / DataTable:預設 scrollWidth>clientWidth。
-//   - Tag:Canvas measureText(flex 內 scrollWidth 不可靠)+ useLayoutEffect(避免 paint flash)+ deps=[children]
+//   - Breadcrumb / DataTable:預設 scrollWidth>clientWidth,一樣時比小數。
+//   - Tag:直接比字真的排出來的寬(textOverflows)+ useLayoutEffect(避免 paint flash)+ deps=[children]
 //     → 全走 options。
 //
 // **看的就是量的那一格**(2026-12-26):外層的寬由容器決定時,多了圖示或移除鈕只有放字的那一格變窄、外層不變,只看外層會停在舊的答案。
@@ -78,9 +78,9 @@ export function watchTruncateInside(el: HTMLElement, onChange: () => void): () =
 export interface UseTruncatedOptions {
   /**
    * 偵測策略:回傳 `true` = 截斷、`false` = 未截斷、`undefined` = 本次無法量測(保留前一狀態)。
-   * 預設 = `el.scrollWidth > el.clientWidth`(觀察元素自身)。元素要有自己的寬(區塊、行內方塊或 flex 子項):
+   * 預設 = `el.scrollWidth > el.clientWidth`,兩個一樣時再比小數(`textOverflows`;觀察元素自身)。元素要有自己的寬(區塊、行內方塊或 flex 子項):
    * 純行內元素這兩個值恆為 0、ResizeObserver 也不通知,永遠判成沒截斷(BL-816)。
-   * Tag 傳 Canvas measureText。
+   * Tag 直接傳 `textOverflows`。
    */
   measure?: (observedEl: HTMLElement) => boolean | undefined
   /** @internal 看哪裡的寬:回傳停止。預設 = `ref` 那一格自己;字由別人畫在裡面時傳 `watchTruncateInside`。call-site 固定值,訂閱當下讀一次。 */
@@ -104,7 +104,29 @@ export interface UseTruncatedOptions {
   enabled?: boolean
 }
 
-const defaultMeasure = (el: HTMLElement): boolean => el.scrollWidth > el.clientWidth
+let textRange: Range | undefined
+/**
+ * @internal 字真的排出來的寬(小數)有沒有超過放它的那一格 = 畫面上有沒有「…」。
+ * `scrollWidth` / `clientWidth` 都取整數,差不到 1px 時看不出來;畫布量字在瀏覽器縮放 90% / 110% 時會差到 0.14px 以上、字越長差越多。
+ * 在畫面尺寸上比、內距照同一個比例換算:對話框放大動畫中、頁面縮放時,字與格一起變大變小,答案不變。
+ * 0.04 = 量出來的誤差上限(頁面縮放時左右內距各進位 1/64px = 0.0313)再加一點;沒縮放時誤差是 0。
+ */
+export function textOverflows(el: HTMLElement): boolean {
+  const cs = getComputedStyle(el)
+  const inset = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth)
+  const outer = parseFloat(cs.width) + (cs.boxSizing === 'border-box' ? 0 : inset)
+  textRange ??= document.createRange()
+  textRange.selectNodeContents(el)
+  const text = textRange.getBoundingClientRect().width
+  const box = el.getBoundingClientRect().width
+  textRange.setStart(document, 0) // 不抓著量過的那一格:它卸載後才放得掉
+  textRange.collapse(true)
+  return text + (inset * box) / outer > box + 0.04
+}
+
+/** @internal 這一格的字有沒有被截(預設判法)。兩個整數一樣時才細看小數,而且只看單純的字:裡面還有別的元素(例:給讀屏的字),排到哪不等於有沒有被截 */
+export const isCut = (el: HTMLElement): boolean =>
+  el.scrollWidth > el.clientWidth || (el.childElementCount === 0 && el.scrollWidth === el.clientWidth && el.clientWidth > 0 && textOverflows(el))
 
 /**
  * 偵測 ref 所指元素的文字是否被截斷,回傳 `{ ref, isTruncated }`。
@@ -113,7 +135,7 @@ const defaultMeasure = (el: HTMLElement): boolean => el.scrollWidth > el.clientW
 export function useTruncated<E extends HTMLElement = HTMLElement>(
   options: UseTruncatedOptions = {},
 ): { ref: React.MutableRefObject<E | null>; isTruncated: boolean } {
-  const { measure = defaultMeasure, watch = observeShared, deps = [], recheckAfterPaint = true, timing = 'effect', enabled = true } = options
+  const { measure = isCut, watch = observeShared, deps = [], recheckAfterPaint = true, timing = 'effect', enabled = true } = options
   // MutableRefObject(consumer 可經 callback ref 寫入 .current 以與 forwardedRef 合併,如 Tag)。
   const ref = React.useRef<E | null>(null)
   const [isTruncated, setIsTruncated] = React.useState(false)
@@ -183,7 +205,7 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
   return { ref, isTruncated }
 }
 
-const clippedInside = (el: HTMLElement) => Array.from(el.querySelectorAll('.truncate')).some((part) => part.scrollWidth > part.clientWidth)
+const clippedInside = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('.truncate')).some(isCut)
 
 /**
  * @internal 觸發欄位裡的值由別人畫(PeoplePicker 的頭像 + 名字)時:鍵盤焦點停在欄位自己身上,才看裡面的字有沒有被截(BL-1336)。

@@ -237,7 +237,7 @@ Dismiss 是 Inline Action，icon 色**依宿主是否有色彩分兩支**(判斷
 
 ## 邊界案例
 
-- **極長文字**:預設寬度 cap 160px(`max-w-40` 等效),超出時文字 truncate ellipsis + **自動包 Tooltip 顯示全文**(Canvas measureText 偵測截斷);`unbounded=true` 時 cap 改由 parent 注入寬度 constrain。
+- **極長文字**:預設寬度 cap 160px(`max-w-40` 等效),超出時文字 truncate ellipsis + **自動包 Tooltip 顯示全文**;畫面上有「…」就有全文、也多一個 Tab 停點,差不到 1px 也一樣;沒有「…」就都沒有;`unbounded=true` 時 cap 改由 parent 注入寬度 constrain。
 - **Dark mode**:subtle 底(step-1 alpha 公式)/ step-7 文字自動高對比,solid 對比由 `categorical-color-invariants.mjs` I4 機械驗——皆 primitives 層處理,Tag 不 own dark token(見 `color.spec.md`)。
 - **Disabled / Loading**:Tag 為純顯示 indicator,無此二 state(見「為何無 StateBehavior」);需互動 state → `Chip`。
 
@@ -281,9 +281,9 @@ Tag 是**純視覺 indicator**(非互動 control,互動版本是 Chip),預設 AR
 
 ## 截斷量測不加快取
 
-Tag 用 Canvas `measureText` 判截斷(flex 內 `scrollWidth` 不可靠)。
+Tag 直接比「字真的排出來的寬」與「放它的那一格」的小數寬(`../../hooks/use-truncated.ts` `textOverflows`)。`scrollWidth` / `clientWidth` 取整數,差不到 1px 會漏;Canvas `measureText` 在瀏覽器縮放 90% / 110% 時差到 0.14px 以上、字越長差越多。
 
-**禁在 measure 內加快取**:組鍵再查表,比它想省的那兩個瀏覽器呼叫還貴(2026-09-14 同機實測退回;實作與理由住 `tag.tsx` `useTruncated` 的 `measure` 註解)。要再試,先重跑同一組對照剖析,拿到比 main 低的數字才可回來。動機與剖析數字 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
+**禁在 measure 內加快取**:組鍵再查表,比它想省的那兩個瀏覽器呼叫還貴(2026-09-14 同機實測退回)。要再試,先重跑同一組對照剖析,拿到比 main 低的數字才可回來。動機與剖析數字 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

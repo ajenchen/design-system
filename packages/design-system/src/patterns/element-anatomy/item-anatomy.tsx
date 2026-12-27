@@ -12,7 +12,7 @@ import {
 } from "@/design-system/components/Tooltip/tooltip"
 import { ProgressRing } from "@/design-system/components/CircularProgress/progress-ring"
 import { blockActivation, stripActivationHandlers } from "@/design-system/lib/focusable-disabled"
-import { useTruncated } from "@/design-system/hooks/use-truncated"
+import { isCut, useTruncated } from "@/design-system/hooks/use-truncated"
 import { named } from "@/design-system/lib/named-component"
 import { watchChildSizes } from "@/design-system/lib/watch-child-sizes"
 import { whenLaidOut } from "@/design-system/lib/when-laid-out"
@@ -436,7 +436,7 @@ export function prefixBlockAlign(text: RowTextKind, size: RowSize): "block-sm" |
 //   clamp。多行 clamp(≥2 行)刻意不顯 tooltip:truncated-text.spec.md「何時不用」(a) 明文
 //   排除多行,DS 尚無多行截斷↔補全 canonical(owner 決策前維持排除)—— gate 機械保證。
 const measureSingleLineClipped = (el: HTMLElement): boolean => {
-  if (el.scrollWidth > el.clientWidth) return true
+  if (isCut(el)) return true
   const lineHeight = parseFloat(getComputedStyle(el).lineHeight)
   if (Number.isNaN(lineHeight)) return false // line-height:normal 等不可量 → 只認橫向溢出
   const isSingleVisualLine = el.clientHeight < lineHeight * 1.5

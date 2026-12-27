@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#欄位內搜尋框的寬度 「只有一顆也一樣讓位」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#禁止事項 「Tag 不可被外層 overflow-hidden 裁掉邊框——Tag 自身 shrink + 內部文字 truncate」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「三顆放得下就三顆都在,容器(`max-w-full`)真的放不下才收進「+N」」
+ * @implements packages/design-system/src/components/Tag/tag.spec.md#邊界案例 「畫面上有「…」就有全文、也多一個 Tab 停點,差不到 1px 也一樣;沒有「…」就都沒有」
  * @gate-contract
  *   保證: 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯態、PeoplePicker 標籤模式、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)
  *        **每一格畫出來的畫面**都不會「還有空位卻顯示 +N」,也不會畫出數字對不上的樣子(看得見的 Tag + N ≠ 總數、Tag 全收了卻沒有 +N)——
@@ -18,6 +19,8 @@
  *        只有一顆也讓位(BL-931):欄位內搜尋、只留一顆標籤、欄寬 122px —— 沒打字時標籤在、插入點看得見;打一個字,字看得全;字刪光標籤回來。
  *        很多個多選欄位一起量(2026-12-26):放 2 個與 20 個,瀏覽器排版的次數一樣多(原始碼打包,不看建置)。四種:標籤在左、整組對齊的 `FieldGroup` 掛上(填滿寬、依內容寬各一);
  *        同一組改寬;表格格子掛上時同頁有一張寬隨內容變的小表單(小表單退回一個一個量,不連累表格)。
+ *        有「…」⇔ 有全文(2026-12-27):十個字串 × 兩種大小,標籤最寬從「剛好放得下」少 2px 到多 2px 每 0.25px 一格,頁面縮放 100% / 80% / 110% 與放大動畫中(scale .95)——
+ *        放不下的每一格都多一個 Tab 停點(滑過就有全文),放得下的一格都沒有。
  *   紅: 任一格畫面違反 → 點名 story / 格子 / 第幾格 / 看得見幾顆 / +N / 空位多寬 / 下一顆要多寬,exit 1。
  *        建置裡有單行 Tag 列、卻不在 `STORIES` 清單裡的 story → 紅(清單漏了;清單只是「這些一定要有 Tag 列」的釘子,不是取樣)。
  *        0fe34e2e(修前)實跑:DataTable「專案排程全功能整合」標籤格 RDM-101 / RDM-105 點進編輯 —— 一般時序先畫一格空白、再畫「+2」才變對;
@@ -31,6 +34,7 @@
  *        (5) 標籤改回不能縮(`flex-shrink: 0`,修前寫法)→ 只有一顆、換行、單選三種各自必紅(2026-12-23 修前 122px 時只有一顆的 18 顆切掉 15 顆)。
  *        (6) 打了字還當成沒打(量尺藏掉,量尺的字也讀成空的)→ 標籤照樣留著、不替字讓位,「打了字」那一步必紅(39f4f5f28 修前實跑:122px 時輸入框寬 0,打什麼都看不到)。
  *        (7) 掛上各算各的、掛上時外層貼齊內容的各算各的、改寬各算各的 → 各自剛好那幾種的排版次數跟著變多,必紅。
+ *        (8) 量法換回整數、容差拿掉 → 前者漏、後者多冒,各自必紅。
  *        story 沒渲染 / 等不到靜止 / 一格都沒取樣到 / 找不到要量的格子 / 清單裡的 story 沒有 Tag 列 / 掃描沒看到預期的三種狀態
  *        = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *
@@ -667,6 +671,55 @@ const BATCH_MUTANTS = Object.freeze([
   { what: '改寬各算各的', red: ['resize'], find: /^  run\(stale\)$/m, put: '  for (const one of stale) run(new Set([one]))' },
 ])
 
+// ── 有「…」⇔ 有全文(BL:差不到 1px 時畫了「…」卻沒有全文)──
+const CUT_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from './components/Tooltip/tooltip'
+import { Tag } from './components/Tag/tag'
+const root = createRoot(document.getElementById('root'))
+window.__tags = (rows) => flushSync(() => root.render(<TooltipProvider><div data-harness-ready>{rows.map((r, i) => <div key={i} style={r.w ? { '--tag-max-inline-size': r.w + 'px' } : undefined}><Tag size={r.size} color="blue">{r.text}</Tag></div>)}</div></TooltipProvider>))
+window.__tags([{ text: 'a', size: 'md' }])`
+const CUT_TEXTS = Object.freeze(['API', '進行中', '第三季行動版', '2026-12-27', 'Alice Chen', 'WAVE Token', 'iiiiiiii', '¥1,200.50', 'LT-1024', '台北101 (3F)'])
+const CUT_PAGES = Object.freeze([{ name: '100%', zoom: 1 }, { name: '80%', zoom: 0.8 }, { name: '110%', zoom: 1.1 }, { name: '放大動畫中', zoom: 1, transform: 'scale(.95)' }])
+/** 每一種頁面:放不下的幾格、漏了全文的、放得下卻多冒的 */
+async function cutSweep(mutate) {
+  const [code, css] = await Promise.all([bundleDsHarness({ root: ROOT, harness: CUT_HARNESS, harnessName: 'tag-cut.tsx', mutate }), compileDsCss({ root: ROOT, extraSources: [CUT_HARNESS] })])
+  const browser = await launchBrowser()
+  try {
+    const page = await browser.newPage()
+    await mountHarness(page, code, '[data-harness-ready]')
+    await page.addStyleTag({ content: css })
+    const out = []
+    for (const at of CUT_PAGES) {
+      out.push({ page: at.name, ...await page.evaluate(async ({ at, texts }) => {
+        document.documentElement.style.zoom = String(at.zoom)
+        document.getElementById('root').style.transform = at.transform ?? ''
+        const frames = async () => { for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done)) }
+        const tags = () => [...document.querySelectorAll('[data-tag-root]')]
+        const list = texts.flatMap((text) => ['sm', 'md'].map((size) => ({ text, size })))
+        window.__tags(list); await frames()
+        const fit = tags().map((el) => parseFloat(getComputedStyle(el).width))
+        // 0 那一格不看:剛好在版面單位 1/64px 的邊上
+        const steps = Array.from({ length: 17 }, (_, i) => -2 + i / 4).filter(Boolean)
+        const rows = list.flatMap((x, i) => steps.map((step) => ({ ...x, step, w: fit[i] + step })))
+        window.__tags(rows); await frames()
+        const shown = tags().map((el, i) => ({ ...rows[i], full: el.tabIndex === 0 }))
+        const name = (x) => `「${x.text}」${x.size} ${x.step > 0 ? '多' : '少'} ${Math.abs(x.step)}px`
+        return { cut: shown.filter((x) => x.step < 0).length, missing: shown.filter((x) => x.step < 0 && !x.full).map(name), extra: shown.filter((x) => x.step > 0 && x.full).map(name) }
+      }, { at, texts: CUT_TEXTS }) })
+    }
+    return out
+  } finally {
+    await closeBrowserBetweenRounds(browser)
+  }
+}
+const cutProblems = (sweep) => sweep.flatMap((x) => [x.missing.length && `頁面 ${x.page}:${x.missing.length} / ${x.cut} 格畫了「…」卻沒有全文(${x.missing.slice(0, 2).join('、')})`, x.extra.length && `頁面 ${x.page}:${x.extra.length} 格放得下卻多了提示與 Tab 停點(${x.extra.slice(0, 2).join('、')})`].filter(Boolean))
+const CUT_MUTANTS = Object.freeze([
+  { what: '換回整數比(修前)', find: /return text \+ \(inset \* box\) \/ outer > box \+ 0\.04/, put: 'return el.scrollWidth > el.clientWidth', red: '卻沒有全文' },
+  { what: '容差拿掉', find: / > box \+ 0\.04/, put: ' > box', red: '多了提示' },
+])
+
 async function run({ build }) {
   requireStorybookBuild(build)
   const server = await startA11yStaticServer({ rootDirectory: build, defaultFile: 'iframe.html' })
@@ -739,6 +792,9 @@ async function run({ build }) {
         lines.push(`  ${bad.length ? '✗' : '✓'} ${label}:欄寬 ${SOLE_SEARCH.width}px,沒打字標籤 ${m.empty.tags} 顆、輸入框露出 ${m.empty.shown}px;打「${SOLE_SEARCH.typed}」字寬 ${m.typed.need}px、露出 ${m.typed.shown}px、標籤 ${m.typed.tags} 顆 ${m.typed.plus}`)
       }
       if (order === 'normal') {
+        const sweep = await cutSweep()
+        findings.push(...cutProblems(sweep))
+        lines.push(`有「…」⇔ 有全文:${sweep.map((x) => `頁面 ${x.page} 放不下的 ${x.cut} 格漏 ${x.missing.length}、放得下多冒 ${x.extra.length}`).join(';')}`)
         const counts = await batchLayouts(), red = batchRed(counts)
         for (const kind of red) findings.push(`[normal] 很多個多選欄位(${BATCH_KINDS[kind]}):排版次數跟著個數變多(${BATCH_COUNTS.map((n, k) => `${n} 個 ${counts[kind][k]} 次`).join('、')}),每一個各逼瀏覽器排版一次`)
         lines.push(`  ${red.length ? '✗' : '✓'} [normal] 多選欄位一起量,排版次數:${batchLine(counts)}`)
@@ -911,6 +967,12 @@ async function selftest({ build }) {
       if (!css && problems.length) bad.push(`(6) 沒改時就紅:${problems.join(' / ')}`)
       if (css && !problems.some((x) => x.startsWith('打了字'))) bad.push(`(6) 打了字還當成沒打之後,只有一顆沒紅(${problems.join(' / ') || '0 筆'})`)
       else if (css) console.log(`(6) 打了字還當成沒打 → 紅:${problems.find((x) => x.startsWith('打了字'))}`)
+    }
+    // (8) 有「…」⇔ 有全文的對照組
+    for (const m of CUT_MUTANTS) {
+      const problems = cutProblems(await cutSweep((path, src) => (path.endsWith('hooks/use-truncated.ts') ? replaceOnce(src, m.find, m.put) : src)))
+      if (!problems.length || !problems.every((x) => x.includes(m.red))) bad.push(`(8) ${m.what}:應該只紅「${m.red}」,得到 ${problems.join(' / ') || '沒有紅'}`)
+      else console.log(`(8) ${m.what} → 紅:${problems[0]}`)
     }
     // (7) 一起量的對照組:三種各拿掉一個條件,剛好那一種的次數跟著變多
     for (const m of BATCH_MUTANTS) {

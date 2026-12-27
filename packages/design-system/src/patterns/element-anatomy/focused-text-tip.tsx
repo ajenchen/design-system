@@ -1,7 +1,7 @@
 import * as React from 'react'
 
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
-import { watchTruncateInside } from '@/design-system/hooks/use-truncated'
+import { isCut, watchTruncateInside } from '@/design-system/hooks/use-truncated'
 import { matchesFocusVisible } from '@/design-system/lib/radix-open-guard'
 
 // ── 消費的 SSOT ──
@@ -34,7 +34,7 @@ export function FocusedTextTip({ within, stops }: { within: React.RefObject<HTML
       const stop = target as HTMLElement
       close()
       const read = () => setTexts([...stop.querySelectorAll<HTMLElement>('.truncate')]
-        .filter((text) => text.scrollWidth > text.clientWidth && text.closest('[tabindex],a,button') === stop).map((text) => [text, text.textContent]))
+        .filter((text) => isCut(text) && text.closest('[tabindex],a,button') === stop).map((text) => [text, text.textContent]))
       // 第一次量在下一格版面算完:焦點到了才出現的按鈕(表頭的 ⌄)先把字擠窄,把這一格捲進畫面的那一下捲動也先發生(Radix 看到捲動會關提示);
       // 之後字換了、寬變了再量(BL-1371)
       if (type === 'focusin' && stop.matches(stops) && matchesFocusVisible(stop)) unwatch.current = watchTruncateInside(stop, read)

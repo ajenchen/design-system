@@ -5,7 +5,7 @@ import type { LucideIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/design-system/components/Tooltip/tooltip"
-import { useTruncated } from "@/design-system/hooks/use-truncated"
+import { textOverflows, useTruncated } from "@/design-system/hooks/use-truncated"
 import { ItemInlineActionButton } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { CAT_SUBTLE, CAT_SOLID, CAT_INTERACT } from "@/design-system/tokens/categorical-color"
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -22,13 +22,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 //   lg — 24px = md alias（配 field lg，子元件補齊原則）
 //
 // 截斷：max-w-40（160px），超出時文字 truncate + 自動 tooltip。
-// 用 Canvas measureText 偵測截斷（scrollWidth 在 flex 內不可靠）。
-
-let _measureCtx: CanvasRenderingContext2D | null = null
-function getMeasureCtx() {
-  if (!_measureCtx) _measureCtx = document.createElement('canvas').getContext('2d')
-  return _measureCtx
-}
+// 截斷 = 字真的排出來的寬超過放它的那一格(hooks/use-truncated.ts `textOverflows`,差不到 1px 也算)。
 
 /**
  * Tag 盒高(px)。CSS 側住所是 `--tag-height-*`(本資料夾 tag.css),兩者必須相等 —— 靜態鎖 `scripts/tools/token-twin-invariant.mjs`,
@@ -162,25 +156,12 @@ function TagInner(
   // 截斷偵測用 SSOT 引擎 `useTruncated`(patterns/element-anatomy 的 hook)。Tag 走**變異型**:
   //   - ref 掛在放字的那一格(`[data-tag-text]`),不掛最外層:最外層的寬由容器決定時,多了移除鈕或圖示,
   //     只有這一格變窄、最外層不變(2026-12-26)。提示與焦點仍在最外層。
-  //   - measure = Canvas measureText(flex 內 scrollWidth 不可靠);回 undefined = 無法量測時保留前一 state。
+  //   - measure = 直接比小數的字寬(`textOverflows`;scrollWidth / clientWidth 取整數,差不到 1px 時畫面已經有「…」卻判成沒截)。
+  //     整塊藏起來時寬是 0,不是被截斷 → 回 undefined 不量、留著藏之前的,不然切回來第一格每一顆都多一個 Tab 停點(BL-1373)。
   //   - timing='layoutEffect'(避免 paint flash)/ deps=[children](children 變重量)/ recheckAfterPaint=false
   //     (Tag 原本即無 rAF/timeout 二次量)—— 三處變異全走 options,行為零漂移。
   const { ref: textRef, isTruncated } = useTruncated<HTMLSpanElement>({
-    measure: (textSpan) => {
-      // **不要在這裡加快取。**(2026-09-14 實測退回)
-      // 分支曾為這支加兩層快取(字型 + 文字寬),想省掉 `getComputedStyle` 與 `measureText`。
-      // CPU 剖析(dpr2 + CPU×6,同機交錯)實測反而更貴:main 223ms / 加快取後 380ms /
-      // 再把快取鍵最佳化(WeakMap 省掉 closest、theme+縮放提到模組層)後 412ms。
-      // 原因:每次呼叫要組兩個字串當鍵再各查一次 Map,其中一個鍵含 Tag 的 Tailwind class
-      // (數百字元)—— 組字串加雜湊兩次,比它想省的那兩個瀏覽器呼叫還貴。
-      const ctx = getMeasureCtx()
-      // 整塊藏起來時寬是 0,不是被截斷:不量、留著藏之前的,不然切回來第一格每一顆都多一個 Tab 停點(BL-1373)
-      if (!ctx || !isLaidOut(textSpan)) return undefined
-      const text = textSpan.textContent || ''
-      const cs = getComputedStyle(textSpan)
-      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-      return ctx.measureText(text).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) > textSpan.clientWidth + 1
-    },
+    measure: (textSpan) => (isLaidOut(textSpan) ? textOverflows(textSpan) : undefined),
     deps: [children],
     timing: 'layoutEffect',
     recheckAfterPaint: false,

@@ -41,7 +41,7 @@ import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { markFocusWithin } from '@/design-system/lib/radix-open-guard'
 import { named, withStatics } from '@/design-system/lib/named-component'
-import { useTruncated, watchTruncateInside } from '@/design-system/hooks/use-truncated'
+import { isCut, useTruncated, watchTruncateInside } from '@/design-system/hooks/use-truncated'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 
@@ -113,7 +113,7 @@ export interface InlineEditProps<T = string> {
 
 /** 委派檢視裡此刻被截的那幾段字(委派控件截斷元素皆帶 truncate class:Tag 內層 span / TruncatedText span / Select view span) */
 const clippedParts = (view: HTMLElement) =>
-  Array.from(view.querySelectorAll<HTMLElement>('.truncate')).filter((node) => node.scrollWidth > node.clientWidth)
+  Array.from(view.querySelectorAll<HTMLElement>('.truncate')).filter(isCut)
 
 /**
  * 委派檢視的提示內容 = 被截的那幾段字,一段一行。值可能不是字串(string[] / PersonValue),從畫面上讀;不讀整塊,頭像的字母與「+N」不是值。
