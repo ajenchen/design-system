@@ -7537,7 +7537,7 @@ async function runChecks(page, only, claim = () => true) {
     }
     return page.evaluate((name) => {
       const tips = [...document.querySelectorAll('[role="tooltip"]')], mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2 }, box = tips[0]?.closest('[data-radix-popper-content-wrapper]'), frame = document.querySelector(`[data-host="input-${name}"] [data-field-mode]`)
-      const off = tipGap(frame) // 離外框不是 8 就寫進字裡(BL-1450);裡面的按鈕、外層的停用原因是它們自己的
+      const off = window.tipGap(frame) // 離外框不是 8 就寫進字裡(BL-1450);裡面的按鈕、外層的停用原因是它們自己的
       return tips.map((t) => t.textContent).join('|') + (box && Math.abs(mid(box) - mid(frame.querySelector('[data-range-end="start"]') ?? frame)) > 1 ? '(沒對齊外框)' : '') + (off !== null && Math.abs(off - 8) > 0.6 && !['inner', 'reason'].includes(name) ? `(離外框 ${off})` : '')
     }, name)
   }
@@ -7559,7 +7559,7 @@ async function runChecks(page, only, claim = () => true) {
     await d.press('Tab')
     const stop = await page.evaluate(() => {
       const el = document.activeElement, at = el.closest('[data-host]')?.dataset.host.replace('input-', ''), frame = el.closest('[data-field-mode]')
-      return { end: el.hasAttribute('data-host-after'), at, own: el === frame || el.tagName === 'A' || el.hasAttribute('data-range-end'), gap: frame && tipGap(frame) }
+      return { end: el.hasAttribute('data-host-after'), at, own: el === frame || el.tagName === 'A' || el.hasAttribute('data-range-end'), gap: frame && window.tipGap(frame) }
     })
     if (stop.end) break
     if (stop.own && /^(own|bare|code|second|person|sole|link|range)-/.test(stop.at)) stopGaps.push(`${stop.at} ${stop.gap}`)
