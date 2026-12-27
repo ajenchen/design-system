@@ -274,6 +274,8 @@ export interface SurfaceHeaderProps {
 // 基準要在「自動高度的操作區」裡才成立(action-bar.spec.md「分隔線幾何」前提);每顆鈕各自縮成 24 時,區高 24 → 線 16(Popover 21 → 13 → 地板 16),
 // 比常駐標題列(AI 面板 / FileViewer,同樣 sm 鈕)的 20 短。區裡有外框按鈕時不縮(有外框的不縮,標題列自然長高 —— overlay-chrome-sizing.spec.md「Bounded」列)。
 const ACTIONS_GROUP_SLOT = 'surface-actions-slot'
+// 操作區靠上,有外框的按鈕又不縮:標題下面有說明時不能再靠置中對齊,標題那一行與返回鈕自己讓到按鈕中線(BL-1450;overlay-surface.css)
+const BESIDE_BOUNDED = 'surface-beside-bounded'
 
 // 返回鈕(back)在左欄之前、同一列最前面;包一層 self-start 同 ×(DISMISS_FIRST_LINE):標題區有小標 / 說明時仍對齊標題第一行。
 // 返回鈕是無框鈕(data-unbounded),由 CHROME_UNBOUNDED_SLOT 縮回標題一行高 → 標題列高度不變(overlay-surface.spec.md「SurfaceHeader」標題前的返回鈕位)。
@@ -282,8 +284,8 @@ function surfaceHeaderRow(children: React.ReactNode, actions: React.ReactNode, d
   if (!hasSlotContent(actions) && !hasSlotContent(dismiss) && !hasSlotContent(back)) return <HeaderSizeRegion>{children}</HeaderSizeRegion>
   return (
     <HeaderSizeRegion>
-      {hasSlotContent(back) && <div data-slot="surface-header-back" className="flex shrink-0 self-start">{back}</div>}
-      <div className="flex-1 min-w-0 mr-[var(--surface-title-bleed,0px)]">{children}</div>{/* 尾端讓位:見檔尾 EDITABLE_TITLE_HEADER_SLOT(預設 0,畫面不變) */}
+      {hasSlotContent(back) && <div data-slot="surface-header-back" className={cn('flex shrink-0 self-start', BESIDE_BOUNDED)}>{back}</div>}
+      <div className={cn('flex-1 min-w-0 mr-[var(--surface-title-bleed,0px)]', BESIDE_BOUNDED)}>{children}</div>{/* 尾端讓位:見檔尾 EDITABLE_TITLE_HEADER_SLOT(預設 0,畫面不變) */}
       {hasSlotContent(actions) ? (
         // @layout-space-magic-ok: gap-2 = packages/design-system/src/patterns/action-bar/action-bar.spec.md「分隔線幾何」的「自身兩端各 4px 於 `gap-2` 容器」(分隔線兩側 12px 對稱)
         <div data-slot="surface-header-actions" className={cn('flex items-center gap-2 shrink-0 self-start', ACTIONS_GROUP_SLOT)}>

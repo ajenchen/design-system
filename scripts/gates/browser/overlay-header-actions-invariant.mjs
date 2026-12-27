@@ -9,7 +9,7 @@
  *         由 SurfaceHeader 排 ——〔操作 …〕〔分隔線〕〔×〕,× 永遠最右、右緣貼齊標題列內距;操作之間 8;
  *         操作與 × 都有時**自動**放一條分隔線,兩側各 12(`action-bar.spec.md`「五、分隔線規則」第 3 條 + 「分隔線幾何」);
  *         只有操作或只有 × 時不放;分隔線長 = 同列最高按鈕原生高 − 8、不短於 16(「分隔線幾何」;sm 28 → 20、寬鬆 32 → 24);
- *         無外框的操作與 × 同一條中線;放有外框按鈕時按鈕中線 = 標題中線;× 恆渲染(M23(f),不以 onClose 有無當渲染閘)。
+ *         無外框的操作與 × 同一條中線;放有外框按鈕時按鈕中線 = 標題那一行的中線(有說明也一樣);× 恆渲染(M23(f),不以 onClose 有無當渲染閘)。
  *         標題前的返回鈕位(2026-11-30 BL-038,`DialogPaneHeader` 的 `onBack`):返回鈕左緣貼齊標題列內距左緣、與標題相距 8、中線 = 標題中線、
  *         標題列不因它長高(佔位縮回標題一行高);它不算右側操作(不參與分隔線與右緣的量)。
  *         標題列以外的操作列(Alert 角落操作、BulkActionBar、Toast)裡的分隔線也照「分隔線幾何」:每一條長 = 同列最高元件 − 8、不短於 16,
@@ -25,7 +25,7 @@
  *       `--selftest` 對照組:(a) 判定函式吃實測數字(修前 8 → 紅、12 → 綠;多一條 / 少一條 / × 不在最右 → 紅);
  *       (b) 靜態掃描吃假原始碼(children 裡的分隔線 → 紅、只出現在註解裡 → 綠、hideClose 後自塞 × → 紅);
  *       (c) 頁面上拿掉分隔線兩側 4px → 每條分隔線兩側必紅(= 8)、其他不受牽連;(d) 藏掉分隔線 → 每個「操作 + ×」格的條數必紅;
- *       (e) 標題列改 align-items:flex-start → 有外框按鈕那格的標題中線必紅;
+ *       (e) 標題不往下讓 → 每一個有外框按鈕的格標題中線必紅;
  *       (f) 操作區裡每顆無外框鈕各自縮位(修前寫法)→ 每個無外框格的分隔線長必紅、有外框那格照舊綠;
  *       (g) 標題列以外:線固定 13px → 三處線長全紅、寬與置中照綠;線偏上 4px、寬 2px → 三處置中與寬度全紅、線長照綠。
  *   綠: 全部在容許值內、每一格都量到、靜態掃描掃到下限以上的標題列。
@@ -161,7 +161,7 @@ const STATIC_TABLE = [
 const TOL = 0.5
 const TOL_TITLE = 1
 const TARGETS = [
-  { id: 'design-system-internal-patterns-overlay-surface--header-actions', cases: 13 }, // 2026-11-30 起含欄內標頭 5 格(不能關 / 能關 / 只有 × / 返回 / 返回 + 操作 + ×)
+  { id: 'design-system-internal-patterns-overlay-surface--header-actions', cases: 14 }, // 2026-11-30 起含欄內標頭 5 格(不能關 / 能關 / 只有 × / 返回 / 返回 + 操作 + ×);2026-12-27 加「有外框按鈕 + 說明」(BL-1450)
   { id: 'design-system-components-datatable-展示--header-actions-fixture', cases: 4 }, // 排序 / 篩選面板(有 / 沒傳 onClose);欄位顯示面板 = PopoverHeader actions,由上一則 popover-header 那格量
 ]
 // 標題列以外、同一個 ButtonDivider 的操作列(2026-12-23 自只在每週排程跑的一支併進來,PR 才看得到)。open = 先點這顆鈕,分隔線才出現
@@ -412,10 +412,10 @@ const PAGE_SABOTAGE = [
       const g = res.rows.filter((r) => r.kind === 'back-no-grow')
       return g.length > 0 && g.every((r) => !r.ok) && res.rows.filter((r) => !r.kind.startsWith('back-')).every((r) => r.ok)
     }],
-  ['標題列改 align-items:flex-start', { headersOnly: true, css: '[data-slot="surface-header"]{align-items:flex-start!important}' },
+  ['標題不往下讓到有外框按鈕的中線(BL-1450 修前)', { headersOnly: true, css: '[data-slot="surface-header"] .surface-beside-bounded{align-self:flex-start!important;margin-top:0!important}' },
     (res) => {
       const t = res.rows.filter((r) => r.kind === 'title-center')
-      return t.length > 0 && t.every((r) => !r.ok) && res.rows.filter((r) => r.kind === 'v-center').every((r) => r.ok)
+      return t.length >= 4 && t.every((r) => !r.ok) && res.rows.filter((r) => r.kind === 'v-center').every((r) => r.ok)
     }],
 ]
 

@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { SurfaceHeader, SurfaceBody, SurfaceFooter, SurfaceEyebrow, COMPACT_HEADER_SLOT } from './overlay-surface'
 import { Button } from '@/design-system/components/Button/button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose, DialogPaneHeader, DialogPaneTitle } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter, DialogClose, DialogPaneHeader, DialogPaneTitle } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
 import { ValueTruncationTooltipProbe } from '@/design-system/components/Field/_field-contract-probes'
 import { Popover, PopoverHeader, PopoverTitle } from '@/design-system/components/Popover/popover'
@@ -273,6 +273,10 @@ export const HeaderActions: Story = {
       </ActionsCase>
       <ActionsCase name="dialog-header" expect="actions,dismiss">
         <Dialog><DialogHeader actions={<>{prev}{next}</>}><DialogTitle>WM-142 結帳流程改版</DialogTitle></DialogHeader></Dialog>
+      </ActionsCase>
+      {/* 有外框按鈕 + 說明:按鈕對標題那一行,不對整塊標題區的正中(BL-1450) */}
+      <ActionsCase name="dialog-header-bounded-description" expect="actions,dismiss,bounded">
+        <Dialog><DialogHeader actions={<Button variant="tertiary" startIcon={Link2}>複製連結</Button>}><DialogTitle data-header-part="title">WM-142 結帳流程改版</DialogTitle><DialogDescription>指派給陳大明 · 昨天更新</DialogDescription></DialogHeader></Dialog>
       </ActionsCase>
       <ActionsCase name="sheet-header" expect="actions,dismiss">
         <Sheet><SheetHeader actions={<Button variant="text" iconOnly size="sm" startIcon={MoreVertical} aria-label="更多操作" />}><SheetTitle>修復付款流程 bug</SheetTitle></SheetHeader></Sheet>

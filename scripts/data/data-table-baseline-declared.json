@@ -2201,6 +2201,14 @@
     },
     {
       "attr": "class",
+      "pattern": " surface-beside-bounded(?= |$)",
+      "replacement": "",
+      "seenIn": "stories|design-system-components-datatable-展示--column-visibility-panel-states",
+      "change": "0.1.0-beta.168 BL-1450 標題列有外框按鈕時標題那一行跟按鈕同一條中線",
+      "reason": "SurfaceHeader 的標題區與返回鈕多一個 class(overlay-surface.tsx BESIDE_BOUNDED),只在操作區有外框按鈕時才有樣式(overlay-surface.css);表格三個面板的標題列都是無框鈕,幾何 / style / 像素 0、只有 class 字串多一段;比 class 前把它拿掉,其餘差異照算"
+    },
+    {
+      "attr": "class",
       "pattern": "^line-slot gap-2 shrink-0 (\\[--item-prefix-block-)",
       "replacement": "flex items-center gap-2 shrink-0 $1",
       "change": "0.1.0-beta.168 BL-599 第一行中線寫法收成一份",
