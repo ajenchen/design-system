@@ -8,6 +8,8 @@ import { ItemContent, ItemPrefix, ItemSuffix, ROW_END_BLOCK_WHEN_DESCRIBED } fro
 import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { flattenChildren } from '@/design-system/lib/flatten-children'
+import { RowActions, canCollapseActions } from '@/design-system/patterns/action-bar/_plain-actions'
 import { ROW_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { fileTypeIcon } from '@/design-system/lib/file-type-icon'
 
@@ -69,6 +71,10 @@ export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   /** rich mode: 檔案大小、狀態訊息。compact: 只有 error 才顯示。 ReactNode 支援 inline clickable link(如「查看紀錄」)。 */
   description?: React.ReactNode
   thumbnailSrc?: string
+  /**
+   * 列尾的動作鈕:直接給 `<Button variant="text" size="xs" iconOnly>`(可包 Fragment)。放不下時從最後一顆起收進末端「⋯」;
+   * 外面包了一層、或不是 `<Button>` 的照原樣畫、不收(file-item.spec.md「Actions」)。
+   */
   actions?: React.ReactNode
   onClick?: () => void
   /** 整列 primary action 的 accessible name；沒傳 → I18nProvider `file-item.actionAriaLabel(name)` → 預設 `開啟 {name}`。 */
@@ -273,6 +279,13 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // ItemContent 是 flex-1,已把 suffix 推到右緣)→ 像素相等。hoverReveal 預設 false,
     // 不干擾本檔自有的 statusSlot hover-swap 機制(group-hover/row 系)。
     // 2026-12-09:rich + 有說明時對齊盒改成兩行字的高(下方 ROW_END_BLOCK_WHEN_DESCRIBED);其餘仍是一行高。
+    // 列尾的動作鈕放不下時收進末端「⋯」(file-item.spec.md「Actions」的「放不下時收進「⋯」」;哪些收、選單項照什麼 = bulk-action-bar.spec.md「寬度邊界」同一份)。
+    // 「放不下」= 檔名底下那行(檔案大小)要折行了:文字欄的下限 = 說明一行的寬、最多 4rem(長句照舊折行),檔名不算在內(照舊先縮)。
+    // 沒有那一行時改看檔名:至少留 2em = 一個字加刪節號。
+    // 沒有收得起來的鈕(產品外面包了一層、只有一顆圖示鈕)→ 原樣畫,列尾照舊不縮。
+    // 動作那一格最窄留一顆「⋯」的寬:寬是 0 時收合量不到,會整排留著。
+    const actionNodes = flattenChildren(actions)
+    const collapses = canCollapseActions(actionNodes)
     const suffix = (
       <ItemSuffix
         // 列的右端後綴:與檔名 / 說明的最小距離 = 列的右內距(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)。
@@ -287,6 +300,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           // 緊貼進度條的那一行 → 列尾每一顆鈕的焦點框往內(見上方 rowEndAboveBar;外層元件承擔往內的決定,
           // 鈕本身維持預設往外 —— focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」,寫法同 tag.tsx 頭像槽)
           rowEndAboveBar && '[&_*:focus-visible]:focus-ring-inset',
+          collapses && 'min-w-0 shrink',
         )}
       >
         {status === 'uploading' && isRich && (
@@ -302,7 +316,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
             看的是「點到什麼」、不是「點在 `actions` 那一層」:`{progress}%`、被動狀態圖示、`actions` 裡的字都是唯讀 metadata,
             item-anatomy「suffix 可以塞什麼」表明寫「不搶 row click target」= 點它仍該開整列。
             ItemSuffix 是一行高格子(styles/base.css `line-slot`),24 高的鈕在格子裡置中溢出、不撐高 compact 列。 */}
-        {actions && (
+        {collapses ? (
+          <RowActions nodes={actionNodes} data-file-item-actions="" className="inline-flex min-w-[var(--field-height-xs)] items-center gap-2" />
+        ) : actions && (
           <span
             data-file-item-actions=""
             className="inline-flex items-center gap-2"
@@ -320,6 +336,10 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     const contentRow = (
       <div className="flex items-start gap-2">
         <ItemContent
+          // 下限的寫法:`max-w-*` 管「算多寬」,`min-w-full` 管「畫多寬」—— 百分比在算內容寬時不算數,畫的時候又蓋過 max-width,所以兩行字照樣佔滿整欄
+          className={collapses ? 'min-w-max' : undefined}
+          labelClassName={collapses ? cn('min-w-full', showDesc ? 'max-w-0' : 'max-w-[2em]') : undefined}
+          descriptionClassName={collapses ? 'max-w-16 min-w-full' : undefined}
           label={name}
           description={showDesc ? description : undefined}
           mode="scanning"

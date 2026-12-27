@@ -6,6 +6,8 @@
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**看不到寬的那幾顆換了字也算**:收在選單裡的字變短、只剩圖示的換了短的名稱,放得下了就當場放回來,不必等寬度再變」
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「焦點在觸發鈕或它打開的選單裡、全部放得下而觸發鈕不見了 → 選單關掉,焦點交給這次放回來的第一顆(停用、停不住的跳過)」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **裡面有自己要用 `←` `→` 的控件(打字的輸入框、滑桿、單選鈕、頁籤、膠囊群組、清單…)= 不當工具列**」
+ * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical） 「檔名底下那行(檔案大小)放不下一行時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」;放得下時一顆都不收、沒有「⋯」」
+ * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical） 「從「⋯」裡移除一個檔案,焦點到下一列的「⋯」」
  * @gate-contract
  *   保證: 批次操作列在窄畫面每一顆動作都按得到(BL-633)。真的 DS 原始碼 + 用 tailwindcss 原始碼編出的 DS 樣式塞進空白頁(不需要 storybook),
  *        情境 = 議題清單選了 3 筆,`actions` 直接給 4 / 6 顆 `<Button>`(產品既有寫法),視窗 390 / 768 / 1280:
@@ -40,6 +42,16 @@
  *        icon-relabel 只剩圖示的按鈕換成短的名字、放得下字了 → 變回有字(BL-1223);
  *        focus-back  從勾選框進列 → 開「⋯」鍵盤選「封存」、或在列上按「清除選取」清掉選取 → 焦點回勾選框,不跑去列後面的「下一頁」;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
+ *        file-*      FileItem 列尾同一套(file-item.spec.md「Actions」的「放不下時收進「⋯」」;不是工具列):
+ *          file-fits   大小剛好放得下一行 → 四顆都在、沒有「⋯」;
+ *          file-folds  寬 174 / 206 / 238(產品詳情視窗出現過的卡片寬)→ 大小一行、鈕不凸出、不疊字,收的是最後幾顆而且不多收;
+ *                      150(縮圖、大小加一顆「⋯」就超過了)→ 仍收到只剩「⋯」,不是整排留著;
+ *          file-name   沒有大小那一行(rich 沒給說明、compact)→ 檔名看得到至少一個字加刪節號,看得到就不多收;
+ *          file-menu   「⋯」裡 = 收起的那幾顆(同先後、停用照停用),按下 = 那顆按鈕自己的 onClick 一次、整列的 onClick 不跟著跑;
+ *          file-back   變窄再變寬、大小的字變短、上傳完成 → 跟一開始就長這樣一模一樣;
+ *          file-as-is  外面包了一層的、只有一顆圖示鈕的(收了也不省寬)→ 原樣畫、沒有「⋯」,一顆的不替大小留寬、不凸出;
+ *          file-tab    列尾沒有工具列身分,看得見的每一顆照舊各是一個 Tab 停點;
+ *          file-list   FileUpload 清單:↓ 換列、→ 走得到「⋯」,從選單移除 → 焦點到下一列的「⋯」(它的移除鈕也收在裡面);
  *        keys        兩個 Fragment 並排攤平後 key 不重複(lib/flatten-children.ts)。
  *   紅: 任一格不符 → 逐格點名 exit 1。`--selftest`:現行原始碼先全綠,再在 DS 原始碼上造單一根因突變(MUTANTS),每個突變必須剛好紅它負責的格
  *        (redWhen 由規則推出),而且每一格都被某個突變弄紅過。`--root=<修改前的整棵原始碼>` = 天然對照組(放不下的格紅)。
@@ -63,6 +75,7 @@ const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` }
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
   'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
+  'file-fits', 'file-folds', 'file-name', 'file-menu', 'file-back', 'file-as-is', 'file-tab', 'file-list',
 ].sort()
 
 const HARNESS = `
@@ -86,6 +99,8 @@ import { SegmentedControl, SegmentedControlItem } from '@/design-system/componen
 import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import * as flatten from 'ds-gate-flatten'
@@ -196,9 +211,23 @@ function Inputs({ host, field }) {
     </TooltipProvider>
   )
 }
+// 檔案卡的列尾:四顆圖示鈕,最後一顆停用;wrap = 產品在外面包了一層
+const FILE_ACTIONS = ['預覽', '下載', '複製連結', '刪除']
+const fileActions = (names) => names.map((name) => <Button key={name} variant="text" size="xs" iconOnly startIcon={ICONS[FILE_ACTIONS.indexOf(name) + 2]} aria-label={name} disabled={name === '刪除'} onClick={(e) => window.__hits.push({ name, on: e.currentTarget.getAttribute('aria-label') })} />)
+function Files({ file: { w, size, mode = 'rich', names = FILE_ACTIONS, status, wrap, list, name = 'checkout-api-timeout-trend.png' } }) {
+  const [files, setFiles] = React.useState(['a', 'b', 'c'].map((id) => ({ id, name: 'checkout-api-timeout-trend-' + id + '.png', status: 'completed', description: size })))
+  return (
+    <TooltipProvider>
+      <div data-bar style={{ width: w }}>
+        {list ? <FileUpload files={files} fileListMode="rich" fileActions={() => <>{fileActions(['預覽', '下載', '複製連結'])}</>} onRemove={(id) => setFiles((all) => all.filter((f) => f.id !== id))} />
+          : <FileItem mode={mode} name={name} description={size} status={status} progress={45} onClick={() => window.__hits.push({ name: '整列' })} actions={wrap ? <span className="inline-flex gap-1">{fileActions(names)}</span> : <>{fileActions(names)}</>} />}
+      </div>
+    </TooltipProvider>
+  )
+}
 const root = createRoot(document.getElementById('root'))
 let key = 0
-window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.kind ? <Renamed key={key} {...props} /> : props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
+window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.file ? <Files key={key} {...props} /> : props.kind ? <Renamed key={key} {...props} /> : props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
 window.__keys = flatten.flattenChildren
   ? flatten.flattenChildren([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
   : null
@@ -224,6 +253,22 @@ const READ = (known) => {
     contentLeft: box.left + parseFloat(cs.paddingLeft), contentRight: box.right - parseFloat(cs.paddingRight),
     countLines: count ? Math.round(count.getBoundingClientRect().height / parseFloat(getComputedStyle(count).lineHeight)) : 1, // 單獨的 Toolbar 沒有「已選 N 項」
     pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+  }
+}
+
+/** 檔案卡:看得見的鈕、大小幾行、鈕凸出卡片多少、疊不疊到字、文字欄還多出多少(= 沒多收) */
+const READ_FILE = () => {
+  const bar = document.querySelector('[data-bar]'), card = bar.querySelector('[data-file-item-actions]')?.closest('.group\\/row') ?? bar.firstElementChild
+  const box = card.getBoundingClientRect(), text = card.querySelector('[data-item-desc]')?.lastElementChild ?? card.querySelector('[data-item-text] .truncate, .truncate')
+  const range = document.createRange(); range.selectNodeContents(text)
+  const words = range.getBoundingClientRect(), shown = [...card.querySelectorAll('button:not([data-row-focus-target])')].filter((b) => b.getClientRects().length)
+  const rects = shown.map((b) => b.getBoundingClientRect())
+  return {
+    buttons: shown.map((b, i) => ({ name: b.getAttribute('aria-label'), left: rects[i].left - box.left, tab: b.tabIndex })), height: box.height, name: card.querySelector('.truncate').getBoundingClientRect().width,
+    lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, outside: Math.max(0, ...rects.map((r) => r.right - box.right)),
+    overlap: rects.some((r) => r.left < words.right - 0.5 && r.right > words.left + 0.5 && r.top < words.bottom - 0.5 && r.bottom > words.top + 0.5),
+    room: text.getBoundingClientRect().width - words.width, pitch: (rects[0]?.width ?? 0) + 8, // 放回一顆要多佔的寬(24 的鈕 + 間距 8)
+    role: card.querySelector('[data-file-item-actions]')?.getAttribute('role') ?? null,
   }
 }
 
@@ -577,6 +622,63 @@ async function runVariant(page, label, mutate) {
       pickers[field] = { ok: shape.role === 'toolbar' && shape.stops === 1 && total >= 5 && new Set(forth).size === forth.length && same(forth.slice(-2), ['套用', '取消']) && same(back, ['第一', ...forth.slice(0, -1)].reverse()), forth, back }
     }
     add('pickers', Object.values(pickers).every((p) => p.ok), Object.entries(pickers).map(([k, p]) => `${k}:→ ${p.forth.join(' → ')}${p.ok ? '' : ` ✗(← ${p.back.join(' → ')})`}`).join(';'))
+    // ── FileItem 列尾同一套 ──
+    const MORE = '更多操作'
+    const FILE_ACTIONS = ['預覽', '下載', '複製連結', '刪除']
+    const file = async (props, keep) => { await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate(([p, k]) => window.__show({ file: p }, k), [props, keep]); await d.settle(); return page.evaluate(READ_FILE) }
+    const looksLike = (x) => JSON.stringify([x.buttons.map((b) => [b.name, Math.round(b.left * 10)]), x.lines, Math.round(x.height)])
+    const bad = (x) => [x.lines !== 1 && `大小 ${x.lines} 行`, x.outside > TOL && `凸出 ${Math.round(x.outside)}px`, x.overlap && '疊到字'].filter(Boolean).join('、')
+    const say = (x) => `${x.buttons.map((b) => b.name).join('、')}${bad(x) ? `(${bad(x)})` : ''}`
+    const fits = [await file({ w: 302, size: '1023.9 KB' }), await file({ w: 246, size: '12 B' })]
+    add('file-fits', fits.every((x) => !bad(x) && same(x.buttons.map((b) => b.name), FILE_ACTIONS)), `302:${say(fits[0])};246:${say(fits[1])}`)
+    const folds = []
+    for (const w of [150, 174, 206, 238]) folds.push({ w, x: await file({ w, size: '1023.9 KB' }) })
+    const folded = ({ x }) => x.buttons.length - 1 // 看得見的動作顆數(不含「⋯」)
+    add('file-folds', folds.every((f) => (f.w === 150 ? f.x.lines === 1 && f.x.buttons.length === 1 : !bad(f.x)) && f.x.buttons.at(-1).name === MORE && same(f.x.buttons.slice(0, -1).map((b) => b.name), FILE_ACTIONS.slice(0, folded(f))) && f.x.room < f.x.pitch - TOL),
+      folds.map(({ w, x }) => `${w}:${say(x)}(文字欄多 ${Math.round(x.room)}px)`).join(';'))
+    // 沒有大小那一行:扣掉前綴、內距與四顆鈕(rich 94 + 120、compact 60 + 120)之後,只剩 14 給檔名 → 收;剩 34 → 一顆都不收
+    const nameless = []
+    for (const [mode, used] of [['rich', 214], ['compact', 180]]) for (const room of [14, 34]) nameless.push({ mode, room, x: await file({ w: used + room, mode, name: '第三季行動版結帳流程.pdf' }) })
+    add('file-name', nameless.every(({ room, x }) => x.name >= 28 - TOL && x.outside <= TOL && x.buttons.some((b) => b.name === MORE) === (room === 14)), nameless.map(({ mode, room, x }) => `${mode} 剩 ${room}:檔名 ${Math.round(x.name)}px、${x.buttons.map((b) => b.name).join('、')}`).join(';'))
+    const fileMenu = async (pick) => {
+      if (!await page.locator(`[data-bar] button[aria-label="${MORE}"]`).first().isVisible()) return null
+      await d.click(`[data-bar] button[aria-label="${MORE}"]`)
+      const items = await page.evaluate(() => [...document.querySelectorAll('[role=menuitem]')].map((i) => ({ name: i.textContent, disabled: i.getAttribute('aria-disabled') === 'true' })))
+      if (pick && items.some((i) => i.name === pick)) await d.click(`[role=menuitem]:has-text("${pick}")`)
+      else await d.press('Escape')
+      return items
+    }
+    const small = await file({ w: 206, size: '1023.9 KB' })
+    const inMenu = FILE_ACTIONS.filter((name) => !small.buttons.some((b) => b.name === name))
+    const listed = await fileMenu('複製連結')
+    const fileHits = await page.evaluate(() => window.__hits)
+    add('file-menu', inMenu.length && same(listed, inMenu.map((name) => ({ name, disabled: name === '刪除' }))) && same(fileHits, [{ name: '複製連結', on: '複製連結' }]), `選單 ${listed?.map((i) => i.name + (i.disabled ? '(停用)' : '')).join('、') ?? noTrigger};onClick ${JSON.stringify(fileHits)}`)
+    // 同一次掛載裡走過去走回來,跟一開始就長這樣的比
+    const ways = []
+    for (const [title, steps] of [
+      ['寬 302 → 174 → 302', [{ w: 302, size: '1023.9 KB' }, { w: 174, size: '1023.9 KB' }, { w: 302, size: '1023.9 KB' }]],
+      ['大小變短', [{ w: 246, size: '1023.9 KB' }, { w: 246, size: '12 B' }]],
+      ['上傳完成', [{ w: 290, size: '512 KB', status: 'uploading' }, { w: 290, size: '512 KB' }]],
+    ]) {
+      const seen = []
+      for (const [i, step] of steps.entries()) seen.push(await file(step, i > 0))
+      const fresh = await file(steps.at(-1))
+      ways.push({ title, ok: seen.some((x) => x.buttons.some((b) => b.name === MORE)) && looksLike(seen.at(-1)) === looksLike(fresh), now: say(seen.at(-1)) })
+    }
+    add('file-back', ways.every((x) => x.ok), ways.map((x) => `${x.title}:${x.now}${x.ok ? '' : ' ✗'}`).join(';'))
+    const kept = [await file({ w: 206, size: '1023.9 KB', wrap: true }), await file({ w: 150, size: '1023.9 KB', names: ['下載'] })]
+    add('file-as-is', same(kept.map((x) => x.buttons.map((b) => b.name)), [FILE_ACTIONS, ['下載']]) && kept[1].outside <= TOL, kept.map((x) => `${x.buttons.map((b) => b.name).join('、')}(凸出 ${Math.round(x.outside)}px)`).join(';'))
+    const tabs = [await file({ w: 302, size: '1023.9 KB' }), await file({ w: 206, size: '1023.9 KB' }), await file({ w: 206, size: '檔案太大', mode: 'compact', status: 'error' })]
+    add('file-tab', tabs.every((x) => !x.role && x.buttons.length > 1 && x.buttons.every((b) => b.tab === 0)), tabs.map((x) => `${x.buttons.map((b) => `${b.name}${b.tab}`).join('、')} role=${x.role}`).join(';'))
+    await file({ w: 206, size: '1023.9 KB', list: true })
+    const fileAt = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? 'body' : a.getAttribute('data-file-upload-row') ?? a.getAttribute('aria-label') ?? a.textContent })
+    await d.focus('[data-file-upload-row="a"]')
+    const walkedFiles = []
+    for (const key of ['ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']) { await d.press(key); walkedFiles.push(await fileAt()) }
+    const reached = walkedFiles.at(-1) === MORE
+    if (reached) { await d.press('Enter'); await d.press('End'); await d.press('Enter') }
+    const [left, next] = await page.evaluate(() => [[...document.querySelectorAll('[data-file-upload-row]')].map((e) => e.getAttribute('data-file-upload-row')), document.activeElement.closest('[data-file-upload-row]')?.getAttribute('data-file-upload-row')])
+    add('file-list', reached && walkedFiles[0] === 'b' && same(left, ['a', 'c']) && next === 'c', `${walkedFiles.join(' → ')};選單最後一項 → 剩 ${left.join('、')}、焦點在 ${next ?? 'body'} 那一列的 ${await fileAt()}`)
     const keys = await page.evaluate(() => window.__keys)
     add('keys', keys && new Set(keys).size === keys.length, keys ? keys.join(' ') : '沒有 lib/flatten-children.ts')
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
@@ -588,6 +690,8 @@ async function runVariant(page, label, mutate) {
 const BAB = 'components/BulkActionBar/bulk-action-bar.tsx'
 const TOOLBAR = 'patterns/action-bar/toolbar.tsx'
 const HOOK = 'hooks/use-overflow-items.ts'
+const PLAIN = 'patterns/action-bar/_plain-actions.tsx'
+const FILE_ITEM = 'components/FileItem/file-item.tsx'
 const GROWS = ['count-grows', 'action-added']
 /** 產品自己藏起來的三格(都要先收得起來、放得下,才判得出來) */
 const HIDDEN = ['own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden']
@@ -606,12 +710,12 @@ const MUTANTS = [
     apply: (s) => replaceOnce(s, /const pinned = flattenChildren\(fixed\)\.length > 0/, 'const pinned = true'),
     redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar', 'pickers', 'segment', 'focus-unfolded', 'text-shrinks', 'icon-relabel'].includes(id) || GROWS.includes(id) },
   { id: 'trigger-sm', what: '「⋯」用 Toolbar 預設的 sm', file: BAB, apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        {...(ariaLabelledby'), redWhen: (id) => id === 'size' },
-  { id: 'menu-dead', what: '選單項按了沒接到按鈕', file: BAB, apply: (s) => replaceOnce(s, /onSelect=\{\(\) => elRef\.current\?\.click\(\)\}/, ''), redWhen: (id) => ['press', 'focus-back'].includes(id) },
-  { id: 'menu-enabled', what: '選單項不帶停用', file: BAB, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => id === 'menu' },
+  { id: 'menu-dead', what: '選單項按了沒接到按鈕', file: PLAIN, apply: (s) => replaceOnce(s, /onSelect=\{press\}/, ''), redWhen: (id) => ['press', 'focus-back', 'file-menu', 'file-list'].includes(id) },
+  { id: 'menu-enabled', what: '選單項不帶停用', file: PLAIN, apply: (s) => replaceOnce(s, /disabled=\{Boolean\(disabled \|\| loading\)\}/, ''), redWhen: (id) => ['menu', 'file-menu'].includes(id) },
   { id: 'mount-order', what: '收合先後靠掛載先後(priority 一律 0)', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={0}'), redWhen: (id) => id === 'order-later' },
   { id: 'plain-first', what: '沒宣告的排在產品宣告的後面收', file: BAB, apply: (s) => replaceOnce(s, /priority=\{-order \/ 1000\}/, 'priority={100 - order}'), redWhen: (id) => ['priority', 'item-hidden'].includes(id) },
   { id: 'drop-custom', what: '認不得的內容不畫', file: BAB, apply: (s) => replaceOnce(s, /order=\{i\} \/> : child/, 'order={i} /> : null'), redWhen: (id) => ['custom', 'priority', 'action-added', 'item-hidden', 'late-hidden', 'input-bulk', 'own-arrows'].includes(id) },
-  { id: 'own-hidden-listed', what: '產品寫了 hidden 的按鈕照樣登記去收', file: BAB, apply: (s) => replaceOnce(s, /!\(asChild \|\| hidden\) &&/, '!asChild &&'), redWhen: (id) => id === 'own-hidden' },
+  { id: 'own-hidden-listed', what: '產品寫了 hidden 的按鈕照樣登記去收', file: PLAIN, apply: (s) => replaceOnce(s, /!\(asChild \|\| hidden\) &&/, '!asChild &&'), redWhen: (id) => id === 'own-hidden' },
   { id: 'late-listed', what: 'ToolbarItem 不認產品藏的,照樣登記', file: 'patterns/action-bar/toolbar.tsx', apply: (s) => replaceOnce(s, /if \(!hiddenByProduct\) register\(el\)/, 'register(el)'), redWhen: (id) => id === 'late-hidden' },
   { id: 'reveal-hidden', what: '量寬時把產品藏的打開', file: HOOK, apply: (s) => replaceOnce(s, /if \(r\.el\.hidden && !hiddenByHook\.current\.has\(r\.el\)\) absent/, 'if (false) absent'), redWhen: (id) => id === 'item-hidden' },
   { id: 'hide-no-remeasure', what: '產品把看得見的那一顆藏掉之後不重量', file: HOOK, apply: (s) => replaceOnce(s, /return Boolean\(was\) && !hiddenByHook/, 'return false && !hiddenByHook'), redWhen: (id) => id === 'item-hidden' },
@@ -640,10 +744,16 @@ const MUTANTS = [
   { id: 'folded-text-unseen', what: '收起來的、只剩圖示的換了字不重量(BL-1223 修前)', file: HOOK, apply: (s) => replaceOnce(s, /relabeled\.observe\(container, [^\n]*/, ''), redWhen: (id) => ['text-shrinks', 'icon-relabel'].includes(id) },
   { id: 'icon-width-kept', what: '只剩圖示的換了名字,還用舊字的寬判斷放不放得下', file: HOOK, apply: (s) => replaceOnce(s, /, full: undefined \}\)/, ' })'), redWhen: (id) => id === 'icon-relabel' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
+  { id: 'file-no-collapse', what: '檔案卡的鈕不收(0.1.0-beta.167 起的樣子)', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return false'), redWhen: (id) => ['file-folds', 'file-name', 'file-menu', 'file-back', 'file-list'].includes(id) },
+  { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'max-w-16 min-w-full'/, "'min-w-16'"), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab'].includes(id) },
+  { id: 'file-name-gone', what: '沒有大小那一行時不替檔名留寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'max-w-\[2em\]'/, "'max-w-0'"), redWhen: (id) => id === 'file-name' },
+  { id: 'file-row-unseen', what: '收起之後不看整列的寬與字', file: PLAIN, apply: (s) => replaceOnce(s, /useOverflowCollapse<HTMLSpanElement>\(\{ rowOf \}\)/, 'useOverflowCollapse<HTMLSpanElement>()'), redWhen: (id) => id === 'file-back' },
+  { id: 'file-one-folds', what: '只有一顆圖示鈕也收', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return plain.length > 0'), redWhen: (id) => id === 'file-as-is' },
+  { id: 'file-toolbar', what: '列尾當成工具列', file: PLAIN, apply: (s) => replaceOnce(s, /<span ref=\{containerRef\}/, '<span role="toolbar" ref={containerRef}'), redWhen: (id) => id === 'file-tab' },
   { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },
 ]
 
-const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
+const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, 'min-w-16'] })
 const report = ({ label, checks }) => { console.log(`\n── ${label} ──`); for (const c of checks) console.log(`  ${c.pass ? '✓' : '✗'} ${c.id.padEnd(14)} ${c.detail}`) }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 const verdict = (red) => `\n✗ 批次操作列收合:${red.length} 格不符(${red.join(' / ')})—— SSOT bulk-action-bar.spec.md「寬度邊界」`

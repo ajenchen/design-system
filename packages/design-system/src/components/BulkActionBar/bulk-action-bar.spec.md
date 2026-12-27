@@ -76,6 +76,7 @@ benchmark:
 - **出現條件**:`selection.length > 0`,或 `totalSelected > 0`(反向選取時看得到的列可能全被排除、但整個資料集仍有選取)。兩個都不成立 → 回 null、完全不佔版面;直接出現、直接消失,沒有淡入淡出。需要固定高度的版面由產品自己留位
 - **寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」(2026-12-22 BL-633);全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣。單行、不折行。本列就是一條 `<Toolbar size="md">`(`../../patterns/action-bar/toolbar.tsx`):收合順序、「⋯」圖示與選單、量法都照 `../../patterns/action-bar/action-bar.spec.md` 第六、七節,這裡不另訂。寬由外層給(放在 block 或直排 flex 裡);清除鈕與「已選 N 項」永遠不收。選取途中「已選 N 項」變長、動作增減,都會重新收合
   - **不用改寫法**:直接給 `<Button>`(可包 Fragment)就會收,選單項的圖示、字、角標、停用與停用原因照那顆按鈕;按選單項 = 按那顆按鈕,`onClick` 照樣執行。重要的動作放前面(最後收)。
+  - **檔案列的列尾同一套**:`FileItem` 的 `actions` 用同一份判斷與選單項(`../../patterns/action-bar/_plain-actions.tsx`),什麼時候算放不下見 `../FileItem/file-item.spec.md`「Actions（suffix,row dedicated region canonical）」。
   - **要自己決定先後**:用 `<ToolbarItem priority menuItem>` 包那一顆(0 以上都比沒包的晚收)。
   - **推不出選單項的不收、照原樣畫**:包了一層的自訂元件、會開選單的按鈕、切換鈕(`pressed`)、`asChild` 連結 → 要收就用 `<ToolbarItem>` 給 `menuItem`。
   - 閘:`scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs`(390 / 768 / 1280 × 4 / 6 顆;同一次掛載裡計數變長、多一顆動作)。修前 390 寬、4–6 顆時有 2–4 顆按不到。

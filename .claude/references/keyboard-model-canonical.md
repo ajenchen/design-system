@@ -360,7 +360,7 @@ import { focusAfterCollectionRemoval } from '@qijenchen/design-system'
 | 第一個參數 `container` | 包住所有項的清單容器(`ul`、表格、`SidebarMenu`)。`null` → 不動焦點 |
 | `fallback`(必填) | 清單清空時的落點(退路);必填,讓每個呼叫處都回答「清空之後焦點去哪」。傳 `null` → 落在清單容器本身,**只在容器接得住焦點時**(有 `tabindex`);接不住就會掉到 body —— 所以產品自組的清單一律給退路 |
 | `removed` | 被移除那一項裡的任何元素(點到的 × 用 `event.currentTarget`,或那一列);它是「下一項」的基準。沒傳 = 此刻握著焦點的那一個落點。從這一項開出來的浮層裡移除時,傳浮層裡按下的那一顆也可以(第 6 條) |
-| `selector` | 每一項的接力落點(CSS 選擇器,每一項一個);預設 `COLLECTION_REMOVE_SELECTOR` = `[data-collection-remove]`,所以列尾 × 要掛 `data-collection-remove`。從 ⋯ 選單 / 確認框移除時指到每一列的 ⋯(例 `'[data-row-menu]'`) |
+| `selector` | 每一項的接力落點(CSS 選擇器,每一項一個);預設 `COLLECTION_REMOVE_SELECTOR` = `[data-collection-remove]`,所以列尾 × 要掛 `data-collection-remove`。從 ⋯ 選單 / 確認框移除時指到每一列的 ⋯(例 `'[data-row-menu]'`)。`FileItem` 的 `actions` 放不下、× 收進列尾「⋯」時,自動換成那顆「⋯」,不必另外指 |
 | 回傳 | 有沒有動焦點;焦點在這一項開出來的浮層裡 → `true` = 已交給浮層關閉那一步 |
 
 - **在移除的事件處理裡、更新 state 之前呼叫**(那時被移除的那一項還在 DOM,位置算得出來)。⋯ 選單的「刪除」在選單項的 `onSelect` 裡、確認框在「刪除」鈕的 `onClick` 裡呼叫;非同步刪除在拿到結果、更新資料的前一刻呼叫。

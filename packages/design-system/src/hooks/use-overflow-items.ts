@@ -432,6 +432,11 @@ export interface UseOverflowCollapseOptions {
    * 命名:同本 DS `ButtonGroup` / `Carousel` 的 `orientation`,與 WAI-ARIA `aria-orientation` 同兩個值。
    */
   orientation?: 'horizontal' | 'vertical'
+  /**
+   * @internal 容器的寬跟著項目走、最多長到這一列給它的寬(可縮、`min-w-0`;例 FileItem 列尾)時,由容器找出那一列(同一支函式,不要每次重畫換新的)。
+   * 收起之後容器自己變窄了,列變寬、列裡別的字變短都不會讓它變寬 → 改看這一列:寬變了、裡面的字變了就重量。
+   */
+  rowOf?: (container: HTMLElement) => HTMLElement | null
 }
 
 // code-quality-allow: dead-export — hook return type — API surface for consumers who want to annotate(2026-11-27 H31,見 action-bar.spec.md「量法」)
@@ -642,7 +647,7 @@ const textWidth = (text: string, font: string): number | undefined => {
  * })}
  * ```
  */
-export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orientation = 'horizontal' }: UseOverflowCollapseOptions = {}): UseOverflowCollapseResult<C> {
+export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orientation = 'horizontal', rowOf }: UseOverflowCollapseOptions = {}): UseOverflowCollapseResult<C> {
   const axis = COLLAPSE_AXES[orientation]
   const containerRef = React.useRef<C | null>(null)
   const items = React.useRef(new Map<number, CollapseItemRecord>())
@@ -1057,10 +1062,17 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   React.useLayoutEffect(() => {
     const container = containerRef.current
     if (!container || typeof ResizeObserver === 'undefined') return
+    const row = rowOf?.(container)
+    let rowSize = row ? axis.content(row) : 0
     const stale = (entry: ResizeObserverEntry): boolean => {
       const u = used.current
       if (!u) return true
       const t = entry.target
+      if (t === row) {
+        const was = rowSize
+        rowSize = axis.observedContent(entry)
+        return Math.abs(rowSize - was) > FIT_EPSILON_PX
+      }
       if (t === container) return Math.abs(axis.observedContent(entry) - u.contentW) > FIT_EPSILON_PX
       // borderBoxSize 本身就是版面值(不受 transform 影響);舊瀏覽器沒給時同樣量版面盒
       const now = axis.observedBox(entry) ?? axis.box(t)
@@ -1092,6 +1104,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const observeAll = () => {
       observer.current = ro
       ro.observe(container)
+      if (row) ro.observe(row)
       for (const [, r] of items.current) ro.observe(r.el, { box: 'border-box' })
       for (const [, el] of triggers.current) ro.observe(el, { box: 'border-box' })
       for (const [, el] of dividers.current) ro.observe(el, { box: 'border-box' })
@@ -1109,6 +1122,9 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       commit(decide(), true)
     })
     mo.observe(container, { childList: true })
+    // 列裡別的字變了(檔案大小變短、上傳中的 % 不見了):收起來的可能放得回去,而容器與列都沒變寬;容器自己的由下面那一段看
+    const rowText = new MutationObserver((records) => { if (records.some(({ target }) => !container.contains(target))) commit(decide(), true) })
+    if (row) rowText.observe(row, { subtree: true, childList: true, characterData: true })
     // 收起來的、只剩圖示的那幾顆換了字:前者不佔位、後者畫面上沒有字,ResizeObserver 都看不到 → 自己看內容,變了就在下一格畫面之前重量
     //(BL-1223 修前:字變短、放得下了也留在「⋯」裡)。只剩圖示的那一顆換的是讀屏名稱:原本樣子的寬跟著作廢,重畫一次再量。
     let recheck = 0
@@ -1168,8 +1184,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       if ([...textPx.current].every(([text, px]) => !was.has(text) || was.get(text) === px)) return
       refit()
     })
-    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing(); stopFonts(); cancelAnimationFrame(owed); document.removeEventListener('focusout', refitLater) }
-  }, [axis, commit, decide, readText, registeredElements])
+    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); mo.disconnect(); rowText.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing(); stopFonts(); cancelAnimationFrame(owed); document.removeEventListener('focusout', refitLater) }
+  }, [axis, commit, decide, readText, registeredElements, rowOf])
 
   const overflowIndicesOf = React.useCallback(
     (group: string = DEFAULT_OVERFLOW_GROUP) => decision.indices.filter((i) => decision.groupOf.get(i) === group),

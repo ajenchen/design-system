@@ -45,7 +45,9 @@ import { canTakeFocus, handFocusTo, replaceRemovedOpener, restingFocusOf } from 
 /** 每一項的移除鈕掛 `data-collection-remove`(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×、產品清單列尾的 ×);本選擇器是 `selector` 的預設值。 */
 export const COLLECTION_REMOVE_SELECTOR = '[data-collection-remove]'
 
-const allTargets = (container: Element, selector: string) => Array.from(container.querySelectorAll<HTMLElement>(selector))
+/** 列尾放不下時移除鈕收在「⋯」裡(還在 DOM,只是 `hidden`;patterns/action-bar/_plain-actions.tsx)→ 那一顆「⋯」替它當落點 */
+const standIn = (el: HTMLElement) => (el.hidden && el.parentElement?.querySelector<HTMLElement>(':scope > [data-row-actions-more]')) || el
+const allTargets = (container: Element, selector: string) => Array.from(container.querySelectorAll<HTMLElement>(selector), standIn)
 
 /**
  * @internal 唯一的接力順序(不進 root 出口;公開做法、浮層關閉時的延後接力、DataTable 內建、TreeView 的列共用):
@@ -119,7 +121,7 @@ export function focusAfterCollectionRemoval(
   if (!focused || focused === document.body) return false
   // 焦點在這一項開出來的浮層裡(BL-064)→ 以浮層關閉後焦點要回去的那一顆為準;那一顆不在被移除的這一項裡(例:Combobox「+N」卡的觸發點)→ 照舊看焦點本身
   const resting = restingFocusOf(focused, container)
-  const item = removed ? (restingFocusOf(removed, container)?.element ?? removed) : null
+  const item = removed ? standIn(restingFocusOf(removed, container)?.element ?? removed) : null
   const viaLayer = !!resting && resting.layers.length > 0 && (item ? item.contains(resting.element) : !!resting.element.closest(selector))
   const active = viaLayer && resting ? resting.element : focused
   // 焦點會跟著消失才動:在容器裡;或在被移除的那一項上 —— 傳了 removed 就看它,沒傳就看焦點是不是某一個落點(含 portal 裡的 +N 卡那幾顆)
