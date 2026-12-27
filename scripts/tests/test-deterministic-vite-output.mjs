@@ -11,7 +11,7 @@ import {
   orderedModuleGraphPlugin,
 } from '../../packages/design-system/vite-deterministic-output.mjs'
 import { devDisplayNamesPlugin, displayNamesReadAtRuntime } from '../../packages/design-system/vite-dev-display-names.mjs'
-import { stripComments } from '../../packages/design-system/vite-strip-comments.mjs'
+import { stripComments, stripCssComments } from '../../packages/design-system/vite-strip-comments.mjs'
 
 test('empty CSS placeholders are independent of checkout-path length', () => {
   const short = 'export const value = 1\n/* empty css     */\n'
@@ -170,4 +170,15 @@ test('出貨的 JS 不帶註解:程式、字串、行號不變,打包工具要�
   assert.ok(files.length > 300)
   for (const [file, code] of files) assert.doesNotMatch(code, /^\s*\/\/(?!# sourceMappingURL)/m, file)
   assert.ok(files.some(([, code]) => code.includes('/* @__PURE__ */')))
+})
+
+test('出貨的樣式檔不帶註解:規則一條都不變,授權聲明留著', () => {
+  const source = '/* 說明 */\n.a {\n  /* 為什麼 */\n  color: red; /* 紅 */\n\n  background: url("/*x*/.png");\n}\n/*! @license MIT */\n'
+  assert.equal(stripCssComments(source, 'x.css'), '.a {\n  color: red;\n  background: url("/*x*/.png");\n}\n/*! @license MIT */\n')
+  const out = readFileSync(path.join(root, 'dist/index.css'), 'utf8')
+  assert.doesNotMatch(out, /\/\*(?!!)/)
+  // 規則數沒少:併進來的那幾支樣式檔原本有的,出貨檔都有
+  const rules = (css) => (stripCssComments(css, 'x.css').match(/\{/g) ?? []).length
+  const day = readFileSync('node_modules/react-day-picker/src/style.css', 'utf8')
+  assert.ok(rules(out) > rules(day) && rules(day) > 50)
 })
