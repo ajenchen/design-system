@@ -10,13 +10,13 @@
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **讀屏**:藏起的行尾照樣念得到(不用 `display: none` / `visibility: hidden`)。」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **選單裡的「聚焦」**:選單的聚焦是虛擬游標(cmdk `data-selected`、Radix `data-highlighted`),不是 `:focus-visible` → 宿主照下一節「實作」掛 `group-data-[selected=true]/menu-item:hover-reveal-expanded`,只在鍵盤移動游標時掛(先例 `../../components/AgentPanel/agent-panel.tsx` 對話紀錄列的 `cursorByKeyboard`;test-only 範例 `Command`「對話列的封存鈕」)。」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **裡面的選單開著**:列尾照下一節的出現條件(選單開著)出現,行尾跟著藏;藏起看的是列尾真的出現了沒,不另寫條件。」
-// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列並存、不藏;側欄列例外,預設互換,見下一節「側欄列的徽章與動作」(上面)。」
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「- **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列(上面)並存、不藏;側欄列例外,預設互換,見下一節「側欄列的徽章與動作」。」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「| 成組切換(列尾滑過才出現、出現時行尾藏起) | 列尾放一顆 `<ItemSuffix hoverReveal>`,行尾照上面寫;不另傳參數 | `endContent` 只放一顆 `<ItemSuffix hoverReveal>`(0.1.0-beta.168) |」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#怎麼寫 「例外:`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 的大頭像 + 說明列,走下面「成組切換」。」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#一條限制:行尾和列尾不以不同的基準同時出現 「| 大前綴或大列尾 + 有說明,操作滑過 / 聚焦才出現、出現時行尾藏起 | 兩者沒有同時看得到 → 操作放列尾,它出現時行尾藏起(成組切換,寫法見「怎麼寫」) | 2 |」
 // @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 除外(下一條的成組切換)。」
 // @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「「滑過時用列尾取代行尾」的成組切換(0.1.0-beta.168):有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾,收起時不佔位;大頭像 + 說明的列它跟頭像那條線、出現時行尾藏起、收起時回來,小前綴的列並存;不另傳參數(同上規格「怎麼寫」)。」
-// @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Inline actions（SidebarMenuButton suffix slot） 「滑過才出現的動作:兩者互換,動作出現時徽章藏起、不佔位,字只讓動作的寬;動作收起時徽章回到列尾,讀屏一直念得到。常駐的動作:徽章在左、動作在最右,中間 `gap-2`」
+// @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Inline actions（SidebarMenuButton suffix slot） 「滑過才出現的動作跟徽章互換,常駐的動作跟徽章並排;`inlineActions` / `inlineActionsSlot` / `SidebarMenuAction` 同一條。」
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴:沒出現不佔位(2026-12-03) 「滑過才出現的動作出現時,同一列的 `SidebarMenuBadge` 藏起、不佔位,字只讓動作的寬;動作收起時徽章回來。」
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的後綴:沒出現不佔位(BL-221,2026-12-03);出現時 —— 列尾 / 表頭截斷讓位,格內浮在字上、被蓋住的字淡出(BL-251,2026-12-06)

@@ -31,7 +31,7 @@
  * (3) 資料形狀不同:頁首是固定插槽(標題 / 分頁 / 左格),工具列是「一串有分群與先後的項目 + 收起時的選單項」。
  *
  * ── API(照 Calendar 工具列零件的既有寫法:`CalendarToolbarItem` priority / menuItem、`CalendarOverflowMenu` 固定項目 = 常駐)──
- *   <Toolbar aria-label>                      工具列本身(ButtonGroup + role="toolbar" / 不足 3 顆 "group";寬由外面給,自己 flex-1、最窄留得下「⋯」)
+ *   <Toolbar aria-label>                      工具列本身(ButtonGroup + role="toolbar" / 不足 3 顆 "group";寬由外面給,自己 flex-1,最窄見下方 `Toolbar`)
  *     <ToolbarGroup overflow?>                一組(不畫 DOM;第二組起前面自動一條分隔線)。overflow = 這組自己的收合鈕
  *       <ToolbarItem priority menuItem>       一顆會收的項目(element 子項 = 直接接上;函式子項 = 拿到 iconOnly / menu 與 itemProps 自己接)
  *     <ToolbarOverflowMenu>                   末端「⋯」放固定項目時才需要放(放了 = 常駐);沒放 = 末端溢出模式下 Toolbar 自己接一顆,收了東西才出現

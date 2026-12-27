@@ -120,7 +120,7 @@ FileItem 大縮圖版的縮圖靠上不是例外,前綴的對齊見 `../../compo
   - **讀屏**:藏起的行尾照樣念得到(不用 `display: none` / `visibility: hidden`)。【AI 推導:DS 既有 `../../components/FileItem/file-item.spec.md`「hover-swap 不改變 SR 語意」;鍵盤反白這一列就會藏起,拿掉的話讀屏走到這一列時正好念不到時間與未讀數;外部各家不一(Northstar 時間照念、`screenReaderContainerStyles` 註解「Visually hides elements which remain visible for screen reader」;它的 content media、Fluent 2、Atlassian 拿掉),DS 既有立場優先(`../../../ds-canonical/rules/meta-patterns.md` M23)】
   - **選單裡的「聚焦」**:選單的聚焦是虛擬游標(cmdk `data-selected`、Radix `data-highlighted`),不是 `:focus-visible` → 宿主照下一節「實作」掛 `group-data-[selected=true]/menu-item:hover-reveal-expanded`,只在鍵盤移動游標時掛(先例 `../../components/AgentPanel/agent-panel.tsx` 對話紀錄列的 `cursorByKeyboard`;test-only 範例 `Command`「對話列的封存鈕」)。
   - **裡面的選單開著**:列尾照下一節的出現條件(選單開著)出現,行尾跟著藏;藏起看的是列尾真的出現了沒,不另寫條件。【一手:Atlassian「If there is a nested open popup, and both `actionsOnHover` and `elemAfter` exist, we want to hide the `elemAfter`.」(同上來源)】
-  - **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列並存、不藏;側欄列例外,預設互換,見下一節「側欄列的徽章與動作」(上面)。
+  - **適用哪些列**:「一條限制」倒數第二列那種(大前綴或大列尾 + 有說明);小前綴或沒有說明的列照同表第一列(上面)並存、不藏;側欄列例外,預設互換,見下一節「側欄列的徽章與動作」。
 - 0.1.0-beta.168(BL-370)起提供:MenuItem 的名字後面(`labelEndContent`)與第二行行尾(`descriptionLineEndContent`),DropdownMenu / Command 的選項同名轉給它;DropdownMenu 的 `badge` 跟 `tag` 同時有時不再放列尾:有說明放第二行行尾、沒有說明排在 `tag` 右邊(只有 `badge` 時照舊在列尾;user 2026-12-22 看列對照圖,逐字「為何這個badge不是放在第二行行尾？你其他地方不是很多都放在第二行行尾？」;2026-12-23 定案,逐字「預期的結果會是照妳建議的樣子，但這些消費者都是有能力再進行客製化調整的」)。這是預設,產品要別的位置就不傳 `badge`,自己把 Badge 放進上表的位置:名字後面 `labelEndContent`、第一行行尾 `tag`、第二行行尾 `descriptionLineEndContent`,元件不再代排;「滑過 / 聚焦時行尾藏起、列尾出現」的成組切換(上一條)。讀屏念選項的順序照畫面由左而右、由上而下:名字、名字後面、第一行行尾、說明、第二行行尾(有第二行行尾的列;沒有的列第一行行尾住後綴容器,念在說明後面)。
 
 ### 世界級對照

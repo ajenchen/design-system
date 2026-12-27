@@ -936,7 +936,7 @@ async function runDisabledMember({ who, target, group, at, focusable = false, ra
       await stopBreak()
       const r = await measure('還原')
       if (!r.hover) throw new InstrumentError('還原:滑鼠應該還停在停用的成員上')
-      check(mode, `${name} | 還原(破法拿掉、滑鼠仍停在它上面)→ z-index 0、四邊 --border-on-disabled`, r.z === '0' && framedK12(r), `z-index=${r.z}、${nameOf(colorsOf(r)[0])}`, expectOf(mode, 'restore'))
+      check(mode, `${name} | 還原(破法拿掉、滑鼠仍停在它上面)→ z-index 0、框 --border-on-disabled,跟鄰居共用的那一邊不畫`, r.z === '0' && framedK12(r), `z-index=${r.z}、${nameOf(colorsOf(r)[0])}`, expectOf(mode, 'restore'))
     }
   } catch (error) {
     instrument(name, String(error?.message ?? error).split('\n')[0].slice(0, 300))
