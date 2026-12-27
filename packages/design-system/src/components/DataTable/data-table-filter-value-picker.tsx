@@ -42,7 +42,7 @@ export interface FilterValuePickerColInfo {
   /** date 欄的週起始日(同一欄的「本週」篩選用同一個值;panel 的 extractColumns 已解析) */
   weekStartsOn?: WeekStartsOn
   /** date 欄的日期寫法、語言、含不含時間(`lib/date-format.ts`;同上,panel 算好) */
-  dateFormat?: ReturnType<typeof dateFilterFormat>
+  dateFormat?: (value: unknown) => ReturnType<typeof dateFilterFormat>
 }
 
 export interface FilterValuePickerProps {
@@ -106,7 +106,7 @@ export function FilterValuePicker({
       return (
         <DatePicker
           size="sm"
-          {...colInfo?.dateFormat}
+          {...colInfo?.dateFormat?.(value)}
           weekStartsOn={colInfo?.weekStartsOn}
           value={typeof value === 'string' ? value : null}
           onChange={(v) => onChange(v ?? '')}
@@ -119,7 +119,7 @@ export function FilterValuePicker({
       return (
         <DatePickerRange
           size="sm"
-          {...colInfo?.dateFormat}
+          {...colInfo?.dateFormat?.(value)}
           weekStartsOn={colInfo?.weekStartsOn}
           value={Array.isArray(value) && value.length === 2
             ? (value as [string | null, string | null])
@@ -198,7 +198,7 @@ export function FilterValuePicker({
       return (
         <DatePicker
           size="sm"
-          {...colInfo?.dateFormat}
+          {...colInfo?.dateFormat?.(value)}
           showTime
           weekStartsOn={colInfo?.weekStartsOn}
           value={typeof value === 'string' ? value : null}
@@ -212,7 +212,7 @@ export function FilterValuePicker({
       return (
         <DatePickerRange
           size="sm"
-          {...colInfo?.dateFormat}
+          {...colInfo?.dateFormat?.(value)}
           showTime
           weekStartsOn={colInfo?.weekStartsOn}
           value={Array.isArray(value) && value.length === 2

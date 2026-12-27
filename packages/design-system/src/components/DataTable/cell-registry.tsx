@@ -285,7 +285,7 @@ const dismissOnClose = (onCancel?: () => void) => (open: boolean) => { if (!open
 // view 跟 edit 是不同的 mount cycle。
 
 function DateCell({ value, meta, mode, size, onCommit, onCancel, ariaLabel, row }: CellComponentProps) {
-  const format = dateCellFormat(meta)
+  const format = dateCellFormat(meta, value)
   if (mode === 'view') {
     return (
       <DatePicker
