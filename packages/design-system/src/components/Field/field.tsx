@@ -2,6 +2,7 @@
 import * as React from 'react'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
+import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
 import { named } from '@/design-system/lib/named-component'
 import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
@@ -670,8 +671,8 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
         {/* ⓘ = 公開元件 InfoTooltip(長相、游標、讀屏名稱的理由都住 info-tooltip.tsx / info-tooltip.spec.md)。
             size="md" 明寫:標籤字級固定 text-body、不隨欄位尺寸變(field-context.ts FIELD_TEXT_CLASS),
             所以 ⓘ 固定 16,不跟著外面可能有的列尺寸走。
-            放在一行高格子裡:標籤換行時 ⓘ 留在第一行(element-anatomy.spec.md「第一行中線」);格子裡 ⓘ 上下的空白照舊算標籤的空白處 */}
-        {showInfo && info && <span className="line-slot shrink-0" data-field-label-row=""><InfoTooltip info={info} size="md" /></span>}
+            放在一行高格子(ItemPrefix)裡:標籤換行時 ⓘ 留在第一行(element-anatomy.spec.md「第一行中線」);格子裡 ⓘ 上下的空白照舊算標籤的空白處 */}
+        {showInfo && info && <ItemPrefix data-field-label-row=""><InfoTooltip info={info} size="md" /></ItemPrefix>}
       </span>
     )
     return (
