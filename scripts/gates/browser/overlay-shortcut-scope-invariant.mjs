@@ -1522,7 +1522,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(hasModifier\(e\)\) return\n/, '\n') },
   { id: 'upload-props-override', group: 'upload', what: '產品的處理程式蓋掉內建', file: UPLOAD, red: ['upload-keydown', 'upload-drag'],
     apply: (s) => replaceOnce(s, /(\n {10}className,\n {8}\)\}\n {8}\{\.\.\.props\})/, '$1 {...Object.fromEntries(Object.entries({ onKeyDown, onDragEnter, onDragLeave, onDragOver }).filter(([, h]) => h))}') },
-  { id: 'viewer-ignores-load-error', group: 'viewer-failed', what: '圖片載入失敗沒有人接(留一張破圖)', file: IMAGE, red: ['viewer-image-failed', 'viewer-image-failed-locked', 'viewer-image-failed-fast'],
+  { id: 'viewer-ignores-load-error', group: 'viewer-failed', what: '圖片載入失敗沒有人接(留一張破圖)', file: IMAGE, red: ['viewer-image-failed', 'viewer-image-failed-locked', 'viewer-image-failed-fast', 'viewer-image-recovers-reshown'],
     apply: (s) => replaceOnce(s, /onError=\{onLoadError\}/, '') },
   { id: 'viewer-thumb-keeps-broken', group: 'viewer-failed', what: '縮圖載入失敗沒有人接(留一張破圖)', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, /onError=\{\(\) => setLoads[^\n]*\}/, '') },
