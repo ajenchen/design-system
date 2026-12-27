@@ -60,7 +60,8 @@
  *            L-picked-in-view = 欄位內搜尋的多選打字篩過、挑一項(關鍵字自動清空、選項全部回來;遠端搜尋晚一步才回來、等的時候舊的列先收掉也一樣)→ 剛挑的那一項還反白、整列看得到(command.spec.md「清單換了內容,反白與捲動跟著走」);
  *            L-scrolled-away-stays = 使用者自己把反白的那一項捲走之後,選項又多一批 → 停在他捲到的地方,不拉回來;
  *            L-late-results-first = 遠端搜尋,打字篩過再刪一個字,新結果晚一步才到(搜尋框在欄位內、在浮層內)→ 反白第一個符合項、清單在最上面(command.spec.md「清單換了內容,反白與捲動跟著走」);
- *            L-half-row-click-stays = 點露出半截的那一列 → 勾起來,清單不動;
+ *            L-late-list-from-top = 指令面板打字之後才放清單,往下捲再接著打字 → 清單在最上面、反白第一個符合項;
+ *            L-half-row-click-stays = 滑到露出半截的那一列、點它 → 勾起來,清單不動;
  *            對照列 C-list-below-fits:欄位在上半部 → 先到、晚到都開在下面。
  *            S-reopen-after-scroll = 剛捲完就關掉、馬上在別處打開 → 第一格就擺對(不等上一份的捲動停下)。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
@@ -557,10 +558,10 @@ const MUTANTS = [
   },
   {
     id: 'list-rescrolls-on-any-row',
-    what: '使用者動手了也照樣回最上面 —— 打過字、只畫看得到的列的清單,滾輪一捲就自己跳走',
+    what: '滾輪、滑過不算使用者動手 —— 打過字、只畫看得到的列的清單,滾輪一捲就自己跳回最上面',
     file: 'components/Command/command.tsx',
     expectRed: ['L-wheel-stays'],
-    apply: (src) => replaceOnce(src, /(\n {2}const onUserAct = [^\n]*\n[^\n]*\)\)\)) actedAt = searchText\(\)/, '$1 void 0'),
+    apply: (src) => replaceOnce(src, /, 'pointermove', 'wheel'\] as const/, '] as const'),
   },
   {
     id: 'list-late-results-ignored',
@@ -580,12 +581,19 @@ const MUTANTS = [
     id: 'list-drags-back',
     what: '不管使用者有沒有自己捲過 —— 多載入一批選項,清單被拉回反白的那一項',
     file: 'components/Command/command.tsx',
-    expectRed: ['L-scrolled-away-stays'],
+    expectRed: ['L-wheel-stays', 'L-scrolled-away-stays'],
     apply: (src) => replaceOnce(src, /else if \(active && last\?\.seen\)/, 'else if (active && last)'),
   },
   {
+    id: 'list-found-only-once',
+    what: '清單的捲動區只在掛上時找一次 —— 打字之後才放清單的指令面板,接著打字不回最上面',
+    file: 'components/Command/command.tsx',
+    expectRed: ['L-late-list-from-top'],
+    apply: (src) => replaceOnce(src, /(const follow = \(\) => \{)\n {4}watchPort\(\)/, '$1'),
+  },
+  {
     id: 'list-moves-under-pointer',
-    what: '列裡的勾一變就把反白那一列捲成整列 —— 點露出半截的那一列,清單在滑鼠底下自己動',
+    what: '反白在露出半截的那一列就把它捲成整列 —— 滑過去、點它,清單在滑鼠底下自己動',
     file: 'components/Command/command.tsx',
     expectRed: ['L-half-row-click-stays'],
     apply: (src) => replaceOnce(src, / && !\(now\.seen && now\.top === last\.top && now\.room === last\.room\)/, ''),
@@ -623,6 +631,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-sy
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
 import { Select } from '@/design-system/components/Select/select'
 import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { Command, CommandInput, CommandItem, CommandList } from '@/design-system/components/Command/command'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
@@ -784,6 +793,16 @@ function EdgeScene({ which, vw, vh }) {
 const PRODUCTS = Array.from({ length: 20 }, (_, i) => ({ value: 'p' + i, label: '產品 ' + i }))
 const STAFF = PRODUCTS.map(({ value, label }) => ({ id: value, name: label.replace('產品', '同事') }))
 const MANY = Array.from({ length: 200 }, (_, i) => ({ value: 'n' + i, label: '料號 ' + i }))
+/** 指令面板:打字之後才放清單 */
+function LatePanel() {
+  const [q, setQ] = React.useState('')
+  return (
+    <Popover defaultOpen>
+      <PopoverTrigger asChild><Button>找料號</Button></PopoverTrigger>
+      <PopoverContent align="start"><Command><CommandInput placeholder="找料號" value={q} onValueChange={setQ} />{q !== '' && <CommandList>{MANY.map((m) => <CommandItem key={m.value} value={m.label}>{m.label}</CommandItem>)}</CommandList>}</Command></PopoverContent>
+    </Popover>
+  )
+}
 /** 打開就在抓選項(ready = 到了) */
 function ListScene({ which, top, ready, more, remote }) {
   const [picked, setPicked] = React.useState([])
@@ -795,6 +814,7 @@ function ListScene({ which, top, ready, more, remote }) {
       {which === 'Select-virtual' && <Select aria-label="產品" searchable virtualScroll value={null} options={MANY} {...shared} />}
       {which === 'Combobox' && <Combobox aria-label="產品" searchable searchIn="trigger" value={[]} options={ready ? PRODUCTS : []} {...shared} />}
       {which.startsWith('多選') && <Combobox aria-label="產品" searchable searchIn={which === '多選' ? 'trigger' : 'menu'} value={picked} onChange={setPicked} filterOption={remote ? false : undefined} options={remote === 'found' ? PRODUCTS.slice(19) : remote === 'ones' ? PRODUCTS.filter((p) => p.label.includes('1')) : remote === 'wait' ? [] : more ? [...PRODUCTS, { value: 'more', label: '後來才到的' }] : PRODUCTS} {...shared} />}
+      {which === '打字才有清單' && <LatePanel />}
       {which === 'PeoplePicker' && <PeoplePicker aria-label="負責人" multiple value={[]} people={ready ? STAFF : []} {...shared} />}
     </div>
   )
@@ -2070,14 +2090,21 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     }
     if (answered.some((m) => m.found.on !== '產品 19' || m.typed !== '1' || m.shown < 5)) throw new InstrumentError(`L-late-results-first:沒有先篩到剩一筆、或刪字後的結果沒有到(${JSON.stringify(answered)})—— 情境沒造出來`)
     check('L-late-results-first', 'contract', '遠端搜尋打 19、結果到了再刪成 1,新結果晚一步才到 → 反白第一個符合項,清單在最上面', answered.every((m) => m.active === true && m.on === '產品 1' && m.scrolled === 0), answered)
+    await openList('打字才有清單', { top: 40, height: 640 }, true)
+    await page.locator('[cmdk-input]').focus(); await page.keyboard.press('1'); await untilSettled(page, '打 1,清單才出現')
+    for (let i = 0; i < 20; i += 1) await page.keyboard.press('ArrowDown')
+    await untilSettled(page, '往下 20 項'); const deep = await listAt()
+    await page.keyboard.press('0'); await untilSettled(page, '接著打 0'); const onward = await listAt()
+    if (!(deep.scrolled > 100) || onward.typed !== '10') throw new InstrumentError(`L-late-list-from-top:清單沒有捲下去、或字沒有打進去(${JSON.stringify({ deep, onward })})—— 情境沒造出來`)
+    check('L-late-list-from-top', 'contract', '指令面板打字之後才放清單:往下 20 項再接著打字 → 清單回到最上面,反白第一個符合項', onward.active === true && onward.scrolled === 0 && onward.on === '料號 10', { deep, onward })
     await openList('多選 浮層內', { top: 40, height: 640 }, true)
-    const half = await page.evaluate((sel) => { const v = document.querySelector(sel).querySelector('[data-radix-scroll-area-viewport]').getBoundingClientRect(), r = [...document.querySelectorAll('[role="option"]')].map((o) => o.getBoundingClientRect()).find((o) => o.top < v.bottom - 6 && o.bottom > v.bottom + 6); return r ? { x: r.left + 40, y: (r.top + v.bottom) / 2 } : null }, LIST)
+    const half = await page.evaluate((sel) => { const v = document.querySelector(sel).querySelector('[data-radix-scroll-area-viewport]').getBoundingClientRect(), r = [...document.querySelectorAll('[role="option"]')].map((o) => o.getBoundingClientRect()).find((o) => o.top < v.bottom - 6 && o.bottom > v.bottom + 6); return r ? { x: r.left + 40, y: (r.top + v.bottom) / 2 } : null }, LIST), still = await listAt()
     if (!half) throw new InstrumentError('L-half-row-click-stays:清單沒有露出半截的那一列 —— 情境沒造出來')
-    await page.mouse.move(half.x, half.y); await page.mouse.move(half.x + 2, half.y); await untilSettled(page, '滑到半截的那一列'); const aimed = await listAt()
+    await page.mouse.move(half.x, half.y); await page.mouse.move(half.x + 2, half.y); await untilSettled(page, '滑到半截的那一列')
     await page.mouse.down(); await page.mouse.up(); await untilSettled(page, '點它'); const clicked = { ...(await listAt()), checked: await page.locator('[role="option"][aria-selected="true"], [role="option"][aria-checked="true"]').count() }
     await page.mouse.move(1, 1)
-    if (aimed.active !== false || clicked.checked < 1) throw new InstrumentError(`L-half-row-click-stays:沒有反白半截的那一列、或沒有勾起來(${JSON.stringify({ aimed, clicked })})—— 情境沒造出來`)
-    check('L-half-row-click-stays', 'contract', '點清單最下面露出半截的那一列 → 勾起來,清單不在滑鼠底下自己動', clicked.on === aimed.on && clicked.scrolled === aimed.scrolled, { aimed, clicked })
+    if (clicked.on === still.on || clicked.checked < 1) throw new InstrumentError(`L-half-row-click-stays:反白沒有換到半截的那一列、或沒有勾起來(${JSON.stringify({ still, clicked })})—— 情境沒造出來`)
+    check('L-half-row-click-stays', 'contract', '滑到清單最下面露出半截的那一列、點它 → 勾起來,清單不在滑鼠底下自己動', clicked.scrolled === still.scrolled, { still, clicked })
     fits.push(await both('Select', { top: 40, height: 640 }))
     check('C-list-below-fits', 'control', '欄位在上半部、下面放得下整份清單 → 先到、晚到都開在下面、一樣高', fits.every((m) => m.early.side === 'bottom' && same(m.early, m.late)), fits)
   }

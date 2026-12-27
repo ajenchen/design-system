@@ -184,7 +184,16 @@ function followListContent(root: HTMLElement) {
   const onUserAct = (e: Event) => {
     if (e.type === 'pointermove' ? isRealPointerMove() : !(e.type === 'keydown' && IDLE_KEYS.test((e as KeyboardEvent).key))) actedAt = searchText()
   }
+  let port: Element | null = null // 清單的捲動區
+  const watchPort = () => { // 清單可能打字之後才畫、拿掉再放回來 → 每次現找
+    const now = root.querySelector('[data-radix-scroll-area-viewport]')
+    if (now === port) return
+    if (port) resized?.unobserve(port)
+    if (now) resized?.observe(now)
+    port = now
+  }
   const follow = () => {
+    watchPort()
     const active = getActiveOption(root), first = root.querySelector(SELECTABLE_OPTION_SELECTOR), text = searchText()
     if (first && text !== undefined && text !== actedAt) {
       port?.scrollTo({ top: 0, behavior: 'instant' })
@@ -195,9 +204,8 @@ function followListContent(root: HTMLElement) {
     }
     note()
   }
-  const port = root.querySelector('[data-radix-scroll-area-viewport]')
-  const resized = port && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(follow) : undefined // 觸發欄位長高、浮層變矮
-  if (port) resized?.observe(port)
+  const resized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(follow) // 觸發欄位長高、浮層變矮
+  watchPort()
   root.addEventListener('scroll', note, { capture: true, passive: true })
   USER_ACTS.forEach((type) => root.addEventListener(type, onUserAct, { capture: true, passive: true }))
   const stop = () => {

@@ -94,6 +94,7 @@ const lateRow = (id, show, steps, want, what) => ({ id: `late-${id}`, group: 'la
   for (const step of steps.slice(1)) {
     if (typeof step === 'number') { await page.evaluate((n) => window.__options(n), step); await d.settle(); at = await mark() }
     else if (step === '滑過') { const box = await page.locator('[cmdk-item]').nth(1).boundingBox(); await page.mouse.move(box.x + 30, box.y + 10); await page.mouse.move(box.x + 40, box.y + 12); await d.settle() }
+    else if (step === '滾輪') await page.dispatchEvent('[cmdk-list]', 'wheel', { deltaY: 40 }) // 不移指標:滑到列上會換反白,那是另一列在量的
     else if (step.startsWith('打')) await d.type(step.slice(1))
     else await d.press(step)
   }
@@ -162,7 +163,7 @@ process.exitCode = await runSourceRows({
     lateRow('key-on-empty', 'all', ['點', 'ArrowDown', 2, 5, 'Enter'], KEEPS, '清單還空著時按的方向鍵不算搬過'),
     lateRow('moved', 'part', ['點', 'ArrowDown', 5, 'Enter'], ['v2', 'v2'], '使用者用方向鍵搬到別列:不搶,照他的選'),
     lateRow('hover', 'part', ['點', '滑過', 5, 'Enter'], ['v2', 'v2'], '指標滑到別列:不搶'),
-    lateRow('typed', 'part-search', ['點', '打Item', 0, 5, 'Enter'], ['v1', 'v1'], '打過字、結果清空重來:照「第一個符合項」'),
+    lateRow('typed', 'part-search', ['點', '打Item', '滾輪', 0, 5, 'Enter'], ['v1', 'v1'], '打過字、捲過清單、結果清空重來:照「第一個符合項」'),
     toldRow('told-select', ['點', 'Enter', ' ', 'ArrowDown'], [['選完', '[cmdk-item] >> nth=0'], ['清除 ×', '[data-field-clear]']], 'Select 的開關通知'),
     toldRow('told-select-search', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [['選完', '[cmdk-item] >> nth=0'], ['清除 ×', '[data-field-clear]']], 'Select 可搜尋的開關通知'),
     toldRow('told-combobox', ['點', 'Enter', ' ', 'ArrowDown', 'a'], [], 'Combobox 的開關通知'),
