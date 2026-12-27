@@ -1674,10 +1674,10 @@ const sidebarMenuButtonVariants = cva(
     "group-data-[collapsible=icon]:[&_[data-sidebar=menu-label]]:sr-only",
     // 細列時右內距歸零(同 SidebarHeader 的 `「group-data-[collapsible=icon]:!pr-0」`):右側已沒有任何東西(字 sr-only、動作 / 徽章 display:none)。
     // 內容層由 SidebarContent 的 `fillX` 鎖在細列寬,這一行管的是列鈕**自己**:有列尾動作的列,右內距是預留給動作的
-    // (上方 inline paddingRight = loose + 動作寬 + loose,或 「group-has-[…menu-action]:pr-[…reserve]」),細列時動作收掉了、預留還在;
+    // (上方 inline paddingRight = loose + 動作寬 + loose,或 「sidebar-menu-room」),細列時動作收掉了、預留還在;
     // border-box 的寬不會小於左右內距之和,左側置中公式的 pl 加上它比細列寬(size md:標準密度 16 + 40 = 56 > 看得到的 47、寬鬆 24 + 48 = 72 > 63)
     // → 列鈕被撐寬,Tooltip 離細列不是 8px、焦點框右邊被裁(`scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` 量)。
-    // `!` 蓋過 inline paddingRight 與 「group-has-[…menu-action]:pr-[…reserve]」。
+    // `!` 蓋過 inline paddingRight 與 「sidebar-menu-room」。
     "group-data-[collapsible=icon]:!pr-0",
     // 2026-05-22 Approach 9 — 收合時所有 prefix center 鎖回 rail center
     // (--sidebar-width-icon/2 = GlobalHeader toggle geometry SSOT)。
@@ -1923,7 +1923,7 @@ const SidebarMenuButton = React.forwardRef<
           hasBadge && "pr-[calc(var(--layout-space-loose)+var(--sidebar-menu-badge-w,0px)+var(--layout-space-loose))]",
         )}
         style={{
-          // SidebarMenuAction 的預留(cva 的 group-has-[…menu-action] 讀它):loose + 動作寬(= 本列 ICON_SIZE)+ loose
+          // SidebarMenuAction 的預留(「sidebar-menu-room」讀它):loose + 動作寬(= 本列 ICON_SIZE)+ loose
           ['--sidebar-menu-action-reserve' as string]: `calc(var(--layout-space-loose) + ${iconSz}px + var(--layout-space-loose)${hasBadge ? " + var(--sidebar-menu-badge-beside, 0px)" : ""})`,
           // 常駐的列尾動作:一直讓出;滑過才出現的:值放變數,出現時才由上面的 class 讓出(見 revealReserve)
           ...(revealReserve
