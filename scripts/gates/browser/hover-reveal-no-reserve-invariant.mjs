@@ -16,7 +16,8 @@
 // @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#一條限制:行尾和列尾不以不同的基準同時出現 「| 大前綴或大列尾 + 有說明,操作滑過 / 聚焦才出現、出現時行尾藏起 | 兩者沒有同時看得到 → 操作放列尾,它出現時行尾藏起(成組切換,寫法見「怎麼寫」) | 2 |」
 // @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「`endContent` 只裝一顆滑過才出現的 `<ItemSuffix hoverReveal>` 除外(下一條的成組切換)。」
 // @implements packages/design-system/src/components/Menu/menu-item.spec.md#後綴的位置與對齊(`tag` / `endContent` / 開關) 「「滑過時用列尾取代行尾」的成組切換(0.1.0-beta.168):有 `tag` 或第二行行尾、`endContent` 只裝一顆 `<ItemSuffix hoverReveal>` 時(不論前綴),`tag` 進內容欄的行尾、那一顆直接當列尾,收起時不佔位;大頭像 + 說明的列它跟頭像那條線、出現時行尾藏起、收起時回來,小前綴的列並存;不另傳參數(同上規格「怎麼寫」)。」
-// @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Inline actions（SidebarMenuButton suffix slot） 「徽章在左、動作在最右,中間 `gap-2`;滑過才出現的動作沒出現時,徽章貼在列尾」
+// @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Inline actions（SidebarMenuButton suffix slot） 「滑過才出現的動作:兩者互換,動作出現時徽章藏起、不佔位,字只讓動作的寬;動作收起時徽章回到列尾,讀屏一直念得到。常駐的動作:徽章在左、動作在最右,中間 `gap-2`」
+// @implements packages/design-system/src/patterns/element-anatomy/row-suffix.spec.md#滑過才出現的列尾後綴:沒出現不佔位(2026-12-03) 「滑過才出現的動作出現時,同一列的 `SidebarMenuBadge` 藏起、不佔位,字只讓動作的寬;動作收起時徽章回來。」
 // ═══════════════════════════════════════════════════════════════════════════
 // 滑過才出現的後綴:沒出現不佔位(BL-221,2026-12-03);出現時 —— 列尾 / 表頭截斷讓位,格內浮在字上、被蓋住的字淡出(BL-251,2026-12-06)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -69,14 +70,15 @@
 //   Z 同一個插槽收光了 → 內容用滿整列,不留空位。
 //   `--control-grow`:讓側欄只看插槽裡原有的那幾顆(修前)→ 每個有 grow 的表面 G 必紅。
 //   B 側欄一列同時有徽章與動作(2026-12-26;直接打包原始碼畫,不進範例):插槽 / SidebarMenuAction × 常駐 / 滑過才出現,
-//     看不到動作時徽章貼右緣;看得到時由左到右是 字、徽章、動作,字到徽章 ≥ 列的右內距、徽章到動作 = 後綴之間的 8。
-//   `--control-badge`:徽章不知道同一列有動作(修前)→ 每一列都必紅。
+//     看不到動作時徽章貼右緣、字到徽章 ≥ 列的右內距。常駐的動作:由左到右是 字、徽章、動作,徽章到動作 = 後綴之間的 8。
+//     滑過才出現的動作出現時(滑過 / 鍵盤 / 選單開著 / 處理中):徽章藏起(透明,仍在讀屏裡),字到動作 = 列的右內距(只讓動作的寬)。
+//   `--control-badge`:徽章不知道同一列有動作、也不看動作出現了沒(修前)→ 看得到動作的每一列都必紅。
 //   `--control-menu-dead`:擋掉列尾鈕的按下(鈕的 onPointerDown 收不到)→ 每個有 menu 的表面 O 必紅(選單打不開時閘不能綠)。
 // Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor | --control-grow | --control-badge | --control-menu-dead]`(要 storybook-static;--control 各組由 npm run test:hover-reveal-no-reserve 在 CI 跑)
 //
 // @gate-contract
 //   保證: 側欄列尾 ⋯ / +(含 SidebarMenuAction showOnHover)、樹狀列尾動作、選單項列尾(AI 對話列改名 / 刪除)、DataTable 表頭 ⌄
-//         沒出現時不佔位(內容用滿整列),出現時內容截斷讓位,側欄插槽裡後來多幾顆也跟著讓、同一列有徽章時兩者並排不疊;格內滑過才出現的鈕(網址格、標題格、換行標題格的鉛筆,自訂格兩顆)
+//         沒出現時不佔位(內容用滿整列),出現時內容截斷讓位,側欄插槽裡後來多幾顆也跟著讓、同一列有徽章時不疊(常駐的並排、滑過才出現的互換);格內滑過才出現的鈕(網址格、標題格、換行標題格的鉛筆,自訂格兩顆)
 //         沒出現時不佔位,出現時浮在字上 —— 不擠字、不重新換行、列高不變、鈕底下的字淡出、最多兩顆;鍵盤走得到而且走到就出現;
 //         格內的鈕出現後在字的上層:每顆鈕中心最上層是鈕、游標是手指,真滑鼠點得到(範例紀錄寫得進去);
 //         成組切換:大前綴 + 說明的列,列尾出現(滑過 / 鍵盤)時同一列的行尾藏起(寬 0 + 透明、讀屏念得到)、列高不變、列尾跟前綴那條線,
@@ -317,13 +319,21 @@ export function judgeBadge(rows) {
   for (const r of rows) {
     const at = `側欄徽章 × ${r.name} ${r.state}`
     if (r.shown !== r.wantShown) { bad.push(`${at}:動作${r.shown ? '看得到' : '看不到'},應該相反`); continue }
+    if (r.shown && r.swaps) {
+      if (r.badgeSeen) bad.push(`${at}:徽章沒有藏起,跟動作疊在同一個位置`)
+      if (!r.badgeRead) bad.push(`${at}:徽章從讀屏裡拿掉了`)
+      if (Math.abs(r.textToAction - r.inset) > TOL) bad.push(`${at}:字到動作 ${r.textToAction.toFixed(1)},應為 ${r.inset}(只讓動作的寬)`)
+      continue
+    }
+    if (!r.badgeSeen) bad.push(`${at}:徽章看不到`)
     if (r.shown && Math.abs(r.badgeToAction - ROW_END_GAP_PX) > TOL) bad.push(`${at}:徽章到動作 ${r.badgeToAction.toFixed(1)},應為 ${ROW_END_GAP_PX}(負的 = 疊在一起)`)
     if (!r.shown && Math.abs(r.badgeToEdge - r.inset) > TOL) bad.push(`${at}:徽章離右緣 ${r.badgeToEdge.toFixed(1)},應為 ${r.inset}(沒有動作卻讓位)`)
     if (r.textToBadge < r.inset - TOL) bad.push(`${at}:字到徽章 ${r.textToBadge.toFixed(1)},應 ≥ ${r.inset}`)
   }
   return bad
 }
-const BADGE_ROW = (o = {}) => ({ name: '插槽', state: '常駐', wantShown: true, shown: true, badgeToAction: 8, badgeToEdge: 64, textToBadge: 16, inset: 16, ...o })
+const BADGE_ROW = (o = {}) => ({ name: '插槽', state: '常駐', swaps: false, wantShown: true, shown: true, badgeSeen: true, badgeRead: true, badgeToAction: 8, badgeToEdge: 64, textToBadge: 16, textToAction: 48, inset: 16, ...o })
+const SWAP_ROW = (o = {}) => BADGE_ROW({ state: '滑過', swaps: true, badgeSeen: false, badgeToAction: -40, badgeToEdge: 16, textToBadge: -8, textToAction: 16, ...o })
 const BADGE_TABLE = [
   ['徽章在動作左邊', [BADGE_ROW()], true],
   ['看不到動作,徽章貼右緣', [BADGE_ROW({ wantShown: false, shown: false, badgeToAction: null, badgeToEdge: 16 })], true],
@@ -331,6 +341,11 @@ const BADGE_TABLE = [
   ['看不到動作,徽章卻讓了位', [BADGE_ROW({ wantShown: false, shown: false, badgeToAction: null })], false],
   ['字壓到徽章', [BADGE_ROW({ textToBadge: -8 })], false],
   ['該出現的沒出現', [BADGE_ROW({ shown: false, badgeToEdge: 16 })], false],
+  ['常駐的動作,徽章不見了', [BADGE_ROW({ badgeSeen: false })], false],
+  ['滑過才出現的動作出現,徽章藏起', [SWAP_ROW()], true],
+  ['動作出現,徽章還看得到', [SWAP_ROW({ badgeSeen: true })], false],
+  ['動作出現,徽章從讀屏裡拿掉', [SWAP_ROW({ badgeRead: false })], false],
+  ['動作出現,字替徽章多讓一份', [SWAP_ROW({ textToAction: 40 })], false],
 ]
 
 const TABLE = [
@@ -512,8 +527,8 @@ createRoot(document.getElementById('root')).render(
 const BADGE_ROWS = [['slot', '插槽'], ['slot-hover', '插槽'], ['own', 'SidebarMenuAction'], ['own-hover', 'SidebarMenuAction']]
 async function measureBadgeRows(page) {
   const { bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, REPO_ROOT } = await import('../../lib/ds-source-harness.mjs')
-  // 對照組:列鈕不知道同一列有徽章 → 徽章收不到動作多寬(修前)
-  const mutate = CONTROL_BADGE ? mutantFor(REPO_ROOT, 'components/Sidebar/sidebar.tsx', (src) => replaceOnce(src, /const hasBadge = !!rowEnd\?\.hasBadge/, 'const hasBadge = false')) : undefined
+  // 對照組:列鈕不知道同一列有徽章 → 徽章收不到動作多寬(修前);徽章也不看動作出現了沒
+  const mutate = CONTROL_BADGE ? mutantFor(REPO_ROOT, 'components/Sidebar/sidebar.tsx', (src) => replaceOnce(replaceOnce(src, /const hasBadge = !!rowEnd\?\.hasBadge/, 'const hasBadge = false'), /"group-has-\[\[data-row-end-shown\]\]\/menu-item:opacity-0",/, '')) : undefined
   const code = await bundleDsHarness({ root: REPO_ROOT, harness: BADGE_HARNESS, harnessName: 'hover-reveal-no-reserve-badge.tsx', mutate })
   mutate?.assertApplied()
   await mountHarness(page, code, '[data-harness-ready]')
@@ -531,7 +546,8 @@ async function measureBadgeRows(page) {
     const box = end.getBoundingClientRect()
     const shown = box.width > 0 && getComputedStyle(end).opacity === '1'
     const inset = parseFloat(getComputedStyle(li.querySelector('[data-sidebar="menu-button"]')).paddingLeft)
-    return { shown, badgeToAction: shown ? box.left - badge.right : null, badgeToEdge: row.right - badge.right, textToBadge: badge.left - textR, inset }
+    const seen = getComputedStyle(li.querySelector('[data-sidebar="menu-badge"]').parentElement)
+    return { shown, badgeSeen: seen.opacity !== '0', badgeRead: seen.display !== 'none' && seen.visibility === 'visible', badgeToAction: shown ? box.left - badge.right : null, badgeToEdge: row.right - badge.right, textToBadge: badge.left - textR, textToAction: box.left - textR, inset }
   }, id)
   const out = []
   for (const [id, name] of BADGE_ROWS) {
@@ -539,17 +555,25 @@ async function measureBadgeRows(page) {
     await page.evaluate(() => document.activeElement?.blur?.())
     await page.mouse.move(VW - 2, VH - 2)
     await settle()
-    out.push({ name, state: hover ? '收起' : '常駐', wantShown: !hover, ...await read(id) })
+    out.push({ name, state: hover ? '收起' : '常駐', swaps: hover, wantShown: !hover, ...await read(id) })
     if (!hover) continue
     const row = page.locator(`[data-badge-row="${id}"] [data-sidebar="menu-button"]`)
     await row.hover({ position: { x: 20, y: 10 } })
     await settle()
-    out.push({ name, state: '滑過', wantShown: true, ...await read(id) })
+    out.push({ name, state: '滑過', swaps: hover, wantShown: true, ...await read(id) })
     await page.mouse.move(VW - 2, VH - 2)
     await row.focus()
     await page.keyboard.press('ArrowRight')
     await settle()
-    out.push({ name, state: '鍵盤', wantShown: true, ...await read(id) })
+    out.push({ name, state: '鍵盤', swaps: hover, wantShown: true, ...await read(id) })
+    // 選單開著、處理中:沒有滑過、焦點也不在這一列,動作照樣出現
+    await page.evaluate(() => document.activeElement?.blur?.())
+    for (const [state, attrs] of [['選單開著', { 'aria-haspopup': 'menu', 'aria-expanded': 'true' }], ['處理中', { 'aria-busy': 'true' }]]) {
+      const set = (on) => page.evaluate(([id, attrs, on]) => { const li = document.querySelector(`[data-badge-row="${id}"]`), el = li.querySelector('[data-sidebar="menu-inline-actions"] button, [data-sidebar="menu-action"]'); for (const [k, v] of Object.entries(attrs)) if (on) el.setAttribute(k, v); else el.removeAttribute(k) }, [id, attrs, on])
+      await set(true); await settle()
+      out.push({ name, state, swaps: hover, wantShown: true, ...await read(id) })
+      await set(false); await settle()
+    }
   }
   return out
 }
@@ -558,7 +582,7 @@ if (CONTROL_BADGE) {
   await br.close(); await sv.stop()
   const bad = judgeBadge(rows)
   for (const b of bad) console.log(`✗ ${b}`)
-  const missed = rows.filter((r) => r.shown && !bad.some((b) => b.startsWith(`側欄徽章 × ${r.name} ${r.state}:徽章到動作`)))
+  const missed = rows.filter((r) => r.shown && !bad.some((b) => b.startsWith(`側欄徽章 × ${r.name} ${r.state}:${r.swaps ? '徽章沒有藏起' : '徽章到動作'}`)))
   console.log(missed.length ? `\n✗ 對照組(徽章不知道有動作)這幾列仍判綠:${missed.map((r) => `${r.name} ${r.state}`).join('、')}` : '\n✓ 對照組(徽章不知道有動作)每一列都判紅(量得到疊在一起)')
   process.exit(missed.length || !bad.length ? 1 : 0)
 }
@@ -842,5 +866,5 @@ if (control) {
     : `\n✓ 對照組(${control.label})${OPENED_NAMES.length} 個表面全部判紅(量得到${control.what})`)
   process.exit(missed.length ? 1 : 0)
 }
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${NAMES.length} 個表面:沒出現不佔位;列尾 / 表頭出現時讓位、格內出現時浮在字上且被蓋的字淡出、鈕在字的上層點得到;鍵盤走得到而且出現;側欄徽章與動作並排)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${NAMES.length} 個表面:沒出現不佔位;列尾 / 表頭出現時讓位、格內出現時浮在字上且被蓋的字淡出、鈕在字的上層點得到;鍵盤走得到而且出現;側欄徽章與動作不疊)`)
 process.exit(bad.length ? 1 : 0)

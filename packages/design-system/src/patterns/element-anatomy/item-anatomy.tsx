@@ -1360,7 +1360,8 @@ function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined, rowColumnGap:
  * ResizeObserver 在版面算完、畫面畫出來之前通知,記號與行尾藏起落在同一幀,不會先閃一下兩者同時在。全部列尾共用一個觀察者。
  */
 let rowEndShownObserver: ResizeObserver | null = null
-function observeRowEndShown(el: HTMLElement): () => void {
+/** @internal 不包 ItemSuffix 的那顆(SidebarMenuAction `showOnHover`)自己掛 */
+export function observeRowEndShown(el: HTMLElement): () => void {
   if (typeof ResizeObserver === "undefined") return () => {}
   rowEndShownObserver ??= new ResizeObserver((entries) => {
     for (const entry of entries) {

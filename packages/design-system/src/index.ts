@@ -906,6 +906,7 @@ export type {
 //   - patterns/element-anatomy:descriptionTextClass
 //   - patterns/element-anatomy:hoverRevealSelfClassName
 //   - patterns/element-anatomy:inlineActionList
+//   - patterns/element-anatomy:observeRowEndShown
 //   - patterns/element-anatomy:prefixBlockAlign
 //   - patterns/element-anatomy:rowEndSuffixStyle
 //   - patterns/element-anatomy:useRowAvatarScope
