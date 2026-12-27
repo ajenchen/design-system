@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'; import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text' // 同一行:別處以行號引用本檔(見檔尾註)
 // W2 tabsSlot wrapper 契約 SSOT 在 header-canonical(跨家族 W-rule owner);SurfaceHeader 消費同一 const 不 hardcode。
-import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content'; import { named } from '@/design-system/lib/named-component'; import { useComposedRefs } from '@/design-system/lib/compose-refs'; import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'; import { isLaidOut } from '@/design-system/lib/when-laid-out' // 同一行(見檔尾註)
+import { HEADER_TABS_SLOT_WRAPPER_CLASS, HeaderSizeRegion } from '@/design-system/patterns/header-canonical/chrome-header'; import { ButtonDivider } from '@/design-system/components/Button/button-group'; import { hasSlotContent } from '@/design-system/lib/slot-content'; import { named } from '@/design-system/lib/named-component'; import { useComposedRefs } from '@/design-system/lib/compose-refs'; import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'; import { watchScrollable } from '@/design-system/lib/watch-scrollable' // 同一行(見檔尾註)
 
 /**
  * @internal — DS-internal primitive(2026-05-23 per `packages/design-system/ds-canonical/rules/ui-development.md` Public vs Internal canonical)。
@@ -362,21 +362,13 @@ function BodyFocusRing({ body }: { body: HTMLElement }) {
 /**
  * 內文放不下、裡面又沒有可 Tab 的東西時,內文自己是一個 Tab 停點,不然只用鍵盤捲不到底(BL-1450;overlay-surface.spec.md「Focus ownership」)。
  * 要寫出 `tabIndex`:Chrome 對這種捲動區本來就有一站,但浮層裡的 Tab 圈(Radix FocusScope)只認 `tabIndex`,Safari 則沒有這一站。
- * 量法同 ScrollArea `useViewportOverflows`(任一軸捲得動,差 1px 以內當放得下;整塊藏著時不量;不在掛載當下同步讀版面)。
+ * 量法同 ScrollArea `useViewportOverflows`,共用 `lib/watch-scrollable.ts`。
  */
 function useScrollStop(ref: React.RefObject<HTMLElement | null>): 0 | undefined {
   const [stop, setStop] = React.useState(false)
   React.useLayoutEffect(() => {
     const body = ref.current
-    if (!body || typeof ResizeObserver === 'undefined') return
-    const check = () => { if (isLaidOut(body)) setStop((body.scrollHeight - body.clientHeight > 1 || body.scrollWidth - body.clientWidth > 1) && tabbableOrder(body).length === 0) }
-    const sizes = new ResizeObserver(check)
-    const watch = () => { for (const el of [body, ...body.children]) sizes.observe(el) }
-    watch()
-    // 內文的高已經固定(頂到上限、或定高的浮層)時,裡面換一批它自己的大小不變 → 換的時候重看;新來的也要看,它之後可能再變高(圖片載好)
-    const members = new MutationObserver(() => { watch(); check() })
-    members.observe(body, { childList: true, subtree: true })
-    return () => { sizes.disconnect(); members.disconnect() }
+    return watchScrollable(body, (scrolls) => setStop(scrolls && tabbableOrder(body!).length === 0), true)
   }, [ref])
   return stop ? 0 : undefined
 }

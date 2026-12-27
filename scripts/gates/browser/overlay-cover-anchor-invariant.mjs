@@ -41,6 +41,7 @@
  *            F-inline-push、F-contents-push:觸發元素外面包著一層寫了 `overflow: hidden` 的行內元素、`display: contents` → 照樣跟,也看得到(BL-1359;`overflow` 對那兩種沒有作用,裁不到東西、也不是捲動框)。
  *            F-wider-quiet:開著時觸發元素自己變寬、變窄(欄位裡打字)→ 浮層的最小寬跟著變,頁面不收到「ResizeObserver loop」錯誤(BL-1375)。
  *            F-taller-quiet:開著時觸發元素自己變高、變矮(選的標籤換到第二列)→ 放不下的選單、名片跟著剩下的地方變矮變高,頁面不收到同一種錯誤(BL-1450)。
+ *            F-scroll-quiet:同上,浮層裡面有捲動區的(小窗的內文,含關掉避讓、各邊各給留白;小窗裡的 ScrollArea;多選、多人欄位的清單)→ 一樣不收到(BL-1450)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *         T  導覽提示(Coachmark 多步)按「下一步」,下一個目標不在畫面上 → 先捲到看得到,卡片看得到、焦點在卡片裡、內文沒有被壓矮(coachmark.spec.md「目標在畫面外」)。
  *            T-page:整頁捲、上下各一條黏住的 64px(第 2 步卡片帶產品自己的 id,第 3 步 `id={undefined}`),走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方;T-corner-id:沒有目標、開在角落的卡片也接產品給的 id。
@@ -172,8 +173,15 @@ const MUTANTS = [
     id: 'watch-while-trigger-resizes',
     what: '觸發元素變大小的那一輪還看著浮層 —— Floating UI 在通知裡把可用高改小、浮層跟著變矮,頁面收到「ResizeObserver loop」錯誤(BL-1450;寬由 lib/overlay-anchor-visibility.ts 先寫,量不到這一行)',
     file: 'lib/overlay-placement.ts',
-    expectRed: ['F-taller-quiet'],
+    expectRed: ['F-taller-quiet', 'F-scroll-quiet'],
     apply: (src) => replaceOnce(src, /\n {8}observer\.unobserve\(node\)/, ''),
+  },
+  {
+    id: 'scroll-watch-keeps-on',
+    what: '浮層裡的捲動區在定位那一輪照樣看著自己的大小 —— 浮層跟著變矮,頁面收到「ResizeObserver loop」錯誤(BL-1450)',
+    file: 'lib/watch-scrollable.ts',
+    expectRed: ['F-scroll-quiet'],
+    apply: (src) => replaceOnce(src, /\n {2}changed\.observe\(region\.closest\([^\n]*/, ''),
   },
   {
     id: 'width-after-notice',
@@ -429,6 +437,9 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/c
 import { Select } from '@/design-system/components/Select/select'
 import { Popover, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 
@@ -452,6 +463,18 @@ function Tour({ kind }) {
   if (kind === 'edge') return <div><div style={{ height: ${VIEWPORT.height} - 4 }}>{stop(0)}</div>{stop(1)}{gap(1500)}{stop(2)}{gap(1500)}</div>
   return <div><Bar at="top" /><div style={{ padding: 24 }}>{stop(0)}{gap(1500)}{stop(2)}{gap(1500)}{stop(1)}{gap(1500)}</div><Bar at="bottom" /></div>
 }
+/** 真的頁面裡觸發元素包得比浮層的內容深;包得淺時瀏覽器不會丟「ResizeObserver loop」,量不到 */
+const deep = (el) => Array.from({ length: 12 }).reduce((x) => <div>{x}</div>, el)
+// F-scroll-quiet:裡面有捲動區的浮層,觸發元素換高。欄位的高由標籤排幾列決定
+const PROJECTS = Array.from({ length: 40 }, (_, i) => ({ value: 'v' + i, label: '專案 ' + i })), TEAM = PROJECTS.map((o, i) => ({ id: o.value, name: '同事 ' + i }))
+const PANELS = { 'popover': {}, 'popover-no-avoid': { avoidCollisions: false }, 'popover-own-padding': { collisionPadding: { top: 20, bottom: 30, left: 8, right: 8 } }, 'popover-scroll-area': {} }
+function Grows({ kind, high }) {
+  const rows = PROJECTS.map((o) => <p key={o.value}>{o.label}</p>), tags = Math.round((high - 32) / 28) * 3 + 1
+  const field = kind === 'tags' ? <Combobox multiple wrap defaultOpen width={200} aria-label="專案" options={PROJECTS} value={PROJECTS.slice(0, tags).map((o) => o.value)} onChange={() => {}} />
+    : kind === 'people' ? <PeoplePicker multiple wrap multiDisplay="pill" defaultOpen width={200} aria-label="成員" people={TEAM} value={TEAM.slice(0, tags)} onChange={() => {}} />
+    : <Popover defaultOpen><PopoverTrigger asChild><button style={{ width: 200, height: high }}>篩選</button></PopoverTrigger><PopoverContent aria-label="篩選" {...PANELS[kind]}>{kind === 'popover-scroll-area' ? <ScrollArea style={{ maxHeight: 'var(--radix-popper-available-height)' }}>{rows}</ScrollArea> : <PopoverBody>{rows}</PopoverBody>}</PopoverContent></Popover>
+  return <div data-grows="" style={{ position: 'absolute', left: 300, top: 280 }}>{deep(field)}</div>
+}
 function Scene() {
   const [s, setS] = React.useState(null)
   window.__scene = setS
@@ -462,6 +485,7 @@ function Scene() {
   window.__setOpen = (open) => setS((p) => ({ ...p, open }))
   if (!s) return <p id="idle">待命</p>
   if (s.tour) return <Tour key={s.tour} kind={s.tour} />
+  if (s.grows) return <Grows key={s.grows} kind={s.grows} high={s.high} />
   // F:觸發元素高 100、捲動區只露出 40
   if (s.submenu) return (
     <div style={{ padding: '100px 0 0 200px' }}>
@@ -480,12 +504,12 @@ function Scene() {
         <style>{'#follow-clip [role=combobox] { height: 100px; width: 160px }'}</style>
         <div id="follow-push" style={{ height: 0 }} />
         <div id="follow-clip" style={{ height: 80, overflow: 'auto', padding: '40px 0 0 300px' }}>
-          {s.follow === 'menu' ? <DropdownMenu open><DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>重新命名</DropdownMenuItem>{more((i) => <DropdownMenuItem key={i}>移到第 {i + 1} 個資料夾</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+          {(s.deep ? deep : (el) => el)(s.follow === 'menu' ? <DropdownMenu open><DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>重新命名</DropdownMenuItem>{more((i) => <DropdownMenuItem key={i}>移到第 {i + 1} 個資料夾</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
             : s.follow === 'popover' ? wrap(<Popover open><PopoverTrigger asChild>{trigger}</PopoverTrigger><PopoverContent aria-label="篩選">篩選條件</PopoverContent></Popover>)
             : s.follow === 'hover-card' ? <HoverCard open><HoverCardTrigger asChild>{trigger}</HoverCardTrigger><HoverCardContent>陳雅婷{more((i) => <p key={i}>參與的第 {i + 1} 個專案</p>)}</HoverCardContent></HoverCard>
             : s.follow === 'cover' ? <>{trigger}<Popover open><PopoverAnchor virtualRef={{ get current() { return document.querySelector('[data-follow-trigger]') } }} /><PopoverContent coverAnchor aria-label="篩選">篩選條件</PopoverContent></Popover></>
             : s.follow === 'tooltip' ? <Tooltip open><TooltipTrigger asChild>{trigger}</TooltipTrigger><TooltipContent>更新狀態</TooltipContent></Tooltip>
-            : <Select defaultOpen aria-label="狀態" value="doing" onChange={() => {}} options={[{ value: 'doing', label: '進行中' }, { value: 'done', label: '完成' }]} />}
+            : <Select defaultOpen aria-label="狀態" value="doing" onChange={() => {}} options={[{ value: 'doing', label: '進行中' }, { value: 'done', label: '完成' }]} />)}
           <div style={{ height: 300 }} />
         </div>
       </div>
@@ -830,7 +854,7 @@ async function runChecks(page, only) {
   for (const kind of ['menu', 'select']) {
     await page.evaluate(() => window.__scene(null))
     await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-    await page.evaluate((x) => window.__scene(x), { follow: kind })
+    await page.evaluate((x) => window.__scene(x), { follow: kind, deep: true })
     wider.push(await page.evaluate(async (kind) => {
       const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((next) => requestAnimationFrame(next)) }
       const trigger = () => document.querySelector('[data-follow-trigger], #follow-clip [role=combobox]'), shell = () => document.querySelector('[data-radix-popper-content-wrapper]')
@@ -838,7 +862,7 @@ async function runChecks(page, only) {
       let loops = 0; const widths = [], hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
       window.addEventListener('error', hear)
       for (const wide of [320, 480, 200, 400]) {
-        if (kind === 'menu') window.__scene({ follow: kind, wide }); else trigger().style.width = `${wide}px`
+        if (kind === 'menu') window.__scene({ follow: kind, deep: true, wide }); else trigger().style.width = `${wide}px`
         await frames(4)
         widths.push([wide, Math.round(shell().getBoundingClientRect().width)])
       }
@@ -871,6 +895,30 @@ async function runChecks(page, only) {
   }
   if (!taller.every(({ heights: [[, a], [, b], [, c]] }) => a - b === 40 && c - b === 72)) throw new InstrumentError(`F-taller-quiet 前提沒成立:浮層的高要跟著剩下的地方變(${JSON.stringify(taller)})`)
   check('F-taller-quiet', 'contract', '開著時觸發元素變高、變矮,浮層的高跟著剩下的地方變 → 頁面收到 0 次「ResizeObserver loop」錯誤', taller.every((w) => w.loops === 0), taller)
+
+  // F:浮層裡的捲動區也看著自己的大小(放不放得下)。每一種都要真的變高變矮
+  const scrolling = []
+  for (const kind of ['popover', 'popover-no-avoid', 'popover-own-padding', 'popover-scroll-area', 'tags', 'people']) {
+    await page.evaluate(() => window.__scene(null))
+    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+    await page.evaluate((x) => window.__scene(x), { grows: kind, high: 32 })
+    scrolling.push(await page.evaluate(async (kind) => {
+      const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((next) => requestAnimationFrame(next)) }
+      const high = (el) => Math.round(el.getBoundingClientRect().height)
+      await frames(20)
+      let loops = 0; const heights = [], hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
+      window.addEventListener('error', hear)
+      for (const to of [60, 116, 32]) {
+        window.__scene({ grows: kind, high: to })
+        await frames(5)
+        heights.push([high(document.querySelector('[data-grows]')), high(document.querySelector('[data-radix-popper-content-wrapper]'))])
+      }
+      window.removeEventListener('error', hear)
+      return { kind, loops, heights }
+    }, kind))
+  }
+  if (!scrolling.every(({ heights: [a, b, c] }) => b[0] > a[0] && a[0] > c[0] && a[1] < c[1] && b[1] < c[1])) throw new InstrumentError(`F-scroll-quiet 前提沒成立:觸發元素變高時浮層要跟著變矮(${JSON.stringify(scrolling)})`)
+  check('F-scroll-quiet', 'contract', '裡面有捲動區的浮層(小窗、多選、多人的清單)開著時觸發元素變高、變矮 → 頁面收到 0 次「ResizeObserver loop」錯誤', scrolling.every((w) => w.loops === 0), scrolling)
 
   // F:進場動畫中就開了子選單。停歪與否看最後一格算到哪,不是每次都歪(修前約一半)→ 開 15 次,次次都要對
   await page.emulateMedia({ reducedMotion: 'no-preference' })
