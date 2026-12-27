@@ -55,7 +55,7 @@
  *   node scripts/gates/browser/overlay-cover-anchor-invariant.mjs --root=<dir> 改量另一棵原始碼(例:修改前的基準樹 —— 那裡沒有 coverAnchor,C / H 列全紅;
  *        範圍內最新依賴的樹 —— scripts/gates/static/ds-range-latest-root.mjs,CI verify-browser-range-latest)
  */
-import { finishWithin, lanesFromArgs, pageLanes, runLanes, stuckLocator } from '../../lib/browser-lanes.mjs'
+import { DEFAULT_BROWSER_LANES, finishWithin, lanesFromArgs, pageLanes, runLanes, stuckLocator } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, closeBrowsersAtExit, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
@@ -770,8 +770,12 @@ const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 const verdictRedLine = (red) => `\n✗ 蓋在錨點上的浮層:${red.length} 條不符(${red.join(' / ')})—— SSOT popover.spec.md「蓋在錨點上(展開型)」`
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
-/** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
-const LANES = lanesFromArgs()
+/**
+ * 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干。
+ * 預設是共用值的三倍:一趟約 19 秒幾乎都在等影格與進場動畫,4 個瀏覽器同時跑時 4 核只用掉約 27%(2026-12-27 實量:整支 149 秒 → 80 秒)。
+ * 12 個一起跑時,最慢的一趟是先單獨跑那一趟的 1.8 倍(只給 2 核時 2.15 倍),仍在 RUN_CAP_TIMES 之內。
+ */
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 3)
 const mutantLanes = pageLanes({
   launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }),
   openPage,
