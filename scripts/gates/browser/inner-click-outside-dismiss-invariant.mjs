@@ -376,8 +376,11 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /onClick=\{\(\) => viewEditAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); viewEditAction.onClick() }}') },
   { id: 'file-hover-stop', what: 'FileItem 滑過動作鈕擋冒泡(2026-12-04 前的寫法)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-hover'],
     apply: (src) => replaceOnce(src, /onClick=\{\(\) => hoverAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); hoverAction.onClick() }}') },
-  { id: 'file-actions-stop', what: 'FileItem `actions` 那一層擋冒泡(2026-12-04 前的寫法;FileUpload 的 × 也在這一層)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'I-file-text', 'I-file-gap', ...FILE_OFF_ROWS, 'U-remove', 'U-key-input'],
-    apply: (src) => replaceOnce(src, /data-file-item-actions=""/, 'data-file-item-actions="" onClick={(e) => e.stopPropagation()}') },
+  // `actions` 有兩處畫法:收不起來的(只有一顆圖示鈕、FileUpload 的 ×)原樣畫,收得起來的交給 RowActions。兩處分開弄壞,各自要紅自己那幾列
+  { id: 'file-actions-stop', what: 'FileItem `actions` 收不起來的那一層擋冒泡(2026-12-04 前的寫法;FileUpload 的 × 也在這一層)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'U-remove', 'U-key-input'],
+    apply: (src) => replaceOnce(src, /<span\n(\s*)data-file-item-actions=""/, (m, indent) => `${m}\n${indent}onClick={(e) => e.stopPropagation()}`) },
+  { id: 'file-actions-row-stop', what: 'FileItem `actions` 收得起來的那一層(RowActions)擋冒泡', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-text', 'I-file-gap', ...FILE_OFF_ROWS],
+    apply: (src) => replaceOnce(src, /<RowActions nodes=\{actionNodes\} data-file-item-actions=""/, (m) => `${m} onClick={(e) => e.stopPropagation()}`) },
   { id: 'file-row-no-skip', what: 'FileItem 整列不略過落在列裡按鈕 / actions 上的點擊', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'I-file-hover', ...FILE_OFF_ROWS],
     apply: (src) => replaceOnce(src, /if \(pressLandedInDom\(e\) && !pressLandedOnInner\(e, ROW_OWN_CLICK\)\) onClick\(\)/, 'if (pressLandedInDom(e)) onClick()') },
   { id: 'file-actions-whole', what: 'FileItem 整塊 actions 都當按鈕(0.1.0-beta.167:點裡面的字、鈕中間的空隙不開檔)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-text', 'I-file-gap'],
