@@ -12,7 +12,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 
 | ID | Owner path | Digest |
 |---|---|---|
-| agent-bootstrap | `AGENTS.md` | `sha256:5350fdf2c180eda7cd6f998e38b2e0511f81d62678d04b508fca75e9b4f3ee7d` |
+| agent-bootstrap | `AGENTS.md` | `sha256:2f3ee74059b51d9de27453b0de819a65136889e6bf85a878956919a27a091ed8` |
 | audit-coverage-matrix-source | `scripts/tools/audit-coverage-matrix.mjs` | `sha256:d17116e5b98a2e43a3f6f56c68a108b403649dc2cc96dd65c1bf74418c5b498d` |
 | audit-rubric | `packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md` | `sha256:4a70394e1d087c1709cd5a39507be5bf8f8b509bfdd5d35919cf7dbef4eb59b4` |
 | authority-decision-evidence-library | `packages/governance/src/authority-decision-evidence.mjs` | `sha256:00c046c927cc7e3f32e50c9f7acec88a6bff2d741cf2db270336a24e42c33ae1` |
@@ -27,7 +27,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:3f66979c8e520b32177c9a47e4f92361d0b6f12fad389a092a7156cc9e399c74` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:3c69d90354e43e8c59b5a9af3468e6c395c25893947cabe357b4f5b9b0f8d6a8` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:beb76f343514dea2fde542492475b46fdaa8dbfe5dcc3c57384a23b4f5cd6468` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:9598b21e5674191e889600a99c503611b047f75f0786884f5711a2fa78d8c002` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:bfa7df93a74d5cb41b66742eac93ab0c81a909f8c731112ad7ddf0fdeef91026` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:b681b5663eb34664453c8b3bb530457921e11301d2003075060aec767435c475` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |

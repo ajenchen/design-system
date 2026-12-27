@@ -9,7 +9,7 @@
   },
   "canonicalSources": [
     {
-      "hash": "sha256:5350fdf2c180eda7cd6f998e38b2e0511f81d62678d04b508fca75e9b4f3ee7d",
+      "hash": "sha256:2f3ee74059b51d9de27453b0de819a65136889e6bf85a878956919a27a091ed8",
       "id": "agent-bootstrap",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:beb76f343514dea2fde542492475b46fdaa8dbfe5dcc3c57384a23b4f5cd6468",
+      "hash": "sha256:9598b21e5674191e889600a99c503611b047f75f0786884f5711a2fa78d8c002",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
