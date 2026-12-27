@@ -33,7 +33,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { DateGrid, EMPHASIS_FOCUS_RING_CLASSNAME, RANGE_PREVIEW_ARMED_CLASSNAME, RANGE_PREVIEW_CLASSNAMES, RANGE_TRACK_CLASSNAMES } from '@/design-system/components/DateGrid/date-grid'
 import { computeRangePreview, rangePreviewModifiers } from './range-preview'
 // 合併顯示 + 日期 / 時間的預設寫法 + 打字解析的上下午(DATE-TIME(定)2026-11-26:日期一律補零、時間 12 / 24 跟語系;date-picker.spec.md「格式化」)
-import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, parseShownDate, isDayFirst, monthWordsToEnglish, ENGLISH_MONTHS, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'
+import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, parseShownDate, isDayFirst, monthWordsToEnglish, endsWithMonthWord, ENGLISH_MONTHS, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'
 // 產品給的日期段寫法(`DateFormatOptions.format`,BL-095):帶時間的值把日期段換成它寫的字,其餘照 Intl 跟語系(date-picker.spec.md「格式化」)
 import { dateSegmentSlotOptions, formatWithDateSegment } from './range-format'
 import { Button } from '@/design-system/components/Button/button'
@@ -269,7 +269,8 @@ function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: 
   }
   // 2. 其他寫法交給瀏覽器(它的數字日期一律月在前)。日在前的語系先對調;不是西曆的(th-TH)分不出打的是哪一種年,只收第 0 步
   const numeric = getDateTimeFormatter(opts.locale, DATE_RANGE_DEFAULT_DATE_OPTIONS)
-  const dayFirst = isDayFirst(numeric) && TYPED_DAY_FIRST.test(trimmed)
+  const lead = isDayFirst(numeric) ? TYPED_DAY_FIRST.exec(trimmed)?.[1] : undefined
+  const dayFirst = lead !== undefined && !endsWithMonthWord(lead, opts.locale, getDateTimeFormatter)
   if (dayFirst && numeric.resolvedOptions().calendar !== 'gregory') return { iso: null, valid: false }
   const parsed = typedFallbackDate(dayFirst ? trimmed.replace(TYPED_DAY_FIRST, '$1$4$3$2$5') : monthWordsToEnglish(trimmed, opts.locale, getDateTimeFormatter))
   return parsed ? { iso: isoOf(parsed), valid: true } : { iso: null, valid: false }

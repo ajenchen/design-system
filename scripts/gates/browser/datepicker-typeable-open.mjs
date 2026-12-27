@@ -167,6 +167,7 @@ const H_ROWS={
     for(const [typed,want,props] of [
       ['5/7/2026',D,gb],['05-07-26',D,gb],['Sun 5.7.2026',D,gb],['31/12/2026','2026-12-31',gb],['5.7.26',D,{locale:'de-DE'}],['05/07/2026 2:30 PM',D+'T14:30:00',{...gb,showTime:true}],['14:30 5/7/2026',D+'T14:30:00',{...gb,showTime:true}],
       ['2026/07/05',D,gb],['May 7 2026','2026-05-07',gb],['05/07/2026','2026-05-07'],['05/07/2026','2026-05-07',{locale:'en-US'}],['2026/07/05',D,{locale:'th-TH'}],
+      ['tháng 1 5, 2026','2026-01-05',{locale:'vi-VN'}],['thg 1 5 2026 14:30','2026-01-05T14:30:00',{locale:'vi-VN',showTime:true}],['Tháng 1 5, 2026','2026-01-05',{locale:'vi-VN'}],
       ['12/25/2026',null,gb],['31/04/2026',null,gb],['5/7',null,gb],['05/07/2026',null,{locale:'th-TH'}],
     ]){ const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify(want?[want]:[])||s.invalid===!!want) bad.push(`${props?.locale??'預設'}「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want??'標錯'}`) }
     return bad.join(';')||null }},
@@ -427,6 +428,7 @@ const H_MUTANTS=[
   {title:'日期前面不能有時間',file:H_DP,red:['H-typed-own-text'],run:['H-typed-ok','H-typed-spellings'],apply:(s)=>replaceOnce(s,/\^\$\{TYPED_LEADING_TIME\}/,'^')},
   {title:'日後面不能有點',file:H_DP,red:['H-typed-spellings'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/const TYPED_END = [^\n]*/,"const TYPED_END = '(?=$|[\\\\s,(]|-\\\\d{1,2}:)'")},
   {title:'日在前的語系也照美式讀(修前)',file:H_DP,red:['H-typed-locale-order'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/const dayFirst = [^\n]*/,'const dayFirst = false')},
+  {title:'數字前面寫了「月」字仍照日在前讀(vi)',file:H_DP,red:['H-typed-locale-order'],run:['H-typed-own-text'],apply:(s)=>replaceOnce(s,/ && !endsWithMonthWord\([^\n]*/,'')},
   {title:'不先認欄位自己會寫的字',file:H_DP,red:['H-typed-own-text'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/if \(shown\) return/,'if (shown && !trimmed) return')},
   {title:'兩位數的年不照瀏覽器那一條(落在別的世紀)',file:H_RF,red:['H-typed-own-text'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/around = Math\.round\(/,'around = -CENTURY_DAYS + Math.round(')},
   {title:'佛曆年找不到就往前找到五百多年前',file:H_RF,red:['H-typed-locale-order'],run:['H-typed-own-text'],apply:(s)=>replaceOnce(s,/SHOWN_DAYS_AROUND = 300/,'SHOWN_DAYS_AROUND = 1000')},

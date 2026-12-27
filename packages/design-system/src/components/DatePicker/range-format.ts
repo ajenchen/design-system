@@ -358,6 +358,15 @@ export function monthWordsToEnglish(text: string, locale: string, getFormatter: 
 }
 export const ENGLISH_MONTHS: readonly string[] = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
+/** 數字前面緊接著這個語系的「月」字(vi「tháng 1」「thg 1」):那個數字就是月,不看日月順序。字從月份名稱去掉數字取得 */
+export function endsWithMonthWord(text: string, locale: string, getFormatter: DateRangeFormatterFactory = defaultFactory): boolean {
+  const before = text.trim().toLowerCase()
+  return (['long', 'short'] as const).some((month) => {
+    const word = /^(\D+)\d+$/.exec(getFormatter(locale, { month, day: 'numeric' }).formatToParts(0).find(({ type }) => type === 'month')?.value.toLowerCase() ?? '')?.[1].trim()
+    return !!word && before.endsWith(word)
+  })
+}
+
 const SHOWN_NUMBERS: ReadonlySet<string> = new Set(['year', 'month', 'day', 'hour', 'minute', 'second'])
 /** 只找前後 300 年:欄位寫佛曆 2569、打的卻是西元 2026 時,寧可標錯,不存成五百多年前(佛曆 2026 = 西元 1483) */
 const SHOWN_DAYS_AROUND = 300 * 366
