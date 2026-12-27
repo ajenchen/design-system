@@ -511,7 +511,7 @@ const MUTANTS = [
     id: 'width-no-viewport-clamp',
     what: '沒有視窗夾限(修前排序面板的病:375px 寬時面板 480、× 出畫面;篩選面板的下限也不再讓位給視窗)',
     file: WIDTH_LIB,
-    expectRed: ['sort-w-375', 'filter-w-375', 'vis-w-375', 'filter-w-390-rows', 'filter-w-390-nested-rows', 'filter-w-narrow', 'filter-w-narrow-nested'],
+    expectRed: ['sort-w-375', 'filter-w-375', 'vis-w-375', 'filter-w-390-rows', 'filter-w-390-nested-rows', 'filter-w-narrow', 'filter-w-narrow-nested', 'filter-w-narrow-focus'],
     apply: (src) => replaceOnce(src, /const vp = OVERLAY_VIEWPORT_MAX_WIDTH/, "const vp = '100000px'"),
   },
   {
@@ -525,7 +525,8 @@ const MUTANTS = [
     id: 'filter-cells-no-narrow',
     what: '視窗比下限窄時三格不照順序讓(欄位、條件停在 160 / 120,值被壓到 7.5rem 以下)',
     file: FILTER_GROUP,
-    expectRed: ['filter-w-narrow', 'filter-w-narrow-nested'],
+    // 第三列也要紅:值那一格剩 26px,輸入框寬 0,滑鼠沒有東西可點
+    expectRed: ['filter-w-narrow', 'filter-w-narrow-nested', 'filter-w-narrow-focus'],
     apply: (src) => replaceOnce(src, FILTER_CELLS_NARROW, 'false'),
   },
   {
@@ -1853,17 +1854,24 @@ async function runChecks(page) {
     await scene('filter-w-plain')
     const half = await page.evaluate(() => {
       const body = document.querySelector('#scene-host [data-slot="surface-body"]'), input = [...body.querySelectorAll('[data-panel-row-remove]')].map((remove) => remove.previousElementSibling.children[2]?.querySelector('input:not([tabindex="-1"])')).find((el) => el?.getClientRects().length)
-      body.scrollLeft = 20
-      const b = input.getBoundingClientRect(), right = body.getBoundingClientRect().left + body.clientWidth
-      return { x: b.left + 4, y: b.top + b.height / 2, cut: b.right - right, was: body.scrollLeft }
+      // 看得到的範圍 = 面板與外面每一層裁切的交集(面板可能比外層寬);捲到剛好露一半,點露出來那一截的正中間
+      const clips = [], b0 = input.getBoundingClientRect()
+      for (let el = input.parentElement; el; el = el.parentElement) if (getComputedStyle(el).overflowX !== 'visible') { const left = el.getBoundingClientRect().left + el.clientLeft; clips.push([left, left + el.clientWidth]) }
+      const left = Math.max(0, ...clips.map((c) => c[0])), right = Math.min(innerWidth, ...clips.map((c) => c[1]))
+      body.scrollLeft += Math.round(b0.left + b0.width / 2 - right)
+      const b = input.getBoundingClientRect(), from = Math.max(left, b.left), to = Math.min(right, b.right), x = (from + to) / 2, y = b.top + b.height / 2
+      return { x, y, wide: b.width, shown: to - from, cut: b.right - right, was: body.scrollLeft, hit: document.elementFromPoint(x, y) === input }
     })
-    if (half.cut <= TOL || half.was !== 20) throw new InstrumentError(`(6) 390px:輸入框沒有只露一截(${JSON.stringify(half)})`)
-    await page.mouse.move(half.x, half.y)
-    await page.mouse.down()
-    const jumped = await page.evaluate(async () => { for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next)); return { left: document.querySelector('#scene-host [data-slot="surface-body"]').scrollLeft, focus: document.activeElement?.tagName } })
-    await page.mouse.up()
-    if (jumped.focus !== 'INPUT') throw new InstrumentError(`(6) 390px:滑鼠沒點到輸入框(${jumped.focus})`)
-    check('filter-w-narrow-focus', 'contract', `窄視窗要左右捲時:鍵盤停到的每一個控件連同焦點框都露完(平鋪、巢狀、有「介於」,${stops} 站、刪除鈕 ${removes} 站);滑鼠點只露一截的輸入框,整排不動`, cut.length === 0 && jumped.left === half.was, { cut: cut.slice(0, 4), jumped })
+    // 捲不出一半、或露出來的那一截點到的不是它 = 使用者點不到這個輸入框,這一列就是紅
+    const reachable = half.cut > TOL && half.shown > TOL && half.shown >= half.wide / 4 && half.hit
+    let jumped = null
+    if (reachable) {
+      await page.mouse.move(half.x, half.y)
+      await page.mouse.down()
+      jumped = await page.evaluate(async () => { for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next)); return { left: document.querySelector('#scene-host [data-slot="surface-body"]').scrollLeft, focus: document.activeElement?.tagName } })
+      await page.mouse.up()
+    }
+    check('filter-w-narrow-focus', 'contract', `窄視窗要左右捲時:鍵盤停到的每一個控件連同焦點框都露完(平鋪、巢狀、有「介於」,${stops} 站、刪除鈕 ${removes} 站);滑鼠點只露一截的輸入框,整排不動、焦點在輸入框`, cut.length === 0 && reachable && jumped?.focus === 'INPUT' && jumped.left === half.was, { cut: cut.slice(0, 4), half, jumped })
   } finally {
     await page.setViewportSize(VIEWPORT)
   }
