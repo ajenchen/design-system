@@ -1211,7 +1211,7 @@ const MUTANTS = [
     // F-scroll-away:捲走後那一列被別人刪掉,接到別列靠的就是這一步(BL-1234)。
     // F-remove-ring-* 不連帶(BL-1083):從 ⋯ 選單移除時,選單關閉那一步自己會找「原來位置的下一站」,焦點不掉、框也照輸入方式
     expectRed: ['F-remove-table-next', 'F-remove-table-prev', 'F-remove-table-empty', 'F-remove-table-dialog', 'F-alert-return', 'F-bulk-remove', 'F-scroll-away', 'F-remove-same-dialog'],
-    apply: (src) => replaceOnce(src, /\n {12}else if \(attachedRow\) relayFocusFromDetachingRow\([^\n]*\n/, '\n'),
+    apply: (src) => replaceOnce(src, /\n {14}relayFocusFromDetachingRow\(gone, [^\n]*\n/, '\n'),
   },
   {
     id: 'table-pager-gone-no-relay',
