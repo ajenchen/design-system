@@ -42,7 +42,7 @@
  *   強制時序只重跑成員。
  *
  * 量法(頁面端,init script 從文件一開始就掛):
- *   - 找 Tag 列:`span.contents` 底下一排 `div`(最後一個是「+N」那一格,其餘每格一顆 Tag),至少一格裡有 `[data-tag-root]`。修前修後同一個結構。
+ *   - 找 Tag 列:`[data-overflow-list]` 底下一排 `div`(最後一個是「+N」那一格,其餘每格一顆 Tag),至少一格裡有 `[data-tag-root]`。修前修後同一個結構。
  *   - 取樣點 = 每一格的 ResizeObserver 回呼(每個 rAF 新建一個觀察 <html> 的 observer:它是最晚建立的,回呼排在元件自己的 observer 之後、
  *     畫面之前 —— 量到的就是這一格要畫的樣子;只用 rAF 會看到「元件還沒在同一格改正之前」的 DOM,造成假紅)。
  *   - 每格每列記:總數、看得見幾顆(wrapper 沒 hidden 且 Tag 有寬)、「+N」看不看得見與數字、空位 = 可放 Tag 的右界 − 最後一顆看得見的 Tag 右緣
@@ -285,7 +285,7 @@ const SAMPLER_SCRIPT = `(() => {
   const sample = () => {
     S.frames++
     try {
-      const lists = [...document.querySelectorAll('span.contents')]
+      const lists = [...document.querySelectorAll('[data-overflow-list]')]
       const seen = new Map()
       lists.forEach((list) => {
         const m = measureList(list)
@@ -527,9 +527,9 @@ const CLIP_LONG_TEXT = '很長的標籤名稱'.repeat(4).slice(0, 24)
 const CLIP_KINDS = Object.freeze({ one: '單行只有一顆', many: '單行多顆', wrap: '換行', single: '單選' })
 const CLIP_PROBE = async ({ widths, longText, tolerance }) => {
   const num = (v) => parseFloat(v) || 0
-  const rowOf = (tag) => { const list = tag.closest('span.contents'); return list ? list.parentElement : tag.parentElement }
+  const rowOf = (tag) => { const list = tag.closest('[data-overflow-list]'); return list ? list.parentElement : tag.parentElement }
   const hostOf = (tag) => {
-    let host = tag.closest('[data-field-mode]') ?? (tag.closest('span.contents') ? rowOf(tag) : null)
+    let host = tag.closest('[data-field-mode]') ?? (tag.closest('[data-overflow-list]') ? rowOf(tag) : null)
     for (let up = host; up; up = up.parentElement?.closest('[data-field-mode]')) host = up
     // 標題在左邊的欄位:標題有自己的固定寬,縮整列會把值那一格壓成 0 → 只縮值那一格
     if (host?.dataset.fieldOrientation === 'horizontal') host = [...host.children].find((c) => c.contains(tag)) ?? host
@@ -549,7 +549,7 @@ const CLIP_PROBE = async ({ widths, longText, tolerance }) => {
       for (const tag of tags) {
         const r = tag.getBoundingClientRect()
         if (r.width === 0 || tag.closest('[hidden]')) continue
-        const list = tag.closest('span.contents'), row = rowOf(tag), host = hostOf(tag)
+        const list = tag.closest('[data-overflow-list]'), row = rowOf(tag), host = hostOf(tag)
         const kind = list ? (list.children.length > 2 ? 'many' : 'one') : getComputedStyle(row).flexWrap === 'wrap' ? 'wrap' : 'single'
         const cs = getComputedStyle(row)
         const limit = row.getBoundingClientRect().right - num(cs.paddingRight) - num(cs.borderRightWidth)
@@ -837,13 +837,13 @@ async function selftest({ build }) {
         await cellToEdit(page, sel)
         const before = await page.evaluate(() => ({ frames: window.__tagRoom.frames, records: window.__tagRoom.records.length }))
         const done = await page.evaluate((s) => {
-          const list = [...document.querySelectorAll(`${s} span.contents`)][0]
+          const list = [...document.querySelectorAll(`${s} [data-overflow-list]`)][0]
           const container = list?.parentElement
           if (!container) return false
           const fake = container.cloneNode(true)
           fake.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'))
           fake.setAttribute('data-selftest-fake', '')
-          const kids = [...fake.querySelector('span.contents').children]
+          const kids = [...fake.querySelector('[data-overflow-list]').children]
           const leaf = [...kids[kids.length - 1].querySelectorAll('*')].find((e) => !e.children.length && /^\+\d+$/.test(e.textContent.trim()))
           if (!kids[0] || !leaf) return false
           kids[0].hidden = true
