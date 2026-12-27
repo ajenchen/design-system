@@ -144,8 +144,13 @@ function onSizes(entries: ResizeObserverEntry[]): void {
     stale.add(entry)
   })
   if (!stale.size) return
+  const was = [...live].map(({ slot }) => [slot, layoutContentInlineSize(slot)] as const)
   run(stale)
   stale.forEach(watch) // 藏著掛上的,打開時才量得到裡面有哪些
+  // 收完寬又變的(藏著的第一次量):跟剛通知的一樣深,瀏覽器這一輪不會再送,硬等就往頁面丟「ResizeObserver loop」。先不看,下一格再接著看;重看一定再通知一次,不會漏
+  const moved = was.filter(([slot, px]) => Math.abs(layoutContentInlineSize(slot) - px) > FIT_EPSILON_PX).map(([slot]) => slot)
+  for (const slot of moved) observer!.unobserve(slot)
+  if (moved.length) requestAnimationFrame(() => { for (const slot of moved) if (watchers.has(slot)) observer!.observe(slot) })
 }
 
 /** 寫在外面:寫在 `enterRoom` 裡的話,`stopFonts` 會一直抓著最後那一區 */

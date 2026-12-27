@@ -1270,6 +1270,23 @@ const shownLaterRow = { id: 'shown-later', group: 'apart', show: 'late-inside', 
   })
   return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(' | ')}` : `${cells} 格都相同`]
 } }
+/** 藏著量不到,出現後在尺寸通知裡才第一次量,量完寬又變:那一輪瀏覽器送不出去 */
+const shownQuietRow = { id: 'shown-quiet', group: 'later', show: 'late-inside', what: '標籤、多人欄位藏著掛上之後才出現:頁面收到 0 次「ResizeObserver loop」錯誤,看得到的跟一開始就出現相同,之後改寬也是(BL-1297)', run: async ({ page }) => {
+  const { loops, bad, cells } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }; let loops = 0, listening = false
+    const hear = (e) => { if (listening && /ResizeObserver loop/.test(e.message)) loops++ }; window.addEventListener('error', hear)
+    const mixes = [[['title'], ['row', [['tags', [0, 1, 2, 3, 4]]]]], [['title'], ['people', 6]], [['tags', [0, 1, 2, 3]], ['people', 5]], [['row', [['people', 6], ['tags', [1, 3, 5]]]], ['button']]]
+    const list = mixes.flatMap((f) => ['edit', 'readonly', 'view'].flatMap((mode) => [240, 420, 640].map((width) => ({ mode, width, f }))))
+    const read = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => [...box.querySelectorAll('[data-tag-root], [data-avatar-size], [data-overflow-indicator]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible').map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.width].map(Math.round) }).join(' '))
+    const slim = list.map((c) => ({ ...c, width: c.width - 60 }))
+    window.__mix(slim, true); await settle(); const thin = read(); window.__mix(list, true); await settle(); const want = read(); listening = true
+    for (const cell of list) { window.__mix([{ ...cell, hide: true }], true); await settle(); window.__mix([cell], false); await settle() }
+    window.__mix(list.map((c) => ({ ...c, hide: true })), true); await settle(); window.__mix(list, false); await settle(); const got = read(); window.__mix(slim, false); await settle(); const later = read()
+    window.removeEventListener('error', hear); window.__show('late-inside'); await settle()
+    return { loops, cells: list.length, bad: [[got, want, '出現'], [later, thin, '出現後再縮 60px']].flatMap(([a, b, how]) => a.flatMap((x, i) => (x === b[i] ? [] : [`${how} ${list[i].width}px ${list[i].mode} ${JSON.stringify(list[i].f)}:${x};一開始就那樣是 ${b[i]}`]))) }
+  })
+  return [!loops && !bad.length, loops || bad.length ? `錯誤 ${loops} 次;不同 ${bad.length} 格 ${bad[0] ?? ''}` : `${cells} 格,一格一格出現、一次全部出現,都 0 次、都相同`]
+} }
 /** 一個標籤不收「+N」,沒有別人替它守最窄寬 */
 const viewOneRow = { id: 'view-one-beside', group: 'later', show: 'late-inside', what: '檢視只有一個標籤、旁邊有別的欄位(直接放、包在小排裡):標籤看得到,不被壓到沒有寬,也不把那一排撐出去(BL-1297)', run: async ({ page }) => {
   const { bad, cells, tight } = await page.evaluate(async () => {
@@ -1875,6 +1892,7 @@ const SOURCE_ROWS = [
   wakeOwnRow,
   shownLaterRow,
   viewOneRow,
+  shownQuietRow,
   lateFontRow,
   columnRow,
   gridRow,
@@ -2129,6 +2147,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /mirror\?\.textContent\?\.trim\(\) \? 0 : /, '') },
   { id: 'typing-room-fixed-grows', group: 'typing', what: '修前:最窄寬沒有拿固定寬封頂', file: HUG_ROOM, red: ['typing-room'],
     apply: (s) => replaceOnce(s, /width\.endsWith\('px'\) \? Math\.min\(px, parseFloat\(width\)\) : px/, 'px') },
+  { id: 'shown-looked-at-once', group: 'later', what: '第一次量完寬又變的照樣當場看著(修前)', file: HUG_ROOM, red: ['shown-quiet'],
+    apply: (s) => replaceOnce(s, /  for \(const slot of moved\) observer!\.unobserve\(slot\)\n/, '') },
+  { id: 'shown-never-again', group: 'later', what: '先不看之後沒有接著看:之後改寬不重算', file: HUG_ROOM, red: ['shown-quiet'],
+    apply: (s) => replaceOnce(s, /if \(watchers\.has\(slot\)\) observer!\.observe\(slot\)/, ';') },
   { id: 'view-one-crushed', group: 'later', what: '檢視只有一個標籤時外層也可以縮到沒有寬(修前)', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside'],
     apply: (s) => replaceOnce(s, /value\.length > 1 \? 'flex-1' : 'w-full max-w-max me-auto'/, "'flex-1'") },
   { id: 'view-one-rigid', group: 'later', what: '檢視只有一個標籤時外層縮不了:整排很窄就凸出去', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside'],
