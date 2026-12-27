@@ -709,7 +709,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
       deps: [open, isTextDisplay && value ? selectedLabel : ''],
     })
     // 值由 selectedItemRenderer 畫(PeoplePicker 的頭像 + 名字)時:鍵盤停在欄位上才由這一層出全名,滑過由名字自己出
-    const rendered = useFieldFocusTruncated<HTMLSpanElement>([open, selectedLabel])
+    const rendered = useFieldFocusTruncated<HTMLSpanElement>(!!selectedItemRenderer, [open, selectedLabel])
     const triggerTooltipActive = !!value && !open && (selectedItemRenderer ? rendered.isTruncated : isTextDisplay && triggerTruncated)
     // 過濾選項:搜尋字在觸發欄位時由 SelectMenu 依受控 `search` 過濾(名稱或說明含關鍵字、去頭尾空白;2026-09-30 自本檔與 combobox.tsx
     // 兩份收回 SelectMenu 一份,「不限」列同一條 —— select-menu-search.ts matchesSearch),這裡只轉換。

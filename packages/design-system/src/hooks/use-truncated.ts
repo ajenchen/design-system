@@ -188,13 +188,14 @@ const clippedInside = (el: HTMLElement) => Array.from(el.querySelectorAll('.trun
 /**
  * @internal 觸發欄位裡的值由別人畫(PeoplePicker 的頭像 + 名字)時:鍵盤焦點停在欄位自己身上,才看裡面的字有沒有被截(BL-1336)。
  * 滑過不歸它:那段字自己有提示、頭像有名片,整個欄位都算觸發點會兩個一起開。
+ * `byOther` = 值真的由別人畫;不是的,停上去不記:記了,焦點每進出一次整個欄位多重畫一次,打開清單時連幾百個選項也重畫。離開照聽:停著時換了畫法,才收得回來。
  * `ref` 掛在放值的那一格,`focusProps` 掛在欄位上。先在捕獲階段量好,Radix 的 onFocus 才看得到(同 TruncatedText 的 onFocusCapture)。
  */
-export function useFieldFocusTruncated<E extends HTMLElement>(deps: React.DependencyList) {
+export function useFieldFocusTruncated<E extends HTMLElement>(byOther: boolean, deps: React.DependencyList) {
   const [focused, setFocused] = React.useState(false)
   const { ref, isTruncated } = useTruncated<E>({ enabled: focused, timing: 'layoutEffect', measure: clippedInside, watch: watchTruncateInside, deps })
   const focusProps = {
-    onFocusCapture: (e: React.FocusEvent) => setFocused(e.target === e.currentTarget && matchesFocusVisible(e.target)),
+    onFocusCapture: (e: React.FocusEvent) => setFocused(byOther && e.target === e.currentTarget && matchesFocusVisible(e.target)),
     onBlurCapture: () => setFocused(false),
   }
   return { ref, focusProps, isTruncated: focused && isTruncated }

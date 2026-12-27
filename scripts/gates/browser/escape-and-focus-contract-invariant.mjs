@@ -1448,6 +1448,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /isTruncated: focused && isTruncated/, 'isTruncated: false'),
   },
   {
+    id: 'truncated-field-deaf',
+    what: '人員欄位不聽焦點(當成值不是別人畫的):鍵盤停在欄位上不出全名',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['T-truncated-field', 'T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /setFocused\(byOther && /, 'setFocused(false && '),
+  },
+  {
     id: 'truncated-cell-no-tip',
     what: '就地編輯的格子被截、鍵盤停在格子上不出全文(BL-1366 修前)',
     file: 'components/DataTable/data-table.tsx',

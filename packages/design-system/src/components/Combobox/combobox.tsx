@@ -661,7 +661,7 @@ function CustomCombobox({
     deps: [resolvedMode, inlineSearch, isUnrestrictedOnly && !(inlineSearch && search) ? unrestrictedLabel : ''],
   })
   // 只選一項、值是頭像 + 名字(PeoplePicker 給 yieldedTagText)時:鍵盤停在欄位上才由欄位出全名,滑過由名字自己出(同 select.tsx)
-  const sole = useFieldFocusTruncated<HTMLDivElement>([open, yieldedTagText])
+  const sole = useFieldFocusTruncated<HTMLDivElement>(!!tagRenderer, [open, yieldedTagText])
   const fieldTip = open ? undefined : isUnrestrictedOnly ? (unrestrictedTruncated ? unrestrictedLabel : undefined) : (sole.isTruncated ? yieldedTagText : undefined)
   // 唯讀 / 檢視 / 停用分支只拿得到 options:把已選但不在 options 裡的項補上
   const optionsForDisplay = React.useMemo(() => {

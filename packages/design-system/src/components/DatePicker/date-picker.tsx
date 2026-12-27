@@ -1416,7 +1416,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
       deps: [endIso ? endText : ''],
     })
     // 唯讀:欄位是一個停點、裡面兩段字 → 鍵盤停在欄位上由欄位出整段,滑過照舊各段自己出(同 select.tsx 的 rendered)
-    const readonlyText = useFieldFocusTruncated<HTMLDivElement>([startText, endText])
+    const readonlyText = useFieldFocusTruncated<HTMLDivElement>(true, [startText, endText])
     const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, ref)
     const startTooltipActive = !!startIso && startTruncated && !open
     const endTooltipActive = !!endIso && endTruncated && !open
