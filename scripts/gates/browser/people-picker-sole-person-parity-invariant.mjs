@@ -53,6 +53,7 @@
  *         多人欄位在欄位內搜尋打字:放得下時頭像都在,打再長欄位都是那個寬;還露著頭像時字沒被切掉(BL-1408)。
  *         窄的時候,標籤樣式下拉的提示字與唯讀的時間只有一行(BL-1378)。
  *         標籤欄位原地換模式、換尺寸:每個零件的位置跟一開始就那樣相同,0 次「ResizeObserver loop」錯誤(BL-1431)。
+ *         開著、或藏著掛上再打開之後,整頁換字距或使用者調瀏覽器字級讓標籤自己變寬變窄:跟一開始就那樣打開相同(BL-1428)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
@@ -1236,6 +1237,34 @@ const swapRow = { id: 'swap-in-place', group: 'swap', show: 'late-inside', what:
   return [bad.length === 0, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(0, 4).join(';')}` : `${cells} 格都相同`]
 } }
 
+/**
+ * 掛上之後標籤自己變寬變窄(整頁換字距、使用者調瀏覽器字級):元件沒有重畫,要靠標籤自己的尺寸通知。換密度不在這裡:標籤的寬不隨密度變。
+ * 藏著掛上的(沒打開的分頁),那時量不到裡面有哪些標籤,打開之後要接著看
+ */
+const tagWidenRow = { id: 'tag-widen', group: 'widen', show: 'late-inside', what: '標籤欄位開著、或藏著掛上再打開之後,整頁換字距、調瀏覽器字級讓標籤自己變寬、再變窄(欄位沒有重畫):露幾個、「+N」與每個的位置都跟一開始就那樣打開相同(BL-1428)', run: async ({ page }) => {
+  const { bad, cells, moved } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }, seen = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
+    const boxes = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')]
+    const read = () => boxes().map((box) => { const x = box.getBoundingClientRect().left; return [...box.querySelectorAll('[data-tag-root], [data-avatar-size], [data-overflow-indicator]')].filter(seen).map((e) => { const r = e.getBoundingClientRect(); return `${e.matches('[data-overflow-indicator]') ? e.textContent.trim() : e.matches('[data-tag-root]') ? '標籤' : '頭像'} ${Math.round(r.left - x)}–${Math.round(r.right - x)}` }).join('、') })
+    const turns = { 字距: (on) => { document.body.style.letterSpacing = on ? '3px' : '' }, 字級: (on) => { document.documentElement.style.fontSize = on ? '20px' : '' } }
+    const mixes = [[['tags', [1, 3, 5, 2, 6]]], [['title'], ['tags', [5, 0, 7, 1, 3]]], [['tags', [0, 7, 3, 6]], ['people', 5]], [['title'], ['row', [['tags', [1, 3, 5, 2, 6]]]]]]
+    const list = mixes.flatMap((f) => ['edit', 'readonly', 'disabled', 'view'].flatMap((mode) => ['fill', 200].flatMap((wide) => Array.from({ length: 4 }, (_, i) => ({ mode, wide, width: 240 + i * 72, f }))))), bad = [], moved = {}
+    for (const [kind, turn] of Object.entries(turns)) for (let i = 0; i < list.length; i += 64) {
+      const part = list.slice(i, i + 64), to = async (on) => { turn(on); await settle(); return read() }, fresh = async (on) => { turn(on); window.__mix(part, true); await settle(); return read() }
+      const same = (how, got, want) => got.forEach((x, k) => { const c = part[k]; if (x !== want[k]) bad.push(`${how} ${c.mode} ${c.wide} ${c.width}px ${JSON.stringify(c.f)}:${x},一開始就這樣是 ${want[k]}`) })
+      const wide = await fresh(true), narrowed = await to(false), plain = await fresh(false), widened = await to(true)
+      window.__mix(part.map((c) => ({ ...c, hide: true })), true); await settle(); boxes().forEach((box) => { box.style.display = 'flex' }); await settle() // 藏著掛上、變寬著打開
+      const closedNarrowed = await to(false), closedWidened = await to(true)
+      same(`${kind}變窄`, narrowed, plain); same(`${kind}變寬`, widened, wide); same(`藏著掛上再打開,${kind}變窄`, closedNarrowed, plain); same(`藏著掛上再打開,${kind}變寬`, closedWidened, wide)
+      moved[kind] = (moved[kind] ?? 0) + wide.filter((x, k) => x !== plain[k]).length
+    }
+    turns.字距(false); turns.字級(false); window.__show('late-inside'); await settle()
+    return { bad, cells: list.length, moved }
+  })
+  if (Object.values(moved).some((n) => n < cells / 2)) throw new InstrumentError(`tag-widen:${cells} 格裡,換了之後會變的太少(${JSON.stringify(moved)}),量不到`)
+  return [!bad.length, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(0, 4).join(';')}` : `字距、字級各 ${cells} 格 × 開著、藏著再打開 × 變窄、變寬都相同`]
+} }
+
 /** 很窄、只剩「+N」時它是唯一的資訊:那一格的最窄寬少算左右內距,就被裁一截 */
 const plusWholeRow = { id: 'plus-whole', group: 'tags', show: 'late-inside', what: '標籤欄位很窄、只剩「+N」(唯讀、停用、檢視):外框放得下「+N」時整個看得到,不被裁一截、不跑到自己那一格外(BL-1297)', run: async ({ page }) => {
   const [bad, cells, only] = await page.evaluate(async () => {
@@ -1430,6 +1459,7 @@ const SOURCE_ROWS = [
   ownLimitsRow,
   plusWholeRow,
   swapRow,
+  tagWidenRow,
   viewOneRow,
   oneTagRoomRow,
   shownQuietRow,
@@ -1531,6 +1561,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, / refit=\{width \+ resolvedMode\}/, '') },
   { id: 'size-unheard', group: 'swap', what: '換尺寸時沒有當場重算:等尺寸通知才算,頁面收到「ResizeObserver loop」', file: TAG_LIST, red: ['swap-in-place'],
     apply: (s) => replaceOnce(s, / \+ refit \+ size\n/, ' + refit\n') },
+  { id: 'opened-unwatched', group: 'widen', what: '藏著掛上的打開之後,沒有接著看裡面的標籤:標籤再變寬沒人知道', file: HUG_ROOM, red: ['tag-widen'],
+    apply: (s) => replaceOnce(s, /  stale\.forEach\(watch\).*\n/, '') },
+  { id: 'inside-unread', group: 'widen', what: '標籤自己變寬了,還照舊的寬算', file: HUG_ROOM, red: ['tag-widen'],
+    apply: (s) => replaceOnce(s, /    if \(!own\) entry\.room = undefined.*\n/, '') },
   { id: 'typing-room-unclaimed', group: 'typing', what: '全部露出來要多寬,沒算打的字', file: OVERFLOW, red: ['fraction-widths'],
     apply: (s) => replaceOnce(s, /whole: \(\) => needs\(total\)/, 'whole: () => needs(total) - typed') },
   { id: 'shadow-parent', group: 'later', what: '修前:當作外框外面一定有 parentElement', file: HUG_ROOM, red: ['shadow-root'],
@@ -1665,7 +1699,7 @@ const SOURCE_MUTANTS = [
 /** 4 秒以上的列在 CI 要幾秒(2026-12-27 本機單獨跑的秒數 × 2.4;舊的幾列照 job 160699017404 的中位數),只給分片排時間用;加了慢的列就補一筆 */
 const SOURCE_ROW_SECS = {
   'label-whole': 37, 'mixed-later': 37, 'tags-fewer': 33, 'people-fewer': 29, 'quiet': 26, 'tags-beside-title': 18, 'late-font': 15, 'people-fixed-alone': 14, 'typing-room': 13,
-  'swap-in-place': 16, 'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
+  'swap-in-place': 16, 'tag-widen': 12, 'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
   'fraction-widths': 5, 'tags-fill-later': 4, 'listed-single': 4, 'gap-nine': 4, 'gap-more': 4, 'gap-label': 4, 'gap-focus': 4, 'gap-avatars': 4, 'picked-stack': 3, 'picked-pill': 3,
 }
 /** 判定時把紅的列連同量到的值再印在最後:CI 只留每一支的最後 40 行,紅的常常在前面被截掉 */
