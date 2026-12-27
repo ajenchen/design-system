@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#版面規則 「**本節是 AppShell 四區版面的唯一住所**(2026-10-14)。可執行版本 = `./layout-model.ts`」
+// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#2. 開關紀錄、顯示方式、寬度紀錄分開管 「**藏起再打開 ≠ 關閉**:整個 AppShell 或單一面板被 React `Activity` 藏起、或因 `Suspense` 換成載入中,再出現時是同一個面板 —— 內容(打到一半的字)、捲動、寬、開著的 Menu 浮層都照藏之前,不重新掛載。」
+// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#2. 開關紀錄、顯示方式、寬度紀錄分開管 「藏著時產品改了開關、拿掉面板,照改過的算。」
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#3. 誰並排 —— 放得下就並排,沒有任何固定門檻 「**只看最小寬,不看初始寬或使用者設的寬**」
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#4. 唯一的連帶關閉 「使用者**主動要求** Right panel 顯示內容(打開它,或切換它目前顯示的內容)時,Main 最小寬 + Right panel「新內容」最小寬 + 已開啟 AI agent 的最小寬(+ 細列,第 6 點;不含 Menu 的最小寬,U:12 只列這三區)合計超過視窗寬 → 關閉 AI agent」
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#5. 可拉上限 「所以**所有並排面板都拉到上限時 Main 剛好剩最小寬**」

@@ -1934,6 +1934,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/src/components/AppShell/app-shell.spec.md#2. 開關紀錄、顯示方式、寬度紀錄分開管","sha":"2fbc1b27a1ae","rest":true,"reason":"多了「**藏起再打開 ≠ 關閉**:整個 AppShell 或單一面板被 React …」與「藏著時產品改了開關、拿掉面板,照改過的算。」:test-app-shell-layout-model.mjs 看過,它只餵開關與寬度給純函式、比算出來的版面,不掛 React,藏起時登記留不留不經過它,判定不用改;新句子由 app-shell-layout-invariant.mjs 的 H 列守(引文已加)"},
   {"ref":"packages/design-system/ds-canonical/references/ui-dev-rules.md#單元測試的環境(jsdom)也要掛得上","sha":"55657fc39fe1","rest":true,"reason":"新的一段。「每個公開元件在沒有這些功能的環境裡掛得上、改得了、拿得掉」由 unit-test-dom-invariant 逐元件量;「選擇器裡的 id 一律用 `lib/attr-value.ts`」由 eslint 擋。只有文字的:jsdom 沒有哪些功能的說明、寫法的例子、「第三方套件自己要的,產品的測試自己補」那幾樣"},
   {"ref":"packages/design-system/ds-canonical/references/keyboard-model-canonical.md#帶修飾鍵的組合","sha":"8408d46a84d2","rest":true,"reason":"新的一段。「按著 `Alt`、`Ctrl`、`⌘` 時一律不處理:值與焦點不動、不擋瀏覽器的預設、照樣往外傳」、收著的欄位與選單鈕「用 `Alt+↓` 打開」、「欄位開著、字打在欄位裡時,轉給清單的 `↑` `↓` 不在這個例外裡」都由 modifier-keys-invariant 逐元件量,輪播、檔案檢視器、圖表的同一條由 overlay-shortcut-scope-invariant 量。只有文字的:「`Shift` 不在此列」與其他三個例外(各元件自己的按鍵表與閘守)、四條出處;「實作只有一份」由 lib/README 那一列與引用處看。「先講結論:兩種模型並存是世界級的常態,不是不一致」沒有拿掉,還在原處"},
   {"ref":"packages/design-system/src/components/Coachmark/coachmark.spec.md#定位","sha":"f3e998e87042","reason":"只改「差別」的第 3 項:拿掉「(3) Footer 是 `justify-between`(左 step 計數 / 右 actions)而非 `justify-end`」、寫成「(3) Footer 左邊多一個 step 計數」。頁尾改成換行之後左邊寫 mr-auto,怎麼排由 overlay-surface.spec.md「SurfaceFooter」擁有並量;左步數、右按鈕沒變,這一段是元件跟 Popover 差在哪的說明,只有文字"},
