@@ -1926,10 +1926,16 @@
       "measured": { "elements": "165 → 167", "geo": 38, "class": 32, "style": 8, "pixels": { "within": [251, 112, 402, 145] } }
     },
     {
+      "key": "stories|design-system-components-datatable-展示--sort-panel-states",
+      "change": "0.1.0-beta.168 BL-1450 浮層頁尾放不下時按鈕換到下一行",
+      "reason": "排序面板「加排序」那一排放不下時換到下一行(data-table-sort-manager.tsx):那排由 justify-between 改成 flex-wrap 加 justify-end,左邊那顆按鈕多 mr-auto。這一則的三個面板都放得下,畫面不變。實量:元素 345、位置 0、class 6(三排各 2 處)、style 0、像素 0",
+      "measured": { "elements": "345", "geo": 0, "class": 6, "style": 0, "pixels": 0 }
+    },
+    {
       "key": "stories|design-system-components-datatable-展示--filter-panel-states",
-      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡",
-      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 731 幾何 0 class 52 style 22 像素 0。另外,標籤欄外層改用格線寫明最窄與最寬、標籤列自己不往外撐(lib/hug-room.ts 的 grid-template-columns 與 contain),不再寫量寬的變數 --tag-max-inline-size;露出的標籤與畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,除了下面說的箭頭,截圖沒差。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。實量:元素 731 → 751、幾何 616、class 558、style 172、像素 280(十個箭頭)",
-      "measured": { "elements": "731 → 751", "geo": 616, "class": 558, "style": 172, "pixels": { "within": [250, 180, 363, 1450] } }
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡 + BL-1450 浮層頁尾放不下時按鈕換到下一行",
+      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 731 幾何 0 class 52 style 22 像素 0。另外,標籤欄外層改用格線寫明最窄與最寬、標籤列自己不往外撐(lib/hug-room.ts 的 grid-template-columns 與 contain),不再寫量寬的變數 --tag-max-inline-size;露出的標籤與畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,除了下面說的箭頭,截圖沒差。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。實量:元素 731 → 751、幾何 616、class 558、style 172、像素 280(十個箭頭)。另外,「加篩選」那一排放不下時換到下一行:那排由 justify-between 改成 flex-wrap 加 justify-end,左邊那顆按鈕多 mr-auto;放得下時畫面不變,改這一處前後的截圖逐位元組相同,class 現在共 559",
+      "measured": { "elements": "731 → 751", "geo": 616, "class": 559, "style": 172, "pixels": { "within": [250, 180, 363, 1450] } }
     },
     {
       "key": "stories|design-system-components-datatable-展示--filter-panel-labels-and-limit",
@@ -1939,9 +1945,9 @@
     },
     {
       "key": "stories|design-system-components-datatable-展示--header-actions-fixture",
-      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡",
-      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 355 幾何 0 class 10 style 4 像素 0。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,除了下面說的箭頭,截圖沒差。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。實量:元素 355 → 359、幾何 162、class 145、style 24、像素 56(兩個箭頭)",
-      "measured": { "elements": "355 → 359", "geo": 162, "class": 145, "style": 24, "pixels": { "within": [251, 234, 268, 551] } }
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-927 視窗比篩選面板的下限窄時三格一起讓寬 + BL-1450 篩選列「欄位」那格的箭頭跟旁邊一樣淡 + BL-1450 浮層頁尾放不下時按鈕換到下一行",
+      "reason": "這一則沒有「介於」,跟合併基底比,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 355 幾何 0 class 10 style 4 像素 0。另外,視窗比面板的下限窄時,「且 / 或」與三格一起讓寬,不再一律左右捲(data-table-filter-group.tsx):每一列多兩層元素(一個量「且 / 或」字寬、平常不顯示的,一個包住字的),後面的元素逐個對位時整段錯開,所以位置、class、style 的數字大;這一則的視窗夠寬,除了下面說的箭頭,截圖沒差。另外,「欄位」那一格的箭頭原本跟著提示字一起變深,比旁邊兩格深一階,現在三格一樣淡(data-table-filter-group.tsx);看過前後兩張圖,每列只有那個箭頭 28 點變。實量:元素 355 → 359、幾何 162、class 145、style 24、像素 56(兩個箭頭)。另外,「加篩選」那一排放不下時換到下一行:那排由 justify-between 改成 flex-wrap 加 justify-end,左邊那顆按鈕多 mr-auto;放得下時畫面不變,改這一處前後的截圖逐位元組相同,class 現在共 147",
+      "measured": { "elements": "355 → 359", "geo": 162, "class": 147, "style": 24, "pixels": { "within": [251, 234, 268, 551] } }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--group-action",
