@@ -91,7 +91,7 @@ const CLOSING_UNMOUNT_CAP_MS = 400
 /** 已經掛上「先重判」監聽的文件(一份文件一次,不卸) */
 const listeningDocuments = new WeakSet<Document>()
 /** 控件自己已經用掉這一下(非經守門;例:AgentPanel 分區判定留住的那一下)。 */
-export function markEscapeHandled(event: KeyEventLike): void {
+function markEscapeHandled(event: KeyEventLike): void {
   const native = nativeOf(event)
   native.preventDefault()
   handledByControl.add(native)

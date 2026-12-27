@@ -177,7 +177,7 @@ const ANCHOR_WIDTH = "--radix-popper-anchor-width"
 const HIDDEN = "data-anchor-hidden"
 const SHOWN = "data-anchor-shown"
 /** 錨點看不到、藏起來的浮層(一般擺法與蓋在錨點上) */
-export const HIDDEN_LAYER = `[${HIDDEN}],[data-cover-anchor-hidden]`
+const HIDDEN_LAYER = `[${HIDDEN}],[data-cover-anchor-hidden]`
 
 /** 這個元素此刻整個看不到(在視窗外,或被捲動區等裁切祖先整個裁掉) */
 export const isOutOfSight = (el: Element): boolean => coverAnchorHidden(el.getBoundingClientRect(), viewportOf(el), clipEdgesOf(el))
