@@ -455,8 +455,9 @@ export interface UseOverflowCollapseResult<C extends HTMLElement> {
    * `{ pinned: true }` = 常駐觸發鈕(一律顯示,見 `OverflowCollapseTriggerOptions`)
    */
   registerTrigger: (group?: string, options?: OverflowCollapseTriggerOptions) => (el: HTMLElement | null) => void
-  /** 註冊某一組旁邊的分隔線:該組**沒有觸發鈕**而且項目全部收起時,hook 連它一起隱藏(不留孤立的線,action-bar.spec.md 第五節) */
-  registerDivider: (group: string) => (el: HTMLElement | null) => void
+  /** 註冊一條分隔線(容器的直接子項),`name` 每條一個。線的左邊、或它與下一條線之間收到沒有看得見的東西時,hook 連它一起隱藏
+   *  (不留孤立的線,action-bar.spec.md 第五節;末端的「⋯」不算)。`name` 用某一組的名字 = 那一組**沒有觸發鈕**而且全部收起時也藏(線放在那一組後面時用) */
+  registerDivider: (name: string) => (el: HTMLElement | null) => void
   /** 收起的項目索引(由小到大) */
   overflowIndices: number[]
   /** 至少收起一項 */
@@ -799,22 +800,34 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   /** 這一輪不佔位的項目(產品自己寫 `hidden`,或 class 在這個寬度藏起來):不量、不收、不進選單 */
   const absent = React.useRef(new Set<number>())
 
+  /** 這一輪的列由分隔線切成幾段:`line` = 段前面那條(沒交給本 hook 的 = undefined)、`name` = 它登記的名字、`inside` = 段裡佔位的項目、
+   *  `fixed` = 段裡還有不會收的東西(沒註冊的子項、具名群組常駐的觸發鈕)。末端的「⋯」不算任何一段的東西 */
+  const sections = React.useRef<{ line?: HTMLElement; name?: string; inside: number[]; fixed: boolean }[]>([])
+  /** 這幾顆收起來之後哪幾條線要藏:線的左邊與後面那一段都還有看得見的東西才留(action-bar.spec.md 第五節);用群組名登記的,那一組整組收起也藏 */
+  const linesGone = React.useCallback((gone: Set<number>): HTMLElement[] => {
+    let before = false
+    return sections.current.flatMap(({ line, name, inside, fixed }) => {
+      const here = fixed || inside.some((i) => !gone.has(i))
+      const own = name === undefined || triggers.current.has(name) ? [] : [...items.current].filter(([i, r]) => r.group === name && !absent.current.has(i))
+      const drop = !before || !here || (own.length > 0 && own.every(([i]) => gone.has(i)))
+      before ||= here
+      return line && drop ? [line] : []
+    })
+  }, [])
+
   /** 照一個決定寫回 DOM(收起的項目 / 不需要的觸發鈕 / 孤立的分隔線 → hidden);常駐觸發鈕一律顯示、產品自己藏的不動 */
   const apply = React.useCallback((collapsed: Set<number>) => {
     const collapsedIn = new Map<string, number>()
-    const sizeOf = new Map<string, number>()
     for (const [i, r] of items.current) {
       if (absent.current.has(i)) continue
       r.el.hidden = collapsed.has(i)
       if (collapsed.has(i)) hiddenByHook.current.add(r.el); else hiddenByHook.current.delete(r.el)
-      sizeOf.set(r.group, (sizeOf.get(r.group) ?? 0) + 1)
       if (collapsed.has(i)) collapsedIn.set(r.group, (collapsedIn.get(r.group) ?? 0) + 1)
     }
     for (const [g, el] of triggers.current) el.hidden = !pinnedTriggers.current.has(g) && !collapsedIn.get(g)
-    for (const [g, el] of dividers.current) {
-      el.hidden = !triggers.current.has(g) && (sizeOf.get(g) ?? 0) > 0 && collapsedIn.get(g) === sizeOf.get(g)
-    }
-  }, [])
+    const lines = linesGone(collapsed)
+    for (const [, el] of dividers.current) el.hidden = lines.includes(el)
+  }, [linesGone])
 
   /** 攤開 → 量 → 決定 → 寫回;容器量不到寬(還沒排版 / 被藏起來)時照上一次的決定寫回、回 null */
   const decide = React.useCallback(function decideNow(remeasured = false): CollapseDecision | null {
@@ -878,6 +891,17 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       for (const [i, r] of mounted) if (axis.box(r.el) < 0.5 && axis.scroll(r.el) < 0.5) absent.current.add(i)
     }
     const records = mounted.filter(([i]) => !absent.current.has(i))
+    const indexOf = new Map<Element, number>(records.map(([i, r]) => [r.el, i]))
+    const nameOf = new Map<Element, string>([...dividers.current].map(([name, el]) => [el, name]))
+    sections.current = [{ inside: [], fixed: false }]
+    for (const child of Array.from(container.children)) {
+      const section = sections.current[sections.current.length - 1]
+      const item = indexOf.get(child)
+      if (nameOf.has(child)) sections.current.push({ line: child as HTMLElement, name: nameOf.get(child), inside: [], fixed: false })
+      else if (child.hasAttribute('data-action-divider')) sections.current.push({ inside: [], fixed: false })
+      else if (item !== undefined) section.inside.push(item)
+      else if (unregistered.has(child) ? child.getClientRects().length > 0 : [...triggers.current].some(([g, el]) => el === child && g !== DEFAULT_OVERFLOW_GROUP && pinnedTriggers.current.has(g))) section.fixed = true
+    }
     // ② 量(這一次讀版面就把下面要量的全部排好;一律版面盒 —— lib/layout-box.ts,祖先縮放中也量到不縮放時的寬)
     const contentW = axis.content(container)
     const edges = axis.box(container) - contentW // 同一刻量:下面把觸發鈕放回去之後,寬由內容決定的容器會變
@@ -952,8 +976,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const order = orderCollapseSteps(rawSteps)
     const triggerW = new Map<string, number>()
     for (const [g, el] of triggers.current) triggerW.set(g, footprint(el))
-    const dividerW = new Map<string, number>()
-    for (const [g, el] of dividers.current) dividerW.set(g, footprint(el))
+    const dividerW = new Map<HTMLElement, number>()
+    for (const [, el] of dividers.current) dividerW.set(el, footprint(el))
     for (const [el, [position, visibility]] of saved) { el.style.position = position; el.style.visibility = visibility }
     for (const [el, [flexGrow, flexBasis]] of atFloor) {
       el.style.flexGrow = flexGrow
@@ -981,27 +1005,24 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     }
     pendingProbe.current = null
     // ③ 決定:預先算好「做完前 k 步」時的內容寬與觸發鈕寬(k = 0…n)
-    const groupSize = new Map<string, number>()
-    for (const o of order) if (o.kind === 'collapse') groupSize.set(o.group, (groupSize.get(o.group) ?? 0) + 1)
-    const contentAt = [natural]
+    const linesW = (gone: Set<number>) => linesGone(gone).reduce((sum, el) => sum + (dividerW.get(el) ?? 0), 0)
+    const gone = new Set<number>()
+    const contentAt = [natural - linesW(gone)]
     const triggerAt = [0]
-    const collapsedIn = new Map<string, number>()
+    const opened = new Set<string>()
+    let content = natural
     for (const o of order) {
-      if (o.kind !== 'collapse') {
-        // 收成只剩圖示 / 換成下拉鈕:少掉「原本 − 精簡」的寬,不出觸發鈕
-        contentAt.push(contentAt[contentAt.length - 1] - o.reduce)
-        triggerAt.push(triggerAt[triggerAt.length - 1])
-        continue
-      }
-      const n = (collapsedIn.get(o.group) ?? 0) + 1
-      collapsedIn.set(o.group, n)
-      let content = contentAt[contentAt.length - 1] - o.reduce
+      // 收成只剩圖示 / 換成下拉鈕:少掉「原本 − 精簡」的寬,不出觸發鈕
+      content -= o.reduce
       let trigger = triggerAt[triggerAt.length - 1]
-      // 第一個收進這一組時才多出它的觸發鈕;常駐觸發鈕本來就在(已算進全部攤開的寬)
-      if (n === 1 && triggerW.has(o.group) && !pinnedTriggers.current.has(o.group)) trigger += triggerW.get(o.group)!
-      // 沒有觸發鈕的群組全部收起:它的分隔線一起藏(apply 同一條)
-      if (!triggerW.has(o.group) && n === groupSize.get(o.group) && dividerW.has(o.group)) content -= dividerW.get(o.group)!
-      contentAt.push(content)
+      if (o.kind === 'collapse') {
+        gone.add(o.i)
+        // 第一個收進這一組時才多出它的觸發鈕;常駐觸發鈕本來就在(已算進全部攤開的寬)
+        if (!opened.has(o.group) && triggerW.has(o.group) && !pinnedTriggers.current.has(o.group)) trigger += triggerW.get(o.group)!
+        opened.add(o.group)
+      }
+      // 藏起來的分隔線(apply 同一條)不佔位
+      contentAt.push(content - linesW(gone))
       triggerAt.push(trigger)
     }
     // 收到底還要多寬(收不掉的固定鈕、群組代表、觸發鈕、分隔線、間距加起來;全部攤開更窄就照攤開的)。跟容器此刻多寬無關,不會來回跳。
@@ -1026,7 +1047,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     apply(collapsed)
     // 外層的寬由內容決定時(依內容寬、直排靠左、表格格子):跟外層要的寬一律是全部攤開那麼寬,收掉的那一段由看不見的墊片補(styles/base.css)。
     // 不補的話收了就跟著變窄,外面再放寬也不知道
-    const room = natural - contentAt[k] - triggerAt[k]
+    const room = contentAt[0] - contentAt[k] - triggerAt[k]
     if (padsRoom && room > FIT_EPSILON_PX) {
       container.style.setProperty('--action-bar-room', `${room}px`)
       container.style.setProperty('--action-bar-gap', `${gap}px`)
@@ -1041,7 +1062,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // 收完仍放不下:做完 k 步之後(k 可能已是全部)工具列仍比容器寬,或(`Toolbar`)整排仍比上一層寬
     const overflowsAfterCollapse = spills || contentAt[k] + triggerAt[k] > contentW + FIT_EPSILON_PX
     return { indices: [...collapsed].sort((a, b) => a - b), groupOf, iconOnly, menu, overflowsAfterCollapse }
-  }, [apply, axis, onFolded, orientation, registeredElements, watch])
+  }, [apply, axis, linesGone, onFolded, orientation, registeredElements, watch])
 
   /**
    * 定案之後,握著焦點的那一顆不見了 → 焦點交給接替它的那一顆,不掉到 body;焦點還在、或已經在別處的不動:

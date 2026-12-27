@@ -10,7 +10,7 @@
  *   - 第六節「判斷標準」:沒有任何一組給 `overflow` = **末端溢出**(預設):整條一顆「⋯」在最末端,選單裡依群組用分隔線分段;
  *     任一組給了 `overflow` = **群組溢出**:各組收進自己的觸發鈕(圖示表達那一群、讀屏名稱帶群組名),⋯ 不出現(「不與末端溢出混用」)。
  *   - 第五節:群組之間自動放 `ButtonDivider`(理由 1 群組溢出右側 / 理由 2 兩側同類;產品分的群就是功能分群,理由 4 的兩個功能域 = 兩組各自的內容)。
- *     沒有觸發鈕的組整組收起時,它前面那條線一起藏(`registerDivider`,不留孤立的線)。
+ *     收到線的左邊、或它後面那一組沒有看得見的東西時,那條線一起藏(`registerDivider`,不留孤立的線;「⋯」不算)。
  *   - 第七節「量法」:收合只有一份 = `hooks/use-overflow-items.ts` `useOverflowCollapse`(本檔只是把它接好;priority / 群組代表 /
  *     常駐觸發鈕 / 只剩圖示 / 換成下拉鈕 / 收完仍放不下全部是那支 hook 的既有行為)。
  * ChromeHeader 不收合(header-canonical.spec.md「Layer 3」`contentRowRef` 那段的界線):標題列要收合 = 把 `<Toolbar>` 放進 ChromeHeader 的 children。
@@ -206,14 +206,14 @@ export function ToolbarGroup({ overflow, children }: ToolbarGroupProps) {
   const id = React.useId()
   const group = ctx.mode === 'group' ? `g${groupIndex}${id}` : END_GROUP
   const value = React.useMemo(() => ({ group, section: groupIndex }), [group, groupIndex])
-  // 沒有觸發鈕的組(群組溢出模式):整組收起時前面那條線一起藏 —— 有觸發鈕的組有群組代表、永遠不會整組收起
-  const registersDivider = ctx.mode === 'group' && overflow == null
+  // 前面那條線交給收合程式:左邊、或這一組收到沒有看得見的東西時一起藏(末端溢出全部的組共用一個群組名,線要有自己的名字)
+  const line = ctx.mode === 'group' ? group : `${groupIndex}${id}`
   return (
     <ToolbarGroupContext.Provider value={value}>
       {groupIndex > 0 && (
         <ButtonDivider
-          ref={registersDivider ? ctx.collapse.registerDivider(group) : undefined}
-          data-toolbar-divider={registersDivider ? group : undefined}
+          ref={ctx.collapse.registerDivider(line)}
+          data-toolbar-divider={line}
         />
       )}
       {children}

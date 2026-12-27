@@ -3,6 +3,7 @@
 /**
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「**寬度邊界**:放不下時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」」
  * @implements packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md#結構 「全部放得下時一顆都不收、沒有「⋯」,畫面與沒有收合時一模一樣」
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「線的左邊或後面那一組收光了,那條線就對不上第五節的四個理由,一起藏」
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**產品自己藏起來的不放出來**」
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**看不到寬的那幾顆換了字也算**:收在選單裡的字變短、只剩圖示的換了短的名稱,放得下了就當場放回來,不必等寬度再變」
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「焦點在觸發鈕或它打開的選單裡、全部放得下而觸發鈕不見了 → 選單關掉,焦點交給這次放回來的第一顆(停用、停不住的跳過)」
@@ -47,6 +48,8 @@
  *        hug-back    外層的寬由內容決定(依內容寬、直排靠左、行內、橫排直接放):拖窄收起來、再放寬 → 跟直接打開一樣,四顆都放回來(BulkActionBar、Toolbar);
  *        icon-density 先只剩圖示、有幾顆收在「⋯」裡,從寬鬆換回標準密度 → 跟直接用標準密度打開一樣(寬剛好多放得下一顆時,那一顆放回來);
  *        same-button 換字不重裝:已換成下拉鈕的分段選另一項(字長不同)→ 選單還開著、鈕是同一個元素;先只剩圖示、還有字的鈕換字 → 同一個元素;
+ *        lines       分兩、三組的 Toolbar 由寬到窄(末端溢出;以及第一組沒有收合鈕的群組溢出):分隔線左邊有看得見的按鈕、後面那一組也還有才畫,「⋯」不算;
+ *                    藏掉的線不再佔位:剛好放得下「第一組 + ⋯」的寬,第一組不被多收一顆;
  *        focus-back  從勾選框進列 → 開「⋯」鍵盤選「封存」、或在列上按「清除選取」清掉選取 → 焦點回勾選框,不跑去列後面的「下一頁」;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
  *        file-*      FileItem 列尾同一套(file-item.spec.md「Actions」的「放不下時收進「⋯」」;不是工具列):
@@ -93,7 +96,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'away', 'hug-back', 'icon-density', 'same-button', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'away', 'hug-back', 'icon-density', 'same-button', 'lines', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
   'file-fits', 'file-folds', 'file-name', 'file-menu', 'file-back', 'file-loop', 'file-hug', 'file-still', 'file-as-is', 'file-tab', 'file-list',
 ].sort()
 
@@ -120,7 +123,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
-import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+import { Toolbar, ToolbarGroup, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import * as flatten from 'ds-gate-flatten'
 
@@ -168,6 +171,17 @@ function Swap({ swap: { width, name } }) {
         <DropdownMenuContent><DropdownMenuRadioGroup value={phase} onValueChange={setPhase}>{PHASES.map(([v, text]) => <DropdownMenuRadioItem key={v} value={v}>{text}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuContent></DropdownMenu>
     : <SegmentedControl {...itemProps} aria-label="狀態" value={phase} onValueChange={setPhase}>{PHASES.map(([v, text]) => <SegmentedControlItem key={v} value={v}>{text}</SegmentedControlItem>)}</SegmentedControl>}</ToolbarItem>
   return <TooltipProvider><div style={{ width }}><Toolbar data-bar aria-label="訂單工具列" size="md">{name ? iconFirst(name, Download, 1) : phases}{plain(4)}</Toolbar></div></TooltipProvider>
+}
+// 分組的工具列:sizes = 每組幾顆;last = 最後一組有自己的收合鈕(群組溢出)
+function Grouped({ groups: { sizes, last, width } }) {
+  let n = 0
+  return (
+    <TooltipProvider><div style={{ width }}><Toolbar data-bar aria-label="訂單工具列" size="md">
+      {sizes.map((size, g) => <ToolbarGroup key={g} overflow={last && g === sizes.length - 1 ? { label: '更多整理', icon: Tag } : undefined}>
+        {Array.from({ length: size }, () => { const i = n++; return <ToolbarItem key={i} priority={last ? (g === 0 ? -9 : -i) : -i} menuItem={<DropdownMenuItem>{NAMES[i]}</DropdownMenuItem>}>{plain(i)}</ToolbarItem> })}
+      </ToolbarGroup>)}
+    </Toolbar></div></TooltipProvider>
+  )
 }
 function ExportAction() { return <Button variant="tertiary" size="md" startIcon={Download}>匯出整份報表</Button> }
 
@@ -273,7 +287,7 @@ function Files({ file: { w, hug, size, progress = 45, mode = 'rich', names = FIL
 }
 const root = createRoot(document.getElementById('root'))
 let key = 0
-window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.file ? <Files key={key} {...props} /> : props.kind ? <Renamed key={key} {...props} /> : props.hug ? <Hugged key={key} {...props} /> : props.icons ? <IconBar key={key} {...props} /> : props.swap ? <Swap key={key} {...props} /> : props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
+window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.file ? <Files key={key} {...props} /> : props.kind ? <Renamed key={key} {...props} /> : props.hug ? <Hugged key={key} {...props} /> : props.icons ? <IconBar key={key} {...props} /> : props.groups ? <Grouped key={key} {...props} /> : props.swap ? <Swap key={key} {...props} /> : props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
 window.__keys = flatten.flattenChildren
   ? flatten.flattenChildren([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
   : null
@@ -501,6 +515,20 @@ async function runVariant(page, label, mutate) {
     const relabeled = await firstButton()
     add('same-button', chosen.same && chosen.open && chosen.text === '等待主管核准' && relabeled.same && relabeled.text === '取消追蹤',
       `下拉鈕選「${chosen.text}」:選單${chosen.open ? '還開著' : '被關掉'}、${chosen.same ? '同一顆' : '重裝了'};換字「${relabeled.text}」:${relabeled.same ? '同一顆' : '重裝了'}`)
+    // 看得見的依序:b = 按鈕、d = 分隔線、t = 「⋯」
+    const row = async (groups, keep) => { await show(1280, { groups }, keep); return page.evaluate(() => [...document.querySelector('[data-bar]').children].filter((el) => el.getClientRects().length).map((el) => (el.hasAttribute('data-action-divider') ? 'd' : el.dataset.toolbarTrigger === '' ? 't' : 'b')).join('')) }
+    const lone = [], seenRows = new Set()
+    for (const [sizes, last] of [[[2, 2], false], [[2, 1, 2], false], [[1, 3], true]]) for (let width = 1000; width >= 40; width -= 40) {
+      const seen = await row({ sizes, last, width }, width < 1000)
+      seenRows.add(seen)
+      if (/^d|dd|dt|d$/.test(seen)) lone.push(`${sizes.join(' + ')} 顆 @${width}:${seen}`)
+    }
+    for (const want of [/^bbdbb/, /^bbd?t$/, /^d?t$/]) if (![...seenRows].some((seen) => want.test(seen))) throw new InstrumentError(`分組的工具列沒有走到 ${want}(看到 ${[...seenRows].join('、')})—— 量不到`)
+    await row({ sizes: [2, 2], width: 1000 })
+    const exact = await page.evaluate(() => { const bar = document.querySelector('[data-bar]'), [a, b] = [...bar.querySelectorAll('button')].map((x) => x.getBoundingClientRect().width); return Math.ceil(a + b + 2 * parseFloat(getComputedStyle(bar).columnGap)) })
+    await row({ sizes: [2, 2], width: 60 })
+    const firstKept = await row({ sizes: [2, 2], width: exact + Math.ceil(await page.evaluate(() => document.querySelector('[data-toolbar-trigger]').getBoundingClientRect().width)) })
+    add('lines', !lone.length && firstKept === 'bbt', `${lone.length ? `孤單的線:${lone.slice(0, 4).join(';')}` : `${seenRows.size} 種排法都沒有孤單的線`};剛好放得下第一組加「⋯」:${firstKept}`)
     // 一顆圖示連間距的寬由標準密度現算;剛好放得下 k 顆的寬,寬鬆時一定少一顆
     const iconRow = async (width, density, keep) => { await show(1280, { icons: { width, density } }, keep); return (await looks()).words }
     await iconRow(60)
@@ -908,6 +936,9 @@ const MUTANTS = [
   { id: 'icon-width-kept', what: '只剩圖示的換了名字,還用舊字的寬判斷放不放得下', file: HOOK, apply: (s) => replaceOnce(s, /, full: undefined \}\)/, ' })'), redWhen: (id) => id === 'icon-relabel' },
   { id: 'other-form-kept', what: '密度換了,沒畫出來的那一種樣子還用舊的寬(0.1.0-beta.167 起)', file: HOOK, apply: (s) => replaceOnce(s, /\(known\?\.\[form\]\?\.look \?\? look\) === look && known/, 'known'), redWhen: (id) => id === 'icon-density' },
   { id: 'width-in-look', what: '記著的寬連換字也作廢(換字就把那一顆拆掉重裝)', file: HOOK, apply: (s) => replaceOnce(s, /\[lookOf\(r\.el\), /, '[lookOf(r.el), layoutBorderBox(r.el).width, '), redWhen: (id) => id === 'same-button' },
+  { id: 'end-line-stays', what: '末端溢出的分隔線不交給收合程式(0.1.0-beta.168 修前):收到底剩「│ ⋯」', file: 'patterns/action-bar/toolbar.tsx', apply: (s) => replaceOnce(s, /ref=\{ctx\.collapse\.registerDivider\(line\)\}/, "ref={ctx.mode === 'group' ? ctx.collapse.registerDivider(line) : undefined}"), redWhen: (id) => id === 'lines' },
+  { id: 'first-group-line', what: '只看後面那一組收完沒,不看線的左邊', file: HOOK, apply: (s) => replaceOnce(s, /!before \|\| !here/, '!here'), redWhen: (id) => id === 'lines' },
+  { id: 'line-width-kept', what: '藏掉的分隔線還算在要佔的寬裡', file: HOOK, apply: (s) => replaceOnce(s, /contentAt\.push\(content - linesW\(gone\)\)/, 'contentAt.push(content)'), redWhen: (id) => id === 'lines' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
   { id: 'file-no-collapse', what: '檔案卡的鈕不收(0.1.0-beta.167 起的樣子)', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return false'), redWhen: (id) => ['file-folds', 'file-name', 'file-menu', 'file-back', 'file-tab', 'file-list'].includes(id) },
   { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /\{ maxWidth: description \? '4rem' : '2em' \}/, "{ [description ? 'minWidth' : 'maxWidth']: description ? '4rem' : '2em' }"), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab'].includes(id) },
