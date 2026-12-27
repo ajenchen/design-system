@@ -642,7 +642,7 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
         if (!isViewMode && !disabled && !e.defaultPrevented) focusLabelledControl(e.currentTarget, e.target)
       },
     }
-    // 外層只轉「點在空白處」的那一下(= 自己、那層 inline-flex,有次要動作時再加標籤行那一層);label.click() 走瀏覽器原生的 label 行為。
+    // 外層只轉「點在空白處」的那一下(= 自己、那層 inline-flex、裝 ⓘ 的格子,有次要動作時再加標籤行那一層);label.click() 走瀏覽器原生的 label 行為。
     // 點在 <label>、ⓘ、次要動作上的不轉(各自有自己的行為)
     const forwardBlankClick = (e: React.MouseEvent<HTMLElement>) => {
       const target = e.target as Element
@@ -653,7 +653,7 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
     // 這一層與裡面的字都要能縮到外層那麼寬(max-w-full / min-w-0),長字才斷得開、ⓘ 與動作不被擠走;有次要動作時點了算空白處(data-field-label-row)
     const labelLine = (
       <span
-        className="inline-flex items-center gap-1 min-w-0 max-w-full"
+        className="inline-flex items-start gap-1 min-w-0 max-w-full"
         data-field-label-row={labelAction != null ? '' : undefined}
       >
         <TextTag {...(split ? labelAttrs : {})} className="min-w-0">
@@ -669,8 +669,9 @@ const FieldLabel = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
         </TextTag>
         {/* ⓘ = 公開元件 InfoTooltip(長相、游標、讀屏名稱的理由都住 info-tooltip.tsx / info-tooltip.spec.md)。
             size="md" 明寫:標籤字級固定 text-body、不隨欄位尺寸變(field-context.ts FIELD_TEXT_CLASS),
-            所以 ⓘ 固定 16,不跟著外面可能有的列尺寸走 */}
-        {showInfo && info && <InfoTooltip info={info} size="md" />}
+            所以 ⓘ 固定 16,不跟著外面可能有的列尺寸走。
+            放在一行高格子裡:標籤換行時 ⓘ 留在第一行(element-anatomy.spec.md「第一行中線」);格子裡 ⓘ 上下的空白照舊算標籤的空白處 */}
+        {showInfo && info && <span className="line-slot shrink-0" data-field-label-row=""><InfoTooltip info={info} size="md" /></span>}
       </span>
     )
     return (
