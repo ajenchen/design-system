@@ -94,6 +94,7 @@
     "test:overlay-header-actions": "node scripts/gates/browser/overlay-header-actions-invariant.mjs --selftest",
     "test:field-view-font-size": "node scripts/gates/browser/field-view-font-size-invariant.mjs --selftest",
     "test:control-value": "node scripts/gates/browser/control-value-invariant.mjs --selftest",
+    "test:picker-open": "node scripts/gates/browser/picker-open-invariant.mjs --selftest",
     "test:field-group-columns": "node scripts/gates/browser/field-group-columns-invariant.mjs --selftest",
     "test:radio-group-tab-stop": "node scripts/gates/browser/radio-group-tab-stop-invariant.mjs && node scripts/gates/browser/radio-group-tab-stop-invariant.mjs --selftest",
     "test:action-bar-toolbar": "npm run test:action-bar-toolbar-scan && npm run test:action-bar-toolbar-selftest-1 && npm run test:action-bar-toolbar-selftest-2",

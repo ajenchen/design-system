@@ -411,6 +411,7 @@
     "gate:scripts/gates/browser/overlay-story-contract-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/pagination-narrow-ladder-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs": "ui-render",
+    "gate:scripts/gates/browser/picker-open-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/pointer-focus-ring-inventory.mjs": "ui-render",
     "gate:scripts/gates/browser/radio-group-tab-stop-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/radius-usage-invariant.mjs": "ui-render",
