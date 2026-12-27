@@ -535,6 +535,7 @@ const SINGLE_TAG_STORIES = Object.freeze(['design-system-components-select-設�
 const CLIP_LONG_TEXT = '很長的標籤名稱'.repeat(4).slice(0, 24)
 const CLIP_KINDS = Object.freeze({ one: '單行只有一顆', many: '單行多顆', wrap: '換行', single: '單選' })
 /** 單行只有一顆的標籤,離同一列的圖示、唯讀欄位的外框至少這麼多(combobox.spec.md「只選一個時先用掉右邊的空隙才截字」) */
+// @value-source: packages/design-system/src/components/Combobox/combobox.spec.md 「編輯、檢視伸到離箭頭 4px,唯讀沒有箭頭,伸到離外框 4px(跟左邊一樣)」
 const SOLE_GAP_PX = 4
 const CLIP_PROBE = async ({ widths, longText, tolerance, soleGap }) => {
   const num = (v) => parseFloat(v) || 0
