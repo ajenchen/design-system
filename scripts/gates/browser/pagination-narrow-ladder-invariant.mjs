@@ -636,6 +636,8 @@ const PLACES = {
   '完整、外層依內容寬': [true, '', (bar) => <div style={{ width: 'fit-content', maxWidth: '100%' }}>{bar}</div>],
   '完整、產品改成置中': [true, 'together', (bar) => <div>{bar}</div>, 'justify-center'],
   '完整、格線依內容分欄': [true, '', (bar) => <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: 8 }}>{title}{bar}</div>],
+  '完整、格線依內容分欄、標題會縮': [true, '', (bar) => <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: 8 }}>{yields}{bar}</div>],
+  '頁碼、格線平分': [false, '', (bar) => <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>{yields}{bar}</div>],
   '完整、標題照規格寫': [true, 'right', row({}, spec)],
   '頁碼、標題照規格寫': [false, 'right', row({}, spec)],
   '完整、標題會縮': [true, 'right', row({}, yields)],
@@ -743,7 +745,8 @@ const PLACE_MUTANTS = [
   ['產品改成置中也照樣多要', (src) => replaceOnce(src, /alone \|\| getComputedStyle\(nav\)\.justifyContent === 'space-between'/, 'true'), ['位置']],
   ['跟標題平分這一排', (src) => replaceOnce(src, /flex min-w-0 max-w-full/, 'flex min-w-0 max-w-full flex-1'), ['太早收', '位置']],
   ['收到底還被旁邊擠窄', (src) => replaceOnce(src, /const floor = [^\n]+/, "const floor = ''"), ['凸出', '位置', '旁邊變了']],
-  ['把旁邊當時的下限寫成數字', (src) => replaceOnce(src, /const floor = [^\n]+/, "const beside = nav.parentElement!.querySelector<HTMLElement>('[data-least]')\n    const floor = beside ? `min(${needRef.current[0]}px, calc(100% - ${Number(beside.dataset.least) + 8}px))` : ''"), ['位置', '旁邊變了']],
+  ['把旁邊當時的下限寫成數字', (src) => replaceOnce(src, /const floor = [^\n]+/, "const beside = nav.parentElement!.querySelector<HTMLElement>('[data-least]')\n    const floor = beside ? `min(${needRef.current[0]}px, 100% - ${Number(beside.dataset.least) + 8}px)` : ''"), ['凸出', '位置', '旁邊變了']],
+  ['最窄寫成外層的比例', (src) => replaceOnce(src, /const floor = [^\n]+/, "const floor = last ? `min(${Math.ceil(last)}px, 100%)` : ''"), ['凸出', '旁邊變了']],
   ['寬是 0 就當成整塊藏著', (src) => replaceOnce(src, /!nav\.getClientRects\(\)\.length/, 'nav.clientWidth === 0'), ['放不回來']],
 ]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)

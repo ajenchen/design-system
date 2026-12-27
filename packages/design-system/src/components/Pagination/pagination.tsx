@@ -89,7 +89,6 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   /** 記下那些寬時的排版條件(間距、上一頁鈕的高):換了密度才會不同,換階、翻頁都不會變 */
   const layoutRef = React.useRef('')
   /** 寫在分頁列上的最窄;跟元素上的不同 = 產品自己寫了,不動它 */
-  const floorRef = React.useRef('')
   const wroteRef = React.useRef('')
   const rewatchRef = React.useRef(() => {})
   /** 換階那一刻整列的控件(原順序),與握著焦點的是第幾顆(不在這一列 = -1) */
@@ -129,12 +128,13 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     // 產品把完整形態改成別的排法時不多要:多要的寬會推走旁邊那一塊
     const asks = spare > 0 && (alone || getComputedStyle(nav).justifyContent === 'space-between')
     // 不准比收到底還窄,同一排會縮的(標題)才會繼續讓。只跟自己有關,旁邊怎麼變都不會過期;
-    // 知道收到底多寬之後每一階都寫著:只寫在最後一階的話,有兩階一樣寬時會來回換
+    // 知道收到底多寬之後每一階都寫著:只寫在最後一階的話,有兩階一樣寬時會來回換。
+    // 不寫成外層的比例(`100%`):放在格線裡時,瀏覽器分欄寬先把比例當 0,等於沒有最窄
     const last = needRef.current[NARROW_TIERS - 1]
-    const floor = last ? `min(${Math.ceil(last)}px, 100%)` : ''
-    const ours = nav.style.minWidth ? nav.style.minWidth === floorRef.current : getComputedStyle(nav).minWidth === '0px'
+    const floor = last ? `${Math.ceil(last)}px` : ''
+    const ours = nav.style.minWidth ? nav.style.minWidth === wroteRef.current : getComputedStyle(nav).minWidth === '0px'
     yield
-    if (ours && floor !== wroteRef.current) { nav.style.minWidth = wroteRef.current = floor; floorRef.current = nav.style.minWidth }
+    if (ours && floor !== wroteRef.current) nav.style.minWidth = wroteRef.current = floor
     if (asks) Object.assign(first.style, { width: `${own + spare}px`, minWidth: 'max-content', flexShrink: '1' })
     yield
     const avail = nav.clientWidth
