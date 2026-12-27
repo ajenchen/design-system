@@ -258,6 +258,24 @@ function focusedPanel(): AppShellPanelId | 'main' | null {
  */
 const LAYOUT_CAUSED: ReadonlySet<LayoutAction['type']> = new Set(['resize', 'set-main-min-width', 'set-content-type', 'request-right', 'navigate-main-from-agent'])
 
+/** 收回登記:還是自己登記的那一筆才拿掉(已經換人就不動) */
+function unregister<P extends string, T>(
+  ref: React.MutableRefObject<Partial<Record<P, T>>>,
+  setState: React.Dispatch<React.SetStateAction<Partial<Record<P, T>>>>,
+  panel: P,
+  entry: T,
+) {
+  const without = (all: Partial<Record<P, T>>) => {
+    if (all[panel] !== entry) return all
+    const rest = { ...all }
+    delete rest[panel]
+    return rest
+  }
+  if (ref.current[panel] !== entry) return
+  ref.current = without(ref.current)
+  setState(without)
+}
+
 function useAppShellLayoutEngine(options: {
   mainMinWidth: number
   asideOpen: boolean
@@ -490,16 +508,7 @@ function useAppShellLayoutEngine(options: {
           dispatch({ type: 'set-content-type', panel, contentType: registration.contentType })
         }
       }
-      return () => {
-        if (widthRegsRef.current[panel] !== entry) return
-        const { [panel]: _gone, ...rest } = widthRegsRef.current
-        widthRegsRef.current = rest
-        setWidthRegs((prev) => {
-          if (prev[panel] !== entry) return prev
-          const { [panel]: _removed, ...others } = prev
-          return others
-        })
-      }
+      return () => unregister(widthRegsRef, setWidthRegs, panel, entry)
     },
     registerOpen: (panel, registration, setOpen) => {
       if (panel === 'right') return () => {}
@@ -514,16 +523,7 @@ function useAppShellLayoutEngine(options: {
         stateRef.current = { ...s, menuOverlayActive: false }
         setModel((m) => ({ ...m, menuOverlayActive: false }))
       }
-      return () => {
-        if (openOwnersRef.current[panel] !== owner) return
-        const { [panel]: _gone, ...rest } = openOwnersRef.current
-        openOwnersRef.current = rest
-        setOpenOwners((prev) => {
-          if (prev[panel] !== owner) return prev
-          const { [panel]: _removed, ...others } = prev
-          return others
-        })
-      }
+      return () => unregister(openOwnersRef, setOpenOwners, panel, owner)
     },
     registerMenuRail: (hasRail) => {
       setMenuHasRail(hasRail)
