@@ -187,7 +187,7 @@ const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).jo
  *   - 時間段也認這個語系的上下午(`YYYY/MM/DD 下午2:30`、`2026/07/05 2:30 PM`):顯示跟語系之後輸入框裡就是這種寫法,
  *     解析交給 range-format.ts `parseTimeText`(上下午的字從 Intl formatToParts 反推,不寫死;DATE-TIME(定)2026-11-26)
  *   - native `Date.parse()` fallback(handle 'Mar 12 2025' 等英文 RFC;US `MM/DD/YYYY` 亦由此判讀,ambiguous):
- *     年、月、日三段要齊(`typedFallbackDate`),缺一段的字(「7/15」「5」)瀏覽器會自己補成 2001 年,一律不合法
+ *     年、月、日三段要齊(`typedFallbackDate`),三段之間用哪種分隔都收;缺一段的字(「7/15」「5」「2026/05」)瀏覽器會自己補,一律不合法
  *   ⚠️ 不支援 EU `DD/MM/YYYY`:無專屬 parser branch;native Date.parse 把 slash 日期當 US MM/DD,
  *      `31/12/2026`(月 > 12)直接 Invalid。v1 known-gap,需 EU 請走 formatOptions/locale 或另加 parser branch。
  *
@@ -196,13 +196,22 @@ const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).jo
  *
  */
 const TYPED_MONTH = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
-const TYPED_WEEKDAY = '(?:(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?)(?:day)?[.,]*\\s+)?'
-const TYPED_FALLBACK_PATTERNS: ReadonlyArray<readonly [RegExp, 'mdy' | 'dmy' | 'ymd']> = [
-  [/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?=$|[\s,])/, 'mdy'],
-  [new RegExp(`^${TYPED_WEEKDAY}${TYPED_MONTH}[.,]?[\\s-]+(\\d{1,2})(?:,\\s*|[\\s-]+)(\\d{4})(?=$|[\\s,])`, 'i'), 'mdy'],
-  [new RegExp(`^${TYPED_WEEKDAY}(\\d{1,2})[\\s-]+${TYPED_MONTH}[.,]?[\\s-]+(\\d{4})(?=$|[\\s,])`, 'i'), 'dmy'],
-  [new RegExp(`^(\\d{4})[\\s-]+${TYPED_MONTH}[.,]?[\\s-]+(\\d{1,2})(?=$|[\\s,])`, 'i'), 'ymd'],
-]
+const TYPED_WEEKDAY = '(?:(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?)(?:day)?[\\s,./-]+)?'
+/** 時間寫在日期前面(「14:30 2026/07/05」) */
+const TYPED_LEADING_TIME = '(?:\\d{1,2}(?::\\d{2}){1,2}(?:\\s*[ap]m)?\\s+)?'
+const TYPED_DAY = '(\\d{1,2})'
+const TYPED_YEAR = '(\\d{4}|\\d{2})'
+/** 兩個數字之間一定要有分隔(空白、逗號、點、斜線、橫線、兩位數年前面的「'」,可以混用);英文月份旁邊可以省 */
+const TYPED_GAP = "[\\s,./'-]+"
+const TYPED_LOOSE_GAP = "[\\s,./'-]*"
+/** 三段的先後,不逐一列寫法;前面可以有時間或星期,後面可以有一個點(「2026. 07. 15.」)、再接時間(對不對由瀏覽器讀) */
+const TYPED_FALLBACK_PATTERNS = ([
+  [TYPED_DAY + TYPED_GAP + TYPED_DAY + TYPED_GAP + TYPED_YEAR, 'mdy'],
+  [`(\\d{4})${TYPED_GAP}${TYPED_DAY}${TYPED_GAP}${TYPED_DAY}`, 'ymd'],
+  [TYPED_MONTH + TYPED_LOOSE_GAP + TYPED_DAY + TYPED_GAP + TYPED_YEAR, 'mdy'],
+  [TYPED_DAY + TYPED_LOOSE_GAP + TYPED_MONTH + TYPED_LOOSE_GAP + TYPED_YEAR, 'dmy'],
+  [`(\\d{4})${TYPED_LOOSE_GAP}${TYPED_MONTH}${TYPED_LOOSE_GAP}${TYPED_DAY}`, 'ymd'],
+] as const).map(([source, order]) => [new RegExp(`^${TYPED_LEADING_TIME}${TYPED_WEEKDAY}${source}(?=\\.?(?:$|[\\s,]))`, 'i'), order] as const)
 const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
 /**
@@ -210,6 +219,7 @@ const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep
  * 沒有它,缺年的字變 2001 年、「02/30/2026」進位成 3/2、帶時區的字在別的時區差一天,都不會標錯。
  */
 function typedFallbackDate(text: string): Date | null {
+  if (/:[6-9]\d/.test(text)) return null // 分、秒越界:「May 20 2026 10:75」瀏覽器會讀成 10:00
   for (const [pattern, order] of TYPED_FALLBACK_PATTERNS) {
     const match = text.match(pattern)
     if (!match) continue
@@ -218,7 +228,7 @@ function typedFallbackDate(text: string): Date | null {
     const month = /^\d/.test(monthText) ? Number(monthText) - 1 : MONTH_KEYS.indexOf(monthText.slice(0, 3))
     const parsed = new Date(text)
     if (isNaN(parsed.getTime()) || parsed.getMonth() !== month || parsed.getDate() !== Number(part('d'))) return null
-    if (part('y').length === 4 && parsed.getFullYear() !== Number(part('y'))) return null
+    if (parsed.getFullYear() % 10 ** part('y').length !== Number(part('y'))) return null
     return parsed
   }
   return null

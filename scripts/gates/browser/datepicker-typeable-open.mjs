@@ -117,6 +117,7 @@ const hOption=(column,text)=>`[data-radix-popper-content-wrapper] [role="listbox
 const hDay=(iso)=>`[data-radix-popper-content-wrapper] [data-day="${iso}"] button`
 const hButton=(text)=>`[data-radix-popper-content-wrapper] button:has-text("${text}")`
 const hField='#field [data-field-mode]'
+const H_LOCALES='zh-TW zh-CN zh-HK ja-JP ko-KR en-US en-GB en-CA en-AU en-ZA en-IN en-SG en-NZ en-IE en-PH en-MY fr-FR fr-CA de-DE es-ES es-MX pt-BR it-IT nl-NL sv-SE da-DK nb-NO fi-FI pl-PL tr-TR vi-VN th-TH id-ID ms-MY hu-HU lt-LT cs-CZ ru-RU uk-UA hi-IN ar-EG he-IL fa-IR'.split(' ')
 /** 一列 = 裝一個欄位、做動作、回 null(符合)或一句說明;tz 沒寫 = Asia/Taipei */
 const H_ROWS={
   'H-unchanged':{title:'可打字欄位只是經過(聚焦 → Tab):值不變、不送 onChange、不標錯 —— en-GB / de-DE 日月順序、只顯示月日、帶秒、中文長格式',run:async(h)=>{
@@ -136,6 +137,23 @@ const H_ROWS={
     for(const [typed,want,props] of [['2026/08/09','2026-08-09'],['07/15/2026','2026-07-15'],['7/15/26','2026-07-15'],['Mar 12 2026','2026-03-12'],['Thu, 12 March 2026','2026-03-12'],['July 5, 2026, 2:30 PM','2026-07-05T14:30:00',{showTime:true,locale:'en-US'}]]){
       const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify([want])||s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want}`)
     }
+    return bad.join(';')||null }},
+  'H-typed-spellings':{title:'年月日齊就收,不管三段用什麼隔開、月份寫數字或英文、年寫四位或兩位、前面有沒有星期',run:async(h)=>{
+    const bad=[]
+    for(const typed of ['2026 05 20','5 20 2026','May 20, 26','20-May-26',"20 May '26","5/20'26",'20.May.2026','May/20/2026','May20, 2026','2026.May.20','2026. 05. 20.','Wed 5/20/2026','wednesday, MAY 20 2026']){
+      const s=await h.typed(typed); if(JSON.stringify(s.calls)!=='["2026-05-20"]'||s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 2026-05-20`)
+    }
+    return bad.join(';')||null }},
+  'H-typed-own-text':{title:'欄位自己顯示的字原樣打回去:瀏覽器讀得出同一個時刻的都要收(43 個語系 × 只有日期、時分、時分秒);時間寫在前面、逗號後接時間也收',run:async(h)=>{
+    const bad=[]; let own=0
+    const check=async(typed,want,props)=>{ const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify([want])||s.invalid) bad.push(`${props.locale??''}「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want}`) }
+    for(const [value,props] of [['2026-07-15',{}],['2026-07-15T14:30:00',{showTime:true}],['2026-07-15T14:30:15',{showTime:true,showSeconds:true}]]) for(const locale of H_LOCALES){
+      await h.show({kind:'date',value,props:{typeable:true,locale,...props}}); const shown=await h.text()
+      if(!await h.page.evaluate(([a,b])=>new Date(a).getTime()===new Date(b.includes('T')?b:b+'T00:00').getTime(),[shown,value])) continue // 瀏覽器讀不出來、或讀成別的時刻(日在前面的寫法):不在這一條
+      own+=1; await check(shown,value,{locale,...props})
+    }
+    if(own<20) bad.push(`只有 ${own} 種寫法量得到,清單或欄位顯示變了`)
+    for(const typed of ['2026/07/05,14:30','2026/07/05, 2:30 PM','14:30 2026/07/05','2:30 pm July 5, 26']) await check(typed,'2026-07-05T14:30:00',{showTime:true})
     return bad.join(';')||null }},
   'H-error-ref':{title:'打錯時錯誤訊息只指到真的有的那一行:欄位自己驗出格式錯不指、Field 標錯時指到它的錯誤說明',run:async(h)=>{
     const bad=[]
@@ -249,7 +267,7 @@ const H_ROWS={
     return bad.join(';')||null }},
   'H-typed-partial':{title:'缺一段、不存在、或換了時區就差一天的字:標錯、不送 onChange',run:async(h)=>{
     const bad=[]
-    for(const typed of ['7/15','5','abc 5','2026','2026-07','Mar 2026','02/30/2026','Thu, 12 Mar 2026 23:00:00 GMT']){ const s=await h.typed(typed); if(s.calls.length||!s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?'':' 沒標錯'}`) }
+    for(const typed of ['7/15','5','abc 5','2026','2026-07','Mar 2026','02/30/2026','2026 2 30','Feb 30, 26','May 20 10:30','20 May 14:30','31/12/2026','10:30 5/20','10:30 2026/05','2026/07/15, 25:99','May 20 2026 10:75','Thu, 12 Mar 2026 23:00:00 GMT']){ const s=await h.typed(typed); if(s.calls.length||!s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?'':' 沒標錯'}`) }
     return bad.join(';')||null }},
   'H-error-border':{title:'打錯格式、打進不可選的日子:外框跟 error 同色',run:async(h)=>{
     const bad=[]
@@ -377,6 +395,15 @@ const H_MUTANTS=[
   {title:'框清空就立刻收 ×(焦點正要去 × 時掉到頁面)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/ \|\| clearHeld\)/,')')},
   {title:'× 收不掉(離開 × 之後還留著)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/setClearHeld\(!!clear\?\.contains\(document\.activeElement\)\)/,'void clear')},
   {title:'寬鬆解析沒有守門(缺一段的字照收)',file:H_DP,red:['H-typed-partial'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/const parsed = typedFallbackDate\(trimmed\)\n/,'const parsed = isNaN(new Date(trimmed).getTime()) ? null : new Date(trimmed)\n')},
+  {title:'分隔與寫法一種一種列(修前)',file:H_DP,red:['H-typed-spellings','H-typed-own-text'],run:['H-typed-ok','H-typed-partial'],apply:(s)=>replaceOnce(s,/const TYPED_FALLBACK_PATTERNS = [\s\S]*? as const\)\n/,`const TYPED_FALLBACK_PATTERNS = [
+  [/^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4}|\\d{2})(?=$|[\\s,])/, 'mdy'],
+  [new RegExp(\`^\${TYPED_WEEKDAY}\${TYPED_MONTH}[.,]?[\\\\s-]+(\\\\d{1,2})(?:,\\\\s*|[\\\\s-]+)(\\\\d{4})(?=$|[\\\\s,])\`, 'i'), 'mdy'],
+  [new RegExp(\`^\${TYPED_WEEKDAY}(\\\\d{1,2})[\\\\s-]+\${TYPED_MONTH}[.,]?[\\\\s-]+(\\\\d{4})(?=$|[\\\\s,])\`, 'i'), 'dmy'],
+] as const\n`)},
+  {title:'英文月份旁邊一定要有分隔',file:H_DP,red:['H-typed-spellings'],run:['H-typed-ok','H-typed-partial'],apply:(s)=>replaceOnce(s,/(const TYPED_LOOSE_GAP = "[^"]*)\*"/,'$1+"')},
+  {title:'日期前面不能有時間',file:H_DP,red:['H-typed-own-text'],run:['H-typed-ok','H-typed-spellings'],apply:(s)=>replaceOnce(s,/\^\$\{TYPED_LEADING_TIME\}/,'^')},
+  {title:'日後面不能有點',file:H_DP,red:['H-typed-spellings','H-typed-own-text'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/\(\?=\\\\\.\?\(\?:\$\|\[\\\\s,\]\)\)/,'(?=$|[\\\\s,])')},
+  {title:'分、秒越界照收',file:H_DP,red:['H-typed-partial'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/if \(\/:\[6-9\]\\d\/\.test\(text\)\) return null/,'')},
   {title:'外框不跟打錯的狀態變紅',file:H_DP,red:['H-error-border'],run:['H-typed-partial'],apply:(s)=>replaceOnce(s,/size, error: error \|\| inputInvalid \}/,'size, error }')},
   {title:'日期加時間「此刻」不對齊步進',file:H_DP,red:['H-now-step'],run:['H-time-first'],apply:(s)=>replaceOnce(s,/nowTimeParts\(now, steps\)/,'{ hours: now.getHours(), minutes: now.getMinutes(), seconds: now.getSeconds() }')},
   {title:'單日:今天不可選仍拿今天湊值',file:H_DP,red:['H-time-first'],run:['H-range-time-first','H-no-confirm'],apply:(s)=>replaceOnce(s,/if \(!panelDate && todayUnavailable\) \{ setPendingTime\(time\); return \}/,'')},
