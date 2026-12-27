@@ -222,7 +222,6 @@ function DataTableFilterPanelInner<TData extends RowData>({
   ...props
 }: DataTableFilterPanelProps<TData>, ref: React.ForwardedRef<HTMLDivElement>): React.ReactElement {
   const widthFloor = value.mode === 'nested' ? FILTER_PANEL_FLOOR_NESTED : FILTER_PANEL_FLOOR_FLAT
-  const rowMinWidth = panelRowMinWidth(widthFloor)
   useWarnBelowPanelFloor('DataTableFilterPanel', width == null ? undefined : width + (value.mode === 'nested' ? FILTER_NESTED_EXTRA_PX : 0), widthFloor)
   // 整批動作(恢復預設 / 清除全部)按下後:焦點交給「加篩選」(停用時給 ×)、polite 播報結果(lib/panel-bulk-action.tsx)
   const addRef = React.useRef<HTMLButtonElement>(null)
@@ -338,6 +337,8 @@ function DataTableFilterPanelInner<TData extends RowData>({
   const nestedTree = value.mode === 'nested' ? value : null
   // 整個面板一種寬:有任何一條是兩個日期(「介於」)就全部換排法(data-table-filter-group.tsx「三格的寬」)
   const rowLayout = filterRowLayout(value.mode === 'flat' ? value.children : value.children.flatMap((g) => g.children), filterableColumns)
+  // 平常的排法窄的時候自己讓寬,不必停在下限的列寬(data-table-filter-group.tsx `NARROW`)
+  const rowMinWidth = rowLayout.narrow ? '0px' : panelRowMinWidth(widthFloor)
   const updateGroup = (groupId: string, patch: Partial<FilterGroup>) => {
     if (!nestedTree) return
     onChange({
@@ -452,6 +453,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
             onRemove={(trigger) => { focusAfterPanelRowRemoval(bodyRef.current, trigger, addRef.current); removeFlatCondition(cond.id) }}
             minWidth={rowMinWidth}
             layout={rowLayout}
+            mode="flat"
             labels={labels}
           />
         ))}

@@ -93,6 +93,7 @@ const VALUE_FIT = '15.375rem' // 246
 // 相鄰兩格共用一道框線(FieldControlGroup 往左疊 1px):三格的寬加起來比整排多 2px,第二格的軌道比畫出來的窄 1px
 const FIELD_TRACK = `clamp(${FIELD_MIN}, 100% - ${OPERATOR_MAX} - ${VALUE_FIT} + 2px, ${FIELD_MAX})`
 const OPERATOR_TRACK = `calc(clamp(${OPERATOR_MIN}, 100% - ${FIELD_MIN} - ${VALUE_FIT} + 2px, ${OPERATOR_MAX}) - 1px)`
+type FilterRowMode = 'flat' | 'nested'
 interface FilterRowLayout {
   /** 「且 / 或」那一欄;fit = 照字寬 */
   conjunction: React.CSSProperties
@@ -100,13 +101,36 @@ interface FilterRowLayout {
   tracks: string
   /** 沒有值的條件(「已設定」等):條件補滿,欄位照樣跟別列對齊 */
   tracksNoValue: string
+  /** 視窗比面板下限窄時(`NARROW`)換成這一組;沒有 = 寬不變,列停在下限時的寬(lib/panel-width.ts `panelRowMinWidth`) */
+  narrow?: { tracks: string; tracksNoValue: string }
 }
+// 平常那種排法在下限時,值剩 126:更窄就照「介於」同一套讓法 —— 「且 / 或」縮到剛好、欄位讓到 106、條件讓到 116,值留 126,再不夠才左右捲
+const PLAIN_OPERATOR_MAX = '7.5rem' // 120
+const PLAIN_VALUE_FIT = '7.875rem' // 126
+const PLAIN_FIELD_NARROW = `clamp(${FIELD_MIN}, 100% - ${PLAIN_OPERATOR_MAX} - ${PLAIN_VALUE_FIT} + 2px, ${FIELD_MAX})`
+const PLAIN_OPERATOR_NARROW = `calc(clamp(${OPERATOR_MIN}, 100% - ${FIELD_MIN} - ${PLAIN_VALUE_FIT} + 2px, ${PLAIN_OPERATOR_MAX}) - 1px)`
 const PLAIN_LAYOUT: FilterRowLayout = {
   conjunction: { width: '5rem', alignContent: 'center' },
   fit: false,
-  tracks: `${FIELD_MAX} calc(7.5rem - 1px) minmax(0, 1fr)`,
+  tracks: `${FIELD_MAX} calc(${PLAIN_OPERATOR_MAX} - 1px) minmax(0, 1fr)`,
   tracksNoValue: `${FIELD_MAX} minmax(0, 1fr)`,
+  narrow: { tracks: `${PLAIN_FIELD_NARROW} ${PLAIN_OPERATOR_NARROW} minmax(0, 1fr)`, tracksNoValue: `${PLAIN_FIELD_NARROW} minmax(0, 1fr)` },
 }
+/** 視窗比面板下限窄 = 下限 + 左右各 1rem(巢狀的下限多 120px = 7.5rem)。三格最少 346 = 106 + 116 + 126 − 共用框線 2 */
+const NARROW = {
+  flat: {
+    conjunction: 'max-[37rem]:!w-auto max-[37rem]:max-w-20',
+    fit: 'hidden max-[37rem]:block',
+    text: 'max-[37rem]:w-0 max-[37rem]:whitespace-nowrap',
+    cells: 'max-[37rem]:w-0 max-[37rem]:min-w-[21.625rem] max-[37rem]:grid-cols-[var(--filter-tracks-narrow)]',
+  },
+  nested: {
+    conjunction: 'max-[44.5rem]:!w-auto max-[44.5rem]:max-w-20',
+    fit: 'hidden max-[44.5rem]:block',
+    text: 'max-[44.5rem]:w-0 max-[44.5rem]:whitespace-nowrap',
+    cells: 'max-[44.5rem]:w-0 max-[44.5rem]:min-w-[21.625rem] max-[44.5rem]:grid-cols-[var(--filter-tracks-narrow)]',
+  },
+} as const
 const RANGE_LAYOUT: FilterRowLayout = {
   conjunction: { maxWidth: '5rem', alignContent: 'center' },
   fit: true,
@@ -126,9 +150,10 @@ const CELL = '!w-auto !min-w-0'
 // ── ConjunctionLabel ───────────────────────────────────────────────────
 
 function ConjunctionLabel({
-  index, conjunction, onChange, layout, labels,
+  index, conjunction, onChange, layout, mode, labels,
 }: {
   layout: FilterRowLayout
+  mode: FilterRowMode
   index: number
   conjunction: Conjunction
   onChange: (c: Conjunction) => void
@@ -148,12 +173,13 @@ function ConjunctionLabel({
   // data-panel-conjunction = 給閘定位這一欄用(同 data-panel-add-row 的寫法),不影響畫面
   // 有「介於」時,這一欄的寬 = And / Or 兩個字裡比較寬的那個 + 下拉的內距、框、箭頭(箭頭 16 + 縫 8 = 1.5rem),最寬 5rem:中文 64、英文 77,省下的寬給右邊三格。
   //   看不見的那一格(fit)每一列都一樣,所以各列同寬,換 And / Or、加減條件都不變。字用 CSS 畫,不進 DOM 文字(讀屏、測試找字只看到真的那一個)
-  const fit = (chrome: string) => layout.fit && (
-    <span aria-hidden className="invisible h-0 whitespace-pre text-body before:content-[attr(data-fit)]" data-fit={`${labels.and}\n${labels.or}`} style={{ paddingInlineEnd: `calc(${chrome})` }} />
+  const narrow = layout.narrow && NARROW[mode]
+  const fit = (chrome: string) => (layout.fit || narrow) && (
+    <span aria-hidden className={cn('invisible h-0 whitespace-pre text-body before:content-[attr(data-fit)]', narrow && narrow.fit)} data-fit={`${labels.and}\n${labels.or}`} style={{ paddingInlineEnd: `calc(${chrome})` }} />
   )
   // 純文字那兩種不參與撐寬、不折行:產品把「當」換成比「且 / 或」寬的字時,第一列照樣跟下面對齊,字往右伸進間距
-  const text = (value: string) => (layout.fit ? <span className="w-0 whitespace-nowrap">{value}</span> : value)
-  const TEXT_LABEL = 'shrink-0 h-field-sm grid text-body text-fg-secondary pl-[var(--field-bleed)] pr-[var(--field-px)]'
+  const text = (value: string) => (layout.fit ? <span className="w-0 whitespace-nowrap">{value}</span> : narrow ? <span className={narrow.text}>{value}</span> : value)
+  const TEXT_LABEL = cn('shrink-0 h-field-sm grid text-body text-fg-secondary pl-[var(--field-bleed)] pr-[var(--field-px)]', narrow && narrow.conjunction)
   if (index === 0) {
     return <div className={TEXT_LABEL} style={layout.conjunction} data-panel-conjunction="">{fit('1.5rem + 1px')}{text(labels.where)}</div>
   }
@@ -163,7 +189,7 @@ function ConjunctionLabel({
   }
   // index === 1:可切換的 AND/OR Select
   return (
-    <div className="shrink-0 grid" style={layout.conjunction} data-panel-conjunction="">
+    <div className={cn('shrink-0 grid', narrow && narrow.conjunction)} style={layout.conjunction} data-panel-conjunction="">
       {fit('1.5rem + 2 * var(--field-bleed)')}
       <Select
         size="sm"
@@ -187,10 +213,11 @@ export const canPickColumn = (col: FilterColumn, usedField?: string): boolean =>
 
 export function FilterRow({
   index, condition, conjunction, filterableColumns,
-  onChangeConjunction, onChangeField, onChangeOp, onChangeValue, onRemove, groupRemovalTarget, minWidth, layout, labels,
+  onChangeConjunction, onChangeField, onChangeOp, onChangeValue, onRemove, groupRemovalTarget, minWidth, layout, mode, labels,
 }: {
   index: number
   layout: FilterRowLayout
+  mode: FilterRowMode
   condition: FilterCondition
   conjunction: Conjunction
   filterableColumns: FilterColumn[]
@@ -225,8 +252,9 @@ export function FilterRow({
   //   - **#2 fix**:FilterValuePicker 直接是 FieldControlGroup direct child(無 wrapper div),CSS variants 命中正確
   return (
     <div className="flex items-center gap-2" style={{ minWidth }}>
-      <ConjunctionLabel index={index} conjunction={conjunction} onChange={onChangeConjunction} layout={layout} labels={labels} />
-      <FieldControlGroup width="fill" className="flex-1 min-w-0 grid" style={{ gridTemplateColumns: hasValueCell ? layout.tracks : layout.tracksNoValue }}>
+      <ConjunctionLabel index={index} conjunction={conjunction} onChange={onChangeConjunction} layout={layout} mode={mode} labels={labels} />
+      <FieldControlGroup width="fill" className={cn('flex-1 min-w-0 grid grid-cols-[var(--filter-tracks)]', layout.narrow && NARROW[mode].cells)}
+        style={{ ['--filter-tracks' as string]: layout[hasValueCell ? 'tracks' : 'tracksNoValue'], ['--filter-tracks-narrow' as string]: layout.narrow?.[hasValueCell ? 'tracks' : 'tracksNoValue'] }}>
         <Select
           className={cn(CELL, '[&_.text-fg-muted]:!text-fg-secondary')}
           size="sm"
@@ -296,10 +324,10 @@ export function GroupBlock({
   return (
     <div className="flex items-start gap-2" style={{ minWidth }}>
       <div className="pt-2">
-        <ConjunctionLabel index={index} conjunction={rootConjunction} onChange={onChangeRootConjunction} layout={layout} labels={labels} />
+        <ConjunctionLabel index={index} conjunction={rootConjunction} onChange={onChangeRootConjunction} layout={layout} mode="nested" labels={labels} />
       </div>
       {/* Group container 灰底 — `bg-muted`(`--muted` neutral-2,user 2026-05-09 拍板 Q3 A)。對齊 color.spec.md「Static Subtle Background」的 bg-muted(靜態、不能互動的面)。data-panel-filter-group = 給閘定位這個框用(同 data-panel-add-row 的寫法),不影響畫面;框的間距規格在 data-table.spec.md L4「巢狀群組的間距」 */}
-      <div ref={groupRef} className="flex-1 min-w-0 rounded-md bg-muted p-2 flex flex-col gap-2" data-panel-filter-group="">
+      <div ref={groupRef} className={cn('flex-1 min-w-0 rounded-md bg-muted p-2 flex flex-col gap-2', layout.narrow && 'max-[44.5rem]:min-w-min')} data-panel-filter-group="">
         {group.children.map((cond, cIdx) => (
           <FilterRow
             key={cond.id}
@@ -317,6 +345,7 @@ export function GroupBlock({
             onRemove={(trigger) => { focusAfterPanelRowRemoval(groupRef.current, trigger, addRef.current); onRemoveCondition(cond.id) }}
             groupRemovalTarget={cIdx === 0}
             layout={layout}
+            mode="nested"
             labels={labels}
           />
         ))}

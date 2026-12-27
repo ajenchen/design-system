@@ -129,6 +129,7 @@ const SORTABLE = 'components/SortableList/sortable-list.tsx'
 /** (8) 單條刪除的焦點接力 / (9) 篩選求值的空值 */
 const TREE = 'components/DataTable/filter-tree.ts'
 const FILTER_GROUP = 'components/DataTable/data-table-filter-group.tsx'
+const FILTER_CELLS_NARROW = /layout\.narrow && NARROW\[mode\]\.cells/
 const SORT_RELAY = /focusAfterPanelRowRemoval\(listRef\.current, trigger, addRef\.current\)/
 const FILTER_FLAT_RELAY = /focusAfterPanelRowRemoval\(bodyRef\.current, trigger, addRef\.current\)/
 const FILTER_GROUP_COND_RELAY = /focusAfterPanelRowRemoval\(groupRef\.current, trigger, addRef\.current\)/
@@ -510,7 +511,7 @@ const MUTANTS = [
     id: 'width-no-viewport-clamp',
     what: '沒有視窗夾限(修前排序面板的病:375px 寬時面板 480、× 出畫面;篩選面板的下限也不再讓位給視窗)',
     file: WIDTH_LIB,
-    expectRed: ['sort-w-375', 'filter-w-375', 'vis-w-375', 'filter-w-390-rows', 'filter-w-390-nested-rows'],
+    expectRed: ['sort-w-375', 'filter-w-375', 'vis-w-375', 'filter-w-390-rows', 'filter-w-390-nested-rows', 'filter-w-narrow', 'filter-w-narrow-nested'],
     apply: (src) => replaceOnce(src, /const vp = OVERLAY_VIEWPORT_MAX_WIDTH/, "const vp = '100000px'"),
   },
   {
@@ -519,6 +520,13 @@ const MUTANTS = [
     file: WIDTH_LIB,
     expectRed: ['filter-w-390-rows', 'filter-w-390-nested-rows'],
     apply: (src) => replaceOnce(src, FILTER_ROW_MIN, "return '0px'"),
+  },
+  {
+    id: 'filter-cells-no-narrow',
+    what: '視窗比下限窄時三格不照順序讓(欄位、條件停在 160 / 120,值被壓到 7.5rem 以下)',
+    file: FILTER_GROUP,
+    expectRed: ['filter-w-narrow', 'filter-w-narrow-nested'],
+    apply: (src) => replaceOnce(src, FILTER_CELLS_NARROW, 'false'),
   },
   {
     id: 'filter-row-min-always',
@@ -605,7 +613,7 @@ const MUTANTS = [
     what: 'PopoverContent width="hug" 不作用(停在預設 18rem,面板被外層裁掉)',
     file: POPOVER,
     // minWidth 兩格也站在 hug 上:不跟內容 → 停在 18rem,240 那格與「內容比 240 窄」的對照格一起紅;390 寬的篩選面板也停在 18rem,條件列捲不到
-    expectRed: ['popover-w-hug', 'popover-w-min', 'popover-w-min-control', 'filter-w-390-rows', 'filter-w-390-nested-rows'],
+    expectRed: ['popover-w-hug', 'popover-w-min', 'popover-w-min-control', 'filter-w-390-rows', 'filter-w-390-nested-rows', 'filter-w-narrow', 'filter-w-narrow-nested'],
     apply: (src) => replaceOnce(src, /width === "hug" && "w-auto",/, 'false,'),
   },
   // ── 打開時焦點落點(7,2026-12-10 BL-386):各把一處改回修前 ──
@@ -725,7 +733,7 @@ const MUTANTS = [
     id: 'filter-cells-fixed',
     what: '修前:欄位 160 不讓,值不夠寬,「介於」的兩個日期被截',
     file: FILTER_GROUP,
-    expectRed: ['filter-cells-range-fits'],
+    expectRed: ['filter-cells-range-fits', 'filter-w-narrow', 'filter-w-narrow-nested'],
     apply: (src) => replaceOnce(src, /const FIELD_MIN = '6\.625rem'/, "const FIELD_MIN = '10rem'"),
   },
   {
@@ -768,13 +776,13 @@ const MUTANTS = [
     what: '只有「介於」那一條讓寬:各條對不齊,換條件欄位就跳',
     file: FILTER_GROUP,
     expectRed: ['filter-cells-aligned', 'filter-cells-switch'],
-    apply: (src) => replaceOnce(src, /gridTemplateColumns: hasValueCell \? layout\.tracks/, "gridTemplateColumns: hasValueCell ? filterRowLayout([condition], filterableColumns).tracks"),
+    apply: (src) => replaceOnce(src, /\['--filter-tracks' as string\]: layout\[/, "['--filter-tracks' as string]: filterRowLayout([condition], filterableColumns)["),
   },
   {
     id: 'filter-cells-always-range',
     what: '沒有「介於」也換排法:平常的欄位名跟著變窄',
     file: FILTER_GROUP,
-    expectRed: ['filter-cells-plain', 'filter-cells-switch'],
+    expectRed: ['filter-cells-plain', 'filter-cells-switch', 'filter-w-narrow', 'filter-w-narrow-nested'],
     apply: (src) => replaceOnce(src, /\? RANGE_LAYOUT : PLAIN_LAYOUT/, '? RANGE_LAYOUT : RANGE_LAYOUT'),
   },
   {
@@ -789,7 +797,7 @@ const MUTANTS = [
     what: '格子沒有撐滿軌道:往左疊框線後右邊空 1px',
     file: FILTER_GROUP,
     // 每一列的條件與值都少 1px:量寬的四列都看得到,剛好放得下的「含其中之一」也被截
-    expectRed: ['filter-cells-aligned', 'filter-cells-plain', 'filter-cells-range-fits', 'filter-cells-switch'],
+    expectRed: ['filter-cells-aligned', 'filter-cells-plain', 'filter-cells-range-fits', 'filter-cells-switch', 'filter-w-narrow', 'filter-w-narrow-nested'],
     apply: (src) => replaceOnce(src, /const CELL = '!w-auto !min-w-0'/, "const CELL = '!min-w-0'"),
   },
   {
@@ -1120,6 +1128,8 @@ window.__probeFilterRows = () => {
       removeHit: hitsSelf(remove),
       outsideGroup: group ? remove.getBoundingClientRect().right > group.getBoundingClientRect().right : false,
       rowMin: getComputedStyle(group ? group.parentElement : row).minWidth,
+      widths: [row.firstElementChild, ...cells].map((el) => Math.round(el.getBoundingClientRect().width * 100) / 100),
+      sideways: body.scrollWidth - body.clientWidth,
     }
   })
 }
@@ -1679,7 +1689,8 @@ async function runChecks(page) {
     if (!rows?.length) throw new InstrumentError(`寬度場景 ${name}:量不到條件列`)
     return rows
   }
-  const roomy = [...await filterRows('filter-w-floor'), ...await filterRows('filter-w-nested-default')]
+  // 兩種排法都量:有「介於」的(every-op)與平常的
+  const roomy = [...await filterRows('filter-w-floor'), ...await filterRows('filter-w-nested-default'), ...await filterRows('filter-w-every-op'), ...await filterRows('filter-w-every-op-nested')]
   check('filter-w-row-free', 'contract', '視窗放得下篩選面板的下限時,條件列與群組不設最窄寬', roomy.every((r) => r.rowMin === '0px'), roomy.map((r) => r.rowMin))
   // 「含其中之一」、「且 / 或」放不放得下看中文字寬:先確認中文真的由中文字型畫(BL-276)
   const font = await probeCjkFont(page)
@@ -1771,6 +1782,24 @@ async function runChecks(page) {
       if (rows.length !== everyOp.length || !rows.some((r) => r.value != null)) throw new InstrumentError(`寬度場景 ${sc}:要 ${everyOp.length} 條條件,量到 ${rows.length}`)
       const bad = rows.map((r, i) => ({ op: everyOp[i], ...r })).filter((r) => !r.removeHit || r.outsideGroup || (r.value != null && (r.value < 7.5 * rootPx - 1 || !r.valueHit)))
       check(id, 'contract', `390px 寬,${title},每一種欄型 × 每一個運算子:值欄 ≥ 7.5rem(同下限的算式),捲到底時值欄與刪除鈕都點得到`, bad.length === 0, { rows: rows.length, bad: bad.length, sample: bad.slice(0, 4) })
+    }
+    // 沒有「介於」、視窗比面板下限窄:「且 / 或」縮到剛好 → 欄位讓到 106 → 條件讓到 116,值留 126,再不夠才左右捲(BL-927)
+    for (const [sc, id, title, all] of [
+      ['filter-w-plain', 'filter-w-narrow', '平鋪', { 390: 1, 492: 1, 516: 0, 540: 0, 572: 0, 591: 0 }],
+      ['filter-w-plain-nested', 'filter-w-narrow-nested', '巢狀', { 492: 1, 572: 1, 600: 0, 640: 0, 711: 0 }],
+    ]) {
+      const bad = []
+      for (const [width, mayScroll] of Object.entries(all)) {
+        await page.setViewportSize({ width: Number(width), height: 800 })
+        const rows = await filterRows(sc)
+        const three = rows.filter((r) => r.widths.length === 4).map((r) => r.widths)
+        const [label, field, operator, value] = three[0]
+        const ordered = value >= 126 - TOL && field >= 106 - TOL && operator >= 116 - TOL && label < 80 && (field > 106 + TOL || value <= 126 + TOL) && (field <= 106 + TOL || near(operator, 120)) && (value <= 126 + TOL || near(field, 160))
+        const aligned = rows.every((r) => near(r.widths[0], label) && near(r.widths[1], field)) && three.every((w) => w.every((n, i) => near(n, three[0][i])))
+        const scrolls = rows[0].sideways
+        if (!ordered || !aligned || rows.some((r) => !r.removeHit) || (scrolls > 0 && (!mayScroll || field > 106 + TOL || operator > 116 + TOL))) bad.push({ width, cells: three[0], ordered, aligned, scrolls })
+      }
+      check(id, 'contract', `視窗 ${Object.keys(all).join('、')}px,${title},沒有「介於」:三格照順序讓(欄位 160 → 106、條件 120 → 116、值留 126),讓完還不夠才左右捲,每一條上下對齊`, bad.length === 0, bad)
     }
   } finally {
     await page.setViewportSize(VIEWPORT)
