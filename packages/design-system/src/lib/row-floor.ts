@@ -57,26 +57,38 @@ const flush = (): void => {
     const runs = [...live].filter(([el, [all]]) => (el.isConnected || !live.delete(el)) && all.some((row) => busy.has(row))).map(([, [, fit]]) => fit())
     busy.clear()
     inStep(runs)
+    layoutInlineSize(document.body) // 當場排完版:尺寸通知送到一半時,瀏覽器才不會拿舊的寬通知下一個,再多送一輪
   })
+}
+/** 旁邊的東西之後變寬變窄都重算;藏著掛上、後來才顯示的那一次也由大小的變動叫醒 */
+const newSizes = () => new ResizeObserver((entries) => {
+  for (const { target } of entries) busy.add(target.parentElement)
+  flush()
+})
+/** 整頁共用:一次改很多排的寬(拖欄寬、改視窗寬)時,一個回呼就拿到每一排的通知,才能一起量 */
+let sizes: ResizeObserver, kids: MutationObserver
+/** 自己一個的 */
+const own = new WeakMap<HTMLElement, ResizeObserver>()
+/**
+ * 開始看旁邊的大小。此刻沒有最窄寬的不看。
+ * 同一排有自己分寬的標籤列或頭像堆疊(`lib/hug-room.ts`;表格格子裡的不分)時自己建一個:通知照建立的先後送,要排在它們後面。
+ * 排在前面的話,它們接著改寬,這邊看著的同一層就送不完,頁面會收到「ResizeObserver loop」
+ */
+const watch = (el: HTMLElement): void => {
+  const [all] = live.get(el) ?? [[]], top = all[all.length - 1]
+  if (!top || !floorPx(el)) return
+  if (top.querySelector('.w-fit[data-field-mode]') && !el.closest('[data-column-id]')) { if (!own.has(el)) own.set(el, newSizes()) }
+  const to = own.get(el) ?? (sizes ??= newSizes())
+  for (const row of all) for (const kid of row.children) to.observe(kid)
 }
 /** 最晚在繪製前重算那個欄位在的那一排 */
 const ask = ({ target }: { target: EventTarget | null }): void => { busy.add((target as Node).parentNode); queueMicrotask(flush) }
-/** 整頁共用:一次改很多排的寬(拖欄寬、改視窗寬)時,一個回呼就拿到每一排的通知,才能一起量 */
-let sizes: ResizeObserver, kids: MutationObserver
-const watch = (row: HTMLElement): void => {
-  kids.observe(row, { childList: true })
-  for (const kid of row.children) sizes.observe(kid)
-}
 
 const enroll = (el: HTMLElement): void => {
-  // 旁邊的東西之後變寬變窄、多一個少一個都重算;藏著掛上、後來才顯示的那一次也由大小的變動叫醒
-  sizes ??= new ResizeObserver((entries) => {
-    for (const { target } of entries) busy.add(target.parentElement)
-    flush()
-    layoutInlineSize(entries[0].target as HTMLElement) // 當場排完版,同一輪才不會再送一次
-  })
+  // 多一個少一個都重算
   kids ??= new MutationObserver((records) => {
-    for (const { target } of records) { busy.add(target); watch(target as HTMLElement) }
+    for (const { target } of records) busy.add(target)
+    live.forEach(([all], el) => { if (all.some((row) => busy.has(row))) watch(el) })
     flush()
   })
   const all: HTMLElement[] = []
@@ -87,9 +99,10 @@ const enroll = (el: HTMLElement): void => {
     yield
     const rows: HTMLElement[] = [], floor = floorPx(el)
     const top = all[all.length - 1]
+    // 此刻沒有最窄寬的(標籤列還沒寫)不量,寬也不讀;寫了會通知(`setFillFloor`)。
     // 現在比最窄寬多 8 以上(沒量到時的預設就是扣 8),要守的那幾排又都裝得下裡面的東西:怎麼算都碰不到,不必量
-    let roomy = layoutInlineSize(el) >= floor + 8, kid: HTMLElement = el, need = 0
-    for (const row of all) {
+    let roomy = !floor || layoutInlineSize(el) >= floor + 8, kid: HTMLElement = el, need = 0
+    if (floor) for (const row of all) {
       const { flexWrap, minWidth, overflowX, flexShrink } = getComputedStyle(row)
       rows.push(row)
       // 可以換行的一排照量:換不換到下一行看的是最窄寬,換下去之後變寬,就再也不會重算
@@ -102,8 +115,6 @@ const enroll = (el: HTMLElement): void => {
     const last = rows[rows.length - 1]
     // 同排有依內容寬的欄位:它分寬時要讀這幾排的最窄寬(`lib/hug-room.ts`),碰不到也要寫
     if (rows[1] && last.querySelector('.w-fit[data-field-mode]')) roomy = false
-    // 此刻沒有最窄寬的(標籤列還沒寫)不量;寫了會通知(`setFillFloor`)
-    if (!floor) roomy = true
     yield
     // 還沒輪到的先放回去:旁邊的量的時候要看得到
     all.forEach((row, i) => { if (roomy || i > rows.length - 2) giveBack(row, el); swap(row, 1) })
@@ -134,7 +145,7 @@ const enroll = (el: HTMLElement): void => {
     }
     busy.delete(top)
   }
-  all.forEach(watch)
+  for (const row of all) kids.observe(row, { childList: true })
   live.set(el, [all, fit])
   ask({ target: el })
   el.addEventListener('field-min', ask)
@@ -161,7 +172,10 @@ export function useRowFloor(ref?: Ref<HTMLDivElement>) {
     }
     // 純顯示的沒有行內樣式,表格裡很多:先擋掉
     if (el.style.length && !live.has(el)) enroll(el)
+    watch(el)
     return () => {
+      own.get(el)?.disconnect()
+      own.delete(el)
       // 還了的那幾排,留在裡面的別的欄位補寫;外面那一排的也重算,它們留的寬看這一排最少要多寬
       live.get(el)?.[0].forEach((row) => { if (giveBack(row, el)) busy.add(row).add(row.parentNode) })
       live.delete(el)

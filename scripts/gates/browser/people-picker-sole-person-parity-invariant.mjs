@@ -1454,6 +1454,21 @@ const fieldsShownRow = { id: 'fields-shown', group: 'floor', show: 'fields-shown
   })
   return [fresh > 40 && Math.abs(later - fresh) < 0.5, `直接打開 ${fresh},藏了再顯示 ${later}`]
 } }
+/** 尺寸通知照觀察器建立的先後送:替欄位守最窄寬的排在標籤列前面時,標籤列接著改寬,前面看過的那一層就送不完 */
+const jumpQuietRow = { id: 'jump-quiet', group: 'floor', show: 'late-inside', what: '一排裡有空的標籤欄位與別的標籤、多人欄位,整排一次變窄或變寬很多:頁面收到 0 次「ResizeObserver loop」錯誤', run: async ({ page }) => {
+  const [loops, cells] = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, bad = []; let now = '', cells = 0
+    const hear = (e) => { if (/ResizeObserver loop/.test(e.message)) bad.push(now) }; window.addEventListener('error', hear)
+    const mixes = { '一人 + 空的': [['people', 1], ['tags', []]], '標籤 + 空的': [['tags', [1, 0, 6]], ['tags', []]], '空的 + 標籤 + 多人': [['tags', []], ['tags', [1, 3, 5]], ['people', 4]], '標籤 + 空的 + 按鈕': [['tags', [1, 3, 5, 2, 6]], ['tags', []], ['button']] }
+    for (const [name, f] of Object.entries(mixes)) for (const [from, to] of [[250, 540], [520, 270], [720, 330], [320, 580]]) {
+      window.__mix([{ mode: 'edit', width: from, f: [['wrapped'], ...f] }], true); await settle(); now = `${name} ${from}→${to}`; cells++
+      window.__mix([{ mode: 'edit', width: to, f: [['wrapped'], ...f] }], false); await settle(); now = '(打開時)'
+    }
+    window.removeEventListener('error', hear); return [bad.filter((at) => at !== '(打開時)'), cells]
+  })
+  await page.evaluate(() => window.__show('late-inside'))
+  return [!loops.length, loops.length ? `${loops.length} 次:${[...new Set(loops)].slice(0, 5).join('、')}` : `${cells} 種都 0 次`]
+} }
 /** 外層元件在自己的 layout effect 裡量欄位(算欄數、對齊):讀到的要是定案的寬 */
 const fieldsAtOnceRow = { id: 'fields-at-once', group: 'floor', show: 'fields-at-once', what: '外層元件在 layout effect 當場讀欄位的寬:掛上與重畫時都跟停下來之後一樣', run: async ({ page }) => {
   const seen = await page.evaluate(async () => {
@@ -1844,6 +1859,7 @@ const SOURCE_ROWS = [
   fieldsPairRow,
   fieldsAtOnceRow,
   fieldsApartRow,
+  jumpQuietRow,
   fieldsShownRow,
   fieldsWrapRow,
   tagsLaterRow('tags-fewer', '標籤欄位依內容寬:項目變少、清空、換成換行之後,欄寬與標籤跟一開始就那樣相同(BL-1277)', FEWER_STEPS),
@@ -2173,6 +2189,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(fresh\) \{/, 'if (fresh && !el) {') },
   { id: 'fields-view-kept', group: 'floor', what: '欄位拿掉之後,替那一排寫的最窄寬沒有還', file: ROW_FLOOR, red: ['fields-pair'],
     apply: (s) => replaceOnce(s, /if \(giveBack\(row, el\)\) busy\.add\(row\)/, '') },
+  { id: 'sizes-before-tags', group: 'floor', what: '同排有標籤列時也用整頁共用的那個看大小(修前):排在標籤列前面,送不完', file: ROW_FLOOR, red: ['jump-quiet'],
+    apply: (s) => replaceOnce(s, /if \(top\.querySelector\('\.w-fit\[data-field-mode\]'\) && /, "if (!top && ") },
   { id: 'fields-both-squeezed', group: 'floor', what: '只跟停在同一排的欄位輪流:小排裡的正壓扁時,外面那個照樣讀', file: ROW_FLOOR, red: ['fields-apart'],
     apply: (s) => s.replace(/busy\.(has|add|delete)\(top\)/g, 'busy.$1(last)') },
   { id: 'fields-hug-unread', group: 'later', what: '碰不到最窄寬就不寫:同排的標籤欄位分寬時讀不到旁邊那一小排的最窄寬,兩邊來回跳', file: ROW_FLOOR, red: ['mixed-later'],
@@ -2184,7 +2202,7 @@ const SOURCE_MUTANTS = [
   { id: 'fields-alone-never', group: 'floor', what: '外面沒有別排就一律不量,很窄時旁邊的按鈕把那一排推出去', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-wrap'],
     apply: (s) => replaceOnce(s, /if \(roomy\) return/, 'if (roomy || !all[1]) return') },
   { id: 'fields-row-unwatched', group: 'floor', what: '旁邊的東西後來變了、藏著掛上後來才顯示時沒有重算', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-in-row'],
-    apply: (s) => replaceOnce(s, /all\.forEach\(watch\)/, '') },
+    apply: (s) => replaceOnce(replaceOnce(s, /if \(!top \|\| !floorPx\(el\)\) return/, 'if (top || !top) return'), /for \(const row of all\) kids\.observe\(row, \{ childList: true \}\)/, '') },
   { id: 'fields-row-input-unwired', group: 'floor', what: '輸入框的外框沒有接上(修前)', file: 'components/Input/input.tsx', red: ['fields-in-row', 'fields-inner-rigid'],
     apply: (s) => replaceOnce(s, /const frameRef = useRowFloor\(\)/, 'const frameRef = undefined') },
   { id: 'fields-room-unmeasured', group: 'floor', what: '標題加按鈕時沒扣掉按鈕的寬,欄位照最窄寬把那一排推出去(修前)', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-wrap'],
