@@ -1076,7 +1076,9 @@ async function runRuntime({ mutateRow = null } = {}) {
         ['design-system-components-tag-展示--dismissable', '[data-tag-root]', 'once', 'Tag 展示「可移除」截斷的標籤(名稱後面還有 × 的「移除 …」)', 'truncated-tag'],
         // Calendar 事件方塊:閘把標題那一段擠窄到截斷(範例在 1280 寬不截斷;截斷才開提示,truncated-text.spec.md)
         ['design-system-components-calendar-展示--team-calendar', '[role="button"][aria-label]', 'once', 'Calendar 展示「團隊行事曆」第一個有時段的事件方塊(擠窄到截斷)', 'squeeze-event'],
+        // 有框的連結:提示由整個欄位出(掛在外框),讀屏停的是裡面的連結 → 量連結,滑過與鍵盤各一次
         ['design-system-components-linkinput-展示--value-icon-probe', 'a[aria-label]', 'once', 'LinkInput「值的前綴圖示」截斷的新分頁連結', 'truncated-link'],
+        ['design-system-components-linkinput-展示--value-icon-probe', 'a[aria-label]', 'once', 'LinkInput「值的前綴圖示」截斷的新分頁連結,鍵盤停上去', 'truncated-link keyboard'],
         ['design-system-components-button-展示--disabled', 'button[aria-disabled="true"][aria-describedby]', 'own', 'Button 展示「停用」說明原因的「送出申請」', null],
         ['design-system-components-tooltip-展示--non-button-trigger', '[data-tag-root]', 'both', 'Tooltip 展示「非 Button 元素」的「停權中」', 'keyboard'],
         ['design-system-components-tooltip-設計原則--usage-guidance', 'button', 'both', 'Tooltip 設計原則「使用指引」的「刪除帳號」(補一句後果)', 'text:刪除帳號'],
@@ -1089,7 +1091,7 @@ async function runRuntime({ mutateRow = null } = {}) {
           let el = all[0]
           const clipped = (x, part) => { const t = x.querySelector(part); return t && t.scrollWidth > t.clientWidth }
           if (pick === 'truncated-tag') el = all.find((x) => clipped(x, '[data-tag-text]'))
-          if (pick === 'truncated-link') el = all.find((x) => clipped(x, '.truncate'))
+          if (pick?.startsWith('truncated-link')) el = all.find((x) => clipped(x, '.truncate'))
           if (pick?.startsWith('text:')) el = all.find((x) => x.textContent.trim() === pick.slice(5))
           if (pick === 'squeeze-event') {
             el = all.find((x) => x.querySelector('[data-calendar-time]') && x.querySelector('.truncate'))
@@ -1101,15 +1103,21 @@ async function runRuntime({ mutateRow = null } = {}) {
         }, { sel, pick })
         if (!marked) fail(`R26 ${what}:找不到觸發點(${sel})`)
         await settle()
-        if (/tag|keyboard/.test(pick ?? '')) { await page.keyboard.press('Shift'); await page.focus('[data-r26-probe]') } // 按過鍵再聚焦 = 鍵盤停上去
+        if (pick === 'truncated-link keyboard') { // 真的按 Tab 走過去
+          for (let i = 0, at = false; i < 40 && !at; i++) { await page.keyboard.press('Tab'); at = await page.evaluate(() => document.activeElement?.hasAttribute('data-r26-probe')) }
+        } else if (/tag|keyboard/.test(pick ?? '')) { await page.keyboard.press('Shift'); await page.focus('[data-r26-probe]') } // 按過鍵再聚焦 = 鍵盤停上去
         else await page.hover('[data-r26-probe]', { timeout: 10_000 })
-        // 開著 = 有一份開著的提示內容,且它屬於這個觸發點(Radix 寫在觸發點上的開關狀態是開,或觸發點的 aria-describedby 指到它)。
+        // 開著 = 有一份開著的提示內容,且它屬於這個觸發點(Radix 寫在觸發點上的開關狀態是開,或觸發點的 aria-describedby 指到它;有框的連結由整個欄位出,外框不寫開關狀態 → 認位置:提示離包住這個連結的外框 8px,truncated-text.spec.md「離外框 8px」)。
         // 切換項目(SegmentedControl / Chip)的 data-state 是選中記號(on / off),提示的開關狀態在 data-tooltip-state(lib/toggle-under-tooltip.tsx,2026-12-01)
-        await waitFor((tip) => {
+        await waitFor(({ tip, inField }) => {
           const t = document.querySelector('[data-r26-probe]'), node = document.querySelector(tip)
+          if (inField) {
+            const f = t?.closest('[data-field-mode]')?.getBoundingClientRect(), b = node?.closest('[data-radix-popper-content-wrapper]').getBoundingClientRect()
+            return !!f && !!b && Math.abs(Math.max(f.top - b.bottom, b.top - f.bottom) - 8) < 1 && b.left < f.right && b.right > f.left
+          }
           const triggerOpen = ['data-state', 'data-tooltip-state'].some((a) => /^(delayed|instant)-open$/.test(t?.getAttribute(a) ?? ''))
           return !!node && (triggerOpen || t?.getAttribute('aria-describedby') === node.id)
-        }, OPEN_TIP, `${what} 的提示打開`)
+        }, { tip: OPEN_TIP, inField: !!pick?.startsWith('truncated-link') }, `${what} 的提示打開`)
         await settle()
         await mutate('R26')
         const tipText = flat(await page.evaluate((tip) => document.querySelector(tip)?.textContent, OPEN_TIP))
@@ -1933,8 +1941,8 @@ if (!STATIC_ONLY) {
   // 現行建置那一趟(上面)全綠 = 紅燈來自拆法,不是頁面本來就壞
   const rt = await runRuntime({ mutateRow: 'ALL' })
   if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL(對照組)${l}`); process.exit(2) }
-  // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R26:該念一次的八格 + 兩個都念的兩格,拆法對兩種格各自反過來)
-  const MIN_RED_CELLS = { R26: 10, R27: 3, R28: 2, R29: 11 }
+  // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R26:該念一次的九格 + 兩個都念的兩格,拆法對兩種格各自反過來)
+  const MIN_RED_CELLS = { R26: 11, R27: 3, R28: 2, R29: 11 }
   for (const row of Object.keys(MUTATIONS)) {
     const r = rt.get(row)
     const ok = r && !r.ok && r.detail.length >= (MIN_RED_CELLS[row] ?? 1)
