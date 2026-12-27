@@ -359,9 +359,8 @@
   --border-opaque:        var(--color-neutral-5-opaque);  /* 視覺等同 --border (#D9D9D9 on white)但 alpha-immune。何時用:cell bg 非白 (e.g. nested surface;停用灰底用下面那顆) 時,alpha 邊框會跟 bg compositing 致視覺位移。用此 token 維持邊框視覺一致。對齊 Ant colorBorderSecondary solid idiom。一般白底場景仍用 --border (alpha) */
   --border-on-disabled:   var(--color-neutral-5-opaque);  /* 停用灰底上的框。用在哪、為什麼兩個主題的值不同 → components/FieldControlGroup/field-control-group.spec.md「停用的那一格」 */
   /* 相連的兩格(FieldControlGroup / SegmentedControl)共用的那條線怎麼畫。淺色的 --surface 不透明,上面那格蓋得住 → 不用調
-     (initial = 沒有值,styles/base.css `seam-segments` / `seam-fields` 退回那一格自己的框色)。為什麼深色要調、值怎麼算 → color.spec.md「相連兩格共用的那條線」。 */
+     (initial = 沒有值,styles/base.css `seam-row` 退回那一格自己的框色)。為什麼深色要調、值怎麼算 → color.spec.md「相連兩格共用的那條線」。 */
   --border-seam:          initial;
-  --border-hover-seam:    initial;
   --border-seam-off:      initial;
   --border-seam-corner:   initial;
   /* 自己會捲又用 --surface 的框(`bg-scroller-surface`)怎麼畫底:淺色不透明 → 一般底色(瀏覽器判得對滑塊的黑白,直角的框開始捲動也不用等網頁程式);
@@ -495,8 +494,7 @@
   --surface-scroller:     linear-gradient(var(--surface), var(--surface));  /* 為什麼跟淺色不同寫法:見 ② 的同名說明 */
   --border-on-disabled:   var(--color-neutral-5);  /* 為什麼跟淺色不同值:見 ② 的同名說明 */
   --border-seam:          oklch(1 0 0 / 18.48%);  /* 1 − (1 − --border 25%) ÷ (1 − --surface 8%) */
-  --border-hover-seam:    oklch(1 0 0 / 40.22%);  /* 1 − (1 − --border-hover 45%) ÷ (1 − --surface 8%) */
-  --border-seam-off:      transparent;  /* 線由旁邊那格畫時,這一格的那一邊 */
+  --border-seam-off:      transparent;  /* 讓線的那一邊 */
   --border-seam-corner:   var(--field-border-width);  /* 兩格的上、下框在角落那一點也重疊:各圓掉一個框寬,疊完才不會多一個亮點 */
   --surface-raised:       var(--color-neutral-3-opaque);
   /* --surface-strong:dark mode 跟 light 同 step —— 靜止 neutral-6-opaque、滑過 neutral-7-opaque(深色 #737373 → #A6A6A6 變亮;2026-12-04 更正:原寫「同 step(neutral-7-opaque)」把滑過那階寫成靜止) */
@@ -579,7 +577,6 @@
 @media (forced-colors: active) {
   [data-theme="dark"] {
     --border-seam:        initial;
-    --border-hover-seam:  initial;
     --border-seam-off:    initial;
     --border-seam-corner: initial;
   }

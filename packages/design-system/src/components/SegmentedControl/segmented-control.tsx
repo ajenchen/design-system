@@ -65,8 +65,8 @@ const SegmentedControlContext = React.createContext<SegmentedControlContextValue
 
 // ── Root ──
 const segmentedControlVariants = cva(
-  // seam-segments:兩項疊在一起的那一邊,深色跟外框同色(segmented-control.spec.md「Item 連體手法」;樣式 → styles/base.css)
-  'seam-segments flex items-stretch rounded-md',
+  // seam-row / seam-cell:兩項共用的那條線,深色跟外框同色(segmented-control.spec.md「Item 連體手法」;樣式 → styles/base.css)
+  'seam-row flex items-stretch rounded-md',
   {
     variants: {
       width: {
@@ -204,7 +204,7 @@ const ICON_ONLY_BASE = 'aspect-square p-0 min-w-0 gap-0'
 
 const itemVariants = cva(
   [
-    'relative inline-flex items-center justify-center',
+    'seam-cell relative inline-flex items-center justify-center',
     'whitespace-nowrap font-medium',
     'border border-border bg-surface text-fg-secondary',
     // 不寫 transition-colors:hover 的外框與字色一律瞬間(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 由底色延伸到字色與外框,待辦總帳 L9 / N4(3))。

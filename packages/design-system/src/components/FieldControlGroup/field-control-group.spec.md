@@ -121,6 +121,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 - ❌ 一個 child 設 disabled / 一個設 readonly 等不同 mode(語意一體應一致)。唯一例外:只有一格的值由系統帶入、使用者不能改時,那一格可以唯讀,其他格照常編輯(範例 `field-control-group.anatomy.stories.tsx`「狀態行為」的「可編輯接唯讀」);兩格以上是系統帶入的不接成一框,改一般橫排【AI 推導】
 - ❌ 開 Cell wrapper(多一層會讓 wrapper 變成接合選擇器的直接子元素而破圓角;子 control 自己的 `width` 控寬即可)
 - ❌ Vertical 堆疊用 FieldControlGroup(用 FieldGroup;本元件僅 horizontal)
+- ❌ 讓一排換行(`flex-wrap`):圓角只在整組頭尾、第二行會往左錯開 1px,停用格與深色的行首、行尾還會少一邊框;至少留一格 `flex-1`,同「邊界案例」的極窄容器【AI 推導】
 - ❌ **在成員外面包 `<div>` / `<span>`**:接合用的 `[&>*]` 只認直接子元素,命中的會是外包那一層(沒有邊框與圓角),裡面的控件留著自己的左右圓角 → **圓角破圖**。控件必須是直接子元素;要給它 `className` 就由元件轉給控件(例:FilterValuePicker 的 `className` 直接轉給裡面的 Input / Select)
 - ❌ 用 `className="w-[Xpx]"` / `w-48` 這類寬度類別給 Field 控件定寬 —— 固定寬一律用欄位自己的 `width={X}`(數字 = px,`../Field/field-controls.spec.md`「寬度軸」)。寬度類別蓋得過外框的 `w-full`,但繞過了寬度軸的 `max-w-full`,窄容器裡會超出。例外:DataTable 篩選列的欄位 / 條件 / 值三格一起分寬,寬寫在這一組的 `gridTemplateColumns`(rem)—— 每一列要對齊、要跟著使用者字級縮放,而 `width` 的數字只收 px(`../DataTable/data-table-filter-group.tsx`「三格的寬」)
 
@@ -145,7 +146,7 @@ interface FieldControlGroupProps extends HTMLAttributes<HTMLDivElement> {
 **共用的那條線**跟畫它的那一格的外框同色,深淺色都是。由疊在上面的那一格畫(誰在上面 = 上表的層級,同層時右邊那格在上;停用的在最底層,被滑過也不算抬高):
 
 - 靜止時 = 右邊那格的左框;滑過、聚焦、開著的那格四邊都自己畫。右邊那格停用、左邊沒停用時相反:左邊那格畫。
-- 深色的框與底半透明,兩格各畫一條會疊亮,所以線只由一格畫:旁邊有實色的框(錯誤、主色)時由它畫,錯誤的那格四邊都紅;淺色照上一條,右邊鄰居會蓋掉它那一邊。怎麼算、為什麼不用遮罩 → `../../tokens/color/color.spec.md`「相連兩格共用的那條線」。
+- 深色的框與底半透明,兩格各畫一條會疊亮,所以線只由一格畫:顯眼的格(滑過、聚焦、開著、錯誤、主色)優先,錯誤的那格四邊都紅;淺色照上一條,右邊鄰居會蓋掉它那一邊。怎麼算、為什麼不用遮罩 → `../../tokens/color/color.spec.md`「相連兩格共用的那條線」。
 - 每一格的底色與框色跟單獨放時相同(停用的例外,見下段):欄位停用、唯讀的灰底都在。
 - 只有一邊有看得見的框時(旁邊是唯讀欄位、文字鈕,或沒停用的主要按鈕、按下的切換鈕),有框的那格畫滿四邊。唯讀的底會透出旁邊的灰框,所以深色時那條線也調過,跟外框同色。
 

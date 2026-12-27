@@ -310,19 +310,7 @@
       "product": "no",
       "dsReaders": "any",
       "scale": "--border-",
-      "why": "相連的兩格共用一條線,由灰框的那格畫時畫多淡:隨明暗主題切換(深色的底半透明、疊了兩次,要抵掉;淺色不透明,沒有值、照用自己的框色),FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-segments / seam-fields)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
-    },
-    {
-      "match": "--border-hover-seam",
-      "class": "shared",
-      "owner": "color",
-      "home": "tokens/color/semantic.css",
-      "target": "tokens/color/semantic.css",
-      "spec": "tokens/color/color.spec.md",
-      "product": "no",
-      "dsReaders": "any",
-      "scale": "--border-",
-      "why": "同 --border-seam,滑過的那格畫線時用的那一階:隨明暗主題切換,FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-segments / seam-fields)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
+      "why": "相連的兩格共用一條線,右邊那格的左框畫多淡:隨明暗主題切換(深色的底半透明、疊了兩次,要抵掉;淺色不透明,沒有值、照用自己的框色),FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-row)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
     },
     {
       "match": "--border-seam-off",
@@ -334,7 +322,7 @@
       "product": "no",
       "dsReaders": "any",
       "scale": "--border-",
-      "why": "同 --border-seam 那一組:線由旁邊那格畫時,這一格的那一邊畫什麼。深色 = 透明;淺色沒有值、照用自己的框色。FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-segments / seam-fields)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
+      "why": "同 --border-seam 那一組:讓線的那一邊畫什麼。深色 = 透明;淺色沒有值、照用自己的框色。FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-row)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
     },
     {
       "match": "--border-seam-corner",
@@ -346,7 +334,7 @@
       "product": "no",
       "dsReaders": "any",
       "scale": "--border-",
-      "why": "同 --border-seam 那一組:兩格的上、下框在角落那一點也重疊,深色各圓掉一個框寬;淺色沒有值、照舊直角。FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-segments / seam-fields)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
+      "why": "同 --border-seam 那一組:兩格的上、下框在角落那一點也重疊,深色各圓掉一個框寬;淺色沒有值、照舊直角。FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-row)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
     },
     {
       "match": "--surface",
