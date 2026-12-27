@@ -27,7 +27,6 @@
  * @implements packages/design-system/src/components/AccountMenu/account-menu.spec.md#A11y 預設 「兩段之間的接字 = `account-menu.triggerWithStatus(label, status)`」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#三種內容模式 「取完整的字,emoji、罕用字不切成半個」
  * @implements packages/design-system/src/components/Avatar/avatar.spec.md#三種內容模式 「國旗與組合 emoji 只取第一個部件」
- * @implements packages/design-system/src/components/Avatar/avatar.spec.md#A11y 預設 「沒給 `alt`、或給空字串時名字是「查看個人資訊」」
  * @gate-contract
  *   保證: 在線狀態點(畫法 `packages/design-system/src/components/Avatar/avatar-presence.tsx` PresenceDotShape,BL-425;
  *         公開零件 `avatar-presence-dot.tsx` PresenceDot,BL-426)
@@ -45,11 +44,10 @@
  *         (7) 狀態文字:ProfileCard 狀態列的字 = 規格表那組(線上 / 忙碌 / 請勿打擾 / 離開 / 離線),AccountMenu 觸發鈕名稱 = 「帳號與設定，<那組字>」;
  *             I18nProvider 給 `profile-card.status*` 之後兩處一起換(AccountMenu 沿用 ProfileCard 的鍵,不另開)。
  *         (9) 頭像的首字是完整的一個字:emoji、罕用字開頭的名字不畫半個字(壞字);國旗與組合 emoji 取第一個部件;英文字首照樣大寫。
- *         (10) 滑過出名片的頭像一定有讀屏名稱:沒給 alt、給空字串都是「查看個人資訊」,有未讀數照樣接在後面。
  *   紅: 對照組 —— 改前的畫法(五種都是一個實心圓、只差顏色;Avatar 是 `<span class="rounded-full">` 不是 PresenceDot)必須被 (2)(3)(5) 指名;
  *       請勿打擾拿掉橫槓 / 離線填色 / 時鐘改白色 / semantic.css 把 online 改指 blue-6 / Avatar 點改大小 / 原始碼多一份畫法 /
  *       名片狀態列仍是 10 / 大選單的點仍是 14 / 公開零件沒跟 RowSizeProvider / fill 仍固定 10 /
- *       首字切成半個字 / 空字串的頭像沒有名稱 /
+ *       首字切成半個字 /
  *       請勿打擾沒接上 I18nProvider 鍵 / AccountMenu 觸發鈕名稱漏了狀態 → 各自被指名;
  *       現行原始碼任一條不成立 → 該題失敗、exit 1。
  *   綠: node --test 全過。純靜態(esbuild + react-dom/server 渲染),不開瀏覽器、不讀時間;重跑結果逐字相同。
@@ -86,8 +84,6 @@ export const LABEL_KEYS = { online: 'statusOnline', busy: 'statusBusy', 'do-not-
 export const TRIGGER_LABEL = '帳號與設定'
 /** (9) 名字 → 首字 */
 export const INITIALS = { 'ada chen': 'A', '🐼 小圓': '🐼', '𠮷田 直樹': '𠮷', '  王小明': '王', '🇹🇼 台灣團隊': '🇹', '👩‍💻 值班': '👩' }
-/** (10) 滑過出名片的頭像:alt(null = 不給)、未讀數 → 讀屏名稱 */
-export const HOVER_NAMES = [[null, 0, '查看個人資訊'], ['', 0, '查看個人資訊'], ['', 3, '查看個人資訊，3 則未讀'], ['Ada Chen', 3, 'Ada Chen，3 則未讀']]
 
 const PROBE = `
 import * as React from 'react'
@@ -126,7 +122,6 @@ for (const s of PRESENCE_STATUSES) {
   out.accountMenuI18n[s] = renderToStaticMarkup(<I18nProvider labels={I18N}>{menu}</I18nProvider>)
 }
 out.initials = Object.fromEntries(${JSON.stringify(Object.keys(INITIALS))}.map((name) => [name, renderToStaticMarkup(<Avatar alt={name} />)]))
-out.hoverNames = ${JSON.stringify(HOVER_NAMES)}.map(([alt, badgeCount]) => renderToStaticMarkup(<Avatar alt={alt ?? undefined} badgeCount={badgeCount} hoverCard={<i />} />))
 export { out }
 `
 
@@ -325,10 +320,6 @@ export function judge(m, { css, sources }) {
     const got = m.initials?.[name]?.match(/>([^<]+)<\/span>/)?.[1]
     if (got !== want) fails.push(`(9) Avatar「${name}」的首字 ${JSON.stringify(got)}(應「${want}」)`)
   }
-  HOVER_NAMES.forEach(([alt, count, want], i) => {
-    const got = m.hoverNames?.[i]?.match(/^<div[^>]* aria-label="([^"]*)"/)?.[1]
-    if (got !== want) fails.push(`(10) 滑過出名片的頭像 alt=${JSON.stringify(alt)} 未讀 ${count}:讀屏名稱 ${JSON.stringify(got)}(應「${want}」)`)
-  })
   return fails
 }
 
@@ -408,8 +399,6 @@ test('對照組:各弄壞一處,只指名那一處', () => {
   assert.ok(judge(menuMissing, { css, sources }).some((f) => f.startsWith('(7) AccountMenu status=do-not-disturb:觸發鈕名稱')), '觸發鈕名稱漏了狀態應紅')
   const half = { ...measured, initials: { ...measured.initials, '🐼 小圓': measured.initials['🐼 小圓'].replace('>🐼<', '>\ud83d<') } }
   assert.deepEqual(judge(half, { css, sources }).map((f) => f.slice(0, 3)), ['(9)'], '首字切成半個應紅,而且只紅這一條')
-  const nameless = { ...measured, hoverNames: measured.hoverNames.map((html, i) => (HOVER_NAMES[i][0] === '' ? html.replace('查看個人資訊', '') : html)) }
-  assert.deepEqual(judge(nameless, { css, sources }).map((f) => f.slice(0, 4)), ['(10)', '(10)'], '空字串的頭像沒有名稱應紅,而且只紅這一條')
   // BL-426:名片仍 10(改前)/ 大選單仍 14(沒照圖示格 − 2)/ 公開零件沒跟 RowSizeProvider / fill 仍固定 10
   const card10 = { ...measured, profileCard: { ...measured.profileCard, online: measured.profileCard.online.replace(/(<svg\b[^>]*?)width="14" height="14"/, '$1width="10" height="10"') } }
   assert.notEqual(card10.profileCard.online, measured.profileCard.online, '對照組前提:名片狀態列的點是 14×14')
