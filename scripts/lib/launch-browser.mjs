@@ -1754,6 +1754,7 @@ export async function waitForDocsRender(target, options = {}) {
     storyId: label, url, kind, reason, ...extra,
     failedRequests: Array.isArray(notFound) ? [...new Set(notFound.slice(from))].map((path) => `404 ${path}`).slice(0, 8) : [],
   })
+  await leaveBlankDocument(target, { timeoutMs, instrument })
   let done = null
   try {
     const handle = await target.waitForFunction(docsRenderState, { docsId }, { timeout: timeoutMs, polling: 'raf' })
@@ -1776,6 +1777,22 @@ export async function waitForDocsRender(target, options = {}) {
     if (!settled.ok) throw instrument('dom-not-settled', `docs 頁渲染出來後 ${timeoutMs / 1000} 秒內版面沒有連續靜止 ${settleFrames} 個影格(等了 ${settled.framesWaited} 格,期間變動 ${settled.lateChanges} 次)`)
   }
   return { docsId: done.id, ms: Date.now() - t0 }
+}
+
+/**
+ * 等 iframe 換到要載入的那一頁(openStory 的 previewFrame 模式、waitForStoryRender、waitForDocsRender 開始等之前都先過這裡)。
+ * 剛掛上的 iframe 先是一份空白文件,要載入的那一頁晚一點才換進來,管理介面的 load 不等它。等待不能掛在空白文件上:外面的程式取過這個 iframe 的
+ * `contentWindow`(管理介面傳訊就會),空白文件就有執行環境可以掛;換頁時 Chromium 沿用同一個 `window`(HTML 規格:同源的第一次換頁),
+ * 不通知「執行環境拆掉了」,Playwright 不會重掛,掛在空白文件上的影格回呼又跟著那份文件停掉 —— 頁面早就渲染完,照樣空等到上限。
+ * 看的是 Playwright 收到的換頁;已經換過的、不是 iframe 的當場回來,到上限還沒換 = 丟儀器失效。
+ */
+async function leaveBlankDocument(target, { timeoutMs, instrument }) {
+  if (!target.parentFrame?.()) return
+  try {
+    await target.waitForURL((url) => url.href !== 'about:blank', { waitUntil: 'commit', timeout: timeoutMs })
+  } catch (error) {
+    throw instrument('preview-frame', error?.name === 'TimeoutError' ? `${timeoutMs / 1000} 秒內 preview iframe 沒有換到要載入的那一頁(還停在一開始的空白文件)` : `等 preview iframe 換頁時等待本身中斷:${firstLine(error)}`, { cause: error })
+  }
 }
 
 /**
@@ -1852,6 +1869,7 @@ export async function waitForStoryRender(target, options = {}) {
     storyId: label, url, kind, reason, ...extra,
     failedRequests: Array.isArray(notFound) ? [...new Set(notFound.slice(from))].map((path) => `404 ${path}`).slice(0, 8) : [],
   })
+  await leaveBlankDocument(target, { timeoutMs, instrument })
   const phase = await awaitStorybookRender(target, storyId, { timeoutMs, finished, instrument })
   return { storyId: label, phase, ms: Date.now() - t0 }
 }
@@ -2032,6 +2050,7 @@ export async function openStory(page, url, options = {}) {
       const frame = await handle?.contentFrame().catch(() => null)
       if (!frame) throw instrument('preview-frame', `${timeoutMs / 1000} 秒內在頁面上等不到 preview iframe「${previewFrame}」(或它沒有內容框架)`)
       target = frame
+      await leaveBlankDocument(target, { timeoutMs, instrument })
     }
 
     // 3. Storybook 自己的渲染完成訊號(含 play / afterEach)—— 與 waitForStoryRender 同一份實作

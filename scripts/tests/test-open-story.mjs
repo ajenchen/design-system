@@ -112,7 +112,12 @@ const MANAGER_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>sy
 const path = new URLSearchParams(location.search).get('path') || ''
 const match = path.match(/^\\/story\\/(.+)$/)
 const frameEl = document.getElementById('storybook-preview-iframe')
-frameEl.src = 'iframe.html?id=' + encodeURIComponent(match ? match[1] : '') + '&viewMode=story'
+const src = 'iframe.html?id=' + encodeURIComponent(match ? match[1] : '') + '&viewMode=story'
+// late=1:管理介面的 load 結束後才掛上 iframe,而且馬上取它的 window(真的 Storybook 兩樣都是:load 不等它、傳訊時會取)
+if (new URLSearchParams(location.search).get('late') === '1') {
+  frameEl.remove()
+  addEventListener('load', () => setTimeout(() => { frameEl.src = src; document.body.append(frameEl); void frameEl.contentWindow }))
+} else frameEl.src = src
 // busy=1:preview 回報 finished 之後,管理介面自己還要再重畫 45 個影格(外掛面板收到結果後更新的形狀)才標 data-manager-ready
 if (new URLSearchParams(location.search).get('busy') === '1') {
   const poll = () => {
@@ -400,6 +405,34 @@ try {
   check('previewFrame:preview 靜止但管理介面還在重畫 → 靜止判定等到兩份文件都停(抓到 data-manager-ready,且記到外層的變動)',
     busyManager.ok && busyManager.value.probe === true && busyManager.value.settle.lateChanges > 0,
     busyManager.ok ? `外層就緒=${busyManager.value.probe},等待期間變動 ${busyManager.value.settle.lateChanges} 次、等了 ${busyManager.value.settle.framesWaited} 格` : short(busyManager.error.message))
+
+  // 14c. iframe 那一頁晚 0.7 秒才回:管理介面的 load 不等它,拿到 iframe 時裡面還是空白文件。等待要掛在換進來的那一頁上(0.1.0-beta.168:
+  //      CI 的主題切換檢查等滿 30 秒才說沒渲染完,最後看到的卻是 finished)。三個入口都要過;弄壞的那一份(不等換頁)必須等到上限
+  const LATE_PREVIEW = /\/iframe\.html/
+  const onBlank = async (run, html = '') => {
+    await page.goto(`${server.origin}/manager.html?path=`, { waitUntil: 'load' })
+    await page.route(LATE_PREVIEW, async (route) => { await new Promise((r) => setTimeout(r, 700)); await (html ? route.fulfill({ contentType: 'text/html', body: html }) : route.continue()).catch(() => {}) })
+    try { return await run() } finally { await page.unroute(LATE_PREVIEW) }
+  }
+  /** 拿掉再掛一個新的 iframe,趁裡面還是空白文件就交出去 */
+  const blankFrame = async (id) => {
+    await page.evaluate((src) => { const old = document.querySelector('iframe'), el = old.cloneNode(); el.src = src; old.replaceWith(el); void el.contentWindow }, `iframe.html?id=${id}&viewMode=story`)
+    return (await page.waitForSelector(PREVIEW, { state: 'attached' })).contentFrame()
+  }
+  const DOCS_HTML = `<!doctype html><body class="sb-show-main"><div id="storybook-docs"></div><script>setTimeout(() => { document.getElementById('storybook-docs').innerHTML = '<p>Docs</p>'; window.__STORYBOOK_PREVIEW__ = { currentRender: { id: 'ok--docs', type: 'docs' } } }, 300)</script></body>`
+  const lateOpen = await onBlank(() => attempt(page, `${mgr('ok')}&late=1`, { previewFrame: PREVIEW, timeoutMs: 5000, notFound: server.notFound }))
+  const lateStory = await onBlank(async () => attemptWait(await blankFrame('ok'), { storyId: 'ok', timeoutMs: 5000, notFound: server.notFound }))
+  const lateDocs = await onBlank(async () => waitForDocsRender(await blankFrame('ok--docs'), { docsId: 'ok--docs', timeoutMs: 5000 }).then((v) => v.docsId, (e) => e), DOCS_HTML)
+  const stillHung = await onBlank(async () => attemptWait(await blankFrame('hang'), { storyId: 'hang', timeoutMs: 2500, notFound: server.notFound }))
+  await page.route(LATE_PREVIEW, () => {})
+  const neverLeft = await attempt(page, `${mgr('ok')}&late=1`, { previewFrame: PREVIEW, timeoutMs: 1500, notFound: server.notFound })
+  await page.unroute(LATE_PREVIEW)
+  check('previewFrame:iframe 的頁面晚 0.7 秒才回,openStory / waitForStoryRender / waitForDocsRender 都等得到;真的沒渲染完照樣 render-timeout、一直沒換頁 → preview-frame',
+    lateOpen.ok && lateOpen.value.phase === 'finished' && lateStory.ok && lateDocs === 'ok--docs'
+      && isInstrument(stillHung, 'render-timeout') && stillHung.error.reason.includes('hang / rendering')
+      && isInstrument(neverLeft, 'preview-frame') && neverLeft.error.reason.includes('空白文件'),
+    `openStory=${lateOpen.ok ? lateOpen.value.phase : short(lateOpen.error.message)};story=${lateStory.ok ? lateStory.value.phase : short(lateStory.error.message)};docs=${typeof lateDocs === 'string' ? lateDocs : short(lateDocs.message)};`
+      + `沒渲染完=${stillHung.ok ? '成功(錯)' : stillHung.error.kind};沒換頁=${neverLeft.ok ? '成功(錯)' : neverLeft.error.kind}`)
 
   // 15. previewFrame 的失敗面:iframe 裡是錯誤頁 → storybook-error(逾時給 60 秒:kind 是錯誤頁而不是 render-timeout / wait-for-timeout,
   //     就證明它沒有等到逾時 —— 與機器快慢無關);story 檔 404 → 列出 404;iframe 本身不存在 → preview-frame;不知道等哪一則 → TypeError

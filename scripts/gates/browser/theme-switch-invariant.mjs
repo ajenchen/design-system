@@ -31,7 +31,7 @@
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
+  closeBrowsersAtExit, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
@@ -238,7 +238,6 @@ try {
   if (!(error instanceof StoryRenderInstrumentError) && !(error instanceof Instrument)) throw error
   instrumentFailure = error
 } finally {
-  await browser.close()
   await server.stop()
 }
 if (instrumentFailure) {
@@ -274,3 +273,5 @@ if (failed.length) {
   process.exit(1)
 }
 console.log(`\n✓ theme-switch:整頁主題同一幀換完、自管主題的範例不被工具列蓋掉、工具列上也沒有「主題」(${results.length} 條)`)
+// 判定印完才關:關不掉的瀏覽器會讓 `browser.close()` 等滿 Playwright 的 30 秒。上面直接結束行程的幾條路,由 Playwright 在行程結束時收掉它
+await closeBrowsersAtExit([browser])
