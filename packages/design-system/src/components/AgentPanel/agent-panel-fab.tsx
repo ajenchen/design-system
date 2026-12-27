@@ -623,20 +623,13 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     /** 鍵盤:家 → 貼邊(停在帶底);貼邊 ↑↓ 16px、← / Home 回家。Shift+F10 / 選單鍵開選單由外層 ContextMenuTrigger 接。 */
     const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
       if (hasModifier(e)) return
-      if (placement.kind === 'home') {
-        if (e.key !== 'ArrowRight') return
-        e.preventDefault()
-        setPlacement({ kind: 'dock', y: dockMaxY(stage) })
-        return
-      }
-      if (e.key === 'ArrowLeft' || e.key === 'Home') {
-        e.preventDefault()
-        setPlacement(AGENT_FAB_HOME)
-      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        e.preventDefault()
-        const dy = e.key === 'ArrowUp' ? -KEY_STEP : KEY_STEP
-        setPlacement({ kind: 'dock', y: clamp(placement.y + dy, dockMinY(stage), dockMaxY(stage)) })
-      }
+      const dy = e.key === 'ArrowUp' ? -KEY_STEP : e.key === 'ArrowDown' ? KEY_STEP : 0
+      const next: AgentFabPlacement | false = placement.kind === 'home' ? e.key === 'ArrowRight' && { kind: 'dock', y: dockMaxY(stage) }
+        : e.key === 'ArrowLeft' || e.key === 'Home' ? AGENT_FAB_HOME
+          : dy !== 0 && { kind: 'dock', y: clamp(placement.y + dy, dockMinY(stage), dockMaxY(stage)) }
+      if (!next) return
+      e.preventDefault()
+      setPlacement(next)
     }
 
     const dragging = drag !== null
