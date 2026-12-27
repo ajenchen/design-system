@@ -141,11 +141,11 @@ function naturalWidth(content: Element): number {
 /**
  * @internal — 捲動容器「放不放得下」的判定(BL-1335):跟現在畫了什麼無關,同一個寬只有一種結果。
  * 放不下時內容尾端會多留白(接 ⌄ 用),所以內容的寬 = 自己排起來的寬 + 「放得下」時量到的內距;換密度時內距會變 → 先回到「放得下」的樣子重量。
- * 樣子換好之後(畫面更新前)叫一次 `drawn`。
+ * 樣子換好之後(畫面更新前)叫一次 `drawn`。`tail` = 尾端留白有多少不算內容(只問「有沒有哪一項看不到」的用)。
  * 放不下過一次就記著那時的寬:之後內容沒變窄、旁邊沒變、分到的空間沒變大,一定還是放不下,不再量。一路拖窄不必每一步換樣子;
  * 寬都沒變時更不能量:量的瞬間捲動位置會被夾住,正在平順捲動的會停在半路(捲到兩端時遮罩一變就會被叫一次)。
  */
-export function overflowJudge(container: Element, onRowResize: Run) {
+export function overflowJudge(container: Element, onRowResize: Run, tail: () => number = () => 0) {
   const room = overflowRoom(container, onRowResize)
   let swapped = false
   let padding = 0
@@ -159,7 +159,9 @@ export function overflowJudge(container: Element, onRowResize: Run) {
     const { scrollWidth, clientWidth } = container, now = scrollWidth > clientWidth ? scrollWidth + density : ''
     if (!now || now !== content) natural = naturalWidth(container)
     content = now
-    return { need: natural + padding, spaces: [container.clientWidth, ...spaces], beside: beside.join() }
+    // 容器自己的上限、伸縮方式也算:換掉時現在的寬可能剛好不變,放得下的寬卻變了
+    const { maxWidth, flex } = getComputedStyle(container)
+    return { need: natural + padding, spaces: [container.clientWidth, ...spaces], beside: [maxWidth, flex, ...beside].join() }
   }
   /** 放不下的時候各有多寬 */
   let tight: ReturnType<typeof look> | null = null
@@ -167,12 +169,13 @@ export function overflowJudge(container: Element, onRowResize: Run) {
     *overflows(): Generator<void, boolean> {
       const density = densityOf(container)
       if (!swapped) {
-        const overflows = container.scrollWidth > container.clientWidth + 1
+        const wide = container.scrollWidth - tail()
+        const overflows = wide > container.clientWidth + 1
         if (overflows) {
           room.remember()
-          padding = container.scrollWidth - naturalWidth(container)
+          padding = wide - naturalWidth(container)
           tier = density
-          need = container.scrollWidth
+          need = wide
         }
         room.saw(overflows)
         return overflows

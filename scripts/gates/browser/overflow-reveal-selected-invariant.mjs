@@ -7,6 +7,7 @@
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**被推之前整顆看得到、之後看不到** → 揭露;還整顆看得到 → 不動;使用者自己捲走、本來就看不到 → 不拉回來」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers 「含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Hook re-export 「執行中加減項目、變寬變窄都會重算;「…」鈕放在容器旁邊、有溢出才出現就好,不用登記,也不必替它留位。」
  * @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正) 「後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)」
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「捲動是平滑的;系統設「減少動態」時直接到位」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 2：純分組 header 不可用 SidebarMenuItem 「**標題太長 → 截成一行,滑過看全文**,可收合與不可收合同一種」
@@ -15,6 +16,8 @@
  *         一般設定照樣平順地捲(對照)。--selftest 把三處各自還原成一律 smooth,必須剛好紅那一列。
  *         選中的被前面的項目推出去(同一段,BL-1320):五排都捲回中間、焦點不動;還整顆看得到、或使用者自己捲走的不動。
  *         只換間距、每一項的尺寸都不變(同一段,BL-1316):輪播停的位置、捲不捲得動、工具列收起哪幾顆,都當場跟上。
+ *         可以捲的一排照 useOverflowIndices 的「典型用法」擺(同一段,BL-1315、BL-1327):加到放不下「…」出現,拿到剛好放得下、變寬到剛好放得下「…」收掉;
+ *         「…」出現之後才換容器的最大寬、「…」自己變寬、最大寬拿掉而現在的寬剛好沒變、項目外面包一層而其中一項變寬、只換間距或密度、外層正在縮放、捲動之後、只剩尾端留白超出去,也一樣。
  *         很多列一起看密度(同一段,BL-1333):一千列整頁只有一個看密度的觀察,全部拿掉就停、再放回來又有;叫的途中重新掛上的不再叫一次、一個出錯不連累後面的。
  *         門檻附近(同一段,BL-1335):分頁 menu / scroll / none × 尾端沒有 / 一直在 / 放不下就不畫、膠囊 menu / scroll,同一個寬不管變窄、變寬、重新掛上都是同一個樣子,停住後不再動。
  *         藏起來再切回來(同一段,2026-12-26):分頁列尾端、列尾、面板標題、整頁框架、工具列的身分(role),真正畫出來的第一格就跟停下後一樣、沿用同一批元素;
@@ -1533,7 +1536,7 @@ import { Input } from '@/design-system/components/Input/input'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
 import { ItemContent, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { Star } from 'lucide-react'
-import { useOverflowCollapse, useScrollEdges } from '@/design-system/hooks/use-overflow-items'
+import { useOverflowCollapse, useOverflowIndices, useScrollEdges } from '@/design-system/hooks/use-overflow-items'
 import { watchDensity } from '@/design-system/lib/watch-density'
 import { sharedSizes } from '@/design-system/lib/in-step'
 import { Carousel, CarouselContent, CarouselItem } from '@/design-system/components/Carousel/carousel'
@@ -1580,6 +1583,18 @@ function Spaced() {
   w.__space = (next: any) => flushSync(() => set((now: any) => ({ ...now, ...next })))
   const View = SPACED[kind]
   return <div data-layout-space={tier ?? 'md'} style={{ width }}><View key={p.k} {...p} /></div>
+}
+// 可以捲的一排照 useOverflowIndices 說明裡的「典型用法」擺(BL-1315、BL-1327):「…」在旁邊、放不下才出現;整排不靠頁面左緣。
+// most = 容器最多多寬(產品照斷點換),more = 「…」多寬(「+9」變「+10」),tail = 尾端留白,first = 第一項多寬,list = 項目外面再包一層,tier / gap = 密度與間距,scale = 外層正在縮放,scroll = 捲到哪
+function Indices() {
+  const [{ count, width, most, more, tail, first, list, tier, gap, scale }, set] = React.useState({ count: 0, width: 300, most: undefined, more: 40, tail: 0, first: 100, list: false, tier: 'md', gap: 0, scale: 1 })
+  w.__indices = (next: any) => flushSync(() => set((now) => ({ ...now, ...next })))
+  const { containerRef, registerItem, overflowIndices, hasOverflow } = useOverflowIndices<HTMLDivElement>()
+  const items = Array.from({ length: count }, (_, n) => <i key={n} ref={registerItem(n)} style={{ flex: 'none', width: n ? 100 : first }}>{n}</i>)
+  return <div data-got={overflowIndices.join()} data-layout-space={tier} style={{ marginLeft: 100, width, display: 'flex', transform: 'scale(' + scale + ')' }}>
+    <div ref={containerRef} style={{ flex: 1, minWidth: 0, maxWidth: most, paddingRight: tail, overflowX: 'auto', display: list ? 'block' : 'flex', gap }}>{list ? <div style={{ display: 'flex' }}>{items}</div> : items}</div>
+    {hasOverflow && <button style={{ flex: 'none', width: more }}>…</button>}
+  </div>
 }
 // 有說明又有列尾的列(BL-1333):每一列都看密度
 w.__watchDensity = watchDensity
@@ -1711,6 +1726,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'edge-toolbar-idle': () => <Edge view={() => <Toolbar aria-label="工單"><ToolbarItem menuItem={<DropdownMenuItem>側欄</DropdownMenuItem>}><Button size="sm" variant="text" aria-expanded>側欄</Button></ToolbarItem></Toolbar>} ends={['bare']} />,
   'edge-chips-pair': () => <Edge view={() => <div style={{ display: 'flex', gap: 8 }}>{[0, 1].map((n) => <div key={n} style={{ flex: '0 1 auto', minWidth: 0 }}>{EDGE_CHIPS('menu')()}</div>)}</div>} ends={['bare']} />,
   spaced: () => <Spaced />,
+  indices: () => <Indices />,
   'density-rows': () => <DensityRows />,
   tabs: () => <div style={{ width: 320 }}><Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="scroll">{NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div>,
   time: () => <Time />,
@@ -1814,6 +1830,26 @@ const SPACED_ROWS = [
   ], ENDS),
   spacedRow('spaced-edges', '捲不捲得動', 'edges', gaps(480, 8, 40, 460), GOT),
   spacedRow('spaced-collapse', '收起哪幾顆', 'folded', gaps(480, 8, 40, 460), GOT),
+]
+// 執行中加、減、變寬,都要跟「一開始就是那樣」一樣(BL-1315、BL-1327);每項 100、「…」40
+const indicesRow = (id, what, steps) => ({ id, group: 'indices', show: 'indices', what: `useOverflowIndices:${what}`, run: async ({ page }) => {
+  const seen = []
+  for (const [step, want] of steps) {
+    await page.evaluate(async ({ scroll, ...next }) => { window.__indices(next); if (scroll !== undefined) document.querySelector('[data-got] > div').scrollLeft = scroll; for (let i = 0; i < 12; i++) await new Promise((done) => requestAnimationFrame(done)) }, step)
+    seen.push([JSON.stringify(step), await page.evaluate(GOT), want])
+  }
+  return [seen.every(([, got, want]) => got === want), seen.map(([step, got, want]) => `${step} → 看不到 [${got}](應為 [${want}])`).join(';')]
+} })
+const INDICES_ROWS = [
+  indicesRow('indices-added', '加到放不下,「…」出現', [[{ count: 2 }, ''], [{ count: 6 }, '2,3,4,5']]),
+  indicesRow('indices-removed', '拿到剛好放得下、變寬到剛好放得下,「…」收掉', [[{ count: 5 }, '2,3,4'], [{ count: 3 }, ''], [{ count: 4 }, '2,3'], [{ width: 400 }, '']]),
+  indicesRow('indices-row-changed', '「…」出現之後才換容器的最大寬、「…」自己變寬,拿到剛好放得下照樣收掉', [[{ count: 4, width: 400, most: 200 }, '2,3'], [{ most: undefined }, ''], [{ count: 6 }, '3,4,5'], [{ more: 90 }, '3,4,5'], [{ count: 4 }, '']]),
+  indicesRow('indices-item-grows', '項目外面包一層,其中一項自己變寬、變窄', [[{ list: true, count: 3 }, ''], [{ first: 150 }, '2'], [{ first: 100 }, '']]),
+  indicesRow('indices-limit-lifted', '容器的最大寬拿掉、伸縮方式換掉,現在的寬剛好沒變,放得下就收掉', [[{ count: 2, first: 130, width: 240, most: 200 }, '1'], [{ most: undefined }, '']]),
+  indicesRow('indices-gap', '項目大小都沒變、只換間距或密度,照樣重算', [[{ count: 3, width: 340, gap: 'var(--layout-space-loose)' }, ''], [{ tier: 'lg' }, '2'], [{ tier: 'md' }, ''], [{ gap: 30 }, '2'], [{ gap: 0 }, '']]),
+  indicesRow('indices-scrolled', '捲動之後換成看不到的那幾項', [[{ count: 5 }, '2,3,4'], [{ scroll: 100 }, '0,3,4'], [{ scroll: 9999 }, '0,1,2']]),
+  indicesRow('indices-scaled', '外層正在縮放(浮層開場)時,看不到的是同樣那幾項', [[{ count: 5, scale: 0.5 }, '2,3,4'], [{ count: 3 }, '']]),
+  indicesRow('indices-tail', '只剩尾端留白超出去、沒有一項看不到,「…」收掉', [[{ count: 5, tail: 24 }, '2,3,4'], [{ count: 3 }, '']]),
 ]
 // 很多列一起看密度(BL-1333):看密度要看整份文件的屬性,一列各掛一個的話,頁面任何一處改屬性都逐個比對
 const DENSITY_ROW_STEPS = [[1000, 1], [500, 1], [0, 0], [1000, 1]]
@@ -2270,6 +2306,7 @@ const MOTION_ROWS = [
   pushRow('push-still-seen', '使用者捲了一點、還整顆看得到,之後才被推出去 → 捲回中間', { wheel: 30, push: 6 }),
   ...EDGE_ROWS,
   ...SPACED_ROWS,
+  ...INDICES_ROWS,
   ...SHARED_ROWS,
   ...motionRows({ id: 'arrow-motion', group: 'motion', show: 'tabs', what: '分頁的溢出箭頭翻頁', move: async ({ page }) => {
     await markScroller(page, '[role="tab"]', 'x')
@@ -2355,6 +2392,15 @@ const MOTION_MUTANTS = [
   { id: 'sizes-stops-same-run', group: 'shared', what: '照函式認,停一個就停到別人', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /disconnect\(\) \{\n {6}told\.forEach\(/, 'disconnect() {\n      due.delete(run); told.clear(); told.forEach(') },
   { id: 'sizes-keeps-removed', group: 'shared', what: '拿掉的還留著', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /if \(!el\.parentNode\)/, 'if (false)') },
   { id: 'sizes-drops-shadow', group: 'shared', what: '把 shadow root 最外層的當成拿掉了', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /!el\.parentNode/, '!el.parentElement') },
+  { id: 'indices-unwatched', group: 'indices', what: '修前:之後加的、拿掉的沒有人看著', file: INDICES_FILE, red: ['indices-added', 'indices-removed', 'indices-row-changed', 'indices-limit-lifted', 'indices-gap'], apply: (s) => replaceOnce(replaceOnce(s, /watchChildSizes\(el, sizes\.again, \[\], sizes\)/, '(sizes.observe(el), () => sizes.disconnect())'), /mo\.observe\(el, \{ childList: true, subtree: true, characterData: true \}\)/, '') },
+  { id: 'indices-items-unwatched', group: 'indices', what: '包在別層裡的項目沒有人看著', file: INDICES_FILE, red: ['indices-item-grows'], apply: (s) => replaceOnce(s, /itemRefsMap\.current\.forEach\(\(el\) => sizes\.observe\(el\)\)/, '') },
+  { id: 'indices-from-page', group: 'indices', what: '修前:從頁面左緣起算', file: INDICES_FILE, red: ['indices-added', 'indices-removed', 'indices-row-changed', 'indices-item-grows', 'indices-limit-lifted', 'indices-gap', 'indices-scrolled', 'indices-scaled', 'indices-tail'], apply: (s) => replaceOnce(s, /\(x - box\.left\)/, 'x') },
+  { id: 'indices-trigger-counted', group: 'indices', what: '修前:拿被「…」擠窄之後的寬去判', file: INDICES_FILE, red: ['indices-removed', 'indices-row-changed', 'indices-item-grows', 'indices-limit-lifted', 'indices-gap', 'indices-scaled', 'indices-tail'], apply: (s) => replaceOnce(s, /hasOverflow, draw, overflowJudge,/, 'hasOverflow, draw, measuredAsDrawn,') },
+  { id: 'indices-limit-ignored', group: 'indices', what: '容器自己的上限換了,還當成一定放不下', file: 'lib/overflow-judge.ts', red: ['indices-limit-lifted'], apply: (s) => replaceOnce(s, /\[maxWidth, flex, \.\.\.beside\]/, 'beside') },
+  { id: 'indices-gap-unwatched', group: 'indices', what: '只換間距沒有人通知', file: 'lib/watch-child-sizes.ts', red: ['indices-limit-lifted', 'indices-gap'], apply: (s) => replaceOnce(s, /watchSpacing\(\[container\], \(\) => onChange\(\)\)/, '() => {}') },
+  { id: 'indices-scroll-unheard', group: 'indices', what: '捲動不重算', file: INDICES_FILE, red: ['indices-scrolled'], apply: (s) => replaceOnce(s, /el\.addEventListener\('scroll', look, \{ passive: true \}\)/, '') },
+  { id: 'indices-scale-ignored', group: 'indices', what: '不管外層的縮放', file: INDICES_FILE, red: ['indices-scaled'], apply: (s) => replaceOnce(s, /const scale = box\.width \/ container\.offsetWidth \|\| 1/, 'const scale = 1') },
+  { id: 'indices-tail-counted', group: 'indices', what: '尾端留白也算成放不下', file: INDICES_FILE, red: ['indices-tail'], apply: (s) => replaceOnce(s, /sharedSizes, tail\)/, 'sharedSizes)') },
   { id: 'edge-toolbar-watching', group: 'edge', what: '工具列收合時還看著', file: INDICES_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /rest\.current\(\); /, '') },
   { id: 'edge-open-in-notice', group: 'edge', what: '修前:選單開著時也等尺寸通知才收', file: INDICES_FILE, red: ['edge-open'], apply: (s) => replaceOnce(s, /if \(attributeName === 'aria-expanded'\) \{ whileOpen\(\); continue \}/, '') },
   { id: 'edge-idle-any-open', group: 'edge', what: '工具列裡任何展開著的東西都當成選單開著', file: INDICES_FILE, red: ['edge-idle'], apply: (s) => replaceOnce(s, /!\[\.\.\.triggers\.current\.values\(\)\]\.some\(\(el\) => el\.getAttribute\('aria-expanded'\) === 'true'\)/, `!container.querySelector('[aria-expanded="true"]')`) },

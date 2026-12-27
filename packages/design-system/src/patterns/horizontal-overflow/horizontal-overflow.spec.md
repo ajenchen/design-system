@@ -134,7 +134,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 
 放不放得下、箭頭與淡出該不該在:容器或內容的寬變了就重算(字型晚到、間距跟著密度換時容器寬不變,也算;BL-1307)。
 
-> **`useOverflowIndices` 目前 0 consumer(reserved primitive)**:它是「動態算溢出 index」用的(哪幾個放不下);Tabs / Chip 的 `menu` 永遠列出全部,不需要。收進「…」的工具列用同檔的 `useOverflowCollapse`(`../action-bar/action-bar.spec.md`「量法」段)。要用它的消費者自己負責鍵盤焦點(roving tabindex),hook 不保證(`hooks/use-overflow-items.ts` jsDoc)。
+> **`useOverflowIndices` 目前 0 consumer(reserved primitive)**:它是「動態算溢出 index」用的(哪幾個放不下);Tabs / Chip 的 `menu` 永遠列出全部,不需要。收進「…」的工具列用同檔的 `useOverflowCollapse`(`../action-bar/action-bar.spec.md`「量法」段)。執行中加減項目、變寬變窄都會重算;「…」鈕放在容器旁邊、有溢出才出現就好,不用登記,也不必替它留位。要用它的消費者自己負責鍵盤焦點(roving tabindex),hook 不保證(`hooks/use-overflow-items.ts` jsDoc)。
 
 ---
 

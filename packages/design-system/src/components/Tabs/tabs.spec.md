@@ -96,6 +96,8 @@ TabsContent ← 對應被選中的 trigger
 
 **Trigger ↔ panel IDREF 鐵律**:每個 `TabsTrigger value="x"` 都要有同 value 的 `<TabsContent value="x">` —— trigger 成為 active 時,Radix 的 `aria-controls` 必解析到已掛載的 panel(未選中的 panel 何時掛載由 Radix 管,不另要求 `forceMount`)。內容為空也要渲 `TabsContent` + `<Empty>`;刻意展示「不該用 Tabs」的反例 story 也一樣。
 
+**要把沒選到的那一塊留著、只是藏起來**(切走再切回來不重新載入):`forceMount` 之後,沒選到時用 `content-visibility: hidden` 加 `visibility: hidden` 藏,並留著原本的寬高(不佔位,例:`position: absolute` 疊在同一個位置),不要用 `display: none`【AI 推導 2026-12-27】。`display: none` 會讓裡面每一個東西的大小變成 0,切回來要再量一次,圖表會從頭長一次、捲軸與滑桿第一格不對。web.dev 把單頁 app 切換畫面列為這個寫法的用途(<https://web.dev/articles/content-visibility>),MDN 同樣說它會保留畫面狀態(<https://developer.mozilla.org/en-US/docs/Web/CSS/content-visibility>)。
+
 **單個 Trigger 內部**：`[startIcon 16/20px] ─gap-2─ [label] ─gap-2─ [suffix span(gap-1): badge? endIcon?]`——slot 間 **gap-2**（8px）對標 **item-layout pattern** 橫向 inline 變體；suffix 內 **gap-1**（4px）對標 **Button** suffix wrapper（`button.tsx` 的 `<span className="inline-flex items-center gap-1">`）
 - `startIcon` 描述 tab 的內容性質（人像 icon 配「成員」、齒輪 icon 配「設定」）
 - `badge` 傳達該 tab 底下的計數：內容總數（「成員 12」）用 `low`（預設），會堆積的待辦（「待審 3」）升 `high`；等級照 `../Badge/badge.spec.md`「選 level 的流程」，同一組 Tabs 可以兩種並存
