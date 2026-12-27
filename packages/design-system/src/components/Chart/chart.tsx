@@ -213,19 +213,34 @@ ChartContainer.displayName = 'ChartContainer'
 
 // ── ChartStyle ──────────────────────────────────────────────────────────────
 // 將 config 內每個 key 的 color 注入 scoped CSS variable(`--color-{key}`),
-// 供 Recharts `fill={`var(--color-${key})`}` 直接消費。
+// 供 Recharts `fill={`var(--color-${key})`}` 直接消費;另放一條座標字的顏色(`AXIS_TEXT`)。
 
 const THEMES = { light: '', dark: '[data-theme=dark] ' } as const
 
+/**
+ * 座標軸與半徑刻度的字:Recharts 3 把顏色寫在 <text> 的 style 上,規則寫在 <text> 會輸;<tspan> 沒有自己的顏色,寫在它上面就蓋得過。
+ * 軸標題、參考線的字與雷達外圈的分類字(套件預設 #808080)是同一種結構標籤,同一條。長條上的數字(.recharts-label-list)不在內:
+ * 它可能站在長條裡面,字色要看長條的顏色,由產品給(chart.spec.md「視覺 token」)。
+ * 認 style 不認 fill 屬性:產品用 tick 的 style 給色時,屬性還是套件的灰。
+ *
+ * 跟著圖表放,不寫在 chart.css:頁面上只要有一條認行內樣式的規則(`[style*=…]`),每改一次行內樣式瀏覽器就多查一遍,這一條還會往下找遍整棵子樹;
+ * 寫在樣式檔裡,沒有圖表的頁面也要付(4,500 個元素的表格拖一格 0.09 → 0.17ms)。前面都包在 `:where()` 裡:優先度比任何一個 class 低,產品用 class 給座標字顏色照樣蓋得過(0.1.0-beta.167 沒有這條規則,本來就是產品的)。
+ */
+const AXIS_TEXT = `@layer utilities {
+:where(.chart-recharts) :where(.recharts-cartesian-axis-tick-value[style*="rgb(102, 102, 102)"]) > tspan,
+:where(.chart-recharts) :where(.recharts-polar-radius-axis-tick-value[style*="rgb(204, 204, 204)"]) > tspan,
+:where(.chart-recharts) :where(:not(.recharts-label-list) > [style*="rgb(128, 128, 128)"]) > tspan { fill: var(--fg-secondary) }
+}
+`
+
 function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
   const entries = Object.entries(config).filter(([, v]) => 'color' in v || 'theme' in v)
-  if (entries.length === 0) return null
 
   return (
     <style
       hidden // 產品改了每個子層的 display 時,樣式的原始碼不會顯示在頁面上
       dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
+        __html: AXIS_TEXT + (entries.length === 0 ? '' : Object.entries(THEMES)
           .map(([theme, prefix]) => {
             const vars = entries
               .map(([key, item]) => {
@@ -237,7 +252,7 @@ function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
               .join('\n')
             return `${prefix}[data-chart=${id}] {\n${vars}\n}`
           })
-          .join('\n'),
+          .join('\n')),
       }}
     />
   )

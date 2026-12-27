@@ -111,7 +111,7 @@ const config = {
 | Tooltip 類別文字 | `text-fg-secondary` |
 | Legend 文字 | `text-fg-secondary` |
 | Cartesian grid line | `stroke-divider` |
-| Axis tick（含雷達、放射圖的半徑刻度） | `text-fg-secondary`（填 `fill-fg-secondary`;產品在 `tick` 傳了 `fill` 或 `style.fill`、或給軸 `stroke`,就照產品的） |
+| Axis tick（含雷達、放射圖的半徑刻度） | `text-fg-secondary`（填 `fill-fg-secondary`;產品在 `tick` 傳了 `fill` 或 `style.fill`、給軸 `stroke`、或用 class 給色,就照產品的） |
 | 軸標題、參考線的字、圓環圖中央的字(`<Label>`)、雷達圖外圈的分類字 | 同上一列:中性底上的結構標籤(`../../tokens/color/color.spec.md`「這是什麼」對照表);產品給了 `fill` 就照產品的 |
 | 資料標籤(`ChartLabelList`):站在長條、扇形、漏斗上 | 那個色塊的配對字色:白字 `--on-emphasis`,黃色用 `--on-emphasis-dark`(`../../tokens/color/color.spec.md`「文字與圖示」對照表的飽和實心底,跟主要按鈕同一條) |
 | 資料標籤(`ChartLabelList`):在色塊旁邊 | `text-foreground`(資料的值,同 Tooltip 值文字)【AI 推導】 |
