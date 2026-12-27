@@ -33,6 +33,9 @@
 //   S  右鍵打開後,在選單外面滾一下滾輪 → 選單關
 //   L  觸控長按(pointerType=touch,按住 800ms)→ 選單開;放開後的 click 被吞(列的 onClick 沒跑:沒有「開啟」提示);
 //      另一次按下後移動 12px(> 拖曳門檻 8)再等 800ms → 不開
+//   LT 真的觸控(瀏覽器自己派的觸控事件,放開後會補 mousedown / click;L 的合成事件不會補,這一題它看不到;BL-1455)「檢視分頁右鍵」長按第二顆分頁:
+//      選單開 → 原地放開、等瀏覽器補的 click 走完 → 選單還在、焦點還在選單裡 → 手指點第一項 → 點得到、選單收;再長按放開一次,點外面 → 選單收。
+//      沒看到補的 mousedown = 儀器失效(量不到這一題),判紅不放行。滑鼠右鍵與鍵盤打開由 P / K 等題看守
 //   B  打開選單的那一下放開不選項目(context-menu.spec.md「邊界案例」;0.1.0-beta.161 依賴升版回歸,核對者重現情境):視窗底離第三個檔案列 40px,
 //      在那一列按住右鍵 → 等選單定位好(popper 外殼不再是 translate(0, -200%))→ 放開。進場動畫先**暫停在起點**(選單從起始邊滑進來 8px 的那一格),
 //      所以「放開時項目在指標底下」是固定的幾何、不看機器快慢(前提量不到 = 儀器失效,判紅不放行)。放開後:沒有任何 menuitem 收到 click、
@@ -64,7 +67,7 @@
 //
 // @gate-contract
 //   保證: ContextMenu 右鍵開在指標右邊 2px、上緣對齊指標並擋掉瀏覽器自己的選單;`anchor="trigger"`(分頁、浮動鈕)右鍵與 Shift+F10 都對齊觸發區自己;開著時觸發區(Shift+F10 開的是焦點元素)被推走選單跟著、推出畫面就藏、右鍵開在指標旁的停在原位;Shift+F10 開在焦點元素左下(貼著視窗邊時推回離邊 8、寬度不跟著整列)、第一項取得焦點;
-//         Esc 焦點回開啟者、Tab 走到開啟者的下一站;在選單外面滾動收起;觸控長按打開且吞掉放開後的 click、移動超過拖曳門檻不開;
+//         Esc 焦點回開啟者、Tab 走到開啟者的下一站;在選單外面滾動收起;觸控長按打開且吞掉放開後的 click、放開手指選單留著且點得到項目、移動超過拖曳門檻不開;
 //         產品在 onContextMenu 裡 preventDefault 時不開;打開選單的那一下放開不選項目、按住拖過門檻再放開照樣選;
 //         DS 裡沒有第二份自組的右鍵選單(onContextMenu 只住 components/ContextMenu/);
 //         合到分頁鈕上時分頁自己的 data-state 不變、觸發層不寫 data-state / data-disabled;範例的動作都另有看得見、鍵盤走得到的 ⋯;
@@ -358,6 +361,15 @@ export function judge(m) {
   if (!l?.openAfterHold) bad.push('L 觸控長按 800ms 沒打開選單')
   if (l?.clickRan) bad.push('L 長按放開後的 click 沒被吞(列的 onClick 跑了)')
   if (l?.openAfterMove) bad.push('L 按下後移動超過拖曳門檻仍然打開')
+  const lt = m.realTouch
+  if (!lt?.opened) bad.push('LT 真的觸控長按沒打開選單')
+  else if (!lt.compat) bad.push('LT 儀器失效:放開後沒看到瀏覽器補的 mousedown(量不到這一題,不放行)')
+  else {
+    if (!lt.openAfterRelease) bad.push('LT 長按打開後原地放開手指,選單收掉了(應留著)')
+    else if (!lt.focusInMenu) bad.push(`LT 放開手指後焦點不在選單裡(在 ${lt.focus})`)
+    if (lt.openAfterRelease && !(lt.itemClicked && lt.closedAfterItem)) bad.push(`LT 放開後點第一項:點到 ${lt.itemClicked}、選單收起 ${lt.closedAfterItem}(應都是 true)`)
+    if (!lt.closedByOutside) bad.push('LT 長按放開後點外面,選單沒收')
+  }
   if (h?.headerOpened !== false) bad.push('H 表頭右鍵(產品 preventDefault)仍打開選單')
   if (h?.rowLabel !== '訂單 #1044') bad.push(`H 右鍵第三列後選單標題「${h?.rowLabel}」≠「訂單 #1044」`)
   if (strays?.length) bad.push(`Z 自組右鍵選單(onContextMenu 不在 components/ContextMenu/):${strays.join(', ')}`)
@@ -414,6 +426,7 @@ const GOOD = {
   tab: { open: false, landed: 'BUTTON:開啟 客戶訪談逐字稿.docx', expected: 'BUTTON:開啟 客戶訪談逐字稿.docx' },
   scroll: { openBefore: true, openAfter: false },
   touch: { openAfterHold: true, clickRan: false, openAfterMove: false },
+  realTouch: { opened: true, compat: true, openAfterRelease: true, focusInMenu: true, focus: '看板', itemClicked: true, closedAfterItem: true, closedByOutside: true },
   table: { headerOpened: false, rowLabel: '訂單 #1044' },
   strays: [],
   tabStates: { before: 'active,inactive,inactive', during: 'active,inactive,inactive' },
@@ -512,6 +525,12 @@ const TABLE = [
   ['長按不開', { ...GOOD, touch: { ...GOOD.touch, openAfterHold: false } }, false],
   ['長按放開的 click 沒吞', { ...GOOD, touch: { ...GOOD.touch, clickRan: true } }, false],
   ['移動後仍開', { ...GOOD, touch: { ...GOOD.touch, openAfterMove: true } }, false],
+  ['真的觸控:放開手指選單就收(0.1.0-beta.167 的形狀)', { ...GOOD, realTouch: { ...GOOD.realTouch, openAfterRelease: false, focusInMenu: false } }, false],
+  ['真的觸控:選單留著、焦點被搬走', { ...GOOD, realTouch: { ...GOOD.realTouch, focusInMenu: false } }, false],
+  ['真的觸控:留著但點不到項目', { ...GOOD, realTouch: { ...GOOD.realTouch, itemClicked: false } }, false],
+  ['真的觸控:點外面不收', { ...GOOD, realTouch: { ...GOOD.realTouch, closedByOutside: false } }, false],
+  ['真的觸控:沒補 mousedown(儀器失效)', { ...GOOD, realTouch: { ...GOOD.realTouch, compat: false } }, false],
+  ['真的觸控:整題沒量', { ...GOOD, realTouch: undefined }, false],
   ['表頭也開', { ...GOOD, table: { ...GOOD.table, headerOpened: true } }, false],
   ['別處自組右鍵選單', { ...GOOD, strays: ['packages/design-system/src/components/X/x.tsx:12'] }, false],
   ['分頁選中記號被觸發層蓋掉(24a0b4ff 的形狀)', { ...GOOD, tabStates: { before: 'closed,closed,closed', during: 'closed,open,closed' } }, false],
@@ -1005,6 +1024,48 @@ try {
   await open('file-list', btnSel(FILE2))
   const openAfterMove = await touch(btnSel(FILE2), { move: 12 })
   m.touch = { openAfterHold, clickRan, openAfterMove }
+
+  // LT:真的觸控(CDP 派給瀏覽器,放開後它照手機補 mousedown → click)
+  {
+    const cdp = await pg.context().newCDPSession(pg)
+    const TAB2 = '[data-probe="view-tabs"] [role="tab"]:nth-of-type(2)'
+    const down = (at) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    const centerOf = async (sel) => { const r = await rectOf(sel); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) } }
+    // 等補的 click 到了(瀏覽器放開後最後派的一個)再多走 4 格畫面;有沒有補 mousedown 另外記
+    const released = () => pg.waitForFunction(() => window.__cmTouch?.click > 0, null, { timeout: 1500 }).then(() => true, () => false)
+      .then(() => pg.evaluate(() => new Promise((res) => { const tick = (i) => (i ? requestAnimationFrame(() => tick(i - 1)) : res()); tick(4) })))
+    const hold = async () => {
+      await open('view-tabs', TAB2)
+      await pg.evaluate(() => {
+        window.__cmTouch = { mousedown: 0, click: 0, item: 0 }
+        document.addEventListener('mousedown', () => { window.__cmTouch.mousedown += 1 }, true)
+        document.addEventListener('click', (e) => { window.__cmTouch.click += 1; if (e.target instanceof Element && e.target.closest('[role="menuitem"]')) window.__cmTouch.item += 1 }, true)
+      })
+      await down(await centerOf(TAB2))
+      const opened = await waitMenu(true)
+      await up()
+      await released()
+      return opened
+    }
+    const opened = await hold()
+    m.realTouch = {
+      opened, compat: await pg.evaluate(() => window.__cmTouch.mousedown > 0), openAfterRelease: await isOpen(),
+      ...(await pg.evaluate((sel) => ({ focusInMenu: !!document.activeElement?.closest(sel), focus: (document.activeElement?.textContent ?? '').trim().slice(0, 12) }), OPEN_MENU)),
+      itemClicked: false, closedAfterItem: false,
+    }
+    if (m.realTouch.openAfterRelease && (await settle())) {
+      await down(await centerOf(`${OPEN_MENU} [role="menuitem"]`)); await up()
+      m.realTouch.closedAfterItem = await waitMenu(false)
+      m.realTouch.itemClicked = await pg.evaluate(() => window.__cmTouch.item > 0)
+    }
+    await hold()
+    await settle()
+    await down({ x: 1200, y: 760 }); await up()
+    await waitMenu(false)
+    m.realTouch.closedByOutside = !(await isOpen())
+    await cdp.detach()
+  }
 
   // B / BD:打開選單的那一下放開(對照組模式把錨點釘在 (0,0),選單不在指標旁,這兩題不量)
   if (CONTROL) m.release = m.dragSelect = NOT_MEASURED
