@@ -329,6 +329,8 @@ TabsList 底部有 1px gray border(`border-divider`,neutral-4),selected trigger 
 
 **溢出模式同一條原則、灰線換人畫**(2026-11-17):scroll / menu 模式的灰線由捲動容器外那一條畫(理由見「TabsList 容器寬度」段),選中底線疊在 TabsList 那 1px 透明列上、繪製順序在灰線之後,2px 主色不會被蓋掉下半。閘:`scripts/gates/browser/header-tabs-slot-invariants.mjs` W1-選中底線。
 
+**停用又選中的灰底線上下同色**(2026-12-27【AI 推導】):這條底線是半透明的 `--border`,下半疊在 1px 灰線上會比上半重(深色灰階 99 對 71、淺色 197 對 217;主色不透明,沒有這個問題)。下半 1px 畫淡一點,疊完等於上半 —— 跟 SegmentedControl、FieldControlGroup 共用的那條線同一種做法:只調顏色,不用遮罩、不換成不透明的 `--border-opaque`(在卡片上會比別的框暗)。算法見 `tabs.tsx`;閘:`scripts/gates/browser/agent-message-overflow-invariant.mjs` J 段。
+
 **色 token = `--divider`(neutral-4)而非 `--border`(neutral-5)**(2026-05-18 改 per user verbatim「我認為應該把 tabs 的下底線統一改成是 divider 色吧?」+「做」approval):tabs 進 header 時底線就是 chrome separator,要跟 Dialog / Sheet / Popover / Sidebar header 的 `border-b border-divider` 同色,不同會視覺斷裂(`color.spec.md`「T-junction connectivity 原則」);2px primary 疊在 1px divider 上對比仍清楚。
 
 ---

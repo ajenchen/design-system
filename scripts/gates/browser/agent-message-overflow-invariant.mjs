@@ -7,6 +7,7 @@
 // @implements packages/design-system/src/components/Chip/chip.spec.md#長標籤 「標籤**單行**,chip 最寬 = 所在容器(`max-w-full`);放不下時標籤截斷(尾端省略號),**截斷了才**用 Tooltip 補全完整標籤」
 // @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#iconOnly 是 group-level，不是 item-level 「包了 tooltip,選中樣式仍照「狀態」:選中那顆 `data-state="on"`、字與框 = primary」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#狀態 「`text-fg-disabled`(選中的那一個也是)；無 hover 色變化」
+// @implements packages/design-system/src/components/Tabs/tabs.spec.md#Underline 與 TabsList border 的視覺關係 「**停用又選中的灰底線上下同色**」
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentMessage 長網址 / 長字串不撐破泡泡,附件長檔名截斷 + Tooltip;包在 Tooltip 裡的切換項目選中記號不被蓋掉(BL-146,2026-12-01)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -21,12 +22,14 @@
 //   E. filter Chip 選中(Chip 展示「Default」,BL-146 規格核對必修 1):選中那顆 data-state="on"、框色與字色 = primary;未選那顆 data-state="off"
 //      —— Chip 恆包截斷 Tooltip,修前 TooltipTrigger asChild 把 Tooltip 的 data-state(closed)蓋到項目上,選中與未選同色(chip.tsx 選中配色 = user 2026-07-06 定)
 //   F. 同族:SegmentedControl 純圖示款(設計規格「Icon Only Matrix」)每一顆選中且可用的項目 data-state="on"、字色與框色 = primary(0.1.0-beta.157 就壞)
-//   G. 停用 × 選中(Chip、SegmentedControl、Tabs、Sidebar 四個有「選中」的元件;SegmentedControl 有沒有原因各量一次):停用時選中的那一個跟停用但沒選中的同色(字、框;Tabs 選中的底線、Sidebar 目前頁的底色不比),滑過都不變色
+//   G. 停用 × 選中(Chip、SegmentedControl、Tabs、Sidebar 四個有「選中」的元件;SegmentedControl 有沒有原因各量一次):停用時選中的那一個跟停用但沒選中的同色(字、框;Tabs 選中的底線看 J、Sidebar 目前頁的底色不比),滑過都不變色
 //      —— Tabs 修前少了 `disabled:data-[state=active]:`,選中的那一個停用後字不變灰、滑過才變灰(0.1.0-beta.130 起);Sidebar 停用的目前頁同一種錯;SegmentedControl 停用有原因(aria-disabled)又選中的那一項仍是主色、滑過再升一階(兩個都是 0.1.0-beta.168 修)
 //   H. 限行數的字(選單列的名字與說明、看板卡標題、ItemContent):每一處都換成沒有空白的長網址 → 不橫向溢出(溢出 = 被切掉半個字、沒有「…」),而且真的有字被收起來
 //      —— 修前 `line-clamp-N` 沒帶斷字,三則範例每一處都溢出(0.1.0-beta.167 就壞)
 //   I. 可換行的字(Alert、Toast、FileItem 的說明,Empty、Field 的說明與標籤、InlineEdit 多行檢視、Coachmark):每一處換成沒有空白的長網址 → 折成多行、整段看得見、整頁沒有變寬
 //      —— 修前一行畫出去,被外框切掉(Alert、Toast、Empty)或跑出表單、整頁出橫向捲動(Field)(0.1.0-beta.167 就壞)
+//   J. Tabs 停用又選中的灰底線(2px):上半與下半同色,淺色、深色各量一次(讀像素,差 ≤ 2 階)。下半疊在整排的灰線上,兩條都半透明
+//      —— 修前下半比上半重(深色灰階 99 對 71、淺色 197 對 217;BL-814 同族)。每一趟另外把修法關掉再量一次:量不出差別 = 儀器失效
 //   E / F 的 primary = 同頁一個框色與字色 = var(--primary)(= 建置裡 border-primary / text-primary 編出來的值)的探針計算值(不寫死色值);根因修法住 lib/toggle-under-tooltip.tsx
 // 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:泡泡溢出 / chip 撐破必紅)。
 //
@@ -34,7 +37,7 @@
 //
 // @gate-contract
 //   保證: AgentMessage 的長網址 / 長字串不撐破泡泡,附件長檔名截斷且滑過出完整檔名的 Tooltip、短檔名不出;包在 Tooltip 裡的切換項目選中記號仍是自己的
-//         (filter Chip 與 SegmentedControl 純圖示款選中那顆 data-state=on、框 / 字 = primary);停用時選中的跟沒選中的同色、滑過不變(Chip、SegmentedControl、Tabs、Sidebar);
+//         (filter Chip 與 SegmentedControl 純圖示款選中那顆 data-state=on、框 / 字 = primary);停用時選中的跟沒選中的同色、滑過不變(Chip、SegmentedControl、Tabs、Sidebar),Tabs 那條灰底線上下兩半同色;
 //         限行數的字遇到長網址會斷字、有「…」(選單列、看板卡、ItemContent);可換行的字遇到長網址折行、整段看得見(Alert、Toast、FileItem、Empty、Field 的說明與標籤、InlineEdit、Coachmark)。量幾何、computed 色與真的打開的提示,不讀 class。
 //   紅: 對照組:泡泡 / 附件不截斷的建置 A–D 紅(BL-146 commit 25efb929 訊息);bb60a595 建置(Tooltip 蓋掉選中記號)E / F 共 7 格紅並指名那顆
 //       (284cc458 訊息);--selftest 判定表修前形狀必紅,現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
@@ -42,6 +45,7 @@
 //       探針的計算值;重跑結果相同。
 
 import { join } from 'node:path'
+import { PNG } from 'pngjs'
 
 /** @returns {string[]} 不符的那幾條 */
 export function judge(m) {
@@ -83,6 +87,11 @@ export function judge(m) {
     if (out) bad.push(`${name} 的長網址沒有在字中斷行:${out.lines} 行、超出 ${out.over}px、整頁變寬 ${out.pageGrew}px`)
   }
   if (Object.keys(m.wrapped ?? {}).length !== WRAPPED.length) bad.push(`可換行的字要量 ${WRAPPED.map(([name]) => name).join('、')}`)
+  for (const theme of ['light', 'dark']) {
+    const [upper, lower] = m.deadTabLine?.[theme] ?? []
+    if (upper === undefined || lower === undefined) bad.push(`Tabs 停用又選中的底線量不到(${theme};範例改了?)`)
+    else if (Math.abs(upper - lower) > 2) bad.push(`Tabs 停用又選中的底線上下兩半不同色(${theme}):上 ${upper}、下 ${lower}(灰階)—— 下半跟整排的灰線疊在一起`)
+  }
   if (Object.keys(m.disabledOn ?? {}).length !== DISABLED_ON.length) bad.push(`停用 × 選中要量 ${DISABLED_ON.map(([name]) => name).join('、')}`)
   return bad
 }
@@ -117,6 +126,7 @@ const GOOD = {
   clamped: { 選單列: CLAMP, 看板卡: CLAMP, ItemContent: CLAMP },
   wrapped: Object.fromEntries(WRAPPED.map(([name]) => [name, WRAP])),
   disabledOn: Object.fromEntries(DISABLED_ON.map(([name]) => [name, DIS])),
+  deadTabLine: { light: [217, 216], dark: [71, 70] },
   user: { right: 400, rowRight: 420, scrollW: 300, clientW: 300 },
   agent: { scrollW: 380, clientW: 380 },
   longChip: { right: 398, truncated: true, tooltip: 'x.pdf', full: 'x.pdf' },
@@ -144,6 +154,9 @@ const TABLE = [
   ['修前:Alert 的長網址一行畫出去,被外框切掉', { ...GOOD, wrapped: { ...GOOD.wrapped, Alert: [{ lines: 1, over: 298, pageGrew: 0 }] } }, false],
   ['修前:Empty 被長字撐寬,兩頭被外面那一層切掉', { ...GOOD, wrapped: { ...GOOD.wrapped, Empty: [{ lines: 1, over: 497, pageGrew: 0 }] } }, false],
   ['可換行的字少量一個元件', { ...GOOD, wrapped: { Alert: WRAP } }, false],
+  ['修前:Tabs 停用又選中的底線,深色下半疊亮', { ...GOOD, deadTabLine: { ...GOOD.deadTabLine, dark: [71, 99] } }, false],
+  ['修前:Tabs 停用又選中的底線,淺色下半疊深', { ...GOOD, deadTabLine: { ...GOOD.deadTabLine, light: [217, 197] } }, false],
+  ['Tabs 停用又選中的底線少量一個主題', { ...GOOD, deadTabLine: { light: [217, 216] } }, false],
   ['少量一個元件', { ...GOOD, disabledOn: { Chip: DIS, Tabs: DIS } }, false],
   ['量不到', {}, false],
 ]
@@ -203,9 +216,9 @@ if (m.longChip) m.longChip.tooltip = await tooltipOf(0)
 if (m.shortChip) m.shortChip.tooltip = await tooltipOf(1)
 
 // E / F:切換項目包在 Tooltip 裡,選中記號仍是自己的。指標先移開(不讓 hover 階的色混進來)
-const openOrBail = async (id, waitFor) => {
+const openOrBail = async (id, waitFor, theme = 'light') => {
   await pg.mouse.move(0, 0)
-  try { await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { waitFor, settleFrames: 10, notFound: sv.notFound }) }
+  try { await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${theme}`, { waitFor, settleFrames: 10, notFound: sv.notFound }) }
   catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; await bail(e.message) }
 }
 /** 同頁(#storybook-root 裡,同主題)放一個框色與字色 = var(--primary) 的探針,讀它的計算值當 primary(不寫死色值) */
@@ -248,6 +261,21 @@ for (const [name, id, root, mark] of DISABLED_ON) {
   }
   m.disabledOn[name] = d
 }
+// J:底線正中那一行,TabsList 底邊往上數第 2、第 1 個像素
+const deadTabLine = async () => {
+  const at = await pg.evaluate(() => { const t = document.querySelector('#storybook-root [role="tab"][aria-selected="true"]:disabled'); if (!t) return null
+    t.scrollIntoView({ block: 'center' }); const r = t.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(t.closest('[role="tablist"]').getBoundingClientRect().bottom) } })
+  if (!at) return null
+  const png = PNG.sync.read(await pg.screenshot({ clip: { x: at.x, y: at.y - 2, width: 1, height: 2 } }))
+  return [0, 1].map((i) => Math.round(0.299 * png.data[4 * i] + 0.587 * png.data[4 * i + 1] + 0.114 * png.data[4 * i + 2]))
+}
+m.deadTabLine = {}
+for (const theme of ['light', 'dark']) {
+  await openOrBail('design-system-components-tabs-設計規格--state-behavior', TOGGLES, theme); await pg.mouse.move(0, 0); await settleAfterInteraction(pg, { frames: 20 })
+  m.deadTabLine[theme] = await deadTabLine()
+  await pg.addStyleTag({ content: '[role="tab"]::after{border-bottom-width:0!important;transition:none!important}' }); await settleAfterInteraction(pg, { frames: 20 })
+  if (judge({ ...GOOD, deadTabLine: { ...GOOD.deadTabLine, [theme]: await deadTabLine() } }).length === 0) await bail(`J 段把修法關掉仍量不出上下兩半的差別(${theme})`)
+}
 // H:換字直接改頁面上的字(不重新渲染),量的是同一個元素、同一個寬
 m.clamped = {}
 for (const [name, id, waitFor] of [['選單列', 'internal-menu-展示--row-content', '[role="presentation"]'], ['看板卡', 'components-appshell-展示--board-view-by-status', '[data-card-title]'], ['ItemContent', 'patterns-item-anatomy--reading-modes', 'span']]) {
@@ -283,5 +311,5 @@ await br.close(); await sv.stop()
 const bad = judge(m)
 console.log(JSON.stringify(m))
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(泡泡不撐破、長檔名截斷 + Tooltip、短檔名不出 Tooltip;filter Chip 與 SegmentedControl 純圖示款選中記號 = on、色 = primary;停用時選中的跟沒選中的同色、滑過不變;限行數的長網址有「…」;可換行的長網址折行、不超出)')
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(泡泡不撐破、長檔名截斷 + Tooltip、短檔名不出 Tooltip;filter Chip 與 SegmentedControl 純圖示款選中記號 = on、色 = primary;停用時選中的跟沒選中的同色、滑過不變,分頁的灰底線上下同色;限行數的長網址有「…」;可換行的長網址折行、不超出)')
 process.exit(bad.length ? 1 : 0)

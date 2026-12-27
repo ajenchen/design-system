@@ -655,6 +655,12 @@ const tabsTriggerVariants = cva(
     // 選中又停用(整排都停用、或產品自己控制時):字與底線都變灰,底線留著才看得出在哪一頁(tabs.spec.md「目前的分頁被停用時」)。
     // 少了字色那一段,同特異度、排在後面的 `data-[state=active]:text-foreground` 會蓋掉停用色 —— 字不變灰,滑過才變灰
     'disabled:data-[state=active]:text-fg-disabled disabled:data-[state=active]:after:bg-border',
+    // 灰底線的下半疊在整排的灰線上,兩條都半透明,疊起來比上半重(深色灰階 99 對 71、淺色 197 對 217;主色不透明,看不出來)。
+    // 下半 1px 改用下框畫、畫淡一點,疊完等於上半(tabs.spec.md「Underline 與 TabsList border 的視覺關係」)。45% = 兩個主題算出來的值取中間:
+    // (--border − --divider) ÷ (1 − --divider) ÷ --border,淺 43.9%、深 47.1%;實量跟上半最多差 1 階。
+    // 用下框、不用漸層:瀏覽器縮放時跟 TabsList 的 1px 灰線一起取整。框色平常就給(框寬 0 看不到),停用那一下才不會先閃一條字色
+    'after:border-b-[color-mix(in_oklab,var(--border)_45%,transparent)]',
+    'disabled:data-[state=active]:after:border-b disabled:data-[state=active]:after:bg-clip-padding',
   ],
   {
     variants: {
