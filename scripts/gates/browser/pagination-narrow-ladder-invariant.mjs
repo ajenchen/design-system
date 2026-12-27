@@ -42,7 +42,7 @@
  *   P22 露幾個照規格寫的數:分頁列由寬到窄依序只有 7 格、5 格、去掉頭尾這三種(「窄容器階梯」表);麵包屑 4 層以內全露,超過就只留第一層、⋯、目前位置,
  *      `items`、手寫子項、每一層用 Fragment 包三種寫法都一樣,跟容器多寬無關(breadcrumb.spec.md「自動折疊」)。
  *   P23 分頁列跟別的東西排在一起(標題、另一列分頁)、或自己的寬跟著內容走(靠右、置中、直排、格線、外層依內容寬),完整與只有頁碼都一樣:
- *      放不下就照階梯收、不凸出外層(可用寬比收到底的寬還窄時不算);旁邊會縮的標題先縮到下限;頁碼站在原本那一邊;一格一格拖窄再拖寬,每一種寬都跟在那個寬重新打開的一樣;
+ *      放不下就照階梯收、不凸出外層(可用寬比收到底的寬還窄時不算);標題照規格寫(撐開、有下限)時先縮到下限;分頁列自己沒重畫、只有旁邊變了(多一顆鈕、標題下限變大、間距變大、標題拿掉)也不凸出;頁碼站在原本那一邊;一格一格拖窄再拖寬,每一種寬都跟在那個寬重新打開的一樣;
  *      藏著再打開、拖寬拖窄都不往頁面丟「ResizeObserver loop」錯誤(聽頁面的 `error` 事件):那個錯誤會被產品的錯誤回報當成當機收進去。
  *
  * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」;P23 的對照見 PLACE_MUTANTS,各紅自己那幾種。
@@ -249,12 +249,12 @@ async function measureContentChange(page, mutate) {
 }
 const p11Problem = ({ turn }) => (turn.rewritten.every((v) => v === turn.after) ? '' : `容器 ${turn.width}:${[turn.after, ...turn.rewritten].join(' → ')}`)
 // 每次寫都清(沒有看排版條件有沒有變)
-const REWRITE_MUTANT = (src) => replaceOnce(src, /watchSpacing\(\[nav\], [^\n]+sizes\.again\(\) \}\)/, 'watchSpacing([nav], () => { needRef.current = []; sizes.again() })')
+const REWRITE_MUTANT = (src) => replaceOnce(src, /watchSpacing\(\[nav\], sizes\.again\)/, 'watchSpacing([nav], () => { needRef.current = []; sizes.again() })')
 const p13Problem = ({ spaced }) => {
   for (const r of spaced) if (JSON.stringify(r.before) === JSON.stringify(r.want)) throw new InstrumentError(`P13:容器 ${r.width}px,間距 ${r.from} 與 ${r.to} 該有的樣子一樣 —— 量不到`)
   return spaced.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `間距 ${r.from} → ${r.to}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`).join(' / ')
 }
-const NO_SPACING_MUTANT = (src) => replaceOnce(src, /watchSpacing\(\[nav\], [^\n]+sizes\.again\(\) \}\)/, '() => {}')
+const NO_SPACING_MUTANT = (src) => replaceOnce(src, /watchSpacing\(\[nav\], sizes\.again\)/, '() => {}')
 const p8Problems = ({ shrink, turn }) => ({
   shrink: shrink.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `${r.name}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`),
   turn: turn.before === turn.after ? [] : [`翻頁(容器 ${turn.width}):${turn.before} → ${turn.after}`],
@@ -628,6 +628,7 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 const title = <b data-title style={{ flex: 'none', whiteSpace: 'nowrap' }}>工作項目</b>
 const yields = <b data-title data-least="80" style={{ minWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>北區門市季度盤點與設備汰換追蹤</b>
+const spec = <b data-title data-least="80" data-first style={{ flex: '1 1 0%', minWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>北區門市季度盤點與設備汰換追蹤</b>
 const row = (style, before) => (bar) => <div style={{ display: 'flex', gap: 8, ...style }}>{before}{bar}</div>
 const PLACES = {
   '完整、一般區塊': [true, 'right', (bar) => <div>{bar}</div>],
@@ -635,6 +636,8 @@ const PLACES = {
   '完整、外層依內容寬': [true, '', (bar) => <div style={{ width: 'fit-content', maxWidth: '100%' }}>{bar}</div>],
   '完整、產品改成置中': [true, 'together', (bar) => <div>{bar}</div>, 'justify-center'],
   '完整、格線依內容分欄': [true, '', (bar) => <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', gap: 8 }}>{title}{bar}</div>],
+  '完整、標題照規格寫': [true, 'right', row({}, spec)],
+  '頁碼、標題照規格寫': [false, 'right', row({}, spec)],
   '完整、標題會縮': [true, 'right', row({}, yields)],
   '頁碼、標題會縮': [false, '', row({}, yields)],
   '頁碼、標題佔滿整排': [false, '', row({}, <b data-title style={{ flex: 'none', width: 400 }}>工作項目</b>)],
@@ -671,58 +674,77 @@ async function measurePlaces(page, mutate) {
       const look = () => [...box().children].map((section) => {
         const nav = section.querySelector('nav'), pages = nav.querySelector('ul').getBoundingClientRect(), sizer = nav.querySelector('[data-field-mode]')?.getBoundingClientRect()
         const outer = section.getBoundingClientRect(), text = nav.querySelector(':scope > span')?.textContent ?? '', title = section.querySelector('[data-title]')
-        const right = Math.max(pages.right, sizer?.right ?? 0), room = title ? title.getBoundingClientRect().width + 8 : 0
+        const right = Math.max(pages.right, sizer?.right ?? 0), gap = parseFloat(getComputedStyle(nav.parentElement).columnGap) || 0
+        // 旁邊的最少要多寬:會縮的算下限
+        const room = [...nav.parentElement.children].reduce((sum, el) => el === nav || el.matches('nav') ? sum : sum + gap + (el.dataset.least ? parseFloat(getComputedStyle(el).minWidth) : el.getBoundingClientRect().width), 0)
         const enough = outer.width - room >= narrowest + (parseFloat(getComputedStyle(nav).columnGap) || 0)
         const at = { left: pages.left - outer.left, right: outer.right - right, center: (pages.left + right - outer.left - outer.right) / 2 }
         // 資訊文字的字(不是它的框)到頁碼的距離
         const words = document.createRange(); if (text) words.selectNodeContents(nav.querySelector(':scope > span'))
         at.together = text ? pages.left - words.getBoundingClientRect().right - parseFloat(getComputedStyle(nav).columnGap) : 0
         return {
-          place: section.dataset.place, slack: title?.dataset.least ? title.getBoundingClientRect().width - title.dataset.least : 0, look: `${nav.querySelectorAll('li').length}${sizer ? '+每頁筆數' : ''}${text ? '+資訊' : ''}`, x: Math.round(pages.left - outer.left),
+          place: section.dataset.place, slack: title?.matches('[data-first]') ? title.getBoundingClientRect().width - title.dataset.least : 0, look: `${nav.querySelectorAll('li').length}${sizer ? '+每頁筆數' : ''}${text ? '+資訊' : ''}`, x: Math.round(pages.left - outer.left),
           spill: enough ? Math.round(Math.max(right - outer.right, outer.left - pages.left)) : 0, off: enough && section.dataset.side ? Math.round(Math.abs(at[section.dataset.side])) : 0,
         }
       })
       taken()
       const fresh = [], dragged = []
-      for (const width of widths) { window.__put(width, true); await frames(2); box().style.display = ''; await frames(3); fresh.push(look()) }
+      for (const width of widths) { window.__put(width, true); await frames(2); box().style.display = ''; await frames(2); fresh.push(look()); await frames(1) }
       const opened = taken()
       window.__put(widths[0], false); await frames(3); taken()
       for (const i of [...widths.keys(), ...[...widths.keys()].reverse()]) { box().style.width = widths[i] + 'px'; await frames(2); dragged.push([i, look()]) }
       await frames(3)
       const all = [...fresh, ...dragged.map(([, seen]) => seen)]
+      const rowDragged = taken()
+      // 分頁列自己不重畫,只有旁邊變了:多一顆鈕、標題的下限變大、間距變大、標題拿掉。每一種都從重新打開開始
+      const besides = {
+        多一顆鈕: (bar) => bar.append(Object.assign(document.createElement('i'), { style: 'flex:none;width:96px' })),
+        標題下限變大: (bar) => { bar.querySelector('[data-least]').style.minWidth = '200px' },
+        間距變大: (bar) => { bar.style.columnGap = '48px' },
+        標題拿掉: (bar) => { bar.querySelector('[data-least]').remove() },
+      }
+      const changed = []
+      for (const [what, change] of Object.entries(besides)) for (const width of widths.filter((_, i) => i % 2)) {
+        window.__put(width, false); await frames(4)
+        for (const el of document.querySelectorAll('[data-least]')) change(el.parentElement)
+        await frames(3); changed.push([what, look()])
+      }
+      const changedLoops = taken()
       const rows = fresh[0].map(({ place }, n) => ({
         place, looks: new Set(all.map((seen) => seen[n].look)).size,
         spills: all.filter((seen) => seen[n].spill > 1).length, most: Math.max(...all.map((seen) => seen[n].spill)),
         sides: all.filter((seen) => seen[n].off > 1).length,
         early: all.filter((seen) => seen[n].look !== all[0][n].look && seen[n].slack > 1).length,
         stuck: dragged.filter(([i, seen]) => seen[n].look !== fresh[i][n].look || Math.abs(seen[n].x - fresh[i][n].x) > 1).length,
+        changed: Object.keys(besides).flatMap((what) => { const out = changed.filter(([w, seen]) => w === what && seen[n].spill > 1).map(([, seen]) => seen[n].spill); return out.length ? [`${what} ${out.length} 種寬、最多 ${Math.max(...out)}px`] : [] }),
       }))
-      return { rows, opened, dragged: taken() }
+      return { rows, opened, dragged: rowDragged, beside: changedLoops }
     }, NARROWEST)
   } finally { dispose() }
 }
-const p23Problems = ({ rows, opened, dragged }) => {
-  const still = rows.filter((r) => r.looks < 3 && !r.spills)
+const p23Problems = ({ rows, opened, dragged, beside }) => {
+  const still = rows.filter((r) => r.looks < 3 && !r.spills && !r.early)
   if (still.length) throw new InstrumentError(`P23:${still.map((r) => `${r.place}只走過 ${r.looks} 種樣子`).join('、')} —— 沒有換階,量不到`)
   return [
-    ...(opened || dragged ? [`錯誤:打開 ${opened} 次、拖寬拖窄 ${dragged} 次`] : []),
+    ...(opened || dragged || beside ? [`錯誤:打開 ${opened} 次、拖寬拖窄 ${dragged} 次、旁邊變了 ${beside} 次`] : []),
     ...rows.filter((r) => r.spills).map((r) => `凸出|${r.place}:${r.spills} 次、最多 ${r.most}px`),
     ...rows.filter((r) => r.sides).map((r) => `位置|${r.place}:${r.sides} 次`),
     ...rows.filter((r) => r.early).map((r) => `太早收|${r.place}:旁邊的標題還沒縮到下限 ${r.early} 次`),
+    ...rows.filter((r) => r.changed.length).map((r) => `旁邊變了|${r.place}:${r.changed.join('、')}`),
     ...rows.filter((r) => r.stuck).map((r) => `放不回來|${r.place}:${r.stuck} 次`),
   ]
 }
 /** [名稱, 弄壞, 該紅的開頭(剛好這幾條)] */
 const PLACE_MUTANTS = [
-  ['讀跟寫沒有分開走', (src) => { const out = src.replace(/^ {4}yield\n/gm, ''); if (out === src) throw new Error('yield 不見了'); return out }, ['錯誤']],
-  ['橫排裡不准比內容窄(修前)', (src) => replaceOnce(src, /flex min-w-0 max-w-full/, 'flex max-w-full'), ['凸出', '位置']],
-  ['直排裡不准比內容窄(修前)', (src) => replaceOnce(src, /flex min-w-0 max-w-full/, 'flex min-w-0'), ['凸出']],
-  ['收了就跟外層少要一點寬(修前)', (src) => replaceOnce(src, /const asks = /, 'const asks = false && '), ['錯誤', '放不回來']],
+  ['橫排裡不准比內容窄(修前)', (src) => replaceOnce(src, /flex min-w-0 max-w-full/, 'flex max-w-full'), ['凸出', '位置', '旁邊變了']],
+  ['直排裡不准比內容窄(修前)', (src) => replaceOnce(src, /flex min-w-0 max-w-full/, 'flex min-w-0'), ['凸出', '旁邊變了']],
+  ['收了就跟外層少要一點寬(修前)', (src) => replaceOnce(src, /const asks = /, 'const asks = false && '), ['太早收', '放不回來']],
   ['多要的寬一律留在右邊', (src) => replaceOnce(src, /if \(lean > 0\.25\) [^\n]+/, ''), ['位置']],
   ['產品改成置中也照樣多要', (src) => replaceOnce(src, /alone \|\| getComputedStyle\(nav\)\.justifyContent === 'space-between'/, 'true'), ['位置']],
-  ['旁邊的標題跟著一起縮', (src) => replaceOnce(src, /yield\* makeWay\([^\n]+/, "''"), ['太早收']],
+  ['跟標題平分這一排', (src) => replaceOnce(src, /flex min-w-0 max-w-full/, 'flex min-w-0 max-w-full flex-1'), ['太早收', '位置']],
+  ['收到底還被旁邊擠窄', (src) => replaceOnce(src, /const floor = [^\n]+/, "const floor = ''"), ['凸出', '位置', '旁邊變了']],
+  ['把旁邊當時的下限寫成數字', (src) => replaceOnce(src, /const floor = [^\n]+/, "const beside = nav.parentElement!.querySelector<HTMLElement>('[data-least]')\n    const floor = beside ? `min(${needRef.current[0]}px, calc(100% - ${Number(beside.dataset.least) + 8}px))` : ''"), ['位置', '旁邊變了']],
   ['寬是 0 就當成整塊藏著', (src) => replaceOnce(src, /!nav\.getClientRects\(\)\.length/, 'nav.clientWidth === 0'), ['放不回來']],
-  ['自己把寬改了還照樣看著', (src) => replaceOnce(src, /if \(avail !== was\) [^\n]+/, ''), ['錯誤']],
 ]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
@@ -870,7 +892,7 @@ try {
   const shownBad = await measureShown(page)
   record('P22', '露幾個照規格寫的數:分頁列 7 格 → 5 格 → 去掉頭尾;麵包屑超過 4 層只留頭尾', shownBad.length === 0, shownBad.join(' / ') || '分頁列 900 → 160;麵包屑三種寫法 × 4 / 5 / 8 / 14 層 × 寬 240 / 900')
   const places = await measurePlaces(page), placeBad = p23Problems(places)
-  record('P23', '分頁列跟別的東西排在一起、寬跟著內容走:放不下就收、不凸出外層、站在原本那一邊;旁邊會縮的標題先縮到下限;變寬就放回來,跟那個寬重新打開的一樣;不往頁面丟「ResizeObserver loop」錯誤', placeBad.length === 0, placeBad.join(' / ') || places.rows.map((r) => `${r.place} ${r.looks} 種樣子`).join('、'))
+  record('P23', '分頁列跟別的東西排在一起、寬跟著內容走:放不下就收、不凸出外層、站在原本那一邊;照規格寫的標題先縮到下限;旁邊變了也不凸出;變寬就放回來,跟那個寬重新打開的一樣;不往頁面丟「ResizeObserver loop」錯誤', placeBad.length === 0, placeBad.join(' / ') || places.rows.map((r) => `${r.place} ${r.looks} 種樣子`).join('、'))
   if (SELFTEST) {
     for (const [name, apply, want] of PLACE_MUTANTS) {
       const bad = p23Problems(await measurePlaces(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', apply)))

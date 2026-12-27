@@ -79,35 +79,6 @@ function widthOf(nav: HTMLElement): number {
   return kids.reduce((sum, kid) => sum + layoutBorderBox(kid).width, 0) + (parseFloat(getComputedStyle(nav).columnGap || '0') || 0) * (kids.length - 1)
 }
 
-/** 排版條件:間距、上一頁鈕的高 */
-const layoutOf = (nav: HTMLElement) => `${getComputedStyle(nav).columnGap}|${nav.querySelector('button')?.offsetHeight}`
-
-/**
- * 同一排會縮的先縮到下限,分頁列才收(action-bar.spec.md「搜尋框 / 標題」)。瀏覽器預設大家照比例一起縮,所以替分頁列寫最窄:
- * 完整形態的寬,或整排扣掉旁邊的下限,取小的。寫成算式 = 之後外層怎麼變寬變窄都由瀏覽器算,不用再量。旁邊沒有能縮的 = 不寫。
- */
-function* makeWay(nav: HTMLElement, full: number): Generator<void, string> {
-  const row = nav.parentElement
-  const style = row && getComputedStyle(row)
-  if (!style || !/flex/.test(style.display) || !style.flexDirection.startsWith('row') || style.flexWrap !== 'nowrap' || getComputedStyle(nav).minWidth !== '0px') return ''
-  const beside = Array.from(row.children).filter((el) => el !== nav && el.getClientRects().length && !/absolute|fixed/.test(getComputedStyle(el).position))
-  if (!beside.length) return ''
-  const widths = () => beside.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0)
-  yield
-  nav.style.maxWidth = '0px'
-  yield
-  const most = widths()
-  yield
-  nav.style.maxWidth = ''
-  nav.style.minWidth = '99999px'
-  yield
-  const least = widths()
-  const px = (value: string) => parseFloat(value) || 0
-  const around = [nav, ...beside].reduce((sum, el) => { const { marginLeft, marginRight } = getComputedStyle(el); return sum + px(marginLeft) + px(marginRight) }, beside.length * px(style.columnGap))
-  yield
-  return most - least > 0.5 ? `min(${full}px, 100% - ${least + around}px)` : ''
-}
-
 /** 這次畫面更新裡要量的分頁列:第一列的 layout effect 替大家一起量(做法同 lib/hug-room.ts),外層在自己的 layout effect 裡讀到的就是定案的樣子 */
 const fresh = new Set<Run>()
 
@@ -117,10 +88,10 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const needRef = React.useRef<number[]>([])
   /** 記下那些寬時的排版條件(間距、上一頁鈕的高):換了密度才會不同,換階、翻頁都不會變 */
   const layoutRef = React.useRef('')
-  /** 先不看、下一格再接著看 */
-  const rewatchRef = React.useRef(() => {})
-  /** 寫在分頁列上的最窄(見 `makeWay`);跟元素上的不同 = 產品自己寫了,不動它 */
+  /** 寫在分頁列上的最窄;跟元素上的不同 = 產品自己寫了,不動它 */
   const floorRef = React.useRef('')
+  const wroteRef = React.useRef('')
+  const rewatchRef = React.useRef(() => {})
   /** 換階那一刻整列的控件(原順序),與握著焦點的是第幾顆(不在這一列 = -1) */
   const heldRef = React.useRef<{ all: HTMLElement[]; at: number } | null>(null)
   /** 換頁拿掉頁碼那一刻,焦點在這一列裡(React 拿掉那一格之前先呼叫它的 ref) */
@@ -141,14 +112,12 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     if (!nav || !first) return
     // 整塊藏著(例:切到別的分頁)時量到的全是 0:不量、留著原本的階,切回來第一格才不會用錯的階畫。不看寬是不是 0:旁邊的標題把整排佔滿時也是 0,那時要收
     if (!nav.getClientRects().length) return
-    const was = nav.clientWidth
+    const was = nav.getBoundingClientRect().width
     // 密度換了 = 每一階的寬都變了,記下的是舊密度的。清掉重量,不然換回較窄的密度時放不回來
-    const layout = layoutOf(nav)
+    const layout = `${getComputedStyle(nav).columnGap}|${nav.querySelector('button')?.offsetHeight}`
     if (layout !== layoutRef.current) { layoutRef.current = layout; needRef.current = [] }
     yield
     if (first.style.width) first.removeAttribute('style')
-    const mine = nav.style.minWidth === floorRef.current
-    if (mine && floorRef.current) nav.style.minWidth = ''
     yield
     const t = tierRef.current
     const need = widthOf(nav)
@@ -159,18 +128,18 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     const alone = !first.nextElementSibling
     // 產品把完整形態改成別的排法時不多要:多要的寬會推走旁邊那一塊
     const asks = spare > 0 && (alone || getComputedStyle(nav).justifyContent === 'space-between')
+    // 不准比收到底還窄,同一排會縮的(標題)才會繼續讓。只跟自己有關,旁邊怎麼變都不會過期;
+    // 知道收到底多寬之後每一階都寫著:只寫在最後一階的話,有兩階一樣寬時會來回換
+    const last = needRef.current[NARROW_TIERS - 1]
+    const floor = last ? `min(${Math.ceil(last)}px, 100%)` : ''
+    const ours = nav.style.minWidth ? nav.style.minWidth === floorRef.current : getComputedStyle(nav).minWidth === '0px'
     yield
+    if (ours && floor !== wroteRef.current) { nav.style.minWidth = wroteRef.current = floor; floorRef.current = nav.style.minWidth }
     if (asks) Object.assign(first.style, { width: `${own + spare}px`, minWidth: 'max-content', flexShrink: '1' })
     yield
-    if (mine) {
-      const floor = yield* makeWay(nav, Math.max(needRef.current[0] ?? 0, need))
-      if (nav.style.minWidth !== floor) nav.style.minWidth = floor
-      floorRef.current = nav.style.minWidth
-      yield
-    }
     const avail = nav.clientWidth
-    // 寫了最窄,寬跟瀏覽器剛通知的不同:先不看,下一格再接著看(同 lib/in-step.ts 重畫改到大小時)
-    if (avail !== was) rewatchRef.current()
+    // 上面寫的改到自己的寬:先不看,下一格再接著看(重畫改到的由 lib/in-step.ts 做,所以換階要回 `true`)
+    if (nav.getBoundingClientRect().width !== was) rewatchRef.current()
     const box = first.getBoundingClientRect()
     const lean = asks && alone ? (stood.left - box.left) / (box.width - stood.width || 1) : 0
     if (lean > 0.25) first.style.justifyContent = lean > 0.75 ? 'right' : 'center'
@@ -178,10 +147,11 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
       const all = Array.from(nav.querySelectorAll<HTMLElement>('button, [role="combobox"]'))
       heldRef.current ??= { all, at: all.findIndex((el) => el.contains(document.activeElement)) }
       setTier(next)
+      return true
     }
-    if (need > avail + 0.5 && t < NARROW_TIERS - 1) goTo(t + 1)
+    if (need > avail + 0.5 && t < NARROW_TIERS - 1) return goTo(t + 1)
     // 上一階沒有記錄(剛清掉)→ 放回去量一次;放不下會再收下來,這時就有記錄了,不會重試
-    else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail + 0.5) goTo(t - 1)
+    else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail + 0.5) return goTo(t - 1)
   }, [nav])
 
   // 這兩支要在任何一列開始量之前跑完,所以用 insertion effect(比同一次更新的每一支 layout effect 都早)
@@ -209,8 +179,7 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     sizes.observe(nav)
     rewatchRef.current = () => { sizes.disconnect(); sizes.observe(nav) }
     // 間距或密度可能換了(外層的密度屬性、斷點、產品的 class;BL-1311、BL-1316):再量一次。要不要清掉由 measure 看排版條件有沒有真的變 —— 寫回同一個值不能換階
-    // 自己寫上去的最窄也會通知到這裡:排版條件沒變就不用再量
-    const stopSpacing = watchSpacing([nav], (records) => { if (!records || records.some((r) => r.attributeName !== 'style') || layoutOf(nav) !== layoutRef.current) sizes.again() })
+    const stopSpacing = watchSpacing([nav], sizes.again)
     return () => { rewatchRef.current = () => {}; sizes.disconnect(); stopSpacing() }
   }, [nav, measure])
 
