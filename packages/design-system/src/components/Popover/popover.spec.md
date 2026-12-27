@@ -174,9 +174,8 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
 
 焦點 / 鍵盤 / ARIA 行為分兩層——**DS 覆寫**(改 Radix 預設)與 **Radix 內建**(沿用)：
 
-- **開啟焦點(DS 覆寫)**：落點規則同 `../Dialog/dialog.spec.md`「A11y 預設」開啟落點(body 第一個可用的控件 → footer 按鈕 → content 容器本身;同一支 `firstOpenFocusTarget`);產品要停在別的地方也照那一段。不用 Radix 預設,因為它會先 focus 右上 ×、順帶叫出提示。Popover 自己的四點:
+- **開啟焦點(DS 覆寫)**：落點規則同 `../Dialog/dialog.spec.md`「A11y 預設」開啟落點(body 第一個可用的控件 → footer 按鈕 → content 容器本身;同一支 `firstOpenFocusTarget`);產品要停在別的地方也照那一段。不用 Radix 預設,因為它會先 focus 右上 ×、順帶叫出提示。Popover 自己的三點:
   - body = `PopoverBody`,或自己組的、帶 `data-popover-body` 的那一區(例:DataTable 欄位顯示面板釘在清單上方、不跟清單捲的搜尋框)。自己組 body 要用 `PopoverBody`、不用裸 `SurfaceBody`,否則找不到 body,會落在標題列的按鈕;閘 `scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs` (7)。
-  - consumer 傳了 `onOpenAutoFocus` 就**整個取代**這個預設(Dialog / Sheet 是 consumer 先跑、沒擋才接預設):只擋不接,落點就要自己給。
   - 只認控件:body 只含 `a[href]` / `[tabindex]` / `contenteditable` 這類內容時焦點落在 content 容器,要聚焦哪一個由 consumer 用 `onOpenAutoFocus` 指定。
   - 欄位類浮層(Select / Combobox / DatePicker / TimePicker)不照這條,住 `../Field/field-interaction.spec.md`「點欄位開關浮層、清除 ×、打開時焦點去哪」三。
 - **關閉返回**:關閉的那一刻就還、不等收起動畫(`../../../ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」)。有 `PopoverTrigger` → 還給觸發點;**沒有觸發點**(`PopoverAnchor` 定位、普通按鈕或受控 `open` 開的)→ 還給開啟那一刻記下的開啟者(Esc、選完收起都還;指標按在浮層與開啟者以外的地方收起 = 使用者把注意力移到別處,不搶)。consumer 自己在 `onCloseAutoFocus` 還了(或 `preventDefault()`)就不再接手。實作與 Dialog 同一支 `../../lib/overlay-focus-return.ts`(`useTriggerlessFocusReturn` / `useExitStartFocusReturn`);閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-popover-anchor / F-popover-anchor-outside。

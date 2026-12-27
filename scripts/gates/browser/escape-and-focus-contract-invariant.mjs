@@ -310,7 +310,8 @@
  *                      第一欄標籤有說明圖示 ⓘ 也一樣,不落在 ⓘ 上(BL-1450)
  *   F-open-landing-info-only Dialog / Popover 裡除了 × 只有一顆說明圖示 ⓘ:鍵盤開啟 → 落在 ⓘ 上(跳過的是「還有別的可填」時;BL-1450)
  *   F-open-landing-own Dialog / Sheet / Popover 由產品指定落點:第二欄寫 autoFocus、onOpenAutoFocus 指到第二欄、指到 ⓘ → 停在指定的那一個、
- *                      打的字進第二欄(ⓘ 那格不進任何一欄)、關閉後回打開它的按鈕(BL-1450)
+ *                      打的字進第二欄(ⓘ 那格不進任何一欄)、關閉後回打開它的按鈕;接了 onOpenAutoFocus 但沒擋預設 → 照預設停在第一欄(BL-1450)
+ *   F-open-landing-fields Dialog body 第一欄是評分 / 滑桿 / 上傳拖放區 → 停在那一欄;表單上面有可點的步驟 → 停在第一欄,不停在步驟上(BL-1450)
  *   F-open-landing-footer Dialog / Sheet 的 body 沒有可聚焦控件 → 頁尾第一顆按得到的按鈕(藏起來佔位的不算)
  *   F-open-landing-roving Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;選中的不是第一項):
  *                      鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項;一次 Tab 離開群組(2026-12-05 b160 misc 規格核對 M1:4bb42b4c1 逐項看 tabindex,
@@ -433,7 +434,7 @@
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
  *   Popover 不放頁首頁尾的護欄 → F-leave-page-back / F-leave-page-forward / F-leave-page-dropped / F-leave-page-clean;只少頁首那個 → F-leave-page-back;只少頁尾那個 → F-leave-page-forward / F-leave-page-dropped;沒打開也放 → F-leave-page-clean;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
- *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點 → F-open-landing-own;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點、Popover 產品沒擋預設時不接預設 → F-open-landing-own;開啟落點不認滑桿與評分 / 不認拖放區 / 把 role="button" 都算進來 → F-open-landing-fields;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -2301,6 +2302,34 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!e\.defaultPrevented\) handleSheetOpenAutoFocus\(e\)/, 'handleSheetOpenAutoFocus(e)'),
   },
   {
+    id: 'open-focus-popover-replaced',
+    what: 'Popover 的產品接了 onOpenAutoFocus 就整個取代預設(BL-1450 修前):沒擋預設的落到 Radix 預設 = 右上 ×',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-open-landing-own'],
+    apply: (src) => replaceOnce(src, /if \(!e\.defaultPrevented\) handlePopoverOpenAutoFocus\(e\)/, 'if (!onOpenAutoFocus) handlePopoverOpenAutoFocus(e)'),
+  },
+  {
+    id: 'open-focus-no-slider',
+    what: '開啟落點不認 role="slider"(BL-1450 修前):第一欄是評分或滑桿時跳到第二欄',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-fields'],
+    apply: (src) => replaceOnce(src, /'\[role="slider"\]', /, ''),
+  },
+  {
+    id: 'open-focus-no-dropzone',
+    what: '開啟落點不認上傳拖放區(BL-1450 修前):第一欄是附件時跳到第二欄',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-fields'],
+    apply: (src) => replaceOnce(src, /'\[data-file-upload-owner\]', /, ''),
+  },
+  {
+    id: 'open-focus-any-role-button',
+    what: '開啟落點把所有 role="button" 都算進來:表單上面可點的步驟搶走焦點',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-fields'],
+    apply: (src) => replaceOnce(src, /'\[data-file-upload-owner\]', /, `'[role="button"]', `),
+  },
+  {
     id: 'open-focus-no-tabbable-filter',
     what: '開啟落點不看「此刻在不在 Tab 路上」(type=hidden / tabindex=-1 / 隱藏也收;修前的選擇器只排除 disabled)',
     file: 'lib/focus-after-trigger.ts',
@@ -2326,8 +2355,8 @@ const MUTANTS = [
     id: 'dialog-open-landing-own-selector',
     what: 'DialogContent 開啟落點退回自寫選擇器、不經 firstOpenFocusTarget(2026-12-04 前的寫法)',
     file: 'components/Dialog/dialog.tsx',
-    // 自寫選擇器落 body 第一顆 button = roving 群組的第一項(沒選中)→ F-open-landing-roving 連帶紅(那一格只放在 Dialog)
-    expectRed: ['F-open-landing', 'F-open-landing-roving'],
+    // 自寫選擇器落 body 第一顆 button = roving 群組的第一項(沒選中)→ F-open-landing-roving 連帶紅;不認評分、滑桿、拖放區 → F-open-landing-fields 連帶紅(那兩格只放在 Dialog)
+    expectRed: ['F-open-landing', 'F-open-landing-roving', 'F-open-landing-fields'],
     apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, '\[data-dialog-body\]'\)/,
       `content.querySelector('[data-dialog-body] input:not([disabled]),[data-dialog-body] textarea:not([disabled]),[data-dialog-body] select:not([disabled]),[data-dialog-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
   },
@@ -3116,6 +3145,8 @@ import { DataTableSortManager } from '@/design-system/components/DataTable/data-
 import { DataTableFilterPanel } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { Calendar } from '@/design-system/components/Calendar/calendar'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { Rating } from '@/design-system/components/Rating/rating'
+import { Slider } from '@/design-system/components/Slider/slider'
 import { AgentPromptInput, AgentPanelHeader, AgentPanel, AgentConversation, AgentDecisionCard, AgentMessage, AgentToolbar } from '@/design-system/components/AgentPanel/agent-panel'
 import { AgentFab, AgentFabDock, AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { AppShell, AppShellAside, useAppShell } from '@/design-system/components/AppShell/app-shell'
@@ -4490,16 +4521,30 @@ function InfoOnlyScene({ kind }) {
     : <div><button type="button" data-open onClick={() => setOpen(true)}>看用量</button><Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug" width={480}><DialogHeader><DialogTitle>用量</DialogTitle></DialogHeader><DialogBody>{body}</DialogBody></DialogContent></Dialog></div>
 }
 
-// F-open-landing-own(BL-1450):產品自己指定打開後停在哪。how:auto = 第二欄寫 autoFocus、second / info = onOpenAutoFocus 指到第二欄 / ⓘ
+// F-open-landing-own(BL-1450):產品自己指定打開後停在哪。how:auto = 第二欄寫 autoFocus、second / info = onOpenAutoFocus 指到第二欄 / ⓘ、
+// seen = 接了 onOpenAutoFocus 但沒擋預設(例:滑過打開才擋、點開照預設;這一格不放 ⓘ,只量「有沒有接回預設」)
 function OwnLandingScene({ kind, how }) {
   const [open, setOpen] = React.useState(false)
   window.__closeScene = () => setOpen(false)
-  const own = how === 'auto' ? {} : { onOpenAutoFocus: (e) => { e.preventDefault(); e.currentTarget.querySelector(how === 'second' ? '[data-phone]' : '[data-slot="info-tooltip"]').focus() } }
-  const body = <div><Field><FieldLabel info="合約上的姓名">姓名</FieldLabel><Input data-name /></Field><Field><FieldLabel>電話</FieldLabel><Input data-phone autoFocus={how === 'auto'} /></Field></div>
+  const own = how === 'auto' ? {} : how === 'seen' ? { onOpenAutoFocus: () => {} } : { onOpenAutoFocus: (e) => { e.preventDefault(); e.currentTarget.querySelector(how === 'second' ? '[data-phone]' : '[data-slot="info-tooltip"]').focus() } }
+  const body = <div><Field><FieldLabel info={how === 'seen' ? undefined : '合約上的姓名'}>姓名</FieldLabel><Input data-name /></Field><Field><FieldLabel>電話</FieldLabel><Input data-phone autoFocus={how === 'auto'} /></Field></div>
   const button = <button type="button" data-open onClick={() => setOpen(true)}>新增聯絡人</button>
   if (kind === 'Popover') return <Popover open={open} onOpenChange={setOpen}><PopoverAnchor asChild>{button}</PopoverAnchor><PopoverContent id="scene-popover" data-own {...own}><PopoverHeader><PopoverTitle>新增聯絡人</PopoverTitle></PopoverHeader><PopoverBody>{body}</PopoverBody></PopoverContent></Popover>
   if (kind === 'Sheet') return <div>{button}<Sheet open={open} onOpenChange={setOpen}><SheetContent id="scene-dialog" data-own {...own}><SheetHeader><SheetTitle>新增聯絡人</SheetTitle></SheetHeader><SheetBody>{body}</SheetBody></SheetContent></Sheet></div>
   return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" data-own height="hug" {...own}><DialogHeader><DialogTitle>新增聯絡人</DialogTitle></DialogHeader><DialogBody>{body}</DialogBody></DialogContent></Dialog></div>
+}
+
+// F-open-landing-fields(BL-1450):第一欄不是輸入框也不是按鈕的那三種;steps = 表單上面有可點的步驟(role="button",不是要填的)
+function FirstFieldScene({ first }) {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  const top = {
+    rating: <Field><FieldLabel>滿意度</FieldLabel><Rating value={3} onChange={() => {}} /></Field>,
+    slider: <Field><FieldLabel>折扣</FieldLabel><Slider defaultValue={[30]} /></Field>,
+    upload: <Field><FieldLabel>附件</FieldLabel><FileUpload onUpload={() => {}}>拖曳檔案到這裡,或點擊上傳</FileUpload></Field>,
+    steps: <Steps value="pay" linear={false}><StepItem value="cart"><StepLabel>購物車</StepLabel></StepItem><StepItem value="pay"><StepLabel>付款</StepLabel></StepItem></Steps>,
+  }[first]
+  return <div><button type="button" data-open onClick={() => setOpen(true)}>回報</button><Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>回報</DialogTitle></DialogHeader><DialogBody><div data-first={first}>{top}</div><Field><FieldLabel>說明</FieldLabel><Input data-note /></Field></DialogBody></DialogContent></Dialog></div>
 }
 
 // F-open-landing-footer(BL-247;同一段規格的頁尾那一步):body 只有說明文字 → 開啟落點是頁尾第一顆按得到的按鈕。
@@ -5657,7 +5702,8 @@ const SCENES = {
   landingPopoverBody: () => <OpenLandingScene kind="popoverBody" />,
   infoOnlyDialog: () => <InfoOnlyScene kind="dialog" />,
   infoOnlyPopover: () => <InfoOnlyScene kind="popover" />,
-  ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].flatMap((kind) => ['auto', 'second', 'info'].map((how) => ['ownLanding' + kind + '_' + how, () => <OwnLandingScene kind={kind} how={how} />]))),
+  ...Object.fromEntries(['rating', 'slider', 'upload', 'steps'].map((first) => ['firstField_' + first, () => <FirstFieldScene first={first} />])),
+  ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].flatMap((kind) => ['auto', 'second', 'info', 'seen'].map((how) => ['ownLanding' + kind + '_' + how, () => <OwnLandingScene kind={kind} how={how} />]))),
   footerLandingDialog: () => <FooterLandingScene kind="dialog" />,
   footerLandingSheet: () => <FooterLandingScene kind="sheet" />,
   listLandingPopover: () => <ListLandingScene kind="popover" />,
@@ -8351,7 +8397,7 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   // ── F-open-landing-own(產品自己指定落點 → 停在那裡,預設不搶;BL-1450)──
   const ownRows = []
-  for (const kind of ['Dialog', 'Sheet', 'Popover']) for (const how of ['auto', 'second', 'info']) {
+  for (const kind of ['Dialog', 'Sheet', 'Popover']) for (const how of ['auto', 'second', 'info', 'seen']) {
     await scene(`ownLanding${kind}_${how}`)
     await d.focus('[data-open]')
     await d.press('Enter')
@@ -8362,8 +8408,25 @@ async function runChecks(page, only, claim = () => true) {
     await closeOverlay()
     ownRows.push({ kind, how, at, typed, back: await page.evaluate(() => !!document.activeElement?.hasAttribute('data-open')) })
   }
-  check('F-open-landing-own', 'contract', '產品自己指定打開後停在哪(第二欄寫 autoFocus、onOpenAutoFocus 指到第二欄或 ⓘ),Dialog / Sheet / Popover → 停在指定的那一個、打的字進那一欄,關閉後焦點回打開它的按鈕',
-    ownRows.length === 9 && ownRows.every((r) => r.at === (r.how === 'auto' ? 'second' : r.how) && r.typed === (r.how === 'info' ? '|' : '|02') && r.back), ownRows)
+  check('F-open-landing-own', 'contract', '產品自己指定打開後停在哪(第二欄寫 autoFocus、onOpenAutoFocus 指到第二欄或 ⓘ),Dialog / Sheet / Popover → 停在指定的那一個、打的字進那一欄,關閉後焦點回打開它的按鈕;接了 onOpenAutoFocus 但沒擋預設 → 照預設停在第一欄',
+    ownRows.length === 12 && ownRows.every((r) => r.at === ({ auto: 'second', seen: 'first' }[r.how] ?? r.how) && r.typed === ({ info: '|', seen: '02|' }[r.how] ?? '|02') && r.back), ownRows)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-open-landing-fields(第一欄是評分 / 滑桿 / 拖放區 → 停在那一欄;可點的步驟不算;BL-1450)──
+  const fieldRows = []
+  for (const first of ['rating', 'slider', 'upload', 'steps']) {
+    await scene(`firstField_${first}`)
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel(`${DIALOG}[data-state="open"]`, 'Dialog 沒開')
+    const row = await page.evaluate(() => { const a = document.activeElement, box = document.querySelector('[data-first]'); return { at: box.contains(a) ? 'first' : a?.hasAttribute('data-note') ? 'note' : a?.tagName ?? null, stop: box.querySelector('[role="slider"],[role="button"]')?.tabIndex ?? null } })
+    needs(row.stop === 0, `${first}:第一塊裡沒有可以按 Tab 停到的東西,量不到`, row)
+    fieldRows.push({ first, ...row })
+    await closeOverlay()
+  }
+  check('F-open-landing-fields', 'contract', 'Dialog body 第一欄是評分 / 滑桿 / 上傳拖放區,用鍵盤開啟 → 停在那一欄,不跳到第二欄;表單上面有可點的步驟 → 停在第一欄,不停在步驟上',
+    fieldRows.length === 4 && fieldRows.every((r) => r.at === (r.first === 'steps' ? 'note' : 'first')), fieldRows)
   })
 
   await part(STYLED, async () => {

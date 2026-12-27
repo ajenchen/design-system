@@ -179,7 +179,7 @@ export const Accessibility = {
         <DocTable>
             <thead><tr><Th>階段</Th><Th>行為</Th></tr></thead>
             <tbody>
-              <tr><Td>開啟</Td><Td>先找主體中第一個可聚焦的輸入框、選單欄位或按鈕，略過停用項和關閉鈕。找不到就移到頁尾第一個可用按鈕，再退到對話框本身。可用 <code>onOpenAutoFocus</code> 指定起點。</Td></tr>
+              <tr><Td>開啟</Td><Td>先找主體中第一個可用的欄位或按鈕，略過停用項、關閉鈕和說明圖示。找不到就移到頁尾第一個可用按鈕，再退到對話框本身。可用 <code>onOpenAutoFocus</code> 指定起點。</Td></tr>
               <tr><Td>Tab / Shift+Tab</Td><Td>在對話框內向前或向後循環。</Td></tr>
               <tr><Td>關閉</Td><Td>焦點回到原本開啟對話框的元素。</Td></tr>
             </tbody>

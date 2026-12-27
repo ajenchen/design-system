@@ -371,7 +371,11 @@ const PopoverContent = React.forwardRef<
   const anchorRegistry = useOverlayAnchorRegistry("popover")
   const triggerNodeRef = anchorRegistry?.trigger ?? null
   const interactedOutsideRef = React.useRef(false)
-  const resolvedOpenAutoFocus = onOpenAutoFocus ?? handlePopoverOpenAutoFocus
+  // consumer 的先跑、沒擋才接 DS 預設(同 Dialog / Sheet;BL-1450:修前傳了就整個取代,沒擋的會落到 Radix 預設 = 右上 ×)
+  const handleOpenAutoFocus = (e: Event) => {
+    onOpenAutoFocus?.(e)
+    if (!e.defaultPrevented) handlePopoverOpenAutoFocus(e)
+  }
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: (e: Event) => {
       onCloseAutoFocus?.(e)
@@ -380,7 +384,7 @@ const PopoverContent = React.forwardRef<
       if (canTakeFocus(trigger)) yieldToOtherLayer(e, trigger)
       else focusReturn.onCloseAutoFocus(e)
     },
-    onOpenAutoFocus: resolvedOpenAutoFocus,
+    onOpenAutoFocus: handleOpenAutoFocus,
     radixDefault: () => {
       if (!interactedOutsideRef.current) triggerNodeRef?.current?.focus()
       interactedOutsideRef.current = false
@@ -464,7 +468,7 @@ const PopoverContent = React.forwardRef<
           // 輕量浮層,header/footer 用 py-tight(layout-space)→ 鎖 layout-space=md 保持精簡 padding;寫在上面那組屬性之後,
           // 覆蓋讀到的版面間距檔位。[data-layout-space="md"] 有 reset selector(layoutSpace.css「鎖回標準密度」段)→ lg 上正確回到 md。
           data-layout-space="md"
-          onOpenAutoFocus={(e) => { interactedOutsideRef.current = false; focusReturn.onOpenAutoFocus(e); resolvedOpenAutoFocus(e) }}
+          onOpenAutoFocus={(e) => { interactedOutsideRef.current = false; focusReturn.onOpenAutoFocus(e); handleOpenAutoFocus(e) }}
           onCloseAutoFocus={(e) => { exitFocus.onCloseAutoFocus(e); interactedOutsideRef.current = false }}
           onInteractOutside={handleInteractOutside}
           onPointerDownOutside={onPointerDownOutside}
