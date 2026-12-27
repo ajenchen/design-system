@@ -39,6 +39,9 @@ export interface RoomEntry {
   slot: HTMLElement
   /** 檢視的頭像堆疊沒有欄位外框:墊片放在那一格,這一疊自己不算寬 */
   stack?: HTMLElement
+  /** 要不要用右邊的空隙得看外層的(頭像堆疊):也看著外層。欄位寫死寬時,外層變寬變窄,這一格自己不變;答案變了(`turned`)才重算。表格格子的寬 = 欄寬,不必 */
+  outer?: Element | null
+  turned?: () => boolean
   start: () => Room
   /** 告訴 React 露幾個 */
   show: (count: number) => void
@@ -46,7 +49,7 @@ export interface RoomEntry {
   /** 上一次算完時這一格多寬、裡面的各多寬:一樣就不重算 */
   px?: number
   inside?: Map<Element, number>
-  /** 看著的:這一格與裡面的每一個 */
+  /** 看著的:這一格、外層與裡面的每一個 */
   seen?: Set<Element>
 }
 
@@ -124,11 +127,11 @@ const run = (entries: Iterable<RoomEntry>): void => flushSync(() => fit(entries)
 const live = new Set<RoomEntry>()
 const watchers = new Map<Element, Set<RoomEntry>>()
 let observer: ResizeObserver | undefined
-/** 看著這一格與裡面的每一個;已經看著的不再看一次 */
+/** 看著這一格、外層與裡面的每一個;已經看著的不再看一次 */
 function watch(entry: RoomEntry): void {
   if (typeof ResizeObserver === 'undefined') return // 產品的單元測試沒有它:那裡沒有版面,全部照畫
   const seen = (entry.seen ??= new Set())
-  for (const each of [entry.slot, ...(entry.inside?.keys() ?? [])]) {
+  for (const each of [entry.slot, ...(entry.inside?.keys() ?? []), ...(entry.outer ? [entry.outer] : [])]) {
     if (seen.has(each)) continue
     seen.add(each)
     observer ??= new ResizeObserver(onSizes)
@@ -140,6 +143,7 @@ function onSizes(entries: ResizeObserverEntry[]): void {
   const stale = new Set<RoomEntry>()
   let inner = false
   for (const { target, contentRect: { width } } of entries) if (!(target as HTMLElement).hidden) watchers.get(target)?.forEach((entry) => {
+    if (target === entry.outer) return stale.has(entry) || (entry.turned!() && stale.add(entry))
     const own = target === entry.slot
     if (Math.abs(((own ? entry.px : entry.inside?.get(target)) ?? -1) - width) <= FIT_EPSILON_PX) return
     if (!own) entry.room = undefined // 裡面的變寬變窄(字型、密度):每個都重量

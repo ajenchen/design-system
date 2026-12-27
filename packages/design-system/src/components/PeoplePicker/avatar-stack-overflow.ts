@@ -62,15 +62,15 @@ export const AVATAR_STACK_AVATAR_PX: Record<'sm' | 'md' | 'lg', number> = {
 
 /** 佔位的直屬子元素有幾個 */
 const inFlow = (el: Element) => Array.from(el.children).filter((each) => each.getClientRects().length > 0 && getComputedStyle(each).position !== 'absolute').length
-/**
- * 可以用掉多寬:箭頭前的間隔;沒有箭頭 = 右內距,到外框內緣為止(兩個都跟著瀏覽器字級變,所以用量的)。外層比外框寬(同排有別的東西、格線不只一欄、有左右內距)才用,
- * 寫死寬、填滿寬都一樣,同 0.1.0-beta.167;剛好佔滿外層、檢視(沒有外框)不用。看 `clientWidth`:外層自己的捲軸不算,縮放動畫中也對
- */
-const spareOf = (slot: HTMLElement): number => {
-  const frame = slot.parentElement, row = frame?.parentElement
-  if (!frame || !row || !frame.matches('[data-field-mode]:not([data-field-orientation])')) return 0
+/** 外層比外框寬(同排有別的東西、格線不只一欄、有左右內距)才用得到右邊的空隙,寫死寬、填滿寬都一樣,同 0.1.0-beta.167。看 `clientWidth`:外層自己的捲軸不算,縮放動畫中也對 */
+const isRoomy = (frame: Element): boolean => {
+  const row = frame.parentElement
+  return !!row && row.clientWidth - layoutBorderBox(frame).width > 1
+}
+/** 可以用掉多寬:箭頭前的間隔;沒有箭頭 = 右內距,到外框內緣為止(兩個都跟著瀏覽器字級變,所以用量的) */
+const spareOf = (frame: Element): number => {
   const { columnGap, paddingRight } = getComputedStyle(frame)
-  return row.clientWidth - layoutBorderBox(frame).width > 1 ? parseFloat(inFlow(frame) > 1 ? columnGap : paddingRight) || 0 : 0
+  return parseFloat(inFlow(frame) > 1 ? columnGap : paddingRight) || 0
 }
 
 /** 幾個圓疊起來多寬 */
@@ -84,7 +84,10 @@ const circlesPx = (avatarPx: number, circles: number) => avatarPx + (avatarPx - 
  */
 export function stackRoom({ slot, stack, total, avatarPx, mirror, show }: { slot: HTMLElement; stack?: HTMLElement; total: number; avatarPx: number; mirror?: Element | null; show: (count: number) => void }): RoomEntry {
   const list = stack ? null : slot.querySelector<HTMLElement>('[data-overflow-list]')
-  return { slot, stack, show, start: () => {
+  /** 欄位外框;檢視沒有 */
+  const edge = slot.parentElement?.matches('[data-field-mode]:not([data-field-orientation])') ? slot.parentElement : null
+  let roomy = false
+  return { slot, stack, show, outer: edge && !slot.closest('[data-column-id]') ? edge.parentElement : null, turned: () => isRoomy(edge!) !== roomy, start: () => {
     let typed = 0, spare = 0, chrome: number | null = null
     /** 欄寬帶小數(兩欄平分、百分比寬)時照外框取整的寬算:差不到半 px 就放得下的,不為它多收一顆。沒有外框(檢視)照實際的寬 */
     const nearest = (px: number) => (chrome === null ? px : Math.max(px, Math.round(px + chrome) - chrome))
@@ -95,7 +98,8 @@ export function stackRoom({ slot, stack, total, avatarPx, mirror, show }: { slot
         const frame = slot.closest('[data-field-mode]')
         chrome = frame && layoutBorderBox(frame).width - layoutContentInlineSize(slot)
         typed = mirror ? layoutBorderBox(mirror).width : 0
-        spare = mirror?.textContent?.trim() ? 0 : spareOf(slot) // 只借給頭像;輸入框伸不進去,打了字再借,字會被切掉
+        roomy = !!edge && isRoomy(edge)
+        spare = mirror?.textContent?.trim() ? 0 : edge && roomy ? spareOf(edge) : 0 // 只借給頭像;輸入框伸不進去,打了字再借,字會被切掉
       },
       whole: () => needs(total),
       some: () => needs(1),

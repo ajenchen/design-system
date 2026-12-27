@@ -44,6 +44,7 @@
  *         「+N」右邊空不到再露一個;露幾個不回頭改寬,所以中途改內容、改寬、藏著掛上,都跟重新打開相同。
  *         欄位自己不設最窄寬(同 0.1.0-beta.167;要標題先縮,在標題上寫 `flex-1 min-w-40`):分到的比「+N」加箭頭還窄的格不算,格數印在那一列。
  *         多人欄位的外層比它寬(同排有別的東西、兩欄格線、外層有內距)時,用得到箭頭前的空隙(沒有箭頭 = 右內距,到外框內緣為止);剛好佔滿外層時不借,寫死寬、填滿寬都一樣,外層的捲軸不算;要收「+N」時只算自己那一格。都跟 0.1.0-beta.167 一樣(BL-1297)。
+ *         寫死寬的多人欄位,只有外層變寬、變窄、藏起來再打開時,露幾位跟直接用那個寬打開相同(BL-1452)。
  *         跟標題、按鈕、別的欄位同排:那一排不凸出;小排沒寫 min-w-0 時至少露一個再收「+N」;檢視的 3 位、檢視的一個標籤不被旁邊壓光;很窄、只剩「+N」時它整個看得到(BL-1297)。標題照規格寫最小寬、小排寫 min-w-0 時,下拉與多人、標籤的箭頭都在框裡(BL-1350、BL-1381)。
  *         只有一個標籤、欄位窄時,先用掉右邊的空隙才截字;檢視沒有外框也沒有箭頭,不超出自己那一格;標籤樣式下拉的檢視也是,寬由內容決定的外層裡照樣是整個字的寬(BL-1356)。
  *         表格格子裡、填滿寬單獨放、跟別的東西同排:多人與標籤露的個數逐格不比 0.1.0-beta.167 少(BL-1297)。
@@ -1393,6 +1394,26 @@ const selectTagViewRow = { id: 'select-tag-view', group: 'later', show: 'late-in
   return [bad.length === 0, bad.length ? `${bad.length}/${held + own} 格:${bad.slice(0, 3).join(' | ')}` : `${held + own} 格都對,其中 ${tight} 格放不下`]
 } }
 
+/** 寫死寬的欄位自己不變、只有外層變寬變窄時,露幾位也要跟著變;只動外層的寬,不重畫欄位(拖拉面板、縮放視窗就是這樣) */
+const outerOnlyRow = { id: 'people-outer-only', group: 'late', show: 'late-inside', what: '多人欄位寫死寬,只有外層變寬、變窄、藏起來再打開:露幾位跟直接用那個寬打開相同,頁面收到 0 次「ResizeObserver loop」錯誤(BL-1452)', run: async ({ page }) => {
+  const { bad, cells, told, loops } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, list = ['edit', 'disabled', 'readonly'].flatMap((mode) => [3, 5].flatMap((n) => Array.from({ length: 24 }, (_, i) => ({ mode, n, w: 84 + i * 4 }))))
+    const boxes = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')], read = () => boxes().map((box) => [...box.querySelectorAll('[data-avatar-size]')].filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible').length)
+    const draw = async (outer) => { window.__mix(list.map((c) => ({ mode: c.mode, width: outer ?? c.w, f: [['sized', c.n, c.mode, false, c.w]] })), true); await settle(); return read() }
+    const drag = async (outer, hide) => { boxes().forEach((box, i) => { box.style.width = `${outer ?? list[i].w}px`; box.style.display = hide ? 'none' : 'flex' }); await settle() }
+    let loops = 0; const onError = (e) => { if (/ResizeObserver/.test(e.message)) loops++ }; addEventListener('error', onError)
+    const exact = await draw(), wide = await draw(600), bad = []
+    const same = (how, want) => read().forEach((x, i) => { if (x !== want[i]) bad.push(`${how} ${list[i].mode} ${list[i].w}px ${list[i].n} 人:露 ${x} 位,直接打開 ${want[i]} 位`) })
+    await drag(60); for (let w = 80; w <= 600; w += 20) await drag(w); same('拖窄再拖寬', wide)
+    await drag(); same('從寬變剛好', exact); await drag(600); same('從剛好變寬', wide)
+    await drag(); await drag(600, true); await drag(600); same('藏著時變寬再打開', wide)
+    removeEventListener('error', onError); window.__show('late-inside'); await settle()
+    return { bad, loops, cells: list.length * 4, told: ['edit', 'disabled', 'readonly'].map((mode) => list.filter((c, i) => c.mode === mode && exact[i] !== wide[i]).length) }
+  })
+  if (told.some((n) => n < 2)) return [false, `外層剛好佔滿與比較寬的時候露的一樣多:編輯、停用、唯讀各只有 ${told} 格不同,看不出有沒有跟著外層變`]
+  return [bad.length === 0 && loops === 0, bad.length || loops ? `${bad.length}/${cells} 格:${bad.slice(0, 4).join(';')};迴圈錯誤 ${loops} 次` : `${cells} 格都相同,迴圈錯誤 0 次`]
+} }
+
 /** 只有一個標籤、欄位窄:先用掉離箭頭 4px 以外的空隙才截字,跟 0.1.0-beta.167 一樣露得完。檢視沒有外框也沒有箭頭,右邊沒有空隙可用:用滿自己那一格、不超出 */
 const oneTagRoomRow = { id: 'one-tag-room', group: 'later', show: 'late-inside', what: '只有一個標籤的欄位,編輯寬 100–180px、唯讀與檢視 60–140px:截了字的,編輯離箭頭、唯讀離外框都不超過 4px,也不壓到;檢視用滿自己那一格、不超出(BL-1356)', run: async ({ page }) => {
   const { bad, cells, cut } = await page.evaluate(async () => {
@@ -1517,6 +1538,7 @@ const SOURCE_ROWS = [
   hiddenRow('hidden-tags', '標籤欄位', [['tags', [1, 3, 5, 2, 6]], ['tags', [4, 0]]]),
   hiddenRow('hidden-people', '多人欄位', [['people', 8], ['people', 3]]),
   aloneRow,
+  outerOnlyRow,
   asManyRow,
   manyStacksRow,
   stackPairRow,
@@ -1728,27 +1750,29 @@ const SOURCE_MUTANTS = [
   { id: 'gap-to-edge', group: 'late', what: '有箭頭時也當作沒有:用掉 12px,壓到箭頭', file: OVERFLOW, red: ['people-fixed-alone'],
     apply: (s) => replaceOnce(s, /inFlow\(frame\) > 1 \? columnGap : paddingRight/, 'paddingRight') },
   { id: 'hidden-measured-2', group: 'hidden', what: '藏著的時候也量、記下來,出現之後照那時的', file: HUG_ROOM, red: ['hidden-tags'],
-    apply: (s) => replaceOnce(replaceOnce(s, /    if \(!entry\.slot\.getClientRects\(\)\[0\]\) return \[\]\n/, ''), /\[entry\.slot, \.\.\.\(entry\.inside\?\.keys\(\) \?\? \[\]\)\]/, '[entry.slot]') },
+    apply: (s) => replaceOnce(replaceOnce(s, /    if \(!entry\.slot\.getClientRects\(\)\[0\]\) return \[\]\n/, ''), /\.\.\.\(entry\.inside\?\.keys\(\) \?\? \[\]\), /, '') },
   { id: 'next-frame', group: 'late', what: '分到的寬變了,等下一格才算', file: HUG_ROOM, red: ['late-fill'],
     apply: (s) => replaceOnce(s, /\n  run\(stale\)\n/, '\n  requestAnimationFrame(() => run(stale))\n') },
   { id: 'width-kept', group: 'late', what: '收成 1 個、換成換行之後,寫過的寬沒有還(修前)', file: HUG_ROOM, red: ['people-fewer'],
     apply: (s) => replaceOnce(s, /    if \(parts\) dropWhole\(parts\)\n/, '') },
   { id: 'shown-unmarked', group: 'tags', what: '沒記下已經收過:減到剩一個時照剛掛上算,那一個還藏著(修前)', file: TAG_LIST, red: ['tags-fewer'],
     apply: (s) => replaceOnce(s, /first = !shownRef\.current\n/, 'first = !shownRef.current || true\n') },
-  { id: 'gap-fixed-alone', group: 'late', what: '寫死寬的不看外層就借箭頭前的空隙:剛好佔滿外層時比 0.1.0-beta.167 多露(修前)', file: OVERFLOW, red: ['people-fixed-alone'],
-    apply: (s) => replaceOnce(s, /return row\.clientWidth/, 'return frame.style.width || row.clientWidth') },
-  { id: 'gap-row-refused', what: '跟標題、按鈕同排的填滿寬不借箭頭前的空隙:差幾 px 就少露一兩位', group: 'late', file: OVERFLOW, red: ['people-fixed-alone'],
+  { id: 'gap-fixed-alone', group: 'late', what: '寫死寬的不看外層就借箭頭前的空隙:剛好佔滿外層時比 0.1.0-beta.167 多露(修前)', file: OVERFLOW, red: ['people-fixed-alone', 'people-outer-only'],
+    apply: (s) => replaceOnce(s, /return !!row &&/, 'return !!(frame as HTMLElement).style.width || !!row &&') },
+  { id: 'gap-row-refused', what: '跟標題、按鈕同排的填滿寬不借箭頭前的空隙:差幾 px 就少露一兩位', group: 'late', file: OVERFLOW, red: ['people-fixed-alone', 'people-outer-only'],
     apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox\(frame\)\.width > 1/, 'false') },
   { id: 'plus-over-padding', what: '唯讀、停用的標籤欄位量「+N」時沒有扣掉左右內距:「+N」被裁一截', group: 'tags', file: TAG_LIST, red: ['plus-whole'],
     apply: (s) => replaceOnce(s, /\(parseFloat\(paddingLeft\) \|\| 0\) \+ \(parseFloat\(paddingRight\) \|\| 0\) : 0/, '0 : 0') },
-  { id: 'gap-grid-refused', group: 'late', what: '只認 flex 同排有別的東西:兩欄的格線裡、外層有內距時差幾 px 就少露(修前)', file: OVERFLOW, red: ['people-fixed-alone'],
+  { id: 'gap-grid-refused', group: 'late', what: '只認 flex 同排有別的東西:兩欄的格線裡、外層有內距時差幾 px 就少露(修前)', file: OVERFLOW, red: ['people-fixed-alone', 'people-outer-only'],
     apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox\(frame\)\.width > 1/, '/flex/.test(getComputedStyle(row).display) && inFlow(row) > 1') },
   { id: 'gap-padding-refused', group: 'late', what: '外層的寬扣掉內距才比:單獨放在有內距的容器裡差幾 px 就少露', file: OVERFLOW, red: ['people-fixed-alone'],
     apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox/, 'row.clientWidth - 2 * parseFloat(getComputedStyle(row).paddingLeft) - layoutBorderBox') },
   { id: 'gap-grid-stacked', group: 'late', what: '只有一欄、往下排的格線也當成同排:佔滿了還借空隙', file: OVERFLOW, red: ['people-fixed-alone'],
     apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox\(frame\)\.width > 1/, "(/grid/.test(getComputedStyle(row).display) || $&)") },
-  { id: 'gap-fill-alone', group: 'late', what: '填滿寬單獨放也借箭頭前的空隙:跟 0.1.0-beta.167 不同', file: OVERFLOW, red: ['people-fixed-alone'],
-    apply: (s) => replaceOnce(s, /return row\.clientWidth - layoutBorderBox\(frame\)\.width > 1 \? parseFloat\(/, 'return true ? parseFloat(') },
+  { id: 'gap-fill-alone', group: 'late', what: '填滿寬單獨放也借箭頭前的空隙:跟 0.1.0-beta.167 不同', file: OVERFLOW, red: ['people-fixed-alone', 'people-outer-only'],
+    apply: (s) => replaceOnce(s, /row\.clientWidth - layoutBorderBox\(frame\)\.width > 1/, 'true') },
+  { id: 'outer-unwatched', group: 'late', what: '不看外層:寫死寬的欄位,外層拖窄再拖寬,頭像收著回不來(修前)', file: HUG_ROOM, red: ['people-outer-only'],
+    apply: (s) => replaceOnce(s, /, \.\.\.\(entry\.outer \? \[entry\.outer\] : \[\]\)\]/, ']') },
   { id: 'width-once', group: 'later', what: '那一格多寬只量第一次,之後照舊的', file: HUG_ROOM, red: ['drag-back', 'shown-quiet', 'mixed-later'],
     apply: (s) => replaceOnce(s, /row\.px = layoutContentInlineSize\(row\.entry\.slot\)/, 'row.px = ((row.entry.slot as any).__px ??= layoutContentInlineSize(row.entry.slot))') },
   { id: 'width-once-tags', group: 'tags', what: '標籤那一組:那一格多寬只量第一次,之後照舊的', file: HUG_ROOM, red: ['tags-fill-later'],
