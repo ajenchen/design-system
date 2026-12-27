@@ -731,7 +731,44 @@ async function checkWaiting(origin) {
   const never = () => {}
   const status = (canvas, text) =>
     addonStep(`沒有顯示「${text}」`, canvas.getByText(text).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
+  // 先載的圖都載完。提示要等全部載完才收，只等第一張就看，別張還在路上時會誤判
+  const loaded = (canvas) => instrumentStep('先載的圖一直沒載完', canvas.locator('.uf-world').evaluate(async (world, cap) => {
+    const until = performance.now() + cap
+    const early = () => [...world.querySelectorAll('.uf-open img')].filter((img) => img.loading !== 'lazy')
+    while (!early().length || !early().every((img) => img.complete)) {
+      if (performance.now() > until) throw new Error(`${early().filter((img) => !img.complete).length} 張還沒載完`)
+      await new Promise((next) => requestAnimationFrame(next))
+    }
+  }, STEP_TIMEOUT_MS))
+  // 資料到齊、瀏覽器手上的工作都做完之後，提示要已經收掉
+  const quiet = async (canvas) => {
+    await canvas.locator('.uf-transition').first().waitFor({ state: 'attached' })
+    await loaded(canvas)
+    const left = await canvas.locator('.uf-world').evaluate(async (world) => {
+      for (let i = 0; i < 2; i++) await new Promise((next) => requestIdleCallback(next))
+      return world.hasAttribute('data-uf-waiting')
+    })
+    if (left) throw new AddonStepError('資料到齊後仍顯示載入提示')
+  }
+  // 連線資料晚到，圖已經先畫好。沒有圖片雜湊的資料不會讓圖再載一次，提示收不收不能只靠圖的載入事件
+  const lateMap = (strip) => {
+    let release
+    const gate = new Promise((resolve) => (release = resolve))
+    return withFlow(origin, async (_, canvas) => {
+      await status(canvas, '正在載入流程連線…')
+      await loaded(canvas)
+      release()
+      await quiet(canvas)
+    }, (page) => page.route('**/anchors.json', async (route) => {
+      const response = await route.fetch()
+      const map = strip(await response.json())
+      await gate
+      await route.fulfill({ response, json: map })
+    }))
+  }
   await Promise.all([
+    lateMap((map) => map),
+    lateMap(({ images: _images, thumbs: _thumbs, ...map }) => map),
     withFlow(origin, async (_, canvas) => {
       await status(canvas, '正在載入流程連線…')
     }, (page) => page.route('**/anchors.json', never)),
@@ -741,8 +778,7 @@ async function checkWaiting(origin) {
     withFlow(origin, async (page, canvas) => {
       const image = canvas.locator('[data-step="list"] img').first()
       await image.waitFor()
-      await canvas.locator('.uf-transition').first().waitFor({ state: 'attached' })
-      if (await canvas.locator('[data-uf-waiting]').count()) throw new AddonStepError('資料到齊後仍顯示載入提示')
+      await quiet(canvas)
       await page.route('**/iframe.html*', never)
       await image.click()
       await status(canvas, '的規格…')

@@ -38,6 +38,8 @@ export function Waiting({
     }
     el.addEventListener('load', check, true)
     el.addEventListener('error', check, true)
+    // Previews that settled before this effect ran fire nothing more.
+    check()
     return stop
   }, [world, mapped])
   useEffect(() => {
