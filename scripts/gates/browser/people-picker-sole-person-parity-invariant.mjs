@@ -1609,7 +1609,7 @@ const SOURCE_MUTANTS = [
   { id: 'field-least-some', group: 'later', what: '欄位自己也不能壓得比「最寬的一個加『+N』」窄:小排寫了 `min-w-0` 時,超出自己那一小排的比欄位最小寬還多', file: HUG_ROOM, red: ['row-fits', 'own-limits', 'view-one-beside', 'mixed-later'],
     apply: (s) => replaceOnce(s, /    if \(parts\?\.\[1\] === entry\.slot\) put\(entry\.slot, 'min-inline-size'/, "    if (parts) put(parts[0], 'min-inline-size', `${own + room.some()}px`)\n$&") },
   { id: 'view-grows', group: 'later', what: '檢視的多人欄位只拿剩下的寬:旁邊有填滿寬的欄位就被壓光(修前)', file: PICKER, red: ['view-beside'],
-    apply: (s) => replaceOnce(s, /'flex w-full max-w-max me-auto min-w-0'/, "'flex grow min-w-0'") },
+    apply: (s) => replaceOnce(s, /'flex w-full max-w-max me-auto min-w-0 in-data-column-id:max-w-none'/, "'flex grow min-w-0'") },
   { id: 'one-tag-short', group: 'later', what: '只有一個標籤時不伸進右邊的留位(修前)', file: 'components/Combobox/combobox.tsx', red: ['one-tag-room'],
     apply: (s) => replaceOnce(s, /items\.length === 1 && !inlineSearch \? soleTagRoomClass : undefined/, 'undefined') },
   { id: 'one-tag-short-readonly', group: 'later', what: '唯讀只有一個標籤時右內距不借(修前)', file: 'components/Combobox/combobox.tsx', red: ['one-tag-room'],

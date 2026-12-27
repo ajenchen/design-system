@@ -225,7 +225,7 @@ for (const [comp, c] of Object.entries(COMPONENTS)) {
   if (c.edit) for (const size of SIZES) for (const content of filled) addRow({ comp, mode: 'edit', host: 'field', icon: false, size, content, ctx: 'sentinel' })
 }
 
-const PP_BARE_ROOT = /cn\('(flex [\w -]+ min-w-0)', fieldDisplayTextClass\(size\), className\)/
+const PP_BARE_ROOT = /cn\('(flex [\w: -]+ min-w-0[\w: -]*)', fieldDisplayTextClass\(size\), className\)/
 const HELPER_BODY = /size === 'lg' \? 'text-body-lg' : 'text-body'/
 const WRAPPER_SM = /sm: 'text-body h-field-sm /
 const WRAPPER_MD = /md: 'text-body h-field-md /
