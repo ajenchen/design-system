@@ -800,9 +800,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // (truncated-text.spec.md「兩層架構(對齊世界級聯集)」:trigger ≠ 量測元素時只用 hook 自組;範本 inline-edit.tsx `singleLinePlainView`)。
     // typeable 走 <input>(可捲動編輯,無截斷補救需求);popover 開啟時靜默(open 是 hover 之外的 reveal 路徑)。
     // ⚠️ hook 必在下方 view / readonly early return 之前(React #310 hook-count 鐵律,同 select.tsx 教訓)。
-    const { ref: triggerTruncationRef, isTruncated: triggerTruncated } = useTruncated<HTMLSpanElement>({
-      deps: [!typeable && displayValue ? displayLive : ''],
-    })
+    const { ref: triggerTruncationRef, isTruncated: triggerTruncated } = useTruncated<HTMLSpanElement>()
     const triggerTooltipActive = !typeable && !!displayValue && triggerTruncated && !open
     const tipHandlers = React.useRef<TipHandlers>({})
     // 觸發欄位(可打字時 = 包著輸入框的那一圈欄位)+ 它的日曆浮層 = 同一個欄位(lib/composite-field-focus.ts,待辦總帳 N83):
@@ -1418,12 +1416,8 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     // 直達)、量測內層文字 span,useTruncated 自組 pattern(truncated-text.spec.md「trigger 需
     // 自控」指定解;範本 inline-edit.tsx `singleLinePlainView`)。popover 開啟時靜默;hook 必在 view / readonly
     // early return 之前(React #310 hook-count 鐵律,同 select.tsx 教訓)。
-    const { ref: startTruncationRef, isTruncated: startTruncated } = useTruncated<HTMLSpanElement>({
-      deps: [startIso ? startText : ''],
-    })
-    const { ref: endTruncationRef, isTruncated: endTruncated } = useTruncated<HTMLSpanElement>({
-      deps: [endIso ? endText : ''],
-    })
+    const { ref: startTruncationRef, isTruncated: startTruncated } = useTruncated<HTMLSpanElement>()
+    const { ref: endTruncationRef, isTruncated: endTruncated } = useTruncated<HTMLSpanElement>()
     // 唯讀、停用:欄位是一個停點、裡面兩段字 → 鍵盤停在欄位上、滑過外框任何一處,都由欄位出起到訖整段(BL-1432)
     const readonlyText = useFieldFocusTruncated<HTMLDivElement>(!isEditable, [startText, endText], true)
     const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, ref), readonlyTip = React.useRef<TipHandlers>({})

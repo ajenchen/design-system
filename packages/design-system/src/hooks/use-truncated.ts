@@ -83,7 +83,7 @@ export interface UseTruncatedOptions {
   watch?: (el: HTMLElement, onChange: () => void) => () => void
   /**
    * deps 變更時 cleanup + 重新量測 / 重新訂閱(Tag 傳 `[children]`)。預設 `[]`(mount-once)。
-   * 元素裡的字換了不必傳:hook 自己比對並重量。
+   * 元素裡的字換了、放字的那一格換成另一個,都不必傳:hook 自己認得並重量。
    */
   deps?: React.DependencyList
   /**
@@ -145,12 +145,16 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
   /** 上次提交時的文字;null = 剛(重新)訂閱,那一輪自己會量 */
   const textRef = React.useRef<string | null>(null)
   const remeasureRef = React.useRef<(() => void) | null>(null)
+  /** 現在看著的那一格,與怎麼停 */
+  const onRef = React.useRef<{ el: E; stop: () => void } | null>(null)
 
   // timing 為 call-site 固定字面值(某 consumer 永遠同一值)→ 每個 component instance 每 render
   // 呼叫同一個 effect hook,符合 rules-of-hooks。
   const useIsoEffect = timing === 'layoutEffect' ? React.useLayoutEffect : React.useEffect
 
-  useIsoEffect(() => {
+  const stop = () => { onRef.current?.stop(); onRef.current = null }
+  const start = () => {
+    stop()
     const el = ref.current
     if (!el || !enabled) return
     const check = () => {
@@ -176,14 +180,18 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
       t = setTimeout(check, 100)
     }
     const cleanup = watch(el, check)
-    return () => {
+    onRef.current = { el, stop: () => {
       remeasureRef.current = null
       // 沒排過的是 0 / undefined,取消它們不做事
       cancelAnimationFrame(textRaf)
       cancelAnimationFrame(raf)
       clearTimeout(t)
       cleanup()
-    }
+    } }
+  }
+  useIsoEffect(() => {
+    start()
+    return stop
     // deps 由 consumer 決定(預設 [] = 只訂閱一次;Tag / Calendar / Select 等傳文字來源);measure 走 ref 不需進 deps;
     // watch / recheckAfterPaint / timing 是 call-site 固定字面值,只在訂閱當下讀一次。exhaustive-deps 只認 useEffect /
     // useLayoutEffect 等已知名字(config 未設 additionalHooks),不檢查 `useIsoEffect` 別名 → 這裡不掛 eslint-disable。
@@ -194,7 +202,10 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
   // 同一批換字的儲存格先讀完再一起更新,只算一次版面。DOM 節點不換。
   useIsoEffect(() => {
     const el = ref.current
-    if (!el || !enabled) return
+    if (!enabled) return
+    // 放字的那一格換了一個(停用、唯讀、檢視變成可編輯時整段重畫):改看新的。不看的話一直停在舊的,滑過再也不出全文(BL-1450)
+    if (el !== (onRef.current?.el ?? null)) start()
+    if (!el) return // 那一格暫時不在(就地編輯進了編輯):留著上次的答案,回來那一刻焦點就停上去,等重量完就來不及出
     const text = el.textContent
     if (textRef.current !== null && textRef.current !== text) remeasureRef.current?.()
     textRef.current = text

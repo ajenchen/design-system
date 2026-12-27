@@ -64,7 +64,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 | option | 預設 | 用途 |
 |--------|------|------|
 | `measure` | `scrollWidth > clientWidth`(觀察元素自身;元素要有自己的寬 —— 純行內元素這兩個值恆為 0,永遠判成沒截斷)| Tag 傳 Canvas `measureText`;item-anatomy(`ItemLabel` / `ItemContent`)傳單行截斷量法 `measureSingleLineClipped`(scrollWidth 溢出 ∨「可視高度 ≈ 1 行」+ scrollHeight 溢出)把 `line-clamp-1` 納入單行 scope、≥2 行 clamp 機械排除;回 `undefined` = 保留前狀態 |
-| `deps` | `[]`(只訂閱一次)| 重新訂閱並重量的時機,Tag 傳 `[children]`。**換字不必靠它**:hook 每次重畫比一次元素裡的文字(不觸發版面計算),字換了才在下一幀重量,DOM 節點不換 |
+| `deps` | `[]`(只訂閱一次)| 重新訂閱並重量的時機,Tag 傳 `[children]`。**換字不必靠它**:hook 每次重畫比一次元素裡的文字(不觸發版面計算),字換了才在下一幀重量,DOM 節點不換。**放字的那一格換成另一個也不必**:hook 自己認得,改看新的(欄位從停用變成可編輯) |
 | `recheckAfterPaint` | `true`(rAF + `setTimeout(100)` 二次量,抓字型 async 假陰性)| Tag 傳 `false`(原無二次量)|
 | `timing` | `'effect'`(首次量測在 paint 後,**不在掛載當下同步讀版面** —— 浮層開啟時同步讀會把一次整頁樣式重算拆成兩次;`../../components/Dialog/dialog.spec.md`「效能」,2026-12-13 BL-481)| 傳 `'layoutEffect'` = 當下同步量、paint 前定案,避免 paint flash:Tag(掛載時)、`<TruncatedText>`(指標進到那段字的那一下)|
 | `enabled` | `true` | `false` = 先不量、不訂閱,`isTruncated` 維持 `false`;轉成 `true` 的那一次提交才開始。`TruncatedText` 等指標進到那段字才開 |

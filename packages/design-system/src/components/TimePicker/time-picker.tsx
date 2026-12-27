@@ -324,7 +324,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
 
     // 截斷提示的觸發點 = 整個欄位(焦點停在它身上),量的是裡面的字;包法同 date-picker.tsx 的 triggerTruncationRef。面板開著時不出
     const valueText = value ? formatTime(value, { formatOptions, locale, showSeconds }) : ''
-    const { ref: valueTextRef, isTruncated: valueTruncated } = useTruncated<HTMLSpanElement>({ deps: [resolvedMode, valueText] })
+    const { ref: valueTextRef, isTruncated: valueTruncated } = useTruncated<HTMLSpanElement>()
     const tipHandlers = React.useRef<TipHandlers>({})
     const valueTipActive = !!value && valueTruncated && !open
 

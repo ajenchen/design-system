@@ -654,10 +654,8 @@ function CustomCombobox({
   // `value.length > 0`;我新增第三種狀態時只改到渲染那一側 → 可編輯的「不限」字跑到 4px(少 9px)。
   const hasTags = value.length > 0 && !isUnrestrictedOnly
   // 「不限」的字放不下時滑過看全文:觸發點 = 整個欄位、量裡面那段字(同單選欄位 select.tsx 的觸發框;truncated-text.spec.md「兩層架構」)。
-  // 欄位內搜尋時那段字不收滑鼠(點它就是點輸入處),所以觸發點不能是字自己。deps = 那段字何時掛上 / 拿掉;清單開著不出(字已讓位或變成提示)。
-  const { ref: unrestrictedTextRef, isTruncated: unrestrictedTruncated } = useTruncated<HTMLSpanElement>({
-    deps: [resolvedMode, inlineSearch, isUnrestrictedOnly && !(inlineSearch && search) ? unrestrictedLabel : ''],
-  })
+  // 欄位內搜尋時那段字不收滑鼠(點它就是點輸入處),所以觸發點不能是字自己。清單開著不出(字已讓位或變成提示)。
+  const { ref: unrestrictedTextRef, isTruncated: unrestrictedTruncated } = useTruncated<HTMLSpanElement>()
   // 只選一項、值是頭像 + 名字(PeoplePicker 給 yieldedTagText)時:鍵盤停在欄位上才由欄位出全名,滑過由名字自己出(同 select.tsx)
   const sole = useFieldFocusTruncated<HTMLDivElement>(!!tagRenderer, [open, yieldedTagText])
   const fieldTip = open ? undefined : isUnrestrictedOnly ? (unrestrictedTruncated ? unrestrictedLabel : undefined) : (sole.isTruncated ? yieldedTagText : undefined)

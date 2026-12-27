@@ -294,10 +294,7 @@ function InlineEditImpl<T = string>(
   // tooltip 永不開(2026-07-28 user 實測抓到)。truncated-text.spec 對「trigger 需自控」場景
   // 的指定解 = 直接消費 public useTruncated 自組;DataTable cell 無疊層所以能用 primitive。
   const singleLinePlainView = !renderRead && !multiline
-  const { ref: truncationRef, isTruncated } = useTruncated<HTMLSpanElement>({
-    // editing:離開編輯會畫出新的一格,要改看它
-    deps: [singleLinePlainView && !isEmpty ? String(value) : '', editing],
-  })
+  const { ref: truncationRef, isTruncated } = useTruncated<HTMLSpanElement>()
   const plainTruncationActive = singleLinePlainView && !isEmpty && isTruncated
 
   // 委派 view(renderRead)同規則(tooltip.spec.md「截斷文字 → 用 tooltip 顯示完整內容。」,截斷才顯):委派控件

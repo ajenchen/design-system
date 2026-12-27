@@ -195,6 +195,7 @@
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
  *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
  *   T-truncated-frame  日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值;唯讀的頭像只出名片,名字移過去提示就收;放得下不出(BL-1432、BL-1433)
+ *   T-truncated-mode   單選、不限、日期、日期區間、時間欄位從停用、唯讀、檢視換成可編輯:Tab 停上去 → 一個提示、寫的是全文(BL-1450)
  *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
  *   T-truncated-cell-live  同上,提示開著時資料從外面換掉:提示跟著換成新的字;換成放得下的 → 收掉;再換回放不下的 → 又出(BL-1371)
  *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
@@ -1472,24 +1473,31 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /const read = \(\) => setTexts\(/, 'const read = () => setTexts((prev) => prev.length ? prev : '),
   },
   {
+    id: 'truncated-node-swapped',
+    what: '放字的那一格換成新的,還看著舊的:停用、唯讀、檢視換成可編輯之後不出全文(BL-1450 修前)',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['T-truncated-mode'],
+    apply: (src) => replaceOnce(src, /    if \(el !== \(onRef\.current\?\.el \?\? null\)\) start\(\)\n/, ''),
+  },
+  {
     id: 'truncated-time-no-tip',
     what: '時間欄位的值被截、鍵盤停在欄位上不出全文(BL-1353 修前)',
     file: 'components/TimePicker/time-picker.tsx',
-    expectRed: ['T-truncated-stops'],
+    expectRed: ['T-truncated-stops', 'T-truncated-mode'],
     apply: (src) => replaceOnce(src, /open=\{valueTipActive\}/, 'open={false}'),
   },
   {
     id: 'truncated-date-no-tip',
     what: '編輯中的日期欄位值被截、鍵盤停在欄位上不出全文',
     file: 'components/DatePicker/date-picker.tsx',
-    expectRed: ['T-truncated-stops'],
+    expectRed: ['T-truncated-stops', 'T-truncated-mode'],
     apply: (src) => replaceOnce(src, /<ValueTip open=\{triggerTooltipActive\}/, '<ValueTip open={false}'),
   },
   {
     id: 'truncated-range-end-deaf',
     what: '編輯中的日期區間,起點那顆的事件沒轉給提示,停上去不出全文',
     file: 'components/DatePicker/date-picker.tsx',
-    expectRed: ['T-truncated-stops'],
+    expectRed: ['T-truncated-stops', 'T-truncated-mode'],
     apply: (src) => replaceOnce(src, /relayTip\(pointerFocusGuard, startTip\)/, 'pointerFocusGuard'),
   },
   {
@@ -3578,6 +3586,23 @@ function TruncatedStopsScene() {
     </div>
   )
 }
+// 欄位原地換模式:放字的那一格整個換成新的(BL-1450)
+function TruncatedModesScene() {
+  const [mode, setMode] = React.useState('edit')
+  React.useEffect(() => { window.__fieldMode = setMode }, [])
+  const box = (name, node, width = 90) => <div style={{ width }} data-host={name}>{node}</div>
+  return (
+    <div>
+      <button data-host-before>前</button>
+      {box('select', <Select mode={mode} aria-label="客戶" value="a" options={[{ value: 'a', label: LONG_LINK }]} onChange={() => {}} />)}
+      {box('any', <Combobox multiple mode={mode} unrestricted unrestrictedLabel={LONG_LINK} aria-label="地區" value={['__unrestricted__']} options={[{ value: 'a', label: '北區' }]} onChange={() => {}} />)}
+      {box('date', <DatePicker mode={mode} aria-label="截止日" value="2026-06-10" onChange={() => {}} />, 70)}
+      {box('range', <DatePickerRange mode={mode} aria-label="檔期" value={['2026-06-10', '2026-06-20']} onChange={() => {}} />, 120)}
+      {box('time', <TimePicker mode={mode} aria-label="開始" showSeconds value="14:30:25" onChange={() => {}} />, 70)}
+      <button data-host-after>後</button>
+    </div>
+  )
+}
 // 裡面的字不只一段、或旁邊有頭像的欄位:滑過外框也要出整個值(BL-1432、BL-1433),放得下的不出
 function TruncatedFramesScene() {
   const box = (name, node, width = 120) => <div key={name} style={{ width }} data-host={'input-' + name}>{node}</div>
@@ -5412,6 +5437,7 @@ const SCENES = {
   truncatedLink: () => <TruncatedLinkScene />,
   truncatedHost: () => <TruncatedHostScene />,
   truncatedStops: () => <TruncatedStopsScene />,
+  truncatedModes: () => <TruncatedModesScene />,
   truncatedFrames: () => <TruncatedFramesScene />,
   truncatedCells: () => <TruncatedCellsScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
@@ -7073,6 +7099,25 @@ async function runChecks(page, only, claim = () => true) {
   await away()
   check('T-truncated-frame', 'contract', '日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值(日期區間 = 起到訖)、對齊外框;唯讀的頭像只出名片,從名字移過去提示就收、從頭像滑進名片也不出;放在自己是停點的一塊裡也一樣;放得下 → 不出(修前:要滑到字上,日期只出那一端)',
     frames.toAvatar === '' && frames.intoCard === '1 張名片、0 個提示' && Object.entries(frameWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => frames[name][spot] === want)), frames)
+
+  // ── T-truncated-mode ──(停用、唯讀、檢視換成可編輯之後,鍵盤一路停過去;區間有起、訖兩個停點)
+  const switched = {}
+  for (const from of ['disabled', 'readonly', 'view']) {
+    await scene('truncatedModes'); await page.evaluate((mode) => window.__fieldMode(mode), from); await d.settle()
+    await page.waitForTimeout(200) // 固定等待:掛上 100 毫秒後會再量一次,等它量完才換
+    await page.evaluate(() => window.__fieldMode('edit')); await d.settle(); await d.focus('[data-host-before]')
+    for (let i = 0; i < 12; i++) {
+      await d.press('Tab')
+      const stop = await page.evaluate(() => {
+        const el = document.activeElement, part = [...el.querySelectorAll('.truncate')].find((node) => node.scrollWidth > node.clientWidth)
+        return { end: el.hasAttribute('data-host-after'), at: el.closest('[data-host]')?.dataset.host ?? null, clipped: part?.textContent ?? null, tips: [...document.querySelectorAll('[role="tooltip"]')].map((t) => t.textContent).join('|') }
+      })
+      if (stop.end) break
+      if (stop.clipped) (switched[from] ??= []).push(stop)
+    }
+  }
+  needs(['disabled', 'readonly', 'view'].every((from) => switched[from]?.map((s) => s.at).join() === 'select,any,date,range,range,time'), 'truncatedModes:換成可編輯之後,沒有依序停到六個放不下的停點', switched)
+  check('T-truncated-mode', 'contract', '單選、不限、日期、日期區間、時間欄位從停用、唯讀、檢視換成可編輯,字放不下 → 鍵盤停上去只有一個提示、寫的是全文(修前:單選、日期、日期區間不出)', Object.values(switched).flat().every((s) => s.tips === s.clipped), switched)
 
   // ── T-truncated-cell ──(clipped = 格裡被截、而且不在另一個停點(頭像、標籤)裡的字;hidden = 停上去之前沒有整格露出來,要捲)
   await scene('truncatedCells'); await d.focus('[data-host-before]')
