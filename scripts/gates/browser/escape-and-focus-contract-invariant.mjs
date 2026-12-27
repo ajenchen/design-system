@@ -41,6 +41,7 @@
  * @implements packages/design-system/src/components/Toast/toast.spec.md#邊界案例 「後面那幾則不高過最前面那則」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#游標指引 「跟外框一樣 `cursor-pointer`:按下去是開關清單」
  * @implements packages/design-system/src/components/Select/select.spec.md#tag 模式 「滑過標籤或用鍵盤停上去看得到全文,由標籤自己出」
  * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#邊界案例 「跟直接寫一樣,檢視 / 唯讀模式照樣顯示選中那一項的名稱」
@@ -204,6 +205,7 @@
  *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、前面有頭像的選單、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
  *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片(BL-1450)
  *   T-truncated-tag    單選用標籤顯示、編輯中,標籤的字放不下:滑過標籤 → 標籤自己出全文、離標籤 8px;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
+ *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
  *   T-truncated-frame  日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值;唯讀的頭像只出名片,名字移過去提示就收;放得下不出(BL-1432、BL-1433)
  *   T-truncated-mode   單選、不限、日期、日期區間、時間欄位從停用、唯讀、檢視換成可編輯:Tab 停上去 → 一個提示、寫的是全文(BL-1450)
  *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
@@ -1664,6 +1666,13 @@ const MUTANTS = [
     file: 'components/Select/select.tsx',
     expectRed: ['T-truncated-tag'],
     apply: (src) => replaceOnce(src, /open && 'pointer-events-none', nakedCellTagAreaInsetEdit/, 'nakedCellTagAreaInsetEdit'),
+  },
+  {
+    id: 'tag-cursor-text',
+    what: '複選的標籤留著它單獨放時的文字游標(BL-1450 修前)',
+    file: 'components/Combobox/combobox.tsx',
+    expectRed: ['T-tag-cursor'],
+    apply: (src) => replaceOnce(src, /"relative z-10 cursor-pointer"/, '"relative z-10"'),
   },
   {
     id: 'truncated-range-end-near',
@@ -4093,7 +4102,10 @@ function TruncatedFramesScene() {
 // 單選用標籤顯示、編輯中:標籤自己出全文,點它照樣開清單(BL-1450)
 function TruncatedTagScene() {
   const field = (name, label, width) => <div style={{ width, marginBottom: 16 }} data-host={'tag-' + name}><Select display="tag" aria-label="階段" value="a" options={[{ value: 'a', label }, { value: 'b', label: '完成' }]} onChange={() => {}} /></div>
-  return <div style={{ margin: '120px 0 0 300px' }}>{field('long', LONG_LINK, 120)}{field('fits', '驗收', 200)}</div>
+  return <div style={{ margin: '120px 0 0 300px' }}>{field('long', LONG_LINK, 120)}{field('fits', '驗收', 200)}
+    <div style={{ width: 200, marginBottom: 16 }} data-host="tag-multi"><Combobox aria-label="標籤" searchable searchIn="trigger" value={['a']} options={[{ value: 'a', label: '驗收' }]} onChange={() => {}} /></div>
+    <div style={{ width: 240 }} data-host="tag-people"><PeoplePicker multiple multiDisplay="pill" aria-label="協作者" people={[LONG_PERSON]} value={[LONG_PERSON]} onChange={() => {}} /></div>
+  </div>
 }
 // 就地編輯的表格:停點是格子自己,字由格裡的元件畫(BL-1366);寬 240 → 後面幾欄要捲進來才看得到
 const CELL_COLS = [
@@ -7772,6 +7784,9 @@ async function runChecks(page, only, claim = () => true) {
   check('T-truncated-tag', 'contract', '單選用標籤顯示、編輯中,字放不下 → 滑過標籤只出一個提示、寫的是全文、離標籤 8px;放得下 → 不出;點標籤照樣開清單,清單開著時滑過不出(修前:只有鍵盤停上去看得到)',
     tagLong.tip === `${LONG_LINK_TEXT} 8` && tagFits.tip === '' && tagPress.open && tagPress.stillOpen && tagPress.tip === '', { long: tagLong.tip, fits: tagFits.tip, ...tagPress })
   await d.press('Escape'); await away()
+  // 編輯中的標籤按下去是開關清單:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標
+  const cursors = await page.evaluate(() => Object.fromEntries(['long', 'multi', 'people'].map((name) => { const host = document.querySelector(`[data-host="tag-${name}"]`), of = (sel) => { const el = host.querySelector(sel); return el && getComputedStyle(el).cursor }; return [name, [of('[role="combobox"]'), of('[data-tag-text]'), of('input[aria-autocomplete]')].join()] })))
+  check('T-tag-cursor', 'contract', '編輯中的單選、複選、選人的標籤,游標跟外框一樣是手指;欄位內可以打字的那一格是文字游標(修前:標籤上是文字游標)', cursors.long === 'pointer,pointer,' && cursors.multi === 'pointer,pointer,text' && cursors.people === 'pointer,pointer,', cursors)
 
   // ── T-truncated-mode ──(停用、唯讀、檢視換成可編輯之後,鍵盤一路停過去;區間有起、訖兩個停點)
   const switched = {}

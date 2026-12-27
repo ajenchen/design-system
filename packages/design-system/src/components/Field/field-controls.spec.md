@@ -269,6 +269,7 @@ Field 內部所有不會觸發獨立 action 的元素必須 `pointer-events-none
 可點擊的元素必須有明確的 cursor 變化：
 - endAction、dismiss button → `cursor-pointer`
 - input / select → `cursor-text` / `cursor-pointer`（原生行為）
+- 編輯中的下拉(Select、Combobox、選人)裡的標籤 → 跟外框一樣 `cursor-pointer`:按下去是開關清單。欄位內可以打字的那一格照舊 `cursor-text`;產品用 `tagRenderer` 自己畫的標籤由產品寫【AI 推導 2026-12-27】
 - disabled → `cursor-not-allowed`
 
 ### 點欄位開關浮層、清除 ×、打開時焦點去哪 → `field-interaction.spec.md`(2026-12-12 抽出,獨立 SSOT)

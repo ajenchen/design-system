@@ -826,7 +826,8 @@ function CustomCombobox({
             renderTag={(item) => (
               tagRenderer
                 ? tagRenderer(item, removeAction(item.value), tagState)
-                : <Tag size={size} className="relative z-10" onRemove={removeAction(item.value)}>{item.label}</Tag>
+                // 按標籤照樣開關清單 → 手指,跟外框一樣(field-controls.spec.md「游標指引」);Tag 自己的文字游標是單獨放時的
+                : <Tag size={size} className="relative z-10 cursor-pointer" onRemove={removeAction(item.value)}>{item.label}</Tag>
             )}
             renderHiddenTag={renderHiddenTag}
             removeAction={removeAction}

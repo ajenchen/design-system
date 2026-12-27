@@ -513,13 +513,14 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
         {...(rest as any)}
         // **Tag SSOT canonical**:用 `avatar` prop(不塞 children),Tag 內部統一
         // wrap 進 16×16 圓形 mask container(tag.tsx 的 `avatar`)。
-        tagRenderer={(item, onRemove) => {
+        tagRenderer={(item, onRemove, { mode }) => {
           const p = resolvePerson(directory.personOf(item.value))
           return (
             <Tag
               key={item.value}
               size={size}
               color="neutral"
+              className={mode === 'edit' ? 'cursor-pointer' : undefined} // 同 Combobox 自己畫的標籤:按下去開關清單
               // 2026-05-18 7B' fix(per user 拍板「執行」+ Codex Round 3 共識,paired with Combobox L286):
               // 拿掉 `unbounded` 對齊 Tag canonical 「max-w-40」 cap + 內建 ellipsis。PeoplePicker pill 走
               // Combobox tagRenderer slot,SSOT = Tag primitive 視覺(per codex Round 3 verdict)。
