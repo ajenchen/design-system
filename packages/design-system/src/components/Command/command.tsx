@@ -248,6 +248,8 @@ const Command = React.forwardRef<
           }}
           // consumer 的 onKeyDown 先跑(它擋了預設就不接);再跑列上可聚焦東西的鍵盤路(B9);cmdk 自己的方向鍵處理最後跑
           onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
+            // cmdk 的 Ctrl+n / p / j / k 只認小寫,大寫鎖定時送來的是大寫 → 這一份事件改成小寫,下面每一支與 cmdk 都認得
+            if (event.ctrlKey && !event.shiftKey && /^[NPJK]$/.test(event.key)) event.key = event.key.toLowerCase()
             onKeyDown?.(event)
             routeCommandRowKeys(event, getActiveOption)
             startUpFromLastOption(event, props.vimBindings !== false, getActiveOption(event.currentTarget) !== null) // 沒有反白時 ↑ 從最後一項開始(BL-134)

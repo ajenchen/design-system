@@ -314,7 +314,9 @@ const SidebarProvider = React.forwardRef<
     React.useEffect(() => {
       const handleKeyDown = (event: KeyboardEvent) => {
         if (
-          event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
+          // 大寫鎖定時送來的是大寫 B;加 Shift 是別的快捷鍵,不接(同 DataTable 的 Ctrl+A)
+          event.key.toLowerCase() === SIDEBAR_KEYBOARD_SHORTCUT &&
+          !event.shiftKey &&
           (event.metaKey || event.ctrlKey)
         ) {
           // 2026-07-05 D4 修:全域攔截加三道 guard——

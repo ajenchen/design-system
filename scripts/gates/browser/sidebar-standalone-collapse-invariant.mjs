@@ -54,6 +54,7 @@
  *           R10c 停在裡面的列時展開側欄,焦點到那一組標題的箭頭,不掉到頁面。
  *         自己改尺寸的列(R11;同一頁,一列帶 `inlineActions`、一列帶 `SidebarMenuAction`;sidebar.spec.md「Size」個別覆寫,大小讀 tokens/uiSize/icon-size.ts):
  *           R11a 圖示與列尾動作畫的是那一列的尺寸;R11b 收成細列後,圖示中心跟其他列對齊。
+ *         大寫鎖定(R13;同一頁;sidebar.spec.md「持久化與快捷鍵」):送來大寫 B 的 Ctrl+B 照樣開關;Ctrl+Shift+B 是別的快捷鍵,不動。
  *         細列上的樹(R12;夾具 `?scene=trees`,側欄 md × 兩種密度;四組只有樹的群組:收起 / 展開 × 元件自己記 / 產品給 `open`,都沒加 class;sidebar.spec.md「規則 3」):
  *           R12a 每一組的樹看不到、讀屏讀不到、從第一站一路按 Tab 停不到;R12b 只有樹的那一組不佔高(排在最上面的那一組,下面那一組頂端也不留線),樹加一列有圖示的那一組只剩那一列;
  *           R12c 焦點停在樹上時收成細列,焦點到還看得到的列;R12d 側欄再展開,開著的樹回來、收起的仍收起。
@@ -79,6 +80,7 @@
  *           骨架那兩格放回 16 高(注入 CSS;= 修前)→ R9 六格紅。
  *           R10 三種:細列上藏起群組內容(= 修前)→ R10a 紅;收成細列時按一下箭頭(= 真的去改紀錄)→ R10b 紅;箭頭接不到焦點 → R10c 紅。
  *           R11 三種:列鈕的圖示、`SidebarMenuAction` 照側欄的尺寸畫(= 修前)→ R11a 紅;置中公式讀別的圖示寬 → R11b 紅。
+ *           R13 一種:大寫的 B 當作沒按(= 修前)→ R13 紅。
  *           R12 四種:樹與它的群組照畫(= 產品沒加 class 時的修前)→ R12a 四組都紅;只藏樹、群組留著 → R12b 紅;下面那一組的線留著 → R12b 紅;列接不到焦點 → R12c 紅。
  *           另有 R8 判定表(純計算):前 6 列取自 2026-11-13 修前 / 修後建置的實量(修前 size lg 的兩列是夾具量的 = 這次的程式配修前的樣式),
  *           第 7、8 列是同日審查實測的 F3 / F4 破法數字,最後 4 列是邊界情境(設想的數字);
@@ -87,7 +89,7 @@
  *       細列內容沒有比視窗高(量不到捲軸)= 儀器失效(量不到不等於沒問題,M37 第八形);R7 沒有列鈕伸到軌道底下、找不到離開滑塊的列 = 該格紅(不放行)。
  *       R8 量不到(找不到帶圖示的列鈕、一開始不是展開、畫出來的圖示不是要量的那個 size、密度沒切到、開了全域前綴對齊)= 那一格紅並標「儀器失效」、其餘格照量,
  *       結尾另印 INSTRUMENT-FAIL、exit 1(對照組裡量不到的格不算「被抓到」)。
- *   綠: 六則 story 收起 / 展開兩步都符合、R1–R8 全部相符(含寬鬆密度、放了骨架列 / 搜尋框 / 預留動作內距的細列、AppShell 細列捲軸、收合前後圖示中心十二格)、R9 / R10 / R11 六格與 R12 兩格全部相符、靜態段 0 違規時綠。寬度比到 0.75px(瀏覽器以小數 px 排版),Tooltip 間距比到 1px。
+ *   綠: 六則 story 收起 / 展開兩步都符合、R1–R8 全部相符(含寬鬆密度、放了骨架列 / 搜尋框 / 預留動作內距的細列、AppShell 細列捲軸、收合前後圖示中心十二格)、R9 / R10 / R11 / R13 六格與 R12 兩格全部相符、靜態段 0 違規時綠。寬度比到 0.75px(瀏覽器以小數 px 排版),Tooltip 間距比到 1px。
  *
  * 出處:2026-10-15 r1b 複驗 F1(P0)—— 單獨使用的 Sidebar `icon` / `offcanvas` 收起後外框仍 240(main 是 48 / 0),offcanvas 還把看得到的選單設 inert +
  * aria-hidden(看得到、點不到、讀不到)。根因:sidebar.tsx 把 `group-data-[collapsible=…]:!w-…` 寫在帶 `group` 的那個元素自己身上。
@@ -992,8 +994,8 @@ async function rowsCells(page, c) {
     const hit = rows.filter((el) => { const r = el.getBoundingClientRect(); const at = r.width > 0 && r.height > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!at && el.contains(at) })
     return { name: group.dataset.r10, rows: hit.length, stops: hit.filter((el) => el.tabIndex === 0).length }
   }))
-  const toggle = async (what) => {
-    await page.keyboard.press('Control+b')
+  const toggle = async (what, keys = 'Control+b') => {
+    await page.keyboard.press(keys)
     if (!(await settleAfterInteraction(page, { frames: SETTLE_FRAMES })).ok) throw new RailInstrumentError(`${rowsPrefix(c)} ${what} 等不到版面靜止`)
   }
   /** 自己改尺寸的列:圖示與列尾動作多寬、圖示中心;plain = 旁邊一般列的圖示中心 */
@@ -1014,6 +1016,9 @@ async function rowsCells(page, c) {
   await toggle('再展開')
   const again = await groups()
   const after = await page.evaluate(() => ({ changes: Number(window.__groupChanges ?? 0), chevron: document.activeElement === document.querySelector('[data-r10] [data-sidebar="group-label"] button'), at: document.activeElement?.tagName }))
+  // 大寫鎖定:key 是大寫、沒有按 Shift
+  const state = () => page.evaluate(() => document.querySelector('[data-side][data-collapsible]').dataset.state)
+  const [expanded, caps, shifted] = [await state(), await toggle('大寫鎖定', 'Control+B').then(state), await toggle('Ctrl+Shift+B', 'Control+Shift+B').then(state)]
   const cell = (rule, ok, what, detail) => ({ ok, label: `${rowsPrefix(c)}:${rule} ${what}`, detail })
   return [
     cell('R9', h.bare === h.row && h.icon === h.row, '骨架列跟選單列一樣高', `選單列 ${h.row}、沒圖示 ${h.bare}、有圖示 ${h.icon}`),
@@ -1021,6 +1026,7 @@ async function rowsCells(page, c) {
     cell('R10b', again.every((x) => !x.rows) && after.changes === 0, '側欄展開後仍是收起的,沒有發開合通知', `${say(again)};通知 ${after.changes} 次`),
     cell('R11a', wide.rows.every((x) => x.icon.w === want && x.action.w === want), `自己改尺寸的列,圖示與列尾動作是 ${want}`, wide.rows.map((x) => `圖示 ${x.icon.w}、動作 ${x.action.w}`).join(';')),
     cell('R11b', slim.rows.every((x) => x.icon && Math.abs(x.icon.mid - slim.plain.mid) <= TOL), '細列上那兩列的圖示跟其他列同一條中線', `${slim.rows.map((x) => x.icon?.mid).join('、')} / ${slim.plain?.mid}`),
+    cell('R13', expanded === 'expanded' && caps === 'collapsed' && shifted === 'collapsed', '大寫鎖定時 Ctrl+B 照樣收合,Ctrl+Shift+B 不動', `${expanded} → ${caps} → ${shifted}`),
     cell('R10c', after.chevron, '停在裡面的列時展開側欄,焦點到那一組的箭頭', `焦點在 ${after.at}`),
   ]
 }
@@ -1297,6 +1303,7 @@ const PAGE_SABOTAGE = [
   ['改尺寸那一列的圖示照側欄的尺寸畫(修前)', { css: '[data-r11] [data-sidebar="menu-button"] svg{width:16px!important}' }, { rows: true }, (res) => rowsRed(res, 'R11a', ['sm', 'md'])],
   ['SidebarMenuAction 照側欄的尺寸畫(修前)', { css: '[data-sidebar="menu-action"] svg{width:16px!important}' }, { rows: true }, (res) => rowsRed(res, 'R11a', ['sm', 'md'])],
   ['改尺寸那一列的置中公式讀別的圖示寬', { css: '[data-r11] [data-sidebar="menu-button"]{--item-icon-size:8px!important}' }, { rows: true }, (res) => rowsRed(res, 'R11b')],
+  ['大寫的 B 當作沒按(修前)', { script: `window.addEventListener('keydown', (e) => { if (e.key === 'B') e.stopImmediatePropagation() }, true)` }, { rows: true }, (res) => rowsRed(res, 'R13')],
   // R12:修前藏樹靠產品自己在群組上加 class
   ['細列上的樹照畫(產品沒加 class 的修前)', { css: '[data-side][data-collapsible="icon"] [data-sidebar="group"]{display:flex!important}[data-side][data-collapsible="icon"] [role="treegrid"]{display:block!important}' }, { trees: true }, (res) => ['自己記、展開', '自己記、收起', '產品管、展開', '產品管、收起'].every((name) => treesRed(res, `R12a(${name})`))],
   ['細列上只藏樹、只有樹的群組留著', { css: '[data-side][data-collapsible="icon"] [data-sidebar="group"]{display:flex!important}' }, { trees: true }, (res) => treesRed(res, 'R12b')],

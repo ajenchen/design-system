@@ -35,7 +35,7 @@
  *   (H)  同一條規則的其他成員:DatePicker / TimePicker / Combobox 的 div 觸發器,Tab 進來(鍵盤模態)→ **無外框、邊框轉主色**
  *   (I)  滑鼠移到停用項上清掉反白(2026-12-19,BL-134):SelectMenu / Command 從可選列移到停用列(一般 / 有原因)→ 沒有反白、
  *        上一列底色消失、aria-activedescendant 移除、Enter 不選、指標移回可選列就跟到它;接著 ↓ 從第一項、↑ 從最後一項開始
- *        (Command 自己的搜尋框另量 Home / End;SelectMenu 的觸發欄位只轉 ↑ ↓ Enter)。DropdownMenu 兩則是對照組
+ *        (Command 自己的搜尋框另量 Home / End,以及大寫鎖定時的 Ctrl+N / Ctrl+P;SelectMenu 的觸發欄位只轉 ↑ ↓ Enter)。DropdownMenu 兩則是對照組
  * 量 outline 前等過渡跑完(transition-colors 含 outline-color,立刻量會抓到過渡值)。TreeView 段與 (E) 常駐清單段 2026-09-26 起
  * 改用 lib/launch-browser.mjs 的 settleAfterInteraction(影格靜止 + 沒有進行中的過渡,等不到 = 儀器失效 exit 2);
  * 其餘段仍是固定睡眠(待辦總帳 C5 殘項)。
@@ -703,6 +703,8 @@ for (const p of PERSISTENT) {
 // 修前(cmdk 原樣):反白留在上一列、Enter 選到它(實測 SelectMenu「選項狀態」:滑過「測試環境」→ 停用的「正式環境」→ Enter 選到「測試環境」)。
 // `--selftest` 對照組:在 document 捕獲階段把「指標在 cmdk 停用列上」的 pointermove 擋下(Command 根收不到 = 修前行為),
 // 標 'new' 的幾則必須全紅;等狀態用 waitForFunction(等那個狀態本身,逾時就照當下量),不靠固定睡眠判綠。
+/** 修前:cmdk 的 Ctrl+n / p 只認小寫,大寫的當作沒按 */
+const OLD_BEHAVIOUR_CAPS_LOCK_JS = `;window.addEventListener('keydown', (e) => { if (e.ctrlKey && /^[NP]$/.test(e.key)) e.stopImmediatePropagation() }, true)`
 const OLD_BEHAVIOUR_DISABLED_POINTER_JS = `(() => {
   const onDisabled = (x, y) => [...document.querySelectorAll('[cmdk-item][aria-disabled="true"]')].some((el) => {
     const r = el.getBoundingClientRect(); return x >= r.left && x < r.right && y >= r.top && y < r.bottom })
@@ -777,7 +779,7 @@ for (const t of DISABLED_TARGETS) {
   const n = `${t.name} I`
   const tag = t.cmdk ? 'new' : ''
   await openCase(page, t.id, t.trigger || t.focusFirst)
-  if (SELFTEST && t.cmdk) await page.addScriptTag({ content: OLD_BEHAVIOUR_DISABLED_POINTER_JS })
+  if (SELFTEST && t.cmdk) await page.addScriptTag({ content: OLD_BEHAVIOUR_DISABLED_POINTER_JS + OLD_BEHAVIOUR_CAPS_LOCK_JS })
   if (t.openedByPlay) {
     const opened = await page.waitForSelector(t.disabled, { timeout: 8000 }).then(() => true).catch(() => false)
     if (!opened) { ck(`${n} 前提:範例的 play 打開了選單(看得到 ${t.disabled})`, false); continue }
@@ -824,6 +826,10 @@ for (const t of DISABLED_TARGETS) {
       await releaseOnto(t, pair)
       await page.keyboard.press('Home'); await waitDisabledState(t, 'one'); s = await disabledState(t)
       ck(`${n}2b 再移到停用列後 Home → 反白在第一項「${s.firstText}」`, s.cursorIsFirst, `反白=${s.cursorText || '無'}`)
+      // 大寫鎖定:送來的 key 是大寫,Ctrl+N 照樣往下一項、Ctrl+P 回上一項
+      await page.keyboard.press('Control+N'); await untilSettled(page); const next = await disabledState(t)
+      await page.keyboard.press('Control+P'); await untilSettled(page); s = await disabledState(t)
+      ck(`${n}2c 大寫鎖定時 Ctrl+N → 下一項、Ctrl+P → 回到「${s.firstText}」`, next.cursorCount === 1 && !next.cursorIsFirst && s.cursorIsFirst, `Ctrl+N 後反白=${next.cursorText || '無'}、Ctrl+P 後=${s.cursorText || '無'}`, tag)
       await releaseOnto(t, pair)
       await page.keyboard.press('End'); await waitDisabledState(t, 'one'); s = await disabledState(t)
       ck(`${n}3b 再移到停用列後 End → 反白在最後一項「${s.lastText}」`, s.cursorIsLast, `反白=${s.cursorText || '無'}`)
@@ -843,8 +849,8 @@ if (SELFTEST) {
   // 對照組要求:每一條「鍵盤模態游標長相 / 反白唯一主人 / 常駐清單框不被 hover 抹掉」斷言都變紅,
   // 而且至少要有 80 條真的跑到(前提失敗會讓斷言沒跑,不算;2026-09-09 下午前提全過時實跑 = 12 + 66 + 1 + 4 + 4 = 87)
   const ok = controlledTotal >= 80 && controlled === controlledTotal
-  // (I):每則 cmdk 目標 7 條標 'new'(1 ×4、2、3、4),全部要跑到、全部要紅
-  const needI = DISABLED_TARGETS.filter((t) => t.cmdk).length * 7
+  // (I):每則 cmdk 目標 7 條標 'new'(1 ×4、2、3、4),Command 自己的搜尋框再一條(2c),全部要跑到、全部要紅
+  const needI = DISABLED_TARGETS.filter((t) => t.cmdk).length * 7 + DISABLED_TARGETS.filter((t) => t.cmdk && t.focusFirst).length
   const okI = controlledITotal >= needI && controlledI === controlledITotal
   console.log(ok
     ? `\n✓ selftest:把游標列釘回舊行為時,${controlled}/${controlledTotal} 條游標長相斷言確實變紅`
