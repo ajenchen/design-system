@@ -143,7 +143,15 @@ const SwapData = () => {
 }
 const ELEVEN = nth(11, (i) => i * 10)
 const NUMBERS = { type: 'number', domain: ['dataMin', 'dataMax'] }, WORDS = { type: 'category' }
-const TITLES = [['數字 0', 0, NUMBERS], ['時間戳', 1767225600000, NUMBERS], ['類別軸上的數字', 2026, WORDS], ['日期', new Date(1767225600000), WORDS], ['空字串', '', WORDS], ['字', '一月', WORDS], ['設定裡有名字的字', 'q1', WORDS], ['圓餅,沒有橫軸', '一月', null]]
+const TITLES = [['數字 0', 0, NUMBERS], ['時間戳', 1767225600000, NUMBERS], ['類別軸上的數字', 2026, WORDS], ['日期', new Date(1767225600000), WORDS], ['空字串', '', WORDS], ['字', '一月', WORDS], ['設定裡有名字的字', 'q1', WORDS], ['圓餅,沒有橫軸', '一月', null],
+  // 軸沒寫 dataKey:Recharts 交進來的是第幾筆(第一筆是 0),不是資料
+  ['折線,沒寫橫軸', 5, (rows: any, tip: any) => <LineChart data={rows}>{tip}<Line {...STILL} /></LineChart>],
+  ['橫軸沒寫 dataKey', 5, (rows: any, tip: any) => <LineChart data={rows}><XAxis />{tip}<Line {...STILL} /></LineChart>],
+  ['橫條,沒寫縱軸', 5, (rows: any, tip: any) => <BarChart data={rows} layout="vertical"><XAxis type="number" dataKey="amount" />{tip}<Bar {...STILL} /></BarChart>],
+  ['環形長條,沒寫軸', 5, (rows: any, tip: any) => <RadialBarChart data={rows}>{tip}<RadialBar {...STILL} /></RadialBarChart>],
+  ['橫條,縱軸從 0 起', 0, (rows: any, tip: any) => <BarChart data={rows} layout="vertical"><XAxis type="number" /><><YAxis type="category" dataKey="at" /></>{tip}<Bar {...STILL} /></BarChart>],
+  ['包成自己的元件,時間戳', 1767225600000, (rows: any, tip: any) => <OwnTimeChart rows={rows} tip={tip} />]]
+const OwnTimeChart = ({ rows, tip, ...size }: any) => <LineChart data={[rows[0], { at: rows[0].at + 10, amount: 5 }]} {...size}><XAxis dataKey="at" {...NUMBERS} />{tip}<Line {...STILL} /></LineChart>
 // 產品在事件裡加一筆(停在最右邊就載入更多;到 30 筆為止,弄壞時才停得下來、量得到次數)。[聽哪個事件, 寫在外框上, 圖表包成自己的元件(事件寫在元件裡面), 只聽、不加]
 const HEARD: any = { '聽在圖表': ['onMouseMove'], '聽在外框': ['onMouseMove', true], '包成自己的元件': ['onMouseMove', false, true], '聽滑鼠進來': ['onMouseEnter'], '外框聽滑鼠離開': ['onMouseOut', true], '包成自己的元件,聽滑鼠進來': ['onMouseEnter', false, true, true] }
 const HeardChart = ({ cell }: any) => {
@@ -217,7 +225,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   // 提示的標題:[格, 橫軸的值, 軸];每一格兩張圖,一張不寫 labelFormatter、一張把收到的值照型別寫出來。提示一直開著(defaultIndex)
   'chart-titles': () => <div style={{ width: 400 }}>{TITLES.flatMap(([cell, at, axis]: any) => [undefined, (value: any) => Object.prototype.toString.call(value).slice(8, -1) + ' ' + String(value)].map((labelFormatter: any, i) => {
     const tip = <Tooltip defaultIndex={0} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={labelFormatter} />} />, data = [{ at, amount: 3 }, { at: '後一筆', amount: 5 }]
-    return <div key={cell + i} data-cell={cell} data-formatted={i}><ChartContainer config={{ ...CHART_CONFIG, q1: { label: '第一季' } }}>{axis
+    return <div key={cell + i} data-cell={cell} data-formatted={i}><ChartContainer config={{ ...CHART_CONFIG, q1: { label: '第一季' } }}>{typeof axis === 'function' ? axis(data, tip) : axis
       ? <LineChart data={axis.type === 'number' ? [data[0], { at: at + 10, amount: 5 }] : data}><XAxis dataKey="at" {...axis} />{tip}<Line {...STILL} /></LineChart>
       : <PieChart>{tip}<Pie data={data} {...STILL} nameKey="at" /></PieChart>}</ChartContainer></div>
   }))}</div>,
@@ -577,13 +585,13 @@ const MEDIA_ROWS = [
     const bad = cells.filter((c) => c.got !== c.want)
     return [cells.length === 18 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got || '找不到指示'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
   } },
-  { id: 'chart-tooltip-title', group: 'chart-tooltip-title', show: 'chart-titles', what: '提示的標題寫滑鼠停在的那個橫軸值(0、時間戳、日期都是),`labelFormatter` 收到的也是原本的值;空字串不留空行;沒有橫軸的圓餅寫系列名', run: async ({ page }) => {
+  { id: 'chart-tooltip-title', group: 'chart-tooltip-title', show: 'chart-titles', what: '提示的標題寫滑鼠停在的那個橫軸值(0、時間戳、日期都是),`labelFormatter` 收到的也是原本的值;空字串不留空行;沒有橫軸的圓餅、軸沒寫 `dataKey` 的(只有第幾筆)寫系列名', run: async ({ page }) => {
     const day = await page.evaluate(() => String(new Date(1767225600000)))
-    const want = { '數字 0': ['0', 'Number 0'], 時間戳: ['1767225600000', 'Number 1767225600000'], 類別軸上的數字: ['2026', 'Number 2026'], 日期: [day, `Date ${day}`], 空字串: [null, 'String '], 字: ['一月', 'String 一月'], 設定裡有名字的字: ['第一季', 'String 第一季'], '圓餅,沒有橫軸': ['金額', 'String 金額'] }
+    const want = { '數字 0': ['0', 'Number 0'], 時間戳: ['1767225600000', 'Number 1767225600000'], 類別軸上的數字: ['2026', 'Number 2026'], 日期: [day, `Date ${day}`], 空字串: [null, 'String '], 字: ['一月', 'String 一月'], 設定裡有名字的字: ['第一季', 'String 第一季'], ...Object.fromEntries(['圓餅,沒有橫軸', '折線,沒寫橫軸', '橫軸沒寫 dataKey', '橫條,沒寫縱軸', '環形長條,沒寫軸'].map((cell) => [cell, ['金額', 'String 金額']])), '橫條,縱軸從 0 起': ['0', 'Number 0'], '包成自己的元件,時間戳': ['1767225600000', 'Number 1767225600000'] }
     const got = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => ({ cell: cell.dataset.cell, at: Number(cell.dataset.formatted), shown: !!cell.querySelector('[role="status"]'), title: cell.querySelector('[role="status"] > .font-medium')?.textContent ?? null })))
-    if (got.length !== 16 || got.some((c) => !c.shown)) throw new InstrumentError(`${got.filter((c) => !c.shown).map((c) => c.cell).join('、') || got.length + ' 格'}:提示沒有開`)
+    if (got.length !== 28 || got.some((c) => !c.shown)) throw new InstrumentError(`${got.filter((c) => !c.shown).map((c) => c.cell).join('、') || got.length + ' 格'}:提示沒有開`)
     const bad = got.filter((c) => c.title !== want[c.cell][c.at])
-    return [bad.length === 0, bad.length ? bad.map((c) => `${c.cell}${c.at ? '(有 labelFormatter)' : ''}:「${c.title}」,應是「${want[c.cell][c.at]}」`).join(';') : '八種值都對']
+    return [bad.length === 0, bad.length ? bad.map((c) => `${c.cell}${c.at ? '(有 labelFormatter)' : ''}:「${c.title}」,應是「${want[c.cell][c.at]}」`).join(';') : '十四種都對']
   } },
   { id: 'chart-tooltip-follows-data', group: 'chart-tooltip-data', show: 'chart-data-swap', what: '滑鼠停在圖上不動、換了資料或座標軸的範圍 → 提示寫滑鼠底下現在那一格,跟再動 1px 之後一樣(圖表的資料、每條線自己的資料、圖表包成自己的元件、筆數一樣但位置變、範圍變)', run: async ({ page, d }) => {
     const bad = []
@@ -1226,7 +1234,13 @@ const MEDIA_MUTANTS = [
   { id: 'chart-line-taken-for-band', group: 'chart-cursor', what: '有 fill 就當成帶、不描邊(線也有 fill,整條不見)', red: ['chart-cursor'],
     css: '.chart-recharts .recharts-tooltip-cursor[fill="#ccc"] { stroke: none; }' },
   { id: 'chart-tooltip-title-words-only', group: 'chart-tooltip-title', what: '只有字串才當橫軸的值(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-title'],
-    apply: (s) => replaceOnce(s, /labelKey \|\| label == null \? itemConfig/, "labelKey || typeof label !== 'string' ? itemConfig") },
+    apply: (s) => replaceOnce(s, /label == null \|\| isRowNumber \? itemConfig/, "typeof label !== 'string' ? itemConfig") },
+  { id: 'chart-tooltip-title-row-number', group: 'chart-tooltip-title', what: '軸沒寫 dataKey,標題寫成第幾筆', file: CHART, red: ['chart-tooltip-title'],
+    apply: (s) => replaceOnce(s, / \|\| isRowNumber(?= \?)/, '') },
+  { id: 'chart-tooltip-title-any-number', group: 'chart-tooltip-title', what: '值剛好等於第幾筆就當成不是資料,不看軸有沒有寫 dataKey', file: CHART, red: ['chart-tooltip-title'],
+    apply: (s) => replaceOnce(s, / && !keyed\.includes\([^\n]*/, '') },
+  { id: 'chart-tooltip-title-own-chart', group: 'chart-tooltip-title', what: '看不到軸就當成不是資料:圖表包成自己的元件,時間戳寫成系列名', file: CHART, red: ['chart-tooltip-title'],
+    apply: (s) => replaceOnce(s, / && label === Number\(activeIndex\)/, '') },
   { id: 'chart-tooltip-title-zero-lost', group: 'chart-tooltip-title', what: '0 當成沒有標題', file: CHART, red: ['chart-tooltip-title'],
     apply: (s) => replaceOnce(s, /if \(value == null \|\| value === ''\)/, 'if (!value)') },
   { id: 'chart-tooltip-stays', group: 'chart-tooltip-data', what: '換資料後不重算停在哪一格(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-follows-data'],
@@ -1385,7 +1399,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{<span role="status">/, 'description={<span role="status" data-file-content="">') },
 ]
 /** 每一組的一列大約幾秒(2026-12-27 本機量的;沒寫的約 1 秒)。只給分片排時間用,不影響判定 */
-const GROUP_SECS = { 'chart-tooltip-title': 2, 'chart-tooltip-data': 5, 'chart-tooltip-heard': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
+const GROUP_SECS = { 'chart-tooltip-title': 2.5, 'chart-tooltip-data': 5, 'chart-tooltip-heard': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
 const secs = Object.fromEntries(MEDIA_ROWS.map((row) => [row.id, GROUP_SECS[row.group] ?? 1]))
 const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, shard: SHARD, secs, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置);分片時 storybook 那一段只在第 0 片跑

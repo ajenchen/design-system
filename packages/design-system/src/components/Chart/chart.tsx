@@ -35,7 +35,18 @@ export type ChartConfig = {
   )
 }
 
-type ChartContextProps = { config: ChartConfig }
+/** 提示的標題取哪一條軸的值,看圖表的方向(Recharts 3.11.3 `state/selectors/selectTooltipAxisType.js`) */
+const TITLE_AXIS = { horizontal: 'XAxis', vertical: 'YAxis', centric: 'PolarAngleAxis', radial: 'PolarRadiusAxis' }
+
+/** 這條軸有沒有寫 `dataKey`。沒寫,或沒有這條軸,Recharts 拿第幾筆當軸的值(同版 `state/selectors/axisSelectors.js` computeDomainOfTypeCategory) */
+function hasKeyedAxis(node: unknown, axis: string): boolean {
+  if (Array.isArray(node)) return node.some((child) => hasKeyedAxis(child, axis))
+  if (!React.isValidElement<{ dataKey?: unknown; children?: unknown }>(node)) return false
+  return ((node.type as { displayName?: string }).displayName === axis && node.props.dataKey != null) || hasKeyedAxis(node.props.children, axis)
+}
+
+/** `keyed`:哪幾種方向的標題軸寫了 `dataKey` */
+type ChartContextProps = { config: ChartConfig; keyed: string }
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
 
@@ -143,7 +154,8 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     const follow = useTooltipFollowsData(innerRef, children as Chart, onMouseOut)
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
-    const ctxValue = React.useMemo(() => ({ config }), [config])
+    const keyed = Object.entries(TITLE_AXIS).filter(([, axis]) => hasKeyedAxis(children, axis)).map(([layout]) => layout).join()
+    const ctxValue = React.useMemo(() => ({ config, keyed }), [config, keyed])
     // 開發期:系列名撞原料色名就警告(見上方 isRawColorKey;只印訊息,不改行為)
     useDevEffect(() => {
       if (process.env.NODE_ENV === 'production') return
@@ -261,6 +273,8 @@ interface ChartTooltipContentProps extends Omit<React.ComponentProps<'div'>, 'co
   active?: boolean
   payload?: RechartsTooltipPayloadItem[]
   label?: unknown
+  /** 第幾筆;Recharts 自己帶進來 */
+  activeIndex?: unknown
   labelFormatter?: (value: unknown, payload: RechartsTooltipPayloadItem[]) => React.ReactNode
   labelClassName?: string
   formatter?: (
@@ -289,6 +303,7 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
       hideLabel = false,
       hideIndicator = false,
       label,
+      activeIndex,
       labelFormatter,
       labelClassName,
       formatter,
@@ -298,7 +313,10 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
     },
     ref,
   ) => {
-    const { config } = useChart()
+    const { config, keyed } = useChart()
+    const layout = RechartsPrimitive.useChartLayout() ?? ''
+    // 軸沒寫 dataKey 時收到的是第幾筆,不是資料。圖表包成自己的元件就看不到軸寫了什麼,值跟第幾筆不同的一定是資料
+    const isRowNumber = typeof label === 'number' && label === Number(activeIndex) && !keyed.includes(layout)
 
     const tooltipLabel = React.useMemo(() => {
       if (hideLabel || !payload?.length) return null
@@ -306,12 +324,12 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
       const key = `${labelKey || item.dataKey || item.name || 'value'}`
       const itemConfig = getPayloadConfig(config, item, key)
       // 標題寫滑鼠停在的那個橫軸值,0、時間戳、日期都是(同 Recharts 自己的提示,3.11.3 `component/DefaultTooltipContent.js` hasLabel);
-      // 沒有橫軸的圖(圓餅)收不到這個值,才寫系列名。shadcn 只認字串,數字軸就寫成系列名(來源:https://github.com/shadcn-ui/ui/blob/6f31c22f1147ae1c48d7b2b78e8ded6b68cff2ff/apps/v4/registry/new-york-v4/ui/chart.tsx#L139-L142)
-      const value = labelKey || label == null ? itemConfig?.label : (typeof label === 'string' && config[label]?.label) || label
+      // 沒有橫軸的圖(圓餅)收不到這個值、軸沒寫 `dataKey` 的只收到第幾筆,才寫系列名。shadcn 只認字串,數字軸就寫成系列名(來源:https://github.com/shadcn-ui/ui/blob/6f31c22f1147ae1c48d7b2b78e8ded6b68cff2ff/apps/v4/registry/new-york-v4/ui/chart.tsx#L139-L142)
+      const value = labelKey || label == null || isRowNumber ? itemConfig?.label : (typeof label === 'string' && config[label]?.label) || label
       if (labelFormatter) return <div className={cn('font-medium', labelClassName)}>{labelFormatter(value, payload)}</div>
       if (value == null || value === '') return null
       return <div className={cn('font-medium', labelClassName)}>{value instanceof Date ? String(value) : (value as React.ReactNode)}</div>
-    }, [label, labelFormatter, payload, hideLabel, labelClassName, config, labelKey])
+    }, [label, isRowNumber, labelFormatter, payload, hideLabel, labelClassName, config, labelKey])
 
     if (!active || !payload?.length) return null
 
