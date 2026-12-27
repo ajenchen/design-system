@@ -897,6 +897,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     for (const [, el] of dividers.current) el.hidden = lines.includes(el)
   }, [linesGone])
 
+  /** 這一格畫面裡換了幾次樣子 */
+  const turns = React.useRef(0)
   /** 攤開 → 量 → 決定 → 寫回;容器量不到寬(還沒排版 / 被藏起來)時照上一次的決定寫回、回 null */
   const decide = React.useCallback(function decideNow(remeasured = false): CollapseDecision | null {
     const active = document.activeElement
@@ -1169,6 +1171,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       const w = given()
       if (w > 0) k = stepsAt((contentW = w))
     }
+    // 同一格畫面裡換了好幾次還沒停(例:兩條工具列並排,各自照對方此刻的樣子決定)→ 這一格只准往收的方向換,不放回來;下一格從頭算
+    if (turns.current > 3) for (let n = k + 1; n <= order.length; n++) if (same(n)) { k = n; break }
     const next = fold(k, contentW)
     const spills = toolbarRowSpills(container, axis)
     const tabled = roomOf && !formOf.size && !records.some(([, r]) => followsOutside(r.el))
@@ -1217,6 +1221,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       && prev.menu.every((v, i) => v === next.menu[i])
     if (same) return handOver()
     decisionRef.current = next
+    if (!turns.current++) requestAnimationFrame(() => { turns.current = 0 })
     if (sync) { rest.current(); flushSync(() => setDecision(next)) }
     else setDecision(next)
   }, [handOver])
