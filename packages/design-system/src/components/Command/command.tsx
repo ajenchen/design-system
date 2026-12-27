@@ -151,14 +151,30 @@ function restoreLostCursor(root: HTMLElement): boolean {
   return true
 }
 
+/** 這一批變動有沒有換掉選項(列裡面自己重繪、旁邊的預覽換內容不算) */
+const relistsOptions = (records: MutationRecord[]) =>
+  records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element && (n.matches('[cmdk-item]') || n.querySelector('[cmdk-item]') !== null)))
+
+/**
+ * 換了一批選項之後從最上面看起,再確認反白那一項看得到。cmdk 1.1.1 搜尋字一變就去捲反白那一項,可是那時畫面還沒更新,拿到的是**舊的**那一項
+ * (`dist/index.mjs` `setState('value')` 排的 `ne`):打字篩到剩一項再刪光,清單停在捲下 40px,反白的第一項整列看不到,按 Enter 會選到它。
+ */
+function showActiveOfNewList(active: HTMLElement) {
+  const port = active.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
+  if (!port) return
+  port.scrollTop = 0
+  active.scrollIntoView({ block: 'nearest' })
+}
+
 /**
  * Command 根的 observer —— 列會隨搜尋過濾重掛、列裡的東西(如頭像名片)也可能自己重繪、反白會被滑鼠 / 鍵盤搬動、
  * cmdk 每次重繪都會把自己那份(可能是空的)aria-activedescendant 寫回去,所以用 MutationObserver 收,不靠某一次 render。
- * 同一個 observer 管三件事:
+ * 同一個 observer 管四件事:
  *   (1) 列上可聚焦東西不在 Tab 路上(B9)、列上有操作鈕的清單換成 grid 角色(BL-790)—— 都是 ./command-row-roles.ts syncCommandRows
  *   (2) 游標弄丟時放回第一項(restoreLostCursor;指標移到停用項清掉的反白在下一次鍵盤輸入前不補,BL-134 ./command-pointer-release.ts)
  *   (3) 反白列 id → 寫上本 Command 的搜尋框與清單,並連同清單 id 回報給觸發欄位內握著焦點的輸入框
  *       (onActiveOptionChange;卸載時回報 undefined)
+ *   (4) 換了一批選項、反白也換了 → 清單回到最上面、反白那一項看得到(showActiveOfNewList)
  */
 function useCommandRootObserver(
   rootRef: React.RefObject<HTMLDivElement | null>,
@@ -171,7 +187,7 @@ function useCommandRootObserver(
     const root = rootRef.current
     if (!root) return
     let reported: CommandActiveOption | undefined
-    const syncActiveOption = (repair: boolean) => {
+    const syncActiveOption = (repair: boolean, relisted = false) => {
       const active = getActiveOption(root)
       if (active) releasedAtRef.current = null // 指標移回可選列 / 鍵盤搬了游標:清掉的狀態結束
       if (repair && !cursorStaysReleased(releasedAtRef.current) && restoreLostCursor(root)) return
@@ -179,6 +195,7 @@ function useCommandRootObserver(
       root.querySelectorAll('[cmdk-input], [cmdk-list]').forEach((host) => applyActiveDescendant(host, id))
       const listboxId = root.querySelector('[cmdk-list]')?.id || undefined
       if (reported && reported.id === id && reported.listboxId === listboxId) return
+      if (relisted && active && reported?.id !== id) showActiveOfNewList(active)
       reported = { id, listboxId }
       onActiveOptionChangeRef.current?.(reported)
     }
@@ -189,7 +206,7 @@ function useCommandRootObserver(
     if (typeof MutationObserver === 'undefined') return () => cancelAnimationFrame(raf)
     const observer = new MutationObserver((records) => {
       if (records.some((r) => r.type === 'childList' || r.attributeName === 'tabindex')) syncCommandRows(root)
-      syncActiveOption(true)
+      syncActiveOption(true, relistsOptions(records))
     })
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'data-selected', 'aria-activedescendant'] })
     return () => {

@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**2. Align 對齊(align 跟著觸發點在容器中的位置,不是自由選擇)**」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor`(`virtualRef` 或元素錨點,元素錨點寫在 `PopoverTrigger` 前面或後面都一樣)時,浮層貼 PopoverAnchor 定位、Trigger 只管開關」
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「開在上方或下方的浮層每一種都照這一條,左右側的照第 3 條改到上下側之後也是」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「換了一批選項、反白也換了 → 清單回到最上面,反白的那一項一定整列看得到」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「蓋回可見只限 DS 判的就是 Radix 定位用的那一個」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「Radix 寫在 popper 外殼上的錨點大小(`--radix-popper-anchor-width` / `--radix-popper-anchor-height`,<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 186–193 行)寬高**都是** 0、DS 判的那一個卻有大小 → 兩者不是同一個(例:錨點停在已脫離的舊觸發鈕;浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫,舊節點又已脫離 —— Radix 只在 PopoverAnchor 重畫時讀它),DS 不把 Radix 藏起的浮層蓋回可見,不畫在視窗左上角 `(0, sideOffset)`;寬或高只有一邊是 0 的游標錨點(文字裡 @ 提及的位置)照 ①② 判、不誤藏」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「元素 `<PopoverAnchor asChild>` 寫在 `<PopoverTrigger>` 前面時」
@@ -53,6 +54,7 @@
  *            L-late-options = 選項晚到 → 停在跟選項先到一樣的那一側、一樣高,中途畫出來的每一格都在視窗內;上下都放不下時也一樣;
  *            L-typing-stays = 打字篩到剩一筆、再刪光 → 每一步都在打開時那一側,字與焦點都在;
  *            L-cleared-shows-all = 刪光字之後 → 露出來的選項不比剛打開時少、清單一樣高;
+ *            L-cleared-from-top = 刪光字之後 → 清單在最上面,反白的那一項整列看得到(command.spec.md「有可選項時保持一列反白」);
  *            對照列 C-list-below-fits:欄位在上半部 → 先到、晚到都開在下面。
  *            S-reopen-after-scroll = 剛捲完就關掉、馬上在別處打開 → 第一格就擺對(不等上一份的捲動停下)。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
@@ -532,6 +534,13 @@ const MUTANTS = [
     expectRed: ['L-moved-rejudges'],
     apply: (src) => replaceOnce(replaceOnce(src, /edges: visibleEdgesOf\(node, viewport\),/, 'edges: ((open as any).spot ??= { ...visibleEdgesOf(node, viewport), rect: reference.rect }),'),
       /verticalSide\(\{ anchor: reference\.rect,/, 'verticalSide({ anchor: (size.edges as any).rect,'),
+  },
+  {
+    id: 'list-keeps-stale-scroll',
+    what: '換了一批選項之後不回到最上面 —— 套件去捲的是換之前的那一項,打字再刪光後第一列被捲掉',
+    file: 'components/Command/command.tsx',
+    expectRed: ['L-cleared-from-top'],
+    apply: (src) => replaceOnce(src, /\n {6}if \(relisted && [^\n]*showActiveOfNewList\(active\)/, ''),
   },
   {
     id: 'date-time-always-beside',
@@ -1938,6 +1947,7 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     if (typed.some((m) => m.before.shown < 5)) throw new InstrumentError(`L-cleared-shows-all:剛打開就露不出幾個(${JSON.stringify(typed)})—— 情境沒造出來`)
     check('L-typing-stays', 'contract', '選項清單開在上面,打字篩到剩一筆、再刪光 → 每一步都在上面,焦點還在輸入框', typed.every((m) => m.steps.every((at) => at.side === 'top') && m.steps[1].typed === ''), typed)
     check('L-cleared-shows-all', 'contract', '選項清單開在上面,打字篩到剩一筆、再把字刪光 → 露出來的選項不比剛打開時少、清單一樣高', typed.every((m) => m.steps[1].shown >= m.before.shown && m.steps[1].height === m.before.height), typed.map((m) => ({ which: m.which, 剛打開: m.before, 刪光字: m.steps[1] })))
+    check('L-cleared-from-top', 'contract', '選項清單打字篩到剩一筆、再把字刪光 → 清單在最上面,反白的那一項整列看得到', typed.every((m) => m.steps[1].active === true && m.steps[1].scrolled === 0), typed.map((m) => ({ which: m.which, 刪光字: m.steps[1] })))
     fits.push(await both('Select', { top: 40, height: 640 }))
     check('C-list-below-fits', 'control', '欄位在上半部、下面放得下整份清單 → 先到、晚到都開在下面、一樣高', fits.every((m) => m.early.side === 'bottom' && same(m.early, m.late)), fits)
   }
