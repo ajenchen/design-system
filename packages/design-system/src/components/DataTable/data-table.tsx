@@ -4016,7 +4016,7 @@ function DataTableInner<TData extends RowData>(
     switchTo(pass.draft)
   })
   const { ids: rowIds, before: rowIdsBefore, keep: mayKeep } = useKeepPlace(rows), box = centerBodyRef.current
-  const changed = rowIds !== rowIdsBefore, live = changed && !hidden && wasVirtualRef.current
+  const changed = rowIds !== rowIdsBefore, live = changed && !(hidden || !wasVirtualRef.current)
   // 關掉的虛擬化器記的位置是舊的,整張都畫時讀捲動盒。換資料時也讀:產品在同一刻自己捲過,虛擬化器晚一格才知道,照它記的算會捲回舊位置
   const topNow = (live ? box!.scrollTop + shown!._holdOffset : wasVirtualRef.current ? shown?.scrollOffset : hidden ? awayRef.current.top : box?.scrollTop) ?? 0, keep = mayKeep && topNow > 0
   // 只給這一遍用,不寫進 `shown`:這一遍沒提交時,虛擬化器要等通知到了才知道捲過,才會掛上那裡的列
