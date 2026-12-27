@@ -203,7 +203,7 @@ export const SurfaceFooter = /* @__PURE__ */ named('SurfaceFooter', /* @__PURE__
     ref={ref}
     data-slot="surface-footer"
     className={cn(
-      'flex items-center justify-end gap-2 shrink-0 border-t border-divider',
+      'flex flex-wrap items-center justify-end gap-2 shrink-0 border-t border-divider', // 放不下 → 按鈕換到下一行(規格「SurfaceFooter」)
       'px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]',
       className,
     )}

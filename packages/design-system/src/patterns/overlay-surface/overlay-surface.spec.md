@@ -244,7 +244,7 @@ item 沒有底色時只驗第 2 題(content 對齊 header title);沒有底色**�
 | 典型內容 | 有邊界的按鈕(取消 / 儲存 / 今天 / 確定 / **全選 / 重設 / 套用**) | 一整列(Sidebar 的帳號入口、選單的常駐列) |
 | 左右內距 | 對齊內容左邊界:預設 `px-[var(--layout-space-loose)]`;**裝在選單裡(內容左邊界由列定義)覆寫成 `px-[var(--item-px,var(--field-px))]`**(見下方) | **0** |
 | 上下內距 | `py-[var(--layout-space-tight)]` | `py-2`(= `MenuGroup` 節奏) |
-| 排版 | `flex items-center justify-end gap-2`(單側時用 `justify-between`,先例 `components/Coachmark/coachmark.tsx`)| 直排全寬 |
+| 排版 | `flex flex-wrap items-center justify-end gap-2`(左邊也有東西時,左邊那一個寫 `mr-auto`,先例 `components/Coachmark/coachmark.tsx`;不用 `justify-between`:按鈕換到下一行時會跑到左邊)| 直排全寬 |
 | 實作 | 本檔 `SurfaceFooter`(Dialog / Sheet / Popover footer 全是純轉發)| `components/Sidebar/sidebar.tsx` 的 `SidebarFooter`、`components/Menu/menu-item.tsx` 的 `MenuFooter` |
 
 **選取類浮層的 footer 內容順序**(2026-09-17 AI 提的方案 A、user 選定〔UD-H15〕,原話(逐字)「選A,然後不用計數，因為field control 內可以一目了然數目」,登記簿 UD-H15,對話紀錄 b1e3fe19 訊息 04099c97):左側依序放**操作選取**的按鈕(全選 / 取消全選、重設),
@@ -290,6 +290,8 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 - 根節點帶 `data-slot="surface-footer"`(見上方「三個部位的機械把手」)
 - `border-t border-divider`
 - `px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]`
+- **放不下時按鈕換到下一行**(`flex-wrap`,跟 `ButtonGroup` 橫排同一條:`../action-bar/action-bar.spec.md`「七、空間不足時的降級」)【AI 判斷 2026-12-27,BL-1450】:每一行靠右,主要按鈕留在最右、最後一行;左邊那一個(`mr-auto`:操作選取鈕、此刻、步數)留在第一行最左。按鈕的先後不變,鍵盤與讀屏的順序也就不變。頁尾變高時內文先捲,頁尾不被切。例:手機寬的確認框,德文「Abbrechen」與「Ohne Speichern beenden」各佔一行。`BulkActionBar` 不是這個零件,照它自己的規則收合、不換行。
+  - 別家(2026-12-27 讀):Primer [`flex-flow: wrap`](https://github.com/primer/react/blob/main/packages/react/src/Dialog/Dialog.module.css)、Material Web [`flex-wrap: wrap`,放不下再改直排](https://github.com/material-components/material-components-web/blob/master/packages/mdc-dialog/_mixins.scss)會換行;Fluent [視窗窄於 480 改直排](https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-dialog/library/src/components/DialogActions/useDialogActionsStyles.styles.ts);MUI [沒有寫換行](https://github.com/mui/material-ui/blob/master/packages/mui-material/src/DialogActions/DialogActions.js)、Carbon [按鈕縮窄](https://github.com/carbon-design-system/carbon/blob/main/packages/styles/scss/components/modal/_modal.scss)。
 - `flex items-center justify-end gap-2 shrink-0`(右對齊按鈕列,不被壓縮)。**按鈕照內容寬、不撐滿**(不寫 `flex-1` / `width="fill"`;Button 撐滿只用在直排 `ButtonGroup`,`../../components/Button/button.spec.md`「垂直排列」);主要按鈕(提交)是最右一顆、貼 footer 內容右緣,選取類浮層的操作選取按鈕靠左、最左一顆貼內容左緣(上方「選取類浮層的 footer 內容順序」;沒有提交鈕 → 只在左,例:DataTable 欄位顯示面板底部「顯示全部 / 全部隱藏」= 全選 / 取消全選同一種【AI 推導 2026-11-28:它是對整份顯示 / 隱藏狀態全開 / 全關的雙態鈕】)
 - **左右內距照上方「要對齊誰」**;要覆寫就照抄列在用的那一行 `px-[var(--item-px,var(--field-px))]`,**不要直接寫 `--field-px`** —— 那是 form-field 的 gutter(uiSize 家族),`--item-px` 才是列的 gutter token(owner:`../element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」),只是預設值回退到它;footer 與列從此吃同一個來源
 

@@ -108,8 +108,8 @@ function ColumnVisibilityPopover() {
           </Command>
         </PopoverBody>
         {/* 選取類浮層的 footer:操作選取(重設)靠左、提交(套用)靠右(overlay-surface.spec.md「選取類浮層的 footer 內容順序」UD-H15) */}
-        <PopoverFooter className="justify-between">
-          <Button variant="tertiary" size="sm" onClick={() => setColumns(COLUMN_DEFAULTS)}>重設</Button>
+        <PopoverFooter>
+          <Button variant="tertiary" size="sm" className="mr-auto" onClick={() => setColumns(COLUMN_DEFAULTS)}>重設</Button>
           <Button variant="primary" size="sm" onClick={() => { setApplied(columns); setOpen(false) }}>套用</Button>
         </PopoverFooter>
       </PopoverContent>

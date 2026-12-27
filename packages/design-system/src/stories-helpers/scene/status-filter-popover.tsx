@@ -87,8 +87,8 @@ export function StatusFilterPopover({
           </Command>
         </PopoverBody>
         {showFooter && (
-          <PopoverFooter className="justify-between">
-            <Button variant="tertiary" size="sm" onClick={() => setStaged([])}>清除</Button>
+          <PopoverFooter>
+            <Button variant="tertiary" size="sm" className="mr-auto" onClick={() => setStaged([])}>清除</Button>
             <Button variant="primary" size="sm" onClick={() => { setApplied(staged); setOpen(false) }}>套用</Button>
           </PopoverFooter>
         )}

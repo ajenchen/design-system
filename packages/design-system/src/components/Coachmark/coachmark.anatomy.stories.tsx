@@ -68,7 +68,7 @@ export const Overview: Story = {
               <tr><Td>Header</Td><Td mono>kind != null</Td><Td mono>PopoverHeader(px-loose py-tight)</Td><Td>左邊標題，右邊關閉按鈕，下方有分隔線</Td></tr>
               <tr><Td>Media</Td><Td mono>image != null</Td><Td mono>無 inner padding</Td><Td>full-width bg-muted,overflow-hidden;比例由 mediaRatio 控制(預設 16:9)</Td></tr>
               <tr><Td>Body</Td><Td mono>title || description</Td><Td mono>PopoverBody(px-loose py-tight)</Td><Td>title(body-lg)+ desc(body)垂直 stack,desc 套 mt <code>--item-gap-label-desc-reading-lg</code>(2px)</Td></tr>
-              <tr><Td>Footer</Td><Td mono>step || onSkip || onNext || onPrev</Td><Td mono>PopoverFooter(px-loose py-tight)</Td><Td>justify-between(不是 justify-end);上方不畫分隔線(PopoverFooter 預設有,這裡用 !border-t-0 拿掉)</Td></tr>
+              <tr><Td>Footer</Td><Td mono>step || onSkip || onNext || onPrev</Td><Td mono>PopoverFooter(px-loose py-tight)</Td><Td>左邊的步數帶 mr-auto;上方不畫分隔線(PopoverFooter 預設有,這裡用 !border-t-0 拿掉)</Td></tr>
             </tbody>
           </DocTable>
       </ExampleSection>
@@ -180,7 +180,7 @@ export const Inspector: Story = {
                 <tr><Td>Title typography</Td><Td><TokenCell token="--foreground" display="text-body-lg font-medium text-foreground" /></Td></tr>
                 <tr><Td>Description typography</Td><Td><TokenCell token="--fg-secondary" display="text-body text-fg-secondary" /></Td></tr>
                 <tr><Td>Footer padding</Td><Td mono>px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]</Td></tr>
-                <tr><Td>Footer layout</Td><Td mono>justify-between(左 step / 右 actions)</Td></tr>
+                <tr><Td>Footer layout</Td><Td mono>左 step(mr-auto)/ 右 actions,放不下換到下一行</Td></tr>
                 <tr><Td>Footer actions gap</Td><Td mono>gap-2</Td></tr>
                 {hasStep && <tr><Td>Step typography</Td><Td><TokenCell token="--fg-secondary" display="text-body text-fg-secondary tabular-nums" /></Td></tr>}
                 <tr><Td>Button size</Td><Td mono>sm(上一步 / 略過 / 下一步 全 sm)</Td></tr>
