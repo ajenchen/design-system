@@ -273,7 +273,8 @@ const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'act
   { id: 'toolbar-width-zero', group: 'beside', what: '工具列最窄寫回 0(修前):欄位佔滿時分到 0 寬,按鈕一顆都不收', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-0', className)") },
   { id: 'toolbar-width-one', group: 'beside', what: '工具列最窄只留一顆「⋯」(hook 沒把收到底的寬寫上來):有固定鈕、群組收合的還是折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['fields-beside'], apply: (s) => replaceOnce(s, /!remeasured && container\.hasAttribute\('data-toolbar'\) &&/, 'false &&') },
   { id: 'toolbar-remeasure-loop', group: 'beside', what: '最窄寬變了就一直重量、內距等觸發鈕放回去才量(修前):寬由內容決定時兩個數字來回跳,堆疊爆掉', file: 'hooks/use-overflow-items.ts', red: ['hug-places'], apply: (s) => replaceOnce(replaceOnce(s, /return decideNow\(true\)/, 'return decideNow()'), /\+ edges\)\}px/, '+ axis.box(container) - contentW)}px') },
-  { id: 'toolbar-width-content', group: 'beside', what: '工具列最窄寫成內容寬(min-w-min):不折行的批次操作列變成全部按鈕加起來,一顆都收不了', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside', 'bars-alone'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-min', className)") },
+  { id: 'toolbar-width-content', group: 'beside', what: '工具列最窄寫成內容寬(min-w-min):欄位佔滿時最窄變成最寬的那一顆', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-min', className)") },
+  { id: 'toolbar-width-all', group: 'beside', what: '工具列最窄寫成全部攤開那麼寬(min-w-max):怎麼量都放得下,一顆都收不了', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside', 'bars-alone'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-max', className)") },
 ] })
 if (besideExit || process.argv.includes('--source')) process.exit(besideExit)
 
