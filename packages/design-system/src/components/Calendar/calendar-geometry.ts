@@ -199,12 +199,14 @@ const LAYOUT_UNIT_PX = 1 / 64
  * 每格放得下幾列 k(calendar.spec.md「每格筆數與「+N」」算式【AI 推導】):
  * k = max(1, ⌊(格高 − 格線 − 上內距 − 日期框高 − 日期到第一列 − 下內距 + 列距) ÷ (列高 + 列距)⌋)。
  * 格高 = 量到的格子外框(border-box,含自己的底線 1;最後一週沒有底線,照同一式算只是下方多 1px 空白)。
- * 每一項都讀本檔的常數 —— 畫面讀的是同一批常數設出去的 --calendar-* 與 --tag-height-md(M17:JS 與 CSS 同源)。
+ * 空隙與格線讀本檔的常數 —— 畫面讀的是同一批常數設出去的 --calendar-*(M17:JS 與 CSS 同源)。
+ * 列高收**量到的**(日期框那一列,= --tag-height-md):它跟著瀏覽器字級變(字級 16 = 24、20 = 30)。2026-12-27 前用固定的 24 算,
+ * 字級調大時多算了列數,「+N」畫到下一週底下、按不到(按下去變成在那一天新增)。
  * Calendar 量到格高後把結果當 `maxRows` 交給 calendar-layout.ts 的 `layoutMonth`;判定表與「是誰算的」靜態檢查在 scripts/tests/test-calendar-layout.mjs。
  */
-export function calendarRowsThatFit(cellHeightPx: number): number {
-  const content = cellHeightPx - CALENDAR_GRID_LINE_PX - CALENDAR_GAP_PX - CALENDAR_ROW_HEIGHT_PX - CALENDAR_GAP_PX - CALENDAR_GAP_PX
-  return Math.max(1, Math.floor((content + CALENDAR_GAP_PX + LAYOUT_UNIT_PX) / (CALENDAR_ROW_HEIGHT_PX + CALENDAR_GAP_PX)))
+export function calendarRowsThatFit(cellHeightPx: number, rowHeightPx: number): number {
+  const content = cellHeightPx - CALENDAR_GRID_LINE_PX - CALENDAR_GAP_PX - rowHeightPx - CALENDAR_GAP_PX - CALENDAR_GAP_PX
+  return Math.max(1, Math.floor((content + CALENDAR_GAP_PX + LAYOUT_UNIT_PX) / (rowHeightPx + CALENDAR_GAP_PX)))
 }
 
 /**
@@ -288,7 +290,8 @@ export function calendarMoreBlockWidth(textWidthPx: number): number {
 export const CALENDAR_GEOMETRY_STYLE = {
   '--calendar-gap': `${CALENDAR_GAP_PX}px`,
   '--calendar-text-inset': `${CALENDAR_TEXT_INSET_PX}px`,
-  '--calendar-cell-min-h': `${CALENDAR_CELL_MIN_HEIGHT_PX}px`,
+  // 裡面兩列(日期框、一列事件)跟著瀏覽器字級變,其餘是固定的空隙與格線(字級 16 = CALENDAR_CELL_MIN_HEIGHT_PX)
+  '--calendar-cell-min-h': `calc(${CALENDAR_CELL_MIN_HEIGHT_PX - 2 * CALENDAR_ROW_HEIGHT_PX}px + 2 * var(--tag-height-md))`,
   // 色條寬與色條離方塊左 / 上 / 下的距離(CALENDAR_ACCENT_WIDTH_PX / CALENDAR_ACCENT_INSET_PX;有底色與有時段兩種長相同一套)
   '--calendar-accent-w': `${CALENDAR_ACCENT_WIDTH_PX}px`,
   '--calendar-accent-inset': `${CALENDAR_ACCENT_INSET_PX}px`,

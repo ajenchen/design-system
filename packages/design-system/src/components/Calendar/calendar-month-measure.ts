@@ -46,8 +46,10 @@ export function useCalendarMonthMeasure(gridTemplateColumns: string, weekCount: 
       if (size.width === 0) return // 整塊藏著(例:切到別的分頁):留著原本的,切回來第一格才不會全收成「+N」
       setColumnWidth(size.width)
       setFont(calendarKeepFont(calendarFontOf(cell, texts)))
-      // k 的算式住在 calendar-geometry.ts(與 CSS 讀同一批常數,M17);傳給 layoutMonth 的 maxRows 只有這一個來源
-      setMaxRows(calendarRowsThatFit(size.height))
+      // k 的算式住在 calendar-geometry.ts(與 CSS 讀同一批常數,M17);傳給 layoutMonth 的 maxRows 只有這一個來源。
+      // 一列多高量日期那一列(格子的第一個子元素,高 = 日期框 = --tag-height-md,跟事件列、「+N」同高):瀏覽器字級調大時它跟著變高
+      const dateRow = layoutBorderBox(cell.firstElementChild!)
+      setMaxRows(calendarRowsThatFit(size.height, dateRow.height))
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return

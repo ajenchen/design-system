@@ -763,11 +763,13 @@ const MIDNIGHT_BOXES = [
   [[1435, 1465, 1410, false], [25, MIDNIGHT_SPEC.slot - 2 * MIDNIGHT_SPEC.gap - MIDNIGHT_SPEC.line]],
   [[1435, 1465, 1410, true], [25, MIDNIGHT_SPEC.slot - 2 * MIDNIGHT_SPEC.gap - MIDNIGHT_SPEC.line]],
 ]
-const K_TABLE = [[40, 1], [61, 1], [88, 1], [89, 2], [116.96875, 2], [116.984375, 3], [117, 3], [157, 4], [228, 6], [229, 7]]
+// 第三個 = 量到的一列多高(不寫 = 24,瀏覽器字級 16);字級 20 時是 30:1 列 = 73、2 列 = 107、3 列 = 141
+const K_TABLE = [[40, 1], [61, 1], [88, 1], [89, 2], [116.96875, 2], [116.984375, 3], [117, 3], [157, 4], [228, 6], [229, 7],
+  [73, 1, 30], [106, 1, 30], [107, 2, 30], [140, 2, 30], [141, 3, 30], [157, 3, 30]]
 const K_ROWS = [
   ['M1', '格高 → 每格放得下幾列(含格最小高 61 = 1 列、剛好放滿、LayoutUnit 取整的邊界)', (geo) => {
     const b = []
-    expectEq(b, 'calendarRowsThatFit', K_TABLE.map(([h]) => geo.calendarRowsThatFit(h)), K_TABLE.map(([, k]) => k))
+    expectEq(b, 'calendarRowsThatFit', K_TABLE.map(([h, , row = 24]) => geo.calendarRowsThatFit(h, row)), K_TABLE.map(([, k]) => k))
     return b
   }],
   // 24:00 那一邊【MIDNIGHT-EXTEND(定)】(calendar-views.spec.md「事件方塊」位置):期望值照規格逐格手寫 —— 一格 30 分 = 29px、上下各離線 2、格線 1
@@ -795,9 +797,10 @@ function checkKWiring(src) {
   const bad = []
   const code = stripComments(src)
   const writes = code.match(/setMaxRows\(/g) ?? []
-  const fromHeight = /setMaxRows\(calendarRowsThatFit\((\w+)\.height\)\)/.exec(code)
-  if (writes.length !== 1 || !fromHeight) bad.push(`[M2] maxRows 的寫入點不是剛好一個「setMaxRows(calendarRowsThatFit(<量到的尺寸>.height))」(找到 ${writes.length} 個寫入點)`)
+  const fromHeight = /setMaxRows\(calendarRowsThatFit\((\w+)\.height, (\w+)\.height\)\)/.exec(code)
+  if (writes.length !== 1 || !fromHeight) bad.push(`[M2] maxRows 的寫入點不是剛好一個「setMaxRows(calendarRowsThatFit(<量到的格子>.height, <量到的日期列>.height))」(找到 ${writes.length} 個寫入點)`)
   else if (!new RegExp(`const ${fromHeight[1]} = layoutBorderBox\\(`).test(code)) bad.push(`[M2] 交給 calendarRowsThatFit 的 ${fromHeight[1]}.height 不是 layoutBorderBox(lib/layout-box.ts)量到的版面尺寸`)
+  else if (!new RegExp(`const ${fromHeight[2]} = layoutBorderBox\\(cell\\.firstElementChild`).test(code)) bad.push(`[M2] 交給 calendarRowsThatFit 的列高 ${fromHeight[2]}.height 不是量日期那一列得到的(瀏覽器字級調大時列會變高)`)
   if (!/const \[maxRows, setMaxRows\] = React\.useState/.test(code)) bad.push('[M3] 找不到 maxRows 狀態(const [maxRows, setMaxRows] = React.useState)')
   const call = /layoutMonth\(\{([^}]*)\}\)/.exec(code)
   if (!call || !/(^|[\s,{])maxRows(\s*[,}]|\s*$)/.test(call[1])) bad.push(`[M3] layoutMonth 收的 maxRows 不是那個狀態原樣:${call ? call[1].trim() : '找不到 layoutMonth({ … }) 呼叫'}`)
@@ -1258,9 +1261,10 @@ for (const [i, [name, , expectRed]] of K_MUTANTS.entries()) {
 }
 if (checkKWiring(calendarSource).length) instrumentFail(`calendar.tsx 的 k 接線未突變時本身就紅:${checkKWiring(calendarSource).join(' / ')}`)
 const K_WIRING_MUTANTS = [
-  ['maxRows 寫死 3(不看格高)', (s) => replaceOnce(s, 'setMaxRows(calendarRowsThatFit(size.height))', 'setMaxRows(3)', '寫死 3'), /\[M2\]/],
+  ['maxRows 寫死 3(不看格高)', (s) => replaceOnce(s, 'setMaxRows(calendarRowsThatFit(size.height, dateRow.height))', 'setMaxRows(3)', '寫死 3'), /\[M2\]/],
+  ['列高寫死 24(不看量到的)', (s) => replaceOnce(s, 'calendarRowsThatFit(size.height, dateRow.height)', 'calendarRowsThatFit(size.height, 24)', '列高寫死'), /\[M2\]/],
   ['layoutMonth 收常數(不收量到的那個 k)', (s) => replaceOnce(s, 'events: normalizedEvents, maxRows, locale', 'events: normalizedEvents, maxRows: 3, locale', '收常數'), /\[M3\]/],
-  ['量格寬當格高', (s) => replaceOnce(s, 'calendarRowsThatFit(size.height)', 'calendarRowsThatFit(size.width)', '寬當高'), /\[M2\]/],
+  ['量格寬當格高', (s) => replaceOnce(s, 'calendarRowsThatFit(size.height, ', 'calendarRowsThatFit(size.width, ', '寬當高'), /\[M2\]/],
 ]
 for (const [name, mutate, pattern] of K_WIRING_MUTANTS) {
   const bad = checkKWiring(mutate(calendarSource))

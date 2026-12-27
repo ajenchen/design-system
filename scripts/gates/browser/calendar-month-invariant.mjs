@@ -7,6 +7,8 @@
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#事件詳情浮層 「欄位回到「選擇類別…」、事件的顏色回到來源色 → blue」
 // @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#事件方塊【WEEK-LOOK(定)】 「- 時間(開始時間或區間)放不下就整個不寫,刪節號只會是標題的」
 // @implements packages/design-system/src/components/Calendar/calendar.spec.md#日期格與事件方塊:可點或唯讀 「- **事件一律點得開**【EVENT-OPEN(定)】:畫得出來的事件就有資訊可看,點了就要看得到」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#Cell 規則 「(4 + 24 + 4 + 24 + 4 + 1 = 61;兩個 24 跟著瀏覽器字級變)」
+// @implements packages/design-system/src/components/Calendar/calendar.spec.md#每格筆數 「列高、日期框高 = 量到的日期那一列,瀏覽器字級 16 = 24、字級調大跟著變高」
 /**
  * @implements packages/design-system/src/components/Calendar/calendar.spec.md#窄寬度(桌機 RWD) 「產品自己掛的字型檔晚到時,載完就照新的字寬重算,不用等容器變寬變窄」
  * @gate-contract
@@ -30,6 +32,9 @@
  *           (calendar.spec.md「間距」事件列 / 格子下內距、「每一週等高」格最小高 —— 三條同時成立);
  *           S5 容器再矮(展示「產品上線週」根節點壓到 240,每週都在最小高、k = 1、至少一格出現「+N」):每一格的每一列(事件列與「+N」列)都是 24、
  *           都在格子內容框裡 —— 放不下的由「+N」取代,不壓扁也不被裁(先量「每週 = 61、確實有格子出現「+N」」,證明量的是那個情況)。
+ *         RF 瀏覽器字級 20(列高單位是 rem,一列 30;展示「產品上線週」,2026-12-27 前列數用固定的 24 算,「+N」畫到下一週底下、按下去變成新增):
+ *           RF1 掃格高 73–277,每一列 30、都在格子內容框裡、「+N」下面放不下另一列、277 剛好放滿;RF2「+N」正中央點得到、真的按下去開那一天的清單;
+ *           RF3 容器再矮時每週 = 73、每一列照樣完整。
  *         K 點日期鈕(程式化 click,Chromium 不給焦點 = Safari 的情況)後焦點與停靠點都到那一天;按「今天」後停靠點到今天、焦點留在「今天」鈕
  *           (兩條都先量「動作前停靠點不在那裡」,證明量的是動作的結果)。
  *         L en-GB 不傳 weekStartsOn → 第一欄是週一(Monday)。
@@ -276,7 +281,7 @@ const SHARD = (() => {
 // readOnlyHover 換成 readOnlyOpen(唯讀的事件點得開、詳情只能看;5 個突變),仍在第 0 片;titleEllipsis(有刪節號的一定是標題;2 個突變)放第 1 片;秒數見回報的 ⏱。
 // 2026-12-22 讀回 CI run 51091757939:三片的步驟是 4.5 / 6.4 / 11.9 分,第 2 片超過 10 分 → 把它的 weekNumbers、moreList、viewShell、sourceStrip 拆成第 3 片(⏱ 合計約 370 秒)。
 const CALENDAR_MONTH_SHARDS = [
-  ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'underlay', 'customTile', 'readOnlyOpen', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight'],
+  ['squeeze', 'namesReadOnly', 'hideWeekends', 'bars', 'rowsFit', 'rootFont', 'underlay', 'customTile', 'readOnlyOpen', 'timeFormat', 'detail@0/3', 'weekdayHead', 'midnight'],
   ['scroll', 'keyboardStop', 'inspector', 'namesEnglish', 'loading', 'interaction', 'matrix', 'detail@1/3', 'views', 'dateFormat', 'titleEllipsis', 'todayFirst'],
   ['layout', 'axe', 'namesClickable', 'narrow', 'scrollbar', 'segments', 'looks', 'narrowTime', 'narrowReadOnly', 'contrast', 'detail@2/3'],
   ['weekNumbers', 'moreList', 'viewShell', 'sourceStrip', 'detailLang', 'timeLang'],
@@ -467,6 +472,8 @@ const SWEEP_SAMPLES = 6
 /** NW3:Dialog / Popover 開場的縮放(zoom-in-95 = 0.95 倍)與一個「版面上寬、畫面上窄」的欄寬(62 × 0.95 = 58.9 ≤ 60 < 62) */
 const MOUNT_SCALE = 0.95
 const MOUNT_SCALE_COL = NARROW_MAX + 2
+/** 瀏覽器字級 20 的情境:一列 = 24 × 20 / 16 = 30;格高從最小(4 + 30 + 4 + 30 + 4 + 1 = 73)掃到剛好放滿 7 列(277),每個整數列數的邊界前後各一;press = 真的按下去的那一個(固定 24 算時多算一列) */
+const ROOT_FONT = { px: 20, row: 30, press: 157, sweep: [73, 90, 106, 107, 125, 140, 141, 157, 174, 175, 208, 209, 230, 242, 243, 276, 277] }
 /** S5 的情境:把根節點壓到這個高度,週列一定落在最小高(工具列 + 星期列 + 5 × 61 遠大於它) */
 // @value-role: fixture — S5 情境把根節點壓到的高度(要讓週列一定落在最小高),是造情境的輸入
 const SQUEEZE_PX = 240
@@ -726,7 +733,7 @@ async function hiDprPage() {
   }
   return hiPage
 }
-async function open(id, { args = null, label = id, mutate = null, density = 'md', squeeze = null, theme = null, scenarioCss = null, on = page } = {}) {
+async function open(id, { args = null, label = id, mutate = null, density = 'md', squeeze = null, theme = null, scenarioCss = null, rootFont = null, on = page } = {}) {
   if (!id) { instrumentFails.push({ cell: label, detail: '找不到 story(改名了?)' }); return null }
   const url = `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story${args ? `&args=${args}` : ''}`
   try {
@@ -735,6 +742,8 @@ async function open(id, { args = null, label = id, mutate = null, density = 'md'
       beforeSettle: async (p) => {
         await p.evaluate((d) => document.documentElement.setAttribute('data-density', d), density)
         if (theme) await p.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
+        // 情境(不是突變):瀏覽器字級調大(rootFont 區塊)—— 正式跑與 selftest 一樣套
+        if (rootFont) await p.evaluate((f) => { document.documentElement.style.fontSize = `${f}px` }, rootFont)
         // 突變要在情境套上之前做的(例:換掉 ResizeObserver 後重新掛載,再壓矮容器)
         if (mutate?.early) await p.evaluate(mutate.early)
         // 情境(不是突變):consumer 給 Calendar 一個很矮的容器 —— 正式跑與 selftest 一樣套
@@ -2578,6 +2587,77 @@ const BLOCKS = {
     const exact = sweep.find((s) => s.target === 229)
     check('B3-exact', Boolean(exact) && exact.seen.every((x) => x.n === 0 && x.drawn === LAUNCH_DAY_TOTAL),
       `格高 229(剛好放滿 7 列):畫 ${exact?.seen[0].drawn}、N ${exact?.seen[0].n}(規格:剛好放滿不出現「+N」)`)
+  },
+  // ── 瀏覽器字級 20(calendar.spec.md「每格筆數與「+N」」:列高用量到的;「每一週等高」:格最小高跟著列高)──
+  // 列高單位 --tag-height-md 是 rem:字級 20 時一列 30。2026-12-27 前列數用固定的 24 算 → 多算、「+N」畫到下一週底下,按下去變成在那一天新增。
+  // RF1 掃格高(從最小高 73 到剛好放滿 7 列的 277),每個高度:每一列 30、都在格子內容框裡、「+N」下面放不下另一列;
+  // RF2 同一趟,「+N」正中央點得到的就是它自己,其中一個高度真的按下去 → 開的是那一天的清單、沒有別的浮層;
+  // RF3 容器再矮:每一週 = 73(4 + 30 + 4 + 30 + 4 + 1),每一格的每一列都是 30、不超出格子。
+  async rootFont(mutate) {
+    const p = await open(STORY.launch, { label: `產品上線週 字級 ${ROOT_FONT.px}`, mutate, rootFont: ROOT_FONT.px })
+    if (!p) return
+    const sweep = await page.evaluate(async ({ targets, day, weeks, row, gap }) => {
+      const frame = () => new Promise((r) => requestAnimationFrame(() => r()))
+      const g = document.querySelector('[role="grid"]'), root = g.parentElement, area = g.querySelector('[data-radix-scroll-area-viewport]')
+      const chrome = root.getBoundingClientRect().height - area.getBoundingClientRect().height
+      const out = []
+      for (const t of targets) {
+        root.style.height = `${chrome + weeks * t}px`
+        for (let i = 0; i < 6; i++) await frame()
+        const bad = [], missed = []
+        let mores = 0
+        for (const cell of g.querySelectorAll('[role="gridcell"]')) {
+          const list = cell.children[1]
+          if (!list) continue
+          const name = cell.querySelector('[data-calendar-day]')?.getAttribute('data-calendar-day')
+          const cs = getComputedStyle(cell), cr = cell.getBoundingClientRect(), bottom = cr.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom)
+          for (const el of list.children) {
+            const r = el.getBoundingClientRect()
+            if (Math.abs(r.height - row) > 0.5 || r.bottom > bottom + 0.5) bad.push(`${name} 列高 ${r.height.toFixed(1)}、底超出 ${(r.bottom - bottom).toFixed(1)}`)
+          }
+          const more = list.querySelector('[data-calendar-more]')
+          if (!more) continue
+          mores++
+          if (bottom - more.getBoundingClientRect().bottom >= row + gap - 0.5) bad.push(`${name}「+N」下面還放得下一列`)
+          more.scrollIntoView({ block: 'center' })
+          const r = more.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          if (hit !== more && !more.contains(hit)) missed.push(`${name} 按到的是 ${hit?.closest('[role="gridcell"]')?.querySelector('[data-calendar-day]')?.getAttribute('data-calendar-day') ?? hit?.tagName}`)
+        }
+        out.push({ target: t, h: parseFloat(getComputedStyle(g.querySelector(`[data-calendar-day="${day}"]`).closest('[role="gridcell"]')).height), mores, bad, missed })
+      }
+      return out
+    }, { targets: ROOT_FONT.sweep, day: LAUNCH_DAY, weeks: p.weekHeights.length, row: ROOT_FONT.row, gap: 4 })
+    const unset = sweep.filter((x) => !near(x.h, x.target))
+    if (unset.length) {
+      instrumentFails.push({ cell: 'RF', detail: `前提沒成立:沒設進去的格高 ${unset.map((x) => `${x.target}→${x.h}`).join('、')}` })
+      return
+    }
+    // 最後一個格高剛好放滿 7 列:沒有「+N」;其他每一個都該有(少了 = 多算列數,全部畫出來再被裁),否則「按得到」什麼都沒量
+    for (const x of sweep.slice(0, -1)) if (x.mores === 0) x.bad.push('放不下卻沒有「+N」')
+    const bad = sweep.flatMap((x) => x.bad.map((b) => `@${x.target} ${b}`)), missed = sweep.flatMap((x) => x.missed.map((b) => `@${x.target} ${b}`))
+    check('RF1', bad.length === 0 && sweep.at(-1).mores === 0, `字級 ${ROOT_FONT.px}、${sweep.length} 個格高:${bad.slice(0, 3).join(';') || '每一列都在格子裡、「+N」下面放不下另一列'}(剛好放滿 ${ROOT_FONT.sweep.at(-1)} 時「+N」${sweep.at(-1).mores} 個)`)
+    const at = await page.evaluate(async ({ day, press, weeks }) => {
+      const frame = () => new Promise((r) => requestAnimationFrame(() => r()))
+      const g = document.querySelector('[role="grid"]'), root = g.parentElement, area = g.querySelector('[data-radix-scroll-area-viewport]')
+      root.style.height = `${root.getBoundingClientRect().height - area.getBoundingClientRect().height + weeks * press}px`
+      for (let i = 0; i < 6; i++) await frame()
+      const more = g.querySelector(`[data-calendar-day="${day}"]`).closest('[role="gridcell"]').querySelector('[data-calendar-more]')
+      more.scrollIntoView({ block: 'center' })
+      await frame()
+      const r = more.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    }, { day: LAUNCH_DAY, press: ROOT_FONT.press, weeks: p.weekHeights.length })
+    await page.mouse.click(at.x, at.y)
+    const list = await page.locator(`[data-calendar-more-list="${LAUNCH_DAY}"]`).waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)
+    const dialogs = await page.locator('[role="dialog"]').count()
+    check('RF2', missed.length === 0 && list && dialogs === 1, `「+N」正中央:${missed.slice(0, 3).join(';') || '每個格高都點得到它自己'};格高 ${ROOT_FONT.press} 按下去${list ? '開了那一天的清單' : '沒有開清單'}、浮層 ${dialogs} 個(應 1)`)
+
+    const low = await open(STORY.launch, { label: `產品上線週 字級 ${ROOT_FONT.px}、壓矮`, mutate, rootFont: ROOT_FONT.px, squeeze: SQUEEZE_PX })
+    if (!low) return
+    if (!low.cellRows.some((c) => c.hasMore)) { instrumentFails.push({ cell: 'RF3', detail: '壓矮之後沒有任何一格出現「+N」' }); return }
+    const cut = low.cellRows.filter((c) => c.overflows || !c.heights.every((h) => near(h, ROOT_FONT.row)))
+    check('RF3', low.weekHeights.every((h) => near(h, ROOT_FONT.sweep[0])) && cut.length === 0,
+      `每週高 ${[...new Set(low.weekHeights.map((h) => h.toFixed(1)))].join(' / ')}(應 ${ROOT_FONT.sweep[0]});被壓扁或超出格子的格 ${cut.map((c) => c.day).join('、') || '無'}`)
   },
   // ── 深色主題長條不透出格線(決策總帳 2026-11-25 已定 (9);研究 BARM-X1:深色類別淡底 step-1 半透明)──
   // 「Alex 休假」長條在 7/20 與 7/21 交界那條格線上:格線那一個 px 的顏色 = 旁邊 3px 長條內的顏色(每個色版差 ≤ 2);兩個主題都量。
@@ -4526,6 +4606,9 @@ const MUTANTS = [
   // k 與格子的幾何對不上:日期框到事件區多 / 少一列的空間(= 算式多扣 / 少扣一段)
   { name: 'k 少算一列(「+N」下面還放得下一列)', block: 'rowsFit', expect: ['B3-fit'], css: '[role="gridcell"] > :first-child { margin-bottom: -28px !important; }' },
   { name: 'k 多算一列(列超出格子被裁)', block: 'rowsFit', expect: ['B3-fit'], css: '[role="gridcell"] > :first-child { margin-bottom: 28px !important; }' },
+  // 瀏覽器字級 20(RF)。日期那一列是量列高的地方:把它壓回 24、差的 6 補在下面 = 畫面不變、列數照固定的 24 算(2026-12-27 前)
+  { name: '列數照固定的 24 算(字級調大時多算)', block: 'rootFont', expect: ['RF1', 'RF2'], css: '[role="gridcell"] > :first-child { height: 24px !important; margin-bottom: 6px !important; }' },
+  { name: '格最小高固定 61(字級調大時放不下一列)', block: 'rootFont', expect: ['RF3'], css: '[role="grid"] { --calendar-cell-min-h: 61px !important; }' },
   // 深色主題長條底(B7):拿掉不透明的格子底 → 深色的半透明淡底透出格線(淺色的淡底不透明,照綠)
   { name: '長條沒墊不透明的格子底', block: 'underlay', expect: ['B7-dark'], css: '[data-calendar-covers] { background: none !important; }' },
   // 自訂方塊內容過大(CT):外層不裁(= 2026-11-25 規格核對前的樣子)→ 內容畫到下一列與隔壁格、接走那裡的點擊
