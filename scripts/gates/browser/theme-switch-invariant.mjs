@@ -235,12 +235,15 @@ try {
   results.push({ id: 'B3', storyId: UNDECLARED_STORY, label: '管理介面:沒宣告的範例,工具列「主題」與「介面密度」都在',
     pass: undeclared.theme === 1 && undeclared.density === 1, detail: `「主題」${undeclared.theme} 個、「介面密度」${undeclared.density} 個` })
 } catch (error) {
-  if (!(error instanceof StoryRenderInstrumentError) && !(error instanceof Instrument)) throw error
   instrumentFailure = error
 } finally {
   await server.stop()
 }
 if (instrumentFailure) {
+  if (!(instrumentFailure instanceof StoryRenderInstrumentError) && !(instrumentFailure instanceof Instrument)) {
+    console.error(instrumentFailure) // 非預期的例外:這支檢查自己壞了
+    process.exit(1)
+  }
   // 沒量到 ≠ 沒問題:儀器失效 exit 2,不是產品裁決,也絕不算通過(selftest 亦同)
   console.error(`✗ INSTRUMENT-FAIL theme-switch:${instrumentFailure.message}`)
   process.exit(2)
