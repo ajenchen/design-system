@@ -43,6 +43,7 @@
  *            F-taller-quiet:開著時觸發元素自己變高、變矮(選的標籤換到第二列)→ 放不下的選單、名片跟著剩下的地方變矮變高,頁面不收到同一種錯誤(BL-1450)。
  *            F-scroll-quiet:同上,浮層裡面有捲動區的(小窗的內文,含關掉避讓、各邊各給留白;小窗裡的 ScrollArea;多選、多人欄位的清單)→ 一樣不收到(BL-1450)。
  *            F-scroll-hover-quiet:同上,滑鼠停在浮層上(套件的捲軸滑過才掛,它自己也看捲動區的大小);多選、多人再各真的點五個選項,標籤換列 → 一樣不收到(BL-1450)。
+ *            F-own-padding-flip:各邊各給留白的小窗在下方打開,觸發元素變高到下方剩一點 → 換到上方,不是留在下方被壓扁(BL-1450;這一種由 Floating UI 換邊,先寫剩下的高它就看不出放不下)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *         T  導覽提示(Coachmark 多步)按「下一步」,下一個目標不在畫面上 → 先捲到看得到,卡片看得到、焦點在卡片裡、內文沒有被壓矮(coachmark.spec.md「目標在畫面外」)。
  *            T-page:整頁捲、上下各一條黏住的 64px(第 2 步卡片帶產品自己的 id,第 3 步 `id={undefined}`),走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方;T-corner-id:沒有目標、開在角落的卡片也接產品給的 id。
@@ -174,15 +175,22 @@ const MUTANTS = [
     id: 'room-after-notice',
     what: '觸發元素變高時等尺寸通知才把剩下的高寫給浮層 —— 浮層在通知裡變矮,頁面收到「ResizeObserver loop」錯誤(BL-1450)',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: ['F-taller-quiet', 'F-scroll-hover-quiet'],
-    apply: (src) => replaceOnce(src, /\n {6}if \(taller && typeof [^\n]*/, ''),
+    expectRed: ['F-taller-quiet', 'F-scroll-quiet', 'F-scroll-hover-quiet'],
+    apply: (src) => replaceOnce(src, /\n {6}if \(now\.height !== [^\n]*/, ''),
+  },
+  {
+    id: 'own-padding-squeezed',
+    what: '各邊各給留白的也先寫剩下的高 —— 內容先縮好,Floating UI 看不出放不下,浮層留在下方被壓扁(BL-1450)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-own-padding-flip'],
+    apply: (src) => replaceOnce(src, / && typeof settings\(\)\.collisionPadding === "number"/, ''),
   },
   {
     id: 'flip-after-notice',
     what: '不先寫錨點的高 —— 浮層在上方、觸發元素變矮時剩下的高沒有變,換回下方要等到尺寸通知裡才判,頁面收到「ResizeObserver loop」錯誤(BL-1450)',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: ['F-scroll-hover-quiet'],
-    apply: (src) => replaceOnce(src, /\n {6}grow\("anchor-height", taller\)/, ''),
+    expectRed: ['F-scroll-quiet', 'F-scroll-hover-quiet'],
+    apply: (src) => replaceOnce(src, /\n {6}write\("anchor-height", now\.height\)/, ''),
   },
   {
     id: 'scroll-watch-keeps-on',
@@ -195,7 +203,7 @@ const MUTANTS = [
     id: 'width-after-notice',
     what: '觸發元素變大小時等尺寸通知才把寬、高寫給浮層(2026-12-27 前)—— 浮層在通知裡變寬、變矮,頁面收到「ResizeObserver loop」錯誤(BL-1375、BL-1450)',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: ['F-wider-quiet', 'F-taller-quiet', 'F-scroll-hover-quiet'],
+    expectRed: ['F-wider-quiet', 'F-taller-quiet', 'F-scroll-quiet', 'F-scroll-hover-quiet'],
     apply: (src) => replaceOnce(src, /\n {2}changed\?\.observe\([^\n]*/, ''),
   },
   {
@@ -937,6 +945,21 @@ async function runChecks(page, only) {
     const rows = scrolling.filter((w) => w.hover === hover)
     check(id, 'contract', `裡面有捲動區的浮層(小窗、多選、多人的清單)開著時觸發元素變高、變矮${how} → 頁面收到 0 次「ResizeObserver loop」錯誤`, rows.every((w) => w.loops === 0), rows)
   }
+
+  // F:各邊各給留白的由 Floating UI 換邊。觸發元素上緣 280:變到 360 高時下方剩 42,上方有 252
+  await page.evaluate(() => window.__scene(null))
+  await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+  const flips = []
+  for (const high of [32, 116, 360]) {
+    await page.evaluate((x) => window.__scene(x), { grows: 'popover-own-padding', high })
+    flips.push(await page.evaluate(async (high) => {
+      for (let i = 0; i < 20; i++) await new Promise((next) => requestAnimationFrame(next))
+      const box = document.querySelector('[data-radix-popper-content-wrapper]').getBoundingClientRect()
+      return { high, side: box.bottom <= document.querySelector('[data-grows]').getBoundingClientRect().top ? 'top' : 'bottom', height: Math.round(box.height) }
+    }, high))
+  }
+  if (flips[0].side !== 'bottom') throw new InstrumentError(`F-own-padding-flip 前提沒成立:一開始要在下方(${JSON.stringify(flips)})`)
+  check('F-own-padding-flip', 'contract', '各邊各給留白的小窗開著時,觸發元素變高到下方剩一點 → 換到上方,用得到上方的高', flips[2].side === 'top' && flips[2].height > 200, flips)
 
   // F:進場動畫中就開了子選單。停歪與否看最後一格算到哪,不是每次都歪(修前約一半)→ 開 15 次,次次都要對
   await page.emulateMedia({ reducedMotion: 'no-preference' })

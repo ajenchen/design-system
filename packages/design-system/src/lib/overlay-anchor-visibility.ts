@@ -217,26 +217,27 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   // 觸發元素變大小(打字、換了標籤、多一行字、外層被推窄)→ 版面算之前就把寬、高與剩下的高寫給浮層(選項清單、選單的最小寬跟著它,內容的最高跟著剩下的高),
   // 擺放判定(`lib/overlay-placement.ts`)看著同一個外殼,換不換邊也在這時判完。等 Floating UI 的尺寸通知才寫的話,浮層在通知裡變大變小,
   // 瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤(BL-1375、BL-1450)。哪裡動了會推到它猜不到 → 看整頁;動完可能還有過場,逐格看到不變了才睡(同 `followShift`)。
-  // 只加減差多少:三個都是 Radix 每次定位自己寫的值(出處見 `radixAnchorLost`),差的部分它下一次定位照樣算出來。
+  // 三個都是 Radix 每次定位自己寫的值(出處見 `radixAnchorLost`);剩下的高 = 上次的加減觸發元素那一邊移了多少,邊距、避讓 Radix 都已經算在裡面。
   // 剩下的高只在上下側跟著觸發元素;各邊各給留白的不寫 —— 那種由 Floating UI 換邊,先縮好它就看不出放不下。
   // Radix 還沒寫、或它量到 0(錨點不見了)時不寫,那兩種要留給 `radixAnchorLost` 判。提示的大小不跟著觸發元素,不看
   let frame = 0
   let still = 0
   /** Radix 上一次定位時的觸發元素 */
   let placed: DOMRect | null = null
-  const grow = (name: string, by: number) => {
-    const size = popperSize(wrapper, name)
-    if (by && size > 0) { wrapper!.style.setProperty(`--radix-popper-${name}`, `${size + by}px`); still = 0 }
+  const write = (name: string, size: number) => {
+    if (popperSize(wrapper, name) === size) return
+    wrapper?.style.setProperty(`--radix-popper-${name}`, `${size}px`)
+    still = 0
   }
   const writeSize = () => {
-    const now = positionRectOf(registry, family), was = placed
+    const now = positionRectOf(registry, family), { side } = node.dataset
     still++
-    if (now?.width && was) {
-      const { side } = node.dataset, taller = now.height - was.height
-      grow("anchor-width", now.width - was.width)
-      grow("anchor-height", taller)
-      if (taller && typeof settings().collisionPadding === "number") grow("available-height", side === "bottom" ? was.bottom - now.bottom : side === "top" ? now.top - was.top : 0)
+    if (now?.width && placed && popperSize(wrapper, "anchor-width") > 0) {
+      if (now.height !== popperSize(wrapper, "anchor-height") && typeof settings().collisionPadding === "number") write("available-height", popperSize(wrapper, "available-height") + (side === "bottom" ? placed.bottom - now.bottom : side === "top" ? now.top - placed.top : 0))
+      write("anchor-width", now.width)
+      write("anchor-height", now.height)
       placed = now
+      changed?.takeRecords() // 自己寫的不叫醒自己:錨點的大小跟著浮層變時(虛擬錨點)會在同一格裡追個沒完
     }
     frame = still < STILL_FRAMES ? requestAnimationFrame(writeSize) : 0
   }
