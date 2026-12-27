@@ -8,10 +8,11 @@
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#Esc 與關閉語意 「**產品程式打開並排面板、焦點正在頁面的文字欄位裡 → 不搶**」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#動畫總表 「外層把整塊藏起來再切回來(分頁、收合的區塊),面板、遮罩、標誌、訊息都直接在定位,不重播;使用者關掉再打開照樣滑入」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「對話區變矮時(輸入框長成多行、面板或視窗變矮)都捲到底」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#3. AgentConversation(訊息卷軸區) 「還在往上捲的時候也不貼底(慢慢捲、按 ↑ 都離得開)」
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
-// 另守 L 系列(對話區變矮時最新的訊息還看得到,原始碼段)、H 系列(面板的上一層整塊藏起來再打開、從上一頁回來,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
+// 另守 L 系列(對話停在最新訊息時跟到底、往上捲時不拉回,原始碼段)、H 系列(面板的上一層整塊藏起來再打開、從上一頁回來,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // ── P 系列(2026-11-26,第六輪決策卡 E1)── 代理回覆的內文
@@ -108,10 +109,10 @@ function DockCase({ defaultOpen, loaded = false }: { defaultOpen: boolean; loade
 }
 // 對話停在最新訊息(L 系列)
 function LogCase({ hidden = false }: { hidden?: boolean }) { // hidden:放面板的那一格一開始就藏著
-  const [draft, setDraft] = React.useState('')
-  ;(window as any).__draft = setDraft
+  const [draft, setDraft] = React.useState(''), [count, setCount] = React.useState(30)
+  ;(window as any).__draft = setDraft; (window as any).__count = setCount
   return <div data-t="outer" style={{ height: 600 }}><div data-t="host" style={{ width: 400, height: 600, display: hidden ? 'none' : undefined }}><AgentPanel onClose={() => {}}>
-    <AgentConversation>{Array.from({ length: 30 }, (_, i) => <AgentMessage key={i} role={i % 2 ? 'agent' : 'user'}>{'第 ' + (i + 1) + ' 則'}</AgentMessage>)}</AgentConversation>
+    <AgentConversation>{Array.from({ length: count }, (_, i) => <AgentMessage key={i} role={i % 2 ? 'agent' : 'user'}>{'第 ' + (i + 1) + ' 則'}{i === 29 && <div data-t="grow" />}</AgentMessage>)}</AgentConversation>
     <AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} /></AgentPanel></div></div>
 }
 const w = window as any
@@ -338,9 +339,49 @@ const logShrinks = (readUp) => async ({ page }) => {
   if (!(open.high > draft.high && draft.high > panel.high) || open.top < 100) throw new Error(`情境沒造出來:${JSON.stringify({ open, draft, panel })}`)
   return [readUp ? draft.top === open.top && panel.top === open.top : [open, draft, panel].every((m) => m.below <= 1), JSON.stringify({ open, draft, panel })]
 }
+// 變化趕在「我們自己貼底那一下」的捲動事件之前(下一格才到):拖視窗、串流一次長出好幾行時每一格都是這樣。使用者往上捲用同一格改 scrollTop 造,事件跟滾輪、↑、觸控的一樣
+const logLive = (act) => async ({ page }) => {
+  const seen = await page.evaluate(async (act) => {
+    const v = document.querySelector('[role="log"]').closest('[data-radix-scroll-area-viewport]'), host = document.querySelector('[data-t="host"]'), block = document.querySelector('[data-t="grow"]')
+    const tick = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done))), below = () => Math.round(v.scrollHeight - v.scrollTop - v.clientHeight), out = {}
+    let tall = 0; const grow = (px) => { block.style.height = `${tall += px}px` }, still = async () => { for (let i = 0; i < 6; i++) await tick() }
+    await still(); out.open = below()
+    if (act === 'follow') {
+      for (let high = 550; high >= 350; high -= 50) { host.style.height = `${high}px`; await tick() }
+      await still(); out.shorter = below()
+      for (let i = 0; i < 8; i++) { grow(80); await tick() }
+      await still(); out.longer = below(); grow(60); await still(); out.next = below()
+      return { ok: Object.values(out).every((px) => px <= 1), out }
+    }
+    // 看得見的高變多時位置被瀏覽器夾小,內容一長它又自己把位置補回去:都不是使用者捲的
+    if (act === 'send') { // 送出:輸入框縮回一行,同一次更新加進我方訊息,下一格來一段回覆
+      window.__draft('一\n二\n三\n四\n五\n六'); await still(); out.draft = below(); const high = v.clientHeight
+      window.__draft(''); window.__count(31); await tick(); window.__count(32); grow(120); await still(); out.sent = below(); grow(60); await still(); out.next = below()
+      return { ok: v.clientHeight > high && Object.values(out).every((px) => px <= 1), out }
+    }
+    if (act === 'taller') {
+      host.style.height = '400px'; await still(); out.short = below()
+      host.style.height = '600px'; await tick(); grow(300); await still(); out.tall = below()
+      host.style.height = '400px'; await still(); host.style.height = '600px'; below() // 當場量版面:位置馬上被夾小,捲動事件比尺寸回報早到
+      await new Promise((done) => setTimeout(done, 100)); grow(100); await new Promise((done) => setTimeout(done, 200)); out.read = below(); grow(60); await still(); out.next = below()
+      return { ok: Object.values(out).every((px) => px <= 1), out }
+    }
+    const from = v.scrollTop
+    for (let i = 0; i < 8; i++) { v.scrollTop -= 18; grow(6); await tick() }
+    grow(60); await still(); out.up = Math.round(from - v.scrollTop) // 往上捲了 144,留在那裡
+    v.scrollTop = v.scrollHeight; await still(); grow(60); await still(); out.back = below() // 捲回最底又開始跟
+    v.scrollTop -= 12; await new Promise((done) => setTimeout(done, 400)); out.nudge = below(); grow(20); await still(); out.after = below() // 離底沒超過 40:停手後照樣跟
+    return { ok: Math.abs(out.up - 144) <= 1 && out.back <= 1 && out.nudge === 12 && out.after <= 1, out }
+  }, act)
+  return [seen.ok, JSON.stringify(seen.out)]
+}
 const LOG_ROWS = [
   { id: 'log-latest', group: 'log', show: 'log-latest', what: 'L 停在最新訊息:輸入框長成六行、面板再變矮 → 還是停在最底', run: logShrinks(0) },
   { id: 'log-reading', group: 'log', show: 'log-reading', what: 'L 往上捲在讀舊訊息:同上 → 停在原處不動', run: logShrinks(200) },
+  { id: 'log-fast', group: 'log', show: 'log-fast', what: 'L 停在最新訊息:面板一格矮 50、最後一則一格長 80 → 都停在最底,之後再長照樣跟', run: logLive('follow') },
+  { id: 'log-slow-up', group: 'log', show: 'log-slow-up', what: 'L 回覆一直長時每格往上捲 18 → 留在捲到的地方不被拉回;捲回最底、離底沒超過 40 都照樣跟', run: logLive('up') },
+  { id: 'log-send', group: 'log', show: 'log-send', what: 'L 停在最新訊息,送出六行的字:輸入框縮回、我方訊息與回覆緊接著來 → 停在最底,之後再長照樣跟', run: logLive('send') },
+  { id: 'log-taller', group: 'log', show: 'log-taller', what: 'L 停在最新訊息,面板變高後馬上又長一段 → 停在最底,之後再長照樣跟', run: logLive('taller') },
 ]
 // ── H 系列(原始碼段):面板直接放在會被藏起來的那一格(分頁、收合的區塊);從上一頁回來(BL-1450)──
 const HOST_ROWS = [
@@ -381,8 +422,12 @@ const ESCAPE_FILE = 'lib/overlay-escape.ts'
 const LOG_MUTANTS = [
   { id: 'esc-region-not-waiting', group: 'esc', what: '焦點還沒進面板就不算這一區的(修前:底下沒有對話框時沒有反應)', file: ESCAPE_FILE, red: ['esc-just-opened'], apply: (s) => replaceOnce(s, /if \(active === document\.body\) setTimeout\(/, 'if (false) setTimeout(') },
   { id: 'esc-focus-not-waited', group: 'esc', what: '焦點還在頁面本身就把這一下交出去(修前:關掉底下的對話框)', file: ESCAPE_FILE, red: ['esc-over-dialog'], apply: (s) => replaceOnce(s, /if \(event\.isTrusted && doc\.activeElement === doc\.body/, 'if (false && doc.activeElement === doc.body') },
-  { id: 'log-content-only', group: 'log', what: '只看內容高度(修前)', file: PANEL_FILE, red: ['log-latest'], apply: (s) => replaceOnce(s, /\n {6}ro\.observe\(viewport\)/, '\n') },
-  { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{ viewport/, 'if (true) { viewport') },
+  { id: 'log-content-only', group: 'log', what: '只看內容高度(修前)', file: PANEL_FILE, red: ['log-latest', 'log-fast', 'log-send', 'log-taller'], apply: (s) => replaceOnce(s, /\n {6}ro\.observe\(viewport\)/, '\n') },
+  { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading', 'log-slow-up'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{/, 'if (true) {') },
+  { id: 'log-own-scroll', group: 'log', what: '自己貼底那一下也當成使用者捲的(修前)', file: PANEL_FILE, red: ['log-fast'], apply: (s) => replaceOnce(s, / \|\| top === was/, '') },
+  { id: 'log-pull-back', group: 'log', what: '使用者正在往上捲、還沒離底 40 就貼回去(修前)', file: PANEL_FILE, red: ['log-slow-up'], apply: (s) => replaceOnce(s, / \|\| scrollingUp\)/, ')') },
+  { id: 'log-clamped', group: 'log', what: '位置被瀏覽器夾小也當成使用者往上捲', file: PANEL_FILE, red: ['log-taller'], apply: (s) => replaceOnce(s, /judge\(\) >= 1 &&/, 'judge() >= 0 &&') },
+  { id: 'log-anchored', group: 'log', what: '瀏覽器往下補位置也當成使用者捲的(修前)', file: PANEL_FILE, red: ['log-send', 'log-taller'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current && top > was\) return\n/, '\n') },
 ]
 const HOST_MUTANTS = [
   { id: 'host-path-unwatched', group: 'host', what: '中間藏著的那一層沒有一開始就看著', file: PANEL_FILE, red: ['host-hidden-first'], apply: (s) => replaceOnce(s, /if \(!seen\.has\(el\)\) \{ seen\.add\(el\)/, "if (!seen.has(el) && (el === host || getComputedStyle(el).display !== 'none')) { seen.add(el)") },

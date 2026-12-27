@@ -1178,8 +1178,9 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
     const logRef = React.useRef<HTMLDivElement | null>(null)
     React.useImperativeHandle(ref, () => logRef.current as HTMLDivElement)
     const wasNearBottomRef = React.useRef(true)
-    // 上次在「面板看得見」時停在哪 —— 用來在面板從隱藏回來時把位置補回去(spec E 條「閱讀位置保存」)。
-    const savedTopRef = React.useRef<number | null>(null)
+    // 上次在「面板看得見」時停在哪(使用者捲的、我們貼底貼的都算)—— 用來在面板從隱藏回來時把位置補回去(spec E 條「閱讀位置保存」),
+    // 也用來分辨捲動事件是誰捲的。
+    const savedTopRef = React.useRef(0)
     React.useLayoutEffect(() => {
       const log = logRef.current
       const viewport = log?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
@@ -1191,20 +1192,36 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
       // 這跟 person-display 的 `availablePx <= 0 → 不更新` 是同一條原則:
       // **沒有版面時量到的數字不代表任何事,不能拿來做決定。**
       const hasLayout = () => viewport.clientHeight > 0
+      // 使用者正在往上捲、還沒離底 40:先不貼底,不然每捲一點就被拉回來,慢慢捲、按 ↑ 永遠離不開(回覆正在長的時候)
+      let scrollingUp = 0
+      const judge = () => {
+        const below = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
+        scrollingUp = 0
+        wasNearBottomRef.current = below <= 40
+        return below
+      }
       const stick = () => {
-        if (!hasLayout()) return
-        if (wasNearBottomRef.current) { viewport.scrollTop = viewport.scrollHeight; return }
-        // 從隱藏回來:位置被歸零了,補回上次看得見時的位置。
-        // 只在「現在是 0、而且記得的不是 0」時才補 —— 使用者本來就停在頂端時 saved 也是 0,不會誤補。
-        if (savedTopRef.current !== null && savedTopRef.current > 0 && viewport.scrollTop === 0) {
+        if (!hasLayout() || scrollingUp) return
+        if (wasNearBottomRef.current) {
+          viewport.scrollTop = viewport.scrollHeight
+          savedTopRef.current = viewport.scrollTop
+        } else if (!viewport.scrollTop) {
+          // 從隱藏回來:位置被歸零了,補回上次看得見時的位置(使用者本來就停在頂端時,記得的也是 0)
           viewport.scrollTop = savedTopRef.current
         }
       }
       stick()
       const onScroll = () => {
-        if (!hasLayout()) return
-        savedTopRef.current = viewport.scrollTop
-        wasNearBottomRef.current = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= 40
+        const was = savedTopRef.current, top = viewport.scrollTop
+        // 捲動事件晚一格才到:位置還是我們剛貼的那裡 = 不是使用者捲的。這時量離底,會把「又長出一段、又變矮了」當成使用者捲走的,之後就不跟了
+        if (!hasLayout() || top === was) return
+        savedTopRef.current = top
+        clearTimeout(scrollingUp)
+        scrollingUp = 0
+        // 正在跟、位置往下移:不會是要看舊的(瀏覽器在內容變動後自己補位置,或使用者捲回來),照樣跟
+        if (wasNearBottomRef.current && top > was) return
+        // 剛好在最底 = 內容變少或看得見的高變多,位置被瀏覽器夾小,不是使用者捲的
+        if (judge() >= 1 && top < was && wasNearBottomRef.current) scrollingUp = window.setTimeout(judge, 150)
       }
       viewport.addEventListener('scroll', onScroll, { passive: true })
       // 量**內容高度**而不是訊息則數:代理回覆是串流寫進同一則訊息的,則數不變但高度一直長,
@@ -1214,6 +1231,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
       ro.observe(viewport) // 輸入框長成多行、面板或視窗變矮:看得見的高變少、內容高度不變(BL-1349)
       return () => {
         viewport.removeEventListener('scroll', onScroll)
+        clearTimeout(scrollingUp)
         ro.disconnect()
       }
     }, [])
