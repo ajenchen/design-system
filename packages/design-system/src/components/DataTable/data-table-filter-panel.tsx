@@ -6,6 +6,7 @@ import type { DataTableFeatures } from './lib/table-features'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
+import { useRevealSelected } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
 import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -202,6 +203,9 @@ export interface DataTableFilterPanelProps<TData extends RowData> extends Omit<R
 
 // ── Main Component ──────────────────────────────────────────────────────
 
+/** 每一列的控件都算一項,沒有「選中」 */
+const REVEAL_FOCUSED = { itemSelector: 'button,input,[tabindex]' } as const
+
 // 內部 fn — generic + ref 轉發。export 走 cast(對齊 DataTable 同 pattern)
 function DataTableFilterPanelInner<TData extends RowData>({
   columns,
@@ -226,6 +230,8 @@ function DataTableFilterPanelInner<TData extends RowData>({
   // 整批動作(恢復預設 / 清除全部)按下後:焦點交給「加篩選」(停用時給 ×)、polite 播報結果(lib/panel-bulk-action.tsx)
   const addRef = React.useRef<HTMLButtonElement>(null)
   const bodyRef = React.useRef<HTMLDivElement>(null)
+  // 窄視窗時每一列要左右捲:鍵盤停到只露一截的控件,瀏覽器不會自己捲(BL-927)
+  useRevealSelected(bodyRef, REVEAL_FOCUSED)
   const dismissRef = React.useRef<HTMLButtonElement>(null)
   const bulk = usePanelBulkAction({
     value,

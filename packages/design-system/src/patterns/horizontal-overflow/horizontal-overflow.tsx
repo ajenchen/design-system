@@ -6,6 +6,7 @@ import * as React from 'react'
 import { inStep, ownSizes } from '@/design-system/lib/in-step'
 import { watchChildSizes } from '@/design-system/lib/watch-child-sizes'
 import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
+import { pointerPressActive } from '@/design-system/lib/pointer-focus-guard'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
@@ -195,8 +196,8 @@ export function computeRevealScrollLeft({
 export interface UseRevealSelectedOptions {
   /** 這一排的項目(在捲動容器內找;Chip `[data-slot="chip"]` / Tabs `[role="tab"]` / 縮圖列 `[data-thumb-index]`) */
   itemSelector: string
-  /** 「選中」寫在項目的哪個屬性、等於哪個值(Chip `data-state=on` / Tabs `aria-selected=true` / 縮圖列 `aria-current=true`) */
-  selectedAttribute: { name: string; value: string }
+  /** 「選中」寫在項目的哪個屬性、等於哪個值(Chip `data-state=on` / Tabs `aria-selected=true` / 縮圖列 `aria-current=true`);不傳 = 項目沒有「選中」,只跟鍵盤焦點(篩選面板的一列控件) */
+  selectedAttribute?: { name: string; value: string }
   /** 兩側預留給箭頭的寬度,與同一排 `buildFadeMask` 傳的 `reserveArrowWidth` 同一個值(scroll 模式 `ARROW_BUTTON_WIDTH_CSS`、menu 模式 0);字串在每次揭露時換成 px(`resolveOverflowReservePx`) */
   reserveArrowWidth?: OverflowReserve
   /** @internal 怎麼看大小。一頁會有很多排的(Tabs / ChipGroup)傳 `sharedSizes`:整頁一起量(`lib/in-step.ts`) */
@@ -217,7 +218,7 @@ function matchesSafe(el: Element, selector: string): boolean {
  *    看項目上的選中屬性(MutationObserver),不看事件來源 —— 選中狀態本身就是要保證的性質,不拿「哪個處理程式跑過」當代理(M37)。
  *    一次只有一個項目變成選中 → 揭露它;沒有項目變成選中、只有一個項目被取消(多選 Chip 點掉)→ 揭露被點掉的那一個(使用者剛動的就是它);
  *    一次多個變成選中(全選之類的批次)→ 不捲,沒有「使用者剛動的那一個」。
- * 2. **鍵盤焦點移到項目上**(`:focus-visible`;Chip 方向鍵只移焦點不選、Tab 進入整組、Tabs 手動啟用模式):滑鼠點擊的焦點不算,那一下由 1 處理。
+ * 2. **鍵盤焦點移到項目上**(`:focus-visible`、不是滑鼠按著的那一下;Chip 方向鍵只移焦點不選、Tab 進入整組、Tabs 手動啟用模式):滑鼠點擊的焦點不算,那一下由 1 處理。
  *    新加進來的項目一掛上去就是選中(沒有屬性變動)也算這一條(childList)。
  * 3. **容器尺寸改變**(含掛載後第一次排版):揭露「上一次揭露的項目」,還沒有就揭露唯一的選中項;多選且沒動過 → 不捲;
  *    上一次揭露之後使用者自己捲過 → 不捲(不搶回使用者的位置)。
@@ -230,14 +231,15 @@ export function useRevealSelected<T extends HTMLElement>(
   scrollRef: React.RefObject<T | null>,
   { itemSelector, selectedAttribute, reserveArrowWidth = 0, sizesOf = ownSizes }: UseRevealSelectedOptions,
 ): void {
-  const { name: attrName, value: attrValue } = selectedAttribute
+  const attrName = selectedAttribute?.name
+  const attrValue = selectedAttribute?.value
   React.useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
     let anchor: HTMLElement | null = null
     const isItem = (el: EventTarget | Node | null): el is HTMLElement =>
       el instanceof HTMLElement && scroller.contains(el) && matchesSafe(el, itemSelector)
-    const selectedItems = () => Array.from(scroller.querySelectorAll<HTMLElement>(itemSelector)).filter((el) => el.getAttribute(attrName) === attrValue)
+    const selectedItems = () => Array.from(scroller.querySelectorAll<HTMLElement>(itemSelector)).filter((el) => attrName && el.getAttribute(attrName) === attrValue)
 
     // 「上一次揭露之後使用者自己捲過」(2026-11-12 審查):自己捲開之後視窗一變寬窄就被拉回上次置中的那一項 = 搶走使用者的捲動位置。
     // 看的是**使用者的捲動輸入**(滾輪 / 觸控 / 在捲軸或空白處按下 / 箭頭翻頁),不看 scroll 事件 —— 容器變窄時瀏覽器把
@@ -277,7 +279,12 @@ export function useRevealSelected<T extends HTMLElement>(
       // 一律呼叫(即使已在目標):同時取消進行中的 smooth 捲動,免得它把畫面帶到舊目標
       scroller.scrollTo({ left: computeRevealScrollLeft(last), behavior: animate ? smoothUnlessReduced() : 'auto' })
     }
-    const chosen = function* (item: HTMLElement) { reveal(item, true, yield* measure(item)) }
+    // 沒有「選中」的一列控件:停到的已經看得完整就不動(面板一打開焦點就在第一格,不能因此把左邊捲掉)
+    const chosen = function* (item: HTMLElement) {
+      const now = yield* measure(item)
+      if (attrName || !readable(now)) reveal(item, true, now)
+      else anchor = null
+    }
     const markUserScroll = () => { userScrolledSinceReveal = true }
     // 在捲軸 / 容器空白處按下(拖捲軸);按在項目上是點選,由選中狀態那條處理
     const onPointerDown = (e: PointerEvent) => { if (e.target === scroller) userScrolledSinceReveal = true }
@@ -296,17 +303,17 @@ export function useRevealSelected<T extends HTMLElement>(
       const changed = added.length ? added : was.filter((el) => !selected.includes(el) && isItem(el))
       if (changed.length === 1) inStep([chosen(changed[0])])
     })
-    mo.observe(scroller, { attributes: true, attributeFilter: [attrName], subtree: true, childList: true })
+    if (attrName) mo.observe(scroller, { attributes: true, attributeFilter: [attrName], subtree: true, childList: true })
 
-    // 2. 鍵盤焦點移到項目上
+    // 2. 鍵盤焦點移到項目上。滑鼠按著的那一下不算:點輸入框瀏覽器也判 :focus-visible
+    const page = scroller.ownerDocument
     const onFocusIn = (e: FocusEvent) => {
-      if (isItem(e.target) && matchesSafe(e.target, ':focus-visible')) inStep([chosen(e.target)])
+      if (isItem(e.target) && matchesSafe(e.target, ':focus-visible') && !pointerPressActive(page)) inStep([chosen(e.target)])
     }
     scroller.addEventListener('focusin', onFocusIn)
 
     // 3. 容器尺寸改變(掛上之後的第一次回呼 = 掛載後第一次排版)→ 使用者在上一次揭露之後自己捲過就不搶回他的位置
     // 4. 容器沒變、裡面有誰變寬、增減、換順序(BL-1320)→ 本來整顆看得到、現在看不到才捲,在繪製前補好、不用動畫;使用者捲走的不拉回來;按住時不捲,放開那一刻再判一次
-    const page = scroller.ownerDocument
     let frame = 0
     const judge = function* () {
       const item = isItem(anchor) ? anchor : selected.length === 1 ? selected[0] : null

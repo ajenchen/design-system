@@ -48,7 +48,7 @@
  *            375px 夾在視窗內;篩選面板另量 390px:每一種欄型 × 每一個運算子的條件列(平鋪、巢狀)值欄 ≥ 7.5rem、捲到底時值欄與刪除鈕點得到;
  *            三格的寬(2026-12-26):面板裡沒有「介於」= 0.1.0-beta.167 的寬(「且 / 或」80、欄位 160、條件 120);換成「介於」時整個面板只換一次、焦點留在條件;有「介於」時,預設寬(平鋪、巢狀 × 標準、寬鬆密度 × 中文、英文的「且 / 或」)日期「介於」兩個日期、多選預設的「含其中之一」、「且 / 或」都沒被截;
  *            每一條的「且 / 或」欄與欄位、條件同一組左緣與寬,格子接著、排滿整排;
- *            視窗放得下下限時,列不設最窄寬。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
+ *            視窗放得下下限時,列不設最窄寬;要左右捲時,鍵盤停到的控件連同焦點框都露完、滑鼠點不會左右跳(BL-927)。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
  *            PopoverContent `minWidth`(2026-12-02,BL-198;popover.spec.md「邊界案例」最小寬):`width="hug"` + `minWidth={240}` 裝窄內容 → 外層 240;
  *            對照格:同一份窄內容不傳 minWidth → 外層 < 240(證明內容本身比下限窄,上一格不是剛好量到內容寬)。
  *        (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點 = body 第一個表單控件,不落標題列):
@@ -527,6 +527,27 @@ const MUTANTS = [
     file: FILTER_GROUP,
     expectRed: ['filter-w-narrow', 'filter-w-narrow-nested'],
     apply: (src) => replaceOnce(src, FILTER_CELLS_NARROW, 'false'),
+  },
+  {
+    id: 'filter-focus-not-revealed',
+    what: '修前:窄視窗要左右捲時,鍵盤停到只露一截的控件不捲過去(刪除鈕只剩 1–25px)',
+    file: FILTER,
+    expectRed: ['filter-w-narrow-focus'],
+    apply: (src) => replaceOnce(src, /useRevealSelected\(bodyRef, REVEAL_FOCUSED\)/, 'void REVEAL_FOCUSED'),
+  },
+  {
+    id: 'filter-focus-ring-cut',
+    what: '捲到底時刪除鈕貼著邊,焦點框右邊被切',
+    file: FILTER_GROUP,
+    expectRed: ['filter-w-narrow-focus'],
+    apply: (src) => replaceOnce(src, /className="relative after:pointer-events-none [^"]*"/, 'className="relative"'),
+  },
+  {
+    id: 'filter-click-scrolls',
+    what: '用滑鼠點輸入框也當成鍵盤焦點:一按下去整排就左右跳',
+    file: 'patterns/horizontal-overflow/horizontal-overflow.tsx',
+    expectRed: ['filter-w-narrow-focus'],
+    apply: (src) => replaceOnce(src, / && !pointerPressActive\(page\)/, ''),
   },
   {
     id: 'filter-row-min-always',
@@ -1132,6 +1153,14 @@ window.__probeFilterRows = () => {
       sideways: body.scrollWidth - body.clientWidth,
     }
   })
+}
+/** 篩選面板主體:焦點停著的控件連同焦點框(外擴 2 + 線寬 2),左右各被切掉幾 px;焦點不在主體裡 = null */
+window.__probeFocusCut = async () => {
+  const body = document.querySelector('#scene-host [data-slot="surface-body"]'), el = document.activeElement
+  if (!body?.contains(el) || el === body) return null
+  for (let last = NaN, same = 0; same < 4; last = body.scrollLeft) { await new Promise((next) => requestAnimationFrame(next)); same = body.scrollLeft === last ? same + 1 : 0 }
+  const left = body.getBoundingClientRect().left + body.clientLeft, b = el.getBoundingClientRect(), ring = getComputedStyle(el).outlineStyle === 'none' ? 0 : 4
+  return { who: el.getAttribute('aria-label') ?? el.textContent.slice(0, 12), remove: el.hasAttribute('data-panel-row-remove'), cut: Math.round(Math.max(0, left - b.left + ring, b.right + ring - left - body.clientWidth) * 100) / 100 }
 }
 window.__probe = () => {
   const host = document.getElementById('scene-host')
@@ -1801,6 +1830,40 @@ async function runChecks(page) {
       }
       check(id, 'contract', `視窗 ${Object.keys(all).join('、')}px,${title},沒有「介於」:三格照順序讓(欄位 160 → 106、條件 120 → 116、值留 126),讓完還不夠才左右捲,每一條上下對齊`, bad.length === 0, bad)
     }
+    // 要左右捲時:鍵盤停到的控件連同焦點框都露完(瀏覽器對已經露出一截的不會捲);滑鼠點只露一截的輸入框,整排不動(BL-927)
+    const cut = []
+    let stops = 0, removes = 0
+    for (const [sc, width] of [['filter-w-plain', 390], ['filter-w-plain', 492], ['filter-w-plain-nested', 390], ['filter-w-plain-nested', 492], ['filter-w-every-op', 560]]) {
+      await page.setViewportSize({ width, height: 800 })
+      await scene(sc)
+      await d.focus('#scene-host [data-slot="surface-body"] [role="combobox"]')
+      const first = await page.evaluate(async () => ({ ...(await window.__probeFocusCut()), left: document.querySelector('#scene-host [data-slot="surface-body"]').scrollLeft }))
+      if (first.left) cut.push({ sc, width, key: '第一格本來就看得完整,卻捲了', ...first })
+      for (const key of [...Array(9).fill('Tab'), ...Array(7).fill('Shift+Tab')]) {
+        await d.press(key)
+        const at = await page.evaluate(() => window.__probeFocusCut())
+        if (!at) throw new InstrumentError(`(6) ${sc} ${width}px:按 ${key} 之後焦點不在條件列裡`)
+        stops++
+        if (at.remove) removes++
+        if (at.cut > TOL) cut.push({ sc, width, key, ...at })
+      }
+    }
+    if (!removes) throw new InstrumentError('(6) 鍵盤沒有停到刪除鈕')
+    await page.setViewportSize({ width: 390, height: 800 })
+    await scene('filter-w-plain')
+    const half = await page.evaluate(() => {
+      const body = document.querySelector('#scene-host [data-slot="surface-body"]'), input = [...body.querySelectorAll('[data-panel-row-remove]')].map((remove) => remove.previousElementSibling.children[2]?.querySelector('input:not([tabindex="-1"])')).find((el) => el?.getClientRects().length)
+      body.scrollLeft = 20
+      const b = input.getBoundingClientRect(), right = body.getBoundingClientRect().left + body.clientWidth
+      return { x: b.left + 4, y: b.top + b.height / 2, cut: b.right - right, was: body.scrollLeft }
+    })
+    if (half.cut <= TOL || half.was !== 20) throw new InstrumentError(`(6) 390px:輸入框沒有只露一截(${JSON.stringify(half)})`)
+    await page.mouse.move(half.x, half.y)
+    await page.mouse.down()
+    const jumped = await page.evaluate(async () => { for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next)); return { left: document.querySelector('#scene-host [data-slot="surface-body"]').scrollLeft, focus: document.activeElement?.tagName } })
+    await page.mouse.up()
+    if (jumped.focus !== 'INPUT') throw new InstrumentError(`(6) 390px:滑鼠沒點到輸入框(${jumped.focus})`)
+    check('filter-w-narrow-focus', 'contract', `窄視窗要左右捲時:鍵盤停到的每一個控件連同焦點框都露完(平鋪、巢狀、有「介於」,${stops} 站、刪除鈕 ${removes} 站);滑鼠點只露一截的輸入框,整排不動`, cut.length === 0 && jumped.left === half.was, { cut: cut.slice(0, 4), jumped })
   } finally {
     await page.setViewportSize(VIEWPORT)
   }

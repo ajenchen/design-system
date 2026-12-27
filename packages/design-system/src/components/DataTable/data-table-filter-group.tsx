@@ -287,8 +287,9 @@ export function FilterRow({
           />
         )}
       </FieldControlGroup>
-      {/* Trash 用 text Button — filter row 是 form-control row,Field 同高對齊(28 md) */}
-      <Button variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" data-panel-group-removal-target={groupRemovalTarget ? '' : undefined} onClick={(e) => onRemove(e.currentTarget)} />
+      {/* Trash 用 text Button — filter row 是 form-control row,Field 同高對齊(28 md)。
+          after = 右邊留給焦點框(外擴 2 + 線寬 2;從按鈕自己的框線內算起):窄視窗左右捲到底時框也畫得完(BL-927) */}
+      <Button className="relative after:pointer-events-none after:absolute after:inset-y-0 after:-right-1.5 after:w-1" variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" data-panel-group-removal-target={groupRemovalTarget ? '' : undefined} onClick={(e) => onRemove(e.currentTarget)} />
     </div>
   )
 }
