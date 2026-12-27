@@ -125,7 +125,7 @@ ContextMenu                 ← 開關狀態 + 這一次的錨點(右鍵位置 /
   - 沒到 → 那只是放開,**不選項目、選單留著**。
   - 到了 → 滑鼠按住拖到某一項再放開 = 選那一項(按住拖選)。觸控長按打開後手指移動這麼遠是收起(見「怎麼收起」),不是拖選。
   - Windows 右鍵在放開後才打開,下一次按下就是新的一下,不攔。
-  - 不能只靠「選單開在指標旁邊、不會蓋到指標」:選單進場時從起始邊滑進來 8px、靠視窗邊時又被往回推,剛打開的幾個影格項目就在指標底下;Radix 的選單項目對「不是在它身上按下」的放開又會補一個 click(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L704-L709>),所以本元件在這一下放開時擋掉它(`context-menu.tsx` `ignoreOpeningRelease`)。
+  - 不能只靠「選單開在指標旁邊、不會蓋到指標」:選單進場時從起始邊滑進來 8px、靠視窗邊時又被往回推,剛打開的幾個影格項目就在指標底下;Radix 的選單項目對「不是在它身上按下」的放開又會補一個 click(<https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L704-L709>),觸控則是放開後瀏覽器補的那個 click 直接落在選單上。兩條都由 `../DropdownMenu/dropdown-menu-keyboard.ts` `ignoreOpeningRelease` 在這一下放開時擋掉,下拉選單共用。
 - **鍵盤打開的位置**:焦點元素很寬(整列可聚焦)時開在那一列的左下,不是滑鼠所在的地方。
 - **選了項目之後那一列被刪掉**:焦點接力照 `../../lib/collection-removal-focus.ts` / DataTable 的列接力(選單關閉時,開啟者不在了 → 還給接力落點),跟從 `⋯` 選單刪除同一條路。
 - **從選單項開對話框**(重新命名):對話框關閉後焦點回到右鍵當下的那個開啟者(`../../lib/overlay-focus-return.ts` 把透明錨點換成開啟者)。

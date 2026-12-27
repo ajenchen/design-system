@@ -24,7 +24,7 @@ import { createPortal } from 'react-dom'
 import { Slot } from '@radix-ui/react-slot'
 
 import { DROPDOWN_MENU_MIN_WIDTH_PX, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { MenuOpenerOverrideContext } from '@/design-system/components/DropdownMenu/dropdown-menu-keyboard'
+import { MenuOpenerOverrideContext, ignoreOpeningRelease } from '@/design-system/components/DropdownMenu/dropdown-menu-keyboard'
 import { OVERLAY_POINTER_OFFSET, OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { returnFocusToOpener, setAnchorOpener } from '@/design-system/lib/overlay-focus-return'
@@ -76,36 +76,6 @@ function useContextMenu(part: string): ContextMenuContextValue {
 }
 
 const connected = (el: Element | null | undefined): el is HTMLElement => el instanceof HTMLElement && el.isConnected
-
-/**
- * 打開選單的那一次按壓,放開時不選項目(context-menu.spec.md「邊界案例」打開選單的那一下放開;2026-12-07 BL-233 依賴升版回歸同族)。
- * macOS / Linux 的右鍵在**按下**時就派 contextmenu、觸控長按時手指還在 —— 選單打開時那一下還沒放開。Radix MenuItem 對「不是在它身上按下」的
- * pointerup 會補一個 click(按住拖過去放開 = 選取;menu 2.1.16 / 2.2.2 dist/index.mjs 同一段 `if (!isPointerDownRef.current) click()`)。
- * 選單進場從起始邊滑進 8px(slide-in-from-left-2,大於離指標的 OVERLAY_POINTER_OFFSET 2px)、靠視窗底時又被往上推,剛打開的幾個影格
- * 項目就在指標底下 → 一放開就被選(實測:離視窗底 40px 右鍵,放開落在「刪除」)。popper 1.3 起錨點在掛上當下(callback ref)就回報、
- * 選單在第一個影格就定位好,連「按下立刻放開」也中;1.2.8 錨點在 useEffect 才回報、第一個影格還藏在視窗外,但按住 30–40ms 再放開照樣中(實測,升版前就有的隱患)。
- * 判準照「拖曳 vs 點擊」(AGENTS.md 失敗記憶索引):放開點離按下點不到拖曳門檻(`DRAG_ACTIVATION_DISTANCE_PX`)= 只是放開 →
- * 在 document 捕捉階段 `preventDefault`,Radix 的 `composeEventHandlers` 看到 defaultPrevented 就不補 click;拖過門檻再放開 = 按住拖過去選,照 Radix。
- * 只管落在這個選單裡的那一下放開;放開、取消、或下一次按下(Windows 的右鍵在放開後才派 contextmenu —— 那一下早就放開了,
- * 下一次按下就是新手勢;同「吞 click 旗標由下一次 pointerdown 清」)就拆掉,不靠計時器。回傳拆掉的函式。
- */
-function ignoreOpeningRelease(doc: Document, press: { x: number; y: number }, menu: () => Element | null): () => void {
-  const stop = () => {
-    doc.removeEventListener('pointerup', onRelease, true)
-    doc.removeEventListener('pointercancel', stop, true)
-    doc.removeEventListener('pointerdown', stop, true)
-  }
-  function onRelease(event: PointerEvent) {
-    stop()
-    const node = menu()
-    if (!node || !(event.target instanceof Node) || !node.contains(event.target)) return
-    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < DRAG_ACTIVATION_DISTANCE_PX) event.preventDefault()
-  }
-  doc.addEventListener('pointerup', onRelease, true)
-  doc.addEventListener('pointercancel', stop, true)
-  doc.addEventListener('pointerdown', stop, true)
-  return stop
-}
 
 // ── Root ──
 interface ContextMenuProps {

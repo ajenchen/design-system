@@ -18,6 +18,7 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
 import { noteLayerLeftOpen, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
@@ -212,6 +213,43 @@ type TriggerFocusHandlers = {
 }
 
 /**
+ * 打開選單的那一次按壓,放開時不選項目(規則:context-menu.spec.md「邊界案例」打開選單的那一下放開;右鍵選單與下拉選單共用這一支)。
+ * 選單在**按下**時就打開(下拉選單的觸發鈕、macOS / Linux 的右鍵、觸控長按),放開時它可能就在指標底下:寬選單四側都放不下、蓋住觸發鈕;
+ * 右鍵選單進場滑進 8px(slide-in-from-left-2)、靠視窗底時被往上推(離視窗底 40px 右鍵,放開落在「刪除」)。這時項目會從兩條路被選到:
+ *   滑鼠 — Radix MenuItem 對「不是在它身上按下」的 pointerup 補一個 click(menu dist/index.mjs `if (!isPointerDownRef.current) click()`)→ 擋 pointerup,
+ *          在 document 捕捉階段 `preventDefault`,Radix 的 `composeEventHandlers` 看到 defaultPrevented 就不補;
+ *   觸控 — pointerup 還在觸發點上,瀏覽器隨後補的 click 才落在選單上 → 擋那個 click。
+ * 判準照「拖曳 vs 點擊」(AGENTS.md 失敗記憶索引):放開點離按下點不到拖曳門檻(`DRAG_ACTIVATION_DISTANCE_PX`)= 只是放開;拖過門檻再放開 = 按住拖過去選,照 Radix。
+ * 補完 click、取消、或下一次按下(Windows 的右鍵在放開後才派 contextmenu;同「吞 click 旗標由下一次 pointerdown 清」)就拆掉,不靠計時器。回傳拆掉的函式。
+ */
+export function ignoreOpeningRelease(doc: Document, press: { x: number; y: number }, menu: () => Element | null): () => void {
+  const stop = () => {
+    doc.removeEventListener('pointerup', onRelease, true)
+    doc.removeEventListener('click', onClick, true)
+    doc.removeEventListener('pointercancel', stop, true)
+    doc.removeEventListener('pointerdown', stop, true)
+  }
+  const still = (event: MouseEvent) => Math.hypot(event.clientX - press.x, event.clientY - press.y) < DRAG_ACTIVATION_DISTANCE_PX
+  const onMenu = (event: MouseEvent) => event.target instanceof Node && !!menu()?.contains(event.target)
+  function onRelease(event: PointerEvent) {
+    if (!still(event)) stop()
+    else if (onMenu(event)) event.preventDefault()
+  }
+  function onClick(event: MouseEvent) {
+    stop()
+    // detail 0 = 鍵盤或程式送的 click,不是放開
+    if (!event.detail || !still(event) || !onMenu(event)) return
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  doc.addEventListener('pointerup', onRelease, true)
+  doc.addEventListener('click', onClick, true)
+  doc.addEventListener('pointercancel', stop, true)
+  doc.addEventListener('pointerdown', stop, true)
+  return stop
+}
+
+/**
  * 觸發鈕:滑鼠點觸發鈕收起選單,不畫鍵盤焦點框(2026-12-12,BL-444)。
  * 選單在指標**按下**的那一下就收起(Radix DropdownMenuTrigger onPointerDown),關閉那一刻(BL-415,下方 useMenuContentKeyboard)
  * 由 DS 程式聚焦觸發鈕 —— 這一下比瀏覽器自己的滑鼠聚焦早:Chromium 依之前的互動判程式聚焦(指標打開時 Radix 擋掉了按下的聚焦,
@@ -220,10 +258,15 @@ type TriggerFocusHandlers = {
  * = `lib/pointer-focus-guard.ts` 的第三個差異「按著指標時落下的焦點就是指標給的」(focus-canonical.md「什麼時候畫(真焦點)」),
  * 同 Tabs 分頁 / Slider 把手掛 `pointerFocusGuard`:全域外描邊寫 `:focus-visible:not([data-pointer-focus])`;鍵盤打開再 `Esc`、
  * 鍵盤 Tab 進來照畫。consumer 的同名 handler 先跑(asChild 子元件自己的 handler 由 Radix Slot 再合併)。
+ * 按下還接上 `ignoreOpeningRelease`:打開選單的那一下放開,不選項目。
  */
 export function triggerPointerFocusHandlers(own: TriggerFocusHandlers): Required<TriggerFocusHandlers> {
   return {
-    onPointerDown: (e) => { own.onPointerDown?.(e); pointerFocusGuard.onPointerDown(e) },
+    onPointerDown: (e) => {
+      own.onPointerDown?.(e); pointerFocusGuard.onPointerDown(e)
+      const { currentTarget: trigger, clientX: x, clientY: y } = e, doc = trigger.ownerDocument
+      ignoreOpeningRelease(doc, { x, y }, () => doc.getElementById(trigger.getAttribute('aria-controls') ?? ''))
+    },
     onFocus: (e) => { own.onFocus?.(e); pointerFocusGuard.onFocus(e) },
     onKeyDown: (e) => { own.onKeyDown?.(e); pointerFocusGuard.onKeyDown(e) },
     onBlur: (e) => { own.onBlur?.(e); pointerFocusGuard.onBlur(e) },

@@ -12,7 +12,7 @@
  * 量不到必須回 'instrument',不得被讀成 pass 或 fail(M37 第八個形狀:沒觀察到 ≠ 沒發生)。
  */
 import assert from 'node:assert/strict'
-import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeItemRemoval, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
+import { judgeChipGroupDisabledMenu, judgeChipSingleMenu, judgeChipSinglePick, judgeDisabledOwnElement, judgeEscStep, judgeFabReturn, judgeFunctionStyled, judgeItemRemoval, judgeOpeningPress, judgeOwnElementPress, judgeOwnElementRow, judgeRowToggle, judgeSwitchRow, judgeTabOut } from '../../../gates/browser/dropdown-menu-keyboard-invariant.mjs'
 
 /** 開關列契約全對的一格(其餘格各改一個欄位) */
 const SW_OK = { role: 'menuitemcheckbox', ariaChecked: 'false', switchState: 'unchecked', switchHidden: true, switchFocused: false, switchAfterLabel: true, endGap: 12, endGapMax: 13 }
@@ -23,7 +23,17 @@ const ROW_OK = { role: 'menuitem', text: '設定', left: 9, width: 206, height: 
 /** 焦點那一項被拿掉:該接的都接到(其餘格各改一個欄位) */
 const REMOVED_OK = { before: '複製連結', from: '複製連結', frames: ['刪除檔案', '刪除檔案'], down: '封存', expected: { to: '刪除檔案', down: '封存' } }
 
+/** 打開選單的那一下放開:沒選到、留著(其餘格各改一個欄位) */
+const PRESS_OK = { under: true, picked: 0, openAfter: 1, expected: { picked: 0, openAfter: 1 } }
+
 const cases = [
+  // ── 打開選單的那一下放開 ──
+  ['打開選單的那一下放開:沒選到、選單留著', judgeOpeningPress(PRESS_OK), 'pass'],
+  ['打開選單的那一下放開:選到指標底下那一項', judgeOpeningPress({ ...PRESS_OK, picked: 1, openAfter: 0 }), 'fail'],
+  ['打開選單的那一下放開:沒選到但選單收了', judgeOpeningPress({ ...PRESS_OK, openAfter: 0 }), 'fail'],
+  ['打開選單的那一下放開:按住拖過去卻沒選到', judgeOpeningPress({ ...PRESS_OK, expected: { picked: 1, openAfter: 0 } }), 'fail'],
+  ['打開選單的那一下放開:選單沒蓋住指標', judgeOpeningPress({ ...PRESS_OK, under: false }), 'instrument'],
+  ['打開選單的那一下放開:沒讀到選了幾項', judgeOpeningPress({ ...PRESS_OK, picked: undefined }), 'instrument'],
   // ── 焦點那一項被拿掉 ──
   ['焦點那一項被拿掉:接到下一項、↓ 走得動', judgeItemRemoval(REMOVED_OK), 'pass'],
   ['焦點那一項被拿掉:掉到頁面', judgeItemRemoval({ ...REMOVED_OK, frames: ['頁面', '頁面'], down: '頁面' }), 'fail'],

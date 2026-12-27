@@ -274,6 +274,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
   - **有子選單的項目不停用** —— 停用的是子選單裡的項目,`DropdownMenuSubTrigger` 型別不收 `disabled`。
   - consumer 自己傳的 `onClick` / `onFocus` / `aria-describedby` 照留(接在 DS 的前面 / 合併 id)。
   - Command / SelectMenu 同一套,做法差異(焦點留在搜尋框、cmdk 寫死跳過停用項)住 `../Command/command.spec.md`「邊界案例」Disabled item。機械 `scripts/gates/browser/disabled-reason-invariant.mjs` MENU-*。
+- **打開選單的那一下放開,不選項目、選單留著**:選單在觸發鈕按下時就打開;寬選單四側都放不下時會蓋住觸發鈕,放開就落在某一項上。按住拖到某一項再放開照樣選那一項。判準同右鍵選單(`../ContextMenu/context-menu.spec.md`「邊界案例」打開選單的那一下放開),同一支程式。【AI 判斷 2026-12-27】
 - **Loading(子選單或項目還在抓)**:DropdownMenu 沒有 loading 參數,consumer 二選一:在 `<DropdownMenuSub>` 裡條件性渲一列 `<DropdownMenuItem disabled>`(轉圈 + 「載入中…」),或抓資料前先停用整個觸發鈕。整份清單換成載入列的做法屬 SelectMenu。
 - **Empty(沒有項目)**:consumer 渲一列 `<DropdownMenuItem disabled>` 寫「無可用動作」,不渲空選單。
 - **Dark mode / density**:走 MenuItem + Popover SSOT 自動 adapt;density 不鎖、跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;鎖 md 會讓項目高對不上 lg 的觸發點;經 Portal 掛到 body 仍讀得到區塊的密度 —— `lib/overlay-density.tsx`),SSOT 見 `tokens/density/density.spec.md`。

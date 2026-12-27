@@ -7,6 +7,7 @@
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#A11y 預設 「焦點停著的那一項被拿掉 → 下一項,沒有就上一項,一項都沒有就停在選單本身。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「列高、留白、整列寬與停用時按了不做事都跟一般項目一樣,不論那個元素原本怎麼排字。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「照一般項目畫、放在字的位置,點這一列或按 `Enter` 時替使用者按它。」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#邊界案例 「打開選單的那一下放開,不選項目、選單留著」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 + show-all navigator dropdown 「選單項跟可見的 chip 一起停用,不能從選單改選取」
  * @font-independent: 選單項包使用端元素那一段的 Range 只取每一列字的左緣與上緣,跟同一個選單裡的一般項目比相對位置;字都靠左排、同一個字級,換字型兩邊一起動
  * @gate-contract
@@ -23,6 +24,7 @@
  *       W1 把開關改回可聚焦且在無障礙樹裡(= Switch 自己接點擊的舊寫法)、W2 點了列就送 Esc(= 選了就關)、W3 吞掉整列上的空白鍵 / Enter,三格都必須判紅;
  *       O1–O4 的對照組改的是 DS 原始碼(OWN_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
  *       RM 的對照組改的是 dropdown-menu-item-removal.ts(REMOVAL_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
+ *       PR 的對照組改的是 dropdown-menu-keyboard.ts(PRESS_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
  *       story 開不起來或層數 / 焦點量不到 = INSTRUMENT-FAIL,不算通過也不算對照組抓到
  *   綠: 沒弄壞時必須綠;「下一站」的正確答案由瀏覽器在選單關著時實按一次得出(不由本閘自算),每個情境重開 story,
  *       層數與焦點身分以 waitForFunction 逐影格等到再判,判定式是純函式(判定表 scripts/tests/gates/browser/test-dropdown-menu-keyboard-invariant.mjs,含量不到那幾格)
@@ -74,6 +76,8 @@
  *   O4 className / style 寫成函式(NavLink):兩個都套用得到(judgeFunctionStyled)
  *   RM 選單開著、焦點(或滑鼠)停在一項上,產品這時把它拿掉(權限變了、藏起來、變成停用)→ 焦點接到該接的那一項、不掉到頁面,再按 ↓ 走得動(REMOVAL_CASES;judgeItemRemoval)。
  *      修前(0.1.0-beta.168 前)除了鎖焦點的選單都掉到頁面、方向鍵從此不動。不用 story:DS 原始碼直接打包進空白頁
+ *   PR 選單蓋住指標打開時,打開它的那一下放開(滑鼠、手指、右鍵選單長按)→ 沒選到項目、選單留著;按住拖到某一項再放開 → 選那一項(PRESS_CASES;judgeOpeningPress)。
+ *      0.1.0-beta.168 前下拉選單的滑鼠與手指、右鍵選單的長按都會選到指標底下那一項。不用 story:DS 原始碼直接打包進空白頁
  * 對照組(--selftest):在頁面上掛 capture 監聽把舊行為造回來 ——
  *   Tab 被吞(= Radix 擋 Tab)、Esc 改成「點外面」(= 一次全關)、浮鈕選單**卸載後**下一個 macrotask 把焦點搶回浮鈕
  *   (= 舊 onCloseAutoFocus 的真實時序,不是閘自己睡完再 .focus())—— 每個情境都必須被判紅,儀器才算有效。
@@ -209,6 +213,82 @@ export function judgeDisabledOwnElement({ ranDisabled, openAfter, ranEnabled }) 
 export function judgeItemRemoval({ before, from, frames, down, expected }) {
   if (unmeasured(before) || before !== from || !frames?.length || frames.some(unmeasured) || unmeasured(down)) return 'instrument'
   return frames.every((at) => at === expected.to) && down === expected.down ? 'pass' : 'fail'
+}
+
+/** 打開選單的那一下放開:`under` = 放開前指標底下是不是選單(拖選時 = 那一項),不是就沒量到;`picked` = 選到幾項 */
+export function judgeOpeningPress({ under, picked, openAfter, expected }) {
+  if (under !== true || unmeasured(picked) || unmeasured(openAfter)) return 'instrument'
+  return picked === expected.picked && openAfter === expected.openAfter ? 'pass' : 'fail'
+}
+
+// ── 打開選單的那一下放開(PR):DS 原始碼直接打包進空白頁;項目寬到左右放不下、多到上下放不下 → 選單蓋住指標 ──
+const PRESS_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Button } from '@/design-system/components/Button/button'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
+const files = Array.from({ length: 30 }, (_, i) => <DropdownMenuItem key={i} onSelect={() => { window.__picked++ }}>{'第三季各區業績與成本分析報告(含附件與會議紀錄)'.repeat(4) + (i + 1)}</DropdownMenuItem>)
+const MENUS = {
+  下拉: <DropdownMenu><DropdownMenuTrigger asChild><Button data-press>最近開過的檔案</Button></DropdownMenuTrigger><DropdownMenuContent side="right">{files}</DropdownMenuContent></DropdownMenu>,
+  右鍵: <ContextMenu><ContextMenuTrigger asChild><button type="button" data-press>合約.pdf</button></ContextMenuTrigger><ContextMenuContent>{files}</ContextMenuContent></ContextMenu>,
+}
+const root = createRoot(document.getElementById('root')); let n = 0
+window.__show = (menu) => { window.__picked = 0; flushSync(() => root.render(<TooltipProvider key={++n}><div style={{ padding: '300px 0 0 330px' }}>{MENUS[menu]}</div></TooltipProvider>)) }
+root.render(<p data-ready>空的</p>)
+`
+const PRESS_FILE = 'components/DropdownMenu/dropdown-menu-keyboard.ts'
+const STAYS = { picked: 0, openAfter: 1 }
+const PRESS_CASES = [
+  { name: '下拉選單,滑鼠按一下 → 沒選到、留著', menu: '下拉', by: '滑鼠', expected: STAYS },
+  { name: '下拉選單,手指點一下 → 沒選到、留著', menu: '下拉', by: '手指', expected: STAYS },
+  { name: '右鍵選單,手指長按 → 沒選到、留著', menu: '右鍵', by: '手指', expected: STAYS },
+  { name: '下拉選單,按住拖到一項再放開 → 選那一項', menu: '下拉', by: '拖過去', expected: { picked: 1, openAfter: 0 } },
+]
+const PRESS_MUTANTS = [
+  { id: '下拉選單沒接上(修前)', apply: (src) => replaceOnce(src, /\n {6}ignoreOpeningRelease\(doc, [^\n]*/, ''), red: ['下拉選單,滑鼠按一下 → 沒選到、留著', '下拉選單,手指點一下 → 沒選到、留著'] },
+  { id: '只擋滑鼠放開,不擋手指放開後補的 click(修前的右鍵選單)', apply: (src) => replaceOnce(src, /\n {2}doc\.addEventListener\('click', onClick, true\)/, ''), red: ['下拉選單,手指點一下 → 沒選到、留著', '右鍵選單,手指長按 → 沒選到、留著'] },
+  { id: '不看拖了多遠,放開一律不選', apply: (src) => replaceOnce(src, /< DRAG_ACTIVATION_DISTANCE_PX/, '< Infinity'), red: ['下拉選單,按住拖到一項再放開 → 選那一項'] },
+]
+/** 四種按法各一列;`selftest` = 逐個弄壞重跑。自己開瀏覽器(要觸控) */
+export async function runOpeningPress({ repo, selftest, rec, launchBrowser, settle }) {
+  const browser = await launchBrowser(), context = await browser.newContext({ viewport: { width: 1100, height: 640 }, hasTouch: true }), pr = await context.newPage()
+  try {
+    const css = await compileDsCss({ root: repo, extraSources: [PRESS_HARNESS] }), cdp = await context.newCDPSession(pr)
+    const touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at.x, y: at.y }] : [] })
+    for (const mutant of selftest ? PRESS_MUTANTS : [null]) {
+      const mutate = mutant && mutantFor(repo, PRESS_FILE, mutant.apply)
+      const code = await bundleDsHarness({ root: repo, harness: PRESS_HARNESS, harnessName: 'dropdown-menu-opening-press-harness.tsx', mutate: mutate ?? undefined })
+      mutate?.assertApplied()
+      const mounted = await mountHarness(pr, code, '[data-ready]')
+      await pr.addStyleTag({ content: css })
+      for (const c of PRESS_CASES) {
+        await pr.mouse.move(2, 2)
+        await pr.evaluate((menu) => window.__show(menu), c.menu)
+        await settle(pr, { frames: 10 })
+        const box = await pr.locator('[data-press]').boundingBox()
+        let at = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
+        if (c.by === '手指') await touch('touchStart', at)
+        else { await pr.mouse.move(at.x, at.y); await pr.mouse.down() }
+        await pr.waitForSelector('[role="menu"][data-state="open"]', { timeout: 3000 }).catch(() => { throw new InstrumentError(`${c.name}:選單打不開`) })
+        await settle(pr, { frames: 10 })
+        if (c.by === '拖過去') { at = { x: at.x + 40, y: at.y + 80 }; await pr.mouse.move(at.x, at.y, { steps: 5 }) }
+        const under = await pr.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[role="menuitem"]'), at)
+        if (c.by === '手指') await touch('touchEnd')
+        else await pr.mouse.up()
+        await settle(pr, { frames: 20 })
+        const got = await pr.evaluate(() => ({ picked: window.__picked, openAfter: document.querySelectorAll('[role="menu"][data-state="open"]').length }))
+        rec(`PR${mutant ? `(${mutant.id})` : ''} ${c.name}`, judgeOpeningPress({ ...got, under, expected: c.expected }), `放開前指標底下${under ? '是一項' : '不是選單的項目'};選到 ${got.picked} 項,選單開著 ${got.openAfter} 層`, { sabotaged: !!mutant?.red.includes(c.name) })
+      }
+      mounted.dispose()
+    }
+  } catch (error) {
+    if (!(error instanceof InstrumentError)) throw error
+    rec('PR', 'instrument', error.message)
+  }
+  return browser
 }
 
 // ── 焦點那一項被拿掉(RM):DS 原始碼直接打包進空白頁 ──
@@ -968,6 +1048,9 @@ async function main() {
     rec('RM', 'instrument', error.message)
   }
   await closeBrowserBetweenRounds(removalBrowser)
+
+  // PR:打開選單的那一下放開
+  await closeBrowserBetweenRounds(await runOpeningPress({ repo: REPO, selftest: SELFTEST, rec, launchBrowser, settle: settleAfterInteraction }))
 
   // CH3:Chip 整排停用(另開一個瀏覽器,打包原始碼)
   const chipBrowser = await launchBrowser(); const chips = await chipBrowser.newPage({ viewport: { width: 1280, height: 800 } })
