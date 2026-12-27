@@ -17,7 +17,7 @@ benchmark:
 
 Coachmark 是**主動推送的功能介紹浮層**——anchor 到特定 UI 元素(或不指定錨點、固定在畫面右下角,見「固定在畫面右下角(不指定錨點)」),帶 media + title + description + footer 按鈕列,用於首次功能介紹 / onboarding 多步導覽 / 新功能提示。
 
-**實作基礎**:Popover 的 composition pattern——完全消費 Popover 的定位、動畫、焦點管理、overlay-surface padding 系統,不自寫浮層邏輯(不指定錨點時外層換成 Popover 的 `PopoverSurface`:同一份 Popover 外殼,不經 Radix 的定位、關閉層與焦點鎖;卡片本身仍是同一份)。差別:(1) **Header 可選**(`kind="tips" | "new-features" | ReactNode`;single-step 常無 header、multi-step tour 建議帶 header 提示整體脈絡),(2) 有 **Media 區**(可選,頂部 full-width 圖 / 截圖 / illustration),(3) Footer 是 `justify-between`(左 step 計數 / 右 actions)而非 `justify-end`,(4) Footer 上方**不畫分隔線**(見「與 Popover 的關係」)。
+**實作基礎**:Popover 的 composition pattern——完全消費 Popover 的定位、動畫、焦點管理、overlay-surface padding 系統,不自寫浮層邏輯(不指定錨點時外層換成 Popover 的 `PopoverSurface`:同一份 Popover 外殼,不經 Radix 的定位、關閉層與焦點鎖;卡片本身仍是同一份)。差別:(1) **Header 可選**(`kind="tips" | "new-features" | ReactNode`;single-step 常無 header、multi-step tour 建議帶 header 提示整體脈絡),(2) 有 **Media 區**(可選,頂部 full-width 圖 / 截圖 / illustration),(3) Footer 左邊多一個 step 計數,(4) Footer 上方**不畫分隔線**(見「與 Popover 的關係」)。
 
 **Layout Family**:非上述 family — composite / multi-section(Media / Body / Footer 多區塊組合)。
 

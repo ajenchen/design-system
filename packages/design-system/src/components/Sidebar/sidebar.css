@@ -79,7 +79,7 @@
   display: none;
 }
 
-/* 群組之間的分隔線:0 高的盒加 1px 透明上框、底色鋪到框底下(縮放頁面時線不變細,同 Separator)。九個長 class 收成一個短名字 */
+/* 群組之間的分隔線:0 高的盒加 1px 透明上框、底色鋪到框底下(縮放頁面時線不變細,同 Separator) */
 @utility sidebar-group-line {
   & + &::before {
     content: "";

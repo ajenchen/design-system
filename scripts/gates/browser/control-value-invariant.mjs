@@ -23,7 +23,7 @@
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *        量字的那一列(group-names 窄到換行)靠中文字寬把版面撐成要量的樣子,先確認中文由真的中文字型畫(probeCjkFont);不成立 = 儀器失效。
- *   註: 2026-12-27 從 field-view-font-size-invariant.mjs 拆出來(那一支在 CI 跑到 180 秒的單支上限);列、突變、判定一字沒改。同一天有浮層的欄位那一段再拆到 picker-open-invariant.mjs(同一個原因)。
+ *   註: 2026-12-27 從 field-view-font-size-invariant.mjs 拆出來(那一支在 CI 跑到 180 秒的單支上限)。同一天有浮層的欄位那一段再拆到 picker-open-invariant.mjs(同一個原因)。
  *
  * 用法:
  *   node scripts/gates/browser/control-value-invariant.mjs                判定(現行原始碼;不需要 storybook 建置,只需要 Chromium)

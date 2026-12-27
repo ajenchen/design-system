@@ -442,7 +442,7 @@ const firstHalf = async () => {
     lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 5 && shiftGroups.length === 5,
     `<line> ${lineTags.length} 個、其中帶 transform ${lineTags.filter((t) => /transform/u.test(t)).length} 個;函式體 transform ${shifts.length} 處、帶位移的群組 [${shiftGroups.join(',')}]`)
   // 幾何:骨架底的色條尺寸 = 規格寫的 `Skeleton` 尺寸(h-3 w-3/5 / 系統欄 h-4 w-4;data-table-scroll-performance.spec.md「樣子」)。
-  // 虛線的樣式只能吃數字,所以在這裡把規格與程式兩份對起來:一邊改了、另一邊沒跟 → 紅。(2026-12-26 前對的是灰列的 class,灰列已拿掉)
+  // 虛線的樣式只能吃數字,所以在這裡把規格與程式兩份對起來:一邊改了、另一邊沒跟 → 紅。
   const shell = skeletonGeometryInSpec()
   record('S1', '規格寫的骨架尺寸找得到(h-N w-A/B / 系統欄 h-N w-N)', !!shell, '找不到 data-table-scroll-performance.spec.md「樣子」的尺寸')
   if (shell) {

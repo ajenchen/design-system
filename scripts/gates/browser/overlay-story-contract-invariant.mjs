@@ -381,7 +381,7 @@ function runStatic(files, { quiet = false } = {}) {
     }
     visit(sf)
   }
-  // S13 Coachmark 頁腳靠右的理由:對齊的 owner 是 overlay-surface.spec.md(SurfaceFooter justify-end,單側 justify-between);
+  // S13 Coachmark 頁腳靠右的理由:對齊的 owner 是 overlay-surface.spec.md(SurfaceFooter justify-end);
   // action-bar.spec.md「對齊方向的決定」只講「標題」—— 把「計數 / 步數」說成那一條的條件 = 編出來的理由(M36;覆核 2026-10-21 題 3:單步卡沒有計數照樣靠右)
   for (const [rel, src] of files) {
     if (!rel.startsWith('packages/design-system/src/') || !/\.(md|tsx)$/.test(rel)) continue

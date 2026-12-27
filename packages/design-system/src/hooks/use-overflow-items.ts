@@ -689,7 +689,7 @@ export function useOverflowMenuOpen(empty: boolean): { open: boolean; onOpenChan
  *   - 項目、觸發鈕、分隔線都是容器的**直接子項**,同一排 flex、間距用 `gap`(`ButtonGroup` 就是)。中間不得夾 `display: contents` 的包裝。
  *   - 容器的寬**不由內容決定**(`flex-1 min-w-0`、`w-full`…);依內容寬的容器量不出放不放得下:攤開就變寬,永遠「放得下」;
  *     有 `iconOnlyFallback` 時反過來 —— 收成圖示後容器跟著變窄,量到的一直是放不下,放寬也變不回有字(2026-12-04 BL-183 實測)。
- *     `Toolbar`(`data-toolbar`)例外,放在依內容寬的外層也收得對:少掉的寬由本 hook 補(action-bar.spec.md 七「收了幾顆不改變它要多寬」)。
+ *     `Toolbar`(`data-toolbar`)例外,放在依內容寬的外層也收得對:少掉的寬由本 hook 補(action-bar.spec.md 七「收了幾顆、幾顆只剩圖示,都不改變它要多寬」)。
  *   - 容器裡可以另有**不註冊、可壓縮**的子項(action-bar.spec.md 七「搜尋框 / 標題」的可壓縮項目):會撐開的標題 / 搜尋框(`flex-1`)、
  *     會縮但不撐開的並排下拉。每一個都要寫明確下限(`min-w-*`,不得是 0),hook 量的時候不讓它撐開、以下限計 —— 先縮到下限、按鈕才收,
  *     收到哪一階只看容器寬,與它的內容(標題、下拉的值)長短無關;下限是 0 卻有內容的帶 `data-overflow-floor-missing`。
@@ -1134,7 +1134,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       const iconOnly = done.filter((o) => o.kind === 'label' && !collapsed.has(o.i)).map((o) => o.i).sort((a, b) => a - b)
       const menu = done.filter((o) => o.kind === 'menu').map((o) => o.i).sort((a, b) => a - b)
       apply(collapsed)
-      // 不補的話收了就跟著變窄,外面再放寬也不知道
+      // 為什麼要補:見上方 `onFolded`
       const room = contentAt[0] - contentAt[k] - triggerAt[k]
       pad(room)
       onFolded?.(container, Math.max(0, room))

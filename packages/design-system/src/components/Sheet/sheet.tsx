@@ -140,7 +140,7 @@ interface SheetContentProps
 }
 
 // AutoFocus canonical(對齊 Dialog)— 見 dialog.tsx handleOpenAutoFocus 註解
-/** @internal DS 預設 open-focus(首個 body 互動元素)。2026-10-01 起 SheetContent 會**組合** consumer 的 onOpenAutoFocus(consumer 先跑、
+/** @internal DS 預設 open-focus(在 body 裡找落點)。2026-10-01 起 SheetContent 會**組合** consumer 的 onOpenAutoFocus(consumer 先跑、
  *  沒擋預設才走這支),不再被 `{...props}` 整支蓋掉;自訂前置行為(記下開啟者等)後仍可 import 接力呼叫。
  *  比對只住 lib/focus-after-trigger.ts `firstOpenFocusTarget`(Dialog / Popover 同一支):排除停用(含 `aria-disabled="true"`:忙碌 / 握著焦點時被停用的
  *  Button 不轉原生 disabled)與不在 Tab 路上的(2026-12-04 前自寫選擇器,Select 的表單鏡像輸入框 aria-hidden + tabindex=-1 會被選中,b160 審查 N9)。 */
@@ -250,7 +250,7 @@ SheetHeader.displayName = "SheetHeader"
 // 捲軸必用 ScrollArea(跨 OS 一致、不吃寬度)— 不自寫 overflow-y-auto。
 // padding 搬進 viewport inner div:左右 px-loose;上下由容器自己給(data-layout-body="fill":側板擋住頁面 = 規則 4 第 1 列,
 // 底依最後一個東西的邊緣 element 48 / bounded loose / unbounded 0;實作 tokens/layoutSpace/layoutSpace.css,同 DialogBody)。
-// data-sheet-body:讓 SheetContent onOpenAutoFocus 找得到 body 第一個互動元素
+// data-sheet-body:讓 SheetContent onOpenAutoFocus 在 body 裡找落點
 //
 // ── List-as-region 場景(menu / nav / settings list)──
 // 不再提供 `flush` variant(2026-05-01 移除)。canonical = consumer 撤左右、清單外框標 unbounded,上下由容器自己判成 0(2026-11-27 起頂部也自判):

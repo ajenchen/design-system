@@ -475,7 +475,7 @@ DialogHeader.displayName = "DialogHeader"
 // (對話框擋住頁面 = layoutSpace.spec.md 規則 4 第 1 列),上依第一個東西的邊緣(element → tight,bounded → loose、unbounded → 0,同下)、底依最後一個東西的邊緣:element → bottom 48、
 // 有框的表格 / 卡片(data-layout-region="bounded")→ loose、自帶上下內距的清單(unbounded)→ 0。實作住 tokens/layoutSpace/layoutSpace.css,
 // 本檔不寫底距的值(2026-11-17 A102:修前寫死 pb-bottom,A18 的「對話框裡放表格」因此底部 48、照規則應 16 / 24)。
-// data-dialog-body:讓 DialogContent onOpenAutoFocus 找得到 body 第一個有意義互動元素(避免 focus 到 close X)
+// data-dialog-body:讓 DialogContent onOpenAutoFocus 在 body 裡找落點(避免 focus 到 close X)
 //
 // ── List-as-region 場景(menu group / Cmd+K)──
 // 不再提供 `flush` variant(2026-05-01 移除,先前曾叫 `variant="list"`)。

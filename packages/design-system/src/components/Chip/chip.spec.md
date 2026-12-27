@@ -156,7 +156,7 @@ Chip 的 overflow 處理有三種模式(細節見「Overflow 三種模式」;該
 | `scroll` | 單行、水平滾動，邊緣 fade mask 指示還有內容 | Toolbar / header filter 必須單行 |
 | `menu` | 單行水平捲動;dropdown(`ChevronDown` trigger)永遠列出全部 chip(show-all navigator)| 單行且需要完整選項可見（ListView toolbar）|
 
-**跟別的東西排在一起**(跟標題同一排、靠右、置中、直排靠一側):三種 layout 與單獨的 assist chip 都一樣,分到多寬就在那個寬裡換行、捲動、收進選單或截斷,不凸出外層。同一排誰先讓照 `../../patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級」:旁邊寫 `flex-1` 加下限的(標題、搜尋框)先縮到下限,標籤才讓;依內容寬的(下拉)跟標籤照比例一起讓。單獨一顆也是,不另外量旁邊有多寬:旁邊的東西一換,量到的就過期【AI 推導 2026-12-27】。閘 `scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`beside` 組)。
+**跟別的東西排在一起**(跟標題同一排、靠右、置中、直排靠一側):三種 layout 與單獨的 assist chip 都一樣,分到多寬就在那個寬裡換行、捲動、收進選單或截斷,不凸出外層。同一排誰先讓照 `../../patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級」的「自己會收的一排」那一列,單獨一顆也是【AI 推導 2026-12-27】。閘 `scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`beside` 組)。
 
 **`scroll` / `menu` 放進有內距的容器**:容器左右那一份內距改由 ChipGroup 的 `className` 帶 —— `className` 加在被捲的內容上(`chip.tsx` ScrollChipGroup / MenuChipGroup);`menu` 右邊接 ⌄,只搬左邊。容器怎麼讓出那一份、為什麼 → `../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界(留白放進捲動內容)」。
 

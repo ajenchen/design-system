@@ -115,7 +115,7 @@ Pagination 是「大量資料切成多頁後的位置導覽」——顯示當前
 
 - 放得下 → 完整形態;放不下 → 照下表從階 1 開始一次砍一樣,砍到放得下為止;容器變寬就照順序放回來。
 - **跟別的東西排在一起、或寬跟著內容走時一樣收**(跟標題同一排、靠右、置中、直排、外層依內容寬;完整與只有頁碼都一樣):收起來之後照樣跟外層要完整形態那麼寬【AI 推導】。不這樣,收了就少要一點寬,外層拉寬時它不會跟著變寬,就放不回來;收得起來的標籤列已經是同一個做法(`lib/hug-room.ts` 檔頭)。所以外層依內容寬時,收起來的外層會比頁碼寬。只有頁碼時,多出來的空白照它原本站的位置放:靠右的照樣靠右、置中的照樣置中。
-- **同一排誰先讓**照 `../../patterns/action-bar/action-bar.spec.md`「自己會收的一排」那一列:標題寫 `flex-1` 加明確下限,就是標題先縮到下限,分頁列才收;沒這樣寫、只是會縮的,兩邊一起縮,分頁列收到最窄就停,剩下的由標題讓。旁邊的東西之後才變(多一顆鈕、標題換長短、間距變大)也一樣【AI 推導】。
+- **同一排誰先讓**照 `../../patterns/action-bar/action-bar.spec.md`「自己會收的一排」那一列:兩邊一起縮時,分頁列收到最窄就停,剩下的由標題讓。旁邊的東西之後才變(多一顆鈕、標題換長短、間距變大)也一樣【AI 推導】。
 - **每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄 —— 2026-09-04 user 原話(逐字)「pagination rwd確實要保持固定的瀏覽模式」。因此不照 Carbon(窄時藏掉頁碼、只留筆數範圍與 ◀▶,[_pagination.scss#L60-L72](https://github.com/carbon-design-system/carbon/blob/593de4deda2d96f47f71cdfc9b30d07bd1302304/packages/styles/scss/components/pagination/_pagination.scss#L60-L72))、也不照 Ant `simple`(數字換成 `n / N`,rc-pagination [#L423-L424](https://github.com/react-component/pagination/blob/f71d381edfabb6047ff5f1f3d8a82651f1377fcd/src/Pagination.tsx#L423-L424))。
 
 | 階 | 砍掉什麼 | 性質 |

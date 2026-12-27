@@ -680,7 +680,7 @@ function TaskDetailTwoColumnDialog() {
         >
           <DialogTitle>{task.key} {task.title}</DialogTitle>
         </DialogHeader>
-        {/* data-dialog-body:開啟時焦點落在兩欄區第一個互動元素(dialog.tsx onOpenAutoFocus 只認這個標記);DialogBody 自帶單一 ScrollArea,兩欄要各自捲動,所以兩欄區自己組 */}
+        {/* data-dialog-body:開啟時焦點在兩欄區裡找落點(dialog.tsx onOpenAutoFocus 只認這個標記);DialogBody 自帶單一 ScrollArea,兩欄要各自捲動,所以兩欄區自己組 */}
         <div data-dialog-body className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
             <ScrollArea key={task.key} fillX fillY className="min-h-0 flex-1">
@@ -870,7 +870,7 @@ function PersonalSettingsDialog() {
         <DialogHeader>
           <DialogTitle>個人設定</DialogTitle>
         </DialogHeader>
-        {/* data-dialog-body:開啟時焦點落在兩欄區第一個互動元素(dialog.tsx onOpenAutoFocus 只認這個標記);兩欄各自捲動,所以兩欄區自己組 */}
+        {/* data-dialog-body:開啟時焦點在兩欄區裡找落點(dialog.tsx onOpenAutoFocus 只認這個標記);兩欄各自捲動,所以兩欄區自己組 */}
         <div data-dialog-body className="flex min-h-0 flex-1">
           <SettingsSectionNav section={section} onSectionChange={setSection} />
           <div className="flex min-w-0 flex-1 flex-col">
@@ -1118,7 +1118,7 @@ function WorkflowStatusesDialog() {
         <DialogHeader>
           <DialogTitle>功能開發的狀態</DialogTitle>
         </DialogHeader>
-        {/* data-dialog-body:開啟時焦點落在兩欄區第一個互動元素(dialog.tsx onOpenAutoFocus 只認這個標記);兩欄各自捲動,所以兩欄區自己組 */}
+        {/* data-dialog-body:開啟時焦點在兩欄區裡找落點(dialog.tsx onOpenAutoFocus 只認這個標記);兩欄各自捲動,所以兩欄區自己組 */}
         <div data-dialog-body className="flex min-h-0 flex-1">
           <div ref={mainRef} className="flex min-w-0 flex-1 flex-col">
             <ScrollArea fillX fillY className="min-h-0 flex-1">
