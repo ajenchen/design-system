@@ -1434,8 +1434,8 @@ const isFocusableSidebarTarget = (el: HTMLElement) => !(el as HTMLButtonElement)
 const isRenderedSidebarTarget = (el: HTMLElement) => el.getClientRects().length > 0
 
 /**
- * 哪些列能當落點(方向鍵與 Tab 停靠點共用)。整串看得見時,略過個別被藏起來的列;整串被藏(icon 模式收起的群組)時
- * 不看可見性,免得重新展開後整串 0 顆可 Tab(展開是祖先屬性變化,本串收不到 mutation)。
+ * 哪些列能當落點(方向鍵與 Tab 停靠點共用)。整串看得見時,略過個別被藏起來的列;整串被藏(產品在細列上把整組藏掉)時
+ * 不看可見性,免得側欄展開後整串 0 顆可 Tab(藏與露是祖先的變化,本串收不到 mutation)。收起的群組在細列上照樣畫出列,不屬於這種。
  */
 function sidebarRowNavigability(menu: HTMLElement, rows: SidebarMenuRow[]) {
   const checkRendered =
