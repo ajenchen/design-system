@@ -123,6 +123,7 @@ function tagRoom(list: HTMLElement, container: HTMLElement, totalCount: number, 
       })
     },
     whole: () => prefix[totalCount] + reserve,
+    some: () => Math.max(...prefix.slice(1).map((end, i) => end - prefix[i] - (i && gap))) + gap + plusWidth(totalCount) + reserve,
     least: () => plusWidth(totalCount) + room,
     ask() {
       if (asked !== null) write(asked)

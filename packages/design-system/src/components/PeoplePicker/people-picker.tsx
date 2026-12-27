@@ -327,7 +327,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
       // 那條(fieldWrapperStyles 的 size 字級)是 14px(2026-11-17 A100;閘 scripts/gates/browser/field-view-font-size-invariant.mjs)。
       // 表格格子本來就帶同一個 class(data-table.tsx 格子的 fieldDisplayTextClass),格內字級不變。
       return (
-        <div ref={ref} className={cn('flex grow min-w-0', fieldDisplayTextClass(size), className)} aria-label={ariaLabel} {...rest}>
+        <div ref={ref} className={cn('flex w-full max-w-max me-auto min-w-0', fieldDisplayTextClass(size), className)} aria-label={ariaLabel} {...rest}>
           {isEmpty
             ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             : isMulti

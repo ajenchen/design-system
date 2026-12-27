@@ -1,7 +1,8 @@
 /**
  * @internal — 收得起來的一列(標籤、頭像堆疊)露幾個:跟外層永遠要「全部露出來」的寬,分到多寬就露幾個,露幾個不改寬。
  *
- * 表格以外的,放標籤或頭像的那一格不拿內容當寬(`contain: inline-size`),寬由旁邊一個看不見的墊片給(`putWhole`):最多是全部露出來,最少是 0。
+ * 表格以外的,放標籤或頭像的那一格不拿內容當寬(`contain: inline-size`),寬由旁邊一個看不見的墊片給(`putWhole`):最多是全部露出來,
+ * 最少是最寬的一個加「+N」(外層照這個寬留位給它;欄位自己照樣壓得更窄)。
  * 所以走到同一個寬的路不同,結果也相同;只看自己這一格就夠,外面變了它會跟著變寬變窄。
  * 放不下時框比內容寬,「+N」右邊空一塊,跟填滿寬的欄位一樣。一排裡誰先讓、讓多少是使用端的事。
  * `contain: inline-size` 從 Chrome 105、Firefox 101、Safari 16 起支援(https://developer.mozilla.org/docs/Web/CSS/contain),
@@ -9,7 +10,7 @@
  */
 import { flushSync } from 'react-dom'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
-import { FIT_EPSILON_PX, keepTyping, layoutContentInlineSize } from '@/design-system/lib/layout-box'
+import { FIT_EPSILON_PX, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 
 /** 一列怎麼算。寫跟讀分開:每一步大家都做完才走下一步,瀏覽器排版的次數跟列數無關 */
 export interface Room {
@@ -19,6 +20,8 @@ export interface Room {
   read(): void
   /** 全部露出來,這一格要多寬 */
   whole(): number
+  /** 最寬的一個加「+N」,這一格要多寬 */
+  some(): number
   /** 這一格最窄多寬(「+N」),寫在它的 `min-inline-size` */
   least(): number
   /** 這一格這麼寬,露得了幾個 */
@@ -43,6 +46,8 @@ export interface RoomEntry {
   /** 上一次算完時這一格多寬、裡面的各多寬:一樣就不重算 */
   px?: number
   inside?: Map<Element, number>
+  /** 看著的:這一格與裡面的每一個 */
+  seen?: Set<Element>
 }
 
 /** 一樣就不寫:寫了瀏覽器就得重算樣式 */
@@ -59,17 +64,18 @@ const partsOf = ({ slot, stack }: RoomEntry): [host: HTMLElement, held: HTMLElem
  * 跟外層要「全部露出來」的寬。墊片的樣式在 Field/field.css,認 `data-field-hidden`(不認行內樣式:認的話整頁每改一次行內樣式都要重查)。
  * 多寬寫在 `grid-template-columns`(這一層是 flex,對它自己沒作用),墊片繼承:不會往下傳到每一顆標籤、頭像
  */
-const putWhole = ([host, held]: [HTMLElement, HTMLElement], px: number, gap: number): void => {
+const putWhole = ([host, held]: [HTMLElement, HTMLElement], min: number, px: number, gap: number): void => {
   put(held, 'contain', 'inline-size')
   if (!held.classList.contains('flex-1')) put(held, 'flex', '1 1 0%')
   if (host.dataset.fieldHidden !== `${gap}`) host.dataset.fieldHidden = `${gap}` // 墊片不多佔一道間隔
-  put(host, 'grid-template-columns', `minmax(0px, ${px}px)`)
+  put(host, 'grid-template-columns', `minmax(${min}px, ${px}px)`)
 }
 const dropWhole = ([host, held]: [HTMLElement, HTMLElement]): void => {
   held.style.removeProperty('contain')
   held.style.removeProperty('flex')
   host.removeAttribute('data-field-hidden')
   host.style.removeProperty('grid-template-columns')
+  if (host.dataset.overflowHost === '') host.style.removeProperty('min-inline-size')
 }
 
 function fit(entries: Iterable<RoomEntry>): void {
@@ -89,8 +95,11 @@ function fit(entries: Iterable<RoomEntry>): void {
     row.own = Math.max(held === row.entry.slot ? row.room.least() : 0, px(cs.paddingLeft) + px(cs.paddingRight)) + px(cs.marginLeft) + px(cs.marginRight)
   }
   for (const { parts, room, gap, own, entry } of rows) {
-    if (parts) putWhole(parts, Math.max(0, room.whole() - own), gap)
+    const whole = Math.max(0, room.whole() - own)
+    if (parts) putWhole(parts, Math.min(whole, Math.max(0, room.some() - own)), whole, gap)
     if (parts?.[1] === entry.slot) put(entry.slot, 'min-inline-size', `${room.least()}px`)
+    // 檢視的標籤列沒有外框:包著它的那一層自己只守「+N」,旁邊的欄位才不會被壓扁
+    if (parts?.[0].dataset.overflowHost === '') put(parts[0], 'min-inline-size', `${own}px`)
   }
   // 排出來了但沒有位(窄到只剩內距與箭頭)= 1:全部收成「+N」,不是「版面還沒好」
   for (const row of rows) row.px = layoutContentInlineSize(row.entry.slot)
@@ -107,12 +116,24 @@ function fit(entries: Iterable<RoomEntry>): void {
   }
 }
 /** 在繪製前算完、畫完 */
-const run = (entries: Iterable<RoomEntry>): void => keepTyping(() => flushSync(() => fit(entries)))
+const run = (entries: Iterable<RoomEntry>): void => flushSync(() => fit(entries))
 
 /** 掛在畫面上的每一列 */
 const live = new Set<RoomEntry>()
 const watchers = new Map<Element, Set<RoomEntry>>()
 let observer: ResizeObserver | undefined, stopFonts: (() => void) | undefined
+/** 看著這一格與裡面的每一個;已經看著的不再看一次 */
+function watch(entry: RoomEntry): void {
+  if (typeof ResizeObserver === 'undefined') return // 產品的單元測試沒有它:那裡沒有版面,全部照畫
+  const seen = (entry.seen ??= new Set())
+  for (const each of [entry.slot, ...(entry.inside?.keys() ?? [])]) {
+    if (seen.has(each)) continue
+    seen.add(each)
+    observer ??= new ResizeObserver(onSizes)
+    watchers.set(each, (watchers.get(each) ?? new Set()).add(entry))
+    observer.observe(each)
+  }
+}
 function onSizes(entries: ResizeObserverEntry[]): void {
   const stale = new Set<RoomEntry>()
   for (const { target, contentRect: { width } } of entries) if (!(target as HTMLElement).hidden) watchers.get(target)?.forEach((entry) => {
@@ -123,7 +144,7 @@ function onSizes(entries: ResizeObserverEntry[]): void {
   })
   if (!stale.size) return
   run(stale)
-  entries[0].target.getBoundingClientRect() // 當場排完版:瀏覽器輪到下一個觀察時才讀寬
+  stale.forEach(watch) // 藏著掛上的,打開時才量得到裡面有哪些
 }
 
 /** 這次畫面更新掛上的:insertion effect 登記,那時還沒有元素;鍵 = 畫面上的 `data-overflow-list`、`data-stack-id` */
@@ -149,7 +170,7 @@ export function enterRoom(el: HTMLElement, id: string, of: (el: HTMLElement) => 
       joined.set(each, entry)
       now.push(entry)
     }
-    keepTyping(() => fit(now))
+    fit(now)
   }
   const entry = joined.get(el)
   joined.delete(el)
@@ -159,17 +180,12 @@ export function enterRoom(el: HTMLElement, id: string, of: (el: HTMLElement) => 
   // 字型載完:收在「+N」裡的標籤變寬變窄,沒有尺寸通知
   if (!live.size) stopFonts = onFontsLoaded(() => { live.forEach((each) => { each.room = undefined }); run(live) })
   live.add(entry)
-  const seen = typeof ResizeObserver === 'undefined' ? [] : [entry.slot, ...(entry.inside?.keys() ?? [])] // 產品的單元測試沒有它:那裡沒有版面,全部照畫
-  for (const each of seen) {
-    observer ??= new ResizeObserver(onSizes)
-    watchers.set(each, (watchers.get(each) ?? new Set()).add(entry))
-    observer.observe(each)
-  }
+  watch(entry)
   return () => {
     typed.disconnect()
     live.delete(entry)
     if (!live.size) stopFonts?.()
-    for (const each of seen) {
+    for (const each of entry.seen ?? []) {
       const all = watchers.get(each)
       if (all?.delete(entry) && !all.size) { watchers.delete(each); observer!.unobserve(each) }
     }

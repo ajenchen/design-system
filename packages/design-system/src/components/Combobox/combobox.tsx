@@ -143,7 +143,7 @@ function ComboboxTagStack({
       {content}
     </div>
   )
-  return alone ? <div data-overflow-host="" className="flex flex-1 min-w-min">{row}</div> : row
+  return alone ? <div data-overflow-host="" className="flex flex-1 min-w-0">{row}</div> : row
 }
 
 // ── Types ───────────────────────────────────────────────────────────────────

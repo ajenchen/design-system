@@ -71,14 +71,3 @@ export function layoutContentBlockSize(el: Element): number {
   const cs = getComputedStyle(el)
   return layoutBorderBox(el).height - px(cs.paddingTop) - px(cs.paddingBottom) - px(cs.borderTopWidth) - px(cs.borderBottomWidth)
 }
-
-/**
- * 包住「先把那一排撐開、量完再收回來」的重算:撐開的那一刻,瀏覽器會把正在打字的輸入框捲到哪裡收短,收回來之後游標就捲不見了。
- * 先記下來,算完還回去(`lib/overflow-judge.ts` 量的時候也這樣做)。
- */
-export function keepTyping<T>(size: () => T): T {
-  const typing = document.activeElement, at = typing?.scrollLeft, atEnd = at && at > typing!.scrollWidth - typing!.clientWidth - 2, result = size()
-  // 本來就捲到底的(游標在最後)留在底:旁邊先變窄的那一格,瀏覽器已經把位置收短過
-  if (at) typing!.scrollLeft = atEnd ? typing!.scrollWidth : at
-  return result
-}

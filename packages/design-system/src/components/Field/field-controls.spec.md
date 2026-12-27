@@ -218,8 +218,8 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 | Textarea | 不收(多行輸入一律撐滿) |
 
 - **實作只有一份**:所有收 `width` 的控件一律經 `field-wrapper.tsx` 的 `fieldWidthVariant` / `fieldWidthStyle`。Input / NumberInput / LinkInput 的 HTML 原生 `width` / `height` 已從型別拿掉(對文字輸入沒有作用,寫了不報錯也不生效)。這兩支沒有公開出口:產品自己寫的控件,寬度由產品給在自己的外框上。
-- **裝好幾個值的欄位不收 `hug`**(Combobox、PeoplePicker 多選;2026-12-27,待使用者確認):值有幾個會變,放不下又要收成「+N」,依內容寬就有時貼齊內容、有時不貼齊。寫 `width="hug"` 型別會報錯;執行時還是拿到(JavaScript、繞過型別)就當 `fill`。工具列、並排時給數字;要靠內容決定寬的那一塊,欄位照樣寫 `fill`,由外層收縮。
-- **標題旁邊放一小排欄位**:標題寫 `flex-1 min-w-40`,裝欄位的那一排不寫 `flex-1`,欄位才不會在標題還有得讓時先收成「+N」;多選給數字寬最穩【AI 判斷 2026-12-27】。
+- **裝好幾個值的欄位不收 `hug`**(Combobox、PeoplePicker 多選;2026-12-27 使用者有條件同意,條件是更貼近最佳實務;Element Plus 的 Select 從 2.5.0 起預設也是整排寬 <https://element-plus.org/en-US/component/select>):值有幾個會變,放不下又要收成「+N」,依內容寬就有時貼齊內容、有時不貼齊。寫 `width="hug"` 型別會報錯;執行時還是拿到(JavaScript、繞過型別)就當 `fill`。工具列、並排時給數字;要靠內容決定寬的那一塊,欄位照樣寫 `fill`,由外層收縮。
+- **標題旁邊放一小排欄位**:標題寫 `flex-1 min-w-40`,裝欄位的那一排寫 `min-w-0`,欄位才拿得到該有的寬、不會在標題還有得讓時先收成「+N」;短標題寫 `shrink-0` 才不會被壓短。一排裡誰讓多少由使用端這樣寫,欄位自己只說「最少放得下最寬的一個加『+N』」,不看旁邊是誰。多選給數字寬最穩【AI 判斷 2026-12-27,待使用者確認】。
 - **`hug` 何時不用**:form 直欄(fill 對齊)、DataTable cell(naked 已 `!h-full` 滿格,cell 寬由 column 管)
 - **欄位內搜尋讓位不改欄寬**:可搜尋欄位打開時,用文字畫的值讓位給搜尋框,原本的寬留在那一格 —— hug 欄位打開前後、打的字沒超過那段值之前欄寬不變,打的字比值寬才跟著長。單選、多選(只選「不限」、PeoplePicker 多人只選 1 位的名字)同一條(規則 `../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」、`../PeoplePicker/people-picker.spec.md` §C;單選實作 `../Select/select.tsx` `CustomSelectTriggerContent`;閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs`)。
 - **多選文字標籤不縮成只剩「+N」**:可見數量的是「全部攤開」那一刻的寬,不受上一次決定影響 —— 三顆放得下就三顆都在,容器(`max-w-full`)真的放不下才收進「+N」;父層再變寬就放回去(規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`)。
