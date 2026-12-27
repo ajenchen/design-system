@@ -8,6 +8,7 @@
  *   保證: 水平欄位組:組、列、其他東西自己寫了排法或寬時,每個框跟一般直欄同位置同大小;都沒寫時標籤欄同寬;列數變多時,算樣式的時間照列數增加、不照平方(columns-cost)。
  *        標籤裡沒有空白的長字(label-long-word):標籤在上、在左、在組裡都在字中間斷,不超出外層、不蓋到控件;短標籤不斷開(寬照內容的表格格子裡也是)。
  *        標籤旁的 ⓘ(label-info):標籤換成幾行都對第一行中線、標籤列不因它變高;ⓘ 上下的空白照舊算標籤的空白處(label-info-blank)。
+ *        手風琴標題的箭頭(accordion-chevron)同一條:標題換成幾行都對第一行中線;打開照樣轉 180°、停用照樣變灰;標題裡放兩塊時,中間那塊兩側一樣寬。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *   註: 2026-12-27 從 field-view-font-size-invariant.mjs 拆出來(那一支在 CI 跑到 180 秒的單支上限);列、突變、判定一字沒改。
@@ -44,6 +45,7 @@ import { Input } from '@/design-system/components/Input/input'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { Button } from '@/design-system/components/Button/button'
 import { ChartContainer } from '@/design-system/components/Chart/chart'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/design-system/components/Accordion/accordion'
 import { cn } from '@/lib/utils'
 const w = window as any
 const F = ({ label = '姓名', ...p }: any) => <Field data-m="" {...p}><FieldLabel>{label}</FieldLabel><Input /></Field>
@@ -101,8 +103,11 @@ const INFO_LABEL = '供應商統一編號與稅籍登記地址'
 const INFO_CASES = ['vertical', 'horizontal'].flatMap((orientation) => ['text-caption', undefined, 'text-h5'].flatMap((look) => [['一般', {}], ['必填', { required: true }], ['必填加選填字', { required: true, extra: '（選填）' }], ['次要動作', { action: '重設' }]].map(([what, p]: any) => [[orientation, look ?? '預設字級', what].join(' '), orientation, look, p])))
 const InfoField = ({ orientation, look, wide, info, p: { extra, action, ...p } }: any) => <div data-info={info ? '' : undefined} data-bare={info ? undefined : ''} style={{ width: wide ? 700 : orientation === 'vertical' ? 150 : 340 }}><Field orientation={orientation} {...(orientation === 'horizontal' ? { labelWidth: wide ? 400 : 150 } : {})} {...p}><FieldLabel className={look} info={info}>{INFO_LABEL}{extra}</FieldLabel>{action && <FieldLabelAction>{action}</FieldLabelAction>}<Input /></Field></div>
 const Infos = () => <>{INFO_CASES.flatMap(([name, orientation, look, p]: any) => [false, true].map((wide) => <section key={name + wide} data-name={name + (wide ? ' 一行' : ' 換行')} style={{ marginBottom: 16 }}><InfoField {...{ orientation, look, wide, p }} info="開立公司發票才需要填寫" /><InfoField {...{ orientation, look, wide, p }} /></section>))}</>
+// 手風琴標題:三種字級 × 收合、打開、停用,各畫寫死換行的兩行與一行兩份(不靠字寬折行)
+const CHEVRONS = ['text-caption', undefined, 'text-h5'].flatMap((look) => [['收合', {}], ['打開', { open: true }], ['停用', { disabled: true }]].flatMap(([state, p]: any) => [2, 1].map((lines) => ({ name: [look ?? '預設字級', state, lines + ' 行'].join(' '), look, lines, ...p }))))
+const Chevrons = () => <>{CHEVRONS.map(({ name, look, lines, open, disabled }: any) => <section key={name} data-name={name} data-lines={lines} style={{ width: 400 }}><Accordion type="single" collapsible defaultValue={open ? 'a' : undefined}><AccordionItem value="a" disabled={disabled}><AccordionTrigger className={look}><span>取消訂閱後{lines > 1 && <br />}資料會保留多久？</span></AccordionTrigger><AccordionContent>保留 90 天。</AccordionContent></AccordionItem></Accordion></section>)}<Accordion type="single" style={{ width: 400 }}><AccordionItem value="a"><AccordionTrigger data-two=""><span>付款方式</span><span>12 筆</span></AccordionTrigger></AccordionItem></Accordion></>
 const root = createRoot(document.getElementById('root')!)
-w.__show = (id: string) => root.render(id === 'label-info' ? <TooltipProvider key={id}><div data-case={id}><Infos /></div></TooltipProvider> : id === 'label-word' ? <TooltipProvider key={id}><div data-case={id} style={{ width: 240 }}>{Object.entries(LABELS).map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}><div data-word="long">{make(LONG)}</div><div data-word="short">{make(SHORT)}</div></section>)}</div></TooltipProvider> : <TooltipProvider key={id}><style>{'.own-flex{display:flex}.own-two{display:grid;grid-template-columns:1fr 1fr}.own-half{width:50%}'}</style><div data-case={id} style={{ width: 500 }}>
+w.__show = (id: string) => root.render(id === 'accordion-chevron' ? <div key={id} data-case={id}><Chevrons /></div> : id === 'label-info' ? <TooltipProvider key={id}><div data-case={id}><Infos /></div></TooltipProvider> : id === 'label-word' ? <TooltipProvider key={id}><div data-case={id} style={{ width: 240 }}>{Object.entries(LABELS).map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}><div data-word="long">{make(LONG)}</div><div data-word="short">{make(SHORT)}</div></section>)}</div></TooltipProvider> : <TooltipProvider key={id}><style>{'.own-flex{display:flex}.own-two{display:grid;grid-template-columns:1fr 1fr}.own-half{width:50%}'}</style><div data-case={id} style={{ width: 500 }}>
   {CASES[id].map(([name, make]) => <section key={name} data-name={name} style={{ marginBottom: 24 }}><div data-side="real">{make(Real)}</div><div data-side="plain">{make(Plain)}</div></section>)}</div></TooltipProvider>)
 // 會把 <style> 放進自己子層的元件(全庫只有圖表),拿它的 HTML
 w.__withStyle = () => renderToString(<TooltipProvider><div data-name="圖表"><ChartContainer config={{ amount: { label: '金額', color: 'var(--chart-1)' } }}><div /></ChartContainer></div></TooltipProvider>)
@@ -160,6 +165,22 @@ const labelInfoRow = { id: 'label-info', group: 'field-columns', show: 'label-in
   if (!cases.length || unmeasured.length) throw new InstrumentError(`label-info:${unmeasured.map((c) => `「${c.name}」排成 ${c.lines} 行`).join('、') || '沒有案例'} —— 量不到`)
   const bad = cases.filter((c) => Math.abs(c.off) > 0.5 || Math.abs(c.taller) > 0.5)
   return [bad.length === 0, bad.length ? bad.slice(0, 3).map((c) => `「${c.name}」ⓘ 比第一行低 ${c.off}、標籤列高 ${c.taller}`).join(';') + (bad.length > 3 ? ` …共 ${bad.length} 種` : '') : `${cases.length} 種都對`]
+} }
+/** 手風琴標題的箭頭:中線對標題第一行的中線(標題上緣 + 半個行高,不看字的框);打開轉 180°;停用時跟標題同一個灰 */
+const accordionChevronRow = { id: 'accordion-chevron', group: 'field-columns', show: 'accordion-chevron', what: '手風琴標題的箭頭對第一行中線:兩行、一行、三種字級;打開轉 180°、停用變灰', run: async ({ page, d }) => {
+  await d.settle()
+  const cases = await page.evaluate(() => [...document.querySelectorAll('[data-case] section')].map((section) => {
+    const trigger = section.querySelector('h3 button'), icon = trigger.querySelector('svg.lucide-chevron-down'), at = icon.getBoundingClientRect(), look = getComputedStyle(icon)
+    const title = trigger.firstElementChild.getBoundingClientRect(), line = parseFloat(getComputedStyle(trigger.firstElementChild).lineHeight), name = section.dataset.name
+    return { name, wants: Number(section.dataset.lines), lines: Math.round(title.height / line), off: Math.round((at.top + at.height / 2 - title.top - line / 2) * 10) / 10,
+      turned: (look.rotate === '180deg') === name.includes('打開'), dim: (look.color === getComputedStyle(trigger).color) === name.includes('停用') }
+  }))
+  const unmeasured = cases.filter((c) => c.wants !== c.lines)
+  if (!cases.length || unmeasured.length) throw new InstrumentError(`accordion-chevron:${unmeasured.map((c) => `「${c.name}」排成 ${c.lines} 行`).join('、') || '沒有案例'} —— 量不到`)
+  const [before, after] = await page.evaluate(() => { const [title, count, icon] = [...document.querySelector('[data-two]').children].map((el) => el.getBoundingClientRect()); return [count.left - title.right, icon.left - count.right] })
+  if (Math.abs(before - after) > 0.5) return [false, `標題裡放兩塊:中間那塊左邊空 ${Math.round(before)}、右邊空 ${Math.round(after)}`]
+  const bad = cases.filter((c) => Math.abs(c.off) > 0.5 || !c.turned || !c.dim)
+  return [bad.length === 0, bad.length ? bad.slice(0, 3).map((c) => `「${c.name}」箭頭比第一行低 ${c.off}${c.turned ? '' : '、方向不對'}${c.dim ? '' : '、停用的顏色不對'}`).join(';') + (bad.length > 3 ? ` …共 ${bad.length} 種` : '') : `${cases.length} 種都對`]
 } }
 /** 小字級的一行比 ⓘ 矮,沒有空白;預設字級一行 21、ⓘ 16,上下各 2.5 */
 const labelInfoBlankRow = { id: 'label-info-blank', group: 'field-columns', show: 'label-info', what: '點 ⓘ 上方的空白 = 點標籤(焦點到輸入框);點 ⓘ 是看說明,不轉給輸入框', run: async ({ page, d }) => {
@@ -220,7 +241,7 @@ const columnsCostRow = { id: 'columns-cost', group: 'field-columns', show: 'alig
 } }
 /** 「這一組要合成兩欄」的整個條件,弄壞對照照抄 */
 const mergedSelector = () => { const hit = /^ {2}(\[data-field-columns\]:has\(.+) \{$/m.exec(readFileSync(resolve(dsSourceDir(REPO_ROOT), 'components/Field/field.css'), 'utf8')); if (!hit) throw new InstrumentError('columns-cost:field.css 裡找不到合成兩欄的條件'); return hit[1] }
-const COLUMNS = 'components/Field/field-columns.ts', FIELD = 'components/Field/field.tsx'
+const COLUMNS = 'components/Field/field-columns.ts', FIELD = 'components/Field/field.tsx', ACCORDION = 'components/Accordion/accordion.tsx'
 process.exitCode = await runSourceRows({
   name: 'field-columns', harness: COLUMNS_HARNESS, selftest: SELFTEST, lanes: LANES, launch, styles: '.storybook/storybook.css', // 弄壞樣式的那一種要接在這支檔尾
   rows: [
@@ -228,7 +249,7 @@ process.exitCode = await runSourceRows({
     columnsRow('group', '組自己寫了排法、寬或靠法:照一般直欄'), columnsRow('row', '有一列自己寫了排法、寬或靠法:照一般直欄'),
     columnsRow('item', '組裡其他東西自己寫了寬、靠法、位置或高:照一般直欄'), columnsRow('hidden', '同上,包在產品元件裡、看不到 class'),
     columnsRow('late', '同上,之後才寫或才有,外面的組沒有重畫'), columnsRow('late-aligned', '之後拿掉了:標籤欄回到同寬', true), styleSourceRow, hasStyleRow, columnsCostRow,
-    labelWordRow, labelInfoRow, labelInfoBlankRow,
+    labelWordRow, labelInfoRow, labelInfoBlankRow, accordionChevronRow,
   ],
   mutants: [
     { id: 'label-no-break', group: 'field-columns', what: '標籤的長字不斷(修正前)', file: FIELD, red: ['label-long-word'], apply: (s) => replaceOnce(s, /isHorizontal && ctx\?\.labelAuto \? 'wrap-anywhere' : 'break-words'/, "''") },
@@ -238,6 +259,11 @@ process.exitCode = await runSourceRows({
     { id: 'info-centred-on-label', group: 'field-columns', what: 'ⓘ 對整塊標籤置中(修前)', file: FIELD, red: ['label-info'], apply: (s) => replaceOnce(s, /inline-flex items-start gap-1 min-w-0 max-w-full/, 'inline-flex items-center gap-1 min-w-0 max-w-full') },
     { id: 'info-no-line-slot', group: 'field-columns', what: 'ⓘ 只靠頂、不放在一行高格子裡(偏高 2.5,上方也就沒有空白可點)', file: FIELD, red: ['label-info', 'label-info-blank'], apply: (s) => replaceOnce(s, /<ItemPrefix (data-field-label-row="">.*?<\/)ItemPrefix>/, '<span className="shrink-0" $1span>') },
     { id: 'info-blank-dead', group: 'field-columns', what: 'ⓘ 上下的空白點了沒反應', file: FIELD, red: ['label-info-blank'], apply: (s) => replaceOnce(s, /<ItemPrefix data-field-label-row="">/, '<ItemPrefix>') },
+    { id: 'chevron-centred', group: 'field-columns', what: '手風琴的箭頭對整塊標題置中(修前)', file: ACCORDION, red: ['accordion-chevron'], apply: (s) => replaceOnce(s, /<ItemSuffix className="ml-0 self-start">/, '<ItemSuffix className="ml-0">') },
+    { id: 'chevron-no-slot', group: 'field-columns', what: '手風琴的箭頭只靠頂、不放在一行高格子裡', file: ACCORDION, red: ['accordion-chevron'], apply: (s) => replaceOnce(s, /<ItemSuffix className="ml-0 self-start">([^]*?)<\/ItemSuffix>/, '<span className="shrink-0 self-start">$1</span>') },
+    { id: 'chevron-pushes', group: 'field-columns', what: '箭頭的格子把標題裡的第二塊擠到左邊', file: ACCORDION, red: ['accordion-chevron'], apply: (s) => replaceOnce(s, /<ItemSuffix className="ml-0 self-start">/, '<ItemSuffix className="self-start">') },
+    { id: 'chevron-not-turned', group: 'field-columns', what: '手風琴打開時箭頭沒有轉', file: ACCORDION, red: ['accordion-chevron'], apply: (s) => replaceOnce(s, /'\[\[data-state=open\]>\*>&\]:rotate-180', /, '') },
+    { id: 'chevron-not-dimmed', group: 'field-columns', what: '手風琴停用時箭頭沒有變灰', file: ACCORDION, red: ['accordion-chevron'], apply: (s) => replaceOnce(s, /, '\[:disabled>\*>&\]:text-fg-disabled'/, '') },
     { id: 'columns-never', group: 'field-columns', what: '一律不合成兩欄', file: COLUMNS, red: ['columns-aligned', 'columns-late-aligned'], apply: (s) => replaceOnce(s, /return plain\(GROUP, own\) \? '' : 'sized'/, 'return undefined') },
     { id: 'columns-any-group', group: 'field-columns', what: '不看組自己寫了什麼', file: COLUMNS, red: ['columns-group'], apply: (s) => replaceOnce(s, /!plain\(SIZED_GROUP, own\) \|\| /, '') },
     { id: 'columns-any-row', group: 'field-columns', what: '不看列自己寫了什麼', file: COLUMNS, red: ['columns-row'], apply: (s) => replaceOnce(s, /(isPlainRow = \(own: OwnProps\) => )plain\(ROW, own\)/, '$1own !== null') },

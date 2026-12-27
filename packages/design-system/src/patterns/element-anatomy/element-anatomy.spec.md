@@ -141,6 +141,7 @@ CheckboxGroup / RadioGroup / FieldGroup
 | 表格 | 第一行盒 `--table-first-line`(一行字 + 上下框寬);內容高度可預期的表見例外 2 | `../../components/DataTable/data-table.spec.md`「四、行高模式」 |
 | 浮層標題列的 × / 返回 / 操作區 | 標題一行 `--surface-chrome-slot-h` | `../overlay-surface/overlay-surface.spec.md`「SurfaceHeader」 |
 | Steps 指示點、水平連接線 | 步驟名第一行(`1lh`) | `../../components/Steps/steps.spec.md`「Indicator 永遠 inline 對齊 label 第一行」「Connector 幾何」 |
+| 手風琴標題的箭頭 | 標題第一行(`1lh`) | `../../components/Accordion/accordion.tsx`(列尾格子 `ItemSuffix` 靠頂) |
 | DescriptionList 值裡的頭像、Tag | 值的第一行(`1lh`) | `../../components/DescriptionList/description-list.spec.md`「標籤與值的對齊」 |
 | Calendar 左欄第一列 ↔ 右邊工具列 | 工具列那一列 | `../../components/Calendar/calendar-parts.spec.md`「頂部對齊」 |
 

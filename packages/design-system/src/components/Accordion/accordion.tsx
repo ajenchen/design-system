@@ -3,6 +3,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import * as AccordionPrimitive from '@radix-ui/react-accordion'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
 
 /**
@@ -71,9 +72,6 @@ const AccordionTrigger = React.forwardRef<
         // pointer-events-none 讓 cursor 由外層決定、永遠是箭頭(hit-area-canonical.md 滑過原則一-3「停用的用禁止符號」;
         // 2026-09-29 全站掃出:停用的手風琴標題游標是箭頭)。滑過的字色變化改由 disabled:hover 釘住。
         'disabled:text-fg-disabled disabled:cursor-not-allowed disabled:hover:text-fg-disabled',
-        // 2026-05-31 M24:disabled 時 chevron(icon 載體)亦降 text-fg-disabled,不停留 text-fg-muted
-        //（muted=neutral-7 比 disabled=neutral-6 深 → 層級顛倒)。覆寫 chevron 自身 text-fg-muted。
-        'disabled:[&>svg]:text-fg-disabled',
         className,
       )}
       {...props}
@@ -81,11 +79,16 @@ const AccordionTrigger = React.forwardRef<
       {children}
       {/* 旋轉寫在箭頭本身(父層打開時轉 180°),時長與曲線跟內容的高度動畫同一份(disclosureIndicatorMotion;
           motion.spec.md「展開箭頭跟它打開的東西同步」)—— 會轉的元素自己帶過渡,閘 motion-ssot-invariant M6 才看得到它 */}
-      <ChevronDown
-        size={16}
-        className={cn('shrink-0 text-fg-muted', disclosureIndicatorMotion, '[[data-state=open]>&]:rotate-180')}
-        aria-hidden
-      />
+      {/* 停用時箭頭一起降成 text-fg-disabled,不停在 text-fg-muted(neutral-7 比 disabled 的 neutral-6 深,層級會顛倒;2026-05-31 M24) */}
+      {/* 列尾格子(一行高)+ 靠頂:標題換行時箭頭留在第一行(element-anatomy.spec.md「第一行中線」);
+          靠右由標題列的 justify-between 給,格子自己的 ml-auto 拿掉,標題裡放兩塊時中間那塊才不會跑位 */}
+      <ItemSuffix className="ml-0 self-start">
+        <ChevronDown
+          size={16}
+          className={cn('text-fg-muted', disclosureIndicatorMotion, '[[data-state=open]>*>&]:rotate-180', '[:disabled>*>&]:text-fg-disabled')}
+          aria-hidden
+        />
+      </ItemSuffix>
     </AccordionPrimitive.Trigger>
   </AccordionPrimitive.Header>
 ))
