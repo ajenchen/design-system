@@ -344,112 +344,64 @@ const arrowWrapperClass = cn(
   HIDE_AT_END_UNLESS_KEYBOARD,
 )
 
-// code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
-const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
-  (
-    {
-      className,
-      wrapperClassName,
-      onClick,
-      disabled,
-      variant = 'tertiary',
-      size = 'md',
-      'aria-label': ariaLabelProp,
-      ...props
-    },
-    ref,
-  ) => {
-    const { orientation, arrowPlacement, scrollPrev, canScrollPrev, scrollSnaps } = useCarousel()
-    const outside = arrowPlacement === 'outside'
-    const { t } = useI18n()
-    // aria-label prop → I18nProvider `carousel.previous` → DS 預設
-    const ariaLabel = ariaLabelProp ?? t('carousel', 'previous', '上一張')
-    return (
-      <div
-        data-theme={arrowTheme(outside, variant)}
-        className={cn(
-          'absolute z-10 text-foreground',
-          !outside && arrowWrapperClass,
-          // 只有一個停靠位置:放外側的也收起(carousel.spec.md「邊界狀態」)
-          outside && scrollSnaps.length === 1 && HIDE_AT_END_UNLESS_KEYBOARD,
-          orientation === 'horizontal'
-            ? cn(outside ? 'left-0' : 'left-3', 'top-1/2 -translate-y-1/2')
-            : cn(outside ? 'top-0' : 'top-3', 'left-1/2 -translate-x-1/2 rotate-90'),
-          wrapperClassName,
-        )}
-      >
-        <Button
-          ref={ref}
-          variant={variant}
-          size={size}
-          startIcon={ChevronLeft}
-          aria-label={ariaLabel}
-          {...props}
-          iconOnly
-          disabled={!canScrollPrev || disabled}
-          onClick={(e) => { scrollPrev(); onClick?.(e) }}
-          // documented exception:視覺取向的 media carousel 箭頭用 rounded-full 圓形,
-          // 不用 DS default rounded-md:圓形減少視覺方塊感壓迫內容。spec「箭頭視覺規格」有明示。
-          // consumer className 疊加在後可覆寫(決策14)。
-          className={cn(arrowButtonClass(outside, variant), className)}
-        />
-      </div>
-    )
-  },
-)
+// 前後兩顆同一份:差別只有方向、名稱、位置與圖示
+function useCarouselArrow(
+  next: boolean,
+  {
+    className,
+    wrapperClassName,
+    onClick,
+    disabled,
+    variant = 'tertiary',
+    size = 'md',
+    'aria-label': ariaLabelProp,
+    ...props
+  }: ArrowProps,
+  ref: React.ForwardedRef<HTMLButtonElement>,
+) {
+  const { orientation, arrowPlacement, scrollPrev, scrollNext, canScrollPrev, canScrollNext, scrollSnaps } = useCarousel()
+  const outside = arrowPlacement === 'outside'
+  const { t } = useI18n()
+  // aria-label prop → I18nProvider `carousel.previous` / `carousel.next` → DS 預設
+  const ariaLabel = ariaLabelProp ?? (next ? t('carousel', 'next', '下一張') : t('carousel', 'previous', '上一張'))
+  const canScroll = next ? canScrollNext : canScrollPrev
+  return (
+    <div
+      data-theme={arrowTheme(outside, variant)}
+      className={cn(
+        'absolute z-10 text-foreground',
+        !outside && arrowWrapperClass,
+        // 只有一個停靠位置:放外側的也收起(carousel.spec.md「邊界狀態」)
+        outside && scrollSnaps.length === 1 && HIDE_AT_END_UNLESS_KEYBOARD,
+        orientation === 'horizontal'
+          ? cn(next ? (outside ? 'right-0' : 'right-3') : outside ? 'left-0' : 'left-3', 'top-1/2 -translate-y-1/2')
+          : cn(next ? (outside ? 'bottom-0' : 'bottom-3') : outside ? 'top-0' : 'top-3', 'left-1/2 -translate-x-1/2 rotate-90'),
+        wrapperClassName,
+      )}
+    >
+      <Button
+        ref={ref}
+        variant={variant}
+        size={size}
+        startIcon={next ? ChevronRight : ChevronLeft}
+        aria-label={ariaLabel}
+        {...props}
+        iconOnly
+        disabled={!canScroll || disabled}
+        onClick={(e) => { (next ? scrollNext : scrollPrev)(); onClick?.(e) }}
+        // documented exception:視覺取向的 media carousel 箭頭用 rounded-full 圓形,
+        // 不用 DS default rounded-md:圓形減少視覺方塊感壓迫內容。spec「箭頭視覺規格」有明示。
+        // consumer className 疊加在後可覆寫(決策14)。
+        className={cn(arrowButtonClass(outside, variant), className)}
+      />
+    </div>
+  )
+}
+
+const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>((props, ref) => useCarouselArrow(false, props, ref))
 CarouselPrevious.displayName = 'CarouselPrevious'
 
-// code-quality-allow: long-function — 與 CarouselPrevious 結構對稱的 JSX-heavy arrow(方向/位置/邊界三態 className 組合),拆 helper 會破壞兩支對讀性
-const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
-  (
-    {
-      className,
-      wrapperClassName,
-      onClick,
-      disabled,
-      variant = 'tertiary',
-      size = 'md',
-      'aria-label': ariaLabelProp,
-      ...props
-    },
-    ref,
-  ) => {
-    const { orientation, arrowPlacement, scrollNext, canScrollNext, scrollSnaps } = useCarousel()
-    const outside = arrowPlacement === 'outside'
-    const { t } = useI18n()
-    // aria-label prop → I18nProvider `carousel.next` → DS 預設
-    const ariaLabel = ariaLabelProp ?? t('carousel', 'next', '下一張')
-    return (
-      <div
-        data-theme={arrowTheme(outside, variant)}
-        className={cn(
-          'absolute z-10 text-foreground',
-          !outside && arrowWrapperClass,
-          // 只有一個停靠位置:放外側的也收起(carousel.spec.md「邊界狀態」)
-          outside && scrollSnaps.length === 1 && HIDE_AT_END_UNLESS_KEYBOARD,
-          orientation === 'horizontal'
-            ? cn(outside ? 'right-0' : 'right-3', 'top-1/2 -translate-y-1/2')
-            : cn(outside ? 'bottom-0' : 'bottom-3', 'left-1/2 -translate-x-1/2 rotate-90'),
-          wrapperClassName,
-        )}
-      >
-        <Button
-          ref={ref}
-          variant={variant}
-          size={size}
-          startIcon={ChevronRight}
-          aria-label={ariaLabel}
-          {...props}
-          iconOnly
-          disabled={!canScrollNext || disabled}
-          onClick={(e) => { scrollNext(); onClick?.(e) }}
-          // documented exception:同 Previous,媒體導向 carousel 箭頭圓形;consumer className 疊加可覆寫。
-          className={cn(arrowButtonClass(outside, variant), className)}
-        />
-      </div>
-    )
-  },
-)
+const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>((props, ref) => useCarouselArrow(true, props, ref))
 CarouselNext.displayName = 'CarouselNext'
 
 // ── Dots indicator(水平:底部中央;垂直:右側中央直排)───────────────────────────────────────────────
