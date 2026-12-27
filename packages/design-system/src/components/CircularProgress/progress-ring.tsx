@@ -6,6 +6,13 @@
  *   - `circular-progress.tsx`:加上數值、讀屏語義、標籤與右側文字;
  *   - DS 元件自己的載入中(Button、欄位、選單、列內小按鈕):只要轉圈,不帶上面那些。
  *     載入中由宿主宣告(`aria-busy` / 自己的 `role="status"`),所以這一圈預設不進無障礙樹。
+ *
+ * ── 消費的 SSOT ──
+ * - components / patterns:沒有,只畫一個 span 包 SVG
+ * - tokens:弧 = `text-info`(宿主可用 `text-current` 蓋掉)、底圈 = `--secondary`
+ * - lib:`cn`(合併宿主傳進來的 class)
+ * - 動態:旋轉是 Tailwind 的 `animate-spin`,弧長過渡 300ms;兩個都沒有對應的動效 token,值與減少動態的處理住 spec
+ * - spec:`circular-progress.spec.md`「顏色策略」「A11y 策略」「視覺與幾何鐵律」
  */
 import * as React from 'react'
 import { cn } from '@/lib/utils'
