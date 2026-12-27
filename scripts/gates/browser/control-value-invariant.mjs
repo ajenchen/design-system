@@ -21,12 +21,14 @@
  *   node scripts/gates/browser/control-value-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  */
 import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
+import { launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, replaceOnce, SLIDER_FIXED_EDGE_ENV } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /** 每個突變彼此獨立,分給幾個瀏覽器同時做(預設照核心數、最多 4);印的順序與判定跟一件一件跑時相同 */
 const LANES = lanesFromArgs()
+const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
 
 // ── 布林值的符號:部分勾選在檢視與唯讀都是橫槓,跟可以改時同一個(checkbox.spec.md「`mode` prop」);Switch 同一組勾 / 叉。
 // 這兩個元件的檢視態只有圖示、沒有文字,所以不量字級(field-view-font-size-invariant.mjs 的 NOT_MEASURED);長出文字 = 這裡紅,改去那一支量字級 ──
@@ -108,7 +110,7 @@ const selectedTextRow = { id: 'selected-text', group: 'boolean', show: 'texts', 
   return [['view', 'readonly'].every((mode) => Object.entries(want).every(([k, text]) => got[`${mode} ${k}`] === text)), JSON.stringify(got)]
 } }
 const booleanExit = await runSourceRows({
-  name: 'field-view-boolean', harness: BOOLEAN_HARNESS, selftest: SELFTEST, lanes: LANES,
+  name: 'field-view-boolean', harness: BOOLEAN_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
   rows: [cursorRow, selectedTextRow, ...['view', 'readonly'].flatMap((mode) => {
     const [mixed, yes, no] = mode === 'view' ? ['部分勾選', '是', '否'] : ['mixed', 'true', 'false']
     return [
@@ -170,7 +172,7 @@ const sliderRow = (id, show, at, key, want, control = false) => ({ id, group: 's
   return [got.values.join() === want.values.join() && got.focus === want.focus && got.sent.join() === want.values.join('–'), `讀屏的值 ${got.values.join('–')}、焦點在第 ${got.focus + 1} 顆、送出「${got.sent.join(';')}」`]
 } })
 process.exitCode = booleanExit || await runSourceRows({
-  name: 'slider-keys', harness: SLIDER_HARNESS, selftest: SELFTEST, lanes: LANES,
+  name: 'slider-keys', harness: SLIDER_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
   rows: [
     sliderRow('home-right', 'range', 1, 'Home', { values: [0, 20], focus: 0 }),
     sliderRow('end-left', 'range', 0, 'End', { values: [60, 100], focus: 1 }),

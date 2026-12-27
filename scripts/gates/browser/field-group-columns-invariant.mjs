@@ -19,12 +19,14 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
+import { launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { dsSourceDir, InstrumentError, REPO_ROOT, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /** 每個突變彼此獨立,分給幾個瀏覽器同時做(預設照核心數、最多 4);印的順序與判定跟一件一件跑時相同 */
 const LANES = lanesFromArgs()
+const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
 
 // ── 水平欄位組:都沒有自己排才合成兩欄,其餘照一般直欄(field-group.spec.md「標籤欄寬」)──
 // 每一種擺法畫兩份:真的 FieldGroup,與同樣內容放在一般直欄(欄位不在組裡,各算各的標籤)。每個框的位置與大小都要一樣;
@@ -207,7 +209,7 @@ const columnsCostRow = { id: 'columns-cost', group: 'field-columns', show: 'alig
 const mergedSelector = () => { const hit = /^ {2}(\[data-field-columns\]:has\(.+) \{$/m.exec(readFileSync(resolve(dsSourceDir(REPO_ROOT), 'components/Field/field.css'), 'utf8')); if (!hit) throw new InstrumentError('columns-cost:field.css 裡找不到合成兩欄的條件'); return hit[1] }
 const COLUMNS = 'components/Field/field-columns.ts', FIELD = 'components/Field/field.tsx'
 process.exitCode = await runSourceRows({
-  name: 'field-columns', harness: COLUMNS_HARNESS, selftest: SELFTEST, lanes: LANES, styles: '.storybook/storybook.css', // 弄壞樣式的那一種要接在這支檔尾
+  name: 'field-columns', harness: COLUMNS_HARNESS, selftest: SELFTEST, lanes: LANES, launch, styles: '.storybook/storybook.css', // 弄壞樣式的那一種要接在這支檔尾
   rows: [
     columnsRow('aligned', '都沒有自己排:標籤欄同寬,其他東西跟一般直欄一樣', true),
     columnsRow('group', '組自己寫了排法、寬或靠法:照一般直欄'), columnsRow('row', '有一列自己寫了排法、寬或靠法:照一般直欄'),

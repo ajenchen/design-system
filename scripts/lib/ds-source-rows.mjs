@@ -10,6 +10,7 @@
  *          每個突變照樣量同 group 的全部列。每一條非對照列至少有一個突變宣告會讓它紅,由第 0 片驗(分片時各片只看得到自己那幾個)。
  *   secs = { 列 id: 大約幾秒 }(沒寫的當 1 秒);只給分片排時間用,不影響判定。寫了不存在的列 = 儀器失效(改名沒跟著改)。
  *   styles = 樣式從哪一支編起(相對 repo 根;預設 DS 自己的樣式)。畫 story 裡的範例要給 `.storybook/storybook.css`,範例頁自己的樣式才在。
+ *   launch = 怎麼開瀏覽器(回 null = 開不了、已印判定);整支只有原始碼段的閘自己給,檔案裡才看得出它開瀏覽器(script-placement.mjs 判定第 4 條)。
  * selftest 另外要求:現行原始碼全綠、每一條非對照列至少被一個突變打紅過(沒有的話它的綠燈是零證據)。
  * 量不到(打包失敗、頁面例外、等不到)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
  */
@@ -63,7 +64,7 @@ export function sourceMutantShards(rows, mutants, n, secs = {}) {
   return picked
 }
 
-export async function runSourceRows({ name, harness, rows, mutants, selftest, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs }) {
+export async function runSourceRows({ name, harness, rows, mutants, selftest, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {
   const root = resolveSourceRoot()
   if (shard && !selftest) throw new TypeError('runSourceRows:shard 只能跟 selftest 一起用(判定只有一趟,不分片)')
   const browsers = []
@@ -74,7 +75,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, vi
     const compileCss = (appendCss) => compileDsCss({ root, extraSources: [harness], entry: styles, appendCss })
     const css = await compileCss()
     const openPage = async () => {
-      const browser = await launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' })
+      const browser = await launch()
       if (!browser) return null
       browsers.push(browser)
       const page = await (await browser.newContext({ viewport, reducedMotion: 'reduce' })).newPage()
