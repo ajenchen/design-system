@@ -556,9 +556,9 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
     React.useLayoutEffect(() => {
       if (typeof ResizeObserver === 'undefined') return
       let ro: ResizeObserver | null = null, retry: ResizeObserver | null = null
-      let reflowTimer = 0
+      let reflowTimer = 0, frame = 0
       let first = true
-      const attach = () => {
+      const attach = (late = false) => {
         const el = host()
         if (!el) return false
         const update = () => {
@@ -572,14 +572,16 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
         }
         update()
         ro = new ResizeObserver(update)
-        ro.observe(el)
+        // 重試是在尺寸通知裡:舞台比殼淺,當場開始看會往頁面丟「ResizeObserver loop」錯誤 → 下一格才開始(同 `agent-panel.tsx` 的 `measure`)
+        if (late) frame = requestAnimationFrame(() => ro?.observe(el))
+        else ro.observe(el)
         return true
       }
       // 掛載時祖先若是 display:none(收合的分頁 / 尚未啟用的路由),offsetParent 是 null;
       // 改觀察殼自己,等它有尺寸(= 祖先顯示了)再解析一次,否則舞台永遠停在 0×0、鈕停在左上角。
       if (!attach() && shellRef.current) {
         retry = new ResizeObserver(() => {
-          if (attach()) {
+          if (attach(true)) {
             retry?.disconnect()
             retry = null
           }
@@ -588,6 +590,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
       }
       return () => {
         window.clearTimeout(reflowTimer)
+        cancelAnimationFrame(frame)
         ro?.disconnect()
         retry?.disconnect()
       }

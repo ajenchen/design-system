@@ -11,7 +11,7 @@
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
-// 另守 L 系列(對話區變矮時最新的訊息還看得到,原始碼段)、H 系列(從上一頁回來,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
+// 另守 L 系列(對話區變矮時最新的訊息還看得到,原始碼段)、H 系列(面板的上一層整塊藏起來再打開、從上一頁回來,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // ── P 系列(2026-11-26,第六輪決策卡 E1)── 代理回覆的內文
@@ -70,7 +70,7 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { AgentPanel, AgentConversation, AgentMessage, AgentPromptInput } from '@/design-system/components/AgentPanel/agent-panel'
-import { AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { AgentFabDock, AgentPanelDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { AgentLogo } from '@/design-system/components/AgentPanel/agent-panel-logo'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
@@ -107,16 +107,16 @@ function DockCase({ defaultOpen, loaded = false }: { defaultOpen: boolean; loade
   </div>
 }
 // 對話停在最新訊息(L 系列)
-function LogCase() {
+function LogCase({ hidden = false }: { hidden?: boolean }) { // hidden:放面板的那一格一開始就藏著
   const [draft, setDraft] = React.useState('')
   ;(window as any).__draft = setDraft
-  return <div data-t="host" style={{ width: 400, height: 600 }}><AgentPanel onClose={() => {}}>
+  return <div data-t="outer" style={{ height: 600 }}><div data-t="host" style={{ width: 400, height: 600, display: hidden ? 'none' : undefined }}><AgentPanel onClose={() => {}}>
     <AgentConversation>{Array.from({ length: 30 }, (_, i) => <AgentMessage key={i} role={i % 2 ? 'agent' : 'user'}>{'第 ' + (i + 1) + ' 則'}</AgentMessage>)}</AgentConversation>
-    <AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} /></AgentPanel></div>
+    <AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} /></AgentPanel></div></div>
 }
 const w = window as any
 const root = createRoot(document.getElementById('root')!)
-w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{id.startsWith('log') ? <LogCase /> : id.startsWith('dock') ? <DockCase defaultOpen={id === 'dock-open' || id === 'dock-loaded'} loaded={id === 'dock-loaded'} /> : <Case />}</div></TooltipProvider>) }
+w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{id.startsWith('log') ? <LogCase hidden={id === 'log-hidden'} /> : id === 'shell' ? <div data-t="outer" style={{ height: 480 }}><div data-t="host" style={{ position: 'relative', display: 'none', width: 700, height: 480 }}><AgentFabDock /></div></div> : id.startsWith('dock') ? <DockCase defaultOpen={id === 'dock-open' || id === 'dock-loaded'} loaded={id === 'dock-loaded'} /> : <Case />}</div></TooltipProvider>) }
 root.render(<p data-harness-ready="">ready</p>)
 `
 const dragWidth = async ({ page }) => {
@@ -342,8 +342,30 @@ const LOG_ROWS = [
   { id: 'log-latest', group: 'log', show: 'log-latest', what: 'L 停在最新訊息:輸入框長成六行、面板再變矮 → 還是停在最底', run: logShrinks(0) },
   { id: 'log-reading', group: 'log', show: 'log-reading', what: 'L 往上捲在讀舊訊息:同上 → 停在原處不動', run: logShrinks(200) },
 ]
-// ── H 系列(原始碼段):從上一頁回來(BL-1450)──
+// ── H 系列(原始碼段):面板直接放在會被藏起來的那一格(分頁、收合的區塊);從上一頁回來(BL-1450)──
 const HOST_ROWS = [
+  ...[['host-hidden', 'log-host', '藏起來再打開三次'], ['host-hidden-first', 'log-hidden', '一開始就藏著,之後才打開']].map(([id, show, how]) => ({ id, group: 'host', show, what: `H 面板的上一層就是被藏起來的那一格:${how} → 頁面收到 0 次「ResizeObserver loop」錯誤;之後那一格變寬、改成不佔位(contents),面板都照樣跟著`, run: async ({ page }) => {
+    const seen = await page.evaluate(async (first) => {
+      const host = document.querySelector('[data-t="host"]'), outer = document.querySelector('[data-t="outer"]'), frames = async () => { for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done)) }
+      const wide = () => Math.round(host.querySelector('[data-agent-panel-mode]')?.getBoundingClientRect().width ?? 0), at = async (el, px) => { el.style.width = `${px}px`; await frames(); return wide() }
+      let loops = 0; const hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }; addEventListener('error', hear)
+      host.style.width = '330px'; await frames()
+      for (let i = first ? 1 : 0; i < 3; i++) { host.style.display = 'none'; await frames(); host.style.display = ''; await frames() }
+      if (first) { host.style.display = ''; await frames() }
+      const got = [wide(), await at(host, 700)]; outer.style.width = '330px'; host.style.display = 'contents'; await frames(); got.push(wide(), await at(outer, 700)); removeEventListener('error', hear)
+      return { loops, got }
+    }, id === 'host-hidden-first')
+    return [seen.loops === 0 && seen.got.join() === '282,400,282,400', JSON.stringify(seen)]
+  } })),
+  { id: 'shell-hidden-first', group: 'shell', show: 'shell', what: 'H 入口鈕的定位殼單獨用,一開始就藏著,之後才打開 → 頁面收到 0 次「ResizeObserver loop」錯誤;之後那一格變矮,拖曳用的貼邊帶離底一樣遠', run: async ({ page }) => {
+    const seen = await page.evaluate(async () => {
+      const host = document.querySelector('[data-t="host"]'), at = async (act) => { act(); for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done)); return Math.round(host.getBoundingClientRect().height - Math.max(...[...host.querySelectorAll('[data-agent-fab-zone]')].map((zone) => zone.getBoundingClientRect().bottom - host.getBoundingClientRect().top))) }
+      let loops = 0; const hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }; addEventListener('error', hear)
+      const left = [await at(() => { host.style.display = '' }), await at(() => { host.style.height = '300px' })]; removeEventListener('error', hear)
+      return { loops, left }
+    })
+    return [seen.loops === 0 && seen.left[0] === seen.left[1], JSON.stringify(seen)]
+  } },
   { id: 'back-to-page', group: 'back', show: 'dock-back', what: 'H 從上一頁回來(pageshow persisted):面板開著 → 關回去、通知一次;本來就關著 → 不通知', run: async ({ page }) => {
     const back = () => page.evaluate(async () => { window.__told = []; window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done)); return window.__told })
     await page.waitForSelector(DOCK_FAB); const closed = await back()
@@ -363,6 +385,11 @@ const LOG_MUTANTS = [
   { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{ viewport/, 'if (true) { viewport') },
 ]
 const HOST_MUTANTS = [
+  { id: 'host-path-unwatched', group: 'host', what: '中間藏著的那一層沒有一開始就看著', file: PANEL_FILE, red: ['host-hidden-first'], apply: (s) => replaceOnce(s, /if \(!seen\.has\(el\)\) \{ seen\.add\(el\)/, "if (!seen.has(el) && (el === host || getComputedStyle(el).display !== 'none')) { seen.add(el)") },
+  { id: 'host-watched-at-once', group: 'host', what: '沒看過的宿主當場就開始看(修前)', file: PANEL_FILE, red: ['host-hidden'], apply: (s) => replaceOnce(s, /late = requestAnimationFrame\(watchPath\)/, 'watchPath()') },
+  { id: 'host-never-watched', group: 'host', what: '沒看過的宿主一直不看:之後變寬,面板不跟', file: PANEL_FILE, red: ['host-hidden'], apply: (s) => replaceOnce(s, /late = requestAnimationFrame\(watchPath\)/, '') },
+  { id: 'shell-watched-at-once', group: 'shell', what: '重試時當場就開始看舞台(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['shell-hidden-first'], apply: (s) => replaceOnce(s, /if \(late\) frame = [^\n]*\n\s*else /, '') },
+  { id: 'shell-never-watched', group: 'shell', what: '重試之後一直不看舞台:之後變矮,貼邊帶不跟', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['shell-hidden-first'], apply: (s) => replaceOnce(s, /if \(late\) frame = [^\n]*\n\s*else /, 'if (!late) ') },
   { id: 'back-tells-closed', group: 'back', what: '本來就關著也通知一次「關」(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['back-to-page'], apply: (s) => replaceOnce(s, /event\.persisted && open/, 'event.persisted') },
 ]
 const FOCUS_MUTANTS = [

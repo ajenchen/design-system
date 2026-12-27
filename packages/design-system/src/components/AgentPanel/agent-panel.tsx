@@ -393,14 +393,17 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
     React.useLayoutEffect(() => {
       let host = resolveHostElement(rootRef.current)
       let ro: ResizeObserver | null = null
+      let late = 0
+      const seen = new Set<Element>()
+      // 從面板到宿主一路都看著、換了也不放掉:中間藏著的那一層打開之後就是宿主,到時候才看會丟錯(見 `measure`)
+      const watchPath = () => {
+        for (let el: HTMLElement | null = rootRef.current; el; el = el === host ? null : el.parentElement) if (!seen.has(el)) { seen.add(el); ro?.observe(el) }
+      }
       const measure = () => {
         // **每次都重新解析宿主**:面板從關閉變成開啟時,原本 `display: none` 的包層會變成 `contents`,真正的宿主因此改變。
-        const next = resolveHostElement(rootRef.current)
-        if (next !== host) {
-          if (host && ro) ro.unobserve(host)
-          host = next
-          if (host && ro) ro.observe(host)
-        }
+        host = resolveHostElement(rootRef.current)
+        // 通知送到一半才開始看比較外層的,瀏覽器這一輪送不到,往頁面丟「ResizeObserver loop」錯誤 → 下一格才開始;這一次的寬下面當場量
+        if (host && !seen.has(host)) { cancelAnimationFrame(late); late = requestAnimationFrame(watchPath) }
         hostRef.current = host
         // 面板自己有沒有版面:Dock 關閉時是 display:none,那時**不能**保持整頁抑制(R3 反例:隱藏後背景仍 inert)。
         setSelfVisible((rootRef.current?.clientWidth ?? 0) > 0)
@@ -413,12 +416,10 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
         }
       }
       ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
-      if (host) ro?.observe(host)
-      // 也觀察面板自己:它從隱藏變可見時尺寸 0 → N,藉此觸發上面的重綁。
-      if (rootRef.current) ro?.observe(rootRef.current)
+      watchPath() // 面板自己也在裡面:它從隱藏變可見時尺寸 0 → N,藉此重新解析宿主
       measure()
       measureRef.current = measure
-      return () => ro?.disconnect()
+      return () => { cancelAnimationFrame(late); ro?.disconnect() }
       // `open` 關著時不畫、沒有東西可量:打開那一次要重新找宿主、重新開始看,不然一直當成看不到,蓋在主區上面卻沒有遮罩
     }, [open])
     // 整塊藏起來再切回來的那一次當場畫,第一格就有背後的遮罩。另掛一支、在 effect 裡才掛:通知照掛上的先後送,要排在 AppShell 量寬那支(layout effect)後面。
