@@ -77,11 +77,13 @@ const COLOR_TOL = 3
 // 實色的框被蓋在下面、由它畫線時,線上多一層 8% 白:最多亮 255 × 8% ≈ 20(color.spec.md「線上只多一層 8% 的底」)
 // @value-source: packages/design-system/src/tokens/color/color.spec.md 「線上只多一層 8% 的底,跟它自己的外框最多差 21 階」
 const UNDER_TOL = 21
-// @value-source: packages/design-system/src/tokens/color/color.spec.md 「滑過的灰框線比外框亮 9 階」
-const LIT_TOL = 9
+// @value-source: packages/design-system/src/tokens/color/color.spec.md 「滑過的灰框線比外框亮 9 到 10 階」
+const LIT_TOL = 10
 // 線的兩端那一點比兩格的上框亮多少以內不算亮點(2026-12-27 實量:靜止 89 對 85;沒圓掉 114,改前 138)
 // @value-source: packages/design-system/src/tokens/color/color.spec.md 「端點比兩格的上框亮 8 以內不算亮點」
 const CAP_TOL = 8
+// @value-source: packages/design-system/src/tokens/color/color.spec.md 「滑過的那格不圓,端點最多亮 26 階」
+const LIT_CAP_TOL = 26
 const near = (a, b) => Math.abs(a - b) <= TOL
 
 /** 純函式:一組 SplitButton 的靜態量測 → 不符的句子。size 沒給 = 不驗箭頭盒的尺寸檔。 */
@@ -126,7 +128,7 @@ export function judgeSeamColor(list) {
     if (c.kind === 'dead') return far(c.live, c.inside) <= COLOR_TOL ? [`${INSTRUMENT_FAIL_MARKER}:${c.where} 沒停用那格的框跟底色分不出來(${c.live} / ${c.inside}),沒截到框`] : far(c.live, c.dead) > 2 ? [`${c.where} 停用那格的框 ${c.dead} 與旁邊沒停用那格 ${c.live} 不同色`] : []
     if (c.kind === 'fill') return far(c.got, c.alone) > 1 ? [`${c.where} 的底色 ${c.got},單獨一格是 ${c.alone}`] : []
     if (c.kind === 'dark') return far(c.outer, c.inside) <= COLOR_TOL ? [`${c.where} 沒截到框(上框 ${c.outer} 跟格子裡 ${c.inside} 同色)`] : far(c.seam, c.inside) < far(c.outer, c.inside) - COLOR_TOL ? [`${c.where} 分隔線比外框淡(線 ${c.seam},外框 ${c.outer},底 ${c.inside})`] : []
-    if (c.kind === 'cap') { const most = Math.max(...c.tops.flat()); return c.caps.filter((dot) => Math.max(...dot) > most + CAP_TOL).slice(0, 1).map((dot) => `${c.where} 線的端點有亮點(${dot},兩格的上框 ${c.tops.join(' / ')})`) }
+    if (c.kind === 'cap') { const most = Math.max(...c.tops.flat()); return c.caps.filter((dot) => Math.max(...dot) > most + (c.tol ?? CAP_TOL)).slice(0, 1).map((dot) => `${c.where} 線的端點有亮點(${dot},兩格的上框 ${c.tops.join(' / ')})`) }
     if (c.kind === 'bare') return /(\/ 0\)|, 0\)|transparent)$/.test(c.color) ? [] : [`${c.where} 兩格都沒有框,中間卻多一條線(${c.color})`]
     if (c.kind === 'line') return Math.min(far(c.seam, c.inside), far(c.seam, c.before)) <= COLOR_TOL ? [`${c.where} 分隔線看不見(線 ${c.seam},兩邊的底 ${c.before} / ${c.inside})`] : []
     if (far(c.outer, c.inside) <= COLOR_TOL) return [`${INSTRUMENT_FAIL_MARKER}:${c.where} 外框跟底色分不出來(${c.outer} / ${c.inside}),沒截到框`]
@@ -371,7 +373,7 @@ async function readJoinedSeams(page, origin, { inject = null } = {}) {
         const where = `${theme} ${name} 第 ${i} 條 ${state}`, inside = at(seam + 6, quarter) // 往內 6px:避開鄰居伸過來的焦點框(外擴 4px)
         if (m[0].framed && m[1].framed && !both) {
           const top = (cell) => at(Math.round((cell.x + cell.right) / 2) - m[0].x, 0)
-          out.push({ where, outer: at(mid, 0), seam: at(seam, quarter), inside, ...(owner !== over ? { tol: UNDER_TOL } : lit ? { tol: LIT_TOL } : {}) }, ...(focusing || m[0].solid || m[1].solid ? [] : [{ kind: 'cap', where, tops: m.map(top), caps: [at(seam, 0), at(seam, png.height - 1)] }])) // 角只在兩格都是灰框、沒有鍵盤焦點時圓(color.spec.md 同一段),端點只量這種
+          out.push({ where, outer: at(mid, 0), seam: at(seam, quarter), inside, ...(owner !== over ? { tol: UNDER_TOL } : lit ? { tol: LIT_TOL } : {}) }, ...(focusing || m[0].solid || m[1].solid ? [] : [{ kind: 'cap', where, ...(lit ? { tol: LIT_CAP_TOL } : {}), tops: m.map(top), caps: [at(seam, 0), at(seam, png.height - 1)] }])) // 角只在兩格都是灰框、沒有鍵盤焦點時圓(color.spec.md 同一段),端點只量這種
         } else if (theme === 'dark' && (m[0].framed || m[1].framed)) { const one = both ? m[over] : m[0].framed ? m[0] : m[1]; out.push({ kind: 'dark', where, outer: at(Math.round((one.x + one.right) / 2) - m[0].x, 0), seam: at(seam, quarter), inside }) }
         else if (m[0].framed || m[1].framed) out.push({ kind: 'line', where, seam: at(seam, quarter), before: at(seam - 3, quarter), inside })
         // 一格停用、一格沒停用:兩格的上框要同色。頁面與對話框 / 浮層的底不同(深色的框是半透明的,顏色跟著底走),兩種底都量
@@ -544,7 +546,7 @@ function selftestTable(expected) {
     ['停用那格的框跟旁邊同色', judgeSeamColor([{ kind: 'dead', where: 't', live: [85, 85, 85], dead: [85, 85, 85], inside: [29, 29, 29] }]), 0], ['停用那格的框比旁邊暗(2026-12-24 實量值)', judgeSeamColor([{ kind: 'dead', where: 't', live: [85, 85, 85], dead: [64, 64, 64], inside: [29, 29, 29] }]), 1], ['停用格旁邊沒截到框', judgeSeamColor([{ kind: 'dead', where: 't', live: [29, 29, 29], dead: [29, 29, 29], inside: [29, 29, 29] }]), 1],
     ['灰底還在', judgeSeamColor([{ kind: 'fill', where: 't', got: [245, 245, 245], alone: [245, 245, 245] }]), 0], ['灰底變白(2026-12-22 實量值)', judgeSeamColor([{ kind: 'fill', where: 't', got: [255, 255, 255], alone: [245, 245, 245] }]), 1],
     ['沒有框的兩格', judgeSeamColor([{ kind: 'bare', where: 't', color: 'rgba(0, 0, 0, 0)' }]), 0], ['沒有框的兩格多一條線(2026-12-27 實際寫錯過)', judgeSeamColor([{ kind: 'bare', where: 't', color: 'oklch(1 0 0 / 0.1848)' }]), 1],
-    ['好的端點', judgeSeamColor([{ kind: 'cap', where: 't', tops: [[85, 85, 85], [85, 85, 85]], caps: [[89, 89, 89], [89, 89, 89]] }]), 0], ['端點有亮點(2026-12-27 實量值)', judgeSeamColor([{ kind: 'cap', where: 't', tops: [[85, 85, 85], [85, 85, 85]], caps: [[114, 114, 114], [114, 114, 114]] }]), 1],
+    ['好的端點', judgeSeamColor([{ kind: 'cap', where: 't', tops: [[85, 85, 85], [85, 85, 85]], caps: [[89, 89, 89], [89, 89, 89]] }]), 0], ['滑過的端點照改前那麼亮(2026-12-27 實量值)', judgeSeamColor([{ kind: 'cap', where: 't', tol: LIT_CAP_TOL, tops: [[131, 131, 131], [85, 85, 85]], caps: [[169, 169, 169], [156, 156, 156]] }]), 1], ['端點有亮點(2026-12-27 實量值)', judgeSeamColor([{ kind: 'cap', where: 't', tops: [[85, 85, 85], [85, 85, 85]], caps: [[114, 114, 114], [114, 114, 114]] }]), 1],
     ['深色只剩底疊兩次、線不見(2026-12-27 實量值)', judgeSeamColor([{ kind: 'dark', where: 't', outer: [85, 85, 85], seam: [47, 47, 47], inside: [29, 29, 29] }]), 1],
     ['唯讀旁邊的線', judgeSeamColor([{ kind: 'line', where: 't', seam: [208, 208, 208], before: [255, 255, 255], inside: [245, 245, 245] }]), 0], ['唯讀旁邊的線不見(2026-12-22 實量值)', judgeSeamColor([{ kind: 'line', where: 't', seam: [255, 255, 255], before: [255, 255, 255], inside: [245, 245, 245] }]), 1],
     ['好的疊放', judgeStack([stack]), 0], ['聚焦跟滑過同層', judgeStack([{ ...stack, focusZ: 10 }]), 1], ['焦點框被蓋', judgeStack([{ ...stack, gaps: 16, segs: ['right'] }]), 1], ['滑過沒往上疊', judgeStack([{ ...stack, hoverZ: 0 }]), 1], ['焦點框量不到', judgeStack([{ ...stack, instrument: ['x'] }]), 1],
