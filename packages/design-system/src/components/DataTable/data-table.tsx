@@ -61,6 +61,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { hasModifier } from '@/design-system/lib/modifier-keys'
+import { trackArrowPress } from '@/design-system/lib/radio-arrow-press'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { named, withStatics } from '@/design-system/lib/named-component'
 import { registerTabOrder, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
@@ -8526,6 +8527,7 @@ function DataTableInner<TData extends RowData>(
         <RadioGroupPrimitive.Root
           value={selection.mode === 'include' ? (selection.ids[0] ?? '') : ''}
           onValueChange={(v) => v && setSelection({ mode: 'include', ids: [v] })}
+          onKeyDown={trackArrowPress}
           // 不是 Tab 停點(BL-366):這一層包整張表,Radix 給它 tabIndex 0、聚焦時轉給圓鈕 → 表頭控件正向走不到、Shift+Tab 出不了表格。
           // 子元素的 prop 蓋掉 Radix RovingFocusGroup 給的 tabIndex(Slot 合併時子元素優先);圓鈕自己的停點見 `radioTabStopId`。
           tabIndex={-1}

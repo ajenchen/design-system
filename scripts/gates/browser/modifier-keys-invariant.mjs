@@ -7,7 +7,7 @@
  *        收著的欄位與選單鈕另量 Alt+↓ 照樣打開(APG 的打開鍵),Ctrl、⌘ 再加 Alt 的不打開。
  *        對照列是由 Radix 或共用鍵盤判定擋掉的元件(頁籤、單選組、分段切換、樹),本來就對,換掉那一層才會紅。
  *        單選組另量「放開比焦點先到」(BL-1450):頁面忙的時候按一下 ↓,放開先處理完、焦點才移 —— 照樣移到就選到、只回報一次;產品擋掉的值、
- *        唯讀、停用、焦點被產品擋下、之後用程式聚焦的都照舊。順序由頁面自己造(按下時塞住主執行緒,直到放開已經在排隊),不靠睡幾毫秒。
+ *        唯讀、停用、焦點被產品擋下、之後用程式聚焦的都照舊,同一段忙的時候再點別的圓以滑鼠為準;表格的單選列同一條。順序由頁面自己造(按下時塞住主執行緒,直到放開已經在排隊),不靠睡幾毫秒。
  *        FileViewer 與輪播的同一條在 overlay-shortcut-scope-invariant.mjs,圖表也是。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 拿掉每一處的判斷,必須剛好紅它的那幾列。
  *   綠: 現行原始碼每一列都符合。量不到 = 儀器失效,不得讀成通過。
@@ -78,6 +78,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'radio-quick': () => quick({ defaultValue: 'b' }),
   'radio-refused': () => quick({ value: 'b' }),
   'radio-readonly': () => quick({ defaultValue: 'b', mode: 'readonly' }),
+  'radio-click': () => quick({ defaultValue: 'b' }),
+  'radio-table': () => <DataTable aria-label="設備清單" columns={COLS} data={ROWS} getRowId={(r: any) => r.id} maxHeight="none" selectable="single" defaultSelection={{ mode: 'include', ids: ['r0'] }} onSelectionChange={(next: any) => w.__heard.push(...next.ids)} />,
   'radio-kept': () => quick({ defaultValue: 'b' }, (e: any) => e.preventDefault()),
   tree: () => <TreeView aria-label="資料夾">{['合約', '圖面', '報告'].map((v) => <TreeItem key={v} id={v} label={v} />)}</TreeView>,
 }
@@ -144,21 +146,25 @@ const row = ({ id, group = id, what, at, read, keys, before = [], click, opens, 
   return [bad.length === 0, bad.length ? bad.join(';') : `${want} 種組合都不動${opens ? ',Alt+ArrowDown 打得開' : ''}`]
 } })
 
-/** 單選組按一下 ↓(停用的 c 跳過,到 d)。`late` = 放開比焦點先到;否則按到焦點移完才放。回 { 焦點, 值, 回報 } */
-async function radioDown(page, late) {
+/** 單選組按一下 ↓。`late` = 放開比焦點先到;否則按到焦點移完才放。`then` = 焦點還沒移就用滑鼠點這個圓(也塞到點的那一下在排隊)。回 { 焦點, 值, 回報 } */
+async function radioDown(page, late, then) {
   await page.locator('[role="radio"][aria-checked="true"]').focus(); await untilSettled(page)
-  await page.evaluate((late) => {
+  if (then) { const box = await page.locator(then).boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await untilSettled(page) }
+  await page.evaluate(([late, then]) => {
     const seen = window.__seen = []
     window.__heard.length = 0
-    document.addEventListener('keyup', () => seen.push('放開'), { once: true })
+    const jam = () => { const until = performance.now() + 5000; while (!navigator.scheduling.isInputPending() && performance.now() < until); }
+    document.addEventListener('keyup', () => { seen.push('放開'); if (then) jam() }, { once: true })
+    document.addEventListener('pointerdown', () => seen.push('點'), { once: true })
     document.addEventListener('focusin', () => seen.push('焦點'), { once: true })
-    if (late) document.addEventListener('keydown', () => { const until = performance.now() + 5000; while (!navigator.scheduling.isInputPending() && performance.now() < until); }, { once: true })
-  }, late)
-  if (late) await Promise.all([page.keyboard.down('ArrowDown'), page.keyboard.up('ArrowDown')])
+    if (late) document.addEventListener('keydown', jam, { once: true })
+  }, [late, then])
+  if (late) await Promise.all([page.keyboard.down('ArrowDown'), page.keyboard.up('ArrowDown'), then && page.mouse.down(), then && page.mouse.up()])
   else { await page.keyboard.down('ArrowDown'); await untilSettled(page); await page.keyboard.up('ArrowDown') }
   await untilSettled(page)
   const got = await page.evaluate(() => ({ seen: window.__seen.join(), focus: document.activeElement.getAttribute('value'), value: document.querySelector('[role="radio"][aria-checked="true"]').getAttribute('value'), heard: window.__heard.join() }))
-  if (got.seen !== (late ? '放開,焦點' : '焦點,放開')) throw new InstrumentError(`單選組:要量的是${late ? '放開比焦點先到' : '焦點比放開先到'},實際順序 ${got.seen || '兩個都沒發生'}`)
+  const order = then ? '放開,點,焦點' : late ? '放開,焦點' : '焦點,放開'
+  if (got.seen !== order) throw new InstrumentError(`單選組:要量的先後是 ${order},實際順序 ${got.seen || '兩個都沒發生'}`)
   return got
 }
 const QUICK = [
@@ -166,19 +172,25 @@ const QUICK = [
   ['radio-refused', '產品擋掉的值不變、只回報一次', 'b', 'd'],
   ['radio-readonly', '唯讀只移焦點、不選', 'b', ''],
   ['radio-kept', '產品擋下聚焦的那一下、不選', 'b', ''],
-].map(([id, what, value, heard]) => ({ id, group: 'radio', show: id, what: `單選組按一下 ↓,放開得比焦點早或晚:${what}`, run: async ({ page }) => {
+  ['radio-table', '表格的單選列也移到就選到', 'r1', 'r1', { group: 'radio-table', to: 'r1', other: 'r2' }],
+].map(([id, what, value, heard, { group = 'radio', to = 'd', other = 'a' } = {}]) => ({ id, group, show: id, what: `單選組按一下 ↓,放開得比焦點早或晚:${what}`, run: async ({ page }) => {
   const bad = []
   for (const late of [true, false]) {
     await page.evaluate((id) => window.__show(id), id); await untilSettled(page)
     const got = await radioDown(page, late), read = `焦點 ${got.focus}、值 ${got.value}、回報 [${got.heard}]`
-    if (got.focus !== 'd' || got.value !== value || got.heard !== heard) bad.push(`${late ? '放開先到' : '焦點先到'}:${read}`)
+    if (got.focus !== to || got.value !== value || got.heard !== heard) bad.push(`${late ? '放開先到' : '焦點先到'}:${read}`)
     // 那一下過了就不再管:之後用程式聚焦別的圓只是聚焦
-    await page.evaluate(() => { window.__heard.length = 0; document.querySelector('[role="radio"][value="a"]').focus() }); await untilSettled(page)
+    await page.evaluate((other) => { window.__heard.length = 0; document.querySelector(`[role="radio"][value="${other}"]`).focus() }, other); await untilSettled(page)
     const after = await page.evaluate(() => window.__heard.join())
-    if (after) bad.push(`${late ? '放開先到' : '焦點先到'},之後用程式聚焦 a 也選了 ${after}`)
+    if (after) bad.push(`${late ? '放開先到' : '焦點先到'},之後用程式聚焦 ${other} 也選了 ${after}`)
   }
   return [bad.length === 0, bad.join(';') || '兩種先後都對,之後的程式聚焦照舊']
 } }))
+
+QUICK.push({ id: 'radio-click', group: 'radio', show: 'radio-click', what: '單選組按一下 ↓ 放開,焦點還沒移就用滑鼠點 a:選的是 a,只回報一次', run: async ({ page }) => {
+  const got = await radioDown(page, true, '[role="radio"][value="a"]')
+  return [got.value === 'a' && got.heard === 'a', `值 ${got.value}、回報 [${got.heard}]`]
+} })
 
 const gone = (pattern) => (s) => replaceOnce(s, pattern, '')
 /** 拿掉包在外面的 skipModified,裡面原來那一支照跑 */
@@ -199,13 +211,15 @@ const MUTANTS = [
   ['submenu', 'components/DropdownMenu/dropdown-menu.tsx', bare(/skipModified\((props\.onKeyDown)\)/)],
   ['menu-button', 'components/DropdownMenu/dropdown-menu-keyboard.ts', gone(/; if \(!isOpenKey\(e\)\) skipModified\(\)\(e\)/)],
 ].map(([id, file, apply]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply }))
-const RADIO = 'components/RadioGroup/radio-group.tsx'
+const RADIO = 'components/RadioGroup/radio-group.tsx', PRESS = 'lib/radio-arrow-press.ts'
 MUTANTS.push(
-  { id: 'radio-late-skips', group: 'radio', what: '放開比焦點先到就不選(修前)', file: RADIO, red: ['radio-quick', 'radio-refused'], apply: (s) => replaceOnce(s, /arrowPress\?\.up && /, 'false && ') },
-  { id: 'radio-twice', group: 'radio', what: '還按著的那一下也自己選,跟 Radix 重複', file: RADIO, red: ['radio-quick', 'radio-refused'], apply: (s) => replaceOnce(s, /arrowPress\?\.up && /, 'arrowPress && ') },
+  { id: 'radio-late-skips', group: 'radio', what: '放開比焦點先到就不選(修前)', file: RADIO, red: ['radio-quick', 'radio-refused'], apply: (s) => replaceOnce(s, /arrowLetGo\(\) && /, 'false && ') },
+  { id: 'radio-twice', group: 'radio', what: '還按著的那一下也自己選,跟 Radix 重複', file: PRESS, red: ['radio-quick', 'radio-refused'], apply: (s) => replaceOnce(s, /press\?\.up === true/, 'press !== null') },
   { id: 'radio-kept-ignored', group: 'radio', what: '產品擋下聚焦的那一下照樣選', file: RADIO, red: ['radio-kept'], apply: (s) => replaceOnce(s, / && !event\.defaultPrevented\) event\.currentTarget\.click/, ') event.currentTarget.click') },
   { id: 'radio-readonly-open', group: 'radio', what: '唯讀的圓點下去照樣選', file: RADIO, red: ['radio-readonly'], apply: (s) => replaceOnce(s, /if \(effectiveReadonly\) \{\n\s+event\.preventDefault\(\)/, 'if (effectiveReadonly) {') },
-  { id: 'radio-never-ends', group: 'radio', what: '那一下過了還繼續管,之後的聚焦也選', file: RADIO, red: ['radio-quick', 'radio-refused'], apply: (s) => replaceOnce(s, /if \(arrowPress === press\) arrowPress = null/, '') },
+  { id: 'radio-never-ends', group: 'radio', what: '那一下過了還繼續管,之後的聚焦也選', file: PRESS, red: ['radio-quick', 'radio-refused'], apply: (s) => replaceOnce(s, /    end\(\)\n  \}\)/, '  })') },
+  { id: 'radio-click-lost', group: 'radio', what: '滑鼠剛點的被方向鍵那一下蓋掉', file: PRESS, red: ['radio-click'], apply: (s) => replaceOnce(s, /if \(group\.contains\(p\.target as Node\)\) end\(\)/, 'void p') },
+  { id: 'radio-table-late', group: 'radio-table', what: '表格的單選列沒接(修前)', file: 'components/DataTable/data-table.tsx', red: ['radio-table'], apply: (s) => replaceOnce(s, /\n +onKeyDown=\{trackArrowPress\}/, '') },
 )
 const FIELDS = [['select', 'components/Select/select.tsx', /isOpenKey\(e\) && !open/], ['combobox', 'components/Combobox/combobox.tsx', /isOpenKey\(e\) && !open/], ['date', 'components/DatePicker/date-picker.tsx', /e\.key === ' ' \|\| isOpenKey\(e\)/], ['date-typed', 'components/DatePicker/date-picker.tsx', /isOpenKey\(e\) && !open/], ['time-field', 'components/TimePicker/time-picker.tsx', /isOpenKey\(e\)/]]
 MUTANTS.push(...FIELDS.map(([id, file, pattern]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply: (s) => replaceOnce(s, pattern, (m) => m.replace('isOpenKey(e)', "e.key === 'ArrowDown'")) })))
