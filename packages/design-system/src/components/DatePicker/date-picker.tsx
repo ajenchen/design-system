@@ -187,7 +187,7 @@ const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).jo
  *   - `YYYY-MM-DD HH:MM[:SS]` / `YYYY-MM-DDTHH:MM[:SS]`(datetime,showTime 才接)
  *   - 時間段也認這個語系的上下午(`YYYY/MM/DD 下午2:30`、`2026/07/05 2:30 PM`):顯示跟語系之後輸入框裡就是這種寫法,
  *     解析交給 range-format.ts `parseTimeText`(上下午的字從 Intl formatToParts 反推,不寫死;DATE-TIME(定)2026-11-26)
- *   - native `Date.parse()` fallback(handle 'Mar 12 2025' 等英文 RFC;US `MM/DD/YYYY` 亦由此判讀,ambiguous):
+ *   - native `Date.parse()` fallback(handle 'Mar 12 2025' 等英文 RFC):
  *     年、月、日三段要齊(`typedFallbackDate`),三段之間用哪種分隔都收;缺一段的字(「7/15」「5」「2026/05」)瀏覽器會自己補,一律不合法
  *   - 數字日期的日月順序照 `locale`(BL-1435):先認欄位自己會寫的字(range-format.ts `parseShownDate`,43 個語系都打得回去),
  *     其他寫法(「5.7.2026」「05-07-26」「05/07/2026 2:30 PM」)在日在前的語系先把前兩段對調再交給瀏覽器;照語系讀不合法的(en-GB「12/25/2026」)標錯,不改照美式讀
