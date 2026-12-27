@@ -182,9 +182,10 @@ function followListContent(root: HTMLElement, kept?: ReturnType<typeof rowPlace>
   const searchText = () => root.querySelector<HTMLInputElement>('[cmdk-input]')?.value ?? root.dataset.typed
   let actedAt = searchText() // 使用者上一次動手時的搜尋字(打字那一下的 keydown 在字變之前)
   let last = kept // 反白那一項上一次在哪;清單空著(遠端等結果)時不更新
-  const note = () => {
-    const active = getActiveOption(root)
-    if (active) last = rowPlace(active)
+  const note = (scrolled?: Event) => {
+    const active = getActiveOption(root), now = active && rowPlace(active)
+    // 捲動事件晚一格才到:那一列離上緣沒變 = 我們自己剛捲的,不是使用者。這時重記,會把「清單又變矮了」當成使用者捲走的,之後就不捲了(拖視窗、手機鍵盤升起時每格都在矮)
+    if (now && !(scrolled && now.value === last?.value && isSame(now.top, last.top))) last = now
   }
   const onUserAct = (e: Event) => {
     if (e.type === 'pointermove' ? isRealPointerMove() : !(e.type === 'keydown' && IDLE_KEYS.test((e as KeyboardEvent).key))) actedAt = searchText()

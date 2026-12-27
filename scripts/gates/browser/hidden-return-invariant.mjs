@@ -68,7 +68,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   'range-time': () => <DatePicker.Range aria-label="展期" showTime defaultOpen value={[null, null]} onChange={nothing} disabledDate={(day: Date) => day <= new Date()} />,
   command: commands, 'command-moved': commands,
   'command-shorter': shrinking, 'command-shrink': shrinking,
-  select: picking(60, 40), 'select-half': picking(60, 40), 'select-fraction': picking(300, 290, 220.45),
+  select: picking(60, 40), 'select-drag': picking(60, 40), 'select-half': picking(60, 40), 'select-fraction': picking(300, 290, 220.45),
   'command-late': () => <Held first={0}>{(n: number) => <div style={{ width: 300 }}><Command defaultValue="專案 30"><CommandInput placeholder="搜尋專案" /><CommandList>{projects(n)}</CommandList></Command></div>}</Held>,
   'command-cleared': () => cleared({ defaultValue: '專案 30' }),
   'command-cleared-held': clearedHeld, 'command-cleared-moved': clearedHeld,
@@ -118,6 +118,19 @@ const clearThenScroll = async (page) => {
   const [x, y] = await page.evaluate(() => { const row = document.querySelector('[cmdk-item][aria-disabled="true"]'); row.scrollIntoView({ block: 'center' }); const at = row.getBoundingClientRect(); return [at.x + 60, at.y + at.height / 2] })
   await page.mouse.move(x, y + 34); await page.mouse.move(x, y); await page.waitForFunction(() => !document.querySelector('[cmdk-item][data-selected="true"]')); await page.mouse.move(900, 600); await scrollTo(300)(page)
 }
+/** 開著時把視窗一格一格拖矮。瀏覽器每一格先送視窗大小改變、再送捲動事件:上一格為了讓反白看得到而捲的那一下,事件到的時候清單已經又矮了。`__stopped` = 停下當時看不看得到 */
+const dragShorter = async (page) => {
+  const { width } = page.viewportSize(), tall = (height) => page.setViewportSize({ width, height })
+  /** 等反白那一列的位置、清單的高連續兩格不變 */
+  const still = () => page.evaluate(async (list) => {
+    const at = () => { const row = document.querySelector('[cmdk-item][data-selected="true"]').getBoundingClientRect(), port = new Function('return ' + list)().getBoundingClientRect(); return [row.top, port.top, port.bottom].join() }
+    for (let was = '', same = 0; same < 2;) { await new Promise(requestAnimationFrame); const now = at(); same = now === was ? same + 1 : 0; was = now }
+  }, LIST)
+  await tall(460); await still()
+  await page.evaluate((list) => { const row = document.querySelector('[cmdk-item][data-selected="true"]'), port = new Function('return ' + list)(); port.scrollTop += row.getBoundingClientRect().bottom - port.getBoundingClientRect().bottom }, LIST); await still() // 反白貼著清單下緣
+  for (let height = 448; height >= 240; height -= 12) await tall(height)
+  await still(); await page.evaluate((read) => { window.__stopped = new Function('return ' + read)() }, ACTIVE_SEEN)
+}
 const WAYS = [{ way: '藏起', by: 'activity' }, { way: '嚴格模式藏起', by: 'activity', strict: true }, { way: '藏起、點一下就打開', by: 'activity', tap: true }, { way: '重新載入', by: 'load' }]
 const DISPLAY = [{ way: 'display: none', by: 'display' }, { way: '嚴格模式 display: none', by: 'display', strict: true }]
 /** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著。`times` = 連藏幾次(每次偏一點的錯會累加)。`motion` = 不減少動態地量 */
@@ -146,6 +159,7 @@ const CELLS = [
   { id: 'command-shorter', group: 'command', what: '藏著的時候清單變矮,打開看得到反白的那一項', want: 'true', read: ACTIVE_SEEN, hidden: (page) => page.evaluate(() => window.__pick(120)) },
   { id: 'command-shrink', group: 'command', what: '開著時清單每格矮半個 px 慢慢縮,反白的那一項一直看得到,藏起再打開也是', want: 'true', read: ACTIVE_SEEN, act: (page) => page.evaluate(async () => { for (let h = 260; h >= 250; h -= 0.5) { window.__pick(h); await new Promise(requestAnimationFrame) } }) },
   { id: 'select', motion: 'no-preference', times: 2, what: '下拉選單捲到哪(打開時有放大的進場動畫),連藏兩次', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 300`), moved: true },
+  { id: 'select-drag', group: 'select', what: '下拉選單開著時視窗拖矮(手機鍵盤升起也是),停下後反白的那一項整列看得到,藏起再打開也是', want: 'true,true', read: `(window.__stopped ?? true) + ',' + ${ACTIVE_SEEN}`, act: dragShorter },
   { id: 'select-half', group: 'select', motion: 'no-preference', what: '下拉選單捲到反白那一項只露出一半', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 961`), moved: true },
   { id: 'select-fraction', group: 'select', motion: 'no-preference', times: 2, what: '下拉選單的高帶小數、反白在很遠的地方,連藏兩次', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 500`), moved: true },
   { id: 'command-cleared', group: 'command', what: '指令清單:滑到停用項清掉反白、再捲走', read: TOP_AND_ACTIVE, act: clearThenScroll },
@@ -207,6 +221,7 @@ const MUTANTS = [
   ['select', ['select', 'select-half', 'select-fraction'], '進場動畫縮小著時量到多少就當多少', 'components/Command/command.tsx', swap(/layoutBorderBox\(box\)\.height \/ port\.height \|\| 1/, '1')],
   ['select-fraction', 'select-fraction', '用取整數的高去換算', 'components/Command/command.tsx', swap(/layoutBorderBox\(box\)\.height/, 'box.offsetHeight')],
   ['command-shrink', 'command-shrink', '差不到 1px 也重記,慢慢縮的差距累計不起來', 'components/Command/command.tsx', swap(/(isSame\(now\.room, last\.room\)\)) return/, '$1 return note()')],
+  ['select-drag', 'select-drag', '自己捲的那一下也當成使用者捲的,清單又變矮就不跟了(修前)', 'components/Command/command.tsx', swap(/!\(scrolled && now\.value === last\?\.value && isSame\(now\.top, last\.top\)\)/, 'true')],
   ['select-half', 'select-half', '差零點幾 px 就當成動過,把它整列捲進來', 'components/Command/command.tsx', swap(/Math\.abs\(a - b\) < 1/, 'a === b')],
   ['command-late', ['command', 'command-late', 'command-shorter', 'command-shrink'], '沒有記過也放回最上面', 'components/Command/command.tsx', swap(/const putBack = \(\) => \{/, "$&\n    if (!kept) { port?.scrollTo({ top: 0 }); note() }")],
   ['command-cleared', 'command-cleared', '自己管值的不再清一次,反白又回到第一項(修前)', 'components/Command/command-pointer-release.ts', swap(/if \(releasedAtRef\.current && value === undefined\)/, 'if (false)')],
