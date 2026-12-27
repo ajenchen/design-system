@@ -2215,8 +2215,8 @@
       "pattern": " motion-safe:data-entered:not-data-\\[state=closed\\]:animate-none(?=\\s|$)",
       "replacement": "",
       "seenIn": "stories|design-system-tokens-layoutspace--paginated-table-dialog-probe",
-      "change": "0.1.0-beta.168 BL-1360 對話框與側板藏起來再切回來,不重播進場",
-      "reason": "對話框、側板、檢視器與各自的遮罩多一個 class:進場播完就不再播(lib/enter-once.ts);只有藏起來再切回來時才起作用,打開後的畫面一樣。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+      "change": "0.1.0-beta.168 BL-1360、BL-1406 浮層藏起來再切回來,不重播進場",
+      "reason": "浮層與各自的遮罩多一個 class:藏起來過就不再播進場(tokens/motion/overlay-motion.ts);只有藏起來再切回來時才起作用,打開後的畫面一樣。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
     },
     {
       "attr": "class",

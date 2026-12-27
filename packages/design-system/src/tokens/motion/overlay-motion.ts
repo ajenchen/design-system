@@ -51,11 +51,14 @@ const EASING =
 // 播的是 DS 自己那份只動 opacity / transform 的 keyframe(見檔頭「播哪一個 keyframe」)
 const ENTER_EXIT = 'motion-safe:not-data-[state=closed]:animate-overlay-enter motion-safe:data-[state=closed]:animate-overlay-exit'
 
+// 被藏起來過(`data-entered`,見檔尾)就不再播進場
+const ENTER_ONCE = 'motion-safe:data-entered:not-data-[state=closed]:animate-none'
+
 /** 輕量浮層(Tooltip / Popover / HoverCard / DropdownMenu)— 150ms */
-export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
+export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState} ${ENTER_ONCE}`
 
 /** 模態面板(Dialog / Sheet / FileViewer,含各自的遮罩)— 250ms(面積大位移遠,慢一階) */
-export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
+export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState} ${ENTER_ONCE}`
 
 // ── 開著的模態面板換寬(2026-11-29,0.1.0-beta.155;BL-071,user 選甲,原話見 motion.spec.md「在畫面上變化」)──────────
 // 不是開合動畫(不看 data-state):對話框開著時 `width` 換檔,外框在 250ms 內從舊寬滑到新寬,中心不動(置中靠 translate -50%,
@@ -73,3 +76,18 @@ export const surfaceResizeMotion = 'motion-safe:[transition:max-width_var(--moti
 
 // 打開浮層的觸發點箭頭(見檔頭)
 export { overlayIndicatorMotion } from './overlay-indicator-motion'
+
+// 進場只播一次(motion.spec.md):浮層開著時整塊藏起來(display:none)再切回來,瀏覽器會把 CSS 動畫從頭播一次(https://drafts.csswg.org/css-animations-1/)
+// → 藏起來那一刻在元素上記一筆 `data-entered`,記著就不再播;開始收起時拿掉,再打開照樣進場。整頁聽一次,七種浮層與遮罩都不必自己接。
+if (typeof ResizeObserver !== 'undefined') {
+  const hidden = new ResizeObserver((entries) => {
+    for (const { target } of entries) if (!target.getClientRects().length) {
+      target.toggleAttribute('data-entered', true)
+      hidden.unobserve(target)
+    }
+  })
+  document.addEventListener('animationstart', ({ animationName, target }) => {
+    if (animationName === 'overlay-enter') hidden.observe(target as Element)
+    if (animationName === 'overlay-exit') (target as Element).removeAttribute('data-entered')
+  }, true)
+}

@@ -71,7 +71,9 @@ const ICON_OF = `(el) => { const svg = el?.querySelector('svg'); return ([...(sv
 const MEDIA_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Tooltip as Tip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { Popover as Pop, PopoverContent as PopBody, PopoverTrigger as PopButton } from '@/design-system/components/Popover/popover'
+import { HoverCard as Card, HoverCardContent as CardBody, HoverCardTrigger as CardButton } from '@/design-system/components/HoverCard/hover-card'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/design-system/components/Carousel/carousel'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
@@ -122,8 +124,19 @@ function Surfaces() {
     <Sheet open={open === 'Sheet'}><SheetContent aria-describedby={undefined}><SheetHeader><SheetTitle>工單 1042</SheetTitle></SheetHeader><SheetBody>更換馬達</SheetBody></SheetContent></Sheet>
     <FileViewer open={open === 'FileViewer'} onOpenChange={() => {}} files={[image('a', '廠區平面圖.svg', '1600x900')]} aria-label="附件" /></>
 }
+// 四種輕量浮層,一次開一種(w.__light)
+function Lights() {
+  const [open, setOpen] = React.useState(''); w.__light = setOpen
+  return <div style={{ display: 'flex', gap: 80, padding: 120 }}>
+    <Pop open={open === 'Popover'}><PopButton asChild><button type="button">篩選</button></PopButton><PopBody aria-label="篩選">內容</PopBody></Pop>
+    <DropdownMenu open={open === 'DropdownMenu'} modal={false}><DropdownMenuTrigger asChild><button type="button">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+    <Card open={open === 'HoverCard'}><CardButton asChild><button type="button">王小明</button></CardButton><CardBody>王小明的名片</CardBody></Card>
+    <Tip open={open === 'Tooltip'}><TooltipTrigger asChild><button type="button">匯出</button></TooltipTrigger><TooltipContent>匯出工單</TooltipContent></Tip>
+  </div>
+}
 const CASES: Record<string, () => React.ReactNode> = {
   surfaces: () => <Surfaces />,
+  lights: () => <Lights />,
   viewer,
   'carousel-outside-one': () => outside(1),
   'carousel-outside-one-vertical': () => outside(1, 'vertical'),
@@ -969,15 +982,40 @@ const MEDIA_ROWS = [
         const open = () => window.__surface(kind), close = () => window.__surface('')
         const steps = [await during(open)]
         html.style.display = 'none'; await frames(6)
-        steps.push(await during(() => { html.style.display = '' }), await during(close), await during(open))
-        close(); await frames(4); steps.push(await during(open)) // 還在收起就打開
+        steps.push(await during(() => { html.style.display = '' }))
+        close(); await frames(4); steps.push(await during(open)) // 藏過的,還在收起就打開
+        steps.push(await during(close), await during(open))
         out[kind] = steps.join(' → '); close(); await over()
       }
       document.removeEventListener('animationstart', on, true)
       return out
     })
-    const want = 'enter+enter遮罩 → 沒有 → exit+exit遮罩 → enter+enter遮罩 → enter+enter遮罩', wrong = Object.entries(seen).filter(([, got]) => got !== want)
+    const want = 'enter+enter遮罩 → 沒有 → enter+enter遮罩 → exit+exit遮罩 → enter+enter遮罩', wrong = Object.entries(seen).filter(([, got]) => got !== want)
     return [wrong.length === 0, wrong.length ? wrong.map(([kind, got]) => `${kind}:${got}`).join(';') : `三種都是 ${want}`]
+  } },
+  { id: 'light-enter-once', group: 'light', show: 'lights', motion: 'no-preference', what: 'Popover、選單、名片、提示開著時整塊藏起來再切回來(播完才藏、還在進場就藏、連藏兩次)→ 都不重播進場;收起、再打開、收到一半又打開 → 照樣播', run: async ({ page }) => {
+    const seen = await page.evaluate(async () => {
+      const html = document.documentElement, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
+      const over = async () => { await frames(3); await Promise.allSettled(document.getAnimations().map((a) => a.finished)); await frames(3) } // 等動畫自己播完
+      const played = [], on = ({ animationName }) => { if (/^overlay-/.test(animationName)) played.push(animationName.slice(8)) }
+      const during = async (act) => { played.length = 0; act(); await over(); return played.join('+') || '沒有' }
+      const hide = async () => { html.style.display = 'none'; await frames(6) }, back = () => during(() => { html.style.display = '' })
+      const out = {}
+      document.addEventListener('animationstart', on, true)
+      for (const kind of ['Popover', 'DropdownMenu', 'HoverCard', 'Tooltip']) {
+        const open = () => window.__light(kind), close = () => window.__light('')
+        const steps = [await during(open)]
+        await hide(); steps.push(await back()); await hide(); steps.push(await back()) // 連藏兩次
+        close(); await frames(4); steps.push(await during(open)) // 藏過的,還在收起就打開
+        steps.push(await during(close), await during(open))
+        close(); await over(); open(); await frames(3); await hide(); steps.push(await back()) // 還在進場就藏
+        out[kind] = steps.join(' → '); close(); await over()
+      }
+      document.removeEventListener('animationstart', on, true)
+      return out
+    })
+    const want = 'enter → 沒有 → 沒有 → enter → exit → enter → 沒有', wrong = Object.entries(seen).filter(([, got]) => got !== want)
+    return [wrong.length === 0, wrong.length ? wrong.map(([kind, got]) => `${kind}:${got}`).join(';') : `四種都是 ${want}`]
   } },
   { id: 'viewer-clear-image', group: 'viewer-ground', show: 'viewer-broken', control: true, what: '對照:看得到圖時,圖片周圍照舊透出背後頁面', run: async ({ page }) => {
     await failedNotice(page)
@@ -1027,12 +1065,14 @@ const FILE_ICON = 'lib/file-type-icon.ts'
 const CAROUSEL = 'components/Carousel/carousel.tsx'
 const UPLOAD = 'components/FileUpload/file-upload.tsx'
 const CHART = 'components/Chart/chart.tsx'
-const ENTER_ONCE = 'lib/enter-once.ts'
+const OVERLAY_MOTION = 'tokens/motion/overlay-motion.ts'
 /** 修前(BL-1240):不聽套件的通知,動畫何時結束用猜的 —— 固定 280 毫秒後才解除,這之間滾的、拖的都不回報,被停掉的也不接著走完 */
 const guessCenteringEnd = (s) => replaceOnce(s, /void api\.centerView\(scale, duration\)\.then\(\(\) => \{/, 'api.centerView(scale, duration); void new Promise<void>((done) => { window.setTimeout(done, 280) }).then(() => {\n if (centeringRef.current === run) centeringRef.current = null\n return\n')
 const MEDIA_MUTANTS = [
-  { id: 'surface-replays', group: 'surface', what: '進場播完不記(修前):切回來從頭播一次', file: ENTER_ONCE, red: ['surface-enter-once'], apply: (s) => replaceOnce(s, /=== 'endoverlay-enter'/, "=== ''") },
-  { id: 'surface-never-again', group: 'surface', what: '收起時不拿掉記號:收到一半又打開就沒有進場', file: ENTER_ONCE, red: ['surface-enter-once'], apply: (s) => replaceOnce(s, /\['start', 'end'\]/, "['end']") },
+  { id: 'surface-replays', group: 'surface', what: '藏起來時不記(修前):切回來從頭播一次', file: OVERLAY_MOTION, red: ['surface-enter-once'], apply: (s) => replaceOnce(s, /target\.toggleAttribute\('data-entered', true\)/, '') },
+  { id: 'surface-never-again', group: 'surface', what: '收起時不拿掉記號:收到一半又打開就沒有進場', file: OVERLAY_MOTION, red: ['surface-enter-once'], apply: (s) => replaceOnce(s, /\.removeAttribute\('data-entered'\)/, '.id') },
+  { id: 'light-replays', group: 'light', what: '輕量浮層藏起來時不記(修前):切回來從頭播一次', file: OVERLAY_MOTION, red: ['light-enter-once'], apply: (s) => replaceOnce(s, /target\.toggleAttribute\('data-entered', true\)/, '') },
+  { id: 'light-never-again', group: 'light', what: '輕量浮層收起時不拿掉記號:再打開就沒有進場', file: OVERLAY_MOTION, red: ['light-enter-once'], apply: (s) => replaceOnce(s, /\.removeAttribute\('data-entered'\)/, '.id') },
   { id: 'chart-fixed-ratio', group: 'chart-ratio', what: '圖表寫死 16:9(0.1.0-beta.167)', file: CHART, red: ['chart-fills', 'chart-own-height'],
     apply: (src) => replaceOnce(src, /aspect-\[var\(--chart-ratio,16\/9\)\] w-\[var\(--chart-width,auto\)\]/, 'aspect-video') },
   { id: 'chart-ratio-only', group: 'chart-ratio', what: '只換比例、不撐寬', file: CHART, red: ['chart-fills', 'chart-own-height'],
