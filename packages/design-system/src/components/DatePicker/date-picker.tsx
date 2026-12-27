@@ -111,10 +111,12 @@ function formatDate(
     return getDateTimeFormatter(options.locale ?? DEFAULT_DATE_LOCALE, options.formatOptions ?? DATE_RANGE_DEFAULT_DATE_OPTIONS).format(date)
   }
   // 預設:YYYY/MM/DD(直接組,locale-independent + 視覺穩定;與預設語系 zh-TW 走 Intl 兩位數年月日的輸出字面相同)
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}/${m}/${d}`
+  return joinDate(date, '/')
+}
+
+/** 年月日,月日補到兩位,中間用 `separator` 接 */
+function joinDate(date: Date, separator: string): string {
+  return [date.getFullYear(), ...[date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0'))].join(separator)
 }
 
 /**
@@ -263,22 +265,21 @@ function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: 
 }
 
 function dateToIso(date: Date | undefined): string {
-  if (!date) return ''
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+  return date ? joinDate(date, '-') : ''
 }
 
 const MIDNIGHT: TimeParts = { hours: 0, minutes: 0, seconds: 0 }
 
 function combineDateAndTime(date: Date, time: TimeParts): string {
-  const datePart = dateToIso(date)
-  const hh = String(time.hours).padStart(2, '0')
-  const mi = String(time.minutes).padStart(2, '0')
-  const ss = String(time.seconds).padStart(2, '0')
-  return `${datePart}T${hh}:${mi}:${ss}`
+  return `${dateToIso(date)}T${timePartsToString(time, true)}`
 }
+
+/** 右側的日曆圖示(類型身份 indicator);不可按,點它等於點欄位 */
+const calendarSuffix = (size: number, className = 'text-fg-muted') => (
+  <ItemSuffix className="pointer-events-none">
+    <CalendarIcon size={size} className={className} aria-hidden />
+  </ItemSuffix>
+)
 
 /** 「此刻」:對齊步進、沒有秒欄時秒 = 0(同 TimePicker,time-columns.tsx nowTimeParts)—— 否則時間欄沒有一格選中 */
 function nowIsoDateTime(steps: Parameters<typeof nowTimeParts>[1]): string {
@@ -700,9 +701,10 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const [pendingTime, setPendingTime] = React.useState<TimeParts | null>(null)
     React.useEffect(() => { if (!open) setPendingTime(null) }, [open])
     // 不需確認時開著面板不更新 draft,讀 draft 會拿不到剛選的那天、把時間寫到今天
-    const panelTime = isoToTimeParts(panelValue) ?? pendingTime ?? { hours: 0, minutes: 0, seconds: 0 }
-    const displayCommitted = formatDateOrDateTime(value, showTime, showSeconds, { formatOptions, locale, format })
-    const displayLive = formatDateOrDateTime(displayValue, showTime, showSeconds, { formatOptions, locale, format })
+    const panelTime = isoToTimeParts(panelValue) ?? pendingTime ?? MIDNIGHT
+    const formatIso = (iso: string | null | undefined) => formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format })
+    const displayCommitted = formatIso(value)
+    const displayLive = formatIso(displayValue)
 
     // Issue 10 typed input(2026-05-10):draft string + invalid flag + IME composition guard。
     const [inputDraft, setInputDraft] = React.useState<string>(displayLive)
@@ -832,9 +834,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           <TruncatedText className={cn(bareInputStyles, 'flex-1 min-w-0', !value && fieldEmptyColorClass(resolvedMode))}>
             {value ? displayCommitted : emptyDisplay}
           </TruncatedText>
-          <ItemSuffix className="pointer-events-none">
-            <CalendarIcon size={iconSize} className="text-fg-muted" aria-hidden />
-          </ItemSuffix>
+          {calendarSuffix(iconSize)}
         </div>
       )
     }
@@ -856,11 +856,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
           {text}
           {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示(純值、不可開) / disabled 保留(fg-disabled,對齊原生 <select disabled>);
               naked cell 依 showDisplayEndIcon=isEditable(維持 2026-05-10 cell canonical「非可編欄不顯」)*/}
-          {(variant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled') && (
-            <ItemSuffix className="pointer-events-none">
-              <CalendarIcon size={iconSize} className={resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted'} aria-hidden />
-            </ItemSuffix>
-          )}
+          {(variant === 'naked' ? showDisplayEndIcon : resolvedMode === 'disabled') && calendarSuffix(iconSize, resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')}
         </div>
         )}>
           {value
@@ -878,7 +874,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 面板送出的值也要換掉框裡打的字(產品沒收下的、打錯的):值沒變時上方的同步不會跑。先寫框、再送值,同 handleInputCommit;
     // 框裡本來就是目前的值時不寫,由值帶著走(產品不收,框裡就不變)
     const replaceTyped = (next: string | null) => {
-      if (typedText.current.now !== displayLive) writeInput(formatDateOrDateTime(next, showTime, showSeconds, { formatOptions, locale, format }))
+      if (typedText.current.now !== displayLive) writeInput(formatIso(next))
     }
     const commitDraft = (next: string | null) => {
       replaceTyped(next)
@@ -1069,9 +1065,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 }}
               />
             )}
-            <ItemSuffix className="pointer-events-none">
-              <CalendarIcon size={iconSize} className="text-fg-muted" aria-hidden />
-            </ItemSuffix>
+            {calendarSuffix(iconSize)}
           </div>
         </PopoverTrigger>
         <ValueTip open={triggerTooltipActive} text={triggerTooltipActive ? displayLive : null} anchor={fieldTriggerRef} handlers={tipHandlers} />
@@ -1395,12 +1389,9 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const hasValue = !!(value?.[0] || value?.[1])
     const showClear = clearable && hasValue && isEditable
 
-    const startText = startIso
-      ? formatDateOrDateTime(startIso, showTime, showSeconds, { formatOptions, locale, format })
-      : resolvedPlaceholder[0]
-    const endText = endIso
-      ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format })
-      : resolvedPlaceholder[1]
+    const formatIso = (iso: string) => formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format })
+    const startText = startIso ? formatIso(startIso) : resolvedPlaceholder[0]
+    const endText = endIso ? formatIso(endIso) : resolvedPlaceholder[1]
     // 端點鈕的讀屏名稱(date-picker.spec.md「A11y 預設」;2026-12-01 修):有值 = 端點名 + 鈕上看得到的那串值(labels.rangeEndpointValue),
     // 沒值 = 端點名。`aria-label` 會蓋掉鈕的內容(accname 2D 先於 2F),修前一律只給端點名 → 讀屏念不到已選的日期
     const startAriaLabel = startIso ? labels.rangeEndpointValue(resolvedPlaceholder[0], startText) : resolvedPlaceholder[0]
@@ -1433,7 +1424,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const [pendingTime, setPendingTime] = React.useState<TimeParts | null>(null)
     const pendingEndRef = React.useRef(activeEnd) // 整塊藏起再打開(React `Activity`)也會重跑:還是同一端就留著
     React.useEffect(() => { if (!open || pendingEndRef.current !== activeEnd) setPendingTime(null); pendingEndRef.current = activeEnd }, [open, activeEnd])
-    const activeTime = isoToTimeParts(activeIso) ?? pendingTime ?? { hours: 0, minutes: 0, seconds: 0 }
+    const activeTime = isoToTimeParts(activeIso) ?? pendingTime ?? MIDNIGHT
 
     // Range visual modifiers(自管,不靠 RDP mode='range'):
     //   rangeStart:start 那天 → 圓底白字
@@ -1491,6 +1482,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
         ? ([iso, panelRange[1]] as [string | null, string | null])
         : ([panelRange[0], iso] as [string | null, string | null])
       commitRange(nextDraft)
+      return nextDraft
     }
     /**
      * Click「確定」canonical(2026-05-02 v4,序列流程):
@@ -1757,9 +1749,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
                 onClear={handleClearRange}
               />
             )}
-            <ItemSuffix className="pointer-events-none">
-              <CalendarIcon size={iconSize} className="text-fg-muted" aria-hidden />
-            </ItemSuffix>
+            {calendarSuffix(iconSize)}
           </div>
         </PopoverAnchor>
         {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
@@ -1813,22 +1803,12 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
                   onSelect={(selectedDate, triggerDate) => {
                     const date = selectedDate ?? triggerDate
                     if (isDayDisabled(date)) return  // 防護:disable 邏輯內 click 已被 RDP 擋,但雙保險
-                    const nextIso = showTime
-                      ? combineDateAndTime(date, activeTime)
-                      : dateToIso(date)
-                    const nextDraft: [string | null, string | null] = activeEnd === 'start'
-                      ? [nextIso, panelRange[1]]
-                      : [panelRange[0], nextIso]
-                    commitRange(nextDraft)
+                    const nextDraft = setActive(showTime ? combineDateAndTime(date, activeTime) : dateToIso(date))
                     // Auto-advance / close logic:
                     if (!showTime) {
                       // date-only Range:選完 start 自動切 end;兩端皆填 + 不需確認 → 關閉
-                      if (activeEnd === 'start') {
-                        setActiveEnd('end')
-                        if (!needConfirm && nextDraft[0] && nextDraft[1]) setOpen(false)
-                      } else if (!needConfirm && nextDraft[0] && nextDraft[1]) {
-                        setOpen(false)
-                      }
+                      setActiveEnd('end')
+                      if (!needConfirm && nextDraft[0] && nextDraft[1]) setOpen(false)
                     }
                     // showTime Range:不 auto-advance,讓 user 編 time 後手動按確定 commit
                     // (確定 button 切 activeEnd)
@@ -1917,11 +1897,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
                 // 不需確認時只收起面板,同單日那一顆
                 onClick={needConfirm ? handleConfirm : () => setOpen(false)}
                 // showTime Range serial flow:start mode 只需 start filled;end mode 兩端皆 filled
-                disabled={needConfirm && (
-                  showTime
-                    ? (activeEnd === 'start' ? !draft[0] : !draft[0] || !draft[1])
-                    : !draft[0] || !draft[1]
-                )}
+                disabled={needConfirm && (!draft[0] || (!draft[1] && !(showTime && activeEnd === 'start')))}
               >
                 {labels.confirm}
               </Button>
