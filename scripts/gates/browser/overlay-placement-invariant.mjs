@@ -1459,7 +1459,7 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
         const from = await page.evaluate((to) => { const area = document.querySelector('[data-probe="content"] :is([data-area], [data-radix-scroll-area-viewport])'); if (!area) return null; area.scrollTop = to; if (to && !area.scrollTop) area.scrollTop = -to; return Math.abs(area.scrollTop) }, top)
         if (shape !== '沒有捲動區' && top && !from) throw new InstrumentError(`S-shapes-like-fresh:「${shape}」捲不動 —— 情境沒造出來`)
         await page.setViewportSize({ width: SMALL.width, height: 300 })
-        await settle('[data-probe="content"]')
+        await untilSettled(page, '視窗變矮') // 量「停在哪」:延後重判的計時器還在排隊時不算停(只等幾格沒動的話,機器慢時會搶在它前面讀)
         const end = await placedAt()
         if (end !== fresh) off.push({ shape, from, end, fresh })
       }
@@ -1553,7 +1553,7 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
       const from = await page.evaluate((t) => { const area = document.querySelector('[data-probe="content"] [data-slot="surface-body"]'); area.scrollTop = t; return area.scrollTop }, top)
       if (top && !from) throw new InstrumentError('S-own-max-height:內文捲不動 —— 情境沒造出來')
       await page.setViewportSize({ width: SMALL.width, height })
-      await settle('[data-probe="content"]')
+      await untilSettled(page, '捲過、再改視窗高') // 同上:延後重判的計時器還在排隊時不算停
       seen.push(await page.evaluate(() => { const c = document.querySelector('[data-probe="content"]'), r = c.getBoundingClientRect(); return [c.getAttribute('data-side-fallback'), Math.round(r.top), Math.round(r.height)].join() }))
     }
     check('S-own-max-height', 'contract', '左右都放不下、使用端給了 maxHeight 的浮層:下方放得下那個高 → 開在下方、間距 8,內文多長、捲到哪都一樣', seen.every((x) => x === `bottom,${200 + 32 + GAP},120`), seen)
