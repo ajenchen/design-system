@@ -26,6 +26,7 @@
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「自己寫的比例與高度照樣算數」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#視覺 token 「產品在 `tick` 傳了 `fill` 或 `style.fill`、給軸 `stroke`、或用 class 給色,就照產品的」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#滑過指示(Recharts 叫 tooltip cursor) 「帶 = `--neutral-hover`,不描邊,跟資料表格列滑過同一色」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「提示的標題照寫滑鼠停在的那個橫軸值(0 也寫),`labelFormatter` 第一個參數收到的也是它」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「提示改寫滑鼠底下現在那一格」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「收掉之後換資料不會自己跑回來;滑鼠不在圖上、用方向鍵看資料點時,留在那一筆」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「產品的 `onMouseMove` 不會因此多收到」
@@ -93,7 +94,7 @@ import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
-import { ChartContainer, ChartLabelList } from '@/design-system/components/Chart/chart'
+import { ChartContainer, ChartLabelList, ChartTooltipContent } from '@/design-system/components/Chart/chart'
 import { Area, AreaChart, Bar, BarChart, Cell, ComposedChart, Funnel, FunnelChart, LabelList, Line, LineChart, Pie, PieChart, PolarAngleAxis, PolarRadiusAxis, Radar, RadarChart, RadialBar, RadialBarChart, ReferenceLine, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
 
 const w = window as any
@@ -141,6 +142,8 @@ const SwapData = () => {
   </div>
 }
 const ELEVEN = nth(11, (i) => i * 10)
+const NUMBERS = { type: 'number', domain: ['dataMin', 'dataMax'] }, WORDS = { type: 'category' }
+const TITLES = [['數字 0', 0, NUMBERS], ['時間戳', 1767225600000, NUMBERS], ['類別軸上的數字', 2026, WORDS], ['日期', new Date(1767225600000), WORDS], ['空字串', '', WORDS], ['字', '一月', WORDS], ['設定裡有名字的字', 'q1', WORDS], ['圓餅,沒有橫軸', '一月', null]]
 // 產品在事件裡加一筆(停在最右邊就載入更多;到 30 筆為止,弄壞時才停得下來、量得到次數)。[聽哪個事件, 寫在外框上, 圖表包成自己的元件(事件寫在元件裡面), 只聽、不加]
 const HEARD: any = { '聽在圖表': ['onMouseMove'], '聽在外框': ['onMouseMove', true], '包成自己的元件': ['onMouseMove', false, true], '聽滑鼠進來': ['onMouseEnter'], '外框聽滑鼠離開': ['onMouseOut', true], '包成自己的元件,聽滑鼠進來': ['onMouseEnter', false, true, true] }
 const HeardChart = ({ cell }: any) => {
@@ -211,6 +214,13 @@ const CASES: Record<string, () => React.ReactNode> = {
     </div>)}</div>
   },
   'chart-data-swap': () => <SwapData />,
+  // 提示的標題:[格, 橫軸的值, 軸];每一格兩張圖,一張不寫 labelFormatter、一張把收到的值照型別寫出來。提示一直開著(defaultIndex)
+  'chart-titles': () => <div style={{ width: 400 }}>{TITLES.flatMap(([cell, at, axis]: any) => [undefined, (value: any) => Object.prototype.toString.call(value).slice(8, -1) + ' ' + String(value)].map((labelFormatter: any, i) => {
+    const tip = <Tooltip defaultIndex={0} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={labelFormatter} />} />, data = [{ at, amount: 3 }, { at: '後一筆', amount: 5 }]
+    return <div key={cell + i} data-cell={cell} data-formatted={i}><ChartContainer config={{ ...CHART_CONFIG, q1: { label: '第一季' } }}>{axis
+      ? <LineChart data={axis.type === 'number' ? [data[0], { at: at + 10, amount: 5 }] : data}><XAxis dataKey="at" {...axis} />{tip}<Line {...STILL} /></LineChart>
+      : <PieChart>{tip}<Pie data={data} {...STILL} nameKey="at" /></PieChart>}</ChartContainer></div>
+  }))}</div>,
   'chart-data-heard': () => { w.__heard = {}; w.__left = {}; w.__add = {}; w.__redraw = {}; w.__heardCells = Object.keys(HEARD); return <div style={{ width: 400 }}>{Object.keys(HEARD).map((cell) => <HeardChart key={cell} cell={cell} />)}</div> },
   'chart-alone': () => <div style={{ width: 400 }}><div data-cell="單獨放">{chart()}</div><AspectRatio ratio={1}><div data-cell="隔一層">{chart()}</div></AspectRatio></div>,
   // 裡面那張只放空的 svg:recharts 的圖表放在另一張裡面時一律用外層的寬高(ResponsiveContainer 的設計),放真的圖表量不到自己的比例
@@ -566,6 +576,14 @@ const MEDIA_ROWS = [
     }))
     const bad = cells.filter((c) => c.got !== c.want)
     return [cells.length === 18 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got || '找不到指示'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
+  } },
+  { id: 'chart-tooltip-title', group: 'chart-tooltip-title', show: 'chart-titles', what: '提示的標題寫滑鼠停在的那個橫軸值(0、時間戳、日期都是),`labelFormatter` 收到的也是原本的值;空字串不留空行;沒有橫軸的圓餅寫系列名', run: async ({ page }) => {
+    const day = await page.evaluate(() => String(new Date(1767225600000)))
+    const want = { '數字 0': ['0', 'Number 0'], 時間戳: ['1767225600000', 'Number 1767225600000'], 類別軸上的數字: ['2026', 'Number 2026'], 日期: [day, `Date ${day}`], 空字串: [null, 'String '], 字: ['一月', 'String 一月'], 設定裡有名字的字: ['第一季', 'String 第一季'], '圓餅,沒有橫軸': ['金額', 'String 金額'] }
+    const got = await page.evaluate(() => [...document.querySelectorAll('[data-cell]')].map((cell) => ({ cell: cell.dataset.cell, at: Number(cell.dataset.formatted), shown: !!cell.querySelector('[role="status"]'), title: cell.querySelector('[role="status"] > .font-medium')?.textContent ?? null })))
+    if (got.length !== 16 || got.some((c) => !c.shown)) throw new InstrumentError(`${got.filter((c) => !c.shown).map((c) => c.cell).join('、') || got.length + ' 格'}:提示沒有開`)
+    const bad = got.filter((c) => c.title !== want[c.cell][c.at])
+    return [bad.length === 0, bad.length ? bad.map((c) => `${c.cell}${c.at ? '(有 labelFormatter)' : ''}:「${c.title}」,應是「${want[c.cell][c.at]}」`).join(';') : '八種值都對']
   } },
   { id: 'chart-tooltip-follows-data', group: 'chart-tooltip-data', show: 'chart-data-swap', what: '滑鼠停在圖上不動、換了資料或座標軸的範圍 → 提示寫滑鼠底下現在那一格,跟再動 1px 之後一樣(圖表的資料、每條線自己的資料、圖表包成自己的元件、筆數一樣但位置變、範圍變)', run: async ({ page, d }) => {
     const bad = []
@@ -1207,6 +1225,10 @@ const MEDIA_MUTANTS = [
     css: '.chart-recharts .recharts-tooltip-cursor[stroke="#ccc"] { stroke: var(--border); }' },
   { id: 'chart-line-taken-for-band', group: 'chart-cursor', what: '有 fill 就當成帶、不描邊(線也有 fill,整條不見)', red: ['chart-cursor'],
     css: '.chart-recharts .recharts-tooltip-cursor[fill="#ccc"] { stroke: none; }' },
+  { id: 'chart-tooltip-title-words-only', group: 'chart-tooltip-title', what: '只有字串才當橫軸的值(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-title'],
+    apply: (s) => replaceOnce(s, /labelKey \|\| label == null \? itemConfig/, "labelKey || typeof label !== 'string' ? itemConfig") },
+  { id: 'chart-tooltip-title-zero-lost', group: 'chart-tooltip-title', what: '0 當成沒有標題', file: CHART, red: ['chart-tooltip-title'],
+    apply: (s) => replaceOnce(s, /if \(value == null \|\| value === ''\)/, 'if (!value)') },
   { id: 'chart-tooltip-stays', group: 'chart-tooltip-data', what: '換資料後不重算停在哪一格(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-follows-data'],
     apply: (s) => replaceOnce(s, /\n {4}plot\.parentElement\?\.dispatchEvent[^\n]*/, '') },
   { id: 'chart-tooltip-own-data-missed', group: 'chart-tooltip-data', what: '只看圖表自己的資料,不看每條線的資料、座標軸的範圍、包成自己的元件的', file: CHART, red: ['chart-tooltip-follows-data'],
@@ -1363,7 +1385,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{<span role="status">/, 'description={<span role="status" data-file-content="">') },
 ]
 /** 每一組的一列大約幾秒(2026-12-27 本機量的;沒寫的約 1 秒)。只給分片排時間用,不影響判定 */
-const GROUP_SECS = { 'chart-tooltip-data': 5, 'chart-tooltip-heard': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
+const GROUP_SECS = { 'chart-tooltip-title': 2, 'chart-tooltip-data': 5, 'chart-tooltip-heard': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
 const secs = Object.fromEntries(MEDIA_ROWS.map((row) => [row.id, GROUP_SECS[row.group] ?? 1]))
 const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, shard: SHARD, secs, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置);分片時 storybook 那一段只在第 0 片跑

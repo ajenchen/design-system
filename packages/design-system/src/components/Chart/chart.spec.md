@@ -152,6 +152,7 @@ const config = {
 - **空資料 / 空 series**:`ChartContainer` 照常渲染(`aspect-video` 高度保留,不坍塌);無內建 empty state——「無資料」提示由 consumer 外層處理(見 `Empty` 元件)
 - **Loading(資料抓取中)**:沒有內建的載入樣子,跟空資料一樣由使用端在外層處理(用哪一種見 `../CircularProgress/circular-progress.spec.md`「定位 + 姊妹元件分界(SSOT)」)
 - **Tooltip / Legend 無 payload**:不渲染(return null),不留空殼
+- **橫軸是數字、時間戳或日期**:提示的標題照寫滑鼠停在的那個橫軸值(0 也寫),`labelFormatter` 第一個參數收到的也是它;時間戳要變成看得懂的日期,座標軸給 `tickFormatter`、提示給 `labelFormatter`。沒有橫軸的圓餅、環圈寫系列名;值是空字串時不留空行。這點跟 shadcn 不同,它只認字串,數字軸的標題會寫成系列名([來源](https://github.com/shadcn-ui/ui/blob/6f31c22f1147ae1c48d7b2b78e8ded6b68cff2ff/apps/v4/registry/new-york-v4/ui/chart.tsx#L139-L142))
 - **滑鼠停著不動、換了資料或座標軸的範圍**(自動更新的報表):提示改寫滑鼠底下現在那一格,跟再動一下看到的一樣,不留在舊的那一格;每條線自己帶的資料、圖表包成自己的元件再把資料傳進去的也算。手指點開的提示同一條,收掉之後換資料不會自己跑回來;滑鼠不在圖上、用方向鍵看資料點時,留在那一筆。Recharts 3.11.3 只在滑鼠進來、移動時算停在第幾格(`state/mouseEventsMiddleware.js`),所以 `ChartContainer` 換完之後照最後的位置再送一次「滑鼠進來」給它;產品的 `onMouseMove` 不會因此多收到,在那裡換資料(停在最右邊就載入更多)不會自己一直換下去。兩個限度:放在 `ChartContainer` 裡面的元件自己抓資料時它不知道,把 `ChartContainer` 一起放進那個元件;寫在自己元件裡面的圖表 `onMouseEnter` 會多收到一次。【AI 判斷 2026-12-27:同一種情況三家實跑,Chart.js 4.6.4 換完就寫現在那一格(`update()` 重播最後一次滑鼠事件),ECharts 6.1.0、Highcharts 13.1.1 停在舊的那一格;採前者,寫的跟指著的才是同一格】
 - **ChartConfig 項目缺 `color` / `theme`**:不注入該 key 的 `--color-{key}` variable(`ChartStyle` 過濾)
 - **系列名不要跟原料色同名**:系列名會變成 `--color-{key}`(照 shadcn 的慣例,[chart.tsx#L104](https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L104)),而原料色的名字也是 `--color-*`。會出事的只有兩種,`ChartContainer` 在開發期都會印警告(不改行為),請換一個系列名:

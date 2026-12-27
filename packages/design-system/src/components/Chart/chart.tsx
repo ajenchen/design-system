@@ -305,13 +305,12 @@ const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContent
       const [item] = payload
       const key = `${labelKey || item.dataKey || item.name || 'value'}`
       const itemConfig = getPayloadConfig(config, item, key)
-      const value =
-        !labelKey && typeof label === 'string'
-          ? config[label as keyof typeof config]?.label || label
-          : itemConfig?.label
+      // 標題寫滑鼠停在的那個橫軸值,0、時間戳、日期都是(同 Recharts 自己的提示,3.11.3 `component/DefaultTooltipContent.js` hasLabel);
+      // 沒有橫軸的圖(圓餅)收不到這個值,才寫系列名。shadcn 只認字串,數字軸就寫成系列名(來源:https://github.com/shadcn-ui/ui/blob/6f31c22f1147ae1c48d7b2b78e8ded6b68cff2ff/apps/v4/registry/new-york-v4/ui/chart.tsx#L139-L142)
+      const value = labelKey || label == null ? itemConfig?.label : (typeof label === 'string' && config[label]?.label) || label
       if (labelFormatter) return <div className={cn('font-medium', labelClassName)}>{labelFormatter(value, payload)}</div>
-      if (!value) return null
-      return <div className={cn('font-medium', labelClassName)}>{value}</div>
+      if (value == null || value === '') return null
+      return <div className={cn('font-medium', labelClassName)}>{value instanceof Date ? String(value) : (value as React.ReactNode)}</div>
     }, [label, labelFormatter, payload, hideLabel, labelClassName, config, labelKey])
 
     if (!active || !payload?.length) return null
