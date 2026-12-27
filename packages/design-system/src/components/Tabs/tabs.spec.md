@@ -140,7 +140,7 @@ Tabs 有三種尺寸,**高度由 `--tab-height-*` token 控制**,隨 `data-densi
 |------|-----------|-----------|------|--------|-----------|
 | `sm` ★ cva default(2026-05-17 從 md 改 sm)| 32 | 40 | `text-body` (14) | **預設 use case**:所有 header 內 tabs(overlay header / chrome header / Dialog / Sidebar / dense toolbar),以及主內容區裡的 tabs(user 2026-12-22「10-019主內容預設用sm」)| Ant Design verbatim:「**small size could be used in Modal**」(`ant.design/components/tabs`)|
 | `md` | 40 | 48 | `text-body` (14) | **Future tier — 目前無 recommended use case**;新 consumer 必先諮詢 DS owner | 保留這一檔、不作新用例預設(user 2026-11-17 留言「我認為要保留，md有可能會用在主內容區內吧？」:保留是定案,主內容區 2026-12-22 定為用 `sm`,不是 `md` 的用途;出處見 `../../patterns/header-canonical/header-canonical.spec.md` Rule W5) |
-| `lg` | 48 | 56 | `text-body-lg` (16) | **獨立 tabs 直接取代 chrome header 用**(tab 高度 = `--chrome-header-height` 像素相等,48/56)— page-level workspace 主導覽 | Ant verbatim:「**Large size tabs are usually used in page header**」(`ant.design/components/tabs`)|
+| `lg` | 48 | 56 | `text-body-lg` (16) | **獨立 tabs 直接取代 chrome header 用**(tab 高度 = `--chrome-header-height` 像素相等,48/56;整列含底線也是這個高)— page-level workspace 主導覽 | Ant verbatim:「**Large size tabs are usually used in page header**」(`ant.design/components/tabs`)|
 
 lg 為什麼等於標頭高、md 為什麼留著不用、預設為什麼是 sm → `patterns/header-canonical/header-canonical.spec.md` W3 / W5 / W6,這裡只列表。
 
@@ -202,7 +202,7 @@ Tabs 是 navigation container，不是 form control。field-height 的 scale（2
 | 與捲動區的距離 | 與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距),在 header `tabsSlot` 裡也一樣(`header-canonical.spec.md` W2)。menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣(下方「溢出模式的捲動區撐到邊」);scroll / none 模式鈕離捲動區(none = tablist)一份 loose |
 | 尺寸 | 建議 `Button variant="text" size="sm" iconOnly`(⌄ 那一顆;內容是產品的,DS 不強制) |
 | 最少右留白 | 右邊不另加留白;scroll / menu 放不下、留在右端時右緣 = 分頁列的內容邊(同 ⌄):獨立使用 = 父容器的內距邊;在 header `tabsSlot` 裡 = header 邊往內 `--layout-space-loose`(md 16 / lg 24),不貼 header 邊 |
-| 垂直 | 讓出最底那 1px 分隔線列,與分頁文字同一條中線(同 ⌄) |
+| 垂直 | 讓出最底那 1px 分隔線列,與分頁文字同一條中線(同 ⌄);`lg` 的分頁蓋在那一列上,所以不讓 |
 | 分隔線 | 延伸到它底下、右端達邊緣(「TabsList 容器寬度」);有尾端插槽時三種模式的灰線都由 `TabsOverflowBaseline` 畫,TabsList border 只留透明列給選中底線 |
 
 **溢出狀態**:`endContent` 寫成函式時拿到 `{ overflowing }` —— scroll / menu = 捲動區可捲(左右箭頭 / ⌄ 出現的同一個條件),none = 分頁列(含插槽)超出 TabsList 的寬。三種都照「放得下」的樣子(沒有 ⌄、插槽照畫)判,跟現在畫了什麼無關:同一個寬只有一種結果,收掉插槽不會讓它又變成放得下(BL-1335)。放不下時要不要收起由產品決定,**DS 不寫死互斥**;DS 範例照下游產品的設計(放得下「+」、放不下只剩 ⌄,⌄ 面板底部另有新增入口)。兩顆同時出現時順序 **[尾端插槽][⌄]**(user 同一則:「add 其實就是跟下拉箭頭類似樣式的操作然後按照規則擺在下拉箭頭左側」)。回傳 null 就整個不畫(外框的左邊留白不會單獨留著)。
