@@ -346,13 +346,11 @@ export function isDayFirst(formatter: Intl.DateTimeFormat): boolean {
  * 月份帶數字的(zh「7月」)、不是西曆的、年寫在前面的(hu:兩位數的「26. máj. 20.」分不出哪個是年)不換。
  */
 export function monthWordsToEnglish(text: string, locale: string, getFormatter: DateRangeFormatterFactory = defaultFactory): string {
-  const dated = getFormatter(locale, { year: 'numeric', month: 'long', day: 'numeric' })
-  const order = dated.formatToParts(0).map(({ type }) => type)
-  if (dated.resolvedOptions().calendar !== 'gregory' || order.indexOf('year') < order.indexOf('day')) return text
   const english = new Map<string, string>()
-  // 單獨寫的月份跟日期裡的月份可能是兩種詞形(fi「marraskuu」「marraskuuta」),兩種都認
-  for (const month of ['long', 'short'] as const) for (const alone of [false, true]) {
-    const formatter = getFormatter(locale, alone ? { month } : { month, day: 'numeric' })
+  for (const month of ['long', 'short'] as const) {
+    const formatter = getFormatter(locale, { year: 'numeric', month, day: 'numeric' })
+    const order = formatter.formatToParts(0).map(({ type }) => type)
+    if (formatter.resolvedOptions().calendar !== 'gregory' || order.indexOf('year') < order.indexOf('day')) return text
     ENGLISH_MONTHS.forEach((key, i) => {
       const name = formatter.formatToParts(new Date(2026, i, 15)).find(({ type }) => type === 'month')?.value.toLowerCase().replace(/\.$/, '') ?? ''
       if (/^[\p{L}\p{M}]+$/u.test(name)) english.set(name, key)

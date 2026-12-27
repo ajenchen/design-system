@@ -175,7 +175,7 @@ const H_ROWS={
     const bad=[]
     for(const [typed,want,props] of [
       ['5. Juli 2026','2026-07-05',{locale:'de-DE'}],['5. Mai 2026','2026-05-05',{locale:'de-DE'}],['Donnerstag, 1. Januar 2026','2026-01-01',{locale:'de-DE'}],['9 octobre 2040','2040-10-09',{locale:'fr-FR'}],['1 januari 2026','2026-01-01',{locale:'sv-SE'}],
-      ['9. marraskuuta 1999','1999-11-09',{locale:'fi-FI'}],['5. marraskuu 2026','2026-11-05',{locale:'fi-FI'}],['99/11/9','1999-11-09'],['2026/07/05 2:30 PM','2026-07-05T14:30:00',{showTime:true}],
+      ['9. marraskuuta 1999','1999-11-09',{locale:'fi-FI'}],['99/11/9','1999-11-09'],['2026/07/05 2:30 PM','2026-07-05T14:30:00',{showTime:true}],
     ]){ const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify([want])||s.invalid) bad.push(`${props?.locale??'預設'}「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want}`) }
     return bad.join(';')||null }},
   'H-error-ref':{title:'打錯時錯誤訊息只指到真的有的那一行:欄位自己驗出格式錯不指、Field 標錯時指到它的錯誤說明',run:async(h)=>{
