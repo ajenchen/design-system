@@ -793,13 +793,15 @@ function EdgeScene({ which, vw, vh }) {
 const PRODUCTS = Array.from({ length: 20 }, (_, i) => ({ value: 'p' + i, label: '產品 ' + i }))
 const STAFF = PRODUCTS.map(({ value, label }) => ({ id: value, name: label.replace('產品', '同事') }))
 const MANY = Array.from({ length: 200 }, (_, i) => ({ value: 'n' + i, label: '料號 ' + i }))
-/** 指令面板:打字之後才放清單 */
+/** 指令面板:產品自己抓料號,打字之後才放清單,結果晚一步到 */
+const CODES = Array.from({ length: 200 }, (_, i) => '料號 ' + (1000 + i))
 function LatePanel() {
-  const [q, setQ] = React.useState('')
+  const [q, setQ] = React.useState(''), [rows, setRows] = React.useState([])
+  React.useEffect(() => { const t = setTimeout(() => setRows(q === '' ? [] : CODES.filter((c) => c.includes(q))), 60); return () => clearTimeout(t) }, [q])
   return (
     <Popover defaultOpen>
       <PopoverTrigger asChild><Button>找料號</Button></PopoverTrigger>
-      <PopoverContent align="start"><Command><CommandInput placeholder="找料號" value={q} onValueChange={setQ} />{q !== '' && <CommandList>{MANY.map((m) => <CommandItem key={m.value} value={m.label}>{m.label}</CommandItem>)}</CommandList>}</Command></PopoverContent>
+      <PopoverContent align="start"><Command shouldFilter={false}><CommandInput placeholder="找料號" value={q} onValueChange={setQ} />{rows.length > 0 && <CommandList>{rows.map((c) => <CommandItem key={c} value={c}>{c}</CommandItem>)}</CommandList>}</Command></PopoverContent>
     </Popover>
   )
 }
@@ -2096,7 +2098,7 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     await untilSettled(page, '往下 20 項'); const deep = await listAt()
     await page.keyboard.press('0'); await untilSettled(page, '接著打 0'); const onward = await listAt()
     if (!(deep.scrolled > 100) || onward.typed !== '10') throw new InstrumentError(`L-late-list-from-top:清單沒有捲下去、或字沒有打進去(${JSON.stringify({ deep, onward })})—— 情境沒造出來`)
-    check('L-late-list-from-top', 'contract', '指令面板打字之後才放清單:往下 20 項再接著打字 → 清單回到最上面,反白第一個符合項', onward.active === true && onward.scrolled === 0 && onward.on === '料號 10', { deep, onward })
+    check('L-late-list-from-top', 'contract', '指令面板打字之後才放清單:往下 20 項再接著打字 → 清單回到最上面,反白第一個符合項', onward.active === true && onward.scrolled === 0 && onward.on === '料號 1000', { deep, onward })
     await openList('多選 浮層內', { top: 40, height: 640 }, true)
     const half = await page.evaluate((sel) => { const v = document.querySelector(sel).querySelector('[data-radix-scroll-area-viewport]').getBoundingClientRect(), r = [...document.querySelectorAll('[role="option"]')].map((o) => o.getBoundingClientRect()).find((o) => o.top < v.bottom - 6 && o.bottom > v.bottom + 6); return r ? { x: r.left + 40, y: (r.top + v.bottom) / 2 } : null }, LIST), still = await listAt()
     if (!half) throw new InstrumentError('L-half-row-click-stays:清單沒有露出半截的那一列 —— 情境沒造出來')
