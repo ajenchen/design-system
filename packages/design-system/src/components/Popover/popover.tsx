@@ -24,6 +24,7 @@ import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nes
 import { isOverlayDeaf, noteOverlayMounted, pointerDownOutsideEvent } from "@/design-system/lib/overlay-early-press"
 import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { FieldSurfaceSizeBoundary, FieldSurfaceSizeProvider } from "@/design-system/components/Field/field-context"
 import type { FieldSize } from "@/design-system/components/Field/field-context"
@@ -171,7 +172,7 @@ const PopoverTrigger = React.forwardRef<
 })
 PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 
-const PopoverPortal = createOverlayPortal(PopoverPrimitive.Portal)
+const PopoverPortal = createOverlayPortal(PopoverPrimitive.Portal, ignoreHeldPress)
 
 // ── 蓋在錨點上(PopoverContent `coverAnchor`;2026-11-24,總帳 Q2b(定))──
 // Radix 只會把浮層貼在錨點某一側(side + align;floating-ui 的 offset / shift / flip),沒有「浮層中心 = 錨點中心」這種擺法。

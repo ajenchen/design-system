@@ -1,6 +1,6 @@
 /**
  * @internal — 按住 Enter / 空白鍵打開或關掉浮層:焦點換了地方,同一次按住的重複按鍵不算數,放開之後才照常(BL-1450)。
- * 規則住 `patterns/overlay-surface/overlay-surface.spec.md`「A11y 預設」;接點 = `lib/overlay-portal.tsx`(每一種浮層都經過),加上唯一不經過它的子選單(`components/DropdownMenu/dropdown-menu.tsx`);元件不各自擋。
+ * 規則住 `patterns/overlay-surface/overlay-surface.spec.md`「A11y 預設」;接點 = 每一種浮層建傳送門時帶給 `lib/overlay-portal.tsx`(必填;提示不帶),加上唯一不經過它的子選單(`components/DropdownMenu/dropdown-menu.tsx`);元件不各自擋。
  *
  * 為什麼:瀏覽器按住不放會一直送 keydown(`event.repeat`),送給**那一刻**有焦點的元素。
  * - 打開:按在觸發鈕上,之後的重複落在浮層裡第一個控件 —— 按鈕被按好幾次、選單選到第一項又關又開、下拉自己選了第一個、文字框多出空行。

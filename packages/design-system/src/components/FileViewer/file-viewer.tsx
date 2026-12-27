@@ -61,6 +61,7 @@ import { pressLandedInDom } from "@/design-system/lib/pointer-press"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal, useCoveredCopy } from "@/design-system/lib/overlay-portal"
 import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
 
@@ -1024,7 +1025,7 @@ export interface FileViewerProps
   labels?: FileViewerLabels
 }
 
-const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal)
+const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal, ignoreHeldPress)
 
 const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
   files,

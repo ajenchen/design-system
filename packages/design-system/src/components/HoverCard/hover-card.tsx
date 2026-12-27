@@ -15,6 +15,7 @@ import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
+import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { appearedUnderPointer, hideFromRadixOpen, matchesFocusVisible } from "@/design-system/lib/radix-open-guard"
@@ -101,7 +102,7 @@ const HoverCardTrigger = React.forwardRef<
 })
 HoverCardTrigger.displayName = HoverCardPrimitive.Trigger.displayName
 
-const HoverCardPortal = createOverlayPortal(HoverCardPrimitive.Portal)
+const HoverCardPortal = createOverlayPortal(HoverCardPrimitive.Portal, ignoreHeldPress)
 
 /**
  * 卡裡沒有 Tab 停點(hover-card.spec.md「A11y 預設」)。Radix 只在內容整個重畫時把可 Tab 的改成 -1(react-hover-card `HoverCardContentImpl` 最後一個 effect);

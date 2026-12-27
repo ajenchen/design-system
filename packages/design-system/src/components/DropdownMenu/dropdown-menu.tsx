@@ -200,7 +200,7 @@ const DropdownMenuGroup = /* @__PURE__ */ named('DropdownMenuGroup', /* @__PURE_
 
 // 不得拿來包 DropdownMenuSubContent:子選單刻意不經 Portal、留在父選單裡,才吃得到父選單那一層的密度屬性
 // (density.spec.md「浮層跟觸發點」表「子選單」列);包了就會逃到 body、拿整頁密度。DS 與 WM 目前沒有使用處(2026-11-12 git grep 0 筆)。
-const DropdownMenuPortal = createOverlayPortal(DropdownMenuPrimitive.Portal)
+const DropdownMenuPortal = createOverlayPortal(DropdownMenuPrimitive.Portal, ignoreHeldPress)
 
 // ── Sub ──
 // 開關狀態由本層擁有(受控交給 Radix),並提供「關掉這一層」給子選單的 Esc 用(B10:Esc 只關最內層、焦點回上一層那一項;dropdown-menu-keyboard.ts)。

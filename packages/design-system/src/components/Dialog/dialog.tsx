@@ -18,6 +18,7 @@ import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
+import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
@@ -67,7 +68,7 @@ const Dialog = ({ persistentElements, modal, ...props }: DialogRootProps) => (
 )
 Dialog.displayName = 'Dialog'
 const DialogTrigger = DialogPrimitive.Trigger
-const DialogPortal = createOverlayPortal(DialogPrimitive.Portal)
+const DialogPortal = createOverlayPortal(DialogPrimitive.Portal, ignoreHeldPress)
 const DialogClose = DialogPrimitive.Close
 
 // Modal 與 viewport 四邊的最小間距(MODAL_VIEWPORT_INSET)與 modal 可用高(MODAL_AVAILABLE_HEIGHT)住 tokens/elevation/overlay-geometry.ts

@@ -567,7 +567,7 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
   )
 })
 
-const TooltipPortal = /* @__PURE__ */ createOverlayPortal(TooltipPrimitive.Portal)
+const TooltipPortal = /* @__PURE__ */ createOverlayPortal(TooltipPrimitive.Portal, null)
 
 /** 內容的實作(交給 Radix Content 的那一層);對外的 TooltipContent 在下方,壓住時不掛這一層 */
 const TooltipContentImpl = /* @__PURE__ */ React.forwardRef<
