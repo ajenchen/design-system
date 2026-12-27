@@ -61,6 +61,7 @@
  *   H-actions-typing         列尾操作 + 列把手:多行輸入框打字變高 → 操作欄跟著長高,刪字縮回
  *   H-no-page-error          左右兩區同一列都展開過、再收起一邊 → 頁面沒有多丟「ResizeObserver loop」錯誤
  *   H-idle-cost              加一列 = 剛好重量一次(同修前),內容沒變時不重量;內容連續長高 10 個影格 → 重量不超過 10 次
+ *   H-open-tall              一打開就展開著的列,之後收起、第一趟或第二趟剛量完就自己收起(先畫骨架、馬上換成內容)→ 各區都縮回標準列高
  *   H-font-once              「字型載完」的通知比換好的排版先到(同一個影格裡列長高、接著發通知)→ 每張表只重量一次、三區等高
  *   H-virtual-expand         虛擬捲動(80 列、左右釘選、勾選欄、列尾操作):中間、左邊各展開一次 → 那一列各區都跟著長高,收起都縮回
  *   H-virtual-scroll-back    虛擬捲動:展開 → 捲遠到那一列卸下 → 捲回來(明細已收掉)→ 各區都是原本的高,沒有停在長高後的高
@@ -93,8 +94,9 @@
  *   篩選時完全不清 → S-filter-clears / S-filter-clears-child
  *   列容器只認寬變(2026-12-14 → 12-24 的寫法)→ H-pinned-expand / H-select-image / H-actions-typing
  *   回呼裡當場觀察新的內容盒 → H-no-page-error
- *   不看長高過的列裡的內容盒 → H-pinned-collapse / H-actions-typing / H-virtual-expand
+ *   不看長高過的列裡的內容盒 → H-pinned-collapse / H-actions-typing / H-virtual-expand / H-open-tall
  *   列容器高一變就重量(不先比各區齊不齊)→ H-idle-cost
+ *   內容盒的高等觀察者送來才記,不在量列高那一刻讀(2026-12-27 前的寫法)→ H-open-tall
  *   虛擬捲動時不看掛著的列(2026-12-25 前的寫法)→ H-virtual-expand
  *   自己長高的列捲走之後不交回高 → H-virtual-scroll-back
  *   虛擬捲動時列一掛上就重量,不先比寫回的高 → H-virtual-idle
@@ -309,7 +311,7 @@ const MUTANTS = [
     id: 'watch-rows-from-table-mount',
     what: '看列高的那一支寫回表格自己的 effect:列容器不在時就結束,晚出現、整個換掉之後沒人看(BL-1343 修前)',
     file: 'components/DataTable/data-table.tsx',
-    expectRed: ['H-late-rows', 'H-empty-and-back', 'H-virtual-toggle'],
+    expectRed: ['H-late-rows', 'H-empty-and-back', 'H-virtual-toggle', 'H-open-tall'],
     apply: (src) => replaceOnce(replaceOnce(src, /\n\s*<WhileMounted start=\{watchRowsContainer\} \/>/, ''), /(  \}, \[rowsMayGrow, multiRegion, syncSharedRowHeights\]\)\n)/, '$1  React.useEffect(watchRowsContainer, [watchRowsContainer])\n'),
   },
   {
@@ -344,8 +346,15 @@ const MUTANTS = [
     id: 'row-height-never-shrinks',
     what: '不看長高過的列裡的內容盒:收起來之後列停在長高後的高',
     file: ROW_HEIGHT_WATCH,
-    expectRed: ['H-pinned-collapse', 'H-actions-typing', 'H-virtual-expand'],
+    expectRed: ['H-pinned-collapse', 'H-actions-typing', 'H-virtual-expand', 'H-open-tall'],
     apply: (src) => replaceOnce(src, /\n\s+if \(!stopped && box\.isConnected\) ro\.observe\(box\)/, ''),
+  },
+  {
+    id: 'row-height-box-read-late',
+    what: '內容盒的高等觀察者送來才記,不在量列高那一刻讀:剛量完就自己收矮的列停在高的(2026-12-27 前的寫法)',
+    file: ROW_HEIGHT_WATCH,
+    expectRed: ['H-open-tall'],
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layoutBorderBox\(box\)\.height/, '0'), /chrome: 0, boxes/, 'chrome: NaN, boxes'), /\n\s+settle\(\[row\]\)/, ''),
   },
   {
     id: 'row-height-observe-in-callback',
@@ -575,7 +584,9 @@ function Vendors() {
 
 // ── (H)格子內容自己改高 ──
 function More({ id }) {
-  const [open, setOpen] = React.useState(false)
+  // window.__openRow = 哪一筆一掛上就展開著;window.__shutRow() = 那一筆自己收起(不等 React 排程)
+  const [open, setOpen] = React.useState(() => window.__openRow === id)
+  if (window.__openRow === id) window.__shutRow = () => flushSync(() => setOpen(false))
   return <div><button type="button" data-more={id} onClick={() => setOpen((o) => !o)}>明細</button>{open && <p style={{ margin: 0, height: 60 }}>含稅、含運費</p>}</div>
 }
 const GROW_COLS = {
@@ -1062,6 +1073,29 @@ async function runChecks(page, label) {
     const open = await settleZones('grow-late', 'tall')
     if (!(open.tallest > 60)) throw new InstrumentError('資料晚到的表:展開之後沒有一區長高')
     check(id, 'contract', `${title},之後格子內容自己長高 → 三區等高`, open.level, open.z)
+  }
+  {
+    // 收起的時機跟著「量完第幾趟」走,不看機器快慢:記次數的那一下排一個微任務,量完、還沒到下一格畫面就收起
+    const seen = {}
+    for (const at of [0, 1, 2]) {
+      await fresh()
+      await page.evaluate((k) => {
+        let n = 0
+        window.__openRow = 'FAR-2'
+        window.__dtHeightSyncStats = { full: 0, get passes() { return n }, set passes(v) { n = v; if (v === k) { window.__shutAt = k; queueMicrotask(() => window.__shutRow()) } } }
+        window.__late(4)
+      }, at)
+      await page.waitForSelector('[data-sheet="grow-late"] [data-more="FAR-2"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('資料晚到的表沒有畫出來') })
+      await d.settle()
+      if (!(await page.evaluate(() => window.__shutAt))) { // 沒有量到第 at 趟:等量完再按收起
+        const open = await settleZones('grow-late', 'tall')
+        if (!(open.tallest > 60)) throw new InstrumentError(`一打開就該展開的那一列沒有長高:${JSON.stringify(open.z)}`)
+        await d.click('[data-sheet="grow-late"] [data-more="FAR-2"]')
+      }
+      const shut = await settleZones('grow-late', 'short')
+      seen[at ? `量完第 ${at} 趟就收起` : '之後收起'] = shut.level && shut.tallest < 60 ? '對' : shut.z
+    }
+    check('H-open-tall', 'contract', '一打開就展開的列,之後或剛量完就收起 → 各區都縮回標準列高', Object.values(seen).every((v) => v === '對'), seen)
   }
   await fresh()
   {

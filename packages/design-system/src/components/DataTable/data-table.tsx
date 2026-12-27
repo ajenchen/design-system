@@ -4810,9 +4810,10 @@ function DataTableInner<TData extends RowData>(
       const cur = next.get(idx)
       if (cur == null || h > cur) next.set(idx, h)
     }
+    // 還原之前記:此刻的排版就是剛量的那一份,連格子內容的高一起讀,不多一次重排
+    rowHeightWatchRef.current?.track(els, heights, next, rowHeightWatchInputRef.current.standard)
     // 同步還原 —— 一定要在讓出這一幀之前做完,否則 ResizeObserver 會觀測到「高度歸零又長回來」。
     els.forEach((el, i) => { el.style.minHeight = saved[i] })
-    rowHeightWatchRef.current?.track(els, heights, next, rowHeightWatchInputRef.current.standard)
     if (next.size === prev.size && [...next].every(([k, v]) => Math.abs((prev.get(k) ?? -1) - v) < 0.5)) return
     sharedRowHeightsRef.current = next // 同一次重畫裡後面再量一次的(離開編輯),接著這一份算,不蓋掉
     setSharedRowHeights(next)

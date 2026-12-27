@@ -15,19 +15,20 @@
  * 虛擬捲動的表容器高 = 估計總高,捲動中一直在變,第二條改成看每一區掛著的列(`see`):列比寫回的 min-height 高 = 有一區自己長高,才重量。
  * 自己長高的列捲出去就卸下來,格子裡展開的東西跟著收掉 —— 交回那一列量過的高(`forget`),捲回來重新量,不停在長高後的高(2026-12-25)。
  */
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { OWN_ROW } from './own-table'
 
 export interface RowHeightWatch {
   /** 每次對過此刻掛著的列之後呼叫;虛擬捲動的表從這裡開始看新掛上的列(看過的不重複)。 */
   see: (rows: readonly HTMLElement[]) => void
-  /** 每次重量之後呼叫:`rows[i]` 量到的自然高 `heights[i]`、那一列各區的最大值 `shared`、標準列高 `standard`。 */
+  /** 每次重量、min-height 還沒寫回去時呼叫:`rows[i]` 量到的自然高 `heights[i]`、那一列各區的最大值 `shared`、標準列高 `standard`。 */
   track: (rows: readonly HTMLElement[], heights: readonly number[], shared: ReadonlyMap<number, number>, standard: number) => void
   /** 「字型載完」重量之後呼叫:量到的高下一次重畫才寫回畫面,在那之前各區不齊是預期的,先不重量。 */
   hold: () => void
   disconnect: () => void
 }
 
-type TallRow = { height: number; chrome: number | null; boxes: Map<HTMLElement, number> }
+type TallRow = { height: number; chrome: number; boxes: Map<HTMLElement, number> }
 
 /** 各區最後一列的底是不是齊的。每列的小數高各自取到 1/64px,列多時累積,所以容差跟著列數放寬。 */
 const lanesLevel = (container: HTMLElement): boolean => {
@@ -57,7 +58,7 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
     for (const box of row.querySelectorAll<HTMLElement>('[data-dt-cell-box]')) {
       // 格子裡再放一張表時,裡面那張表的盒不是這一列的
       if (tall.boxes.has(box) || box.closest('[data-row-auto]') !== row) continue
-      tall.boxes.set(box, 0)
+      tall.boxes.set(box, layoutBorderBox(box).height)
       rowOfBox.set(box, row)
       // 下一個影格才開始看:多半是在回呼裡重量完走到這裡,當場觀察的盒這一輪送不出去,瀏覽器會往頁面丟
       // 「ResizeObserver loop completed with undelivered notifications」,產品的錯誤監看會收到
@@ -67,10 +68,11 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
     }
   }
   const tallestBox = (tall: TallRow) => Math.max(0, ...tall.boxes.values())
-  // 列高 = 最高的盒 + 固定的內距與分隔線(chrome)。chrome 由「那次重量到的列高 − 當時最高的盒」得到。
+  // 列高 = 最高的盒 + 固定的內距與分隔線(chrome)。chrome 由「那次重量到的列高 − 當時最高的盒」得到;盒的高在量列高那一刻一起讀,
+  // 不等觀察者送來:等它送來要再過一格畫面,格子剛好在這中間自己收矮就會拿收矮後的盒去算,那一列停在高的(2026-12-27)。
   const outdated = (row: HTMLElement) => {
     const tall = tallRows.get(row)!
-    return tall.chrome != null && Math.abs(tallestBox(tall) + tall.chrome - tall.height) > 0.5
+    return Math.abs(tallestBox(tall) + tall.chrome - tall.height) > 0.5
   }
   const settle = (rows: Iterable<HTMLElement>) => {
     for (const row of rows) {
@@ -142,7 +144,7 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       }
       // 編輯中的格沒有這個記號、盒撐滿整格:高不是內容的高,不看。離開編輯時由 data-table.tsx 重量那一列
       if (!box.hasAttribute('data-dt-cell-box')) continue
-      tall.boxes.set(box, entry.contentRect.height)
+      tall.boxes.set(box, entry.borderBoxSize?.[0]?.blockSize ?? box.offsetHeight)
       touched.add(row)
     }
     if ([...touched].some(outdated)) stale = true
@@ -180,9 +182,10 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         if (known) { known.height = height; return }
         // 只看撐高這一列的那一區;比較矮的區怎麼變矮都不影響列高
         if (height <= standard + 0.5 || height < (shared.get(Number(row.dataset.rowIndex)) ?? 0) - 0.5) return
-        const tall: TallRow = { height, chrome: null, boxes: new Map() }
+        const tall: TallRow = { height, chrome: 0, boxes: new Map() }
         tallRows.set(row, tall)
         observeBoxes(row, tall)
+        settle([row])
       })
     },
     hold() {
