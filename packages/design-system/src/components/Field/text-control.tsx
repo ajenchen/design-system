@@ -22,7 +22,8 @@ interface TextControlOptions<E extends TextElement> {
   error: boolean
   id: string | undefined
   value: TextValue | undefined
-  defaultValue: TextValue | undefined
+  /** 使用端給 `defaultValue ?? ''`(預設值留在公開元件上,公開介面的檢查讀得到) */
+  defaultValue: TextValue
   maxLength: number | undefined
   showCount: boolean
   allowOverLimit: boolean
@@ -52,13 +53,13 @@ export function useTextControl<E extends TextElement>({
   // (1) remount-stale — 切 view / readonly(輸入元素 unmount)再回 edit,從 defaultValue attribute 重掛 → 顯示 stale 初始值;
   // (2) form.reset() stale — HTML 標準 reset 不發 input event(useFormReset 修)。
   // controlled(傳 value)時 useControllable 純 passthrough。consumer onChange 不接進 hook(保留 native event signature),在下方另行轉發。
-  const [resolved, setResolved, putBack] = useControllable<TextValue>({ value, defaultValue: defaultValue ?? '' })
+  const [resolved, setResolved, putBack] = useControllable<TextValue>({ value, defaultValue })
   const displayValue = resolved != null && resolved !== '' ? String(resolved) : null
   const displayOnly = mode === 'view' || (mode === 'readonly' && displayValue == null)
 
   // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref
   const innerRef = React.useRef<E>(null)
-  useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue ?? '') }, displayOnly)
+  useFormReset(innerRef, value !== undefined ? null : () => { putBack(defaultValue) }, displayOnly)
   const setRef = useComposedRefs<E>(innerRef, ref)
 
   // 超過字數上限(field-controls.spec.md「字數計數」超過上限;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現。

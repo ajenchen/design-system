@@ -224,7 +224,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const isView = resolvedMode === 'view'
     // 值、錯誤、字數計數與超過上限、輸入元素要掛的屬性:跟 Input 同一份(Field/text-control.tsx)
     const { inputId, displayValue, displayOnly, emptyDisplay, error, ariaDescribedBy, text, before, after, withStandaloneLines } = useTextControl({
-      ref, mode: resolvedMode, variant, error: errorProp, id: idProp, value, defaultValue, maxLength, showCount, allowOverLimit,
+      ref, mode: resolvedMode, variant, error: errorProp, id: idProp, value, defaultValue: defaultValue ?? '', maxLength, showCount, allowOverLimit,
       describedBy: ariaDescribedByProp, errorMessageId: ariaErrorMessageProp, onBlur: onBlurProp, props,
     })
     // 撐滿(height="fill";textarea.spec.md「Rows / 高度控制」):只在有輸入元素的框、非表格格作用。
