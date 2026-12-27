@@ -93,6 +93,7 @@ export const EscapeClearsSelection: Story = {
   ...CollapsesWhenNarrow,
   name: '在操作列上用鍵盤清除選取',
   tags: ['test-only'],
+  parameters: { ...CollapsesWhenNarrow.parameters, demoFocus: 'keep' }, // play 用鍵盤:焦點留在原地(story-rules.md「示範時的焦點」)
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     canvas.getByRole('button', { name: '清除選取' }).focus()

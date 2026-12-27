@@ -1008,6 +1008,7 @@ export const RowActionsMenuHasAll: Story = {
   ...RowActions,
   name: '列操作:⋯ 選單有全部操作',
   tags: ['test-only'],
+  parameters: { demoFocus: 'keep' }, // play 用鍵盤:焦點留在原地(story-rules.md「示範時的焦點」)
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getAllByRole('button', { name: '更多操作' })[0])
     const menu = within(await within(document.body).findByRole('menu'))
@@ -2370,6 +2371,9 @@ const createProductDataset = (): Product[] => [
   ...generateLargeData(5364).map((p, i) => ({ ...p, sku: `PRD-${String(i + sampleData.length + 1).padStart(3, '0')}` })),
 ]
 
+/** 最大的編號再加一:移除過再新增也不會撞號 */
+const nextProductSku = (rows: Product[]) => `PRD-${String(rows.reduce((max, r) => Math.max(max, Number(r.sku.slice(4))), 0) + 1).padStart(3, '0')}`
+
 /** Esc 清除選取:浮層、格編輯、表格自己已經用掉這一下(defaultPrevented)就略過,一下只收一層 */
 const clearOnEscape = (active: boolean, clear: () => void) => (e: React.KeyboardEvent) => {
   if (e.key !== 'Escape' || e.defaultPrevented || !active) return
@@ -2579,7 +2583,7 @@ export const WithBulkActions: Story = {
                 {/* BulkActionBar 本身與這兩顆鈕的長相不動(user 2026-10-21「bulkactionbar原本就是正確正常的，你他媽不要給我改壞喔」);只接上反應:
                     下載 = 跳通知並清除選取;移除 = 先確認,確認後拿掉那幾列、清除選取 */}
                 <Button variant="tertiary" size="md" startIcon={Download} onClick={() => {
-                  toast({ title: `已開始下載 ${selectedCount} 個商品的資料` })
+                  toast({ title: `已開始下載 ${selectedCount.toLocaleString('zh-TW')} 個商品的資料` })
                   setSelection({ mode: 'include', ids: [] })
                 }}>下載</Button>
                 <Button variant="tertiary" size="md" startIcon={Trash2} onClick={() => setRemoving(true)}>移除</Button>
@@ -2597,20 +2601,20 @@ export const WithBulkActions: Story = {
           placeholder="例:無線藍牙耳機"
           submitLabel="新增"
           onSubmit={(name) => {
-            setProducts((ps) => [{ ...sampleData[0], sku: `PRD-${String(ps.length + 101).padStart(3, '0')}`, name }, ...ps])
+            setProducts((ps) => [{ ...sampleData[0], sku: nextProductSku(ps), name }, ...ps])
             toast({ variant: 'success', title: '已新增商品' })
           }}
         />
         <ConfirmDeleteDialog
           open={removing}
           onOpenChange={setRemoving}
-          title={`移除 ${selectedCount} 個商品?`}
+          title={`移除 ${selectedCount.toLocaleString('zh-TW')} 個商品?`}
           confirmLabel="移除"
           onConfirm={() => {
             const ids = new Set(isAll ? matching.map((p) => p.sku).filter((id) => !selection.excluded.includes(id)) : selection.ids)
             setProducts((ps) => ps.filter((p) => !ids.has(p.sku)))
             setSelection({ mode: 'include', ids: [] })
-            toast({ variant: 'success', title: `已移除 ${ids.size} 個商品` })
+            toast({ variant: 'success', title: `已移除 ${ids.size.toLocaleString('zh-TW')} 個商品` })
           }}
         />
       </div>
@@ -2623,6 +2627,7 @@ export const WithBulkActionsContract: Story = {
   ...WithBulkActions,
   name: '選取 + 批次操作:總數與清除',
   tags: ['test-only'],
+  parameters: { ...WithBulkActions.parameters, demoFocus: 'keep' }, // play 用鍵盤:焦點留在原地(story-rules.md「示範時的焦點」)
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const checkAll = () => canvas.getAllByRole('checkbox')[0]
