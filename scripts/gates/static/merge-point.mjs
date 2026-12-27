@@ -173,7 +173,7 @@
 //   - 可重跑:evidence / source 已有的不重加;新項若正本已有同 rootCause 且同標題 → 視為已套過、沿用那個號;帳本整條相同不重加,
 //     同 id 內容不同 → 以草稿取代並印出。
 //   - 拿掉帳本條目(dsChangesRemove: [{ section, id, reason }];BL-590):只准最後一節(這一版,還沒發布)的條目;noVisibleChange 沒有 id,
-//     寫 { section: "noVisibleChange", was: "<那一條的 reason 逐字>", reason }(BL-797),要改寫就同一份草稿 dsChanges 再加新的一條;
+//     寫 { section: "noVisibleChange", was: "<那一條的 reason 逐字>", reason }(BL-797;兩條同一句時再寫那一條的 backlog),要改寫就同一份草稿 dsChanges 再加新的一條;
 //     id 在已發布的節 → 紅(已發布的改用 errata 更正);最後一節沒有、帳本歷史也從沒出現過 → 紅(id 打錯);歷史出現過、現在不在 → 已拿掉,略過(可重跑);
 //     同一次合回有草稿正要加同一個 id → 紅(加與拿掉二選一)。拿掉後的帳本照同一套 ledgerShapeProblems / ledgerBacklogProblems 驗。
 //   - 草稿裡還有 <填入 …> / <合回當下 …> / <CI run …> 這類待填字樣、或沒換掉的佔號 → 停。
@@ -717,7 +717,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
   for (const d of drafts) for (const [index, r] of (d.raw.dsChangesRemove ?? []).entries()) {
     // noVisibleChange 沒有 id:用那一條的 reason 逐字認(was;BL-797)。要改寫 = 拿掉舊的一條、同一份草稿 dsChanges 加新的一條
     const key = r.was ?? r.id
-    const isIt = (x) => (r.was !== undefined ? x?.reason === r.was : x?.id === r.id)
+    const isIt = (x) => (r.was !== undefined ? x?.reason === r.was && (r.backlog === undefined || isDeepStrictEqual(x?.backlog, r.backlog)) : x?.id === r.id)
     const where = `${d.pkg} dsChangesRemove[${index}](${r.section} ${key.length > 40 ? `「${key.slice(0, 40)}…」` : key})`
     scanStrings(r, where, problems)
     const published = versions.filter((v) => v !== version).find((v) => (ledger0.releases[v]?.[r.section] ?? []).some(isIt))
@@ -726,7 +726,7 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     if (adding) { problems.push(`${where}:同一次合回 ${adding.pkg} dsChanges[${adding.index}] 正要加這一條 —— 加與拿掉二選一`); continue }
     const list = section[r.section] ?? []
     const at = list.findIndex(isIt)
-    if (at >= 0 && list.findLastIndex(isIt) !== at) { problems.push(`${where}:最後一節有兩條以上的 reason 一字不差,分不出要拿掉哪一條`); continue }
+    if (at >= 0 && list.findLastIndex(isIt) !== at) { problems.push(`${where}:最後一節有兩條以上的 reason 一字不差,分不出要拿掉哪一條(再寫那一條的 backlog 一起認)`); continue }
     if (at >= 0) { list.splice(at, 1); logs.push(`${where}:拿掉(${r.reason})`); continue }
     if (ledgerIdSeen(key)) logs.push(`${where}:最後一節已經沒有這一條、帳本歷史出現過 —— 已拿掉,略過`)
     else problems.push(`${where}:最後一節 releases["${version}"].${r.section} 沒有這一條,帳本歷史也從沒出現過 —— ${r.was !== undefined ? 'was 要是那一條的 reason 逐字' : 'id 或 section 打錯'}`)
@@ -3021,6 +3021,9 @@ async function selftest() {
       expect(rr.problems.some((x) => x.includes('was 要是那一條的 reason 逐字')), '不改畫面那一條的更正:原句多一個字 → 紅')
       rr = fix({ dsChangesRemove: [{ section: 'noVisibleChange', was: old.reason, reason: 'selftest:兩條同句' }] }, replaceLastRelease(base.ledgerText, version, { ...last, noVisibleChange: [old, { ...old, paths: ['infra/'] }] }))
       expect(rr.problems.some((x) => x.includes('分不出要拿掉哪一條')), '不改畫面那一條的更正:兩條同一句 → 紅,不隨便拿一條')
+      const twins = replaceLastRelease(base.ledgerText, version, { ...last, noVisibleChange: [{ ...old, backlog: ['BL-1'] }, { ...old, backlog: ['BL-2'] }] })
+      const left = (backlog) => { const x = fix({ dsChangesRemove: [{ section: 'noVisibleChange', was: old.reason, backlog, reason: 'selftest:兩條同句、認編號' }] }, twins); return { red: x.problems.filter((y) => y.includes('dsChangesRemove')).length, rows: x.ledgerText ? JSON.parse(x.ledgerText).releases[version].noVisibleChange.map((y) => y.backlog?.[0]) : [] } }
+      expect(left(['BL-2']).red === 0 && left(['BL-2']).rows.join() === 'BL-1' && left(['BL-3']).red === 1, '不改畫面那一條的更正:兩條同一句、寫了編號 → 只拿掉那一條;編號對不上 → 紅')
       expect(Boolean(inputs.ledgerIdSeen(victim.id)) && !inputs.ledgerIdSeen(`${version}/selftest-no-such-entry`), '量具兩面:帳本歷史(git log -S)找得到現有條目的 id、找不到捏造的 id')
     }
   }
