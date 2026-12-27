@@ -22,7 +22,8 @@
 //   捲動區底離主區底 loose,橫向捲軸畫在捲動區底緣、下面再空一條 loose。
 //
 // 量(真瀏覽器、真捲軸:拿掉 headless 預設的 --hide-scrollbars;md / lg 兩種密度;視窗 1024×640 讓看板一定橫向放不下、欄一定撐到上限):
-//   A. 不分泳道:捲動區(看板 ScrollArea 根)底 = 主區(#app-shell-main)底;指標移進看板後出現的橫向捲軸底 = 主區底;
+//   A. 不分泳道:捲動區(看板 ScrollArea 根)底 = 主區(#app-shell-main)底;指標移進看板後出現的橫向捲軸底 = 主區底,
+//      捲到最右時它的左緣不動(B 同);
 //      最高的欄底 = 主區底 − loose(至少一欄撐到上限、欄裡自己在捲);看板那一塊不能上下捲(欄的最大高有扣掉底部 loose);主區本身不捲。
 //   B. 分泳道:捲動區底 = 主區底;橫向捲軸底 = 主區底;捲到最底時最後一個泳道底 = 主區底 − loose;主區本身不捲。
 //      黏頂的欄頭列每 8px 取一點,點到的要是欄頭列自己;點到**這個捲動區自己的捲軸**不算被卡片蓋到(另計 headerUnderBar,只印):
@@ -58,7 +59,7 @@
 //   --static 指定別的建置(修前 / 修後對照);--shots 把 md 密度三種畫面各存一張(捲軸浮出時)。
 //
 // @gate-contract
-//   保證: 看板範例不分泳道 / 分泳道兩種,捲動區底與橫向捲軸底都貼主區底,欄(泳道)最低到離主區底 loose;不分泳道時看板整塊不上下捲;
+//   保證: 看板範例不分泳道 / 分泳道兩種,捲動區底與橫向捲軸底都貼主區底(捲到最右、分泳道捲到底時也一樣),欄(泳道)最低到離主區底 loose;不分泳道時看板整塊不上下捲;
 //         分泳道深色往下捲時,黏在上面的欄頭列那一條的像素不變(不透出底下的卡片),沒捲時它的底跟頁面底同色(看起來是空隙);
 //         空狀態沒有捲動區、整頁那一層的底內距照舊 loose。量的是元素位置本身(getBoundingClientRect)與捲動距離,不讀 class。
 //   紅: 對照組 = 修前建置(83582e3e):不分泳道兩種密度的捲動區底與橫向捲軸底離主區底 loose,紅並指名「橫向捲軸懸空」;
@@ -111,6 +112,8 @@ export function judge(m) {
   if (!m.bar) instrument.push(`${at}:指標移進看板後橫向捲軸沒浮出`)
   if (off(m.scrollerBottom, m.mainBottom)) bad.push(`${at}:捲動區底 ${r1(m.scrollerBottom)} ≠ 主區底 ${r1(m.mainBottom)}(差 ${r1(m.mainBottom - m.scrollerBottom)}):捲動區沒到邊`)
   if (m.bar && off(m.bar.bottom, m.mainBottom)) bad.push(`${at}:橫向捲軸懸空 —— 捲軸 ${r1(m.bar.top)}–${r1(m.bar.bottom)},主區底 ${r1(m.mainBottom)}(下面空 ${r1(m.mainBottom - m.bar.bottom)})`)
+  if (m.bar && !(m.barSide?.scrolled > 1)) instrument.push(`${at}:看板往右捲不動(捲了 ${m.barSide?.scrolled}px),量不到橫向捲軸有沒有跟著跑`)
+  if (m.bar && off(m.barSide?.moved ?? 0, 0)) bad.push(`${at}:捲到最右時橫向捲軸跟著內容跑了 ${r1(m.barSide.moved)}px(看板捲了 ${r1(m.barSide.scrolled)}px)—— 捲軸要留在捲動區底邊原位`)
   const want = m.mainBottom - m.loose
   if (m.mode === 'status') {
     if (!(m.capped > 0)) instrument.push(`${at}:沒有一欄撐到最大高(欄裡都沒在捲),量不到「欄最高到哪」`)
@@ -215,8 +218,8 @@ const EDGE_TABLE = [
 ]
 
 // 判定表:修前實量(0.1.0-beta.162 83582e3e 建置、md、視窗 1024×640)與它的變形
-const STATUS_OK = { mode: 'status', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, capped: 2, colMaxBottom: 624, vOverflow: 0 }
-const LANES_OK = { mode: 'lanes', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, scrollerBottom: 640, vScrollable: 500, lastLaneBottom: 624, headerTop: 133, viewportTop: 133, headerPoints: 600, headerCovered: 0, headerUnderBar: 7, headerControlCovered: 27 }
+const STATUS_OK = { mode: 'status', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, barSide: { scrolled: 300, moved: 0 }, scrollerBottom: 640, capped: 2, colMaxBottom: 624, vOverflow: 0 }
+const LANES_OK = { mode: 'lanes', density: 'md', loose: 16, mainBottom: 640, mainOverflow: 0, hOverflow: 300, bar: { top: 630, bottom: 640 }, barSide: { scrolled: 300, moved: 0 }, scrollerBottom: 640, vScrollable: 500, lastLaneBottom: 624, headerTop: 133, viewportTop: 133, headerPoints: 600, headerCovered: 0, headerUnderBar: 7, headerControlCovered: 27 }
 const DARK_OK = { mode: 'lanes-dark', density: 'md', headerPixels: 39936, seeThrough: 0, seeThroughControl: 38728, stripPixels: 992, stripOff: 0, stripControl: 992 }
 const EMPTY_OK = { mode: 'empty', density: 'md', loose: 16, mainOverflow: 0, emptyVisible: true, scroller: false, bar: false, framePadBottom: 16 }
 const TABLE = [
@@ -227,10 +230,13 @@ const TABLE = [
   ['不分泳道:主區本身捲得動', { ...STATUS_OK, mainOverflow: 16 }, 'red'],
   ['不分泳道:沒有一欄撐到上限 = 量不到', { ...STATUS_OK, capped: 0 }, 'instrument'],
   ['不分泳道:捲軸沒浮出 = 量不到', { ...STATUS_OK, bar: null }, 'instrument'],
+  ['不分泳道:捲到最右時橫向捲軸跟著內容跑(2026-12-27 實量)', { ...STATUS_OK, barSide: { scrolled: 272, moved: -272 } }, 'red'],
+  ['不分泳道:往右捲不動 = 量不到', { ...STATUS_OK, barSide: { scrolled: 0, moved: 0 } }, 'instrument'],
   ['不分泳道:看板沒有橫向放不下 = 量不到', { ...STATUS_OK, hOverflow: 0 }, 'instrument'],
   ['分泳道:修後(= 修前)形狀', LANES_OK, 'green'],
   ['分泳道:底部 loose 不見了(最後一個泳道貼主區底)', { ...LANES_OK, lastLaneBottom: 640 }, 'red'],
   ['分泳道:loose 改寫在捲動區外(同不分泳道修前)', { ...LANES_OK, scrollerBottom: 624, bar: { top: 614, bottom: 624 }, lastLaneBottom: 608 }, 'red'],
+  ['分泳道:橫向捲軸跟著內容跑(2026-12-27 實量:捲到底時懸空、捲到最右時跑走)', { ...LANES_OK, bar: { top: 189, bottom: 199 }, barSide: { scrolled: 272, moved: -272 } }, 'red'],
   ['分泳道:捲不動 = 量不到', { ...LANES_OK, vScrollable: 0 }, 'instrument'],
   ['分泳道:卡片上的頭像(z-index 1)畫在欄頭列上面(修前實量 md 27 / 672 點)', { ...LANES_OK, headerCovered: 2 }, 'red'],
   ['分泳道:欄頭列跟著捲走(主區自己捲、看板沒在捲的形狀)', { ...LANES_OK, headerTop: -266 }, 'red'],
@@ -467,6 +473,14 @@ const measurePage = (mode) => {
     .find((c) => c.parentElement === root || c.closest('[data-radix-scroll-area-viewport]') === vp) : null
   const barRect = barEl?.getBoundingClientRect()
   const bar = barRect && barRect.height > 0 ? { top: barRect.top, bottom: barRect.bottom } : null
+  // 捲到最右再量一次左緣:捲軸若跟著內容跑,左緣會移走(只看底邊的話,沒有上下捲的看板量不出來)。量完還原
+  let barSide = null
+  if (bar) {
+    const before = vp.scrollLeft
+    vp.scrollLeft = vp.scrollWidth
+    barSide = { scrolled: vp.scrollLeft - before, moved: barEl.getBoundingClientRect().left - barRect.left }
+    vp.scrollLeft = before
+  }
   if (mode === 'empty') {
     const frame = region.firstElementChild
     return {
@@ -476,7 +490,7 @@ const measurePage = (mode) => {
     }
   }
   if (!vp) return { missing: '找不到看板的捲動區' }
-  const out = { loose, mainBottom, mainOverflow, bar, scrollerBottom: root.getBoundingClientRect().bottom, hOverflow: vp.scrollWidth - vp.clientWidth }
+  const out = { loose, mainBottom, mainOverflow, bar, barSide, scrollerBottom: root.getBoundingClientRect().bottom, hOverflow: vp.scrollWidth - vp.clientWidth }
   if (mode === 'status') {
     const content = vp.firstElementChild?.firstElementChild
     const cols = content ? [...content.children] : []
