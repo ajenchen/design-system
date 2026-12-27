@@ -977,6 +977,7 @@ export type {
 //   - lib/pointer-focus-guard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/pointer-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/press-settle.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/radio-arrow-press.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/radix-open-guard.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/roving-list-keyboard.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/scroll-behavior.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -1032,5 +1033,4 @@ export * from './lib/i18n/i18n-label-catalog'
 export * from './lib/multi-select-ordering'
 export { CoexistenceMask, createPersistentGuard, useOverlayCoexistence } from './lib/overlay-coexistence'
 export type { CoexistenceTargets } from './lib/overlay-coexistence'
-export * from './lib/radio-arrow-press'
 export * from './lib/utils'
