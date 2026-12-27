@@ -1756,7 +1756,7 @@ function Again({ n = 14, ...p }: any) { const [rows, set] = React.useState(() =>
 // 上面的列多了、少了:三欄輪流放長字,第一欄的號碼認得出是哪一列
 const KEEP_COLS: any = AGAIN_COLS.map((c: any, i: number) => (i ? c : { ...c, meta: {} })), KEEP_FLAT: any = KEEP_COLS.map((c: any) => ({ ...c, meta: {} }))
 const keepRow = (i: number) => ({ id: 'k' + i, c0: '第' + i + '號', c1: i % 3 === 1 ? LONG[0].c1 : '短', c2: i % 3 === 2 ? LONG[0].c1 + LONG[0].c1 : '短' })
-function Keep({ n, flat, ...p }: any) { const [rows, set] = React.useState(() => Array.from({ length: n }, (_, i) => keepRow(i))); (window as any).__keep = (how: string) => flushSync(() => set((r: any) => (how === '刪' ? r.filter((_: any, i: number) => i !== 1) : how === '插' ? [{ ...keepRow(2), id: 'new', c0: '第新號' }, ...r] : how === '篩' ? r.filter((x: any, i: number) => i % 2 === 0 || x.c0 === '第' + (window as any).__keepNo + '號') : how === '全部' ? Array.from({ length: n }, (_, i) => keepRow(i)) : how === '拿掉頂端' ? r.filter((x: any) => x.c0 !== '第' + (window as any).__keepNo + '號') : how === '搬' ? [...r.slice(1), r[0]] : [...r].reverse()))); return <Around><T columns={flat ? KEEP_FLAT : KEEP_COLS} data={rows} maxHeight={300} {...p} /></Around> }
+function Keep({ n, flat, ...p }: any) { const [rows, set] = React.useState(() => Array.from({ length: n }, (_, i) => keepRow(i))); (window as any).__keep = (how: string) => flushSync(() => set((r: any) => (how === '刪' ? r.filter((_: any, i: number) => i !== 1) : how === '插' ? [{ ...keepRow(2), id: 'new', c0: '第新號' }, ...r] : how === '篩' ? r.filter((x: any, i: number) => i % 2 === 0 || x.c0 === '第' + (window as any).__keepNo + '號') : how === '全部' ? Array.from({ length: n }, (_, i) => keepRow(i)) : how === '加很多' ? [...Array.from({ length: 85 }, (_, i) => keepRow(1000 + i)), ...r, ...Array.from({ length: 85 }, (_, i) => keepRow(2000 + i))] : how === '剩十列' ? r.slice(Math.max(0, r.findIndex((x: any) => x.c0 === '第' + (window as any).__keepNo + '號') - 2)).slice(0, 10) : how === '拿掉頂端' ? r.filter((x: any) => x.c0 !== '第' + (window as any).__keepNo + '號') : how === '搬' ? [...r.slice(1), r[0]] : [...r].reverse()))); return <Around><T columns={flat ? KEEP_FLAT : KEEP_COLS} data={rows} maxHeight={300} {...p} /></Around> }
 /* 執行中開列拖曳:整張表換一批節點 */
 function Dragging({ children }: any) { const [on, set] = React.useState(false); (window as any).__dragging = (x: boolean) => flushSync(() => set(x)); return React.cloneElement(children, { enableRowDrag: on }) }
 function Capped() { const [s, set] = React.useState<any>({ max: 300 }); (window as any).__cap = (x: any) => flushSync(() => set(x)); return <div style={{ width: 600, height: s.h ?? 400 }}><T columns={ONE} data={R400} maxHeight={s.max} size={s.size} /></div> }
@@ -1778,7 +1778,7 @@ const CASES: any = {
   'under-fill': () => <Capped />,
   'jump-wrap': () => <Around><T columns={WRAP} data={TALL} maxHeight={300} /></Around>,
   'up-left': () => <Up pinnedLeftColumns={PINS} />, 'up-right': () => <Up pinnedRightColumns={PINS_C2} />, 'up-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'up-actions': () => <Up rowActions={actions} />,
-  'again-left': () => <Again pinnedLeftColumns={PINS} />, 'again-right': () => <Again pinnedRightColumns={PINS_C2} />, 'again-both': () => <Again pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-pins': () => <Keep n={28} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-virtual': () => <Keep n={200} />, 'keep-virtual-flat': () => <Keep n={200} flat />, 'keep-virtual-pins': () => <Keep n={200} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />,
+  'again-left': () => <Again pinnedLeftColumns={PINS} />, 'again-right': () => <Again pinnedRightColumns={PINS_C2} />, 'again-both': () => <Again pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-pins': () => <Keep n={28} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-virtual': () => <Keep n={200} />, 'keep-30-flat': () => <Keep n={30} flat />, 'keep-31-flat': () => <Keep n={31} flat />, 'keep-30': () => <Keep n={30} />, 'keep-31': () => <Keep n={31} />, 'keep-30-pins': () => <Keep n={30} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-31-pins': () => <Keep n={31} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-30-pick': () => <Keep n={30} selectable />, 'keep-31-pick': () => <Keep n={31} selectable />, 'keep-virtual-flat': () => <Keep n={200} flat />, 'keep-virtual-pins': () => <Keep n={200} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />,
   'again-virtual': () => <Again n={200} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />,
   'drag-wide': () => <Around><T columns={DRAG_WIDE} data={DRAG_TALL} maxHeight={400} enableColumnResize pinnedRightColumns={PINS_C4} /></Around>,
   'hide-width-uncapped': () => <Width><T columns={LOOSE} data={LONG} maxHeight="none" /></Width>,
@@ -2115,6 +2115,8 @@ const keepAt = async (page, d, id, part) => {
   for (let k = 0; part && k < 3; k++) { await page.evaluate((part) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = Math.round((box.scrollHeight - box.clientHeight) * part) }, part); await d.settle() }
   const at = await page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop); if (part ? at < 100 : at !== 0) throw new InstrumentError(`${id}:沒有捲到位(${at})`)
 }
+/** 動一次資料,接下來 12 格畫面裡,原本看得到、還在的列離原處最遠多少(999 = 有列不見) */
+const movedBy = (page, how) => page.evaluate(async ({ how, look }) => { const seen = new Function('return ' + look)(), all = seen(), was = how === '拿掉頂端' ? all.slice(1) : all, far = []; window.__keepNo = all[0][0]; window.__keep(how); for (let i = 0; i < 12; i++) { await new Promise((r) => requestAnimationFrame(r)); const now = new Map(seen()); far.push(...was.map(([no, y]) => (now.has(no) ? Math.round(Math.abs(now.get(no) - y)) : 999))) } return Math.max(...far) }, { how, look: KEEP_LOOK })
 const SOURCE_ROWS = [
   { id: 'G-click-after-overlay', group: 'cells', show: 'cells-sheet', what: '試算表:選單、人員、多選、日期的浮層開著時點別格 → 藍框就到那一格,按 ↓ 從那一格往下',
     run: async ({ page, d }) => {
@@ -2292,8 +2294,24 @@ const SOURCE_ROWS = [
       const out = []
       for (const [name, id] of [['不虛擬釘欄', 'keep-pins'], ['虛擬單行', 'keep-virtual-flat'], ['虛擬換行', 'keep-virtual'], ['虛擬釘欄', 'keep-virtual-pins']]) for (const [where, part] of [['中', 0.5], ['底', 1]]) for (const how of ['刪', '插', '拿掉頂端']) {
         await keepAt(page, d, id, part)
-        const moved = await page.evaluate(async ({ how, look }) => { const seen = new Function('return ' + look)(), all = seen(), was = how === '拿掉頂端' ? all.slice(1) : all, far = []; window.__keepNo = all[0][0]; window.__keep(how); for (let i = 0; i < 12; i++) { await new Promise((r) => requestAnimationFrame(r)); const now = new Map(seen()); far.push(...was.map(([no, y]) => (now.has(no) ? Math.round(Math.abs(now.get(no) - y)) : 999))) } return Math.max(...far) }, { how, look: KEEP_LOOK })
+        const moved = await movedBy(page, how)
         out.push([`${name}${where}${how}`, moved])
+      }
+      return [out.every(([, moved]) => moved <= 1), out.map(([name, moved]) => `${name} ${moved === 999 ? '有列不見' : moved}`).join('、')]
+    } },
+  { id: 'Q-keep-place-cross', group: 'keep', show: 'keep-30', what: '列數剛好跨過虛擬捲動門檻的那一次(30 → 31、31 → 30、30 → 200、200 → 10,以及跨過去再跨回來;單行、換行、釘欄、勾選欄)→ 看得到的列每一格畫面都停在原處',
+    run: async ({ page, d }) => {
+      const out = [], drawn = () => page.evaluate(() => (document.querySelector('[data-datatable-rows] [data-datatable-panel="center"] > [data-index]') ? '虛擬' : '整張'))
+      for (const [name, tail] of [['單行', '-flat'], ['換行', ''], ['釘欄', '-pins'], ['勾選欄', '-pick']]) for (const [n, ...hows] of [[30, '插', '刪', '插'], [30, '加很多'], [31, '刪', '插'], [31, '拿掉頂端'], [200, '剩十列', '全部', '剩十列']]) {
+        if (n === 200 && tail === '-pick') continue
+        await keepAt(page, d, n === 200 ? `keep-virtual${tail}` : `keep-${n}${tail}`, 0.5)
+        for (const how of hows) {
+          const was = await drawn(), moved = await movedBy(page, how), now = await drawn()
+          if (was === now) throw new InstrumentError(`${name} ${n} 列${how}:沒有跨過門檻(${was} → ${now})`)
+          out.push([`${name}${n}${how}`, moved])
+          // 使用者在兩次之間又捲了一點
+          await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop -= 15 }); await d.settle()
+        }
       }
       return [out.every(([, moved]) => moved <= 1), out.map(([name, moved]) => `${name} ${moved === 999 ? '有列不見' : moved}`).join('、')]
     } },
@@ -2534,14 +2552,22 @@ const SOURCE_MUTANTS = [
   { id: 'place-not-kept', group: 'keep', what: '虛擬捲動的表換資料時不把看得到的列留在原處(修前)', file: DATA_TABLE, red: ['Q-keep-place', 'Q-keep-place-filter', 'Q-keep-place-rolling'],
     apply: (src) => replaceOnce(src, /anchorTo: keepPlace \? 'end' : 'start'/, "anchorTo: 'start'") },
   { id: 'only-top-row-anchors', group: 'keep', what: '只認最上面看得到的那一列:它自己被拿掉就不補(虛擬化器原本的做法)', file: DATA_TABLE, red: ['Q-keep-place'],
-    apply: (src) => replaceOnce(src, /const topIsBack = useVirtual && /, 'const topIsBack = false && ') },
+    apply: (src) => replaceOnce(src, /const topIsBack = keepPlace && /, 'const topIsBack = false && ') },
+  { id: 'cross-on-jumps', group: 'keep', what: '換成虛擬捲動的那一次,捲動位置照舊、不照那一列的新位置(修前)', file: DATA_TABLE, red: ['Q-keep-place-cross'],
+    apply: (src) => replaceOnce(src, /if \(useVirtual && heldRow\) \{/, 'if (false) {') },
+  { id: 'cross-back-jumps', group: 'keep', what: '跨過去再跨回來:虛擬化器掛回同一個捲動盒時改用盒子此刻的位置', file: DATA_TABLE, red: ['Q-keep-place-cross'],
+    apply: (src) => replaceOnce(src, /virtualizer\.scrollOffset = Math\.max\(0, row\.start - heldRow\.below\)\n[^\n]*\n\s*virtualizer\['_detachedFrom'\] = null/, 'virtualizer.scrollOffset = Math.max(0, row.start - heldRow.below)') },
+  { id: 'cross-off-jumps', group: 'keep', what: '換回整張都畫的那一次,不把那一列捲回原處(修前)', file: DATA_TABLE, red: ['Q-keep-place-cross'],
+    apply: (src) => replaceOnce(src, /if \(box && to !== null\) box\.scrollTop = to/, '') },
+  { id: 'cross-heights-lost', group: 'keep', what: '換成虛擬捲動時不把量好的列高交給虛擬化器:每一列從估計高重來', file: DATA_TABLE, red: ['Q-keep-place-cross'],
+    apply: (src) => replaceOnce(src, /heldRow\?\.sizes \?\? EMPTY_VIRTUAL_ITEMS/, 'EMPTY_VIRTUAL_ITEMS') },
   { id: 'moved-with-content-counts', group: 'keep', what: '位置跟著內容搬的那一段算成使用者捲的:捲動中篩選就進「快滾時分批補列」,只補幾列(修前)', file: DATA_TABLE, red: ['Q-keep-place-rolling'],
-    apply: (src) => replaceOnce(src, /if \(options\.behavior === undefined && \(keepPlace \|\| options\.adjustments !== undefined\)\) \{/, 'if (false) {') },
+    apply: (src) => replaceOnce(src, /if \(withContent\) \{/, 'if (false) {') },
   { id: 'pulled-to-end-counts', group: 'keep', what: '列變少、瀏覽器把位置收回到底的那一段算成使用者捲的:捲到快到底時篩選就只補幾列(修前)', file: DATA_TABLE, red: ['Q-keep-place-rolling'],
     apply: (src) => replaceOnce(src, /if \(S\.lastRows !== rows\) S\.committedRenderOffset = S\.lastOffset/, '') },
   { id: 'place-kept-always', group: 'keep', what: '捲在最上面、排序時也追著原本那一列跑', file: 'components/DataTable/lib/keep-place.ts', red: ['Q-keep-place-not'],
     apply: (src) => replaceOnce(src, /keep: !same && scrolled\(\) && onlyAddedOrRemoved\(ids, rows\)/, 'keep: !same') },
-  { id: 'shared-heights-by-index', group: 'keep', what: '釘了欄的表,量好的列高留在「第幾列」、不跟著列 id 搬:每一列先換成別列的高,瀏覽器就不留位置(修前)', file: DATA_TABLE, red: ['Q-keep-place'],
+  { id: 'shared-heights-by-index', group: 'keep', what: '釘了欄的表,量好的列高留在「第幾列」、不跟著列 id 搬:每一列先換成別列的高,瀏覽器就不留位置(修前)', file: DATA_TABLE, red: ['Q-keep-place', 'Q-keep-place-cross'],
     apply: (src) => replaceOnce(src, /if \(heightsOfRef\.current\.ids !== rowIds\) sharedRowHeightsRef\.current = [^\n]*/, '') },
   { id: 'anchor-picked-while-measuring', group: 'keep', what: '量列高的那一刻(列都清矮)讓瀏覽器挑錨點:捲在最底時它改挑外層的盒,上面的列變高就不留位置(修前)', file: DATA_TABLE, red: ['Q-keep-place'],
     apply: (src) => replaceOnce(src, /px`, overflowAnchor: 'none' \}/, 'px` }') },

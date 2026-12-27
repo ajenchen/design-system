@@ -2,9 +2,11 @@
  * 上面的列多了、少了,看得到的列留在原處(data-table.spec.md「二、高度模式」)。
  * 不虛擬的表由瀏覽器自己留(捲動錨定);虛擬捲動的表關掉了瀏覽器那一套,交給 TanStack Virtual 的 `anchorTo: 'end'`:
  * 換資料時照列 id 找回原本在最上面的那一列(`@tanstack/virtual-core` 3.22.2 `src/index.ts:959`)。這裡只決定「這一次要不要留」。
+ * 列數跨過虛擬捲動門檻的那一次,兩邊都剛開或剛關、接不起來,由這裡從換之前的畫面讀出那一列在哪裡(heldBeforeCrossing)。
  */
 import * as React from 'react'
-import type { Virtualizer } from '@tanstack/react-virtual'
+import type { VirtualItem, Virtualizer } from '@tanstack/react-virtual'
+import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
 type RowLike = { id: string }
 
@@ -22,16 +24,16 @@ export function onlyAddedOrRemoved(before: readonly RowLike[], after: readonly R
 }
 
 /**
- * `ids` = 列的順序;每一列的 id 都沒變時是同一份(內容更新不必重排整張)。`keep` = 這一次重畫要把看得到的列留在原處。
+ * `ids` = 列的順序;每一列的 id 都沒變時是同一份(內容更新不必重排整張)。`before` = 上一次的。`keep` = 這一次重畫要把看得到的列留在原處。
  * 捲在最上面時不留(`scrolled` 回 false):新的列要看得到,同瀏覽器。
  */
-export function useKeepPlace<R extends RowLike>(rows: readonly R[], scrolled: () => boolean): { ids: readonly R[]; keep: boolean } {
+export function useKeepPlace<R extends RowLike>(rows: readonly R[], scrolled: () => boolean): { ids: readonly R[]; before: readonly R[]; keep: boolean } {
   const held = React.useRef({ ids: rows, seen: rows })
   const { ids, seen } = held.current
-  if (seen === rows) return { ids, keep: false }
+  if (seen === rows) return { ids, before: ids, keep: false }
   const same = ids.length === rows.length && rows.every((row, i) => row.id === ids[i]!.id)
   held.current = { ids: same ? ids : rows, seen: rows }
-  return { ids: held.current.ids, keep: !same && scrolled() && onlyAddedOrRemoved(ids, rows) }
+  return { ids: held.current.ids, before: ids, keep: !same && scrolled() && onlyAddedOrRemoved(ids, rows) }
 }
 
 /**
@@ -46,6 +48,39 @@ export function standInForTop(virtualizer: Virtualizer<HTMLDivElement, Element>,
   if (!first || first.start <= from) return null
   virtualizer.scrollOffset = first.start
   return () => { virtualizer.scrollOffset = Math.max(0, (virtualizer.scrollOffset ?? 0) - (first.start - from)) }
+}
+
+/** 中間那一區此刻在畫面上的列:第幾列、上緣(從第一列的上緣算起)、高 */
+function rowsDrawn(box: HTMLElement): { index: number; start: number; size: number }[] {
+  const lane = box.querySelector('[data-datatable-rows]')?.querySelector(':scope > [data-datatable-panel="center"]')
+  let end = 0
+  return Array.from(lane?.querySelectorAll<HTMLElement>(':scope > [role="presentation"]') ?? [], (el) => {
+    // 虛擬捲動的列寫著自己的上緣,整張都畫的列一列接一列
+    const start = parseFloat(el.style.top) || end, size = layoutBorderBox(el).height
+    end = start + size
+    return { index: Number(el.querySelector<HTMLElement>('[data-row-index]')?.dataset.rowIndex), start, size }
+  })
+}
+
+/** 要停在原處的那一列、它的上緣離表頭多遠;`sizes` = 還在的列量好的高,換成虛擬捲動時交給虛擬化器 */
+export interface HeldRow { id: string; below: number; sizes: VirtualItem[] }
+
+/**
+ * 列數跨過虛擬捲動門檻的那一次:虛擬化器剛開(或剛關),上面那一套接不起來。畫面還是舊的時候先記下看得到、還在的第一列在哪裡;
+ * 看得到的都不在了、或整張表藏著 → null。
+ */
+export function heldBeforeCrossing(box: HTMLElement, before: readonly RowLike[], after: readonly RowLike[]): HeldRow | null {
+  if (box.clientHeight === 0) return null
+  const place = new Map(after.map((row, i) => [row.id, i])), from = box.scrollTop, until = from + box.clientHeight
+  const left = rowsDrawn(box).flatMap((row) => { const id = before[row.index]?.id, at = id === undefined ? undefined : place.get(id); return id === undefined || at === undefined ? [] : [{ ...row, id, at }] })
+  const first = left.find((row) => row.start + row.size > from && row.start < until)
+  return first ? { id: first.id, below: first.start - from, sizes: left.map(({ id, at, start, size }) => ({ key: id, index: at, start, size, end: start + size, lane: 0 })) } : null
+}
+
+/** 換回整張都畫之後:那一列現在的上緣要捲到哪裡才停在原處 */
+export function scrollTopFor(box: HTMLElement, held: HeldRow, rows: readonly RowLike[]): number | null {
+  const row = rowsDrawn(box).find(({ index }) => rows[index]?.id === held.id)
+  return row ? row.start - held.below : null
 }
 
 /** 量好的列高照「第幾列」記;列換了位置,跟著列 id 搬過去 —— 不搬的話每一列都先換成別列的高,瀏覽器看到列高變了就不留位置 */

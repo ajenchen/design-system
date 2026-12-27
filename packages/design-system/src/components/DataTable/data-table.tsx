@@ -73,7 +73,7 @@ import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
 import { watchShift } from '@/design-system/lib/watch-shift'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
-import { heightsByRow, standInForTop, useKeepPlace } from './lib/keep-place'
+import { heightsByRow, heldBeforeCrossing, scrollTopFor, standInForTop, useKeepPlace, type HeldRow } from './lib/keep-place'
 import { OWN_ROW, ownAll, ownCell, ownClosest } from './lib/own-table'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
@@ -3966,8 +3966,17 @@ function DataTableInner<TData extends RowData>(
   // 停止捲動判定 150ms(`SCROLL_END_TIMEOUT`,
   // https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L34)。
   // 上面的列多了、少了,看得到的列留在原處(lib/keep-place.ts)
-  const { ids: rowIds, keep: keepPlace } = useKeepPlace(rows, () => (virtualizerRef.current?.scrollOffset ?? 0) > 0)
-  const topIsBack = useVirtual && keepPlace && virtualizerRef.current ? standInForTop(virtualizerRef.current, rowIds) : null
+  // 列數跨過門檻的那一次(整張都畫 ↔ 虛擬捲動):虛擬化器剛開或剛關,改從換之前的畫面讀(heldBeforeCrossing)。
+  // wasVirtualRef = 畫面上此刻是哪一種,提交後才換;StrictMode 第二次重畫讀的是第一次記下的
+  const wasVirtualRef = React.useRef(useVirtual)
+  // 關掉的虛擬化器記的位置是舊的,整張都畫時讀捲動盒
+  const { ids: rowIds, before: rowIdsBefore, keep } = useKeepPlace(rows, () => ((wasVirtualRef.current ? virtualizerRef.current?.scrollOffset : centerBodyRef.current?.scrollTop) ?? 0) > 0)
+  const heldRowRef = React.useRef<{ rows: unknown; row: HeldRow | null }>({ rows: null, row: null })
+  const crossing = wasVirtualRef.current !== useVirtual
+  if (crossing && keep && centerBodyRef.current) heldRowRef.current = { rows, row: heldBeforeCrossing(centerBodyRef.current, rowIdsBefore, rowIds) }
+  const heldRow = crossing && heldRowRef.current.rows === rows ? heldRowRef.current.row : null
+  const keepPlace = keep && useVirtual && !crossing
+  const topIsBack = keepPlace && virtualizerRef.current ? standInForTop(virtualizerRef.current, rowIds) : null
   // 列高照列 id 記:刪列、插列、排序、展開子列後,每一列的高跟著它走,不必重量
   const rowKeyAt = React.useCallback((index: number) => rowIds[index]?.id ?? index, [rowIds])
   const virtualizer = useVirtualizer({
@@ -3986,6 +3995,8 @@ function DataTableInner<TData extends RowData>(
     // 整張表藏著時才變成虛擬捲動:此刻的高是 0,用藏之前記下的,不然切回來第一格沒有列、操作欄的表頭縮成空表那麼窄(BL-1357)
     initialRect: { width: 0, get height() { return centerBodyRef.current?.clientHeight || scrollGeomRef.current.height } },
     initialOffset: () => centerBodyRef.current?.scrollTop ?? 0,
+    // 剛換成虛擬捲動:畫面上量好的列高直接交過去,不必從估計值重來
+    initialMeasurementsCache: heldRow?.sizes ?? EMPTY_VIRTUAL_ITEMS,
     // 整張表藏起來時捲動盒的高量到 0:照著算就一列都不掛,切回來第一格只有灰色佔位、操作欄的表頭縮成空表那麼窄
     observeElementRect: observeBodyRect,
     // 整張表藏起來時每一列都量到 0:當成真的 0,再打開時上方的列一列列「長回來」,直向位置就被補償推走 —— 沿用藏之前的高(2026-12-24)
@@ -4005,11 +4016,12 @@ function DataTableInner<TData extends RowData>(
     // 預設寫法(react-virtual 的 elementScroll)不變,只多記兩件事:位置跟著內容搬了多遠;這一筆是不是列高補償(帶數字的 adjustments)—— 密度觀察者用(BL-181,見 compensatedSinceScrollRef)
     scrollToFn: (offset, options, instance) => {
       if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true
-      const from = instance.scrollElement?.scrollTop ?? 0
+      const withContent = options.behavior === undefined && (keepPlace || heldRow || options.adjustments !== undefined)
+      const from = withContent ? instance.scrollElement?.scrollTop ?? 0 : 0
       elementScroll(offset, options, instance)
       // 資料或列高變了、位置跟著內容搬的那一段不是使用者捲的:上一次重畫的位置一起搬,才不會算成捲得很快、只補幾列(BL-905 快滾時分批補列)。
       // 帶 behavior 的是有人叫它捲到某一列,照算
-      if (options.behavior === undefined && (keepPlace || options.adjustments !== undefined)) {
+      if (withContent) {
         const S = shellRef.current, moved = (instance.scrollElement?.scrollTop ?? 0) - from
         if (S.renderOffset != null) S.renderOffset += moved
         if (S.committedRenderOffset != null) S.committedRenderOffset += moved
@@ -4028,6 +4040,16 @@ function DataTableInner<TData extends RowData>(
   })
 
   topIsBack?.()
+  // 剛換成虛擬捲動:同一次重畫就照那一列的新位置掛列,捲動盒由虛擬化器在提交時寫
+  if (useVirtual && heldRow) {
+    virtualizer.getTotalSize()
+    const row = virtualizer.measurementsCache[rowIds.findIndex(({ id }) => id === heldRow.id)]
+    if (row) {
+      virtualizer.scrollOffset = Math.max(0, row.start - heldRow.below)
+      // 來回跨門檻是掛回同一個捲動盒,虛擬化器會改用盒子此刻(還沒搬)的位置 → 當成沒掛過
+      virtualizer['_detachedFrom'] = null
+    }
+  }
   virtualizerRef.current = virtualizer
   // 列高估計值變了(密度在掛載後才改:整頁、區塊 data-ui-size / data-density;上方「estimate 預設 size-aware 對齊 token」)→
   // 清一次量測快取,並把捲動位置換算回原本在視窗頂端的那一列(2026-11-17 A69;data-table.spec.md「二、高度模式」)。
@@ -4934,6 +4956,15 @@ function DataTableInner<TData extends RowData>(
     container.addEventListener('input', onInput)
     return () => { cancelAnimationFrame(frame); container.removeEventListener('input', onInput) }
   }, [editingCellId, rows, table, syncSharedRowHeights])
+  // 剛換回整張都畫:列都排好、三區一樣高(上面那幾個 effect)之後,畫出來之前把那一列捲回原處
+  React.useLayoutEffect(() => {
+    const crossed = wasVirtualRef.current !== useVirtual
+    wasVirtualRef.current = useVirtual
+    const box = centerBodyRef.current, { row } = heldRowRef.current
+    const to = crossed && !useVirtual && box && row && heldRowRef.current.rows === rows ? scrollTopFor(box, row, rows) : null
+    heldRowRef.current = { rows: null, row: null }
+    if (box && to !== null) box.scrollTop = to
+  })
   // 置中的表裡「有一列比其他置中列高」的開發提醒(2026-12-11 BL-416、BL-428;規格「四、行高模式」垂直對齊):量此刻畫出來的置中列,
   // 某一列比其他置中列高(> 0.5px)、撐高它的格子不是 DS 自己負責置中的兩行格、也不是每一列都有 → 開發時提醒一次、逐一指名那幾列與欄。
   // 撐高的是換行欄 → `datatable/middle-row-height-varies`(明寫 middle 但列高會變,BL-428);其他欄 → `datatable/undeclared-extra-content`
