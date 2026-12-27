@@ -200,8 +200,8 @@
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
- *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
- *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤、翻到下面都一樣;滑到頭像只出名片(BL-1450)
+ *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、前面有頭像的選單、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
+ *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片(BL-1450)
  *   T-truncated-frame  日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值;唯讀的頭像只出名片,名字移過去提示就收;放得下不出(BL-1432、BL-1433)
  *   T-truncated-mode   單選、不限、日期、日期區間、時間欄位從停用、唯讀、檢視換成可編輯:Tab 停上去 → 一個提示、寫的是全文(BL-1450)
  *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
@@ -1490,7 +1490,7 @@ const MUTANTS = [
     id: 'truncated-field-deaf',
     what: '值由別人畫的欄位(人員、單選自己畫的值、連結)不聽焦點:鍵盤停在欄位上不出全文',
     file: 'components/Field/field-value-tip.tsx',
-    expectRed: ['T-truncated-field', 'T-truncated-stops', 'T-truncated-gap'],
+    expectRed: ['T-truncated-field', 'T-truncated-gap'],
     apply: (src) => replaceOnce(src, /\{ \.\.\.focusProps, \.\.\.relayTip/, '{ ...focusProps, onFocusCapture: undefined, ...relayTip'),
   },
   {
@@ -1505,7 +1505,8 @@ const MUTANTS = [
     what: '一般單選、標籤欄位也記「鍵盤停在欄位上」(2026-12-27 前):清單關掉、焦點回到欄位時,整份清單多畫一次',
     file: 'components/Field/field-value-tip.tsx',
     expectRed: ['F-list-close-once-select', 'F-list-close-once-tags'],
-    apply: (src) => replaceOnce(src, /frameProps: \(own: object\) => \(on \?/, 'frameProps: (own: object) => (true ?'),
+    apply: (src) => replaceOnce(replaceOnce(src, /  return \{\n    frame, slot:/, '  const [, setAt] = React.useState(false)\n  return {\n    frame, slot:'),
+      /frameProps: \(own: object\) => \((on \? [^\n]+ : undefined)\),/, 'frameProps: (own: object) => ({ onFocusCapture: () => setAt(true), onBlurCapture: () => setAt(false), ...($1) }),'),
   },
   {
     id: 'truncated-cell-no-tip',
@@ -1627,6 +1628,14 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /, attributeFilter: \['data-full-text'\]/, ''),
   },
   {
+    id: 'truncated-focus-scroll',
+    what: '焦點在欄位裡面(連結)、提示掛在外框上:Tab 到畫面外的那一個,頁面一捲提示就收(BL-1450 帶出來的)',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-truncated-gap'],
+    // 兩條路(提示活著、還壓著)各記一次焦點在誰身上
+    apply: (src) => [/\}\}/, /\},/].reduce((out, end) => replaceOnce(out, new RegExp(`el: event\\.target(, focusAt: now, lastAt: now \\}\\n\\s+\\}\\n\\s+${end.source})`), 'el: event.currentTarget$1'), src),
+  },
+  {
     id: 'truncated-own-narrow-stale',
     what: '提示開著時欄位變窄、多截一段,停在舊的那一段',
     file: 'components/Field/field-value-tip.tsx',
@@ -1684,17 +1693,16 @@ const MUTANTS = [
   },
   {
     id: 'truncated-name-in-value-said-twice',
-    what: '人員欄位的值(頭像 + 名字)裡已經有名字,提示又當說明念一次(BL-1336 帶出來的)',
+    what: '欄位的值前面有頭像,縮寫跟名字黏成一段,提示又當說明念一次(BL-1336 帶出來的)',
     file: 'components/Tooltip/tooltip-trigger-name.ts',
-    expectRed: ['T-truncated-field'],
-    // 元素之間不隔空白:頭像的縮寫跟名字黏成一段,名字不再是一整句
+    expectRed: ['T-truncated-stops'],
     apply: (src) => replaceOnce(src, /\}\)\.join\(""\)/, '}).join("").replace(/\\s/g, "")'),
   },
   {
     id: 'truncated-value-said-twice',
     what: '欄位的值念完,提示又當說明念一次',
     file: 'components/Tooltip/tooltip-trigger-name.ts',
-    expectRed: ['T-truncated-stops', 'T-truncated-field'],
+    expectRed: ['T-truncated-stops'],
     apply: (src) => replaceOnce(src, /\/\^\(combo\|text\)box\/\.test\(role\)/, 'false'),
   },
   {
@@ -3389,6 +3397,7 @@ const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFooter, DialogClose } from '@/design-system/components/Dialog/dialog'
@@ -3988,6 +3997,7 @@ function TruncatedStopsScene() {
     <div>
       <button data-host-before>前</button>
       {box('select', <Select mode="readonly" aria-label="客戶" value="a" options={[{ value: 'a', label: LONG_LINK }]} />)}
+      {box('avatar', <Select mode="readonly" aria-label="供應商" value="a" options={[{ value: 'a', label: LONG_LINK, startContent: <Avatar size={16} alt="恆昌" /> }]} />)}
       {box('date', <DatePicker mode="readonly" aria-label="交期" value="2026-06-10" />, 70)}
       {box('range', <DatePickerRange mode="readonly" aria-label="期間" value={['2026-06-10', '2026-06-20']} />, 120)}
       {box('number', <NumberInput mode="readonly" aria-label="金額" value={123456789012} />, 70)}
@@ -7622,7 +7632,7 @@ async function runChecks(page, only, claim = () => true) {
     if (stop.end) break
     if (stop.at && (stop.clipped || stop.at === 'fits')) stops[stop.at] ??= stop
   }
-  needs(Object.keys(stops).join() === 'select,date,range,number,time,dateEdit,rangeEdit,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到十一個欄位,或字的長短不是預期的', { squeezedBefore, stops })
+  needs(Object.keys(stops).join() === 'select,avatar,date,range,number,time,dateEdit,rangeEdit,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到十二個欄位,或字的長短不是預期的', { squeezedBefore, stops })
   const { fits: fitsStop, range: rangeStop, ...cutStops } = stops
   // 文字欄位:左內距、圖示、字、右內距各滑一次;每次從外面進來
   const overInput = {}
@@ -7669,16 +7679,19 @@ async function runChecks(page, only, claim = () => true) {
   await scene('truncatedFrames')
   // 鍵盤一路停過去:停在欄位(或它的連結、日期的那一端)上,全文離外框也是 8
   await d.focus('[data-host-before]')
-  const stopGaps = []
+  const stopGaps = [], scrolledTo = []
   for (let i = 0; i < 40; i++) {
+    const from = await page.evaluate(() => window.scrollY)
     await d.press('Tab')
     const stop = await page.evaluate(() => {
       const el = document.activeElement, at = el.closest('[data-host]')?.dataset.host.replace('input-', ''), frame = el.closest('[data-field-mode]')
-      return { end: el.hasAttribute('data-host-after'), at, own: el === frame || el.tagName === 'A' || el.hasAttribute('data-range-end'), gap: frame && window.tipGap(frame) }
+      return { end: el.hasAttribute('data-host-after'), at, own: el === frame || el.tagName === 'A' || el.hasAttribute('data-range-end'), gap: frame && window.tipGap(frame), y: window.scrollY }
     })
     if (stop.end) break
+    if (stop.y !== from) scrolledTo.push(stop.at)
     if (stop.own && /^(own|bare|code|second|person|sole|link|range)-/.test(stop.at)) stopGaps.push(`${stop.at} ${stop.gap}`)
   }
+  needs(scrolledTo.some((at) => at?.startsWith('link-')), 'truncatedFrames:Tab 到連結欄位時頁面要捲(它在畫面外),不然量不到「捲動收掉提示」', scrolledTo)
   const RANGE_TEXT = '2026/06/102026/06/20', frames = {}
   const frameWant = {
     'range-readonly': { left: RANGE_TEXT, text: RANGE_TEXT, middle: RANGE_TEXT, right: RANGE_TEXT }, 'range-disabled': { left: RANGE_TEXT, middle: RANGE_TEXT, right: RANGE_TEXT },

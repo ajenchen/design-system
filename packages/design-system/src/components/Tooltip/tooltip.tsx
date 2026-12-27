@@ -56,7 +56,7 @@ const TooltipProvider = ({ delayDuration = MOTION_DELAY_PLAIN_MS, skipDelayDurat
 // 於是 Tab 到的那顆永遠看不到提示,違反 tooltip.spec.md「A11y 預設」「Tab — focus trigger 時顯示」與 WCAG 2.2 SC 1.4.13
 // 「Persistent:…remains visible until the hover or focus trigger is removed」(焦點還在觸發點上)。
 // 做法:只放過「聚焦後緊接著那一段捲動」造成的關閉 —— 判準是**這次關閉發生在一個 scroll 事件的派送當中**(下方全域監聽在
-// Radix 之前登記,把派送中的事件記下來,下一個 task 清掉)且焦點仍在本觸發點、離聚焦或上一次放過的捲動不到 FOCUS_SCROLL_IDLE_MS
+// Radix 之前登記,把派送中的事件記下來,下一個 task 清掉)且焦點仍在本觸發點或它裡面的同一個元素(連結欄位:提示掛在外框、焦點在連結)、離聚焦或上一次放過的捲動不到 FOCUS_SCROLL_IDLE_MS
 // (平滑捲動一幀一個事件,一路延長)、總長不超過 FOCUS_SCROLL_MAX_MS。其他關閉(Esc、點擊、失焦、指標離開、別的提示打開、
 // 之後使用者自己捲動)一律照 Radix。同一種「自己造成的捲動不算」的例外,React Aria 也有:useCloseOnScroll 對 input / textarea
 // 的捲動不關(游標位置會讓它自己捲;「Ignore scroll events on any input or textarea as the cursor position can cause it to scroll」,
@@ -501,7 +501,7 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
         installScrollTracker()
         if (guardRef) {
           const now = performance.now()
-          guardRef.current = { el: event.currentTarget, focusAt: now, lastAt: now }
+          guardRef.current = { el: event.target, focusAt: now, lastAt: now }
         }
       }}
       onBlur={(event) => {
@@ -547,7 +547,7 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
         installScrollTracker()
         if (guardRef) {
           const now = performance.now()
-          guardRef.current = { el: event.currentTarget, focusAt: now, lastAt: now }
+          guardRef.current = { el: event.target, focusAt: now, lastAt: now }
         }
       },
       onBlur: (event: React.FocusEvent<HTMLButtonElement>) => {

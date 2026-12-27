@@ -109,9 +109,9 @@ Tooltip 最大寬度 **280px**（見 `.tsx` 的 `max-w-[280px]`）——超過�
   - **反過來也只出一個**(BL-846):放不下的值包住整個欄位、滑鼠直接落在裡面有自己提示的按鈕上(選單、日期、多選欄位的清除 ×)時,只出按鈕那一個
 - **外層沒有 `TooltipProvider`**(2026-12-22,BL-816):提示照樣能用、畫面不壞。`Tooltip` 在外層一份都沒有時就地補一份,時間參數跟 DS 預設相同;外層有就一律用外層的,不另包(自包會蓋掉應用層的設定,`../../../ds-canonical/rules/ui-development.md`「元件不得自包全域 Provider」)。補的那一份只管那一個提示,掃描窗口不共用:逐一滑過一排圖示鈕時每一顆都重新等初始延遲,所以應用層最外層仍要包一次(`README.md`「App-level Provider」)。只認 DS 匯出的 `TooltipProvider`,直接用 Radix 原生的不算有包
 - **Loading**:Tooltip API 無 loading prop 或內建 async state；content 的資料生命週期由 consumer own。
-- **鍵盤聚焦帶來的捲動**:聚焦之後緊接著的那一段捲動(焦點仍在觸發點、離聚焦或上一個被放過的捲動不到 150ms、總長不超過 1 秒)不關提示;之後使用者自己捲動、Esc、點擊、失焦、指標離開、別的提示打開,一律照 Radix 關閉
+- **鍵盤聚焦帶來的捲動**:聚焦之後緊接著的那一段捲動(焦點仍在觸發點或它裡面的同一個元素、離聚焦或上一個被放過的捲動不到 150ms、總長不超過 1 秒)不關提示;之後使用者自己捲動、Esc、點擊、失焦、指標離開、別的提示打開,一律照 Radix 關閉
   - 為什麼:Tab 到捲動容器裡看不見的觸發點時,瀏覽器會捲到看得見它,而 Radix 對任何「包含觸發點」的祖先捲動一律關閉([radix-ui/primitives tooltip.tsx#L546-L552](https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/tooltip/src/tooltip.tsx#L546-L552))→ Tab 到的那顆永遠看不到提示,違反 [WCAG 2.2 SC 1.4.13](https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus)「Persistent」。React Aria 對 input / textarea 的捲動也有同類例外([useCloseOnScroll.ts#L52-L57](https://github.com/adobe/react-spectrum/blob/360e35170568dfc99a2baaa78e6b7bdd36458d91/packages/react-aria/src/overlays/useCloseOnScroll.ts#L52-L57))
-  - 實作 `tooltip.tsx`「聚焦帶來的捲動不關提示」;閘 `scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` R3k
+  - 實作 `tooltip.tsx`「聚焦帶來的捲動不關提示」;閘 `scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs` R3k、`escape-and-focus-contract-invariant.mjs` `T-truncated-gap`(焦點在欄位裡面的)
 - **錨點失去版面**:觸發點被藏起來(`display:none` 祖先 / keep-mounted 收起 / 隱藏的 docs 分頁 / 虛擬捲動回收)或卸載時,**浮層不得被畫出來**。內容 portal 到 body,不會跟著被藏,而錨點量出來是 0×0 → Radix 會把它畫到視窗左上角(2026-09-16 user 回報)。DS 預設開 `hideWhenDetached`(SSOT:`tokens/elevation/overlay-geometry.ts` `OVERLAY_HIDE_WHEN_DETACHED`;Popover / HoverCard / DropdownMenu 同一顆常數),錯位的那一幀不可能被畫出來。整列連浮層一起卸下的(虛擬捲動),捲回來是重新掛上的:自己記開關的浮層是關著的,要留著就把 `open` 放在列外面受控【AI 推導】。機械閘:`scripts/gates/browser/overlay-detached-anchor-invariant.mjs`
 
 ## 受控開關(open / defaultOpen / onOpenChange)
