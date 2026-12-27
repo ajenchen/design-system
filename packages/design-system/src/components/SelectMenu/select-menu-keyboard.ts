@@ -80,6 +80,7 @@ export function useActiveDescendant(inputRef: React.RefObject<HTMLElement | null
  *     **挑選後的清空不算打字**:反白留在剛挑的那一列,與浮層內搜尋框「選了不動反白」一致,滑鼠挑選時反白也還在指標底下
  *     (MUI useAutocomplete 多選「Keep the current selected highlight while the popup stays open」,
  *     https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L632-L645)。
+ *     那一列一定整列看得到(0.1.0-beta.168,BL-1450;MUI 同一支 `setHighlightedIndex` 也會捲過去)。
  *     判斷「這次搜尋字變化來自挑選」用 (a) 當下立的記號 + 變成的值就是空字串 —— 量的就是那件事本身;2026-09-30 初版用「已選值有沒有跟著變」
  *     推斷,consumer 沒在同一次 commit 更新值(固定值的規格範例、數量上限擋掉、非同步提交)時會把挑選誤判成打字、反白跳回第一列(M37)。
  */
@@ -90,21 +91,35 @@ export function useTriggerSearch(params: {
   multiple: boolean
   search: string
   setSearch: (next: string) => void
+  /** 清單現在列出的選項 */
+  options: readonly unknown[]
 }) {
-  const { commandRef, active, search } = params
+  const { commandRef, active, search, options } = params
   const latest = React.useRef(params)
   latest.current = params
   const lastSearch = React.useRef(search)
   const clearedByPick = React.useRef(false)
+  const pickedRow = React.useRef<{ row: HTMLElement; scrolled?: number } | null>(null) // 剛挑的那一列、清單停在哪
   React.useLayoutEffect(() => {
     if (lastSearch.current === search) return
     lastSearch.current = search
     const picked = clearedByPick.current && search === ''
     clearedByPick.current = false
+    const row = picked ? getActiveOption(commandRef.current) : null
+    pickedRow.current = row && { row }
     if (picked || !active || !commandRef.current) return
     scrollListToTop(commandRef.current)
     moveCursorToFirstOption(commandRef.current)
   }, [active, search, commandRef])
+  // 剛挑的那一列整列看得到:清空關鍵字之後選項全部回來,它常在畫面外。遠端搜尋的選項晚到時再看一次;
+  // 反白換過、或使用者自己捲過(清單不在上次停的地方)→ 不再跟
+  React.useLayoutEffect(() => {
+    const at = pickedRow.current, port = at?.row.closest('[data-radix-scroll-area-viewport]')
+    if (!at || !port) return
+    if (getActiveOption(commandRef.current) !== at.row || (at.scrolled ?? port.scrollTop) !== port.scrollTop) { pickedRow.current = null; return }
+    at.row.scrollIntoView({ block: 'nearest' })
+    at.scrolled = port.scrollTop
+  }, [options, search, commandRef])
   const clearAfterPick = React.useCallback(() => {
     const p = latest.current
     if (!p.active || !p.multiple || p.search === '') return

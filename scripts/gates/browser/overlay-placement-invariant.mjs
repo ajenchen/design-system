@@ -4,6 +4,7 @@
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「同一組有 `PopoverAnchor`(`virtualRef` 或元素錨點,元素錨點寫在 `PopoverTrigger` 前面或後面都一樣)時,浮層貼 PopoverAnchor 定位、Trigger 只管開關」
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「開在上方或下方的浮層每一種都照這一條,左右側的照第 3 條改到上下側之後也是」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「搜尋字變了、反白也換了 → 清單回到最上面,反白的那一項一定整列看得到」
+ * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「整列看得到:選項全部回來時清單捲剛好缺的量,遠端搜尋的選項晚一步才回來也一樣;使用者自己捲過就不再捲」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「蓋回可見只限 DS 判的就是 Radix 定位用的那一個」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「Radix 寫在 popper 外殼上的錨點大小(`--radix-popper-anchor-width` / `--radix-popper-anchor-height`,<https://unpkg.com/@radix-ui/react-popper@1.5.1/dist/index.mjs> 186–193 行)寬高**都是** 0、DS 判的那一個卻有大小 → 兩者不是同一個(例:錨點停在已脫離的舊觸發鈕;浮層開著時 consumer 只改 `virtualRef.current`、沒有重畫,舊節點又已脫離 —— Radix 只在 PopoverAnchor 重畫時讀它),DS 不把 Radix 藏起的浮層蓋回可見,不畫在視窗左上角 `(0, sideOffset)`;寬或高只有一邊是 0 的游標錨點(文字裡 @ 提及的位置)照 ①② 判、不誤藏」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「元素 `<PopoverAnchor asChild>` 寫在 `<PopoverTrigger>` 前面時」
@@ -56,6 +57,8 @@
  *            L-cleared-shows-all = 刪光字之後 → 露出來的選項不比剛打開時少、清單一樣高;
  *            L-cleared-from-top = 刪光字之後 → 清單在最上面,反白的那一項整列看得到(command.spec.md「有可選項時保持一列反白」);
  *            L-typed-from-top = 清單捲在已選的最後一項,在欄位裡打字 → 回到最上面;L-wheel-stays = `virtualScroll` 的清單,滾輪捲開再移滑鼠 → 停在捲到的地方;
+ *            L-picked-in-view = 欄位內搜尋的多選打字篩過、挑一項(關鍵字自動清空、選項全部回來;遠端搜尋晚一步才回來也一樣)→ 剛挑的那一項還反白、整列看得到(select-menu.spec.md「清空之後反白停在哪」);
+ *            L-scrolled-away-stays = 使用者自己把反白的那一項捲走之後,選項又多一批 → 停在他捲到的地方,不拉回來;
  *            對照列 C-list-below-fits:欄位在上半部 → 先到、晚到都開在下面。
  *            S-reopen-after-scroll = 剛捲完就關掉、馬上在別處打開 → 第一格就擺對(不等上一份的捲動停下)。
  *         期望值由本檔照規格算(間距 8、邊距 8、指標間距 2、三等分),不 import 元件常數。
@@ -558,6 +561,27 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, / && searchText\(\) !== seenText\)/, ')'),
   },
   {
+    id: 'list-picked-off-screen',
+    what: '欄位內搜尋挑一項、關鍵字自動清空之後不捲 —— 剛挑的那一項還反白,卻在畫面外',
+    file: 'components/SelectMenu/select-menu-keyboard.ts',
+    expectRed: ['L-picked-in-view'],
+    apply: (src) => replaceOnce(src, /\n {4}at\.row\.scrollIntoView\([^\n]*/, ''),
+  },
+  {
+    id: 'list-picked-late-off-screen',
+    what: '只在挑的那一刻捲 —— 遠端搜尋的選項晚一步才全部回來,剛挑的那一項又到畫面外',
+    file: 'components/SelectMenu/select-menu-keyboard.ts',
+    expectRed: ['L-picked-in-view'],
+    apply: (src) => replaceOnce(src, /\[options, search, commandRef\]/, '[search, commandRef]'),
+  },
+  {
+    id: 'list-drags-back',
+    what: '挑完就一直跟著,不管使用者有沒有自己捲過 —— 多載入一批選項,清單被拉回剛挑的那一項',
+    file: 'components/SelectMenu/select-menu-keyboard.ts',
+    expectRed: ['L-scrolled-away-stays'],
+    apply: (src) => replaceOnce(src, / \|\| \(at\.scrolled \?\? port\.scrollTop\) !== port\.scrollTop/, ''),
+  },
+  {
     id: 'date-time-always-beside',
     what: '手機寬度下時間欄照樣排在月曆右邊(2026-12-22 前的寫法:佔位與絕對定位都不看視窗寬)',
     file: 'components/DatePicker/date-picker.tsx',
@@ -752,7 +776,8 @@ const PRODUCTS = Array.from({ length: 20 }, (_, i) => ({ value: 'p' + i, label: 
 const STAFF = PRODUCTS.map(({ value, label }) => ({ id: value, name: label.replace('產品', '同事') }))
 const MANY = Array.from({ length: 200 }, (_, i) => ({ value: 'n' + i, label: '料號 ' + i }))
 /** 打開就在抓選項(ready = 到了) */
-function ListScene({ which, top, ready }) {
+function ListScene({ which, top, ready, more, remote }) {
+  const [picked, setPicked] = React.useState([])
   const shared = { width: 200, defaultOpen: true, optionsLoading: !ready }
   return (
     <div data-anchor="" style={{ position: 'fixed', left: 200, top }}>
@@ -760,6 +785,7 @@ function ListScene({ which, top, ready }) {
       {which === 'Select-last' && <Select aria-label="產品" searchable value={PRODUCTS.at(-1).value} options={PRODUCTS} {...shared} />}
       {which === 'Select-virtual' && <Select aria-label="產品" virtualScroll value={null} options={MANY} {...shared} />}
       {which === 'Combobox' && <Combobox aria-label="產品" searchable searchIn="trigger" value={[]} options={ready ? PRODUCTS : []} {...shared} />}
+      {which === '多選' && <Combobox aria-label="產品" searchable searchIn="trigger" value={picked} onChange={setPicked} filterOption={remote ? false : undefined} options={remote === 'found' ? PRODUCTS.slice(19) : more ? [...PRODUCTS, { value: 'more', label: '後來才到的' }] : PRODUCTS} {...shared} />}
       {which === 'PeoplePicker' && <PeoplePicker aria-label="負責人" multiple value={[]} people={ready ? STAFF : []} {...shared} />}
     </div>
   )
@@ -821,7 +847,7 @@ function Scene() {
   window.__scene = setS
   if (!s) return <p id="idle">待命</p>
   if (s.kind === 'dialog') return <FieldsDialog width={s.width} />
-  if (s.kind === 'list') return <ListScene key={s.which} which={s.which} top={s.top} ready={s.ready} />
+  if (s.kind === 'list') return <ListScene key={s.which} which={s.which} top={s.top} ready={s.ready} more={s.more} remote={s.remote} />
   if (s.kind === 'vertical') return <VerticalScene {...s} />
   if (s.kind === 'date-time') return <DateTimeScene key={s.which} which={s.which} />
   if (s.kind === 'side') return <SideScene family={s.family} vw={s.vw} />
@@ -1932,10 +1958,10 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     const LIST = '[data-radix-popper-content-wrapper] > *'
     const listAt = () => page.evaluate((sel) => {
       /** 反白的那一項整列看得到嗎、清單捲了多少 */
-      const activeAt = (el) => { const row = el.querySelector('[cmdk-item][data-selected="true"]'), port = row?.closest('[data-radix-scroll-area-viewport]'); if (!port) return { active: null }; const r = row.getBoundingClientRect(), v = port.getBoundingClientRect(); return { active: r.top >= v.top - 0.5 && r.bottom <= v.bottom + 0.5, scrolled: Math.round(port.scrollTop) } }
+      const activeAt = (el) => { const row = el.querySelector('[cmdk-item][data-selected="true"]'), port = row?.closest('[data-radix-scroll-area-viewport]'); if (!port) return { active: null }; const r = row.getBoundingClientRect(), v = port.getBoundingClientRect(); return { active: r.top >= v.top - 0.5 && r.bottom <= v.bottom + 0.5, scrolled: Math.round(port.scrollTop), on: row.textContent.trim() } }
       const c = document.querySelector(sel), box = c.getBoundingClientRect(), typed = document.activeElement; return { side: c.dataset.side, top: Math.round(box.top), height: Math.round(box.height), shown: [...c.querySelectorAll('[role="option"]')].filter((o) => { const r = o.getBoundingClientRect(); return r.height > 0 && r.top >= box.top && r.bottom <= box.bottom }).length, typed: typed?.tagName === 'INPUT' ? typed.value : null, ...activeAt(c) } }, LIST)
-    const openList = async (which, at, ready) => {
-      await scene({ kind: 'list', which, top: at.top, ready }, { width: 900, height: at.height })
+    const openList = async (which, at, ready, more) => {
+      await scene({ kind: 'list', which, top: at.top, ready, ...more }, { width: 900, height: at.height })
       await page.waitForSelector(LIST, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${which} 的清單沒有打開`) })
       await untilSettled(page, `打開 ${which}`) // 不用 settle:「載入中」那一列的轉圈不會停
       return listAt()
@@ -1986,6 +2012,30 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     }
     await page.mouse.move(1, 1)
     check('L-wheel-stays', 'contract', '只畫看得到的列的清單(200 筆),滾輪捲開再移滑鼠 → 停在滾輪捲到的地方,清單不自己跳走', wheeled.every((w) => w.moved === w.by), wheeled)
+    // 挑一項、關鍵字自動清空:反白沒有換,選項全部回來。再捲到最底,多一批選項:反白的那一項是使用者自己捲走的
+    const PLACES = [{ top: 40, height: 640 }, LOW], picks = [], away = []
+    for (const at of PLACES) {
+      await openList('多選', at, true)
+      for (const key of ['1', '9']) await page.keyboard.press(key)
+      await untilSettled(page, '打 19'); const typedAt = await listAt()
+      await page.keyboard.press('Enter'); await untilSettled(page, '挑一項'); picks.push({ at, typedAt, ...(await listAt()) })
+      const scrollEnd = await page.evaluate((sel) => { const port = document.querySelector(sel).querySelector('[data-radix-scroll-area-viewport]'); port.scrollTop = 0; return port.scrollHeight - port.clientHeight }, LIST)
+      await untilSettled(page, '捲走'); const before = await listAt()
+      await page.evaluate((x) => window.__scene(x), { kind: 'list', which: '多選', top: at.top, ready: true, more: true }); await untilSettled(page, '多一批選項')
+      away.push({ at, scrollEnd, before, after: await listAt() })
+    }
+    for (const at of PLACES) { // 遠端:伺服器只回一筆,挑完之後那一筆還在,選項晚一步才全部回來
+      await openList('多選', at, true, { remote: 'found' })
+      for (const key of ['1', '9']) await page.keyboard.press(key)
+      await untilSettled(page, '遠端打 19'); const typedAt = await listAt()
+      await page.keyboard.press('Enter'); await untilSettled(page, '遠端挑一項')
+      await page.evaluate((x) => window.__scene(x), { kind: 'list', which: '多選', top: at.top, ready: true, remote: 'all' }); await untilSettled(page, '遠端的選項到了')
+      picks.push({ at, remote: true, typedAt, ...(await listAt()) })
+    }
+    if (picks.some((m) => m.typedAt.typed !== '19' || m.typedAt.shown !== 1 || m.typed !== '' || m.shown < 5)) throw new InstrumentError(`L-picked-in-view:沒有篩到剩一筆、或挑完關鍵字沒有清空(${JSON.stringify(picks)})—— 情境沒造出來`)
+    if (away.some((m) => m.scrollEnd < 100 || m.before.active !== false)) throw new InstrumentError(`L-scrolled-away-stays:反白的那一項沒有捲走(${JSON.stringify(away)})—— 情境沒造出來`)
+    check('L-picked-in-view', 'contract', '欄位內搜尋的多選打字篩到剩一筆、按 Enter 挑它(關鍵字清空、選項全部回來,遠端的晚一步才回來)→ 剛挑的那一項還反白、整列看得到', picks.every((m) => m.active === true && m.on === '產品 19'), picks)
+    check('L-scrolled-away-stays', 'contract', '反白的那一項被使用者自己捲走之後,選項多一批 → 停在他捲到的地方', away.every((m) => m.after.active === false && m.after.scrolled === m.before.scrolled), away)
     fits.push(await both('Select', { top: 40, height: 640 }))
     check('C-list-below-fits', 'control', '欄位在上半部、下面放得下整份清單 → 先到、晚到都開在下面、一樣高', fits.every((m) => m.early.side === 'bottom' && same(m.early, m.late)), fits)
   }
