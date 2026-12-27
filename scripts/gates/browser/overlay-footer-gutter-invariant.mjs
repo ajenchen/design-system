@@ -84,9 +84,9 @@
  *
  * **順帶擋第五件事:放不下時按鈕換到下一行**(2026-12-27,BL-1450;owner 同檔「SurfaceFooter」)。
  *   - 錨:視窗 360 的確認框(框寬 264),德文兩顆按鈕往左溢出,「Abbrechen」只看得到「en」、點不到。
- *   - 量法:有兩顆以上按鈕的 footer(與 DataTable 篩選 / 排序面板底下那一列 `data-panel-add-row`,同一種排法),暫時壓到「內容寬 = 最寬那一顆」、量完原樣還原 → 每一顆的左右緣都在 footer 內容裡、
+ *   - 量法:有兩顆以上按鈕的 footer(與 DataTable 篩選 / 排序面板底下那一列 `data-panel-add-row`,同一種排法),暫時壓到兩種寬、量完原樣還原:只放得下最寬那一顆;剛好放不下一行(右邊那一組自己不必換行,才看得出它有沒有靠右)→ 每一顆的左右緣都在 footer 內容裡、
  *     前後兩顆不重疊(照文件順序由上而下)、主要按鈕仍貼右緣、左邊那一個(`mr-auto`)在第一行最左、頁尾長高把它們都包住。容差同上 1px。壓的是頁尾自己,跟視窗寬無關。
- *   - 對照組 `--selftest --break=nowrap`:footer 與裡面那一組按鈕都改回不換行,必須只紅這一格。
+ *   - 對照組 `--selftest --break=nowrap`:footer 與裡面那一組按鈕都改回不換行;`--break=between`:左右都有東西的 footer 改用 `justify-between`。都必須只紅這一格。
  *   - 地板:全掃卻一個有兩顆以上按鈕的 footer 都沒量到 = 這一格什麼都沒驗,不是通過(只掃一則 / 前幾則時不套)。
  *
  * **順帶擋第三件事:浮層裡的選項清單,每一列的最前緣對齊該面板 header 標題的左緣**(owner 同檔「List-as-region in overlay body」第 2 條 invariant)。
@@ -113,7 +113,7 @@
  *      `--selftest` 對照組:footer 左內距推 7px,必須紅。
  *      `--selftest --break=stretch|align|selection` 對照組:按鈕撐滿 / footer 靠左排 / 操作選取搬到右邊,必須只紅對應那一格。
  *      `--selftest --break=squeeze` 對照組:hug 按鈕改回可收縮,必須只紅「hug 按鈕不被擠」。
- *      `--selftest --break=nowrap` 對照組:footer 改回不換行,必須只紅「放不下就換行」。
+ *      `--selftest --break=nowrap|between` 對照組:footer 改回不換行 / 左右兩端對齊,必須只紅「放不下就換行」。
  *      `--selftest --break=rows` 對照組:浮層裡的列多推 12px,「列前緣對齊標題」必須紅。
  *      `--selftest --break=console` 對照組:開好之後印一句錯誤,「範例不印錯誤」必須紅。
  *      `--selftest-crash [--limit=3]` 對照組:上面 A / B 兩面(沒給 --limit 時取前 3 則)。
@@ -427,7 +427,7 @@ const HUG_PROBE = () => {
   return rows.map(({ b, p, ...r }) => ({ ...r, inFlexRow: !!p }))
 }
 
-/** 放不下就換行(檔頭「順帶擋第五件事」):每個有兩顆以上按鈕的 footer 壓到只放得下最寬那一顆,回傳超出、重疊、離右緣多少。 */
+/** 放不下就換行(檔頭「順帶擋第五件事」):每個有兩顆以上按鈕的 footer 壓到只放得下最寬那一顆、再壓到剛好放不下一行,回傳超出、重疊、離右緣多少。 */
 const WRAP_PROBE = () => {
   const r1 = (n) => Math.round(n * 10) / 10, px = (v) => parseFloat(v || '0'), out = []
   for (const footer of document.querySelectorAll('[data-slot="surface-footer"], [data-panel-add-row]')) {
@@ -435,9 +435,12 @@ const WRAP_PROBE = () => {
     if (buttons.length < 2) continue
     const cs = getComputedStyle(footer), before = footer.getAttribute('style')
     const edges = px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth)
-    const width = Math.ceil(Math.max(...[...buttons, ...[...footer.children].filter((c) => !c.querySelector('button'))].map((b) => b.getBoundingClientRect().width)) + edges)
+    const widest = Math.ceil(Math.max(...[...buttons, ...[...footer.children].filter((c) => !c.querySelector('button'))].map((b) => b.getBoundingClientRect().width)) + edges)
     const fill = document.createElement('span'); fill.className = 'bg-primary'; fill.style.cssText = 'position:absolute;visibility:hidden'
     footer.appendChild(fill); const primaryFill = getComputedStyle(fill).backgroundColor; fill.remove()
+    const kids = [...footer.children].filter((c) => c.getClientRects().length), natural = Math.ceil(kids.reduce((sum, c) => { const keep = c.getAttribute('style'); c.style.setProperty('width', 'max-content', 'important'); c.style.setProperty('flex', 'none', 'important'); const w = c.getBoundingClientRect().width; if (keep === null) c.removeAttribute('style'); else c.setAttribute('style', keep); return sum + w }, 0) + px(cs.columnGap) * (kids.length - 1) + edges)
+    // 兩種寬:只放得下最寬那一顆;剛好放不下一行(右邊那一組自己不必換行,看得出它有沒有靠右)
+    for (const width of new Set([widest, Math.max(widest, natural - 2)])) {
     for (const [k, v] of [['width', `${width}px`], ['min-width', '0'], ['max-width', `${width}px`], ['box-sizing', 'border-box']]) footer.style.setProperty(k, v, 'important')
     const f = footer.getBoundingClientRect(), left = f.left + px(cs.borderLeftWidth) + px(cs.paddingLeft), right = f.right - px(cs.borderRightWidth) - px(cs.paddingRight)
     const boxes = buttons.map((b) => ({ r: b.getBoundingClientRect(), label: (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 20), primary: getComputedStyle(b).backgroundColor === primaryFill }))
@@ -451,6 +454,7 @@ const WRAP_PROBE = () => {
       })),
     })
     if (before === null) footer.removeAttribute('style'); else footer.setAttribute('style', before)
+    }
   }
   return out
 }
@@ -514,6 +518,12 @@ const BREAKS = {
     for (const el of list) el.style.setProperty('flex-wrap', 'nowrap', 'important')
     return list.length
   } },
+  // 左右都有東西的 footer 改用 justify-between、左邊那一個拿掉 mr-auto:一行放得下時看不出來,換行後右邊那一組掉到左邊,必須只紅「放不下就換行」
+  between: { cell: '放不下就換行', inject: () => {
+    const list = [...document.querySelectorAll('[data-slot="surface-footer"] > .mr-auto')]
+    for (const el of list) { el.style.setProperty('margin-right', '0', 'important'); el.parentElement.style.setProperty('justify-content', 'space-between', 'important') }
+    return list.length
+  } },
   // 浮層裡的列多推 12px(= 2026-09-17 錨的那個錯:外層又吃到一份內距),必須紅「列前緣對齊標題」;這一趟只量這一格(檔頭)
   rows: { cell: '列前緣對齊標題', inject: () => {
     const list = [...document.querySelectorAll('[role="option"]')]
@@ -551,7 +561,7 @@ let hugButtonsChecked = 0, hugButtonsSqueezed = 0
 const HUG_MEASURED = !SELFTEST_CRASH && (!SELFTEST || BREAK === 'squeeze')
 // 放不下就換行(檔頭「順帶擋第五件事」):壓窄量到幾個有兩顆以上按鈕的 footer
 let wrapFooters = 0
-const WRAP_MEASURED = !SELFTEST_CRASH && (!SELFTEST || BREAK === 'nowrap')
+const WRAP_MEASURED = !SELFTEST_CRASH && (!SELFTEST || ['nowrap', 'between'].includes(BREAK))
 // 列前緣對齊標題(檔頭「順帶擋第三件事」):幾則畫著選項、量到幾個「有標題、列貼滿」的面板、共幾列
 let optionStories = 0, rowPanelsChecked = 0, rowsChecked = 0
 const ROWS_MEASURED = !SELFTEST_CRASH && (!SELFTEST || BREAK === 'rows')
@@ -763,7 +773,7 @@ try {
 console.log(`\n掃描 ${scanned} 支 story(不抽樣${SHARD ? `;分片 ${SHARD.k}/${SHARD.n}:全部 ${ALL_STORIES} 支中分到這一片的 ${stories.length} 支,其餘在 CI 同一個 matrix 的另一格` : ''}),儀器失效(沒量到)${instrumentFailures.length} 支`)
 console.log(`量到可見的 footer:${footersChecked} 個(其中 ${noRef} 個上方沒有可對齊的東西,左緣那格略過);footer 按鈕 ${buttonsChecked} 顆`)
 console.log(`hug 按鈕:量到 ${hugButtonsChecked} 次(每次開啟 / 點開下拉各算一次),其中 ${hugButtonsSqueezed} 次在橫排 flex 列裡壓扁量過`)
-console.log(`放不下就換行:壓窄量到 ${wrapFooters} 個有兩顆以上按鈕的 footer`)
+console.log(`放不下就換行:壓窄量到 ${wrapFooters} 次(有兩顆以上按鈕的 footer,每個兩種寬)`)
 console.log(`浮層清單:${optionStories} 則載入就畫著選項,其中量到 ${rowPanelsChecked} 個有標題、列貼滿的面板、共 ${rowsChecked} 列`)
 console.log(`點開下拉並等到靜止:${triggersOpened} 次(停用 / 唯讀而不點:${triggersInert} 個;被前一個互動收掉:${triggersGone} 個;被遮罩蓋住而略過:${triggersCovered} 個)`)
 for (const c of coveredWhere) console.log(`  · 被蓋住:${c}`)
