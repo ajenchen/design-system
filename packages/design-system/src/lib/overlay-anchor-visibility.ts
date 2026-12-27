@@ -163,6 +163,7 @@ export function placementReferenceOf(registry: Registry | null, family: OverlayF
   return { rect, element: anchor.element, laidOut: anchor.rect.width > 0 || anchor.rect.height > 0 }
 }
 
+const ANCHOR_WIDTH = "--radix-popper-anchor-width"
 const HIDDEN = "data-anchor-hidden"
 const SHOWN = "data-anchor-shown"
 /** 錨點看不到、藏起來的浮層(一般擺法與蓋在錨點上) */
@@ -200,10 +201,19 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   // 沒有捲動框就不看:超出視窗的部分在它的觀察範圍裡,它自己跟得上
   let followed: Element | null = null
   let stopFollow: (() => void) | undefined
+  // 欄位的內容變了(打字、換了標籤)→ 寬度當場先寫給 Popover(選項清單的最小寬跟著它)。等 Floating UI 的尺寸通知才寫的話,清單在通知裡變寬,
+  // 瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤(BL-1375)。寫的是 Radix 每次定位自己寫的那一個值(出處見 `radixAnchorLost`);
+  // Radix 還沒寫、或它量到 0(錨點不見了)時不寫,那兩種要留給 `radixAnchorLost` 判
+  const changed = family === "popover" && typeof MutationObserver !== "undefined" ? new MutationObserver(() => {
+    const width = positionRectOf(registry, family)?.width
+    if (wrapper && width && Number.parseFloat(wrapper.style.getPropertyValue(ANCHOR_WIDTH)) > 0) wrapper.style.setProperty(ANCHOR_WIDTH, `${width}px`)
+  }) : null
   const follow = (el: Element | null) => {
     if (el === followed) return
     stopFollow?.()
+    changed?.disconnect()
     followed = el
+    if (el) changed?.observe(el, { subtree: true, childList: true, characterData: true, attributeFilter: ["style", "class"] })
     let box = el?.parentElement
     while (box && !/auto|scroll|hidden|clip/.test(getComputedStyle(box).overflow)) box = box.parentElement
     stopFollow = el && box ? followShift(el, () => {

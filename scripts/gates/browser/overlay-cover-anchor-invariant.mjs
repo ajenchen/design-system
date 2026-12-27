@@ -32,6 +32,7 @@
  *         F  觸發元素被捲動區裁到只露一部分、整塊被上方內容往下推 50px(BL-1359)→ 選單 / Popover(含 coverAnchor)/ 名片 / 提示 / Select 離觸發元素的距離都不變(±1)。
  *            Radix 預設靠瀏覽器通知,露出的比例沒變就收不到,浮層留在原地差 50px(`follow-optimized` 突變)。
  *            F-swapped-push:觸發元素換成新的一顆(清單重抓、換了 key)、擺在同一個位置,之後才被推 → 照樣跟;F-page-resize-quiet:推的時候產品自己在 `window`、`visualViewport` 上聽的 `resize` 一次都不被叫(BL-1359)。
+ *            F-wider-quiet:開著時觸發元素自己變寬、變窄(欄位裡打字)→ 浮層的最小寬跟著變,頁面不收到「ResizeObserver loop」錯誤(BL-1375)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
@@ -124,7 +125,8 @@ const MUTANTS = [
     id: 'follow-optimized',
     what: '只靠 Radix 預設的跟法(靠瀏覽器通知)—— 觸發元素只露一部分、整塊被推走時收不到,浮層留在原地',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: [...FOLLOW_KINDS.map((k) => `F-clipped-push-${k}`), ...SWAP_KINDS.map((k) => `F-swapped-push-${k}`)],
+    // F-wider-quiet 連帶:看不看觸發元素變寬也在這一步決定
+    expectRed: [...FOLLOW_KINDS.map((k) => `F-clipped-push-${k}`), ...SWAP_KINDS.map((k) => `F-swapped-push-${k}`), 'F-wider-quiet'],
     apply: (src) => replaceOnce(src, /\n {4}follow\(anchor\?\.element \?\? null\)/, ''),
   },
   {
@@ -133,6 +135,13 @@ const MUTANTS = [
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: SWAP_KINDS.map((k) => `F-swapped-push-${k}`),
     apply: (src) => replaceOnce(src, /\n {6}follow\(anchorOf\(registry\)\?\.element \?\? null\)/, ''),
+  },
+  {
+    id: 'width-after-notice',
+    what: '觸發元素變寬時等尺寸通知才把寬度寫給浮層(2026-12-27 前)—— 浮層在通知裡變寬,頁面收到「ResizeObserver loop」錯誤(BL-1375)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-wider-quiet'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(el\) changed\?\.observe\([^\n]*/, ''),
   },
   {
     id: 'follow-page-resize',
@@ -291,7 +300,7 @@ function Scene() {
     </div>
   )
   if (s.follow) {
-    const trigger = <button key={s.swapped ?? 0} data-follow-trigger="" style={{ display: 'block', width: 160, height: 100 }}>狀態</button>
+    const trigger = <button key={s.swapped ?? 0} data-follow-trigger="" style={{ display: 'block', width: s.wide ?? 160, height: 100 }}>狀態</button>
     return (
       <div style={{ paddingTop: 60 }}>
         <style>{'#follow-clip [role=combobox] { height: 100px; width: 160px }'}</style>
@@ -549,6 +558,30 @@ async function runChecks(page) {
   }
   const heard = await page.evaluate(() => window.__pageResize)
   check('F-page-resize-quiet', 'contract', `推這 ${FOLLOW_KINDS.length + SWAP_KINDS.length} 次時,產品自己在 window、visualViewport 上聽的 resize 沒有被叫`, heard === 0, { heard })
+
+  // F:開著時觸發元素自己變寬、再變窄(欄位裡打字、換了標籤)。浮層的最小寬跟著它
+  const wider = []
+  for (const kind of ['menu', 'select']) {
+    await page.evaluate(() => window.__scene(null))
+    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+    await page.evaluate((x) => window.__scene(x), { follow: kind })
+    wider.push(await page.evaluate(async (kind) => {
+      const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((next) => requestAnimationFrame(next)) }
+      const trigger = () => document.querySelector('[data-follow-trigger], #follow-clip [role=combobox]'), shell = () => document.querySelector('[data-radix-popper-content-wrapper]')
+      await frames(20)
+      let loops = 0; const widths = [], hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
+      window.addEventListener('error', hear)
+      for (const wide of [320, 480, 200, 400]) {
+        if (kind === 'menu') window.__scene({ follow: kind, wide }); else trigger().style.width = `${wide}px`
+        await frames(4)
+        widths.push([wide, Math.round(shell().getBoundingClientRect().width)])
+      }
+      window.removeEventListener('error', hear)
+      return { kind, loops, widths }
+    }, kind))
+  }
+  if (!wider.every((w) => w.widths.every(([wide, got]) => got >= Math.min(wide, 240) - 1))) throw new InstrumentError(`F-wider-quiet 前提沒成立:浮層要跟著觸發元素變寬(${JSON.stringify(wider)})`)
+  check('F-wider-quiet', 'contract', '開著時觸發元素變寬、變窄 → 浮層跟著變,頁面收到 0 次「ResizeObserver loop」錯誤', wider.every((w) => w.loops === 0), wider)
 
   // F:進場動畫中就開了子選單。停歪與否看最後一格算到哪,不是每次都歪(修前約一半)→ 開 15 次,次次都要對
   await page.emulateMedia({ reducedMotion: 'no-preference' })
