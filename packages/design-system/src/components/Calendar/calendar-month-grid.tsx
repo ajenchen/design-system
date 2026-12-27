@@ -156,7 +156,7 @@ export function CalendarMonthGrid({
               // 這一週的版面(calendar-layout.ts layoutMonth;週的索引與 weeks 一一對應):每一段的 DOM 放在它起始那一格(startCol)
               const weekLayout = monthLayout.weeks[rowIdx]
               // 每一段涵蓋的日子(格內導覽依日子查用;yyyy-MM-dd 同 data-calendar-day)
-              const isoOf = (col: number) => format(weekLayout.days[col], 'yyyy-MM-dd')
+              const isos = weekLayout.days.map((day) => format(day, 'yyyy-MM-dd'))
               return (
               <div key={rowIdx} role="row" style={{ display: 'contents' }}>
                 {week.number !== null && (
@@ -385,7 +385,7 @@ export function CalendarMonthGrid({
                               segment={piece.segment}
                               grid={{
                                 lane: piece.lane,
-                                covers: Array.from({ length: piece.span }, (_, i) => isoOf(piece.startCol + i)).join(' '),
+                                covers: isos.slice(piece.startCol, piece.startCol + piece.span).join(' '),
                                 span: piece.span,
                                 endsAtLastColumn: piece.startCol + piece.span === weekLayout.days.length,
                               }}

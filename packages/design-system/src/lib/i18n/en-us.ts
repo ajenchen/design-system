@@ -29,7 +29,8 @@
 import type { I18nLabelCatalog } from './i18n-label-catalog'
 
 /** 插進句子的數字:千分位(研究 158 第 4 節「數字格式」,MUI X `footerRowSelected` 同寫法) */
-const n = (value: number) => value.toLocaleString('en-US')
+let format: Intl.NumberFormat | undefined
+const n = (value: number) => (format ??= new Intl.NumberFormat('en-US')).format(value)
 
 // 換了上層的放下句:drag-announcements.movedToParent 與 tree-view 的 movedInside / movedOut 共用同一句(2026-12-06 BL-250 乙,
 // user「可以，en-us 和 drag-announcements 的 BL-250 讀屏文案改成乙」;繁中預設同樣共用 DRAG_ANNOUNCEMENT_DEFAULT_LABELS.movedToParent)

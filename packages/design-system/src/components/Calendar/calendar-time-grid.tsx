@@ -22,6 +22,7 @@ import {
   CALENDAR_TIME_EVENT_MIN_MINUTES,
   type CalendarFont,
   calendarFontOf,
+  calendarKeepFont,
   calendarMoreBlockWidth,
   calendarPastMidnightPx,
   calendarTextRuler,
@@ -176,7 +177,7 @@ export function TimeGridView({
       if (outer === 0) return // 整塊藏著:留著原本的(同 calendar-month-measure.ts)
       const inner = outer - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth)
       setColumn((prev) => (prev?.inner === inner && prev.outer === outer ? prev : { inner, outer }))
-      setFont((prev) => calendarFontOf(cell, measuredTexts.current, prev)) // canvas 量字用同一個字型
+      setFont(calendarKeepFont(calendarFontOf(cell, measuredTexts.current))) // canvas 量字用同一個字型
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return

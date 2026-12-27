@@ -133,35 +133,46 @@ export function calendarDetailLabelMaxPx(dateTimeTextPx: number): number {
 }
 
 /** canvas 量字要的字型 + 用它量到的字寬(`widths`):字型檔晚到時字型的名稱不變、字寬會變,兩個都一樣才算同一份(BL-1292) */
-export interface CalendarFont { css: string; widths: string }
-/**
- * 字型不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組。`texts` = 呼叫端會拿它量的字;跟上一份一樣就回上一份,
- * 拿它當依賴的量測不重算、畫面不重畫。
- */
-export function calendarFontOf(element: Element, texts: readonly string[] = [], prev?: CalendarFont | null): CalendarFont {
+export interface CalendarFont { css: string; widths: string; ruler?: (text: string) => number }
+/** 字型不用 `font` 簡寫(有的瀏覽器取不到簡寫的計算值),自己組。`texts` = 呼叫端會拿它量的字 */
+export function calendarFontOf(element: Element, texts: readonly string[] = []): CalendarFont {
   const style = getComputedStyle(element)
   const css = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-  const widths = texts.map(calendarTextRuler({ css })).join()
-  return prev?.css === css && prev.widths === widths ? prev : { css, widths }
+  // 尺跟著這一份字型走:同一串字只量一次。每次都用新的尺量,字型檔晚到時才量得到新的寬
+  const ruler = calendarTextRuler({ css })
+  return { css, widths: texts.map(ruler).join(), ruler }
 }
+/** `setFont(calendarKeepFont(量到的))`:跟上一份一樣就留著上一份,拿它當依賴的量測不重算、畫面不重畫。字型在呼叫當下就讀完,不留到重畫途中(那時剛寫過畫面,讀一次就多排一次) */
+export const calendarKeepFont = (next: CalendarFont) => (prev: CalendarFont | null): CalendarFont => (prev?.css === next.css && prev.widths === next.widths ? prev : next)
 /** 量字寬的尺(canvas,不放看不見的元素;時間格「+N」與事件詳情的標籤欄共用)。還沒有字型、或沒有 canvas = 0 */
-export function calendarTextRuler(font: Pick<CalendarFont, 'css'> | null): (text: string) => number {
+export function calendarTextRuler(font: Pick<CalendarFont, 'css' | 'ruler'> | null): (text: string) => number {
+  if (font?.ruler) return font.ruler
   const context = font && typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null
-  if (context && font) context.font = font.css
-  return (text) => (context ? context.measureText(text).width : 0)
+  if (!context || !font) return () => 0
+  context.font = font.css
+  const known = new Map<string, number>()
+  return (text) => {
+    let width = known.get(text)
+    if (width === undefined) known.set(text, (width = context.measureText(text).width))
+    return width
+  }
 }
 /** 同一把尺,數字一律換成這個字型裡最寬的那一個:選到哪一天、幾點幾分都不會更寬,不用逐日逐分量 */
-function widestDigitRuler(font: CalendarFont | null): (text: string) => number {
+function widestDigitRuler(font: CalendarFont): (text: string) => number {
   const width = calendarTextRuler(font)
   const digit = [...'0123456789'].reduce((widest, next) => (width(next) > width(widest) ? next : widest))
   return (text) => width(text.replace(/\d/g, digit))
 }
 /** 這個語言、這個時制最寬的一串字有多寬(px):一天每個整點各寫一次(上午 / 下午不一樣寬)。事件詳情的標籤欄與下方的門檻共用 */
 export function calendarWidestTimePx(font: CalendarFont | null, formatter: Intl.DateTimeFormat): number {
-  const width = widestDigitRuler(font)
-  return Math.max(...everyHourText(formatter).map(width))
+  return font ? Math.max(...everyHourText(formatter).map(widestDigitRuler(font))) : 0
 }
-const everyHourText = (formatter: Intl.DateTimeFormat): string[] => Array.from({ length: 24 }, (_, hour) => formatter.format(new Date(2026, 11, 22, hour, 22)))
+const hourTexts = new WeakMap<Intl.DateTimeFormat, string[]>()
+const everyHourText = (formatter: Intl.DateTimeFormat): string[] => {
+  let texts = hourTexts.get(formatter)
+  if (!texts) hourTexts.set(formatter, (texts = Array.from({ length: 24 }, (_, hour) => formatter.format(new Date(2026, 11, 22, hour, 22)))))
+  return texts
+}
 /**
  * 這個語言、這個時制只留標題的門檻(calendar.spec.md「窄寬度」):時間字比「上午10:00」寬多少,134 就加多少(BL-1061;修前每種語言都是 134,
  * 韓文、馬來文、墨西哥西文在 135 到 138 之間標題只剩一個字)。只加不減:時間字比較短的(24 小時制、英文)維持 134。
@@ -169,6 +180,7 @@ const everyHourText = (formatter: Intl.DateTimeFormat): string[] => Array.from({
  * 差不到半個 px 不算:瀏覽器排字本來就差這麼多。
  */
 export function calendarTitleOnlyMaxPx(font: CalendarFont | null, time: Intl.DateTimeFormat): number {
+  if (!font) return CALENDAR_TITLE_ONLY_COLUMN_MAX_PX
   const extra = calendarWidestTimePx(font, time) - Math.max(TITLE_ONLY_TIME_PX, widestDigitRuler(font)(TITLE_ONLY_TIME_TEXT))
   const text = calendarTextRuler(font)
   const widerFont = text(TITLE_ONLY_TIME_TEXT) + text('…') - TITLE_ONLY_TIME_PX - TITLE_ONLY_ELLIPSIS_PX

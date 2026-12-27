@@ -435,9 +435,12 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null, width: number | null = columnWidth, titleOnlyMax: number = titleOnlyMaxPx) => {
     const startTime = eventFormatters.time.format(entry.start)
     const hasTime = entry.kind === 'timed' || (!entry.allDay && segment.isStart)
-    const first = eventFormatters.date.format(entry.firstDay)
-    const last = eventFormatters.date.format(entry.lastDay)
-    const when = entry.kind === 'timed' ? startTime : first === last ? first : `${first} – ${last}`
+    let when = startTime
+    if (entry.kind !== 'timed') {
+      const first = eventFormatters.date.format(entry.firstDay)
+      const last = eventFormatters.date.format(entry.lastDay)
+      when = first === last ? first : `${first} – ${last}`
+    }
     return { time: hasTime && calendarFitsTime(width, columns, titleOnlyMax) ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
   }
 
@@ -558,8 +561,16 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   }, [todayProp, timeView])
   const nowMs = todayProp ? todayProp.getTime() : clockMs
   // 事件的時間區間字(週 / 日方塊第二行、議程、讀屏名稱):formatRange + eventTimeFormat;零長度只寫一個時刻
-  const timeRangeText = (start: Date, end: Date) =>
-    end.getTime() === start.getTime() ? eventFormatters.time.format(start) : formatRangeText(eventFormatters.time, start, end)
+  // 算過的記住:區間字是整個週檢視最花時間的一項,量完欄寬重畫、每分鐘更新現在線時,問的都是同一批起訖
+  const timeRangeText = React.useMemo(() => {
+    const known = new Map<string, string>()
+    return (start: Date, end: Date) => {
+      const key = `${start.getTime()}|${end.getTime()}`
+      const text = known.get(key) ?? (end.getTime() === start.getTime() ? eventFormatters.time.format(start) : formatRangeText(eventFormatters.time, start, end))
+      known.set(key, text)
+      return text
+    }
+  }, [eventFormatters])
   // 議程一列的時間字與讀屏名稱(calendar-views.spec.md「議程」事件列,D17):有時段寫起訖、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻
   // (與詳情開始 / 結束兩欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」開始 / 結束兩欄)
   const hasDetailDateFormat = detailDateFormat !== undefined

@@ -60,8 +60,8 @@ export function useToolbarKeyboard<T extends HTMLElement>(): {
     if (!root || !isLaidOut(root)) return
     const controls = listToolbarControls(root)
     const next = controls.length >= TOOLBAR_MIN_CONTROLS && !controls.some((el) => usesOwnArrows(root, el)) ? 'toolbar' : 'group'
-    roleRef.current = next
-    setRole(next)
+    // 一樣就不設:設同一個值,React 有時還是會把宿主重畫一次才發現沒變
+    if (roleRef.current !== next) { roleRef.current = next; setRole(next) }
     for (const el of original.current.keys()) if (!el.isConnected) original.current.delete(el)
     if (next === 'group') {
       for (const [el, value] of original.current) {

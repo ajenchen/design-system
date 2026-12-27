@@ -5,7 +5,7 @@ import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
-import { type CalendarFont, calendarFontOf, calendarRowsThatFit } from './calendar-geometry'
+import { type CalendarFont, calendarFontOf, calendarKeepFont, calendarRowsThatFit } from './calendar-geometry'
 import type { CalendarView } from './calendar-toolbar-context'
 
 export interface CalendarMonthMeasure {
@@ -45,7 +45,7 @@ export function useCalendarMonthMeasure(gridTemplateColumns: string, weekCount: 
       const size = layoutBorderBox(cell)
       if (size.width === 0) return // 整塊藏著(例:切到別的分頁):留著原本的,切回來第一格才不會全收成「+N」
       setColumnWidth(size.width)
-      setFont((prev) => calendarFontOf(cell, texts, prev))
+      setFont(calendarKeepFont(calendarFontOf(cell, texts)))
       // k 的算式住在 calendar-geometry.ts(與 CSS 讀同一批常數,M17);傳給 layoutMonth 的 maxRows 只有這一個來源
       setMaxRows(calendarRowsThatFit(size.height))
     }

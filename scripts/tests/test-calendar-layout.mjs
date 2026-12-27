@@ -845,6 +845,8 @@ function checkTimeWiring(src, geo) {
   const count = (needle) => code.split(needle).length - 1
   const want = [['算 pastMidnightPx', PAST_MIDNIGHT], ['捲動區底下留那個高', PAST_MIDNIGHT_PAD], ['有超出時最後一格照畫底線', PAST_MIDNIGHT_LINE], ['方塊下緣不再把外框當 24:00 線', PAST_MIDNIGHT_BOX]]
   for (const [what, needle] of want) if (count(needle) !== 1) bad.push(`[W15] 時間格的 24:00 底邊沒有照 calendarPastMidnightPx(${what}:要剛好一處「${needle.replace(/\n\s*/g, ' ')}」,實得 ${count(needle)})`)
+  // W16:同一筆的起訖字算過就記住(量完欄寬重畫、每分鐘更新都會再問同一批;每次重算時,打開週檢視約慢 15%)
+  if (count('const text = known.get(key) ?? (') !== 1) bad.push('[W16] 時間區間字沒有記住算過的:timeRangeText 每次重畫都把每一筆重算一遍')
   if (count('calendarTimeBlockBox(') !== 1) bad.push(`[W15] calendarTimeBlockBox 呼叫不只一處(實得 ${count('calendarTimeBlockBox(')}):每一處都要讀 pastMidnightPx`)
   return bad
 }
@@ -1070,8 +1072,8 @@ if (!SELFTEST) {
   if (wiringBad.length === 0) console.log('✓ M2 / M3 靜態:calendar.tsx 的 maxRows 只有一個寫入點 = calendarRowsThatFit(layoutBorderBox 量到的格高),原樣交給 layoutMonth')
   else { console.log('✗ M2 / M3 靜態'); for (const x of wiringBad) console.log(`   - ${x}`); fail += wiringBad.length }
   const timeWiringBad = checkTimeWiring(calendarSource, geometrySource)
-  if (timeWiringBad.length === 0) console.log('✓ W12 / W13 / W15 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄、最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES = 一格 30 分,原樣交給 layoutTimeDay;每一塊至少一行;24:00 底下多留的高只讀 calendarPastMidnightPx(留高、24:00 線、方塊下緣三處)')
-  else { console.log('✗ W12 / W13 / W15 靜態'); for (const x of timeWiringBad) console.log(`   - ${x}`); fail += timeWiringBad.length }
+  if (timeWiringBad.length === 0) console.log('✓ W12 / W13 / W15 / W16 靜態:時間格一道最窄 = CALENDAR_NARROW_COLUMN_MAX_PX(60)、欄寬 = 量到的那一欄、最短長度 = CALENDAR_TIME_EVENT_MIN_MINUTES = 一格 30 分,原樣交給 layoutTimeDay;每一塊至少一行;24:00 底下多留的高只讀 calendarPastMidnightPx(留高、24:00 線、方塊下緣三處)')
+  else { console.log('✗ W12 / W13 / W15 / W16 靜態'); for (const x of timeWiringBad) console.log(`   - ${x}`); fail += timeWiringBad.length }
   const routeWiringBad = checkRouteWiring(calendarSource)
   if (routeWiringBad.length === 0) console.log('✓ R6 靜態:calendar.tsx 每一筆都點得開,開不開內建詳情只問 calendarEventOpensDetail(event, Boolean(eventDetail), shouldOpenDetail);唯讀只接在詳情能不能改(detailEditable)')
   else { console.log('✗ R6 靜態'); for (const x of routeWiringBad) console.log(`   - ${x}`); fail += routeWiringBad.length }
@@ -1280,6 +1282,7 @@ const TIME_WIRING_MUTANTS = [
   ['有超出時 24:00 線照樣不畫(最後一格不看有沒有超出)', (s, g) => [replaceOnce(s, PAST_MIDNIGHT_LINE, "framed && lastRow && 'border-b-0',", '不畫線'), g], /\[W15\]/],
   ['方塊下緣照樣把外框當 24:00 線(有超出時 24:00 那一塊多 1)', (s, g) => [replaceOnce(s, PAST_MIDNIGHT_BOX, 'calendarTimeBlockBox(start, end, from, framed)', '外框當線'), g], /\[W15\]/],
   ['只看事件方塊、不看「+N」(收進「+N」的近午夜事件不多留)', (s, g) => [replaceOnce(s, '[...layout.pieces, ...layout.more]', '[...layout.pieces]', '不看 +N'), g], /\[W15\]/],
+  ['時間區間字每次重畫都重算', (s, g) => [replaceOnce(s, 'const text = known.get(key) ?? (', 'const text = (', '不記住'), g], /\[W16\]/],
 ]
 for (const [name, mutate, pattern] of TIME_WIRING_MUTANTS) {
   const bad = checkTimeWiring(...mutate(calendarSource, geometrySource))
