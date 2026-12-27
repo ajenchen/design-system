@@ -332,7 +332,7 @@ function InlineEditImpl<T = string>(
   //   點外面那一支稍後才到的 setTimeout 也被它擋,不重複提交。
   // deps 只放 editing:consumer 每次重繪傳一支新的 onCommit,不能因此提早結算 → cleanup 讀最新的 commit。
   const latestCommitRef = React.useRef(commit)
-  latestCommitRef.current = commit
+  React.useInsertionEffect(() => { latestCommitRef.current = commit })
   React.useEffect(() => {
     if (!editing) return undefined
     return () => {

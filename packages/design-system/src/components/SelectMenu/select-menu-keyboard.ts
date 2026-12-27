@@ -18,6 +18,7 @@
 
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { focusFromTrigger, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { dispatchRelayedKey, isRealPointerMove } from '@/design-system/hooks/use-input-modality'
@@ -94,8 +95,7 @@ export function useTriggerSearch(params: {
   setSearch: (next: string) => void
 }) {
   const { commandRef, active, search } = params
-  const latest = React.useRef(params)
-  latest.current = params
+  const latest = useLatest(params)
   const lastSearch = React.useRef(search)
   const clearedByPick = React.useRef(false)
   const typed = React.useRef(0)
@@ -114,7 +114,7 @@ export function useTriggerSearch(params: {
     if (!p.active || !p.multiple || p.search === '') return
     clearedByPick.current = true
     p.setSearch('')
-  }, [])
+  }, [latest])
   return { clearAfterPick }
 }
 
@@ -333,8 +333,7 @@ function highlightedOptionValue(content: HTMLElement | null, resolve: (dataValue
 export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
   const triggerRef = React.useRef<HTMLButtonElement>(null)
   const contentRef = React.useRef<HTMLDivElement>(null)
-  const latest = React.useRef(params)
-  latest.current = params
+  const latest = useLatest(params)
   const closedByTabRef = React.useRef(false)
   const selectedAtOpenRef = React.useRef(params.isSelected)
 
@@ -343,7 +342,7 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
     if (!params.open) return
     closedByTabRef.current = false
     selectedAtOpenRef.current = latest.current.isSelected
-  }, [params.open])
+  }, [params.open, latest])
 
   const onKeyDown = React.useCallback((e: React.KeyboardEvent) => {
     const p = latest.current
@@ -398,7 +397,7 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
     // 下一格 = 觸發欄位關著時按同一個鍵會到的那一格(lib/focus-after-trigger.ts;與選單同一份)。
     // 本浮層關閉動畫期間還在 DOM 裡,裡面的捲動區可 Tab → 排除。
     focusFromTrigger(trigger, e.shiftKey, close, (el) => !!content?.contains(el))
-  }, [])
+  }, [latest])
 
   const onCloseAutoFocus = React.useCallback((e: Event) => {
     if (!closedByTabRef.current) return
@@ -415,8 +414,7 @@ export function useSelectMenuPopupKeys(params: SelectMenuPopupKeysParams) {
  */
 export function useSearchText(onSearchChange: ((next: string) => void) | undefined) {
   const [search, setSearchState] = React.useState('')
-  const onSearchChangeRef = React.useRef(onSearchChange)
-  onSearchChangeRef.current = onSearchChange
-  const setSearch = React.useCallback((next: string) => { setSearchState(next); onSearchChangeRef.current?.(next) }, [])
+  const onSearchChangeRef = useLatest(onSearchChange)
+  const setSearch = React.useCallback((next: string) => { setSearchState(next); onSearchChangeRef.current?.(next) }, [onSearchChangeRef])
   return [search, setSearch] as const
 }

@@ -15,6 +15,7 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
@@ -112,14 +113,13 @@ function MenuRowRun({ rows, positionOffset, setSize }: { rows: RowElement[]; pos
   const size = useRowSize()
   const containerRef = React.useRef<HTMLDivElement | null>(null)
   const [typed, setTyped] = React.useState(-1)
-  const rowsRef = React.useRef(rows)
-  // 提交才換:打字跳項拿畫面上的列號來找,重畫時就換的話,資料換到一半(還沒換上)時對不起來,跳不過去
-  React.useInsertionEffect(() => { rowsRef.current = rows })
+  // 提交才換(useLatest):打字跳項拿畫面上的列號來找,重畫時就換的話,資料換到一半(還沒換上)時對不起來,跳不過去
+  const rowsRef = useLatest(rows)
   React.useLayoutEffect(() => {
     const menu = containerRef.current?.closest('[role="menu"]')
     if (!menu) return
     return typeaheadOf(menu).add({ rows: () => rowsRef.current, container: containerRef, draw: setTyped })
-  }, [])
+  }, [rowsRef])
   const widest = React.useMemo(() => widestTextIndex(rows.length, (i) => textOf(rows[i])), [rows])
   const alwaysDrawn = React.useMemo(() => [widest, typed], [widest, typed])
   return (

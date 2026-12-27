@@ -1,5 +1,6 @@
 // code-quality-allow: file-size — foundational composite(TreeView owns tree logic + TreeItem + drag-drop + keyboard;拆 sub-component 會把 register/unregister 跨檔傳 ref 複雜化超過可讀性 gain)
 import * as React from 'react'
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
@@ -859,8 +860,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
     }, [cancelAutoExpand, expandedIds, isInSubtree, size])
 
-    const dropTargetRef = React.useRef(dropTarget)
-    dropTargetRef.current = dropTarget
+    const dropTargetRef = useLatest(dropTarget)
 
     // C2/B2 修(2026-09-07):TreeView 自有的繁中播報只有**鍵盤重排**那條路在寫,
     // 滑鼠拖曳走的是 dnd-kit 的英文預設 —— 實測整趟拖曳下來自有播報區維持空字串。
@@ -910,13 +910,15 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       if (nextParent === null) return { parent: null }
       return { parent: { name: dragItemInfo(nextParent).name } }
     }, [parentIdOf, dragItemInfo])
-    staysInPlaceRef.current = (sourceId, dt) => {
-      // 已經畫著線的落點上一次判過了:每一步移動都會問,不必每次重掃整棵樹
-      if (dropTargetRef.current?.id === dt.id && dropTargetRef.current.position === dt.position) return false
-      if (treeDropDestination(sourceId, dt) !== undefined) return false
-      const { position } = treeDropPlacement(sourceId, dt)
-      return position !== undefined && position === dragItemInfo(sourceId).position
-    }
+    React.useInsertionEffect(() => {
+      staysInPlaceRef.current = (sourceId, dt) => {
+        // 已經畫著線的落點上一次判過了:每一步移動都會問,不必每次重掃整棵樹
+        if (dropTargetRef.current?.id === dt.id && dropTargetRef.current.position === dt.position) return false
+        if (treeDropDestination(sourceId, dt) !== undefined) return false
+        const { position } = treeDropPlacement(sourceId, dt)
+        return position !== undefined && position === dragItemInfo(sourceId).position
+      }
+    })
     // 指標拖曳的播報走 polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
     const drag = useDragAccessibility({ getOutcome: () => dragOutcomeRef.current, kind: 'item', describe: (item) => dragItemInfo(String(item.id)) })
 
@@ -937,7 +939,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
       setDraggingId(null)
       setDropTarget(null)
-    }, [cancelAutoExpand, onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination])
+    }, [cancelAutoExpand, onDragEndProp, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination, dropTargetRef])
 
     const handleDragCancel = React.useCallback(() => {
       cancelAutoExpand()
@@ -957,7 +959,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       },
       [setExpandedIds]
     )
-    toggleExpandRef.current = toggleExpand
+    React.useInsertionEffect(() => { toggleExpandRef.current = toggleExpand })
 
     // ── 步驟導覽樹(tree-view.spec.md「步驟導覽樹」;判定 = ./tree-step-navigation.ts)──
     // 由明確的 `stepNavigation` 打開(2026-10-27 前是「單選 + expandOnSelect」這個組合自動成立 —— 一般的樹開了 expandOnSelect 就被連帶改成步驟導覽,
@@ -1740,8 +1742,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
       if (action.toggle) toggleExpand(id)
       return action
     }
-    const activateRef = React.useRef(activate)
-    activateRef.current = activate
+    const activateRef = useLatest(activate)
     const isDragging = draggingId === id
     const isDropTarget = dropTarget?.id === id
     // 列名只取 label(aria-labelledby 指過來)。用 useId 而非 node id 組:node id 可能含空白,會把 IDREF 清單拆開
@@ -1783,7 +1784,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
         },
       })
       return () => unregisterNode(id)
-    }, [id, parentId, hasChildren, label, Icon, selectable, registerNode, unregisterNode, requestFocus])
+    }, [id, parentId, hasChildren, label, Icon, selectable, registerNode, unregisterNode, requestFocus, activateRef])
 
     // 卸載時通知 TreeView 重選 Tab 停靠點(總帳 B9;見 TreeView onRowUnmount)
     React.useEffect(() => () => onRowUnmount(id), [id, onRowUnmount])

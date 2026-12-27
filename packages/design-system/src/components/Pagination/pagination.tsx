@@ -13,6 +13,7 @@
 import * as React from 'react'
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { Button } from '@/design-system/components/Button/button'
 import { Select } from '@/design-system/components/Select/select'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -98,8 +99,7 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
   const pageSlotRef = React.useCallback((slot: HTMLLIElement | null) => {
     if (!slot && nav?.contains(document.activeElement)) pageGoneRef.current = true
   }, [nav])
-  const tierRef = React.useRef(tier)
-  tierRef.current = tier
+  const tierRef = useLatest(tier)
 
   /**
    * 收起來之後,照樣跟外層要完整形態那麼寬。不要的話,放在一排裡、或外層依內容寬時,收了就少要一點,外層變寬它不會跟著變寬,就放不回來。
@@ -152,7 +152,7 @@ function useNarrowTier(nav: HTMLElement | null, contentKey: string) {
     if (need > avail + 0.5 && t < NARROW_TIERS - 1) return goTo(t + 1)
     // 上一階沒有記錄(剛清掉)→ 放回去量一次;放不下會再收下來,這時就有記錄了,不會重試
     else if (t > 0 && (needRef.current[t - 1] ?? 0) <= avail + 0.5) return goTo(t - 1)
-  }, [nav])
+  }, [nav, tierRef])
 
   // 這兩支要在任何一列開始量之前跑完,所以用 insertion effect(比同一次更新的每一支 layout effect 都早)
   React.useInsertionEffect(() => { needRef.current = [] }, [contentKey])

@@ -145,7 +145,7 @@ const refObjectMutant = (src) => [
   [/const first = nav\?\.firstElementChild/, 'const nav = navRef.current\n    const first = nav?.firstElementChild'],
   [/if \(!nav\) return\n(\s*)(\/\/ 同一格就收好)/, 'const nav = navRef.current\n$1if (!nav) return\n$1$2'],
   [/nav(\?\.contains\([^\n]*\n {2}\}, )\[nav\]\)/, 'navRef.current$1[navRef])'],
-  [/(goTo\(t - 1\)\n {2}\}, )\[nav\]\)/, '$1[navRef])'],
+  [/(goTo\(t - 1\)\n {2}\}, )\[nav, tierRef\]\)/, '$1[navRef, tierRef])'],
   [/\}, \[nav, measure\]\)/, '}, [navRef, measure])'],
   [/const \[nav, setNav\] = React\.useState<HTMLElement \| null>\(null\)/, 'const nav = React.useRef<HTMLElement | null>(null)'],
   [/useComposedRefs<HTMLElement>\(setNav, ref\)/, 'useComposedRefs<HTMLElement>(nav, ref)'],

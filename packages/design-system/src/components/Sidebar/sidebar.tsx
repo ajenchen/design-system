@@ -753,7 +753,7 @@ function SidebarOverlay({
 }) {
   // 收起動畫期間寬度還要在(此刻的 panel.width 已是 undefined)
   const lastWidthRef = React.useRef<number | undefined>(undefined)
-  if (open && panel.width !== undefined) lastWidthRef.current = panel.width
+  React.useInsertionEffect(() => { if (open && panel.width !== undefined) lastWidthRef.current = panel.width })
   const width = open ? panel.width : lastWidthRef.current
   // 讀屏文字預設中文、經 <I18nProvider labels={{ sidebar: { … } }}> 可換字(lib/i18n/README.md「Fallback chain」;F1 甲「預設語言是中文」)
   const { t } = useI18n()

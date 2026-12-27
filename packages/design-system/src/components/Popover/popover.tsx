@@ -4,6 +4,7 @@ import { useFocusGuards } from "@radix-ui/react-focus-guards"
 import { X as XIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { named } from '@/design-system/lib/named-component'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { INERT_SPREAD } from "@/design-system/lib/inert"
@@ -67,8 +68,7 @@ const Popover = ({ children, open: openProp, defaultOpen, onOpenChange, ...props
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen ?? false)
   const controlled = openProp !== undefined
   const open = controlled ? openProp : uncontrolledOpen
-  const latest = React.useRef({ controlled, open, onOpenChange })
-  latest.current = { controlled, open, onOpenChange }
+  const latest = useLatest({ controlled, open, onOpenChange })
   const notified = React.useRef(uncontrolledOpen)
   React.useEffect(() => {
     if (controlled || notified.current === uncontrolledOpen) return
@@ -79,8 +79,8 @@ const Popover = ({ children, open: openProp, defaultOpen, onOpenChange, ...props
   const handleOpenChange = React.useCallback((next: boolean) => {
     if (latest.current.controlled) latest.current.onOpenChange?.(next)
     else setUncontrolledOpen(next)
-  }, [])
-  const dismiss = React.useCallback(() => { if (latest.current.open) handleOpenChange(false) }, [handleOpenChange])
+  }, [latest])
+  const dismiss = React.useCallback(() => { if (latest.current.open) handleOpenChange(false) }, [handleOpenChange, latest])
   return (
     <PopoverPrimitive.Root {...props} open={open} onOpenChange={handleOpenChange}>
       <PopoverDismissContext.Provider value={dismiss}>
@@ -111,8 +111,7 @@ Popover.displayName = "Popover"
  */
 function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> | null, onDropped: (press: PointerEvent) => void) {
   const pressRef = React.useRef<{ event: PointerEvent; enabled: boolean; early: boolean; insideTree: boolean; handled: boolean } | null>(null)
-  const latest = React.useRef({ triggerRef, onDropped })
-  latest.current = { triggerRef, onDropped }
+  const latest = useLatest({ triggerRef, onDropped })
   const release = React.useRef<(() => void) | null>(null)
   /** 掛在內容根元素上:掛上時開始聽、卸載時停(關著的 Popover 不在 document 上掛監聽) */
   const attach = React.useCallback((node: HTMLElement | null) => {
@@ -153,7 +152,7 @@ function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> 
       for (const id of timers) win.clearTimeout(id)
       pressRef.current = null
     }
-  }, [])
+  }, [latest])
   return {
     attach,
     /** 元件樹裡的按下(含畫在 Portal 裡的子孫)—— 同 Radix 的 `isPointerInsideReactTreeRef` */
@@ -223,10 +222,8 @@ function coverAwareAnchorOf(source: MeasurableSource, coverContent: () => HTMLEl
 }
 
 function useCoverAwareAnchor(virtualRef: React.RefObject<unknown> | undefined, registry: ReturnType<typeof useOverlayAnchorRegistry>) {
-  const latest = React.useRef(virtualRef)
-  latest.current = virtualRef
-  const latestRegistry = React.useRef(registry)
-  latestRegistry.current = registry
+  const latest = useLatest(virtualRef)
+  const latestRegistry = useLatest(registry)
   const handle = React.useRef<{ readonly current: CoverAwareAnchor | null } | null>(null)
   if (!handle.current) {
     let source: MeasurableSource | null = null
@@ -429,8 +426,7 @@ const PopoverContent = React.forwardRef<
     if (!event.defaultPrevented) dismiss?.()
   })
   const attachDroppedPress = droppedPress.attach
-  const coverRef = React.useRef(coverAnchor)
-  coverRef.current = coverAnchor
+  const coverRef = useLatest(coverAnchor)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
   // 蓋在錨點上時不經它(上方 coverAwareAnchorOf 另判)
   const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding, guardUnseenKeys)
@@ -452,7 +448,7 @@ const PopoverContent = React.forwardRef<
     attachSideFallback(node)
     // 蓋在錨點上:PopoverAnchor 的虛擬錨點在定位計算的那一刻讀這個節點的尺寸(見 PopoverAnchor 上方「蓋在錨點上」)
     if (anchorRegistry) anchorRegistry.coverContent.current = node && coverRef.current ? node : null
-  }, [attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry, triggerNodeRef]), ref)
+  }, [attachExitFocus, attachLayer, attachDroppedPress, attachAnchorVisibility, attachSideFallback, anchorRegistry, triggerNodeRef, coverRef]), ref)
   // 開發期提醒:coverAnchor 的位置由 PopoverAnchor 的虛擬錨點算,沒有它就只是一般擺法(Anchor 的登記在 layout effect,這裡讀得到)
   useDevEffect(() => {
     if (process.env.NODE_ENV !== 'production' && coverAnchor && anchorRegistry && !anchorRegistry.virtualAnchor.current) {

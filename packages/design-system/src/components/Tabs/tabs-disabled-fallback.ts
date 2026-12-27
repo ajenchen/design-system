@@ -28,11 +28,28 @@ export interface TabsRegistry {
   registerPanel: (value: string, panel: HTMLElement) => void
   /** 焦點到了 `value` 這一顆:選中的是別顆(而且還在)→ true;選中的剛被刪掉 → 重看要不要選它 */
   focused: (value: string) => boolean | undefined
+  /** 畫面要換到 `value` 了(TabsBeforeSwap) */
+  swap: (value: string) => void
   /** Radix 要換頁 */
   pick: (value: string) => void
 }
 
 export const TabsRegistryContext = React.createContext<TabsRegistry | null>(null)
+
+/**
+ * 換頁真的要換上畫面、畫面還沒動之前說一聲。重畫當下說太早:用 `startTransition` 換時那一遍可能還沒換上,這時按的還是舊的那一頁。
+ * effect 裡說太晚:分頁撤掉登記、停用的分頁丟掉焦點都在它之前。React 只有 class 有這個時機。
+ */
+export class TabsBeforeSwap extends React.Component<{ value: string; swap: (value: string) => void }> {
+  getSnapshotBeforeUpdate() {
+    this.props.swap(this.props.value)
+    return null
+  }
+  componentDidUpdate() {} // React 規定要跟 getSnapshotBeforeUpdate 成對
+  render() {
+    return null
+  }
+}
 
 /** 產品自己會在 effect 裡換頁時,等它換完再看要不要提醒 */
 const CONTROLLED_WARNING_DELAY_MS = 100
@@ -99,14 +116,10 @@ export function useTabsDisabledFallback({ value, controlled, manual, select }: {
 }): TabsRegistry {
   const tabs = React.useRef(new Map<string, RegisteredTab>())
   const panels = React.useRef(new Map<string, HTMLElement>())
-  // 換頁前一刻(畫之前)焦點在不在要離開的那一頁;畫完內容已經卸載,看不到了
+  /** 畫面上是哪一頁;由 TabsBeforeSwap 在換上畫面前一刻寫 */
   const valueRef = React.useRef(value)
+  /** 換頁前一刻焦點在不在要離開的那一頁;換完內容已經卸載,看不到了 */
   const heldFocus = React.useRef(false)
-  if (valueRef.current !== value) {
-    const leaving = tabs.current.get(valueRef.current)
-    heldFocus.current = leaving !== undefined && holdsFocus(leaving)
-    valueRef.current = value
-  }
   const shownValue = React.useRef(value)
   /** 已經從哪一頁換走(DS 換的、或 Radix 換的);React 嚴格模式會把 effect 跑兩次、產品也可能慢一拍才改 `value`,不記就通知兩次。焦點換一顆就重算 */
   const leftValue = React.useRef<string | null>(null)
@@ -134,6 +147,12 @@ export function useTabsDisabledFallback({ value, controlled, manual, select }: {
       leftValue.current = null
       if (tabs.current.has(valueRef.current)) return tabValue !== valueRef.current
       recheck(undefined)
+    },
+    swap: (next) => {
+      if (valueRef.current === next) return
+      const leaving = tabs.current.get(valueRef.current)
+      heldFocus.current = leaving !== undefined && holdsFocus(leaving)
+      valueRef.current = next
     },
     pick: (tabValue) => {
       leftValue.current = valueRef.current

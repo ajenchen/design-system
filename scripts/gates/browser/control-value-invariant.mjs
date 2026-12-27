@@ -409,15 +409,31 @@ import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdo
 import { Sidebar, SidebarContent, SidebarProvider, SidebarTrigger } from '@/design-system/components/Sidebar/sidebar'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Input } from '@/design-system/components/Input/input'
+import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { Select } from '@/design-system/components/Select/select'
 import { Slider } from '@/design-system/components/Slider/slider'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 const w = window as any
 const OPTIONS = [{ value: 'net30', label: '月結 30 天' }, { value: 'net60', label: '月結 60 天' }]
+/** 還在編輯時整格被拿掉 */
+function Gone({ children }: { children: React.ReactNode }) { const [on, set] = React.useState(true); w.__drop = () => flushSync(() => set(false)); return on ? children : null }
+/** 焦點在「檢視乙」、選中的是「全部」;等著換到「封存」時,「全部」被刪掉。清單自己管,刪的時候 Tabs 沒有跟著重畫 */
+function Views({ who, say }: any) {
+  const [value, set] = React.useState('檢視乙'); w.__pick = (next: string) => flushSync(() => set(next))
+  return <Tabs value={who === '甲' ? value : '封存'} onValueChange={say('改選隔壁')}><ViewList /></Tabs>
+}
+function ViewList() {
+  const [views, set] = React.useState(['全部', '檢視乙', '封存']); w.__cut = () => flushSync(() => set((all) => all.slice(1)))
+  return <TabsList aria-label="檢視">{views.map((v) => <TabsTrigger key={v} value={v}>{v}</TabsTrigger>)}</TabsList>
+}
+/** 甲停在建檔、乙停在付款底下的匯款 */
+const AT: Record<string, Set<string>> = { 甲: new Set(['建檔']), 乙: new Set(['匯款']) }
 const CASES: Record<string, (who: string, say: (what: string) => (value?: any) => void) => React.ReactNode> = {
   event: (who, say) => <Calendar defaultReferenceDate={new Date(2026, 11, 16)} today={new Date(2026, 11, 16)} readOnlyDates events={[{ id: who, title: who + '的會議', start: '2026-12-16T10:00', end: '2026-12-16T11:00' }]} eventDetail={{ onEventChange: (event) => say('改' + event.title)() }} />,
   shell: (who, say) => <div style={{ width: 1200 }}><SidebarProvider open onOpenChange={say('收合')}><AppShell mainMinWidth={400} asideOpen sidebar={<Sidebar><SidebarContent /></Sidebar>} header={<SidebarTrigger />} aside={<AppShellAside title="細節" onWidthCommit={() => say('右側寬')()}>內容</AppShellAside>}>主要</AppShell></SidebarProvider></div>,
@@ -435,6 +451,12 @@ const CASES: Record<string, (who: string, say: (what: string) => (value?: any) =
   reset: (who) => <form><Input aria-label="名稱" defaultValue={who + '的名稱'} /><button type="reset">重設</button></form>,
   width: (who, say) => <div style={{ position: 'relative', width: 200, height: 80 }}><ResizeHandle direction="horizontal" value={who === '甲' ? 200 : 400} min={100} max={600} ariaLabel="調整寬度" onValueChange={say('拖')} onValueCommit={say('放開')} /></div>,
   close: (who, say) => <Popover defaultOpen><PopoverTrigger asChild><button>篩選</button></PopoverTrigger><PopoverContent aria-label="篩選" onCloseAutoFocus={() => say('關閉後焦點')()}><button>套用</button></PopoverContent></Popover>,
+  list: (who, say) => <Select aria-label="付款條件" searchable options={OPTIONS} value="net30" onChange={say('改值')} onSearchChange={say('搜尋')} onOpenChange={say('開關')} />,
+  panel: (who, say) => <Popover open onOpenChange={say('開關')}><PopoverTrigger asChild><button>篩選</button></PopoverTrigger><PopoverContent aria-label="篩選"><button>套用</button></PopoverContent></Popover>,
+  edit: (who, say) => <Gone><InlineEdit label="名稱" value="採購單" onCommit={say('存')} /></Gone>,
+  order: (who, say) => <Tabs value="全部"><TabsList aria-label="檢視" enableReorder onReorder={say('換序')}>{['全部', '進行中'].map((v) => <TabsTrigger key={v} value={v}>{v}</TabsTrigger>)}</TabsList></Tabs>,
+  views: (who, say) => <Views who={who} say={say} />,
+  tree: (who, say) => <TreeView aria-label="步驟" stepNavigation selectionMode="single" selectedIds={AT[who]} onSelectedChange={(ids) => say('到' + [...ids])()}><TreeItem id="建檔" label="建檔" /><TreeItem id="付款" label="付款" selectable={false}><TreeItem id="匯款" label="匯款" /></TreeItem></TreeView>,
 }
 // 空白頁不准寫 cookie(選單收合時會記)
 Object.defineProperty(document, 'cookie', { get: () => '', set: () => {} })
@@ -451,9 +473,9 @@ let n = 0
 w.__show = (id: string) => { wait = null; w.__asked = false; w.__sent = []; flushSync(() => root.render(<TooltipProvider key={n++}><Page id={id} /></TooltipProvider>)) }
 root.render(<p data-harness-ready="">ready</p>)
 `
-/** 換到乙、等著的時候做 act,送出去的(讀到的)每一件都要是甲的 */
-const pendingRow = (show, what, want, act, open) => ({ id: `pending-${show}`, group: 'pending', show, what: `換到另一筆、還在載入時${what}`, run: async ({ page, d }) => {
-  await open?.(page)
+/** 換到乙、等著的時候做 act(before = 換之前先擺好的),送出去的(讀到的)每一件都要是甲的 */
+const pendingRow = (show, what, want, act, before) => ({ id: `pending-${show}`, group: 'pending', show, what: `換到另一筆、還在載入時${what}`, run: async ({ page, d }) => {
+  await before?.(page)
   await page.evaluate(() => { window.__sent.length = 0; window.__next() })
   await page.waitForFunction(() => window.__asked, null, { timeout: 5000 })
   const read = await act(page, d)
@@ -504,9 +526,27 @@ process.exitCode ||= await runSourceRows({
       await page.mouse.move(box.x + 3, box.y + 20); await page.mouse.down(); await page.mouse.move(box.x + 13, box.y + 20); await page.mouse.up()
     }),
     pendingRow('close', '關掉面板 → 通知的是畫面上這一筆', ['關閉後焦點→甲'], async (page, d) => { await d.press('Escape') }),
+    pendingRow('panel', '關掉由產品決定開不開的面板 → 通知的是畫面上這一筆', ['開關→甲'], async (page, d) => { await d.press('Escape') }),
+    pendingRow('list', '打搜尋字 → 查的是畫面上這一筆', ['搜尋→甲'], async (page) => { await page.keyboard.type('月') }, (page) => page.getByRole('combobox').click()),
+    pendingRow('edit', '編輯到一半整格被拿掉 → 存的是畫面上這一筆', ['存→甲'], (page) => page.evaluate(() => window.__drop()), async (page) => {
+      await page.getByRole('button', { name: /名稱/ }).click()
+      await page.keyboard.type('改')
+    }),
+    pendingRow('order', '搬分頁 → 換的是畫面上這一筆的順序', ['換序→甲'], async (page) => {
+      await page.getByRole('tab').first().focus()
+      await page.keyboard.press('Control+Shift+PageDown')
+    }),
+    pendingRow('views', '選中的分頁被刪掉 → 照樣選隔壁', ['改選隔壁→甲'], (page) => page.evaluate(() => window.__cut()), async (page) => {
+      await page.getByRole('tab', { name: '檢視乙' }).focus()
+      await page.evaluate(() => window.__pick('全部'))
+    }),
+    pendingRow('tree', '在步驟樹的一步上按 Enter → 照畫面上這一筆停在哪一步判', ['到匯款→甲'], (page) => page.keyboard.press('Enter'), async (page) => {
+      await page.getByText('建檔').click()
+      await page.keyboard.press('ArrowDown')
+    }),
   ],
   mutants: [
-    { id: 'pending-early', group: 'pending', what: '最新值在重畫當下就記(修前)', file: 'hooks/use-latest.ts', red: ['pending-event', 'pending-shell', 'pending-menu', 'pending-value', 'pending-blur', 'pending-reset', 'pending-width', 'pending-close'], apply: (s) => replaceOnce(s, /useInsertionEffect\(\(\) => \{ (ref\.current = value) \}\)/, '$1') },
+    { id: 'pending-early', group: 'pending', what: '最新值在重畫當下就記(修前)', file: 'hooks/use-latest.ts', red: ['pending-event', 'pending-shell', 'pending-menu', 'pending-value', 'pending-blur', 'pending-reset', 'pending-width', 'pending-close', 'pending-panel', 'pending-list', 'pending-order', 'pending-tree'], apply: (s) => replaceOnce(s, /useInsertionEffect\(\(\) => \{ (ref\.current = value) \}\)/, '$1') },
     { id: 'pending-event-early', group: 'pending', what: '只有行事曆的事件在重畫當下就記(修前):改了不見', file: 'components/Calendar/calendar-detail-state.ts', red: ['pending-event'], apply: earlyAt('latestNormalizedRef') },
     { id: 'pending-shell-width-early', group: 'pending', what: '只有面板寬度的回呼在重畫當下就記(修前)', file: 'components/AppShell/app-shell-context.ts', red: ['pending-shell'], apply: earlyAt('callbacksRef') },
     { id: 'pending-shell-open-early', group: 'pending', what: '只有選單開關的回呼在重畫當下就記(修前)', file: 'components/AppShell/app-shell-context.ts', red: ['pending-shell'], apply: earlyAt('setOpenRef') },
@@ -516,5 +556,11 @@ process.exitCode ||= await runSourceRows({
     { id: 'pending-reset-early', group: 'pending', what: '只有預設值在重畫當下就記(修前)', file: 'hooks/use-form-reset.ts', red: ['pending-reset'], apply: early },
     { id: 'pending-width-early', group: 'pending', what: '只有拖寬把手的寬與回呼在重畫當下就記(修前)', file: 'patterns/resize-handle/resize-handle.tsx', red: ['pending-width'], apply: early },
     { id: 'pending-close-early', group: 'pending', what: '只有關閉後焦點的回呼在重畫當下就記(修前)', file: 'lib/overlay-focus-return.ts', red: ['pending-close'], apply: early },
+    { id: 'pending-panel-early', group: 'pending', what: '只有面板的開關與回呼在重畫當下就記(修前)', file: 'components/Popover/popover.tsx', red: ['pending-panel'], apply: (s) => replaceOnce(s, /const latest = useLatest\((\{ controlled, open, onOpenChange \})\)/, 'const latest = React.useRef($1); latest.current = $1') },
+    { id: 'pending-search-early', group: 'pending', what: '只有搜尋字的回呼在重畫當下就記(修前)', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['pending-list'], apply: (s) => replaceOnce(s, /const onSearchChangeRef = useLatest\((onSearchChange)\)/, 'const onSearchChangeRef = React.useRef($1); onSearchChangeRef.current = $1') },
+    { id: 'pending-edit-early', group: 'pending', what: '拿掉時要存的那一筆在重畫當下就記(修前)', file: 'components/InlineEdit/inline-edit.tsx', red: ['pending-edit'], apply: (s) => replaceOnce(s, /React\.useInsertionEffect\(\(\) => \{ (latestCommitRef\.current = commit) \}\)/, '$1') },
+    { id: 'pending-order-early', group: 'pending', what: '只有分頁的順序與回呼在重畫當下就記(修前)', file: 'components/Tabs/tabs-reorder.tsx', red: ['pending-order'], apply: early },
+    { id: 'pending-views-early', group: 'pending', what: '選中的是哪一頁在重畫當下就記(修前)', file: 'components/Tabs/tabs-disabled-fallback.ts', red: ['pending-views'], apply: (s) => replaceOnce(s, /const heldFocus = React\.useRef\(false\)\n/, '$&  valueRef.current = value\n') },
+    { id: 'pending-tree-early', group: 'pending', what: '只有樹點下去的動作在重畫當下就記(修前)', file: 'components/TreeView/tree-view.tsx', red: ['pending-tree'], apply: (s) => replaceOnce(s, /const activateRef = useLatest\((activate)\)/, 'const activateRef = React.useRef($1); activateRef.current = $1') },
   ],
 })

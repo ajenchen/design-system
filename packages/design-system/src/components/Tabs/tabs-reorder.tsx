@@ -2,6 +2,7 @@
 import * as React from 'react'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable'
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { useDragAccessibility, type DragOutcome } from '@/design-system/lib/drag-announcements'
 import { useSortableListItem, useSortableListSensors } from '@/design-system/lib/drag-sortable-list'
 import type { TabsOverflowMenuItem } from './tabs-trailing'
@@ -80,8 +81,7 @@ export function TabsReorder({ items, onReorder, children }: {
 
   // ── 鍵盤每按即移(drag-canonical.md「情境 → 鍵位」分頁列)──
   // 最新的順序與回呼經 ref 讀:TabsTrigger 拿到的 moveBy 只建一份,分頁不會因順序變了就換 context
-  const latest = React.useRef({ values, items, onReorder, announceMoved: drag.announceMoved })
-  latest.current = { values, items, onReorder, announceMoved: drag.announceMoved }
+  const latest = useLatest({ values, items, onReorder, announceMoved: drag.announceMoved })
   const nodes = React.useRef(new Map<string, HTMLElement>())
   // 產品照新順序重排 children 時,React 可能把被搬的分頁節點拔起再插回(焦點掉到 body)→ 順序真的變了以後把焦點放回去
   const pendingFocus = React.useRef<string | null>(null)
@@ -99,7 +99,7 @@ export function TabsReorder({ items, onReorder, children }: {
       if (element) nodes.current.set(value, element)
       else nodes.current.delete(value)
     },
-  }), [])
+  }), [latest])
   const order = values.join('\u0000')
   React.useLayoutEffect(() => {
     const value = pendingFocus.current

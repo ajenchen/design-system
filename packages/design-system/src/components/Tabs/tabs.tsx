@@ -31,7 +31,7 @@ import {
   type TabsOverflowMenuItem,
   type TabsOverflowMenuRenderProps,
 } from './tabs-trailing'
-import { TabsRegistryContext, initialTabValue, useTabsDisabledFallback } from './tabs-disabled-fallback'
+import { TabsBeforeSwap, TabsRegistryContext, initialTabValue, useTabsDisabledFallback } from './tabs-disabled-fallback'
 import { TabsReorder, TabsReorderContext, useTabsSortableTrigger, type TabsReorderState, type TabsSortableTrigger } from './tabs-reorder'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { sharedSizes } from '@/design-system/lib/in-step'
@@ -184,6 +184,7 @@ const Tabs = React.forwardRef<
   return (
     <TabsRegistryContext.Provider value={registry}>
       <TabsValueContext.Provider value={valueContext}>
+        <TabsBeforeSwap value={currentValue} swap={registry.swap} />
         <TabsPrimitive.Root
           ref={ref}
           value={currentValue}
@@ -772,12 +773,10 @@ const TabsTriggerBase = React.forwardRef<
   // 登記給 Tabs:目前這一頁停用時要換到哪一頁(tabs-disabled-fallback.ts)
   const registry = React.useContext(TabsRegistryContext)
   const { value: tabValue, disabled = false } = props
-  const wasDisabled = React.useRef(disabled)
+  // 瀏覽器一停用就拿掉焦點 → 重畫時先看、真的換上畫面才記(那一遍可能不會換上);停用之後的重畫不改它
   const focusedBeforeDisable = React.useRef(false)
-  if (wasDisabled.current !== disabled) {
-    wasDisabled.current = disabled
-    focusedBeforeDisable.current = disabled && triggerElRef.current?.matches(':focus') === true
-  }
+  const focused = disabled && triggerElRef.current?.matches(':focus') === true
+  React.useInsertionEffect(() => { if (focused || !disabled) focusedBeforeDisable.current = focused })
   React.useLayoutEffect(() => {
     const el = triggerElRef.current
     return el && registry ? registry.register(tabValue, { el, disabled, hadFocus: focusedBeforeDisable.current }) : undefined
