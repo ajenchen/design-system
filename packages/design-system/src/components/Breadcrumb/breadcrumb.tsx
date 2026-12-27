@@ -109,15 +109,11 @@ const isLinkElement = (node: React.ReactNode): node is React.ReactElement<Breadc
   React.isValidElement<BreadcrumbLinkProps>(node) && (node.type === BreadcrumbLink || node.props.href != null || (node.props.asChild === true && React.isValidElement(node.props.children)))
 
 /**
- * 那一層的連結:有 `BreadcrumbLink` 就是它;沒有、只放了一個元件或 `<a>` / `<button>`(產品自己包的連結)→ 當成 `asChild`,由選單項按裡面那一顆;
- * 其他是純文字。元件裡面是什麼這裡看不到:只畫字的元件也會當成連結,點了沒事。
+ * 那一層的連結:有 `BreadcrumbLink` 就是它;沒有就把那一層寫的東西原樣交給選單項。`asChild` 收到的是 Fragment(裝不下一列)時,
+ * 選單項照一般的列畫、替使用者按裡面那顆連結或按鈕(滑鼠、Enter 都是):產品自己包的、外面多一層 `<span>` 的都點得到;純文字沒得按,只收起選單。
  */
-function linkIn(content: React.ReactNode): React.ReactElement<BreadcrumbLinkProps> {
-  const nodes = flattenChildren(content)
-  const [only] = nodes
-  const own = nodes.length === 1 && React.isValidElement(only) && (typeof only.type !== 'string' || only.type === 'a' || only.type === 'button')
-  return nodes.filter(isLinkElement).pop() ?? <BreadcrumbLink asChild={own}>{own ? only : content}</BreadcrumbLink>
-}
+const linkIn = (content: React.ReactNode): React.ReactElement<BreadcrumbLinkProps> =>
+  flattenChildren(content).filter(isLinkElement).pop() ?? <BreadcrumbLink asChild><>{content}</></BreadcrumbLink>
 
 /**
  * 選單項就是那個連結,`items` 與手寫子項同一支。`BreadcrumbLink` 收到的整包(事件、`target`、`data-*`、ref …)都交給選單項,由它合到連結上,

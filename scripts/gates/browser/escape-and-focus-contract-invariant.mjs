@@ -332,7 +332,7 @@
  *   F-toast-tab-stop   Alt+T 後 Tab 只停按鈕(動作鈕、×),不停在整則通知上(修前先停一站,框是 sonner 的、深色頁看不到)
  *   F-toast-stack      長的通知被短的蓋住:收合、展開途中都不從下面露出來,展開後整則看得到;字型跟頁面同一套(修前說明露在前一則下面、超出畫面)
  *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
- *   S-breadcrumb-collapsed 收進 ⋯ 的每一層(連同產品自己包一層的連結)跟展開時點起來一樣:onClick、擋換頁、新分頁、按著 Ctrl、data-*、ref 都在,點了選單收起(修前 onClick 與 target 不見)
+ *   S-breadcrumb-collapsed 收進 ⋯ 的每一層(連同產品自己包一層、外面多一層標籤的連結)跟展開時點起來一樣:onClick、擋換頁、新分頁、按著 Ctrl、data-*、ref 都在,點了選單收起(修前 onClick 與 target 不見)
  *   E-coexist-launcher-esc 同一種畫面、焦點在常駐區的 AI agent 入口鈕按 Esc → 照舊關(面板收起後交給露出來的那一層)
  *   E-coexist-aside-esc    不擋背景的 Dialog / FileViewer 開著、焦點在旁邊常駐區的輸入框按 Esc → 不關、焦點留在原處;焦點回到浮層裡再按才關(修前直接關掉)
  *   E-coexist-child-esc    同一種對話框 / 檢視器裡,Popover 或選單剛打開、下面還沒重繪的那一刻按 Esc → 只關它、對話框留著;再按一下才關對話框
@@ -2897,11 +2897,11 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /children, onClick, \.\.\.rest \} = link\.props/, 'children, onClick: _dropped, ...all } = link.props\n  const rest = { href: all.href }, onClick = undefined as BreadcrumbLinkProps["onClick"]'),
   },
   {
-    id: 'breadcrumb-collapsed-own-component',
-    what: '收進 ⋯ 的那一層只認 BreadcrumbLink:產品自己包一層的連結有名字,但點了沒反應',
+    id: 'breadcrumb-collapsed-wrapped-link',
+    what: '收進 ⋯ 的那一層只認 BreadcrumbLink:產品自己包一層的、外面多一層標籤的連結有名字,但點了沒反應',
     file: 'components/Breadcrumb/breadcrumb.tsx',
     expectRed: ['S-breadcrumb-collapsed'],
-    apply: (src) => replaceOnce(src, /const own = nodes\.length === 1 && /, 'const own = false && '),
+    apply: (src) => replaceOnce(src, /<BreadcrumbLink asChild><>\{content\}<\/><\/BreadcrumbLink>/, '<BreadcrumbLink>{content}</BreadcrumbLink>'),
   },
   {
     id: 'breadcrumb-fragment-dropped',
@@ -5326,6 +5326,7 @@ function BreadcrumbCollapsedScene() {
       {item(<BreadcrumbLink asChild data-kind="router" onClick={did('外層', true)}><a href="#router" onClick={did('裡層')}>路由</a></BreadcrumbLink>)}
       {item(<BreadcrumbLink onClick={did('沒有網址')}>沒有網址</BreadcrumbLink>)}
       {item(<OwnCrumb />)}
+      {item(<span><BreadcrumbLink href="#wrapped" onClick={did('外面多一層')}>外面多一層</BreadcrumbLink></span>)}
       {item(<BreadcrumbLink data-kind="text">純文字</BreadcrumbLink>)}
       {item(<BreadcrumbPage>電子報</BreadcrumbPage>)}
     </BreadcrumbList></Breadcrumb>
@@ -9472,12 +9473,12 @@ async function runChecks(page, only, claim = () => true) {
     window.__crumbRead = () => { held.forEach(note); held.clear(); return window.__crumbDid.join('、') }
   })
   const crumbs = {}
-  for (const [name, layers] of [['written', ['自己換頁', '新分頁', '路由', '沒有網址', '自己包的', '純文字']], ['listed', ['有圖示', '自己的連結', '資料夾']]]) for (const label of layers) for (const ctrl of [false, true]) {
+  for (const [name, layers] of [['written', ['自己換頁', '新分頁', '路由', '沒有網址', '自己包的', '外面多一層', '純文字']], ['listed', ['有圖示', '自己的連結', '資料夾']]]) for (const label of layers) for (const ctrl of [false, true]) {
     const pressOf = (inMenu) => page.evaluate(([host, label, ctrl, inMenu]) => {
       const deepest = (root) => [...root.querySelectorAll('*')].filter((el) => !el.closest('[role="tooltip"]') && el.textContent.trim() === label).at(-1)
       const el = deepest(inMenu ? document.querySelector('[role="menu"]') : document.querySelector(host))
       if (!el) return null
-      const row = inMenu ? el.closest('[role="menuitem"]') : el.closest('[data-bc-role] > *'), kind = row.getAttribute('data-kind'), off = row.getAttribute('aria-disabled') === 'true'
+      const row = inMenu ? el.closest('[role="menuitem"]') : el.closest('a, [data-bc-role] > *'), kind = row.getAttribute('data-kind'), off = row.getAttribute('aria-disabled') === 'true'
       window.__crumbDid = []
       if (!off) row.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, ctrlKey: ctrl }))
       return { did: window.__crumbRead(), kind, icon: row.querySelectorAll('svg').length, off, ref: window.__crumbRef }
@@ -9493,7 +9494,7 @@ async function runChecks(page, only, claim = () => true) {
     const same = open && folded && open.did === folded.did && open.kind === folded.kind && open.icon === folded.icon && !folded.off && !left && folded.ref === (name === 'written' ? '自己換頁' : null)
     crumbs[`${label}${ctrl ? '+Ctrl' : ''}`] = same ? '一樣' : { open, folded, left }
   }
-  needs(Object.keys(crumbs).length === 18, 'breadcrumbCollapsed:層數不對', crumbs)
+  needs(Object.keys(crumbs).length === 20, 'breadcrumbCollapsed:層數不對', crumbs)
   check('S-breadcrumb-collapsed', 'contract', '收進 ⋯ 的每一層點下去跟展開時做一樣的事(onClick、擋換頁、新分頁、Ctrl、data-*、圖示、ref),選單收起;點不了的純文字層也收起、沒有別的事',
     Object.values(crumbs).every((v) => v === '一樣'), crumbs)
   })
