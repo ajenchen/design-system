@@ -812,7 +812,7 @@ export interface AgentPanelDockProps
   open?: boolean
   /**
    * 非受控初始開關;預設**關**(v14 條 F:初次進入 / 重新整理 / 新開分頁都是關閉的新對話)。
-   * 瀏覽器從 back/forward cache 還原舊畫面(`pageshow` 且 `persisted`)時本元件也會關回去(受控時發 `onOpenChange(false)`);
+   * 瀏覽器從 back/forward cache 還原舊畫面(`pageshow` 且 `persisted`)時開著的也會關回去(受控時發 `onOpenChange(false)`;本來就關著不發);
    * 對話本身要不要重設是消費端的事,消費端聽同一個 `pageshow` 事件處理。
    */
   defaultOpen?: boolean
@@ -904,11 +904,11 @@ const AgentPanelDock = React.forwardRef<HTMLDivElement, AgentPanelDockProps>(
     // 閘:`scripts/gates/browser/agent-url-registry-demo-invariant.mjs` S14(合成 pageshow:persisted:true 必關、persisted:false 必不動)。
     React.useEffect(() => {
       const onPageShow = (event: PageTransitionEvent) => {
-        if (event.persisted) setOpen(false)
+        if (event.persisted && open) setOpen(false)
       }
       window.addEventListener('pageshow', onPageShow)
       return () => window.removeEventListener('pageshow', onPageShow)
-    }, [setOpen])
+    }, [open, setOpen])
     // ── 2026-09-07 G2:關閉時**不再卸載面板**,改成藏起來 ──────────────────────
     //
     // 原本是 `if (open) return children`,關閉的瞬間整個面板連同它的 state 一起消失:

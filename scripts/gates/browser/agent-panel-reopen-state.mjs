@@ -11,7 +11,7 @@
 // @font-independent: Range 只取段落 / 清單 / 引用第一個行框的左緣,比的是字左緣離代理那一則左緣的距離與段距;字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
 // ═══════════════════════════════════════════════════════════════════════════
 // AgentPanel 關閉後再打開:狀態必須還在(spec E 條「閱讀位置保存」/ F 條「初始化為關閉」)
-// 另守 L 系列(對話區變矮時最新的訊息還看得到,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
+// 另守 L 系列(對話區變矮時最新的訊息還看得到,原始碼段)、H 系列(從上一頁回來,原始碼段)、N30(入口鈕殼重掛的第一格,見檔尾)與 P 系列(代理回覆的內文,見下一段)
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // ── P 系列(2026-11-26,第六輪決策卡 E1)── 代理回覆的內文
@@ -103,7 +103,7 @@ function DockCase({ defaultOpen, loaded = false }: { defaultOpen: boolean; loade
     <CommandDialog open={palette} onOpenChange={setPalette} title="指令"><CommandInput placeholder="搜尋指令" /><CommandList><CommandItem onSelect={() => { setPalette(false); if (!(window as any).__openAfter) setOpen(true) }}>問智慧代理</CommandItem></CommandList></CommandDialog>
     {loaded && <Dialog defaultOpen persistentElements={keepDock}><DialogContent data-t="issue" height="hug" aria-describedby={undefined}><DialogHeader><DialogTitle>工單 1042</DialogTitle></DialogHeader><DialogBody><button type="button">指派</button></DialogBody></DialogContent></Dialog>}
     <Dialog open={task} onOpenChange={setTask} persistentElements={() => [...document.querySelectorAll('[data-t="dock"]')]}><DialogContent height="hug" aria-describedby={undefined}><DialogHeader><DialogTitle>工單詳情</DialogTitle></DialogHeader><DialogBody><button type="button" data-t="task">指派</button></DialogBody></DialogContent></Dialog>
-    <div data-t="dock" style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={setOpen}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><button type="button" data-t="close" onClick={close}>關閉</button><AgentLogo state="attract" /><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
+    <div data-t="dock" style={{ display: hidden ? 'none' : 'contents' }}><AgentPanelDock open={open} onOpenChange={(next) => { ((window as any).__told ??= []).push(next); setOpen(next) }}>{({ close }) => <AgentPanel data-t="panel" hostMinWidth={500} onClose={close}><button type="button" data-t="close" onClick={close}>關閉</button><AgentLogo state="attract" /><AgentPromptInput value={draft} onValueChange={setDraft} onSubmit={() => {}} onRemoveAttachment={() => {}} onAddAttachment={() => {}} /></AgentPanel>}</AgentPanelDock></div>
   </div>
 }
 // 對話停在最新訊息(L 系列)
@@ -342,6 +342,16 @@ const LOG_ROWS = [
   { id: 'log-latest', group: 'log', show: 'log-latest', what: 'L 停在最新訊息:輸入框長成六行、面板再變矮 → 還是停在最底', run: logShrinks(0) },
   { id: 'log-reading', group: 'log', show: 'log-reading', what: 'L 往上捲在讀舊訊息:同上 → 停在原處不動', run: logShrinks(200) },
 ]
+// ── H 系列(原始碼段):從上一頁回來(BL-1450)──
+const HOST_ROWS = [
+  { id: 'back-to-page', group: 'back', show: 'dock-back', what: 'H 從上一頁回來(pageshow persisted):面板開著 → 關回去、通知一次;本來就關著 → 不通知', run: async ({ page }) => {
+    const back = () => page.evaluate(async () => { window.__told = []; window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done)); return window.__told })
+    await page.waitForSelector(DOCK_FAB); const closed = await back()
+    await page.click(DOCK_FAB); await page.waitForFunction(() => document.querySelector('[data-t="panel"]')?.clientWidth > 0)
+    const open = await back(); await page.waitForSelector(DOCK_FAB)
+    return [closed.length === 0 && open.join() === 'false', JSON.stringify({ 本來就關著: closed, 開著: open })]
+  } },
+]
 const PANEL_FILE = 'components/AgentPanel/agent-panel.tsx'
 const ABOVE = ['dock-covered-above-still', 'dock-covered-above-motion', 'dock-covered-above-next']
 const COVERED = ['dock-covered', 'dock-covered-escape', 'dock-covered-scrim', 'dock-covered-gone', 'dock-covered-widened']
@@ -351,6 +361,9 @@ const LOG_MUTANTS = [
   { id: 'esc-focus-not-waited', group: 'esc', what: '焦點還在頁面本身就把這一下交出去(修前:關掉底下的對話框)', file: ESCAPE_FILE, red: ['esc-over-dialog'], apply: (s) => replaceOnce(s, /if \(event\.isTrusted && doc\.activeElement === doc\.body/, 'if (false && doc.activeElement === doc.body') },
   { id: 'log-content-only', group: 'log', what: '只看內容高度(修前)', file: PANEL_FILE, red: ['log-latest'], apply: (s) => replaceOnce(s, /\n {6}ro\.observe\(viewport\)/, '\n') },
   { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{ viewport/, 'if (true) { viewport') },
+]
+const HOST_MUTANTS = [
+  { id: 'back-tells-closed', group: 'back', what: '本來就關著也通知一次「關」(修前)', file: 'components/AgentPanel/agent-panel-fab.tsx', red: ['back-to-page'], apply: (s) => replaceOnce(s, /event\.persisted && open/, 'event.persisted') },
 ]
 const FOCUS_MUTANTS = [
   { id: 'dock-steals-typing', group: 'dock', what: '產品程式打開也搶走正在打的字(修前)', file: PANEL_FILE, red: ['dock-typing-program'], apply: (s) => replaceOnce(s, /if \(!isOverlay && isTypingInPage\(\)\) return/, '') },
@@ -379,9 +392,9 @@ const FOCUS_MUTANTS = [
 
 const widthExit = await runSourceRows({
   name: 'agent-panel-reopen-state', harness: WIDTH_HARNESS, selftest: process.argv.includes('--selftest'), viewport: { width: 1240, height: 700 },
-  rows: ['no-preference', 'reduce'].map((motion) => ({ id: `width-${motion}`, group: 'width', show: `width-${motion}`, motion, what: `W 拖曳調寬(${motion === 'reduce' ? '減少動態' : '一般設定'}):邊緣兩格內到指標`, run: dragWidth })).concat(FOCUS_ROWS, LOG_ROWS),
+  rows: ['no-preference', 'reduce'].map((motion) => ({ id: `width-${motion}`, group: 'width', show: `width-${motion}`, motion, what: `W 拖曳調寬(${motion === 'reduce' ? '減少動態' : '一般設定'}):邊緣兩格內到指標`, run: dragWidth })).concat(FOCUS_ROWS, LOG_ROWS, HOST_ROWS),
   mutants: [{ id: 'width-slides', group: 'width', what: '進場時長寫成 duration-*(連帶開了寬度過渡)', file: 'components/AgentPanel/agent-panel.tsx', red: ['width-no-preference', 'width-reduce'],
-    apply: (s) => replaceOnce(s, /(slide-in-from-right-4 )\[--tw-duration:var\(--motion-duration-surface\)\]/, '$1duration-[var(--motion-duration-surface)]') }, ...FOCUS_MUTANTS, ...LOG_MUTANTS],
+    apply: (s) => replaceOnce(s, /(slide-in-from-right-4 )\[--tw-duration:var\(--motion-duration-surface\)\]/, '$1duration-[var(--motion-duration-surface)]') }, ...FOCUS_MUTANTS, ...LOG_MUTANTS, ...HOST_MUTANTS],
 })
 if (widthExit || process.argv.includes('--source')) process.exit(widthExit)
 
