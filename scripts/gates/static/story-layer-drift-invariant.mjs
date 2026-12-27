@@ -67,7 +67,7 @@
  *       `@story-counter-example:` 搬到展示層 / 設計規格層、理由太短、與命中行之間隔了一行非註解 → 仍紅並說明;
  *       2026-10-01 掃除前的真檔(a89b6610 的 command.principles / hover-card.anatomy,fixture 以 git blob id 驗明正身)
  *       在原本那幾行紅((b) :21 :25 :39 :60 + (d) :74;(c) :38 :96),對已提交的基準比都是新增;
- *       `@story-counter-example` 綁的兩句 canonical 原文(story-rules.md「三層定位」表第 3 列、category-templates.md「跟 anatomy / showcase 分權」的「禁止」句:do/don't 只住 principles;以原文比對,見 COUNTER_EXAMPLE_SOURCES)
+ *       `@story-counter-example` 綁的兩句 canonical 原文(story-rules.md「三層定位」表第 3 列、category-templates.md「正反例放在哪裡」的「正反例只在設計原則頁並列」;以原文比對,見 COUNTER_EXAMPLE_SOURCES)
  *       任一句不見了 → 儀器失效;helper 的 `<div 標題字級 加粗>{title}</div>{children}` → (c) 紅(後面接 `{note}` 文字 → 0 筆)。
  *   綠細則: 命中數不高於基準時綠(數字變少允許,會提示收緊基準);乾淨的合成檔(用 token、h1–h6、hook 送出狀態、合法註記、
  *        側欄 chrome 的 workspace brand span(sidebar.spec.md「Chrome 內的 text element:統一 typography」)、列裡的名稱 + 說明、截斷的列標籤、批次操作鈕)0 筆;
