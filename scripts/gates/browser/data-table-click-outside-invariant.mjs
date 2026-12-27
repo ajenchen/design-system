@@ -1617,6 +1617,8 @@ const PICK_ROWS = R8.map((r) => ({ ...r, site: 'https://example.com/' + r.id, st
 const Pick = ({ sheet }: any) => <Around wide><T columns={PICK_COLS} data={PICK_ROWS} maxHeight="none" inlineEdit spreadsheetMode={sheet} onCellCommit={noop} /></Around>
 // 藏起來、改寬、再打開(BL-1399):字會換行的欄變窄就長高;放在容器裡的表,底色跟著容器的寬換
 const LONG = R3.map((r: any) => ({ ...r, c1: '這一格的字很長,欄變窄就會多折幾行,整列跟著變高' })), WRAP: any = names.slice(0, 3).map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size: 200, meta: { wrap: i === 1 } })), LOOSE: any = WRAP.map(({ size, ...c }: any) => c)
+/* 執行中開列拖曳:整張表換一批節點 */
+function Dragging({ children }: any) { const [on, set] = React.useState(false); (window as any).__dragging = (x: boolean) => flushSync(() => set(x)); return React.cloneElement(children, { enableRowDrag: on }) }
 function Width({ children }: any) { const [v, set] = React.useState({ on: true, w: 900 }); (window as any).__width = (x: any) => set((y) => ({ ...y, ...x })); return <div style={{ width: v.w, display: v.on ? 'block' : 'none' }}>{children}</div> }
 // 寬是旁邊那一欄讓出來的:表格外面沒有任何一層的屬性變,只有大小變
 function Ground({ start }: any) { const [w, set] = React.useState(start); (window as any).__width = (x: any) => set(x.w); return <><style>{'@container (max-width: 500px) { .ground-table { background-color: color-mix(in srgb, var(--foreground) 30%, transparent) } }'}</style><div style={{ display: 'flex', width: 900 }}><aside style={{ width: 900 - w, flex: 'none' }} /><div style={{ flex: '1 1 0', minWidth: 0, containerType: 'inline-size' }}><T columns={PLAIN.slice(0, 2)} data={R3} className="ground-table" /></div></div></> }
@@ -1647,6 +1649,7 @@ const CASES: any = {
   first: () => <Around wide><T columns={RADIO} data={R3} tableOptions={NO_SORT} enableColumnMenu={false} /></Around>,
   segmented: () => <Around><T columns={SEG} data={R3} /></Around>,
   menus: () => <Around><T columns={MENUS} data={R8} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={200} /></Around>,
+  'menus-remounted': () => <Around><Dragging><T columns={MENUS} data={R8} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={200} onRowReorder={noop} /></Dragging></Around>,
   actions: () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R3} rowActions={actions} /></Hide>,
   'actions-far': () => <Hide style={{ width: 700 }}><T columns={PLAIN} data={R40} rowActions={actions} maxHeight={300} /></Hide>,
   'actions-grow': () => <Hide style={{ width: 700 }}><Grow /></Hide>,
@@ -1692,9 +1695,10 @@ const groupRow = (show, row = 'r1') => ({
   },
 })
 /** 同一顆選單鈕,關著按與開著按到的是同一個元素,表身也捲到同一個位置 */
-const menuRow = (id, trigger, key) => ({
-  id, group: 'menu', show: 'menus', what: `「${trigger}」選單開著按 ${key} = 關著按`,
+const menuRow = (id, trigger, key, remount) => ({
+  id, group: 'menu', show: remount ? 'menus-remounted' : 'menus', what: `${remount ? '執行中開了列拖曳,' : ''}「${trigger}」選單開著按 ${key} = 關著按`,
   run: async ({ page, d }) => {
+    if (remount) { await page.evaluate(() => { window.__old = document.querySelector('[data-datatable-hscroll]'); window.__dragging(true) }); await d.settle(); if (await page.evaluate(() => window.__old.isConnected)) throw new InstrumentError('開列拖曳沒有換掉捲動盒,這一列量不到東西') }
     const button = page.locator(`[data-menu="${trigger}"]:visible`).last()
     const read = (slot) => page.evaluate((s) => {
       const el = document.activeElement, box = document.querySelector('[data-datatable-hscroll]')
@@ -2136,7 +2140,7 @@ const SOURCE_ROWS = [
       return [out.every(([ok]) => ok), out.map(([, text]) => text).join(';')]
     } },
   groupRow('radio'), groupRow('segmented'), groupRow('first', 'r0'),
-  menuRow('K-menu-last-tab', 'end-r7', 'Tab'), menuRow('K-menu-first-back', 'end-r0', 'Shift+Tab'),
+  menuRow('K-menu-last-tab', 'end-r7', 'Tab'), menuRow('K-menu-first-back', 'end-r0', 'Shift+Tab'), menuRow('K-menu-remounted-tab', 'end-r7', 'Tab', true),
   menuRow('K-menu-to-scroll-stop', 'start-r7', 'Tab'),
   focusOnceRow('focus', 'focusCell 之後回搜尋欄打字,換尺寸 → 焦點留在搜尋欄'),
   focusOnceRow('focus-sheet', '同上,試算表模式'),
@@ -2229,8 +2233,10 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /applyScrollX\(body\.scrollLeft - \(viewLeft - c\.left\) \/ kx\)/, 'applyScrollX(scrollXRef.current - (viewLeft - c.left) / kx)') },
   { id: 'group-root-counts', group: 'group', what: '往回走時把目前這一項的群組根當成上一站', file: DATA_TABLE, red: ['K-radio-back', 'K-segmented-back', 'K-first-back'],
     apply: (src) => replaceOnce(src, /compositeRootOf\(document\.activeElement\) : null/, 'null : null') },
-  { id: 'menu-uses-dom-order', group: 'menu', what: '從選單離開時照整頁 DOM 的先後算', file: 'lib/focus-after-trigger.ts', red: ['K-menu-last-tab', 'K-menu-first-back', 'K-menu-to-scroll-stop'],
+  { id: 'menu-uses-dom-order', group: 'menu', what: '從選單離開時照整頁 DOM 的先後算', file: 'lib/focus-after-trigger.ts', red: ['K-menu-last-tab', 'K-menu-first-back', 'K-menu-to-scroll-stop', 'K-menu-remounted-tab'],
     apply: (src) => replaceOnce(src, /const order = pageTabOrder\(/, 'const order = tabbableOrder(') },
+  { id: 'tab-order-on-old-box', group: 'menu', what: '整張表換過節點,Tab 順序還登記在舊的捲動盒上(修前)', file: DATA_TABLE, red: ['K-menu-remounted-tab'],
+    apply: (src) => replaceOnce(src, /\[bodyTabOrder, frame\]/, '[bodyTabOrder]') },
   { id: 'stop-scrolls', group: 'menu', what: '從選單走到捲動區停點時讓瀏覽器去捲', file: DATA_TABLE, red: ['K-menu-first-back'],
     apply: (src) => replaceOnce(src, /return stop === scrollStopRef\.current \? \{ preventScroll: true \} : undefined/, 'return undefined') },
   { id: 'menu-landing-rerouted', group: 'menu', what: '把選單算好的那一站當成從表外走進來,再轉一次', file: DATA_TABLE, red: ['K-menu-first-back'],

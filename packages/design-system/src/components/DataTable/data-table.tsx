@@ -6907,7 +6907,7 @@ function DataTableInner<TData extends RowData>(
         return stop === scrollStopRef.current ? { preventScroll: true } : undefined
       },
     })
-  }, [bodyTabOrder])
+  }, [bodyTabOrder, frame])
   const onBodyFocusIn = React.useCallback((e: React.FocusEvent<HTMLDivElement>) => {
     const key = tabKeyRef.current
     if (!key) return
