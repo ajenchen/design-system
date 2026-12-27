@@ -127,11 +127,11 @@ Toolbar 右側與 InfoPanel 標頭的 × **都走 `<Button iconOnly dismiss size
 
 ### Prev/Next 檔案切換(idle-fade)
 
-viewport 左右的 `<` `>` 切檔案箭頭**預設 opacity-0**:滑鼠在預覽區移動就出現,停住 **2.5s** 自動淡出,離開立即隱藏(計時在 `file-viewer.tsx`)。
+viewport 左右的 `<` `>` 切檔案箭頭**預設 opacity-0**:滑鼠在預覽區移動就出現,停住 **2.5s** 自動淡出,離開立即隱藏(計時在 `file-viewer.tsx`)。淡出只收樣子、照樣按得到:看久一點再按同一個位置,還是換檔、不會關掉檢視器【AI 推導】。
 
 - **理由**:常駐箭頭干擾 media(檔案)閱讀。用 JS 計時而不是純 CSS `group-hover`,停留時才能也淡出;輪播(`components/Carousel/carousel.spec.md`)則是滑鼠在上面就一直顯示
 - **a11y**:鍵盤聚焦時強制顯示(`has-[:focus-visible]:opacity-100` + `pointer-events-auto`)。不用 `focus-within`:滑鼠點過箭頭也會成立,箭頭就不再隨 2.5s 淡出(理由的住所 = `../../patterns/element-anatomy/item-anatomy.tsx` `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
-- **邊界**:第一/最後一張時收起、不佔點擊(滑鼠按到底立刻不見,避免視覺噪音);用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收 —— 同 `../Carousel/carousel.spec.md`「Arrow 行為」與 `../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」
+- **邊界**:第一/最後一張時收起、不佔點擊(滑鼠按到底立刻不見,避免視覺噪音),多按的那一下不關檢視器【AI 推導】;用鍵盤按到底的那一顆留著、變成可聚焦的停用,焦點離開才收 —— 同 `../Carousel/carousel.spec.md`「Arrow 行為」與 `../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」
 
 ---
 

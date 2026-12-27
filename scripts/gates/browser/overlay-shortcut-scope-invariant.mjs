@@ -8,6 +8,8 @@
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#視覺 Token 「跟工具列同一個底,背後頁面不會跟說明混在一起」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「一個 fit 請求只套用一次」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#鍵盤支援 「**帶 `Ctrl` / `Cmd` / `Alt` 的組合不接手**:上表都是單鍵,組合鍵留給瀏覽器與應用程式(尋找、頁面縮放、上一頁;同 `ds-canonical/references/keyboard-model-canonical.md`「修飾鍵組合」列)。`Shift` 不在此列,多數鍵盤的 `+` 要按它。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade) 「看久一點再按同一個位置,還是換檔、不會關掉檢視器」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Prev/Next 檔案切換(idle-fade) 「多按的那一下不關檢視器」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Arrow Props(API 契約,2026-07-18 決策14) 「換成別的 variant 就照那個 variant 在頁面上的樣子,跟著頁面的深淺色」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
@@ -43,7 +45,7 @@
  * 原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置):檔案與媒體元件「不搶不屬於自己的東西」——
  *   FileViewer / Carousel 不接手帶修飾鍵的組合、Carousel 不搶投影片裡控件與浮層的方向鍵(carousel.spec.md「A11y 預設」)、
  *   使用者自己改的倍率不被 resize 收回、「符合寬度」只套用一次(file-viewer.spec.md「ImageRenderer 規則」)、
- *   FileUpload 收到產品的處理程式時內建行為照跑、
+ *   FileUpload 收到產品的處理程式時內建行為照跑、檢視器的換檔箭頭淡出後照樣按得到、
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
@@ -183,6 +185,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'viewer-broken': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'missing'), image('b', '設備立面圖.svg', '1000x1600'), { id: 'c', name: '驗收報告.pdf', url: 'https://media.example.com/report', mimeType: 'application/pdf' }]} showFilmstrip aria-label="附件" />,
   'viewer-kinds': () => <FileViewer defaultOpen files={KINDS.map((name) => ({ id: name, name, url: 'https://media.example.com/missing/' + encodeURIComponent(name), mimeType: 'application/octet-stream' }))} showFilmstrip aria-label="附件" />,
   'file-rows': () => <div style={{ width: 400 }}>{KINDS.map((name) => <FileItem key={name} mode="rich" name={name} />)}<FileItem mode="rich" name="廠區平面圖.svg" thumbnailSrc="https://media.example.com/missing/plan.svg" /><FileItem mode="rich" name="設備立面圖.svg" thumbnailSrc="https://media.example.com/96x96/unit.svg" /></div>,
+  'viewer-steps': () => <FileViewer defaultOpen files={['一', '二', '三', '四'].map((n) => image(n, '直式照片' + n + '.svg', '1000x1600'))} aria-label="附件" />,
+  'viewer-steps-wide': () => <FileViewer defaultOpen files={['一', '二', '三'].map((n) => image(n, '橫式照片' + n + '.svg', '1600x500'))} aria-label="附件" />,
   'viewer-loading': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'pending')]} aria-label="附件" />,
   'viewer-strip': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />,
   'viewer-loading-two': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', 'pending'), image('b', '設備立面圖.svg', 'pending')]} aria-label="附件" />,
@@ -403,6 +407,25 @@ const pressBeside = async (page) => {
   await page.waitForTimeout(400) // 固定等待:要證明檢視器「沒有」關掉,只能等過關閉動畫
   return await page.locator('[role="dialog"]').count() > 0
 }
+/** 指標停在「下一個檔案」上按 n 下(每一下都等換檔),回那一點的座標 */
+const pressNext = async (page, n) => {
+  await page.mouse.move(400, 200); await page.mouse.move(420, 210)
+  const box = await page.getByRole('button', { name: '下一個檔案', includeHidden: true }).boundingBox()
+  const x = box.x + box.width / 2, y = box.y + box.height / 2
+  await page.mouse.move(x, y)
+  for (let i = 0; i < n; i++) { await page.mouse.down(); await page.mouse.up(); await viewerReady(page) }
+}
+const nextArrow = (page) => page.evaluate(() => { const c = getComputedStyle(document.querySelector('[aria-label="下一個檔案"]').parentElement); return { opacity: c.opacity, pointer: c.pointerEvents } })
+const arrowFaded = (page) => page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="下一個檔案"]').parentElement).opacity === '0', null, { timeout: 5000 }).catch(() => { throw new InstrumentError('箭頭一直沒有淡出') })
+const pressAfterFade = (id, show, what) => ({ id, group: 'viewer-arrow', show, what, run: async ({ page }) => {
+  await viewerReady(page); await pressNext(page, 1)
+  const first = (await viewerState(page)).title
+  await arrowFaded(page)
+  await page.mouse.down(); await page.mouse.up()
+  await page.waitForTimeout(400) // 固定等待:要證明檢視器「沒有」關掉,只能等過關閉動畫
+  const after = await page.locator('[role="dialog"]').count() ? (await viewerState(page)).title : '檢視器關了'
+  return [/二/.test(first) && /三/.test(after), `${first} → 淡出後沒動就按 → ${after}`]
+} })
 /** 背後頁面整片換顏色,檢視器的截圖逐位元組相同 = 沒有一個像素透出背後頁面 */
 const opaque = async (page) => {
   const shots = []
@@ -1011,6 +1034,33 @@ const MEDIA_ROWS = [
     await viewerReady(page)
     return [!(await pressBeside(page)), '點檢視區左緣']
   } },
+  pressAfterFade('viewer-arrow-after-fade', 'viewer-steps', '箭頭淡出後指標沒動就按 → 換到下一個,檢視器不關'),
+  pressAfterFade('viewer-arrow-after-fade-wide', 'viewer-steps-wide', '照片寬到箭頭底下時也一樣'),
+  { id: 'viewer-arrow-past-end', group: 'viewer-arrow', show: 'viewer-steps', what: '滑鼠按到最後一個,箭頭收起後同一個位置再按 → 檢視器不關', run: async ({ page }) => {
+    await viewerReady(page); await pressNext(page, 3)
+    const arrow = await nextArrow(page)
+    await page.mouse.down(); await page.mouse.up()
+    await page.waitForTimeout(400) // 固定等待:同上
+    const open = await page.locator('[role="dialog"]').count() > 0
+    return [arrow.opacity === '0' && arrow.pointer === 'none' && open, `箭頭 ${JSON.stringify(arrow)}、檢視器還開著 ${open}`]
+  } },
+  { id: 'viewer-arrow-faded-wheel', group: 'viewer-arrow', show: 'viewer-steps-wide', what: '箭頭淡出後指標沒動就滾 → 照樣縮放底下的圖', run: async ({ page }) => {
+    await viewerReady(page); await pressNext(page, 1); await arrowFaded(page)
+    const before = (await viewerState(page)).zoom; await page.mouse.wheel(0, -300); const after = (await viewerReady(page)).zoom
+    return [after > before, `${before}% → ${after}%`]
+  } },
+  { id: 'viewer-arrow-drag-onto', group: 'viewer-arrow', show: 'viewer-steps-wide', what: '箭頭淡出後從圖上按住、拖到箭頭上放開 → 不換檔', run: async ({ page }) => {
+    await viewerReady(page); await pressNext(page, 1); const arrow = await page.evaluate(() => { const r = document.querySelector('[aria-label="下一個檔案"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })
+    await page.mouse.move(400, 300); await arrowFaded(page)
+    await page.mouse.down(); await page.mouse.move(...arrow, { steps: 5 }); await page.mouse.up()
+    const { title } = await viewerReady(page)
+    return [/二/.test(title), title]
+  } },
+  { id: 'viewer-arrow-leave', group: 'viewer-arrow', show: 'viewer-steps', control: true, what: '對照:指標離開預覽區,箭頭當場收起、不佔點擊', run: async ({ page }) => {
+    await viewerReady(page); await pressNext(page, 1)
+    const on = await nextArrow(page); await page.mouse.move(400, 8); await untilSettled(page); const off = await nextArrow(page)
+    return [on.opacity === '1' && off.opacity === '0' && off.pointer === 'none', `${JSON.stringify(on)} → ${JSON.stringify(off)}`]
+  } },
 ]
 
 /** 每個突變 = 把一個根因還原成修前 */
@@ -1177,11 +1227,19 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /\{moved \? position : ''\}/, '') },
   { id: 'viewer-see-through', group: 'viewer-ground', what: '看不到內容時檢視區沒有底(背後頁面透上來)', file: VIEWER, red: ['viewer-opaque-notice'],
     apply: (s) => replaceOnce(s, /w-full h-full bg-surface-raised"/, 'w-full h-full"') },
+  { id: 'viewer-arrow-as-blank', group: 'viewer-arrow', what: '箭頭那一塊當成空白處(0.1.0-beta.167)', file: VIEWER, red: ['viewer-arrow-after-fade', 'viewer-arrow-after-fade-wide', 'viewer-arrow-past-end'],
+    apply: (s) => replaceOnce(s, /if \(arrow\) \{[\s\S]*?\n {18}\}/, '') },
+  { id: 'viewer-faded-ignores-press', group: 'viewer-arrow', what: '淡出的箭頭只擋關閉、不換檔', file: VIEWER, red: ['viewer-arrow-after-fade', 'viewer-arrow-after-fade-wide'],
+    apply: (s) => replaceOnce(s, /if \(pressStartedOnFadedArrowRef\.current === arrow\)[^\n]*/, '') },
+  { id: 'viewer-faded-any-press', group: 'viewer-arrow', what: '不看是不是按在箭頭上', file: VIEWER, red: ['viewer-arrow-drag-onto'],
+    apply: (s) => replaceOnce(s, /(arrows === 'faded' \? )stepArrowAt\([^)]*\) : undefined/, "$1stageAnyArrow : undefined").replace('const pressStartedOnFadedArrowRef', "const stageAnyArrow = {} as any\n  const pressStartedOnFadedArrowRef").replace('pressStartedOnFadedArrowRef.current === arrow', 'pressStartedOnFadedArrowRef.current') },
+  { id: 'viewer-faded-blocks-wheel', group: 'viewer-arrow', what: '淡出的箭頭擋住底下的圖', file: VIEWER, red: ['viewer-arrow-faded-wheel'],
+    apply: (s) => replaceOnce(s, /'opacity-0 pointer-events-none'/, "arrows === 'faded' ? 'opacity-0' : 'opacity-0 pointer-events-none'") },
   { id: 'viewer-notice-text-only', group: 'viewer-press', what: '只把說明文字當內容(點說明以外就關)', file: VIEWER, red: ['viewer-press-failed', 'viewer-press-unsupported'],
     apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{<span role="status">/, 'description={<span role="status" data-file-content="">') },
 ]
 /** 每一組的一列大約幾秒(2026-12-27 本機量的;沒寫的約 1 秒)。只給分片排時間用,不影響判定 */
-const GROUP_SECS = { wheel: 3.2, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
+const GROUP_SECS = { wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
 const secs = Object.fromEntries(MEDIA_ROWS.map((row) => [row.id, GROUP_SECS[row.group] ?? 1]))
 const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, shard: SHARD, secs, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置);分片時 storybook 那一段只在第 0 片跑

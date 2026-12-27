@@ -33,7 +33,7 @@
  *
  * 契約:登記在此的 hover-reveal affordance,其 className 必須同時含
  *   (a) `opacity-0` 初始隱藏
- *   (b) 至少一個 `group-hover/<scope>:opacity-100` 揭示條件(滑過由 JS 狀態控制的,登記時給 `hoverReveal` 正規式,例 FileViewer 的 armVisible)
+ *   (b) 至少一個 `group-hover/<scope>:opacity-100` 揭示條件(滑過由 JS 狀態控制的,登記時給 `hoverReveal` 正規式,例 FileViewer 的 arrows)
  *   (c) 至少一個 focus 類揭示條件(keyboard 可達 — a11y,不得只靠 hover)
  * 另加全 DS 一條(2026-10-21,r1b DT-06):滑過才出現的東西,鍵盤那一條一律用 `:focus-visible` 系
  *   (`group-has-[:focus-visible]/範圍:` / `has-[:focus-visible]:` / `focus-visible:`),**不用任何形式的 focus-within**
@@ -148,13 +148,13 @@ const REGISTRY = [
     scope: 'agent-message',
   },
   {
-    // 滑過由 JS idle-timer 的 armVisible 控制(file-viewer.spec.md「Prev/Next 檔案切換」),不是 group-hover。
+    // 滑過由 JS idle-timer 的 arrows 控制(file-viewer.spec.md「Prev/Next 檔案切換」),不是 group-hover。
     // 左右兩顆共用 stepArrow(2026-12-26):出現條件只有一份,另外驗兩顆都真的由它畫
     label: 'FileViewer 左右切檔箭頭',
     file: 'packages/design-system/src/components/FileViewer/file-viewer.tsx',
     anchor: 'const stepArrow = (',
     scope: 'viewport',
-    hoverReveal: /armVisible \? 'opacity-100'/,
+    hoverReveal: /arrows === 'shown' \? 'opacity-100'/,
     mustInclude: [END_ARROW_HIDES, END_ARROW_KEYBOARD_EXCEPTION],
     usedFor: [['左', /\{stepArrow\('absolute left-\[/], ['右', /\{stepArrow\('absolute right-\[/]],
   },

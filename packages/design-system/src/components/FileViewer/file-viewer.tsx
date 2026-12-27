@@ -158,6 +158,13 @@ const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChang
   )
 }
 
+/** 那個位置上是哪一顆換檔箭頭(淡出、收起來的也算) */
+const stepArrowAt = (stage: Element, x: number, y: number): HTMLButtonElement | undefined =>
+  Array.from(stage.querySelectorAll<HTMLButtonElement>('[data-step-arrow] > button')).find((el) => {
+    const r = el.getBoundingClientRect()
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+  })
+
 /** Fallback renderer — 無 renderer 能處理時兜底。 */
 const FallbackRenderer: React.FC<FileRendererProps> = ({ file, onCapabilitiesChange }) => {
   // 說明字 = shell 解析好的 labels(`labels` prop → I18nProvider `file-viewer.previewUnavailable` → 預設),經檔內 context 傳下來;
@@ -1211,18 +1218,21 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
 
   // 這一下是不是從預覽內容上按下的(下方 backdrop click-to-close 用)
   const pressStartedOnContentRef = React.useRef(false)
+  // 這一下是按在哪一顆淡出的箭頭上。按下當時記:觸控送 click 前會先補一個 mousemove,箭頭又顯示了;拖著圖在箭頭上放開也不算
+  const pressStartedOnFadedArrowRef = React.useRef<HTMLButtonElement | undefined>(undefined)
 
   // Arrows idle auto-hide
-  // 滑鼠移入 viewport → 顯示箭頭;持續 2.5 秒無 mouse move → 自動淡出(對齊世界級行為)
-  const [armVisible, setArmVisible] = React.useState(false)
+  // 滑鼠移入 viewport → 顯示箭頭;持續 2.5 秒無 mouse move → 自動淡出(對齊世界級行為)。
+  // 淡出後指標一動就會顯示,所以沒動就按 = 還按在剛才那一顆上:照樣換檔(下方 onClick)
+  const [arrows, setArrows] = React.useState<'shown' | 'faded' | 'away'>('away')
   const idleTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const handleViewportMouseMove = React.useCallback(() => {
-    setArmVisible(true)
+    setArrows('shown')
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
-    idleTimerRef.current = setTimeout(() => setArmVisible(false), 2500)
+    idleTimerRef.current = setTimeout(() => setArrows('faded'), 2500)
   }, [])
   const handleViewportMouseLeave = React.useCallback(() => {
-    setArmVisible(false)
+    setArrows('away')
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current)
   }, [])
   React.useEffect(() => () => {
@@ -1258,13 +1268,14 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   /** 上一個 / 下一個檔案的箭頭,左右只差位置、圖示、字與到底的那一端 */
   const stepArrow = (place: string, startIcon: typeof ChevronLeft, label: string, step: 1 | -1) => files.length > 1 && (
     <div
+      data-step-arrow=""
       className={cn(
         place,
         'top-1/2 -translate-y-1/2 z-10',
         'transition-opacity duration-150 motion-reduce:duration-0',
-        // armVisible state 控制,或鍵盤聚焦時 a11y 強制顯示 —— 用 has-[:focus-visible] 不用 focus-within:
+        // arrows state 控制,或鍵盤聚焦時 a11y 強制顯示 —— 用 has-[:focus-visible] 不用 focus-within:
         // 滑鼠點箭頭 focus-within 就成立,2.5 秒沒動滑鼠也不淡出(file-viewer.spec.md「Prev/Next 檔案切換」;理由的住所 = item-anatomy.tsx `SUFFIX_HOVER_REVEAL_BY_GROUP` 的 JSDoc)
-        armVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
+        arrows === 'shown' ? 'opacity-100' : 'opacity-0 pointer-events-none',
         'has-[:focus-visible]:opacity-100 has-[:focus-visible]:pointer-events-auto',
         // 到端點那一顆停用而不是拿掉:鍵盤按到底時焦點留在它身上、看得到框;滑鼠按到底立刻收起(同 Carousel)
         HIDE_AT_END_UNLESS_KEYBOARD,
@@ -1380,7 +1391,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
             />
 
             {/* 主區:Viewport + 可選 InfoPanel(右側)
-                Arrows visibility = armVisible(state)控制:mouse move 顯示 / 2.5s idle 隱藏 / mouse leave 立即隱藏 */}
+                Arrows visibility = arrows(state)控制:mouse move 顯示 / 2.5s idle 隱藏 / mouse leave 立即隱藏 */}
             <div className="flex-1 min-h-0 flex">
               <div
                 className="relative flex-1 min-w-0"
@@ -1388,12 +1399,21 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
                 onMouseLeave={handleViewportMouseLeave}
                 // Backdrop click-to-close:點預覽內容以外的暗色處關閉,跟 modal mask 同 idiom。內容在哪由預覽元件標(pressedOnFileContent)。
                 // 按下時在內容上、放開時在外面(拖選文字、拖曳放大的圖)也不關 —— 瀏覽器仍會送 click,所以按下那一刻就記
-                onPointerDownCapture={(e) => { pressStartedOnContentRef.current = pressedOnFileContent(e.currentTarget, e.clientX, e.clientY) }}
+                onPointerDownCapture={(e) => {
+                  pressStartedOnContentRef.current = pressedOnFileContent(e.currentTarget, e.clientX, e.clientY)
+                  pressStartedOnFadedArrowRef.current = arrows === 'faded' ? stepArrowAt(e.currentTarget, e.clientX, e.clientY) : undefined
+                }}
                 onClick={(e) => {
                   // 預覽元件自己的浮層(portal)照元件樹冒上來的點擊不算點這裡
                   if (!pressLandedInDom(e)) return
                   // 互動元素(side arrows / chrome buttons 透過冒泡)→ 不關
                   if ((e.target as HTMLElement).closest('button, a[href], [role="button"]')) return
+                  // 箭頭那一塊不是空白:淡出的那一顆代按、再顯示出來(不改成擋點擊,底下的圖照樣能滾輪縮放、拖曳);到底收起的那一顆不動作
+                  const arrow = stepArrowAt(e.currentTarget, e.clientX, e.clientY)
+                  if (arrow) {
+                    if (pressStartedOnFadedArrowRef.current === arrow) { arrow.click(); handleViewportMouseMove() }
+                    return
+                  }
                   if (pressStartedOnContentRef.current || pressedOnFileContent(e.currentTarget, e.clientX, e.clientY)) return
                   // 否則 = 點到 backdrop(outer 不設 bg,半透明 bg-overlay 透出 — 見 Q1 註解)→ close
                   setOpen(false)
