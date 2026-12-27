@@ -3729,7 +3729,7 @@ function DataTableInner<TData extends RowData>(
     const S = shellRef.current
     // 握著焦點的那一列也留著(焦點在它開出來的選單裡也算):拆掉它,焦點就掉到頁面最外層(BL-1234)
     const held = tableRef.current && restingFocusOf(document.activeElement, tableRef.current)?.element.closest<HTMLElement>('[data-row-index]')
-    // 列號讀的是上一次畫的順序,用列 id 換成這一次的(資料重抓、前面插了一列也找得到)
+    // 列號讀的是畫面上那一份的順序,用列 id 換成這一次的(資料重抓、前面插了一列也找得到)
     const heldId = held && rowsRef.current[Number(held.dataset.rowIndex)]?.id
     const always = [...editingRowIndexes, heldId == null ? -1 : rows.findIndex((r) => r.id === heldId)]
     if (batchNow) {
@@ -4006,6 +4006,8 @@ function DataTableInner<TData extends RowData>(
   awayRef.current.shown = shown
   const lastTop = awayRef.current.top
   React.useInsertionEffect(() => {
+    // 提交才換:它跟畫面上的列號是一對。重畫時就換的話,這一遍重來(StrictMode 每遍畫兩次、轉場被打斷)就拿新的順序去認舊的列號,留錯列、焦點掉了
+    rowsRef.current = rows
     if (!pass.draft) return
     // 畫完到提交之間又捲了多少,一起算進去(補捲動、列高變了都會叫它重畫,不會走到這裡)。整張都畫時虛擬化器沒在記,看捲動事件;
     // 不當場讀捲動盒:這一刻列已經換了一半,讀到的是瀏覽器收過的位置
@@ -4180,7 +4182,6 @@ function DataTableInner<TData extends RowData>(
   }), [virtualizer])
   /** 這一趟拖曳有沒有丟掉過「滑進來」(寫入端 = enterLeaveHandlers.onMouseOver,讀取端 = syncMissedHover) */
   const missedHoverRef = React.useRef(false)
-  rowsRef.current = rows
 
   /**
    * 這個元素在**本表**的哪一列(null = 不在);滑進、滑出、捲動後的補正都問這一支(BL-1323)。

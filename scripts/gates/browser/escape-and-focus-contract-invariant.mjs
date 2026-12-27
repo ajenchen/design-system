@@ -1212,6 +1212,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /rows\.findIndex\(\(r\) => r\.id === heldId\)/, 'rows.indexOf(rowsRef.current[Number(held?.dataset.rowIndex)])'),
   },
   {
+    id: 'row-order-swapped-while-drawing',
+    what: '表格「列的順序」在重畫當下就換成新的:那一遍被丟掉、重來時拿新的順序去認畫面上舊的列號,握著焦點的那一列被拆掉,焦點掉到 body',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['F-scroll-away'],
+    apply: (src) => replaceOnce(replaceOnce(src, / {4}rowsRef\.current = rows\n/, ''), /const missedHoverRef = React\.useRef\(false\)\n/, '$&  rowsRef.current = rows\n'),
+  },
+  {
     id: 'unseen-row-removed-scrolls-table',
     what: '捲走的那一列被別人刪掉時,接焦點照樣把畫面捲過去',
     file: 'components/DataTable/data-table-removal-focus.ts',
@@ -4352,9 +4359,16 @@ function AnchoredNote({ children }) {
   return <Popover open={open} onOpenChange={setOpen}><PopoverAnchor asChild>{React.cloneElement(children, { onClick: () => setOpen(true) })}</PopoverAnchor><PopoverContent id="scene-popover" data-away-layer aria-label="備註"><input aria-label="備註" /></PopoverContent></Popover>
 }
 const FAR_ROWS = Array.from({ length: 200 }, (_, i) => ({ id: 'far-' + i, name: '第 ' + (i + 1) + ' 筆' }))
+// 用 startTransition 換資料、表格後面的內容第一遍還沒好:畫好的那一遍整個丟掉,好了再重來一遍才換上
+function LateContent({ job }) {
+  React.useEffect(() => { job?.shown() }, [job])
+  if (job && !job.ready) throw (job.wait ??= new Promise((go) => setTimeout(() => { job.ready = true; go() }, 50)))
+  return null
+}
 function ScrollAwayScene({ kind }) {
-  const [rows, setRows] = React.useState(FAR_ROWS)
-  window.__refresh = (how) => setRows((all) => how === 'drop' ? all.filter((r) => r.id !== 'far-2') : [...(how === 'prepend' ? [{ id: 'far-new', name: '新的一筆' }] : []), ...all.map((r) => ({ ...r }))])
+  const [rows, setRows] = React.useState(FAR_ROWS), [job, setJob] = React.useState(null)
+  const change = (how) => setRows((all) => how === 'drop' ? all.filter((r) => r.id !== 'far-2') : [...(how === 'prepend' ? [{ id: 'far-new', name: '新的一筆' }] : []), ...all.map((r) => ({ ...r }))])
+  window.__refresh = (how) => how === 'redone' ? new Promise((shown) => React.startTransition(() => { change('prepend'); setJob({ shown }) })) : change(how)
   const more = (r) => <Button variant="text" size="xs" iconOnly startIcon={MoreHorizontal} aria-label={'更多動作:' + r.name} />
   // 名片:滑過才開,由使用端按住不收(open)才量得到捲走之後;滑鼠點過裡面的按鈕,焦點就在裡面
   const actions = (r) => kind === 'card' ? (r.id !== 'far-2' ? more(r) : <HoverCard open><HoverCardTrigger asChild>{more(r)}</HoverCardTrigger><HoverCardContent data-away-layer><Button size="xs" onClick={() => count('awayCopy')}>移出專案</Button></HoverCardContent></HoverCard>)
@@ -4367,6 +4381,7 @@ function ScrollAwayScene({ kind }) {
       {kind === 'list' || kind === 'card'
         ? <div data-away-box style={{ height: 320, overflowY: 'auto' }}>{rows.slice(0, 80).map((r, i) => <div key={r.id} data-row-index={i} style={{ height: 40 }}>{r.name}{actions(r)}</div>)}</div>
         : <DataTable aria-label="訂單" data={rows} columns={[{ accessorKey: 'name', header: '名稱', meta: { type: 'string' } }]} getRowId={(r) => r.id} maxHeight={360} rowActions={actions} />}
+      <React.Suspense><LateContent job={job} /></React.Suspense>
     </div>
   )
 }
@@ -8283,7 +8298,7 @@ async function runChecks(page, only, claim = () => true) {
     away[`${what}看不到時按 Enter`] = `執行 ${once} 次,${returned.shown ? '捲回來看得到' : '還看不到'}、焦點${returned.held ? '還在' : '→' + returned.now},再按一次執行 ${await calls() - before} 次`
   }
   // 捲走之後資料重抓(列 id 不變、物件全換)、前面插一列 → 焦點還在,正在看的地方不動
-  for (const [what, how, change] of [['重抓', 'key', 'reload'], ['重抓', 'focus', 'reload'], ['前面插一列', 'key', 'prepend'], ['前面插一列', 'focus', 'prepend']]) {
+  for (const [what, how, change] of [['重抓', 'key', 'reload'], ['重抓', 'focus', 'reload'], ['前面插一列', 'key', 'prepend'], ['前面插一列', 'focus', 'prepend'], ['前面插一列、中途重來一遍', 'key', 'redone'], ['前面插一列、中途重來一遍', 'focus', 'redone']]) {
     await openThen('menu', how); await wheelTo(1400, 200); const was = await watching(); await page.evaluate((c) => window.__refresh(c), change); await d.settle(); await d.focusStable()
     const s = await awayState(); away[`捲走後資料${what},${how}`] = (s.held ? '還在' : '→' + s.now) + await viewAfter(was)
   }
@@ -8297,7 +8312,7 @@ async function runChecks(page, only, claim = () => true) {
     await openThen('list', 'key'); await wheelTo(1400, 200); const was = await watching(); await page.evaluate((c) => window.__refresh(c), change); await d.settle(); await d.focusStable()
     away[`一般清單捲走後${what}`] = (await viewAfter(was)).slice(1)
   }
-  const FIXED = { '焦點已在別處': 'INPUT:搜尋,那一列拆掉', ...Object.fromEntries(['選單', '名片'].map((w) => [`${w}看不到時按 Enter`, '執行 0 次,捲回來看得到、焦點還在,再按一次執行 1 次'])), ...Object.fromEntries(['重抓', '前面插一列'].flatMap((w) => ['key', 'focus'].map((how) => [`捲走後資料${w},${how}`, '還在,畫面沒動']))), '一般清單捲走後前面插一列': '畫面沒動', '一般清單捲走後被刪': '畫面沒動', '捲走後被刪,key': '接到別列的 ⋯,畫面沒動', '捲走後被刪,focus': '接到別列的 ⋯,畫面沒動' }
+  const FIXED = { '焦點已在別處': 'INPUT:搜尋,那一列拆掉', ...Object.fromEntries(['選單', '名片'].map((w) => [`${w}看不到時按 Enter`, '執行 0 次,捲回來看得到、焦點還在,再按一次執行 1 次'])), ...Object.fromEntries(['重抓', '前面插一列', '前面插一列、中途重來一遍'].flatMap((w) => ['key', 'focus'].map((how) => [`捲走後資料${w},${how}`, '還在,畫面沒動']))), '一般清單捲走後前面插一列': '畫面沒動', '一般清單捲走後被刪': '畫面沒動', '捲走後被刪,key': '接到別列的 ⋯,畫面沒動', '捲走後被刪,focus': '接到別列的 ⋯,畫面沒動' }
   const KEPT = '捲走還在,捲回還在', ESC = ',捲走按 Esc →⋯'
   check('F-scroll-away', 'contract', '列上的「⋯」開著選單 / Popover、或焦點只停在它上面時,把那一列捲走 → 焦點不掉到頁面最外層、捲動位置不變、浮層看不到;捲回來接著用;捲走時按 Esc → 回「⋯」。看不到時按 Enter 不執行、只捲回來(選單、名片);資料重抓、前面插一列焦點還在;那一列被別人刪掉就接到別列;三種都一樣,正在看的那一列離表頭的距離不變(一般清單也是)。焦點已在別處的不搶、那一列照常拆(修前六種滾法都掉到 body)',
     Object.entries(away).every(([k, v]) => v === (FIXED[k] ?? (k.includes('focus') ? KEPT : KEPT + ESC))), away)
