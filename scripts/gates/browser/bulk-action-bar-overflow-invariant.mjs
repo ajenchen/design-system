@@ -41,6 +41,8 @@
  *                    選回來 → 整條一站,停點 = 焦點那一顆,Tab 一下離開;
  *        segment-overlay 從工具列打開的浮窗與對話框裡的單選分段:Tab 走得到、← → 在組裡、再 Tab 到下一顆;
  *        no-loop-error 寬 300–620,計數從 9 變 5370、要收起按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤;
+ *        drag-steady 6 顆由寬拖窄再拖寬(每步 12):每一步收的都對;收的顆數沒變的那幾步,一顆都沒有先攤開再收回去(攤開就要重排,一頁十條拖起來會頓);
+ *        drag-outer  收著兩顆時,外層換 class 或容器查詢把它們藏起來 → 拖的每一步都跟直接在那個寬打開一樣;樣式表自己換(沒有人通知)→ 停手之後一樣;
  *        pickers     工具列裡有值的多選(1 項、放不下的 3 項)、單選、日期、時間:整條照舊一站,→ 逐顆走過裡面的移除 / 清除鈕到後面的按鈕,← 原路回來;
  *        custom      包了一層元件的動作照原樣留在列上(不收、不消失);
  *        focus-kept  焦點停在「下載」、視窗變窄把它收進「⋯」→ 焦點交給「⋯」;停在沒被收的那一顆 → 不動;
@@ -107,7 +109,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'away', 'hug-back', 'icon-hug', 'icon-density', 'icon-still', 'same-button', 'lines', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'fold-away', 'away-busy', 'away-back', 'away-open', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'away', 'hug-back', 'icon-hug', 'icon-density', 'icon-still', 'same-button', 'lines', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'fold-away', 'away-busy', 'away-back', 'away-open', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'drag-steady', 'drag-outer', 'pickers',
   'file-fits', 'file-folds', 'file-name', 'file-menu', 'file-back', 'file-loop', 'file-hug', 'file-still', 'file-drag', 'file-remember', 'file-focus', 'file-as-is', 'file-tab', 'file-list',
 ].sort()
 
@@ -143,7 +145,7 @@ const ICONS = [UserPlus, Tag, FolderInput, Download, Archive, Trash2]
 const NAMES = ${JSON.stringify(NAMES)}
 window.__hits = []
 const press = (name) => (e) => window.__hits.push({ name, on: e.currentTarget.textContent })
-const plain = (i, more) => <Button key={NAMES[i]} variant="tertiary" size="md" startIcon={ICONS[i]} onClick={press(NAMES[i])} {...more}>{NAMES[i]}</Button>
+const plain = (i, more) => <Button key={NAMES[i]} data-n={i} variant="tertiary" size="md" startIcon={ICONS[i]} onClick={press(NAMES[i])} {...more}>{NAMES[i]}</Button>
 // 自己寫 hidden 的按鈕包在產品元件裡:從外面看不到,只能靠量寬那一步認
 const DeleteAction = React.forwardRef(({ off, ...rest }, ref) => <Button ref={ref} variant="tertiary" size="md" startIcon={ICONS[5]} hidden={off} {...rest}>刪除</Button>)
 // 字由元件自己換,工具列與產品都不重畫
@@ -886,6 +888,71 @@ async function runVariant(page, label, mutate) {
     })
     if (!grown.collapsed && !mutate) throw new InstrumentError('寬 300–620 沒有一格因為計數變寬而收按鈕,錯誤數讀不出東西')
     add('no-loop-error', !grown.loops.length, `${grown.collapsed} 格收了按鈕;丟錯的寬 ${grown.loops.join('、') || '無'}`)
+    // 拖寬:收的顆數沒變就不攤開(每一顆的 hidden 都不寫);每個寬收的顆數跟直接在那個寬打開比
+    await show(1280, { scene: 'list', n: 6 })
+    const dragged = await page.evaluate(async (names) => {
+      const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)))
+      const bar = document.querySelector('[data-bar]')
+      const parent = document.getElementById('root')
+      const folded = () => [...parent.querySelectorAll('button')].filter((b) => names.some((n) => b.textContent.startsWith(n)) && b.hidden).length
+      const widthAt = (i) => 1240 - 12 * (i <= 70 ? i : 140 - i)
+      const writes = new MutationObserver(() => {})
+      writes.observe(bar, { subtree: true, attributes: true, attributeFilter: ['hidden'] })
+      const steps = []
+      for (let i = 0; i <= 140; i++) {
+        const before = folded()
+        parent.style.width = widthAt(i) + 'px'
+        writes.takeRecords()
+        await frame()
+        steps.push({ width: widthAt(i), folded: folded(), moved: folded() !== before, writes: writes.takeRecords().length })
+      }
+      writes.disconnect()
+      const fresh = {}
+      for (let i = 0; i <= 70; i++) {
+        parent.style.width = widthAt(i) + 'px'
+        window.__show({ scene: 'list', n: 6 })
+        await frame(); await frame()
+        fresh[widthAt(i)] = folded()
+      }
+      parent.style.width = ''
+      return steps.map((x) => ({ ...x, want: fresh[x.width] }))
+    }, NAMES)
+    const wrongStep = dragged.filter((x) => x.folded !== x.want)
+    const reopened = dragged.filter((x, i) => i && !x.moved && x.writes)
+    if (!mutate && dragged.filter((x) => x.moved).length < 4) throw new InstrumentError('拖寬途中收放不到 4 次,量不到「沒變的那幾步」')
+    add('drag-steady', !wrongStep.length && !reopened.length, `${dragged.filter((x) => x.moved).length} 步換了顆數;收錯的寬 ${wrongStep.map((x) => `${x.width}(${x.folded} 顆,直接打開 ${x.want})`).join('、') || '無'};顆數沒變卻攤開 ${reopened.length} 步`)
+    // 拖到一半,外面把收著的那兩顆藏起來:看得見的跟直接打開一樣
+    const outer = {}
+    for (const how of ['換 class', '容器查詢', '樣式表']) {
+      await show(1280, { scene: 'list', n: 6 })
+      outer[how] = await page.evaluate(async ([how, names]) => {
+        const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)))
+        const root = document.getElementById('root')
+        const last = '[data-n="4"], [data-n="5"]'
+        const shown = () => names.filter((n) => [...root.querySelectorAll('button')].some((b) => b.textContent.startsWith(n) && b.getClientRects().length)).join('、')
+        const sheet = document.head.appendChild(document.createElement('style'))
+        sheet.textContent = how === '換 class' ? `.late :is(${last}) { display: none }` : how === '容器查詢' ? `#root { container-type: inline-size } @container (max-width: 660px) { ${last} { display: none } }` : ''
+        const to = async (w) => { root.style.width = w + 'px'; await frame() }
+        for (let w = 1240; w >= 700; w -= 20) await to(w)
+        const before = shown()
+        if (how === '換 class') root.classList.add('late')
+        if (how === '樣式表') sheet.textContent = `${last} { display: none }`
+        const seen = []
+        if (how === '樣式表') { await to(698); await new Promise((done) => setTimeout(done, 400)); seen.push([698, shown()]) }
+        else for (let i = 1; i <= 40; i++) { const w = 700 - 12 * (i <= 20 ? i : 40 - i); await to(w); seen.push([w, shown()]) }
+        const wrong = []
+        for (const [w, was] of seen) {
+          root.style.width = w + 'px'
+          window.__show({ scene: 'list', n: 6 })
+          await frame(); await frame()
+          if (shown() !== was) wrong.push(`${w}(${was};直接打開 ${shown()})`)
+        }
+        sheet.remove(); root.classList.remove('late'); root.style.width = ''
+        return { folded: names.length - before.split('、').length, wrong }
+      }, [how, NAMES])
+    }
+    if (!mutate && Object.values(outer).some((o) => o.folded !== 2)) throw new InstrumentError(`寬 700 收的不是最後兩顆(${Object.values(outer).map((o) => o.folded).join('、')}),外面藏的就不是收著的那兩顆`)
+    add('drag-outer', Object.values(outer).every((o) => !o.wrong.length), Object.entries(outer).map(([how, o]) => `${how}:${o.wrong.length ? o.wrong.slice(0, 3).join(' ') : '都一樣'}`).join(';'))
     // 點開來選的:整條照舊一站;→ 逐顆走過裡面的移除 / 清除鈕,到得了後面的按鈕,← 原路回來
     const pickers = {}
     for (const field of ['one', 'many', 'select', 'date', 'time']) {
@@ -1123,6 +1190,11 @@ const MUTANTS = [
   { id: 'folded-look-unseen', what: '產品換了收起來那幾顆的 class、樣式、hidden,不重量(0.1.0-beta.168 修前)', file: HOOK, apply: (s) => replaceOnce(s, /, 'class', 'style', 'hidden'\]/, ']'), redWhen: (id) => ['late-hidden', 'fold-away', ...AWAYS].includes(id) },
   { id: 'hide-no-remeasure', what: '產品把看得見的那一顆藏掉之後不重量', file: HOOK, apply: (s) => replaceOnce(s, /return Boolean\(was\) && hiddenByProduct/, 'return false && hiddenByProduct'), redWhen: (id) => id === 'item-hidden' },
   { id: 'absent-listed', what: '不佔位的也收進選單', file: HOOK, apply: (s) => replaceOnce(s, /if \(r\.el\.getClientRects\(\)\.length === 0 \|\| \(axis\.box\(r\.el\) < 0\.5 && axis\.scroll\(r\.el\) < 0\.5\)\)/, 'if (false)'), redWhen: (id) => id === 'screen-hidden' },
+  { id: 'drag-remeasure', what: '拖寬的每一步都攤開重量', file: HOOK, apply: (s) => replaceOnce(s, /if \(!u\.still\?\.\(now\) \|\| /, 'if (!u.still || now || '), redWhen: (id) => id === 'drag-steady' },
+  { id: 'drag-frozen', what: '拖寬時一律當成收的一樣多', file: HOOK, apply: (s) => replaceOnce(s, /w > widest \+ FIT_EPSILON_PX && stepsAt\(w - 0\.05\) === k && stepsAt\(w \+ 0\.05\) === k/, 'w > 0'), redWhen: (id) => id === 'drag-steady' },
+  { id: 'outer-unseen', what: '外層換了 class 照用記著的寬', file: HOOK, apply: (s) => replaceOnce(s, /if \(changed && used\.current\) used\.current\.still = null/, ''), redWhen: (id) => id === 'drag-outer' },
+  { id: 'query-unseen', what: '放在容器查詢裡照用記著的寬', file: HOOK, apply: (s) => replaceOnce(s, / && !inQueryContainer\(container\)/, ''), redWhen: (id) => id === 'drag-outer' },
+  { id: 'never-settles', what: '停手之後不再重量', file: HOOK, apply: (s) => replaceOnce(s, /settled = window\.setTimeout\(measure, SETTLED_MS\)/, ''), redWhen: (id) => id === 'drag-outer' },
   { id: 'no-watch', what: '沒註冊的子項變寬不重量', file: HOOK, apply: (s) => replaceOnce(s, /watch\(asIs, registered\)/, ''), redWhen: (id) => id === 'count-grows' },
   { id: 'away-keeps-width', what: '藏著、擠到寬 0 時留著舊的寬,回到同一個寬就不重量', file: HOOK, apply: (s) => replaceOnce(s, /(if \(contentW <= 0 && [^\n]+?\) \{) used\.current = null; /, '$1 '), redWhen: (id) => id === 'away' },
   { id: 'hug-shrinks', what: '收了就跟外層少要一點寬(0.1.0-beta.168 修前)', file: HOOK, apply: (s) => replaceOnce(s, /pad\(room\)/, 'pad(0)'), redWhen: (id) => ['hug-back', 'icon-hug'].includes(id) },
