@@ -1,7 +1,7 @@
 /**
  * 上面的列多了、少了,看得到的列留在原處(data-table.spec.md「二、高度模式」)。
  * 不虛擬的表由瀏覽器自己留(捲動錨定);虛擬捲動的表關掉了瀏覽器那一套,交給 TanStack Virtual 的 `anchorTo: 'end'`:
- * 換資料時照列 id 找回原本在最上面的那一列(`@tanstack/virtual-core` 3.22.2 `src/index.ts:959`)。這裡只決定「這一次要不要留」。
+ * 換資料時照列 id 找回原本在最上面的那一列(`@tanstack/virtual-core` 3.22.2 的 `setOptions`)。這裡只決定「這一次要不要留」。
  * 列數跨過虛擬捲動門檻的那一次,兩邊都剛開或剛關、接不起來,由這裡從換之前的畫面讀出那一列在哪裡(heldBeforeCrossing)。
  */
 import * as React from 'react'
