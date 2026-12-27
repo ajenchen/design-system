@@ -35,7 +35,8 @@ function* guarded(run: ReturnType<Run>): ReturnType<Run> {
   try { return yield* run } catch (error) { queueMicrotask(() => { throw error }) }
 }
 
-const sizeOf = (el: Element) => { const { width, height } = el.getBoundingClientRect(); return width + '/' + height }
+/** @internal 重畫前後各量一次,看大小變了沒 */
+export const sizeOf = (el: Element): string => { const { width, height } = el.getBoundingClientRect(); return width + '/' + height }
 
 function flush() {
   const runs = [...due].map((run) => guarded(run()))

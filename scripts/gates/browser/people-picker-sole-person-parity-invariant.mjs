@@ -45,6 +45,7 @@
  *         欄位自己不設最窄寬(同 0.1.0-beta.167;要標題先縮,在標題上寫 `flex-1 min-w-40`):分到的比「+N」加箭頭還窄的格不算,格數印在那一列。
  *         多人欄位的外層比它寬(同排有別的東西、兩欄格線、外層有內距)時,用得到箭頭前的空隙(沒有箭頭 = 右內距,到外框內緣為止);剛好佔滿外層時不借,寫死寬、填滿寬都一樣,外層的捲軸不算;要收「+N」時只算自己那一格。都跟 0.1.0-beta.167 一樣(BL-1297)。
  *         寫死寬的多人欄位,只有外層變寬、變窄、藏起來再打開時,露幾位跟直接用那個寬打開相同(BL-1452)。
+ *         多人欄位旁邊的標題會折行時,藏著掛上再打開也收到 0 次「ResizeObserver loop」錯誤:欄位收窄讓標題少折一行,外層只有高變(BL-1450)。
  *         跟標題、按鈕、別的欄位同排:那一排不凸出;小排沒寫 min-w-0 時至少露一個再收「+N」;檢視的 3 位、檢視的一個標籤不被旁邊壓光;很窄、只剩「+N」時它整個看得到(BL-1297)。標題照規格寫最小寬、小排寫 min-w-0 時,下拉與多人、標籤的箭頭都在框裡(BL-1350、BL-1381)。
  *         只有一個標籤、欄位窄時,先用掉右邊的空隙才截字;檢視沒有外框也沒有箭頭,不超出自己那一格;標籤樣式下拉的檢視也是,寬由內容決定的外層裡照樣是整個字的寬(BL-1356)。
  *         表格格子裡、填滿寬單獨放、跟別的東西同排:多人與標籤露的個數逐格不比 0.1.0-beta.167 少(BL-1297)。
@@ -413,7 +414,7 @@ let wide: any = 'fill' // 標籤與多人欄位多寬:填滿,或寫死(每一排
 const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <span className="min-w-0 truncate px-4">供應商對帳與付款排程總表</span> : k === 'wrapped' ? <div className="min-w-0"><div className="truncate">第三季華東區供應商對帳與付款排程總表</div></div>
   : k === 'row' ? <div className={'flex items-center gap-2 ' + (size === '撐開不讓' ? 'flex-1' : 'min-w-0 ' + (size === '撐開' ? 'flex-1' : size ? 'max-w-[180px]' : ''))}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'snug' ? <div className="flex items-center gap-2">{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
-  : k === 'label' ? <span style={{ whiteSpace: 'nowrap' }}>{v}</span>
+  : k === 'label' ? <span style={{ whiteSpace: 'nowrap' }}>{v}</span> : k === 'folding' ? <span>第三季供應商對帳與付款排程總表</span>
   : k === 'heading' ? <span className="min-w-40 flex-1 truncate">供應商對帳與付款排程總表</span> /* 標題照規格寫 */
   : k === 'button' ? <Button className="shrink-0">建立議題</Button> : k === 'input' ? <Input mode={mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select width="hug" size={size} mode={mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
   : k === 'sized' ? <PeoplePicker multiple width={size} mode={mode} clearable={loading === '清除鈕'} loading={loading === true} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" />
@@ -1449,6 +1450,20 @@ const shownQuietRow = { id: 'shown-quiet', group: 'later', show: 'late-inside', 
   return [!loops && !bad.length, loops || bad.length ? `錯誤 ${loops} 次;不同 ${bad.length} 格 ${bad[0] ?? ''}` : `${cells} 格,一格一格出現、一次全部出現,都 0 次、都相同`]
 } }
 
+/** 收窄之後同一排的標題少折一行:外層的寬沒變、只有高變,瀏覽器照樣要通知 */
+const shownFoldingRow = { id: 'shown-folding', group: 'folding', show: 'late-inside', what: '多人欄位旁邊的標題會折行,藏著掛上之後才出現:頁面收到 0 次「ResizeObserver loop」錯誤(BL-1450)', run: async ({ page }) => {
+  const { loops, cells } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }; let loops = 0, listening = false
+    const hear = (e) => { if (listening && /ResizeObserver loop/.test(e.message)) loops++ }; window.addEventListener('error', hear)
+    const list = ['edit', 'disabled', 'readonly'].flatMap((mode) => Array.from({ length: 81 }, (_, i) => ({ mode, width: 200 + i * 4, grid: 'auto auto', f: [['folding'], ['people', 6]] })))
+    window.__mix(list.map((c) => ({ ...c, hide: true })), true); await settle(); listening = true
+    for (const box of document.querySelectorAll('[data-case="mix"] > [data-t="box"]')) box.style.display = 'grid' // 不重畫:重畫的話當場就算完,量不到
+    await settle(); window.removeEventListener('error', hear); window.__show('late-inside'); await settle()
+    return { loops, cells: list.length }
+  })
+  return [loops === 0, `${cells} 格一次出現,錯誤 ${loops} 次`]
+} }
+
 /** 一個標籤不收「+N」,沒有別人替它守最窄寬 */
 const viewOneRow = { id: 'view-one-beside', group: 'later', show: 'late-inside', what: '檢視只有一個標籤、旁邊有別的欄位(直接放、包在小排裡):標籤看得到,不被壓到沒有寬,也不把那一排撐出去(BL-1297)', run: async ({ page }) => {
   const { bad, cells, tight } = await page.evaluate(async () => {
@@ -1562,6 +1577,7 @@ const SOURCE_ROWS = [
   oneTagRoomRow,
   selectTagViewRow,
   shownQuietRow,
+  shownFoldingRow,
   typingRoomRow,
   searchMovedRow,
   mixedLaterRow,
@@ -1664,7 +1680,7 @@ const SOURCE_MUTANTS = [
   { id: 'widen-slots-only', group: 'widen', what: '收到的是裡面的標籤變寬時,只比各自那一格的寬,不比裡面的(修前,BL-1429)', file: HUG_ROOM, red: ['widen-quiet'],
     apply: (s) => replaceOnce(s, /inner \? \[\.\.\.watchers\.keys\(\)\] : /, '') },
   { id: 'widen-tolerant', group: 'widen', what: '收完寬又變的用 0.1px 容差比:只變 0.05px 的漏掉', file: HUG_ROOM, red: ['widen-quiet'],
-    apply: (s) => replaceOnce(s, /layoutContentInlineSize\(el\) !== px/, 'Math.abs(layoutContentInlineSize(el) - px) > FIT_EPSILON_PX') },
+    apply: (s) => replaceOnce(s, /sizeOf\(el\) !== size/, 'Math.abs(parseFloat(sizeOf(el)) - parseFloat(size)) > FIT_EPSILON_PX') },
   { id: 'typing-room-unclaimed', group: 'typing', what: '全部露出來要多寬,沒算打的字', file: OVERFLOW, red: ['fraction-widths'],
     apply: (s) => replaceOnce(s, /whole: \(\) => needs\(total\)/, 'whole: () => needs(total) - typed') },
   { id: 'shadow-parent', group: 'later', what: '修前:當作外框外面一定有 parentElement', file: HUG_ROOM, red: ['shadow-root'],
@@ -1705,6 +1721,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /unbounded color=\{optionTagColor\(selectedOpt\)\} className=\{cn\(viewTagTextMaxClass, /, "style={{ maxWidth: 'min(100%, 10rem)' }} color={optionTagColor(selectedOpt)} className={cn(") },
   { id: 'shown-looked-at-once', group: 'later', what: '第一次量完寬又變的照樣當場看著(修前)', file: HUG_ROOM, red: ['shown-quiet'],
     apply: (s) => replaceOnce(s, /  for \(const el of moved\) observer!\.unobserve\(el\)\n/, '') },
+  { id: 'shown-width-only', group: 'folding', what: '收完只比寬、不比高(修前):外層只有高變時漏掉', file: HUG_ROOM, red: ['shown-folding'],
+    apply: (s) => replaceOnce(s, /import \{ sizeOf \} from [^\n]*\n/, 'const sizeOf = (el: Element) => `${layoutContentInlineSize(el)}`\n') },
   { id: 'shown-never-again', group: 'later', what: '先不看之後沒有接著看:之後改寬不重算', file: HUG_ROOM, red: ['shown-quiet'],
     apply: (s) => replaceOnce(s, /if \(watchers\.has\(el\)\) observer!\.observe\(el\)/, ';') },
   { id: 'view-one-crushed', group: 'later', what: '檢視只有一個標籤時外層也可以縮到沒有寬(修前)', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside'],

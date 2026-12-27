@@ -10,6 +10,7 @@
  */
 
 import { flushSync } from 'react-dom'
+import { sizeOf } from '@/design-system/lib/in-step'
 import { FIT_EPSILON_PX, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 
 /** 一列怎麼算。寫跟讀分開:每一步大家都做完才走下一步,瀏覽器排版的次數跟列數無關 */
@@ -151,13 +152,13 @@ function onSizes(entries: ResizeObserverEntry[]): void {
     stale.add(entry)
   })
   if (!stale.size) return
-  // 收到的是裡面的:收起、放回來的跟它一樣深,看著的每一個都要比;收到的是這一格:裡面的比較深,瀏覽器這一輪還會送,外層比較淺,不會再送
-  const was = (inner ? [...watchers.keys()] : [...live].flatMap(({ slot, outer }) => (outer ? [slot, outer] : [slot]))).map((el) => [el, layoutContentInlineSize(el)] as const)
+  // 收到的是裡面的:收起、放回來的跟它一樣深,看著的每一個都要比;收到的是這一格:裡面的比較深,瀏覽器這一輪還會送,外層比較淺,不會再送。高也要比:欄位收窄,同一排的標題可能少折一行,外層就只有高變
+  const was = (inner ? [...watchers.keys()] : [...live].flatMap(({ slot, outer }) => (outer ? [slot, outer] : [slot]))).map((el) => [el, sizeOf(el)] as const)
   run(stale)
   stale.forEach(watch) // 藏著掛上的,打開時才量得到裡面有哪些
-  // 收完寬又變的(藏著的第一次量、字變寬):跟剛通知的一樣深,瀏覽器這一輪不會再送,硬等就往頁面丟「ResizeObserver loop」。先不看,下一格再接著看;重看一定再通知一次,不會漏。
+  // 收完大小又變的(藏著的第一次量、字變寬):跟剛通知的一樣深,瀏覽器這一輪不會再送,硬等就往頁面丟「ResizeObserver loop」。先不看,下一格再接著看;重看一定再通知一次,不會漏。
   // 差 1/64px 瀏覽器也會通知,不能用容差比
-  const moved = was.filter(([el, px]) => layoutContentInlineSize(el) !== px).map(([el]) => el)
+  const moved = was.filter(([el, size]) => sizeOf(el) !== size).map(([el]) => el)
   for (const el of moved) observer!.unobserve(el)
   if (moved.length) requestAnimationFrame(() => { for (const el of moved) if (watchers.has(el)) observer!.observe(el) })
 }
