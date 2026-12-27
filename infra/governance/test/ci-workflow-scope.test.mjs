@@ -221,6 +221,10 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       }
       return { raw, commands, onlyIn }
     }
+    // 2026-12-27:Devmode 拆兩格。少一份 = 那一份在 CI 上沒人跑,而兩格都還是綠的
+    const cursor = splitJob('verify-browser-cursor', ['a', 'b', 'c'])
+    cursor.onlyIn(/^npm run devmode:test -- --part=1\/2$/, 'b')
+    cursor.onlyIn(/^npm run devmode:test -- --part=2\/2$/, 'c')
     const handles = splitJob('verify-browser-datatable-handles')
     for (const pattern of [/^export DT_PERCEPTION_DEADLINE_EPOCH=/, /^npm run test:data-table-multi-sort$/, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=\$dpr /, /^node scripts\/gates\/browser\/data-table-scroll-perception\.mjs --dpr=\$dpr --peak=\$peak /, /--profile=bursts --assert=on/, /--profile=bursts --input=wheel /]) handles.onlyIn(pattern, 'a')
     for (const pattern of [/^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --selftest /, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --hover=follow --selftest /, /^node scripts\/gates\/browser\/data-table-handle-position\.mjs --dpr=2 --hover=follow --out=/, /^node scripts\/gates\/browser\/data-table-handle-clip-invariant\.mjs$/, /^node scripts\/gates\/browser\/data-table-pinned-resize-invariant\.mjs$/, /^npm run test:data-table-header-scroll-sync$/, /^npm run test:data-table-column-sorting$/, /^npm run test:modifier-click-focus$/, /^npm run test:data-table-row-estimate-density$/]) handles.onlyIn(pattern, 'b')

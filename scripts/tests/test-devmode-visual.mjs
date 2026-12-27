@@ -17,6 +17,9 @@
  * 需要一個跑著的 Storybook:預設 dev server `http://localhost:6006`(`npm run storybook`);
  * `SB_URL=<origin>`(或 `SB_PORT=<port>`)可指到任何一份 Storybook,例如靜態建置。
  *
+ * `--part=1/2`、`--part=2/2`:CI 分兩格跑(ci.yml verify-browser-cursor 的 b、c)。第 2 份只有流程畫布的「畫布手勢」,其餘都在第 1 份;不寫 = 全部。
+ * 為什麼這樣切(2026-12-27 本機 4 核實測):手勢跟其他十一案同時開、一條線跑到底要 411 秒,CI 那一格貼近 15 分上限;拆開後第 1 份 162 秒、第 2 份(手勢分兩半同時跑)263 秒。
+ *
  * **2026-09-25 根因修正(M37:沒量到被讀成沒發生)**:
  *   · 舊版在**同一個 `--single-process` 瀏覽器**上每個案例 `newContext()` + `close()` —— 共用啟動參數
  *     (lib/launch-browser.mjs 檔頭)明說這樣「第一個過、第二個當場崩」:實測第 2 個案例就
@@ -53,6 +56,14 @@ import { describeCjkFont, probeCjkFont } from '../lib/cjk-font-probe.mjs'
 
 /** 儀器失效:沒量到(story / manager / 目標元素 / 伺服器),不是 addon 的問題。 */
 class InstrumentStepError extends Error {}
+
+const GESTURES = '畫布手勢'
+const PART_ARG = process.argv.find((a) => a.startsWith('--part='))?.slice('--part='.length)
+if (PART_ARG !== undefined && !['1/2', '2/2'].includes(PART_ARG)) {
+  console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--part 只有 1/2 與 2/2,收到「${PART_ARG}」`)
+  process.exit(1)
+}
+const inPart = (name) => !PART_ARG || (name === GESTURES) === (PART_ARG === '2/2')
 
 // 小面板可省略「DS Devmode」標題，短內容也可以不溢出。直接量實際的面板根節點。
 async function measurePanel(page) {
@@ -129,6 +140,8 @@ const OUT_DIR = 'tmp'
 // 每一步「等某個東西出現」的上限 —— 只是等不到的上限,不是「已經好了」的代理;成功一律由那個東西真的出現決定。
 // 流程畫布的案例同時開十幾個瀏覽器,機器忙時光是把頁面打開就要 23–30 秒(4 核同開 22 個實測),20 秒會把慢讀成沒有。
 const STEP_TIMEOUT_MS = 60_000
+// 流程畫布一個案例最久跑多久。CI 那一格 15 分鐘會整格被砍,砍掉就看不出停在哪一案;要在那之前自己停下來並指名。
+const CASE_TIMEOUT_MS = 10 * 60_000
 // 開頁健康檢查自己的上限,30 秒是 scripts/lib/storybook-render-health.mjs 允許的最大值。
 const HEALTH_TIMEOUT_MS = 30_000
 // 工具列開關(manager.tsx 的 ToggleButton:role=switch、aria-label 固定、狀態在 aria-checked)。
@@ -194,6 +207,13 @@ async function instrumentStep(label, promise) {
 }
 async function addonStep(label, promise) {
   try { return await promise } catch (error) { throw new AddonStepError(`${label}:${firstLine(error)}`) }
+}
+
+/** 在瀏覽器裡跑的程式、整個案例,都可能一直不回來。到時限就指名是哪一步,算沒量到。 */
+async function capped(label, promise, ms = STEP_TIMEOUT_MS) {
+  let timer
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new InstrumentStepError(`${label}:等了 ${ms / 1000} 秒沒有回來`)), ms) })
+  try { return await Promise.race([promise, late]) } finally { clearTimeout(timer) }
 }
 
 // ── 前置:伺服器與 story 索引。連不上 / 案例指向不存在的 story → 儀器失效(舊版會一路 SKIP 到 exit 0)──
@@ -380,16 +400,16 @@ const FLOW_TOOLS = path.resolve('packages/storybook-config/ui-flow-tools')
 
 function runTool(label, args) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], timeout: CASE_TIMEOUT_MS })
     let text = ''
     child.stdout.on('data', (data) => (text += data))
     child.stderr.on('data', (data) => (text += data))
     child.on('error', reject)
     child.on('exit', (code) => {
       if (code === 0) return resolve(text)
-      // 工具用 2 表示情境沒有擺成(儀器失效),其他都是產品失敗。
-      const Failure = code === 2 ? InstrumentStepError : AddonStepError
-      reject(new Failure(`${label} exit ${code}\n${text.trim().slice(-1500)}`))
+      // 工具用 2 表示情境沒有擺成(儀器失效);沒有結束碼 = 到時限被停掉,也沒量到。其他都是產品失敗。
+      const Failure = code === 2 || code === null ? InstrumentStepError : AddonStepError
+      reject(new Failure(`${label} exit ${code ?? '到時限被停掉'}\n${text.trim().slice(-1500)}`))
     })
   })
 }
@@ -414,22 +434,30 @@ async function runFlowCases() {
       ['備註指錯元素時中止', checkNoteTargets],
       ['畫布文字的對比', () => checkContrast(server.origin)],
       ['面板一開始收著，打開在右側', () => checkPanelStart(server.origin)],
-      ['畫布手勢', () => runTool('check-gestures', [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph])],
+      // 兩半同時跑,都跑完才算;一半紅了也等另一半,兩邊的原因都印
+      [GESTURES, async () => {
+        const halves = await Promise.allSettled([1, 2].map((half) => runTool(`check-gestures 第 ${half} 半`, [path.join(FLOW_TOOLS, 'check-gestures.mjs'), url, graph, `--half=${half}`])))
+        const red = halves.filter(({ reason }) => reason).map(({ reason }) => reason)
+        if (red.length) throw new (red.every((r) => r instanceof InstrumentStepError) ? InstrumentStepError : AddonStepError)(red.map((r) => r.message).join('\n'))
+      }],
       ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
       ['真實範例的元件名稱', () => checkOwnership(server.origin)],
       ['等待時的回饋', () => checkWaiting(server.origin)],
       ['名稱晚到時版面不動、標題區對齊', () => checkLateNames(server.origin)],
-    ]
-    const settled = await Promise.allSettled(cases.map(([, run]) => run()))
-    return cases.map(([name], i) => {
-      const { status, reason } = settled[i]
-      if (status === 'fulfilled') console.log(`  ✓ ${name}`)
-      else console.error(`  ✗ ${name}:${reason?.message ?? reason}`)
-      return status === 'fulfilled'
-        ? { t: { name, storyId: FLOW_STORY }, ok: true, shots: [] }
-        : { t: { name, storyId: FLOW_STORY }, ok: false, kind: reason instanceof InstrumentStepError ? 'instrument' : 'addon', reason: firstLine(reason) }
-    })
+    ].filter(([name]) => inPart(name))
+    // 每一案跑完就印,不等全部:有一案不回來時,看得出是哪一案
+    return await Promise.all(cases.map(async ([name, run]) => {
+      const t = { name, storyId: FLOW_STORY }, started = Date.now()
+      try {
+        await capped(`「${name}」沒有跑完`, run(), CASE_TIMEOUT_MS)
+        console.log(`  ✓ ${name}(${Math.round((Date.now() - started) / 1000)} 秒)`)
+        return { t, ok: true, shots: [] }
+      } catch (reason) {
+        console.error(`  ✗ ${name}:${reason?.message ?? reason}`)
+        return { t, ok: false, kind: reason instanceof InstrumentStepError ? 'instrument' : 'addon', reason: firstLine(reason) }
+      }
+    }))
   } finally {
     await server?.stop()
     fs.rmSync(root, { recursive: true, force: true })
@@ -732,33 +760,30 @@ async function checkWaiting(origin) {
   const status = (canvas, text) =>
     addonStep(`沒有顯示「${text}」`, canvas.getByText(text).first().waitFor({ timeout: STEP_TIMEOUT_MS }))
   // 先載的圖都載完。提示要等全部載完才收，只等第一張就看，別張還在路上時會誤判
-  const loaded = (canvas) => instrumentStep('先載的圖一直沒載完', canvas.locator('.uf-world').evaluate(async (world, cap) => {
-    const until = performance.now() + cap
+  const loaded = (canvas, what) => capped(`${what},先載的圖沒有載完`, canvas.locator('.uf-world').evaluate(async (world) => {
     const early = () => [...world.querySelectorAll('.uf-open img')].filter((img) => img.loading !== 'lazy')
-    while (!early().length || !early().every((img) => img.complete)) {
-      if (performance.now() > until) throw new Error(`${early().filter((img) => !img.complete).length} 張還沒載完`)
-      await new Promise((next) => requestAnimationFrame(next))
-    }
-  }, STEP_TIMEOUT_MS))
+    while (!early().length || !early().every((img) => img.complete)) await new Promise((next) => setTimeout(next, 50))
+  }))
   // 資料到齊、瀏覽器手上的工作都做完之後，提示要已經收掉
-  const quiet = async (canvas) => {
-    await canvas.locator('.uf-transition').first().waitFor({ state: 'attached' })
-    await loaded(canvas)
-    const left = await canvas.locator('.uf-world').evaluate(async (world) => {
-      for (let i = 0; i < 2; i++) await new Promise((next) => requestIdleCallback(next))
+  const quiet = async (canvas, what) => {
+    await addonStep(`${what},資料到齊後沒有畫出連線`, canvas.locator('.uf-transition').first().waitFor({ state: 'attached' }))
+    await loaded(canvas, what)
+    // 閒置通知一定要寫時限:畫面上有動畫、機器又忙時,瀏覽器一直沒有空檔,不寫就永遠不回來
+    const left = await capped(`${what},瀏覽器手上的工作沒有做完`, canvas.locator('.uf-world').evaluate(async (world) => {
+      for (let i = 0; i < 2; i++) await new Promise((next) => requestIdleCallback(next, { timeout: 1000 }))
       return world.hasAttribute('data-uf-waiting')
-    })
-    if (left) throw new AddonStepError('資料到齊後仍顯示載入提示')
+    }))
+    if (left) throw new AddonStepError(`${what},資料到齊後仍顯示載入提示`)
   }
   // 連線資料晚到，圖已經先畫好。沒有圖片雜湊的資料不會讓圖再載一次，提示收不收不能只靠圖的載入事件
-  const lateMap = (strip) => {
+  const lateMap = (what, strip) => {
     let release
     const gate = new Promise((resolve) => (release = resolve))
     return withFlow(origin, async (_, canvas) => {
       await status(canvas, '正在載入流程連線…')
-      await loaded(canvas)
+      await loaded(canvas, what)
       release()
-      await quiet(canvas)
+      await quiet(canvas, what)
     }, (page) => page.route('**/anchors.json', async (route) => {
       const response = await route.fetch()
       const map = strip(await response.json())
@@ -767,8 +792,8 @@ async function checkWaiting(origin) {
     }))
   }
   await Promise.all([
-    lateMap((map) => map),
-    lateMap(({ images: _images, thumbs: _thumbs, ...map }) => map),
+    lateMap('流程連線晚到', (map) => map),
+    lateMap('沒有圖片雜湊的流程連線晚到', ({ images: _images, thumbs: _thumbs, ...map }) => map),
     withFlow(origin, async (_, canvas) => {
       await status(canvas, '正在載入流程連線…')
     }, (page) => page.route('**/anchors.json', never)),
@@ -778,7 +803,7 @@ async function checkWaiting(origin) {
     withFlow(origin, async (page, canvas) => {
       const image = canvas.locator('[data-step="list"] img').first()
       await image.waitFor()
-      await quiet(canvas)
+      await quiet(canvas, '一般打開')
       await page.route('**/iframe.html*', never)
       await image.click()
       await status(canvas, '的規格…')
@@ -1082,7 +1107,7 @@ async function checkLateNames(origin) {
 }
 
 const results = []
-for (const t of tests) {
+for (const t of tests.filter(({ name }) => inPart(name))) {
   console.log(`\n=== ${t.name}: ${t.desc} ===`)
   try {
     const shots = await runCase(t)
@@ -1117,5 +1142,6 @@ if (instrument.length > 0) {
   console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrument.length} 個案例沒有量到(儀器失效,不是 addon 的問題;沒量到不等於通過):`)
   for (const r of instrument) console.error(`   - ${r.t.name}(${r.t.storyId}):${r.reason}`)
 }
+if (!results.length) console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:沒有任何案例跑過`)
 if (staticServer) await staticServer.stop()
-process.exit(passed.length === results.length ? 0 : 1)
+process.exit(results.length && passed.length === results.length ? 0 : 1)

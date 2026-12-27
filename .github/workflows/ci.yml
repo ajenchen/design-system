@@ -2649,7 +2649,8 @@ jobs:
     # 「什麼時候畫焦點 / 浮層」的閘(docs 生命週期競態、虛擬游標、唯讀欄位焦點)與 Devmode addon 視覺驗證。
     # 2026-10-14 拆自 verify-browser-agent(待辦總帳 G10;疊在一起時貼到 15 分上限),上限沿用它的 15。
     # 2026-12-25 一格拆兩格(上限不調高):三支同時跑時 devmode:test 要 539–659 秒,整格 12.9 / 10.9 / 14.7 分,只差 19 秒就被取消;
-    # 流程畫布自己又同時開十幾個瀏覽器,跟別支搶 CPU 會把「頁面還沒打開」讀成「畫布沒有反應」。a = docs 競態、虛擬游標、唯讀欄位;b = Devmode。
+    # 流程畫布自己又同時開十幾個瀏覽器,跟別支搶 CPU 會把「頁面還沒打開」讀成「畫布沒有反應」。a = docs 競態、虛擬游標、唯讀欄位。
+    # 2026-12-27 Devmode 再拆兩格(上限不調高):b = 面板與流程畫布,c = 流程畫布的手勢;切法與實測在腳本檔頭。
     name: Verify browser(docs race + virtual cursor + devmode)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -2658,7 +2659,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -2710,8 +2711,14 @@ jobs:
       - name: Devmode gate (browser)
         if: matrix.part == 'b'
         run: |
-          # DS Devmode addon 的定位層 / 紅線 / 標籤 / 兄弟距離與流程畫布,合計本機 95 秒;案例清單在腳本檔頭。
-          npm run devmode:test
+          # DS Devmode addon 的定位層 / 紅線 / 標籤 / 兄弟距離與流程畫布(手勢以外),本機 162 秒;案例清單在腳本檔頭。
+          npm run devmode:test -- --part=1/2
+
+      - name: Devmode canvas gestures gate (browser)
+        if: matrix.part == 'c'
+        run: |
+          # 流程畫布的觸控、拖曳、滾輪與縮放,本機 263 秒。
+          npm run devmode:test -- --part=2/2
 
   verify-browser-film:
     # 產品宣傳影片技能(packages/design-system/ds-canonical/skills/product-story-film)的常駐閘(BL-114 / BL-216):真 Chromium 實拍、媒體自測、剪輯引擎定格。

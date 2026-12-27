@@ -4,8 +4,11 @@ import assert from 'node:assert/strict'
 import { finishReads, localPage, storyUrl, waitForStory } from './local-storybook.mjs'
 import { checkFlow, checkRoute } from './check-flow.mjs'
 
-const [, , input, file] = process.argv
-assert(input && file, 'node check-gestures.mjs <本機 iframe.html 含 id> <graph.json>')
+const [, , input, file, half] = process.argv
+assert(input && file && [undefined, '--half=1', '--half=2'].includes(half), 'node check-gestures.mjs <本機 iframe.html 含 id> <graph.json> [--half=1|2]')
+// 每一項各開各的分頁，互不相依。兩半可以同時跑，一項只在其中一半；不寫就全部跑。
+let turn = 0
+const mine = () => !half || turn++ % 2 === Number(half.at(-1)) - 1
 const url = storyUrl(input)
 const id = url.searchParams.get('id')
 url.searchParams.delete('args')
@@ -29,6 +32,7 @@ const enlarge = (page, times) =>
   }, times)
 
 async function test(name, run, { hasTouch = false, initial = false, tabs = 0, cached = false, deaf = false } = {}) {
+  if (!mine()) return
   const page = await localPage(browser, url, { viewport, locale: 'zh-TW', hasTouch, cached }, errors)
   await page.addInitScript((deaf) => {
     // Labels keep their size, so they follow a rule of their own. Checks of the
