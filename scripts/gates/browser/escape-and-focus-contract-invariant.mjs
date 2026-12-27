@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「按住 Enter 或空白鍵打開,焦點搬進去之後,同一次按住的重複按鍵不算數,放開才照常」
+ * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**按住 Enter 或空白鍵打開、關掉**:焦點換了地方之後,同一次按住的重複按鍵不算數,放開才照常」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#公開與用法(2026-12-05) 「**`ref` 掛在放字的那一格**,不掛外面整顆」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
@@ -314,6 +314,8 @@
  *                      打的字進第二欄(ⓘ 那格不進任何一欄)、關閉後回打開它的按鈕;接了 onOpenAutoFocus 但沒擋預設 → 照預設停在第一欄(BL-1450)
  *   F-open-landing-fields Dialog body 第一欄是評分 / 滑桿 / 上傳拖放區 → 停在那一欄;表單上面有可點的步驟 → 停在第一欄,不停在步驟上(BL-1450)
  *   F-open-held-key 按住 Enter / 空白鍵打開(對話框、選單、子選單、搜尋框在欄位裡的下拉):同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行;按住 ↓ 打開選單照樣往下走
+ *   F-close-held-key 按住 Enter / 空白鍵關掉(對話框的 ×、選單的一項、搜尋框在欄位裡的下拉選一個):只算一次,關掉後不被重複的按鍵又打開;放開之後再按一下照樣打開
+ *   F-held-key-listeners 用滑鼠、用鍵盤開關、直接拿掉浮層之後,window 上的按鍵與失焦監聽數跟打開前一樣(BL-1450)
  *   F-open-landing-field-first 可以填的欄位優先(BL-1450):欄位前面先有一顆「重試」或一排分頁 → 停在欄位;就地編輯、有值的連結欄、放在 Field 裡的按鈕也算;欄位要捲才看得到、唯讀、在表格的列裡、是分頁列的每頁筆數、工具列的下拉、沒放在 Field 裡的分段按鈕、是開關或標籤鈕 → 停在按鈕;打開的過程沒有欄位收到「離開」;
  *                      Popover 打開後才算出高度上限、欄位被切到看不見 → 停在按鈕
  *   F-open-landing-quiet Dialog / Sheet / Popover 打開後停在有提示的圖示鈕:提示不自己跳出來、按一次 Esc 就關;使用者按 Tab 離開再回來 → 提示照常顯示(BL-1450)
@@ -439,7 +441,7 @@
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
  *   Popover 不放頁首頁尾的護欄 → F-leave-page-back / F-leave-page-forward / F-leave-page-dropped / F-leave-page-clean;只少頁首那個 → F-leave-page-back;只少頁尾那個 → F-leave-page-forward / F-leave-page-dropped;沒打開也放 → F-leave-page-clean;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
- *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點、Popover 產品沒擋預設時不接預設 → F-open-landing-own;開啟落點不認滑桿與評分 / 不認拖放區 / 把 role="button" 都算進來 → F-open-landing-fields;說明圖示排在頁尾按鈕前面 → F-open-landing-info-only;傳送門不擋同一次按住的重複按鍵 / 子選單漏擋 / 只看焦點在不在浮層裡 / 放開之後還在擋 → F-open-held-key;不讓可以填的欄位優先、不看打開當下看不看得到、唯讀或表格列裡的欄位也算、停的是一顆按鈕的欄位不算、開關也越過前面的按鈕、Popover 只在打開那一刻挑一次、先停欄位再搬走、分頁列的每頁筆數也算 → F-open-landing-field-first;停在圖示鈕時提示跳出來 → F-open-landing-quiet;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點、Popover 產品沒擋預設時不接預設 → F-open-landing-own;開啟落點不認滑桿與評分 / 不認拖放區 / 把 role="button" 都算進來 → F-open-landing-fields;說明圖示排在頁尾按鈕前面 → F-open-landing-info-only;傳送門不擋同一次按住的重複按鍵(連帶 F-close-held-key)/ 子選單漏擋 / 只看焦點在不在浮層裡 / 放開之後還在擋 → F-open-held-key;只擋打開、不擋關掉 → F-close-held-key;每一層各掛一組監聽 → F-held-key-listeners;不讓可以填的欄位優先、不看打開當下看不看得到、唯讀或表格列裡的欄位也算、停的是一顆按鈕的欄位不算、開關也越過前面的按鈕、Popover 只在打開那一刻挑一次、先停欄位再搬走、分頁列的每頁筆數也算 → F-open-landing-field-first;停在圖示鈕時提示跳出來 → F-open-landing-quiet;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -2374,7 +2376,8 @@ const MUTANTS = [
     id: 'held-key-lands-inside',
     what: '按住 Enter / 空白鍵打開浮層,重複的按鍵照樣落在裡面第一個控件(BL-1450 修前):文字框多出空行、選單選到第一項又關又開',
     file: 'lib/overlay-portal.tsx',
-    expectRed: ['F-open-held-key'],
+    // 接點拔掉 = 開與關兩半都沒人擋
+    expectRed: ['F-open-held-key', 'F-close-held-key'],
     apply: (src) => replaceOnce(src, /useComposedRefs\(ref, ignoreHeldPress\)/, 'useComposedRefs(ref, undefined)'),
   },
   {
@@ -2396,7 +2399,21 @@ const MUTANTS = [
     what: '放開之後還在擋:文字框裡按住 Enter 只換得了一行',
     file: 'lib/overlay-held-key.ts',
     expectRed: ['F-open-held-key'],
-    apply: (src) => replaceOnce(replaceOnce(src, /if \(!event\.repeat\) return stop\(\)/, 'if (!event.repeat) return'), /window\.addEventListener\('keyup', stop, true\)/, 'void 0'),
+    apply: (src) => replaceOnce(src, /\n {2}openedSince = new WeakSet\(\)/, ''),
+  },
+  {
+    id: 'held-key-listens-per-layer',
+    what: '每一層浮層各掛一組按鍵監聽:只用滑鼠的人滑過提示、開關浮層,監聽一直累積、抓著已經拿掉的浮層',
+    file: 'lib/overlay-held-key.ts',
+    expectRed: ['F-held-key-listeners'],
+    apply: (src) => replaceOnce(src, /\n {2}layers\.add\(layer\)/, "$&\n  window.addEventListener('keydown', (event) => onKeyDown(event), true)"),
+  },
+  {
+    id: 'held-key-reopens',
+    what: '只擋打開那一半:在 × 上按住 Enter,關掉後焦點回到按鈕,重複的按鍵又把對話框打開(BL-1450 修前)',
+    file: 'lib/overlay-held-key.ts',
+    expectRed: ['F-close-held-key'],
+    apply: (src) => replaceOnce(src, / && !pressedOn\.some\(isGone\)/, ''),
   },
   {
     id: 'open-focus-toggle-jumps',
@@ -4671,7 +4688,7 @@ function FirstFieldScene({ first }) {
 }
 
 const FIELD_FIRST = [['Dialog', ['button', 'tabs', 'below', 'table', 'readonly', 'pager', 'segment', 'toolbar', 'inline', 'link', 'field', 'toggle', 'chip', 'toggleFirst']], ['Sheet', ['button', 'below']], ['Popover', ['button', 'below', 'clipped']]]
-// F-open-held-key(BL-1450):按住打開鍵不放。被動到的都記進 window.__held
+// F-open-held-key / F-close-held-key / F-held-key-listeners(BL-1450):按住打開或關掉的那顆鍵不放。被動到的都記進 window.__held
 function HeldKeyScene({ kind }) {
   const [open, setOpen] = React.useState(false)
   window.__closeScene = () => setOpen(false)
@@ -4681,7 +4698,7 @@ function HeldKeyScene({ kind }) {
   if (kind === 'menu') return <DropdownMenu onOpenChange={(next) => { if (!next) hit('關了')() }}><DropdownMenuTrigger asChild><button type="button" data-open>更多</button></DropdownMenuTrigger><DropdownMenuContent>
     <DropdownMenuSub><DropdownMenuSubTrigger>移到</DropdownMenuSubTrigger><DropdownMenuSubContent><DropdownMenuItem onSelect={hit('選了收件匣')}>收件匣</DropdownMenuItem></DropdownMenuSubContent></DropdownMenuSub>
     <DropdownMenuItem onSelect={hit('選了刪除')}>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-  return <div><button type="button" data-open onClick={() => setOpen(true)}>寫備註</button><Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Textarea aria-label="備註" /></DialogBody></DialogContent></Dialog></div>
+  return <div><button type="button" data-open onClick={() => { hit('開了')(); setOpen(true) }}>寫備註</button><Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Textarea aria-label="備註" /></DialogBody></DialogContent></Dialog></div>
 }
 
 // F-open-landing-field-first(BL-1450):第一個可用的控件是按鈕,後面那一欄要不要優先。clipped = 觸發點在畫面中間,Popover 定位完才變矮、把欄位切到看不見
@@ -8631,6 +8648,52 @@ async function runChecks(page, only, claim = () => true) {
   const quiet = (row, menus, at) => !!row && row.did.length === 0 && row.menus === menus && row.at === at
   check('F-open-held-key', 'contract', '按住 Enter / 空白鍵打開對話框、選單、子選單、搜尋框在欄位裡的下拉 → 同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行;按住 ↓ 打開選單照樣往下走(patterns/overlay-surface/overlay-surface.spec.md「A11y 預設」)',
     held.dialog.text === '' && held.dialogAfter.text === '\n'.repeat(4) && ['Enter', 'Space'].every((key) => quiet(held['menu' + key], 1, '移到') && quiet(held['sub' + key], 2, '收件匣')) && held.arrow.at === '刪除' && held.field.did.length === 0 && held.field.list > 0, held)
+
+  // ── F-close-held-key(按住關掉的那顆鍵,重複的不把它又打開;放開之後再按一下照樣打開)──
+  const shut = {}
+  await scene('heldKey_dialog')
+  await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
+  await d.focus(`${DIALOG} [data-dismiss]`); await now(); await hold('Enter'); shut.dialog = await now()
+  await d.press('Enter'); shut.dialogAgain = await now(); await closeOverlay()
+  for (const key of ['Enter', 'Space']) {
+    await scene('heldKey_menu')
+    await d.focus('[data-open]'); await d.press('Enter'); await d.press('ArrowDown')
+    const at = await now(); needs(at.menus === 1 && at.at === '刪除', '選單沒停在「刪除」,量不到', at)
+    await hold(key); shut['menu' + key] = await now()
+    await d.press(key); shut['again' + key] = await now()
+  }
+  await scene('heldKey_field')
+  await d.focus('[role="combobox"]'); await d.press('Enter'); needs((await now()).list > 0, '人員清單沒開,量不到', held.field)
+  await hold('Enter'); shut.field = await now()
+  check('F-close-held-key', 'contract', '在對話框的 ×、選單的一項、搜尋框在欄位裡的下拉上按住 Enter(選單也量空白鍵)→ 只算一次,關掉後不被重複的按鍵又打開;放開之後再按一下照樣打開(patterns/overlay-surface/overlay-surface.spec.md「A11y 預設」)',
+    shut.dialog.did.length === 0 && shut.dialog.at === '寫備註' && shut.dialogAgain.did.join() === '開了' && ['Enter', 'Space'].every((key) => shut['menu' + key].did.join() === '選了刪除,關了' && shut['menu' + key].menus === 0 && shut['menu' + key].at === '更多' && shut['again' + key].menus === 1) && shut.field.did.join() === '選了人' && shut.field.list === 0, shut)
+
+  // ── F-held-key-listeners(開關浮層不留監聽;滑鼠開關、鍵盤開關、還開著就直接拿掉)──
+  await scene('heldKey_dialog')
+  await page.evaluate(() => {
+    const live = [], add = window.addEventListener, drop = window.removeEventListener
+    const keyOf = (type, fn, options) => ({ type, fn, capture: !!(options?.capture ?? options) })
+    const same = (a, b) => a.type === b.type && a.fn === b.fn && a.capture === b.capture
+    window.addEventListener = function (type, fn, options) { const one = keyOf(type, fn, options); if (['keydown', 'keyup', 'blur'].includes(type) && !live.some((x) => same(x, one))) live.push(one); return add.call(window, type, fn, options) }
+    window.removeEventListener = function (type, fn, options) { const at = live.findIndex((x) => same(x, keyOf(type, fn, options))); if (at >= 0) live.splice(at, 1); return drop.call(window, type, fn, options) }
+    window.__listening = () => live.map((x) => x.type)
+    window.__listenAgain = () => { delete window.addEventListener; delete window.removeEventListener }
+  })
+  const left = {}
+  let during = 0
+  const listening = () => page.evaluate(() => window.__listening())
+  const opened = async () => { await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); during = Math.max(during, (await now()).did.length) }
+  for (let i = 0; i < 3; i += 1) { await d.click('[data-open]'); await opened(); await d.click(`${DIALOG} [data-dismiss]`); await closeOverlay() }
+  left.mouse = await listening()
+  await d.focus('[data-open]'); await d.press('Enter'); await opened(); await d.press('Escape'); await closeOverlay()
+  left.keyboard = await listening()
+  await d.click('[data-open]'); await opened(); await scene('heldKey_menu')
+  for (let i = 0; i < 3; i += 1) { await d.click('[data-open]'); await waitSel('[role="menu"][data-state="open"]', '選單沒開'); await page.mouse.click(5, 5); await d.settle() }
+  left.gone = await listening()
+  await page.evaluate(() => window.__listenAgain())
+  needs(during === 1, '對話框沒有真的打開過,量不到監聽', { during })
+  check('F-held-key-listeners', 'contract', '用滑鼠開關對話框與選單、用鍵盤打開再按 Esc、還開著就直接拿掉 → window 上的按鍵與失焦監聽數跟打開前一樣',
+    Object.values(left).every((types) => types.length === 0), left)
   })
 
   await part(STYLED, async () => {

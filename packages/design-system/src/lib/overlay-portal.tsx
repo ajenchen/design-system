@@ -54,7 +54,7 @@ DrawnProbe.displayName = "OverlayPortalDrawnProbe"
  *   晚一輪,外層一定先登記。閘 `scripts/gates/browser/overlay-scroll-handoff-invariant.mjs` 的 `dialog:` 各列。
  * - 內容第一次畫時,頁面上其他東西的 effect 還沒跑,讀不到它們登記的資料(TreeView 列選單的搬移項整組不見;閘 `tree-view-move-menu-invariant.mjs` D-reason)。
  * 放在 Radix 的 Presence 裡面:沒打開的浮層不掛、不多畫。指定了 `container` 的照 1.2.3 不等。ref 與 props 原樣轉給子元素。
- * 內容掛上的那一刻就是這一層打開:打開它的那顆鍵還按著的話,重複的不算(lib/overlay-held-key.ts)。
+ * 內容掛上的那一刻就是這一層打開:打開、關掉它的那顆鍵還按著的話,重複的不算(lib/overlay-held-key.ts)。
  */
 const NextPass = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>((props, ref) => {
   const [ready, setReady] = React.useState(false)

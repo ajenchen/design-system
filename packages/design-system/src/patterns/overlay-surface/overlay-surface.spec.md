@@ -414,7 +414,7 @@ overlay-surface 是 **layout pattern**,不持有互動行為;以下是各浮層�
   - **選單類浮層 Tab = 收起並往下走**(DropdownMenu、單選下拉;規則住 `ds-canonical/references/keyboard-model-canonical.md`「彈出框開著時的 Tab 與 Esc」)
   - HoverCard 焦點不進卡片(Radix 把卡片內可 Tab 節點設 `tabindex="-1"`),Tab 從觸發元素照頁面順序走
   - 關閉後焦點還給誰:同上 keyboard-model「關了之後焦點去哪」
-- **打開的那顆鍵還沒放開**:按住 Enter 或空白鍵打開,焦點搬進去之後,同一次按住的重複按鍵不算數,放開才照常(文字框裡按住 Enter 連續換行照舊);按住方向鍵打開選單、接著往下走不受影響。全部浮層同一支(`../../lib/overlay-held-key.ts`),元件不各自擋。Ant Design 的下拉也是鎖到放開(<https://unpkg.com/rc-select@14.16.8/es/BaseSelect/index.js> 第 270、312–316、333 行)【AI 推導,2026-12-27 BL-1450】
+- **按住 Enter 或空白鍵打開、關掉**:焦點換了地方之後,同一次按住的重複按鍵不算數,放開才照常 —— 打開時不按到裡面第一個控件;用 ×、取消、選單的一項關掉時,不把它又打開。一般按鈕按住會連按、文字框裡按住 Enter 連續換行、按住方向鍵打開選單接著往下走,都照瀏覽器原樣。全部浮層同一支(`../../lib/overlay-held-key.ts`),元件不各自擋。React Aria 的按壓一律不理重複(<https://unpkg.com/react-aria@3.54.0/dist/private/interactions/usePress.mjs> 第 257 行),Ant Design 的下拉鎖到放開(<https://unpkg.com/rc-select@14.16.8/es/BaseSelect/index.js> 第 270、312–316、333 行)【AI 推導,2026-12-27 BL-1450】
 - **Esc / 點外面關閉**:Radix 處理(可被 `onEscapeKeyDown` / `onPointerDownOutside` 攔截)。浮層疊浮層時點外面與 Esc 一樣一層一層關,差在一下能關幾層:**Esc** 一次只關最上層(跨元件樹也成立;新的一層剛開、下面還沒重繪時也一樣:`../../lib/overlay-escape.ts` 先請各層重判誰是最上層,再交給它;**正在收起的那一層不算**,這一下交給下一層,不等收起動畫播完);**點外面**是每一層各問一次「這裡算不算我的外面」,算的都關 —— 點在上層外、下層裡只關上層,兩層都算外面(例:點頁面空白)就一起關。算不算某一層的外面,由上往下取第一個符合的:
 
   | 按在哪裡 | 關不關這一層 | 怎麼認 |
