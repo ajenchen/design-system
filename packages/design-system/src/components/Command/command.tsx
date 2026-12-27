@@ -343,7 +343,7 @@ const Command = React.forwardRef<
           }}
           onPointerMoveCapture={release.onPointerMoveCapture}
           value={release.value}
-          onValueChange={onValueChange}
+          onValueChange={release.onValueChange}
           // @focus-suppress A — 程式游標:DOM 焦點可能在 cmdk 殼上
           // (殼 tabIndex -1:按到清單的空白處、或 consumer 自己把焦點放上來);SelectMenu 非搜尋模式放在 [cmdk-list];
           // 承擔者:CommandItem 的 data-[selected=true]:focus-ring-inset(下方 CommandItem 的 cursorByKeyboard 分支;原寫行號 331 已過期)畫在游標項上。

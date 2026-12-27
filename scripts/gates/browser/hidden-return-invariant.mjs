@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#週 / 日檢視 「整塊藏起來再打開(分頁內容用 React `Activity` 藏著、重新載入時換成載入中)也留在原處」
  * @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#週 / 日檢視 「一開始就藏著、或藏著時才切檢視的,打開那一刻才捲」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「整塊藏起再打開(React `Activity`、重新載入時換成載入中)仍然沒有反白,清單停在原處,也不多回報一次;藏著時外面給了新的值就照那個值」
  * @gate-contract
  *   保證: 產品把整塊內容放在 React 19 的 `Activity` 裡藏起再打開,使用者停的地方都還在:捲到哪、選到哪一格、停在哪一張、放大幾倍、展開了沒。
  *        React 再打開時會把每一支 effect 重跑一次,「掛上時捲到起點」「換了值就重設」這類只該做一次的不能跟著重做。
@@ -45,6 +46,10 @@ const Held = ({ first, children }: any) => { const [value, setValue] = React.use
 const calendar = () => <div style={{ width: 900, height: 420, display: 'flex' }}><Held first="week">{(view: any, set: any) => <Calendar aria-label="巡檢行事曆" views={['day', 'week']} view={view} onViewChange={set} defaultReferenceDate={DAY} today={DAY} locale="zh-TW" events={[]} />}</Held></div>
 const tabs = () => <div style={{ width: 300 }}><Held first="t0">{(value: any, set: any) => <Tabs value={value} onValueChange={set}><TabsList overflow="scroll">{many(14, (i) => <TabsTrigger key={i} value={'t' + i}>{'專案頁 ' + i}</TabsTrigger>)}</TabsList></Tabs>}</Held></div>
 const projects = (n: number) => many(n, (i) => <CommandItem key={i} value={'專案 ' + (i + 1)}>{'專案 ' + (i + 1)}</CommandItem>)
+/** 第 28 項停用:滑到它會清掉反白 */
+const cleared = (props: any) => <div style={{ width: 300 }}><Command {...props}><CommandInput placeholder="搜尋專案" /><CommandList>{many(60, (i) => <CommandItem key={i} disabled={i === 27} value={'專案 ' + (i + 1)}>{'專案 ' + (i + 1)}</CommandItem>)}</CommandList></Command></div>
+/** 由外面管值;__told = 清單回報過哪些 */
+const clearedHeld = () => { w.__told = []; return <Held first="專案 30">{(value: any, set: any) => cleared({ value, onValueChange: (next: string) => { w.__told.push(next); set(next) } })}</Held> }
 const commands = () => <Held first="專案 30">{(value: any, set: any) => <div style={{ width: 300 }}><Command value={value} onValueChange={set}><CommandInput placeholder="搜尋專案" /><CommandList>{projects(60)}</CommandList></Command></div>}</Held>
 const photos = (opts: any) => () => <Held first={{ opts, album: 'a' }}>{(now: any) => <div style={{ width: 300, padding: 40 }}><Carousel aria-label="活動" opts={now.opts}><CarouselContent key={now.album}>{many(6, (i) => <CarouselItem key={i}><div style={{ height: 80 }}>{'第 ' + (i + 1) + ' 張'}</div></CarouselItem>)}</CarouselContent><CarouselNext /></Carousel></div>}</Held>
 const shrinking = () => <Held first={260}>{(height: number) => <div style={{ width: 300 }}><Command defaultValue="專案 30"><CommandInput placeholder="搜尋專案" /><CommandList maxHeight={height}>{projects(60)}</CommandList></Command></div>}</Held>
@@ -65,6 +70,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'command-shorter': shrinking, 'command-shrink': shrinking,
   select: picking(60, 40), 'select-half': picking(60, 40), 'select-fraction': picking(300, 290, 220.45),
   'command-late': () => <Held first={0}>{(n: number) => <div style={{ width: 300 }}><Command defaultValue="專案 30"><CommandInput placeholder="搜尋專案" /><CommandList>{projects(n)}</CommandList></Command></div>}</Held>,
+  'command-cleared': () => cleared({ defaultValue: '專案 30' }),
+  'command-cleared-held': clearedHeld, 'command-cleared-moved': clearedHeld,
   viewer: () => <FileViewer open onOpenChange={nothing} files={DRAWINGS} />,
   zoom: () => <FileViewer open onOpenChange={nothing} files={DRAWINGS.slice(0, 1)} />,
 }
@@ -103,7 +110,14 @@ const ACTIVE_SEEN = `(() => { const row = document.querySelector('[cmdk-item][da
 /** 輪播框裡看得到的那幾張(換張途中會是兩張) */
 const SLIDE = `(() => { const slides = [...document.querySelectorAll('[aria-roledescription="slide"]')], box = slides[0].parentElement.parentElement.getBoundingClientRect(); return slides.filter((el) => { const at = el.getBoundingClientRect(); return at.right > box.left + 1 && at.left < box.right - 1 }).map((el) => el.textContent).join('+') })()`
 const next = (times, there) => async (page) => { for (let i = 0; i < times; i++) await page.click('[data-case] button:last-of-type'); await page.waitForFunction(`${SLIDE} === '${there}'`) }
+/** 清單捲到哪、反白是哪一項 */
+const TOP_AND_ACTIVE = `${TOP} + ',' + (document.querySelector('[cmdk-item][data-selected="true"]')?.textContent ?? '沒有反白')`
 const scrollTo = (top) => (page) => page.evaluate(`${BOX}.scrollTop = ${top}`)
+/** 指標先到可選的那一項再到停用項 → 反白清掉;移開之後捲走 */
+const clearThenScroll = async (page) => {
+  const [x, y] = await page.evaluate(() => { const row = document.querySelector('[cmdk-item][aria-disabled="true"]'); row.scrollIntoView({ block: 'center' }); const at = row.getBoundingClientRect(); return [at.x + 60, at.y + at.height / 2] })
+  await page.mouse.move(x, y + 34); await page.mouse.move(x, y); await page.waitForFunction(() => !document.querySelector('[cmdk-item][data-selected="true"]')); await page.mouse.move(900, 600); await scrollTo(300)(page)
+}
 const WAYS = [{ way: '藏起', by: 'activity' }, { way: '嚴格模式藏起', by: 'activity', strict: true }, { way: '藏起、點一下就打開', by: 'activity', tap: true }, { way: '重新載入', by: 'load' }]
 const DISPLAY = [{ way: 'display: none', by: 'display' }, { way: '嚴格模式 display: none', by: 'display', strict: true }]
 /** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著。`times` = 連藏幾次(每次偏一點的錯會累加)。`motion` = 不減少動態地量 */
@@ -134,6 +148,9 @@ const CELLS = [
   { id: 'select', motion: 'no-preference', times: 2, what: '下拉選單捲到哪(打開時有放大的進場動畫),連藏兩次', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 300`), moved: true },
   { id: 'select-half', group: 'select', motion: 'no-preference', what: '下拉選單捲到反白那一項只露出一半', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 961`), moved: true },
   { id: 'select-fraction', group: 'select', motion: 'no-preference', times: 2, what: '下拉選單的高帶小數、反白在很遠的地方,連藏兩次', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 500`), moved: true },
+  { id: 'command-cleared', group: 'command', what: '指令清單:滑到停用項清掉反白、再捲走', read: TOP_AND_ACTIVE, act: clearThenScroll },
+  { id: 'command-cleared-held', group: 'command', what: '指令清單由外面管值,清掉反白,藏著時按過鍵(也不多回報)', read: `${TOP_AND_ACTIVE} + ',回報過 ' + window.__told.join('、')`, act: clearThenScroll, hidden: (page) => page.keyboard.press('Shift') },
+  { id: 'command-cleared-moved', group: 'command', what: '清掉反白後藏起,藏著時外面給了新的值,打開就看得到那一項', want: 'true,專案 55', read: `${ACTIVE_SEEN} + ',' + document.querySelector('[cmdk-item][data-selected="true"]')?.textContent`, act: clearThenScroll, hidden: (page) => page.evaluate(() => window.__pick('專案 55')) },
   { id: 'viewer', what: '檔案檢視器看到第幾個檔', read: `document.querySelector('[role="dialog"]').textContent.match(/圖面 \\d/)[0]`, act: async (page) => { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight') } },
   { id: 'zoom', what: '檔案檢視器把圖放大了', read: `Math.round(document.querySelector('[role="dialog"] img').getBoundingClientRect().width)`, act: (page) => page.click('[role="dialog"] button[aria-label*="放大"]') },
 ]
@@ -192,6 +209,10 @@ const MUTANTS = [
   ['command-shrink', 'command-shrink', '差不到 1px 也重記,慢慢縮的差距累計不起來', 'components/Command/command.tsx', swap(/(isSame\(now\.room, last\.room\)\)) return/, '$1 return note()')],
   ['select-half', 'select-half', '差零點幾 px 就當成動過,把它整列捲進來', 'components/Command/command.tsx', swap(/Math\.abs\(a - b\) < 1/, 'a === b')],
   ['command-late', ['command', 'command-late', 'command-shorter', 'command-shrink'], '沒有記過也放回最上面', 'components/Command/command.tsx', swap(/const putBack = \(\) => \{/, "$&\n    if (!kept) { port?.scrollTo({ top: 0 }); note() }")],
+  ['command-cleared', 'command-cleared', '自己管值的不再清一次,反白又回到第一項(修前)', 'components/Command/command-pointer-release.ts', swap(/if \(releasedAtRef\.current && value === undefined\)/, 'if (false)')],
+  ['command-cleared-top', 'command-cleared', '反白清了,清單還是被 cmdk 捲到第一項', 'components/Command/command-pointer-release.ts', swap(/port\?\.scrollTo\?\.\(\{ top, behavior: 'instant' \}\)/, 'undefined')],
+  ['command-cleared-key', 'command-cleared-held', '照清掉那一刻的輸入判,藏著時按過鍵就把第一項補回來', 'components/Command/command-pointer-release.ts', swap(/if \(releasedAtRef\.current\) releasedAtRef\.current = getLastUserInput\(\)\n/)],
+  ['command-cleared-told', ['command-cleared-held', 'command-cleared-moved'], 'cmdk 自己選的第一項照樣回報出去,蓋掉外面的值(修前)', 'components/Command/command-pointer-release.ts', swap(/if \(!\(awayRef\.current && releasedAtRef\.current\)\) /)],
   ['viewer', 'viewer', '每次打開都回到第一個檔(修前)', 'components/FileViewer/file-viewer.tsx', swap(/isNewOpen\(open, initialIndex, files\.length, indexProp\) && /)],
   ['zoom', 'zoom', '每次打開都重設倍率(修前)', 'components/FileViewer/image-renderer.tsx', swap(/if \(!isNewUrl\(file\.url\)\) return\n/)],
 ].map(([id, red, what, file, apply]) => { const reds = [red].flat(); return { id: `${id}-again`, group: CELLS.find((c) => c.id === reds[0]).group ?? reds[0], what, file, red: reds, apply } })

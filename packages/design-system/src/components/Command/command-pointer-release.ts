@@ -20,6 +20,9 @@ import { isImeComposing } from '@/design-system/lib/ime-composition'
  * 清掉的方法:cmdk 沒有公開的「取消反白」,只有受控 `value`(它在 layout effect 裡寫進 state.value:
  * cmdk 1.1.1 `dist/index.mjs` `k(()=>{if(R!==void 0){let e=R.trim();n.current.value=e,E.emit()}},[R])`)。
  * 非受控時傳一次 `value=""`,下一次 render 收回(子層 cmdk 的 layout effect 先跑完,才輪到這裡的);受控時交給 consumer 的 onValueChange。
+ * 整塊藏起再打開(React `Activity`、重新載入)時 layout effect 會重跑,cmdk 每一列重新登記,沒有反白就自己選第一項、捲到它、回報給 consumer。
+ * 還在清掉的狀態:那一次不回報(`report`);非受控的在同一輪再清一次、把清單捲回原處。受控的 `value` 由 cmdk 自己寫回去 ——
+ * 藏著時 consumer 給了新的值就照那個值,不算還在清掉。
  */
 export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChange, onPointerMoveCapture, hasActiveOption }: {
   rootRef: React.RefObject<HTMLDivElement | null>
@@ -33,6 +36,22 @@ export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChang
   React.useLayoutEffect(() => {
     if (clearCursor) setClearCursor(false)
   }, [clearCursor])
+  const awayRef = React.useRef(false) // 整塊藏著(或正在打開、還沒輪到下面這一支)
+  React.useLayoutEffect(() => {
+    awayRef.current = false
+    let raf = 0
+    if (releasedAtRef.current) releasedAtRef.current = getLastUserInput()
+    if (releasedAtRef.current && value === undefined) {
+      const port = rootRef.current?.querySelector('[data-radix-scroll-area-viewport]'), top = port?.scrollTop
+      setClearCursor(true)
+      raf = requestAnimationFrame(() => port?.scrollTo?.({ top, behavior: 'instant' }))
+    }
+    return () => { awayRef.current = true; cancelAnimationFrame(raf) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在掛上與再打開時跑(上方說明);value 每次都是最新那一次渲染的
+  }, [])
+  const report = (next: string) => {
+    if (!(awayRef.current && releasedAtRef.current)) onValueChange?.(next)
+  }
   const handlePointerMoveCapture = (event: React.PointerEvent<HTMLDivElement>) => {
     onPointerMoveCapture?.(event)
     const root = rootRef.current
@@ -41,7 +60,7 @@ export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChang
     if (value !== undefined) onValueChange?.('')
     else setClearCursor(true)
   }
-  return { releasedAtRef, value: clearCursor ? '' : value, onPointerMoveCapture: handlePointerMoveCapture }
+  return { releasedAtRef, value: clearCursor ? '' : value, onValueChange: report, onPointerMoveCapture: handlePointerMoveCapture }
 }
 
 const DISABLED_OPTION_SELECTOR = '[cmdk-item][aria-disabled="true"]'
