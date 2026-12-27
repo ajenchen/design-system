@@ -383,23 +383,20 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       doc.removeEventListener('scroll', onScroll, true)
     }
   }, [keyboard, open])
-  const mountedNodeRef = React.useRef<T | null>(null)
+  const [mounted] = React.useState(() => new WeakSet<T>()) // 弱引用:收起後這裡還掛著,不留住關掉的那一份
   // 打開它的那一顆:觸發鈕跟著列一起卸載時 triggerRef 已經清空,關閉時還要從它原來的位置找落點
   const openedFromRef = React.useRef<HTMLElement | null>(null)
   const setRef = useComposedRefs<T>(React.useCallback(
     (node: T | null) => {
       if (keyboard) keyboard.contentRef.current = node
       // 新掛上的一份內容(每次打開一份):「互動過外面」從頭記
-      if (node && node !== mountedNodeRef.current) { interactedOutsideRef.current = false; earlyClosedRef.current = false; openedFromRef.current = keyboard?.triggerRef.current ?? null }
-      if (node) {
-        mountedNodeRef.current = node
-        pointAtContent(keyboard?.triggerRef.current, node)
-      }
+      if (node && !mounted.has(node)) { mounted.add(node); interactedOutsideRef.current = false; earlyClosedRef.current = false; openedFromRef.current = keyboard?.triggerRef.current ?? null }
+      if (node) pointAtContent(keyboard?.triggerRef.current, node)
       attachExitFocus(node)
       attachEarlyPress(node)
       attachItemRemoval(node)
     },
-    [keyboard, attachExitFocus, attachEarlyPress, attachItemRemoval],
+    [keyboard, mounted, attachExitFocus, attachEarlyPress, attachItemRemoval],
   ), ref)
   return {
     ref: setRef,

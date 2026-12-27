@@ -246,6 +246,7 @@ export function useCompositeFieldBlur<E extends FocusEventLike>({ popupId, extra
   const leave = React.useCallback((event: FocusEventLike) => {
     if (!insideRef.current) return
     insideRef.current = false
+    lastFocusRef.current = null // 事件指著彈出層裡的東西,離開後不留,否則關掉的那一份收不回記憶體
     const trigger = parts().trigger
     const fromTrigger = trigger && event.currentTarget instanceof Node && trigger.contains(event.currentTarget)
     latest.current.onBlur?.((trigger && !fromTrigger ? withFieldTarget(event, trigger) : event) as E)
@@ -256,6 +257,7 @@ export function useCompositeFieldBlur<E extends FocusEventLike>({ popupId, extra
   }, [])
   const blur = React.useCallback((event: FocusEventLike) => {
     if (latest.current.onBlur) compositeFieldBlur(event, parts(), leave)
+    else lastFocusRef.current = null // 進到下一個零件時 focus 會再記
   }, [parts, leave])
   const trigger = React.useMemo<FocusHandlers>(() => ({
     onFocus: (event) => { if (event.currentTarget instanceof Element) seenTriggerRef.current = event.currentTarget; focus(event) },

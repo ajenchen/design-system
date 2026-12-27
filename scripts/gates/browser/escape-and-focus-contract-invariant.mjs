@@ -776,7 +776,7 @@ const MUTANTS = [
     // F-bulk-remove 不連帶(BL-1368 起):只剩選單項那一顆時,清單往回找選單是誰開的,還認得打開那一刻的按鈕(openerOfLayer);那一條一起拿掉才會紅
     expectRed: ['F-menu', 'F-menu-fileviewer', 'F-self-focus-return', 'F-alert-return', 'F-remove-same-dialog'],
     // 2026-12-24 起由裡往外每一層都記 → 只留最裡面那一顆
-    apply: (src) => replaceOnce(src, /openerRef\.current = openerChainOf\(opener \?\? openerJustRemoved\(\)\)/, 'openerRef.current = openerChainOf(opener ?? openerJustRemoved()).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
+    apply: (src) => replaceOnce(src, /const chain = openerChainOf\(opener \?\? openerJustRemoved\(\)\)/, 'const chain = openerChainOf(opener ?? openerJustRemoved()).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
   },
   {
     id: 'self-focus-opener-unrecorded',
@@ -784,7 +784,7 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // F-open-landing-own 連帶(BL-1450):它的 autoFocus 那三格關閉後也要回打開它的按鈕
     expectRed: ['F-self-focus-return', 'F-open-landing-own'],
-    apply: (src) => replaceOnce(src, /if \(recordedRef\.current === content \|\| [^\n]+\) return\n/, 'if (content) return\n'),
+    apply: (src) => replaceOnce(src, /if \(inputAtOpen\.has\(content\) \|\| [^\n]+\) return [^\n]*\n/, 'if (content) return\n'),
   },
   {
     id: 'table-landing-unclaimed',
@@ -926,10 +926,11 @@ const MUTANTS = [
     // 批次動作列、Alert 裡開的確認框同理。
     // F-scroll-away:開著 Popover 把那一列捲走,表格要認出它是從哪一列開的才留得住那一列(BL-1234);產品自己給了浮層 id,觸發鈕的 aria-controls 對不上,只剩這份紀錄
     // F-self-focus-return(BL-1367):彈出面板裡的按鈕打開對話框、面板跟著關,要從這份紀錄找回打開面板的那一顆
+    // 自己關掉時還焦點也讀開啟者那一份,突變替它另外留一份:只斷「別人往回問」。
     // 打開時記在兩處:開啟者(layerOpeners)與觸發鈕(triggerAtOpen)。BL-1368 起往回找時兩處都認,只拿掉一處 F-menu-select 不會紅 → 兩處一起拿掉
     // F-menu-closes-side、F-remove-same-dialog 連帶:只靠觸發鈕那一處找回來的(單獨拿掉那一處的是 stranded-trigger-by-label-only)
     expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away'],
-    apply: (src) => replaceOnce(replaceOnce(src, /\n {4}if \(content && openerRef\.current\.some\([^\n]+\) layerOpeners\.set\(content, openerRef\.current\)\n/, '\n'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /\(content && recordedOpener\(content\)\)/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain)'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
     id: 'opener-lost-with-layer',
@@ -2577,7 +2578,7 @@ const MUTANTS = [
     what: '選單的內容帶產品自己的 id:按鈕指不到它(BL-1450 修前)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     expectRed: ['F-own-id-linked', 'F-own-id-focus'],
-    apply: (src) => replaceOnce(src, /\n {8}pointAtContent\([^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /\n {6}if \(node\) pointAtContent\([^\n]*/, ''),
   },
   {
     id: 'own-id-tabs-unlinked',

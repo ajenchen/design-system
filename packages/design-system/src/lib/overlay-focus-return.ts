@@ -494,17 +494,14 @@ export function useTriggerlessFocusReturn(modal: boolean): {
   /** 做出 Content 的 `onFocusCapture`(consumer 的先跑):內容自己先拿走焦點時,開啟者由這裡記 */
   recordOnFocusEntry: (consumer?: React.FocusEventHandler<HTMLDivElement>) => React.FocusEventHandler<HTMLDivElement>
 } {
-  const openerRef = React.useRef<OpenerChain>([])
-  /** 這一次打開已經記過開啟者的那個內容節點(每次打開都是新的節點) */
-  const recordedRef = React.useRef<Element | null>(null)
-  // 住在選單 / 浮層裡的開啟者,連它外面每一層的觸發鈕一起記
+  // 住在選單 / 浮層裡的開啟者,連它外面每一層的觸發鈕一起記;`restingFocusOf` 穿過受控、沒有觸發點的對話框時也讀這一份(BL-064)。
+  // 只記在內容節點底下(弱引用),不用 `useRef`:叫用的元件收起後還掛著,拿著的話關掉的那一份、開啟它的那張表都收不回記憶體
   const record = (content: Element | null, opener: HTMLElement | null) => {
-    recordedRef.current = content
-    openerRef.current = openerChainOf(opener ?? openerJustRemoved())
-    if (content) inputAtOpen.set(content, getLastUserInput())
-    for (const { el } of openerRef.current) rememberPlace(el)
-    // 記進「浮層 → 開啟者」(restingFocusOf 穿過受控、沒有觸發點的對話框時用;BL-064)
-    if (content && openerRef.current.some(({ el }) => el)) layerOpeners.set(content, openerRef.current)
+    if (!content) return
+    const chain = openerChainOf(opener ?? openerJustRemoved())
+    inputAtOpen.set(content, getLastUserInput())
+    for (const { el } of chain) rememberPlace(el)
+    layerOpeners.set(content, chain)
   }
   return {
     // FocusScope 派發 onOpenAutoFocus 時焦點還沒搬進來 → 讀到的是開啟者
@@ -515,7 +512,7 @@ export function useTriggerlessFocusReturn(modal: boolean): {
     recordOnFocusEntry: (consumer) => (event) => {
       consumer?.(event)
       const content = event.currentTarget
-      if (recordedRef.current === content || !content.contains(event.target)) return
+      if (inputAtOpen.has(content) || !content.contains(event.target)) return // 這一次打開已經記過(每次打開都是新的節點)
       record(content, cameFrom(event))
     },
     onCloseAutoFocus: (event) => {
@@ -523,7 +520,7 @@ export function useTriggerlessFocusReturn(modal: boolean): {
       const content = layerOf(event)
       const trigger = radixTriggerOf(content)
       // 有觸發點、而且接得住焦點:Radix 自己會還,這裡只接手指標造成的收起(不畫鍵盤框);沒有、或停用了:一律由這裡還
-      returnFocusToOpener(event, trigger ?? openerNow(openerRef.current), trigger && canTakeFocus(trigger) ? {} : { noTrigger: true, modal })
+      returnFocusToOpener(event, trigger ?? (content && recordedOpener(content)), trigger && canTakeFocus(trigger) ? {} : { noTrigger: true, modal })
     },
   }
 }
@@ -754,12 +751,12 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   const handledRef = React.useRef(false)
   const latest = React.useRef({ onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal })
   latest.current = { onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal }
-  const observed = React.useRef<{ node: HTMLElement; observer: MutationObserver } | null>(null)
-  React.useEffect(() => () => { observed.current?.observer.disconnect(); observed.current = null }, [])
+  /** 已經在看的節點。弱引用:叫用的元件收起後還掛著,拿著節點或觀察者的話,關掉的那一份收不回記憶體。觀察者由節點自己留著,節點沒了就一起沒了。 */
+  const [observed] = React.useState(() => new WeakSet<HTMLElement>())
   const ref = React.useCallback((node: HTMLElement | null) => {
     // Radix 每次重繪都換一支合併後的 ref(React 對同一個節點先給 null 再給節點):同一個節點不重掛,否則關閉那一下的變化會落在兩支觀察者之間、沒人看到
-    if (!node || observed.current?.node === node) return
-    observed.current?.observer.disconnect()
+    if (!node || observed.has(node)) return
+    observed.add(node)
     const doc = node.ownerDocument
     const trigger = radixTriggerOf(node)
     if (trigger) triggerAtOpen.set(node, trigger)
@@ -805,8 +802,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
       }
     })
     observer.observe(node, { attributes: true, attributeFilter: ['data-state'] })
-    observed.current = { node, observer }
-  }, [])
+  }, [observed])
   const handleCloseAutoFocus = React.useCallback((event: Event) => {
     if (handledRef.current) {
       handledRef.current = false

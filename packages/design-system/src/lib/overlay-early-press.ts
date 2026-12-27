@@ -35,7 +35,7 @@ export const isOverlayDeaf = (node: Element): boolean => deaf.get(node) === true
 export function useEarlyOutsidePress(onMissed: (press: PointerEvent) => void) {
   const latest = React.useRef(onMissed)
   latest.current = onMissed
-  const handled = React.useRef<Event | null>(null)
+  const [handled] = React.useState(() => new WeakSet<Event>()) // 弱引用:事件指著關掉的那一份,留著就收不回記憶體
   const attach = React.useCallback((node: HTMLElement | null) => {
     const win = node?.ownerDocument.defaultView
     if (!node || !win || deaf.has(node)) return
@@ -53,7 +53,7 @@ export function useEarlyOutsidePress(onMissed: (press: PointerEvent) => void) {
     const onBubble = (event: PointerEvent) => {
       if (event !== press) return
       press = null
-      if (handled.current === event || !node.isConnected || node.getAttribute('data-state') !== 'open') return
+      if (handled.has(event) || !node.isConnected || node.getAttribute('data-state') !== 'open') return
       if (event.target instanceof Node && node.contains(event.target)) return
       latest.current(event)
     }
@@ -61,8 +61,8 @@ export function useEarlyOutsidePress(onMissed: (press: PointerEvent) => void) {
     doc.addEventListener('pointerdown', onCapture, true)
     win.addEventListener('pointerdown', onBubble)
     win.setTimeout(() => { win.setTimeout(stop, 0) }, 0)
-  }, [])
-  return { attach, noteHandled: React.useCallback((event: Event) => { handled.current = event }, []) }
+  }, [handled])
+  return { attach, noteHandled: React.useCallback((event: Event) => { handled.add(event) }, [handled]) }
 }
 
 /** 與 Radix 按在外面時給的同一種事件(可以 preventDefault) */

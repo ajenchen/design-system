@@ -1707,6 +1707,13 @@ import { Popover } from '@/design-system/components/Popover/popover'
 import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { PopoverAnchor, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
+import { Select } from '@/design-system/components/Select/select'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { Input } from '@/design-system/components/Input/input'
 const names = ['工單', '通知方式', '負責人', '地區', '狀態', '更新日']
 const mk = (n: number) => Array.from({ length: n }, (_, r) => ({ id: 'r' + r, ...Object.fromEntries(names.map((h, i) => ['c' + i, h + (r + 1)])) }))
 const R3 = mk(3), R8 = mk(8), R40 = mk(40), R400 = mk(400)
@@ -1733,6 +1740,25 @@ function Focus({ sheet }: any) {
   const api = React.useRef<any>(null), [size, setSize] = React.useState<any>('md')
   Object.assign(window, { __focusCell: () => api.current.focusCell('r1', 'c1'), __size: setSize })
   return <Around><input id="search" aria-label="搜尋" /><T columns={LINKS} data={R8} size={size} maxHeight={200} spreadsheetMode={sheet} apiRef={api} /></Around>
+}
+// 每一種浮層各一個,全部一直掛著;「確認框」由表格裡的按鈕打開,__freeTable(false) 把那張表拿掉
+const Open = React.forwardRef<HTMLButtonElement, any>(({ kind, ...p }, ref) => <button ref={ref} type="button" data-free={kind} {...p}>{kind}</button>)
+const Note = () => <Input aria-label="備註" defaultValue="" />
+function Each() {
+  const [open, setOpen] = React.useState(''), [table, setTable] = React.useState(true), [, again] = React.useReducer((k: number) => k + 1, 0)
+  Object.assign(window, { __freeTable: setTable, __freeAgain: again })
+  const own = (kind: string) => ({ open: open === kind, onOpenChange: (on: boolean) => setOpen(on ? kind : '') }), opens = (kind: string) => <Open kind={kind} onClick={() => setOpen(kind)} />
+  return <><button type="button" id="alive">空</button><div style={{ height: 260 }} />
+    {opens('對話框')}<Dialog {...own('對話框')}><DialogContent height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Note /></DialogBody></DialogContent></Dialog>
+    {opens('側板')}<Sheet {...own('側板')}><SheetContent><SheetHeader><SheetTitle>備註</SheetTitle></SheetHeader><SheetBody><Note /></SheetBody></SheetContent></Sheet>
+    <Popover><PopoverTrigger asChild><Open kind="小面板" /></PopoverTrigger><PopoverContent aria-label="篩選"><Note /></PopoverContent></Popover>
+    <Popover {...own('沒有觸發鈕的小面板')}><PopoverAnchor asChild>{opens('沒有觸發鈕的小面板')}</PopoverAnchor><PopoverContent aria-label="篩選"><Note /></PopoverContent></Popover>
+    <DropdownMenu><DropdownMenuTrigger asChild><Open kind="選單" /></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+    <HoverCard openDelay={0} closeDelay={0}><HoverCardTrigger asChild><Open kind="名片" /></HoverCardTrigger><HoverCardContent>陳美玲</HoverCardContent></HoverCard>
+    <div data-free="下拉選單" style={{ width: 160 }}><Select aria-label="狀態" options={[{ value: 'a', label: '進行中' }, { value: 'b', label: '已完成' }]} value={null} onChange={noop} onBlur={noop} /></div>
+    <div data-free="日期" style={{ width: 160 }}><DatePicker aria-label="到期日" value={null} onChange={noop} /></div>
+    {table && <div data-free-table><T columns={cols({ 1: (c: any) => c.row.id === 'r0' ? opens('確認框') : null })} data={R3} /></div>}
+    <Dialog {...own('確認框')}><DialogContent height="hug"><DialogHeader><DialogTitle>刪除這一列?</DialogTitle></DialogHeader><DialogBody><Note /></DialogBody></DialogContent></Dialog></>
 }
 // 分頁表外面那一層:同一種排法各畫一對,左邊有分頁、右邊沒有(沒有的那一張根本沒有那一層),位置與樣子要相同
 const OUT: any = { 直排: 'flex flex-col gap-4', 橫排: 'flex gap-4', 兩欄: 'grid grid-cols-2 gap-4', 間距: 'space-y-4', 子項外距: '[&>*]:mb-4', 子項內距: '[&>*]:p-2', 分隔線: 'divide-y divide-divider', 平分: 'flex h-96 flex-col [&>*]:flex-1', 藏起: '[&>*:not(p)]:hidden', 會藏自己: 'max-sm:hidden', 子項定位: '[&>*]:absolute', 子項黏住: '[&>*]:sticky', 子項外框線: '[&>*]:outline-2', 子項半透明: '[&>*]:opacity-50', 樣樣都給: '[&>*]:m-1 [&>*]:p-1 [&>*]:w-40 [&>*]:min-w-10 [&>*]:max-w-80 [&>*]:h-40 [&>*]:min-h-10 [&>*]:max-h-80 [&>*]:flex-1 [&>*]:self-center [&>*]:order-1 [&>*]:col-span-2 [&>*]:border-4 [&>*]:rounded-none [&>*]:translate-x-1' }
@@ -1810,6 +1836,7 @@ const CASES: any = {
   'fill-attr': () => <Hide attr style={{ width: 700, height: 840 }}><Fill /></Hide>,
   'scroll-free': () => <T columns={PLAIN} data={R400} maxHeight={300} />,
   'close-free': () => <T columns={HELD} data={R40} rowActions={actions} maxHeight={300} enableRowDrag onRowReorder={noop} />,
+  'close-each': () => <Each />,
   blank: () => <button type="button" id="alive">空</button>, 'blank-2': () => <p>空的</p>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
@@ -2207,6 +2234,26 @@ const SOURCE_ROWS = [
       if (!item) throw new InstrumentError('選單沒有項目')
       return () => page.mouse.click(...item)
     }) },
+  { id: 'M-close-frees-each', group: 'close-each', show: 'blank', motion: 'no-preference', what: '元件一直掛著,浮層開了又關 → 關掉的那一份收得回來(對話框、側板、小面板、選單、名片、下拉選單、日期);從表格裡打開的確認框關掉、表格再拿掉 → 表格也收得回來(BL-1450)',
+    run: async ({ page, d }) => {
+      const cdp = await page.context().newCDPSession(page), kinds = ['對話框', '側板', '小面板', '沒有觸發鈕的小面板', '選單', '名片', '下拉選單', '日期', '確認框'], LAYER = '[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper] > *'
+      const spot = (sel) => page.evaluate((sel) => { const el = [...document.querySelectorAll(sel)].findLast((el) => el.checkVisibility({ visibilityProperty: true })), r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }, sel) // 不經 locator:它會拿著元素不放
+      await page.evaluate(() => window.__show('close-each')); await page.waitForFunction(() => !!document.querySelector('[data-free="確認框"]')); await d.settle(); await page.evaluate(() => { window.__freed = [] })
+      for (const kind of kinds) for (let k = 0; k < 2; k++) {
+        const at = await spot(`[data-free="${kind}"]`); await page.mouse.move(...at); if (kind !== '名片') { await page.mouse.down(); await page.mouse.up() }
+        await page.waitForFunction((sel) => !!document.querySelector(sel), LAYER).catch(() => { throw new InstrumentError(`${kind}沒有打開`) }); await d.settle()
+        await page.evaluate(([kind, sel]) => { for (const el of document.querySelectorAll(sel)) window.__freed.push([kind, new WeakRef(el)]) }, [kind, LAYER])
+        if (kind === '名片') await page.mouse.move(2, 2); else await page.keyboard.press('Escape')
+        await page.waitForFunction((sel) => !document.querySelector(sel), LAYER).catch(() => { throw new InstrumentError(`${kind}沒有關掉`) }); await d.settle()
+        await page.mouse.click(...await spot('#alive')); await d.settle()
+      }
+      await page.evaluate(() => { window.__freed.push(['表格', new WeakRef(document.querySelector('[data-free-table]'))]); window.__freeTable(false) }); await d.settle()
+      for (let i = 0; i < 3; i++) { await page.evaluate(() => window.__freeAgain()); await d.settle() } // React 自己留著上一次畫的那一份,到下一次重畫才放
+      await page.mouse.click(...await spot('#alive')); await d.settle()
+      for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
+      const kept = await page.evaluate(() => { const left = {}; for (const [kind, ref] of window.__freed) if (ref.deref()) left[kind] = (left[kind] ?? 0) + 1; return Object.entries(left).map(([kind, n]) => `${kind} ${n} 份`).join('、') })
+      return [!kept, kept ? `回收後還在:${kept}` : `${kinds.length} 種各開兩次、那張表,都不在了`]
+    } },
   { id: 'Q-hide-width-quiet', group: 'width', show: 'hide-width', what: '表格藏著時改寬、再打開 → 頁面不多丟「ResizeObserver loop」錯誤(BL-1399)',
     run: async ({ page, d }) => {
       await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', window.__countLoops = (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
@@ -2676,6 +2723,22 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /ref\.pressed = isOpen && worksOn\n/, '$&      if (ref.pressed) ref.deref = () => layer\n') },
   { id: 'given-back-kept', group: 'close-free', what: '用滑鼠關掉浮層後,一直記著焦點還給了哪一顆、是哪一下造成的,到下一次關浮層才換掉(修前)', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-click'],
     apply: (src) => replaceOnce(src, /givenBack\.set\(by, target\)/, 'Object.assign(giveBack, { by, target })') },
+  { id: 'closed-keeps-opener', group: 'close-each', what: '開啟它的那一顆記在一直掛著的元件上(修前):確認框關掉後,開它的整張表收不回來', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(replaceOnce(src, /const record = \(content: Element \| null, opener/, 'const kept = React.useRef<unknown>(null)\n  $&'), /layerOpeners\.set\(content, chain\)/, '$&; kept.current = chain') },
+  { id: 'closed-keeps-exit-node', group: 'close-each', what: '看收起那一刻的那一支直接拿著節點(修前)', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(src, /new WeakSet<HTMLElement>\(\)/, 'new Set<HTMLElement>()') },
+  { id: 'closed-keeps-menu-node', group: 'close-each', what: '選單直接拿著這次掛上的節點(修前)', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(src, /new WeakSet<T>\(\)/, 'new Set<T>()') },
+  { id: 'closed-keeps-press', group: 'close-each', what: '選單直接拿著最後處理過的那一下事件(修前)', file: 'lib/overlay-early-press.ts', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(src, /new WeakSet<Event>\(\)/, 'new Set<Event>()') },
+  { id: 'closed-keeps-height', group: 'close-each', what: '擺放那一支記打開時的高,直接拿著節點(修前)', file: 'lib/overlay-placement.ts', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(src, /new WeakMap<HTMLElement, OpenHeight>\(\)/, 'new Map<HTMLElement, OpenHeight>()') },
+  { id: 'closed-keeps-card', group: 'close-each', what: '名片關掉後還拿著看內容的觀察者(修前)', file: 'components/HoverCard/hover-card.tsx', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(src, /\n {4}observer\.current = null[^\n]*/, '') },
+  { id: 'closed-keeps-focus-event', group: 'close-each', what: '離開欄位後還留著最後一次焦點事件,欄位有接 onBlur 的(修前)', file: 'lib/composite-field-focus.ts', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(src, /\n {4}lastFocusRef\.current = null[^\n]*/, '') },
+  { id: 'closed-keeps-focus-event-plain', group: 'close-each', what: '離開欄位後還留著最後一次焦點事件,欄位沒接 onBlur 的(修前)', file: 'lib/composite-field-focus.ts', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(src, /\n {4}else lastFocusRef\.current = null[^\n]*/, '') },
   { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
     apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i, (\{[^}]*\})\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, $1)))') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],

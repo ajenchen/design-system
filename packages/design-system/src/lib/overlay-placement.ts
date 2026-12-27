@@ -110,7 +110,7 @@ function visibleEdgesOf(node: Element, viewport: OverlaySize): { top: number; bo
 }
 
 /** 這次打開以來的高。`pressed` = 上一次看的時候正被可用高壓著;`side` = 現在開在上下哪一側 */
-interface OpenHeight { node: HTMLElement; anchor: Element | null; closing?: boolean; pressed?: boolean; tallest: number; side?: OverlaySide }
+interface OpenHeight { anchor: Element | null; closing?: boolean; pressed?: boolean; tallest: number; side?: OverlaySide }
 
 /** 量好的大小:`height` = 現在內容全部攤開的高(左右兩側都放不下才讀);`tallest` = 這次打開以來最高的一次;`now` = 現在開在上下哪一側;`drawn` = 開在上下側時現在的內容多高(被可用高壓著 = 放不下,給無限大);`edges` = `visibleEdgesOf` */
 type MeasuredSize = OverlaySize & { tallest: number; now?: OverlaySide; drawn: number; edges: { top: number; bottom: number } }
@@ -144,7 +144,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   const watching = React.useRef<{ node: HTMLElement; stop: () => void } | null>(null)
   const unwatch = React.useCallback(() => { watching.current?.stop(); watching.current = null }, [])
   const nodeRef = React.useRef<HTMLElement | null>(null)
-  const openHeight = React.useRef<OpenHeight | null>(null)
+  const [openHeights] = React.useState(() => new WeakMap<HTMLElement, OpenHeight>()) // 弱引用:收起後這裡還掛著,不留住關掉的那一份
   const evaluate = React.useCallback(() => {
     const node = nodeRef.current
     const o = latest.current
@@ -161,9 +161,8 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
       }
       // 重新打開(換一個節點,或收到一半又打開)、換錨點 → 重新記
       const closing = node.dataset.state === "closed"
-      let open = openHeight.current
-      if (open?.node !== node || open.anchor !== reference.element || (open.closing && !closing)) open = { node, anchor: reference.element, tallest: 0 }
-      openHeight.current = open
+      let open = openHeights.get(node)
+      if (!open || open.anchor !== reference.element || (open.closing && !closing)) openHeights.set(node, open = { anchor: reference.element, tallest: 0 })
       open.closing = closing
       // Radix 還沒擺過(外殼上沒有可用高)→ 高還不算數:第一次提交常比停下後高(選項清單的搜尋列下一輪才收掉),記下來就會開錯邊
       const cap = popperSize(node.parentElement, "available-height")
@@ -189,7 +188,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     }
     if (!ownCap) node?.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR) // 交回 Radix 擺 → 上限也交回
     setPlacement((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
-  }, [])
+  }, [openHeights])
   const attach = React.useCallback((node: T | null) => {
     nodeRef.current = node
     if (!node) { queueMicrotask(() => { if (watching.current?.node !== nodeRef.current) unwatch() }); return }

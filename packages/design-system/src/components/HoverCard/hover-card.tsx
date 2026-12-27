@@ -112,6 +112,7 @@ function useNoTabStops() {
   const observer = React.useRef<MutationObserver | null>(null)
   return React.useCallback((content: HTMLElement | null) => {
     observer.current?.disconnect()
+    observer.current = null // 不留住關掉的那一張
     if (!content) return
     observer.current = new MutationObserver(() => { for (const el of content.querySelectorAll<HTMLElement>('*')) if (el.tabIndex >= 0) el.setAttribute('tabindex', '-1') })
     observer.current.observe(content, { childList: true, subtree: true, attributeFilter: ['tabindex'] })
