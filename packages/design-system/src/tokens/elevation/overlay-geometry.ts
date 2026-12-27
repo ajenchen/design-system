@@ -253,6 +253,14 @@ export function groupAlignOffset(triggerInset: number): number {
 }
 
 /**
+ * @internal 觸發點比看得到的外框矮時(日期區間兩端的按鈕:全文提示由按鈕出,外框是整個欄位),交給 Radix 的 `sideOffset`。
+ * Radix 從觸發點的邊量起,補上「觸發點離外框的距離」(`triggerInset`,上下相同),浮層才離外框 `OVERLAY_SIDE_OFFSET`。
+ */
+export function frameSideOffset(triggerInset: number): number {
+  return OVERLAY_SIDE_OFFSET + triggerInset
+}
+
+/**
  * 左右側浮層要不要改擺、改擺到哪(純函式)。回 `null` = 首選側或它的對側放得下 → 照 Radix(首選側放不下由碰撞翻到對側),畫面與改前相同。
  * 兩側都放不下:依序 **下方 → 上方**(align 跟著錨點在容器裡的位置,`anchorAlign`;`container` 不給 = 視窗);
  * 四側都放不下 → **空間最大的一側**,`sideOffset` 改成把浮層推回視窗內、離邊 `padding` 要的量(負值 = 蓋住錨點一部分;推回左右側時 align 照原本的)。

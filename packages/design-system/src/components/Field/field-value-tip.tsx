@@ -2,7 +2,7 @@
 import * as React from 'react'
 
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
-import { OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
+import { frameSideOffset } from '@/design-system/tokens/elevation/overlay-geometry'
 import { clippedTextInside, useFieldFocusTruncated } from '@/design-system/hooks/use-truncated'
 
 // ── 消費的 SSOT ──
@@ -55,7 +55,7 @@ export function ValueTip({ open, text, anchor, handlers }: { open: boolean; text
   return mounted ? (
     <Tooltip open={ready && open ? undefined : false}>
       <TooltipTrigger asChild><TipAnchor anchor={anchor} handlers={handlers} /></TooltipTrigger>
-      <TooltipContent ref={fromFrame} sideOffset={OVERLAY_SIDE_OFFSET + inset}>{text}</TooltipContent>
+      <TooltipContent ref={fromFrame} sideOffset={frameSideOffset(inset)}>{text}</TooltipContent>
     </Tooltip>
   ) : null
 }

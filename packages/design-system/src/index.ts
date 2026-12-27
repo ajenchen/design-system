@@ -925,6 +925,7 @@ export type {
 //   - tokens/elevation/overlay-geometry.ts:VIEWPORT_CORNER_OFFSET(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:anchorAlign(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:fieldMenuAlign(subpath 仍有)
+//   - tokens/elevation/overlay-geometry.ts:frameSideOffset(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:groupAlignOffset(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:lockedSideOffsets(subpath 仍有)
 //   - tokens/elevation/overlay-geometry.ts:repositionSubMenus(subpath 仍有)

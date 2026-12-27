@@ -1619,7 +1619,7 @@ const MUTANTS = [
     what: '日期區間的兩端照按鈕算距離,離外框只剩 4(BL-1450 修前)',
     file: 'components/Field/field-value-tip.tsx',
     expectRed: ['T-truncated-gap'],
-    apply: (src) => replaceOnce(src, /OVERLAY_SIDE_OFFSET \+ inset/, 'OVERLAY_SIDE_OFFSET'),
+    apply: (src) => replaceOnce(src, /frameSideOffset\(inset\)/, 'frameSideOffset(0)'),
   },
   {
     id: 'truncated-own-over-card',
