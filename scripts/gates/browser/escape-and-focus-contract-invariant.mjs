@@ -2723,7 +2723,8 @@ const MUTANTS = [
     id: 'virtual-focus-by-index',
     what: 'virtualScroll:記焦點在第幾列、不記哪一筆(前面多出幾筆就把焦點那一列移出 DOM;2026-12-25 前)',
     file: 'lib/windowed-rows.tsx',
-    expectRed: ['V-virtual-data'],
+    // 焦點那一列被移出頁面之後,焦點接到下一項、捲過去,所以量位置的三列也紅
+    expectRed: ['V-virtual-data', 'V-virtual-place', 'V-virtual-moved', 'V-virtual-grown'],
     apply: (src) => replaceOnce(replaceOnce(src, /setFocusedKey\(rowKey\((Number\(row\.dataset\.windowedRow\))\)\)/, 'setFocusedKey($1)'), /activeIndex \?\? indexOfKey\(count, rowKey, focusedKey\)/, 'activeIndex ?? Number(focusedKey ?? -1)'),
   },
   {
