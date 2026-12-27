@@ -26,6 +26,9 @@
  * @implements packages/design-system/src/components/Chart/chart.spec.md#定位 「自己寫的比例與高度照樣算數」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#視覺 token 「產品在 `tick` 傳了 `fill` 或 `style.fill`、給軸 `stroke`、或用 class 給色,就照產品的」
  * @implements packages/design-system/src/components/Chart/chart.spec.md#滑過指示(Recharts 叫 tooltip cursor) 「帶 = `--neutral-hover`,不描邊,跟資料表格列滑過同一色」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「提示改寫滑鼠底下現在那一格」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「收掉之後換資料不會自己跑回來;滑鼠不在圖上、用方向鍵看資料點時,留在那一筆」
+ * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「產品的 `onMouseMove` 不會因此多收到」
  * 浮層快捷鍵的作用域必須限定在自己那一區(2026-09-08)
  *
  * FileViewer 的 window keydown 舊版只排除 input / textarea / contentEditable,其餘一律接手。
@@ -77,6 +80,7 @@ const ICON_OF = `(el) => { const svg = el?.querySelector('svg'); return ([...(sv
 // ── 原始碼段:檔案與媒體元件的按鍵、縮放與容器(FileViewer / Carousel / FileUpload / FileItem)──────────────
 const MEDIA_HARNESS = `
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
@@ -119,6 +123,32 @@ const SALES = [{ month: '一月', amount: 3 }, { month: '二月', amount: 5 }]
 const chart = (own: any = {}) => <ChartContainer config={{ amount: { label: '金額' } }} {...own}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /></BarChart></ChartContainer>
 const BOX_LAYOUTS = ['', 'block', 'flex', 'flex flex-col', 'grid', 'flex items-center justify-center']
 const inRatio = (ratio: number, layout: string, own?: any, key?: string) => <div key={key ?? ratio + layout} data-cell={(ratio.toFixed(2) + ' ' + layout).trim()} style={{ width: 400 }}><AspectRatio ratio={ratio} className={layout}>{chart(own)}</AspectRatio></div>
+const CHART_CONFIG = { amount: { label: '金額' } }, STILL = { dataKey: 'amount', isAnimationActive: false }, TIP = <Tooltip isAnimationActive={false} />
+const nth = (count: number, at = (i: number) => i) => Array.from({ length: count }, (_, i) => ({ month: '第' + (i + 1) + '筆', amount: i + 1, at: at(i) }))
+const OwnChart = ({ rows, hear }: any) => <LineChart data={rows} {...hear}><XAxis dataKey="month" />{TIP}<Line {...STILL} /></LineChart>
+const SwapData = () => {
+  const [step, setStep] = React.useState(0)
+  w.__step = (n: number) => flushSync(() => setStep(n))
+  const rows = nth(step ? 24 : 6), box = (cell: string, chart: any) => <div data-cell={cell}><ChartContainer config={CHART_CONFIG}>{chart}</ChartContainer></div>
+  const byTime = (data: any, domain: any) => <LineChart data={data}><XAxis dataKey="at" type="number" domain={domain} allowDataOverflow />{TIP}<Line {...STILL} /></LineChart>
+  return <div style={{ width: 400 }}>
+    {box('折線', <LineChart data={rows}><XAxis dataKey="month" />{TIP}<Line {...STILL} /></LineChart>)}
+    {box('橫條', <BarChart data={rows} layout="vertical"><XAxis type="number" /><YAxis type="category" dataKey="month" />{TIP}<Bar {...STILL} /></BarChart>)}
+    {box('每條線自己帶資料', <LineChart><XAxis dataKey="month" allowDuplicatedCategory={false} />{TIP}<Line data={rows} {...STILL} /></LineChart>)}
+    {box('包成自己的元件', <OwnChart rows={rows} />)}
+    {box('時間軸,筆數一樣、位置變', byTime(nth(11, step ? (i) => (i < 10 ? i * 2 : 100) : (i) => i * 10), [0, 100]))}
+    {box('時間軸,資料一樣、範圍變', byTime(ELEVEN, step ? [0, 50] : [0, 100]))}
+  </div>
+}
+const ELEVEN = nth(11, (i) => i * 10)
+// 產品在事件裡加一筆(停在最右邊就載入更多;到 30 筆為止,弄壞時才停得下來、量得到次數)。[聽哪個事件, 寫在外框上, 圖表包成自己的元件(事件寫在元件裡面), 只聽、不加]
+const HEARD: any = { '聽在圖表': ['onMouseMove'], '聽在外框': ['onMouseMove', true], '包成自己的元件': ['onMouseMove', false, true], '聽滑鼠進來': ['onMouseEnter'], '外框聽滑鼠離開': ['onMouseOut', true], '包成自己的元件,聽滑鼠進來': ['onMouseEnter', false, true, true] }
+const HeardChart = ({ cell }: any) => {
+  const [event, outside, own, still] = HEARD[cell], [count, setCount] = React.useState(12), [, redraw] = React.useState(0)
+  const heard = { [event]: () => { w.__heard[cell] = (w.__heard[cell] ?? 0) + 1; if (!still) setCount((n) => Math.min(n + 1, 30)) } }, on = outside ? {} : heard
+  w.__add[cell] = () => flushSync(() => setCount((n) => n + 6)); w.__redraw[cell] = () => flushSync(() => redraw((n) => n + 1))
+  return <div data-cell={cell}><ChartContainer config={CHART_CONFIG} {...(outside ? heard : {})}>{own ? <OwnChart rows={nth(count)} hear={on} /> : <LineChart data={nth(count)} {...on}><XAxis dataKey="month" />{TIP}<Line {...STILL} /></LineChart>}</ChartContainer></div>
+}
 const KINDS = ${JSON.stringify(FILE_KINDS.map(([name]) => name))}
 const CASES: Record<string, () => React.ReactNode> = {
   viewer,
@@ -179,6 +209,8 @@ const CASES: Record<string, () => React.ReactNode> = {
       {box('散佈', 'line', <ScatterChart><XAxis type="number" dataKey="amount" /><YAxis type="number" dataKey="amount" /><Tooltip defaultIndex={1} /><Scatter data={SALES} isAnimationActive={false} /></ScatterChart>)}
     </div>)}</div>
   },
+  'chart-data-swap': () => <SwapData />,
+  'chart-data-heard': () => { w.__heard = {}; w.__add = {}; w.__redraw = {}; w.__heardCells = Object.keys(HEARD); return <div style={{ width: 400 }}>{Object.keys(HEARD).map((cell) => <HeardChart key={cell} cell={cell} />)}</div> },
   'chart-alone': () => <div style={{ width: 400 }}><div data-cell="單獨放">{chart()}</div><AspectRatio ratio={1}><div data-cell="隔一層">{chart()}</div></AspectRatio></div>,
   // 裡面那張只放空的 svg:recharts 的圖表放在另一張裡面時一律用外層的寬高(ResponsiveContainer 的設計),放真的圖表量不到自己的比例
   'chart-nested': () => <div style={{ width: 400 }}><AspectRatio ratio={1}><ChartContainer config={{ amount: { label: '金額' } }}><BarChart data={SALES}><Bar dataKey="amount" isAnimationActive={false} /><Tooltip active defaultIndex={0} content={() => <div data-cell="提示裡的圖表" style={{ width: 160 }}><ChartContainer config={{ amount: { label: '金額' } }}><svg width="10" height="10" /></ChartContainer></div>} /></BarChart></ChartContainer></AspectRatio></div>,
@@ -482,6 +514,9 @@ const chartCells = (page) => page.evaluate(() => [...document.querySelectorAll('
   const size = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }
   return { cell: cell.dataset.cell, chart: size(cell.querySelector('[data-chart]')), box: size(cell.querySelector('[data-radix-aspect-ratio-wrapper]') ?? cell) }
 }))
+const chartTip = (page, cell) => page.evaluate((c) => { const box = document.querySelector(`[data-cell="${c}"] .recharts-tooltip-wrapper`); return !box || getComputedStyle(box).visibility === 'hidden' ? '' : box.innerText.replace(/\s+/g, ' ').trim() }, cell)
+/** 圖表裡離左邊七成、離上面四成五的那一點 */
+const inChart = async (page, cell) => { const chart = page.locator(`[data-cell="${cell}"] .recharts-surface`); await chart.scrollIntoViewIfNeeded(); const box = await chart.boundingBox(); return [box.x + box.width * 0.7, box.y + box.height * 0.45] }
 const chartRow = (id, what, ok, extra = {}) => ({ id, group: 'chart-ratio', show: id, what, ...extra, run: async ({ page }) => {
   const cells = await chartCells(page), bad = cells.filter((c) => !ok(c))
   return [cells.length > 0 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」圖 ${c.chart.join('×')} / 框 ${c.box.join('×')}`).join(';') : `${cells.length} 格`]
@@ -531,6 +566,53 @@ const MEDIA_ROWS = [
     const bad = cells.filter((c) => c.got !== c.want)
     return [cells.length === 18 && bad.length === 0, bad.length ? bad.map((c) => `「${c.cell}」${c.got || '找不到指示'},應是 ${c.want}`).join(';') : `${cells.length} 格`]
   } },
+  { id: 'chart-tooltip-follows-data', group: 'chart-tooltip-data', show: 'chart-data-swap', what: '滑鼠停在圖上不動、換了資料或座標軸的範圍 → 提示寫滑鼠底下現在那一格,跟再動 1px 之後一樣(圖表的資料、每條線自己的資料、圖表包成自己的元件、筆數一樣但位置變、範圍變)', run: async ({ page, d }) => {
+    const bad = []
+    for (const [cell, to] of [['折線', 1], ['折線', 0], ['橫條', 1], ['每條線自己帶資料', 0], ['包成自己的元件', 1], ['時間軸,筆數一樣、位置變', 1], ['時間軸,資料一樣、範圍變', 1]]) {
+      await page.mouse.move(0, 0); await page.evaluate((n) => window.__step(n), 1 - to); await d.settle()
+      const [x, y] = await inChart(page, cell)
+      await page.mouse.move(x, y); await d.settle(); const before = await chartTip(page, cell)
+      await page.evaluate((n) => window.__step(n), to); await d.settle(); const still = await chartTip(page, cell)
+      await page.mouse.move(x + 1, y); await d.settle(); const moved = await chartTip(page, cell)
+      if (!before || !moved || before === moved) throw new InstrumentError(`${cell}:換之前與之後滑鼠底下是同一格(${before} / ${moved}),量不出差別`)
+      if (still !== moved) bad.push(`${cell}${to ? '' : '(換回去)'}:寫「${still}」,滑鼠底下是「${moved}」`)
+    }
+    return [bad.length === 0, bad.length ? bad.join(';') : '六種換法都對,筆數變多變少都對']
+  } },
+  { id: 'chart-tooltip-stays-closed', group: 'chart-tooltip-closed', show: 'chart-data-swap', what: '提示已經收掉(滑鼠離開、手指點開後碰別的地方)再換資料 → 不自己跑回來;只用鍵盤看資料點時,換資料後留在那一筆', run: async ({ page, d }) => {
+    const bad = [], [x, y] = await inChart(page, '折線'), step = async (n) => { await page.evaluate((n) => window.__step(n), n); await d.settle(); return chartTip(page, '折線') }
+    await page.mouse.move(x, y); await d.settle(); if (!await chartTip(page, '折線')) throw new InstrumentError('滑過折線圖沒有提示')
+    await page.mouse.move(-5, y); await d.settle(); if (await chartTip(page, '折線')) throw new InstrumentError('滑鼠離開視窗後提示還在')
+    if (await step(1)) bad.push('滑鼠離開視窗之後')
+    // 手指點過之後,Recharts 等到碰圖表外面才收;頁面上的滑鼠不動,所以跟真的手指一樣沒有 mouseleave
+    await page.mouse.move(x, y); await d.settle()
+    await page.evaluate(([x, y]) => { document.elementFromPoint(x, y).dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'touch', clientX: x, clientY: y })); document.body.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'touch' })) }, [x, y])
+    await d.settle(); if (await chartTip(page, '折線')) throw new InstrumentError('手指碰別的地方之後提示還在')
+    if (await step(0)) bad.push('手指碰別的地方之後')
+    await page.mouse.move(0, 0)
+    await page.locator('[data-cell="折線"] .recharts-surface').focus(); await page.keyboard.press('ArrowRight'); await d.settle()
+    const byKey = await chartTip(page, '折線'), kept = await step(1)
+    if (!byKey || kept !== byKey) bad.push(`方向鍵停在「${byKey}」,換資料後變「${kept}」`)
+    return [bad.length === 0, bad.length ? bad.join(';') : '三種情況都對']
+  } },
+  { id: 'chart-tooltip-move-is-real', group: 'chart-tooltip-heard', show: 'chart-data-heard', what: '產品在 `onMouseMove` 裡換資料(停在最右邊就載入更多)→ 滑鼠真的動一次就只收到一次,不自己一直換下去;剛動完就換資料時那一次不漏;沒換東西的重畫不補送', run: async ({ page, d }) => {
+    const bad = []
+    for (const cell of await page.evaluate(() => window.__heardCells)) {
+      await page.mouse.move(0, 0); await d.settle()
+      const [x, y] = await inChart(page, cell), heard = () => page.evaluate((c) => window.__heard[c] ?? 0, cell), run = async (what, want, act) => { const from = await heard(); await act(); await d.settle(); await page.waitForTimeout(200); const got = await heard() - from; if (got !== want) bad.push(`${cell},${what}:收到 ${got} 次,應是 ${want} 次`) }
+      const add = () => page.evaluate((c) => window.__add[c](), cell)
+      // 滑過去的路上「離開」本來就會收到好幾次,那一格只看換資料
+      if (cell === '外框聽滑鼠離開') { await page.mouse.move(x, y); await d.settle(); await run('滑鼠沒動、資料從外面換', 0, add); continue }
+      await run('滑鼠進來', 1, () => page.mouse.move(x, y))
+      await run('滑鼠沒動、沒換東西的重畫', 0, () => page.evaluate((c) => window.__redraw[c](), cell))
+      if (cell === '包成自己的元件,聽滑鼠進來') continue // 自己的元件裡聽「進來」的會收到補送的那一次,分不出來(規格寫明)
+      await run('滑鼠沒動、資料從外面換', 0, add)
+      // 同一輪事件裡先動、再換資料:Recharts 還沒把那一次交給產品
+      await run('剛動完就換資料', cell === '聽滑鼠進來' ? 0 : 1, () => page.evaluate(([c, x, y]) => { document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y })); window.__add[c]() }, [cell, x + 2, y]))
+    }
+    return [bad.length === 0, bad.length ? bad.join(';') : '六種聽法都對']
+  } },
+
   // 要排第一:整頁第一次打開檢視器(圖片那一段程式才剛載入)時才會漏接,之後的列就量不到了
   { id: 'viewer-image-failed-fast', group: 'viewer-failed', show: 'blank', what: '圖片壞得比一般 effect 早(內嵌的壞圖、已失效的本機網址)→ 照樣換成說明', run: async ({ page }) => {
     // 先後由這裡決定,不靠放慢 CPU 去湊(機器忙的時候順序會反過來,弄壞也不紅):ImageRenderer 的一般 effect 讀 `complete` 那一刻就讓圖失敗 ——
@@ -1110,6 +1192,22 @@ const MEDIA_MUTANTS = [
     css: '.chart-recharts .recharts-tooltip-cursor[stroke="#ccc"] { stroke: var(--border); }' },
   { id: 'chart-line-taken-for-band', group: 'chart-cursor', what: '有 fill 就當成帶、不描邊(線也有 fill,整條不見)', red: ['chart-cursor'],
     css: '.chart-recharts .recharts-tooltip-cursor[fill="#ccc"] { stroke: none; }' },
+  { id: 'chart-tooltip-stays', group: 'chart-tooltip-data', what: '換資料後不重算停在哪一格(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-follows-data'],
+    apply: (s) => replaceOnce(s, /\n {4}plot\.parentElement\?\.dispatchEvent[^\n]*/, '') },
+  { id: 'chart-tooltip-own-data-missed', group: 'chart-tooltip-data', what: '只看圖表自己的資料,不看每條線的資料、座標軸的範圍、包成自己的元件的', file: CHART, red: ['chart-tooltip-follows-data'],
+    apply: (s) => replaceOnce(s, /sameContent\(was, chart\)/, '(was as any)?.props?.data === (chart as any)?.props?.data') },
+  { id: 'chart-tooltip-tells-product', group: 'chart-tooltip-heard', what: '補送的是「移動」,產品的 onMouseMove 收得到', file: CHART, red: ['chart-tooltip-move-is-real'],
+    apply: (s) => replaceOnce(replaceOnce(s, /plot\.parentElement\?\.(?=dispatchEvent)/, 'plot.'), /MouseEvent\('mouseout'/, "MouseEvent('mousemove'") },
+  { id: 'chart-tooltip-tells-enter', group: 'chart-tooltip-heard', what: '補送的那一次也交給圖表的 onMouseEnter', file: CHART, red: ['chart-tooltip-move-is-real'],
+    apply: (s) => replaceOnce(s, /if \(e\.nativeEvent !== mouse\.replay\) (?=heard)/, '') },
+  { id: 'chart-tooltip-bubbles-out', group: 'chart-tooltip-heard', what: '補送的那一次傳到圖表外框', file: CHART, red: ['chart-tooltip-move-is-real'],
+    apply: (s) => replaceOnce(s, /if \(e\.nativeEvent === mouse\.replay\) e\.stopPropagation\(\); else /, '') },
+  { id: 'chart-tooltip-every-redraw', group: 'chart-tooltip-heard', what: '每次重畫都補送,不比內容', file: CHART, red: ['chart-tooltip-move-is-real'],
+    apply: (s) => replaceOnce(s, / \|\| sameContent\(was, chart\)/, '') },
+  { id: 'chart-tooltip-back-after-leave', group: 'chart-tooltip-closed', what: '滑鼠離開後還記著最後的位置', file: CHART, red: ['chart-tooltip-stays-closed'],
+    apply: (s) => replaceOnce(s, /\n {4}host\.addEventListener\('mouseleave', drop\)/, '') },
+  { id: 'chart-tooltip-back-after-tap', group: 'chart-tooltip-closed', what: '手指碰別的地方之後還記著點過的位置', file: CHART, red: ['chart-tooltip-stays-closed'],
+    apply: (s) => replaceOnce(s, /\n {4}for \(const type of outside\) document\.addEventListener[^\n]*/, '') },
   { id: 'viewer-steals-combos', group: 'viewer', what: 'FileViewer 不看修飾鍵', file: VIEWER, red: ['viewer-combo'],
     apply: (s) => replaceOnce(s, /if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.altKey\) return\n/, '\n') },
   { id: 'viewer-forgets-manual', group: 'viewer', what: '只有滾輪 / 捏合 / 雙擊算手動縮放', file: IMAGE, red: ['viewer-key-zoom-info', 'viewer-fast-zoom-info', 'viewer-zero-resize'],
@@ -1248,7 +1346,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{<span role="status">/, 'description={<span role="status" data-file-content="">') },
 ]
 /** 每一組的一列大約幾秒(2026-12-27 本機量的;沒寫的約 1 秒)。只給分片排時間用,不影響判定 */
-const GROUP_SECS = { wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
+const GROUP_SECS = { 'chart-tooltip-data': 5, 'chart-tooltip-heard': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
 const secs = Object.fromEntries(MEDIA_ROWS.map((row) => [row.id, GROUP_SECS[row.group] ?? 1]))
 const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, shard: SHARD, secs, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置);分片時 storybook 那一段只在第 0 片跑

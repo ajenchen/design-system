@@ -80,13 +80,67 @@ function usePieOutOfTabOrder(ref: React.RefObject<HTMLDivElement | null>) {
   }, [ref])
 }
 
+/**
+ * 兩次畫的內容一不一樣:逐項比到底,每次畫都重新組的資料、寫在行內的設定只要值一樣就算一樣。
+ * 函式不算(每次畫都是新的,也不決定滑鼠底下是哪一格);看不懂的物件、太深的當成不一樣。
+ */
+function sameContent(a: unknown, b: unknown, depth = 0): boolean {
+  if (Object.is(a, b) || (typeof a === 'function' && typeof b === 'function')) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || depth > 6) return false
+  if (React.isValidElement(a)) return React.isValidElement(b) && a.type === b.type && sameContent(a.props, b.props)
+  if (!Array.isArray(a) && Object.getPrototypeOf(a) !== Object.prototype) return Object.is(a.valueOf(), b.valueOf())
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((key) => sameContent(a[key as never], b[key as never], depth + 1))
+}
+
+type Chart = React.ReactElement<{ onMouseEnter?: (state: unknown, e: React.MouseEvent) => void }> | undefined
+
+/**
+ * 滑鼠停著不動、換了資料或座標軸的範圍:提示改寫滑鼠底下現在那一格。Recharts 只在滑鼠進來、移動時算「停在第幾格」、存起來
+ * (3.11.3 `state/mouseEventsMiddleware.js`),換了不重算,提示就留在舊的那一格。這裡換完之後,照最後的位置再送一次「滑鼠進來」給它。
+ * 送的是進來、不是移動:產品的 `onMouseMove` 不會收到,在那裡換資料的(停在最右邊就載入更多)才不會自己一直換下去。
+ */
+function useTooltipFollowsData(ref: React.RefObject<HTMLDivElement | null>, chart: Chart, onMouseOut: ChartContainerProps['onMouseOut']) {
+  const mouse = React.useRef<{ last?: MouseEvent | null; replay?: Event; drawn: Chart }>({ drawn: chart }).current
+  React.useEffect(() => {
+    const host = ref.current
+    if (!host) return
+    const keep = (e: MouseEvent) => { mouse.last = e }
+    // 手指點開的提示沒有 mouseleave,碰到圖表外面才收(同 Recharts `chart/RechartsWrapper.js` releaseTap);不跟著忘掉,收掉的提示會自己跑回來
+    const drop = (e: Event) => { if (e.target === host || !host.contains(e.target as Node)) mouse.last = null }
+    const outside = ['pointerdown', 'pointermove']
+    host.addEventListener('mousemove', keep)
+    host.addEventListener('mouseleave', drop)
+    for (const type of outside) document.addEventListener(type, drop, true)
+    return () => {
+      host.removeEventListener('mousemove', keep)
+      host.removeEventListener('mouseleave', drop)
+      for (const type of outside) document.removeEventListener(type, drop, true)
+    }
+  }, [ref, mouse])
+  React.useEffect(() => {
+    const was = mouse.drawn, plot = ref.current?.querySelector('.recharts-wrapper')
+    mouse.drawn = chart
+    if (!mouse.last || !plot || sameContent(was, chart)) return
+    const { clientX, clientY } = mouse.last
+    // React 的 onMouseEnter 由「離開外面那一層、進到這一層」的 mouseout 算出來,只有圖表自己收到
+    plot.parentElement?.dispatchEvent((mouse.replay = new MouseEvent('mouseout', { bubbles: true, clientX, clientY, relatedTarget: plot })))
+  })
+  const heard = chart?.props?.onMouseEnter
+  return {
+    chart: heard ? React.cloneElement(chart, { onMouseEnter: (state, e) => { if (e.nativeEvent !== mouse.replay) heard(state, e) } }) : chart,
+    onMouseOut: (e: React.MouseEvent<HTMLDivElement>) => { if (e.nativeEvent === mouse.replay) e.stopPropagation(); else onMouseOut?.(e) },
+  }
+}
+
 const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
-  ({ id, className, children, config, ...props }, ref) => {
+  ({ id, className, children, config, onMouseOut, ...props }, ref) => {
     const uniqueId = React.useId()
     const innerRef = React.useRef<HTMLDivElement | null>(null)
     // 外面的 ref 拿到同一個元素;清理函式照 React 自己的規則跑
     React.useImperativeHandle(ref, () => innerRef.current as HTMLDivElement, [])
     usePieOutOfTabOrder(innerRef)
+    const follow = useTooltipFollowsData(innerRef, children as Chart, onMouseOut)
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
     const ctxValue = React.useMemo(() => ({ config }), [config])
@@ -130,10 +184,11 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
             className,
           )}
           {...props}
+          onMouseOut={follow.onMouseOut}
         >
           <ChartStyle id={chartId} config={config} />
           <RechartsPrimitive.ResponsiveContainer>
-            {children}
+            {follow.chart}
           </RechartsPrimitive.ResponsiveContainer>
         </div>
       </ChartContext.Provider>
