@@ -21,6 +21,8 @@ import { toWebUrl } from './link-url'
 import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-keys'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { FieldError } from '@/design-system/components/Field/field'
+import { useRenderedValueTip } from '@/design-system/components/Field/field-value-tip'
+import { markFocusWithin } from '@/design-system/lib/radix-open-guard'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { keepFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { afterFocusLands } from '@/design-system/lib/focus-landing'
@@ -390,6 +392,9 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const releaseErrorRef = React.useRef<(() => void) | null>(null)
     const inputRef = React.useRef<HTMLInputElement | null>(null)
     const pencilRef = React.useRef<HTMLButtonElement | null>(null)
+    // 有框的連結(編輯、唯讀):全名由外框出;鍵盤停在連結上也出,停在鉛筆上由鉛筆自己出。檢視沒有框,由連結自己出
+    const linkTip = useRenderedValueTip<HTMLSpanElement>((isEditable || resolvedMode === 'readonly') && value && isLinkable(value) ? linkDisplayText(value, label) : null)
+    const linkFrame = { ref: linkTip.frame, ...linkTip.frameProps({ onFocus: (e: React.FocusEvent<HTMLElement>) => { if (!pencilRef.current?.contains(e.target)) markFocusWithin(e) } }) }
     // 草稿跟外部值同步、鍵盤結算後焦點去哪(use-link-draft-sync.ts)
     const { returnFocusRef, baseRef } = useLinkDraftSync({ value, valueIsLink: !!value && toWebUrl(value) != null, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef })
 
@@ -596,6 +601,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       const displayText = value ? linkDisplayText(value, label) : null
       const frame = (content: React.ReactNode) => (
         <div
+          {...linkFrame}
           // readonly:整個外殼開連結(見 renderLinkAnchor;`relative` = 延伸範圍到外殼為止)
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, size, width: fieldWidthVariant(width) }), resolvedMode === 'readonly' && !linkHitAreaFromHost && 'relative', className)}
           style={fieldWidthStyle(width)}
@@ -606,9 +612,10 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           // 否則 axe 把灰化連結文字當一般文字誤報 color-contrast(modes / 色彩對照 / 尺寸對照三則 story)
           aria-disabled={resolvedMode === 'disabled' || undefined}
         >
-          <span className={cn('flex-1', LINK_HOST_CLASS)}>
+          <span {...linkTip.slot} className={cn('flex-1', LINK_HOST_CLASS)}>
             {content}
           </span>
+          {linkTip.tip}
         </div>
       )
       if (!value || !displayText) return frame(<span className={cn('block truncate', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>)
@@ -622,6 +629,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     if (showLink) {
       return (
         <div
+          {...linkFrame}
           // 2026-07-05 D4:link 顯示分支同樣接 error(errorProp / fieldCtx.invalid)紅框,
           // 否則 <Field invalid> 下 link state 完全無 error 呈現
           // 框裡 Pencil 以外都開連結(2026-11-06 user「照①乙②b」,link-input.spec.md「Link 狀態」):連結延伸鋪滿外框(含看得見的 1px 邊框,
@@ -635,7 +643,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         >
           {/* 連結盒子 = 文字本身、太長時縮到欄寬截斷 —— 由連結自己保證(renderLinkAnchor 的 inline-block + max-w-full),所有模式同一句;
               點擊範圍另由延伸區鋪滿外框。flex 外層保留:讓截斷吃得到外框扣掉鉛筆後的寬度。 */}
-          <span className="flex-1 min-w-0 flex">
+          <span {...linkTip.slot} className="flex-1 min-w-0 flex">
             {value && renderLinkAnchor(value, label, true, valueIcon)}
           </span>
           <ItemInlineAction
@@ -643,6 +651,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
             size={size ?? 'md'}
             action={{ icon: Pencil, label: t('link-input', 'editLink', '編輯連結'), onClick: handleEdit }} // i18n-allow: DS default inline-action label
           />
+          {linkTip.tip}
         </div>
       )
     }

@@ -304,7 +304,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   // Merge ref:forward to parent + capture for ResizeObserver
   // 唯讀、停用、只有一個人:名字放不下時滑過外框任何一處都由外框出全名(BL-1433);唯讀的頭像有自己的名片,滑到它那裡不出
   const sole = resolvedMode !== 'edit' && resolvedMode !== 'view' && selectedKeys.length === 1 ? resolvePerson((isMulti ? (value as PersonValue[])[0] : value) as PersonValue).name : null
-  const nameTip = useFieldFocusTruncated<HTMLDivElement>(sole != null, [sole], true), tipHandlers = React.useRef<TipHandlers>({})
+  const nameTip = useFieldFocusTruncated<HTMLDivElement>(sole != null, [sole]), tipHandlers = React.useRef<TipHandlers>({})
   const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref, nameTip.ref)
 
   // ── mode='view' ────────────────────────────────────────────────────────

@@ -193,7 +193,7 @@ PeoplePicker 永遠支援搜尋（內部使用 `Command` / cmdk）——因為�
 | Avatar 左 inset | 本 spec「Avatar 左 inset SSOT」段 |
 | Avatar+人名視覺 | `person-display.tsx` `PersonDisplay`(共享 renderer:單選 `selectedItemRenderer`、多人 1 位 `tagRenderer`、`MultiPersonDisplay` 剩 1 人的回退都畫它)|
 | 互動:滑過 / 聚焦頭像只出名片,**不出移除 ×** | 單人那一份 —— `person-display.tsx` `PersonDisplay` **型別上不收 `onRemove`**(再傳進去 `npm run build:lib` 紅;型別對照組 = `people-picker.stories.tsx` 的 `@ts-expect-error`);瀏覽器閘 `scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs`(編輯態滑過頭像,單人 vs 多人 1 位:兩格都沒有移除鈕、頭像那一塊逐像素相同;對照組 = 在多人 1 位那格放回 × 必紅)|
-| 人名按空間 ellipsis,放不下時滑過看全名;唯讀、停用時滑過整個外框都看得到(頭像出名片的那一塊除外) | `person-display.tsx` `PersonDisplay` 名字那一格 `TruncatedText`;唯讀、停用 = `people-picker.tsx` 的 `ValueTip` |
+| 人名按空間 ellipsis,放不下時滑過看全名;有框時滑過整個外框都看得到(頭像出名片的那一塊除外) | `person-display.tsx` `PersonDisplay` 名字那一格 `TruncatedText`;有框 = 整個欄位(`truncated-text.spec.md`「觸發欄位裡的純文字值」),唯讀、停用在 `people-picker.tsx` 的 `ValueTip` |
 | Placeholder ellipsis(inline-search active 時)| `field-wrapper.tsx#bareInputStyles` 含 `truncate` |
 | Empty-state inline-search placeholder(未選時 → trigger empty placeholder) | `select.tsx` `triggerEmptyPlaceholder`(`placeholder`,沒給才用搜尋框預設提示字)/ `combobox.tsx` 欄位內搜尋框(空值也渲染,`placeholder` 屬性顯示同一句)|
 

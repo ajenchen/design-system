@@ -14,10 +14,12 @@ import { Tag } from '@/design-system/components/Tag/tag'
 import { ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { useFieldFocusTruncated, useTruncated } from '@/design-system/hooks/use-truncated'
+import { useRenderedValueTip } from '@/design-system/components/Field/field-value-tip'
+import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, FIELD_DISABLED_TAG_CLASS } from '@/design-system/components/Field/field-context'
 import { SelectMenu, forwardKeyToListbox, useActiveDescendant, moveHighlightToFirst, isRemoveLastValueKey, routeTypingToSearch, toSelectMenuOption, type SelectMenuProps, type SelectMenuOption } from '@/design-system/components/SelectMenu/select-menu'
 import { RemovalStatus, useRemovalAnnouncement } from '@/design-system/components/SelectMenu/select-menu-removal-status'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
@@ -316,7 +318,7 @@ type CustomSelectTriggerContentProps = {
   /** 截斷 tooltip 量測點(text display 的值 span;tooltip trigger 在外層 combobox host,見 Select triggerTruncationRef 註解)*/
   truncationRef?: React.Ref<HTMLSpanElement>
   /** 同上,值由 selectedItemRenderer 畫時放值的那一格 */
-  renderedRef?: React.Ref<HTMLSpanElement>
+  renderedSlot?: ReturnType<typeof useRenderedValueTip<HTMLSpanElement>>['slot']
 }
 /**
  * Trigger content for Select — 三種顯示模式分支(searchable+open / text / tag)
@@ -346,7 +348,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
     labelId,
     selectedItemRenderer,
     truncationRef,
-    renderedRef,
+    renderedSlot,
   } = props
   // Searchable + open: 顯示搜尋 input
   // 2026-05-15 Bug 2 fix(Claude+Codex Step 5 比稿 consensus,user verbatim「就 A」):
@@ -426,7 +428,7 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className="text-fg-muted pointer-events-none" aria-hidden /></ItemPrefix>}
         {/* 2026-05-14 item-anatomy SSOT fix(per codex H2 propagation 斷點):加 nakedCellRowModeAlign
             → DataTable 比一行高的列裡的 cell 內 selected renderer 也對齊 first-line,不再 vertical-center 整 row。 */}
-        <span ref={renderedRef} className={cn("flex-1 min-w-0 inline-flex items-center", nakedCellRowModeAlign)}>{selectedItemRenderer(selectedOpt)}</span>
+        <span {...renderedSlot} className={cn("flex-1 min-w-0 inline-flex items-center", nakedCellRowModeAlign)}>{selectedItemRenderer(selectedOpt)}</span>
       </>
     )
   }
@@ -490,6 +492,8 @@ function ReadonlyDisplay({
   // 四分支都需要 — renderer 值內容(field-controls.spec.md contract (a) 4-mode 共享)+ tagVariant 查找。
   const selectedOpt = options?.find(o => o.value === value)
   const label = selectedOpt?.label ?? value
+  // 自己畫的值:唯讀、停用時也由整個欄位出全名(同編輯);檢視沒有框,由字自己出
+  const rendered = useRenderedValueTip<HTMLSpanElement>(selectedItemRenderer && selectedOpt && resolvedMode !== 'view' ? selectedOpt.label : null)
   const iconColor = resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted'
   const isTextDisplay = display !== 'tag'
   // K10+K14 fix(2026-05-04):disabled mode 空值顯示色 → fg-disabled(neutral-6),非 fg-muted(neutral-7)
@@ -590,12 +594,12 @@ function ReadonlyDisplay({
   // disabled 時 wrapper span 帶 text-fg-disabled 供未自帶色的文字繼承(M24 disabled > muted)。
   if (selectedItemRenderer && value && selectedOpt) {
     return (
-      <div className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}>
+      <div ref={rendered.frame} className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), className)} style={fieldWidthStyle(width)} data-field-mode={resolvedMode} aria-disabled={ariaDisabled} {...readonlyStop}{...rendered.frameProps({})}>
         {StartIcon && <ItemPrefix><StartIcon size={iconSize} className={cn('pointer-events-none', iconColor)} aria-hidden /></ItemPrefix>}
-        <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
+        <span {...rendered.slot} className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {selectedItemRenderer(selectedOpt)}
         </span>
-        {showIndicator && <ItemSuffix className="pointer-events-none"><ChevronDown size={iconSize} className={cn('shrink-0', iconColor)} aria-hidden /></ItemSuffix>}{formValue}
+        {showIndicator && <ItemSuffix className="pointer-events-none"><ChevronDown size={iconSize} className={cn('shrink-0', iconColor)} aria-hidden /></ItemSuffix>}{formValue}{rendered.tip}
       </div>
     )
   }
@@ -705,9 +709,10 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
     // 範本 inline-edit.tsx `singleLinePlainView`。tag display 由 Tag 內建 useTruncated 自管,不經此路)。
     // hook 必在下方 resolvedMode early return 之前(React #310 hook-count 鐵律,見上方註解)。
     const { ref: triggerTruncationRef, isTruncated: triggerTruncated } = useTruncated<HTMLSpanElement>()
-    // 值由 selectedItemRenderer 畫(PeoplePicker 的頭像 + 名字)時:鍵盤停在欄位上才由這一層出全名,滑過由名字自己出
-    const rendered = useFieldFocusTruncated<HTMLSpanElement>(!!selectedItemRenderer, [open, selectedLabel])
-    const triggerTooltipActive = !!value && !open && (selectedItemRenderer ? rendered.isTruncated : isTextDisplay && triggerTruncated)
+    // 值由 selectedItemRenderer 畫(PeoplePicker 的頭像 + 名字)時:同樣由整個欄位出全名,裡面的字自己不出
+    const rendered = useRenderedValueTip<HTMLSpanElement>(selectedItemRenderer && value ? selectedLabel : null, open)
+    const triggerRef = useComposedRefs<HTMLDivElement>(ref, rendered.frame)
+    const triggerTooltipActive = !!value && !open && !selectedItemRenderer && isTextDisplay && triggerTruncated
     // 過濾選項:搜尋字在觸發欄位時由 SelectMenu 依受控 `search` 過濾(名稱或說明含關鍵字、去頭尾空白;2026-09-30 自本檔與 combobox.tsx
     // 兩份收回 SelectMenu 一份,「不限」列同一條 —— select-menu-search.ts matchesSearch),這裡只轉換。
     // ── 轉換 SelectOption → SelectMenuOption(必在 early return 前) ──
@@ -843,7 +848,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         labelId={labelledBy}
         selectedItemRenderer={selectedItemRenderer}
         truncationRef={triggerTruncationRef}
-        renderedRef={rendered.ref}
+        renderedSlot={rendered.slot}
       />
     )
 
@@ -857,8 +862,8 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         // id / tabIndex / onKeyDown / className)在後,不可被覆寫;consumer onKeyDown 經
         // onKeyDownProp 在 handler 內先跑(見下)。型別轉換複查 2026-12-22。
         {...(rest as unknown as React.HTMLAttributes<HTMLDivElement>)}
-        {...rendered.focusProps}
-        ref={ref}
+        {...rendered.frameProps(rest)}
+        ref={triggerRef}
         id={controlId}
         role="combobox"
         aria-expanded={open}
@@ -939,6 +944,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
         {clearEl}
         {chevronEl}
         {hiddenInputEl}
+        {rendered.tip}
         <RemovalStatus said={removalSaid} />
       </div>
     )

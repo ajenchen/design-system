@@ -44,7 +44,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 「**永遠** wrap Tooltip、`open={isTruncated ? undefined : false}`」而非「未截斷回裸 span、截斷才 wrap」:後者切換 JSX 樹 → span unmount/remount → ref 換到新 DOM、`useEffect([])` 不重跑 → 觀察的 DOM 與實際 DOM 對不上(Breadcrumb 2026-05-11 抓的 bug)。`open={false}` 時 `TooltipTrigger asChild` 只把 handler/`data-state` 合併到同一 span(無多餘 DOM、tooltip 靜默),與裸 span 視覺行為等價。
 
-**例外:Input 的唯讀與停用、TimePicker 與 DatePicker(含區間)的編輯、日期區間與人員欄位的唯讀與停用**(BL-1407、BL-1423、BL-1432、BL-1433)→ `../../components/Field/field-value-tip.tsx` 的 `ValueTip`:觸發點不包,提示掛在旁邊、放不下過才掛,觸發點因此也不會重掛。一頁幾百個欄位時,每個都包會讓打開與改值變慢;數字住該檔。
+**例外:Input 的唯讀與停用、TimePicker 與 DatePicker(含區間)的編輯、日期區間的唯讀與停用、值由別人畫的欄位**(BL-1407、BL-1423、BL-1432、BL-1433、BL-1450)→ `../../components/Field/field-value-tip.tsx` 的 `ValueTip`:觸發點不包,提示掛在旁邊、放不下過才掛,觸發點因此也不會重掛。一頁幾百個欄位時,每個都包會讓打開與改值變慢;數字住該檔。
 
 **「靜默」包含不碰別的提示**【AI 推導:由上一句與 `../../components/Tooltip/tooltip.spec.md`「出現時機」的時間參數推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲。由 `tooltip.tsx` 的 `TooltipSuppressedContext` 保證(`open === false` 且沒傳 `onOpenChange` 才算);機械閘 `scripts/tools/open-close-motion-invariant.mjs` N0。
 
@@ -77,17 +77,24 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 **觸發欄位裡的純文字值**(2026-12-22 BL-846):Select 的單選值、Combobox 只選「不限」(`../../components/SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」)在可編輯時,觸發點是整個欄位、量的是裡面那段字 → 用 hook 自組;清單開著時不出。欄位內有搜尋框時那段字不收滑鼠,觸發點更不能是字自己。唯讀、停用由外框當觸發點(`<TruncatedText>` 的 `host`,見「A11y 預設」);檢視時 NumberInput 同唯讀,其他直接用 `<TruncatedText>`、提示掛在字上。
 
+**有框的欄位,值的全文一律由整個欄位出、離外框 8px**(`../../tokens/elevation/elevation.spec.md`「浮層間距」)【AI 判斷,2026-12-27】:編輯、唯讀、停用都一樣,滑過框裡任何一處或鍵盤停上去,出的是同一個。
+- 值由別人畫的也算(人員的頭像 + 名字、單選的 `selectedItemRenderer`、連結)→ `../../components/Field/field-value-tip.tsx` 的 `useRenderedValueTip`;裡面放了 `<TruncatedText>` 也不另外出,產品包不包都一樣。
+- 日期區間編輯是兩顆按鈕,各出各的那一端;距離照樣從外框算。
+- 裡面自己另有浮層的零件(頭像的名片、清除 ×、鉛筆、標籤、「+N」),滑到它那裡由它出,欄位的收起來。
+- 沒有框的(檢視、表格的靜止格)照舊離字 8px。
+- 為什麼不掛在字上:字比框矮,離字 8px 時離框只剩 2px;同一格滑過與鍵盤也會差 6px。別家同樣掛在整個控件:[Carbon Dropdown](https://github.com/carbon-design-system/carbon/blob/ea5518fc152ca5574fcbcf456fe51b35eb337faa/packages/react/src/components/Dropdown/Dropdown.tsx#L689)(`title` 在整顆按鈕)、[VS Code SelectBox](https://github.com/microsoft/vscode/blob/8234b3c8f7582ecdf78bc817d85df5e9ff373cab/src/vs/base/browser/ui/selectBox/selectBoxCustom.ts#L185)(掛在 `selectElement`)、[Fluent UI Tooltip](https://github.com/microsoft/fluentui/blob/2a7b620d972da33efc97f8f19030cb7d6e41910b/packages/react/src/components/Tooltip/TooltipHost.types.ts#L104)(截斷看外層時,外層也是定位對象);掛在字上的有 [rc-select](https://github.com/react-component/select/blob/1d6f921bfb18a0877333b1bbf6820195cf4eb945/src/SelectInput/Content/SingleContent.tsx#L104)。
+
 ## A11y 預設
 
 - 截斷才顯示 tooltip(補全被裁文字);未截斷不顯示(避免噪音)。
 - Tooltip 經 Radix `TooltipTrigger`/`TooltipContent`:滑過時出現;宿主可聚焦時,聚焦也會出現(`TruncatedText` 自己不可聚焦,讀屏仍念全文;裡面的連結、按鈕拿到鍵盤焦點時也出現(先是短字、之後才換成連結也一樣:交給它的內容換了、裡面的元件自己換的都算),那一個自己有提示就由它出;**反過來,這段字放在連結、按鈕裡,焦點停在那個連結、按鈕上時也出現**,見下一條;選單列、清單列照 `item-anatomy.spec.md` 的 Hover-only 條)(對齊 W3C APG Tooltip pattern)([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27))。
 - **焦點停在外面那一個上時,由它當觸發點**(2026-12-26,BL-1336):焦點不會經過裡面的字,提示只掛在字上就變成滑過看得到、鍵盤停上去看不到。
-  - 連結欄位、麵包屑、表格的網址格與標題格 → `<TruncatedText>` 的內部參數 `host`(DS 內部用):觸發點換成連結或按鈕,量的照舊是字。滑過連結的任何一處都出,跟滑過字相同。
-  - 人員欄位(頭像 + 名字)的編輯 → `useFieldFocusTruncated`:鍵盤停在欄位上才由欄位出全名。滑過照舊由名字自己出、頭像出名片,兩個不一起開。
+  - 連結的檢視、麵包屑、表格的網址格與標題格 → `<TruncatedText>` 的內部參數 `host`(DS 內部用):觸發點換成連結或按鈕,量的照舊是字。滑過連結的任何一處都出,跟滑過字相同。
+  - 人員欄位(頭像 + 名字)與單選自己畫的值、有框的連結 → 整個欄位(「觸發欄位裡的純文字值」下一段);頭像出名片,兩個不一起開。
   - 表格這類在按鍵處理裡自己搬焦點的地方,第一次停上去也要出 → 按下導覽鍵的那一刻先量好。
   - 唯讀的 Select、Combobox「不限」、DatePicker、NumberInput(焦點停在外框)→ `host`。
   - 表格的可編輯格與可排序表頭:停點是格子、排序區自己 → 整張表一個 `FocusedTextTip`(BL-1366),停上去的下一格才量、才出;不一格掛一個,捲動不多花時間。表頭平常放得下、焦點到了才被 ⌄ 擠窄的也算;開著時資料換了,提示跟著換(BL-1371)。格裡自己是停點的(標籤、連結、頭像)由它自己出。試算表模式停的是整張表、格上只有游標,不出;進編輯看得到全文。
-  - 日期區間的唯讀、停用:一個停點、兩段字 → `useFieldFocusTruncated`(`hover`),鍵盤停上去、滑過外框任何一處都出起到訖整段,兩段字不各掛一個(BL-1432)。
+  - 日期區間的唯讀、停用:一個停點、兩段字 → `useFieldFocusTruncated`,鍵盤停上去、滑過外框任何一處都出起到訖整段,兩段字不各掛一個(BL-1432)。
   - AgentPanel 的標題鈕:觸發點同時打開浮層 → 觸發欄位包 `TooltipTrigger`、`useTruncated` 量裡面的字;浮層開著時不出。TimePicker、DatePicker 的編輯量法與時機相同,提示改用 `ValueTip`(「`open` 控制而非條件 wrap」的例外)。
   - 人員欄位只有一個人的唯讀、停用:滑過外框任何一處由外框出全名(BL-1433,`ValueTip`);唯讀的頭像有自己的名片,滑到它那裡不出、開著的收掉。鍵盤不加:欄位自己不是停點,停的是頭像,名片上已有全名,再加會兩層一起開。
 - **程式搬來的焦點不開截斷提示**(2026-11-26):焦點不是 `:focus-visible` 時(例:用滑鼠關掉浮層後焦點由程式還給被截斷的觸發點)不顯示;規則與實作的唯一住處是 `../../components/Tooltip/tooltip.spec.md`「A11y 預設」(DS `Tooltip` 統一擋),所有截斷提示(本元件、item-anatomy、Tag、InlineEdit、Select / Combobox / DatePicker 觸發框、Calendar 事件方塊)照 `open={isTruncated ? undefined : false}` 的同一條寫法自動套用,**不得**在元件裡另寫一份「只在 :hover / :focus-visible 開」的受控判斷。

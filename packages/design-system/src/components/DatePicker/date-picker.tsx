@@ -1419,7 +1419,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const { ref: startTruncationRef, isTruncated: startTruncated } = useTruncated<HTMLSpanElement>()
     const { ref: endTruncationRef, isTruncated: endTruncated } = useTruncated<HTMLSpanElement>()
     // 唯讀、停用:欄位是一個停點、裡面兩段字 → 鍵盤停在欄位上、滑過外框任何一處,都由欄位出起到訖整段(BL-1432)
-    const readonlyText = useFieldFocusTruncated<HTMLDivElement>(!isEditable, [startText, endText], true)
+    const readonlyText = useFieldFocusTruncated<HTMLDivElement>(!isEditable, [startText, endText])
     const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, ref), readonlyTip = React.useRef<TipHandlers>({})
     const startTooltipActive = !!startIso && startTruncated && !open
     const endTooltipActive = !!endIso && endTruncated && !open

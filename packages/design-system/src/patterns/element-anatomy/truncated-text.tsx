@@ -82,17 +82,19 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
   // 不用 pointerenter:指標不動、字從底下捲過去時瀏覽器也會補送它,捲動中每經過一段字就重畫一次(閘 data-table-scroll-cost R4 紅)。
   const [engaged, setEngaged] = React.useState(false)
   const { ref, isTruncated } = useTruncated<HTMLSpanElement>({ enabled: engaged, timing: 'layoutEffect' })
+  // 放在有框欄位的值裡 → 全文由整個欄位出(Field/field-value-tip.tsx `useRenderedValueTip`),這段字不量也不出
+  const engage = () => { if (!ref.current?.closest('[data-value-by-field]')) setEngaged(true) }
   // 裡面有元素(例:連結)時可能由鍵盤聚焦進來,沒有指標可等 → 第一次畫完就量。這時還沒有元素、之後才換出連結的(交進來的內容換了,或裡面的
   // 元件自己換的,後者這裡根本不會重畫)→ 焦點第一次進到裡面的那一下才量(下方 onFocusCapture);沒人碰的字照樣不量
   React.useEffect(() => {
     if (engaged || !ref.current?.firstElementChild) return
-    const raf = requestAnimationFrame(() => setEngaged(true))
+    const raf = requestAnimationFrame(engage)
     return () => cancelAnimationFrame(raf)
   }, [ref, engaged])
   const hosted = !!host
-  React.useEffect(() => (hosted && !engaged ? measureBeforeKeyboardFocus(() => setEngaged(true)) : undefined), [hosted, engaged])
+  React.useEffect(() => (hosted && !engaged ? measureBeforeKeyboardFocus(engage) : undefined), [hosted, engaged])
   const text = (
-    <span ref={ref} onPointerMoveCapture={engaged ? undefined : () => flushSync(() => setEngaged(true))} onFocusCapture={engaged ? undefined : () => setEngaged(true)} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
+    <span ref={ref} onPointerMoveCapture={engaged ? undefined : () => flushSync(engage)} onFocusCapture={engaged ? undefined : engage} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
       {children}
     </span>
   )
@@ -104,7 +106,7 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
             提示已經掛好;程式放的焦點(浮層打開、就地編輯)可能正在 React 的 effect 裡,flushSync 在那裡用不了、開發模式會報錯 —— 這時照常排進下一次重畫 */}
         {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
             把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
-        {host ? (engaged ? host(text) : measuredByHost(host(text), () => setEngaged(true))) : text}
+        {host ? (engaged ? host(text) : measuredByHost(host(text), engage)) : text}
       </TooltipTrigger>
       <TooltipContent>{tooltip ?? children}</TooltipContent>
     </Tooltip>

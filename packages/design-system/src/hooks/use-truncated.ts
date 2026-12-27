@@ -1,6 +1,5 @@
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { matchesFocusVisible } from '@/design-system/lib/radix-open-guard'
 
 // ── useTruncated — 單行文字截斷偵測引擎(SSOT)─────────────────────────────────
 // 收斂 Breadcrumb TruncatedLabel / DataTable TruncateCell(兩處 module-level shared ResizeObserver 引擎
@@ -217,21 +216,16 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
 const clippedInside = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('.truncate')).some(isCut)
 
 /**
- * @internal 觸發欄位裡的值由別人畫(PeoplePicker 的頭像 + 名字)時:鍵盤焦點停在欄位自己身上,才看裡面的字有沒有被截(BL-1336)。
- * 滑過不歸它:那段字自己有提示、頭像有名片,整個欄位都算觸發點會兩個一起開。
- * `byOther` = 值真的由別人畫;不是的,停上去不記:記了,焦點每進出一次整個欄位多重畫一次,打開清單時連幾百個選項也重畫。離開照聽:停著時換了畫法,才收得回來。
- * `ref` 掛在放值的那一格,`focusProps` 掛在欄位上。先在捕獲階段量好,Radix 的 onFocus 才看得到(同 TruncatedText 的 onFocusCapture)。
- * `hover` = 欄位唯讀、停用、裡面的字不另掛提示(日期區間、人員單選):滑過也歸它,第一次滑進來當場量好,之後一直看著(BL-1432、BL-1433)。這時 `byOther` = 現在要不要看。
+ * @internal 觸發點是整個欄位、裡面的字由別人畫(人員的頭像 + 名字、日期區間的兩段字)時:第一次滑進來、鍵盤停上來的當下量好,之後一直看著(BL-1336、BL-1432、BL-1433)。
+ * 沒人碰過的不量。`byOther` = 現在要不要看;不看的時候別把 `focusProps` 掛上去:掛了,第一次碰到時整個欄位會多重畫一次,連打開的清單也重畫。
+ * `ref` 掛在放值的那一格,`focusProps` 掛在欄位上。在捕獲階段量,Radix 的 onFocus、onPointerMove 才看得到(同 TruncatedText 的 onFocusCapture)。
  */
-export function useFieldFocusTruncated<E extends HTMLElement>(byOther: boolean, deps: React.DependencyList, hover = false) {
-  const [focused, setFocused] = React.useState(false)
-  const { ref, isTruncated } = useTruncated<E>({ enabled: focused && (byOther || !hover), timing: 'layoutEffect', measure: clippedInside, watch: watchTruncateInside, deps })
-  const focusProps = hover ? {
-    onFocusCapture: () => setFocused(true),
-    onPointerMoveCapture: focused ? undefined : () => flushSync(() => setFocused(true)),
-  } : {
-    onFocusCapture: (e: React.FocusEvent) => setFocused(byOther && e.target === e.currentTarget && matchesFocusVisible(e.target)),
-    onBlurCapture: () => setFocused(false),
+export function useFieldFocusTruncated<E extends HTMLElement>(byOther: boolean, deps: React.DependencyList) {
+  const [touched, setTouched] = React.useState(false)
+  const { ref, isTruncated } = useTruncated<E>({ enabled: touched && byOther, timing: 'layoutEffect', measure: clippedInside, watch: watchTruncateInside, deps })
+  const focusProps = {
+    onFocusCapture: () => setTouched(true),
+    onPointerMoveCapture: touched ? undefined : () => flushSync(() => setTouched(true)),
   }
-  return { ref, focusProps, isTruncated: focused && isTruncated }
+  return { ref, focusProps, isTruncated: touched && isTruncated }
 }

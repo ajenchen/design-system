@@ -2,6 +2,8 @@
 import * as React from 'react'
 
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+import { OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
+import { useFieldFocusTruncated } from '@/design-system/hooks/use-truncated'
 
 // ── 消費的 SSOT ──
 // - components/Tooltip(Tooltip / TooltipTrigger / TooltipContent):時機、讓位與讀屏照它
@@ -42,13 +44,32 @@ const TipAnchor = /* @__PURE__ */ React.forwardRef<HTMLElement, { anchor: React.
  */
 export function ValueTip({ open, text, anchor, handlers }: { open: boolean; text: React.ReactNode; anchor: React.RefObject<HTMLElement | null>; handlers: React.MutableRefObject<TipHandlers> }) {
   // 掛上那一次先壓住,下一次才放開:提示照這個認出自己是「截斷才出」的,外層已經有提示時讓位(tooltip.tsx `yields`)
-  const [mounted, setMounted] = React.useState(false), [ready, setReady] = React.useState(false)
+  const [mounted, setMounted] = React.useState(false), [ready, setReady] = React.useState(false), [inset, setInset] = React.useState(0)
+  // 觸發點比外框矮(日期區間兩端的按鈕):照樣離外框 8px。提示畫出來的當下才量,還沒畫到螢幕就補好
+  const fromFrame = React.useCallback((tip: HTMLElement | null) => {
+    const frame = tip && anchor.current?.closest('[data-field-mode]')
+    if (frame) setInset(anchor.current!.getBoundingClientRect().top - frame.getBoundingClientRect().top)
+  }, [anchor])
   if (open && !mounted) setMounted(true)
   React.useLayoutEffect(() => { if (mounted) setReady(true) }, [mounted])
   return mounted ? (
     <Tooltip open={ready && open ? undefined : false}>
       <TooltipTrigger asChild><TipAnchor anchor={anchor} handlers={handlers} /></TooltipTrigger>
-      <TooltipContent>{text}</TooltipContent>
+      <TooltipContent ref={fromFrame} sideOffset={OVERLAY_SIDE_OFFSET + inset}>{text}</TooltipContent>
     </Tooltip>
   ) : null
+}
+
+/**
+ * 值由別人畫(頭像 + 名字、產品自己的 `selectedItemRenderer`)的有框欄位:滑過任何一處、鍵盤停上去,都由整個欄位出全文,離外框 8px(truncated-text.spec.md「消費者變異點」)。
+ * `slot` 給放值的那一格:裡面的 `TruncatedText` 認得它,不另外出。滑到裡面自己另有浮層的(頭像的名片、清除 ×),由那一個出。`text` 是 null = 這時不歸它。
+ */
+export function useRenderedValueTip<S extends HTMLElement>(text: string | null, closed = false) {
+  const frame = React.useRef<HTMLDivElement>(null), handlers = React.useRef<TipHandlers>({}), on = text != null
+  const { ref, focusProps, isTruncated } = useFieldFocusTruncated<S>(on, [closed, text])
+  return {
+    frame, slot: { ref, 'data-value-by-field': on ? '' : undefined },
+    frameProps: (own: object) => (on ? { ...focusProps, ...relayTip(own, handlers, undefined, 'button, [tabindex="0"], [data-tag-root]') } : undefined),
+    tip: on && <ValueTip open={isTruncated && !closed} text={text} anchor={frame} handlers={handlers} />,
+  }
 }
