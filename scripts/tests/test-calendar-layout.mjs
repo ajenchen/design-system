@@ -846,7 +846,8 @@ function checkTimeWiring(src, geo) {
   const want = [['算 pastMidnightPx', PAST_MIDNIGHT], ['捲動區底下留那個高', PAST_MIDNIGHT_PAD], ['有超出時最後一格照畫底線', PAST_MIDNIGHT_LINE], ['方塊下緣不再把外框當 24:00 線', PAST_MIDNIGHT_BOX]]
   for (const [what, needle] of want) if (count(needle) !== 1) bad.push(`[W15] 時間格的 24:00 底邊沒有照 calendarPastMidnightPx(${what}:要剛好一處「${needle.replace(/\n\s*/g, ' ')}」,實得 ${count(needle)})`)
   // W16:同一筆的起訖字算過就記住(量完欄寬重畫、每分鐘更新都會再問同一批;每次重算時,打開週檢視約慢 15%)
-  if (count('const text = known.get(key) ?? (') !== 1) bad.push('[W16] 時間區間字沒有記住算過的:timeRangeText 每次重畫都把每一筆重算一遍')
+  if (count('const text = known.get(key) ?? (') !== 1) bad.push('[W16] 時間區間字沒有記住算過的:timeRangeTextOf 每次重畫都把每一筆重算一遍')
+  if (count('const timeRangeText = React.useMemo(() => timeRangeTextOf(eventFormatters.time), [eventFormatters.time])') !== 1) bad.push('[W16] Calendar 本體沒有把 timeRangeTextOf 留著用(每次重畫換一支新的 = 記住的全丟)')
   if (count('calendarTimeBlockBox(') !== 1) bad.push(`[W15] calendarTimeBlockBox 呼叫不只一處(實得 ${count('calendarTimeBlockBox(')}):每一處都要讀 pastMidnightPx`)
   return bad
 }
@@ -1283,6 +1284,7 @@ const TIME_WIRING_MUTANTS = [
   ['方塊下緣照樣把外框當 24:00 線(有超出時 24:00 那一塊多 1)', (s, g) => [replaceOnce(s, PAST_MIDNIGHT_BOX, 'calendarTimeBlockBox(start, end, from, framed)', '外框當線'), g], /\[W15\]/],
   ['只看事件方塊、不看「+N」(收進「+N」的近午夜事件不多留)', (s, g) => [replaceOnce(s, '[...layout.pieces, ...layout.more]', '[...layout.pieces]', '不看 +N'), g], /\[W15\]/],
   ['時間區間字每次重畫都重算', (s, g) => [replaceOnce(s, 'const text = known.get(key) ?? (', 'const text = (', '不記住'), g], /\[W16\]/],
+  ['每次重畫換一支新的時間區間字', (s, g) => [replaceOnce(s, 'React.useMemo(() => timeRangeTextOf(eventFormatters.time), [eventFormatters.time])', 'timeRangeTextOf(eventFormatters.time)', '換一支'), g], /\[W16\]/],
 ]
 for (const [name, mutate, pattern] of TIME_WIRING_MUTANTS) {
   const bad = checkTimeWiring(...mutate(calendarSource, geometrySource))

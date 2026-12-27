@@ -72,7 +72,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { useCalendarLabels, type CalendarEvent, type CalendarLabels, type CalendarProps } from './calendar-props'
 import { resolveEventColor, type EventPieceMode } from './calendar-event-piece'
 import { shownDayNearToday } from './calendar-grid-helpers'
-import { formatRangeText, useCalendarFormatters } from './calendar-formatters'
+import { dayRangeText, formatRangeText, timeRangeTextOf, useCalendarFormatters } from './calendar-formatters'
 import { useCalendarMonthKeyboard } from './calendar-month-keyboard'
 import { useCalendarEventDetail } from './calendar-detail-state'
 import { useCalendarFocusKeep } from './calendar-focus-keep'
@@ -435,12 +435,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const eventText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], segment: CalendarEventSegment, columns: number | null = null, width: number | null = columnWidth, titleOnlyMax: number = titleOnlyMaxPx) => {
     const startTime = eventFormatters.time.format(entry.start)
     const hasTime = entry.kind === 'timed' || (!entry.allDay && segment.isStart)
-    let when = startTime
-    if (entry.kind !== 'timed') {
-      const first = eventFormatters.date.format(entry.firstDay)
-      const last = eventFormatters.date.format(entry.lastDay)
-      when = first === last ? first : `${first} – ${last}`
-    }
+    const when = entry.kind === 'timed' ? startTime : dayRangeText(eventFormatters.date, entry)
     return { time: hasTime && calendarFitsTime(width, columns, titleOnlyMax) ? startTime : null, name: labels.event(entry.event.title, when, entry.allDay) }
   }
 
@@ -560,17 +555,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     return () => clearInterval(id)
   }, [todayProp, timeView])
   const nowMs = todayProp ? todayProp.getTime() : clockMs
-  // 事件的時間區間字(週 / 日方塊第二行、議程、讀屏名稱):formatRange + eventTimeFormat;零長度只寫一個時刻
-  // 算過的記住:區間字是整個週檢視最花時間的一項,量完欄寬重畫、每分鐘更新現在線時,問的都是同一批起訖
-  const timeRangeText = React.useMemo(() => {
-    const known = new Map<string, string>()
-    return (start: Date, end: Date) => {
-      const key = `${start.getTime()}|${end.getTime()}`
-      const text = known.get(key) ?? (end.getTime() === start.getTime() ? eventFormatters.time.format(start) : formatRangeText(eventFormatters.time, start, end))
-      known.set(key, text)
-      return text
-    }
-  }, [eventFormatters])
+  // 事件的時間區間字(週 / 日方塊第二行、議程、讀屏名稱)
+  const timeRangeText = React.useMemo(() => timeRangeTextOf(eventFormatters.time), [eventFormatters.time])
   // 議程一列的時間字與讀屏名稱(calendar-views.spec.md「議程」事件列,D17):有時段寫起訖、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻
   // (與詳情開始 / 結束兩欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」開始 / 結束兩欄)
   const hasDetailDateFormat = detailDateFormat !== undefined
@@ -585,9 +571,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       return { time: range, name: labels.event(title, range, false) }
     }
     if (entry.allDay) {
-      const first = eventFormatters.date.format(entry.firstDay)
-      const last = eventFormatters.date.format(entry.lastDay)
-      return { time: labels.allDay, name: labels.event(title, first === last ? first : `${first} – ${last}`, true) }
+      return { time: labels.allDay, name: labels.event(title, dayRangeText(eventFormatters.date, entry), true) }
     }
     const range = formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
     return { time: range, name: labels.event(title, range, false) }
