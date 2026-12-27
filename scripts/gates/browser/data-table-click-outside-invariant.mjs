@@ -6,6 +6,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「再出現的第一格就是對的樣子」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「虛擬捲動的表看掛著的列:列比寫回的 min-height 高才重量,捲動中只量新掛上的列」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「只重量那一列,編輯時撐高的列縮回」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「量的那一刻先把列容器撐在原來的高,量完放掉」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「收合父列、換頁也會讓列離開畫面,但那不是篩選,選取照留」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#五、Disabled rows 「**擴到全部(`mode:'all'`)也跳過**:勾選框不勾」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「內容裁在外框裡,不畫到外框外、不蓋住下面的東西」
