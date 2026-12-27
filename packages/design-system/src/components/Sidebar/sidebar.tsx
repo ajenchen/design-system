@@ -677,22 +677,8 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
               </SidebarSurfaceContext.Provider>
             </div>
           </div>
-          {resizable && panel?.range && panel.width !== undefined && (
-            // Menu 右緣拖寬(user 2026-10-14 規格 U:4);範圍 = [最小, 可拉上限](「版面規則」§5)
-            <ResizeHandle
-              direction="horizontal"
-              position="end"
-              value={panel.width}
-              min={panel.range.min}
-              max={panel.range.max}
-              step={SIDEBAR_RESIZE_KEY_STEP}
-              ariaLabel={t("sidebar", "resizeHandle", "調整選單寬度") /* i18n-allow: DS 預設文案 */}
-              ariaControls={menuId}
-              onValueChange={panel.onResize}
-              onValueCommit={panel.onResizeCommit}
-              onDraggingChange={panel.onDraggingChange}
-            />
-          )}
+          {/* Menu 右緣拖寬(user 2026-10-14 規格 U:4);範圍 = [最小, 可拉上限](「版面規則」§5) */}
+          {resizable && panel && menuResizeHandle(panel, menuId, t)}
         </div>
         {inShell && panel && (
           <SidebarOverlay
@@ -713,6 +699,29 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
   }
 )
 Sidebar.displayName = "Sidebar"
+
+/** Menu 右緣的拖寬把手;並排與浮層同一份。還沒有範圍或寬度時不畫。 */
+function menuResizeHandle(
+  panel: NonNullable<ReturnType<typeof useAppShellPanel>>,
+  menuId: string | undefined,
+  t: ReturnType<typeof useI18n>["t"],
+) {
+  return panel.range && panel.width !== undefined && (
+    <ResizeHandle
+      direction="horizontal"
+      position="end"
+      value={panel.width}
+      min={panel.range.min}
+      max={panel.range.max}
+      step={SIDEBAR_RESIZE_KEY_STEP}
+      ariaLabel={t("sidebar", "resizeHandle", "調整選單寬度") /* i18n-allow: DS 預設文案 */}
+      ariaControls={menuId}
+      onValueChange={panel.onResize}
+      onValueCommit={panel.onResizeCommit}
+      onDraggingChange={panel.onDraggingChange}
+    />
+  )
+}
 
 /**
  * Menu 左側浮層(「版面規則」§9;Sheet 承載,z-50)。從版面左緣開始、蓋住細列,寬度照紀錄(與並排共用)、可拖,右側至少留
@@ -785,22 +794,8 @@ function SidebarOverlay({
             {children}
           </SidebarSurfaceContext.Provider>
         </div>
-        {open && panel.range && panel.width !== undefined && (
-          // 浮層也可以拖曳調寬(U:55);範圍 = 最小 ~ min(最大, 版面寬 − 48)(U:56-59);放不下最小寬時只剩一個值、拖不動
-          <ResizeHandle
-            direction="horizontal"
-            position="end"
-            value={panel.width}
-            min={panel.range.min}
-            max={panel.range.max}
-            step={SIDEBAR_RESIZE_KEY_STEP}
-            ariaLabel={t("sidebar", "resizeHandle", "調整選單寬度") /* i18n-allow: DS 預設文案 */}
-            ariaControls={menuId}
-            onValueChange={panel.onResize}
-            onValueCommit={panel.onResizeCommit}
-            onDraggingChange={panel.onDraggingChange}
-          />
-        )}
+        {/* 浮層也可以拖曳調寬(U:55);範圍 = 最小 ~ min(最大, 版面寬 − 48)(U:56-59);放不下最小寬時只剩一個值、拖不動 */}
+        {open && menuResizeHandle(panel, menuId, t)}
       </SheetContent>
     </Sheet>
   )
@@ -1218,6 +1213,13 @@ const SidebarGroupLabel = React.forwardRef<
   const { size: contextSize } = useSidebar()
   const size = sizeProp ?? contextSize
   const group = useSidebarGroup()
+  const labelProps = {
+    ref,
+    "data-sidebar": "group-label",
+    role: "presentation",
+    className: cn(sidebarGroupLabelVariants({ size }), className),
+    ...props,
+  }
 
   // Collapsible group:label 本身仍是 plain header(保留原本語意),
   // chevron 是 suffix slot 裡的 inline action button,用 Radix Collapsible.Trigger asChild
@@ -1234,13 +1236,7 @@ const SidebarGroupLabel = React.forwardRef<
   //    語意不一致(一個是 div、一個是 button),無障礙與視覺焦點都會跳動
   if (group?.collapsible) {
     return (
-      <div
-        ref={ref}
-        data-sidebar="group-label"
-        role="presentation"
-        className={cn(sidebarGroupLabelVariants({ size }), className)}
-        {...props}
-      >
+      <div {...labelProps}>
         <SidebarGroupLabelText>{children}</SidebarGroupLabelText>
         {/* Chevron:inline action button,Radix Collapsible.Trigger asChild 包住,
             Radix 會 merge onClick + aria-expanded + data-state 到 button。
@@ -1268,19 +1264,13 @@ const SidebarGroupLabel = React.forwardRef<
   // 該群組的 SidebarGroupAction 走退回定位(見 SidebarGroupAction)。
   if (asChild) {
     return (
-      <Slot ref={ref} data-sidebar="group-label" role="presentation" className={cn(sidebarGroupLabelVariants({ size }), className)} {...props}>
+      <Slot {...labelProps}>
         {children}
       </Slot>
     )
   }
   return (
-    <div
-      ref={ref}
-      data-sidebar="group-label"
-      role="presentation"
-      className={cn(sidebarGroupLabelVariants({ size }), className)}
-      {...props}
-    >
+    <div {...labelProps}>
       {isPlainText(children) ? <SidebarGroupLabelText>{children}</SidebarGroupLabelText> : children}
       <SidebarGroupLabelSuffix />
     </div>

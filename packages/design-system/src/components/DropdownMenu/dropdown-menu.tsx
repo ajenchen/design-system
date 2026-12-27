@@ -577,6 +577,44 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
   )
 }))
 
+// ── 勾選列與單選列共用 ──
+/**
+ * 勾選列與單選列共用的那一份:外層 Radix 列吃 `item`、裡面的 MenuItem 吃 `row`,停用原因的提示由 `explain` 包。
+ */
+function useChoiceItem(
+  { className, children, startIcon, startIconClassName, startContent, description, readingMode, disabled, disabledReason, ...props }:
+    Omit<DropdownMenuRadioItemProps, 'value'>,
+  checkedClass?: string,
+) {
+  const rowAttributes = useWindowedRowAttributes()
+  const size = useRowSize()
+  // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
+  const cursorByKeyboard = useCursorMover() === 'keyboard'
+  const reasonId = React.useId()
+  const explained = Boolean(disabled && disabledReason)
+  return {
+    item: {
+      // 2026-07-05:同 DropdownMenuItem——typeahead 只比對 label(M10 同 pattern:帶 description)。
+      textValue: typeof children === 'string' ? children : undefined,
+      onSelect: (e: Event) => e.preventDefault(),
+      className: cn(radixItemClass, radixCursorClass(cursorByKeyboard), checkedClass, explained && explainedDisabledClass, className),
+      ...rowAttributes,
+      ...props,
+      ...disabledReasonItemProps(disabled, explained, reasonId, props),
+      onPointerMoveCapture: (e: React.PointerEvent<HTMLDivElement>) => { radixGrab(e); props.onPointerMoveCapture?.(e) },
+      onPointerMove: touchAsHover(props.onPointerMove),
+      onPointerLeave: touchAsHover(props.onPointerLeave),
+    },
+    row: {
+      size, startIcon, startIconClassName, startContent, description, readingMode, disabled, children,
+      role: 'presentation',
+      className: 'bg-transparent! hover:!bg-transparent pointer-events-none',
+      textTakesPointer: true,
+    },
+    explain: (item: React.ReactElement) => withDisabledReason(item, explained, reasonId, disabledReason),
+  } as const
+}
+
 // ── CheckboxItem ──
 // 兩種外觀、同一種行為(2026-11-27 H41;判準 SSOT = checkbox.spec.md「與 Switch 的分界」的「選單裡」):
 //   indicator="checkbox"(預設)= 從一組裡挑幾個(顯示哪幾欄、篩選哪幾個狀態)→ 前綴勾選框;
@@ -610,48 +648,20 @@ type DropdownMenuCheckboxItemProps =
 const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
   DropdownMenuCheckboxItemProps
->(({ className, children, startIcon, startIconClassName, startContent, description, readingMode, checked, checkboxColor, disabled, disabledReason, indicator = 'checkbox', ...props }, ref) => {
-  const rowAttributes = useWindowedRowAttributes()
-  const size = useRowSize()
-  const cursorByKeyboard = useCursorMover() === 'keyboard'
-  const reasonId = React.useId()
-  const explained = Boolean(disabled && disabledReason)
-
-  return withDisabledReason(
-    <DropdownMenuPrimitive.CheckboxItem
-      ref={ref}
-      checked={checked}
-      // 2026-07-05:同 DropdownMenuItem——typeahead 只比對 label(M10 同 pattern:帶 description)。
-      textValue={typeof children === 'string' ? children : undefined}
-      onSelect={(e) => e.preventDefault()}
-      className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), explained && explainedDisabledClass, className)}
-      {...rowAttributes}
-      {...props}
-      {...disabledReasonItemProps(disabled, explained, reasonId, props)}
-      onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
-      onPointerMove={touchAsHover(props.onPointerMove)}
-      onPointerLeave={touchAsHover(props.onPointerLeave)}
-    >
+>(({ checked, checkboxColor, indicator = 'checkbox', ...props }, ref) => {
+  const { item, row, explain } = useChoiceItem(props)
+  return explain(
+    <DropdownMenuPrimitive.CheckboxItem ref={ref} checked={checked} {...item}>
       <MenuItem
-        size={size}
+        {...row}
         checkbox={indicator === 'checkbox'}
-        switchIndicator={indicator === 'switch' && <SwitchIndicatorTrack size={size} checked={checked === true} />}
+        switchIndicator={indicator === 'switch' && <SwitchIndicatorTrack size={row.size} checked={checked === true} />}
         // indeterminate 原樣交給勾選框(2026-11-27 前寫 `!!checked`:'indeterminate' 被轉成 true,畫成打勾、讀屏卻念 mixed)
         checked={checked === 'indeterminate' ? 'indeterminate' : checked === true}
         // 勾選框同時是顏色圖例(例:行事曆來源收進工具列「⋯」後子選單裡的同一份選項)→ 同 CommandItem 原樣交給 MenuItem
         checkboxColor={indicator === 'checkbox' ? checkboxColor : undefined}
-        startIcon={startIcon}
-        startIconClassName={startIconClassName}
-        startContent={startContent}
-        description={description} readingMode={readingMode}
-        disabled={disabled}
-        role="presentation"
-        className="bg-transparent! hover:!bg-transparent pointer-events-none" textTakesPointer
-      >
-        {children}
-      </MenuItem>
+      />
     </DropdownMenuPrimitive.CheckboxItem>,
-    explained, reasonId, disabledReason,
   )
 }))
 
@@ -714,47 +724,13 @@ interface DropdownMenuRadioItemProps
 const DropdownMenuRadioItem = /* @__PURE__ */ named('DropdownMenuRadioItem', /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.RadioItem>,
   DropdownMenuRadioItemProps
->(({ className, children, startIcon, startIconClassName, startContent, description, readingMode, disabled, disabledReason, ...props }, ref) => {
-  // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
-  const cursorByKeyboard = useCursorMover() === 'keyboard'
-  const rowAttributes = useWindowedRowAttributes()
-  const size = useRowSize()
-  const reasonId = React.useId()
-  const explained = Boolean(disabled && disabledReason)
-
-  return withDisabledReason(
-    <DropdownMenuPrimitive.RadioItem
-      ref={ref}
-      // 2026-07-05:同 DropdownMenuItem——typeahead 只比對 label(M10 同 pattern:帶 description)。
-      textValue={typeof children === 'string' ? children : undefined}
-      onSelect={(e) => e.preventDefault()}
-      // 2026-05-31 #10:selected 底色套在外層 Radix RadioItem 本身(非 `[&>*]` 子 MenuItem),
-      // 因內層 MenuItem 自帶 `bg-transparent!` 會蓋掉子層 bg → 選中底色從不顯示。
-      // 改 parent-bg pattern(對齊 DropdownMenuItem selected):RadioItem 上底色,MenuItem 透明讓它透出。
-      // 2026-07-04 Q2:checked 亦勝 highlighted(同 DropdownMenuItem selected 規則);鍵盤游標的框由 radixCursorClass 疊在 checked 底色上(2026-09-09)
-      className={cn(radixItemClass, radixCursorClass(cursorByKeyboard), 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected', explained && explainedDisabledClass, className)}
-      {...rowAttributes}
-      {...props}
-      {...disabledReasonItemProps(disabled, explained, reasonId, props)}
-      onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
-      onPointerMove={touchAsHover(props.onPointerMove)}
-      onPointerLeave={touchAsHover(props.onPointerLeave)}
-    >
-      <MenuItem
-        size={size}
-        startIcon={startIcon}
-        startIconClassName={startIconClassName}
-        startContent={startContent}
-        description={description} readingMode={readingMode}
-        disabled={disabled}
-        role="presentation"
-        className="bg-transparent! hover:!bg-transparent pointer-events-none" textTakesPointer
-      >
-        {children}
-      </MenuItem>
-    </DropdownMenuPrimitive.RadioItem>,
-    explained, reasonId, disabledReason,
-  )
+>(({ value, ...props }, ref) => {
+  // 2026-05-31 #10:selected 底色套在外層 Radix RadioItem 本身(非 `[&>*]` 子 MenuItem),
+  // 因內層 MenuItem 自帶 `bg-transparent!` 會蓋掉子層 bg → 選中底色從不顯示。
+  // 改 parent-bg pattern(對齊 DropdownMenuItem selected):RadioItem 上底色,MenuItem 透明讓它透出。
+  // 2026-07-04 Q2:checked 亦勝 highlighted(同 DropdownMenuItem selected 規則);鍵盤游標的框由 radixCursorClass 疊在 checked 底色上(2026-09-09)
+  const { item, row, explain } = useChoiceItem(props, 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected')
+  return explain(<DropdownMenuPrimitive.RadioItem ref={ref} value={value} {...item}><MenuItem {...row} /></DropdownMenuPrimitive.RadioItem>)
 }))
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)

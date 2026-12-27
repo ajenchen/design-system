@@ -819,6 +819,7 @@ export type {
 //   - components/AgentPanel:HoleMorphSpec
 //   - components/AgentPanel:RIPPLE_KEYTIMES
 //   - components/AgentPanel:RIPPLE_SPLINES
+//   - components/AgentPanel:RippleOut
 //   - components/AgentPanel:SETTLE
 //   - components/AgentPanel:SWELL
 //   - components/AgentPanel:useBeginAnimationsOnMount

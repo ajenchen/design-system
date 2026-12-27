@@ -321,6 +321,30 @@ function SpinDecel({
   )
 }
 
+/** 跟著呼吸一直重複的動畫共用的設定(掛載後由 useBeginAnimationsOnMount 觸發)。 */
+const BREATH_LOOP = {
+  keyTimes: BREATH_KEYTIMES,
+  dur: BREATH_DUR,
+  begin: 'indefinite',
+  'data-begin-on-mount': '',
+  repeatCount: 'indefinite',
+  calcMode: 'spline',
+  keySplines: BREATH_SPLINES,
+} as const
+
+/**
+ * 往外散一圈:半徑與亮度各走一條;標誌的波與圓鈕的光圈同一份。
+ * @internal
+ */
+export function RippleOut({ r, opacity }: { r: string; opacity: string }) {
+  return (
+    <>
+      <animate attributeName="r" values={r} {...BREATH_LOOP} keyTimes={RIPPLE_KEYTIMES} keySplines={`${HOLD};${SETTLE};${HOLD}`} />
+      <animate attributeName="opacity" values={opacity} {...BREATH_LOOP} keyTimes={RIPPLE_KEYTIMES} keySplines={RIPPLE_SPLINES} />
+    </>
+  )
+}
+
 /** 思考態:色場定錨於畫布 — 漸層以本體旋轉的同構逆轉實現「幾何流過色場」。 */
 function GradientCounterSpin({ id }: { id: string }) {
   return (
@@ -418,13 +442,8 @@ function InhaleOverlay({ morph, dur }: { morph?: HoleMorphSpec; dur: string }) {
       <animate
         attributeName="opacity"
         values="0;.14;0;0"
-        keyTimes={BREATH_KEYTIMES}
+        {...BREATH_LOOP}
         dur={dur}
-        begin="indefinite"
-        data-begin-on-mount=""
-        repeatCount="indefinite"
-        calcMode="spline"
-        keySplines={BREATH_SPLINES}
       />
       <path d={morph?.phase === 'spindown' ? D_BLUE_ROUND : D_BLUE} fill="#fff">{blueMorph}</path>
       <path d={morph?.phase === 'spindown' ? D_PURPLE_ROUND : D_PURPLE} fill="#fff">{purpleMorph}</path>
@@ -668,28 +687,7 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
           {ripple && (
             <g mask={`url(#${ids.mask})`}>
               <circle cx={LOGO_CX} cy={LOGO_CY} r="560" fill={`url(#${ids.wave})`} opacity="0">
-                <animate
-                  attributeName="r"
-                  values="560;560;830;830"
-                  keyTimes={RIPPLE_KEYTIMES}
-                  dur={BREATH_DUR}
-                  begin="indefinite"
-                  data-begin-on-mount=""
-                  repeatCount="indefinite"
-                  calcMode="spline"
-                  keySplines={`${HOLD};${SETTLE};${HOLD}`}
-                />
-                <animate
-                  attributeName="opacity"
-                  values="0;1;0;0"
-                  keyTimes={RIPPLE_KEYTIMES}
-                  dur={BREATH_DUR}
-                  begin="indefinite"
-                  data-begin-on-mount=""
-                  repeatCount="indefinite"
-                  calcMode="spline"
-                  keySplines={RIPPLE_SPLINES}
-                />
+                <RippleOut r="560;560;830;830" opacity="0;1;0;0" />
               </circle>
             </g>
           )}
@@ -699,13 +697,7 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
                 attributeName="transform"
                 type="scale"
                 values="1;1.07;1;1"
-                keyTimes={BREATH_KEYTIMES}
-                dur={BREATH_DUR}
-                begin="indefinite"
-                data-begin-on-mount=""
-                repeatCount="indefinite"
-                calcMode="spline"
-                keySplines={BREATH_SPLINES}
+                {...BREATH_LOOP}
               />
               <g transform={`translate(${-LOGO_CX} ${-LOGO_CY})`}>
                 {body}

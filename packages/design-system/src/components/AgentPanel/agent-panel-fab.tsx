@@ -50,16 +50,11 @@ import {
   AGENT_BRAND,
   AgentLogo,
   type AgentLogoState,
-  BREATH_DUR,
-  RIPPLE_KEYTIMES,
-  RIPPLE_SPLINES,
-  SETTLE,
+  RippleOut,
   useBeginAnimationsOnMount,
   usePrefersReducedMotion,
 } from './agent-panel-logo'
 
-/** 靜止空拍段(值不變)。 */
-const HOLD = '0 0 1 1'
 /** 環向漸層(同 AgentLogo 兩緞帶代表色;藍在左下 = 220° 起點)。 */
 const RING_GRADIENT = `conic-gradient(from 220deg, ${AGENT_BRAND.blue}, ${AGENT_BRAND.purple}, ${AGENT_BRAND.blue})`
 
@@ -110,28 +105,7 @@ function FabGlow() {
               strokeWidth="2.5"
               opacity="0"
             >
-              <animate
-                attributeName="r"
-                values="21;21;27;27"
-                keyTimes={RIPPLE_KEYTIMES}
-                dur={BREATH_DUR}
-                begin="indefinite"
-                data-begin-on-mount=""
-                repeatCount="indefinite"
-                calcMode="spline"
-                keySplines={`${HOLD};${SETTLE};${HOLD}`}
-              />
-              <animate
-                attributeName="opacity"
-                values="0;.35;0;0"
-                keyTimes={RIPPLE_KEYTIMES}
-                dur={BREATH_DUR}
-                begin="indefinite"
-                data-begin-on-mount=""
-                repeatCount="indefinite"
-                calcMode="spline"
-                keySplines={RIPPLE_SPLINES}
-              />
+              <RippleOut r="21;21;27;27" opacity="0;.35;0;0" />
             </circle>
           </svg>
   )
