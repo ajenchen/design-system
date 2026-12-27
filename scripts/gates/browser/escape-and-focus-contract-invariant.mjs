@@ -2513,8 +2513,9 @@ const MUTANTS = [
     id: 'open-focus-no-tabbable-filter',
     what: '開啟落點不看「此刻在不在 Tab 路上」(type=hidden / tabindex=-1 / 隱藏也收;修前的選擇器只排除 disabled)',
     file: 'lib/focus-after-trigger.ts',
-    // 不看 Tab 路 → roving 群組的第一項(tabindex=-1、沒選中)、頁尾只藏起來佔位的第一顆按鈕都直接被選 → 另外兩列連帶紅
-    expectRed: ['F-open-landing', 'F-open-landing-footer', 'F-open-landing-roving'],
+    // 不看 Tab 路 → roving 群組的第一項(tabindex=-1、沒選中)、頁尾只藏起來佔位的第一顆按鈕都直接被選。
+    // F-open-landing 不會紅(2026-12-27):type=hidden 還有「打開當下看得到」(seenOnOpen)那一關擋、鏡像輸入框由 aria-hidden 擋;兩關一起拿掉才紅
+    expectRed: ['F-open-landing-footer', 'F-open-landing-roving'],
     apply: (src) => replaceOnce(src, /const stop = isTabbableElement\(el\) \? el : compositeTabStopOf\(el\)/, 'const stop = el'),
   },
   {
@@ -8650,7 +8651,7 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   // ── F-open-landing(浮層 body 第一個欄位是 DS 下拉 → 開啟落點是那個下拉的觸發欄位;dialog.spec.md「A11y 預設」開啟落點)──
   // 量具前提(needs):浮層真的開了、兩層陷阱(type=hidden、Select 的鏡像輸入框)真的在場 —— 不在場這一列就量不到修前那個錯。
-  // 對照組:突變 open-focus-no-combobox / open-focus-no-tabbable-filter(lib 那一支)、dialog / sheet / popover-open-landing-own-selector(各自退回修前選擇器)。
+  // 對照組:突變 open-focus-no-combobox(lib 那一支)、dialog / sheet / popover-open-landing-own-selector(各自退回修前選擇器)。
   const landingRows = []
   for (const [kind, sel] of [['dialog', DIALOG], ['sheet', DIALOG], ['popover', '#scene-popover'], ['popoverBody', '#scene-popover']]) {
     await scene(`landing${kind[0].toUpperCase()}${kind.slice(1)}`)
