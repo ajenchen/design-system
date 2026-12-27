@@ -1084,7 +1084,7 @@ const agentHideAndBack = (mode) => async ({ page, d }) => {
       進場: document.getAnimations().filter((x) => x.animationName && x.playState === 'running' && p?.contains(x.effect.target)).length }
   })
   await page.locator('#ask').click(); await page.waitForFunction(() => document.querySelector('[data-app-shell-panel="agent"]')?.contains(document.activeElement), null, { timeout: ACTION_TIMEOUT }).catch(() => {})
-  await page.waitForTimeout(500) // 進場要播完,藏之前才是停好的樣子
+  await page.waitForTimeout(500) // 固定等待:進場要播完,藏之前才是停好的樣子
   const before = await read()
   await setHidden(page, { on: false }); await d.settle()
   await setHidden(page, { on: true })
