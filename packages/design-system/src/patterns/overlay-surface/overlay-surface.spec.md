@@ -345,7 +345,7 @@ DatePicker **不是**例外 —— footer 對齊日曆第一格,寫法見 `../..
 3. **欄底 footer(如 comment composer)釘在所屬欄內**(欄內 `SurfaceFooter` chrome),
    非 dialog 全寬 footer——對齊 Atlassian 官方兩欄範例把 ModalFooter 巢狀進左欄([101-full-height-illustration.tsx#L88-L106](https://github.com/pioug/atlassian-frontend-mirror/blob/cee82aa5ac9c07849d00ae757b15b07214cae59b/design-system/modal-dialog/examples/101-full-height-illustration.tsx#L88-L106))。
    - **留言框常駐在原地**:留言 / 回覆輸入框一直顯示在原地(輸入框 + 送出鈕),不做「收起的留言框、點了才展開成編輯器」,不論放在對話框欄底、側欄或頁面(範例 `../../components/Dialog/dialog.stories.tsx` ExtraLargeTwoColumn)。出處:user 2026-11-26 決策卡 D1「我們沒有收起的設計，那不是應該就是一個常駐在原地的輸入框嗎？」(問句,判讀為不做收合 = AI)。
-   - **多行留言框的高度上限**:會隨打字長高的多行留言框,**預設最大高度 160px**(與 AI 面板輸入盒同值),超過在框內捲動,框外的版面不再被往下推;**產品可以調整**:用 Textarea 的 `autoSize={{ maxRows }}` 以行數設上限(`../../components/Textarea/textarea.tsx`),或自己給別的上限值。
+   - **多行留言框的高度上限**:會隨打字長高的多行留言框,**預設最高約 160px**(與 AI 面板輸入盒同值),超過在框內捲動,框外的版面不再被往下推。寫法是 Textarea 的 `autoSize={{ maxRows: 7 }}`(標準密度 158px、寬鬆 162px;`../../components/Textarea/textarea.tsx`)—— 只寫 `autoSize` 沒有上限,會一直長高(BL-1450)。**產品可以調整**:改行數,或自己給別的上限值。
      單行的留言框(`Input`)不長高,不適用。依據:user 2026-11-27 決策卡 H24b「最大高度可以設一個預設，但應該還是可以被消費者調整才對吧？然後高度可以照你建議」(建議 = 「統一 160px,跟 AI 面板輸入盒同值,超過就在框裡捲動」,選項文字由 AI 擬;前半句是問句,讀成「要可調」= AI 判讀)。
 4. **header 維持全寬**,分欄從 body 才開始;× 留在這條標題列右端(`../../components/Dialog/dialog.spec.md`「關閉按鈕」)。
    依據:設定類 = 下方 C14 的 user 選擇;工作項詳情類 = 產品既有實作(`governance/planning/2026-07-10-dialog-split-body-proposal.md:52`),沒有對這一條的 user 原話【AI 推導】。

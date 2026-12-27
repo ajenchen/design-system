@@ -91,10 +91,10 @@ export const SizeMatrix: Story = {
               </tr>
             </thead>
             <tbody>
-              <tr><Td mono>sm</Td><Td mono>400 px</Td><Td mono><LivePx length="calc(400px - 2 * var(--layout-space-loose))" /></Td><Td>單一決定或一個欄位，例如確認刪除或重新命名</Td></tr>
-              <tr><Td mono>md（預設）</Td><Td mono>480 px</Td><Td mono><LivePx length="calc(480px - 2 * var(--layout-space-loose))" /></Td><Td>單欄表單、成員清單</Td></tr>
-              <tr><Td mono>lg</Td><Td mono>640 px</Td><Td mono><LivePx length="calc(640px - 2 * var(--layout-space-loose))" /></Td><Td>整張表格、拖放上傳區或圖片預覽。只有幾筆的表格不自己捲動，跟著主體一起捲動</Td></tr>
-              <tr><Td mono>xl</Td><Td mono>960 px</Td><Td mono><LivePx length="calc(960px - 2 * var(--layout-space-loose))" /></Td><Td>兩欄並排或 lg 放不下的表格</Td></tr>
+              <tr><Td mono>sm</Td><Td mono>400 px</Td><Td mono><LivePx length="calc(400px - 2px - 2 * var(--layout-space-loose))" /></Td><Td>單一決定或一個欄位，例如確認刪除或重新命名</Td></tr>
+              <tr><Td mono>md（預設）</Td><Td mono>480 px</Td><Td mono><LivePx length="calc(480px - 2px - 2 * var(--layout-space-loose))" /></Td><Td>單欄表單、成員清單</Td></tr>
+              <tr><Td mono>lg</Td><Td mono>640 px</Td><Td mono><LivePx length="calc(640px - 2px - 2 * var(--layout-space-loose))" /></Td><Td>整張表格、拖放上傳區或圖片預覽。只有幾筆的表格不自己捲動，跟著主體一起捲動</Td></tr>
+              <tr><Td mono>xl</Td><Td mono>960 px</Td><Td mono><LivePx length="calc(960px - 2px - 2 * var(--layout-space-loose))" /></Td><Td>兩欄並排或 lg 放不下的表格</Td></tr>
             </tbody>
           </DocTable>
         <DocText>

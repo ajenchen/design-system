@@ -515,7 +515,7 @@ const IMPORT_PREVIEW_ROWS: ImportPreviewRow[] = [
   { id: 'r6', title: '結帳流程漏斗埋點', assignee: 'Ada Chen', status: '待處理', due: '2026-08-12' },
 ]
 // 欄位型別 string:純文字格走 DataTable 的單行截斷(data-table.spec.md「Cell 單行截斷原則」);每欄給保留寬(meta.width,同 data-table.stories 的 Product 欄),
-// 合計 576 放得進 lg 的內容寬(md 密度 608、lg 密度 592)—— 選檔規則「內容不得橫向捲動」(dialog.spec.md「寬度檔位」);多出來的寬由欄自己長滿
+// 合計 576 放得進 lg 的內容寬(md 密度 606、lg 密度 590)—— 選檔規則「內容不得橫向捲動」(dialog.spec.md「寬度檔位」);多出來的寬由欄自己長滿
 const IMPORT_PREVIEW_COLUMNS: DataTableColumnDef<ImportPreviewRow>[] = [
   { accessorKey: 'title', header: '標題', meta: { type: 'string', width: 232 } },
   { accessorKey: 'assignee', header: '指派人', meta: { type: 'string', width: 128 } },
