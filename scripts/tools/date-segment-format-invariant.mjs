@@ -305,19 +305,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /(<span className=\{cn\(RANGE_END_TEXT_CLASS, !endIso [^\n]*>\{endIso \? endText : )emptyDisplay\}/, '$1resolvedPlaceholder[1]}') },
   { id: 'endpoint-name-only', what: 'DatePicker.Range 端點鈕讀屏名稱改回只用端點名(= 2026-12-01 前:aria-label 蓋掉已選的值)', file: DATE_PICKER,
     expectRed: ['EP-VALUE', 'EP-I18N'],
-    apply: (src) => replaceOnce(
-      replaceOnce(src, /const startAriaLabel = startIso \? labels\.rangeEndpointValue\(resolvedPlaceholder\[0\], startText\) : resolvedPlaceholder\[0\]/, 'const startAriaLabel = resolvedPlaceholder[0]'),
-      /const endAriaLabel = endIso \? labels\.rangeEndpointValue\(resolvedPlaceholder\[1\], endText\) : resolvedPlaceholder\[1\]/, 'const endAriaLabel = resolvedPlaceholder[1]') },
+    apply: (src) => replaceOnce(src, /aria-label=\{iso \? labels\.rangeEndpointValue\(name, text\) : name\}/, 'aria-label={name}') },
   { id: 'endpoint-empty-still-joined', what: 'DatePicker.Range 沒值時也接值(讀屏念兩次端點名「開始日期，開始日期」)', file: DATE_PICKER,
     expectRed: ['EP-EMPTY'],
-    apply: (src) => replaceOnce(
-      replaceOnce(src, /startIso \? (labels\.rangeEndpointValue\(resolvedPlaceholder\[0\], startText\)) : resolvedPlaceholder\[0\]/, '$1'),
-      /endIso \? (labels\.rangeEndpointValue\(resolvedPlaceholder\[1\], endText\)) : resolvedPlaceholder\[1\]/, '$1') },
+    apply: (src) => replaceOnce(src, /iso \? (labels\.rangeEndpointValue\(name, text\)) : name/, '$1') },
   { id: 'endpoint-joiner-no-i18n', what: '端點名接值的寫法不讀 I18nProvider(只用 DS 預設)', file: DATE_PICKER,
     expectRed: ['EP-I18N'],
-    apply: (src) => replaceOnce(
-      replaceOnce(src, /labels\.rangeEndpointValue\(resolvedPlaceholder\[0\]/, 'DEFAULT_DATE_RANGE_LABELS.rangeEndpointValue(resolvedPlaceholder[0]'),
-      /labels\.rangeEndpointValue\(resolvedPlaceholder\[1\]/, 'DEFAULT_DATE_RANGE_LABELS.rangeEndpointValue(resolvedPlaceholder[1]') },
+    apply: (src) => replaceOnce(src, /labels\.rangeEndpointValue\(name/, 'DEFAULT_DATE_RANGE_LABELS.rangeEndpointValue(name') },
   { id: 'calendar-default-path-changed', what: 'Calendar 議程沒傳 eventDateFormat 也套平台寫法(預設被改)', file: CALENDAR,
     expectRed: ['DEF-CAL'],
     apply: (src) => replaceOnce(src, /formatRangeText\(agendaDateTime, entry\.start, entry\.end, detailDateFormat\)/,
