@@ -103,10 +103,11 @@ Toast 是**短暫的浮動通知，自動消失**,用於操作結果回饋(成�
   - 點過 Toast 再點頁面別處 → 第一下就到位;焦點在 Toast 裡時用快捷鍵開對話框 → 同上一點。
   - 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-action / -leave / -shortcut
 - **modal 開著時鍵盤也到得了 Toast**:modal(Dialog、Sheet、FileViewer)開著時按 ⌥T / Alt+T,焦點進 Toast、`Tab` 走到 `action` 與 ×,離開後回對話框裡原本那一格。這時按 `Esc` 只離開 Toast(同一下 sonner 收合展開的清單),對話框留著,再按一下才關;不擋背景的對話框(並存、`modal={false}`)也一樣(user 2026-12-22,答「焦點在通知裡時按 Esc 先關哪一個」,建議 = 先離開通知:「要我決定的兩題照你建議」)—— `Esc` 一次只關最內層(`ds-canonical/references/keyboard-model-canonical.md`)。指標點 Toast 不變:焦點留在對話框。世界級同 React Aria 的 Toast 區「allows focus even outside a containing focus scope」([useToastRegion.ts#L208-L214](https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/toast/useToastRegion.ts#L208-L214))。實作 `../../lib/toast-focus.ts` `letKeyboardReachToastOverModal`;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-modal-key / F-toast-modal-esc
+- **Tab 只停按鈕**:動作鈕與 ×。整則通知不是停點 —— sonner 給它 `tabIndex` 0,但停上去什麼都不能做(`ds-canonical/references/focus-canonical.md`「Tab 得到但其實不能操作」),每一則又都有 ×,不會有哪一則走不到【AI 推導】。閘同上,F-toast-tab-stop。
 - **`action` 與 × 之間的分隔線**由 Notice 自動放,只有 × 時不放(規則 `patterns/action-bar/action-bar.spec.md` 第五節理由 3)。
 - **通知清單的名稱**:sonner 的 `<section>` 地標名稱由 `<Toaster containerAriaLabel>` 決定,預設「通知」(sonner 在後面接快捷鍵,讀成「通知 alt+T」);換語言傳這個 prop,或經 I18nProvider `toast.containerAriaLabel`(prop 優先)。
 - **關閉按鈕**:畫面上可見的 X 關閉鈕由 Notice 渲染、自帶名稱「關閉通知」,不是 sonner 內建的 close 鈕(DS 用 `sonner.custom` + `unstyled`)。
-- **自動關閉計時器與鍵盤暫停**:sonner 只在滑鼠滑過 / 按住 / 分頁切走時暫停倒數,**鍵盤焦點進到 Toast 不會暫停**;鍵盤改用 sonner 內建的 **⌥T（Option+T / Alt+T）**跳進 Toast 並展開,倒數暫停,離開後恢復。有 `action` 時預設 10 秒,就是讓鍵盤使用者來得及按(WCAG 2.2.1 Timing Adjustable)。
+- **自動關閉計時器與鍵盤暫停**:sonner 只在滑鼠滑過 / 按住 / 分頁切走時暫停倒數,**鍵盤焦點進到 Toast 不會暫停**;鍵盤改用 sonner 內建的 **⌥T（Option+T / Alt+T）**跳進 Toast 並展開,倒數暫停,離開(Tab、點別處、按 ×)就恢復;離開時滑鼠還停在上面,就等滑鼠移開(sonner 自己只在 `Esc` 與滑鼠移開時收合,其餘由 `../../lib/toast-focus.ts` 補;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-resume)。有 `action` 時預設 10 秒,就是讓鍵盤使用者來得及按(WCAG 2.2.1 Timing Adjustable)。
 
 ---
 
@@ -231,6 +232,7 @@ Toast 的 public API 是 `toast()` 函式(imperative 觸發)+ `<Toaster />` Prov
 - **Loading**:沒有載入型 Toast。進行中放在觸發的那顆鈕(`loading`)或那一塊,完成 / 失敗後再 `toast()`。
 - **Empty**:`toast()` 必傳 title(API contract);無 title-empty 場景。
 - **長標題**:標題單行、放不下就截斷(`../Notice/notice.spec.md`);360 寬扣掉操作鈕後很短,長內容放說明。
+- **長的被短的蓋住**:疊著的時候,後面那幾則不高過最前面那則,只露上面那一點階梯;滑鼠移上去或 ⌥T 展開後整則看得到。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-stack(字型跟頁面同一套也在這一列)。
 - **Icon-only**:`neutral`(預設)variant 不渲 status icon,layout 收斂為 `[title + description?]  [action?]  [dismiss X?]`。
 - **Dark mode / density**:走 Notice / Sonner 內部策略(見「Variant × Theme 策略」段),寬度不隨 density 變。
 

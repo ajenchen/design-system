@@ -63,6 +63,21 @@ export function handBackToastFocusOnOutsidePress(doc: Document = document): () =
   return () => doc.removeEventListener('pointerdown', onPointerDown, { capture: true })
 }
 
+/**
+ * 焦點離開清單 → 收合,倒數才會恢復。sonner 按 Alt+T 時展開(展開 = 暫停倒數),卻只在按 `Esc`、滑鼠移開時收合;Tab 出去、點別處、按 × 都不收,
+ * 剩下的與之後新來的都不會消失。沒有參數可關,所以照它自己收合的那條路:替它送一次「滑鼠移開」,只到清單的外框為止,外面的元素收不到。
+ * 滑鼠真的停在通知上時不送 —— 移開時 sonner 自己收。回傳解除函式。
+ */
+export function collapseToastListOnFocusLeave(doc: Document = document): () => void {
+  const onFocusOut = (event: FocusEvent) => {
+    if (!(event.target instanceof Element) || !inToastList(event.target) || inToastList(event.relatedTarget)) return
+    if (inToastList(Array.from(doc.querySelectorAll(':hover')).pop() ?? null)) return
+    event.target.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: event.target.closest('section') }))
+  }
+  doc.addEventListener('focusout', onFocusOut, { capture: true })
+  return () => doc.removeEventListener('focusout', onFocusOut, { capture: true })
+}
+
 /** modal 開著時讓鍵盤進得了通知清單;有對話框開著時 `Esc` 只離開清單(檔頭「modal 開著時鍵盤也到得了通知」)。回傳解除函式。 */
 export function letKeyboardReachToastOverModal(doc: Document = document): () => void {
   const root = doc.documentElement

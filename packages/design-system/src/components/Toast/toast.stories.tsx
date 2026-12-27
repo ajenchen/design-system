@@ -154,7 +154,7 @@ export const LiveRegionContract = {
     await expect(visualContent).toHaveAttribute('aria-live', 'off')
     await expect(visualContent?.closest('[aria-hidden="true"]')).toBeNull()
     const visualToast = visualContent?.closest<HTMLElement>('[data-sonner-toast]')
-    await expect(visualToast).toHaveAttribute('tabindex', '0')
+    await expect(visualToast).toHaveAttribute('tabindex', '-1')
     await expect(visualContent?.querySelector('[aria-label="關閉通知"]')).not.toBeNull()
     await expect(visualContent?.textContent).toContain('復原')
     // There may be aria-live="off" visual groups, but no active nested live region.

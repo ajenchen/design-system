@@ -32,6 +32,9 @@
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「全部停用但帶 `disabledReason` 的停得到,照樣佔一站,打開時焦點一樣不落在清單。」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「搜尋框、選項、停用後來才換的,當下跟著改。」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「**焦點交接:離開 Toast 時,焦點去使用者要去的地方**」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「離開(Tab、點別處、按 ×)就恢復」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#A11y 預設 「**Tab 只停按鈕**」
+ * @implements packages/design-system/src/components/Toast/toast.spec.md#邊界案例 「後面那幾則不高過最前面那則」
  * @implements packages/design-system/src/components/Toast/toast.spec.md#層級 「點 Toast、焦點進到 Toast 都不算點外面、不關它們」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」
  * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」
@@ -324,6 +327,9 @@
  *   S-tree-empty-child TreeItem 的子項是 false / null / 空 Fragment → 葉節點(修前多出展開箭頭)
  *   S-fragment-*           RadioGroup / ChipGroup / Field / AgentConversation / StepItem 的子項用 Fragment 包、夾著沒成立的條件渲染 → 跟直接寫長得一樣
  *   F-toast-coexist-esc    不擋背景的對話框開著、焦點在通知裡按 Esc → 先離開通知,再按一下才關
+ *   F-toast-resume     Alt+T 進通知(倒數暫停)後離開:Tab、點頁面別處、鍵盤按 × 收掉一則 → 恢復倒數、時間到就消失;滑鼠停在通知上時照舊不倒數(修前離開後一直留著,新來的也是)
+ *   F-toast-tab-stop   Alt+T 後 Tab 只停按鈕(動作鈕、×),不停在整則通知上(修前先停一站,框是 sonner 的、深色頁看不到)
+ *   F-toast-stack      長的通知被短的蓋住:收合、展開途中都不從下面露出來,展開後整則看得到;字型跟頁面同一套(修前說明露在前一則下面、超出畫面)
  *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
  *   S-breadcrumb-collapsed 收進 ⋯ 的每一層跟展開時點起來一樣:onClick、擋換頁、新分頁、按著 Ctrl、data-*、ref 都在,點了選單收起(修前 onClick 與 target 不見)
  *   E-coexist-launcher-esc 同一種畫面、焦點在常駐區的 AI agent 入口鈕按 Esc → 照舊關(面板收起後交給露出來的那一層)
@@ -446,7 +452,8 @@
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
  *   PopoverContent 沒有觸發點時不記開啟者、不還(2026-11-27 前)→ F-popover-anchor;還焦點當成 modal(按在外面也搶回)→ F-popover-anchor-outside
- *   不先請通知清單還焦點 → F-toast-action / F-toast-leave / F-toast-shortcut / F-toast-modal-esc;非 modal 浮層把通知當成點外面 → F-toast-outside / F-toast-shortcut;
+ *   焦點離開通知不收合 / 收合時不看滑鼠停不停在上面 → F-toast-resume;整則通知仍是停點 → F-toast-tab-stop;內容不照外框的高裁、字型用 sonner 的 → F-toast-stack
+ *   不先請通知清單還焦點 → F-toast-action / F-toast-leave / F-toast-shortcut / F-toast-modal-esc / F-toast-coexist-esc / F-toast-resume(按 × 時焦點掉了,清單不知道人已經離開);非 modal 浮層把通知當成點外面 → F-toast-outside / F-toast-shortcut;
  *   版面上那一份不知道自己被蓋住 → L-menu-*(6 列);連已經畫出來的也拔掉 → L-rail-popover;FileViewer 不看自己被蓋住 → L-menu-viewer-coexist;
  *   Menu 一開始收起就當作沒蓋住 → L-menu-widen
  *   單選選建立列不收起 → F-create-single;多選選建立列也收起 → F-create-multi;沒有 href 的麵包屑照樣輸出 <a> → F-breadcrumb-no-href
@@ -2689,8 +2696,43 @@ const MUTANTS = [
     id: 'toast-no-hand-back',
     what: '不先請通知清單把焦點還回去(2026-12-22 前:sonner 在焦點離開時一律搬回進清單之前的元素 —— 動作鈕開的對話框當場被關、焦點停在遮罩底下;產品端回報)',
     file: 'lib/toast-focus.ts',
-    expectRed: ['F-toast-action', 'F-toast-leave', 'F-toast-shortcut', 'F-toast-modal-esc', 'F-toast-coexist-esc'],
+    expectRed: ['F-toast-action', 'F-toast-leave', 'F-toast-shortcut', 'F-toast-modal-esc', 'F-toast-coexist-esc', 'F-toast-resume'],
     apply: (src) => replaceOnce(src, /if \(!\(active instanceof HTMLElement\) \|\| !inToastList\(active\)\) return/, 'if (active !== undefined) return'),
+  },
+  {
+    id: 'toast-stays-expanded',
+    what: '焦點離開通知時不收合(修前:Alt+T 進去再用 Tab 或點別處離開,倒數一直停著)',
+    file: 'lib/toast-focus.ts',
+    expectRed: ['F-toast-resume'],
+    apply: (src) => replaceOnce(src, /    event\.target\.dispatchEvent\(new MouseEvent\('mouseout'.*\n/, ''),
+  },
+  {
+    id: 'toast-collapse-ignores-hover',
+    what: '焦點離開就收合,不看滑鼠是不是還停在通知上',
+    file: 'lib/toast-focus.ts',
+    expectRed: ['F-toast-resume'],
+    apply: (src) => replaceOnce(src, /    if \(inToastList\(Array\.from\(doc\.querySelectorAll\(':hover'\)\).*\n/, ''),
+  },
+  {
+    id: 'toast-item-tab-stop',
+    what: '整則通知照 sonner 的寫法佔一個 Tab 停點(修前)',
+    file: 'components/Toast/toast.tsx',
+    expectRed: ['F-toast-tab-stop'],
+    apply: (src) => replaceOnce(src, /setAttribute\('tabindex', '-1'\)/, "setAttribute('tabindex', '0')"),
+  },
+  {
+    id: 'toast-stack-overflow',
+    what: '後面那則不照外框的高裁(修前:長的說明從短的那則下面露出來)',
+    file: 'components/Toast/toast.tsx',
+    expectRed: ['F-toast-stack'],
+    apply: (src) => replaceOnce(src, /'max-h-full rounded-lg/, "'rounded-lg"),
+  },
+  {
+    id: 'toast-sonner-font',
+    what: '通知的字型用 sonner 自己那一套(修前)',
+    file: 'components/Toast/toast.tsx',
+    expectRed: ['F-toast-stack'],
+    apply: (src) => replaceOnce(src, / font-sans /, ' '),
   },
   {
     id: 'toast-counts-as-outside',
@@ -5046,6 +5088,7 @@ function ToastScene({ kind }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   const onClick = () => { if (kind === 'jump') jump.current.focus(); else setOpen(true) }
+  window.__toast = toast
   const fields = <><label>標題<input name="title" /></label><label>備註<input name="note" /></label></>
   return (
     <div>
@@ -8875,6 +8918,75 @@ async function runChecks(page, only, claim = () => true) {
   needs(!anchorOut.popover, '錨點型 Popover 點頁面空白處後沒收起', anchorOut)
   check('F-popover-anchor-outside', 'contract', '錨點型 Popover 用滑鼠點頁面空白處收起 → 焦點不被搶回開啟鈕(非 modal:使用者把注意力移到別處;returnFocusToOpener 非 modal 規則)',
     !anchorOpener(anchorOut), anchorOut)
+
+  // ── F-toast-resume / -tab-stop / -stack(toast.spec.md「A11y 預設」、「邊界案例」)──
+  })
+
+  await part(STYLED, async () => {
+  const toasts = async (list) => {
+    await showToast('toastJump')
+    await d.click(`${TOAST} button[aria-label="關閉通知"]`)
+    await page.waitForFunction(() => !document.querySelector('[data-sonner-toast]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('前一則通知收不掉') })
+    await d.focus('[data-create]')
+    for (const one of list) await page.evaluate(({ label, ...o }) => window.__toast(label ? { ...o, action: { label, onClick() {} } } : o), one)
+    await page.waitForFunction((n) => document.querySelectorAll('[data-sonner-toast][data-mounted="true"]').length === n, list.length, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('通知沒有全部跳出來') })
+    await d.settle()
+  }
+  const shortMs = 1500
+  const short = (title) => ({ title, duration: shortMs })
+  // 時間到 = 剩下的倒數 + 收起動畫;多等一倍還在就是沒有恢復
+  const allGone = () => page.waitForFunction((sel) => !document.querySelector(sel), TOAST, { timeout: shortMs * 2 + 1000 }).then(() => true, () => false)
+  const onToast = async () => (await snap('toast')).onToast
+  const tabOut = async () => { for (let i = 0; i < 8; i += 1) { await d.press('Tab'); if (!(await onToast())) return } throw new InstrumentError('按了 8 下 Tab 還在通知裡') }
+  const resume = {}
+  for (const how of ['tab', 'click', 'close', 'hover']) {
+    await toasts([short('已儲存'), short('已複製'), short('已移動')])
+    if (how === 'hover') { const box = await page.locator(`${TOAST}[data-front="true"]`).boundingBox(); await page.mouse.move(box.x + 20, box.y + box.height / 2) } else await away()
+    await d.press('Alt+t'); await d.press('Tab')
+    needs(await onToast(), '按 Alt+T 後焦點沒進通知', how)
+    if (how === 'click') await page.locator('input[name="search"]').click()
+    else if (how === 'close') { for (let i = 0; i < 4 && (await snap('toast')).active !== 'BUTTON:關閉通知'; i += 1) await d.press('Tab'); await d.press('Enter') }
+    else await tabOut()
+    needs(!(await onToast()), '焦點沒離開通知', how)
+    resume[how] = await allGone()
+    await away()
+  }
+  check('F-toast-resume', 'contract', 'Alt+T 進通知後用 Tab、點頁面別處、鍵盤按 × 離開 → 恢復倒數、全部消失;滑鼠停在通知上時離開 → 照舊不倒數',
+    resume.tab && resume.click && resume.close && !resume.hover, resume)
+
+  await toasts([{ title: '已建立任務', label: '檢視', duration: 60000 }])
+  await away()
+  await d.press('Alt+t')
+  const stops = []
+  for (let i = 0; i < 4; i += 1) { await d.press('Tab'); const at = await snap('toast'); if (!at.onToast) break; stops.push(at.active) }
+  check('F-toast-tab-stop', 'contract', 'Alt+T 後 Tab 只停動作鈕與 ×,不停在整則通知上', stops.join() === 'BUTTON:檢視,BUTTON:關閉通知', stops)
+
+  const LONG = '同步了 128 筆資料,其中 3 筆的欄位名稱跟專案設定不同,已照專案設定改名;另外 2 筆沒有負責人,先指派給專案管理員。詳細清單在匯入紀錄裡。'
+  await toasts([{ title: '同步完成', description: LONG, variant: 'info', duration: 60000 }, { title: '匯入完成', description: '三筆失敗,請到紀錄查看並重試。', label: '查看', duration: 60000 }, { title: '已複製', duration: 60000 }])
+  await away()
+  const stack = () => page.evaluate(() => {
+    const cards = [...document.querySelectorAll('[data-toast-visual-content]')].map((el) => ({ bottom: el.getBoundingClientRect().bottom, height: el.offsetHeight, full: el.scrollHeight }))
+    return { below: Math.max(...cards.slice(1).map((c) => c.bottom - cards[0].bottom)), cut: cards.filter((c) => c.full - c.height > 1).length, taller: cards.slice(1).every((c) => c.height > cards[0].height + 8) }
+  })
+  const folded = await stack()
+  // 展開途中每一格都量:外框的高是慢慢變的,內容要跟著它
+  await page.evaluate(() => {
+    window.__below = []
+    const cards = () => [...document.querySelectorAll('[data-toast-visual-content]')].map((el) => el.getBoundingClientRect().bottom)
+    const tick = () => { const [front, ...rest] = cards(); window.__below.push(Math.max(...rest) - front); if (window.__below.length < 40) requestAnimationFrame(tick) }
+    requestAnimationFrame(tick)
+  })
+  const front = await page.locator(`${TOAST}[data-front="true"]`).boundingBox()
+  await page.mouse.move(front.x + 20, front.y + front.height / 2)
+  await page.waitForFunction(() => window.__below.length >= 40, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('展開途中沒量完') })
+  await d.settle()
+  const open = await stack()
+  const during = await page.evaluate(() => Math.max(...window.__below))
+  const fonts = await page.evaluate(() => [document.body, document.querySelector('[data-toast-visual-content]')].map((el) => getComputedStyle(el).fontFamily))
+  await away()
+  needs(open.taller, '後面兩則沒有比最前面那則高,量不出露不露', open)
+  check('F-toast-stack', 'contract', '長的通知被短的蓋住:收合與展開途中都不從下面露出來,展開後沒有一則被裁;字型跟頁面同一套',
+    folded.below <= 1 && during <= 1 && open.cut === 0 && fonts[0] === fonts[1], { folded, during, open, fonts })
 
   // ── F-toast-*(通知與頁面 / 浮層之間的焦點交接;toast.spec.md「A11y 預設」焦點交接、「層級」;2026-12-22 產品端回報)──
   })

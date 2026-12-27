@@ -4,7 +4,7 @@ import { Notice, useInverseTheme, type NoticeVariant } from '@/design-system/com
 import { Button } from '@/design-system/components/Button/button'
 import { STATUS_ICON } from '@/design-system/patterns/element-anatomy/status-icon'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { handBackToastFocus, handBackToastFocusOnOutsidePress, letKeyboardReachToastOverModal } from '@/design-system/lib/toast-focus'
+import { collapseToastListOnFocusLeave, handBackToastFocus, handBackToastFocusOnOutsidePress, letKeyboardReachToastOverModal } from '@/design-system/lib/toast-focus'
 
 /**
  * Toast — 非阻斷式浮動通知
@@ -137,7 +137,12 @@ export interface ToastSurfaceProps extends Omit<ToastOptions, 'duration'> {
   onDismiss?: () => void
   /** 反轉主題(neutral / success 用);省略 = 依頁面主題自動反轉。Toast 展示頁「有標題與描述」兩欄靜態對照用它固定欄位主題 */
   inverseTheme?: 'dark' | 'light'
+  surfaceRef?: React.Ref<HTMLDivElement>
 }
+
+// 不高過 sonner 給的外框(`max-h-full`):收合疊著、展開途中,外框的高由 sonner 定;它只藏自己樣式的內容(`[data-styled=true]>*`),
+// 這裡是自己畫的,不跟著裁,高的那則就從矮的下面露出來。中間 sonner 那兩層在 Toaster 用 `contents` 拿掉,外框的高才傳得到這裡
+const SURFACE_CLASS = 'max-h-full rounded-lg overflow-hidden'
 
 /**
  * @internal Toast 的視覺殼(陰影層 + 底色層 + 主題層 + Notice,含右上 × 與 action 鈕)—— `toast()` 與 Toast 展示頁的靜態對照共用同一份,
@@ -148,6 +153,7 @@ export function ToastSurface({
   action,
   onDismiss,
   inverseTheme: inverseOverride,
+  surfaceRef,
   ...rest
 }: ToastSurfaceProps) {
   const pageInverse = useInverseTheme()
@@ -163,8 +169,8 @@ export function ToastSurface({
   ) : undefined
 
   // Sonner 2.0.8 owns a fixed aria-live="polite" section around every visual toast and does not
-  // expose an override. Mark our custom visual subtree as non-live so it remains readable/focusable
-  // through Sonner's tabIndex=0 toast + ⌥T hotkey without becoming a nested live region. The two
+  // expose an override. Mark our custom visual subtree as non-live so it stays readable, and its
+  // buttons reachable (⌥T hotkey, Tab), without becoming a nested live region. The two
   // stable sibling regions rendered by <Toaster> own announcements and severity routing.
   const visualA11yProps = {
     role: 'group',
@@ -178,7 +184,7 @@ export function ToastSurface({
   if (isInverse) {
     // bg-surface-raised 需要跟 data-theme 同層翻轉
     return (
-      <div {...visualA11yProps} className="rounded-lg overflow-hidden" style={{ boxShadow: 'var(--elevation-200)' }}>
+      <div ref={surfaceRef} {...visualA11yProps} className={SURFACE_CLASS} style={{ boxShadow: 'var(--elevation-200)' }}>
         <div data-theme={inverseTheme} className="bg-surface-raised text-foreground">
           <Notice variant={variant} iconClassName={variant === 'success' ? STATUS_ICON.success.color : undefined}
             endContent={actionButton} onDismiss={onDismiss} {...rest} />
@@ -191,7 +197,7 @@ export function ToastSurface({
   const theme = variant === 'warning' ? 'light' : 'dark'
 
   return (
-    <div {...visualA11yProps} className="rounded-lg overflow-hidden" style={{ boxShadow: 'var(--elevation-200)' }}>
+    <div ref={surfaceRef} {...visualA11yProps} className={SURFACE_CLASS} style={{ boxShadow: 'var(--elevation-200)' }}>
       <div className={bg}>
         <div data-theme={theme} className="text-foreground">
           <Notice variant={variant} endContent={actionButton} onDismiss={onDismiss} {...rest} />
@@ -201,9 +207,12 @@ export function ToastSurface({
   )
 }
 
+// sonner 讓整則通知也佔一個 Tab 停點(寫死 `tabIndex: 0`),停上去什麼都不能做;每則都有 ×,Tab 直接走到按鈕(focus-canonical.md「Tab 得到但其實不能操作」)
+const skipToastItem = (surface: HTMLDivElement | null) => surface?.closest('[data-sonner-toast]')?.setAttribute('tabindex', '-1')
+
 function ToastInner({ id, ...options }: ToastOptions & { id: string | number }) {
   // 按 × 的那一刻就還焦點,不等收起動畫;清單裡還有別則時 sonner 只移除這一則、不還焦點,會掉到 body
-  return <ToastSurface {...options} onDismiss={() => { handBackToastFocus(); sonnerToast.dismiss(id) }} />
+  return <ToastSurface {...options} surfaceRef={skipToastItem} onDismiss={() => { handBackToastFocus(); sonnerToast.dismiss(id) }} />
 }
 
 export function toast(options: ToastOptions) {
@@ -236,6 +245,8 @@ const Toaster = React.forwardRef<HTMLDivElement, ToasterProps>(
     const containerAriaLabel = containerAriaLabelProp ?? t('toast', 'containerAriaLabel', '通知')
     // 點過通知再點頁面別處:焦點先還、再交給被按的那一格(lib/toast-focus.ts)
     React.useEffect(() => handBackToastFocusOnOutsidePress(), [])
+    // Alt+T 展開後,焦點離開就收合、恢復倒數(同檔)
+    React.useEffect(() => collapseToastListOnFocusLeave(), [])
     // modal 開著時 Alt+T 也進得來(同檔)
     React.useEffect(() => letKeyboardReachToastOverModal(), [])
     return (
@@ -250,7 +261,7 @@ const Toaster = React.forwardRef<HTMLDivElement, ToasterProps>(
           // 這裡只放層級、不放任何落點:不傳 offset / mobileOffset / style,落點一律 sonner 預設(toast.spec.md「落點」)。
           className="!z-[60]"
           containerAriaLabel={containerAriaLabel}
-          toastOptions={{ unstyled: true, className: 'w-[360px]' }}
+          toastOptions={{ unstyled: true, className: 'w-[360px] font-sans [&_:is([data-content],[data-title])]:contents' }}
           {...props}
         />
         <ToastLiveRegions />
