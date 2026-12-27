@@ -166,7 +166,7 @@ const OPEN_FOCUS_INFO = '[data-slot="info-tooltip"]'
  * 上面那一份裡「可以填的欄位」:DS 的欄位控件(單選鈕的狀態是 checked / unchecked;分段按鈕也是 `role="radio"`、狀態是 on / off,放在 `Field` 外面 = 換看法,不算);還在檢視樣子的欄位停的是一顆按鈕(就地編輯;已經有值的連結欄 = 欄位框裡的鉛筆,`data-field-orientation` 是 Field 那一層、不是框),也算;
  * 放在 `Field` 控件格裡的一律算。唯讀的不能填;表格的列(列首選取框、格子)、導覽列(分頁列的「每頁筆數」)、工具列的按鈕與下拉(排序、檢視切換)不是表單欄位
  */
-const OPEN_FOCUS_FIELDS = 'input,textarea,select,[role="combobox"],[role="radio"][data-state$="checked"],[role="checkbox"],[role="switch"],[role="slider"],[data-file-upload-owner],[data-editable] > button,[data-field-mode="edit"]:not([data-field-orientation]) button,[data-field-slot="control"] *'
+const OPEN_FOCUS_FIELDS = 'input,textarea,select,[role="combobox"],[role="radiogroup"] [data-state$="checked"],[role="checkbox"],[role="switch"],[role="slider"],[data-file-upload-owner],[data-editable] > button,[data-field-mode="edit"]:not([data-field-orientation]) button,[data-field-slot="control"] *'
 const NOT_TO_FILL = '[readonly],[aria-readonly="true"],[role="row"],tr,nav,[data-toolbar] :is(button,[role="combobox"]:not(input))'
 /** 按一下就改掉的(開關、勾選框、標籤鈕):不為了它越過前面的按鈕、分頁。按住 Enter 打開浮層時,停在上面會順手把它切掉;單選、評分、滑桿實測不會 */
 const TOGGLES = '[role="checkbox"],[role="switch"],[type="checkbox"],[aria-pressed]'
