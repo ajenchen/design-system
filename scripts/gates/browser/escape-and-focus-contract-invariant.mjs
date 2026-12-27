@@ -1674,14 +1674,14 @@ const MUTANTS = [
     what: '清單往上開,標籤的全文照舊出在上面(BL-1450 修前)',
     file: 'components/Tag/tag.tsx',
     expectRed: ['T-tag-tip-side'],
-    apply: (src) => replaceOnce(src, / side=\{side\}/, ''),
+    apply: (src) => replaceOnce(src, /listAbove \? 'bottom' : undefined/, 'undefined'),
   },
   {
     id: 'tag-tip-over-typing',
     what: '清單往上開,不看打字的地方在不在標籤下面',
     file: 'components/Tag/tag.tsx',
     expectRed: ['T-tag-tip-side'],
-    apply: (src) => replaceOnce(src, /!\(search && [^\n]*\) \?/, 'true ?'),
+    apply: (src) => replaceOnce(src, /!\(search && [^\n]*\)\)/, 'true)'),
   },
   {
     id: 'tag-cursor-text',

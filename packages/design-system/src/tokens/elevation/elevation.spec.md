@@ -164,6 +164,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 | `components/Sidebar/sidebar.tsx` | `TooltipContent` | `side="right"` `align="center"` | 收成圖示欄的側欄貼在畫面左緣,名稱開在右側、與圖示置中(`center` = Tooltip 首選,寫出來是為了與 `side` 成對) |
 | `components/Tabs/tabs-trailing.tsx` | `PopoverContent` | `align="end"` | 收合的分頁在分頁列尾端 → 第 2 條「右側」 |
 | `components/Tabs/tabs-trailing.tsx` | `DropdownMenuContent` | `align="end"` | 同上(清單形式) |
+| `components/Tag/tag.tsx` | `TooltipContent` | `side="bottom"` | 只在所在的下拉欄位清單正開在上方時:全文改開下方,不蓋清單(第 1 條);其餘照 Tooltip 首選 |
 | `components/TreeView/tree-view.tsx` | `DropdownMenuContent` | `align="end"` | 列尾的更多動作 → 第 2 條「右側」(相對於那一列) |
 | `patterns/action-bar/_plain-actions.tsx` | `DropdownMenuContent` | `align="end"` | 收合用的「⋯」在批次操作列、檔案卡列尾的最右邊 → 第 2 條「右側 / 右上」 |
 | `patterns/action-bar/toolbar.tsx` | `DropdownMenuContent` | `align="start"` | 群組溢出的收合鈕接在那一群末端,群組溢出用在沒有標題、按鈕靠左的編輯器工具列(`../../patterns/action-bar/action-bar.spec.md`「對齊方向的決定」)→ 第 2 條「左側 / 左上」;BL-633 之前的範例手排時同值 |
