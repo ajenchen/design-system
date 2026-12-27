@@ -6,6 +6,7 @@
 import * as React from 'react'
 import { addDays, addMonths, endOfWeek, format, isSameMonth, startOfDay, startOfMonth, startOfWeek } from 'date-fns'
 import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 import { parseEventDate } from './calendar-layout'
 import { cellAtPoint, nearestShownDay, shownDayNearToday } from './calendar-grid-helpers'
@@ -158,6 +159,7 @@ export function useCalendarMonthKeyboard({
   const entryDayRef = React.useRef<string | null>(null)
 
   const handleGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (hasModifier(event)) return
     const target = event.target as HTMLElement | null
     // ── 週數鈕(週數欄是格陣裡的一欄;user 2026-12-04 選「方向鍵走得到」,calendar.spec.md「A11y 預設」按鍵表)──
     // → / Home = 這一週第一個看得見的日子、End = 最後一個(Home / End 仍只落在日子上);↑ ↓ = 上 / 下一週的週數;

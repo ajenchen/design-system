@@ -20,6 +20,7 @@ import { flushSync } from 'react-dom'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
+import { skipModified } from '@/design-system/lib/modifier-keys'
 import { noteLayerLeftOpen, pointAtContent, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
@@ -271,7 +272,7 @@ export function triggerPointerFocusHandlers(own: TriggerFocusHandlers): Required
       ignoreOpeningRelease(e.currentTarget.ownerDocument, { x: e.clientX, y: e.clientY })
     },
     onFocus: (e) => { own.onFocus?.(e); pointerFocusGuard.onFocus(e) },
-    onKeyDown: (e) => { own.onKeyDown?.(e); pointerFocusGuard.onKeyDown(e) },
+    onKeyDown: (e) => { own.onKeyDown?.(e); pointerFocusGuard.onKeyDown(e); if (!e.altKey) skipModified(e) }, // `Alt+↓` 是標準的打開鍵,照舊打開
     onBlur: (e) => { own.onBlur?.(e); pointerFocusGuard.onBlur(e) },
   }
 }
@@ -407,6 +408,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     onKeyDown: (event: React.KeyboardEvent<T>) => {
       onKeyDown?.(event)
       handleMenuTab(event, keyboard)
+      skipModified(event)
     },
     // 選單已經在收 → 這一下不屬於它,交給下一層(lib/overlay-escape.ts);其餘照舊交給 consumer,再由 Radix 預設關整棵
     escapeProps: { onEscapeKeyDown: (event: KeyboardEvent) => {
@@ -441,6 +443,7 @@ export function useSubMenuContentKeyboard<T extends HTMLElement>(
     onKeyDown: (event: React.KeyboardEvent<T>) => {
       onKeyDown?.(event)
       handleMenuTab(event, keyboard)
+      skipModified(event)
     },
     escapeProps: { onEscapeKeyDown: (event: KeyboardEvent) => {
       if (passEscapeOnIfClosing(event, nodeRef.current)) return

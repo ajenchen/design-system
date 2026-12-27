@@ -9,6 +9,7 @@ import { HIDE_AT_END_UNLESS_KEYBOARD } from '@/design-system/lib/focusable-disab
 import { isTextEntryElement, nestedCompositeOf } from '@/design-system/lib/roving-list-keyboard'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { watchSpacing } from '@/design-system/lib/watch-child-sizes'
 import { isLaidOut } from '@/design-system/lib/when-laid-out'
 
@@ -181,7 +182,7 @@ const Carousel = React.forwardRef<
       // 其他本來就用方向鍵的控件(單選鈕、滑桿、分頁列、清單…)與投影片開出來的浮層(React 事件會穿過 portal 冒上來)也一樣
       if (ownsArrowKeys(e.currentTarget, e.target as Element)) return
       // 帶修飾鍵的組合留給瀏覽器(例:Alt+← 上一頁)
-      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (hasModifier(e)) return
       // 鍵盤方向對齊內容捲動方向:horizontal → ←/→;vertical → ↑/↓
       const prevKey = orientation === 'horizontal' ? 'ArrowLeft' : 'ArrowUp'
       const nextKey = orientation === 'horizontal' ? 'ArrowRight' : 'ArrowDown'

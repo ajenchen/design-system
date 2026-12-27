@@ -56,6 +56,7 @@ import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { HIDE_AT_END_UNLESS_KEYBOARD } from "@/design-system/lib/focusable-disabled"
 import { fileExtension, fileTypeIcon } from "@/design-system/lib/file-type-icon"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
+import { hasModifier } from "@/design-system/lib/modifier-keys"
 import { escapeLayerProps, isEscapeForControl, withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { pressLandedInDom } from "@/design-system/lib/pointer-press"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
@@ -1199,7 +1200,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       const nothingFocused = !document.activeElement || document.activeElement === document.body
       if (!insideViewer && !nothingFocused) return
       // 帶修飾鍵的組合留給瀏覽器與應用程式(尋找、縮放頁面、上一頁);Shift 不擋,多數鍵盤的 `+` 要按它
-      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (hasModifier(e)) return
 
       let act: (() => void) | false = false
       switch (e.key) {

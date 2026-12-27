@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 
 /**
  * ResizeHandle — drag-to-resize **完整 window-splitter widget**(2026-05-21 v1 視覺 primitive;
@@ -177,7 +178,7 @@ export const ResizeHandle = React.forwardRef<HTMLSpanElement, ResizeHandleProps>
     }
 
     const onKeyDown = (e: React.KeyboardEvent<HTMLSpanElement>) => {
-      if (disabled) return
+      if (disabled || hasModifier(e)) return
       const decrease = isHorizontal ? 'ArrowLeft' : 'ArrowUp'
       const increase = isHorizontal ? 'ArrowRight' : 'ArrowDown'
       let next: number | null = null

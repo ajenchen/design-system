@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+/**
+ * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#帶修飾鍵的組合 「自己接方向鍵、`Home`、`End`、`PageUp`、`PageDown` 的元件,按著 `Alt`、`Ctrl`、`⌘` 時一律不處理」
+ * @gate-contract
+ *   保證: 按著 Alt、Ctrl、⌘ 的方向鍵與頭尾鍵不是給元件的:值與焦點都不動、不擋瀏覽器的預設、照樣往外傳(Alt+← 回得了上一頁,產品的快捷鍵收得到)。
+ *        每個自己接這些鍵的元件一列;單獨按那個鍵一定有作用(沒有作用 = 沒量到,不算通過)。日期格與手風琴另量產品自己的 onDayKeyDown、onKeyDown 照樣收到。
+ *        收著的欄位與選單鈕另量 Alt+↓ 照樣打開(APG 的打開鍵)。
+ *        對照列是由 Radix 或共用鍵盤判定擋掉的元件(頁籤、單選組、分段切換、樹),本來就對,換掉那一層才會紅。
+ *        FileViewer 與輪播的同一條在 overlay-shortcut-scope-invariant.mjs,圖表也是。
+ *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 拿掉每一處的判斷,必須剛好紅它的那幾列。
+ *   綠: 現行原始碼每一列都符合。量不到 = 儀器失效,不得讀成通過。
+ *
+ * 用法: node scripts/gates/browser/modifier-keys-invariant.mjs [--selftest [--lanes=<n>]](不需要 storybook 建置,只需要 Chromium)
+ */
+import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
+import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
+
+const HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/design-system/components/Accordion/accordion'
+import { AgentFabDock } from '@/design-system/components/AgentPanel/agent-panel-fab'
+import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { DateGrid } from '@/design-system/components/DateGrid/date-grid'
+import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { Rating } from '@/design-system/components/Rating/rating'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Select } from '@/design-system/components/Select/select'
+import { Slider } from '@/design-system/components/Slider/slider'
+import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
+import { Tabs, TabsList, TabsTrigger } from '@/design-system/components/Tabs/tabs'
+import { TimeColumns } from '@/design-system/components/TimePicker/time-columns'
+import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
+import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
+import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+const DAY = new Date(2026, 6, 15), heard = (e: any) => { if ((e.altKey || e.ctrlKey || e.metaKey) && !['Alt', 'Control', 'Meta'].includes(e.key)) w.__heard.push(e.key) }
+const Held = ({ first, children }: any) => { const [value, setValue] = React.useState(first); w.__value = JSON.stringify(value); return children(value, setValue) }
+const calendar = (view: any) => <div style={{ width: 900, height: 600, display: 'flex' }}><Calendar aria-label="巡檢行事曆" views={['week', 'month']} defaultView={view} defaultReferenceDate={DAY} today={DAY} locale="zh-TW" events={[]} onCreateEvent={() => {}} /></div>
+const ROWS = ['空壓機', '冷卻塔', '發電機'].map((name, i) => ({ id: 'r' + i, name, place: '廠區 ' + (i + 1), owner: '組員 ' + (i + 1) }))
+const COLS: any = [['name', '設備'], ['place', '位置'], ['owner', '負責人']].map(([key, header]) => ({ id: key, accessorKey: key, header, size: 160, meta: { type: 'string' } }))
+const TERMS = ['月結三十天', '月結六十天', '貨到付款'].map((label, i) => ({ value: 't' + i, label }))
+const menu = () => <DropdownMenu><DropdownMenuTrigger asChild><button>更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuSub><DropdownMenuSubTrigger>匯出</DropdownMenuSubTrigger><DropdownMenuSubContent><DropdownMenuItem>試算表</DropdownMenuItem><DropdownMenuItem>簡報</DropdownMenuItem></DropdownMenuSubContent></DropdownMenuSub><DropdownMenuItem>列印</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+const CASES: Record<string, () => React.ReactNode> = {
+  rating: () => <Rating aria-label="滿意度" defaultValue={3} />,
+  month: () => calendar('month'),
+  slots: () => calendar('week'),
+  days: () => <DateGrid mode="single" defaultMonth={DAY} selected={DAY} locale="zh-TW" onDayKeyDown={(_day: any, _modifiers: any, e: any) => heard(e)} />,
+  time: () => <Held first={{ hours: 9, minutes: 30, seconds: 0 }}>{(value: any, set: any) => <div style={{ height: 240, display: 'flex' }}><TimeColumns value={value} onChange={set} /></div>}</Held>,
+  slider: () => <Slider aria-label="完成度" defaultValue={[40]} />,
+  accordion: () => <Accordion type="single" collapsible>{['交貨方式', '付款條件', '保固範圍'].map((label, i) => <AccordionItem key={label} value={label}><AccordionTrigger onKeyDown={heard}>{label}</AccordionTrigger><AccordionContent>說明</AccordionContent></AccordionItem>)}</Accordion>,
+  resize: () => <Held first={240}>{(value: any, set: any) => <div style={{ position: 'relative', width: value, height: 200 }}><ResizeHandle direction="horizontal" value={value} min={120} max={480} ariaLabel="調整側欄寬度" onValueChange={set} /></div>}</Held>,
+  fab: () => <div style={{ position: 'relative', width: 480, height: 400 }}><AgentFabDock onClick={() => {}} onPlacementChange={(at: any) => { w.__value = JSON.stringify(at) }} /></div>,
+  sheet: () => <DataTable aria-label="設備清單" columns={COLS} data={ROWS} getRowId={(r: any) => r.id} maxHeight="none" spreadsheetMode />,
+  sort: () => <Held first={['需求', '施工', '驗收']}>{(items: any, set: any) => <SortableList items={items} onReorder={set} getItemName={(id) => id} itemKind="item">{items.map((id: string) => <SortableListItem key={id} id={id} dragHandleLabel={'重排「' + id + '」'}>{id}</SortableListItem>)}</SortableList>}</Held>,
+  menu, submenu: menu, 'menu-button': menu,
+  select: () => <Select aria-label="付款條件" options={TERMS} />,
+  combobox: () => <Combobox aria-label="付款條件" options={TERMS} value={[]} onChange={() => {}} />,
+  date: () => <DatePicker aria-label="到貨日" value="2026-12-20" onChange={() => {}} />,
+  'date-typed': () => <DatePicker aria-label="到貨日" typeable value="2026-12-20" onChange={() => {}} />,
+  'time-field': () => <TimePicker aria-label="到貨時間" value="10:30" onChange={() => {}} />,
+  tabs: () => <Tabs defaultValue="b"><TabsList>{['a', 'b', 'c'].map((v) => <TabsTrigger key={v} value={v}>{'分頁 ' + v}</TabsTrigger>)}</TabsList></Tabs>,
+  segmented: () => <SegmentedControl aria-label="檢視" defaultValue="b">{['a', 'b', 'c'].map((v) => <SegmentedControlItem key={v} value={v}>{'檢視 ' + v}</SegmentedControlItem>)}</SegmentedControl>,
+  radio: () => <RadioGroup aria-label="付款條件" defaultValue="b">{['a', 'b', 'c'].map((v) => <RadioGroupItem key={v} value={v} label={'條件 ' + v} />)}</RadioGroup>,
+  tree: () => <TreeView aria-label="資料夾">{['合約', '圖面', '報告'].map((v) => <TreeItem key={v} id={v} label={v} />)}</TreeView>,
+}
+let n = 0
+w.__show = (id: string) => { w.__heard = []; w.__value = undefined; root.render(<TooltipProvider key={n++}><div data-case={id} style={{ padding: 40 }}>{CASES[id]()}</div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+
+const value = (selector) => `document.querySelector('${selector}').getAttribute('aria-valuenow')`
+const FOCUSED = `document.activeElement.getAttribute('data-calendar-day') ?? document.activeElement.getAttribute('data-calendar-slot') ?? document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent`
+const MENUS = `document.querySelectorAll('[role="menu"][data-state="open"]').length`
+/** 一列:停在 `at` 上,讀 `read`;`keys` 的每一個先配三種修飾鍵各按一次(都不能有作用),再單獨按一次(一定要有作用)。`opens` = ↓ 打開的:`Alt+↓` 是標準的打開鍵,要照樣打開 */
+const CELLS = [
+  { id: 'rating', what: '星等的分數', at: '[role="slider"]', read: value('[role="slider"]'), keys: ['ArrowLeft', 'End'] },
+  { id: 'month', what: '行事曆月檢視的日子', at: '[data-calendar-day][tabindex="0"]', read: FOCUSED, keys: ['ArrowLeft', 'End'] },
+  { id: 'slots', what: '行事曆週檢視的時間格', at: '[data-calendar-slot][tabindex="0"]', read: FOCUSED, keys: ['ArrowLeft', 'ArrowDown'] },
+  { id: 'days', what: '日期格', at: 'td button[tabindex="0"]', read: FOCUSED, keys: ['ArrowLeft', 'Home', 'PageDown'], heard: true },
+  { id: 'time', what: '時間欄', at: '[role="listbox"]', read: 'window.__value', keys: ['ArrowDown', 'Home'] },
+  { id: 'slider', what: '滑桿', at: '[role="slider"]', read: value('[role="slider"]'), keys: ['ArrowLeft', 'PageUp', 'Home'] },
+  { id: 'accordion', what: '手風琴的標題', at: 'button', read: FOCUSED, keys: ['ArrowDown', 'End'], heard: true },
+  { id: 'resize', what: '調整寬度的把手', at: '[role="separator"]', read: value('[role="separator"]'), keys: ['ArrowLeft', 'Home'] },
+  { id: 'fab', what: '智慧代理的入口鈕', at: 'button', read: 'window.__value', keys: ['ArrowRight', 'ArrowUp'] },
+  { id: 'sheet', what: '試算表模式的格', at: '[tabindex="0"]', read: `document.querySelector('[data-selected-cell-id]')?.getAttribute('data-selected-cell-id')`, keys: ['ArrowRight', 'ArrowDown'] },
+  { id: 'sort', what: '用鍵盤拖著的那一列', at: 'button[aria-label^="重排"]', before: ['Space'], read: `[...document.querySelectorAll('[aria-live]')].map((e) => e.textContent).join('')`, keys: ['ArrowDown'] },
+  { id: 'menu', what: '用滑鼠打開、焦點在整張選單上', at: 'button', click: true, read: FOCUSED, keys: ['End'] },
+  { id: 'submenu', what: '選單裡有子選單的那一項(→ 打開、← 收起)', at: 'button', before: ['Enter'], read: MENUS, keys: ['ArrowRight', 'ArrowLeft'] },
+  { id: 'menu-button', what: '收著的選單鈕', at: 'button', read: MENUS, keys: ['ArrowDown'], opens: true },
+  ...[['select', '單選欄位'], ['combobox', '多選欄位'], ['date', '日期欄位'], ['date-typed', '可以打字的日期欄位'], ['time-field', '時間欄位']]
+    .map(([id, what]) => ({ id, what: `收著的${what}`, at: '[role="combobox"]', read: `document.querySelector('[data-case] [role="combobox"]').getAttribute('aria-expanded')`, keys: ['ArrowDown'], opens: true })),
+  { id: 'tabs', control: true, what: '頁籤', at: '[role="tab"][tabindex="0"], [role="tab"][aria-selected="true"]', read: FOCUSED, keys: ['ArrowRight', 'Home'] },
+  { id: 'segmented', control: true, what: '分段切換', at: '[role="radio"][aria-checked="true"]', read: FOCUSED, keys: ['ArrowRight', 'Home'] },
+  { id: 'radio', control: true, what: '單選組', at: '[role="radio"][aria-checked="true"]', read: `document.querySelector('[aria-checked="true"]').getAttribute('value')`, keys: ['ArrowDown'] },
+  { id: 'tree', control: true, what: '樹', at: '[tabindex="0"]', read: FOCUSED, keys: ['ArrowDown', 'End'] },
+]
+const row = ({ id, what, at, read, keys, before = [], click, opens, heard, control = false }) => ({ id, group: id, show: id, control, what: `${what}:按著 ${opens ? '' : 'Alt、'}Ctrl、⌘ 的 ${keys.join('、')} 不動、不擋、傳得出去${opens ? ';Alt+ArrowDown 照樣打開' : ''}`, run: async ({ page, d }) => {
+  const bad = [], state = () => page.evaluate(`String(${read})`)
+  const start = page.locator(`[data-case] :is(${at})`).first(), helds = opens ? ['Control', 'Meta'] : ['Alt', 'Control', 'Meta']
+  await (click ? start.click() : start.focus()); await d.settle(); for (const key of before) { await page.keyboard.press(key); await d.settle() }
+  // 捕獲階段先記下這一下,按完再看它有沒有被擋;冒泡到 window 才算傳得出去
+  await page.evaluate(() => { window.addEventListener('keydown', (e) => { window.__at = e; window.__out = false }, true); window.addEventListener('keydown', () => { window.__out = true }) })
+  for (const key of keys) {
+    for (const held of helds) {
+      const was = await state(); await page.keyboard.press(`${held}+${key}`); await d.settle()
+      const now = await state(), [stopped, out] = await page.evaluate(() => [window.__at.defaultPrevented, window.__out])
+      if (now !== was || stopped || !out) bad.push(`${held}+${key}:${[now !== was && `${was} → ${now}`, stopped && '擋掉預設', !out && '傳不出去'].filter(Boolean).join('、')}`)
+    }
+    const was = await state(); await page.keyboard.press(key); await d.settle()
+    // 前面三次被搶走時可能已經走到底,那時單獨按不動不代表沒量到
+    if (!bad.length && await state() === was) throw new InstrumentError(`${id}:單獨按 ${key} 沒有作用(停在 ${was})`)
+  }
+  if (opens && !bad.length) {
+    const open = await state(); await page.keyboard.press('Escape'); await d.settle()
+    if (await state() === open) throw new InstrumentError(`${id}:Esc 沒有關掉`)
+    await start.focus(); await page.keyboard.press('Alt+ArrowDown'); await d.settle()
+    if (await state() !== open) bad.push('Alt+ArrowDown 打不開')
+  }
+  const want = keys.length * helds.length, got = heard ? await page.evaluate(() => window.__heard.length) : want
+  if (got !== want) bad.push(`產品自己聽的只收到 ${got} 次`)
+  return [bad.length === 0, bad.length ? bad.join(';') : `${want} 種組合都不動${opens ? ',Alt+ArrowDown 打得開' : ''}`]
+} })
+
+const gone = (pattern) => (s) => replaceOnce(s, pattern, '')
+const MUTANTS = [
+  ['rating', 'components/Rating/rating.tsx', gone(/ \|\| hasModifier\(e\)/)],
+  ['month', 'components/Calendar/calendar-month-keyboard.ts', gone(/if \(hasModifier\(event\)\) return\n/)],
+  ['slots', 'components/Calendar/calendar-time-grid.tsx', gone(/ \|\| hasModifier\(event\)/)],
+  ['days', 'components/DateGrid/date-grid.tsx', gone(/\n {8}DayButton: ModifierSafeDayButton,/)],
+  ['time', 'components/TimePicker/time-columns.tsx', gone(/if \(hasModifier\(e\)\) return\n/)],
+  ['slider', 'components/Slider/slider.tsx', gone(/; skipModified\(e\)/)],
+  ['accordion', 'components/Accordion/accordion.tsx', gone(/; skipModified\(e\)/)],
+  ['resize', 'patterns/resize-handle/resize-handle.tsx', gone(/ \|\| hasModifier\(e\)/)],
+  ['fab', 'components/AgentPanel/agent-panel-fab.tsx', gone(/if \(hasModifier\(e\)\) return\n/)],
+  ['sheet', 'components/DataTable/data-table.tsx', gone(/if \(e\.key\.startsWith\('Arrow'\) && hasModifier\(e\)\) return\n/)],
+  ['sort', 'lib/drag-visual.ts', gone(/ \|\| hasModifier\(event\)/)],
+  ['menu', 'components/DropdownMenu/dropdown-menu-keyboard.ts', gone(/(?<=handleMenuTab\(event, keyboard\)\n)      skipModified\(event\)\n(?=    \},\n    \/\/ 選單已經在收)/)],
+  ['submenu', 'components/DropdownMenu/dropdown-menu.tsx', gone(/; skipModified\(e\)/)],
+  ['menu-button', 'components/DropdownMenu/dropdown-menu-keyboard.ts', gone(/; if \(!e\.altKey\) skipModified\(e\)/)],
+].map(([id, file, apply]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply }))
+const FIELDS = [['select', 'components/Select/select.tsx', /isOpenKey\(e\) && !open/], ['combobox', 'components/Combobox/combobox.tsx', /isOpenKey\(e\) && !open/], ['date', 'components/DatePicker/date-picker.tsx', /e\.key === ' ' \|\| isOpenKey\(e\)/], ['date-typed', 'components/DatePicker/date-picker.tsx', /isOpenKey\(e\) && !open/], ['time-field', 'components/TimePicker/time-picker.tsx', /isOpenKey\(e\)/]]
+MUTANTS.push(...FIELDS.map(([id, file, pattern]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply: (s) => replaceOnce(s, pattern, (m) => m.replace('isOpenKey(e)', "e.key === 'ArrowDown'")) })))
+MUTANTS.push({ id: 'alt-down-shut', group: 'select', what: '欄位把 Alt+↓ 也擋掉', file: 'lib/modifier-keys.ts', red: ['select'], apply: (s) => replaceOnce(s, /\(e\.altKey \|\| !hasModifier\(e\)\)/, '!hasModifier(e)') })
+MUTANTS.push({ id: 'alt-down-shut-menu', group: 'menu-button', what: '選單鈕把 Alt+↓ 也擋掉', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['menu-button'], apply: (s) => replaceOnce(s, /if \(!e\.altKey\) skipModified\(e\)/, 'skipModified(e)') })
+MUTANTS.push({ id: 'days-product-deaf', group: 'days', what: '日期格擋掉之後,產品的 onDayKeyDown 也收不到', file: 'components/DateGrid/date-grid.tsx', red: ['days'],
+  apply: (s) => replaceOnce(s, /hasModifier\(e\) \? onDayKeyDown\?\.\([^)]*\)/, 'hasModifier(e) ? undefined') })
+
+process.exitCode = await runSourceRows({ name: 'modifier-keys', harness: HARNESS, selftest: process.argv.includes('--selftest'), lanes: lanesFromArgs(), rows: CELLS.map(row), mutants: MUTANTS })

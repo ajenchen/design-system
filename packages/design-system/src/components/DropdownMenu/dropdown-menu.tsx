@@ -11,6 +11,7 @@ import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/el
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
+import { skipModified } from "@/design-system/lib/modifier-keys"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
@@ -556,6 +557,7 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
       )}
       {...rowAttributes}
       {...props}
+      onKeyDown={(e) => { props.onKeyDown?.(e); skipModified(e) }}
       onPointerMoveCapture={(e) => { radixGrab(e); props.onPointerMoveCapture?.(e) }}
       onPointerMove={touchAsHoverTwice(props.onPointerMove)}
       onPointerLeave={touchAsHoverTwice(props.onPointerLeave)}

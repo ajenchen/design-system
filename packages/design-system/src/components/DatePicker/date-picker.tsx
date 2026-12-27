@@ -54,6 +54,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { afterFocusLands } from '@/design-system/lib/focus-landing'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { isOpenKey } from '@/design-system/lib/modifier-keys'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn, type WeekStartsOn } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, fieldClickToggles, keepFocusOnPointerPress, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
 import { POINTER_FOCUS_ATTR, pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
@@ -975,7 +976,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
               // 事件來自欄位裡的按鈕(「清除日期」)時照按鈕自己的行為走 —— 否則下面的 preventDefault 取消按鈕的啟動、
               // 反而打開日曆,鍵盤永遠清不掉(2026-09-30 實測 Enter / 空白都是;Select / Combobox / TimePicker 2026-07-14 已修同一條,本檔漏了)
               if (e.target !== e.currentTarget && (e.target as HTMLElement).closest?.('button')) return
-              if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); setOpen(true) }
+              if (e.key === 'Enter' || e.key === ' ' || isOpenKey(e)) { e.preventDefault(); setOpen(true) }
               if (e.key === 'Escape') setOpen(false)
             }}
           >
@@ -1034,7 +1035,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                   if (e.defaultPrevented) return
                   if (e.key === 'Enter') { e.preventDefault(); handleInputCommit() }
                   // 鍵盤 ↓ 打開 = 焦點進日期格(上方 openFocusInGrid)
-                  if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpenFocusInGrid(true); setOpen(true) }
+                  if (isOpenKey(e) && !open) { e.preventDefault(); setOpenFocusInGrid(true); setOpen(true) }
                 }}
                 // 失焦提交草稿;consumer 的 onBlur 由外層欄位的 PopoverTrigger 轉(輸入框 + 日曆浮層 = 同一個欄位,見上方 fieldFocus),排在提交之後
                 onBlur={(e) => {

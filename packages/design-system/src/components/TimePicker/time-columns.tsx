@@ -27,6 +27,7 @@ import * as React from 'react'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { cn } from '@/lib/utils'
 import {
   clockHourLabel,
@@ -216,6 +217,7 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
   // WAI-ARIA listbox keyboard pattern:ArrowUp/Down 切 option / Home / End 跳邊界。
   // Tab 跳離 listbox(走預設行為,不 stopPropagation)。
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (hasModifier(e)) return
     // 比數值、不比格子的位置:目前的值可能不在步進上(分 = 37、步進 15),↓ 要到 45、↑ 到 30(欄內的值一律由小到大)
     if (e.key === 'ArrowDown') {
       e.preventDefault()

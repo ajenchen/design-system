@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom'
 import { addDays, format } from 'date-fns'
 import { cn } from '@/lib/utils'
 import { isEscapeForControl } from '@/design-system/lib/overlay-escape'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Skeleton } from '@/design-system/components/Skeleton/skeleton'
@@ -274,7 +275,7 @@ export function TimeGridView({
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement | null
-    if (!target) return
+    if (!target || hasModifier(event)) return
     // ── 格內模式(焦點在方塊或「+N」上;同月格格內模式)──
     const widget = target.closest<HTMLElement>('[data-calendar-tile], [data-calendar-more], [data-calendar-more-day]')
     if (widget) {

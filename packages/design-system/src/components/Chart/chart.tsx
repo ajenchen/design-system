@@ -4,6 +4,7 @@ import * as RechartsPrimitive from 'recharts'
 import { cn } from '@/lib/utils'
 import { CATEGORICAL_HUES, CAT_SOLID_TOKENS, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 
 /**
  * Chart — shadcn-style wrapper over Recharts + 本 DS token(來源:https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L366-L373)
@@ -179,7 +180,7 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
   const byKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(e)
     const host = ref.current!, at = mouse.last
-    if (!at || e.altKey || e.ctrlKey || e.metaKey || !/w[LR]/.test(e.key)) return
+    if (!at || hasModifier(e) || !/w[LR]/.test(e.key)) return
     flushSync(() => sendMouse(host, false, at))
     const shown = host.querySelector('.recharts-tooltip-wrapper[style*="visibility: visible"]')
     mouse.left = shown && at

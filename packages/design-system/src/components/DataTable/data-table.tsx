@@ -49,6 +49,7 @@ import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-hand
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { named, withStatics } from '@/design-system/lib/named-component'
 import { registerTabOrder, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
@@ -5950,6 +5951,8 @@ function DataTableInner<TData extends RowData>(
       // visible cell(原本唯一 set 起點是 mouse click → 鍵盤-only 使用者 Tab 進 table 後方向鍵
       // 全 no-op,整個 spreadsheet 導覽被滑鼠 gate,違反 spec「鍵盤完整可操作」驗證宣稱。
       // focus grid → first cell active)。
+      // 帶 Alt、Ctrl、⌘ 的方向鍵不是移動格游標(keyboard-model-canonical.md「帶修飾鍵的組合」);Shift 是擴大區間
+      if (e.key.startsWith('Arrow') && hasModifier(e)) return
       if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId == null && editingCellId == null
         && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         const [allRows, allCols] = cursorGrid(table)

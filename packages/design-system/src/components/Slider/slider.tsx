@@ -9,6 +9,7 @@ import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
+import { skipModified } from '@/design-system/lib/modifier-keys'
 import { formatCount } from '@/design-system/lib/format-count'
 
 /**
@@ -245,7 +246,7 @@ const Slider = React.forwardRef<
           // Radix 1.6 自己改成 `focus({ focusVisible: false })`,同一個意思(lib/pointer-focus-guard.ts 第三個差異)
           onPointerDown={pointerFocusGuard.onPointerDown}
           onFocus={pointerFocusGuard.onFocus}
-          onKeyDown={pointerFocusGuard.onKeyDown}
+          onKeyDown={(e) => { pointerFocusGuard.onKeyDown(e); skipModified(e) }}
           onBlur={pointerFocusGuard.onBlur}
         />
       ))}

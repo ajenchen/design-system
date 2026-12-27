@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { skipModified } from '@/design-system/lib/modifier-keys'
 import * as AccordionPrimitive from '@radix-ui/react-accordion'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -53,7 +54,7 @@ const AccordionTrigger = React.forwardRef<
   // 會讓 Radix Slot 觸發 React.Children.only runtime 錯(見 CLAUDE.md 失敗記憶索引
   // 「asChild 分支內部仍渲染多 children」)。固定 anatomy 見 accordion.spec.md「邊界狀態」。
   Omit<React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Trigger>, 'asChild'>
->(({ className, children, ...props }, ref) => (
+>(({ className, children, onKeyDown, ...props }, ref) => (
   <AccordionPrimitive.Header className="flex">
     <AccordionPrimitive.Trigger
       ref={ref}
@@ -74,6 +75,7 @@ const AccordionTrigger = React.forwardRef<
         'disabled:text-fg-disabled disabled:cursor-not-allowed disabled:hover:text-fg-disabled',
         className,
       )}
+      onKeyDown={(e) => { onKeyDown?.(e); skipModified(e) }}
       {...props}
     >
       {children}

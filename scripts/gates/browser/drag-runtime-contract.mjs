@@ -294,7 +294,7 @@ const COLUMN_ROWS = [
 ]
 const COLUMN_LIB = 'components/DataTable/lib/column-drop.ts'
 /** 方向鍵不擋瀏覽器預設:小型清單與表格的欄吃同一處,C3b 與 C5b 各拿它當對照組 */
-const makeNativeScroll = () => mutantFor(SORTABLE_ROOT, 'lib/drag-visual.ts', (src) => replaceOnce(src, /if \(!axis\) return\n    event\.preventDefault\(\)/, 'if (!axis) return'))
+const makeNativeScroll = () => mutantFor(SORTABLE_ROOT, 'lib/drag-visual.ts', (src) => replaceOnce(src, /if \(!axis \|\| hasModifier\(event\)\) return\n    event\.preventDefault\(\)/, 'if (!axis || hasModifier(event)) return'))
 const COLUMN_MUTANTS = [
   { id: 'native-scroll', what: '方向鍵不擋瀏覽器預設(表格自己又橫捲 40px,快按時打斷換欄)', rows: ['key-fast-30'], make: makeNativeScroll },
   { id: 'smooth-scroll', what: '平滑捲過去(還沒停就再按,從半路算下一格)', rows: ['key-fast-120', 'key-fast-30'],

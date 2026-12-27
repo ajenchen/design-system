@@ -41,6 +41,7 @@ import { useLatePick } from '@/design-system/components/TimePicker/use-late-pick
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { DEFAULT_DATE_LOCALE } from '@/design-system/lib/date-locale'
 import { FIELD_TRIGGER_OWN_CLICK, pressLandedInDom, pressLandedOnInner } from '@/design-system/lib/pointer-press'
+import { isOpenKey } from '@/design-system/lib/modifier-keys'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 // 顯示的預設時間寫法(12 / 24 跟語系)與 DatePicker / Calendar 同一份(DATE-TIME(定)2026-11-26;time-picker.spec.md「顯示格式化」);
 // 面板的 12 / 24 小時與空白提示字也從同一份推(TIME-12H-PANEL(定)2026-11-26)
@@ -460,7 +461,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               // trigger 鍵盤邏輯只在事件源自 trigger div 本身時執行。
               if (e.target !== e.currentTarget) return
               // Enter / Space / ArrowDown / Alt+ArrowDown → 開 panel(Select canonical)
-              if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+              if (e.key === 'Enter' || e.key === ' ' || isOpenKey(e)) {
                 e.preventDefault()
                 setOpen(true)
               }

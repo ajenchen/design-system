@@ -2165,6 +2165,8 @@ jobs:
           npm run test:field-view-font-size
           # 控件的值怎麼顯示、怎麼改:勾選與開關的符號、選中那一項的字、文字上的游標、滑桿 Home / End(2026-12-27 從上一支拆出來,單支 180 秒放不下)
           npm run test:control-value
+          # 按著 Alt、Ctrl、⌘ 的方向鍵不是給元件的(Alt+← 回得了上一頁)
+          npm run test:modifier-keys
           # 有浮層的欄位打開之後:已選的那一項晚到、開關通知、換行時的插入點(同一天從上一支再拆出來,同一個原因)
           npm run test:picker-open
           # 水平欄位組的標籤欄與長字標籤(同上拆出來);量算樣式的時間那一列比的是同一頁兩個列數的倍數,同時跑也不變

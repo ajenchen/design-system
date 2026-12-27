@@ -34,6 +34,7 @@
 
 import type * as React from 'react'
 import type { Modifier } from '@dnd-kit/core'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 
 // ── Source element styling(被拖中的 source row/column)─────────────────────
 
@@ -374,7 +375,7 @@ export function createStepToNeighborCoordinateGetter(
       ArrowLeft: 'x', ArrowRight: 'x', ArrowUp: 'y', ArrowDown: 'y',
     }
     const axis = AXIS[event.code]
-    if (!axis) return
+    if (!axis || hasModifier(event)) return
     event.preventDefault()
     const forward = event.code === 'ArrowRight' || event.code === 'ArrowDown'
     const { currentCoordinates, context, active } = args

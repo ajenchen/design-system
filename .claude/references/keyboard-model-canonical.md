@@ -7,6 +7,7 @@
 | 這一串佔一站還是每項一站、要不要寫成樹 | 「先講結論」→「五條判準」→「套到本 DS」 |
 | 列上有 ⋯ / × / ＋ 的清單:方向鍵、`Tab`、`Esc` | 「列上有小按鈕的一串」 |
 | 一整排操作按鈕 | 「工具列:整條一站 + ← →」 |
+| 按著 `Alt`、`Ctrl`、`⌘` 的方向鍵要不要接 | 「帶修飾鍵的組合」 |
 | 選單 / 下拉 / 面板開著時按 `Tab`、`Enter`、空白鍵 | 「彈出框開著時按 `Tab`」「不能打字的選項清單」 |
 | 這一下 `Esc` 關誰 | 「`Esc` 一次只關最內層」「焦點所在的控件自己那一層也算一層」 |
 | 浮層關掉之後焦點去哪 | 「關了之後焦點去哪」 |
@@ -185,6 +186,23 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
   「If unavoidable, include only one such control and make it the last element in the toolbar.」
 - W3C APG 工具列範例(<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/>)的 radio group:「because Left Arrow and Right Arrow are needed by the parent toolbar, they are not captured by the radio group.」;每一項都是工具列的一項(<https://github.com/w3c/aria-practices/blob/main/content/patterns/toolbar/examples/js/FormatToolbarItem.js>,未釘 commit)。Radix 的切換鈕組同一做法(<https://github.com/radix-ui/primitives/blob/main/packages/react/toolbar/src/toolbar.tsx>,未釘 commit)。
 - 一站 + 方向鍵的同類:Fluent(<https://github.com/microsoft/fluentui/blob/master/packages/react-components/react-toolbar/library/src/components/Toolbar/useToolbar.ts>,未釘 commit)、Radix(<https://www.radix-ui.com/primitives/docs/components/toolbar>)、VS Code(「先講結論」)。**差異**:Fluent 與 Radix 預設繞回,DS 不繞回。
+
+## 帶修飾鍵的組合
+
+自己接方向鍵、`Home`、`End`、`PageUp`、`PageDown` 的元件,按著 `Alt`、`Ctrl`、`⌘` 時一律不處理:值與焦點不動、不擋瀏覽器的預設、照樣往外傳。那些組合是瀏覽器(`Alt+←` 回上一頁)、輔助科技與產品快捷鍵的。【AI 判斷 2026-12-27:清單與工具列本來就這樣,推到每一個自己接這些鍵的元件】
+
+- **`Shift` 不在此列**:日期格的 `Shift+PageUp` 是上一年、試算表模式的 `Shift+方向鍵` 是擴大區間。
+- **四個例外**,那裡的組合鍵有自己的意思:樹的鍵盤重排 `Cmd/Ctrl+Shift+方向鍵`、頁籤的鍵盤重排 `Ctrl+Shift+方向鍵`、收著的下拉欄位與選單鈕用 `Alt+↓` 打開(`Ctrl`、`⌘` 加 `↓` 照樣不處理)、`Command` 清單(按鍵整組由 cmdk 定,例:`⌘↓` 到最後一項、`Alt+↓` 換一組;它不接左右鍵)。
+- **實作只有一份**:`src/lib/modifier-keys.ts`。`hasModifier` 給自己寫的按鍵處理,`isOpenKey` 給收著的欄位;`skipModified` 給按鍵由 Radix 接的元件(滑桿、手風琴、下拉選單)。
+
+依據:
+
+- W3C APG 列出特別要避開的瀏覽器快捷鍵,歷史(上一頁、下一頁)在裡面:「Pay special attention to avoiding conflicts with shortcuts to:」…「Bookmark and history functions」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/practices/keyboard-interface/keyboard-interface-practice.html#L678-L693>)。
+- Radix 的方向鍵導覽:「if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;」(<https://unpkg.com/@radix-ui/react-roving-focus@1.2.6/dist/index.mjs>)。
+- APG 下拉欄位的 `Alt+↓`:「Alt + Down Arrow (Optional): If the popup is available but not displayed, displays the popup without moving focus.」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/combobox/combobox-pattern.html#L152>)。
+- MUI Tabs:「Check if a modifier key (Alt, Shift, Ctrl, Meta) is pressed」就不處理(<https://github.com/mui/material-ui/blob/v7.3.4/packages/mui-material/src/Tabs/Tabs.js#L816-L820>)。
+
+閘:`scripts/gates/browser/modifier-keys-invariant.mjs`(`npm run test:modifier-keys`),每個元件一列。
 
 ## 彈出框開著時的 Tab 與 Esc(2026-09-25 user 拍板;跨元件單一住所)
 

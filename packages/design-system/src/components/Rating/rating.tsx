@@ -10,6 +10,7 @@ import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { formatCount } from '@/design-system/lib/format-count'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 
 /**
  * Rating — 星星評分元件
@@ -184,7 +185,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     }
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (!isInteractive) return
+      if (!isInteractive || hasModifier(e)) return
       // 必填的評過就不能退回沒評,最低停在 1;選填可以退到 0
       const lowest = fieldCtx?.required && wholeValue > 0 ? 1 : 0
       const step = 1 // 只有整顆(rating.spec.md「Interactive vs ReadOnly」)

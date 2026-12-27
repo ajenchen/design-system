@@ -27,6 +27,7 @@ import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { keepFieldFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { isOpenKey } from '@/design-system/lib/modifier-keys'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 // ── constants ───────────────────────────────────────────────────────────────
@@ -799,7 +800,7 @@ function CustomCombobox({
           // guard 使 Enter/Space 永遠開不了(僅 ArrowDown 可)。正確 guard = !open。
           if (!open) { e.preventDefault(); setOpen(true) }
         }
-        if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true) }
+        if (isOpenKey(e) && !open) { e.preventDefault(); setOpen(true) }
         if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false) // 已被上層浮層(停用選項的原因 Tooltip)用掉的那一下不關選單(同 select.tsx,BL-003)
       }}>
       {/* 2026-05-18 #6A Round 1 Step 2/4(per user 拍板決策 6 選 a + codex M31 Step 5 verdict 引的是當時 combobox.tsx 第 648 行):

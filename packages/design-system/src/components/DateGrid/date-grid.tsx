@@ -4,7 +4,7 @@
  */
 // M22 retrofit DONE 2026-05-03 v11(real source URLs added inline at lines 38 + 111)
 import * as React from 'react'
-import { DayPicker, Nav } from 'react-day-picker'
+import { DayButton, DayPicker, Nav, useDayPicker } from 'react-day-picker'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import 'react-day-picker/style.css'
 
@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
 import { DEFAULT_DATE_LOCALE, resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 
 /**
  * DateGrid — DayPicker 包裝,用本 DS token 覆寫預設視覺。
@@ -286,6 +287,12 @@ function PreviousMonthNavButton({ children: _children, ...props }: MonthNavButto
 
 function NextMonthNavButton({ children: _children, ...props }: MonthNavButtonProps) {
   return <Button variant="text" size="xs" iconOnly startIcon={ChevronRight} {...props} />
+}
+
+/** 帶 Alt、Ctrl、⌘ 的按鍵不換日(keyboard-model-canonical.md「帶修飾鍵的組合」):DayPicker 不分,一律移一天並擋掉瀏覽器的上一頁。產品的 `onDayKeyDown` 照樣收到 */
+function ModifierSafeDayButton(props: React.ComponentProps<typeof DayButton>) {
+  const { onDayKeyDown } = useDayPicker().dayPickerProps
+  return <DayButton {...props} onKeyDown={(e) => hasModifier(e) ? onDayKeyDown?.(props.day.date, props.modifiers, e) : props.onKeyDown?.(e)} />
 }
 
 // 單月的 ‹ › 容器(navLayout="after"):沿用 RDP 的 Nav(到頭到尾的停用、點擊轉發都在它裡面),但**不當 landmark** ——
@@ -745,6 +752,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         PreviousMonthButton: PreviousMonthNavButton,
         NextMonthButton: NextMonthNavButton,
         Nav: MonthNav,
+        DayButton: ModifierSafeDayButton,
       }}
       {...props}
       // 根的 lang = 實際用的語系:字串語系不交給 RDP(見上方 locale),它會自己填 en-US,讀屏就用英文語音念中文日期

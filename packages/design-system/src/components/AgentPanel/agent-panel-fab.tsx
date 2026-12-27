@@ -42,6 +42,7 @@ import { ArrowLeftFromLine, ArrowRightToLine } from 'lucide-react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { ESCAPE_PASS_PROPS } from '@/design-system/lib/overlay-escape'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { resolveI18nLabels, useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { AgentPanelDockContext, type AgentPanelDockLink } from './agent-panel-dock-context'
@@ -621,6 +622,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
 
     /** 鍵盤:家 → 貼邊(停在帶底);貼邊 ↑↓ 16px、← / Home 回家。Shift+F10 / 選單鍵開選單由外層 ContextMenuTrigger 接。 */
     const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (hasModifier(e)) return
       if (placement.kind === 'home') {
         if (e.key !== 'ArrowRight') return
         e.preventDefault()

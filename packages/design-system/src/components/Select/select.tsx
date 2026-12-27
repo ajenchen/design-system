@@ -27,6 +27,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { keepFieldFocusOnPointerPress } from '@/design-system/lib/pointer-press'
 import { fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { isOpenKey } from '@/design-system/lib/modifier-keys'
 import { CATEGORICAL_HUES, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
@@ -937,7 +938,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
             if (!open) { e.preventDefault(); setOpen(true) }
           }
           // 展開鍵:ArrowDown 也可開(對齊 combobox.tsx 同 pattern;open 後不攔讓方向鍵導覽選單)
-          if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true) }
+          if (isOpenKey(e) && !open) { e.preventDefault(); setOpen(true) }
           if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false) // 已被上層浮層(停用選項的原因 Tooltip)用掉的那一下不關選單:第一下只收原因(BL-003)
         }}
       >
