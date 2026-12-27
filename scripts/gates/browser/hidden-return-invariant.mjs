@@ -3,6 +3,7 @@
  * @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#週 / 日檢視 「整塊藏起來再打開(分頁內容用 React `Activity` 藏著、重新載入時換成載入中)也留在原處」
  * @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#週 / 日檢視 「一開始就藏著、或藏著時才切檢視的,打開那一刻才捲」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「整塊藏起再打開(React `Activity`、重新載入時換成載入中)仍然沒有反白,清單停在原處,也不多回報一次;藏著時外面給了新的值就照那個值」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#狀態處理的職責邊界 「整塊內容藏起再打開(React `Activity`、重新載入)時說明與縮圖的圖示留著、背景再抓一次,抓得到才換成圖」
  * @gate-contract
  *   保證: 產品把整塊內容放在 React 19 的 `Activity` 裡藏起再打開,使用者停的地方都還在:捲到哪、選到哪一格、停在哪一張、放大幾倍、展開了沒。
  *        React 再打開時會把每一支 effect 重跑一次,「掛上時捲到起點」「換了值就重設」這類只該做一次的不能跟著重做。
