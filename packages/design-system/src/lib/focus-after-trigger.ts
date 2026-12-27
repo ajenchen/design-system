@@ -168,7 +168,7 @@ const OPEN_FOCUS_INFO = '[data-slot="info-tooltip"]'
  */
 const OPEN_FOCUS_FIELDS = 'input,textarea,select,[role="combobox"],[role="radiogroup"] [data-state$="checked"],[role="checkbox"],[role="switch"],[role="slider"],[data-file-upload-owner],[data-editable] > button,[data-field-mode="edit"]:not([data-field-orientation]) button,[data-field-slot="control"] *'
 const NOT_TO_FILL = '[readonly],[aria-readonly="true"],[role="row"],tr,nav,[data-toolbar] :is(button,[role="combobox"]:not(input))'
-/** 按一下就改掉的(開關、勾選框、標籤鈕):不為了它越過前面的按鈕、分頁。按住 Enter 打開浮層時,停在上面會順手把它切掉;單選、評分、滑桿實測不會 */
+/** 按一下就改掉的(開關、勾選框、標籤鈕):不為了它越過前面的按鈕、分頁 —— 它本來就不能打字,越過去沒有好處 */
 const TOGGLES = '[role="checkbox"],[role="switch"],[type="checkbox"],[aria-pressed]'
 
 /** 打開當下不用捲就看得到(露出一半以上):中心點在每一層捲動區裡。不看視窗 —— 滑進來的面板、還沒定位的浮層此刻整個在畫面外 */

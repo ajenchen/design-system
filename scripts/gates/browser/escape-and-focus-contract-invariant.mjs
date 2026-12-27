@@ -2321,8 +2321,8 @@ const MUTANTS = [
     id: 'open-focus-info-first',
     what: '開啟落點把說明圖示 ⓘ 當一般按鈕(BL-1450 修前):確認句後面那一顆排到頁尾按鈕前面',
     file: 'lib/focus-after-trigger.ts',
-    // 看得到可以填的欄位時由「欄位優先」接住,所以只紅沒有欄位的這一列
-    expectRed: ['F-open-landing-info-only'],
+    // 看得到可以填的欄位時由「欄位優先」接住,只有兩種會紅:沒有欄位的這一列;第一個欄位是開關、標籤旁有 ⓘ 的那一格(-field-first 的 toggleFirst:開關不越過前面的控件)
+    expectRed: ['F-open-landing-info-only', 'F-open-landing-field-first'],
     apply: (src) => replaceOnce(src, /    if \(kind !== 'info' && el\.matches\(OPEN_FOCUS_INFO\)\) continue\n/, ''),
   },
   {
@@ -2462,7 +2462,7 @@ const MUTANTS = [
   },
   {
     id: 'open-focus-toggle-jumps',
-    what: '第一個欄位是開關、標籤鈕時也越過前面的按鈕:按住 Enter 打開浮層,順手把設定切掉',
+    what: '第一個欄位是開關、標籤鈕時也越過前面的按鈕(它本來就不能打字,越過去沒有好處)',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-field-first'],
     apply: (src) => replaceOnce(src, /return stop\.matches\(TOGGLES\) \? first \?\? stop : stop/, 'return stop'),
