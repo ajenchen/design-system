@@ -117,6 +117,7 @@ export const NOT_IN_LANE = {
   'section-gap-invariant.mjs': '要 storybook 建置(讀 storybook-static/index.json 找範例),不是只讀原始碼就能量的閘',
   // 2026-12-08(0.1.0-beta.162 合回點 4):BL-351 新閘沒歸類 → CI 48010296584 verify-static「Focused governance and release SSOT checks」與 verify-browser-range-latest 同紅
   'data-table-invariants.mjs': '主段量 storybook-static(要先 build-storybook);只有 I37 填滿高度那幾列用 ds-source-harness 打包本 repo 的原始碼,不認 --root',
+  'action-bar-toolbar-invariant.mjs': '主段量 storybook-static(要先 build-storybook);原始碼段(「同排有欄位」,2026-12-27)量的是 DS 自己的寬度樣式與收合 hook,不經依賴的版本行為,不認 --root',
   'overlay-story-contract-invariant.mjs': '主段量真建置(--build,預設 storybook-static);打包原始碼的只有 R29 的 alreadySaid 那一段,量的是 DS 自己的字串判斷,不經依賴的版本行為',
   'calendar-detail-viewport-invariant.mjs': '判定量 storybook-static(要先 build-storybook);只有 --selftest 用 ds-source-harness 把原始碼打包成對照組的基準頁,不認 --root',
   // 2026-12-10(0.1.0-beta.162 field 包,BL-364 / BL-381):Check 3 的 mode / size 判定表改成真的打包原始碼做 SSR 探針 → 開始 import ds-source-harness

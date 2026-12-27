@@ -728,8 +728,8 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     const at = list.findIndex(isIt)
     if (at >= 0 && list.findLastIndex(isIt) !== at) { problems.push(`${where}:最後一節有兩條以上的 reason 一字不差,分不出要拿掉哪一條(再寫那一條的 backlog 一起認)`); continue }
     if (at >= 0) { list.splice(at, 1); logs.push(`${where}:拿掉(${r.reason})`); continue }
-    if (ledgerIdSeen(key)) logs.push(`${where}:最後一節已經沒有這一條、帳本歷史出現過 —— 已拿掉,略過`)
-    else problems.push(`${where}:最後一節 releases["${version}"].${r.section} 沒有這一條,帳本歷史也從沒出現過 —— ${r.was !== undefined ? 'was 要是那一條的 reason 逐字' : 'id 或 section 打錯'}`)
+    if (ledgerIdSeen(key, r.backlog)) logs.push(`${where}:最後一節已經沒有這一條、帳本歷史出現過 —— 已拿掉,略過`)
+    else problems.push(`${where}:最後一節 releases["${version}"].${r.section} 沒有這一條,帳本歷史也從沒出現過 —— ${r.was === undefined ? 'id 或 section 打錯' : r.backlog === undefined ? 'was 要是那一條的 reason 逐字' : `backlog 要是那一條的編號逐字(同一句現有:${list.filter((x) => x?.reason === r.was).map((x) => (x.backlog ?? []).join('、') || '沒有編號').join(' / ') || '沒有'})`}`)
   }
   for (const s of ['changes', 'added', 'updated', 'noVisibleChange']) section[s] ??= []
   const ordered = Object.fromEntries(SECTIONS.filter((s) => section[s] && (s !== 'errata' || section[s].length)).map((s) => [s, section[s]]))
@@ -913,8 +913,16 @@ export function repoInputs(repo) {
     backlogSchema: JSON.parse(readText(repo, SCHEMA_PATH)),
     coverageSchema: JSON.parse(readText(repo, GOAL_COVERAGE_SCHEMA_PATH)),
     files: trackedFileReaders(repo),
-    // 帳本歷史裡出現過這個 id 嗎(dsChangesRemove 重跑時分辨「已拿掉」與「id 打錯」;git log -S,只在最後一節找不到時才查)
-    ledgerIdSeen: (id) => { const r = git(repo, ['log', '-1', '--format=%H', `-S${JSON.stringify(id)}`, '--', LEDGER_PATH]); return r.ok && Boolean(r.out.trim()) },
+    // 帳本歷史裡出現過這個 id 嗎(dsChangesRemove 重跑時分辨「已拿掉」與「id 打錯」;git log -S,只在最後一節找不到時才查)。
+    // 帶編號(兩條同一句)時,那句與那組編號要在同一條上出現過才算:只認那句的話,編號打錯會被當成已拿掉
+    ledgerIdSeen: (id, backlog) => {
+      const r = git(repo, ['log', ...(backlog ? [] : ['-1']), '--format=%H', `-S${JSON.stringify(id)}`, '--', LEDGER_PATH])
+      if (!r.ok || !r.out.trim()) return false
+      return backlog === undefined || r.out.trim().split('\n').flatMap((sha) => [sha, `${sha}^`]).some((sha) => {
+        const old = git(repo, ['show', `${sha}:${LEDGER_PATH}`])
+        return old.ok && Object.values(JSON.parse(old.out).releases ?? {}).some((x) => (x.noVisibleChange ?? []).some((row) => row.reason === id && isDeepStrictEqual(row.backlog, backlog)))
+      })
+    },
   }
 }
 /**
@@ -3022,8 +3030,17 @@ async function selftest() {
       rr = fix({ dsChangesRemove: [{ section: 'noVisibleChange', was: old.reason, reason: 'selftest:兩條同句' }] }, replaceLastRelease(base.ledgerText, version, { ...last, noVisibleChange: [old, { ...old, paths: ['infra/'] }] }))
       expect(rr.problems.some((x) => x.includes('分不出要拿掉哪一條')), '不改畫面那一條的更正:兩條同一句 → 紅,不隨便拿一條')
       const twins = replaceLastRelease(base.ledgerText, version, { ...last, noVisibleChange: [{ ...old, backlog: ['BL-1'] }, { ...old, backlog: ['BL-2'] }] })
-      const left = (backlog) => { const x = fix({ dsChangesRemove: [{ section: 'noVisibleChange', was: old.reason, backlog, reason: 'selftest:兩條同句、認編號' }] }, twins); return { red: x.problems.filter((y) => y.includes('dsChangesRemove')).length, rows: x.ledgerText ? JSON.parse(x.ledgerText).releases[version].noVisibleChange.map((y) => y.backlog?.[0]) : [] } }
-      expect(left(['BL-2']).red === 0 && left(['BL-2']).rows.join() === 'BL-1' && left(['BL-3']).red === 1, '不改畫面那一條的更正:兩條同一句、寫了編號 → 只拿掉那一條;編號對不上 → 紅')
+      const left = (backlog, ledgerIdSeen = () => false) => {
+        const x = applyDrafts({ ...base, ledgerText: twins, ledgerIdSeen, drafts: [{ pkg: 'fix', raw: { dsChangesRemove: [{ section: 'noVisibleChange', was: old.reason, backlog, reason: 'selftest:兩條同句、認編號' }] } }] })
+        return { red: x.problems.filter((y) => y.includes('dsChangesRemove')).join(), skip: x.logs.some((y) => y.includes('已拿掉,略過')), rows: x.ledgerText ? JSON.parse(x.ledgerText).releases[version].noVisibleChange.map((y) => y.backlog?.[0]).join() : '' }
+      }
+      const seenOnly = (ids) => (reason, backlog) => reason === old.reason && (backlog === undefined || ids.includes(backlog.join()))
+      expect(!left(['BL-2']).red && left(['BL-2']).rows === 'BL-1', '不改畫面那一條的更正:兩條同一句、寫了編號 → 只拿掉那一條')
+      expect(left(['BL-3'], seenOnly(['BL-1', 'BL-2'])).red.includes('同一句現有:BL-1 / BL-2'), '兩條同一句、編號打錯,歷史見過那一句 → 紅並列出現有的編號,不當成已拿掉')
+      expect(!left(['BL-3'], seenOnly(['BL-3'])).red && left(['BL-3'], seenOnly(['BL-3'])).skip, '對照組:那一句連編號都在歷史出現過、現在不在 → 已拿掉、略過(可重跑)')
+      expect(shape({ section: 'changes', id: victim.id, backlog: ['BL-1'], reason: 'selftest' }) > 0, '草稿形狀:其他節寫了 backlog → 紅')
+      const kept = last.noVisibleChange?.find((x) => x.backlog?.length)
+      expect(!kept || (inputs.ledgerIdSeen(kept.reason, kept.backlog) && !inputs.ledgerIdSeen(kept.reason, ['BL-0'])), '量具兩面:帳本歷史找得到現有那一句連編號、找不到同一句配別的編號')
       expect(Boolean(inputs.ledgerIdSeen(victim.id)) && !inputs.ledgerIdSeen(`${version}/selftest-no-such-entry`), '量具兩面:帳本歷史(git log -S)找得到現有條目的 id、找不到捏造的 id')
     }
   }
