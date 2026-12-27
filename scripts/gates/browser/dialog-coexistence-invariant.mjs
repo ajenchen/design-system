@@ -41,6 +41,7 @@
  * 根因:置中用 `translate: -50%`,高是奇數、或瀏覽器縮放 90 / 110 / 125% 時整個對話框落在半個裝置像素,線被攤成兩個淡的像素。
  *   真的縮放(`--force-device-scale-factor`,不是 Playwright 的模擬)90–175% × 對話框高 500 / 501px:對話框標頭、欄內標頭、頁尾的線都剛好一個裝置像素、同一個色。
  *   對照組:把置中改回 `translate: -50%` 必紅。
+ *   放在內容裡的分隔線(Separator)同一條:橫、直各 48 條落在不同的小數位置,90–175% 每一條都剛好一個裝置像素;對照組改回 1px 的底色塊必紅。
  *
  * ── D docs 隔離(2026-09-09,user:「你有發現嗎」docs 頁 N 個 dialog 疊在一起)──
  *   (D-static) 全部 *.stories.tsx:模態浮層(Dialog/Sheet/FileViewer/CommandDialog/AlertDialog)預設開著的 story,
@@ -1147,14 +1148,55 @@ async function dialogLines(scale, css) {
     return seen
   } finally { await scaled.close() }
 }
+// 內容裡的分隔線:拿範例裡真的那兩種各複製 48 條,每一條往下 / 往右多 0.37px
+const OLD_SEPARATOR = '[data-line] > [data-orientation]{border:0 !important}[data-line="橫"] > *{height:1px !important}[data-line="直"] > *{width:1px !important}'
+async function contentLines(scale, css) {
+  const scaled = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, `--window-size=${Math.round(1440 / scale)},${Math.round(900 / scale)}`] })
+  try {
+    const p = await (await scaled.newContext({ viewport: null, reducedMotion: 'reduce' })).newPage()
+    await openStory(p, story('design-system-components-separator-展示--document-header'), { settleFrames: SETTLE_FRAMES, notFound: sv.notFound })
+    if (css) await p.addStyleTag({ content: css })
+    if (Math.abs(await p.evaluate(() => devicePixelRatio) - scale) > 0.01) throw new StoryRenderInstrumentError(`L:縮放 ${scale} 沒套上`)
+    const spots = await p.evaluate(() => {
+      const [across, down] = ['horizontal', 'vertical'].map((way) => document.querySelector(`[data-orientation="${way}"]`))
+      const sheet = document.createElement('div')
+      sheet.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff'
+      document.body.append(sheet)
+      return [...Array(96).keys()].map((i) => {
+        const box = document.createElement('div'), way = i < 48 ? '橫' : '直', n = i % 48
+        box.dataset.line = way
+        box.style.cssText = `position:absolute;width:12px;height:12px;left:${20 + (n % 24) * 30 + (way === '直' ? n * 0.37 : 0)}px;top:${20 + Math.floor(i / 24) * 60 + (way === '橫' ? n * 0.37 : 0)}px`
+        box.append((way === '橫' ? across : down).cloneNode())
+        sheet.append(box)
+        const b = box.getBoundingClientRect()
+        return { way, x: b.left, y: b.top }
+      })
+    })
+    const { data } = await (await p.context().newCDPSession(p)).send('Page.captureScreenshot', { format: 'png' })
+    return await p.evaluate(async ({ data, spots, scale }) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
+      const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
+      ctx.drawImage(bitmap, 0, 0)
+      return spots.map(({ way, x, y }) => {
+        const [left, top] = way === '橫' ? [Math.round((x + 6) * scale), Math.floor(y * scale) - 4] : [Math.floor(x * scale) - 4, Math.round((y + 6) * scale)]
+        const strip = [...ctx.getImageData(left, top, way === '橫' ? 1 : 9, way === '橫' ? 9 : 1).data].filter((_, i) => i % 4 === 0)
+        return { name: way, ink: strip.filter((v) => v < 254) }
+      })
+    }, { data, spots, scale })
+  } finally { await scaled.close() }
+}
 const oneLine = (seen) => seen.every((line) => line.ink.length === 1 && line.ink[0] === seen[0].ink[0])
 if (CHECK) {
   for (const scale of LINE_SCALES) {
     const seen = await dialogLines(scale)
     ck(`L 縮放 ${Math.round(scale * 100)}%:對話框標頭、欄內標頭、頁尾的線都剛好一個裝置像素、同一個色(高 500 / 501px)`, seen.length === 6 && oneLine(seen), JSON.stringify(seen.filter((line) => line.ink.length !== 1 || line.ink[0] !== seen[0].ink[0]).slice(0, 4)) + ` 量到 ${seen.length} 條`)
+    const inside = await contentLines(scale)
+    ck(`L 縮放 ${Math.round(scale * 100)}%:內容裡的分隔線橫、直各 48 條都剛好一個裝置像素、同一個色`, inside.length === 96 && oneLine(inside), JSON.stringify(inside.filter((line) => line.ink.length !== 1 || line.ink[0] !== inside[0].ink[0]).slice(0, 4)))
   }
 }
 {
+  const block = await contentLines(1.25, OLD_SEPARATOR)
+  for (const way of ['橫', '直']) ck(`對照組 L:分隔線改回 1px 的底色塊,125% 時${way}的必有畫成兩個像素的`, block.some((line) => line.name === way && line.ink.length === 2), JSON.stringify(block.slice(0, 4)))
   const old = await dialogLines(1.1, OLD_CENTER)
   ck('對照組 L:置中改回 translate -50%,110% 時必有線攤成兩個像素', old.length === 6 && !oneLine(old), JSON.stringify(old.slice(0, 4)))
 }
