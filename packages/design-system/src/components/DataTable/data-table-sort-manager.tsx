@@ -223,7 +223,7 @@ function DataTableSortManagerInner<TData extends RowData>({
 
       {/* Body — 條件 list + inline 加排序 CTA(對齊 filter panel canonical Q3+Q6,2026-05-04)
           無條件時 CTA 直接顯示,不需要 Empty 大區塊。
-          用 PopoverBody(= SurfaceBody + data-popover-body,長相不變;2026-12-10 BL-386):打開時焦點落在 body 第一個控件(第一列的拖曳把手,沒有排序 = 「加排序」),
+          用 PopoverBody(= SurfaceBody + data-popover-body,長相不變;2026-12-10 BL-386):打開時焦點落在 body 第一個可以填的欄位(第一列的欄位下拉;沒有排序 = 「加排序」),
           popover.spec.md「A11y 預設」開啟焦點 —— 修前用裸 SurfaceBody,Popover 找不到 body、改按全內容順序挑,有「恢復預設」時落在標題列那顆 */}
       <PopoverBody className="flex flex-col gap-[var(--layout-space-tight)]">
         {sorting.length > 0 && (

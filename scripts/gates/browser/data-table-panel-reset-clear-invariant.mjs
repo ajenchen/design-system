@@ -52,11 +52,12 @@
  *            視窗放得下下限時,列不設最窄寬;要左右捲時,鍵盤停到的控件連同焦點框都露完、滑鼠點不會左右跳(BL-927)。`"hug"` = 跟裡面的面板一樣寬(本閘的外層浮層 2026-11-15 起就用它,取代 className="w-auto")。
  *            PopoverContent `minWidth`(2026-12-02,BL-198;popover.spec.md「邊界案例」最小寬):`width="hug"` + `minWidth={240}` 裝窄內容 → 外層 240;
  *            對照格:同一份窄內容不傳 minWidth → 外層 < 240(證明內容本身比下限窄,上一格不是剛好量到內容寬)。
- *        (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點 = body 第一個表單控件,不落標題列):
- *            欄位顯示面板 → 常駐搜尋框(釘在清單上方、不在 PopoverBody 裡,那一區標 data-popover-body);排序 / 篩選面板(有「恢復預設」)→ body 第一個控件
- *            (排序 = 第一列拖曳把手、篩選 = 第一列欄位下拉),不是標題列。量 document.activeElement。
+ *        (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點 = body 第一個可以填的欄位,沒有才第一個控件,不落標題列):
+ *            欄位顯示面板 → 常駐搜尋框(釘在清單上方、不在 PopoverBody 裡,那一區標 data-popover-body);排序 / 篩選面板(有「恢復預設」)→ 第一列的欄位下拉
+ *            (排序的下拉前面有拖曳把手,可以填的優先,BL-1450;一條都沒有 = 「加排序」),不是標題列。量 document.activeElement。
  *            修前:欄位顯示面板落清單第一列的拖曳把手、排序 / 篩選落標題列「恢復預設」(面板用裸 SurfaceBody,Popover 找不到 body、改按全內容順序挑)——
- *            三個突變(vis-search-outside-body / sort-body-unmarked / filter-body-unmarked)各把一處改回修前,剛好紅它那一列。
+ *            突變 vis-search-outside-body、sort-body-unmarked 各把一處改回修前(後者紅「一條都沒有」那一列:有欄位時,整個浮層找也先找到欄位),
+ *            open-focus-dropdown-not-field 弄壞共用的「可以填的優先」,紅排序、篩選兩列與窄視窗那一列(一打開就往右捲)。
  *            篩選面板沒有條件時第一次打開(2026-12-23;平面、進階分組、由儲存格帶入欄位):焦點 = 自動補上的第一列的「篩選欄位」,而且只對外送出一次 onChange
  *            (帶入欄位另有一次)、值剛好一條條件。修前補那一列晚一輪才畫,焦點落在「加篩選」(突變 filter-first-row-late);只改補列、不改帶入欄位,
  *            焦點會落在馬上被換掉的那一列(突變 filter-prefill-late)。
@@ -651,9 +652,10 @@ const MUTANTS = [
   },
   {
     id: 'sort-body-unmarked',
-    what: '排序面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 打開落在標題列「恢復預設」',
+    what: '排序面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 一條都沒有時打開落在標題列「恢復預設」',
     file: SORT,
-    expectRed: ['sort-open-landing'],
+    // 有條件列時不紅:可以填的欄位優先(BL-1450),整個浮層找也先找到「排序欄位」
+    expectRed: ['sort-empty-landing'],
     apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody$1 data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
   },
   {
@@ -671,11 +673,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, FILTER_PREFILL, '$1React.useEffect$2'),
   },
   {
-    id: 'filter-body-unmarked',
-    what: '篩選面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 打開落在標題列「恢復預設」',
-    file: FILTER,
-    expectRed: ['filter-open-landing'],
-    apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody$1 data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
+    // 取代「篩選面板 body 沒標 data-popover-body」:可以填的欄位優先之後(BL-1450),整個浮層找也先找到第一列的欄位下拉,拿掉標記落點不變;這個面板打開時一定有一列條件,沒有「一條都沒有」的情境
+    id: 'open-focus-dropdown-not-field',
+    what: '共用的開啟落點不把下拉當成可以填的欄位:排序面板停在拖曳把手,篩選面板越過「篩選欄位」停到後面的值輸入框',
+    file: 'lib/focus-after-trigger.ts',
+    // filter-w-narrow-focus 連帶:一打開就停在後面的值輸入框,窄視窗下整排為了露出它先往右捲
+    expectRed: ['filter-open-landing', 'filter-w-narrow-focus', 'sort-open-landing'],
+    apply: (src) => replaceOnce(src, /(const OPEN_FOCUS_FIELDS = 'input,textarea,select),\[role="combobox"\]/, '$1'),
   },
   {
     id: 'sort-remove-no-relay',
@@ -1297,9 +1301,10 @@ window.__probeLanding = () => {
   const search = host.querySelector('input')
   const tabbable = (el) => el.tabIndex >= 0 && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length > 0
   const firstBody = body ? [...body.querySelectorAll('button, input, select, textarea, [role="combobox"]')].find(tabbable) || null : null
+  const firstField = body ? [...body.querySelectorAll('input, select, textarea, [role="combobox"]')].find(tabbable) || null : null
   const name = (el) => (el ? (el.getAttribute('aria-label') || (el.textContent || '').trim() || el.tagName).slice(0, 20) : null)
   return {
-    where: !a || a === document.body ? 'document-body' : header && header.contains(a) ? 'header' : a === search ? 'search' : a === firstBody ? 'body-first' : host.contains(a) ? 'other' : 'outside',
+    where: !a || a === document.body ? 'document-body' : header && header.contains(a) ? 'header' : a === search ? 'search' : a === firstBody ? 'body-first' : a === firstField ? 'body-field' : host.contains(a) ? 'other' : 'outside',
     active: name(a), firstBody: name(firstBody),
   }
 }
@@ -1941,7 +1946,8 @@ async function runChecks(page) {
   // ── (7) 打開時焦點落點(2026-12-10,BL-386;popover.spec.md「A11y 預設」開啟焦點)──
   for (const [sc, id, want, title] of [
     ['vis-modified', 'vis-open-landing', 'search', '欄位顯示面板(有「恢復預設」)打開 → 焦點在常駐搜尋框(修前落清單第一列的拖曳把手)'],
-    ['sort-modified', 'sort-open-landing', 'body-first', '排序面板(有「恢復預設」)打開 → 焦點在 body 第一個控件(第一列拖曳把手),不在標題列'],
+    ['sort-modified', 'sort-open-landing', 'body-field', '排序面板(有「恢復預設」)打開 → 焦點在第一列的「排序欄位」(可以填的欄位優先,BL-1450),不停在它前面的拖曳把手、標題列'],
+    ['sort-empty', 'sort-empty-landing', 'body-first', '排序面板一條都沒有(有「恢復預設」)打開 → 沒有欄位可停,焦點在 body 的「加排序」,不在標題列'],
     ['filter-modified', 'filter-open-landing', 'body-first', '篩選面板(有「恢復預設」)打開 → 焦點在 body 第一個控件(第一列欄位下拉),不在標題列'],
   ]) {
     const ready = await scene(sc)
