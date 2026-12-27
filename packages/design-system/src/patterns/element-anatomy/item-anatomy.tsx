@@ -1360,15 +1360,17 @@ function hoverRevealSuffixStyle(rowPaddingEnd: string | undefined, rowColumnGap:
  * ResizeObserver 在版面算完、畫面畫出來之前通知,記號與行尾藏起落在同一幀,不會先閃一下兩者同時在。全部列尾共用一個觀察者。
  */
 let rowEndShownObserver: ResizeObserver | null = null
+/** 回呼寫在外面:在 `observeRowEndShown` 裡面建的話,這個不會消失的觀察者會一直抓著第一個列尾,連同它所在的整張表都收不回來 */
+const markRowEndShown = (entries: ResizeObserverEntry[]) => {
+  for (const entry of entries) {
+    const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width
+    entry.target.toggleAttribute("data-row-end-shown", width > 0)
+  }
+}
 /** @internal 不包 ItemSuffix 的那顆(SidebarMenuAction `showOnHover`)自己掛 */
 export function observeRowEndShown(el: HTMLElement): () => void {
   if (typeof ResizeObserver === "undefined") return () => {}
-  rowEndShownObserver ??= new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width
-      entry.target.toggleAttribute("data-row-end-shown", width > 0)
-    }
-  })
+  rowEndShownObserver ??= new ResizeObserver(markRowEndShown)
   rowEndShownObserver.observe(el)
   return () => {
     rowEndShownObserver?.unobserve(el)

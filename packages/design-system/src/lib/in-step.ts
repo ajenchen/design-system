@@ -76,12 +76,12 @@ export function ownSizes(run: Run): Sizes {
   return Object.assign(new ResizeObserver(again), { again })
 }
 
+/** 寫在外面:在 `sharedSizes` 裡面建的話,這個不會消失的觀察會一直抓著第一個使用者的元素 */
+const tellAll = (entries: ResizeObserverEntry[]) => { for (const { target } of entries) told.get(target)?.forEach((again) => again()) }
 /** @internal 整頁共用一個:一輪通知裡有事的一起做、只重畫一次 */
 export function sharedSizes(run: Run): Sizes {
   if (typeof ResizeObserver === 'undefined') return unwatched
-  observer ??= new ResizeObserver((entries) => {
-    for (const { target } of entries) told.get(target)?.forEach((again) => again())
-  })
+  observer ??= new ResizeObserver(tellAll)
   let first: Element | undefined
   // 排進這一輪一起做(同一件事只做一次),在繪製前
   const again = () => {

@@ -1605,6 +1605,7 @@ const CASES: any = {
   fill: () => <Hide style={{ width: 700, height: 840 }}><Fill /></Hide>,
   'fill-attr': () => <Hide attr style={{ width: 700, height: 840 }}><Fill /></Hide>,
   'scroll-free': () => <T columns={PLAIN} data={R400} maxHeight={300} />,
+  blank: () => <p>空</p>, 'blank-2': () => <p>空的</p>,
   pins: () => <Hide style={{ width: 420 }}><T columns={PLAIN} data={R3} pinnedLeftColumns={PINS3} /></Hide>,
   drag: () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS} rowActions={actions} maxHeight={400} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></Around>,
   'drag-pins': () => <Around><T columns={PLAIN} data={R400} pinnedLeftColumns={PINS2} maxHeight={400} enableColumnReorder onColumnReorder={noop} /></Around>,
@@ -1871,6 +1872,21 @@ const widths = async (page, d, list, read, before, after) => {
   return out
 }
 const SOURCE_ROWS = [
+  // 一定排第一:整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
+  { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格關掉、換成別的 → 整張收得回來',
+    run: async ({ page, d }) => {
+      const cdp = await page.context().newCDPSession(page)
+      await page.evaluate(() => window.__show('scroll-free')) // 自己掛:架子等案例出現時會拿著它不放
+      await page.waitForFunction(() => !!document.querySelector('[data-data-table-outer] [data-row-index]'))
+      await d.settle()
+      if (await page.evaluate(() => { window.__closed = new WeakRef(document.querySelector('[data-data-table-outer]')); return window.__rows || (window.__rows = 1, 0) })) throw new InstrumentError('不是頁面上的第一張表')
+      for (const id of ['blank', 'blank-2', 'blank']) { await page.evaluate((id) => window.__show(id), id); await d.settle() } // React 自己留著最後畫的那一份,到下一次重畫才放
+      for (const x of [60, 70]) await page.mouse.move(x, 30) // React 也記著最後一個事件的對象,到下一個事件才放
+      for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
+      const { kept, mounted } = await page.evaluate(() => { const el = window.__closed.deref(); return { kept: !!el, mounted: !!el?.isConnected } })
+      if (mounted) throw new InstrumentError('表格沒有關掉')
+      return [!kept, kept ? '回收後整張還在' : '回收後不在了']
+    } },
   { id: 'Q-hide-width-quiet', group: 'width', show: 'hide-width', what: '表格藏著時改寬、再打開 → 頁面不多丟「ResizeObserver loop」錯誤(BL-1399)',
     run: async ({ page, d }) => {
       await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', window.__countLoops = (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
@@ -2091,6 +2107,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /const follow = whenLaidOut\(rowEl, (\(\) => updateRef\.current\?\.\(\))\)/, 'const follow = $1'), /shown\.observe\(rowEl\)/, '') },
   { id: 'hidden-fill-zero', group: 'fill', what: '藏著時把可用高度記成 0', file: DATA_TABLE, red: ['Q-fill-keep-height', 'Q-fill-keep-height-attr'],
     apply: (src) => replaceOnce(src, /if \(table\.offsetWidth === 0\) return/, '') },
+  { id: 'observer-keeps-first', group: 'close-free', what: '整頁共用的觀察在第一個列尾的函式裡建,一直抓著它(修前)', file: 'patterns/element-anatomy/item-anatomy.tsx', red: ['M-close-frees-table'],
+    apply: (src) => replaceOnce(src, /new ResizeObserver\(markRowEndShown\)/, 'new ResizeObserver((entries) => markRowEndShown(entries))') },
   { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
     apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i, (\{[^}]*\})\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, $1)))') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],

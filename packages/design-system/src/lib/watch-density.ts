@@ -9,6 +9,16 @@ export const DENSITY_ATTRIBUTES = ["data-density", "data-ui-size", "data-layout-
 const watchers = new Set<(records: MutationRecord[]) => void>()
 let observer: MutationObserver | undefined
 
+/** 寫在外面:在 `watchDensity` 裡面建的話,觀察會一直抓著建它的那一個 */
+function tellAll(records: MutationRecord[]) {
+  // 叫的途中可能有人停掉或新掛上(重畫會重跑 effect):停掉的不再叫,新掛上的等下一次
+  for (const tell of [...watchers]) {
+    if (!watchers.has(tell)) continue
+    // 一個出錯不連累後面的;錯照樣丟出去
+    try { tell(records) } catch (error) { queueMicrotask(() => { throw error }) }
+  }
+}
+
 /**
  * 有元素寫了密度屬性就叫一次(同一輪的寫入合成一次、在繪製前);回傳停止。寫回同一個值也會叫,值有沒有變由 `onChange` 自己看。
  * 給 `region` = 只在寫的是它自己或它的外層時才叫;不給 = 文件裡任何一個都叫。
@@ -20,14 +30,7 @@ export function watchDensity(onChange: () => void, region?: Element): () => void
     if (!region || records.some((r) => r.target.contains(region))) onChange()
   }
   if (watchers.size === 0) {
-    observer = new MutationObserver((records) => {
-      // 叫的途中可能有人停掉或新掛上(重畫會重跑 effect):停掉的不再叫,新掛上的等下一次
-      for (const tell of [...watchers]) {
-        if (!watchers.has(tell)) continue
-        // 一個出錯不連累後面的;錯照樣丟出去
-        try { tell(records) } catch (error) { queueMicrotask(() => { throw error }) }
-      }
-    })
+    observer = new MutationObserver(tellAll)
     observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [...DENSITY_ATTRIBUTES] })
   }
   watchers.add(watcher)
