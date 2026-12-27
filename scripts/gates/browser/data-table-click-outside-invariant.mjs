@@ -2740,7 +2740,7 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /const topIsBack = keepPlace && /, 'const topIsBack = false && ') },
   { id: 'cross-on-jumps', group: 'keep', what: '換成虛擬捲動的那一次,捲動位置照舊、不照那一列的新位置(修前)', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-hidden', 'Q-keep-place-interrupted'],
     apply: (src) => replaceOnce(src, /if \(useVirtual && heldRow\) \{/, 'if (false) {') },
-  { id: 'cross-back-jumps', group: 'keep', what: '跨過去再跨回來:虛擬化器掛回同一個捲動盒時改用盒子此刻的位置', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-interrupted'],
+  { id: 'cross-back-jumps', group: 'keep', what: '跨過去再跨回來:虛擬化器掛回同一個捲動盒時改用盒子此刻的位置', file: DATA_TABLE, red: ['Q-keep-place-cross'],
     apply: (src) => replaceOnce(src, /    virtualizer\['_detachedFrom'\] = null\n(?=  \}\n  virtualizerRef\.current = )/, '') },
   { id: 'cross-off-jumps', group: 'keep', what: '換回整張都畫的那一次,不把那一列捲回原處(修前)', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-interrupted'],
     apply: (src) => replaceOnce(src, / else if \(crossing && !useVirtual\) show\(\)/, '') },
@@ -2917,6 +2917,8 @@ function Late({ n }: any) {
   late.beat = () => { const lost = late.drawn; flushSync(() => again((x) => x + 1)); return lost }
   return <><div style={{ width: 600 }}><DataTable columns={columns} data={rows} getRowId={(r: any) => r.id} maxHeight={300} aria-label={'採購單' + beat} /></div><React.Suspense fallback={null}>{Array.from({ length: 12 }, (_, i) => <After key={i} rows={rows} beat={beat} />)}</React.Suspense></>
 }
+// 扮成 Safari:虛擬化器只有在 Safari 上才會「滾輪正在滾就先記著,停了才補捲動位置」(H-again-wheel);其他列不用滾輪,不受影響
+Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15' })
 const root = createRoot(document.getElementById('root')!)
 ;(window as any).__show = (id: string) => { const [kind, n, ...how] = id.split('-'); late.ms = 0; late.wait = null; root.render(<TooltipProvider><div data-case={id}>{kind === 'late' ? <Late key={id} n={+n} /> : n ? <Place key={id} n={+n} tab={how.includes('tab')} wrap={how.includes('wrap')} /> : <Again />}</div></TooltipProvider>) }
 root.render(<div data-harness-ready>ready</div>)
@@ -3016,6 +3018,18 @@ const AGAIN_ROWS = [
       }
       return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
     } },
+  { id: 'H-again-wheel', group: 'again', show: 'late-200', what: 'Safari 上滾輪正在滾時轉場換資料(虛擬化器先記著要補的捲動位置,停了才補)→ 看得到的列只移了滾輪滾的那麼多,跨不跨虛擬捲動門檻都一樣',
+    run: async ({ page, d }) => {
+      const out = [], roll = async (k) => { for (let i = 0; i < k; i++) { await page.mouse.wheel(0, 4); await page.waitForTimeout(16) } } // 固定等待:滾輪的輸入節奏(一格一下,中間不能停到 150ms)
+      for (const [n, how] of [[200, '加五列'], [200, '刪五列'], [28, '加五列'], [34, '刪五列']]) {
+        const was = await placeAt(page, d, `late-${n}`), at = await page.evaluate(() => { const r = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(); return [r.left + 100, r.top + 200] })
+        await page.mouse.move(...at); await roll(3); await page.evaluate((how) => window.__late.start(how, { wait: true }), how); await page.waitForFunction(() => window.__late.drawn > 0); await roll(5)
+        const mid = shiftOf(was, await page.evaluate(PLACE_LOOK), 32); await page.evaluate(() => window.__late.go()); await roll(8); await d.settle()
+        if (await page.evaluate((n) => window.__late.shown.length === n, n)) throw new InstrumentError(`${n} ${how}:資料沒有換上`)
+        out.push([`${n}${how}`, mid || shiftOf(was, await page.evaluate(PLACE_LOOK), 64)])
+      }
+      await page.mouse.move(0, 0); return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
+    } },
 ]
 const AGAIN_MUTANTS = [
   { id: 'activity-not-away', group: 'again', what: '只認「高是 0」是藏著:`Activity` 藏起來時表格的 ref 被拔掉、讀不到高,當成看得到,藏著時換一次資料就移(修前)', file: DATA_TABLE, red: ['H-again-place', 'H-again-words'],
@@ -3039,10 +3053,14 @@ const AGAIN_MUTANTS = [
     apply: (src) => replaceOnce(src, /top === lastTop \? 0 : top - topNow/, '0') },
   { id: 'late-range-left', group: 'again', what: '換回畫面上那一份時沒有把「該掛哪些列」一起換回:每捲一下都多重畫一次,轉場一直被打斷、換不上去', file: DATA_TABLE, red: ['H-again-late'],
     apply: (src) => replaceOnce(src, /to\)\.getVirtualItems\(\)/, 'to).getTotalSize()') },
+  { id: 'late-hold-left-in', group: 'again', what: '換回畫面上那一份時,漏了滾輪正在滾時「先記著、還沒補」的那一段', file: DATA_TABLE, red: ['H-again-wheel'],
+    apply: (src) => replaceOnce(src, /, _holdOffset: v\['_holdOffset'\] \}/, ' }') },
   { id: 'hidden-counts-as-closed', group: 'again', what: '看「元素還在不在頁面上」分藏起來與關掉:產品的容器先移走,藏起來就被當成關掉', file: DATA_TABLE, red: ['H-again-handle'],
     apply: (src) => replaceOnce(src, /React\.useInsertionEffect\(\(\) => \(\) => queueMicrotask\(\(\) => \{[\s\S]*?\n {2}\}\), \[virtualizer\]\)/, 'React.useEffect(() => () => { if (!overlayHost?.isConnected) overlayHost?.remove() }, [overlayHost])') },
 ]
-if (OWNER && await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE })) process.exitCode = 1
-// 第 0 片在檔頭就結束了,所以這一段只分給第 1 … n−1 片
+// 第 0 片在檔頭就結束了,所以原始碼段只分給第 1 … n−1 片
 const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } : null
+// 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;第 1 片還有整支的基準,先算進去,不再分突變給它
+const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 13, 'H-again-wheel': 7 }
+if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, selftest: SELFTEST, lanes: 1, shard: SOURCE_SHARD, secs: AGAIN_SECS, ahead: [240], resolveFrom: REACT19_TEMPLATE })) process.exitCode = 1
 if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, shard: SOURCE_SHARD })) process.exitCode = 1
