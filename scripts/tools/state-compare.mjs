@@ -532,7 +532,7 @@ async function selftest() {
     broken.assertApplied()
     d = diffDirs({ base: join(tmp, 'x'), head: join(tmp, 'x') })
     expect(d.missing.length === 1 && d.missing[0].key.startsWith('sa_afterBar|') && d.missing[0].why.includes('selftest-丟錯'), `兩邊丟同一個錯 → 算沒拍到,不算相同(${d.missing.map((m) => m.key).join('、') || '0 格'})`)
-    const taken = mutantFor(ROOT, 'components/ScrollArea/scroll-area.tsx', (src) => replaceOnce(src, /className=\{cn\('relative flex flex-col overflow-hidden', className\)\}/, "className={cn('relative flex flex-col overflow-hidden after:pointer-events-none after:absolute after:inset-0', className)}"))
+    const taken = mutantFor(ROOT, 'components/ScrollArea/scroll-area.tsx', (src) => replaceOnce(src, /className=\{cn\('relative flex min-h-0 min-w-0 flex-col overflow-clip', className\)\}/, "className={cn('relative flex min-h-0 min-w-0 flex-col overflow-clip after:pointer-events-none after:absolute after:inset-0', className)}"))
     await shootSource({ ...opt, out: join(tmp, 'c'), mutate: taken })
     taken.assertApplied()
     d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'c') })

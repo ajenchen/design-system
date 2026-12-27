@@ -72,7 +72,7 @@ const ScrollArea = React.forwardRef<
   return (
   <ScrollAreaPrimitive.Root
     ref={ref}
-    className={cn('relative flex flex-col overflow-hidden', className)}
+    className={cn('relative flex min-h-0 min-w-0 flex-col overflow-clip', className)}
     {...(ownRole ? { role, ...names } : undefined)}
     {...props}
   >

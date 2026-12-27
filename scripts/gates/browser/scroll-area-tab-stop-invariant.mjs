@@ -42,6 +42,9 @@
 //   L. 滑過開的卡(HoverCard,BL-1450):卡裡一律沒有 Tab 停點 —— 剛打開、按鈕晚到、外面重畫之後都一樣,放不下的 ScrollArea 與 SurfaceBody、頭像的名片都算;
 //      同一張名片直接擺在頁上時,放不下的捲動區仍是停點。
 //
+//   M. 外殼不被程式捲走(2026-12-27):AppShell 主欄 / 右側面板、對話框、側邊面板、單獨的 ScrollArea 裡放一段定位在外層的隱藏文字(DataTable 的朗讀區就是這種),
+//      表單必填沒填按送出 → 只有裡面的捲動區自己捲、欄位看得到;裁切的外層與整頁都留在 0。修前(`overflow-hidden`,程式捲得動)AppShell 往上 240px,頁首不見。
+//
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
 //
@@ -63,6 +66,8 @@
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「放在滑過開的卡裡時一律不是停點,由卡自己移出 Tab 順序」
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
+// @implements packages/design-system/src/components/AppShell/app-shell.spec.md#8. 水平捲動 「根節點連程式也捲不動」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「Root 只裁切、連程式也捲不動」
 // @gate-contract
 //   保證: (C)捲動區鍵盤聚焦時焦點框四邊每一點都畫在畫面上(量畫面,不讀 class);
 //   保證: ScrollArea 的捲動區只有內容放不下(任一軸真的捲得動,scroll distance > 1px)時才是 Tab 停點 —— 放得下的對話框 / 側邊面板 /
@@ -72,6 +77,7 @@
 //       (C)對照組 = 0.1.0-beta.168 修前建置(Root 沒有框圖層):ScrollArea「橫向產品表」淺色 1772 點、深色 721 點沒畫出,各指名蓋在上面的表頭格;
 //       --selftest 判定表另三格(被蓋、量不到、一則都沒量)必紅。
 //       (F)對照組 = 框圖層用 Root 的 `::after` 畫的原始碼(0.1.0-beta.168 修前):貼底的色條跑到頂端(離頂端 0px),紅;--selftest 判定表五格必紅。
+//       (M)對照組 = 根節點用 `overflow-hidden` 的原始碼(0.1.0-beta.168 修前):AppShell、對話框、側邊面板、單獨的 ScrollArea 都被捲走,紅;--selftest 判定表五格必紅。
 //       (G)對照組 = 框圖層直接貼 Root 內緣的原始碼(0.1.0-beta.168 修前):有內距的三格框比 Viewport 大一圈,紅;--selftest 判定表三格必紅。
 //       (H)對照組 = 0.1.0-beta.168 沒有 BodyFocusRing 的原始碼:四種外殼的框都整圈沒畫出,紅;--selftest 判定表四格必紅。
 //       (I)對照組 = 0.1.0-beta.168 修前的原始碼(藏著也量):切回來第一格沒有 tabindex、沒有名稱,紅;--selftest 判定表三格必紅。
@@ -308,9 +314,32 @@ const HOVER_STOP_TABLE = [
   ['一格都沒量 = 紅', [], false],
   ['正確', [{ name: '頭像的名片', reads: [{ when: '剛打開', has: 5, stops: [] }] }, { name: '直接擺在頁上的名片', page: true, reads: [{ when: '擺好', has: 5, stops: ['捲動區', '傳訊息'], scroller: '0' }] }], true],
 ]
+/**
+ * 外殼不被程式捲走(M):送出後欄位要看得到、隱藏文字真的超出外層(不然量不到),外層與整頁一格都不能動。
+ * @param {Array<{name:string, over?:number, seen?:boolean, moved?:string[]}>} rows
+ */
+export function judgeShellStill(rows) {
+  if (!rows.length) return ['外殼不被捲走:一格都沒量到,儀器失效不算通過']
+  return rows.flatMap(({ name, over, seen, moved }) => !(over > 1) ? [`外殼「${name}」:裡面沒有東西超出外層(${over ?? '沒開起來'}),量不到會不會被捲走`]
+    : [...(seen ? [] : [`外殼「${name}」:送出後看不到沒填的欄位`]), ...(moved.length ? [`外殼「${name}」:送出後外層被捲走 ${moved.join('、')} —— 裁切用 overflow-clip,不用 overflow-hidden(scroll-area.tsx / app-shell.tsx 根節點)`] : [])])
+}
+const SHELL_STILL_TABLE = [
+  ['修前形狀:外殼被捲走', [{ name: 'AppShell 主欄', over: 469, seen: true, moved: ['240px'] }], false],
+  ['看不到沒填的欄位', [{ name: 'AppShell 主欄', over: 469, seen: false, moved: [] }], false],
+  ['沒有東西超出外層 = 沒量到', [{ name: 'AppShell 主欄', over: 0, seen: true, moved: [] }], false],
+  ['沒開起來 = 紅', [{ name: '對話框' }], false],
+  ['一格都沒量 = 紅', [], false],
+  ['正確', [{ name: 'AppShell 主欄', over: 469, seen: true, moved: [] }], true],
+]
 
 function selftest() {
   let fail = 0
+  for (const [name, rows, wantPass] of SHELL_STILL_TABLE) {
+    const pass = judgeShellStill(rows).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(外殼不被捲走)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
   for (const [name, rows, wantPass] of HOVER_STOP_TABLE) {
     const pass = judgeHoverStops(rows).length === 0
     const ok = pass === wantPass
@@ -705,9 +734,53 @@ for (const name of await pg.evaluate(() => window.__hovers ?? [])) {
   hoverRows.push({ name, page, reads })
 }
 console.log(`  滑過開的卡:${JSON.stringify(hoverRows)}`)
+// (M)外殼不被程式捲走:真的表單、真的按送出
+const SHELL_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import * as DS from '@/design-system/index'
+import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { SidebarProvider } from '@/design-system/components/Sidebar/sidebar'
+const w = window as any, D = DS as any
+const tall = (n: number) => <div style={{ height: n }} />
+const Form = () => {
+  const form = D.useFormValidation({ intent: 'create', initialValues: { name: '' }, validate: { name: (v: any) => String(v).trim() ? undefined : '請填專案名稱' }, onSubmit: () => {} })
+  return <form onSubmit={form.handleSubmit}><D.Button id="send" type="submit">建立</D.Button>{tall(1000)}<span id="hidden" className="sr-only">已載入 12 筆</span><D.Field invalid={!!form.errors?.name}><D.FieldLabel>專案名稱</D.FieldLabel><D.Input id="name" {...form.getInputProps('name')} /></D.Field>{tall(60)}</form>
+}
+const shell = (props: any, children: any) => <SidebarProvider><AppShell layout="primary-header" header={<div style={{ height: 48 }}>專案</div>} {...props}>{children}</AppShell></SidebarProvider>
+const CASES: any = {
+  'AppShell 主欄': () => shell({}, <Form />),
+  'AppShell 右側面板': () => shell({ asideOpen: true, aside: <AppShellAside title="新增專案"><Form /></AppShellAside> }, <p>專案</p>),
+  '對話框': () => <D.Dialog open><D.DialogContent aria-describedby={undefined}><D.DialogHeader><D.DialogTitle>新增專案</D.DialogTitle></D.DialogHeader><D.DialogBody><Form /></D.DialogBody></D.DialogContent></D.Dialog>,
+  '側邊面板': () => <D.Sheet open><D.SheetContent aria-describedby={undefined}><D.SheetHeader><D.SheetTitle>新增專案</D.SheetTitle></D.SheetHeader><D.SheetBody><Form /></D.SheetBody></D.SheetContent></D.Sheet>,
+  '單獨的 ScrollArea': () => <D.ScrollArea style={{ height: 400 }}><Form /></D.ScrollArea>,
+}
+w.__shells = Object.keys(CASES)
+const root = createRoot(document.getElementById('root')!)
+w.__mountShell = (name: string) => root.render(<D.TooltipProvider key={name}>{CASES[name]()}</D.TooltipProvider>)`
+const [shellCode, shellCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: SHELL_HARNESS, harnessName: 'shell-still.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [SHELL_HARNESS] })])
+const shellRows = []
+await pg.setContent('<!doctype html><html><body style="margin:0"><div id="root"></div></body></html>')
+await pg.addStyleTag({ content: shellCss + '*{animation-duration:0s!important}' }); await pg.addScriptTag({ content: shellCode })
+for (const width of [1100, 390]) for (const name of await pg.evaluate(() => window.__shells ?? [])) {
+  await pg.setViewportSize({ width, height: 640 })
+  await pg.evaluate((n) => window.__mountShell(n), name)
+  await pg.waitForSelector('#send', { timeout: 10000 }).catch(() => {})
+  await settle()
+  await pg.evaluate(() => document.querySelector('#send')?.click())
+  await pg.waitForSelector('#name[aria-invalid="true"]', { timeout: 10000 }).catch(() => {})
+  await settle()
+  shellRows.push({ name: `${name} ${width}`, ...await pg.evaluate(() => {
+    const field = document.querySelector('#name'), hidden = document.querySelector('#hidden'), box = hidden?.offsetParent
+    if (!field || !box) return {}
+    const moved = [], r = field.getBoundingClientRect()
+    for (let e = field.parentElement; e; e = e.parentElement) if (e.scrollTop && (e === document.documentElement || e === document.body || /hidden|clip/.test(getComputedStyle(e).overflowY))) moved.push(`${e.scrollTop}px`)
+    return { over: hidden.offsetTop + hidden.offsetHeight - box.clientHeight, seen: r.top >= 0 && r.bottom <= innerHeight, moved }
+  }) })
+}
+console.log(`  外殼不被捲走:${JSON.stringify(shellRows)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeSurfaceStop(stopRows), ...judgeHoverStops(hoverRows), ...judgeReshow(reshow)]
+const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeSurfaceStop(stopRows), ...judgeHoverStops(hoverRows), ...judgeReshow(reshow), ...judgeShellStill(shellRows)]
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點;小浮層的內文 ${stopRows.length} 格;滑過開的卡 ${hoverRows.length} 格)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點;小浮層的內文 ${stopRows.length} 格;滑過開的卡 ${hoverRows.length} 格;送出後外殼不動 ${shellRows.length} 格)`)
 process.exit(bad.length ? 1 : 0)

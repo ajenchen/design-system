@@ -708,7 +708,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
             <div
               ref={setRootRef}
               // 根節點:定位脈絡(浮層、遮罩、AI agent 入口鈕以它為準)+ 不捲;不設 z-index(spec「Dialog / Sheet / Popover 互動」)
-              className={cn('relative h-svh w-full overflow-hidden bg-canvas', className)}
+              className={cn('relative h-svh min-h-0 w-full min-w-0 overflow-clip bg-canvas', className)}
               style={style}
               data-app-shell=""
               {...props}
