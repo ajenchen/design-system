@@ -554,6 +554,7 @@ export const TagLayoutProbe = {
       <div className="w-64"><Combobox mode="readonly" options={categoryOptions} value={OVERFLOW_VALUES} aria-label="商品分類(readonly 溢出範例)" /></div>
       <div className="w-56"><LiveCombobox options={categoryOptions} value={OVERFLOW_VALUES} wrap aria-label="產品分類(換行模式範例)" /></div>
       <div className="w-56"><Combobox mode="readonly" options={categoryOptions} value={OVERFLOW_VALUES} wrap aria-label="產品分類(readonly 換行模式範例)" /></div>
+      {(['sm', 'md', 'lg'] as const).map((size) => <div key={size} className="w-56"><Combobox mode="disabled" size={size} options={categoryOptions} value={OVERFLOW_VALUES} wrap aria-label={`產品分類(停用換行 ${size})`} /></div>)}
     </ExampleStack>
   ),
 }

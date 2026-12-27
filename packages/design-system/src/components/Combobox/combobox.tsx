@@ -100,11 +100,10 @@ type ComboboxOverflowShape = 'circle' | 'tag'
 // Phase B2(2026-05-05):原 ComboboxDisplay sub-component 已 retire,改 inline `<Combobox mode="view">`。
 // 本 helper 只負責 tag-stack 內容渲染(OverflowTagList 消費),不包 Field wrapper。
 function ComboboxTagStack({
-  value, options, tagSize = 'md', wrap = false, bare = false, alone = false, refit, mode, tagRenderer, renderHiddenTag,
+  value, options, tagSize = 'md', wrap = false, alone = false, refit, mode, tagRenderer, renderHiddenTag,
 }: {
   value?: string[] | null; options?: ComboboxOption[]; tagSize?: 'sm' | 'md' | 'lg'
-  /** true = 不自己包一層:呼叫端的欄位外框就是 Tag 列的容器(唯讀 / 停用欄位) */
-  wrap?: boolean; bare?: boolean; refit?: string; mode: FieldMode
+  wrap?: boolean; refit?: string; mode: FieldMode
   /** 檢視、沒有欄位外框:外面再包一層給墊片放(lib/hug-room.ts `partsOf`)。表格格子的寬 = 欄寬,不必 */
   alone?: boolean
 } & Pick<ComboboxProps, 'tagRenderer' | 'renderHiddenTag'>) {
@@ -131,7 +130,6 @@ function ComboboxTagStack({
       renderHiddenTag={renderHiddenTag} />
   )
 
-  if (bare) return content
   // 2026-05-05 v9 fix(Bug 4):view path 內 wrapper 必須 `flex-1 min-w-0`,否則在 cell flex
   // parent 下不認領完整可用寬度 → OverflowTagList 量得寬度小於 edit path → 顯 `+N` 多於 edit。
   // edit path tagAreaRef wrapper 已是 `flex-1 min-w-0`(CustomCombobox),
@@ -457,8 +455,6 @@ function ReadonlyMultiSelect({
   const frame = (unrestrictedText?: React.ReactElement) => (
     <div
       className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), hasTags && tagPadding[sz],
-        // 欄位外框就是 Tag 列的容器(ComboboxTagStack bare):TAG_ROW_CONTAINER_CLASS(`relative` =「+N」量尺的定位容器、
-        // `isolate` = Tag 的疊放值只在這一列裡比;OverflowTagList 檔頭)。換行時不經 OverflowTagList 的單行路徑,沒有疊放值也沒有量尺
         hasTags && !wrap && TAG_ROW_CONTAINER_CLASS,
         // 2026-05-18 #6A Round 1 Step 1/4(per user 拍板決策 6 選 a + codex M31 Step 5 verdict 引的是當時 combobox.tsx 第 451 行):
         // readonly/disabled path 對齊 L293 view wrapper 已 ship 的 overflow-hidden fix。
@@ -466,7 +462,8 @@ function ReadonlyMultiSelect({
         // 2026-06-27 對齊 edit path(L598-617):wrap 時 items-start + chevron self-start/tagHeight 鎖第一行;
         // paddingRight: var(--field-px) re-assert 右緣 12px(tagPadding 對稱 calc 會吃掉右緣,跟 edit 一致)。
         // 換行幾何只在有 Tag 時成立(與上方 view 同一個判斷):空值 /「不限」沒有東西可換行,照單行欄位置中(field.spec.md「Control area:Inline vs Block」中線錨在 field-height/2)
-        wrap && hasTags ? cn('flex-wrap items-start', tagPaddingY[sz]) : tagRowOverflowClass,
+        // 換行的是裡面那一塊標籤(ComboboxTagStack),不是外框:外框也換行的話,箭頭會掉到最後一列
+        wrap && hasTags ? cn('items-start', tagPaddingY[sz]) : tagRowOverflowClass,
         // 停用:外框是 cursor-not-allowed(fieldWrapperStyles disabled compound),但裡面的 Tag 自帶 cursor-text,指到 tag 上就變回文字游標
         //(2026-09-29 全站掃出);停用的欄位整塊都是禁止符號(field-controls.spec.md「游標指引」disabled → cursor-not-allowed)
         resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed',
@@ -475,7 +472,7 @@ function ReadonlyMultiSelect({
       aria-disabled={resolvedMode === 'disabled' ? true : undefined} {...readonlyStop}>
       {hasTags ? (
         <ComboboxTagStack refit={width + resolvedMode} value={value} options={options} tagSize={sz} wrap={wrap}
-          bare={wrap} mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
+          mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
       ) : (
         unrestrictedText ?? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
       )}
