@@ -1657,9 +1657,9 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--subtask-move-dialog-open",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "478", "geo": 0, "class": 6, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1445 樹狀表的層級給讀屏",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 478 → 481、幾何 249、class 221、style 87、像素 0",
+      "measured": { "elements": "478 → 481", "geo": 249, "class": 221, "style": 87, "pixels": 0 }
     },
     {
       "key": "stories|design-system-components-agentpanel-展示--unsaved-changes-guard",
@@ -1717,9 +1717,9 @@
     },
     {
       "key": "stories|design-system-components-datatable-展示--subtask-move-dialog-open",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "478", "geo": 0, "class": 6, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1445 樹狀表的層級給讀屏",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 478 → 481、幾何 249、class 221、style 87、像素 0",
+      "measured": { "elements": "478 → 481", "geo": 249, "class": 221, "style": 87, "pixels": 0 }
     },
     {
       "key": "stories|design-system-patterns-resize-handle--panel-height",
@@ -1873,9 +1873,9 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--roadmap-all-in-one",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩、BL-1274 工具列自己捲",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。實量:元素 2690 → 2694 幾何 2581 class 2434 style 1506 像素 0",
-      "measured": { "elements": "2690 → 2694", "geo": 2581, "class": 2434, "style": 1506, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩、BL-1274 工具列自己捲 + BL-1445 樹狀表的層級給讀屏",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 2690 → 2698、幾何 2587、class 2432、style 1440、像素 0",
+      "measured": { "elements": "2690 → 2698", "geo": 2587, "class": 2432, "style": 1440, "pixels": 0 }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--roadmap-perf-budget",
@@ -1891,9 +1891,9 @@
     },
     {
       "key": "stories|design-system-components-datatable-展示--roadmap-all-in-one",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩、BL-1274 工具列自己捲",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。實量:元素 3118 → 3122 幾何 3008 class 2851 style 1744 像素 0",
-      "measured": { "elements": "3118 → 3122", "geo": 3008, "class": 2851, "style": 1744, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩、BL-1274 工具列自己捲 + BL-1445 樹狀表的層級給讀屏",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。示範用的資料工具列外面多一層只在放不下時才橫向捲的捲動區(手機寬時整頁不再被撐寬),所以多四個元素;它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的,表格與工具列的位置、畫面都不變。另外,樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 3118 → 3126、幾何 3015、class 2844、style 1661、像素 0",
+      "measured": { "elements": "3118 → 3126", "geo": 3015, "class": 2844, "style": 1661, "pixels": 0 }
     },
     {
       "key": "stories|design-system-components-datatable-展示--roadmap-perf-budget",
@@ -1996,6 +1996,114 @@
       "change": "0.1.0-beta.168 BL-1237 填滿高度、父層是直排時上限交給 CSS",
       "reason": "有分頁列、填滿高度的表格放在直排的父層裡,高度改由 CSS 分,不再寫量到的上限(data-table.tsx 填滿高度那一段),所以沒有那個數字可以對;畫面不變。實量:位置 0、像素 0,只有表身外面那一層的 style 少了 max-height",
       "measured": { "elements": "641", "geo": 0, "class": 0, "style": 1, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "0.1.0-beta.168 BL-359 對話框用外距置中,標頭底線不再糊成兩個淡的像素",
+      "reason": "對話框不再用位移置中,裡面那個只給讀屏的 1px 拖曳通知(固定定位)改成從視窗左上角算,原本從對話框左上角算;看不見、不佔位。其他元素位置、style、像素都 0。實量:元素 520、幾何 1、class 0、style 0、像素 0",
+      "measured": { "elements": "520", "geo": 1, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "0.1.0-beta.168 BL-359 對話框用外距置中,標頭底線不再糊成兩個淡的像素",
+      "reason": "對話框不再用位移置中,裡面那個只給讀屏的 1px 拖曳通知(固定定位)改成從視窗左上角算,原本從對話框左上角算;看不見、不佔位。其他元素位置、style、像素都 0。實量:元素 520、幾何 1、class 0、style 0、像素 0",
+      "measured": { "elements": "520", "geo": 1, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--nested-rows",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 343 → 348、幾何 134、class 120、style 59、像素 0",
+      "measured": { "elements": "343 → 348", "geo": 134, "class": 120, "style": 59, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--nested-rows-with-drag",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 320 → 323、幾何 130、class 111、style 50、像素 0",
+      "measured": { "elements": "320 → 323", "geo": 130, "class": 111, "style": 50, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--subtask-move",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0",
+      "measured": { "elements": "419 → 422", "geo": 201, "class": 176, "style": 76, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--subtask-move-unrestricted",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0",
+      "measured": { "elements": "419 → 422", "geo": 201, "class": 176, "style": 76, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--subtask-move-product-rules",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0",
+      "measured": { "elements": "419 → 422", "geo": 201, "class": 176, "style": 76, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--subtask-move-virtual-pinned",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 908 → 918、幾何 621、class 589、style 360、像素 0",
+      "measured": { "elements": "908 → 918", "geo": 621, "class": 589, "style": 360, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--tree-openable-title-probe",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "試算表模式的樹狀表,根節點的角色由 grid 改成 treegrid(data-table.tsx),讀屏聽得到層級與展開收合;位置、大小、class、style、像素都沒變,只有角色不同,算在位置那一欄。實量:元素 496、幾何 1、class 0、style 0、像素 0",
+      "measured": { "elements": "496", "geo": 1, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--nested-rows",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 343 → 348、幾何 134、class 120、style 59、像素 0",
+      "measured": { "elements": "343 → 348", "geo": 134, "class": 120, "style": 59, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--nested-rows-with-drag",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 320 → 323、幾何 130、class 111、style 50、像素 0",
+      "measured": { "elements": "320 → 323", "geo": 130, "class": 111, "style": 50, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--subtask-move",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0",
+      "measured": { "elements": "419 → 422", "geo": 201, "class": 176, "style": 76, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--subtask-move-unrestricted",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0",
+      "measured": { "elements": "419 → 422", "geo": 201, "class": 176, "style": 76, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--subtask-move-product-rules",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 419 → 422、幾何 201、class 176、style 76、像素 0",
+      "measured": { "elements": "419 → 422", "geo": 201, "class": 176, "style": 76, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--subtask-move-virtual-pinned",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 865 → 874、幾何 586、class 472、style 308、像素 0",
+      "measured": { "elements": "865 → 874", "geo": 586, "class": 472, "style": 308, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--tree-openable-title-probe",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "試算表模式的樹狀表,根節點的角色由 grid 改成 treegrid(data-table.tsx),讀屏聽得到層級與展開收合;位置、大小、class、style、像素都沒變,只有角色不同,算在位置那一欄。實量:元素 496、幾何 1、class 0、style 0、像素 0",
+      "measured": { "elements": "496", "geo": 1, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "matrix|md|fixed|nested+select",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 536 → 540、幾何 253、class 247、style 143、像素 0",
+      "measured": { "elements": "536 → 540", "geo": 253, "class": 247, "style": 143, "pixels": 0 }
+    },
+    {
+      "key": "matrix|md|hug|nested+select",
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 536 → 540、幾何 253、class 247、style 143、像素 0",
+      "measured": { "elements": "536 → 540", "geo": 253, "class": 247, "style": 143, "pixels": 0 }
     }
   ],
   "rewrites": [
@@ -2410,6 +2518,54 @@
       "seenIn": "stories|design-system-components-bulkactionbar-展示--collapses-when-narrow",
       "change": "0.1.0-beta.168 BL-1376 工具列收了東西時,跟外層要的寬照舊是全部攤開那麼寬",
       "reason": "工具列收了東西時把「全部攤開的寬」與間隔寫成自己的兩個變數(hooks/use-overflow-items.ts),由一個不佔位的偽元素撐著,放在依內容寬的容器裡拖窄再放寬才會放回來(styles/base.css)。比 style 前先拿掉;實量位置 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^fixed inset-0 z-(40|50) m-auto h-fit w-full(?= flex flex-col overflow-hidden min-h-0 )",
+      "replacement": "fixed left-1/2 top-1/2 z-$1 w-full -translate-x-1/2 -translate-y-1/2",
+      "seenIn": "stories|design-system-tokens-layoutspace--paginated-table-dialog-probe",
+      "change": "0.1.0-beta.168 BL-359 對話框用外距置中,標頭底線不再糊成兩個淡的像素",
+      "reason": "對話框的置中由 translate 位移換成外距(dialog.tsx),位置與大小不變。比 class 前先換回基準的寫法;實量這幾則位置 0、像素 0。另外 6 種視窗大小、4 種內容高、固定寬高各種寫法跟 0.1.0-beta.167 並排,差在 0.6px 以內;不同的只有產品自己寫 left-* / top-* 換位置的,範例裡沒有這種寫法。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^seam-cell (?=relative inline-flex )",
+      "replacement": "",
+      "seenIn": "stories|design-system-components-datatable-展示--selection-without-select-all",
+      "change": "0.1.0-beta.168 BL-814 深色裡相連兩格共用的那條線只由一格畫",
+      "reason": "分段控制每一項多一個記號 class(segmented-control.tsx),共用的那條線由誰畫寫在 styles/base.css,只在深色有值;這支量的是淺色,畫面不變。淺色 29 則分段控制、欄位組、篩選面板的範例另外逐點比過,0 差。比 class 前先拿掉。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)seam-row\\s",
+      "replacement": "$1",
+      "seenIn": "stories|design-system-components-datatable-展示--selection-without-select-all",
+      "change": "0.1.0-beta.168 BL-814 深色裡相連兩格共用的那條線只由一格畫",
+      "reason": "同上一筆:分段控制與欄位組的外層多一個記號 class(segmented-control.tsx、field-control-group.tsx)。比 class 前先拿掉;位置 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(\\[&\\+&\\]:before:)h-0 \\[&\\+&\\]:before:border-t \\[&\\+&\\]:before:border-t-transparent(?=\\s|$)",
+      "replacement": "$1h-px",
+      "seenIn": "stories|design-system-components-appshell-設計規格--shell-snapshot",
+      "change": "0.1.0-beta.168 BL-359 縮放時分隔線不再一條粗一條細",
+      "reason": "側欄分組之間那條線,由 1px 高的底色改成 1px 的透明上框、底色照舊透出來(sidebar.tsx):底色的高在縮放時各自取整,框線不會。一倍時畫面一樣。比 class 前先換回基準的寫法;位置 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(flex shrink-0 self-stretch )w-fit(?= mx-1 items-center$)",
+      "replacement": "$1w-px",
+      "seenIn": "stories|design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
+      "change": "0.1.0-beta.168 BL-359 縮放時分隔線不再一條粗一條細",
+      "reason": "按鈕群組的直線外層,寬由固定 1px 改成跟著裡面那條線(button-group.tsx);那條線一樣是 1px。比 class 前先換回基準的寫法;位置 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(bg-divider \\[--button-divider-inset:0\\.5rem\\] )w-0 border-l border-l-transparent(?=\\s)",
+      "replacement": "$1w-px",
+      "seenIn": "stories|design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
+      "change": "0.1.0-beta.168 BL-359 縮放時分隔線不再一條粗一條細",
+      "reason": "同側欄那一筆:按鈕群組的直線由 1px 寬的底色改成 1px 的透明左框(button-group.tsx)。比 class 前先換回基準的寫法;位置 0、像素 0。其餘差異照算"
     }
   ],
   "added": [
@@ -2418,12 +2574,6 @@
       "seenIn": "matrix|lg|fixed|lg|public",
       "change": "0.1.0-beta.168 BL-1209 右側固定欄底下墊一條同底色的",
       "reason": "右側固定欄那一整塊在縮放下有時少畫一個裝置像素,底下墊一條同底色的、露出來的就是它(data-table.tsx)。墊條對讀屏藏起來、裡面沒有東西、寬度用負的外距抵掉不佔位,表頭與表身各一條;略過它再對位置,其他元素與截圖照比"
-    },
-    {
-      "selector": "[data-dt-row-level]",
-      "seenIn": "matrix|md|fixed|nested+select",
-      "change": "0.1.0-beta.168 樹狀表的層級給讀屏",
-      "reason": "一般樹狀表第 2 層以下的第一格開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px,不佔位、不能選取;略過它再對位置,其他元素與截圖照比"
     }
   ]
 }
