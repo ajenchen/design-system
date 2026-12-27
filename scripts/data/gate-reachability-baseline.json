@@ -44,7 +44,7 @@
     "packages/design-system/src/components/Alert/alert.spec.md": 1,
     "packages/design-system/src/components/AppShell/app-shell.spec.md": 2,
     "packages/design-system/src/components/AspectRatio/aspect-ratio.spec.md": 2,
-    "packages/design-system/src/components/Avatar/avatar.spec.md": 9,
+    "packages/design-system/src/components/Avatar/avatar.spec.md": 8,
     "packages/design-system/src/components/Badge/badge.spec.md": 3,
     "packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md": 9,
     "packages/design-system/src/components/BulkActionBar/bulk-action-bar.spec.md": 2,

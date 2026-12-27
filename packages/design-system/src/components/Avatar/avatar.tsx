@@ -56,9 +56,9 @@ function getIconSize(avatarSize: number): number {
   return Math.round((avatarSize * 0.6) / 2) * 2
 }
 
-// ── Text fallback: first character ──
+// ── Text fallback: first character(取完整的字:charAt 會把 emoji、罕用字切成半個,畫成壞字)──
 function getInitial(text: string): string {
-  return text.trim().charAt(0).toUpperCase()
+  return Array.from(text.trim())[0]?.toUpperCase() ?? ''
 }
 
 // DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— 未讀數走 `badgeAriaLabel` → I18nProvider `avatar.badgeAriaLabel`、
@@ -468,7 +468,7 @@ function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays) {
     const isTableScrolling = useTableIsScrolling()
     // 讀屏字:prop → I18nProvider `avatar.*` → DS 預設
     const { t } = useI18n()
-    const hoverTriggerLabel = alt ?? t('avatar', 'hoverTriggerLabel', DEFAULT_HOVER_TRIGGER_LABEL)
+    const hoverTriggerLabel = alt || t('avatar', 'hoverTriggerLabel', DEFAULT_HOVER_TRIGGER_LABEL)
     // 名字接未讀數的接字(BL-087 miss158-11):修前寫死英文逗號加空白「, 」接兩段中文;中文照 DS 其他讀屏句的「，」(例 Calendar `todayPrefix`「今天，」),英文字表給「, 」
     const nameWithBadge = t('avatar', 'nameWithBadge', (name: string, badge: string) => `${name}，${badge}`)
     // 2026-05-13 R3.5(per codex Q3 verdict + user 拍「想盡辦法 auto-handle prereq」):

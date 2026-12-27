@@ -183,7 +183,7 @@ traits:
   hover 一階 border-hover、focus-within 主色;radius 4 —— 單行欄位 / Textarea / 本輸入盒三種宿主同一份)。
   禁自刻(2026-09-02 user 問「此外為何 prompt input的互動跟 text area 不一樣？」→ 收斂為單一住所)。
 - 內距=欄位家族:上 `--field-control-py-md`、左右 `--field-px`、text-body;
-  單行=32 等高鐵律。總高驗算:1+28(附件列)+32+40(工具列)+1=102=稿。打的字變多就跟著長高,最高 160(`max-h-40`),再多在框內捲。
+  單行連上下框線 = 32 等高鐵律(字那一段自己 30)。總高驗算(標準密度):1+28(附件列)+30+40(工具列)+1=100;沒有附件 72。打的字變多就跟著長高,最高 160(`max-h-40`),再多在框內捲。
 - 附件列=**Tag md 恆帶 ×**(`onRemoveAttachment` 必填;相互間距 4、距內緣 4;恆帶 × 是【AI 推導,BL-269】,最接近的是 user 2026-09-02 問句「prompt input的附件tag都應該要有x吧?」,對話紀錄 b1e3fe19 第 55233 行);單列不換行,
   超寬=`../OverflowIndicator/overflow-tag-list.tsx` `OverflowTagList`(+N,浮層列出被藏 Tag)—— 與 Combobox 多選的 Tag 列同一份量測(規則 `../Combobox/combobox.spec.md`「單行溢出」)。
   分工:輸入中 Tag(可 dismiss)、送出後 Chip assist —— 送出後用 Chip 有 user 2026-09-02 原話「我就是要用chip在此」(登記簿 UD-I08);輸入中用 Tag 是 AI 推導(BL-269)。

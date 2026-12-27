@@ -707,7 +707,7 @@ export const ItemContent = React.forwardRef<HTMLDivElement, ItemContentProps>(
     const labelNode = (
       <Tooltip open={labelClipped ? undefined : false}>
         <TooltipTrigger asChild>
-          <span ref={labelRef} className={cn(labelLine && "min-w-0", labelTruncate && "truncate", labelClassName)}>
+          <span ref={labelRef} className={cn(labelLine && "min-w-0", labelTruncate ? "truncate" : "break-words", labelClassName)}>
             {label}
           </span>
         </TooltipTrigger>

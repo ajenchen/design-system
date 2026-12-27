@@ -260,7 +260,7 @@ export function DemoConversation({ messages }: { messages: DemoMessage[] }) {
           className="px-[var(--layout-space-loose)]"
           icon={<AgentLogo state="attract" size={48} label="智慧代理" />}
           title="開始第一個對話"
-          description="丟一個任務給代理,或把檔案拖進來。"
+          description="丟一個任務給代理,或按「+」附上檔案。"
         />
       </ScrollArea>
     )

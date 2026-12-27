@@ -2,6 +2,8 @@
 // @font-independent: Range 用在 I 與 K。I:先把字換成固定的英文長網址(沒有中文字),再看有沒有多行、有沒有超出容器或撐寬頁面;沒多行就算紅,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)。K:只看每一行在第幾行、空白有沒有寬度,不比中文字寬
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「**長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」」
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「換行、空行、行首縮排、連續空格都照輸入盒裡打的顯示」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#7. AgentPromptInput 「總高驗算(標準密度):1+28(附件列)+30+40(工具列)+1=100;沒有附件 72」
+// @implements packages/design-system/src/components/ProfileCard/profile-card.spec.md#邊界案例 「**Name / Subtitle 超長**:自然換行撐高 header,不截斷」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#單行截斷 → tooltip(截斷才顯;2026-07-28) 「**限行數的字要能在字中間斷**」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#單行截斷 → tooltip(截斷才顯;2026-07-28) 「**可換行的字也一樣**」
 // @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#幾何典範 「沒有空白的長字(網址、檔名、編號)放不下時在字中斷行,不畫出欄外」
@@ -27,7 +29,7 @@
 //      —— Tabs 修前少了 `disabled:data-[state=active]:`,選中的那一個停用後字不變灰、滑過才變灰(0.1.0-beta.130 起);Sidebar 停用的目前頁同一種錯;SegmentedControl 停用有原因(aria-disabled)又選中的那一項仍是主色、滑過再升一階(兩個都是 0.1.0-beta.168 修)
 //   H. 限行數的字(選單列的名字與說明、看板卡標題、ItemContent):每一處都換成沒有空白的長網址 → 不橫向溢出(溢出 = 被切掉半個字、沒有「…」),而且真的有字被收起來
 //      —— 修前 `line-clamp-N` 沒帶斷字,三則範例每一處都溢出(0.1.0-beta.167 就壞)
-//   I. 可換行的字(Alert、Toast、FileItem 的說明,Empty、Field 的說明與標籤、InlineEdit 多行檢視、Coachmark):每一處換成沒有空白的長網址 → 折成多行、整段看得見、整頁沒有變寬
+//   I. 可換行的字(Alert、Toast、FileItem 的說明,名片的名字與狀態訊息,Empty、Field 的說明與標籤、InlineEdit 多行檢視、Coachmark):每一處換成沒有空白的長網址 → 折成多行、整段看得見、整頁沒有變寬
 //      —— 修前一行畫出去,被外框切掉(Alert、Toast、Empty)或跑出表單、整頁出橫向捲動(Field)(0.1.0-beta.167 就壞)
 //   J. Tabs 停用又選中的灰底線(2px):上半與下半同色,淺色、深色各量一次(讀像素,差 ≤ 2 階)。下半疊在整排的灰線上,兩條都半透明
 //      —— 修前下半比上半重(深色灰階 99 對 71、淺色 197 對 217;BL-814 同族)。每一趟另外把修法關掉再量一次:量不出差別 = 儀器失效
@@ -35,6 +37,7 @@
 //      氣泡裡每一行在該在的那一行、每個空格都有寬度、選取的字 = 輸入盒裡的字、不溢出;代理那一側的內文不套(換行照舊當空格)。
 //      同一段字也換進另外兩個顯示多行字的地方(InlineEdit 多行檢視、Textarea 檢視)
 //      —— 修前氣泡把換行當空格,多行訊息擠成一行(0.1.0-beta.167 就壞)。每次另外把氣泡的保留關掉再量一次:量不出差別 = 儀器失效
+//      同一段順便量兩件:輸入盒總高(標準密度 72,有附件 100);空對話的說明叫人拖檔案時,面板真的接得到
 //   E / F 的 primary = 同頁一個框色與字色 = var(--primary)(= 建置裡 border-primary / text-primary 編出來的值)的探針計算值(不寫死色值);根因修法住 lib/toggle-under-tooltip.tsx
 // 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:泡泡溢出 / chip 撐破必紅)。
 //
@@ -107,6 +110,8 @@ export function judge(m) {
     if (k.over > 1) bad.push(`${name} 的多行字超出 ${k.over}px`)
   }
   if (m.agentRows?.join() !== '0,0,0') bad.push(`代理那一側的內文不該套「照原樣」:三段字落在第 ${m.agentRows?.join('、')} 行(應都在第 0 行)`)
+  if (m.prompt?.plain !== 72 || m.prompt?.withFiles !== 100) bad.push(`輸入盒總高(標準密度):沒有附件 ${m.prompt?.plain}(應 72)、有附件 ${m.prompt?.withFiles}(應 100)`)
+  if (m.dropPromise) bad.push(`空對話叫人拖檔案進來(「${m.dropPromise}」),面板卻沒有接拖進來的檔案`)
   if (Object.keys(m.disabledOn ?? {}).length !== DISABLED_ON.length) bad.push(`停用 × 選中要量 ${DISABLED_ON.map(([name]) => name).join('、')}`)
   return bad
 }
@@ -133,6 +138,8 @@ const WRAPPED = [
   ['欄位標籤', 'components-field-展示--vertical', '[data-field-slot="label"] :is(label, span):not([aria-hidden])'],
   ['InlineEdit', 'components-calendar-設計規格--detail-open', '[data-empty="false"]:not(:has(.truncate)), [data-empty="false"]:not(:has(.truncate)) > span'],
   ['Coachmark', 'components-coachmark-展示--long-content', '[data-coachmark-content] :is(h3, p)'],
+  ['名片的名字與職稱', 'components-profilecard-設計規格--overview', '[data-item-text] > span'],
+  ['名片的狀態訊息與欄位值', 'components-profilecard-設計規格--overview', 'dl dd, dl dd > span'],
 ]
 /** K:顯示使用者打的多行字的地方;這段字有字的行在第 0、1、3 行(第 2 行是空的) */
 const KEEPS = ['我方氣泡', 'InlineEdit 多行檢視', 'Textarea 檢視']
@@ -148,6 +155,8 @@ const GOOD = {
   deadTabLine: { light: [217, 216], dark: [71, 70] },
   kept: Object.fromEntries(KEEPS.map((name) => [name, KEPT])),
   agentRows: [0, 0, 0],
+  prompt: { plain: 72, withFiles: 100 },
+  dropPromise: null,
   user: { right: 400, rowRight: 420, scrollW: 300, clientW: 300 },
   agent: { scrollW: 380, clientW: 380 },
   longChip: { right: 398, truncated: true, tooltip: 'x.pdf', full: 'x.pdf' },
@@ -181,6 +190,10 @@ const TABLE = [
   ['修前:我方氣泡把換行當空格,多行擠成一行', { ...GOOD, kept: { ...GOOD.kept, 我方氣泡: { ...KEPT, rows: [0, 0, 0], flatSpaces: 6, copied: 'one two three end' } } }, false],
   ['只留換行、連續空格被併掉', { ...GOOD, kept: { ...GOOD.kept, 我方氣泡: { ...KEPT, flatSpaces: 7, copied: 'one\ntwo\n\nthree end' } } }, false],
   ['代理那一側也被套上照原樣', { ...GOOD, agentRows: KEPT_ROWS }, false],
+  ['修前:名片的長名字一行畫出名片外', { ...GOOD, wrapped: { ...GOOD.wrapped, 名片的名字與職稱: [{ lines: 1, over: 141, pageGrew: 0 }] } }, false],
+  ['修前:名片的狀態訊息長網址畫出名片外', { ...GOOD, wrapped: { ...GOOD.wrapped, 名片的狀態訊息與欄位值: [...WRAP, { lines: 1, over: 9, pageGrew: 0 }] } }, false],
+  ['輸入盒的字那一段沒扣外框,總高多 2', { ...GOOD, prompt: { plain: 74, withFiles: 102 } }, false],
+  ['修前:範例叫人把檔案拖進來,面板沒有接', { ...GOOD, dropPromise: '丟一個任務給代理,或把檔案拖進來。' }, false],
   ['多行的字少量一處', { ...GOOD, kept: { 我方氣泡: KEPT } }, false],
   ['少量一個元件', { ...GOOD, disabledOn: { Chip: DIS, Tabs: DIS } }, false],
   ['量不到', {}, false],
@@ -348,7 +361,18 @@ const readKept = (selector, put) => pg.evaluate(({ selector, put }) => {
   range.selectNodeContents(text); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); const copied = sel.toString(); sel.removeAllRanges()
   return { rows: tops.map((t) => Math.round((t - tops[0]) / lineHeight)), flatSpaces: spaces.filter((w) => w === 0).length, copied, over: box.scrollWidth - box.clientWidth }
 }, { selector, put })
+// 輸入盒總高(標準密度)順便量:有附件、沒附件各一次
+const promptHeight = () => pg.$eval('[aria-label="訊息"]', (t) => t.parentElement.getBoundingClientRect().height)
+m.prompt = {}
+await openOrBail('design-system-components-agentpanel-展示--resizable-width', '[aria-label="訊息"]')
+m.prompt.withFiles = await promptHeight()
 await openOrBail('design-system-components-agentpanel-展示--new-conversation', 'textarea')
+m.prompt.plain = await promptHeight()
+// 空對話的說明提到「拖」時,把檔案拖到那一句上面要有人接(沒人接,瀏覽器會改成打開那個檔)
+m.dropPromise = await pg.evaluate(() => {
+  const line = [...document.querySelectorAll('[data-empty] *')].find((e) => !e.children.length && e.textContent.includes('拖'))
+  return line && line.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true })) ? line.textContent : null
+})
 await pg.locator('textarea').first().click()
 await pg.keyboard.type('one'); await pg.keyboard.press('Shift+Enter'); await pg.keyboard.type('two')
 await pg.keyboard.insertText(KEPT_TEXT.slice('one\ntwo'.length)) // 貼上那一段
