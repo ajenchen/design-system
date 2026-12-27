@@ -1744,6 +1744,9 @@ const PICK_ROWS = R8.map((r) => ({ ...r, site: 'https://example.com/' + r.id, st
 const Pick = ({ sheet }: any) => <Around wide><T columns={PICK_COLS} data={PICK_ROWS} maxHeight="none" inlineEdit spreadsheetMode={sheet} onCellCommit={noop} /></Around>
 // 藏起來、改寬、再打開(BL-1399):字會換行的欄變窄就長高;放在容器裡的表,底色跟著容器的寬換
 const LONG = R3.map((r: any) => ({ ...r, c1: '這一格的字很長,欄變窄就會多折幾行,整列跟著變高' })), WRAP: any = names.slice(0, 3).map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size: 200, meta: { wrap: i === 1 } })), LOOSE: any = WRAP.map(({ size, ...c }: any) => c), TALL = mk(120).map((r: any, i) => ({ ...r, c1: LONG[0].c1.repeat(1 + i % 3) }))
+// 有兩區以上的表(釘選欄、列操作)另有一支看列高的觀察者(lib/row-height-watch.ts)
+const PINS_C2 = ['c2'], PINS_C4 = ['c4'], Up = (p: any) => <Around><T columns={WRAP} data={TALL} maxHeight={400} {...p} /></Around>
+const DRAG_WIDE: any = names.slice(0, 5).map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size: i === 1 ? 420 : 200, meta: { wrap: i === 1 } })), DRAG_TALL = mk(600).map((r: any, i) => ({ ...r, c1: LONG[0].c1.repeat(1 + i % 4) + '補'.repeat(i % 17) }))
 /* 執行中開列拖曳:整張表換一批節點 */
 function Dragging({ children }: any) { const [on, set] = React.useState(false); (window as any).__dragging = (x: boolean) => flushSync(() => set(x)); return React.cloneElement(children, { enableRowDrag: on }) }
 function Capped() { const [s, set] = React.useState<any>({ max: 300 }); (window as any).__cap = (x: any) => flushSync(() => set(x)); return <div style={{ width: 600, height: s.h ?? 400 }}><T columns={ONE} data={R400} maxHeight={s.max} size={s.size} /></div> }
@@ -1764,6 +1767,8 @@ const CASES: any = {
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
   'under-fill': () => <Capped />,
   'jump-wrap': () => <Around><T columns={WRAP} data={TALL} maxHeight={300} /></Around>,
+  'up-left': () => <Up pinnedLeftColumns={PINS} />, 'up-right': () => <Up pinnedRightColumns={PINS_C2} />, 'up-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'up-actions': () => <Up rowActions={actions} />,
+  'drag-wide': () => <Around><T columns={DRAG_WIDE} data={DRAG_TALL} maxHeight={400} enableColumnResize pinnedRightColumns={PINS_C4} /></Around>,
   'hide-width-uncapped': () => <Width><T columns={LOOSE} data={LONG} maxHeight="none" /></Width>,
   'ground-width': () => <Ground start={700} />,
   'ground-narrow': () => <Ground start={400} />,
@@ -2083,6 +2088,13 @@ const widths = async (page, d, list, read, before, after) => {
   }
   return out
 }
+/** 做 `act`、停下來,頁面這段時間收到幾次「ResizeObserver loop」;`back` = act 回傳的 */
+const loopsWhile = async (page, act, d) => {
+  await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', window.__countLoops = (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
+  const back = await act()
+  await d.settle()
+  return { back, loops: await page.evaluate(() => { window.removeEventListener('error', window.__countLoops); return window.__loops }) }
+}
 const SOURCE_ROWS = [
   { id: 'G-click-after-overlay', group: 'cells', show: 'cells-sheet', what: '試算表:選單、人員、多選、日期的浮層開著時點別格 → 藍框就到那一格,按 ↓ 從那一格往下',
     run: async ({ page, d }) => {
@@ -2186,6 +2198,31 @@ const SOURCE_ROWS = [
       }
       await page.evaluate(() => window.removeEventListener('error', window.__countLoops))
       return [seen.every(([, loops, , off]) => loops === 0 && Math.abs(off) <= 1), seen.map(([name, loops, , off]) => `${name} ${loops} 次、捲軸差 ${off}`).join(';')]
+    } },
+  { id: 'Q-up-quiet', group: 'jump', show: 'up-left', what: '有換行欄、又釘了欄(左、右、左右都釘)或有列操作的長表,從最底一格一格往上捲 → 頁面收到 0 次「ResizeObserver loop」錯誤',
+    run: async ({ page, d }) => {
+      const seen = []
+      for (const [name, id] of [['釘左', 'up-left'], ['釘右', 'up-right'], ['左右都釘', 'up-both'], ['列操作', 'up-actions']]) {
+        await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate((id) => window.__show(id), id); await d.settle() // 每種都從沒量過的新表開始
+        const before = await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = 1e6; return box.scrollHeight }); await d.settle()
+        const got = await loopsWhile(page, () => page.evaluate(async () => { const box = document.querySelector('[data-datatable-hscroll]'); for (let i = 0; i < 60; i++) { box.scrollTop -= 60; await new Promise((r) => requestAnimationFrame(r)) } return box.scrollHeight }), d)
+        if (got.back === before) throw new InstrumentError(`${name}:沒有捲到沒量過的列(總高一直是 ${before})`)
+        seen.push([name, got.loops])
+      }
+      return [seen.every(([, loops]) => loops === 0), seen.map(([name, loops]) => `${name} ${loops} 次`).join('、')]
+    } },
+  { id: 'Q-drag-width-quiet', group: 'jump', show: 'drag-wide', what: '釘了右欄的長表捲到中間,用滑鼠把換行欄拖窄再拖回來(列變高,放不下的列當場卸下)→ 頁面收到 0 次「ResizeObserver loop」錯誤',
+    run: async ({ page, d }) => {
+      await page.evaluate(() => { Object.assign(document.querySelector('[data-datatable-hscroll]'), { scrollTop: 12000, scrollLeft: 200 }) }); await d.settle() // 往右一點,把手才不在釘住的右欄底下
+      const handle = await page.locator('[role=columnheader][data-column-id=c1] [role=separator]').boundingBox(), x = handle.x + handle.width / 2, y = handle.y + handle.height / 2
+      const mounted = () => page.evaluate(() => document.querySelectorAll('[data-row-index]').length), counts = new Set()
+      const { loops } = await loopsWhile(page, async () => {
+        await page.mouse.move(x, y); await page.mouse.down()
+        for (let i = 1; i <= 60; i++) { await page.mouse.move(x - (i <= 30 ? i : 60 - i) * 10, y); await page.evaluate(() => new Promise((r) => requestAnimationFrame(r))); counts.add(await mounted()) }
+        await page.mouse.up()
+      }, d)
+      if (counts.size < 2) throw new InstrumentError(`拖寬時掛著的列數一直是 ${[...counts]}`)
+      return [loops === 0, `${loops} 次;掛著的列數 ${Math.min(...counts)}–${Math.max(...counts)}`]
     } },
   { id: 'Q-width-ground', group: 'width', show: 'ground-width', what: '深色、底色跟著容器的寬換的表:旁邊的欄一次次變寬變窄 → 墊在下面的底色每次都跟剛掛上時一樣',
     run: async ({ page, d }) => {
@@ -2367,10 +2404,14 @@ const SOURCE_MUTANTS = [
   // 兩列都要紅:沒有接回來 = 打開的那一輪少了比捲動盒淺的那一層,捲動盒在同一輪變高就送不到,也丟同一種錯(逐輪記過是誰收到)
   { id: 'under-waits-for-render', group: 'under', what: '墊底骨架的高只在重畫時算:捲動盒變高、掛的列沒換就停在舊的(修前)', file: DATA_TABLE, red: ['Q-under-follows'],
     apply: (src) => replaceOnce(src, /if \(under !== underHeightRef\.current\) \{/, 'if (under === null) {') },
-  { id: 'jump-content-watched', group: 'jump', what: '列的尺寸通知裡把內容改高時沒有先放開內容那一層(修前)', file: DATA_TABLE, red: ['Q-jump-quiet'],
-    apply: (src) => replaceOnce(src, /if \(entry && instance\.measurementsCache\[index\]\?\.size !== size\) holdContentRef\.current\?\.\(\)/, '') },
-  { id: 'jump-content-dropped', group: 'jump', what: '放開之後沒有接回來:總高變了,直捲軸停在舊的長度', file: DATA_TABLE, red: ['Q-jump-quiet'],
-    apply: (src) => replaceOnce(src, /held = 0; ro\.observe\(inner\)/, 'held = 0') },
+  { id: 'jump-content-watched', group: 'jump', what: '列的尺寸通知裡把內容改高時沒有先放開內容那一層(修前)', file: DATA_TABLE, red: ['Q-jump-quiet', 'Q-up-quiet', 'Q-drag-width-quiet'],
+    apply: (src) => replaceOnce(src, /pauseContentRef\.current\?\.\(\); /, '') },
+  { id: 'jump-rows-watched', group: 'jump', what: '同一刻沒有放開看列高的那一支看著的列容器(有兩區以上的表才有;修前)', file: DATA_TABLE, red: ['Q-up-quiet'],
+    apply: (src) => replaceOnce(src, /; rowHeightWatchRef\.current\?\.pause\(\)/, '') },
+  { id: 'jump-content-dropped', group: 'jump', what: '放開之後沒有接回來:總高變了,直捲軸停在舊的長度', file: 'components/DataTable/lib/pause-watch.ts', red: ['Q-jump-quiet'],
+    apply: (src) => replaceOnce(src, /held = 0; ro\.observe\(el\)/, 'held = 0') },
+  { id: 'unmounted-rows-watched', group: 'jump', what: '卸下來的列還看著:它的大小在同一輪變 0,瀏覽器送不到(修前)', file: ROW_HEIGHT_WATCH, red: ['Q-drag-width-quiet'],
+    apply: (src) => replaceOnce(src, /for \(const row of seen\) if \(!row\.isConnected\) drop\(row\)/, '') },
   { id: 'ground-never-resumes', group: 'width', what: '放開之後沒有接回來:第二次改寬就跟不上', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet', 'Q-width-ground'],
     apply: (src) => replaceOnce(src, /sync\(\); size\.observe\(watched\(\)\)/, 'sync()') },
   { id: 'paged-frame-has-box', group: 'paged', what: '分頁列不在時外面那一層有自己的盒子,量高時跳過它(BL-1370 修前;那一層的框也佔高,旁邊那張算少 2)', file: DATA_TABLE, red: ['W-paged-outside', 'W-paged-first-frame', 'W-paged-above'],

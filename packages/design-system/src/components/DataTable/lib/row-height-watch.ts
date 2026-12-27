@@ -19,6 +19,7 @@
  */
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { OWN_ROW } from './own-table'
+import { pauseWatch } from './pause-watch'
 
 export interface RowHeightWatch {
   /** 每次對過此刻掛著的列之後呼叫;虛擬捲動的表從這裡開始看新掛上的列(看過的不重複)。 */
@@ -27,6 +28,8 @@ export interface RowHeightWatch {
   track: (rows: readonly HTMLElement[], heights: readonly number[], shared: ReadonlyMap<number, number>, standard: number) => void
   /** 「字型載完」重量之後呼叫:量到的高下一次重畫才寫回畫面,在那之前各區不齊是預期的,先不重量。 */
   hold: () => void
+  /** 虛擬化器正要在列的尺寸通知裡把列容器改高時呼叫(lib/pause-watch.ts)。虛擬捲動的表只看容器的寬,晚一格不少看到什麼。 */
+  pause: () => void
   disconnect: () => void
 }
 
@@ -49,7 +52,7 @@ const lanesLevel = (container: HTMLElement): boolean => {
 }
 
 export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean, remeasure: () => void, forget: (rowIndex: number) => void): RowHeightWatch {
-  if (typeof ResizeObserver === 'undefined') return { see() {}, track() {}, hold() {}, disconnect() {} }
+  if (typeof ResizeObserver === 'undefined') return { see() {}, track() {}, hold() {}, pause() {}, disconnect() {} }
   let lastWidth = -1
   let lastHeight = -1
   let stopped = false
@@ -91,18 +94,21 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
     }
     if (isVirtual()) chromeAt.set(placeOf(row), tall.chrome)
   }
-  const seen = new WeakSet<Element>()
+  const seen = new Set<HTMLElement>()
   const grown = new WeakSet<Element>()
   let arriving: HTMLElement[] = []
+  /** 虛擬捲動:卸下來的一列,連同它的盒都不再看。自己長高過的交回量過的高 */
+  const drop = (row: HTMLElement) => {
+    seen.delete(row)
+    ro.unobserve(row)
+    for (const box of tallRows.get(row)?.boxes.keys() ?? []) ro.unobserve(box)
+    // 刪掉、排序走的列不算:那個列號現在是別的列,資料換了已經全部重量過
+    const index = Number(row.dataset.rowIndex)
+    if (grown.has(row) && !container.querySelector(`${OWN_ROW}[data-row-index="${index}"]`)) forget(index)
+  }
   /** 虛擬捲動:掛著的一列變了大小。比寫回的 min-height 高 → 這一區自己長高,要重量 */
   const rowGrew = (row: HTMLElement, height: number) => {
-    if (!row.isConnected) {
-      ro.unobserve(row)
-      // 刪掉、排序走的列不算:那個列號現在是別的列,資料換了已經全部重量過
-      const index = Number(row.dataset.rowIndex)
-      if (grown.has(row) && !container.querySelector(`${OWN_ROW}[data-row-index="${index}"]`)) forget(index)
-      return false
-    }
+    if (!row.isConnected) { drop(row); return false }
     if (height <= (parseFloat(row.style.minHeight) || 0) + 0.5) return false
     grown.add(row)
     return true
@@ -136,7 +142,7 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         lastHeight = height
         continue
       }
-      if (seen.has(entry.target)) {
+      if (seen.has(entry.target as HTMLElement)) {
         const row = entry.target as HTMLElement
         if (rowGrew(row, entry.borderBoxSize?.[0]?.blockSize ?? row.offsetHeight)) stale = true
         continue
@@ -165,10 +171,13 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
     if (stale) remeasure()
   })
   ro.observe(container)
+  const watched = pauseWatch(ro, container)
 
   return {
     see(rows) {
       if (!isVirtual()) return
+      // 列在尺寸通知裡卸下來時(拖換行欄的寬,列變高、放不下的卸掉),大小變成 0、又不在畫面上,瀏覽器那一輪送不到,同樣丟錯 → 卸下的同一次重畫就放掉
+      for (const row of seen) if (!row.isConnected) drop(row)
       const wasIdle = arriving.length === 0
       for (const row of rows) {
         // 格子裡再放一張表時,裡面那張表的列由它自己看
@@ -197,8 +206,10 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       queued = true
       requestAnimationFrame(() => requestAnimationFrame(recheck))
     },
+    pause: watched.pause,
     disconnect() {
       stopped = true
+      watched.stop()
       ro.disconnect()
     },
   }
