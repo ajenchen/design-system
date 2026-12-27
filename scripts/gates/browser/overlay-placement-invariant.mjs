@@ -1742,6 +1742,23 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     requestAnimationFrame(next)
     return c.offsetHeight
   }, top)
+  /** 數浮層換了幾次擺法(寫進 DOM 的次數:同一格裡來回翻、畫出來只看到一種也算;機器忙、少畫幾格也不會少數)。在視窗改大小之前開始數 */
+  const countTurns = () => page.evaluate(() => {
+    const c = document.querySelector('[data-probe="content"]')
+    window.__turns = []
+    window.__stillFrames = 0
+    const wrap = c.parentElement, side = () => wrap.style.transform + '/' + c.getAttribute('data-side-fallback')
+    new MutationObserver((records) => { for (const r of records) window.__turns.push((r.oldValue ?? '').match(/transform: ([^;]*)/)?.[1] ?? r.attributeName); window.__stillFrames = 0 }).observe(wrap, { attributes: true, attributeOldValue: true, attributeFilter: ['style'] })
+    let last = side()
+    const next = () => { if (!c.isConnected) return; const at = side(); window.__stillFrames = at === last ? window.__stillFrames + 1 : 0; last = at; requestAnimationFrame(next) }
+    requestAnimationFrame(next)
+  })
+  /** 視窗真的變成 height 之後,換超過 `most` 次(已經可以判了),或連續 30 格都沒再換(數格數,不數毫秒)才算完;都等不到 = 量具失效 */
+  const turnsSettled = async (most, height) => {
+    await page.waitForFunction((h) => innerHeight === h && ((window.__stillFrames = 0), true), height, { timeout: WAIT_CAP_MS })
+    await page.waitForFunction((n) => window.__turns.length > n || window.__stillFrames >= 30, most, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('浮層的擺法一直沒有定下來,換的次數也沒有超過要判的') })
+    return page.evaluate(() => window.__turns.slice())
+  }
   // ── S:內容怎麼寫、捲到哪裡,都停在跟重新打開一樣的地方(BL-1361)──
   {
     const off = []
@@ -1820,7 +1837,7 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     check('S-one-jump', 'contract', '左右都放不下的浮層,視窗變高 → 一次換到該在的地方、用上多出來的高,不一點一點爬', !off.length, off)
 
     // 裡面拿可用高的一半:捲到底時只能放寬 1px,它只長 0.5px —— 看「有沒有長高」會誤以為量到了
-    const seen = []
+    const MOST_TURNS = 5, seen = []
     for (const [own, from, to] of [[undefined, 402, 401], [220, 401, 355]]) { // 第一種只縮 1px:縮多了捲動區就不算捲到底,放寬的量不只 1px
       const open = async (height) => {
         await scene({ kind: 'scrolled', left: 180, top: 39, own, shape: '內文裡的一塊拿可用高的一半' }, { width: SMALL.width, height })
@@ -1830,13 +1847,14 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
       const now = () => page.evaluate(() => { const r = document.querySelector('[data-probe="content"]').getBoundingClientRect(); return Math.round(r.top) + '+' + Math.round(r.height) })
       await open(from)
       await recordPainted(1e6)
+      await countTurns()
       await page.setViewportSize({ width: SMALL.width, height: to })
-      await page.waitForTimeout(500) // 固定等待:同上
+      const turns = await turnsSettled(MOST_TURNS, to)
       const painted = await page.evaluate(() => window.__painted.slice()), end = await now()
       await open(to)
-      seen.push({ own, painted: painted.length, first: painted.slice(0, 6), end, fresh: await now() })
+      seen.push({ own, turns: turns.length, wrote: turns.slice(0, 6), painted: painted.length, first: painted.slice(0, 6), end, fresh: await now() })
     }
-    check('S-inner-half', 'contract', '左右都放不下的浮層,裡面那一塊拿可用高的一半當上限(使用端沒給、有給 maxHeight 各一)、捲到底時視窗變矮 → 一次到位,跟重新打開一樣', seen.every((m) => m.painted <= 3 && m.end === m.fresh), seen)
+    check('S-inner-half', 'contract', '左右都放不下的浮層,裡面那一塊拿可用高的一半當上限(使用端沒給、有給 maxHeight 各一)、捲到底時視窗變矮 → 一次到位,跟重新打開一樣', seen.every((m) => m.turns <= MOST_TURNS && m.painted <= 3 && m.end === m.fresh), seen)
   }
   // ── S:使用端自己給 maxHeight → 照那個高判:內文再長、捲到哪都一樣,下方放得下就在下方、間距 8 ──
   {
