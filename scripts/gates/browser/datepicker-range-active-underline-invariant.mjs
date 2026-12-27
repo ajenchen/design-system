@@ -235,7 +235,9 @@ const MUTANTS = [
     id: 'hug-split-by-sum', file: MUTANT_FILE,
     what: '依內容寬時欄寬 = 兩段相加再平分(2026-12-26 改前的彈性排列)—— 比較寬的那一段被截',
     redWhen: (row) => row.kind === 'hug' && !row.narrow,
-    apply: (src) => replaceOnce(src, ROW_ANCHOR, "const RANGE_ROW_CLASS = ''"),
+    // 當時唯讀、停用的兩段字也各自撐開(`flex-1`),一起放回去
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, ROW_ANCHOR, "const RANGE_ROW_CLASS = ''"),
+      /cn\((?=RANGE_END_TEXT_CLASS, !startIso && )/, "cn('flex-1', "), /cn\((?=RANGE_END_TEXT_CLASS, !endIso && )/, "cn('flex-1', "),
     scope: { cases: ['md-md'], hug: true },
   },
   {
