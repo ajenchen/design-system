@@ -358,12 +358,12 @@ export function monthWordsToEnglish(text: string, locale: string, getFormatter: 
 }
 export const ENGLISH_MONTHS: readonly string[] = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
-/** 數字前面緊接著這個語系的「月」字(vi「tháng 1」「thg 1」):那個數字就是月,不看日月順序。字從月份名稱去掉數字取得 */
+/** 數字前面緊接著這個語系的「月」字(vi「tháng 1」「thg 1」):那個數字就是月,不看日月順序。字從月份名稱去掉數字取得;沒打聲調(「thang」)、多打句點(「thg.」)也算 */
 export function endsWithMonthWord(text: string, locale: string, getFormatter: DateRangeFormatterFactory = defaultFactory): boolean {
-  const before = text.trim().toLowerCase()
+  const bare = (word: string) => word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\.$/, '')
   return (['long', 'short'] as const).some((month) => {
-    const word = /^(\D+)\d+$/.exec(getFormatter(locale, { month, day: 'numeric' }).formatToParts(0).find(({ type }) => type === 'month')?.value.toLowerCase() ?? '')?.[1].trim()
-    return !!word && before.endsWith(word)
+    const word = /^(\D+)\d+$/.exec(getFormatter(locale, { month, day: 'numeric' }).formatToParts(0).find(({ type }) => type === 'month')?.value ?? '')?.[1]
+    return !!word && bare(text).endsWith(bare(word))
   })
 }
 

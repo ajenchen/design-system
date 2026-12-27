@@ -289,7 +289,7 @@ const ROWS = [
   ['Q18', '沒有那一天「2026/02/30」、不是這支格式寫的「2026-07-05」→ null', (lib) => [shownDay(lib, '2026/02/30', 'zh-TW', YMD), shownDay(lib, '2026-07-05', 'zh-TW', YMD)].join(), ','],
   ['Q19', '佛曆欄位「05/07/2569」是西元 2026;打西元「05/07/2026」→ null,不存成 1483 年', (lib) => [shownDay(lib, '05/07/2569', 'th-TH', YMD), shownDay(lib, '05/07/2026', 'th-TH', YMD)].join(), '2026/7/5,'],
   ['Q20', '月份的字換成英文:fi 11 月(日期裡的詞形與單獨的詞形)、de 5 月;hu(年在前)、英文、帶數字的不動', (lib) => [['9. marraskuuta 1999', 'fi-FI'], ['5. marraskuu 2026', 'fi-FI'], ['5. Mai 2026', 'de-DE'], ['26. máj. 20.', 'hu-HU'], ['May 5 2026', 'de-DE'], ['7月5日', 'zh-TW']].map(([text, locale]) => lib.monthWordsToEnglish(text, locale)).join('|'), '9. nov 1999|5. nov 2026|5. may 2026|26. máj. 20.|May 5 2026|7月5日'],
-  ['Q21', '數字前面緊接「月」字:vi 長、短寫認得;星期、空字、別的語系不算', (lib) => [['tháng ', 'vi-VN'], ['Thứ Hai, THG ', 'vi-VN'], ['Thứ Hai, ', 'vi-VN'], ['', 'vi-VN'], ['Wed ', 'en-GB'], ['', 'de-DE']].map(([text, locale]) => lib.endsWithMonthWord(text, locale)).join(), 'true,true,false,false,false,false'],
+  ['Q21', '數字前面緊接「月」字:vi 長、短寫認得(沒打聲調、加句點也算);星期、空字、別的語系不算', (lib) => [['tháng ', 'vi-VN'], ['Thứ Hai, THG ', 'vi-VN'], ['thang ', 'vi-VN'], ['thg. ', 'vi-VN'], ['Thứ Hai, ', 'vi-VN'], ['', 'vi-VN'], ['Wed ', 'en-GB'], ['', 'de-DE']].map(([text, locale]) => lib.endsWithMonthWord(text, locale)).join(), 'true,true,true,true,false,false,false,false'],
   // 下拉時間面板的 12 / 24 小時(TIME-12H-PANEL(定)2026-11-26)
   ['K1', 'zh-TW 預設時間寫法 → 12 小時面板,上下午字取語系「上午 / 下午」', (lib) => clockOf(lib, 'zh-TW', lib.resolveTimeFormatOptions(false)), JSON.stringify({ hourCycle: 'h12', periodLabels: ['上午', '下午'] })],
   ['K2', 'en-US 預設時間寫法 → 12 小時面板「AM / PM」', (lib) => clockOf(lib, 'en-US', lib.resolveTimeFormatOptions(false)), JSON.stringify({ hourCycle: 'h12', periodLabels: ['AM', 'PM'] })],
@@ -631,6 +631,8 @@ const MUTANTS = [
   ['星期帶的數字也算進年月日(vi)', (s, n) => replaceOnce(s, "rest.replace(name, '')", 'rest', n), ['Q16']],
   ['好幾天寫出來一樣時挑第一天', (s, n) => replaceOnce(s, 'found.length === 1 ? found[0] : null', 'found[0]', n), ['Q17']],
   ['前後找到一千年', (s, n) => replaceOnce(s, 'SHOWN_DAYS_AROUND = 300', 'SHOWN_DAYS_AROUND = 1000', n), ['Q19']],
+  ['「月」字要打對聲調才認(vi「thang」漏掉)', (s, n) => replaceOnce(s, ".normalize('NFD').replace(/\\p{M}/gu, '')", '', n), ['Q21']],
+  ['「月」字後面不能有句點(vi「thg.」漏掉)', (s, n) => replaceOnce(s, ".toLowerCase().trim().replace(/\\.$/, '')", '.toLowerCase().trim()', n), ['Q21']],
   ['「月」字只認長寫(vi「thg」漏掉)', (s, n) => replaceOnce(s, "return (['long', 'short'] as const).some(", "return (['long'] as const).some(", n), ['Q21']],
   ['月份只認日期裡的詞形(fi「marraskuu」漏掉)', (s, n) => replaceOnce(s, 'for (const alone of [false, true])', 'for (const alone of [false])', n), ['Q20']],
   ['月份的字不分年在前的語系都換', (s, n) => replaceOnce(s, " || order.indexOf('year') < order.indexOf('day')", '', n), ['Q20']],
