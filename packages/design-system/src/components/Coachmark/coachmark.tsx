@@ -231,15 +231,15 @@ function cornerCardName(surface: HTMLElement): string {
  * 要排在卡片判斷「藏不藏」之前(內容根元素掛上 ref 的那一刻),所以是卡片裡面的一個子元件:React 先跑子元件的 layout effect,才掛外層的 ref。
  * 一次到位(`instant`,不吃產品的 `scroll-behavior: smooth`):慢慢捲的那段時間卡片還藏著,焦點一樣收不到。
  */
-function RevealAnchor({ side }: { side: NonNullable<CoachmarkProps['side']> }) {
+function RevealAnchor({ side, id }: { side: NonNullable<CoachmarkProps['side']>; id?: string }) {
   const trigger = useOverlayAnchorRegistry('popover')?.trigger
-  const sideRef = React.useRef(side) // 只看打開那一刻:開著時使用者自己捲走不追
+  const sideRef = React.useRef(side), cardId = React.useRef(id) // 只看打開那一刻:開著時使用者自己捲走不追
   React.useLayoutEffect(() => {
     const anchor = trigger?.current
     // 沒有版面(display: none)捲了也沒用
     if (!anchor?.getClientRects().length || !isOutOfSight(anchor, OVERLAY_COLLISION_PADDING)) return
     anchor.scrollIntoView({ block: 'center', behavior: 'instant' })
-    const card = anchor.ownerDocument.getElementById(anchor.getAttribute('aria-controls') ?? '')
+    const card = anchor.ownerDocument.getElementById(cardId.current ?? anchor.getAttribute('aria-controls') ?? '') // 產品給卡片自己的 id 時,目標的 aria-controls 對不上
     if (!card || (sideRef.current !== 'top' && sideRef.current !== 'bottom')) return
     // 置中後卡片在上下都放不下 → 由裝得下「目標加卡片」的那一層多捲剛好缺的量。矮的捲動區不替卡片讓位:卡片畫在它外面,讓了目標會跑到黏住的表頭底下
     const need = card.offsetHeight + OVERLAY_SIDE_OFFSET + OVERLAY_COLLISION_PADDING
@@ -522,7 +522,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
           aria-label={headerTitle || title ? undefined : labels.ariaLabel}
           {...props}
         >
-          <RevealAnchor side={side} />
+          <RevealAnchor side={side} id={props.id} />
           {card}
         </PopoverContent>
       </Popover>

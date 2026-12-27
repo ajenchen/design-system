@@ -42,7 +42,7 @@
  *            F-wider-quiet:開著時觸發元素自己變寬、變窄(欄位裡打字)→ 浮層的最小寬跟著變,頁面不收到「ResizeObserver loop」錯誤(BL-1375)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *         T  導覽提示(Coachmark 多步)按「下一步」,下一個目標不在畫面上 → 先捲到看得到,卡片看得到、焦點在卡片裡、內文沒有被壓矮(coachmark.spec.md「目標在畫面外」)。
- *            T-page:整頁捲、上下各一條黏住的 64px,走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方。
+ *            T-page:整頁捲、上下各一條黏住的 64px、卡片帶產品自己的 id,走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
  *       之後,沒開 coverAnchor 的浮層畫面不得變)在現行原始碼與每個突變上都綠。M 列的對照突變 = 266ec7ae 的寫法原文(交給 Radix 一個永遠不變的
@@ -340,6 +340,14 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!card \|\| [^\n]*\) return/, 'if (card) return'),
   },
   {
+    id: 'tour-reveal-aria-controls-only',
+    only: 'tour',
+    what: '只拿目標的 aria-controls 找卡片 —— 產品給卡片自己的 id 時找不到,等於不算卡片的高',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-page'],
+    apply: (src) => replaceOnce(src, /cardId\.current \?\? /, ''),
+  },
+  {
     id: 'tour-reveal-box-makes-room',
     only: 'tour',
     what: '矮的捲動區也替卡片讓位(不看裝不裝得下)—— 目標被推到黏住的表頭底下、或推出捲動區',
@@ -416,7 +424,7 @@ function Tour({ kind }) {
   const stop = (i) => {
     const button = <button id={'tour-' + i} style={{ display: 'block', width: 120, height: 32 }}>{TOUR[i][0]}</button>
     return step !== i ? button : (
-      <Coachmark open={open} onOpenChange={setOpen} kind="tips" image={kind === 'page' || kind === 'box' ? <div style={{ height: '100%', background: 'silver' }} /> : undefined} title={TOUR[i][0]} description={TOUR[i][1]}
+      <Coachmark id={kind === 'page' ? 'product-tour' : undefined} open={open} onOpenChange={setOpen} kind="tips" image={kind === 'page' || kind === 'box' ? <div style={{ height: '100%', background: 'silver' }} /> : undefined} title={TOUR[i][0]} description={TOUR[i][1]}
         step={{ current: i + 1, total: 3 }} isLastStep={i === 2} onSkip={() => setOpen(false)} onNext={() => setStep(i + 1)}>{button}</Coachmark>
     )
   }
