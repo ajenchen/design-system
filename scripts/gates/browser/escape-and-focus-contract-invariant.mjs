@@ -1474,9 +1474,9 @@ const MUTANTS = [
   },
   {
     id: 'truncated-node-swapped',
-    what: '放字的那一格換成新的,還看著舊的:停用、唯讀、檢視換成可編輯之後不出全文(BL-1450 修前)',
+    what: '放字的那一格換成新的,還看著舊的:欄位從停用、唯讀、檢視換成可編輯(BL-1450 修前)、InlineEdit 離開編輯(2026-12-26 修前)之後都不出全文',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-mode'],
+    expectRed: ['F-read-after-edit', 'F-read-keyboard', 'T-truncated-mode'],
     apply: (src) => replaceOnce(src, /    if \(el !== \(onRef\.current\?\.el \?\? null\)\) start\(\)\n/, ''),
   },
   {
@@ -2434,14 +2434,6 @@ const MUTANTS = [
     // 按 Esc 離開編輯後鍵盤停在檢視鈕上,提示一樣是空的(2026-12-26 實跑)
     expectRed: ['F-read-keyboard', 'F-read-tip-text'],
     apply: (src) => replaceOnce(src, /<DelegatedText view=\{delegatedViewRef\} \/>/, 'delegatedViewRef.current?.textContent'),
-  },
-  {
-    id: 'read-keeps-old-node',
-    what: 'InlineEdit 離開編輯後不改看新畫的那一格(2026-12-26 修前)',
-    file: 'components/InlineEdit/inline-edit.tsx',
-    // 按 Esc 離開編輯後鍵盤停在檢視鈕上,也還看著舊的那一格(2026-12-26 實跑)
-    expectRed: ['F-read-after-edit', 'F-read-keyboard'],
-    apply: (src) => replaceOnce(src, /String\(value\) : '', editing\]/, "String(value) : '']"),
   },
   {
     id: 'read-keyboard-no-tip',
