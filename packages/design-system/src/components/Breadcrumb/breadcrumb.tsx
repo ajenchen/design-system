@@ -123,7 +123,7 @@ function collapsedItem(link: React.ReactElement<BreadcrumbLinkProps>, key: strin
   // onClick 接在元素自己的後面(順序同展開時的 Slot),不交給選單項:它擋掉換頁(`preventDefault`)時,選單項會當成「不選」而不收
   return (
     <DropdownMenuItem key={key} {...shared} asChild>
-      {onClick ? React.cloneElement(own, { onClick: (event) => { own.props.onClick?.(event); onClick(event) } }) : own}
+      {onClick ? React.cloneElement(own, { onClick: (event: React.MouseEvent<HTMLAnchorElement>) => { own.props.onClick?.(event); onClick(event) } }) : own}
     </DropdownMenuItem>
   )
 }
