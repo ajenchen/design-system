@@ -118,6 +118,7 @@ export type ToolbarProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'role' | '
  * 工具列本身。名稱必給,型別層二擇一 —— W3C APG Toolbar:有看得見的標題時「it is referenced by aria-labelledby on the toolbar element」,
  * 否則「the toolbar element has a label provided by aria-label」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。
  * 收合量的是「外面給它多寬」:本身 `flex-1`,放在 ChromeHeader / 任何橫排裡會拿剩下的寬;外層依內容寬時,跟外層要的一直是全部攤開那麼寬(action-bar.spec.md 七);
+ * 同一排有會縮、寫了下限的(標題、搜尋框的 `flex-1 min-w-*`、下拉的 `min-w-*`)時,它們先縮到下限,按鈕才收;沒寫下限的照瀏覽器對半分。
  * 最窄 = 收到底還留著的那幾顆加起來(`--action-bar-min-size`,`useOverflowCollapse` 量好寫上來;還沒量到時先照一顆的寬):旁邊的欄位、搜尋框起始寬
  * 加起來已經滿的時候,由它們讓。最窄是 0 會分到 0 寬、收合量不到,按鈕直排疊到外面。容器比這還窄時不超過容器(`min(100%, …)`);
  * 最窄寬寫 min-content 也不行:不折行的那種(BulkActionBar)會變成全部按鈕加起來,一顆都收不了。
