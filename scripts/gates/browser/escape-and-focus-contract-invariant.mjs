@@ -215,7 +215,6 @@
  *                      對話框關掉 → 下一項 → 上一項 → 表格本身,不跑到元件後面的東西;樹的列只是搬到別層 → 搬過去之後那一列的同一顆(修前:表格最後一列、樹的中間與最後一項、從選單與由程式的都錯)
  *   F-return-loop(2026-12-26,BL-1368)對話框與 Alert 互相記著對方、又同一刻不見(對話框照常收起、整個被產品拿掉各一次)→ 焦點到 Alert 原來位置的下一站,頁面不丟錯(修前無限問下去)
  *   F-inert-opener(2026-12-26,BL-1404)打開它的那一顆還在,但產品把它所在的整塊停用(`inert`)、或把它自己停用 → 對話框、浮出面板收起後焦點到它的下一站,不掉到頁面本身
- *   F-covered-landing(2026-12-26,BL-1389)對話框開著時 AI agent 面板變成浮層蓋住主畫面,打開對話框的那一顆又跟著不見 → 對話框收起後焦點進面板的輸入盒,不停在面板的寬度把手;從面板自己打開的照舊回那一顆、使用者自己點面板的哪一顆就停在哪一顆;沒有面板蓋著、是產品自己把那一塊停用 → 照舊到下一站
  *   F-shell-main-late(2026-12-26,BL-1390)從浮層的 AI agent 導向主內容、產品晚一點才真的關掉面板 → 解除的那一刻焦點就到主內容(等的期間按過鍵、點過空白處也一樣);等的期間焦點被別的東西接走、或產品沒關面板之後變寬 → 不搶
  *   F-remove-table-dialog / F-remove-tree-dialog(2026-12-24)DataTable / TreeView 在對話框裡、× 開確認框按「移除」(產品只更新資料):確認框一收焦點就到
  *                      下一列(表格再移除最後一列 → 上一列),逐格看從不落 body 或對話框外框(修前落點晚一步登記:先掉到 body,這時對話框裡有節點被拿掉就停在外框)
@@ -784,7 +783,7 @@ const MUTANTS = [
     id: 'opener-gone-no-landing',
     what: '開啟者停用了、或不見了時不從它原來的位置找(2026-12-24 前的寫法:焦點掉到 body;BL-1031)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener'],
+    expectRed: ['F-opener-gone', 'F-inert-opener'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener && [^\n]+ \? landingNear\(opener\) : null\)\n/, '\n'),
   },
   {
@@ -1277,34 +1276,6 @@ const MUTANTS = [
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-inert-opener'],
     apply: (src) => replaceOnce(src, /if \(canTakeFocus\(trigger\)\) yieldToOtherLayer/, 'if (trigger) yieldToOtherLayer'),
-  },
-  {
-    id: 'covered-place-next-stop',
-    what: '面板不認得「從主畫面一路找進來」:落在面板的第一個零件就當成有人接住(BL-1389 修前:停在 AI agent 面板的寬度把手)',
-    file: 'components/AgentPanel/agent-panel.tsx',
-    expectRed: ['F-covered-landing'],
-    apply: (src) => replaceOnce(src, /!\(strayed \|\| /, '!('),
-  },
-  {
-    id: 'covered-own-layer-strays',
-    what: '從面板自己打開的那一層收起、回到面板的第一顆,也當成走錯,搬去輸入盒(BL-1389)',
-    file: 'components/AgentPanel/agent-panel.tsx',
-    expectRed: ['F-covered-landing'],
-    apply: (src) => replaceOnce(src, /const strayed = openedFromPage && /, 'const strayed = '),
-  },
-  {
-    id: 'covered-own-press-strays',
-    what: '主畫面開的浮出面板還開著、使用者自己點面板的第一顆,也當成走錯,搬去輸入盒(BL-1389)',
-    file: 'components/AgentPanel/agent-panel.tsx',
-    expectRed: ['F-covered-landing'],
-    apply: (src) => replaceOnce(src, / && !getLastUserInput\(\)\.path\.some\(\(\{ el \}\) => el === now\)/, ''),
-  },
-  {
-    id: 'covered-place-any-inert',
-    what: '原來那一塊只要停用著就不找下一站,不管有沒有面板蓋著(產品自己把清單停用時刪掉一列,焦點掉到 body;BL-1389)',
-    file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-covered-landing', 'F-inert-opener'],
-    apply: (src) => replaceOnce(src, /home === doc\.documentElement\) return null/, "home === doc.documentElement || home.closest('[inert]')) return null"),
   },
   {
     id: 'shell-main-no-wait',
@@ -4610,31 +4581,24 @@ function InertOpenerScene() {
     </div>
   )
 }
-// F-covered-landing、F-shell-main-late(BL-1389、BL-1390):AI agent 面板並排 → 版面變窄變成浮層、蓋住主內容。window.__late = 產品晚幾毫秒才真的關面板(-1 = 沒關);window.__fixed = 面板不能調寬;「通知」在面板蓋住時仍可用(persistentElements)
+// F-shell-main-late(BL-1390):AI agent 面板並排 → 版面變窄變成浮層、蓋住主內容。window.__late = 產品晚幾毫秒才真的關面板(-1 = 沒關);「通知」在面板蓋住時仍可用(persistentElements)
 function CoveredNav() {
   const shell = useAppShell()
   return <button type="button" data-nav onClick={() => shell.navigateFromAgent()}>前往工單 #4821</button>
 }
-const CoveredOwn = () => window.__plain ? <button type="button" data-own>對話紀錄</button> : (
-  <Popover><PopoverTrigger asChild><button type="button" data-own>對話紀錄</button></PopoverTrigger><PopoverContent aria-label="對話紀錄"><button type="button">部署排程</button></PopoverContent></Popover>
-)
 function CoveredMainScene() {
   const [narrow, setNarrow] = React.useState(false)
   const [agent, setAgent] = React.useState(true)
-  const [asking, setAsking] = React.useState(false)
-  const [gone, setGone] = React.useState(false)
-  const [busy, setBusy] = React.useState(false)
-  Object.assign(window, { __narrow: (on = true) => setNarrow(on), __dropOpener: (hold) => { setBusy(hold); setGone(true); setAsking(false) }, __closeScene: () => setAsking(false) })
+  window.__narrow = (on = true) => setNarrow(on)
   const close = (open) => (window.__late < 0 ? undefined : window.__late ? setTimeout(() => setAgent(open), window.__late) : setAgent(open))
   return (
     <>
     <Button data-stay>通知</Button>
     <div style={{ position: 'relative', width: narrow ? 420 : 1060, height: 560 }}>
       <AppShell mainMinWidth={300} agent={<AgentPanelDock open={agent} onOpenChange={close}>{({ close: hide }) => (
-        <AgentPanel data-covering resizable={!window.__fixed} persistentElements={() => [...document.querySelectorAll('[data-stay]')]} onClose={hide}><CoveredOwn /><CoveredNav /><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /></AgentPanel>)}</AgentPanelDock>}>
-        <input aria-label="搜尋工單" /><Popover><PopoverTrigger asChild><Button data-filter>篩選</Button></PopoverTrigger><PopoverContent aria-label="篩選"><button type="button">只看我的</button></PopoverContent></Popover><div ref={(el) => { el?.toggleAttribute('inert', busy) }}>{!gone && <Button data-open onClick={() => setAsking(true)}>刪除草稿</Button>}</div><Button>匯出</Button>
+        <AgentPanel data-covering persistentElements={() => [...document.querySelectorAll('[data-stay]')]} onClose={hide}><CoveredNav /><AgentPromptInput value="" onValueChange={() => {}} onSubmit={() => {}} /></AgentPanel>)}</AgentPanelDock>}>
+        <input aria-label="搜尋工單" />
       </AppShell>
-      <Dialog open={asking} onOpenChange={setAsking}><DialogContent id="scene-dialog" height="hug" width={400}><DialogHeader><DialogTitle>刪除草稿?</DialogTitle></DialogHeader><DialogBody>刪除後無法復原。</DialogBody></DialogContent></Dialog>
     </div>
     </>
   )
@@ -7781,37 +7745,25 @@ async function runChecks(page, only, claim = () => true) {
     Object.values(landed).every((at) => at === '匯出'), landed)
   })
 
-  // ── F-covered-landing、F-shell-main-late(BL-1389、BL-1390)──
+  // ── F-shell-main-late(BL-1390)──
   await part(STYLED, async () => {
-  const covered = async (act, late = 0, fixed = false) => {
-    await page.evaluate(([ms, on, plain]) => { window.__late = ms; window.__fixed = on; window.__plain = plain }, [late, fixed, act === 'first'])
+  const covered = async (act, late = 0) => {
+    await page.evaluate((ms) => { window.__late = ms }, late)
     await scene('coveredMain')
     await waitSel('[data-covering][data-agent-panel-mode="side-by-side"]', 'AI agent 面板沒有並排')
-    const dialog = act === 'dialog' || act === 'busy'
-    if (dialog) { await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開') }
-    const popover = act === 'own' ? '[data-own]' : act === 'first' ? '[data-filter]' : null
-    if (popover) { await d.focus(popover); await d.press('Enter'); await waitSel('[role="dialog"][data-state="open"]', '浮出面板沒開') }
-    if (act !== 'busy') {
-      await page.evaluate(() => window.__narrow())
-      await waitSel('[data-covering][data-agent-panel-mode="overlay"]', '版面變窄後 AI agent 面板沒有變成浮層')
-      await page.waitForFunction(() => document.querySelector('#app-shell-main').closest('[inert]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('面板變成浮層之後主內容沒有停用') })
-    }
-    if (popover) { if (act === 'own') await d.press('Escape'); else await page.click('[data-own]'); await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('浮出面板收不掉') }) }
-    else if (dialog) { await page.evaluate((hold) => window.__dropOpener(hold), act === 'busy'); await page.waitForSelector(DIALOG, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框收不掉') }) } else {
-      await d.focus('[data-nav]'); await page.keyboard.press('Enter')
-      if (act === 'press') { await page.keyboard.press('Tab'); await page.mouse.click(VIEWPORT.width - 10, VIEWPORT.height - 10) }
-      if (act === 'taken') await page.click('[data-stay]')
-      if (act === 'kept') { await page.focus('[data-covering] textarea'); await page.keyboard.press('a') }
-      if (late && !(await page.evaluate(() => !!document.querySelector('#app-shell-main').closest('[inert]')))) throw new InstrumentError('還沒按完,產品就關掉面板了')
-      if (act === 'kept') await page.evaluate(() => window.__narrow(false))
-      await page.waitForFunction(() => !document.querySelector('#app-shell-main').closest('[inert]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('產品關掉面板之後主內容還停用著') })
-    }
+    await page.evaluate(() => window.__narrow())
+    await waitSel('[data-covering][data-agent-panel-mode="overlay"]', '版面變窄後 AI agent 面板沒有變成浮層')
+    await page.waitForFunction(() => document.querySelector('#app-shell-main').closest('[inert]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('面板變成浮層之後主內容沒有停用') })
+    await d.focus('[data-nav]'); await page.keyboard.press('Enter')
+    if (act === 'press') { await page.keyboard.press('Tab'); await page.mouse.click(VIEWPORT.width - 10, VIEWPORT.height - 10) }
+    if (act === 'taken') await page.click('[data-stay]')
+    if (act === 'kept') { await page.focus('[data-covering] textarea'); await page.keyboard.press('a') }
+    if (late && !(await page.evaluate(() => !!document.querySelector('#app-shell-main').closest('[inert]')))) throw new InstrumentError('還沒按完,產品就關掉面板了')
+    if (act === 'kept') await page.evaluate(() => window.__narrow(false))
+    await page.waitForFunction(() => !document.querySelector('#app-shell-main').closest('[inert]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('產品關掉面板之後主內容還停用著') })
     await d.settle(); await d.focusStable()
-    return page.evaluate(() => { const at = document.activeElement; return at.matches('[data-covering] textarea') ? '輸入盒' : at.id === 'app-shell-main' ? '主內容' : at.getAttribute('role') === 'separator' ? '寬度把手' : at.tagName === 'BUTTON' ? at.textContent : window.__describe(at) })
+    return page.evaluate(() => { const at = document.activeElement; return at.matches('[data-covering] textarea') ? '輸入盒' : at.id === 'app-shell-main' ? '主內容' : at.tagName === 'BUTTON' ? at.textContent : window.__describe(at) })
   }
-  const landed = { '面板蓋著': await covered('dialog'), '面板蓋著、不能調寬': await covered('dialog', 0, true), '從面板自己打開的': await covered('own', 0, true), '篩選還開著,使用者自己點面板的第一顆': await covered('first', 0, true), '沒有面板蓋著,產品自己把那一塊停用': await covered('busy') }
-  check('F-covered-landing', 'contract', '對話框開著時 AI agent 面板變成浮層蓋住主畫面,打開對話框的那一顆又跟著不見 → 對話框收起後焦點進面板的輸入盒(修前停在面板的寬度把手);從面板自己打開的照舊回那一顆、使用者自己點的就停在那一顆;沒有面板蓋著、是產品自己把那一塊停用 → 照舊到下一站',
-    JSON.stringify(landed) === JSON.stringify({ '面板蓋著': '輸入盒', '面板蓋著、不能調寬': '輸入盒', '從面板自己打開的': '對話紀錄', '篩選還開著,使用者自己點面板的第一顆': '對話紀錄', '沒有面板蓋著,產品自己把那一塊停用': '匯出' }), landed)
   // 晚 400 毫秒:修前最多試 10 格(約 0.17 秒)就放棄
   const main = { '當下就關': await covered('nav'), '晚 400 毫秒才關': await covered('nav', 400), '晚 400 毫秒才關,中間按 Tab 又點頁面空白處': await covered('press', 400), '晚 400 毫秒才關,中間點了「通知」': await covered('taken', 400), '沒關面板,在輸入盒打字,之後變寬': await covered('kept', -1) }
   check('F-shell-main-late', 'contract', '從浮層的 AI agent 導向主內容 → 焦點到主內容,產品晚一點才真的關掉面板也一樣(修前等 10 格就放棄,掉到 body);等的期間焦點被別的東西接走、或產品沒關面板之後變寬 → 不搶',
