@@ -216,7 +216,9 @@ const ImageOrFailure: React.FC<FileRendererProps> = (props) => {
   const allowDownload = React.useContext(FileViewerAllowDownloadContext)
   const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
   // 要用 layout effect:內嵌或已失效的本機網址失敗得很快,一般 effect 比它晚跑,會把剛記下的失敗清掉、留一張破圖
-  React.useLayoutEffect(() => setFailedUrl(null), [file.id, file.url])
+  // 畫面上已經是失敗的才清:開發模式的 effect 掛上時多跑一次,那時的失敗是這一張剛記下、還沒畫出來的
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看換檔;加上 failedUrl 會一失敗就清掉
+  React.useLayoutEffect(() => { if (failedUrl) setFailedUrl(null) }, [file.id, file.url])
   if (failedUrl !== file.url) return <LazyImageRenderer {...props} onLoadError={() => setFailedUrl(file.url)} />
   return (
     <FileNotice
