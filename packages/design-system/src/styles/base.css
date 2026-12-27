@@ -495,9 +495,12 @@
       --primary: Highlight;
       --primary-hover: Highlight;
     }
-    /* 預覽框是陰影,不關掉強制換色就整個不畫;行內寫了底色又沒有內容的 = 色塊(圖表圖例),顏色本身就是要說的事 */
+    /* 預覽框是陰影,不關掉強制換色就整個不畫;沒有內容的色塊,顏色本身就是要說的事:
+       行內寫了底色(圖表圖例)、底色放在變數裡(圖表提示)、類別色的圓(選顏色的選單的色票;行事曆的色條不是圓的,照規格不留) */
     td::after,
-    [style*='background-color']:empty {
+    [style*='background-color']:empty,
+    [style*='--color-bg']:empty,
+    .rounded-full[class*='[var(--color-']:empty {
       forced-color-adjust: none;
     }
     /* 只靠邊框換色或滑過色說的兩種,畫 2px 框、不填底:

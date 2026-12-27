@@ -8,7 +8,7 @@ Windows「對比佈景主題」(`@media (forced-colors: active)`)會把作者寫
 下表的畫法,出處分三種。user 2026-12-26 看過改前改後的圖(瀏覽器模擬,不是真的 Windows)後答的:
 - **AI 建議、使用者採納**:選中、今天、開著的樣子,欄位的焦點框(「這兩件都可以嗎？可以」);下拉的反白游標、試算表的格游標框、進度條、滑桿、輪播圓點、行事曆的事件框與現在時間線、整組停用時選了哪個、下拉的已選、試算表的線、選中列裡的勾選框(「這張補圖裡的畫法，照圖上這樣定可以嗎？可以」)。
 - **同意的是文字、沒有圖**:停用用 Windows 的停用灰(同第一句)。
-- **沒給 user 看過圖**【AI 推導】:通知圓點、拖曳的落點與可放下的那一塊、日期區間預覽框、圖例色塊、填色上的焦點框、側欄目前項的動作。表裡其他沒有逐樣問過的(分隔線、自帶顏色的圖示、分頁上的「⋮」、選中列裡的圓點與進度)也是。
+- **沒給 user 看過圖**【AI 推導】:通知圓點、拖曳的落點與可放下的那一塊、日期區間預覽框、圖例與提示的色塊、色票、填色上的焦點框、側欄目前項的動作。表裡其他沒有逐樣問過的(分隔線、自帶顏色的圖示、分頁上的「⋮」、選中列裡的圓點與進度)也是。
 
 | 狀態 | 強制高對比下的畫法(`Highlight`、`HighlightText`、`GrayText`、`Canvas`、`CanvasText` 是 CSS 的系統色關鍵字,由使用者的佈景主題決定:[來源](https://www.w3.org/TR/css-color-4/#css-system-colors)) |
 |---|---|
@@ -18,7 +18,7 @@ Windows「對比佈景主題」(`@media (forced-colors: active)`)會把作者寫
 | 只用主色畫出來的線與塊:拖曳的落點線、拖拉中的寬度把手、現在時間線、進度(含成功、失敗)、滑桿已選的那一段、通知圓點、步驟已完成的連接線 | `Highlight`(認「裡面什麼都沒有的 `bg-primary` / `bg-info` / `bg-notification` / `bg-success` / `bg-error`」) |
 | 只靠底色說「從哪裡到哪裡」的:進度條與滑桿的軌道、行事曆有底色的事件、輪播的指示點 | 畫 1px 輪廓(class `hc-edge`,只在這個模式有樣式)。軌道不填實心:填了跟進度幾乎同色,看不出到哪。指示點的底會變成按鈕底色(深色配色是黑的),疊在深色照片、或放外側跟頁面底同色時,靠這一圈看見;深淺照片都分得開(底與框是一對對比色) |
 | 停用但停得到的(`aria-disabled`,能說原因的那種) | 字與圖示 `GrayText`、滑桿已選的那一段 `GrayText`(原生 `disabled` 瀏覽器自己會換)。連裡面的字一起換;停用選項的說明裡再放東西時,最近的那一層說了算:能用的選項那一整列照自己的控件(裡面又套停用的,仍是停用色),按鈕與連結用瀏覽器給它們的字色(同一般模式:`selection-item.spec.md`「照控件的狀態」) |
-| 圖表圖例的色塊(行內寫了底色、裡面沒有內容) | 留原色:顏色就是要說的事 |
+| 圖表圖例的色塊;圖表提示的色塊、選顏色的選單的色票【這兩樣 AI 推導 2026-12-27:跟圖例同一個理由】(都是裡面沒有內容的) | 留原色:顏色就是要說的事。選中的那一列例外:整列已填 `Highlight`,色票不畫,看名稱 |
 | 分隔線(`bg-divider`)、側欄分組之間的線、步驟還沒完成的連接線 | `CanvasText` |
 | 表格格子裡替對齊留的透明邊框 | 不畫(那個模式會把透明邊框也畫成實線) |
 | 拖曳時可放下的那一塊(`bg-drop-target`) | 底 `Highlight`,字由瀏覽器在字後面墊底色 |
@@ -37,7 +37,7 @@ Windows「對比佈景主題」(`@media (forced-colors: active)`)會把作者寫
 - **不換全域的 `--primary`**:換了,主要按鈕、連結也會填成選中的樣子,而且按鈕上的圖示看不見。
 - 不掛在底色 class 上:每個 class 的每種變體都會展開一整段,樣式檔多一成多。
 - 不蓋:行事曆的類別色條(裝飾,旁邊有時間與標題)、滑過、分區的底(`bg-muted`、`bg-surface`)、類別色、錯誤 / 警告 / 成功 / 一般訊息的底(徽章、提示條、通知:旁邊一定有字或圖示;只填一種會把輕重倒過來)、麵包屑目前頁(是文字,位置可辨)、勾選框 / 單選鈕 / 開關 / 步驟(自己有形狀)、輪播的指示點不填 `Highlight`(疊在照片上,靠長短分辨是哪一張;有輪廓,見上表)。一般模式不受影響。
-- 出處:Fluent 按下的按鈕 `backgroundColor: 'Highlight'`、`color: 'HighlightText'`、`forcedColorAdjust: 'none'`([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-button/library/src/components/ToggleButton/useToggleButtonStyles.styles.ts));React Spectrum 選單 `forcedColors: 'Highlight'`([來源](https://unpkg.com/@react-spectrum/s2@1.0.0/src/Menu.tsx));Primer 目前項改用外框 `outline: 2px solid transparent`([來源](https://raw.githubusercontent.com/primer/react/main/packages/react/src/ActionList/ActionList.module.css))。軌道畫輪廓、進度才實心取 React Spectrum 的滑桿([來源](https://github.com/adobe/react-spectrum/blob/main/packages/%40react-spectrum/s2/src/Slider.tsx));停用換 `GrayText` 取 Fluent 的滑桿([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-slider/library/src/components/Slider/useSliderStyles.styles.ts))。填底取 Fluent / Spectrum,因為外框留給焦點。
+- 出處:Fluent 按下的按鈕 `backgroundColor: 'Highlight'`、`color: 'HighlightText'`、`forcedColorAdjust: 'none'`([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-button/library/src/components/ToggleButton/useToggleButtonStyles.styles.ts));React Spectrum 選單 `forcedColors: 'Highlight'`([來源](https://unpkg.com/@react-spectrum/s2@1.0.0/src/Menu.tsx));Primer 目前項改用外框 `outline: 2px solid transparent`([來源](https://raw.githubusercontent.com/primer/react/main/packages/react/src/ActionList/ActionList.module.css))。軌道畫輪廓、進度才實心取 React Spectrum 的滑桿([來源](https://github.com/adobe/react-spectrum/blob/main/packages/%40react-spectrum/s2/src/Slider.tsx));停用換 `GrayText` 取 Fluent 的滑桿([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/react-components/react-slider/library/src/components/Slider/useSliderStyles.styles.ts))。填底取 Fluent / Spectrum,因為外框留給焦點;色塊留原色:Fluent 圖表提示 `calloutBlockContainerCartesian` 的 `forcedColorAdjust: 'none'`([來源](https://raw.githubusercontent.com/microsoft/fluentui/master/packages/charts/react-charts/library/src/components/CommonComponents/useChartPopoverStyles.styles.ts))、React Spectrum 色票同一個寫法([來源](https://raw.githubusercontent.com/adobe/react-spectrum/main/packages/@react-spectrum/s2/src/ColorSwatch.tsx))。
 - 閘:`scripts/gates/browser/color-scheme-invariant.mjs` C5。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
