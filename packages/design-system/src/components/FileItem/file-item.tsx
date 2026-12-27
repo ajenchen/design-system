@@ -47,19 +47,27 @@ const PROGRESS_STATUS_MAP = {
 const AVATAR_SIZE = 48
 const ICON_PX = 16
 
-/** 收得起來的列:文字一欄(最窄 = ::before 的寬)、列尾一欄(先拿到全寬,不夠時縮);::before 疊在文字那一格、高 0、看不見,讀屏與找字都碰不到 */
-const KEEP_ROOM_ROW =
-  "grid grid-cols-[minmax(min-content,1fr)_minmax(0,max-content)] before:invisible before:col-start-1 before:row-start-1 before:h-0 before:overflow-hidden before:whitespace-nowrap before:content-[attr(data-keep-wide)]"
-const KEEP_DESCRIPTION = 'before:max-w-16 before:text-[length:var(--font-caption-size)]'
+/** 收得起來的列:文字一欄(最窄 = KeepWide 那一格)、列尾一欄(先拿到全寬,不夠時縮) */
+const KEEP_ROOM_COLUMNS = { gridTemplateColumns: 'minmax(min-content, 1fr) minmax(0, max-content)' } // 只有這裡用,寫在行內(省一條全站樣式)
 /**
- * 卡片最外層的 ::after:收掉的那幾顆有多寬(`--action-bar-folded`,列尾那一排寫的)就補多寬,整張卡要的寬一直是全部攤開那麼寬 ——
- * 不補的話,放在依內容決定寬度的容器裡,收了就跟著變窄,外面再放寬也放不回來。
- * `basis-[0%]`:算自己要多寬時百分比不成立,照格線那一欄的上限算;真的排的時候是 0,負外距把它那一道間隔也收掉。
+ * 文字那一欄最窄留多寬:一串看不見的字(說明一行的寬、最多 4rem;沒有說明 = 檔名、最多 2em),疊在文字那一格、高 0。
+ * 字用 CSS 畫,不進 DOM 文字(讀屏、測試找字只看到真的那一個;同 data-table-filter-group.tsx 的 fit)。
+ * 說明不是純文字時讀不到有多寬 → 用一串一定超過上限的字 = 留滿 4rem。
  */
-const KEEP_FOLDED_ROOM =
-  "after:grid after:h-0 after:min-w-0 after:grow-0 after:basis-[0%] after:-ms-2 after:grid-cols-[minmax(0,var(--action-bar-folded,0px))] after:content-['']"
-/** ::before 要寫的字。說明不是純文字時讀不到有多寬 → 用一串一定超過上限的字 = 留滿 4rem */
-const keepWide = (text: React.ReactNode) => ({ 'data-keep-wide': typeof text === 'string' || typeof text === 'number' ? String(text) : 'M'.repeat(16) })
+const KeepWide = ({ text, description }: { text: React.ReactNode; description: boolean }) => (
+  <span
+    aria-hidden
+    className={cn('invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-nowrap before:content-[attr(data-fit)]', description && 'text-[length:var(--font-caption-size)]')}
+    style={{ maxWidth: description ? '4rem' : '2em' }}
+    data-fit={typeof text === 'string' || typeof text === 'number' ? text : 'M'.repeat(16)}
+  />
+)
+/**
+ * 卡片最外層:收掉的那幾顆有多寬就補多寬,整張卡要的寬一直是全部攤開那麼寬 —— 不補的話,放在依內容決定寬度的容器裡,收了就跟著變窄,外面再放寬也放不回來。
+ * 墊片跟工具列同一條(styles/base.css `data-action-bar-room`),寬由列尾那一排改寫,起點 0;間隔 = 這一層的 gap-2。
+ */
+const KEEP_FOLDED_ROOM = { 'data-action-bar-room': '' }
+const KEEP_FOLDED_STYLE = { '--action-bar-room': '0px', '--action-bar-gap': '0.5rem' } as React.CSSProperties
 
 export interface FileItemProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   name: string
@@ -314,7 +322,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           // 緊貼進度條的那一行 → 列尾每一顆鈕的焦點框往內(見上方 rowEndAboveBar;外層元件承擔往內的決定,
           // 鈕本身維持預設往外 —— focus-canonical.md「同一個底層元件被另一個元件放進貼邊的位置」,寫法同 tag.tsx 頭像槽)
           rowEndAboveBar && '[&_*:focus-visible]:focus-ring-inset',
-          collapses && 'col-start-2 row-start-1 ml-0 min-w-0',
+          collapses && 'm-0 min-w-0',
         )}
       >
         {status === 'uploading' && isRich && (
@@ -349,9 +357,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // row 本身加 `leading-compact` 配合 scanning idiom(同 MenuItem row)。
     const contentRow = (
       // 收得起來的列用格線分開兩件事(只有 max-width 做不到,2026-12-27):
-      //   「最窄留多寬」= ::before 那一串看不見的字(說明一行的寬、最多 4rem;沒有說明 = 檔名、最多 2em),高 0、不佔位;
+      //   「最窄留多寬」= KeepWide 那一串看不見的字(說明一行的寬、最多 4rem;沒有說明 = 檔名、最多 2em),高 0、不佔位;
       //   「自己要多寬」= 檔名與說明的全寬(ItemContent 裡那一欄 minmax(0,1fr):算最窄時是 0、算自己要多寬時是整串字)加按鈕全寬 —— 放在依內容決定寬度的容器裡時照這個寬。
-      <div {...(collapses && keepWide(showDesc ? description : name))} className={cn('gap-2 items-start', collapses ? cn(KEEP_ROOM_ROW, showDesc ? KEEP_DESCRIPTION : 'before:max-w-[2em]') : 'flex')}>
+      <div className={cn('gap-2 items-start', collapses ? 'grid' : 'flex')} style={collapses ? KEEP_ROOM_COLUMNS : undefined}>
         <ItemContent
           className={collapses ? 'col-start-1 row-start-1 grid grid-cols-[minmax(0,1fr)]' : undefined}
           label={name}
@@ -360,6 +368,7 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           descriptionTone={status === 'error' ? 'error' : 'secondary'}
         />
         {suffix}
+        {collapses && <KeepWide text={showDesc ? description : name} description={showDesc} />}
       </div>
     )
 
@@ -436,16 +445,15 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
               // 左右內距不寫在 class:讀 fileItemRowPadX(下方 style),與列尾後綴的最小距離同一個來源
               ? 'py-[calc(var(--layout-space-tight)/2)]'
               : 'py-3 border border-border rounded-md bg-surface',
-            collapses && KEEP_FOLDED_ROOM,
             onClick && 'cursor-pointer',
             // 滑過(B12,見上方「滑過底色」段):上傳列平常透明 → 換成 neutral-hover;表單卡片平常是「底」bg-surface → 疊一層
             onClick && (surface === 'upload-manager' ? 'hover:bg-neutral-hover' : 'hover:bg-interaction-hover'),
             className,
           )}
           // 外面的 style 先放、列自己的內距後放:左右內距與列尾後綴的最小距離同一個來源(fileItemRowPadX),不讓外面蓋掉
-          style={{ ...style, paddingInline: fileItemRowPadX(surface) }}
+          style={{ ...style, ...(collapses && KEEP_FOLDED_STYLE), paddingInline: fileItemRowPadX(surface) }}
           onClick={handleRowClick}
-          data-row-actions-room={collapses ? '' : undefined}
+          {...(collapses && KEEP_FOLDED_ROOM)}
           {...rowA11y}
           {...props}
         >
@@ -508,7 +516,6 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           ringCutout
             ? [FILE_ITEM_RING_LAYER_CLASS, 'has-[[data-row-focus-target]:focus-visible]:before:focus-ring-inset']
             : 'has-[[data-row-focus-target]:focus-visible]:focus-ring-inset',
-          collapses && KEEP_FOLDED_ROOM,
           onClick && 'cursor-pointer',
           // 滑過(B12,見上方「滑過底色」段):有進度條的列平常透明 → 換成 neutral-hover;
           // 靜態小膠囊平常是 bg-secondary → 換成它自己的下一階 secondary-hover(不借透明底的配對)
@@ -516,9 +523,9 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           className,
         )}
         // 外面的 style 先放、列自己的版面後放:內距與進度條的左右 / 底、焦點框的挖空是同一組數字(compactBarInset),外面蓋掉其中一個就對不齊
-        style={{ ...style, paddingInline: compactPadX, ...compactPadBlock, ...ringCutout }}
+        style={{ ...style, ...(collapses && KEEP_FOLDED_STYLE), paddingInline: compactPadX, ...compactPadBlock, ...ringCutout }}
         onClick={handleRowClick}
-        data-row-actions-room={collapses ? '' : undefined}
+        {...(collapses && KEEP_FOLDED_ROOM)}
         {...rowA11y}
         {...props}
       >

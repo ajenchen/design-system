@@ -862,8 +862,8 @@ const MUTANTS = [
   { id: 'icon-width-kept', what: '只剩圖示的換了名字,還用舊字的寬判斷放不放得下', file: HOOK, apply: (s) => replaceOnce(s, /, full: undefined \}\)/, ' })'), redWhen: (id) => id === 'icon-relabel' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
   { id: 'file-no-collapse', what: '檔案卡的鈕不收(0.1.0-beta.167 起的樣子)', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return false'), redWhen: (id) => ['file-folds', 'file-name', 'file-menu', 'file-back', 'file-tab', 'file-list'].includes(id) },
-  { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'before:max-w-16 /, "'before:min-w-16 "), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab'].includes(id) },
-  { id: 'file-name-gone', what: '沒有大小那一行時不替檔名留寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'before:max-w-\[2em\]'/, "'before:max-w-0'"), redWhen: (id) => id === 'file-name' },
+  { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /\{ maxWidth: description \? '4rem' : '2em' \}/, "{ [description ? 'minWidth' : 'maxWidth']: description ? '4rem' : '2em' }"), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab'].includes(id) },
+  { id: 'file-name-gone', what: '沒有大小那一行時不替檔名留寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /(maxWidth: description \? '4rem' : )'2em'/, "$1'0'"), redWhen: (id) => id === 'file-name' },
   { id: 'file-narrow-hug', what: '自己要多寬只算要留的那一點(依內容寬的容器裡檔名被截、按鈕被收;2026-12-27 前)', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'col-start-1 row-start-1 grid grid-cols-\[minmax\(0,1fr\)\]'/, "'col-start-1 row-start-1 w-0 min-w-full'"), redWhen: (id) => id === 'file-hug' },
   { id: 'file-folded-room', what: '收掉的那幾顆不補進自己要多寬(拖窄再放寬,短檔名的按鈕留在「⋯」裡)', file: PLAIN, apply: (s) => replaceOnce(s, /, onFolded: keepFolded \}/, ' }'), redWhen: (id) => id === 'file-hug' },
   { id: 'file-room-kept', what: '量的時候補的寬還在(寬自動的表格裡一直收放)', file: HOOK, apply: (s) => replaceOnce(s, /onFolded\?\.\(container, 0\)/, ''), redWhen: (id) => id === 'file-still' },
@@ -874,7 +874,7 @@ const MUTANTS = [
   { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },
 ]
 
-const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, 'before:min-w-16 before:max-w-0 w-0 min-w-full'] })
+const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, 'w-0 min-w-full'] })
 const report = ({ label, checks }) => { console.log(`\n── ${label} ──`); for (const c of checks) console.log(`  ${c.pass ? '✓' : '✗'} ${c.id.padEnd(14)} ${c.detail}`) }
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 const verdict = (red) => `\n✗ 批次操作列收合:${red.length} 格不符(${red.join(' / ')})—— SSOT bulk-action-bar.spec.md「寬度邊界」`

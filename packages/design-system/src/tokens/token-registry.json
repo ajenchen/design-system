@@ -1040,34 +1040,23 @@
       "match": "--action-bar-room",
       "class": "component",
       "owner": "action-bar",
-      "home": "hooks/use-overflow-items.ts",
+      "home": ["components/FileItem/file-item.tsx", "hooks/use-overflow-items.ts", "patterns/action-bar/_plain-actions.tsx"],
       "target": null,
       "spec": "patterns/action-bar/action-bar.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "why": "工具列收了東西時,全部攤開要多寬(px):執行期由 hooks/use-overflow-items.ts 寫在容器的 style,沒有預設宣告;styles/base.css 用屬性認、拿它撐出跟外層要的寬。拿掉 Toolbar / BulkActionBar 就沒有意義 → 工具列的值。0.1.0-beta.168 新增。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
+      "why": "工具列收了東西時,全部攤開要多寬(px):執行期由 hooks/use-overflow-items.ts 寫在容器的 style,沒有預設宣告;styles/base.css 用屬性認、拿它撐出跟外層要的寬。檔案卡列尾收進「⋯」時共用同一條:FileItem 在卡片最外層寫起點 0,列尾那一排(_plain-actions.tsx)改寫成收掉的寬 —— home 是三個寫入端。拿掉收合就沒有意義 → 工具列的值。0.1.0-beta.168 新增。user 2026-11-10 拍板 token 第 4 題甲:元件的值產品不讀不覆寫,除非主人規格點名"
     },
     {
       "match": "--action-bar-gap",
       "class": "component",
       "owner": "action-bar",
-      "home": "hooks/use-overflow-items.ts",
+      "home": ["components/FileItem/file-item.tsx", "hooks/use-overflow-items.ts"],
       "target": null,
       "spec": "patterns/action-bar/action-bar.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "why": "同 --action-bar-room 那一段:容器量到的間隔(px),讓撐寬的那一段不多佔一道間隔;寫的地方、讀的地方、住處都相同。0.1.0-beta.168 新增"
-    },
-    {
-      "match": "--action-bar-folded",
-      "class": "component",
-      "owner": "action-bar",
-      "home": "patterns/action-bar/_plain-actions.tsx",
-      "target": null,
-      "spec": "patterns/action-bar/action-bar.spec.md",
-      "product": "no",
-      "dsReaders": "any",
-      "why": "列尾收進「⋯」的那幾顆有多寬(px):執行期由 patterns/action-bar/_plain-actions.tsx 寫在卡片最外層的 style,沒有預設宣告(= 0);components/FileItem 讀它補進自己要多寬,收了就不會跟著變窄。拿掉列尾那一排就沒有意義 → 工具列的值。0.1.0-beta.168 新增"
+      "why": "同 --action-bar-room 那一段:容器量到的間隔(px),讓撐寬的那一段不多佔一道間隔;檔案卡寫固定的 0.5rem(卡片的 gap-2)。0.1.0-beta.168 新增"
     },
     {
       "match": "--tag-height-",
