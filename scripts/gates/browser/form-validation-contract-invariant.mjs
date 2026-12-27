@@ -120,6 +120,7 @@
  *   T-early(BL-1247):頁面一掛上就發通知、寫在 <Toaster> 前面 → 畫面有、朗讀區也補念(toast.spec.md「A11y 預設」);
  *   F-reset-*(BL-1248、BL-1250):只給預設值的九種欄位(RESET_KINDS),改過 / 切過檢視 / 換過預設值之後表單重設 → 回到現在的預設值;重設被取消就不動;
  *   F-reset-late:重設被擋住往上傳時,晚一步才到的回報也認得出是重設,同時的點擊不算(新版 Radix 等這一下跑完才放回);
+ *   F-reset-shadow:表單在 shadow root 裡(平常、被擋住往上傳)→ 回到現在的預設值、只通知一次;
  *   T-format(BL-976;分享名單的邀請欄,`<form>` 裡放 `type="email"`):打錯 Email 按「邀請」→ 字在欄位下方、焦點回那一欄、沒有 Toast,
  *     瀏覽器自己的驗證沒有插手;一改錯誤就消失;改對按 Enter 寄出 → 跳 Toast、清空,離開空白的欄位不報錯(邀人不是必填)。
  *     瀏覽器的提示畫在頁面外、量不到;它插手時先對那一欄發 invalid 事件、submit 就不發了 → 數這個事件。
@@ -319,7 +320,7 @@ const MUTANTS = [
     what: 'reset 被 stopPropagation 擋住往上傳時沒人補',
     file: RESET_FILE,
     resetOnly: true,
-    expectRed: [...RESET_KINDS.map((kind) => `F-reset-${kind}`), 'F-reset-late'],
+    expectRed: [...RESET_KINDS.map((kind) => `F-reset-${kind}`), 'F-reset-late', 'F-reset-shadow'],
     apply: (src) => replaceOnce(src, /form\.addEventListener\('reset', putBackLater, true\)/, 'void 0'),
   },
   {
@@ -337,6 +338,22 @@ const MUTANTS = [
     resetOnly: true,
     expectRed: RADIX_RESET_KINDS.map((kind) => `F-reset-${kind}`),
     apply: (src) => replaceOnce(src, /window\.event\.type === 'reset'/, 'false'),
+  },
+  {
+    id: 'form-reset-shadow-target',
+    what: '晚一步才比 target(shadow root 裡的事件跑完就清掉了)—— 被擋住往上傳時沒人放回',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: ['F-reset-shadow'],
+    apply: (src) => replaceOnce(src, /if \(ours\) settle\(event\)/, 'if (event.target === form) settle(event)'),
+  },
+  {
+    id: 'form-reset-shadow-event',
+    what: '重設的那一下只看 window.event(shadow root 裡讀不到)—— 照收 Radix 放回的,通知兩次',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: ['F-reset-shadow'],
+    apply: (src) => replaceOnce(src, /\n {6}late = true \/\/[^\n]*/, ''),
   },
   {
     id: 'form-reset-late-missed',
@@ -1025,7 +1042,7 @@ const MUTANTS = [
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { flushSync } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { FieldDescription } from '@/design-system/components/Field/field'
 import { toast as sonnerToast } from 'sonner'
 import { useFormValidation } from '@/design-system/components/Field/use-form-validation'
@@ -1422,6 +1439,17 @@ function LateReset() {
   window.__resetLate = (cancel) => { window.__late = []; window.__cancelReset = cancel; form.current.reset(); setTimeout(() => setTimeout(() => setTimeout(() => window.__late.push('之後 ' + isFormResetting())))) }
   return <form ref={form} onReset={(e) => { if (window.__cancelReset) e.preventDefault(); e.stopPropagation() }}><input ref={field} aria-label="備註" /><button ref={other} type="button" onClick={() => window.__late.push('點擊 ' + isFormResetting())}>別的</button></form>
 }
+// F-reset-shadow:表單在 shadow root 裡。事件跑完 target 會被瀏覽器清掉,跑的時候也讀不到 window.event。掛上後換過預設值:Radix 放回的是掛上當時的,分得出有沒有多收
+function ShadowReset() {
+  const host = React.useRef(null), form = React.useRef(null), [root, setRoot] = React.useState(null), [next, setNext] = React.useState(false)
+  React.useLayoutEffect(() => { setRoot(host.current.shadowRoot ?? host.current.attachShadow({ mode: 'open' })) }, [])
+  React.useEffect(() => { // 掛在表單自己身上:掛在 React 的 onReset 要到 shadow root 才擋得住,那時我們的已經收到
+    const stop = (e) => { if (window.__stopReset) e.stopPropagation() }
+    form.current?.addEventListener('reset', stop)
+  }, [root])
+  window.__shadow = () => ({ form: form.current, radios: [...form.current.querySelectorAll('[role="radio"]')], input: form.current.querySelector('input:not([type="radio"])'), change: () => flushSync(() => setNext(true)) })
+  return <div ref={host} data-shadow-ready={root ? '' : undefined}>{root && createPortal(<form ref={form}><Input aria-label="備註" defaultValue="預設" /><RadioGroup aria-label="方案" defaultValue={next ? 'b' : 'a'} onValueChange={told}><RadioGroupItem value="a" /><RadioGroupItem value="b" /><RadioGroupItem value="c" /></RadioGroup></form>, root)}</div>
+}
 // 一掛上就發通知的頁面,寫在 <Toaster> 前面(T-early);掛上的時間在這裡記,朗讀區寫字的時間由 observer 記
 function EarlyPage() {
   const { how, toasts } = window.__early
@@ -1439,6 +1467,7 @@ new MutationObserver((records) => {
 
 function App({ mount, view }) {
   if (view.startsWith('form-reset-')) return <TooltipProvider><main data-mount={mount} data-view={view}><ResetForm kind={view.slice(11)} /><p>表單</p></main></TooltipProvider>
+  if (view === 'shadow-reset') return <TooltipProvider><main data-mount={mount} data-view={view}><ShadowReset /></main></TooltipProvider>
   if (view === 'late-reset') return <TooltipProvider><main data-mount={mount} data-view={view}><LateReset /></main></TooltipProvider>
   if (view === 'early-toast') return <TooltipProvider><main data-mount={mount} data-view={view}><EarlyPage /><Toaster /><p>首頁</p></main></TooltipProvider>
   if (view === 'field-family') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldFamily /></main></TooltipProvider>
@@ -1740,6 +1769,19 @@ async function runResetChecks(page, check) {
   for (const cancel of [false, true]) { await page.evaluate((c) => window.__resetLate(c), cancel); await settle(page); late.push((await page.evaluate(() => window.__late)).join('、')) }
   await page.evaluate(() => { window.__cancelReset = false })
   check('F-reset-late', 'contract', '重設被擋住往上傳時,等這一下跑完才到的回報也認得出是重設;同時的點擊、之後的回報不算', late[0] === '放回、回報 true、點擊 false、之後 false' && late[1] === '回報 true、點擊 false、之後 false', late)
+  const shadow = []
+  for (const stop of [false, true]) {
+    await view(page, 'shadow-reset', '[data-shadow-ready]')
+    await page.evaluate((s) => { window.__stopReset = s; const { radios, input, change } = window.__shadow(); change(); radios[2].click(); input.focus() }, stop)
+    await clearFocused(page); await type(page, '改過的字'); await settle(page)
+    const read = () => page.evaluate(() => { const { radios, input } = window.__shadow(); return `${input.value} ${'abc'[radios.findIndex((r) => r.getAttribute('aria-checked') === 'true')]}` })
+    const before = await read()
+    if (before !== '改過的字 c') throw new InstrumentError(`F-reset-shadow:改不動欄位(${before})`)
+    await page.evaluate(() => { window.__told = []; window.__shadow().form.reset() }); await settle(page)
+    shadow.push(`${stop ? '擋住' : '平常'}:${await read()},通知 ${(await page.evaluate(() => window.__told)).join('、')}`)
+  }
+  await page.evaluate(() => { window.__stopReset = false })
+  check('F-reset-shadow', 'contract', '表單在 shadow root 裡:重設(平常、被擋住往上傳)→ 回到現在的預設值、只通知一次', shadow.join() === '平常:預設 b,通知 b,擋住:預設 b,通知 b', shadow)
 }
 
 async function runChecks(page, mutant) {
