@@ -62,6 +62,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   thinking: () => <AgentThinking steps={['讀合約', '整理付款條件']} />,
   tree: () => <div data-box="" style={{ width: 300, height: 200, overflow: 'auto' }}><TreeView aria-label="資料夾">{many(40, (i) => <TreeItem key={i} id={'f' + i} label={'合約 ' + (i + 1)} />)}</TreeView></div>,
   tabs, 'tabs-picked': tabs,
+  'tabs-held': () => <Held first={{ value: '待簽核' }}>{(now: any) => <Tabs value={now.value} onValueChange={nothing}><TabsList>{['待簽核', '已退回', '已封存'].map((name) => <TabsTrigger key={name} value={name} disabled={now.off === name}>{name}</TabsTrigger>)}</TabsList></Tabs>}</Held>,
   carousel: photos({}), 'carousel-start': photos({ startIndex: 1 }), 'carousel-picked': photos({ startIndex: 1 }), 'carousel-album': photos({}),
   coachmark: () => <div style={{ paddingTop: 1200 }}><Coachmark defaultOpen title="新的排序" description="拖曳就能調整順序"><button>排序</button></Coachmark></div>,
   time: () => <div style={{ height: 240, display: 'flex' }}><TimeColumns value={{ hours: 21, minutes: 30, seconds: 0 }} onChange={nothing} /></div>,
@@ -156,7 +157,7 @@ const shrinkSlowly = async (page) => {
   })
   if (steps.length !== 20 || steps.some((step) => step !== 0.5)) throw new InstrumentError(`清單沒有一次剛好矮半個 px:${steps.join('、')}`)
 }
-/** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著。`times` = 連藏幾次(每次偏一點的錯會累加)。`motion` = 不減少動態地量 */
+/** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著。`times` = 連藏幾次(每次偏一點的錯會累加)。`motion` = 不減少動態地量。`after` = 打開之後再動手,只看動手後的 */
 const CELLS = [
   { id: 'week', what: '行事曆週檢視捲到的時段', read: TOP, act: scrollTo(100), moved: true },
   { id: 'week-first', group: 'week', ways: DISPLAY, late: true, want: 'start', what: '行事曆週檢視一開始就藏著,第一次打開捲到開始時段', read: TOP, moved: true },
@@ -167,6 +168,7 @@ const CELLS = [
   { id: 'tree', what: '樹:點了一列再捲到別處', read: TOP, act: async (page) => { await page.click('[data-tree-row="f1"]'); await scrollTo(500)(page) } },
   { id: 'tabs', what: '一排放不下的頁籤捲到哪', read: `Math.round((${TABS}).scrollLeft)`, act: async (page) => { await page.hover('[role="tab"]'); await page.mouse.wheel(300, 0) } },
   { id: 'tabs-picked', group: 'tabs', what: '藏著的時候換了頁籤,打開就看得到那一頁', want: 'true', read: `(() => { const row = (${TABS}).getBoundingClientRect(), tab = document.querySelector('[role="tab"][aria-selected="true"]').getBoundingClientRect(); return tab.left >= row.left - 1 && tab.right <= row.right + 1 })()`, act: async (page) => { await page.hover('[role="tab"]'); await page.mouse.wheel(300, 0) }, hidden: (page) => page.evaluate(() => window.__pick('t12')) },
+  { id: 'tabs-held', group: 'tabs', what: '藏著的時候換了頁籤,打開後焦點在那一頁;產品停用它、換到下一頁,焦點跟過去', want: '已封存', read: `document.activeElement.closest('[role="tab"]')?.textContent ?? '不在頁籤上'`, hidden: (page) => page.evaluate(() => window.__pick({ value: '已退回' })), after: async (page) => { await page.focus('[role="tab"][aria-selected="true"]'); await page.evaluate(() => window.__pick({ value: '已封存', off: '已退回' })) } },
   { id: 'carousel', what: '輪播停在第幾張', read: SLIDE, act: next(3, '第 4 張') },
   { id: 'carousel-start', group: 'carousel', what: '輪播給了 startIndex,換過張', read: SLIDE, act: next(2, '第 4 張') },
   { id: 'carousel-picked', group: 'carousel', what: '藏著的時候產品換了 startIndex,打開就是那一張', want: '第 6 張', read: SLIDE, act: next(2, '第 4 張'), hidden: (page) => page.evaluate(() => window.__pick({ opts: { startIndex: 5 }, album: 'a' })) },
@@ -192,7 +194,7 @@ const CELLS = [
   { id: 'viewer-failed', group: 'viewer', what: '圖片載入失敗的說明、縮圖的圖示,打開後不閃一張破圖', want: '說明,0 張圖', read: FAILED, ready: (page) => page.waitForFunction(`${FAILED} === '說明,0 張圖'`) },
   { id: 'zoom', what: '檔案檢視器把圖放大了', read: `Math.round(document.querySelector('[role="dialog"] img').getBoundingClientRect().width)`, act: (page) => page.click('[role="dialog"] button[aria-label*="放大"]') },
 ]
-const row = ({ id, group = id, what, read, ready, act, hidden, want, ways = WAYS, late = false, moved = false, times = 1, motion }) => ({ id, group, show: id, motion, what: want ? what : `${what}:藏起再打開還在原處`, run: async ({ page, d, mutated }) => {
+const row = ({ id, group = id, what, read, ready, act, hidden, want, ways = WAYS, late = false, moved = false, times = 1, motion, after }) => ({ id, group, show: id, motion, what: want ? what : `${what}:藏起再打開還在原處`, run: async ({ page, d, mutated }) => {
   const bad = [], starts = [], now = () => page.evaluate(`String(${read})`), show = async (how) => { await page.evaluate(([show, to]) => window.__show(show, to), [id, how]); await d.settle() }
   for (const { way, ...how } of ways) {
     if (starts.length || how.by !== 'activity') await show(how)
@@ -207,6 +209,7 @@ const row = ({ id, group = id, what, read, ready, act, hidden, want, ways = WAYS
       await page.waitForFunction(() => !document.querySelector('[data-stage]').checkVisibility())
       if (hidden) { await hidden(page); await d.settle() }
       const [frames] = await Promise.all([page.evaluate(([r, tap]) => window.__frames(r, tap), [read, how.tap === true]), how.tap && page.click('[data-open]')]); await d.settle()
+      if (after) { frames.length = 0; await after(page); await d.settle() }
       for (const value of [...frames, await now().catch(() => '讀不到')]) all.add(value)
     }
     if ([...all].some((value) => value !== to)) bad.push(`${way}:該是 ${to},打開後 ${[...all].join(' → ')}`)
@@ -228,6 +231,7 @@ const MUTANTS = [
   ['tree', 'tree', '每次打開都捲到停著的那一列(修前)', 'components/TreeView/tree-view.tsx', swap(/if \(!seen\) (?=row\.scrollIntoView)/)],
   ['tabs', 'tabs', '每次打開都從頭記,捲回選中的那一個(修前)', 'patterns/horizontal-overflow/horizontal-overflow.tsx', swap(/const kept = keptRef\.current\?\.scroller === scroller \? keptRef\.current : null/, 'const kept = null as typeof keptRef.current')],
   ['tabs-picked', 'tabs-picked', '接著上一次記的,卻不看藏著時換了選中的', 'patterns/horizontal-overflow/horizontal-overflow.tsx', swap(/if \(whileHidden\)/, 'if (false)')],
+  ['tabs-held', 'tabs-held', '換上畫面前才說的那一聲,藏著時收不到(修前)', 'components/Tabs/tabs-disabled-fallback.ts', swap(/export function TabsBeforeSwap\([\s\S]*?\n\}\n/, 'export class TabsBeforeSwap extends React.Component<{ value: string; swap: (value: string) => void }> {\n  getSnapshotBeforeUpdate() { this.props.swap(this.props.value); return null }\n  componentDidUpdate() {}\n  render() { return null }\n}\n')],
   ['carousel', ['carousel', 'carousel-start'], '重建之後從第一張開始(修前)', 'components/Carousel/carousel.tsx', swap(/return \(gone && at\) \?\? opts\?\.startIndex \?\? at \?\? 0/, 'return opts?.startIndex ?? 0')],
   ['carousel-late', ['carousel', 'carousel-start'], '重建好了才捲回去,第一格先閃第一張', 'components/Carousel/carousel.tsx', (s) => swap(/( +)place\.gone = undefined\n/, '$&$1if (place.at) api.scrollTo(place.at, true)\n')(swap(/return \(gone && at\) \?\? opts\?\.startIndex \?\? at \?\? 0/, 'return opts?.startIndex ?? 0')(s))],
   ['carousel-start', 'carousel-start', '給了 startIndex 就只看它,不看停在哪一張', 'components/Carousel/carousel.tsx', swap(/\(gone && at\) \?\? /)],

@@ -37,18 +37,13 @@ export interface TabsRegistry {
 export const TabsRegistryContext = React.createContext<TabsRegistry | null>(null)
 
 /**
- * 換頁真的要換上畫面、畫面還沒動之前說一聲。重畫當下說太早:用 `startTransition` 換時那一遍可能還沒換上,這時按的還是舊的那一頁。
- * effect 裡說太晚:分頁撤掉登記、停用的分頁丟掉焦點都在它之前。React 只有 class 有這個時機。
+ * 換頁真的要換上畫面時說一聲,要放在整排分頁的**前面**:React 換上畫面時照順序走,它的 insertion effect 先跑,
+ * 分頁撤掉登記、停用的分頁丟掉焦點都在後面。放在 Tabs 自己身上就太晚(子元件先跑);重畫當下說又太早:用 `startTransition` 換時那一遍可能還沒換上。
+ * 整塊藏著(React `Activity`)時照樣會跑;class 的 `getSnapshotBeforeUpdate` 不會,再出現時會拿舊的那一頁判焦點。
  */
-export class TabsBeforeSwap extends React.Component<{ value: string; swap: (value: string) => void }> {
-  getSnapshotBeforeUpdate() {
-    this.props.swap(this.props.value)
-    return null
-  }
-  componentDidUpdate() {} // React 規定要跟 getSnapshotBeforeUpdate 成對
-  render() {
-    return null
-  }
+export function TabsBeforeSwap({ value, swap }: { value: string; swap: (value: string) => void }) {
+  React.useInsertionEffect(() => { swap(value) }, [swap, value])
+  return null
 }
 
 /** 產品自己會在 effect 裡換頁時,等它換完再看要不要提醒 */
