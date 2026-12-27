@@ -33826,12 +33826,12 @@
           "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"部分","G5":"部分","G6":"部分","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"部分","G19":"部分","G20":"不適用"},
           "items": {"G1":"BL-804","G4":"BL-1297","G5":"BL-1297","G6":"BL-220","G9":"BL-1060","G12":"BL-1258","G18":"BL-220","G19":"BL-1258"},
           "basis": {"a":0,"b":1,"c":0,"derived":[]},
-          "consumerImpact": {"files":9,"unmeasured":false},
+          "consumerImpact": {"files":72,"unmeasured":false},
           "stateCompare": {"required":true,"submitted":false,"receipts":[]},
           "budget": {"agents":0,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":20,"source":"派工沒給數字,這是估計"},
           "returns": {"count":0},
           "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:複查報告還沒到)"},
-          "at": "2026-12-26T22:58:06.571Z"
+          "at": "2026-12-27T00:33:03.978Z"
         },
         {
           "pkg": "bulkbar",
@@ -38101,6 +38101,66 @@
       "saidAt": "2026-12-26T22:42:31Z",
       "doneAt": null,
       "reason": "標籤欄整批一起量還要一陣子才交,先推一版讓 GitHub 驗大部分"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 9 點左右推最後一版,9 點 50 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T00:50Z",
+        "to": "2026-12-27T00:50Z"
+      },
+      "saidAt": "2026-12-26T23:12:01Z",
+      "doneAt": null,
+      "reason": "第八版晚了 3 分鐘推,而上一輪沒讀完不能推下一輪"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 9 點 20 分左右推最後一版,10 點 10 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T01:10Z",
+        "to": "2026-12-27T01:10Z"
+      },
+      "saidAt": "2026-12-26T23:24:38Z",
+      "doneAt": null,
+      "reason": "標籤欄整批一起量被退了 5 條,要改好重新複查;接在它後面的四件也要跟著各自再驗一次"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 9 點 28 分左右推最後一版,10 點 20 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T01:20Z",
+        "to": "2026-12-27T01:20Z"
+      },
+      "saidAt": "2026-12-27T00:03:17Z",
+      "doneAt": null,
+      "reason": "複查又找到兩欄格線裡標籤停在「+N」、空著卻收成「+2」,要等它們收完"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 9 點 45 分左右推最後一版,10 點 35 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T01:35Z",
+        "to": "2026-12-27T01:35Z"
+      },
+      "saidAt": "2026-12-27T00:20:07Z",
+      "doneAt": null,
+      "reason": "旁邊空著卻收成「+2」的修法,要先補回表格那道保護與檢查"
+    },
+    {
+      "version": "0.1.0-beta.168",
+      "id": "final-version-pushed",
+      "what": "使用者手機時間(UTC+9)早上 9 點 40 分左右先推一版讓檢查跑,10 點 27 分左右推最後一版,11 點 15 分左右檢查全綠",
+      "due": {
+        "from": "2026-12-27T02:15Z",
+        "to": "2026-12-27T02:15Z"
+      },
+      "saidAt": "2026-12-27T00:26:35Z",
+      "doneAt": null,
+      "reason": "兩個修法各弄壞別的排法(撐開的小排不收標籤、長標題被壓到看不見),要修穩再收"
     }
   ]
 }
