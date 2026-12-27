@@ -10,13 +10,13 @@ function eachRow(inner: Element, tell: (row: HTMLElement) => void) {
 
 /**
  * @internal — 照「放得下」的樣子量(BL-1327、BL-1335)。
- * 放不下才出現的(⌄、…)會擠窄旁邊,放不下就收掉的(尾端的「+」)會讓出寬;拿現在的樣子去判,答案會改變自己的前提:鈕收不掉、同一個寬兩種結果、一直閃。
+ * 放不下才出現的(⌄)會擠窄旁邊,放不下就收掉的(尾端的「+」)會讓出寬;拿現在的樣子去判,答案會改變自己的前提:鈕收不掉、同一個寬兩種結果、一直閃。
  * 做法跟工具列收合一樣,不推算、當場量:放不下才出現的先移出版面、收掉的把位置補回去,量完放回,都在同一個工作裡做完,畫面看不到。
  * 誰是出現的、誰是收掉的:樣子一換就跟「放得下」時每一層的鄰居比(`swap`,同一次提交裡叫,之後產品自己增減的不算)。
  * 整頁一起走(`lib/in-step.ts`):全部讀完才全部寫,同一排裡並排的兩組也是一起換回去量。
  * 外框變寬、裡面跟著內容寬不變時沒有人通知,所以有差別的那幾層外框也看著(`onRowResize`)。
  */
-export function overflowRoom(inner: Element, onRowResize: Run) {
+function overflowRoom(inner: Element, onRowResize: Run) {
   /** 「放得下」時有誰 → 在哪一層、多寬 */
   let before = new Map<Element, [row: HTMLElement, width: number]>()
   let extra: HTMLElement[] = []

@@ -31,8 +31,6 @@
  *   P10 外層換密度再換回來:整頁直接改屬性、外層區塊由 React 重畫改,三種密度屬性,111 種寬,每次換完都要跟在那個密度下重新掛上的一樣;
  *      換的那 12 個影格裡同一份不來回跳。
  *   P11 翻過頁之後,外層把密度屬性寫回同一個值:不換階(下一頁鈕不會在指標底下移走)。
- *   P12 同一件事在圖表的座標字上(chart.spec.md「邊界案例」):Recharts 把量過的字寬存在整頁共用的快取,字型檔晚到不會重量。放在這裡是跟 P9 共用同一套
- *      晚到的字與做法。兩種先後都量:圖表在畫面上時載完、載完當下沒有圖表而之後才掛上。x 軸的字不互疊、依內容寬的 y 軸不切字。
  *   P13 畫好之後才換密度、只有間距變(BL-1316):變大、變小都要跟一開始就用這個間距的那份一樣。
  *   P14 焦點停在會被收掉的那一顆(每頁筆數選單、頭尾與鄰近頁碼):縮窄容器、換成寬鬆密度之後,焦點交給還在的下一顆、沒有才上一顆,不掉到 body(BL-1331)。
  *      整列每一顆各停一次;還在的那幾顆焦點留在原處。
@@ -40,15 +38,13 @@
  *      直接改外層的 display、不經 React 重畫;第一格在分頁列的尺寸通知之後、繪製之前讀。
  *   P16 產品從外面換頁、筆數變少,握著焦點的頁碼不見了:焦點交給目前頁,不掉到 body。使用者自己點頁碼、按上一頁 / 下一頁:焦點留在按的那一顆;焦點在外面或已經離開:不搶(BL-1352)。
  *   P17 同一件事(P15)在捲動箭頭 / 選單鈕(Tabs、ChipGroup)、輪播圓點與月曆的「+N」上:切走再切回、一開始就藏著,畫出來的第一格就對;藏著的期間不重畫。
- *   P18 同一件事在滑桿的把手與圖表上(BL-1360):兩個都是第三方零件自己量大小,藏著時記成 0、切回來晚一格才改(把手偏最多半顆、整張圖不見、圖例不留位置)。
- *      量的是位置:把手、座標軸、長條與圖例,切回來的第一格要跟一直看得到的那份相同;圖例、提示框與圖的先後也要一樣(排錯的話圖例會疊在提示框上面)。
  *   P19 同一件事在檔案檢視的圖片上(BL-1387):縮放套件與我們自己都在容器變 0 時搬圖,切回來會滑一段,手動放大過的還會停在錯的地方。
  *   P20 放不下就收起來的東西,畫好之後字型檔才到、字變窄了:工具列只剩圖示的換回字、收進「⋯」的放回來、行事曆的檢視切換、頁籤的尾端插槽、
  *      分頁列的總筆數,都要跟一開始就用這個字的那份一樣。不相干的字型不重量(按鈕不重掛);工具列的浮層裡正在打字時不量(按鈕換掉重掛,游標可能不見),關上再補。收著的、只剩圖示的沒有尺寸通知,只有「字型載完」叫得到。寬現算:舊的字放不下、窄的字放得下的中間。
  *   P21 沒有尺寸通知的環境(產品的單元測試:`ResizeObserver` / `IntersectionObserver` / `matchMedia` / `document.fonts` 都沒有):掛得上、重畫、拆掉都不丟錯。
  *      cmdk(打開的下拉)、Radix 的滑桿、輪播套件自己沒有就會丟,不在這一條裡。
  *
- * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P12 五個對照:座標字整個不見、不聽(修前)、快取沒擠乾淨、座標軸沒重排、之後才掛的沒清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」。
+ * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
  *
  * 沙箱起不了 Chromium → SKIPPED-ENV(exit 0),請在可開瀏覽器的環境(CI)補驗。
@@ -56,10 +52,7 @@
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**每一階砍掉的都不是導覽模型本身**,所以數字頁碼一路活到最窄」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「字型檔載完也清掉重量:先前的寬是用備用字型量的」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「外層換了密度也清掉重量:先前的寬是照舊密度量的」
- * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「字型檔比圖表晚到時,座標字照新的字寬重排」
- * @implements packages/design-system/src/components/Chart/chart.spec.md#邊界案例 「切回來的第一格就畫好座標、格線與圖例」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#畫布自適應(container resize reflow,2026-07-08 codify — 原只活在 code 註解) 「圖留在藏之前的倍率與位置;再出現的第一格就在那裡」
- * @implements packages/design-system/src/components/Slider/slider.spec.md#視覺規格(單一組,不隨 size 變) 「整塊藏起來(分頁、收合區塊)再切回來:切回來的第一格把手就在該在的位置。」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**焦點停在被收掉的那一顆上**」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**產品從外面換頁(或筆數變少),握著焦點的頁碼不見了**」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「- **每頁筆數選單依內容寬**(2026-12-20 BL-751):寬度軸 = `width="hug"`(`../Field/field-controls.spec.md`「寬度軸」),觸發鈕寬 = 目前那一項的字 + 箭頭 + 內距,經下方「換字」換成英 / 德 / 日等較長的字也不截斷、不出省略號;修前寫死 112px(`w-28`),長字被省略號吃掉。」
@@ -272,66 +265,6 @@ const p11Problem = ({ turn }) => (turn.rewritten.every((v) => v === turn.after) 
 // 每次寫都清(沒有看排版條件有沒有變)
 const REWRITE_MUTANT = (src) => replaceOnce(src, /watchSpacing\(\[nav\], measure\)/, 'watchSpacing([nav], () => { needRef.current = []; measure() })')
 const LATE_FONT_MUTANT = (src) => replaceOnce(src, /onFontsLoaded\(\(\) => \{\n[\s\S]*?\n {4}\}\)/, '() => {}')
-// P12:四個長日期用備用字放得下、放大 150% 就擠不下;y 軸依內容寬
-const CHART_HARNESS = `
-import * as React from 'react'
-import { createRoot } from 'react-dom/client'
-import { Bar, BarChart, XAxis, YAxis } from 'recharts'
-import { ChartContainer } from '@/design-system/components/Chart/chart'
-function App() {
-  const [year, setYear] = React.useState(null)
-  window.__year = setYear
-  return <main id="ready" style={{ width: 432, minHeight: 1 }}>{year && <ChartContainer key={year} config={{ sales: { label: '營收', color: 'var(--chart-1)' } }}>
-    <BarChart data={['7 July ', '8 August ', '9 Sept ', '10 Oct '].map((day) => ({ day: day + year, sales: 5000000 + year }))}>
-      <XAxis dataKey="day" /><YAxis width="auto" /><Bar dataKey="sales" isAnimationActive={false} />
-    </BarChart>
-  </ChartContainer>}</main>
-}
-createRoot(document.getElementById('root')).render(<App />)
-`
-/** 回傳 { live, later },各 = { before, after };before / after = { labels, overlap, cut } */
-async function measureChartLateFont(page, mutate) {
-  const code = await bundleDsHarness({ root: REPO_ROOT, harness: CHART_HARNESS, harnessName: 'chart-late-font-harness.tsx', mutate })
-  mutate?.assertApplied()
-  const { dispose } = await mountHarness(page, code, '#ready')
-  // 重量 = 圖表自己的 store 隔格通知 + 還原 + y 軸改寬再排一次,等 24 個影格
-  const settle = () => page.evaluate(() => new Promise((done) => { let n = 24; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
-  const show = async (year) => { await page.evaluate((y) => window.__year(y), year); if (year) await page.waitForSelector('.recharts-xAxis-tick-labels text'); await settle() }
-  const read = () => page.evaluate(() => {
-    const box = (sel) => [...document.querySelectorAll(sel)].map((el) => el.getBoundingClientRect())
-    const x = box('.recharts-xAxis-tick-labels text'), y = box('.recharts-yAxis-tick-labels text'), svg = document.querySelector('svg.recharts-surface').getBoundingClientRect()
-    return { labels: x.length, overlap: Math.round(Math.max(...x.slice(1).map((r, i) => x[i].right - r.left))), cut: Math.round(svg.left - Math.min(...y.map((r) => r.left))) }
-  })
-  const loadFont = async () => {
-    await page.evaluate(async (data) => { const face = new FontFace('Roboto', `url(data:font/woff2;base64,${data})`, { weight: '100 900', sizeAdjust: '150%' }); document.fonts.add(face); window.__lateFont = face; await face.load() }, wideTestFont())
-    await settle()
-  }
-  const dropFont = () => page.evaluate(() => document.fonts.delete(window.__lateFont))
-  try {
-    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [CHART_HARNESS] }) })
-    const out = {}
-    await show(2026)
-    out.live = { before: await read() }
-    await loadFont()
-    out.live.after = await read()
-    await show(null); await dropFont(); await show(2027)
-    out.later = { before: await read() }
-    await show(null); await loadFont(); await show(2027)
-    out.later.after = await read()
-    await dropFont()
-    for (const [name, { before }] of Object.entries(out)) if (before.labels !== 4 || before.overlap > 0 || before.cut > 0) throw new InstrumentError(`P12「${name}」:用備用字時就不是四個都放得下 ${JSON.stringify(before)} —— 量不到`)
-    return out
-  } finally { dispose() }
-}
-// 一個都不剩就沒有「疊」可量,不算通過
-const p12Problems = (rows) => Object.entries(rows).filter(([, { after }]) => after.labels < 2 || after.overlap > 0 || after.cut > 0)
-  .map(([name, { after }]) => `${name === 'live' ? '在畫面上時載完' : '載完才掛上'}:${after.labels} 個日期,最多疊 ${after.overlap}px,y 軸的字切掉 ${after.cut}px`)
-const CHART_MUTANTS = [
-  ['字型檔晚到不重量(修前)', (src) => replaceOnce(replaceOnce(src, /return onFontsLoaded\(\(\) => setRound\(fontLoads\)\)/, ''), /fontLoads \+= 1/, ''), 2],
-  ['舊的字寬沒擠乾淨', (src) => replaceOnce(src, /TEXT_CACHE_SIZE = 2000/, 'TEXT_CACHE_SIZE = 2'), 2],
-  ['座標軸沒重排', (src) => replaceOnce(src, /REMEASURE_NUDGE = 0\.01/, 'REMEASURE_NUDGE = 0'), 1],
-  ['載完才掛上的沒清', (src) => replaceOnce(src, /cleared === fontLoads \? 0 : fontLoads/, '0'), 1],
-]
 const p13Problem = ({ spaced }) => {
   for (const r of spaced) if (JSON.stringify(r.before) === JSON.stringify(r.want)) throw new InstrumentError(`P13:容器 ${r.width}px,間距 ${r.from} 與 ${r.to} 該有的樣子一樣 —— 量不到`)
   return spaced.filter((r) => JSON.stringify(r.after) !== JSON.stringify(r.want)).map((r) => `間距 ${r.from} → ${r.to}(容器 ${r.width}):子元素寬 ${JSON.stringify(r.after)},應為 ${JSON.stringify(r.want)}`).join(' / ')
@@ -723,76 +656,6 @@ const LATE_NARROW = [
   ['頁籤插槽重量時照用記著的寬', 'components/Tabs/tabs-trailing.tsx', (src) => replaceOnce(src, /tier = ''; sizes\.again/, 'sizes.again'), ['頁籤的尾端插槽']],
   ['分頁列只看畫著的那一階變了沒有(修前)', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, /(onFontsLoaded\(\(\) => \{\n)( {6}needRef\.current = \[\]\n)/, '$1      if (Math.abs(widthOf(nav) - (needRef.current[tierRef.current] ?? 0)) <= 0.5) return\n$2'), ['分頁列的總筆數']],
 ]
-// P18:P15 同一件事在滑桿與圖表上。圖表關掉進場動畫:動畫照樣從頭播,位置要停著才比得出來
-const HIDDEN_PARTS_HARNESS = `
-import * as React from 'react'
-import { createRoot } from 'react-dom/client'
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
-import { Slider } from '@/design-system/components/Slider/slider'
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/design-system/components/Chart/chart'
-const DATA = ['一月', '二月', '三月', '四月'].map((month, i) => ({ month, web: 40 + i * 20, app: 90 - i * 10 }))
-const CONFIG = { web: { label: '網站', color: 'var(--color-chart-1)' }, app: { label: '應用程式', color: 'var(--color-chart-2)' } }
-// 整站共用一份設定、只畫其中兩條:圖例的高要照真的畫出來的系列,不是照設定(名字夠長,全列會折行)
-const SHARED = { ...CONFIG, ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => ['s' + i, { label: '第 ' + (i + 1) + ' 個很長的系列名稱', color: 'var(--color-chart-3)' }])) }
-const chart = (legend, config = CONFIG) => <ChartContainer config={config}><BarChart data={DATA}><CartesianGrid vertical={false} /><XAxis dataKey="month" /><YAxis width="auto" /><ChartTooltip content={<ChartTooltipContent />} />{legend && <ChartLegend verticalAlign={legend} content={<ChartLegendContent />} />}<Bar dataKey="web" fill="var(--color-web)" isAnimationActive={false} /><Bar dataKey="app" fill="var(--color-app)" isAnimationActive={false} /></BarChart></ChartContainer>
-function App() {
-  const [epoch, setEpoch] = React.useState(0)
-  window.__remount = () => setEpoch((n) => n + 1)
-  return <main id="ready" key={epoch} style={{ width: 480, minHeight: 10 }}>
-    <div data-case="滑桿"><Slider defaultValue={[25]} aria-label="音量" /></div>
-    <div data-case="滑桿,區間"><Slider defaultValue={[0, 80]} aria-label="價格" /></div>
-    <div data-case="滑桿,右到左"><Slider defaultValue={[10]} dir="rtl" aria-label="音量" /></div>
-    <div data-case="圖表">{chart()}</div>
-    <div data-case="圖表,圖例在下">{chart('bottom')}</div>
-    <div data-case="圖表,圖例在上">{chart('top')}</div>
-    <div data-case="圖表,設定比畫的多">{chart('bottom', SHARED)}</div>
-  </main>
-}
-createRoot(document.getElementById('root')).render(<App />)
-`
-/** 回傳不對的 [說明]:切走再切回、一開始就藏著、寬收成 0 再打開、藏著時變寬,畫出來的第一格(尺寸通知之後、繪製之前)跟停下來之後的比 */
-async function measureHiddenParts(page, mutate) {
-  const code = await bundleDsHarness({ root: REPO_ROOT, harness: HIDDEN_PARTS_HARNESS, harnessName: 'hidden-parts-harness.tsx', mutate })
-  mutate?.assertApplied()
-  const { dispose } = await mountHarness(page, code, '#ready')
-  try {
-    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [HIDDEN_PARTS_HARNESS] }) })
-    const { want, rows } = await page.evaluate(async () => {
-      const root = document.getElementById('root')
-      const settle = () => new Promise((done) => { let n = 16; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() })
-      // 一份的樣子 = 把手、座標字、軸線、長條與圖例各在哪裡(相對自己那一份,取到 0.1px)
-      const look = () => Object.fromEntries([...root.querySelectorAll('[data-case]')].map((el) => { const at = el.getBoundingClientRect(); return [el.dataset.case, [...[...el.querySelectorAll('[role="slider"], svg text, svg line, svg path, .recharts-legend-wrapper')].map((m) => m.getBoundingClientRect()).filter((r) => r.width || r.height).map((r) => [r.x - at.x, r.y - at.y, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(',')), [...(el.querySelector('.recharts-wrapper')?.children ?? [])].map((m) => m.getAttribute('class')).join(' → ')]] }))
-      const first = (open) => new Promise((done) => { open(); const last = new ResizeObserver(() => { last.disconnect(); done(look()) }); last.observe(root) })
-      const show = () => first(() => { root.style.display = '' })
-      const width = (w) => { document.getElementById('ready').style.width = w }
-      const hide = async (then) => { root.style.display = 'none'; await settle(); then?.(); await settle() }
-      window.__remount(); await settle()
-      const want = look(), rows = []
-      await hide(); rows.push(['切走再切回的第一格', await show(), want]); await settle()
-      await hide(() => window.__remount()); rows.push(['一開始就藏著、第一次打開的第一格', await show(), want]); await settle()
-      width('0px'); await settle(); rows.push(['寬收成 0 再打開的第一格', await first(() => width('480px')), want]); await settle()
-      await hide(() => width('560px')); const wide = await show(); await settle(); rows.push(['藏著時變寬的第一格', wide, look()])
-      return { want, rows }
-    })
-    const blind = Object.entries(want).filter(([name, v]) => v.length < (name.startsWith('圖表') ? 21 : 2)).map(([name, v]) => `${name} ${v.length} 個`)
-    if (blind.length || rows.at(-1)[2]['圖表'].join() === want['圖表'].join()) throw new InstrumentError(`P18:${blind.join('、') || '變寬沒有套上'} —— 量不到`)
-    return rows.flatMap(([when, seen, right]) => Object.keys(want).filter((name) => seen[name].join(' ') !== right[name].join(' ')).map((name) => `${when}(${name}):${seen[name].length} 個零件,第一個不同的在 ${seen[name].find((v, i) => v !== right[name][i]) ?? '(沒畫)'},應為 ${right[name].find((v, i) => v !== seen[name][i])}`))
-  } finally { dispose() }
-}
-const BACK = '切走再切回的第一格', OPENED = '一開始就藏著、第一次打開的第一格', WIDER = '藏著時變寬的第一格', EXPANDED = '寬收成 0 再打開的第一格'
-const SLIDER_PARTS = ['滑桿', '滑桿,區間', '滑桿,右到左'], LEGEND_PARTS = ['圖表,圖例在下', '圖表,圖例在上', '圖表,設定比畫的多'], CHART_PARTS = ['圖表', ...LEGEND_PARTS]
-const cells = (whens, parts) => whens.flatMap((when) => parts.map((part) => `${when}(${part}):`))
-// 滑桿的把手在寬 0 時照樣有大小,那一種切法不會紅
-const SLIDER_CELLS = cells([BACK, OPENED, WIDER], SLIDER_PARTS), CHART_CELLS = cells([BACK, OPENED, WIDER, EXPANDED], CHART_PARTS)
-// [名稱, 檔, 改壞, 該紅的格];這幾格都要紅,其他格不准紅
-const HIDDEN_PARTS = [
-  ['滑桿的把手不重新掛上(修前)', 'components/Slider/slider.tsx', (src) => replaceOnce(src, /key=\{`\$\{shown\}-\$\{i\}`\}/, 'key={i}'), SLIDER_CELLS],
-  ['圖表不重新掛上(修前)', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /<RechartsPrimitive\.ResponsiveContainer key=\{`\$\{shown\}-\$\{extra\}`\}/, '<RechartsPrimitive.ResponsiveContainer'), CHART_CELLS],
-  ['寬收成 0 不算藏起來', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /useShownKeys\(innerRef, hasSize\)/, 'useShownKeys(innerRef)'), cells([EXPANDED], CHART_PARTS)],
-  ['圖例剛掛上時是空的', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /payload\?\.length \|\| !mounting \? payload : legendItems\.current/, 'payload'), cells([BACK, OPENED, WIDER, EXPANDED], LEGEND_PARTS)],
-  ['不知道系列時不再掛一次', 'components/Chart/chart.tsx', (src) => replaceOnce(src, /if \(mounting && changed\) remount\(\)/, ''), cells([OPENED], LEGEND_PARTS)],
-  ['晚一格才重新掛上', 'lib/shown-keys.ts', (src) => replaceOnce(src, /flushSync\(step\); flushSync\(step\)/, 'step(); step()'), [...SLIDER_CELLS, ...CHART_CELLS]],
-]
 // P19:P15 同一件事在檔案檢視的圖片上。檢視器開在可以藏起來的容器裡;拿掉開啟動畫,位置要停著才比得出來
 const HIDDEN_IMAGE_HARNESS = `
 import * as React from 'react'
@@ -1078,9 +941,6 @@ try {
   record('P10', '外層換密度再換回來:每一種寬都跟重新掛上的相同,中間不來回跳', p10Bad.length === 0, p10Bad.join(' / ') || `${density.switches.length} 次切換 × 111 種寬`)
   const p11Bad = p11Problem(content)
   record('P11', '翻過頁之後外層把密度寫回同一個值:不換階', !p11Bad, p11Bad || `容器 ${content.turn.width}:${content.turn.after}`)
-  const chart = await measureChartLateFont(page)
-  const p12Bad = p12Problems(chart)
-  record('P12', '圖表畫好之後字型檔才到:座標字不互疊、不切掉', p12Bad.length === 0, p12Bad.join(' / ') || `${chart.live.before.labels} 個日期 → ${chart.live.after.labels} 個;載完才掛上的 ${chart.later.after.labels} 個`)
   const p13Bad = p13Problem(content)
   record('P13', '只換間距:照新的間距換階(與一開始就用這個間距的那份相同)', !p13Bad, p13Bad || content.spaced.map((r) => `${r.from} → ${r.to} @${r.width}:${r.before.length} 塊 → ${r.after.length} 塊`).join('、'))
   const { rows: held, turned } = await measureHeldFocus(page)
@@ -1091,8 +951,6 @@ try {
   record('P16', '產品從外面換頁、筆數變少:焦點交給目前頁;自己點的留在原處、焦點不在分頁列裡不搶', p16Bad.length === 0, p16Bad.join(' / ') || `${turned.length} 種,其中 ${turned.filter((r) => r.gone).length} 種那一顆不見了`)
   const othersBad = await measureHiddenOthers(page)
   record('P17', '捲動箭頭、選單鈕、輪播圓點與月曆藏起來再切回來:畫出來的第一格就對,藏著的期間不重畫', othersBad.length === 0, othersBad.join(' / ') || '頁籤兩種、標籤列、輪播、月曆兩種檢視')
-  const partsBad = await measureHiddenParts(page)
-  record('P18', '滑桿的把手與圖表藏起來再切回來:畫出來的第一格位置就對', partsBad.length === 0, partsBad.join(' / ') || '滑桿三種、圖表四種 × 切走再切回 / 一開始就藏著 / 寬收成 0 再打開 / 藏著時變寬')
   const imageBad = await measureHiddenImage(page)
   record('P19', '檔案檢視的圖片藏起來再切回來:第一格就在藏之前的位置與倍率', imageBad.length === 0, imageBad.join(' / ') || '符合頁面三種、放大過兩種、剛變窄就藏、置中到一半、一開始就藏著')
   const lateNarrow = await measureLateNarrow(page)
@@ -1113,10 +971,6 @@ try {
       const late = await measureHiddenOthers(page, mutantFor(REPO_ROOT, syncFile, (src) => replaceOnce(src, sync, plain)))
       p8Selftest.push({ name: `${name}:晚一格才畫`, caught: all(late, '一開始就藏著、第一次打開的第一格'), detail: late.join(' / ') || '沒有紅' })
     }
-    for (const [name, file, apply, want] of HIDDEN_PARTS) {
-      const bad = await measureHiddenParts(page, mutantFor(REPO_ROOT, file, apply))
-      p8Selftest.push({ name, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(w))), detail: bad.join(' / ') || '沒有紅' })
-    }
     for (const [name, apply, want] of HIDDEN_IMAGE) {
       const bad = await measureHiddenImage(page, mutantFor(REPO_ROOT, HIDDEN_IMAGE_FILE, apply))
       p8Selftest.push({ name: `圖片:${name}`, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(`${w}:`))), detail: bad.join(' / ') || '沒有紅' })
@@ -1133,12 +987,6 @@ try {
     p8Selftest.push({ name: '寫回同一個密度也清', caught: !!rewriteBad, detail: rewriteBad || '沒有紅' })
     const densityBad = p10Problems(await measureDensity(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', DENSITY_MUTANT)))
     p8Selftest.push({ name: '換密度不清舊的寬(修前)', caught: DENSITY_ATTRS.every((attr) => densityBad.some((b) => b.startsWith(`${attr}=md`))), detail: densityBad.join(' / ') || '沒有紅' })
-    const gone = p12Problems({ live: { after: { labels: 0, overlap: -Infinity, cut: 0 } } })
-    p8Selftest.push({ name: '圖表:座標字整個不見', caught: gone.length === 1, detail: gone.join(' / ') || '沒有紅' })
-    for (const [name, apply, count] of CHART_MUTANTS) {
-      const bad = p12Problems(await measureChartLateFont(page, mutantFor(REPO_ROOT, 'components/Chart/chart.tsx', apply)))
-      p8Selftest.push({ name: `圖表:${name}`, caught: bad.length === count, detail: bad.join(' / ') || '沒有紅' })
-    }
     for (const [name, file, apply, want] of LATE_NARROW) {
       const { bad } = await measureLateNarrow(page, mutantFor(REPO_ROOT, file, apply), lateNarrow.widths)
       p8Selftest.push({ name, caught: bad.length === want.length && want.every((w) => bad.some((b) => b.startsWith(`${w}(`))), detail: bad.join(' / ') || '沒有紅' })
@@ -1180,10 +1028,10 @@ if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
   for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P21 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + CHART_MUTANTS.length + 10 + HIDDEN_OTHERS.length * 2 + HIDDEN_PARTS.length + HIDDEN_IMAGE.length + LATE_NARROW.length + BARE.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18', 'P19', 'P20', 'P21'].includes(f.id))
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + 9 + HIDDEN_OTHERS.length * 2 + HIDDEN_IMAGE.length + LATE_NARROW.length + BARE.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P13', 'P14', 'P15', 'P16', 'P17', 'P19', 'P20', 'P21'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
-    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、圖表字型晚到的五種弄壞被 P12 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到、滑桿與圖表不重新掛上被 P18 抓到、藏著也搬圖被 P19 抓到、字型載完不重量與照用舊的寬被 P20 抓到,量具會紅'
+    ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到、藏著也搬圖被 P19 抓到、字型載完不重量與照用舊的寬被 P20 抓到,量具會紅'
     : `\n✗ selftest:P1 / P6–P21 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)

@@ -3,9 +3,6 @@ import * as RechartsPrimitive from 'recharts'
 import { cn } from '@/lib/utils'
 import { CATEGORICAL_HUES, CAT_SOLID_TOKENS, type CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
-import { hasSize } from '@/design-system/lib/when-laid-out'
-import { useShownKeys } from '@/design-system/lib/shown-keys'
-import { onFontsLoaded } from '@/design-system/lib/font-load'
 
 /**
  * Chart — shadcn-style wrapper over Recharts + 本 DS token(來源:https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/chart.tsx#L366-L373)
@@ -38,15 +35,7 @@ export type ChartConfig = {
   )
 }
 
-type ChartContextProps = {
-  config: ChartConfig
-  /** 圖例上一次真的列出的系列。圖表重新掛上時圖例先照它撐出該有的高(見 ChartLegendContent) */
-  legendItems: React.MutableRefObject<RechartsLegendPayloadItem[] | undefined>
-  /** 藏起來再切回來、正在重新掛、還沒畫出來的那一步 */
-  mounting: boolean
-  /** 照新的系列再掛一次;同一次再出現叫幾次都只掛一回,系列分批到也不會一直重來 */
-  remount: () => void
-}
+type ChartContextProps = { config: ChartConfig }
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
 
@@ -91,58 +80,6 @@ function usePieOutOfTabOrder(ref: React.RefObject<HTMLDivElement | null>) {
   }, [ref])
 }
 
-/**
- * 字型檔比圖表晚到時,座標字重量、軸重排。
- * 為什麼要擠快取:Recharts 把量過的字寬存在整頁共用的快取,鍵裡沒有「字型載完」;清快取的函式在 `DOMUtils.js` 裡,套件入口沒匯出。兩步都只用公開的東西:
- *   ① 用它的 `Text` 量滿 2000 筆用不到的字(1999 個字 + 它自己會量的空白),把舊的全部擠掉。剛好填滿、每次換方向,
- *      同一頁的第二張圖與之後每次載完就都命中、只補量被擠掉的那幾筆;多一個或同方向會每次從頭量 2000 次;
- *   ② 給圖表的高差 0.01px、下兩格還原,座標軸才會重讀(它只在尺寸、資料變時重畫;進場動畫照走,不從頭來)。
- * 依賴 recharts 3.11.3:`es6/util/DOMUtils.js:9`「cacheSize: 2000,」。它改掉這個數(或快取的寫法)時 `test:pagination-invariants` 的 P12 會紅;
- * 套件入口哪天匯出 `clearStringCache`,① 就換成呼叫它。
- * 試過、不行(2026-12-26 實測):鍵裡的字距換寫法 —— `0px` 讀回來一樣是 `normal`,真的改成 0.001px,座標軸也只在掛上時讀一次
- * (`es6/cartesian/CartesianAxis.js:455-470`);再換 key 整張重掛才有效,但長條會從 0 重長一次、開著的提示被關掉。
- */
-const TEXT_CACHE_SIZE = 2000
-const REMEASURE_NUDGE = 0.01
-// 整頁一份,跟那個快取一樣:字型載完幾次、快取清到第幾次。載完當下沒有圖表在畫面上,之後才掛的那張也要先清
-let fontLoads = 0
-let cleared = 0
-let watching = false
-
-function useRemeasureOnFontsLoaded() {
-  const sizeRef = React.useRef({ width: 0, height: 0 })
-  // 0 = 平常;其餘 = 正在為第幾次載完重量
-  const [round, setRound] = React.useState(() => (cleared === fontLoads ? 0 : fontLoads))
-  React.useEffect(() => {
-    if (!watching) {
-      watching = true
-      onFontsLoaded(() => { fontLoads += 1 })
-    }
-    return onFontsLoaded(() => setRound(fontLoads))
-  }, [])
-  React.useEffect(() => {
-    if (!round) return
-    cleared = round
-    // 圖表的尺寸進它自己的 store、下一格才通知座標軸,所以隔兩格再還原
-    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => setRound(0)) })
-    return () => cancelAnimationFrame(frame)
-  }, [round])
-  const { width, height } = sizeRef.current
-  return {
-    onResize: (w: number, h: number) => { sizeRef.current = { width: w, height: h } },
-    aspect: round && height > 1 ? width / (height - REMEASURE_NUDGE) : undefined,
-    clearTextCache: round ? (
-      // textTransform:快取鍵含它,才不會跟圖表自己的「0」「12」與空白撞在一起、留住舊的。
-      // 寫 inherit = 沒改樣子:量字的那個元素整頁共用、樣式會留在上面,寫別的值會改到圖表之後量的字
-      <svg key={round} className="hidden" aria-hidden>
-        <RechartsPrimitive.Text width={Number.MAX_SAFE_INTEGER} style={{ textTransform: 'inherit' }}>
-          {Array.from({ length: TEXT_CACHE_SIZE - 1 }, (_, i) => (round % 2 ? i : TEXT_CACHE_SIZE - 2 - i)).join(' ')}
-        </RechartsPrimitive.Text>
-      </svg>
-    ) : null,
-  }
-}
-
 const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
   ({ id, className, children, config, ...props }, ref) => {
     const uniqueId = React.useId()
@@ -150,14 +87,9 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
     // 外面的 ref 拿到同一個元素;清理函式照 React 自己的規則跑
     React.useImperativeHandle(ref, () => innerRef.current as HTMLDivElement, [])
     usePieOutOfTabOrder(innerRef)
-    const { clearTextCache, ...remeasure } = useRemeasureOnFontsLoaded()
     const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`
-    // 藏起來或寬收成 0 時 Recharts 量到 0、把整張圖拿掉;切回來那一次,在畫之前就重新掛好
-    const [shown, mounting] = useShownKeys(innerRef, hasSize)
-    const legendItems = React.useRef<RechartsLegendPayloadItem[]>()
-    const [extra, setExtra] = React.useState(0)
     // Memoize provider value(2026-04-22 D3 perf audit):避免 render 重建 wrapper object
-    const ctxValue = React.useMemo(() => ({ config, legendItems, mounting, remount: () => setExtra(shown) }), [config, mounting, shown])
+    const ctxValue = React.useMemo(() => ({ config }), [config])
     // 開發期:系列名撞原料色名就警告(見上方 isRawColorKey;只印訊息,不改行為)
     useDevEffect(() => {
       if (process.env.NODE_ENV === 'production') return
@@ -200,8 +132,7 @@ const ChartContainer = React.forwardRef<HTMLDivElement, ChartContainerProps>(
           {...props}
         >
           <ChartStyle id={chartId} config={config} />
-          {clearTextCache}
-          <RechartsPrimitive.ResponsiveContainer key={`${shown}-${extra}`} {...remeasure}>
+          <RechartsPrimitive.ResponsiveContainer>
             {children}
           </RechartsPrimitive.ResponsiveContainer>
         </div>
@@ -433,18 +364,8 @@ interface ChartLegendContentProps extends React.ComponentProps<'div'> {
 
 const ChartLegendContent = React.forwardRef<HTMLDivElement, ChartLegendContentProps>(
   ({ className, hideIcon = false, payload, verticalAlign = 'bottom', nameKey }, ref) => {
-    const { config, legendItems, mounting, remount } = useChart()
-    // Recharts 的圖例剛掛上就量自己,系列晚一步才到:量到空的會先不留位置、下一格才補。重新掛的那一步先照上次的系列畫,
-    // 量到的高才對;系列到了發現跟上次不同(第一次打開、藏著時換過)就照新的再掛一次。都在畫出來之前
-    const items = payload?.length || !mounting ? payload : legendItems.current
-    React.useLayoutEffect(() => {
-      if (!payload?.length) return
-      const names = (list?: RechartsLegendPayloadItem[]) => list?.map((item) => `${item.dataKey} ${item.value}`).join()
-      const changed = names(legendItems.current) !== names(payload)
-      legendItems.current = payload
-      if (mounting && changed) remount()
-    }, [payload, legendItems, mounting, remount])
-    if (!items?.length) return null
+    const { config } = useChart()
+    if (!payload?.length) return null
 
     return (
       <div
@@ -455,7 +376,7 @@ const ChartLegendContent = React.forwardRef<HTMLDivElement, ChartLegendContentPr
           className,
         )}
       >
-        {items.map((item) => {
+        {payload.map((item) => {
           const key = `${nameKey || item.dataKey || 'value'}`
           const itemConfig = getPayloadConfig(config, item, key)
           return (
