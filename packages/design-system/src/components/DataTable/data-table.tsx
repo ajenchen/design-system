@@ -3361,7 +3361,7 @@ function DataTableInner<TData extends RowData>(
     const measure = whenLaidOut(body, measureScrollbarGutters, () => {
       // 藏著時捲動位置也讀到 0:剛捲完就藏起來,虛擬化器在藏著的時候才讀那一次「停在哪」,記成停在最上面 → 再打開掛的是最上面那幾列,
       // 看得到的那一段停在灰色佔位。瀏覽器還原位置不送捲動事件,對不上就補發一次,當場換成內容(同切密度那一段)
-      awayRef.current.show()
+      awayRef.current.show?.(body)
       const known = virtualizerRef.current?.scrollOffset
       if (known != null && Math.abs(known - body.scrollTop) > 1) body.dispatchEvent(new Event('scroll'))
       // 分批補列要等「位置 60ms 沒變」才補滿,而藏著時位置讀到 0、再打開又跳回來,看起來一直在動:快捲途中藏起來會從頭等,
@@ -3989,7 +3989,7 @@ function DataTableInner<TData extends RowData>(
   const wasVirtualRef = React.useRef(useVirtual)
   // 整張表藏著(分頁籤切走)時捲動盒讀到 0、寫不進去:用藏之前記下的。`top` = 該在的位置、`seen` = 捲動盒最後送來的位置(NaN = 它後來又捲過,
   // 那一筆藏著才送到),都由捲動事件記;`heights` = 整張都畫的換行表每一列的高,由瀏覽器告訴我們
-  const awayRef = React.useRef({ top: 0, seen: 0, heights: new Map<unknown, number>(), ids: null as unknown, show: () => {} })
+  const awayRef = React.useRef({ top: 0, seen: 0, heights: new Map<unknown, number>(), ids: null as unknown, show: null as ((box: HTMLElement) => void) | null })
   const isAway = () => centerBodyRef.current?.clientHeight === 0
   // 關掉的虛擬化器記的位置是舊的,整張都畫時讀捲動盒
   const topNow = () => (wasVirtualRef.current ? virtualizerRef.current?.scrollOffset : isAway() ? awayRef.current.top : centerBodyRef.current?.scrollTop) ?? 0
@@ -4339,7 +4339,7 @@ function DataTableInner<TData extends RowData>(
     // 每次 scroll 事件記一次視窗頂端錨點、補償旗標歸零(密度觀察者用;BL-181,見 scrollAnchorRef)。垂直位置沒變就不重算(橫捲不影響頂端那一列)
     compensatedSinceScrollRef.current = false
     const store = awayRef.current
-    if (cb.clientHeight) store.show() // 剛打開的第一筆可能比尺寸的通知先到
+    if (cb.clientHeight) store.show?.(cb) // 剛打開的第一筆可能比尺寸的通知先到
     store.seen = cb.clientHeight ? store.top = cb.scrollTop : NaN
     if (cb.scrollTop !== scrollAnchorRef.current?.top) {
       scrollAnchorRef.current = readTopAnchor(virtualizerRef.current, cb)
@@ -4982,18 +4982,19 @@ function DataTableInner<TData extends RowData>(
     wasVirtualRef.current = useVirtual
     const box = centerBodyRef.current, { away } = heldRowRef.current, held = heldRow, store = awayRef.current
     heldRowRef.current = { rows: null }
-    if (store.ids !== rowIds) store.show = () => {}
+    // `show` 會留著,捲動盒由呼叫的人給:這裡只要有一個函式用到 box,留著的都連帶抓著它,產品拿著 `table` 時關掉的表就收不回來
+    if (store.ids !== rowIds) store.show = null
     store.ids = rowIds
     if (!held || !box) return
     const top = virtualizer.scrollOffset
-    const show = () => { box.scrollTop = useVirtual ? top! : scrollTopFor(rowsDrawn(box), held, rowIds) ?? 0 }
-    if (!away) { if (!useVirtual) show(); return }
+    const show = (box: HTMLElement) => { box.scrollTop = useVirtual ? top! : scrollTopFor(rowsDrawn(box), held, rowIds) ?? 0 }
+    if (!away) { if (!useVirtual) show(box); return }
     store.heights = new Map(held.sizes.map(({ key, size }) => [key, size]))
     store.top = scrollTopFor(rowsStacked(rowIds, store.heights, resolvedEstimate), held, rowIds)!
-    store.show = () => {
-      store.show = () => {}
+    store.show = (box) => {
+      store.show = null
       // 瀏覽器先放回藏之前的位置。不在那裡 = 打開的同時產品自己捲過(停在剛新增的那一列),照產品的
-      if (!(Math.abs(box.scrollTop - Math.min(store.seen, box.scrollHeight - box.clientHeight)) > 1)) show()
+      if (!(Math.abs(box.scrollTop - Math.min(store.seen, box.scrollHeight - box.clientHeight)) > 1)) show(box)
     }
   })
   // 整張都畫的換行表:每一列多高由瀏覽器告訴我們(藏起來時回報的 0 不算)
