@@ -157,7 +157,7 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 
 **跟頁首的置中基準不同,看裡面裝什麼**(0.1.0-beta.168 BL-657【AI 推導,依實量】):列裡裝一行字加純圖示鈕(列尾操作一律純圖示)→ 看得到的區域置中;頁首裝控制項、帶字的鈕跟圖示鈕並排 → 含線的整框置中(`../../patterns/header-canonical/header-canonical.spec.md`「3. Vertical rhythm」)。實量(2026-12-22 展示「列操作」三列 × 兩種密度,墨水中線):格裡的字跟純圖示鈕在兩種基準下都差 0.5px,換成含線整框沒有比較齊;帶字的鈕跟純圖示鈕在看得到的區域差 1px、含線整框差 0,這就是頁首不用本條的原因。
 
-**垂直對齊 `verticalAlign`**(每一張表)。兩步:先看欄,決定整張表;再看列,決定那一列。DS 永遠不量內容來決定對齊(開發時實量只用來提醒);三態決議只住 `lib/vertical-align.ts` 的 `resolveVerticalAlign`(下表括號裡「怎麼算可編輯、怎麼算換行」是【AI 推導】):
+**垂直對齊 `verticalAlign`**(每一張表)。兩步:先看欄,決定整張表;再看列,決定那一列 —— 只有這兩層,不在欄的層級各自決定。DS 永遠不量內容來決定對齊(開發時實量只用來提醒);三態決議只住 `lib/vertical-align.ts` 的 `resolveVerticalAlign`(下表括號裡「怎麼算可編輯、怎麼算換行」是【AI 推導】):
 
 | 這張表的欄 | 不寫 = 自動 | `"top"` | `"middle"` = 產品宣告「列高不因內容而變」 |
 |---|---|---|---|
@@ -445,9 +445,8 @@ preserveSelectionOnFilter?: boolean   // default false
 
 ### 四、互動
 
-- click checkbox → toggle 該 row;header checkbox click → toggle 全可見
 - **shift-click checkbox** → 從 anchor row 到當前 row 區間選(內部 track anchor)
-- **整 cell 區可點擊**(canonical):選取格的 padding 任何位置(不只視覺 checkbox 本體)點擊都觸發 toggle / select,表頭全選格同理;整列不是點擊範圍(九、L2 禁止事項)。依據 = user 2026-09-24 的反問(四家對照見 `../../../ds-canonical/references/hit-area-canonical.md`「適用範圍:這條規則管控件,不管表格的格」)。閘 `scripts/gates/browser/data-table-invariants.mjs` I34。
+- **整 cell 區可點擊**(canonical):選取格的 padding 任何位置(不只視覺 checkbox 本體)點擊都觸發 toggle / select,表頭全選格同理;❌ 不直接點列選取(預防誤觸,只有選取格與鍵盤)。依據 = user 2026-09-24 的反問(四家對照見 `../../../ds-canonical/references/hit-area-canonical.md`「適用範圍:這條規則管控件,不管表格的格」)。閘 `scripts/gates/browser/data-table-invariants.mjs` I34。
   - **不觸發的**:disabled row;沒有全選時的表頭選取格 —— `single` 模式一次只能選一列、沒有「全選」這回事,多選但產品收掉全選(三、全選邏輯末段,2026-12-11 BL-408)也一樣,表頭選取格與「可選的列為 0」時一樣停用、不畫勾選框(不畫只限沒有全選時;「可選的列為 0」時勾選框照畫、只是停用)。
   - **點在 checkbox / radio 本身**由它自己切換,格子略過、不再切一次(`data-table.tsx` `SELECT_CELL_OWN_CLICK`);兩者都不擋冒泡 —— 擋了,別的浮層「點外面關閉」會失效(BL-214)。
   - **試算表模式也一樣**:點選取格(勾選框或空白處)一下就切換這一列,不先選格,格游標不動 —— 選取欄不是格游標的停靠點(user 2026-11-27 原話片段,逐字:「但其實試算表類型最前面若有checkbox其實也不會有選取態，應該是點了就toggle比較直覺，其也沒必要被選取？」;總原則見「格的主要動作:整格是點擊範圍」)。閘同檔 I44(test-only 範例「開關與勾選框（試算表模式）」)。
@@ -479,10 +478,6 @@ preserveSelectionOnFilter?: boolean   // default false
 - Selection 變更可選 `aria-live="polite"` 通知(consumer-implemented)
 - **Multi mode 用 Checkbox / Single mode 用 Radio**,兩者同一個尺寸:表格 `size="lg"` 用 lg、其餘用 md(`data-table.tsx` 選取格的 `checkboxSize`)。Single mode 內部 wrap `RadioGroupPrimitive.Root` 提供 context(它的根**不是** Tab 停點),header checkbox 抑制(single 無「全選」概念)。
 - **單選的 Tab 停點**(2026-12-10,BL-366):整組圓鈕只佔一個停點 = 選中的那一列;沒有選中、或選中的那一列沒畫出來(虛擬捲動)/ 不可選 → 畫出來、可選的第一列(「畫出來」含畫面外預先掛著的緩衝列);方向鍵移動並選取(Radix RadioGroup)。對齊 W3C APG 單選群組(<https://www.w3.org/WAI/ARIA/apg/patterns/radio/>)「If a radio button is checked, focus is set on the checked button.」「If none of the radio buttons are checked, focus is set on the first radio button in the group.」。所以 Tab 依序 = 根節點 → 表頭控件 → 圓鈕 → 中間捲動區(捲得動時),Shift+Tab 反向走出表格。閘 `scripts/gates/browser/data-table-header-scroll-sync.mjs` A5(單選 / 多選 × 表頭有 / 沒有控件:正向走得到表頭每一個控件、反向走得出表格)。
-
-### 九、L2 禁止事項
-
-- ❌ 不用 hover-show checkbox(always visible canonical);❌ 不直接 row click 選取(預防誤觸,只 checkbox / 鍵盤)
 
 ## L4:Advanced Filter(進階篩選 panel)
 
@@ -728,12 +723,8 @@ Row drag + column reorder + TreeView 共用 `lib/drag-visual.ts`:source `opacity
 
 ## 禁止事項
 
-- ❌ 外層已有外框時不再加一層（`bordered={false}`,見「六、外框規則」）
 - ❌ 非 inlineEdit table 的 body cell 之間不加垂直分隔線——靠 header 建立的欄位邊界引導即可。inlineEdit table 的 body cells **4 邊均有 1px divider**，因為每個 cell 都是可進入的獨立 editing surface
 - ❌ Tag 不可被外層 overflow-hidden 裁掉邊框——Tag 自身 shrink + 內部文字 truncate
-- ❌ 數字欄位不靠左對齊——靠右才能縱向比較
-- ❌ 不在欄的層級決定垂直對齊——對齊只有整張表(`verticalAlign` × 欄定義)與逐列(錯誤 / 產品宣告)兩層(第四節「垂直對齊」)
-- ❌ 無高度約束時不要期待 header 固定或虛擬捲動——這是模式的取捨
 
 ## Anatomy 結構例外
 
