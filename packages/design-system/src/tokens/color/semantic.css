@@ -358,9 +358,6 @@
   --border-hover:         var(--color-neutral-6);  /* input、checkbox、radio hover 邊框 */
   --border-opaque:        var(--color-neutral-5-opaque);  /* 視覺等同 --border (#D9D9D9 on white)但 alpha-immune。何時用:cell bg 非白 (e.g. nested surface;停用灰底用下面那顆) 時,alpha 邊框會跟 bg compositing 致視覺位移。用此 token 維持邊框視覺一致。對齊 Ant colorBorderSecondary solid idiom。一般白底場景仍用 --border (alpha) */
   --border-on-disabled:   var(--color-neutral-5-opaque);  /* 停用灰底上的框。用在哪、為什麼兩個主題的值不同 → components/FieldControlGroup/field-control-group.spec.md「停用的那一格」 */
-  /* 相連的兩格(FieldControlGroup / SegmentedControl)共用一條線時,被蓋住的那格要裁掉多寬。淺色的 --surface 不透明,上面那格蓋得住 → 不裁
-     (initial = 沒有值,讀它的 mask 整條失效;styles/base.css `seam-yield-*`);深色的 --surface 與 --border 都半透明,兩格各畫一條會疊亮 → 裁一個欄位框寬。 */
-  --seam-yield:           initial;
   /* 自己會捲又用 --surface 的框(`bg-scroller-surface`)怎麼畫底:淺色不透明 → 一般底色(瀏覽器判得對滑塊的黑白,直角的框開始捲動也不用等網頁程式);
      深色半透明 → 底圖。為什麼 → components/ScrollArea/scroll-area.spec.md「邊界案例」。 */
   --surface-scroller:     var(--surface);
@@ -489,7 +486,6 @@
   /* Surface */
   --canvas:               var(--color-neutral-1-opaque);
   --surface:              var(--white-a08);
-  --seam-yield:           var(--field-border-width);  /* 為什麼只有深色有值:見 ② 的同名說明 */
   --surface-scroller:     linear-gradient(var(--surface), var(--surface));  /* 為什麼跟淺色不同寫法:見 ② 的同名說明 */
   --border-on-disabled:   var(--color-neutral-5);  /* 為什麼跟淺色不同值:見 ② 的同名說明 */
   --surface-raised:       var(--color-neutral-3-opaque);

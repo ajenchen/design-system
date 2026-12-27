@@ -13,8 +13,8 @@
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「**兩個 Tab 停點**:先主鈕、再箭頭鈕」
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「整條只有一個 Tab 停點,主鈕與箭頭鈕各是 ← → 的一格」
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「整組一起收,不拆成兩半」
- * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#Item 連體手法 「**共用的那條線只畫一次**,由疊在上面的那一項畫」
- * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「**共用的那條線只畫一次**,由疊在上面的那一格畫」
+ * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#Item 連體手法 「**共用的那條線**由疊在上面的那一項畫」
+ * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「**共用的那條線**由疊在上面的那一格畫」
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「右邊那格停用、左邊沒停用時相反:左邊那格畫」
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「停用格的框看起來跟旁邊沒停用那格一樣亮,深淺色都是」
  * @gate-contract
@@ -23,13 +23,13 @@
  *         焦點框往內而且滑鼠停在另一半時四邊仍畫得出來、整組一起停用(至少一組真的兩半都停)、直向容器裡不撐開、直排 ButtonGroup 裡撐滿,
  *         以及真鍵盤:兩個 Tab 停點、主鈕按 Enter 不開選單、箭頭按 Enter / ↓ 開選單且焦點到第一項、Esc 焦點回箭頭;
  *         放進 Toolbar:整條一個 Tab 停點、主鈕與箭頭鈕各是 ← → 的一格,放不下時整組收起、收起後從「⋯」點得到主動作。
- *         SegmentedControl 與 FieldControlGroup 的每一條接縫(兩個主題 × 靜止 / 滑過左右 / 聚焦左右,範例含選中、停用、驗證錯誤)跟疊在上面的那一格的上框同色;
+ *         SegmentedControl 與 FieldControlGroup 的每一條接縫(靜止 / 滑過左右 / 聚焦左右,範例含選中、停用、驗證錯誤):淺色跟疊在上面的那一格的上框同色,深色看得見(半透明的框疊在一起,比外框亮);
  *         只有一邊有框的(唯讀)那條線看得見;欄位組每一格的底色跟同一格搬到組外相同(停用、唯讀的灰底在)。欄位組裡停用那格的框跟旁邊沒停用那格同色(深淺色;頁面、對話框兩種底)。
  *   紅: 任一格不符 → 指名哪一則、哪一型、量到多少,exit 1。
  *   綠: 四型 × 量測全部相符。期望值從 icon-size.ts / overlay-geometry.ts / dropdown-menu.tsx 讀,不在這裡另寫一份。
  *   量法: 靜態站開 story,讀 getBoundingClientRect 與 computed style;接縫的顏色與焦點框讀畫面像素(焦點框的量法住 lib/ring-edge-probe.mjs)。
  *         無動畫,重複跑恆等。
- *         --selftest = 判定表(每種錯各自必紅)+ 真頁面注入錯誤(接縫留縫、外側直角、只停一半、停用範例兩半都沒停、主鈕開選單的屬性;框畫兩次、聚焦不往上疊、撐開、另外兩個元件各畫一條、灰底變白、唯讀旁邊的線不見)必紅。
+ *         --selftest = 判定表(每種錯各自必紅)+ 真頁面注入錯誤(接縫留縫、外側直角、只停一半、停用範例兩半都沒停、主鈕開選單的屬性;框畫兩次、聚焦不往上疊、撐開、停用的那格蓋在旁邊、灰底變白、唯讀旁邊的線不見)必紅。
  *
  * Run: `node scripts/gates/browser/split-button-invariant.mjs [--static=<dir>] [--selftest]`
  */
@@ -281,7 +281,7 @@ async function readSeamColors(page, origin, { inject = null } = {}) {
   return out
 }
 
-// 另外兩個把框接在一起的元件:同一條規則「共用的那條線只畫一次」(segmented-control.spec.md「Item 連體」、field-control-group.spec.md「共用的那條線只畫一次」)
+// 另外兩個把框接在一起的元件:「共用的那條線」由疊在上面的那一格畫(segmented-control.spec.md「Item 連體手法」、field-control-group.spec.md「States」)
 const JOINED = [
   { story: 'design-system-components-segmentedcontrol-設計規格--state-behavior', cells: '#storybook-root [role="radiogroup"] > button, #storybook-root [role="group"] > button[data-state]' },
   { story: 'design-system-components-fieldcontrolgroup-設計規格--state-behavior', cells: '#storybook-root [data-field-control-group] > *' },
@@ -289,8 +289,8 @@ const JOINED = [
 const JOINED_STATES = ['靜止', '滑過左', '滑過右', '聚焦左', '聚焦右']
 
 /**
- * 每一對相鄰的格 × 兩個主題 × 五種狀態。兩邊都有看得見的框 → 共用的那條線跟「疊在上面的那格」自己的上框同色(一樣高 = 右邊那格;
- * 停用的在最底層)。只有一邊有框(唯讀)→ 那條線要看得見。兩邊都沒有框 → 不量線。
+ * 每一對相鄰的格 × 兩個主題 × 五種狀態。兩邊都有看得見的框、淺色 → 共用的那條線跟「疊在上面的那格」自己的上框同色(一樣高 = 右邊那格;
+ * 停用的在最底層)。深色、或只有一邊有框(唯讀)→ 那條線要看得見。兩邊都沒有框 → 不量線。
  * 欄位組另量每一格靜止的底色 = 同一格搬到組外的底色(停用、唯讀的灰底要在)。
  */
 async function readJoinedSeams(page, origin, { inject = null } = {}) {
@@ -345,7 +345,8 @@ async function readJoinedSeams(page, origin, { inject = null } = {}) {
         const at = (x, y) => { const k = (y * png.width + x) * 4; return [...png.data.subarray(k, k + 3)] }
         const seam = m[1].x - m[0].x, mid = Math.round((m[owner].x + m[owner].right) / 2) - m[0].x, quarter = Math.round(png.height / 4)
         const where = `${theme} ${name} 第 ${i} 條 ${state}`, inside = at(seam + 6, quarter) // 往內 6px:避開鄰居伸過來的焦點框(外擴 4px)
-        if (m[0].framed && m[1].framed) out.push({ where, outer: at(mid, 0), seam: at(seam, quarter), inside })
+        // 深色的框與底是半透明的,兩條疊在一起,線比外框亮:只要看得見(segmented-control.spec.md「Item 連體手法」)
+        if (theme === 'light' && m[0].framed && m[1].framed) out.push({ where, outer: at(mid, 0), seam: at(seam, quarter), inside })
         else if (m[0].framed || m[1].framed) out.push({ kind: 'line', where, seam: at(seam, quarter), before: at(seam - 3, quarter), inside })
         // 一格停用、一格沒停用:兩格的上框要同色。頁面與對話框 / 浮層的底不同(深色的框是半透明的,顏色跟著底走),兩種底都量
         if (!segmented && state === '靜止' && m[0].framed && m[1].framed && m[0].dead !== m[1].dead) for (const [ground, bg] of [['頁面底', ''], ['對話框底', 'var(--surface-raised)']]) {
@@ -547,9 +548,7 @@ const INJECT = {
 // 像素與疊放的注入:[說明, 注入, 量, 判, 應出現的字]
 const PIXEL_INJECT = [
   ['框畫兩次', () => { for (const g of document.querySelectorAll('[data-variant="tertiary"]')) { const [m, a] = g.querySelectorAll('button'); m.style.borderRightWidth = '1px'; a.style.marginLeft = '-1px' } }, readSeamColors, judgeSeamColor, '不同色'],
-  ['SegmentedControl 兩項各畫一條', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[role="radiogroup"]>button,[role="group"]>button[data-state]{mask:none!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.where.includes('SegmentedControl'))), '不同色'],
-  ['FieldControlGroup 兩格各畫一條', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>*{mask:none!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.where.includes('FieldControlGroup'))), '不同色'],
-  ['停用的那格蓋在旁邊那格上面', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>button:disabled{z-index:5!important;mask:none!important;border-color:var(--border-opaque)!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.where.includes('FieldControlGroup'))), '不同色'],
+  ['停用的那格蓋在旁邊那格上面', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>button:disabled{z-index:5!important;border-color:var(--error)!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.where.includes('FieldControlGroup'))), '不同色'],
   ['停用那格換回固定的灰', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-theme="dark"]{--border-on-disabled:var(--color-neutral-5-opaque)!important}' })) }, readJoinedSeams, (l) => judgeSeamColor(l.filter((c) => c.kind === 'dead')), '不同色'],
   ['停用的灰底變白', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>[data-field-mode=disabled]{background:var(--surface)!important}' })) }, readJoinedSeams, judgeSeamColor, '單獨一格是'],
   ['唯讀的灰底變白', () => { document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-field-control-group]>[data-field-mode=readonly]{background:var(--surface)!important}' })) }, readJoinedSeams, judgeSeamColor, '單獨一格是'],

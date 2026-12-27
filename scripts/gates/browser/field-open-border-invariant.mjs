@@ -934,7 +934,7 @@ async function runDisabledMember({ who, target, group, at, focusable = false, ra
     instrument(name, String(error?.message ?? error).split('\n')[0].slice(0, 300))
   }
 }
-/** 停用那格兩邊都是驗證錯誤的欄位:靜止、滑鼠停在停用那格上,兩格錯誤的四邊像素 = --error。深色另量一次:那條線靠 `seam-yield-*` 讓出來,不是靠疊放 */
+/** 停用那格兩邊都是驗證錯誤的欄位:靜止、滑鼠停在停用那格上,兩格錯誤的四邊像素 = --error。深淺色各量一次 */
 async function runBetweenErrors(mode) {
   const name = 'S 停用的下拉夾在兩格驗證錯誤中間(夾具)'
   const themes = mode === 'real' ? ['light', 'dark'] : ['light']

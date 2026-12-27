@@ -289,16 +289,6 @@
       "why": "元素自己會捲又用 --surface 當底時怎麼畫,顏色就是 --surface:隨明暗主題切換(淺色不透明,一般底色;深色半透明,同一個顏色的底圖,瀏覽器才不會把自動隱藏的捲軸畫成黑滑塊)。經 semantic.css 的 bg-scroller-surface 用,產品寫 class、不讀這顆"
     },
     {
-      "match": "--seam-l",
-      "class": "ignore",
-      "why": "工具類 seam-yield-left / seam-yield-right(styles/base.css)自己傳給自己的內部變數:要裁掉的左欄多寬,值就是 --seam-yield 那一顆。元件只掛類名,不讀也不寫它,不是設計數值"
-    },
-    {
-      "match": "--seam-r",
-      "class": "ignore",
-      "why": "工具類 seam-yield-left / seam-yield-right(styles/base.css)自己傳給自己的內部變數:要裁掉的右欄多寬,值就是 --seam-yield 那一顆。元件只掛類名,不讀也不寫它,不是設計數值"
-    },
-    {
       "match": "--border-on-disabled",
       "class": "shared",
       "owner": "color",
@@ -309,18 +299,6 @@
       "dsReaders": "any",
       "scale": "--border-",
       "why": "停用灰底上的框:隨明暗主題切換、屬於框線那一組 → 語意色。產品不讀,只在欄位接成一排時用;兩個主題的值為什麼不同住 components/FieldControlGroup/field-control-group.spec.md「停用的那一格」"
-    },
-    {
-      "match": "--seam-yield",
-      "class": "shared",
-      "owner": "color",
-      "home": "tokens/color/semantic.css",
-      "target": "tokens/color/semantic.css",
-      "spec": "tokens/color/color.spec.md",
-      "product": "no",
-      "dsReaders": "any",
-      "secondReader": "components/SegmentedControl/segmented-control.tsx",
-      "why": "相連的兩格共用一條線時,被蓋住的那格要裁掉多寬:隨明暗主題切換(深色的 --surface、--border 半透明,兩格各畫一條會疊亮;淺色不透明,不裁),FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-yield-left / seam-yield-right)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
     },
     {
       "match": "--surface",
