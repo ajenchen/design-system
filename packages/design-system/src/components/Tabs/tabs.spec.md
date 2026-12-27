@@ -85,6 +85,8 @@ Tabs 用於在**同一個上下文底下切換平行的視圖**——每個 tab 
 
 **Root 是可收縮的 flex container**(2026-09-12):`Tabs` Root 帶 `flex min-h-0`,分頁列在上、內容在下(直式還沒做,目前只有橫的:傳 `orientation="vertical"`,分頁照樣排成一橫排,讀屏與方向鍵卻變成直的)。Dialog / Sheet 這種高度受限的容器靠「header/footer `shrink-0` + Body `flex-1 min-h-0`」讓 body 內捲(`dialog.spec.md`「內容溢出走 body 捲動」),中間只要夾一層不能收縮的 wrapper,內容就會整包頂出容器;Root 自己可收縮,consumer 不必加 class。不受限的容器裡幾何不變(basis 仍是內容高度)。
 
+**跟別的東西排在一起**(跟標題同一排、靠右、置中、直排靠一側、格線):`scroll` / `menu` 整組照分到的寬排、不凸出外層,放不下就捲動或收進選單;`none`(預設)不會捲,整組維持全部分頁的寬,放不下照「Overflow 模式」不處理 —— 會跟別的東西同一排、可能放不下時用 `scroll` 或 `menu`。底下的內容比較寬時(例:寬表),整組最窄照內容:要它跟著縮,會捲的兩種在 `Tabs` 寫 `min-w-0 max-w-full`,寬的內容自己捲;`none` 不要這樣寫,分頁會蓋到旁邊。同一排誰先讓照 `../../patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級」:旁邊寫 `flex-1` 加下限的(標題、搜尋框)先縮到下限,分頁才讓;依內容寬的跟分頁照比例一起讓。要分頁填滿剩下的寬,`Tabs` 寫 `flex-1`、旁邊的標題就不要也撐開;兩邊都撐開會平分這一排,分頁會提早要捲【AI 推導 2026-12-27】。閘 `scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`beside` 組)。
+
 ```
 TabsList ─┬─ [role=tablist] ─┬─ TabsTrigger  [startIcon?] [label] [suffix?: badge? + endIcon?]
           │                  ├─ TabsTrigger  ...

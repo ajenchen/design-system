@@ -409,6 +409,9 @@ const tabsScrollerStyle = (maskImage: string | undefined): React.CSSProperties =
   WebkitMaskImage: maskImage,
   willChange: maskImage ? 'scroll-position' : undefined,
 })
+// 會捲的兩種模式:一欄 `minmax(0, 1fr)` 的格線,最寬仍是全部分頁、最窄算 0,整組才准比全部分頁窄(跟標題同一排時不凸出外層)。
+// 寫在這一層、不在最外層寫 `min-w-0`:`none` 不會捲,最外層一縮,分頁就超出自己的框、蓋到旁邊的鈕(tabs.spec.md「內部結構」)
+const TABS_SCROLLER_FITS_CLASS = 'grid min-w-0 grid-cols-1'
 const TABS_ARROW_LAYER_CLASS = '[&>[data-overflow-arrow]]:will-change-[opacity]'
 
 // ── Scroll mode ──
@@ -468,7 +471,7 @@ const ScrollTabsList = React.forwardRef<
     // 2026-11-29 有尾端插槽時:捲動區(含兩側箭頭)跟著內容寬、放不下才縮(flex 0 1 auto),插槽緊接在它後面;沒有時撐滿(flex-1)。
     //   灰線一律由外面那一列畫(延伸到插槽底下);那一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在這裡(箭頭的定位框)外面,
     //   箭頭貼捲動區的邊、不貼頁首的邊 —— 2026-11-29 前沒有尾端插槽時這裡就是最外層,頁首內距只能注入在 tablist(跟著內容捲走)。
-    <div className={cn('relative min-w-0', hasEnd ? 'flex-initial' : 'flex-1', TABS_ARROW_LAYER_CLASS)}>
+    <div className={cn('relative', TABS_SCROLLER_FITS_CLASS, hasEnd ? 'flex-initial' : 'flex-1', TABS_ARROW_LAYER_CLASS)}>
       <div
         ref={scrollRef}
         className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
@@ -580,20 +583,22 @@ const MenuTabsList = React.forwardRef<
       {/* 排在捲動容器前面 = 先畫;捲動容器(mask 自成疊放層)蓋在它上面,選中底線不被灰線蓋 */}
       <TabsOverflowBaseline />
       {/* 有尾端插槽時捲動區跟著內容寬、放不下才縮(flex 0 1 auto),插槽才緊接最後一個分頁;沒有時照舊撐滿(flex-1) */}
-      <div
-        ref={scrollRef}
-        className={cn(hasEnd ? 'flex-initial' : 'flex-1', 'min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_MENU_SCROLLER_ROOM_CLASS)}
-        style={tabsScrollerStyle(maskImage)}
-      >
-        <TabsPrimitive.List
-          ref={ref}
-          data-slot="tabs-list"
-          className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, className)}
-          {...props}
-          data-end-room={endShown || canScroll ? TABS_LIST_END_BEFORE_TRAILING : undefined}
+      <div className={cn(TABS_SCROLLER_FITS_CLASS, hasEnd ? 'flex-initial' : 'flex-1')}>
+        <div
+          ref={scrollRef}
+          className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_MENU_SCROLLER_ROOM_CLASS)}
+          style={tabsScrollerStyle(maskImage)}
         >
-          {children}
-        </TabsPrimitive.List>
+          <TabsPrimitive.List
+            ref={ref}
+            data-slot="tabs-list"
+            className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, className)}
+            {...props}
+            data-end-room={endShown || canScroll ? TABS_LIST_END_BEFORE_TRAILING : undefined}
+          >
+            {children}
+          </TabsPrimitive.List>
+        </div>
       </div>
       {/* 兩顆同時出現時 [尾端插槽][⌄](user 2026-11-29「按照規則擺在下拉箭頭左側」);外框同一個常數 = 同幾何 */}
       {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} afterScroller />}

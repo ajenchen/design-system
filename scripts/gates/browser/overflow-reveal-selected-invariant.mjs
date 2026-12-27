@@ -10,6 +10,8 @@
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Hook re-export 「執行中加減項目、變寬變窄都會重算;「…」鈕放在容器旁邊、有溢出才出現就好,不用登記,也不必替它留位。」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#Layout 「分到多寬就在那個寬裡換行、捲動、收進選單或截斷,不凸出外層」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#一排 assist chip(訊息附件以外) 「最長的一顆也不凸出外層」
+ * @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「整組照分到的寬排、不凸出外層」
+ * @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「不會捲,整組維持全部分頁的寬」
  * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#Single-line + Overflow / 長路徑處理(2026-05-10 升級) 「整條照分到的寬截斷、不凸出外層」
  * @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正) 「後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)」
  * @implements packages/design-system/src/components/Field/form-validation.spec.md#Submit 驗證 「捲動是平滑的;系統設「減少動態」時直接到位」
@@ -25,7 +27,7 @@
  *         門檻附近(同一段,BL-1335):分頁 menu / scroll / none × 尾端沒有 / 一直在 / 放不下就不畫、膠囊 menu / scroll,同一個寬不管變窄、變寬、重新掛上都是同一個樣子,停住後不再動。
  *         藏起來再切回來(同一段,2026-12-26):分頁列尾端、列尾、面板標題、整頁框架、工具列的身分(role),真正畫出來的第一格就跟停下後一樣、沿用同一批元素;
  *         藏著時換了寬度、一開始就藏著也一樣(箭頭、選單鈕、輪播、月曆由 pagination-narrow-ladder 的 P17 判)。
- *         標籤列跟別的東西排在一起(同一段):跟標題同一排、靠右、置中、直排靠一側,三種 layout、單獨的與一排按鈕型標籤都不凸出外層;捲動、選單兩種照樣捲得動。麵包屑同一套。
+ *         標籤列跟別的東西排在一起(同一段):跟標題同一排、靠右、置中、直排靠一側,三種 layout、單獨的與一排按鈕型標籤都不凸出外層;捲動、選單兩種照樣捲得動。分頁(捲動、選單)、麵包屑同一套;不會捲的分頁(預設)維持全部分頁的寬:標題還能縮就不凸出,不蓋到右邊的鈕。
  *         側欄群組標題(同一段):長的截成一行、滑過出全文,短的不出;可收合與不可收合同一種。
  *   保證: 水平溢出的那一排(Chip scroll / menu、Tabs scroll / menu、FileViewer 縮圖列)「選到就露出來」——
  *         horizontal-overflow.spec.md「選到就露出來」對齊 B(user 2026-11-11「都先B」):四種輸入
@@ -364,7 +366,8 @@ const listInPage = ([scIndex, itemSel]) => {
 // 回傳推之前 / 推完當下的寬度(讀 getBoundingClientRect 會強制排版:寬度真的變了,我們的 ResizeObserver 才會收到通知)
 const nudgeScrollerWidthInPage = ([scIndex, targetW]) => {
   const sc = document.querySelectorAll('[data-overflow-scroller]')[scIndex]
-  const host = sc?.parentElement
+  // 分頁列 = 同時裝著捲動區與 ⌄ 的那一列(選單模式的捲動區外面還有一層);膠囊列 = 上一層
+  const host = sc?.closest('[data-tabs-inset]') ?? sc?.parentElement
   if (!sc || !host) return null
   const now = sc.getBoundingClientRect().width
   const hostW = host.getBoundingClientRect().width
@@ -497,7 +500,7 @@ const edgeStateInPage = ([scIndex, menuLabel, sinceCalls]) => {
   const sc = document.querySelectorAll('[data-overflow-scroller]')[scIndex]
   const probe = window.__revealProbe
   if (!sc || !probe) return null
-  const host = sc.parentElement
+  const host = sc.closest('[data-tabs-inset]') ?? sc.parentElement // 找法同 nudgeScrollerWidthInPage
   const calls = probe.calls.filter((c) => c.el === sc)
   return {
     scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth, width: sc.clientWidth,
@@ -1707,16 +1710,21 @@ const Hidden = ({ kind, off = false }: any) => <div data-hide="" style={{ width:
 const BESIDE: any = { '一般區塊': '', '跟標題同一排': 'flex gap-2', '靠右': 'flex justify-end', '標題在左、標籤在右': 'flex justify-between gap-2', '標題照規格寫(撐開、有下限)': 'flex gap-2', '直排靠左': 'flex flex-col items-start', '直排置中': 'flex flex-col items-center' }
 const LONG_CHIP = '需要財務與法務共同確認的跨部門採購合約'
 const chipRow = (layout: any, names: string[]) => <ChipGroup type="multiple" layout={layout} value={[]} onValueChange={noop} aria-label="類型">{names.map((n) => <Chip key={n} value={n}>{n}</Chip>)}</ChipGroup>
+const tabsRow = (overflow: any, many = 8) => <Tabs defaultValue={NAMES[0]}><TabsList overflow={overflow}>{NAMES.slice(0, many).map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>
 const BESIDE_KINDS: any = {
   wrap: () => chipRow('wrap', ['已核准', LONG_CHIP]), scroll: () => chipRow('scroll', EDGE_NAMES), menu: () => chipRow('menu', EDGE_NAMES),
   assist: () => <Chip variant="assist">{LONG_CHIP}</Chip>,
   // 一排按鈕型標籤:照 chip.spec.md 的範例寫
   list: () => <ul role="list" className="flex min-w-0 max-w-full flex-wrap gap-1">{['報價單', LONG_CHIP].map((n) => <li key={n} className="max-w-full"><Chip variant="assist">{n}</Chip></li>)}</ul>,
+  'tabs-scroll': () => tabsRow('scroll'), 'tabs-menu': () => tabsRow('menu'),
   crumb: () => <Breadcrumb><BreadcrumbList items={[{ label: '採購管理', href: '#' }, { label: LONG_CHIP }]} /></Breadcrumb>,
 }
+const BesidePlain = () => <>{[200, 260, 320, 380, 440, 500, 560].map((width) => <div key={width} data-plain={width} className="flex gap-2" style={{ width, margin: '8px 400px' }}>
+  <span className="truncate" style={{ minWidth: 80 }}>北區門市季度盤點與設備汰換追蹤</span>{tabsRow('none', 4)}<span className="shrink-0">新增</span></div>)}</>
 const Beside = ({ kind }: any) => <>{[200, 264, 900].flatMap((width) => Object.keys(BESIDE).map((at) => <div key={at + width} data-beside={at + ' ' + width} className={BESIDE[at]} style={{ width, margin: '8px 400px' }}>
   {/標題/.test(at) && (/規格/.test(at) ? <span data-gives-first className="flex-1 truncate" style={{ minWidth: 80 }}>北區門市季度盤點與設備汰換追蹤</span> : <span className="shrink-0">類型</span>)}{BESIDE_KINDS[kind]()}</div>))}</>
 const CASES: Record<string, () => React.ReactNode> = {
+  'beside-tabs-none': () => <BesidePlain />,
   ...Object.fromEntries(Object.keys(BESIDE_KINDS).map((kind) => ['beside-' + kind, () => <Beside kind={kind} />])),
   form: () => <LongForm />,
   ...Object.fromEntries(Object.keys(HIDDEN).flatMap((kind) => [['hide-' + kind, () => <Hidden kind={kind} />], ['hide-' + kind + '-off', () => <Hidden kind={kind} off />]])),
@@ -2279,14 +2287,15 @@ const hideRow = (kind, what, wide, { remounts = false, quiet = false } = {}) => 
   return [!wrong.length, wrong.join(';') || '同寬、換寬、一開始就藏著,第一格都對']
 } })
 // 標籤列放進六種擺法 × 三種寬:外框與看得到的標籤都在外層裡;放不下的捲動、選單排法真的捲得動(有箭頭 / 「⌄」),放得下就照自己的寬、不撐滿
-const besideRow = (kind, what, more = '') => ({ id: `beside-${kind}`, group: 'beside', show: `beside-${kind}`, what: `跟別的東西排在一起,${what}:不凸出外層,會縮的標題先縮到下限`, run: async ({ page }) => {
+// room = 捲動容器照規格左右外推的寬(分頁 4px,tabs.spec.md「焦點框的位置」)
+const besideRow = (kind, what, more = '', room = 0) => ({ id: `beside-${kind}`, group: 'beside', show: `beside-${kind}`, what: `跟別的東西排在一起,${what}:不凸出外層,會縮的標題先縮到下限`, run: async ({ page }) => {
   await page.waitForFunction(() => document.querySelectorAll('[data-beside]').length === 21)
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-  const bad = await page.evaluate((more) => [...document.querySelectorAll('[data-beside]')].flatMap((outer) => {
+  const bad = await page.evaluate(([more, room]) => [...document.querySelectorAll('[data-beside]')].flatMap((outer) => {
     const at = outer.dataset.beside, o = outer.getBoundingClientRect(), row = outer.lastElementChild, out = []
     const past = (el) => { const b = el.getBoundingClientRect(); return Math.round(Math.max(b.right - o.right, o.left - b.left)) }
     const scroller = [...row.querySelectorAll('*')].find((el) => /auto|scroll/.test(getComputedStyle(el).overflowX))
-    const over = Math.max(past(row), ...(scroller ? [past(scroller)] : [...row.querySelectorAll('button, li')].map(past)))
+    const over = Math.max(past(row), ...(scroller ? [past(scroller) - room] : [...row.querySelectorAll('button, li')].map(past)))
     if (over > 0) out.push(`${at}:凸出 ${over}px`)
     const tight = !at.endsWith('900')
     if (more && !!outer.querySelector(more) !== tight) out.push(`${at}:${tight ? '放不下卻沒有' : '放得下卻有'}捲動工具`)
@@ -2294,15 +2303,28 @@ const besideRow = (kind, what, more = '') => ({ id: `beside-${kind}`, group: 'be
     if (tight && title > 81) out.push(`${at}:標題還有 ${Math.round(title)}px、沒縮到下限 80,標籤就先讓`)
     if (!tight && outer.className && row.getBoundingClientRect().width > 860) out.push(`${at}:放得下卻撐滿`)
     return out
-  }), more)
+  }), [more, room])
   return [bad.length === 0, bad.join(';') || '七種擺法 × 三種寬都在外層裡,標題先縮到下限']
 } })
+const besidePlain = { id: 'beside-tabs-none', group: 'beside', show: 'beside-tabs-none', what: '不會捲的分頁夾在可截字的標題與鈕中間:標題還能縮就不凸出,分頁不蓋到鈕', run: async ({ page }) => {
+  await page.waitForFunction(() => document.querySelectorAll('[data-plain]').length === 7)
+  const seen = await page.evaluate(() => [...document.querySelectorAll('[data-plain]')].map((outer) => {
+    const [title, , button] = [...outer.children].map((el) => el.getBoundingClientRect()), last = [...outer.querySelectorAll('[role=tab]')].at(-1).getBoundingClientRect()
+    return { width: outer.dataset.plain, spare: Math.round(title.width - 80), out: Math.round(button.right - outer.getBoundingClientRect().right), over: Math.round(last.right - button.left) }
+  }))
+  if (!seen.some((s) => s.spare > 1)) throw new InstrumentError(`beside-tabs-none:七種寬裡要有標題還能縮的,才量得到(${JSON.stringify(seen)})`)
+  const bad = seen.flatMap((s) => [...(s.spare > 1 && s.out > 1 ? [`${s.width}:標題還能縮 ${s.spare}px,卻凸出 ${s.out}px`] : []), ...(s.over > 0 ? [`${s.width}:最後一個分頁蓋到鈕 ${s.over}px`] : [])])
+  return [bad.length === 0, bad.join(';') || '七種寬都沒蓋到鈕,標題先縮到下限']
+} }
 const BESIDE_ROWS = [
   besideRow('wrap', '換行的標籤列有一個長字'),
   besideRow('scroll', '捲動的標籤列', 'button[aria-label="向右捲動"]'),
   besideRow('menu', '帶選單的標籤列', 'button[aria-haspopup="menu"]'),
   besideRow('assist', '單獨一顆按鈕型標籤,字很長'),
   besideRow('list', '一排按鈕型標籤,有一個長字'),
+  besideRow('tabs-scroll', '捲動的分頁', 'button[aria-label="向右捲動"]', 4),
+  besideRow('tabs-menu', '帶選單的分頁', 'button[aria-haspopup="menu"]', 4),
+  besidePlain,
   besideRow('crumb', '最後一層很長的麵包屑'),
 ]
 const MOTION_ROWS = [
@@ -2391,6 +2413,7 @@ const MOTION_ROWS = [
 ].map(stops)
 const alwaysSmooth = (file, id, red, re, to) => ({ id, group: 'motion', what: "一律 smooth(不看減少動態)", file, red: [red], apply: (s) => replaceOnce(s, re, to) })
 const CHIP_FILE = 'components/Chip/chip.tsx'
+const TABS_FILE = 'components/Tabs/tabs.tsx'
 const INDICES_FILE = 'hooks/use-overflow-items.ts'
 const ROOM_FILE = 'lib/overflow-judge.ts'
 const STEP_FILE = 'lib/in-step.ts'
@@ -2471,6 +2494,8 @@ const MOTION_MUTANTS = [
   { id: 'beside-keeps-content-width', group: 'beside', what: '修前:橫排裡不准標籤列比自己的內容窄', file: CHIP_FILE, red: ['beside-wrap', 'beside-scroll', 'beside-menu'], apply: (s) => replaceOnce(s, /CHIP_ROW_FITS = 'min-w-0 max-w-full'/, "CHIP_ROW_FITS = 'max-w-full'") },
   { id: 'beside-no-limit', group: 'beside', what: '修前:直排靠一側時沒有上限', file: CHIP_FILE, red: ['beside-wrap', 'beside-scroll', 'beside-menu'], apply: (s) => replaceOnce(s, /CHIP_ROW_FITS = 'min-w-0 max-w-full'/, "CHIP_ROW_FITS = 'min-w-0'") },
   { id: 'beside-takes-half', group: 'beside', what: '標籤列跟標題平分這一排,標題還沒縮到下限就換行', file: CHIP_FILE, red: ['beside-wrap', 'beside-scroll', 'beside-menu'], apply: (s) => replaceOnce(s, /CHIP_ROW_FITS = 'min-w-0 max-w-full'/, "CHIP_ROW_FITS = 'min-w-0 max-w-full flex-1'") },
+  { id: 'beside-tabs-keep-content-width', group: 'beside', what: '修前:會捲的分頁也不准比全部分頁窄', file: TABS_FILE, red: ['beside-tabs-scroll', 'beside-tabs-menu'], apply: (s) => replaceOnce(s, /TABS_SCROLLER_FITS_CLASS = 'grid min-w-0 grid-cols-1'/, "TABS_SCROLLER_FITS_CLASS = 'min-w-0'") },
+  { id: 'beside-tabs-none-shrinks', group: 'beside', what: '最外層一律准縮:不會捲的分頁超出自己的框、蓋到旁邊的鈕', file: TABS_FILE, red: ['beside-tabs-none'], apply: (s) => replaceOnce(s, /'flex min-h-0 data-\[orientation=horizontal\]/, "'min-w-0 max-w-full flex min-h-0 data-[orientation=horizontal]") },
   { id: 'beside-crumb-keeps-content-width', group: 'beside', what: '修前:橫排裡不准麵包屑比整條路徑窄', file: 'components/Breadcrumb/breadcrumb.tsx', red: ['beside-crumb'], apply: (s) => replaceOnce(s, /cn\('min-w-0 max-w-full', className\)/, "cn('max-w-full', className)") },
   { id: 'beside-crumb-no-limit', group: 'beside', what: '修前:直排靠一側時麵包屑沒有上限', file: 'components/Breadcrumb/breadcrumb.tsx', red: ['beside-crumb'], apply: (s) => replaceOnce(s, /cn\('min-w-0 max-w-full', className\)/, "cn('min-w-0', className)") },
   { id: 'beside-chip-no-limit', group: 'beside', what: '標籤沒有上限(最寬 = 所在容器)', file: CHIP_FILE, red: ['beside-assist', 'beside-list'], apply: (s) => replaceOnce(s, /'min-w-0 max-w-full',\n {4}'h-field-sm/, "'min-w-0',\n    'h-field-sm") },

@@ -392,7 +392,7 @@ const maskPreparePage = ({ nth, start, end, red }) => {
   sc.setAttribute('data-mask-edge-probe', '')
   st.textContent = `[data-mask-edge-probe] * { visibility: hidden !important }${red ? ' [data-mask-edge-probe] { background: rgb(255, 0, 0) !important }' : ''}`
   const r = sc.getBoundingClientRect()
-  const host = sc.parentElement
+  const host = sc.closest('[data-tabs-inset]') ?? sc.parentElement // 同時裝著捲動區與 ⌄ 的那一列
   const at = (kind, side) => {
     if (kind === 'arrow') {
       const b = host.querySelector(`[data-overflow-arrow="${side}"] button`)?.getBoundingClientRect()
@@ -430,7 +430,7 @@ const maskEndSpacingPage = (nth) => {
   const sc = document.querySelectorAll('[data-overflow-scroller]')[nth]
   const list = sc?.firstElementChild
   const last = list?.lastElementChild
-  const menu = sc && [...sc.parentElement.querySelectorAll('button[aria-haspopup]')].find((x) => !sc.contains(x))
+  const menu = sc && [...(sc.closest('[data-tabs-inset]') ?? sc.parentElement).querySelectorAll('button[aria-haspopup]')].find((x) => !sc.contains(x))
   if (!sc || !last || !menu) return { gap: NaN, expect: NaN }
   if (sc.scrollLeft < sc.scrollWidth - sc.clientWidth - 1) return { gap: NaN, expect: NaN }
   return { gap: menu.getBoundingClientRect().left - last.getBoundingClientRect().right, expect: parseFloat(getComputedStyle(list).columnGap) }
