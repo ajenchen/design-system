@@ -1536,6 +1536,354 @@
       "measured": { "elements": "954", "geo": 12, "class": 4, "style": 0, "pixels": { "within": [1978, 162, 2188, 510] } }
     },
     {
+      "key": "stories-lg|design-system-components-datatable-展示--selection-single-mode",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 419、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "419", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-actions-varying-width",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1309、幾何 18、class 0、style 0、像素 0",
+      "measured": { "elements": "1309", "geo": 18, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-interactive",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 542、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "542", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--selection-keyboard-and-shift",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 761、幾何 15、class 0、style 0、像素 0",
+      "measured": { "elements": "761", "geo": 15, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--no-focusable-header-probe",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 353、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "353", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-actions",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 801、幾何 15、class 0、style 0、像素 0",
+      "measured": { "elements": "801", "geo": 15, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height-modes",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 610、幾何 27、class 0、style 0、像素 0",
+      "measured": { "elements": "610", "geo": 27, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-patterns-resize-handle--default",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 485、幾何 15、class 0、style 0、像素 0",
+      "measured": { "elements": "485", "geo": 15, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--selection-single-mode",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 419、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "419", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-actions-varying-width",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1354、幾何 18、class 0、style 0、像素 0",
+      "measured": { "elements": "1354", "geo": 18, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-interactive",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 542、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "542", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--selection-keyboard-and-shift",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 761、幾何 15、class 0、style 0、像素 0",
+      "measured": { "elements": "761", "geo": 15, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--no-focusable-header-probe",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 353、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "353", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-actions",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 801、幾何 15、class 0、style 0、像素 0",
+      "measured": { "elements": "801", "geo": 15, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height-modes",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 610、幾何 27、class 0、style 0、像素 0",
+      "measured": { "elements": "610", "geo": 27, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-combobox-展示--in-data-table",
+      "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 253、幾何 3、class 0、style 1、像素 0",
+      "measured": { "elements": "253", "geo": 3, "class": 0, "style": 1, "pixels": 0 }
+    },
+    {
+      "key": "edit|lg|hug|t_person",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 282、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "282", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|md|hug|t_person",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 282、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "282", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|sm|hug|t_person",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 282、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "282", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|lg|fixed|t_person",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 282、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "282", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|md|fixed|t_person",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 282、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "282", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "edit|sm|fixed|t_person",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 282、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "282", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 520、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "520", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--selection-disabled-rows",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 424、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "424", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--virtual-scroll",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1025、幾何 21、class 0、style 0、像素 0",
+      "measured": { "elements": "1025", "geo": 21, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--container-height",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1072、幾何 27、class 0、style 0、像素 0",
+      "measured": { "elements": "1072", "geo": 27, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--column-resize",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 754、幾何 12、class 0、style 0、像素 0",
+      "measured": { "elements": "754", "geo": 12, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--integration-sidebar",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;人名最後一字的邊緣少一個點(248 → 255),外層剛好等於字寬、字緣被裁掉,放大才看得到。實量:元素 355、幾何 12、class 0、style 0、像素 1",
+      "measured": { "elements": "355", "geo": 12, "class": 0, "style": 0, "pixels": { "within": [993, 199, 999, 205] } }
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--long-group-titles",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 379、幾何 12、class 0、style 0、像素 0",
+      "measured": { "elements": "379", "geo": 12, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-in-dialog",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 520、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "520", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--selection-disabled-rows",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 424、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "424", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--virtual-scroll",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1099、幾何 24、class 0、style 0、像素 0",
+      "measured": { "elements": "1099", "geo": 24, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--container-height",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1104、幾何 27、class 0、style 0、像素 0",
+      "measured": { "elements": "1104", "geo": 27, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-resize",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 754、幾何 12、class 0、style 0、像素 0",
+      "measured": { "elements": "754", "geo": 12, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-combobox-設計原則--wrap-rule",
+      "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "標籤欄外層改用格線寫明最窄與最寬、標籤列自己不往外撐(lib/hug-room.ts 的 grid-template-columns 與 contain),不再寫量寬的變數 --tag-max-inline-size;露出的標籤與畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 316、幾何 1、class 0、style 3、像素 0",
+      "measured": { "elements": "316", "geo": 1, "class": 0, "style": 3, "pixels": 0 }
+    },
+    {
+      "key": "edit|lg|hug|t_multi",
+      "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
+      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+    },
+    {
+      "key": "edit|md|hug|t_multi",
+      "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
+      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+    },
+    {
+      "key": "edit|sm|hug|t_multi",
+      "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
+      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+    },
+    {
+      "key": "edit|lg|fixed|t_multi",
+      "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
+      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+    },
+    {
+      "key": "edit|md|fixed|t_multi",
+      "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
+      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+    },
+    {
+      "key": "edit|sm|fixed|t_multi",
+      "change": "0.1.0-beta.168 BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 351、幾何 0、class 0、style 3、像素 0",
+      "measured": { "elements": "351", "geo": 0, "class": 0, "style": 3, "pixels": 0 }
+    },
+    {
+      "key": "matrix|md|hug|pinned",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 478、幾何 12、class 0、style 0、像素 0",
+      "measured": { "elements": "478", "geo": 12, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "matrix|md|fixed|pinned",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 478、幾何 12、class 0、style 0、像素 0",
+      "measured": { "elements": "478", "geo": 12, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-with-virtualization",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1023、幾何 15、class 0、style 0、像素 0",
+      "measured": { "elements": "1023", "geo": 15, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-handle-instant",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 377、幾何 3、class 0、style 0、像素 0",
+      "measured": { "elements": "377", "geo": 3, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--spreadsheet-cursor-contract",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 488、幾何 30、class 0、style 0、像素 0",
+      "measured": { "elements": "488", "geo": 30, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--pinned-columns",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1506、幾何 18、class 0、style 0、像素 0",
+      "measured": { "elements": "1506", "geo": 18, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-auto-height",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1758、幾何 72、class 0、style 0、像素 0",
+      "measured": { "elements": "1758", "geo": 72, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--column-reorder",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 429、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "429", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--offcanvas",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;人名最後一字的邊緣少一個點(248 → 255),外層剛好等於字寬、字緣被裁掉,放大才看得到。實量:元素 348、幾何 12、class 0、style 0、像素 1",
+      "measured": { "elements": "348", "geo": 12, "class": 0, "style": 0, "pixels": { "within": [993, 199, 999, 205] } }
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--icon-collapse",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;人名最後一字的邊緣少一個點(248 → 255),外層剛好等於字寬、字緣被裁掉,放大才看得到。實量:元素 348、幾何 12、class 0、style 0、像素 1",
+      "measured": { "elements": "348", "geo": 12, "class": 0, "style": 0, "pixels": { "within": [993, 199, 999, 205] } }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-with-virtualization",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1119、幾何 18、class 0、style 0、像素 0",
+      "measured": { "elements": "1119", "geo": 18, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-drag-handle-instant",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 377、幾何 3、class 0、style 0、像素 0",
+      "measured": { "elements": "377", "geo": 3, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--spreadsheet-cursor-contract",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 516、幾何 33、class 0、style 0、像素 0",
+      "measured": { "elements": "516", "geo": 33, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--pinned-columns",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1568、幾何 18、class 0、style 0、像素 0",
+      "measured": { "elements": "1568", "geo": 18, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--row-auto-height",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 1758、幾何 72、class 0、style 0、像素 0",
+      "measured": { "elements": "1758", "geo": 72, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-reorder",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 429、幾何 6、class 0、style 0、像素 0",
+      "measured": { "elements": "429", "geo": 6, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-appshell-設計規格--shell-snapshot",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 428、幾何 15、class 0、style 0、像素 0",
+      "measured": { "elements": "428", "geo": 15, "class": 0, "style": 0, "pixels": 0 }
+    },
+    {
       "key": "matrix|md|hug|lg|custom",
       "change": "0.1.0-beta.168 10px 小數字的行高跟著外層",
       "reason": "自訂格裡徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 954、幾何 0、class 0、style 0、像素 176",
@@ -1585,15 +1933,15 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--focus-cell",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "740", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 740、幾何 12、class 3、style 0、像素 0",
+      "measured": { "elements": "740", "geo": 12, "class": 3, "style": 0, "pixels": 0 }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--focus-cell-probe",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "741", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 741、幾何 12、class 3、style 0、像素 0",
+      "measured": { "elements": "741", "geo": 12, "class": 3, "style": 0, "pixels": 0 }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--in-field-width-contract",
@@ -1603,9 +1951,9 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--pinned-auto-unfreeze",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "599", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 599、幾何 6、class 3、style 0、像素 0",
+      "measured": { "elements": "599", "geo": 6, "class": 3, "style": 0, "pixels": 0 }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--subtask-move-dialog-open",
@@ -1645,15 +1993,15 @@
     },
     {
       "key": "stories|design-system-components-datatable-展示--focus-cell",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "777", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 777、幾何 12、class 3、style 0、像素 0",
+      "measured": { "elements": "777", "geo": 12, "class": 3, "style": 0, "pixels": 0 }
     },
     {
       "key": "stories|design-system-components-datatable-展示--focus-cell-probe",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "778", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 778、幾何 12、class 3、style 0、像素 0",
+      "measured": { "elements": "778", "geo": 12, "class": 3, "style": 0, "pixels": 0 }
     },
     {
       "key": "stories|design-system-components-datatable-展示--in-field-width-contract",
@@ -1663,9 +2011,9 @@
     },
     {
       "key": "stories|design-system-components-datatable-展示--pinned-auto-unfreeze",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變",
-      "measured": { "elements": "599", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變。實量:元素 599、幾何 6、class 3、style 0、像素 0",
+      "measured": { "elements": "599", "geo": 6, "class": 3, "style": 0, "pixels": 0 }
     },
     {
       "key": "stories|design-system-components-datatable-展示--subtask-move-dialog-open",
@@ -1687,141 +2035,141 @@
     },
     {
       "key": "edit|lg|fixed|t_multiperson",
-      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
-      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 140 class 140 style 80 像素 0",
-      "measured": { "elements": "322 → 324", "geo": 140, "class": 140, "style": 80, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 140、class 140、style 81、像素 0",
+      "measured": { "elements": "322 → 324", "geo": 140, "class": 140, "style": 81, "pixels": 0 }
     },
     {
       "key": "edit|lg|hug|t_multiperson",
-      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
-      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 140 class 140 style 80 像素 0",
-      "measured": { "elements": "322 → 324", "geo": 140, "class": 140, "style": 80, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 140、class 140、style 81、像素 0",
+      "measured": { "elements": "322 → 324", "geo": 140, "class": 140, "style": 81, "pixels": 0 }
     },
     {
       "key": "edit|md|fixed|t_multiperson",
-      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
-      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0",
-      "measured": { "elements": "322 → 324", "geo": 142, "class": 140, "style": 80, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 142、class 140、style 81、像素 0",
+      "measured": { "elements": "322 → 324", "geo": 142, "class": 140, "style": 81, "pixels": 0 }
     },
     {
       "key": "edit|md|hug|t_multiperson",
-      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
-      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0",
-      "measured": { "elements": "322 → 324", "geo": 142, "class": 140, "style": 80, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 142、class 140、style 81、像素 0",
+      "measured": { "elements": "322 → 324", "geo": 142, "class": 140, "style": 81, "pixels": 0 }
     },
     {
       "key": "edit|sm|fixed|t_multiperson",
-      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
-      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0",
-      "measured": { "elements": "322 → 324", "geo": 142, "class": 140, "style": 80, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 142、class 140、style 81、像素 0",
+      "measured": { "elements": "322 → 324", "geo": 142, "class": 140, "style": 81, "pixels": 0 }
     },
     {
       "key": "edit|sm|hug|t_multiperson",
-      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層",
-      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。實量:元素 322 → 324 幾何 142 class 140 style 80 像素 0",
-      "measured": { "elements": "322 → 324", "geo": 142, "class": 140, "style": 80, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊「+N」的底與字各成一層 + BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "這幾格兩顆頭像都放得下,看得到的沒有「+N」;變的是量寬度用、看不見的那份:「+N」的底與字各成一個跟圓同大的層(底讓出旁邊頭像與它移除鈕的縫,字只讓移除鈕),所以多兩個元素。它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 322 → 324、幾何 142、class 140、style 81、像素 0",
+      "measured": { "elements": "322 → 324", "geo": 142, "class": 140, "style": 81, "pixels": 0 }
     },
     {
       "key": "matrix|lg|fixed|lg|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|lg|fixed|md|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|lg|hug|lg|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|lg|hug|md|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|md|fixed|editable-inline",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 713 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "713", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 713、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "713", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|md|fixed|lg|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|md|fixed|md|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|md|fixed|spreadsheet",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 689 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "689", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 689、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "689", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|md|hug|editable-inline",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 713 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "713", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 713、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "713", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|md|hug|lg|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|md|hug|md|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|md|hug|spreadsheet",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 689 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "689", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 689、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "689", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|sm|fixed|lg|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|sm|fixed|md|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|sm|hug|lg|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "matrix|sm|hug|md|typed",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 775 幾何 0 class 8 style 8 像素 0",
-      "measured": { "elements": "775", "geo": 0, "class": 8, "style": 8, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 775、幾何 17、class 8、style 11、像素 0",
+      "measured": { "elements": "775", "geo": 17, "class": 8, "style": 11, "pixels": 0 }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--inline-edit",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 588 幾何 0 class 4 style 4 像素 0",
-      "measured": { "elements": "588", "geo": 0, "class": 4, "style": 4, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 588、幾何 22、class 4、style 5、像素 0",
+      "measured": { "elements": "588", "geo": 22, "class": 4, "style": 5, "pixels": 0 }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--roadmap-all-in-one",
@@ -1831,15 +2179,15 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--roadmap-perf-budget",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 1842 幾何 0 class 14 style 14 像素 0",
-      "measured": { "elements": "1842", "geo": 0, "class": 14, "style": 14, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 1842、幾何 27、class 14、style 32、像素 0",
+      "measured": { "elements": "1842", "geo": 27, "class": 14, "style": 32, "pixels": 0 }
     },
     {
       "key": "stories|design-system-components-datatable-展示--inline-edit",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 588 幾何 0 class 4 style 4 像素 0",
-      "measured": { "elements": "588", "geo": 0, "class": 4, "style": 4, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 588、幾何 22、class 4、style 5、像素 0",
+      "measured": { "elements": "588", "geo": 22, "class": 4, "style": 5, "pixels": 0 }
     },
     {
       "key": "stories|design-system-components-datatable-展示--roadmap-all-in-one",
@@ -1849,9 +2197,9 @@
     },
     {
       "key": "stories|design-system-components-datatable-展示--roadmap-perf-budget",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。實量:元素 2011 幾何 0 class 16 style 16 像素 0",
-      "measured": { "elements": "2011", "geo": 0, "class": 16, "style": 16, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 檢視的人員欄不比自己的內容寬 + BL-1297 標籤與頭像列照分到的寬露",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),所以外層與裡面兩層變窄;頭像與字的位置沒變;標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 2011、幾何 34、class 16、style 36、像素 0",
+      "measured": { "elements": "2011", "geo": 34, "class": 16, "style": 36, "pixels": 0 }
     },
     {
       "key": "stories|design-system-components-datatable-展示--with-bulk-actions",
@@ -1873,21 +2221,21 @@
     },
     {
       "key": "stories|design-system-components-datatable-展示--filter-panel-empty",
-      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
-      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 165 幾何 0 class 5 style 2 像素 0",
-      "measured": { "elements": "165", "geo": 0, "class": 5, "style": 2, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-814 相連兩格的中線退回 0.1.0-beta.167",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 165 幾何 0 class 5 style 2 像素 0。另外,分段接縫的角各差 2 到 4 階:相連兩格的線退回兩格各畫一條(field-control-group.tsx),放大才看得到。實量:元素 165、幾何 0、class 5、style 2、像素 4",
+      "measured": { "elements": "165", "geo": 0, "class": 5, "style": 2, "pixels": { "within": [277, 112, 402, 145] } }
     },
     {
       "key": "stories|design-system-components-datatable-展示--filter-panel-states",
-      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
-      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 731 幾何 0 class 52 style 22 像素 0",
-      "measured": { "elements": "731", "geo": 0, "class": 52, "style": 22, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-1297 標籤與頭像列照分到的寬露 + BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 731 幾何 0 class 52 style 22 像素 0。另外,標籤欄外層改用格線寫明最窄與最寬、標籤列自己不往外撐(lib/hug-room.ts 的 grid-template-columns 與 contain),不再寫量寬的變數 --tag-max-inline-size;露出的標籤與畫面不變。另外,只有一個標籤時,外層寬多 4px、用負的外距抵掉(combobox.tsx),標籤本身沒變。實量:元素 731、幾何 7、class 52、style 24、像素 0",
+      "measured": { "elements": "731", "geo": 7, "class": 52, "style": 24, "pixels": 0 }
     },
     {
       "key": "stories|design-system-components-datatable-展示--filter-panel-labels-and-limit",
-      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬",
-      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 577 幾何 0 class 48 style 21 像素 0",
-      "measured": { "elements": "577", "geo": 0, "class": 48, "style": 21, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1305 篩選列的三格改用格線排,有「介於」才重新分寬 + BL-814 相連兩格的中線退回 0.1.0-beta.167",
+      "reason": "這一則沒有「介於」,畫面不變:「且 / 或」80、欄位 160、條件 120 都跟合併基底一樣。只有寫法變:欄位、條件、值那一排由 flex 加固定寬 class 改成格線(寬寫在 style 的 grid-template-columns),「且 / 或」那一欄的 80 由 w-20 改寫在 style。class 與 style 各處都是這兩樣,用寫法替換要換好幾種寫法、會連別的格線一起吃掉,所以逐則登記。實量(合併基底 c31c1d5e1 → 候選,同一台機器建的兩份):元素 577 幾何 0 class 48 style 21 像素 0。另外,分段接縫的角各差 2 到 4 階:相連兩格的線退回兩格各畫一條(field-control-group.tsx),放大才看得到。實量:元素 577、幾何 0、class 48、style 21、像素 6",
+      "measured": { "elements": "577", "geo": 0, "class": 48, "style": 21, "pixels": { "within": [395, 407, 497, 1055] } }
     },
     {
       "key": "stories|design-system-components-datatable-展示--header-actions-fixture",
@@ -1910,8 +2258,8 @@
     {
       "key": "stories|design-system-components-sidebar-展示--nav-badge-truncation-probe",
       "change": "0.1.0-beta.168 BL-1321 側欄徽章與動作並排 + 10px 小數字的行高跟著外層",
-      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。實量:元素 374 → 379 幾何 242 class 221 style 106 像素 376",
-      "measured": { "elements": "374 → 379", "geo": 242, "class": 221, "style": 106, "pixels": { "within": [197, 97, 223, 318] } }
+      "reason": "側欄列尾的數量徽章外面多一層,才能跟右側動作並排;只有徽章、沒有動作的列畫面不變。每個有徽章的列多一個元素,它後面的元素序號往後移,幾何、class、style 的差異數大多是位移造成的。有徽章的列另外多一段 class,滑過才出現的動作出現時徽章讓出位置(sidebar.tsx),平常看不到。徽章的數字往下 1 個像素(換字型可能是半個),回到跟 0.1.0-beta.167 一樣;基準那一版把行高寫死成 10px,數字偏上。框的大小與位置沒變,像素差都在數字上。看過前後兩張圖。另外,人名最後一字的邊緣少一個點(248 → 255),外層剛好等於字寬、字緣被裁掉,放大才看得到。實量:元素 374 → 379、幾何 242、class 221、style 106、像素 377",
+      "measured": { "elements": "374 → 379", "geo": 242, "class": 221, "style": 106, "pixels": { "within": [197, 97, 999, 318] } }
     },
     {
       "key": "stories|design-system-components-sidebar-展示--mixed-content",
@@ -2187,11 +2535,11 @@
     },
     {
       "attr": "class",
-      "pattern": "^min-w-0 (?=max-w-full flex z-\\[var\\(--overflow-tag-stack-z\\)\\])",
-      "replacement": "shrink-0 ",
+      "pattern": "^min-w-0 (?=flex z-\\[var\\(--overflow-tag-stack-z\\)\\])",
+      "replacement": "shrink-0 max-w-full ",
       "seenIn": "stories|design-system-components-combobox-展示--in-data-table",
       "change": "0.1.0-beta.168 BL-1356 只有一個標籤時可以縮",
-      "reason": "多選欄位只有一個標籤時,標籤外層由不縮改成可以縮(overflow-tag-list.tsx),放不下才看得出來;表格裡這幾格都放得下。實量:幾何 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
+      "reason": "多選欄位只有一個標籤時,標籤外層由不縮改成可以縮,也不再寫 max-w-full(overflow-tag-list.tsx),放不下才看得出來;表格裡這幾格都放得下。實量:幾何 / style / 像素 0。比之前先換回基準的寫法,其餘差異照算"
     },
     {
       "attr": "class",
@@ -2298,6 +2646,54 @@
       "seenIn": "matrix|sm|fixed|lg|custom",
       "change": "0.1.0-beta.168 10px 小數字的行高跟著外層",
       "reason": "數字徽章拿掉 leading-none(badge.tsx)。比之前先換回基準的寫法;數字動 1 個像素是畫面差異,在有徽章的那幾則各自登記,這裡不蓋。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(\\[&:not\\(:first-child\\)\\]:-ml-px)(?= |$)",
+      "replacement": "$1 [&:not(:last-child,:hover,[data-state=on])]:seam-yield-right [&:not([data-state=on]):has(+button[data-state=on])]:seam-yield-right [button[data-state=on]+&]:seam-yield-left [button:hover+&:not([data-state=on])]:seam-yield-left",
+      "seenIn": "stories|design-system-components-datatable-展示--selection-without-select-all",
+      "change": "0.1.0-beta.168 BL-814 分段控制相連兩格的中線退回 0.1.0-beta.167",
+      "reason": "基準那一版替深色加了四個裁掉 1px 的 class,會讓沒選中的字變成灰階平滑;拿掉後寫法跟 0.1.0-beta.167 一樣(segmented-control.tsx)。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^flex w-full max-w-max me-auto min-w-0 (?=text-body)",
+      "replacement": "flex w-full min-w-0 ",
+      "seenIn": "stories|design-system-components-datatable-展示--column-reorder",
+      "change": "0.1.0-beta.168 BL-1297 檢視的人員欄不比自己的內容寬",
+      "reason": "檢視的人員欄外層由撐滿整格改成最多跟內容一樣寬、靠左(people-picker.tsx),多的寬留在後面。比 class 前先換回基準的寫法;外層變窄是位置差異,在有人員欄的那幾則各自登記,這裡不蓋。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^shrink-0 (flex )?z-\\[var\\(--overflow-tag-stack-z\\)\\]",
+      "replacement": "shrink-0 max-w-full $1z-[var(--overflow-tag-stack-z)]",
+      "seenIn": "edit|md|fixed|t_multi",
+      "change": "0.1.0-beta.168 BL-1297 標籤與多人欄跟外層要「全部露出來」的寬",
+      "reason": "標籤列每一格的 max-w-full 只留給會換行的那種(overflow-tag-list.tsx);單行的由量到的寬決定露幾個。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "\\s-me-\\[calc\\(var\\(--stack-gap\\)_\\+_2px\\)\\] after:w-\\[calc\\(var\\(--stack-gap\\)_\\+_2px\\)\\] after:shrink-\\[99999\\] after:content-\\[''\\]$",
+      "replacement": "",
+      "seenIn": "matrix|sm|fixed|lg|typed",
+      "change": "0.1.0-beta.168 BL-1356 只有一個標籤時先用掉右邊的空隙才截字",
+      "reason": "只有一個標籤時,外層往右多包 4px、用負的外距抵掉,放不下時先伸進右邊的空隙才截字(combobox.tsx)。比 class 前先拿掉這一段;外層寬多 4px 是位置差異,在有單一標籤的那幾則各自登記,這裡不蓋。標籤本身的寬與像素沒變。其餘差異照算"
+    },
+    {
+      "attr": "style",
+      "pattern": "\\s?--action-bar-min-size: \\d+(?:\\.\\d+)?px;",
+      "replacement": "",
+      "seenIn": "stories|design-system-components-bulkactionbar-展示--collapses-when-narrow",
+      "change": "0.1.0-beta.168 BL-1297 工具列說得出自己的最窄寬",
+      "reason": "工具列把「收到底還留著的那幾顆加起來」的寬寫成自己的變數(patterns/action-bar 的收合量法),旁邊有欄位時才照它讓位;放得下的畫面不變。比之前先拿掉,幾何 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "(^|\\s)min-w-\\[min\\(100%,var\\(--action-bar-min-size,var\\(--field-height-(?:sm|md)\\)\\)\\)\\](?=\\s|$)",
+      "replacement": "$1min-w-0",
+      "seenIn": "stories|design-system-components-bulkactionbar-展示--collapses-when-narrow",
+      "change": "0.1.0-beta.168 BL-1297 工具列說得出自己的最窄寬",
+      "reason": "同上一筆:工具列的最窄寬由 0 改成讀那個變數。比之前先換回基準的寫法;幾何 0、像素 0。其餘差異照算"
     }
   ],
   "added": [
