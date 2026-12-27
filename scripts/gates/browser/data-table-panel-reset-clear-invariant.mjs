@@ -738,7 +738,7 @@ const MUTANTS = [
     what: '修前:條件沒帶 datePrecision 就比字串,不看欄定義',
     file: TREE,
     expectRed: ['eval-date-no-precision'],
-    apply: (src) => replaceOnce(src, /const c = columns \? withColumnDateFields\(child, columns\) : child/, 'const c = child'),
+    apply: (src) => replaceOnce(src, /const c = known \? known\.filled : child/, 'const c = child'),
   },
   {
     id: 'eval-date-by-looks',
@@ -1990,7 +1990,8 @@ async function runChecks(page) {
   }
   // ── (11) 巢狀路徑沒給 id 的欄:面板交出 owner.name、表格認 owner_name ──
   {
-    const fields = () => page.evaluate(() => [...document.querySelectorAll('[role="combobox"][aria-label="篩選欄位"], [role="combobox"][aria-label="排序欄位"]')].map((c) => c.textContent.trim()))
+    const fields = () => page.evaluate(() => [...document.querySelectorAll('[role="combobox"][aria-label="篩選欄位"]')].map((c) => c.textContent.trim()))
+    const sorted = () => page.evaluate(() => [...document.querySelectorAll('[role="combobox"]')].map((c) => c.textContent.trim())) // 照位置讀(欄位、方向),不靠讀屏名稱:名稱放錯由 sort-labels-* 守
     const value = () => page.evaluate(() => JSON.parse(window.__value()))
     await scene('path-filter')
     const both = await fields()
@@ -1999,10 +2000,10 @@ async function runChecks(page) {
     const filled = { fields: await fields(), sent: (await value()).children.map((c) => c.field) }
     check('path-filter-prefill', 'contract', '欄頭選單帶進 owner_name → 多一條「負責人」,交出去的欄名是 owner.name', JSON.stringify(filled) === JSON.stringify({ fields: ['名稱', '負責人'], sent: ['name', 'owner.name'] }), filled)
     await scene('path-sort')
-    const stored = await fields()
-    check('path-sort-saved', 'contract', '存過的排序寫 owner.name → 排序面板照樣顯示「負責人」', JSON.stringify(stored) === JSON.stringify(['負責人']), { stored })
+    const stored = await sorted()
+    check('path-sort-saved', 'contract', '存過的排序寫 owner.name → 排序面板照樣顯示「負責人」', JSON.stringify(stored) === JSON.stringify(['負責人', '升冪']), { stored })
     await scene('path-sort-both')
-    const once = await page.evaluate(() => [...document.querySelectorAll('[role="combobox"]')].map((c) => c.textContent.trim()))
+    const once = await sorted()
     check('path-sort-both', 'contract', '存過的排序同一欄兩個名字都有 → 只列一個「負責人」,方向 = 表格在排的那一筆(降冪)', JSON.stringify(once) === JSON.stringify(['名稱', '升冪', '負責人', '降冪']), { once })
     await scene('path-sort-new')
     await d.focus('[data-panel-add-row] button')
