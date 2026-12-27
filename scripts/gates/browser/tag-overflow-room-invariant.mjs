@@ -16,6 +16,7 @@
  *        (Dialog / Popover 開場 zoom-in-95 時量畫面上的寬會多收;--selftest (4) 量法換回畫面上的寬必紅)。
  *        標籤不被切:上面每一則範例的每一個欄位(單行只有一顆 / 多顆 / 換行 / 單選標籤,含 AgentPanel 附件列)在原寬、200、122px,
  *        原字與 24 個字的長字下,看得見的標籤右緣都不超出裝它的那一列、也不壓到同一列的圖示 —— 放不下由標籤自己縮、字省略。
+ *        選單列行尾的標籤照它自己的規矩(2026-12-27):同樣三種寬、兩種字,名字先讓、標籤不先截字,名字還有寬時標籤不超出那一列,也不壓到名字與圖示。
  *        單行只有一顆的可以用到那一列的內距右緣(真的會裁掉它的地方)、離圖示 4px 為止;唯讀用到離外框 4px(BL-1356)。多 1px 就紅。
  *        只有一顆也讓位(BL-931):欄位內搜尋、只留一顆標籤、欄寬 122px —— 沒打字時標籤在、插入點看得見;打一個字,字看得全;字刪光標籤回來。
  *        很多個多選欄位一起量(2026-12-26):放 2 個與 20 個,瀏覽器排版的次數一樣多(原始碼打包,不看建置)。四種:標籤在左、整組對齊的 `FieldGroup` 掛上(填滿寬、依內容寬各一);
@@ -35,7 +36,7 @@
  *        (2) 真對照組 —— 在修好的建置上,RDM-101 編輯格疊一份修前那個畫面(Tag 區複製一份:收掉 backend、「+1」改成「+2」),逐格取樣必須在那一格紅;
  *        (3) 強制時序真的生效(被改走同一個工作的排程訊息 > 0),沒生效 = 儀器失效,不是綠。
  *        (5) 標籤改回不能縮(`flex-shrink: 0`,修前寫法)→ 只有一顆、換行、單選三種各自必紅(2026-12-23 修前 122px 時只有一顆的 18 顆切掉 15 顆);
- *            只有一顆的再多用 1px → 必紅。
+ *            只有一顆的再多用 1px → 必紅。選單列行尾:名字不讓、名字和標籤一起縮、標籤脫離那一列的排版 → 三種各自必紅。
  *        (6) 打了字還當成沒打(量尺藏掉,量尺的字也讀成空的)→ 標籤照樣留著、不替字讓位,「打了字」那一步必紅(39f4f5f28 修前實跑:122px 時輸入框寬 0,打什麼都看不到)。
  *        (7) 掛上各算各的、掛上時外層貼齊內容的各算各的、改寬各算各的 → 各自剛好那幾種的排版次數跟著變多,必紅。
  *        (8) 量法換回整數、從 0 放大時照樣用畫面尺寸比、容差拿掉 → 前兩個漏、最後一個多冒,各自必紅。
@@ -530,20 +531,25 @@ const VISUAL_WIDTH_SCRIPT = `(() => {
  * 標籤被切(2026-12-23):欄位縮窄、字變長時,看得見的標籤右緣不得超出裝它的那一列的內容右緣,也不得壓到同一列的圖示(下拉箭頭)。
  * 單行只有一顆不走「量完再收」那條路,換行與單選標籤也不走,所以那條路的判定看不到它們。頁面端,以原始碼序列化傳入。
  * 單行只有一顆的會先用掉右邊的留白才截字(combobox.spec.md「只選一個時先用掉右邊的空隙才截字」),界線照規格:那一列真的會裁掉它的地方(內距右緣)、
- * 離同一列的圖示 4px;唯讀的那一列不裁,界線 = 離外框 4px。其他三種一點都不能超出內容右緣。
+ * 離同一列的圖示 4px;唯讀的那一列不裁,界線 = 離外框 4px。換行、單行多顆、單選一點都不能超出內容右緣。
+ * 選單列行尾的標籤不是標籤列(row-suffix.spec.md「列後面的東西:三個位置」),它不縮、由名字先讓 → 另一種判法:
+ * 標籤跟同樣的字在原寬時一樣寬(沒有先截字)、不壓到名字;名字還有寬時不超出那一列的內容右緣。名字讓到 0 還放不下時超出是設計(列比行尾還窄),不算紅。
  */
 const CLIP_WIDTHS = Object.freeze([null, 200, 122]) // null = 範例原寬;122 = 篩選面板停在下限時值欄的寬
 /** 單選標籤(Select display="tag")不經 OverflowTagList,上界走不到 → 另外開這兩則只量標籤被切 */
 const SINGLE_TAG_STORIES = Object.freeze(['design-system-components-select-設計規格--color-matrix', 'design-system-components-select-設計規格--size-matrix'])
 const CLIP_LONG_TEXT = '很長的標籤名稱'.repeat(4).slice(0, 24)
-const CLIP_KINDS = Object.freeze({ one: '單行只有一顆', many: '單行多顆', wrap: '換行', single: '單選' })
+const CLIP_KINDS = Object.freeze({ one: '單行只有一顆', many: '單行多顆', wrap: '換行', single: '單選', rowEnd: '選單列行尾' })
 /** 單行只有一顆的標籤,離同一列的圖示、唯讀欄位的外框至少這麼多(combobox.spec.md「只選一個時先用掉右邊的空隙才截字」) */
 // @value-source: packages/design-system/src/components/Combobox/combobox.spec.md 「編輯、檢視伸到離箭頭 4px,唯讀沒有箭頭,伸到離外框 4px(跟左邊一樣)」
 const SOLE_GAP_PX = 4
 const CLIP_PROBE = async ({ widths, longText, tolerance, soleGap }) => {
   const num = (v) => parseFloat(v) || 0
   const rowOf = (tag) => { const list = tag.closest('[data-overflow-list]'); return list ? list.parentElement : tag.parentElement }
+  // 選單列行尾:記號那一層不成盒(contents),它外面那一格才是行尾;行尾的上一格是名字、外面是那一列
+  const rowEndOf = (tag) => tag.closest('[data-line-end-text]')?.closest('[data-item-slot]') ?? null
   const hostOf = (tag) => {
+    if (rowEndOf(tag)) return rowEndOf(tag).parentElement
     let host = tag.closest('[data-field-mode]') ?? (tag.closest('[data-overflow-list]') ? rowOf(tag) : null)
     for (let up = host; up; up = up.parentElement?.closest('[data-field-mode]')) host = up
     // 標題在左邊的欄位:標題有自己的固定寬,縮整列會把值那一格壓成 0 → 只縮值那一格
@@ -557,6 +563,7 @@ const CLIP_PROBE = async ({ widths, longText, tolerance, soleGap }) => {
   const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(() => r())) }
   const seen = {}, bad = []
   for (const text of [null, longText]) {
+    const full = new Map() // 選單列行尾的標籤在原寬時多寬
     texts.forEach((n, i) => { n.data = text ?? before.text[i] })
     for (const w of widths) {
       hosts.forEach((h, i) => { if (before.style[i] === null) h.removeAttribute('style'); else h.setAttribute('style', before.style[i]); if (w) Object.assign(h.style, { width: `${w}px`, minWidth: '0', maxWidth: `${w}px` }) })
@@ -565,6 +572,18 @@ const CLIP_PROBE = async ({ widths, longText, tolerance, soleGap }) => {
         const r = tag.getBoundingClientRect()
         if (r.width === 0 || tag.closest('[hidden]')) continue
         const list = tag.closest('[data-overflow-list]'), row = rowOf(tag), host = hostOf(tag)
+        const push = (kind, over, icon, why) => bad.push({ kind, w, long: text !== null, text: (tag.textContent || '').slice(0, 16), over: +over.toFixed(2), icon, why })
+        if (rowEndOf(tag)) {
+          const name = rowEndOf(tag).previousElementSibling?.getBoundingClientRect(), edge = host.getBoundingClientRect().right - num(getComputedStyle(host).paddingRight)
+          if (w === null) full.set(tag, r.width)
+          seen.rowEnd = (seen.rowEnd ?? 0) + 1
+          if (r.width < full.get(tag) - tolerance) push('rowEnd', 0, false, `比原寬時窄 ${(full.get(tag) - r.width).toFixed(1)}px(名字還沒讓完就先截字)`)
+          if (name?.width > tolerance && name.right > r.left + tolerance) push('rowEnd', 0, false, `壓到名字 ${(name.right - r.left).toFixed(1)}px`)
+          if (!(name?.width <= tolerance) && r.right > edge + tolerance) push('rowEnd', r.right - edge, false)
+          const onIcon = [...host.querySelectorAll('svg')].some((el) => { if (el.closest('[data-tag-root]')) return false; const q = el.getBoundingClientRect(); return q.width > 0 && q.left < r.right - tolerance && q.right > r.left + tolerance && q.top < r.bottom && q.bottom > r.top })
+          if (onIcon) push('rowEnd', 0, true)
+          continue
+        }
         const kind = list ? (list.children.length > 2 ? 'many' : 'one') : getComputedStyle(row).flexWrap === 'wrap' ? 'wrap' : 'single'
         const cs = getComputedStyle(row)
         const sole = kind === 'one'
@@ -574,7 +593,7 @@ const CLIP_PROBE = async ({ widths, longText, tolerance, soleGap }) => {
         // 量 4px 時用圖示不轉的寬:載入圖示在旋轉,外框會大到 22.6px,畫的圓其實沒有靠近
         const icon = [...host.querySelectorAll('svg')].find((el) => { if (el.closest('[data-tag-root]')) return false; const q = el.getBoundingClientRect(), left = sole ? (q.left + q.right - num(getComputedStyle(el).width)) / 2 : q.left; return q.width > 0 && left < r.right + (sole ? soleGap : 0) - tolerance && q.right > r.left && q.top < r.bottom && q.bottom > r.top })
         seen[kind] = (seen[kind] ?? 0) + 1
-        if (r.right > limit + tolerance || icon) bad.push({ kind, w, long: text !== null, text: (tag.textContent || '').slice(0, 16), over: +(r.right - limit).toFixed(2), icon: !!icon })
+        if (r.right > limit + tolerance || icon) push(kind, r.right - limit, !!icon)
       }
     }
   }
@@ -586,7 +605,7 @@ const CLIP_PROBE = async ({ widths, longText, tolerance, soleGap }) => {
 /** 這一頁的標籤有沒有被切;回傳 { findings, seen: 每一種量了幾次 } */
 async function tagClip(page, label) {
   const { seen, bad } = await page.evaluate(CLIP_PROBE, { widths: CLIP_WIDTHS, longText: CLIP_LONG_TEXT, tolerance: ROOM_TOLERANCE_PX, soleGap: SOLE_GAP_PX })
-  return { seen, bad, findings: bad.map((b) => `${label}:${CLIP_KINDS[b.kind]}的標籤「${b.text}」在欄寬 ${b.w ? `${b.w}px` : '原寬'}${b.long ? '、長字' : ''}時${b.over > ROOM_TOLERANCE_PX ? `右緣超出那一列 ${b.over}px(被切)` : ''}${b.icon ? (b.kind === 'one' ? `離同一列的圖示不到 ${SOLE_GAP_PX}px` : '壓到同一列的圖示') : ''}`) }
+  return { seen, bad, findings: bad.map((b) => `${label}:${CLIP_KINDS[b.kind]}的標籤「${b.text}」在欄寬 ${b.w ? `${b.w}px` : '原寬'}${b.long ? '、長字' : ''}時${b.over > ROOM_TOLERANCE_PX ? `右緣超出那一列 ${b.over}px(被切)` : ''}${b.icon ? (b.kind === 'one' ? `離同一列的圖示不到 ${SOLE_GAP_PX}px` : '壓到同一列的圖示') : ''}${b.why ?? ''}`) }
 }
 
 /**
@@ -962,6 +981,15 @@ const TABLE = [
   { name: '收起的 Tag 量不到寬', m: { total: 2, visible: 1, plus: 1, plusW: 33, gap: 4, space: 10, hiddenW: [0] }, expect: 'instrument' },
 ]
 
+/** (5) 選單列行尾的對照組:每一種怎麼壞 → 要紅在哪一條。第一格是那一列的名字,行尾緊跟在它後面 */
+const ROW_END_SELFTEST = Object.freeze({
+  story: 'design-system-internal-menu-展示--disabled-row-dims-once',
+  cases: [
+    { name: '名字不讓', css: '[data-item-text] { flex: none !important }', expect: '右緣超出那一列' },
+    { name: '名字和標籤一起縮', css: '[data-item-text] { flex: 0 1 auto !important } [data-item-slot="label-line-end"] { flex-shrink: 1 !important; min-width: 0 !important }', expect: '名字還沒讓完就先截字' },
+    { name: '標籤脫離那一列的排版', css: '[role="option"] { position: relative } [data-item-slot="label-line-end"] { position: absolute !important; right: 12px }', expect: '壓到名字' },
+  ],
+})
 /** (5) 用的範例:只有一顆(單行多選)、換行、單選標籤 */
 const CLIP_SELFTEST_STORIES = Object.freeze(['design-system-components-combobox-展示--searchable', 'design-system-components-combobox-設計原則--wrap-rule', SINGLE_TAG_STORIES[0]])
 
@@ -1044,6 +1072,20 @@ async function selftest({ build }) {
         await reach.evaluate((el) => el.remove())
         await cpage.addStyleTag({ content: '[data-tag-root] { flex-shrink: 0 !important }' })
         for (const b of (await tagClip(cpage, id)).bad) red[b.kind] = (red[b.kind] ?? 0) + 1
+      }
+      {
+        const { story, cases } = ROW_END_SELFTEST, page = cpage
+        await openAndSettle(page, storyUrl(server.origin, story, 'normal'), story, server.notFound)
+        const still = await tagClip(page, story)
+        if (!still.seen.rowEnd) throw new InstrumentError(`${story}:一顆選單列行尾的標籤都沒量到`)
+        clean.push(...still.findings)
+        for (const { name, css, expect } of cases) {
+          const style = await page.addStyleTag({ content: css })
+          const hits = (await tagClip(page, story)).findings.filter((f) => f.includes(expect))
+          await style.evaluate((el) => el.remove())
+          if (!hits.length) bad.push(`(5) 選單列行尾:${name}之後沒紅「${expect}」`)
+          else console.log(`(5) 選單列行尾:${name} → 紅 ${hits.length} 次,例:${hits[0]}`)
+        }
       }
       await closeBrowserBetweenRounds(cbrowser)
       if (clean.length) bad.push(`(5) 沒改時就紅:${clean.slice(0, 3).join(' / ')}`)
