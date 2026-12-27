@@ -27,7 +27,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:79f424d2a3a370354f16d58653105a497bb79b87f54e736d5da400700cb59dba` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:3c69d90354e43e8c59b5a9af3468e6c395c25893947cabe357b4f5b9b0f8d6a8` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:6093c22f1af633fe0a1f82ac639a2b1a111ed776182a9606e391236e887769d0` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:3a15e4727bc797bd6c4a07763e21d21471fdca46fc61b190c9e56b82c85e647c` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:2cf4a866cc142ebc8d820b4627b19d3bfc5f56bf26d19a519347dc1db264d434` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:627d366e2bd4c3e116f2824b9896585cecefa84625a166303d75598c8e2bf2e1` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
@@ -178,7 +178,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:6c9e2b903f486f48dcb894737505dd3f3d397828132f49cac62494b1018bb06b` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:50e4d76a91de31596163f1d2b13cdd7ea6328e872d5408aa827a17b4adb7f165` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:69d86bec4b3339cd5df5072376eea2b605440d7f7b2c08c74a090cd5d54409e1` |
-| governance-baseline-authority | `infra/governance/baseline/` | `sha256:10266aa1135aac01f0c841ee092afb991646af50803d3be6ee87813e22f61545` |
+| governance-baseline-authority | `infra/governance/baseline/` | `sha256:62db22311fe6850c75b74c0b8b24c46317735ee5d6b7fb8ec25729af9bcf40e4` |
 | governance-build-graph-definition | `scripts/data/governance-build-graph.json` | `sha256:898036eac9c4d8feaa74320c074914ff446df269a90717a7f4a83b2a1cccde61` |
 | governance-build-graph-runner | `scripts/gates/static/governance-build-graph.mjs` | `sha256:7e261546dd878cb6f2ccadc2fa59bdd720fdecb432c8c4462391e03b04c417da` |
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:76a37adaa8d2076bab67447c36b412c5480d652269732b37659f473b3c05a239` |

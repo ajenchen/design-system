@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 與對比判不出的字(incomplete)快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-12-26T07:26:19.895Z",
-    "stories": 1065,
+    "stories": 1066,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -311,6 +311,7 @@
       "design-system-components-combobox-設計規格--tag-layout-probe",
       "design-system-components-contextmenu-展示--file-list",
       "design-system-components-contextmenu-展示--open-snapshot",
+      "design-system-components-contextmenu-展示--sidebar-row-action-probe",
       "design-system-components-contextmenu-展示--table-rows",
       "design-system-components-contextmenu-展示--view-tabs",
       "design-system-components-contextmenu-設計原則--usage-guidance",
