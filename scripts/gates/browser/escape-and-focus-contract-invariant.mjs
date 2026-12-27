@@ -3390,22 +3390,22 @@ const MUTANTS = [
     file: 'components/Tabs/tabs.tsx',
     // F-tab-removed 連帶:用選單刪掉沒選中的,接到隔壁的焦點把畫面帶走
     expectRed: ['F-tab-context-return', 'F-tab-removed'],
-    apply: (src) => replaceOnce(src, /isGivenBack\(tab\)/, 'false'),
+    apply: (src) => replaceOnce(src, /isGivenBack\(e\.currentTarget\)/, 'false'),
   },
   {
     id: 'tab-never-switches-on-focus',
     what: '任何聚焦都不切換(方向鍵走過去,分頁不換)',
     file: 'components/Tabs/tabs.tsx',
-    // F-tab-removed 連帶:按 Delete 刪掉選中的,焦點先接到隔壁、那一顆才拿掉 —— 接過去也要切換
-    expectRed: ['F-tab-context-return', 'F-tab-removed'],
-    apply: (src) => replaceOnce(src, /isGivenBack\(tab\)/, 'true'),
+    // F-tab-removed 不連帶:按 Delete 刪掉選中的,那一顆拿掉後由 DS 自己選接到焦點的隔壁,不靠聚焦切換(tabs-disabled-fallback.ts)
+    expectRed: ['F-tab-context-return'],
+    apply: (src) => replaceOnce(src, /isGivenBack\(e\.currentTarget\)/, 'true'),
   },
   {
     id: 'tab-blank-after-selected-removed',
     what: '選中的分頁刪掉之後,接到隔壁的焦點也不切換(一個都沒選中、內容空白)',
     file: 'components/Tabs/tabs.tsx',
     expectRed: ['F-tab-removed'],
-    apply: (src) => replaceOnce(src, /current && current !== tab && isGivenBack/, 'isGivenBack'),
+    apply: (src) => replaceOnce(src, /registry\?\.focused\(tabValue\) && isGivenBack/, 'isGivenBack'),
   },
   {
     id: 'returned-focus-only-by-pointer',
