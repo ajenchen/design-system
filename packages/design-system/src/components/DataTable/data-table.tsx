@@ -3752,9 +3752,11 @@ function DataTableInner<TData extends RowData>(
     const renderedAtNewOffset = S.committedRenderOffset !== S.renderOffset
     S.committedRenderOffset = S.renderOffset
     S.committedRenderStart = S.renderStart
-    S.lastRows = rows
     S.wasScrolling = virtualizer.isScrolling
     S.lastOffset = centerBodyRef.current?.scrollTop ?? 0
+    // 換了資料:列變少時瀏覽器自己把位置收回到底,那一段不是使用者捲的 → 從收完的位置起算(另一半見 useVirtualizer 的 scrollToFn)
+    if (S.lastRows !== rows) S.committedRenderOffset = S.lastOffset
+    S.lastRows = rows
     if (S.outrunNext && !S.outrun) S.outran += 1
     S.outrun = S.outrunNext
     S.batch = S.batchNext; S.batchStop = false
@@ -4000,10 +4002,18 @@ function DataTableInner<TData extends RowData>(
     // 表頭在捲動盒裡黏頂(照 AG 37):捲到某一列(scrollToIndex,格游標 / focusCell)時,可視窗下緣要扣掉被表頭佔去的那一段,
     // 否則往下對齊的列會停在可視窗下緣再往下一個表頭高(看不到)。只影響「捲到某一列」的對齊,不影響掛哪些列。
     scrollPaddingEnd: agHeaderH,
-    // 預設寫法(react-virtual 的 elementScroll)不變,只多記一件事:這一筆是不是列高補償(帶數字的 adjustments)—— 密度觀察者用(BL-181,見 compensatedSinceScrollRef)
+    // 預設寫法(react-virtual 的 elementScroll)不變,只多記兩件事:位置跟著內容搬了多遠;這一筆是不是列高補償(帶數字的 adjustments)—— 密度觀察者用(BL-181,見 compensatedSinceScrollRef)
     scrollToFn: (offset, options, instance) => {
       if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true
+      const from = instance.scrollElement?.scrollTop ?? 0
       elementScroll(offset, options, instance)
+      // 資料或列高變了、位置跟著內容搬的那一段不是使用者捲的:上一次重畫的位置一起搬,才不會算成捲得很快、只補幾列(BL-905 快滾時分批補列)。
+      // 帶 behavior 的是有人叫它捲到某一列,照算
+      if (options.behavior === undefined && (keepPlace || options.adjustments !== undefined)) {
+        const S = shellRef.current, moved = (instance.scrollElement?.scrollTop ?? 0) - from
+        if (S.renderOffset != null) S.renderOffset += moved
+        if (S.committedRenderOffset != null) S.committedRenderOffset += moved
+      }
     },
     // 2026-05-14 P3 perf tune(per codex+Layer A 共識,user 拍板「全部做完」+
     // CPU-throttle-reproducible verify infra):停捲判定 150ms(`SCROLL_END_MS`,
