@@ -127,7 +127,7 @@ const config = {
 - 在色塊上還是旁邊看 `position`,由 Recharts 判;字色照上表。自己給了 `fill` 或 `content` 就照自己的。
 - 認得的色塊顏色:`--chart-1` ~ `--chart-5`、類別色的實心那一階、`--warning`(深字)。類別色的淺階與其他自訂色一律白字,淺色的要自己給 `fill`。
 - 逐條換色:把顏色寫在資料列的 `fill`,標籤的字色與提示框的色點都跟著那一條;疊起來的長條,同一列的每一段會一起換。
-- 不建議用 `<Cell fill>`:`<Bar>` 自己沒寫 `fill` 時,長條裡的字不會配那一條的顏色,一律主要文字色;長條與散佈的提示框色點也不會跟著換(Recharts 3.11.3 沒有把它交給標籤與提示框)。Recharts 已把 `<Cell>` 標成過時、4.0 會拿掉([來源](https://unpkg.com/recharts@3.11.3/types/component/Cell.d.ts))。
+- 不建議用 `<Cell fill>`:`<Bar>` 自己沒寫 `fill` 時,長條裡的字不會配那一條的顏色,一律主要文字色;`<Bar>` 有寫 `fill` 時,用它弄成空心的那一條會留著白字,淺色底上看不到 —— 空心也寫在資料列(`fill: 'none'`);長條與散佈的提示框色點也不會跟著換(Recharts 3.11.3 沒有把它交給標籤與提示框)。Recharts 已把 `<Cell>` 標成過時、4.0 會拿掉([來源](https://unpkg.com/recharts@3.11.3/types/component/Cell.d.ts))。
 - 用 `shape` 自己畫的看不到顏色,要自己給 `fill`。
 - 直接用 Recharts 的 `LabelList`,字是套件自己的灰,不會跟著色塊換色。
 - `Pie` 自己的 `label` 參數,字跟著那一片的顏色(黃色那一片在淺色底上看不清楚);要標數字改用 `<ChartLabelList position="outside" />`。
