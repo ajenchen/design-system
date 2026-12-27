@@ -429,8 +429,8 @@ const TITLE_SWEEP = async ({ cols, titles }) => {
   }
   return out
 }
-/** 這台的字型比門檻假設的寬多少(px):「上午10:00」+ 刪節號比 78 多出來的,差不到半個 px 不算(calendar.spec.md「窄寬度」字型比較寬時)。一般系統字型 = 0,門檻就是 134;在頁面裡跑 */
-// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「「上午10:00」加刪節號比上面算的 78 寬多少,每種語言的門檻就再加多少」
+/** 這台的字型比門檻假設的寬多少(px):「上午10:00」+ 刪節號比 78 多出來的,差不到半個 px 不算(calendar.spec.md「窄寬度」時間字比「上午10:00」長時)。一般系統字型 = 0,門檻就是 134;在頁面裡跑 */
+// @value-source: packages/design-system/src/components/Calendar/calendar.spec.md 「「上午10:00」加刪節號照上面算的 78 起算」
 const STANDARD_TIME_TEXT_PX = 78
 const FONT_EXTRA = (standard) => {
   const at = getComputedStyle(document.querySelector('[role="grid"] [role="gridcell"]')), c = document.createElement('canvas').getContext('2d')

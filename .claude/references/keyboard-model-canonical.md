@@ -125,7 +125,7 @@ WAI-ARIA 只管後件:宣告了 `tree` / `listbox` / `menu`…,就要是單一�
 - **從外面 Tab 回來,落在上次停的那一項**;沒停過 → 目前這一頁那一項(有 `aria-current` 時;樹是選中的那一列)或第一項
   (W3C 通則 <https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/practices/keyboard-interface/keyboard-interface-practice.html#L270-L277>;導覽樹範例 "when tabbing into the tree, focus always lands on the item representing the current page." <https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/treeview/examples/treeview-navigation.html#L344-L345>)。
 - 宿主在**捕獲階段**接鍵,所以項目裡選單鈕自己的 `↓` 搶不到;項目裡的輸入框保留自己的方向鍵與打字(只有下一條的 `→` 例外),`Tab` 仍一下離開。
-- **輸入框後面還有東西時**(例:「輸入框 + ⋯」;`TreeView`、`FileUpload`、`Command`):插入點已在字尾、沒有選取、不在輸入法組字中,按 `→` 走到後面那一個 —— 這時 `→` 在輸入框裡本來就沒有作用,不走的話後面的 ⋯ 鍵盤到不了;輸入框自己還要用 `→` 時(選單開著、會自動補字、由右到左的輸入框)不走;按住 `→` 不放時停在字尾,重新按一下才走【AI 推導:同 `Command` 搜尋框(`components/Command/command.spec.md`「A11y 預設」);別家同一個做法的另一側見一手依據】。
+- **輸入框後面還有東西時**(列尾不建議放輸入框;已經有的照這條):插入點已在字尾、沒有選取、不在輸入法組字中,按 `→` 走到後面那一個,其他時候 `→` 歸輸入框【AI 推導:同 `Command` 搜尋框】。哪些情況不算,住 `src/lib/roving-list-keyboard.ts` 的 `releasesArrowRight`。
 - **實作只有一份**:按鍵判定 + 落點 + Tab 停靠點 + 真焦點宿主的執行 = `src/lib/roving-list-keyboard.ts`;各宿主只讀自己的 DOM(誰是項目、項目裡有哪些東西)。判定表 `scripts/tests/test-roving-list-keyboard.mjs`。
 
 ### 適用範圍 —— 只有這些

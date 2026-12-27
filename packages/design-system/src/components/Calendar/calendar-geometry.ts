@@ -155,8 +155,7 @@ export function calendarWidestTimePx(font: string, formatter: Intl.DateTimeForma
   return Math.max(...Array.from({ length: 24 }, (_, hour) => width(formatter.format(new Date(2026, 11, 22, hour, 22)))))
 }
 /**
- * 這個語言、這個時制只留標題的門檻(calendar.spec.md「窄寬度」):時間字比「上午10:00」寬多少,134 就加多少(BL-1061;修前每種語言都是 134,
- * 韓文、馬來文、墨西哥西文在 135 到 138 之間標題只剩一個字)。只加不減:時間字比較短的(24 小時制、英文)維持 134。
+ * 這個語言、這個時制只留標題的門檻(calendar.spec.md「窄寬度」):時間字比「上午10:00」寬多少,134 就加多少(BL-1061)。只加不減:時間字比較短的(24 小時制、英文)維持 134。
  * 134 是照一般系統字型推的;使用者那台的字型把「上午10:00」或刪節號畫得更寬(例:只有 DejaVu Sans 的 Linux 多 5px),每種語言一樣再加那麼多。
  * 差不到半個 px 不算:瀏覽器排字本來就差這麼多。
  */
