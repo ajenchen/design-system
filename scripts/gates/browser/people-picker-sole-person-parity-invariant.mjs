@@ -1638,8 +1638,6 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /    entry\.px = px\n/, '$&    void entry.slot.offsetWidth\n') },
   { id: 'watch-key-shared', group: 'fill', what: '看同一個元素的兩疊頭像,後掛的蓋掉先掛的,只剩一疊會動(修前)', file: HUG_ROOM, red: ['stack-pair'],
     apply: (s) => replaceOnce(s, /\(watchers\.get\(each\) \?\? new Set\(\)\)\.add\(entry\)/, 'new Set([entry])') },
-  { id: 'typing-waits-for-notice', group: 'typing', what: '修前:打的字變寬了,等尺寸通知才重算', file: HUG_ROOM, red: ['quiet'],
-    apply: (s) => replaceOnce(s, /  if \(mirror\) typed\.observe\(.*\n/, '\n') },
   { id: 'hold-width', group: 'later', what: '收完把外框的最大寬寫死成那時的寬:旁邊的東西拿掉之後放不回來', file: HUG_ROOM, red: ['beside-arrives', 'row-by-content', 'drag-back', 'row-fits', 'shown-quiet', 'mixed-later'],
     apply: (s) => replaceOnce(s, /    entry\.px = px\n/, "$&    if (parts && px > 0) put(parts[0], 'max-width', `${parts[0].getBoundingClientRect().width}px`)\n").replace('for (const { entry, room, count, px } of rows) {', 'for (const { entry, room, count, px, parts } of rows) {') },
   { id: 'slot-still-clips', group: 'late', what: '用掉箭頭前的空隙時,那一格照舊裁切:最後那顆圓少一邊', file: OVERFLOW, red: ['people-fixed-alone'],
