@@ -5,6 +5,11 @@
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「右鍵選單判**整個觸發區**(ContextMenuTrigger 為了密度登記的),不是定位用的那一點(`../ContextMenu/context-menu.tsx` `ContextMenuAnchor`)—— 指標打開時那一點寬高都是 0,判它會被「沒有版面」判成看不到,滑鼠打開的選單就一律隱形」
  * @implements packages/design-system/src/components/Popover/popover.spec.md#定位 「所以 consumer 把 `virtualRef` 改指另一個元素時,交給 Radix 的包裝也跟著換一個 —— 浮層開著(含收起動畫中又被打開)時換錨點,浮層跟到新錨點,開不開 `coverAnchor` 都一樣」
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**開著時觸發元素被推走,浮層跟著它**」
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#目標在畫面外 「每一次打開(第一步也算)目標不在畫面上,元件**先把目標捲進來再開卡片**,consumer 不用自己捲。」
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#目標在畫面外 「- **看不到才捲**:目標在視窗外,或被捲動區整個裁掉(判法 = 卡片藏不藏,`../Popover/popover.spec.md`「邊界案例」)。看得到的目標一格都不捲」
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#目標在畫面外 「- **目標置中,卡片放不下再多捲剛好缺的量**:目標不會停在黏住的頁首、表頭、頁尾底下。比「目標加卡片」還矮的捲動區只管目標,不替卡片讓位」
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#目標在畫面外 「- **一次到位,沒有捲動動畫**:目標看得到,卡片才顯示、才接得到焦點」
+ * @implements packages/design-system/src/components/Coachmark/coachmark.spec.md#目標在畫面外 「- **只在打開那一刻捲**:開著時使用者自己捲走,不捲回來」
  * @gate-contract
  *   保證: `PopoverContent coverAnchor`(蓋在錨點上 / 展開型;`packages/design-system/src/components/Popover/popover.spec.md`「蓋在錨點上(展開型)」)
  *         的浮層,畫面上:
@@ -36,6 +41,8 @@
  *            F-inline-push、F-contents-push:觸發元素外面包著一層寫了 `overflow: hidden` 的行內元素、`display: contents` → 照樣跟,也看得到(BL-1359;`overflow` 對那兩種沒有作用,裁不到東西、也不是捲動框)。
  *            F-wider-quiet:開著時觸發元素自己變寬、變窄(欄位裡打字)→ 浮層的最小寬跟著變,頁面不收到「ResizeObserver loop」錯誤(BL-1375)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
+ *         T  導覽提示(Coachmark 多步)按「下一步」,下一個目標不在畫面上 → 先捲到看得到,卡片看得到、焦點在卡片裡、內文沒有被壓矮(coachmark.spec.md「目標在畫面外」)。
+ *            T-page:整頁捲、上下各一條黏住的 64px,走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
  *       之後,沒開 coverAnchor 的浮層畫面不得變)在現行原始碼與每個突變上都綠。M 列的對照突變 = 266ec7ae 的寫法原文(交給 Radix 一個永遠不變的
@@ -293,6 +300,93 @@ const MUTANTS = [
     expectRed: ['H-over-viewport'],
     apply: (src) => replaceOnce(src, /"flex flex-col overflow-hidden min-h-0",/, '"",'),
   },
+  {
+    id: 'tour-no-reveal',
+    only: 'tour',
+    what: '導覽提示打開時不捲(2026-12-27 前)—— 目標不在畫面上,卡片跟著藏、收不到焦點,畫面上什麼都沒有',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-page', 'T-box', 'T-edge'],
+    apply: (src) => replaceOnce(src, /\n {10}<RevealAnchor side=\{side\} \/>/, ''),
+  },
+  {
+    id: 'tour-reveal-late',
+    only: 'tour',
+    what: '卡片判過「目標看不看得到」才捲(寫在 effect 裡)—— 卡片捲完看得到,焦點卻沒進去,再下一步的卡片一打開就被當成離開而關掉',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-page', 'T-box', 'T-edge'],
+    apply: (src) => replaceOnce(src, /React\.useLayoutEffect\(\(\) => \{\n {4}const anchor = trigger\?\.current/, 'React.useEffect(() => {\n    const anchor = trigger?.current'),
+  },
+  {
+    id: 'tour-reveal-nearest',
+    only: 'tour',
+    what: '只捲到剛好露出來(`nearest`)—— 目標停在黏住的頁首、表頭底下',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-page', 'T-box'],
+    apply: (src) => replaceOnce(src, /anchor\.scrollIntoView\(\{ block: 'center', behavior: 'instant' \}\)/, "anchor.scrollIntoView({ block: 'nearest', behavior: 'instant' })"),
+  },
+  {
+    id: 'tour-reveal-target-only',
+    only: 'tour',
+    what: '只把目標置中、不算卡片的高 —— 帶圖的卡片只剩半個視窗,內文被壓矮',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-page'],
+    apply: (src) => replaceOnce(src, /if \(!card \|\| [^\n]*\) return/, 'if (card) return'),
+  },
+  {
+    id: 'tour-reveal-box-makes-room',
+    only: 'tour',
+    what: '矮的捲動區也替卡片讓位(不看裝不裝得下)—— 目標被推到黏住的表頭底下、或推出捲動區',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-box'],
+    apply: (src) => replaceOnce(src, /if \(el\.clientHeight >= height \+ need\) /, ''),
+  },
+  {
+    id: 'tour-reveal-viewport-only',
+    only: 'tour',
+    what: '「看不看得到」只看視窗、不看捲動區 —— 目標被捲動區裁掉、位置還在視窗範圍內時不捲,卡片卻藏了',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['T-box'],
+    apply: (src) => replaceOnce(src, /return outsidePaddedViewport\(rect, viewport, padding\) \|\| coverAnchorHidden\(rect, viewport, clipEdgesOf\(el\)\)/, 'return outsidePaddedViewport(rect, viewport, padding)'),
+  },
+  {
+    id: 'tour-reveal-no-padding',
+    only: 'tour',
+    what: '判「要不要捲」不扣 collisionPadding(跟卡片藏不藏的判法不同)—— 目標只露 4px 時不捲,卡片卻藏了',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-edge'],
+    apply: (src) => replaceOnce(src, /isOutOfSight\(anchor, OVERLAY_COLLISION_PADDING\)/, 'isOutOfSight(anchor)'),
+  },
+  {
+    id: 'tour-reveal-always',
+    only: 'tour',
+    what: '每一步都捲,不管目標看不看得到 —— 看得到的目標也被捲走',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-still'],
+    apply: (src) => replaceOnce(src, / \|\| !isOutOfSight\(anchor, OVERLAY_COLLISION_PADDING\)/, ''),
+  },
+  {
+    id: 'tour-reveal-smooth',
+    only: 'tour',
+    what: '慢慢捲過去(`smooth`)—— 捲到之前卡片藏著、收不到焦點,再下一步的卡片一打開就關掉',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-page', 'T-box', 'T-edge'],
+    apply: (src) => replaceOnce(src, /anchor\.scrollIntoView\(\{ block: 'center', behavior: 'instant' \}\)/, "anchor.scrollIntoView({ block: 'center', behavior: 'smooth' })"),
+  },
+  {
+    id: 'tour-reveal-chase',
+    only: 'tour',
+    what: '開著時一直追 —— 使用者自己捲走,頁面又被拉回來',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-leave'],
+    apply: (src) => replaceOnce(src, /\n {2}\}, \[trigger\]\)\n {2}return null/, () => `
+  }, [trigger])
+  React.useEffect(() => {
+    const chase = () => { if (trigger?.current && isOutOfSight(trigger.current, OVERLAY_COLLISION_PADDING)) trigger.current.scrollIntoView({ block: 'center', behavior: 'instant' }) }
+    window.addEventListener('scroll', chase, true)
+    return () => window.removeEventListener('scroll', chase, true)
+  }, [trigger])
+  return null`),
+  },
 ]
 
 const HARNESS = `
@@ -302,10 +396,29 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/desi
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
 import { Select } from '@/design-system/components/Select/select'
 import { Popover, PopoverAnchor, PopoverContent, PopoverHeader, PopoverTitle, PopoverBody, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 
 const cellStyle = (x, y) => ({ position: 'fixed', left: x, top: y, width: ${CELL.width}, height: ${CELL.height}, outline: '1px solid' })
+// T:導覽提示。四種版面都是三個目標依序走,第一個一定看得到;media 用一塊色塊佔位(量的是高度)
+const TOUR = [['新增專案', '從這裡建立專案，把任務、文件和討論放在一起。'], ['匯出報表', '每月的銷售報表在這裡匯出，會寄到你的信箱。'], ['邀請成員', '輸入同事的電子郵件地址，邀請他們加入。']]
+const Bar = ({ at, height = 64 }) => <div data-tour-bar="" style={{ position: 'sticky', [at]: 0, height, background: 'white', outline: '1px solid', zIndex: 1 }}>專案總覽</div>
+function Tour({ kind }) {
+  const [step, setStep] = React.useState(0), [open, setOpen] = React.useState(true)
+  const stop = (i) => {
+    const button = <button id={'tour-' + i} style={{ display: 'block', width: 120, height: 32 }}>{TOUR[i][0]}</button>
+    return step !== i ? button : (
+      <Coachmark open={open} onOpenChange={setOpen} kind="tips" image={kind === 'page' || kind === 'box' ? <div style={{ height: '100%', background: 'silver' }} /> : undefined} title={TOUR[i][0]} description={TOUR[i][1]}
+        step={{ current: i + 1, total: 3 }} isLastStep={i === 2} onSkip={() => setOpen(false)} onNext={() => setStep(i + 1)}>{button}</Coachmark>
+    )
+  }
+  const gap = (height) => <div style={{ height }} />
+  if (kind === 'box') return <div style={{ padding: 24 }}>{stop(0)}<div id="tour-box" style={{ height: 160, marginTop: 224, overflow: 'auto', outline: '1px solid' }}><Bar at="top" height={40} />{gap(200)}{stop(2)}{gap(100)}{stop(1)}{gap(900)}</div></div>
+  if (kind === 'still') return <div style={{ padding: 24 }}>{stop(0)}{gap(200)}{stop(1)}{gap(200)}{stop(2)}{gap(3000)}</div>
+  if (kind === 'edge') return <div><div style={{ height: ${VIEWPORT.height} - 4 }}>{stop(0)}</div>{stop(1)}{gap(1500)}{stop(2)}{gap(1500)}</div>
+  return <div><Bar at="top" /><div style={{ padding: 24 }}>{stop(0)}{gap(1500)}{stop(2)}{gap(1500)}{stop(1)}{gap(1500)}</div><Bar at="bottom" /></div>
+}
 function Scene() {
   const [s, setS] = React.useState(null)
   window.__scene = setS
@@ -315,6 +428,7 @@ function Scene() {
   window.__reanchor = (id, open) => { cellRef.current = document.getElementById(id); setS((p) => ({ ...p, open })) }
   window.__setOpen = (open) => setS((p) => ({ ...p, open }))
   if (!s) return <p id="idle">待命</p>
+  if (s.tour) return <Tour key={s.tour} kind={s.tour} />
   // F:觸發元素高 100、捲動區只露出 40
   if (s.submenu) return (
     <div style={{ padding: '100px 0 0 200px' }}>
@@ -388,7 +502,66 @@ function Scene() {
 createRoot(document.getElementById('root')).render(<TooltipProvider><main id="ready"><Scene /></main></TooltipProvider>)
 `
 
-async function runChecks(page) {
+/** T:導覽提示真的按「下一步」走三步。卡片看不到就按不到(= 使用者卡在那裡)→ 停在那一步,算不符 */
+async function tourRows(page, check) {
+  const tour = async (kind) => {
+    await page.evaluate(() => window.__scene(null))
+    await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
+    await page.evaluate((k) => window.__scene({ tour: k }), kind)
+    const steps = []
+    for (let i = 0; i < 3; i++) {
+      const at = await page.evaluate((i) => new Promise((res) => {
+        let same = 0, last = '', n = 0
+        const tick = () => {
+          const target = document.getElementById(`tour-${i}`), card = [...document.querySelectorAll('[data-radix-popper-content-wrapper] > [role=dialog][data-state=open]')].at(-1)
+          const t = target?.getBoundingClientRect(), c = card?.getBoundingClientRect(), k = [t?.top, c?.top, c?.height, document.getAnimations().some((a) => a.playState === 'running')].join()
+          same = t && k === last ? same + 1 : 0; last = k
+          if (same < 12 && ++n < 600) return requestAnimationFrame(tick)
+          if (same < 12) return res(null)
+          const hit = (b, el) => el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)) // 正中央那一點打得到它 = 在畫面上、沒被蓋住
+          const top = document.elementFromPoint(t.left + t.width / 2, t.top + 1), bottom = document.elementFromPoint(t.left + t.width / 2, t.bottom - 1)
+          res({ target: target.contains(top) && target.contains(bottom), card: !!card && getComputedStyle(card).visibility === 'visible' && hit(c, card), focus: !!card?.contains(document.activeElement),
+            cut: card ? Math.max(0, ...[...card.querySelectorAll('[data-radix-scroll-area-viewport]')].map((v) => v.scrollHeight - v.clientHeight)) : null,
+            scroll: [document.scrollingElement.scrollTop, document.getElementById('tour-box')?.scrollTop ?? 0], at: [t.top, t.bottom, c?.top, c?.bottom].map((v) => v === undefined ? null : Math.round(v)) })
+        }
+        tick()
+      }), i)
+      if (!at) throw new InstrumentError(`T-${kind}:第 ${i + 1} 步 600 格內停不下來`)
+      steps.push(at)
+      if (i === 0 && !(at.target && at.card && at.focus)) throw new InstrumentError(`T-${kind} 前提沒成立:第一個目標本來就看得到,卡片要開著、焦點在裡面(${JSON.stringify(at)})`)
+      if (i === 2 || !at.card) break
+      await page.locator('[role=dialog][data-state=open]').getByRole('button').last().click({ timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`T-${kind}:第 ${i + 1} 步的「下一步」按不到`) })
+    }
+    return steps
+  }
+  const seen = (s) => s.target && s.card && s.focus
+  const good = (s) => seen(s) && s.cut === 0
+  for (const [kind, title, ok] of [
+    ['page', '整頁捲、上下各有一條黏住的 64px、卡片帶圖 → 走完三步,目標都沒被蓋住', good],
+    ['box', '目標被 160 高、有黏住表頭的捲動區裁掉(位置還在視窗範圍內)、卡片帶圖 → 走完三步,目標都沒被蓋住', seen],
+    ['edge', '下一個目標只在視窗底露 4px → 走完三步,目標都看得到', good],
+  ]) {
+    const steps = await tour(kind)
+    check(`T-${kind}`, 'contract', `導覽提示按「下一步」,${title},卡片看得到、焦點在卡片裡${kind === 'box' ? '' : '、內文沒有被壓矮'}`, steps.length === 3 && steps.every(ok), steps)
+  }
+  const still = await tour('still')
+  check('T-still', 'contract', '導覽提示按「下一步」,下一個目標本來就看得到 → 一格不捲', still.length === 3 && still.every((s) => good(s) && s.scroll.every((v) => v === 0)), still)
+  // 接著使用者自己用滾輪捲走 600:目標出了畫面,頁面停在使用者捲到的地方
+  const from = await page.evaluate(() => { window.__left = 0; window.addEventListener('scroll', () => { window.__left++ }, { capture: true, passive: true }); return document.scrollingElement.scrollTop })
+  await page.mouse.move(900, 500)
+  await page.mouse.wheel(0, 600)
+  await page.waitForFunction(() => window.__left > 0, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('T-leave 前提沒成立:滾輪捲不動頁面') })
+  const left = await page.evaluate(() => new Promise((res) => {
+    let same = 0, last = -1, n = 0
+    const tick = () => { const top = document.scrollingElement.scrollTop; same = top === last ? same + 1 : 0; last = top; if (same < 12 && ++n < 600) requestAnimationFrame(tick); else res({ top, target: document.getElementById('tour-2').getBoundingClientRect().bottom }) }
+    tick()
+  }))
+  check('T-leave', 'contract', '導覽提示開著時使用者用滾輪把目標捲出畫面 → 停在使用者捲到的地方(捲 600 就是 600),不被拉回來', left.top - from === 600 && left.target < 0, { from, ...left })
+  await page.evaluate(() => document.scrollingElement.scrollTo(0, 0))
+}
+
+/** `only: 'tour'` = 只走導覽提示那幾列與對照列(給 `tour-*` 突變:別的列都沒有用到 Coachmark,改它一格都不會變) */
+async function runChecks(page, only) {
   const checks = []
   const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
   /** 等浮層位置連續 3 個影格不動、而且自己身上沒有還在播的動畫(M 列不減少動態,開合動畫的縮放會改量到的矩形;不用固定睡眠) */
@@ -423,6 +596,16 @@ async function runChecks(page) {
     return { c: box(el), cell: box(document.getElementById(id)), header: header ? box(header) : null, body: body ? { ...box(body), sh: body.scrollHeight, ch: body.clientHeight } : null, visible: getComputedStyle(el).visibility !== 'hidden' && Number(getComputedStyle(el).opacity) > 0, clickable: getComputedStyle(el).pointerEvents !== 'none' }
   }, anchorId)
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi))
+
+  // R(對照):沒開 coverAnchor 的 virtualRef 浮層照舊 —— 貼在錨點下方 8、水平置中(PopoverAnchor 改交包過一層的虛擬錨點給 Radix,畫面不得變)
+  const plainRow = async () => {
+    await scene({ cover: false, x: 570, y: 300, rows: ROWS.short })
+    const r = await measure()
+    const rx = r.cell.l + r.cell.w / 2
+    check('R-plain-virtual', 'control', '沒開 coverAnchor 的 virtualRef 浮層:頂邊 = 錨點底邊 + 8、水平置中於錨點',
+      r.visible && Math.abs(r.c.t - (r.cell.b + 8)) <= 1 && Math.abs(r.c.l + r.c.w / 2 - rx) <= 1, { got: r.c, cell: r.cell })
+  }
+  if (only === 'tour') { await tourRows(page, check); await plainRow(); return checks }
 
   for (const [cname, [x, y]] of Object.entries(CELLS)) {
     for (const [rname, rows] of Object.entries(ROWS)) {
@@ -657,12 +840,8 @@ async function runChecks(page) {
     check('F-submenu-while-entering', 'contract', '選單進場動畫中就開了子選單(打開後第 0 到 8 格,共 15 次)→ 停下後離觸發列 8、上緣對齊', gaps.every((g) => Math.abs(g.x - 8) < 0.5 && Math.abs(g.y) < 0.5), gaps.map((g) => `${g.x},${g.y}`))
   } finally { await page.emulateMedia({ reducedMotion: 'reduce' }) }
 
-  // R(對照):沒開 coverAnchor 的 virtualRef 浮層照舊 —— 貼在錨點下方 8、水平置中(PopoverAnchor 改交包過一層的虛擬錨點給 Radix,畫面不得變)
-  await scene({ cover: false, x: 570, y: 300, rows: ROWS.short })
-  const r = await measure()
-  const rx = r.cell.l + r.cell.w / 2
-  check('R-plain-virtual', 'control', '沒開 coverAnchor 的 virtualRef 浮層:頂邊 = 錨點底邊 + 8、水平置中於錨點',
-    r.visible && Math.abs(r.c.t - (r.cell.b + 8)) <= 1 && Math.abs(r.c.l + r.c.w / 2 - rx) <= 1, { got: r.c, cell: r.cell })
+  await tourRows(page, check)
+  await plainRow()
 
   // M:換錨點 —— 不開減少動態(收起時浮層還掛著播收起動畫;減少動態下一收起就卸載,重新打開是新的浮層,量不到這件事)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -733,23 +912,23 @@ const openPage = async (b) => {
   whereOf.set(page, await stuckLocator(page))
   return page
 }
-const runVariant = async (page, label, mutate) => {
+const runVariant = async (page, label, mutate, only) => {
   const started = Date.now()
   const capMs = usualMs === null ? RUN_CAP_MS : Math.min(RUN_CAP_MS, RUN_CAP_TIMES * usualMs)
-  const result = await finishWithin(() => walkVariant(page, label, mutate), {
+  const result = await finishWithin(() => walkVariant(page, label, mutate, only), {
     capMs, where: whereOf.get(page),
     fail: (at) => new InstrumentError(`「${label}」跑了 ${Math.round(capMs / 1000)} 秒沒有結束,頁面停在:${at}`),
   })
   usualMs ??= Date.now() - started
   return result
 }
-async function walkVariant(page, label, mutate) {
+async function walkVariant(page, label, mutate, only) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-cover-anchor-harness.tsx', mutate })
   mutate?.assertApplied?.()
   const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
   try {
     await page.addStyleTag({ content: STYLE })
-    const checks = await runChecks(page)
+    const checks = await runChecks(page, only)
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return { label, checks }
   } finally {
@@ -807,7 +986,7 @@ try {
     const covered = new Set()
     await runLanes({
       items: MUTANTS, lanes: LANES, ...mutantLanes,
-      run: (m, { page: lanePage }) => runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply)),
+      run: (m, { page: lanePage }) => runVariant(lanePage, `突變 ${m.id}:${m.what}`, mutantFor(SOURCE_ROOT, m.file, m.apply), m.only),
       onResult: (result, m) => {
         report(result)
         const red = redIds(result.checks)

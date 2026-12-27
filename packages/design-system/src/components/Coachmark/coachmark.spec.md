@@ -194,6 +194,18 @@ const steps = [
 - **教操作的導覽:每步 anchor 到對應 feature**(不必指著元素的功能介紹每一步都不傳錨點,見「固定在畫面右下角(不指定錨點)」)——不 anchor 或 anchor 到無關元素 = 失去「教 X 怎麼用」的精準性
 - **Multi-step 建議傳 `kind="tips"` 或 `"new-features"`**——header 讓使用者一眼看出 tour 性質 / 何時結束的預期
 
+### 目標在畫面外
+
+每一次打開(第一步也算)目標不在畫面上,元件**先把目標捲進來再開卡片**,consumer 不用自己捲。
+
+- **看不到才捲**:目標在視窗外,或被捲動區整個裁掉(判法 = 卡片藏不藏,`../Popover/popover.spec.md`「邊界案例」)。看得到的目標一格都不捲
+- **目標置中,卡片放不下再多捲剛好缺的量**:目標不會停在黏住的頁首、表頭、頁尾底下。比「目標加卡片」還矮的捲動區只管目標,不替卡片讓位
+- **一次到位,沒有捲動動畫**:目標看得到,卡片才顯示、才接得到焦點
+- **只在打開那一刻捲**:開著時使用者自己捲走,不捲回來
+- **產品自己的外層要裁切時用 `overflow: clip`,不用 `hidden`**:瀏覽器捲目標時連 `hidden` 的外層一起捲,使用者捲不回來
+
+【AI 推導 2026-12-27】每次打開都看、看不到才捲:Ant Design 的 Tour(<https://unpkg.com/@rc-component/tour@2.4.1/es/hooks/useTarget.js> 22 行;置中、沒有動畫 <https://unpkg.com/@rc-component/tour@2.4.1/es/Tour.js> 20–23 行)、driver.js(<https://unpkg.com/driver.js@1.14.0/dist/driver.js.mjs>,置中、預設沒有動畫)、Reactour(<https://unpkg.com/@reactour/tour@3.8.0/dist/index.mjs> 82–93 行)。不照 react-joyride:第一步預設不捲(<https://unpkg.com/react-joyride@3.2.0/src/defaults.ts> 62 行)、捲到離頂端 20px(同檔 24 行),黏住的頁首會蓋住目標。
+
 ---
 
 ## Footer 按鈕順序

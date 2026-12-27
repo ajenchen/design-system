@@ -14,14 +14,17 @@ import { Button } from '@/design-system/components/Button/button'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import {
-  OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET,
+  OVERLAY_COLLISION_PADDING, OVERLAY_PREFERRED_PLACEMENT, OVERLAY_SIDE_OFFSET,
   VIEWPORT_CORNER_NARROW_QUERY,
   VIEWPORT_CORNER_OFFSET,
   viewportCornerAvailableHeight,
 } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
+import { useOverlayAnchorRegistry } from '@/design-system/lib/overlay-density'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { viewportOf } from '@/design-system/lib/overlay-placement'
 import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
 
@@ -221,6 +224,33 @@ function useViewportCornerOffset(): number {
 function cornerCardName(surface: HTMLElement): string {
   const parts = [...surface.querySelectorAll('h2, h3')].map((el) => el.textContent?.trim() ?? '').filter(Boolean)
   return parts.length ? parts.join(':') : (surface.getAttribute('aria-label') ?? '')
+}
+
+/**
+ * 打開時目標不在畫面上 → 先把它捲進來(spec「目標在畫面外」)。不捲的話卡片跟著看不到的目標藏起來、收不到焦點,畫面上什麼都沒有。
+ * 要排在卡片判斷「藏不藏」之前(內容根元素掛上 ref 的那一刻),所以是卡片裡面的一個子元件:React 先跑子元件的 layout effect,才掛外層的 ref。
+ * 一次到位(`instant`,不吃產品的 `scroll-behavior: smooth`):慢慢捲的那段時間卡片還藏著,焦點一樣收不到。
+ */
+function RevealAnchor({ side }: { side: NonNullable<CoachmarkProps['side']> }) {
+  const trigger = useOverlayAnchorRegistry('popover')?.trigger
+  const sideRef = React.useRef(side) // 只看打開那一刻:開著時使用者自己捲走不追
+  React.useLayoutEffect(() => {
+    const anchor = trigger?.current
+    // 沒有版面(display: none)捲了也沒用
+    if (!anchor?.getClientRects().length || !isOutOfSight(anchor, OVERLAY_COLLISION_PADDING)) return
+    anchor.scrollIntoView({ block: 'center', behavior: 'instant' })
+    const card = anchor.ownerDocument.getElementById(anchor.getAttribute('aria-controls') ?? '')
+    if (!card || (sideRef.current !== 'top' && sideRef.current !== 'bottom')) return
+    // 置中後卡片在上下都放不下 → 由裝得下「目標加卡片」的那一層多捲剛好缺的量。矮的捲動區不替卡片讓位:卡片畫在它外面,讓了目標會跑到黏住的表頭底下
+    const need = card.offsetHeight + OVERLAY_SIDE_OFFSET + OVERLAY_COLLISION_PADDING
+    for (let el = anchor.parentElement; el; el = el.parentElement) {
+      const { top, bottom, height } = anchor.getBoundingClientRect()
+      const above = need - top, below = need - (viewportOf(anchor).height - bottom)
+      if (above <= 0 || below <= 0) return
+      if (el.clientHeight >= height + need) el.scrollBy({ top: sideRef.current === 'top' ? -above : below, behavior: 'instant' })
+    }
+  }, [trigger])
+  return null
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -492,6 +522,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
           aria-label={headerTitle || title ? undefined : labels.ariaLabel}
           {...props}
         >
+          <RevealAnchor side={side} />
           {card}
         </PopoverContent>
       </Popover>

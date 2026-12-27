@@ -180,8 +180,11 @@ const SHOWN = "data-anchor-shown"
 /** 錨點看不到、藏起來的浮層(一般擺法與蓋在錨點上) */
 const HIDDEN_LAYER = `[${HIDDEN}],[data-cover-anchor-hidden]`
 
-/** 這個元素此刻整個看不到(在視窗外,或被捲動區等裁切祖先整個裁掉) */
-export const isOutOfSight = (el: Element): boolean => coverAnchorHidden(el.getBoundingClientRect(), viewportOf(el), clipEdgesOf(el))
+/** 這個元素此刻整個看不到(在視窗外,或被捲動區等裁切祖先整個裁掉);給 `padding` = 指著它、`collisionPadding` 是這個數的浮層此刻會不會藏(檔頭兩關) */
+export const isOutOfSight = (el: Element, padding = 0): boolean => {
+  const rect = el.getBoundingClientRect(), viewport = viewportOf(el)
+  return outsidePaddedViewport(rect, viewport, padding) || coverAnchorHidden(rect, viewport, clipEdgesOf(el))
+}
 
 /** 浮層裡按下的鍵先給它看(`useAnchorVisibility` 第 4 個參數);`anchor` = 錨點元素 */
 type LayerKeyGuard = (event: KeyboardEvent, node: HTMLElement, anchor: Element | null | undefined) => void
