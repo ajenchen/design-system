@@ -260,7 +260,8 @@ export const FIELD_MUTANT = [
     ['f.value === FIELD_PLACEHOLDER || isMissingFieldValue(f.value)', 'f.value === FIELD_PLACEHOLDER']] },
   { filter: /Select[\\/]select\.tsx$/, swaps: [['function ReadonlyDisplay({', 'function ReadonlyDisplay({ placeholder,'], ['<ReadonlyDisplay mode=', '<ReadonlyDisplay placeholder={placeholder} mode='],
     ['const emptyDisplay = useFieldEmptyDisplay()', 'const dash = useFieldEmptyDisplay(), emptyDisplay = placeholder ?? dash']] },
-  ...['Input[\\\\/]input', 'Textarea[\\\\/]textarea'].map((file) => ({ filter: new RegExp(`[\\\\/]${file}\\.tsx$`), swaps: [["resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder", 'props.placeholder']] })),
+  // Input 與 Textarea 的提示字同一處,一處改壞兩個元件的那幾格都要紅
+  { filter: /Field[\\/]text-control\.tsx$/, swaps: [['disabled && displayValue == null ? emptyDisplay : props.placeholder', 'props.placeholder']] },
   { filter: /DatePicker[\\/]date-picker\.tsx$/, swaps: [['{startIso ? startText : emptyDisplay}</span>\n              <ArrowRight', '{startIso ? startText : resolvedPlaceholder[0]}</span>\n              <ArrowRight'],
     ['{endIso ? endText : emptyDisplay}</span>\n            </>', '{endIso ? endText : resolvedPlaceholder[1]}</span>\n            </>']] },
 ]
