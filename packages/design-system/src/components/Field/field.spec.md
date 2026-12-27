@@ -395,7 +395,7 @@ Button 的 height 與 `field-height` 共用同一組 token,放進 inline control
 - ❌ Horizontal 模式下不得對 FieldLabel 自訂 `padding-top`——會打破公式對齊
 - ❌ 不得把**與此欄位 value 無關的 action**(form submit/cancel、頁面導覽、刪除整筆資料)放進 control area——Field 是資料輸入容器,不是 action container。Button 是否能當 control,看上一節的判斷標準
 - ❌ 不得在 block control area 自訂 `min-height` 或改 `items-start`——會打破第一行對齊公式
-- ❌ 不得在 block primitive 的 `.tsx` 漏掉 `fieldLayout = 'block'` 宣告——Field 會誤判成 inline 導致 layout 歪掉
+- ❌ 不得在 block primitive 的 `.tsx` 漏掉 `fieldLayout: 'block'` 宣告——Field 會誤判成 inline 導致 layout 歪掉
 
 ## Field Controls 共用設計原則
 

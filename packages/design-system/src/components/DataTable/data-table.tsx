@@ -1190,7 +1190,6 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 
 // ── 未掛載區的骨架底(2026-09-12;user 拍板:確認,改 data-table.tsx(轉述))──────────────
 // **這是「永不空白」的地板,不是加速器。** 這一層在 commit 當下就畫完,之後純由合成器搬運。
-// 以前另有「先畫灰列再補內容」的做法(2026-09-16 停用,2026-12-26 連同程式碼拿掉):它要主執行緒有機會跑才畫得出來,慢機器上一路輸。
 //
 // 為什麼非要有這一層:捲動跑在**合成執行緒**上,跟主執行緒是刻意隔離的 ——
 //   Chromium RenderingNG:「Separating the main and compositor threads is critically important

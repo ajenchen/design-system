@@ -30,7 +30,9 @@
  * 所以 Radix 寫在外殼上的錨點大小寬高都是 0、DS 判的那一個卻有大小時,不蓋回(讓 Radix 藏著)。
  * 外殼樣式由 React 在 commit 寫入,MutationObserver 的回呼在同一輪 microtask、畫面畫出來之前跑 —— 不會先閃一下 Radix 的結果。
  *
- * 不經這支的:蓋在錨點上的浮層(PopoverContent `coverAnchor`)—— 交給 Radix 的是虛擬矩形,DS 另在定位計算的那一刻判(`popover.tsx` `coverAwareAnchorOf`)。
+ * 錨點記在這裡,所以另外兩件要跟著它的也在這支(`watchAnchorVisibility`):錨點被推走時叫浮層重算位置(elevation.spec.md「擺放」)、欄位打字變寬時先把寬寫給浮層。
+ *
+ * 判看不看得到時不經這支的:蓋在錨點上的浮層(PopoverContent `coverAnchor`)—— 交給 Radix 的是虛擬矩形,DS 另在定位計算的那一刻判(`popover.tsx` `coverAwareAnchorOf`)。
  * 使用者:PopoverContent(不蓋上時)/ DropdownMenuContent / HoverCardContent / TooltipContent(四個都帶 `hideWhenDetached`)。
  */
 

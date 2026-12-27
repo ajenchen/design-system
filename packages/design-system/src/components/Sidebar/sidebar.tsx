@@ -1571,7 +1571,7 @@ const SidebarMenuItem = React.forwardRef<
       <li
         ref={ref}
         data-sidebar="menu-item"
-        // 有常駐的 SidebarMenuAction:列鈕另外讓出徽章寬 + 間距(並排);滑過才出現的不讓(互換)
+        // 並排時(有常駐的 SidebarMenuAction)列鈕另外讓出徽章寬 + 間距
         className={cn("group/menu-item relative", hasBadge && "has-[[data-sidebar=menu-action]:not([data-hover-reveal])]:[--sidebar-menu-badge-beside:calc(var(--sidebar-menu-badge-w)+0.5rem)]", className)}
         style={badgeWidth === null ? style : { ["--sidebar-menu-badge-w" as string]: `${badgeWidth}px`, ...style }}
         {...props}
@@ -1881,7 +1881,7 @@ const SidebarMenuButton = React.forwardRef<
     // 插槽量到一顆都沒有(元件自己收光了)= 沒有後綴,右邊回到列自己的內距
     const reserves = hasActions && !(hasSlot && slotWidth === 0)
     const hasBadge = !!rowEnd?.hasBadge
-    // 同一列有徽章、動作常駐:徽章排在動作左邊,再讓出徽章寬 + 兩者的間距。滑過才出現的不讓:它出現時徽章藏起
+    // 並排時(動作常駐)再讓出徽章寬 + 兩者的間距
     const badgeReserve = hasBadge && actionsReveal !== "hover" ? ` + var(--sidebar-menu-badge-w) + ${ROW_END_GAP}` : ""
     const buttonPaddingRight = reserves
       ? `calc(var(--layout-space-loose) + ${suffixContentWidth}px + var(--layout-space-loose)${badgeReserve})`
@@ -2084,8 +2084,8 @@ const SidebarMenuBadge = React.forwardRef<
     observer.current = new ResizeObserver(measure)
     observer.current.observe(el)
   }, [reportWidth]), ref)
-  // 位置交給外層:平常貼列的右緣;同一列有常駐的動作時排在它左邊(動作 + gap-2);滑過才出現的動作出現時藏起、讓出同一個位置。
-  // 藏起只變透明:它不佔位(絕對定位,列鈕那時只讓動作的寬),讀屏照樣念得到(同 styles/base.css `line-end-swap`)
+  // 位置交給外層:平常貼列的右緣,跟動作同列時照上方 SidebarMenuBadgeWidthContext 的說明。
+  // 藏起只變透明:它絕對定位、不佔位,讀屏照樣念得到(同 styles/base.css `line-end-swap`)
   const actions = rowEnd?.actions
   const beside = (width: number) => `calc(var(--layout-space-loose) + ${width}px + ${ROW_END_GAP})`
   return (

@@ -95,7 +95,7 @@ function resolveSlotKind(node: React.ReactNode): SlotKind {
 /**
  * 偵測 control children 的 fieldLayout——任一 control 宣告為 'block' 即整個 area 切 block 模式。
  *
- * Convention：block primitive 在自己的元件檔案掛 static `fieldLayout = 'block'` 屬性,
+ * Convention：block primitive 在自己的元件檔案用 `withStatics` 掛 `fieldLayout: 'block'`,
  * Field 在 render 時讀 `child.type.fieldLayout`。預設 'inline'。
  * 同一個元件依 variant 分屬兩種時(FileUpload:`dropzone` 是區塊、`button` 是行內,field.spec.md「如何宣告 block primitive」),
  * 宣告寫成「收這個元素的 props、回傳 'block' | 'inline'」的函式。

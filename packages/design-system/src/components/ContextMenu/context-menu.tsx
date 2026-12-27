@@ -191,8 +191,7 @@ function spotOf(el: Element): number[] {
 /**
  * 錨在元素上的選單(`anchor="trigger"` 的觸發區、鍵盤打開時的焦點元素):開著的期間,透明錨點跟著那個元素現在的框
  * (BL-1310;上方內容變高、視窗縮放把它推走時,選單照樣貼著它,同左鍵開的 DropdownMenu)。
- * 停著不動時不讀位置;被推走(`lib/watch-shift.ts`,同 DataTable 的選取框)、自己變寬變窄、頁面被捲動時才醒來,醒著就逐格跟,連續 `STILL_FRAMES` 格沒動再睡 ——
- * 只靠通知的話,收尾那不到 1px 收不到,停下後會差 1px。錨點一動,Floating UI 自己重新定位
+ * 睡醒的規則同 `lib/watch-shift.ts` 的 `followShift`;這裡另外在自己變寬變窄、頁面被捲動時也醒來。錨點一動,Floating UI 自己重新定位
  * (`autoUpdate` 的 `layoutShift`,預設開:「Whether to update the position when the reference relocated on the screen due to layout shift.」,
  * https://github.com/floating-ui/floating-ui/blob/799dfa3c01a50f6e777ea5bf543e5d9865f4cc9c/packages/dom/src/autoUpdate.ts#L33-L38)。
  * 收起就停:收起動畫中觸發區換了地方(浮動鈕選「縮小按鈕」會縮到邊上),選單留在原處淡出。那個元素沒有版面了 → 停在最後的位置。

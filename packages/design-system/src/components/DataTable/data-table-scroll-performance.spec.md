@@ -6,7 +6,7 @@
 > - **捲動開始不等主執行緒**:表格上面浮出任何接指標的東西,都要自己一個合成層(「捲動開始不回主執行緒」);永遠不接指標的不用【AI 推導 2026-12-23:出事的是同一層裡有的地方接、有的地方不接】。
 > - **怎麼量、怎麼判**:「比值閘的 A/A 修正子與雜訊底」到「dpr1 擷取缺口判定表」;追到哪裡算夠在「標竿與目標」。
 >
-> 自適應緩衝與「先畫灰列再補內容」的做法都已拿掉,經過不在本檔。
+> 自適應緩衝已拿掉,經過不在本檔;為什麼不「先畫灰列再補內容」見下方「不先畫灰列」。
 
 > **本 spec 是 DataTable 捲動效能的獨立 SSOT**:捲動機制的判準與量法住這裡。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 與其他 API、行為住 `./data-table.spec.md`,缺陷現況住 `./data-table-known-defects.spec.md`。程式碼對應 `data-table.tsx`(虛擬化、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`)與 `lib/`(`scroll-outrun.ts`、`row-cache-key.ts`、`render-input-deps.ts`、`use-measured-state.ts`);機械閘 `scripts/gates/browser/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-pinned-alignment.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs`,量測工具 `runtime-perf-datatable.mjs`。
 >
