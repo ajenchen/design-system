@@ -237,6 +237,7 @@
  *                      經過上方的擴選提示列才進來的一樣(提示列跟著一起消失);整塊放在對話框裡時,清單接好的焦點不被那一列再搬到對話框裡第一個控件
  *   F-scroll-away      (2026-12-26,BL-1234)列上的「⋯」開著選單 / Popover、或焦點只停在它上面時,把那一列捲走(虛擬捲動的表格、一般清單)→ 焦點還在原處、位置不變,
  *                      捲回來接著用、按 Esc 回「⋯」;看不到時按 Enter 不執行;資料重抓焦點還在、那一列被別人刪掉畫面不動;焦點已在別處的不搶
+ *                      畫面動不動 = 正在看的那一列(資料的列)離表頭幾 px,不是捲動位置(2026-12-27,BL-1450:上面少一列,捲動位置本來就要跟著少一列的高)
  *   F-alert-return     (2026-12-24)按 Alert 的 ×、或裡面讓它消失的動作 → 焦點回進 Alert 之前的那一顆(修前 body),它停用了、不見了 → 它的下一站,跟 Alert 整段換掉 → 不搬;對話框一打開焦點就在它的按鈕上、或進 Alert 之前的那一顆已經拿掉(按「重試」時「移除」鈕不見)時:只有它不見 → 對話框裡第一個接得住的控件,不跑到底下的頁面;從它移除最後一列 → 照樣回清單裡的上一列,不是清單後面那一顆
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
  *   F-link-enter-stay  LinkInput 打了不合法網址按 Enter → 留在輸入框、紅框、焦點在輸入框;清空按 Enter → onChange('')、焦點仍在輸入框
@@ -1200,6 +1201,13 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['F-scroll-away'],
     apply: (src) => replaceOnce(src, /(\n {4}relayRemovedFocus\(resting, root, landing), \{ preventScroll \}\)/, '$1)'),
+  },
+  {
+    id: 'removed-above-shifts-view',
+    what: '捲走的那一列被別人刪掉、或前面插一列時,捲動位置照舊不補:正在看的列整批移一列(BL-1450 修前)',
+    file: 'components/DataTable/data-table.tsx',
+    expectRed: ['F-scroll-away'],
+    apply: (src) => replaceOnce(src, /anchorTo: keepPlace \? 'end' : 'start'/, "anchorTo: 'start'"),
   },
   // ── 從浮層裡移除、DataTable 內建接力(2026-11-29,BL-064 / BL-062)──
   {
@@ -4124,7 +4132,7 @@ function ScrollAwayScene({ kind }) {
   return (
     <div style={{ width: 560 }}><input data-act="elsewhere" aria-label="搜尋" />
       {kind === 'list' || kind === 'card'
-        ? <div data-away-box style={{ height: 320, overflowY: 'auto' }}>{FAR_ROWS.slice(0, 80).map((r, i) => <div key={r.id} data-row-index={i} style={{ height: 40 }}>{r.name}{actions(r)}</div>)}</div>
+        ? <div data-away-box style={{ height: 320, overflowY: 'auto' }}>{rows.slice(0, 80).map((r, i) => <div key={r.id} data-row-index={i} style={{ height: 40 }}>{r.name}{actions(r)}</div>)}</div>
         : <DataTable aria-label="訂單" data={rows} columns={[{ accessorKey: 'name', header: '名稱', meta: { type: 'string' } }]} getRowId={(r) => r.id} maxHeight={360} rowActions={actions} />}
     </div>
   )
@@ -7832,6 +7840,16 @@ async function runChecks(page, only, claim = () => true) {
     }
     await d.settle(); await d.focusStable()
   }
+  /** 正在看的那一列(畫面正中間;認資料的列,不認第幾列)離表頭幾 px */
+  const watched = (name) => page.evaluate((name) => {
+    const box = document.querySelector('[data-datatable-hscroll], [data-away-box]'), { top, height } = box.getBoundingClientRect(), from = box.querySelector('[role=columnheader]')?.getBoundingClientRect().bottom ?? top
+    const rows = [...box.querySelectorAll('[data-row-index]')].map((el) => ({ name: el.textContent.match(/第 \d+ 筆/)?.[0], ...el.getBoundingClientRect().toJSON() })).filter((r) => r.name)
+    const row = rows.find((r) => (name ? r.name === name : r.top <= top + height / 2 && r.bottom > top + height / 2))
+    return row ? { name: row.name, at: Math.round((row.top - from) * 10) / 10 } : null
+  }, name)
+  /** 換資料之後正在看的那一列有沒有留在原處 */
+  const viewAfter = async (was) => { const now = await watched(was.name); return !now ? `,${was.name}不見了` : Math.abs(now.at - was.at) <= 1 ? ',畫面沒動' : `,畫面移了 ${Math.round(now.at - was.at)}` }
+  const watching = async () => { const row = await watched(); if (!row) throw new InstrumentError('畫面正中間找不到一列'); return row }
   /** 焦點還是不是同一個、浮層看不看得到、捲動位置 */
   const awayState = () => page.evaluate(() => {
     const layer = document.querySelector('[data-away-layer]'), look = layer && getComputedStyle(layer)
@@ -7874,19 +7892,24 @@ async function runChecks(page, only, claim = () => true) {
     await d.press('Enter'); await d.settle(); await d.focusStable()
     away[`${what}看不到時按 Enter`] = `執行 ${once} 次,${returned.shown ? '捲回來看得到' : '還看不到'}、焦點${returned.held ? '還在' : '→' + returned.now},再按一次執行 ${await calls() - before} 次`
   }
-  // 捲走之後資料重抓(列 id 不變、物件全換)、前面插一列 → 焦點還在
+  // 捲走之後資料重抓(列 id 不變、物件全換)、前面插一列 → 焦點還在,正在看的地方不動
   for (const [what, how, change] of [['重抓', 'key', 'reload'], ['重抓', 'focus', 'reload'], ['前面插一列', 'key', 'prepend'], ['前面插一列', 'focus', 'prepend']]) {
-    await openThen('menu', how); await wheelTo(1400, 200); await page.evaluate((c) => window.__refresh(c), change); await d.settle(); await d.focusStable()
-    const s = await awayState(); away[`捲走後資料${what},${how}`] = s.held ? '還在' : '→' + s.now
+    await openThen('menu', how); await wheelTo(1400, 200); const was = await watching(); await page.evaluate((c) => window.__refresh(c), change); await d.settle(); await d.focusStable()
+    const s = await awayState(); away[`捲走後資料${what},${how}`] = (s.held ? '還在' : '→' + s.now) + await viewAfter(was)
   }
   // 捲走之後那一列被別人刪掉 → 焦點接到別列的「⋯」,正在看的地方不動
   for (const how of ['key', 'focus']) {
-    await openThen('menu', how); await wheelTo(1400, 200); await page.evaluate(() => window.__refresh('drop')); await d.settle(); await d.focusStable()
-    away[`捲走後被刪,${how}`] = await page.evaluate(() => `${window.__describe(document.activeElement).startsWith('BUTTON:更多動作:') ? '接到別列的 ⋯' : '→' + window.__describe(document.activeElement)}`) + ((await farTop()) === 1400 ? ',畫面沒動' : `,畫面跑到 ${await farTop()}`)
+    await openThen('menu', how); await wheelTo(1400, 200); const was = await watching(); await page.evaluate(() => window.__refresh('drop')); await d.settle(); await d.focusStable()
+    away[`捲走後被刪,${how}`] = await page.evaluate(() => `${window.__describe(document.activeElement).startsWith('BUTTON:更多動作:') ? '接到別列的 ⋯' : '→' + window.__describe(document.activeElement)}`) + await viewAfter(was)
   }
-  const FIXED = { '焦點已在別處': 'INPUT:搜尋,那一列拆掉', ...Object.fromEntries(['選單', '名片'].map((w) => [`${w}看不到時按 Enter`, '執行 0 次,捲回來看得到、焦點還在,再按一次執行 1 次'])), '捲走後資料重抓,key': '還在', '捲走後資料重抓,focus': '還在', '捲走後資料前面插一列,key': '還在', '捲走後資料前面插一列,focus': '還在', '捲走後被刪,key': '接到別列的 ⋯,畫面沒動', '捲走後被刪,focus': '接到別列的 ⋯,畫面沒動' }
+  // 一般清單(列一直都在、焦點由產品自己接):同樣只看正在看的地方動不動
+  for (const [what, change] of [['前面插一列', 'prepend'], ['被刪', 'drop']]) {
+    await openThen('list', 'key'); await wheelTo(1400, 200); const was = await watching(); await page.evaluate((c) => window.__refresh(c), change); await d.settle(); await d.focusStable()
+    away[`一般清單捲走後${what}`] = (await viewAfter(was)).slice(1)
+  }
+  const FIXED = { '焦點已在別處': 'INPUT:搜尋,那一列拆掉', ...Object.fromEntries(['選單', '名片'].map((w) => [`${w}看不到時按 Enter`, '執行 0 次,捲回來看得到、焦點還在,再按一次執行 1 次'])), ...Object.fromEntries(['重抓', '前面插一列'].flatMap((w) => ['key', 'focus'].map((how) => [`捲走後資料${w},${how}`, '還在,畫面沒動']))), '一般清單捲走後前面插一列': '畫面沒動', '一般清單捲走後被刪': '畫面沒動', '捲走後被刪,key': '接到別列的 ⋯,畫面沒動', '捲走後被刪,focus': '接到別列的 ⋯,畫面沒動' }
   const KEPT = '捲走還在,捲回還在', ESC = ',捲走按 Esc →⋯'
-  check('F-scroll-away', 'contract', '列上的「⋯」開著選單 / Popover、或焦點只停在它上面時,把那一列捲走 → 焦點不掉到頁面最外層、捲動位置不變、浮層看不到;捲回來接著用;捲走時按 Esc → 回「⋯」。看不到時按 Enter 不執行、只捲回來(選單、名片);資料重抓、前面插一列焦點還在;那一列被別人刪掉就接到別列、畫面不動。焦點已在別處的不搶、那一列照常拆(修前六種滾法都掉到 body)',
+  check('F-scroll-away', 'contract', '列上的「⋯」開著選單 / Popover、或焦點只停在它上面時,把那一列捲走 → 焦點不掉到頁面最外層、捲動位置不變、浮層看不到;捲回來接著用;捲走時按 Esc → 回「⋯」。看不到時按 Enter 不執行、只捲回來(選單、名片);資料重抓、前面插一列焦點還在;那一列被別人刪掉就接到別列;三種都一樣,正在看的那一列離表頭的距離不變(一般清單也是)。焦點已在別處的不搶、那一列照常拆(修前六種滾法都掉到 body)',
     Object.entries(away).every(([k, v]) => v === (FIXED[k] ?? (k.includes('focus') ? KEPT : KEPT + ESC))), away)
   })
 

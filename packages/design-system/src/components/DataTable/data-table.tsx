@@ -4800,6 +4800,7 @@ function DataTableInner<TData extends RowData>(
   // 這一份是照哪一份列清單的「第幾列」記的;列清單換了就照列 id 搬(lib/keep-place.ts),重量之前每一列先是自己的高
   const heightsOfRef = React.useRef({ measured: measuredRowHeights, ids: rowIds })
   const sharedRowHeightsRef = React.useRef(measuredRowHeights)
+  // 狀態真的換了才蓋:照列 id 搬好之後、重量完的狀態換上來之前會先重畫一次(虛擬化器補位置),每次都蓋就換回照「第幾列」記的舊高,看得到的列會跑掉
   if (heightsOfRef.current.measured !== measuredRowHeights) sharedRowHeightsRef.current = measuredRowHeights
   if (heightsOfRef.current.ids !== rowIds) sharedRowHeightsRef.current = heightsByRow(sharedRowHeightsRef.current, heightsOfRef.current.ids, rowIds)
   heightsOfRef.current = { measured: measuredRowHeights, ids: rowIds }
