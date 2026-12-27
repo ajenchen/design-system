@@ -382,7 +382,7 @@ Sidebar 是頁面級容器,padding 應該跟其他頁面區塊的間距一致(�
 
 當 TreeView 住在 `context="sidebar"` 且外層 Sidebar 處於 `collapsible="icon"` 的收合狀態時,**整個 TreeView 區塊必須隱藏**(不 icon 化、不做 flyout / popover):tree 是任意深度的遞迴結構,壓不成單排 icon,要看 tree 就先展開 sidebar(`sidebar.spec.md`「規則 3」)。
 
-Sidebar 不會自動辨識任意 tree 容器；consumer 必須在承載 TreeView／可收合 tree group 的 wrapper 傳 `className="group-data-[collapsible=icon]:hidden"`。TreeView 本身不改變資料或互動模式。
+由 Sidebar 自己藏(同一條規則),consumer 不用傳 class。TreeView 本身不改變資料或互動模式。
 
 ### 為什麼 menu 用 px-3
 

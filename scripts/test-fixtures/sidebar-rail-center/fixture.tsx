@@ -14,6 +14,7 @@
 // 驗 SidebarProvider 外層設的圖示欄穿過外框這道密度邊界繼承下去 —— 那個屬性由閘掛,這支夾具不用為它多一個參數。
 // 網址參數 `?scene=rows`:同一個側欄多放兩條骨架列(有圖示 / 沒圖示;閘的 R9)與兩組收起的群組(元件自己記的、產品給 `open` 的;閘的 R10)、
 // 兩列自己改尺寸(側欄 lg 放 md 列,其餘放 lg 列;一列帶 `inlineActions`、一列帶 `SidebarMenuAction`;閘的 R11)。
+// `?scene=trees`:四組只有樹的群組(收起 / 展開 × 元件自己記 / 產品給 `open`,都沒有加隱藏用的 class)、一組樹加一列有圖示的、一組排在主導覽上面的(閘的 R12)。
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -31,6 +32,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '@/design-system/components/Sidebar/sidebar'
+import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { MAIN_NAV } from '@/design-system/stories-helpers/data/sidebar-nav'
 
@@ -57,6 +59,19 @@ function OwnSizeRows() {
   )
 }
 
+/** 有樹的群組。`own` = 開合由元件自己記,否則產品給 `open`;`row` = 樹後面再放一列有圖示的 */
+function TreeGroup({ name, open, own, row }: { name: string; open: boolean; own?: boolean; row?: boolean }) {
+  return (
+    <SidebarGroup collapsible value={name} {...(own ? { defaultOpen: open } : { open })} data-r12={name}>
+      <SidebarGroupLabel>{name}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <TreeView aria-label={name}><TreeItem id={`${name}-1`} icon={FIRST.icon} label="結帳流程改版" /><TreeItem id={`${name}-2`} icon={SECOND.icon} label="對帳批次" /></TreeView>
+        {row && <SidebarMenu><SidebarMenuItem><SidebarMenuButton startIcon={FIRST.icon} tooltip="所有專案">所有專案</SidebarMenuButton></SidebarMenuItem></SidebarMenu>}
+      </SidebarGroupContent>
+    </SidebarGroup>
+  )
+}
+
 /** 收起的群組;`open` 給了 = 產品自己管(受控)。產品收到幾次開合通知記在 `window.__groupChanges` */
 function ClosedGroup({ name, open, items }: { name: string; open?: boolean; items: typeof MAIN_NAV }) {
   return (
@@ -79,6 +94,7 @@ function Fixture() {
     <SidebarProvider size={size} defaultActiveId="dashboard" data-fixture-size={size}>
       <Sidebar collapsible="icon">
         <SidebarContent>
+          {query.get('scene') === 'trees' && <TreeGroup name="最上面" own open />}
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
@@ -99,6 +115,15 @@ function Fixture() {
               <OwnSizeRows />
               <ClosedGroup name="收藏" items={MAIN_NAV.slice(0, 2)} />
               <ClosedGroup name="報表" open={false} items={MAIN_NAV.slice(2, 4)} />
+            </>
+          )}
+          {query.get('scene') === 'trees' && (
+            <>
+              <TreeGroup name="自己記、展開" own open />
+              <TreeGroup name="自己記、收起" own open={false} />
+              <TreeGroup name="產品管、展開" open />
+              <TreeGroup name="產品管、收起" open={false} />
+              <TreeGroup name="樹加一列" own open row />
             </>
           )}
         </SidebarContent>

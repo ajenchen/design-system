@@ -57,6 +57,7 @@ import {
   ItemSuffix,
   hoverRevealSelfClassName,
   observeRowEndShown,
+  ItemPrefix,
   RowSizeProvider,
   useRowSize,
   getUniformPrefixSlotStyle,
@@ -559,6 +560,22 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // Menu 浮層的節點(收起動畫播完才變回 null):浮層那一份還在,版面上那一份就不把 Dialog / Popover 等浮層畫出去(下方 CoveredCopyProvider)
     const [overlayNode, setOverlayNode] = React.useState<HTMLDivElement | null>(null)
 
+    // 畫面上的 Menu(版面上那一份):在 AppShell 裡跟版面,單獨使用時跟開關紀錄
+    const expanded = inShell ? display === "side-by-side" : sidebar.open
+    const railCollapsed = !expanded && collapsible === "icon"
+
+    // 收成細列的那一刻,焦點所在的東西跟著藏起來(樹、標題的鈕、列尾動作)→ 交給還看得到的列:同一列、下一列、上一列(鍵盤移除接力),
+    // 一列都沒有就交給側欄開關,不掉到頁面。這時瀏覽器還沒把焦點收走,看得到原本在哪
+    const railRef = React.useRef<HTMLDivElement>(null)
+    React.useLayoutEffect(() => {
+      const held = document.activeElement
+      const rail = railRef.current
+      if (!railCollapsed || !held || !rail?.contains(held) || held.getClientRects().length > 0) return
+      const rows = [...rail.querySelectorAll<HTMLElement>('[data-sidebar="menu-button"]:not(:disabled)')].filter((el) => el.getClientRects().length > 0)
+      const next = rows.find((el) => held.closest('[data-sidebar="menu-item"]')?.contains(el)) ?? rows.find((el) => held.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) ?? rows[rows.length - 1]
+      ;(next ?? rail.closest('[data-sidebar="wrapper"]')?.querySelector<HTMLElement>('[data-sidebar="trigger"]'))?.focus({ preventScroll: true })
+    }, [railCollapsed])
+
     if (collapsible === "none") {
       return (
         <div
@@ -575,8 +592,6 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
       )
     }
 
-    // 畫面上的 Menu(版面上那一份):在 AppShell 裡跟版面,單獨使用時跟開關紀錄
-    const expanded = inShell ? display === "side-by-side" : sidebar.open
     const flowState: "expanded" | "collapsed" = expanded ? "expanded" : "collapsed"
     const resizable = inShell && expanded && panel?.width !== undefined && !!panel.range
     // 版面上那一份的寬 —— 唯一的判斷式,在 AppShell 裡與單獨使用同一條:展開 = AppShell 給的 px(單獨使用 `--sidebar-width`)/
@@ -584,7 +599,6 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
     // 2026-10-14 起單獨使用曾改走 `group-data-[collapsible=…]:!w-…` class,但它寫在帶 `group` 的元素**自己**身上:
     // `group-data-*` 編譯成後代選擇器(`:where(.group)[data-collapsible=…] *`),比不到 group 本身 → 收起後仍 240 寬
     // (2026-10-15 r1b 複驗 F1;sidebar.spec.md「Collapsible」)。機械閘 `scripts/gates/browser/sidebar-standalone-collapse-invariant.mjs`。
-    const railCollapsed = !expanded && collapsible === "icon"
     // 容器畫不畫分隔線:這一欄看得到寬(展開 / 細列),而且右緣沒有拖寬把手(把手自己畫線)—— 直接問這兩件事(BL-103)
     const drawsEdgeLine = (expanded || railCollapsed) && !resizable
     const flowWidth: React.CSSProperties["width"] = expanded
@@ -650,6 +664,7 @@ const Sidebar = React.forwardRef<HTMLDivElement, SidebarProps>(
           >
             {/* SidebarInner:寬 = 上方 innerWidth(細列 = 外層此刻的寬;其餘 = 展開寬、由外層裁)。 */}
             <div
+              ref={railRef}
               data-sidebar="sidebar"
               style={{ width: innerWidth, minWidth: innerWidth, ...surfaceStyle }}
               className="flex h-full shrink-0 flex-col bg-surface"
@@ -1112,10 +1127,7 @@ const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(({ clas
         open={isOpen}
         onOpenChange={handleOpenChange}
         className={baseClass}
-        // 註:此 Collapsible.Root 本身**不**自帶 icon 模式隱藏 class(baseClass 無
-        // `group-data-[collapsible=icon]:hidden`),icon 模式下預設仍渲染。若要在 icon rail
-        // 隱藏整個可收合 group(icon rail 沒空間放展開的 tree),consumer 自行傳
-        // `className="group-data-[collapsible=icon]:hidden"` 覆寫。
+        // icon 模式下照畫;只有樹的那一組由 sidebar.css 整組收(sidebar.spec.md「規則 3」)
         {...(props as React.ComponentProps<typeof CollapsiblePrimitive.Root>)}
       >
         {children}
@@ -2166,9 +2178,9 @@ const SidebarMenuSkeleton = React.forwardRef<
       {...props}
     >
       {showIcon && (
-        <span className="line-slot shrink-0">
+        <ItemPrefix>
           <Skeleton data-sidebar="menu-skeleton-icon" style={{ width: ICON_SIZE[size ?? "md"], height: ICON_SIZE[size ?? "md"] }} />
-        </span>
+        </ItemPrefix>
       )}
       <span className="line-slot flex-1" style={{ maxWidth: width }}>
         <Skeleton className="h-4 w-full" data-sidebar="menu-skeleton-text" />

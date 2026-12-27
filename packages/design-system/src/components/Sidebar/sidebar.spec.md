@@ -288,7 +288,11 @@ Modal header 不走這個:它可能多一行小標 / 說明,固定高度會切�
 
 ### 規則 3：TreeView 在 icon 模式整個隱藏
 
-不做 icon 化、不做 flyout、不做 popover。Tree 無法壓縮成單排 icon，所以 icon 模式下整段隱藏 —— **由產品做**:外層 `SidebarGroup` 加 `className="group-data-[collapsible=icon]:hidden"`,不加就照畫。
+不做 icon 化、不做 flyout、不做 popover。Tree 無法壓縮成單排 icon，所以 icon 模式下整段隱藏 —— **側欄自己做**,產品不用加 class。
+
+- 那一組除了樹沒有別的帶圖示的列(例:只有樹、樹加一列「查看更多」)→ 連標題、分隔線、留白一起收,不留空位;還有別的帶圖示的列 → 只藏樹,那幾列照規則 2 留著。
+- 群組收起或展開都一樣。Menu 浮層裡的、`offcanvas` 的、不在側欄裡的樹不受影響。
+- **焦點停在會被藏起來的東西上時收成細列**(樹、標題的鈕、列尾動作):交給細列上還看得到的列 —— 同一列 → 下一列 → 上一列,一列都沒有就側欄開關,不掉到頁面【AI 推導:`../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」】。
 
 ### 規則 4：重新看階層資料的唯一路徑 = 展開 sidebar
 

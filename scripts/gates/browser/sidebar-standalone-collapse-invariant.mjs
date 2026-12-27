@@ -4,6 +4,11 @@
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Collapsible 「**收起後的寬(單獨使用與在 AppShell 裡同一條)**:`offcanvas` 收起 = 0、`icon` 收起 = `--sidebar-width-icon`、展開 = `--sidebar-width`」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 2：純分組 header 不可用 SidebarMenuItem 「子 items 照常顯示:不論使用者把那一組收起或展開,收起的紀錄不動,側欄展開後仍是收起的。」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#Size（sm / md / lg）— 透過 SidebarProvider 一次設定 「這一列的列高、字級、圖示、頭像與列尾動作一起換。」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 3：TreeView 在 icon 模式整個隱藏 「所以 icon 模式下整段隱藏 —— **側欄自己做**,產品不用加 class。」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 3：TreeView 在 icon 模式整個隱藏 「連標題、分隔線、留白一起收,不留空位;還有別的帶圖示的列 → 只藏樹,那幾列照規則 2 留著。」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 3：TreeView 在 icon 模式整個隱藏 「群組收起或展開都一樣。」
+ * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#規則 3：TreeView 在 icon 模式整個隱藏 「交給細列上還看得到的列 —— 同一列 → 下一列 → 上一列」
+ * @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Sidebar icon 模式下 TreeView 的行為 「**整個 TreeView 區塊必須隱藏**(不 icon 化、不做 flyout / popover)」
  * @gate-contract
  *   保證: 不在 AppShell 裡、單獨使用的 Sidebar,按開關(SidebarTrigger)真的收起來 —— `collapsible="icon"` 收起後外框寬 = `--sidebar-width-icon`、
  *         細列上第一個選單項點得到(不 inert、不 aria-hidden、命中測試打得到它);`collapsible="offcanvas"` 收起後外框寬 0、裡面的選單項 inert +
@@ -49,6 +54,9 @@
  *           R10c 停在裡面的列時展開側欄,焦點到那一組標題的箭頭,不掉到頁面。
  *         自己改尺寸的列(R11;同一頁,一列帶 `inlineActions`、一列帶 `SidebarMenuAction`;sidebar.spec.md「Size」個別覆寫,大小讀 tokens/uiSize/icon-size.ts):
  *           R11a 圖示與列尾動作畫的是那一列的尺寸;R11b 收成細列後,圖示中心跟其他列對齊。
+ *         細列上的樹(R12;夾具 `?scene=trees`,側欄 md × 兩種密度;四組只有樹的群組:收起 / 展開 × 元件自己記 / 產品給 `open`,都沒加 class;sidebar.spec.md「規則 3」):
+ *           R12a 每一組的樹看不到、讀屏讀不到、從第一站一路按 Tab 停不到;R12b 只有樹的那一組不佔高(排在最上面的那一組,下面那一組頂端也不留線),樹加一列有圖示的那一組只剩那一列;
+ *           R12c 焦點停在樹上時收成細列,焦點到還看得到的列;R12d 側欄再展開,開著的樹回來、收起的仍收起。
  *   紅: 任一則 story 收起後寬度不符、細列選單項點不到、offcanvas 收起後選單項仍可聚焦、展開後選單項不可操作、R1–R6 任一格不符,或靜態段找到違規 → exit 1。
  *       `--selftest` 兩種對照組:(a) 靜態:把 2026-10-14 那段 Sidebar 寫法(逐字)與同一陷阱的 8 種其他寫法(cva / cn 變數 / peer / 疊加變體 /
  *           具名 group / clsx / 樣板字串;2026-10-20 r1b 複核 D5)餵給掃描器都必須被抓到,6 種乾淨寫法不得誤報;
@@ -71,6 +79,7 @@
  *           骨架那兩格放回 16 高(注入 CSS;= 修前)→ R9 六格紅。
  *           R10 三種:細列上藏起群組內容(= 修前)→ R10a 紅;收成細列時按一下箭頭(= 真的去改紀錄)→ R10b 紅;箭頭接不到焦點 → R10c 紅。
  *           R11 三種:列鈕的圖示、`SidebarMenuAction` 照側欄的尺寸畫(= 修前)→ R11a 紅;置中公式讀別的圖示寬 → R11b 紅。
+ *           R12 四種:樹與它的群組照畫(= 產品沒加 class 時的修前)→ R12a 四組都紅;只藏樹、群組留著 → R12b 紅;下面那一組的線留著 → R12b 紅;列接不到焦點 → R12c 紅。
  *           另有 R8 判定表(純計算):前 6 列取自 2026-11-13 修前 / 修後建置的實量(修前 size lg 的兩列是夾具量的 = 這次的程式配修前的樣式),
  *           第 7、8 列是同日審查實測的 F3 / F4 破法數字,最後 4 列是邊界情境(設想的數字);
  *           修前寬鬆密度 × size md(展開 32 / 收合 34 / 外框 68)、修前標準密度 × size lg(26 / 24 / 48)與審查實測的兩列(34 / 32 / 64、26 / 24 / 48)必紅,其餘實量列必綠。
@@ -78,7 +87,7 @@
  *       細列內容沒有比視窗高(量不到捲軸)= 儀器失效(量不到不等於沒問題,M37 第八形);R7 沒有列鈕伸到軌道底下、找不到離開滑塊的列 = 該格紅(不放行)。
  *       R8 量不到(找不到帶圖示的列鈕、一開始不是展開、畫出來的圖示不是要量的那個 size、密度沒切到、開了全域前綴對齊)= 那一格紅並標「儀器失效」、其餘格照量,
  *       結尾另印 INSTRUMENT-FAIL、exit 1(對照組裡量不到的格不算「被抓到」)。
- *   綠: 六則 story 收起 / 展開兩步都符合、R1–R8 全部相符(含寬鬆密度、放了骨架列 / 搜尋框 / 預留動作內距的細列、AppShell 細列捲軸、收合前後圖示中心十二格)、R9 / R10 / R11 六格全部相符、靜態段 0 違規時綠。寬度比到 0.75px(瀏覽器以小數 px 排版),Tooltip 間距比到 1px。
+ *   綠: 六則 story 收起 / 展開兩步都符合、R1–R8 全部相符(含寬鬆密度、放了骨架列 / 搜尋框 / 預留動作內距的細列、AppShell 細列捲軸、收合前後圖示中心十二格)、R9 / R10 / R11 六格與 R12 兩格全部相符、靜態段 0 違規時綠。寬度比到 0.75px(瀏覽器以小數 px 排版),Tooltip 間距比到 1px。
  *
  * 出處:2026-10-15 r1b 複驗 F1(P0)—— 單獨使用的 Sidebar `icon` / `offcanvas` 收起後外框仍 240(main 是 48 / 0),offcanvas 還把看得到的選單設 inert +
  * aria-hidden(看得到、點不到、讀不到)。根因:sidebar.tsx 把 `group-data-[collapsible=…]:!w-…` 寫在帶 `group` 的那個元素自己身上。
@@ -322,7 +331,7 @@ const RAIL_CENTER_CASES = [
   { key: 'F3', kind: 'standalone', fixture: true, density: 'md', block: 'inside', blockDensity: 'lg', size: 'lg' },
   { key: 'F4', kind: 'standalone', fixture: true, density: 'lg', block: 'inside', blockDensity: 'md', size: 'lg' },
 ]
-// R9:側欄的骨架列;R10:收起的群組;R11:自己改尺寸的列
+// R9:側欄的骨架列;R10:收起的群組;R11:自己改尺寸的列;R12:細列上的樹
 const ROWS_CASES = ['sm', 'md', 'lg'].flatMap((size) => ['md', 'lg'].map((density) => ({ size, density, scene: 'rows' })))
 const rowsPrefix = (c) => `夾具(列)側欄 ${c.size} × ${SPEC_DENSITY_NAME[c.density]}密度`
 const MD_CENTER_KEYS = RAIL_CENTER_CASES.filter((c) => c.size === 'md').map((c) => c.key)
@@ -1016,6 +1025,45 @@ async function rowsCells(page, c) {
   ]
 }
 
+const TREE_CASES = ['md', 'lg'].map((density) => ({ size: 'md', density, scene: 'trees' }))
+const treePrefix = (c) => `夾具(樹)側欄 ${c.size} × ${SPEC_DENSITY_NAME[c.density]}密度`
+/** R12:細列上的樹。同一頁依序:展開(焦點放進第一棵樹)→ 收成細列 → 一路按 Tab → 再展開 */
+async function treeCells(page, c) {
+  const toggle = async (what) => {
+    await page.keyboard.press('Control+b')
+    if (!(await settleAfterInteraction(page, { frames: SETTLE_FRAMES })).ok) throw new RailInstrumentError(`${treePrefix(c)} ${what} 等不到版面靜止`)
+  }
+  const read = () => page.evaluate(() => [...document.querySelectorAll('[data-r12]')].map((group) => ({
+    name: group.dataset.r12, height: group.getBoundingClientRect().height,
+    tree: [...group.querySelectorAll('[role="treegrid"], [role="treegrid"] *')].filter((el) => el.getClientRects().length > 0).length,
+    rows: [...group.querySelectorAll('[data-sidebar="menu-button"]')].filter((el) => el.getClientRects().length > 0).length,
+  })))
+  const open = await read()
+  if (open.length !== 6 || open.some((x) => (x.tree > 0) !== !x.name.includes('收起'))) throw new RailInstrumentError(`${treePrefix(c)}:六組一開始的開合不對(${JSON.stringify(open)})`)
+  await page.focus('[data-r12] [role="treegrid"] [role="row"]')
+  await toggle('收成細列')
+  const held = await page.evaluate(() => ({ row: !!document.activeElement?.matches('[data-sidebar="menu-button"]') && document.activeElement.getClientRects().length > 0, at: document.activeElement?.textContent?.slice(0, 20) || document.activeElement?.tagName }))
+  const rail = await read()
+  /** 主導覽那一組(上面只有樹那一組)頂端的線;展開時有,細列上沒有 */
+  const line = () => page.evaluate(() => { const s = getComputedStyle(document.querySelector('[data-sidebar="group"]:not([data-r12])'), '::before'); return s.content !== 'none' && s.display !== 'none' && parseFloat(s.borderTopWidth) > 0 })
+  const stray = await line()
+  const names = (await page.locator('[data-side][data-collapsible]').ariaSnapshot()).split('\n').filter((line) => /treegrid/.test(line)).join()
+  await page.evaluate(() => { document.activeElement?.blur(); document.querySelector('[data-sidebar="menu-button"]')?.focus() })
+  const tabbed = new Set()
+  for (let i = 0; i < 8; i++) { const at = await page.evaluate(() => (document.activeElement?.closest('[role="treegrid"]') ? document.activeElement.closest('[data-r12]').dataset.r12 : null)); if (at) tabbed.add(at); await page.keyboard.press('Tab') }
+  await toggle('再展開')
+  const again = await read()
+  if (!(await line())) throw new RailInstrumentError(`${treePrefix(c)}:展開時主導覽頂端沒有線 —— 量不到細列上收不收`)
+  const only = rail.filter((x) => x.name !== '樹加一列'), mixed = rail.find((x) => x.name === '樹加一列')
+  const cell = (rule, ok, what, detail) => ({ ok, label: `${treePrefix(c)}:${rule} ${what}`, detail })
+  return [
+    ...rail.map((x) => cell(`R12a(${x.name})`, x.tree === 0 && !names.includes(`"${x.name}"`) && !tabbed.has(x.name), '細列上的樹看不到、讀屏讀不到、Tab 停不到', `看得到 ${x.tree} 個元素、讀屏 ${names.includes(`"${x.name}"`) ? '讀到' : '沒有'}、Tab ${tabbed.has(x.name) ? '停到' : '沒停到'}`)),
+    cell('R12b', only.every((x) => x.height === 0) && mixed.rows === 1 && !stray, '只有樹的群組不佔高也不留線,還有別的列的只剩那一列', `${only.map((x) => `${x.name} ${x.height}`).join('、')};樹加一列 ${mixed.rows} 列;主導覽頂端${stray ? '有' : '沒有'}線`),
+    cell('R12c', held.row, '焦點停在樹上時收成細列,焦點到還看得到的列', `焦點在 ${held.at}`),
+    cell('R12d', again.every((x, i) => (x.tree > 0) === (open[i].tree > 0)), '側欄再展開,樹照原本的開合回來', again.map((x) => `${x.name} ${x.tree > 0 ? '看得到' : '收起'}`).join('、')),
+  ]
+}
+
 async function runPages(page, sv, sabotage, only = null) {
   const results = []
   const open = async (id, query = '') => {
@@ -1114,6 +1162,11 @@ async function runPages(page, sv, sabotage, only = null) {
       if (!(await openFixture(c))) return { instrumentFail: true, results }
       results.push(...await rowsCells(page, c))
     }
+    for (const c of TREE_CASES) {
+      if (only && !only.trees) continue
+      if (!(await openFixture(c))) return { instrumentFail: true, results }
+      results.push(...await treeCells(page, c))
+    }
     for (const c of TAB_CASES) {
       if (only && !only.tab) continue
       await page.setViewportSize(c.viewport)
@@ -1149,6 +1202,7 @@ const centerRed = (res, key, rule) => res.some((r) => r.center === key && r.rule
 const centerGreen = (res, key, rules = null) => { const rs = res.filter((r) => r.center === key && (!rules || rules.includes(r.rule))); return rs.length > 0 && rs.every((r) => r.ok) }
 const WIDTH_RULES = ['R8a', 'R8b', 'R8d']
 const rowsRed = (res, rule, sizes = ['sm', 'md', 'lg']) => ROWS_CASES.filter((c) => sizes.includes(c.size)).every((c) => res.some((r) => !r.ok && r.label.startsWith(`${rowsPrefix(c)}:${rule} `)))
+const treesRed = (res, rule) => TREE_CASES.every((c) => res.some((r) => !r.ok && r.label.startsWith(`${treePrefix(c)}:${rule} `)))
 const PAGE_SABOTAGE = [
   ['收起的外框寬釘回 --sidebar-width(2026-10-14 實際症狀)', { css: '[data-side][data-collapsible="icon"],[data-side][data-collapsible="offcanvas"]{width:var(--sidebar-width)!important}' },
     { stories: STORIES.map((s) => s.id) },
@@ -1243,6 +1297,11 @@ const PAGE_SABOTAGE = [
   ['改尺寸那一列的圖示照側欄的尺寸畫(修前)', { css: '[data-r11] [data-sidebar="menu-button"] svg{width:16px!important}' }, { rows: true }, (res) => rowsRed(res, 'R11a', ['sm', 'md'])],
   ['SidebarMenuAction 照側欄的尺寸畫(修前)', { css: '[data-sidebar="menu-action"] svg{width:16px!important}' }, { rows: true }, (res) => rowsRed(res, 'R11a', ['sm', 'md'])],
   ['改尺寸那一列的置中公式讀別的圖示寬', { css: '[data-r11] [data-sidebar="menu-button"]{--item-icon-size:8px!important}' }, { rows: true }, (res) => rowsRed(res, 'R11b')],
+  // R12:修前藏樹靠產品自己在群組上加 class
+  ['細列上的樹照畫(產品沒加 class 的修前)', { css: '[data-side][data-collapsible="icon"] [data-sidebar="group"]{display:flex!important}[data-side][data-collapsible="icon"] [role="treegrid"]{display:block!important}' }, { trees: true }, (res) => ['自己記、展開', '自己記、收起', '產品管、展開', '產品管、收起'].every((name) => treesRed(res, `R12a(${name})`))],
+  ['細列上只藏樹、只有樹的群組留著', { css: '[data-side][data-collapsible="icon"] [data-sidebar="group"]{display:flex!important}' }, { trees: true }, (res) => treesRed(res, 'R12b')],
+  ['樹那一組收掉、下面那一組的線還在', { css: '[data-side][data-collapsible="icon"] [data-sidebar="group"]:not([data-r12])::before{display:block!important}' }, { trees: true }, (res) => treesRed(res, 'R12b')],
+  ['細列上的列接不到焦點', { script: `const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (...args) { if (!this.matches('[data-sidebar="menu-button"]')) focus.apply(this, args) }` }, { trees: true }, (res) => treesRed(res, 'R12c')],
 ]
 
 // ── 跑 ──

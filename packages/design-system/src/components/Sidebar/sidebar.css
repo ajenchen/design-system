@@ -69,6 +69,16 @@
   --sidebar-width-icon: calc(2 * var(--layout-space-loose, 1rem) + var(--sidebar-rail-icon-slot, 1rem));
 }
 
+/* 細列上不畫樹(sidebar.spec.md「規則 3」);那一組除了樹沒有別的帶圖示的列時,整組連標題、分隔線、留白一起收。
+   選到的是版面上那一份側欄(收成細列時才有 data-collapsible="icon");Menu 浮層、整個移出畫面的、不在側欄裡的樹都比不到。 */
+[data-side][data-collapsible="icon"] :is([role="treegrid"], [data-sidebar="group"]:has([role="treegrid"]):not(:has([data-sidebar="menu-button"] [data-prefix-type]))) {
+  display: none;
+}
+/* 上面的組都收掉了,就沒有東西要分隔 */
+[data-side][data-collapsible="icon"] [data-sidebar="group"]:not([data-sidebar="group"]:is(:not(:has([role="treegrid"])), :has([data-sidebar="menu-button"] [data-prefix-type])) ~ *)::before {
+  display: none;
+}
+
 /* 列鈕右邊的讓位(什麼時候讓、讓多少見 sidebar.tsx)。選擇器長、一條就十幾種狀態,寫在這裡取短名字;寫成 class 的任意值,整串選擇器會在樣式檔裡出現兩次。
    兩組同時成立時後面那一組(列尾的 SidebarMenuAction)贏:Tailwind 照名字排,inline 在 menu 前面,改名要保持這個順序。 */
 @utility sidebar-badge-beside {

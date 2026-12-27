@@ -459,7 +459,7 @@ export const GroupAction: Story = {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup>
               <SidebarGroupLabel>所有專案</SidebarGroupLabel>
               <SidebarGroupAction icon={Plus} aria-label="建立專案" onClick={createProject} />
               <SidebarGroupContent>
@@ -504,7 +504,7 @@ export const LongGroupTitles: Story = {
           </SidebarHeader>
           <SidebarContent>
             {groups.map((group) => (
-              <SidebarGroup key={group.title} {...group.props} className="group-data-[collapsible=icon]:hidden">
+              <SidebarGroup key={group.title} {...group.props}>
                 <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <TreeView aria-label={group.title} selectedIds={new Set(group.items.some((p) => p.id === activeId) ? [activeId] : [])} onSelectedChange={(ids) => { const first = Array.from(ids)[0]; if (first) setActiveId(first) }}>
@@ -557,7 +557,7 @@ export const NavCountBadge: Story = {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup>
               <SidebarGroupLabel>所有專案</SidebarGroupLabel>
               <SidebarGroupContent>
                 <TreeView aria-label="所有專案" defaultExpandedIds={['checkout']} selectedIds={new Set(project ? [activeId] : [])} onSelectedChange={(ids) => { const first = Array.from(ids)[0]; if (first) setActiveId(first) }}>
@@ -774,13 +774,13 @@ export const MixedContent: Story = {
               </SidebarGroupContent>
             </SidebarGroup>
 
-            {/* User data:TreeView,icon 模式整區隱藏(下方 group 手動加 group-data-[collapsible=icon]:hidden)。
+            {/* User data:TreeView,收成細列時整組由側欄自己藏(sidebar.spec.md「規則 3」),不用加 class。
                 `collapsible` 讓整個 group 可收合——label 尾端自動加 chevron button 作為
                 Collapsible.Trigger(label 本身維持 presentation div,不升格為 button),
                 content 用 Radix Collapsible 包起來。
                 群組之間的分隔線由 SidebarGroup 的 [&+&]:before 自動處理。
                 標題右邊的加號 = 這一組的「新增一筆」,跟收合箭頭並排(sidebar.spec.md「行內動作的命中區 = 懸停底色」)。 */}
-            <SidebarGroup collapsible value="projects" open={projectsOpen} onOpenChange={setProjectsOpen} className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup collapsible value="projects" open={projectsOpen} onOpenChange={setProjectsOpen}>
               <SidebarGroupLabel>Projects</SidebarGroupLabel>
               <SidebarGroupAction icon={Plus} aria-label="建立專案" onClick={createProject} />
               <SidebarGroupContent>

@@ -256,14 +256,14 @@ export function AcmeSidebar({
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-          {/* 細列沒地方放展開的清單 → 細列時整組不顯示(同 Sidebar IconCollapse baseline 的 Projects 群組) */}
+          {/* 專案樹在細列上由側欄自己整組藏(sidebar.spec.md「規則 3」) */}
           {projects ? (
-            <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup>
               <SidebarGroupLabel>{projects.label}</SidebarGroupLabel>
               {projectItems(projects.label, projects.items)}
             </SidebarGroup>
           ) : includeProjects && (
-            <SidebarGroup collapsible value="projects" defaultOpen={false} className="group-data-[collapsible=icon]:hidden">
+            <SidebarGroup collapsible value="projects" defaultOpen={false}>
               <SidebarGroupLabel>專案</SidebarGroupLabel>
               {projectItems('專案', ACME_PROJECTS)}
             </SidebarGroup>
