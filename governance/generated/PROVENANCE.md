@@ -12,7 +12,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 
 | ID | Owner path | Digest |
 |---|---|---|
-| agent-bootstrap | `AGENTS.md` | `sha256:a77806f9c7bef41e77e8e79a4b322a1f06170fba639a6b026a87b02f571b2bf9` |
+| agent-bootstrap | `AGENTS.md` | `sha256:216333e4ca0935536b84dfedf87756f8946d5db983357a55869d9a5639228e62` |
 | audit-coverage-matrix-source | `scripts/tools/audit-coverage-matrix.mjs` | `sha256:d17116e5b98a2e43a3f6f56c68a108b403649dc2cc96dd65c1bf74418c5b498d` |
 | audit-rubric | `packages/design-system/ds-canonical/skills/design-system-audit/references/audit-prompts.md` | `sha256:4a70394e1d087c1709cd5a39507be5bf8f8b509bfdd5d35919cf7dbef4eb59b4` |
 | authority-decision-evidence-library | `packages/governance/src/authority-decision-evidence.mjs` | `sha256:00c046c927cc7e3f32e50c9f7acec88a6bff2d741cf2db270336a24e42c33ae1` |
@@ -27,9 +27,9 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:3f66979c8e520b32177c9a47e4f92361d0b6f12fad389a092a7156cc9e399c74` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:3c69d90354e43e8c59b5a9af3468e6c395c25893947cabe357b4f5b9b0f8d6a8` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:e91bafd380f684c813aeabda65b8fcabf69b0f0063531077b8c000c6c4bb0374` |
-| canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:d14b489d20697d6ff5590eff580848c6c527c83db62c5a1fb4371d4d3e22f321` |
-| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:0ba5429d8cf99b60cd4d346a40ca8a23fdb859545f35d47c4ae978c53f48659f` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:2abfae6e938d75a393045ba13f0c9664048dfbc26622f6f2aec83152a3e924c0` |
+| canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:f6c8e96b962fa4c6cf5a4a5fa29d887f05cd2c06d4cb756e9d5f8dbd9a6b45dc` |
+| canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:d8210c83235b892cbcc058b647ebf4a0944796fcd36d899a5209113a86167d9d` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:0bde0e9887d24c78e3ac33a89441140373c33ac7729a9c886ca9ebb900b5a37a` |
 | claude-managed-plugin-manifest | `.claude-plugin/plugin.json` | `sha256:eb676342b6c049ae51d3647581fb41145aaed7437568a7b0d2763f4a690ba067` |

@@ -1822,6 +1822,8 @@ field-wrapper / Textarea / Select+Combobox,Menu 漏掉。」
 ### 常駐規則搬出:M12
 
 - (2026-05-12 absorbs 原 M32(b))
+- hover bg 震盪 4 次(bg-edge vs content-padding invariant);2026-05-12 cell-align fix surface-modify Field padding 不動 inline-flex `!h-full` root invariant
+- 同一修法一直帶出新錯(2026-12-27,AI 判斷):替「字型檔晚到」重量工具列的寬(BL-1411),之後三次都在修它自己把浮層裡打字的游標弄不見;而規格寫字型假設系統已有、不另外載入,產品也沒有載入網頁字型 —— 開工前沒先問有沒有這種用法,出了第二個錯也沒停。
 
 ### 常駐規則搬出:M20
 
