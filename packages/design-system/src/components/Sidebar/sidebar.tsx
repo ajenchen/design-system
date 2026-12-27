@@ -1886,7 +1886,7 @@ const SidebarMenuButton = React.forwardRef<
     const [slotWidth, setSlotWidth] = React.useState<number | null>(null)
     React.useLayoutEffect(() => {
       const el = suffixRef.current
-      if (!hasSlot || !el) return
+      if (!hasSlot || !hasActions || !el) return
       const measure = () => {
         if (el.getClientRects().length === 0) return // 收成細列時整段不畫:留著上一次的寬,展開就對
         const kids = Array.from(el.children).filter((c) => c.getClientRects().length > 0)
@@ -1897,7 +1897,8 @@ const SidebarMenuButton = React.forwardRef<
       measure()
       // 插槽裡的元件自己多畫、少畫幾顆時插槽沒換,只看原有的那幾顆收不到。同步畫:中間不會有一格字壓在動作鈕上
       return watchChildSizes(el, () => flushSync(measure))
-    }, [hasSlot, inlineActionsSlot])
+      // 停用時整段不畫,啟用才畫出來:插槽沒換也要重新量(產品常把插槽寫成固定一份)
+    }, [hasSlot, hasActions, inlineActionsSlot])
     const n = hasSlot ? 1 : (inlineActions?.length ?? 0)
     const suffixContentWidth = hasSlot && slotWidth !== null ? slotWidth : n > 0 ? n * iconSz + (n - 1) * 8 : 0
     // Button 的 paddingRight = loose(後綴到列右緣)+ suffix 寬度 + loose(後綴到 label 的最小距離 = 列的右內距,

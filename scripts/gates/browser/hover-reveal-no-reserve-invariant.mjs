@@ -73,7 +73,8 @@
 //     看不到動作時徽章貼右緣、字到徽章 ≥ 列的右內距。常駐的動作:由左到右是 字、徽章、動作,徽章到動作 = 後綴之間的 8。
 //     滑過才出現的動作出現時(滑過 / 鍵盤 / 選單開著 / 處理中):徽章藏起(透明,仍在讀屏裡),字到動作 = 列的右內距(只讓動作的寬)。
 //     一列裡再放一層選單,滑過裡面那一列:外層那一列的徽章留著。
-//   `--control-badge`:徽章不知道同一列有動作、也不看動作出現了沒(修前)→ 看得到動作的每一列都必紅。再量一次「徽章連裡面那一層的列也看」→ 剛好紅外層那一列。
+//     插槽寫成固定一份的列先停用、後來啟用(權限載完才能用):照樣讓出兩顆的寬,跟一開始就啟用的一樣。
+//   `--control-badge`:徽章不知道同一列有動作、也不看動作出現了沒(修前)→ 看得到動作的每一列都必紅。只在插槽換了才量(修前)→ 剛好紅「先停用後啟用」那一列。再量一次「徽章連裡面那一層的列也看」→ 剛好紅外層那一列。
 //   `--control-menu-dead`:擋掉列尾鈕的按下(鈕的 onPointerDown 收不到)→ 每個有 menu 的表面 O 必紅(選單打不開時閘不能綠)。
 // Run: `node scripts/gates/browser/hover-reveal-no-reserve-invariant.mjs [--selftest | --control | --control-squeeze | --control-mask | --control-swap | --control-swap-opacity | --control-vcursor | --control-grow | --control-badge | --control-menu-dead]`(要 storybook-static;--control 各組由 npm run test:hover-reveal-no-reserve 在 CI 跑)
 //
@@ -514,21 +515,23 @@ import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 const NAME = '第三季行動版結帳流程改版與會員點數整合專案'
 const slot = <><ItemInlineActionButton icon={Plus} aria-label="新增" /><ItemInlineActionButton icon={MoreHorizontal} aria-label="更多" /></>
-const Row = ({ id, hover, own, bare, children }) => (
+const Row = ({ id, hover, own, bare, disabled, children }) => (
   <SidebarMenuItem data-badge-row={id}>
-    <SidebarMenuButton inlineActionsSlot={own || bare ? undefined : slot} actionsReveal={hover ? 'hover' : false}>{NAME}</SidebarMenuButton>
+    <SidebarMenuButton disabled={disabled} inlineActionsSlot={own || bare ? undefined : slot} actionsReveal={hover ? 'hover' : false}>{NAME}</SidebarMenuButton>
     {own && <SidebarMenuAction icon={MoreHorizontal} aria-label="更多" showOnHover={hover} />}
     <SidebarMenuBadge count={12} />
     {children}
   </SidebarMenuItem>
 )
+const Late = () => { const [disabled, setDisabled] = React.useState(true); window.__enable = () => setDisabled(false); return <Row id="late" disabled={disabled} /> }
 createRoot(document.getElementById('root')).render(
   <SidebarProvider data-harness-ready><Sidebar><SidebarContent><SidebarGroup><SidebarGroupContent><SidebarMenu>
-    <Row id="slot" /><Row id="slot-hover" hover /><Row id="own" own /><Row id="own-hover" own hover />
+    <Row id="slot" /><Row id="slot-hover" hover /><Row id="own" own /><Row id="own-hover" own hover /><Late />
     <Row id="outer" bare><SidebarMenu><Row id="inner" hover /></SidebarMenu></Row>
   </SidebarMenu></SidebarGroupContent></SidebarGroup></SidebarContent></Sidebar></SidebarProvider>)`
 const NESTED = '列裡再放一層選單'
-const BADGE_ROWS = [['slot', '插槽'], ['slot-hover', '插槽'], ['own', 'SidebarMenuAction'], ['own-hover', 'SidebarMenuAction']]
+const LATE = '插槽(先停用後啟用)'
+const BADGE_ROWS = [['slot', '插槽'], ['slot-hover', '插槽'], ['own', 'SidebarMenuAction'], ['own-hover', 'SidebarMenuAction'], ['late', LATE]]
 async function measureBadgeRows(page, mutant, mutantClasses = '') {
   const { bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, REPO_ROOT } = await import('../../lib/ds-source-harness.mjs')
   const mutate = mutant && mutantFor(REPO_ROOT, 'components/Sidebar/sidebar.tsx', (src) => mutant(src, replaceOnce))
@@ -554,6 +557,9 @@ async function measureBadgeRows(page, mutant, mutantClasses = '') {
     return { shown, badgeSeen: seen.opacity !== '0', badgeRead: seen.display !== 'none' && seen.visibility === 'visible', badgeToAction: shown ? box.left - badge.right : null, badgeToEdge: row.right - badge.right, textToBadge: badge.left - textR, textToAction: box ? box.left - textR : null, inset }
   }, id)
   const out = []
+  if ((await read('late')).shown) throw new Error('INSTRUMENT-FAIL 停用的那一列一開始就有動作鈕')
+  await page.evaluate(() => window.__enable())
+  await settle()
   for (const [id, name] of BADGE_ROWS) {
     const hover = id.endsWith('-hover')
     await page.evaluate(() => document.activeElement?.blur?.())
@@ -594,6 +600,8 @@ if (CONTROL_BADGE) {
   const rows = await measureBadgeRows(pg, (src, replaceOnce) => replaceOnce(replaceOnce(src, /const hasBadge = !!rowEnd\?\.hasBadge/, 'const hasBadge = false'), /"group-has-\[>\[data-row-end-shown\]\]\/menu-item:opacity-0",/, ''))
   // 徽章連裡面那一層的列也看(2026-12-27 前)→ 只紅「列裡再放一層選單」那一列
   const deep = judgeBadge(await measureBadgeRows(pg, (src, replaceOnce) => replaceOnce(src, /group-has-\[>\[data-row-end-shown\]\]/, 'group-has-[[data-row-end-shown]]'), 'group-has-[[data-row-end-shown]]/menu-item:opacity-0'))
+  // 只在插槽換了才量(0.1.0-beta.168 修前)→ 只紅「先停用後啟用」那一列
+  const late = judgeBadge(await measureBadgeRows(pg, (src, replaceOnce) => replaceOnce(src, /\[hasSlot, hasActions, inlineActionsSlot\]/, '[hasSlot, inlineActionsSlot]')))
   await br.close(); await sv.stop()
   const bad = judgeBadge(rows)
   for (const b of bad) console.log(`✗ ${b}`)
@@ -601,7 +609,9 @@ if (CONTROL_BADGE) {
   console.log(missed.length ? `\n✗ 對照組(徽章不知道有動作)這幾列仍判綠:${missed.map((r) => `${r.name} ${r.state}`).join('、')}` : '\n✓ 對照組(徽章不知道有動作)每一列都判紅(量得到疊在一起)')
   const nested = deep.length === 1 && deep[0].startsWith(`側欄徽章 × ${NESTED} `)
   console.log(nested ? '✓ 對照組(徽章連裡面那一層的列也看)剛好紅「列裡再放一層選單」那一列' : `✗ 對照組(徽章連裡面那一層的列也看)該剛好紅一列,實得 ${JSON.stringify(deep)}`)
-  process.exit(missed.length || !bad.length || !nested ? 1 : 0)
+  const lateOnly = late.length > 0 && late.every((b) => b.startsWith(`側欄徽章 × ${LATE} `))
+  console.log(lateOnly ? '✓ 對照組(只在插槽換了才量)剛好紅「先停用後啟用」那一列' : `✗ 對照組(只在插槽換了才量)該只紅那一列,實得 ${JSON.stringify(late)}`)
+  process.exit(missed.length || !bad.length || !nested || !lateOnly ? 1 : 0)
 }
 const frames = () => pg.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))))
 const away = async () => { await pg.mouse.move(VW - 2, VH - 2); await frames() }
