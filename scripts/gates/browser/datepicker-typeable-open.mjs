@@ -410,7 +410,7 @@ const H_MUTANTS=[
 ] as const\n`)},
   {title:'英文月份旁邊一定要有分隔',file:H_DP,red:['H-typed-spellings'],run:['H-typed-ok','H-typed-partial'],apply:(s)=>replaceOnce(s,/(const TYPED_LOOSE_GAP = "[^"]*)\*"/,'$1+"')},
   {title:'日期前面不能有時間',file:H_DP,red:['H-typed-own-text'],run:['H-typed-ok','H-typed-spellings'],apply:(s)=>replaceOnce(s,/\^\$\{TYPED_LEADING_TIME\}/,'^')},
-  {title:'日後面不能有點',file:H_DP,red:['H-typed-spellings','H-typed-own-text'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/\(\?=\\\\\.\?\(\?:\$\|\[\\\\s,\]\)\)/,'(?=$|[\\\\s,])')},
+  {title:'日後面不能有點',file:H_DP,red:['H-typed-spellings','H-typed-own-text'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/const TYPED_END = [^\n]*/,"const TYPED_END = '(?=$|[\\\\s,(]|-\\\\d{1,2}:)'")},
   {title:'月份的字不照語系換(fi 11 月被瀏覽器當成 3 月)',file:H_DP,red:['H-typed-months'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/monthWordsToEnglish\(trimmed, opts\.locale, getDateTimeFormatter\)/,'trimmed')},
   {title:'英文月份的寫法一種一種列(修前)',file:H_DP,red:['H-typed-spellings'],run:['H-typed-ok','H-typed-months'],apply:(s)=>replaceOnce(s,/\|dec\)\\\\p\{L\}\*\)'/,"|dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?)'")},
   {title:'分、秒越界照收',file:H_DP,red:['H-typed-partial'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/if \(\/:\[6-9\]\\d\/\.test\(text\)\) return null/,'')},
