@@ -83,7 +83,7 @@ Tabs 用於在**同一個上下文底下切換平行的視圖**——每個 tab 
 
 ## 內部結構
 
-**Root 是可收縮的 flex container**(2026-09-12):`Tabs` Root 帶 `flex min-h-0 data-[orientation=horizontal]:flex-col data-[orientation=vertical]:flex-row`。Dialog / Sheet 這種高度受限的容器靠「header/footer `shrink-0` + Body `flex-1 min-h-0`」讓 body 內捲(`dialog.spec.md`「內容溢出走 body 捲動」),中間只要夾一層不能收縮的 wrapper,內容就會整包頂出容器;Root 自己可收縮,consumer 不必加 class。不受限的容器裡幾何不變(basis 仍是內容高度)。
+**Root 是可收縮的 flex container**(2026-09-12):`Tabs` Root 帶 `flex min-h-0`,分頁列在上、內容在下(直式還沒做,目前只有橫的:傳 `orientation="vertical"`,分頁照樣排成一橫排,讀屏與方向鍵卻變成直的)。Dialog / Sheet 這種高度受限的容器靠「header/footer `shrink-0` + Body `flex-1 min-h-0`」讓 body 內捲(`dialog.spec.md`「內容溢出走 body 捲動」),中間只要夾一層不能收縮的 wrapper,內容就會整包頂出容器;Root 自己可收縮,consumer 不必加 class。不受限的容器裡幾何不變(basis 仍是內容高度)。
 
 ```
 TabsList ─┬─ [role=tablist] ─┬─ TabsTrigger  [startIcon?] [label] [suffix?: badge? + endIcon?]
@@ -391,7 +391,7 @@ DS 詞彙 **selected**（持續選中）；Radix DOM attr 為 `data-state="activ
 | 哪裡 | 有沒有同樣的問題 |
 |---|---|
 | ⌄ 面板、尾端插槽、AppShell 右側面板與 Dialog 標頭裡的分頁 | 都是這一個元件,一起修好 |
-| 直式分頁(`orientation="vertical"`) | 同一個元件,一起修好 |
+| 直式分頁 | 還沒做,目前只有橫的(「內部結構」) |
 | Calendar 的檢視切換 | 沒有:`view` 停用時 Calendar 自己改畫預設檢視,並提醒 |
 | SegmentedControl | 不自動換:它的值會進表單或篩選條件,替使用者改值會送出沒選過的東西。要切整塊畫面用 Tabs |
 | AI agent 面板、DataTable | 沒有自己的分頁;產品放進去的是 Tabs |
