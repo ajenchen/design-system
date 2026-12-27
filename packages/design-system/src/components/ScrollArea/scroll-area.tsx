@@ -1,6 +1,8 @@
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { isLaidOut } from '@/design-system/lib/when-laid-out'
 
 /**
@@ -31,6 +33,12 @@ import { isLaidOut } from '@/design-system/lib/when-laid-out'
  * - 單行 truncate(用 text-overflow:ellipsis 就夠)
  * - 極短內容(不會捲動 → 不需 wrapper)
  */
+
+/**
+ * 放在內容裡的捲軸要畫到哪一個外框(undefined = 不在 ScrollArea 的內容裡)。捲軸跟捲動盒並排才貼得住外框的邊;
+ * 留在捲動盒裡的話,捲動盒是定位基準,捲軸會跟著內容捲走(scroll-area.spec.md「Orientation」)。
+ */
+const BarHost = React.createContext<HTMLElement | null | undefined>(undefined)
 
 const ScrollArea = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.Root>,
@@ -65,13 +73,14 @@ const ScrollArea = React.forwardRef<
   const named = !ownRole && !!(ariaLabel || ariaLabelledby)
   // 不傳 viewportTabIndex、或有名稱時才量(量的是 viewport 本身捲不捲得動);其餘照傳的值,不掛觀察器
   const [viewport, setViewport] = React.useState<HTMLDivElement | null>(null)
+  const [root, setRoot] = React.useState<HTMLElement | null>(null)
   const overflows = useViewportOverflows(viewportTabIndex === undefined || named ? viewport : null)
   const tabIndex = viewportTabIndex === undefined ? (overflows ? 0 : undefined) : (viewportTabIndex ?? undefined)
   const [focused, setFocused] = React.useState(false)
   const names = { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby }
   return (
   <ScrollAreaPrimitive.Root
-    ref={ref}
+    ref={useComposedRefs(ref, setRoot)}
     className={cn('relative flex flex-col overflow-hidden', className)}
     {...(ownRole ? { role, ...names } : undefined)}
     {...props}
@@ -103,9 +112,9 @@ const ScrollArea = React.forwardRef<
         fillY && '[&>div]:!grid [&>div]:!w-full [&>div]:!min-w-0 [&>div]:!min-h-full [&>div]:grid-cols-[minmax(0,1fr)]',
       )}
     >
-      {children}
+      <BarHost.Provider value={root}>{children}</BarHost.Provider>
     </ScrollAreaPrimitive.Viewport>
-    <ScrollBar />
+    <Bar />
     <ScrollAreaPrimitive.Corner />
     {/* 焦點框圖層(2026-12-16,BL-510;focus-canonical.md「框怎麼畫」捲動區列):Viewport 聚焦時,在 Root 裡與 Viewport 同形同大、
         疊在捲動內容上面的一層再畫一次 `focus-ring-inset`。框只畫在 Viewport 自己身上時,貼邊的內容(有定位的格、溢出的字、
@@ -116,6 +125,7 @@ const ScrollArea = React.forwardRef<
         一直放著會改到使用端 `[&>*]`、`last:` 選到的東西。要不要畫由 `:focus-visible` 決定,滑鼠點進來時不畫。
         外面那層 `contents` 不產生盒子:使用端的 `[&>*]:bg-*` 塗不到,不會在聚焦時蓋住整塊內容。
         Root 自己有內距(class 或行內 `padding`)時 Viewport 退在內距裡,框也要退:內距一層一層繼承進來,最裡面那層才畫框。
+        `order-1`:內容裡的捲軸比框晚畫進 Root 時,框仍在捲軸上面(彈性容器裡絕對定位的子代照 order 決定誰蓋誰)。
         內距與底色帶 `!`:使用端的 `[&>*]:p-*`、`[&_span]:bg-*` 改得到的話,框會退錯位置、或聚焦時蓋住整塊內容。
         Viewport 不加 `isolate`:圈住的話,放在捲動區裡的全螢幕層(`fixed`)出不去,會被旁邊的面板壓住。
         Root 自己也不加(2026-12-17):捲軸是 Root 的子代,consumer 給它的 z 值要能跟 Root 外面的鄰居比 —— 側欄直捲軸 `z-2`
@@ -123,7 +133,7 @@ const ScrollArea = React.forwardRef<
         Root 一圈住,捲軸的 z 值出不去,那一段就變成把手收(加了 isolate 的那一版 H1 實測 x235–239 打到把手)。 */}
     {focused && (
       <span aria-hidden className="hidden rounded-[inherit] p-[inherit]! [[data-radix-scroll-area-viewport]:focus-visible~&]:contents">
-        <span className="pointer-events-none absolute inset-0 z-1 rounded-[inherit] bg-transparent! p-[inherit]!">
+        <span className="pointer-events-none absolute inset-0 z-1 order-1 rounded-[inherit] bg-transparent! p-[inherit]!">
           <span data-scroll-ring="" className="block size-full rounded-[inherit] bg-transparent! focus-ring-inset" />
         </span>
       </span>
@@ -164,7 +174,7 @@ function useViewportOverflows(viewport: HTMLElement | null) {
   return overflows
 }
 
-const ScrollBar = React.forwardRef<
+const Bar = React.forwardRef<
   React.ElementRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
   // asChild Omit(BL-705):子固定是滑塊,傳了合併到的是滑塊、軌道整個不見
   Omit<React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>, 'asChild'>
@@ -195,7 +205,15 @@ const ScrollBar = React.forwardRef<
     />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
 ))
-ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
+Bar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
+
+/** 使用端放在 ScrollArea 內容裡的捲軸(多半是橫向那一條):直接放、包在 Fragment 或別的元件裡,都畫到外框的邊上 */
+const ScrollBar = React.forwardRef<React.ElementRef<typeof Bar>, React.ComponentPropsWithoutRef<typeof Bar>>((props, ref) => {
+  const host = React.useContext(BarHost)
+  const bar = <Bar ref={ref} {...props} />
+  return host === undefined ? bar : host && createPortal(bar, host)
+})
+ScrollBar.displayName = Bar.displayName
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

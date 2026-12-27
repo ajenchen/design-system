@@ -44,6 +44,9 @@
 //
 //   M. 外殼不被程式捲走(2026-12-27):AppShell 主欄 / 右側面板、對話框、側邊面板、單獨的 ScrollArea 裡放一段定位在外層的隱藏文字(DataTable 的朗讀區就是這種),
 //      表單必填沒填按送出 → 只有裡面的捲動區自己捲、欄位看得到;裁切的外層與整頁都留在 0。修前(`overflow-hidden`,程式捲得動)AppShell 往上 240px,頁首不見。
+//   N. 內容裡的橫向捲軸(2026-12-27):使用端把 `<ScrollBar orientation="horizontal" />` 放在內容裡(直接放、包在 Fragment、包在別的元件裡、右到左、
+//      捲動區裡還有捲動區)→ 捲軸貼在自己那一個外框的底邊與左右,直橫兩條同時在時讓開角落;直的橫的都捲到底也不動;焦點框仍畫在它上面。
+//      修前(捲軸留在捲動盒裡、捲動盒是定位基準)橫捲 300px 捲軸就跟著左移 300px。
 //
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
@@ -67,6 +70,7 @@
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#8. 水平捲動 「根節點連程式也捲不動」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#Orientation 「一律畫到最近那一個 ScrollArea 的外框上,跟內建的直向捲軸並排」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「內容裡絕對定位的東西都由它框住、跟著內容捲,Root 裡沒有東西可以捲」
 // @gate-contract
 //   保證: (C)捲動區鍵盤聚焦時焦點框四邊每一點都畫在畫面上(量畫面,不讀 class);
@@ -77,6 +81,7 @@
 //       (C)對照組 = 0.1.0-beta.168 修前建置(Root 沒有框圖層):ScrollArea「橫向產品表」淺色 1772 點、深色 721 點沒畫出,各指名蓋在上面的表頭格;
 //       --selftest 判定表另三格(被蓋、量不到、一則都沒量)必紅。
 //       (F)對照組 = 框圖層用 Root 的 `::after` 畫的原始碼(0.1.0-beta.168 修前):貼底的色條跑到頂端(離頂端 0px),紅;--selftest 判定表五格必紅。
+//       (N)對照組 = 捲軸留在捲動盒裡的原始碼(捲動盒是定位基準):捲到底時偏離外框,紅;--selftest 判定表四格必紅。
 //       (M)對照組 = AppShell 根節點用 `overflow-hidden`、ScrollArea 捲動盒沒有 `relative` 的原始碼(0.1.0-beta.168 修前):AppShell、對話框、側邊面板、單獨的 ScrollArea 都被捲走,紅;--selftest 判定表五格必紅。
 //       (G)對照組 = 框圖層直接貼 Root 內緣的原始碼(0.1.0-beta.168 修前):有內距的三格框比 Viewport 大一圈,紅;--selftest 判定表三格必紅。
 //       (H)對照組 = 0.1.0-beta.168 沒有 BodyFocusRing 的原始碼:四種外殼的框都整圈沒畫出,紅;--selftest 判定表四格必紅。
@@ -331,9 +336,33 @@ const SHELL_STILL_TABLE = [
   ['一格都沒量 = 紅', [], false],
   ['正確', [{ name: 'AppShell 主欄', over: 469, seen: true, moved: [] }], true],
 ]
+/**
+ * 內容裡的橫向捲軸(N):`reads` = 剛開始與直橫都捲到底各量一次,`off` = 捲軸跟應該在的位置(外框底邊、左右,直捲軸那一側讓開它的寬)差幾 px。
+ * @param {Array<{name:string, reads?:Array<{scrolled:number, off?:number[]}>}>} rows
+ */
+export function judgeContentBar(rows) {
+  if (!rows.length) return ['內容裡的橫向捲軸:一格都沒量到,儀器失效不算通過']
+  return rows.flatMap(({ name, reads = [] }) => {
+    if (reads.length < 2 || reads.some((r) => !r.off) || !(reads.at(-1).scrolled > 1)) return [`橫向捲軸「${name}」:沒看到捲軸或沒捲到(${JSON.stringify(reads)}),儀器失效不算通過`]
+    return reads.flatMap((r, i) => r.off.some((d) => Math.abs(d) > 1) ? [`橫向捲軸「${name}」${i ? '捲到底' : '剛開始'}沒貼在外框底邊(底、左、右差 ${r.off.join(' / ')}px)—— 捲軸要畫在外框裡、跟捲動盒並排(scroll-area.tsx ScrollBar)`] : [])
+  })
+}
+const CONTENT_BAR_TABLE = [
+  ['跟著內容捲走', [{ name: '直接放', reads: [{ scrolled: 0, off: [0, 0, 0] }, { scrolled: 300, off: [0, -300, -300] }] }], false],
+  ['懸在半空', [{ name: '直接放', reads: [{ scrolled: 0, off: [-441, 0, 0] }, { scrolled: 300, off: [-441, 0, 0] }] }], false],
+  ['沒看到捲軸', [{ name: '直接放', reads: [{ scrolled: 0 }, { scrolled: 300 }] }], false],
+  ['一格都沒量 = 紅', [], false],
+  ['正確', [{ name: '直接放', reads: [{ scrolled: 0, off: [0, 0, 0] }, { scrolled: 300, off: [0, 0, 0] }] }], true],
+]
 
 function selftest() {
   let fail = 0
+  for (const [name, rows, wantPass] of CONTENT_BAR_TABLE) {
+    const pass = judgeContentBar(rows).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(內容裡的橫向捲軸)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
   for (const [name, rows, wantPass] of SHELL_STILL_TABLE) {
     const pass = judgeShellStill(rows).length === 0
     const ok = pass === wantPass
@@ -781,9 +810,53 @@ for (const width of [1100, 390]) for (const name of await pg.evaluate(() => wind
   }) })
 }
 console.log(`  外殼不被捲走:${JSON.stringify(shellRows)}`)
+// (N)內容裡的橫向捲軸:指標先移進去捲軸才出現;先聚焦再移進去,捲軸就比焦點框晚畫進外框(最容易蓋住框的順序)
+const BAR_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { ScrollArea, ScrollBar } from '@/design-system/index'
+const w = window as any, H = () => <ScrollBar orientation="horizontal" data-bar="" />, Wrapped = () => <div className="relative"><H /></div>
+const area = (bar: any, props: any = {}, height = 900) => <ScrollArea data-frame="" viewportTabIndex={0} style={{ width: 400, height: 240 }} {...props}><div style={{ width: 900, height }}>商品清單</div>{bar}</ScrollArea>
+const CASES: any = {
+  '直接放': () => area(<H />),
+  '只有橫向': () => area(<H />, {}, 100),
+  '包在 Fragment': () => area(<><H /></>),
+  '包在有定位的元件裡': () => area(<Wrapped />),
+  '右到左': () => area(<H />, { dir: 'rtl' }),
+  '捲動區裡的捲動區': () => <ScrollArea style={{ width: 600, height: 400 }}>{area(<H />)}<div style={{ height: 900 }} /></ScrollArea>,
+}
+w.__bars = Object.keys(CASES)
+const root = createRoot(document.getElementById('root')!)
+w.__mountBar = (name: string) => root.render(<div key={name} style={{ padding: 24 }}>{CASES[name]()}</div>)`
+const [barCode, barCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: BAR_HARNESS, harnessName: 'content-bar.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [BAR_HARNESS] })])
+const barRows = []
+await pg.setViewportSize({ width: 900, height: 640 })
+await pg.setContent('<!doctype html><html><body style="margin:0"><div id="root"></div></body></html>')
+await pg.addStyleTag({ content: barCss + '*{animation-duration:0s!important}' }); await pg.addScriptTag({ content: barCode })
+const FRAME_VP = '[data-frame] > [data-radix-scroll-area-viewport]'
+for (const name of await pg.evaluate(() => window.__bars ?? [])) {
+  await pg.mouse.move(890, 630)
+  await pg.evaluate((n) => window.__mountBar(n), name)
+  await pg.waitForSelector(FRAME_VP, { timeout: 10000 }).catch(() => {})
+  await settle()
+  await pg.keyboard.press('Shift')
+  await pg.evaluate((sel) => document.querySelector(sel)?.focus(), FRAME_VP)
+  await pg.mouse.move(200, 80)
+  await pg.waitForSelector('[data-bar]', { timeout: 10000 }).catch(() => {})
+  const read = async () => { await settle(); return pg.evaluate((sel) => {
+    const vp = document.querySelector(sel), bar = document.querySelector('[data-bar]')?.getBoundingClientRect(), frame = vp?.parentElement.getBoundingClientRect()
+    const side = vp?.parentElement.querySelector(':scope > [data-orientation="vertical"]')?.offsetWidth ?? 0, rtl = vp && getComputedStyle(vp).direction === 'rtl'
+    return { scrolled: Math.abs(vp?.scrollLeft ?? 0), ...(bar && { off: [bar.bottom - frame.bottom, bar.left - frame.left - (rtl ? side : 0), bar.right - frame.right + (rtl ? 0 : side)].map(Math.round) }) }
+  }, FRAME_VP) }
+  const reads = [await read()]
+  ringRows.push({ name: `橫向捲軸「${name}」`, ...await ringEdgeGaps(pg, { selector: FRAME_VP, settle }) })
+  await pg.evaluate((sel) => { const v = document.querySelector(sel); v?.scrollTo({ left: getComputedStyle(v).direction === 'rtl' ? -9999 : 9999, top: 9999, behavior: 'instant' }) }, FRAME_VP)
+  reads.push(await read())
+  barRows.push({ name, reads })
+}
+console.log(`  內容裡的橫向捲軸:${JSON.stringify(barRows)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeSurfaceStop(stopRows), ...judgeHoverStops(hoverRows), ...judgeReshow(reshow), ...judgeShellStill(shellRows)]
+const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeSurfaceStop(stopRows), ...judgeHoverStops(hoverRows), ...judgeReshow(reshow), ...judgeShellStill(shellRows), ...judgeContentBar(barRows)]
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點;小浮層的內文 ${stopRows.length} 格;滑過開的卡 ${hoverRows.length} 格;送出後外殼不動 ${shellRows.length} 格)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點;小浮層的內文 ${stopRows.length} 格;滑過開的卡 ${hoverRows.length} 格;送出後外殼不動 ${shellRows.length} 格;內容裡的橫向捲軸 ${barRows.length} 格)`)
 process.exit(bad.length ? 1 : 0)

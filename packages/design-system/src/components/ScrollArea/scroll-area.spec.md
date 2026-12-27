@@ -66,6 +66,7 @@ ScrollArea 用 Radix 自訂 overlay 捲軸 → **跨 OS 一致、不吃寬度、
 - **`vertical`**(預設)——垂直捲動(長清單、Sheet body)
 - **`horizontal`**——水平捲動(寬表格、Tag 溢出列)
 - **同時垂直 + 水平**——大型寬內容雙向(例:寬表格類 demo;wrapper `<ScrollArea>` 已內建一個 vertical `<ScrollBar>`,consumer 只需再渲染一個 `<ScrollBar orientation="horizontal">`)
+- **捲軸貼在外框的邊,捲動時不動(AI 推導,2026-12-27)**:`<ScrollBar>` 寫在內容的哪裡都一樣(直接放、包在 Fragment 或別的元件裡),一律畫到最近那一個 ScrollArea 的外框上,跟內建的直向捲軸並排;右到左的版面與直橫兩條同時在的角落照 Radix 讓開。
 
 ## 捲動區撐到邊界(留白放進捲動內容)
 

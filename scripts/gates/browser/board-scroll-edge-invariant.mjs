@@ -461,7 +461,7 @@ const measurePage = (mode) => {
   const mainOverflow = main.scrollHeight - main.clientHeight
   const vp = region.querySelector('[data-radix-scroll-area-viewport]')
   const root = vp?.parentElement ?? null
-  // 橫向捲軸:範例把 <ScrollBar orientation="horizontal" /> 當 children 傳進去,Radix 把它畫在 viewport 裡(絕對定位、對齊根);
+  // 橫向捲軸:範例把 <ScrollBar orientation="horizontal" /> 當 children 傳進去,ScrollBar 把它畫到外框上(絕對定位、對齊根);
   // 認法 = 這個捲動區自己的(最近的 viewport 是外層這一個,或直接掛在根上)、data-orientation="horizontal" 而且帶 data-state 的那一條
   const barEl = root ? [...root.querySelectorAll('[data-orientation="horizontal"][data-state]')]
     .find((c) => c.parentElement === root || c.closest('[data-radix-scroll-area-viewport]') === vp) : null
