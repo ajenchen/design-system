@@ -77,7 +77,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 `mode="view"` 預設（`showDisplayEndIcon=false`）渲染**裸 anchor / span**:不包 `fieldWrapperStyles`,沒有 h-field 高度;左側 0,與 `../Field/field-controls.spec.md` 共享 contract (d) 結果相同;字級仍走 contract (e)(`fieldDisplayTextClass`)。預設不包,是因為檢視態只顯示值,跟表格 2026-07-08 A 案同一方向(user 2026-11-17 採 AI 建議甲「維持預設不畫」,見 `../Field/field-controls.spec.md`「LinkInput / PeoplePicker 預設 view 路徑不包 wrapper」)。
 
 - **要跟表格的編輯格像素對齊** → `showDisplayEndIcon=true`,由 Field naked wrapper 包住連結。
-- 表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。
+- 表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高;置中的列沒有第一行要對,表格把換行標題的這兩條框拿掉(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。
 - **檢視態的編輯入口(`viewEditAction`,目前只有 DataTable 可編輯的連結格用)**:給了才在右側槽(`ItemSuffix`)畫一顆 Button `iconOnly` `variant="text"` `size="xs"`「編輯連結」(24、無框;以後加複製放同一個槽、多顆 `gap-2`)。欄位編輯態的鉛筆是行內小按鈕 `ItemInlineAction`,表格格(naked × view)才是這顆 —— 由本元件依模式換,表格不另外畫(`../../patterns/element-anatomy/inline-action.spec.md` 實例表「DataTable body cell internal — 檢視態滑過才出現的動作」;user 2026-10-28「Q4用乙'」)。
   - **給了 `revealGroup`** = 只在那個群組滑過 / 鍵盤焦點時出現(瞬間、不淡入);沒出現時寬 0、網址用滿整格(`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」)。在表格格裡(`revealGroup: 'cell'`)出現時**浮在字上、不讓位**,被蓋住的字尾淡出(同檔「格內滑過才出現的鈕」)。
   - 鈕帶 `data-link-edit`、不擋冒泡(擋了,別的浮層「點外面關閉」會失效;宿主的點擊規則認它略過)。按下呼叫 `onClick`,怎麼進編輯由宿主決定;外層帶 `data-link-edit-entry`,宿主找它做編輯結束的焦點歸還。

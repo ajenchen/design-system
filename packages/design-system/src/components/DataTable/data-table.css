@@ -149,6 +149,13 @@
   --table-cell-py: calc((var(--table-row-height) - var(--table-first-line) - var(--table-row-divider)) / 2);
 }
 
+/* 換行的可開啟標題(唯讀;LinkInput `data-link-wrap`)自帶的上下透明框只為了靠上的列第一行對齊。置中的列沒有第一行要對,
+   留著只會讓換成兩行的那一列白白高 2 × 框寬,所以拿掉。用子代選擇器一層一層指到這一列自己的格,格子裡的表格照它自己那一列。 */
+[data-row-align="middle"] > * > [data-dt-cell-box] > [data-link-wrap],
+[data-row-align="middle"] > * > [data-dt-cell-box] > [data-dt-wrap] > [data-link-wrap] {
+  border-block-width: 0;
+}
+
 /* ────────────────────────────────────────────────────────────
    DataTable scrollbar canonical(2026-09-04 改寫;原 2026-05-07 v15.13 的 webkit 客製整段移除)
    ────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六之二、Column 寬度 API 「(1) cell width = column width(跟 padding/state/mode 無關)(2) view↔edit cell width 0 delta (3) view↔edit cell height 0 delta(textarea `field-sizing:content`)(4) Field 填滿 cell 高度(1px 容差於 cell.border-r)(5) No-resize column ≥ meta.width。」
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**這個前提只對載體成立**(文字 / 數字 / 金額 / 網址(可編輯與唯讀)/ 可開啟詳情的文字(標題欄)/ 多行文字 / `DataTableCellContent`;框只有一份 `nakedCellViewBorderY`(`../Field/field-wrapper.tsx`),唯讀網址與可開啟的文字走 LinkInput 不包外殼那一支,表格裡一樣帶這兩條框 —— 0.1.0-beta.168 BL-755 起;修前那一支只畫裸的字,換行的標題兩行時第一行比同列別格高 1px);其餘內容(下拉 / 日期 / 時間 / 人員 / 多人 / 勾選框 / 開關 / 標籤、自訂格、選取格、展開箭頭、列操作鈕)高度各不相同,所以**第一行盒由格子給**(2026-11-28 BL-045):不在編輯的格,內層包裝不撐滿整列、最小高 = `--table-first-line`(一行字 + 2 × `--field-border-width` = 編輯框的第一行;`data-table.css` 註冊成長度、每一格用自己的字級算好)、比它矮的置中、比它高的多行內容從盒頂開始(載體剛好等高,位置不變);選取格的勾選框 / 單選鈕與列操作鈕放進「第一行槽」(高 = 盒高,24px 鈕上下等量溢出、不把列撐高;兩格補資料格同一份字級);巢狀展開箭頭的槽同一個盒;DS 的 Tag 區(單選標籤 / 多選 / 多人)檢視與編輯都只佔一行(`../Field/field-controls.spec.md`「Tag 自己的 y」格內那一條)。」
-// @implements packages/design-system/src/components/LinkInput/link-input.spec.md#View 模式幾何（不包 wrapper） 「表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、行高模式 「**這個前提只對載體成立**(文字 / 數字 / 金額 / 網址(可編輯與唯讀)/ 可開啟詳情的文字(標題欄)/ 多行文字 / `DataTableCellContent`;框只有一份 `nakedCellViewBorderY`(`../Field/field-wrapper.tsx`),唯讀網址與可開啟的文字走 LinkInput 不包外殼那一支,表格裡一樣帶這兩條框 —— 0.1.0-beta.168 BL-755 起;修前那一支只畫裸的字,換行的標題兩行時第一行比同列別格高 1px。**置中的列**沒有第一行要對,換行的可開啟標題在那裡不帶(`data-table.css` `data-link-wrap`),換成兩行的那一列才不會白白高 2px);其餘內容(下拉 / 日期 / 時間 / 人員 / 多人 / 勾選框 / 開關 / 標籤、自訂格、選取格、展開箭頭、列操作鈕)高度各不相同,所以**第一行盒由格子給**(2026-11-28 BL-045):不在編輯的格,內層包裝不撐滿整列、最小高 = `--table-first-line`(一行字 + 2 × `--field-border-width` = 編輯框的第一行;`data-table.css` 註冊成長度、每一格用自己的字級算好)、比它矮的置中、比它高的多行內容從盒頂開始(載體剛好等高,位置不變);選取格的勾選框 / 單選鈕與列操作鈕放進「第一行槽」(高 = 盒高,24px 鈕上下等量溢出、不把列撐高;兩格補資料格同一份字級);巢狀展開箭頭的槽同一個盒;DS 的 Tag 區(單選標籤 / 多選 / 多人)檢視與編輯都只佔一行(`../Field/field-controls.spec.md`「Tag 自己的 y」格內那一條)。」
+// @implements packages/design-system/src/components/LinkInput/link-input.spec.md#View 模式幾何（不包 wrapper） 「表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高;置中的列沒有第一行要對,表格把換行標題的這兩條框拿掉(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「聚焦後方向鍵 / PageUp/Down / Home/End / 空白鍵捲動表身、不改選取,步距同瀏覽器原生的量級」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**從表外按 Tab / Shift+Tab 進來的第一站也同 main**(2026-12-17,【AI 推導,工程修正】):瀏覽器落在捲動盒 DOM 的第一站 / 最後一站,與 main 的那一站不同時元件轉過去 —— 往前進來,表頭與左 lane 都沒有控件的表第一站是捲動區(不是第一列中間的控件;表身不因此橫捲);往回進來,第一站是右 / 中 lane 最後一個控件(不是排在 DOM 最後的捲動區停點)。」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**滑鼠點唯讀格交給捲動區的焦點不畫框,之後真的按了鍵才畫**(同 main 滑鼠點出來的焦點;停點是程式聚焦,掛 `data-pointer-focus`,`lib/pointer-focus-guard.ts`;閘 I32 步驟 7)。」
@@ -1892,6 +1892,18 @@ for (const [label, cfg, singleLine] of [
     const probeBad = lineProbeProblem(top) || lineProbeProblem(mid)
     record('I51', `置中對靠上逐列等高|${label}:全部單行,每一格第一行中線相同(量到 ${kt.size} 處)`, !probeBad && kt.size > 0 && kt.size === km.size && diffMid.length === 0, probeBad || (kt.size === 0 ? '一處都沒量到' : diffMid.slice(0, 8).join(' | ') || `處數 ${kt.size} / ${km.size}`))
   }
+}
+// I51 上一組的例外:換行的可開啟標題(唯讀,LinkInput 不包外殼那一支)自帶的上下透明框只為了靠上的列第一行對齊,**置中的列不帶** ——
+// 帶了只會讓換成兩行的那一列白白高 2 × 框寬(md 59 → 61)。一行的列兩種對齊等高(都由第一行盒的最小高撐)。
+// 修前紅:拿掉 data-table.css 那一條(`[data-link-wrap]`),三個尺寸都量到靠上 = 置中。
+for (const size of ['sm', 'md', 'lg']) {
+  const cfg = { size, hug: true, cols: ['t_titlewrap'], rows: 'mixed', rowCount: 3, width: 260 }
+  const heights = async (verticalAlign) => { await loadStory(firstLineUrl({ ...cfg, verticalAlign }), '[data-first-line-fixture] [role="row"][data-row-index]'); const m = await measureStandardRows(); return { x: m.xPx, h: m.rows.map((r) => Math.max(...r.heights)) } }
+  const top = await heights('top'); const mid = await heights('middle')
+  const border = await page.evaluate(() => { const s = document.body.appendChild(document.createElement('i')); s.style.cssText = 'display:block;height:var(--field-border-width)'; const h = s.getBoundingClientRect().height; s.remove(); return h })
+  const two = mid.h.map((h, i) => [h > mid.x + 5, top.h[i] - h])
+  const bad = two.filter(([wrapped, d]) => Math.abs(d - (wrapped ? 2 * border : 0)) > 0.1)
+  record('I51', `唯讀標題換成兩行|${size}:置中的列不帶上下框(靠上比置中高 2 × 框寬;一行的列等高)`, border > 0 && top.h.length === mid.h.length && two.some(([w]) => w) && two.some(([w]) => !w) && bad.length === 0, `靠上 ${top.h.join('/')};置中 ${mid.h.join('/')};框寬 ${border}`)
 }
 // I51 不寫 verticalAlign = 自動:沒有擋因的表 = 明寫 "middle"(逐列等高、各塊中線相同);儀器對照 = 同一張表明寫 "top" 至少一塊不同
 const blockKey = (m) => new Map(m.rows.flatMap((row) => row.blocks.map((b) => [`r${row.idx} ${b.col} ${b.what}`, b.mid])))
