@@ -399,6 +399,20 @@
   }
 }
 
+/* 工具列收了東西時跟外層要的寬(hooks/use-overflow-items.ts):一樣要全部攤開那麼寬,自己排的時候不佔位、不多一道間隔。
+ * `flex-basis: 0%`:算內容寬時百分比不成立,照格線那一欄的上限算;真的排的時候是 0(同 components/Field/field.css `data-field-hidden`)。 */
+@layer base {
+  [data-action-bar-room]::after {
+    content: '';
+    display: grid;
+    grid-template-columns: minmax(0, var(--action-bar-room));
+    flex: 0 1 0%;
+    min-width: 0;
+    height: 0;
+    margin-inline-start: calc(-1 * var(--action-bar-gap));
+  }
+}
+
 /* Windows 強制高對比(`forced-colors: active`)下看得出選中哪一個 —— 全 DS 唯一一份(BL-847)。
  * SSOT:`tokens/color/forced-colors.spec.md`「強制高對比(forced-colors)」(判準、三家出處、不蓋的範圍)。
  * 那個模式下瀏覽器把作者寫的底色全換掉、陰影拿掉,只用底色、字色、陰影框說「選中」的就跟沒選一樣;作者寫的系統色會照用。

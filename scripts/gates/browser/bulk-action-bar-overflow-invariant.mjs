@@ -6,6 +6,7 @@
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**產品自己藏起來的不放出來**」
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**看不到寬的那幾顆換了字也算**:收在選單裡的字變短、只剩圖示的換了短的名稱,放得下了就當場放回來,不必等寬度再變」
  * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「焦點在觸發鈕或它打開的選單裡、全部放得下而觸發鈕不見了 → 選單關掉,焦點交給這次放回來的第一顆(停用、停不住的跳過)」
+ * @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「工具列跟外層要的一律是全部攤開那麼寬」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#工具列:整條一站 「- **裡面有自己要用 `←` `→` 的控件(打字的輸入框、滑桿、單選鈕、頁籤、膠囊群組、清單…)= 不當工具列**」
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical） 「檔名底下那行(檔案大小)放不下一行時,`actions` 裡的 `<Button>` 從最後一顆起收進末端「⋯」;放得下時一顆都不收、沒有「⋯」」
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Actions（suffix,row dedicated region canonical） 「從「⋯」裡移除一個檔案,焦點到下一列的「⋯」」
@@ -42,6 +43,7 @@
  *        text-shrinks 收在「⋯」裡的按鈕字變短、放得下了 → 不改寬度就放回列上(產品換字、按鈕元件自己換字各一次;BL-1223);
  *        icon-relabel 只剩圖示的按鈕換成短的名字、放得下字了 → 變回有字(BL-1223);
  *        away        藏著、擠到寬 0 的時候動作變多或變少,回到同一個寬 → 跟直接打開一樣(收的顆數、「⋯」);
+ *        hug-back    外層的寬由內容決定(依內容寬、直排靠左、行內、橫排直接放):拖窄收起來、再放寬 → 跟直接打開一樣,四顆都放回來(BulkActionBar、Toolbar);
  *        focus-back  從勾選框進列 → 開「⋯」鍵盤選「封存」、或在列上按「清除選取」清掉選取 → 焦點回勾選框,不跑去列後面的「下一頁」;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
  *        file-*      FileItem 列尾同一套(file-item.spec.md「Actions」的「放不下時收進「⋯」」;不是工具列):
@@ -78,7 +80,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'away', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'away', 'hug-back', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
   'file-fits', 'file-folds', 'file-name', 'file-menu', 'file-back', 'file-loop', 'file-as-is', 'file-tab', 'file-list',
 ].sort()
 
@@ -125,6 +127,18 @@ function Renamed({ kind, name }) {
       <div data-bar><Toolbar aria-label="訂單工具列" size="md">
         {kind === 'icon' ? <>{iconFirst('指派負責人', UserPlus, 2)}{iconFirst(name, Download, 1)}</> : <>{plain(0)}<ToolbarItem priority={1} menuItem={<DropdownMenuItem>匯出</DropdownMenuItem>}><SelfNamed name="匯出" /></ToolbarItem></>}
       </Toolbar></div>
+    </TooltipProvider>
+  )
+}
+// 外層的寬由裡面的內容決定
+const HUGS = { 依內容寬: 'w-fit max-w-full', 直排靠左: 'flex flex-col items-start', 行內: 'inline-flex max-w-full', 橫排直接放: 'flex items-center' }
+function Hugged({ hug, on }) {
+  return (
+    <TooltipProvider>
+      <div className={HUGS[hug]}>
+        {on === 'bulk' ? <BulkActionBar data-bar className="max-w-full" selection={['a', 'b']} onClearSelection={() => {}} actions={<>{plain(0)}{plain(1)}{plain(2)}{plain(3)}</>} />
+          : <Toolbar data-bar aria-label="訂單工具列" size="md" className="max-w-full">{[0, 1, 2, 3].map((i) => <ToolbarItem key={i} priority={-i} menuItem={<DropdownMenuItem>{NAMES[i]}</DropdownMenuItem>}>{plain(i)}</ToolbarItem>)}</Toolbar>}
+      </div>
     </TooltipProvider>
   )
 }
@@ -231,7 +245,7 @@ function Files({ file: { w, size, progress = 45, mode = 'rich', names = FILE_ACT
 }
 const root = createRoot(document.getElementById('root'))
 let key = 0
-window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.file ? <Files key={key} {...props} /> : props.kind ? <Renamed key={key} {...props} /> : props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
+window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.file ? <Files key={key} {...props} /> : props.kind ? <Renamed key={key} {...props} /> : props.hug ? <Hugged key={key} {...props} /> : props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
 window.__keys = flatten.flattenChildren
   ? flatten.flattenChildren([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
   : null
@@ -434,6 +448,16 @@ async function runVariant(page, label, mutate) {
       away.push({ title, live, fresh })
     }
     add('away', away.every((a) => same(a.live, a.fresh)) && away[0].fresh.length < 6, away.map((a) => `${a.title}:${a.live.join('、')}(直接打開 ${a.fresh.join('、')})`).join(';'))
+    // 外層跟著內容變窄的話,放寬時工具列收不到「變寬了」
+    const hugs = []
+    for (const on of ['bulk', 'toolbar']) for (const hug of ['依內容寬', '直排靠左', '行內', '橫排直接放']) {
+      const fresh = [], live = []
+      for (const w of [220, 480, 900]) fresh.push(names(await show(w, { hug, on })))
+      await show(900, { hug, on })
+      for (const w of [220, 480, 900]) live.push(names(await show(w, { hug, on }, true)))
+      hugs.push({ title: `${on === 'bulk' ? 'BulkActionBar' : 'Toolbar'} ${hug}`, ok: same(live, fresh) && fresh[0].length < 4 && fresh[2].length === 4, live, fresh })
+    }
+    add('hug-back', hugs.every((h) => h.ok), hugs.map((h) => `${h.title}:220 / 480 / 900 各 ${h.live.map((x) => x.length).join(' / ')} 顆(直接打開 ${h.fresh.map((x) => x.length).join(' / ')})`).join(';'))
     add('text-shrinks', back(renamed.先) && renamed.長.folded && back(renamed.短) && renamed.自己換長.folded && back(renamed.自己換短),
       Object.entries(renamed).map(([step, x]) => `${step}:${x.list.join('、')}${x.folded ? ' + ⋯' : ''}`).join(';'))
     const iconAt = fitWidth(await show(1280, { kind: 'icon', name: '匯出' }))
@@ -754,7 +778,7 @@ const tight = (id) => TIGHT.some((c) => id === `fit-${c}` || id === `steps-${c}`
 const MUTANTS = [
   { id: 'no-collapse', what: '按鈕不接收合(= BL-633 修前)', file: BAB,
     apply: (s) => replaceOnce(s, /collapsesToEnd && isPlainButton\(child\)/, 'false'),
-    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'away', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
+    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'away', 'hug-back', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'too-wide', what: '整列比畫面寬(每一種寬都超出)', file: BAB,
     apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'away', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
@@ -773,6 +797,7 @@ const MUTANTS = [
   { id: 'absent-listed', what: '不佔位的也收進選單', file: HOOK, apply: (s) => replaceOnce(s, /if \(axis\.box\(r\.el\) < 0\.5 && axis\.scroll\(r\.el\) < 0\.5\)/, 'if (false)'), redWhen: (id) => id === 'screen-hidden' },
   { id: 'no-watch', what: '沒註冊的子項變寬不重量', file: HOOK, apply: (s) => replaceOnce(s, /watch\(asIs, registered\)/, ''), redWhen: (id) => id === 'count-grows' },
   { id: 'away-keeps-width', what: '藏著、擠到寬 0 時留著舊的寬,回到同一個寬就不重量', file: HOOK, apply: (s) => replaceOnce(s, /if \(contentW <= 0\) \{ used\.current = null; /, 'if (contentW <= 0) { '), redWhen: (id) => id === 'away' },
+  { id: 'hug-shrinks', what: '收了就跟外層少要一點寬(0.1.0-beta.168 修前)', file: HOOK, apply: (s) => replaceOnce(s, /container\.setAttribute\(ROOM_ATTR, ''\)/, ''), redWhen: (id) => id === 'hug-back' },
   { id: 'no-child-list', what: '直屬子項增減不重量', file: HOOK, apply: (s) => replaceOnce(s, /mo\.observe\(container, \{ childList: true \}\)/, ''), redWhen: (id) => id === 'action-added' },
   { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
   { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => ['one-stop', 'pickers', 'own-arrows', 'segment'].includes(id) || INPUTS.includes(id) },

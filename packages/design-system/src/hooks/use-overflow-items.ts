@@ -361,6 +361,8 @@ const DEFAULT_OVERFLOW_GROUP = ''
 
 /** 沒註冊、可壓縮、下限是 0 卻有內容的子項帶這個屬性(會先被擠到看不見;action-bar.spec.md 七「搜尋框 / 標題」可壓縮項目要宣告下限) */
 const FLOOR_MISSING_ATTR = 'data-overflow-floor-missing'
+/** 收了東西、跟外層要的寬由墊片補滿(styles/base.css) */
+const ROOM_ATTR = 'data-action-bar-room'
 /** 已經警告過的(開發期警告每個元素只出一次) */
 const warnedFloorMissing = new WeakSet<Element>()
 
@@ -833,6 +835,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // StrictMode 掛載時在 probe 重繪之前多跑的那一次 layout effect 就是這一輪:那時量到的是原本的樣子,修前記成另一種 →
     // 兩種同寬、收成圖示省 0px → 直接收進「…」、整顆不見(2026-12-06 BL-277,workspace 回報;閘 action-bar-toolbar-invariant「StrictMode」段)
     if (pendingProbe.current && !sameForms(renderedDecision.current, pendingProbe.current)) return null
+    container.removeAttribute(ROOM_ATTR)
     // ① 攤開(觸發鈕轉量尺:絕對定位、看不見;原本的行內樣式記下來,量完放回去)。常駐觸發鈕一律顯示、照常佔位
     absent.current = new Set()
     for (const [i, r] of mounted) {
@@ -884,6 +887,9 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const edges = axis.box(container) - contentW // 同一刻量:下面把觸發鈕放回去之後,寬由內容決定的容器會變
     const cs = getComputedStyle(container)
     const gap = axis.gap(cs)
+    // 收了之後補不補墊片(下面寫回那一步):只有 `Toolbar`,其他用這支的由旁邊的標題、檔名決定讓多少;
+    // 兩端對齊的(`justify-between`)多一個墊片會被分到間隔,不補
+    const padsRoom = container.hasAttribute('data-toolbar') && cs.display.endsWith('flex') && !cs.justifyContent.startsWith('space')
     /** 沒註冊、照常量的子項:之後它們的寬變了要重量(以下限計的不在裡面 —— 收不收與它們此刻多寬無關) */
     const asIs = new Set<Element>()
     let natural = 0
@@ -1020,6 +1026,14 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const iconOnly = done.filter((o) => o.kind === 'label' && !collapsed.has(o.i)).map((o) => o.i).sort((a, b) => a - b)
     const menu = done.filter((o) => o.kind === 'menu').map((o) => o.i).sort((a, b) => a - b)
     apply(collapsed)
+    // 外層的寬由內容決定時(依內容寬、直排靠左、表格格子):跟外層要的寬一律是全部攤開那麼寬,收掉的那一段由看不見的墊片補(styles/base.css)。
+    // 不補的話收了就跟著變窄,外面再放寬也不知道
+    const room = natural - contentAt[k] - triggerAt[k]
+    if (padsRoom && room > FIT_EPSILON_PX) {
+      container.style.setProperty('--action-bar-room', `${room}px`)
+      container.style.setProperty('--action-bar-gap', `${gap}px`)
+      container.setAttribute(ROOM_ATTR, '')
+    }
     const spills = toolbarRowSpills(container, axis)
     used.current = { contentW, widths, floors, unregistered, gap, spills }
     watch(asIs, registered)
