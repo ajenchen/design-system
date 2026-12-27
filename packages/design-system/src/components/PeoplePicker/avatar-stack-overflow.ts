@@ -13,7 +13,7 @@
 import { showTags } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
 import { put, type RoomEntry } from '@/design-system/lib/hug-room'
-import { FIT_EPSILON_PX, layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
+import { FIT_EPSILON_PX, layoutBorderBox } from '@/design-system/lib/layout-box'
 
 /**
  * Pure deterministic visible-count formula for avatar stack with overlap + overflow chip.
@@ -62,17 +62,15 @@ export const AVATAR_STACK_AVATAR_PX: Record<'sm' | 'md' | 'lg', number> = {
 
 /** 佔位的直屬子元素有幾個 */
 const inFlow = (el: Element) => Array.from(el.children).filter((each) => each.getClientRects().length > 0 && getComputedStyle(each).position !== 'absolute').length
-/** 外層的寬是不是跟別的東西分:flex 有別的子元素;格線(grid)看這一格有沒有佔滿 —— 只有一欄、往下排的佔滿,不算 */
-const sharesWidth = (frame: Element, row: Element): boolean => {
-  const { display } = getComputedStyle(row)
-  return /grid/.test(display) ? layoutContentInlineSize(row) - layoutBorderBox(frame).width > 1 : /flex/.test(display) && inFlow(row) > 1
-}
-/** 跟標題、按鈕同一排,或寫死寬時可以用掉多寬:箭頭前的間隔;沒有箭頭 = 右內距,到外框內緣為止(兩個都跟著瀏覽器字級變,所以用量的)。填滿寬單獨一個、檢視(沒有外框)不用 */
+/**
+ * 可以用掉多寬:箭頭前的間隔;沒有箭頭 = 右內距,到外框內緣為止(兩個都跟著瀏覽器字級變,所以用量的)。外層比外框寬(同排有別的東西、格線不只一欄、有左右內距)才用,
+ * 寫死寬、填滿寬都一樣,同 0.1.0-beta.167;剛好佔滿外層、檢視(沒有外框)不用。看 `clientWidth`:外層自己的捲軸不算,縮放動畫中也對
+ */
 const spareOf = (slot: HTMLElement): number => {
   const frame = slot.parentElement, row = frame?.parentElement
   if (!frame || !row || !frame.matches('[data-field-mode]:not([data-field-orientation])')) return 0
   const { columnGap, paddingRight } = getComputedStyle(frame)
-  return frame.style.width || sharesWidth(frame, row) ? parseFloat(inFlow(frame) > 1 ? columnGap : paddingRight) || 0 : 0
+  return row.clientWidth - layoutBorderBox(frame).width > 1 ? parseFloat(inFlow(frame) > 1 ? columnGap : paddingRight) || 0 : 0
 }
 
 /** 幾個圓疊起來多寬 */
