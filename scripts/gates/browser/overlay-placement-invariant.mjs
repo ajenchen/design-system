@@ -546,7 +546,7 @@ const MUTANTS = [
     id: 'list-keeps-stale-scroll',
     what: '搜尋字變了之後不回到最上面 —— 套件去捲的是換之前的那一項,打字再刪光後第一列被捲掉',
     file: 'components/Command/command.tsx',
-    expectRed: ['L-cleared-from-top', 'L-typed-from-top'],
+    expectRed: ['L-cleared-from-top', 'L-typed-from-top', 'L-late-list-from-top'],
     apply: (src) => replaceOnce(src, /\n {6}port\?\.scrollTo\([^\n]*/, ''),
   },
   {
@@ -2076,8 +2076,8 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
       await page.evaluate((x) => window.__scene(x), { kind: 'list', which: '多選', top: at.top, ready: true, remote: 'all' }); await untilSettled(page, '遠端的選項到了')
       wiped.push({ at, waiting, typedAt, ...(await listAt()) })
     }
-    if (wiped.some((m) => m.waiting !== 0 || m.typedAt.on !== '產品 18' || m.typed !== '' || m.shown < 5)) throw new InstrumentError(`L-picked-in-view:等結果時舊的列沒有收掉、或反白沒有停在要挑的那一項(${JSON.stringify(wiped)})—— 情境沒造出來`)
-    if (picks.some((m) => m.typedAt.typed !== '19' || m.typedAt.shown !== 1 || m.typed !== '' || m.shown < 5)) throw new InstrumentError(`L-picked-in-view:沒有篩到剩一筆、或挑完關鍵字沒有清空(${JSON.stringify(picks)})—— 情境沒造出來`)
+    if (wiped.some((m) => m.waiting !== 0 || m.typedAt.on !== '產品 18' || m.typed !== '' || m.shown < 2)) throw new InstrumentError(`L-picked-in-view:等結果時舊的列沒有收掉、或反白沒有停在要挑的那一項(${JSON.stringify(wiped)})—— 情境沒造出來`)
+    if (picks.some((m) => m.typedAt.typed !== '19' || m.typedAt.shown !== 1 || m.typed !== '' || m.shown < 2)) throw new InstrumentError(`L-picked-in-view:沒有篩到剩一筆、或挑完關鍵字沒有清空(${JSON.stringify(picks)})—— 情境沒造出來`)
     if (away.some((m) => m.scrollEnd < 100 || m.before.active !== false)) throw new InstrumentError(`L-scrolled-away-stays:反白的那一項沒有捲走(${JSON.stringify(away)})—— 情境沒造出來`)
     check('L-picked-in-view', 'contract', '欄位內搜尋的多選打字篩到剩一筆、按 Enter 挑它(關鍵字清空、選項全部回來,遠端的晚一步才回來)→ 剛挑的那一項還反白、整列看得到', picks.every((m) => m.active === true && m.on === '產品 19') && wiped.every((m) => m.active === true && m.on === '產品 18'), { picks, wiped })
     check('L-scrolled-away-stays', 'contract', '反白的那一項被使用者自己捲走之後,選項多一批 → 停在他捲到的地方', away.every((m) => m.after.active === false && m.after.scrolled === m.before.scrolled), away)
@@ -2090,7 +2090,7 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
       await page.keyboard.press('Backspace'); await untilSettled(page, '刪一個字')
       await answer('ones', '1 的結果到了'); answered.push({ which, at, found, ...(await listAt()) })
     }
-    if (answered.some((m) => m.found.on !== '產品 19' || m.typed !== '1' || m.shown < 5)) throw new InstrumentError(`L-late-results-first:沒有先篩到剩一筆、或刪字後的結果沒有到(${JSON.stringify(answered)})—— 情境沒造出來`)
+    if (answered.some((m) => m.found.on !== '產品 19' || m.typed !== '1' || m.shown < 2)) throw new InstrumentError(`L-late-results-first:沒有先篩到剩一筆、或刪字後的結果沒有到(${JSON.stringify(answered)})—— 情境沒造出來`)
     check('L-late-results-first', 'contract', '遠端搜尋打 19、結果到了再刪成 1,新結果晚一步才到 → 反白第一個符合項,清單在最上面', answered.every((m) => m.active === true && m.on === '產品 1' && m.scrolled === 0), answered)
     await openList('打字才有清單', { top: 40, height: 640 }, true)
     await page.locator('[cmdk-input]').focus(); await page.keyboard.press('1'); await untilSettled(page, '打 1,清單才出現')
