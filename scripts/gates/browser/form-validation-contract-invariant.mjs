@@ -360,7 +360,7 @@ const MUTANTS = [
     what: 'reset 被擋住往上傳時,晚一步才到的回報照收(0.1.0-beta.168 前;新版 Radix 會通知使用端兩次)',
     file: RESET_FILE,
     resetOnly: true,
-    expectRed: ['F-reset-late'],
+    expectRed: ['F-reset-late', 'F-reset-shadow'], // shadow root 裡讀不到 window.event,也靠它
     apply: (src) => replaceOnce(src, /window\.event\.type === 'reset' : late\)/, "window.event.type === 'reset' : false)"),
   },
   {
