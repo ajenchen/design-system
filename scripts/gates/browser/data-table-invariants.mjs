@@ -5114,6 +5114,31 @@ for (const [storyName, label, steps] of [
     const follows = wide === 8 && narrow < wide && back === wide // 量自己的那一種,第一次就量少了
     record('I27a', who, wide > 0 && follows === !breakIt, `400 / 80 / 400px 各畫 ${seen.join(' / ')} 顆`)
   }
+  // 真的表格:上面那一格是照格子的樣子搭的,表格自己改了格子的結構它看不到。8、5、3 個人,434px 新開,用欄寬把手拖到最窄(表格的下限 80px)、放寬一點、再拉寬。
+  // 數字是 0.1.0-beta.167 量到的(頭像寬是固定的,跟字型無關)。一道弄壞:格子裡最寬照樣設成內容寬 → 434px 只露 3 位(2026-12-27 的錯)
+  const REAL_TABLE_PAGE = `
+    import * as React from 'react'; import { createRoot } from 'react-dom/client'
+    import { DataTable } from './components/DataTable/data-table'; import { TooltipProvider } from './components/Tooltip/tooltip'
+    const PEOPLE = ['王小明', '陳怡君', '林志豪', '張雅婷', '黃建宏', '吳佩珊', '劉家豪', '蔡宜庭'].map((name, i) => ({ id: String(i), name }))
+    const rows = [8, 5, 3].map((n) => ({ id: 'r' + n, name: n + ' 人', people: PEOPLE.slice(0, n) }))
+    const columns = [{ accessorKey: 'people', header: '審核人', size: 434, minSize: 60, meta: { type: 'multiPerson', people: PEOPLE } }, { accessorKey: 'name', header: '名稱', size: 200 }]
+    createRoot(document.getElementById('root')).render(<TooltipProvider><div style={{ width: 634 }}><DataTable data={rows} columns={columns} getRowId={(row) => row.id} enableColumnResize aria-label="審核" /></div></TooltipProvider>)`
+  const REAL_TABLE_167 = '434px 8/5/3 → 80px 1/1/1 → 110px 2/2/3 → 454px 8/5/3', realTableCss = await compileDsCss({ root: REPO_ROOT, extraSources: [REAL_TABLE_PAGE] })
+  for (const [who, breakIt] of [['真的表格:8、5、3 個人,新開、拖窄、再拖寬,露幾個跟 0.1.0-beta.167 相同', null], ['對照組|真的表格格子裡最寬照樣設成內容寬 → 434px 也只露 3 位', (text) => replaceOnce(text, / in-data-column-id:max-w-none/, '')]]) {
+    const mutate = breakIt ? mutantFor(REPO_ROOT, 'components/PeoplePicker/people-picker.tsx', breakIt) : undefined
+    const bundle = await bundleDsHarness({ root: REPO_ROOT, harness: REAL_TABLE_PAGE, harnessName: 'people-cell-table.tsx', mutate }); mutate?.assertApplied()
+    await page.goto('about:blank'); await page.setContent('<!doctype html><html data-theme="light"><body><div id="root"></div></body></html>')
+    await page.addStyleTag({ content: realTableCss }); await page.addScriptTag({ content: bundle }); await page.waitForSelector('[data-column-id="people"] [data-avatar-size]')
+    const look = async (at) => { await untilSettled(page, at, { pendingTimers: false }); return page.evaluate(() => { const cells = [...document.querySelectorAll(':is([role="cell"], [role="gridcell"])[data-column-id="people"]')]; return `${Math.round(cells[0].getBoundingClientRect().width)}px ${cells.map((cell) => cell.querySelectorAll('[data-avatar-size]').length).join('/')}` }) }
+    const seen = [await look('表格新開')]
+    for (const by of [-374, 30, 344]) {
+      const handle = await page.locator('[role="separator"]').first().boundingBox(), x = handle.x + handle.width / 2, y = handle.y + handle.height / 2
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + by / 2, y, { steps: 4 }); await page.mouse.move(x + by, y, { steps: 4 }); await page.mouse.up()
+      seen.push(await look(`欄寬拖 ${by}px`))
+    }
+    const got = seen.join(' → ')
+    record('I27a', who, breakIt ? got !== REAL_TABLE_167 && seen[0].startsWith('434px 3/') : got === REAL_TABLE_167, `${got}(0.1.0-beta.167:${REAL_TABLE_167})`)
+  }
   record('I27a', '顯示路徑的 ResizeObserver 不得觀察頭像串自己(那會形成單向棘輪)',
     roomOf(code) !== '' && !watchesSelf(code), `stackRoom({ slot: ${roomOf(code) || '找不到'} })`)
   for (const self of ['el', 'containerRef.current']) {
