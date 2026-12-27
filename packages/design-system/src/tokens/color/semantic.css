@@ -359,7 +359,7 @@
   --border-opaque:        var(--color-neutral-5-opaque);  /* 視覺等同 --border (#D9D9D9 on white)但 alpha-immune。何時用:cell bg 非白 (e.g. nested surface;停用灰底用下面那顆) 時,alpha 邊框會跟 bg compositing 致視覺位移。用此 token 維持邊框視覺一致。對齊 Ant colorBorderSecondary solid idiom。一般白底場景仍用 --border (alpha) */
   --border-on-disabled:   var(--color-neutral-5-opaque);  /* 停用灰底上的框。用在哪、為什麼兩個主題的值不同 → components/FieldControlGroup/field-control-group.spec.md「停用的那一格」 */
   /* 相連的兩格(FieldControlGroup / SegmentedControl)疊在一起的那一邊,靜止與滑過各畫多淡。淺色的 --surface 不透明,上面那格蓋得住 → 不用調
-     (initial = 沒有值,styles/base.css `seam-*` 照用那一格自己的框色)。為什麼深色要調、值怎麼算 → color.spec.md「相連兩格共用的那條線」。 */
+     (initial = 沒有值,styles/base.css `seam-segments` / `seam-fields` 退回那一格自己的框色)。為什麼深色要調、值怎麼算 → color.spec.md「相連兩格共用的那條線」。 */
   --border-seam:          initial;
   --border-hover-seam:    initial;
   --border-seam-corner:   initial;

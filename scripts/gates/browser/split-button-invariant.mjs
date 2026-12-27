@@ -14,6 +14,7 @@
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「整條只有一個 Tab 停點,主鈕與箭頭鈕各是 ← → 的一格」
  * @implements packages/design-system/src/components/SplitButton/split-button.spec.md#A11y 預設 「整組一起收,不拆成兩半」
  * @implements packages/design-system/src/components/SegmentedControl/segmented-control.spec.md#Item 連體手法 「**共用的那條線**跟疊在上面那一項的外框同色」
+ * @implements packages/design-system/src/tokens/color/color.spec.md#相連兩格共用的那條線 「這條線跟疊在上面那一格的外框同色,深淺色都是」
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「**共用的那條線**跟疊在上面那一格的外框同色」
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「右邊那格停用、左邊沒停用時相反:左邊那格畫」
  * @implements packages/design-system/src/components/FieldControlGroup/field-control-group.spec.md#States 「停用格的框看起來跟旁邊沒停用那格一樣亮,深淺色都是」
@@ -73,7 +74,8 @@ const SEAM = { primary: 1, secondary: 0, tertiary: 0, text: 0 }
 const SHARED_EDGE = { secondary: [0, 1], tertiary: [0, 1] }
 // 接縫與外框的像素差:同一個顏色、同一個底,只留抗鋸齒與色彩管理的誤差(0–255)
 const COLOR_TOL = 3
-// 線的兩端那一點比兩格的上框亮多少以內不算亮點:角落圓掉一個框寬,抗鋸齒留 4(2026-12-27 實量:靜止 89 對 85;沒圓掉 114,改前 138)
+// 線的兩端那一點比兩格的上框亮多少以內不算亮點(2026-12-27 實量:靜止 89 對 85;沒圓掉 114,改前 138)
+// @value-source: packages/design-system/src/tokens/color/color.spec.md 「端點比兩格的上框亮 8 以內不算亮點」
 const CAP_TOL = 8
 const near = (a, b) => Math.abs(a - b) <= TOL
 
@@ -350,7 +352,7 @@ async function readJoinedSeams(page, origin, { inject = null } = {}) {
         const where = `${theme} ${name} 第 ${i} 條 ${state}`, inside = at(seam + 6, quarter) // 往內 6px:避開鄰居伸過來的焦點框(外擴 4px)
         if (m[0].framed && m[1].framed) {
           const top = (cell) => at(Math.round((cell.x + cell.right) / 2) - m[0].x, 0)
-          out.push({ where, outer: at(mid, 0), seam: at(seam, quarter), inside }, { kind: 'cap', where, tops: m.map(top), caps: [at(seam, 0), at(seam, png.height - 1)] })
+          out.push({ where, outer: at(mid, 0), seam: at(seam, quarter), inside }, ...(focusing ? [] : [{ kind: 'cap', where, tops: m.map(top), caps: [at(seam, 0), at(seam, png.height - 1)] }])) // 有鍵盤焦點的那格不圓角(color.spec.md 同一段),端點只量靜止與滑過
         } else if (theme === 'dark' && (m[0].framed || m[1].framed)) { const one = m[0].framed ? m[0] : m[1]; out.push({ kind: 'dark', where, outer: at(Math.round((one.x + one.right) / 2) - m[0].x, 0), seam: at(seam, quarter), inside }) }
         else if (m[0].framed || m[1].framed) out.push({ kind: 'line', where, seam: at(seam, quarter), before: at(seam - 3, quarter), inside })
         // 一格停用、一格沒停用:兩格的上框要同色。頁面與對話框 / 浮層的底不同(深色的框是半透明的,顏色跟著底走),兩種底都量

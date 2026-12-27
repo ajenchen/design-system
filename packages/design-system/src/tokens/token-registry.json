@@ -289,11 +289,6 @@
       "why": "元素自己會捲又用 --surface 當底時怎麼畫,顏色就是 --surface:隨明暗主題切換(淺色不透明,一般底色;深色半透明,同一個顏色的底圖,瀏覽器才不會把自動隱藏的捲軸畫成黑滑塊)。經 semantic.css 的 bg-scroller-surface 用,產品寫 class、不讀這顆"
     },
     {
-      "match": "--seam-own",
-      "class": "ignore",
-      "why": "工具類 seam-left / seam-right / seam-fields(styles/base.css)自己傳給自己的內部變數:淺色照用的那一格自己的框色(停用格 = --border-on-disabled、唯讀 = 透明,沒給 = --border),元件只掛類名,不讀也不寫它,不是設計數值"
-    },
-    {
       "match": "--border-on-disabled",
       "class": "shared",
       "owner": "color",
@@ -314,8 +309,8 @@
       "spec": "tokens/color/color.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "secondReader": "components/SegmentedControl/segmented-control.tsx",
-      "why": "相連的兩格疊在一起的那一邊,靜止的框畫多淡:隨明暗主題切換(深色的底與框半透明,各畫一條會疊亮;淺色不透明,沒有值、照用自己的框色),FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-*)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
+      "scale": "--border-",
+      "why": "相連的兩格疊在一起的那一邊,靜止的框畫多淡:隨明暗主題切換(深色的底與框半透明,各畫一條會疊亮;淺色不透明,沒有值、照用自己的框色),FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-segments / seam-fields)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
     },
     {
       "match": "--border-hover-seam",
@@ -326,8 +321,8 @@
       "spec": "tokens/color/color.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "secondReader": "components/SegmentedControl/segmented-control.tsx",
-      "why": "同 --border-seam,滑過那一格疊在上面時用的那一階:隨明暗主題切換,FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-*)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
+      "scale": "--border-",
+      "why": "同 --border-seam,滑過那一格疊在上面時用的那一階:隨明暗主題切換,FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-segments / seam-fields)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
     },
     {
       "match": "--border-seam-corner",
@@ -338,8 +333,8 @@
       "spec": "tokens/color/color.spec.md",
       "product": "no",
       "dsReaders": "any",
-      "secondReader": "components/SegmentedControl/segmented-control.tsx",
-      "why": "同 --border-seam 那一組:兩格的上、下框在角落那一點也重疊,深色各圓掉一個框寬;淺色沒有值、照舊直角。FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-*)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
+      "scale": "--border-",
+      "why": "同 --border-seam 那一組:兩格的上、下框在角落那一點也重疊,深色各圓掉一個框寬;淺色沒有值、照舊直角。FieldControlGroup 與 SegmentedControl 都讀(經 styles/base.css 的 seam-segments / seam-fields)→ 共用刻度。產品不讀:只在這兩個元件的接合處有意義"
     },
     {
       "match": "--surface",
