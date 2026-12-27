@@ -457,6 +457,24 @@ const FileUpload = /* @__PURE__ */ withStatics({
       )
     }
 
+    // 兩種樣子共用的檔案輸入
+    const fileInput = (
+      <input
+        ref={inputRef}
+        type="file"
+        className="hidden"
+        multiple={multiple}
+        accept={accept}
+        disabled={disabled}
+        onChange={(e) => {
+          // 2026-07-05 D4:dispatch 後清空 value — 瀏覽器對同路徑檔案不重發 change,
+          // 不清空則「失敗修正後重選同檔 / 刪除後重傳同檔」靜默無反應
+          filterAndDispatch(e.target.files)
+          e.target.value = ''
+        }}
+      />
+    )
+
     return (
       <div ref={ref} className={cn('w-full', hasFiles && 'flex flex-col')}>
       {variant === 'button' ? (
@@ -474,20 +492,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
           onDragOver={onDragOver}
           {...props}
         >
-          <input
-            ref={inputRef}
-            type="file"
-            className="hidden"
-            multiple={multiple}
-            accept={accept}
-            disabled={disabled}
-            onChange={(e) => {
-              // 2026-07-05 D4:dispatch 後清空 value — 瀏覽器對同路徑檔案不重發 change,
-              // 不清空則「失敗修正後重選同檔 / 刪除後重傳同檔」靜默無反應
-              filterAndDispatch(e.target.files)
-              e.target.value = ''
-            }}
-          />
+          {fileInput}
           <Button
             data-file-upload-owner
             variant="tertiary"
@@ -585,20 +590,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
         )}
         {...props}
       >
-        <input
-          ref={inputRef}
-          type="file"
-          className="hidden"
-          multiple={multiple}
-          accept={accept}
-          disabled={disabled}
-          onChange={(e) => {
-            // 2026-07-05 D4:dispatch 後清空 value — 瀏覽器對同路徑檔案不重發 change,
-            // 不清空則「失敗修正後重選同檔 / 刪除後重傳同檔」靜默無反應
-            filterAndDispatch(e.target.files)
-            e.target.value = ''
-          }}
-        />
+        {fileInput}
         {loading ? (
           <div role="status" aria-label={loadingTitle} className="flex flex-col items-center text-center">
             <div className="mb-4"><CircularProgress size={48} /></div>
