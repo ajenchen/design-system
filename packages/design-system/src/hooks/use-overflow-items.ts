@@ -356,6 +356,8 @@ const DEFAULT_OVERFLOW_GROUP = ''
 const FLOOR_MISSING_ATTR = 'data-overflow-floor-missing'
 /** 收了東西、跟外層要的寬由墊片補滿(styles/base.css) */
 const ROOM_ATTR = 'data-action-bar-room'
+/** 收起來的 `hidden` 寫成這個值;產品藏的是別的值(React 寫空字串),所以先收、產品才藏的也認得出來(action-bar.spec.md 七「產品自己藏起來的不放出來」) */
+const FOLDED = 'folded'
 /** 已經警告過的(開發期警告每個元素只出一次) */
 const warnedFloorMissing = new WeakSet<Element>()
 
@@ -441,6 +443,11 @@ export interface UseOverflowCollapseOptions {
    * @internal 配 `rowOf`:照現在的版面算,全部攤開的話這一排最多能有多寬(收著的時候也算得出來;同一支函式)。給了,列變寬變窄時就照上次量到的寬算收幾顆,不必攤開重量。
    */
   roomOf?: (container: HTMLElement) => number
+  /**
+   * @internal 呼叫端不會照 `overflowIndices` 自己再藏一次(`Toolbar`、`BulkActionBar` 與 `FileItem` 的按鈕列、`Calendar` 工具列)→ 收起來的那幾顆身上,別的 `hidden`、class、樣式一定是產品改的,變了就重量。
+   * 不給 = 可能是呼叫端照抄的(`hidden`、class、樣式都有人這樣寫),一樣都不看,要等列寬再變:分不出來時不猜,猜錯會一直收放停不下來。
+   */
+  hiddenByProductOnly?: boolean
 }
 
 // code-quality-allow: dead-export — hook return type — API surface for consumers who want to annotate(2026-11-27 H31,見 action-bar.spec.md「量法」)
@@ -756,7 +763,7 @@ export function useOverflowMenuOpen(empty: boolean): { open: boolean; onOpenChan
  *     平常標題照 `flex-1` 拿剩下的全部寬、碰到按鈕才截斷。與按鈕的間距由它自己的 `margin-inline-end` 補足(量的時候連外距一起算)。
  *     下限可以隨視窗斷點變(`「min-w-30」 「md:min-w-40」` 這種寫法):視窗尺寸變了就比對下限,變了照新的下限重收,標題列寬沒變也一樣;
  *     視窗沒變、容器與項目寬也沒變時下限因別的原因變了(切 class、容器查詢),要等下一次寬度變化才重收。
- *   - 項目與觸發鈕一律渲染、不要自己條件渲染;hook 會把它們設成不可壓縮(`flex-shrink: 0`,第七節「操作群不可壓縮」),
+ *   - 項目與觸發鈕一律渲染:不要照 `overflowIndices`、`hasOverflow` 決定畫不畫(產品暫時不要的那一顆可以不畫);hook 會把它們設成不可壓縮(`flex-shrink: 0`,第七節「操作群不可壓縮」),
  *     看不看得見寫在 `hidden` 上(`display: none`:不佔位、不在 Tab 路上、讀屏略過)。收起的項目由呼叫端放進觸發鈕的選單。
  *
  * 典型用法(群組溢出):
@@ -784,7 +791,7 @@ export function useOverflowMenuOpen(empty: boolean): { open: boolean; onOpenChan
  * })}
  * ```
  */
-export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orientation = 'horizontal', rowOf, onFolded, roomOf }: UseOverflowCollapseOptions = {}): UseOverflowCollapseResult<C> {
+export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orientation = 'horizontal', rowOf, onFolded, roomOf, hiddenByProductOnly = false }: UseOverflowCollapseOptions = {}): UseOverflowCollapseResult<C> {
   const axis = COLLAPSE_AXES[orientation]
   const containerRef = React.useRef<C | null>(null)
   const items = React.useRef(new Map<number, CollapseItemRecord>())
@@ -795,8 +802,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   const refCache = React.useRef(new Map<string, (el: HTMLElement | null) => void>())
   const observer = React.useRef<Watcher | null>(null)
   /** 這次決定用過的寬(ResizeObserver 拿來比:一樣就不重算)、沒註冊、以下限計的子項各自的下限(視窗尺寸變了拿來比:`floorsChanged`),
-   *  當時沒註冊的直屬子項(`unregistered`:增減了拿來比)。`beside` = 同一排先讓的(`besideToolbar`)。`table` = 給另一個寬時收幾顆、怎麼寫回(只有給 `roomOf` 的) */
-  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element>; gap: number; spills: boolean; beside: Beside | null; table: CollapseTable | null } | null>(null)
+   *  當時沒註冊的直屬子項(`unregistered`:增減了拿來比)與視窗寬。`beside` = 同一排先讓的(`besideToolbar`)。`table` = 給另一個寬時收幾顆、怎麼寫回(只有給 `roomOf` 的) */
+  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element>; gap: number; spills: boolean; beside: Beside | null; viewport: number; table: CollapseTable | null } | null>(null)
   /** 監看中的「沒註冊、照常量」的子項 → 平常(不是攤開量的那一刻)最後看到的寬;還沒回報過 = undefined */
   const watched = React.useRef(new Map<Element, number | undefined>())
   /** 註冊有變(新項目、換優先順序、換群組、卸載)就加一:layout effect 只在它變了時重量 */
@@ -913,8 +920,11 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   }
   const registerDivider = (group: string) => registerSingle(dividers, 'divider', group)
 
-  /** 本 hook 收起來的那幾顆。不在裡面卻 `hidden` = 產品自己藏的,不替它打開(action-bar.spec.md 七「量法」) */
-  const hiddenByHook = React.useRef(new WeakSet<HTMLElement>())
+  /** 本 hook 收起來的那幾顆:呼叫端可能照抄一次 `hidden` 時(沒給 `hiddenByProductOnly`),這幾顆身上的不算產品藏的 */
+  const foldedByHook = React.useRef(new WeakSet<HTMLElement>())
+  const hiddenByProduct = React.useCallback((el: HTMLElement) => el.hidden && el.getAttribute('hidden') !== FOLDED && (hiddenByProductOnly || !foldedByHook.current.has(el)), [hiddenByProductOnly])
+  /** 沒給 `hiddenByProductOnly` 時,每一顆看得見的時候是哪一種 `display`(量收起來的那幾顆用) */
+  const displayOf = React.useRef(new WeakMap<HTMLElement, string>())
   /** 這一輪不佔位的項目(產品自己寫 `hidden`,或 class 在這個寬度藏起來):不量、不收、不進選單 */
   const absent = React.useRef(new Set<number>())
 
@@ -936,20 +946,23 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   const apply = React.useCallback((collapsed: Set<number>) => {
     const collapsedIn = new Map<string, number>()
     for (const [i, r] of items.current) {
-      if (absent.current.has(i)) continue
-      r.el.hidden = collapsed.has(i)
-      if (collapsed.has(i)) hiddenByHook.current.add(r.el); else hiddenByHook.current.delete(r.el)
+      if (absent.current.has(i)) {
+        if (!hiddenByProduct(r.el)) foldedByHook.current.delete(r.el) // 這時不佔位 = 產品藏的,不再是我們收的:留著的話下次重量會照看得見的樣子算,又回到選單
+        continue
+      }
+      if (collapsed.has(i)) { r.el.setAttribute('hidden', FOLDED); foldedByHook.current.add(r.el) }
+      else { r.el.hidden = false; foldedByHook.current.delete(r.el) }
       if (collapsed.has(i)) collapsedIn.set(r.group, (collapsedIn.get(r.group) ?? 0) + 1)
     }
     for (const [g, el] of triggers.current) el.hidden = !pinnedTriggers.current.has(g) && !collapsedIn.get(g)
     const lines = linesGone(collapsed)
     for (const [, el] of dividers.current) el.hidden = lines.includes(el)
-  }, [linesGone])
+  }, [hiddenByProduct, linesGone])
 
   /** 這一格畫面裡換了幾次樣子 */
   const turns = React.useRef(0)
   /** 攤開 → 量 → 決定 → 寫回;容器量不到寬(還沒排版 / 被藏起來)時照上一次的決定寫回、回 null */
-  const decide = React.useCallback(function decideNow(remeasured = false): CollapseDecision | null {
+  const measure = React.useCallback(function decideNow(remeasured = false): CollapseDecision | null {
     const active = document.activeElement
     if (active && active !== document.body && active !== holding.current?.active) {
       const opener = [...triggers.current.values()].find((el) => document.getElementById(el.getAttribute('aria-controls') ?? '')?.contains(active))
@@ -970,7 +983,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // ① 攤開(觸發鈕轉量尺:絕對定位、看不見;原本的行內樣式記下來,量完放回去)。常駐觸發鈕一律顯示、照常佔位
     absent.current = new Set()
     for (const [i, r] of mounted) {
-      if (r.el.hidden && !hiddenByHook.current.has(r.el)) absent.current.add(i)
+      if (hiddenByProduct(r.el)) absent.current.add(i)
       else r.el.hidden = false
     }
     const saved = new Map<HTMLElement, [string, string]>()
@@ -1035,7 +1048,20 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     }
     // 攤開了還是不佔位的(例:`hidden 「2xl:inline-flex」` 在小螢幕)也不收、不進選單。容器自己沒排版時每一顆都不佔位 → 不判(下面 contentW ≤ 0 沿用上一次的決定)
     if (container.getClientRects().length > 0) {
-      for (const [i, r] of mounted) if (axis.box(r.el) < 0.5 && axis.scroll(r.el) < 0.5) absent.current.add(i)
+      for (const [i, r] of mounted) if (r.el.getClientRects().length === 0 || (axis.box(r.el) < 0.5 && axis.scroll(r.el) < 0.5)) absent.current.add(i) // 沒排進版面的,寬寫死時 `box` 讀到的還是那個數
+    }
+    // 呼叫端可能照著收起的名單用 class、樣式又藏一次(沒給 `hiddenByProductOnly`):外面給的寬與視窗都沒變,我們收的那幾顆卻攤不開 → 量的這一刻照它看得見時的樣子攤開。
+    // 不然它不算數、名單變短,呼叫端拿掉 class,又放不下、又收,每一格來回一次停不下來。寬或視窗變了照舊當成不佔位:產品用斷點藏的要跟上
+    const copied = new Map<HTMLElement, [string, string]>()
+    if (!hiddenByProductOnly) {
+      const u = used.current
+      const settled = u && window.innerWidth === u.viewport && Math.abs(axis.content(container) - u.contentW) <= FIT_EPSILON_PX
+      for (const [i, r] of mounted) {
+        if (!absent.current.has(i)) displayOf.current.set(r.el, getComputedStyle(r.el).display)
+        else if (settled && foldedByHook.current.has(r.el) && displayOf.current.has(r.el)) copied.set(r.el, [r.el.style.display, r.el.style.getPropertyPriority('display')])
+      }
+      for (const el of copied.keys()) el.style.setProperty('display', displayOf.current.get(el)!, 'important')
+      for (const [i, r] of mounted) if (copied.has(r.el)) absent.current.delete(i)
     }
     const records = mounted.filter(([i]) => !absent.current.has(i))
     const indexOf = new Map<Element, number>(records.map(([i, r]) => [r.el, i]))
@@ -1053,6 +1079,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // ② 量(這一次讀版面就把下面要量的全部排好;一律版面盒 —— lib/layout-box.ts,祖先縮放中也量到不縮放時的寬)
     let contentW = axis.content(container)
     const edges = axis.box(container) - contentW // 同一刻量:下面把觸發鈕放回去之後,寬由內容決定的容器會變
+    const viewport = window.innerWidth // 會逼瀏覽器排版,跟著這一段一起讀
     const gap = axis.gap(cs)
     readPadGap()
     /** 沒註冊、照常量的子項:之後它們的寬變了要重量(以下限計的不在裡面 —— 收不收與它們此刻多寬無關) */
@@ -1150,6 +1177,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     /** 工具列有多寬可用:旁邊有先讓的 = 它們都縮到下限時 */
     const available = () => beside ? Math.max(contentW, rowW * (1 - beside.percent / 100) - beside.px - edges) : contentW
     for (const [el, [position, visibility]] of saved) { el.style.position = position; el.style.visibility = visibility }
+    for (const [el, [display, priority]] of copied) el.style.setProperty('display', display, priority)
     for (const [el, [flexGrow, flexBasis]] of atFloor) {
       el.style.flexGrow = flexGrow
       el.style.flexBasis = flexBasis
@@ -1266,11 +1294,24 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     if (tabled) note()
     // 量的時候是收到底的最窄寬,比有沒有變寬的要記寫回以後這個
     if (beside) { contentW = axis.content(container); for (const el of beside.floors.keys()) asIs.add(el) }
-    used.current = { contentW, widths, floors, unregistered, gap, spills, beside, table: tabled ? { k, stepsAt, sizeAt: (n) => contentAt[n] + triggerAt[n], fold, looks, note } : null }
+    used.current = { contentW, widths, floors, unregistered, gap, spills, beside, viewport, table: tabled ? { k, stepsAt, sizeAt: (n) => contentAt[n] + triggerAt[n], fold, looks, note } : null }
     watch(asIs, registered)
     // 或(`Toolbar`)整排仍比上一層寬
     return spills ? { ...next, overflowsAfterCollapse: true } : next
-  }, [apply, axis, linesGone, onFolded, orientation, registeredElements, roomOf, watch])
+  }, [apply, axis, hiddenByProduct, hiddenByProductOnly, linesGone, onFolded, orientation, registeredElements, roomOf, watch])
+
+  /** 看每一顆的內容與樣子變了沒的那一支(下面 `relabeled`) */
+  const contentWatch = React.useRef<{ observer: MutationObserver; reread: (records: MutationRecord[]) => void } | null>(null)
+  /** 量、收、寫回;自己寫的那幾筆當場取走,監看的那一支只會看到產品改的。量之前就在排隊的照原本的時機交給它 */
+  const unseen = React.useCallback(<T,>(write: () => T): T => {
+    const w = contentWatch.current
+    const before = w?.observer.takeRecords()
+    const next = write()
+    w?.observer.takeRecords()
+    if (before?.length) queueMicrotask(() => { if (contentWatch.current === w) w?.reread(before) })
+    return next
+  }, [])
+  const decide = React.useCallback((): CollapseDecision | null => unseen(() => measure()), [measure, unseen])
 
   /**
    * 定案之後,握著焦點的那一顆不見了 → 焦點交給接替它的那一顆,不掉到 body;焦點還在、或已經在別處的不動:
@@ -1358,7 +1399,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       }
       const was = u.widths.get(t)
       // 自己收起來的不算變;產品剛把它藏起來的要重量(少佔一顆的寬,別的可能放得回來)
-      if ((t as HTMLElement).hidden) return Boolean(was) && !hiddenByHook.current.has(t as HTMLElement) && [...items.current.values()].some((r) => r.el === t)
+      if ((t as HTMLElement).hidden) return Boolean(was) && hiddenByProduct(t as HTMLElement) && [...items.current.values()].some((r) => r.el === t)
       return was === undefined || Math.abs(now - was) > FIT_EPSILON_PX
     }
     const measure = () => commit(decide(), true)
@@ -1395,7 +1436,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
         resume = requestAnimationFrame(() => ro.observe(row!))
         table.k = k
         u.contentW = contentW
-        decisionRef.current = table.fold(k, available)
+        decisionRef.current = unseen(() => table.fold(k, available))
         // 畫面這就對了;React 那一次重畫只改「⋯」選單裡列誰,選單關著,不必搶在這一格做完
         setDecision(decisionRef.current)
         return table.note
@@ -1458,7 +1499,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       if (records.some(({ target }) => !container.contains(target)) && (decisionRef.current.indices.length || squeezed())) commit(decide(), true)
     })
     if (row) rowText.observe(row, { subtree: true, childList: true, characterData: true })
-    // 收起來的、只剩圖示的那幾顆換了字:前者不佔位、後者畫面上沒有字,ResizeObserver 都看不到 → 自己看內容,變了就在下一格畫面之前重量
+    // 收起來的、只剩圖示的那幾顆換了字(收起來的還有:產品換它的 class、樣式、`hidden`):前者不佔位、後者畫面上沒有字,ResizeObserver 都看不到 → 自己看內容,變了就在下一格畫面之前重量
     //(BL-1223 修前:字變短、放得下了也留在「⋯」裡)。只剩圖示的那一顆換的是讀屏名稱:原本樣子的寬跟著作廢,重畫一次再量。
     let recheck = 0
     // 選單開著時收合,選單跟著變高變矮;看著選單外框的是 Floating UI,那一層比工具列淺 → 在尺寸通知裡收,瀏覽器那一輪送不完,會往頁面丟錯誤。
@@ -1475,37 +1516,41 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       ahead = requestAnimationFrame(whileOpen)
     }
     whileOpen()
-    const relabeled = new MutationObserver((records) => {
+    const reread = (records: MutationRecord[]) => {
       const { indices, iconOnly } = decisionRef.current
       let changed = false
-      for (const { type, target, oldValue, attributeName } of records) {
+      for (const { target, oldValue, attributeName } of records) {
         if (attributeName === 'aria-expanded') { whileOpen(); continue }
         if (indices.some((i) => items.current.get(i)?.el.contains(target))) changed = true
-        const i = type === 'attributes' && oldValue ? iconOnly.find((n) => items.current.get(n)?.el === target) : undefined
+        const i = attributeName === 'aria-label' && oldValue ? iconOnly.find((n) => items.current.get(n)?.el === target) : undefined
         const label = (target as Element).getAttribute?.('aria-label')
         if (i === undefined || !label || label === oldValue) continue // 沒有字 ↔ 有字 = 換樣子,不是換字
         formWidths.current.set(i, { ...formWidths.current.get(i), full: undefined })
         changed = true
       }
-      if (!changed) return
-      cancelAnimationFrame(recheck)
-      recheck = requestAnimationFrame(() => commit(decide(), true))
-    })
-    relabeled.observe(container, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'aria-expanded'], attributeOldValue: true })
+      if (!changed || recheck) return // 排了就等那一次:收著的那一顆裡有東西每格都在動時,取消重排會永遠輪不到
+      recheck = requestAnimationFrame(() => { recheck = 0; commit(decide(), true) })
+    }
+    const relabeled = new MutationObserver(reread)
+    contentWatch.current = { observer: relabeled, reread }
+    relabeled.observe(container, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: hiddenByProductOnly ? ['aria-label', 'aria-expanded', 'class', 'style', 'hidden'] : ['aria-label', 'aria-expanded'], attributeOldValue: true })
     // 標題的下限隨視窗斷點變(例 `「min-w-30」 「md:min-w-40」`):跨過斷點時容器可能不變寬窄(固定寬、被側欄撐住),項目也沒變,
     // ResizeObserver 不會叫 —— 視窗尺寸變了就直接比對下限本身,變了才重量(2026-12-04 BL-183 實測:修前停在舊的那一階 ——
     // 跨到下限較大的一側,標題被撐到新下限、列溢出;跨到下限較小的一側,多收、放不回去;閘 action-bar-toolbar-invariant「標題列」斷點案)
     // 間距也一樣:換了間距(產品的 class、密度、斷點),容器與每一顆的寬都沒變(BL-1316)
+    // 收起來的也一樣:它在這個視窗寬出不出現、多寬(例 `「max-sm:hidden」`)都看不到。列也變了寬的(檔案卡)由看尺寸的那一段量,不量兩次
     const forget = () => { if (used.current) used.current.table = null }
     const stopFonts = roomOf && onFontsLoaded(forget)
     const stopSpacing = watchSpacing(beside ? [container, beside] : [container], () => {
       forget()
       const u = used.current
+      if (!u) return
+      const crossed = () => hiddenByProductOnly && decisionRef.current.indices.length > 0 && window.innerWidth !== u.viewport && !(row && Math.abs(axis.content(row) - rowSize) > FIT_EPSILON_PX)
       // 整排換成可折行(或換回來):有沒有要讓的跟著變,也要重量
-      if (u && (axis.gap(getComputedStyle(container)) !== u.gap || !u.beside !== !besideToolbar(container, getComputedStyle(container), axis) || (u.beside && axis.gap(getComputedStyle(u.beside.row)) !== u.beside.gap) || floorsChanged(u.floors, axis))) commit(decide(), true)
+      if (axis.gap(getComputedStyle(container)) !== u.gap || !u.beside !== !besideToolbar(container, getComputedStyle(container), axis) || (u.beside && axis.gap(getComputedStyle(u.beside.row)) !== u.beside.gap) || floorsChanged(u.floors, axis) || crossed()) commit(decide(), true)
     })
-    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); stopFonts?.(); mo.disconnect(); rowMo.disconnect(); rowText.disconnect(); relabeled.disconnect(); observer.current = null; stopSpacing() }
-  }, [axis, commit, decide, registeredElements, roomOf, rowOf])
+    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); stopFonts?.(); mo.disconnect(); rowMo.disconnect(); rowText.disconnect(); relabeled.disconnect(); contentWatch.current = null; observer.current = null; stopSpacing() }
+  }, [axis, commit, decide, hiddenByProduct, hiddenByProductOnly, registeredElements, roomOf, rowOf, unseen])
 
   const overflowIndicesOf = React.useCallback(
     (group: string = DEFAULT_OVERFLOW_GROUP) => decision.indices.filter((i) => decision.groupOf.get(i) === group),

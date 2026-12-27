@@ -119,7 +119,7 @@ type ElementRef = (el: HTMLElement | null) => void
  * (產品的剛掛上、Calendar 的還沒拿掉)也不會把產品那一顆的註冊蓋掉或在拿掉時一起清掉。
  */
 export function useCalendarToolbarCollapse() {
-  const collapse = useOverflowCollapse<HTMLDivElement>()
+  const collapse = useOverflowCollapse<HTMLDivElement>({ hiddenByProductOnly: true })
   const latest = React.useRef(collapse)
   latest.current = collapse
   const [store] = React.useState(() => ({

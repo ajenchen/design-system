@@ -16,7 +16,7 @@ import { TOOLBAR_DEFAULT_LABELS } from './toolbar'
 // @story-baseline: packages/design-system/src/components/BulkActionBar/bulk-action-bar.stories.tsx#CollapsesWhenNarrow
 // 兩個使用者:BulkActionBar 的 `actions`(整條是 Toolbar)、FileItem 的 `actions`(列尾,不是工具列)。
 
-/** @internal 看得出字、不是切換鈕、不是 asChild 的 `<Button>` = 收起時的選單項推得出來。產品自己寫 `hidden` 藏起來的不收、原樣畫(不出現在列上,也不進「⋯」) */
+/** @internal 看得出字、不是切換鈕、不是 asChild 的 `<Button>` = 收起時的選單項推得出來。產品自己寫 `hidden` 藏起來的不算:看得見的只剩一顆圖示鈕就不必收(`canCollapseActions`) */
 export function isPlainButton(node: React.ReactNode): node is React.ReactElement<ButtonProps> {
   if (!React.isValidElement<ButtonProps>(node) || node.type !== Button) return false
   const { asChild, pressed, hidden, children, 'aria-label': ariaLabel } = node.props
@@ -76,7 +76,7 @@ const keepFolded = (el: HTMLElement, width: number) => el.closest<HTMLElement>('
  * 放在 `<ItemSuffix>` 裡;寬跟著鈕走、最多長到列給它的寬(兩層都要可縮;這一層最窄留一顆「⋯」的寬,寬是 0 時量不到)。
  */
 export function RowActions({ nodes, ...props }: Omit<React.HTMLAttributes<HTMLSpanElement>, 'children'> & { nodes: readonly React.ReactNode[] }) {
-  const { containerRef, registerItem, registerTrigger, overflowIndices } = useOverflowCollapse<HTMLSpanElement>({ rowOf, roomOf, onFolded: keepFolded })
+  const { containerRef, registerItem, registerTrigger, overflowIndices } = useOverflowCollapse<HTMLSpanElement>({ rowOf, roomOf, onFolded: keepFolded, hiddenByProductOnly: true })
   const menu = useOverflowMenuOpen(overflowIndices.length === 0)
   const labels = useI18nLabels('toolbar', TOOLBAR_DEFAULT_LABELS)
   const els = React.useRef(new Map<number, React.MutableRefObject<HTMLElement | null>>()).current

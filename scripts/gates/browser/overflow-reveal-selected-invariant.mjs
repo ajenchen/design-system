@@ -1585,14 +1585,17 @@ function Push({ strip }: { strip: string }) {
 // 只換間距、尺寸都不變(BL-1316)。每一項的寬寫死,間距由 __space 換;密度那一種由外層的 data-layout-space 換
 const SIX = [0, 1, 2, 3, 4, 5]
 const Edges = ({ style }: any) => { const h = useScrollEdges<HTMLDivElement>(); return <div ref={h.scrollRef} data-got={String(h.canScroll)} style={{ display: 'flex', overflowX: 'auto', ...style }}>{SIX.map((n) => <i key={n} style={{ flex: 'none', width: 60 }}>{n}</i>)}</div> }
-const Folded = ({ style }: any) => { const h = useOverflowCollapse<HTMLDivElement>(); return <div ref={h.containerRef} data-got={h.overflowIndices.join()} style={{ display: 'flex', width: '100%', ...style }}>{SIX.map((n) => <i key={n} ref={h.registerItem(n)} hidden={h.overflowIndices.includes(n)} style={{ flex: 'none', width: 60 }}>{n}</i>)}{h.hasOverflow && <button ref={h.registerTrigger()} style={{ flex: 'none', width: 28 }}>⋯</button>}</div> }
+// copy = 使用端照著收起的名單又藏一次的寫法
+const Folded = ({ style, copy = 'hidden', always, icons, gone, first = 60 }: any) => { const h = useOverflowCollapse<HTMLDivElement>(); const off = (n: number) => h.overflowIndices.includes(n); return <div ref={h.containerRef} data-got={h.overflowIndices.join()} style={{ display: 'flex', width: '100%', ...style }}>{SIX.map((n) => <i key={n} ref={h.registerItem(n, icons && { priority: -n, iconOnlyFallback: true })} style={{ flex: 'none', width: h.iconOnlyIndices.includes(n) ? 28 : icons ? (n < 2 ? 40 : 120) : n ? 60 : first, ...(off(n) && copy === 'style' ? { display: 'none' } : undefined) }} hidden={off(n) && copy === 'hidden'} className={off(n) && copy === 'class' ? 'hidden' : undefined}>{h.iconOnlyIndices.includes(n) ? '★' : n}</i>)}{gone && <i ref={h.registerItem(9, { priority: -9 })} className={gone === '出現' ? undefined : 'hidden'} style={{ flex: 'none', width: 60 }}>9</i>}{(always || h.hasOverflow) && <button ref={h.registerTrigger()} style={{ flex: 'none', width: 28 }}>⋯</button>}</div> }
 const Slides = ({ style, item, vertical }: any) => <Carousel orientation={vertical ? 'vertical' : 'horizontal'} setApi={(api) => { w.__api = api }}><CarouselContent data-slides="" style={{ margin: 0, ...(vertical ? { height: 200 } : {}), ...style }}>{SIX.map((n) => <CarouselItem key={n} style={{ padding: 0, flexBasis: 'auto', ...item }}><div style={{ width: 200, height: 80 }}>{n}</div></CarouselItem>)}</CarouselContent></Carousel>
 const SPACED: Record<string, (p: any) => React.ReactNode> = { edges: Edges, folded: Folded, slides: Slides }
+// 收放停不下來時 React 丟「重畫太多次」、整塊拆掉:接住寫成字,那一列判紅,不是整支停住
+class Endless extends React.Component<any, any> { state = { failed: false }; static getDerivedStateFromError() { return { failed: true } } render() { return this.state.failed ? <div data-got="停不下來" /> : this.props.children } }
 function Spaced() {
   const [{ kind, width, tier, ...p }, set] = React.useState<any>({ kind: 'edges', width: 400 })
   w.__space = (next: any) => flushSync(() => set((now: any) => ({ ...now, ...next })))
   const View = SPACED[kind]
-  return <div data-layout-space={tier ?? 'md'} style={{ width }}><View key={p.k} {...p} /></div>
+  return <div data-layout-space={tier ?? 'md'} style={{ width }}><Endless key={p.k}><View {...p} /></Endless></div>
 }
 // 可以捲的一排照 useOverflowIndices 說明裡的「典型用法」擺(BL-1315、BL-1327):「…」在旁邊、放不下才出現;整排不靠頁面左緣。
 // most = 容器最多多寬(產品照斷點換),more = 「…」多寬(「+9」變「+10」),tail = 尾端留白,first = 第一項多寬,list = 項目外面再包一層,tier / gap = 密度與間距,scale = 外層正在縮放,scroll = 捲到哪
@@ -1837,8 +1840,9 @@ const spacedRow = (id, what, kind, changes, read) => ({ id, group: 'spaced', sho
     await start(after, 'want'); const want = await page.evaluate(read)
     await start(before, 'got'); const old = await page.evaluate(read)
     await set(after); const got = await page.evaluate(read)
-    if (old === want) blind.push(name)
-    if (got !== want) wrong.push(`${name}:${got}(應為 ${want})`)
+    const endless = [want, old, got].includes('停不下來')
+    if (old === want && !endless) blind.push(name)
+    if (got !== want || endless) wrong.push(`${name}:${got}(應為 ${want})`)
   }
   if (blind.length) throw new InstrumentError(`${id}:${blind.join('、')} 換之前就跟換之後一樣,量不出來`)
   return [!wrong.length, wrong.join(';') || `${changes.map(([name]) => name).join('、')} 都跟上`]
@@ -1859,6 +1863,67 @@ const SPACED_ROWS = [
   ], ENDS),
   spacedRow('spaced-edges', '捲不捲得動', 'edges', gaps(480, 8, 40, 460), GOT),
   spacedRow('spaced-collapse', '收起哪幾顆', 'folded', gaps(480, 8, 40, 460), GOT),
+  // 使用端照著收起的名單又藏一次(hidden、class、樣式):掛上、停下之後一個字都不再改,收起的那幾顆三種寫法都一樣
+  ...[['copied-still', false], ['copied-icons', true]].map(([id, icons]) => ({ id, group: 'spaced', show: 'spaced', what: `使用端照抄收起的名單${icons ? '、先收成只剩圖示' : ''}:停下之後不再改`, run: async ({ page }) => {
+    const wrong = []
+    for (let width = 100; width <= 420; width += 40) {
+      const got = {}
+      for (const copy of ['hidden', 'class', 'style']) {
+        const [list, changes] = await page.evaluate(async ([w, how, only]) => {
+          const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
+          window.__space({ kind: 'folded', always: true, icons: only, copy: how, style: undefined, item: undefined, vertical: false, tier: 'md', width: w, k: `copy${how}${w}${only}` })
+          await frames(12)
+          let count = 0
+          const see = new MutationObserver((records) => { count += records.length })
+          see.observe(document.querySelector('[data-case="spaced"]'), { subtree: true, childList: true, attributes: true, characterData: true })
+          await frames(8)
+          see.disconnect()
+          return [document.querySelector('[data-got]').dataset.got, count]
+        }, [width, copy, icons])
+        got[copy] = list
+        if (changes || list === '停不下來') wrong.push(`寬 ${width} 用 ${copy}:停下後還改 ${changes} 次`)
+      }
+      if (Boolean(got.hidden) !== width < (icons ? 6 * 28 : 6 * 60)) wrong.push(`寬 ${width}:${got.hidden ? '放得下也收' : '放不下卻沒收'}`) // 六顆各 60;只剩圖示各 28(原本前兩顆 40、後面 120:別顆不算之後,剩下的換回文字就放得下)
+      if (got.class !== got.hidden || got.style !== got.hidden) wrong.push(`寬 ${width}:收起的不一樣 ${JSON.stringify(got)}`)
+    }
+    return [!wrong.length, wrong.slice(0, 6).join(';') || '9 種寬 × 3 種寫法']
+  } })),
+  // 產品用 class 藏掉、寬又寫死的一顆(例:斷點藏的方形圖示鈕):不佔位、不進名單,跟沒畫一樣
+  { id: 'gone-fixed', group: 'spaced', show: 'spaced', what: '產品用 class 藏掉、寬寫死的一顆:跟沒畫一樣', run: async ({ page }) => {
+    const wrong = []
+    for (let width = 100; width <= 420; width += 20) {
+      const [none, gone] = await page.evaluate(async (w) => {
+        const got = []
+        for (const hide of [false, true]) {
+          window.__space({ kind: 'folded', always: true, gone: hide, icons: false, copy: '不照抄', style: undefined, item: undefined, vertical: false, tier: 'md', width: w, k: `gone${hide}${w}` })
+          for (let i = 0; i < 6; i++) await new Promise((done) => requestAnimationFrame(done))
+          got.push(document.querySelector('[data-got]').dataset.got.split(',').filter((n) => n !== '9').join())
+        }
+        return got
+      }, width)
+      if (none !== gone) wrong.push(`寬 ${width}:沒畫收「${none}」,藏掉收「${gone}」`)
+    }
+    return [!wrong.length, wrong.slice(0, 6).join(';') || '17 種寬都一樣']
+  } },
+  // 收著的那一顆產品這時才藏(寬同時變),之後別顆換個字、寬沒變:它不能又回到選單
+  { id: 'gone-stays', group: 'spaced', show: 'spaced', what: '產品藏掉收著的一顆、寬也變了,之後別顆換字:它不回選單', run: async ({ page }) => {
+    const wrong = []
+    for (let width = 100; width <= 340; width += 20) {
+      const [before, after] = await page.evaluate(async (w) => {
+        const base = { kind: 'folded', always: true, icons: false, copy: '不照抄', style: undefined, item: undefined, vertical: false, tier: 'md', k: `stays${w}` }
+        const got = []
+        for (const [next, frames] of [[{ gone: '出現', width: 400, first: 60 }, 6], [{ gone: true, width: w }, 6], [{ first: 64 }, 6]]) {
+          window.__space({ ...base, ...next })
+          for (let i = 0; i < frames; i++) await new Promise((done) => requestAnimationFrame(done))
+          got.push(document.querySelector('[data-got]').dataset.got)
+        }
+        if (!got[0].includes('9')) return ['夾具壞了:400 寬時那一顆沒有收起來', '']
+        return got.slice(1)
+      }, width)
+      if (before.includes('9') || after.includes('9') || before.startsWith('夾具')) wrong.push(`寬 ${width}:藏掉時收「${before}」,別顆換字後收「${after}」`)
+    }
+    return [!wrong.length, wrong.slice(0, 6).join(';') || '13 種寬都沒有回去']
+  } },
 ]
 // 執行中加、減、變寬,都要跟「一開始就是那樣」一樣(BL-1315、BL-1327);每項 100、「…」40
 const indicesRow = (id, what, steps) => ({ id, group: 'indices', show: 'indices', what: `useOverflowIndices:${what}`, run: async ({ page }) => {
@@ -2486,6 +2551,10 @@ const MOTION_MUTANTS = [
   { id: 'edge-none-as-drawn', group: 'edge', what: '修前:none 模式收掉插槽之後,拿收掉後的寬去判', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-quiet', 'edge-tabs-none', 'edge-density-none'], apply: (s) => replaceOnce(s, /if \(slotted\) \{/, 'if (true) {') },
   { id: 'edge-none-unchecked', group: 'edge', what: 'none 模式換回「放得下」之後不再量一次', file: 'components/Tabs/tabs-trailing.tsx', red: ['edge-turns-slot', 'edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(!overflowing\) recheck\.current\(\)/, '') },
   noSpacing('collapse-no-spacing', INDICES_FILE, 'spaced-collapse', /watchSpacing\((?=\[container\])/),
+  { id: 'collapse-copy-gone', group: 'spaced', what: '照抄的不照看得見的樣子量(每一格收放一次,停不下來)', file: INDICES_FILE, red: ['copied-icons'], apply: (s) => replaceOnce(s, /const settled = u && /, 'const settled = false && u && ') },
+  { id: 'collapse-gone-returns', group: 'spaced', what: '不佔位的還記成我們收的(下次重量又攤開來算,回到選單)', file: INDICES_FILE, red: ['gone-stays'], apply: (s) => replaceOnce(s, /if \(!hiddenByProduct\(r\.el\)\) foldedByHook\.current\.delete\(r\.el\)/, '') },
+  { id: 'collapse-gone-by-width', group: 'spaced', what: '修前:有沒有排進版面只看寬(寬寫死、被 class 藏掉的還算佔位)', file: INDICES_FILE, red: ['gone-fixed', 'copied-icons'], apply: (s) => replaceOnce(s, /r\.el\.getClientRects\(\)\.length === 0 \|\| /, '') },
+  { id: 'collapse-copy-as-product', group: 'spaced', what: '呼叫端照著收起的名單又藏一次,當成產品藏的,也不照看得見的樣子量(拿掉、放回、又收,停不下來)', file: INDICES_FILE, red: ['spaced-collapse', 'copied-still', 'copied-icons'], apply: (s) => replaceOnce(replaceOnce(s, /\(hiddenByProductOnly \|\| !foldedByHook\.current\.has\(el\)\)/, 'true'), /const settled = u && /, 'const settled = false && u && ') },
   { id: 'density-each-own', group: 'shared', what: '修前:一列各掛一個', file: 'lib/watch-density.ts', red: ['density-shared', 'density-callbacks'], apply: (s) => replaceOnce(s, /if \(watchers\.size === 0\) \{/, 'if (true) {') },
   { id: 'density-never-stops', group: 'shared', what: '全部拿掉還留著', file: 'lib/watch-density.ts', red: ['density-shared', 'density-callbacks'], apply: (s) => replaceOnce(s, /observer\?\.disconnect\(\)/, 'void 0') },
   { id: 'density-live-set', group: 'shared', what: '叫的時候走活的名單,重新掛上的同一輪又被叫', file: 'lib/watch-density.ts', red: ['density-callbacks'], apply: (s) => replaceOnce(s, /\[\.\.\.watchers\]/, 'watchers') },
