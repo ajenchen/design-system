@@ -228,14 +228,18 @@ function keepTabInsidePanel(e: React.KeyboardEvent, content: HTMLElement | null)
   if (!content) return
   const active = content.ownerDocument.activeElement as HTMLElement | null
   if (!active || !content.contains(active)) return // 焦點不在面板裡(例:搜尋框在觸發欄位內)→ 不歸這裡管
-  const list = tabbableOrder(content)
+  // 焦點在選項裡的東西上(人員頭像):從搜尋框往外算一站,包著它的清單捲動區不算 —— 一下離開清單(command.spec.md 按鍵表 Tab 列)
+  const option = active.closest('[cmdk-item]')
+  const from = (option && content.querySelector('[cmdk-input]')) ?? active
+  const list = tabbableOrder(content).filter((el) => !option || !el.contains(active))
   if (list.includes(active)) return
   e.preventDefault()
   if (list.length === 0) return // 面板裡沒有可 Tab 的東西:焦點留在原地(仍不出面板)
-  const preceding = list.filter((el) => active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING)
-  const following = list.filter((el) => active.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const preceding = list.filter((el) => from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING)
+  const following = list.filter((el) => from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
   const target = e.shiftKey ? (preceding[preceding.length - 1] ?? list[list.length - 1]) : (following[0] ?? list[0])
-  target.focus()
+  // 等這一下按鍵派送完才搬:當場搬到最後一站,Radix FocusScope 接著看到焦點在邊緣,同一下又繞回第一站(BL-1450)
+  queueMicrotask(() => target.focus())
 }
 
 interface SelectMenuPopupKeysParams {
