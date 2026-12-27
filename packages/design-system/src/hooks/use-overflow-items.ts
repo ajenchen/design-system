@@ -525,6 +525,13 @@ interface CollapseAxis {
   observedBox: (entry: ResizeObserverEntry) => number | undefined
   floorClass: string
 }
+/** 會改到寬的樣式:密度、字級、斷點、產品的 class 換了就不同。記著的寬靠它判斷還能不能用 */
+const lookOf = (el: Element): string => {
+  const cs = getComputedStyle(el)
+  return [cs.paddingLeft, cs.paddingRight, cs.borderLeftWidth, cs.columnGap, cs.fontSize, cs.fontFamily, cs.fontWeight, cs.letterSpacing].join()
+}
+/** 能換樣子的項目某一種樣子的寬(連外距),與量到時的長相 */
+interface FormWidth { width: number; look: string }
 const COLLAPSE_AXES: Record<'horizontal' | 'vertical', CollapseAxis> = {
   horizontal: {
     content: layoutContentInlineSize,
@@ -677,8 +684,10 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   const version = React.useRef(0)
   const decidedVersion = React.useRef(-1)
   /** 能換樣子的項目(只剩圖示 / 下拉鈕)兩種樣子各自的寬(連外距,不含欄距):`full` = 原本的樣子、`compact` = 精簡的那一種;
-   *  量到哪一種就記哪一種;另一種還沒量過時先讓它畫一次再決定 */
-  const formWidths = React.useRef(new Map<number, { full?: number; compact?: number }>())
+   *  量到哪一種就記哪一種;另一種還沒量過時先讓它畫一次再決定。
+   *  同一種樣子這次的長相(`look`:`lookOf` 加高)跟上次不同 = 密度、字級換了,沒畫出來的那一種也不準了 → 忘掉它,重畫一次再量。
+   *  長相不含寬:只換了字的,另一種樣子的寬沒變,重畫一次反而會把那一顆拆掉重裝(選單被關掉、焦點掉了) */
+  const formWidths = React.useRef(new Map<number, { full?: FormWidth; compact?: FormWidth }>())
   /** 剛送出、還沒量的「先畫另一種樣子給 hook 量」(probe)那個決定;沒有 = null。有的時候下一次 layout effect 一定要重量,不看 version;
    *  畫面上還不是它(`renderedDecision` 的樣子與它不同)時不量、不定案、不消耗「只試一次」(2026-12-06 BL-277,見 decide) */
   const pendingProbe = React.useRef<CollapseDecision | null>(null)
@@ -907,12 +916,14 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     for (const [i, r] of records) {
       if (!r.iconOnlyFallback && !r.menuFallback) continue
       const now = axis.outer(r.el)
-      const known = formWidths.current.get(i) ?? {}
-      const next = shownCompact.has(i) ? { ...known, compact: now } : { ...known, full: now }
+      const form = shownCompact.has(i) ? 'compact' : 'full'
+      const look = [lookOf(r.el), Math.round(layoutBorderBox(r.el).height)].join()
+      const known = formWidths.current.get(i)
+      const next: { full?: FormWidth; compact?: FormWidth } = { ...((known?.[form]?.look ?? look) === look && known), [form]: { width: now, look } }
       formWidths.current.set(i, next)
       if (next.full === undefined || next.compact === undefined) missing.push(i)
       // 沒量到的那一種先當作與現在同寬(只在 probe 之後仍量不到時才用得到:等於這一顆不換樣子、也不算省到寬)
-      formOf.set(i, { full: next.full ?? now, compact: next.compact ?? now })
+      formOf.set(i, { full: next.full?.width ?? now, compact: next.compact?.width ?? now })
     }
     // 群組代表(第七節第 2 條「保留最高頻的按鈕作為群組代表」):有觸發鈕的具名群組裡 priority 最高的那一顆(同值取索引小的 = 最晚收的),
     // 永遠不收 —— 不會收到只剩觸發鈕夾在兩條分隔線之間(第五節「孤立檢查」)。沒有觸發鈕的群組(單一按鈕)與末端溢出(預設群組)沒有代表

@@ -45,6 +45,8 @@
  *        icon-relabel 只剩圖示的按鈕換成短的名字、放得下字了 → 變回有字(BL-1223);
  *        away        藏著、擠到寬 0 的時候動作變多或變少,回到同一個寬 → 跟直接打開一樣(收的顆數、「⋯」);
  *        hug-back    外層的寬由內容決定(依內容寬、直排靠左、行內、橫排直接放):拖窄收起來、再放寬 → 跟直接打開一樣,四顆都放回來(BulkActionBar、Toolbar);
+ *        icon-density 先只剩圖示、有幾顆收在「⋯」裡,從寬鬆換回標準密度 → 跟直接用標準密度打開一樣(寬剛好多放得下一顆時,那一顆放回來);
+ *        same-button 換字不重裝:已換成下拉鈕的分段選另一項(字長不同)→ 選單還開著、鈕是同一個元素;先只剩圖示、還有字的鈕換字 → 同一個元素;
  *        focus-back  從勾選框進列 → 開「⋯」鍵盤選「封存」、或在列上按「清除選取」清掉選取 → 焦點回勾選框,不跑去列後面的「下一頁」;
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
  *        file-*      FileItem 列尾同一套(file-item.spec.md「Actions」的「放不下時收進「⋯」」;不是工具列):
@@ -91,7 +93,7 @@ const TOL = 0.5
 const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` })))
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
-  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'away', 'hug-back', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
+  'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'away', 'hug-back', 'icon-density', 'same-button', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
   'file-fits', 'file-folds', 'file-name', 'file-menu', 'file-back', 'file-loop', 'file-hug', 'file-still', 'file-as-is', 'file-tab', 'file-list',
 ].sort()
 
@@ -102,7 +104,7 @@ import { Archive, Download, FolderInput, GitMerge, Tag, Trash2, UserPlus } from 
 import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
 import { Button } from '@/design-system/components/Button/button'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
-import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Calendar, CalendarNavigation, CalendarNextButton, CalendarPrevButton, CalendarTitle } from '@/design-system/components/Calendar/calendar'
 import { Input } from '@/design-system/components/Input/input'
 import { Slider } from '@/design-system/components/Slider/slider'
@@ -152,6 +154,20 @@ function Hugged({ hug, on }) {
       </div>
     </TooltipProvider>
   )
+}
+// 放不下時先只剩圖示
+function IconBar({ icons: { width, density } }) {
+  return <TooltipProvider><div data-density={density} style={{ width }}><Toolbar data-bar aria-label="訂單工具列" size="md">{[0, 1, 2, 3].map((i) => <React.Fragment key={i}>{iconFirst(NAMES[i], ICONS[i], -i)}</React.Fragment>)}</Toolbar></div></TooltipProvider>
+}
+// 換字:分段放不下時換成寫著目前值的下拉鈕;給 name = 先只剩圖示的那一顆換字
+const PHASES = [['all', '全部'], ['wait', '等待主管核准'], ['done', '已完成']]
+function Swap({ swap: { width, name } }) {
+  const [phase, setPhase] = React.useState('all')
+  const phases = <ToolbarItem priority={0} fallback="menu" menuItem={null}>{({ menu, itemProps }) => menu
+    ? <DropdownMenu><DropdownMenuTrigger asChild><Button {...itemProps} variant="tertiary" size="md">{PHASES.find(([v]) => v === phase)[1]}</Button></DropdownMenuTrigger>
+        <DropdownMenuContent><DropdownMenuRadioGroup value={phase} onValueChange={setPhase}>{PHASES.map(([v, text]) => <DropdownMenuRadioItem key={v} value={v}>{text}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuContent></DropdownMenu>
+    : <SegmentedControl {...itemProps} aria-label="狀態" value={phase} onValueChange={setPhase}>{PHASES.map(([v, text]) => <SegmentedControlItem key={v} value={v}>{text}</SegmentedControlItem>)}</SegmentedControl>}</ToolbarItem>
+  return <TooltipProvider><div style={{ width }}><Toolbar data-bar aria-label="訂單工具列" size="md">{name ? iconFirst(name, Download, 1) : phases}{plain(4)}</Toolbar></div></TooltipProvider>
 }
 function ExportAction() { return <Button variant="tertiary" size="md" startIcon={Download}>匯出整份報表</Button> }
 
@@ -257,7 +273,7 @@ function Files({ file: { w, hug, size, progress = 45, mode = 'rich', names = FIL
 }
 const root = createRoot(document.getElementById('root'))
 let key = 0
-window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.file ? <Files key={key} {...props} /> : props.kind ? <Renamed key={key} {...props} /> : props.hug ? <Hugged key={key} {...props} /> : props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
+window.__show = (props, keep) => { if (!keep) key++; window.__hits = []; root.render(props.file ? <Files key={key} {...props} /> : props.kind ? <Renamed key={key} {...props} /> : props.hug ? <Hugged key={key} {...props} /> : props.icons ? <IconBar key={key} {...props} /> : props.swap ? <Swap key={key} {...props} /> : props.overlay ? <Opened key={key} {...props} /> : props.effect ? <Range key={key} {...props} /> : props.host ? <Inputs key={key} {...props} /> : <App key={key} {...props} />) }
 window.__keys = flatten.flattenChildren
   ? flatten.flattenChildren([<React.Fragment key="a">{plain(0)}<i /></React.Fragment>, <React.Fragment key="b"><i /><i /></React.Fragment>, <React.Fragment key="c"><i /></React.Fragment>]).map((c) => String(c.key))
   : null
@@ -471,6 +487,28 @@ async function runVariant(page, label, mutate) {
       hugs.push({ title: `${on === 'bulk' ? 'BulkActionBar' : 'Toolbar'} ${hug}`, ok: same(live, fresh) && fresh[0].length < 4 && fresh[2].length === 4, live, fresh })
     }
     add('hug-back', hugs.every((h) => h.ok), hugs.map((h) => `${h.title}:220 / 480 / 900 各 ${h.live.map((x) => x.length).join(' / ')} 顆(直接打開 ${h.fresh.map((x) => x.length).join(' / ')})`).join(';'))
+    // 第一顆看得見、有字的鈕:記住它 → 換字之後還是不是它
+    const firstButton = (mark) => page.evaluate((mark) => { const el = [...document.querySelectorAll('[data-bar] button')].find((b) => b.getClientRects().length && b.textContent); if (mark) el.marked = true; return { text: el.textContent, same: el.marked === true, menu: el.getAttribute('aria-haspopup') === 'menu' } }, mark)
+    await show(1280, { swap: { width: 300 } })
+    if (!(await firstButton(true)).menu) throw new InstrumentError('300px 時分段沒有換成下拉鈕 —— 量不到')
+    await page.locator('[data-bar] button[aria-haspopup="menu"]', { hasText: '全部' }).click()
+    await page.locator('[role="menuitemradio"]', { hasText: '等待主管核准' }).click()
+    await d.settle()
+    const chosen = { ...await firstButton(), open: await page.locator('[role="menuitemradio"]').count() > 0 }
+    await page.keyboard.press('Escape')
+    await show(1280, { swap: { width: 900, name: '追蹤' } }); await firstButton(true)
+    await show(1280, { swap: { width: 900, name: '取消追蹤' } }, true)
+    const relabeled = await firstButton()
+    add('same-button', chosen.same && chosen.open && chosen.text === '等待主管核准' && relabeled.same && relabeled.text === '取消追蹤',
+      `下拉鈕選「${chosen.text}」:選單${chosen.open ? '還開著' : '被關掉'}、${chosen.same ? '同一顆' : '重裝了'};換字「${relabeled.text}」:${relabeled.same ? '同一顆' : '重裝了'}`)
+    // 一顆圖示連間距的寬由標準密度現算;剛好放得下 k 顆的寬,寬鬆時一定少一顆
+    const iconRow = async (width, density, keep) => { await show(1280, { icons: { width, density } }, keep); return (await looks()).words }
+    await iconRow(60)
+    const unit = await page.evaluate(() => { const bar = document.querySelector('[data-bar]'), one = [...bar.querySelectorAll('button')].find((b) => b.getClientRects().length); return { one: one.getBoundingClientRect().width, gap: parseFloat(getComputedStyle(bar).columnGap) } })
+    const switched = []
+    for (const k of [2, 3, 4]) { const width = k * unit.one + (k - 1) * unit.gap; const want = await iconRow(width), roomy = await iconRow(width, 'lg'); switched.push({ k, want, roomy, got: await iconRow(width, undefined, true) }) }
+    if (switched.some((x) => x.roomy === x.want)) throw new InstrumentError(`寬鬆時沒有少放一顆:${JSON.stringify(switched)} —— 量不到放不放得回來`)
+    add('icon-density', switched.every((x) => x.got === x.want), switched.map((x) => `放得下 ${x.k} 顆:寬鬆 ${x.roomy} → 標準 ${x.got}(直接打開 ${x.want})`).join(';'))
     add('text-shrinks', back(renamed.先) && renamed.長.folded && back(renamed.短) && renamed.自己換長.folded && back(renamed.自己換短),
       Object.entries(renamed).map(([step, x]) => `${step}:${x.list.join('、')}${x.folded ? ' + ⋯' : ''}`).join(';'))
     const iconAt = fitWidth(await show(1280, { kind: 'icon', name: '匯出' }))
@@ -868,6 +906,8 @@ const MUTANTS = [
   { id: 'empty-menu-stays', what: '「⋯」不見了,選單還開著(BL-1223 修前)', file: HOOK, apply: (s) => replaceOnce(s, /return \{ open: open && !empty, onOpenChange \}/, 'return { open, onOpenChange }').replace('if (open && empty) onOpenChange(false)', ''), redWhen: (id) => id === 'focus-unfolded' },
   { id: 'folded-text-unseen', what: '收起來的、只剩圖示的換了字不重量(BL-1223 修前)', file: HOOK, apply: (s) => replaceOnce(s, /relabeled\.observe\(container, [^\n]*/, ''), redWhen: (id) => ['text-shrinks', 'icon-relabel'].includes(id) },
   { id: 'icon-width-kept', what: '只剩圖示的換了名字,還用舊字的寬判斷放不放得下', file: HOOK, apply: (s) => replaceOnce(s, /, full: undefined \}\)/, ' })'), redWhen: (id) => id === 'icon-relabel' },
+  { id: 'other-form-kept', what: '密度換了,沒畫出來的那一種樣子還用舊的寬(0.1.0-beta.167 起)', file: HOOK, apply: (s) => replaceOnce(s, /\(known\?\.\[form\]\?\.look \?\? look\) === look && known/, 'known'), redWhen: (id) => id === 'icon-density' },
+  { id: 'width-in-look', what: '記著的寬連換字也作廢(換字就把那一顆拆掉重裝)', file: HOOK, apply: (s) => replaceOnce(s, /\[lookOf\(r\.el\), /, '[lookOf(r.el), layoutBorderBox(r.el).width, '), redWhen: (id) => id === 'same-button' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
   { id: 'file-no-collapse', what: '檔案卡的鈕不收(0.1.0-beta.167 起的樣子)', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return false'), redWhen: (id) => ['file-folds', 'file-name', 'file-menu', 'file-back', 'file-tab', 'file-list'].includes(id) },
   { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /\{ maxWidth: description \? '4rem' : '2em' \}/, "{ [description ? 'minWidth' : 'maxWidth']: description ? '4rem' : '2em' }"), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab'].includes(id) },
