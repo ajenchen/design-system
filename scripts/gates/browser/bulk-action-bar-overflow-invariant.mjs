@@ -942,7 +942,7 @@ async function runVariant(page, label, mutate) {
         if (how === '換 class') root.classList.add('late')
         if (how === '樣式表') sheet.textContent = `${last} { display: none }`
         const seen = []
-        if (how === '樣式表') { await to(698); await new Promise((done) => setTimeout(done, 400)); seen.push([698, shown()]) }
+        if (how === '樣式表') { await to(698); await new Promise((done) => setTimeout(done, 400)); seen.push([698, shown()]) } // 固定等待:樣式表改了沒有事件可以等,給它時間重量完再看最後停在哪
         else for (let i = 1; i <= 40; i++) { const w = 700 - 12 * (i <= 20 ? i : 40 - i); await to(w); seen.push([w, shown()]) }
         const wrong = []
         for (const [w, was] of seen) {
