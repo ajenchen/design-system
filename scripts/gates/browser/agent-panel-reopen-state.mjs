@@ -363,14 +363,14 @@ const logLive = (act) => async ({ page }) => {
       host.style.height = '400px'; await still(); out.short = below()
       host.style.height = '600px'; await tick(); grow(300); await still(); out.tall = below()
       host.style.height = '400px'; await still(); host.style.height = '600px'; below() // 當場量版面:位置馬上被夾小,捲動事件比尺寸回報早到
-      await new Promise((done) => setTimeout(done, 100)); grow(100); await new Promise((done) => setTimeout(done, 200)); out.read = below(); grow(60); await still(); out.next = below()
+      await new Promise((done) => setTimeout(done, 100)); grow(100); await new Promise((done) => setTimeout(done, 200)); out.read = below(); grow(60); await still(); out.next = below() // 固定等待:100 毫秒落在「正在往上捲」的 150 毫秒內、200 毫秒落在外,兩邊都要照樣貼底
       return { ok: Object.values(out).every((px) => px <= 1), out }
     }
     const from = v.scrollTop
     for (let i = 0; i < 8; i++) { v.scrollTop -= 18; grow(6); await tick() }
     grow(60); await still(); out.up = Math.round(from - v.scrollTop) // 往上捲了 144,留在那裡
     v.scrollTop = v.scrollHeight; await still(); grow(60); await still(); out.back = below() // 捲回最底又開始跟
-    v.scrollTop -= 12; await new Promise((done) => setTimeout(done, 400)); out.nudge = below(); grow(20); await still(); out.after = below() // 離底沒超過 40:停手後照樣跟
+    v.scrollTop -= 12; await new Promise((done) => setTimeout(done, 400)); out.nudge = below(); grow(20); await still(); out.after = below() // 固定等待:過了「正在往上捲」的 150 毫秒才算停手;離底沒超過 40,停手後照樣跟
     return { ok: Math.abs(out.up - 144) <= 1 && out.back <= 1 && out.nudge === 12 && out.after <= 1, out }
   }, act)
   return [seen.ok, JSON.stringify(seen.out)]
