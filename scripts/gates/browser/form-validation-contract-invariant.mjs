@@ -650,6 +650,7 @@ const MUTANTS = [
     id: 'field-own-id-unseen',
     what: '控件自己給的 id 不告訴標籤(修前:標籤指不到,點了沒有焦點)',
     file: 'components/Field/field.tsx',
+    ownIdOnly: true,
     expectRed: ['G-own-id'],
     apply: (src) => replaceOnce(src, /ctx\?\.ownControlId \?\? ctx\?\.id/, 'ctx?.id'),
   },
@@ -657,6 +658,7 @@ const MUTANTS = [
     id: 'field-own-id-always',
     what: '有人自己給 id 就指它,不比誰在前面',
     file: 'components/Field/field.tsx',
+    ownIdOnly: true,
     expectRed: ['G-own-id'],
     apply: (src) => replaceOnce(src, /if \(el && !\(target && [^\n]*?FOLLOWING\)\)/, 'if (el)'),
   },
@@ -664,6 +666,7 @@ const MUTANTS = [
     id: 'field-own-id-inner-layer',
     what: '表格與浮層裡自己給 id 的也來登記(標籤被搶走)',
     file: 'components/Field/field-context.ts',
+    ownIdOnly: true,
     expectRed: ['G-own-id'],
     apply: (src) => replaceOnce(src, /claims && !layer && own\.id !== ctx\?\.id/, 'claims && own.id !== ctx?.id'),
   },
@@ -671,6 +674,7 @@ const MUTANTS = [
     id: 'field-own-id-group-option',
     what: '勾選群組裡元件自己產的 id 當成使用端給的(點欄位標籤勾到第一項)',
     file: 'components/Checkbox/checkbox.tsx',
+    ownIdOnly: true,
     expectRed: ['G-own-id'],
     apply: (src) => replaceOnce(src, / && !insideGroup\)\n/, ')\n'),
   },
@@ -678,6 +682,7 @@ const MUTANTS = [
     id: 'field-own-id-second-nameless',
     what: '標籤改指自己給 id 的那一個之後,拿著 Field 的 id 的第二個沒有名稱',
     file: 'components/Field/field-context.ts',
+    ownIdOnly: true,
     expectRed: ['G-own-id'],
     apply: (src) => replaceOnce(src, /id === field\.id && !field\.ownControlId/, 'id === field.id'),
   },
@@ -685,7 +690,7 @@ const MUTANTS = [
     id: 'field-id-inner-swap',
     what: '控件在自己的小元件裡換位置、Field 沒重繪時不重新比誰在前面(點標籤仍到第二個)',
     file: 'components/Field/field-context.ts',
-    expectRed: ['G-first'],
+    expectRed: ['G-first', 'G-own-id'], // 自己給 id 的那幾個換位置也靠它
     apply: (src) => replaceOnce(src, /settle\?\.\(\)\)/, 'settle?.(), [settle])'),
   },
   {
@@ -1797,6 +1802,37 @@ async function dragThenTab(page, selector, how, dragendReachesWindow) {
   }
 }
 
+// ═══ 控件自己給 id(G-own-id)═══
+// 逐格真點約 16 秒,只在基準與改到 Field / Checkbox 的突變跑:其他突變動不到標籤指誰。它自己的突變(ownIdOnly)也只跑這一段
+async function runOwnIdCheck(page, check) {
+  const pair = (id) => page.locator(`[data-pair="${id}"]`)
+  // 控件自己給 id:標籤指到誰、點了焦點在哪、念什麼
+  await view(page, 'field-own-id', '[data-pair="id-gone-plain"]')
+  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-pair] input[type="file"]')) el.hidden = true; window.__ownStep() }); await settle(page)
+  const cdpOwn = await page.context().newCDPSession(page); await cdpOwn.send('Accessibility.enable')
+  const ownIds = [], focusedPlain = {} // 沒給 id 的同一格點標籤有沒有焦點(空的唯讀格、停用的本來就沒有):自己給 id 的要一樣
+  for (const name of await page.evaluate(() => [...document.querySelectorAll('[data-pair]')].map((el) => el.dataset.pair).sort((a, b) => b.startsWith('id-none-') - a.startsWith('id-none-')))) {
+    const before = await pair(name).evaluate((box) => {
+      const label = box.querySelector('label'), target = document.getElementById(label.htmlFor), own = label.id.replace(/-label$/, '')
+      return { target: label.htmlFor === own ? '' : label.htmlFor, want: box.dataset.want, inside: !!target && box.contains(target), ids: [...box.querySelectorAll('[id]')].map((el) => el.id) }
+    })
+    const group = name === 'id-group' // 群組不收 Field 的 id:標籤照舊指 Field 的 id,點了什麼都不勾
+    await pair(name).locator('label').first().click({ force: true }); await focusStable(page) // 停用的標籤也要點
+    const after = await pair(name).evaluate((box) => {
+      const target = document.getElementById(box.querySelector('label').htmlFor), at = document.activeElement
+      return { focused: !!target && (target === at || target.contains(at)), checked: box.querySelectorAll('[role="checkbox"][aria-checked="true"]').length, open: !!box.querySelector('[aria-expanded="true"]') }
+    })
+    const { root } = await cdpOwn.send('DOM.getDocument', { depth: 0 }), { nodeId } = await cdpOwn.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-pair="${name}"]` })
+    const { nodes } = await cdpOwn.send('Accessibility.queryAXTree', { nodeId, role: 'textbox' }), unnamed = nodes.filter((n) => !n.ignored && !(n.name?.value ?? '').includes('證號')).length
+    const right = before.target === before.want && new Set(before.ids).size === before.ids.length && !after.open && (group ? after.checked === 0 && !after.focused
+      : before.inside && after.focused === (focusedPlain[name] ?? (name.startsWith('id-none-') ? after.focused : true)) && unnamed === (name === 'id-cell' ? 2 : 0))
+    if (name.startsWith('id-none-')) focusedPlain[name.replace('none-', '')] = after.focused
+    if (!right || (name.startsWith('id-none-edit') && !after.focused)) ownIds.push({ name, ...before, ...after, unnamed })
+  }
+  await cdpOwn.detach()
+  check('G-own-id', 'contract', '控件自己給 id:標籤指畫面上的第一個控件、點了焦點到它、名稱都對;沒給的、寫了 htmlFor 的、勾選群組照舊;格子與浮層裡的搶不走', ownIds.length === 0, ownIds)
+}
+
 /** 跑完整張判定表,回傳 [{ id, kind, title, pass, detail }] */
 // ═══ 只給預設值的欄位,表單重設就回到現在的預設值(BL-1248、BL-1250)═══
 // 只在基準與它自己的突變(resetOnly)跑:其他突變動不到 use-form-reset.ts,跑了只是把每一片拖長;它自己的突變也只跑這一段
@@ -1878,6 +1914,7 @@ async function runChecks(page, mutant) {
   const check = (id, kind, title, pass, detail) => out.push({ id, kind, title, pass: Boolean(pass), detail })
   if (!mutant || mutant.resetOnly) await runResetChecks(page, check)
   if (mutant?.resetOnly) return out
+  if (mutant?.ownIdOnly) { await runOwnIdCheck(page, check); return out }
 
   // S1 —— 規則 2:打字後離開才驗、而且錯誤真的顯示出來。修正前的 hook 在這裡**從不顯示錯誤**:打字那一下 RHF
   // 把 errors 物件換成 store 那一份,之後 setError 原地改它,身分不變 → 快取永遠是空的(2026-10-01 實測)。
@@ -2268,31 +2305,7 @@ async function runChecks(page, mutant) {
   check('G-description', 'contract', '說明直接放、包在小元件或 div 裡、兩段、自己給 id → 控件指到的都在畫面上、照先後;第一次畫出來就接好;後來出現 / 收掉跟著變,字還在',
     Object.entries(wants).every(([kind, want]) => hints[kind] === want) && lateHint.shown === '甲' && lateHint.hidden === '' && lateHint.typed === 'abc' && first === '甲', { hints, lateHint, first })
 
-  // 控件自己給 id:標籤指到誰、點了焦點在哪、念什麼
-  await view(page, 'field-own-id', '[data-pair="id-gone-plain"]')
-  await page.evaluate(() => { for (const el of document.querySelectorAll('[data-pair] input[type="file"]')) el.hidden = true; window.__ownStep() }); await settle(page)
-  const cdpOwn = await page.context().newCDPSession(page); await cdpOwn.send('Accessibility.enable')
-  const ownIds = [], focusedPlain = {} // 沒給 id 的同一格點標籤有沒有焦點(空的唯讀格、停用的本來就沒有):自己給 id 的要一樣
-  for (const name of await page.evaluate(() => [...document.querySelectorAll('[data-pair]')].map((el) => el.dataset.pair).sort((a, b) => b.startsWith('id-none-') - a.startsWith('id-none-')))) {
-    const before = await pair(name).evaluate((box) => {
-      const label = box.querySelector('label'), target = document.getElementById(label.htmlFor), own = label.id.replace(/-label$/, '')
-      return { target: label.htmlFor === own ? '' : label.htmlFor, want: box.dataset.want, inside: !!target && box.contains(target), ids: [...box.querySelectorAll('[id]')].map((el) => el.id) }
-    })
-    const group = name === 'id-group' // 群組不收 Field 的 id:標籤照舊指 Field 的 id,點了什麼都不勾
-    await pair(name).locator('label').first().click({ force: true }); await focusStable(page) // 停用的標籤也要點
-    const after = await pair(name).evaluate((box) => {
-      const target = document.getElementById(box.querySelector('label').htmlFor), at = document.activeElement
-      return { focused: !!target && (target === at || target.contains(at)), checked: box.querySelectorAll('[role="checkbox"][aria-checked="true"]').length, open: !!box.querySelector('[aria-expanded="true"]') }
-    })
-    const { root } = await cdpOwn.send('DOM.getDocument', { depth: 0 }), { nodeId } = await cdpOwn.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-pair="${name}"]` })
-    const { nodes } = await cdpOwn.send('Accessibility.queryAXTree', { nodeId, role: 'textbox' }), unnamed = nodes.filter((n) => !n.ignored && !(n.name?.value ?? '').includes('證號')).length
-    const right = before.target === before.want && new Set(before.ids).size === before.ids.length && !after.open && (group ? after.checked === 0 && !after.focused
-      : before.inside && after.focused === (focusedPlain[name] ?? (name.startsWith('id-none-') ? after.focused : true)) && unnamed === (name === 'id-cell' ? 2 : 0))
-    if (name.startsWith('id-none-')) focusedPlain[name.replace('none-', '')] = after.focused
-    if (!right || (name.startsWith('id-none-edit') && !after.focused)) ownIds.push({ name, ...before, ...after, unnamed })
-  }
-  await cdpOwn.detach()
-  check('G-own-id', 'contract', '控件自己給 id:標籤指畫面上的第一個控件、點了焦點到它、名稱都對;沒給的、寫了 htmlFor 的、勾選群組照舊;格子與浮層裡的搶不走', ownIds.length === 0, ownIds)
+  if (!mutant || /^components\/(Field|Checkbox)\//.test(mutant.file)) await runOwnIdCheck(page, check)
 
   // ═══ 點標籤,焦點到第一個控件(field.spec.md 同名段)═══
   await view(page, 'field-label', '[data-label="prevented"]')
