@@ -231,6 +231,7 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
   - 旁邊有填滿寬的欄位時,固定寬那一欄 → 一起寫 `shrink-0`;只寫 `width={160}` 會被壓到 114(0.1.0-beta.167 也一樣)【AI 推導 2026-12-27】。
   - 兩組檢視的標籤或人員並排 → 各自外面包一層、給寬;兩組會平分寬,不給寬時放得下也可能收成「+N」【AI 推導 2026-12-27】。
   - 並排的水平表單欄 → 每一欄都寫 `flex-1 min-w-0`。都不寫寬時,寬由內容決定,多選欄會比 0.1.0-beta.167 少露 1–2 個;寫了之後量 2,160 格,沒有一格變少【AI 推導 2026-12-27】。
+  - 裝欄位的外層 → 不要寫 `shrink-0`;用 `w-fit` 時加 `max-w-full`,最大寬不要比整排還寬。欄位最少要放得下最寬的一個加「+N」,外層不准縮就會凸出去【AI 推導 2026-12-27】。
   - 外層的寬由內容決定(自動寬的表格、`auto` 或沒寫 `minmax(0, …)` 的格線、`w-fit` 的一塊)→ 給欄位數字寬,或給外層寬度(格線寫 `minmax(0, 1fr)`);不給的話,放不下時會比看起來的空間早收成「+N」【AI 推導 2026-12-27】。
 - Benchmark(M22):shadcn v4 SelectTrigger 預設 `w-fit`(https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/select.tsx#L39)/ Radix Select Trigger intrinsic sizing(https://www.radix-ui.com/primitives/docs/components/select)
 
