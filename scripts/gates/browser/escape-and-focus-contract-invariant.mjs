@@ -54,6 +54,7 @@
  * @implements packages/design-system/src/components/NumberInput/number-input.spec.md#A11y 預設 「`endAction` 按下後那顆消失(例:有值才顯示的清除 ×)— 焦點回輸入框,不掉到 `body`(規則與實作同 `../Input/input.spec.md`「A11y 預設」)」
  * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Right panel 「收起時焦點在面板裡(×、面板裡按 ⌘.)→ 還給開啟它的元素;開啟者不在了 → 後備 `#app-shell-main`(全 DS 一支 `../../lib/overlay-focus-return.ts`,WCAG 2.4.3)。焦點在面板外時不搬。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-aside-return / F-aside-fallback。」
  * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Keyboard shortcuts 「modal 開著時不接,與 ⌘B 同兩條;例外也相同:焦點在自己的 Menu 浮層裡時照接,Right panel 開著就收起、關著就打開」
+ * @implements packages/design-system/src/components/AppShell/app-shell.spec.md#Keyboard shortcuts 「這一頁沒有給 `aside` 就不接、不攔:接了畫面沒有反應,開關卻記成開,換到有面板的頁時面板自己打開」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#持久化與快捷鍵 「在浮層裡按的 ⌘B 不得切到背景頁的側欄、不得寫 cookie」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#持久化與快捷鍵 「不能只看 `aria-hidden`,頁面有 `aria-live` 區(AI agent 對話區)時 Radix 會保留它的祖先不標」
  * @implements packages/design-system/src/components/Sidebar/sidebar.spec.md#放不下時(AppShell 的 Menu) 「被蓋住的那一份不畫浮層」
@@ -386,6 +387,7 @@
  *   K-cmddot-modal     同一頁對話框開著按 ⌘. → 右側面板不開關、沒人攔(與 ⌘B 同一支判斷 AppShell/modal-background.ts)
  *   K-cmddot-menu      窄視窗側欄叫成 Menu 浮層、焦點在裡面按 ⌘. → 右側面板照常開關、攔下(與 ⌘B 同一個例外)
  *   K-cmddot-popover   非 modal 的 Popover 開著、焦點在裡面按 ⌘. → 照常開關(錨定浮層的 role 也是 dialog,不得當成 modal)
+ *   K-cmddot-none      沒有給右側面板的頁按 ⌘. → 沒人攔、也不記成開:換到有面板的頁時面板不會自己打開
  *   CTRL-cmddot(對照) 沒有浮層時按 ⌘. → 右側面板開 / 關、攔下
  *   F-aside-return     右側面板收起(× 按 Enter / 面板裡按 ⌘. / 滑鼠點 ×)→ 焦點回開啟它的那顆鈕(滑鼠不畫鍵盤框;從浮層裡的按鈕打開的 → 開那個浮層的鈕);焦點在面板外時按 ⌘. 不搬
  *   F-aside-fallback   開啟它的那顆鈕已不在 → 焦點到 #app-shell-main(app-shell.spec.md「Right panel」;修前都掉到 body)
@@ -430,7 +432,7 @@
  *   批次動作列拿掉時不還焦點、把從確認框回來當成進來 → F-bulk-return / F-bulk-remove;往回找選單是誰開的時不看打開那一刻記下的按鈕 → F-bulk-return / F-menu-closes-side;Alert 拿掉時不還焦點 → F-alert-return,連經過提示列的兩列;從對話框外面進來也照記、停在對話框外框、進來之前的那一顆拿掉後不從所在的浮層往回找(接力、落點各一個)、一般頁面不找它的下一站、整段換掉也找、不交給確認框關閉那一步 → F-alert-return;一打開就選好時只認表格 → F-bulk-return / F-bulk-remove,樹只認畫出來的列、認成旁邊勾著的篩選、還給樹的那一列時自己捲 → F-bulk-return;登記的那一顆還在就當成沒有落點、清單不認得它是一層、只在列先拆掉時才算得出來、表格不認得勾選框那一格、表格不管停在「全選」的焦點、把停用的「全選」當成接得住、在對話框裡把清單接好的焦點再搬走、一打開就選好時不拿它服務的那張表格頂替進來之前的那一顆、拿到旁邊沒選的那一張(服務的是表格、是自組清單都算;連帶 F-bulk-return)→ F-bulk-remove;
  *   錨點看不到時一律用 visibility 藏 / 虛擬捲動拆掉握著焦點的列 / 那一列用物件找不用列 id / 看不到的選單、名片照樣執行 Enter / 被刪時把畫面捲過去 → F-scroll-away;
  *   DataTable 列卸載不接力 → F-remove-table-*;DataTable 清空不落表格本身 → F-remove-table-empty(各突變實際連帶紅哪幾列見 MUTANTS 的 expectRed)
- *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;右側面板不還焦點 → F-aside-*;
+ *   背景判斷只看 aria-hidden → K-cmdb-live / K-cmddot-modal;把 Popover 當 modal → K-cmddot-popover;⌘. 不看 modal → K-cmddot-modal;沒有面板的頁也接 ⌘. → K-cmddot-none;右側面板不還焦點 → F-aside-*;
  *   決策卡沒有高度上限 → F-decision-short;「混合內容」範例取消收藏不換頁 / 不接焦點 → F-unfavorite-page / F-unfavorite-focus
  *   結算 Enter 不 preventDefault → F-enter-commit;LinkInput Enter 一律 blur → F-link-enter-stay
  *   LinkInput 無效的 Enter 也記「要還焦點」、離開欄位不作廢 → F-link-enter-next;endAction 卸載不交焦點 → F-end-action;endAction 以名字當 key → F-end-action-keep
@@ -2595,6 +2597,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /inMenuOverlay \|\| /, ''),
   },
   {
+    id: 'app-shell-cmddot-without-aside',
+    what: '沒有給右側面板的頁也接 ⌘.(改動前:畫面沒反應、開關記成開,換到有面板的頁時面板自己打開)',
+    file: 'components/AppShell/app-shell-aside-shortcut.ts',
+    expectRed: ['K-cmddot-none'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(!hasAside\) return\n/, '\n'),
+  },
+  {
     id: 'aside-no-focus-return',
     what: '右側面板收起時不還焦點(2026-12-22 前:掉到 body)',
     file: 'components/AppShell/app-shell.tsx',
@@ -4634,6 +4643,18 @@ function AppShellScene() {
     </SidebarProvider>
   )
 }
+// 兩頁共用一個 AppShell:「我的工作」沒有右側面板,「Sprint 42」有(開關不受控)
+function AppShellPagesScene() {
+  const [sprint, setSprint] = React.useState(false)
+  return (
+    <SidebarProvider defaultActiveId="mine">
+      <AppShell mainMinWidth={300}
+        sidebar={<Sidebar collapsible="offcanvas"><SidebarContent><SidebarMenu><SidebarMenuItem><SidebarMenuButton id="mine">我的工作</SidebarMenuButton></SidebarMenuItem></SidebarMenu></SidebarContent></Sidebar>}
+        aside={sprint && <AppShellAside title="ENG-1038">內容</AppShellAside>}
+      ><button type="button" data-next-page onClick={() => setSprint(true)}>Sprint 42</button></AppShell>
+    </SidebarProvider>
+  )
+}
 const DECISION = [{ id: 'when', label: '公告要什麼時候發布？', options: [
   { value: 'now', label: '現在發布', description: '送出後立刻通知全公司' },
   { value: 'noon', label: '今天中午', description: '午休前最多人在線上' },
@@ -5491,6 +5512,7 @@ const SCENES = {
   anchorPopover: () => <AnchorPopoverScene />,
   cmdb: () => <CmdBScene />,
   appShell: () => <AppShellScene />,
+  appShellPages: () => <AppShellPagesScene />,
   decision: () => <DecisionScene />,
   mixedContent: () => <MixedContentScene />,
   menuLayers: () => <LayersInsideMenuScene />,
@@ -9408,6 +9430,18 @@ async function runChecks(page, only, claim = () => true) {
   check('CTRL-menu-side', 'control', '對照:1280 寬側欄並排(內容只畫一份)→ 同樣四種、同樣的判定全部成立', Object.values(beside).every((r) => r.ok), beside)
   const outside = await walkMenuLayers('menuLayersOutside', 390)
   check('CTRL-menu-outside', 'control', '對照:390 寬,三種蓋住整頁的浮層寫在側欄外、Popover 不受控 → 同樣的判定全部成立', Object.values(outside).every((r) => r.ok), outside)
+  })
+
+  await part(async () => {
+  // ── K-cmddot-none ──(同一個 AppShell 換頁;換過去之後再按一下要照常打開 = 快捷鍵真的有送到)
+  await scene('appShellPages')
+  await d.focus('[data-next-page]')
+  const noAside = await dotPress()
+  await d.press('Enter')
+  const nextPage = await asideShown()
+  const thenDot = await dotPress()
+  check('K-cmddot-none', 'contract', '沒有右側面板的頁按 ⌘. → 沒有人攔下;換到有面板的頁,面板不會自己打開,再按 ⌘. 才打開',
+    noAside.prevented === false && !nextPage && thenDot.after && thenDot.prevented === true, { noAside, nextPage, thenDot })
   })
 
   await part(STYLED, async () => {

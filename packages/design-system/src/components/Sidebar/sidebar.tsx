@@ -2099,7 +2099,8 @@ const SidebarMenuBadge = React.forwardRef<
 SidebarMenuBadge.displayName = "SidebarMenuBadge"
 
 // SidebarMenuSkeleton — 對齊 SidebarMenuButton 的 item-layout 公式,支援 sm/md/lg
-// 沒傳 size 就從 context 繼承,確保 loading 狀態跟實際 item 同高不跳動
+// 沒傳 size 就從 context 繼承,確保 loading 狀態跟實際 item 同高不跳動:圖示與字那一條都放在一行高格子裡(同真的列的 ItemPrefix / 第一行字),
+// 列高才是「上下留白 + 一行字」;直接放 16 高的條,每列矮 2 到 5px,載入完成時整串往下移
 const sidebarMenuSkeletonVariants = cva(
   [
     "flex items-start gap-2",
@@ -2107,13 +2108,8 @@ const sidebarMenuSkeletonVariants = cva(
   ],
   {
     variants: {
-      // 消費 ROW_PADDING_BY_SIZE SSOT + skeleton-icon size modifier(Sidebar-specific)
-      // 注:skeleton 無文字,typography class 雖被帶入但無害,保持公式一處同步
-      size: {
-        sm: [ROW_PADDING_BY_SIZE.sm, "[&>[data-sidebar=menu-skeleton-icon]]:size-4"],
-        md: [ROW_PADDING_BY_SIZE.md, "[&>[data-sidebar=menu-skeleton-icon]]:size-4"],
-        lg: [ROW_PADDING_BY_SIZE.lg, "[&>[data-sidebar=menu-skeleton-icon]]:size-5"],
-      },
+      // 消費 ROW_PADDING_BY_SIZE SSOT(跟 SidebarMenuButton 同一份;字級也要,一行高 `1lh` 由它決定)
+      size: ROW_PADDING_BY_SIZE,
     },
     defaultVariants: { size: "md" },
   }
@@ -2139,21 +2135,13 @@ const SidebarMenuSkeleton = React.forwardRef<
       {...props}
     >
       {showIcon && (
-        <Skeleton
-          className="rounded-md shrink-0"
-          data-sidebar="menu-skeleton-icon"
-        />
+        <span className="line-slot shrink-0">
+          <Skeleton data-sidebar="menu-skeleton-icon" style={{ width: ICON_SIZE[size ?? "md"], height: ICON_SIZE[size ?? "md"] }} />
+        </span>
       )}
-      <Skeleton
-        className="h-4 max-w-[var(--sidebar-skeleton-width)] flex-1"
-        data-sidebar="menu-skeleton-text"
-        style={
-          {
-            // 元件內變數用主人開頭(2026-11-15 前叫 --skeleton-width,像 Skeleton 元件的值;稽核 P20)
-            "--sidebar-skeleton-width": width,
-          } as React.CSSProperties
-        }
-      />
+      <span className="line-slot flex-1" style={{ maxWidth: width }}>
+        <Skeleton className="h-4 w-full" data-sidebar="menu-skeleton-text" />
+      </span>
     </div>
   )
 })

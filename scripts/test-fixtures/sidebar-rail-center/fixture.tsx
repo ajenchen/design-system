@@ -12,6 +12,7 @@
 // 網址參數 `?size=sm|md|lg`(沒給或不認得 = lg);密度由閘寫在 <html data-density>(同 Storybook 預覽的寫法)。
 // 閘另有兩格(F3 / F4)在開頁之後把 `data-density` 掛到側欄外框上(標準密度頁面掛寬鬆密度、寬鬆密度頁面鎖回標準密度),
 // 驗 SidebarProvider 外層設的圖示欄穿過外框這道密度邊界繼承下去 —— 那個屬性由閘掛,這支夾具不用為它多一個參數。
+// 網址參數 `?scene=rows`:同一個側欄多放兩條骨架列(有圖示 / 沒圖示),閘的 R9 量它們跟選單列一樣高。
 // 夾具自己的版面用行內樣式:這個檔不在 Tailwind 的 @source 範圍裡,寫 class 不會產生樣式;DS 元件的樣式來自元件本身。
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -23,6 +24,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSkeleton,
   SidebarProvider,
   SidebarTrigger,
 } from '@/design-system/components/Sidebar/sidebar'
@@ -31,7 +33,8 @@ import { MAIN_NAV } from '@/design-system/stories-helpers/data/sidebar-nav'
 
 const SIZES = ['sm', 'md', 'lg'] as const
 type FixtureSize = (typeof SIZES)[number]
-const requested = new URLSearchParams(window.location.search).get('size')
+const query = new URLSearchParams(window.location.search)
+const requested = query.get('size')
 const size: FixtureSize = SIZES.find((s) => s === requested) ?? 'lg'
 
 function Fixture() {
@@ -53,6 +56,12 @@ function Fixture() {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+          {query.get('scene') === 'rows' && (
+            <>
+              <SidebarMenuSkeleton data-r9="skeleton" />
+              <SidebarMenuSkeleton data-r9="skeleton-icon" showIcon />
+            </>
+          )}
         </SidebarContent>
       </Sidebar>
       <main style={{ flex: 1, minWidth: 0, padding: 24 /* @layout-space-magic-ok: 夾具:固定間距把場景拉開,量的是被測元件自己的座標 */ }}>

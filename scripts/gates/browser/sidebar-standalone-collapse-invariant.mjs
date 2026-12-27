@@ -40,6 +40,8 @@
  *         另有靜態段:全 DS 的 `.tsx` / `.ts` 沒有任何元素在自己身上同時帶 `group` 與 `group-*` 變體、或 `peer` 與 `peer-*` 變體
  *         (Tailwind 的 `group-*` 編譯成後代選擇器、`peer-*` 編譯成兄弟選擇器,都比不到自己 → 靜默失效;2026-10-14 Sidebar 收合寬就是這樣失效的)。
  *         一個元素的 class 來源 = `className=` 屬性與 `cn(` / `clsx(` / `twMerge(` / `cva(` 的引數(TypeScript 語法樹;疊加變體、具名 group 都算)。
+ *         側欄的骨架列(R9;閘自己的夾具 `?scene=rows`,側欄 sm / md / lg × 標準 / 寬鬆密度六格):有圖示 / 沒圖示都跟同一個側欄的選單列一樣高
+ *           (sidebar.spec.md「邊界案例」Loading:不讓內容載入時整個 shell 改形)。
  *   紅: 任一則 story 收起後寬度不符、細列選單項點不到、offcanvas 收起後選單項仍可聚焦、展開後選單項不可操作、R1–R6 任一格不符,或靜態段找到違規 → exit 1。
  *       `--selftest` 兩種對照組:(a) 靜態:把 2026-10-14 那段 Sidebar 寫法(逐字)與同一陷阱的 8 種其他寫法(cva / cn 變數 / peer / 疊加變體 /
  *           具名 group / clsx / 樣板字串;2026-10-20 r1b 複核 D5)餵給掃描器都必須被抓到,6 種乾淨寫法不得誤報;
@@ -59,6 +61,7 @@
  *           AppShell 的細列量值探針釘成 40px(= AppShell 量到的寬與側欄實際寬脫鉤)→ AppShell 四格 R8c 紅、其餘規則與其餘格維持綠;
  *           在換密度的元素上把圖示欄重設成 1rem(= 圖示欄沒有穿過密度邊界繼承下去;不加 `!important`,SidebarProvider 外層自己的 inline 值不受影響)
  *           → 只有 F3 / F4 的 R8a / R8b / R8d 紅、其餘十格維持綠(2026-11-13 審查實測:還沒有這兩格時,這種破法十格全綠 = 當時的盲點)。
+ *           骨架那兩格放回 16 高(注入 CSS;= 修前)→ R9 六格紅。
  *           另有 R8 判定表(純計算):前 6 列取自 2026-11-13 修前 / 修後建置的實量(修前 size lg 的兩列是夾具量的 = 這次的程式配修前的樣式),
  *           第 7、8 列是同日審查實測的 F3 / F4 破法數字,最後 4 列是邊界情境(設想的數字);
  *           修前寬鬆密度 × size md(展開 32 / 收合 34 / 外框 68)、修前標準密度 × size lg(26 / 24 / 48)與審查實測的兩列(34 / 32 / 64、26 / 24 / 48)必紅,其餘實量列必綠。
@@ -66,7 +69,7 @@
  *       細列內容沒有比視窗高(量不到捲軸)= 儀器失效(量不到不等於沒問題,M37 第八形);R7 沒有列鈕伸到軌道底下、找不到離開滑塊的列 = 該格紅(不放行)。
  *       R8 量不到(找不到帶圖示的列鈕、一開始不是展開、畫出來的圖示不是要量的那個 size、密度沒切到、開了全域前綴對齊)= 那一格紅並標「儀器失效」、其餘格照量,
  *       結尾另印 INSTRUMENT-FAIL、exit 1(對照組裡量不到的格不算「被抓到」)。
- *   綠: 六則 story 收起 / 展開兩步都符合、R1–R8 全部相符(含寬鬆密度、放了骨架列 / 搜尋框 / 預留動作內距的細列、AppShell 細列捲軸、收合前後圖示中心十二格)、靜態段 0 違規時綠。寬度比到 0.75px(瀏覽器以小數 px 排版),Tooltip 間距比到 1px。
+ *   綠: 六則 story 收起 / 展開兩步都符合、R1–R8 全部相符(含寬鬆密度、放了骨架列 / 搜尋框 / 預留動作內距的細列、AppShell 細列捲軸、收合前後圖示中心十二格)、R9 六格全部相符、靜態段 0 違規時綠。寬度比到 0.75px(瀏覽器以小數 px 排版),Tooltip 間距比到 1px。
  *
  * 出處:2026-10-15 r1b 複驗 F1(P0)—— 單獨使用的 Sidebar `icon` / `offcanvas` 收起後外框仍 240(main 是 48 / 0),offcanvas 還把看得到的選單設 inert +
  * aria-hidden(看得到、點不到、讀不到)。根因:sidebar.tsx 把 `group-data-[collapsible=…]:!w-…` 寫在帶 `group` 的那個元素自己身上。
@@ -310,6 +313,9 @@ const RAIL_CENTER_CASES = [
   { key: 'F3', kind: 'standalone', fixture: true, density: 'md', block: 'inside', blockDensity: 'lg', size: 'lg' },
   { key: 'F4', kind: 'standalone', fixture: true, density: 'lg', block: 'inside', blockDensity: 'md', size: 'lg' },
 ]
+// R9:側欄的骨架列
+const ROWS_CASES = ['sm', 'md', 'lg'].flatMap((size) => ['md', 'lg'].map((density) => ({ size, density, scene: 'rows' })))
+const rowsPrefix = (c) => `夾具(骨架列)側欄 ${c.size} × ${SPEC_DENSITY_NAME[c.density]}密度`
 const MD_CENTER_KEYS = RAIL_CENTER_CASES.filter((c) => c.size === 'md').map((c) => c.key)
 const LG_CENTER_KEYS = RAIL_CENTER_CASES.filter((c) => c.size === 'lg').map((c) => c.key)
 const SHELL_CENTER_KEYS = RAIL_CENTER_CASES.filter((c) => c.kind === 'shell').map((c) => c.key)
@@ -955,6 +961,16 @@ async function tabCells(page, c, prefix) {
   return out
 }
 
+/** R9:骨架列跟同一個側欄的選單列一樣高 */
+async function rowsCells(page, c) {
+  const h = await page.evaluate(() => {
+    const height = (selector) => document.querySelector(selector)?.getBoundingClientRect().height
+    return { row: height('[data-sidebar="menu-button"]'), bare: height('[data-r9="skeleton"]'), icon: height('[data-r9="skeleton-icon"]') }
+  })
+  if (!h.row || !h.bare || !h.icon) throw new RailInstrumentError(`${rowsPrefix(c)}:要量的列沒畫出來(${JSON.stringify(h)})`)
+  return [{ ok: h.bare === h.row && h.icon === h.row, label: `${rowsPrefix(c)}:R9 骨架列跟選單列一樣高`, detail: `選單列 ${h.row}、沒圖示 ${h.bare}、有圖示 ${h.icon}` }]
+}
+
 async function runPages(page, sv, sabotage, only = null) {
   const results = []
   const open = async (id, query = '') => {
@@ -978,7 +994,7 @@ async function runPages(page, sv, sabotage, only = null) {
   // 夾具頁(R8 的 F 格):網址參數給 size;密度寫在 <html data-density>(Storybook 預覽也是寫在這裡),對照組的注入照樣進這一頁
   const openFixture = async (c) => {
     try {
-      await openStory(page, `${railFixture.url}?size=${c.size}`, {
+      await openStory(page, `${railFixture.url}?size=${c.size}${c.scene ? `&scene=${c.scene}` : ''}`, {
         settleFrames: SETTLE_FRAMES,
         notFound: railFixture.notFound,
         waitFor: '[data-sidebar="trigger"]',
@@ -1047,6 +1063,11 @@ async function runPages(page, sv, sabotage, only = null) {
       if (only && !only.center) continue
       if (!(await (c.fixture ? openFixture(c) : open(c.id, `${densityQuery(c.density)}${c.args ? `&args=${c.args}` : ''}`)))) return { instrumentFail: true, results }
       results.push(...await railCenterCells(page, c, railCenterPrefix(c)))
+    }
+    for (const c of ROWS_CASES) {
+      if (only && !only.rows) continue
+      if (!(await openFixture(c))) return { instrumentFail: true, results }
+      results.push(...await rowsCells(page, c))
     }
     for (const c of TAB_CASES) {
       if (only && !only.tab) continue
@@ -1165,6 +1186,9 @@ const PAGE_SABOTAGE = [
     // LG_INSIDE_KEYS 是空的(有人把 F3 / F4 拿掉)= 這種破法沒有任何一格在驗 → 不算被抓到(空集合的 every 恆真,M37「沒觀察到 ≠ 沒發生」)
     (res) => LG_INSIDE_KEYS.length > 0 && LG_INSIDE_KEYS.every((k) => WIDTH_RULES.every((rule) => centerRed(res, k, rule)))
       && RAIL_CENTER_CASES.filter((c) => !LG_INSIDE_KEYS.includes(c.key)).every((c) => centerGreen(res, c.key))],
+  // R9:修前骨架直接放 16 高的條,列高少了「一行字 − 16」
+  ['骨架那兩格放回 16 高', { css: '[data-sidebar="menu-skeleton"] > span{height:1rem!important}' }, { rows: true },
+    (res) => ROWS_CASES.every((c) => redAt(res, new RegExp(`${rowsPrefix(c).replace(/[()]/g, '\\$&')}:R9 `)))],
 ]
 
 // ── 跑 ──

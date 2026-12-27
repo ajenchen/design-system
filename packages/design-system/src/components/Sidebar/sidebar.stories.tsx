@@ -1,9 +1,10 @@
 // @story-history: 尺寸與互動狀態由設計規格 SizeMatrix、StateBehavior 和 Inspector 示範。
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, within } from 'storybook/test'
 import {
   Folder, FileText, Plus, MoreVertical,
-  User, LogOut, Settings, StarOff,
+  StarOff,
   Mail, Calendar, RefreshCw,
   type LucideIcon,
 } from 'lucide-react'
@@ -36,10 +37,9 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuGroup,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ChromeHeader } from '@/design-system/patterns/header-canonical/chrome-header'
+import { AccountMenuItems } from '@/design-system/components/AppShell/_demo-helpers'
 import { DataTable, type DataTableProps } from '@/design-system/components/DataTable/data-table'
 import type { PersonData } from '@/design-system/components/PeoplePicker/person-display'
 import { demoPersonData, demoPersonPhoto } from '@/design-system/stories-helpers/scene/person-card'
@@ -96,7 +96,7 @@ const WorkspaceBrand = () => (
 // Consumer 抄此 pattern 用於 SidebarMenuButton 含 Avatar prefix 時必走 asChild + <button type="button"> wrap
 // + data-sidebar="menu-label" min-w-0 flex-1 truncate。不走會被 SidebarMenuButton 隱式 wrap 進
 // ItemLabel 致 Avatar+text 垂直 stack(2026-05-27 user 抓的 bug)。
-// 選單 baseline = dropdown-menu.stories.tsx Groups(DropdownMenuLabel + DropdownMenuGroup 分組)。
+// 選單內容與 AppShell 展示同一份(_demo-helpers.tsx AccountMenuItems)。
 // 打開的樣子看本檔最後兩則 test-only 快照(M15;BL-317)。
 const UserFooter = ({ menuOpen = false }: { menuOpen?: boolean }) => (
   <SidebarMenu>
@@ -111,17 +111,7 @@ const UserFooter = ({ menuOpen = false }: { menuOpen?: boolean }) => (
           </DropdownMenuTrigger>
         </SidebarMenuButton>
         <DropdownMenuContent align="start" minWidth={280}>
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>
-              <span className="block truncate">Alan Chen</span>
-              <span className="block truncate text-caption font-normal text-fg-secondary">Design｜D-0042｜EMP-1001</span>
-            </DropdownMenuLabel>
-            <DropdownMenuItem startIcon={User}>個人資料</DropdownMenuItem>
-            <DropdownMenuItem startIcon={Settings}>設定</DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuGroup>
-            <DropdownMenuItem startIcon={LogOut}>登出</DropdownMenuItem>
-          </DropdownMenuGroup>
+          <AccountMenuItems />
         </DropdownMenuContent>
       </DropdownMenu>
     </SidebarMenuItem>
@@ -713,7 +703,7 @@ function FavoriteRowActions({ project, onUnfavorite, menuOpen = false }: { proje
 
 export const MixedContent: Story = {
   name: '混合內容',
-  parameters: { docs: { description: { story: '先選下方專案，再切到上方的 Inbox。底色只標示目前頁面。按「Projects」旁的加號，清單最上面會多一個專案。未讀數只標在 Inbox，其他列不放。收合側欄後，專案樹和未讀數會隱藏。' } } },
+  parameters: { docs: { description: { story: '先選下方專案，再切到上方的 Inbox。底色只標示目前頁面。按「Projects」旁的加號，清單最上面會多一個專案。未讀數只標在 Inbox，其他列不放。收合側欄後，專案樹、收藏和未讀數會隱藏。收藏四列的圖示都一樣，收成圖示後分不出來，所以這裡整組一起收。' } } },
   // openMenu 只有檔尾兩則 test-only 快照會給;這一則不給 = 選單都關著
   render: ({ openMenu }: { openMenu?: string }) => {
     // 單一 active state 跨整個 sidebar——SidebarProvider 內建 single-selection,
@@ -1086,6 +1076,13 @@ export const AccountMenuOpen: Story = {
   tags: ['test-only'],
   args: { openMenu: 'account' },
   render: MixedContent.render,
+  // 身份資訊在名字下面一行、左緣對齊(sidebar.spec.md「SidebarFooter user 區必單行」);DropdownMenuLabel 把直接放進去的幾個元素左右並排,分開寫會擠在同一行
+  play: async () => {
+    const menu = within(await within(document.body).findByRole('menu'))
+    const [name, identity] = [menu.getByText('Alan Chen'), menu.getByText(/EMP-1001/)].map((el) => el.getBoundingClientRect())
+    await expect(identity.top).toBeGreaterThanOrEqual(name.bottom)
+    await expect(identity.left).toBe(name.left)
+  },
 }
 
 export const FavoriteMenuOpen: Story = {

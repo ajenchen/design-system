@@ -661,7 +661,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
 
     // ── Keyboard: cmd+. toggle Right panel(打開算使用者主動要求,走 §4)──
     // ⌘B Menu toggle by Sidebar SSOT(本 component 不重覆 register)
-    useAsideShortcut(rootRef, asideOpen, setAsideOpen)
+    useAsideShortcut(rootRef, hasSlotContent(aside), asideOpen, setAsideOpen)
 
     const ctxValue = React.useMemo<AppShellContextValue>(() => ({ layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, display: result.display, coexistence }),
       [layout, asideOpen, setAsideOpen, requestAside, navigateFromAgent, result.display, coexistence])
