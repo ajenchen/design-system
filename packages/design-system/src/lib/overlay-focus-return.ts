@@ -262,7 +262,7 @@ function openerOfLayer(layer: Element): HTMLElement | null {
  * 記的那一顆已經拿掉、外面也沒有別的一層可以接著找(確認框的 Alert 按「重試」,原本的「刪除」鈕跟著不見)→ 從這一層所在的浮層接著往回找。
  * 中途沒有開啟者、或開啟者不在 `within` 裡 → null。和 `persistentOpenerOf` 的差別:這裡也穿過 Dialog(確認框關了焦點就回開啟它的那一顆)。
  */
-export function restingFocusOf(el: Element | null, within: Element): { element: HTMLElement; layers: Element[] } | null {
+export function restingFocusOf(el: Element | null, within: Pick<Element, 'contains'>): { element: HTMLElement; layers: Element[] } | null {
   let current: Element | null = detachingFocus && el === el?.ownerDocument.body ? detachingFocus : el
   const layers: Element[] = []
   while (current && !within.contains(current)) {
@@ -762,7 +762,8 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     if (!node || observed.has(node)) return
     observed.add(node)
     const doc = node.ownerDocument
-    const trigger = radixTriggerOf(node)
+    // 右鍵選單的錨點只有 `aria-labelledby` 找得到,而且比它開在上面的那一項先拆掉
+    const trigger = radixTriggerOf(node) ?? triggerByLabel(node)
     if (trigger) triggerAtOpen.set(node, trigger)
     // 開啟者可能跟著這一層一起不見(列上的「⋯」、右鍵選單刪掉自己那一列):趁還在,記下它排在哪(landingNear)
     rememberPlace(openerOfLayer(node))

@@ -7,15 +7,18 @@
  *   2. 之後才停用(`useTabsDisabledFallback`):每個分頁畫出來時登記自己的值、元素與停不停用。目前的那一頁停用、還有可用的
  *      → 在瀏覽器畫出來之前換過去(layout effect),看不到停用的那一刻。
  *   3. 產品控制(傳 `value`):不替產品換,只在開發模式提醒。
- * 另外管一件:選中的那一顆被刪掉、焦點在另一顆上 → 選它(tabs.spec.md「A11y 預設」;產品控制也通知,換不換由產品)。本來就沒有選中的不管。
+ * 另外管刪掉分頁:① 焦點接到隔壁(`relayRemoved`)。② 選中的那一顆被刪掉、焦點在另一顆(或它的動作鈕)上 → 選它(tabs.spec.md「A11y 預設」;產品控制也通知,換不換由產品)。本來就沒有選中的不管。
  *   DS 自己判:Radix 分頁從 1.2.6 到 1.2.8 拿掉了一聚焦就切換(只剩方向鍵、Home、End 走過去才切),靠它的話刪完內容空白(BL-1450)。
  */
 import * as React from 'react'
 import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { pointAtContent, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { giveBack, isFocusLost, noteDetachingFocus, pointAtContent, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 interface RegisteredTab {
   el: HTMLElement
+  /** 包著動作鈕(`inlineAction`)的那一塊;畫在分頁列外面,用 DOM 找不到它屬於誰 */
+  action: { readonly current: HTMLElement | null }
   disabled: boolean
   /** 變成停用之前焦點在這個分頁上。瀏覽器一停用就拿掉焦點,換頁時再看已經是 body → 要在畫之前記下來 */
   hadFocus: boolean
@@ -26,11 +29,11 @@ export interface TabsRegistry {
   register: (value: string, tab: RegisteredTab) => () => void
   /** 內容登記自己:帶產品自己的 `id` 時,分頁的 `aria-controls` 換成那一個(tabs.spec.md「Trigger ↔ panel IDREF 鐵律」) */
   registerPanel: (value: string, panel: HTMLElement) => void
-  /** 焦點到了 `value` 這一顆:選中的是別顆(而且還在)→ true;選中的剛被刪掉 → 重看要不要選它 */
-  focused: (value: string) => boolean | undefined
+  /** 焦點到了 `value` 這一顆:回傳選中的是不是別顆;選中的剛被刪掉 → 另外重看要不要選它 */
+  focused: (value: string) => boolean
   /** 畫面要換到 `value` 了(TabsBeforeSwap) */
   swap: (value: string) => void
-  /** Radix 要換頁 */
+  /** 換頁(Radix 要換,或 DS 自己換),順便記下從哪一頁換走 */
   pick: (value: string) => void
 }
 
@@ -102,6 +105,28 @@ function focusIsLost(from: RegisteredTab): boolean {
   return focused === null || focused.contains(from.el) || Boolean(panelOf(from)?.contains(focused))
 }
 
+/** 這個元素在分頁、或它的動作鈕上 */
+const holds = ({ el, action }: RegisteredTab, it: Node | null) => el.contains(it) || !!action.current?.contains(it)
+
+/**
+ * 分頁被拿掉的那一刻(還在畫面上)焦點在它、它的動作鈕、或從它們開的選單裡 → 拿掉之後接到隔壁(keyboard-model-canonical.md「鍵盤移除接力」)。
+ * 在這裡接,產品晚一點才拿掉(等伺服器回應、確認框先關)也接得到。選中的要不要跟著換,由焦點到了隔壁那一刻的 `focused` 判斷。
+ */
+function relayRemoved(tab: RegisteredTab): void {
+  const { el } = tab, list = el.closest('[role="tablist"]')
+  const held = restingFocusOf(document.activeElement, { contains: (it) => holds(tab, it) })
+  if (!list || !held) return
+  const all = [...list.querySelectorAll<HTMLElement>('[role="tab"]')]
+  const next = () => removalRelayTarget(all, all.indexOf(el), null)
+  // 選單還開著 → 由它關閉那一步接
+  if (held.layers[0]) return replaceRemovedOpener([held.element, ...held.layers], next, 'builtin')
+  noteDetachingFocus(held.element)
+  queueMicrotask(() => {
+    const to = !el.isConnected && isFocusLost(document.activeElement, list) && next()
+    if (to) giveBack(to)
+  })
+}
+
 export function useTabsDisabledFallback({ value, controlled, manual, select }: {
   value: string
   controlled: boolean
@@ -136,12 +161,13 @@ export function useTabsDisabledFallback({ value, controlled, manual, select }: {
       return () => {
         if (tabs.current.get(tabValue) === tab) tabs.current.delete(tabValue)
         if (tabValue === valueRef.current) recheck(tabValue)
+        relayRemoved(tab)
       }
     },
     focused: (tabValue) => {
       leftValue.current = null
-      if (tabs.current.has(valueRef.current)) return tabValue !== valueRef.current
-      recheck(undefined)
+      if (!tabs.current.has(valueRef.current)) recheck(undefined)
+      return tabValue !== valueRef.current
     },
     swap: (next) => {
       if (valueRef.current === next) return
@@ -171,11 +197,9 @@ export function useTabsDisabledFallback({ value, controlled, manual, select }: {
     }
     const current = tabs.current.get(value)
     if (leftValue.current === value || (current ? controlled || !current.disabled : manual || gone[0] !== value)) return
-    const next = [...tabs.current].filter(([, tab]) => !tab.disabled && (current || tab.el.matches(':focus'))).sort(inDocumentOrder)[0]
-    if (!next) return
-    leftValue.current = value
-    select(next[0])
-  }, [gone, value, controlled, manual, select])
+    const next = [...tabs.current].filter(([, tab]) => !tab.disabled && (current || holds(tab, document.activeElement))).sort(inDocumentOrder)[0]
+    if (next) registry.pick(next[0])
+  }, [gone, value, controlled, manual, registry])
 
   React.useEffect(() => {
     if (process.env.NODE_ENV !== 'production') {

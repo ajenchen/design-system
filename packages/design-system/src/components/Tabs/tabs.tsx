@@ -764,6 +764,7 @@ const TabsTriggerBase = React.forwardRef<
 
   // 量測 trigger 位置(viewport-relative,涵蓋 none/scroll/menu 三模式),同步 overlay 內 action 座標。
   const triggerElRef = React.useRef<HTMLButtonElement | null>(null)
+  const action = React.useRef<HTMLSpanElement | null>(null)
   // 拖曳排序開著時,分頁本身就是被拖的那一項(dnd-kit 的節點 = 這個 trigger)
   const setSortableNodeRef = sortable?.setNodeRef
   const setTriggerRef = useComposedRefs<HTMLButtonElement>(React.useCallback((el: HTMLButtonElement | null) => {
@@ -779,7 +780,7 @@ const TabsTriggerBase = React.forwardRef<
   React.useInsertionEffect(() => { if (focused || !disabled) focusedBeforeDisable.current = focused })
   React.useLayoutEffect(() => {
     const el = triggerElRef.current
-    return el && registry ? registry.register(tabValue, { el, disabled, hadFocus: focusedBeforeDisable.current }) : undefined
+    return el && registry ? registry.register(tabValue, { el, action, disabled, hadFocus: focusedBeforeDisable.current }) : undefined
   }, [registry, tabValue, disabled])
   // 拖曳中分頁以 transform 移動(整列的監看 tabs-inline-action-row.ts 量不到)→ 位移一變就重擺 inlineAction,action 跟著分頁走
   const sortableTransform = sortable?.style.transform
@@ -798,6 +799,7 @@ const TabsTriggerBase = React.forwardRef<
   const [actionWrapEl, setActionWrapEl] = React.useState<HTMLSpanElement | null>(null)
   React.useEffect(() => {
     if (!actionWrapEl) return
+    action.current = actionWrapEl
     const enter = () => triggerElRef.current?.setAttribute('data-action-hover', '')
     const leave = () => triggerElRef.current?.removeAttribute('data-action-hover')
     actionWrapEl.addEventListener('mouseenter', enter)
@@ -836,7 +838,7 @@ const TabsTriggerBase = React.forwardRef<
         // 舊版 Radix(1.2.6)一聚焦就切換。右鍵選單、從它開的對話框關掉時還回來的焦點不是使用者走過來的 → 不切換,Tab 停點也留在選中的那一顆(tabs.spec.md「A11y 預設」)。
         // 整排已經沒有選中的(選中的那一顆剛被刪掉,焦點接到隔壁)→ 切過去,否則內容整片空白(tabs-disabled-fallback.ts)
         // 滑鼠按下的那一下由 Radix 的 onMouseDown 選;舊版接著聚焦又選一次,`onValueChange` 會通知兩次
-        if (pointerPressActive(document) || (registry?.focused(tabValue) && isGivenBack(e.currentTarget))) e.preventDefault()
+        if (registry?.focused(tabValue) && (isGivenBack(e.currentTarget) || pointerPressActive(document))) e.preventDefault()
       }}
       onKeyDown={(e) => { props.onKeyDown?.(e); sortable?.onKeyDown(e); pointerFocusGuard.onKeyDown(e) }}
       onBlur={(e) => { props.onBlur?.(e); pointerFocusGuard.onBlur(e) }}
