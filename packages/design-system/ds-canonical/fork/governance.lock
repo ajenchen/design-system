@@ -1383,7 +1383,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/9791c85388d2e2e2bd564e2550fadc3351c4c960a47ce838098afcba7544eb90.blob",
-      "sha256": "a5d2c57fa046310b3bd18af0c3f6388962798d984edb08af021ebcfcc32cb1e7",
+      "sha256": "04678067fdfed8c42a9339becee92f24c1b9b34bd185b24854b47c47a2a52f16",
       "source": "scripts/verify-upgrade-evidence.mjs",
       "classification": null,
       "destination": "scripts/verify-upgrade-evidence.mjs"

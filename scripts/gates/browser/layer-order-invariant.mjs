@@ -651,7 +651,7 @@ const findEntry = (re) => Object.values(index.entries).find((e) => e.type === 's
 const DEMO = findEntry(/agentpanel.*--url-registry-demo$/)
 const DIALOG_FORM = findEntry(/components-dialog-.*--with-form$/)
 if (!DEMO || !DIALOG_FORM) {
-  console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:找不到 story(網址註冊表示意 ${DEMO ?? '缺'} / Dialog 表單 ${DIALOG_FORM ?? '缺'})`)
+  console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:找不到 story(UrlRegistryDemo ${DEMO ?? '缺'} / Dialog 表單 ${DIALOG_FORM ?? '缺'})`)
   await server.stop()
   process.exit(1)
 }

@@ -30,7 +30,7 @@
  * 包含塊用閘自己插進去的量尺量:跟 sonner 清單 <ol> 同一個父層、`position: fixed; inset: 0`(與清單同一個包含塊)——
  * 一般頁面 = 視窗;Storybook docs 頁每則 story 的外框有 transform,包含塊是那個外框(Storybook 造成,不是 DS 行為)。
  *
- * 輸出的範圍代號:C = 靜態(C1–C7);真建置 N 沒有代理(Toast「點擊觸發通知」)/ D 代理並排(網址註冊表示意,1440×900,新增任務 → 建立)/
+ * 輸出的範圍代號:C = 靜態(C1–C7);真建置 N 沒有代理(Toast「點擊觸發通知」)/ D 代理並排(UrlRegistryDemo,1440×900,新增任務 → 建立)/
  * O 接 D 把視窗縮成 900(畫布放不下舞台最小 600 + 面板最小 360 → 代理浮層)/ F 面板關著、入口鈕在家 / S 入口鈕鍵盤 → 貼邊 / K 入口鈕在家、整頁可捲、捲 60 /
  * P AgentPanel「展示」docs 頁(包含塊是 story 外框)。每個情境另印「報告(不判定)」:Toast 與面板 / 輸入盒 / 入口鈕相交多少 —— 甲 = 疊在上面是刻意的。
  * 對照實測(2026-10-13):本閘對 6b5d8b61 的建置(a6976432 的舞台版)跑,D 離右 441 / F 離下 89 / K 離下 149 / P 離右 402 全紅、N / O / S 綠、
@@ -238,7 +238,7 @@ const DEMO = findEntry('story', /agentpanel.*--url-registry-demo$/)
 const TOAST = findEntry('story', /components-toast-.*--interactive$/)
 const DOCS = findEntry('docs', /agentpanel-展示--docs$/)
 if (!DEMO || !TOAST || !DOCS) {
-  console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:找不到 story / docs(網址註冊表 ${DEMO ?? '缺'} / Toast 點擊觸發通知 ${TOAST ?? '缺'} / AgentPanel 展示 docs ${DOCS ?? '缺'})`)
+  console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:找不到 story / docs(UrlRegistryDemo ${DEMO ?? '缺'} / Toast 點擊觸發通知 ${TOAST ?? '缺'} / AgentPanel 展示 docs ${DOCS ?? '缺'})`)
   await server.stop()
   process.exit(1)
 }
@@ -502,7 +502,7 @@ await scenario('K', DEMO, PANEL, async () => {
   if (opened) {
     if (SELFTEST) await page.evaluate(STAGE_PLACEMENT, { PANEL, FAB, PROBE_ATTR, BASE, MOBILE_BASE })
     try {
-      // 網址註冊表示意是 docs 頁上唯一的行內 #demo-new-task;用 DOM 的 click / 原生 value setter:docs 頁上同時有十幾則 story,
+      // UrlRegistryDemo 是 docs 頁上唯一的行內 #demo-new-task;用 DOM 的 click / 原生 value setter:docs 頁上同時有十幾則 story,
       // Playwright 的可操作性判定會被別則的浮層擋住,而這裡要驗的是落點,不是點擊路徑(點擊路徑由 D 情境與 agent-url-registry-demo 閘負責)。
       const button = page.locator('#demo-new-task').first()
       await button.evaluate((b) => b.scrollIntoView({ block: 'center' }))

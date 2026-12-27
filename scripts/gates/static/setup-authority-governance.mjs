@@ -29,7 +29,6 @@ import {
 
 export const AUTHORITY_SETUP_COMMAND = 'node scripts/gates/static/setup-authority-governance.mjs'
 export const AUTHORITY_DEPENDENCY_SETUP_COMMAND = 'node scripts/gates/static/setup-authority-governance.mjs --dependencies-only'
-export const AUTHORITY_RUNTIME_VERIFY_COMMAND = 'node scripts/gates/static/setup-authority-governance.mjs --verify-runtime'
 export const AUTHORITY_MINIMUM_NODE_VERSION = GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION
 // DS 自己這棵樹鎖的 npm(BL-582 起 11.21.3)。`--root=<參考樹>` 裝的是舊 commit,那棵樹鎖的是它當時的 npm(0.1.0-beta.166 以前 = 11.19.0),
 // 只要求是認證清單之一、且 packageManager / 鎖檔根 / npm 本體三處一致 —— 與修補層歷史釘版只給參考樹的道理相同。

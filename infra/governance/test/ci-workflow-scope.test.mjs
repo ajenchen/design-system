@@ -66,7 +66,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-11-27:verify-browser-datepicker-range-underline(自 verify-browser-horizontal-overflow;原 job 在 PR #174 0d2de1b5 跑 25.3 分撞上限被取消)。
   // 2026-11-27:verify-browser-focus-inputs(自 verify-browser-interaction;原 job 在 PR #174 8a508469 跑 25.2 分撞上限被取消,瀏覽器閘那一步 1394 秒)。
   // 2026-12-03(BL-214 (C)):verify-browser-range-latest(新 job,範圍內最新依賴上跑原始碼 harness 閘;下方另驗)。
-  // 2026-12-04(BL-114):verify-browser-film(新 job,產品宣傳影片技能的真 Chromium 實拍 self_clocked.sh + 突變紅面 + 五支 numpy / Pillow / ffmpeg 自測;理由與估計牆鐘在 ci.yml 該 job 檔頭)。
+  // 2026-12-04(BL-114):verify-browser-film(新 job,產品宣傳影片技能的真 Chromium 實拍 self_clocked.sh + 突變紅面 + 五支 numpy / Pillow / ffmpeg 自測;理由與實測時間在 ci.yml 該 job 檔頭)。
   // 2026-12-04(BL-230):verify-authority-candidate 從退役的 governance-anchor.yml(pull_request_target)搬進來;只在 pull_request 跑、
   // 提示性(刻意不在下面的 fan-in needs 裡:base 的驗證程式不認得候選之後才登記的形狀,放進必過會自鎖),形狀由 audit-workflow-security 的 WF-BASE-VERIFIER 守。
   // 2026-12-04(BL-168 第 0 項):verify-browser-datatable-baseline(新 job,DataTable 逐像素基準對照閘,六片 matrix;成本實測在 ci.yml 該 job 檔頭)。
@@ -114,13 +114,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-11-03:verify-browser-nested-dismiss(自 verify-browser-overlay)沿用原 job 的 25(不是調高):浮層點外關閉閘的判定 + 對照組疊進原 job
   // 估 +13 分 ≈ 29 分會撞上限;拆出來兩格 matrix 各跑一半突變(實測與估計記在 ci.yml 該 job 檔頭)。
   // 2026-11-05:verify-browser-sidebar-keyboard(自 verify-browser-field-dialog-steps)沿用原 job 的 25(不是調高):原 job 三次 CI 24.6 / 24.1 /
-  // 25.3 分(最後一次撞上限被取消),側欄鍵盤一支 464–517 秒(實測記在 ci.yml 該 job 檔頭)。
+  // 25.3 分(最後一次撞上限被取消),側欄鍵盤一支 464–517 秒。
   // 2026-11-12:verify-browser-layout(自 verify-browser-field-dialog-steps)沿用原 job 的 25(不是調高):原 job 在 PR #172 9126e95b 撞上限被取消
   //(前一次綠 21.6 分),版面間距 / 密度 / 浮層標題區十支合計 515 秒 + 從 interaction 搬來的水平溢出閘。
   // 2026-11-14:verify-browser-horizontal-overflow(自 verify-browser-layout)沿用原 job 的 25(不是調高):水平溢出閘加了夾具那一段(A7 ②),
   // 原 job 在 1859b728 那一輪 19 分 45 秒 / 上限 25;本機 146 秒。
   // 2026-11-14:verify-browser-doc-headings(新 job,A7 ⑤ 說明頁標題全站盤點)25:同 sweeps 的全 story 掃描等級(一趟半再加重畫),
-  // 本機並行 4 主跑 216–300 秒(實測記在 ci.yml 該 job 檔頭)。
+  // 本機並行 4 主跑 216–300 秒。
   // 2026-11-17:verify-browser-layout-edges(新 job,A102 容器底距全站盤點)25:同 doc-headings 的全 story 掃描等級(另加每個觸發點重開一次、
   // 一般按鈕 / 選單項目逐一點),不分片本機 721 秒 → 同一個 job 開兩格 matrix(--shard 0/2、1/2,照 escape-focus-control 的做法,不調高上限)。
   // 兩格都要帶 --shard 跑主閘與 --selftest(只准變少與 selftest 由閘自己限定在第 0 片)。
@@ -191,7 +191,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   }
   // 2026-11-29(BL-046):verify-browser-datatable-handles 與 verify-browser-field-dialog-steps 各拆兩格 matrix(part a / b;同 verify-browser-sweeps,
   // 不調高上限、job id 不變)。main a40acfca(run 46263205935)兩個 job 23.4 / 21.8 分 = 上限 94% / 87%;切法照逐支實測耗時、不照支數
-  //(2026-11-29 本機逐支計時,數字記在 ci.yml 各 job 檔頭):handles = 第 a 格多重排序 + dpr1 感知迴圈(本機 241 秒)/ 第 b 格其餘各支(248 秒);
+  //(2026-11-29 本機逐支計時):handles = 第 a 格多重排序 + dpr1 感知迴圈(本機 241 秒)/ 第 b 格其餘各支(248 秒);
   // field-dialog-steps = 第 a 格 Field / Dialog 七支(216 秒)/ 第 b 格分頁插槽 / 選單訊息列 / Steps / 虛擬捲動 / Devmode + 「改到的元件」視覺稽核(178 秒 + 4–88 秒);第 a 格 2026-12-26 再拆成 a / c。
   // 守:每支閘只在它那一格跑(兩格都跑 = 一次 CI 跑兩次;放錯格 = 切法跟實測對不上)、Chromium 安裝是兩格共用的一步、
   // 感知迴圈的截止時刻跟著感知迴圈那一格而且感知迴圈排在那一步最後(截止之後不能再接別的閘)、兩格上傳的 artifact 名不同(同一輪重名,第二格的上傳會失敗)。
@@ -244,7 +244,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['field-text-left-edge', 'combobox-single-path']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     for (const alias of ['field-open-border', 'reading-context']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     fieldEdges.onlyIn(/^node scripts\/gates\/browser\/reading-context-invariant\.mjs --selftest$/, 'b')
-    // 2026-12-05:verify-browser-datatable 同一做法拆兩格(PR #187 ab585208 那一輪 25.5 分撞上限被取消;逐段時間戳與切法記在 ci.yml 該 job 檔頭)。
+    // 2026-12-05:verify-browser-datatable 同一做法拆兩格(PR #187 ab585208 那一輪 25.5 分撞上限被取消)。
     // 2026-12-26:跟 main 比的三支捲動閘全在 verify-browser-datatable-pinned(a = 釘選區滾輪、b = 合成手勢 / 真滾輪 / 錯位),證據 artifact 跟著閘走。
     // 2026-12-24:捲動成本(要單獨跑)從 a 移到 c —— 疊在一起到 21.6 分。
     {

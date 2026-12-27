@@ -32,7 +32,7 @@
  *         真的不見了,免得蓋到下一格;page.mouse.move 到頭像正中央 → settleAfterInteraction → 讀 DOM / elementFromPoint →
  *         page.screenshot(clip) 用 pngjs 解碼、pixelmatch 比。每格包一層固定高的 `data-sole-person-case`(整數高),兩格頭像的小數位相同,
  *         光柵化結果才可比。沒有固定睡眠當「已滑過」「已就緒」的代理。
- *   --selftest: 判定表(純函式,不開瀏覽器):正確形狀必綠;修前形狀(有移除鈕 / × 位置是按鈕 / 像素不同 / 頭像位置不同)各自必紅;
+ *   --selftest: 先過判定表(純函式),再開瀏覽器跑一趟完整判定與突變(見下面「用法」)。判定表:正確形狀必綠;修前形狀(有移除鈕 / × 位置是按鈕 / 像素不同 / 頭像位置不同)各自必紅;
  *         缺量測、儀器對照沒看到 × 必判儀器失效;對照組判定(controlRedEnough)缺任何一族必判沒紅。
  * 用法:node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs [--static=<storybook-static dir>] [--selftest [--shard=<k>/<n>]]
  *   `--selftest` 已含一趟完整判定,不必再跑一次判定模式。`--shard=<k>/<n>`(CI matrix 用):第 0 片 = 判定表 + 整趟判定(原始碼段、storybook 那一段)+ 分到的突變,其他片只跑分到的突變(怎麼分:`scripts/lib/ds-source-rows.mjs` sourceMutantShards)。

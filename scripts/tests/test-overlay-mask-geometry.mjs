@@ -320,7 +320,7 @@ test('新產生器:有洞 = mask-image 畫法 + 命中區;畫法與命中區逐�
     assert.deepEqual(maskPaintViolations([{ where: name, clip: 'none', maskImage: shape.paint.maskImage, hasHitLayer: true }]), [], name)
     assert.deepEqual(mismatches(c.W, c.H, c.holes, shape), [], `${name}:逐點`)
     assert.deepEqual(seams(c.W, c.H, c.holes, shape), [], `${name}:拼塊只重疊、不相接`)
-    // 命中區解析得出外框與洞(網址註冊表 S8 / S10、並存對話框 AS 段讀它)
+    // 命中區解析得出外框與洞(UrlRegistryDemo 的 S8 / S10、並存對話框 AS 段讀它)
     const geo = maskClipGeometry(shape.hitPath)
     assert.equal(geo.parsed, true, `${name}:解析 ${shape.hitPath}`)
     assert.equal(geo.format, 'keyhole', name)

@@ -30,6 +30,7 @@ import {
 import { RELEASE_BODY_HARD_MAX } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { formatCoverageVerdict, missingWorkflowFiles, parseWorkflowTree } from '../../tools/release-source-coverage.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
+import { releaseTagCommitSteps } from '../../lib/release-tag-commit.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 let passed = 0
@@ -144,6 +145,32 @@ for (const version of ['0.1.0-beta.157', '0.1.0-beta.158', '0.1.0-beta.159']) {
 // (五) BL-474:說明經標準輸入交給 gh,不放進單一 argv。錨:0.1.0-beta.162(run 49067202105)帳本說明 132,301 位元組,
 // 以 --notes 傳 → Linux 單一參數上限 131,072(MAX_ARG_STRLEN)→ spawn E2BIG,印「failed (exit null): 」空白。
 const EXPECTED = { tag: 'v0.1.0-beta.999', repository: 'o/r', gitHead: HEAD }
+
+// ── 發布標籤指到哪個 commit(npm 發布與 GitHub Release 共用 scripts/lib/release-tag-commit.mjs)──
+const tagCommit = (replies) => {
+  const asked = [], steps = releaseTagCommitSteps('o/r', 'v1/β')
+  let step = steps.next()
+  while (!step.done) { asked.push(step.value); step = steps.next(replies[asked.length - 1]) }
+  return { commit: step.value, asked }
+}
+const SHA_A = 'a'.repeat(40), SHA_B = 'b'.repeat(40), refTo = (type, sha) => ({ object: { type, sha } })
+check('標籤直接指 commit:讀兩次同一個路徑、標籤名的斜線保留其餘編碼', () => {
+  const ref = 'repos/o/r/git/ref/tags/v1/%CE%B2'
+  assert.deepEqual(tagCommit([refTo('commit', SHA_A), refTo('commit', SHA_A)]), { commit: SHA_A, asked: [ref, ref] })
+})
+check('附註標籤:再讀一次標籤物件,回它指的 commit', () => {
+  const { commit, asked } = tagCommit([refTo('tag', SHA_B), { tag: 'v1/β', ...refTo('commit', SHA_A) }, refTo('tag', SHA_B)])
+  assert.equal(commit, SHA_A)
+  assert.equal(asked[1], `repos/o/r/git/tags/${SHA_B}`)
+})
+for (const [why, replies, pattern] of [
+  ['中途被移走', [refTo('commit', SHA_A), refTo('commit', SHA_B)], /moved during remote verification/],
+  ['附註標籤指到另一個標籤', [refTo('tag', SHA_B), { tag: 'v1/β', ...refTo('tag', SHA_A) }], /does not directly target a commit/],
+  ['附註標籤的名字不是這一個', [refTo('tag', SHA_B), { tag: 'v2', ...refTo('commit', SHA_A) }], /does not directly target a commit/],
+  ['指到 tree', [refTo('tree', SHA_A)], /unsupported Git object type/],
+  ['讀不到', [null], /unsupported Git object type/],
+  ['commit 編號不完整', [refTo('commit', 'abc'), refTo('commit', 'abc')], /did not resolve to a full commit ID/],
+]) check(`標籤${why} → 停`, () => assert.throws(() => tagCommit(replies), pattern))
 const longestArg = (args) => Math.max(...args.map((arg) => Buffer.byteLength(arg)))
 check('建 Release:說明超過單一參數上限也不進 argv,改經標準輸入', () => {
   // 位元組數超過單一參數上限、字元數不超過 GitHub 的上限(一個中文字 3 位元組)
@@ -316,4 +343,4 @@ check('預設的封閉 git(gitRead)讀得完真 HEAD 的帳本(已超過 Node �
   assert.equal(JSON.stringify(notes.ledger), JSON.stringify(JSON.parse(shown.stdout)), 'gitRead 讀到的帳本與整份帳本相同')
 })
 
-console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5、BL-486 release-source 5、共用緩衝上限 1;Recover 那格另驗刪掉之後不引用)`)
+console.log(`✓ release-github-release 受管 workflow 檔段:${passed} 格全過(偵測 5、讀不到丟錯 6、說明與讀回 5、接線 1、真 tag 3、BL-474 argv 5、BL-486 release-source 5、共用緩衝上限 1、發布標籤指到哪個 commit 8;Recover 那格另驗刪掉之後不引用)`)

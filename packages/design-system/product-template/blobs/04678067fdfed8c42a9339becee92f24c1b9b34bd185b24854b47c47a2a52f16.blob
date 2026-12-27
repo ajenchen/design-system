@@ -75,7 +75,6 @@ import {
   verifiedRuntimeForInstalledTree,
 } from './lib/verified-exact-npm-runtime.mjs'
 import {
-  REVIEWED_CONTROL_PLANE_UPDATE_ROUTE,
   packageScriptsAreIdentical,
   requiresReviewedControlPlaneUpdate,
 } from './lib/consumer-control-plane-policy.mjs'

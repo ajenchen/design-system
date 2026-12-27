@@ -296,18 +296,6 @@ function closedGit(root, args, label) {
   return result.stdout
 }
 
-// Live reconciler readback still needs this generic checkout identity guard
-// after the one-time Genesis challenge issuer has been retired.
-export function verifyGitCheckoutIdentity(root, { head, tree, label }) {
-  const identity = closedGit(root, ['rev-parse', 'HEAD^{commit}', 'HEAD^{tree}'],
-    `${label} identity readback`).trim().split('\n')
-  invariant(identity.length === 2 && identity[0] === head && identity[1] === tree,
-    `${label} checkout does not match the declared commit/tree`)
-  invariant(closedGit(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all'],
-    `${label} worktree readback`).length === 0,
-  `${label} checkout contains uncommitted or untracked bytes`)
-}
-
 export async function verifyPrivilegedChange({
   trustedRoot,
   candidateRoot,

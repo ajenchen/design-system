@@ -6,7 +6,7 @@ import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scr
  * 資料工具列 —— 整頁示範用的「左搜尋 / 右操作」零件(2026-09-16)。
  *
  * SSOT:`patterns/action-bar/action-bar.spec.md`「七、空間不足時的降級」的「搜尋框」小節。
- * 四支整頁示範(DataTable WithBulkActions / Roadmap、AppShell 主側欄+分頁、AgentPanel URL 註冊表)原本各抄一份同樣的 markup,
+ * 四支整頁示範(DataTable WithBulkActions / Roadmap、AppShell 主側欄+分頁、AgentPanel UrlRegistryDemo)原本各抄一份同樣的 markup,
  * 搜尋框外層 `flex-1 max-w-sm` 沒有明確下限 —— 瀏覽器排版預設「格子不得比自己的內容窄」
  * (CSS Flexbox §4.5 automatic minimum size,https://www.w3.org/TR/css-flexbox-1/#min-size-auto),
  * 而原生 `<input>` 內建約 20 字元寬,整顆搜尋框卡在 204px 縮不下去;工具列又不換行、不裁切,所以空間不夠時整列往右溢出,

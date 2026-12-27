@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "ccf865265bcf20a26ff136cea0108e507828289fbda71c89def2210ab6ba7703",
+      "sha256": "af9b3a5a6296909c61522d24e17dddc6c45fad70f76e60261d8c6708a4211996",
       "mode": "644"
     },
     {
@@ -1805,7 +1805,7 @@
     },
     {
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "sha256": "a5d2c57fa046310b3bd18af0c3f6388962798d984edb08af021ebcfcc32cb1e7",
+      "sha256": "04678067fdfed8c42a9339becee92f24c1b9b34bd185b24854b47c47a2a52f16",
       "mode": "644"
     },
     {

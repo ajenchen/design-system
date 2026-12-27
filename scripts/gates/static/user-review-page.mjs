@@ -2103,8 +2103,6 @@ export function framedCrop(buf, diffBox) {
   }
   return PngImage.sync.write(out)
 }
-/** PNG 的寬高(只讀檔頭以外照解,夠用)。 */
-export const pngSize = (buf) => { const p = PngImage.sync.read(buf); return { width: p.width, height: p.height } }
 export const CARD_BODY_MAX = 120
 /** 「量到」那一行另計(數字對規則),不佔正文。 */
 export const CARD_MEASURED_MAX = 60
