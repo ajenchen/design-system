@@ -1633,15 +1633,15 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--focus-cell",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。實量:元素 740、幾何 0、class 3、style 0、像素 0",
-      "measured": { "elements": "740", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 21 塊)。實量:元素 740、幾何 21、class 3、style 1、像素 0",
+      "measured": { "elements": "740", "geo": 21, "class": 3, "style": 1, "pixels": 0 }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--focus-cell-probe",
-      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行",
-      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。實量:元素 741、幾何 0、class 3、style 0、像素 0",
-      "measured": { "elements": "741", "geo": 0, "class": 3, "style": 0, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1226 欄位標籤裡沒有空白的長字在字中斷行 + BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "FieldLabel(field.tsx)的標籤、包住字與必填記號的那一層、字本身各多斷行與可縮的 class(break-words / min-w-0 max-w-full / min-w-0):標籤裡沒有空白的長字超過寬度時在字中斷行,不再撐出表單。這一則的標籤一行放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 21 塊)。實量:元素 741、幾何 21、class 3、style 1、像素 0",
+      "measured": { "elements": "741", "geo": 21, "class": 3, "style": 1, "pixels": 0 }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--in-field-width-contract",
@@ -1879,9 +1879,9 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--roadmap-perf-budget",
-      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露",
-      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。實量:元素 1842、幾何 0、class 14、style 32、像素 0",
-      "measured": { "elements": "1842", "geo": 0, "class": 14, "style": 32, "pixels": 0 }
+      "change": "0.1.0-beta.168 頭像疊的留縫遮罩多一段移除鈕 + BL-1297 標籤與頭像列照分到的寬露 + BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "堆疊頭像用遮罩替右邊那一位留縫;同一個遮罩多接一段給移除鈕,滑到頭像、× 出現時才讓開。沒有滑過的畫面不變,只有頭像外層的 class 與它帶的變數變。另外,標籤與頭像列不再寫量寬的變數 --tag-max-inline-size(overflow-tag-list.tsx),由分到的寬決定露幾個;放得下時畫面不變。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 33 塊)。實量:元素 1842、幾何 33、class 14、style 33、像素 0",
+      "measured": { "elements": "1842", "geo": 33, "class": 14, "style": 33, "pixels": 0 }
     },
     {
       "key": "stories|design-system-components-datatable-展示--inline-edit",
@@ -2083,9 +2083,9 @@
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--subtask-move-virtual-pinned",
-      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏",
-      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。實量:元素 865 → 874、幾何 586、class 472、style 308、像素 0",
-      "measured": { "elements": "865 → 874", "geo": 586, "class": 472, "style": 308, "pixels": 0 }
+      "change": "0.1.0-beta.168 BL-1445 樹狀表的層級給讀屏 + BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "樹狀表第 2 層以下的第一格,開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px、不佔位,畫面不變。它後面的元素逐個對位時錯開,所以位置、class、style 的數字大;截圖一個像素都沒差。另外用一份會略過它的副本量過,其餘位置、class、style 都對得上。【BL-1451】墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 多 7 塊;其餘的骨架排在讀屏用的圖後面,原本就算在錯開的數字裡)。實量:元素 865 → 874、幾何 593、class 472、style 309、像素 0",
+      "measured": { "elements": "865 → 874", "geo": 593, "class": 472, "style": 309, "pixels": 0 }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--tree-openable-title-probe",
@@ -2110,6 +2110,60 @@
       "change": "0.1.0-beta.168 BL-1450 載入中的表底邊只有一條線",
       "reason": "載入中而且有外框的表,最後一列的底線原本貼著外框,底邊看起來是兩條線,資料到了又變回一條;現在骨架少畫最後 1px,底邊從頭到尾一條(data-table.tsx 載入中那一段)。看過前後兩張圖,只有底邊那一排像素變。實量:元素 177 幾何 8 class 0 style 1 像素 764",
       "measured": { "elements": "177", "geo": 8, "class": 0, "style": 1, "pixels": { "within": [14, 452, 785, 460] } }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-actions-varying-width",
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 20 塊)。實量:元素 1309、幾何 20、class 0、style 2、像素 0",
+      "measured": { "elements": "1309", "geo": 20, "class": 0, "style": 2, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--spreadsheet-cursor-contract",
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 15 塊)。實量:元素 488、幾何 15、class 0、style 1、像素 0",
+      "measured": { "elements": "488", "geo": 15, "class": 0, "style": 1, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--virtual-scroll",
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 21 塊)。實量:元素 1025、幾何 21、class 0、style 1、像素 0",
+      "measured": { "elements": "1025", "geo": 21, "class": 0, "style": 1, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--row-drag-with-virtualization",
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 20 塊)。實量:元素 1023、幾何 20、class 0、style 2、像素 0",
+      "measured": { "elements": "1023", "geo": 20, "class": 0, "style": 2, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-設計原則--virtual-scroll-rule",
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 13 塊)。實量:元素 459、幾何 13、class 0、style 1、像素 0",
+      "measured": { "elements": "459", "geo": 13, "class": 0, "style": 1, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--container-height",
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 17 塊)。實量:元素 1072、幾何 17、class 0、style 1、像素 0",
+      "measured": { "elements": "1072", "geo": 17, "class": 0, "style": 1, "pixels": 0 }
+    },
+    {
+      "key": "stories-lg|design-system-components-datatable-展示--pinned-columns",
+      "change": "0.1.0-beta.168 BL-1451 墊底骨架當下跟上捲動盒的高",
+      "reason": "墊在表格最下面的骨架(data-table.tsx)現在捲動盒一變高、變矮就當下跟上;比對用的基準裡,它在寬鬆密度下比捲動盒短 8px(捲快時底邊會露出底色),現在一樣高。只有骨架色條的高與下緣留白各差 8px,停著不動時看不到它,截圖一個像素都沒差。變的筆數等於骨架色條的塊數,另外只拿掉這一處改動重建一份比過,差的就是這些(這一則 29 塊)。實量:元素 1506、幾何 29、class 0、style 3、像素 0",
+      "measured": { "elements": "1506", "geo": 29, "class": 0, "style": 3, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-sidebar-展示--long-group-titles",
+      "change": "0.1.0-beta.168 BL-1450 細列上的樹由側欄自己藏",
+      "reason": "範例拿掉手動加在群組上的隱藏 class,改由側欄自己藏(tree-view.spec.md「Sidebar icon 模式下 TreeView 的行為」);側欄展開時這個 class 本來就沒有作用,畫面不變。實量:元素 379、幾何 0、class 2、style 0、像素 0",
+      "measured": { "elements": "379", "geo": 0, "class": 2, "style": 0, "pixels": 0 }
+    },
+    {
+      "key": "stories|design-system-components-appshell-展示--long-table-with-agent-entry",
+      "change": "0.1.0-beta.168 BL-1450 細列上的樹由側欄自己藏",
+      "reason": "外框範例共用的側欄(_demo-helpers.tsx):範例拿掉手動加在群組上的隱藏 class,改由側欄自己藏(tree-view.spec.md「Sidebar icon 模式下 TreeView 的行為」);側欄展開時這個 class 本來就沒有作用,畫面不變。實量:元素 1217、幾何 0、class 1、style 0、像素 0",
+      "measured": { "elements": "1217", "geo": 0, "class": 1, "style": 0, "pixels": 0 }
     }
   ],
   "rewrites": [
