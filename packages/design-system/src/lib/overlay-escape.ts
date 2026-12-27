@@ -45,6 +45,7 @@
  *     window 捕獲監聽搬來 —— 全 DS 只准有一個「這一下 Esc 該不該關浮層」的判定點。
  */
 
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
@@ -301,8 +302,7 @@ export function useEscapeRegion(
   rootRef: React.RefObject<HTMLElement | null>,
   options: { onEscapeClose?: () => void } = {},
 ): void {
-  const closeRef = React.useRef(options.onEscapeClose)
-  closeRef.current = options.onEscapeClose
+  const closeRef = useLatest(options.onEscapeClose)
   React.useEffect(() => {
     const onKeyDownCapture = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
@@ -331,5 +331,5 @@ export function useEscapeRegion(
     }
     window.addEventListener('keydown', onKeyDownCapture, { capture: true })
     return () => window.removeEventListener('keydown', onKeyDownCapture, { capture: true })
-  }, [rootRef])
+  }, [closeRef, rootRef])
 }

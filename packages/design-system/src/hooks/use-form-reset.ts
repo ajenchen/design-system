@@ -1,3 +1,4 @@
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 
 /**
@@ -10,7 +11,8 @@ import * as React from 'react'
  * - Radix 的 Checkbox、Switch、RadioGroup、Slider 自己也聽 reset,放回的是「掛上當時」的值,切過檢視或換過預設值之後就不是現在的預設;
  *   用它們的元件在 reset 期間不收它回報的值(`isFormResetting`)。
  * - 純顯示時沒有表單元素可以問,沿用最後一次所在的表單:檢視時重設、切回編輯的同一次更新裡重設,都有人在聽。
- * - 現在的預設值在重畫時就記下(`latest`),換預設值的同一次更新裡重設也用新的。
+ * - 現在的預設值換上畫面時記下(`latest`;比同一次更新裡產品的 layout effect、ref 早),換預設值的同一次更新裡重設也用新的。
+ *   不在重畫當下記:`startTransition` 換到另一筆、還在載入時,重設畫面上這一筆會放回另一筆的預設。
  *
  * @param node 欄位裡的一個元素(問它在哪張表單)
  * @param onReset 放回預設值;使用端自己控制值時給 null
@@ -18,8 +20,7 @@ import * as React from 'react'
  * @param formId 使用端的 `form` 屬性;元素自己帶著它的(原生 input)不用給,Radix 只交給隱形 input 的(Checkbox、Switch、RadioGroup、Slider)要給
  */
 export function useFormReset(node: React.RefObject<Element | null>, onReset: (() => void) | null, remountKey?: unknown, formId?: string) {
-  const latest = React.useRef(onReset)
-  latest.current = onReset
+  const latest = useLatest(onReset)
   const formRef = React.useRef<HTMLFormElement | null>(null)
   const enabled = onReset !== null
   React.useEffect(() => {
@@ -51,7 +52,7 @@ export function useFormReset(node: React.RefObject<Element | null>, onReset: (()
       root.removeEventListener('reset', putBack)
       form.removeEventListener('reset', putBackLater, true)
     }
-  }, [node, enabled, remountKey, formId])
+  }, [node, enabled, remountKey, formId, latest])
 }
 
 /** 表單重設的那一下剛跑完,晚到的還在補(見 `putBackLater`) */

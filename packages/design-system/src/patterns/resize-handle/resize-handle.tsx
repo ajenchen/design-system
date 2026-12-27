@@ -1,3 +1,4 @@
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { hasModifier } from '@/design-system/lib/modifier-keys'
@@ -116,13 +117,12 @@ export const ResizeHandle = React.forwardRef<HTMLSpanElement, ResizeHandleProps>
     const sign = position === 'end' ? 1 : -1
     const [dragging, setDragging] = React.useState(false)
     const dragRef = React.useRef<{ start: number; startValue: number; pointerId: number; emitted: boolean } | null>(null)
-    const latest = React.useRef({ value, min, max, onValueChange, onValueCommit, onDraggingChange })
-    latest.current = { value, min, max, onValueChange, onValueCommit, onDraggingChange }
+    const latest = useLatest({ value, min, max, onValueChange, onValueCommit, onDraggingChange })
 
     const clamp = React.useCallback((next: number) => {
       const upper = latest.current.max
       return Math.max(latest.current.min, upper == null ? next : Math.min(upper, next))
-    }, [])
+    }, [latest])
 
     const handlePointerDownCapture = (e: React.PointerEvent<HTMLSpanElement>) => {
       onPointerDownCapture?.(e)

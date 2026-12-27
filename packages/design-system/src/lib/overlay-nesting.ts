@@ -31,6 +31,7 @@
  * 只有最上層收 Esc(跨元件樹照樣成立);新的一層剛掛上、下面還沒重繪的空檔由 `lib/overlay-escape.ts` 在 `Esc` 交給各層之前請它們重判。
  */
 
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { attachOverlayScrollHandoff } from '@/design-system/lib/overlay-scroll-handoff'
@@ -135,11 +136,10 @@ export function useOverlayLayer<T extends Element>(
   anchor: (node: T) => Element | null,
   forwardedRef?: React.Ref<T>,
 ): (node: T | null) => void {
-  const latest = React.useRef(anchor)
-  latest.current = anchor
+  const latest = useLatest(anchor)
   const release = React.useRef<(() => void) | null>(null)
   return useComposedRefs<T>(React.useCallback((node: T | null) => {
     release.current?.()
     release.current = node ? registerOverlayLayer(node, () => latest.current(node)) : null
-  }, []), forwardedRef)
+  }, [latest]), forwardedRef)
 }

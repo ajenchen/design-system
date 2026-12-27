@@ -1,3 +1,4 @@
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 import { flushSync } from 'react-dom'
 
@@ -139,8 +140,7 @@ export function useTruncated<E extends HTMLElement = HTMLElement>(
 
   // measure 每 render 可能是新 closure(consumer inline);收進 ref 讓 effect 不因它重訂閱,
   // 但 RO 回呼仍讀到最新版。
-  const measureRef = React.useRef(measure)
-  measureRef.current = measure
+  const measureRef = useLatest(measure)
   /** 上次提交時的文字;null = 剛(重新)訂閱,那一輪自己會量 */
   const textRef = React.useRef<string | null>(null)
   const remeasureRef = React.useRef<(() => void) | null>(null)

@@ -21,6 +21,7 @@
  * 沒有啟用的浮層不掛任何監聽、不讀 DOM(Tooltip 包在表格每一格裡,關著時只多幾個 hook)。
  */
 
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from "react"
 import { flushSync } from "react-dom"
 import {
@@ -142,8 +143,7 @@ export function resolvePlacement(o: Options, reference: OverlayReference, size: 
 export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   const active = options.enabled && (!!options.fieldAlign || judgesSide(options))
   const [placement, setPlacement] = React.useState<ResolvedOverlayPlacement | null>(null)
-  const latest = React.useRef({ ...options, active })
-  latest.current = { ...options, active }
+  const latest = useLatest({ ...options, active })
   const watching = React.useRef<{ node: HTMLElement; stop: () => void } | null>(null)
   const unwatch = React.useCallback(() => { watching.current?.stop(); watching.current = null }, [])
   const nodeRef = React.useRef<HTMLElement | null>(null)
@@ -206,7 +206,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     if (++pace.turns > MAX_TURNS_PER_FRAME) { pace.later = setTimeout(evaluate); return }
     pace.shown = shown
     setPlacement(next)
-  }, [openHeights])
+  }, [latest, openHeights])
   const attach = React.useCallback((node: T | null) => {
     nodeRef.current = node
     if (!node) { queueMicrotask(() => { if (watching.current?.node !== nodeRef.current) unwatch() }); return }
@@ -222,7 +222,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     sizes?.observe(node)
     watching.current = { node, stop: () => { stop(); sizes?.disconnect() } }
     evaluate()
-  }, [evaluate, unwatch])
+  }, [evaluate, latest, unwatch])
   // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣
   const { side, align, sideOffset, avoidCollisions, fieldAlign, lockedSide } = options
   const padding = typeof options.collisionPadding === "number" ? options.collisionPadding : "object"

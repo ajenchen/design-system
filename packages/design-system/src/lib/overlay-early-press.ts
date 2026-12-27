@@ -12,6 +12,7 @@
  * Dialog / Sheet 不接:它們蓋住整頁,這麼早的一下是衝著蓋住前的畫面按的,照現況不動作,不拿來關掉剛開的對話框。
  */
 
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 
 const deaf = new WeakMap<Element, boolean>()
@@ -33,8 +34,7 @@ export const isOverlayDeaf = (node: Element): boolean => deaf.get(node) === true
  * 等 click 才收的浮層(Popover)自己判,見 popover.tsx `useDroppedOutsidePress`。
  */
 export function useEarlyOutsidePress(onMissed: (press: PointerEvent) => void) {
-  const latest = React.useRef(onMissed)
-  latest.current = onMissed
+  const latest = useLatest(onMissed)
   const [handled] = React.useState(() => new WeakSet<Event>()) // 弱引用:事件指著關掉的那一份,留著就收不回記憶體
   const attach = React.useCallback((node: HTMLElement | null) => {
     const win = node?.ownerDocument.defaultView
@@ -61,7 +61,7 @@ export function useEarlyOutsidePress(onMissed: (press: PointerEvent) => void) {
     doc.addEventListener('pointerdown', onCapture, true)
     win.addEventListener('pointerdown', onBubble)
     win.setTimeout(() => { win.setTimeout(stop, 0) }, 0)
-  }, [handled])
+  }, [handled, latest])
   return { attach, noteHandled: React.useCallback((event: Event) => { handled.add(event) }, [handled]) }
 }
 

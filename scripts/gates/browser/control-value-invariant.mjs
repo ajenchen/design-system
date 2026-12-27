@@ -9,6 +9,7 @@
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「可以改的時候送得出值的控件(給了 `name`),唯讀時照舊送同一個值;停用的不送」
  * @implements packages/design-system/src/components/Input/input.spec.md#寬度(`width`;Auto-width AR46,2026-04-21) 「寬度上限 = 父容器可用寬(wrapper `inline-flex w-auto max-w-full`);超過後 input 不再增寬」
  * @implements packages/design-system/src/components/Rating/rating.spec.md#邊界案例 「滑鼠停在星上時按方向鍵、`Home`、`End`:收掉滑鼠的預覽,畫鍵盤改好的分數」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「改值、重設、離開欄位、拖寬、關閉浮層,都通知原來那一筆的回呼」
  * @gate-contract
  *   保證: 控件的值怎麼顯示、怎麼改、怎麼送出。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
@@ -20,6 +21,7 @@
  *        評分(rating-keys):滑鼠停在星上時按鍵,畫的是鍵盤改好的分數、跟讀屏同一個;滑鼠再動才畫回預覽;清回沒評看得到空星;變成載入中、停用、唯讀就收掉預覽。
  *        原生表單送出(form-*):給了 name 的控件,唯讀(原生 readOnly、mode、Field 三種寫法)送的跟可以改時一樣,沒有值也一樣;停用的不送。
  *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
+ *        換到另一筆、還在載入時(pending-*):畫面上還是原來那一筆,改值、離開欄位、重設、拖寬、關閉浮層都算在它身上,不是還沒到的那一筆。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *        量字的那一列(group-names 窄到換行)靠中文字寬把版面撐成要量的樣子,先確認中文由真的中文字型畫(probeCjkFont);不成立 = 儀器失效。
@@ -390,5 +392,94 @@ process.exitCode ||= await runSourceRows({
     { id: 'empty-input-missing', group: 'form', what: '唯讀又沒有值的 Input 少了那一欄(修前)', file: 'components/Input/input.tsx', red: ['form-readonly'], apply: (s) => replaceOnce(s, /!isView && <ReadonlyFormValue/, 'false && <ReadonlyFormValue') },
     { id: 'empty-textarea-missing', group: 'form', what: '唯讀又沒有值的 Textarea 少了那一欄(修前)', file: 'components/Textarea/textarea.tsx', red: ['form-readonly'], apply: (s) => replaceOnce(s, /!isView && <ReadonlyFormValue/, 'false && <ReadonlyFormValue') },
     { id: 'disabled-slider-sent', group: 'form', what: '停用的滑桿照樣送出(修前)', file: 'components/Slider/slider.tsx', red: ['form-disabled'], apply: (s) => replaceOnce(s, /name=\{off \? undefined : props\.name\}/, 'name={props.name}') },
+  ],
+})
+
+// ── 換到另一筆、還在載入時,改的是畫面上這一筆(field-controls.spec.md「換到另一筆、還在載入時」)──
+// 左邊清單、右邊內容:產品用 startTransition 換到「乙」,乙的資料還沒到,畫面上照樣是「甲」。乙那一遍已經畫過、還沒換上畫面;那一遍不得留下任何給事件讀的東西
+const PENDING_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Input } from '@/design-system/components/Input/input'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
+import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Select } from '@/design-system/components/Select/select'
+import { Slider } from '@/design-system/components/Slider/slider'
+import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
+const w = window as any
+const OPTIONS = [{ value: 'net30', label: '月結 30 天' }, { value: 'net60', label: '月結 60 天' }]
+const CASES: Record<string, (who: string, say: (what: string) => (value?: any) => void) => React.ReactNode> = {
+  value: (who, say) => <>
+    <RadioGroup aria-label="通知" value="mail" onValueChange={say('單選')}><RadioGroupItem value="mail" label="電子郵件" /><RadioGroupItem id="單選" value="sms" label="簡訊" /></RadioGroup>
+    <SegmentedControl aria-label="檢視" value="list" onValueChange={say('分段')}><SegmentedControlItem value="list">清單</SegmentedControlItem><SegmentedControlItem id="分段" value="board">看板</SegmentedControlItem></SegmentedControl>
+    <Slider aria-label="完成度" value={[20]} onValueChange={say('滑桿')} />
+    <Pagination total={100} pageSize={10} page={1} onPageChange={say('分頁')} />
+  </>,
+  blur: (who, say) => <Select aria-label="付款條件" options={OPTIONS} value="net30" onChange={say('改值')} onBlur={say('離開')} />,
+  reset: (who) => <form><Input aria-label="名稱" defaultValue={who + '的名稱'} /><button type="reset">重設</button></form>,
+  width: (who, say) => <div style={{ position: 'relative', width: 200, height: 80 }}><ResizeHandle direction="horizontal" value={who === '甲' ? 200 : 400} min={100} max={600} ariaLabel="調整寬度" onValueChange={say('拖')} onValueCommit={say('放開')} /></div>,
+  close: (who, say) => <Popover defaultOpen><PopoverTrigger asChild><button>篩選</button></PopoverTrigger><PopoverContent aria-label="篩選" onCloseAutoFocus={() => say('關閉後焦點')()}><button>套用</button></PopoverContent></Popover>,
+}
+let wait: any = null
+/** 乙的資料:還沒到就讓這一次換畫面一直等 */
+function Rows({ who }: { who: string }) { if (wait && who === '乙') { w.__asked = true; throw wait } return null }
+function Page({ id }: { id: string }) {
+  const [who, setWho] = React.useState('甲')
+  w.__next = () => { wait = new Promise(() => {}); React.startTransition(() => setWho('乙')) }
+  return <div data-case={id} data-who={who} style={{ padding: 40, width: 480 }}>{CASES[id](who, (what) => (value) => { w.__sent.push(what + '→' + who + (typeof value === 'number' && what !== '分頁' ? ' ' + value : '')) })}<button data-outside="">外面</button><React.Suspense fallback={null}><Rows who={who} /></React.Suspense></div>
+}
+const root = createRoot(document.getElementById('root')!)
+let n = 0
+w.__show = (id: string) => { wait = null; w.__asked = false; w.__sent = []; flushSync(() => root.render(<TooltipProvider key={n++}><Page id={id} /></TooltipProvider>)) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+/** 換到乙、等著的時候做 act,送出去的(讀到的)每一件都要是甲的 */
+const pendingRow = (show, what, want, act) => ({ id: `pending-${show}`, group: 'pending', show, what: `換到另一筆、還在載入時${what}`, run: async ({ page, d }) => {
+  await page.evaluate(() => window.__next())
+  await page.waitForFunction(() => window.__asked, null, { timeout: 5000 })
+  const read = await act(page, d)
+  await page.waitForFunction((n) => new Set(window.__sent).size >= n, want.length - (read === undefined ? 0 : 1), { timeout: 3000 }).catch(() => {})
+  const { who, sent } = await page.evaluate(() => ({ who: document.querySelector('[data-who]').dataset.who, sent: [...new Set(window.__sent)] }))
+  if (who !== '甲') throw new InstrumentError(`pending-${show}:畫面已經換成${who} —— 量不到`)
+  if (read !== undefined) sent.push(read)
+  return [sent.join() === want.join(), `${sent.join('、') || '什麼都沒送'}${sent.join() === want.join() ? '' : `;應為 ${want.join('、')}`}`]
+} })
+/** 弄壞:這一處不經 useLatest,重畫當下就寫 */
+const early = (s) => replaceOnce(s, /const latest = useLatest\((.+)\)\n/, 'const latest = React.useRef($1)\n  latest.current = $1\n')
+process.exitCode ||= await runSourceRows({
+  name: 'control-pending', harness: PENDING_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
+  rows: [
+    pendingRow('value', '改單選、分段、滑桿、換頁 → 改的是畫面上這一筆', ['單選→甲', '分段→甲', '滑桿→甲', '分頁→甲'], async (page) => {
+      await page.locator('[id="單選"]').click()
+      await page.locator('[id="分段"]').click()
+      await page.getByRole('slider').press('ArrowRight')
+      await page.getByRole('button', { name: '下一頁' }).click()
+    }),
+    pendingRow('blur', '改下拉、離開 → 存的是畫面上這一筆', ['改值→甲', '離開→甲'], async (page) => {
+      await page.getByRole('combobox').click()
+      await page.getByRole('option').nth(1).click()
+      await page.locator('[data-outside]').click()
+    }),
+    pendingRow('reset', '重設 → 放回畫面上這一筆的預設', ['甲的名稱'], async (page) => {
+      await page.getByRole('textbox').fill('打到一半')
+      await page.getByRole('button', { name: '重設' }).click()
+      return page.getByRole('textbox').inputValue()
+    }),
+    pendingRow('width', '拖寬 → 從畫面上的寬算起,改的是畫面上這一筆', ['拖→甲 210', '放開→甲 210'], async (page) => {
+      const box = await page.getByRole('separator').boundingBox()
+      await page.mouse.move(box.x + 3, box.y + 20); await page.mouse.down(); await page.mouse.move(box.x + 13, box.y + 20); await page.mouse.up()
+    }),
+    pendingRow('close', '關掉面板 → 通知的是畫面上這一筆', ['關閉後焦點→甲'], async (page, d) => { await d.press('Escape') }),
+  ],
+  mutants: [
+    { id: 'pending-early', group: 'pending', what: '最新值在重畫當下就記(修前)', file: 'hooks/use-latest.ts', red: ['pending-value', 'pending-blur', 'pending-reset', 'pending-width', 'pending-close'], apply: (s) => replaceOnce(s, /useInsertionEffect\(\(\) => \{ (ref\.current = value) \}\)/, '$1') },
+    { id: 'pending-blur-early', group: 'pending', what: '只有離開欄位的回呼在重畫當下就記(修前)', file: 'lib/composite-field-focus.ts', red: ['pending-blur'], apply: early },
+    { id: 'pending-reset-early', group: 'pending', what: '只有預設值在重畫當下就記(修前)', file: 'hooks/use-form-reset.ts', red: ['pending-reset'], apply: early },
+    { id: 'pending-width-early', group: 'pending', what: '只有拖寬把手的寬與回呼在重畫當下就記(修前)', file: 'patterns/resize-handle/resize-handle.tsx', red: ['pending-width'], apply: early },
+    { id: 'pending-close-early', group: 'pending', what: '只有關閉後焦點的回呼在重畫當下就記(修前)', file: 'lib/overlay-focus-return.ts', red: ['pending-close'], apply: early },
   ],
 })

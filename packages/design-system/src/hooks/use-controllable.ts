@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from 'react'
+import { useLatest } from '@/design-system/hooks/use-latest'
+import { useCallback, useState } from 'react'
 
 /**
  * Controlled / Uncontrolled dual-mode state hook。
@@ -21,18 +22,15 @@ export function useControllable<T>({
 }): [T, (next: T | ((prev: T) => T)) => void, (next: T) => boolean] {
   const isControlled = value !== undefined
   const [internal, setInternal] = useState<T>(defaultValue)
-  const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
+  const onChangeRef = useLatest(onChange)
 
   const current = isControlled ? (value as T) : internal
   // 2026-07-07 C14:setter identity 穩定化——原 deps 含 `current`,值一變 setter 就換 identity
   // (consumer 放 useEffect deps / useCallback 鏈會白重跑)。對齊 Radix useControllableState:
-  // current 走 ref、setter 只依 isControlled,行為 Δ=0(functional updater 讀最近 render 值,同 Radix)。
-  const currentRef = useRef(current)
-  currentRef.current = current
+  // current 走 ref、setter 只依 isControlled,functional updater 讀的是畫面上那一次的值。
+  const currentRef = useLatest(current)
   // 含「剛設、還沒重畫」的值;只給 putBack 比對用
-  const newestRef = useRef(current)
-  newestRef.current = current
+  const newestRef = useLatest(current)
 
   const setValue = useCallback(
     (next: T | ((prev: T) => T)) => {
@@ -44,7 +42,7 @@ export function useControllable<T>({
       }
       onChangeRef.current?.(computed)
     },
-    [isControlled]
+    [currentRef, isControlled, newestRef, onChangeRef]
   )
 
   // 表單重設用:放回 next,跟現在的值不同才設、才通知;回傳有沒有動(同 Radix:值沒變不發 change)
@@ -52,7 +50,7 @@ export function useControllable<T>({
     if (Object.is(newestRef.current, next)) return false
     setValue(next)
     return true
-  }, [setValue])
+  }, [newestRef, setValue])
 
   return [current, setValue, putBack]
 }

@@ -313,7 +313,7 @@ const MUTANTS = [
     file: RESET_FILE,
     resetOnly: true,
     expectRed: RESET_KINDS.map((kind) => `F-reset-${kind}`),
-    apply: (src) => replaceOnce(src, /\n {2}latest\.current = onReset\n/, '\n  React.useEffect(() => { latest.current = onReset })\n'),
+    apply: (src) => replaceOnce(src, /const latest = useLatest\(onReset\)\n/, 'const latest = React.useRef(onReset)\n  React.useEffect(() => { latest.current = onReset })\n'),
   },
   {
     id: 'form-reset-cancel-ignored',

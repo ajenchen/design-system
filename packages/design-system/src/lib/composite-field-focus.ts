@@ -95,6 +95,7 @@ export function installFieldKeyboardOpenTracking(doc: Document | undefined = typ
 
 installFieldKeyboardOpenTracking()
 
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 import { isKeyboardModalityKey } from './pointer-focus-guard'
 
@@ -235,14 +236,13 @@ export function useCompositeFieldBlur<E extends FocusEventLike>({ popupId, extra
   const seenTriggerRef = React.useRef<Element | null>(null)
   // 最近一次進來的 focus 事件:關的那一下補量時,照它的形狀做一個 blur 事件殼(consumer 收到的仍是 React 合成事件的樣子)
   const lastFocusRef = React.useRef<FocusEventLike | null>(null)
-  const latest = React.useRef({ popupId, extra, triggerRef, onBlur })
-  latest.current = { popupId, extra, triggerRef, onBlur }
+  const latest = useLatest({ popupId, extra, triggerRef, onBlur })
 
   const parts = React.useCallback((): CompositeFieldParts => ({
     trigger: latest.current.triggerRef?.current ?? seenTriggerRef.current,
     popupId: latest.current.popupId,
     extra: latest.current.extra,
-  }), [])
+  }), [latest])
   const leave = React.useCallback((event: FocusEventLike) => {
     if (!insideRef.current) return
     insideRef.current = false
@@ -250,7 +250,7 @@ export function useCompositeFieldBlur<E extends FocusEventLike>({ popupId, extra
     const trigger = parts().trigger
     const fromTrigger = trigger && event.currentTarget instanceof Node && trigger.contains(event.currentTarget)
     latest.current.onBlur?.((trigger && !fromTrigger ? withFieldTarget(event, trigger) : event) as E)
-  }, [parts])
+  }, [latest, parts])
   const focus = React.useCallback((event: FocusEventLike) => {
     insideRef.current = true
     lastFocusRef.current = event
@@ -258,7 +258,7 @@ export function useCompositeFieldBlur<E extends FocusEventLike>({ popupId, extra
   const blur = React.useCallback((event: FocusEventLike) => {
     if (latest.current.onBlur) compositeFieldBlur(event, parts(), leave)
     else lastFocusRef.current = null // 進到下一個零件時 focus 會再記
-  }, [parts, leave])
+  }, [latest, parts, leave])
   const trigger = React.useMemo<FocusHandlers>(() => ({
     onFocus: (event) => { if (event.currentTarget instanceof Element) seenTriggerRef.current = event.currentTarget; focus(event) },
     onBlur: (event) => { if (event.currentTarget instanceof Element) seenTriggerRef.current = event.currentTarget; blur(event) },
@@ -276,7 +276,7 @@ export function useCompositeFieldBlur<E extends FocusEventLike>({ popupId, extra
       if (!base || !p.trigger) { insideRef.current = false; return }
       leave(withFieldTarget(base, p.trigger, { type: 'blur', target: p.trigger, relatedTarget: null }))
     }, 0)
-  }, [parts, leave])
+  }, [latest, parts, leave])
 
   return { trigger, popup, popupClosed }
 }

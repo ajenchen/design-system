@@ -59,6 +59,7 @@
 // (`@dnd-kit/core` 6.3.1 dist/core.esm.js `defaultKeyboardCodes`;DS 的感測器都沒改 `keyboardCodes`)→ 兩句都寫「空白鍵或 Enter」
 // 【AI 推導 2026-12-01】(Tab 也會放下,但它同時移走焦點,不當成操作方式教)。
 
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { claimEscape, escapeLayerProps, type EscapeLayerProps } from '@/design-system/lib/overlay-escape'
@@ -379,10 +380,8 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
   const labels = useI18nLabels('drag-announcements', DRAG_ANNOUNCEMENT_DEFAULT_LABELS)
   // 呼叫端幾乎都傳 inline 箭頭函式;拿它們當 memo 依賴會每次 render 重建 announcements、DndContext 也跟著拿到新物件。
   // 所以 announcements 只建一份,讀取時再經 ref 取最新的 getOutcome / kind / describe 與字。
-  const argsRef = React.useRef(args)
-  argsRef.current = args
-  const labelsRef = React.useRef(labels)
-  labelsRef.current = labels
+  const argsRef = useLatest(args)
+  const labelsRef = useLatest(labels)
   const announcements = React.useMemo<DragAnnouncements>(() => {
     const inner = () => createDragAnnouncements({ ...argsRef.current, labels: labelsRef.current })
     // 同一句連續兩次(例:拖曳中一直停在同一個落點)不重寫 —— 文字沒變,polite 區域本來就不會再唸;
@@ -397,7 +396,7 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
       onDragEnd: () => { setDragging(false); const s = inner().onDragEnd(); return s === undefined ? '' : speak(s) },
       onDragCancel: (e) => { setDragging(false); return speak(inner().onDragCancel(e)) },
     }
-  }, [])
+  }, [argsRef, labelsRef])
   // container 是掛上後才有的元素(呼叫端用 state 傳進來);操作說明跟著字表 —— 兩者變時才換一份物件,announcements 照舊只建一份
   const container = args.container ?? undefined
   const instructions = labels[KEYBOARD_WORDING[args.keyboard ?? 'grab'].instructions]
@@ -416,7 +415,7 @@ export function useDragAccessibility(args: DragAnnouncementArgs): {
       : {}),
     [dragging],
   )
-  const announceMoved = React.useCallback((outcome: DragOutcome) => { setText(movedText(outcome, labelsRef.current)) }, [])
-  const announceUnchanged = React.useCallback(() => { setText(labelsRef.current.unchanged) }, [])
+  const announceMoved = React.useCallback((outcome: DragOutcome) => { setText(movedText(outcome, labelsRef.current)) }, [labelsRef])
+  const announceUnchanged = React.useCallback(() => { setText(labelsRef.current.unchanged) }, [labelsRef])
   return { accessibility, liveRegion, escapeLayer, dragging, announceMoved, announceUnchanged }
 }

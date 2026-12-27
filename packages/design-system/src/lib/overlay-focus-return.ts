@@ -40,6 +40,7 @@
  * React Aria FocusScope 還焦點時同樣沿著「已不在 DOM 的節點 → 它的替代」走(https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L1060-L1071)。
  */
 
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { type ComposableRef, useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -753,8 +754,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   onCloseAutoFocus: (event: Event) => void
 } {
   const handledRef = React.useRef(false)
-  const latest = React.useRef({ onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal })
-  latest.current = { onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal }
+  const latest = useLatest({ onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal })
   /** 已經在看的節點。弱引用:叫用的元件收起後還掛著,拿著節點或觀察者的話,關掉的那一份收不回記憶體。觀察者由節點自己留著,節點沒了就一起沒了。 */
   const [observed] = React.useState(() => new WeakSet<HTMLElement>())
   const ref = React.useCallback((node: HTMLElement | null) => {
@@ -806,7 +806,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
       }
     })
     observer.observe(node, { attributes: true, attributeFilter: ['data-state'] })
-  }, [observed])
+  }, [latest, observed])
   const handleCloseAutoFocus = React.useCallback((event: Event) => {
     // 還開著、還看得到 = 不是關閉:外包 `Suspense` 的內容重新載入後放回來,FocusScope 重掛時會補派上一份的卸載。照做會把焦點推出去,小面板就自己關掉。
     // (`<Activity>` 藏起來時也還是 open,但看不到:照舊還焦點)
@@ -826,6 +826,6 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     }
     latest.current.onCloseAutoFocus?.(event)
     noteDeclinedReturn(event)
-  }, [])
+  }, [latest])
   return { ref, onCloseAutoFocus: handleCloseAutoFocus }
 }

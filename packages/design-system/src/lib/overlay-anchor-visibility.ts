@@ -36,6 +36,7 @@
  * 使用者:PopoverContent(不蓋上時)/ DropdownMenuContent / HoverCardContent / TooltipContent(四個都帶 `hideWhenDetached`)。
  */
 
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from "react"
 import { coverAnchorHidden, type OverlayClipEdges, type OverlayRect, type OverlaySize } from "@/design-system/tokens/elevation/overlay-geometry"
 import { isKeyboardModalityKey } from "@/design-system/lib/pointer-focus-guard"
@@ -301,8 +302,7 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
  */
 export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean, collisionPadding: CollisionPadding, guardKeys?: LayerKeyGuard): (node: T | null) => void {
   const registry = useOverlayAnchorRegistry(family)
-  const settingsRef = React.useRef<Settings>({ enabled, collisionPadding })
-  settingsRef.current = { enabled, collisionPadding }
+  const settingsRef = useLatest<Settings>({ enabled, collisionPadding })
   const watching = React.useRef<{ node: T; stop: () => void } | null>(null)
   React.useEffect(() => () => { watching.current?.stop(); watching.current = null }, [])
   // 開著的期間改成不判(例:PopoverContent 切到 coverAnchor)→ 當下拿掉記號,不等下一次捲動 / 定位
@@ -321,5 +321,5 @@ export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily
     if (watching.current?.node === node) return
     watching.current?.stop()
     watching.current = registry ? { node, stop: watchAnchorVisibility(node, registry, family, () => settingsRef.current, guardKeys) } : null
-  }, [registry, family, guardKeys])
+  }, [registry, family, guardKeys, settingsRef])
 }
