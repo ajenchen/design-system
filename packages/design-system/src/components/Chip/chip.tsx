@@ -437,8 +437,9 @@ const MenuChipGroup = React.forwardRef<
       >
         <ToggleGroupPrimitive.Root
           ref={ref}
-          className={cn('flex flex-nowrap gap-2 w-fit', canScroll && 'pr-2', className)}
+          className={cn('flex flex-nowrap gap-2 w-fit', className)}
           {...props}
+          data-end-room={canScroll ? 'chip' : undefined}
         >
           {children}
         </ToggleGroupPrimitive.Root>

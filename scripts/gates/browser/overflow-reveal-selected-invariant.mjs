@@ -1700,6 +1700,11 @@ const CASES: Record<string, () => React.ReactNode> = {
   // 收合之前按鈕先折到第二行,收好後變回一行:工具列自己的高跟著變
   'edge-toolbar': () => <Edge view={() => <Toolbar aria-label="工單">{EDGE_NAMES.map((n, i) => <ToolbarItem key={n} priority={i} menuItem={{ label: n, onSelect: noop } as any}><Button size="sm" variant="tertiary">{n}</Button></ToolbarItem>)}</Toolbar>} ends={['bare']} />,
   'edge-rem': () => <Rem />,
+  // 「⌄」前面那一段留白(data-end-room):產品自己寫的尾端內距一律優先
+  'edge-own-room': () => <div style={{ width: 200 }}><style>{'.own-room{padding-right:24px}'}</style>{['', 'pr-0', 'pr-6', 'md:pr-6', '[&]:pr-6', 'own-room'].map((own) => <div key={own}>
+    <Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="menu" className={own} data-own={own}>{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs>
+    <ChipGroup type="single" layout="menu" value="總覽" onValueChange={noop} aria-label="工單" className={own} data-own={own}>{EDGE_NAMES.map((n) => <Chip key={n} value={n}>{n}</Chip>)}</ChipGroup></div>)}
+    <div className="[&_[role=tablist]]:pr-6"><Tabs defaultValue="總覽"><TabsList aria-label="工單" overflow="menu" data-own="外層選擇器">{EDGE_NAMES.map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}</TabsList></Tabs></div></div>,
   // 「⋯」的選單開著時收合:選單跟著變高變矮
   'edge-toolbar-open': () => <Edge view={() => <Toolbar aria-label="工單">{EDGE_NAMES.map((n, i) => <ToolbarItem key={n} priority={i} menuItem={<DropdownMenuItem>{n}</DropdownMenuItem>}><Button size="sm" variant="tertiary">{n}</Button></ToolbarItem>)}</Toolbar>} ends={['bare']} />,
   // 一直展開著、但不是「⋯」的開關(側欄開關那一類)
@@ -2151,8 +2156,17 @@ const remRow = { id: 'edge-rem', group: 'edge', show: 'edge-rem', what: '改了�
   const wrong = got.filter(([, live, fresh]) => Math.abs(live - fresh) > 1)
   return [!wrong.length, got.map(([size, live, fresh]) => `${size} 捲到 ${live}(重新掛上 ${fresh})`).join('、')]
 } }
+const ownRoomRow = { id: 'edge-own-room', group: 'edge', show: 'edge-own-room', what: '「⌄」出現時,產品自己寫的尾端內距(class、帶條件的 class、自訂樣式、外層選擇器)照產品的;沒寫的有留白', run: async ({ page }) => {
+  const got = await page.evaluate(async () => {
+    await window.__painted(() => [])
+    return [...document.querySelectorAll('[data-own]')].map((el) => [el.getAttribute('role') === 'tablist' ? '頁籤' : '膠囊', el.dataset.own, parseFloat(getComputedStyle(el).paddingRight), el.scrollWidth > 200])
+  })
+  if (got.length !== 13 || got.some(([, , , over]) => !over)) throw new InstrumentError(`edge-own-room:沒有都放不下(${JSON.stringify(got)})`)
+  const wrong = got.filter(([, own, px]) => (own === '' ? !(px > 0) : px !== (own === 'pr-0' ? 0 : 24)))
+  return [!wrong.length, (wrong.length ? wrong : got).map(([kind, own, px]) => `${kind} ${own || '沒寫'} ${px}`).join('、')]
+} }
 const EDGE_ROWS = [
-  quietRow, openRow, idleRow, togetherRow, revealedRow, remRow,
+  quietRow, openRow, idleRow, togetherRow, revealedRow, remRow, ownRoomRow,
   turnsRow('edge-turns-title', '膠囊「⌄」跟會縮的標題同一排', [430, 530]), turnsRow('edge-turns-slot', '尾端插槽放不下就變窄', [230, 420]),
   reachRow('edge-reach-end', '分頁 menu、scroll,尾端有插槽', 'edge-changes', Array.from({ length: 32 }, (_, i) => ({ id: i, width: 120 + i * 3, slot: 28, tier: 'md' })), '[data-overflow-scroller]', 'edge'),
   changeRow('edge-slot-changes', '尾端插槽自己變窄變寬', ['menu', 'scroll'], [[{ slot: 200 }, { slot: 28 }], [{ slot: 28 }, { slot: 200 }]]),
@@ -2326,6 +2340,7 @@ const MOTION_MUTANTS = [
   { id: 'edge-density-stale', group: 'edge', what: '換了密度,記著的固定開銷不重量', file: ROOM_FILE, red: ['edge-density-all', 'edge-density'], apply: (s) => replaceOnce(replaceOnce(s, /tight = tier === density && /, 'tight = '), /if \(tier === density && last/, 'if (last') },
   { id: 'edge-measures-again', group: 'edge', what: '放不下的時候每次都換樣子重量', file: ROOM_FILE, red: ['edge-together', 'edge-reach-end'], apply: (s) => replaceOnce(s, /now\.need >= last\.need/, 'false') },
   { id: 'edge-reserve-stale', group: 'edge', what: '預留寬只看變數的字,不看字級', file: REVEAL_FILE, red: ['edge-rem'], apply: (s) => replaceOnce(s, / \+ css\.fontSize \+ getComputedStyle\(host\.ownerDocument\.documentElement\)\.fontSize/, '') },
+  { id: 'edge-room-inline', group: 'edge', what: '「⌄」前面的留白寫成行內樣式,蓋掉產品自己寫的', file: 'components/Tabs/tabs.tsx', red: ['edge-own-room'], apply: (s) => replaceOnce(s, /data-end-room=\{endShown \|\| canScroll \? TABS_LIST_END_BEFORE_TRAILING : undefined\}/, "style={{ paddingRight: endShown || canScroll ? 'calc(var(--layout-space-loose) - var(--tab-focus-room,0px))' : undefined }}") },
   { id: 'edge-probes-again', group: 'edge', what: '預留寬每次都放探針量', file: REVEAL_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /vars !== known\.vars/, 'true') },
   { id: 'edge-turns-forever', group: 'edge', what: '換回去放不下,不記著,同樣的寬又換回去', file: ROOM_FILE, red: ['edge-quiet', 'edge-turns-title', 'edge-turns-slot', 'edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(doubt && overflows\) refuted\.add\(doubt\)/, '') },
   // 上面兩個弄壞也會讓 edge-quiet 紅:那一列也掛了「插槽放不下就變窄」,一格內一直互換(任何一列有停不下來的都算紅)

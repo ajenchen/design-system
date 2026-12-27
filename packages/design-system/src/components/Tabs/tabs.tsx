@@ -102,8 +102,8 @@ const TABS_SCROLLER_FOCUS_ROOM_CLASS = '-mx-[var(--tab-focus-room,0px)] px-[var(
 // 捲動模式(scroll)不用這個:左右箭頭蓋在捲動區兩端,箭頭就是邊界(捲動內容在箭頭底下淡出),箭頭照頁首內容列對齊、離邊一份 loose。
 const TABS_MENU_SCROLLER_ROOM_CLASS =
   'ml-[calc(-1_*_max(var(--tab-focus-room,0px),var(--tab-inset,0px)))] pl-[max(var(--tab-focus-room,0px),var(--tab-inset,0px))] -mr-[var(--tab-focus-room,0px)] pr-[var(--tab-focus-room,0px)]'
-// 選單模式後面接著 ⌄ / 尾端插槽時,最後一個字到它的那一份 loose 放進捲動內容(tablist 尾端):扣掉鈕左邊留的焦點框位置,合起來 = 一份 loose
-const TABS_LIST_END_BEFORE_TRAILING = 'pr-[calc(var(--layout-space-loose)_-_var(--tab-focus-room,0px))]'
+// 選單模式後面接著 ⌄ / 尾端插槽時,最後一個字到它的那一份 loose 放進捲動內容(tablist 尾端):扣掉鈕左邊留的焦點框位置,合起來 = 一份 loose。這裡是 `data-end-room` 的值,留多寬寫在 styles/base.css
+const TABS_LIST_END_BEFORE_TRAILING = 'tabs'
 // 遮罩兩端整段全透明的寬(= 捲動區的裁切邊到「該露字的邊界」的距離;horizontal-overflow buildFadeMask,2026-12-17 BL-632 同族):
 //   捲動模式:捲動容器外推一個焦點框位置 + 箭頭實際寬(跟著密度,ARROW_BUTTON_WIDTH_CSS)→ 淡出從箭頭內緣開始。
 //   選單模式起始端:捲動容器外推的「焦點框位置與 --tab-inset 較大者」裡,超出容器邊的那一段 = max(0, 焦點框位置 − --tab-inset)
@@ -586,8 +586,9 @@ const MenuTabsList = React.forwardRef<
         <TabsPrimitive.List
           ref={ref}
           data-slot="tabs-list"
-          className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, (endShown || canScroll) && TABS_LIST_END_BEFORE_TRAILING, className)}
+          className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, className)}
           {...props}
+          data-end-room={endShown || canScroll ? TABS_LIST_END_BEFORE_TRAILING : undefined}
         >
           {children}
         </TabsPrimitive.List>

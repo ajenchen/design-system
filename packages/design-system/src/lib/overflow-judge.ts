@@ -8,6 +8,29 @@ function eachRow(inner: Element, tell: (row: HTMLElement) => void) {
   }
 }
 
+/** 同一輪裡算過的就用算過的。每一排都往外看到最外層:共用的外層各看一次的話,工作跟排數的平方一樣多 */
+function oncePerTurn<K, V>(of: (key: K) => V): (key: K) => V {
+  const known = new Map<K, V>()
+  return (key) => {
+    if (!known.has(key)) {
+      if (!known.size) queueMicrotask(() => known.clear())
+      known.set(key, of(key))
+    }
+    return known.get(key)!
+  }
+}
+/** 所在那一區的密度。往外找的路共用:自己這一層沒寫就是外面那一層的 */
+const densityOf = oncePerTurn((el: Element): string =>
+  el.parentElement && !el.matches('[data-density],[data-ui-size],[data-layout-space]') ? densityOf(el.parentElement) : JSON.stringify(readRegionDensity(el)))
+const offsetWidthOf = (el: Element) => (el as HTMLElement).offsetWidth
+/** 一層外框裡有誰、多寬 */
+interface Level { row: HTMLElement; kids: Map<Element, number> }
+const levelOf = oncePerTurn((row: HTMLElement): Level => ({ row, kids: new Map([...row.children].map((kid) => [kid, offsetWidthOf(kid)])) }))
+/** 跟記下時比:多了誰、少了誰、誰的寬變了 */
+const addedTo = oncePerTurn(({ row, kids }: Level) => [...row.children].filter((kid) => !kids.has(kid)))
+const goneFrom = oncePerTurn(({ kids }: Level) => [...kids].filter(([kid]) => !kid.isConnected))
+const resizedIn = oncePerTurn(({ kids }: Level) => [...kids].filter(([kid, width]) => offsetWidthOf(kid) !== width))
+
 /**
  * @internal — 照「放得下」的樣子量(BL-1327、BL-1335)。
  * 放不下才出現的(⌄)會擠窄旁邊,放不下就收掉的(尾端的「+」)會讓出寬;拿現在的樣子去判,答案會改變自己的前提:鈕收不掉、同一個寬兩種結果、一直閃。
@@ -17,8 +40,8 @@ function eachRow(inner: Element, tell: (row: HTMLElement) => void) {
  * 外框變寬、裡面跟著內容寬不變時沒有人通知,所以有差別的那幾層外框也看著(`onRowResize`)。
  */
 function overflowRoom(inner: Element, onRowResize: Run) {
-  /** 「放得下」時有誰 → 在哪一層、多寬 */
-  let before = new Map<Element, [row: HTMLElement, width: number]>()
+  /** 「放得下」時每一層有誰、多寬 */
+  let before = new Map<Element, Level>()
   let extra: HTMLElement[] = []
   /** 有差別的外框 → 那一層收掉了多寬 */
   let rows = new Map<HTMLElement, number>()
@@ -30,7 +53,7 @@ function overflowRoom(inner: Element, onRowResize: Run) {
     /** 現在就是「放得下」的樣子:記下每一層有誰、多寬 */
     remember() {
       before = new Map()
-      eachRow(inner, (row) => { for (const kid of row.children) before.set(kid, [row, (kid as HTMLElement).offsetWidth]) })
+      eachRow(inner, (row) => { before.set(row, levelOf(row)) })
     },
     /** 剛換成「放不下」的樣子 */
     swap() {
@@ -39,17 +62,19 @@ function overflowRoom(inner: Element, onRowResize: Run) {
       watch.disconnect()
       const differs = (row: HTMLElement, lost: number) => { rows.set(row, (rows.get(row) ?? 0) + lost) }
       eachRow(inner, (row) => {
-        for (const kid of row.children) if (!before.has(kid) && kid instanceof HTMLElement) { extra.push(kid); differs(row, 0) }
+        const level = before.get(row)
+        for (const kid of level ? addedTo(level) : row.children) if (kid instanceof HTMLElement) { extra.push(kid); differs(row, 0) }
       })
-      before.forEach(([row, width], kid) => { if (!kid.isConnected && row.contains(inner)) differs(row, width) })
+      const levels = [...before.values()].filter(({ row }) => row.contains(inner))
+      for (const level of levels) for (const [, width] of goneFrom(level)) differs(level.row, width)
       // 多出來的都疊在內容上(箭頭)、也沒有誰拿掉:旁邊還可能只是變窄(同一顆按鈕收掉字)。那一層也看著,不然捲動區跟著內容寬、外框變寬沒有人通知,會一直停在變窄的樣子。
       // 上下疊著的不擠這一排,不算;「⌄」佔位時那一層上面已經看著
       if (extra.every((el) => getComputedStyle(el).position === 'absolute') && ![...rows.values()].some(Boolean)) {
         const { top, bottom } = inner.getBoundingClientRect()
-        before.forEach(([row, width], kid) => {
+        for (const level of levels) for (const [kid] of resizedIn(level)) {
           const box = kid.getBoundingClientRect()
-          if ((kid as HTMLElement).offsetWidth !== width && row.contains(inner) && !kid.contains(inner) && box.top < bottom && box.bottom > top) differs(row, 0)
-        })
+          if (!kid.contains(inner) && box.top < bottom && box.bottom > top) differs(level.row, 0)
+        }
       }
       rows.forEach((_, row) => { watch.observe(row) })
     },
@@ -92,7 +117,7 @@ function overflowRoom(inner: Element, onRowResize: Run) {
       return { room, beside }
     },
     /** 有差別的外框都還是記下時的寬 */
-    still: () => [...rows.keys()].every((row) => row.offsetWidth === before.get(row)?.[1]),
+    still: () => [...rows.keys()].every((row) => row.offsetWidth === before.get(row.parentElement!)?.kids.get(row)),
     stop: watch.disconnect,
   }
 }
@@ -126,15 +151,21 @@ export function overflowJudge(container: Element, onRowResize: Run) {
   let padding = 0
   let tier: string | null = null
   let need = 0
-  const look = () => {
+  /** 放不下時,捲動內容的寬沒變 = 裡面的東西也沒變,不必一個一個再量 */
+  let content = ''
+  let natural = 0
+  const look = (density: string) => {
     const { room: spaces, beside } = room.around()
-    return { need: naturalWidth(container) + padding, spaces: [container.clientWidth, ...spaces], beside: beside.join() }
+    const { scrollWidth, clientWidth } = container, now = scrollWidth > clientWidth ? scrollWidth + density : ''
+    if (!now || now !== content) natural = naturalWidth(container)
+    content = now
+    return { need: natural + padding, spaces: [container.clientWidth, ...spaces], beside: beside.join() }
   }
   /** 放不下的時候各有多寬 */
   let tight: ReturnType<typeof look> | null = null
   return {
     *overflows(): Generator<void, boolean> {
-      const density = JSON.stringify(readRegionDensity(container))
+      const density = densityOf(container)
       if (!swapped) {
         const overflows = container.scrollWidth > container.clientWidth + 1
         if (overflows) {
@@ -146,7 +177,7 @@ export function overflowJudge(container: Element, onRowResize: Run) {
         room.saw(overflows)
         return overflows
       }
-      const now = look(), last = tight
+      const now = look(density), last = tight
       if (tier === density && last && now.need >= last.need && now.beside === last.beside && now.spaces.every((width, i) => width <= last.spaces[i])) return true
       tight = tier === density && !(yield* room.fits(JSON.stringify(now), () => now.need <= container.clientWidth + 1)) ? now : null
       return !!tight
@@ -157,7 +188,8 @@ export function overflowJudge(container: Element, onRowResize: Run) {
       if (!swapped) return
       room.swap()
       // 剛判完放不下:外框與內容都還是那個寬,就是放不下時的寬,不必馬上換回去再量一次
-      const now = look()
+      content = ''
+      const now = look(densityOf(container))
       if (now.need === need && room.still()) tight = now
     },
     stop: room.stop,
