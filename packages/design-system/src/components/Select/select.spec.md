@@ -223,6 +223,7 @@ Select 的值什麼時候套用,由 `onChange` 做什麼決定,不是 Select 本
 - 用 Tag 呈現選中值,由觸發欄位開啟 SelectMenu
 - edit 模式：Tag + ChevronDown + 可選 clear(可搜尋時打開換成搜尋圖示、關上換回,2026-12-09;規則住 `../Field/field-controls.spec.md`「下拉箭頭（Select / Combobox）與類型身份 indicator」段)
 - readonly：Tag 顯示，**ChevronDown 不顯示**（純值、不可開選單）；disabled：Tag 顯示 + **ChevronDown 保留**（類型身份 indicator，fg-disabled），不可開選單
+- **檢視放不下時**:沒有外框,標籤用滿自己那一格就截字(「…」,滑過或用鍵盤停上去看得到全文),不超出,跟 Combobox 檢視只有一個標籤時一樣。寬由內容決定的外層(靠左的直排、`w-fit`、`max-content` 的欄)裡照樣是整個字的寬、最寬 160px;那種欄自己寫了不縮,標籤也不縮。最窄 10px(標籤自己的左右內距加框);要看得到一個中文字加「…」,那一格至少留 46px(`md`)。跟標題同排時,標題照 `../Field/field-controls.spec.md`「寬度軸」寫 `flex-1 min-w-40`;只寫 `min-w-0 truncate`、那一排又放不下時,字超過 160px 的標籤會少分到寬、讓給標題,字越長少越多(17 個字約少 37px,32 個字約 63px)【AI 推導 2026-12-27,BL-1356】。
 - **選項顏色 `tagVariant`** = Tag 的 `color`,只收 `CategoricalColor` —— `'neutral'` 或 12 個類別色相(唯一住所 `../../tokens/categorical-color.ts`)。欄位上(編輯 / 唯讀 / 檢視)與選單列都從同一個取值處拿顏色(`select.tsx` `optionTagColor`);沒給或認不得的值(JS、`as` 繞過型別):欄位上是 neutral Tag、選單列是純文字。**停用的欄位例外**:標籤換成停用的底與字色,不留選項的顏色,跟 Combobox 同一份(`FIELD_DISABLED_TAG_CLASS`;理由 `../../tokens/color/color.spec.md`「兩種 disabled 策略」)。
 - `tagVariant` 只有 Select 有,**不上擴到 SelectMenu primitive**(Combobox / PeoplePicker 的 Tag 不畫類別色)【AI 推導 2026-11-25】。
 - 對照表看 Tag 設計規格「色彩對照表」;選項顏色有沒有轉到標籤,由量測用的 `select.anatomy.stories.tsx` `TagColorContract` 的 play 量(每列 Tag 的底色 / 字色 = 該色 token);型別放寬回 string,同檔的 `@ts-expect-error` 就編不過(`npm run typecheck:stories`)。

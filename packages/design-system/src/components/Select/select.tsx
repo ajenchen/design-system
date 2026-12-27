@@ -458,6 +458,10 @@ function CustomSelectTriggerContent(props: CustomSelectTriggerContentProps): Rea
 CustomSelectTriggerContent.displayName = 'CustomSelectTriggerContent'
 
 // ── Shared readonly/disabled/view render ─────────────────────────────────
+/** 檢視(沒有外框)的標籤:裡面的字最寬 = Tag 平常的上限 10rem − 左右內距 0.5rem − 左右框 2px,標籤最寬照樣 160px。
+ *  不跟 100% 一起寫在 Tag 上(`min(100%, 10rem)`):依內容寬的容器算自然寬時,有百分比的上限整條不算,容器會比標籤寬 */
+const viewTagTextMaxClass = '[&>[data-tag-text]]:max-w-[calc(9.5rem-2px)]'
+
 function ReadonlyDisplay({
   mode, variant: variantProp, width, size, options, value, display, startIcon: StartIcon, className, showDisplayEndIcon, selectedItemRenderer, ariaLabel, labelledBy, id, aria, name, form, disabled,
 }: Pick<SelectProps, 'name' | 'form' | 'mode' | 'width' | 'size' | 'options' | 'value' | 'display' | 'startIcon' | 'className' | 'showDisplayEndIcon' | 'selectedItemRenderer'> & {
@@ -536,7 +540,8 @@ function ReadonlyDisplay({
         return <TruncatedText className={cn(fieldDisplayTextClass(sz), className)}>{label}</TruncatedText>
       }
       // 表格自動行高的格裡:Tag 只佔第一行盒的高(nakedCellTagAreaInsetView;在第一行中線、不把列撐高)
-      return <Tag size={sz} color={optionTagColor(selectedOpt)} className={cn(nakedCellTagAreaInsetView[sz], className)}>{label}</Tag>
+      // 放不下時跟著那一格縮、字變「…」:Tag 自己的上限改成那一格的寬(`unbounded`),平常那條 160px 由裡面的字守(viewTagTextMaxClass)
+      return <Tag size={sz} unbounded color={optionTagColor(selectedOpt)} className={cn(viewTagTextMaxClass, nakedCellTagAreaInsetView[sz], className)}>{label}</Tag>
     }
     // D path opt-in: Field naked-view wrapper + ItemSuffix ChevronDown
     return (
