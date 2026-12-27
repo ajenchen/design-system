@@ -83,7 +83,7 @@
  *            不是 (d)(e) 的事(滑鼠在鄰居上或空白處時,中間那格沒被滑過,這個破法碰不到)。聚焦那一半(K6)= field-control-group.tsx 少了第一條
  *            補的規則時的實際樣子;開著那一半(G7)在現行樣式表順序下不補也是 4,第二條補的規則是不靠排序的保險,單獨拿掉它這支閘不會紅。
  *        (d)(e)(f) 只跑併排欄位組那一段(兩組都跑),而且都動到鍵盤聚焦那一段 → 那一段另有一列「還原」。
- *        (g) dishover:停用的成員被滑過時抬回 3(= 2026-11-18 修之前的樣子)→ S1、S5 紅,S2 與 S3 綠(兩格同色,畫面本來就不變)。
+ *        (g) dishover:停用的成員被滑過時抬回 3(= 2026-11-18 修之前的樣子)→ S1、S5 紅,有共用邊的成員 S2 也紅(它蓋住鄰居畫的那條線,那一邊自己又不畫),S3 綠。
  *        (h) dispaint:停用的成員被滑過時框改成 --primary(層級不動)→ S2 紅(露在外面的邊變色)、S3 紅、S1 與 S5 綠。
  *        (j) dismember:兩道處理各認各的(= 2026-12-24 修之前):裡面沒有原生停用控制項的停用欄位、忙碌的按鈕回到 2、滑過 3,停用按鈕的框回到透明
  *            → 停用下拉 / 多選 S1 紅、停用按鈕 S3 紅、忙碌按鈕 S1 / S3 / S4 紅、S5 紅,停用輸入框全綠。
@@ -267,7 +267,7 @@ const instrument = (name, detail) => { instrumentFail = true; console.log(`✗ $
  *   css   框色改掉、層級沒動 → 像素紅、層級與 selfz 綠;mark 記號沒了(焦點又不在欄位裡)→ 不抬高 → 都紅(停在自己上面只剩滑過的 3)。
  *   停用成員(S;只在 real 與 (g)(h)(i)(j)(k) 跑;raised / bare = 那個成員修之前不在最底層 / 沒有框):
  *   disz    靜止與滑過時的 z-index 0(S1)—— dishover 把它抬回 3 → 紅;dispaint 只改框色 → 綠;widehas 把它壓到 0 → 綠;dismember 照 raised。
- *   dispx   滑過時四邊中點像素 = 靜止時(S2)—— dispaint 改框色 → 紅;dishover 只改層級,兩格同色 → 綠;widehas、dismember 滑過與靜止同一個樣子 → 綠。
+ *   dispx   滑過時四邊中點像素 = 靜止時(S2)—— dispaint 改框色 → 紅;dishover 把它抬到鄰居上面,蓋住鄰居畫的那條共用的線 → 有共用邊的成員(shares)紅、沒有的綠;widehas、dismember 滑過與靜止同一個樣子 → 綠。
  *   disfoc  忙碌的按鈕鍵盤聚焦時 z-index 4(S4)—— dismember 照 raised;其餘只動被滑過或沒聚焦的 → 綠。
  *   discol  靜止與滑過時沒跟鄰居共用的那幾邊 = --border-on-disabled、共用的那一邊沒有(S3)—— dispaint → 紅;dismember 照 bare;其餘不動框色 → 綠。
  *   diserr  停用那格旁邊的錯誤格四邊都是 --error(S5)—— dishover(滑過時蓋上來)、dismember(平常就蓋著)→ 紅;dispaint 只改停用那格的框、widehas 壓到 0 → 綠。
@@ -276,11 +276,11 @@ const instrument = (name, detail) => { instrumentFail = true; console.log(`✗ $
  *   touch   T0 預設層 2 / T1、T2 聚焦 4 且四邊 --primary —— widehas 把它壓到 0 → 三列全紅(T1 / T2 的框被 DOM 較後的右鄰居蓋掉右邊那條)。
  */
 const GROUP_FAMILIES = new Set(['kbase', 'nbpx', 'layer', 'selfz'])
-function expectOf(mode, family, { m, error = false, reachRed = false, side, when, raised = false, bare = false, dark = false } = {}) {
+function expectOf(mode, family, { m, error = false, reachRed = false, side, when, raised = false, bare = false, shares = false, dark = false } = {}) {
   if (mode === 'real' || family === 'closed' || family === 'restore') return 'green'
   if (family === 'dissame') return mode === 'dismember' || (mode === 'nofill' && dark) ? 'red' : 'green'
   if (family === 'disz' || family === 'dispx' || family === 'discol' || family === 'disfoc' || family === 'diserr') {
-    if (mode === 'dishover') return family === 'disz' || family === 'diserr' ? 'red' : 'green'
+    if (mode === 'dishover') return family === 'disz' || family === 'diserr' || (family === 'dispx' && shares) ? 'red' : 'green'
     if (mode === 'dispaint') return family === 'dispx' || family === 'discol' ? 'red' : 'green'
     if (mode === 'dismember') return family === 'diserr' || ((family === 'disz' || family === 'disfoc') && raised) || (family === 'discol' && bare) ? 'red' : 'green'
     if (mode === 'widehas' || mode === 'nofill') return 'green'
@@ -910,8 +910,9 @@ async function runDisabledMember({ who, target, group, at, focusable = false, ra
     const base = await edgeRaw()
     // 跟有看得見框的鄰居共用的那一邊不畫:右邊鄰居一律由它畫(它疊在上面);左邊鄰居也停用時,那條線由自己畫
     const shared = await page.evaluate(({ group, at }) => {
+      // 看結構、不看此刻的框色:破法會把鄰居的框變不見。條件同 field-control-group.tsx「停用格補的框」那兩條
       const kids = document.querySelector(group).children, off = '[data-field-mode="disabled"], :disabled, [data-disabled-focusable]'
-      const framed = (el) => Boolean(el) && !/^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(el).borderTopColor)
+      const framed = (el) => Boolean(el?.matches(`.framed-control:not([data-field-mode="readonly"], :is(.text-on-emphasis, button:is([aria-disabled="true"], [aria-pressed="true"], [data-state="on"])):not(:disabled, [data-disabled-focusable]))`))
       return [false, framed(kids[at + 1]), false, framed(kids[at - 1]) && !kids[at - 1].matches(off)]
     }, { group, at })
     const framedK12 = (m) => m.sides.every((s, i) => shared[i] ? /^(transparent|rgba\(.*, 0\))$/.test(s.color) : s.color === tokens['--border-on-disabled'] && parseFloat(s.width) > 0 && s.style !== 'none' && s.style !== 'hidden')
@@ -920,7 +921,7 @@ async function runDisabledMember({ who, target, group, at, focusable = false, ra
     if (!m.hover) throw new InstrumentError('S1:滑鼠移到停用的成員上,它卻不在 :hover')
     const now = await edgeRaw()
     check(mode, `${name} | S1 靜止與被滑過時 z-index 都是 0(States 表 disabled 那一列)`, still.z === '0' && m.z === '0', `靜止 ${still.z}、滑過 ${m.z}`, expectOf(mode, 'disz', { raised }))
-    check(mode, `${name} | S2 被滑過時四邊中點的像素 = 靜止時(畫面不變)`, sameEdges(now, base), showEdges(now, base), expectOf(mode, 'dispx'))
+    check(mode, `${name} | S2 被滑過時四邊中點的像素 = 靜止時(畫面不變)`, sameEdges(now, base), showEdges(now, base), expectOf(mode, 'dispx', { shares: shared.some(Boolean) }))
     check(mode, `${name} | S3 靜止與被滑過時框都是 --border-on-disabled(K12),跟鄰居共用的那一邊不畫`, framedK12(still) && framedK12(m), `靜止 ${nameOf(colorsOf(still)[0])}、滑過 ${nameOf(colorsOf(m)[0])}`, expectOf(mode, 'discol', { bare }))
     if (focusable) {
       await parkPointer(page)
