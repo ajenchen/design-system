@@ -193,14 +193,14 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-harness-authority-contracts-schema | `infra/governance/schemas/harness-authority-contracts.schema.json` | `sha256:bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce` |
 | governance-harness-non-governance-exclusions | `infra/governance/providers/harness-non-governance-exclusions.json` | `sha256:dcb389c87c4baa076f8ccb816f74c7573c8173364a61190b42bd7b40c05793be` |
 | governance-harness-non-governance-exclusions-schema | `infra/governance/schemas/harness-non-governance-exclusions.schema.json` | `sha256:0d73fc69915e54332be4194a0fd4b9ec21da94f75bed57ab07b0300d72480850` |
-| governance-harness-registry | `infra/governance/providers/harness-registry.json` | `sha256:78f18e29e6ccf95942004d8dd3a937e1549d3573d1ff68632c4ce63224a4babd` |
+| governance-harness-registry | `infra/governance/providers/harness-registry.json` | `sha256:e012fe86fc1d48de162bf534fef5073b0012c646bb1eef4d2400a05e8507bcaa` |
 | governance-harness-registry-library | `infra/governance/lib/harness-registry.mjs` | `sha256:f29589d403cbecf58f9780b9e4e87fa21678fe405bf344f1f05a1a4af92ff7ce` |
 | governance-harness-registry-schema | `infra/governance/schemas/harness-registry.schema.json` | `sha256:1cc317a6f7b11cec5543e6e483cf7258cf305b569c3c794abf3f2a9fd1dcd615` |
 | governance-harness-registry-tests | `infra/governance/test/harness-registry.test.mjs` | `sha256:9b9f348807c79359f6c4299ad470d545b0b087d22cc65b79c9d13a0e941aafdf` |
 | governance-harness-runner-cli | `infra/governance/bin/run-harnesses.mjs` | `sha256:b88664cf0559d37c34202fc32570f677550d7ae7cf67f3a706274762f302900e` |
 | governance-harness-runner-library | `infra/governance/lib/harness-runner.mjs` | `sha256:c02a707c8412790dfec163ad462d5333ab9f7d4f1d7256591f2bd67826dbff93` |
 | governance-harness-runner-tests | `infra/governance/test/harness-runner.test.mjs` | `sha256:ec630a03e1a74d5e4390ce60b9a2edc712dfc5de567b64e381664614d87034ec` |
-| governance-harness-source-inventory | `infra/governance/providers/harness-source-inventory.json` | `sha256:da970d29b32f00f07ec1d95823f6fd1978aa47b1a40423cdca3171a1f6e6d2a4` |
+| governance-harness-source-inventory | `infra/governance/providers/harness-source-inventory.json` | `sha256:e0581073eac8804d5752839582499299c382e705d7ee9b32931e55f71420574e` |
 | governance-harness-source-inventory-library | `infra/governance/lib/harness-source-inventory.mjs` | `sha256:af53d28268d04b8687eb363e1e7b427519215d00f914dea0d5b44d6634271cb1` |
 | governance-harness-source-inventory-schema | `infra/governance/schemas/harness-source-inventory.schema.json` | `sha256:8f7a77221f0ad15287814c109cdf122ce133e99a465f828e536c1c92e11dc03f` |
 | governance-harness-source-inventory-tests | `infra/governance/test/harness-source-inventory.test.mjs` | `sha256:24ae9f45926884c0f070dc540d1863bd5d4b2c988d2adf43f20e7cd49114798b` |
@@ -274,7 +274,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-cli-toolchain-exact-lock | `infra/governance/providers/provider-cli-toolchain.package-lock.json` | `sha256:d0a5fceebe21101b67848e7ace1856e9bc35f6532e4ba4deaf64462fe4fc81bb` |
 | provider-cli-toolchain-schema | `infra/governance/schemas/provider-cli-toolchain.schema.json` | `sha256:7e5c6c14c8a9295373f56df968afdb8cb8888764ce1b060993a655ccec8ac61d` |
 | provider-compatibility-library | `infra/governance/lib/provider-compatibility.mjs` | `sha256:4d1440596b95ed2c4ed147d36c1154d137a957d67d8a96387a4a27718655bdbd` |
-| provider-compatibility-matrix | `infra/governance/providers/compatibility-matrix.json` | `sha256:d99c3163f2d7a88bf35005049402609c94ab724fc5e68daa1ed337698381a619` |
+| provider-compatibility-matrix | `infra/governance/providers/compatibility-matrix.json` | `sha256:59589ea1d7435cc32edf62b5e2a4838cf8e5d864db5383af9cd94357d99fbd32` |
 | provider-compatibility-matrix-schema | `infra/governance/schemas/compatibility-matrix.schema.json` | `sha256:12baa615f248ec728ade8965e11faa984fb0f82e2d8f08bb243768cceb98c213` |
 | provider-hook-coverage-artifact | `generated/governance/provider-hook-coverage.json` | `sha256:bb8c2a029df93b5335cd40524621ea204c1b599d64041bf27c6226b1e405135e` |
 | provider-hook-coverage-schema | `packages/governance/canonical/schemas/provider-hook-coverage.schema.json` | `sha256:bc58ac3052d1216135c5522261e9e56a96056ee400edb67f6e1f8802f2b7c754` |
