@@ -33,7 +33,7 @@
  *         量的是夾具裡真的渲染出來的浮層(getComputedStyle + getBoundingClientRect),期望值由本檔照規格算、不 import 元件常數 ——
  *         讀元件常數就成了自己驗自己(同 dialog-width-invariant)。
  *   紅: 任一格上限或實際高不符(容差 0.5px / 1px)。
- *       `--selftest` 在同一份夾具的打包檔上做下列破法,各自必須讓指定的格紅、而且破法真的套上了(改寫數 = 1):
+ *       `--selftest` 在同一份夾具的打包檔上做下列破法,各自必須讓指定的格紅、而且破法真的套上了(改寫數 = 那一道寫的 `places`,沒寫 = 1):
  *       (a) available  OVERLAY_AVAILABLE_HEIGHT 改成 100vh(不再讀 popper 的可用高)   → P/H/D 的「不傳」格、P-cap-over 與 C 紅
  *                      (S 不在其中:子選單沒有 collisionPadding、開在右側,可用高本來就 = 視窗高,改成 100vh 量不出差別 —— S 由 (d) 守)
  *       (b) cap        capHeight 不理會 cap(使用端的 maxHeight 失效)               → 所有「傳了 maxHeight」且比可用高小的格紅
@@ -115,7 +115,7 @@ const CASES = [
 /** W 列第一個選項的字(= 夾具 LONG_ISSUES[0];量它所在的元素有沒有截斷) */
 const LONG_LABEL = 'PLAT-1204 匯出報表在資料量超過十萬筆時逾時並回傳空白檔案,需調整查詢分頁與背景佇列'
 
-/** 對照組:同一份夾具打包檔上的破法(esbuild 未壓縮的 IIFE;regex 打在常數 / 函式上;改寫數必須正好 1) */
+/** 對照組:同一份夾具打包檔上的破法(esbuild 未壓縮的 IIFE;regex 打在常數 / 函式上;改寫數必須正好 = 那一道寫的 `places`,沒寫 = 1) */
 const MUTATIONS = [
   { name: 'available', what: 'OVERLAY_AVAILABLE_HEIGHT 改成 100vh', re: /(OVERLAY_AVAILABLE_HEIGHT\d*\s*=\s*)"var\(--radix-popper-available-height, 100vh\)"/g, to: '$1"100vh"', mustFail: ['P-available', 'P-cap-over', 'H-available', 'D-available', 'C-profile'] },
   { name: 'cap', what: 'capHeight 不理會使用端的 cap', re: /(function capHeight\d*\((\w+), (\w+)\) \{\s*)if \(\3 == null \|\| \3 === ""\) return \2;/g, to: '$1return $2;', mustFail: ['P-cap-px', 'P-cap-string', 'H-cap', 'D-cap-px', 'D-cap-string'] },
