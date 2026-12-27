@@ -248,7 +248,7 @@ MUTANTS.push(
   { id: 'radio-late-skips', group: 'radio', what: '放開比焦點先到就不選(修前)', file: PRESS, red: ['radio-quick', 'radio-refused', 'radio-form', 'radio-outside', 'radio-tab'], apply: (s) => replaceOnce(s, /queueMicrotask\(.*\)\n/, 'void hear\n') },
   { id: 'radio-twice', group: 'radio', what: '不看 Radix 選過沒有,一律再選一次', file: PRESS, red: ['radio-refused', 'radio-form'], apply: (s) => replaceOnce(s, /if \(!chosen\) /, '') },
   { id: 'radio-kept-ignored', group: 'radio', what: '產品擋下聚焦的那一下照樣選', file: RADIO, red: ['radio-kept'], apply: (s) => replaceOnce(s, /if \(!event\.defaultPrevented\) chooseAfterArrow/, 'chooseAfterArrow') },
-  { id: 'radio-readonly-open', group: 'radio', what: '唯讀的圓點下去照樣選', file: RADIO, red: ['radio-readonly'], apply: (s) => replaceOnce(s, /if \(effectiveReadonly\) \{\n\s+event\.preventDefault\(\)/, 'if (effectiveReadonly) {') },
+  { id: 'radio-readonly-open', group: 'radio', what: '唯讀的圓點下去照樣選', file: RADIO, red: ['radio-readonly'], apply: (s) => replaceOnce(s, /lockClick\(effectiveReadonly, props\.onClick\)/, 'props.onClick') },
   { id: 'radio-never-ends', group: 'radio', what: '那一下過了還繼續管,之後的聚焦也選', file: PRESS, red: ['radio-quick', 'radio-refused', 'radio-form'], apply: (s) => replaceOnce(s, /    end\(\)\n  \}\)/, '  })') },
   { id: 'radio-click-lost', group: 'radio', what: '滑鼠剛點的被方向鍵那一下蓋掉', file: PRESS, red: ['radio-click'], apply: (s) => replaceOnce(s, /if \(group\.contains\(p\.target as Node\)\) end\(\)/, 'void p') },
   { id: 'radio-next-group', group: 'radio', what: '不分是不是同一組,Tab 到的下一組也被選', file: PRESS, red: ['radio-tab'], apply: (s) => replaceOnce(s, /!press\?\.group\.contains\(radio\)/, '!press') },

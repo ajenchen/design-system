@@ -13,8 +13,9 @@
 import * as React from 'react'
 import { Check, Minus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { FieldSize } from '@/design-system/components/Field/field-context'
+import { fieldFramelessValueProps, type FieldSize } from '@/design-system/components/Field/field-context'
 import type { FieldMode } from '@/design-system/components/Field/field-types'
+import { readonlyFieldFrame, ReadonlyFormValue } from '@/design-system/components/Field/field-wrapper'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -86,4 +87,60 @@ export function BooleanValueIcon({
 }) {
   const Icon = checked === 'indeterminate' ? Minus : checked ? Check : X
   return <Icon aria-hidden className={cn(booleanIconSize[size], 'text-foreground', className)} />
+}
+
+type SharedProps = { checked: BooleanValue; size: FieldSize; rest: object; className?: string }
+
+/**
+ * @internal 勾選框與開關的檢視態:一個圖示,`role="img"` + 讀屏字(2026-07-17 d10i2:圖示是 aria-hidden,裸 span 在讀屏上沒有名字)。
+ * 使用端給的 aria-label 優先。`fieldLabelId` = 單獨放在 Field 裡時的欄位標籤:名字接成「已同意條款 是」(aria-labelledby 指回自己 = 接上自己的 aria-label)。
+ * `frameless`:沒有框的值在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)。
+ * `valueInName`:值已經寫在旁邊的名稱裡,圖示自己不念。
+ */
+export function booleanViewValue({ checked, size, rest, className, label, id, ownId, fieldLabelId, frameless, valueInName, ref }: SharedProps & {
+  label: string
+  id: string | undefined
+  ownId: string
+  fieldLabelId: string | null | undefined
+  frameless: boolean
+  valueInName?: boolean
+  ref: React.Ref<HTMLSpanElement>
+}) {
+  const consumerLabel = (rest as { 'aria-label'?: string })['aria-label']
+  const namedByField = consumerLabel == null && fieldLabelId != null
+  const viewId = id ?? (namedByField ? ownId : undefined)
+  return (
+    <span
+      {...(namedByField ? { 'aria-labelledby': `${fieldLabelId} ${viewId}` } : {})}
+      {...rest}
+      id={viewId}
+      {...fieldFramelessValueProps(frameless)}
+      ref={ref}
+      {...(valueInName ? {} : { role: 'img', 'aria-label': consumerLabel ?? label })}
+      className={cn('inline-flex', className)}
+    >
+      <BooleanValueIcon checked={checked} size={size} />
+    </span>
+  )
+}
+
+/**
+ * @internal 勾選框與開關在 Field 裡的唯讀態(2026-06-12 起「灰框 + 勾/叉」,AI 推導;2026-07-09 ✓/— glyph → Check/X icon):灰框 + 檢視態同款值語言。
+ * 理由:同一張唯讀表單裡文字控件有 bg-readonly 灰框鎖定訊號,布林值保留全彩控件會誤導「仍可操作」。
+ */
+export function readonlyBooleanField({ checked, disabled, name, form, value, ...frame }: Omit<Parameters<typeof readonlyFieldFrame>[0], 'children'> & SharedProps & {
+  disabled: boolean
+  name: string | undefined
+  form: string | undefined
+  value: unknown
+}) {
+  return readonlyFieldFrame({
+    ...frame,
+    'aria-checked': checked === 'indeterminate' ? 'mixed' : checked,
+    'aria-readonly': 'true',
+    children: <>
+      <BooleanValueIcon checked={checked} size={frame.size} />
+      {checked === true && <ReadonlyFormValue mode="readonly" disabled={disabled} name={name} form={form} value={String(value ?? 'on')} />}
+    </>,
+  })
 }

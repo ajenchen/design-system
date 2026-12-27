@@ -3,9 +3,9 @@ import * as SwitchPrimitives from '@radix-ui/react-switch'
 import type { VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant } from '@/design-system/components/Field/field-types'
-import { fieldFramelessValueProps, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
-import { fieldRowPaddingY, fieldWrapperStyles, ReadonlyFormValue } from '@/design-system/components/Field/field-wrapper'
-import { BooleanValueIcon, useBooleanControl, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
+import { fieldFramelessValueProps, fieldStateAria, lockClick, useFieldContext, useFieldControlIdentity, useFieldSurface, useOwnFieldLabelId, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldSize } from '@/design-system/components/Field/field-context'
+import { fieldRowPaddingY } from '@/design-system/components/Field/field-wrapper'
+import { booleanViewValue, readonlyBooleanField, useBooleanControl, useBooleanValueLabel } from '@/design-system/components/SelectionControl/boolean-value'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { SwitchThumbCheck, switchThumbClass, switchThumbStyle, switchVariants } from './switch-track'
@@ -162,11 +162,7 @@ const Switch = React.forwardRef<
     const identity = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] }, resolvedMode !== 'view')
     const inputId = identity.id ?? generatedId
 
-    // Field 的錯誤與必填;只在成立時帶 key,理由同 checkbox.tsx fieldStateAria
-    const fieldStateAria: React.AriaAttributes = {
-      ...(fieldCtx?.invalid ? { 'aria-invalid': true, 'aria-errormessage': fieldCtx.errorId } : {}),
-      ...(fieldCtx?.required ? { 'aria-required': true } : {}),
-    }
+    const stateAria = fieldStateAria(fieldCtx)
 
     // 2026-07-04 修:view / readonly-in-Field 分支的裸 span/div 原丟棄剩餘 props
     // (id/data-*/aria-*)且不轉發 forwardRef ref → consumer 的 aria-label 等靜默失效。
@@ -194,59 +190,13 @@ const Switch = React.forwardRef<
     // 純展示模式:無互動 toggle、渲染 Check / X icon。與 Checkbox view 對齊(同 boolean primitive,
     // 共用 SelectionControl/boolean-value.tsx SSOT — 勾/叉 icon + 中性 foreground 色)。
     if (resolvedMode === 'view') {
-      const isChecked = resolvedChecked
-      const consumerLabel = (restDomProps as { 'aria-label'?: string })['aria-label']
-      const viewAriaLabel = consumerLabel ?? booleanValueLabel(isChecked)
-      // Field 裡:欄位標籤 + 值,同 checkbox.tsx 同段
-      const namedByField = insideField && consumerLabel == null && ownFieldLabelId != null
-      const viewId = idProp ?? (namedByField ? generatedId : undefined)
-      return (
-        <span
-          {...(namedByField ? { 'aria-labelledby': `${ownFieldLabelId} ${viewId}` } : {})}
-          {...restDomProps}
-          id={viewId}
-          // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)
-          {...fieldFramelessValueProps(framelessInField)}
-          ref={ref as React.Ref<HTMLSpanElement>}
-          role="img"
-          aria-label={viewAriaLabel}
-          className={cn('inline-flex', className)}
-        >
-          <BooleanValueIcon checked={isChecked} size={sizeKey} />
-        </span>
-      )
+      return booleanViewValue({ checked: resolvedChecked, size: sizeKey, rest: restDomProps, label: booleanValueLabel(resolvedChecked), id: idProp, ownId: generatedId, fieldLabelId: insideField ? ownFieldLabelId : null, frameless: framelessInField, ref: ref as React.Ref<HTMLSpanElement>, className })
     }
 
-    // ── mode='readonly' in Field(2026-06-12 起「灰框 + 勾/叉」,AI 推導,與 Checkbox 同款;2026-07-09 glyph → Check/X icon)──
-    // Field 內 readonly boolean = fieldWrapperStyles readonly 灰框(= Input readonly 同源)
-    // + 勾/叉 icon 值語言;standalone readOnly(settings list)維持原樣鎖互動。詳 checkbox.tsx 同段註解。
+    // ── mode='readonly' in Field:灰框 + 勾/叉,與 Checkbox 同一份(SelectionControl/boolean-value.tsx readonlyBooleanField)──
+    // standalone readOnly(settings list)維持原樣鎖互動。
     if (effectiveReadOnly && insideField) {
-      const isChecked = resolvedChecked
-      const boxSize = sizeKey
-      return (
-        <div
-          {...fieldStateAria}
-          aria-describedby={fieldCtx?.descriptionId}
-          {...(restDomProps as React.HTMLAttributes<HTMLDivElement>)}
-          ref={ref as React.Ref<HTMLDivElement>}
-          id={inputId}
-          role="switch"
-          aria-checked={isChecked}
-          aria-readonly="true"
-          aria-labelledby={identity.labelledBy}
-          data-readonly="true"
-          // Field 家族控件宿主標記:唯讀焦點只認鍵盤的判斷靠它(lib/pointer-focus-guard.ts isInReadonlyField;同 checkbox.tsx)
-          data-field-mode="readonly"
-          tabIndex={0}
-          className={cn(
-            fieldWrapperStyles({ size: boxSize, mode: 'readonly', variant: 'default' }),
-            className,
-          )}
-        >
-          <BooleanValueIcon checked={isChecked} size={boxSize} />
-          {isChecked && <ReadonlyFormValue mode="readonly" disabled={effectiveDisabled} name={name} form={form} value={String(value ?? 'on')} />}
-        </div>
-      )
+      return readonlyBooleanField({ role: 'switch', checked: resolvedChecked, size: sizeKey, rest: { ...stateAria, ...restDomProps }, describedBy: fieldCtx?.descriptionId, ref: ref as React.Ref<HTMLDivElement>, id: inputId, 'aria-labelledby': identity.labelledBy, className, disabled: effectiveDisabled, name, form, value })
     }
 
     const rootEl = (
@@ -262,21 +212,11 @@ const Switch = React.forwardRef<
         tabIndex={effectiveReadOnly ? -1 : undefined}
         aria-labelledby={hasSlotContent(effectiveLabel) && !consumerNamed ? ownTitleId : identity.inputLabelledBy}
         aria-describedby={hasSlotContent(effectiveLabel) && hasSlotContent(effectiveDescription) ? ownDescId : fieldCtx?.descriptionId}
-        {...fieldStateAria}
+        {...stateAria}
         // 沒有框的值:在 Field 裡掛記號,水平排閱讀情境由 Field 內縮到框內字線(field.spec.md「閱讀情境」)
         {...fieldFramelessValueProps(framelessInField)}
         {...props}
-        // 2026-07-05 D4 修:readOnly 鎖互動補 label 繞道 — <label htmlFor> 的 synthetic click
-        // 不是 pointer event,cva pointer-events-none 攔不到,點 label 文字仍 toggle。
-        // preventDefault 讓 Radix composeEventHandlers(checkForDefaultPrevented)跳過內部 toggle;
-        // 必列在 {...props} 之後才不被 consumer onClick 覆蓋(與 Checkbox/RadioGroupItem 同修)。
-        onClick={(event) => {
-          if (effectiveReadOnly) {
-            event.preventDefault()
-            return
-          }
-          props.onClick?.(event)
-        }}
+        onClick={lockClick(effectiveReadOnly, props.onClick)}
       >
         <SwitchPrimitives.Thumb className={switchThumbClass(sizeKey)} style={switchThumbStyle(sizeKey)}>
           <SwitchThumbCheck size={sizeKey} />
@@ -298,9 +238,7 @@ const Switch = React.forwardRef<
         htmlFor={inputId}
         // 2026-07-05 D4 修:readOnly 時在 label 端取消 synthetic activation(第一道防線;
         // Root onClick guard 為第二道 — 兩道對齊 finding suggestion 防 consumer 自寫 label 繞過)。
-        onClick={(event) => {
-          if (effectiveReadOnly) event.preventDefault()
-        }}
+        onClick={lockClick(effectiveReadOnly)}
         className={cn(
           'flex items-start gap-3 select-none',
           fieldRowPaddingY[sizeKey],

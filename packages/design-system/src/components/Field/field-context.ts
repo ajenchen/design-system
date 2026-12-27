@@ -631,3 +631,22 @@ export function useFieldDescriptionIdentity(own: string | undefined) {
   React.useLayoutEffect(() => (ref.current ? register?.({ key, own, el: ref.current }) : undefined), [register, key, own])
   return { id: own ?? directId ?? ctx?.nestedDescriptionIds?.get(key) ?? ctx?.defaultDescriptionId, ref }
 }
+
+/**
+ * @internal 勾選框、開關、單選組接 Field 的錯誤與必填(field.spec.md「驗證與 aria 屬性」)。只在成立時帶 key:明寫 undefined 會蓋掉 Radix 由 required 算出的 aria-required。
+ */
+export function fieldStateAria(field: FieldContextValue | null, required = field?.required): React.AriaAttributes {
+  return {
+    ...(field?.invalid ? { 'aria-invalid': true, 'aria-errormessage': field.errorId } : {}),
+    ...(required ? { 'aria-required': true } : {}),
+  }
+}
+
+/**
+ * @internal 唯讀的勾選框、開關、單選鈕鎖住點擊(2026-07-05 D4)。點 `<label htmlFor>` 的文字時瀏覽器補的那一下不是 pointer event,
+ * `pointer-events-none` 攔不到;preventDefault 讓 Radix 跳過自己的切換。必列在 `{...props}` 之後才不被使用端的 onClick 蓋掉(唯讀時使用端的也一併鎖)。
+ */
+export const lockClick = <E extends React.SyntheticEvent>(locked: boolean, onClick?: (event: E) => void) => (event: E) => {
+  if (locked) event.preventDefault()
+  else onClick?.(event)
+}

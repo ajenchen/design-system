@@ -643,6 +643,19 @@ export function ReadonlyFormValue({ mode, disabled, name, form, value }: { mode:
   return mode === 'readonly' && !disabled && name ? <input type="hidden" name={name} form={form} value={value} /> : null
 }
 
+/**
+ * @internal 勾選框、開關、單選組在 Field 裡唯讀時的灰框(2026-06-12 起,AI 推導):消費 fieldWrapperStyles 同一份 cva = 與 Input 唯讀同源。
+ * `rest` = 使用端給的 DOM 屬性,可以蓋掉 aria-describedby;`own` 蓋不掉。`data-field-mode` 是 Field 家族控件宿主標記(同 Input / Select 等 wrapper):
+ * 唯讀焦點只認鍵盤的判斷靠它認出「這是唯讀欄位」(lib/pointer-focus-guard.ts isInReadonlyField)。
+ */
+export function readonlyFieldFrame({ describedBy, rest, size, className, children, ...own }: Omit<React.ComponentPropsWithRef<'div'>, 'size'> & { describedBy: string | undefined; rest: object; size: 'sm' | 'md' | 'lg' }) {
+  return (
+    <div aria-describedby={describedBy} {...rest} {...own} data-readonly="true" data-field-mode="readonly" tabIndex={0} className={cn(fieldWrapperStyles({ size, mode: 'readonly', variant: 'default' }), className)}>
+      {children}
+    </div>
+  )
+}
+
 // ── Empty Value Display ─────────────────────────────────────────────────────
 
 // 2026-07-08 user 拍板(verbatim「我從頭到尾哪裡有說要用全形的」):空值符號 = **半形 hyphen

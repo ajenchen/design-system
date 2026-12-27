@@ -639,17 +639,17 @@ const CONTROL_MUTANTS = [
   ['可以點的評分停用時沒有禁止符號', controlMutant('components/Rating/rating.tsx', /opacity-disabled cursor-not-allowed \[&>\*\]/u, 'opacity-disabled [&>*]'), ['可以點的評分停用時的游標']],
   ['選單項換成別的角色照樣帶 aria-selected', controlMutant('components/Menu/menu-item.tsx', /const isOption = [^\n]+/u, 'const isOption = !isPresentation'), ['換成可打勾角色的選單項 的 aria-selected']],
   ['選單項自己是選項時不帶 aria-selected', controlMutant('components/Menu/menu-item.tsx', /const isOption = [^\n]+/u, 'const isOption = false'), ['自己是選項的選單項 的 aria-selected']],
-  ['Checkbox 不接錯誤與必填', controlMutant('components/Checkbox/checkbox.tsx', /const fieldStateAria: React\.AriaAttributes = \{/u, 'const fieldStateAria: React.AriaAttributes = {}; void {'),
+  ['Checkbox 不接錯誤與必填', controlMutant('components/Checkbox/checkbox.tsx', /const stateAria = fieldStateAria\([^\n]+/u, 'const stateAria = {}'),
     ['Checkbox 的 aria-invalid', 'Checkbox 的 aria-errormessage', 'Checkbox 的 aria-required', 'CheckboxGroup 的選項 的 aria-invalid', 'CheckboxGroup 的選項 的 aria-errormessage',
       '唯讀的 Checkbox 的 aria-invalid', '唯讀的 Checkbox 的 aria-errormessage', '唯讀的 Checkbox 的 aria-required']],
-  ['群組裡每個選項都標必填', controlMutant('components/Checkbox/checkbox.tsx', /fieldCtx\?\.required && !insideGroup/u, 'fieldCtx?.required'), ['CheckboxGroup 的選項 的 aria-required']],
-  ['Switch 不接錯誤與必填', controlMutant('components/Switch/switch.tsx', /const fieldStateAria: React\.AriaAttributes = \{/u, 'const fieldStateAria: React.AriaAttributes = {}; void {'),
+  ['群組裡每個選項都標必填', controlMutant('components/Checkbox/checkbox.tsx', /, !insideGroup && fieldCtx\?\.required\)/u, ')'), ['CheckboxGroup 的選項 的 aria-required']],
+  ['Switch 不接錯誤與必填', controlMutant('components/Switch/switch.tsx', /const stateAria = fieldStateAria\([^\n]+/u, 'const stateAria = {}'),
     ['Switch 的 aria-invalid', 'Switch 的 aria-errormessage', 'Switch 的 aria-required',
       '唯讀的 Switch 的 aria-invalid', '唯讀的 Switch 的 aria-errormessage', '唯讀的 Switch 的 aria-required']],
-  ['RadioGroup 不接錯誤訊息', controlMutant('components/RadioGroup/radio-group.tsx', / +aria-errormessage=\{fieldCtx\?\.invalid \? fieldCtx\.errorId : undefined\}\n/u, ''), ['RadioGroup 的 aria-errormessage']],
-  ['RadioGroup 必填照 Radix 預設的 false', controlMutant('components/RadioGroup/radio-group.tsx', / +\{\.\.\.\(fieldCtx\?\.required \? \{ 'aria-required': true \} : \{\}\)\}\n/u, ''), ['RadioGroup 的 aria-required']],
-  ['純顯示的 Checkbox 只念是 / 否', controlMutant('components/Checkbox/checkbox.tsx', /const namedByField = [^\n]+/u, 'const namedByField = false'), ['純顯示的 Checkbox 的']],
-  ['純顯示的 Switch 只念是 / 否', controlMutant('components/Switch/switch.tsx', /const namedByField = [^\n]+/u, 'const namedByField = false'), ['純顯示的 Switch 的']],
+  ['RadioGroup 不接錯誤訊息', controlMutant('components/RadioGroup/radio-group.tsx', /\{\.\.\.fieldStateAria\(fieldCtx\)\}/u, `$& {...{ 'aria-errormessage': undefined }}`), ['RadioGroup 的 aria-errormessage']],
+  ['RadioGroup 必填照 Radix 預設的 false', controlMutant('components/RadioGroup/radio-group.tsx', /\{\.\.\.fieldStateAria\(fieldCtx\)\}/u, '{...fieldStateAria(fieldCtx, false)}'), ['RadioGroup 的 aria-required']],
+  ['純顯示的 Checkbox 只念是 / 否', controlMutant('components/Checkbox/checkbox.tsx', /fieldLabelId: shouldSuppressLabel \? ownFieldLabelId : null/u, 'fieldLabelId: null'), ['純顯示的 Checkbox 的']],
+  ['純顯示的 Switch 只念是 / 否', controlMutant('components/Switch/switch.tsx', /fieldLabelId: insideField \? ownFieldLabelId : null/u, 'fieldLabelId: null'), ['純顯示的 Switch 的']],
   ['純顯示的 RadioGroup 沒有名稱', () => mutantFor(SOURCE_ROOT, 'components/RadioGroup/radio-group.tsx', (src) => {
     const out = src.replaceAll('<div aria-labelledby={labelledBy} {...restDomProps}', '<div {...restDomProps}')
     if (out === src) throw new InstrumentError('突變錨點對不到:RadioGroup 純顯示分支的 aria-labelledby')
@@ -672,8 +672,8 @@ const CONTROL_MUTANTS = [
   ['RadioGroup 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/RadioGroup/radio-group.tsx', /\(props\['aria-label'\] \? undefined : fieldCtx\?\.labelId\)/u, 'fieldCtx?.labelId'),
     ['RadioGroup(Field 內自帶 aria-label)', '唯讀的 RadioGroup(Field 內自帶 aria-label)']],
   ['CheckboxGroup 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Checkbox/checkbox-group.tsx', /props\['aria-label'\] \? undefined : fieldCtx\?\.labelId/u, 'fieldCtx?.labelId'), ['CheckboxGroup(Field 內自帶 aria-label)']],
-  ['唯讀 Checkbox 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Checkbox/checkbox.tsx', /aria-labelledby=\{identity\.labelledBy\}/u, 'aria-labelledby={fieldCtx?.labelId}'), ['唯讀的 Checkbox(Field 內自帶 aria-label)']],
-  ['唯讀 Switch 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Switch/switch.tsx', /aria-labelledby=\{identity\.labelledBy\}/u, 'aria-labelledby={fieldCtx?.labelId}'), ['唯讀的 Switch(Field 內自帶 aria-label)']],
+  ['唯讀 Checkbox 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Checkbox/checkbox.tsx', /'aria-labelledby': identity\.labelledBy/u, `'aria-labelledby': fieldCtx?.labelId`), ['唯讀的 Checkbox(Field 內自帶 aria-label)']],
+  ['唯讀 Switch 的欄位標籤蓋掉自帶的 aria-label', controlMutant('components/Switch/switch.tsx', /'aria-labelledby': identity\.labelledBy/u, `'aria-labelledby': fieldCtx?.labelId`), ['唯讀的 Switch(Field 內自帶 aria-label)']],
   ['選人欄位的唯讀 / 停用外框沒接欄位標籤', controlMutant('components/PeoplePicker/people-picker.tsx', / +aria-labelledby=\{labelledBy\}\n/u, ''), ['選人欄位 readonly(Field 內)', '選人欄位 disabled(Field 內)']],
   ['選人欄位沒有名字也掛群組', controlMutant('components/PeoplePicker/people-picker.tsx', /role=\{ariaLabel \|\| labelledBy \? 'group' : undefined\}/u, 'role="group"'), ['選人欄位 readonly(沒有名字)', '選人欄位 disabled(沒有名字)']],
   ['日期區間的說明與錯誤不接在端點鈕上', controlMutant('components/DatePicker/date-picker.tsx', /const endDescribedBy = [^\n]+/u, 'const endDescribedBy = undefined'), ['日期區間 的端點鈕', '出錯的日期區間 的端點鈕']],
@@ -681,7 +681,7 @@ const CONTROL_MUTANTS = [
   ['日期區間沒有名字也掛群組', controlMutant('components/DatePicker/date-picker.tsx', /role=\{props\['aria-label'\] \|\| labelledBy \? 'group' : undefined\}/u, 'role="group"'), ['日期區間(沒有名字)']],
   ['日期區間的外框照舊掛必填', controlMutant('components/DatePicker/date-picker.tsx', /( +)role=\{props\['aria-label'\] \|\| labelledBy \? 'group' : undefined\}\n +aria-labelledby=\{labelledBy\}\n/u, '$&$1aria-required={fieldCtx?.required || undefined}\n'), ['日期區間的外框 的 aria-required']],
   ['格子錯誤訊息的 id 沒帶這張表的前綴', controlMutant('components/DataTable/data-table.tsx', /`\$\{base\}err-/u, '`cell-err-'), ['同頁兩張表的格子錯誤']],
-  ['唯讀半選輸出成否', controlMutant('components/Checkbox/checkbox.tsx', /aria-checked=\{resolvedChecked === 'indeterminate' \? 'mixed' : resolvedChecked\}/u, 'aria-checked={resolvedChecked === true}'), ['唯讀半選']],
+  ['唯讀半選輸出成否', controlMutant('components/SelectionControl/boolean-value.tsx', /'aria-checked': checked === 'indeterminate' \? 'mixed' : checked/u, `'aria-checked': checked === true`), ['唯讀半選']],
 ]
 
 const FIELD_TSX = 'components/Field/field.tsx'

@@ -6,13 +6,13 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 import type { FieldMode, FieldVariant } from "@/design-system/components/Field/field-types"
-import { useFieldContext, useResolvedFieldMode, useResolvedFieldDisabled, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
+import { fieldStateAria, lockClick, useFieldContext, useResolvedFieldMode, useResolvedFieldDisabled, useResolvedFieldSize } from "@/design-system/components/Field/field-context"
 import { ReportSelectedItemText, SelectedItemText, useShowsSelectedText } from "@/design-system/components/SelectionControl/selected-item-text"
 import { SelectionItem, selectionItemStyles, selectionGroupLayoutClass } from "@/design-system/components/SelectionControl/selection-item"
 import { RowAvatarScope, type RowTextKind } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import type { LucideIcon } from "lucide-react"
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
-import { fieldWrapperStyles, ReadonlyFormValue, fieldDisplayTextClass } from "@/design-system/components/Field/field-wrapper"
+import { readonlyFieldFrame, ReadonlyFormValue, fieldDisplayTextClass } from "@/design-system/components/Field/field-wrapper"
 import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
@@ -132,8 +132,15 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
   // 使用端自己給名稱時不接欄位標籤(aria-labelledby 會蓋過 aria-label);同 SegmentedControl / ChipGroup
   const labelledBy = props['aria-labelledby'] ?? (props['aria-label'] ? undefined : fieldCtx?.labelId)
 
+  // 選中那一項的字(沒選 = 空值符號);檢視與 Field 裡的唯讀共用
+  const selectedValue = resolvedValue || undefined
+  const valueText = (rowClass?: string) => (
+    <span className={cn(rowClass, selectedValue ? 'text-foreground' : fieldEmptyColorClass(resolvedMode))}>
+      {selectedValue ? findSelectedRadioLabel(children, selectedValue) ?? <SelectedItemText selected={selectedValue}>{children}</SelectedItemText> : emptyDisplay}
+    </span>
+  )
+
   if (resolvedMode === 'view') {
-    const selectedValue = resolvedValue || undefined
     // 字級走家族 SSOT field-controls.spec.md「(e) View typography canonical」:同 size 的 text-body / text-body-lg,
     // 與 edit 選項 label 同字級。2026-09-15 前是裸 span → 吃到瀏覽器預設 16px(user 抓 view 字比選項大);
     // 閘 scripts/gates/browser/field-view-font-size-invariant.mjs 量 view 與 edit 字級相等。
@@ -142,15 +149,7 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
     // py = (field-height − 1lh) / 2 把第一行中線推到 field-height / 2,見 field.tsx「Control area」)。純顯示只剩一行字,
     // 沿用同一個選項列幾何(selectionItemStyles),值的中線才會跟同排其他欄位的值同高(修前高 5.5 / lg 7.5px)。
     const viewRowClass = fieldCtx?.hasFieldWrapper === true ? selectionItemStyles({ size: resolvedBoxSize }) : undefined
-    if (!selectedValue) {
-      return <div aria-labelledby={labelledBy} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}><span className={cn(viewRowClass, viewTextClass, fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span></div>
-    }
-    const selectedLabel = findSelectedRadioLabel(children, selectedValue)
-    return (
-      <div aria-labelledby={labelledBy} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}>
-        <span className={cn(viewRowClass, viewTextClass, 'text-foreground')}>{selectedLabel ?? <SelectedItemText selected={selectedValue}>{children}</SelectedItemText>}</span>
-      </div>
-    )
+    return <div aria-labelledby={labelledBy} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}>{valueText(cn(viewRowClass, viewTextClass))}</div>
   }
 
   // ── mode='readonly' in Field(2026-06-12 起,AI 推導;與 Checkbox/Switch 灰框模型一致)──
@@ -158,46 +157,32 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
   // (= Select readonly 同款呈現:同為「單選資料」,鎖定時呈現一致)。
   // standalone readonly(無 Field)維持原樣鎖互動(ReadonlyContext 路徑)。
   if (resolvedMode === 'readonly' && fieldCtx?.hasFieldWrapper === true) {
-    const selectedValue = resolvedValue || undefined
-    const selectedLabel = selectedValue ? findSelectedRadioLabel(children, selectedValue) : null
-    const boxSize = resolvedBoxSize
-    return (
-      <div
-        aria-describedby={fieldCtx?.descriptionId}
-        {...restDomProps}
-        ref={setRef}
-        // ⛔ 2026-09-24:這裡原本是 role="radiogroup" + aria-readonly="true",是**空頭承諾**。
-        // 這個分支只渲一個 <span> 顯示選中值,**一個 role="radio" 子元素都沒有**,也沒有任何方向鍵
-        // —— 螢幕閱讀器會宣告「單選群組」並提供方向鍵,按下去什麼都沒有;而且 radiogroup 的
-        // aria-required-children 就是 radio,這棵樹在結構上本來就是壞的。
-        //
-        // 改成 role="group" 是**對齊本 DS 既有先例**(M23):Select 的 ReadonlyDisplay
-        //(select.tsx#ReadonlyDisplay)就是純 <span> / <div>,**不掛任何 role**。
-        // aria-readonly 同時拿掉 —— WAI-ARIA 1.2 沒把它列進 group 的支援屬性
-        //(axe 的 aria-allowed-attr 會抓;rating.tsx 唯讀分支 role=img 記過同一個坑)。
-        // 唯讀語意已由「裡面根本沒有可互動控件」表達,與 Select 一致。
-        // 規則 → ds-canonical/references/keyboard-model-canonical.md「宣告了 composite 角色,
-        // 就必須真的實作那套鍵盤」;機械閘 scripts/gates/static/composite-role-keyboard-invariant.mjs。
-        role="group"
-        aria-labelledby={labelledBy}
-        aria-invalid={fieldCtx?.invalid || undefined}
-        data-readonly="true"
-        // Field 家族控件宿主標記:唯讀焦點只認鍵盤的判斷靠它(lib/pointer-focus-guard.ts isInReadonlyField;同 checkbox.tsx)
-        data-field-mode="readonly"
-        tabIndex={0}
-        className={cn(
-          fieldWrapperStyles({ size: boxSize, mode: 'readonly', variant: 'default' }),
-          // 焦點指示全由 fieldWrapperStyles 的 readonly compound 承擔(鍵盤聚焦 → 邊框轉主色 1px;滑鼠點不變,2026-11-11)——
-          // 這裡不另寫 ring / outline(2026-09-07 刪掉本地重抄的 `ring-2 「ring-ring」`;2026-09-10 起改邊框轉色,註解原寫「全域外描邊接手」已過時)。
-          className,
-        )}
-      >
-        {selectedValue
-          ? <span className="text-foreground">{selectedLabel ?? <SelectedItemText selected={selectedValue}>{children}</SelectedItemText>}</span>
-          : <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>}
+    return readonlyFieldFrame({
+      describedBy: fieldCtx?.descriptionId,
+      rest: restDomProps,
+      ref: setRef,
+      // ⛔ 2026-09-24:這裡原本是 role="radiogroup" + aria-readonly="true",是**空頭承諾**。
+      // 這個分支只渲一個 <span> 顯示選中值,**一個 role="radio" 子元素都沒有**,也沒有任何方向鍵
+      // —— 螢幕閱讀器會宣告「單選群組」並提供方向鍵,按下去什麼都沒有;而且 radiogroup 的
+      // aria-required-children 就是 radio,這棵樹在結構上本來就是壞的。
+      //
+      // 改成 role="group" 是**對齊本 DS 既有先例**(M23):Select 的 ReadonlyDisplay
+      //(select.tsx#ReadonlyDisplay)就是純 <span> / <div>,**不掛任何 role**。
+      // aria-readonly 同時拿掉 —— WAI-ARIA 1.2 沒把它列進 group 的支援屬性
+      //(axe 的 aria-allowed-attr 會抓;rating.tsx 唯讀分支 role=img 記過同一個坑)。
+      // 唯讀語意已由「裡面根本沒有可互動控件」表達,與 Select 一致。
+      // 規則 → ds-canonical/references/keyboard-model-canonical.md「宣告了 composite 角色,
+      // 就必須真的實作那套鍵盤」;機械閘 scripts/gates/static/composite-role-keyboard-invariant.mjs。
+      role: 'group',
+      'aria-labelledby': labelledBy,
+      'aria-invalid': fieldCtx?.invalid || undefined,
+      size: resolvedBoxSize,
+      className,
+      children: <>
+        {valueText()}
         {selectedValue && <ReadonlyFormValue mode="readonly" disabled={resolvedDisabled} name={name} value={selectedValue} />}
-      </div>
-    )
+      </>,
+    })
   }
 
   // mode='disabled' → Radix Root disabled(原生 propagate 給所有 item);
@@ -218,11 +203,8 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
           // labelId」;對齊 slider.tsx / Rating / TimePicker 的 fieldLabelId 接線 + 上方 readonly-in-Field 分支)。
           // standalone(無 Field)時皆 undefined,consumer 的 {...props} aria-* 照舊生效(置於 spread 前故可被覆蓋)。
           aria-labelledby={labelledBy}
-          aria-invalid={fieldCtx?.invalid || undefined}
-          aria-errormessage={fieldCtx?.invalid ? fieldCtx.errorId : undefined}
           aria-describedby={fieldCtx?.descriptionId}
-          // 只在 Field 必填時帶:Radix 自己由 required 輸出 aria-required,明寫 undefined 會蓋掉它
-          {...(fieldCtx?.required ? { 'aria-required': true } : {})}
+          {...fieldStateAria(fieldCtx)}
           // a11y(2026-07-14 dim-10):readonly 語意放 radiogroup(aria-readonly 合法 role;
           // 對齊上方 readonly-in-Field 分支 L133)。item(role=radio)不帶 aria-readonly —
           // axe 實證 radio 不允許該屬性,item 靠 data-readonly + tabIndex + click guard 鎖互動。
@@ -389,18 +371,8 @@ const RadioGroupItem = /* @__PURE__ */ named('RadioGroupItem', /* @__PURE__ */ R
         {...(effectiveReadonly ? { tabIndex: -1 } : {})}
         className={cn(radioItemVariants({ size: sizeKey }), className)}
         {...props}
-        // 2026-07-05 D4 修:readOnly 鎖互動補 label 繞道 — <label htmlFor> 的 synthetic click
-        // 不是 pointer event,cva pointer-events-none 攔不到,點 label 文字仍選中。
-        // preventDefault 讓 Radix composeEventHandlers(checkForDefaultPrevented)跳過內部 onCheck;
-        // 必列在 {...props} 之後才不被 consumer onClick 覆蓋(與 Checkbox/Switch 同修)。
         // 同時攔 Radix roving-focus 的 arrow-key onFocus → click() 路徑(同為 click event)。
-        onClick={(event) => {
-          if (effectiveReadonly) {
-            event.preventDefault()
-            return
-          }
-          props.onClick?.(event)
-        }}
+        onClick={lockClick(effectiveReadonly, props.onClick)}
         // 方向鍵帶來的焦點:Radix 沒選就補選一次(lib/radio-arrow-press.ts)
         onFocus={(event) => {
           props.onFocus?.(event)
