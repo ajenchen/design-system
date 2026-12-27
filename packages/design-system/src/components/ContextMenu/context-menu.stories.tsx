@@ -158,12 +158,10 @@ function OrderMenuItems({ order, onArchive }: { order: Order | null; onArchive: 
 function TableRowsDemo() {
   const [orders, setOrders] = useState(ORDERS)
   const [target, setTarget] = useState<Order | null>(null)
-  const ordersRef = useRef(orders)
-  ordersRef.current = orders
   const archive = (id: string) => setOrders((all) => all.filter((o) => o.id !== id))
   const pick = (event: React.SyntheticEvent) => {
     const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-row-index]') : null
-    const order = row ? ordersRef.current[Number(row.dataset.rowIndex)] : undefined
+    const order = row ? orders[Number(row.dataset.rowIndex)] : undefined
     if (!order) { event.preventDefault(); return }
     setTarget(order)
   }

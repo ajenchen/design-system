@@ -1181,11 +1181,11 @@ function UrlRegistryScene({ initial }: { initial?: SceneInitial }) {
   /** 面板形態(並排 / 浮層),由 AgentPanel `onModeChange` 回報;量到之前是 null。 */
   const [agentMode, setAgentMode] = React.useState<AgentPanelMode | null>(null)
   const agentModeRef = React.useRef(agentMode)
-  agentModeRef.current = agentMode
+  React.useInsertionEffect(() => { agentModeRef.current = agentMode })
   // 歷史堆疊合成一個 state,`go` 才是穩定的 callback(代理回覆裡的連結閉包會抓住它)
   const [nav, setNav] = React.useState<{ entries: Location[]; index: number }>({ entries: [initial?.location ?? { url: ALL_TASKS.url }], index: 0 })
   const navRef = React.useRef(nav)
-  navRef.current = nav
+  React.useInsertionEffect(() => { navRef.current = nav })
   const go = React.useCallback((next: Location) => setNav((n) => ({ entries: [...n.entries.slice(0, n.index + 1), next], index: n.index + 1 })), [])
   const back = React.useCallback(() => setNav((n) => ({ ...n, index: Math.max(0, n.index - 1) })), [])
   const forward = React.useCallback(() => setNav((n) => ({ ...n, index: Math.min(n.entries.length - 1, n.index + 1) })), [])
@@ -1217,7 +1217,7 @@ function UrlRegistryScene({ initial }: { initial?: SceneInitial }) {
    * 目標是 modal → Dialog 開啟時自己聚焦。面板不知道連結,所以這段住在宿主,不在 DS(agent-panel.spec「浮層時從代理導向 Main」)。
    */
   const stageRef = React.useRef<HTMLDivElement | null>(null)
-  stageRef.current = stage
+  React.useInsertionEffect(() => { stageRef.current = stage })
   const runFromAgent = React.useCallback((navigate: () => void, target: 'page' | 'modal') => {
     navigate()
     if (agentModeRef.current !== 'overlay') return
@@ -1288,7 +1288,7 @@ function UrlRegistryScene({ initial }: { initial?: SceneInitial }) {
   // 宿主畫面原封不動(來源頁、對話框、tab 都還在),代理仍要回到關閉的新對話。「關閉」AgentPanelDock 自己做
   // (它是開關的 owner,會發 onOpenChange(false));「新對話」是宿主的,這裡只重設 session(同 reload 的後半)。
   const resetSessionsRef = React.useRef(demo.reset)
-  resetSessionsRef.current = demo.reset
+  React.useInsertionEffect(() => { resetSessionsRef.current = demo.reset })
   React.useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) resetSessionsRef.current() }
     window.addEventListener('pageshow', onPageShow)

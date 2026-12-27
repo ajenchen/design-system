@@ -82,7 +82,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | deep-audit-waived-self-review-importer | `scripts/tools/import-waived-self-review.mjs` | `sha256:2329a7680a1df65d82aa0d7d5046b02055e5da5ff76cfe9b522393a43a452693` |
 | deep-audit-waived-self-review-library | `scripts/lib/waived-self-review.mjs` | `sha256:9638e8d96dab5200d63f1c811ed78b67aa20ce67fe2357cfb385d67e60e004cb` |
 | deep-audit-waived-self-review-tests | `scripts/tests/tools/test-import-waived-self-review.mjs` | `sha256:1640bb6634f171f1a0c6e024cc949482d141c436103c6da4265ee73d17d0f55b` |
-| design-system-migration-tools | `packages/design-system/tools` | `sha256:1ce15d0fc60b8f388ed968cb98dbfe2ffa99ceaaf6298b171a7d8244f3707191` |
+| design-system-migration-tools | `packages/design-system/tools` | `sha256:dca9f23292618850da82748f9fda7719993ec47c50d17a1b1ef9ccf9446959d8` |
 | design-system-package-contract | `packages/design-system/package.json` | `sha256:a71bd48a0320d7a42ab213889670e24e39f167d94a8fcbcf407d3658cdda0f36` |
 | design-system-utility-registry | `packages/design-system/src/tokens/utility-registry.json` | `sha256:0bf3d20a395a05026ab8771060beaadd45a9298fea100ed1b8ec339c7fcf5cf4` |
 | design-system-utility-registry-schema | `packages/design-system/src/tokens/utility-registry.schema.json` | `sha256:eed218d5fad817f203c73233565afd3767ade2179d736dc92ce6d5a9d563f519` |

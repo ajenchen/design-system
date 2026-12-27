@@ -1,7 +1,7 @@
-// ESLint 只開七條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)
+// ESLint 只開九條規則:React hooks 兩條(2026-09-29,待辦總帳 N40)+ 未定義的 Tailwind utility 一條(2026-12-11,BL-431)
 // + 不准手寫 ref 轉交一條(2026-12-22,BL-295:手寫的會丟掉 React 19 callback ref 回傳的清理函式)、點得到卻不是按鈕一條(2026-12-22)
-// + 浮層不直接用 Radix 的 Portal 一條(2026-12-22)+ 腳本不用沒宣告的名字一條(no-undef,2026-12-26,BL-1394)。
-// 前六條的範圍刻意只到 DS 原始碼與 apps,最後一條是全部的 .mjs / .cjs / .js;其他規則不開(型別由 build:lib / tsc 守,格式由既有閘守)。
+// + 浮層不直接用 Radix 的 Portal 一條(2026-12-22)+ 不直接呼叫 CSS.escape 一條 + 腳本不用沒宣告的名字一條(no-undef,2026-12-26,BL-1394)+ 重畫當下不寫 ref 一條(2026-12-27,BL-1450)。
+// 範圍刻意只到 DS 原始碼與 apps,只有 no-undef 是全部的 .mjs / .cjs / .js;其他規則不開(型別由 build:lib / tsc 守,格式由既有閘守)。
 // 為什麼要:exhaustive-deps 抓的是 effect / callback / memo 漏掉相依造成的過期閉包 —— 那種 bug 在畫面上是「有時候不更新」,
 // 沒有任何像素閘量得到。stale-closure 的修法要逐處判斷(補相依 / 改成 ref / 真的刻意只跑一次要寫理由),不准整批 disable。
 // no-undefined-tailwind-utility(packages/design-system/tools/eslint-plugin,同一份外掛 recommended 裡的那條):class 裡看起來是 utility、
@@ -34,6 +34,46 @@ const CLICK_WITHOUT_BUTTON = "JSXElement:has(> JSXOpeningElement[name.name=/^(di
 const RAW_OVERLAY_PORTAL = "MemberExpression[property.name=/^(?!create).*Portal$/]:not(CallExpression[callee.name='createOverlayPortal'] > MemberExpression)," +
   'JSXMemberExpression[property.name=/Portal$/],' +
   "ImportDeclaration[source.value=/^@radix-ui./] > ImportSpecifier[imported.name=/Portal$/],ImportDeclaration[source.value='@radix-ui/react-portal']"
+
+// 重畫(render)當下寫 ref:`startTransition`、`Suspense` 時那一遍可能還沒換上畫面、甚至被丟掉,事件讀到的就是還沒上畫面的資料 ——
+// 左邊清單點了乙、右邊還是甲,這時改甲,送出去的是改乙(BL-1450)。寫 ref 放進 useInsertionEffect / useLayoutEffect。
+// 判法:賦值離它最近的函式是元件或 hook 本體(含 memo / forwardRef / useMemo / useState 的引數)。只在是 null 時建一次的不算(React 文件准的寫法)。
+// 只有重畫自己用的(例:記住關閉中的最後內容)逐處寫 eslint-disable-next-line 加理由。
+// 外掛 react-hooks 的 `refs` 那條不用:它看不懂的函式整支略過、不報,而且連讀 ref 也報。
+const RENDER_SCOPE = /^(?:use)?[A-Z]/
+const RENDER_CALLS = /^(?:memo|forwardRef|useMemo|useState|useReducer)$/
+const isRenderScope = (fn) => {
+  if (!fn) return false
+  const { parent } = fn
+  if (parent.type === 'CallExpression' && parent.arguments[0] === fn) return RENDER_CALLS.test(parent.callee.property?.name ?? parent.callee.name)
+  if (parent.type === 'CallExpression' && parent.callee === fn) return isRenderScope(enclosingFunction(parent))
+  return RENDER_SCOPE.test(fn.id?.name ?? (parent.type === 'VariableDeclarator' && parent.id.name) ?? '')
+}
+const enclosingFunction = (node) => {
+  let up = node.parent
+  while (up && !/Function/.test(up.type)) up = up.parent
+  return up
+}
+const noRefWriteInRender = {
+  meta: { type: 'problem', schema: [], messages: { write: '重畫當下寫了 {{name}}.current:這一遍可能還沒換上畫面,事件會讀到別筆資料。改放 useInsertionEffect(或 useLayoutEffect);只有重畫自己用的,逐處寫 eslint-disable-next-line 加理由。' } },
+  create: (context) => {
+    const text = (node) => context.sourceCode.getText(node)
+    const check = (node, target) => {
+      if (target.type !== 'MemberExpression' || target.computed || target.property.name !== 'current' || node.operator === '??=') return
+      if (!isRenderScope(enclosingFunction(node))) return
+      const ref = text(target)
+      const onlyWhenEmpty = [`!${ref}`, `${ref} === null`, `${ref} == null`, `${ref} === undefined`]
+      for (let up = node; up.parent && !/Function/.test(up.type); up = up.parent) {
+        if (up.parent.type === 'IfStatement' && up.parent.consequent === up && onlyWhenEmpty.includes(text(up.parent.test))) return
+      }
+      context.report({ node, messageId: 'write', data: { name: text(target.object) } })
+    }
+    return {
+      AssignmentExpression: (node) => check(node, node.left),
+      UpdateExpression: (node) => check(node, node.argument),
+    }
+  },
+}
 
 // 腳本用到沒宣告的名字,要真的走到那一行才會停 —— 發布後讀回的函式就這樣在正式流程才第一次被執行(BL-1394)。型別檢查不管 .mjs,由這條守。
 // 認得的名字 = 這個 Node 真的有的 + 瀏覽器的(腳本裡有交給頁面執行的函式),瀏覽器那份從 TypeScript 的 lib.dom 讀,不手抄。
@@ -90,7 +130,14 @@ export default [
       }],
     },
   },
-  // stories 只跑上面那條:stories 裡既有的 `eslint-disable-next-line react-hooks/exhaustive-deps` 註解要認得規則名
+  {
+    files: ['packages/design-system/src/**/*.{ts,tsx}', 'apps/**/src/**/*.{ts,tsx}'],
+    ignores: ['**/dist/**', '**/storybook-static/**'],
+    languageOptions,
+    plugins: { repo: { rules: { 'no-ref-write-in-render': noRefWriteInRender } } },
+    rules: { 'repo/no-ref-write-in-render': 'error' },
+  },
+  // stories 只跑 utility 與重畫寫 ref 兩條:stories 裡既有的 `eslint-disable-next-line react-hooks/exhaustive-deps` 註解要認得規則名
   // (登記外掛、不開規則),也不把它們當「沒作用的註解」報 —— hooks 兩條本來就不掃 stories,這裡維持原樣。
   {
     files: ['**/*.stories.tsx'],

@@ -1128,7 +1128,7 @@ type LateStage = 'empty' | 'disabled' | 'ready'
 /** 列的狀態只活在這個子元件裡;`advance` 交給外面的按鈕 */
 function LateRows({ advance }: { advance: React.MutableRefObject<(stage: LateStage) => void> }) {
   const [stage, setStage] = React.useState<LateStage>('empty')
-  advance.current = setStage
+  React.useInsertionEffect(() => { advance.current = setStage }, [advance])
   if (stage === 'empty') return null
   return <>{LATE_FOLDERS.map((f) => <TreeItem key={f.id} id={f.id} icon={Folder} label={f.label} disabled={stage === 'disabled'} />)}</>
 }

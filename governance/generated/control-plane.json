@@ -656,7 +656,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 34,
-      "hash": "sha256:1ce15d0fc60b8f388ed968cb98dbfe2ffa99ceaaf6298b171a7d8244f3707191",
+      "hash": "sha256:dca9f23292618850da82748f9fda7719993ec47c50d17a1b1ef9ccf9446959d8",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
