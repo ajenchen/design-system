@@ -1627,7 +1627,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑;由外框出整段,兩端的字不各掛一個 */}
           {/* 兩端都空 = 這一欄沒有值 → 只畫一個空值符號(field-controls.spec.md「null / undefined 值」,同單日版);只空一端照兩段畫,空的那端也是「-」 */}
           {!startIso && !endIso ? (
-            <span className={cn('flex-1', RANGE_END_TEXT_CLASS, fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>
+            <span className={cn('flex-1', RANGE_END_TEXT_CLASS)}><span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span></span>
           ) : (
             <>
               <span className={cn(RANGE_END_TEXT_CLASS, !startIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>{startIso ? startText : emptyDisplay}</span>

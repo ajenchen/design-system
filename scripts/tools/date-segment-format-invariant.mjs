@@ -302,7 +302,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\{!startIso && !endIso \? \(/, '{!startIso || !endIso ? (') },
   { id: 'range-half-placeholder', what: 'DatePicker.Range 唯讀只空一端,空的那端畫提示字「結束日期」(= 2026-12-22 前)', file: DATE_PICKER,
     expectRed: ['RANGE-HALF'],
-    apply: (src) => replaceOnce(src, /(\{endIso \? formatDateOrDateTime\(endIso, [^\n]*\) : )emptyDisplay\}/, '$1resolvedPlaceholder[1]}') },
+    apply: (src) => replaceOnce(src, /(<span className=\{cn\(RANGE_END_TEXT_CLASS, !endIso [^\n]*>\{endIso \? endText : )emptyDisplay\}/, '$1resolvedPlaceholder[1]}') },
   { id: 'endpoint-name-only', what: 'DatePicker.Range 端點鈕讀屏名稱改回只用端點名(= 2026-12-01 前:aria-label 蓋掉已選的值)', file: DATE_PICKER,
     expectRed: ['EP-VALUE', 'EP-I18N'],
     apply: (src) => replaceOnce(
