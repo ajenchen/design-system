@@ -402,7 +402,7 @@ const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'act
   { id: 'title-yield-deaf-gap', group: 'yield', what: '同一排換了間距不重量', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /watchSpacing\(beside \? \[container, beside\] : \[container\]/, 'watchSpacing([container]') },
   { id: 'title-yield-deaf-wrap', group: 'yield', what: '同一排跨斷點變成可折行(或換回來)不重量', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /!u\.beside !== !besideToolbar\(container, getComputedStyle\(container\), axis\) \|\| /, '') },
   { id: 'title-yield-late-row', group: 'yield', what: '整排的寬在按鈕攤開時讀:直排靠左被撐寬,按鈕折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(beside\) rowW = axis\.content\(beside\.row\)/, 'void 0') },
-  { id: 'title-yield-pushes', group: 'yield', what: '讓之前不問會不會把整排撐出去:外層沒有上限、標題字比下限長時,整排凸出去', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(beside && k < order\.length && \(propped \|\| !same\(k\)\)\)/, 'if (false)') },
+  { id: 'title-yield-pushes', group: 'yield', what: '讓之前不問會不會把整排撐出去:外層沒有上限、標題字比下限長時,整排凸出去', file: 'hooks/use-overflow-items.ts', red: ['title-yields'], apply: (s) => replaceOnce(s, /if \(beside && k < order\.length && \(propped \|\| !same\(k\)\) && unfoldedRowW > rowW \+ FIT_EPSILON_PX\)/, 'if (false)') },
 ] })
 if (besideExit || process.argv.includes('--source')) process.exit(besideExit)
 

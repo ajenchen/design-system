@@ -1073,8 +1073,9 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     natural += gap * Math.max(0, flowCount - 1)
     // 外層不准比內容窄的地方(直排靠左、flex 裡沒寫 min-w-0 的那一層),工具列被裡面最寬的那一顆(不折行的 = 剛好全部加起來;更窄 = 外面真的只給這麼多)撐住:這時的寬不是外面給的
     const propped = container.hasAttribute('data-toolbar') && ((cs.flexWrap === 'nowrap' ? Math.abs(contentW - natural) : contentW - widest) <= FIT_EPSILON_PX || toolbarRowPropped(container, axis))
-    /** 旁邊有先讓的:整排多寬 */
+    /** 旁邊有先讓的:整排多寬(`unfoldedRowW` = 全部攤開時) */
     let rowW = beside ? axis.content(beside.row) : 0
+    const unfoldedRowW = rowW
     /** 外面真的給多寬:裡面的先不撐,換成一欄「要的是全部攤開那麼寬、可以縮到沒有」再量一次 —— 跟此刻畫成圖示還是有字無關。只動容器自己,裡面的焦點不會掉 */
     const given = (least?: number) => {
       const { cssText } = container.style
@@ -1242,8 +1243,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       if (w > 0) { contentW = w; k = stepsAt(available()) }
     }
     // 外層的寬由內容決定、又沒有上限時,那一排的最窄 = 標題整句字(不是它的下限)+ 畫出來最寬的那一顆,畫太寬整排就凸出去。
-    // 要換樣子時先問一次「畫這麼寬會不會把整排撐寬」,會就多收幾步,到不撐為止
-    if (beside && k < order.length && (propped || !same(k))) {
+    // 要換樣子時先問一次「畫這麼寬會不會把整排撐寬」,會就多收幾步,到不撐為止。全部攤開都沒撐寬過的(大多數)不必問
+    if (beside && k < order.length && (propped || !same(k)) && unfoldedRowW > rowW + FIT_EPSILON_PX) {
       const was = rowW
       const drawn = (n: number) => {
         const w = new Map(entries.map((o) => [o.i, o.form ? o.form.full : o.w - gap]))
