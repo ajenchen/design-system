@@ -3845,7 +3845,8 @@
         "2026-12-24 run 51565263133:「Verify browser(range-latest dependencies)」兩格各有一支跑滿每支 600 秒的上限(escape-and-focus-contract),同一輪「escape and focus contract control group」0/3、2/3 跑滿 25 分被取消、1/3 23 分。根因是同一支檢查一路變長(判定 455 → 492 → 506 → 535 → 538 秒),新加批次動作列與提示列兩段之後越線;不設上限時 644 / 671 秒正常走完,不是卡住",
         "同日修法(上限都不動):判定由四個瀏覽器分段同時走(本機 168 / 183 秒,146 條、結束碼 0;從原始碼讀到的列有一列沒量到或任一條出錯就紅,兩種都弄壞過);批次動作列那一段 88 → 32 秒;對照組三格改五格,估最長 16 分;同一格的 overlay-nested-dismiss 569 秒,四趟改成同時走",
         "同日補一顆:test-ci-steps-for-changes 讀真 ci.yml 的那一條期望值跟上五格(4 / 7 / 5 / 7),改後 187 格全過;整格在最新依賴那棵樹上跑過,平常 22 趟 354 秒、開發模式 15 趟 329 秒,都全綠",
-        "2026-12-27 第一輪推送(329f92ce3)CI 實測:134 格綠、9 格紅 —— 3 格是檢查工具自己的(已修),6 格是表格逐像素的宣告過期(已重登);另外 2 格是總結格"
+        "2026-12-27 第一輪推送(329f92ce3)CI 實測:134 格綠、9 格紅 —— 3 格是檢查工具自己的(已修),6 格是表格逐像素的宣告過期(已重登);另外 2 格是總結格",
+        "2026-12-27 第二輪推送(a70b3e066)CI 第一次讀回:127 格綠、16 格紅,另外 2 格是總結格"
       ],
       "orderReason": "排 0.1.0-beta.168。依 BL-804 source[7]，與其餘已併入的治理工作同版處理。合併後才有的執行結果留在本版讀回。",
       "doneRef": "0.1.0-beta.168"
@@ -13442,9 +13443,10 @@
         "2026-12-24 補跑稽核裡靠 AI 判讀的 26 維:只看上次全庫稽核 26b345d3a 之後到 55e4dee11 改到的檔(元件程式 192、規格 110、範例 229),之後到 4b1cdabd2 的差異也讀過。查到必修 48 條、其餘 99 條;其中 1 條是刻意改的、已撤回;連同之後讀差異時另外找到的,同一件事合併後共 54 條必修,全部修好、都在這一顆裡;其餘記在 BL-1048、BL-1011 與各自的待辦。逐維的檔案清單、看法與發現在執行紀錄 scoped-audit/0.1.0-beta.168.json。這不是正式深度稽核:沒有凍結清單,也沒有另一家審",
         "2026-12-24 還差第 (3) 點:正式深度稽核這一版沒有跑,鍵 defense-health/unmeasured/design-system-audit 照留",
         "0.1.0-beta.168 合回點 S2k 草稿加上暫緩(userHold):依 source[0] user 原話「第三件標示暫緩」",
-        "2026-12-24 範圍稽核之後又讀到 0b1c8e1ff:4b1cdabd2 之後的差異也看過,找到的都已改好"
+        "2026-12-24 範圍稽核之後又讀到 0b1c8e1ff:4b1cdabd2 之後的差異也看過,找到的都已改好",
+        "2026-12-27 逐元件對規格盤點(71 個元件加 6 個 pattern),另有六區時機盤點。這不算正式深度稽核:沒有凍結清單,也沒有另一家審,維持暫緩"
       ],
-      "verifiedAt": "2f991b841",
+      "verifiedAt": "c31c1d5e1",
       "orderReason": "延後理由(user 原話):「第三件標示暫緩」(出處:session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T14:36:12.016Z;答的是協調者 2026-12-24T14:31:56Z 問的四件(第一件 = 鍵盤位置跳回頁首剩下的情形,第二件 = 18 處小錯,第三件 = 正式深度稽核,第四件 = 新工作))",
       "blockedReason": "使用者 2026-12-24 說「第三件標示暫緩」:不主動開工、不再問,使用者開口再做。要做時,它需要另一家模型一起審,或使用者明說這一次免",
       "source": [
@@ -15030,7 +15032,8 @@
         "做完:packages/design-system/src/components/Dialog/dialog.tsx:改用外距置中;packages/design-system/src/components/Separator/separator.tsx:1px 改用透明邊框撐出來;選單、指令清單、按鈕群組、側欄分組、步驟自己畫的線同樣改",
         "檢查:scripts/gates/browser/dialog-coexistence-invariant.mjs 的「線只有一個像素」段與對照組",
         "2026-12-27 更正「只在 110% / 90% / 125%」:100% 時對話框高是奇數也會。真的縮放量五種對話框高:改前 90 到 150% 有時兩個淡像素,改後 90 到 175% 都是一個像素;100%、高是偶數的截圖逐位元相同",
-        "2026-12-27 分隔線:縮放 110 / 125 / 150 / 175% 時,48 條裡有 2 / 11 / 24 / 36 條是兩個像素,0.1.0-beta.167 逐像素一樣;改後都是一個。100% 與 200% 逐像素相同,產品用 bg-* 換色、用 h-* 改粗細照舊。沒量 Safari、Firefox"
+        "2026-12-27 分隔線:縮放 110 / 125 / 150 / 175% 時,48 條裡有 2 / 11 / 24 / 36 條是兩個像素,0.1.0-beta.167 逐像素一樣;改後都是一個。100% 與 200% 逐像素相同,產品用 bg-* 換色、用 h-* 改粗細照舊。沒量 Safari、Firefox",
+        "2026-12-27 產品要跟著改的(實量,0.1.0-beta.167 對這一版):自己用 `top-4 translate-y-0` 讓對話框靠上的,會從 y=16 掉到 342,改寫 `mt-* mb-auto`;自己把高寫成 `h-auto` 或 `height: auto` 的,高 132 變 704,改用 `height=\"hug\"`。升版說明搬到要改程式的那一段"
       ],
       "verifiedAt": "271cce2e9",
       "doneRef": "0.1.0-beta.168",
@@ -39020,8 +39023,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "scripts/tests/test-devmode-visual.mjs:432",
-              "anchor": "['畫布手勢'"
+              "at": "scripts/tests/test-devmode-visual.mjs:438",
+              "anchor": "[GESTURES, async"
             },
             {
               "at": "scripts/tests/test-devmode-visual.mjs:562",
@@ -45376,21 +45379,26 @@
       "id": "BL-853",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "rootCause": "consumer-css-scan-includes-unshipped-source",
       "valueGate": "recordOnly",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:畫面不受影響,只多傳約 1.3–3.2 kB;要改產品的進入點寫法,不在發版前動)",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "title": "產品照 README 或範本的寫法掃描 DS 原始碼,會多收到範例頁與註解裡的字產生的樣式",
       "suggestion": "(1) README Quick start 與範本兩個樣式進入點改掃 dist/**/*.js;先在一個產品上比對改前改後每一頁截圖相同,再改 test-setup-governance 讀 @source 的那一段。(2) 既有產品不用動,寫進變更紀錄當可選步驟。(3) 註解造成的(含 height:... 這種無效樣式)dist 也有一部分,改完再量剩多少,值得才處理",
       "evidence": [
         "2026-12-22 用 Tailwind 直接產生 DS 那一份樣式(壓縮後):README 寫法 src/**/*.{js,ts,jsx,tsx} 34,020 byte;範本 Storybook 進入點去掉 stories 32,111;掃 dist/**/*.js 30,833 —— README 寫法多 3,187(約 10%)",
-        "同一天把原始碼的註解遮掉再產生:34,020 → 32,760,少 1,260 byte;167 版同樣有 104 個這種樣式名、168 有 109 個,不是這一版才有"
+        "同一天把原始碼的註解遮掉再產生:34,020 → 32,760,少 1,260 byte;167 版同樣有 104 個這種樣式名、168 有 109 個,不是這一版才有",
+        "根因:設計系統自己的入口與範本的 Storybook 早就排除範例檔,README 與 app 的入口沒有",
+        "做完:README「CSS entry」、apps/template/src/globals.css、範本 .storybook/storybook.css 同一種寫法,加兩行 @source not",
+        "檢查:scripts/tests/test-setup-governance.mjs 守住三處同一種;各拿掉一行都會紅",
+        "2026-12-27 跟 BL-1158 同一顆修好。改掃 dist 只再少 405 位元組,沒有採用。第 (3) 點(註解裡的字)沒做:掃原始碼仍會收到,約 1.3 KB,畫面不受影響"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-854",
@@ -51950,7 +51958,7 @@
       "id": "BL-944",
       "oldIds": [],
       "kind": "engineering",
-      "status": "open",
+      "status": "done",
       "valueGate": "recordOnly",
       "title": "檢查、工具與登記檔裡,說明跟現在的程式對不上、重複或沒人用的地方",
       "rootCause": "tool-notes-drifted-from-code",
@@ -51958,7 +51966,7 @@
         "block": "ssot",
         "component": "ssot-trace"
       },
-      "orderReason": "排 0.1.0-beta.169(都是說明、登記或沒人用的匯出,不影響任何檢查的紅綠)",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "suggestion": "逐條照現在的程式改;能用檢查擋住再犯的只補一格:「說明寫了某個檔、某段註解有記數字」就要在那裡找得到",
       "evidence": [
         "scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs:27 說 --selftest 不開瀏覽器;2026-12-22 起會開",
@@ -51971,9 +51979,14 @@
         "resolveTagCommit 有兩份:scripts/tools/release-github-release.mjs:81、scripts/tools/release-npm-publish.mjs:65;scripts/verify-upgrade-evidence.mjs:74 匯入了沒用到的 REVIEWED_CONTROL_PLANE_UPDATE_ROUTE;scripts/tests/tools/test-agent-token-readback.mjs:1214 的 @cite-fixture 寫了兩次",
         "scripts/gates/browser/datepicker-typeable-open.mjs:5、:6 的規格引文整段照抄,規格改一個字就要跟著重判;改成引一句",
         "2026-12-23 盤點:28 支測試的檔頭沒寫守什麼、17 個匯出只有測試在用,還沒逐個判;開工時重算",
-        "2026-12-24(從 BL-980 接過來):還有 9 處註解或檢查訊息用舊名「網址註冊表 / URL 註冊表」指 AgentPanel 的 UrlRegistryDemo,改寫匯出名即可:scripts/gates/browser/toast-viewport-placement-invariant.mjs:33、241、505,scripts/gates/browser/layer-order-invariant.mjs:426,scripts/tests/test-overlay-mask-geometry.mjs:323,scripts/lib/clip-path-shape.mjs:18,packages/design-system/src/stories-helpers/scene/data-toolbar.tsx:8,scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs:30,packages/design-system/src/components/AgentPanel/agent-panel.tsx:206"
+        "2026-12-24(從 BL-980 接過來):還有 9 處註解或檢查訊息用舊名「網址註冊表 / URL 註冊表」指 AgentPanel 的 UrlRegistryDemo,改寫匯出名即可:scripts/gates/browser/toast-viewport-placement-invariant.mjs:33、241、505,scripts/gates/browser/layer-order-invariant.mjs:426,scripts/tests/test-overlay-mask-geometry.mjs:323,scripts/lib/clip-path-shape.mjs:18,packages/design-system/src/stories-helpers/scene/data-toolbar.tsx:8,scripts/gates/static/agent-panel-fixed-anatomy-invariant.mjs:30,packages/design-system/src/components/AgentPanel/agent-panel.tsx:206",
+        "根因:說明、登記檔與工具寫好之後,程式再改就沒有人回頭看",
+        "做完:scripts/ 與 infra/governance/test/ 的檔頭說明、governance/planning 的一份計畫紀錄、scripts/lib/release-tag-commit.mjs(兩份併一份)、packages/governance 與 packages/design-system/tools 裡沒人用的匯出",
+        "檢查:用原本就有的檢查守:benchmark-citation、gate-reachability、public-surface;resolveTagCommit 補八格測試。小修不另開新檢查",
+        "2026-12-27 逐條照現在的程式改完。沒動的:69 個只有測試在用的匯出(測試就是讀者)、測試檔頭沒寫守什麼的(是沒寫,不是對不上)、closedToolExecutionPaths(從公開入口露出)"
       ],
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-945",
@@ -62376,8 +62389,8 @@
       "oldIds": [],
       "title": "產品自己的樣式還帶著範例檔用到的樣式",
       "kind": "engineering",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169:協調者 2026-12-25T04:18Z 定,這一版不動範本;畫面沒有錯,只是產品的樣式檔比需要的大一點",
+      "status": "done",
+      "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
       "rootCause": "consumer-css-scans-shipped-stories",
       "goalLink": {
         "block": "quality",
@@ -62388,10 +62401,15 @@
         "設計系統量體積的那一份已排除範例(88bb76ce1),35,693 → 33,752 位元組;這是量得更準,產品拿到的樣式沒有變小",
         "apps/template/src/globals.css:3 掃 node_modules 裡設計系統的全部原始碼,範例檔隨套件出貨(packages/design-system/package.json 的 files),所以也被掃進去",
         "少掉的 215 個 class 在元件原始碼裡都沒有出現",
-        "沒量到:產品的樣式檔實際會小多少"
+        "沒量到:產品的樣式檔實際會小多少",
+        "根因:設計系統自己的入口與範本的 Storybook 早就排除範例檔,README 與 app 的入口沒有",
+        "做完:README「CSS entry」、apps/template/src/globals.css、範本 .storybook/storybook.css 同一種寫法,加兩行 @source not",
+        "檢查:scripts/tests/test-setup-governance.mjs 守住三處同一種;各拿掉一行都會紅",
+        "2026-12-27 Tailwind 直接產生、壓縮後 35,894 → 33,634 位元組;範本正式建置 35.86 → 33.60 kB。少掉的 252 個 class,元件原始碼裡一個都沒有"
       ],
       "valueGate": "recordOnly",
-      "verifiedAt": "2f991b841"
+      "verifiedAt": "2f991b841",
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-1159",
@@ -67433,7 +67451,9 @@
         "比 0.1.0-beta.167 差的(2):整排只差兩三 px 就放得下時,箭頭超出外框 2 到 6px,量到 4 格(寫在規格)",
         "比 0.1.0-beta.167 差的(3):沒有標籤的欄位、整排 90 到 120px 時,欄位往右凸出 8px,量到 27 格;0.1.0-beta.167 這 27 格的箭頭或圖示全部在外框外 42 到 76px,現在剩 4 格、3 到 15px",
         "並排兩個標籤欄位有 16 格少看到 1 個標籤",
-        "2026-12-27 不修:檢視的標籤欄有「+N」時,右邊留 4px 給「+N」的鍵盤焦點框,看不見;放在可左右捲、又沒有內距的外層會多捲 4px。撐滿時 0.1.0-beta.167 就有,產品 0 處。量 718 格,平常框外沒有畫東西;拿掉那 4px 會裁到第一顆標籤的左框與「+N」的右框"
+        "2026-12-27 不修:檢視的標籤欄有「+N」時,右邊留 4px 給「+N」的鍵盤焦點框,看不見;放在可左右捲、又沒有內距的外層會多捲 4px。撐滿時 0.1.0-beta.167 就有,產品 0 處。量 718 格,平常框外沒有畫東西;拿掉那 4px 會裁到第一顆標籤的左框與「+N」的右框",
+        "2026-12-27「收在 +N 裡的標籤,字型晚到要重量」那一半拿掉,理由同 BL-1292;同一排有人變寬就重新分寬照舊。實量:真的網頁字型晚到時,拿掉後 0 格不對(0.1.0-beta.167 是 120 格裡 2 格);整套字連中文都窄 15% 又晚到(沒有產品這樣)時,300 種裡 4 種少露一個標籤,0.1.0-beta.167 是 2 種",
+        "2026-12-27 更正理由:不拿掉右邊 4px,是因為拿掉會裁到第一顆標籤的左框與「+N」的右框;不是因為產品沒有這樣用"
       ],
       "verifiedAt": "c31c1d5e1",
       "droppedReason": "AI 判斷 2026-12-27:一排怎麼分寬由使用端決定,設計系統不替整排分。依據:0.1.0-beta.167 規格的寬度軸使用時機,與 action-bar.spec.md「空間連下限都放不下」那一列「再窄怎麼辦由消費端定」;產品與給讀者看的範例裡,依內容寬的多人欄、標籤欄是 0 處。結果跟 0.1.0-beta.167 一樣:放得下的都在框內,整排真的放不下時照舊出框(276/360 格,0.1.0-beta.167 是 276)"
@@ -67870,7 +67890,8 @@
         "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs 的 fields-beside-title、tags-pair-tight",
         "已知差異:停用的多人欄與標籤欄並排、兩邊都放不滿時平均分,看得到的總數有 4 格比 0.1.0-beta.167 少(名字完整優先,AI 推導)",
         "大尺寸、零件全開、整排 140px 時欄位凸出那一排 3 到 8px:放不下,標題已縮到 0",
-        "2026-12-27 追蹤(不修):父層寫成 grid-cols-[max-content]、容器寬 160 或 240、人數多時,多人欄會凸出容器(8 人在 160 寬:檢視 18px、編輯 68px);0.1.0-beta.167 的檢視沒凸,是因為它在很寬的地方也只露 3 個。max-content 就是照內容全寬、不管容器,標籤兩版都一樣會凸;範例與產品裡沒有這樣放多人欄的地方"
+        "2026-12-27 追蹤(不修):父層寫成 grid-cols-[max-content]、容器寬 160 或 240、人數多時,多人欄會凸出容器(8 人在 160 寬:檢視 18px、編輯 68px);0.1.0-beta.167 的檢視沒凸,是因為它在很寬的地方也只露 3 個。max-content 就是照內容全寬、不管容器,標籤兩版都一樣會凸;範例與產品裡沒有這樣放多人欄的地方",
+        "2026-12-27 更正理由:max-content 的意思就是照內容全寬、不管容器,標籤與多人欄都會凸;不是因為產品與範例沒有這樣放"
       ],
       "verifiedAt": "c31c1d5e1",
       "droppedReason": "2026-12-27 多選標籤與多人欄位不再收依內容寬(width=\"hug\"),只收填滿或固定寬(使用者 2026-12-27 有條件同意,條件是更貼近最佳實務;依據:Ant Design、MUI、Element Plus 三家)。這個情況只在標籤欄位依內容寬時有,跟著沒了"
@@ -68451,7 +68472,8 @@
         "根因:量底色的那支看著表格根的大小;量列高、捲軸的那幾支在同一輪通知裡把表格改高,瀏覽器送不完",
         "做完:packages/design-system/src/components/DataTable/lib/use-table-underlay.ts(收到通知先不看,接回觀察併進本來就排著的下一格)",
         "檢查:scripts/gates/browser/data-table-click-outside-invariant.mjs 的 Q-hide-width-quiet、Q-width-ground",
-        "2026-12-26 找同一種寫法時一起收"
+        "2026-12-26 找同一種寫法時一起收",
+        "2026-12-27 同一種錯誤的另外幾處也修掉:換行欄的長表一次跳到底 → 0 次;釘了欄或有列操作的換行長表往上捲 12 到 14 次、拖欄寬 3 次 → 0 次。改高的那一刻先放開、下一格接回,收在 components/DataTable/lib/pause-watch.ts 一份;檢查是同一支的 Q-jump-quiet、Q-up-quiet、Q-drag-width-quiet;0.1.0-beta.167 也有"
       ]
     },
     {
@@ -68932,7 +68954,8 @@
         "檢查:每一件拿掉後逐格比 0.1.0-beta.167,見各項的紀錄",
         "2026-12-27 留著的與理由。拿掉會比 0.1.0-beta.167 差:BL-1100、1101、1166 到 1168 工具列裡放輸入元件(補的是這版把工具列改成整條只停一次 Tab 帶出來的);BL-1129、1164、1175 水平欄位組自己寫排法;BL-1130、1144、1162、1178 多行輸入框改底色;BL-1088、1089 唯讀欄位照樣送出值;BL-1250 表單在 shadow root 裡按重設",
         "續。是正常用法:BL-1183 圖表放進比例框(0.1.0-beta.167 的規格就這樣教);BL-1345 日期區間依內容寬;BL-1354 行事曆換月的焦點;BL-1311、1316 換密度、換間距;BL-1136 改過外框的可編輯表;BL-930、1048 好幾格同時出錯;BL-790 指令列的格狀角色;BL-1248 表單重設(五份合成一份)",
-        "續。同一天更早退掉的:BL-1315、1317、1327、1385"
+        "續。同一天更早退掉的:BL-1315、1317、1327、1385",
+        "2026-12-27 更正:第一條寫「整塊藏起來再切回來」產品 0 處,不對;這是正常用法。BL-1332、BL-1357、BL-1360(AI 面板那一半)、BL-1373 留著。滑桿、圖表、捲軸(BL-1360 另一半、BL-1385)也算正常用法:切回來時滑桿 1 格、圖表約 0.4 秒、always / auto 捲軸 4 格跟最後不同,0.1.0-beta.167 一樣;根因是 display: none 讓大小變成 0,正規做法是改成留著大小的藏法,元件不用動。BL-1387、BL-1406 照舊不收:檔案檢視與浮層畫在頁面最外層,不會跟著那一塊藏"
       ],
       "verifiedAt": "c31c1d5e1",
       "doneRef": "0.1.0-beta.168"
@@ -69050,7 +69073,9 @@
         "2026-12-27 更正:檢查在 scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs 的 `file-*` 九列,不是 row-suffix 那一支",
         "2026-12-27 追蹤:「1023.99 MB」這種比 4rem 寬的檔案大小,有幾 px 的一段卡片寬會折成兩行,卻還有按鈕沒收進「⋯」。方向是拿說明裡最長、不能斷的那個字當下限,再加不斷行空白;上限要先定。認字樣的寫法試過,不收",
         "2026-12-27 補修:放在依內容決定寬度的容器裡,短檔名拖窄再放寬按鈕放得回來;原生表格裡不再一直收放停不下來",
-        "2026-12-27 已知:原生表格 320 寬、四顆鈕時,檔名比 0.1.0-beta.167 短(「供應商續約.pdf」少看到 4 個字)。0.1.0-beta.167 看得到比較多,是把隔壁的標籤擠成直排換來的"
+        "2026-12-27 已知:原生表格 320 寬、四顆鈕時,檔名比 0.1.0-beta.167 短(「供應商續約.pdf」少看到 4 個字)。0.1.0-beta.167 看得到比較多,是把隔壁的標籤擠成直排換來的",
+        "2026-12-27 量:好幾張檔案卡(每張三顆圖示鈕)一起拖寬,每一步比 0.1.0-beta.167 慢。5 張:中位 0.7 → 2.5 毫秒、最慢 1.3 → 17.6;20 張:中位 1.6 → 7.6、九成 1.9 → 17.3、最慢 2.1 → 51.1。原因是推測,還沒逐段量:每張卡各自攤開、讀寬、再收回。可試:整頁一起量(lib/in-step.ts 的 sharedSizes)",
+        "2026-12-27 真實頁面(一頁一張附件卡)拖寬:每一步比 0.1.0-beta.167 慢約 1 毫秒(0.6 → 2.0),畫面一格有 16 毫秒,不改。一頁 20 張一起拖才會接近一格"
       ]
     },
     {
@@ -69286,7 +69311,8 @@
         "根因:用斜線的寫法一律當成月、日、年",
         "做完:components/DatePicker/range-format.ts、date-picker.tsx(照該欄語系的年月日順序讀)",
         "檢查:scripts/gates/browser/datepicker-typeable-open.mjs、scripts/tests/test-date-range-format.mjs",
-        "2026-12-27 量:43 語系 49,536 格,存成別天 0;0.1.0-beta.167 讀得對的全對"
+        "2026-12-27 量:43 語系 49,536 格,存成別天 0;0.1.0-beta.167 讀得對的全對",
+        "2026-12-27 芬蘭文 11 月打原形也認得的那一半已退回,跟 0.1.0-beta.167 一樣:手打「5. marraskuu 2026」會存成 3 月 5 日。產品只用英文、繁體中文、簡體中文、日文、德文,沒有芬蘭文"
       ],
       "verifiedAt": "c31c1d5e1",
       "doneRef": "0.1.0-beta.168"
@@ -69568,7 +69594,8 @@
         "檢查:scripts/gates/browser/data-table-click-outside-invariant.mjs 的 H-open-tall 與弄壞對照 row-height-box-read-late",
         "2026-12-27 量(降速 4 倍,9 種收矮時機各 10 次):修前 30 / 90 停在 98(該 40),都在掛上當下、下一格畫面、0 毫秒;修後 0 / 90。虛擬捲動:0.1.0-beta.167 96 / 96、修前 54 / 96、修後 0 / 96。範例 152 則沒有一則會遇到",
         "2026-12-27 量:一打開就展開、量完第 2 趟就收起的列,修前三區都停在 98,修後 40;速度分不出差別(200 列再打開 159 / 162 毫秒,第一次 285 / 258)",
-        "2026-12-27 還會停在高的、0.1.0-beta.167 也一樣的兩種:格子自己有錯誤訊息時內容收起(停 123.5、該 65);虛擬捲動時展開著的列捲走再捲回,之後自己收起(停 98.5、該 40)"
+        "2026-12-27 還會停在高的、0.1.0-beta.167 也一樣的兩種:格子自己有錯誤訊息時內容收起(停 123.5、該 65);虛擬捲動時展開著的列捲走再捲回,之後自己收起(停 98.5、該 40)",
+        "2026-12-27 上面兩種也修好,連同另外四種(編輯時打幾行又刪掉、展開時才出現的錯誤訊息收起、藏一欄再放回、換釘選區再換回):列都縮回內容的高。登記只剩一個入口,每次重量都對一次格子的盒,編輯中只重量那一列(data-table.spec.md「三、三區域架構」);0.1.0-beta.167 也有"
       ]
     },
     {
@@ -69586,6 +69613,302 @@
       "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 還沒做的功能,不是壞掉,層級讀屏已經聽得到;② CI 不紅;③ 使用者沒有針對這件說過話。會改鍵盤行為,做之前先問使用者",
       "evidence": [
         "2026-12-27 APG 的 treegrid 要求每一列、每一格接得到焦點,並有方向鍵導覽(https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/);AG Grid、MUI X DataGrid Pro 有整套"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1450",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "title": "逐元件拿規格對程式:正常用法碰得到、規格早就寫了卻沒做到的一批小處",
+      "rootCause": "spec-says-code-missed",
+      "valueGate": "①",
+      "suggestion": "拿 71 個元件與 6 個 pattern 的規格一句一句對程式;只收「正常用法碰得到、規格本來就寫了、修完等於規格或 0.1.0-beta.167」的",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:範例「ContextMenu 的「檔案清單右鍵」」與「BulkActionBar」的範例:窄畫面的長選單超出右邊、列上按 Esc 沒有清除選取",
+      "evidence": [
+        "根因:規格早就寫了要怎樣,程式或範例少做一處;以前沒有人拿規格一句一句對過",
+        "做完:各元件自己的檔,見下面每一條;程式改成照規格原句,沒有加新規則",
+        "檢查:每一條都有瀏覽器檢查的一格與弄壞對照,寫在各自的提交說明",
+        "2026-12-27 選單與選值(除註明外 0.1.0-beta.167 都有):長字選單在 390 寬超出畫面 26 到 109px → 夾在視窗內、滑過看全文(dropdown-menu.spec.md「浮層規格」);單選清單的選項晚到,按 Enter 把原值改成第一項 → 反白放回原值(select-menu.spec.md「單選 vs 多選」);鍵盤打開不呼叫 onOpenChange → 五種打開法各一次(field-controls.spec.md「選值控件的狀態 API 共同理由」);多選清單裡在頭像上按 Tab 要三下 → 一下(people-picker.spec.md「A11y 預設」);換行的欄位停用時箭頭掉到最後一列 → 第一列(field-controls.spec.md「下拉箭頭」);換行又在欄位內搜尋,標籤佔滿一列時看不到插入點 → 看得到(combobox.spec.md「欄位內搜尋框的寬度」);從停用、唯讀換成可以改之後,放不下的字滑過沒有全文 → 有(truncated-text.spec.md)",
+        "2026-12-27 欄位與按鈕:原生表單裡唯讀的空欄位不送、停用的滑桿照送 → 唯讀照可以改的送、停用不送(field-controls.spec.md「Mode」);依內容寬的輸入框打長字,240 的容器畫成 398 → 停在 240(input.spec.md「寬度」);直排按鈕自己寫 width=\"hug\" 沒有作用 → 跟內容一樣寬(button.spec.md「垂直排列」);標籤換行時 ⓘ 掉到兩行中間 → 第一行(element-anatomy.spec.md「第一行中線」);空字串的數字欄位只剩「$」「%」→「-」;勾選群組在檢視時只剩勾和叉 → 每一項都有名稱(checkbox.spec.md「`mode` prop」)",
+        "2026-12-27 表格(data-table.spec.md):試算表浮層開著時點別格藍框跳回、按鉛筆後舊格藍框還在、Ctrl+A 勾 0 列(大寫鎖定也是)、篩選「欄位」的箭頭比旁邊深,都照規格改好;載入中外框底邊兩條線(0.1.0-beta.167 沒有載入中)。範例三處:⋯ 選單補「編輯」、總數跟著搜尋與篩選、列上按 Esc 清除選取(bulk-action-bar.spec.md「a11y 預設」)",
+        "2026-12-27 導覽:麵包屑收進「⋯」的層,點擊動作、新分頁跟展開時一樣(breadcrumb.spec.md「長路徑處理」);大尺寸分頁取代標頭時整列 49 → 48,跟旁邊的標頭齊(header-canonical.spec.md「Rule W3」);瀏覽器字級 20 時橫排步驟的說明比步驟名偏左 3px → 對齊(規格沒有逐字寫,照元件預設字級本來就對齊推的);工具列換密度後放得下的圖示還留在「⋯」、收到底時剩一條孤單的分隔線 → 都不會(action-bar.spec.md);側欄帳號選單的身分資訊、載入中骨架列的高、另兩處(sidebar.spec.md)",
+        "2026-12-27 其他:換檔箭頭淡出後再按還是換檔(file-viewer.spec.md「Prev/Next 檔案切換」);多行訊息照原樣換行(agent-panel.spec.md「AgentMessage」);名片的長名字、狀態不畫出名片外,頭像首字是 emoji 時不再是壞字(item-anatomy.spec.md「單行截斷」、avatar.spec.md「三種內容模式」);小浮層的長內文用鍵盤捲得到底(overlay-surface.spec.md);長條圖滑過的淡帶少一圈框(chart.spec.md「滑過指示」)",
+        "2026-12-27 樹狀清單的停用列(tree-view.spec.md):停用的上一層按 Enter、空白鍵選得到 → 沒反應(「鍵盤導覽」);名稱截斷時滑過沒有提示 → 出全名(「Node 高度」);大尺寸多選樹的勾選框 16 → 20(「Checkbox(多選模式)」)",
+        "2026-12-27 通知(toast.spec.md):疊著時長的說明從短的那則下面露出 → 照外框裁(「邊界案例」);Alt+T 進去再離開,倒數一直停 → 離開就恢復;整則通知也佔一個 Tab 停點 → 只停按鈕(「A11y 預設」);字型跟頁面同一套",
+        "2026-12-27 麵包屑:產品把連結包成自己的元件、或外面多一層標籤時,收進「⋯」變成點不了 → 跟展開時一樣(breadcrumb.spec.md「長路徑處理」)",
+        "2026-12-27 浮層標題列有說明又放外框按鈕時,按鈕比標題低 2 / 4px → 同一條中線(overlay-surface.spec.md「按鈕長相」)",
+        "2026-12-27 側欄(sidebar.spec.md):單獨一列改尺寸時圖示、頭像、列尾動作不跟著變 → 跟著變(「Size」);收成細條時收起的群組整組不見 → 照樣列出(「規則 2」);樹在細條上擠在 48px 裡 → 側欄自己藏(「規則 3」);焦點停在會藏起來的東西上時掉到頁面 → 交給還看得到的列(「規則 3」);列先停用、後來啟用時名字壓在動作鈕底下 → 讓開(row-suffix.spec.md「列的右端後綴與內容的最小距離」);0.1.0-beta.167 都有",
+        "2026-12-27 Windows 高對比時,圖表提示的色點、選顏色的色票看不到 → 留原色(forced-colors.spec.md;提示那一種規格原本沒有逐字寫,AI 推導)",
+        "2026-12-27 手風琴標題換行時,箭頭掉到兩行中間 → 第一行(element-anatomy.spec.md「第一行中線」)",
+        "2026-12-27 表格篩選(filter-operators.spec.md「8. 邊界案例」):用函式、巢狀路徑取值或另給 id 的欄,面板列得出來卻怎麼篩都 0 筆,排序面板按了也不動 → 都可以;存過的條件照舊對得上;0.1.0-beta.167 也有",
+        "2026-12-27 工具列拖寬時每一顆只讀三個樣式,收幾顆不變(action-bar.spec.md)",
+        "2026-12-27 工具列放在寬度跟著內容走的地方:一打開只剩圖示,跟標題同一列時整塊不見 → 跟一般排法一樣(action-bar.spec.md)",
+        "2026-12-27 圖表提示開著時資料更新,還寫舊的 → 照滑鼠現在的位置寫新的(chart.spec.md)",
+        "2026-12-27 側欄 ⌘B / Ctrl+B 與指令清單的 Ctrl+N/P/J/K,大寫鎖定時沒反應 → 有反應(sidebar.spec.md);0.1.0-beta.167 也有",
+        "2026-12-27 寬鬆表載入中,墊底的骨架底下短 8px → 補滿;拉外框時當下跟上",
+        "2026-12-27 釘了欄的換行表捲到最底,資料換一份重畫或分頁籤切走再切回來時,位置往上跳一段 → 不動,長到用虛擬捲動的表也一樣(data-table.spec.md「三、三區域架構」);0.1.0-beta.167 也有",
+        "2026-12-27 換行的長表,上面插一列、刪一列或一列變高時,看得到的列跟著跳 → 留在原處(data-table.spec.md);0.1.0-beta.167 也有",
+        "2026-12-27 AI 面板本來就關著,從上一頁回來多通知一次「關」 → 不通知(field-controls.spec.md「選值控件的狀態 API 共同理由」)",
+        "2026-12-27 放 AI 面板的那一塊藏起來再打開,主控台多一則尺寸迴圈錯誤 → 0 次",
+        "2026-12-27 尺寸迴圈錯誤:藏著掛上的多人欄,主控台多一則錯誤 → 0 次",
+        "2026-12-27 分頁列跟標題排同一列時放不下也不收,頁碼凸出外框最多 192px → 照分到的寬收,拉寬放得回來(pagination.spec.md);0.1.0-beta.167 也有",
+        "2026-12-27 分頁列拖寬時主控台多一則尺寸迴圈錯誤,是這一版改收法時帶進來的 → 0 次;0.1.0-beta.167 沒有",
+        "2026-12-27 桑基圖的 onMouseEnter 少收第三個參數(事件),是這一版改圖表換資料時帶進來的 → 照舊三個;0.1.0-beta.167 沒有",
+        "2026-12-27 標籤列、麵包屑跟標題排在一起時凸出外層 → 照分到的寬換行、捲動或截斷(action-bar.spec.md「七、空間不足時的降級」,誰先讓是 AI 判斷)",
+        "2026-12-27 尺寸迴圈錯誤:清單、選單開著時欄位被弄窄,主控台多一則錯誤 → 0 次(滑過才出現按鈕的列、晚一點才開始的過場也一樣)",
+        "2026-12-27 名片:內容太長時 Tab 停點前後不一致 → 一致(hover-card.spec.md)",
+        "2026-12-27 日期、時間欄關著時按 Esc,多通知一次「關」 → 不通知;對話框裡按 Esc 照樣關對話框(field-controls.spec.md「選值控件的狀態 API 共同理由」);0.1.0-beta.167 也有",
+        "2026-12-27 附件欄停用時,清單還留著移除鈕 → 收掉,下載、預覽照舊(file-upload.spec.md「Props 行為」)。使用者 2026-12-27 看過成品同意。張數滿了不要停用附件欄,多的不收並說明原因",
+        "2026-12-27 DataTable 擴到全部時,不能選的列也打勾、點不掉 → 不打勾,總數只算可選的(data-table.spec.md「五、Disabled rows」)。使用者 2026-12-27 看過成品同意",
+        "2026-12-27 對話框、側滑面板、小浮層:第一欄標籤有 ⓘ 時,打開後焦點停在 ⓘ、打不進字 → 跳過 ⓘ,落在輸入框;產品照舊可以自己指定停在哪(dialog.spec.md「開啟落點」)。使用者 2026-12-27 看過成品同意",
+        "2026-12-27 可搜尋的下拉開在上面時,打字篩到剩幾筆會跳到下面 → 開著時不換邊(elevation.spec.md)。使用者 2026-12-27 看過成品同意",
+        "2026-12-27 浮層頁尾放不下時,按鈕往左凸出、點不到(手機寬的確認框,德文兩顆)→ 換到下一行,每一行靠右、主要按鈕在最右(overlay-surface.spec.md「SurfaceFooter」,AI 判斷);0.1.0-beta.167 也有",
+        "2026-12-27 表單送出、欄位出錯被瀏覽器捲到時,整頁外殼跟著被捲走、頁首看不到 → 外殼不會被捲(app-shell.spec.md、scroll-area.spec.md);0.1.0-beta.167 也有",
+        "2026-12-27 導覽提示的目標不在畫面上時,按「下一步」什麼都沒有 → 先把目標捲進來再開卡片,看得到的一格不捲(coachmark.spec.md「目標在畫面外」,AI 推導)",
+        "2026-12-27 一頁好幾張檔案卡一起拖寬會頓 → 記著上次量到的寬、整頁一起算;20 張一起拖,最慢的一步 60 → 11 到 16 毫秒。0.1.0-beta.167 沒有這個問題",
+        "2026-12-27 對話框、側滑面板、小浮層:欄位前面先有按鈕或一排分頁時,打開停在它們上面、打字進不去 → 停在看得到的第一個可填欄位;鍵盤打開停在圖示鈕時提示自己跳出來、要按兩次 Esc → 不跳、一次就關(dialog.spec.md、tooltip.spec.md「A11y 預設」);0.1.0-beta.167 也有",
+        "2026-12-27 圖表橫軸是數字、時間戳或日期時,提示的標題寫成系列名 → 寫那個值(chart.spec.md「邊界案例」)",
+        "2026-12-27 選單開著時,焦點停著的那一項被拿掉或藏起來,方向鍵就沒反應 → 焦點接到下一項(dropdown-menu.spec.md,AI 推導);0.1.0-beta.167 也有",
+        "2026-12-27 可搜尋的清單打字篩過再刪光,清單停在捲下去的地方、反白的那一項看不到 → 回到最上面(command.spec.md「邊界案例」)",
+        "2026-12-27 有框的欄位值放不下時,看全文的提示有的貼著字、有的離外框遠 → 一律離外框 8px",
+        "2026-12-27 按住 Enter 或空白鍵打開浮層,重複的按鍵會按到裡面第一個控件 → 同一次按住不算數,放開才照常(AI 判斷)",
+        "2026-12-27 星等:滑鼠停在某顆星上時按方向鍵,分數有改、星星還畫滑鼠那一顆 → 畫鍵盤改好的分數(AI 判斷);0.1.0-beta.167 也有",
+        "2026-12-27 選單太寬、四側都放不下時會蓋住觸發鈕,打開它的那一下放開就選到底下那一項 → 不選,選單留著;按住拖到一項再放開照樣選(dropdown-menu.spec.md「邊界案例」,AI 判斷);觸控長按打開的右鍵選單也一樣;0.1.0-beta.167 也有",
+        "2026-12-27 產品給導覽提示自己的 id 時,目標在畫面外捲得不夠 → 一樣捲足(coachmark.spec.md「目標在畫面外」)",
+        "2026-12-27 分頁(會捲的兩種模式)跟標題排在一起時凸出外層 → 照分到的寬捲動或收進選單(tabs.spec.md、action-bar.spec.md「七、空間不足時的降級」);0.1.0-beta.167 也有",
+        "2026-12-27 表格的列數剛好跨過 30 列那一次,看得到的列整批換掉 → 停在原處,來回跨也一樣(data-table.spec.md「二、高度模式」)",
+        "2026-12-27 標題列放在寬由內容決定的地方,窄到按鈕要收時 React 報「更新停不下來」、那一塊整個消失 → 不再發生;同一排兩條工具列也一樣",
+        "2026-12-27 只畫看得到的列的清單,滾輪一捲就自己跳走 → 照滾輪的量走(這一批修反白時帶進來、同一批修好)",
+        "2026-12-27 多選框搜尋挑一項、關鍵字清空後,剛挑的那一項跑到畫面外 → 捲到看得見(select-menu.spec.md)",
+        "2026-12-27 標題或搜尋框旁邊放工具列,放得下全部有字時按鈕還是收成圖示 → 放得下就全部有字,放不下時標題先縮(action-bar.spec.md)",
+        "2026-12-27 工具列直接放在格線欄裡分到 0 寬,整排疊到外面 → 至少留一顆按鈕的寬(action-bar.spec.md)",
+        "2026-12-27 收在「⋯」裡的項目,產品這時才藏起來,選單裡還看得到 → 當場拿掉,放得下的放回來(action-bar.spec.md)",
+        "2026-12-27 工具列拖窄再拖寬回來,收的顆數跟剛打開不同 → 一樣(action-bar.spec.md)",
+        "2026-12-27 單選用標籤顯示時,滑過截斷的標籤看不到全文;清單開在上方時標籤提示蓋住清單 → 看得到全文,提示改開下方(elevation.spec.md「擺放」)",
+        "2026-12-27 關掉的浮層與它背後的整張表一直佔著記憶體 → 收得回",
+        "2026-12-27 滑鼠停在圖上時按左右鍵不換格;鍵盤停著換資料,念的跟標的不同 → 換得到,念的跟標的一致(chart.spec.md)",
+        "2026-12-27 產品自己給浮層或分頁內容 id,按鈕指到的對象對不上 → 對得上",
+        "2026-12-27 小窗與會換行的多選、多人欄位,瀏覽器報尺寸通知沒跑完 → 不再報",
+        "2026-12-27 遠端搜尋刪字後,反白的那一項停在畫面外 → 捲到看得見(command.spec.md)",
+        "2026-12-27 欄位裡的控件自己給 id 時,點標籤沒有停到控件 → 停得到",
+        "2026-12-27 欄位裡的連結用鍵盤停上去、頁面一捲,全文提示就收掉 → 留著(這一批帶進來、同一批修好)",
+        "2026-12-27 焦點停在星等、日子、滑桿、下拉選單等元件上按 Alt+←,元件自己動了、瀏覽器沒回上一頁 → 按著 Alt、Ctrl、⌘ 的方向鍵與頭尾鍵都不處理(keyboard-model-canonical.md「帶修飾鍵的組合」)",
+        "2026-12-27 橫向捲軸放在捲動區的內容裡時,跟著內容捲走 → 貼在外框底邊(這一批帶進來、同一批修好)",
+        "2026-12-27 按 Enter 送出後,程式把焦點放到一個沒碰過的欄位,放不下的值看不到全文 → 出全文",
+        "2026-12-27 表格整張藏著時上面的列多了、少了,或開發模式連畫兩遍,再打開看得到的列會跳 → 停在原處",
+        "2026-12-27 Storybook 的流程畫布,圖都載完了「正在載入畫面…」還掛著 → 收掉",
+        "2026-12-27 小窗、名片、提示、子選單從左右側打開,內容在左右側寬、上下側窄時,一打開就一直來回閃 → 換一次就停在上方或下方(elevation.spec.md「打開後不換邊」,AI 推導);0.1.0-beta.167 也有",
+        "2026-12-27 檢查:CI 三格跑滿時限被取消,改成分片(批次操作列 3 片、日期欄打字開啟 2 片、浮層點外 10 → 12 格),時限與判準不動、弄壞對照一道不少;欄位標籤的檢查改量行中線;疊放順序表補登樣式檔一處"
+      ]
+    },
+    {
+      "id": "BL-1451",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "表格執行中多出勾選欄或釘選之後,欄寬不縮、多出橫捲軸",
+      "rootCause": "table-width-not-remeasured-on-column-change",
+      "valueGate": "①",
+      "suggestion": "變過去跟一開始就那樣,要逐格一樣",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:範例「DataTable」的勾選欄在執行中才打開:700 寬的表,內容變 738、多出一條橫捲軸",
+      "evidence": [
+        "根因:改成單一捲動盒之後,中間可以分的寬是量出來的;執行中多出一塊時沒有任何盒子變大小,就沒有人叫它重量。另一半是開、關列拖曳會換掉整張表的節點,看大小的還盯著舊的",
+        "做完:components/DataTable/data-table.tsx:可分的寬改成每次重畫用算的;換節點的七處都補上重接",
+        "檢查:scripts/gates/browser/data-table-click-outside-invariant.mjs",
+        "2026-12-27 量:執行中多出或拿掉一塊(勾選欄、列操作、釘選),跟一開始就那樣比,修前 66 格不同、修後 0(data-table.spec.md「六之二 (6)」)。多出勾選欄那一種是這一版帶來的,0.1.0-beta.167 沒有;開關列拖曳那一半 0.1.0-beta.167 就有"
+      ]
+    },
+    {
+      "id": "BL-1452",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "多人欄寫死寬,外層拖窄再拖寬,收掉的頭像不回來",
+      "rootCause": "people-stack-outer-room-not-watched",
+      "valueGate": "①",
+      "suggestion": "看著外層,答案變了才重算",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:範例「PeoplePicker」的多人欄寫死 width、旁邊的分隔線拖窄再拖寬:收進「+N」的頭像不回來",
+      "evidence": [
+        "根因:差箭頭前那幾 px 就露得完時,要看外層有沒有比欄位寬;但只有欄位裡那一格變大小才重算。寫死寬的欄位在外層變寬時自己不變,沒有人通知",
+        "做完:lib/hug-room.ts:多看著外層一個元素,答案變了才重算",
+        "檢查:scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs 的 people-outer-only 與弄壞對照 outer-unwatched",
+        "2026-12-27 量:width 160、5 位,外層 300 → 100 → 300,停用、唯讀、編輯都停在 3 位「+2」;0.1.0-beta.167 停用、唯讀會回到 5 位,編輯一樣停住。修後 576 格跟直接用那個寬打開相同",
+        "2026-12-27 同一批第一版還會讓唯讀、停用的多人欄在沒打開的分頁裡、打開時往頁面丟「ResizeObserver loop」錯誤(0.1.0-beta.167 沒有),也一起修掉;拖寬 96 組沒有少更新",
+        "2026-12-27 200 個多人欄一起拖寬,每一格多 0.7 毫秒。先試過完全不看外層:880 格裡 16 到 18 格會比 0.1.0-beta.167 多露,不用"
+      ]
+    },
+    {
+      "id": "BL-1453",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "CI 報表格快速捲動的長工作變多:查完是量法在晃,程式沒有變慢",
+      "rootCause": "long-task-count-flaps-at-50ms",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.168:這一版查完、判不做。沒有變慢,是量法在晃(同一份程式自己比也有約 5.4% 會超過上限)",
+      "suggestion": "再紅時先看整趟主執行緒的時間,不是只看超過 50 毫秒的次數",
+      "status": "dropped",
+      "droppedReason": "查完沒有變慢,是量法在晃:只算超過 50 毫秒的任務,而每次重畫剛好在 50 上下。程式不用改,門檻與重跑次數也沒有動",
+      "evidence": [
+        "2026-12-27 CI 報的是跟主線比(不是跟 0.1.0-beta.167):長工作 1.57 倍,上限 1.5",
+        "2026-12-27 同一台交錯量各 10 趟:整趟主執行緒 1.005 倍、程式 1.006 倍、長工作 1.072 倍。同一份程式自己抽 3 趟比 3 趟,也有約 5.4% 會超過 1.5 倍",
+        "2026-12-27 試過三種省法(沿用沒變的骨架與列外層、捲動時不查游標在哪、整個拿掉截字判斷與整頁重量),最多差約 2%,都在晃動範圍內,沒有收;每次重畫的排版次數兩版一樣(69 到 71 次對 67 到 73 次)"
+      ]
+    },
+    {
+      "id": "BL-1454",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "none": "新功能;八塊量的是品質、速度與治理,沒有這個組成"
+      },
+      "title": "直式分頁:規格與型別收得下 orientation=\"vertical\",畫出來還是橫的",
+      "rootCause": "tabs-vertical-not-implemented",
+      "valueGate": "recordOnly",
+      "suggestion": "先定直排的長相(底線在左還是右、寬度、放不下時怎麼捲),再做左右鍵改上下鍵",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 還沒做的功能,不是壞掉的功能;tabs.spec.md 已寫明目前只有橫的,長相要先由使用者定;② CI 不紅;③ 使用者沒有針對這件說過話",
+      "evidence": [
+        "2026-12-27 量:傳 orientation=\"vertical\",分頁照樣排成橫的,讀屏說是直的,方向鍵也不對;0.1.0-beta.167 一樣。這一版先把規格改成「直式還沒做,目前只有橫的」"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1455",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-classes"
+      },
+      "title": "觸控長按打開右鍵選單,手一放開就收掉",
+      "rootCause": "context-menu-touch-release-steals-focus",
+      "valueGate": "①",
+      "suggestion": "context-menu.spec.md「邊界案例」本來就寫放開時選單留著",
+      "status": "done",
+      "doneRef": "0.1.0-beta.168",
+      "orderReason": "排 0.1.0-beta.168(這一版做完)。①:範例「ContextMenu 的「檢視分頁右鍵」」:觸控長按打開選單,手一放開就收掉,來不及點",
+      "evidence": [
+        "根因:放開手指後瀏覽器會補一個 mousedown,把焦點從選單搬回被按的東西,選單以為使用者去了外面就收掉",
+        "做完:components/ContextMenu/context-menu.tsx:長按打開之後,補來的那一下 mousedown 只擋它搬焦點",
+        "檢查:scripts/gates/browser/context-menu-invariant.mjs 的 LT 題(真的觸控事件:放開後選單還在、點得到項目、點外面會收)",
+        "2026-12-27 量:一般按鈕、不能聚焦的一塊、外面能聚焦的列、分頁鈕等 6 種,各按左、中、右,共 18 種。修前 15 種放開就收、3 種焦點掉到最外層;修後 18 種選單都留著、點得到項目。按住移動超過拖曳距離照樣收。0.1.0-beta.167 一樣",
+        "只在模擬觸控量到,沒有在真的手機上看過"
+      ]
+    },
+    {
+      "id": "BL-1456",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "長表格用力一甩,剛起步約 0.2 秒處只看得到灰底的那一段變長",
+      "rootCause": "fast-fling-start-skeleton-longer",
+      "valueGate": "recordOnly",
+      "suggestion": "在 2b281c106..f8d4055e8 二分,用 data-table-fast-scroll.mjs --mode=gesture --gesture-speed=6000,每版至少 14 趟交錯量;不准用少畫列或延後畫去換",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 跟 0.1.0-beta.167 比只剩灰底的畫面約 50 張變十幾張,是變好;變長只是跟這一版早期比;② CI 不紅;③ 使用者沒有針對這件說過話",
+      "evidence": [
+        "2026-12-27 量:只剩灰底最長的那一段,中位 50 → 81 毫秒(c31c1d5e1 對 e8bfeacf4,各 38 趟交錯),起步第 2 次更新的捲動程式 62 → 74 毫秒。沒有空白,停下後列都在;平常捲動每次更新 45.2 → 46.6 毫秒",
+        "2026-12-27 原因還沒確認,逐版量過也沒找到是哪一顆,只知道在 2b281c106 之後、f8d4055e8 之前(含)。排除過四種:分批補列的門檻與列數、一口氣卸掉列、逼瀏覽器排版、每次更新少一次提交"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1457",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "工具列旁邊還有別的會縮的東西時,拖寬再拖回來,收幾顆仍可能跟剛打開不同",
+      "rootCause": "toolbar-beside-shrinkable-sibling-hysteresis",
+      "valueGate": "recordOnly",
+      "suggestion": "先改規格:工具列分到多少寬,要不攤開就算得出來,也不看它自己此刻畫圖示還是字;例如旁邊的東西寫固定的最窄寬,工具列先拿剩下的。產品先避開:旁邊會縮的東西給固定寬",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 不比 0.1.0-beta.167 差:那一版的批次操作列根本不收,1,600 種亂數擺法有 1,435 種整排凸在外面;這一版 143 種拖回來跟剛打開不同,凸得比那一版少的 1,426 種、多的 5 種。重新打開就對;② CI 不紅;③ 使用者沒有針對這件說過話。能收的修法要先改規格怎麼分寬",
+      "evidence": [
+        "2026-12-27 全部種類 1,600 種裡 166 種拖回來跟剛打開不同,其中 20 種比剛打開多凸(16 種在表格的一格裡)。外面變窄時先讓的是旁邊那個東西,工具列沒有收到通知,所以沒有重量。試過「停住兩格後多量一次」兩種:不同降到 92、25 格,但後一種在 800 格裡有 96 格停手後又換一次樣子,沒有採用"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1458",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "圖表提示設 trigger=\"click\" 時,點開後換資料,讀屏念的跟標線標的可能不是同一筆",
+      "rootCause": "chart-click-trigger-data-swap-mismatch",
+      "valueGate": "recordOnly",
+      "suggestion": "先定要不要支援 trigger=\"click\":不支援就在型別擋掉並寫進規格;支援就跟手指點開走同一條路",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 規格與範例都沒有 trigger=\"click\" 這個用法;0.1.0-beta.167 就這樣;② CI 不紅;③ 使用者沒有針對這件說過話",
+      "evidence": [
+        "2026-12-27 複查手指點開那一件時量到,不在修的範圍內"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1459",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "小窗 collisionPadding 四邊各給一個數、裡面放捲動區時,觸發元素變高,瀏覽器會記幾則尺寸通知沒跑完",
+      "rootCause": "hovercard-per-side-padding-resize-observer-notice",
+      "valueGate": "recordOnly",
+      "suggestion": "先看 @floating-ui 的 size 能不能只在寬高真的變了才寫;產品先避開:四邊給同一個數",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 小窗的位置與大小都對,只多幾則紀錄(觸發元素變大變小 8 次,開在下方 5 則、上方 3 則);0.1.0-beta.167 就這樣,設計系統與產品都沒有這種用法;② CI 不紅;③ 使用者沒有針對這件說過話",
+      "evidence": [
+        "2026-12-27 複查小窗那一件時量到"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1460",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "浮層開在左右側時,內容變寬會換到對面那一側,變窄又跳回來",
+      "rootCause": "overlay-left-right-flips-back-when-narrower",
+      "valueGate": "recordOnly",
+      "suggestion": "先問使用者:左右側打開的,要不要也跟上下側一樣,打開後不換回去。要的話擴大 elevation.spec.md「打開後不換邊」的範圍,再在 overlay-placement.ts 照上下側那條路做;產品先避開:內容給固定寬",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169,做之前先問使用者。延後理由(分診不符):① 小窗、名片、提示跟 0.1.0-beta.167 逐步相同;左右換面的判定這一版沒有動;② CI 不紅;③ 使用者同意的範圍沒有左右側",
+      "evidence": [
+        "2026-12-27 複查左右側改到上下側那一件時量到:首選右側放不下、左側放得下時,內容變寬換到左側,變窄又跳回右側,每變一次跳一次;那一件改前、改後相同(來回兩次各換 4 次)。小窗、名片、提示在 0.1.0-beta.167 逐步相同;子選單在 0.1.0-beta.167 沒量"
       ],
       "verifiedAt": "c31c1d5e1"
     }
