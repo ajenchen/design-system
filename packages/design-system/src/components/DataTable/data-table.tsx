@@ -73,6 +73,7 @@ import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
 import { watchShift } from '@/design-system/lib/watch-shift'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
+import { heightsByRow, useKeepPlace } from './lib/keep-place'
 import { OWN_ROW, ownAll, ownCell, ownClosest } from './lib/own-table'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
@@ -3962,8 +3963,15 @@ function DataTableInner<TData extends RowData>(
   // 值 = `S.overscan`,上方「列緩衝」那段算、`data-shell-state` 回報的同一個數),捲動中的前後分配見 laneRangeExtractor;
   // 停止捲動判定 150ms(`SCROLL_END_TIMEOUT`,
   // https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L34)。
+  // 上面的列多了、少了,看得到的列留在原處(lib/keep-place.ts)
+  const { ids: rowIds, keep: keepPlace } = useKeepPlace(rows, () => (virtualizerRef.current?.scrollOffset ?? 0) > 0)
+  // 列高照列 id 記:刪列、插列、排序、展開子列後,每一列的高跟著它走,不必重量
+  const rowKeyAt = React.useCallback((index: number) => rowIds[index]?.id ?? index, [rowIds])
   const virtualizer = useVirtualizer({
     count: useVirtual ? rows.length : 0,
+    getItemKey: rowKeyAt,
+    // 'end' = 換資料時照列 id 把最上面看得到的那一列留在原處。它另外會在捲到最底時跟著列變高往下捲,這裡不要(門檻 -1 = 永遠不算在最底)
+    anchorTo: keepPlace ? 'end' : 'start', scrollEndThreshold: -1,
     // V scroll 現在在 centerBodyRef(不是外層 bodyRef)
     getScrollElement: () => centerBodyRef.current,
     estimateSize: () => resolvedEstimate,
@@ -4009,11 +4017,6 @@ function DataTableInner<TData extends RowData>(
   })
 
   virtualizerRef.current = virtualizer
-  // 列高照「第幾列」記,列的元素照列 id 沿用:刪列、插列、排序、展開子列後,同一個元素換了第幾列、自己的高沒變,瀏覽器不會通知重量,
-  // 每一列拿到的就是別列的高(相鄰兩列疊在一起或空一塊)。所以每個「第幾列」各有一支固定的 ref:列換了位置 → React 換掛另一支 → 重量那一列;
-  // 沒換位置就不重量(每次重畫都給新的函式也對,但捲動中每次重畫都要量每一列)。
-  const rowMeasureRefs = React.useRef<Array<(el: HTMLDivElement | null) => void>>([])
-  const rowMeasureRef = (index: number) => (rowMeasureRefs.current[index] ??= (el) => virtualizerRef.current?.measureElement(el))
   // 列高估計值變了(密度在掛載後才改:整頁、區塊 data-ui-size / data-density;上方「estimate 預設 size-aware 對齊 token」)→
   // 清一次量測快取,並把捲動位置換算回原本在視窗頂端的那一列(2026-11-17 A69;data-table.spec.md「二、高度模式」)。
   // 為什麼要清:TanStack Virtual 的位置表只從「這次量到尺寸有變的最小列號」往後重算(virtual-core `getMeasurements` 的 min),
@@ -4759,9 +4762,14 @@ function DataTableInner<TData extends RowData>(
   const rowsMayGrow = (cellErrors != null && Object.keys(cellErrors).length > 0)
     || hasCustomCells || columns.some((c) => c.meta?.wrap === true)
   const multiRegion = hasLeft || hasRight
-  const [sharedRowHeights, setSharedRowHeights] = React.useState<Map<number, number>>(() => new Map())
-  const sharedRowHeightsRef = React.useRef(sharedRowHeights)
-  sharedRowHeightsRef.current = sharedRowHeights
+  const [measuredRowHeights, setSharedRowHeights] = React.useState<Map<number, number>>(() => new Map())
+  // 這一份是照哪一份列清單的「第幾列」記的;列清單換了就照列 id 搬(lib/keep-place.ts),重量之前每一列先是自己的高
+  const heightsOfRef = React.useRef({ measured: measuredRowHeights, ids: rowIds })
+  const sharedRowHeightsRef = React.useRef(measuredRowHeights)
+  if (heightsOfRef.current.measured !== measuredRowHeights) sharedRowHeightsRef.current = measuredRowHeights
+  if (heightsOfRef.current.ids !== rowIds) sharedRowHeightsRef.current = heightsByRow(sharedRowHeightsRef.current, heightsOfRef.current.ids, rowIds)
+  heightsOfRef.current = { measured: measuredRowHeights, ids: rowIds }
+  const sharedRowHeights = sharedRowHeightsRef.current
   // 內容不經 render 自己改高時的重量信號(lib/row-height-watch.ts);標準列高給它判斷哪幾列長高過
   const rowHeightWatchRef = React.useRef<RowHeightWatch | null>(null)
   const rowHeightWatchInputRef = React.useRef({ useVirtual, standard: 0 })
@@ -7097,7 +7105,7 @@ function DataTableInner<TData extends RowData>(
             key={rows[vr.index].id}
             role="presentation"
             data-index={useVirtual ? vr.index : undefined}
-            ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId ? rowMeasureRef(vr.index) : undefined}
+            ref={side === 'center' && useVirtual && rows[vr.index].id !== activeDragId ? virtualizer.measureElement : undefined}
             className={cn('w-full', useVirtual && 'absolute left-0')}
             // 每一列自成一個堆疊層(2026-12-22):瀏覽器重畫時沒變的列整段沿用上次畫好的,只重走變了的那一列 —— 勾選框變色這種過場每個影格
             // 都要重畫一次,沒有它就每次重走整條 lane。編輯中的列不設:編輯格的 z-10 要疊得過相鄰的列。

@@ -1,0 +1,44 @@
+/**
+ * 上面的列多了、少了,看得到的列留在原處(data-table.spec.md「二、高度模式」)。
+ * 不虛擬的表由瀏覽器自己留(捲動錨定);虛擬捲動的表關掉了瀏覽器那一套,交給 TanStack Virtual 的 `anchorTo: 'end'`:
+ * 換資料時照列 id 找回原本在最上面的那一列(`@tanstack/virtual-core` 3.22.2 `src/index.ts:959`)。這裡只決定「這一次要不要留」。
+ */
+import * as React from 'react'
+
+type RowLike = { id: string }
+
+/** 只有增加、刪除(留下來的列前後順序沒變)。換位、排序、整份換掉都不是。 */
+export function onlyAddedOrRemoved(before: readonly RowLike[], after: readonly RowLike[]): boolean {
+  const place = new Map(after.map((row, i) => [row.id, i]))
+  let last = -1
+  for (const { id } of before) {
+    const at = place.get(id)
+    if (at === undefined) continue
+    if (at < last) return false
+    last = at
+  }
+  return last >= 0
+}
+
+/**
+ * `ids` = 列的順序;每一列的 id 都沒變時是同一份(內容更新不必重排整張)。`keep` = 這一次重畫要把看得到的列留在原處。
+ * 捲在最上面時不留(`scrolled` 回 false):新的列要看得到,同瀏覽器。
+ */
+export function useKeepPlace<R extends RowLike>(rows: readonly R[], scrolled: () => boolean): { ids: readonly R[]; keep: boolean } {
+  const held = React.useRef({ ids: rows, seen: rows })
+  const { ids, seen } = held.current
+  if (seen === rows) return { ids, keep: false }
+  const same = ids.length === rows.length && rows.every((row, i) => row.id === ids[i]!.id)
+  held.current = { ids: same ? ids : rows, seen: rows }
+  return { ids: held.current.ids, keep: !same && scrolled() && onlyAddedOrRemoved(ids, rows) }
+}
+
+/** 量好的列高照「第幾列」記;列換了位置,跟著列 id 搬過去 —— 不搬的話每一列都先換成別列的高,瀏覽器看到列高變了就不留位置 */
+export function heightsByRow(heights: Map<number, number>, before: readonly RowLike[], after: readonly RowLike[]): Map<number, number> {
+  if (heights.size === 0) return heights
+  const of = new Map<string, number>()
+  for (const [i, h] of heights) if (before[i]) of.set(before[i].id, h)
+  const next = new Map<number, number>()
+  after.forEach((row, i) => { const h = of.get(row.id); if (h !== undefined) next.set(i, h) })
+  return next
+}

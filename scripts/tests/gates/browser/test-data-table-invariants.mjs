@@ -213,18 +213,17 @@ try {
     if (hits) { writeFileSync(p, text.replace(MEASURE_BACK_RE, '[].values()')); measureBackHits += hits }
   }
   if (measureBackHits === 0) { console.error('✗ 建置裡找不到 measureKeepingMountedRows 的 elementsCache.values()(壓縮後的寫法變了?)—— ㉒ 打不到,meta-test 無效'); process.exit(1) }
-  // ㉓(2026-12-02,I53 (d)(e);BL-175):列的 ref 量列高那一呼叫(data-table.tsx `rowMeasureRef` 的 `virtualizerRef.current?.measureElement(el)`)
+  // ㉓(2026-12-02,I53 (d)(e);BL-175):列的 ref(data-table.tsx `… ? virtualizer.measureElement : undefined`)
   //   前面插一個全域旗標,iframe.html 的聽者在拖曳把手按下到放開 / Esc 之間把旗標打開 = 修前「拖曳中整個略過 measureElement」→
   //   I53「拖曳中往下捲」「拖曳中往上捲」必紅(不是儀器失效)。打中 0 處 = meta-test 無效。
-  //   只認表格自己那一處:`?.` 壓縮後是 `(x=….current)==null?void 0:x.measureElement(y)`;虛擬捲動套件自己也有單一參數的呼叫,
-  //   寫成 `this.measureElement(…)`,一起算進來的話表格換了寫法這裡也不會響(2026-12-26 前就是這樣)。
-  const FREEZE_RE = /(==null\?void 0:)([A-Za-z_$][\w$]*)\.measureElement\(([A-Za-z_$][\w$]*)\)/g
+  //   只認表格自己那一處:壓縮後是 `?x.measureElement:void 0`(直接拿那一支當 ref);虛擬捲動套件自己都是呼叫,不會寫成這樣。
+  const FREEZE_RE = /\?([A-Za-z_$][\w$]*)\.measureElement:void 0/g
   let freezeHits = 0
   for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
     const p = join(copy, 'assets', f)
     const text = readFileSync(p, 'utf8')
     const hits = text.match(FREEZE_RE)?.length ?? 0
-    if (hits) { writeFileSync(p, text.replace(FREEZE_RE, '$1(window.__dtFreeze||$2.measureElement($3))')); freezeHits += hits }
+    if (hits) { writeFileSync(p, text.replace(FREEZE_RE, '?window.__dtFreeze?void 0:$1.measureElement:void 0')); freezeHits += hits }
   }
   if (freezeHits === 0) { console.error('✗ 建置裡找不到表格列 ref 的 measureElement 呼叫(原始碼或壓縮後的寫法變了?)—— ㉓ 打不到,meta-test 無效'); process.exit(1) }
   const FREEZE_JS = '<script>document.addEventListener("pointerdown",function(e){var t=e.target;if(t&&t.closest&&t.closest("[data-hover-row-index]"))window.__dtFreeze=true},true);'
