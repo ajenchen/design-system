@@ -581,10 +581,7 @@ const AgentFabDock = React.forwardRef<HTMLDivElement, AgentFabDockProps>(
       // 改觀察殼自己,等它有尺寸(= 祖先顯示了)再解析一次,否則舞台永遠停在 0×0、鈕停在左上角。
       if (!attach() && shellRef.current) {
         retry = new ResizeObserver(() => {
-          if (attach(true)) {
-            retry?.disconnect()
-            retry = null
-          }
+          if (attach(true)) retry?.disconnect()
         })
         retry.observe(shellRef.current)
       }
