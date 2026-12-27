@@ -2,8 +2,11 @@
  * 原地展開的時長、曲線與旋轉箭頭。說明、消費者、決定依據都在 `disclosure-motion.ts` 檔頭(元件也從那支匯入)。
  * 自己一支檔:只有箭頭、沒有高度動畫的元件(DataTable、Sidebar)不用帶內容那一長串。
  */
-// 內容與箭頭共用的時長與曲線(唯一住所)。`--tw-duration` / `--tw-ease` 由 Tailwind 註冊為 inherits:false(建置出的 CSS 有
-// `@property --tw-duration{…inherits:false}`),寫在內容容器上不會漏到裡面的子元素。
+/**
+ * 內容與箭頭共用的時長與曲線(唯一住所)。`--tw-duration` / `--tw-ease` 由 Tailwind 註冊為 inherits:false(建置出的 CSS 有
+ * `@property --tw-duration{…inherits:false}`),寫在內容容器上不會漏到裡面的子元素。
+ * @internal 只給 `disclosure-motion.ts` 用
+ */
 export const DISCLOSURE_TIMING = '[--tw-duration:var(--motion-duration-disclosure)] [--tw-ease:var(--motion-easing-standard)]'
 
 /**
