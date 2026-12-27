@@ -559,6 +559,8 @@ for (const [name, id, sel] of RING_STORIES) {
   }
 }
 // (F)使用端自己寫 `after:`、(G)一圈框:直接用元件原始碼畫,範例裡沒有這些寫法
+// 每一段換一份全新的文件:只換內容時上一段的 React 還活著,它開著的提示會畫進這一段的 body,被當成要量的卡
+const freshPage = async (html) => { await pg.goto('about:blank'); await pg.setContent(html) }
 const { bundleDsHarness, compileDsCss } = await import('../../lib/ds-source-harness.mjs')
 const AFTER_HARNESS = `import * as React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -625,7 +627,7 @@ const root = createRoot(document.getElementById('root')!)
 w.__mountHover = (name: string) => { delete w.__late; root.render(<App key={name} name={name} />) }`
 const [hoverCode, hoverCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: HOVER_HARNESS, harnessName: 'hover-stops.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [HOVER_HARNESS] })])
 const [surfaceCode, surfaceCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: SURFACE_HARNESS, harnessName: 'surface-ring.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [SURFACE_HARNESS] })])
-await pg.setContent('<!doctype html><html><body><div id="root"></div><div id="rings"></div></body></html>')
+await freshPage('<!doctype html><html><body><div id="root"></div><div id="rings"></div></body></html>')
 await pg.addStyleTag({ content: afterCss }); await pg.addScriptTag({ content: afterCode })
 await pg.waitForSelector(`[data-bar] > ${VP}[tabindex="0"]`, { timeout: 10000 }).catch(() => {})
 await pg.keyboard.press('Shift')
@@ -674,7 +676,7 @@ const reshow = await pg.evaluate(async (vp) => {
 console.log(`  藏起來再切回來:${JSON.stringify(reshow)}`)
 // (H)SurfaceBody:每一格單獨掛(Popover 開著會搶焦點),捲到一半再聚焦
 const surfaceRows = []
-await pg.setContent('<!doctype html><html><body><div id="root"></div></body></html>')
+await freshPage('<!doctype html><html><body><div id="root"></div></body></html>')
 await pg.addStyleTag({ content: surfaceCss + '*{animation-duration:0s!important}' }); await pg.addScriptTag({ content: surfaceCode })
 for (const { name, none } of await pg.evaluate(() => window.__surfaces ?? [])) {
   await pg.evaluate((n) => window.__mount(n), name)
@@ -714,7 +716,7 @@ console.log(`  小浮層的內文:${JSON.stringify(stopRows)}`)
 // (L)滑過開的卡:鍵盤停到觸發點打開,數卡裡停得到的東西。視窗矮,名片才放不下
 const hoverRows = []
 await pg.setViewportSize({ width: 900, height: 300 })
-await pg.setContent('<!doctype html><html><body><div id="root"></div></body></html>')
+await freshPage('<!doctype html><html><body><div id="root"></div></body></html>')
 await pg.addStyleTag({ content: hoverCss + '*{animation-duration:0s!important}' }); await pg.addScriptTag({ content: hoverCode })
 const HOVER_ROOT = ':is([data-radix-popper-content-wrapper], [data-page])'
 for (const name of await pg.evaluate(() => window.__hovers ?? [])) {
@@ -760,7 +762,7 @@ w.__mountShell = (name: string) => root.render(<D.TooltipProvider key={name}>{CA
 const [shellCode, shellCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: SHELL_HARNESS, harnessName: 'shell-still.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [SHELL_HARNESS] })])
 const shellRows = []
 await pg.emulateMedia({ reducedMotion: 'reduce' }) // 送出後的捲動改成一步到位,不會量到捲一半
-await pg.setContent('<!doctype html><html><body style="margin:0"><div id="root"></div></body></html>')
+await freshPage('<!doctype html><html><body style="margin:0"><div id="root"></div></body></html>')
 await pg.addStyleTag({ content: shellCss + '*{animation-duration:0s!important}' }); await pg.addScriptTag({ content: shellCode })
 for (const width of [1100, 390]) for (const name of await pg.evaluate(() => window.__shells ?? [])) {
   await pg.setViewportSize({ width, height: 640 })

@@ -197,7 +197,7 @@ async function closeDetail(page) {
 // @value-role: fixture — 對照組情境的前提要離翻轉多遠才算造出來(只決定情境算不算數,V / P / S / N 判定不讀它;改它不會放寬判定)
 const PREMISE_MARGIN = 8
 const SELFTEST_ROWS = [
-  { id: 'R0', view: 'month', vw: 1440, vh: 700, title: '設計審查', kinds: ['P'], premise: { side: 'right', fits: true }, what: '右側放得下 → 右側、隔 8(改前就這樣)' },
+  { id: 'R0', view: 'month', vw: 1440, vh: 1000, title: '設計審查', kinds: ['P'], premise: { side: 'right', fits: true }, what: '右側放得下(下方也放得下)→ 右側、隔 8(改前就這樣)' },
   { id: 'R1', view: 'week', vw: 1440, vh: 700, title: 'v2.0 發布週', kinds: ['V', 'P', 'N'], named: true, premise: { side: 'bottom', fits: true }, what: 'user 點名的整週長條:左右放不下 → 下方' },
   { id: 'R2', view: 'day', vw: 1440, vh: 900, props: { scrollTime: '05:00' }, title: 'Q3 規劃工作坊', kinds: ['V', 'P'], premise: { side: 'top', fits: true }, what: '整欄寬的時段方塊(捲到 05:00、方塊落在下半):左右、下方放不下 → 上方' },
   { id: 'R3', view: 'week', vw: 900, vh: 340, title: 'v2.0 發布週', kinds: ['V', 'P', 'S'], premise: { side: 'bottom', fits: false }, what: '矮視窗:四側都放不下 → 空間最大的下方、推回;內文捲' },
@@ -261,7 +261,7 @@ const MUTANTS = [
     what: '下方放不下就直接推回(不試上方)',
     file: GEOMETRY,
     expectRed: ['P:R2'],
-    apply: (src) => replaceOnce(src, /for \(const s of \['bottom', 'top'\] as const\)/, "for (const s of ['bottom'] as const)"),
+    apply: (src) => replaceOnce(replaceOnce(src, /for \(const s of \['bottom', 'top'\] as const\)/, "for (const s of ['bottom'] as const)"), /\[side, opposite, 'bottom', 'top'\]/, "[side, opposite, 'bottom']"),
   },
   {
     id: 'fallback-when-fits',
