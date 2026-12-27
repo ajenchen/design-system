@@ -1746,6 +1746,7 @@ const Pick = ({ sheet }: any) => <Around wide><T columns={PICK_COLS} data={PICK_
 const LONG = R3.map((r: any) => ({ ...r, c1: '這一格的字很長,欄變窄就會多折幾行,整列跟著變高' })), WRAP: any = names.slice(0, 3).map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size: 200, meta: { wrap: i === 1 } })), LOOSE: any = WRAP.map(({ size, ...c }: any) => c)
 /* 執行中開列拖曳:整張表換一批節點 */
 function Dragging({ children }: any) { const [on, set] = React.useState(false); (window as any).__dragging = (x: boolean) => flushSync(() => set(x)); return React.cloneElement(children, { enableRowDrag: on }) }
+function Capped() { const [s, set] = React.useState<any>({ max: 300 }); (window as any).__cap = (x: any) => flushSync(() => set(x)); return <div style={{ width: 600, height: s.h ?? 400 }}><T columns={ONE} data={R400} maxHeight={s.max} size={s.size} /></div> }
 function Width({ children }: any) { const [v, set] = React.useState({ on: true, w: 900 }); (window as any).__width = (x: any) => set((y) => ({ ...y, ...x })); return <div style={{ width: v.w, display: v.on ? 'block' : 'none' }}>{children}</div> }
 // 寬是旁邊那一欄讓出來的:表格外面沒有任何一層的屬性變,只有大小變
 function Ground({ start }: any) { const [w, set] = React.useState(start); (window as any).__width = (x: any) => set(x.w); return <><style>{'@container (max-width: 500px) { .ground-table { background-color: color-mix(in srgb, var(--foreground) 30%, transparent) } }'}</style><div style={{ display: 'flex', width: 900 }}><aside style={{ width: 900 - w, flex: 'none' }} /><div style={{ flex: '1 1 0', minWidth: 0, containerType: 'inline-size' }}><T columns={PLAIN.slice(0, 2)} data={R3} className="ground-table" /></div></div></> }
@@ -1761,6 +1762,7 @@ const CASES: any = {
   cells: () => <Cells />, 'cells-sheet': () => <Cells sheet />, 'cells-all': () => <Cells all />, filters: () => <Filters />,
   loading: () => <T columns={PLAIN} data={NONE} loading pagination={{ pageSize: 5 }} />, loaded: () => <T columns={PLAIN} data={R8} pagination={{ pageSize: 5 }} />,
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
+  'under-fill': () => <Capped />,
   'hide-width-uncapped': () => <Width><T columns={LOOSE} data={LONG} maxHeight="none" /></Width>,
   'ground-width': () => <Ground start={700} />,
   'ground-narrow': () => <Ground start={400} />,
@@ -2158,6 +2160,14 @@ const SOURCE_ROWS = [
       await page.evaluate(() => window.removeEventListener('error', window.__countLoops))
       return [seen.every(([loops]) => loops === 0), ['預設上限', '沒有上限'].map((who, i) => `${who} ${seen[i][0]} 次;表格高 ${seen[i][1].join(' ')}`).join(' | ')]
     } },
+  { id: 'Q-under-follows', group: 'under', show: 'under-fill', what: '長表改高度上限、換尺寸、填滿的外框變高變矮(掛著的列沒換)→ 墊在最下面的那塊骨架一直到捲動盒的底,不用捲一下才跟上',
+    run: async ({ page, d }) => {
+      const read = () => page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'), el = box.querySelector('[data-row-shell-band="under"]'); return el ? Math.round((parseFloat(el.style.top) + parseFloat(el.style.height) - box.clientHeight) * 10) / 10 : null })
+      const seen = [['一載入', await read()]]
+      for (const next of [{ max: 304 }, { max: 296 }, { max: 296, size: 'lg' }, { max: '100%' }, { max: '100%', h: 393 }, { max: '100%', h: 408 }]) { await page.evaluate((x) => window.__cap(x), next); await d.settle(); seen.push([JSON.stringify(next), await read()]) }
+      if (seen.some(([, off]) => off === null)) throw new InstrumentError('這張表沒有墊底的那塊骨架')
+      return [seen.every(([, off]) => Math.abs(off) <= 0.5), seen.map(([what, off]) => `${what} ${off}`).join('、')]
+    } },
   { id: 'Q-width-ground', group: 'width', show: 'ground-width', what: '深色、底色跟著容器的寬換的表:旁邊的欄一次次變寬變窄 → 墊在下面的底色每次都跟剛掛上時一樣',
     run: async ({ page, d }) => {
       const ground = () => ['[data-datatable-hscroll]', '.dtScrollBackdrop', '.dtHeaderBand'].map((q) => { const el = document.querySelector(q), y = el && getComputedStyle(el); return y && `${y.backgroundColor}/${y.getPropertyValue('--dt-surface')}` }).join(' ')
@@ -2336,6 +2346,8 @@ const SOURCE_MUTANTS = [
   { id: 'ground-keeps-watching', group: 'width', what: '看表格大小的那一支收到後沒有先放開:同一輪裡表格又變高,瀏覽器丟錯誤(BL-1399 修前)', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet'],
     apply: (src) => replaceOnce(src, /size\.disconnect\(\)(?=\n +lookAgain)/, '') },
   // 兩列都要紅:沒有接回來 = 打開的那一輪少了比捲動盒淺的那一層,捲動盒在同一輪變高就送不到,也丟同一種錯(逐輪記過是誰收到)
+  { id: 'under-waits-for-render', group: 'under', what: '墊底骨架的高只在重畫時算:捲動盒變高、掛的列沒換就停在舊的(修前)', file: DATA_TABLE, red: ['Q-under-follows'],
+    apply: (src) => replaceOnce(src, /if \(under !== underHeightRef\.current\) \{/, 'if (under === null) {') },
   { id: 'ground-never-resumes', group: 'width', what: '放開之後沒有接回來:第二次改寬就跟不上', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet', 'Q-width-ground'],
     apply: (src) => replaceOnce(src, /sync\(\); size\.observe\(watched\(\)\)/, 'sync()') },
   { id: 'paged-frame-has-box', group: 'paged', what: '分頁列不在時外面那一層有自己的盒子,量高時跳過它(BL-1370 修前;那一層的框也佔高,旁邊那張算少 2)', file: DATA_TABLE, red: ['W-paged-outside', 'W-paged-first-frame', 'W-paged-above'],

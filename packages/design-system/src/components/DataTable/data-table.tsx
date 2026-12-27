@@ -847,6 +847,9 @@ function readTableRowPx(el: Element, size: TableSize): number | null {
 
 const neverChanges = () => () => {}
 
+/** 墊底骨架(`under`)的高:跟表頭以下的可視範圍一樣高,列比較少時只到最後一列 */
+const underSkeletonHeight = (total: number, visible: number) => Math.max(0, Math.min(total, visible))
+
 /** 虛擬化器看捲動盒多大:藏起來時不回報(高 0 不是真的 0),再出現的那一格就照當下的高掛好列(`lib/when-laid-out.ts`) */
 const observeBodyRect = (v: Virtualizer<HTMLDivElement, Element>, cb: (rect: { width: number; height: number }) => void) =>
   observeElementRect(v, v.scrollElement ? whenLaidOut(v.scrollElement, cb) : cb)
@@ -3255,6 +3258,7 @@ function DataTableInner<TData extends RowData>(
    * (https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L255-L273 / #L396-L400)。
    */
   const scrollGeomRef = React.useRef({ height: 0 })
+  const underHeightRef = React.useRef('') // 墊底骨架上次寫進去的高
   // 空表(2026-11-26,產品 canary 回報 C2;data-table.spec.md「空表」):表身只畫中間區那一格、左右釘選面板不畫,
   // 中間捲動區因此是整表的可見寬,Empty 對它置中(`scrollBoxWidth`)。
   const isEmptyRef = React.useRef(isEmpty)
@@ -3301,6 +3305,12 @@ function DataTableInner<TData extends RowData>(
     }
     setScrollBoxWidth(body.clientWidth)
     scrollGeomRef.current.height = body.clientHeight - hh
+    // 墊底骨架跟可視範圍一樣高:高變了這裡直接寫,不為它整張表重畫(虛擬化器只在掛的列變了才叫重畫;同上面直向代理內層的高)
+    const under = `${underSkeletonHeight(virtualizerRef.current?.getTotalSize() ?? 0, body.clientHeight - hh)}px`
+    if (under !== underHeightRef.current) {
+      underHeightRef.current = under
+      for (const el of ownAll(tableRef.current!, '[data-row-shell-band="under"]')) Object.assign(el.style, { height: under, marginBottom: `-${under}` })
+    }
     const max = Math.max(0, body.scrollWidth - body.clientWidth)
     const overflowX = max > 1
     setHasHOverflow(overflowX)
@@ -7004,7 +7014,7 @@ function DataTableInner<TData extends RowData>(
         if (seg && rowVirtualItems[i - 1].index === item.index - 1) seg.height = item.start + item.size - seg.top
         else mounted.push({ top: item.start, height: item.size })
       })
-      bands.push({ key: 'under', top: agHeaderH, height: Math.max(0, Math.min(total, (virtualizer.scrollRect?.height ?? 0) - agHeaderH)) })
+      bands.push({ key: 'under', top: agHeaderH, height: underSkeletonHeight(total, (virtualizer.scrollRect?.height ?? 0) - agHeaderH) })
       if (first.start % pitch === 0 && end % pitch === 0 && total % pitch === 0) {
         bands.push({ key: 'all', top: 0, height: total })
         coverX = 'left-0 w-full'
