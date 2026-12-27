@@ -211,7 +211,7 @@ const MUTANTS = [
     file: 'lib/overlay-placement.ts',
     expectRed: ['S-endless-scroll', 'S-reopen-after-scroll'],
     apply: (src) => replaceOnce(replaceOnce(src, /const evaluate = React\.useCallback\(\(\) => \{/, 'const scrolledAt = React.useRef(0), retry = React.useRef(0)\n  const evaluate = React.useCallback(() => {\n    clearTimeout(retry.current)\n    if (Date.now() - scrolledAt.current < 100) { retry.current = window.setTimeout(evaluate, 100); return }'),
-      /const stop = watchPopper\(node, evaluate\)/, 'node.addEventListener("scroll", () => { scrolledAt.current = Date.now() }, true)\n    const stop = watchPopper(node, evaluate)'),
+      /const stop = watchPopper\(node, resized\)/, 'node.addEventListener("scroll", () => { scrolledAt.current = Date.now() }, true)\n    const stop = watchPopper(node, resized)'),
   },
   {
     id: 'cap-follows-side',
