@@ -162,8 +162,8 @@ export function useRowFloor(ref?: Ref<HTMLDivElement>) {
     // 純顯示的沒有行內樣式,表格裡很多:先擋掉
     if (el.style.length && !live.has(el)) enroll(el)
     return () => {
-      // 還了的那幾排,留在裡面的別的欄位補寫
-      live.get(el)?.[0].forEach((row) => { if (giveBack(row, el)) busy.add(row) })
+      // 還了的那幾排,留在裡面的別的欄位補寫;外面那一排的也重算,它們留的寬看這一排最少要多寬
+      live.get(el)?.[0].forEach((row) => { if (giveBack(row, el)) busy.add(row).add(row.parentNode) })
       live.delete(el)
       queueMicrotask(flush)
     }
