@@ -442,6 +442,48 @@ interface ToolbarProps {
   labels: Required<FileViewerLabels>
 }
 
+/** 縮放時不會變的那幾顆:連續縮放每一下都換百分比,不讓它們跟著重畫(同 InfoPanel、Filmstrip) */
+const ToolbarActions = React.memo(function ToolbarActions({ infoOpen, onInfoToggle, onDownload, allowDownload, onClose, labels }: Pick<ToolbarProps, 'infoOpen' | 'onInfoToggle' | 'onDownload' | 'allowDownload' | 'onClose' | 'labels'>) {
+  return (
+    <>
+      <Button
+        variant="text"
+        size="sm"
+        iconOnly
+        startIcon={Info}
+        aria-label={infoOpen ? labels.infoToggleCollapse : labels.infoToggleExpand}
+        pressed={infoOpen}
+        onClick={onInfoToggle}
+      />
+      {allowDownload && (
+        <Button
+          variant="text"
+          size="sm"
+          iconOnly
+          startIcon={Download}
+          aria-label={labels.download}
+          onClick={onDownload}
+        />
+      )}
+      {/* action-bar canonical:dismiss 前加分隔線跟其他動作分群(info/download = action group,
+          close = dismiss group)。幾何同上,由 ButtonDivider 自動算。*/}
+      <ButtonDivider />
+      {/* Close X 走 dismiss canonical(`<Button iconOnly dismiss />`)——對齊 CLAUDE.md
+          `button.spec.md`「Dismiss 視覺類」+ `patterns/element-anatomy/item-anatomy.spec.md`
+          「Dismiss canonical」:chrome corner close X = Button dismiss,不是 Inline Action。 */}
+      <Button
+        iconOnly
+        dismiss
+        size="sm"
+        data-dismiss
+        startIcon={XIcon}
+        aria-label={labels.close}
+        onClick={onClose}
+      />
+    </>
+  )
+})
+
 const Toolbar: React.FC<ToolbarProps> = ({
   file,
   capabilities,
@@ -503,40 +545,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
             <ButtonDivider />
           </>
         )}
-        <Button
-          variant="text"
-          size="sm"
-          iconOnly
-          startIcon={Info}
-          aria-label={infoOpen ? labels.infoToggleCollapse : labels.infoToggleExpand}
-          pressed={infoOpen}
-          onClick={onInfoToggle}
-        />
-        {allowDownload && (
-          <Button
-            variant="text"
-            size="sm"
-            iconOnly
-            startIcon={Download}
-            aria-label={labels.download}
-            onClick={onDownload}
-          />
-        )}
-        {/* action-bar canonical:dismiss 前加分隔線跟其他動作分群(info/download = action group,
-            close = dismiss group)。幾何同上,由 ButtonDivider 自動算。*/}
-        <ButtonDivider />
-        {/* Close X 走 dismiss canonical(`<Button iconOnly dismiss />`)——對齊 CLAUDE.md
-            `button.spec.md`「Dismiss 視覺類」+ `patterns/element-anatomy/item-anatomy.spec.md`
-            「Dismiss canonical」:chrome corner close X = Button dismiss,不是 Inline Action。 */}
-        <Button
-          iconOnly
-          dismiss
-          size="sm"
-          data-dismiss
-          startIcon={XIcon}
-          aria-label={labels.close}
-          onClick={onClose}
-        />
+        <ToolbarActions infoOpen={infoOpen} onInfoToggle={onInfoToggle} onDownload={onDownload} allowDownload={allowDownload} onClose={onClose} labels={labels} />
       </div>
     </ChromeHeader>
   )
@@ -1118,6 +1127,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
   // inline arrow 每 render 新 identity 會打穿 memo shallow-compare。
   const handleInfoToggle = React.useCallback(() => setInfoOpen((o) => !o), [])
   const handleInfoClose = React.useCallback(() => setInfoOpen(false), [])
+  const handleClose = React.useCallback(() => setOpen(false), [setOpen])
 
   // Zoom state(shell own,renderer 消費 + 回報)
   const [zoom, setZoom] = React.useState(100)
@@ -1365,7 +1375,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
               onInfoToggle={handleInfoToggle}
               onDownload={handleDownload}
               allowDownload={allowDownload}
-              onClose={() => setOpen(false)}
+              onClose={handleClose}
               labels={labels}
             />
 
