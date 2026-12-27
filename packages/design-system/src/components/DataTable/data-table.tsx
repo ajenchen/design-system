@@ -273,6 +273,8 @@ export interface DataTableLabels extends DataTableSortLabels, DataTableCellLabel
   /** 樹狀列(巢狀資料)展開鈕的讀屏名:收合時 / 展開時 */
   expandRow: string
   collapseRow: string
+  /** 樹狀列(巢狀資料)第 2 層以下,只給讀屏的層級(level 由 1 起算;`spreadsheetMode` 由列上的 `aria-level` 說,不用這一句) */
+  rowLevel: (level: number) => string
   /** 沒有資料時 Empty 的說明字(`emptyState` 參數沒給時;給了字串或元素就用參數) */
   emptyState: string
   /** 唯讀模式可捲動時,中間捲動區(`role="rowgroup"`)的讀屏名 */
@@ -307,6 +309,7 @@ export const DATA_TABLE_DEFAULT_LABELS: DataTableLabels = {
   selectRow: '選取此列', // i18n-allow: DS 預設(= 修前寫死的字)
   expandRow: '展開', // i18n-allow: DS 預設
   collapseRow: '收合', // i18n-allow: DS 預設
+  rowLevel: (level) => `第 ${formatCount(level)} 層`, // i18n-allow: DS 預設
   emptyState: '沒有資料', // i18n-allow: DS 預設
   scrollRegion: '表格內容，可捲動', // i18n-allow: DS 預設
   cellErrorCount: (count) => `${formatCount(count)} 格有錯`, // i18n-allow: DS 預設
@@ -3018,6 +3021,8 @@ function DataTableInner<TData extends RowData>(
     if (!paginationEnabled) return
     if (pageCount > 0 && currentPage > pageCount) setCurrentPage(pageCount)
   }, [paginationEnabled, pageCount, currentPage, setCurrentPage])
+  /** 樹狀的試算表模式:根節點是 `treegrid`,列帶層級(data-table.spec.md「ARIA / Pattern」) */
+  const isTreeGrid = spreadsheetMode && !!tableOptions?.getSubRows
   const hasHeightConstraint = height !== 'auto'
   // Fill-parent mode:height='100%' / '100vh' 百分比 / 視口語義 → outer flex column + body flex-1 撐滿。
   // 固定 px/rem 仍維持 maxHeight cap 行為(資料少 = 內容高度,資料多 = 上限後 scroll)— 對齊既有 stories 預期。
@@ -5534,6 +5539,9 @@ function DataTableInner<TData extends RowData>(
         className={cn('flex shrink-0', firstLineBox && firstLineBoxClass)}
         style={{ paddingLeft: depth > 0 ? `calc(${depth} * var(--tree-indent-${size}, var(--tree-indent-md)))` : 0 }}
       >
+        {/* 第幾層只靠縮排看得到(WCAG 1.3.1),`table` 的列又不准帶 `aria-level`(WAI-ARIA 1.2 `row`)→ 第 2 層以下給讀屏一個有名字、沒有字的圖。
+            不放隱藏的字:複製、Ctrl+F 會把它一起帶走;`select-none` 讓帶格式的複製也不帶這個標籤 */}
+        {depth > 0 && !isTreeGrid && <span data-dt-row-level role="img" aria-label={tableLabels.rowLevel(depth + 1)} className="sr-only select-none" />}
         <ItemPrefix className="mr-2" style={{ width: iconSize }}>
           {canExpand ? (
             <ItemInlineActionButton
@@ -6546,7 +6554,7 @@ function DataTableInner<TData extends RowData>(
     // enableHiding / meta 等 table options 都從它來;TanStack 改 options 時 rows / cols / column 身分全不變,快取不會順便失效)、setSelection(只依 isControlled)。
     // 2026-12-18 BL-677:列清單(rows)不在這裡 —— 資料一換它就換身分,放這裡 = 送出一格編輯整張表掛著的列全部重算。
     // 每一列自己的資料、位置與子孫由 rowEl 的每列依賴比(row.original / rowStructureKey / siblingsCanExpand,lib/row-cache-key.ts)。
-    cellErrors, onCellCommit, rowColumnSizing, spreadsheetMode, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
+    cellErrors, onCellCommit, rowColumnSizing, spreadsheetMode, isTreeGrid, size, bordered, dragDisabled, paginationEnabled, currentPage, pageSizeState, hasRowActions, enableRowDrag, sorting, columnVisibility, tableStateForEpoch.expanded, tableStateForEpoch.columnOrder, tableStateForEpoch.columnFilters, tableStateForEpoch.globalFilter, resolvedWidths, selectable, inlineEdit, enableColumnResize, experimentalActiveEditorController, experimentalSpreadsheetOverlay, dropIndicator, leftCols, rightCols, cancelCellEdit, commitCell, enterCellEdit, isCellEditable, toggleRow, activeDragId, virtualizer, centerIds, leftIds, rightIds, enabled, mode, iconSize, tableStateForEpoch.sorting, tableOptionsEpoch, setSelection, enableMultiSort,
     // 2026-11-27(HB2 包尾):F3 起列拖曳把手讀 tableLabels(labels prop → I18nProvider → 預設中文),換字時舊列要重畫
     tableLabels,
     // 2026-12-01 BL-159:整列置中(選取格、內容格、列尾操作、展開箭頭的對齊都讀它)
@@ -6728,6 +6736,8 @@ function DataTableInner<TData extends RowData>(
           // 第 2 頁起 index 必須接續(否則 AT 讀到「第 129 列中的第 2 列」錯位);
           // 不可用 row.index(sort/filter 後是原始資料序,非視覺序)
           aria-rowindex={(paginationEnabled ? (currentPage - 1) * pageSizeState : 0) + idx + 2}
+          // 樹狀的試算表模式(treegrid):第幾層、展開沒有掛在列上,左右釘選面板裡同一列的那幾段都掛(同 AG Grid);不能展開的列不掛 aria-expanded(APG treegrid)
+          {...(isTreeGrid && { 'aria-level': (row.depth ?? 0) + 1, 'aria-expanded': row.getCanExpand() ? row.getIsExpanded() : undefined })}
           className={cn(
             'group/row flex relative',
             // 列不釘高、不裁切(列高合成一套,BL-168 (3)):最矮 = x 由格子的第一行盒 + 內距撐出,內容多就往下長。
@@ -7343,7 +7353,8 @@ function DataTableInner<TData extends RowData>(
       // 攔去朗讀而不是傳給我們。
       // 非 spreadsheet 的表格維持 `table`:那裡儲存格不可聚焦,宣稱 grid 會讓 AT 進入
       // 它提供不了的互動模式(比宣稱 table 更糟)。
-      role={spreadsheetMode ? 'grid' : 'table'} aria-rowcount={(paginationEnabled ? table.getPrePaginatedRowModel().rows.length : rows.length) + (isEmpty ? 2 : 1)}
+      // 有子列時是 `treegrid`(層級 `aria-level`、展開 `aria-expanded` 只有它的列能帶);不是 spreadsheet 的樹狀表同樣維持 `table`:treegrid 也要求方向鍵。
+      role={spreadsheetMode ? (isTreeGrid ? 'treegrid' : 'grid') : 'table'} aria-rowcount={(paginationEnabled ? table.getPrePaginatedRowModel().rows.length : rows.length) + (isEmpty ? 2 : 1)}
       // 載入中(loadingBody,BL-723):容器標忙碌、骨架帶 aria-hidden(skeleton.spec.md「A11y 預設」:loading region 的容器如 DataTable 設 aria-busy)
       aria-busy={loadingBody || undefined}
       // Phase 9 Issue 12 fix(2026-05-10 codex 抓):**single tabIndex prop**,合併 selection

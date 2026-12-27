@@ -263,6 +263,7 @@ export const EN_US_LABELS = {
     rowDragDisabledTooltip: 'Rows can’t be reordered while sorted. Clear sorting to reorder.',
     rowDragHandle: 'Drag to reorder row',
     rowDragHandleDisabled: 'Can’t reorder while sorted',
+    rowLevel: (level) => `Level ${n(level)}`,
     rowMoreActions: 'More actions',
     scrollRegion: 'Table content, scrollable',
     selectAllVisibleRows: 'Select all visible rows',

@@ -2402,6 +2402,12 @@
       "seenIn": "matrix|lg|fixed|lg|public",
       "change": "0.1.0-beta.168 BL-1209 右側固定欄底下墊一條同底色的",
       "reason": "右側固定欄那一整塊在縮放下有時少畫一個裝置像素,底下墊一條同底色的、露出來的就是它(data-table.tsx)。墊條對讀屏藏起來、裡面沒有東西、寬度用負的外距抵掉不佔位,表頭與表身各一條;略過它再對位置,其他元素與截圖照比"
+    },
+    {
+      "selector": "[data-dt-row-level]",
+      "seenIn": "matrix|md|fixed|nested+select",
+      "change": "0.1.0-beta.168 樹狀表的層級給讀屏",
+      "reason": "一般樹狀表第 2 層以下的第一格開頭多一個只給讀屏的圖(名字「第 2 層」,data-table.tsx):沒有字、絕對定位縮成 1px,不佔位、不能選取;略過它再對位置,其他元素與截圖照比"
     }
   ]
 }

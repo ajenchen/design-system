@@ -10,6 +10,8 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「**拖曳中表身捲到哪裡就停在哪裡**(2026-12-17,【AI 推導,工程修正】:`DndContext` 的 `autoScroll` 關掉 dnd-kit 的版面位移補償 `layoutShiftCompensation` —— 它每次「被拖的節點出現」都把最近的捲動容器捲回那個節點拖起時的畫面位置,虛擬捲動下被拖的列捲出預掛範圍再回到範圍內就會把整個表身拉回去;拖影是 DragOverlay、來源列留在原位,拖起那一刻本來就沒有位移要補;自動捲動見下一條;閘 I53「捲動的位置沒有被拉回去」)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag 「實作問瀏覽器指標底下由上往下是哪些元素(`elementsFromPoint`),略過拖影(`DragOverlay` 的複製品與 dnd-kit 包在外面的定位層),取最上面那個元素所屬、屬於這張表的列(格子裡的表格也開了列拖曳時往上找到外層自己的列)。列界在小數像素時,瀏覽器可能同時命中兩列。先保留最上層的遮擋判斷,只有命中這張表的不同列時,才用兩列當下含 transform 的外框確認指標的縱座標在哪一列(含上緣、不含下緣)。」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「**中央欄的焦點與點擊**：鍵盤移到被釘選欄遮住的控件時，要捲動到看得見該格。滑鼠或觸控按下已露出的部分，從按下到點擊完成都要維持原本的點擊位置，避免控件移開而漏掉點擊。」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Nested rows — forward TanStack 「第 2 層以下的第一個內容格開頭放一個沒有字的圖(`role="img"` + 名字「第 2 層」,`labels.rowLevel`)」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Nested rows — forward TanStack 「根節點是 `treegrid`,列帶 `aria-level`(最上層 = 1),能展開的列另帶 `aria-expanded`」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#八、a11y 預設 「兩者都是**放開才切換**、按住不放不切換」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「cell 回傳字串 / 數字 = 純文字,DataTable 照上面單行截斷 + 截斷才出提示」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「截斷必顯 `...`(禁硬裁無 ellipsis」
@@ -6839,6 +6841,80 @@ const edge = root.getBoundingClientRect().bottom
     for (const limit of [300, 500, 350, 600]) await ask({ n: 60, limit, k: 'limit' })
     const loops = await tab.evaluate(() => window.__loops); got['父層只改上限:頁面收到 0 次 ResizeObserver loop'] = [loops === 0, loops]
     judge()
+  }
+  await page.setViewportSize(viewBefore)
+}
+
+// ── I68:樹狀表的層級讀屏聽得到(2026-12-27;WCAG 1.3.1)────────────────────────────────
+// SSOT:data-table.spec.md「Nested rows」a11y 那一條與「ARIA / Pattern」。一般樹狀表的根節點是 `table`,列不准帶 aria-level(WAI-ARIA 1.2 row)→ 第 2 層以下的第一格有一個有名字、沒有字的圖;
+// 試算表模式是 `treegrid`,列帶 aria-level / aria-expanded。範例沒有三層 + 左右釘選 + 虛擬捲動的樹狀表,直接從原始碼打包一頁量。
+{
+  const rec = (label, ok, detail = '') => { record('I68', label, ok, detail); console.log(`${ok ? '✓' : '✗'} I68 | ${label}${detail ? ' | ' + detail : ''}`) }
+  const TREE_PAGE = `
+    import * as React from 'react'; import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom'
+    import { DataTable } from './components/DataTable/data-table'; import { TooltipProvider } from './components/Tooltip/tooltip'
+    const COLS = [{ accessorKey: 'no', header: '編號', size: 200 }, { accessorKey: 'name', header: '任務', size: 300 }, { accessorKey: 'owner', header: '負責人', size: 300 }, { accessorKey: 'state', header: '狀態', size: 120 }]
+    // 列 id = 在樹裡的位置(3-0-1 = 第 3 層);每一枝三層,展開後 120 列,走虛擬捲動
+    const node = (id, kids) => ({ id, no: 'T' + id, name: '巡檢項目 ' + id, owner: '王小明', state: '進行中', ...(kids && { kids }) })
+    const TREE = Array.from({ length: 12 }, (_, i) => node(String(i), [0, 1, 2].map((j) => node(i + '-' + j, [0, 1].map((k) => node(i + '-' + j + '-' + k))))))
+    const FLAT = Array.from({ length: 60 }, (_, i) => node(String(i)))
+    function App() { const [s, set] = React.useState({ tree: true }), [expanded, setExpanded] = React.useState(true); window.__set = (next) => flushSync(() => { set(next); if (next.expanded !== undefined) setExpanded(next.expanded) })
+      return <TooltipProvider><DataTable key={s.k} aria-label="任務" columns={COLS} data={s.tree ? TREE : FLAT} getRowId={(r) => r.id} maxHeight={300} style={{ width: 640 }} pinnedLeftColumns={s.pinned ? ['no'] : undefined} pinnedRightColumns={s.pinned ? ['state'] : undefined} spreadsheetMode={s.sheet} labels={s.labels && { rowLevel: (n) => 'L' + n }} tableOptions={s.tree ? { getSubRows: (r) => r.kids, state: { expanded }, onExpandedChange: setExpanded } : undefined} /></TooltipProvider> }
+    createRoot(document.getElementById('root')).render(<App />)`
+  const [PLAIN, SILENT, SHEET, FOLD, FLAT_SAME] = ['一般樹狀表:第 2 層以下第一格念得出第幾層,最上層不念,捲到哪都對', '一般樹狀表:多的那個圖沒有字、不佔位,複製(純文字、帶格式)與頁內搜尋帶不走', '試算表模式的樹狀表:treegrid,三個面板的列都帶層級,能展開的才帶展開', '收合、再展開、換字:跟著變', '不是樹狀的表:一個字都沒多']
+  const TREE_BREAKS = [
+    ['正式', null, []],
+    ['對照:不放那個圖', (src) => replaceOnce(src, /depth > 0 && !isTreeGrid && </, 'false && <'), [PLAIN, SILENT, FOLD]],
+    ['對照:最上層也念', (src) => replaceOnce(src, /depth > 0 && !isTreeGrid && </, '!isTreeGrid && <'), [PLAIN, FOLD]],
+    ['對照:改放隱藏的字', (src) => replaceOnce(src, /<span data-dt-row-level role="img" aria-label=\{tableLabels\.rowLevel\(depth \+ 1\)\} className="sr-only select-none" \/>/, '<span className="sr-only">{tableLabels.rowLevel(depth + 1)}</span>'), [PLAIN, SILENT, FOLD]],
+    ['對照:那個圖可以被選取', (src) => replaceOnce(src, /className="sr-only select-none" \/>/, 'className="sr-only" />'), [SILENT]],
+    ['對照:試算表模式的樹狀表仍宣稱 grid', (src) => replaceOnce(src, /isTreeGrid \? 'treegrid' : 'grid'/, "'grid'"), [SHEET]],
+    ['對照:層級由 0 起算', (src) => replaceOnce(src, /'aria-level': \(row\.depth \?\? 0\) \+ 1/, "'aria-level': row.depth ?? 0"), [SHEET]],
+    ['對照:table、grid 的列也掛層級', (src) => replaceOnce(src, /\.\.\.\(isTreeGrid && \{ 'aria-level'/, "...({ 'aria-level'"), [PLAIN, FOLD, FLAT_SAME]],
+  ]
+  const treeCss = await compileDsCss({ root: REPO_ROOT, extraSources: [TREE_PAGE] }), viewBefore = page.viewportSize()
+  for (const [who, breakIt, mustFail] of TREE_BREAKS) {
+    const mutate = breakIt ? mutantFor(REPO_ROOT, 'components/DataTable/data-table.tsx', breakIt) : undefined
+    const code = await bundleDsHarness({ root: REPO_ROOT, harness: TREE_PAGE, harnessName: 'tree-levels.tsx', mutate }); mutate?.assertApplied()
+    await page.setViewportSize({ width: 1000, height: 700 }); await page.goto('about:blank')
+    await page.setContent('<!doctype html><html data-theme="light"><body><div id="root"></div></body></html>')
+    await page.addStyleTag({ content: treeCss }); await page.addScriptTag({ content: code }); await page.waitForSelector('[data-datatable-hscroll] [role="row"]')
+    const settle = () => settleAfterInteraction(page, { frames: 10, capMs: 4000 })
+    const show = async (state) => { await page.evaluate((next) => window.__set(next), state); await settle() }
+    // 每一列(同一個 aria-rowindex 的幾段合起來):[id, 每一段的 aria-level, 每一段的 aria-expanded, 圖的名字];看頂、中、底三個位置
+    const read = async () => { const seen = {}; for (const at of [0, 0.5, 1]) {
+      await page.evaluate((t) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = (box.scrollHeight - box.clientHeight) * t }, at); await settle()
+      Object.assign(seen, await page.evaluate(() => { const out = {}; for (const row of document.querySelectorAll('[data-datatable-rows] [role="row"]')) {
+        const id = [...row.querySelectorAll('[data-cell-id]')][0]?.dataset.cellId.split(':')[0]; if (id === undefined) continue
+        const r = (out[id] ??= { levels: [], open: [], says: [] }); r.levels.push(row.getAttribute('aria-level')); r.open.push(row.getAttribute('aria-expanded')); r.says.push(...[...row.querySelectorAll('[role="img"]')].map((e) => e.getAttribute('aria-label'))) } return out })) } return seen }
+    const role = () => page.evaluate(() => document.querySelector('[data-data-table-outer]').getAttribute('role'))
+    const depthOf = (id) => id.split('-').length, got = {}
+    const says = (rows, word) => Object.entries(rows).every(([id, r]) => r.levels.every((v) => v === null) && r.open.every((v) => v === null) && r.says.join() === (depthOf(id) > 1 ? word(depthOf(id)) : ''))
+    const many = (rows) => Object.keys(rows).length > 30 && new Set(Object.keys(rows).map(depthOf)).size === 3
+    const zh = (n) => `第 ${n} 層`
+    await show({ tree: true, k: 'plain' }); const plain = await read(), plainRole = await role()
+    await show({ tree: true, k: 'pinned', pinned: true }); const pinned = await read()
+    got[PLAIN] = [plainRole === 'table' && many(plain) && says(plain, zh) && many(pinned) && says(pinned, zh), [plainRole, Object.entries(plain).slice(0, 4), Object.entries(pinned).slice(0, 3)]]
+    // 沒有字(整張表的字、選取起來複製的字都找不到「層」)、不佔位(拿掉之後每一格、每一顆箭頭都不動)
+    await show({ tree: true, k: 'plain2' })
+    const quiet = await page.evaluate(() => { const table = document.querySelector('[data-data-table-outer]'), marks = [...table.querySelectorAll('[role="img"][aria-label^="第"]')]; const at = () => [...table.querySelectorAll('[role="cell"], [data-dt-expander], [data-datatable-rows] [role="row"]')].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].join() }).join('|')
+      const sel = getSelection(); sel.removeAllRanges(); sel.selectAllChildren(table); const copied = sel.toString(); sel.removeAllRanges()
+      const before = at(); for (const m of marks) m.style.display = 'none'; const same = at() === before; for (const m of marks) m.style.display = ''
+      return [marks.length, table.textContent.includes('層'), copied.includes('層'), copied.includes('巡檢項目'), same] })
+    // 帶格式的複製(貼到文件、試算表)也不帶:真的按複製、貼進可編輯的一塊,看貼出來的 HTML
+    await page.evaluate(() => getSelection().selectAllChildren(document.querySelector('[data-data-table-outer]'))); await page.keyboard.press('ControlOrMeta+c')
+    await page.evaluate(() => { const box = document.createElement('div'); box.id = 'paste'; box.contentEditable = 'true'; document.body.append(box); box.focus() }); await page.keyboard.press('ControlOrMeta+v')
+    const pasted = await page.evaluate(() => { const box = document.getElementById('paste'), html = box.innerHTML; box.remove(); return [html.includes('巡檢項目'), html.includes('層')] })
+    got[SILENT] = [quiet[0] > 5 && !quiet[1] && !quiet[2] && quiet[3] && quiet[4] && pasted[0] && !pasted[1], [...quiet, ...pasted]]
+    await show({ tree: true, sheet: true, pinned: true, k: 'sheet' }); const sheet = await read(), sheetRole = await role(), cells = await page.evaluate(() => document.querySelectorAll('[data-datatable-rows] [role="cell"]').length)
+    got[SHEET] = [sheetRole === 'treegrid' && cells === 0 && many(sheet) && Object.entries(sheet).every(([id, r]) => r.levels.length >= 3 && r.levels.every((v) => v === String(depthOf(id))) && r.open.every((v) => v === (depthOf(id) < 3 ? 'true' : null)) && r.says.length === 0), [sheetRole, cells, Object.entries(sheet).slice(0, 4)]]
+    // 只留第一枝展開:沒展開的列收起來,留下的層級照樣對;換字跟著換
+    await show({ tree: true, k: 'fold', expanded: { 0: true } }); const folded = await read(); await show({ tree: true, k: 'fold', labels: true, expanded: { 0: true, '0-1': true } }); const reopened = await read()
+    got[FOLD] = [Object.keys(folded).length === 15 && says(folded, zh) && Object.keys(reopened).length === 17 && says(reopened, (n) => `L${n}`), [Object.entries(folded).slice(0, 3), Object.entries(reopened).slice(0, 5)]]
+    await show({ tree: false, k: 'flat' }); const flat = await read(), flatRole = await role(); await show({ tree: false, sheet: true, k: 'flat2' }); const flatSheet = await read(), flatSheetRole = await role()
+    got[FLAT_SAME] = [flatRole === 'table' && flatSheetRole === 'grid' && [flat, flatSheet].every((rows) => Object.keys(rows).length > 20 && Object.values(rows).every((r) => r.levels.every((v) => v === null) && r.open.every((v) => v === null) && !r.says.length)), [flatRole, flatSheetRole, Object.entries(flat).slice(0, 2)]]
+    if (!breakIt) for (const [name, [ok, seen]] of Object.entries(got)) rec(name, ok, JSON.stringify(seen))
+    else rec(`${who} → 只紅「${mustFail.join('」「')}」`, Object.entries(got).every(([name, [ok]]) => ok !== mustFail.includes(name)), JSON.stringify(Object.fromEntries(Object.entries(got).map(([name, [ok]]) => [name, ok]))))
   }
   await page.setViewportSize(viewBefore)
 }
