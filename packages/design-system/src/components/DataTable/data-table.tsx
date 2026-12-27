@@ -134,8 +134,8 @@ function resolveFillHeightParent(outer: HTMLElement): HTMLElement | null {
 /** 兄弟是分頁表、此刻沒有分頁列時,外面那一層沒有盒子(composedContent),佔高的是裡面的表格 */
 const flowBox = (child: Element): Element => (child.hasAttribute('data-dt-solo') ? child.firstElementChild! : child)
 const isColumn = (cs: CSSStyleDeclaration): boolean => cs.flexDirection.startsWith('column') && cs.display.includes('flex')
-/** 從這一層往外,第一個會捲的盒;整頁一起捲(只有 body、html 在捲)不算。ScrollArea 的那一層剛掛上時還沒換成會捲,認它的記號:等它換好才量,資料先到的表格會先把每一列都畫出來 */
-function scrollerOf(el: HTMLElement | null, fits: (el: HTMLElement) => boolean = () => true): HTMLElement | null {
+/** 從這一層往外,第一個會捲、`fits` 也認可的盒;整頁一起捲(只有 body、html 在捲)不算。ScrollArea 的那一層剛掛上時還沒換成會捲,認它的記號:等它換好才量,資料先到的表格會先把每一列都畫出來 */
+function scrollerOf(el: HTMLElement | null, fits: (el: HTMLElement) => boolean): HTMLElement | null {
   for (; el; el = el.parentElement) if ((el.hasAttribute('data-radix-scroll-area-viewport') || /auto|scroll/.test(getComputedStyle(el).overflowY)) && fits(el)) break
   return el === document.body || el === document.documentElement ? null : el
 }
@@ -146,9 +146,9 @@ function scrollerOf(el: HTMLElement | null, fits: (el: HTMLElement) => boolean =
  * → 暫時把這一盒的下內距撐到很高、讀父層真的長到多少、馬上放回去。
  * 撐的是內距:這一盒自己的上限壓不住它,裡面的捲動盒這時只會變矮,捲動位置不受影響。
  * 父層要多高給多高(`grows`;對話框、側板、頁面內容區:內容至少撐滿、多了就捲)→ 格子是外面那個捲動盒看得到的高,扣掉裡面這一盒以外的東西;資料先到、晚到量到的都一樣。
- * 沒有那個盒(整頁一起捲),或以外的東西佔掉一半以上(表格不是主角,跟著一起捲)→ room 是 null,不設上限。
+ * 以外的東西再多,也至少留看得到的一半高:表格照樣自己捲、只畫看得到的列,外面再捲一點看得到底。沒有那個盒(整頁一起捲)→ room 是 null,不設上限。
  */
-function fillHeightRoom(box: HTMLElement, parent: HTMLElement, cs: CSSStyleDeclaration): { room: number | null; grows: boolean } {
+function fillHeightRoom(box: HTMLElement, parent: HTMLElement, cs: CSSStyleDeclaration): { room: number | null; grows: boolean; scroller?: HTMLElement | null } {
   const px = (v: string) => parseFloat(v) || 0
   /** 放回去之後當場排一次:不排的話,同一輪裡別的觀察器(ScrollArea)讀到的是撐高那一刻的大小,下一輪送不出去就往頁面丟「ResizeObserver loop」錯誤 */
   const restore = () => { box.style.paddingBottom = was; if (!fixed) layoutBoxHeight(parent) }
@@ -162,7 +162,7 @@ function fillHeightRoom(box: HTMLElement, parent: HTMLElement, cs: CSSStyleDecla
     const scroller = scrollerOf(parent, (el) => el.clientHeight < 99999)
     room = scroller ? Math.floor(scroller.clientHeight - scroller.scrollHeight + layoutBoxHeight(box)) : 0
     restore()
-    return { grows, room: !scroller || room < scroller.clientHeight / 2 ? null : room - borders(getComputedStyle(box)) }
+    return { grows, scroller, room: scroller && Math.max(room, Math.floor(scroller.clientHeight / 2)) - borders(getComputedStyle(box)) }
   }
   restore()
   room -= px(cs.paddingTop) + px(cs.paddingBottom) + borders(cs) + borders(getComputedStyle(box))
@@ -3852,8 +3852,10 @@ function DataTableInner<TData extends RowData>(
       const lifted = /absolute|fixed/.test(own.position)
       let room: number | null = null, grows = false
       if (paged || !lifted) {
-        ({ room, grows } = fillHeightRoom(outer, found, cs))
+        const got = fillHeightRoom(outer, found, cs), was = scroller
+        ;({ room, grows, scroller = null } = got)
         growing = grows
+        if (scroller !== was) bind() // 用量到的那一個:只寫了橫捲的一層,直向也算會捲,可是它自己也跟著長
         if (column && !grows) room = null
         ;(paged ?? body).style.maxHeight = room == null ? '' : `${room}px`
       }
@@ -3913,7 +3915,6 @@ function DataTableInner<TData extends RowData>(
       // 往上每一層都看(含沒有盒子的,長出盒子時會響):父層的高是表格撐的時候,外面變大父層自己不會變
       obs.observe(body)
       // 外面有捲動盒時,到它為止每一層的兄弟都佔它的高,一起看
-      scroller = scrollerOf(parentEl)
       for (let el = parentEl; el; el = !scroller || el === scroller ? null : el.parentElement) {
         childList.observe(el, { childList: true })
         for (const child of el.children) if (!child.contains(outer)) for (const each of [child, flowBox(child)]) obs.observe(each, { box: 'border-box' }) // 兩個都看:那張表的分頁列出現、收掉時換另一個佔高
