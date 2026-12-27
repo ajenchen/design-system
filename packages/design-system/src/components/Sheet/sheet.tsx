@@ -12,6 +12,7 @@ import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
+import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import {
@@ -147,7 +148,7 @@ export const handleSheetOpenAutoFocus = (e: Event) => {
   const content = e.currentTarget as HTMLElement
   const firstBodyTarget = firstOpenFocusTarget(content, '[data-sheet-body]')
   const firstFooterButton = firstOpenFocusTarget(content, '[data-sheet-footer]', 'button')
-  ;(firstBodyTarget ?? firstFooterButton ?? firstOpenFocusTarget(content, '[data-sheet-body]', 'info') ?? content).focus({ preventScroll: true })
+  focusWithoutTooltip(firstBodyTarget ?? firstFooterButton ?? firstOpenFocusTarget(content, '[data-sheet-body]', 'info') ?? content, { preventScroll: true })
 }
 
 const SheetContent = React.forwardRef<

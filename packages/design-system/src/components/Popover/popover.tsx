@@ -17,6 +17,7 @@ import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { canTakeFocus, useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
 import { isHandingBackToastFocus } from "@/design-system/lib/toast-focus"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
+import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useRegisterVirtualAnchor, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
@@ -277,7 +278,7 @@ const handlePopoverOpenAutoFocus = (e: Event) => {
     const firstBodyTarget = firstOpenFocusTarget(content, '[data-popover-body]')
     const firstBareTarget = firstOpenFocusTarget(content, null)
     const target = firstBodyTarget ?? firstBareTarget ?? firstOpenFocusTarget(content, null, 'info') ?? content
-    target.focus({ preventScroll: true })
+    focusWithoutTooltip(target, { preventScroll: true })
     return target
   }
   const landed = land()

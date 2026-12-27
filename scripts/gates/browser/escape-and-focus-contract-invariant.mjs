@@ -314,6 +314,7 @@
  *   F-open-landing-fields Dialog body 第一欄是評分 / 滑桿 / 上傳拖放區 → 停在那一欄;表單上面有可點的步驟 → 停在第一欄,不停在步驟上(BL-1450)
  *   F-open-landing-field-first 可以填的欄位優先(BL-1450):欄位前面先有一顆「重試」或一排分頁 → 停在欄位;就地編輯、有值的連結欄、放在 Field 裡的按鈕也算;欄位要捲才看得到、唯讀、在表格的列裡、是開關或標籤鈕 → 停在按鈕;
  *                      Popover 打開後才算出高度上限、欄位被切到看不見 → 停在按鈕
+ *   F-open-landing-quiet Dialog / Sheet / Popover 打開後停在有提示的圖示鈕:提示不自己跳出來、按一次 Esc 就關;使用者按 Tab 離開再回來 → 提示照常顯示(BL-1450)
  *   F-open-landing-footer Dialog / Sheet 的 body 沒有可聚焦控件 → 頁尾第一顆按得到的按鈕(藏起來佔位的不算)
  *   F-open-landing-roving Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;選中的不是第一項):
  *                      鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項;一次 Tab 離開群組(2026-12-05 b160 misc 規格核對 M1:4bb42b4c1 逐項看 tabindex,
@@ -436,7 +437,7 @@
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
  *   Popover 不放頁首頁尾的護欄 → F-leave-page-back / F-leave-page-forward / F-leave-page-dropped / F-leave-page-clean;只少頁首那個 → F-leave-page-back;只少頁尾那個 → F-leave-page-forward / F-leave-page-dropped;沒打開也放 → F-leave-page-clean;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
- *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點、Popover 產品沒擋預設時不接預設 → F-open-landing-own;開啟落點不認滑桿與評分 / 不認拖放區 / 把 role="button" 都算進來 → F-open-landing-fields;說明圖示排在頁尾按鈕前面 → F-open-landing-info-only;不讓可以填的欄位優先、不看打開當下看不看得到、唯讀或表格列裡的欄位也算、停的是一顆按鈕的欄位不算、開關也越過前面的按鈕、Popover 只在打開那一刻挑一次 → F-open-landing-field-first;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點、Popover 產品沒擋預設時不接預設 → F-open-landing-own;開啟落點不認滑桿與評分 / 不認拖放區 / 把 role="button" 都算進來 → F-open-landing-fields;說明圖示排在頁尾按鈕前面 → F-open-landing-info-only;不讓可以填的欄位優先、不看打開當下看不看得到、唯讀或表格列裡的欄位也算、停的是一顆按鈕的欄位不算、開關也越過前面的按鈕、Popover 只在打開那一刻挑一次 → F-open-landing-field-first;停在圖示鈕時提示跳出來 → F-open-landing-quiet;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -2380,6 +2381,13 @@ const MUTANTS = [
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-open-landing-field-first'],
     apply: (src) => replaceOnce(src, /requestAnimationFrame\(\(\) => \{ if \(content\.ownerDocument\.activeElement === landed\) land\(\) \}\)/, 'void landed'),
+  },
+  {
+    id: 'open-focus-tooltip-pops',
+    what: '開啟落點是有提示的圖示鈕時,提示自己跳出來(BL-1450 修前):蓋住浮層、要按兩次 Esc',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['F-open-landing-quiet'],
+    apply: (src) => replaceOnce(src, /const mark = \(event: FocusEvent\) => \{ hoverFocusEvents\.add\(event\) \}/, 'const mark = (event: FocusEvent) => { void event }'),
   },
   {
     id: 'open-focus-no-tabbable-filter',
@@ -4629,6 +4637,17 @@ function FieldFirstScene({ kind, how }) {
   return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>同步狀態</DialogTitle></DialogHeader><DialogBody>{body}</DialogBody></DialogContent></Dialog></div>
 }
 
+// F-open-landing-quiet(BL-1450):第一個控件是有提示的圖示鈕、沒有可以填的欄位
+function QuietLandingScene({ kind }) {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  const body = <div><Button variant="text" size="sm" iconOnly startIcon={MoreHorizontal} aria-label="更多操作" data-lead /><Button size="sm" data-next>匯出</Button></div>
+  const button = <button type="button" data-open onClick={() => setOpen(true)}>看月報</button>
+  if (kind === 'Popover') return <Popover open={open} onOpenChange={setOpen}><PopoverAnchor asChild>{button}</PopoverAnchor><PopoverContent id="scene-popover"><PopoverHeader><PopoverTitle>月報</PopoverTitle></PopoverHeader><PopoverBody>{body}</PopoverBody></PopoverContent></Popover>
+  if (kind === 'Sheet') return <div>{button}<Sheet open={open} onOpenChange={setOpen}><SheetContent id="scene-dialog"><SheetHeader><SheetTitle>月報</SheetTitle></SheetHeader><SheetBody>{body}</SheetBody></SheetContent></Sheet></div>
+  return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>月報</DialogTitle></DialogHeader><DialogBody>{body}</DialogBody></DialogContent></Dialog></div>
+}
+
 // F-open-landing-footer(BL-247;同一段規格的頁尾那一步):body 只有說明文字 → 開啟落點是頁尾第一顆按得到的按鈕。
 // 陷阱:分步流程第一步的「上一步」只藏起來佔位(visibility: hidden)—— 自寫選擇器會選中它,focus() 落空、焦點留在外殼
 function FooterLandingScene({ kind }) {
@@ -5784,6 +5803,7 @@ const SCENES = {
   landingPopoverBody: () => <OpenLandingScene kind="popoverBody" />,
   ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].flatMap((kind) => [false, true].map((footer) => ['infoOnly' + kind + (footer ? '_footer' : ''), () => <InfoOnlyScene kind={kind} footer={footer} />]))),
   ...Object.fromEntries(FIELD_FIRST.flatMap(([kind, hows]) => hows.map((how) => ['fieldFirst' + kind + '_' + how, () => <FieldFirstScene kind={kind} how={how} />]))),
+  ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].map((kind) => ['quietLanding' + kind, () => <QuietLandingScene kind={kind} />])),
   ...Object.fromEntries(['rating', 'slider', 'upload', 'steps'].map((first) => ['firstField_' + first, () => <FirstFieldScene first={first} />])),
   ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].flatMap((kind) => ['auto', 'second', 'info', 'seen'].map((how) => ['ownLanding' + kind + '_' + how, () => <OwnLandingScene kind={kind} how={how} />]))),
   footerLandingDialog: () => <FooterLandingScene kind="dialog" />,
@@ -8529,6 +8549,35 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-open-landing-field-first', 'contract', '浮層裡第一個控件是「重試」(或一排分頁)、後面才是欄位,用鍵盤開啟 → 停在欄位(Dialog / Sheet / Popover);停的是一顆按鈕的欄位(就地編輯、有值的連結欄、放在 Field 裡的按鈕)也算;欄位要捲才看得到(含 Popover 定位完才被切掉)、唯讀、在表格的列裡、是開關或標籤鈕 → 停在「重試」;開關排第一(標籤有 ⓘ)就停在開關',
     firstRows.length === 16 && firstRows.every((r) => r.at === (['button', 'tabs', 'inline', 'link', 'field', 'toggleFirst'].includes(r.how) ? 'note' : 'lead')), firstRows)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-open-landing-quiet(停在有提示的圖示鈕時提示不自己跳出來;BL-1450)──
+  const quietRows = []
+  for (const [kind, sel] of [['Dialog', DIALOG], ['Sheet', DIALOG], ['Popover', '#scene-popover']]) {
+    await scene(`quietLanding${kind}`)
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel(`${sel}[data-state="open"]`, `${kind} 沒開`)
+    await d.settle()
+    const look = () => page.evaluate(() => ({ at: document.activeElement?.matches('[data-lead]') ? 'lead' : document.activeElement?.matches('[data-next]') ? 'next' : document.activeElement?.tagName ?? null, tip: !!document.querySelector('[role="tooltip"]') }))
+    const opened = await look()
+    await d.press('Tab')
+    await d.press('Shift+Tab')
+    await d.settle()
+    const back = await look()
+    await closeOverlay()
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel(`${sel}[data-state="open"]`, `${kind} 沒開`)
+    await d.settle()
+    await d.press('Escape')
+    await d.settle()
+    quietRows.push({ kind, opened, back, closedByOneEsc: await page.evaluate((s) => !document.querySelector(`${s}[data-state="open"]`), sel) })
+    await closeOverlay()
+  }
+  check('F-open-landing-quiet', 'contract', 'Dialog / Sheet / Popover 用鍵盤開啟、停在有提示的圖示鈕 → 提示不自己跳出來、按一次 Esc 就關;按 Tab 離開再回來 → 提示照常顯示',
+    quietRows.length === 3 && quietRows.every((r) => r.opened.at === 'lead' && !r.opened.tip && r.back.at === 'lead' && r.back.tip && r.closedByOneEsc), quietRows)
   })
 
   await part(STYLED, async () => {

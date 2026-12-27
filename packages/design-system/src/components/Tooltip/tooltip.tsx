@@ -310,6 +310,18 @@ export function markFocusAsHover(event: React.FocusEvent<HTMLElement>) {
   hoverFocusEvents.add(event.nativeEvent)
 }
 
+/**
+ * @internal — 浮層打開時由 DS 放的第一個焦點(Dialog / Sheet / Popover 的開啟落點)用這支:停在有提示的控件上也不叫出提示(BL-1450;
+ * tooltip.spec.md「A11y 預設」)。修前用鍵盤打開、落在圖示鈕上時提示自己跳出來,蓋住浮層、要多按一次 Esc 才關得掉。
+ * 同一份記號:React 的 onFocus 收的就是這顆 `focusin`,只認這一次 —— 之後使用者自己 Tab 回來照常顯示。
+ */
+export function focusWithoutTooltip(el: HTMLElement, options?: FocusOptions): void {
+  const mark = (event: FocusEvent) => { hoverFocusEvents.add(event) }
+  el.addEventListener("focusin", mark)
+  el.focus(options)
+  el.removeEventListener("focusin", mark)
+}
+
 const focusOpenedEvents = new WeakSet<Event>()
 
 /**

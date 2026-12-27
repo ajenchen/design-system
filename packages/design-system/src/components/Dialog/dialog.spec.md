@@ -418,11 +418,12 @@ Radix Dialog 自動處理：
   4. 都沒有 → body 的說明圖示 ⓘ【AI 推導 2026-12-27,BL-1450】,再沒有 → **對話框外框本身**(不畫焦點框,理由見「開啟落點退回殼時不畫框」)。
   - **不算控件**:標題列的 ×(`data-dismiss`)、停用的(`disabled` / `aria-disabled="true"`;清單 = 沒有一列可選)、不在 Tab 路上的(`tabindex="-1"`、隱藏、在 `aria-hidden` 裡,例:Select 給表單提交用的鏡像輸入框)。
   - **說明圖示 ⓘ 不算控件**(InfoTooltip,例:第一欄標籤的 `info`、確認句後面那一顆):落在 ⓘ 上打字進不了輸入框,用鍵盤打開時提示還會自己跳出來、要按兩次 Esc 才關得掉;body 與頁尾都沒有別的可停才落在它身上【AI 推導 2026-12-27,BL-1450】。
+  - **停在有提示的圖示鈕時不叫出提示**(規則 `../Tooltip/tooltip.spec.md`「A11y 預設」)。
   - **產品要停在別的地方**(例:第一欄已經帶好值、最常先填的是第二欄)【AI 推導 2026-12-27,BL-1450】—— Dialog、Sheet、Popover 都一樣,指定的那一個勝出,關閉後焦點照樣還給開啟者:
     - 那一欄收得到 `autoFocus` 的(`Input`、`Textarea`、`NumberInput`、`LinkInput`、`Checkbox`、`Switch`、`Button`)→ 直接在那一欄寫 `autoFocus`。
     - 其他的(下拉、人員、日期、時間欄位沒有這個參數;說明圖示;要看情況才知道停哪)→ 在 Content 的 `onOpenAutoFocus` 裡 `e.preventDefault()`,再自己 focus 要的那一個;沒有 `preventDefault()` 就照預設。
     - **兩邊都不可逆的決策框**(例:核准 / 拒絕)哪一顆比較安全只有產品知道 → 一定要指定。依據:user 2026-11-27 回 H 批決策卡 H18,逐字「照你建議」;建議 = 選項 A「維持落在頁尾第一顆,並寫進規格;像核准 / 拒絕這種兩邊都不可逆的框,由產品自己指定焦點(DS 已經能指定)。」(選項文字由 AI 擬、user 選定)
-  - 閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-open-landing、F-open-landing-field-first、F-open-landing-fields、F-open-landing-info-only、F-open-landing-own、F-open-landing-roving。
+  - 閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-open-landing、F-open-landing-field-first、F-open-landing-fields、F-open-landing-quiet、F-open-landing-info-only、F-open-landing-own、F-open-landing-roving。
 - **開啟落點退回殼時不畫框**:外框本身不可操作,照 `ds-canonical/references/focus-canonical.md`「E. 浮層程式落點」**不畫焦點框**(`outline-none` + `@focus-suppress E`;同族 Popover / HoverCard / Sheet)。閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-shell-ring。
 - **確認框的後果句要綁成說明**:確認 / 危險操作框的後果句(例「刪除後無法復原」)寫在 body、不是 `DialogDescription` 時,給那一句一個 `id`、`DialogContent` 傳 `aria-describedby` 指向它 —— 讀屏開啟時連同標題一起念出後果,畫面不變(Radix 誤報缺說明的警告由 DS 消掉)。只綁那一句短的;body 是清單、表格或好幾段時不綁(W3C APG 對話框「Optionally, the aria-describedby property is set on the element with the dialog role」,同一條接著說這幾種要省略,<https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/>)。範例:展示「危險操作」、AgentPanel 刪除對話框(`../AgentPanel/agent-panel.tsx`)。閘 `scripts/gates/browser/overlay-story-contract-invariant.mjs` R7。
 - **Esc 關閉**：**一次只少一層,而焦點所在的控件自己那一層也算一層**(規則與出處 `ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」):對話框裡改過的欄位(接 `useFormValidation`)/ 就地編輯中 / 表格的格游標 / 拖曳中 → 第一下 Esc 由控件撤銷,對話框不關,第二下才關;乾淨的控件按 Esc 直接關〔UD-U1021-28〕。**輸入法組字中的 Esc 不關**(那一下是在取消選字)。控件收下的那一下,consumer 的 `onEscapeKeyDown` 不會被呼叫(`../../lib/overlay-escape.ts` `withOverlayEscape`)。

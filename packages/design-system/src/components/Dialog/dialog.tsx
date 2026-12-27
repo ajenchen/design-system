@@ -20,6 +20,7 @@ import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { useExitStartFocusReturn, useTriggerlessFocusReturn, radixTriggerOf } from "@/design-system/lib/overlay-focus-return"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
+import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
 import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { DescriptionPresenceContext, useDescriptionPresence, useRegisterDescription } from "@/design-system/lib/overlay-description"
 import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
@@ -295,7 +296,7 @@ const DialogContent = React.forwardRef<
     // 排在觸發欄位前面就被選中,讀屏念不到名字、Enter 打不開清單、Tab 跳過那一格(b160 審查 N9)
     const firstBodyTarget = firstOpenFocusTarget(content, '[data-dialog-body]')
     const firstFooterButton = firstOpenFocusTarget(content, '[data-dialog-footer]', 'button')
-    ;(firstBodyTarget ?? firstFooterButton ?? firstOpenFocusTarget(content, '[data-dialog-body]', 'info') ?? content).focus({ preventScroll: true })
+    focusWithoutTooltip(firstBodyTarget ?? firstFooterButton ?? firstOpenFocusTarget(content, '[data-dialog-body]', 'info') ?? content, { preventScroll: true })
   }
   // consumer 的先跑、擋了預設就不接(AgentPanel 改名 / 刪除對話框自己的接線勝出);沒擋 → DS 預設還給開啟者
   const handleCloseAutoFocus = (e: Event) => {
