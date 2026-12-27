@@ -279,7 +279,7 @@ const DialogContent = React.forwardRef<
 
   // 開啟落點(順序與理由住 dialog.spec.md「A11y 預設」開啟落點;2026-11-27 H18 寫進規格)—
   // 預設 Radix 會 focus first tabbable = 標題列的 × → Button iconOnly 的 focus-triggered tooltip 會立即顯示「關閉」,
-  // 所以這裡攔下:(1) body 第一個可用、在 Tab 路上的輸入框 / 文字框 / 下拉(含 DS 下拉的 role="combobox" 觸發欄位)/ 按鈕(排除 data-dismiss 與停用)→
+  // 所以這裡攔下:(1) body 裡看得到的第一個可填欄位(含 DS 下拉的 role="combobox" 觸發欄位),沒有才第一個可用、在 Tab 路上的控件(排除 data-dismiss 與停用)→
   // (2) body 沒有 → 頁尾第一顆可用的按鈕 → (3) body 的說明圖示 ⓘ → (4) 都沒有 → 外框本身(不 focus ×)。兩邊都不可逆的決策框(核准 / 拒絕)
   // 由 consumer 的 onOpenAutoFocus 先 preventDefault 再自己 focus;2026-11-27 前本段漏寫第 (2) 步(程式一直有)。
   // 2026-10-01:consumer 的 onOpenAutoFocus 不再被 `{...props}` 整支蓋掉 —— 先記開啟者、再跑 consumer 的、consumer 沒擋預設才走 DS 預設落點。

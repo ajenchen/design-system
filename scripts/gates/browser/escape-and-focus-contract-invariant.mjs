@@ -312,6 +312,8 @@
  *   F-open-landing-own Dialog / Sheet / Popover 由產品指定落點:第二欄寫 autoFocus、onOpenAutoFocus 指到第二欄、指到 ⓘ → 停在指定的那一個、
  *                      打的字進第二欄(ⓘ 那格不進任何一欄)、關閉後回打開它的按鈕;接了 onOpenAutoFocus 但沒擋預設 → 照預設停在第一欄(BL-1450)
  *   F-open-landing-fields Dialog body 第一欄是評分 / 滑桿 / 上傳拖放區 → 停在那一欄;表單上面有可點的步驟 → 停在第一欄,不停在步驟上(BL-1450)
+ *   F-open-landing-field-first 可以填的欄位優先(BL-1450):欄位前面先有一顆「重試」或一排分頁 → 停在欄位;就地編輯、有值的連結欄、放在 Field 裡的按鈕也算;欄位要捲才看得到、唯讀、在表格的列裡、是開關或標籤鈕 → 停在按鈕;
+ *                      Popover 打開後才算出高度上限、欄位被切到看不見 → 停在按鈕
  *   F-open-landing-footer Dialog / Sheet 的 body 沒有可聚焦控件 → 頁尾第一顆按得到的按鈕(藏起來佔位的不算)
  *   F-open-landing-roving Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;選中的不是第一項):
  *                      鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項;一次 Tab 離開群組(2026-12-05 b160 misc 規格核對 M1:4bb42b4c1 逐項看 tabindex,
@@ -434,7 +436,7 @@
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
  *   Popover 不放頁首頁尾的護欄 → F-leave-page-back / F-leave-page-forward / F-leave-page-dropped / F-leave-page-clean;只少頁首那個 → F-leave-page-back;只少頁尾那個 → F-leave-page-forward / F-leave-page-dropped;沒打開也放 → F-leave-page-clean;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
- *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點、Popover 產品沒擋預設時不接預設 → F-open-landing-own;開啟落點不認滑桿與評分 / 不認拖放區 / 把 role="button" 都算進來 → F-open-landing-fields;說明圖示排在頁尾按鈕前面 → F-open-landing-info-only;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點、Popover 產品沒擋預設時不接預設 → F-open-landing-own;開啟落點不認滑桿與評分 / 不認拖放區 / 把 role="button" 都算進來 → F-open-landing-fields;說明圖示排在頁尾按鈕前面 → F-open-landing-info-only;不讓可以填的欄位優先、不看打開當下看不看得到、唯讀或表格列裡的欄位也算、停的是一顆按鈕的欄位不算、開關也越過前面的按鈕、Popover 只在打開那一刻挑一次 → F-open-landing-field-first;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -2275,10 +2277,10 @@ const MUTANTS = [
   },
   {
     id: 'open-focus-info-first',
-    what: '開啟落點把說明圖示 ⓘ 當一般按鈕(BL-1450 修前):第一欄標籤有 ⓘ 就落在它上面,打字進不了欄位',
+    what: '開啟落點把說明圖示 ⓘ 當一般按鈕(BL-1450 修前):確認句後面那一顆排到頁尾按鈕前面',
     file: 'lib/focus-after-trigger.ts',
-    // 確認句後面那一顆 ⓘ 也排到頁尾按鈕前面 → F-open-landing-info-only 有頁尾的那幾格連帶紅
-    expectRed: ['F-open-landing', 'F-open-landing-info-only'],
+    // 看得到可以填的欄位時由「欄位優先」接住,所以只紅沒有欄位的這一列
+    expectRed: ['F-open-landing-info-only'],
     apply: (src) => replaceOnce(src, /    if \(kind !== 'info' && el\.matches\(OPEN_FOCUS_INFO\)\) continue\n/, ''),
   },
   {
@@ -2335,7 +2337,49 @@ const MUTANTS = [
     what: '開啟落點把所有 role="button" 都算進來:表單上面可點的步驟搶走焦點',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-fields'],
-    apply: (src) => replaceOnce(src, /'\[data-file-upload-owner\]', /, `'[role="button"]', `),
+    apply: (src) => replaceOnce(replaceOnce(src, /'\[data-file-upload-owner\]', /, `'[role="button"]', `), /,\[data-file-upload-owner\]'/, `,[role="button"]'`),
+  },
+  {
+    id: 'open-focus-button-before-field',
+    what: '開啟落點照文件順序拿第一個控件、不讓可以填的欄位優先:欄位前面先有一顆「重試」就停在它,打字進不了欄位',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-field-first'],
+    apply: (src) => replaceOnce(src, /if \(kind !== 'control'\) return stop/, 'return stop'),
+  },
+  {
+    id: 'open-focus-field-below-fold',
+    what: '可以填的欄位不看打開當下看不看得到:很下面的欄位也搶,焦點落到畫面外',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-field-first'],
+    apply: (src) => replaceOnce(src, / && seenOnOpen\(stop\)/, ''),
+  },
+  ...[['readonly', '唯讀的欄位', `\\[readonly\\],\\[aria-readonly="true"\\],`], ['table-row', '表格列裡的欄位', `,\\[role="row"\\],tr`]].map(([id, what, pattern]) => ({
+    id: `open-focus-fills-${id}`,
+    what: `開啟落點把${what}當成可以填的欄位,搶在前面的按鈕之前`,
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-field-first'],
+    apply: (src) => replaceOnce(src, new RegExp(pattern), ''),
+  })),
+  ...[['inline-edit', '還在檢視樣子的就地編輯', `\\[data-editable\\] > button,`], ['link-view', '已經有值的連結欄', `\\[data-field-mode="edit"\\]:not\\(\\[data-field-orientation\\]\\) button,`], ['in-field', '放在 Field 裡的按鈕', `,\\[data-field-slot="control"\\] \\*`]].map(([id, what, pattern]) => ({
+    id: `open-focus-skips-${id}`,
+    what: `開啟落點不把${what}當成可以填的欄位:停在它前面的按鈕,或跳過它停到更後面的欄位`,
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-field-first'],
+    apply: (src) => replaceOnce(src, new RegExp(pattern), ''),
+  })),
+  {
+    id: 'open-focus-toggle-jumps',
+    what: '第一個欄位是開關、標籤鈕時也越過前面的按鈕:按住 Enter 打開浮層,順手把設定切掉',
+    file: 'lib/focus-after-trigger.ts',
+    expectRed: ['F-open-landing-field-first'],
+    apply: (src) => replaceOnce(src, /return stop\.matches\(TOGGLES\) \? first \?\? stop : stop/, 'return stop'),
+  },
+  {
+    id: 'open-focus-popover-lands-once',
+    what: 'Popover 只在打開那一刻挑一次落點:那時高度上限還沒算出來,之後被切掉的欄位也算看得到',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-open-landing-field-first'],
+    apply: (src) => replaceOnce(src, /requestAnimationFrame\(\(\) => \{ if \(content\.ownerDocument\.activeElement === landed\) land\(\) \}\)/, 'void landed'),
   },
   {
     id: 'open-focus-no-tabbable-filter',
@@ -2343,14 +2387,14 @@ const MUTANTS = [
     file: 'lib/focus-after-trigger.ts',
     // 不看 Tab 路 → roving 群組的第一項(tabindex=-1、沒選中)、頁尾只藏起來佔位的第一顆按鈕都直接被選 → 另外兩列連帶紅
     expectRed: ['F-open-landing', 'F-open-landing-footer', 'F-open-landing-roving'],
-    apply: (src) => replaceOnce(src, /if \(isTabbableElement\(el\)\) return el/, 'return el'),
+    apply: (src) => replaceOnce(src, /const stop = isTabbableElement\(el\) \? el : compositeTabStopOf\(el\)/, 'const stop = el'),
   },
   {
     id: 'open-focus-roving-skipped',
     what: '開啟落點不認 roving 複合元件(RadioGroup / SegmentedControl / Tabs 每一項 tabindex=-1 → 整組跳過;4bb42b4c1 的寫法,b160 misc 規格核對 M1)',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-roving'],
-    apply: (src) => replaceOnce(src, /if \(rovingStop\) return rovingStop/, 'void rovingStop'),
+    apply: (src) => replaceOnce(src, /isTabbableElement\(el\) \? el : compositeTabStopOf\(el\)/, 'isTabbableElement(el) ? el : null'),
   },
   {
     id: 'open-focus-roving-first-item',
@@ -2788,7 +2832,8 @@ const MUTANTS = [
     // F-scroll-away、F-aside-return:彈出面板打開時的紀錄也在這一支(同 overlay-opener-unrecorded);以前就會紅,跟它沒有共用的列時量不到
     // F-menu-select、F-menu-select-still 不連帶(BL-1368 起):有觸發鈕的彈出面板,觸發鈕另外由 useExitStartFocusReturn 記(triggerAtOpen),這一支沒記也找得回來;兩處都拿掉由 overlay-opener-unrecorded 守
     // F-inert-opener(BL-1404):有觸發鈕、但觸發鈕接不住焦點時,也由這一支找下一站
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-scroll-away', 'F-aside-return', 'F-inert-opener'],
+    // F-open-landing-own(BL-1450):它的 Popover 那幾格是錨點開的,同一列也量「關閉後焦點回打開它的按鈕」
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-scroll-away', 'F-aside-return', 'F-inert-opener', 'F-open-landing-own'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
@@ -3172,6 +3217,7 @@ import { Input } from '@/design-system/components/Input/input'
 import { Breadcrumb, BreadcrumbList, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from '@/design-system/components/Breadcrumb/breadcrumb'
 import { Steps, StepItem, StepLabel, StepContent } from '@/design-system/components/Steps/steps'
 import { ChipGroup, Chip } from '@/design-system/components/Chip/chip'
+import { Switch } from '@/design-system/components/Switch/switch'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
 import { TreeView, TreeItem } from '@/design-system/components/TreeView/tree-view'
@@ -4557,6 +4603,32 @@ function FirstFieldScene({ first }) {
   return <div><button type="button" data-open onClick={() => setOpen(true)}>回報</button><Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>回報</DialogTitle></DialogHeader><DialogBody><div data-first={first}>{top}</div><Field><FieldLabel>說明</FieldLabel><Input data-note /></Field></DialogBody></DialogContent></Dialog></div>
 }
 
+const FIELD_FIRST = [['Dialog', ['button', 'tabs', 'below', 'table', 'readonly', 'inline', 'link', 'field', 'toggle', 'chip', 'toggleFirst']], ['Sheet', ['button', 'below']], ['Popover', ['button', 'below', 'clipped']]]
+// F-open-landing-field-first(BL-1450):第一個可用的控件是按鈕,後面那一欄要不要優先。clipped = 觸發點在畫面中間,Popover 定位完才變矮、把欄位切到看不見
+function FieldFirstScene({ kind, how }) {
+  const [open, setOpen] = React.useState(false)
+  window.__closeScene = () => setOpen(false)
+  const gap = { below: 1200, clipped: 360 }[how]
+  const lead = <Button variant="tertiary" size="sm" data-lead>重試</Button>, note = <Field><FieldLabel>備註</FieldLabel><Input data-note /></Field>
+  const body = {
+    tabs: <Tabs defaultValue="members"><TabsList><TabsTrigger value="general">一般</TabsTrigger><TabsTrigger value="members" data-lead>成員</TabsTrigger></TabsList><TabsContent value="members">{note}</TabsContent></Tabs>,
+    table: <div>{lead}<div role="table" aria-label="附件"><div role="row"><div role="cell"><Input aria-label="檔名" data-note /></div></div></div></div>,
+    readonly: <div>{lead}<Field><FieldLabel>備註</FieldLabel><Input data-note readOnly defaultValue="已歸檔" /></Field></div>,
+    // 停的是一顆按鈕的欄位:還在檢視樣子的就地編輯、已經有值的連結欄(都不在 Field 裡)、放在 Field 裡的按鈕
+    inline: <div>{lead}<div data-note><InlineEdit label="標題" value="合約" onCommit={() => {}} /></div></div>,
+    link: <div>{lead}<div data-note><LinkInput aria-label="網址" value="https://a.example/contract" onChange={() => {}} /></div></div>,
+    field: <div>{lead}<Field><FieldLabel>方案</FieldLabel><Button variant="tertiary" data-note>選擇方案</Button></Field></div>,
+    // 第一個欄位按一下就會改掉(開關、標籤鈕):不越過前面的按鈕;前面只有說明圖示就停在它
+    toggle: <div>{lead}<div data-note><Switch aria-label="寄信通知" /></div>{<Input aria-label="信箱" />}</div>,
+    chip: <div>{lead}<Field><FieldLabel>類別</FieldLabel><div data-note><ChipGroup type="multiple" aria-label="類別"><Chip value="a">合約</Chip></ChipGroup></div></Field></div>,
+    toggleFirst: <div><Field><FieldLabel info="有人指派給你時寄信">寄信通知</FieldLabel><div data-note><Switch /></div></Field><Button data-lead>匯出</Button></div>,
+  }[how] ?? <div>{lead}{gap ? <div style={{ height: gap }}>同步紀錄</div> : null}{note}</div>
+  const button = <button type="button" data-open onClick={() => setOpen(true)}>看同步狀態</button>
+  if (kind === 'Popover') return <Popover open={open} onOpenChange={setOpen}><div style={{ paddingTop: how === 'clipped' ? 380 : 0 }}><PopoverAnchor asChild>{button}</PopoverAnchor></div><PopoverContent id="scene-popover"><PopoverHeader><PopoverTitle>同步狀態</PopoverTitle></PopoverHeader><PopoverBody>{body}</PopoverBody></PopoverContent></Popover>
+  if (kind === 'Sheet') return <div>{button}<Sheet open={open} onOpenChange={setOpen}><SheetContent id="scene-dialog"><SheetHeader><SheetTitle>同步狀態</SheetTitle></SheetHeader><SheetBody>{body}</SheetBody></SheetContent></Sheet></div>
+  return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>同步狀態</DialogTitle></DialogHeader><DialogBody>{body}</DialogBody></DialogContent></Dialog></div>
+}
+
 // F-open-landing-footer(BL-247;同一段規格的頁尾那一步):body 只有說明文字 → 開啟落點是頁尾第一顆按得到的按鈕。
 // 陷阱:分步流程第一步的「上一步」只藏起來佔位(visibility: hidden)—— 自寫選擇器會選中它,focus() 落空、焦點留在外殼
 function FooterLandingScene({ kind }) {
@@ -4687,7 +4759,7 @@ function RovingLandingScene({ kind }) {
                   <TabsList><TabsTrigger value="general">一般</TabsTrigger><TabsTrigger value="members">成員</TabsTrigger><TabsTrigger value="notify">通知</TabsTrigger></TabsList>
                 </div>
                 <TabsContent value="general">專案名稱、說明與封面</TabsContent>
-                <TabsContent value="members"><Field data-landing="next"><FieldLabel>邀請成員</FieldLabel><Input placeholder="輸入 email" /></Field></TabsContent>
+                <TabsContent value="members"><Button variant="tertiary">邀請成員</Button></TabsContent>
                 <TabsContent value="notify">議題指派與到期提醒</TabsContent>
               </Tabs>
             )}
@@ -5711,6 +5783,7 @@ const SCENES = {
   landingPopover: () => <OpenLandingScene kind="popover" />,
   landingPopoverBody: () => <OpenLandingScene kind="popoverBody" />,
   ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].flatMap((kind) => [false, true].map((footer) => ['infoOnly' + kind + (footer ? '_footer' : ''), () => <InfoOnlyScene kind={kind} footer={footer} />]))),
+  ...Object.fromEntries(FIELD_FIRST.flatMap(([kind, hows]) => hows.map((how) => ['fieldFirst' + kind + '_' + how, () => <FieldFirstScene kind={kind} how={how} />]))),
   ...Object.fromEntries(['rating', 'slider', 'upload', 'steps'].map((first) => ['firstField_' + first, () => <FirstFieldScene first={first} />])),
   ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].flatMap((kind) => ['auto', 'second', 'info', 'seen'].map((how) => ['ownLanding' + kind + '_' + how, () => <OwnLandingScene kind={kind} how={how} />]))),
   footerLandingDialog: () => <FooterLandingScene kind="dialog" />,
@@ -8436,6 +8509,26 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-open-landing-fields', 'contract', 'Dialog body 第一欄是評分 / 滑桿 / 上傳拖放區,用鍵盤開啟 → 停在那一欄,不跳到第二欄;表單上面有可點的步驟 → 停在第一欄,不停在步驟上',
     fieldRows.length === 4 && fieldRows.every((r) => r.at === (r.first === 'steps' ? 'note' : 'first')), fieldRows)
+  })
+
+  await part(STYLED, async () => {
+  // ── F-open-landing-field-first(可以填的欄位優先於前面的按鈕;要捲才看得到、唯讀、表格列首的選取框不算;BL-1450)──
+  const firstRows = []
+  for (const [kind, how] of [['Dialog', ['button', 'tabs', 'below', 'table', 'readonly', 'inline', 'link', 'field', 'toggle', 'chip', 'toggleFirst']], ['Sheet', ['button', 'below']], ['Popover', ['button', 'below', 'clipped']]].flatMap(([kind, hows]) => hows.map((how) => [kind, how]))) {
+    await scene(`fieldFirst${kind}_${how}`)
+    await d.focus('[data-open]')
+    await d.press('Enter')
+    await waitSel(`${kind === 'Popover' ? '#scene-popover' : DIALOG}[data-state="open"]`, `${kind} 沒開`)
+    const row = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const a = document.activeElement, note = document.querySelector('[data-note]'), body = note.closest('[data-dialog-body],[data-sheet-body],[data-popover-body]')
+      done({ at: a?.matches('[data-lead]') ? 'lead' : note.contains(a) ? 'note' : a?.tagName ?? null, seen: note.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 1, stop: !!(note.matches('input,button') ? note : note.querySelector('button')) })
+    }))))
+    needs(row.stop && row.seen === !['below', 'clipped'].includes(how), `${kind} ${how}:欄位看不看得到跟這一格要量的不一樣`, row)
+    firstRows.push({ kind, how, ...row })
+    await closeOverlay()
+  }
+  check('F-open-landing-field-first', 'contract', '浮層裡第一個控件是「重試」(或一排分頁)、後面才是欄位,用鍵盤開啟 → 停在欄位(Dialog / Sheet / Popover);停的是一顆按鈕的欄位(就地編輯、有值的連結欄、放在 Field 裡的按鈕)也算;欄位要捲才看得到(含 Popover 定位完才被切掉)、唯讀、在表格的列裡、是開關或標籤鈕 → 停在「重試」;開關排第一(標籤有 ⓘ)就停在開關',
+    firstRows.length === 16 && firstRows.every((r) => r.at === (['button', 'tabs', 'inline', 'link', 'field', 'toggleFirst'].includes(r.how) ? 'note' : 'lead')), firstRows)
   })
 
   await part(STYLED, async () => {
