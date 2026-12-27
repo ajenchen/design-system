@@ -43,6 +43,8 @@
  *      分頁列的總筆數,都要跟一開始就用這個字的那份一樣。不相干的字型不重量(按鈕不重掛);工具列的浮層裡正在打字時不量(按鈕換掉重掛,游標可能不見),關上再補。收著的、只剩圖示的沒有尺寸通知,只有「字型載完」叫得到。寬現算:舊的字放不下、窄的字放得下的中間。
  *   P21 沒有尺寸通知的環境(產品的單元測試:`ResizeObserver` / `IntersectionObserver` / `matchMedia` / `document.fonts` 都沒有):掛得上、重畫、拆掉都不丟錯。
  *      cmdk(打開的下拉)、Radix 的滑桿、輪播套件自己沒有就會丟,不在這一條裡。
+ *   P22 露幾個照規格寫的數:分頁列由寬到窄依序只有 7 格、5 格、去掉頭尾這三種(「窄容器階梯」表);麵包屑 4 層以內全露,超過就只留第一層、⋯、目前位置,
+ *      `items`、手寫子項、每一層用 Fragment 包三種寫法都一樣,跟容器多寬無關(breadcrumb.spec.md「自動折疊」)。
  *
  * --selftest 另把 P7 的量測器改回只在掛載時掛一次(修前),必紅;P8 兩個對照:內容換了不清舊的寬(修前)、翻頁也算換內容,各紅自己那一半;P9 的對照:載完不重量(修前);P10 的對照:換密度不清舊的寬(修前);P11 的對照:每次寫都清;P13 的對照:只換間距不重量(修前);P14 的對照:收掉之後不交出焦點(修前);P15 的對照:藏著也量(修前)、切回來晚一格才收;P16 的對照:從外面換頁不交出焦點(修前)、焦點已經離開還是搶回來;P17 八個對照:四個檔各拿掉「藏著不量」與「當場重畫」。
  * --selftest 兩個對照組:P1 = 資訊文字壓到必然換行;P6 = 把選單寬蓋回修前的 7rem(`w-28` 的值)。兩格都要紅才算儀器會紅。
@@ -56,6 +58,8 @@
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**焦點停在被收掉的那一顆上**」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「**產品從外面換頁(或筆數變少),握著焦點的頁碼不見了**」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#完整形態 「- **每頁筆數選單依內容寬**(2026-12-20 BL-751):寬度軸 = `width="hug"`(`../Field/field-controls.spec.md`「寬度軸」),觸發鈕寬 = 目前那一項的字 + 箭頭 + 內距,經下方「換字」換成英 / 德 / 日等較長的字也不截斷、不出省略號;修前寫死 112px(`w-28`),長字被省略號吃掉。」
+ * @implements packages/design-system/src/components/Pagination/pagination.spec.md#窄容器階梯 「| 2 | 格位 7 → 5(`sibling` 1 → 0) |」
+ * @implements packages/design-system/src/components/Breadcrumb/breadcrumb.spec.md#Single-line + Overflow / 長路徑處理(2026-05-10 升級) 「用 `items` 或手寫子項都一樣」
  * @implements packages/design-system/src/components/Pagination/pagination.spec.md#邊界案例 「| 先 0 筆、資料到了才出現 | 照「窄容器階梯」量容器:出現那一刻開始量,之後容器變窄變寬照樣換階,跟一開始就有資料的相同 |」
  */
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireStorybookBuild } from '../../lib/launch-browser.mjs'
@@ -807,6 +811,52 @@ const BARE = [
   ['縮圖列照樣看尺寸(修前)', 'lib/in-step.ts', (src) => replaceOnce(src, /(function ownSizes[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['檔案檢視']],
   ['標誌照樣問動畫偏好(修前)', 'components/AgentPanel/agent-panel-logo.tsx', (src) => replaceOnce(src, / {4}if \(typeof window\.matchMedia[^\n]*\n/, ''), ['代理標誌']],
 ]
+/** P22 露幾個:分頁列 200 筆每頁 10 筆、在第 10 頁;麵包屑三種寫法 */
+const SHOWN_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import * as DS from '@/design-system/index'
+const LEVELS = ['總部', '供應商管理', '續約案件', '第三季', '北區', '文具類', '紙品', '影印紙', '合約', '附件', '版本', '審核', '意見', '簽核紀錄']
+const level = (name, last, key) => <DS.BreadcrumbItem key={key}>{last ? <DS.BreadcrumbPage>{name}</DS.BreadcrumbPage> : <DS.BreadcrumbLink href="#">{name}</DS.BreadcrumbLink>}</DS.BreadcrumbItem>
+const WAYS = {
+  items: (names) => <DS.BreadcrumbList items={names.map((label, i) => (i === names.length - 1 ? { label } : { label, href: '#' }))} />,
+  手寫子項: (names) => <DS.BreadcrumbList>{names.flatMap((name, i) => [...(i ? [<DS.BreadcrumbSeparator key={'s' + i} />] : []), level(name, i === names.length - 1, i)])}</DS.BreadcrumbList>,
+  用Fragment包: (names) => <DS.BreadcrumbList>{names.map((name, i) => <React.Fragment key={i}>{i > 0 && <DS.BreadcrumbSeparator />}{level(name, i === names.length - 1)}</React.Fragment>)}</DS.BreadcrumbList>,
+}
+const root = createRoot(document.getElementById('root'))
+let key = 0
+const draw = (width, el) => flushSync(() => root.render(<DS.TooltipProvider key={++key}><div style={{ width }} data-shown>{el}</div></DS.TooltipProvider>))
+window.__pages = (width) => { draw(width, <DS.Pagination total={200} page={10} pageSize={10} onPageChange={() => {}} />); return [...document.querySelectorAll('[data-shown] li')].slice(1, -1).map((li) => (/\\d/.test(li.textContent) ? li.textContent.trim() : '⋯')).join(' ') }
+window.__levels = (way, count, width) => { draw(width, <DS.Breadcrumb>{WAYS[way](LEVELS.slice(0, count))}</DS.Breadcrumb>); return [...document.querySelectorAll('[data-shown] :is(a, button, [aria-current=page])')].map((el) => (el.tagName === 'BUTTON' ? '⋯' : el.textContent)).join(' › ') }
+window.__ways = Object.keys(WAYS)
+document.body.appendChild(Object.assign(document.createElement('main'), { id: 'ready', textContent: '好' }))
+`
+const PAGES_WANT = ['1 ⋯ 9 10 11 ⋯ 20', '1 ⋯ 10 ⋯ 20', '⋯ 10 ⋯']
+const LEVELS_WANT = { 4: '總部 › 供應商管理 › 續約案件 › 第三季', 5: '總部 › ⋯ › 北區', 8: '總部 › ⋯ › 影印紙', 14: '總部 › ⋯ › 簽核紀錄' }
+/** 回傳跟規格不同的 [「哪一個:露了什麼,應為什麼」] */
+async function measureShown(page, mutate) {
+  const code = await bundleDsHarness({ root: REPO_ROOT, harness: SHOWN_HARNESS, harnessName: 'shown-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  try {
+    await page.addStyleTag({ content: await compileDsCss({ root: REPO_ROOT, extraSources: [SHOWN_HARNESS] }) })
+    const { pages, levels } = await page.evaluate((counts) => ({
+      pages: Array.from({ length: 38 }, (_, i) => window.__pages(900 - i * 20)),
+      levels: window.__ways.flatMap((way) => counts.flatMap((count) => [240, 900].map((width) => ({ way, count, width, shown: window.__levels(way, count, width) })))),
+    }), Object.keys(LEVELS_WANT).map(Number))
+    const steps = pages.filter((row, i) => row !== pages[i - 1])
+    return [
+      ...(JSON.stringify(steps) === JSON.stringify(PAGES_WANT) ? [] : [`分頁列:由寬到窄 ${steps.join(' → ')},應為 ${PAGES_WANT.join(' → ')}`]),
+      ...levels.filter((r) => r.shown !== LEVELS_WANT[r.count]).map((r) => `麵包屑(${r.way})${r.count} 層 @${r.width}:${r.shown},應為 ${LEVELS_WANT[r.count]}`),
+    ]
+  } finally { dispose() }
+}
+/** [名稱, 檔, 弄壞, 該紅的開頭, 該紅幾條] */
+const SHOWN = [
+  ['分頁列少露鄰近兩頁', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, /const SIBLING_COUNT = 1\b/, 'const SIBLING_COUNT = 0'), ['分頁列'], 1],
+  ['麵包屑不認 Fragment 包的(0.1.0-beta.167)', 'components/Breadcrumb/breadcrumb.tsx', (src) => replaceOnce(src, /const childArr = flattenChildren\(children\)/, 'const childArr = React.Children.toArray(children)'), ['麵包屑(用Fragment包)'], 6],
+]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
 requireStorybookBuild(join(STATIC, 'index.json'))
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
@@ -955,7 +1005,13 @@ try {
   record('P20', '收起來的東西,畫好之後字型檔才到、字變窄了:放得下就放回來(與一開始就用這個字的那份相同)', lateNarrow.bad.length === 0, lateNarrow.bad.join(' / ') || Object.entries(lateNarrow.widths).map(([name, width]) => `${name} @${width}`).join('、'))
   const bareBad = await measureBare(page)
   record('P21', '沒有尺寸通知的環境(產品的單元測試):元件掛得上,不丟錯', bareBad.length === 0, bareBad.join(' / ') || '輸入類、標籤、提醒、選單、分頁、表格、操作列、頁籤、檔案檢視')
+  const shownBad = await measureShown(page)
+  record('P22', '露幾個照規格寫的數:分頁列 7 格 → 5 格 → 去掉頭尾;麵包屑超過 4 層只留頭尾', shownBad.length === 0, shownBad.join(' / ') || '分頁列 900 → 160;麵包屑三種寫法 × 4 / 5 / 8 / 14 層 × 寬 240 / 900')
   if (SELFTEST) {
+    for (const [name, file, apply, want, least] of SHOWN) {
+      const bad = await measureShown(page, mutantFor(REPO_ROOT, file, apply))
+      p8Selftest.push({ name: `露幾個:${name}`, caught: bad.length === least && bad.every((b) => want.some((w) => b.startsWith(w))), detail: bad.join(' / ') || '沒有紅' })
+    }
     const heldBad = p14Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', HELD_FOCUS_MUTANT))).rows)
     for (const [name, mutant, least] of [['從外面換頁不交出焦點(修前)', TURN_FOCUS_MUTANT, 5], ['焦點已經離開還是搶回來', TURN_STEAL_MUTANT, 1]]) {
       const bad = p16Problems((await measureHeldFocus(page, mutantFor(REPO_ROOT, 'components/Pagination/pagination.tsx', mutant))).turned)
@@ -1000,7 +1056,7 @@ try {
   }
 } catch (error) {
   if (error instanceof InstrumentError) {
-    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P21)—— ${error.message}`)
+    console.error(`✗ pagination-narrow-ladder:儀器失效(P7–P22)—— ${error.message}`)
     await browser.close()
     await server.stop()
     process.exit(2)
@@ -1025,12 +1081,12 @@ const failed = findings.filter((f) => !f.pass)
 if (SELFTEST) {
   // 三個違規:P1 = 強制換行的資訊文字、P6 = 選單寬蓋回修前的 7rem、P7 = 量測器只在掛載時掛一次(修前);三格都要紅,否則注入的形狀不對或量具是假綠。
   // P8 在現行原始碼上要綠,兩個對照各紅自己那一半。
-  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P21 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
-  const p8Ok = p8Selftest.length === P8_MUTANTS.length + 9 + HIDDEN_OTHERS.length * 2 + HIDDEN_IMAGE.length + LATE_NARROW.length + BARE.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P13', 'P14', 'P15', 'P16', 'P17', 'P19', 'P20', 'P21'].includes(f.id))
+  for (const m of p8Selftest) console.log(`${m.caught ? '✓' : '✗'} P8–P22 對照「${m.name}」${m.caught ? '被抓到' : '沒被抓到'}:${m.detail}`)
+  const p8Ok = p8Selftest.length === P8_MUTANTS.length + 9 + HIDDEN_OTHERS.length * 2 + HIDDEN_IMAGE.length + LATE_NARROW.length + BARE.length + SHOWN.length && p8Selftest.every((m) => m.caught) && !failed.some((f) => ['P8', 'P9', 'P10', 'P11', 'P13', 'P14', 'P15', 'P16', 'P17', 'P19', 'P20', 'P21', 'P22'].includes(f.id))
   const caught = failed.some((f) => f.id === 'P1') && failed.some((f) => f.id === 'P6') && failed.some((f) => f.id === 'P7') && p8Ok
   console.log(caught
     ? '\n✓ selftest:強制換行的資訊文字被 P1 抓到、寫死 7rem 的每頁筆數選單被 P6 抓到、只掛一次的量測器被 P7 抓到、不清舊的寬與翻頁就重量被 P8 抓到、換密度不清舊的寬被 P10 抓到、寫回同一個密度就清被 P11 抓到、只換間距不重量被 P13 抓到、收掉之後不交出焦點被 P14 抓到、藏著也量被 P15 抓到、換頁之後不交出焦點與亂搶焦點被 P16 抓到、箭頭、圓點與月曆的藏著也量 / 晚一格被 P17 抓到、藏著也搬圖被 P19 抓到、字型載完不重量與照用舊的寬被 P20 抓到,量具會紅'
-    : `\n✗ selftest:P1 / P6–P21 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
+    : `\n✗ selftest:P1 / P6–P22 的對照沒有都抓到 —— 這支閘是假綠(實際失敗:${failed.map((f) => f.id).join(',') || '無'})`)
   if (!caught) report404()
   process.exit(caught ? 0 : 1)
 }
