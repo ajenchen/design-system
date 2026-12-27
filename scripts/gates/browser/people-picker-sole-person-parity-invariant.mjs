@@ -477,13 +477,15 @@ const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <
   : k === 'row' ? <div className={'flex min-w-0 items-center gap-2 ' + (size === '撐開' ? 'flex-1' : size ? 'max-w-[180px]' : '')}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'pinned' ? <div className="flex shrink-0 items-center gap-2" style={{ width: 300 }}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'stack' ? <div className="flex min-w-0 flex-1 flex-col gap-2">{v.map((row: any, i: number) => <React.Fragment key={i}>{Mixed(['row', row, mode])}</React.Fragment>)}</div>
+  : k === 'label' ? <span style={{ whiteSpace: 'nowrap' }}>{v}</span>
+  : k === 'contents' ? <div style={{ display: 'contents' }}>{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'button' ? <Button className="shrink-0">建立議題</Button> : k === 'input' ? <Input mode={mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select width="hug" size={size} mode={mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
   : k === 'rigid' ? <span style={{ flex: 'none', width: v, height: 20 }} /> : k === 'fixed' ? (v === 'people' ? <PeoplePicker multiple clearable width={60} people={TEAM} value={TEAM.slice(0, 2)} onChange={() => {}} aria-label="負責人" /> : <Select clearable width={60} options={MIXED} value="o1" onChange={() => {}} aria-label="狀態" />)
   : k === 'people' ? <PeoplePicker multiple width="hug" mode={mode} loading={loading} className={className} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" /> : <Combobox width="hug" size={size} mode={mode} className={className} options={MIXED} value={v.map((n: number) => 'o' + n)} onChange={() => {}} aria-label="標籤" />
 // 一次掛很多份人員欄位(0 或 1 位):直排,或每一份跟標題同一排
 w.__many = (n: number, picked: number, titled: boolean, width = 600) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}>{n ? <div data-case="many" style={{ width }}>{Array.from({ length: n }, (_, i) => <div key={i} style={titled ? { display: 'flex', alignItems: 'center', gap: 8 } : undefined}>{titled ? cutBox(0) : null}<PeoplePicker multiple people={TEAM} value={TEAM.slice(0, picked)} onChange={() => {}} aria-label="審核人" /></div>)}</div> : null}</TooltipProvider>)) }
 w.__copies = (kind: 'pair' | 'loose' | 'narrow', n: number, width: number, picked = TEAM.length) => { w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="copies" style={{ width }}>{Array.from({ length: n }, (_, i) => kind === 'narrow' ? <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="min-w-0 truncate">春季官網改版</span><PeoplePicker multiple mode={(['readonly', 'disabled', 'readonly', 'disabled', 'readonly', 'edit'] as const)[i % 6]} width={[undefined, 160, 48][i % 3]} people={TEAM} value={TEAM.slice(0, picked)} onChange={() => {}} aria-label="審核人" />{i % 6 === 4 ? <Combobox multiple width="hug" options={TAGS} value={TAGS.slice(0, 3).map((tag) => tag.value)} onChange={() => {}} aria-label="標籤" /> : i % 6 === 3 ? null : <Button className="shrink-0">匯出</Button>}</div> : kind === 'pair' ? <React.Fragment key={i}><MultiPersonDisplay measured value={TEAM} /><MultiPersonDisplay measured value={TEAM.slice(0, 6)} /></React.Fragment> : <div key={i} style={{ display: 'flex' }}><div style={{ display: 'flex', minWidth: 0 }}><PeoplePicker multiple people={TEAM} value={TEAM} onChange={() => {}} aria-label="審核人" /></div></div>)}</div></TooltipProvider>)) }
-w.__mix = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="mix">{cells.map((c, i) => <React.Fragment key={i}>{box({ width: c.width, minHeight: 40 /* 比最大的欄位高:欄位換尺寸時整排不變高,不會順便叫醒 */, display: c.hide ? 'none' : 'flex', flexDirection: c.column ? 'column' : 'row', alignItems: c.column ? 'stretch' : 'center', gap: 8 }, <>{c.f.map(([k, v, mode = c.mode, ...more]: any, j: number) => <React.Fragment key={j}>{Mixed([k, v, mode, ...more])}</React.Fragment>)}</>)}</React.Fragment>)}</div></TooltipProvider>)) }
+w.__mix = (cells: any[], fresh: boolean) => { if (fresh) w.__n = (w.__n ?? 0) + 1; flushSync(() => root.render(<TooltipProvider key={w.__n}><div data-case="mix">{cells.map((c, i) => <React.Fragment key={i}>{box({ width: c.width, minHeight: 40 /* 比最大的欄位高:欄位換尺寸時整排不變高,不會順便叫醒 */, display: c.hide ? 'none' : c.grid ? 'grid' : 'flex', gridTemplateColumns: c.grid, flexDirection: c.column ? 'column' : 'row', alignItems: c.column ? 'stretch' : 'center', gap: 8 }, <>{c.f.map(([k, v, mode = c.mode, ...more]: any, j: number) => <React.Fragment key={j}>{Mixed([k, v, mode, ...more])}</React.Fragment>)}</>)}</React.Fragment>)}</div></TooltipProvider>)) }
 // 每一種各自一排、同一頁一起畫(一種一種畫要一分鐘)
 // 縮不到 0 的東西:按鈕、包一層的按鈕、自己寫了下限的標題(class 與行內)、只寫 flex-1 而裡面不折行的標題
 const STUCK: Record<string, () => React.ReactNode> = {
@@ -1263,6 +1265,24 @@ const shownLaterRow = { id: 'shown-later', group: 'apart', show: 'late-inside', 
   })
   return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(' | ')}` : `${cells} 格都相同`]
 } }
+/** 兩欄的格線(標籤在左、欄位在右):左邊的字變短,右邊那一欄變寬,格線自己的寬沒變 */
+const gridRow = { id: 'grid-label', group: 'later', show: 'late-inside', what: '依內容寬的標籤欄位、多人欄位放在兩欄格線的右邊,左邊的字變短變長之後,跟一開始就這樣相同;一列包一層 `display: contents` 也一樣(BL-1410)', run: async ({ page }) => {
+  const { bad, cells, grew } = await page.evaluate(async () => {
+    const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }, shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible'
+    const read = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => { const f = box.querySelector('[data-field-mode]'); return `${Math.round(f.getBoundingClientRect().width)}px ${[...f.querySelectorAll('[data-tag-root], [data-avatar-size]')].filter(shown).length} 個` })
+    const list = [['tags', [1, 3, 5, 2, 6]], ['people', 8]].flatMap((f) => ['edit', 'readonly', 'disabled'].flatMap((mode) => [340, 420, 500, 580].map((width) => ({ grid: 'auto minmax(0, 1fr)', mode, width, f: [['label', ''], f] })))), contents = list.filter((c) => c.f[1][0] === 'tags').map((c) => ({ ...c, wrap: true })), all = [...list, ...contents], at = (text) => all.map((c) => ({ ...c, f: c.wrap ? [['contents', [['label', text], [...c.f[1], c.mode]]]] : [['label', text], c.f[1]] })), long = '第三季華東區供應商對帳與付款', bad = []
+    let cells = 0, grew = 0
+    for (const [from, to] of [[long, '狀態'], ['狀態', long]]) {
+      window.__mix(at(from), true); await settle(); const before = read(); window.__mix(at(to), false); await settle(); const got = read()
+      window.__mix(at(to), true); await settle(); const want = read()
+      want.forEach((look, i) => { cells++; if (look !== before[i]) grew++; if (got[i] !== look) bad.push(`${all[i].f[1][0] === 'tags' ? '標籤' : '多人'}${all[i].wrap ? ',包 contents' : ''} ${all[i].mode} ${all[i].width}px「${from}」→「${to}」:${got[i]},一開始就這樣是 ${look}`) })
+    }
+    window.__show('late-inside'); await settle()
+    return { bad, cells, grew }
+  })
+  if (grew < cells / 3) throw new InstrumentError(`grid-label:換了字,欄位幾乎沒變(${grew}/${cells} 格),量不到`)
+  return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(';')}` : `${cells} 格都相同`]
+} }
 /** 同排幾個欄位互相叫醒:一定要停得下來。監看換字的回呼數得完;停不下來時不再放行,頁面才不會真的卡死 */
 // 自己一組:弄壞版會一直叫下去,同組別的列沒有次數上限,會跟著卡住
 const settlesRow = { id: 'row-settles', group: 'settles', show: 'late-inside', what: '一排裡有不讓寬的按鈕與三個依內容寬的標籤欄位(其中一個可能是空的):互相叫醒停得下來,整頁不凍住(BL-1297)', run: async ({ page }) => {
@@ -1808,6 +1828,7 @@ const SOURCE_ROWS = [
   shownLaterRow,
   lateFontRow,
   columnRow,
+  gridRow,
   squeezeRow, peopleKeepRow, crushRow,
   tagsBesideRow,
   tagsTightRow,
@@ -2240,9 +2261,9 @@ const SOURCE_MUTANTS = [
   { id: 'squeeze-past-own', group: 'later', what: '擠空隙時不看欄位自己的內距與框(修前):只有「-」的欄位分到比它縮得到的還窄', file: HUG_ROOM, red: ['squeeze-spare'],
     apply: (s) => replaceOnce(s, /Math\.min\(px\[0\] - own, /, 'Math.min(Infinity, ') },
   { id: 'outer-unheard', group: 'later', what: '最外面那一排自己變寬,剩多寬看起來沒變就不重算(修前)', file: HUG_ROOM, red: ['mixed-later', 'column-wider'],
-    apply: (s) => replaceOnce(s, /\[layoutBorderBox\(outer\)\.width, .*?\]\]/, '[layoutBorderBox(outer).width - needPx(outer)]') },
+    apply: (s) => replaceOnce(s, /\[layoutBorderBox\(outer\)\.width, .*? : gridTemplateColumns\]/, '[layoutBorderBox(outer).width - needPx(outer)]') },
   { id: 'size-unheard', group: 'later', what: '旁邊的下拉換了尺寸,剩多寬讀到的是它被壓窄的寬,看不出來(修前)', file: HUG_ROOM, red: ['mixed-later'],
-    apply: (s) => replaceOnce(s, /, needPx\(outer, 0\)\]\]/, ']]') },
+    apply: (s) => replaceOnce(s, /, needPx\(outer, 0\)\] :/, '] :') },
   { id: 'sole-size-unheard', group: 'later', what: '只有一個標籤的欄位換了尺寸,自己沒有重算(修前)', file: TAG_LIST, red: ['mixed-later'],
     apply: (s) => replaceOnce(s, / \+ refit \+ size\n/, ' + refit\n') },
   { id: 'beside-field-unheard', group: 'later', what: '旁邊的下拉換了字,沒有人知道(修前)', file: HUG_ROOM, red: ['mixed-later'],
@@ -2303,6 +2324,12 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, / && outerRow\(el\) === top/, '') },
   { id: 'unmeasured-woken', group: 'apart', what: '還沒量過的欄位也被旁邊叫醒(修前):藏著掛上之後才出現,「+N」疊到箭頭', file: HUG_ROOM, red: ['shown-later'],
     apply: (s) => replaceOnce(s, /claims\.has\(el\) && el\.getClientRects/, 'el.getClientRects') },
+  { id: 'grid-columns-unread', group: 'later', what: '直排不量兄弟之後,格線的欄寬變了也不知道:左邊的字變短,標籤放不回來', file: HUG_ROOM, red: ['grid-label'],
+    apply: (s) => replaceOnce(s, /: gridTemplateColumns\]/, ": '']") },
+  { id: 'grid-unwatched', group: 'later', what: '格線裡旁邊的字變短,沒有看著它:欄寬變了也沒人叫醒(修前)', file: HUG_ROOM, red: ['grid-label'],
+    apply: (s) => replaceOnce(s, /inRow\(row\) \|\| \/grid\|contents\/\.test\(getComputedStyle\(row\)\.display\) \?/, 'inRow(row) ?') },
+  { id: 'contents-unmeasured', group: 'later', what: '直排不量兄弟,連格線裡包 `display: contents` 的一列也不量:那一層讀不到欄寬,左邊的字變短,標籤放不回來', file: HUG_ROOM, red: ['grid-label'],
+    apply: (s) => replaceOnce(s, / \|\| display === 'contents'/, '') },
   { id: 'row-not-woken', group: 'hug', what: '旁邊那個要的寬變了,沒有叫醒這一個重算:兩個的寬對不起來', file: HUG_ROOM, red: ['hug-few'],
     apply: (s) => replaceOnce(s, / && outerRow\(el\) === top\) refits/, ' && !el) refits') },
   { id: 'font-unheard', group: 'font', what: '字型載完沒有重算(修前):收著的標籤變寬變窄沒有人知道', file: HUG_ROOM, red: ['late-font'],

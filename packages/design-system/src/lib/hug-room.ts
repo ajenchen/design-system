@@ -298,7 +298,9 @@ export function watchBeside(frame: Element | null, refit: () => void, ...also: (
   // 答案用到的:整排的寬、可以換行的那一塊最寬到哪、旁邊平常佔的、旁邊壓到底佔的、另外看的東西多寬。分開比:沒有標籤的欄位讀到的是它現在(被壓窄)的寬,跟整排一起變(直排、拖寬)或只換了尺寸時,相減看不出來。直排、區塊不分寬,只看外面多寬:一欄幾百個欄位各把整欄讀一遍會是份數的平方
   const look = () => {
     const outer = hug && rowsAround(hug)[0]
-    return [outer && [layoutBorderBox(outer).width, inRow(outer) && [capWrapped(hug), needPx(outer), needPx(outer, 0)]], ...also.map((el) => el && layoutBorderBox(el).width)].join()
+    // 格線的旁邊會改欄寬:讀算好的欄寬,一次就好。一列包了 `display: contents` 的,那一層沒有自己的盒子、讀不到欄寬,照橫排量旁邊(一列只有幾個)
+    const { display, gridTemplateColumns } = outer ? getComputedStyle(outer) : ({} as CSSStyleDeclaration)
+    return [outer && [layoutBorderBox(outer).width, inRow(outer) || display === 'contents' ? [capWrapped(hug as Element), needPx(outer), needPx(outer, 0)] : gridTemplateColumns], ...also.map((el) => el && layoutBorderBox(el).width)].join()
   }
   // 有另外看的(頭像那一格):剛開始看的第一次通知一定重算一次
   let seen = also[0] ? '' : look(), top: HTMLElement | undefined, across: boolean | undefined
@@ -313,7 +315,7 @@ export function watchBeside(frame: Element | null, refit: () => void, ...also: (
   }
   // 自己分到的寬一變,標題、同排的與欄位裡面也跟著變,但不影響答案:用到的都跟上次算完時一樣就不重算
   const sizes = new ResizeObserver(() => { if (look() !== seen) fit() })
-  const watch = () => { for (const el of [...(hug ? rowsAround(hug).flatMap((row) => [row, ...(inRow(row) ? row.children : [])]) : []), ...also]) if (el) sizes.observe(el) }
+  const watch = () => { for (const el of [...(hug ? rowsAround(hug).flatMap((row) => [row, ...(inRow(row) || /grid|contents/.test(getComputedStyle(row).display) ? row.children : [])]) : []), ...also]) if (el) sizes.observe(el) }
   if (!hug) {
     watch()
     // 最窄多寬只在旁邊有東西時才寫:旁邊多一個、少一個時自己的寬可能沒變(寫死的、已經縮到「+N」),尺寸通知叫不到
