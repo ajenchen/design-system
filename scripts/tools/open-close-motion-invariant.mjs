@@ -24,7 +24,7 @@
  *   紅: --selftest 對每個成員注入舊形狀 —— 把關閉狀態的填充模式強制改回 none(= 終態只靠 JS 補丁,待辦總帳 T6 修前)、
  *       在減少動態底下用更高權重重新宣告動畫(= T7 修前「守衛輸給 data-[state=…] 權重」)、把進場 keyframe 換成空的(= 進場有跑但看不出來,
  *       T10 修前幾何判準對不上的樣子)、箭頭過渡改成 0.5s、減少動態下讓箭頭轉 —— E1 / E2 / R1 / N1 / C1 / C2 / R2 各自必須紅,少一條沒紅 → exit 1;
- *       換寬那一則另注入(只在那一則的頁面):曲線改 linear(W1)、置中改成只往右長(translate 0 -50%,W1b)、減少動態下宣告寬度過渡(W2)、
+ *       換寬那一則另注入(只在那一則的頁面):曲線改 linear(W1)、置中改成只往右長(左外距固定,W1b)、減少動態下宣告寬度過渡(W2)、
  *       `@starting-style` 把寬設 0(打開那一下從 0 寬長出來,W3)—— W1 / W1b / W2 / W3 各自必須紅;
  *       修前的建置(68d7860d)直接跑本閘:E1 / E2 / R1 全紅(證據見待辦總帳 T6 / T7 列);1ef86547 的建置:E0[Popover]、N1[Tooltip ×2]、
  *       C1 / C2(箭頭時長或曲線與內容不同)紅
@@ -434,7 +434,7 @@ const BREAK_RESIZE = ({ story }) => {
     const style = document.createElement('style')
     style.id = '__selftest_resize'
     style.textContent = `@media (prefers-reduced-motion: no-preference){
-  body > [role="dialog"]{transition-timing-function:linear !important;translate:0 -50% !important}
+  body > [role="dialog"]{transition-timing-function:linear !important;margin-left:50% !important;margin-right:0 !important}
 }
 @media (prefers-reduced-motion: reduce){
   body > [role="dialog"]{transition:max-width .25s linear !important}

@@ -884,7 +884,7 @@ function zOrder() {
   const dialogSrc = readFileSync(join(ROOT, 'packages/design-system/src/components/Dialog/dialog.tsx'), 'utf8')
   const pz = +(panelSrc.match(/isOverlay && '[^']*?z-\[?(\d+)\]?/)?.[1] ?? NaN)
   const coexist = +(dialogSrc.match(/persistentElements \? "fixed[^"]*?z-\[?(\d+)\]?/)?.[1] ?? NaN)
-  const stock = +(dialogSrc.match(/: "fixed left-1\/2 top-1\/2 z-\[?(\d+)\]?/)?.[1] ?? NaN)
+  const stock = +(dialogSrc.match(/: "fixed[^"]*?z-\[?(\d+)\]?/)?.[1] ?? NaN)
   return { code: 'Z', key: 'z', name: '層級:並存面 < AI agent 浮層 < 一般確認框', ok: coexist < pz && pz < stock, detail: `並存面 z=${coexist} / AI agent z=${pz} / 確認框 z=${stock}` }
 }
 
