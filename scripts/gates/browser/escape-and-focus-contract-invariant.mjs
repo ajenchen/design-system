@@ -245,7 +245,7 @@
  *                      只移除別列):焦點回那一顆;跟著被移除:下一列的勾選框(樹 = 下一列)、清空(逐一勾完、按表頭「全選」、或頁面一打開就全部選好第一下就用滑鼠按)→ 表格本身(修前移除都掉到 body;有選取才掛的連清掉選取也掉)。
  *                      頁面一打開就選好、第一下就用滑鼠按 → 當成從它服務的清單進來(表格、樹、產品自組清單),不認旁邊勾著的篩選,樹不自己捲
  *                      經過上方的擴選提示列才進來的一樣(提示列跟著一起消失);整塊放在對話框裡時,清單接好的焦點不被那一列再搬到對話框裡第一個控件
- *   F-scroll-away      (2026-12-26,BL-1234)列上的「⋯」開著選單 / Popover、或焦點只停在它上面時,把那一列捲走(虛擬捲動的表格、一般清單)→ 焦點還在原處、位置不變,
+ *   F-scroll-away      (2026-12-26,BL-1234)列上的「⋯」開著選單 / Popover(有沒有觸發鈕都算)、或焦點只停在它上面時,把那一列捲走(虛擬捲動的表格、一般清單)→ 焦點還在原處、位置不變,
  *                      捲回來接著用、按 Esc 回「⋯」;看不到時按 Enter 不執行;資料重抓焦點還在、那一列被別人刪掉畫面不動;焦點已在別處的不搶
  *                      畫面動不動 = 正在看的那一列(資料的列)離表頭幾 px,不是捲動位置(2026-12-27,BL-1450:上面少一列,捲動位置本來就要跟著少一列的高)
  *   F-alert-return     (2026-12-24)按 Alert 的 ×、或裡面讓它消失的動作 → 焦點回進 Alert 之前的那一顆(修前 body),它停用了、不見了 → 它的下一站,跟 Alert 整段換掉 → 不搬;對話框一打開焦點就在它的按鈕上、或進 Alert 之前的那一顆已經拿掉(按「重試」時「移除」鈕不見)時:只有它不見 → 對話框裡第一個接得住的控件,不跑到底下的頁面;從它移除最後一列 → 照樣回清單裡的上一列,不是清單後面那一顆
@@ -921,13 +921,13 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // 用到這份紀錄的都紅:同一下關掉自己、打開下一個的(選單、對話框、右側面板);從對話框裡移除清單的一項,要靠它認出「這個對話框是從哪一列開的」;
     // 批次動作列、Alert 裡開的確認框同理。
-    // F-scroll-away 不連帶(BL-1450 起):列上的 Popover 內容帶產品自己的 id,以前觸發鈕的 aria-controls 指不到它,表格只能靠這份紀錄認出它是從哪一列開的;
-    // 現在 pointAtContent 讓它指得到(F-own-id-linked 守),捲走時面板還開著,從觸發鈕就認得出那一列
+    // F-scroll-away:開著 Popover 把那一列捲走,表格要認出它是從哪一列開的才留得住那一列(BL-1234)。紅的是沒有觸發鈕的那一格;
+    // 有觸發鈕的 BL-1450 起從觸發鈕也認得出來(pointAtContent,F-own-id-linked 守)
     // F-self-focus-return(BL-1367):彈出面板裡的按鈕打開對話框、面板跟著關,要從這份紀錄找回打開面板的那一顆
     // 自己關掉時還焦點也讀開啟者那一份,突變替它另外留一份:只斷「別人往回問」。
     // 打開時記在兩處:開啟者(layerOpeners)與觸發鈕(triggerAtOpen)。BL-1368 起往回找時兩處都認,只拿掉一處 F-menu-select 不會紅 → 兩處一起拿掉
     // F-menu-closes-side、F-remove-same-dialog 連帶:只靠觸發鈕那一處找回來的(單獨拿掉那一處的是 stranded-trigger-by-label-only)
-    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return'],
+    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away'],
     apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /\(content && recordedOpener\(content\)\)/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain)'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
@@ -3125,12 +3125,11 @@ const MUTANTS = [
     file: 'components/Popover/popover.tsx',
     // F-menu-closes-host:說明是錨點開的那一種也靠這一支還;F-menu-opened-side:打開時的最後一下由這一支記,沒記就把打開它的那一下當成關掉它的
     // F-self-focus-return(BL-1367):它的彈出面板那幾格沒有觸發鈕,同樣靠這一支還
-    // F-aside-return 連帶:從沒有觸發鈕的彈出面板裡打開右側面板那一格,只有這一支記得是哪一顆打開的
-    // F-scroll-away 不連帶(BL-1450 起):它的彈出面板有觸發鈕,內容帶產品自己的 id。以前觸發鈕的 aria-controls 指不到它,只剩這一支的紀錄;現在 pointAtContent 讓它指得到(F-own-id-linked 守)
+    // F-aside-return、F-scroll-away 連帶:從沒有觸發鈕的彈出面板裡打開右側面板、開著它把那一列捲走,這兩種只有這一支記得是哪一顆打開的
     // F-menu-select、F-menu-select-still 不連帶(BL-1368 起):有觸發鈕的彈出面板,觸發鈕另外由 useExitStartFocusReturn 記(triggerAtOpen),這一支沒記也找得回來;兩處都拿掉由 overlay-opener-unrecorded 守
     // F-inert-opener(BL-1404):有觸發鈕、但觸發鈕接不住焦點時,也由這一支找下一站
     // F-open-landing-own(BL-1450):它的 Popover 那幾格是錨點開的,同一列也量「關閉後焦點回打開它的按鈕」
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-inert-opener', 'F-open-landing-own'],
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-aside-return', 'F-scroll-away', 'F-inert-opener', 'F-open-landing-own'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
@@ -4275,6 +4274,12 @@ function PageSceneInShell({ swap }) {
   )
 }
 // F-scroll-away(BL-1234):列上的「⋯」開著選單 / Popover(或焦點只停在它上面)時把那一列捲走。kind:menu / popover = 虛擬捲動的表格;list = 一般會捲的清單(列一直都在)
+// anchored = 沒有觸發鈕、由產品自己打開的 Popover:沒有 aria-controls 可以往回找,表格只靠打開時的紀錄認得它是哪一列的
+// (只量滑鼠打開的:鍵盤打開的弄壞時,焦點把畫面一起拉回去,滾輪等不到位置 → 變成沒量到,不是紅)
+function AnchoredNote({ children }) {
+  const [open, setOpen] = React.useState(false)
+  return <Popover open={open} onOpenChange={setOpen}><PopoverAnchor asChild>{React.cloneElement(children, { onClick: () => setOpen(true) })}</PopoverAnchor><PopoverContent id="scene-popover" data-away-layer aria-label="備註"><input aria-label="備註" /></PopoverContent></Popover>
+}
 const FAR_ROWS = Array.from({ length: 200 }, (_, i) => ({ id: 'far-' + i, name: '第 ' + (i + 1) + ' 筆' }))
 function ScrollAwayScene({ kind }) {
   const [rows, setRows] = React.useState(FAR_ROWS)
@@ -4284,6 +4289,7 @@ function ScrollAwayScene({ kind }) {
   const actions = (r) => kind === 'card' ? (r.id !== 'far-2' ? more(r) : <HoverCard open><HoverCardTrigger asChild>{more(r)}</HoverCardTrigger><HoverCardContent data-away-layer><Button size="xs" onClick={() => count('awayCopy')}>移出專案</Button></HoverCardContent></HoverCard>)
     : kind === 'popover'
     ? <Popover><PopoverTrigger asChild>{more(r)}</PopoverTrigger><PopoverContent id="scene-popover" data-away-layer aria-label="備註"><input aria-label="備註" /></PopoverContent></Popover>
+    : kind === 'anchored' ? <AnchoredNote>{more(r)}</AnchoredNote>
     : <DropdownMenu><DropdownMenuTrigger asChild>{more(r)}</DropdownMenuTrigger><DropdownMenuContent data-away-layer><DropdownMenuItem onSelect={() => count('awayCopy')}>複製</DropdownMenuItem><DropdownMenuItem>封存</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
   return (
     <div style={{ width: 560 }}><input data-act="elsewhere" aria-label="搜尋" />
@@ -6131,7 +6137,7 @@ const SCENES = {
   remove: () => <RemoveScene />,
   members: () => <MemberListScene />,
   rowMenu: () => <RowMenuScene />,
-  ...Object.fromEntries(['menu', 'popover', 'list', 'card'].map((kind) => ['scrollAway-' + kind, () => <ScrollAwayScene kind={kind} />])),
+  ...Object.fromEntries(['menu', 'popover', 'anchored', 'list', 'card'].map((kind) => ['scrollAway-' + kind, () => <ScrollAwayScene kind={kind} />])),
   tableRemove: () => <TableRemoveScene />,
   tableRemoveOwn: () => <TableRemoveOwnScene />,
   tablePager: () => <TablePagerScene />,
@@ -8131,7 +8137,7 @@ async function runChecks(page, only, claim = () => true) {
     await page.mouse.move(box.x, box.y)
   }
   const away = {}
-  for (const [kind, how, step] of [['menu', 'mouse', 60], ['menu', 'mouse', 200], ['menu', 'mouse', 700], ['menu', 'key', 60], ['menu', 'key', 200], ['menu', 'key', 700], ['menu', 'key', 2400], ['popover', 'mouse', 200], ['menu', 'focus', 200], ['list', 'key', 200]]) {
+  for (const [kind, how, step] of [['menu', 'mouse', 60], ['menu', 'mouse', 200], ['menu', 'mouse', 700], ['menu', 'key', 60], ['menu', 'key', 200], ['menu', 'key', 700], ['menu', 'key', 2400], ['popover', 'mouse', 200], ['anchored', 'mouse', 200], ['menu', 'focus', 200], ['list', 'key', 200]]) {
     await openThen(kind, how); await wheelTo(1400, Math.min(step, 1400))
     const gone = await awayState(), kept = await farTop()
     await wheelTo(0, step)
