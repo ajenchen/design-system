@@ -925,12 +925,13 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // 用到這份紀錄的都紅:同一下關掉自己、打開下一個的(選單、對話框、右側面板);從對話框裡移除清單的一項,要靠它認出「這個對話框是從哪一列開的」;
     // 批次動作列、Alert 裡開的確認框同理。
-    // F-scroll-away:開著 Popover 把那一列捲走,表格要認出它是從哪一列開的才留得住那一列(BL-1234);產品自己給了浮層 id,觸發鈕的 aria-controls 對不上,只剩這份紀錄
+    // F-scroll-away 不連帶(BL-1450 起):列上的 Popover 內容帶產品自己的 id,以前觸發鈕的 aria-controls 指不到它,表格只能靠這份紀錄認出它是從哪一列開的;
+    // 現在 pointAtContent 讓它指得到(F-own-id-linked 守),捲走時面板還開著,從觸發鈕就認得出那一列
     // F-self-focus-return(BL-1367):彈出面板裡的按鈕打開對話框、面板跟著關,要從這份紀錄找回打開面板的那一顆
     // 自己關掉時還焦點也讀開啟者那一份,突變替它另外留一份:只斷「別人往回問」。
     // 打開時記在兩處:開啟者(layerOpeners)與觸發鈕(triggerAtOpen)。BL-1368 起往回找時兩處都認,只拿掉一處 F-menu-select 不會紅 → 兩處一起拿掉
     // F-menu-closes-side、F-remove-same-dialog 連帶:只靠觸發鈕那一處找回來的(單獨拿掉那一處的是 stranded-trigger-by-label-only)
-    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away'],
+    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return'],
     apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /\(content && recordedOpener\(content\)\)/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain)'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
@@ -1806,7 +1807,8 @@ const MUTANTS = [
     id: 'menu-row-scrolled-away-as-removed',
     what: '選單開著、那一列被虛擬列表捲走也當成刪掉:焦點自己跑去別列,把使用者正在捲的畫面拉走',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    expectRed: ['F-opener-gone'],
+    // F-scroll-away 連帶(BL-1450 起量一般清單):選單開著、那一列捲走後被別人刪掉 → 焦點自己跑去最上面的別列,正在看的那一列被拉走 1360px
+    expectRed: ['F-opener-gone', 'F-scroll-away'],
     apply: (src) => replaceOnce(src, /noteLayerLeftOpen\(event\.currentTarget\)/, 'void 0'),
   },
   {
@@ -3127,11 +3129,12 @@ const MUTANTS = [
     file: 'components/Popover/popover.tsx',
     // F-menu-closes-host:說明是錨點開的那一種也靠這一支還;F-menu-opened-side:打開時的最後一下由這一支記,沒記就把打開它的那一下當成關掉它的
     // F-self-focus-return(BL-1367):它的彈出面板那幾格沒有觸發鈕,同樣靠這一支還
-    // F-scroll-away、F-aside-return:彈出面板打開時的紀錄也在這一支(同 overlay-opener-unrecorded);以前就會紅,跟它沒有共用的列時量不到
+    // F-scroll-away、F-aside-return 不連帶(BL-1450 起):這兩列的彈出面板有觸發鈕,內容帶產品自己的 id。以前觸發鈕的 aria-controls 指不到它,只剩這一支的紀錄;
+    // 現在 pointAtContent 讓它指得到(F-own-id-linked 守),觸發鈕打開時記得到、關掉時也找得到,同下一行
     // F-menu-select、F-menu-select-still 不連帶(BL-1368 起):有觸發鈕的彈出面板,觸發鈕另外由 useExitStartFocusReturn 記(triggerAtOpen),這一支沒記也找得回來;兩處都拿掉由 overlay-opener-unrecorded 守
     // F-inert-opener(BL-1404):有觸發鈕、但觸發鈕接不住焦點時,也由這一支找下一站
     // F-open-landing-own(BL-1450):它的 Popover 那幾格是錨點開的,同一列也量「關閉後焦點回打開它的按鈕」
-    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-scroll-away', 'F-aside-return', 'F-inert-opener', 'F-open-landing-own'],
+    expectRed: ['F-menu-closes-host', 'F-menu-opened-side', 'F-popover-anchor', 'F-self-focus-return', 'F-toast-shortcut', 'F-inert-opener', 'F-open-landing-own'],
     apply: (src) => replaceOnce(src, /const focusReturn = useTriggerlessFocusReturn\(false\)/, 'const focusReturn = { recordOnFocusEntry: (consumer: any) => consumer, onOpenAutoFocus: (_e: Event) => {}, onCloseAutoFocus: (_e: Event) => {} }'),
   },
   {
