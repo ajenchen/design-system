@@ -82,8 +82,8 @@ interface Options {
   reference: (node: HTMLElement) => OverlayReference | null
 }
 
-/** 左右兩側都放不下要不要改擺:只有 side 是左右、consumer 沒有關掉避讓、也沒有各邊各給的才判 */
-const mayLeaveSide = (o: Options) => (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number" && (o.side === "left" || o.side === "right")
+/** 由 DS 判開哪一側(左右兩側都放不下要不要改擺、上下側要不要換邊):consumer 沒有關掉避讓、也沒有各邊各給的才判 */
+const judgesSide = (o: Options) => (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number"
 
 /** 定位框被 Radix 挪動(寫在外殼的 style)、開關狀態變了(收到一半又打開)、或視窗換大小 → 呼叫 `onChange`。擺放與「錨點看不看得到」(lib/overlay-anchor-visibility.ts)同一支 */
 export function watchPopper(node: HTMLElement, onChange: () => void): () => void {
@@ -95,9 +95,9 @@ export function watchPopper(node: HTMLElement, onChange: () => void): () => void
   return () => { moved?.disconnect(); win?.removeEventListener("resize", onChange) }
 }
 
-/** 首選就在上下側、要由 DS 判換不換邊:沒有關掉避讓、也沒有各邊各給的 */
+/** 首選就在上下側、要由 DS 判換不換邊 */
 const opensVertically = (o: Options): o is Options & { side: "top" | "bottom"; collisionPadding: number } =>
-  (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number" && (o.side === "top" || o.side === "bottom")
+  judgesSide(o) && (o.side === "top" || o.side === "bottom")
 
 /** Radix 判上下側用的邊(floating-ui `getViewportRect`):手機鍵盤打開、兩指放大時是看得到的那一塊,不是整個版面視窗 */
 function visibleEdgesOf(node: Element, viewport: OverlaySize): { top: number; bottom: number } {
@@ -107,17 +107,17 @@ function visibleEdgesOf(node: Element, viewport: OverlaySize): { top: number; bo
 }
 
 /** 這次打開以來的高。`pressed` = 上一次看的時候正被可用高壓著;`side` = 現在開在上下哪一側 */
-interface OpenHeight { node: HTMLElement; anchor: Element | null; closing: boolean; pressed: boolean; tallest: number; side?: "top" | "bottom" }
+interface OpenHeight { node: HTMLElement; anchor: Element | null; closing?: boolean; pressed?: boolean; tallest: number; side?: OverlaySide }
 
 /** 量好的大小:`height` = 現在內容全部攤開的高(左右兩側都放不下才讀);`tallest` = 這次打開以來最高的一次;`now` = 現在開在上下哪一側;`drawn` = 開在上下側時現在的內容多高(被可用高壓著 = 放不下,給無限大);`edges` = `visibleEdgesOf` */
-type MeasuredSize = OverlaySize & { tallest: number; now?: "top" | "bottom"; drawn: number; edges: { top: number; bottom: number } }
+type MeasuredSize = OverlaySize & { tallest: number; now?: OverlaySide; drawn: number; edges: { top: number; bottom: number } }
 
 /** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣 */
 export function resolvePlacement(o: Options, reference: OverlayReference, size: MeasuredSize, viewport: OverlaySize): ResolvedOverlayPlacement | null {
   const container = placementContainerOf(reference.element, viewport)
   const align = o.fieldAlign ? fieldMenuAlign(reference.rect, size.width, container) : o.align
   const padding = typeof o.collisionPadding === "number" ? o.collisionPadding : OVERLAY_COLLISION_PADDING
-  const fallback = mayLeaveSide(o)
+  const fallback = judgesSide(o)
     ? sideFallbackPlacement({ anchor: reference.rect, size, viewport, side: o.side, align, sideOffset: o.sideOffset, padding, container })
     : null
   if (fallback && o.lockedSide) {
@@ -125,7 +125,7 @@ export function resolvePlacement(o: Options, reference: OverlayReference, size: 
     return { side: o.side, align: o.align, ...offsets, fallbackSide: fallback.side }
   }
   if (fallback) return { ...fallback, fallbackSide: fallback.side }
-  const side = opensVertically(o) ? verticalSide({ anchor: reference.rect, height: size.tallest, now: size.now && { side: size.now, height: size.drawn }, edges: size.edges, side: o.side, sideOffset: o.sideOffset, padding }) : o.side
+  const side = opensVertically(o) ? verticalSide({ anchor: reference.rect, size, side: o.side, sideOffset: o.sideOffset, padding }) : o.side
   return align !== o.align || side !== o.side ? { side, align, sideOffset: o.sideOffset } : null
 }
 
@@ -135,7 +135,7 @@ export function resolvePlacement(o: Options, reference: OverlayReference, size: 
  * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點),每次重掛都重判一次;值沒變不重繪。
  */
 export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
-  const active = options.enabled && (!!options.fieldAlign || mayLeaveSide(options) || opensVertically(options))
+  const active = options.enabled && (!!options.fieldAlign || judgesSide(options))
   const [placement, setPlacement] = React.useState<ResolvedOverlayPlacement | null>(null)
   const latest = React.useRef({ ...options, active })
   latest.current = { ...options, active }
@@ -165,7 +165,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
       // 重新打開(換一個節點,或收到一半又打開)、換錨點 → 重新記
       const closing = node.dataset.state === "closed"
       let open = openHeight.current
-      if (open?.node !== node || open.anchor !== reference.element || (open.closing && !closing)) open = { node, anchor: reference.element, closing, pressed: false, tallest: 0 }
+      if (open?.node !== node || open.anchor !== reference.element || (open.closing && !closing)) open = { node, anchor: reference.element, tallest: 0 }
       openHeight.current = open
       open.closing = closing
       // Radix 還沒擺過(外殼上沒有可用高)→ 高還不算數:第一次提交常比停下後高(選項清單的搜尋列下一輪才收掉),記下來就會開錯邊
@@ -188,15 +188,14 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
         drawn: open.pressed ? Infinity : node.offsetHeight,
         edges: visibleEdgesOf(node, viewport),
       }, viewport)
-      const at = opensVertically(o) ? next?.side ?? o.side : next?.fallbackSide
-      if (placed) open.side = at === "top" || at === "bottom" ? at : undefined
+      if (placed) open.side = next?.fallbackSide ?? next?.side ?? o.side
     }
     if (!ownCap) node?.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR) // 交回 Radix 擺 → 上限也交回
     setPlacement((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
   }, [])
   const attach = React.useCallback((node: T | null) => {
     nodeRef.current = node
-    if (!node) { queueMicrotask(() => { if (watching.current && watching.current.node !== nodeRef.current) unwatch() }); return }
+    if (!node) { queueMicrotask(() => { if (watching.current?.node !== nodeRef.current) unwatch() }); return }
     if (!latest.current.active) return
     // 重繪時先掛 null 再掛回同一個節點 → 監看沿用、不重建(重建會把「第一次通知」又算一次)
     if (watching.current?.node === node) return evaluate()
@@ -225,8 +224,8 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   const { side, align, sideOffset, avoidCollisions, fieldAlign, lockedSide } = options
   const padding = typeof options.collisionPadding === "number" ? options.collisionPadding : "object"
   React.useLayoutEffect(() => {
-    if (!active) { unwatch(); evaluate(); return } // 沒啟用 → 不讀 DOM,只把擺法與上限交回
-    if (nodeRef.current && !watching.current) attach(nodeRef.current as T)
+    if (!active) unwatch() // 沒啟用 → 不讀 DOM,只把擺法與上限交回
+    if (active && nodeRef.current && !watching.current) attach(nodeRef.current as T)
     else evaluate()
   }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, attach, evaluate, unwatch])
   React.useEffect(() => unwatch, [unwatch])

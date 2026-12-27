@@ -263,7 +263,7 @@ export function groupAlignOffset(triggerInset: number): number {
  * 規則住 `elevation.spec.md`「擺放」第 3 條(2026-12-08 BL-351 定、BL-352 搬過去並推到每個錨定浮層)。
  */
 export function sideFallbackPlacement({ anchor, size, viewport, side, align: preferredAlign, sideOffset, padding = OVERLAY_COLLISION_PADDING, container }: {
-  anchor: OverlayRect; size: OverlaySize & { tallest?: number; now?: 'top' | 'bottom' }; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
+  anchor: OverlayRect; size: OverlaySize & { tallest?: number; now?: OverlaySide }; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
 }): OverlayPlacement | null {
   if (side !== 'left' && side !== 'right') return null
   const right = anchor.left + anchor.width
@@ -279,7 +279,7 @@ export function sideFallbackPlacement({ anchor, size, viewport, side, align: pre
   const opposite = OVERLAY_OPPOSITE_SIDE[side]
   if (fits(side) || fits(opposite)) return null
   const align = anchorAlign(anchor, container ?? { left: 0, top: 0, ...viewport })
-  if (size.now && size.height < (size.tallest ?? 0) && space[size.now] >= size.height) return { side: size.now, align, sideOffset }
+  if (size.now && !horizontal(size.now) && size.height < (size.tallest ?? 0) && space[size.now] >= size.height) return { side: size.now, align, sideOffset }
   for (const s of ['bottom', 'top'] as const) if (fits(s)) return { side: s, align, sideOffset }
   // 四側都放不下:空間最大的一側(同大照首選 → 對側 → 下 → 上),貼著那一側的視窗邊、離邊 padding(比視窗還大時已由高度上限 / 寬度夾限壓到視窗內)
   const best = ([side, opposite, 'bottom', 'top'] as const).reduce<OverlaySide>((a, s) => (space[s] > space[a] ? s : a), side)
@@ -291,16 +291,16 @@ export function sideFallbackPlacement({ anchor, size, viewport, side, align: pre
 
 /**
  * @internal 首選在上下側的浮層開在哪一側(純函式;`elevation.spec.md`「擺放」的「打開後不換邊」):首選側放得下 → 首選側;放不下 → 空間大的那一側,一樣大照首選
- * (同 floating-ui `flip` 的 `bestFit`)。`height` = 這次打開以來最高的一次、不受可用高限制,不是現在畫出來的高;`edges` = 看得到的視窗上下緣。
- * `now` = 現在開在哪一側、現在的內容多高:比 `height` 矮、那一側又放得下 → 不換(捲動頁面、改視窗大小時,篩短的清單不會跳到另一側)。
+ * (同 floating-ui `flip` 的 `bestFit`)。`size.tallest` = 這次打開以來最高的一次、不受可用高限制,不是現在畫出來的高;`size.edges` = 看得到的視窗上下緣。
+ * `size.now` / `size.drawn` = 現在開在哪一側、現在的內容多高:比 `tallest` 矮、那一側又放得下 → 不換(捲動頁面、改視窗大小時,篩短的清單不會跳到另一側)。
  */
-export function verticalSide({ anchor, height, now, edges, side, sideOffset, padding = OVERLAY_COLLISION_PADDING }: {
-  anchor: OverlayRect; height: number; now?: { side: 'top' | 'bottom'; height: number }; edges: { top: number; bottom: number }; side: 'top' | 'bottom'; sideOffset: number; padding?: number
+export function verticalSide({ anchor, size: { tallest, now, drawn, edges }, side, sideOffset, padding = OVERLAY_COLLISION_PADDING }: {
+  anchor: OverlayRect; size: { tallest: number; now?: OverlaySide; drawn: number; edges: { top: number; bottom: number } }; side: 'top' | 'bottom'; sideOffset: number; padding?: number
 }): 'top' | 'bottom' {
   const space = { top: anchor.top - sideOffset - padding - edges.top, bottom: edges.bottom - padding - (anchor.top + anchor.height + sideOffset) }
-  if (now && now.height < height && space[now.side] >= now.height) return now.side
+  if (now && drawn < tallest && space[now as 'top'] >= drawn) return now as 'top'
   const opposite = side === 'top' ? 'bottom' : 'top'
-  return space[side] >= height || space[side] >= space[opposite] ? side : opposite
+  return space[side] >= Math.min(tallest, space[opposite]) ? side : opposite
 }
 
 /**
