@@ -30,7 +30,7 @@
  * 所以 Radix 寫在外殼上的錨點大小寬高都是 0、DS 判的那一個卻有大小時,不蓋回(讓 Radix 藏著)。
  * 外殼樣式由 React 在 commit 寫入,MutationObserver 的回呼在同一輪 microtask、畫面畫出來之前跑 —— 不會先閃一下 Radix 的結果。
  *
- * 錨點記在這裡,所以另外兩件要跟著它的也在這支(`watchAnchorVisibility`):錨點被推走時叫浮層重算位置(elevation.spec.md「擺放」)、欄位打字變寬時先把寬寫給浮層。
+ * 錨點記在這裡,所以另外兩件要跟著它的也在這支(`watchAnchorVisibility`):錨點被推走時叫浮層重算位置(elevation.spec.md「擺放」)、觸發元素變大小時先把寬、高與剩下的高寫給浮層。
  *
  * 判看不看得到時不經這支的:蓋在錨點上的浮層(PopoverContent `coverAnchor`)—— 交給 Radix 的是虛擬矩形,DS 另在定位計算的那一刻判(`popover.tsx` `coverAwareAnchorOf`)。
  * 使用者:PopoverContent(不蓋上時)/ DropdownMenuContent / HoverCardContent / TooltipContent(四個都帶 `hideWhenDetached`)。
@@ -40,7 +40,7 @@ import * as React from "react"
 import { coverAnchorHidden, type OverlayClipEdges, type OverlayRect, type OverlaySize } from "@/design-system/tokens/elevation/overlay-geometry"
 import { isKeyboardModalityKey } from "@/design-system/lib/pointer-focus-guard"
 import { isTextEntryElement } from "@/design-system/lib/roving-list-keyboard"
-import { viewportOf, watchPopper } from "@/design-system/lib/overlay-placement"
+import { popperSize, viewportOf, watchPopper } from "@/design-system/lib/overlay-placement"
 import { elementOfVirtual, useOverlayAnchorRegistry, type OverlayFamily } from "@/design-system/lib/overlay-density"
 import { STILL_FRAMES, followShift } from "@/design-system/lib/watch-shift"
 
@@ -126,7 +126,7 @@ type Registry = NonNullable<ReturnType<typeof useOverlayAnchorRegistry>>
  * 比的是 DS 認定的 Radix 參考(`positionRectOf`),不是第 2 關判的登記處錨點(右鍵選單那是整個觸發區,本來就跟定位點不同)。
  */
 function radixAnchorLost(wrapper: HTMLElement | null, reference: DOMRect): boolean {
-  const radix = (axis: "width" | "height") => Number.parseFloat(wrapper?.style.getPropertyValue(`--radix-popper-anchor-${axis}`) ?? "")
+  const radix = (axis: "width" | "height") => popperSize(wrapper, `anchor-${axis}`)
   return radix("width") === 0 && radix("height") === 0 && (reference.width > 0 || reference.height > 0)
 }
 
@@ -173,7 +173,6 @@ export function placementReferenceOf(registry: Registry | null, family: OverlayF
   return { rect, element: anchor.element, laidOut: anchor.rect.width > 0 || anchor.rect.height > 0 }
 }
 
-const ANCHOR_WIDTH = "--radix-popper-anchor-width"
 const MOVES = ["pointerover", "pointerout", "transitionstart", "animationstart"]
 const HIDDEN = "data-anchor-hidden"
 const SHOWN = "data-anchor-shown"
@@ -215,22 +214,34 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   // 沒有捲動框就不看:超出視窗的部分在它的觀察範圍裡,它自己跟得上
   let followed: Element | null = null
   let stopFollow: (() => void) | undefined
-  // 觸發元素變寬變窄(打字、換了標籤、外層被推窄)→ 寬度當場先寫給浮層(選項清單、選單的最小寬跟著它)。等 Floating UI 的尺寸通知才寫的話,浮層在通知裡變寬,
+  // 觸發元素變大小(打字、換了標籤、多一行字、外層被推窄)→ 版面算之前就把寬、高與剩下的高寫給浮層(選項清單、選單的最小寬跟著它,內容的最高跟著剩下的高),
+  // 擺放判定(`lib/overlay-placement.ts`)看著同一個外殼,換不換邊也在這時判完。等 Floating UI 的尺寸通知才寫的話,浮層在通知裡變大變小,
   // 瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤(BL-1375、BL-1450)。哪裡動了會推到它猜不到 → 看整頁;動完可能還有過場,逐格看到不變了才睡(同 `followShift`)。
-  // 寫的是 Radix 每次定位自己寫的那一個值(出處見 `radixAnchorLost`);Radix 還沒寫、或它量到 0(錨點不見了)時不寫,那兩種要留給 `radixAnchorLost` 判
+  // 只加減差多少:三個都是 Radix 每次定位自己寫的值(出處見 `radixAnchorLost`),差的部分它下一次定位照樣算出來。
+  // 剩下的高只在上下側跟著觸發元素;各邊各給留白的不寫 —— 那種由 Floating UI 換邊,先縮好它就看不出放不下。
+  // Radix 還沒寫、或它量到 0(錨點不見了)時不寫,那兩種要留給 `radixAnchorLost` 判。提示的大小不跟著觸發元素,不看
   let frame = 0
   let still = 0
-  const writeWidth = () => {
-    const width = positionRectOf(registry, family)?.width, written = Number.parseFloat(wrapper?.style.getPropertyValue(ANCHOR_WIDTH) ?? "")
-    still++
-    if (width && written > 0 && written !== width) {
-      wrapper?.style.setProperty(ANCHOR_WIDTH, `${width}px`)
-      still = 0
-    }
-    frame = still < STILL_FRAMES ? requestAnimationFrame(writeWidth) : 0
+  /** Radix 上一次定位時的觸發元素 */
+  let placed: DOMRect | null = null
+  const grow = (name: string, by: number) => {
+    const size = popperSize(wrapper, name)
+    if (by && size > 0) { wrapper!.style.setProperty(`--radix-popper-${name}`, `${size + by}px`); still = 0 }
   }
-  const wake = () => { cancelAnimationFrame(frame); still = 0; writeWidth() }
-  const changed = (family === "popover" || family === "dropdown-menu") && typeof MutationObserver !== "undefined" ? new MutationObserver(wake) : null
+  const writeSize = () => {
+    const now = positionRectOf(registry, family), was = placed
+    still++
+    if (now?.width && was) {
+      const { side } = node.dataset, taller = now.height - was.height
+      grow("anchor-width", now.width - was.width)
+      grow("anchor-height", taller)
+      if (taller && typeof settings().collisionPadding === "number") grow("available-height", side === "bottom" ? was.bottom - now.bottom : side === "top" ? now.top - was.top : 0)
+      placed = now
+    }
+    frame = still < STILL_FRAMES ? requestAnimationFrame(writeSize) : 0
+  }
+  const wake = () => { cancelAnimationFrame(frame); still = 0; writeSize() }
+  const changed = family === "tooltip" ? null : new MutationObserver(wake)
   changed?.observe(node.ownerDocument.body, { subtree: true, childList: true, characterData: true, attributes: true })
   // 頁面內容沒改也會變寬的:滑過那一列才出現的按鈕(滑鼠移到清單上就收回)、晚一點才開始的過場與動畫
   for (const type of changed ? MOVES : []) node.ownerDocument.addEventListener(type, wake, true)
@@ -251,12 +262,12 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   const judge = () => {
     const { enabled, collisionPadding } = settings()
     const anchor = anchorOf(registry)
+    // DS 認定的「Radix 定位用的那一個」(第 1 關判它;也拿來跟 Radix 自己量到的錨點比,見下方)。不判看不看得到時也要記
+    const reference = placed = positionRectOf(registry, family)
     follow(anchor?.element ?? null)
     if (!enabled) { unmark(node); return }
     if (!anchor) return
     const viewport = viewportOf(node)
-    // DS 認定的「Radix 定位用的那一個」(第 1 關判它;也拿來跟 Radix 自己量到的錨點比,見下方)
-    const reference = positionRectOf(registry, family)
     const position = reference ?? anchor.rect
     const hidden = outsidePaddedViewport(position, viewport, collisionPadding)
       || coverAnchorHidden(anchor.rect, viewport, anchor.element ? clipEdgesOf(anchor.element) : [])

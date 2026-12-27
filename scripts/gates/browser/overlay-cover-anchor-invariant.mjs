@@ -42,6 +42,7 @@
  *            F-wider-quiet:開著時觸發元素自己變寬、變窄(欄位裡打字)→ 浮層的最小寬跟著變,頁面不收到「ResizeObserver loop」錯誤(BL-1375)。
  *            F-taller-quiet:開著時觸發元素自己變高、變矮(選的標籤換到第二列)→ 放不下的選單、名片跟著剩下的地方變矮變高,頁面不收到同一種錯誤(BL-1450)。
  *            F-scroll-quiet:同上,浮層裡面有捲動區的(小窗的內文,含關掉避讓、各邊各給留白;小窗裡的 ScrollArea;多選、多人欄位的清單)→ 一樣不收到(BL-1450)。
+ *            F-scroll-hover-quiet:同上,滑鼠停在浮層上(套件的捲軸滑過才掛,它自己也看捲動區的大小);多選、多人再各真的點五個選項,標籤換列 → 一樣不收到(BL-1450)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *         T  導覽提示(Coachmark 多步)按「下一步」,下一個目標不在畫面上 → 先捲到看得到,卡片看得到、焦點在卡片裡、內文沒有被壓矮(coachmark.spec.md「目標在畫面外」)。
  *            T-page:整頁捲、上下各一條黏住的 64px(第 2 步卡片帶產品自己的 id,第 3 步 `id={undefined}`),走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方;T-corner-id:沒有目標、開在角落的卡片也接產品給的 id。
@@ -170,24 +171,31 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /const clips = overflowApplies\(style\)/, 'const clips = true'),
   },
   {
-    id: 'watch-while-trigger-resizes',
-    what: '觸發元素變大小的那一輪還看著浮層 —— Floating UI 在通知裡把可用高改小、浮層跟著變矮,頁面收到「ResizeObserver loop」錯誤(BL-1450;寬由 lib/overlay-anchor-visibility.ts 先寫,量不到這一行)',
-    file: 'lib/overlay-placement.ts',
-    expectRed: ['F-taller-quiet', 'F-scroll-quiet'],
-    apply: (src) => replaceOnce(src, /\n {8}observer\.unobserve\(node\)/, ''),
+    id: 'room-after-notice',
+    what: '觸發元素變高時等尺寸通知才把剩下的高寫給浮層 —— 浮層在通知裡變矮,頁面收到「ResizeObserver loop」錯誤(BL-1450)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-taller-quiet', 'F-scroll-hover-quiet'],
+    apply: (src) => replaceOnce(src, /\n {6}if \(taller && typeof [^\n]*/, ''),
+  },
+  {
+    id: 'flip-after-notice',
+    what: '不先寫錨點的高 —— 浮層在上方、觸發元素變矮時剩下的高沒有變,換回下方要等到尺寸通知裡才判,頁面收到「ResizeObserver loop」錯誤(BL-1450)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-scroll-hover-quiet'],
+    apply: (src) => replaceOnce(src, /\n {6}grow\("anchor-height", taller\)/, ''),
   },
   {
     id: 'scroll-watch-keeps-on',
-    what: '浮層裡的捲動區在定位那一輪照樣看著自己的大小 —— 浮層跟著變矮,頁面收到「ResizeObserver loop」錯誤(BL-1450)',
+    what: '各邊各給留白的浮層裡,捲動區在定位那一輪照樣看著自己的大小 —— 浮層跟著變矮,頁面收到「ResizeObserver loop」錯誤(BL-1450)',
     file: 'lib/watch-scrollable.ts',
-    expectRed: ['F-scroll-quiet'],
+    expectRed: ['F-scroll-quiet', 'F-scroll-hover-quiet'],
     apply: (src) => replaceOnce(src, /\n {2}changed\.observe\(region\.closest\([^\n]*/, ''),
   },
   {
     id: 'width-after-notice',
-    what: '觸發元素變寬時等尺寸通知才把寬度寫給浮層(2026-12-27 前)—— 浮層在通知裡變寬,頁面收到「ResizeObserver loop」錯誤(BL-1375)',
+    what: '觸發元素變大小時等尺寸通知才把寬、高寫給浮層(2026-12-27 前)—— 浮層在通知裡變寬、變矮,頁面收到「ResizeObserver loop」錯誤(BL-1375、BL-1450)',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: ['F-wider-quiet'],
+    expectRed: ['F-wider-quiet', 'F-taller-quiet', 'F-scroll-hover-quiet'],
     apply: (src) => replaceOnce(src, /\n {2}changed\?\.observe\([^\n]*/, ''),
   },
   {
@@ -469,9 +477,9 @@ const deep = (el) => Array.from({ length: 12 }).reduce((x) => <div>{x}</div>, el
 const PROJECTS = Array.from({ length: 40 }, (_, i) => ({ value: 'v' + i, label: '專案 ' + i })), TEAM = PROJECTS.map((o, i) => ({ id: o.value, name: '同事 ' + i }))
 const PANELS = { 'popover': {}, 'popover-no-avoid': { avoidCollisions: false }, 'popover-own-padding': { collisionPadding: { top: 20, bottom: 30, left: 8, right: 8 } }, 'popover-scroll-area': {} }
 function Grows({ kind, high }) {
-  const rows = PROJECTS.map((o) => <p key={o.value}>{o.label}</p>), tags = Math.round((high - 32) / 28) * 3 + 1
-  const field = kind === 'tags' ? <Combobox multiple wrap defaultOpen width={200} aria-label="專案" options={PROJECTS} value={PROJECTS.slice(0, tags).map((o) => o.value)} onChange={() => {}} />
-    : kind === 'people' ? <PeoplePicker multiple wrap multiDisplay="pill" defaultOpen width={200} aria-label="成員" people={TEAM} value={TEAM.slice(0, tags)} onChange={() => {}} />
+  const [picked, setPicked] = React.useState(null), rows = PROJECTS.map((o) => <p key={o.value}>{o.label}</p>), tags = Math.round((high - 32) / 28) * 3 + 1
+  const field = kind === 'tags' ? <Combobox multiple wrap defaultOpen width={200} aria-label="專案" options={PROJECTS} value={picked ?? PROJECTS.slice(0, tags).map((o) => o.value)} onChange={setPicked} />
+    : kind === 'people' ? <PeoplePicker multiple wrap multiDisplay="pill" defaultOpen width={200} aria-label="成員" people={TEAM} value={picked ?? TEAM.slice(0, tags)} onChange={setPicked} />
     : <Popover defaultOpen><PopoverTrigger asChild><button style={{ width: 200, height: high }}>篩選</button></PopoverTrigger><PopoverContent aria-label="篩選" {...PANELS[kind]}>{kind === 'popover-scroll-area' ? <ScrollArea style={{ maxHeight: 'var(--radix-popper-available-height)' }}>{rows}</ScrollArea> : <PopoverBody>{rows}</PopoverBody>}</PopoverContent></Popover>
   return <div data-grows="" style={{ position: 'absolute', left: 300, top: 280 }}>{deep(field)}</div>
 }
@@ -898,27 +906,37 @@ async function runChecks(page, only) {
 
   // F:浮層裡的捲動區也看著自己的大小(放不放得下)。每一種都要真的變高變矮
   const scrolling = []
-  for (const kind of ['popover', 'popover-no-avoid', 'popover-own-padding', 'popover-scroll-area', 'tags', 'people']) {
+  for (const kind of ['popover', 'popover-no-avoid', 'popover-own-padding', 'popover-scroll-area', 'tags', 'people', 'tags-picked', 'people-picked']) for (const hover of kind.endsWith('-picked') ? [true] : [false, true]) {
+    await page.mouse.move(2, 2)
     await page.evaluate(() => window.__scene(null))
     await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-    await page.evaluate((x) => window.__scene(x), { grows: kind, high: 32 })
-    scrolling.push(await page.evaluate(async (kind) => {
-      const frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((next) => requestAnimationFrame(next)) }
-      const high = (el) => Math.round(el.getBoundingClientRect().height)
-      await frames(20)
-      let loops = 0; const heights = [], hear = (e) => { if (/ResizeObserver loop/.test(e.message)) loops++ }
-      window.addEventListener('error', hear)
-      for (const to of [60, 116, 32]) {
-        window.__scene({ grows: kind, high: to })
-        await frames(5)
-        heights.push([high(document.querySelector('[data-grows]')), high(document.querySelector('[data-radix-popper-content-wrapper]'))])
-      }
-      window.removeEventListener('error', hear)
-      return { kind, loops, heights }
-    }, kind))
+    const [grows, real] = kind.split('-picked')
+    await page.evaluate((x) => window.__scene(x), { grows, high: 32 })
+    const read = (frames) => page.evaluate(async (frames) => {
+      for (let i = 0; i < frames; i++) await new Promise((next) => requestAnimationFrame(next))
+      const shell = document.querySelector('[data-radix-popper-content-wrapper]'), box = shell.getBoundingClientRect()
+      return { x: box.x + box.width / 2, y: box.y + 60, bars: shell.querySelectorAll('[data-orientation][data-state]').length, high: [document.querySelector('[data-grows]').getBoundingClientRect().height, box.height].map(Math.round) }
+    }, frames)
+    const at = await read(20)
+    if (hover) { await page.mouse.move(at.x, at.y); await page.mouse.move(at.x + 3, at.y + 3) }
+    const { bars } = await read(30), heights = []
+    if (hover && !/^popover(-no-avoid|-own-padding)?$/.test(grows) && !bars) throw new InstrumentError(`F-scroll-hover-quiet 前提沒成立:滑鼠停上去捲軸要出來(${kind})`)
+    await page.evaluate(() => { window.__loops = 0; window.__hear ??= (window.addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }), true) })
+    if (real === undefined) for (const high of [60, 116, 32]) {
+      await page.evaluate((x) => window.__scene(x), { grows, high })
+      heights.push((await read(5)).high)
+    } else for (let i = 1; i <= 5; i++) {
+      await page.locator('[role=option]').nth(i).click({ timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`點不到第 ${i + 1} 個選項(${kind})`) })
+      heights.push((await read(12)).high)
+    }
+    scrolling.push({ kind, hover, real: real !== undefined, loops: await page.evaluate(() => window.__loops), heights })
   }
-  if (!scrolling.every(({ heights: [a, b, c] }) => b[0] > a[0] && a[0] > c[0] && a[1] < c[1] && b[1] < c[1])) throw new InstrumentError(`F-scroll-quiet 前提沒成立:觸發元素變高時浮層要跟著變矮(${JSON.stringify(scrolling)})`)
-  check('F-scroll-quiet', 'contract', '裡面有捲動區的浮層(小窗、多選、多人的清單)開著時觸發元素變高、變矮 → 頁面收到 0 次「ResizeObserver loop」錯誤', scrolling.every((w) => w.loops === 0), scrolling)
+  await page.mouse.move(2, 2)
+  if (!scrolling.every(({ real, heights: [a, b, c, , e] }) => real ? e[0] > a[0] && e[1] < a[1] : b[0] > a[0] && a[0] > c[0] && a[1] < c[1] && b[1] < c[1])) throw new InstrumentError(`F-scroll-quiet 前提沒成立:觸發元素變高時浮層要跟著變矮(${JSON.stringify(scrolling)})`)
+  for (const [id, hover, how] of [['F-scroll-quiet', false, ''], ['F-scroll-hover-quiet', true, ',滑鼠停在上面、真的點選項']]) {
+    const rows = scrolling.filter((w) => w.hover === hover)
+    check(id, 'contract', `裡面有捲動區的浮層(小窗、多選、多人的清單)開著時觸發元素變高、變矮${how} → 頁面收到 0 次「ResizeObserver loop」錯誤`, rows.every((w) => w.loops === 0), rows)
+  }
 
   // F:進場動畫中就開了子選單。停歪與否看最後一格算到哪,不是每次都歪(修前約一半)→ 開 15 次,次次都要對
   await page.emulateMedia({ reducedMotion: 'no-preference' })

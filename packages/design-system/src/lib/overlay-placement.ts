@@ -85,14 +85,17 @@ interface Options {
 /** 由 DS 判開哪一側(左右兩側都放不下要不要改擺、上下側要不要換邊):consumer 沒有關掉避讓、也沒有各邊各給的才判 */
 const judgesSide = (o: Options) => (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number"
 
+/** Radix 每次定位寫在外殼上的一個大小;還沒定位過 = 沒有值 → NaN */
+export const popperSize = (wrapper: HTMLElement | null, name: string): number => parseFloat(wrapper?.style.getPropertyValue(`--radix-popper-${name}`) ?? "")
+
 /** 定位框被 Radix 挪動(寫在外殼的 style)、開關狀態變了(收到一半又打開)、或視窗換大小 → 呼叫 `onChange`。擺放與「錨點看不看得到」(lib/overlay-anchor-visibility.ts)同一支 */
 export function watchPopper(node: HTMLElement, onChange: () => void): () => void {
   const win = node.ownerDocument.defaultView
-  const moved = typeof MutationObserver === "undefined" ? null : new MutationObserver(onChange)
-  if (node.parentElement) moved?.observe(node.parentElement, { attributes: true, attributeFilter: ["style"] })
-  moved?.observe(node, { attributes: true, attributeFilter: ["data-state"] })
+  const moved = new MutationObserver(onChange)
+  if (node.parentElement) moved.observe(node.parentElement, { attributes: true, attributeFilter: ["style"] })
+  moved.observe(node, { attributes: true, attributeFilter: ["data-state"] })
   win?.addEventListener("resize", onChange)
-  return () => { moved?.disconnect(); win?.removeEventListener("resize", onChange) }
+  return () => { moved.disconnect(); win?.removeEventListener("resize", onChange) }
 }
 
 /** 首選就在上下側、要由 DS 判換不換邊 */
@@ -138,7 +141,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   const [placement, setPlacement] = React.useState<ResolvedOverlayPlacement | null>(null)
   const latest = React.useRef({ ...options, active })
   latest.current = { ...options, active }
-  const watching = React.useRef<{ node: HTMLElement; anchor: Element | null; sizes: ResizeObserver | null; stop: () => void } | null>(null)
+  const watching = React.useRef<{ node: HTMLElement; stop: () => void } | null>(null)
   const unwatch = React.useCallback(() => { watching.current?.stop(); watching.current = null }, [])
   const nodeRef = React.useRef<HTMLElement | null>(null)
   const openHeight = React.useRef<OpenHeight | null>(null)
@@ -148,11 +151,6 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     const reference = o.active && node?.isConnected ? o.reference(node) : null
     // 錨點沒有版面(量到 0×0)時不拿來做決定(overlay-geometry.ts OVERLAY_HIDE_WHEN_DETACHED)
     const viewport = reference?.laidOut ? viewportOf(node!) : null
-    const watch = watching.current
-    if (watch && reference?.element && watch.anchor !== reference.element) {
-      if (watch.anchor) watch.sizes?.unobserve(watch.anchor)
-      watch.sizes?.observe((watch.anchor = reference.element))
-    }
     let ownCap = false
     let next: ResolvedOverlayPlacement | null = null
     if (node && reference && viewport) {
@@ -168,7 +166,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
       openHeight.current = open
       open.closing = closing
       // Radix 還沒擺過(外殼上沒有可用高)→ 高還不算數:第一次提交常比停下後高(選項清單的搜尋列下一輪才收掉),記下來就會開錯邊
-      const cap = parseFloat(node.parentElement?.style.getPropertyValue(OVERLAY_AVAILABLE_HEIGHT_VAR) ?? "")
+      const cap = popperSize(node.parentElement, "available-height")
       const placed = !Number.isNaN(cap)
       const remember = (height: number) => (placed ? (open.tallest = Math.max(open.tallest, height)) : height)
       if (opensVertically(o) && placed) {
@@ -199,24 +197,13 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     // 重繪時先掛 null 再掛回同一個節點 → 監看沿用、不重建(重建會把「第一次通知」又算一次)
     if (watching.current?.node === node) return evaluate()
     unwatch()
-    const stop = watchPopper(node, evaluate)
-    // 自己變大小的那一格就換好位置:等 React 排到下一格的話,那一格會畫出「已經變長、還在舊位置」。只有這裡同步換 —— ResizeObserver 一格只通知一輪,不會在同一格裡追個沒完
+    // 自己變大小的那一格就換好位置:等 React 排到下一格的話,那一格會畫出「已經變長、還在舊位置」。
+    // 外殼被改樣式時也一樣:觸發元素變大小時 `overlay-anchor-visibility.ts` 在版面算之前就寫,這時換好邊,尺寸通知裡就沒有東西再變。判定只看錨點與大小,結果沒變就不重畫,不會在同一格裡追個沒完
     const resized = () => flushSync(evaluate)
-    // 觸發元素變大小 → 這一輪先不看浮層,下一格再接著看:Floating UI 這時在通知裡改浮層的寬,瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤
-    // (Floating UI 自己也這樣做:https://github.com/floating-ui/floating-ui/blob/%40floating-ui/dom%401.8.1/packages/dom/src/autoUpdate.ts)。掛上時的第一次通知不算變大小
-    let started = false
-    let again = 0
-    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver((entries, observer) => {
-      if (started && entries.some((entry) => entry.target !== node)) {
-        observer.unobserve(node)
-        cancelAnimationFrame(again)
-        again = requestAnimationFrame(() => observer.observe(node))
-      }
-      started = true
-      resized()
-    })
+    const stop = watchPopper(node, resized)
+    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resized)
     sizes?.observe(node)
-    watching.current = { node, anchor: null, sizes, stop: () => { stop(); cancelAnimationFrame(again); sizes?.disconnect() } }
+    watching.current = { node, stop: () => { stop(); sizes?.disconnect() } }
     evaluate()
   }, [evaluate, unwatch])
   // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣
