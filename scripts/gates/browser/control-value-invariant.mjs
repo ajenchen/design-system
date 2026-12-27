@@ -9,6 +9,7 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#單選 vs 多選 「打開之後才出現的,出現時反白補放到它、捲到看得見」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「用滑鼠、鍵盤或打字打開都通知一次,收起也一次」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#欄位內搜尋框的寬度 「欄位內搜尋框的最小寬 = **打的字的寬 + 插入點**,空的時候只剩插入點」
+ * @implements packages/design-system/src/components/Input/input.spec.md#寬度(`width`;Auto-width AR46,2026-04-21) 「寬度上限 = 父容器可用寬(wrapper `inline-flex w-auto max-w-full`);超過後 input 不再增寬」
  * @gate-contract
  *   保證: 控件的值怎麼顯示、怎麼改。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
@@ -20,6 +21,7 @@
  *        單選清單已選的那一項打開之後才出現(late-*:選項晚到、先到一部分、打開才重抓、值晚到):Enter / 空白 / Tab 都不改值、那一列看得見;使用者搬過反白、滑過選項、打過字就照他的。
  *        下拉欄位的開關通知(told-*:Select、Combobox、PeoplePicker):點、Enter、空白、↓、打字打開各恰一次「開」,Esc、選完、清除 × 收起各恰一次「關」,關著再按 Esc 不通知。
  *        Combobox 換行又在欄位內搜尋(wrap-caret):標籤剛好佔滿最後一列時,點進去看得到插入點(染紅後數像素),欄位高與不可搜尋時相同(不多一列)。
+ *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *        量字的兩列(group-names 窄到換行、wrap-caret 標籤佔滿一列)靠中文字寬把版面撐成要量的樣子,先確認中文由真的中文字型畫(probeCjkFont);不成立 = 儀器失效。
@@ -399,5 +401,39 @@ process.exitCode = sliderExit || await runSourceRows({
       apply: (s) => replaceOnce(s, /marginLeft: -tagAreaGap - 2, minWidth: 2/, 'marginLeft: -tagAreaGap, minWidth: 0') },
     { id: 'wrap-caret-own-line', group: 'wrap-caret', what: '空的搜尋框留了寬卻沒有往前疊,多出一列空白', file: 'components/Combobox/combobox.tsx', red: ['wrap-caret'],
       apply: (s) => replaceOnce(s, /marginLeft: -tagAreaGap - 2, minWidth: 2/, 'marginLeft: -tagAreaGap, minWidth: 2') },
+  ],
+})
+
+// ── 依內容寬:值很長時最多跟容器一樣寬(input.spec.md「寬度」)──
+const HUG_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Input } from '@/design-system/components/Input/input'
+import { Select } from '@/design-system/components/Select/select'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+const noop = () => {}
+const LONG = '採購單 PO-1001 九月供應商對帳與付款作業總表第二版修訂', PLACES: Record<string, any> = { 一句話中間: [{}, '改名 '], 單獨一塊: [{}, null], 直排靠左: [{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }, null], 橫排: [{ display: 'flex' }, <span key="t">改名</span>] }
+const HUGS: Record<string, (value: string) => React.ReactNode> = {
+  輸入框: (value) => <Input width="hug" value={value} onChange={noop} />, 輸入框唯讀: (value) => <Input width="hug" mode="readonly" value={value} onChange={noop} />, 輸入框檢視: (value) => <Input width="hug" mode="view" value={value} />, 帶字數: (value) => <Input width="hug" showCount value={value} onChange={noop} />,
+  下拉: (value) => <Select width="hug" options={[{ value: 'a', label: value }]} value="a" />, 單人: (value) => <PeoplePicker width="hug" people={[{ id: 'a', name: value }]} value={{ id: 'a', name: value }} />,
+}
+const Hugs = () => <>{Object.entries(HUGS).flatMap(([kind, make]) => Object.entries(PLACES).flatMap(([place, [style, lead]]) => [[LONG, 'long'], ['九月', 'short']].map(([value, size]) => <div key={kind + place + size} data-hug={[kind, place].join('|')} data-size={size} style={{ width: 240, marginBottom: 8, ...style }}>{lead}{make(value)}</div>)))}</>
+const root = createRoot(document.getElementById('root')!)
+;(window as any).__show = () => root.render(<TooltipProvider><div data-case="hug"><Hugs /></div></TooltipProvider>)
+root.render(<p data-harness-ready="">ready</p>)
+`
+const hugRow = { id: 'hug-room', group: 'hug-room', show: 'hug', what: '依內容寬:值很長時最多跟容器一樣寬,值很短時照內容寬;夾在一句話中間、單獨一塊、直排、橫排', run: async ({ page }) => {
+  const got = await page.evaluate(() => [...document.querySelectorAll('[data-hug]')].map((box) => { const r = box.lastElementChild.getBoundingClientRect(), b = box.getBoundingClientRect(); return { name: box.dataset.hug, size: box.dataset.size, over: Math.round(r.right - b.right), width: Math.round(r.width), room: Math.round(b.width) } }))
+  const bad = got.filter((c) => c.over > 0 || (c.size === 'short' ? c.width > c.room / 2 : c.width < c.room / 2))
+  return [got.length === 48 && bad.length === 0, bad.length ? bad.map((c) => `「${c.name}」${c.size === 'long' ? '長' : '短'}字寬 ${c.width}、超出 ${c.over}`).join(';') : `${got.length} 格都對`]
+} }
+const recapped = (id, to) => (s) => { const next = s.replaceAll("'inline-flex w-auto max-w-full'", to); if (next === s) throw new Error(`SELFTEST-STALE ${id}`); return next }
+process.exitCode ||= await runSourceRows({
+  name: 'hug-room', harness: HUG_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
+  rows: [hugRow],
+  mutants: [
+    { id: 'hug-no-cap', group: 'hug-room', what: '依內容寬的輸入框沒有上限(修前)', file: 'components/Input/input.tsx', red: ['hug-room'], apply: recapped('hug-no-cap', "'inline-flex w-auto'") },
+    { id: 'hug-as-fill', group: 'hug-room', what: '依內容寬的輸入框變成撐滿', file: 'components/Input/input.tsx', red: ['hug-room'], apply: recapped('hug-as-fill', "'w-full'") },
   ],
 })
