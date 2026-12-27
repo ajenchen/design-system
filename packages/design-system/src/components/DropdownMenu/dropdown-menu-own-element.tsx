@@ -34,7 +34,7 @@ const takesRef = (type: unknown): boolean =>
 const holdsRow = (own: OwnElement) => takesRef(own.type) && (typeof own.type === 'string' || own.props.children != null)
 
 /** React 19 的 ref 在 props、18 在元素上;讀錯那一邊會警告。 */
-const refOf = (own: OwnElement) => (parseInt(React.version, 10) >= 19 ? own.props.ref : (own as { ref?: React.Ref<unknown> }).ref)
+export const refOf = (own: React.ReactElement<{ ref?: React.Ref<unknown> }>) => (parseInt(React.version, 10) >= 19 ? own.props.ref : (own as { ref?: React.Ref<unknown> }).ref)
 /** 值是函式(React Router `<NavLink>` 的 children / className / style)→ 仍是函式,對它回的東西做同一件事。 */
 const through = (value: unknown, change: (result: unknown) => unknown) =>
   typeof value === 'function' ? (...args: unknown[]) => change((value as AnyFunction)(...args)) : change(value)

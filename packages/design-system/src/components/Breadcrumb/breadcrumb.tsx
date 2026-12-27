@@ -8,6 +8,7 @@ import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy
 import { TruncatedText, type TruncatedTextProps } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+import { refOf } from '@/design-system/components/DropdownMenu/dropdown-menu-own-element'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -100,6 +101,32 @@ function itemsLinkLabel(link: React.ReactElement<{ children?: React.ReactNode }>
  *
  * ── 詳見 breadcrumb.spec.md ──
  */
+
+// ── 收進「⋯」的那一層 ────────────────────────────────────────────────────────
+
+/** `BreadcrumbItem` 裡的連結:認元件本身;包過一層的看它收不收 `href` / `asChild` */
+const isLinkElement = (node: React.ReactNode): node is React.ReactElement<BreadcrumbLinkProps> =>
+  React.isValidElement<BreadcrumbLinkProps>(node) && (node.type === BreadcrumbLink || node.props.href != null || (node.props.asChild === true && React.isValidElement(node.props.children)))
+
+/**
+ * 選單項就是那個連結,`items` 與手寫子項同一支。`BreadcrumbLink` 收到的整包(事件、`target`、`data-*`、ref …)都交給選單項,由它合到連結上,
+ * 不逐一抄:2026-12-27 前只抄 `href` 與字,產品寫的 `onClick`、`target` 一收起來就不見。規則與出處 breadcrumb.spec.md「自動折疊」。
+ * 不帶的只有麵包屑自己的樣子(`className`);圖示由選單畫。沒有 `href` 也沒有 `onClick` 的那一層展開時就不能點 → 停用項。
+ */
+function collapsedItem(link: React.ReactElement<BreadcrumbLinkProps>, key: string): React.ReactElement {
+  const { asChild, startIcon, className: _look, children, onClick, ...rest } = link.props
+  const Plain = rest.href == null ? 'span' : 'a'
+  const own = asChild && React.isValidElement<{ onClick?: React.MouseEventHandler<HTMLAnchorElement> }>(children) ? children
+    : rest.href != null || onClick ? <Plain>{children}</Plain> : null
+  const shared = { ...(rest as object), ref: refOf(link) as React.Ref<HTMLDivElement>, startIcon }
+  if (!own) return <DropdownMenuItem key={key} {...shared} disabled>{children}</DropdownMenuItem>
+  // onClick 接在元素自己的後面(順序同展開時的 Slot),不交給選單項:它擋掉換頁(`preventDefault`)時,選單項會當成「不選」而不收
+  return (
+    <DropdownMenuItem key={key} {...shared} asChild>
+      {onClick ? React.cloneElement(own, { onClick: (event) => { own.props.onClick?.(event); onClick(event) } }) : own}
+    </DropdownMenuItem>
+  )
+}
 
 // ── Size context ─────────────────────────────────────────────────────────────
 
@@ -262,16 +289,7 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
                   <BreadcrumbEllipsis />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
-                  {entry.ellipsisOf.map((s, j) => (
-                    // asChild 項:label 就是消費者的連結元素(router Link / <a>),整個接進選單項(href / to / onClick 原樣保留),
-                    // 與下方組合寫法的收合路徑同一做法;2026-12-18 前一律外包 <a href> → <a> 套 <a>(有 href)
-                    // 或 <span>(選單項裡夾連結)
-                    s.asChild && React.isValidElement(s.label)
-                      ? <DropdownMenuItem key={j} asChild>{s.label}</DropdownMenuItem>
-                      : <DropdownMenuItem key={j} asChild={!!s.href}>
-                          {s.href ? <a href={s.href}>{s.label}</a> : <span>{s.label}</span>}
-                        </DropdownMenuItem>
-                  ))}
+                  {entry.ellipsisOf.map((s, j) => collapsedItem(<BreadcrumbLink href={s.href} asChild={s.asChild} startIcon={s.startIcon}>{s.label}</BreadcrumbLink>, `${j}`))}
                 </DropdownMenuContent>
               </DropdownMenu>
             </BreadcrumbItem>
@@ -334,35 +352,7 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
                 <BreadcrumbEllipsis />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
-                {collapsedItems.map((item, j) => {
-                  // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓):consumer BreadcrumbItem children 常包
-                  // `<BreadcrumbLink href>` = anchor button-like。直接放進 `<DropdownMenuItem>` 會 nested
-                  // interactive(menuitem within button violates HTML / a11y)。Fix:把實際 link 元素接到
-                  // menuitem `asChild`,對齊 declarative path canonical pattern。
-                  // 2026-07-19 fix(DA3 對抗稽核抓):原只讀 `c.props.href` → `<BreadcrumbLink asChild>
-                  //   <RouterLink to=…>` 這種(BreadcrumbLink 無 href、RouterLink child 帶 `to`)摺疊後
-                  //   dropdown 失去導航目標。修:asChild 時**保留整個 link 子元素**(RouterLink/<Link to>/<a>,
-                  //   含 to/href/onClick/state 全 forward,前端路由不退化成整頁重載);純 href 才重建 <a>。
-                  const innerChildren = (item.props as { children?: React.ReactNode }).children
-                  let menuChild: React.ReactNode | undefined  // 接進 menuitem(asChild)的實際 link 元素
-                  let label: React.ReactNode = innerChildren   // fallback:無 link 時的純內容
-                  flattenChildren(innerChildren).forEach((c) => {
-                    if (!React.isValidElement<{ href?: string; asChild?: boolean; children?: React.ReactNode }>(c)) return
-                    if (c.props.asChild && React.isValidElement(c.props.children)) {
-                      // BreadcrumbLink asChild → 實際 link = 其 child(RouterLink / <Link to> / <a>),整個保留
-                      menuChild = c.props.children
-                      const grand = (c.props.children.props as { children?: React.ReactNode }).children
-                      if (grand != null) label = grand
-                    } else if (c.props.href != null) {
-                      // BreadcrumbLink href → 重建 <a href>(對齊原 canonical，避免 nested interactive)
-                      menuChild = <a href={c.props.href}>{c.props.children}</a>
-                      if (c.props.children != null) label = c.props.children
-                    }
-                  })
-                  return menuChild
-                    ? <DropdownMenuItem key={`collapsed-${j}`} asChild>{menuChild}</DropdownMenuItem>
-                    : <DropdownMenuItem key={`collapsed-${j}`}>{label}</DropdownMenuItem>
-                })}
+                {collapsedItems.map((item, j) => collapsedItem(flattenChildren(item.props.children).filter(isLinkElement).pop() ?? <BreadcrumbLink>{item.props.children}</BreadcrumbLink>, `collapsed-${j}`))}
               </DropdownMenuContent>
             </DropdownMenu>
           </BreadcrumbItem>

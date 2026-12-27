@@ -389,8 +389,6 @@ export function crumbProblems(out) {
 export const ALLOW = [
   { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'node.props.children == null', why: '取連結的純文字(plainTextOf);false 子節點在下一層 plainTextOf 本來就回空字串,不決定畫不畫' },
   { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'content == null', why: 'items 寫法的 asChild 項取純文字決定要不要包截斷層;連結一定有字,false 不是可用的連結內容' },
-  { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'grand != null', why: '收合選單項的文字後備:有值才換,false 照樣畫不出東西,不多包容器' },
-  { file: 'packages/design-system/src/components/Breadcrumb/breadcrumb.tsx', expr: 'c.props.children != null', why: '同上一格(href 連結的文字後備)' },
   { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'v !== undefined', why: '開發期提醒列出「沒有盒子的連結」會忽略哪些參數,不決定畫面' },
   { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'v !== null', why: '同上一格' },
   { file: 'packages/design-system/src/components/Button/button.tsx', expr: 'slotLabel !== undefined', why: 'asChild 有沒有算出要包的字(wrapAsChildLabel 的回傳),不是產品傳的位置' },
