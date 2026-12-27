@@ -25,6 +25,7 @@
  *        放不下的每一格都多一個 Tab 停點(滑過就有全文),放得下的一格都沒有。
  *        瀏覽器字級不是 16(2026-12-27):字級 16 / 18 / 20 / 24 × 欄寬 160 / 320,單選、多選標籤、多人(標籤與多人另加停用、唯讀;唯讀沒有箭頭,看標籤那一格)的箭頭離外框右緣一樣遠(外框 1px + 0.75rem),
  *        輸入盒 160 到 700px 每 3px 一種寬,附件列的「+N」不超出內緣;寫死寬的多人欄(字級 20 寬 160 五位、字級 24 寬 232 八位)全部露出來;重新掛上、開著時才改字級都一樣。
+ *        輸入盒拖窄再放寬(2026-12-27):同一個輸入盒 640 → 100 → 300 → 640px,附件列每一步露幾個都跟用那個寬重新打開相同。
  *   紅: 任一格畫面違反 → 點名 story / 格子 / 第幾格 / 看得見幾顆 / +N / 空位多寬 / 下一顆要多寬,exit 1。
  *        建置裡有單行 Tag 列、卻不在 `STORIES` 清單裡的 story → 紅(清單漏了;清單只是「這些一定要有 Tag 列」的釘子,不是取樣)。
  *        0fe34e2e(修前)實跑:DataTable「專案排程全功能整合」標籤格 RDM-101 / RDM-105 點進編輯 —— 一般時序先畫一格空白、再畫「+2」才變對;
@@ -41,6 +42,7 @@
  *        (7) 掛上各算各的、掛上時外層貼齊內容的各算各的、改寬各算各的 → 各自剛好那幾種的排版次數跟著變多,必紅。
  *        (8) 量法換回整數、從 0 放大時照樣用畫面尺寸比、容差拿掉 → 前兩個漏、最後一個多冒,各自必紅。
  *        (9) 收起時抵銷的間隔改回直接記量到的 px → 可編輯的標籤與多人在字級 18 / 20 / 24 必紅;寫死的 4px 也拿去換算 → 停用、唯讀的標籤在 20 / 24 必紅;附件列的間距跟著字級放大 → 只有附件列紅;箭頭前的間隔寫死 8 → 只有寫死寬的多人欄紅。各自剛好那幾種。
+ *        (10) 附件列那一格只記最窄的那一次 → 輸入盒拖窄之後放寬也露不回來,必紅。
  *        story 沒渲染 / 等不到靜止 / 一格都沒取樣到 / 找不到要量的格子 / 清單裡的 story 沒有 Tag 列 / 掃描沒看到預期的三種狀態
  *        = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *
@@ -834,6 +836,44 @@ const FONT_MUTANTS = Object.freeze([
   { what: '附件列的間距跟著字級放大', file: 'components/AgentPanel/agent-panel.tsx', find: /style=\{\{ gap: TAG_ROW_GAP_PX \}\}/, put: "style={{ gap: '0.25rem' }}", kinds: ['附件列'], fonts: [18, 20, 24] },
 ])
 
+/** 附件列(AgentPanel 輸入盒)拖窄再放寬:露幾個都跟用那個寬重新打開相同(BL-1297)。欄位的有範例頁在拖,附件列只有它 */
+const FILES_WIDTHS = [640, 100, 300, 640]
+const FILES_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from './components/Tooltip/tooltip'
+import { AgentPromptInput } from './components/AgentPanel/agent-panel'
+const FILES = ['第三季對帳單.xlsx', '合約.pdf', '現場照片.png', '付款排程.xlsx', '會議記錄.docx', '報價單.pdf'].map((label) => ({ id: label, label })), noop = () => {}
+const root = createRoot(document.getElementById('root'))
+let mounted = 0
+window.__box = (width, remount) => flushSync(() => root.render(<TooltipProvider key={remount ? ++mounted : mounted}><div data-harness-ready style={{ width }}><AgentPromptInput value="" onValueChange={noop} onSubmit={noop} attachments={FILES} onRemoveAttachment={noop} /></div></TooltipProvider>))
+window.__box(640)`
+async function filesDragBack(mutate) {
+  const [code, css] = await Promise.all([bundleDsHarness({ root: ROOT, harness: FILES_HARNESS, harnessName: 'files-drag.tsx', mutate }), compileDsCss({ root: ROOT, extraSources: [FILES_HARNESS] })])
+  const browser = await launchBrowser()
+  try {
+    const page = await browser.newPage()
+    await mountHarness(page, code, '[data-harness-ready]')
+    await page.addStyleTag({ content: css })
+    const [dragged, fresh] = await page.evaluate(async (widths) => {
+      const walk = async (remount) => {
+        const out = []
+        for (const [i, width] of widths.entries()) {
+          window.__box(width, remount || i === 0)
+          for (let frame = 0; frame < 6; frame++) await new Promise((done) => requestAnimationFrame(done))
+          out.push([...document.querySelectorAll('[data-overflow-list] [data-tag-root]')].filter((tag) => tag.getClientRects().length).length)
+        }
+        return out
+      }
+      return [await walk(false), await walk(true)]
+    }, FILES_WIDTHS)
+    if (!(fresh[1] < fresh[2] && fresh[2] < fresh[0])) throw new InstrumentError(`附件列 ${FILES_WIDTHS.join(' / ')}px 重新打開各露 ${fresh.join(' / ')} 個:寬窄不同,露的個數沒有跟著變,量不到`)
+    return { dragged, fresh, off: FILES_WIDTHS.flatMap((width, i) => (dragged[i] === fresh[i] ? [] : [`輸入盒拖到 ${width}px(第 ${i + 1} 步):附件列露 ${dragged[i]} 個,用這個寬重新打開露 ${fresh[i]} 個`])) }
+  } finally {
+    await closeBrowserBetweenRounds(browser)
+  }
+}
+
 async function run({ build }) {
   requireStorybookBuild(build)
   const server = await startA11yStaticServer({ rootDirectory: build, defaultFile: 'iframe.html' })
@@ -912,6 +952,9 @@ async function run({ build }) {
         const fonts = await fontSweep(), off = fontProblems(fonts)
         findings.push(...off.map((x) => x.text))
         lines.push(`  ${off.length ? '✗' : '✓'} 瀏覽器字級 ${FONT_SIZES.join(' / ')}:${fonts.length} 種畫面、${fonts.reduce((n, x) => n + x.rows.length, 0)} 個欄位,箭頭位置不對 ${off.length} 個`)
+        const files = await filesDragBack()
+        findings.push(...files.off)
+        lines.push(`  ${files.off.length ? '✗' : '✓'} 輸入盒拖窄再放寬 ${FILES_WIDTHS.join(' → ')}px:附件列露 ${files.dragged.join(' → ')} 個,重新打開各露 ${files.fresh.join(' / ')} 個`)
         const counts = await batchLayouts(), red = batchRed(counts)
         for (const kind of red) findings.push(`[normal] 很多個多選欄位(${BATCH_KINDS[kind]}):排版次數跟著個數變多(${BATCH_COUNTS.map((n, k) => `${n} 個 ${counts[kind][k]} 次`).join('、')}),每一個各逼瀏覽器排版一次`)
         lines.push(`  ${red.length ? '✗' : '✓'} [normal] 多選欄位一起量,排版次數:${batchLine(counts)}`)
@@ -1126,6 +1169,12 @@ async function selftest({ build }) {
       const got = [...new Set(problems.map((x) => `${x.kind} ${x.font}`))].sort(), want = (m.fonts ? m.kinds.map((kind) => [kind, m.fonts]) : Object.entries(m.kinds)).flatMap(([kind, fonts]) => fonts.map((font) => `${kind} ${font}`)).sort()
       if (got.join() !== want.join()) bad.push(`(9) ${m.what}:應該剛好紅 ${want.join('、')},得到 ${got.join('、') || '沒有紅'}`)
       else console.log(`(9) ${m.what} → 紅 ${problems.length} 個:${problems[0].text}`)
+    }
+    // (10) 拖窄再放寬的對照組
+    {
+      const { off } = await filesDragBack((path, src) => (path.endsWith('lib/hug-room.ts') ? replaceOnce(src, /row\.px = layoutContentInlineSize\(row\.entry\.slot\)/, 'row.px = (row.entry.slot as any).__least = Math.min((row.entry.slot as any).__least ?? Infinity, layoutContentInlineSize(row.entry.slot))') : src))
+      if (off.length !== 2) bad.push(`(10) 附件列那一格只記最窄的那一次:應該剛好放寬的兩步紅,得到 ${off.join(' / ') || '沒有紅'}`)
+      else console.log(`(10) 附件列那一格只記最窄的那一次 → 紅:${off.join(' / ')}`)
     }
     // (7) 一起量的對照組:三種各拿掉一個條件,剛好那一種的次數跟著變多
     for (const m of BATCH_MUTANTS) {
