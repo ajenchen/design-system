@@ -76,7 +76,7 @@
  *   O4 className / style 寫成函式(NavLink):兩個都套用得到(judgeFunctionStyled)
  *   RM 選單開著、焦點(或滑鼠)停在一項上,產品這時把它拿掉(權限變了、藏起來、變成停用)→ 焦點接到該接的那一項、不掉到頁面,再按 ↓ 走得動(REMOVAL_CASES;judgeItemRemoval)。
  *      修前(0.1.0-beta.168 前)除了鎖焦點的選單都掉到頁面、方向鍵從此不動。不用 story:DS 原始碼直接打包進空白頁
- *   PR 選單蓋住指標打開時,打開它的那一下放開(滑鼠、手指、右鍵選單長按)→ 沒選到項目、選單留著;按住拖到某一項再放開 → 選那一項(PRESS_CASES;judgeOpeningPress)。
+ *   PR 選單蓋住指標打開時,打開它的那一下放開(滑鼠、手指、右鍵選單長按)→ 沒選到項目、選單留著(項目自己接 onClick 的也沒跑到,外面只認「點外面」的浮層照樣關);按住拖到某一項再放開 → 選那一項(PRESS_CASES;judgeOpeningPress)。
  *      0.1.0-beta.168 前下拉選單的滑鼠與手指、右鍵選單的長按都會選到指標底下那一項。下拉選單自己給 id(產品可以給),右鍵選單不給。不用 story:DS 原始碼直接打包進空白頁
  * 對照組(--selftest):在頁面上掛 capture 監聽把舊行為造回來 ——
  *   Tab 被吞(= Radix 擋 Tab)、Esc 改成「點外面」(= 一次全關)、浮鈕選單**卸載後**下一個 macrotask 把焦點搶回浮鈕
@@ -215,10 +215,10 @@ export function judgeItemRemoval({ before, from, frames, down, expected }) {
   return frames.every((at) => at === expected.to) && down === expected.down ? 'pass' : 'fail'
 }
 
-/** 打開選單的那一下放開:`under` = 放開前指標底下是不是選單(拖選時 = 那一項),不是就沒量到;`picked` = 選到幾項 */
-export function judgeOpeningPress({ under, picked, openAfter, expected }) {
+/** 打開選單的那一下放開:`under` = 放開前指標底下是不是選單(拖選時 = 那一項),不是就沒量到;`picked` = 選到幾項;`outsideAfter` = 外面的浮層還開著幾個 */
+export function judgeOpeningPress({ under, picked, openAfter, outsideAfter = 0, expected }) {
   if (under !== true || unmeasured(picked) || unmeasured(openAfter)) return 'instrument'
-  return picked === expected.picked && openAfter === expected.openAfter ? 'pass' : 'fail'
+  return picked === expected.picked && openAfter === expected.openAfter && outsideAfter === (expected.outsideAfter ?? 0) ? 'pass' : 'fail'
 }
 
 // ── 打開選單的那一下放開(PR):DS 原始碼直接打包進空白頁;項目寬到左右放不下、多到上下放不下 → 選單蓋住指標 ──
@@ -230,9 +230,13 @@ import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Button } from '@/design-system/components/Button/button'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
+import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 const files = Array.from({ length: 30 }, (_, i) => <DropdownMenuItem key={i} onSelect={() => { window.__picked++ }}>{'第三季各區業績與成本分析報告(含附件與會議紀錄)'.repeat(4) + (i + 1)}</DropdownMenuItem>)
 const MENUS = {
   下拉: <DropdownMenu><DropdownMenuTrigger asChild><Button data-press>最近開過的檔案</Button></DropdownMenuTrigger><DropdownMenuContent id="recent-files" side="right">{files}</DropdownMenuContent></DropdownMenu>,
+  // 項目自己接 onClick(不走 onSelect);旁邊開著一個只認「點外面」的浮層(產品擋掉了「焦點移走就關」)
+  自己接: <><Popover defaultOpen><PopoverTrigger asChild><button type="button">來源</button></PopoverTrigger><PopoverContent data-outside aria-label="來源" onFocusOutside={(event) => event.preventDefault()}>來源清單</PopoverContent></Popover>
+    <DropdownMenu><DropdownMenuTrigger asChild><Button data-press>最近開過的檔案</Button></DropdownMenuTrigger><DropdownMenuContent side="right">{files.map((file) => React.cloneElement(file, { onSelect: undefined, onClick: file.props.onSelect }))}</DropdownMenuContent></DropdownMenu></>,
   右鍵: <ContextMenu><ContextMenuTrigger asChild><button type="button" data-press>合約.pdf</button></ContextMenuTrigger><ContextMenuContent>{files}</ContextMenuContent></ContextMenu>,
 }
 const root = createRoot(document.getElementById('root')); let n = 0
@@ -240,16 +244,20 @@ window.__show = (menu) => { window.__picked = 0; flushSync(() => root.render(<To
 root.render(<p data-ready>空的</p>)
 `
 const PRESS_FILE = 'components/DropdownMenu/dropdown-menu-keyboard.ts'
-const STAYS = { picked: 0, openAfter: 1 }
+const STAYS = { picked: 0, openAfter: 1, outsideAfter: 0 }
+const PRESS_OWN = '下拉選單,項目自己接 onClick,手指點一下 → 沒跑到、留著,外面的浮層照樣關'
 const PRESS_CASES = [
   { name: '下拉選單,滑鼠按一下 → 沒選到、留著', menu: '下拉', by: '滑鼠', expected: STAYS },
   { name: '下拉選單,手指點一下 → 沒選到、留著', menu: '下拉', by: '手指', expected: STAYS },
+  { name: PRESS_OWN, menu: '自己接', by: '手指', expected: STAYS },
   { name: '右鍵選單,手指長按 → 沒選到、留著', menu: '右鍵', by: '手指', expected: STAYS },
-  { name: '下拉選單,按住拖到一項再放開 → 選那一項', menu: '下拉', by: '拖過去', expected: { picked: 1, openAfter: 0 } },
+  { name: '下拉選單,按住拖到一項再放開 → 選那一項', menu: '下拉', by: '拖過去', expected: { picked: 1, openAfter: 0, outsideAfter: 0 } },
 ]
 const PRESS_MUTANTS = [
-  { id: '下拉選單沒接上(修前)', apply: (src) => replaceOnce(src, /\n {6}ignoreOpeningRelease\(e\.[^\n]*/, ''), red: ['下拉選單,滑鼠按一下 → 沒選到、留著', '下拉選單,手指點一下 → 沒選到、留著'] },
-  { id: '只擋滑鼠放開,不擋手指放開後補的 click(修前的右鍵選單)', apply: (src) => replaceOnce(src, /\n {2}doc\.addEventListener\('click', onClick, true\)/, ''), red: ['下拉選單,手指點一下 → 沒選到、留著', '右鍵選單,手指長按 → 沒選到、留著'] },
+  { id: '下拉選單沒接上(修前)', apply: (src) => replaceOnce(src, /\n {6}ignoreOpeningRelease\(e\.[^\n]*/, ''), red: ['下拉選單,滑鼠按一下 → 沒選到、留著', '下拉選單,手指點一下 → 沒選到、留著', PRESS_OWN] },
+  { id: '只擋滑鼠放開,不擋手指放開後補的 click(修前的右鍵選單)', apply: (src) => replaceOnce(src, /\n {2}doc\.addEventListener\('click', onClick, true\)/, ''), red: ['下拉選單,手指點一下 → 沒選到、留著', PRESS_OWN, '右鍵選單,手指長按 → 沒選到、留著'] },
+  { id: '不擋冒泡,只讓 Radix 不選', apply: (src) => replaceOnce(src, /\n {4}event\.stopPropagation\(\)\n {4}doc\.body\.click\(\)/, ''), red: [PRESS_OWN] },
+  { id: '擋掉的那一下沒有改送給 body', apply: (src) => replaceOnce(src, /\n {4}doc\.body\.click\(\)/, ''), red: [PRESS_OWN] },
   { id: '只認沒有自己給 id 的選單(拿觸發鈕的 aria-controls 找就是這樣)', apply: (src) => replaceOnce(src, /\[role="menu"\]'\)\n/, `[role="menu"][id^="radix-"]')\n`), red: ['下拉選單,滑鼠按一下 → 沒選到、留著', '下拉選單,手指點一下 → 沒選到、留著'] },
   { id: '不看拖了多遠,放開一律不選', apply: (src) => replaceOnce(src, /< DRAG_ACTIVATION_DISTANCE_PX/, '< Infinity'), red: ['下拉選單,按住拖到一項再放開 → 選那一項'] },
 ]
@@ -280,8 +288,8 @@ export async function runOpeningPress({ repo, selftest, rec, launchBrowser, sett
         if (c.by === '手指') await touch('touchEnd')
         else await pr.mouse.up()
         await settle(pr, { frames: 20 })
-        const got = await pr.evaluate(() => ({ picked: window.__picked, openAfter: document.querySelectorAll('[role="menu"][data-state="open"]').length }))
-        rec(`PR${mutant ? `(${mutant.id})` : ''} ${c.name}`, judgeOpeningPress({ ...got, under, expected: c.expected }), `放開前指標底下${under ? '是一項' : '不是選單的項目'};選到 ${got.picked} 項,選單開著 ${got.openAfter} 層`, { sabotaged: !!mutant?.red.includes(c.name) })
+        const got = await pr.evaluate(() => ({ picked: window.__picked, openAfter: document.querySelectorAll('[role="menu"][data-state="open"]').length, outsideAfter: document.querySelectorAll('[data-outside][data-state="open"]').length }))
+        rec(`PR${mutant ? `(${mutant.id})` : ''} ${c.name}`, judgeOpeningPress({ ...got, under, expected: c.expected }), `放開前指標底下${under ? '是一項' : '不是選單的項目'};選到 ${got.picked} 項,選單開著 ${got.openAfter} 層,外面的浮層開著 ${got.outsideAfter} 個`, { sabotaged: !!mutant?.red.includes(c.name) })
       }
       mounted.dispose()
     }

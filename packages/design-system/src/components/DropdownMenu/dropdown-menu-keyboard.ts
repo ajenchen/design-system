@@ -218,7 +218,9 @@ type TriggerFocusHandlers = {
  * 右鍵選單進場滑進 8px(slide-in-from-left-2)、靠視窗底時被往上推(離視窗底 40px 右鍵,放開落在「刪除」)。這時項目會從兩條路被選到:
  *   滑鼠 — Radix MenuItem 對「不是在它身上按下」的 pointerup 補一個 click(menu dist/index.mjs `if (!isPointerDownRef.current) click()`)→ 擋 pointerup,
  *          在 document 捕捉階段 `preventDefault`,Radix 的 `composeEventHandlers` 看到 defaultPrevented 就不補;
- *   觸控 — pointerup 還在觸發點上,瀏覽器隨後補的 click 才落在選單上 → 擋那個 click。
+ *   觸控 — pointerup 還在觸發點上,瀏覽器隨後補的 click 才落在選單上 → 擋那個 click。只 `preventDefault` 不夠:Radix 不選了,產品寫在項目上的
+ *          `onClick`、項目自己的按鈕或連結照樣會跑,所以要擋冒泡;擋掉的那一下改送給 body(滑鼠在兩個東西上按下、放開時瀏覽器就是這樣送),
+ *          外面靠 click 判「點外面」的浮層照樣關。
  * 判準照「拖曳 vs 點擊」(AGENTS.md 失敗記憶索引):放開點離按下點不到拖曳門檻(`DRAG_ACTIVATION_DISTANCE_PX`)= 只是放開;拖過門檻再放開 = 按住拖過去選,照 Radix。
  * 補完 click、取消、或下一次按下(Windows 的右鍵在放開後才派 contextmenu;同「吞 click 旗標由下一次 pointerdown 清」)就拆掉,不靠計時器。回傳拆掉的函式。
  */
@@ -242,6 +244,7 @@ export function ignoreOpeningRelease(doc: Document, press: { x: number; y: numbe
     if (!event.detail || !still(event) || !onMenu(event)) return
     event.preventDefault()
     event.stopPropagation()
+    doc.body.click()
   }
   doc.addEventListener('pointerup', onRelease, true)
   doc.addEventListener('click', onClick, true)
