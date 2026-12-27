@@ -2,9 +2,10 @@
   "_meta": {
     "generatedAt": "2026-12-22",
     "rule": "total 與 top-8 entry 各設現值 +10% budget;蓄意增大 → 重跑 --init + commit message 說明",
-    "commentsStripped": "2026-12-26 往下調:出貨的 JS 不再帶註解(vite-strip-comments.mjs),總量 2514.7 → 2198.8 KB。總量上限跟著降成現值 × 1.01;八支各減掉自己少掉的那幾 KB,跟現值的距離不變。"
+    "commentsStripped": "2026-12-26 往下調:出貨的 JS 不再帶註解(vite-strip-comments.mjs),總量 2514.7 → 2198.8 KB。總量上限跟著降成現值 × 1.01;八支各減掉自己少掉的那幾 KB,跟現值的距離不變。",
+    "jsxMarksDropped": "2026-12-27 只調總量,往下 2220.8 → 2213.8:出貨的 JS 不再替每一塊 jsx(…) 帶「沒用到可以丟」的標記(vite.config.ts 的 esbuild.jsxSideEffects),同一棵樹 2229.9 → 2191.9 KB,上限照本檔慣例設成現值 × 1.01。拿掉之前會超過,是因為上次設定之後又修了一批使用者看得到的錯(+22 KB;最大的三支:工具列與標籤列的收合 +5.3、浮層擺放 +3.0、選單項目消失後的焦點 +2.2)。"
   },
-  "totalKB": 2220.8,
+  "totalKB": 2213.8,
   "entriesKB": {
     "components/DataTable/data-table.js": 239.5,
     "components/AgentPanel/agent-panel.js": 68.9,
