@@ -344,7 +344,7 @@ const arrowWrapperClass = cn(
   HIDE_AT_END_UNLESS_KEYBOARD,
 )
 
-// 前後兩顆同一份:差別只有方向、名稱、位置與圖示
+// 前後兩顆同一份:差別只有方向、名稱、位置與圖示。對外的預設值寫在各自的元件上(API 表與「對外變更」的檢查讀那裡)
 function useCarouselArrow(
   next: boolean,
   {
@@ -352,18 +352,13 @@ function useCarouselArrow(
     wrapperClassName,
     onClick,
     disabled,
-    variant = 'tertiary',
-    size = 'md',
-    'aria-label': ariaLabelProp,
+    variant,
     ...props
   }: ArrowProps,
   ref: React.ForwardedRef<HTMLButtonElement>,
 ) {
   const { orientation, arrowPlacement, scrollPrev, scrollNext, canScrollPrev, canScrollNext, scrollSnaps } = useCarousel()
   const outside = arrowPlacement === 'outside'
-  const { t } = useI18n()
-  // aria-label prop → I18nProvider `carousel.previous` / `carousel.next` → DS 預設
-  const ariaLabel = ariaLabelProp ?? (next ? t('carousel', 'next', '下一張') : t('carousel', 'previous', '上一張'))
   const canScroll = next ? canScrollNext : canScrollPrev
   return (
     <div
@@ -382,9 +377,7 @@ function useCarouselArrow(
       <Button
         ref={ref}
         variant={variant}
-        size={size}
         startIcon={next ? ChevronRight : ChevronLeft}
-        aria-label={ariaLabel}
         {...props}
         iconOnly
         disabled={!canScroll || disabled}
@@ -398,10 +391,24 @@ function useCarouselArrow(
   )
 }
 
-const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>((props, ref) => useCarouselArrow(false, props, ref))
+const CarouselPrevious = React.forwardRef<HTMLButtonElement, ArrowProps>(
+  ({ variant = 'tertiary', size = 'md', 'aria-label': ariaLabelProp, ...props }, ref) => {
+    const { t } = useI18n()
+    // aria-label prop → I18nProvider `carousel.previous` → DS 預設
+    const ariaLabel = ariaLabelProp ?? t('carousel', 'previous', '上一張')
+    return useCarouselArrow(false, { ...props, variant, size, 'aria-label': ariaLabel }, ref)
+  },
+)
 CarouselPrevious.displayName = 'CarouselPrevious'
 
-const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>((props, ref) => useCarouselArrow(true, props, ref))
+const CarouselNext = React.forwardRef<HTMLButtonElement, ArrowProps>(
+  ({ variant = 'tertiary', size = 'md', 'aria-label': ariaLabelProp, ...props }, ref) => {
+    const { t } = useI18n()
+    // aria-label prop → I18nProvider `carousel.next` → DS 預設
+    const ariaLabel = ariaLabelProp ?? t('carousel', 'next', '下一張')
+    return useCarouselArrow(true, { ...props, variant, size, 'aria-label': ariaLabel }, ref)
+  },
+)
 CarouselNext.displayName = 'CarouselNext'
 
 // ── Dots indicator(水平:底部中央;垂直:右側中央直排)───────────────────────────────────────────────
