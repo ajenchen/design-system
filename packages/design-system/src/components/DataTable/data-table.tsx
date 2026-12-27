@@ -15,14 +15,8 @@
 // M21 retract:filter-value-picker.tsx 1 consumer → 2026-05-03 inline 回 panel(上列 2026-07-14
 //   @internal 拆檔非 M21 迴轉:非 public 抽象,file-size hard cap 驅動,consumer 仍只見 panel)。
 import * as React from 'react'
-import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
-import { scrollFromOwner } from '@/design-system/lib/overlay-scroll-handoff'
-import { createPortal, flushSync } from 'react-dom'
-import { Empty } from '@/design-system/components/Empty/empty'
-// L5 分頁(2026-07-06):Pagination = 分頁完整功能 SSOT(頁碼 + showTotal + 每頁筆數選單
-// 全 own 在 Pagination)—— DataTable 只轉發 config
-import { Pagination, type PaginationLabels } from '@/design-system/components/Pagination/pagination'
+// 這一段的先後有用意:打包照 import 的先後排,而壓縮(gzip)只認得前 32KB 內出現過的寫法 —— 先表格引擎與拖放、再整批元件(欄位與選單
+// 彼此的寫法最像)、最後才是表格自己的小檔,傳到瀏覽器的整包少約 1.9 kB;打散就又變大。畫面與行為跟先後無關。
 import {
   useTable,
   flexRender,
@@ -35,13 +29,30 @@ import {
   type Column,
 } from '@tanstack/react-table'
 import { dataTableFeatures, type DataTableFeatures } from './lib/table-features'
-import { elementScroll, measureElement, observeElementOffset, observeElementRect, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
-import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
-import { cva, type VariantProps } from 'class-variance-authority'
-import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
 // **v15.0 Path B**(對齊 user:source 留原位 / indicator 為 drop preview / 不 auto-shift(轉述)directive):
 // 砍 useSortable + SortableContext 用 useDraggable + useDroppable 分離 hooks(對齊 DS 內 TreeView SSOT)。
 import { DndContext, useDraggable, useDroppable, closestCenter, pointerWithin, rectIntersection, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragEndEvent, type DragMoveEvent, type CollisionDetection } from '@dnd-kit/core'
+import { elementScroll, measureElement, observeElementOffset, observeElementRect, useVirtualizer, type Virtualizer, type VirtualItem } from '@tanstack/react-virtual'
+import { Empty } from '@/design-system/components/Empty/empty'
+// L5 分頁(2026-07-06):Pagination = 分頁完整功能 SSOT(頁碼 + showTotal + 每頁筆數選單
+// 全 own 在 Pagination)—— DataTable 只轉發 config
+import { Pagination, type PaginationLabels } from '@/design-system/components/Pagination/pagination'
+import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigateValuedType } from './lib/navigate-valued'
+import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
+import { RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DataTableInteractionLayer } from './data-table-interaction-layer'
+import { holdFocusAcrossRegions, relayFocusFromDetachingBar, relayFocusFromDetachingRow } from './data-table-removal-focus'
+import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
+import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
+import { scrollFromOwner } from '@/design-system/lib/overlay-scroll-handoff'
+import { createPortal, flushSync } from 'react-dom'
+import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
+import { cva, type VariantProps } from 'class-variance-authority'
+import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as FilterIcon, EyeOff, X as XIcon, GripVertical, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-indicator-motion'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
@@ -57,11 +68,9 @@ import { dsDevSubjectOf, dsDevWarn, useDevEffect } from '@/design-system/lib/dev
 import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
 import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
 import { nakedCellEditableDisplayHover, nakedCellViewBorderY, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
-import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigateValuedType } from './lib/navigate-valued'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { FocusedTextTip } from '@/design-system/patterns/element-anatomy/focused-text-tip'
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ItemAvatar, ItemContent, ItemIcon, ItemInlineActionButton, ItemPrefix, ItemSuffix, RowSizeProvider } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import type { AvatarData } from '@/design-system/components/Avatar/avatar'
 import { columnTypeDefaults, type ColumnType } from './column-types'
@@ -88,18 +97,11 @@ import { watchRowHeights, type RowHeightWatch } from './lib/row-height-watch'
 import { columnDropSide, resolveColumnDropTarget } from './lib/column-drop'
 import { createDragAutoScroll } from '@/design-system/lib/drag-auto-scroll'
 import { useCellErrorAnnouncement } from './lib/cell-error-announcement'
-import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
-import { DataTableInteractionLayer } from './data-table-interaction-layer'
-import { holdFocusAcrossRegions, relayFocusFromDetachingBar, relayFocusFromDetachingRow } from './data-table-removal-focus'
-import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
-import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { formatCount } from '@/design-system/lib/format-count'
 
 export type { DataTableRowMoveAction, DataTableRowMovePosition } from './lib/row-move'
 import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
-import { RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
-import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { claimLanding, handFocusTo, isFocusLost, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
