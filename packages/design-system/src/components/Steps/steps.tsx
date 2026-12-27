@@ -701,10 +701,11 @@ function HorizontalLayout({
         )}
       </div>
       {/* Row 2: description — 在 item 寬度內 wrap(含 connector 佔的空間);左緣對齊 label(indicator 欄寬 + gap-3)。
+          縫寫成跟 `gap-3` 同一個算式,不寫死 12:gap-3 跟著字級走,寫死的話使用者把字級調大,說明就比步驟名偏左(字級 20 差 3px,BL-1450)。
           `leading-normal`(1.5)= 搬進 header 之前這一列從 li 根(text-body / text-body-lg,皆 1.5)繼承的行高;
           header 自己是 leading-compact(StepItemHeader),不寫這一行這列會矮一截 —— N51 只改點擊範圍,畫面不變 */}
       {description && (
-        <div className="min-w-0 leading-normal" style={{ paddingLeft: indicatorBox + 12 }}>
+        <div className="min-w-0 leading-normal" style={{ paddingLeft: `calc(${indicatorBox}px + var(--spacing) * 3)` }}>
           {description}
         </div>
       )}
