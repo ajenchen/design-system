@@ -4494,7 +4494,7 @@ function MemberListScene() {
 }
 // F-remove-menu / F-remove-confirm(2026-11-29,BL-064):同一種成員清單,每一列一顆「⋯」;從選單直接移除、或經確認框移除。清單後面還有一顆按鈕:移除最後一列時要回清單裡的上一列,不是跑到那一顆。
 // 產品在選單項 onSelect / 確認框「移除」裡、更新資料之前呼叫公開做法,selector 指到每一列的 ⋯(浮層關閉後焦點本來要回去的那一顆)
-// late = 等伺服器回應才拿掉
+// late = 等伺服器回應才拿掉(回應由檢查叫 __respond 放行,不靠計時)
 function RowMenuScene({ late }) {
   const [members, setMembers] = React.useState(MEMBERS)
   const [confirming, setConfirming] = React.useState(null)
@@ -4502,7 +4502,7 @@ function RowMenuScene({ late }) {
   const ownerRef = React.useRef(null)
   const relay = (removed) => focusAfterCollectionRemoval(listRef.current, { removed, fallback: ownerRef.current, selector: '[data-row-menu]' })
   const drop = (id) => setMembers((ms) => ms.filter((m) => m.id !== id))
-  const removeMember = (id) => { count('menuRemove'); if (late) setTimeout(() => drop(id), 300); else drop(id) }
+  const removeMember = (id) => { count('menuRemove'); if (late) window.__respond = () => drop(id); else drop(id) }
   return (
     <div>
       <input ref={ownerRef} aria-label="新增成員" />
@@ -8473,6 +8473,7 @@ async function runChecks(page, only, claim = () => true) {
     const waiting = await snap('rowMenu')
     needs(waiting.rows === 3 && waiting.active === 'BUTTON:更多動作:陳大文', 'F-remove-late:選單關掉後焦點沒回到那一列的 ⋯,或那一列已經拿掉', waiting)
     if (meanwhile) await page.evaluate(meanwhile)
+    await page.evaluate(() => window.__respond())
     await page.waitForFunction(() => document.querySelectorAll('[data-menu-list] > li').length === 2, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('F-remove-late:那一列沒有拿掉') })
     await d.settle(); await d.focusStable()
     return (await snap('rowMenu')).active
