@@ -761,14 +761,14 @@ const MUTANTS = [
     id: 'label-native-focus-only',
     what: '點標籤只靠瀏覽器原生行為(2026-12-23 前:觸發欄位是 div,點了焦點留在 body)',
     file: 'components/Field/field.tsx',
-    expectRed: ['G-label-focus', 'G-label-own-click'],
+    expectRed: ['G-label-focus', 'G-label-own-click', 'G-own-id'],
     apply: (src) => replaceOnce(src, /if \(!isViewMode && !disabled && !e\.defaultPrevented\) focusLabelledControl\(e\.currentTarget, e\.target\)/, 'void focusLabelledControl'),
   },
   {
     id: 'label-click-activates',
     what: '點標籤改成替控件點一下(選單跟著打開)',
     file: 'components/Field/field.tsx',
-    expectRed: ['G-label-focus', 'G-label-own-click'],
+    expectRed: ['G-label-focus', 'G-label-own-click', 'G-own-id'],
     apply: (src) => replaceOnce(src, /(if \(!control \|\| control\.getAttribute\('aria-disabled'\) === 'true') \|\| focusFromPointer\(control\)\) return/, '$1) return\n  if (focusFromPointer(control)) return control.click()'),
   },
   {
