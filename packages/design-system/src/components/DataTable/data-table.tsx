@@ -1896,7 +1896,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
   const handleRef = React.useRef<HTMLButtonElement | null>(null)
   // positionRef 存**視窗座標**(fits 的可視帶判定用);寫進把手 style 的是換算到 fixed 定位基準的座標(syncHandlePosition 與 render 的 styleAt,同一份 toLocal)。
   const positionRef = React.useRef<{ top: number; left: number; fits: boolean } | null>(null)
-  // fixed 把手此刻真正的定位基準(2026-11-26,workspace F 組 F3):表格祖先帶 transform / translate / filter(DS Dialog 的置中位移、
+  // fixed 把手此刻真正的定位基準(2026-11-26,workspace F 組 F3):表格祖先帶 transform / translate / filter(DS Dialog 的進場動畫、
   // AppShell portalContainer 舞台)時,fixed 不再以視窗為基準,視窗座標直接寫進 style 會多偏出那個祖先的原點(實測 +256 / +30)。
   // 量跟把手放在同一個 portal 目標的常駐零尺寸探針反推(lib/fixed-layer-origin.ts originFromProbe,不列舉會產生基準的屬性 —— M37);
   // **不量把手本身**:把手自己的位移(量具注入的偏移、誤套的 translate)會被當成基準扣掉、從此量不出來(2026-11-26 規格核對抓到)。

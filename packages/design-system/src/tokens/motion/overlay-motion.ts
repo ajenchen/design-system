@@ -61,8 +61,8 @@ export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${E
 export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState} ${ENTER_ONCE}`
 
 // ── 開著的模態面板換寬(2026-11-29,0.1.0-beta.155;BL-071,user 選甲,原話見 motion.spec.md「在畫面上變化」)──────────
-// 不是開合動畫(不看 data-state):對話框開著時 `width` 換檔,外框在 250ms 內從舊寬滑到新寬,中心不動(置中靠 translate -50%,
-// 寬度每一格變、位移跟著變),左右同時長 / 收。時長與開合同一顆(--motion-duration-surface,同一個面板、面積大);曲線是
+// 不是開合動畫(不看 data-state):對話框開著時 `width` 換檔,外框在 250ms 內從舊寬滑到新寬,中心不動(置中靠左右外距,
+// 寬度每一格變、外距跟著變),左右同時長 / 收。時長與開合同一顆(--motion-duration-surface,同一個面板、面積大);曲線是
 // 「開始與結束都在畫面上」的 --motion-easing-standard(兩頭緩),不是進場 / 出場那兩顆。
 // 寫成一條 transition 簡寫、不用 Tailwind 的 「transition-[…]」 / ease-*:那兩個工具類讀寫 --tw-duration / --tw-ease,
 // 而 surfaceMotion 正用這兩個變數驅動進出場動畫(打開 = 進場曲線),共用就會讓換寬吃到進場曲線、或把進場曲線改掉。

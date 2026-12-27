@@ -3370,7 +3370,7 @@ export const RowDragHandleInstant: Story = {
 }
 
 // 列拖曳把手在 DS Dialog 裡(test-only,2026-11-26,workspace F 組 F3):給 `scripts/gates/browser/data-table-handle-clip-invariant.mjs` P5 量
-// 「把手中心 = 表格外框左緣、列中心」。Dialog 置中靠 `-translate-x/y-1/2`(獨立的 translate 屬性)→ fixed 把手的定位基準換成 Dialog,
+// 「把手中心 = 表格外框左緣、列中心」。Dialog 進場動畫期間帶 transform(2026-12-27 前連置中也靠 `translate`,一直帶著)→ fixed 把手的定位基準換成 Dialog,
 // 修前把手偏出 Dialog 的原點。設定照 workspace 回報的那一組(enableRowDrag、size="sm"、當時的 rowHeight="hug";0.1.0-beta.160 起列高只有這一種、參數已移除)。
 // SKU / 商品名換行(BL-168 (2) 逐欄換行):columnsWithPrice 也給其他表用,照 codemod 的指示另開一份、只在這張表標 wrap: true。
 const columnsWithPriceWrapped = [

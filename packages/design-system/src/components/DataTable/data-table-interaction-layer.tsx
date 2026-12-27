@@ -427,7 +427,7 @@ export function DataTableInteractionLayer({
   if (!enabled) return null
 
   // 圖層是 position:fixed inset:0(避 outer container 缺 position:relative 找錯 reference frame)。
-  // **fixed 的基準不一定是視窗**(2026-11-26,workspace F 組 F3):表格祖先帶 transform / translate / filter(DS Dialog 的置中位移、
+  // **fixed 的基準不一定是視窗**(2026-11-26,workspace F 組 F3):表格祖先帶 transform / translate / filter(DS Dialog 的進場動畫、
   // AppShell portalContainer 舞台)時,圖層的基準換成那個祖先的 padding box,上面量到的視窗座標直接拿來定位會多偏出那個祖先的原點
   //(修前實測格子在 (1051,171)、選取框畫在 (1307,201))。用圖層自己畫出來的框當原點、畫出來的寬 ÷ 版面寬當縮放換算
   //(lib/fixed-layer-origin.ts `originFromInsetLayer`,直接量、不列舉屬性 —— M37);沒有這類祖先時原點 = 視窗,rect 原物件照用、座標逐字不變。

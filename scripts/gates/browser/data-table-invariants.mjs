@@ -5940,7 +5940,7 @@ async function assertScrollStopKeys() {
     }
   }
 
-  // 步驟 6(2026-11-26,workspace F 組 F3):表格祖先帶 `transform: translateZ(0)`(AppShell portalContainer 舞台、DS Dialog 置中位移同類)
+  // 步驟 6(2026-11-26,workspace F 組 F3):表格祖先帶 `transform: translateZ(0)`(AppShell portalContainer 舞台、DS Dialog 進場動畫同類)
   // → 格游標框仍 = 那一格(±1px)。互動圖層是 position:fixed inset:0,祖先帶 transform 時定位基準換成那個祖先;修前用視窗座標,
   // 實測格子在 (1051,171)、框畫在 (1307,201)(偏出祖先原點 +256 / +30)。修法:lib/fixed-layer-origin.ts originFromInsetLayer。
   // 儀器:先證明位移真的生效(格子左緣離視窗左緣 > 200px),否則量的是沒有祖先的情況(空轉 → 紅)。

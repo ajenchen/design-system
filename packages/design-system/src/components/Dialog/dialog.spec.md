@@ -284,7 +284,7 @@ Header 級操作(記錄 prev / next 導覽、header 級溢出選單 ⋮ 等「�
 | `prefers-reduced-motion` | 依 `../../tokens/motion/motion.spec.md`「何時播 —— 只在 `motion-safe:` 底下宣告動畫」;實作:surfaceMotion 同一份 | — |
 | 開著換寬(`width` 換檔或換數字,2026-11-29) | 外框從舊寬滑到新寬,中心不動、左右同時長 / 收;打開那一下不過渡(不會從 0 寬長出來);高度不動畫(`fill` 本來就固定,`hug` 直接換)【AI 推導:打開那一下與高度兩項】;減少動態下直接換 | `--motion-duration-surface` 250ms / `--motion-easing-standard`,經 `overlay-motion.ts` 的 `surfaceResizeMotion`,產品只改 `width`。user 原話、選項原文、世界級與效能實測住 `../../tokens/motion/motion.spec.md`「在畫面上變化」;範例 = 展示「標頭內含分頁:專案設定」切「一般」/「成員」;閘 `scripts/tools/open-close-motion-invariant.mjs` W1 / W1b / W2 / W3 |
 
-**置中用外距(`inset-0 m-auto h-fit`),不用 `translate: -50%`**【AI 推導 2026-12-27,BL-359】:位移不對齊像素。對話框的高是奇數、或瀏覽器縮放 90 / 110 / 125% 時,整個對話框會落在半個像素,標頭底線、欄內標頭底線、頁尾的線與字都糊成兩個淡的像素,看起來比別的線粗(0.1.0-beta.167 也是)。外距走排版,瀏覽器會對齊。產品要讓它靠上時寫 `mt-* mb-auto`,不寫 `top-* translate-y-0`。
+**置中用外距(`inset-0 m-auto h-fit`),不用 `translate: -50%`**【AI 推導 2026-12-27,BL-359】:位移不對齊像素。對話框的高是奇數、或瀏覽器縮放 90 / 110 / 125% 時,整個對話框會落在半個像素,標頭底線、欄內標頭底線、頁尾的線與字都糊成兩個淡的像素,看起來比別的線粗(0.1.0-beta.167 也是)。外距走排版,瀏覽器會對齊。產品要讓它靠上時寫 `mt-* mb-auto`,不寫 `top-* translate-y-0`;要貼內容的高用 `height="hug"`,不自己寫 `h-auto`(外距置中時會撐到最高)。
 
 **為何不用 slide(置中位移)**:shadcn v3 那組 `slide-in-from-left-1/2 slide-in-from-top-[48%]` 是在 keyframe 裡重寫 `translate: -50%` 的置中;這裡沒有那個位移,掛上去第一幀中心就偏左 w/2、上 0.48h,看起來從左上角飛進來。shadcn v4 也已拿掉那兩組 class([dialog.tsx](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/dialog.tsx),下表第一列)。
 
