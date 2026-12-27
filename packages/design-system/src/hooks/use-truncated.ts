@@ -121,6 +121,8 @@ export function textOverflows(el: HTMLElement): boolean {
   const box = el.getBoundingClientRect().width
   textRange.setStart(document, 0) // 不抓著量過的那一格:它卸載後才放得掉
   textRange.collapse(true)
+  // 外層從 scale(0) 開始放大時掛上的:畫面尺寸是 0,比不出來,放完也不會再量 → 先用整數比
+  if (!box) return el.scrollWidth > el.clientWidth
   return text + (inset * box) / outer > box + 0.04
 }
 
