@@ -251,6 +251,7 @@
     "ci-job:verify-browser-layout-edges": "ui-render",
     "ci-job:verify-browser-nested-dismiss": "ui-render",
     "ci-job:verify-browser-overlay": "ui-render",
+    "ci-job:verify-browser-overlay-placement": "ui-render",
     "ci-job:verify-browser-overlay-rows": "ui-render",
     "ci-job:verify-browser-range-latest": "ui-render",
     "ci-job:verify-browser-searchable-fields": "ui-render",

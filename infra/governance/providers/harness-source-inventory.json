@@ -474,7 +474,7 @@
             "timeoutMs": 420000
           },
           {
-            "path": "scripts/gates/browser/overlay-placement-invariant.mjs",
+            "path": "scripts/tests/gates/browser/test-overlay-placement-invariant.mjs",
             "timeoutMs": 780000
           },
           {
@@ -494,13 +494,13 @@
           "scripts/gates/browser/form-gap-token-invariant.mjs",
           "scripts/gates/browser/menu-message-row-invariant.mjs",
           "scripts/gates/browser/overlay-height-cap-invariant.mjs",
-          "scripts/gates/browser/overlay-placement-invariant.mjs",
           "scripts/gates/browser/pagination-narrow-ladder-invariant.mjs",
           "scripts/gates/browser/sidebar-handle-scrollbar-hit-invariant.mjs",
           "scripts/gates/browser/switch-thumb-ring-invariant.mjs",
           "scripts/tests/gates/browser/test-a11y-corpus-invariant.mjs",
           "scripts/tests/gates/browser/test-global-body-font-invariant.mjs",
           "scripts/tests/gates/browser/test-header-tabs-slot-invariants.mjs",
+          "scripts/tests/gates/browser/test-overlay-placement-invariant.mjs",
           "scripts/tests/gates/browser/test-storybook-third-party-notices-invariant.mjs"
         ]
       },

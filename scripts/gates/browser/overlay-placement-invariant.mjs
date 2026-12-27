@@ -129,6 +129,7 @@
  * 用法:
  *   node scripts/gates/browser/overlay-placement-invariant.mjs                 判定(現行原始碼)
  *   node scripts/gates/browser/overlay-placement-invariant.mjs --selftest      對照組(全部單一根因突變;基準 = 一趟完整判定)
+ *   node scripts/gates/browser/overlay-placement-invariant.mjs --selftest --shard=<k>/<n>  對照組只跑第 k 片(CI 用,見下方 SHARD)
  *   node scripts/gates/browser/overlay-placement-invariant.mjs --root=<dir>    改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  *   node scripts/gates/browser/overlay-placement-invariant.mjs --shots=<dir>   另拍 F 場景截圖
  */
@@ -136,9 +137,15 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, closeBrowserBetweenRounds, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
-import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
+/**
+ * `--shard=<k>/<n>`:對照組只跑第 k 片(ci.yml verify-browser-overlay-placement 的 matrix)。基準與每個突變都是一整趟、一樣重,所以排成一列照順序輪流分;
+ * 基準排第一個 = 只在第 0 片跑。各片各自驗「剛好紅它的 expectRed」;「每一條契約列都有突變會讓它紅」由第 0 片照宣告驗(各片都證明了實得 = 宣告,合起來才完整)。
+ */
+const SHARD = shardFromArgs()
+if (SHARD && !SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
 const SHOTS = process.argv.find((a) => a.startsWith('--shots='))?.slice('--shots='.length) ?? null
 const SOURCE_ROOT = resolveSourceRoot()
 /** 規格值(elevation.spec.md「浮層間距」8、「視窗邊緣碰撞」8、右鍵選單離指標 2;三等分)—— 刻意不 import 元件常數 */
@@ -2237,10 +2244,10 @@ const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybo
 const mutantLanes = pageLanes({ launch, openPage })
 let browser
 try {
-  browser = await launch()
-  const page = await openPage(browser)
   const rootLabel = SOURCE_ROOT === REPO_ROOT ? '本 repo' : SOURCE_ROOT
   if (!SELFTEST) {
+    browser = await launch()
+    const page = await openPage(browser)
     const result = await runVariant(page, `原始碼 = ${rootLabel}`, null, { shotsDir: SHOTS, label: SOURCE_ROOT === REPO_ROOT ? 'after' : 'before' })
     report(result)
     const red = redIds(result.checks)
@@ -2251,20 +2258,32 @@ try {
       console.log(`\n✓ 浮層擺放:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
     }
   } else {
-    const baseline = await runVariant(page, '現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)', null)
-    report(baseline)
     const problems = []
-    if (redIds(baseline.checks).length) {
-      console.log(verdictRedLine(redIds(baseline.checks)))
-      problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
-    }
-    const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
     const skipped = (m) => m.react18Only && !REACT19_FROM
+    // null = 基準;排第一個,所以只在第 0 片(或不分片)
+    const items = [null, ...MUTANTS].filter((_, i) => !SHARD || i % SHARD.n === SHARD.k)
+    const RUN = items.filter((m) => m && !skipped(m))
+    if (!RUN.length) throw new InstrumentError(`第 ${SHARD.k}/${SHARD.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
+    if (SHARD) console.log(`· 分片 ${SHARD.k}/${SHARD.n}:${RUN.length} / ${MUTANTS.length} 個突變${items[0] === null ? ',加基準一趟' : ';基準只在第 0 片跑'}`)
+    let contractIds = null
     await runLanes({
-      items: MUTANTS, lanes: LANES, ...mutantLanes,
-      run: (m, { page: lanePage }) => (skipped(m) ? null : runVariant(lanePage, `突變 ${m.id}:${m.what}`, m.depEnv ? null : mutantFor(SOURCE_ROOT, m.file, m.apply), undefined, m.depEnv)),
+      items, lanes: LANES, ...mutantLanes,
+      run: (m, { page: lanePage }) => {
+        if (!m) return runVariant(lanePage, '現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)', null)
+        return skipped(m) ? null : runVariant(lanePage, `突變 ${m.id}:${m.what}`, m.depEnv ? null : mutantFor(SOURCE_ROOT, m.file, m.apply), undefined, m.depEnv)
+      },
       onResult: (result, m) => {
+        if (!m) {
+          report(result)
+          contractIds = result.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
+          const baseRed = redIds(result.checks)
+          if (baseRed.length) {
+            console.log(verdictRedLine(baseRed))
+            problems.push(`現行原始碼本身就紅(${baseRed.join(' / ')}),突變的紅燈無法歸因`)
+          }
+          return
+        }
         if (skipped(m)) {
           console.log(`\n── 突變 ${m.id}:不跑 —— 這棵樹是 React ${RADIX_TREE.react},這個根因只在 React 18 發生 ──`)
           return
@@ -2279,14 +2298,16 @@ try {
         for (const id of red) covered.add(id)
       },
     })
-    const uncovered = contractIds.filter((id) => !covered.has(id))
+    // 分片時一片只看得到自己那幾個突變實際紅了什麼:改看全部突變宣告會紅的列
+    const reddens = SHARD ? new Set(MUTANTS.filter((m) => !skipped(m)).flatMap(wantedRed)) : covered
+    const uncovered = (contractIds ?? []).filter((id) => !reddens.has(id))
     if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     if (problems.length) {
       console.log('\n✗ selftest:量具不可信 ——')
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(`\n✓ selftest:${MUTANTS.filter((m) => REACT19_FROM || !m.react18Only).length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條全被覆蓋),對照列全程綠 —— 量具會紅`)
+      console.log(`\n✓ selftest${SHARD ? ` 第 ${SHARD.k}/${SHARD.n} 片` : ''}:${RUN.length} 個根因突變各自剛好紅了該紅的列(${contractIds ? `契約 ${contractIds.length} 條全被覆蓋` : '基準與契約覆蓋在第 0 片'}),對照列全程綠 —— 量具會紅`)
     }
   }
 } catch (error) {

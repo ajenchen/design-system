@@ -1775,6 +1775,7 @@
      "test-node-version-ssot-invariant.mjs",
      "test-overlay-footer-gutter-invariant.mjs",
      "test-overlay-nested-dismiss-invariant.mjs",
+     "test-overlay-placement-invariant.mjs",
      "test-owner-claims-invariant.mjs",
      "test-plugin-alias-contract.mjs",
      "test-pointer-focus-ring-inventory.mjs",
