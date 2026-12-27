@@ -1526,7 +1526,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /onError=\{onLoadError\}/, '') },
   { id: 'viewer-thumb-keeps-broken', group: 'viewer-failed', what: '縮圖載入失敗沒有人接(留一張破圖)', file: VIEWER, red: ['viewer-thumb-failed'],
     apply: (s) => replaceOnce(s, /onError=\{\(\) => setLoads[^\n]*\}/, '') },
-  { id: 'viewer-failure-cleared-late', group: 'viewer-failed', what: '清掉上一張的失敗改回一般 effect(把這一張剛記下的失敗也清掉)', file: VIEWER, red: ['viewer-image-failed-fast'],
+  { id: 'viewer-failure-cleared-late', group: 'viewer-failed', what: '清掉上一張的失敗改回一般 effect(把這一張剛記下的失敗也清掉;換回來時不重跑,也就不重抓)', file: VIEWER, red: ['viewer-image-failed-fast', 'viewer-image-recovers-reshown'],
     apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => \{\n    if \(!failedUrl\) return\n/, 'React.useEffect(() => {\n    return setFailedUrl(null)\n') },
   { id: 'viewer-reshown-no-retry', group: 'viewer-failed', what: '再打開只留著說明,抓得到了也不換成圖', file: VIEWER, red: ['viewer-image-recovers-reshown'],
     apply: (s) => replaceOnce(s, /img\.onload = loaded/, 'img.onload = null') },
