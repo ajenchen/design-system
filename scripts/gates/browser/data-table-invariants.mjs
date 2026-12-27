@@ -6760,7 +6760,9 @@ const edge = root.getBoundingClientRect().bottom
       got[SIZED] = [resized.every((r) => stops(r)), resized]
 // 上面那塊由剛好一半走到兩倍高:表格一直是 250(看得到的一半),外面剛好再捲「多出來的」那一段
       const crowded = []; for (const above of [217, 219, 400, 1000]) { const seen = await inPane({ n: 1500, k: 'crowd', above }); crowded.push([above, await tab.evaluate(() => Math.round(document.querySelector('[data-data-table-outer]').getBoundingClientRect().height)), seen[1], seen[2]]) }
-      got[CROWDED] = [crowded.every(([above, height, more, drawn]) => Math.abs(height - Math.max(250, 468 - above)) <= 1 && Math.abs(more - Math.max(0, above + 32 + 250 - 500)) <= 1 && drawn < 80), crowded]
+      // 捲到一半時跨過那條線再回來:高度連續、捲動位置不動
+      const crossed = []; for (const above of [150, 300, 150]) { await ask({ n: 1500, pane: 500, k: 'cross', above }); if (!crossed.length) { await tab.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 2000 }); await look() } crossed.push(await tab.evaluate(() => [Math.round(document.querySelector('[data-data-table-outer]').getBoundingClientRect().height), document.querySelector('[data-datatable-hscroll]').scrollTop])) }
+      got[CROWDED] = [JSON.stringify(crossed) === '[[318,2000],[250,2000],[318,2000]]' && crowded.every(([above, height, more, drawn]) => Math.abs(height - Math.max(250, 468 - above)) <= 1 && Math.abs(more - Math.max(0, above + 32 + 250 - 500)) <= 1 && drawn < 80), [...crowded, crossed]]
       // 高跟著內容的內容區(對話框 height="hug"):4 筆就 4 筆高,載入中的骨架照預設列數、不把它撐滿再縮回來
       const small = [await inPane({ n: 4, k: 'hug', hug: true, pane: 800 }), await inPane({ n: 0, k: 'hugload', hug: true, pane: 800, loading: true })]; got[HUGGED] = [small.every(([, , , , height]) => height > 100 && height < 700), small]
     }
