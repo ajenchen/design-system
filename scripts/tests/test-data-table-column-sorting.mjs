@@ -22,7 +22,7 @@
  *          有的列省略了空欄位、取值函式沒寫替代值 → 那幾列照樣算空白。
  *   紅: 任一格不符即 exit 1;`--selftest` 把每一型的比法換回修前(欄不掛 sortFn = TanStack `'auto'`),判定表必須抓到 ≥ 6 格不符
  *        (人員 / 多人亂排、≤ 10 列的字串分大小寫、≤ 10 列的時間照字元比、單選 / 多選照程式值…),抓不到 = 判定表沒在驗這條規則 → exit 1;
- *        F 另造七種錯法(一律拿欄名當鍵 = 修前、一律用取值函式、看值空不空而不看有沒有鍵、不認表格的 id、拿不到值時補一個字、物件也當成值、名次也當成值),各自必須剛好紅它那幾格。
+ *        F 另造八種錯法(一律拿欄名當鍵 = 修前、一律用取值函式、看值空不空而不看有沒有鍵、不認表格的 id、拿不到值時補一個字、物件也當成值、名次也當成值、沒有 name 的物件拿到數字也當成名次),各自必須剛好紅它那幾格。
  *   綠: 全部相符時綠;純函式 + TanStack 純邏輯(table-core),無 DOM、無時鐘、無隨機。
  *
  * Run: `node scripts/tests/test-data-table-column-sorting.mjs`(`--selftest` 跑對照組)
@@ -142,9 +142,9 @@ async function bundleFilter(file, mutate = {}) {
   })
 }
 const TASKS = [
-  { task: '供應商對帳', owner: { name: '林怡君' }, qty: 3, price: 120, dept: { title: '工程部' }, budget: { amount: 1200 }, stage: { key: 'dev', name: '開發中', at: '2026-06-02' }, labels: [{ key: 'urgent' }] },
-  { task: '盤點', owner: { name: '陳志明' }, qty: 0, price: 80, dept: { title: '倉儲' }, budget: { amount: 300 }, stage: { key: 'todo', name: '未開始', at: '2026-06-09' }, labels: [] },
-  { task: '新人訓練', owner: null, qty: 5, price: 40, dept: null, budget: null, stage: null, labels: [{ key: 'hr' }, { key: 'urgent' }] },
+  { task: '供應商對帳', owner: { name: '林怡君' }, qty: 3, price: 120, dept: { title: '工程部' }, lane: { id: 3, title: '開發' }, floor: { no: 13 }, budget: { amount: 1200 }, stage: { key: 'dev', name: '開發中', at: '2026-06-02' }, labels: [{ key: 'urgent' }] },
+  { task: '盤點', owner: { name: '陳志明' }, qty: 0, price: 80, dept: { title: '倉儲' }, lane: { id: 5, title: '測試' }, floor: { no: 2 }, budget: { amount: 300 }, stage: { key: 'todo', name: '未開始', at: '2026-06-09' }, labels: [] },
+  { task: '新人訓練', owner: null, qty: 5, price: 40, dept: null, lane: null, floor: null, budget: null, stage: null, labels: [{ key: 'hr' }, { key: 'urgent' }] },
 ]
 // 拿欄名當鍵拿不到值的欄:[欄的寫法, 欄定義, 條件, 該留下的列]
 const SOURCES = [
@@ -160,6 +160,9 @@ const OBJECTS = [
   ['函式拿物件的 name', { id: 'owner', accessorFn: (row) => row.owner?.name, meta: { type: 'string' } }, ['contains', '林'], ['供應商對帳']],
   ['函式拿金額', { id: 'budget', accessorFn: (row) => row.budget?.amount, meta: { type: 'currency' } }, ['gte', 1000], ['供應商對帳']],
   ['函式拿選項(物件另有 name)', { id: 'stage', accessorFn: (row) => row.stage?.key, meta: { type: 'select' } }, ['is', ['dev']], ['供應商對帳']],
+  ['函式拿選項,值本來就是數字', { id: 'lane', accessorFn: (row) => row.lane?.id, meta: { type: 'select' } }, ['is', ['3']], ['供應商對帳']],
+  ['路徑拿選項,值本來就是數字', { id: 'lane', accessorKey: 'lane.id', meta: { type: 'select' } }, ['is', ['3']], ['供應商對帳']],
+  ['函式拿文字,值本來就是數字', { id: 'floor', accessorFn: (row) => row.floor?.no, meta: { type: 'string' } }, ['contains', '3'], ['供應商對帳']],
   ['函式拿日期', { id: 'stage', accessorFn: (row) => row.stage?.at, meta: { type: 'date' } }, ['is_on_or_before', '2026-06-05'], ['供應商對帳']],
   ['函式拿清單', { id: 'labels', accessorFn: (row) => row.labels.map((label) => label.key), meta: { type: 'multiSelect' } }, ['has_any_of', ['urgent']], ['供應商對帳', '新人訓練']],
 ]
@@ -216,7 +219,8 @@ if (SELFTEST) {
   await bundleFilter('column-sorting-filter-always-read.mjs', { 'filter-tree.ts': [OWN, 'false'] })
   await bundleFilter('column-sorting-filter-blank-read.mjs', { 'filter-tree.ts': [OWN, 'own && !isUnreadable(own, personal)'] })
   await bundleFilter('column-sorting-filter-object-value.mjs', { 'filter-tree.ts': [OWN, 'field in Object(row)'] })
-  await bundleFilter('column-sorting-filter-rank-value.mjs', { 'filter-tree.ts': ["own != null && typeof value === 'number' && !numeric ? own : value", 'value'] })
+  await bundleFilter('column-sorting-filter-rank-value.mjs', { 'filter-tree.ts': ["own != null && !isUnreadable(own, true) && typeof value === 'number' && !numeric ? own : value", 'value'] })
+  await bundleFilter('column-sorting-filter-number-is-rank.mjs', { 'filter-tree.ts': ['own != null && !isUnreadable(own, true) && typeof', 'own != null && typeof'] })
   await bundleFilter('column-sorting-filter-filled.mjs', { 'filter-tree.ts': ['const value = read(row)', "const value = read(row) ?? '-'"] })
   await bundleFilter('column-sorting-filter-panel-name-only.mjs', { 'filter-tree.ts': [' ?? columns.find((col) => getTableColumnId(col) === c.field)', ''] })
   const rows = (list) => list.flatMap(([name]) => [`F ${name}:面板的欄名`, `F ${name}:表格的 id`])
@@ -227,6 +231,7 @@ if (SELFTEST) {
     ['看值空不空,不看有沒有鍵', await import('../.gate-bundles/column-sorting-filter-blank-read.mjs'), keyed('取值函式只是排序名次', '物件的名次', '人員欄,函式拿名次')],
     ['物件也當成值', await import('../.gate-bundles/column-sorting-filter-object-value.mjs'), rows(OBJECTS)],
     ['名次也當成值', await import('../.gate-bundles/column-sorting-filter-rank-value.mjs'), keyed('物件的名次')],
+    ['物件沒有 name,數字也當成名次', await import('../.gate-bundles/column-sorting-filter-number-is-rank.mjs'), rows(OBJECTS.filter(([name]) => name.endsWith('值本來就是數字')))],
     ['拿不到值時補一個字', await import('../.gate-bundles/column-sorting-filter-filled.mjs'), [...rows([SOURCES[2]]), ...keyed('有的列省略了空欄位')]],
     ['不認表格的 id', await import('../.gate-bundles/column-sorting-filter-panel-name-only.mjs'), ['F 路徑、沒給 id:表格的 id']],
   ]) {

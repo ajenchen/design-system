@@ -272,8 +272,8 @@ function readerFor(col: FilterTreeColumns[number] | undefined, field: string): (
     const own = (row as Record<string, unknown>)[field]
     if (field in Object(row) && !isUnreadable(own, personal)) return own
     const value = read(row)
-    // 不是數字欄卻拿到數字:那是排序用的名次,不是值 → 照舊讀那個物件
-    return own != null && typeof value === 'number' && !numeric ? own : value
+    // 不是數字欄卻拿到數字,而物件有 name 可讀:那個數字是排序用的名次 → 照舊讀物件;沒有 name 的物件讀不出東西,數字就是值
+    return own != null && !isUnreadable(own, true) && typeof value === 'number' && !numeric ? own : value
   }
 }
 
