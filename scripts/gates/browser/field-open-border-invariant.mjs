@@ -35,7 +35,7 @@
  *        S 併排欄位組裡停用的成員同一個畫法:都在最底層、不蓋掉旁邊的框、框同一個顏色(field-control-group.spec.md 「停用的那一格」):story「設計規格 › 狀態行為」的
  *          停用下拉、停用輸入框、接在欄位後面的停用主要按鈕,加夾具一組停用多選 / 停用三級按鈕 / 忙碌的主要按鈕 / 停用次要按鈕,逐一量:
  *          S1 靜止與滑鼠停在它上面時 computed z-index 都是 0(滑過不抬);S2 滑過時四邊中點的像素 = 靜止時同一點(停用的被滑過畫面不變);
- *          S3 靜止與滑過時框 computed 都是 --border-on-disabled(K12;跟旁邊沒停用那格同色由 split-button-invariant 量像素),跟有框的鄰居共用的那一邊不畫(那條線由鄰居畫);
+ *          S3 靜止與滑過時框 computed 都是 --border-on-disabled(K12;跟旁邊沒停用那格同色由 split-button-invariant 量像素),跟有框的鄰居共用的那一邊不畫(那條線由鄰居畫;哪一邊寫死在下面的清單 DISABLED_MEMBERS,不讀元件自己的 framed-control 記號,BL-1430);
  *          S4 忙碌的按鈕停得住焦點,鍵盤聚焦時 z-index 4(焦點框才不會被鄰居蓋住)。另一組夾具「錯誤 / 停用 / 錯誤」量 S5:靜止與滑鼠停在停用那格上,兩格錯誤的四邊像素都是 --error,深淺色各一次。
  *          S6 夾具那一組整排停用:每一格上框的像素都跟第一格(停用的多選)同色,深淺色各一次。computed 相同、像素不同的那種暗(框是半透明的,底是透明的那格少疊一層)只有這一列量得到。
  *          2026-12-24 前停用下拉的層級是 2、滑過抬到 3,會蓋掉旁邊錯誤那格的一邊紅框;停用按鈕沒有那個框(BL-961)。
@@ -89,6 +89,8 @@
  *            → 停用下拉 / 多選 S1 紅、停用按鈕 S3 紅、忙碌按鈕 S1 / S3 / S4 紅、S5 紅,停用輸入框全綠。
  *        (k) nofill:停用的次要、三級按鈕的底回到透明(= 2026-12-24 補之前)→ S6 深色紅(71 對 85),淺色與 S1–S5 綠(框的 computed 沒變)。
  *        (g)(h)(j)(k) 只跑 S 那一段,每個成員各多一列「還原」。
+ *        (o) unmark:停用成員所在的每一排,一次只拿掉一格的 framed-control 記號(= 元件單獨一格漏記號),每一格輪一次 → 看得到差別的那一格 S3 紅,
+ *            S1、S2、S4 綠。2026-12-27 前這支檢查讀的是同一個記號,鄰居漏記號時「哪一邊該不畫」跟著一起變,同樣 8 種裡有 5 種不會紅(BL-1430)。
  *        (i) widehas:把寬的 `:has([disabled])` 放回去(併排欄位組裡任何成員只要裡面有 [disabled] 就壓到 0,不論聚焦 / 滑過)→ T0–T2 紅;
  *            S1–S3 與 S5 綠(停用的成員本來就該是 0)。只跑 S 與 T 兩段,各多一列「還原」。
  *        (l) ringoff:錯誤欄位的那一圈整個不畫(= 2026-12-24 改之前的樣子)→ 該有那一圈的時刻全紅,其餘綠。
@@ -176,24 +178,35 @@ const GROUPS = [
 /**
  * S:要量的停用成員。story = 設計規格頁「狀態行為」(整組停用那一組、欄位接停用的主要按鈕那一組);範例頁沒有的三種放夾具。
  * group = 找欄位組的選擇器,at = 第幾格;focusable = 停得住焦點(多量 S4);
+ * row = 這一排由左到右是什麼(盤點值,開頁後對 DOM 核一次);
+ * byNeighbour = 哪幾邊的線由鄰居畫、自己不畫:右邊有鄰居就由它畫(它疊在上面),左邊的鄰居沒停用也由它畫。照盤點寫死,不從頁面推 ——
+ *   元件靠成員身上的 framed-control 記號決定,檢查讀同一個記號的話,單獨一格漏記號時兩邊一起錯(BL-1430)。
  * 破法 (j) 退回修之前時:raised = 不在最底層(S1 / S4 會紅)、bare = 沒有那個框(S3 會紅)。
  */
 const DISABLED_STORY = story('fieldcontrolgroup-設計規格--state-behavior')
 const STORY_GROUP = '#storybook-root [data-field-control-group]'
+const ROW_FIELDS = { target: { story: DISABLED_STORY }, group: `${STORY_GROUP}:not(:has(> :not([data-field-mode="disabled"])))`, row: ['停用的欄位', '停用的欄位'] }
+const ROW_ACTION = { target: { story: DISABLED_STORY }, group: `${STORY_GROUP}:has(> button:disabled)`, row: ['可編輯的欄位', '停用的按鈕'] }
+const ROW_ALL = { target: { fixture: 'group-disabled' }, group: '[data-fob-cell="group-disabled"] [data-field-control-group]', row: ['停用的欄位', '停用的按鈕', '忙碌的按鈕', '停用的按鈕'] }
 const DISABLED_MEMBERS = [
-  { who: '停用的下拉', target: { story: DISABLED_STORY }, group: `${STORY_GROUP}:not(:has(> :not([data-field-mode="disabled"])))`, at: 0, raised: true },
-  { who: '停用的輸入框', target: { story: DISABLED_STORY }, group: `${STORY_GROUP}:not(:has(> :not([data-field-mode="disabled"])))`, at: 1 },
-  { who: '停用的主要按鈕', target: { story: DISABLED_STORY }, group: `${STORY_GROUP}:has(> button:disabled)`, at: 1, bare: true },
-  { who: '停用的多選(夾具)', target: { fixture: 'group-disabled' }, group: '[data-fob-cell="group-disabled"] [data-field-control-group]', at: 0, raised: true },
-  { who: '停用的三級按鈕(夾具)', target: { fixture: 'group-disabled' }, group: '[data-fob-cell="group-disabled"] [data-field-control-group]', at: 1, bare: true },
-  { who: '忙碌的主要按鈕(夾具)', target: { fixture: 'group-disabled' }, group: '[data-fob-cell="group-disabled"] [data-field-control-group]', at: 2, focusable: true, raised: true, bare: true },
-  { who: '停用的次要按鈕(夾具)', target: { fixture: 'group-disabled' }, group: '[data-fob-cell="group-disabled"] [data-field-control-group]', at: 3, bare: true },
+  { ...ROW_FIELDS, who: '停用的下拉', at: 0, byNeighbour: ['右'], raised: true },
+  { ...ROW_FIELDS, who: '停用的輸入框', at: 1, byNeighbour: [] },
+  { ...ROW_ACTION, who: '停用的主要按鈕', at: 1, byNeighbour: ['左'], bare: true },
+  { ...ROW_ALL, who: '停用的多選(夾具)', at: 0, byNeighbour: ['右'], raised: true },
+  { ...ROW_ALL, who: '停用的三級按鈕(夾具)', at: 1, byNeighbour: ['右'], bare: true },
+  { ...ROW_ALL, who: '忙碌的主要按鈕(夾具)', at: 2, byNeighbour: ['右'], focusable: true, raised: true, bare: true },
+  { ...ROW_ALL, who: '停用的次要按鈕(夾具)', at: 3, byNeighbour: [], bare: true },
 ]
+/** 破法 (o):每一排的每一格各拿掉一次記號,量看得到差別的那一格 —— 它左邊那格(兩格共用的線由它畫),沒有就量它自己,再沒有就量它右邊那格 */
+const UNMARKED = [ROW_FIELDS, ROW_ACTION, ROW_ALL].flatMap(({ group, row }) => row.map((_, cell) => {
+  const member = [cell - 1, cell, cell + 1].map((at) => DISABLED_MEMBERS.find((m) => m.group === group && m.at === at)).find(Boolean)
+  return { ...member, unmark: cell }
+}))
 /** S6:整排停用的那一組 */
 const ALL_DISABLED = '[data-fob-cell="group-disabled"] [data-field-control-group]'
 /** S5:停用的下拉夾在兩格驗證錯誤中間 */
 const BETWEEN_ERRORS = '[data-fob-cell="group-disabled-error"] [data-field-control-group]'
-/** 只動停用成員的破法(只跑 S 那一段) */
+/** 只動停用成員的破法(只跑 S 那一段;(o) unmark 另外照 UNMARKED 跑) */
 const DISABLED_BREAKS = new Set(['dishover', 'dispaint', 'dismember', 'nofill'])
 /** T:觸控上啟用的成員,裡面有原生 <option disabled>(DS 沒有這種成員了,用一顆原生 select 模擬) */
 const TOUCH_STORY = story('datatable-展示--filter-panel-states')
@@ -265,11 +278,11 @@ const instrument = (name, detail) => { instrumentFail = true; console.log(`✗ $
  *   self  只有「聚焦 / 開著又被滑過」壓回 3 → selfz 紅;其餘三種量的時候中間那格沒被滑過 → 綠。
  *   css / mark 只動「開著」的那格,鍵盤聚焦那一段(when = 'focus')一律綠。開著那一段:
  *   css   框色改掉、層級沒動 → 像素紅、層級與 selfz 綠;mark 記號沒了(焦點又不在欄位裡)→ 不抬高 → 都紅(停在自己上面只剩滑過的 3)。
- *   停用成員(S;只在 real 與 (g)(h)(i)(j)(k) 跑;raised / bare = 那個成員修之前不在最底層 / 沒有框):
+ *   停用成員(S;只在 real 與 (g)(h)(i)(j)(k)(o) 跑;raised / bare = 那個成員修之前不在最底層 / 沒有框):
  *   disz    靜止與滑過時的 z-index 0(S1)—— dishover 把它抬回 3 → 紅;dispaint 只改框色 → 綠;widehas 把它壓到 0 → 綠;dismember 照 raised。
  *   dispx   滑過時四邊中點像素 = 靜止時(S2)—— dispaint 改框色 → 紅;dishover 把它抬到鄰居上面,蓋住鄰居畫的那條共用的線 → 有共用邊的成員(shares)紅、沒有的綠;widehas、dismember 滑過與靜止同一個樣子 → 綠。
  *   disfoc  忙碌的按鈕鍵盤聚焦時 z-index 4(S4)—— dismember 照 raised;其餘只動被滑過或沒聚焦的 → 綠。
- *   discol  靜止與滑過時沒跟鄰居共用的那幾邊 = --border-on-disabled、共用的那一邊沒有(S3)—— dispaint → 紅;dismember 照 bare;其餘不動框色 → 綠。
+ *   discol  靜止與滑過時沒跟鄰居共用的那幾邊 = --border-on-disabled、共用的那一邊沒有(S3)—— dispaint → 紅;dismember 照 bare;unmark 那一格漏了記號:自己不補框,或兩格共用的那條線兩邊都畫 → 紅;其餘不動框色 → 綠。
  *   diserr  停用那格旁邊的錯誤格四邊都是 --error(S5)—— dishover(滑過時蓋上來)、dismember(平常就蓋著)→ 紅;dispaint 只改停用那格的框、widehas 壓到 0 → 綠。
  *   dissame 整排停用時每一格的上框同色(S6)—— nofill 深色 → 紅、淺色(框疊在白底上)→ 綠;dismember 停用按鈕的框透明 → 兩個主題都紅;其餘不動靜止的框與底 → 綠。
  *   觸控上啟用、裡面有原生 <option disabled> 的成員(T;只在 real 與 (i) 跑):
@@ -283,8 +296,9 @@ function expectOf(mode, family, { m, error = false, reachRed = false, side, when
     if (mode === 'dishover') return family === 'disz' || family === 'diserr' || (family === 'dispx' && shares) ? 'red' : 'green'
     if (mode === 'dispaint') return family === 'dispx' || family === 'discol' ? 'red' : 'green'
     if (mode === 'dismember') return family === 'diserr' || ((family === 'disz' || family === 'disfoc') && raised) || (family === 'discol' && bare) ? 'red' : 'green'
+    if (mode === 'unmark') return family === 'discol' ? 'red' : 'green'
     if (mode === 'widehas' || mode === 'nofill') return 'green'
-    throw new TypeError(`expectOf:${family} 只在 real 與 dishover / dispaint / dismember / widehas / nofill 跑,實得 ${mode}`)
+    throw new TypeError(`expectOf:${family} 只在 real 與 dishover / dispaint / dismember / widehas / nofill / unmark 跑,實得 ${mode}`)
   }
   if (family === 'touch') {
     if (mode === 'widehas') return 'red'
@@ -401,7 +415,7 @@ const evidenceInPage = (hostSel) => {
  * 對照組的破法(--selftest):用行內 !important 蓋(Tailwind 的 utilities 在 @layer 裡,一般樣式表的 !important 贏不了分層的 !important)。
  * window.__fobBreakStop() = 拿掉破法並把動過的東西還原。
  */
-const installBreakInPage = (mode) => {
+const installBreakInPage = ({ mode, group, unmark }) => {
   const hosts = () => [...document.querySelectorAll('[data-field-mode]')]
   const force = (h, value) => { h.style.setProperty('border-color', value, 'important'); h.setAttribute('data-fob-forced', '') }
   const release = (h) => { if (h.hasAttribute('data-fob-forced')) { h.style.removeProperty('border-color'); h.removeAttribute('data-fob-forced') } }
@@ -452,6 +466,13 @@ const installBreakInPage = (mode) => {
     style.id = 'fob-break-style'
     style.textContent = rule
     document.head.appendChild(style)
+  } else if (mode === 'unmark') {
+    // (o) 單獨一格漏記號:只拿掉這一排第 unmark 格的 framed-control
+    const cell = document.querySelector(group).children[unmark]
+    if (!cell.classList.contains('framed-control')) throw new Error(`第 ${unmark + 1} 格本來就沒有 framed-control 記號,沒有東西可以拿掉`)
+    filter = ['class']
+    // 有才拿:沒有也呼叫 remove 的話,class 屬性照樣寫一次,觀察器會一直叫醒自己
+    apply = () => { if (cell.classList.contains('framed-control')) { cell.classList.remove('framed-control'); cell.setAttribute('data-fob-unmarked', '') } }
   } else if (['ringoff', 'ringmouse', 'ringcover'].includes(mode)) {
     // 那一圈是分層裡的一般宣告,這裡不分層又帶 !important → 一定贏
     const FIELD = '[data-field-mode="edit"][data-error]'
@@ -473,6 +494,7 @@ const installBreakInPage = (mode) => {
   window.__fobBreakStop = () => {
     observer.disconnect()
     document.getElementById('fob-break-style')?.remove()
+    document.querySelectorAll('[data-fob-unmarked]').forEach((h) => { h.removeAttribute('data-fob-unmarked'); h.classList.add('framed-control') })
     hosts().forEach(release)
     // 記號:只還給現在真的開著的(拿掉之後浮層若已關,React 不會再寫它,也就不該還)
     document.querySelectorAll('[data-fob-stripped]').forEach((h) => { h.removeAttribute('data-fob-stripped'); h.setAttribute('data-field-open', '') })
@@ -504,11 +526,11 @@ async function measure(what) {
   if (m.error) throw new InstrumentError(`${what}:${m.error}`)
   return m
 }
-async function openTarget(target, waitFor, mode) {
+async function openTarget(target, waitFor, mode, unmarked = {}) {
   const url = target.fixture ? fixture.url : `${server.origin}/iframe.html?id=${encodeURIComponent(target.story)}&viewMode=story`
   await openStory(page, url, { waitFor, settleFrames: 6, notFound: target.fixture ? fixture.notFound : server.notFound, label: target.fixture ? `夾具 ${target.fixture}` : target.story })
   await parkPointer(page)
-  if (mode !== 'real') await page.evaluate(installBreakInPage, mode)
+  if (mode !== 'real') await page.evaluate(installBreakInPage, { mode, ...unmarked })
 }
 /** 在指定範圍裡挑第 nth 個可編輯欄位外框,標成量測對象;回它的描述 */
 async function markHost(scope, nth = 0) {
@@ -849,7 +871,7 @@ async function runGroup(group, mode) {
     await selfHoverRow(mode, kName, 'K6', 'focus')
     if (KEYBOARD_BREAKS.has(mode)) {
       await groupRestore(mode, kName, expected)
-      await page.evaluate(installBreakInPage, mode) // 開著那一段也要在破法底下量
+      await page.evaluate(installBreakInPage, { mode }) // 開著那一段也要在破法底下量
     }
     await rest('鍵盤那一段之後') // 焦點離開欄位、滑鼠回到空白處,再開始滑鼠點開那一段
 
@@ -876,6 +898,7 @@ async function runGroup(group, mode) {
 }
 
 // ── S:併排欄位組裡停用的成員(下拉、輸入框、按鈕同一個畫法)────────────────────────────────────────────
+const SIDE_LABELS = ['上', '右', '下', '左'] // measureInPage 的 sides 照這個順序
 /** 量測對象四邊中點的像素(上 / 右 / 下 / 左;只取那一點,拿來跟同一點靜止時的像素比) */
 async function edgeRaw() {
   const box = await page.evaluate((hostSel) => { const r = document.querySelector(hostSel).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom } }, HOST)
@@ -888,41 +911,44 @@ async function edgeRaw() {
 }
 const sameEdges = (now, base) => now.every((s, k) => near(s.pixel, base[k].pixel))
 const showEdges = (now, base) => now.map((s, k) => `${s.label} ${rgb(s.pixel)}${near(s.pixel, base[k].pixel) ? '' : `(靜止時 ${rgb(base[k].pixel)})✗`}`).join(' / ')
-async function runDisabledMember({ who, target, group, at, focusable = false, raised = false, bare = false }, mode) {
-  const name = `S 併排欄位組裡${who}`
+async function runDisabledMember({ who, target, group, row, at, byNeighbour, unmark, focusable = false, raised = false, bare = false }, mode) {
+  const name = `S 併排欄位組裡${who}${mode === 'unmark' ? `(這一排第 ${unmark + 1} 格漏記號)` : ''}`
   planned += rowsOf(mode, 3 + Number(focusable))
   try {
-    await openTarget(target, `${group} > *`, mode)
-    const found = await page.evaluate(({ group, at }) => {
+    await openTarget(target, `${group} > *`, mode, { group, unmark })
+    const found = await page.evaluate(({ group, at, row }) => {
       const kids = [...(document.querySelector(group)?.children ?? [])]
       const el = kids[at]
-      if (!el || kids.length < 2) return `第 ${at + 1} 格不在,或這一組不到兩格(實得 ${kids.length} 格)`
-      if (!el.matches('[data-field-mode="disabled"], button:disabled, button[data-disabled-focusable]')) return `第 ${at + 1} 格不是停用的成員`
+      const is = (k) => (k.matches('button') ? (k.disabled ? '停用的按鈕' : k.hasAttribute('data-disabled-focusable') ? '忙碌的按鈕' : '按鈕') : ({ disabled: '停用的欄位', edit: '可編輯的欄位' }[k.getAttribute('data-field-mode')] ?? k.tagName))
+      const now = kids.map(is).join(' / ')
+      if (now !== row.join(' / ')) return `這一排盤點是「${row.join(' / ')}」,實得「${now}」(範例改了?清單的 row 與 byNeighbour 要一起改)`
       document.querySelectorAll('[data-fob-host]').forEach((x) => x.removeAttribute('data-fob-host'))
       el.setAttribute('data-fob-host', '')
       el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
       const k = Math.max(at, 1), a = kids[k - 1].getBoundingClientRect(), b = kids[k].getBoundingClientRect()
       return Math.abs(a.top - b.top) < 0.5 && Math.abs(a.right - b.left - 1) < 0.5 ? null : `兩格沒有相鄰重疊 1px(左 ${a.left}–${a.right}、右 ${b.left}–${b.right})`
-    }, { group, at })
+    }, { group, at, row })
     if (found) throw new InstrumentError(found)
     const still = await rest('靜止')
     await readTokens()
     const base = await edgeRaw()
-    // 跟有看得見框的鄰居共用的那一邊不畫:右邊鄰居一律由它畫(它疊在上面);左邊鄰居也停用時,那條線由自己畫
-    const shared = await page.evaluate(({ group, at }) => {
-      // 看結構、不看此刻的框色:破法會把鄰居的框變不見。條件同 field-control-group.tsx「停用格補的框」那兩條
-      const kids = document.querySelector(group).children, off = '[data-field-mode="disabled"], :disabled, [data-disabled-focusable]'
-      const framed = (el) => Boolean(el?.matches(`.framed-control:not([data-field-mode="readonly"], :is(.text-on-emphasis, button:is([aria-disabled="true"], [aria-pressed="true"], [data-state="on"])):not(:disabled, [data-disabled-focusable]))`))
-      return [false, framed(kids[at + 1]), false, framed(kids[at - 1]) && !kids[at - 1].matches(off)]
-    }, { group, at })
-    const framedK12 = (m) => m.sides.every((s, i) => shared[i] ? /^(transparent|rgba\(.*, 0\))$/.test(s.color) : s.color === tokens['--border-on-disabled'] && parseFloat(s.width) > 0 && s.style !== 'none' && s.style !== 'hidden')
+    /** 四邊各自該有的樣子:由鄰居畫的那幾邊透明,其餘 --border-on-disabled */
+    const frame = (m) => {
+      const sides = m.sides.map((s, i) => {
+        const label = SIDE_LABELS[i], lent = byNeighbour.includes(label)
+        const ok = lent ? /^(transparent|rgba\(.*, 0\))$/.test(s.color) : s.color === tokens['--border-on-disabled'] && parseFloat(s.width) > 0 && s.style !== 'none' && s.style !== 'hidden'
+        return { ok, text: `${label}${lent ? '(鄰居畫)' : ''} ${nameOf(s.color)}${ok ? '' : '✗'}` }
+      })
+      return { ok: sides.every((s) => s.ok), text: sides.map((s) => s.text).join(' / ') }
+    }
     await hoverOwn('S1')
     const m = await measure('S1')
     if (!m.hover) throw new InstrumentError('S1:滑鼠移到停用的成員上,它卻不在 :hover')
     const now = await edgeRaw()
     check(mode, `${name} | S1 靜止與被滑過時 z-index 都是 0(States 表 disabled 那一列)`, still.z === '0' && m.z === '0', `靜止 ${still.z}、滑過 ${m.z}`, expectOf(mode, 'disz', { raised }))
-    check(mode, `${name} | S2 被滑過時四邊中點的像素 = 靜止時(畫面不變)`, sameEdges(now, base), showEdges(now, base), expectOf(mode, 'dispx', { shares: shared.some(Boolean) }))
-    check(mode, `${name} | S3 靜止與被滑過時框都是 --border-on-disabled(K12),跟鄰居共用的那一邊不畫`, framedK12(still) && framedK12(m), `靜止 ${nameOf(colorsOf(still)[0])}、滑過 ${nameOf(colorsOf(m)[0])}`, expectOf(mode, 'discol', { bare }))
+    check(mode, `${name} | S2 被滑過時四邊中點的像素 = 靜止時(畫面不變)`, sameEdges(now, base), showEdges(now, base), expectOf(mode, 'dispx', { shares: byNeighbour.length > 0 }))
+    const f0 = frame(still), f1 = frame(m)
+    check(mode, `${name} | S3 靜止與被滑過時框都是 --border-on-disabled(K12),由鄰居畫的那一邊不畫`, f0.ok && f1.ok, `靜止 ${f0.text};滑過 ${f1.text}`, expectOf(mode, 'discol', { bare }))
     if (focusable) {
       await parkPointer(page)
       await tabInto('S4')
@@ -936,7 +962,8 @@ async function runDisabledMember({ who, target, group, at, focusable = false, ra
       await stopBreak()
       const r = await measure('還原')
       if (!r.hover) throw new InstrumentError('還原:滑鼠應該還停在停用的成員上')
-      check(mode, `${name} | 還原(破法拿掉、滑鼠仍停在它上面)→ z-index 0、框 --border-on-disabled,跟鄰居共用的那一邊不畫`, r.z === '0' && framedK12(r), `z-index=${r.z}、${nameOf(colorsOf(r)[0])}`, expectOf(mode, 'restore'))
+      const back = frame(r)
+      check(mode, `${name} | 還原(破法拿掉、滑鼠仍停在它上面)→ z-index 0、框 --border-on-disabled,由鄰居畫的那一邊不畫`, r.z === '0' && back.ok, `z-index=${r.z}、${back.text}`, expectOf(mode, 'restore'))
     }
   } catch (error) {
     instrument(name, String(error?.message ?? error).split('\n')[0].slice(0, 300))
@@ -1286,6 +1313,7 @@ const MODE_TITLE = {
   ringoff: '(l) ringoff:驗證錯誤的欄位,鍵盤停上來的那一圈整個不畫',
   ringmouse: '(m) ringmouse:那一圈不分滑鼠鍵盤,聚焦或開著就畫',
   ringcover: '(n) ringcover:往內的那一圈直接畫在欄位本身,把紅框蓋掉',
+  unmark: '(o) unmark:停用成員所在的每一排,一次只拿掉一格的 framed-control 記號(元件單獨一格漏記號)',
 }
 const BREAK_MODES = Object.keys(MODE_TITLE)
 async function runMode(mode) {
@@ -1294,6 +1322,8 @@ async function runMode(mode) {
   if (KEYBOARD_BREAKS.has(mode)) { for (const group of GROUPS) await runGroup(group, mode); return }
   // (g)(h)(j)(k) 只動停用的成員 → 只跑 S 那一段;S 不在其他破法下跑(那幾種只動得到開著 / 聚焦的成員,停用的成員碰不到)
   if (DISABLED_BREAKS.has(mode)) { await runDisabled(mode); return }
+  // (o) 一次一格:只跑看得到差別的那一格
+  if (mode === 'unmark') { for (const member of UNMARKED) await runDisabledMember(member, mode); return }
   // (i) 只動「裡面有 [disabled] 的成員」的層級 → 跑 S(停用的成員,該綠)與 T(觸控上啟用、裡面有原生 <option disabled> 的成員,該紅)
   if (mode === 'widehas') { await runDisabled(mode); await runTouch(mode); return }
   // (l)(m)(n) 只動驗證錯誤那一圈 → 只跑 R 那一段
