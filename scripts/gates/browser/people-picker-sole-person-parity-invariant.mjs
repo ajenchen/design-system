@@ -53,7 +53,7 @@
  *         多人欄位在欄位內搜尋打字:放得下時頭像都在,打再長欄位都是那個寬;還露著頭像時字沒被切掉(BL-1408)。
  *         窄的時候,標籤樣式下拉的提示字與唯讀的時間只有一行(BL-1378)。
  *         標籤欄位原地換模式、換尺寸:每個零件的位置跟一開始就那樣相同,0 次「ResizeObserver loop」錯誤(BL-1431)。
- *         開著、或藏著掛上再打開之後,整頁換字距或使用者調瀏覽器字級讓標籤自己變寬變窄:跟一開始就那樣打開相同(BL-1428)。
+ *         開著、或藏著掛上再打開之後,整頁換字距或使用者調瀏覽器字級讓標籤自己變寬變窄:跟一開始就那樣打開相同(BL-1428),頁面收到 0 次「ResizeObserver loop」錯誤(BL-1429)。
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
@@ -1262,6 +1262,33 @@ const tagWidenRow = { id: 'tag-widen', group: 'widen', show: 'late-inside', what
   return [!bad.length, bad.length ? `${bad.length} 處(${cells} 格):${bad.slice(0, 4).join(';')}` : `字距、字級各 ${cells} 格 × 開著、藏著再打開 × 變窄、變寬都相同`]
 } }
 
+/** 收到的是裡面的標籤變寬,重算後收起、放回來的跟它一樣深:那一輪瀏覽器送不出去。最後一種把欄寬壓在「多 0.05px 就到頂」:這一格只變 0.05px,瀏覽器照樣通知(對照 widen-tolerant 看著) */
+const widenQuietRow = { id: 'widen-quiet', group: 'widen', show: 'late-inside', what: '標籤、多人欄位打開之後字距變寬、再還原(字型晚到、使用者放大字距也是這條路):頁面收到 0 次「ResizeObserver loop」錯誤,看得到的跟一開始就那樣相同(BL-1429)', run: async ({ page }) => {
+  const { loops, bad, cells } = await page.evaluate(async () => {
+    const settle = async (n) => { for (let i = 0; i < n; i++) await new Promise((next) => requestAnimationFrame(next)) }; let loops = 0, listening = false
+    const hear = (e) => { if (listening && /ResizeObserver loop/.test(e.message)) loops++ }; window.addEventListener('error', hear)
+    const wide = (on) => { document.querySelector('[data-case="mix"]').style.letterSpacing = on ? '1.5px' : '' }
+    const five = ['tags', [0, 1, 2, 3, 4]], four = ['tags', [0, 1, 2, 3]]
+    const list = [...[260, 280, 300, 320, 340, 360, 380, 400, 420, 440].map((width) => [width, [five]]), ...[460, 500, 540, 580, 620].map((width) => [width, [four, ['tags', [4, 5, 6]]]]), ...[420, 500].map((width) => [width, [four, ['tags', [4]], ['tags', [5, 6]]]]), [420, [four, ['people', 5]]], [360, [['title'], five]]].map(([width, f]) => ({ mode: 'edit', width, f }))
+    const read = () => [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => [...box.querySelectorAll('[data-tag-root], [data-avatar-size], [data-overflow-indicator]')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible').map((e) => { const r = e.getBoundingClientRect(); return [r.left - box.getBoundingClientRect().left, r.width].map(Math.round) }).join(' '))[0]
+    const one = { mode: 'view', width: 900, f: [['row', [['tags', [0, 1, 2], 'view']]]] }
+    window.__mix([one], true); await settle(2)
+    list.push({ ...one, width: document.querySelector('[data-case="mix"] [data-overflow-host]').getBoundingClientRect().width + 0.05 })
+    const bad = []
+    for (const cell of list) {
+      const name = `${cell.width.toFixed(0)}px ${JSON.stringify(cell.f)}`
+      window.__mix([cell], true); await settle(2); const plain = read(); listening = true
+      wide(true); await settle(3); const got = read()
+      wide(false); await settle(3); const back = read(); listening = false
+      wide(true); window.__mix([cell], true); wide(true); await settle(2); const want = read(); wide(false)
+      if (got !== want) bad.push(`${name} 變寬:${got};一開始就那樣是 ${want}`); if (back !== plain) bad.push(`${name} 還原:${back};原本 ${plain}`)
+    }
+    window.removeEventListener('error', hear); window.__show('late-inside'); await settle(2)
+    return { loops, bad, cells: list.length }
+  })
+  return [!loops && !bad.length, loops || bad.length ? `錯誤 ${loops} 次;不同 ${bad.length} 格 ${bad[0] ?? ''}` : `${cells} 格,變寬與還原都 0 次、都相同`]
+} }
+
 /** 很窄、只剩「+N」時它是唯一的資訊:那一格的最窄寬少算左右內距,就被裁一截 */
 const plusWholeRow = { id: 'plus-whole', group: 'tags', show: 'late-inside', what: '標籤欄位很窄、只剩「+N」(唯讀、停用、檢視):外框放得下「+N」時整個看得到,不被裁一截、不跑到自己那一格外(BL-1297)', run: async ({ page }) => {
   const [bad, cells, only] = await page.evaluate(async () => {
@@ -1457,6 +1484,7 @@ const SOURCE_ROWS = [
   plusWholeRow,
   swapRow,
   tagWidenRow,
+  widenQuietRow,
   viewOneRow,
   oneTagRoomRow,
   shownQuietRow,
@@ -1562,6 +1590,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /  stale\.forEach\(watch\).*\n/, '') },
   { id: 'inside-unread', group: 'widen', what: '標籤自己變寬了,還照舊的寬算', file: HUG_ROOM, red: ['tag-widen'],
     apply: (s) => replaceOnce(s, /    if \(!own\) entry\.room = undefined.*\n/, '') },
+  { id: 'widen-slots-only', group: 'widen', what: '收到的是裡面的標籤變寬時,只比各自那一格的寬,不比裡面的(修前,BL-1429)', file: HUG_ROOM, red: ['widen-quiet'],
+    apply: (s) => replaceOnce(s, /inner \? \[\.\.\.watchers\.keys\(\)\] : /, '') },
+  { id: 'widen-tolerant', group: 'widen', what: '收完寬又變的用 0.1px 容差比:只變 0.05px 的漏掉', file: HUG_ROOM, red: ['widen-quiet'],
+    apply: (s) => replaceOnce(s, /layoutContentInlineSize\(el\) !== px/, 'Math.abs(layoutContentInlineSize(el) - px) > FIT_EPSILON_PX') },
   { id: 'typing-room-unclaimed', group: 'typing', what: '全部露出來要多寬,沒算打的字', file: OVERFLOW, red: ['fraction-widths'],
     apply: (s) => replaceOnce(s, /whole: \(\) => needs\(total\)/, 'whole: () => needs(total) - typed') },
   { id: 'shadow-parent', group: 'later', what: '修前:當作外框外面一定有 parentElement', file: HUG_ROOM, red: ['shadow-root'],
@@ -1585,9 +1617,9 @@ const SOURCE_MUTANTS = [
   { id: 'one-tag-short-readonly', group: 'later', what: '唯讀只有一個標籤時右內距不借(修前)', file: 'components/Combobox/combobox.tsx', red: ['one-tag-room'],
     apply: (s) => replaceOnce(s, /mode === 'readonly' \? soleTagReadonlyRoomClass : soleTagRoomClass/, 'undefined') },
   { id: 'shown-looked-at-once', group: 'later', what: '第一次量完寬又變的照樣當場看著(修前)', file: HUG_ROOM, red: ['shown-quiet'],
-    apply: (s) => replaceOnce(s, /  for \(const slot of moved\) observer!\.unobserve\(slot\)\n/, '') },
+    apply: (s) => replaceOnce(s, /  for \(const el of moved\) observer!\.unobserve\(el\)\n/, '') },
   { id: 'shown-never-again', group: 'later', what: '先不看之後沒有接著看:之後改寬不重算', file: HUG_ROOM, red: ['shown-quiet'],
-    apply: (s) => replaceOnce(s, /if \(watchers\.has\(slot\)\) observer!\.observe\(slot\)/, ';') },
+    apply: (s) => replaceOnce(s, /if \(watchers\.has\(el\)\) observer!\.observe\(el\)/, ';') },
   { id: 'view-one-crushed', group: 'later', what: '檢視只有一個標籤時外層也可以縮到沒有寬(修前)', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside'],
     apply: (s) => replaceOnce(s, /value\.length > 1 \? 'flex-1' : 'w-full max-w-max me-auto'/, "'flex-1'") },
   { id: 'view-one-rigid', group: 'later', what: '檢視只有一個標籤時外層縮不了:整排很窄就凸出去', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside'],
@@ -1696,7 +1728,7 @@ const SOURCE_MUTANTS = [
 /** 4 秒以上的列在 CI 要幾秒(2026-12-27 本機單獨跑的秒數 × 2.4;舊的幾列照 job 160699017404 的中位數),只給分片排時間用;加了慢的列就補一筆 */
 const SOURCE_ROW_SECS = {
   'label-whole': 37, 'mixed-later': 37, 'tags-fewer': 33, 'people-fewer': 29, 'quiet': 26, 'tags-beside-title': 18, 'late-font': 15, 'people-fixed-alone': 14, 'typing-room': 13,
-  'swap-in-place': 16, 'tag-widen': 12, 'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
+  'swap-in-place': 16, 'tag-widen': 12, 'widen-quiet': 8, 'remove-press': 11, 'shown-quiet': 8, 'stack-no-room': 8, 'beside-arrives': 8, 'hidden-people': 7, 'stack-pair': 6, 'many-stacks': 6, 'listed-stack': 6, 'listed-pill': 6, 'late-fill': 6, 'hidden-tags': 6,
   'fraction-widths': 5, 'tags-fill-later': 4, 'listed-single': 4, 'gap-nine': 4, 'gap-more': 4, 'gap-label': 4, 'gap-focus': 4, 'gap-avatars': 4, 'picked-stack': 3, 'picked-pill': 3,
 }
 /** 判定時把紅的列連同量到的值再印在最後:CI 只留每一支的最後 40 行,紅的常常在前面被截掉 */

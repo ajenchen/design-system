@@ -139,20 +139,24 @@ function watch(entry: RoomEntry): void {
 }
 function onSizes(entries: ResizeObserverEntry[]): void {
   const stale = new Set<RoomEntry>()
+  let inner = false
   for (const { target, contentRect: { width } } of entries) if (!(target as HTMLElement).hidden) watchers.get(target)?.forEach((entry) => {
     const own = target === entry.slot
     if (Math.abs(((own ? entry.px : entry.inside?.get(target)) ?? -1) - width) <= FIT_EPSILON_PX) return
     if (!own) entry.room = undefined // 裡面的變寬變窄(字型、密度):每個都重量
+    inner ||= !own
     stale.add(entry)
   })
   if (!stale.size) return
-  const was = [...live].map(({ slot }) => [slot, layoutContentInlineSize(slot)] as const)
+  // 收到的是裡面的:收起、放回來的跟它一樣深,看著的每一個都要比;收到的是這一格:裡面的比較深,瀏覽器這一輪還會送
+  const was = (inner ? [...watchers.keys()] : [...live].map(({ slot }) => slot)).map((el) => [el, layoutContentInlineSize(el)] as const)
   run(stale)
   stale.forEach(watch) // 藏著掛上的,打開時才量得到裡面有哪些
-  // 收完寬又變的(藏著的第一次量):跟剛通知的一樣深,瀏覽器這一輪不會再送,硬等就往頁面丟「ResizeObserver loop」。先不看,下一格再接著看;重看一定再通知一次,不會漏
-  const moved = was.filter(([slot, px]) => Math.abs(layoutContentInlineSize(slot) - px) > FIT_EPSILON_PX).map(([slot]) => slot)
-  for (const slot of moved) observer!.unobserve(slot)
-  if (moved.length) requestAnimationFrame(() => { for (const slot of moved) if (watchers.has(slot)) observer!.observe(slot) })
+  // 收完寬又變的(藏著的第一次量、字變寬):跟剛通知的一樣深,瀏覽器這一輪不會再送,硬等就往頁面丟「ResizeObserver loop」。先不看,下一格再接著看;重看一定再通知一次,不會漏。
+  // 差 1/64px 瀏覽器也會通知,不能用容差比
+  const moved = was.filter(([el, px]) => layoutContentInlineSize(el) !== px).map(([el]) => el)
+  for (const el of moved) observer!.unobserve(el)
+  if (moved.length) requestAnimationFrame(() => { for (const el of moved) if (watchers.has(el)) observer!.observe(el) })
 }
 
 /** 寫在外面:寫在 `enterRoom` 裡的話,`stopFonts` 會一直抓著最後那一區 */
