@@ -89,7 +89,7 @@ v3 改的三件事,現行規則各住一處:
 | `is_set` | 已設定 | `none` | ✓ | ✓ |
 | `is_not_set` | 未設定 | `none` | ✓ | ✓ |
 
-**default op**:`equals`。`currency` 共用同一組,顯示照 `column.meta.precision/prefix`。
+**default op**:`equals`。`currency` 共用同一組。格子的顯示照 `column.meta.precision/prefix`;篩選框跟編輯格子時一樣,是原始數字(`../NumberInput/number-input.spec.md`「格式化選項」)。
 **沒有「介於」**(`between` 已砍):同一欄疊兩條 `gte X` 且 `lte Y` 就是區間(第 7 節),而且區間沒有單一控件可以填 —— 本 DS 沒有 NumberRangeInput。日期欄有「介於」,因為一個 `<DatePickerRange>` 就填得了。
 
 ### `date` / `datetime`(9 ops — `includeTime` 旗標切 ValueShape)
