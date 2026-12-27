@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:82b7e0dae4439964e6fce3fe6345ae7c87c04e4d047fd7dea70665c53ad80579",
+      "hash": "sha256:007f4dac117fce09f19ec4fdd7c0ad2db9edfae12850b18011e6de2666a70a37",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:af7f38cb4c957183faedb2afa63de7a55168152d144e9d38acc915d2524fcc15",
+      "hash": "sha256:d2cc5e98f664c6ed695b7b26934dd790d565a7c785a38a877aa628d8155aaa38",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:a0e58d76551286d9ddeb2d97e19c2b8171c5c5e9323b9cb5fe36c0c2bbec02bf",
+  "inputDigest": "sha256:f528e8fc28ec8d3d57fa3d965a8e54bf7f5044bb9a68acb902059d118d47e72f",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,15 +518,15 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:867d59dd70d9128ef192bd83445cc1852b7d82aa2eee0ab7e0a6f15bd87788b6",
+  "snapshotDigest": "sha256:bbb4211e76714e4c5f2f14f49ce50ef7e05f36edf4abcfd2202c1740800d48d4",
   "sources": [
     {
-      "hash": "sha256:2f3ee74059b51d9de27453b0de819a65136889e6bf85a878956919a27a091ed8",
+      "hash": "sha256:c3be274b352c13520d6f37c716e957d430607edacd5535d5f7dd3b0dd4fb42be",
       "id": "agent-bootstrap",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "AGENTS.md",
-      "size": 18735,
+      "size": 18737,
       "type": "file"
     },
     {
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:6c0c992db0fccda04365bfc7487a58e33e0abd2d529e5bc8380a60b03465561c",
+      "hash": "sha256:7be3ffbfa60393ab04710461f88ae057716e6b3033e14620c0df60260584f5eb",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
