@@ -31,6 +31,7 @@
  *            「看得到」量的是浮層內容自己的 computed visibility / pointer-events(DS 的判定寫在內容上、蓋過 Radix 寫在外殼的 visibility:hidden)。
  *         F  觸發元素被捲動區裁到只露一部分、整塊被上方內容往下推 50px(BL-1359)→ 選單 / Popover(含 coverAnchor)/ 名片 / 提示 / Select 離觸發元素的距離都不變(±1)。
  *            Radix 預設靠瀏覽器通知,露出的比例沒變就收不到,浮層留在原地差 50px(`follow-optimized` 突變)。
+ *            F-swapped-push:觸發元素換成新的一顆(清單重抓、換了 key)、擺在同一個位置,之後才被推 → 照樣跟;F-page-resize-quiet:推的時候產品自己在 `window`、`visualViewport` 上聽的 `resize` 一次都不被叫(BL-1359)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
@@ -109,6 +110,8 @@ const STABLE_WRAPPER_266EC7AE = `function useCoverAwareAnchor(virtualRef: React.
   return virtualRef ? stable.current : undefined
 }`
 const FOLLOW_KINDS = ['menu', 'popover', 'hover-card', 'tooltip', 'select', 'cover']
+/** 換成新的一顆再推:觸發元素由場景給的四種(Select 的在元件裡;coverAnchor 的錨點每次現查) */
+const SWAP_KINDS = FOLLOW_KINDS.slice(0, 4)
 const MUTANTS = [
   {
     id: 'submenu-not-repositioned',
@@ -121,8 +124,22 @@ const MUTANTS = [
     id: 'follow-optimized',
     what: '只靠 Radix 預設的跟法(靠瀏覽器通知)—— 觸發元素只露一部分、整塊被推走時收不到,浮層留在原地',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: FOLLOW_KINDS.map((k) => `F-clipped-push-${k}`),
+    expectRed: [...FOLLOW_KINDS.map((k) => `F-clipped-push-${k}`), ...SWAP_KINDS.map((k) => `F-swapped-push-${k}`)],
     apply: (src) => replaceOnce(src, /\n {4}follow\(anchor\?\.element \?\? null\)/, ''),
+  },
+  {
+    id: 'follow-stale-trigger',
+    what: '醒來時不問現在的觸發元素是誰 —— 換成新的一顆、位置沒變時一直看著離開頁面的那一顆,之後被推走浮層留在原地(BL-1359)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: SWAP_KINDS.map((k) => `F-swapped-push-${k}`),
+    apply: (src) => replaceOnce(src, /\n {6}follow\(anchorOf\(registry\)\?\.element \?\? null\)/, ''),
+  },
+  {
+    id: 'follow-page-resize',
+    what: '叫重算時對整頁的 visualViewport 發假的 resize —— 產品自己的監聽一次推動被叫十幾次,沒被推的浮層也都重算(BL-1359)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-page-resize-quiet'],
+    apply: (src) => replaceOnce(src, /box\.dispatchEvent\(/, 'view?.visualViewport?.dispatchEvent('),
   },
   {
     id: 'plain-hide-radix-judges',
@@ -274,7 +291,7 @@ function Scene() {
     </div>
   )
   if (s.follow) {
-    const trigger = <button data-follow-trigger="" style={{ display: 'block', width: 160, height: 100 }}>狀態</button>
+    const trigger = <button key={s.swapped ?? 0} data-follow-trigger="" style={{ display: 'block', width: 160, height: 100 }}>狀態</button>
     return (
       <div style={{ paddingTop: 60 }}>
         <style>{'#follow-clip [role=combobox] { height: 100px; width: 160px }'}</style>
@@ -499,9 +516,11 @@ async function runChecks(page) {
     check('P-context-point-gone', 'contract', '右鍵選單:開著時視窗縮小、按下的那一點不在畫面上了 → 選單藏起來', gone === 'hidden', { visibility: gone })
   } finally { await page.setViewportSize(VIEWPORT) }
 
-  // F:觸發元素只露一部分,整塊被推走 50px
+  // F:觸發元素只露一部分,整塊被推走 50px;`swap` = 開著時先換成新的一顆(位置不變)再推
   const push = 50
-  for (const kind of FOLLOW_KINDS) {
+  await page.evaluate(() => { window.__pageResize = 0; for (const t of [window, window.visualViewport]) t.addEventListener('resize', (e) => { if (!e.isTrusted) window.__pageResize++ }) }) // 只數程式發的:上一段把視窗放回原大小,瀏覽器自己的那一則會晚到
+  for (const [kind, swap] of [...FOLLOW_KINDS.map((k) => [k]), ...SWAP_KINDS.map((k) => [k, true])]) {
+    const id = `F-${swap ? 'swapped' : 'clipped'}-push-${kind}`
     await page.evaluate(() => window.__scene(null))
     await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
     await page.evaluate((x) => window.__scene(x), { follow: kind })
@@ -516,12 +535,20 @@ async function runChecks(page) {
       tick()
     }))
     const before = await at()
-    if (!before || Math.abs(before.height - 100) > 1 || !(before.shown > 0 && before.shown < before.height)) throw new InstrumentError(`F-clipped-push-${kind} 前提沒成立:浮層要開著、觸發元素高 100 而且只露一部分(實得 ${JSON.stringify(before)})`)
+    if (!before || Math.abs(before.height - 100) > 1 || !(before.shown > 0 && before.shown < before.height)) throw new InstrumentError(`${id} 前提沒成立:浮層要開著、觸發元素高 100 而且只露一部分(實得 ${JSON.stringify(before)})`)
+    if (swap) {
+      await page.evaluate((x) => { window.__old = document.querySelector('[data-follow-trigger]'); window.__scene(x) }, { follow: kind, swapped: 1 })
+      await at() // 舊的那顆離開頁面會醒來跟 12 格(`STILL_FRAMES`);等兩輪、確定睡了才推,不然是那幾格順便跟到的
+      const now = await at(), same = await page.evaluate(() => window.__old.isConnected)
+      if (same || !now || Math.abs(now.gap - before.gap) > 1) throw new InstrumentError(`${id} 前提沒成立:要換成新的一顆、浮層還開在同一個位置(${JSON.stringify({ same, before, now })})`)
+    }
     await page.evaluate((px) => { document.getElementById('follow-push').style.height = `${px}px` }, push)
     const after = await at()
-    if (!after || Math.abs(after.trigger - before.trigger - push) > 1) throw new InstrumentError(`F-clipped-push-${kind}:觸發元素沒有被推走 ${push}px(${JSON.stringify(after)})`)
-    check(`F-clipped-push-${kind}`, 'contract', `${kind}:觸發元素只露一部分、整塊被推走 ${push}px → 浮層跟著它(離觸發元素的距離不變)`, Math.abs(after.gap - before.gap) <= 1, { before, after })
+    if (!after || Math.abs(after.trigger - before.trigger - push) > 1) throw new InstrumentError(`${id}:觸發元素沒有被推走 ${push}px(${JSON.stringify(after)})`)
+    check(id, 'contract', `${kind}:觸發元素只露一部分${swap ? '、開著時換成新的一顆' : ''}、整塊被推走 ${push}px → 浮層跟著它(離觸發元素的距離不變)`, Math.abs(after.gap - before.gap) <= 1, { before, after })
   }
+  const heard = await page.evaluate(() => window.__pageResize)
+  check('F-page-resize-quiet', 'contract', `推這 ${FOLLOW_KINDS.length + SWAP_KINDS.length} 次時,產品自己在 window、visualViewport 上聽的 resize 沒有被叫`, heard === 0, { heard })
 
   // F:進場動畫中就開了子選單。停歪與否看最後一格算到哪,不是每次都歪(修前約一半)→ 開 15 次,次次都要對
   await page.emulateMedia({ reducedMotion: 'no-preference' })

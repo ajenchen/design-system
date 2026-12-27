@@ -195,15 +195,21 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   const wrapper = parent?.hasAttribute("data-radix-popper-content-wrapper") ? parent : null
   const view = node.ownerDocument.defaultView
   // 觸發元素只露一部分、整塊被內容推走時,Radix 預設的跟法收不到(它的觀察範圍圈整個觸發元素,露出的比例沒變;BL-1359)→ 由 followShift 看,
-  // 推的時候才逐格叫 Floating UI 重算。它聽的是可視範圍的 `resize`:https://github.com/floating-ui/floating-ui/blob/%40floating-ui/dom%401.8.1/packages/dom/src/autoUpdate.ts#L188-L191
-  const reposition = () => view?.visualViewport?.dispatchEvent(new Event("resize"))
+  // 推的時候才逐格叫 Floating UI 重算:對裁住觸發元素的捲動框發 `resize`,它打開時就聽著每一層
+  // (https://github.com/floating-ui/floating-ui/blob/%40floating-ui/dom%401.8.1/packages/dom/src/autoUpdate.ts#L188-L191);不叫 window、`visualViewport`,產品自己也會聽。
+  // 沒有捲動框就不看:超出視窗的部分在它的觀察範圍裡,它自己跟得上
   let followed: Element | null = null
   let stopFollow: (() => void) | undefined
   const follow = (el: Element | null) => {
     if (el === followed) return
     stopFollow?.()
     followed = el
-    stopFollow = el ? followShift(el, reposition) : undefined
+    let box = el?.parentElement
+    while (box && !/auto|scroll|hidden|clip/.test(getComputedStyle(box).overflow)) box = box.parentElement
+    stopFollow = el && box ? followShift(el, () => {
+      follow(anchorOf(registry)?.element ?? null) // 觸發元素換成新的一顆、位置不變時,只有舊的那顆離開頁面會叫醒這裡
+      box.dispatchEvent(new Event("resize"))
+    }) : undefined
   }
   const judge = () => {
     const { enabled, collisionPadding } = settings()
