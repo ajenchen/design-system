@@ -211,14 +211,15 @@ jobs:
     name: Verify static(tsc + tests + build)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # 上限 15 分、分 a / b / c 三格:一格跑全部時跑滿 15 分被取消(PR #190,run 49024810131),兩格時第 b 格又跑滿(job 160151833895)。
+    # 上限 15 分、分 a / b / c / d 四格:一格跑全部時跑滿 15 分被取消(PR #190,run 49024810131),兩格時第 b 格又跑滿(job 160151833895),
+    # 三格時第 a 格每一步都綠、還是跑滿 15 分被砍(2026-12-27,job 161293287405:註冊了沒人跑的測試 221 秒、只在夜間跑過的靜態閘 187 秒、治理與發版 215 秒)。
     # 再逼近上限就再拆平行,不調高 timeout-minutes(release-orchestrator.mjs「CI 時間餘裕」)。
-    # 第 b 格 = 焦點、拖曳與元件的靜態閘,第 c 格 = 治理紀錄、公開介面與升版說明的靜態閘;兩格都不讀 storybook-static、不用 tsc 產物,
-    # 所以能單獨一格。第 a 格跑其餘每一步。
+    # 第 b 格 = 焦點、拖曳與元件的靜態閘,第 c 格 = 治理紀錄、公開介面與升版說明的靜態閘,第 d 格 = 只在夜間跑過的靜態閘、治理與發版的檢查;
+    # 這三格都不讀 storybook-static、不用 tsc 產物(只用 build:lib 的 dist),所以能單獨一格。第 a 格跑其餘每一步。
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b', 'c']
+        part: ['a', 'b', 'c', 'd']
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -609,7 +610,7 @@ jobs:
       # 只列配對測試的,它第一步就是對真實原始碼跑閘本身(runGateBaseline,輸出照印)。會暫時改 repo 檔的紅面都在 finally 寫回。
       # 最慢的 audit-orphan-tokens 在平行的 governance-control-plane job。
       - name: Static gates that used to run only nightly
-        if: matrix.part == 'a'
+        if: matrix.part == 'd'
         run: |
           # Field 控件的 size / mode / disabled 一律經 resolver hook 解析(field-controls.spec.md「Field context cascade — SSOT」)。
           node scripts/tests/gates/static/test-check-field-cascade-resolve.mjs
@@ -729,7 +730,7 @@ jobs:
           getent hosts tuf-repo-cdn.sigstore.dev > /dev/null
 
       - name: Focused governance and release SSOT checks
-        if: matrix.part == 'a'
+        if: matrix.part == 'd'
         run: |
           node --test infra/governance/test/ci-workflow-scope.test.mjs
           # 出貨的 Playwright 安裝(BL-589 / BL-576 第 6 點):Linux 系統函式庫的 apt 只讀發行版簽章來源;宣告 playwrightBrowserMirror 才帶 PLAYWRIGHT_DOWNLOAD_HOST;

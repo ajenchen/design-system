@@ -386,11 +386,18 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     }
     // 2026-12-13(BL-046,0.1.0-beta.162):verify-static 拆兩格(PR 190 57f54eb09 run 49024810131 撞 15 分上限被取消;切法與數字記在 ci.yml 該 job 檔頭)。
     // 2026-12-25:第 b 格又撞上限被取消(job 160151833895),治理紀錄、公開介面與升版說明那幾支搬到第 c 格。
-    // 這個 job 沒有瀏覽器(不檢查 Chromium 那一步):三格共用的只准安裝依賴與 build:lib;第 b、c 格各只有一步,其餘每一步都在第 a 格
-    const verifyStatic = splitJob('verify-static', ['a', 'b', 'c'], { chromium: false })
-    assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.run && !s.if).map((s) => s.run.trim()), ['npm run --silent setup:dependencies', 'npm run build:lib'], 'verify-static:三格共用的步驟只有安裝依賴與 build:lib(閘步驟一律帶 matrix.part 的 if)')
+    // 2026-12-27(BL-1450):第 a 格每一步都綠、還是跑滿 15 分被砍(job 161293287405)→ 只在夜間跑過的靜態閘、治理與發版那兩步搬到第 d 格(都不讀 storybook-static、不用 tsc 產物)。
+    // 這個 job 沒有瀏覽器(不檢查 Chromium 那一步):四格共用的只准安裝依賴與 build:lib;第 b、c 格各只有一步、第 d 格兩步,其餘每一步都在第 a 格
+    const verifyStatic = splitJob('verify-static', ['a', 'b', 'c', 'd'], { chromium: false })
+    assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.run && !s.if).map((s) => s.run.trim()), ['npm run --silent setup:dependencies', 'npm run build:lib'], 'verify-static:四格共用的步驟只有安裝依賴與 build:lib(閘步驟一律帶 matrix.part 的 if)')
     assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.if === "matrix.part == 'b'").map((s) => s.name), ['Focus and drag invariants (static)'], 'verify-static 第 b 格只有「Focus and drag invariants (static)」一步')
     assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.if === "matrix.part == 'c'").map((s) => s.name), ['Governance records, public surface and release notes invariants (static)'], 'verify-static 第 c 格只有治理紀錄、公開介面與升版說明那一步')
+    assert.deepEqual(verifyStatic.raw.steps.filter((s) => s.if === "matrix.part == 'd'").map((s) => s.name), ['Static gates that used to run only nightly', 'Focused governance and release SSOT checks'], 'verify-static 第 d 格只有「只在夜間跑過的靜態閘」與「治理與發版」兩步')
+    // 每一行只在一格跑:搬走之後原來那一格忘了刪,一次 CI 就跑兩次
+    for (const [part, lines] of Object.entries(verifyStatic.commands)) for (const line of new Set(lines)) {
+      const also = Object.keys(verifyStatic.commands).filter((other) => other !== part && verifyStatic.commands[other].includes(line))
+      assert.deepEqual(also, [], `verify-static:「${line}」在第 ${part} 格跑了,第 ${also.join('、')} 格又跑一次`)
+    }
     verifyStatic.onlyIn(/^npm run test:focus-suppression$/, 'b')
     // 會把工作樹裡的檔改掉再改回來(或重寫)的幾支,不能跟別支同時跑:要在 ci-parallel 標記前面
     const [staticPrelude, staticParallel] = verifyStatic.raw.steps.find((s) => s.if === "matrix.part == 'b'").run.split(/^# ci-parallel: \d+$/m)
@@ -409,6 +416,16 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     ]) verifyStatic.onlyIn(new RegExp(`^${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), 'c')
     verifyStatic.onlyIn(/^npx --no-install tsc -b$/, 'a')
     verifyStatic.onlyIn(/^npm run --silent build$/, 'a')
+    for (const command of ['npm run build-storybook', 'npm run test:gate-reachability', 'npx --no-install size-limit']) verifyStatic.onlyIn(new RegExp(`^${command}$`), 'a')
+    for (const command of [
+      'node scripts/tests/gates/static/test-check-field-cascade-resolve.mjs',
+      'node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs',
+      'node --test infra/governance/test/ci-workflow-scope.test.mjs',
+      'npm run --silent audit:workflow-security',
+      'node --test infra/governance/test/release-workflow.test.mjs',
+      'node scripts/gates/static/governance-build-graph.mjs --check',
+      'node scripts/gates/static/previous-release-upgrade-compat.mjs --selftest',
+    ]) verifyStatic.onlyIn(new RegExp(`^${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), 'd')
     // 2026-12-23:不進瀏覽器的判定表與靜態閘從瀏覽器 job 搬到第 b 格(紅得早、不佔瀏覽器 job 的時間)。
     // 守:每支在第 b 格剛好一行,而且整份 ci.yml 只有這一處 —— 掉了、搬回瀏覽器 job、兩邊都跑,都指名那一支紅。
     for (const command of [
