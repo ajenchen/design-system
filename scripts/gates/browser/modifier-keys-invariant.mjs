@@ -4,7 +4,7 @@
  * @gate-contract
  *   保證: 按著 Alt、Ctrl、⌘ 的方向鍵與頭尾鍵不是給元件的:值與焦點都不動、不擋瀏覽器的預設、照樣往外傳(Alt+← 回得了上一頁,產品的快捷鍵收得到)。
  *        每個自己接這些鍵的元件一列;單獨按那個鍵一定有作用(沒有作用 = 沒量到,不算通過)。日期格與手風琴另量產品自己的 onDayKeyDown、onKeyDown 照樣收到。
- *        收著的欄位與選單鈕另量 Alt+↓ 照樣打開(APG 的打開鍵)。
+ *        收著的欄位與選單鈕另量 Alt+↓ 照樣打開(APG 的打開鍵),Ctrl、⌘ 再加 Alt 的不打開。
  *        對照列是由 Radix 或共用鍵盤判定擋掉的元件(頁籤、單選組、分段切換、樹),本來就對,換掉那一層才會紅。
  *        FileViewer 與輪播的同一條在 overlay-shortcut-scope-invariant.mjs,圖表也是。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 拿掉每一處的判斷,必須剛好紅它的那幾列。
@@ -82,7 +82,7 @@ root.render(<p data-harness-ready="">ready</p>)
 const value = (selector) => `document.querySelector('${selector}').getAttribute('aria-valuenow')`
 const FOCUSED = `document.activeElement.getAttribute('data-calendar-day') ?? document.activeElement.getAttribute('data-calendar-slot') ?? document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent`
 const MENUS = `document.querySelectorAll('[role="menu"][data-state="open"]').length`
-/** 一列:停在 `at` 上,讀 `read`;`keys` 的每一個先配三種修飾鍵各按一次(都不能有作用),再單獨按一次(一定要有作用)。`opens` = ↓ 打開的:`Alt+↓` 是標準的打開鍵,要照樣打開 */
+/** 一列:停在 `at` 上,讀 `read`;`keys` 的每一個先配每一種修飾鍵各按一次(都不能有作用),再單獨按一次(一定要有作用)。`opens` = ↓ 打開的:`Alt+↓` 是標準的打開鍵,要照樣打開 */
 const CELLS = [
   { id: 'rating', what: '星等的分數', at: '[role="slider"]', read: value('[role="slider"]'), keys: ['ArrowLeft', 'End'] },
   { id: 'month', what: '行事曆月檢視的日子', at: '[data-calendar-day][tabindex="0"]', read: FOCUSED, keys: ['ArrowLeft', 'End'] },
@@ -107,9 +107,9 @@ const CELLS = [
   { id: 'radio', control: true, what: '單選組', at: '[role="radio"][aria-checked="true"]', read: `document.querySelector('[aria-checked="true"]').getAttribute('value')`, keys: ['ArrowDown'] },
   { id: 'tree', control: true, what: '樹', at: '[tabindex="0"]', read: FOCUSED, keys: ['ArrowDown', 'End'] },
 ]
-const row = ({ id, group = id, what, at, read, keys, before = [], click, opens, heard, control = false }) => ({ id, group, show: id, control, what: `${what}:按著 ${opens ? '' : 'Alt、'}Ctrl、⌘ 的 ${keys.join('、')} 不動、不擋、傳得出去${opens ? ';Alt+ArrowDown 照樣打開' : ''}`, run: async ({ page, d }) => {
+const row = ({ id, group = id, what, at, read, keys, before = [], click, opens, heard, control = false }) => ({ id, group, show: id, control, what: `${what}:按著 ${opens ? '' : 'Alt、'}Ctrl、⌘ 的 ${keys.join('、')} 不動、不擋、傳得出去${opens ? ',再加 Alt 也一樣;只按 Alt+ArrowDown 照樣打開' : ''}`, run: async ({ page, d }) => {
   const bad = [], state = () => page.evaluate(`String(${read})`)
-  const start = page.locator(`[data-case] :is(${at})`).first(), helds = opens ? ['Control', 'Meta'] : ['Alt', 'Control', 'Meta']
+  const start = page.locator(`[data-case] :is(${at})`).first(), helds = opens ? ['Control', 'Meta', 'Control+Alt', 'Meta+Alt'] : ['Alt', 'Control', 'Meta']
   await (click ? start.click() : start.focus()); await d.settle(); for (const key of before) { await page.keyboard.press(key); await d.settle() }
   // 捕獲階段先記下這一下(只認真的按鍵,元件自己代發的不算),按完再看它有沒有被擋;冒泡到 window 才算傳得出去
   await page.evaluate(() => { window.addEventListener('keydown', (e) => { if (e.isTrusted) { window.__at = e; window.__out = false } }, true); window.addEventListener('keydown', (e) => { if (e.isTrusted) window.__out = true }) })
@@ -120,7 +120,7 @@ const row = ({ id, group = id, what, at, read, keys, before = [], click, opens, 
       if (now !== was || stopped || !out) bad.push(`${held}+${key}:${[now !== was && `${was} → ${now}`, stopped && '擋掉預設', !out && '傳不出去'].filter(Boolean).join('、')}`)
     }
     const was = await state(); await page.keyboard.press(key); await d.settle()
-    // 前面三次被搶走時可能已經走到底,那時單獨按不動不代表沒量到
+    // 前面幾次被搶走時可能已經走到底,那時單獨按不動不代表沒量到
     if (!bad.length && await state() === was) throw new InstrumentError(`${id}:單獨按 ${key} 沒有作用(停在 ${was})`)
   }
   if (opens && !bad.length) {
@@ -151,13 +151,15 @@ const MUTANTS = [
   ['sort', 'lib/drag-visual.ts', gone(/ \|\| hasModifier\(event\)/)],
   ['menu', 'components/DropdownMenu/dropdown-menu-keyboard.ts', bare(/skipModified\((\(event: React\.KeyboardEvent<T>\) => \{\n      onKeyDown\?\.\(event\)\n      handleMenuTab\(event, keyboard\)\n    \})\)(?=,\n    \/\/ 選單已經在收)/)],
   ['submenu', 'components/DropdownMenu/dropdown-menu.tsx', bare(/skipModified\((props\.onKeyDown)\)/)],
-  ['menu-button', 'components/DropdownMenu/dropdown-menu-keyboard.ts', gone(/; if \(!e\.altKey\) skipModified\(\)\(e\)/)],
+  ['menu-button', 'components/DropdownMenu/dropdown-menu-keyboard.ts', gone(/; if \(!isOpenKey\(e\)\) skipModified\(\)\(e\)/)],
 ].map(([id, file, apply]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply }))
 const FIELDS = [['select', 'components/Select/select.tsx', /isOpenKey\(e\) && !open/], ['combobox', 'components/Combobox/combobox.tsx', /isOpenKey\(e\) && !open/], ['date', 'components/DatePicker/date-picker.tsx', /e\.key === ' ' \|\| isOpenKey\(e\)/], ['date-typed', 'components/DatePicker/date-picker.tsx', /isOpenKey\(e\) && !open/], ['time-field', 'components/TimePicker/time-picker.tsx', /isOpenKey\(e\)/]]
 MUTANTS.push(...FIELDS.map(([id, file, pattern]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply: (s) => replaceOnce(s, pattern, (m) => m.replace('isOpenKey(e)', "e.key === 'ArrowDown'")) })))
 MUTANTS.push({ id: 'typing-steals', group: 'typing', what: '字打在欄位裡時,轉給清單的 ↑↓ 不分有沒有按著修飾鍵(修前)', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['select-typing', 'combobox-typing'], apply: (s) => replaceOnce(s, /hasModifier\(e\) \|\| /, '') })
 MUTANTS.push({ id: 'alt-down-shut', group: 'select', what: '欄位把 Alt+↓ 也擋掉', file: 'lib/modifier-keys.ts', red: ['select'], apply: (s) => replaceOnce(s, /!\(e\.ctrlKey \|\| e\.metaKey\)/, '!hasModifier(e)') })
-MUTANTS.push({ id: 'alt-down-shut-menu', group: 'menu-button', what: '選單鈕把 Alt+↓ 也擋掉', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['menu-button'], apply: (s) => replaceOnce(s, /if \(!e\.altKey\) skipModified\(\)\(e\)/, 'skipModified()(e)') })
+MUTANTS.push({ id: 'alt-down-shut-menu', group: 'menu-button', what: '選單鈕把 Alt+↓ 也擋掉', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['menu-button'], apply: (s) => replaceOnce(s, /if \(!isOpenKey\(e\)\) skipModified\(\)\(e\)/, 'skipModified()(e)') })
+MUTANTS.push({ id: 'ctrl-alt-opens-menu', group: 'menu-button', what: '選單鈕有按 Alt 就放行,Ctrl+Alt+↓ 也打開(修前)', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['menu-button'], apply: (s) => replaceOnce(s, /if \(!isOpenKey\(e\)\)/, 'if (!e.altKey)') })
+MUTANTS.push({ id: 'ctrl-alt-opens', group: 'select', what: '欄位有按 Alt 就放行,Ctrl+Alt+↓ 也打開', file: 'lib/modifier-keys.ts', red: ['select'], apply: (s) => replaceOnce(s, /!\(e\.ctrlKey \|\| e\.metaKey\)/, '(e.altKey || !(e.ctrlKey || e.metaKey))') })
 MUTANTS.push({ id: 'days-product-deaf', group: 'days', what: '日期格擋掉之後,產品的 onDayKeyDown 也收不到', file: 'components/DateGrid/date-grid.tsx', red: ['days'],
   apply: (s) => replaceOnce(s, /hasModifier\(e\) \? onDayKeyDown\?\.\([^)]*\)/, 'hasModifier(e) ? undefined') })
 
