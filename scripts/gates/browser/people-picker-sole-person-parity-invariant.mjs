@@ -507,6 +507,11 @@ const AtOnce = () => { const row = React.useRef<HTMLDivElement>(null); const [, 
   return <div ref={row}>{[0, 1].map((i) => <div key={i} style={{ display: 'flex', gap: 8 }}><span className="shrink-0" style={{ width: 160 }}>華東區供應商</span><Select aria-label="狀態" options={[{ value: 'a', label: '進行中' }]} value="a" onChange={() => {}} /></div>)}</div> }
 // 小排裡的欄位在小排就停、外面那個欄位守到最外層:量的時候互相讀得到。右邊那個只有自己重畫
 const Alone = () => { const [view, set] = React.useState(false); w.__alone = (on: boolean) => flushSync(() => set(on)); return <Select mode={view ? 'display' : undefined} width={40} aria-label="狀態" options={[{ value: 'a', label: '進行中' }]} value="a" onChange={() => {}} /> }
+// 旁邊自己換,標籤欄位用 memo 包著、不跟著重畫
+const StillTags = React.memo(({ width }: any) => <Combobox width={width} aria-label="標籤" options={MIXED} value={['o0', 'o1']} onChange={() => {}} />)
+const Beside = ({ kinds }: any) => { const [kind, set] = React.useState(kinds); React.useEffect(() => { w.__beside.add(set); return () => { w.__beside.delete(set) } }, []); return kind ? <span className={kind === 2 ? 'shrink-0' : 'truncate min-w-0'}>{kind === 3 ? '短' : '華東區供應商對帳總表'}</span> : null }
+w.__beside = new Set()
+CASES['fields-memo'] = () => <>{[60, 120, 160, 220].flatMap((width) => ([40, 160, 'fill'] as any[]).map((own) => <div key={width + '' + own} data-memo style={{ width, display: 'flex', gap: 8 }}><Beside kinds={w.__first ?? 0} /><StillTags width={own} /></div>))}</>
 CASES['fields-apart'] = () => <>{box({ width: 180, display: 'flex', gap: 8 }, <><span className="truncate min-w-0">華東區供應商對帳與付款排程總表</span><div className="flex min-w-0 flex-1 gap-2"><Select aria-label="角色" options={[{ value: 'a', label: '成員' }]} value="a" onChange={() => {}} />
   <div className="flex shrink-0 gap-2"><span>標籤</span><Combobox width={60} aria-label="標籤" options={[{ value: 'a', label: '規劃中' }]} value={['a']} onChange={() => {}} /></div></div></>)}
   {box({ width: 90, display: 'flex', gap: 8 }, <><span className="truncate min-w-0">華東區供應商對帳與付款排程總表</span><div data-inner className="flex min-w-0 flex-1 gap-2"><Input width="hug" aria-label="單號" defaultValue="PO" /><div className="flex min-w-0 gap-2 overflow-hidden"><Button>改</Button><Alone /></div></div></>)}</>
@@ -1454,6 +1459,18 @@ const fieldsShownRow = { id: 'fields-shown', group: 'floor', show: 'fields-shown
   })
   return [fresh > 40 && Math.abs(later - fresh) < 0.5, `直接打開 ${fresh},藏了再顯示 ${later}`]
 } }
+/** 標籤欄位一開始自己一排,最窄寬等旁邊多了東西才寫:從那時起要看旁邊的大小,旁邊之後變寬變窄才聽得到 */
+const fieldsMemoRow = { id: 'fields-memo', group: 'floor', show: 'fields-memo', what: '標籤欄位沒有跟著重畫,旁邊的東西自己中途多出來、換了幾次:欄位跟一開始就那樣一樣寬', run: async ({ page }) => {
+  const bad = await page.evaluate(async () => {
+    const frame = async () => { for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, read = () => [...document.querySelectorAll('[data-memo]')].map((row) => [...row.children].map((el) => Math.round(el.getBoundingClientRect().width * 10) / 10).join('+'))
+    const open = async (kind) => { window.__first = kind; window.__show('late-inside'); await frame(); window.__show('fields-memo'); await frame() }, bad = [], fresh = {}
+    for (const kind of [1, 2, 3]) { await open(kind); fresh[kind] = read() }
+    await open(0)
+    for (const kind of [1, 3, 2, 1, 2, 3, 1]) { window.__beside.forEach((set) => set(kind)); await frame(); read().forEach((got, i) => { if (got !== fresh[kind][i]) bad.push(`第 ${i + 1} 排換成 ${kind}:${got},一開始就這樣 ${fresh[kind][i]}`) }) }
+    window.__first = 0; return bad
+  })
+  return [!bad.length, bad.length ? `${bad.length} 格:${bad.slice(0, 3).join(';')}` : '84 格都相同']
+} }
 /** 尺寸通知照觀察器建立的先後送:替欄位守最窄寬的排在標籤列前面時,標籤列接著改寬,前面看過的那一層就送不完 */
 const jumpQuietRow = { id: 'jump-quiet', group: 'floor', show: 'late-inside', what: '一排裡有空的標籤欄位與別的標籤、多人欄位,整排一次變窄或變寬很多:頁面收到 0 次「ResizeObserver loop」錯誤', run: async ({ page }) => {
   const [loops, cells] = await page.evaluate(async () => {
@@ -1860,6 +1877,7 @@ const SOURCE_ROWS = [
   fieldsAtOnceRow,
   fieldsApartRow,
   jumpQuietRow,
+  fieldsMemoRow,
   fieldsShownRow,
   fieldsWrapRow,
   tagsLaterRow('tags-fewer', '標籤欄位依內容寬:項目變少、清空、換成換行之後,欄寬與標籤跟一開始就那樣相同(BL-1277)', FEWER_STEPS),
@@ -2189,6 +2207,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /if \(fresh\) \{/, 'if (fresh && !el) {') },
   { id: 'fields-view-kept', group: 'floor', what: '欄位拿掉之後,替那一排寫的最窄寬沒有還', file: ROW_FLOOR, red: ['fields-pair'],
     apply: (s) => replaceOnce(s, /if \(giveBack\(row, el\)\) busy\.add\(row\)/, '') },
+  { id: 'late-floor-unwatched', group: 'floor', what: '標籤欄位晚一步才有最窄寬時,沒有開始看旁邊的大小', file: ROW_FLOOR, red: ['fields-memo'],
+    apply: (s) => replaceOnce(s, /queueMicrotask\(\(\) => \{ watch\(target as HTMLElement\); flush\(\) \}\)/, 'queueMicrotask(flush)') },
   { id: 'sizes-before-tags', group: 'floor', what: '同排有標籤列時也用整頁共用的那個看大小(修前):排在標籤列前面,送不完', file: ROW_FLOOR, red: ['jump-quiet'],
     apply: (s) => replaceOnce(s, /if \(top\.querySelector\('\.w-fit\[data-field-mode\]'\) && /, "if (!top && ") },
   { id: 'fields-both-squeezed', group: 'floor', what: '只跟停在同一排的欄位輪流:小排裡的正壓扁時,外面那個照樣讀', file: ROW_FLOOR, red: ['fields-apart'],

@@ -81,8 +81,11 @@ const watch = (el: HTMLElement): void => {
   const to = own.get(el) ?? (sizes ??= newSizes())
   for (const row of all) for (const kid of row.children) to.observe(kid)
 }
-/** 最晚在繪製前重算那個欄位在的那一排 */
-const ask = ({ target }: { target: EventTarget | null }): void => { busy.add((target as Node).parentNode); queueMicrotask(flush) }
+/** 最晚在繪製前重算那個欄位在的那一排。現在才有最窄寬的(標籤列晚一步寫),從這時起也看旁邊的大小 */
+const ask = ({ target }: { target: EventTarget | null }): void => {
+  busy.add((target as Node).parentNode)
+  queueMicrotask(() => { watch(target as HTMLElement); flush() })
+}
 
 const enroll = (el: HTMLElement): void => {
   // 多一個少一個都重算
