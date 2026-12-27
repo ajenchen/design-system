@@ -662,8 +662,8 @@ Panel 額外公開兩個正交控制(`DataTableFilterPanelProps`):`maxConditions
 - Click 分權:點 chevron 只展開 / 收合,所在的格(點格即編輯 / 試算表格游標)略過它(`data-table.tsx` `CELL_OWN_CLICK`);chevron 不擋冒泡,擋了別的浮層「點外面關閉」會失效(BL-214)。勾選父列不會連動子列(沒有這個選項)。chevron 疊在同一格的延伸點擊範圍之上(BL-258):第一欄是標題格、網址格或布林格時,延伸區鋪滿整格(上方「格的主要動作:整格是點擊範圍」),chevron 帶 `z-1`(`../../tokens/elevation/elevation.spec.md`「疊放順序」第 1 列)才點得到。**只把 chevron 疊上來、不縮延伸區**:縮排空白、字、字右邊的空白照樣開詳情;試算表模式選中的格同樣。閘 `scripts/gates/browser/data-table-link-cell-invariant.mjs` L14;範例 DataTable 展示「樹狀表 + 可開啟的標題欄:量測頁」(test-only)
 - a11y:`aria-expanded` 套在展開 chevron `<button>`。**第幾層讀屏聽得到**【AI 推導 2026-12-27】(只靠縮排違反 WCAG 1.3.1,https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html ):
   - 一般樹狀表(根節點是 `table`):`table` 的列不准帶 `aria-level`(WAI-ARIA 1.2 `row`:「authors MUST NOT apply aria-expanded, aria-posinset, aria-setsize, and aria-level to a row that descends from a table or grid」,https://www.w3.org/TR/wai-aria-1.2/#row )→ 第 2 層以下的第一個內容格開頭放一個沒有字的圖(`role="img"` + 名字「第 2 層」,`labels.rowLevel`)。最上層不念,每列都念太吵。不放隱藏的字:複製、頁內搜尋會把它一起帶走;那個圖也不能被選取(`select-none`),帶格式的複製才不會帶到它。鍵盤、畫面不變
-  - 試算表模式的樹狀表:根節點是 `treegrid`,列帶 `aria-level`(最上層 = 1),能展開的列另帶 `aria-expanded`;左右釘選面板裡同一列的每一段都帶(同 AG Grid)。那裡本來就有方向鍵,不另外放圖
-  - 一般樹狀表不宣稱 `treegrid`:它要求每一列、每一格都接得到焦點與方向鍵(APG treegrid),跟著方向鍵一起做才行。AG Grid、MUI X DataGrid Pro、Atlassian Table tree 都用 `treegrid`,前兩家有整套方向鍵
+  - 試算表模式的樹狀表:根節點是 `treegrid`,列帶 `aria-level`(最上層 = 1),能展開的列另帶 `aria-expanded`;左右釘選面板裡同一列的每一段都帶。那裡本來就有方向鍵,不另外放圖
+  - 一般樹狀表不宣稱 `treegrid`:它要求每一列、每一格都接得到焦點與方向鍵(https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/),跟著方向鍵一起做才行
 - Visual interaction regression:`NestedRowsExpanderHoverState` 的 play 標記實際 chevron button；`visual-assertions.json` interaction 再由 Playwright 真 pointer hover 並 fail-closed 驗證唯一 target / trusted pointer hit，禁止只 dispatch synthetic hover event 假綠。
 
 ### Drag visual SSOT(2026-05-06 v14.5)
