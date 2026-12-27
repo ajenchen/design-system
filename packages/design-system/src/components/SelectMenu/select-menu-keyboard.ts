@@ -27,6 +27,7 @@ import {
   applyListboxRelation,
   getActiveOption,
   moveCursorToFirstOption,
+  scrollListToTop,
   type CommandActiveOption,
 } from '@/design-system/components/Command/command'
 
@@ -74,7 +75,7 @@ export function useActiveDescendant(inputRef: React.RefObject<HTMLElement | null
  * (a) **多選挑選後清空關鍵字**(2026-09-30 user 同意,原話「其他部分我覺得”可以”」):`clearAfterPick()` 由 SelectMenu 的挑選路徑
  *     (handleSelect / handleSelectAll:勾、取消勾、「不限」、全選)呼叫,經受控 `onSearchChange('')` 交給持有關鍵字的 consumer。
  *     浮層內搜尋框(`searchable`)保留關鍵字,不走這裡;單選選完即收起,關鍵字隨關閉清空。
- * (b) **打字 → 反白回到第一個符合項**,與浮層內搜尋框同一條規則
+ * (b) **打字 → 清單回到最上面、反白回到第一個符合項**,與浮層內搜尋框同一條規則
  *     (cmdk 在自己的搜尋字一變就選第一項,cmdk/src/index.tsx #L238-L242;觸發欄位的字 cmdk 看不到,反白會停在舊的那一列)。
  *     **挑選後的清空不算打字**:反白留在剛挑的那一列,與浮層內搜尋框「選了不動反白」一致,滑鼠挑選時反白也還在指標底下
  *     (MUI useAutocomplete 多選「Keep the current selected highlight while the popup stays open」,
@@ -100,7 +101,9 @@ export function useTriggerSearch(params: {
     lastSearch.current = search
     const picked = clearedByPick.current && search === ''
     clearedByPick.current = false
-    if (!picked && active && commandRef.current) moveCursorToFirstOption(commandRef.current)
+    if (picked || !active || !commandRef.current) return
+    scrollListToTop(commandRef.current)
+    moveCursorToFirstOption(commandRef.current)
   }, [active, search, commandRef])
   const clearAfterPick = React.useCallback(() => {
     const p = latest.current

@@ -17,7 +17,7 @@ import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_AVAILABLE_HEIGHT, OVERLAY_LIST_MAX_HEIGHT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { ProgressRing } from "@/design-system/components/CircularProgress/progress-ring"
 import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
-import { dispatchRelayedKey, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
+import { dispatchRelayedKey, isRealPointerMove, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
 import { routeCommandRowKeys } from "./command-row-keys"
@@ -140,6 +140,11 @@ export function moveCursorToFirstOption(root: HTMLElement) {
   dispatchRelayedKey(root, 'Home')
 }
 
+/** 清單回到最上面(搜尋字變了之後;第一列上面的留白與組標題也露出來) */
+export function scrollListToTop(root: HTMLElement) {
+  root.querySelector('[data-radix-scroll-area-viewport]')?.scrollTo({ top: 0, behavior: 'instant' })
+}
+
 /**
  * 游標弄丟了就放回第一項。cmdk 自己有這條修補(被反白的那一列卸載 → 選第一項,#L321-L333),但它的排程以槽號當 Map 的 key
  * (#L1046-L1058 `fns.current.set(id, cb)`),同一次 commit 卸載好幾列時只剩**最後一列**的檢查會跑 —— 反白列不是最後卸載的那一列就沒人補。
@@ -151,18 +156,17 @@ function restoreLostCursor(root: HTMLElement): boolean {
   return true
 }
 
-/** 這一批變動有沒有換掉選項(列裡面自己重繪、旁邊的預覽換內容不算) */
-const relistsOptions = (records: MutationRecord[]) =>
-  records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n instanceof Element && (n.matches('[cmdk-item]') || n.querySelector('[cmdk-item]') !== null)))
+/** 這幾種 = 使用者動手了;`pointermove` 另外要是真的在動(捲動後瀏覽器補發的不算) */
+const USER_ACTS = ['keydown', 'pointerdown', 'pointermove', 'wheel'] as const
 
 /**
- * 換了一批選項之後從最上面看起,再確認反白那一項看得到。cmdk 1.1.1 搜尋字一變就去捲反白那一項,可是那時畫面還沒更新,拿到的是**舊的**那一項
+ * 搜尋字變了之後從最上面看起,再確認反白那一項看得到。cmdk 1.1.1 搜尋字一變就去捲反白那一項,可是那時畫面還沒更新,拿到的是**舊的**那一項
  * (`dist/index.mjs` `setState('value')` 排的 `ne`):打字篩到剩一項再刪光,清單停在捲下 40px,反白的第一項整列看不到,按 Enter 會選到它。
+ * 搜尋字在觸發欄位的(本 Command 沒有搜尋框)由 SelectMenu/select-menu-keyboard.ts `useTriggerSearch` 做同一件事。
+ * 判準 = 使用者上一次動手之後搜尋字變了。不看「列有沒有增減」:`virtualScroll` 捲動時本來就會掛上、卸下列,照那樣判,滾輪一捲清單就自己跳走。
  */
-function showActiveOfNewList(active: HTMLElement) {
-  const port = active.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
-  if (!port) return
-  port.scrollTop = 0
+function showActiveAfterSearch(root: HTMLElement, active: HTMLElement) {
+  scrollListToTop(root)
   active.scrollIntoView({ block: 'nearest' })
 }
 
@@ -174,7 +178,7 @@ function showActiveOfNewList(active: HTMLElement) {
  *   (2) 游標弄丟時放回第一項(restoreLostCursor;指標移到停用項清掉的反白在下一次鍵盤輸入前不補,BL-134 ./command-pointer-release.ts)
  *   (3) 反白列 id → 寫上本 Command 的搜尋框與清單,並連同清單 id 回報給觸發欄位內握著焦點的輸入框
  *       (onActiveOptionChange;卸載時回報 undefined)
- *   (4) 換了一批選項、反白也換了 → 清單回到最上面、反白那一項看得到(showActiveOfNewList)
+ *   (4) 搜尋字變了、反白也換了 → 清單回到最上面、反白那一項看得到(showActiveAfterSearch)
  */
 function useCommandRootObserver(
   rootRef: React.RefObject<HTMLDivElement | null>,
@@ -187,7 +191,11 @@ function useCommandRootObserver(
     const root = rootRef.current
     if (!root) return
     let reported: CommandActiveOption | undefined
-    const syncActiveOption = (repair: boolean, relisted = false) => {
+    const searchText = () => root.querySelector<HTMLInputElement>('[cmdk-input]')?.value
+    let seenText = searchText() // 使用者上一次動手時的搜尋字(打字那一下的 keydown 在字變之前)
+    const onUserAct = (e: Event) => { if (e.type !== 'pointermove' || isRealPointerMove()) seenText = searchText() }
+    USER_ACTS.forEach((type) => root.addEventListener(type, onUserAct, { capture: true, passive: true }))
+    const syncActiveOption = (repair: boolean) => {
       const active = getActiveOption(root)
       if (active) releasedAtRef.current = null // 指標移回可選列 / 鍵盤搬了游標:清掉的狀態結束
       if (repair && !cursorStaysReleased(releasedAtRef.current) && restoreLostCursor(root)) return
@@ -195,7 +203,7 @@ function useCommandRootObserver(
       root.querySelectorAll('[cmdk-input], [cmdk-list]').forEach((host) => applyActiveDescendant(host, id))
       const listboxId = root.querySelector('[cmdk-list]')?.id || undefined
       if (reported && reported.id === id && reported.listboxId === listboxId) return
-      if (relisted && active && reported?.id !== id) showActiveOfNewList(active)
+      if (active && reported?.id !== id && searchText() !== seenText) showActiveAfterSearch(root, active)
       reported = { id, listboxId }
       onActiveOptionChangeRef.current?.(reported)
     }
@@ -203,14 +211,16 @@ function useCommandRootObserver(
     // 掛上的這一刻 cmdk 的第一個反白還在它自己的排程裡(列註冊後才選第一項 / 已選項)→ 只讀不補;下一格畫面 cmdk 已定,再讀一次並補
     syncActiveOption(false)
     const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => syncActiveOption(true)) : 0
-    if (typeof MutationObserver === 'undefined') return () => cancelAnimationFrame(raf)
+    const stopActs = () => USER_ACTS.forEach((type) => root.removeEventListener(type, onUserAct, { capture: true }))
+    if (typeof MutationObserver === 'undefined') return () => { cancelAnimationFrame(raf); stopActs() }
     const observer = new MutationObserver((records) => {
       if (records.some((r) => r.type === 'childList' || r.attributeName === 'tabindex')) syncCommandRows(root)
-      syncActiveOption(true, relistsOptions(records))
+      syncActiveOption(true)
     })
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'data-selected', 'aria-activedescendant'] })
     return () => {
       cancelAnimationFrame(raf)
+      stopActs()
       observer.disconnect()
       if (reported !== undefined) onActiveOptionChangeRef.current?.(undefined)
     }
