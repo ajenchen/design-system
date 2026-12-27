@@ -666,12 +666,20 @@ function overflowsRow(container: HTMLElement, axis: CollapseAxis): boolean {
   return kids.reduce((sum, el) => sum + axis.outer(el), axis.gap(cs) * (kids.length - 1)) > axis.content(row) + FIT_EPSILON_PX
 }
 
-/** 整排、或跟它一樣寬的外層(往上最多三層)比再上一層還寬(`Toolbar`):撐住它的是按鈕加旁邊的下限,工具列分到的寬就不是外面給的 */
+/** 裡面那一層凸出外面那一層多少時回報:每差 0.1% 一次(1,000px 寬 = 1px)。用 1% 的話,差 3px 就該收的那一步沒有人叫 */
+const OUTSIDE_STEPS = Array.from({ length: 1001 }, (_, i) => i / 1000)
+
+/** 再外面那一層;`display: contents` 沒有自己的框,跳過 */
+function outerOf(el: Element): HTMLElement | null {
+  const outer = el.parentElement
+  return outer && getComputedStyle(outer).display === 'contents' ? outerOf(outer) : outer
+}
+
+/** 整排、或跟它一樣寬的外層比再上一層還寬(`Toolbar`):撐住它的是按鈕加旁邊的下限,工具列分到的寬就不是外面給的 */
 function toolbarRowPropped(container: HTMLElement, axis: CollapseAxis): boolean {
   if (!container.hasAttribute('data-toolbar')) return false
-  let el = container.parentElement
-  for (let level = 0; el?.parentElement && level < 3; level++, el = el.parentElement) {
-    const over = axis.box(el) - axis.content(el.parentElement)
+  for (let el = container.parentElement, outer = el && outerOf(el); el && outer; el = outer, outer = outerOf(el)) {
+    const over = axis.box(el) - axis.content(outer)
     if (Math.abs(over) > FIT_EPSILON_PX) return over > 0
   }
   return false
@@ -810,8 +818,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   const refCache = React.useRef(new Map<string, (el: HTMLElement | null) => void>())
   const observer = React.useRef<Watcher | null>(null)
   /** 這次決定用過的寬(ResizeObserver 拿來比:一樣就不重算)、沒註冊、以下限計的子項各自的下限(視窗尺寸變了拿來比:`floorsChanged`),
-   *  當時沒註冊的直屬子項(`unregistered`:增減了拿來比)與視窗寬。`beside` = 同一排先讓的(`besideToolbar`)。`table` = 給另一個寬時收幾顆、怎麼寫回(只有給 `roomOf` 的) */
-  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element>; gap: number; spills: boolean; beside: Beside | null; viewport: number; table: CollapseTable | null } | null>(null)
+   *  當時沒註冊的直屬子項(`unregistered`:增減了拿來比)與視窗寬。`beside` = 同一排先讓的(`besideToolbar`)。`holds` = 給另一個寬時收的是不是一樣多。`table` = 給另一個寬時收幾顆、怎麼寫回(只有給 `roomOf` 的) */
+  const used = React.useRef<{ contentW: number; widths: Map<Element, number>; floors: Map<HTMLElement, string>; unregistered: Set<Element>; gap: number; spills: boolean; beside: Beside | null; viewport: number; holds: (width: number) => boolean; table: CollapseTable | null } | null>(null)
   /** 監看中的「沒註冊、照常量」的子項 → 平常(不是攤開量的那一刻)最後看到的寬;還沒回報過 = undefined */
   const watched = React.useRef(new Map<Element, number | undefined>())
   /** 註冊有變(新項目、換優先順序、換群組、卸載)就加一:layout effect 只在它變了時重量 */
@@ -1198,7 +1206,8 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       }
     }
     // 沒有寬(藏著、被擠到 0)量不出來 → 留著上一次的。之前量的也作廢:這段時間動作可能增減,回到同一個寬也要重量
-    if (contentW <= 0) { used.current = null; apply(new Set(decisionRef.current.indices)); return null }
+    // `Toolbar` 第一次就被旁邊的擠到 0(還沒有最窄寬)除外:每一顆的寬量得到,往下算出最窄寬寫上去、從頭量一次
+    if (contentW <= 0 && (!container.hasAttribute('data-toolbar') || container.style.getPropertyValue('--action-bar-min-size') || !container.getClientRects().length)) { used.current = null; apply(new Set(decisionRef.current.indices)); return null }
     // 另一種樣子還沒量過 → 照上一次的收合、把那幾顆換成另一種樣子畫一次(畫面更新前完成),量到了再決定。
     // 只試一次:畫了仍量不到(呼叫端沒照 iconOnlyIndices 畫)就照現在的寬決定,不無限重畫
     if (missing.length && !pendingProbe.current) {
@@ -1302,7 +1311,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     if (tabled) note()
     // 量的時候是收到底的最窄寬,比有沒有變寬的要記寫回以後這個
     if (beside) { contentW = axis.content(container); for (const el of beside.floors.keys()) asIs.add(el) }
-    used.current = { contentW, widths, floors, unregistered, gap, spills, beside, viewport, table: tabled ? { k, stepsAt, sizeAt: (n) => contentAt[n] + triggerAt[n], fold, looks, note } : null }
+    used.current = { contentW, widths, floors, unregistered, gap, spills, beside, viewport, holds: (w) => stepsAt(w) === k, table: tabled ? { k, stepsAt, sizeAt: (n) => contentAt[n] + triggerAt[n], fold, looks, note } : null }
     watch(asIs, registered)
     // 或(`Toolbar`)整排仍比上一層寬
     return spills ? { ...next, overflowsAfterCollapse: true } : next
@@ -1474,6 +1483,41 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       for (const el of watched.current.keys()) ro.observe(el, { box: 'border-box' })
     }
     observeAll()
+    // `Toolbar` 那一排被自己的按鈕撐住時,外面再變窄變寬,它和那一排的寬都不變:往外一層一層看裡面那層有沒有凸出外面那層,凸出多少變了才重量。
+    // 看到還有空的那一層為止;那一層被擠到只剩 2px 的空,就再往外看。
+    // 不用 ResizeObserver 看它們:它們的高跟著裡面任何東西變,瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤
+    const outside: IntersectionObserver[] = []
+    const watchOutside = (measured = false) => {
+      for (const io of outside.splice(0)) io.disconnect()
+      if (!container.hasAttribute('data-toolbar') || typeof IntersectionObserver === 'undefined') return
+      for (let el = container.parentElement, outer = el && outerOf(el), roomy = false; el && outer && !roomy; el = outer, outer = outerOf(el)) {
+        const inner = el
+        const root = outer
+        const over = () => axis.box(inner) - axis.content(root)
+        const free = (roomy = over() < -2)
+        const cs = getComputedStyle(root)
+        // 左右各往內縮 2px:裡面那層碰到邊就回報,不等它凸出去
+        const inset = (side: 'Left' | 'Right') => `${-2 - Math.ceil(parseFloat(cs[`padding${side}`]) + parseFloat(cs[`border${side}Width`]))}px`
+        /** 上次量的時候凸出多少、量到什麼。畫面剛出來時不能先記:那一刻可能還在試量的樣子,不是最後的 */
+        let last = measured ? { over: over(), used: used.current } : null
+        const io = new IntersectionObserver(() => {
+          const now = over()
+          const before = decisionRef.current
+          const u = used.current
+          // 分到的寬最多跟著外面少(多)這麼多;這樣算還是收一樣多,就不用攤開重量(左右捲:一點都沒變)
+          const same = u && last?.used === u && u.holds(u.contentW - now + last.over)
+          // 還凸出:要重量,除非已經收到底、又沒有變寬。不凸出了:上次凸出的,可能有位置放回來
+          const again = !same && (now > FIT_EPSILON_PX ? (!before.overflowsAfterCollapse || (!!last && now < last.over)) && toolbarRowPropped(container, axis) : !!last && last.over > FIT_EPSILON_PX)
+          if (again) measure()
+          // 換了樣子、或那一層沒空了,才從頭看;都沒有就不再量
+          if (decisionRef.current !== before || (free && now >= -2)) watchOutside(again)
+          else if (again || (!last && before.overflowsAfterCollapse)) last = { over: now, used: used.current }
+        }, { root, rootMargin: `999999px ${inset('Right')} 999999px ${inset('Left')}`, threshold: OUTSIDE_STEPS })
+        io.observe(inner)
+        outside.push(io)
+      }
+    }
+    watchOutside()
     // 直屬子項增減:多一顆沒註冊的自訂動作時沒有人的寬變、也沒有 registerItem;有註冊的由上面的 layout effect 量過了 → 版本相同就不重算
     const mo = new MutationObserver(() => {
       const now = Array.from(container.children)
@@ -1557,7 +1601,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       // 整排換成可折行(或換回來):有沒有要讓的跟著變,也要重量
       if (axis.gap(getComputedStyle(container)) !== u.gap || !u.beside !== !besideToolbar(container, getComputedStyle(container), axis) || (u.beside && axis.gap(getComputedStyle(u.beside.row)) !== u.beside.gap) || floorsChanged(u.floors, axis) || crossed()) commit(decide(), true)
     })
-    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); stopFonts?.(); mo.disconnect(); rowMo.disconnect(); rowText.disconnect(); relabeled.disconnect(); contentWatch.current = null; observer.current = null; stopSpacing() }
+    return () => { cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); stopFonts?.(); mo.disconnect(); rowMo.disconnect(); rowText.disconnect(); relabeled.disconnect(); contentWatch.current = null; observer.current = null; for (const io of outside) io.disconnect(); stopSpacing() }
   }, [axis, commit, decide, hiddenByProduct, hiddenByProductOnly, registeredElements, roomOf, rowOf, unseen])
 
   const overflowIndicesOf = React.useCallback(
