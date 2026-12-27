@@ -17,7 +17,7 @@ import { useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/comp
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
-import { arrowLetGo, trackArrowPress } from '@/design-system/lib/radio-arrow-press'
+import { chooseAfterArrow, trackArrowPress } from '@/design-system/lib/radio-arrow-press'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { named, withStatics } from '@/design-system/lib/named-component'
 
@@ -401,10 +401,10 @@ const RadioGroupItem = /* @__PURE__ */ named('RadioGroupItem', /* @__PURE__ */ R
           }
           props.onClick?.(event)
         }}
-        // 方向鍵帶來的焦點,放開得比它早時 Radix 不會選(lib/radio-arrow-press.ts)
+        // 方向鍵帶來的焦點:Radix 沒選就補選一次(lib/radio-arrow-press.ts)
         onFocus={(event) => {
           props.onFocus?.(event)
-          if (arrowLetGo() && !event.defaultPrevented) event.currentTarget.click()
+          if (!event.defaultPrevented) chooseAfterArrow(event.currentTarget)
         }}
       >
         <RadioGroupPrimitive.Indicator className="grid place-content-center">
