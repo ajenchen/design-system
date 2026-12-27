@@ -418,7 +418,8 @@ const Mixed = ([k, v, mode, loading, size, className]: any) => k === 'title' ? <
   : k === 'snug' ? <div className="flex items-center gap-2">{v.map((f: any, i: number) => <React.Fragment key={i}>{Mixed([f[0], f[1], f[2] ?? mode])}</React.Fragment>)}</div>
   : k === 'label' ? <span style={{ whiteSpace: 'nowrap' }}>{v}</span> : k === 'folding' ? <span>第三季供應商對帳與付款排程總表</span>
   : k === 'heading' ? <span className="min-w-40 flex-1 truncate">供應商對帳與付款排程總表</span> /* 標題照規格寫 */
-  : k === 'menu' ? [1, 2, 3, 4, 5, 6].reduce((x: any) => <div className="w-full">{x}</div>, <DropdownMenu><DropdownMenuTrigger asChild><Button className="w-full">建立議題</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>空白議題</DropdownMenuItem></DropdownMenuContent></DropdownMenu>) /* 真的頁面裡觸發鈕包得比選單的內容深;包得淺時不會丟錯,量不到 */
+  : k === 'deep' ? [1, 2, 3, 4, 5, 6].reduce((x: any) => <div className="w-full">{x}</div>, Mixed([v[0], v[1], mode])) /* 真的頁面裡欄位、觸發鈕包得比浮層的內容深;包得淺時不會丟錯,量不到 */
+  : k === 'menu' ? <DropdownMenu><DropdownMenuTrigger asChild><Button className="w-full">建立議題</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>空白議題</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
   : k === 'button' ? <Button className="shrink-0">建立議題</Button> : k === 'input' ? <Input mode={mode} value="第三季" onChange={() => {}} aria-label="名稱" /> : k === 'select' ? <Select width="hug" size={size} mode={mode} options={MIXED} value={'o' + v} onChange={() => {}} aria-label="狀態" />
   : k === 'sized' ? <PeoplePicker multiple width={size} mode={mode} clearable={loading === '清除鈕'} loading={loading === true} people={TEAM} value={TEAM.slice(0, v)} onChange={() => {}} aria-label="審核人" />
   : k === 'cell' ? <div data-column-id="x" style={{ display: 'flex', flex: 'none', width: size }}>{Mixed([v[0], v[1], mode])}</div> /* 表格的一格:寬 = 欄寬 */
@@ -1472,7 +1473,7 @@ const listFollowsRow = { id: 'list-follows', group: 'open', show: 'late-inside',
   const bad = [], tags = [1, 0, 6, 3, 2]; let cells = 0
   await page.addStyleTag({ content: '[data-hover-narrow]:hover { width: 420px !important } @keyframes list-follows { from { width: 600px } to { width: 320px } }' }) // 滑過那一列才出現按鈕,欄位被擠窄
   for (const [kind, value, grid, hover] of [['tags', tags], ['tags', tags, 'auto auto'], ['people', 6], ['people', 6, 'auto auto'], ['menu'], ['tags', tags, , '移到清單'], ['people', 6, , '移出頁面'], ['menu', , , '移到清單']]) {
-    await page.evaluate(([f, grid]) => window.__mix([{ mode: 'edit', width: 600, grid, f }], true), [[...(grid ? [['folding']] : []), [kind, value]], grid])
+    await page.evaluate(([f, grid]) => window.__mix([{ mode: 'edit', width: 600, grid, f }], true), [[...(grid ? [['folding']] : []), ['deep', [kind, value]]], grid])
     if (hover) await page.evaluate(() => document.querySelector('[data-case="mix"] > [data-t="box"]').setAttribute('data-hover-narrow', ''))
     await page.locator(`[data-case="mix"] ${kind === 'menu' ? 'button' : '[role="combobox"]'}`).first().click(); await page.waitForSelector('[role="option"], [role="menuitem"]')
     await page.evaluate((hover) => {
