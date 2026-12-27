@@ -1160,6 +1160,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /const to = held && landing\(\)/, 'const to = landing()'),
   },
   {
+    id: 'removal-late-keeps-failed',
+    what: '刪除失敗之後再刪同一項,前一次的還在等(先跑,落點照當時的清單算 → 跳過後來加進來的那一項)',
+    file: 'lib/collection-removal-focus.ts',
+    expectRed: ['F-remove-late'],
+    apply: (src) => replaceOnce(src, /\n  waiting\.get\(item\)\?\.disconnect\(\)\n/, '\n'),
+  },
+  {
     id: 'removal-prev-before-next',
     what: '移除接力先找上一項、才找下一項(順序反了)',
     file: 'lib/collection-removal-focus.ts',
@@ -4502,6 +4509,7 @@ function RowMenuScene({ late }) {
   const ownerRef = React.useRef(null)
   const relay = (removed) => focusAfterCollectionRemoval(listRef.current, { removed, fallback: ownerRef.current, selector: '[data-row-menu]' })
   const drop = (id) => setMembers((ms) => ms.filter((m) => m.id !== id))
+  window.__join = () => setMembers((ms) => ms.flatMap((m) => m.id === 'm2' ? [m, { id: 'm4', name: '李雅婷' }] : [m]))
   const removeMember = (id) => { count('menuRemove'); if (late) window.__respond = () => drop(id); else drop(id) }
   return (
     <div>
@@ -8467,20 +8475,23 @@ async function runChecks(page, only, claim = () => true) {
 
   await part(async () => {
   // ── F-remove-late(選單先關、焦點回到那一列的 ⋯,那一列晚一點才離開畫面)──
-  const afterLateRemove = async (meanwhile) => {
+  const afterLateRemove = async (meanwhile, failedFirst) => {
     await scene('rowMenuLate')
+    // 第一次刪除失敗(伺服器沒放行),清單在它後面多了一個人,再刪一次
+    if (failedFirst) { await pickRowMenu('陳大文', 0); await d.settle(); await page.evaluate(() => window.__join()); await d.settle() }
+    const before = failedFirst ? 4 : 3
     await pickRowMenu('陳大文', 0); await d.settle()
     const waiting = await snap('rowMenu')
-    needs(waiting.rows === 3 && waiting.active === 'BUTTON:更多動作:陳大文', 'F-remove-late:選單關掉後焦點沒回到那一列的 ⋯,或那一列已經拿掉', waiting)
+    needs(waiting.rows === before && waiting.active === 'BUTTON:更多動作:陳大文', 'F-remove-late:選單關掉後焦點沒回到那一列的 ⋯,或那一列已經拿掉', waiting)
     if (meanwhile) await page.evaluate(meanwhile)
     await page.evaluate(() => window.__respond())
-    await page.waitForFunction(() => document.querySelectorAll('[data-menu-list] > li').length === 2, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('F-remove-late:那一列沒有拿掉') })
+    await page.waitForFunction((n) => document.querySelectorAll('[data-menu-list] > li').length === n, before - 1, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('F-remove-late:那一列沒有拿掉') })
     await d.settle(); await d.focusStable()
     return (await snap('rowMenu')).active
   }
-  const lateRemove = { stayed: await afterLateRemove(), left: await afterLateRemove(() => document.activeElement.blur()) }
-  check('F-remove-late', 'contract', '⋯ 選單移除中間那列、等伺服器回應才拿掉:焦點還在那一列 → 接到下一列的 ⋯(張美玲);等的時候使用者已經點了空白 → 不搶',
-    lateRemove.stayed === 'BUTTON:更多動作:張美玲' && lost(lateRemove.left), lateRemove)
+  const lateRemove = { stayed: await afterLateRemove(), left: await afterLateRemove(() => document.activeElement.blur()), again: await afterLateRemove(null, true) }
+  check('F-remove-late', 'contract', '⋯ 選單移除中間那列、等伺服器回應才拿掉:焦點還在那一列 → 接到下一列的 ⋯(張美玲);等的時候使用者已經點了空白 → 不搶;第一次刪除失敗、後面多了一個人、再刪一次 → 接到新來的那個人(李雅婷)',
+    lateRemove.stayed === 'BUTTON:更多動作:張美玲' && lost(lateRemove.left) && lateRemove.again === 'BUTTON:更多動作:李雅婷', lateRemove)
   })
 
   await part(async () => {

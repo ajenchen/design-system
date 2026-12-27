@@ -104,8 +104,12 @@ export interface CollectionRemovalFocusOptions {
   selector?: string
 }
 
+/** 還在等它離開畫面的那一項 → 等它的那一個;刪除失敗、之後再刪同一項 → 只留最後一次的(落點照那時的清單算) */
+const waiting = new WeakMap<HTMLElement, MutationObserver>()
+
 /** 晚一點才拿掉的那一項:它離開畫面的那一刻焦點在它裡面 → 接到落點;使用者已經走開(到別處、或點了空白)→ 不搶 */
 function relayWhenRemoved(item: HTMLElement, landing: () => HTMLElement | null): void {
+  waiting.get(item)?.disconnect()
   let held = false
   // 握著焦點被拿掉時也會收到 focusout:等這一步做完,那一項已經不在畫面上 → 不算走開
   const track = () => queueMicrotask(() => { if (item.isConnected) held = item.contains(document.activeElement) })
@@ -118,6 +122,7 @@ function relayWhenRemoved(item: HTMLElement, landing: () => HTMLElement | null):
     if (to && isFocusLost(document.activeElement, to)) giveBack(to)
   })
   observer.observe(item.ownerDocument, { childList: true, subtree: true })
+  waiting.set(item, observer)
 }
 
 /**
