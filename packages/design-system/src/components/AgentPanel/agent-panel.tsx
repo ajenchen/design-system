@@ -1194,12 +1194,7 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
       const hasLayout = () => viewport.clientHeight > 0
       // 使用者正在往上捲、還沒離底 40:先不貼底,不然每捲一點就被拉回來,慢慢捲、按 ↑ 永遠離不開(回覆正在長的時候)
       let scrollingUp = 0
-      const judge = () => {
-        const below = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
-        scrollingUp = 0
-        wasNearBottomRef.current = below <= 40
-        return below
-      }
+      const judge = () => { scrollingUp = 0; wasNearBottomRef.current = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= 40 }
       const stick = () => {
         if (!hasLayout() || scrollingUp) return
         if (wasNearBottomRef.current) {
@@ -1211,6 +1206,9 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
         }
       }
       stick()
+      // 使用者剛往上滾、剛按鍵:這時內容變少也算他捲的,不能當成被瀏覽器夾小、又拉回最底
+      let upAt = 0
+      const onInput = (e: Event) => { if (!((e as WheelEvent).deltaY >= 0)) upAt = e.timeStamp }
       const onScroll = () => {
         const was = savedTopRef.current, top = viewport.scrollTop
         // 捲動事件晚一格才到:位置還是我們剛貼的那裡 = 不是使用者捲的。這時量離底,會把「又長出一段、又變矮了」當成使用者捲走的,之後就不跟了
@@ -1218,12 +1216,15 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
         savedTopRef.current = top
         clearTimeout(scrollingUp)
         scrollingUp = 0
-        // 正在跟、位置往下移:不會是要看舊的(瀏覽器在內容變動後自己補位置,或使用者捲回來),照樣跟
-        if (wasNearBottomRef.current && top > was) return
-        // 剛好在最底 = 內容變少或看得見的高變多,位置被瀏覽器夾小,不是使用者捲的
-        if (judge() >= 1 && top < was && wasNearBottomRef.current) scrollingUp = window.setTimeout(judge, 150)
+        // 正在跟,但不是使用者往上捲:位置往下移(瀏覽器在內容變動後自己補位置,或使用者捲回來);
+        // 或記得的位置已經超過現在捲得到的最底,是看得見的高變多、內容變少時被瀏覽器夾小的(沒有捲動錨定的瀏覽器不會自己補回去)。1 = 小數的誤差
+        if (wasNearBottomRef.current && (top > was || (performance.now() - upAt > 150 && was - 1 > viewport.scrollHeight - viewport.clientHeight))) return
+        judge()
+        if (top < was && wasNearBottomRef.current) scrollingUp = window.setTimeout(judge, 150)
       }
       viewport.addEventListener('scroll', onScroll, { passive: true })
+      viewport.addEventListener('wheel', onInput, { passive: true })
+      viewport.addEventListener('keydown', onInput)
       // 量**內容高度**而不是訊息則數:代理回覆是串流寫進同一則訊息的,則數不變但高度一直長,
       // 只看則數會讓整段回覆期間都不跟隨(貼底時要一路跟到串流結束)。
       const ro = new ResizeObserver(stick)
@@ -1231,6 +1232,8 @@ const AgentConversation = React.forwardRef<HTMLDivElement, AgentConversationProp
       ro.observe(viewport) // 輸入框長成多行、面板或視窗變矮:看得見的高變少、內容高度不變(BL-1349)
       return () => {
         viewport.removeEventListener('scroll', onScroll)
+        viewport.removeEventListener('wheel', onInput)
+        viewport.removeEventListener('keydown', onInput)
         clearTimeout(scrollingUp)
         ro.disconnect()
       }

@@ -366,6 +366,19 @@ const logLive = (act) => async ({ page }) => {
       await new Promise((done) => setTimeout(done, 100)); grow(100); await new Promise((done) => setTimeout(done, 200)); out.read = below(); grow(60); await still(); out.next = below() // 固定等待:100 毫秒落在「正在往上捲」的 150 毫秒內、200 毫秒落在外,兩邊都要照樣貼底
       return { ok: Object.values(out).every((px) => px <= 1), out }
     }
+    if (act === 'no-anchor') { // 沒有捲動錨定的瀏覽器(Safari):變高、當場量過版面,同一格又長一段,之後每格照長
+      v.style.overflowAnchor = 'none'; host.style.height = '480px'; await still(); out.short = below()
+      host.style.height = '600px'; below(); grow(30); for (let i = 0; i < 12; i++) { await tick(); grow(30) }
+      await still(); out.tall = below(); grow(60); await still(); out.next = below()
+      return { ok: Object.values(out).every((px) => px <= 1), out }
+    }
+    if (act === 'up-shrink') { // 往上滾 120 的同一格,最後一則收起 60
+      grow(300); await still(); out.long = below()
+      const top = v.scrollTop - 120
+      v.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, bubbles: true })); v.scrollTop = top; grow(-60); await still(); out.stay = Math.round(v.scrollTop - top)
+      grow(60); await still(); out.next = Math.round(v.scrollTop - top)
+      return { ok: Object.values(out).every((px) => Math.abs(px) <= 1), out }
+    }
     const from = v.scrollTop
     for (let i = 0; i < 8; i++) { v.scrollTop -= 18; grow(6); await tick() }
     grow(60); await still(); out.up = Math.round(from - v.scrollTop) // 往上捲了 144,留在那裡
@@ -382,6 +395,8 @@ const LOG_ROWS = [
   { id: 'log-slow-up', group: 'log', show: 'log-slow-up', what: 'L 回覆一直長時每格往上捲 18 → 留在捲到的地方不被拉回;捲回最底、離底沒超過 40 都照樣跟', run: logLive('up') },
   { id: 'log-send', group: 'log', show: 'log-send', what: 'L 停在最新訊息,送出六行的字:輸入框縮回、我方訊息與回覆緊接著來 → 停在最底,之後再長照樣跟', run: logLive('send') },
   { id: 'log-taller', group: 'log', show: 'log-taller', what: 'L 停在最新訊息,面板變高後馬上又長一段 → 停在最底,之後再長照樣跟', run: logLive('taller') },
+  { id: 'log-no-anchor', group: 'log', show: 'log-no-anchor', what: 'L 沒有捲動錨定的瀏覽器:面板變高的同一格回覆又長一段,之後一直長 → 停在最底', run: logLive('no-anchor') },
+  { id: 'log-up-shrink', group: 'log', show: 'log-up-shrink', what: 'L 往上滾的同一格最後一則收起 → 留在捲到的地方,之後再長也不動', run: logLive('up-shrink') },
 ]
 // ── H 系列(原始碼段):面板直接放在會被藏起來的那一格(分頁、收合的區塊);從上一頁回來(BL-1450)──
 const HOST_ROWS = [
@@ -422,12 +437,13 @@ const ESCAPE_FILE = 'lib/overlay-escape.ts'
 const LOG_MUTANTS = [
   { id: 'esc-region-not-waiting', group: 'esc', what: '焦點還沒進面板就不算這一區的(修前:底下沒有對話框時沒有反應)', file: ESCAPE_FILE, red: ['esc-just-opened'], apply: (s) => replaceOnce(s, /if \(active === document\.body\) setTimeout\(/, 'if (false) setTimeout(') },
   { id: 'esc-focus-not-waited', group: 'esc', what: '焦點還在頁面本身就把這一下交出去(修前:關掉底下的對話框)', file: ESCAPE_FILE, red: ['esc-over-dialog'], apply: (s) => replaceOnce(s, /if \(event\.isTrusted && doc\.activeElement === doc\.body/, 'if (false && doc.activeElement === doc.body') },
-  { id: 'log-content-only', group: 'log', what: '只看內容高度(修前)', file: PANEL_FILE, red: ['log-latest', 'log-fast', 'log-send', 'log-taller'], apply: (s) => replaceOnce(s, /\n {6}ro\.observe\(viewport\)/, '\n') },
-  { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading', 'log-slow-up'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{/, 'if (true) {') },
+  { id: 'log-content-only', group: 'log', what: '只看內容高度(修前)', file: PANEL_FILE, red: ['log-latest', 'log-fast', 'log-send', 'log-taller', 'log-no-anchor'], apply: (s) => replaceOnce(s, /\n {6}ro\.observe\(viewport\)/, '\n') },
+  { id: 'log-always-bottom', group: 'log', what: '不管是不是在讀舊訊息都捲到底', file: PANEL_FILE, red: ['log-reading', 'log-slow-up', 'log-up-shrink'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current\) \{/, 'if (true) {') },
   { id: 'log-own-scroll', group: 'log', what: '自己貼底那一下也當成使用者捲的(修前)', file: PANEL_FILE, red: ['log-fast'], apply: (s) => replaceOnce(s, / \|\| top === was/, '') },
   { id: 'log-pull-back', group: 'log', what: '使用者正在往上捲、還沒離底 40 就貼回去(修前)', file: PANEL_FILE, red: ['log-slow-up'], apply: (s) => replaceOnce(s, / \|\| scrollingUp\)/, ')') },
-  { id: 'log-clamped', group: 'log', what: '位置被瀏覽器夾小也當成使用者往上捲', file: PANEL_FILE, red: ['log-taller'], apply: (s) => replaceOnce(s, /judge\(\) >= 1 &&/, 'judge() >= 0 &&') },
-  { id: 'log-anchored', group: 'log', what: '瀏覽器往下補位置也當成使用者捲的(修前)', file: PANEL_FILE, red: ['log-send', 'log-taller'], apply: (s) => replaceOnce(s, /if \(wasNearBottomRef\.current && top > was\) return\n/, '\n') },
+  { id: 'log-clamped', group: 'log', what: '位置被瀏覽器夾小也當成使用者往上捲', file: PANEL_FILE, red: ['log-taller', 'log-no-anchor'], apply: (s) => replaceOnce(s, / \|\| \(performance\.now\(\) - upAt > 150 && was - 1 > viewport\.scrollHeight - viewport\.clientHeight\)/, '') },
+  { id: 'log-user-clamped', group: 'log', what: '使用者往上捲的那一下也當成被瀏覽器夾小,拉回最底', file: PANEL_FILE, red: ['log-up-shrink'], apply: (s) => replaceOnce(s, /performance\.now\(\) - upAt > 150 && /, '') },
+  { id: 'log-anchored', group: 'log', what: '瀏覽器往下補位置也當成使用者捲的(修前)', file: PANEL_FILE, red: ['log-send', 'log-taller'], apply: (s) => replaceOnce(s, /top > was \|\| /, '') },
 ]
 const HOST_MUTANTS = [
   { id: 'host-path-unwatched', group: 'host', what: '中間藏著的那一層沒有一開始就看著', file: PANEL_FILE, red: ['host-hidden-first'], apply: (s) => replaceOnce(s, /if \(!seen\.has\(el\)\) \{ seen\.add\(el\)/, "if (!seen.has(el) && (el === host || getComputedStyle(el).display !== 'none')) { seen.add(el)") },
