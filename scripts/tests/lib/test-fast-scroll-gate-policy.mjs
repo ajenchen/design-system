@@ -8,6 +8,9 @@
  *
  *   node scripts/tests/lib/test-fast-scroll-gate-policy.mjs
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「分支對 `ref~aa` 也跑同一個 `refRatioDecision`:**兩份參考都判 fail → fail**」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「判紅時不當場定案,兩邊交錯量滿各 9 趟,再用同一組倍數與同一個檢定判一次,仍紅就是紅(只有 3 趟的 A/A 不再改判)」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「沒量滿(時間超過 8 分、有一趟沒量到)維持原本的紅」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#比值閘的 A/A 修正子與雜訊底 「判綠的條件不變,灰區加量的 60 秒另算、不被複量用掉;同一種跑法還有別項紅時不複量」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#持續空白 「摘要只有舊單位(沒有張數)= 沒量到,以儀器失效的名義紅,不拿舊單位頂替」
  * @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M32 「(2) 長幀裡的 script 來源是我們建置裡的檔嗎?」
  */
