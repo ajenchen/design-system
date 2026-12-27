@@ -1,6 +1,6 @@
 /**
  * 打開浮層的觸發點箭頭(規則見 `overlay-motion.ts` 檔頭與 motion.spec.md)。獨立一檔:字串是組出來的,跟浮層的動畫放在同一檔時,
- * 打包工具不敢丟 —— 每顆 Button 都帶提示,就都多帶這兩串用不到的。使用端照舊從 `overlay-motion.ts` 拿。
+ * 打包工具不敢丟 —— 每顆 Button 都帶提示,就都多帶這兩串用不到的。元件直接從這裡拿,不繞 `overlay-motion.ts`。
  */
 // 時長與 overlayMotion 同一個 token;曲線與 EASING 同一組 token(打開 = 進場減速、收起 = 出場加速)。
 // 過渡只宣告在 motion-safe 底下(同「何時播」):要求減少動態時箭頭直接換角度,不轉。

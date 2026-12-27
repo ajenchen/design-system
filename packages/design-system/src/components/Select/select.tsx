@@ -7,7 +7,7 @@ import { ProgressRing } from '@/design-system/components/CircularProgress/progre
 import type { LucideIcon } from 'lucide-react'
 import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
-import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
+import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-indicator-motion'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { readonlyTabStopProps, readonlyFieldAria, type ReadonlyFieldAria, ReadonlyFormValue, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, nakedCellRowModeAlign, nakedCellTagAreaInsetView, nakedCellTagAreaInsetEdit, fieldDisplayTextClass, fieldTagInsetX, type FieldClearFocusOwner } from '@/design-system/components/Field/field-wrapper'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'

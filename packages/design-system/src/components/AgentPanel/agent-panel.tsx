@@ -126,7 +126,7 @@ import {
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
-import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-motion'
+import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-indicator-motion'
 import { AgentLogo, type AgentLogoState } from './agent-panel-logo'
 import { AgentPanelDockContext } from './agent-panel-dock-context'
 import { useDecisionCardBounds } from './agent-decision-card-bounds'

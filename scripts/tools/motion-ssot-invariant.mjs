@@ -35,6 +35,8 @@
  *             `[transition:…]`、`transition-all`、`[transition-property:…]`、inline style、DS CSS;BL-164 前只認前兩種)同一行吃這顆曲線、
  *             過渡寫在 motion-safe: 底下;規格「不在此段」的三處(AgentPanel 入口鈕、進度條填色、開關的圓)登記在 EXEMPT 附理由與逐字依據句,
  *             一筆只涵蓋一處、登記了卻找不到 = 過期、依據句不在規格裡了,都紅
+ *         (M8)元件庫整包在「有 ResizeObserver、沒有 document」的環境(伺服器端、補了 ResizeObserver 的 node 測試)載入不丟錯 ——
+ *             進場只播一次的監聽是載入時就掛的(BL-1406)
  *   紅: --selftest 對 M1–M6 各注入一個舊形狀(TreeView 修前那串 `data-[state=closed]:animate-collapsible-up … motion-reduce:animate-none`、
  *       少了 holdClosedEndState 的 SSOT 常數、舊 base.css 的 `@utility animate-collapsible-up { … 150ms … }`、motion.css 覆寫 enter 卻改了起點透明度與 343c3763 那版「外掛那份去掉 filter」的同名覆寫(M3)、0.1.0-beta.162 的 motion.css(沒有自己那份)、自己那份帶 filter、時長變數與外掛不同、SSOT 常數播外掛的 animate-in、AgentPanel 修前的 `animate-in fade-in-0`(M3b)、不綁時長的 SSOT 常數、
  *       規格寫錯的毫秒數、Tooltip 修前的 `data-[state=open]:fade-in-0`、1ef86547 的三種箭頭寫法(TreeView `transition-transform duration-150`、
@@ -43,7 +45,7 @@
  *       宣告改名後還用舊名登記;M7:BL-083 修前的側欄寬度 `transition-[width] duration-200 ease-linear motion-reduce:duration-0` 與輪播指示點
  *       `transition-[width] motion-reduce:duration-0`,原地展開 ease-out 的箭頭常數;BL-164 加:進度條形狀的 `transition-all`、
  *       `[transition:all_…]`、`[transition-property:max-height] … ease-out`、inline style transition、CSS transition、同檔第二處吃同一筆例外、
- *       依據句不在規格裡的例外),每條各自必須紅在注入的那一筆;
+ *       依據句不在規格裡的例外;M8:監聽只看有沒有 ResizeObserver),每條各自必須紅在注入的那一筆;
  *       少一條沒紅 → exit 1。`--root=<修前的樹>` 直接跑:M1 / M2 / M3 / M4 紅(待辦總帳 T6–T8);`--root=<1ef86547>`:M1c / M6a / M6b / M6c / M6d / M6e 紅
  *   綠: 沒弄壞時必須綠;每一條都要先證明有東西可驗(掃到的檔案數、SSOT 常數數、外掛動畫名數、規格裡的 token 引用數、旋轉箭頭數都 > 0),
  *       掃到 0 = 儀器失效(exit 2),不是通過
@@ -56,8 +58,10 @@
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { splitVariants } from '../lib/class-token.mjs'
+import { bundleDsHarness, InstrumentError, mutantFor, replaceOnce } from '../lib/ds-source-harness.mjs'
 import { maskComments } from '../lib/source-comments.mjs'
 
 const SELF_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -630,6 +634,30 @@ const tokenValues = new Map([...motionCss.matchAll(/(--motion-[\w-]+)\s*:\s*([^;
   ck('M7', m7.length === 0, `在畫面上變化一律 ${STANDARD}、只在 motion-safe: 底下過渡(原地展開 SSOT 2 個常數 + 元件裡 ${sized} 處寬 / 高 / 內距過渡,含 transition-all、inline style、CSS;例外 ${EXEMPT.length} 處附理由與規格依據句)`, m7)
 }
 
+// ── M8 ───────────────────────────────────────────────────────────────────────
+{
+  const file = 'tokens/motion/overlay-motion.ts'
+  const mutate = SELFTEST ? mutantFor(ROOT, file, (src) => replaceOnce(src, /typeof document !== 'undefined' && typeof ResizeObserver/, 'typeof ResizeObserver')) : undefined
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'ResizeObserver')
+  try {
+    const code = await bundleDsHarness({ root: ROOT, harness: `import * as DS from '@/design-system/index'\nexport const count = Object.keys(DS).length`, harnessName: 'load-without-document.ts', mutate, platform: 'node', format: 'cjs' })
+    mutate?.assertApplied()
+    if (typeof document !== 'undefined') throw new InstrumentError('這個環境有 document,量不到')
+    globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+    const mod = { exports: {} }
+    let thrown = null
+    try { new Function('module', 'exports', 'require', code)(mod, mod.exports, createRequire(join(ROOT, 'package.json'))) } catch (error) { thrown = error }
+    if (!thrown && !(mod.exports.count > 0)) instrument.push('M8 整包載入後沒有任何匯出 —— 什麼都沒驗到')
+    ck('M8', !thrown, `整包在有 ResizeObserver、沒有 document 的環境載入不丟錯(${mod.exports.count ?? 0} 個匯出)`, thrown ? [`${SELFTEST ? '__selftest__/' : 'packages/design-system/src/'}${file} 載入就丟:${thrown.message}`] : [])
+  } catch (error) {
+    if (!(error instanceof InstrumentError)) throw error
+    instrument.push(`M8 ${error.message}`)
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'ResizeObserver', had)
+    else delete globalThis.ResizeObserver
+  }
+}
+
 // ── 判定 ─────────────────────────────────────────────────────────────────────
 for (const r of results) {
   console.log(`${r.ok ? '✓' : '✗'} ${r.id} ${r.msg}`)
@@ -644,14 +672,14 @@ if (SELFTEST) {
   // 每一條都要紅在**注入的那一筆**上(__selftest__/…),不是紅在 repo 本來就有的問題上 —— 後者證明不了量具抓得到這個形狀
   // 同一條注入了好幾種舊形狀的,每一種都要點名到(只紅其中一種 = 另一種量具沒在量)
   const REQUIRED = { M3: ['styles/base-before', 'tokens/motion/motion.css', 'tokens/motion/motion-343c3763'], M3b: ['motion-without-own-keyframes', 'own-keyframes-with-filter', 'own-animate-timing-drift', 'tokens/motion/plugin-keyframe', 'agent-panel-before'], M6a: ['tree-chevron-before', 'select-chevron-before', 'accordion-trigger-before'], M6b: ['tree-chevron-before', 'select-chevron-before'], M6c: ['accordion-trigger-before', 'sidebar-chevron-ancestor'], M6e: ['sidebar-chevron-wrong-set.tsx:1 用錯箭頭常數', 'unregistered-chevron.tsx:1 未登記', 'removed-chevron.tsx#removed 登記過期', 'line-registered.tsx:1 用行號登記', 'renamed-chevron.tsx#oldRow 登記過期', 'renamed-chevron.tsx:1 未登記'], M7: ['after-comment-mark-in-string.tsx:2 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:過渡沒有寫在 motion-safe:', 'carousel-dot-before.tsx:1 transition-[width]:曲線沒有寫', 'tokens/motion/indicator-150.ts disclosureIndicatorMotion 的曲線是 ease-out', 'progress-fill-before.tsx:1 transition-all:曲線沒有寫', 'progress-fill-before.tsx:1 transition-all:過渡沒有寫在 motion-safe:', 'arbitrary-all-before.tsx:1 motion-safe:[transition:all_200ms_ease-in-out]:曲線不是這顆', 'arbitrary-property-before.tsx:1 motion-safe:[transition-property:max-height]:曲線 ease-out', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':曲線不是這顆', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':inline style 的過渡寫不進 motion-safe:', 'styles/panel-before.css:2 transition: max-height 200ms ease:曲線不是這顆', 'styles/panel-before.css:2 transition: max-height 200ms ease:過渡沒有包在 @media', 'exempt-twice.tsx:2 transition-all:例外登記只涵蓋', 'exempt-no-basis.tsx 例外的依據不在'] }
-  const missed = ['M1a', 'M1b', 'M1c', 'M2', 'M3', 'M3b', 'M4', 'M5', 'M6a', 'M6b', 'M6c', 'M6d', 'M6e', 'M7'].filter((id) => {
+  const missed = ['M1a', 'M1b', 'M1c', 'M2', 'M3', 'M3b', 'M4', 'M5', 'M6a', 'M6b', 'M6c', 'M6d', 'M6e', 'M7', 'M8'].filter((id) => {
     const r = results.find((x) => x.id === id)
     return !r || r.ok || !r.detail.some((d) => d.includes('__selftest__/')) || (REQUIRED[id] ?? []).some((k) => !r.detail.some((d) => d.includes(`__selftest__/${k}`)))
   })
-  if (missed.length === 0) { console.log('\n✓ selftest:注入的舊形狀讓 M1a / M1b / M1c / M2 / M3 / M3b / M4 / M5 / M6a / M6b / M6c / M6d / M6e / M7 全紅,量具會紅'); process.exit(0) }
+  if (missed.length === 0) { console.log('\n✓ selftest:注入的舊形狀讓 M1a / M1b / M1c / M2 / M3 / M3b / M4 / M5 / M6a / M6b / M6c / M6d / M6e / M7 / M8 全紅,量具會紅'); process.exit(0) }
   console.log(`\n✗ selftest:${missed.join(', ')} 沒有紅 —— 那幾條量具沒在量它宣稱的東西`)
   process.exit(1)
 }
 const failed = results.filter((r) => !r.ok)
 if (failed.length) { console.log(`\n✗ 開合動畫 SSOT:${failed.length} 條不符`); process.exit(1) }
-console.log('\n✓ 開合動畫 SSOT:只住在 tokens/motion、一律 motion-safe、打開判準 = 不是 closed、關閉保持最後一格、不重宣告外掛動畫、時長綁 token、規格與 token 同值、旋轉箭頭用的是消費者表登記的那一組箭頭常數(原地展開 / 浮層)且箭頭常數與內容同一份時長與曲線')
+console.log('\n✓ 開合動畫 SSOT:只住在 tokens/motion、一律 motion-safe、打開判準 = 不是 closed、關閉保持最後一格、不重宣告外掛動畫、時長綁 token、規格與 token 同值、旋轉箭頭用的是消費者表登記的那一組箭頭常數(原地展開 / 浮層)且箭頭常數與內容同一份時長與曲線、沒有 document 也載得進來')
