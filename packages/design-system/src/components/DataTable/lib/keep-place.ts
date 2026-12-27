@@ -32,6 +32,7 @@ export function useKeepPlace<R extends RowLike>(rows: readonly R[]): { ids: read
   const held = React.useRef({ seen: rows, ids: rows, before: rows, keep: false })
   if (held.current.seen !== rows) {
     const { before } = held.current, same = before.length === rows.length && rows.every((row, i) => row.id === before[i]!.id)
+    // eslint-disable-next-line repo/no-ref-write-in-render -- 只有重畫自己讀;每一遍都跟提交過的那一份比,被丟掉的不留影響(2026-12-27 新增)
     held.current = { seen: rows, ids: same ? before : rows, before, keep: same || onlyAddedOrRemoved(before, rows) }
   }
   const { ids, before, keep } = held.current

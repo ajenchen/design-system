@@ -2178,6 +2178,7 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         // 鍵盤焦點也不帶出把手(2026-12-05 定案,見上方 `visible` 註解;12-04 加的「聚焦時出現」已撤)。
         //
         // priority order:invisible 0 → **拖曳中 0**(本次)→ canDrag=false(sort active / 這一列不能搬 BL-316)0.45 → idle 1。
+        // eslint-disable-next-line repo/no-ref-write-in-render -- 只有上面那條每次畫完都跑的 layout effect 讀,它跑之前剛畫過的就是換上去的這一遍(2026-12-27 新增)
         ...(paintRef.current = {
           opacity: ctx.isDragging || !visible ? 0 : canDrag ? 1 : 'var(--opacity-disabled)',
           pointerEvents: visible ? 'auto' : 'none',
@@ -2294,6 +2295,7 @@ function useDepsEpoch(deps: unknown[]): object {
   const ref = React.useRef<{ deps: unknown[]; epoch: object } | null>(null)
   const prev = ref.current
   const next = prev && sameDeps(prev.deps, deps) ? prev : { deps, epoch: {} }
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 只有重畫自己跟上一次比;那一遍被丟掉,頂多多換一次記號、多畫一次(2026-12-27 新增)
   ref.current = next
   return next.epoch
 }
@@ -2451,6 +2453,7 @@ interface ConsumerCellProps {
 function ConsumerCell({ render, context, truncate, reads }: ConsumerCellProps) {
   // 記號跟著列元素換、交給產品的 context 不跟著換:同一格重畫時 context 的身分跟以前一樣穩定
   const readsRef = React.useRef(reads)
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 同一遍重畫裡,產品的格子讀整張表時就要記到這一份(2026-12-27 新增)
   readsRef.current = reads
   const tracked = React.useMemo(() => trackCellContext(context as object, readsRef), [context])
   const out = runCellRenderer(render, tracked, reads) as React.ReactNode
@@ -3092,6 +3095,7 @@ function DataTableInner<TData extends RowData>(
   const frame = frameOf(tableFrame)
   const heldFocus = React.useRef({ pinning: columnPinningState, frame, restore: null as ReturnType<typeof holdFocusAcrossRegions> })
   if (heldFocus.current.pinning !== columnPinningState || heldFocus.current.frame !== frame) {
+    // eslint-disable-next-line repo/no-ref-write-in-render -- 要趁舊的還在畫面上記,提交時已經拆掉;那一遍被丟掉、凍結欄又不同的話會重記(2026-12-27 新增)
     heldFocus.current = { pinning: columnPinningState, frame, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current, () => barRef.current) }
   }
   React.useLayoutEffect(() => { if (tableRef.current) heldFocus.current.restore?.(tableRef.current); heldFocus.current.restore = null }, [columnPinningState, frame])
@@ -3465,7 +3469,6 @@ function DataTableInner<TData extends RowData>(
   const compensatedSinceScrollRef = React.useRef(false)
   const densitySignalSeqRef = React.useRef(0)
   const densityEpochRef = React.useRef(densityEpoch)
-  densityEpochRef.current = densityEpoch
   React.useLayoutEffect(() => {
     const el = tableRef.current
     if (!el) return
@@ -4100,6 +4103,7 @@ function DataTableInner<TData extends RowData>(
     // 來回跨門檻是掛回同一個捲動盒,虛擬化器會改用盒子此刻(還沒搬)的位置 → 當成沒掛過
     virtualizer['_detachedFrom'] = null
   }
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 掛上之後一直是同一個物件(2026-12-27 新增)
   virtualizerRef.current = virtualizer
   // 列高估計值變了(密度在掛載後才改:整頁、區塊 data-ui-size / data-density;上方「estimate 預設 size-aware 對齊 token」)→
   // 清一次量測快取,並把捲動位置換算回原本在視窗頂端的那一列(2026-11-17 A69;data-table.spec.md「二、高度模式」)。
@@ -4146,7 +4150,9 @@ function DataTableInner<TData extends RowData>(
   // 一次 render 只取一次 virtual items(預排隊 / 列高同步 / 三區 render 共用同一份快照;Codex R20 A3)
   // 非虛擬模式回模組層常數,不寫 `[]`:字面值每次 render 都是新身分,會讓拿它當相依的 effect 每次 render 都跑。
   const rowVirtualItems = useVirtual ? virtualizer.getVirtualItems() : EMPTY_VIRTUAL_ITEMS
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 只有算要掛哪幾列時讀(重畫、提交),事件不讀;那一遍被丟掉,頂多多掛或少掛幾列緩衝(2026-12-27 新增)
   rowVirtualItemsRef.current = rowVirtualItems
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 同上一行(2026-12-27 新增)
   mountedRowIndexesRef.current = new Set(rowVirtualItems.map((r) => r.index))
   // 這一次重畫換進來幾列(跟上一次掛著的範圍比):不超過門檻 = 慢速捲動,新掛上的列直接畫完整版(RowScrollGate 掛上時讀;2026-12-18 BL-679)。
   // 以 virtual items 的身分記「算過了」:同一份範圍重跑(StrictMode 的第二次 render、與捲動無關的重畫)不重算,免得第二次看到 0 列換進來。
@@ -4160,7 +4166,9 @@ function DataTableInner<TData extends RowData>(
     // 閘用開關(scripts/gates/browser/data-table-scroll-cost.mjs S1 對照組三;同 `__dtRowRenderStats` 其他欄位,正常執行沒有這個物件):
     // 設了 = 慢速捲動也先畫輕量版(= 拿掉這條規則),用來證明那條檢查在規則被拿掉時會紅。
     const liteOnSlow = renderStats()?.liteOnSlowScroll === true
+    // eslint-disable-next-line repo/no-ref-write-in-render -- 這一遍新掛上的列在同一遍重畫裡就要讀(2026-12-27 新增)
     rowMountFullRef.current = !liteOnSlow && entering <= SLOW_SCROLL_MAX_ENTERING_ROWS
+    // eslint-disable-next-line repo/no-ref-write-in-render -- 只有重畫自己跟上一次掛著的比(2026-12-27 新增)
     mountedRangeRef.current = { items: rowVirtualItems, indexes }
   }
   /**
@@ -4174,6 +4182,7 @@ function DataTableInner<TData extends RowData>(
   // 三處:標過的列;虛擬化器剛放開的捲動盒(virtual-core `cleanup` 的 `_detachedFrom`,等同一個盒再掛回來);浮層宿主(拖曳的設定也拿著它,從拆下來的那棵樹拿開就只剩它自己)。
   // 寫成 insertion effect:它的收尾只有真的關掉才跑,整塊藏起來、嚴格模式都不跑;看「元素還在不在頁面上」分不出來 —— 產品自己掛的容器可能先移走。等這次更新做完才放:浮層宿主 React 自己也要拿開
   const lastHostRef = React.useRef(overlayHost)
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 只在整張表關掉時讀,那時記著的宿主不管是哪一遍寫的都該收掉(2026-12-27 新增)
   if (overlayHost) lastHostRef.current = overlayHost
   React.useInsertionEffect(() => () => queueMicrotask(() => {
     markedRef.current = []
@@ -4357,6 +4366,7 @@ function DataTableInner<TData extends RowData>(
     if (actual !== scrollXRef.current) markOverlayProxyScrolling('x')
     scrollXRef.current = actual
   }, [writeScroll, markOverlayProxyScrolling])
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 這支的身分一直不變(2026-12-27 新增)
   applyScrollXRef.current = applyScrollX
   const onCenterBodyScroll = React.useCallback(() => {
     const cb = centerBodyRef.current
@@ -4631,7 +4641,6 @@ function DataTableInner<TData extends RowData>(
   const [measuredRightWidth, setMeasuredRightWidth] = useMeasuredState<number>(0) // 有列操作時右邊那一塊的寬,只能量(見下方 `rightWidth`)
   const pinnedWidth = (cols: typeof leftCols) => cols.reduce((a, c) => a + Math.round(c.getSize()), 0)
   const centerBodyWidth = scrollBoxWidth && Math.max(0, scrollBoxWidth - pinnedWidth(leftCols) - (hasRowActions ? measuredRightWidth : pinnedWidth(rightCols)) - vScrollbarSpacer)
-  centerBodyWidthRef.current = centerBodyWidth
   const distributableWidth = enableColumnResize ? 0 : centerBodyWidth
   const resolvedWidths = React.useMemo(() => {
     if (enableColumnResize) return NO_RESOLVED_WIDTHS
@@ -4703,13 +4712,15 @@ function DataTableInner<TData extends RowData>(
   const liveActionsIdxKey = !hasRowActions ? '' : useVirtual ? rowVirtualItems.map((v) => v.index).join(',') : `all:${rows.length}`
   const frozenActionsIdxKeyRef = React.useRef(liveActionsIdxKey)
   const actionsScrollingNow = useVirtual && virtualizer.isScrolling
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 只有重畫自己讀:捲動中沿用捲動前的範圍(2026-12-27 新增)
   if (!actionsScrollingNow) frozenActionsIdxKeyRef.current = liveActionsIdxKey
   const actionsPlaceholderIdxKey = actionsScrollingNow ? frozenActionsIdxKeyRef.current : liveActionsIdxKey
   // 開始捲動那一刻名片開著的那一列(見 RowScrollGate):在「捲動中」翻面的那一次 render 讀一次 —— 這時畫面還是捲動前那一版,名片開著的頭像還在
   const scrollOpenCardRef = React.useRef<{ scrolling: boolean; rowId: string | null }>({ scrolling: false, rowId: null })
   if (scrollOpenCardRef.current.scrolling !== actionsScrollingNow) {
     const openCardRow = actionsScrollingNow ? ownClosest(tableRef.current, rowsContainerRef.current?.querySelector(OPEN_NAME_CARD_TRIGGER), ROW_BOX) : null
-    scrollOpenCardRef.current = { scrolling: actionsScrollingNow, rowId: rows[Number(openCardRow?.getAttribute('data-index') ?? NaN)]?.id ?? null }
+    // eslint-disable-next-line repo/no-ref-write-in-render -- 要趁捲動前的畫面還在時讀一次;只有重畫自己用(2026-12-27 新增)
+    scrollOpenCardRef.current = { scrolling: actionsScrollingNow, rowId: rowsRef.current[Number(openCardRow?.getAttribute('data-index') ?? NaN)]?.id ?? null }
   }
   // 捲動途中才打開的名片:滑到頭像後、名片的開啟延遲還沒到就開始慢慢捲(留著完整版的列,名片外層與它的計時都還在),
   // 延遲一到名片照樣打開,表格再捲,名片就移到指標底下把滾輪接走。捲動期間盯著 `data-state`,名片一打開就同樣只換那一列
@@ -4775,9 +4786,7 @@ function DataTableInner<TData extends RowData>(
   const rightWidth = hasRowActions ? measuredRightWidth : rightColsWidth
   // 給捲動路徑讀的最新值(鍵盤移格的可視窗計算;不在 render 以外的地方讀 state)
   const leftWidthRef = React.useRef(leftWidth)
-  leftWidthRef.current = hasLeft && !isEmpty ? leftWidth : 0
   const rightWidthRef = React.useRef(rightWidth)
-  rightWidthRef.current = hasRight && !isEmpty ? rightWidth : 0
   // 代理捲軸佔版面的高度(傳統捲軸才佔;overlay 捲軸疊在表身底部,不佔)
   const proxyInFlowH = hasHOverflow && hScrollThickness > 0 ? hScrollThickness : 0
   // 凍結欄 RWD(BL-005;見上方 requestedPinnedLeft):表格框寬 = 根元素內容寬(左區 + 中間捲動區含垂直捲軸 + 右區),
@@ -4846,14 +4855,24 @@ function DataTableInner<TData extends RowData>(
   const heightsOfRef = React.useRef({ measured: measuredRowHeights, ids: rowIds })
   const sharedRowHeightsRef = React.useRef(measuredRowHeights)
   // 狀態真的換了才蓋:照列 id 搬好之後、重量完的狀態換上來之前會先重畫一次(虛擬化器補位置),每次都蓋就換回照「第幾列」記的舊高,看得到的列會跑掉
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 這一遍就要用。列高通知也讀,但那一遍被丟掉後列清單會換身分、同一刻就全部重量,實跑看不到錯的高(2026-12-27 新增)
   if (heightsOfRef.current.measured !== measuredRowHeights) sharedRowHeightsRef.current = measuredRowHeights
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 同上一行(2026-12-27 新增)
   if (heightsOfRef.current.ids !== rowIds) sharedRowHeightsRef.current = heightsByRow(sharedRowHeightsRef.current, heightsOfRef.current.ids, rowIds)
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 同上面兩行(2026-12-27 新增)
   heightsOfRef.current = { measured: measuredRowHeights, ids: rowIds }
   const sharedRowHeights = sharedRowHeightsRef.current
   // 內容不經 render 自己改高時的重量信號(lib/row-height-watch.ts);標準列高給它判斷哪幾列長高過
   const rowHeightWatchRef = React.useRef<RowHeightWatch | null>(null)
   const rowHeightWatchInputRef = React.useRef({ useVirtual, standard: 0 })
-  rowHeightWatchInputRef.current = { useVirtual, standard: tokenEstimate ?? estimateFallback }
+  // 事件、觀察器與 effect 要讀的最新值,提交才換:換資料、換凍結欄的那一遍可能還沒換上,畫面上仍是舊的欄寬
+  React.useInsertionEffect(() => {
+    densityEpochRef.current = densityEpoch
+    centerBodyWidthRef.current = centerBodyWidth
+    leftWidthRef.current = hasLeft && !isEmpty ? leftWidth : 0
+    rightWidthRef.current = hasRight && !isEmpty ? rightWidth : 0
+    rowHeightWatchInputRef.current = { useVirtual, standard: tokenEstimate ?? estimateFallback }
+  })
 
   // 拖欄寬中:只把被拖過的欄寫到掛著的格子上(列沒有重畫,見 heldColumnSizing)。每次 commit 都跑 —— 拖曳中捲動新掛上的列用的可能是快取裡的舊寬。
   // 放開那一次也要跑:拖回原寬時 React 前後兩次的 style 相同、不會補寫,DOM 要在這裡回到原寬。
@@ -6705,6 +6724,7 @@ function DataTableInner<TData extends RowData>(
   }
   const rowElCacheRef = React.useRef<Map<string, { deps: unknown[]; tick: number; el: React.ReactElement; row: unknown; data: Record<string, unknown> | null; rows: unknown; reads: WholeTableReads }>>(new Map())
   const rowRenderTickRef = React.useRef(0)
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 只有重畫自己認這是第幾次,清快取用(2026-12-27 新增)
   rowRenderTickRef.current += 1
   // 注意:不能拿整份表格狀態當依賴 —— 我們每次 render 都重組 state 物件(columnPinning 等),它永遠是新身分,
   // 快取會永遠 miss(第一版就是這樣量不到差別)。只拿會變的子狀態(TanStack 內部 state 物件在沒變時保持同身分)。
@@ -8036,6 +8056,7 @@ function DataTableInner<TData extends RowData>(
   // (rowDropOnRow;判斷 / 子孫 / 原位都在 ./lib/row-move.ts),算好的位置放進 collision 的 data.position,拖曳中與放下時讀它。
   // 這支回呼身分要穩定(DndContext 的 collisionDetection),最新的樹 / 判斷 / 展開狀態經 ref 讀(同 drag-announcements.ts argsRef)。
   const treeDropRef = React.useRef<TreeDropContext>({ treeMove: false, rowTree, judgeRowMove, expandedWithChildren: () => false })
+  // eslint-disable-next-line repo/no-ref-write-in-render -- 拖曳容器在同一遍重畫裡就會叫落點判定,要拿到這一遍的樹(2026-12-27 新增)
   treeDropRef.current = {
     treeMove, rowTree, judgeRowMove,
     expandedWithChildren: (id) => {

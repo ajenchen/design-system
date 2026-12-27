@@ -2744,7 +2744,7 @@ const SOURCE_MUTANTS = [
   { id: 'cross-on-jumps', group: 'keep', what: '換成虛擬捲動的那一次,捲動位置照舊、不照那一列的新位置(修前)', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-hidden', 'Q-keep-place-interrupted'],
     apply: (src) => replaceOnce(src, /if \(useVirtual && heldRow\) \{/, 'if (false) {') },
   { id: 'cross-back-jumps', group: 'keep', what: '跨過去再跨回來:虛擬化器掛回同一個捲動盒時改用盒子此刻的位置', file: DATA_TABLE, red: ['Q-keep-place-cross'],
-    apply: (src) => replaceOnce(src, /    virtualizer\['_detachedFrom'\] = null\n(?=  \}\n  virtualizerRef\.current = )/, '') },
+    apply: (src) => replaceOnce(src, /    virtualizer\['_detachedFrom'\] = null\n(?=  \}\n(?:  \/\/[^\n]*\n)?  virtualizerRef\.current = )/, '') },
   { id: 'cross-off-jumps', group: 'keep', what: '換回整張都畫的那一次,不把那一列捲回原處(修前)', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-interrupted'],
     apply: (src) => replaceOnce(src, / else if \(crossing && !useVirtual\) show\(\)/, '') },
   { id: 'cross-off-stays-on', group: 'keep', what: '換回整張都畫,提交時沒有關掉虛擬化器:緊接著又換成虛擬捲動時它不重新掛上,捲動盒的位置沒有人寫', file: DATA_TABLE, red: ['Q-keep-place-cross'],
@@ -2919,10 +2919,18 @@ function Late({ n }: any) {
   late.beat = () => { const lost = late.drawn; flushSync(() => again((x) => x + 1)); return lost }
   return <><div style={{ width: 600 }}><DataTable columns={columns} data={rows} getRowId={(r: any) => r.id} maxHeight={limit} aria-label={'採購單' + beat} /></div><React.Suspense fallback={null}>{Array.from({ length: 12 }, (_, i) => <After key={i} rows={seen} beat={beat} />)}</React.Suspense></>
 }
+/** 欄比框寬、格子裡有按鈕的表;late.pin() = 轉場多凍結一欄,後面的內容還在等 */
+const WIDE: any = [...'abcdefghij'].map((k) => ({ id: k, header: '欄 ' + k, size: 160, enableSorting: false, cell: () => <button data-b={k}>{k}</button> })), ONE = [{ id: 'r0' }]
+function Pins() {
+  const [pins, pin] = React.useState(['a'])
+  React.useLayoutEffect(() => { late.shown = pins; late.drawn = 0 })
+  late.pin = () => { late.wait = new Promise<void>((go) => { late.go = () => { late.wait = null; go() } }); React.startTransition(() => pin(['a', 'b'])) }
+  return <><div style={{ width: 800 }}><DataTable columns={WIDE} data={ONE} getRowId={(r: any) => r.id} pinnedLeftColumns={pins} aria-label="工單" /></div><React.Suspense fallback={null}><After rows={pins} /></React.Suspense></>
+}
 // 扮成 Safari:虛擬化器只有在 Safari 上才會「滾輪正在滾就先記著,停了才補捲動位置」(H-again-wheel);其他列不用滾輪,不受影響
 Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15' })
 const root = createRoot(document.getElementById('root')!)
-;(window as any).__show = (id: string) => { const [kind, n, ...how] = id.split('-'); late.ms = 0; late.wait = null; root.render(<TooltipProvider><div data-case={id}>{kind === 'late' ? <Late key={id} n={+n} /> : n ? <Place key={id} n={+n} tab={how.includes('tab')} wrap={how.includes('wrap')} /> : <Again />}</div></TooltipProvider>) }
+;(window as any).__show = (id: string) => { const [kind, n, ...how] = id.split('-'); late.ms = 0; late.wait = null; root.render(<TooltipProvider><div data-case={id}>{kind === 'pins' ? <Pins key={id} /> : kind === 'late' ? <Late key={id} n={+n} /> : n ? <Place key={id} n={+n} tab={how.includes('tab')} wrap={how.includes('wrap')} /> : <Again />}</div></TooltipProvider>) }
 root.render(<div data-harness-ready>ready</div>)
 `
 /** 看得到的列:單號 → 上緣;捲動盒的位置 */
@@ -3020,6 +3028,17 @@ const AGAIN_ROWS = [
       }
       return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
     } },
+  { id: 'H-again-pins', group: 'again', show: 'pins-0', what: '轉場(startTransition)多凍結一欄、還沒換上時按 Shift+Tab 往左走 → 走到的那一格跟凍結區的距離,跟沒在換的時候一樣',
+    run: async ({ page, d }) => {
+      const walk = async (mid) => {
+        await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate(() => window.__show('pins-0')); await d.settle(); await page.locator('[data-b="j"]').focus(); await d.settle()
+        if (mid) { await page.evaluate(() => window.__late.pin()); await page.waitForFunction(() => window.__late.drawn > 0) }
+        for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+Tab'); await d.settle()
+        return page.evaluate(() => { const at = document.activeElement.closest('[data-column-id]'), edge = document.querySelector('[data-datatable-panel="left"]').getBoundingClientRect().right; return `${at?.dataset.columnId} 離凍結區 ${at && Math.round(at.getBoundingClientRect().left - edge)}` })
+      }
+      const [usual, mid] = [await walk(false), await walk(true)]; if (!usual.startsWith('e ')) throw new InstrumentError(`沒有走到 e:${usual}`)
+      return [mid === usual, `平常 ${usual}、換到一半 ${mid}`]
+    } },
   { id: 'H-again-wheel', group: 'again-wheel', show: 'late-200', what: 'Safari 上滾輪正在滾時轉場換資料(虛擬化器先記著要補的捲動位置,停了才補)→ 看得到的列只移了滾輪滾的那麼多,跨不跨虛擬捲動門檻都一樣',
     run: async ({ page, d }) => {
       const out = [], roll = async (k) => { for (let i = 0; i < k; i++) { await page.mouse.wheel(0, 4); await page.waitForTimeout(16) } } // 固定等待:滾輪的輸入節奏(一格一下,中間不能停到 150ms)
@@ -3077,6 +3096,8 @@ const AGAIN_MUTANTS = [
     apply: (src) => replaceOnce(src, /to\)\.getVirtualItems\(\)/, 'to).getTotalSize()') },
   { id: 'late-closed-early', group: 'again', what: '轉場拿掉限高(換回整張都畫):重畫時就關掉虛擬化器,還沒換上時捲一下,量好的列高已經清了、列不見(修前)', file: DATA_TABLE, red: ['H-again-late'],
     apply: (src) => replaceOnce(src, /enabled: useVirtual \|\| wasVirtualRef\.current/, 'enabled: useVirtual') },
+  { id: 'pin-width-early', group: 'again', what: '凍結區的寬在重畫當下就記,多凍結一欄、還沒換上時按 Shift+Tab 就照還沒換上的寬捲(修前)', file: DATA_TABLE, red: ['H-again-pins'],
+    apply: (src) => replaceOnce(src, /const leftWidthRef = React\.useRef\(leftWidth\)\n/, '$&  leftWidthRef.current = leftWidth\n') },
   { id: 'jump-lost', group: 'again-jump', what: '換資料時照虛擬化器記的捲動位置算:產品在同一刻自己捲的那一下還沒通知到,提交時捲回原處(修前)', file: DATA_TABLE, red: ['H-again-jump'],
     apply: (src) => replaceOnce(src, /box!\.scrollTop \+ shown!\._holdOffset/, 'shown!.scrollOffset!') },
   { id: 'jump-told-early', group: 'again-jump', what: '還沒換上就把產品捲到的位置寫進畫面上那一份:捲動的通知到時看起來沒變,那裡的列不掛,整張表是空的', file: DATA_TABLE, red: ['H-again-jump'],
