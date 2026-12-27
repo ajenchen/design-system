@@ -179,7 +179,7 @@ const SOURCE_ROOT = resolveSourceRoot()
 const CLICK_OUTSIDE_ANCHOR = /if \(!tableRef\.current\?\.contains\(target\)\) \{/
 const DATA_TABLE = 'components/DataTable/data-table.tsx'
 const DRAG_SCROLL = 'lib/drag-auto-scroll.ts'
-const FILTERED_IDS_ANCHOR = /JSON\.stringify\(filteredFlatRows\.map\(r => r\.id\)\), \[filteredFlatRows\]/
+const FILTERED_IDS_ANCHOR = /\(\) => filteredFlatRows\.map\(r => r\.id\), \[filteredFlatRows\]/
 const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/
 const ROW_HEIGHT_WATCH = 'components/DataTable/lib/row-height-watch.ts'
 const LANES_ANCHOR = / && !lanesLevel\(container\)\) stale = true/
@@ -339,7 +339,7 @@ const MUTANTS = [
     what: '清選取比的是「此刻畫出來的列」(分頁後、收合後;2026-12-22 前的寫法)',
     file: DATA_TABLE,
     expectRed: ['S-collapse-keeps-child', 'S-page-keeps-selection'],
-    apply: (src) => replaceOnce(src, FILTERED_IDS_ANCHOR, 'JSON.stringify(rows.map(r => r.id)), [rows]'),
+    apply: (src) => replaceOnce(src, FILTERED_IDS_ANCHOR, '() => rows.map(r => r.id), [rows]'),
   },
   {
     id: 'selection-ignores-filter',
@@ -2636,11 +2636,11 @@ const SOURCE_MUTANTS = [
   { id: 'edit-keeps-cursor', group: 'cells', what: '進編輯時沒有清掉游標與區間(2026-12-27 前鉛筆那條路的寫法)', file: DATA_TABLE, red: ['G-pencil-one-frame'],
     apply: (src) => replaceOnce(src, /(setEditingCellId\(cellEditId\(rowId, colId\)\)\n) +moveCellCursor\(null\)\n/, '$1') },
   { id: 'cursor-swallows-keys', group: 'cells', what: '有格游標時不認得的鍵直接丟掉', file: DATA_TABLE, red: ['G-all-cells-sheet-a'],
-    apply: (src) => replaceOnce(src, /\n +&& \['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'F2', 'Escape'\]\.includes\(e\.key\)\) \{/, ") {\n        if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'F2', 'Escape'].includes(e.key)) return") },
+    apply: (src) => replaceOnce(src, /\n +&& \(arrow \|\| \['Enter', 'F2', 'Escape'\]\.includes\(e\.key\)\)\) \{/, ") {\n        if (!arrow && !['Enter', 'F2', 'Escape'].includes(e.key)) return") },
   { id: 'select-all-lowercase-only', group: 'cells', what: '只認小寫 a', file: DATA_TABLE, red: ['G-all-cells-A'],
     apply: (src) => replaceOnce(src, /e\.key\.toLowerCase\(\) === 'a'/, "e.key === 'a'") },
   { id: 'all-includes-locked', group: 'cells', what: '擴到全部時不看能不能選', file: DATA_TABLE, red: ['G-all-skips-locked'],
-    apply: (src) => replaceOnce(src, /selectableSet\.has\(id\) && !excludeSet/, '!excludeSet') },
+    apply: (src) => replaceOnce(src, /selectableSet\.has\(id\) && !namedSet/, '!namedSet') },
   { id: 'loading-double-line', group: 'cells', what: '骨架的列底線畫到最後一個像素', file: DATA_TABLE, red: ['G-loading-bottom'],
     apply: (src) => replaceOnce(src, /band\.key === 'loading' && bordered !== false \?/, "band.key === 'loading' && bordered === false ?") },
   { id: 'filter-arrow-darker', group: 'cells', what: '改提示字時連箭頭一起改', file: 'components/DataTable/data-table-filter-group.tsx', red: ['G-filter-arrows'],
@@ -2746,7 +2746,7 @@ const SOURCE_MUTANTS = [
   { id: 'focus-request-kept', group: 'focus', what: 'focusCell 的請求用完沒記下,換尺寸時再放一次', file: DATA_TABLE, red: ['F-focus-once', 'F-focus-sheet-once'],
     apply: (src) => replaceOnce(src, / \|\| handledCellFocusRef\.current === cellFocusRequest\) return/, ') return') },
   { id: 'hidden-actions-zero', group: 'actions', what: '藏著時把操作欄寬記成 0', file: DATA_TABLE, red: ['Q-actions-keep-x'],
-    apply: (src) => replaceOnce(replaceOnce(src, /if \(w === 0 && !tableRef\.current\?\.offsetWidth\) return/, ''), /(setMeasuredRightWidth\(w\)\n {4}\}\n {4}measure\(\)\n {4}const obs = new ResizeObserver\()whenLaidOut\(el, measure\)/, '$1measure') },
+    apply: (src) => replaceOnce(replaceOnce(src, /if \(w === 0 && !tableRef\.current\?\.offsetWidth\) return/, ''), /(setMeasuredRightWidth\(w\)\n {4}\}\n {4})return watchBox\(el, measure\)/, '$1measure()\n    const obs = new ResizeObserver(measure)\n    obs.observe(el)\n    return () => obs.disconnect()') },
   { id: 'hidden-rows-dropped-actions', group: 'actions-far', what: '藏著時一列都不掛,操作欄的表頭縮成空表那麼窄(修前)', file: DATA_TABLE, red: ['Q-actions-keep-width'],
     apply: (src) => replaceOnce(src, /\n {4}observeElementRect: observeBodyRect,/, '') },
   { id: 'hidden-grow-no-rows', group: 'actions-grow', what: '藏著時才變成虛擬捲動:照當下的 0 高算,一列都不掛(修前)', file: DATA_TABLE, red: ['Q-actions-grow'],
@@ -2790,7 +2790,7 @@ const SOURCE_MUTANTS = [
   { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
     apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i, (\{[^}]*\})\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i, $1)))') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
-    apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)([^\n]*\n {4}measure\(\)\n {4}const obs = new ResizeObserver\()whenLaidOut\(el, measure\)/, 'setFrameWidth(w)$1measure') },
+    apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)([^\n]*\n {4})return watchBox\(el, measure\)/, 'setFrameWidth(w)$1measure()\n    const obs = new ResizeObserver(measure)\n    obs.observe(el)\n    return () => obs.disconnect()') },
   { id: 'drag-scroll-whole-box', group: 'drag', what: '自動捲動整個交回 dnd-kit(從捲動盒四邊量;2026-12-25 前的寫法)', file: DRAG_SCROLL, red: ['D-row-edges', 'D-row-sides', 'D-column-sideways-only', 'D-pinned-order', 'D-stops'],
     apply: (src) => replaceOnce(src, /if \(!area \|\| element !== area\.box\) return true/, 'if (area || !area) return true') },
   { id: 'drag-scroll-column-vertical', group: 'drag', what: '拖欄時也捲上下', file: DRAG_SCROLL, red: ['D-column-sideways-only', 'D-pinned-order'],

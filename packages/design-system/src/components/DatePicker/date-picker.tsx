@@ -556,15 +556,21 @@ export interface DatePickerLabels {
   rangeEndpointValue: (endpoint: string, value: string) => string
 }
 
+type RangeLabelKey = Extract<keyof DatePickerLabels, `${string}ange${string}`>
+
 // i18n-allow: DS 預設文案(中文;lib/i18n/README.md「Fallback chain」3)—— consumer 經 `labels` 或 I18nProvider `date-picker.*` 換字
-const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
+const DEFAULT_DATE_PICKER_LABELS: Omit<DatePickerLabels, RangeLabelKey> = {
   panelLabel: '日期選擇',
-  rangePanelLabel: '日期區間選擇',
   nowDisabledReason: '今天不可選',
   today: '今天',
   now: '此刻',
   confirm: '確定',
   clear: '清除日期',
+}
+
+/** 只有 DatePicker.Range 讀的那幾句。跟上面分開放:只用單日的地方(DataTable 的日期欄、Calendar)打包時丟得掉 */
+const DEFAULT_DATE_RANGE_LABELS: Pick<DatePickerLabels, RangeLabelKey> = {
+  rangePanelLabel: '日期區間選擇',
   clearRange: '清除日期區間',
   // 兩端的預設提示字(2026-12-01 BL-128,user 決策頁採協調者依證據收斂的判定【AI 推導,證據收斂】;之前寫死英文 Start date / End date,
   // 中文畫面讀屏念成「Start date,2026/05/04」):Ant zh_TW `rangePlaceholder: ['開始日期', '結束日期']`
@@ -583,7 +589,7 @@ const DEFAULT_DATE_PICKER_LABELS: DatePickerLabels = {
  * 單日與 Range 共用的取字:逐鍵 `labels` prop → I18nProvider `date-picker.*` → 預設。`today` 多一層:產品只給了 `now`(prop 或字表)就用它的
  * —— 這顆鈕在 0.1.0-beta.168 前不分有沒有時間都讀 `now`,已經換過字的產品不會冒出沒翻的「今天」(date-picker.spec.md 底部 footer 那條)。
  */
-function resolveDatePickerLabels(t: I18nTranslate, own?: Partial<DatePickerLabels>): DatePickerLabels {
+function resolveDatePickerLabels(t: I18nTranslate, own?: Partial<DatePickerLabels>): Omit<DatePickerLabels, RangeLabelKey> {
   const labels = resolveI18nLabels(t, 'date-picker', DEFAULT_DATE_PICKER_LABELS, own)
   const today = own?.today ?? own?.now ?? t('date-picker', 'today', t('date-picker', 'now', DEFAULT_DATE_PICKER_LABELS.today))
   return { ...labels, today }
@@ -1337,7 +1343,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     // 面板上的字:同單日 DatePicker(面板讀屏名稱 rangePanelLabel、「今天」停用原因 nowDisabledReason、面板底的鈕、清除鈕 clearRange、
     // 兩端的預設提示字 range*Placeholder;labels prop → I18nProvider `date-picker.*` → 預設)
     const { t } = useI18n()
-    const labels = React.useMemo(() => resolveDatePickerLabels(t, labelsOverride), [t, labelsOverride])
+    const labels = React.useMemo(() => ({ ...resolveDatePickerLabels(t, labelsOverride), ...resolveI18nLabels(t, 'date-picker', DEFAULT_DATE_RANGE_LABELS, labelsOverride) }), [t, labelsOverride])
     // 兩端的提示字(也是兩顆端點鈕的讀屏名稱):consumer 的 placeholder 最優先;沒傳 = labels / I18nProvider 的那一組(預設「開始日期 / 結束日期」)
     const resolvedPlaceholder: [string, string] = placeholder ?? (
       showTime ? [labels.rangeStartDateTimePlaceholder, labels.rangeEndDateTimePlaceholder] : [labels.rangeStartPlaceholder, labels.rangeEndPlaceholder]

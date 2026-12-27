@@ -622,7 +622,7 @@ if (SELFTEST) {
   // (1g) 每列只讀自己(BL-678 (2)):名字照舊、傳進去的不是自己的 id → 必紅(修前白名單只比名字,這三個都放行)
   const ownIdMutants = [
     ['選取格問別列有沒有被選', (t) => t.replace('checked={isSelectedId(rowId)}', 'checked={isSelectedId(rowId) || isSelectedId(String(cell.row.depth))}'), 'isSelectedId'],
-    ['範圍底色問的不是自己這一格', (t) => t.replace('rangeCellIdSet.has(`${cell.row.id}:${cell.column.id}`)', 'rangeCellIdSet.has(`${cell.row.id}:name`)'), 'rangeCellIdSet'],
+    ['範圍底色問的不是自己這一格', (t) => t.replace('rangeCellIdSet.has(cellSpreadsheetId)', 'rangeCellIdSet.has(`${cell.row.id}:name`)'), 'rangeCellIdSet'],
     ['區域別名改指別的 id(名字還叫 cellRowId)', (t) => t.replace('    const cellRowId = cell.row.id\n', '    const cellRowId = cell.column.id\n'), 'editingCellId'],
     ['事件閉包裡讀格游標(沒重畫的列拿到的是舊值)', (t) => t.replace('const siblingHasExpand = isFirstContent && siblingExpand', 'const siblingHasExpand = isFirstContent && siblingExpand\n    const staleCursorRead = () => selectedCellId != null'), 'selectedCellId'],
   ]

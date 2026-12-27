@@ -8,7 +8,7 @@ import type { LucideIcon } from "lucide-react"
 import { ChevronDown, PanelLeft } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { disclosureIndicatorMotion } from "@/design-system/tokens/motion/disclosure-motion"
+import { disclosureIndicatorMotion } from "@/design-system/tokens/motion/disclosure-indicator-motion"
 import { Badge } from "@/design-system/components/Badge/badge"
 import { Button } from "@/design-system/components/Button/button"
 import { Input } from "@/design-system/components/Input/input"

@@ -31,18 +31,9 @@
  * 兩份宣告各寫各的值(待辦總帳 T8),閘 `scripts/tools/motion-ssot-invariant.mjs` 擋同名重宣告。
  */
 import { holdClosedEndState } from './closed-end-state'
+import { DISCLOSURE_TIMING } from './disclosure-indicator-motion'
 
-// 內容與箭頭共用的時長與曲線(唯一住所)。`--tw-duration` / `--tw-ease` 由 Tailwind 註冊為 inherits:false(建置出的 CSS 有
-// `@property --tw-duration{…inherits:false}`),寫在內容容器上不會漏到裡面的子元素。
-const DISCLOSURE_TIMING = '[--tw-duration:var(--motion-duration-disclosure)] [--tw-ease:var(--motion-easing-standard)]'
+export { disclosureIndicatorMotion } from './disclosure-indicator-motion'
 
 /** 原地展開收合的內容容器(Radix Collapsible.Content / Accordion.Content 的 className)。 */
 export const disclosureMotion = `overflow-hidden ${DISCLOSURE_TIMING} motion-safe:data-[state=open]:animate-collapsible-down motion-safe:data-[state=closed]:animate-collapsible-up ${holdClosedEndState}`
-
-/**
- * 原地展開的旋轉箭頭(掛在**會轉的那個圖示本身**)— 與內容同一個時長(200ms)與曲線(--motion-easing-standard)。
- * 過渡只宣告在 motion-safe 底下:要求減少動態時箭頭直接換角度,不轉(與內容不播高度動畫一致)。
- * 用法:`cn(disclosureIndicatorMotion, isExpanded && 'rotate-90')`、`cn(disclosureIndicatorMotion, '[[data-state=open]>&]:rotate-180')`
- * (角度看自己那顆觸發鈕的狀態:直接父層 `>&` 或命名 group;不寫 `[[data-state=open]_&]` —— 任一層祖先打開都會轉)。
- */
-export const disclosureIndicatorMotion = `motion-safe:transition-transform ${DISCLOSURE_TIMING}`

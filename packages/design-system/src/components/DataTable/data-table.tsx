@@ -43,7 +43,7 @@ import { ChevronDown, ChevronRight, ArrowUp, ArrowDown, ArrowUpDown, Filter as F
 // 砍 useSortable + SortableContext 用 useDraggable + useDroppable 分離 hooks(對齊 DS 內 TreeView SSOT)。
 import { DndContext, useDraggable, useDroppable, closestCenter, pointerWithin, rectIntersection, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragEndEvent, type DragMoveEvent, type CollisionDetection } from '@dnd-kit/core'
 import { cn } from '@/lib/utils'
-import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-motion'
+import { disclosureIndicatorMotion } from '@/design-system/tokens/motion/disclosure-indicator-motion'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
@@ -2271,6 +2271,17 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
 // props 全 primitive / stable reference → memo 真命中,unchanged cells render 成本歸零。
 const EMPTY_META: Record<string, unknown> = {}
 
+/** 兩份清單逐項(Object.is)相同 */
+const sameDeps = (a: readonly unknown[] | undefined | null, b: readonly unknown[]) => a?.length === b.length && a.every((v, i) => Object.is(v, b[i]))
+
+/** 先量一次,尺寸變了再量 */
+function watchBox(el: Element, measure: () => void) {
+  measure()
+  const obs = new ResizeObserver(whenLaidOut(el, measure))
+  obs.observe(el)
+  return () => obs.disconnect()
+}
+
 /** 等價於 `React.useMemo(() => ({}), deps)`(長度相同且每一項 Object.is 全等 → 回同一個 epoch 物件,否則換新),
  *  差別只在相依清單是**變數**:`epochDeps` / `headerEpochDeps` 刻意手列成變數,由 scripts/gates/static/data-table-row-cache-deps-invariant.mjs
  *  機械對照渲染函式真正讀到的外層變數(比 exhaustive-deps 的靜態檢查嚴),而 exhaustive-deps 只接受陣列字面值、對變數一律報錯;
@@ -2278,18 +2289,16 @@ const EMPTY_META: Record<string, unknown> = {}
 function useDepsEpoch(deps: unknown[]): object {
   const ref = React.useRef<{ deps: unknown[]; epoch: object } | null>(null)
   const prev = ref.current
-  const same = prev !== null && prev.deps.length === deps.length && prev.deps.every((d, i) => Object.is(d, deps[i]))
-  const next = same ? prev : { deps, epoch: {} }
+  const next = prev && sameDeps(prev.deps, deps) ? prev : { deps, epoch: {} }
   ref.current = next
   return next.epoch
 }
 
 /** 內容(逐項 Object.is)相同就回上一次的陣列(產品現做的字串陣列,例 `pinnedLeftColumns={['id']}`)。 */
-function useStableList<T>(list: T[] | undefined): T[] | undefined {
+function useStableList<T extends unknown[] | undefined>(list: T): T {
   const ref = React.useRef(list)
   const prev = ref.current
-  const same = prev === list || (prev != null && list != null && prev.length === list.length && prev.every((v, i) => Object.is(v, list[i])))
-  if (!same) ref.current = list
+  if (prev !== list && !(list && sameDeps(prev, list))) ref.current = list
   return ref.current
 }
 
@@ -4735,10 +4744,7 @@ function DataTableInner<TData extends RowData>(
       if (w === 0 && !tableRef.current?.offsetWidth) return // 整張表藏著:不是真的 0,留著藏之前的(同 measureScrollbarGutters)
       setMeasuredRightWidth(w)
     }
-    measure()
-    const obs = new ResizeObserver(whenLaidOut(el, measure))
-    obs.observe(el)
-    return () => obs.disconnect()
+    return watchBox(el, measure)
   }, [hasRowActions, rightCols, rows.length, actionsPlaceholderIdxKey, setMeasuredRightWidth, frame])
   const rightWidth = hasRowActions ? measuredRightWidth : rightColsWidth
   // 給捲動路徑讀的最新值(鍵盤移格的可視窗計算;不在 render 以外的地方讀 state)
@@ -4758,10 +4764,7 @@ function DataTableInner<TData extends RowData>(
     const el = tableRef.current
     if (!el || !hasRequestedLeftPins || typeof ResizeObserver === 'undefined') { setFrameWidth(0); return }
     const measure = () => { const w = el.clientWidth; if (w > 0) setFrameWidth(w) } // 0 = 整張表藏著,留著藏之前的
-    measure()
-    const obs = new ResizeObserver(whenLaidOut(el, measure))
-    obs.observe(el)
-    return () => obs.disconnect()
+    return watchBox(el, measure)
   }, [hasRequestedLeftPins, setFrameWidth, frame])
   React.useLayoutEffect(() => {
     // 不用 table.getColumn:產品傳了不存在的欄 id 時它在開發模式印錯誤;不存在 / 藏起的欄算 0
@@ -5645,7 +5648,7 @@ function DataTableInner<TData extends RowData>(
     // Issue 9 cell error(2026-05-10):lookup `${rowId}:${colId}` in cellErrors map
     // editing cell 自動 clear visual error(per spec 「edit-clears-own-cell」)— consumer 走
     // onCellCommit 驗證後決定回填新 error(由 consumer 端控制 cellErrors map state)。
-    const rawCellError = cellErrors?.[`${cellRowId}:${cellColId}`]
+    const rawCellError = cellErrors?.[cellSpreadsheetId]
     const cellErrorMessages: string[] | null = (() => {
       if (isEditingThisCell) return null  // edit-clears-own-cell visual
       if (rawCellError == null) return null
@@ -5721,10 +5724,10 @@ function DataTableInner<TData extends RowData>(
         data-column-id={cell.column.id}
         // Slice D Step 1B(2026-05-10):composite cell-id `${rowId}:${colId}` 給 Interaction Layer
         // getCellRect 用,per RFC §Overlay Geometry。
-        data-cell-id={`${cell.row.id}:${cell.column.id}`}
+        data-cell-id={cellSpreadsheetId}
         // Phase 9 Issue 1 fix(2026-05-10):range cell bg fill via CSS [data-range-cell],
         // 不在 overlay layer(避免 layer fixed-position bg 蓋 cell content)。
-        data-range-cell={spreadsheetMode && rangeCellIdSet.has(`${cell.row.id}:${cell.column.id}`) ? '' : undefined}
+        data-range-cell={spreadsheetMode && rangeCellIdSet.has(cellSpreadsheetId) ? '' : undefined}
         // 缺陷 M:本區最後一欄 → `.dtCellGrid[data-dt-last-col]::after{content:none}` 不畫欄間線
         // (凍結邊界線 / 外框接管)。判準與表頭 `showDivider` 同一個 `isLastInRegion`。
         data-dt-last-col={isLastInRegionCell ? '' : undefined}
@@ -5859,15 +5862,14 @@ function DataTableInner<TData extends RowData>(
   }
 
   // ── L2 Selection helpers ──
-  // 通過篩選的列 id 的鍵:列模型換身分(重新載入 / 編輯回填)但這組 id 沒變時鍵不變,Set 與下面的 filter effect 都只跟著鍵走。
+  // 通過篩選的列 id:列模型換身分(重新載入 / 編輯回填)但這組 id 沒變時沿用上一份清單,Set 與下面的 filter effect 都只跟著它走。
   // 讀篩選後、分頁與展開之前的列模型(`flatRows` 含每一層子列),不讀畫面上的列(`rows`):收合的子列、別頁的列都還通過篩選,不能因為此刻看不到就清掉它們的選取
   // (data-table.spec.md「L5:分頁」:跨頁已選 ids 翻頁不清除;L2 七:只有被篩掉的才清)。
-  // Set 必須只依賴鍵、不能依賴 rows:useControllable 的 setter 在 controlled 模式下**無條件**呼叫 onSelectionChange,
+  // Set 必須只依賴這份清單、不能依賴 rows:useControllable 的 setter 在 controlled 模式下**無條件**呼叫 onSelectionChange,
   // Set 若跟著 rows 換身分,filter effect 就會在每次 rows 換身分時把同一份 selection 再回報 consumer 一次。
-  // 所以 Set 直接從鍵解回來;鍵用 JSON 而不是 join(','):id 含逗號或空字串時 join 會把不同的 id 序列編成同一把鍵。
   const filteredFlatRows = table.getFilteredRowModel().flatRows
-  const filteredRowIdsKey = React.useMemo(() => JSON.stringify(filteredFlatRows.map(r => r.id)), [filteredFlatRows])
-  const filteredRowIdsSet = React.useMemo(() => new Set<string>(JSON.parse(filteredRowIdsKey) as string[]), [filteredRowIdsKey])
+  const filteredRowIds = useStableList(React.useMemo(() => filteredFlatRows.map(r => r.id), [filteredFlatRows]))
+  const filteredRowIdsSet = React.useMemo(() => new Set(filteredRowIds), [filteredRowIds])
 
   // 對齊 spec L2 七、Filter 套用 → filtered-out selected rows 預設清掉
   React.useEffect(() => {
@@ -5878,39 +5880,30 @@ function DataTableInner<TData extends RowData>(
       const filtered = prev.ids.filter(id => filteredRowIdsSet.has(id))
       return filtered.length === prev.ids.length ? prev : { mode: 'include', ids: filtered }
     })
-  }, [filteredRowIdsKey, enabled, preserveSelectionOnFilter, filteredRowIdsSet, setSelection])
+  }, [enabled, preserveSelectionOnFilter, filteredRowIdsSet, setSelection])
 
   // Visible 可選 row IDs(扣除 disabled)
   // 內容沒變就沿用上一個陣列(2026-12-22):它是表頭快取的依賴,而送出一格編輯、產品每次重畫都傳新的行內 isRowSelectable
   // 都會讓它換身分 —— 照身分比 = 整列表頭跟著重畫。
-  const selectableVisibleIdsRef = React.useRef<string[]>([])
-  const selectableVisibleIds = React.useMemo(() => {
-    const next: string[] = []
-    if (enabled) for (const r of rows) if (!isRowSelectable || isRowSelectable(r.original)) next.push(r.id)
-    const prev = selectableVisibleIdsRef.current
-    return prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : (selectableVisibleIdsRef.current = next)
-  }, [rows, enabled, isRowSelectable])
+  const selectableVisibleIds = useStableList(React.useMemo(
+    () => (enabled ? rows.filter((r) => !isRowSelectable || isRowSelectable(r.original)).map((r) => r.id) : []),
+    [rows, enabled, isRowSelectable],
+  ))
 
   // Union-aware「某列是否選取」+ 計數(include = ids 內;all = 不在 excluded 內)
-  const includeSet = React.useMemo(
-    () => (selection.mode === 'include' ? new Set(selection.ids) : new Set<string>()),
-    [selection],
-  )
-  const excludeSet = React.useMemo(
-    () => (selection.mode === 'all' ? new Set(selection.excluded) : new Set<string>()),
-    [selection],
-  )
+  // 點名的那幾列:逐列選 = 選中的;全部選取 = 排除的
+  const namedSet = React.useMemo(() => new Set(selection.mode === 'all' ? selection.excluded : selection.ids), [selection])
   // 擴到全部時,不能選的列不算選到(同本頁全選跳過它們;data-table.spec.md「五、Disabled rows」)
   const selectableIds = selection.mode === 'all' ? selectableVisibleIds : null
   const selectableSet = React.useMemo(() => new Set(selectableIds), [selectableIds])
   const isSelectedId = React.useCallback(
-    (id: string) => (selection.mode === 'include' ? includeSet.has(id) : selectableSet.has(id) && !excludeSet.has(id)),
-    [selection.mode, includeSet, excludeSet, selectableSet],
+    (id: string) => (selection.mode === 'include' ? namedSet.has(id) : selectableSet.has(id) && !namedSet.has(id)),
+    [selection.mode, namedSet, selectableSet],
   )
   // 事件當下才讀「現在選了誰」:toggleRow 的身分不跟著選取變(它是列元素快取的全表依賴;身分一變,整張表掛著的列全部重畫)
   const isSelectedIdRef = React.useRef(isSelectedId)
   React.useLayoutEffect(() => { isSelectedIdRef.current = isSelectedId }, [isSelectedId])
-  const hasAnySelection = selection.mode === 'all' || includeSet.size > 0
+  const hasAnySelection = selection.mode === 'all' || namedSet.size > 0
   // Header tri-state checkbox value
   const visibleSelectedCount = selectableVisibleIds.filter(id => isSelectedId(id)).length
   const headerCheckedState: boolean | 'indeterminate' =
@@ -6548,7 +6541,7 @@ function DataTableInner<TData extends RowData>(
           const cellKey = `${isRight ? 'r' : 'c'}:${h.id}`
           const cellDeps: unknown[] = [cols, headerCellsEpoch, i, headers.length, h.column.getSize()]
           const known = headerCellCacheRef.current.get(cellKey)
-          if (known && known.deps.every((d, k) => Object.is(d, cellDeps[k]))) return known.el
+          if (known && sameDeps(known.deps, cellDeps)) return known.el
           const indicatorSide = dropIndicator?.type === 'column' && dropIndicator.id === colId && dropIndicator.side !== 'inside' ? dropIndicator.side : null
           const el = (
             <DraggableHeaderCell
@@ -6721,7 +6714,7 @@ function DataTableInner<TData extends RowData>(
     // 右區另依「表頭操作格佔位」(H8):虛擬捲動換範圍時它會變,只讓右區這一列重畫,三區表頭不整批失效
     const deps: unknown[] = [cols, isRight, headerCellsEpoch, columnSizingState, isRight ? headerActionsPlaceholder : null]
     const hit = headerElCacheRef.current.get(key)
-    if (hit && hit.deps.every((d, i) => Object.is(d, deps[i]))) return hit.el
+    if (hit && sameDeps(hit.deps, deps)) return hit.el
     const el = renderHeaderRowFresh(cols, isRight)
     headerElCacheRef.current.set(key, { deps, el })
     return el
@@ -6780,7 +6773,7 @@ function DataTableInner<TData extends RowData>(
       const siblingExpand = siblingsCanExpand(row)
       const deps: unknown[] = [row.original, idx, !!opts?.isLast, !!opts?.indexAttr, cols, sharedRowHeights.get(idx), rowDrop, isThisRowDraggingNow, activeDragId != null, rowRenderEpoch, row.id === radioTabStopId, enabled && isSelectedId(row.id), rowCellStateKey(row.id), rowStructureKey(row), siblingExpand, enabled && isRowSelectable != null && !isRowSelectable(row.original), enabled && getRowAriaLabel?.(row.original), getRowHasExtraContent?.(row.original) === true, enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion && rowDragDisabledReasonOf(row.id), row.getCanExpand(), row.getIsExpanded()]
       const hit = rowElCacheRef.current.get(cacheKey)
-      const depsSame = hit != null && hit.deps.length === deps.length && hit.deps.every((d, i) => Object.is(d, deps[i]))
+      const depsSame = sameDeps(hit?.deps, deps)
       // 列物件換了(資料陣列換過)而列資料是同一個物件:再比第一層欄位值 —— 產品就地改欄位再傳新陣列時,這一列照樣重畫(lib/row-cache-key.ts)
       // 自訂格讀過整張表(合計、排名、第幾 / 共幾)的列:列清單換了就重畫,其他列照舊沿用(lib/row-cache-key.ts 第 3 項)
       const tableStale = hit != null && wholeTableStale(hit.reads, hit.rows, rows)
@@ -6827,6 +6820,7 @@ function DataTableInner<TData extends RowData>(
       // v15.2 SSOT 對齊 TreeView:drag 期間 suppress 全表 hover state
       // (user directive:drag 時 row 不應 hover / drag button 不應出現(轉述))
       const anyDragActive = activeDragId != null
+      const dropSide = dropIndicator?.type === 'row' && dropIndicator.id === row.id ? dropIndicator.side : null
       // 這一次畫出來的列節點(callback ref 掛上時記、解開時交給移除接力;每次重畫是新的一份)
       let attachedRow: HTMLElement | null = null
       // code-quality-allow: long-function — baseRowDiv 含 row drag listeners / sticky panel / hover delegation / cell render loop / divider drawing 多 closure;拆 sub-fn 會破壞 dnd-kit hooks + row.id stable binding
@@ -6870,7 +6864,7 @@ function DataTableInner<TData extends RowData>(
             'data-[hovered]:bg-neutral-hover',
             extra?.isDragging && 'bg-neutral-hover',
             // 樹狀搬移「放進去」的落點(2026-12-04 BL-084):整列 drop-target 底色,TreeView 同一支(lib/drag-visual.ts dropIndicatorInside;排在其他底色之後)
-            dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'inside' && dropIndicatorInside,
+            dropSide === 'inside' && dropIndicatorInside,
             // **v15.3.1**:不變 cursor。
             // 整列可拖的 affordance 由可見的 RowDragHandle Button 提供,不靠 cursor 暗示。
             // 之前 cursor-grab → drag 中 user 看到 cursor 變化反而干擾 indicator+ghost 的視覺焦點。
@@ -6896,7 +6890,7 @@ function DataTableInner<TData extends RowData>(
         >
           {showDragHandle && <RowDragHandle disabled={dragDisabled} disabledReason={rowDragLockedReason} anyDragActive={anyDragActive} hoverRowIndex={idx} labels={tableLabels} />}
           {/* 2026-05-06 v14.6 row drop indicator(SSOT 對齊 TreeView):水平 2px primary line at top/bottom edge */}
-          {dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'before' && (
+          {dropSide === 'before' && (
             <div className={dropIndicatorRow.before} aria-hidden />
           )}
           {getRegionCells(row, cols).map((cell, ci, arr) => cellEl(cell, isLastInRegion(ci, arr.length, isRight), rowMiddle, siblingExpand, reads))}
@@ -6908,7 +6902,7 @@ function DataTableInner<TData extends RowData>(
               <span className={cn(FIRST_LINE_SLOT, 'gap-2')}><DataTableRowIdContext.Provider value={row.id}><RowActionsSlot original={row.original} /></DataTableRowIdContext.Provider></span>
             </div>
           )}
-          {dropIndicator?.type === 'row' && dropIndicator.id === row.id && dropIndicator.side === 'after' && (
+          {dropSide === 'after' && (
             <div className={dropIndicatorRow.after} aria-hidden />
           )}
         </div>

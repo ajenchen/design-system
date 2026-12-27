@@ -43,15 +43,11 @@ function controlIn(row: Element, slotSelector: string, index: number): HTMLEleme
  * 與 `row` 同一區(左釘選 / 中間 / 右釘選)的每一列。
  * 單盒結構(2026-12-14 BL-011;2026-12-18 BL-673 起每一區一個面板 `data-datatable-panel`)下,每一列在面板裡有自己的定位外層,同一區的鄰列不是 DOM 上的兄弟
  * —— 只看兄弟會找不到下一列、上一列,焦點直接退到表格本身(2026-12-17 增刪改逐項驗證抓到;修前 `row.parentElement.children`)。
- * 改從列容器(`data-datatable-rows`)找同一區的每一份;別張表的列(展開列裡再放一張表)不算。沒有列容器時退回取兄弟。
+ * 改從自己那一塊面板往下找;別張表的列(展開列裡再放一張表)最近的面板是它自己那張表的,不算。
  */
 function sameRegionRows(row: HTMLElement): HTMLElement[] {
-  const container = row.closest<HTMLElement>('[data-datatable-rows]')
-  const region = row.closest<HTMLElement>('[data-datatable-panel]')?.getAttribute('data-datatable-panel')
-  const isRow = (el: Element): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute('data-row-index')
-  if (!container || !region) return Array.from(row.parentElement?.children ?? []).filter(isRow)
-  return Array.from(container.querySelectorAll<HTMLElement>(`[data-datatable-panel="${CSS.escape(region)}"] [data-row-index]`))
-    .filter((el) => el.closest('[data-datatable-rows]') === container)
+  const panel = row.closest('[data-datatable-panel]')
+  return Array.from(panel?.querySelectorAll<HTMLElement>('[data-row-index]') ?? []).filter((el) => el.closest('[data-datatable-panel]') === panel)
 }
 
 /** 焦點在從表頭「全選」進去的批次動作列 / 確認框裡 → 登記落點 = 表格本身;關閉那一步只在「全選」接不住焦點(列清空、它停用了)時才用到,還能用就還給它。 */

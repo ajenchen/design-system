@@ -121,7 +121,7 @@ for (const [type, make] of [['person', (n) => P(n)], ['string', (n) => n]]) {
 if (!SELFTEST) {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   const block = src.slice(src.indexOf('const dsProcessedColumns = React.useMemo'), src.indexOf('const columnsWithSelection = React.useMemo'))
-  record(block.length > 0 && /meta\.type !== undefined && cAny\.sortFn === undefined\) updates\.sortFn = sortFnForColumnType<TData>\(meta\.type, meta\.options\)/.test(block),
+  record(block.length > 0 && /meta\.type !== undefined && cAny\.sortFn === undefined && \{ sortFn: sortFnForColumnType<TData>\(meta\.type, meta\.options\) \}/.test(block),
     'C data-table.tsx 前處理對有 meta.type 且沒自帶 sortFn(v8 名 sortingFn)的欄掛 sortFnForColumnType(帶 meta.options)', '前處理裡找不到那一行')
 }
 
