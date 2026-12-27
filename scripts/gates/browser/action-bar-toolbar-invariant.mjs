@@ -196,6 +196,7 @@ const BARS: any = {
   群組: <Toolbar aria-label="動作"><ToolbarGroup overflow={{ label: '更多格式', icon: Settings }}>{['粗體', '斜體'].map((label, i) => item(label, i, 'sm'))}</ToolbarGroup><ToolbarGroup>{['分享', '匯出'].map((label, i) => item(label, i, 'sm'))}</ToolbarGroup></Toolbar>,
   一顆: <Toolbar aria-label="動作">{item('指派', 0, 'sm')}</Toolbar>,
   固定鈕加一顆: <Toolbar aria-label="動作"><Button variant="text" size="sm" iconOnly startIcon={Settings} aria-label="篩選" />{item('指派', 0, 'sm')}</Toolbar>,
+  五顆固定鈕: <Toolbar aria-label="動作">{['篩選', '排序', '分組', '欄位', '重新整理'].map((label) => <Button key={label} variant="text" size="sm" iconOnly startIcon={Settings} aria-label={label} />)}</Toolbar>,
   批次一顆: <BulkActionBar selection={['a', 'b']} onClearSelection={noop} actions={<Button variant="tertiary">封存</Button>} />,
   批次: <BulkActionBar selection={['a', 'b']} onClearSelection={noop} actions={<>{['指派負責人', '移動到專案', '封存', '匯出'].map((label) => <Button key={label} variant="tertiary">{label}</Button>)}</>} />,
 }
@@ -205,6 +206,7 @@ w.__beside = (cells: any[], width: number, fresh: boolean) => { if (fresh) n++; 
 // 寬由內容決定的地方:畫的時候丟錯就把錯誤字留在頁面上
 class Caught extends React.Component<any, any> { state = { error: '' }; static getDerivedStateFromError(e: any) { return { error: String(e.message) } } render() { return this.state.error ? <i data-caught>{this.state.error}</i> : this.props.children } }
 const HUGS: any = {
+  '橫排': (bar: any) => <div data-row className="flex items-center gap-2">{bar}</div>,
   '橫排 flex-none': (bar: any) => <div data-row className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate">供應商對帳</span>{React.cloneElement(bar, { className: 'flex-none' })}</div>,
   '直排靠左': (bar: any) => <div data-row className="flex flex-col items-start gap-2">{bar}</div>,
 }
@@ -249,12 +251,12 @@ const aloneRow = { id: 'bars-alone', group: 'beside', show: 'beside', what: '工
   })
   return [seen.every(({ ok }) => ok), seen.map(({ at }) => at).join('、')]
 } }
-/** 工具列的寬由內容決定時(`flex-none`、直排靠左):畫得出來、不丟錯,寬夠就全部看得到 */
-const hugRow = { id: 'hug-places', group: 'beside', show: 'beside', what: '寬由內容決定的地方(橫排寫 flex-none、直排靠左)放工具列:不丟錯,700px 時按鈕全部看得到', run: async ({ page }) => {
+/** 工具列的寬由內容決定時(`flex-none`、直排靠左、批次操作列放在橫排裡):畫得出來、不丟錯,寬夠就全部看得到。會收的一顆也沒有、只有固定鈕的也算 */
+const hugRow = { id: 'hug-places', group: 'beside', show: 'beside', what: '寬由內容決定的地方(橫排寫 flex-none、直排靠左、批次操作列放在橫排裡)放工具列,只有固定鈕的也算:不丟錯,700px 時按鈕全部看得到', run: async ({ page }) => {
   const { bad, cells } = await page.evaluate(async () => {
-    const bad = [], all = { 一顆: 1, 固定鈕加一顆: 2, 批次一顆: 2, sm: 3, 固定鈕: 4, 群組: 4 }
+    const bad = [], all = { 一顆: 1, 固定鈕加一顆: 2, 五顆固定鈕: 5, 批次一顆: 2, sm: 3, 固定鈕: 4, 群組: 4 }
     let cells = 0
-    for (const place of ['橫排 flex-none', '直排靠左']) for (const bar of Object.keys(all)) for (const width of [700, 360, 180]) {
+    for (const place of ['橫排', '橫排 flex-none', '直排靠左']) for (const bar of Object.keys(all)) for (const width of [700, 360, 180]) {
       cells++
       let thrown = ''
       try { window.__hug(place, bar, width) } catch (e) { thrown = String(e.message) }

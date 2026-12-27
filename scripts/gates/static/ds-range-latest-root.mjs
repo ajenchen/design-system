@@ -102,6 +102,8 @@ export const RANGE_LATEST_LANE = [
   // 防護靠掛上後的 effect 才打開過渡,開發模式多跑一輪 effect(2026-12-22 實測:effect 裡不等影格就打開,只有這一趟會滑)
   { gate: 'app-shell-first-mount-width-invariant.mjs', args: [], strict: true },
   // 主段要 storybook 建置,這裡只跑它們打包原始碼的那一段(2026-12-22):開關浮層、換日、拖曳與鍵盤都靠 Radix / react-day-picker / @dnd-kit / embla
+  // 原始碼段量工具列放在欄位旁、寬由內容決定的地方:收進「⋯」的選單是 Radix 的,最窄寬在掛上後的 effect 裡量,開發模式多跑一輪(2026-12-27)
+  { gate: 'action-bar-toolbar-invariant.mjs', args: ['--source'], strict: true },
   { gate: 'datepicker-typeable-open.mjs', args: ['--source'], strict: true },
   { gate: 'drag-runtime-contract.mjs', args: ['--sortable-only'], strict: true },
   { gate: 'overlay-shortcut-scope-invariant.mjs', args: ['--source'], strict: true },
