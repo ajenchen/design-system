@@ -1667,7 +1667,8 @@ const MUTANTS = [
     id: 'truncated-tag-hover-deaf',
     what: '單選的標籤編輯中不收滑鼠,滑過看不到全文(BL-1450 修前)',
     file: 'components/Select/select.tsx',
-    expectRed: ['T-truncated-tag'],
+    // T-tag-tip-open 連帶:單選的標籤滑過不出提示,按鍵之前就沒有提示可以收
+    expectRed: ['T-truncated-tag', 'T-tag-tip-open'],
     apply: (src) => replaceOnce(src, /open && 'pointer-events-none', nakedCellTagAreaInsetEdit/, "'pointer-events-none', nakedCellTagAreaInsetEdit"),
   },
   {
@@ -7894,8 +7895,9 @@ async function runChecks(page, only, claim = () => true) {
     openTip[`${name} ${key}`] = `${before} → ${await state()}`
     await d.press('Escape'); await away()
   }
-  needs(Object.values(openTip).every((seen) => seen.startsWith('提示 1、清單關 →')), 'T-tag-tip-open:按鍵之前提示沒有出來,或清單已經開著', openTip)
-  check('T-tag-tip-open', 'contract', '單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(修前:一直留著,清單往上開時蓋住 54px)', Object.values(openTip).every((seen) => seen.endsWith('→ 提示 0、清單開')), openTip)
+  // 按鍵之前提示沒出來 = 這一列紅,不是儀器失效:「標籤收不到滑鼠」那一種弄壞就是這樣(同 T-truncated-tag 的判法)
+  needs(Object.values(openTip).every((seen) => seen.includes('、清單關 →')), 'T-tag-tip-open:按鍵之前清單已經開著', openTip)
+  check('T-tag-tip-open', 'contract', '單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(修前:一直留著,清單往上開時蓋住 54px)', Object.values(openTip).every((seen) => seen === '提示 1、清單關 → 提示 0、清單開'), openTip)
 
   // ── T-truncated-mode ──(停用、唯讀、檢視換成可編輯之後,鍵盤一路停過去;區間有起、訖兩個停點)
   const switched = {}
