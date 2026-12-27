@@ -935,7 +935,7 @@ const MUTANTS = [
   { id: 'folded-text-unseen', what: '收起來的、只剩圖示的換了字不重量(BL-1223 修前)', file: HOOK, apply: (s) => replaceOnce(s, /relabeled\.observe\(container, [^\n]*/, ''), redWhen: (id) => ['text-shrinks', 'icon-relabel'].includes(id) },
   { id: 'icon-width-kept', what: '只剩圖示的換了名字,還用舊字的寬判斷放不放得下', file: HOOK, apply: (s) => replaceOnce(s, /, full: undefined \}\)/, ' })'), redWhen: (id) => id === 'icon-relabel' },
   { id: 'other-form-kept', what: '密度換了,沒畫出來的那一種樣子還用舊的寬(0.1.0-beta.167 起)', file: HOOK, apply: (s) => replaceOnce(s, /\(known\?\.\[form\]\?\.look \?\? look\) === look && known/, 'known'), redWhen: (id) => id === 'icon-density' },
-  { id: 'width-in-look', what: '記著的寬連換字也作廢(換字就把那一顆拆掉重裝)', file: HOOK, apply: (s) => replaceOnce(s, /\[lookOf\(r\.el\), /, '[lookOf(r.el), layoutBorderBox(r.el).width, '), redWhen: (id) => id === 'same-button' },
+  { id: 'width-in-look', what: '記著的寬連換字也作廢(換字就把那一顆拆掉重裝)', file: HOOK, apply: (s) => replaceOnce(s, /const look = lookOf\(r\.el\)/, 'const look = lookOf(r.el) + now'), redWhen: (id) => id === 'same-button' },
   { id: 'end-line-stays', what: '末端溢出的分隔線不交給收合程式(0.1.0-beta.168 修前):收到底剩「│ ⋯」', file: 'patterns/action-bar/toolbar.tsx', apply: (s) => replaceOnce(s, /ref=\{ctx\.collapse\.registerDivider\(line\)\}/, "ref={ctx.mode === 'group' ? ctx.collapse.registerDivider(line) : undefined}"), redWhen: (id) => id === 'lines' },
   { id: 'first-group-line', what: '只看後面那一組收完沒,不看線的左邊', file: HOOK, apply: (s) => replaceOnce(s, /!before \|\| !here/, '!here'), redWhen: (id) => id === 'lines' },
   { id: 'line-width-kept', what: '藏掉的分隔線還算在要佔的寬裡', file: HOOK, apply: (s) => replaceOnce(s, /contentAt\.push\(content - linesW\(gone\)\)/, 'contentAt.push(content)'), redWhen: (id) => id === 'lines' },

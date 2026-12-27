@@ -526,10 +526,10 @@ interface CollapseAxis {
   observedBox: (entry: ResizeObserverEntry) => number | undefined
   floorClass: string
 }
-/** 會改到寬的樣式:密度、字級、斷點、產品的 class 換了就不同。記著的寬靠它判斷還能不能用 */
-const lookOf = (el: Element): string => {
+/** 高、內距、字級:密度、斷點、產品的 class 換了就不同。記著的寬靠它判斷還能不能用(拖寬每一步每一顆都讀,只讀這三項) */
+const lookOf = (el: HTMLElement): string => {
   const cs = getComputedStyle(el)
-  return [cs.paddingLeft, cs.paddingRight, cs.borderLeftWidth, cs.columnGap, cs.fontSize, cs.fontFamily, cs.fontWeight, cs.letterSpacing].join()
+  return `${el.offsetHeight} ${cs.paddingLeft} ${cs.fontSize}`
 }
 /** 能換樣子的項目某一種樣子的寬(連外距),與量到時的長相 */
 interface FormWidth { width: number; look: string }
@@ -686,7 +686,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   const decidedVersion = React.useRef(-1)
   /** 能換樣子的項目(只剩圖示 / 下拉鈕)兩種樣子各自的寬(連外距,不含欄距):`full` = 原本的樣子、`compact` = 精簡的那一種;
    *  量到哪一種就記哪一種;另一種還沒量過時先讓它畫一次再決定。
-   *  同一種樣子這次的長相(`look`:`lookOf` 加高)跟上次不同 = 密度、字級換了,沒畫出來的那一種也不準了 → 忘掉它,重畫一次再量。
+   *  同一種樣子這次的長相(`look`)跟上次不同 = 密度、字級換了,沒畫出來的那一種也不準了 → 忘掉它,重畫一次再量。
    *  長相不含寬:只換了字的,另一種樣子的寬沒變,重畫一次反而會把那一顆拆掉重裝(選單被關掉、焦點掉了) */
   const formWidths = React.useRef(new Map<number, { full?: FormWidth; compact?: FormWidth }>())
   /** 剛送出、還沒量的「先畫另一種樣子給 hook 量」(probe)那個決定;沒有 = null。有的時候下一次 layout effect 一定要重量,不看 version;
@@ -800,16 +800,15 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   /** 這一輪不佔位的項目(產品自己寫 `hidden`,或 class 在這個寬度藏起來):不量、不收、不進選單 */
   const absent = React.useRef(new Set<number>())
 
-  /** 這一輪的列由分隔線切成幾段:`line` = 段前面那條(沒交給本 hook 的 = undefined)、`name` = 它登記的名字、`inside` = 段裡佔位的項目、
-   *  `fixed` = 段裡還有不會收的東西(沒註冊的子項、具名群組常駐的觸發鈕)。末端的「⋯」不算任何一段的東西 */
-  const sections = React.useRef<{ line?: HTMLElement; name?: string; inside: number[]; fixed: boolean }[]>([])
+  /** 這一輪的列由分隔線切成幾段:`line` = 段前面那條(沒交給本 hook 的 = undefined)、`own` = 它用群組名登記時那一組的項目(那一組沒有觸發鈕才有)、
+   *  `inside` = 段裡佔位的項目、`fixed` = 段裡還有不會收的東西(沒註冊的子項、具名群組常駐的觸發鈕)。末端的「⋯」不算任何一段的東西。沒有登記分隔線 = 空的 */
+  const sections = React.useRef<{ line?: HTMLElement; own: number[]; inside: number[]; fixed: boolean }[]>([])
   /** 這幾顆收起來之後哪幾條線要藏:線的左邊與後面那一段都還有看得見的東西才留(action-bar.spec.md 第五節);用群組名登記的,那一組整組收起也藏 */
   const linesGone = React.useCallback((gone: Set<number>): HTMLElement[] => {
     let before = false
-    return sections.current.flatMap(({ line, name, inside, fixed }) => {
+    return sections.current.flatMap(({ line, own, inside, fixed }) => {
       const here = fixed || inside.some((i) => !gone.has(i))
-      const own = name === undefined || triggers.current.has(name) ? [] : [...items.current].filter(([i, r]) => r.group === name && !absent.current.has(i))
-      const drop = !before || !here || (own.length > 0 && own.every(([i]) => gone.has(i)))
+      const drop = !before || !here || (own.length > 0 && own.every((i) => gone.has(i)))
       before ||= here
       return line && drop ? [line] : []
     })
@@ -893,12 +892,13 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const records = mounted.filter(([i]) => !absent.current.has(i))
     const indexOf = new Map<Element, number>(records.map(([i, r]) => [r.el, i]))
     const nameOf = new Map<Element, string>([...dividers.current].map(([name, el]) => [el, name]))
-    sections.current = [{ inside: [], fixed: false }]
-    for (const child of Array.from(container.children)) {
+    sections.current = nameOf.size ? [{ own: [], inside: [], fixed: false }] : []
+    if (nameOf.size) for (const child of Array.from(container.children)) {
       const section = sections.current[sections.current.length - 1]
       const item = indexOf.get(child)
-      if (nameOf.has(child)) sections.current.push({ line: child as HTMLElement, name: nameOf.get(child), inside: [], fixed: false })
-      else if (child.hasAttribute('data-action-divider')) sections.current.push({ inside: [], fixed: false })
+      const name = nameOf.get(child)
+      if (name !== undefined) sections.current.push({ line: child as HTMLElement, own: triggers.current.has(name) ? [] : records.filter(([, r]) => r.group === name).map(([i]) => i), inside: [], fixed: false })
+      else if (child.hasAttribute('data-action-divider')) sections.current.push({ own: [], inside: [], fixed: false })
       else if (item !== undefined) section.inside.push(item)
       else if (unregistered.has(child) ? child.getClientRects().length > 0 : [...triggers.current].some(([g, el]) => el === child && g !== DEFAULT_OVERFLOW_GROUP && pinnedTriggers.current.has(g))) section.fixed = true
     }
@@ -941,7 +941,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       if (!r.iconOnlyFallback && !r.menuFallback) continue
       const now = axis.outer(r.el)
       const form = shownCompact.has(i) ? 'compact' : 'full'
-      const look = [lookOf(r.el), Math.round(layoutBorderBox(r.el).height)].join()
+      const look = lookOf(r.el)
       const known = formWidths.current.get(i)
       const next: { full?: FormWidth; compact?: FormWidth } = { ...((known?.[form]?.look ?? look) === look && known), [form]: { width: now, look } }
       formWidths.current.set(i, next)
