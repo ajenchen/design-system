@@ -12,7 +12,7 @@
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *   註: 2026-12-27 從 field-view-font-size-invariant.mjs 拆出來(那一支在 CI 跑到 180 秒的單支上限)。
- *        columns-cost 量的是算樣式的時間:比同一頁上兩個列數的倍數、各取七次最少的,跟別支同時跑也不變(拆之前就是這樣跑)。
+ *        columns-cost 量的是算樣式的時間:比同一頁上兩個列數的倍數,兩個輪流量、各取最少的(至少 7 輪;還超過上限就量到 40 輪),跟別支同時跑也不變。
  *
  * 用法:
  *   node scripts/gates/browser/field-group-columns-invariant.mjs                判定(現行原始碼;不需要 storybook 建置,只需要 Chromium)
@@ -219,21 +219,20 @@ const COST_ROWS = [40, 240], COST_MAX_TIMES = 12
 const columnsCostRow = { id: 'columns-cost', group: 'field-columns', show: 'aligned', what: `水平欄位組從 ${COST_ROWS.join(' 列到 ')} 列,算樣式的時間照列數增加,不照平方`, run: async ({ page }) => {
   const cdp = await page.context().newCDPSession(page); await cdp.send('Performance.enable')
   const spent = async () => (await cdp.send('Performance.getMetrics')).metrics.find(({ name }) => name === 'RecalcStyleDuration').value * 1000
-  const least = []
-  for (const rows of COST_ROWS) {
-    let ms = Infinity
-    for (let i = 0; i < 7; i++) {
+  const least = COST_ROWS.map(() => Infinity)
+  // 兩個列數輪流量(別支剛好在忙的那一段兩邊都碰到);量滿 7 輪還超過上限就再量到 40 輪:忙只會讓時間變多、不會變少,真的照平方時最少的那一次也降不下來
+  for (let round = 0; round < 40 && (round < 7 || least[1] / least[0] > COST_MAX_TIMES); round++) {
+    for (const [at, rows] of COST_ROWS.entries()) {
       const before = await spent()
       const merged = await page.evaluate((rows) => {
         const box = document.createElement('div')
         box.innerHTML = `<div data-field-group data-field-columns="">${'<div data-field-label-auto class="grid"><span data-field-slot="label">名稱</span><div data-field-slot="control">值</div></div>'.repeat(rows)}</div>`
         document.body.append(box); box.getBoundingClientRect(); return getComputedStyle(box.firstChild).display === 'grid'
       }, rows)
-      ms = Math.min(ms, await spent() - before)
+      least[at] = Math.min(least[at], await spent() - before)
       await page.evaluate(() => { document.body.lastElementChild.remove(); document.body.getBoundingClientRect() })
       if (!merged) throw new InstrumentError('columns-cost:量的那一組沒有合成兩欄,量到的不是這條樣式')
     }
-    least.push(ms)
   }
   await cdp.detach()
   const times = least[1] / least[0]
