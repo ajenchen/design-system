@@ -45,8 +45,8 @@
  *        no-grow     放在有剩餘高度的直排容器裡,列高不變;
  *        file-*      FileItem 列尾同一套(file-item.spec.md「Actions」的「放不下時收進「⋯」」;不是工具列):
  *          file-fits   大小剛好放得下一行 → 四顆都在、沒有「⋯」;
- *          file-folds  寬 174 / 206 / 238(產品詳情視窗出現過的卡片寬)→ 大小一行、鈕不凸出、不疊字,收的是最後幾顆而且不多收;
- *                      150(縮圖、大小加一顆「⋯」就超過了)→ 仍收到只剩「⋯」,不是整排留著;
+ *          file-folds  剛好放得下 1 / 2 / 3 顆的寬(由量到的字寬算)→ 大小一行、鈕不凸出、不疊字,收的是最後幾顆而且不多收;
+ *                      縮圖、大小加一顆「⋯」就超過了 → 仍收到只剩「⋯」,不是整排留著;
  *          file-name   沒有大小那一行(rich 沒給說明、compact)→ 檔名看得到至少一個字加刪節號,看得到就不多收;
  *          file-menu   「⋯」裡 = 收起的那幾顆(同先後、停用照停用),按下 = 那顆按鈕自己的 onClick 一次、整列的 onClick 不跟著跑;
  *          file-back   變窄再變寬、大小的字變短變長、上傳開始與完成 → 跟一開始就長這樣一模一樣;
@@ -269,7 +269,7 @@ const READ_FILE = () => {
     buttons: shown.map((b, i) => ({ name: b.getAttribute('aria-label'), left: rects[i].left - box.left, tab: b.tabIndex })), height: box.height, name: card.querySelector('.truncate').getBoundingClientRect().width,
     lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, outside: Math.max(0, ...rects.map((r) => r.right - box.right)),
     overlap: rects.some((r) => r.left < words.right - 0.5 && r.right > words.left + 0.5 && r.top < words.bottom - 0.5 && r.bottom > words.top + 0.5),
-    room: text.getBoundingClientRect().width - words.width, pitch: (rects[0]?.width ?? 0) + 8, // 放回一顆要多佔的寬(24 的鈕 + 間距 8)
+    room: text.getBoundingClientRect().width - words.width, need: words.width, pitch: (rects[0]?.width ?? 0) + 8, // 放回一顆要多佔的寬(24 的鈕 + 間距 8)
     role: card.querySelector('[data-file-item-actions]')?.getAttribute('role') ?? null,
   }
 }
@@ -631,13 +631,19 @@ async function runVariant(page, label, mutate) {
     const looksLike = (x) => JSON.stringify([x.buttons.map((b) => [b.name, Math.round(b.left * 10)]), x.lines, Math.round(x.height)])
     const bad = (x) => [x.lines !== 1 && `大小 ${x.lines} 行`, x.outside > TOL && `凸出 ${Math.round(x.outside)}px`, x.overlap && '疊到字'].filter(Boolean).join('、')
     const say = (x) => `${x.buttons.map((b) => b.name).join('、')}${bad(x) ? `(${bad(x)})` : ''}`
-    const fits = [await file({ w: 302, size: '1023.9 KB' }), await file({ w: 246, size: '12 B' })]
-    add('file-fits', fits.every((x) => !bad(x) && same(x.buttons.map((b) => b.name), FILE_ACTIONS)), `302:${say(fits[0])};246:${say(fits[1])}`)
+    // 卡片寬由量到的字寬算(每台機器的字型寬不同,寫死像素會剛好卡在邊上):rich = 縮圖、內距、間距 94 + 一顆鈕 24;每多一顆 32
+    const LONG = '1023.9 KB', SHORT = '12 B', MIDDLE = '512 KB'
+    const needs = {}
+    for (const size of [LONG, SHORT, MIDDLE]) needs[size] = (await file({ w: 600, size })).need
+    /** 剛好放得下 n 顆(收起來時「⋯」也算一顆),再多留 spare */
+    const cardFor = (size, n, spare = 2) => 94 + 24 + 32 * (n - 1) + needs[size] + spare
+    const fits = [await file({ w: cardFor(LONG, 4), size: LONG }), await file({ w: cardFor(SHORT, 4), size: SHORT })]
+    add('file-fits', fits.every((x) => !bad(x) && same(x.buttons.map((b) => b.name), FILE_ACTIONS)), `${LONG}:${say(fits[0])};${SHORT}:${say(fits[1])}`)
     const folds = []
-    for (const w of [150, 174, 206, 238]) folds.push({ w, x: await file({ w, size: '1023.9 KB' }) })
+    for (const n of [0, 1, 2, 3]) folds.push({ n, x: await file({ w: n ? cardFor(LONG, n) : cardFor(LONG, 1, -24), size: LONG }) })
     const folded = ({ x }) => x.buttons.length - 1 // 看得見的動作顆數(不含「⋯」)
-    add('file-folds', folds.every((f) => (f.w === 150 ? f.x.lines === 1 && f.x.buttons.length === 1 : !bad(f.x)) && f.x.buttons.at(-1).name === MORE && same(f.x.buttons.slice(0, -1).map((b) => b.name), FILE_ACTIONS.slice(0, folded(f))) && f.x.room < f.x.pitch - TOL),
-      folds.map(({ w, x }) => `${w}:${say(x)}(文字欄多 ${Math.round(x.room)}px)`).join(';'))
+    add('file-folds', folds.every((f) => (f.n ? !bad(f.x) && f.x.buttons.length === f.n : f.x.lines === 1 && f.x.buttons.length === 1) && f.x.buttons.at(-1).name === MORE && same(f.x.buttons.slice(0, -1).map((b) => b.name), FILE_ACTIONS.slice(0, folded(f))) && f.x.room < f.x.pitch - TOL),
+      folds.map(({ n, x }) => `${n ? `放得下 ${n} 顆` : '連「⋯」都放不下'}:${say(x)}(文字欄多 ${Math.round(x.room)}px)`).join(';'))
     // 沒有大小那一行:扣掉前綴、內距與四顆鈕(rich 94 + 120、compact 60 + 120)之後,只剩 14 給檔名 → 收;剩 34 → 一顆都不收
     const nameless = []
     for (const [mode, used] of [['rich', 214], ['compact', 180]]) for (const room of [14, 34]) nameless.push({ mode, room, x: await file({ w: used + room, mode, name: '第三季行動版結帳流程.pdf' }) })
@@ -650,7 +656,7 @@ async function runVariant(page, label, mutate) {
       else await d.press('Escape')
       return items
     }
-    const small = await file({ w: 206, size: '1023.9 KB' })
+    const small = await file({ w: cardFor(LONG, 2), size: LONG })
     const inMenu = FILE_ACTIONS.filter((name) => !small.buttons.some((b) => b.name === name))
     const listed = await fileMenu('複製連結')
     const fileHits = await page.evaluate(() => window.__hits)
@@ -658,11 +664,11 @@ async function runVariant(page, label, mutate) {
     // 同一次掛載裡走過去走回來,跟一開始就長這樣的比
     const ways = []
     for (const [title, steps] of [
-      ['寬 302 → 174 → 302', [{ w: 302, size: '1023.9 KB' }, { w: 174, size: '1023.9 KB' }, { w: 302, size: '1023.9 KB' }]],
-      ['大小變短', [{ w: 246, size: '1023.9 KB' }, { w: 246, size: '12 B' }]],
-      ['上傳完成', [{ w: 290, size: '512 KB', status: 'uploading' }, { w: 290, size: '512 KB' }]],
-      ['大小變長', [{ w: 246, size: '12 B' }, { w: 246, size: '1023.9 KB' }]],
-      ['開始上傳', [{ w: 290, size: '512 KB' }, { w: 290, size: '512 KB', status: 'uploading' }]],
+      ['寬 → 窄 → 寬', [{ w: cardFor(LONG, 4), size: LONG }, { w: cardFor(LONG, 1), size: LONG }, { w: cardFor(LONG, 4), size: LONG }]],
+      ['大小變短', [{ w: cardFor(SHORT, 4), size: LONG }, { w: cardFor(SHORT, 4), size: SHORT }]],
+      ['上傳完成', [{ w: cardFor(MIDDLE, 4), size: MIDDLE, status: 'uploading' }, { w: cardFor(MIDDLE, 4), size: MIDDLE }]],
+      ['大小變長', [{ w: cardFor(SHORT, 4), size: SHORT }, { w: cardFor(SHORT, 4), size: LONG }]],
+      ['開始上傳', [{ w: cardFor(MIDDLE, 4), size: MIDDLE }, { w: cardFor(MIDDLE, 4), size: MIDDLE, status: 'uploading' }]],
     ]) {
       const seen = []
       for (const [i, step] of steps.entries()) seen.push(await file(step, i > 0))
@@ -692,11 +698,11 @@ async function runVariant(page, label, mutate) {
     }, FILE_ACTIONS)
     if (!looped.collapsed && !mutate) throw new InstrumentError('寬 180–300 沒有一格因為字變長而收按鈕,錯誤數讀不出東西')
     add('file-loop', !looped.loops.length, `${looped.collapsed} 格收了按鈕;丟錯 ${looped.loops.length} 格${looped.loops.length ? `:${looped.loops.slice(0, 4).join('、')}…` : ''}`)
-    const kept = [await file({ w: 206, size: '1023.9 KB', wrap: true }), await file({ w: 150, size: '1023.9 KB', names: ['下載'] })]
+    const kept = [await file({ w: cardFor(LONG, 2), size: LONG, wrap: true }), await file({ w: cardFor(LONG, 1, -24), size: LONG, names: ['下載'] })]
     add('file-as-is', same(kept.map((x) => x.buttons.map((b) => b.name)), [FILE_ACTIONS, ['下載']]) && kept[1].outside <= TOL, kept.map((x) => `${x.buttons.map((b) => b.name).join('、')}(凸出 ${Math.round(x.outside)}px)`).join(';'))
-    const tabs = [await file({ w: 302, size: '1023.9 KB' }), await file({ w: 206, size: '1023.9 KB' }), await file({ w: 206, size: '檔案太大', mode: 'compact', status: 'error' })]
-    add('file-tab', tabs.every((x) => !x.role && x.buttons.length > 1 && x.buttons.every((b) => b.tab === 0)), tabs.map((x) => `${x.buttons.map((b) => `${b.name}${b.tab}`).join('、')} role=${x.role}`).join(';'))
-    await file({ w: 206, size: '1023.9 KB', list: true })
+    const tabs = [await file({ w: cardFor(LONG, 4), size: LONG }), await file({ w: cardFor(LONG, 2), size: LONG }), await file({ w: 206, size: '檔案太大', mode: 'compact', status: 'error' })]
+    add('file-tab', tabs[0].buttons.length === 4 && tabs[1].buttons.length === 2 && tabs.every((x, i) => !x.role && x.buttons.every((b) => b.tab === 0) && x.buttons.some((b) => b.name === MORE) === i > 0), tabs.map((x) => `${x.buttons.map((b) => `${b.name}${b.tab}`).join('、')} role=${x.role}`).join(';'))
+    await file({ w: cardFor(LONG, 2), size: LONG, list: true })
     const fileAt = () => page.evaluate(() => { const a = document.activeElement; return a === document.body ? 'body' : a.getAttribute('data-file-upload-row') ?? a.getAttribute('aria-label') ?? a.textContent })
     await d.focus('[data-file-upload-row="a"]')
     const walkedFiles = []
@@ -770,7 +776,7 @@ const MUTANTS = [
   { id: 'folded-text-unseen', what: '收起來的、只剩圖示的換了字不重量(BL-1223 修前)', file: HOOK, apply: (s) => replaceOnce(s, /relabeled\.observe\(container, [^\n]*/, ''), redWhen: (id) => ['text-shrinks', 'icon-relabel'].includes(id) },
   { id: 'icon-width-kept', what: '只剩圖示的換了名字,還用舊字的寬判斷放不放得下', file: HOOK, apply: (s) => replaceOnce(s, /, full: undefined \}\)/, ' })'), redWhen: (id) => id === 'icon-relabel' },
   { id: 'no-focus-return', what: '列消失後不還焦點', file: BAB, apply: (s) => replaceOnce(s, /\n {8}\{\.\.\.focusLayer\}/, '\n        ref={ref}'), redWhen: (id) => id === 'focus-back' },
-  { id: 'file-no-collapse', what: '檔案卡的鈕不收(0.1.0-beta.167 起的樣子)', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return false'), redWhen: (id) => ['file-folds', 'file-name', 'file-menu', 'file-back', 'file-list'].includes(id) },
+  { id: 'file-no-collapse', what: '檔案卡的鈕不收(0.1.0-beta.167 起的樣子)', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return false'), redWhen: (id) => ['file-folds', 'file-name', 'file-menu', 'file-back', 'file-tab', 'file-list'].includes(id) },
   { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'max-w-16 min-w-full'/, "'min-w-16'"), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab'].includes(id) },
   { id: 'file-name-gone', what: '沒有大小那一行時不替檔名留寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'max-w-\[2em\]'/, "'max-w-0'"), redWhen: (id) => id === 'file-name' },
   { id: 'file-row-unseen', what: '收起之後不看整列的寬與字', file: PLAIN, apply: (s) => replaceOnce(s, /useOverflowCollapse<HTMLSpanElement>\(\{ rowOf \}\)/, 'useOverflowCollapse<HTMLSpanElement>()'), redWhen: (id) => ['file-back', 'file-loop'].includes(id) },
