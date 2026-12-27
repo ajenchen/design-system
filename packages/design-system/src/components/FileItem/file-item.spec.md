@@ -453,7 +453,7 @@ rich 的縮圖靠上見上方「Rich Avatar 對齊的明文例外」;列尾不�
 ## 邊界案例
 
 - **超長檔名**:label 經 `ItemContent` 預設 `truncate` 單行截斷(ellipsis),不換行。
-- **卡片很窄、列尾有好幾顆鈕**:鈕收進「⋯」,見「Actions」的「放不下時收進「⋯」」。窄到縮圖、檔案大小與一顆「⋯」都放不下(約 166px 以下)時,「⋯」會凸出去;要更窄,由放它的版面換排法。
+- **卡片很窄、列尾有好幾顆鈕**:鈕收進「⋯」,見「Actions」的「放不下時收進「⋯」」。窄到縮圖、檔案大小與一顆「⋯」都放不下(約 160px 以下;有狀態圖示約 192px、上傳中有 `%` 約 200px)時,「⋯」會凸出去;要更窄,由放它的版面換排法。
 - **過長 description**:自由換行不截斷(FileItem 未傳 `descriptionClamp`);rich 多行 desc 時 progress bar 隨內容下移並保 8px min gap(見 Rich layout invariant)。
 - **progress 精度**:傳入值直接顯示(rich 的 `%` 文字與 bar 同源),元件不四捨五入;`completed` 強制 100。
 - **RTL**:不支援；全域 LTR-only compatibility contract 見 `packages/design-system/README.md#compatibility-matrix`。compact progress offset 維持 physical direction。

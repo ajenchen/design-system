@@ -49,7 +49,8 @@
  *                      150(縮圖、大小加一顆「⋯」就超過了)→ 仍收到只剩「⋯」,不是整排留著;
  *          file-name   沒有大小那一行(rich 沒給說明、compact)→ 檔名看得到至少一個字加刪節號,看得到就不多收;
  *          file-menu   「⋯」裡 = 收起的那幾顆(同先後、停用照停用),按下 = 那顆按鈕自己的 onClick 一次、整列的 onClick 不跟著跑;
- *          file-back   變窄再變寬、大小的字變短、上傳完成 → 跟一開始就長這樣一模一樣;
+ *          file-back   變窄再變寬、大小的字變短變長、上傳開始與完成 → 跟一開始就長這樣一模一樣;
+ *          file-loop   寬 180–300,% 多一位、開始上傳、大小變長而要收按鈕時,頁面沒有多丟「ResizeObserver loop」錯誤;
  *          file-as-is  外面包了一層的、只有一顆圖示鈕的(收了也不省寬)→ 原樣畫、沒有「⋯」,一顆的不替大小留寬、不凸出;
  *          file-tab    列尾沒有工具列身分,看得見的每一顆照舊各是一個 Tab 停點;
  *          file-list   FileUpload 清單:↓ 換列、→ 走得到「⋯」,從選單移除 → 焦點到下一列的「⋯」(它的移除鈕也收在裡面);
@@ -76,7 +77,7 @@ const CELLS = WIDTHS.flatMap((w) => COUNTS.map((n) => ({ w, n, id: `${w}-${n}` }
 const CHECK_IDS = [
   ...CELLS.flatMap((c) => [`fit-${c.id}`, `steps-${c.id}`]),
   'menu', 'press', 'size', 'one-stop', 'group', 'order-later', 'priority', 'count-grows', 'action-added', 'custom', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'icon-relabel', 'focus-back', 'no-grow', 'keys', 'own-hidden', 'item-hidden', 'late-hidden', 'screen-hidden', 'input-bulk', 'input-toolbar', 'input-calendar', 'slider', 'own-arrows', 'segment', 'segment-overlay', 'no-loop-error', 'pickers',
-  'file-fits', 'file-folds', 'file-name', 'file-menu', 'file-back', 'file-as-is', 'file-tab', 'file-list',
+  'file-fits', 'file-folds', 'file-name', 'file-menu', 'file-back', 'file-loop', 'file-as-is', 'file-tab', 'file-list',
 ].sort()
 
 const HARNESS = `
@@ -215,13 +216,13 @@ function Inputs({ host, field }) {
 // 檔案卡的列尾:四顆圖示鈕,最後一顆停用;wrap = 產品在外面包了一層
 const FILE_ACTIONS = ['預覽', '下載', '複製連結', '刪除']
 const fileActions = (names) => names.map((name) => <Button key={name} variant="text" size="xs" iconOnly startIcon={ICONS[FILE_ACTIONS.indexOf(name) + 2]} aria-label={name} disabled={name === '刪除'} onClick={(e) => window.__hits.push({ name, on: e.currentTarget.getAttribute('aria-label') })} />)
-function Files({ file: { w, size, mode = 'rich', names = FILE_ACTIONS, status, wrap, list, name = 'checkout-api-timeout-trend.png' } }) {
+function Files({ file: { w, size, progress = 45, mode = 'rich', names = FILE_ACTIONS, status, wrap, list, name = 'checkout-api-timeout-trend.png' } }) {
   const [files, setFiles] = React.useState(['a', 'b', 'c'].map((id) => ({ id, name: 'checkout-api-timeout-trend-' + id + '.png', status: 'completed', description: size })))
   return (
     <TooltipProvider>
       <div data-bar style={{ width: w }}>
         {list ? <FileUpload files={files} fileListMode="rich" fileActions={() => <>{fileActions(['預覽', '下載', '複製連結'])}</>} onRemove={(id) => setFiles((all) => all.filter((f) => f.id !== id))} />
-          : <FileItem mode={mode} name={name} description={size} status={status} progress={45} onClick={() => window.__hits.push({ name: '整列' })} actions={wrap ? <span className="inline-flex gap-1">{fileActions(names)}</span> : <>{fileActions(names)}</>} />}
+          : <FileItem mode={mode} name={name} description={size} status={status} progress={progress} onClick={() => window.__hits.push({ name: '整列' })} actions={wrap ? <span className="inline-flex gap-1">{fileActions(names)}</span> : <>{fileActions(names)}</>} />}
       </div>
     </TooltipProvider>
   )
@@ -660,6 +661,8 @@ async function runVariant(page, label, mutate) {
       ['寬 302 → 174 → 302', [{ w: 302, size: '1023.9 KB' }, { w: 174, size: '1023.9 KB' }, { w: 302, size: '1023.9 KB' }]],
       ['大小變短', [{ w: 246, size: '1023.9 KB' }, { w: 246, size: '12 B' }]],
       ['上傳完成', [{ w: 290, size: '512 KB', status: 'uploading' }, { w: 290, size: '512 KB' }]],
+      ['大小變長', [{ w: 246, size: '12 B' }, { w: 246, size: '1023.9 KB' }]],
+      ['開始上傳', [{ w: 290, size: '512 KB' }, { w: 290, size: '512 KB', status: 'uploading' }]],
     ]) {
       const seen = []
       for (const [i, step] of steps.entries()) seen.push(await file(step, i > 0))
@@ -667,6 +670,28 @@ async function runVariant(page, label, mutate) {
       ways.push({ title, ok: seen.some((x) => x.buttons.some((b) => b.name === MORE)) && looksLike(seen.at(-1)) === looksLike(fresh), now: say(seen.at(-1)) })
     }
     add('file-back', ways.every((x) => x.ok), ways.map((x) => `${x.title}:${x.now}${x.ok ? '' : ' ✗'}`).join(';'))
+    const looped = await page.evaluate(async (names) => {
+      let errors = 0
+      const count = (e) => { if (/ResizeObserver loop/.test(e.message)) errors++ }
+      window.addEventListener('error', count)
+      const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      const seen = () => [...document.querySelectorAll('[data-bar] [data-file-item-actions] button')].filter((b) => b.getClientRects().length).length
+      const ways = { '% 9→10': [{ size: '37.5 KB', status: 'uploading', progress: 9 }, { progress: 10 }], '% 99→100': [{ size: '37.5 KB', status: 'uploading', progress: 99 }, { progress: 100 }], 開始上傳: [{ size: '37.5 KB' }, { status: 'uploading' }], 大小變長: [{ size: '9 B' }, { size: '98.5 KB' }] }
+      const out = { collapsed: 0, loops: [] }
+      for (const [title, [from, change]] of Object.entries(ways)) for (const n of [2, 3]) for (let w = 180; w <= 300; w += 4) {
+        const base = { w, names: names.slice(0, n), ...from }
+        window.__show({ file: base }); await frame()
+        const before = seen()
+        errors = 0
+        window.__show({ file: { ...base, ...change } }, true); await frame(); await frame()
+        if (seen() !== before) out.collapsed++
+        if (errors) out.loops.push(`${title} ${n} 顆 ${w}`)
+      }
+      window.removeEventListener('error', count)
+      return out
+    }, FILE_ACTIONS)
+    if (!looped.collapsed && !mutate) throw new InstrumentError('寬 180–300 沒有一格因為字變長而收按鈕,錯誤數讀不出東西')
+    add('file-loop', !looped.loops.length, `${looped.collapsed} 格收了按鈕;丟錯 ${looped.loops.length} 格${looped.loops.length ? `:${looped.loops.slice(0, 4).join('、')}…` : ''}`)
     const kept = [await file({ w: 206, size: '1023.9 KB', wrap: true }), await file({ w: 150, size: '1023.9 KB', names: ['下載'] })]
     add('file-as-is', same(kept.map((x) => x.buttons.map((b) => b.name)), [FILE_ACTIONS, ['下載']]) && kept[1].outside <= TOL, kept.map((x) => `${x.buttons.map((b) => b.name).join('、')}(凸出 ${Math.round(x.outside)}px)`).join(';'))
     const tabs = [await file({ w: 302, size: '1023.9 KB' }), await file({ w: 206, size: '1023.9 KB' }), await file({ w: 206, size: '檔案太大', mode: 'compact', status: 'error' })]
@@ -726,7 +751,7 @@ const MUTANTS = [
   { id: 'grow', what: '列搶剩餘高度(Toolbar 給橫排用的 flex-1)', file: BAB, apply: (s) => replaceOnce(s, /'flex-initial flex-nowrap'/, "'flex-nowrap'"), redWhen: (id) => id === 'no-grow' },
   { id: 'many-stops', what: '每一顆都是 Tab 停點', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /setRovingTabIndex\(el, el === stop \? 0 : -1\)/, 'setRovingTabIndex(el, 0)'), redWhen: (id) => ['one-stop', 'pickers', 'own-arrows', 'segment'].includes(id) || INPUTS.includes(id) },
   { id: 'input-in-toolbar', what: '有輸入框也當工具列(= 0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /&& !controls\.some\(\(el\) => usesOwnArrows\(root, el\)\) /, ''), redWhen: (id) => ['slider', 'own-arrows', 'segment'].includes(id) || INPUTS.includes(id) },
-  { id: 'collapse-while-observing', what: '裡面的東西變寬時,一邊看一邊收同一層的按鈕(0.1.0-beta.168 修前)', file: HOOK, apply: (s) => replaceOnce(s, /if \(sync\) \{ rest\.current\(\); flushSync/, 'if (sync) { flushSync'), redWhen: (id) => id === 'no-loop-error' },
+  { id: 'collapse-while-observing', what: '裡面的東西變寬時,一邊看一邊收同一層的按鈕(0.1.0-beta.168 修前)', file: HOOK, apply: (s) => replaceOnce(s, /if \(sync\) \{ rest\.current\(\); flushSync/, 'if (sync) { flushSync'), redWhen: (id) => ['no-loop-error', 'file-loop'].includes(id) },
   { id: 'picker-frame-first', what: '焦點在裡面的移除 / 清除鈕時,認成外框(0.1.0-beta.168 修前)', file: 'lib/toolbar-keyboard.ts', apply: (s) => replaceOnce(s, /controls\.filter\(\(el\) => el\.contains\(target\)\)\.pop\(\)/, 'controls.find((el) => el.contains(target))'), redWhen: (id) => id === 'pickers' },
   { id: 'slider-in-toolbar', what: '不認滑桿', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /, \[role="slider"\], /, ', '), redWhen: (id) => id === 'slider' },
   { id: 'group-in-toolbar', what: '單選群組、頁籤、膠囊也當工具列的一顆(0.1.0-beta.168 修前)', file: 'lib/roving-list-keyboard.ts', apply: (s) => replaceOnce(s, /return nested !== null && !nested\.matches\(HOSTED_RADIOS_SELECTOR\)/, 'return Boolean(nested?.matches(\'[role="slider"]\'))'), redWhen: (id) => id === 'own-arrows' },
@@ -748,7 +773,8 @@ const MUTANTS = [
   { id: 'file-no-collapse', what: '檔案卡的鈕不收(0.1.0-beta.167 起的樣子)', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return false'), redWhen: (id) => ['file-folds', 'file-name', 'file-menu', 'file-back', 'file-list'].includes(id) },
   { id: 'file-fixed-room', what: '檔案卡的文字固定留 4rem,不看大小有多寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'max-w-16 min-w-full'/, "'min-w-16'"), redWhen: (id) => ['file-fits', 'file-folds', 'file-tab'].includes(id) },
   { id: 'file-name-gone', what: '沒有大小那一行時不替檔名留寬', file: FILE_ITEM, apply: (s) => replaceOnce(s, /'max-w-\[2em\]'/, "'max-w-0'"), redWhen: (id) => id === 'file-name' },
-  { id: 'file-row-unseen', what: '收起之後不看整列的寬與字', file: PLAIN, apply: (s) => replaceOnce(s, /useOverflowCollapse<HTMLSpanElement>\(\{ rowOf \}\)/, 'useOverflowCollapse<HTMLSpanElement>()'), redWhen: (id) => id === 'file-back' },
+  { id: 'file-row-unseen', what: '收起之後不看整列的寬與字', file: PLAIN, apply: (s) => replaceOnce(s, /useOverflowCollapse<HTMLSpanElement>\(\{ rowOf \}\)/, 'useOverflowCollapse<HTMLSpanElement>()'), redWhen: (id) => ['file-back', 'file-loop'].includes(id) },
+  { id: 'file-late', what: '一顆都沒收時等看尺寸那一段才收', file: HOOK, apply: (s) => replaceOnce(s, /decisionRef\.current\.indices\.length \|\| squeezed\(\)/, 'decisionRef.current.indices.length'), redWhen: (id) => id === 'file-loop' },
   { id: 'file-one-folds', what: '只有一顆圖示鈕也收', file: PLAIN, apply: (s) => replaceOnce(s, /return plain\.length > 1 \|\| [^\n]*/, 'return plain.length > 0'), redWhen: (id) => id === 'file-as-is' },
   { id: 'file-toolbar', what: '列尾當成工具列', file: PLAIN, apply: (s) => replaceOnce(s, /<span ref=\{containerRef\}/, '<span role="toolbar" ref={containerRef}'), redWhen: (id) => id === 'file-tab' },
   { id: 'dup-keys', what: '攤平後的 key 不加外層前綴', file: 'lib/flatten-children.ts', apply: (s) => replaceOnce(s, /React\.cloneElement\(inner, \{ key: `[^`]*` \}\)/, 'inner'), redWhen: (id) => id === 'keys' },

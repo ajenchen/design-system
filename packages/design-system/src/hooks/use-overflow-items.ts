@@ -1148,8 +1148,13 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       commit(decide(), true)
     })
     mo.observe(container, { childList: true })
-    // 列裡別的字變了(檔案大小變短、上傳中的 % 不見了):收起來的可能放得回去,而容器與列都沒變寬;容器自己的由下面那一段看
-    const rowText = new MutationObserver((records) => { if (records.some(({ target }) => !container.contains(target))) commit(decide(), true) })
+    // 列裡別的字變了(檔案大小變短、上傳中的 % 不見了):收起來的可能放得回去,而容器與列都沒變寬;容器自己的由下面那一段看。
+    // 一顆都沒收、容器也沒被擠窄 → 不用重量(上傳中的 % 一直在變,不讓每張卡都白量一次)。被擠窄了就在這裡收,不等上面看尺寸那一段:
+    // 那時才收,同一列的鄰居跟著變,瀏覽器那一輪送不完,會往頁面丟「ResizeObserver loop」錯誤。只讀不寫,好幾張卡一起變時排版只算一次
+    const squeezed = () => !used.current || Math.abs(axis.content(container) - used.current.contentW) > FIT_EPSILON_PX
+    const rowText = new MutationObserver((records) => {
+      if (records.some(({ target }) => !container.contains(target)) && (decisionRef.current.indices.length || squeezed())) commit(decide(), true)
+    })
     if (row) rowText.observe(row, { subtree: true, childList: true, characterData: true })
     // 收起來的、只剩圖示的那幾顆換了字:前者不佔位、後者畫面上沒有字,ResizeObserver 都看不到 → 自己看內容,變了就在下一格畫面之前重量
     //(BL-1223 修前:字變短、放得下了也留在「⋯」裡)。只剩圖示的那一顆換的是讀屏名稱:原本樣子的寬跟著作廢,重畫一次再量。
