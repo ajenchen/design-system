@@ -13,6 +13,7 @@
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「對話框、側板、檢視器、Popover、選單、名片、提示開著時,外層把整塊藏起來再切回來,本體與遮罩直接在定位,不重播;收起、再打開、收到一半又打開照樣播」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#互動規則 「直接輸入數字 + Enter 套用,小數四捨五入成整數(`12.5%` → 13);輸入非法值 blur 時還原為上一個有效值」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「圖片載入後才墊,載入中不會先閃一塊白」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大)」
@@ -742,6 +743,16 @@ const MEDIA_ROWS = [
     const off = seen.filter((t) => t.split('/')[0] !== t.split('/')[1])
     return [new Set(seen).size >= 5 && !off.length, `圖 / 數字:${seen.join('、')}`]
   } },
+  { id: 'viewer-zoom-typed', group: 'zoom-draft', show: 'viewer', what: '縮放框打字按 Enter:小數四捨五入(12.5% → 13%)、千分位與整數照讀、讀不懂的還原', run: async ({ page }) => {
+    await viewerReady(page)
+    const bad = []
+    for (const [typed, want] of [['12.5%', '13%'], ['150%', '150%'], ['.', '150%'], ['1,234', '400%']]) {
+      await page.click('[role="dialog"] input'); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(typed); await page.keyboard.press('Enter')
+      const { scale } = await viewerReady(page), shown = await page.locator('[role="dialog"] input').inputValue()
+      if (shown !== want || Math.abs(scale - parseInt(want, 10)) > 1) bad.push(`打「${typed}」→ ${shown}(實際 ${scale}%),要 ${want}`)
+    }
+    return [!bad.length, bad.join('、') || '4 種都對']
+  } },
   { id: 'viewer-key-after-pinch', group: 'wheel', show: 'viewer', what: '直式的圖捏大到偏一邊,馬上按 0:停在 100%、回到中央(套件停下後的對齊不蓋掉置中)', run: async ({ page }) => {
     const a = await viewerPress(page, 'ArrowRight') // 直式:縮回 100% 比檢視區窄,置中途中會超出套件算的邊界,它的對齊才會動手
     const after = await pinchInPage(page, Array(10).fill(-6.9), { at: 0.02, thenKey: '0' })
@@ -1137,6 +1148,8 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /onPanningStop=\{[^\n]*\}\n/, '\n') },
   { id: 'viewer-draft-by-effect', group: 'zoom-draft', what: '縮放比例的草稿改回用 effect 抄', file: VIEWER, red: ['viewer-zoom-one-update'],
     apply: (s) => replaceOnce(s, /if \(draftOf !== shown\) \{ setDraftOf\(shown\); setDraft\(shown\) \}/, 'React.useEffect(() => { setDraftOf(shown); setDraft(shown) }, [shown])') },
+  { id: 'viewer-zoom-drops-dot', group: 'zoom-draft', what: '縮放框把小數點丟掉再讀(修前:12.5% 變成 125%)', file: VIEWER, red: ['viewer-zoom-typed'],
+    apply: (s) => replaceOnce(s, /replace\(\/\[\^0-9\.\]\/g, ''\)/, "replace(/[^0-9]/g, '')") },
   { id: 'viewer-sideways-frees-centering', group: 'wheel', what: '橫滑也當成停掉了置中', file: IMAGE, red: ['viewer-sideways-while-centering'],
     apply: (s) => replaceOnce(s, /(?=const pinch = e\.ctrlKey)/, 'centeringRef.current = null\n') },
   { id: 'viewer-leaves-halfway-wheel', group: 'wheel', what: '滾輪停下後套件自己的對齊蓋掉置中,沒有接著走完', file: IMAGE, red: ['viewer-key-after-pinch'],

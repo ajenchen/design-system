@@ -295,7 +295,7 @@ const ZoomInput: React.FC<ZoomInputProps> = ({ value, onChange, onFit, labels })
   const typing = draft !== shown
 
   const commitDraft = () => {
-    const parsed = parseInt(draft.replace(/[^0-9]/g, ''), 10)
+    const parsed = Math.round(parseFloat(draft.replace(/[^0-9.]/g, ''))) // 小數點留著再取整數:「12.5%」是 13,不是 125
     if (Number.isFinite(parsed) && parsed > 0) {
       // 限 10–400 範圍,對齊 ImageRenderer MIN_SCALE/MAX_SCALE
       const clamped = Math.min(400, Math.max(10, parsed))
