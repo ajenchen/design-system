@@ -502,7 +502,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
         // any-allow: rest 含 `onChange: FormEventHandler` 跟 Combobox onChange signature 衝突 — DOM runtime spread 安全(per codex P2 forward)
         {...(rest as any)}
         // **Tag SSOT canonical**:用 `avatar` prop(不塞 children),Tag 內部統一
-        // wrap 進 16×16 圓形 mask container(per Tag tsx line 175)。
+        // wrap 進 16×16 圓形 mask container(tag.tsx 的 `avatar`)。
         tagRenderer={(item, onRemove) => {
           const p = resolvePerson(directory.personOf(item.value))
           return (
@@ -648,7 +648,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
         const p = resolvePerson(directory.personOf(item.value))
         // 2026-05-12 Q2 fix(user 拍板:multi 只選 1 人時 trigger = avatar + name,跟 single mode 同):
         // selectedKeys.length === 1 → PersonDisplay(avatar + name)代替 PersonAvatarTag(avatar only)。
-        // SSOT 對齊 PeoplePicker single mode line 201 selectedItemRenderer。多選 1 人時視覺等同單選,
+        // SSOT 對齊本檔單選那一支的 `selectedItemRenderer`。多選 1 人時視覺等同單選,
         // 只在 length > 1 才走 stack(各 avatar 純 chip)。
         // 欄位內搜尋框開著(state.searchActive)時名字讓位給插入點、頭像留著(spec.md §C open + inline-search 列)——
         // 2026-05-12 這一列就寫了,程式一直沒做,打字時畫成「Alice Chen bo」(2026-10-07 待辦總帳 K4 補上;與「不限」同一條:值裡用文字畫的部分不和關鍵字並排)

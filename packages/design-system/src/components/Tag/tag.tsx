@@ -162,7 +162,7 @@ function TagInner(
   // 截斷偵測用 SSOT 引擎 `useTruncated`(patterns/element-anatomy 的 hook)。Tag 走**變異型**:
   //   - ref 掛在放字的那一格(`[data-tag-text]`),不掛最外層:最外層的寬由容器決定時,多了移除鈕或圖示,
   //     只有這一格變窄、最外層不變(2026-12-26)。提示與焦點仍在最外層。
-  //   - measure = Canvas measureText(flex 內 scrollWidth 不可靠,line 20);回 undefined = 無法量測時保留前一 state。
+  //   - measure = Canvas measureText(flex 內 scrollWidth 不可靠);回 undefined = 無法量測時保留前一 state。
   //   - timing='layoutEffect'(避免 paint flash)/ deps=[children](children 變重量)/ recheckAfterPaint=false
   //     (Tag 原本即無 rAF/timeout 二次量)—— 三處變異全走 options,行為零漂移。
   const { ref: textRef, isTruncated } = useTruncated<HTMLSpanElement>({

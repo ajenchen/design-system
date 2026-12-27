@@ -15,7 +15,7 @@
  * 保留節點自己完全不受影響;頁面上**不屬於任何控件**的播報區(`[aria-live]`,例:Toast 區、DS 的 polite / assertive 播報)也保留,
  * 和 Radix 一般 modal 用的 `hideOthers` 同一個目的;
  * 不支援 `inert` 的瀏覽器才退回 `aria-hidden`(同一套上鎖,只換屬性)。
- * 2026-10-07 前用的是 `aria-hidden` 套件的 `suppressOthers`,為什麼換掉見 `inertOutside` 的說明(它和 Radix 共用一份計數)。
+ * 為什麼自己記帳、不借別人的鎖:見 `inertOutside` 的說明。
  *
  * ── 刻意不做的事 ──────────────────────────────────────────────────────
  * - **不合成跨區的 Tab 循環**。v14 只要求「並列**可操作**」,沒要求兩區之間 Tab 連續;
@@ -35,27 +35,21 @@ export type CoexistenceTargets = () => Element[]
 const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) => el?.isConnected)
 
 /**
- * 「保留這些節點、其餘全部 inert」的唯一實作,**自己記帳**,不借 `aria-hidden` 套件的 `suppressOthers` / `inertOthers`。
+ * 「保留這些節點、其餘全部 inert」的唯一實作,**自己記帳**,不跟 Radix 或產品的鎖共用計數。
  *
- * ── 為什麼不能借(2026-10-07 根因;閘 scripts/gates/browser/agent-url-registry-demo-invariant.mjs S5 / S7 殘留抑制兩列)──
- * `aria-hidden`(1.2.6,`node_modules/aria-hidden/dist/es2015/index.js`)整個模組只有**一份**「這個節點被幾個鎖蓋著」的計數
- * (模組層的 `counterMap`),不分控制屬性:Radix 的 modal Dialog / Popover / Menu 呼叫 `hideOthers`(控制 `aria-hidden`),
- * 這裡原本呼叫 `suppressOthers`(控制 `inert`),兩者記在同一格。解鎖時誰把那一格減到 0,就只拿掉**它自己**的屬性 ——
- * 所以同一個節點被兩種鎖蓋住、又不是後進先出地解開時,先解的那一方的屬性永遠留著、沒有主人:
- *   並存的任務對話框 `inert` 了 `<main>`(計數 1)→ 疊上的確認框(一般 modal)`hideOthers` 也蓋到 `<main>`(計數 2)
- *   → 確認刪除,兩個對話框同一次 commit 卸載,React 依樹順序先跑並存對話框的清理(計數 2→1,`inert` **沒拿掉**)
- *   → 再跑確認框的清理(計數 1→0,拿掉的是 `aria-hidden`)→ `<main>` 永遠 inert,清單連結點不到。
- *   反過來的順序則是 `aria-hidden` 永遠留在 `<main>` 上(讀屏讀不到主內容,零訊號)。
- * 為什麼 2026-10-07 才發作:`hideOthers` 會**保留**頁面上所有 `[aria-live]`(它的設計:播報區不能被藏),那之前並存對話框裡
- * 沒有播報區,`hideOthers` 只蓋到舞台外層、碰不到 `<main>`;可搜尋選單的「已移除『X』」播報區(select-menu-removal-status.tsx,
- * 常駐在 Select 觸發欄位裡)讓舞台變成「保留節點的祖先」,`hideOthers` 往下走、蓋到了和並存鎖同一個 `<main>`。
- * 播報區沒有錯(它必須常駐);錯的是兩種屬性共用一份計數 —— 任何一個欄位、Toast、`CommandEmptyStatus` 都能觸發同一件事。
+ * ── 為什麼自己記帳(2026-10-07 根因;閘 scripts/gates/browser/agent-url-registry-demo-invariant.mjs S5 / S7 殘留抑制兩列)──
+ * 當時這裡跟 Radix 借同一個 `aria-hidden` 套件:一個節點只有一份「被幾個鎖蓋著」的計數,不分是 `inert`(這裡)還是 `aria-hidden`(Radix 的 modal)。
+ * 誰把它減到 0,就只拿掉**它自己**的屬性,所以兩種鎖蓋住同一個節點、又不是後進先出地解開時,先解的那一方永遠留著:
+ *   並存的任務對話框 `inert` 了 `<main>`(計數 1)→ 疊上的確認框也蓋到 `<main>`(計數 2)
+ *   → 確認刪除,兩個一起卸載,先跑並存對話框的清理(2→1,`inert` **沒拿掉**)→ 再跑確認框的(1→0,拿掉的是 `aria-hidden`)
+ *   → `<main>` 永遠 inert,清單連結點不到;順序反過來則是 `aria-hidden` 永遠留著,讀屏讀不到主內容。
+ * Radix 後來改用自己包裡的那一份(`@radix-ui/utils/dist/aria-hidden.mjs`),現在碰不到了(2026-12-26 BL-1365 起這裡也不帶那個套件);
+ * 再跟別人共用計數,就會再發生。
  *
  * ── 不屬於控件的播報區保留(同族,2026-10-07)──
- * `hideOthers` 刻意保留頁面上所有 `[aria-live]`(`aria-hidden` 1.2.6 `dist/es2015/index.js:131-133`:
- * 「we should not hide aria-live elements」),而它的 inert 版 `inertOthers` / `suppressOthers` 沒有保留 ——
- * 結果是一般 modal 開著時 Toast 照常念得到,**並存**浮層(並存對話框、AI agent 浮層、FileViewer)開著時卻全部靜音
- * (inert = 從無障礙樹拿掉)。這裡保留播報區連同它到 body 的祖先鏈(鏈上其他兄弟照樣 inert)。
+ * Radix 的 modal 刻意保留頁面上所有 `[aria-live]`(同一檔 `EXCLUDED_SELECTOR`),這裡也要保留:不保留的話,一般 modal 開著時 Toast 照常念得到,
+ * **並存**浮層(並存對話框、AI agent 浮層、FileViewer)開著時卻全部靜音(inert = 從無障礙樹拿掉)。
+ * 保留的是播報區連同它到 body 的祖先鏈(鏈上其他兄弟照樣 inert)。
  * **但只保留不在任何控件裡的播報區**:`aria-hidden` 只影響讀屏,`inert` 還會擋鍵盤與指標 —— 保留一條祖先鏈就等於把鏈上每個節點
  * 都放出來,鏈上若有可操作的控件(例:可搜尋 Select 的欄位外框,裡面常駐「已移除『X』」播報區),那個被蓋住的控件就變回可聚焦,
  * 違反「被蓋住的宿主不得留下可聚焦控件」(scripts/agent-panel-invariants.mjs B;scripts/gates/browser/agent-url-registry-demo-invariant.mjs S9,2026-10-07 實測抓到)。
@@ -65,10 +59,9 @@ const mountedOf = (keep: CoexistenceTargets): Element[] => keep().filter((el) =>
  * ── 這份怎麼記 ──
  * 只數**本實作**自己的鎖(`inertLocks`),只控制 `inert`;Radix 的 `aria-hidden` 鎖由它自己數,兩邊互不相干,
  * 解鎖順序怎麼交錯都各自歸零。同一個節點被多個並存浮層(並存對話框 + AI agent 浮層)同時 inert 時,最後一個解開才拿掉。
- * 第一次上鎖時節點**已經**是 inert(不是本實作設的)→ 記下來,歸零時不拿掉(不碰別人的屬性;與 `aria-hidden` 套件同一條)。
+ * 第一次上鎖時節點**已經**是 inert(不是本實作設的)→ 記下來,歸零時不拿掉(不碰別人的屬性)。
  * 回傳的解鎖函式**冪等**:呼叫第二次什麼都不做(不會把別的鎖的計數多減一次)。
- * 不支援 `inert` 時改設 `aria-hidden`,走同一套上鎖與計數。原本退回 `aria-hidden` 套件的 `hideOthers`,理由是與 Radix 共用一份計數;
- * Radix 後來改用自己包裡的那一份(`@radix-ui/utils/dist/aria-hidden.mjs`),早就不共用了,只剩每個有浮層的產品多帶一整個套件(2026-12-26 BL-1365)。
+ * 不支援 `inert` 時改設 `aria-hidden`,走同一套上鎖與計數。
  */
 /** 控件:鍵盤或指標可操作的元素。祖先鏈上有它的播報區屬於那個控件,不單獨保留(見 inertOutside「不屬於控件的播報區保留」)。 */
 const CONTROL_SELECTOR = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable=""], [contenteditable="true"], [role="button"], [role="link"], [role="combobox"], [role="textbox"], [role="searchbox"], [role="listbox"], [role="option"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="slider"], [role="spinbutton"], [role="gridcell"], [role="treeitem"]'
