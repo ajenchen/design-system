@@ -1451,8 +1451,15 @@ const MUTANTS = [
     id: 'truncated-field-deaf',
     what: '人員欄位不聽焦點(當成值不是別人畫的):鍵盤停在欄位上不出全名',
     file: 'hooks/use-truncated.ts',
-    expectRed: ['T-truncated-field', 'T-truncated-stops'],
+    expectRed: ['T-truncated-field'],
     apply: (src) => replaceOnce(src, /setFocused\(byOther && /, 'setFocused(false && '),
+  },
+  {
+    id: 'truncated-hover-field-deaf',
+    what: '滑過也歸欄位自己的那幾種(日期區間、人員唯讀與停用),鍵盤停上去不看裡面的字',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(src, /onFocusCapture: \(\) => setFocused\(true\),/, ''),
   },
   {
     id: 'truncated-field-listens-all',
