@@ -148,7 +148,7 @@ const EDIT_SUFFIX_ANCHOR = /RANGE_END_BOX_PAD\.end,/
 const ARROW_BLANK_ANCHOR = /(?<=const RANGE_ARROW_BLANK = )5 \/ 24/
 const SUFFIX_BLANK_ANCHOR = /(?<=const RANGE_SUFFIX_BLANK = )3 \/ 24/
 const VIEW_ARROW_ANCHOR = /className="shrink-0 text-fg-muted mx-2"/
-const DISABLED_SUFFIX_ANCHOR = /(?<=\{resolvedMode === 'disabled' && \(\n {12}<ItemSuffix className=")pointer-events-none(?=">\n {14}<CalendarIcon size=\{iconSize\} className="text-fg-disabled" aria-hidden \/>\n {12}<\/ItemSuffix>\n {10}\)\}\n {8}<\/div>\n {8}<\/TooltipTrigger>)/
+const DISABLED_SUFFIX_ANCHOR = /(?<=\{resolvedMode === 'disabled' && \(\n {12}<ItemSuffix className=")pointer-events-none(?=">\n {14}<CalendarIcon size=\{iconSize\} className="text-fg-disabled" aria-hidden \/>\n {12}<\/ItemSuffix>\n {10}\)\}\n {8}<\/div>\n {8}<ValueTip\n)/
 const INSET_USE_ANCHOR = /RANGE_END_INSET\[size \?\? 'md'\],/
 /** Range 外框那一處(後面直接收尾;單日 DatePicker 那一處後面還有 onMouseDown,不會命中) */
 const OPEN_MARK_ANCHOR = /\n {12}\{\.\.\.fieldOpenProps\(open\)\}(?=\n {10}>)/
