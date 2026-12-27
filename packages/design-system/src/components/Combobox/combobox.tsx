@@ -96,11 +96,11 @@ type ComboboxOverflowShape = 'circle' | 'tag'
 // Phase B2(2026-05-05):原 ComboboxDisplay sub-component 已 retire,改 inline `<Combobox mode="view">`。
 // 本 helper 只負責 tag-stack 內容渲染(OverflowTagList 消費),不包 Field wrapper。
 function ComboboxTagStack({
-  value, options, tagSize = 'md', wrap = false, bare = false, alone = false, mode, tagRenderer, renderHiddenTag,
+  value, options, tagSize = 'md', wrap = false, bare = false, alone = false, refit, mode, tagRenderer, renderHiddenTag,
 }: {
   value?: string[] | null; options?: ComboboxOption[]; tagSize?: 'sm' | 'md' | 'lg'
   /** true = 不自己包一層:呼叫端的欄位外框就是 Tag 列的容器(唯讀 / 停用欄位) */
-  wrap?: boolean; bare?: boolean; mode: FieldMode
+  wrap?: boolean; bare?: boolean; refit?: string; mode: FieldMode
   /** 檢視、沒有欄位外框:外面再包一層給墊片放(lib/hug-room.ts `partsOf`)。表格格子的寬 = 欄寬,不必 */
   alone?: boolean
 } & Pick<ComboboxProps, 'tagRenderer' | 'renderHiddenTag'>) {
@@ -111,7 +111,7 @@ function ComboboxTagStack({
   const disabledClass = disabled ? FIELD_DISABLED_TAG_CLASS : undefined
 
   const content = (
-    <OverflowTagList items={items} size={tagSize} wrap={wrap}
+    <OverflowTagList refit={refit} items={items} size={tagSize} wrap={wrap}
       // 2026-05-18 7B' fix(per user 拍板「執行」+ Codex Round 3 共識)— 移除 `unbounded`,Tag 回預設
       // 「max-w-40」 cap(160px)+ 內建 `[data-tag-text] truncate min-w-0` 自帶 ellipsis。原 unbounded 是
       // 「cell-as-input narrow cell < 160px」設計(`tag.tsx:88-93`),但 generic Combobox tag display
@@ -142,7 +142,8 @@ function ComboboxTagStack({
       {content}
     </div>
   )
-  return alone ? <div data-overflow-host="" className="flex flex-1 min-w-0">{row}</div> : row
+  // 一個標籤不收「+N」,沒人替它守最窄寬:照內容要寬,太窄時標籤自己截短(同檢視的人員)
+  return alone ? <div data-overflow-host="" className={cn('flex min-w-0', value.length > 1 ? 'flex-1' : 'w-full max-w-max me-auto')}>{row}</div> : row
 }
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -471,7 +472,7 @@ function ReadonlyMultiSelect({
       style={fieldWidthStyle(width, { gap: GAP, paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) })} data-field-mode={resolvedMode}
       aria-disabled={resolvedMode === 'disabled' ? true : undefined} {...readonlyStop}>
       {hasTags ? (
-        <ComboboxTagStack value={value} options={options} tagSize={sz} wrap={wrap}
+        <ComboboxTagStack refit={width + resolvedMode} value={value} options={options} tagSize={sz} wrap={wrap}
           bare={wrap} mode={resolvedMode} tagRenderer={tagRenderer} renderHiddenTag={renderHiddenTag} />
       ) : (
         unrestrictedText ?? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
@@ -816,7 +817,7 @@ function CustomCombobox({
         {/* 有 Tag / 只選「不限」(純文字,同 placeholder 的盒與字級,只是不套灰)/ 空(placeholder)。
             三選一的第一個條件就是上面那個 `hasTags`,與欄位內距**同一個判斷式**。*/}
         {hasTags ? (
-          <OverflowTagList items={items} size={size} wrap={wrap}
+          <OverflowTagList refit={`${width}${showClear}${loading}`} items={items} size={size} wrap={wrap}
             tagWrapperClassName={tagWrapperClassName}
             overflowWrapperClassName={overflowWrapperClassName}
             gap={tagAreaGap}

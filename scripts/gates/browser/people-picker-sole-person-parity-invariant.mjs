@@ -1270,6 +1270,22 @@ const shownLaterRow = { id: 'shown-later', group: 'apart', show: 'late-inside', 
   })
   return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(' | ')}` : `${cells} 格都相同`]
 } }
+/** 一個標籤不收「+N」,沒有別人替它守最窄寬 */
+const viewOneRow = { id: 'view-one-beside', group: 'later', show: 'late-inside', what: '檢視只有一個標籤、旁邊有別的欄位(直接放、包在小排裡):標籤看得到,不被壓到沒有寬,也不把那一排撐出去(BL-1297)', run: async ({ page }) => {
+  const { bad, cells, tight } = await page.evaluate(async () => {
+    const one = ['tags', [2], 'view'], beside = [['people', 3, 'disabled'], ['people', 5, 'readonly'], ['tags', [0, 1, 3], 'edit'], ['tags', [0, 1], 'view']]
+    const list = beside.flatMap((other) => [[other, one], [['row', [other, one]]], [['row', [one, other]]]].flatMap((f) => [110, 180, 260, 380, 520, 680].map((width) => ({ mode: 'edit', width, f }))))
+    window.__mix(list, true); for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
+    // 只有一個標籤的那一層:不收「+N」,裡面沒有量尺
+    const seen = [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => {
+      const host = [...box.querySelectorAll('[data-overflow-host]')].find((e) => e.querySelectorAll('[data-tag-root]').length === 1), tag = host?.querySelector('[data-tag-root]').getBoundingClientRect(), own = host?.getBoundingClientRect()
+      return tag && { out: Math.round(own.right - box.getBoundingClientRect().right), seen: Math.round(Math.min(tag.right, own.right) - Math.max(tag.left, own.left)) }
+    })
+    return { cells: seen.length, tight: seen.filter(Boolean).length, bad: seen.flatMap((x, i) => (x && (x.seen < 20 || x.out > 1) ? [`${list[i].width}px ${JSON.stringify(list[i].f)}:標籤看得到 ${x.seen}px、凸出 ${x.out}px`] : [])) }
+  })
+  if (tight < cells) throw new InstrumentError(`view-one-beside:${cells - tight} 格找不到那一個標籤,量不到`)
+  return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(' | ')}` : `${cells} 格都看得到`]
+} }
 /** 兩欄的格線(標籤在左、欄位在右):左邊的字變短,右邊那一欄變寬,格線自己的寬沒變 */
 const gridRow = { id: 'grid-label', group: 'later', show: 'late-inside', what: '依內容寬的標籤欄位、多人欄位放在兩欄格線的右邊,左邊的字變短變長之後,跟一開始就這樣相同;一列包一層 `display: contents` 也一樣(BL-1410)', run: async ({ page }) => {
   const { bad, cells, grew } = await page.evaluate(async () => {
@@ -1858,6 +1874,7 @@ const SOURCE_ROWS = [
   settlesRow,
   wakeOwnRow,
   shownLaterRow,
+  viewOneRow,
   lateFontRow,
   columnRow,
   gridRow,
@@ -2112,6 +2129,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /mirror\?\.textContent\?\.trim\(\) \? 0 : /, '') },
   { id: 'typing-room-fixed-grows', group: 'typing', what: '修前:最窄寬沒有拿固定寬封頂', file: HUG_ROOM, red: ['typing-room'],
     apply: (s) => replaceOnce(s, /width\.endsWith\('px'\) \? Math\.min\(px, parseFloat\(width\)\) : px/, 'px') },
+  { id: 'view-one-crushed', group: 'later', what: '檢視只有一個標籤時外層也可以縮到沒有寬(修前)', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside'],
+    apply: (s) => replaceOnce(s, /value\.length > 1 \? 'flex-1' : 'w-full max-w-max me-auto'/, "'flex-1'") },
+  { id: 'view-one-rigid', group: 'later', what: '檢視只有一個標籤時外層縮不了:整排很窄就凸出去', file: 'components/Combobox/combobox.tsx', red: ['view-one-beside'],
+    apply: (s) => replaceOnce(s, /'flex min-w-0', value\.length > 1 \? 'flex-1' : 'w-full max-w-max me-auto'/, "'flex flex-1', value.length > 1 ? 'min-w-0' : 'min-w-min'") },
   { id: 'arrives-unheard', group: 'later', what: '修前:寬不照內容的,旁邊多一個、少一個沒有聽', file: HUG_ROOM, red: ['beside-arrives'],
     apply: (s) => replaceOnce(s, /if \(frame\) kids\.observe\(.*\n/, '\n') },
   { id: 'arrives-class-unheard', group: 'later', what: '修前:旁邊只換了 class 沒有聽', file: HUG_ROOM, red: ['beside-arrives'],

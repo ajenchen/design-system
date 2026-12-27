@@ -148,6 +148,9 @@ function onSizes(entries: ResizeObserverEntry[]): void {
   stale.forEach(watch) // 藏著掛上的,打開時才量得到裡面有哪些
 }
 
+/** 寫在外面:寫在 `enterRoom` 裡的話,`stopFonts` 會一直抓著最後那一區 */
+const onFonts = (): void => { live.forEach((each) => { each.room = undefined }); run(live) }
+
 /** 這次畫面更新掛上的:insertion effect 登記,那時還沒有元素;鍵 = 畫面上的 `data-overflow-list`、`data-stack-id` */
 const joining = new Map<string, (el: HTMLElement) => RoomEntry | undefined>()
 const joined = new WeakMap<Element, RoomEntry>()
@@ -179,7 +182,7 @@ export function enterRoom(el: HTMLElement, id: string, of: (el: HTMLElement) => 
   const parts = partsOf(entry), typed = new MutationObserver(() => { entry.room = undefined; run([entry]) })
   if (mirror) typed.observe(mirror, { characterData: true, childList: true, subtree: true })
   // 字型載完:收在「+N」裡的標籤變寬變窄,沒有尺寸通知
-  if (!live.size) stopFonts = onFontsLoaded(() => { live.forEach((each) => { each.room = undefined }); run(live) })
+  if (!live.size) stopFonts = onFontsLoaded(onFonts)
   live.add(entry)
   watch(entry)
   return () => {
