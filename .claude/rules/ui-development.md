@@ -57,6 +57,8 @@ user 2026-12-23 原話(逐字):「不是說過不要管手機了嗎？我們的�
 3. 建新 UI 前查 pattern
 4. 用 `cn()`(`@/lib/utils`)合併 Tailwind class
 
+**要讓內容能縮,只改「最窄可以多窄」**(`min-w-0`、`min-w-*`)【AI 推導 2026-12-27】。不把內容的寬或最寬設成 0、固定值,或「目前畫出來那幾個」的寬:「自然多寬」會一起變小,放在寬由內容決定的容器(`w-fit`、格線的 `auto` 欄)裡,明明有空間卻截字或收成「+N」。改完在這種容器裡跟上一個已發布版比一次寬。錨例 → historical-bugs.md「M32 儀器錨例」
+
 **做到這些事時再讀**:
 - slot 幾何、padding 該放哪一層、icon 尺寸從哪來、小 icon 線條補粗 → `packages/design-system/ds-canonical/references/ui-dev-rules.md`
 - 新的列元件,或改既有列的內距與滑過樣式 → `packages/design-system/ds-canonical/references/item-anatomy-recipe.md`

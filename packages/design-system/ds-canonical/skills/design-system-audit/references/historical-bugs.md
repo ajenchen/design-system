@@ -1871,6 +1871,8 @@ field-wrapper / Textarea / Select+Combobox,Menu 漏掉。」
 
 - 流程住處 = `deep-audit-cross-codex/references/phase-a-workflow.md`「Triage and verify」的 adversarial source verification;機械面只有 `check_audit_post_report_validator.sh` Validator F 的關鍵字檢查(寫報告當下跑)。錨:2026-05-30 adversarial 抓 202 FALSE_CLAIM;deterministic detector 會 over-flag,此類必須讀 source。
 - 錨(一案一行,經過詳 historical-bugs.md):(a) 缺沙箱參數 → 瀏覽器腳本永遠 `SKIPPED-ENV`;(b) C5/G2 測試假綠;(c) `transition-colors` 含 `outline-color`,聚焦後立刻量 = 過渡中間值;(d) 新閘 `grep -rl <name> .github` 回 0 = 從沒被 CI 呼叫;(e) headless 預設 `--hide-scrollbars`,量捲軸厚度恆 0 → `ignoreDefaultArgs` 拿掉 + `::-webkit-scrollbar{width:17px}` 造 Windows 幾何;(f) 逐一 `scrollIntoView` 後拿舊座標截圖全白 → 截圖前一刻重算;(g) headless rAF 釘在 16.7ms,「每幀時間」量具一律無效 → 真瀏覽器可見分頁,或 CDP `Tracing` / `LayerTree.profileSnapshot`。
+- 「元件沒錯、是檢查量錯」判錯一次(2026-12-27,AI 判斷):表格多人欄改成包到內容寬,I27b 紅;當時只看檢查自己的範例(每格最多兩人),就改了檢查。後來把人塞滿才看到欄寬 434、8 個人只露 3 位加「+5」,拖寬也不變;現在 `data-table-invariants.mjs` I27a 拿塞滿的真表格量。
+- 為了能縮把內容寬設小,兩次(2026-12-27,AI 判斷):表格多人欄的最寬設成「目前畫出來那幾位」的寬,永遠停在 3 位;檔案列把檔名的最寬設成 0,在 `w-fit` 裡列寬 551 變 324、檔名被截(同一筆、三顆鈕,跟 0.1.0-beta.167 並排量)。
 - 第四題錨(2026-09-20):`action-bar-toolbar` 閘以固定睡 900ms 當「已渲染」,前三題全過,仍在沒動 `.tsx` 的 commit 上假紅、指控不存在的問題 —— **指控一個不存在的問題,比沉默更貴**。
 - (現行唯一實作 = `scripts/lib/launch-browser.mjs` 的 `openStory`;晚到元素的兩面對照組在 `scripts/tests/test-open-story.mjs` 第 4 題;同族修補經過 → historical-bugs.md「核心規則與記憶搬出的經過原文」)。
 - (2026-09-19,一天內三犯)**:錨:`head_sha=` 用短 SHA 回 0 筆兩次、捏造 40 碼 SHA 一次,三次差點把空結果當事實;
