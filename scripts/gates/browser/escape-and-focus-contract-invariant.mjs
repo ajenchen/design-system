@@ -4705,7 +4705,9 @@ function HeldKeyScene({ kind }) {
   if (kind === 'menu') return <DropdownMenu onOpenChange={(next) => { if (!next) hit('關了')() }}><DropdownMenuTrigger asChild><button type="button" data-open>更多</button></DropdownMenuTrigger><DropdownMenuContent>
     <DropdownMenuSub><DropdownMenuSubTrigger>移到</DropdownMenuSubTrigger><DropdownMenuSubContent><DropdownMenuItem onSelect={hit('選了收件匣')}>收件匣</DropdownMenuItem></DropdownMenuSubContent></DropdownMenuSub>
     <DropdownMenuItem onSelect={hit('選了刪除')}>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-  return <div><button type="button" data-open onClick={() => { hit('開了')(); setOpen(true) }}>寫備註</button><Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Textarea aria-label="備註" /></DialogBody></DialogContent></Dialog></div>
+  const button = <button type="button" data-open onClick={() => { hit('開了')(); setOpen(true) }}>寫備註</button>
+  if (kind === 'sheet') return <div>{button}<Sheet open={open} onOpenChange={setOpen}><SheetContent id="scene-dialog"><SheetHeader><SheetTitle>備註</SheetTitle></SheetHeader><SheetBody><Textarea aria-label="備註" /></SheetBody></SheetContent></Sheet></div>
+  return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Textarea aria-label="備註" /></DialogBody></DialogContent></Dialog></div>
 }
 
 // F-open-landing-field-first(BL-1450):第一個可用的控件是按鈕,後面那一欄要不要優先。clipped = 觸發點在畫面中間,Popover 定位完才變矮、把欄位切到看不見
@@ -5902,6 +5904,7 @@ const SCENES = {
   landingPopoverBody: () => <OpenLandingScene kind="popoverBody" />,
   ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].flatMap((kind) => [false, true].map((footer) => ['infoOnly' + kind + (footer ? '_footer' : ''), () => <InfoOnlyScene kind={kind} footer={footer} />]))),
   heldKey_dialog: () => <HeldKeyScene kind="dialog" />,
+  heldKey_sheet: () => <HeldKeyScene kind="sheet" />,
   heldKey_menu: () => <HeldKeyScene kind="menu" />,
   heldKey_field: () => <HeldKeyScene kind="field" />,
   ...Object.fromEntries(FIELD_FIRST.flatMap(([kind, hows]) => hows.map((how) => ['fieldFirst' + kind + '_' + how, () => <FieldFirstScene kind={kind} how={how} />]))),
@@ -8644,14 +8647,15 @@ async function runChecks(page, only, claim = () => true) {
   await hold('Enter'); held.dialogAfter = await now()
   await closeOverlay()
   // 收起動畫播到一半就再打開:Radix 沿用同一個節點,只記「新掛上的層」會漏。動畫停在那一格才按,量的不是機器快慢
-  for (const ms of [30, 80]) {
-    await scene('heldKey_dialog')
+  const halfways = ['dialog', 'sheet'].flatMap((kind) => [30, 80].map((ms) => ({ kind, ms, row: kind + ms })))
+  for (const { kind, ms, row } of halfways) {
+    await scene('heldKey_' + kind)
     await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await now()
     await page.evaluate((sel) => { window.__node = document.querySelector(sel) }, DIALOG)
     await page.keyboard.press('Escape')
     const halfway = await page.evaluate((at) => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = at }); return going.length > 0 && window.__node.dataset.state === 'closed' }, ms)
-    await d.focus('[data-open]'); await hold('Enter'); held['again' + ms] = await now()
-    needs(halfway && await page.evaluate((sel) => document.querySelector(sel) === window.__node, DIALOG), `收起動畫播到 ${ms} 毫秒再打開:沒有沿用同一個節點,量不到`, { halfway, ...held['again' + ms] })
+    await d.focus('[data-open]'); await hold('Enter'); held[row] = await now()
+    needs(halfway && await page.evaluate((sel) => document.querySelector(sel) === window.__node, DIALOG), `${kind} 收起動畫播到 ${ms} 毫秒再打開:沒有沿用同一個節點,量不到`, { halfway, ...held[row] })
     await closeOverlay()
   }
   for (const key of ['Enter', 'Space']) {
@@ -8665,7 +8669,7 @@ async function runChecks(page, only, claim = () => true) {
   await d.focus('[role="combobox"]'); await hold('Enter'); held.field = await now()
   const quiet = (row, menus, at) => !!row && row.did.length === 0 && row.menus === menus && row.at === at
   check('F-open-held-key', 'contract', '按住 Enter / 空白鍵打開對話框、選單、子選單、搜尋框在欄位裡的下拉 → 同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行;按住 ↓ 打開選單照樣往下走(patterns/overlay-surface/overlay-surface.spec.md「A11y 預設」)',
-    held.dialog.text === '' && held.dialogAfter.text === '\n'.repeat(4) && [30, 80].every((ms) => held['again' + ms].text === '' && held['again' + ms].did.length === 1) && ['Enter', 'Space'].every((key) => quiet(held['menu' + key], 1, '移到') && quiet(held['sub' + key], 2, '收件匣')) && held.arrow.at === '刪除' && held.field.did.length === 0 && held.field.list > 0, held)
+    held.dialog.text === '' && held.dialogAfter.text === '\n'.repeat(4) && halfways.every(({ row }) => held[row].text === '' && held[row].did.length === 1) && ['Enter', 'Space'].every((key) => quiet(held['menu' + key], 1, '移到') && quiet(held['sub' + key], 2, '收件匣')) && held.arrow.at === '刪除' && held.field.did.length === 0 && held.field.list > 0, held)
 
   // ── F-close-held-key(按住關掉的那顆鍵,重複的不把它又打開;放開之後再按一下照樣打開)──
   const shut = {}
