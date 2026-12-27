@@ -37,6 +37,11 @@
  *       t=0 必須真的在動畫裡(scale < 1 或 opacity < 1),否則等於沒量到第一幀。
  *   對照組:把那兩組 slide class 的宣告逐字加回去(= tw-animate-css 產生的 CSS),必須量到偏移 —— 儀器會紅才算儀器。
  *
+ * ── L 線只有一個像素(2026-12-27,BL-359;user 問過設定對話框的標頭底線是不是特別粗)──
+ * 根因:置中用 `translate: -50%`,高是奇數、或瀏覽器縮放 90 / 110 / 125% 時整個對話框落在半個裝置像素,線被攤成兩個淡的像素。
+ *   真的縮放(`--force-device-scale-factor`,不是 Playwright 的模擬)90–175% × 對話框高 500 / 501px:對話框標頭、欄內標頭、頁尾的線都剛好一個裝置像素、同一個色。
+ *   對照組:把置中改回 `translate: -50%` 必紅。
+ *
  * ── D docs 隔離(2026-09-09,user:「你有發現嗎」docs 頁 N 個 dialog 疊在一起)──
  *   (D-static) 全部 *.stories.tsx:模態浮層(Dialog/Sheet/FileViewer/CommandDialog/AlertDialog)預設開著的 story,
  *       非 test-only 就必須帶 `openOverlayDocsStory(` 或 `inline: false`(story-rules.md「預設開啟的模態浮層 story」)。
@@ -1104,6 +1109,54 @@ if (CHECK) {
   const c = await firstFrame(true)
   ck('對照組 M:把 slide-in-from-left-1/2 + slide-in-from-top-[48%] 加回去,t=0 必須偏離中心', !c.missing && !centered(c.first), `dx=${c.first?.dx} dy=${c.first?.dy}`)
   ck('對照組 M:偏移方向 = 左上(dx<0 且 dy<0,即「從左上角飛入」)', !c.missing && c.first.dx < -1 && c.first.dy < -1)
+}
+
+// ── (L) 對話框裡的線在各種縮放下都剛好一個裝置像素 ──
+const LINE_SCALES = [0.9, 1, 1.1, 1.25, 1.5, 1.75]
+const OLD_CENTER = '[role="dialog"]{inset:auto !important;left:50% !important;top:50% !important;margin:0 !important;translate:-50% -50% !important}'
+async function dialogLines(scale, css) {
+  const scaled = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, `--window-size=${Math.round(1440 / scale)},${Math.round(900 / scale)}`] })
+  try {
+    const p = await (await scaled.newContext({ viewport: null, reducedMotion: 'reduce' })).newPage()
+    await openStory(p, story('design-system-components-dialog-展示--side-panel-in-dialog'), { settleFrames: SETTLE_FRAMES, notFound: sv.notFound })
+    if (!(await p.locator('[role="dialog"]').count())) await p.locator('#storybook-root button').first().click()
+    await p.waitForSelector('[role="dialog"] aside [data-slot="surface-header"]')
+    if (css) await p.addStyleTag({ content: css })
+    if (Math.abs(await p.evaluate(() => devicePixelRatio) - scale) > 0.01) throw new StoryRenderInstrumentError(`L:縮放 ${scale} 沒套上`)
+    const seen = []
+    for (const height of [500, 501]) {
+      const spots = await p.evaluate(async (height) => {
+        const dialog = document.querySelector('[role="dialog"]')
+        dialog.style.height = `${height}px`
+        for (let i = 0; i < 12; i++) await new Promise((next) => requestAnimationFrame(next))
+        // 量每一條線靠右 6px 的那一欄:那裡沒有字與按鈕
+        const rows = [...dialog.querySelectorAll('[data-slot="surface-header"]')].map((el) => ({ el, at: 'bottom' })).concat([...dialog.querySelectorAll('[data-slot="surface-footer"]')].map((el) => ({ el, at: 'top' })))
+        return rows.map(({ el, at }) => { const b = el.getBoundingClientRect(); return { name: `${at === 'top' ? '頁尾' : el.closest('aside') ? '欄內標頭' : '對話框標頭'}`, x: b.right - 6, y: at === 'top' ? b.top + 0.5 : b.bottom - 0.5 } })
+      }, height)
+      const { data } = await (await p.context().newCDPSession(p)).send('Page.captureScreenshot', { format: 'png' })
+      seen.push(...await p.evaluate(async ({ data, spots, scale, height }) => {
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
+        ctx.drawImage(bitmap, 0, 0)
+        return spots.map(({ name, x, y }) => {
+          const column = [...ctx.getImageData(Math.round(x * scale), Math.floor(y * scale) - 4, 1, 9).data].filter((_, i) => i % 4 === 0)
+          return { height, name, ink: column.filter((v) => Math.min(Math.abs(v - column[0]), Math.abs(v - column[8])) > 1) }
+        })
+      }, { data, spots, scale, height }))
+    }
+    return seen
+  } finally { await scaled.close() }
+}
+const oneLine = (seen) => seen.every((line) => line.ink.length === 1 && line.ink[0] === seen[0].ink[0])
+if (CHECK) {
+  for (const scale of LINE_SCALES) {
+    const seen = await dialogLines(scale)
+    ck(`L 縮放 ${Math.round(scale * 100)}%:對話框標頭、欄內標頭、頁尾的線都剛好一個裝置像素、同一個色(高 500 / 501px)`, seen.length === 6 && oneLine(seen), JSON.stringify(seen.filter((line) => line.ink.length !== 1 || line.ink[0] !== seen[0].ink[0]).slice(0, 4)) + ` 量到 ${seen.length} 條`)
+  }
+}
+{
+  const old = await dialogLines(1.1, OLD_CENTER)
+  ck('對照組 L:置中改回 translate -50%,110% 時必有線攤成兩個像素', old.length === 6 && !oneLine(old), JSON.stringify(old.slice(0, 4)))
 }
 
 await browser.close(); await sv.stop(); await fx?.stop()

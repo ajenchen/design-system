@@ -189,7 +189,7 @@ if (process.argv.includes('--selftest')) {
 }
 
 // (靜態)示範原始碼不得對 <DialogContent> 傳 inline style 覆蓋位置(left / top / transform / inset):
-// 置中是 Dialog 的事(dialog.tsx `left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2` 以 portalContainer 為準),
+// 置中是 Dialog 的事(dialog.tsx `inset-0 m-auto` 以 portalContainer 為準),
 // 消費端手算位置 = 這次 2026-09-09 確認框跑到舞台中心的根因。
 {
   const src = readFileSync(join(REPO, 'packages/design-system/src/components/AgentPanel/agent-panel.stories.tsx'), 'utf8')

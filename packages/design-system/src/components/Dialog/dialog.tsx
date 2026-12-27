@@ -339,8 +339,10 @@ const DialogContent = React.forwardRef<
       className={cn(
         // 並存面(有 persistentElements)降到 z-40:AI agent 浮層時常駐區(AgentPanel 浮層 z-[45])要蓋在
         // **它**上面;沒有 URL 的一般確認框維持 z-50,必須蓋在常駐區上面(v14 條 A)。
-        persistentElements ? "fixed left-1/2 top-1/2 z-40 w-full -translate-x-1/2 -translate-y-1/2"
-                           : "fixed left-1/2 top-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2",
+        // 置中用外距,不用 `translate: -50%`:位移不對齊像素,高是奇數、或瀏覽器縮放 90 / 110 / 125% 時整個對話框落在半個像素,
+        // 標頭底線、欄內標頭底線、頁尾線與字都糊成兩個淡的像素、看起來比別的線粗;外距走排版,瀏覽器會對齊(BL-359)。
+        persistentElements ? "fixed inset-0 z-40 m-auto h-fit w-full"
+                           : "fixed inset-0 z-50 m-auto h-fit w-full",
         // `overflow-hidden min-h-0` 是 overlay-surface primitive 明文要求的父層契約
         // (`overlay-surface.tsx#SurfaceBody` 逐字:「parent(PopoverContent / HoverCardContent /
         // Dialog / Sheet)是 flex flex-col + max-h + overflow-hidden」)。Popover/HoverCard 一直有,
@@ -354,8 +356,7 @@ const DialogContent = React.forwardRef<
         // surfaceMotion 消費 --motion-duration-surface / --motion-easing-enter / --motion-easing-exit,這裡只寫幾何)。
         // 2026-09-09 user 抓到 dialog 從左上角飛到中間:shadcn v3 時代的 `「slide-in-from-left-1/2」 「slide-in-from-top-[48%]」`
         // (https://github.com/shadcn-ui/ui/blob/shadcn@2.3.0/apps/www/registry/new-york/ui/dialog.tsx#L41)
-        // 是為了在 keyframe 的 `transform` 裡重寫置中位移(v3 的 -translate-x-1/2 也走 transform,會被 keyframe 蓋掉);
-        // Tailwind v4 的 -translate-x-1/2 改寫進獨立的 `translate` 屬性,不再被 keyframe 蓋掉,兩者相加 = 第一幀
+        // 是為了在 keyframe 的 `transform` 裡重寫 v3 的置中位移;這裡置中不用位移,掛上去 = 第一幀
         // 中心落在視窗中心左 w/2、上 0.48h 處(實測 -240px / -90.72px)。這兩組 class 已拿掉。
         // 閘:scripts/gates/browser/dialog-coexistence-invariant.mjs「進場第一幀」(靜態禁同用 + 第一幀幾何 + 對照組)。開著換寬(`width` 換檔)= surfaceResizeMotion:250ms 兩頭緩、中心不動,打開那一下不過渡、減少動態下直接換(dialog.spec.md「動畫」表「開著換寬」列;產品只改 `width`)。
         surfaceMotion, surfaceResizeMotion,

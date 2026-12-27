@@ -253,7 +253,7 @@ function TabsOverflowBaseline() {
     <div
       aria-hidden
       data-tabs-baseline
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-divider"
+      className="pointer-events-none absolute inset-x-0 bottom-0 border-b border-divider"
     />
   )
 }
