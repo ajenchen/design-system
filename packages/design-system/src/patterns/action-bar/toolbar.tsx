@@ -118,7 +118,8 @@ export type ToolbarProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'role' | '
  * 工具列本身。名稱必給,型別層二擇一 —— W3C APG Toolbar:有看得見的標題時「it is referenced by aria-labelledby on the toolbar element」,
  * 否則「the toolbar element has a label provided by aria-label」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)。
  * 寬不能由內容決定(收合要量「給它多寬」):本身 `flex-1`,放在 ChromeHeader / 任何橫排裡會拿剩下的寬;
- * 最窄 = 「⋯」那一顆:旁邊的欄位、搜尋框起始寬加起來已經滿的時候,由它們讓。最窄是 0 會分到 0 寬、收合量不到,按鈕直排疊到外面;
+ * 最窄 = 收到底還留著的那幾顆加起來(`--action-bar-min-size`,`useOverflowCollapse` 量好寫上來;還沒量到時先照一顆的寬):旁邊的欄位、搜尋框起始寬
+ * 加起來已經滿的時候,由它們讓。最窄是 0 會分到 0 寬、收合量不到,按鈕直排疊到外面。容器比這還窄時不超過容器(`min(100%, …)`);
  * 寫 `min-w-min` 也不行:不折行的那種(BulkActionBar)會變成全部按鈕加起來,一顆都收不了。
  */
 export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function Toolbar(
@@ -160,7 +161,7 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
         data-toolbar=""
         data-toolbar-mode={mode}
         data-toolbar-overflowing={collapse.overflowsAfterCollapse ? '' : undefined}
-        className={cn('flex-1', size === 'md' ? 'min-w-[var(--field-height-md)]' : 'min-w-[var(--field-height-sm)]', className)}
+        className={cn('flex-1', size === 'md' ? 'min-w-[min(100%,var(--action-bar-min-size,var(--field-height-md)))]' : 'min-w-[min(100%,var(--action-bar-min-size,var(--field-height-sm)))]', className)}
         onKeyDownCapture={(e) => { onKeyDownCapture?.(e); keyboard.onKeyDownCapture(e) }}
         onFocusCapture={(e) => { onFocusCapture?.(e); keyboard.onFocusCapture(e) }}
         {...props}

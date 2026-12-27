@@ -806,7 +806,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   }, [])
 
   /** 攤開 → 量 → 決定 → 寫回;容器量不到寬(還沒排版 / 被藏起來)時照上一次的決定寫回、回 null */
-  const decide = React.useCallback((): CollapseDecision | null => {
+  const decide = React.useCallback(function decideNow(): CollapseDecision | null {
     const active = document.activeElement
     if (active && active !== document.body && active !== holding.current?.active) {
       const opener = [...triggers.current.values()].find((el) => document.getElementById(el.getAttribute('aria-controls') ?? '')?.contains(active))
@@ -983,6 +983,14 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       if (!triggerW.has(o.group) && n === groupSize.get(o.group) && dividerW.has(o.group)) content -= dividerW.get(o.group)!
       contentAt.push(content)
       triggerAt.push(trigger)
+    }
+    // 收到底還要多寬(收不掉的固定鈕、群組代表、觸發鈕、分隔線、間距加起來;全部攤開更窄就照攤開的)。跟容器此刻多寬無關,不會來回跳。
+    // 寫給 Toolbar 當最窄寬:旁邊的欄位起始寬加起來已經滿的時候,由它們讓(toolbar.tsx);其他用這支的元件由標題、搜尋框讓,不寫。
+    // 這個數字變了,容器就可能跟著變寬 → 從頭量一次(第二次算出來一樣,不會再來)
+    const least = `${Math.ceil(Math.min(...contentAt.map((content, n) => content + triggerAt[n])) + axis.box(container) - contentW)}px`
+    if (container.hasAttribute('data-toolbar') && container.style.getPropertyValue('--action-bar-min-size') !== least) {
+      container.style.setProperty('--action-bar-min-size', least)
+      return decideNow()
     }
     const k = decideCollapsedCount({
       count: order.length,

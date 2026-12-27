@@ -3,7 +3,7 @@
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**全部放得下時不出觸發鈕、不替它留位**」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**每一顆能收成圖示的都收成圖示之後**,才把它們依 `priority` 收進「…」」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**預設接口 = `./toolbar.tsx` `Toolbar`(2026-12-19 BL-633)**:產品只給「有哪些按鈕(`ToolbarGroup` 分群、`ToolbarItem`)、誰先收(`priority`)、收起時在選單裡顯示什麼(`menuItem`)」,下面這一段的量法、觸發鈕、選單、群組之間的分隔線(第五節)、沒有觸發鈕的組整組收起時那條線一起藏、整條一個 Tab 停點(`keyboard-model-canonical.md`「工具列:整條一站 + ← →」)都由它做,不新訂行為;末端 / 群組溢出照第六節「判斷標準」由「有沒有任何一組給 `overflow`」決定。」
-// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**同一排有欄位、搜尋框時,不夠的寬由它們讓,工具列最窄留得下「⋯」**」
+// @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**同一排有欄位、搜尋框時,不夠的寬由它們讓,工具列最窄 = 收到底還留著的那幾顆加起來**」
 /**
  * @gate-contract
  *   保證: 工具列在每一個寬度都照 action-bar.spec.md 第七節降級 —— 資料工具列搜尋框守住下限與上限、列不溢出;群組溢出依 priority 收、
@@ -12,7 +12,7 @@
  *         標題下限隨視窗斷點變時,跨過斷點(標題列寬不變)也照當下的下限收;
  *         標題列還有欄位(標籤、多人、輸入框)時,工具列不會被分到 0 寬:按鈕照樣收、排一行、不凸出(原始碼段,`--source`);
  *         React StrictMode(開發模式)掛載時,能只剩圖示 / 換成下拉鈕的項目與非 StrictMode 同一個結果,最後看得見的項目中途不被藏
- *   紅: --selftest 逐一弄壞:工具列最窄寫成 0 或內容寬、注入拿掉搜尋框下限 / 上限改回 384、改寫送到瀏覽器的 hook 程式(全部放得下也扣觸發鈕寬、拿掉群組代表、旗標永遠假、
+ *   紅: --selftest 逐一弄壞:工具列最窄寫成 0、內容寬或只留一顆、注入拿掉搜尋框下限 / 上限改回 384、改寫送到瀏覽器的 hook 程式(全部放得下也扣觸發鈕寬、拿掉群組代表、旗標永遠假、
  *       拿掉 iconOnlyFallback、收進「…」不等全部收成圖示、換樣子後不還焦點、量的時候標題照樣撐開、跨過斷點不重量)、量畫面上的寬、
  *       注入標題自帶寬(Carbon 型)/ 拿掉標題下限 / 拿掉按鈕 shrink-0、打包前改寫 hook 原始碼(拿掉「probe 還沒畫出來不量」/ 整段改回修前)
  *       —— 每一個都必須讓它要證明的那一條至少一格紅,改到 0 處算儀器失效
@@ -178,7 +178,8 @@ import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Input } from '@/design-system/components/Input/input'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
-import { Toolbar, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+import { Toolbar, ToolbarGroup, ToolbarItem } from '@/design-system/patterns/action-bar/toolbar'
+import { Settings } from 'lucide-react'
 const noop = () => {}
 const LABELS = ['需要後端', 'Safari 17', '行動版', '金流'].map((label, i) => ({ value: 'o' + i, label }))
 const TEAM = ['陳怡君', '林冠宇', 'Alice Chen', '王小明', '張雅婷'].map((name, i) => ({ id: 'u' + i, name }))
@@ -191,6 +192,8 @@ const item = (label: string, i: number, size: 'sm' | 'md') => <ToolbarItem key={
 const BARS: any = {
   sm: <Toolbar aria-label="動作">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'sm'))}</Toolbar>,
   md: <Toolbar aria-label="動作" size="md">{['指派', '移動', '封存'].map((label, i) => item(label, i, 'md'))}</Toolbar>,
+  固定鈕: <Toolbar aria-label="動作">{['篩選', '排序'].map((label) => <Button key={label} variant="text" size="sm" iconOnly startIcon={Settings} aria-label={label} />)}{['指派', '移動'].map((label, i) => item(label, i, 'sm'))}</Toolbar>,
+  群組: <Toolbar aria-label="動作"><ToolbarGroup overflow={{ label: '更多格式', icon: Settings }}>{['粗體', '斜體'].map((label, i) => item(label, i, 'sm'))}</ToolbarGroup><ToolbarGroup>{['分享', '匯出'].map((label, i) => item(label, i, 'sm'))}</ToolbarGroup></Toolbar>,
   批次: <BulkActionBar selection={['a', 'b']} onClearSelection={noop} actions={<>{['指派負責人', '移動到專案', '封存', '匯出'].map((label) => <Button key={label} variant="tertiary">{label}</Button>)}</>} />,
 }
 const root = createRoot(document.getElementById('root')!), w = window as any
@@ -203,7 +206,7 @@ w.__show()
 const besideRow = { id: 'fields-beside', group: 'beside', show: 'beside', what: '標題列「標題 + 欄位 + 工具列」300–640px:整排不凸出、工具列一行、按鈕不被切,拖窄再拖寬也一樣(BL-1297)', run: async ({ page }) => {
   const { bad, cells } = await page.evaluate(async () => {
     const settle = async () => { for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next)) }
-    const list = ['標籤', '多人', '輸入框'].flatMap((field) => ['sm', 'md'].map((bar) => ({ field, bar }))), bad = [], want = {}
+    const list = ['標籤', '多人', '輸入框'].flatMap((field) => ['sm', 'md', '固定鈕', '群組'].map((bar) => ({ field, bar }))), bad = [], want = {}
     const read = () => [...document.querySelectorAll('[data-row]')].map((row) => {
       const edge = row.getBoundingClientRect(), buttons = [...row.querySelectorAll('[data-toolbar] button')].filter((el) => el.getClientRects().length && getComputedStyle(el).visibility === 'visible').map((el) => el.getBoundingClientRect())
       return { out: Math.round(Math.max(...[...row.children].map((el) => el.getBoundingClientRect().right), ...buttons.map((r) => r.right)) - edge.right), lines: new Set(buttons.map((r) => Math.round(r.top))).size, shown: buttons.length }
@@ -238,7 +241,8 @@ const aloneRow = { id: 'bars-alone', group: 'beside', show: 'beside', what: '工
 } }
 const besideExit = SELFTEST && !inHalf(2) ? 0 : await runSourceRows({ name: 'action-bar-toolbar', harness: BESIDE_HARNESS, rows: [besideRow, aloneRow], selftest: SELFTEST, mutants: [
   { id: 'toolbar-width-zero', group: 'beside', what: '工具列最窄寫回 0(修前):欄位佔滿時分到 0 寬,按鈕一顆都不收', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-0', className)") },
-  { id: 'toolbar-width-content', group: 'beside', what: '工具列最窄寫成內容寬(min-w-min):不折行的批次操作列變成全部按鈕加起來,一顆都收不了', file: 'patterns/action-bar/toolbar.tsx', red: ['bars-alone'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-min', className)") },
+  { id: 'toolbar-width-one', group: 'beside', what: '工具列最窄只留一顆「⋯」(hook 沒把收到底的寬寫上來):有固定鈕、群組收合的還是折成兩三行', file: 'hooks/use-overflow-items.ts', red: ['fields-beside'], apply: (s) => replaceOnce(s, /container\.hasAttribute\('data-toolbar'\) &&/, 'false &&') },
+  { id: 'toolbar-width-content', group: 'beside', what: '工具列最窄寫成內容寬(min-w-min):不折行的批次操作列變成全部按鈕加起來,一顆都收不了', file: 'patterns/action-bar/toolbar.tsx', red: ['fields-beside', 'bars-alone'], apply: (s) => replaceOnce(s, /cn\('flex-1', size === 'md' \? [^:]+ : '[^']+', className\)/, "cn('flex-1 min-w-min', className)") },
 ] })
 if (besideExit || process.argv.includes('--source')) process.exit(besideExit)
 
