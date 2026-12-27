@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// @font-independent: Range 只用在 I:先把字換成固定的英文長網址(沒有中文字),再看有沒有多行、有沒有超出容器或撐寬頁面;沒多行就算紅,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
+// @font-independent: Range 用在 I 與 K。I:先把字換成固定的英文長網址(沒有中文字),再看有沒有多行、有沒有超出容器或撐寬頁面;沒多行就算紅,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)。K:只看每一行在第幾行、空白有沒有寬度,不比中文字寬
 // @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「**長內容不撐破**(2026-12-01,BL-146;下游 workspace 回報):氣泡與代理回覆內文 `break-words`(長網址 / 長字串在最寬處斷行,同 InlineEdit 多行 view);附件長檔名照 Chip 的「長標籤」」
+// @implements packages/design-system/src/components/AgentPanel/agent-panel.spec.md#4. AgentMessage 「換行、空行、行首縮排、連續空格都照輸入盒裡打的顯示」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#單行截斷 → tooltip(截斷才顯;2026-07-28) 「**限行數的字要能在字中間斷**」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#單行截斷 → tooltip(截斷才顯;2026-07-28) 「**可換行的字也一樣**」
 // @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#幾何典範 「沒有空白的長字(網址、檔名、編號)放不下時在字中斷行,不畫出欄外」
@@ -30,6 +31,10 @@
 //      —— 修前一行畫出去,被外框切掉(Alert、Toast、Empty)或跑出表單、整頁出橫向捲動(Field)(0.1.0-beta.167 就壞)
 //   J. Tabs 停用又選中的灰底線(2px):上半與下半同色,淺色、深色各量一次(讀像素,差 ≤ 2 階)。下半疊在整排的灰線上,兩條都半透明
 //      —— 修前下半比上半重(深色灰階 99 對 71、淺色 197 對 217;BL-814 同族)。每一趟另外把修法關掉再量一次:量不出差別 = 儀器失效
+//   K. 使用者打的多行字照原樣:在新對話的輸入盒真的打字(Shift+Enter 換行)、貼上一段(空一行、行首縮排、連續空格)、按 Enter 送出 →
+//      氣泡裡每一行在該在的那一行、每個空格都有寬度、選取的字 = 輸入盒裡的字、不溢出;代理那一側的內文不套(換行照舊當空格)。
+//      同一段字也換進另外兩個顯示多行字的地方(InlineEdit 多行檢視、Textarea 檢視)
+//      —— 修前氣泡把換行當空格,多行訊息擠成一行(0.1.0-beta.167 就壞)。每次另外把氣泡的保留關掉再量一次:量不出差別 = 儀器失效
 //   E / F 的 primary = 同頁一個框色與字色 = var(--primary)(= 建置裡 border-primary / text-primary 編出來的值)的探針計算值(不寫死色值);根因修法住 lib/toggle-under-tooltip.tsx
 // 判定是純函式 judge;`--selftest` 跑判定表(修前形狀:泡泡溢出 / chip 撐破必紅)。
 //
@@ -38,7 +43,8 @@
 // @gate-contract
 //   保證: AgentMessage 的長網址 / 長字串不撐破泡泡,附件長檔名截斷且滑過出完整檔名的 Tooltip、短檔名不出;包在 Tooltip 裡的切換項目選中記號仍是自己的
 //         (filter Chip 與 SegmentedControl 純圖示款選中那顆 data-state=on、框 / 字 = primary);停用時選中的跟沒選中的同色、滑過不變(Chip、SegmentedControl、Tabs、Sidebar),Tabs 那條灰底線上下兩半同色;
-//         限行數的字遇到長網址會斷字、有「…」(選單列、看板卡、ItemContent);可換行的字遇到長網址折行、整段看得見(Alert、Toast、FileItem、Empty、Field 的說明與標籤、InlineEdit、Coachmark)。量幾何、computed 色與真的打開的提示,不讀 class。
+//         限行數的字遇到長網址會斷字、有「…」(選單列、看板卡、ItemContent);可換行的字遇到長網址折行、整段看得見(Alert、Toast、FileItem、Empty、Field 的說明與標籤、InlineEdit、Coachmark);
+//         使用者打的多行字送出後照原樣(換行、空行、縮排、連續空格),代理那一側不套。量幾何、computed 色與真的打開的提示,不讀 class。
 //   紅: 對照組:泡泡 / 附件不截斷的建置 A–D 紅(BL-146 commit 25efb929 訊息);bb60a595 建置(Tooltip 蓋掉選中記號)E / F 共 7 格紅並指名那顆
 //       (284cc458 訊息);--selftest 判定表修前形狀必紅,現況與 --selftest 兩面由夜間分道跑(scripts/lib/gate-selftest-meta.mjs)。
 //   綠: 修後建置必綠;幾何與色值是穩態量,提示先等前一顆真的收掉、再等這一顆的提示本身出現(等不到 = 儀器失效);primary 取同頁 var(--primary)
@@ -92,6 +98,15 @@ export function judge(m) {
     if (upper === undefined || lower === undefined) bad.push(`Tabs 停用又選中的底線量不到(${theme};範例改了?)`)
     else if (Math.abs(upper - lower) > 2) bad.push(`Tabs 停用又選中的底線上下兩半不同色(${theme}):上 ${upper}、下 ${lower}(灰階)—— 下半跟整排的灰線疊在一起`)
   }
+  for (const name of KEEPS) {
+    const k = m.kept?.[name]
+    if (!k) { bad.push(`${name} 量不到多行的字(範例改了?)`); continue }
+    if (k.rows.join() !== KEPT_ROWS.join()) bad.push(`${name} 的多行字沒有照原樣換行:三行有字的行落在第 ${k.rows.join('、')} 行(應 ${KEPT_ROWS.join('、')},從 0 起算)`)
+    if (k.flatSpaces) bad.push(`${name} 有 ${k.flatSpaces} 個空格被併掉`)
+    if (k.copied !== k.typed) bad.push(`${name} 選取出來的字 ${JSON.stringify(k.copied)} ≠ 打的字 ${JSON.stringify(k.typed)}`)
+    if (k.over > 1) bad.push(`${name} 的多行字超出 ${k.over}px`)
+  }
+  if (m.agentRows?.join() !== '0,0,0') bad.push(`代理那一側的內文不該套「照原樣」:三段字落在第 ${m.agentRows?.join('、')} 行(應都在第 0 行)`)
   if (Object.keys(m.disabledOn ?? {}).length !== DISABLED_ON.length) bad.push(`停用 × 選中要量 ${DISABLED_ON.map(([name]) => name).join('、')}`)
   return bad
 }
@@ -119,6 +134,10 @@ const WRAPPED = [
   ['InlineEdit', 'components-calendar-設計規格--detail-open', '[data-empty="false"]:not(:has(.truncate)), [data-empty="false"]:not(:has(.truncate)) > span'],
   ['Coachmark', 'components-coachmark-展示--long-content', '[data-coachmark-content] :is(h3, p)'],
 ]
+/** K:顯示使用者打的多行字的地方;這段字有字的行在第 0、1、3 行(第 2 行是空的) */
+const KEEPS = ['我方氣泡', 'InlineEdit 多行檢視', 'Textarea 檢視']
+const KEPT_TEXT = 'one\ntwo\n\n    three    end', KEPT_ROWS = [0, 1, 3]
+const KEPT = { rows: KEPT_ROWS, flatSpaces: 0, typed: KEPT_TEXT, copied: KEPT_TEXT, over: 0 }
 const WRAP = [{ lines: 4, over: 0, pageGrew: 0 }]
 const DIS = { on: 'D', off: 'D', onHover: 'D', offHover: 'D' }
 const CLAMP = [{ clientW: 200, scrollW: 200, clientH: 18, scrollH: 90 }]
@@ -127,6 +146,8 @@ const GOOD = {
   wrapped: Object.fromEntries(WRAPPED.map(([name]) => [name, WRAP])),
   disabledOn: Object.fromEntries(DISABLED_ON.map(([name]) => [name, DIS])),
   deadTabLine: { light: [217, 216], dark: [71, 70] },
+  kept: Object.fromEntries(KEEPS.map((name) => [name, KEPT])),
+  agentRows: [0, 0, 0],
   user: { right: 400, rowRight: 420, scrollW: 300, clientW: 300 },
   agent: { scrollW: 380, clientW: 380 },
   longChip: { right: 398, truncated: true, tooltip: 'x.pdf', full: 'x.pdf' },
@@ -157,6 +178,10 @@ const TABLE = [
   ['修前:Tabs 停用又選中的底線,深色下半疊亮', { ...GOOD, deadTabLine: { ...GOOD.deadTabLine, dark: [71, 99] } }, false],
   ['修前:Tabs 停用又選中的底線,淺色下半疊深', { ...GOOD, deadTabLine: { ...GOOD.deadTabLine, light: [217, 197] } }, false],
   ['Tabs 停用又選中的底線少量一個主題', { ...GOOD, deadTabLine: { light: [217, 216] } }, false],
+  ['修前:我方氣泡把換行當空格,多行擠成一行', { ...GOOD, kept: { ...GOOD.kept, 我方氣泡: { ...KEPT, rows: [0, 0, 0], flatSpaces: 6, copied: 'one two three end' } } }, false],
+  ['只留換行、連續空格被併掉', { ...GOOD, kept: { ...GOOD.kept, 我方氣泡: { ...KEPT, flatSpaces: 7, copied: 'one\ntwo\n\nthree end' } } }, false],
+  ['代理那一側也被套上照原樣', { ...GOOD, agentRows: KEPT_ROWS }, false],
+  ['多行的字少量一處', { ...GOOD, kept: { 我方氣泡: KEPT } }, false],
   ['少量一個元件', { ...GOOD, disabledOn: { Chip: DIS, Tabs: DIS } }, false],
   ['量不到', {}, false],
 ]
@@ -307,9 +332,49 @@ for (const [name, id, selector] of WRAPPED) {
     })
   }, { selector, long: `https://files.example.com/2026Q4/${'purchase_order_export_'.repeat(5)}final.xlsx` })
 }
+await pg.setViewportSize({ width: 1280, height: 800 })
+// K:先真的打字送出,再把同一段字換進另外兩處
+/** 一塊字:有字的每一行在第幾行、幾個空格沒有寬度、選取出來的字、橫向超出多少 */
+const readKept = (selector, put) => pg.evaluate(({ selector, put }) => {
+  const box = [...document.querySelectorAll(selector)].find((e) => e.getClientRects().length); if (!box) return null
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); let text = walker.nextNode()
+  while (text && !text.data.trim()) text = walker.nextNode()
+  if (!text) return null
+  if (put) text.data = put
+  const range = document.createRange(), lineHeight = parseFloat(getComputedStyle(text.parentElement).lineHeight)
+  const rectAt = (from, to) => { range.setStart(text, from); range.setEnd(text, to); return range.getBoundingClientRect() }
+  const tops = ['one', 'two', 'three'].map((w) => { const i = text.data.indexOf(w); return rectAt(i, i + w.length).top })
+  const spaces = [...text.data].map((c, i) => (c === ' ' ? rectAt(i, i + 1).width : null)).filter((w) => w !== null)
+  range.selectNodeContents(text); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); const copied = sel.toString(); sel.removeAllRanges()
+  return { rows: tops.map((t) => Math.round((t - tops[0]) / lineHeight)), flatSpaces: spaces.filter((w) => w === 0).length, copied, over: box.scrollWidth - box.clientWidth }
+}, { selector, put })
+await openOrBail('design-system-components-agentpanel-展示--new-conversation', 'textarea')
+await pg.locator('textarea').first().click()
+await pg.keyboard.type('one'); await pg.keyboard.press('Shift+Enter'); await pg.keyboard.type('two')
+await pg.keyboard.insertText(KEPT_TEXT.slice('one\ntwo'.length)) // 貼上那一段
+const typed = await pg.locator('textarea').first().inputValue()
+if (typed !== KEPT_TEXT) await bail(`輸入盒裡的字 ${JSON.stringify(typed)} ≠ 要打的那一段`)
+await pg.keyboard.press('Enter')
+await settleAfterInteraction(pg, { frames: 30 })
+const BUBBLE = '[data-probe="typed-bubble"]' // 送出後,對話裡直接裝著那段字的那一層
+await pg.evaluate(() => {
+  const walker = document.createTreeWalker(document.querySelector('[role="log"]') ?? document.createElement('i'), NodeFilter.SHOW_TEXT)
+  while (walker.nextNode()) if (walker.currentNode.data.includes('three')) { walker.currentNode.parentElement.dataset.probe = 'typed-bubble'; return }
+})
+if (!(await pg.$(BUBBLE))) await bail('送出後對話裡沒有那段字')
+m.kept = { 我方氣泡: await readKept(BUBBLE) }
+await pg.addStyleTag({ content: `${BUBBLE}{white-space:normal!important}` })
+if (judge({ ...GOOD, kept: { ...GOOD.kept, 我方氣泡: { ...(await readKept(BUBBLE)), typed } } }).length === 0) await bail('K 段把氣泡的保留關掉仍量不出差別')
+await openOrBail(ID, '[data-probe="agent-message"]')
+m.agentRows = (await readKept('[data-probe="agent-message"] p', KEPT_TEXT))?.rows
+await openOrBail('design-system-components-calendar-設計規格--detail-open', '[data-empty="false"]')
+m.kept['InlineEdit 多行檢視'] = await readKept(WRAPPED.find(([name]) => name === 'InlineEdit')[2], KEPT_TEXT)
+await openOrBail('design-system-components-textarea-設計規格--mode-matrix', '[data-field-mode="view"]')
+m.kept['Textarea 檢視'] = await readKept('[data-field-mode="view"]', KEPT_TEXT)
+for (const k of Object.values(m.kept)) if (k) k.typed = KEPT_TEXT
 await br.close(); await sv.stop()
 const bad = judge(m)
 console.log(JSON.stringify(m))
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(泡泡不撐破、長檔名截斷 + Tooltip、短檔名不出 Tooltip;filter Chip 與 SegmentedControl 純圖示款選中記號 = on、色 = primary;停用時選中的跟沒選中的同色、滑過不變,分頁的灰底線上下同色;限行數的長網址有「…」;可換行的長網址折行、不超出)')
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : '\n✓ 全部通過(泡泡不撐破、長檔名截斷 + Tooltip、短檔名不出 Tooltip;filter Chip 與 SegmentedControl 純圖示款選中記號 = on、色 = primary;停用時選中的跟沒選中的同色、滑過不變,分頁的灰底線上下同色;限行數的長網址有「…」;可換行的長網址折行、不超出;使用者打的多行字照原樣)')
 process.exit(bad.length ? 1 : 0)

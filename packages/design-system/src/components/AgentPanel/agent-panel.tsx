@@ -1308,8 +1308,9 @@ const AgentMessage = React.forwardRef<HTMLDivElement, AgentMessageProps>(
             'text-body text-foreground',
             isUser
               ? [
-                  // break-words:長網址 / 長字串在泡泡最寬處斷行,不撐破泡泡(BL-146;同 InlineEdit 多行 view 的 break-words)
-                  'max-w-[85%] rounded-md bg-secondary px-3 py-2 break-words',
+                  // break-words:長網址 / 長字串在泡泡最寬處斷行,不撐破泡泡(BL-146)
+                  // whitespace-pre-wrap:使用者打的換行、空行、行首縮排、連續空格照原樣(agent-panel.spec.md「我方的字照原樣」);兩個一起 = InlineEdit / Textarea 多行 view
+                  'max-w-[85%] rounded-md bg-secondary px-3 py-2 whitespace-pre-wrap break-words',
                   'animate-overlay-enter fade-in-0 slide-in-from-bottom-2 [--tw-duration:var(--motion-duration-overlay)] motion-reduce:animate-none',
                 ]
               : ['w-full', AGENT_PROSE_CLASSES],
