@@ -441,7 +441,7 @@
  *   沒有一列可選的清單照樣佔一站(連 F-list-stop-follows)/ 開啟落點認它 / 帶原因的停用列不算停得到 → F-open-landing-no-option;只在掛上時判一次 → F-list-stop-follows;
  *   Popover 不放頁首頁尾的護欄 → F-leave-page-back / F-leave-page-forward / F-leave-page-dropped / F-leave-page-clean;只少頁首那個 → F-leave-page-back;只少頁尾那個 → F-leave-page-forward / F-leave-page-dropped;沒打開也放 → F-leave-page-clean;
  *   並存浮層把剛從自己開出來的那一層也當成旁邊 → E-coexist-child-esc;
- *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點、Popover 產品沒擋預設時不接預設 → F-open-landing-own;開啟落點不認滑桿與評分 / 不認拖放區 / 把 role="button" 都算進來 → F-open-landing-fields;說明圖示排在頁尾按鈕前面 → F-open-landing-info-only;傳送門不擋同一次按住的重複按鍵(連帶 F-close-held-key)/ 子選單漏擋 / 只看焦點在不在浮層裡 / 放開之後還在擋 → F-open-held-key;只擋打開、不擋關掉 → F-close-held-key;每一層各掛一組監聽 → F-held-key-listeners;不讓可以填的欄位優先、不看打開當下看不看得到、唯讀或表格列裡的欄位也算、停的是一顆按鈕的欄位不算、開關也越過前面的按鈕、Popover 只在打開那一刻挑一次、先停欄位再搬走、分頁列的每頁筆數也算 → F-open-landing-field-first;停在圖示鈕時提示跳出來 → F-open-landing-quiet;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
+ *   內容自己先拿走焦點時不記開啟者 → F-self-focus-return / F-open-landing-own;Dialog、Sheet 不管產品指定的落點、Popover 產品沒擋預設時不接預設 → F-open-landing-own;開啟落點不認滑桿與評分 / 不認拖放區 / 把 role="button" 都算進來 → F-open-landing-fields;說明圖示排在頁尾按鈕前面 → F-open-landing-info-only;傳送門不擋同一次按住的重複按鍵(連帶 F-close-held-key)/ 子選單漏擋 / 只看焦點在不在浮層裡 / 放開之後還在擋 / 只認新掛上的層(收起動畫還沒播完就再打開) → F-open-held-key;只擋打開、不擋關掉 → F-close-held-key;每一層各掛一組監聽 → F-held-key-listeners;不讓可以填的欄位優先、不看打開當下看不看得到、唯讀或表格列裡的欄位也算、停的是一顆按鈕的欄位不算、開關也越過前面的按鈕、Popover 只在打開那一刻挑一次、先停欄位再搬走、分頁列的每頁筆數也算 → F-open-landing-field-first;停在圖示鈕時提示跳出來 → F-open-landing-quiet;不記選單的觸發鈕 → F-menu / F-menu-fileviewer / F-self-focus-return;浮層打開時不記是誰打開的 → F-menu-select 與用到這份紀錄的另外十二列;把 Popover 自己的標題當成觸發鈕 → F-bulk-remove / F-aside-return,頁面上的標題 → F-popover-titled;開啟者停用 / 不見了不從原來的位置找、不見了的改給那一塊裡第一個、落在前面那一個裡、認不出位置時整塊跳過、跑出外層對話框、一站都沒有時不看外層接不接得住、不問 Alert 進來之前在哪、只問 Alert 那種不問對話框、只往前問一層、換頁也找下一站、只換 `main` 也當成換頁、把「跳到主要內容」當落點、停用的觸發鈕仍交給 Radix → F-opener-gone;Popover 裡的按鈕只認 aria-controls、不用打開時的紀錄 → F-aside-return;選單早一步拿掉時不往回找 → F-menu-select-still;Command 不代按列以外的按鈕 → E-menu-footer-enter;
  *   FileViewer 自己記開啟者(不經 useTriggerlessFocusReturn,2026-10-20 前的寫法)→ F-menu-fileviewer;FileUpload 不以被點的 × 為基準 → F-remove
  *   移除接力先找上一項 → F-remove-list-mid / F-remove-menu / F-remove-table-next;落點不看 visibility → F-remove-list-last;不看焦點在哪一律搬 → F-remove-list-outside;
  *   清空不交給退路 → F-remove-list-empty / B-overflow / F-remove-table-empty;接力登記不記是產品登記的 → F-remove-table-own;
@@ -2399,7 +2399,14 @@ const MUTANTS = [
     what: '放開之後還在擋:文字框裡按住 Enter 只換得了一行',
     file: 'lib/overlay-held-key.ts',
     expectRed: ['F-open-held-key'],
-    apply: (src) => replaceOnce(src, /\n {2}openedSince = new WeakSet\(\)/, ''),
+    apply: (src) => replaceOnce(src, /openThen\.filter\(\(layer\) => worksOn\(event\.target, layer\)\)/, '$&\n    openThen = []'),
+  },
+  {
+    id: 'held-key-same-node',
+    what: '只把新掛上的層當成這次打開的:收起動畫還沒播完就按住 Enter 再打開,沿用同一個節點,重複的按鍵落在裡面第一個控件',
+    file: 'lib/overlay-held-key.ts',
+    expectRed: ['F-open-held-key'],
+    apply: (src) => replaceOnce(src, /\.filter\(\(layer\) => !isClosed\(layer\)\)/, ''),
   },
   {
     id: 'held-key-listens-per-layer',
@@ -2413,7 +2420,7 @@ const MUTANTS = [
     what: '只擋打開那一半:在 × 上按住 Enter,關掉後焦點回到按鈕,重複的按鍵又把對話框打開(BL-1450 修前)',
     file: 'lib/overlay-held-key.ts',
     expectRed: ['F-close-held-key'],
-    apply: (src) => replaceOnce(src, / && !pressedOn\.some\(isGone\)/, ''),
+    apply: (src) => replaceOnce(src, / && !pressedOn\.some\(isClosed\)/, ''),
   },
   {
     id: 'open-focus-toggle-jumps',
@@ -8636,6 +8643,17 @@ async function runChecks(page, only, claim = () => true) {
   needs(await page.evaluate(() => document.activeElement?.tagName === 'TEXTAREA'), '按住 Enter 打開對話框:焦點沒進文字框,量不到', held.dialog)
   await hold('Enter'); held.dialogAfter = await now()
   await closeOverlay()
+  // 收起動畫播到一半就再打開:Radix 沿用同一個節點,只記「新掛上的層」會漏。動畫停在那一格才按,量的不是機器快慢
+  for (const ms of [30, 80]) {
+    await scene('heldKey_dialog')
+    await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await now()
+    await page.evaluate((sel) => { window.__node = document.querySelector(sel) }, DIALOG)
+    await page.keyboard.press('Escape')
+    const halfway = await page.evaluate((at) => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = at }); return going.length > 0 && window.__node.dataset.state === 'closed' }, ms)
+    await d.focus('[data-open]'); await hold('Enter'); held['again' + ms] = await now()
+    needs(halfway && await page.evaluate((sel) => document.querySelector(sel) === window.__node, DIALOG), `收起動畫播到 ${ms} 毫秒再打開:沒有沿用同一個節點,量不到`, { halfway, ...held['again' + ms] })
+    await closeOverlay()
+  }
   for (const key of ['Enter', 'Space']) {
     await scene('heldKey_menu')
     await d.focus('[data-open]'); await hold(key); held['menu' + key] = await now()
@@ -8647,7 +8665,7 @@ async function runChecks(page, only, claim = () => true) {
   await d.focus('[role="combobox"]'); await hold('Enter'); held.field = await now()
   const quiet = (row, menus, at) => !!row && row.did.length === 0 && row.menus === menus && row.at === at
   check('F-open-held-key', 'contract', '按住 Enter / 空白鍵打開對話框、選單、子選單、搜尋框在欄位裡的下拉 → 同一次按住的重複按鍵不換行、不選、不關;放開之後在文字框按住 Enter 照樣連續換行;按住 ↓ 打開選單照樣往下走(patterns/overlay-surface/overlay-surface.spec.md「A11y 預設」)',
-    held.dialog.text === '' && held.dialogAfter.text === '\n'.repeat(4) && ['Enter', 'Space'].every((key) => quiet(held['menu' + key], 1, '移到') && quiet(held['sub' + key], 2, '收件匣')) && held.arrow.at === '刪除' && held.field.did.length === 0 && held.field.list > 0, held)
+    held.dialog.text === '' && held.dialogAfter.text === '\n'.repeat(4) && [30, 80].every((ms) => held['again' + ms].text === '' && held['again' + ms].did.length === 1) && ['Enter', 'Space'].every((key) => quiet(held['menu' + key], 1, '移到') && quiet(held['sub' + key], 2, '收件匣')) && held.arrow.at === '刪除' && held.field.did.length === 0 && held.field.list > 0, held)
 
   // ── F-close-held-key(按住關掉的那顆鍵,重複的不把它又打開;放開之後再按一下照樣打開)──
   const shut = {}
