@@ -8,6 +8,7 @@
 // @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Hook re-export 「容器或內容的寬變了就重算」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「與最後一個分頁的字相距 `--layout-space-loose`(md 16 / lg 24,同分頁之間的字距)」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#尾端插槽 「menu 模式那一份 loose 放在捲動內容尾端、捲動區撐到鈕的左緣」
+// @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Rule W3 「整列含底線也是這個高:分頁蓋住底線那 1px,跟旁邊的外框標頭同高、底線同一條線(BL-1450)」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#3. Vertical rhythm 「**B 家族**:`h-[var(--chrome-header-height)]`(md=48px / lg=56px)+ `items-center`;**總高含 1px 底線**(相鄰頁首 / Sidebar 頂列的底線因此在同一條線上),底線佔掉的 1px 由上方 `pt-px` 抵回 —— 置中的那一格 = 總高 − 2(md 46 / lg 54,偶數),控制項中線離頁首頂 = 總高 ÷ 2,跟 `tabsSlot` 模式第一列同一條線,偶數高的控制項落在整數像素(md 28px 的鈕上緣 = 10;BL-634)」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「**`leadingRail` 左格 —— 右邊線跟鈕同高,不撐滿頁首**」
 // @implements packages/design-system/src/patterns/header-canonical/header-canonical.spec.md#Layer 3 — Primitive consumption(元件現況) 「左格高 = 鈕高(md 28 / lg 32)、中線 = 總高 ÷ 2」
@@ -1482,6 +1483,39 @@ if (!SELFTEST) {
   }
 }
 
+// ── W3 大分頁的整列高(BL-1450)────────────────────────────────────────────
+// 契約:header-canonical.spec.md W3 —— lg 分頁取代外框標頭,整列**含底線** = --chrome-header-height(md 48 / lg 56),分頁自己也是這個高,
+// 選中底線的底 = 整列的底。量設計原則那一則的 lg 分頁。修前分頁 48 + 線 1 = 49。
+// 對照組(--selftest):分頁不蓋住那 1px 線(margin-bottom 0)= 修前 → 兩種密度的整列高都紅。
+const LG_ROW_STORY = 'design-system-components-tabs-設計原則--usage-guidance'
+const lgRowControlMisses = []
+async function runLgRowRound(tag = '', beforeSettle = null) {
+  for (const [density, want] of [['md', 48], ['lg', 56]]) {
+    const label = `Tabs lg ${density}${tag}`
+    if (!(await loadStory(LG_ROW_STORY, label, { query: density === 'lg' ? '&globals=density:lg' : '', beforeSettle }))) continue
+    const d = await page.evaluate(() => {
+      const probe = document.createElement('div')
+      probe.style.cssText = 'position:absolute;visibility:hidden;height:var(--tab-height-lg)'
+      document.body.appendChild(probe)
+      const token = probe.getBoundingClientRect().height
+      probe.remove()
+      const tab = [...document.querySelectorAll('[data-slot="tabs-list"] [role="tab"][data-state="active"]')].find((t) => Math.abs(t.getBoundingClientRect().height - token) < 0.1)
+      if (!tab) return { error: `找不到高 ${token} 的 lg 分頁` }
+      const list = tab.closest('[data-slot="tabs-list"]').getBoundingClientRect(), t = tab.getBoundingClientRect()
+      return { row: list.height, tab: t.height, lineGap: list.bottom - (t.bottom - parseFloat(getComputedStyle(tab, '::after').bottom)) }
+    })
+    if (d.error) { instrumentFailures.push(`✗ W3-整列高 | ${label} | ${d.error}`); continue }
+    record('W3-整列高', `${label} 整列含底線 = ${want}`, Math.abs(d.row - want) <= 0.1, `整列 ${fmt(d.row)}、分頁 ${fmt(d.tab)}`)
+    record('W3-選中線', `${label} 選中底線的底 = 整列的底`, Math.abs(d.lineGap) <= 0.1, `差 ${fmt(d.lineGap)}`)
+  }
+}
+if (!SELFTEST) await runLgRowRound()
+else {
+  const tag = '〔對照:分頁不蓋住底線那 1px〕'
+  await runLgRowRound(tag, (p) => p.addStyleTag({ content: '[data-slot="tabs-list"] [role="tab"]{margin-bottom:0!important}' }))
+  for (const density of ['md', 'lg']) if (!failures.some((f) => f.startsWith(`✗ W3-整列高 | Tabs lg ${density}${tag}`))) lgRowControlMisses.push(`W3-整列高 | ${density}${tag}(沒紅)`)
+}
+
 // ── Output ──
 console.log(`\n=== Header tabsSlot W1 / W2 / W3 Invariants Test ===`)
 console.log(`PASS: ${passes.length}`)
@@ -1546,9 +1580,10 @@ if (SELFTEST) {
   missing.push(...menuEdgeControlMisses)
   missing.push(...hControlMisses)
   missing.push(...xControlMisses)
+  missing.push(...lgRowControlMisses)
   if (!PARITY_OK) missing.push('能力等價 | 對照組(見上方 ✗ selftest 能力等價)')
   if (missing.length === 0) {
-    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;觀察者收不到鄰居的變化 → W3-跟著移動 每一條都紅;尺寸只看內容寬 → 只紅「多了自己的小鈕」;在外層視窗外把小鈕拿掉 → W3-外層裁切 三條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅 —— 儀器有效`)
+    console.log(`\n✓ selftest:灰線畫回遮罩內 → W1-連續 兩則都紅;灰線蓋到選中底線上 → W1-選中底線 兩則都紅;遮罩沒掛上 → 兩則都是儀器失效(不是綠);內距搬回 tablist → W2-溢出 兩則都紅;menu 捲動區退回修前 → W2-溢出 撐到邊兩條與 W4 menu 格都紅;清空 overlay → W3 兩條都紅;觀察者收不到鄰居的變化 → W3-跟著移動 每一條都紅;尺寸只看內容寬 → 只紅「多了自己的小鈕」;在外層視窗外把小鈕拿掉 → W3-外層裁切 三條都紅;尾端插槽 E1 距離 / E2 順序 / E3 灰線 / E4 溢出回報各自紅;拿掉抵回底線的 1px → H1 每個有底線的頁首框、H2 兩種密度都紅;左格撐滿頁首 → H4-左格、H4-線段(展開與收合)兩種密度都紅;左格多寬 3px → H4-同一欄 兩種密度都紅;左格記號拿掉 → H4-左格 兩種密度都記儀器失效;右側面板標題下限改回固定 160 → X 窄面板帶操作的四格都紅;大分頁不蓋住底線那 1px → W3-整列高 兩種密度都紅 —— 儀器有效`)
     process.exit(0)
   }
   console.log(`\n✗ selftest:下列對照組該紅卻沒紅 —— 那一段的綠燈不算證據:\n  ${missing.join('\n  ')}`)
