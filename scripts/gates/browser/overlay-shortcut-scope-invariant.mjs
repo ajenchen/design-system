@@ -50,15 +50,18 @@
  *   滾輪一格 ≤ 5%(按著 Ctrl 滾也是)、觸控板捏合張開兩倍至少放大兩倍、頁面忙時捏合工具列的百分比仍跟圖一致、圖表直接放進比例框時照那個框的比例填滿、自己給的比例與高度照舊、減少動態下輪播換張直接到位(一般設定照滑)。
  *   --selftest 逐一把每個根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  *
- * Run: `node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs [--selftest] [--source]`(讀 `<cwd>/storybook-static`;--source 只跑原始碼段)
+ * Run: `node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs [--selftest [--shard=<k>/<n>]] [--source]`(讀 `<cwd>/storybook-static`;--source 只跑原始碼段)
+ *   --shard:原始碼段的對照組分給幾格 CI 跑;第 0 片另跑現行原始碼那一整趟與 storybook 那一段。只能跟 --selftest 一起用。
  */
 import { join } from 'node:path'
-import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { motionRows, runSourceRows, traceMove } from '../../lib/ds-source-rows.mjs'
 import { launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
+const SHARD = shardFromArgs()
+if (SHARD && !SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
 
 /** 檔名 → 該配的圖示(lucide 的名字)、縮圖上寫的字:每一種各一個,加上大寫、好幾個點、沒有副檔名、只有開頭一個點、點在最後、認不得的 */
 const FILE_KINDS = [
@@ -1262,9 +1265,12 @@ const MEDIA_MUTANTS = [
   { id: 'viewer-notice-text-only', group: 'viewer-press', what: '只把說明文字當內容(點說明以外就關)', file: VIEWER, red: ['viewer-press-failed', 'viewer-press-unsupported'],
     apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{<span role="status">/, 'description={<span role="status" data-file-content="">') },
 ]
-const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, route: mediaPage })
-// --source:只跑原始碼段(不需要 storybook 建置)
-if (process.argv.includes('--source')) process.exit(sourceExit)
+/** 每一組的一列大約幾秒(2026-12-27 本機量的;沒寫的約 1 秒)。只給分片排時間用,不影響判定 */
+const GROUP_SECS = { wheel: 3.2, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2, light: 8.5, surface: 5.5 }
+const secs = Object.fromEntries(MEDIA_ROWS.map((row) => [row.id, GROUP_SECS[row.group] ?? 1]))
+const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, shard: SHARD, secs, route: mediaPage })
+// --source:只跑原始碼段(不需要 storybook 建置);分片時 storybook 那一段只在第 0 片跑
+if (process.argv.includes('--source') || (SHARD && SHARD.k > 0)) process.exit(sourceExit)
 
 const STATIC = join(process.cwd(), 'storybook-static')
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。

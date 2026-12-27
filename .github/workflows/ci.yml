@@ -2089,6 +2089,8 @@ jobs:
     #   c = Radio 停留點 61、Dialog 並存 29、並存捲動鎖 8、快捷鍵作用域 4(合計 102)
     #   a、c 原本是一格(估約 9 分,實測 16 分);2026-12-26 拆開:它排得晚,兩輪裡是最後跑完的幾格之一(run 51867924977、51877931432)
     #   b = Steps 連接線 55、分頁插槽 37、Steps 內容 36、選單訊息列 35、虛擬捲動壓力 15(合計 178)+ 視覺稽核(CI 估約 7–11 分)
+    #   快捷鍵作用域的對照組加到八十道以後,c 格 CI 21.5 分(run 52039548533);2026-12-27 起對照組分兩片,第 0 片留 c、第 1 片在 a(先前 3.7 分)。
+    #   不改成同一格多開幾個瀏覽器:這一步已經三支同時跑,再各開四個會搶 CPU,而最慢的那幾組(滾輪、置中)量的正是動畫半路與每一格畫面。
     # 視覺稽核跟著 diff 走:88 個場景本機 88 秒,只改一個元件時 4 秒。
     name: Verify browser(field, dialog and steps gates + changed-component visual audit)
     runs-on: ubuntu-24.04
@@ -2151,6 +2153,8 @@ jobs:
           npm run test:control-value
           # 水平欄位組的標籤欄與長字標籤(同上拆出來);量算樣式的時間那一列比的是同一頁兩個列數的倍數,同時跑也不變
           npm run test:field-group-columns
+          # 浮層快捷鍵作用域的對照組第 1 片(判定與第 0 片在 c 格)
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=1/2
 
       - name: Radio group and dialog coexistence invariants (browser)
         if: matrix.part == 'c'
@@ -2163,8 +2167,10 @@ jobs:
           npm run test:dialog-coexistence
           # 並存時的捲動鎖(2026-09-29 待辦總帳 OE13,user「第二題照你建議」):舞台鎖捲動、常駐區照常可捲、一般 modal 照舊鎖
           npm run test:dialog-coexist-scroll-lock
-          # 浮層快捷鍵的作用域;對照組驗焦點在裡面時仍然切得動,否則就是把功能弄壞換綠燈
-          npm run test:overlay-shortcut-scope
+          # 浮層快捷鍵的作用域;對照組驗焦點在裡面時仍然切得動,否則就是把功能弄壞換綠燈。
+          # 對照組分兩片(第 1 片在 a 格):第 0 片 = 現行原始碼一整趟 + storybook 那一段的對照 + 分到的對照。
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=0/2
 
       - name: Header, menu message row and Steps invariants + changed-component visual audit (browser)
         if: matrix.part == 'b'

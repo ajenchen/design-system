@@ -225,7 +225,14 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps', ['a', 'b', 'c'])
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/visual-audit\.mjs /, 'b')
     for (const alias of ['tag-field-inset', 'open-story', 'static-route-fallback', 'field-view-font-size', 'control-value', 'field-group-columns']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
-    for (const alias of ['radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock', 'overlay-shortcut-scope']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
+    for (const alias of ['radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
+    // 快捷鍵作用域的對照組分兩片(c 格原本 CI 21.5 分,離 25 分上限太近):判定與第 0 片在 c、第 1 片在 a;三行各剛好一次,少一片 = 有對照組沒人跑。
+    const shortcutScope = 'node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs'
+    assert.deepEqual(
+      Object.entries(fieldDialogSteps.commands).flatMap(([part, lines]) => lines.filter((line) => line.includes('overlay-shortcut-scope')).map((line) => `${part} ${line}`)).sort(),
+      [`a ${shortcutScope} --selftest --shard=1/2`, `c ${shortcutScope}`, `c ${shortcutScope} --selftest --shard=0/2`],
+      'verify-browser-field-dialog-steps:快捷鍵作用域的判定、第 0 片在 c 格,第 1 片在 a 格,各剛好一次',
+    )
     for (const alias of ['virtual-scroll-stress', 'devmode-geometry', 'header-tabs-slot-invariants', 'menu-message-row', 'steps-connector-geometry', 'steps-content-follows-current']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/header-tabs-slot-invariants\.mjs --selftest$/, 'b')
     // 2026-12-01(BL-046):verify-browser-field-edges 同一做法拆兩格(PR #185 452f9ddd 那一輪 15.1 分撞上限被取消;逐步實測記在 ci.yml 該 job 檔頭)。
