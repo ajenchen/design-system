@@ -30,7 +30,6 @@ import {
   type AccessorColumnDef,
   type DisplayColumnDef,
   type RowData,
-  type SortFn,
   type SortingState,
   type TableOptions,
   type Column,
@@ -1149,19 +1148,14 @@ function measureNaturalWidth(els: HTMLElement[], host: HTMLElement, cap: number)
       // → header 的 ⌄ 按鈕因「裡面有 open 狀態就改成 inline-flex」那條 class 正在佔位,`cloneNode(true)` 把
       // `data-state` 一起複製,clone 裡 `:has()` 依然命中 → 標題較長的欄位會多算一顆 ⌄ 加 gap(24px)。
       // 清掉之後 clone 回到「沒有 hover、沒有開選單」的靜止外觀,量到的才是真正需要的寬度。
-      clone.querySelectorAll('[data-state="open"]').forEach((n) => n.removeAttribute('data-state'))
-      if (clone.getAttribute('data-state') === 'open') clone.removeAttribute('data-state')
-      clone.style.width = 'max-content'
-      clone.style.minWidth = '0'
+      dummy.replaceChildren(clone)
+      dummy.querySelectorAll('[data-state="open"]').forEach((n) => n.removeAttribute('data-state'))
       // **上限 = 可視寬,不是 `none`**(2026-09-04 稽核抓到):`max-content` 對
       // `white-space: pre-wrap` 的內容(`meta.wrap` 欄、Textarea 的 view 態)
       // 等於「最長那一行完全不折」,一段長備註會量成數千 px 並直接寫進 columnSizing。
       // 夾在可視寬:不換行的內容照樣拿到自然寬(它本來就比可視窄),會換行的內容最多撐到看得見的範圍。
-      clone.style.maxWidth = `${Math.max(0, Math.round(cap))}px`
-      clone.style.flex = 'none'
-      dummy.appendChild(clone)
-      if (clone.offsetWidth > max) max = clone.offsetWidth
-      dummy.removeChild(clone)
+      Object.assign(clone.style, { width: 'max-content', minWidth: '0', maxWidth: `${Math.max(0, Math.round(cap))}px`, flex: 'none' })
+      max = Math.max(max, clone.offsetWidth)
     }
   } finally {
     host.removeChild(dummy)
@@ -1396,15 +1390,15 @@ const unmountedSkeletonStyle = (
   }
   // 靠左與系統欄兩組恆畫、順序在前(與 2026-12-19 只有這兩組時的 DOM 相同:只有靠左欄的表一個元素都不變,
   // DataTable 逐像素基準閘比的是每個元素的位置與 class / style);置右 / 置中兩組只在有那種欄時才畫,接在後面。
-  const all: SkeletonGroup[] = [
-    { key: 'data-left', shift: { transform: 'translateX(calc(0.4 * var(--table-cell-px)))' }, lines: lines['data-left'] },
-    { key: 'system', shift: { transform: 'translateX(var(--table-cell-px))' }, lines: lines.system },
-    { key: 'data-right', shift: { transform: 'translateX(calc(-0.4 * var(--table-cell-px)))' }, lines: lines['data-right'] },
-    { key: 'data-center', shift: undefined, lines: lines['data-center'] },
-    { key: 'short-left', shift: { transform: `translateX(calc(${1 - SKELETON_BAR_SHORT} * var(--table-cell-px)))` }, lines: lines['short-left'] },
-    { key: 'short-right', shift: { transform: `translateX(calc(${SKELETON_BAR_SHORT - 1} * var(--table-cell-px)))` }, lines: lines['short-right'] },
+  const all: [SkeletonGroup['key'], string][] = [
+    ['data-left', 'calc(0.4 * var(--table-cell-px))'],
+    ['system', 'var(--table-cell-px)'],
+    ['data-right', 'calc(-0.4 * var(--table-cell-px))'],
+    ['data-center', ''],
+    ['short-left', `calc(${1 - SKELETON_BAR_SHORT} * var(--table-cell-px))`],
+    ['short-right', `calc(${SKELETON_BAR_SHORT - 1} * var(--table-cell-px))`],
   ]
-  return { divider, groups: all.filter((g) => g.key === 'data-left' || g.key === 'system' || g.lines.length > 0) }
+  return { divider, groups: all.flatMap(([key, by], i) => (i < 2 || lines[key].length ? [{ key, shift: by ? { transform: `translateX(${by})` } : undefined, lines: lines[key] }] : [])) }
 }
 
 // ── TruncatedText ── 2026-07-19:truncate+tooltip 引擎 + presentation 已抽成 SSOT primitive
@@ -2825,12 +2819,13 @@ function DataTableInner<TData extends RowData>(
       const meta = c.meta as { width?: number; minWidth?: number; maxWidth?: number; type?: ColumnType; options?: ReadonlyArray<{ value: unknown }> } | undefined
       if (!meta) return c as ColumnDef<DataTableFeatures, TData>
       const cAny = c as { sortFn?: unknown }
-      const updates: { size?: number; minSize?: number; maxSize?: number; sortFn?: SortFn<DataTableFeatures, TData> } = {}
-      if (meta.width !== undefined) updates.size = meta.width
-      if (meta.minWidth !== undefined) updates.minSize = meta.minWidth
-      if (meta.maxWidth !== undefined) updates.maxSize = meta.maxWidth
-      if (meta.type !== undefined && cAny.sortFn === undefined) updates.sortFn = sortFnForColumnType<TData>(meta.type, meta.options)
-      return (Object.keys(updates).length > 0 ? { ...c, ...updates } : c) as ColumnDef<DataTableFeatures, TData>
+      return {
+        ...c,
+        ...(meta.width !== undefined && { size: meta.width }),
+        ...(meta.minWidth !== undefined && { minSize: meta.minWidth }),
+        ...(meta.maxWidth !== undefined && { maxSize: meta.maxWidth }),
+        ...(meta.type !== undefined && cAny.sortFn === undefined && { sortFn: sortFnForColumnType<TData>(meta.type, meta.options) }),
+      } as ColumnDef<DataTableFeatures, TData>
     })
   }, [columns])
 
@@ -4607,8 +4602,7 @@ function DataTableInner<TData extends RowData>(
     if (enableColumnResize) return NO_RESOLVED_WIDTHS
     const map = new Map<string, number>()
     // 釘選欄不參與彈性分配(同 v33:只有 centerCols 進 flex service),但一樣寫成絕對整數。
-    for (const c of leftCols) map.set(c.id, Math.round(c.getSize()))
-    for (const c of rightCols) map.set(c.id, Math.round(c.getSize()))
+    for (const c of [...leftCols, ...rightCols]) map.set(c.id, Math.round(c.getSize()))
     if (distributableWidth <= 0 || centerCols.length === 0) return map
     const dataCols = centerCols.filter((c) => !isSystemColumn(c.id))
     const systemWidth = centerCols
@@ -5150,7 +5144,7 @@ function DataTableInner<TData extends RowData>(
     // 勾選框永遠不需要文字截斷。修根因(不包)而不是讓焦點框改成內描邊去遷就它。
     // 網址格與有可開目標的 title 格畫的是 LinkInput 外殼(自己截斷);沒有目標的 title 格就是文字格(StringCell),照 string 包截斷
     // —— 「畫不畫外殼」只問 lib/navigate-valued.ts `cellDrawsNavigateShell`(data-table.spec.md「Navigate-valued cell 通用類別」定義段)。
-    const isKnownCompound = colType === 'select' || colType === 'multiSelect' || colType === 'person' || colType === 'multiPerson' || colType === 'date' || colType === 'time' || colType === 'boolean'
+    const isKnownCompound = (colType && !['string', 'number', 'currency', 'url', 'title'].includes(colType))
       || cellDrawsNavigateShell(colType, cell.getValue(), meta, cell.row.original) || titleHasStartContent
     const rowId = cell.row.id
     const colId = cell.column.id
@@ -6214,9 +6208,7 @@ function DataTableInner<TData extends RowData>(
       // 下限讀**公開契約** `meta.minWidth`(不是 TanStack 的 `columnDef.minSize` ——
       // 它永遠被 defaultColumnSizing 填成 20,`??` 不會 fall back);上限同理只認 meta。
       const lo = meta?.minWidth ?? MIN_COLUMN_WIDTH
-      const hi = meta?.maxWidth
-      let next = Math.max(lo, Math.ceil(natural) + AUTO_FIT_BUFFER)
-      if (hi != null) next = Math.min(next, hi)
+      const next = Math.min(Math.max(lo, Math.ceil(natural) + AUTO_FIT_BUFFER), meta?.maxWidth ?? Infinity)
       header.column.resetSize?.()
       table.setColumnSizing(prev => ({ ...prev, [header.column.id]: next }))
       onColumnResize?.(header.column.id, next)
@@ -7380,7 +7372,7 @@ function DataTableInner<TData extends RowData>(
     if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return
     const cb = centerBodyRef.current
     if (!cb) return
-    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    const [down, dir] = CELL_STEP[e.key] ?? [0, 0]
     if (dir) {
       const x = Math.min(maxScrollXRef.current, Math.max(0, scrollXRef.current + dir * KEYBOARD_HSCROLL_PX))
       if (Math.abs(x - scrollXRef.current) < 1) return
@@ -7390,9 +7382,7 @@ function DataTableInner<TData extends RowData>(
     }
     const page = Math.max(KEYBOARD_HSCROLL_PX, cb.clientHeight - agHeaderH - KEYBOARD_HSCROLL_PX)
     const maxY = cb.scrollHeight - cb.clientHeight
-    const dy = e.key === 'ArrowDown' ? KEYBOARD_HSCROLL_PX : e.key === 'ArrowUp' ? -KEYBOARD_HSCROLL_PX
-      : e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? page : e.key === 'PageUp' || (e.key === ' ' && e.shiftKey) ? -page
-        : e.key === 'End' ? maxY : e.key === 'Home' ? -maxY : 0
+    const dy = down * KEYBOARD_HSCROLL_PX || ({ PageDown: page, PageUp: -page, End: maxY, Home: -maxY, ' ': e.shiftKey ? -page : page }[e.key] ?? 0)
     const y = Math.min(maxY, Math.max(0, cb.scrollTop + dy))
     // 已經到底(頂、最左、最右)就不攔:交給瀏覽器接著捲外面的頁面,跟聚焦在原生捲動區上一樣(beta.167)
     if (!dy || Math.abs(y - cb.scrollTop) < 1) return
@@ -7924,21 +7914,13 @@ function DataTableInner<TData extends RowData>(
           // 與格上的 `cellShowsEditableHover` 同一條規則:滑過外框 = 這格可以編輯(2026-11-10 user「…這樣不是跟輸入框一致？」)
           // 2026-05-10 codex review red light fix(per dual-track verify):
           //   1. cellId parse 用 lastIndexOf(':')(row id 可含 colon)
-          //   2. type allowlist(未知 type default false,non-editable types blocked)
+          //   2. 沒寫 type 的欄、勾選框(boolean)不出
           //   3. row-level editable(row) function 支援(per isCellEditable canonical)
           const [rowId, colId] = splitCellId(cellId)
           const meta = columnMetaOf(table, colId)
-          if (!meta) return false
-          // Allowlist editable types(per Contract 15;未知 / boolean / readonly default false)。
-          // url:可編輯就出,有沒有連結都一樣(2026-11-10;10-13 – 11-10 有連結的網址格不出,當時把外框當成「點了會進編輯」)。
-          // title(可開啟的文字欄,2026-11-29)同 url:可編輯就出,有沒有可開的目標都一樣
-          const EDITABLE_HOVER_TYPES = ['string', 'number', 'currency', 'date', 'time', 'select', 'multiSelect', 'person', 'multiPerson', 'combobox', 'url', 'title']
-          if (!EDITABLE_HOVER_TYPES.includes(meta.type)) return false
-          // Row-level editable(row) function support(同上方 `isCellEditable`)
-          // 2026-05-13:canEditCell helper consolidation(per V4)
           const row = table.getRowModel().rowsById[rowId]
-          if (!row) return false
-          return canEditCell(meta, row.original)
+          // 網址與可開啟的文字欄同樣可編輯就出,有沒有可開的目標都一樣(2026-11-10、2026-11-29)
+          return !!row && !!meta?.type && meta.type !== 'boolean' && canEditCell(meta, row.original)
         }}
       />
     </div>
@@ -8271,12 +8253,12 @@ function DataTableInner<TData extends RowData>(
       const ids = columnsOnScreen(table).map((c) => c.id).filter((colId) => !isSystemColumn(colId))
       const column = table.getColumn(id)
       const index = ids.indexOf(id)
-      return { name: column ? resolveColumnName(column.columnDef.header, column.columnDef.meta, '') || undefined : undefined, position: index >= 0 ? index + 1 : undefined, count: ids.length }
+      return { name: column ? resolveColumnName(column.columnDef.header, column.columnDef.meta, '') || undefined : undefined, position: index + 1 || undefined, count: ids.length }
     }
     const siblings = allRowIds.filter((rowId) => parentMap.get(rowId) === parentMap.get(id))
     const index = siblings.indexOf(id)
     // 列名與選單 / 對話框同一份(rowNameOf:getRowName → title 欄;BL-257 (d))
-    return { name: rowNameOf(id), position: index >= 0 ? index + 1 : undefined, count: siblings.length }
+    return { name: rowNameOf(id), position: index + 1 || undefined, count: siblings.length }
   }, [table, allRowIds, parentMap, rowNameOf])
 
   const handleDragEnd = React.useCallback((e: DragEndEvent) => {
