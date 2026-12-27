@@ -117,7 +117,8 @@
  *   「字型載完」量過之後不等寫回畫面(2026-12-24 的寫法)→ H-font-once
  *   藏著時照樣量寬、把橫向夾回最左邊(2026-12-14 → 12-24 的寫法)→ P-hide-keeps-x
  *   藏著時把每一列量成 0 高 → P-hide-keeps-y / P-hide-mid-scroll / P-first-frame-rows / P-first-frame-width / P-first-frame-at-once / P-first-frame-mid-fling
- *   再打開時不對捲動位置(2026-12-25 前的寫法)→ P-hide-mid-scroll / P-first-frame-at-once
+ *   再打開時不對捲動位置 → P-first-frame-at-once
+ *   再打開時不對捲動位置,藏著時讀到的 0 也照收(2026-12-25 前兩條都沒有)→ P-hide-mid-scroll / P-first-frame-at-once
  *   再打開時分批補列照舊從頭等 60ms(修前)→ P-first-frame-at-once / P-first-frame-mid-fling
  *   藏著時虛擬捲動照量到的 0 高算(修前)→ P-first-frame-rows / P-first-frame-at-once;表頭的操作欄由 Q-actions-keep-width 判
  *   再出現時等下一格才改(修前)→ P-first-frame-width
@@ -187,6 +188,10 @@ const LANES_ANCHOR = / && !lanesLevel\(container\)\) stale = true/
 const URL_DRAFT_ANCHOR = /return <TextEditor \{\.\.\.props\} \/>/
 
 const FRAME_ANCHOR = /const \{ pagination, enableRowDrag, enableColumnReorder \} = tableFrame/
+/** 再打開時對捲動位置的那一行拿掉 */
+const noOffsetSync = (src) => replaceOnce(src, /if \(known != null && Math\.abs\(known - body\.scrollTop\) > 1\) body\.dispatchEvent\(new Event\('scroll'\)\)/, '')
+/** 藏著時讀到的 0 照收,不沿用藏之前的位置 */
+const zeroCounts = (src) => replaceOnce(src, /!offset && instance\.scrollElement\?\.clientHeight === 0 \? instance\.scrollOffset \?\? 0 : offset/, 'offset')
 const MUTANTS = [
   ...[['pagination', 'wantedPagination', 'W-toggle-pagination', '分頁', 'W-toggle-elsewhere'], ['enableRowDrag', 'wantsRowDrag', 'W-toggle-row-drag', '列拖曳'], ['enableColumnReorder', 'wantsColumnReorder', 'W-toggle-column-reorder', '欄位重排']].map(([key, wanted, red, name, ...also]) => ({
     id: `${red.slice(2)}-while-editing`,
@@ -464,10 +469,11 @@ const MUTANTS = [
   },
   {
     id: 'shown-keeps-hidden-offset',
-    what: '再打開時不對捲動位置:虛擬捲動還以為停在最上面(2026-12-25 前的寫法)',
+    what: '再打開時不對捲動位置',
     file: DATA_TABLE,
-    expectRed: ['P-hide-mid-scroll', 'P-first-frame-at-once'],
-    apply: (src) => replaceOnce(src, /if \(known != null && Math\.abs\(known - body\.scrollTop\) > 1\) body\.dispatchEvent\(new Event\('scroll'\)\)/, ''),
+    // 剛捲完就藏(P-hide-mid-scroll)另有「藏著時讀到的 0 沿用藏之前的位置」守著,單獨拿掉這一條不會紅;兩條都拿掉的那一道在最後(hidden-offset-lost)
+    expectRed: ['P-first-frame-at-once'],
+    apply: noOffsetSync,
   },
   {
     id: 'shown-batch-waits',
@@ -510,6 +516,13 @@ const MUTANTS = [
     file: DATA_TABLE,
     expectRed: ['X-shift-click-focus'],
     apply: (src) => replaceOnce(src, /if \(document\.activeElement !== tableRef\.current\) tableRef\.current\?\.focus\(\{ preventScroll: true \}\)/, ''),
+  },
+  {
+    id: 'hidden-offset-lost',
+    what: '再打開時不對捲動位置,藏著時讀到的 0 也照收:虛擬捲動還以為停在最上面(2026-12-25 前兩條都沒有)',
+    file: DATA_TABLE,
+    expectRed: ['P-hide-mid-scroll', 'P-first-frame-at-once'],
+    apply: (src) => zeroCounts(noOffsetSync(src)),
   },
 ]
 
@@ -2709,7 +2722,7 @@ const SOURCE_MUTANTS = [
   { id: 'away-heights-not-kept', group: 'keep', what: '整張都畫的換行表不記每一列多高:藏著時資料變了,照估計高算那一列在哪', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
     apply: (src) => replaceOnce(src, /store\.heights\.set\(idOf\.get\(target\), blockSize\)/, 'void 0') },
   { id: 'away-zero-counts', group: 'keep', what: '補位置的那一筆還沒送到就藏起來,送到時讀到的 0 當成捲到最上面', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
-    apply: (src) => replaceOnce(src, /!offset && instance\.scrollElement\?\.clientHeight === 0 \? instance\.scrollOffset \?\? 0 : offset/, 'offset') },
+    apply: zeroCounts },
   { id: 'away-not-placed', group: 'keep', what: '再打開時沒有人放位置:停在瀏覽器放回來的藏之前的位置', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
     apply: (src) => replaceOnce(src, /if \(!\(Math\.abs\(box\.scrollTop - Math\.min\(store\.seen, box\.scrollHeight - box\.clientHeight\)\) > 1\)\) show\(box\)/, 'void 0') },
   { id: 'away-own-scroll-lost', group: 'keep', what: '再打開時不看位置是誰放的:打開的同時產品自己捲過,也被捲回去', file: DATA_TABLE, red: ['Q-keep-place-own-scroll'],
