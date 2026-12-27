@@ -139,6 +139,20 @@ const dragShorter = async (page) => {
 const WAYS = [{ way: '藏起', by: 'activity' }, { way: '嚴格模式藏起', by: 'activity', strict: true }, { way: '藏起、點一下就打開', by: 'activity', tap: true }, { way: '重新載入', by: 'load' }]
 const DISPLAY = [{ way: 'display: none', by: 'display' }, { way: '嚴格模式 display: none', by: 'display', strict: true }]
 /** 一列:讀起點 → `act`(使用者動手)→ 藏起(`hidden` = 藏著時產品做的事)→ 再打開,`read` 要跟動手後一樣(給 `want` 就要等於它;`want: 'start'` = 起點)。`moved` = 起點不是 0:一打開就先捲過的。`late` = 整塊重新掛上、一開始就藏著。`times` = 連藏幾次(每次偏一點的錯會累加)。`motion` = 不減少動態地量 */
+/** 清單一次矮半個 px,共 20 次。每一步等它真的矮下來、那一格的尺寸通知也送完才走下一步:機器忙時兩步併成一格,一次矮 1px 就量不到「慢慢縮」 */
+const shrinkSlowly = async (page) => {
+  const steps = await page.evaluate(async () => {
+    const list = document.querySelector('[data-stage] [data-radix-scroll-area-viewport]'), tall = () => list.getBoundingClientRect().height, steps = []
+    for (let h = 259.5; h >= 250; h -= 0.5) {
+      const was = tall()
+      window.__pick(h)
+      for (let i = 0; tall() === was && i < 60; i++) await new Promise((done) => requestAnimationFrame(() => setTimeout(done)))
+      steps.push(was - tall())
+    }
+    return steps
+  })
+  if (steps.length !== 20 || steps.some((step) => step !== 0.5)) throw new InstrumentError(`清單沒有一次剛好矮半個 px:${steps.join('、')}`)
+}
 const CELLS = [
   { id: 'week', what: '行事曆週檢視捲到的時段', read: TOP, act: scrollTo(100), moved: true },
   { id: 'week-first', group: 'week', ways: DISPLAY, late: true, want: 'start', what: '行事曆週檢視一開始就藏著,第一次打開捲到開始時段', read: TOP, moved: true },
@@ -162,7 +176,7 @@ const CELLS = [
   { id: 'command-moved', group: 'command', what: '藏著的時候反白換成別項,打開就看得到那一項', want: 'true', read: ACTIVE_SEEN, act: scrollTo(100), hidden: (page) => page.evaluate(() => window.__pick('專案 55')) },
   { id: 'command-late', group: 'command', what: '選項還沒來就藏起,藏著時才到,打開看得到反白的那一項', want: 'true', read: ACTIVE_SEEN, hidden: (page) => page.evaluate(() => window.__pick(60)) },
   { id: 'command-shorter', group: 'command', what: '藏著的時候清單變矮,打開看得到反白的那一項', want: 'true', read: ACTIVE_SEEN, hidden: (page) => page.evaluate(() => window.__pick(120)) },
-  { id: 'command-shrink', group: 'command', what: '開著時清單每格矮半個 px 慢慢縮,反白的那一項一直看得到,藏起再打開也是', want: 'true', read: ACTIVE_SEEN, act: (page) => page.evaluate(async () => { for (let h = 260; h >= 250; h -= 0.5) { window.__pick(h); await new Promise(requestAnimationFrame) } }) },
+  { id: 'command-shrink', group: 'command', what: '開著時清單每格矮半個 px 慢慢縮,反白的那一項一直看得到,藏起再打開也是', want: 'true', read: ACTIVE_SEEN, act: shrinkSlowly },
   { id: 'select', motion: 'no-preference', times: 2, what: '下拉選單捲到哪(打開時有放大的進場動畫),連藏兩次', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 300`), moved: true },
   { id: 'select-drag', group: 'select', what: '下拉選單開著時視窗拖矮(手機鍵盤升起也是),停下後反白的那一項整列看得到,藏起再打開也是', want: 'true,true', read: `(window.__stopped ?? true) + ',' + ${ACTIVE_SEEN}`, act: dragShorter },
   { id: 'select-half', group: 'select', motion: 'no-preference', what: '下拉選單捲到反白那一項只露出一半', read: `Math.round(${LIST}.scrollTop)`, act: (page) => page.evaluate(`${LIST}.scrollTop = 961`), moved: true },
