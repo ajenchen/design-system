@@ -1,12 +1,13 @@
 /**
- * 頭像堆疊放得下幾顆:檢視(`MultiPersonDisplay`)與編輯(PeoplePicker)共用這一支,同樣的寬一定露同樣多顆
- * (2026-05-15,user verbatim「就 A」:兩邊各算各的,同寬的兩格露的顆數不同)。
+ * 頭像堆疊放得下幾顆:檢視(`MultiPersonDisplay`)與編輯(PeoplePicker)共用這一支,表格裡同樣寬的兩格露同樣多顆
+ * (2026-05-15,user verbatim「就 A」:兩邊各算各的,同寬的兩格露的顆數不同)。例外:編輯欄位寫死寬、或跟別的東西同排時,
+ * 會先用掉箭頭前的空隙(下方 `spareOf`),檢視沒有箭頭、不用,差幾 px 時編輯可能多露一顆。
  *
  * 算式:頭像與「+N」是同尺寸的圓、疊的量也相同,所以先算這個寬排得下幾個圓;放不下全部時,最後一個圓給「+N」。
  * 寬都是算的,不量畫了幾顆;怎麼跟外層要寬、什麼時候重算,見 lib/hug-room.ts。文字標籤的「+N」另一支(字寬不固定,要量):
  * ../OverflowIndicator/overflow-tag-list.tsx。
  *
- * 對照:MUI Autocomplete limitTags、Ant Select `maxTagCount="responsive"` 都是明講收幾個,不靠裁切;MUI AvatarGroup、Primer AvatarStack 的「+N」也是疊在同一排的一個圓。
+ * 對照:MUI Autocomplete limitTags、Ant Select `maxTagCount="responsive"` 都是明講收幾個,不靠裁切;MUI AvatarGroup 的「+N」也是疊在同一排的一個圓。
  */
 
 import { showTags } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
