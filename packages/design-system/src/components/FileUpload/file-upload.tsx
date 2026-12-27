@@ -2,6 +2,7 @@ import * as React from 'react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Upload as UploadIcon, X } from 'lucide-react'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { named, withStatics } from '@/design-system/lib/named-component'
 import { cn } from '@/lib/utils'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Empty } from '@/design-system/components/Empty/empty'
@@ -165,7 +166,13 @@ function getFileRows(list: HTMLElement): HTMLElement[] {
 // 由這裡收,使用端照實傳 `completed` 就好;要一直看得到上傳結果的地方用 FileItem `surface="upload-manager"`
 const listStatus = (status: FileUploadStatus['status']) => (status === 'completed' ? undefined : status)
 
-const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
+// `fieldLayout` = 放進 <Field> 時的控件排法(field.spec.md「如何宣告 block primitive」「已宣告 block」):拖放區是區塊控件、Field 切 block;
+// button variant 是行內的觸發鈕(field.spec.md「Button 是 control 時通常 inline」),維持 inline —— 宣告依 variant 回傳。
+// `design-system/parts` = Dev Mode 用(packages/storybook-config/addons/ds-devmode/utils/component.ts `partsOf`)
+const FileUpload = /* @__PURE__ */ withStatics({
+  fieldLayout: (props: FileUploadProps) => (props.variant === 'button' ? 'inline' : 'block'),
+  [/* @__PURE__ */ Symbol.for('@qijenchen/design-system/parts')]: [FileListGrid],
+}, /* @__PURE__ */ named('FileUpload', /* @__PURE__ */ React.forwardRef<HTMLDivElement, FileUploadProps>(
   (
     {
       onUpload,
@@ -614,8 +621,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       </div>
     )
   },
-)
-FileUpload.displayName = 'FileUpload'
+)))
 
 // 檔案清單的格線自成一支,沒有匯出:Dev Mode 靠它認出這張格線是 FileUpload 自己畫的(做法同 calendar.tsx 檔尾的 parts;畫面與行為不看它)。
 function FileListGrid({ listRef, ...props }: React.ComponentProps<'div'> & { listRef: React.Ref<HTMLDivElement> }) {
@@ -668,13 +674,5 @@ export const fileUploadMeta = {
     ring: ['--ring'],
   },
 } as const
-
-// 放進 <Field> 時的控件排法(field.spec.md「如何宣告 block primitive」「已宣告 block」):拖放區是區塊控件、Field 切 block;
-// button variant 是行內的觸發鈕(field.spec.md「Button 是 control 時通常 inline」),維持 inline —— 宣告依 variant 回傳。
-;(FileUpload as unknown as { fieldLayout: (props: FileUploadProps) => 'block' | 'inline' }).fieldLayout = (props) =>
-  props.variant === 'button' ? 'inline' : 'block'
-
-// Dev Mode 用(packages/storybook-config/addons/ds-devmode/utils/component.ts `partsOf`)
-Object.assign(FileUpload, { [Symbol.for('@qijenchen/design-system/parts')]: [FileListGrid] })
 
 export { FileUpload }

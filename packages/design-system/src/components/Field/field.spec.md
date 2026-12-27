@@ -180,13 +180,13 @@ block / inline 是**元件固有性質**(RadioGroup 永遠 block,Input 永遠 in
 const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__PURE__ */ named('RadioGroup', …))
 ```
 
-包起來寫、不另外寫一行指派:那一行打包工具當成有副作用,用不到的元件也會整支留在產品的包裡(`lib/named-component.ts`)。
+包起來寫、不另外寫一行指派:那一行打包工具當成有副作用,用不到的元件也會整支留在產品的包裡(`lib/named-component.ts`)。偏好尺寸 `fieldPreferredSize` 同一種寫法。
 
 Field render 時迭代**全部** control child 的 `type.fieldLayout`,**任一**宣告為 `'block'` 即整個 area 切 block(first-block-wins);全部缺宣告則 `'inline'`。同一個元件依 variant 排法不同時,`fieldLayout` 寫成函式 `(props) => 'block' | 'inline'`,Field 拿該 child 的 props 求值(FileUpload:拖放區 block、按鈕 inline)。Consumer 完全無感(`<Field><RadioGroup>...</RadioGroup></Field>` 自動切 block)。
 
 **為什麼這機制**:Consumer 傳 prop 易忘 → 歪;Field 內寫死白名單 → 跟 primitive 名稱耦合。Primitive 自宣告 = Field 0 耦合,新增 block primitive 只在自己檔案加 1 行。**逃生艙**:`Field controlLayout="inline"|"block"` prop 覆寫(consumer 手寫 JSX 當 control 無法偵測時用)。
 
-**第一行對齊責任**:Field 的 block control area **不加 paddingTop**(避免跟 RadioGroup 自帶的 `py = calc((field-height - 1lh) / 2)` 加兩次);需要標籤對齊的 block primitive 自己保證第一行位置(RadioGroup / CheckboxGroup 自帶;FileUpload 拖放區、產品自己的區塊自管)。**已宣告 block**:`RadioGroup`、`CheckboxGroup`、`DataTable`(各自檔尾的 `fieldLayout = 'block'` 宣告);`FileUpload` 的 `variant="dropzone"`(預設;檔尾以函式依 variant 宣告,`variant="button"` 是行內觸發鈕、維持 inline)。新增區塊類控件照同模式加 `fieldLayout = 'block'`。
+**第一行對齊責任**:Field 的 block control area **不加 paddingTop**(避免跟 RadioGroup 自帶的 `py = calc((field-height - 1lh) / 2)` 加兩次);需要標籤對齊的 block primitive 自己保證第一行位置(RadioGroup / CheckboxGroup 自帶;FileUpload 拖放區、產品自己的區塊自管)。**已宣告 block**:`RadioGroup`、`CheckboxGroup`、`DataTable`(各自宣告處的 `fieldLayout: 'block'`);`FileUpload` 的 `variant="dropzone"`(預設;以函式依 variant 宣告,`variant="button"` 是行內觸發鈕、維持 inline)。新增區塊類控件照同一種寫法。
 
 ## FieldContext — 子元件如何讀 Field 狀態
 

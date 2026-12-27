@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @implements packages/design-system/src/components/Field/field.spec.md#如何宣告 block primitive(程式化機制) 「包起來寫、不另外寫一行指派:那一行打包工具當成有副作用,用不到的元件也會整支留在產品的包裡(`lib/named-component.ts`)。偏好尺寸 `fieldPreferredSize` 同一種寫法。」
 import assert from 'node:assert/strict'
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -132,6 +133,19 @@ test('打包好的元件庫:開發時有名字,正式版只剩執行時會讀的
   const guarded = new Set([...shipped.matchAll(/^\s*if \(process\.env\.NODE_ENV !== "production"\) .*displayName = "(\w+)"|named\(process\.env\.NODE_ENV !== "production" \? "(\w+)"/gm)].map(([, assigned, named]) => assigned ?? named))
   assert.ok(guarded.size > 100)
   assert.deepEqual([...displayNamesReadAtRuntime(sources)].filter((name) => guarded.has(name)), [])
+})
+
+// 給 Field 讀的宣告要跟元件包在一起(lib/named-component.ts `withStatics`)。另外寫一行 `X.fieldLayout = …`,只引同檔小工具的產品也會帶走整支元件
+// (2026-12-27 前 DataTable 是這樣:只引一個算列高的函式就多約 121 KB)。
+const declaredApart = (code) => [...stripComments(code).matchAll(/^\s*;?\(?([A-Z]\w*)[^\n]*?\.(?:fieldLayout|fieldPreferredSize)\s*=(?!=)/gm)].map(([, name]) => name)
+test('給 Field 讀的宣告跟元件包在一起:沒有另外寫一行的;只引同檔的小工具,不帶走整張表格', async () => {
+  assert.deepEqual(declaredApart("Row.fieldLayout = 'block'\n;(Grid as unknown as { fieldLayout: 'block' }).fieldLayout = 'block'\n;(Drop as unknown as { fieldLayout: (props: P) => 'block' }).fieldLayout = (props) =>\nEdit.fieldPreferredSize = 'sm'"), ['Row', 'Grid', 'Drop', 'Edit'])
+  assert.deepEqual(declaredApart("const Row = withStatics({ fieldLayout: 'block' }, View)\n// Row.fieldLayout = 'block'\nif (type.fieldLayout === 'block') draw()"), [])
+  assert.deepEqual(sources.flatMap(declaredApart), [])
+  const from = `${root}/dist/components/DataTable/data-table.js`
+  const [helper, table] = [await load('production', `export { dataTableStandardRowHeight } from '${from}'\n`), await load('production', `export { DataTable } from '${from}'\n`)]
+  assert.match(table, /\bfunction DataTableInner\b/)
+  assert.doesNotMatch(helper, /\bfunction DataTableInner\b/)
 })
 
 test('出貨的 JS 不帶註解:程式、字串、行號不變,打包工具要讀的標記留著', () => {

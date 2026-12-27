@@ -40,6 +40,7 @@ import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl } from '@/desig
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { markFocusWithin } from '@/design-system/lib/radix-open-guard'
+import { named, withStatics } from '@/design-system/lib/named-component'
 import { useTruncated, watchTruncateInside } from '@/design-system/hooks/use-truncated'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
@@ -552,13 +553,11 @@ function InlineEditImpl<T = string>(
 }
 
 // 泛型 forwardRef:forwardRef 不原生支援泛型,以 cast 還原公開型別(標準 workaround)。
-const InlineEdit = React.forwardRef(InlineEditImpl) as (<T = string>(
+// `fieldPreferredSize` = 靜態偏好尺寸:外層 `<Field>` render 時讀 `child.type.fieldPreferredSize` → Field.size 未顯式指定時收 sm
+//   (對齊 detectControlLayout 讀 fieldLayout 的機制;InlineEdit view 態無邊框,md 過大會讓版面鬆散)。
+const InlineEdit = /* @__PURE__ */ withStatics({ fieldPreferredSize: 'sm' }, /* @__PURE__ */ named('InlineEdit', /* @__PURE__ */ React.forwardRef(InlineEditImpl))) as (<T = string>(
   props: InlineEditProps<T> & { ref?: React.Ref<HTMLDivElement> },
 ) => React.ReactElement) & { displayName?: string; fieldPreferredSize?: FieldSize }
-InlineEdit.displayName = 'InlineEdit'
-// 靜態偏好尺寸:外層 `<Field>` render 時讀 `child.type.fieldPreferredSize` → Field.size 未顯式指定時收 sm
-//   (對齊 detectControlLayout 讀 fieldLayout 的機制;InlineEdit view 態無邊框,md 過大會讓版面鬆散)。
-InlineEdit.fieldPreferredSize = 'sm'
 
 // Story auto-compile metadata — canonical migration(2026-08-01)
 // Geometry and size belong to Field controls; InlineEdit owns only the

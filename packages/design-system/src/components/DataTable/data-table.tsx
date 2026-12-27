@@ -50,6 +50,7 @@ import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { type DragItemInfo, type DragItemRef, type DragOutcome, useDragAccessibility } from '@/design-system/lib/drag-announcements'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
+import { named, withStatics } from '@/design-system/lib/named-component'
 import { registerTabOrder, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { compositeRootOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevSubjectOf, dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
@@ -2596,7 +2597,7 @@ function DataTableInner<TData extends RowData>(
   // 放進 Field 當控件 = 整塊控件、寬 = 控件列寬(BL-123;data-table.spec.md「放進 Field」):Field 的控件列是 flex(field.tsx「Control area」),
   // flex 子項的寬是內容寬 → 修前表格縮成欄寬總和、不跟上面的欄位同寬,要產品自己寫 w-full。表格在 Field 裡就撐滿最外層,
   // 欄寬再照 distributeColumnWidths 長滿(column-widths.ts);不在 Field 裡不動。consumer 的 className 排在後面,照樣蓋得過
-  //(field.tsx 控件排法「consumer 顯式指定 > primitive 自我宣告 > 預設」;區塊 / 行內的宣告在檔尾 `fieldLayout`)。
+  //(field.tsx 控件排法「consumer 顯式指定 > primitive 自我宣告 > 預設」;區塊 / 行內的宣告在 `DataTable` 宣告處的 `fieldLayout`)。
   const fillsFieldControl = useFieldContext() !== null
   // ── 產品現做的 props 不換掉列元素快取(2026-12-17,BL-011)────────────────────────────────
   // 產品常直接寫 `pinnedLeftColumns={['id']}`、`onCellCommit={(…) => …}`:每次父層重畫都是新陣列 / 新函式,內容沒變。
@@ -8440,15 +8441,11 @@ function DataTableInner<TData extends RowData>(
   )
 }
 
-export const DataTable = React.forwardRef(DataTableInner) as <TData extends RowData>(
-  props: DataTableProps<TData> & { ref?: React.ForwardedRef<HTMLDivElement> }
-) => React.ReactElement
-
-// any-allow: generic-constrained forwardRef cannot set displayName through typed API without erasing generic
-;(DataTable as any).displayName = 'DataTable'
 // 放進 Field 時是整塊控件(多列、任意高度,field.spec.md「Control area:Inline vs Block」表早已列 inline DataTable,2026-12-01 前程式沒宣告;BL-123):
 // Field 依這個宣告走區塊佈局(不給 min-h、不把表格當單行控件置中);寬由表格自己撐滿(DataTableInner 的 fillsFieldControl)。同 RadioGroup / CheckboxGroup 的寫法。
-;(DataTable as unknown as { fieldLayout: 'block' }).fieldLayout = 'block'
+export const DataTable = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__PURE__ */ named('DataTable', /* @__PURE__ */ React.forwardRef(DataTableInner))) as <TData extends RowData>(
+  props: DataTableProps<TData> & { ref?: React.ForwardedRef<HTMLDivElement> }
+) => React.ReactElement
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs
 export const dataTableMeta = {

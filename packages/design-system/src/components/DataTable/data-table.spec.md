@@ -347,7 +347,7 @@ DataTable 不內建 toolbar。Toolbar 是外部用 action-bar pattern 組合的�
 
 ### 十之一、放進 Field(表格當欄位的控件)
 
-表單裡一張子表(例:「新增任務」的子任務、設定頁「依專案設定」)用 `<Field><FieldLabel/>…<DataTable/></Field>`,表格上方的標籤就是它的名字。DataTable 自我宣告為**整塊控件**(檔尾 `fieldLayout = 'block'`,`../Field/field.spec.md`「Control area:Inline vs Block」表的 inline DataTable 那一格),在 Field 裡**寬 = 控件列寬**、與上下的輸入框同寬,欄寬再照「六之二」長滿;產品不用寫 `w-full`。consumer 的 `className` 照樣蓋得過(要窄就寫寬度)。不在 Field 裡不受影響。閘 `scripts/gates/browser/data-table-in-field-width-invariant.mjs`。
+表單裡一張子表(例:「新增任務」的子任務、設定頁「依專案設定」)用 `<Field><FieldLabel/>…<DataTable/></Field>`,表格上方的標籤就是它的名字。DataTable 自我宣告為**整塊控件**(`data-table.tsx` 宣告處的 `fieldLayout: 'block'`,`../Field/field.spec.md`「Control area:Inline vs Block」表的 inline DataTable 那一格),在 Field 裡**寬 = 控件列寬**、與上下的輸入框同寬,欄寬再照「六之二」長滿;產品不用寫 `w-full`。consumer 的 `className` 照樣蓋得過(要窄就寫寬度)。不在 Field 裡不受影響。閘 `scripts/gates/browser/data-table-in-field-width-invariant.mjs`。
 
 ### 十一之一、Cell 垂直對齊 + icon canonical
 
