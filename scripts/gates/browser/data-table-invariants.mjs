@@ -5188,13 +5188,11 @@ await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展�
   }
 }
 
-/* ── I27c:`width='hug'` 下量測不得自我回饋(2026-09-07 B1)────────────────────
- * hug 的 field wrapper 是 `w-fit max-w-full` —— 寬度**由內容決定**。若量測對象是它或它裡面
- * 那層,棘輪只是往上搬一層沒被拆掉:少畫一顆 → 欄位變窄 → 量到更窄 → 再少畫一顆。
- * 修之前實測:720px 容器 + 6 人,hug 只畫「A|B|C|+3」、欄位縮到 116px;fill 同條件畫滿 6 人。
- * 拆法是用**不隨內容變**的量:可用寬 = 容器內容寬 − 欄位外框開銷,
- * 而外框開銷 = wrapper 現在的寬 − slot 現在的寬(同幀量,內容影響相減抵消)。
- * 這條閘用同一個容器寬下的 hug / fill 對照組:兩者可用空間相同 → 顯示人數必須相同。 */
+/* ── I27c:外層貼齊內容(`w-fit`)時,量測不得自我回饋(2026-09-07 B1)────────────────────
+ * 欄位多寬由內容決定,露幾顆又看欄位多寬:拿自己的寬去算,就會少畫一顆 → 欄位變窄 → 再少畫一顆。
+ * 修之前實測:720px 容器 + 6 人,只畫「A|B|C|+3」、欄位縮到 116px;填滿寬的那個畫滿 6 人。
+ * 現在跟外層要的一律是「全部露出來」的寬(lib/hug-room.ts),不隨露幾顆變。
+ * 兩個對照:同一個容器裡,外層貼齊內容(標籤寫 hug)與填滿寬(fill)要顯示同樣多人。 */
 await loadStory(`${BASE}/iframe.html?id=design-system-components-peoplepicker-展示--hug-width-multi-stack&viewMode=story`, '[data-field-mode]')
 {
   const st = await page.evaluate(() => {
@@ -5210,7 +5208,7 @@ await loadStory(`${BASE}/iframe.html?id=design-system-components-peoplepicker-�
   else {
     record('I27c', `hug 與 fill 在同寬容器下顯示同樣多人(hug +N「${st.hug.plus || '無'}」/ fill +N「${st.fill.plus || '無'}」)`,
       st.hug.plus === st.fill.plus, JSON.stringify(st))
-    record('I27c', 'hug 欄位仍是內容寬(沒退化成 fill,否則這條閘測的不是 hug)',
+    record('I27c', '外層貼齊內容的欄位仍是內容寬(沒退化成填滿寬,否則這條閘測不到)',
       st.hug.w < st.container, `${st.hug.w}px / 容器 ${st.container}px`)
   }
 }

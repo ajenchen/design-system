@@ -363,10 +363,7 @@ export interface ComboboxProps {
   /**
    * @internal PeoplePicker stack wrapper 內部協議 — end-user 勿用(measurement-layer override)。
    *
-   * 2026-05-15 Bug 3 fix:override visible count via formula-based primitive(opt-in;default 走
-   * DOM-based `useOverflowCount`)。PeoplePicker stack mode 用 `avatar-stack-overflow` primitive
-   * deterministic formula 計算 visible count,forward 給 Combobox bypass DOM offsetWidth
-   * measurement,避免 dual-algorithm drift。對齊 user 要求的 SSOT:同 cell width 同 overflow 判斷。
+   * 露幾個由外面算好,這裡不量:PeoplePicker 頭像堆疊(../PeoplePicker/avatar-stack-overflow.ts)用。沒給 = 自己量(`useOverflowCount`)。
    */
   visibleCountOverride?: number
   /**
@@ -498,7 +495,7 @@ function ReadonlyMultiSelect({
 // 公開 `Combobox.forwardRef` 之前用 `(props, _ref)` 把 ref drop,內部 `CustomCombobox`
 // 從未拿 ref → PeoplePicker `stackContainerRef.current` 永遠 null →
 // `useLayoutEffect` early return → `visibleCountOverride` 永遠 undefined →
-// Combobox 走原 internal `useOverflowCount` 60px chip fallback bug → drift。(那個 60px 頂替 2026-10-13 已拆:「+N」恆渲染、量真的寬,見 useOverflowCount。)
+// Combobox 自己量,跟頭像堆疊的算法不同 → 露的顆數不一致。
 // Fix:internal `__triggerRef` prop(underscore = internal-only)attach root div;
 // 公開 `Combobox.forwardRef` 把 `ref` forward 為 `__triggerRef`。對齊 codex DS-wide iceberg
 // audit:`SelectMenu` / `DateGrid` / `Toast` 的 `_ref` 是 intentional documented(no DOM

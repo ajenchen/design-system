@@ -1,34 +1,12 @@
 /**
- * avatar-stack-overflow — Deterministic SSOT primitive for avatar stack overflow math
+ * 頭像堆疊放得下幾顆:檢視(`MultiPersonDisplay`)與編輯(PeoplePicker)共用這一支,同樣的寬一定露同樣多顆
+ * (2026-05-15,user verbatim「就 A」:兩邊各算各的,同寬的兩格露的顆數不同)。
  *
- * **2026-05-15 Bug 3 fix(Claude+Codex Step 5 比稿 consensus,user verbatim「就 A」)**:
+ * 算式:頭像與「+N」是同尺寸的圓、疊的量也相同,所以先算這個寬排得下幾個圓;放不下全部時,最後一個圓給「+N」。
+ * 寬都是算的,不量畫了幾顆;怎麼跟外層要寬、什麼時候重算,見 lib/hug-room.ts。文字標籤的「+N」另一支(字寬不固定,要量):
+ * ../OverflowIndicator/overflow-tag-list.tsx。
  *
- * Real root cause of Bug 3「same cell width but different overflow timing per total count」:
- *   1. `useOverflowCount` 在 Combobox 用 DOM `offsetWidth` 量測 + `overflowW = 60` fallback(實際 24px)
- *   2. `overflowEl` 不被 ResizeObserver observe,first calc 用 fallback 後不會 recalc
- *   (1)(2) 在一般文字 Tag 那條路當時沒修,一直留到 2026-10-13 —— DataTable 標籤格一點就變「+2」(待辦 Q1)才在
- *    `../OverflowIndicator/overflow-tag-list.tsx` 拆掉:「+N」恆渲染、量真的寬,也被觀察。頭像堆疊仍走本檔公式。
- *   3. `offsetWidth` 不減 overlap(當時 「-ml-0.5」) → measurement 偏保守
- *   4. **架構違反**:`MultiPersonDisplay` display path 用 canvas-based 算 / Combobox edit path 用 DOM offsetWidth
- *      → 同 cell width 兩 path 不同結果 → user 指出同寬 cell overflow 時間不一樣,SSOT 根本被違反
- *
- * **Fix**(per codex Q3 consensus):抽 pure formula + React hook,view + edit 兩 path **共用**。
- *
- * **Deterministic formula**:
- * ```
- * firstAvatar + (visible - 1) * (avatar - overlap) + overflowChip <= available
- * ```
- * - `firstAvatar`:第一個 avatar 全寬 = `avatarPx`
- * - subsequent items:`avatar - overlap`(stack 「-ml-0.5」 視覺等同 measurement subtract)
- * - `overflowChip`:若有 hidden,留 +N chip 空間;最後一個 visible item 不需留(`remaining === 0`)
- *
- * **Why centralize**:M14 mechanical guard against future drift。`MultiPersonDisplay` +
- * PeoplePicker stack edit + future avatar consumers 都 import 此 helper,不可 copy formula。
- * 對齊 codex「one avatar-stack primitive owns avatarPx, overlapPx, overflowChipPx」directive。
- *
- * **Benchmark cite**(per codex external baseline):MDN flex truncation / MUI Autocomplete
- * limitTags / Ant Select maxTagCount="responsive"(explicit overflow contract,非 incidental clip)/
- * Primer Truncate(parent-constrained max width)。
+ * 對照:MUI Autocomplete limitTags、Ant Select `maxTagCount="responsive"` 都是明講收幾個,不靠裁切;MUI AvatarGroup、Primer AvatarStack 的「+N」也是疊在同一排的一個圓。
  */
 
 import { showTags } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
@@ -61,21 +39,8 @@ function getAvatarStackVisibleCount({
   overlapPx?: number
 }): number {
   if (total <= 0 || availablePx <= 0) return 0
-  // 2026-05-16 真 root cause fix(Claude+Codex Round 2 + user 物理模型 directive):
-  //
-  // 原 formula 雙態 bug:
-  //   1. full-fit 路徑算 fullStack(無 chip space)
-  //   2. overflow 路徑重算 remainder(chip 當 24px 額外空間)
-  //   兩 path 切換時 visible 跳 2(saw)— 因 chip 不被當「stack 內 1 個圓」,
-  //   被當「stack 外額外 chunk」。User 抓 length=4→4、length=5→2+3 = 物理錯。
-  //
-  // **User 物理模型(對齊 MUI AvatarGroup / Primer AvatarStack / Material idiom)**:
-  //   avatar 跟 +N 都是同尺寸圓形 + 同 `--avatar-stack-overlap` overlap → 同 step。空間 W 容
-  //   `slots = 1 + floor((W - avatar) / step)` 個圓。total ≤ slots → 全 avatar 無 chip;
-  //   total > slots → (slots-1) avatar + 1 chip(共 slots 個圓)。
-  //
-  // 物理 saw 性質:length 從 slots 跳到 slots+1 時 visible 從 slots 跳到 slots-1
-  // = delta 1 avatar(同 slots 個圓,只 swap 最後一個 avatar 變 chip)。對齊 user 直覺。
+  // 「+N」算堆疊裡的一個圓,不算外面多出來的一塊(2026-05-16 user 指出:當成外面多的一塊時,4 人露 4 顆、5 人卻只露 2 顆加「+3」)。
+  // 多一個人只會把最後一顆頭像換成「+N」,不會一次少兩顆
   const step = avatarPx - overlapPx
   if (step <= 0) return Math.min(total, 1)
   const slots = 1 + Math.floor((availablePx - avatarPx + FIT_EPSILON_PX) / step)

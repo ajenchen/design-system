@@ -4,7 +4,7 @@
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「以量測為基礎:計算可用寬度,依序放入 Tag,放不下的隱藏。**每一個輸入都量真的,不猜**」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#欄位內搜尋框的寬度 「只有一顆也一樣讓位」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#禁止事項 「Tag 不可被外層 overflow-hidden 裁掉邊框——Tag 自身 shrink + 內部文字 truncate」
- * @implements packages/design-system/src/components/Field/field-controls.spec.md#寬度軸(width: fill / hug) 「三顆放得下就三顆都在,容器(`max-w-full`)真的放不下才收進「+N」」
+ * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「收了幾個都一樣跟外層要「全部露出來」的寬,分到多寬就露幾個、露幾個不改寬」
  * @implements packages/design-system/src/components/Tag/tag.spec.md#邊界案例 「畫面上有「…」就有全文、也多一個 Tab 停點,差不到 1px 也一樣;沒有「…」就都沒有」
  * @gate-contract
  *   保證: 單行 Tag 列(Combobox 文字標籤的檢視 / 唯讀 / 編輯態、PeoplePicker 標籤模式、DataTable 多選格、依內容寬的欄位、AgentPanel 附件列)

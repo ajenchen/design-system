@@ -208,7 +208,7 @@ function useOverflowCount({
   enabled: boolean
   /** (2026-05-07 v15.13)stack avatar 模式傳 0 */
   gap: number
-  /** 2026-05-15 Bug 3 fix:override DOM measurement(PeoplePicker stack 走 formula primitive) */
+  /** 露幾個由外面算好(PeoplePicker 頭像堆疊),這裡不量 */
   visibleCountOverride?: number
   /**
    * 2026-09-30:Tag 後面要留給別的東西的寬 —— Combobox 欄位內搜尋框的量尺(`findInlineSearchMirror`,在容器裡找)。量它、也觀察它:打字變寬就重算,
@@ -265,11 +265,6 @@ function useOverflowCount({
 
 export type OverflowTagShape = 'circle' | 'tag'
 
-// 2026-05-16 fix:overflow chip wrapper 必能跟 tag wrapper 套同 overlap class
-// (per user 物理模型:avatar 和 +N 都是同尺寸圓形 + 同 step)。原 chip wrapper
-// 只有 `shrink-0`,在 stack 模式 「-ml-0.5」 不 apply → chip 不 overlap → 視覺多 22px
-// 額外空間 → length=4→4 / length=5→2+3 saw bug 物理根因。
-// PeoplePicker stack mode pass `'「-ml-0.5」 first:ml-0 relative inline-flex'` 對齊。
 export interface OverflowTagListProps {
   /** 換了就重量:欄位的寬度模式,與右側畫了什麼(唯讀、停用傳模式,編輯傳有沒有清除鈕、轉圈)。標籤沒變、只是右側多了箭頭時,量過的寬已經寫死,不重量就把箭頭擠出去(BL-1356;填滿寬、固定寬一樣) */
   refit?: string
@@ -303,8 +298,7 @@ export interface OverflowTagListProps {
    * (stack 模式的可見數走 `visibleCountOverride` 公式,不經 DOM 量測,負 margin 不影響。)
    */
   tagWrapperClassName?: string
-  /** 2026-05-16 fix:overflow chip 圓形 wrapper 套此 class(stack 模式套 「-ml-0.5」 overlap),
-   *  讓 chip 跟 avatar 同 step 物理 — 避免「chip 多 24px 額外空間」造成 saw transition。*/
+  /** 「+N」外面那一層的 class:頭像堆疊讓它跟頭像疊同樣的量(理由:../PeoplePicker/avatar-stack-overflow.ts) */
   overflowWrapperClassName?: string
   /**
    * Overflow indicator(+N)形狀(2026-05-12 Round 7 fix,user 抓 PeoplePicker stack +N 該圓形):
@@ -314,9 +308,7 @@ export interface OverflowTagListProps {
    */
   overflowShape?: OverflowTagShape
   /**
-   * 2026-05-15 Bug 3 fix:override visible count via formula-based primitive(PeoplePicker stack
-   * 用 `avatar-stack-overflow` primitive deterministic formula 計算 visible,bypass DOM offsetWidth
-   * measurement)。對齊 user 要求的 SSOT:同 cell width 同 overflow 判斷。
+   * 露幾個由外面算好,這裡不量:PeoplePicker 頭像堆疊(../PeoplePicker/avatar-stack-overflow.ts)用。
    */
   visibleCountOverride?: number
 }

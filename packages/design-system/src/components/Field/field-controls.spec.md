@@ -221,7 +221,6 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 - **裝好幾個值的欄位不收 `hug`**(Combobox、PeoplePicker 多選)【AI 推導 2026-12-27;Element Plus 的 Select 從 2.5.0 起預設也是整排寬 <https://element-plus.org/en-US/component/select>】:值有幾個會變,放不下又要收成「+N」,依內容寬就有時貼齊內容、有時不貼齊。寫 `width="hug"` 型別會報錯;執行時還是拿到(JavaScript、繞過型別)就當 `fill`。工具列、並排時給數字;要靠內容決定寬的那一塊,欄位照樣寫 `fill`,由外層收縮。
 - **`hug` 何時不用**:表單(上表 `fill`)、DataTable cell(naked 已 `!h-full` 滿格,cell 寬由 column 管)
 - **欄位內搜尋讓位不改欄寬**:可搜尋欄位打開時,用文字畫的值讓位給搜尋框,原本的寬留在那一格 —— hug 欄位打開前後、打的字沒超過那段值之前欄寬不變,打的字比值寬才跟著長。單選、多選(只選「不限」、PeoplePicker 多人只選 1 位的名字)同一條(規則 `../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」、`../PeoplePicker/people-picker.spec.md` §C;單選實作 `../Select/select.tsx` `CustomSelectTriggerContent`;閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs`)。
-- **多選文字標籤不縮成只剩「+N」**:可見數量的是「全部攤開」那一刻的寬,不受上一次決定影響 —— 三顆放得下就三顆都在,容器(`max-w-full`)真的放不下才收進「+N」;父層再變寬就放回去(規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`)。
 - **一排怎麼分寬由使用端決定,欄位只保證給它多寬就完整顯示多少**【AI 推導 2026-12-27】:欄位不看旁邊放了什麼。標籤與多人欄只跟外層說「最少放得下最寬的一個加『+N』」;外層寫了 `min-w-0` 就照外層,可以壓得更窄。分到的寬裡,標籤與頭像放不下的收成「+N」,不切半、不壓箭頭(`../Combobox/combobox.spec.md`「單行溢出」);收了幾個都一樣跟外層要「全部露出來」的寬,露幾個不會回頭改分到的寬。使用端怎麼寫:
   - 標題預設先縮到 160px;標題本來就比 160px 短時,留它自己的寬,欄位先把標籤收進「+N」(AI 建議、user 2026-12-26 看過圖採納,原話「這兩件都可以嗎？可以」)。最小寬由使用端照 `../../patterns/action-bar/action-bar.spec.md`「搜尋框 / 標題」的「下限」寫:越小越好,縮到那個寬還看得懂就好,每個地方可以不同;沒有特別理由用預設的 160(`flex-1 min-w-40`)。
     - 已知很短的標題 → 寫它自己的短下限,或 `shrink-0` 照自己的字寬;不要照抄 `min-w-40`(會被撐到 160px)。

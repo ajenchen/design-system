@@ -51,8 +51,7 @@ import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 //   - **multi mode** 兩種 displayMode(consumer 自選),**皆 wrap `<Combobox>`**(同 SSOT,
 //     差別在 tagRenderer 視覺):
 //       - **'stack'**(default,baseline 既有視覺)— Avatar 疊合 + `+N` overflow indicator,
-//         不可 wrap。tagRenderer 渲染 avatar stack(visible count 走 shared `avatar-stack-overflow`
-//         primitive deterministic formula,2026-05-15 Bug 3 fix;view 路徑 `<MultiPersonDisplay>` 同 primitive)。
+//         不可 wrap。tagRenderer 渲染 avatar stack(露幾顆:./avatar-stack-overflow.ts,檢視 `<MultiPersonDisplay>` 同一支)。
 //       - **'pill'**(opt-in)— 每人 Tag pill,可 wrap。Wrap `<Combobox tagRenderer>`,
 //         tagRenderer 用 Tag 元件 `avatar` prop SSOT(不塞 children)。
 //         `pillShowAvatar` 控 pill 內是否顯 avatar prefix(default true,false → 純文字 pill)。
@@ -539,12 +538,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   }
 
   // ── multi 'stack' (default) → wraps Combobox 跟 pill mode 同 SSOT,差別在 tagRenderer 視覺。
-  //
-  // **2026-05-15 Bug 3 fix(Claude+Codex Step 5 比稿 consensus)**:visible count 走 shared
-  // `avatar-stack-overflow` primitive deterministic formula(取代 Combobox DOM offsetWidth-based
-  // useOverflowCount + 60px fallback 不 deterministic;60px 頂替 2026-10-13 已拆,useOverflowCount 改住 ../OverflowIndicator/overflow-tag-list.tsx),pass override 給 Combobox bypass internal
-  // measurement。`MultiPersonDisplay`(view path)同 primitive,view + edit 結果一致。
-  // 對齊 user 要求的 SSOT:同 cell width 同 overflow 判斷 + codex Q3 consensus shared primitive。
+  // 露幾顆由 ./avatar-stack-overflow.ts 算(檢視同一支),經 `visibleCountOverride` 給 Combobox;Combobox 自己那支是量文字標籤的
   const handleMultiChange = (next: string[]) => {
     onChange?.(next.map(directory.personOf))
   }
@@ -611,10 +605,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
       tagWrapperClassName={getPeoplePickerTagWrapperClass(selectedKeys.length, searchIn === 'trigger')}
       // 名字讓位之後留下它的寬(搜尋框那一格的量尺;外層貼齊內容時,欄位打開前後欄寬不變 —— spec.md §C open + inline-search 列,2026-10-07 待辦總帳 K4)
       yieldedTagText={soleName}
-      // 2026-05-16 真 root cause fix:overflow chip wrapper 套同 「-ml-0.5」 讓 chip 物理上
-      // 跟 avatar 同 slot(等寬同 step,non-overlapping 多 24px 區塊不再 saw)。對齊 user
-      // 物理模型 directive(avatars 和 +N 都是同尺寸圓形,空間最多容固定數量圓形)+
-      // 相鄰頭像用負 margin 疊放。
+      // 「+N」跟頭像疊同樣的量:./avatar-stack-overflow.ts 把它算成堆疊裡的一個圓
       overflowWrapperClassName="-ml-[var(--avatar-stack-overlap)] first:ml-0 relative inline-flex"
       tagAreaGapPx={0}
       tagAreaPaddingLeftPx={undefined}
@@ -623,8 +614,6 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
       // mode pass `'circle'`(圓形 avatar-shape,跟 avatar 一樣大)。對齊 MultiPersonDisplay readonly path
       // 既有 OverflowIndicator default 'circle' SSOT。
       overflowShape="circle"
-      // 2026-05-15 Bug 3 fix:formula-based visible count override(避免 Combobox DOM measurement +
-      // 60px fallback 不 deterministic)。SSOT in `./avatar-stack-overflow.ts`,view + edit 共用。
       // 只有 1 位 = 頭像 + 名字(spec.md §C),讓位的是名字、頭像留著,不照標籤的規則收成「+1」(收了也一樣是一個圓,沒讓出寬)
       visibleCountOverride={selectedKeys.length === 1 ? 1 : stackVisibleCount ?? (stacks ? stackCount : undefined)}
       // 2026-05-14 I4 fix(per codex+Layer A 共識):hidden items 在 `+N` overflow popover 顯

@@ -177,24 +177,6 @@ function isoToDate(iso: string | null | undefined): Date | undefined {
 const isoKey = (iso: string | null) => String(isoToDate(iso)?.getTime() ?? '')
 const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).join('/')
 
-/**
- * Issue 10 typed input parser(2026-05-10):接 user 自由輸入字串,parse 出 ISO date(YYYY-MM-DD)
- * 或 ISO datetime(YYYY-MM-DDTHH:MM[:SS])。
- *
- * 支援 format:
- *   - `YYYY-MM-DD` / `YYYY/MM/DD` / `YYYY.MM.DD`(ISO + 慣例 separator,明確 parse branch)
- *   - `YYYY-MM-DD HH:MM[:SS]` / `YYYY-MM-DDTHH:MM[:SS]`(datetime,showTime 才接)
- *   - 時間段也認這個語系的上下午(`YYYY/MM/DD 下午2:30`、`2026/07/05 2:30 PM`):顯示跟語系之後輸入框裡就是這種寫法,
- *     解析交給 range-format.ts `parseTimeText`(上下午的字從 Intl formatToParts 反推,不寫死;DATE-TIME(定)2026-11-26)
- *   - native `Date.parse()` fallback(handle 'Mar 12 2025' 等英文 RFC):
- *     年、月、日三段要齊(`typedFallbackDate`),三段之間用哪種分隔都收;缺一段的字(「7/15」「5」「2026/05」)瀏覽器會自己補,一律不合法
- *   - 數字日期的日月順序照 `locale`(BL-1435):先認欄位自己會寫的字(range-format.ts `parseShownDate`,43 個語系都打得回去),
- *     其他寫法(「5.7.2026」「05-07-26」「05/07/2026 2:30 PM」)在日在前的語系先把前兩段對調再交給瀏覽器;照語系讀不合法的(en-GB「12/25/2026」)標錯,不改照美式讀
- *
- * Return:`{ iso, valid }`。Invalid → `valid=false` + `iso=null`,UI 顯 aria-invalid。
- * Partial input(打到一半)→ valid=false 但不顯 error UI(consumer 用 onBlur / Enter 才檢驗)。
- *
- */
 /** 瀏覽器認月份只看前三個字母:「Juli」「octobre」「Mayo」也讀得懂 */
 const TYPED_MONTH = '((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\p{L}*)'
 /** 日期前面的字(星期、「the」)瀏覽器不看;年月日齊不齊、是不是打的那一天照樣要驗 */
@@ -243,6 +225,24 @@ function typedFallbackDate(text: string): Date | null {
   return null
 }
 
+/**
+ * Issue 10 typed input parser(2026-05-10):接 user 自由輸入字串,parse 出 ISO date(YYYY-MM-DD)
+ * 或 ISO datetime(YYYY-MM-DDTHH:MM[:SS])。
+ *
+ * 支援 format:
+ *   - `YYYY-MM-DD` / `YYYY/MM/DD` / `YYYY.MM.DD`(ISO + 慣例 separator,明確 parse branch)
+ *   - `YYYY-MM-DD HH:MM[:SS]` / `YYYY-MM-DDTHH:MM[:SS]`(datetime,showTime 才接)
+ *   - 時間段也認這個語系的上下午(`YYYY/MM/DD 下午2:30`、`2026/07/05 2:30 PM`):顯示跟語系之後輸入框裡就是這種寫法,
+ *     解析交給 range-format.ts `parseTimeText`(上下午的字從 Intl formatToParts 反推,不寫死;DATE-TIME(定)2026-11-26)
+ *   - native `Date.parse()` fallback(handle 'Mar 12 2025' 等英文 RFC):
+ *     年、月、日三段要齊(`typedFallbackDate`),三段之間用哪種分隔都收;缺一段的字(「7/15」「5」「2026/05」)瀏覽器會自己補,一律不合法
+ *   - 數字日期的日月順序照 `locale`(BL-1435):先認欄位自己會寫的字(range-format.ts `parseShownDate`,43 個語系都打得回去),
+ *     其他寫法(「5.7.2026」「05-07-26」「05/07/2026 2:30 PM」)在日在前的語系先把前兩段對調再交給瀏覽器;照語系讀不合法的(en-GB「12/25/2026」)標錯,不改照美式讀
+ *
+ * Return:`{ iso, valid }`。Invalid → `valid=false` + `iso=null`,UI 顯 aria-invalid。
+ * Partial input(打到一半)→ valid=false 但不顯 error UI(consumer 用 onBlur / Enter 才檢驗)。
+ *
+ */
 function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: boolean; locale: string; formatOptions?: Intl.DateTimeFormatOptions }): { iso: string | null; valid: boolean } {
   const trimmed = input.trim()
   if (trimmed === '') return { iso: null, valid: true }  // empty = no value, OK

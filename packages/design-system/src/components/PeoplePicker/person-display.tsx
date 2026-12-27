@@ -239,10 +239,8 @@ function MultiPersonDisplay({
   /** 最多顯示幾個 avatar(不含 +N),預設 3。`measured=true` 時忽略此 prop(改 container width 算)*/
   max?: number
   /**
-   * 2026-05-15 codex Round 5 C+ SSOT fix:`measured=true` 啟動 container-width 量測(取代 hardcode `max ?? 3`)
-   * → view + edit stack 同 algorithm(同 cell width → 同 overflow 判斷),不再 view 用固定 3 vs edit
-   * 用 useOverflowCount。對齊 field-controls.spec.md「共享 contract」(a) 4-mode 共享 renderer contract + user round 3
-   * verbatim「同空間兩判斷點」SSOT directive。預設 false:不在格子裡(寬度不固定)時照 `max ?? 3` 顯示幾顆。
+   * `true` = 照分到的寬露幾顆,跟編輯同一支(./avatar-stack-overflow.ts;field-controls.spec.md「共享 contract」(a),2026-05-15 user verbatim「同空間兩判斷點」)。
+   * 預設 `false`:寬度不固定的地方,照 `max ?? 3` 顯示幾顆。
    */
   measured?: boolean
   /** 傳入時啟用 dismiss(edit mode),callback 接收被移除的 person。只剩 1 人時降階成單人顯示、沒有 ×(people-picker.spec.md §C / §E) */
@@ -255,11 +253,7 @@ function MultiPersonDisplay({
   const emptyDisplay = useFieldEmptyDisplay()
   // 2026-07-05 D3 P1 修(React #310 家族):3 hooks 原在 empty early return 之後 — value 非空↔空
   // 切換時 hook 數 0↔3 變動必 crash(現靠 consumer 三元切換 element type 偶然避開)。hoist 到 return 前。
-  // 2026-05-15 Bug 3 fix(Claude+Codex Step 5 比稿 consensus):消費 shared `avatar-stack-overflow`
-  // primitive。原 inline canvas-based formula 是 dual-implementation 違反 user SSOT「同 cell width 同
-  // overflow 判斷」(edit path 用 Combobox useOverflowCount DOM offsetWidth / view path 用 inline
-  // canvas;以上是 2026-05-15 當時 —— useOverflowCount 2026-10-13 起住 ../OverflowIndicator/overflow-tag-list.tsx、量 getBoundingClientRect)。**抽 primitive 統一**:view + edit 共用 `getAvatarStackVisibleCount` formula。
-  // SSOT in `./avatar-stack-overflow.ts`,M14 mechanical guard 防 future drift。
+  // 露幾顆由 ./avatar-stack-overflow.ts 算,編輯同一支
   const containerRef = React.useRef<HTMLSpanElement>(null)
   const [measuredCount, setMeasuredCount] = React.useState<number | null>(null)
   /** 重算可見數那一刻,焦點在這疊頭像裡的哪裡:在「+N」上 = 前面有幾個停點(放回來的從這一個起);在頭像上 = -1;不在裡面 = null */

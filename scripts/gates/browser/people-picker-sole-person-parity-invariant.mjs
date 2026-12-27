@@ -492,7 +492,6 @@ const pickedRow = (id, show, what, lists) => ({ id, group: 'gone', show, what, r
   }
   return [seen.every((s) => s.ok), seen.map((s) => s.say).join(';')]
 } })
-/** 名單裡出現過「Alice Chen」(紅色照片)之後清掉或換掉,值換成同編號的「Alice Wang」:畫面與表單都是新名,值沒帶照片就用記住的,帶了就用值的 */
 /** 欄位裡照片的底色 */
 const photoColors = (page) => page.evaluate(() => [...document.querySelectorAll('[data-case] [data-field-mode] img')].map((i) => /fill='(\w+)'/.exec(decodeURIComponent(i.src))?.[1] ?? '?').join())
 /** 名單第二列就是他、但名字跟值(Alice Wang)不同;名單比值舊、比值新各量一次,最後點那一列 / 移除 */
@@ -518,6 +517,7 @@ const listedRow = (id, what, multi) => ({ id, group: 'renamed', show: id, what, 
   }
   return [seen.every((s) => s.ok), seen.map((s) => s.say).join(';')]
 } })
+/** 名單裡出現過「Alice Chen」(紅色照片)之後清掉或換掉,值換成同編號的「Alice Wang」:畫面與表單都是新名,值沒帶照片就用記住的,帶了就用值的 */
 // 多選不送原生表單(combobox.tsx 的 name 只掛在觸發欄位上),只有單選比表單送出的字
 const renamedRow = (id, what, submits = false) => ({ id, group: 'renamed', show: id, what, run: async ({ page, d }) => {
   const read = async () => {
@@ -741,7 +741,6 @@ const each = (lists) => lists.reduce((all, [key, values]) => all.flatMap((c) => 
 const TAG_PLACES = each([['mode', ['edit', 'readonly', 'disabled', 'view']], ['width', [120, 400]], ['own', ['fill', 160]]]).filter((c) => c.own === 'fill' || c.width === 400).concat(['edit', 'readonly', 'disabled'].map((mode) => ({ mode, width: 'max-content', own: 'fill' })))
 const FEWER_STEPS = TAG_PLACES.flatMap((c) => [...[[3, 1], [8, 1], [8, 3], [5, 0], [1, 5]].map(([from, to]) => [{ ...c, n: from }, { ...c, n: to }]), [{ ...c, n: 8 }, { ...c, n: 8, wrap: true }]])
 
-/** 標題留多寬:action-bar.spec.md「搜尋框 / 標題」 */
 /** 標籤欄位旁邊有長標題:多寬由瀏覽器分,分到多少就完整露多少。欄位自己不設最窄寬(同 0.1.0-beta.167;要標題先縮,在標題上寫 `flex-1 min-w-40`),分到的比「+N」加箭頭還窄的不算 */
 const tagsBesideRow = { id: 'tags-beside-title', group: 'tags', show: 'late-inside', what: '標籤欄位(Combobox)填滿寬、旁邊有長標題(一個或並排兩個),或寫死寬度:標籤與「+N」都沒壓到右邊的箭頭、箭頭沒被推出外框,看得到的加「+N」就是全部,「+N」右邊空不到再露一個(BL-1270、BL-1356、BL-1297)', run: async ({ page }) => {
   const seen = await page.evaluate(async () => {
@@ -871,8 +870,6 @@ const lateFontRow = { id: 'late-font', group: 'font', show: 'late-inside', what:
   return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 6).join(';')}` : `${cells} 格都對`]
 } }
 
-/** 沒有標籤的欄位包在使用端寫了 `min-width: 0` 的一排(或兩排)裡、外面有長標題:標題先讓,箭頭與圖示都在外框裡、不凸出那一排。有標籤的由 takeHugRoom 分寬,不在這一列 */
-/** 最窄寬碰不到的欄位(旁邊沒有東西的;表格的儲存格)不必壓扁那幾排來量:量一次就逼瀏覽器排版幾次,欄位或列數一多打開就慢 */
 /** 尺寸通知照觀察器建立的先後送:替欄位守最窄寬的排在標籤列前面時,標籤列接著改寬,前面看過的那一層就送不完 */
 const jumpQuiet = async ({ page }) => {
   const [loops, cells] = await page.evaluate(async () => {
