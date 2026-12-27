@@ -2690,6 +2690,30 @@
       "seenIn": "stories|design-system-components-appshell-設計規格--shell-snapshot",
       "change": "0.1.0-beta.168 BL-1450 不截字的標題遇到沒有空白的長字會斷行",
       "reason": "設定不截字的 ItemContent(item-anatomy.tsx;用在名片的名字、外框範例裡議題詳情的標題)多一條斷行:沒有空白的長字在字中斷行,不再畫到外面。這些範例看到的是議題標題,字放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。比 class 前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^relative flex (?:min-h-0 )?(?:min-w-0 )?flex-col overflow-clip(?=\\s|$)",
+      "replacement": "relative flex flex-col overflow-hidden",
+      "seenIn": "stories|design-system-components-appshell-展示--aside-footer-composer",
+      "change": "0.1.0-beta.168 BL-1450 表單驗證不再把外殼捲走",
+      "reason": "捲動區的外框(scroll-area.tsx)改用程式也捲不動的裁切,同時補回彈性項目可以縮到 0(scroll-area.spec.md「邊界案例」)。沒捲動時畫面一樣;比 class 前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^relative (h-svh )?(?:min-h-0 )?w-full (?:min-w-0 )?overflow-clip bg-canvas(?=\\s|$)",
+      "replacement": "relative $1w-full overflow-hidden bg-canvas",
+      "seenIn": "stories|design-system-components-appshell-展示--aside-footer-composer",
+      "change": "0.1.0-beta.168 BL-1450 表單驗證不再把外殼捲走",
+      "reason": "AppShell 根節點(app-shell.tsx)同一個改法(app-shell.spec.md「水平捲動」)。沒捲動時畫面一樣;比 class 前先換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^flex flex-wrap (?=items-center (?:justify-end )?gap-2 shrink-0 border-t border-divider(?:\\s|$))",
+      "replacement": "flex ",
+      "seenIn": "stories|design-system-components-appshell-展示--aside-footer-composer",
+      "change": "0.1.0-beta.168 BL-1450 浮層頁尾放不下時按鈕換到下一行",
+      "reason": "頁尾容器(overlay-surface.tsx SurfaceFooter)多一條「放不下就換行」。這些範例的按鈕都放得下,畫面不變;實量:位置、style、像素都 0,只有 class 變。比 class 前先換回基準的寫法,其餘差異照算"
     }
   ],
   "added": [
