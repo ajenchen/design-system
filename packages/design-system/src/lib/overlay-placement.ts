@@ -120,11 +120,10 @@ export function resolvePlacement(o: Options, reference: OverlayReference, size: 
   const fallback = judgesSide(o)
     ? sideFallbackPlacement({ anchor: reference.rect, size, viewport, side: o.side, align, sideOffset: o.sideOffset, padding, container })
     : null
-  if (fallback && o.lockedSide) {
-    const offsets = lockedSideOffsets({ placement: fallback, locked: o.lockedSide, anchor: reference.rect, size, viewport, padding })
-    return { side: o.side, align: o.align, ...offsets, fallbackSide: fallback.side }
+  if (fallback) {
+    const placed = o.lockedSide ? { side: o.side, align: o.align, ...lockedSideOffsets({ placement: fallback, locked: o.lockedSide, anchor: reference.rect, size, viewport, padding }) } : fallback
+    return { ...placed, fallbackSide: fallback.side }
   }
-  if (fallback) return { ...fallback, fallbackSide: fallback.side }
   const side = opensVertically(o) ? verticalSide({ anchor: reference.rect, size, side: o.side, sideOffset: o.sideOffset, padding }) : o.side
   return align !== o.align || side !== o.side ? { side, align, sideOffset: o.sideOffset } : null
 }
@@ -230,11 +229,12 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, attach, evaluate, unwatch])
   React.useEffect(() => unwatch, [unwatch])
   const moved = active ? placement : null
+  const used = moved ?? options // 判出來的擺法三個值一定都有
   return {
     placement: moved,
     attach,
     contentProps: {
-      side: moved?.side ?? side, align: moved?.align ?? align, sideOffset: moved?.sideOffset ?? sideOffset,
+      side: used.side, align: used.align, sideOffset: used.sideOffset,
       avoidCollisions, collisionPadding: options.collisionPadding, 'data-side-fallback': moved?.fallbackSide,
     },
   }
