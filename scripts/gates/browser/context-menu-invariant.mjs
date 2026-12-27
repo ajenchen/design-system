@@ -5,6 +5,7 @@
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#開在哪裡 「貼著視窗邊時推回離邊 8,同左鍵開的 DropdownMenu」
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#禁止事項 「- ❌ 動作**只**放在右鍵裡 —— 觸控、鍵盤、不知道有右鍵的人都找不到;同一組動作另有看得到的入口」
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#結構 「- **在本體自己的動作鈕(`⋯`)上按右鍵,也開本體的右鍵選單**,位置同按在本體上」
+// @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#結構 「- **觸發區裡打開的浮層不算觸發區**:`⋯` 的選單開著時,在它的項目上按右鍵、長按、按 `Shift+F10`,那份選單照開著,背後那一列的右鍵選單不開」
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#邊界案例 「- **打開選單的那一下放開,不選項目**」
 // @implements packages/design-system/src/components/ContextMenu/context-menu.spec.md#怎麼收起 「同 DropdownMenu「鍵盤操作」與「A11y 預設」(`Esc` 只關最內層、`Tab` 收起全部並往下走、選了項目收起、點外面收起)」
 // @font-independent: Range 只取 FP 那一題檔案列檔名字的左緣,比的是字左緣離列左緣的距離(兩則範例同一套字型);字靠左排,左緣不隨字寬變,不依賴中文字寬(BL-276;判準見 scripts/lib/cjk-font-probe.mjs 檔頭)
@@ -21,7 +22,8 @@
 //   SX 動作鈕畫在本體外面的兩個元件(分頁 inlineAction、側欄列 inlineActions;lib/context-menu-relay.ts):真滑鼠右鍵按在第二個分頁的 ⋯ / 側欄列的 ⋯ ——
 //      開一份右鍵選單、瀏覽器的 contextmenu 被擋、位置同按在本體上(分頁:底 + 8、左緣對齊分頁;側欄列:指標旁),⋯ 自己的選單沒開、選中的分頁沒變;
 //      Esc 後焦點 = 那顆 ⋯(按下時擋掉瀏覽器自己的聚焦 = Safari / macOS Firefox 點按鈕不聚焦的樣子,所以量到的是選單記得的開啟者,不是瀏覽器剛好聚焦在那裡)。
-//      左鍵打開 ⋯ 自己的選單後,在它的項目上按右鍵 → 不算按在分頁上:那份選單還開著、contextmenu 沒被擋(選單傳送到 body,React 仍把事件往上送)
+//   SM ⋯ 自己的選單開著時,在它的第一個項目上按右鍵、按 Shift+F10、觸控長按(檔案列三種;表格列長按;分頁、側欄列右鍵)→ 那份選單還開著、
+//      背後那一列的右鍵選單一次都沒開過(選單傳送到 body,React 仍把事件往上送;開過就算,因為右鍵那一種開了又馬上收掉,最後看是兩份都不見)
 //   A  `anchor="trigger"`(「檢視分頁右鍵」的分頁、AgentPanel「展示 › Fab」的浮動鈕):真滑鼠右鍵(點在偏左上的位置)與 Shift+F10 都對齊觸發區 ——
 //      分頁:選單上緣 = 分頁底 + 8、左緣 = 分頁左緣;浮動鈕(視窗右下,下面放不下):選單底 = 鈕頂 − 8、右緣 = 鈕右緣(各 ±1.5)
 //   AM 選單開著時把觸發區推走(BL-1310):分頁 = 頁面上方插進 50px;浮動鈕 = 視窗矮 60px、再拉大 120×120px 檔案列用 Shift+F10 開(錨點 = 焦點那顆鈕)= 上方插進 50px ——
@@ -244,6 +246,8 @@ function scanSource(root = ROOT) {
 // ── 判定(純函式)──
 /** --control 模式不量 B / BD(錨點釘在 (0,0),選單不在指標旁)的標記;主模式不會出現 */
 export const NOT_MEASURED = 'not-measured-in-control'
+/** SM 量的格子:哪一種列 × 怎麼按 */
+const IN_MENU_CELLS = ['檔案列 右鍵', '檔案列 Shift+F10', '檔案列 長按', '表格列 長按', '分頁 右鍵', '側欄列 右鍵']
 const near = (a, b, tol) => typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= tol
 /** @returns {string[]} 不符的那幾條 */
 export function judge(m) {
@@ -268,9 +272,13 @@ export function judge(m) {
   }
   if (m.outside?.分頁 !== NOT_MEASURED) {
     if (m.outside?.分頁?.selected !== TABS_OK) bad.push(`SX 在分頁的 ⋯ 上按右鍵,選中的分頁變了「${m.outside?.分頁?.selected}」≠「${TABS_OK}」`)
-    const o = m.outside?.項目
-    if (!o?.opened) bad.push('SX 儀器失效:左鍵打不開分頁 ⋯ 自己的選單')
-    else if (!o.kept || o.prevented) bad.push(`SX 在 ⋯ 自己的選單的項目上按右鍵,被當成按在分頁上(那份選單${o.kept ? '還開著' : '收掉了'}、瀏覽器自己的 contextmenu ${o.prevented ? '被擋' : '沒被擋'};應:還開著、沒被擋)`)
+  }
+  if (m.inMenu !== NOT_MEASURED) {
+    for (const cell of IN_MENU_CELLS) {
+      const o = m.inMenu?.[cell]
+      if (!o?.opened) bad.push(`SM 儀器失效:${cell} —— 打不開 ⋯ 自己的選單`)
+      else if (!o.kept || o.bodyOpens !== 0) bad.push(`SM ${cell}:按在 ⋯ 自己的選單的項目上,被當成按在背後那一列(那份選單${o.kept ? '還開著' : '收掉了'}、背後的右鍵選單開過 ${o.bodyOpens} 次;應:還開著、0 次)`)
+    }
   }
   if (triggerState) bad.push('Z1 ContextMenuTrigger 寫了 data-state / data-disabled(會蓋掉 asChild 子元素自己的狀態)')
   if (stacked?.length) bad.push(`Z2 TooltipTrigger 在外側包另一個觸發層(內層的 open 被蓋):${stacked.join(', ')}`)
@@ -455,8 +463,8 @@ const GOOD = {
   outside: {
     分頁: { dots: '更多', open: true, prevented: true, menus: 1, ownOpen: false, left: 84, top: 56, wantLeft: 84, wantTop: 56, focus: '更多', selected: 'active,inactive,inactive' },
     側欄列: { dots: '更多', open: true, prevented: true, menus: 1, ownOpen: false, left: 222, top: 20, wantLeft: 222, wantTop: 20, focus: '更多' },
-    項目: { opened: true, kept: true, prevented: false },
   },
+  inMenu: Object.fromEntries(IN_MENU_CELLS.map((cell) => [cell, { opened: true, kept: true, bodyOpens: 0 }])),
   triggerState: false,
   stacked: [],
   relay: { landed: '客戶訪談逐字稿.docx 的更多動作', expected: '客戶訪談逐字稿.docx 的更多動作', emptyLanded: '上傳檔案', emptyExpected: '上傳檔案' },
@@ -483,11 +491,16 @@ const TABLE = [
       ['分頁的 ⋯ 上按右鍵,Esc 後焦點不在 ⋯', sx('分頁', { focus: 'BODY' }), false],
       ['分頁的 ⋯ 上按右鍵,選中的分頁換了', sx('分頁', { selected: 'inactive,active,inactive' }), false],
       ['找不到側欄列的 ⋯(儀器失效)', sx('側欄列', null), false],
-      ['在 ⋯ 自己的選單的項目上按右鍵,那份選單收掉了', sx('項目', { kept: false }), false],
-      ['在 ⋯ 自己的選單的項目上按右鍵,瀏覽器的 contextmenu 被擋', sx('項目', { prevented: true }), false],
-      ['⋯ 自己的選單左鍵打不開(儀器失效)', sx('項目', { opened: false }), false],
     ]
   })(),
+  ...IN_MENU_CELLS.flatMap((cell) => {
+    const sm = (patch) => ({ ...GOOD, inMenu: { ...GOOD.inMenu, [cell]: { ...GOOD.inMenu[cell], ...patch } } })
+    return [
+      [`SM ${cell}:⋯ 自己的選單收掉了`, sm({ kept: false }), false],
+      [`SM ${cell}:背後的右鍵選單開過`, sm({ bodyOpens: 1 }), false],
+      [`SM ${cell}:⋯ 自己的選單打不開(儀器失效)`, sm({ opened: false }), false],
+    ]
+  }),
   ['Shift+F10 開不了', { ...GOOD, key: { ...GOOD.key, open: false } }, false],
   ['右鍵打開就反白第一項(焦點進第一項,BL-386)', { ...GOOD, point: { ...GOOD.point, landing: { onMenu: false, highlighted: 1 } } }, false],
   ['右鍵打開焦點留在原處(沒進選單)', { ...GOOD, point: { ...GOOD.point, landing: { onMenu: false, highlighted: 0 } } }, false],
@@ -939,7 +952,7 @@ try {
   m.esc = { open: await isOpen(), focus: await focusName(), expected: '清單' }
 
   // SX:⋯ 畫在本體外面的兩個元件
-  m.outside = { 分頁: NOT_MEASURED, 側欄列: NOT_MEASURED, 項目: null }
+  m.outside = { 分頁: NOT_MEASURED, 側欄列: NOT_MEASURED }
   if (!CONTROL) {
     const watchPress = () => pg.evaluate(() => {
       window.__cmPrevented = null
@@ -970,20 +983,45 @@ try {
         ...(name === '分頁' ? { wantLeft: bodyBox.left, wantTop: bodyBox.bottom + 8 } : { wantLeft: x + 2, wantTop: y }),
       }
     }
-    const DOTS = '#storybook-root button[aria-label="檢視「清單」的更多動作"]'
-    await open('view-tabs', DOTS)
-    await watchPress()
-    const dots = await rectOf(DOTS)
-    await pg.mouse.click(Math.round(dots.left + dots.width / 2), Math.round(dots.top + dots.height / 2))
-    const opened = await waitMenu(true)
-    await settle()
-    const item = await rectOf(`${OPEN_MENU} [role="menuitem"]`)
-    if (item) await pg.mouse.click(Math.round(item.left + item.width / 2), Math.round(item.top + item.height / 2), { button: 'right' })
-    await pg.evaluate(() => new Promise((done) => { let n = 12; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
-    // 看 ⋯ 自己的選單還在不在,不看分頁的有沒有開著:當成按在分頁上時,分頁的選單開了又馬上收掉,兩份都不見
-    m.outside.項目 = { opened: opened && !!item, ...await pg.evaluate((own) => ({ kept: document.querySelector(own)?.getAttribute('aria-expanded') === 'true', prevented: window.__cmPrevented }), DOTS) }
-    await pg.keyboard.press('Escape')
-    await waitMenu(false)
+  }
+
+  // SM:⋯ 自己的選單開著,按在它的項目上
+  m.inMenu = CONTROL ? NOT_MEASURED : {}
+  if (!CONTROL) {
+    const DOTS = {
+      檔案列: ['file-list', `[data-probe="file-list"] [aria-label="${FILE2.replace(/^開啟 /, '')} 的更多動作"]`],
+      表格列: ['table-rows', '[data-probe="order-table"] [data-row-index] [aria-label="訂單 #1044 的更多動作"]'],
+      分頁: ['view-tabs', '#storybook-root button[aria-label="檢視「清單」的更多動作"]'],
+      側欄列: ['sidebar-row-action-probe', '#storybook-root button[aria-label="「Q3 設計改版」的更多動作"]'],
+    }
+    for (const cell of IN_MENU_CELLS) {
+      const [name, how] = cell.split(' ')
+      const [story, dots] = DOTS[name]
+      await open(story, dots)
+      await pg.evaluate(() => {
+        window.__cmBodyOpens = 0
+        new MutationObserver((list) => { for (const x of list) if (x.target.getAttribute('data-context-menu-state') === 'open') window.__cmBodyOpens++ })
+          .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-context-menu-state'] })
+      })
+      // 用鍵盤打開:焦點落在第一項,Shift+F10 才按得到;滑過才出現的 ⋯ 也按得到
+      await pg.focus(dots)
+      await pg.keyboard.press('Enter')
+      const opened = await waitMenu(true)
+      await settle()
+      const item = await rectOf(`${OPEN_MENU} [role="menuitem"]`)
+      if (!opened || !item) { m.inMenu[cell] = { opened: false }; continue }
+      const at = { x: Math.round(item.left + item.width / 2), y: Math.round(item.top + item.height / 2) }
+      if (how === '右鍵') await pg.mouse.click(at.x, at.y, { button: 'right' })
+      else if (how === 'Shift+F10') await pg.keyboard.press('Shift+F10')
+      else {
+        await pg.evaluate(async ([sel, x, y]) => {
+          document.querySelector(`${sel} [role="menuitem"]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y }))
+          await new Promise((res) => setTimeout(res, 800)) // 固定等待:被驗的手勢:手指按住 800ms
+        }, [OPEN_MENU, at.x, at.y])
+      }
+      await pg.evaluate(() => new Promise((done) => { let n = 12; const tick = () => (n-- ? requestAnimationFrame(tick) : done()); tick() }))
+      m.inMenu[cell] = { opened: true, ...await pg.evaluate((own) => ({ kept: document.querySelector(own)?.getAttribute('aria-expanded') === 'true', bodyOpens: window.__cmBodyOpens }), dots) }
+    }
   }
 
   // K + T:Shift+F10 / Tab

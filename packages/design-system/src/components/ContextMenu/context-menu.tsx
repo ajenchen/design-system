@@ -27,10 +27,12 @@ import { DROPDOWN_MENU_MIN_WIDTH_PX, DropdownMenu, DropdownMenuContent, Dropdown
 import { MenuOpenerOverrideContext, ignoreOpeningRelease } from '@/design-system/components/DropdownMenu/dropdown-menu-keyboard'
 import { OVERLAY_POINTER_OFFSET, OVERLAY_SIDE_OFFSET } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { contextMenuLandedOnBody } from '@/design-system/lib/context-menu-relay'
 import { returnFocusToOpener, setAnchorOpener } from '@/design-system/lib/overlay-focus-return'
 import { useRegisterOverlayNode } from '@/design-system/lib/overlay-density'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
+import { pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { STILL_FRAMES, watchShift } from '@/design-system/lib/watch-shift'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 
@@ -256,8 +258,8 @@ const claimedEvents = new WeakSet<Event>()
 function closestFocusableWithin(target: Element, region: Element): HTMLElement | null {
   const hit = target.closest<HTMLElement>(FOCUSABLE)
   if (!hit || hit.matches(':disabled')) return null
-  // 在觸發區外面還收得到右鍵的:本體把自己的動作鈕畫在外面、轉交過來(lib/context-menu-relay.ts)→ 開啟者是那顆鈕;傳送出去的選單項目不算
-  return region.contains(hit) || (!region.contains(target) && !hit.closest('[role="menu"]')) ? hit : null
+  // 在觸發區外面還收得到右鍵的:本體把自己的動作鈕畫在外面、轉交過來(lib/context-menu-relay.ts)→ 開啟者是那顆鈕
+  return region.contains(hit) || !region.contains(target) ? hit : null
 }
 /** 此刻握著焦點的元素(在 body、在別的選單裡 = 沒有) */
 function activeOpener(doc: Document): HTMLElement | null {
@@ -297,7 +299,8 @@ const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerP
 
     const handleContextMenu = (event: React.MouseEvent<HTMLSpanElement>) => {
       onContextMenu?.(event)
-      if (disabled || event.defaultPrevented) return
+      // 三種打開方式都只認按在觸發區上的:觸發區裡的 `⋯` 打開的選單、提示畫在 body,React 仍把那裡的事件往上送(同左鍵的 pressLandedInDom)
+      if (disabled || event.defaultPrevented || !contextMenuLandedOnBody(event)) return
       event.preventDefault() // 不出瀏覽器自己的右鍵選單;外層的觸發區看到 defaultPrevented 就不開
       const pending = press.current
       clearPress()
@@ -319,7 +322,7 @@ const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerP
       onKeyDown?.(event)
       if (disabled || event.defaultPrevented) return
       const menuKey = event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey)
-      if (!menuKey) return
+      if (!menuKey || !pressLandedInDom(event)) return
       // 擋掉瀏覽器自己的右鍵選單(Windows);外層的觸發區看到 defaultPrevented 就不開
       event.preventDefault()
       openAtElement(event.target instanceof HTMLElement ? event.target : event.currentTarget, event.currentTarget)
@@ -331,7 +334,7 @@ const ContextMenuTrigger = React.forwardRef<HTMLSpanElement, ContextMenuTriggerP
       swallowClick.current = false
       clearPress()
       // 只認觸控 / 筆;不看 defaultPrevented(入口鈕這類自己會 preventDefault 的拖曳鈕,長按照樣要開)
-      if (disabled || event.pointerType === 'mouse') return
+      if (disabled || event.pointerType === 'mouse' || !pressLandedInDom(event)) return
       if (claimedEvents.has(event.nativeEvent)) return
       claimedEvents.add(event.nativeEvent)
       const { clientX: x, clientY: y } = event

@@ -320,7 +320,20 @@ export const SidebarRowActionProbe: Story = {
             <SidebarMenuItem>
               <ContextMenu>
                 <ContextMenuTrigger asChild>
-                  <SidebarMenuButton startIcon={Folder} data-probe="sidebar-row" inlineActions={[{ icon: MoreVertical, label: '「Q3 設計改版」的更多動作', onClick: () => {} }]}>
+                  <SidebarMenuButton
+                    startIcon={Folder}
+                    data-probe="sidebar-row"
+                    inlineActionsSlot={
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <ItemInlineActionButton icon={MoreVertical} aria-label="「Q3 設計改版」的更多動作" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                          <DropdownMenuItem startIcon={Pencil}>重新命名</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    }
+                  >
                     Q3 設計改版
                   </SidebarMenuButton>
                 </ContextMenuTrigger>
