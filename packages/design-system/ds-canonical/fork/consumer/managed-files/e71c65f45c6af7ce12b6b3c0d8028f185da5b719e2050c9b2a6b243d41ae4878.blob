@@ -201,7 +201,7 @@ export function discoverBuiltApps(appsDir = APPS_DIR) {
 // 第三方授權聲明(BL-778;規則正本 = DS third-party-licenses.md「規則」:對外散布的建置產物打包了第三方程式就要附聲明)。
 // 只看用 `vite build` 打包 DS 的網頁 app 建出來的 dist:沒有 THIRD_PARTY_NOTICES.txt、是空的、或共用外掛寫的那一份跟已安裝的 DS
 // 對不上(版本 / 聲明全文)→ 一筆 third-party-notices,併進同一份欠債清單:聲明由部署端另附這類情況用 --record 寫明是誰、為什麼。
-// 逐套件齊不齊、授權種類可不可以隨產物散布,由外掛在建置當下判(不合就中止建置);產品自製的聲明檔只看在不在,內容由產品負責。
+// 逐套件齊不齊、授權種類可不可以隨產物散布,由外掛在建置當下判(不合就印警告、在聲明檔標「需要人工確認」;傳 strict 才中止);產品自製的聲明檔只看在不在,內容由產品負責。
 const NOTICES_RULE = 'third-party-notices'
 export function buildNoticesViolations(appPath) {
   const manifest = resolveA11yStaticFile(appPath, '/package.json')

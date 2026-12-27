@@ -8,11 +8,11 @@
 
 共用 preset 內建的 `third-party-notices` 外掛(`sharedAddons` 裡的 `@qijenchen/storybook-config/addons/third-party-notices/preset`;原始碼 `addons/third-party-notices/preset.ts` 與 `addons/third-party-notices/plugin.ts`)在建置時自動做這些事:
 
-1. 在建置輸出根目錄寫 `THIRD_PARTY_NOTICES.txt`:預覽實際打包進去的每一個第三方套件(JS、CSS、字型圖片等資產;CSS 也沿 `@import` / `@plugin` 找,所以 Tailwind 編譯時內嵌的 `tailwindcss`、`tw-animate-css` 也算),加上管理介面的 Storybook 本體與各外掛,逐一列出名稱、版本、授權、版權行、在建置裡的檔、原始碼位置與授權全文。全文先用套件自帶的授權檔與 `NOTICE` 檔;套件沒附授權檔時用本套件 `addons/third-party-notices/licenses/` 裡上游同版 git tag 的授權檔,同版找不到才用 package.json 授權欄的 SPDX 標準全文加 author 版權行,並寫明全文來源。
+1. 在建置輸出根目錄寫 `THIRD_PARTY_NOTICES.txt`:預覽實際打包進去的每一個第三方套件(JS、CSS、字型圖片等資產;CSS 也沿 `@import` / `@plugin` 找,所以 Tailwind 編譯時內嵌的 `tailwindcss`、`tw-animate-css` 也算),加上管理介面的 Storybook 本體與各外掛,逐一列出名稱、版本、授權、版權行、在建置裡的檔、原始碼位置與授權全文。全文先用套件自帶的授權檔與 `NOTICE` 檔;套件沒附授權檔時用本套件 `addons/third-party-notices/licenses/` 裡上游同版 git tag 的授權檔,同版找不到才用 package.json 授權欄的 SPDX 標準全文加 author 版權行(套件沒寫 author 就寫「套件沒有提供版權行」並附 npm 頁面),並寫明全文來源。
 2. 字型(例:Storybook 介面用的 Nunito Sans)讀字型自己的 name 表,列出版權行、授權與檔名,附 OFL-1.1 全文。
 3. axe-core 的檔最前面加一行原始碼位置(GitHub 對應版本的 tag 與 npm 該版頁面),原檔頭一字不動。
 
-清單、版本與授權檔都從建置當下實際打包進去的那一份套件讀,不寫死。若缺少授權全文、無法核對散布義務或寫入後讀回的聲明不符，建置會停止並指出原因。`THIRD_PARTY_NOTICES.txt` 要跟著其他檔一起部署。用 `{ ...preset }` 或 `sharedAddons` 就會自動帶到;自己另列 `addons` 時要把這個 preset 一起列進去。外掛另外把建置的模組清單寫在 `node_modules/.cache/qijenchen-third-party-notices/`(不進建置產物),給檢查用。
+清單、版本與授權檔都從建置當下實際打包進去的那一份套件讀,不寫死。遇到缺少授權全文、授權不在可自動核對的清單這類情況，建置照樣完成：畫面印出警告，`THIRD_PARTY_NOTICES.txt` 開頭與那個套件的一節標「Needs manual review (需要人工確認)」並寫原因，散布前請逐條確認。想改成直接中止，傳 `strict: true`（Storybook 寫在這個 preset 的 `options`，Vite 寫成 `thirdPartyNoticesPlugin({ strict: true })`）。寫入後讀回的聲明不符時一律停止。`THIRD_PARTY_NOTICES.txt` 要跟著其他檔一起部署。用 `{ ...preset }` 或 `sharedAddons` 就會自動帶到;自己另列 `addons` 時要把這個 preset 一起列進去。外掛另外把建置的模組清單寫在 `node_modules/.cache/qijenchen-third-party-notices/`(不進建置產物),給檢查用。
 
 一般 Vite 網站要隨建置附上聲明時，在 `vite.config.ts` 加入同一個外掛。既有 Storybook preset 已載入，不要再加一次。
 
