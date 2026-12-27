@@ -6,6 +6,7 @@ import * as React from 'react'
  * 值由元件自己記,原生 reset 動不到它、也不發 change,所以要自己聽(field-controls.spec.md「有值」怎麼判)。
  * - 掛在表單外層,不掛在表單上:表單上的監聽都跑完才輪到這裡,看得到 reset 有沒有被取消(`preventDefault`),取消就不動。
  *   有人擋住往上傳(`stopPropagation`,產品的 `onReset` 常見)時到不了外層 → 表單自己身上那一支等這一下跑完再補。
+ *   這時 Radix(@radix-ui/utils 0.0.8 起)也等這一下跑完才放回:我們的掛在 capture、先排先補,同一下排的都跑完之前還算在重設(`late`)。
  * - Radix 的 Checkbox、Switch、RadioGroup、Slider 自己也聽 reset,放回的是「掛上當時」的值,切過檢視或換過預設值之後就不是現在的預設;
  *   用它們的元件在 reset 期間不收它回報的值(`isFormResetting`)。
  * - 純顯示時沒有表單元素可以問,沿用最後一次所在的表單:檢視時重設、切回編輯的同一次更新裡重設,都有人在聽。
@@ -34,15 +35,24 @@ export function useFormReset(node: React.RefObject<Element | null>, onReset: (()
       seen = event
       if (!event.defaultPrevented) latest.current?.()
     }
-    const putBackLater = (event: Event) => { setTimeout(() => putBack(event)) }
+    const putBackLater = (event: Event) => {
+      setTimeout(() => {
+        late = true
+        setTimeout(() => { late = false }) // 比這一下裡排的都晚
+        putBack(event)
+      })
+    }
     root.addEventListener('reset', putBack)
-    form.addEventListener('reset', putBackLater)
+    form.addEventListener('reset', putBackLater, true)
     return () => {
       root.removeEventListener('reset', putBack)
-      form.removeEventListener('reset', putBackLater)
+      form.removeEventListener('reset', putBackLater, true)
     }
   }, [node, enabled, remountKey, formId])
 }
 
-/** @internal 正在處理表單 reset 事件嗎 —— Radix 在這時候回報的值用它擋掉(見上) */
-export const isFormResetting = () => typeof window !== 'undefined' && window.event?.type === 'reset'
+/** 表單重設的那一下剛跑完,晚到的還在補(見 `putBackLater`) */
+let late = false
+
+/** @internal 正在處理表單重設嗎 —— Radix 在這時候回報的值用它擋掉(見上)。晚到的是計時器叫的,手上沒有事件;有事件的是使用者操作,照收 */
+export const isFormResetting = () => typeof window !== 'undefined' && (window.event ? window.event.type === 'reset' : late)

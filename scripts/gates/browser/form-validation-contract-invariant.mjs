@@ -118,6 +118,7 @@
  *     下一列的筆。DataTable 在表頭另畫一份隱形的列尾按鈕量寬,同一顆筆有兩份;找到看不見的那一份就搬不動,焦點掉到對話框或頁面上。
  *   T-early(BL-1247):頁面一掛上就發通知、寫在 <Toaster> 前面 → 畫面有、朗讀區也補念(toast.spec.md「A11y 預設」);
  *   F-reset-*(BL-1248、BL-1250):只給預設值的九種欄位(RESET_KINDS),改過 / 切過檢視 / 換過預設值之後表單重設 → 回到現在的預設值;重設被取消就不動;
+ *   F-reset-late:重設被擋住往上傳時,晚一步才到的回報也認得出是重設,同時的點擊不算(新版 Radix 等這一下跑完才放回);
  *   T-format(BL-976;分享名單的邀請欄,`<form>` 裡放 `type="email"`):打錯 Email 按「邀請」→ 字在欄位下方、焦點回那一欄、沒有 Toast,
  *     瀏覽器自己的驗證沒有插手;一改錯誤就消失;改對按 Enter 寄出 → 跳 Toast、清空,離開空白的欄位不報錯(邀人不是必填)。
  *     瀏覽器的提示畫在頁面外、量不到;它插手時先對那一欄發 invalid 事件、submit 就不發了 → 數這個事件。
@@ -309,7 +310,7 @@ const MUTANTS = [
     what: '不管 reset 有沒有被取消都放回預設值',
     file: RESET_FILE,
     resetOnly: true,
-    expectRed: RESET_KINDS.map((kind) => `F-reset-${kind}`),
+    expectRed: [...RESET_KINDS.map((kind) => `F-reset-${kind}`), 'F-reset-late'],
     apply: (src) => replaceOnce(src, /if \(!event\.defaultPrevented\) /, ''),
   },
   {
@@ -317,8 +318,8 @@ const MUTANTS = [
     what: 'reset 被 stopPropagation 擋住往上傳時沒人補',
     file: RESET_FILE,
     resetOnly: true,
-    expectRed: RESET_KINDS.map((kind) => `F-reset-${kind}`),
-    apply: (src) => replaceOnce(src, /form\.addEventListener\('reset', putBackLater\)/, 'void 0'),
+    expectRed: [...RESET_KINDS.map((kind) => `F-reset-${kind}`), 'F-reset-late'],
+    apply: (src) => replaceOnce(src, /form\.addEventListener\('reset', putBackLater, true\)/, 'void 0'),
   },
   {
     id: 'form-reset-form-id-ignored',
@@ -334,7 +335,23 @@ const MUTANTS = [
     file: RESET_FILE,
     resetOnly: true,
     expectRed: RADIX_RESET_KINDS.map((kind) => `F-reset-${kind}`),
-    apply: (src) => replaceOnce(src, /window\.event\?\.type === 'reset'/, 'false'),
+    apply: (src) => replaceOnce(src, /window\.event\.type === 'reset'/, 'false'),
+  },
+  {
+    id: 'form-reset-late-missed',
+    what: 'reset 被擋住往上傳時,晚一步才到的回報照收(0.1.0-beta.168 前;新版 Radix 會通知使用端兩次)',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: ['F-reset-late'],
+    apply: (src) => replaceOnce(src, /window\.event\.type === 'reset' : late\)/, "window.event.type === 'reset' : false)"),
+  },
+  {
+    id: 'form-reset-late-eats-clicks',
+    what: '晚一步那段時間連使用者的操作也不收',
+    file: RESET_FILE,
+    resetOnly: true,
+    expectRed: ['F-reset-late'],
+    apply: (src) => replaceOnce(src, /window\.event \? window\.event\.type === 'reset' : late/, "window.event?.type === 'reset' || late"),
   },
   {
     id: 'toast-early-dropped',
@@ -1025,6 +1042,7 @@ import { Slider } from '@/design-system/components/Slider/slider'
 import { Rating } from '@/design-system/components/Rating/rating'
 import { Switch } from '@/design-system/components/Switch/switch'
 import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-reset'
 import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
@@ -1382,6 +1400,18 @@ function ResetForm({ kind }) {
     </div>
   )
 }
+// F-reset-late:照新版 Radix(@radix-ui/utils 0.0.8 addFormResetListener)排 —— 重設被擋住往上傳時,等這一下跑完才回報。鎖檔版本是舊的寫法,也量得到
+function LateReset() {
+  const form = React.useRef(null), field = React.useRef(null), other = React.useRef(null)
+  React.useEffect(() => {
+    const report = () => { setTimeout(() => { window.__late.push('回報 ' + isFormResetting()); other.current.click() }) }
+    form.current.addEventListener('reset', report)
+    return () => form.current?.removeEventListener('reset', report)
+  }, [])
+  useFormReset(field, () => { window.__late.push('放回') })
+  window.__resetLate = (cancel) => { window.__late = []; window.__cancelReset = cancel; form.current.reset(); setTimeout(() => setTimeout(() => setTimeout(() => window.__late.push('之後 ' + isFormResetting())))) }
+  return <form ref={form} onReset={(e) => { if (window.__cancelReset) e.preventDefault(); e.stopPropagation() }}><input ref={field} aria-label="備註" /><button ref={other} type="button" onClick={() => window.__late.push('點擊 ' + isFormResetting())}>別的</button></form>
+}
 // 一掛上就發通知的頁面,寫在 <Toaster> 前面(T-early);掛上的時間在這裡記,朗讀區寫字的時間由 observer 記
 function EarlyPage() {
   const { how, toasts } = window.__early
@@ -1399,6 +1429,7 @@ new MutationObserver((records) => {
 
 function App({ mount, view }) {
   if (view.startsWith('form-reset-')) return <TooltipProvider><main data-mount={mount} data-view={view}><ResetForm kind={view.slice(11)} /><p>表單</p></main></TooltipProvider>
+  if (view === 'late-reset') return <TooltipProvider><main data-mount={mount} data-view={view}><LateReset /></main></TooltipProvider>
   if (view === 'early-toast') return <TooltipProvider><main data-mount={mount} data-view={view}><EarlyPage /><Toaster /><p>首頁</p></main></TooltipProvider>
   if (view === 'field-family') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldFamily /></main></TooltipProvider>
   if (view === 'field-label') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldLabelClicks /></main></TooltipProvider>
@@ -1686,12 +1717,19 @@ async function runResetChecks(page, check) {
     await editReset(kind, 1); await put({ mode: 'view' }); await reset('檢視時重設', first, { look: false })
     await editReset(kind, 1); await reset('換預設值的同一次更新裡重設', second, { patch: { next: true } })
     await editReset(kind, 1); await reset('換過預設值再改 → 重設', second)
+    await editReset(kind, 1); await reset('換過預設值、重設被擋住往上傳', second, { stop: true })
+    await editReset(kind, 1); const still = await resetValue(); await reset('擋住往上傳又取消', still, { cancel: true, stop: true })
     if (kind !== 'Rating' && kind !== 'SegmentedControl') { // 這兩個不收 form
       await put({ outside: true }); await editReset(kind, 1); await reset('欄位放在表單外、用 form 指過去', second)
     }
     check(`F-reset-${kind}`, 'contract', `${kind} 只給預設值:改過、切過檢視、換過預設值之後重設(同一次更新裡送、被擋住往上傳、欄位放在表單外用 form 指過去都算)→ 回到現在的預設值、只通知那個值一次;沒改過不通知,重設被取消就不動`,
       wrong.length === 0, wrong)
   }
+  await view(page, 'late-reset', 'button')
+  const late = []
+  for (const cancel of [false, true]) { await page.evaluate((c) => window.__resetLate(c), cancel); await settle(page); late.push((await page.evaluate(() => window.__late)).join('、')) }
+  await page.evaluate(() => { window.__cancelReset = false })
+  check('F-reset-late', 'contract', '重設被擋住往上傳時,等這一下跑完才到的回報也認得出是重設;同時的點擊、之後的回報不算', late[0] === '放回、回報 true、點擊 false、之後 false' && late[1] === '回報 true、點擊 false、之後 false', late)
 }
 
 async function runChecks(page, mutant) {
