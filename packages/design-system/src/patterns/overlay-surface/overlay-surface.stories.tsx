@@ -5,7 +5,7 @@
 // DialogHeader / SheetHeader / PopoverHeader 等 wrapper,不直接 import;
 // 本頁給 DS contributor 看「overlay 三段式結構 + padding / 分隔線契約」長什麼樣。
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import { X, ChevronUp, ChevronDown, Link2, MoreVertical, RotateCcw, Trash2 } from 'lucide-react'
@@ -137,7 +137,7 @@ function BodyScrollDialog() {
   )
 }
 
-// 測試專用的骨架:直接用 SurfaceBody,驗它自己接得到 tabIndex 與具名區域(Dialog 的內文走 DialogBody,量不到這件事)。
+// 測試專用的骨架:直接用 SurfaceBody,驗放不下時它自己是 Tab 停點、接得到具名區域(Dialog 的內文走 DialogBody,量不到這件事)。
 // Shell 需 flex flex-col(viewport-aware scroll chain:中間 wrapper 斷鏈 = body 不捲);標題列與頁尾 inert。
 function BodyScrollFixture() {
   return (
@@ -147,7 +147,6 @@ function BodyScrollFixture() {
         <Button iconOnly dismiss size="sm" startIcon={X} aria-label="關閉" />
       </SurfaceHeader>
       <SurfaceBody
-        tabIndex={0}
         role="region"
         aria-label="服務條款更新內容"
       >
@@ -187,7 +186,7 @@ export const BodyScrollKeyboard: Story = {
     })
 
     await expect(scrollRegion.scrollHeight).toBeGreaterThan(scrollRegion.clientHeight)
-    await expect(scrollRegion).toHaveAttribute('tabindex', '0')
+    await waitFor(() => expect(scrollRegion).toHaveAttribute('tabindex', '0'))
     scrollRegion.focus()
     await expect(scrollRegion).toHaveFocus()
   },

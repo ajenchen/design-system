@@ -36,6 +36,9 @@
 //
 //   I. 整塊藏起來再切回來(BL-1373):切回來畫完的第一格,`tabindex` 與名稱就跟藏之前一樣,不晚一格才掛回去。
 //
+//   K. 小浮層的內文(SurfaceBody,BL-1450):放不下、裡面又沒有可 Tab 的東西時,打開後按 Tab 停得到內文、按 End 捲得到底;
+//      放得下、或裡面有可 Tab 的東西時不多一站;打開後裡面換了一批(大小不變)也跟著變;使用端明傳的 `tabIndex` 照傳的值。
+//
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
 //
@@ -47,6 +50,9 @@
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「**Focus 可見**:聚焦的 Viewport 顯示 DS 焦點框(`focus-visible:focus-ring-inset`,往內 2px),非瀏覽器原生 focus ring(`scroll-area.tsx` Viewport 的 class)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「框另在 Root 上疊一層與 Viewport 同形同大的框圖層(Root 裡的一個元素,Viewport 有焦點時才放進來,z 1,疊在 z 1 以內的捲動內容上面;不佔 Root 的 `::after`,使用端自己寫的 `after:` 照寫的位置畫;Viewport 自己不 `isolate`,放在捲動區裡的全螢幕層才蓋得過旁邊的面板),內容的 z 值在 1 以內時四邊每一點都畫得出來 —— 框只畫在 Viewport 自己身上時,捲動內容裡有定位的東西(DataTable 的格與黏頂表頭、`relative` 的列)畫在它上面,框缺一段(2026-12-16 BL-510;幾何不變,`../../../ds-canonical/references/focus-canonical.md`「框怎麼畫」)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「ScrollArea 本身有內距時,框圖層跟 Viewport 一樣退在內距裡,只看得到一圈」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「內文**真的放不下**(差 1px 以內當放得下)、**而且裡面沒有可 Tab 的東西**時,SurfaceBody 自己掛 `tabIndex={0}`,鍵盤停得到、捲得到底」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical(Dialog / Sheet 必用 ScrollArea) 「body 裡沒有可 Tab 的東西時它自己是 Tab 停點,不用另外補」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「放得下、或裡面已經有可 Tab 的東西時不掛 —— 短內容不是捲動區,不多一個 Tab 停點」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「內文有焦點時,在 SurfaceBody 前面放一個跟它同位置、同大小的框元素」
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
@@ -62,6 +68,7 @@
 //       (G)對照組 = 框圖層直接貼 Root 內緣的原始碼(0.1.0-beta.168 修前):有內距的三格框比 Viewport 大一圈,紅;--selftest 判定表三格必紅。
 //       (H)對照組 = 0.1.0-beta.168 沒有 BodyFocusRing 的原始碼:四種外殼的框都整圈沒畫出,紅;--selftest 判定表四格必紅。
 //       (I)對照組 = 0.1.0-beta.168 修前的原始碼(藏著也量):切回來第一格沒有 tabindex、沒有名稱,紅;--selftest 判定表三格必紅。
+//       (K)對照組 = 0.1.0-beta.168 修前的原始碼(SurfaceBody 不掛 tabIndex):只有長文字的兩格按 Tab 都停不到內文,紅;--selftest 判定表五格必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -255,8 +262,33 @@ const RESHOW_TABLE = [
   ['正確', { before: '0 / region / 任務清單', hidden: true, first: '0 / region / 任務清單' }, true],
 ]
 
+/**
+ * (K)小浮層的內文是不是 Tab 停點。`dy` = 還有多少捲不到、`stop` = 內文的 tabindex、`want` = 應該是停點、`tabbed` = 打開後按 Tab 停得到內文、`bottom` = 停到之後按 End 捲到底
+ * @param {{ name: string, want?: boolean, dy?: number, stop?: string | null, tabbed?: boolean, bottom?: boolean }[]} rows
+ */
+export function judgeSurfaceStop(rows) {
+  if (!rows.length) return ['小浮層的內文:一格都沒量到,儀器失效不算通過']
+  return rows.flatMap(({ name, want, dy, stop, tabbed, bottom }) => dy === undefined || (want && dy <= SLACK) ? [`小浮層「${name}」:沒量到(捲動距離 ${dy}),儀器失效不算通過`]
+    : want && !(tabbed && bottom) ? [`小浮層「${name}」:內文還有 ${dy}px 捲不到,按 Tab ${tabbed ? '停得到、按 End 卻捲不到底' : '停不到內文'}(overlay-surface.tsx useScrollStop)`]
+    : !want && stop === '0' ? [`小浮層「${name}」:內文不該是 Tab 停點卻掛了 tabindex 0`] : [])
+}
+const SURFACE_STOP_TABLE = [
+  ['修前形狀:放不下卻停不到', [{ name: '只有長文字', want: true, dy: 740, stop: null, tabbed: false, bottom: false }], false],
+  ['停得到卻捲不動', [{ name: '只有長文字', want: true, dy: 740, stop: '0', tabbed: true, bottom: false }], false],
+  ['放得下卻多一站', [{ name: '短文字', want: false, dy: 0, stop: '0' }], false],
+  ['該放不下的那格放得下 = 沒量到', [{ name: '只有長文字', want: true, dy: 0, stop: null, tabbed: false }], false],
+  ['一格都沒量 = 紅', [], false],
+  ['正確', [{ name: '只有長文字', want: true, dy: 740, stop: '0', tabbed: true, bottom: true }, { name: '短文字', want: false, dy: 0, stop: null }], true],
+]
+
 function selftest() {
   let fail = 0
+  for (const [name, rows, wantPass] of SURFACE_STOP_TABLE) {
+    const pass = judgeSurfaceStop(rows).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(小浮層的內文)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
   for (const [name, m, wantPass] of RESHOW_TABLE) {
     const pass = judgeReshow(m).length === 0
     const ok = pass === wantPass
@@ -494,7 +526,13 @@ const CASES: any = {
   '不該有框:使用端縮小內文': <Shell bodyClass="scale-95" />,
   '不該有框:外面隔著另一個捲動區': <div className="relative w-fit"><div className="h-[200px] overflow-auto"><div className="flex h-[320px] w-[340px] flex-col"><SurfaceHeader>任務</SurfaceHeader><SurfaceBody {...body}>{rows}</SurfaceBody></div></div></div>,
 }
+const text = Array.from({ length: 60 }, (_, i) => <p key={i}>第 {i + 1} 條</p>)
+const Swap = () => { const [button, setButton] = React.useState(true); w.__swap = () => setButton(false); return <>{button && <button>前往說明</button>}{text}</> }
+const pop = (children: any, props = {}) => <Popover><PopoverTrigger asChild><button id="trigger">退貨規則</button></PopoverTrigger><PopoverContent><PopoverHeader><PopoverTitle>退貨規則</PopoverTitle></PopoverHeader><PopoverBody {...props}>{children}</PopoverBody></PopoverContent></Popover>
 const w = window as any
+const STOPS: any = { '只有長文字': [true, pop(text)], '打開後裡面的按鈕拿掉,只剩長文字': [true, pop(<Swap />)], '短文字': [false, pop(text.slice(0, 3))], '長文字裡有按鈕': [false, pop([...text, <button key="b">看全文</button>])], '使用端明傳 -1': [false, pop(text, { tabIndex: -1 })] }
+w.__stops = Object.entries(STOPS).map(([name, [want]]: any) => ({ name, want }))
+w.__mountStop = (name: string) => root.render(<div key={name}>{STOPS[name][1]}</div>)
 w.__surfaces = Object.keys(CASES).map((name) => ({ name, none: name.startsWith('不該有框') }))
 const root = createRoot(document.getElementById('root')!)
 w.__mount = (name: string) => root.render(<div key={name} style={{ padding: 40 }}>{CASES[name]}</div>)`
@@ -567,9 +605,27 @@ for (const { name, none } of await pg.evaluate(() => window.__surfaces ?? [])) {
   if (!none) ringRows.push({ name: `SurfaceBody「${name}」`, ...await ringEdgeGaps(pg, { selector: '#body', settle }) })
 }
 console.log(`  SurfaceBody 的框:${JSON.stringify(surfaceRows)}`)
+// (K)小浮層的內文:從按鈕打開,真的按 Tab 找內文,停到了再按 End
+const stopRows = []
+for (const { name, want } of await pg.evaluate(() => window.__stops ?? [])) {
+  await pg.evaluate((n) => window.__mountStop(n), name)
+  await settle() // 上一格的浮層卸掉時會還焦點,等它還完再按
+  await pg.focus('#trigger'); await pg.keyboard.press('Enter')
+  await pg.waitForSelector('[data-popover-body]', { timeout: 10000 }).catch(() => {})
+  if (name.startsWith('打開後')) { await settle(); await pg.focus('[data-dismiss]'); await pg.evaluate(() => window.__swap()) } // 焦點先移到 ×:拿掉握著焦點的東西是另一件事
+  await settle()
+  const read = () => pg.evaluate(() => { const b = document.querySelector('[data-popover-body]'); return b ? { dy: b.scrollHeight - b.clientHeight, stop: b.getAttribute('tabindex'), at: document.activeElement === b, left: b.scrollHeight - b.clientHeight - b.scrollTop } : {} })
+  const { dy, stop } = await read()
+  let tabbed = false
+  for (let i = 0; i < 4 && !tabbed; i++) { await pg.keyboard.press('Tab'); tabbed = !!(await read()).at }
+  if (tabbed) await pg.keyboard.press('End')
+  const bottom = tabbed && await pg.waitForFunction(() => { const b = document.querySelector('[data-popover-body]'); return b.scrollHeight - b.clientHeight - b.scrollTop <= 1 }, null, { timeout: 3000 }).then(() => true, () => false)
+  stopRows.push({ name, want, dy, stop, tabbed, bottom })
+}
+console.log(`  小浮層的內文:${JSON.stringify(stopRows)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeReshow(reshow)]
+const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeSurfaceStop(stopRows), ...judgeReshow(reshow)]
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點;小浮層的內文 ${stopRows.length} 格)`)
 process.exit(bad.length ? 1 : 0)

@@ -76,7 +76,7 @@ Coachmark 照 Popover 那一欄,不同的地方(焦點、捲動、固定在右�
 - **永遠套 `flex-1 min-h-0 overflow-y-auto`**(viewport-aware scroll;`overlay-surface.tsx#SurfaceBody` 恆套):視窗太小時 body 內捲動;非 flex-col parent 內 flex-1/min-h-0 不起作用,放在任何容器都安全。這是 primitive 自己的捲動底線,不是給使用端照抄的寫法 —— 使用端不自寫 overflow(BL-318),依浮層類型:
   - **Popover**:多數 bare consume,padding 即是總 padding
   - **Dialog / Sheet**:consumer **不直接 wrap SurfaceBody**——走 ScrollArea canonical(下節),padding 搬到 ScrollArea viewport 內層 div
-- **Focus ownership**:SurfaceBody 不預設 `tabIndex`——短內容時它不是 scroll region,一律塞進 sequential focus order 會製造多餘 tab stop。bare SurfaceBody 在定高 / viewport 壓縮下**實際 overflow**、**而且裡面沒有可 Tab 的東西**時,consumer 必須傳 `tabIndex={0}` + `role="region"` + 語意明確的 `aria-label`(焦點框是 SurfaceBody 自帶的 inset DS focus ring);test-only 的 `BodyScrollKeyboard` story 以 play 機械驗證該具名節點確實 overflow 且可聚焦。
+- **Focus ownership**:內文**真的放不下**(差 1px 以內當放得下)、**而且裡面沒有可 Tab 的東西**時,SurfaceBody 自己掛 `tabIndex={0}`,鍵盤停得到、捲得到底(BL-1450,`overlay-surface.tsx` `useScrollStop`;焦點框是它自帶的 inset DS focus ring);放得下、或裡面已經有可 Tab 的東西時不掛 —— 短內容不是捲動區,不多一個 Tab 停點。這跟 Chrome 對捲動區的預設一樣(依據住 `../../components/ScrollArea/scroll-area.spec.md`「A11y 預設」鍵盤捲動那條),要自己掛是因為浮層裡的 Tab 圈只認 `tabIndex`、Safari 沒有這一站。使用端明傳 `tabIndex` 照傳的值。要讀屏念得出這一塊是什麼時,使用端給 `role="region"` + 語意明確的 `aria-label`;test-only 的 `BodyScrollKeyboard` story 以 play 機械驗證該具名節點確實 overflow 且可聚焦。
 - **框整圈都看得到**(BL-1126):內文有焦點時,在 SurfaceBody 前面放一個跟它同位置、同大小的框元素(`overlay-surface.tsx` `BodyFocusRing`),疊在 z 1 以內的內容上面;捲到上下緣的有定位的內容(勾選框、`relative` 的列)蓋不到框。沒有焦點時不多一個元素;不包 SurfaceBody、不佔它的 `::before` / `::after`,使用端寫在它身上的 class 照舊落在它身上;只有靠「我是第一個」判斷的寫法(例 `first:`)在聚焦那段時間會不成立,前面多了一個元素。**例外**(只剩它自己的框,捲到邊緣仍會缺一段;要整圈就把內文改放 ScrollArea):SurfaceBody 外面還隔著另一個捲得動、沒有定位的區域;使用端讓 SurfaceBody 自己變形、半透明、遮罩或裁切。
 - **裡面要最大寬時**(BL-630):SurfaceBody 與 Dialog / Sheet 的 ScrollArea 內層(`DialogBody` / `SheetBody`)已給兩側 loose,一併把 `--width-container-px` 設成 0 —— 裡面的 `WidthContainer` 不再加自己的 loose,窄時兩側仍只有 body 那一個。何時包、公式與量法只住 `../../components/WidthContainer/width-container.spec.md`「版面規則」浮層 body 那一條,本檔不重述。
 - **邊界**:空 children → 不渲染 placeholder、無最小高度(定高浮層內仍被 `flex-1` 撐滿剩餘空間);viewport 極小 → 見「Viewport-aware scroll chain invariant」節(body 內捲動);loading / error / empty 屬 consumer 內容層職責,非本 structural pattern(見 `dialog.spec.md`「狀態處理的職責邊界」)
@@ -106,7 +106,7 @@ Coachmark 照 Popover 那一欄,不同的地方(焦點、捲動、固定在右�
 - Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-hidden`,padding 應在捲動內容上;不只 Dialog / Sheet 主體,所有捲動區的通用規則 → `../../components/ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)
 - 上下內距由容器自己給(`data-layout-body`;`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判」):Dialog / Sheet 擋住頁面 = `fill`(「大容器底部多一拍」= 規則 4 第 1 列);SurfaceBody(Popover 等)= `hug`,同層後面接 SurfaceFooter 時一般元素也照第 1 列。底依最後一個東西的值只住規則 4 表,本規格不寫底距的值
 
-**Popover 例外**:Popover 無 viewport-fill、內容預期短,PopoverBody 直接消費 SurfaceBody bare;長內容照樣用 PopoverBody 捲,不另包 ScrollArea;body 裡沒有可 Tab 的東西時照「Focus ownership」補 `tabIndex` 與名稱。
+**Popover 例外**:Popover 無 viewport-fill、內容預期短,PopoverBody 直接消費 SurfaceBody bare;長內容照樣用 PopoverBody 捲,不另包 ScrollArea;body 裡沒有可 Tab 的東西時它自己是 Tab 停點,不用另外補(「Focus ownership」)。
 
 **Coachmark**:不是 PopoverBody 自己捲 —— 內容區 = Media + Body 兩塊一起捲,所以外面包 `<ScrollArea className="flex-1 min-h-0">`,標題列與底部固定;高度與 Tab 停點的規則住 `../../components/Coachmark/coachmark.spec.md`「高度與捲動」。
 
