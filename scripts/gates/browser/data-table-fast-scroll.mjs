@@ -171,7 +171,7 @@ function runtimeSourceDiffers(ref) {
 }
 import { attributeLongFrames, compareAttribution, cpuInLongFrames, licenseHint, longTaskCoverage } from '../../lib/long-frame-attribution.mjs'
 import { pinnedMechanismPlan, pinnedComparable, gpPointerLabels, aaMechanismCheck, blankDecision, longestBlankRun, ZERO_REF_BLANK_FRAMES, checkerboardDecision, CHECKERBOARD_FLOOR, uncoveredMainFrames, lagFreshDecision, LAG_FRESH_ROWS, restyleDecision, RESTYLE_RATIO_LIMIT } from '../../lib/fast-scroll-gate-policy.mjs'
-import { DEFAULT_GESTURE_PX, classifyRun, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, STILL_RETRIES, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
+import { DEFAULT_GESTURE_PX, classifyRun, confirmPending, confirmRoundFits, settleConfirm, graySpentMs, CONFIRM_TRIPS, CONFIRM_JOB_BUDGET_MS, median, gateVerdict, CEILING_FACTOR, longTaskLimit, refRatioDecision, ratioZoneText, ratioLimitsFor, advanceGapStats, contentAtOf, stillPictureStats, stillOnDrawnClock, takeStillFrom, STILL_RETRIES, nextExtraRound, extraRoundPlan, readExtraLedger, chargeExtraLedger, aaNoise, combineWithAA, roundOrderOf, AA_SUFFIX, AA_NOISE_SHARE, BLANK_RATIO_LIMIT, RATIO_HARD_CAP, RATIO_ALPHA, MAX_EXTRA_ROUNDS, EXTRA_ROUNDS_JOB_BUDGET_MS, centerBoxDiffers } from '../../lib/fast-scroll-gate-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const arg = (name, def) => { const hit = process.argv.find((a) => a.startsWith(`--${name}=`)); return hit ? hit.slice(name.length + 3) : def }
@@ -1076,7 +1076,13 @@ const valsOf = (rs, pick) => rs.map((r) => { try { return pick(r) } catch { retu
  * `na` = 這個模式沒有這項量測;其餘 verdict 見 lib `refRatioDecision`。
  * **分母要取「同一個模式」的參考值**(2026-09-12 修):原本寫死 `${REF_LABEL}/gesture`,`--mode=wheel` 找不到分母就整項退回絕對門檻。
  */
+const confirming = new Map() // `跑法|建置` → 複量前的紅(lib settleConfirm:沒量滿就用它)
 const ratioDecision = (check, label, mode, usable, canAddMore) => {
+  const now = ratioDecisionNow(check, label, mode, usable, canAddMore)
+  const first = check.key === 'longSum' ? confirming.get(`${mode}|${label}`) : null
+  return first ? settleConfirm(first, now) : now
+}
+const ratioDecisionNow = (check, label, mode, usable, canAddMore) => {
   // 規則 G-P(2026-11-16,lib `pinnedComparable`;【AI 推導 2026-11-16】):pinned 模式只比**同一種捲動機制**。
   // 每一趟的實際機制 = 釘選面板在共用捲動盒裡(原生捲動,2026-11-05 Q2b 起)或指標被 G-P 移到中央欄(原生)→ 原生;否則元件轉發。
   // 參考轉發、受測原生時,G-P 已經把參考的指標移到中央欄 → 兩邊都是原生,三項都比;參考原生、受測轉發(例:退回 Q2b 的 PR)→
@@ -1312,8 +1318,8 @@ const readLedger = () => {
   try { if (existsSync(EXTRA_LEDGER)) text = readFileSync(EXTRA_LEDGER, 'utf8') } catch { text = '' } // 讀不到 = 解不開 → NaN
   return readExtraLedger(text, LEDGER_KEY)
 }
-const chargeLedger = (mode, ms) => {
-  const next = chargeExtraLedger(readLedger(), mode, ms)
+const chargeLedger = (mode, ms, kind) => {
+  const next = chargeExtraLedger(readLedger(), mode, ms, kind)
   if (!EXTRA_LEDGER) { ledgerMem = next; return }
   try { writeFileSync(EXTRA_LEDGER, JSON.stringify(next)) } catch (e) {
     ledgerWriteFailed = true
@@ -1352,7 +1358,7 @@ try {
           const decisions = ratioDecisions(mode, true)
           const pending = decisions.filter((x) => x.decision.verdict === 'needs-more')
           const anyFail = failed > failedBeforeMode || decisions.some((x) => x.decision.verdict.startsWith('fail'))
-          const spentMs = ledgerWriteFailed ? NaN : readLedger().spentMs
+          const spentMs = ledgerWriteFailed ? NaN : graySpentMs(readLedger())
           const plan = extraRoundPlan({ labels: served.map((s) => s.build.label), isAA, trips: tripMs.get(mode) })
           const estRoundMs = plan.estRoundMs
           const next = nextExtraRound({ extra, pendingCount: pending.length, anyFail, spentMs, estRoundMs })
@@ -1375,6 +1381,24 @@ try {
           const r0 = Date.now()
           for (const s of roundOrderOf(served.filter((x) => plan.run.includes(x.build.label)), i)) await measureOne({ ...s, mode, i })
           chargeLedger(mode, Date.now() - r0)
+        }
+        // 長工合計判紅 → 兩邊交錯量到各 9 趟再判一次;量不滿維持原本的紅(理由與數字見 lib CONFIRM_TRIPS)
+        const doubtful = confirmPending({ mode, decisions: ratioDecisions(mode, false), measuredFail: failed > failedBeforeMode })
+        for (const x of doubtful) confirming.set(`${mode}|${x.label}`, x.decision)
+        if (doubtful.length) {
+          console.log(`   ⟳ ${mode}:長工合計先判紅(${doubtful.map((x) => `${x.label} ${x.decision.ratio.toFixed(2)}×,${x.decision.n.mine} 對 ${x.decision.n.ref} 趟,p = ${x.decision.p.toFixed(3)}`).join('、')})—— 兩邊交錯量到各 ${CONFIRM_TRIPS} 趟再定案`)
+          const have = Math.min(...doubtful.map((x) => Math.min(x.decision.n.mine, x.decision.n.ref)))
+          for (let k = have + 1; k <= CONFIRM_TRIPS; k++) {
+            const plan = extraRoundPlan({ labels: served.map((s) => s.build.label), isAA, trips: tripMs.get(mode) })
+            const spentMs = ledgerWriteFailed ? NaN : readLedger().spentMs
+            if (!confirmRoundFits({ spentMs, estRoundMs: plan.estRoundMs })) {
+              console.log(`   ↷ ${mode}:量到第 ${k - 1} 趟停下(一輪約 ${(plan.estRoundMs / 1000).toFixed(0)} 秒、已用 ${(spentMs / 1000).toFixed(0)} / ${CONFIRM_JOB_BUDGET_MS / 1000} 秒)—— 沒量滿,維持原本的紅`)
+              break
+            }
+            const r0 = Date.now()
+            for (const s of roundOrderOf(served.filter((x) => plan.run.includes(x.build.label)), k)) await measureOne({ ...s, mode, i: k })
+            chargeLedger(mode, Date.now() - r0, 'confirm')
+          }
         }
       }
       // 追蹤趟(--trace;理由見檔頭 TRACE_DIR):pinned + --ref 計分(三份建置含 A/A × --runs 輪、同一套輪轉),其餘模式參考與受測各 1 趟不計分。
@@ -1803,6 +1827,9 @@ if (ASSERTING) {
       const vsAAText = d.vsAA ? `對 ${AA_LABEL} 判 ${d.vsAA.verdict}(${Number.isFinite(d.vsAA.ratio) ? `${d.vsAA.ratio.toFixed(2)}×` : '-'}${Number.isFinite(d.vsAA.p) ? `、p = ${d.vsAA.p.toFixed(3)}` : ''})` : ''
       const beyond = d.beyondAA ? `;A/A 不乾淨(${d.aa.ratio.toFixed(2)}×),但分支對兩份參考都判紅(對 ${REF_LABEL} 判 ${d.r1dVerdict}、${vsAAText})→ 分支比同一份參考程式碼的兩次量測都確實慢,照紅` : ''
       if (d.verdict === 'aa-noisy') { console.log(`✓ ${head}:對 ${REF_LABEL} 判 ${d.r1dVerdict}(比值 ${d.ratio.toFixed(2)}×${Number.isFinite(d.p) ? `、${pText}` : ''}),但這一跑 A/A 不乾淨(${AA_LABEL} ÷ ${REF_LABEL} = ${d.aa.ratio.toFixed(2)}×,${d.aa.why}),而且分支${vsAAText} —— 同一份參考程式碼的兩次量測裡有一次分支沒有確實比它慢,分不出是分支還是這一跑量不準,**不指控**(${runs};A/A 各趟 ${REF_LABEL} ${fmtVals(d.aa.refVals)} / ${AA_LABEL} ${fmtVals(d.aa.aaVals)})`); continue }
+      // 長工合計紅的時候,把沒有門檻的總時間也印出來(只供判讀,不拿來判):總時間沒差、只有長工差,多半是同樣的工作落在 50ms 的哪一邊
+      const perfMs = (b, key) => `${median(results.filter((r) => r.build === b && r.mode === mode && isUsable(r)).map((r) => (r.perf?.[key] ?? NaN) * 1000)).toFixed(0)}ms`
+      const totals = check.key === 'longSum' && REF_LABEL ? `;沒有門檻的總時間中位(只供判讀)script ${label} ${perfMs(label, 'ScriptDuration')}、${REF_LABEL} ${perfMs(REF_LABEL, 'ScriptDuration')},版面 ${label} ${perfMs(label, 'LayoutDuration')}、${REF_LABEL} ${perfMs(REF_LABEL, 'LayoutDuration')}` : ''
       if (d.verdict === 'pass') console.log(`✓ ${head} ≤ ${within}${aaText}${structureNote}`)
       else if (d.verdict === 'fail-cap') {
         // 紅的理由只看 lib 給的 `capBasis`(2026-10-14 R1d):長工合計 / 幀距要秩檢定分得開、或差距大於兩邊各自的跑間差異、或沒有雜訊可估;
@@ -1813,9 +1840,9 @@ if (ASSERTING) {
           'noise-unknown': '兩邊都只有 1 趟、沒有跑間差異可估,照倍數判',
           'no-noise-allowance': '這一項是使用者看得到的空白,超過上限不看分布(放寬只給長工合計與幀距,證據見 RATIO_CHECKS)',
         }[d.capBasis] ?? `判定依據不明(${d.capBasis})`
-        console.log(`✗ ${head} > ${capped}—— 超過硬上限,而且${why}(${runs};${pText}${aaText}${beyond}${floorBeyond}${structureNote})`); failed++
+        console.log(`✗ ${head} > ${capped}—— 超過硬上限,而且${why}(${runs};${pText}${aaText}${beyond}${floorBeyond}${structureNote}${totals})`); failed++
       }
-      else if (d.verdict === 'fail-separated') { console.log(`✗ ${head} > ${within},比值 ${d.ratio.toFixed(2)}× 落在灰區而且分得開 —— 分支確實比較慢(${pText} ≤ ${RATIO_ALPHA};${runs}${aaText}${beyond}${floorBeyond})`); failed++ }
+      else if (d.verdict === 'fail-separated') { console.log(`✗ ${head} > ${within},比值 ${d.ratio.toFixed(2)}× 落在灰區而且分得開 —— 分支確實比較慢(${pText} ≤ ${RATIO_ALPHA};${runs}${aaText}${beyond}${floorBeyond}${totals})`); failed++ }
       else if (d.overCapButNoisy) console.log(`✓ ${head} > ${capped},但兩邊分布重疊,而且這個倍數在這個 job 裡同一份程式碼自己的跑間差異內(${pText};${tText} > ${RATIO_ALPHA};${runs}${aaText})—— ${d.n.mine} 對 ${d.n.ref} 趟分不出來,不指控;多出來的時間落在哪,看上方「長工歸因」${structureNote}`)
       else console.log(`✓ ${head} > ${within},比值 ${d.ratio.toFixed(2)}× 落在灰區但分不開(${pText} > ${RATIO_ALPHA};${runs}${aaText})—— 差距在這台機器的跑間雜訊內,不指控`)
     }

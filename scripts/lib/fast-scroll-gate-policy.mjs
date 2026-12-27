@@ -230,6 +230,41 @@ export function nextExtraRound({ extra, pendingCount, anyFail, spentMs, estRound
 }
 
 /**
+ * **長工合計判紅前先複量**(2026-12-27)。長工合計只算超過 50ms 的工作:一格落在 49 或 51ms,差的是整格,所以同一份建置自己比就很抖 ——
+ * 同一份 main 量 11 趟,任抽兩組各 3 趟,中位數最多差 1.56 倍;沒有門檻的工作總時間同一輪只差 1%。
+ * 3 對 3 完全分開時秩檢定的 p 剛好 0.05,等於每 20 次就有一次把抖動當成分得開。CI 兩次判紅(1.49 / 1.57 倍)的 script 總時間都只多約 5%。
+ * 所以這一項用統計判紅、趟數又不到 `CONFIRM_TRIPS` 時,兩邊交錯量到各 9 趟,再用**同一個**判定式(同樣的 1.25 / 1.5 倍、同一個秩檢定)判一次。
+ * 判綠的條件不變:沒判紅就不複量。只在量滿 9 趟時判一次,中途不看 —— 每一輪都看一次等於多抽幾次籤。
+ * 量不滿(時間放不下、有一趟沒量到)→ 維持原本的紅,不當成過。別的項目也紅 → 不複量,反正是紅。
+ * 只有 gesture / mouse:釘選欄那一格的時間放不下(最壞 17.2 分,見測試的 SLOWEST_MS)。
+ */
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「長工合計判紅前先複量到兩邊各 9 趟」
+export const CONFIRM_TRIPS = 9
+export const CONFIRM_MODES = ['gesture', 'mouse']
+export const CONFIRM_CHECK = 'longSum'
+// 一格兩種跑法共用,灰區加量花掉的也算進來;灰區自己的 60 秒另算(`graySpentMs`):那一格最壞 15 分 + 8 分 + 1 分 ≤ 25 分;CI 一趟落在慢的那群(約 38 秒)時,6 輪 × 2 份約 7.6 分,放得下。
+// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「沒量滿(時間超過 8 分、有一趟沒量到)維持原本的紅」
+export const CONFIRM_JOB_BUDGET_MS = 8 * 60 * 1000
+/** 哪些要複量:`decisions` = 這種跑法每一項的判定;有任何一項不是「長工合計靠統計判紅」的紅、或量測期已記失敗 → 都不複量。 */
+export function confirmPending({ mode, decisions, measuredFail }) {
+  const reds = decisions.filter((x) => x.decision.verdict.startsWith('fail'))
+  const statistical = (x) => x.check.key === CONFIRM_CHECK && (x.decision.verdict === 'fail-separated' || x.decision.capBasis === 'rank' || x.decision.capBasis === 'log-t')
+  if (measuredFail || !CONFIRM_MODES.includes(mode) || !reds.every(statistical)) return []
+  return reds.filter((x) => Math.min(x.decision.n.mine, x.decision.n.ref) < CONFIRM_TRIPS)
+}
+/** 再量一輪放不放得下;估不出來、帳本讀不到 → 不量(維持紅)。 */
+export const confirmRoundFits = ({ spentMs, estRoundMs, budgetMs = CONFIRM_JOB_BUDGET_MS }) =>
+  Number.isFinite(estRoundMs) && estRoundMs > 0 && Number.isFinite(spentMs) && spentMs >= 0 && spentMs + estRoundMs <= budgetMs
+/**
+ * 複量之後的終判:兩邊都量滿才用新的判定,否則維持複量前那一個紅。
+ * 量滿時用分支對參考自己的判定(`r1dVerdict`),不讓 A/A 再改一次:A/A 只有首輪 3 趟,不能翻掉 9 對 9 的紅;它在先判紅那次已經擋過一次。
+ */
+export const settleConfirm = (first, now) => {
+  if (Math.min(now.n?.mine ?? 0, now.n?.ref ?? 0) < CONFIRM_TRIPS) return first
+  return { ...now, verdict: now.r1dVerdict ?? now.verdict, aaNoisy: false }
+}
+
+/**
  * 整個 job 共用的加量帳本(閘只做檔案讀寫,解讀在這裡,好讓判定表驗得到)。`text` = 帳本檔內容,檔案不存在給 null。
  * 不存在 → 已用 0;別的 job 留下的(key 不同)→ 已用 0;**讀得到卻解不開 / 已用不是數字 → NaN**(不知道還剩多少 = 不開,
  * `nextExtraRound` 會停)。NaN 寫回去是 null,下一次讀仍是 NaN —— 壞掉的帳本一路擋到 job 結束,不會被下一次呼叫重設成 0。
@@ -243,7 +278,9 @@ export function readExtraLedger(text, key) {
     return { key, spentMs: typeof j.spentMs === 'number' ? j.spentMs : NaN, rounds: Array.isArray(j.rounds) ? j.rounds : [] }
   } catch { return { key, spentMs: NaN, rounds: [] } }
 }
-export const chargeExtraLedger = (ledger, mode, ms) => ({ key: ledger.key, spentMs: ledger.spentMs + ms, rounds: [...ledger.rounds, { mode, ms }] })
+export const chargeExtraLedger = (ledger, mode, ms, kind = 'gray') => ({ key: ledger.key, spentMs: ledger.spentMs + ms, rounds: [...ledger.rounds, { mode, ms, kind }] })
+/** 灰區加量自己花掉的時間 = 全部扣掉長工合計複量那幾輪;灰區的 60 秒只跟這個比,gesture 複量過後 mouse 的灰區照樣加量。帳本壞掉(NaN)仍是 NaN。 */
+export const graySpentMs = (ledger) => ledger.spentMs - ledger.rounds.filter((r) => r.kind === 'confirm').reduce((a, r) => a + r.ms, 0)
 
 /**
  * 單側精確 Mann–Whitney:`mine` 比 `ref` 隨機地大(= 分支比較慢)的 p 值。
