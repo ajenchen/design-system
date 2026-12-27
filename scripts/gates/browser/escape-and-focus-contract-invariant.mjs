@@ -193,6 +193,7 @@
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
  *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
+ *   T-truncated-frame  日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值;唯讀的頭像只出名片,名字移過去提示就收;放得下不出(BL-1432、BL-1433)
  *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
  *   T-truncated-cell-live  同上,提示開著時資料從外面換掉:提示跟著換成新的字;換成放得下的 → 收掉;再換回放不下的 → 又出(BL-1371)
  *   T-truncated-field  人員欄位(單選;多選只選一位)的名字被截:Tab 停在欄位上 → 提示顯示全名;停到頭像上只有名片(BL-1336)
@@ -1532,6 +1533,34 @@ const MUTANTS = [
     file: 'components/Field/field-value-tip.tsx',
     expectRed: ['T-truncated-stops'],
     apply: (src) => replaceOnce(src, /, 'onClickCapture'\]/, ']'),
+  },
+  {
+    id: 'truncated-range-focus-only',
+    what: '日期區間的唯讀、停用只在鍵盤停上來才看字有沒有被截,滑過不出整段(BL-1432 修前)',
+    file: 'hooks/use-truncated.ts',
+    expectRed: ['T-truncated-frame'],
+    apply: (src) => replaceOnce(src, /onPointerMoveCapture: focused \? undefined : \(\) => flushSync\(\(\) => setFocused\(true\)\)/, 'onPointerMoveCapture: undefined'),
+  },
+  {
+    id: 'truncated-person-frame-deaf',
+    what: '人員欄位唯讀、停用,滑過外框不出全名(BL-1433 修前)',
+    file: 'components/PeoplePicker/people-picker.tsx',
+    expectRed: ['T-truncated-frame'],
+    apply: (src) => replaceOnce(src, /open=\{nameTip\.isTruncated\}/, 'open={false}'),
+  },
+  {
+    id: 'truncated-person-over-card',
+    what: '滑到頭像上也出全名,跟名片一起開',
+    file: 'components/PeoplePicker/people-picker.tsx',
+    expectRed: ['T-truncated-frame'],
+    apply: (src) => replaceOnce(src, /, '\[tabindex="0"\]'\)/, ')'),
+  },
+  {
+    id: 'truncated-link-disabled-text-only',
+    what: '連結欄位停用時全文提示只包住字,內距不出(BL-1407 修前)',
+    file: 'components/LinkInput/link-input.tsx',
+    expectRed: ['T-truncated-frame'],
+    apply: (src) => replaceOnce(src, /return <TruncatedText display="block" className=\{valueIcon \? undefined : tone\} host=\{\(text\) => frame\((.*)\)\}>\{displayText\}<\/TruncatedText>/, 'return frame(<TruncatedText display="block" className={tone}>{displayText}</TruncatedText>)'),
   },
   {
     id: 'truncated-title-no-tip',
@@ -3558,6 +3587,22 @@ function TruncatedStopsScene() {
     </div>
   )
 }
+// 裡面的字不只一段、或旁邊有頭像的欄位:滑過外框也要出整個值(BL-1432、BL-1433),放得下的不出
+function TruncatedFramesScene() {
+  const box = (name, node, width = 120) => <div key={name} style={{ width }} data-host={'input-' + name}>{node}</div>
+  return (
+    <div style={{ marginLeft: 300 }}>
+      {['readonly', 'disabled'].map((mode) => [
+        box('range-' + mode, <DatePickerRange mode={mode} aria-label="期間" value={['2026-06-10', '2026-06-20']} />),
+        box('person-' + mode, <PeoplePicker mode={mode} aria-label="負責人" people={[LONG_PERSON]} value={LONG_PERSON} />),
+        box('sole-' + mode, <PeoplePicker mode={mode} aria-label="協作者" people={[LONG_PERSON]} value={[LONG_PERSON]} />),
+      ])}
+      {box('link-disabled', <LinkInput mode="disabled" aria-label="文件" value={LONG_LINK} />)}
+      {box('fitsRange', <DatePickerRange mode="readonly" aria-label="期間" value={['2026-06-10', '2026-06-20']} />, 280)}
+      {box('fitsPerson', <PeoplePicker mode="readonly" aria-label="負責人" people={[LONG_PERSON]} value={{ id: 'short', name: '王明' }} />)}
+    </div>
+  )
+}
 // 就地編輯的表格:停點是格子自己,字由格裡的元件畫(BL-1366);寬 240 → 後面幾欄要捲進來才看得到
 const CELL_COLS = [
   { accessorKey: 'name', header: '品項', meta: { type: 'string', width: 110, editable: true } }, { accessorKey: 'step', header: '階段', meta: { type: 'select', width: 110, editable: true, options: [{ value: 'a', label: LONG_LINK }, { value: 'b', label: '完成' }] } },
@@ -5352,6 +5397,7 @@ const SCENES = {
   truncatedLink: () => <TruncatedLinkScene />,
   truncatedHost: () => <TruncatedHostScene />,
   truncatedStops: () => <TruncatedStopsScene />,
+  truncatedFrames: () => <TruncatedFramesScene />,
   truncatedCells: () => <TruncatedCellsScene />,
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
   ...Object.fromEntries(['dialog', 'sheet', 'popover'].flatMap((kind) => ['auto', 'effect'].map((how) => ['selfFocus-' + kind + '-' + how, () => <SelfFocusScene kind={kind} how={how} />]))),
@@ -6957,31 +7003,55 @@ async function runChecks(page, only, claim = () => true) {
   // 文字欄位:左內距、圖示、字、右內距各滑一次;每次從外面進來
   const overInput = {}
   await d.focus('[data-host-before]') // 上面那一路 Tab 可能停在某一欄,那一欄的提示還開著
-  for (const [name, spots] of Object.entries({ readonly: ['left', 'icon', 'text', 'right'], disabled: ['left', 'icon', 'text', 'right'], edit: ['text'], inner: ['icon', 'right'], reason: ['icon', 'text'], press: ['left'] })) for (const spot of spots) {
+  /** 從外面滑到那一欄的那一處,回傳出了哪些提示;early = 提示還沒出來就按下去;then = 出了之後再滑到另一處;tip = 該不該出(該出的多等一會,機器忙時才不誤紅) */
+  const slideOver = async (name, spot, { early = false, then, cut = true, tip = true } = {}) => {
     await away(); await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 9) // Radix 離開那一下先留緩衝區,再動一下才收
-    await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('truncatedStops:上一個提示收不掉') })
-    const early = name === 'press', host = early ? 'readonly' : name // press = 提示還沒出來就按下去:之後也不出
-    const at = await page.evaluate(([name, spot]) => {
+    await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('滑過外框:上一個提示或名片收不掉') }) // 名片很大,沒收完會蓋住下一欄
+    const at = await page.evaluate((name) => {
       const frame = document.querySelector(`[data-host="input-${name}"] [data-field-mode]`); frame.scrollIntoView({ block: 'center' })
-      const r = frame.getBoundingClientRect(), icon = frame.firstElementChild.getBoundingClientRect(), input = frame.querySelector('input')
-      return { x: { left: r.left + 4, icon: icon.left + icon.width / 2, text: input.getBoundingClientRect().left + 30, right: r.right - 4 }[spot], y: r.top + r.height / 2, cut: input.scrollWidth > input.clientWidth }
-    }, [host, spot])
-    needs(at.cut, `truncatedStops:input-${name} 的字放得下`, at)
+      const r = frame.getBoundingClientRect(), icon = frame.firstElementChild.getBoundingClientRect(), input = frame.querySelector('input:not([type="hidden"])'), avatar = frame.querySelector('.line-slot')?.getBoundingClientRect(), texts = input ? [input] : [...frame.querySelectorAll('.truncate')]
+      return { left: r.left + 4, icon: icon.left + icon.width / 2, avatar: avatar && avatar.left + avatar.width / 2, text: texts[0].getBoundingClientRect().left + (input ? 30 : 10), middle: r.left + r.width / 2, right: r.right - 4, y: r.top + r.height / 2, cut: texts.some((el) => el.scrollWidth > el.clientWidth) }
+    }, name)
+    needs(at.cut === cut && at[spot], `滑過外框:input-${name} 的字${cut ? '放得下' : '放不下'},或沒有 ${spot} 那一處`, at)
     if (early) await page.waitForTimeout(400) // 固定等待:剛收掉一個的 300 毫秒內,下一個不等 500 就出:那樣按下去時已經出了
-    await page.mouse.move(at.x, at.y)
+    await page.mouse.move(at[spot], at.y)
     if (early) { await page.mouse.down(); await page.mouse.up() }
-    await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 900 }).catch(() => {}) // 滑過停 500 才出;編輯中不出,等滿才算
+    await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: tip ? 2500 : 900 }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
     await d.settle()
-    ;(overInput[name] ??= {})[spot] = await page.evaluate((name) => {
-      const tips = [...document.querySelectorAll('[role="tooltip"]')], mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2 }, box = document.querySelector('[data-radix-popper-content-wrapper]')
+    if (then) {
+      if (!await page.evaluate(() => !!document.querySelector('[role="tooltip"]'))) return '(先滑到的那一處沒出)'
+      await page.mouse.move(at[then], at.y, { steps: 6 })
+      await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 900 }).catch(() => {})
+      await d.settle()
+    }
+    return page.evaluate((name) => {
+      const tips = [...document.querySelectorAll('[role="tooltip"]')], mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2 }, box = tips[0]?.closest('[data-radix-popper-content-wrapper]')
       return tips.map((t) => t.textContent).join('|') + (box && Math.abs(mid(box) - mid(document.querySelector(`[data-host="input-${name}"] [data-field-mode]`))) > 1 ? '(沒對齊外框)' : '')
-    }, host)
+    }, name)
+  }
+  for (const [name, spots] of Object.entries({ readonly: ['left', 'icon', 'text', 'right'], disabled: ['left', 'icon', 'text', 'right'], edit: ['text'], inner: ['icon', 'right'], reason: ['icon', 'text'], press: ['left'] })) for (const spot of spots) {
+    (overInput[name] ??= {})[spot] = await slideOver(name === 'press' ? 'readonly' : name, spot, { early: name === 'press', tip: name !== 'press' && name !== 'edit' })
   }
   await away()
   const everySpot = (name, text) => Object.values(overInput[name]).every((tip) => tip === text)
   const inputsRight = everySpot('readonly', LONG_LINK_TEXT) && everySpot('disabled', LONG_LINK_TEXT) && everySpot('edit', '') && everySpot('press', '') && everySpot('reason', '送審中不能改') && overInput.inner.icon.startsWith('查廠商') && !overInput.inner.icon.includes('|') && overInput.inner.right === LONG_LINK_TEXT
   check('T-truncated-stops', 'contract', '欄位或按鈕自己是停點、字放不下 → 鍵盤停上去只有一個提示、寫的是全文(日期區間 = 兩端),讀屏不再當說明念一次;放得下 → 不出(修前:只有滑過看得到)。文字欄位唯讀、停用:滑過外框任何一處都出、對齊外框,裡面的按鈕、外層的停用原因照舊只出自己的',
     inputsRight && Object.values(cutStops).every((s) => s.tips.length === 1 && s.tips[0] === s.clipped && !s.said) && rangeStop.tips.length === 1 && rangeStop.tips[0].startsWith(rangeStop.clipped) && rangeStop.tips[0].length > rangeStop.clipped.length && !rangeStop.said && !fitsStop.tips.length, { ...stops, overInput })
+
+  // ── T-truncated-frame ──(兩段字、有頭像、連結的停用;person-readonly 的頭像出自己的名片,滑到它那裡不出、開著的收掉)
+  await scene('truncatedFrames')
+  const RANGE_TEXT = '2026/06/102026/06/20', frames = {}
+  const frameWant = {
+    'range-readonly': { left: RANGE_TEXT, text: RANGE_TEXT, middle: RANGE_TEXT, right: RANGE_TEXT }, 'range-disabled': { left: RANGE_TEXT, middle: RANGE_TEXT, right: RANGE_TEXT },
+    'person-readonly': { left: LONG_NAME_TEXT, avatar: '', text: LONG_NAME_TEXT, right: LONG_NAME_TEXT }, 'person-disabled': { left: LONG_NAME_TEXT, avatar: LONG_NAME_TEXT, right: LONG_NAME_TEXT },
+    'sole-readonly': { left: LONG_NAME_TEXT, avatar: '' }, 'sole-disabled': { left: LONG_NAME_TEXT },
+    'link-disabled': { left: LONG_LINK_TEXT, text: LONG_LINK_TEXT, right: LONG_LINK_TEXT }, fitsRange: { middle: '' }, fitsPerson: { text: '' },
+  }
+  for (const [name, spots] of Object.entries(frameWant)) { frames[name] = {}; for (const spot of Object.keys(spots)) frames[name][spot] = await slideOver(name, spot, { cut: !name.startsWith('fits'), tip: spots[spot] !== '' }) }
+  frames.toAvatar = await slideOver('person-readonly', 'text', { then: 'avatar' })
+  await away()
+  check('T-truncated-frame', 'contract', '日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值(日期區間 = 起到訖)、對齊外框;唯讀的頭像只出名片,從名字移過去提示就收;放得下 → 不出(修前:要滑到字上,日期只出那一端)',
+    frames.toAvatar === '' && Object.entries(frameWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => frames[name][spot] === want)), frames)
 
   // ── T-truncated-cell ──(clipped = 格裡被截、而且不在另一個停點(頭像、標籤)裡的字;hidden = 停上去之前沒有整格露出來,要捲)
   await scene('truncatedCells'); await d.focus('[data-host-before]')

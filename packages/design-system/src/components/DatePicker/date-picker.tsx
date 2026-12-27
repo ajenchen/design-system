@@ -26,7 +26,6 @@ import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatom
 import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useFieldFocusTruncated, useTruncated } from '@/design-system/hooks/use-truncated'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -1425,9 +1424,9 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const { ref: endTruncationRef, isTruncated: endTruncated } = useTruncated<HTMLSpanElement>({
       deps: [endIso ? endText : ''],
     })
-    // 唯讀:欄位是一個停點、裡面兩段字 → 鍵盤停在欄位上由欄位出整段,滑過照舊各段自己出(同 select.tsx 的 rendered)
-    const readonlyText = useFieldFocusTruncated<HTMLDivElement>(true, [startText, endText])
-    const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, ref)
+    // 唯讀、停用:欄位是一個停點、裡面兩段字 → 鍵盤停在欄位上、滑過外框任何一處,都由欄位出起到訖整段(BL-1432)
+    const readonlyText = useFieldFocusTruncated<HTMLDivElement>(!isEditable, [startText, endText], true)
+    const readonlyRef = useComposedRefs<HTMLDivElement>(readonlyText.ref, ref), readonlyTip = React.useRef<TipHandlers>({})
     const startTooltipActive = !!startIso && startTruncated && !open
     const endTooltipActive = !!endIso && endTruncated && !open
     const startTip = React.useRef<TipHandlers>({}), endTip = React.useRef<TipHandlers>({})
@@ -1613,8 +1612,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     // readonly / disabled view — plain wrapper,no popover(唯讀 = 可 Tab、不可開,field-controls.spec.md「Focus 行為」readonly 那段)
     if (!isEditable) {
       return (
-        <Tooltip open={readonlyText.isTruncated ? undefined : false}>
-        <TooltipTrigger asChild>
+        <>
         <div
           ref={readonlyRef}
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: variant, width: fieldWidthVariant(width), size }), (startIso || endIso) && RANGE_ROW_CLASS, className)}
@@ -1623,23 +1621,18 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
           {...readonlyText.focusProps}
           {...props}
+          {...relayTip(props, readonlyTip)}
           style={fieldWidthStyle(width, props.style)}
         >
-          {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑 */}
+          {/* 截斷必附 tooltip(tooltip.spec.md:30)— readonly/disabled 無編輯入口,tooltip 是唯一補救路徑;由外框出整段,兩端的字不各掛一個 */}
           {/* 兩端都空 = 這一欄沒有值 → 只畫一個空值符號(field-controls.spec.md「null / undefined 值」,同單日版);只空一端照兩段畫,空的那端也是「-」 */}
           {!startIso && !endIso ? (
-            <TruncatedText className={cn('flex-1', resolvedMode === 'disabled' && 'text-fg-disabled')}>
-              <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
-            </TruncatedText>
+            <span className={cn('flex-1', RANGE_END_TEXT_CLASS, fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>
           ) : (
             <>
-              <TruncatedText className={cn('flex-1', !startIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>
-                {startIso ? formatDateOrDateTime(startIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}
-              </TruncatedText>
+              <span className={cn(RANGE_END_TEXT_CLASS, !startIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>{startIso ? startText : emptyDisplay}</span>
               <ArrowRight size={iconSize} className={cn('shrink-0', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
-              <TruncatedText className={cn('flex-1', !endIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>
-                {endIso ? formatDateOrDateTime(endIso, showTime, showSeconds, { formatOptions, locale, format }) : emptyDisplay}
-              </TruncatedText>
+              <span className={cn(RANGE_END_TEXT_CLASS, !endIso && fieldEmptyColorClass(resolvedMode), resolvedMode === 'disabled' && 'text-fg-disabled')}>{endIso ? endText : emptyDisplay}</span>
             </>
           )}
           {/* 2026-06-26 類型身份 indicator:readonly 不顯示 / disabled 保留(fg-disabled)— 對齊單一 DatePicker(本檔 `DatePicker` 的同一段「類型身份 indicator」)+ SSOT;Range 無 naked-cell 變體故 gate = resolvedMode==='disabled' */}
@@ -1649,11 +1642,13 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
             </ItemSuffix>
           )}
         </div>
-        </TooltipTrigger>
-        <TooltipContent>
-          <span className="inline-flex items-center gap-2">{startIso ? startText : emptyDisplay}<ArrowRight size={ICON_SIZE.sm} className="shrink-0" aria-hidden />{endIso ? endText : emptyDisplay}</span>
-        </TooltipContent>
-        </Tooltip>
+        <ValueTip
+          open={readonlyText.isTruncated}
+          text={<span className="inline-flex items-center gap-2">{startIso ? startText : emptyDisplay}<ArrowRight size={ICON_SIZE.sm} className="shrink-0" aria-hidden />{endIso ? endText : emptyDisplay}</span>}
+          anchor={readonlyText.ref}
+          handlers={readonlyTip}
+        />
+        </>
       )
     }
 

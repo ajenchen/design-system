@@ -7,6 +7,8 @@ import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '
 import { fieldWrapperStyles, ReadonlyFormValue, fieldWidthVariant, fieldWidthStyle, nakedCellRowModeAlign, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { useFieldContext, useFieldControlIdentity, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
+import { useFieldFocusTruncated } from '@/design-system/hooks/use-truncated'
 import { useFieldSurface, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant } from '@/design-system/components/Field/field-context'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Tag } from '@/design-system/components/Tag/tag'
@@ -301,7 +303,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
     return stacks && root ? enterRoom(root, stackId, stackOf, findInlineSearchMirror(root)) : undefined
   }, [stackId, stacks, stackOf, redo])
   // Merge ref:forward to parent + capture for ResizeObserver
-  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)
+  // 唯讀、停用、只有一個人:名字放不下時滑過外框任何一處都由外框出全名(BL-1433);唯讀的頭像有自己的名片,滑到它那裡不出
+  const sole = resolvedMode !== 'edit' && resolvedMode !== 'view' && selectedKeys.length === 1 ? resolvePerson((isMulti ? (value as PersonValue[])[0] : value) as PersonValue).name : null
+  const nameTip = useFieldFocusTruncated<HTMLDivElement>(sole != null, [sole], true), tipHandlers = React.useRef<TipHandlers>({})
+  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref, nameTip.ref)
 
   // ── mode='view' ────────────────────────────────────────────────────────
   // Default(showDisplayEndIcon=false):裸 PersonDisplay / MultiPersonDisplay(理由:檢視態只顯示值,見 prop docblock)。
@@ -379,17 +384,20 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
         {...groupAria}
+        {...(sole != null && { onPointerMoveCapture: nameTip.focusProps.onPointerMoveCapture })}
         {...rest}
+        {...(sole != null && relayTip(rest, tipHandlers, 'hover', '[tabindex="0"]'))}
         style={fieldWidthStyle(width, rest.style)}
       >
+        {sole != null && <ValueTip open={nameTip.isTruncated} text={sole} anchor={stackContainerRef} handlers={tipHandlers} />}
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {/* 2026-07-14 deep-audit 修:disabled 傳入 → 抑制 Avatar ProfileCard hoverCard + avatar dim
               (spec「disabled:灰化整個 field,不可互動」原被 hoverCard falsify);readonly 保留 hoverCard(純展示仍可查閱) */}
           {isEmpty
             ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
             : isMulti
-              ? <MultiPersonDisplay key={String(width)} value={value as PersonValue[]} size={size} measured disabled={resolvedMode === 'disabled'} />
-              : <PersonDisplay value={value as PersonValue} size={size} disabled={resolvedMode === 'disabled'} />}
+              ? <MultiPersonDisplay key={String(width)} value={value as PersonValue[]} size={size} measured tipByField disabled={resolvedMode === 'disabled'} />
+              : <PersonDisplay value={value as PersonValue} size={size} tipByField disabled={resolvedMode === 'disabled'} />}
         </span>
         {/* 只有單選可以改時送得出值(背後是 Select);多選的 `name` 只用來定位錯誤欄位 */}
         {!isMulti && <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={name} value={selectedKeys[0] ?? ''} />}

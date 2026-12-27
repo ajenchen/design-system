@@ -1,4 +1,4 @@
-// @internal — DS-internal 單元(Input / TimePicker / DatePicker 的值放不下時滑過看全文);不隨 index.ts re-export 進 npm public surface。
+// @internal — DS-internal 單元(Input / TimePicker / DatePicker / PeoplePicker 的值放不下時滑過看全文);不隨 index.ts re-export 進 npm public surface。
 import * as React from 'react'
 
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
@@ -10,13 +10,15 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/compone
 
 export type TipHandlers = Record<string, ((event: React.SyntheticEvent) => void) | undefined>
 const HOVER = ['onPointerMove', 'onPointerLeave', 'onPointerDown', 'onClickCapture'], FOCUS = ['onFocus', 'onBlur']
-/** 觸發點自己的事件先跑,再轉給提示:寫在觸發點的 `{...props}` 之後。滑過的在外框、焦點的在裡面的輸入框時,`part` 各接一半。按下走 `onClickCapture`:外框是 div,掛 `onClick` 讀屏會把它當成可以點的東西 */
-export const relayTip = (own: object, handlers: React.MutableRefObject<TipHandlers>, part?: 'hover' | 'focus'): Record<string, (event: React.SyntheticEvent) => void> =>
+/** 觸發點自己的事件先跑,再轉給提示:寫在觸發點的 `{...props}` 之後。滑過的在外框、焦點的在裡面的輸入框時,`part` 各接一半。`except` = 裡面自己另有浮層的那一塊(頭像的名片):滑到它那裡,等著的取消、開著的收掉。按下走 `onClickCapture`:外框是 div,掛 `onClick` 讀屏會把它當成可以點的東西 */
+export const relayTip = (own: object, handlers: React.MutableRefObject<TipHandlers>, part?: 'hover' | 'focus', except?: string): Record<string, (event: React.SyntheticEvent) => void> =>
   Object.fromEntries((part === 'hover' ? HOVER : part ? FOCUS : [...HOVER, ...FOCUS]).map((name) => [name, (event: React.SyntheticEvent) => {
     ;(own as TipHandlers)[name]?.(event)
+    const tip = handlers.current, inside = event.currentTarget.contains(event.target as Node)
+    if (except && inside && name === 'onPointerMove' && (event.target as Element).closest(except)) { tip.onPointerLeave?.(event); tip.onClick?.(event); return }
     // 提示畫在 body,在元件樹裡卻是外框的子孫:按在提示上的事件也冒到這裡。那不是按欄位,轉了會把提示關掉、選不到提示裡的字。
     // 離開照轉:滑進提示再離開時起點是提示,不轉的話下次滑過就不出
-    if (name === 'onPointerLeave' || event.currentTarget.contains(event.target as Node)) handlers.current[name.replace('Capture', '')]?.(event)
+    if (name === 'onPointerLeave' || inside) tip[name.replace('Capture', '')]?.(event)
   }]))
 
 /** 不畫東西。Radix 交給觸發點的 ref 與事件,由這裡轉給 `anchor` */

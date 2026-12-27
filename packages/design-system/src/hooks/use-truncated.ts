@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { matchesFocusVisible } from '@/design-system/lib/radix-open-guard'
 
@@ -214,11 +215,15 @@ const clippedInside = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLEl
  * 滑過不歸它:那段字自己有提示、頭像有名片,整個欄位都算觸發點會兩個一起開。
  * `byOther` = 值真的由別人畫;不是的,停上去不記:記了,焦點每進出一次整個欄位多重畫一次,打開清單時連幾百個選項也重畫。離開照聽:停著時換了畫法,才收得回來。
  * `ref` 掛在放值的那一格,`focusProps` 掛在欄位上。先在捕獲階段量好,Radix 的 onFocus 才看得到(同 TruncatedText 的 onFocusCapture)。
+ * `hover` = 欄位唯讀、停用、裡面的字不另掛提示(日期區間、人員單選):滑過也歸它,第一次滑進來當場量好,之後一直看著(BL-1432、BL-1433)。這時 `byOther` = 現在要不要看。
  */
-export function useFieldFocusTruncated<E extends HTMLElement>(byOther: boolean, deps: React.DependencyList) {
+export function useFieldFocusTruncated<E extends HTMLElement>(byOther: boolean, deps: React.DependencyList, hover = false) {
   const [focused, setFocused] = React.useState(false)
-  const { ref, isTruncated } = useTruncated<E>({ enabled: focused, timing: 'layoutEffect', measure: clippedInside, watch: watchTruncateInside, deps })
-  const focusProps = {
+  const { ref, isTruncated } = useTruncated<E>({ enabled: focused && (byOther || !hover), timing: 'layoutEffect', measure: clippedInside, watch: watchTruncateInside, deps })
+  const focusProps = hover ? {
+    onFocusCapture: () => setFocused(true),
+    onPointerMoveCapture: focused ? undefined : () => flushSync(() => setFocused(true)),
+  } : {
     onFocusCapture: (e: React.FocusEvent) => setFocused(byOther && e.target === e.currentTarget && matchesFocusVisible(e.target)),
     onBlurCapture: () => setFocused(false),
   }

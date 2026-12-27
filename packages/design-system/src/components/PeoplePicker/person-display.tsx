@@ -185,7 +185,7 @@ function PersonAvatar({
 //(型別守門的對照組:people-picker.stories.tsx 檔尾的 @ts-expect-error)。移除那一位走選單取消勾選 / 關鍵字空白時的 Backspace / clearable。
 // 2026-08-02 ccf83b24 曾在這裡加 `onRemove`(× 疊在頭像上),起因是「移除焦點接力」範例想一路按 × 按到最後一人;規格 §C / §E 沒同步、沒有閘,
 // 於是多人只選 1 位滑過頭像出 ×、單人欄位沒有(user 2026-11-30 截圖)。剩 1 人時焦點照「下一個 → 上一個 → 欄位」接回欄位(collection-removal-focus.ts)。
-function PersonDisplay({ value, size = 'md', disabled = false, nameYielded = false }: {
+function PersonDisplay({ value, size = 'md', disabled = false, nameYielded = false, tipByField = false }: {
   value?: PersonValue | null; size?: 'sm' | 'md' | 'lg'; /** 見 PersonAvatar.disabled jsDoc(抑制 hoverCard + dim) */ disabled?: boolean
   /**
    * @internal PeoplePicker 多人只選 1 位 × 欄位內搜尋框開著時用(people-picker.spec.md §C open + inline-search 列,2026-10-07 待辦總帳 K4):
@@ -193,6 +193,8 @@ function PersonDisplay({ value, size = 'md', disabled = false, nameYielded = fal
    * 所以接在後面的搜尋框剛好從原本名字的那條線開始(打開前後字不跳位);整顆不撐滿(不帶 `w-full`),搜尋框才排得進同一列。
    */
   nameYielded?: boolean
+  /** @internal 欄位唯讀、停用:全名由外框出(people-picker.tsx `soleName`),名字自己不掛提示 */
+  tipByField?: boolean
 }) {
 const emptyDisplay = useFieldEmptyDisplay()
   if (!value) return <span className="text-foreground">{emptyDisplay}</span>
@@ -206,7 +208,7 @@ const emptyDisplay = useFieldEmptyDisplay()
   return (
     <span className={cn('flex items-start gap-2 min-w-0', !nameYielded && 'w-full')}>
       <ItemPrefix><PersonAvatar person={person} size={size} disabled={disabled} /></ItemPrefix>
-      {nameYielded ? <span aria-hidden className="w-0" /> : <TruncatedText display="block" className="flex-1">{person.name}</TruncatedText>}
+      {nameYielded ? <span aria-hidden className="w-0" /> : tipByField ? <span className="block flex-1 min-w-0 truncate">{person.name}</span> : <TruncatedText display="block" className="flex-1">{person.name}</TruncatedText>}
     </span>
   )
 }
@@ -230,6 +232,7 @@ function MultiPersonDisplay({
   measured = false,
   onRemove,
   disabled = false,
+  tipByField,
 }: {
   value?: PersonValue[] | null
   size?: 'sm' | 'md' | 'lg'
@@ -246,6 +249,8 @@ function MultiPersonDisplay({
   onRemove?: (person: PersonValue) => void
   /** 見 PersonAvatar.disabled jsDoc(抑制全 stack ProfileCard hoverCard + avatar dim) */
   disabled?: boolean
+  /** @internal 只剩 1 人時照單人,見 PersonDisplay */
+  tipByField?: boolean
 }) {
   const emptyDisplay = useFieldEmptyDisplay()
   // 2026-07-05 D3 P1 修(React #310 家族):3 hooks 原在 empty early return 之後 — value 非空↔空
@@ -298,7 +303,7 @@ function MultiPersonDisplay({
 
   // 只剩 1 人:回退到單人顯示(頭像 + 名字),**連同單人的互動**——沒有移除 ×,傳了 onRemove 也一樣(people-picker.spec.md §C / §E;BL-098)
   if (people.length === 1) {
-    return <PersonDisplay value={value[0]} size={size} disabled={disabled} />
+    return <PersonDisplay value={value[0]} size={size} disabled={disabled} tipByField={tipByField} />
   }
 
   // 2026-05-14 item-anatomy SSOT fix(per codex+Layer A 共識):outer items-start + avatar stack
