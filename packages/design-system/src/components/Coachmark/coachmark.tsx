@@ -277,6 +277,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
       align = OVERLAY_PREFERRED_PLACEMENT.popover.align,
       sideOffset = OVERLAY_SIDE_OFFSET,
       className,
+      id,
       ...props
     },
     ref,
@@ -520,9 +521,10 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
           }}
           aria-labelledby={bodyTitleLabelledBy}
           aria-label={headerTitle || title ? undefined : labels.ariaLabel}
+          {...(id !== undefined && { id })} // 沒傳就留 Radix 自己的 id:傳 undefined 會蓋掉它,目標的 aria-controls 就指不到卡片
           {...props}
         >
-          <RevealAnchor side={side} id={props.id} />
+          <RevealAnchor side={side} id={id} />
           {card}
         </PopoverContent>
       </Popover>

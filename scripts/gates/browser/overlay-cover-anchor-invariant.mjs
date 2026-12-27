@@ -42,7 +42,7 @@
  *            F-wider-quiet:開著時觸發元素自己變寬、變窄(欄位裡打字)→ 浮層的最小寬跟著變,頁面不收到「ResizeObserver loop」錯誤(BL-1375)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *         T  導覽提示(Coachmark 多步)按「下一步」,下一個目標不在畫面上 → 先捲到看得到,卡片看得到、焦點在卡片裡、內文沒有被壓矮(coachmark.spec.md「目標在畫面外」)。
- *            T-page:整頁捲、上下各一條黏住的 64px、卡片帶產品自己的 id,走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方。
+ *            T-page:整頁捲、上下各一條黏住的 64px(第 2 步卡片帶產品自己的 id,第 3 步 `id={undefined}`),走到第 3 步,目標都沒被蓋住;T-box:捲動區只有 160 高、有一條黏住的 40 表頭,卡片帶圖(卡片放不下就在自己裡面捲,目標優先),下一個目標被捲動區裁掉、位置還在視窗範圍內;T-edge:目標只在視窗底露 4px(少於 collisionPadding);T-still:下一個目標本來就看得到 → 一格不捲;T-leave:開著時使用者自己把目標捲走 → 停在使用者捲到的地方。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
  *       契約列每一條都要被某個突變弄紅過;對照列(R:一般 virtualRef 浮層照舊貼在錨點下方 8px、水平置中 —— PopoverAnchor 改交虛擬錨點給 Radix
  *       之後,沒開 coverAnchor 的浮層畫面不得變)在現行原始碼與每個突變上都綠。M 列的對照突變 = 266ec7ae 的寫法原文(交給 Radix 一個永遠不變的
@@ -313,7 +313,7 @@ const MUTANTS = [
     what: '導覽提示打開時不捲(2026-12-27 前)—— 目標不在畫面上,卡片跟著藏、收不到焦點,畫面上什麼都沒有',
     file: 'components/Coachmark/coachmark.tsx',
     expectRed: ['T-page', 'T-box', 'T-edge'],
-    apply: (src) => replaceOnce(src, /\n {10}<RevealAnchor side=\{side\} \/>/, ''),
+    apply: (src) => replaceOnce(src, /\n {10}<RevealAnchor side=\{side\} id=\{id\} \/>/, ''),
   },
   {
     id: 'tour-reveal-late',
@@ -346,6 +346,14 @@ const MUTANTS = [
     file: 'components/Coachmark/coachmark.tsx',
     expectRed: ['T-page'],
     apply: (src) => replaceOnce(src, /cardId\.current \?\? /, ''),
+  },
+  {
+    id: 'tour-undefined-id',
+    only: 'tour',
+    what: '產品傳 `id={undefined}` 時原樣交給 Radix —— 蓋掉 Radix 自己的 id,一樣找不到卡片',
+    file: 'components/Coachmark/coachmark.tsx',
+    expectRed: ['T-page'],
+    apply: (src) => replaceOnce(src, /\{\.\.\.\(id !== undefined && \{ id \}\)\}/, 'id={id}'),
   },
   {
     id: 'tour-reveal-box-makes-room',
@@ -424,7 +432,7 @@ function Tour({ kind }) {
   const stop = (i) => {
     const button = <button id={'tour-' + i} style={{ display: 'block', width: 120, height: 32 }}>{TOUR[i][0]}</button>
     return step !== i ? button : (
-      <Coachmark id={kind === 'page' ? 'product-tour' : undefined} open={open} onOpenChange={setOpen} kind="tips" image={kind === 'page' || kind === 'box' ? <div style={{ height: '100%', background: 'silver' }} /> : undefined} title={TOUR[i][0]} description={TOUR[i][1]}
+      <Coachmark id={kind === 'page' && i === 1 ? 'product-tour' : undefined} open={open} onOpenChange={setOpen} kind="tips" image={kind === 'page' || kind === 'box' ? <div style={{ height: '100%', background: 'silver' }} /> : undefined} title={TOUR[i][0]} description={TOUR[i][1]}
         step={{ current: i + 1, total: 3 }} isLastStep={i === 2} onSkip={() => setOpen(false)} onNext={() => setStep(i + 1)}>{button}</Coachmark>
     )
   }
