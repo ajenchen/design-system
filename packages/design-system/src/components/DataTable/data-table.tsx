@@ -826,6 +826,8 @@ function readTableRowPx(el: Element, size: TableSize): number | null {
   return Number.isFinite(px) && px > 0 ? px : null
 }
 
+const neverChanges = () => () => {}
+
 /** 虛擬化器看捲動盒多大:藏起來時不回報(高 0 不是真的 0),再出現的那一格就照當下的高掛好列(`lib/when-laid-out.ts`) */
 const observeBodyRect = (v: Virtualizer<HTMLDivElement, Element>, cb: (rect: { width: number; height: number }) => void) =>
   observeElementRect(v, v.scrollElement ? whenLaidOut(v.scrollElement, cb) : cb)
@@ -3096,7 +3098,11 @@ function DataTableInner<TData extends RowData>(
     <div aria-hidden className="dtStickyLane" style={{ position: 'sticky', right: pinnedRight - PINNED_RIGHT_BACKING_PX, zIndex: 2, width: 2 * PINNED_RIGHT_BACKING_PX, flex: '0 0 auto', marginLeft: -2 * PINNED_RIGHT_BACKING_PX }} />
   )
   /** 單盒結構:表頭(在捲動盒裡黏頂)的高 —— 盒高要加上它、直向代理捲軸從它下緣開始(AG `.ag-body-vertical-scroll-start-spacer`)。 */
-  const [agHeaderH, setAgHeaderH] = useMeasuredState<number>(0)
+  // 第一次畫就先用列高的 token(一行的表頭跟列一樣高),量到不一樣再換。先當 0 的話盒子少一個表頭高,量到後長高,虛擬化器要等尺寸通知才知道,
+  // 第一格之後整張表又畫一輪(500 列多 5–9 毫秒,BL-1418)。接手伺服器畫好的那一次照伺服器的 0:React 接手時不改寫不一樣的行內樣式,盒子會一直矮一截
+  const takingOver = React.useSyncExternalStore(neverChanges, () => false, () => true)
+  const [firstHeaderH] = React.useState(() => (takingOver ? 0 : readTableRowPx(document.documentElement, size) ?? 0))
+  const [agHeaderH, setAgHeaderH] = useMeasuredState<number>(firstHeaderH)
   /** 單盒結構:捲動盒直向捲得動(有才畫直向代理)、以及直向代理內層要多高(= 捲動盒內容高 − 表頭高)。 */
   const [hasVOverflow, setHasVOverflow] = useMeasuredState<boolean>(false)
   // 直向代理內層的高直接寫 DOM、不經 React(AG `fakeVScrollComp` 同樣直接設內層高):列高量測回填會一路改捲動盒內容高,

@@ -59,9 +59,12 @@
  *      產品的底色也只能停在寫的那幾塊(表頭、釘選欄…)上:裡面的格子讀得到,換主題時就要跟著多算一次
  *
  *   S13 打開一張表格(2026-12-27,BL-1410):一次重算超過半張表的只准有一趟(剛放上去的那一趟)。同樣讀重算幾個元素,不看時間。
- *      修前掛上後才量到的表頭高(`--dt-cover-top`)寫在捲動盒上、往下繼承,量到那一下整張表再算一趟:200 列多 40 毫秒,0.1.0-beta.167 是一趟
+ *      修前掛上後才量到的表頭高(`--dt-cover-top`)寫在捲動盒上、往下繼承,量到那一下整張表再算一趟:200 列多 40 毫秒,0.1.0-beta.167 是一趟。
+ *      量的是表頭比列高的表:一樣高的第一次畫就用對了(S14),掛上後不會再變
+ *   S14 打開一張表格(2026-12-27,BL-1418):第一格就掛齊停下後的那些列。修前第一次畫把表頭高當 0,量到後捲動盒才長高,
+ *      第一格少掛一列,下一格整張表再畫一輪(500 列多 5–9 毫秒)
  *
- * 對照組(十四組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
+ * 對照組(十五組,各自只准紅在它該紅的那一條)。`--with-selftest` = 判定與對照組一次跑完,CI 用這個:同一頁先量現況、再加上弄壞的樣式量第二次,
  * 不為每一組重開頁面(2026-12-23 前判定開 11 次頁、對照組另開 25 次,GitHub 上 246 秒 + 656 秒;現在一共 14 次)。
  * 只有 (己) 要在頁面載入之前動手腳,另開頁;它只量會受影響的那三種容器(掛上之後底色才變的),其餘六種從頭到尾沒有變色,有沒有攔都一樣:
  *   (甲) 強制 `color-scheme: light` 於暗色主題 → S1 必須紅(捲軸沒跟著主題翻);
@@ -78,7 +81,8 @@
  *   (子) 寫過的塊改用一般集合記(只加不刪)→ S10 必須紅;
  *   (丑) 判斷底色有沒有變時只比顏色 → S11 必須紅;
  *   (寅) `--dt-surface` 改回會往下繼承(= 拿掉樣式表的 `@property`)→ S12 必須紅;
- *   (卯) `--dt-cover-top` 改回會往下繼承(修前)→ S13 必須紅。
+ *   (卯) `--dt-cover-top` 改回會往下繼承(修前)→ S13 必須紅;
+ *   (辰) 第一次畫把表頭高當 0(修前)→ S14 必須紅。
  *
  * 開 story(2026-09-25 起):lib/launch-browser.mjs 的 openStory(全部瀏覽器閘共用的唯一實作)——
  * Storybook 回報渲染完成(含 play)+ render-health + 捲動區 `[data-datatable-hscroll]` 本身出現 → 切 theme(beforeSettle)
@@ -343,10 +347,10 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
-const ROWS = Array.from({ length: 30 }, (_, i) => ({ id: 'r' + i, title: '工單 ' + i, owner: '王小明', area: '台北' }))
+const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: 'r' + i, title: '工單 ' + i, owner: '王小明', area: '台北' })), ROWS = rows(30), MANY = rows(300)
 const COLS = [['title', '名稱'], ['owner', '負責人'], ['area', '區域']].map(([id, header]) => ({ id, accessorKey: id, header, size: 200, meta: { type: 'string' } }))
 const App = () => { const [pinned, setPinned] = React.useState(true); window.__pin = setPinned; const [card, setCard] = React.useState(null); window.__card = setCard
-  return <TooltipProvider><div key={card?.key} data-ready="" className={card?.className} style={{ background: card ? undefined : '#2a3f5f', padding: 24, width: 500 }}><DataTable columns={COLS} data={ROWS} getRowId={(r) => r.id} maxHeight={300} pinnedLeftColumns={pinned ? ['title'] : undefined} /></div></TooltipProvider> }
+  return <TooltipProvider><div key={card?.key} data-ready="" className={card?.className} style={{ background: card ? undefined : '#2a3f5f', padding: 24, width: 500 }}><DataTable columns={COLS} data={card?.many ? MANY : ROWS} getRowId={(r) => r.id} maxHeight={300} pinnedLeftColumns={pinned ? ['title'] : undefined} /></div></TooltipProvider> }
 createRoot(document.getElementById('root')).render(<App />)
 `
 async function measurePins(broken) {
@@ -429,6 +433,7 @@ async function measureOpen(broken) {
     const page = await browser.newPage({ viewport: { width: 700, height: 500 } })
     await mountHarness(page, code, '[data-ready] [data-datatable-panel="left"]')
     await page.addStyleTag({ content: css })
+    await page.addStyleTag({ content: '[role="columnheader"], .dtHeaderRowGroup [role="row"] { height: 64px !important }' }) // 表頭比列高:掛上後才量得到,變數真的會改一次
     if (broken) await page.evaluate(() => CSS.registerProperty({ name: '--dt-cover-top', syntax: '*', inherits: true }))
     await page.evaluate(async () => { for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done)) })
     await browser.startTracing(page, { categories: ['devtools.timeline'] })
@@ -442,6 +447,34 @@ async function measureOpen(broken) {
     // 剛放上去一定要整張算一趟、表頭高也要真的量到了,才算量到
     if (!passes || !(header > 0)) throw new InstrumentError(`S13:打開表格讀到 ${passes} 趟整張表的重算、表頭高 ${header}`)
     return [{ id: 'S13', ok: passes === 1, line: `${passes === 1 ? '✓' : '✗'} S13 打開表格:整張表(${total} 個元素)重算 ${passes} 趟(要 1 趟)` }]
+  } catch (error) {
+    if (!(error instanceof InstrumentError) && !(error instanceof StoryRenderInstrumentError)) throw error
+    instrumentFailure = error
+    return []
+  } finally { await closeBrowserBetweenRounds(browser) }
+}
+
+/** 打開一張表格,真正畫出來的第一格掛了幾列、停下後幾列。`broken`(辰)= 第一次畫把表頭高當 0 */
+async function measureFirstRows(broken) {
+  const browser = await launchBrowser()
+  try {
+    const mutate = broken ? (path, src) => (path.endsWith('/DataTable/data-table.tsx') ? replaceOnce(src, /takingOver \? 0 : /, 'true ? 0 : ') : src) : undefined
+    const [css, code] = [await compileDsCss({ root: REPO, extraSources: [PIN_HARNESS] }), await bundleDsHarness({ root: REPO, harness: PIN_HARNESS, harnessName: 'first-rows.tsx', mutate })]
+    const page = await browser.newPage({ viewport: { width: 700, height: 500 } })
+    await mountHarness(page, code, '[data-ready] [data-datatable-panel="left"]')
+    await page.addStyleTag({ content: css })
+    const { first, last } = await page.evaluate(async () => {
+      const rows = () => document.querySelectorAll('[data-datatable-panel="center"] [data-row-index]').length, frame = () => new Promise((done) => requestAnimationFrame(done))
+      for (let i = 0; i < 4; i++) await frame()
+      const old = document.querySelector('[data-data-table-outer]')
+      window.__card({ key: 'first-rows', className: 'bg-canvas', many: true })
+      while (document.querySelector('[data-data-table-outer]') === old) await new Promise((done) => { const next = new MessageChannel(); next.port1.onmessage = done; next.port2.postMessage(0) })
+      const first = rows()
+      for (let i = 0; i < 6; i++) await frame()
+      return { first, last: rows() }
+    })
+    if (!(first > 0) || last > 100) throw new InstrumentError(`S14:打開 300 列的表格,第一格 ${first} 列、停下後 ${last} 列,不是只掛看得到的那些`)
+    return [{ id: 'S14', ok: first === last, line: `${first === last ? '✓' : '✗'} S14 打開表格:第一格掛 ${first} 列,停下後 ${last} 列(要一樣)` }]
   } catch (error) {
     if (!(error instanceof InstrumentError) && !(error instanceof StoryRenderInstrumentError)) throw error
     instrumentFailure = error
@@ -574,7 +607,7 @@ let exitCode = 0
 try {
   const themes = await measureThemes()
   const grounds = instrumentFailure ? null : await measureGrounds({ sabotage: SELFTEST ? GROUND_SABOTAGE : {} })
-  const pins = instrumentFailure ? [] : [...await measurePins(false), ...await measureSwaps(false), ...await measureOpen(false)]
+  const pins = instrumentFailure ? [] : [...await measurePins(false), ...await measureSwaps(false), ...await measureOpen(false), ...await measureFirstRows(false)]
   // 儀器失效時不判:少一個主題的量測不能當成「顏色沒翻」(沒量到 ≠ 沒問題,結尾另以 exit 2 紅)
   if (!instrumentFailure) {
     const red = [...judge(themes.now), ...checkSource(TABLE_CSS)]
@@ -624,7 +657,9 @@ try {
       right.push(settle('丑', redOf(await measureSwaps(true)), ['S11']))
       title('卯 表頭高那個變數改回會往下繼承(修前)')
       right.push(settle('卯', redOf(await measureOpen(true)), ['S13']))
-      console.log(right.every(Boolean) ? '\n✓ 對照組:十四組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
+      title('辰 第一次畫把表頭高當 0(修前)')
+      right.push(settle('辰', redOf(await measureFirstRows(true)), ['S14']))
+      console.log(right.every(Boolean) ? '\n✓ 對照組:十五組都只紅在該紅的那一條(量具有效)' : '\n✗ 對照組:量具該紅的沒紅,或紅錯了條')
     }
   }
 } finally { await server.stop() }
