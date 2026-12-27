@@ -23,7 +23,7 @@
  *        有「…」⇔ 有全文(2026-12-27):十個字串 × 兩種大小,標籤最寬從「剛好放得下」少 2px 到多 2px 每 0.25px 一格,頁面縮放 100% / 80% / 110%、放大動畫中(scale .95)、從 0 開始放大時掛上的(scale 0,差 1.5px 以上才看)——
  *        放不下的每一格都多一個 Tab 停點(滑過就有全文),放得下的一格都沒有。
  *        瀏覽器字級不是 16(2026-12-27):字級 16 / 18 / 20 / 24 × 欄寬 160 / 320,單選、多選標籤、多人(標籤與多人另加停用、唯讀;唯讀沒有箭頭,看標籤那一格)的箭頭離外框右緣一樣遠(外框 1px + 0.75rem),
- *        輸入盒 160 到 700px 每 3px 一種寬,附件列的「+N」不超出內緣;重新掛上、開著時才改字級都一樣。
+ *        輸入盒 160 到 700px 每 3px 一種寬,附件列的「+N」不超出內緣;寫死寬的多人欄(字級 20 寬 160 五位、字級 24 寬 232 八位)全部露出來;重新掛上、開著時才改字級都一樣。
  *   紅: 任一格畫面違反 → 點名 story / 格子 / 第幾格 / 看得見幾顆 / +N / 空位多寬 / 下一顆要多寬,exit 1。
  *        建置裡有單行 Tag 列、卻不在 `STORIES` 清單裡的 story → 紅(清單漏了;清單只是「這些一定要有 Tag 列」的釘子,不是取樣)。
  *        0fe34e2e(修前)實跑:DataTable「專案排程全功能整合」標籤格 RDM-101 / RDM-105 點進編輯 —— 一般時序先畫一格空白、再畫「+2」才變對;
@@ -39,7 +39,7 @@
  *        (6) 打了字還當成沒打(量尺藏掉,量尺的字也讀成空的)→ 標籤照樣留著、不替字讓位,「打了字」那一步必紅(39f4f5f28 修前實跑:122px 時輸入框寬 0,打什麼都看不到)。
  *        (7) 掛上各算各的、掛上時外層貼齊內容的各算各的、改寬各算各的 → 各自剛好那幾種的排版次數跟著變多,必紅。
  *        (8) 量法換回整數、從 0 放大時照樣用畫面尺寸比、容差拿掉 → 前兩個漏、最後一個多冒,各自必紅。
- *        (9) 收起時抵銷的間隔改回直接記量到的 px → 可編輯的標籤與多人在字級 18 / 20 / 24 必紅;寫死的 4px 也拿去換算 → 停用、唯讀的標籤在 20 / 24 必紅;附件列的間距跟著字級放大 → 只有附件列紅。各自剛好那幾種。
+ *        (9) 收起時抵銷的間隔改回直接記量到的 px → 可編輯的標籤與多人在字級 18 / 20 / 24 必紅;寫死的 4px 也拿去換算 → 停用、唯讀的標籤在 20 / 24 必紅;附件列的間距跟著字級放大 → 只有附件列紅;箭頭前的間隔寫死 8 → 只有寫死寬的多人欄紅。各自剛好那幾種。
  *        story 沒渲染 / 等不到靜止 / 一格都沒取樣到 / 找不到要量的格子 / 清單裡的 story 沒有 Tag 列 / 掃描沒看到預期的三種狀態
  *        = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過。
  *
@@ -759,6 +759,8 @@ window.__fields = (width, remount) => flushSync(() => root.render(<TooltipProvid
   '多人 8 位': <PeoplePicker multiple people={PEOPLE} value={PEOPLE} onChange={noop} aria-label="多人" />,
   '多人 8 位,停用': <PeoplePicker multiple people={PEOPLE} value={PEOPLE} onChange={noop} disabled aria-label="多人" />,
   '多人 8 位,唯讀': <PeoplePicker multiple people={PEOPLE} value={PEOPLE} onChange={noop} mode="readonly" aria-label="多人" />,
+  '多人 5 位,寫死寬 160': <PeoplePicker multiple width={160} people={PEOPLE} value={PEOPLE.slice(0, 5)} onChange={noop} aria-label="多人" />,
+  '多人 8 位,寫死寬 232': <PeoplePicker multiple width={232} people={PEOPLE} value={PEOPLE} onChange={noop} aria-label="多人" />,
 }).map(([kind, field]) => <div key={kind} data-kind={kind} style={{ width }}>{field}</div>)}{width === 320 && Array.from({ length: 181 }, (_, i) => <div key={'file' + i} data-files={160 + i * 3} style={{ width: 160 + i * 3 }}><AgentPromptInput value="" onValueChange={noop} onSubmit={noop} attachments={TAGS.map((o) => ({ id: o.value, label: o.label }))} onRemoveAttachment={noop} /></div>)}</div></TooltipProvider>))
 window.__fields(320)`
 /** 每一種字級、欄寬:各欄位箭頭離外框右緣幾 px、有沒有收起 */
@@ -782,10 +784,10 @@ async function fontSweep(mutate) {
         return { files, rows: [...document.querySelectorAll('[data-kind]')].map((el) => {
           const box = el.querySelector('[data-field-mode]'), arrow = [...(box?.querySelectorAll('svg') ?? [])].filter((x) => x.getClientRects().length && !x.closest('[data-tag-root], [data-avatar-size]')).at(-1)
           const end = arrow ?? [...(box?.children ?? [])].find((x) => x.style.contain) // 唯讀沒有箭頭:看標籤那一格連外距的右緣
-          return { kind: el.dataset.kind, right: end ? box.getBoundingClientRect().right - end.getBoundingClientRect().right - (parseFloat(getComputedStyle(end).marginRight) || 0) : null, folded: !!box?.querySelector('[data-field-hidden]') || !!box?.dataset.fieldHidden }
+          return { kind: el.dataset.kind, right: end ? box.getBoundingClientRect().right - end.getBoundingClientRect().right - (parseFloat(getComputedStyle(end).marginRight) || 0) : null, folded: [...(box?.querySelectorAll('[data-overflow-list] > div') ?? [])].slice(-1).some((plus) => plus.getClientRects().length && getComputedStyle(plus).position !== 'absolute' && /\+\d/.test(plus.textContent)) }
         }) }
       }, { font, width, remount })
-      if (rows.length !== 9 || rows.some((x) => !Number.isFinite(x.right))) throw new InstrumentError(`字級 ${font}、欄寬 ${width}px:找不到箭頭(${rows.map((x) => `${x.kind} ${x.right}`).join('、')})`)
+      if (rows.length !== 11 || rows.some((x) => !Number.isFinite(x.right))) throw new InstrumentError(`字級 ${font}、欄寬 ${width}px:找不到箭頭(${rows.map((x) => `${x.kind} ${x.right}`).join('、')})`)
       if (width === 320 && files.length < 100) throw new InstrumentError(`字級 ${font}:181 種寬的附件列只有 ${files.length} 種收成「+N」`)
       out.push({ font, width, remount, rows, files })
     }
@@ -795,17 +797,21 @@ async function fontSweep(mutate) {
     await closeBrowserBetweenRounds(browser)
   }
 }
+/** 寫死寬、差一點點的:箭頭前的間隔也拿來用就全部露得完(PeoplePicker/avatar-stack-overflow.ts `spareOf`) */
+const FONT_ALL_SHOWN = Object.freeze({ '多人 5 位,寫死寬 160': 20, '多人 8 位,寫死寬 232': 24 })
 const fontProblems = (sweep) => sweep.flatMap((x) => {
   const at = `字級 ${x.font}(${x.remount ? '重新掛上' : '開著時改'})`, right = 1 + x.font * 0.75
   return [
     ...x.rows.filter((row) => Math.abs(row.right - right) > 0.6).map((row) => ({ font: x.font, kind: row.kind, text: `${at}、欄寬 ${x.width}px、${row.kind}:箭頭離外框右緣 ${row.right.toFixed(1)}px,應為 ${right.toFixed(1)}px` })),
+    ...x.rows.filter((row) => x.width === 320 && FONT_ALL_SHOWN[row.kind] === x.font && row.folded).map((row) => ({ font: x.font, kind: row.kind, text: `${at}、${row.kind}:放得下卻收成「+N」` })),
     ...x.files.filter((file) => !(file.over <= ROOM_TOLERANCE_PX)).map((file) => ({ font: x.font, kind: '附件列', text: `${at}、輸入盒寬 ${file.width}px:附件列的「+N」超出內緣 ${file.over?.toFixed(1)}px` })),
   ]
 })
 
 const FONT_MUTANTS = Object.freeze([
-  { what: '改回直接記量到的 px', file: 'lib/hug-room.ts', find: /Math\.round\(px\(getComputedStyle\(host\)\.columnGap\) \/ scale\)/, put: 'px(getComputedStyle(host).columnGap)', kinds: ['標籤 2 顆', '標籤 6 顆', '多人 2 位', '多人 8 位', '多人 8 位,停用', '多人 8 位,唯讀'], fonts: [18, 20, 24] },
+  { what: '改回直接記量到的 px', file: 'lib/hug-room.ts', find: /Math\.round\(px\(getComputedStyle\(host\)\.columnGap\) \/ scale\)/, put: 'px(getComputedStyle(host).columnGap)', kinds: ['標籤 2 顆', '標籤 6 顆', '多人 2 位', '多人 8 位', '多人 8 位,停用', '多人 8 位,唯讀', '多人 5 位,寫死寬 160', '多人 8 位,寫死寬 232'], fonts: [18, 20, 24] },
   { what: '寫死的 4px 也拿去換算', file: 'lib/hug-room.ts', find: /px\(host\.style\.columnGap\) \|\| /, put: '', kinds: ['標籤 6 顆,停用', '標籤 6 顆,唯讀'], fonts: [20, 24] },
+  { what: '箭頭前的間隔寫死 8', file: 'components/PeoplePicker/avatar-stack-overflow.ts', find: /parseFloat\(inFlow\(frame\) > 1 \? columnGap : paddingRight\) \|\| 0/, put: '(inFlow(frame) > 1 ? 8 : 12)', kinds: { '多人 5 位,寫死寬 160': [20], '多人 8 位,寫死寬 232': [24] } },
   { what: '附件列的間距跟著字級放大', file: 'components/AgentPanel/agent-panel.tsx', find: /style=\{\{ gap: TAG_ROW_GAP_PX \}\}/, put: "style={{ gap: '0.25rem' }}", kinds: ['附件列'], fonts: [18, 20, 24] },
 ])
 
@@ -1075,7 +1081,7 @@ async function selftest({ build }) {
     // (9) 字級的對照組:剛好那幾種欄位、那幾種字級紅
     for (const m of FONT_MUTANTS) {
       const problems = fontProblems(await fontSweep((path, src) => (path.endsWith(m.file) ? replaceOnce(src, m.find, m.put) : src)))
-      const got = [...new Set(problems.map((x) => `${x.kind} ${x.font}`))].sort(), want = m.kinds.flatMap((kind) => m.fonts.map((font) => `${kind} ${font}`)).sort()
+      const got = [...new Set(problems.map((x) => `${x.kind} ${x.font}`))].sort(), want = (m.fonts ? m.kinds.map((kind) => [kind, m.fonts]) : Object.entries(m.kinds)).flatMap(([kind, fonts]) => fonts.map((font) => `${kind} ${font}`)).sort()
       if (got.join() !== want.join()) bad.push(`(9) ${m.what}:應該剛好紅 ${want.join('、')},得到 ${got.join('、') || '沒有紅'}`)
       else console.log(`(9) ${m.what} → 紅 ${problems.length} 個:${problems[0].text}`)
     }

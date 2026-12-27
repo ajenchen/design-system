@@ -96,11 +96,12 @@ export const AVATAR_STACK_AVATAR_PX: Record<'sm' | 'md' | 'lg', number> = {
 
 /** 佔位的直屬子元素有幾個 */
 const inFlow = (el: Element) => Array.from(el.children).filter((each) => each.getClientRects().length > 0 && getComputedStyle(each).position !== 'absolute').length
-/** 跟標題、按鈕同一排,或寫死寬時可以用掉多寬:箭頭前的間隔 8px;沒有箭頭 = 右內距 12px,到外框內緣為止。填滿寬單獨一個、檢視(沒有外框)不用 */
+/** 跟標題、按鈕同一排,或寫死寬時可以用掉多寬:箭頭前的間隔;沒有箭頭 = 右內距,到外框內緣為止(兩個都跟著瀏覽器字級變,所以用量的)。填滿寬單獨一個、檢視(沒有外框)不用 */
 const spareOf = (slot: HTMLElement): number => {
   const frame = slot.parentElement, row = frame?.parentElement
   if (!frame || !row || !frame.matches('[data-field-mode]:not([data-field-orientation])')) return 0
-  return frame.style.width || /flex/.test(getComputedStyle(row).display) && inFlow(row) > 1 ? (inFlow(frame) > 1 ? 8 : 12) : 0
+  const { columnGap, paddingRight } = getComputedStyle(frame)
+  return frame.style.width || /flex/.test(getComputedStyle(row).display) && inFlow(row) > 1 ? parseFloat(inFlow(frame) > 1 ? columnGap : paddingRight) || 0 : 0
 }
 
 /** 幾個圓疊起來多寬 */
