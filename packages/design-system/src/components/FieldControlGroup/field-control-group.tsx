@@ -114,9 +114,9 @@ const FieldControlGroup = React.forwardRef<HTMLDivElement, FieldControlGroupProp
           // 停用格的框(K12);為什麼補、兩個主題的顏色為什麼不同 → field-control-group.spec.md「停用的那一格」。灰底照全域 `bg-disabled`,不動。
           // 認 `framed-control` 記號 = 平常就沒有框的文字鈕不補;多帶自己的屬性 = 權重高過 Button 自己「停用又被滑過 / 按住」的框色
           '[&[data-field-control-group]>:is([data-field-mode=disabled],button.framed-control:is(:disabled,[data-disabled-focusable]))]:border-[var(--border-on-disabled)]',
-          // 停用格補的框,跟鄰居共用的那一邊不補(鄰居有看得見的框才算):停用的在最底層,那條線由鄰居畫。一排換行或直排時照補:行首、行尾那一邊沒有鄰居
-          '[&[data-field-control-group]:not([class*=flex-wrap],[class*=flex-col])>.framed-control:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]):has(+.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])))]:border-r-transparent',
-          '[&[data-field-control-group]:not([class*=flex-wrap],[class*=flex-col])>.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])):not([data-field-mode=disabled],:disabled,[data-disabled-focusable])+.framed-control:is([data-field-mode=disabled],:disabled,[data-disabled-focusable])]:border-l-transparent',
+          // 停用格補的框,跟鄰居共用的那一邊不補(鄰居有看得見的框才算):停用的在最底層,那條線由鄰居畫。一排換行或直排時照補(styles/base.css `seam-fields`)
+          '[&[data-field-control-group]>.framed-control:is([data-field-mode=disabled],:disabled,[data-disabled-focusable]):has(+.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])))]:border-r-transparent',
+          '[&[data-field-control-group]>.framed-control:not([data-field-mode=readonly],:is(.text-on-emphasis,button:is([aria-disabled=true],[aria-pressed=true],[data-state=on])):not(:disabled,[data-disabled-focusable])):not([data-field-mode=disabled],:disabled,[data-disabled-focusable])+.framed-control:is([data-field-mode=disabled],:disabled,[data-disabled-focusable])]:border-l-transparent',
           // 兩格疊在一起的那一邊:深色的框半透明,只由一格畫,跟外框同色(field-control-group.spec.md「共用的那條線」;哪一格的哪一邊 → styles/base.css `seam-fields`)
           'seam-fields',
           // 停用的次要、三級按鈕留著平常的底(Button 自己停用時底是透明的,深色的框少疊那一層就比旁邊暗)→ 同一段。按下的切換鈕停用時照 Button 自己的底
