@@ -509,8 +509,8 @@ const AtOnce = () => { const row = React.useRef<HTMLDivElement>(null); const [, 
 const Alone = () => { const [view, set] = React.useState(false); w.__alone = (on: boolean) => flushSync(() => set(on)); return <Select mode={view ? 'display' : undefined} width={40} aria-label="狀態" options={[{ value: 'a', label: '進行中' }]} value="a" onChange={() => {}} /> }
 // 旁邊自己換,標籤欄位用 memo 包著、不跟著重畫
 const StillTags = React.memo(({ width }: any) => <Combobox width={width} aria-label="標籤" options={MIXED} value={['o0', 'o1']} onChange={() => {}} />)
-const Beside = ({ kinds }: any) => { const [kind, set] = React.useState(kinds); React.useEffect(() => { w.__beside.add(set); return () => { w.__beside.delete(set) } }, []); return kind ? <span className={kind === 2 ? 'shrink-0' : 'truncate min-w-0'}>{kind === 3 ? '短' : '華東區供應商對帳總表'}</span> : null }
-w.__beside = new Set()
+const Beside = ({ kinds }: any) => { const [kind, set] = React.useState(kinds); React.useEffect(() => { w.__memoSets.add(set); return () => { w.__memoSets.delete(set) } }, []); return kind ? <span className={kind === 2 ? 'shrink-0' : 'truncate min-w-0'}>{kind === 3 ? '短' : '華東區供應商對帳總表'}</span> : null }
+w.__memoSets = new Set()
 CASES['fields-memo'] = () => <>{[60, 120, 160, 220].flatMap((width) => ([40, 160, 'fill'] as any[]).map((own) => <div key={width + '' + own} data-memo style={{ width, display: 'flex', gap: 8 }}><Beside kinds={w.__first ?? 0} /><StillTags width={own} /></div>))}</>
 CASES['fields-apart'] = () => <>{box({ width: 180, display: 'flex', gap: 8 }, <><span className="truncate min-w-0">華東區供應商對帳與付款排程總表</span><div className="flex min-w-0 flex-1 gap-2"><Select aria-label="角色" options={[{ value: 'a', label: '成員' }]} value="a" onChange={() => {}} />
   <div className="flex shrink-0 gap-2"><span>標籤</span><Combobox width={60} aria-label="標籤" options={[{ value: 'a', label: '規劃中' }]} value={['a']} onChange={() => {}} /></div></div></>)}
@@ -1466,7 +1466,7 @@ const fieldsMemoRow = { id: 'fields-memo', group: 'floor', show: 'fields-memo', 
     const open = async (kind) => { window.__first = kind; window.__show('late-inside'); await frame(); window.__show('fields-memo'); await frame() }, bad = [], fresh = {}
     for (const kind of [1, 2, 3]) { await open(kind); fresh[kind] = read() }
     await open(0)
-    for (const kind of [1, 3, 2, 1, 2, 3, 1]) { window.__beside.forEach((set) => set(kind)); await frame(); read().forEach((got, i) => { if (got !== fresh[kind][i]) bad.push(`第 ${i + 1} 排換成 ${kind}:${got},一開始就這樣 ${fresh[kind][i]}`) }) }
+    for (const kind of [1, 3, 2, 1, 2, 3, 1]) { window.__memoSets.forEach((set) => set(kind)); await frame(); read().forEach((got, i) => { if (got !== fresh[kind][i]) bad.push(`第 ${i + 1} 排換成 ${kind}:${got},一開始就這樣 ${fresh[kind][i]}`) }) }
     window.__first = 0; return bad
   })
   return [!bad.length, bad.length ? `${bad.length} 格:${bad.slice(0, 3).join(';')}` : '84 格都相同']
@@ -2177,9 +2177,9 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /React\.useLayoutEffect\(\(\) => \(\) => dropSizes\(sizedRef\.current\), \[\]\)/, '') },
   { id: 'tags-floor-kept-sole', group: 'tags', what: '剩一個或換成換行之後,寬下限還在(修前)', file: TAG_LIST, red: ['tags-fewer', 'tags-tight-row'],
     apply: (s) => replaceOnce(s, /\n      dropSizes\(sizedRef\.current\)\n/, '\n') },
-  { id: 'fields-no-floor', group: 'floor', what: '欄位可以被壓到比內距加箭頭還窄(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
+  { id: 'fields-no-floor', group: 'floor', what: '欄位可以被壓到比內距加箭頭還窄(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row', 'fields-inner-rigid', 'fields-apart'],
     apply: (s) => replaceOnce(s, /if \(parts === undefined\) return/, 'if (parts !== -1) return') },
-  { id: 'fields-fill-no-floor', group: 'floor', what: '最窄寬只給依內容寬的(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row'],
+  { id: 'fields-fill-no-floor', group: 'floor', what: '最窄寬只給依內容寬的(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-in-row', 'fields-apart'],
     apply: (s) => replaceOnce(s, /if \(parts === undefined\) return/, "if (parts === undefined || width !== 'hug') return") },
   { id: 'fields-fill-no-gap', group: 'floor', what: '填滿寬沒有讓出跟標題的間隔', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-wrap'],
     apply: (s) => replaceOnce(s, /min\(var\(--field-room\)/, "min(${width === 'hug' ? 'var(--field-room)' : '100%'}") },
@@ -2189,7 +2189,7 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /\|\| withinWidth\(el, /, '|| ((_: HTMLElement, px: number) => px)(el, ') },
   { id: 'fixed-floor-flat', group: 'fill', what: '固定寬跟最窄寬並排寫成三個值:替旁邊留寬的只讀第二個,拿到的是零件加起來的寬(修前)', file: 'components/Field/field-wrapper.tsx', red: ['fixed-beside'],
     apply: (s) => replaceOnce(s, /`min\(\$\{floor\}, \$\{width\}px\)`/, '`${floor}, ${width}px`') },
-  { id: 'fields-row-no-floor', group: 'floor', what: '外面那一排寫了 min-width: 0 就照它縮(修前)', file: ROW_FLOOR, red: ['fields-in-row', 'fields-inner-rigid', 'fields-apart'],
+  { id: 'fields-row-no-floor', group: 'floor', what: '外面那一排寫了 min-width: 0 就照它縮(修前)', file: ROW_FLOOR, red: ['fields-in-row', 'fields-inner-rigid', 'fields-apart', 'fields-shown'],
     apply: (s) => replaceOnce(s, /if \(row === top \|\| /, 'if (row || row === top || ') },
   { id: 'fields-before', group: 'floor', what: '碰不到最窄寬也照量,而且各量各的(修前)', file: ROW_FLOOR, red: ['fields-alone', 'fields-cells', 'fields-narrow'],
     apply: (s) => replaceOnce(replaceOnce(s, /if \(roomy\) return/, ''), /inStep\(runs\)/, 'runs.forEach((run) => inStep([run]))') },
@@ -2199,14 +2199,14 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, />= floor \+ 8/, '>= floor + 8 && !all[1]') },
   { id: 'fields-one-by-one', group: 'floor', what: '非量不可的各量各的,沒有一起走', file: ROW_FLOOR, red: ['fields-narrow'],
     apply: (s) => replaceOnce(s, /inStep\(runs\)/, 'runs.forEach((run) => inStep([run]))') },
-  { id: 'fields-room-kept', group: 'floor', what: '標籤欄位晚一步才寫最窄寬,沒有通知那一排:留著上一次量的', file: HUG_ROOM, red: ['fields-shown'],
+  { id: 'fields-room-kept', group: 'floor', what: '標籤欄位晚一步才寫最窄寬,沒有通知那一排:留著上一次量的', file: HUG_ROOM, red: ['fields-shown', 'fields-memo'],
     apply: (s) => replaceOnce(s, /frame\.dispatchEvent\(new Event\('field-min'\)\)/, '') },
   { id: 'fields-round-kept', group: 'floor', what: '同一小排的第二個欄位量之前沒把第一個寫的還給使用端', file: ROW_FLOOR, red: ['fields-pair', 'fields-in-row'],
     apply: (s) => replaceOnce(s, /rows\.forEach\(\(row\) => swap\(row, 0\)\)/, '') },
   { id: 'fields-read-late', group: 'floor', what: '等到繪製前才一起量:外層的 layout effect 當場讀到還沒算的寬', file: ROW_FLOOR, red: ['fields-at-once'],
     apply: (s) => replaceOnce(s, /if \(fresh\) \{/, 'if (fresh && !el) {') },
   { id: 'fields-view-kept', group: 'floor', what: '欄位拿掉之後,替那一排寫的最窄寬沒有還', file: ROW_FLOOR, red: ['fields-pair'],
-    apply: (s) => replaceOnce(s, /if \(giveBack\(row, el\)\) busy\.add\(row\)/, '') },
+    apply: (s) => replaceOnce(s, /if \(giveBack\(row, el\)\) busy\.add\(row\)\.add\(row\.parentNode\)/, '') },
   { id: 'late-floor-unwatched', group: 'floor', what: '標籤欄位晚一步才有最窄寬時,沒有開始看旁邊的大小', file: ROW_FLOOR, red: ['fields-memo'],
     apply: (s) => replaceOnce(s, /queueMicrotask\(\(\) => \{ watch\(target as HTMLElement\); flush\(\) \}\)/, 'queueMicrotask(flush)') },
   { id: 'sizes-before-tags', group: 'floor', what: '同排有標籤列時也用整頁共用的那個看大小(修前):排在標籤列前面,送不完', file: ROW_FLOOR, red: ['jump-quiet'],
@@ -2221,7 +2221,7 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /roomy &&= flexWrap === 'nowrap'/, '') },
   { id: 'fields-alone-never', group: 'floor', what: '外面沒有別排就一律不量,很窄時旁邊的按鈕把那一排推出去', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-wrap'],
     apply: (s) => replaceOnce(s, /if \(roomy\) return/, 'if (roomy || !all[1]) return') },
-  { id: 'fields-row-unwatched', group: 'floor', what: '旁邊的東西後來變了、藏著掛上後來才顯示時沒有重算', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-in-row'],
+  { id: 'fields-row-unwatched', group: 'floor', what: '旁邊的東西後來變了、藏著掛上後來才顯示時沒有重算', file: ROW_FLOOR, red: ['fields-beside-title', 'fields-in-row', 'fields-memo'],
     apply: (s) => replaceOnce(replaceOnce(s, /if \(!top \|\| !floorPx\(el\)\) return/, 'if (top || !top) return'), /for \(const row of all\) kids\.observe\(row, \{ childList: true \}\)/, '') },
   { id: 'fields-row-input-unwired', group: 'floor', what: '輸入框的外框沒有接上(修前)', file: 'components/Input/input.tsx', red: ['fields-in-row', 'fields-inner-rigid'],
     apply: (s) => replaceOnce(s, /const frameRef = useRowFloor\(\)/, 'const frameRef = undefined') },
@@ -2233,7 +2233,7 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /isView \? undefined : 0\)/, 'undefined)') },
   { id: 'fields-row-own-lost', group: 'floor', what: '還原時把使用端後來自己寫的下限蓋掉', file: ROW_FLOOR, red: ['fields-in-row'],
     apply: (s) => replaceOnce(s, /if \(pair && row\.style\.minWidth === pair\[1 - to\]\)/, 'if (pair)') },
-  { id: 'fields-floor-inline', group: 'floor', what: '下限寫成行內 min-width,蓋過使用端的 class', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title'],
+  { id: 'fields-floor-inline', group: 'floor', what: '下限寫成行內 min-width,蓋過使用端的 class', file: 'components/Field/field-wrapper.tsx', red: ['fields-beside-title', 'fields-at-once'],
     apply: (s) => replaceOnce(s, /'--field-min': `/, 'minWidth: `') },
   { id: 'fields-range-extra', group: 'floor', what: '日期區間多算一個圖示的寬(修前)', file: 'components/DatePicker/date-picker.tsx', red: ['fields-beside-title'],
     apply: (s) => replaceOnce(s, /7 \/ 3 /, '3 ') },
@@ -2265,7 +2265,7 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /refit=\{width \+ resolvedMode\}/, 'refit="view"') },
   { id: 'tags-fill-unmeasured', group: 'tags', what: '只有依內容寬的才重算,填滿寬、固定寬沒有(修前)', file: 'components/Combobox/combobox.tsx', red: ['tags-fill-later'],
     apply: (s) => replaceOnce(s, /refit=\{width \+ resolvedMode\}/, "refit={width === 'hug' ? resolvedMode : 'view'}") },
-  { id: 'fill-no-floor', group: 'floor', what: '填滿寬的標籤欄位被標題壓到比「+N」加箭頭還窄(修前)', file: HUG_ROOM, red: ['fields-beside-title', 'fields-fill-beside-title'],
+  { id: 'fill-no-floor', group: 'floor', what: '填滿寬的標籤欄位被標題壓到比「+N」加箭頭還窄(修前)', file: HUG_ROOM, red: ['fields-beside-title', 'fields-fill-beside-title', 'fields-shown'],
     apply: (s) => replaceOnce(s, /frame\.style\.setProperty\('--field-min', .*/, 'undefined') },
   { id: 'stacks-join-alone', group: 'fill', what: '一次掛上的多人欄位各量各的、各寫各的(修前)', file: OVERFLOW, red: ['many-stacks'],
     apply: (s) => replaceOnce(s, /\n  joining\.set\(id, of\)/, '') },
@@ -2292,7 +2292,7 @@ const SOURCE_MUTANTS = [
   // 只拿掉 `isConnected`、或只還原另外兩件都不凍;三件一起才凍,`isConnected` 留著就不凍(一批 366 次)
   { id: 'gone-node-heard', group: 'settles', what: '自己換掉、已經離開頁面的節點當成外面變了,又叫大家重算;加上旁邊讀到被壓窄的寬、先給差最少的,寬來回跳,整頁凍住(修前)', file: HUG_ROOM, red: ['row-settles'],
     apply: (s) => replaceOnce(replaceOnce(replaceOnce(s, /target\.isConnected && /, ''), /style\.cssText \+= `;flex:0 1 auto;.*?`; /, ''), /\(!even && px\[2\] && widths\[i\] === px\[0\] \? 0 : 1e4\) \+ /, '') },
-  { id: 'beside-read-squeezed', group: 'later', what: '旁邊沒有標籤的欄位拿它現在(被壓窄)的寬當下限,答案跟著上一次變(修前)', file: HUG_ROOM, red: ['mixed-later'],
+  { id: 'beside-read-squeezed', group: 'later', what: '旁邊沒有標籤的欄位拿它現在(被壓窄)的寬當下限,答案跟著上一次變(修前)', file: HUG_ROOM, red: ['mixed-later', 'row-by-content'],
     apply: (s) => replaceOnce(s, /style\.cssText \+= `;flex:0 1 auto;.*?`; /, '') },
   { id: 'squeeze-by-ratio', group: 'later', what: '連最少的都放不下就直接照比例縮(修前),箭頭被擠出框', file: HUG_ROOM, red: ['squeeze-spare'],
     apply: (s) => replaceOnce(s, /squeeze = Math\.min\(1, /, 'squeeze = 0 * Math.min(1, ') },
