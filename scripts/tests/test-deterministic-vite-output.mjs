@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
+import postcss from 'postcss'
 import { build } from 'vite'
 import {
   deterministicViteOutputPlugin,
@@ -177,10 +178,19 @@ test('出貨的樣式檔不帶註解:規則一條都不變,授權聲明留著', 
   assert.equal(stripCssComments(source, 'x.css'), '.a {\n  color: red;\n  background: url("/*x*/.png");\n}\n/*! @license MIT */\n')
   const out = readFileSync(path.join(root, 'dist/index.css'), 'utf8')
   assert.doesNotMatch(out, /\/\*(?!!)/)
-  // 規則數沒少:併進來的那幾支樣式檔原本有的,出貨檔都有
-  const rules = (css) => (stripCssComments(css, 'x.css').match(/\{/g) ?? []).length
-  const day = readFileSync('node_modules/react-day-picker/src/style.css', 'utf8')
-  assert.ok(rules(out) > rules(day) && rules(day) > 50)
+  // 兩支來源的樣式跟出貨檔逐條比:少一條、改一條、選擇器被切開都會紅
+  const flat = (text) => text.replace(/\s+/g, ' ').trim()
+  const rules = (css) => {
+    const list = []
+    postcss.parse(css).walk((node) => {
+      if (node.type === 'rule') list.push(flat(node.selector))
+      if (node.type === 'atrule') list.push(flat(`@${node.name} ${node.params}`))
+      if (node.type === 'decl') list.push(flat(`${node.prop}: ${node.value}${node.important ? ' !important' : ''}`))
+    })
+    return list
+  }
+  const sources = ['packages/design-system/src/components/AgentPanel/agent-panel.css', 'node_modules/react-day-picker/src/style.css'].map((file) => readFileSync(file, 'utf8'))
+  assert.deepEqual(rules(out), sources.flatMap(rules))
 })
 
 test('出貨檔併進去的第三方都附了授權:JS 一個都沒併,樣式只有 react-day-picker', () => {
