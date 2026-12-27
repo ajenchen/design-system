@@ -53,12 +53,13 @@ const KEEP_ROOM_COLUMNS = { gridTemplateColumns: 'minmax(min-content, 1fr) minma
  * 文字那一欄最窄留多寬:一串看不見的字(說明一行的寬、最多 4rem;沒有說明 = 檔名、最多 2em),疊在文字那一格、高 0。
  * 字用 CSS 畫,不進 DOM 文字(讀屏、測試找字只看到真的那一個;同 data-table-filter-group.tsx 的 fit)。
  * 說明不是純文字時讀不到有多寬 → 用一串一定超過上限的字 = 留滿 4rem。
+ * `justifySelf`:這一格自己的寬就是要留的寬(不寫會被撐到 4rem)。列尾那一排拿它算放得下幾顆(`_plain-actions.tsx` `roomOf`)。
  */
 const KeepWide = ({ text, description }: { text: React.ReactNode; description: boolean }) => (
   <span
     aria-hidden
     className={cn('invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-nowrap before:content-[attr(data-fit)]', description && 'text-[length:var(--font-caption-size)]')}
-    style={{ maxWidth: description ? '4rem' : '2em' }}
+    style={{ maxWidth: description ? '4rem' : '2em', justifySelf: 'start' }}
     data-fit={typeof text === 'string' || typeof text === 'number' ? text : 'M'.repeat(16)}
   />
 )

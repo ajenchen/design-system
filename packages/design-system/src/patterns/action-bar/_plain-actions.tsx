@@ -6,6 +6,7 @@ import { Button, type ButtonProps } from '@/design-system/components/Button/butt
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { useOverflowCollapse, useOverflowMenuOpen } from '@/design-system/hooks/use-overflow-items'
 import { composeRefs } from '@/design-system/lib/compose-refs'
+import { layoutContentInlineSize, layoutOuterInlineSize } from '@/design-system/lib/layout-box'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { TOOLBAR_DEFAULT_LABELS } from './toolbar'
 
@@ -59,6 +60,14 @@ export function canCollapseActions(nodes: readonly React.ReactNode[]): boolean {
 }
 
 const rowOf = (el: HTMLElement) => el.closest('[data-item-slot="row-end"]')?.parentElement ?? null
+/** 全部攤開的話這一排最多能有多寬:列寬 − 間隔 − 文字最窄留的那一格(FileItem 的 KeepWide)− 列尾裡別的東西(%、狀態圖示、內距) */
+const roomOf = (el: HTMLElement) => {
+  const end = el.closest('[data-item-slot="row-end"]')
+  const row = end?.parentElement
+  const keep = row?.querySelector(':scope > [data-fit]')
+  if (!end || !row || !keep) return 0
+  return layoutContentInlineSize(row) - (parseFloat(getComputedStyle(row).columnGap) || 0) - layoutOuterInlineSize(keep) - layoutOuterInlineSize(end) + layoutOuterInlineSize(el)
+}
 /** 收掉的寬寫在標了 `data-action-bar-room` 的那一層(卡片最外層),由它補進自己要多寬(墊片跟工具列同一條,styles/base.css) */
 const keepFolded = (el: HTMLElement, width: number) => el.closest<HTMLElement>('[data-action-bar-room]')?.style.setProperty('--action-bar-room', `${width}px`)
 
@@ -67,7 +76,7 @@ const keepFolded = (el: HTMLElement, width: number) => el.closest<HTMLElement>('
  * 放在 `<ItemSuffix>` 裡;寬跟著鈕走、最多長到列給它的寬(兩層都要可縮;這一層最窄留一顆「⋯」的寬,寬是 0 時量不到)。
  */
 export function RowActions({ nodes, ...props }: Omit<React.HTMLAttributes<HTMLSpanElement>, 'children'> & { nodes: readonly React.ReactNode[] }) {
-  const { containerRef, registerItem, registerTrigger, overflowIndices } = useOverflowCollapse<HTMLSpanElement>({ rowOf, onFolded: keepFolded })
+  const { containerRef, registerItem, registerTrigger, overflowIndices } = useOverflowCollapse<HTMLSpanElement>({ rowOf, roomOf, onFolded: keepFolded })
   const menu = useOverflowMenuOpen(overflowIndices.length === 0)
   const labels = useI18nLabels('toolbar', TOOLBAR_DEFAULT_LABELS)
   const els = React.useRef(new Map<number, React.MutableRefObject<HTMLElement | null>>()).current
