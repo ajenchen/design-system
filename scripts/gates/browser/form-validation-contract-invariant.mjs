@@ -1432,8 +1432,9 @@ function LateReset() {
   const form = React.useRef(null), field = React.useRef(null), other = React.useRef(null)
   React.useEffect(() => {
     const report = () => { setTimeout(() => { window.__late.push('回報 ' + isFormResetting()); other.current.click() }) }
-    form.current.addEventListener('reset', report)
-    return () => form.current?.removeEventListener('reset', report)
+    const el = form.current // 先記下來:React 19 開發模式重掛時 ref 比收尾早清空,拿不到就拿不掉,同一次重設報兩遍
+    el.addEventListener('reset', report)
+    return () => el.removeEventListener('reset', report)
   }, [])
   useFormReset(field, () => { window.__late.push('放回') })
   window.__resetLate = (cancel) => { window.__late = []; window.__cancelReset = cancel; form.current.reset(); setTimeout(() => setTimeout(() => setTimeout(() => window.__late.push('之後 ' + isFormResetting())))) }
