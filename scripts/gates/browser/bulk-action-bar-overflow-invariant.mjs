@@ -754,9 +754,9 @@ const tight = (id) => TIGHT.some((c) => id === `fit-${c}` || id === `steps-${c}`
 const MUTANTS = [
   { id: 'no-collapse', what: '按鈕不接收合(= BL-633 修前)', file: BAB,
     apply: (s) => replaceOnce(s, /collapsesToEnd && isPlainButton\(child\)/, 'false'),
-    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
+    redWhen: (id) => tight(id) || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'away', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'too-wide', what: '整列比畫面寬(每一種寬都超出)', file: BAB,
-    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
+    apply: (s) => replaceOnce(s, /\n {8}size="md"\n {8}\{\.\.\.\(ariaLabelledby/, '\n        size="md"\n        style={{ width: 1600 }}\n        {...(ariaLabelledby'), redWhen: (id) => id.startsWith('fit-') || ['menu', 'press', 'size', 'one-stop', 'order-later', 'priority', 'focus-kept', 'focus-unfolded', 'text-shrinks', 'away', 'focus-back', ...GROWS, ...HIDDEN].includes(id) },
   { id: 'always-trigger', what: '放得下也留著「⋯」', file: TOOLBAR,
     apply: (s) => replaceOnce(s, /const pinned = flattenChildren\(fixed\)\.length > 0/, 'const pinned = true'),
     redWhen: (id) => (id.startsWith('steps-') && !tight(id)) || id === 'group' || ['item-hidden', 'input-bulk', 'input-toolbar', 'pickers', 'segment', 'focus-unfolded', 'text-shrinks', 'icon-relabel'].includes(id) || GROWS.includes(id) },
