@@ -1689,13 +1689,13 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
   }
   /** 改到哪一側、上緣、高 */
   const placedAt = () => page.evaluate(() => { const c = document.querySelector('[data-probe="content"]'), r = c.getBoundingClientRect(); return [c.getAttribute('data-side-fallback'), Math.round(r.top), Math.round(r.height)].join() })
-  /** 裡面那一塊先捲到 top(不給 = 不捲),再開始記「每一格畫完」浮層的上緣與高(在一格的開頭排一則訊息 = 只算真的畫出來的),存在 window.__painted;回傳現在的高 */
+  /** 裡面那一塊先捲到 top(不給 = 不捲),再開始記每一格真的畫出來的浮層上緣與高,存在 window.__painted(新的觀察在那一格排完版面、尺寸通知也跑完才由瀏覽器量;自己等畫完再去量,會量到中間插進來、還沒畫的改動);回傳現在的高 */
   const recordPainted = (top) => page.evaluate((to) => {
     const c = document.querySelector('[data-probe="content"]')
     if (to != null) document.querySelector('[data-area]').scrollTop = to
     window.__painted = []
-    const read = () => { if (!c.isConnected) return; const r = c.getBoundingClientRect(), at = Math.round(r.top) + '+' + Math.round(r.height); if (window.__painted.at(-1) !== at) window.__painted.push(at); requestAnimationFrame(next) }
-    const next = () => { const turn = new MessageChannel(); turn.port1.onmessage = read; turn.port2.postMessage(0) }
+    const drawn = new IntersectionObserver((entries) => { if (c.isConnected) for (const { boundingClientRect: r } of entries) { const at = Math.round(r.top) + '+' + Math.round(r.height); if (window.__painted.at(-1) !== at) window.__painted.push(at) } })
+    const next = () => { drawn.unobserve(c); if (!c.isConnected) return; drawn.observe(c); requestAnimationFrame(next) }
     requestAnimationFrame(next)
     return c.offsetHeight
   }, top)
