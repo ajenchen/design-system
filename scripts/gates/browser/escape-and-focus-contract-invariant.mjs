@@ -9891,21 +9891,6 @@ async function runChecks(page, only, claim = () => true) {
         await d.press('ArrowUp'); got.beforeEnd = await listState()
         await d.press('Home'); got.home = await listState()
         if (kind === 'menu') { await page.keyboard.type('e59', { delay: 30 }); await d.settle(); got.typed = await listState() }
-        if (mode === 'on') {
-          // 前面多出 30 筆、還沒換上(畫面上是舊的那一份)時做一件事,再放行、換回原本的筆數
-          const midway = async (act) => {
-            await page.evaluate(() => window.__holdBins(30)); await page.waitForFunction(() => Boolean(window.__binsJob.go), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('資料沒有停在換到一半') })
-            await act(); await d.settle(); const state = await listState()
-            await page.evaluate(() => new Promise((shown) => { window.__binsJob.shown = shown; window.__binsJob.go() })); await page.evaluate(() => window.__addBins(0)); await d.settle()
-            return state
-          }
-          if (kind === 'menu') {
-            await d.press('Home'); await page.waitForTimeout(1100) // 固定等待:選單隔 1 秒沒按鍵才重新算一串字
-            got.typedMidway = await midway(() => page.keyboard.type('e59', { delay: 30 }))
-          }
-          await scrollBy(1e6); got.bottom = await listState()
-          got.backMidway = await midway(() => scrollBy(-64))
-        }
         await scrollToMiddle(); got.middle = await listState()
         got.edited = []
         for (const n of [30, 31, 30, 0]) { await page.evaluate((count) => window.__addBins(count), n); await d.settle(); got.edited.push(await listState()) }
@@ -9919,6 +9904,25 @@ async function runChecks(page, only, claim = () => true) {
           await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${sceneName}:${kind} 收不掉`) })
         }
         await close()
+        if (mode === 'on') {
+          // 重新打開再量:接著上面做,焦點與捲動位置會被這一段動過,上面那幾格就量不出來
+          await d.focus(kind === 'menu' ? '[data-long="menu"]' : '[data-long="select"] [role="combobox"]')
+          await d.press('Enter')
+          await waitSel(kind === 'menu' ? '[role="menuitem"]' : '[role="option"]', `${sceneName}:${kind} 重開沒開`)
+          // 前面多出 30 筆、還沒換上(畫面上是舊的那一份)時做一件事,再放行、換回原本的筆數
+          const midway = async (act) => {
+            await page.evaluate(() => window.__holdBins(30)); await page.waitForFunction(() => Boolean(window.__binsJob.go), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('資料沒有停在換到一半') })
+            await act(); await d.settle(); const state = await listState()
+            await page.evaluate(() => new Promise((shown) => { window.__binsJob.shown = shown; window.__binsJob.go() })); await page.evaluate(() => window.__addBins(0)); await d.settle()
+            return state
+          }
+          if (kind === 'menu') {
+            got.typedMidway = await midway(() => page.keyboard.type('e59', { delay: 30 }))
+          }
+          await scrollBy(1e6); got.bottom = await listState()
+          got.backMidway = await midway(() => scrollBy(-64))
+          await close()
+        }
         // 50 筆(不到 60、全部都畫)開著時變 80 筆(改成只畫看得到的)
         await page.evaluate(() => window.__shapeBins({ count: 50 })); await d.settle()
         await d.focus(kind === 'menu' ? '[data-long="menu"]' : '[data-long="select"] [role="combobox"]')
@@ -9955,7 +9959,8 @@ async function runChecks(page, only, claim = () => true) {
     keepsRow('on'), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, { before: long[key].middle.active, added: long[key].added.active, up: long[key].addedUp.active }])))
   const keepsPlace = (mode) => everyLong(mode, ({ middle, edited }) => middle.firstAt !== null && edited.every((s) => s.first === middle.first && Math.abs(s.firstAt - middle.firstAt) < 1.5 && s.blank <= 8))
   // 資料換到一半、還沒換上時,從最底往回捲 64px 就是往回兩三筆,不會跳走
-  const backByRows = ({ bottom, backMidway }) => Number(bottom.first.match(/\d+/)[0]) - Number(backMidway.first.match(/\d+/)[0])
+  const numberIn = (state) => Number(state.first?.match(/\d+/)[0] ?? NaN)
+  const backByRows = ({ bottom, backMidway }) => numberIn(bottom) - numberIn(backMidway)
   check('V-virtual-place', 'contract', '開了 virtualScroll、捲到中間時,前面依序多 30 筆、多 1 筆、少 1 筆、少 30 筆:看到的第一筆都在原處、沒有空白;資料換到一半、還沒換上時從最底往回捲,也只走捲的那幾筆',
     keepsPlace('on') && everyLong('on', (g) => backByRows(g) >= 1 && backByRows(g) <= 3), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, [long[key].middle, ...long[key].edited, long[key].bottom, long[key].backMidway].map((s) => `${s.first} ${s.firstAt === null ? '' : s.firstAt.toFixed(1)}`)])))
   // 只有看到的第一筆被移走:其餘幾筆還在原處,畫面不跟著它跑到最後
