@@ -1674,9 +1674,9 @@ const MUTANTS = [
   {
     id: 'open-keeps-tip',
     what: '清單打開時不收已經出來的提示(BL-1450 修前)',
-    file: 'components/Popover/popover.tsx',
+    file: 'components/SelectMenu/select-menu.tsx',
     expectRed: ['T-tag-tip-open'],
-    apply: (src) => replaceOnce(src, /if \(open\) document\.dispatchEvent\(new CustomEvent\("tooltip\.open"\)\)/, ''),
+    apply: (src) => replaceOnce(src, /if \(open\) document\.dispatchEvent\(new CustomEvent\('tooltip\.open'\)\)/, ''),
   },
   {
     id: 'tag-tip-over-list',

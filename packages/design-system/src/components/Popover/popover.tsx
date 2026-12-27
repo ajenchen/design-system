@@ -81,9 +81,6 @@ const Popover = ({ children, open: openProp, defaultOpen, onOpenChange, ...props
     else setUncontrolledOpen(next)
   }, [])
   const dismiss = React.useCallback(() => { if (latest.current.open) handleOpenChange(false) }, [handleOpenChange])
-  // 打開的那一刻,已經出來的提示收掉(滑鼠停著不動、用鍵盤開欄位的清單,Radix 不會自己收,會蓋在清單上):
-  // 送的是 Radix 自己「別的提示開了」的通知,每個開著的提示都聽。在焦點進浮層之前送,不會關到浮層裡剛出的
-  React.useLayoutEffect(() => { if (open) document.dispatchEvent(new CustomEvent("tooltip.open")) }, [open])
   return (
     <PopoverPrimitive.Root {...props} open={open} onOpenChange={handleOpenChange}>
       <PopoverDismissContext.Provider value={dismiss}>
