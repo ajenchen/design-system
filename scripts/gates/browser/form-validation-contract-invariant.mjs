@@ -288,6 +288,9 @@ function rhfFloorEnv(src) {
 /** 只給預設值就能用的表單欄位(F-reset-*);改這裡要同步改 harness 的 RESET_KINDS */
 const RESET_KINDS = ['Input', 'Textarea', 'Checkbox', 'Switch', 'RadioGroup', 'Slider', 'Select', 'Rating', 'SegmentedControl']
 const RADIX_RESET_KINDS = ['Checkbox', 'Switch', 'RadioGroup', 'Slider']
+/** 裝著的 Radix 有哪幾種在重設被擋住往上傳時也會放回、而且晚一步(2026-12-27 起,`addFormResetListener`);更早的版本擋住了就不放回。認不出的新寫法會被弄壞對照報成「多紅」 */
+const RADIX_LATE_KINDS = RADIX_RESET_KINDS.filter((kind) =>
+  readFileSync(resolve(SOURCE_ROOT, 'node_modules/@radix-ui', `react-${kind === 'RadioGroup' ? 'radio-group' : kind.toLowerCase()}`, 'dist/index.mjs'), 'utf8').includes('addFormResetListener'))
 const RESET_FILE = 'hooks/use-form-reset.ts'
 
 const MUTANTS = [
@@ -360,7 +363,7 @@ const MUTANTS = [
     what: 'reset 被擋住往上傳時,晚一步才到的回報照收(0.1.0-beta.168 前;新版 Radix 會通知使用端兩次)',
     file: RESET_FILE,
     resetOnly: true,
-    expectRed: ['F-reset-late', 'F-reset-shadow'], // shadow root 裡讀不到 window.event,也靠它
+    expectRed: ['F-reset-late', 'F-reset-shadow', ...RADIX_LATE_KINDS.map((kind) => `F-reset-${kind}`)], // shadow root 裡讀不到 window.event,也靠它;Radix 自己就會晚到的那幾種,欄位本身那一列也會紅
     apply: (src) => replaceOnce(src, /window\.event\.type === 'reset' : late\)/, "window.event.type === 'reset' : false)"),
   },
   {

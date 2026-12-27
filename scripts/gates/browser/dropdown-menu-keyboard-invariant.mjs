@@ -16,7 +16,7 @@
  *   紅: --selftest 以 capture 監聽把 Radix 舊行為造回來(Tab 被吞、Esc 一次全關、點外面後搶回浮鈕),每個情境(E / R / L / Q / T / S / C1 / C2 / F1–F3)都必須判紅;
  *       R 另有修前實跑(2026-12-06,BL-233 升版回歸 D1;同一段送鍵邏輯的探針,建置 = 新鎖檔 dismissable-layer 1.2.2、DS 還沒接
  *       routeEscapeToTopLayer 的 398f16c1):6 輪 6 輪剩 0 層、焦點「更多動作」;修後同一支探針 6 輪 0 輪錯;
- *       L 的對照組在 Radix 各層聽完之後、DS 的保險之前攔下 Esc(只拿掉 DS 的保險)必須判紅;另有修前實跑(2026-12-07,
+ *       L 的對照組在 Radix 各層聽完之後、DS 的保險之前攔下 Esc(只拿掉 DS 的保險)必須判紅(沒有空檔的 Radix 自己會收好,改在 window 攔下);另有修前實跑(2026-12-07,
  *       建置 = 新鎖檔、DS 還沒有 recoverUnhandledEscape 的 edc64ebd):6 輪 6 輪判紅(剩 1 層、焦點「移動到」),修後 6 輪 0 輪錯;
  *       W1 把開關改回可聚焦且在無障礙樹裡(= Switch 自己接點擊的舊寫法)、W2 點了列就送 Esc(= 選了就關)、W3 吞掉整列上的空白鍵 / Enter,三格都必須判紅;
  *       O1–O4 的對照組改的是 DS 原始碼(OWN_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
@@ -43,7 +43,8 @@
  *   L  反方向的空檔(減少動態):開到第二層後,同一段送鍵送 ← 收起第二層、它一離開 DOM 就送 Esc → 0 層、焦點「更多動作」。
  *      減少動態下子選單沒有收合動畫、← 當下卸載;dismissable-layer 1.2 的根那一層要等下一個工作的重繪才掛回 Esc 監聽,
  *      空檔裡的 Esc 沒有任何一層收到、選單不關(0.1.0-beta.161 CI 開合動畫閘 R0「關閉之後 8 秒內目標仍開著」第 8 / 11 輪紅)。
- *      修法 lib/overlay-escape.ts rejudgeLayersOnEscape(所有浮層共用;2026-12-26 BL-1396)
+ *      修法 lib/overlay-escape.ts rejudgeLayersOnEscape(所有浮層共用;2026-12-26 BL-1396)。
+ *      dismissable-layer 1.3 起每一層都一直聽、按下時才認誰在最上面,沒有這段空檔:結果要求一樣,量具由「多開一層監聽有沒有變多」認是哪一種(BL-1436)
  *   Q  同上但 Esc 連按三下不等(第二、三下落在前一層的收合動畫中)→ 最後 0 層、焦點在「更多動作」
  *   T  第三層按 Tab → 0 層、焦點 = 關著時在觸發鈕上按 Tab 的落點(「分享」)
  *   S  第一層按 Shift+Tab → 0 層、焦點 = 關著時在觸發鈕上按 Shift+Tab 的落點(「指派給我」)
@@ -437,6 +438,14 @@ async function main() {
     const v = openBefore === 3 ? judgeEscStep({ openBefore, openAfter, activeText: text, expectedText: '行動 App 改版' }) : 'instrument'
     rec('R 第三層一掛上就按 Esc(3 層 → 應剩 2 層,焦點「行動 App 改版」)', v, openBefore === 3 ? `剩 ${openAfter} 層,焦點「${text}」` : `送 Esc 時 DOM 裡的選單不是 3 層(${openBefore})`)
   })
+  /** document 上有幾個 capture 的 keydown 監聽(Radix 每一層的 Esc 監聽都掛在這裡) */
+  const keydownListeners = async () => {
+    const cdp = await page.context().newCDPSession(page)
+    try {
+      const { result } = await cdp.send('Runtime.evaluate', { expression: 'document' })
+      return (await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId })).listeners.filter((l) => l.type === 'keydown' && l.useCapture).length
+    } finally { await cdp.detach() }
+  }
   // L:減少動態下 ← 收起第二層、第二層一離開 DOM 就收到 Esc(= 主執行緒忙時 ← 與 Esc 兩鍵排在一起送進來)→ 主選單也關、焦點回觸發鈕
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await scenario('L', NESTED, TRIGGER, async () => {
@@ -446,18 +455,24 @@ async function main() {
     if (!(await waitActive('複製連結'))) { rec('L', 'instrument', '前提:開選單後焦點不在第一項'); return }
     await page.keyboard.press('ArrowDown')
     if (!(await waitActive('移動到'))) { rec('L', 'instrument', '前提:↓ 走不到「移動到」'); return }
+    if (!(await settleAfterInteraction(page, { capMs: 3000 })).ok) { rec('L', 'instrument', '前提:開第一層後版面 3 秒內沒有靜止'); return }
+    const oneLayer = await keydownListeners()
     await page.keyboard.press('ArrowRight')
     if (!(await waitActive('行動 App 改版')) || !(await waitOpen(2))) { rec('L', 'instrument', '前提:→ 開不了第二層'); return }
     // 等第二層開好之後的重繪都跑完(主選單那一層因此拿掉 Esc 監聽):沒等就按 ←,主選單的監聽還掛著、Esc 照常被它接走,量不到空檔
     if (!(await settleAfterInteraction(page, { capMs: 3000 })).ok) { rec('L', 'instrument', '前提:開到第二層後版面 3 秒內沒有靜止'); return }
+    // 有沒有空檔看監聽數,不看版本:多開一層監聽沒變多 = 只有最上層在聽,第二層收起後要等重繪才接回(有空檔);
+    // 變多 = 每一層都一直聽、按下時才認誰在最上面(dismissable-layer 1.3 起),那就一定要有一層接到。兩種都要量到自己那一種才算數
+    const everyLayerListens = (await keydownListeners()) > oneLayer
     // 同一段送鍵:送 ←,第二層的節點一離開 DOM(MutationObserver;減少動態下子選單沒有收合動畫、當下卸載)就送 Esc。
     // 此刻 dismissable-layer 1.2 的根那一層還沒掛回 Esc 監聽(要等下一個工作的重繪);真按鍵落不落在這段空檔看機器快慢
     // (CI 開合動畫閘 R0 第 8 / 11 輪紅、第 7 / 9 輪綠),這一格把它釘住。修法 lib/overlay-escape.ts rejudgeLayersOnEscape
     // 「這一下 Esc 有沒有任何一層 Radix 接到」在 document 的 capture 讀:Radix 各層的監聽都掛在這裡、比這一支早掛就先跑,接到就 preventDefault;
     // DS 的保險每一下都把自己重掛成最後一個,一定排在這一支後面(它留住之後不往下傳,在 <html> 讀就什麼都收不到)。
-    // 讀到還沒被 preventDefault = 落在空檔裡(本格要量的情形);接到了 = 沒量到空檔,儀器失效,不算通過。
-    // 對照組 = 修前(DS 沒有那道保險):讀完就停在這裡,DS 的保險與 React 的事件系統都收不到 —— 只拿掉 DS 那一段,Radix 的行為原封不動
-    const atEsc = await page.evaluate((withoutGuard) => new Promise((done) => {
+    // 有空檔的 Radix:讀到還沒被 preventDefault = 落在空檔裡(本格要量的情形);接到了 = 沒量到空檔,儀器失效,不算通過。沒有空檔的相反:沒人接到才是儀器失效。
+    // 對照組 = 修前(DS 沒有那道保險):讀完就停在這裡,DS 的保險與 React 的事件系統都收不到 —— 只拿掉 DS 那一段,Radix 的行為原封不動。
+    // 沒有空檔的 Radix 自己會收好,拿掉 DS 那一段紅不了 → 改在 window 就攔下,一層都收不到
+    const atEsc = await page.evaluate(([withoutGuard, everyLayerListens]) => new Promise((done) => {
       const from = document.activeElement
       const timer = setTimeout(() => { mo.disconnect(); done(null) }, 3000)
       const mo = new MutationObserver(() => {
@@ -468,22 +483,24 @@ async function main() {
         const focus = (target?.textContent ?? '').trim()
         let layerTookIt = null
         const probe = (e) => { if (e.key !== 'Escape') return; layerTookIt = e.defaultPrevented; if (withoutGuard) e.stopImmediatePropagation() }
-        document.addEventListener('keydown', probe, true)
+        const at = withoutGuard && everyLayerListens ? window : document
+        at.addEventListener('keydown', probe, true)
         target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-        document.removeEventListener('keydown', probe, true)
+        at.removeEventListener('keydown', probe, true)
         done({ n, focus, layerTookIt })
       })
       mo.observe(document.body, { childList: true, subtree: true })
       from?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
-    }), SELFTEST)
+    }), [SELFTEST, everyLayerListens])
     await waitOpen(0)
     await waitActive('更多動作')
     const openAfter = await openCount(); const text = await activeText()
-    // 前提:送 Esc 那一刻只剩一層、焦點已回到「移動到」(← 已生效),而且沒有任何一層 Radix 接到這一下 —— 不成立就是沒量到這段空檔
-    const measured = atEsc?.n === 1 && atEsc.focus === '移動到' && atEsc.layerTookIt === false
+    // 前提:送 Esc 那一刻只剩一層、焦點已回到「移動到」(← 已生效),而且接到這一下的跟這一版 Radix 的聽法對得上 —— 不成立就是沒量到
+    const tookIt = everyLayerListens && !SELFTEST // 對照組在 window 攔下時誰都收不到
+    const measured = atEsc?.n === 1 && atEsc.focus === '移動到' && atEsc.layerTookIt === tookIt
     const v = measured ? judgeEscStep({ openBefore: 1, openAfter, activeText: text, expectedText: '更多動作' }) : 'instrument'
-    rec('L 減少動態:← 收起第二層、它一離開 DOM 就按 Esc(落在沒有任何一層接 Esc 的空檔;1 層 → 應剩 0 層,焦點「更多動作」)', v,
-      measured ? `剩 ${openAfter} 層,焦點「${text}」` : `送 Esc 時 DOM 裡的選單 ${atEsc?.n ?? '量不到'} 層、焦點「${atEsc?.focus ?? '量不到'}」、有一層接到 ${atEsc?.layerTookIt ?? '量不到'}(要 1 層、「移動到」、沒有一層接到)`)
+    rec(`L 減少動態:← 收起第二層、它一離開 DOM 就按 Esc(${everyLayerListens ? '這一版 Radix 每一層都一直聽,沒有空檔' : '落在沒有任何一層接 Esc 的空檔'};1 層 → 應剩 0 層,焦點「更多動作」)`, v,
+      measured ? `剩 ${openAfter} 層,焦點「${text}」` : `送 Esc 時 DOM 裡的選單 ${atEsc?.n ?? '量不到'} 層、焦點「${atEsc?.focus ?? '量不到'}」、有一層接到 ${atEsc?.layerTookIt ?? '量不到'}(要 1 層、「移動到」、${tookIt ? '有' : '沒有'}一層接到)`)
   })
   await page.emulateMedia({ reducedMotion: null })
   // Q:連按三下不等動畫
