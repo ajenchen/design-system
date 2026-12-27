@@ -3,7 +3,7 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 import { Slot } from "@radix-ui/react-slot"
 
 import { cn } from "@/lib/utils"
-import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_POSITION_STRATEGY, OVERLAY_PREFERRED_PLACEMENT } from "@/design-system/tokens/elevation/overlay-geometry"
+import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_PREFERRED_PLACEMENT } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_PLAIN_MS, MOTION_DELAY_SKIP_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
@@ -612,7 +612,6 @@ const TooltipContentImpl = /* @__PURE__ */ React.forwardRef<
   // 消費 OVERLAY_COLLISION_PADDING overlay 家族 canonical(與 Popover / DropdownMenu / HoverCard 同一個值,elevation.spec.md「擺放」)避免 viewport edge clipping
   <TooltipPortal>
     <TooltipPrimitive.Content
-      updatePositionStrategy={OVERLAY_POSITION_STRATEGY}
       ref={contentRef}
       // side / align / sideOffset / 碰撞與 data-side-fallback:不必改擺 → 使用端的值原樣;要改 → DS 判的值(lib/overlay-placement.ts)
       {...overlayPlacement.contentProps}

@@ -29,7 +29,7 @@
  *            右鍵選單(P-context):視窗那一關判定位用的那一點(視窗縮小、那一點不在畫面上了 → 藏);「沒有版面」那一關判整個觸發區
  *            (在觸發區中間按右鍵 → 看得到、點得到;定位點寬高 0,改判它 = 滑鼠打開的選單全隱形,`plain-judges-position-point` 突變)。
  *            「看得到」量的是浮層內容自己的 computed visibility / pointer-events(DS 的判定寫在內容上、蓋過 Radix 寫在外殼的 visibility:hidden)。
- *         F  觸發元素被捲動區裁到只露一部分、整塊被上方內容往下推 50px(BL-1359)→ 選單 / Popover / 名片 / 提示 / Select 離觸發元素的距離都不變(±1)。
+ *         F  觸發元素被捲動區裁到只露一部分、整塊被上方內容往下推 50px(BL-1359)→ 選單 / Popover(含 coverAnchor)/ 名片 / 提示 / Select 離觸發元素的距離都不變(±1)。
  *            Radix 預設靠瀏覽器通知,露出的比例沒變就收不到,浮層留在原地差 50px(`follow-optimized` 突變)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
@@ -108,7 +108,7 @@ const STABLE_WRAPPER_266EC7AE = `function useCoverAwareAnchor(virtualRef: React.
   }
   return virtualRef ? stable.current : undefined
 }`
-const FOLLOW_KINDS = ['menu', 'popover', 'hover-card', 'tooltip', 'select']
+const FOLLOW_KINDS = ['menu', 'popover', 'hover-card', 'tooltip', 'select', 'cover']
 const MUTANTS = [
   {
     id: 'submenu-not-repositioned',
@@ -119,10 +119,10 @@ const MUTANTS = [
   },
   {
     id: 'follow-optimized',
-    what: '錨定浮層改回 Radix 預設的跟法(靠瀏覽器通知)—— 觸發元素只露一部分、整塊被推走時收不到,浮層留在原地',
-    file: 'tokens/elevation/overlay-geometry.ts',
+    what: '只靠 Radix 預設的跟法(靠瀏覽器通知)—— 觸發元素只露一部分、整塊被推走時收不到,浮層留在原地',
+    file: 'lib/overlay-anchor-visibility.ts',
     expectRed: FOLLOW_KINDS.map((k) => `F-clipped-push-${k}`),
-    apply: (src) => replaceOnce(src, /OVERLAY_POSITION_STRATEGY = 'always'/, "OVERLAY_POSITION_STRATEGY = 'optimized'"),
+    apply: (src) => replaceOnce(src, /\n {4}follow\(anchor\?\.element \?\? null\)/, ''),
   },
   {
     id: 'plain-hide-radix-judges',
@@ -187,12 +187,10 @@ const MUTANTS = [
     id: 'reanchor-stable-wrapper',
     what: '換錨點時交給 Radix 的還是同一個包裝(266ec7ae 的寫法原文 —— Radix 只在 virtualRef.current 換了物件時才重算,浮層停在舊錨點)',
     file: 'components/Popover/popover.tsx',
-    // D 兩列一起紅:266ec7ae 的原文還沒有 DS 自己判「錨點看不到」(那時交給 Radix 的 hideWhenDetached);F 兩列一起紅:跟法也放回舊的(Select 經 Popover)
-    expectRed: [...REANCHOR_IDS, 'D-clip-scrolled-out', 'D-no-layout', 'F-clipped-push-popover', 'F-clipped-push-select'],
-    // 函式寫成回呼:原文裡若有 $ 不會被當成替換樣式。跟法也一起放回那時候的(Radix 預設):現在每個影格都讀位置,
-    // 沒開 coverAnchor 時就算包裝不換,下一格也讀得到新錨點(BL-1359),只放回包裝的話那兩列不會紅
-    apply: (src) => replaceOnce(replaceOnce(src, /function useCoverAwareAnchor\([\s\S]*?\n {2}return virtualRef \? handle\.current : undefined\n\}/, () => STABLE_WRAPPER_266EC7AE),
-      /updatePositionStrategy=\{coverAnchor \? 'optimized' : OVERLAY_POSITION_STRATEGY\}/, 'updatePositionStrategy="optimized"'),
+    // D 兩列一起紅:266ec7ae 的原文還沒有 DS 自己判「錨點看不到」(那時交給 Radix 的 hideWhenDetached)
+    expectRed: [...REANCHOR_IDS, 'D-clip-scrolled-out', 'D-no-layout'],
+    // 函式寫成回呼:原文裡若有 $ 不會被當成替換樣式
+    apply: (src) => replaceOnce(src, /function useCoverAwareAnchor\([\s\S]*?\n {2}return virtualRef \? handle\.current : undefined\n\}/, () => STABLE_WRAPPER_266EC7AE),
   },
   {
     id: 'cover-no-clamp',
@@ -285,6 +283,7 @@ function Scene() {
           {s.follow === 'menu' ? <DropdownMenu open><DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>重新命名</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
             : s.follow === 'popover' ? <Popover open><PopoverTrigger asChild>{trigger}</PopoverTrigger><PopoverContent aria-label="篩選">篩選條件</PopoverContent></Popover>
             : s.follow === 'hover-card' ? <HoverCard open><HoverCardTrigger asChild>{trigger}</HoverCardTrigger><HoverCardContent>陳雅婷</HoverCardContent></HoverCard>
+            : s.follow === 'cover' ? <>{trigger}<Popover open><PopoverAnchor virtualRef={{ get current() { return document.querySelector('[data-follow-trigger]') } }} /><PopoverContent coverAnchor aria-label="篩選">篩選條件</PopoverContent></Popover></>
             : s.follow === 'tooltip' ? <Tooltip open><TooltipTrigger asChild>{trigger}</TooltipTrigger><TooltipContent>更新狀態</TooltipContent></Tooltip>
             : <Select defaultOpen aria-label="狀態" value="doing" onChange={() => {}} options={[{ value: 'doing', label: '進行中' }, { value: 'done', label: '完成' }]} />}
           <div style={{ height: 300 }} />

@@ -43,3 +43,22 @@ export function watchShift(el: Element, onShift: () => void): () => void {
   window.addEventListener('resize', onResize)
   return () => { reset(); window.removeEventListener('resize', onResize) }
 }
+
+/** 連續幾個影格沒動算停下(約 0.2 秒):過場收尾每格移不到 0.1px,早一格停會差那一點 */
+export const STILL_FRAMES = 12
+
+/** @internal — 元素被推走時醒來,每個影格叫一次 `onFrame`,連續 `STILL_FRAMES` 格沒動就睡(`watchShift` 收不到收尾那不到 1px)。停著不動時不讀位置。 */
+export function followShift(el: Element, onFrame: () => void): () => void {
+  let at = el.getBoundingClientRect(), still = 0, frame = 0
+  const follow = () => {
+    const now = el.getBoundingClientRect()
+    still = now.top === at.top && now.left === at.left ? still + 1 : 0
+    at = now
+    onFrame()
+    frame = still < STILL_FRAMES ? requestAnimationFrame(follow) : 0
+    if (!frame) { stop(); stop = watchShift(el, wake) }
+  }
+  const wake = () => { still = 0; if (!frame) follow() }
+  let stop = watchShift(el, wake)
+  return () => { cancelAnimationFrame(frame); stop() }
+}

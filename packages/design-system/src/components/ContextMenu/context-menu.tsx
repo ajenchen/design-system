@@ -31,7 +31,7 @@ import { returnFocusToOpener, setAnchorOpener } from '@/design-system/lib/overla
 import { useRegisterOverlayNode } from '@/design-system/lib/overlay-density'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
-import { watchShift } from '@/design-system/lib/watch-shift'
+import { STILL_FRAMES, watchShift } from '@/design-system/lib/watch-shift'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 
 /** 觸控 / 筆按住多久算長按(Radix ContextMenuTrigger 同值,見檔頭出處 #L190)。 */
@@ -187,9 +187,6 @@ function spotOf(el: Element): number[] {
   const { offsetWidth = 0, offsetHeight = 0 } = el as HTMLElement
   return [r.left + r.width / 2, r.top + r.height / 2, offsetWidth, offsetHeight]
 }
-
-/** 連續幾個影格沒動算停下(約 0.2 秒):過場收尾每格移不到 0.1px,早一格停會差那一點 */
-const STILL_FRAMES = 12
 
 /**
  * 錨在元素上的選單(`anchor="trigger"` 的觸發區、鍵盤打開時的焦點元素):開著的期間,透明錨點跟著那個元素現在的框
@@ -479,8 +476,6 @@ const ContextMenuContent = React.forwardRef<React.ElementRef<typeof DropdownMenu
         align="start"
         // 錨點是視窗上的一點、在外面捲動就收起(上方)→ 在選單上捲也不帶著背景跑(lib/overlay-scroll-handoff.ts)
         data-scroll-handoff="off"
-        // 錨點自己會跟(上方 useFollowElement:停著不讀位置),不必再每個影格讀
-        updatePositionStrategy="optimized"
         {...props}
         minWidth={minWidth}
         // 鍵盤打開時錨點是整列:最小寬不跟著它(DropdownMenu 的「不比觸發鈕窄」是給按鈕的,一整列會撐出一整列寬的選單)

@@ -40,6 +40,7 @@ import { isKeyboardModalityKey } from "@/design-system/lib/pointer-focus-guard"
 import { isTextEntryElement } from "@/design-system/lib/roving-list-keyboard"
 import { viewportOf, watchPopper } from "@/design-system/lib/overlay-placement"
 import { elementOfVirtual, useOverlayAnchorRegistry, type OverlayFamily } from "@/design-system/lib/overlay-density"
+import { followShift } from "@/design-system/lib/watch-shift"
 
 /** 內容根元素上的兩個記號的樣式(四個使用者的 className 都放;怎麼藏寫在 styles/base.css `@utility anchor-visibility`) */
 export const ANCHOR_VISIBILITY_CLASS = "anchor-visibility"
@@ -193,10 +194,22 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   const parent = node.parentElement
   const wrapper = parent?.hasAttribute("data-radix-popper-content-wrapper") ? parent : null
   const view = node.ownerDocument.defaultView
+  // 觸發元素只露一部分、整塊被內容推走時,Radix 預設的跟法收不到(它的觀察範圍圈整個觸發元素,露出的比例沒變;BL-1359)→ 由 followShift 看,
+  // 推的時候才逐格叫 Floating UI 重算。它聽的是可視範圍的 `resize`:https://github.com/floating-ui/floating-ui/blob/%40floating-ui/dom%401.8.1/packages/dom/src/autoUpdate.ts#L188-L191
+  const reposition = () => view?.visualViewport?.dispatchEvent(new Event("resize"))
+  let followed: Element | null = null
+  let stopFollow: (() => void) | undefined
+  const follow = (el: Element | null) => {
+    if (el === followed) return
+    stopFollow?.()
+    followed = el
+    stopFollow = el ? followShift(el, reposition) : undefined
+  }
   const judge = () => {
     const { enabled, collisionPadding } = settings()
-    if (!enabled) { unmark(node); return }
     const anchor = anchorOf(registry)
+    follow(anchor?.element ?? null)
+    if (!enabled) { unmark(node); return }
     if (!anchor) return
     const viewport = viewportOf(node)
     // DS 認定的「Radix 定位用的那一個」(第 1 關判它;也拿來跟 Radix 自己量到的錨點比,見下方)
@@ -217,6 +230,7 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
   view?.addEventListener("scroll", judge, { capture: true, passive: true })
   return () => {
     node.removeEventListener("keydown", onKeyDown, true)
+    follow(null)
     stop()
     view?.removeEventListener("scroll", judge, { capture: true })
   }
