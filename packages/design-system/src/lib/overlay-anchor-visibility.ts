@@ -92,6 +92,7 @@ export function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
   noteSticky(anchorStyle)
   for (let el = anchor.parentElement; el && position !== "fixed" && el !== el.ownerDocument.body && el !== el.ownerDocument.documentElement; el = el.parentElement) {
     const style = view.getComputedStyle(el)
+    if (style.display === "contents") continue // 沒有外框:`position` 也沒有作用,不能當成絕對定位的包含區塊
     if (position === "absolute" && style.position === "static") continue
     position = style.position
     const clips = overflowApplies(style)

@@ -25,6 +25,7 @@
  *            捲動區那一關不扣邊距 —— 錨點只露 6px 在捲動區裡(少於 collisionPadding 8)→ 照畫、點得到(修回:react-popper 1.4 起的 hide
  *            對裁切祖先判且扣 collisionPadding,會藏掉 —— DataTable 篩選面板 420 寬「Owner filter value」那一型);整個捲出捲動區 / 沒有版面 → 藏起來。
  *            視窗那一關照升版前(1.2.8 只比視窗、扣 collisionPadding)—— 錨點離視窗底只露 6px → 藏。
+ *            外面那一層是行內元素或 `display: contents` 時,它的 `overflow`、`position` 沒有作用,不拿來判(P-box;BL-1359)。
  *            整個在視窗裡的,離邊再近也照畫(2026-12-26:貼著四邊的 4px 細錨點、在離四邊 4px 處按右鍵)。
  *            右鍵選單(P-context):視窗那一關判定位用的那一點(視窗縮小、那一點不在畫面上了 → 藏);「沒有版面」那一關判整個觸發區
  *            (在觸發區中間按右鍵 → 看得到、點得到;定位點寬高 0,改判它 = 滑鼠打開的選單全隱形,`plain-judges-position-point` 突變)。
@@ -147,10 +148,17 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, / && overflowApplies\(style\)/, ''),
   },
   {
-    id: 'clip-contents',
-    what: '判看不看得到時,把 `display: contents` 那一層也當成會裁切 —— 它的外框是 0×0,觸發元素明明露著,浮層整個不見(BL-1359)',
+    id: 'position-contents',
+    what: '判看不看得到時,把寫了 `position` 的 `display: contents` 那一層當成絕對定位的外框 —— 再往外那一層就誤算成會裁它,錨點明明露著,浮層整個不見(BL-1359)',
     file: 'lib/overlay-anchor-visibility.ts',
-    expectRed: ['F-contents-push'],
+    expectRed: ['P-box-contents'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(style\.display === "contents"\) continue[^\n]*/, ''),
+  },
+  {
+    id: 'clip-inline',
+    what: '判看不看得到時,把行內那一層也當成會裁切 —— 它的外框只有那幾個字大,錨點明明露著,浮層整個不見(BL-1359)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['P-box-inline'],
     apply: (src) => replaceOnce(src, /const clips = overflowApplies\(style\)/, 'const clips = true'),
   },
   {
@@ -172,7 +180,8 @@ const MUTANTS = [
     what: '一般擺法的「錨點看不到」整個交給 Radix 判(修前寫法)—— @radix-ui/react-popper 1.4 起對裁切祖先判、扣 collisionPadding 8,錨點只露 6px 就藏',
     file: 'components/Popover/popover.tsx',
     // 依賴版本:鎖檔(範圍內最新)的 popper ≥ 1.4 才紅;拿範圍下緣 1.2.8 的樹(--root)跑,這個突變不紅(那版只比視窗)
-    expectRed: ['P-plain-sliver', 'P-plain-edge-inside'],
+    // P-box-contents 也紅:Floating UI 找裁切祖先時同樣把 `contents` 的 `position` 當真(@floating-ui/dom 1.8.1 `getClippingElementAncestors`)
+    expectRed: ['P-plain-sliver', 'P-plain-edge-inside', 'P-box-contents'],
     apply: (src) => replaceOnce(src, /useAnchorVisibility<HTMLDivElement>\("popover", !coverAnchor && hideWhenDetached, collisionPadding, guardUnseenKeys\)/, 'useAnchorVisibility<HTMLDivElement>("popover", false, collisionPadding, guardUnseenKeys)'),
   },
   {
@@ -347,9 +356,17 @@ function Scene() {
       </ContextMenuContent>
     </ContextMenu>
   )
+  // P-box:錨點絕對定位、露在外面,外面那一層的 overflow(行內)或 position(contents)沒有作用
+  const boxed = <span ref={cellRef} id="cell" style={{ display: 'block', position: 'absolute', left: 0, top: 60, width: ${CELL.width}, height: ${CELL.height}, outline: '1px solid' }}>7月15日</span>
   return (
     <div>
-      {s.clip
+      {s.box
+        ? <div style={{ position: 'fixed', left: 300, top: 200 }}>
+            {s.box === 'inline'
+              ? <span id="box" style={{ position: 'relative', overflow: 'hidden' }}>週三{boxed}</span>
+              : <div style={{ height: 20, overflow: 'hidden' }}><span id="box" style={{ display: 'contents', position: 'relative' }}>{boxed}</span></div>}
+          </div>
+        : s.clip
         ? <div id="scroller" style={{ position: 'fixed', left: s.clip.x, top: s.clip.y, width: s.clip.w, height: s.clip.h, overflow: 'auto', outline: '1px dashed' }}>
             <div style={{ position: 'relative', height: s.clip.inner }}>
               <div ref={cellRef} id="cell" style={{ position: 'absolute', left: 20, top: 0, width: ${CELL.width}, height: ${CELL.height}, outline: '1px solid' }}>7月15日</div>
@@ -527,6 +544,13 @@ async function runChecks(page) {
   }
   check('P-context-viewport-edge', 'contract', `右鍵選單:在離視窗左、右、上、下 ${NEAR_EDGE_PX}px 處按右鍵(少於 collisionPadding ${PAD})→ 選單都看得到、點得到、整塊在視窗內`,
     Object.values(edges).every((at) => at.visible && at.clickable && at.inside), edges)
+  for (const box of WRAP_DISPLAYS) {
+    await scene({ box, rows: ROWS.short })
+    const m = await measure()
+    const real = await page.evaluate(() => { const r = document.getElementById('cell').getBoundingClientRect(); return { display: getComputedStyle(document.getElementById('box')).display, shown: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id === 'cell' } })
+    if (real.display !== box || !real.shown) throw new InstrumentError(`P-box-${box} 前提沒成立:外面那一層要是 ${box}、錨點要真的露著(實得 ${JSON.stringify(real)})`)
+    check(`P-box-${box}`, 'contract', `一般擺法:錨點絕對定位、真的露著,外面那一層是 ${box}(${box === 'inline' ? '`overflow`' : '`position`'} 對它沒有作用)→ 浮層看得到`, m.visible, { visible: m.visible, cell: m.cell })
+  }
   const thin = {}
   for (const [side, x, y, size] of [['左', 0, 300, [4, 40]], ['右', W - 4, 300, [4, 40]], ['上', 600, 0, [40, 4]], ['下', 600, H - 4, [40, 4]]]) {
     await scene({ cover: false, x, y, size, rows: ROWS.short })
