@@ -119,6 +119,8 @@ function sendMouse(host: HTMLElement | null, enter: boolean, { clientX, clientY 
  */
 function press(tip: Element, key: 'Left' | 'Right' | '') {
   const was = tip.outerHTML
+  // 焦點不在圖上就不按:一直開著的提示會被換到鍵盤那一格
+  if (!tip.closest('.recharts-wrapper:focus-within')) return
   flushSync(() => { tip.dispatchEvent(new KeyboardEvent('keydown', { ...OWN, key })) })
   return was !== tip.outerHTML
 }
@@ -139,21 +141,11 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
     const keep = (e: MouseEvent) => { if (mouse.last === mouse.left) sendMouse(host, true, e, true); mouse.last = e }
     // 手指點開的提示沒有 mouseleave,碰到圖表外面才收(同 Recharts `chart/RechartsWrapper.js` releaseTap);不跟著忘掉,收掉的提示會自己跑回來
     const drop = (e: Event) => { if (e.target === host || !host.contains(e.target as Node)) mouse.last = undefined }
-    // 聽在 document:Recharts 先換好鍵盤那一格,這裡才放掉滑鼠
-    const byKey = (e: KeyboardEvent) => {
-      const at = mouse.last
-      if (!at || !host.contains(e.target as Node) || !/^Arrow[LR]/.test(e.key)) return
-      flushSync(() => sendMouse(host, false, at))
-      const gone = host.querySelector('.recharts-tooltip-wrapper[style*="visibility: hidden"]')
-      mouse.left = gone ? null : at
-      if (gone) sendMouse(host, true, at, true)
-    }
     const listen = (on: 'addEventListener' | 'removeEventListener') => {
       host[on]('mousemove', keep as EventListener)
       host[on]('mouseleave', drop)
       document[on]('pointerdown', drop, true)
       document[on]('pointermove', drop, true)
-      document[on]('keydown', byKey as EventListener)
     }
     listen('addEventListener')
     return () => listen('removeEventListener')
@@ -165,8 +157,15 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
     if (mouse.last && mouse.last !== mouse.left) return sendMouse(ref.current, true, mouse.last)
     // 等這一輪畫完再走:新的資料要先寫進提示,才分得出那一步有沒有換格
     queueMicrotask(() => {
-      const tip = ref.current?.querySelector('.recharts-wrapper:focus-within .recharts-tooltip-wrapper[style*="visibility: visible"]')
-      if (tip) void (press(tip, 'Left') ? press(tip, 'Right') : press(tip, 'Right') ? press(tip, 'Left') : press(tip, ''))
+      const tip = ref.current?.querySelector('.recharts-tooltip-wrapper[style*="visibility: visible"]')
+      if (!tip) return
+      if (press(tip, 'Left')) press(tip, 'Right')
+      else if (press(tip, 'Right')) press(tip, 'Left')
+      else {
+        press(tip, '')
+        // 兩邊都走不動,滑鼠又還在:提示其實不歸鍵盤(手指點開的由 Recharts 釘住,不理「滑鼠離開」),或只剩一筆。照滑鼠的位置重算
+        if (mouse.last) sendMouse(ref.current, true, mouse.last)
+      }
     })
   })
   // 自己送的那幾次,產品收不到:寫在圖表上的不交給它,也不傳到圖表外面。傳遞只能在外框這一層停:React 把同一次「進來」的每一層排在一起,
@@ -176,10 +175,20 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
     if (e.detail >= 0) heard?.(...args)
     else if (e.currentTarget === ref.current) e.stopPropagation()
   }
+  // 外框比圖表晚收到:Recharts 先換好鍵盤那一格,這裡才放掉滑鼠。按著 Alt、Ctrl、⌘ 的它不換格(瀏覽器的快捷鍵)。`/w[LR]/` = ArrowLeft、ArrowRight
+  const byKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(e)
+    const host = ref.current!, at = mouse.last
+    if (!at || e.altKey || e.ctrlKey || e.metaKey || !/w[LR]/.test(e.key)) return
+    flushSync(() => sendMouse(host, false, at))
+    const shown = host.querySelector('.recharts-tooltip-wrapper[style*="visibility: visible"]')
+    mouse.left = shown && at
+    if (!shown) sendMouse(host, true, at, true)
+  }
   const { onMouseEnter, onMouseLeave } = chart?.props ?? {}
   return {
     chart: onMouseEnter || onMouseLeave ? React.cloneElement(chart!, { onMouseEnter: real(onMouseEnter), onMouseLeave: real(onMouseLeave) }) : chart,
-    heard: { onMouseOut: real(onMouseOut), onKeyDown: real(onKeyDown) },
+    heard: { onMouseOut: real(onMouseOut), onKeyDown: real(byKey) },
   }
 }
 

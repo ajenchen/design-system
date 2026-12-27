@@ -178,6 +178,7 @@ const KeysCharts = () => {
     {box('長條', <BarChart data={rows} onMouseLeave={left}>{axis}{tip}<Bar {...STILL} /></BarChart>)}
     {box('圓餅', <PieChart>{tip}<Pie data={rows} nameKey="month" {...STILL} /></PieChart>)}
     {box('按鍵延後', <LineChart data={rows} throttledEvents="all">{axis}{tip}<Line {...STILL} /></LineChart>)}
+    {box('一直開著', <LineChart data={rows}>{axis}<Tooltip defaultIndex={3} isAnimationActive={false} content={<ChartTooltipContent />} /><Line {...STILL} /></LineChart>)}
     {box('只指單根', <BarChart data={rows}>{axis}<Tooltip shared={false} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={(_, [item]: any) => item.payload.month} />} /><Bar {...STILL} /></BarChart>)}
   </div>
 }
@@ -690,6 +691,9 @@ const MEDIA_ROWS = [
       await page.keyboard.press('ArrowRight'); await want('再按 →', '第3筆')
       await page.mouse.move(x, y); await want('滑鼠又動', '第4筆')
       await page.mouse.move(-5, 0); await want('滑鼠移開', '沒有提示')
+      // 滑鼠點進去:焦點落在那一塊上,不在圖表本身
+      await page.evaluate(() => document.activeElement.blur()); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); await want('點第 4 塊', '第4筆')
+      await page.keyboard.press('ArrowLeft'); await want('點進去,按 ←', '第2筆'); await page.mouse.move(-5, 0)
       await page.evaluate(() => document.activeElement.blur()); await d.settle()
     }
     return [bad.length === 0, bad.length ? bad.join(';') : '圓餅、只指單根的長條都對']
@@ -722,6 +726,32 @@ const MEDIA_ROWS = [
     const late = await page.evaluate(() => document.querySelector('[data-cell="按鍵延後"] .recharts-tooltip-wrapper').textContent.match(/第\d+筆/)?.[0])
     if (late !== '第3筆') bad.push(`按鍵延後的折線,停在第 3 筆換資料:念「${late}」`)
     return [bad.length === 0, bad.length ? bad.join(';') : '折線、長條、按鍵延後的折線都對']
+  } },
+  { id: 'chart-tooltip-keys-touch', group: 'chart-tooltip-keys', show: 'chart-keys', what: '手指點開的提示(Recharts 釘住,碰到圖表外面才放):按過左右鍵再換資料,念的跟滑過指示標的是同一筆,焦點離開圖表之後也是', run: async ({ page, d }) => {
+    const bad = []
+    for (const cell of ['折線', '長條']) {
+      const at = `[data-cell="${cell}"]`, same = async (what) => { await d.settle(); const got = await keyTip(page, at); if (!/^第\d+筆$/.test(got)) bad.push(`${cell},${what}:${got}`) }
+      await page.evaluate(() => window.__step(6)); const [x, y] = await inChart(page, cell); await page.locator(`${at} .recharts-surface`).focus(); await page.mouse.move(x, y); await d.settle()
+      const tapped = await keyTip(page, at)
+      await page.evaluate(([x, y]) => document.elementFromPoint(x, y).dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'touch', clientX: x, clientY: y })), [x, y])
+      await page.keyboard.press('ArrowRight'); await d.settle(); if (await keyTip(page, at) !== tapped) throw new InstrumentError(`${cell}:手指點開的提示沒有釘住`)
+      for (const n of [8, 5]) { await page.evaluate((n) => window.__step(n), n); await same(`按過 →、換成 ${n} 筆`) }
+      await page.evaluate(() => { document.activeElement.blur(); window.__step(8) }); await same('焦點離開、換成 8 筆')
+      await page.mouse.move(-5, 0); await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))); await d.settle()
+    }
+    return [bad.length === 0, bad.length ? bad.join(';') : '折線、長條都對']
+  } },
+  { id: 'chart-tooltip-keys-only', group: 'chart-tooltip-keys', show: 'chart-keys', what: '按著 Alt、Ctrl、⌘ 的左右鍵是瀏覽器的快捷鍵,提示不換格;產品一直開著的提示,焦點不在圖上時換資料也不換到鍵盤那一格', run: async ({ page, d }) => {
+    const bad = [], at = '[data-cell="折線"]'; await page.evaluate(() => window.__step(6))
+    const [x, y] = await inChart(page, '折線'); await page.mouse.move(x, y); await d.settle(); await page.locator(`${at} .recharts-surface`).focus(); await d.settle()
+    const byMouse = await keyTip(page, at)
+    for (const key of ['Control+ArrowRight', 'Alt+ArrowLeft', 'Meta+ArrowRight']) { await page.keyboard.press(key); await d.settle(); const got = await keyTip(page, at); if (got !== byMouse) bad.push(`按 ${key}:${got},應是「${byMouse}」`) }
+    await page.keyboard.press('ArrowRight'); await d.settle(); if (await keyTip(page, at) === byMouse) bad.push('只按 → 也沒有換格')
+    await page.mouse.move(-5, 0); await page.evaluate(() => document.activeElement.blur())
+    const open = () => page.evaluate(() => document.querySelector('[data-cell="一直開著"] .recharts-tooltip-wrapper').textContent.match(/第\d+筆/)?.[0]), was = await open()
+    if (was !== '第4筆') throw new InstrumentError(`一直開著的提示是「${was}」`)
+    await page.evaluate(() => window.__step(8)); await d.settle(); const now = await open(); if (now !== was) bad.push(`一直開著的提示,換資料後:${now},應是「${was}」`)
+    return [bad.length === 0, bad.length ? bad.join(';') : '三種快捷鍵、一直開著的提示都對']
   } },
   { id: 'chart-tooltip-move-is-real', group: 'chart-tooltip-heard', show: 'chart-data-heard', what: '產品在 `onMouseMove` 裡換資料(停在最右邊就載入更多)→ 滑鼠真的動一次就只收到一次,不自己一直換下去;剛動完就換資料時那一次不漏;沒換東西的重畫不補送', run: async ({ page, d }) => {
     const bad = []
@@ -1365,30 +1395,38 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /return sendMouse\(ref\.current, true, mouse\.last\)/, 'return') },
   { id: 'chart-tooltip-own-data-missed', group: 'chart-tooltip-data', what: '只看圖表自己的資料,不看每條線的資料、座標軸的範圍、包成自己的元件的', file: CHART, red: ['chart-tooltip-follows-data'],
     apply: (s) => replaceOnce(s, /sameContent\(was, chart\)/, '(was as any)?.props?.data === (chart as any)?.props?.data') },
-  { id: 'chart-tooltip-keys-ignored', group: 'chart-tooltip-keys', what: '滑鼠停著時按左右鍵沒反應(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-keys', 'chart-tooltip-keys-item'],
-    apply: (s) => replaceOnce(s, /\n {6}document\[on\]\('keydown'[^\n]*/, '') },
+  { id: 'chart-tooltip-keys-ignored', group: 'chart-tooltip-keys', what: '滑鼠停著時按左右鍵沒反應(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-keys', 'chart-tooltip-keys-item', 'chart-tooltip-keys-only'],
+    apply: (s) => replaceOnce(s, /real\(byKey\)/, 'real(onKeyDown)') },
   { id: 'chart-tooltip-keys-lost-at-end', group: 'chart-tooltip-keys', what: '在頭上再按 ←,提示不見', file: CHART, red: ['chart-tooltip-keys', 'chart-tooltip-keys-item'],
-    apply: (s) => replaceOnce(s, /\n {6}if \(gone\) [^\n]*/, '') },
+    apply: (s) => replaceOnce(s, /\n {4}if \(!shown\) [^\n]*/, '') },
   { id: 'chart-tooltip-keys-back-to-mouse', group: 'chart-tooltip-keys', what: '按完換資料,提示自己跳回滑鼠那一格', file: CHART, red: ['chart-tooltip-keys'],
     apply: (s) => replaceOnce(s, / && mouse\.last !== mouse\.left/, '') },
   { id: 'chart-tooltip-keys-tell-leave', group: 'chart-tooltip-keys', what: '替滑鼠送的「離開」也交給產品的 onMouseLeave', file: CHART, red: ['chart-tooltip-keys'],
     apply: (s) => replaceOnce(s, /onMouseLeave: real\((onMouseLeave)\)/, 'onMouseLeave: $1') },
-  { id: 'chart-tooltip-keys-once', group: 'chart-tooltip-keys', what: '按過一次就忘掉滑鼠的位置,換資料後再按沒反應', file: CHART, red: ['chart-tooltip-keys', 'chart-tooltip-keys-item'],
-    apply: (s) => replaceOnce(s, /\n {6}mouse\.left = gone \? null : at/, '\n      mouse.left = null; mouse.last = gone ? at : undefined') },
+  { id: 'chart-tooltip-keys-once', group: 'chart-tooltip-keys', what: '按過一次就忘掉滑鼠的位置,換資料後再按沒反應', file: CHART, red: ['chart-tooltip-keys', 'chart-tooltip-keys-item', 'chart-tooltip-keys-touch'],
+    apply: (s) => replaceOnce(s, /\n {4}mouse\.left = shown && at/, '\n    mouse.left = null; mouse.last = shown ? undefined : at') },
   { id: 'chart-tooltip-keys-item-stuck', group: 'chart-tooltip-keys', what: '按過鍵之後滑鼠再動,不替它送「進來」給底下那一塊', file: CHART, red: ['chart-tooltip-keys-item'],
     apply: (s) => replaceOnce(s, /if \(mouse\.last === mouse\.left\) sendMouse\(host, true, e, true\); /, '') },
   { id: 'chart-tooltip-keys-plot-only', group: 'chart-tooltip-keys', what: '「進來」只送到圖表那一層', file: CHART, red: ['chart-tooltip-keys-item'],
     apply: (s) => replaceOnce(s, /under \? document\.elementFromPoint\(clientX, clientY\) : /, '') },
   { id: 'chart-tooltip-keys-stop-early', group: 'chart-tooltip-keys', what: '自己送的在圖表那一層就停掉傳遞,底下那一塊收不到', file: CHART, red: ['chart-tooltip-keys-item'],
     apply: (s) => replaceOnce(replaceOnce(s, /else if \(e\.currentTarget === ref\.current\) (?=e\.stop)/, 'else '), /onMouseEnter \|\| onMouseLeave \?/, 'chart ?') },
-  { id: 'chart-keyboard-mark-stays', group: 'chart-tooltip-keys', what: '鍵盤停著換資料,標線留在按鍵那一刻的位置(0.1.0-beta.167)', file: CHART, red: ['chart-keyboard-data'],
-    apply: (s) => replaceOnce(s, /\n {6}if \(tip\) [^\n]*/, '') },
-  { id: 'chart-keyboard-one-way', group: 'chart-tooltip-keys', what: '一律先左再右,不管左邊那一步有沒有走成', file: CHART, red: ['chart-keyboard-data'],
-    apply: (s) => replaceOnce(s, /\n {6}if \(tip\) [^\n]*/, "\n      if (tip) { press(tip, 'Left'); press(tip, 'Right') }") },
+  { id: 'chart-keyboard-mark-stays', group: 'chart-tooltip-keys', what: '鍵盤停著換資料,標線留在按鍵那一刻的位置(0.1.0-beta.167)', file: CHART, red: ['chart-keyboard-data', 'chart-tooltip-keys-touch'],
+    apply: (s) => replaceOnce(s, /if \(!tip\) return/, 'return') },
+  { id: 'chart-keyboard-one-way', group: 'chart-tooltip-keys', what: '一律先左再右,不管左邊那一步有沒有走成', file: CHART, red: ['chart-keyboard-data', 'chart-tooltip-keys-touch'],
+    apply: (s) => replaceOnce(s, /if \(press\(tip, 'Left'\)\) (?=press\(tip, 'Right'\)\n)/, "if (press(tip, 'Left') || true) ") },
   { id: 'chart-keyboard-late-step', group: 'chart-tooltip-keys', what: '圖表把按鍵延後時,沒走成的那一步不取消,換完資料自己多走一格', file: CHART, red: ['chart-keyboard-data'],
-    apply: (s) => replaceOnce(s, / : press\(tip, ''\)\)/, ' : 0)') },
+    apply: (s) => replaceOnce(s, /\n {8}press\(tip, ''\)/, '') },
   { id: 'chart-keyboard-reopens', group: 'chart-tooltip-keys', what: '不看提示有沒有開著就走那兩步', file: CHART, red: ['chart-keyboard-data'],
-    apply: (s) => replaceOnce(s, /\[style\*="visibility: visible"\]/, '') },
+    apply: (s) => replaceOnce(s, /(?<=const tip = [^\n]*)\[style\*="visibility: visible"\]/, '') },
+  { id: 'chart-tooltip-keys-touch-stale', group: 'chart-tooltip-keys', what: '手指點開的當成已經交給鍵盤,換資料後不照滑鼠的位置重算', file: CHART, red: ['chart-tooltip-keys-touch'],
+    apply: (s) => replaceOnce(s, /\n {8}if \(mouse\.last\) sendMouse\([^\n]*/, '') },
+  { id: 'chart-tooltip-keys-shortcut', group: 'chart-tooltip-keys', what: '不分有沒有按著 Alt、Ctrl、⌘', file: CHART, red: ['chart-tooltip-keys-only'],
+    apply: (s) => replaceOnce(s, /e\.altKey \|\| e\.ctrlKey \|\| e\.metaKey \|\| /, '') },
+  { id: 'chart-tooltip-keys-surface-only', group: 'chart-tooltip-keys', what: '焦點在圖裡那一塊上時,按鍵不算', file: CHART, red: ['chart-tooltip-keys-item'],
+    apply: (s) => replaceOnce(s, /e\.altKey \|\| e\.ctrlKey \|\| e\.metaKey/, '!e.defaultPrevented') },
+  { id: 'chart-keyboard-without-focus', group: 'chart-tooltip-keys', what: '焦點不在圖上也替鍵盤走那兩步', file: CHART, red: ['chart-tooltip-keys-only'],
+    apply: (s) => replaceOnce(s, /\n {2}if \(!tip\.closest\([^\n]*/, '') },
   { id: 'chart-keyboard-real-names', group: 'chart-tooltip-keys', what: '替鍵盤走的那兩步用新的鍵名,產品自己聽原生事件的當成使用者按的', file: CHART, red: ['chart-keyboard-data'],
     apply: (s) => replaceOnce(s, /\.\.\.OWN, key \}/, "...OWN, key: 'Arrow' + key }") },
   { id: 'chart-tooltip-tells-product', group: 'chart-tooltip-heard', what: '補送的是「移動」,產品的 onMouseMove 收得到', file: CHART, red: ['chart-tooltip-move-is-real'],
@@ -1545,7 +1583,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{<span role="status">/, 'description={<span role="status" data-file-content="">') },
 ]
 /** 每一組的一列大約幾秒(2026-12-27 本機量的;沒寫的約 1 秒)。只給分片排時間用,不影響判定 */
-const GROUP_SECS = { 'chart-tooltip-title': 2.5, 'chart-tooltip-data': 5, 'chart-tooltip-heard': 8, 'chart-tooltip-keys': 6, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
+const GROUP_SECS = { 'chart-tooltip-title': 2.5, 'chart-tooltip-data': 5, 'chart-tooltip-heard': 8, 'chart-tooltip-keys': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
 const secs = Object.fromEntries(MEDIA_ROWS.map((row) => [row.id, GROUP_SECS[row.group] ?? 1]))
 const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, shard: SHARD, secs, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置);分片時 storybook 那一段只在第 0 片跑
