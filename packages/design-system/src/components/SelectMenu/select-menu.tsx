@@ -498,11 +498,6 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
     if (justClosed && search !== '') setSearch('')
   }, [open, search, setSearch])
 
-  // 清單打開的那一刻,已經出來的提示收掉(滑鼠停在標籤上不動、用鍵盤打開時,Radix 不會自己收,會蓋在清單上):
-  // 送的是 Radix 自己「別的提示開了」的通知,每個開著的提示都聽。在焦點進清單之前送,不會關到清單裡剛出的。
-  // 只在這裡送、不放 Popover:別的浮層(導覽提示、設定面板)自己打開時,使用者正在看的提示要留著
-  React.useLayoutEffect(() => { if (open) document.dispatchEvent(new CustomEvent('tooltip.open')) }, [open])
-
   // 2026-06-01 Select/Combobox #15(user 拍板 A):非搜尋時開選單把 focus 移進浮層,
   // 讓 cmdk 內建方向鍵 / Enter / Home / End 導覽生效。原 PopoverContent default autofocus 找 body
   // input/button,非搜尋無 input + 選項是 role=option div → focus 落在 content wrapper,cmdk 的 keydown
@@ -528,6 +523,13 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
       visibleOptions.find((o) => !o.disabled && o.value.trim() === dataValue)?.value ??
       (unrestricted && unrestrictedValue.trim() === dataValue ? unrestrictedValue : undefined),
   })
+
+  // 清單打開的那一刻,欄位裡已經出來的提示收掉(滑鼠停在標籤上不動、用鍵盤打開時,Radix 不會自己收,會蓋在清單上):
+  // 送的是 Radix 自己「別的提示開了」的通知。通知是整頁的,所以欄位裡真的有提示開著才送,別處正在看的提示不動
+  const { triggerRef } = popupKeys
+  React.useLayoutEffect(() => {
+    if (open && triggerRef.current?.querySelector('[data-state$="-open"]')) document.dispatchEvent(new CustomEvent('tooltip.open'))
+  }, [open, triggerRef])
 
   // 觸發欄位 + 清單浮層 = 同一個欄位:兩邊掛同一組 focus / blur、關的那一下補量(lib/composite-field-focus.ts;Select / Combobox 的 onBlur 經這裡)
   const fieldFocus = useCompositeFieldBlur<React.FocusEvent<HTMLDivElement>>({ onBlur: onFieldBlur, popupId: contentId, extra: fieldParts, triggerRef: popupKeys.triggerRef })
