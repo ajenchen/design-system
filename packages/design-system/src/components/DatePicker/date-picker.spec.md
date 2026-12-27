@@ -109,7 +109,9 @@ DatePicker 用**本 DS 自建的 DateGrid** + Popover,不用瀏覽器原生 `<in
 
 **認得哪些寫法**
 
-Parser `parseDateInput(input, { allowTime, locale })` 接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);
+**欄位自己會寫的字,原樣打回去一定是同一天**(BL-1435;43 個語系 × 只有日期、時分、時分秒 × 產品給的 `formatOptions`):先找「哪一天寫出來就是這串字」(`range-format.ts` `parseShownDate`),日月誰在前、月份寫成字、星期、上下午、`14.30`、佛曆年、阿拉伯數字都照 Intl,不逐語系列規則。例外:沒寫年或日的、月份只寫一個字母的(`J` 是 1、6 還是 7 月)讀不回來,標錯。年只寫兩位數時跟瀏覽器同一條:00–49 是 20xx、50–99 是 19xx。
+
+Parser `parseDateInput(input, { allowTime, showSeconds, locale, formatOptions })` 其餘接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);
 
 時間段可以是 24 小時 `HH:MM[:SS]`(照舊),或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)—— 顯示跟語系之後(下方「格式化」)輸入框裡就是這種寫法,打回去必須認得;上下午的字從 Intl `formatToParts` 反推、不寫死任何語言,「下午13:00」、認不得的字一律不合法(`range-format.ts` `parseTimeText`,判定表 `scripts/tests/test-date-range-format.mjs` Q 列含三個語系 × 0–23 點的往返)【AI 推導 2026-11-26,DATE-TIME(定)的落地細節】。
 
@@ -127,9 +129,19 @@ IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../..
 
 **打字途中外面換了值**(產品晚一點才存完、別人改了):框裡先留使用者打的字,離開欄位或 `Enter` 時送打完的那一份;沒有要改(改回原本的字、打成新值的寫法)或按 `Esc`,就換成新的值、不送。焦點不在框裡、或在框裡但沒改字時,當下就換【AI 推導 2026-12-26;Blueprint [`DateInput`](https://github.com/palantir/blueprint/blob/develop/packages/datetime/src/components/date-input/dateInput.tsx) 輸入框有焦點時不同步外面的值】。
 
+**數字日期照 `locale` 的日月順序讀**(BL-1435;順序取自 Intl `formatToParts`)【AI 推導 2026-12-27】。別家同樣照語系:
+date-fns 4.4.0 `parse(字, 'P', …, { locale: enGB })` 把 `05/07/2026` 讀成 7 月 5 日、`12/25/2026` 是 Invalid Date,換成 `enUS` 就是 5 月 7 日(實跑;en-GB 的格式 https://unpkg.com/date-fns@4.4.0/locale/en-GB/_lib/formatLong.js 第 7 行 `short: "dd/MM/yyyy"`);
+React Aria 的日期欄照語系的 `formatToParts` 排年月日三格(https://github.com/adobe/react-spectrum/blob/dc1ebd8570b660daea0af0212b12fe1e3b348fa0/packages/react-stately/src/datepicker/useDateFieldState.ts#L473 );
+rc-picker 1.18.0 照產品給的格式嚴格解析,不合就不收(https://unpkg.com/@rc-component/picker@1.18.0/lib/generate/dayjs.js 第 183 行)。
+
+- 年寫在前面 → 任何語系都是年、月、日,照西曆(th-TH 打 `2569/07/05` 是西元 2569 年;fa-IR 只有欄位自己會寫的 `1405/04/14` 照波斯曆)。
+- 日在前的語系(en-GB、de-DE …)→ 日、月、年:`05/07/2026`、`5.7.26` 都是 7 月 5 日。其餘語系(含預設 zh-TW)→ 月、日、年,跟美式一樣。
+- 照語系讀不合法就標錯,不改照美式讀:en-GB 的 `12/25/2026` 標錯。同一個欄位 `12/11/2026` 照日月讀、`12/25/2026` 卻照月日讀,使用者看不出差別。
+- 年不是西曆的語系(th-TH 寫佛曆 2569)只收欄位自己會寫的字與年在前的西曆(`2026/07/05`);`05/07/2026` 分不出打的是哪一種年,標錯。
+
 **月份的字照 `locale` 認**:先換成英文再讀(de-DE `5. Mai 2026`、fi-FI `9. marraskuuta 1999`),英文月份任何語系都認。瀏覽器只看前三個字母,不換的話 `marraskuuta`(11 月)會存成 3 月。年寫在前面的語系(hu-HU)不換:兩位數年的 `26. máj. 20.` 分不出哪個是年。
 
-**還不支援**:照語系讀數字日期 —— 斜線日期一律照美式「月/日/年」讀,日在前的 `31/12/2026` 不合法;TimePicker 也還不能打字(分欄選的操作不同)。
+**還不支援**:TimePicker 還不能打字(分欄選的操作不同)。
 
 **預設 `false` 的理由**:要不要能直接打字,由消費者依情境開 —— user 2026-11-17 原話「我要選甲，維持，這開關本來就是由消費者自行評斷情境決定開與否，改成乙並不是在所有情境都比較方便」。
 

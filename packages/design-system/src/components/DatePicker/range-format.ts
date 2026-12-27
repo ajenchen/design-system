@@ -331,6 +331,12 @@ export function parseTimeText(text: string, locale: string, getFormatter: DateRa
 
 // ── 打字的日期照語系讀(BL-1435)──────────────────────────────────────────────────────────────────
 
+/** 這個語系的數字日期,日寫在月前面(en-GB「05/07/2026」是 7 月 5 日) */
+export function isDayFirst(formatter: Intl.DateTimeFormat): boolean {
+  const order = formatter.formatToParts(0).map((part) => part.type)
+  return order.indexOf('day') < order.indexOf('month')
+}
+
 /**
  * 這個語系的月份字(長、短寫)換成英文前三個字母,交給瀏覽器讀才不會認錯:它只看前三個字母,fi「marraskuuta」(11 月)會變成 3 月。
  * 月份帶數字的(zh「7月」)、不是西曆的、年寫在前面的(hu:兩位數的「26. máj. 20.」分不出哪個是年)不換。
@@ -351,6 +357,60 @@ export function monthWordsToEnglish(text: string, locale: string, getFormatter: 
   return text.replace(/[\p{L}\p{M}]+/gu, (word) => english.get(word.toLowerCase()) ?? word)
 }
 export const ENGLISH_MONTHS: readonly string[] = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+const SHOWN_NUMBERS: ReadonlySet<string> = new Set(['year', 'month', 'day', 'hour', 'minute', 'second'])
+/** 只找前後 300 年:欄位寫佛曆 2569、打的卻是西元 2026 時,寧可標錯,不存成五百多年前(佛曆 2026 = 西元 1483) */
+const SHOWN_DAYS_AROUND = 300 * 366
+/** 一百年的天數;年只寫兩位數的格式,隔一百年寫出來一樣 */
+const CENTURY_DAYS = 36525
+
+/**
+ * 把這支格式寫出來的字讀回那一天(連時間段):先定出年,再在那一年裡找「哪一天寫出來就是這串字」。日月誰在前、月份寫成字、星期、上下午、
+ * 「14.30」、佛曆年、阿拉伯數字都由 Intl 決定,不逐語系列規則。打的字空白多寡、大小寫、補不補零不計。
+ * 兩位數的年跟瀏覽器同一條(00–49 = 20xx、50–99 = 19xx)。不是它寫的字、沒有那一天(02/30)、好幾天寫出來都一樣(月份只寫 J)→ null。
+ */
+export function parseShownDate(text: string, formatter: Intl.DateTimeFormat): Date | null {
+  const { locale, numberingSystem } = formatter.resolvedOptions()
+  const digits = Array.from(new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false }).format(9876543210)).reverse()
+  const plain = (shown: string) => shown
+    .replace(/\p{Nd}/gu, (digit) => (digits.includes(digit) ? String(digits.indexOf(digit)) : digit))
+    .replace(/[\u200e\u200f]/g, '').replace(/\s+/g, ' ').replace(/(^|\D)0+(?=\d)/g, '$1').trim().toLowerCase()
+  const now = new Date()
+  const dayAt = (offset: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12)
+  const parts = formatter.formatToParts(dayAt(0))
+  const order = parts.filter(({ type, value }) => SHOWN_NUMBERS.has(type) && /\d/.test(plain(value))).map(({ type }) => type)
+  const wanted = plain(text)
+  // 有些語系的星期帶數字(vi「Th 2」),不算在年月日裡
+  const weekdays = parts.some(({ type }) => type === 'weekday')
+    ? Array.from({ length: 7 }, (_, i) => plain(formatter.formatToParts(dayAt(i)).find(({ type }) => type === 'weekday')?.value ?? '')).filter((name) => /\d/.test(name))
+    : []
+  const typed = weekdays.reduce((rest, name) => rest.replace(name, ''), wanted).match(/\d+/g) ?? []
+  if (typed.length !== order.length || !order.includes('year') || !order.includes('day') || !parts.some(({ type }) => type === 'month')) return null
+  const numberOf = (type: Intl.DateTimeFormatPartTypes) => (order.includes(type) ? Number(typed[order.indexOf(type)]) : 0)
+  const year = numberOf('year')
+  const yearAt = (offset: number) => Number(/\d+/.exec(plain(formatter.formatToParts(dayAt(offset)).find(({ type }) => type === 'year')?.value ?? ''))?.[0])
+  let around = 0
+  if (yearAt(CENTURY_DAYS) === yearAt(0)) {
+    around = Math.round((((year - yearAt(0)) % 100 + 100) % 100) * 365.25)
+    if (dayAt(around).getFullYear() > 2049) around -= CENTURY_DAYS
+  } else {
+    // 每次照差幾年移過去,差距很快歸零(一年不是 365 天的曆法多移幾次)
+    for (let i = 0; i < 12 && Math.abs(around) <= SHOWN_DAYS_AROUND && yearAt(around) !== year; i++) around += (year - yearAt(around)) * 365
+    if (Math.abs(around) > SHOWN_DAYS_AROUND) return null
+  }
+  const hour = numberOf('hour')
+  // 12 小時制的時對到上午、下午兩個時刻,寫出來一樣的才是
+  for (const hours of new Set([hour, hour % 12, (hour % 12) + 12])) {
+    const found: Date[] = []
+    for (let offset = around - 390; offset <= around + 390; offset++) {
+      const date = dayAt(offset)
+      date.setHours(hours, numberOf('minute'), numberOf('second'), 0)
+      if (plain(formatter.format(date)) === wanted) found.push(date)
+    }
+    if (found.length > 0) return found.length === 1 ? found[0] : null
+  }
+  return null
+}
 
 // ── 下拉時間面板的 12 / 24 小時(TIME-12H-PANEL(定)2026-11-26)────────────────────────────────────
 // user 第三輪決策卡點選「A:12 小時語系時,面板加一欄「上午 / 下午」,時欄改成 1–12;面板標題和空白提示字也用 12 小時」,

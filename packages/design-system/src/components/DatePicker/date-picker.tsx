@@ -33,7 +33,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { DateGrid, EMPHASIS_FOCUS_RING_CLASSNAME, RANGE_PREVIEW_ARMED_CLASSNAME, RANGE_PREVIEW_CLASSNAMES, RANGE_TRACK_CLASSNAMES } from '@/design-system/components/DateGrid/date-grid'
 import { computeRangePreview, rangePreviewModifiers } from './range-preview'
 // 合併顯示 + 日期 / 時間的預設寫法 + 打字解析的上下午(DATE-TIME(定)2026-11-26:日期一律補零、時間 12 / 24 跟語系;date-picker.spec.md「格式化」)
-import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, monthWordsToEnglish, ENGLISH_MONTHS, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'
+import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, parseShownDate, isDayFirst, monthWordsToEnglish, ENGLISH_MONTHS, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'
 // 產品給的日期段寫法(`DateFormatOptions.format`,BL-095):帶時間的值把日期段換成它寫的字,其餘照 Intl 跟語系(date-picker.spec.md「格式化」)
 import { dateSegmentSlotOptions, formatWithDateSegment } from './range-format'
 import { Button } from '@/design-system/components/Button/button'
@@ -189,8 +189,8 @@ const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).jo
  *     解析交給 range-format.ts `parseTimeText`(上下午的字從 Intl formatToParts 反推,不寫死;DATE-TIME(定)2026-11-26)
  *   - native `Date.parse()` fallback(handle 'Mar 12 2025' 等英文 RFC;US `MM/DD/YYYY` 亦由此判讀,ambiguous):
  *     年、月、日三段要齊(`typedFallbackDate`),三段之間用哪種分隔都收;缺一段的字(「7/15」「5」「2026/05」)瀏覽器會自己補,一律不合法
- *   ⚠️ 不支援 EU `DD/MM/YYYY`:無專屬 parser branch;native Date.parse 把 slash 日期當 US MM/DD,
- *      `31/12/2026`(月 > 12)直接 Invalid。v1 known-gap,需 EU 請走 formatOptions/locale 或另加 parser branch。
+ *   - 數字日期的日月順序照 `locale`(BL-1435):先認欄位自己會寫的字(range-format.ts `parseShownDate`,43 個語系都打得回去),
+ *     其他寫法(「5.7.2026」「05-07-26」「05/07/2026 2:30 PM」)在日在前的語系先把前兩段對調再交給瀏覽器;照語系讀不合法的(en-GB「12/25/2026」)標錯,不改照美式讀
  *
  * Return:`{ iso, valid }`。Invalid → `valid=false` + `iso=null`,UI 顯 aria-invalid。
  * Partial input(打到一半)→ valid=false 但不顯 error UI(consumer 用 onBlur / Enter 才檢驗)。
@@ -219,6 +219,9 @@ const TYPED_FALLBACK_PATTERNS = ([
   [TYPED_DAY + TYPED_LOOSE_GAP + TYPED_MONTH + TYPED_LOOSE_GAP + TYPED_YEAR, 'dmy'],
   [TYPED_LEADING_YEAR + TYPED_LOOSE_GAP + TYPED_MONTH + TYPED_LOOSE_GAP + TYPED_DAY, 'ymd'],
 ] as const).map(([source, order]) => [new RegExp(`^${TYPED_LEADING_TIME}${TYPED_LEAD}${source}${TYPED_END}`, 'iu'), order] as const)
+/** 日在前的語系打的數字日期:「前面 / 日 / 分隔 / 月 / 分隔與年」 */
+const TYPED_DAY_FIRST = new RegExp(`^(${TYPED_LEADING_TIME}${TYPED_LEAD})(0?[1-9]|[12]\\d|3[01])(${TYPED_GAP})${TYPED_DAY}(${TYPED_GAP}${TYPED_YEAR}${TYPED_END})`, 'iu')
+
 /**
  * 瀏覽器寬鬆解析的守門:字裡年、月、日三段齊,而且瀏覽器讀回的正是打的那一天 —— 否則 null。
  * 沒有它,缺年的字變 2001 年、「02/30/2026」進位成 3/2、帶時區的字在別的時區差一天,都不會標錯。
@@ -241,9 +244,15 @@ function typedFallbackDate(text: string): Date | null {
   return null
 }
 
-function parseDateInput(input: string, opts: { allowTime: boolean; locale: string }): { iso: string | null; valid: boolean } {
+function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: boolean; locale: string; formatOptions?: Intl.DateTimeFormatOptions }): { iso: string | null; valid: boolean } {
   const trimmed = input.trim()
   if (trimmed === '') return { iso: null, valid: true }  // empty = no value, OK
+  const isoOf = (date: Date) => (opts.allowTime ? combineDateAndTime(date, { hours: date.getHours(), minutes: date.getMinutes(), seconds: date.getSeconds() }) : dateToIso(date))
+  // 0. 欄位自己會寫的字(帶時間的欄位也收只有日期的)
+  for (const withTime of opts.allowTime ? [true, false] : [false]) {
+    const shown = parseShownDate(trimmed, getDateTimeFormatter(opts.locale, resolveDateRangeFormatOptions(withTime, opts.showSeconds, opts.formatOptions)))
+    if (shown) return { iso: isoOf(shown), valid: true }
+  }
   // 1. ISO date YYYY-MM-DD or with separators / . /(可選時間段:24 小時 HH:MM[:SS],或這個語系的上下午 + 時:分)
   const isoDateMatch = trimmed.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s]\s*(.+))?$/)
   if (isoDateMatch) {
@@ -258,20 +267,12 @@ function parseDateInput(input: string, opts: { allowTime: boolean; locale: strin
     if (opts.allowTime) return { iso: combineDateAndTime(date, time ?? MIDNIGHT), valid: true }
     return { iso: dateToIso(date), valid: true }
   }
-  // 2. US / EU locale MM/DD/YYYY or DD/MM/YYYY — ambiguous;v1 fallback Date.parse 並接受結果
-  // 3. native Date.parse fallback(RFC-style 'Mar 12 2025')
-  const parsed = typedFallbackDate(monthWordsToEnglish(trimmed, opts.locale, getDateTimeFormatter))
-  if (parsed) {
-    const datePart = dateToIso(parsed)
-    if (opts.allowTime) {
-      const h2 = String(parsed.getHours()).padStart(2, '0')
-      const m2 = String(parsed.getMinutes()).padStart(2, '0')
-      const s2 = String(parsed.getSeconds()).padStart(2, '0')
-      return { iso: `${datePart}T${h2}:${m2}:${s2}`, valid: true }
-    }
-    return { iso: datePart, valid: true }
-  }
-  return { iso: null, valid: false }
+  // 2. 其他寫法交給瀏覽器(它的數字日期一律月在前)。日在前的語系先對調;不是西曆的(th-TH)分不出打的是哪一種年,只收第 0 步
+  const numeric = getDateTimeFormatter(opts.locale, DATE_RANGE_DEFAULT_DATE_OPTIONS)
+  const dayFirst = isDayFirst(numeric) && TYPED_DAY_FIRST.test(trimmed)
+  if (dayFirst && numeric.resolvedOptions().calendar !== 'gregory') return { iso: null, valid: false }
+  const parsed = typedFallbackDate(dayFirst ? trimmed.replace(TYPED_DAY_FIRST, '$1$4$3$2$5') : monthWordsToEnglish(trimmed, opts.locale, getDateTimeFormatter))
+  return parsed ? { iso: isoOf(parsed), valid: true } : { iso: null, valid: false }
 }
 
 function dateToIso(date: Date | undefined): string {
@@ -759,7 +760,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     }, [displayLive, writeInput])
     const handleInputCommit = React.useCallback(() => {
       const raw = typedText.current.now
-      // 字沒改 = 值不變,不解析也不送 onChange(任何寫法都一樣):框裡的字是照語系寫的、不一定解析得回去(en-GB「05/07/2026」會被讀成 5 月 7 日),
+      // 字沒改 = 值不變,不解析也不送 onChange(任何寫法都一樣):框裡的字是照語系寫的、不一定解析得回去(產品只寫月和日的「07/05」),
       // 日期加時間按「確定」前框裡是面板的草稿,離開欄位也不能替使用者提交。給了日期段寫法(BL-095)時同一條
       // (打過的字照既有解析,不拿函式反解 —— 同 rc-picker「// Only support string type」只拿字串格式解析,
       // https://github.com/react-component/picker/blob/354232c5162cae797517a29202cb1ee718ed1a55/src/PickerInput/Selector/hooks/useInputProps.ts#L105-L119 ;
@@ -773,7 +774,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       // 產品還沒換值,使用者又把字改回目前值的寫法(或清空)= 要目前這個值:直接送它,不解析
       const { iso, valid } = raw === displayLive
         ? { iso: displayValue || null, valid: true }
-        : parseDateInput(raw, { allowTime: showTime, locale: locale ?? DEFAULT_DATE_LOCALE })
+        : parseDateInput(raw, { allowTime: showTime, showSeconds, locale: locale ?? DEFAULT_DATE_LOCALE, formatOptions })
       if (!valid) { setInputInvalid(true); return }
       // 打進不可選的日期 = 跟解析失敗同一條路(aria-invalid + 保留草稿;date-picker.spec.md「不可選日期」)
       if (iso !== null && disabledDate && raw !== displayLive) {

@@ -6,7 +6,10 @@
 // @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「滑鼠那條好用(邊看日曆邊打字),鍵盤那條不能為它犧牲可操作性」
 // @implements packages/design-system/src/components/Field/field-interaction.spec.md#點欄位開關浮層、清除 ×、打開時焦點去哪(2026-12-09;本段是唯一住所) 「日期格(DatePicker 不可打字、區間;已選 > 今天 > 第一個可選)」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Popover 行為 「**作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空」
-// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Parser `parseDateInput(input, { allowTime, locale })` 接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);時間段可以是 24 小時 `HH:MM[:SS]`(照舊),或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)—— 顯示跟語系之後(下方「格式化」)輸入框裡就是這種寫法,打回去必須認得;上下午的字從 Intl `formatToParts` 反推、不寫死任何語言,「下午13:00」、認不得的字一律不合法(`range-format.ts` `parseTimeText`,判定表 `scripts/tests/test-date-range-format.mjs` Q 列含三個語系 × 0–23 點的往返)【AI 推導 2026-11-26,DATE-TIME(定)的落地細節】。」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Parser `parseDateInput(input, { allowTime, showSeconds, locale, formatOptions })` 其餘接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);時間段可以是 24 小時 `HH:MM[:SS]`(照舊),或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)—— 顯示跟語系之後(下方「格式化」)輸入框裡就是這種寫法,打回去必須認得;上下午的字從 Intl `formatToParts` 反推、不寫死任何語言,「下午13:00」、認不得的字一律不合法(`range-format.ts` `parseTimeText`,判定表 `scripts/tests/test-date-range-format.mjs` Q 列含三個語系 × 0–23 點的往返)【AI 推導 2026-11-26,DATE-TIME(定)的落地細節】。」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「**欄位自己會寫的字,原樣打回去一定是同一天**」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「日在前的語系(en-GB、de-DE …)→ 日、月、年:`05/07/2026`、`5.7.26` 都是 7 月 5 日。」
+// @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「照語系讀不合法就標錯,不改照美式讀:en-GB 的 `12/25/2026` 標錯。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「**月份的字照 `locale` 認**:先換成英文再讀(de-DE `5. Mai 2026`、fi-FI `9. marraskuuta 1999`),英文月份任何語系都認。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「Partial input allow;`Enter`/`Blur` commit(字沒改就不解析、不送 `onChange`,不論語系寫法;`needConfirm` 時框裡是面板的草稿,離開欄位不等於按「確定」;提交後框裡換成這個值的顯示寫法,重打同一天也一樣 —— 修前值沒變就停在打的樣子,2026-12-22);`Esc` reset(**草稿 ≠ 顯示值或格式錯時,那一下 Esc 歸輸入框還原草稿、不關外層浮層**:放在 Dialog 裡第一下只還原草稿、第二下才輪到表單回復 / 關對話框;日曆開著時日曆才是最內層 —— 只關日曆、草稿不動,2026-10-01 前同一下又關日曆又還原;`ds-canonical/references/keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」);接 `useFormValidation` 時 consumer 的 `onKeyDown` / `onBlur` 先跑再走元件的、`name` 掛在這個 `<input>`(規則 8 聚焦),輸入框 + 日曆浮層算同一個欄位(`../../lib/composite-field-focus.ts`:焦點搬進日曆不算離開,2026-10-01 待辦總帳 N83;哪些情形算離開一次只住 `../Field/form-validation.spec.md`「可執行層:`useFormValidation`」v1 邊界 (a);不可打字的觸發欄位、區間欄的起訖兩顆鈕同一條);IME 組字中不誤觸發(鍵盤 `Enter` / `Esc` / `↓` 走全 DS 一支 `../../lib/ime-composition.ts` `isImeComposing` —— 2026-09-30 前這裡只看 `compositionstart/end` 記的旗標,Safari 注音按 `Enter` 選字時 `compositionend` 先到,那一下被當成提交;失焦不是鍵盤事件,仍靠那個旗標)。」
 // @implements packages/design-system/src/components/DatePicker/date-picker.spec.md#Typed input 「在面板選日期、時間或按「確定」,框裡打的字(產品沒收下的、打錯的)一樣換成那個值的寫法。」
@@ -145,16 +148,27 @@ const H_ROWS={
       const s=await h.typed(typed); if(JSON.stringify(s.calls)!=='["2026-05-20"]'||s.invalid) bad.push(`「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 2026-05-20`)
     }
     return bad.join(';')||null }},
-  'H-typed-own-text':{title:'欄位自己顯示的字原樣打回去:瀏覽器讀得出同一個時刻的都要收(43 個語系 × 只有日期、時分、時分秒);時間寫在前面、逗號後接時間也收',run:async(h)=>{
-    const bad=[]; let own=0
+  'H-typed-own-text':{title:'欄位自己顯示的字原樣打回去一定是同一天、同一個時刻(43 個語系 × 只有日期、時分、時分秒);時間寫在前面、逗號後接時間也收',run:async(h)=>{
+    const bad=[]
     const check=async(typed,want,props)=>{ const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify([want])||s.invalid) bad.push(`${props.locale??''}「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want}`) }
-    for(const [value,props] of [['2026-07-15',{}],['2026-07-15T14:30:00',{showTime:true}],['2026-07-15T14:30:15',{showTime:true,showSeconds:true}]]) for(const locale of H_LOCALES){
-      await h.show({kind:'date',value,props:{typeable:true,locale,...props}}); const shown=await h.text()
-      if(!await h.page.evaluate(([a,b])=>new Date(a).getTime()===new Date(b.includes('T')?b:b+'T00:00').getTime(),[shown,value])) continue // 瀏覽器讀不出來、或讀成別的時刻(日在前面的寫法):不在這一條
-      own+=1; await check(shown,value,{locale,...props})
+    for(const [value,props] of [['2026-07-05',{}],['2026-07-05T14:30:00',{showTime:true}],['2026-07-05T14:30:15',{showTime:true,showSeconds:true}]]) for(const locale of H_LOCALES){ // 7 月 5 日:日月讀反也是真的有的日子
+      await h.show({kind:'date',value,props:{typeable:true,locale,...props}}); await check(await h.text(),value,{locale,...props})
     }
-    if(own<20) bad.push(`只有 ${own} 種寫法量得到,清單或欄位顯示變了`)
+    // 產品自己給的寫法:年兩位數、月份寫成字、帶星期(逐一組合由 scripts/tests/test-date-range-format.mjs 比)
+    for(const [locale,formatOptions,own] of [['en-US',{year:'2-digit',month:'2-digit',day:'2-digit'},'07/05/26'],['zh-TW',{year:'2-digit',month:'2-digit',day:'2-digit'},'26/07/05'],['zh-TW',{year:'numeric',month:'long',day:'numeric'},'2026年7月5日'],['de-DE',{year:'numeric',month:'long',day:'numeric'},'5. Juli 2026'],['vi-VN',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'long'},null]]){
+      await h.show({kind:'date',value:'2026-07-05',props:{typeable:true,locale,formatOptions}}); const shown=await h.text()
+      if(own&&shown!==own) bad.push(`${locale} 顯示「${shown}」,要「${own}」`)
+      await check(shown,'2026-07-05',{locale,formatOptions})
+    }
     for(const typed of ['2026/07/05,14:30','2026/07/05, 2:30 PM','14:30 2026/07/05','2:30 pm July 5, 26']) await check(typed,'2026-07-05T14:30:00',{showTime:true})
+    return bad.join(';')||null }},
+  'H-typed-locale-order':{title:'數字日期的日月順序照語系:日在前的語系讀成日月年、其餘照舊月日年、年在前都一樣;照語系讀不合法、分不出哪一種年 → 標錯',run:async(h)=>{
+    const bad=[], gb={locale:'en-GB'}, D='2026-07-05'
+    for(const [typed,want,props] of [
+      ['5/7/2026',D,gb],['05-07-26',D,gb],['Sun 5.7.2026',D,gb],['31/12/2026','2026-12-31',gb],['5.7.26',D,{locale:'de-DE'}],['05/07/2026 2:30 PM',D+'T14:30:00',{...gb,showTime:true}],['14:30 5/7/2026',D+'T14:30:00',{...gb,showTime:true}],
+      ['2026/07/05',D,gb],['May 7 2026','2026-05-07',gb],['05/07/2026','2026-05-07'],['05/07/2026','2026-05-07',{locale:'en-US'}],['2026/07/05',D,{locale:'th-TH'}],
+      ['12/25/2026',null,gb],['31/04/2026',null,gb],['5/7',null,gb],['05/07/2026',null,{locale:'th-TH'}],
+    ]){ const s=await h.typed(typed,props); if(JSON.stringify(s.calls)!==JSON.stringify(want?[want]:[])||s.invalid===!!want) bad.push(`${props?.locale??'預設'}「${typed}」→ ${JSON.stringify(s.calls)}${s.invalid?' 標錯':''},要 ${want??'標錯'}`) }
     return bad.join(';')||null }},
   'H-typed-months':{title:'月份寫成這個語系的字也讀得懂、不認錯(fi 的 11 月不是 3 月);年在前的兩位數年、英文 AM / PM 任何語系都收',run:async(h)=>{
     const bad=[]
@@ -377,7 +391,7 @@ const H_ROWS={
     await h.show({kind:'time',value:'02:30',props:{locale:'en-US'}}); const text=(await h.page.locator(hField).innerText()).replace(/\s/g,' ').trim()
     return text==='2:30 AM'?null:`畫成「${text}」` }},
 }
-const H_LP='components/TimePicker/use-late-pick.ts', H_DP='components/DatePicker/date-picker.tsx', H_TP='components/TimePicker/time-picker.tsx', H_TC='components/TimePicker/time-columns.tsx', H_NOWBTN='components/TimePicker/now-button.tsx'
+const H_LP='components/TimePicker/use-late-pick.ts', H_DP='components/DatePicker/date-picker.tsx', H_RF='components/DatePicker/range-format.ts', H_TP='components/TimePicker/time-picker.tsx', H_TC='components/TimePicker/time-columns.tsx', H_NOWBTN='components/TimePicker/now-button.tsx'
 /** 每一條造回修前形狀(單一根因);`run` = 這一趟跑哪幾列(該紅的 + 不該紅的鄰居),必須剛好紅 `red` */
 const H_MUTANTS=[
   {title:'單日改回日曆自己搶焦點(在對話框裡掉到「上一個月」)',file:H_DP,red:['H-open-focus'],run:['H-no-confirm'],apply:(s)=>replaceOnce(replaceOnce(s,/e\.preventDefault\(\) : focusDayOnOpen\}/,'e.preventDefault() : undefined}'),/defaultMonth=\{panelDate \?\? undefined\}\n/,(m)=>`${m}autoFocus={!typeable || openFocusInGrid}\n`)},
@@ -410,7 +424,11 @@ const H_MUTANTS=[
 ] as const\n`)},
   {title:'英文月份旁邊一定要有分隔',file:H_DP,red:['H-typed-spellings'],run:['H-typed-ok','H-typed-partial'],apply:(s)=>replaceOnce(s,/(const TYPED_LOOSE_GAP = "[^"]*)\*"/,'$1+"')},
   {title:'日期前面不能有時間',file:H_DP,red:['H-typed-own-text'],run:['H-typed-ok','H-typed-spellings'],apply:(s)=>replaceOnce(s,/\^\$\{TYPED_LEADING_TIME\}/,'^')},
-  {title:'日後面不能有點',file:H_DP,red:['H-typed-spellings','H-typed-own-text'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/const TYPED_END = [^\n]*/,"const TYPED_END = '(?=$|[\\\\s,(]|-\\\\d{1,2}:)'")},
+  {title:'日後面不能有點',file:H_DP,red:['H-typed-spellings'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/const TYPED_END = [^\n]*/,"const TYPED_END = '(?=$|[\\\\s,(]|-\\\\d{1,2}:)'")},
+  {title:'日在前的語系也照美式讀(修前)',file:H_DP,red:['H-typed-locale-order'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/const dayFirst = [^\n]*/,'const dayFirst = false')},
+  {title:'不先認欄位自己會寫的字',file:H_DP,red:['H-typed-own-text'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/if \(shown\) return/,'if (shown && !trimmed) return')},
+  {title:'兩位數的年不照瀏覽器那一條(落在別的世紀)',file:H_RF,red:['H-typed-own-text'],run:['H-typed-locale-order'],apply:(s)=>replaceOnce(s,/around = Math\.round\(/,'around = -CENTURY_DAYS + Math.round(')},
+  {title:'佛曆年找不到就往前找到五百多年前',file:H_RF,red:['H-typed-locale-order'],run:['H-typed-own-text'],apply:(s)=>replaceOnce(s,/SHOWN_DAYS_AROUND = 300/,'SHOWN_DAYS_AROUND = 1000')},
   {title:'月份的字不照語系換(fi 11 月被瀏覽器當成 3 月)',file:H_DP,red:['H-typed-months'],run:['H-typed-spellings'],apply:(s)=>replaceOnce(s,/monthWordsToEnglish\(trimmed, opts\.locale, getDateTimeFormatter\)/,'trimmed')},
   {title:'英文月份的寫法一種一種列(修前)',file:H_DP,red:['H-typed-spellings'],run:['H-typed-ok','H-typed-months'],apply:(s)=>replaceOnce(s,/\|dec\)\\\\p\{L\}\*\)'/,"|dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?)'")},
   {title:'分、秒越界照收',file:H_DP,red:['H-typed-partial'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/if \(\/:\[6-9\]\\d\/\.test\(text\)\) return null/,'')},
