@@ -1348,7 +1348,7 @@ const firstPaintRow = { id: 'first-paint', group: 'later', show: 'late-inside', 
   return [!bad.length, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(';')}` : `${cells} 格的第一張就對`]
 } }
 
-/** 逐格比露幾個:寬從表格欄位來、填滿寬單獨放、跟別的東西同排。數字是 0.1.0-beta.167 量到的,一格一個(100 到 480px 每 20px);`-` 不比 = 它自己就壓到箭頭或凸出,或標籤換一種字型就會差一個 */
+/** 逐格比露幾個:寬從表格欄位來、填滿寬單獨放、跟別的東西同排。數字是 0.1.0-beta.167 量到的,一格一個(100 到 480px 每 20px;帶小數的 101.5 到 139.5px 每 2px);`-` 不比 = 它自己就壓到箭頭或凸出,或標籤換一種字型就會差一個 */
 const AS_167 = {
   '多人 8 格子 view': '34568888888888888888',
   '多人 8 填滿寬 edit': '12334568888888888888',
@@ -1359,6 +1359,9 @@ const AS_167 = {
   '多人 8 同排 readonly': '-----888888888888888',
   '多人 8 同排 disabled': '------88888888888888',
   '多人 8 同排 view': '34568888888888888888',
+  '多人 8 帶小數 edit': '11111111222222222223',
+  '多人 8 帶小數 readonly': '22222223333333333344',
+  '多人 8 帶小數 disabled': '11111111222222222223',
   '多人 12 格子 view': '34567889accccccccccc',
   '多人 12 填滿寬 edit': '1233456789accccccccc',
   '多人 12 填滿寬 readonly': '234556789acccccccccc',
@@ -1378,13 +1381,14 @@ const AS_167 = {
   '標籤 8 同排 disabled': '0-1111-2-333-4444-5-',
   '標籤 8 同排 view': '1111-2-333-4444-5-6-',
 }
-const asManyRow = { id: 'as-many-as-167', group: 'as-167', show: 'late-inside', what: '多人 8、12 位與標籤 8 個,在表格格子裡、填滿寬單獨放、跟別的東西同排,100–480px:露的個數不比 0.1.0-beta.167 少(BL-1297)', run: async ({ page }) => {
+const asManyRow = { id: 'as-many-as-167', group: 'as-167', show: 'late-inside', what: '多人 8、12 位與標籤 8 個,在表格格子裡、填滿寬單獨放、跟別的東西同排,100–480px,加上欄寬帶小數:露的個數不比 0.1.0-beta.167 少(BL-1297)', run: async ({ page }) => {
   const seen = await page.evaluate(async (keys) => {
     const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((next) => requestAnimationFrame(next)) }, shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible', out = {}
     const what = { '多人 8': ['crowd', 8], '多人 12': ['crowd', 12], '標籤 8': ['tags', [1, 3, 5, 2, 6, 0, 7, 4]] }
-    const place = { 格子: (w, mode, f) => ({ mode, width: 900, f: [['cell', f, mode, undefined, w]] }), 填滿寬: (w, mode, f) => ({ mode, width: w, f: [f] }), 同排: (w, mode, f) => ({ mode, width: w + 48, f: [['rigid', 40], f] }) }
+    const widthOf = (how, i) => (how === '帶小數' ? 101.5 + i * 2 : 100 + i * 20)
+    const place = { 帶小數: (w, mode, f) => ({ mode, width: w, f: [f] }), 格子: (w, mode, f) => ({ mode, width: 900, f: [['cell', f, mode, undefined, w]] }), 填滿寬: (w, mode, f) => ({ mode, width: w, f: [f] }), 同排: (w, mode, f) => ({ mode, width: w + 48, f: [['rigid', 40], f] }) }
     for (let i = 0; i < keys.length; i += 5) {
-      const part = keys.slice(i, i + 5), list = part.flatMap((key) => { const [kind, n, how, mode] = key.split(' '); return Array.from({ length: 20 }, (_, k) => place[how](100 + k * 20, mode, what[`${kind} ${n}`])) })
+      const part = keys.slice(i, i + 5), list = part.flatMap((key) => { const [kind, n, how, mode] = key.split(' '); return Array.from({ length: 20 }, (_, k) => place[how](widthOf(how, k), mode, what[`${kind} ${n}`])) })
       window.__mix(list, true); await settle()
       const counts = [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box) => [...box.querySelectorAll('[data-avatar-size], [data-tag-root]')].filter(shown).length)
       part.forEach((key, j) => { out[key] = counts.slice(j * 20, j * 20 + 20) })
@@ -1394,7 +1398,7 @@ const asManyRow = { id: 'as-many-as-167', group: 'as-167', show: 'late-inside', 
   }, Object.keys(AS_167))
   const bad = [], compared = Object.entries(AS_167).reduce((n, [key, want]) => n + [...want].filter((digit, i) => {
     if (digit === '-') return false
-    const need = parseInt(digit, 36), got = seen[key][i]; if (!(got >= need)) bad.push(`${key} ${100 + i * 20}px 露 ${got} 個,0.1.0-beta.167 露 ${need} 個`)
+    const need = parseInt(digit, 36), got = seen[key][i]; if (!(got >= need)) bad.push(`${key} ${key.includes('帶小數') ? 101.5 + i * 2 : 100 + i * 20}px 露 ${got} 個,0.1.0-beta.167 露 ${need} 個`)
     return true
   }).length, 0)
   if (new Set(Object.values(seen).flat()).size < 8) throw new InstrumentError('as-many-as-167:寬窄不同,露的個數沒有跟著變,量不到')
@@ -1671,6 +1675,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /'flex w-full max-w-max me-auto min-w-0 in-data-column-id:max-w-none'/, "'flex grow min-w-0'") },
   { id: 'cell-capped', group: 'as-167', what: '表格格子裡最寬照樣設成內容寬:那裡沒有墊片,永遠停在先畫的那 3 位(修前)', file: PICKER, red: ['as-many-as-167'],
     apply: (s) => replaceOnce(s, / in-data-column-id:max-w-none/, '') },
+  { id: 'no-round', group: 'as-167', what: '欄寬帶小數時照實際的寬算:差不到半 px 就多收一顆(修前)', file: OVERFLOW, red: ['as-many-as-167'],
+    apply: (s) => replaceOnce(s, /fits = shown\(nearest\(px\)\)/, 'fits = shown(px)') },
   { id: 'no-filler', group: 'as-167', what: '哪裡都沒有墊片:檢視的多人欄永遠停在先畫的那幾位', file: HUG_ROOM, red: ['as-many-as-167'],
     apply: (s) => replaceOnce(s, /  if \(slot\.closest\('\[data-column-id\]'\)\) return null\n/, '  return null\n') },
   { id: 'tags-one-short', group: 'as-167', what: '標籤放得下的少露一個', file: TAG_LIST, red: ['as-many-as-167'],
@@ -1726,7 +1732,7 @@ const SOURCE_MUTANTS = [
   { id: 'fraction-tags', group: 'typing', what: '容差比瀏覽器的一格(1/64px)還小(修前 0.01)', file: LAYOUT_BOX, red: ['fraction-widths'],
     apply: (s) => replaceOnce(s, /FIT_EPSILON_PX = 0\.1/, 'FIT_EPSILON_PX = 0.01') },
   { id: 'gap-for-plus', group: 'late', what: '要收「+N」時也用掉那段空隙:「+N」貼著清除鈕,跟 0.1.0-beta.167 不同', file: OVERFLOW, red: ['people-fixed-alone'],
-    apply: (s) => replaceOnce(s, /return squeeze \? total : shown\(px\)/, 'return squeeze ? total : shown(px + spare)') },
+    apply: (s) => replaceOnce(s, /return squeeze \? total : fits/, 'return squeeze ? total : shown(px + spare)') },
   { id: 'gap-to-edge', group: 'late', what: '有箭頭時也當作沒有:用掉 12px,壓到箭頭', file: OVERFLOW, red: ['people-fixed-alone'],
     apply: (s) => replaceOnce(s, /inFlow\(frame\) > 1 \? columnGap : paddingRight/, 'paddingRight') },
   { id: 'hidden-measured-2', group: 'hidden', what: '藏著的時候也量、記下來,出現之後照那時的', file: HUG_ROOM, red: ['hidden-tags'],

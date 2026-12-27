@@ -13,7 +13,7 @@
 import { showTags } from '@/design-system/components/OverflowIndicator/overflow-tag-list'
 import { AVATAR_STACK_OVERLAP_PX } from '@/design-system/components/Avatar/avatar'
 import { put, type RoomEntry } from '@/design-system/lib/hug-room'
-import { FIT_EPSILON_PX, layoutBorderBox } from '@/design-system/lib/layout-box'
+import { FIT_EPSILON_PX, layoutBorderBox, layoutContentInlineSize } from '@/design-system/lib/layout-box'
 
 /**
  * Pure deterministic visible-count formula for avatar stack with overlap + overflow chip.
@@ -85,11 +85,15 @@ const circlesPx = (avatarPx: number, circles: number) => avatarPx + (avatarPx - 
 export function stackRoom({ slot, stack, total, avatarPx, mirror, show }: { slot: HTMLElement; stack?: HTMLElement; total: number; avatarPx: number; mirror?: Element | null; show: (count: number) => void }): RoomEntry {
   const list = stack ? null : slot.querySelector<HTMLElement>('[data-overflow-list]')
   return { slot, stack, show, start: () => {
-    let typed = 0, spare = 0
+    let typed = 0, spare = 0, chrome: number | null = null
+    /** 欄寬帶小數(兩欄平分、百分比寬)時照外框取整的寬算:差不到半 px 就放得下的,不為它多收一顆。沒有外框(檢視)照實際的寬 */
+    const nearest = (px: number) => (chrome === null ? px : Math.max(px, Math.round(px + chrome) - chrome))
     const needs = (count: number) => typed + circlesPx(avatarPx, count < total ? count + 1 : total)
     return {
       open() {},
       read() {
+        const frame = slot.closest('[data-field-mode]')
+        chrome = frame && layoutBorderBox(frame).width - layoutContentInlineSize(slot)
         typed = mirror ? layoutBorderBox(mirror).width : 0
         spare = mirror?.textContent?.trim() ? 0 : spareOf(slot) // 只借給頭像;輸入框伸不進去,打了字再借,字會被切掉
       },
@@ -98,8 +102,8 @@ export function stackRoom({ slot, stack, total, avatarPx, mirror, show }: { slot
       least: () => (list ? avatarPx : 0),
       pick(px) {
         // 用掉空隙就全部露得完才用;要收「+N」時只算自己那一格
-        const shown = (room: number) => getAvatarStackVisibleCount({ availablePx: room - typed, total, avatarPx }), squeeze = shown(px) < total && shown(px + spare) === total
-        return squeeze ? total : shown(px)
+        const shown = (room: number) => getAvatarStackVisibleCount({ availablePx: room - typed, total, avatarPx }), fits = shown(nearest(px)), squeeze = fits < total && shown(px + spare) === total
+        return squeeze ? total : fits
       },
       ask: () => false,
       readPlus() {},
@@ -109,7 +113,7 @@ export function stackRoom({ slot, stack, total, avatarPx, mirror, show }: { slot
           put(slot, 'min-inline-size', `${avatarPx}px`) // 再窄「+N」也看得到
         }
         // 最後那個圓差一點就完整時用空隙補,不被這一格裁掉一邊
-        put(slot, 'overflow', needs(count) > px + FIT_EPSILON_PX && needs(count) <= px + spare + FIT_EPSILON_PX ? 'visible' : '')
+        put(slot, 'overflow', needs(count) > px + FIT_EPSILON_PX && needs(count) <= Math.max(px + spare, nearest(px)) + FIT_EPSILON_PX ? 'visible' : '')
         return new Map<Element, number>(mirror ? [[mirror, typed]] : [])
       },
     }
