@@ -743,7 +743,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
     const errors = []; page.on('pageerror', (e) => errors.push(e.message))
     if (lateScroll) await page.addInitScript(LATE_SCROLL)
     // 元件把「這一幀是分批補列」寫進這個物件(BL-905);noBatch = 關掉分批、照舊整窗重畫((d) 的對照組)
-    await page.addInitScript((off) => { window.__dtRowRenderStats = { renders: 0, fresh: 0, missIdx: {}, epochIdx: {}, noScrollBatch: off } }, noBatch)
+    await page.addInitScript((off) => { window.__dtRowRenderStats = { renders: 0, fresh: 0, noScrollBatch: off } }, noBatch)
     await page.addInitScript(INIT, { loaf: ATTRIBUTION, ag: !!build.ag })
     // 開 story 一律走共用的 openStory(lib/launch-browser.mjs,2026-09-25):Storybook 回報渲染完成、畫面健康、
     // **被量的東西**(捲動區裡的列)出現、畫面裡每張圖載完並解碼、版面連續靜止 30 個影格才開始取樣。

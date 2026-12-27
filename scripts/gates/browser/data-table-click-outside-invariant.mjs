@@ -1536,7 +1536,7 @@ async function runChecks(page, label) {
         const sheet = document.querySelector('[data-sheet="far"]'), box = sheet.querySelector('[data-datatable-hscroll]')
         const clock = window.__frameClock()
         if (fling) {
-          const stats = window.__dtRowRenderStats = { renders: 0, fresh: 0, missIdx: {}, epochIdx: {} }
+          const stats = window.__dtRowRenderStats = { renders: 0, fresh: 0 }
           for (let i = 1; i <= 3; i++) { box.scrollTop = Math.round(i * 1.2 * box.clientHeight); await frame() }
           window.__flingY = Math.round(box.scrollTop)
           const batch = stats.scrollBatch

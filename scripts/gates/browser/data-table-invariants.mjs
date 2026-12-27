@@ -3575,7 +3575,7 @@ await page.addInitScript({ content: `(${fontProbeInit})(${JSON.stringify(WIDE_FO
 {
   const colText = (col) => page.evaluate((c) => [...document.querySelectorAll(`[data-first-line-fixture] :is([role="cell"],[role="gridcell"])[data-column-id="${c}"]`)].map((e) => e.textContent.trim()), col)
   const update = async (fn) => {
-    await page.evaluate((body) => { window.__dtRowRenderStats = { fresh: 0, missIdx: {} }; window.__tblData(new Function('rows', body)) }, fn)
+    await page.evaluate((body) => { window.__dtRowRenderStats = { fresh: 0 }; window.__tblData(new Function('rows', body)) }, fn)
     await settleAfterInteraction(page)
     return page.evaluate(() => { const n = window.__dtRowRenderStats.fresh; delete window.__dtRowRenderStats; return n })
   }

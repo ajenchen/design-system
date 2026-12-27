@@ -55,7 +55,7 @@ import { named, withStatics } from '@/design-system/lib/named-component'
 import { registerTabOrder, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
 import { compositeRootOf } from '@/design-system/lib/roving-list-keyboard'
 import { dsDevSubjectOf, dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
-import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, isReorderNoop, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
+import { dragSourceStyle, dragGhostClass, dropIndicatorRow, dropIndicatorColumn, dragActiveCursor, dragHandleCursorClass, forwardDragActivatorAttributes, reconstructFullRowGhost, snapToCursorModifier, DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dropIndicatorInside } from '@/design-system/lib/drag-visual'
 import { DragOverlayPortal } from '@/design-system/lib/drag-overlay-portal'
 import { nakedCellEditableDisplayHover, nakedCellViewBorderY, fieldDisplayTextClass } from '@/design-system/components/Field/field-wrapper'
 import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigateValuedType } from './lib/navigate-valued'
@@ -2280,7 +2280,7 @@ const EMPTY_META: Record<string, unknown> = {}
 /** 等價於 `React.useMemo(() => ({}), deps)`(長度相同且每一項 Object.is 全等 → 回同一個 epoch 物件,否則換新),
  *  差別只在相依清單是**變數**:`epochDeps` / `headerEpochDeps` 刻意手列成變數,由 scripts/gates/static/data-table-row-cache-deps-invariant.mjs
  *  機械對照渲染函式真正讀到的外層變數(比 exhaustive-deps 的靜態檢查嚴),而 exhaustive-deps 只接受陣列字面值、對變數一律報錯;
- *  把清單抄進字面值 = 同一份清單兩個住所,必漂移。比對在 render 期做,跟同一段的 rowRenderTickRef / prevEpochDepsRef 同款。 */
+ *  把清單抄進字面值 = 同一份清單兩個住所,必漂移。比對在 render 期做,跟同一段的 rowRenderTickRef 同款。 */
 function useDepsEpoch(deps: unknown[]): object {
   const ref = React.useRef<{ deps: unknown[]; epoch: object } | null>(null)
   const prev = ref.current
@@ -2494,6 +2494,15 @@ function settleRowWrite(result: RowWriteResult, settled: (ok: boolean) => void):
   return result !== false
 }
 
+/** 放到哪一筆的位置上 → 從哪一邊擠進去:往後搬 = 它後面、往前搬 = 它前面;放回原位、或不在這一串裡 → null */
+function sideOfDrop(ids: readonly string[], sourceId: string, targetId: string): 'before' | 'after' | null {
+  const from = ids.indexOf(sourceId), to = ids.indexOf(targetId)
+  return from < 0 || to < 0 || from === to ? null : from < to ? 'after' : 'before'
+}
+
+/** 方向鍵在格與格之間走哪個方向:[列, 欄] */
+const CELL_STEP: Record<string, readonly [number, number] | undefined> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
+
 /** 落點判定算好、跟著 collision 帶出來的位置(樹狀搬移才有) */
 function treeDropFromCollisions(collisions: ReadonlyArray<{ id: string | number; data?: Record<string, unknown> }> | null | undefined): { id: string; position: DataTableRowMovePosition } | null {
   const hit = collisions?.[0]
@@ -2522,7 +2531,7 @@ const DND_CONTENT_SLOT = <DndContentSlot />
 
 /** 閘用的讀數與開關(2026-12-26;只有 scripts/gates/browser/data-table-scroll-cost.mjs 與 data-table-fast-scroll.mjs 會在頁面上放這個物件;正常執行沒有它) */
 const renderStats = () => typeof window === 'undefined' ? undefined : (window as unknown as { __dtRowRenderStats?: {
-  fresh: number; renders?: number; missIdx: Record<number, number>; epochIdx?: Record<number, number>
+  fresh: number; renders?: number;
   scrollBatch?: boolean; noScrollBatch?: boolean; liteOnSlowScroll?: boolean; dropCellStateDep?: boolean
 } }).__dtRowRenderStats
 
@@ -4862,7 +4871,7 @@ function DataTableInner<TData extends RowData>(
     // 閘用的計數器(scripts/gates/browser/data-table-invariants.mjs I15「字型晚到」設 window.__dtHeightSyncStats 後才計;正常執行零成本,
     // 同 __dtRowRenderStats):每一趟真的清掉行內 min-height 重量(= 一次強制 reflow)記一次,full = 全量。量「每次有字型載完就重量一次、
     // 字型一開始就在時不多量、閒著時不量(不輪詢)」(BL-513)。
-    const syncStats = typeof window !== 'undefined' ? (window as unknown as { __dtHeightSyncStats?: { passes: number; full: number } }).__dtHeightSyncStats : undefined
+    const syncStats = (window as unknown as { __dtHeightSyncStats?: { passes: number; full: number } }).__dtHeightSyncStats
     if (syncStats) { syncStats.passes += 1; if (full) syncStats.full += 1 }
     // 先存下現有 inline min-height(React 認為它已經寫上去了,不會替我們補寫回來),再整批清空。
     const saved = els.map((el) => el.style.minHeight)
@@ -5943,6 +5952,7 @@ function DataTableInner<TData extends RowData>(
       // 原 handler 會 preventDefault 取消按鈕 activation、拿舊 selectedCellId 導覽。
       // 對齊下方 row-selection 分支 2026-07-09 既有 input-family guard + AG Grid
       // embedded-control convention(cell renderer 內控件 own keyboard)。
+      const arrow = CELL_STEP[e.key]
       const spreadsheetKbTarget = e.target as HTMLElement | null
       const targetIsEmbeddedControl = !!spreadsheetKbTarget?.closest?.(
         'button, a[href], input, select, textarea, [contenteditable="true"]',
@@ -5954,7 +5964,7 @@ function DataTableInner<TData extends RowData>(
       // 帶 Alt、Ctrl、⌘ 的方向鍵不是移動格游標(keyboard-model-canonical.md「帶修飾鍵的組合」);Shift 是擴大區間
       if (e.key.startsWith('Arrow') && hasModifier(e)) return
       if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId == null && editingCellId == null
-        && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        && arrow) {
         const [allRows, allCols] = cursorGrid(table)
         if (allRows.length > 0 && allCols.length > 0) {
           e.preventDefault()
@@ -5980,12 +5990,10 @@ function DataTableInner<TData extends RowData>(
       }
       // 只接這幾個鍵;其他的(Cmd/Ctrl+A)往下走,跟沒有格游標時一樣
       if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId != null && editingCellId == null
-        && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'F2', 'Escape'].includes(e.key)) {
+        && (arrow || ['Enter', 'F2', 'Escape'].includes(e.key))) {
         const [curRowId, curColId] = splitCellId(selectedCellId)
         const [allRows, allCols] = cursorGrid(table)
-        const curRowIdx = allRows.indexOf(curRowId)
-        const curColIdx = allCols.indexOf(curColId)
-        if (curRowIdx < 0 || curColIdx < 0) return
+        if (!allRows.includes(curRowId) || !allCols.includes(curColId)) return
         // Shift+方向鍵 = 從格游標(起點)往那個方向擴大 / 縮小區間(2026-09-29,待辦總帳 N46;WCAG 2.1.1:
         // Shift+點擊做得到的,鍵盤也要做得到)。起點不動(selectedCellId / rangeAnchor 留在原格,藍框留在起點,
         // 同 Shift+點擊的 canonical,見 onSpreadsheetCellClick),動的是終點 rangeFocus;第二下起從上一次的終點繼續。
@@ -5993,26 +6001,17 @@ function DataTableInner<TData extends RowData>(
         // starting from the focused cell."(https://www.ag-grid.com/javascript-data-grid/cell-selection/);
         // MUI X "Use the arrow keys to focus on a cell, then hold Shift and navigate to another cell"
         //(https://mui.com/x/react-data-grid/cell-selection/)。2026-09-29 前方向鍵一律重設起點,Shift 被忽略。
-        if (e.shiftKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-          const [fRowId, fColId] = splitCellId(rangeFocus ?? selectedCellId)
-          const fRowIdx = allRows.indexOf(fRowId)
-          const fColIdx = allCols.indexOf(fColId)
-          if (fRowIdx < 0 || fColIdx < 0) return
-          const nRow = e.key === 'ArrowUp' ? Math.max(0, fRowIdx - 1) : e.key === 'ArrowDown' ? Math.min(allRows.length - 1, fRowIdx + 1) : fRowIdx
-          const nCol = e.key === 'ArrowLeft' ? Math.max(0, fColIdx - 1) : e.key === 'ArrowRight' ? Math.min(allCols.length - 1, fColIdx + 1) : fColIdx
-          if (nRow !== fRowIdx || nCol !== fColIdx) {
-            e.preventDefault()
-            setRangeFocus(`${allRows[nRow]}:${allCols[nCol]}`)
-          }
+        if (arrow) {
+          const [fromRowId, fromColId] = splitCellId((e.shiftKey ? rangeFocus : null) ?? selectedCellId)
+          const fromRowIdx = allRows.indexOf(fromRowId), fromColIdx = allCols.indexOf(fromColId)
+          if (fromRowIdx < 0 || fromColIdx < 0) return
+          const toRowId = allRows[fromRowIdx + arrow[0]], toColId = allCols[fromColIdx + arrow[1]]
+          if (toRowId === undefined || toColId === undefined) return // 已經在邊上
+          e.preventDefault()
+          ;(e.shiftKey ? setRangeFocus : moveCellCursor)(`${toRowId}:${toColId}`)
           return
         }
-        let nextRowIdx = curRowIdx
-        let nextColIdx = curColIdx
-        if (e.key === 'ArrowUp' && curRowIdx > 0) { nextRowIdx = curRowIdx - 1 }
-        else if (e.key === 'ArrowDown' && curRowIdx < allRows.length - 1) { nextRowIdx = curRowIdx + 1 }
-        else if (e.key === 'ArrowLeft' && curColIdx > 0) { nextColIdx = curColIdx - 1 }
-        else if (e.key === 'ArrowRight' && curColIdx < allCols.length - 1) { nextColIdx = curColIdx + 1 }
-        else if (e.key === 'Enter' || e.key === 'F2') {
+        if (e.key === 'Enter' || e.key === 'F2') {
           const row = table.getRowModel().rowsById[curRowId]
           const meta = columnMetaOf(table, curColId)
           // 格裡裝的是控件(連結格 = 連結 + 鉛筆、開關格 = 勾選框):Enter / F2 把焦點放到格裡第一個控件(2026-10-13,待辦總帳 Q3c;
@@ -6038,18 +6037,13 @@ function DataTableInner<TData extends RowData>(
           }
           return
         }
-        else if (e.key === 'Escape') {
+        if (e.key === 'Escape') {
           // 格游標是焦點所在控件自己的一層(表格根 data-escape-layer="self"):放在 Dialog 裡第一下 Esc 只清游標、不關對話框;
           // 這一下已被 Radix 用來關掉別的浮層、或被拖曳取消獨占 → 不動(lib/overlay-escape.ts;keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)
           if (!isEscapeForControl(e)) return
           e.preventDefault()
           moveCellCursor(null)
           return
-        }
-        if (nextRowIdx !== curRowIdx || nextColIdx !== curColIdx) {
-          e.preventDefault()
-          const nextCellId = `${allRows[nextRowIdx]}:${allCols[nextColIdx]}`
-          moveCellCursor(nextCellId)
         }
         return
       }
@@ -6677,14 +6671,10 @@ function DataTableInner<TData extends RowData>(
     // 2026-12-19:產品的逐列函式(isRowSelectable / getRowAriaLabel / getRowHasExtraContent / getRowCanDrag / getRowDragDisabledReason)
     // 不在這裡 —— 產品多半傳行內函式,比身分 = 產品每重畫一次整張表掛著的列全部重算。rowEl 的每列依賴比每一列的答案。
   ]
-  // 診斷:記 epoch 是被哪一個依賴換掉的
-  const prevEpochDepsRef = React.useRef<unknown[] | null>(null)
   {
     // 閘用的計數器,只有 scripts/gates/browser/data-table-scroll-cost.mjs 設了 window.__dtRowRenderStats 才計
     const stats = renderStats()
     if (stats) stats.renders = (stats.renders ?? 0) + 1 // 這個元件函式跑了幾次(含最後沒有更新畫面的空跑,commit 數看不到;同閘 S4)
-    if (stats && prevEpochDepsRef.current) epochDeps.forEach((d, i) => { if (!Object.is(d, prevEpochDepsRef.current![i])) { stats.epochIdx ??= {}; stats.epochIdx[i] = (stats.epochIdx[i] ?? 0) + 1 } })
-    prevEpochDepsRef.current = epochDeps
   }
   const rowRenderEpoch = useDepsEpoch(epochDeps)
 
@@ -6777,14 +6767,8 @@ function DataTableInner<TData extends RowData>(
         return hit.el
       }
       // 閘用的計數器(scripts/gates/browser/data-table-scroll-cost.mjs 設 window.__dtRowRenderStats 後才計;正常執行零成本)。
-      // missIdx 記「是哪一個依賴變了」—— 沒有它,快取失效的原因只能用猜的(2026-09-08 抓分頁 state 物件就是靠它)。
       const stats = renderStats()
-      if (stats) {
-        stats.fresh += 1
-        if (hit) deps.forEach((d, i) => { if (!Object.is(d, hit.deps[i])) stats.missIdx[i] = (stats.missIdx[i] ?? 0) + 1 })
-        // 每列依賴都沒變、只有第一層欄位值變了(就地改欄位)→ 記在第 0 項(列資料)
-        if (hit && depsSame && !tableStale) stats.missIdx[0] = (stats.missIdx[0] ?? 0) + 1
-      }
+      if (stats) stats.fresh += 1
       const reads: WholeTableReads = { used: false }
       const inner = renderRowFresh(row, idx, opts, siblingExpand, reads)
       // 外面包一層 RowScrollGate:畫過完整版的列不因為開始捲動而降回輕量版(見 RowScrollGate)。只有虛擬捲動用得到,但一直包著,理由見 renderLaneBody 結尾
@@ -7844,31 +7828,16 @@ function DataTableInner<TData extends RowData>(
             if (e.key !== 'Tab') return
             e.preventDefault()
             e.stopPropagation()
-            const direction: 'next' | 'prev' = e.shiftKey ? 'prev' : 'next'
             const [allRows, allCols] = cursorGrid(table)
-            const curRowIdx = allRows.indexOf(rowId)
-            const curColIdx = allCols.indexOf(colId)
+            const curRowIdx = allRows.indexOf(rowId), curColIdx = allCols.indexOf(colId), step = e.shiftKey ? -1 : 1
             if (curRowIdx < 0 || curColIdx < 0) return
             // Step row-by-row,each step check editable + non-boolean(url 2026-10-13 起跟其他可編輯格一樣,待辦總帳 Q3f)
-            const NON_EDIT_TYPES = ['boolean']
-            let nextRowIdx = curRowIdx
-            let nextColIdx = curColIdx
-            const totalCells = allRows.length * allCols.length
-            let safety = 0
-            while (safety < totalCells) {
-              safety++
-              if (direction === 'next') {
-                nextColIdx++
-                if (nextColIdx >= allCols.length) { nextColIdx = 0; nextRowIdx++ }
-                if (nextRowIdx >= allRows.length) return  // 末尾,不 wrap
-              } else {
-                nextColIdx--
-                if (nextColIdx < 0) { nextColIdx = allCols.length - 1; nextRowIdx-- }
-                if (nextRowIdx < 0) return  // 首端,不 wrap
-              }
-              const nextRow = table.getRowModel().rowsById[allRows[nextRowIdx]]
-              const nextMeta = columnMetaOf(table, allCols[nextColIdx])
-              if (!nextMeta?.type || NON_EDIT_TYPES.includes(nextMeta.type)) continue
+            // 照閱讀順序一格一格找,到頭到尾就停、不繞回去
+            for (let at = curRowIdx * allCols.length + curColIdx + step; at >= 0 && at < allRows.length * allCols.length; at += step) {
+              const nextRowId = allRows[Math.floor(at / allCols.length)], nextColId = allCols[at % allCols.length]
+              const nextRow = table.getRowModel().rowsById[nextRowId]
+              const nextMeta = columnMetaOf(table, nextColId)
+              if (!nextMeta?.type || nextMeta.type === 'boolean') continue
               // 2026-05-13:canEditCell helper(per V4 consolidation,合 editable + !disabled invariant)
               if (!nextRow || !canEditCell(nextMeta, nextRow.original)) continue
               // 找到 next editable cell → commit current + start next edit
@@ -7879,7 +7848,7 @@ function DataTableInner<TData extends RowData>(
               // 再換格;spreadsheet selection 對齊 edit-entry canonical 清空(commitCell 的
               // selection restore 對 Tab 換格不適用 — 下一格馬上進 edit)。
               if (editingDraft !== undefined) commitCell(rowId, colId, editingDraft)
-              enterCellEdit(allRows[nextRowIdx], allCols[nextColIdx])
+              enterCellEdit(nextRowId, nextColId)
               return
             }
           }
@@ -8184,7 +8153,7 @@ function DataTableInner<TData extends RowData>(
     }
   }, [columnDragRelease, rowWriteTrips, dragScroll])
 
-  // SSOT helpers `isReorderNoop` + `reconstructFullRowGhost` 已搬到 `lib/drag-visual.ts`
+  // SSOT helper `reconstructFullRowGhost` 已搬到 `lib/drag-visual.ts`
   // —— TreeView / DataTable row / DataTable column drag 三處 consumer 共享同一 invariant。
 
   // 樹狀搬移(onRowMove;2026-12-04 BL-084)的落點 → { 目標列, 位置 }(拖曳中畫線與放下共用一份):
@@ -8194,44 +8163,27 @@ function DataTableInner<TData extends RowData>(
     const fromPointer = treeDropFromCollisions(collisions)
     if (fromPointer) return fromPointer.id === targetId ? fromPointer : null
     const siblings = rowTree.childrenOf.get(rowTree.parentOf.get(sourceId) ?? ROW_TREE_ROOT) ?? []
-    const from = siblings.indexOf(sourceId)
-    const to = siblings.indexOf(targetId)
-    if (from === -1 || to === -1) return null
-    const position: 'before' | 'after' = from < to ? 'after' : 'before'
-    if (isReorderNoop(from, to, position) || !judgeRowMove(sourceId, targetId, position)) return null
-    return { id: targetId, position }
+    const position = sideOfDrop(siblings, sourceId, targetId)
+    return position && judgeRowMove(sourceId, targetId, position) ? { id: targetId, position } : null
   }, [rowTree, judgeRowMove])
 
   const handleDragOver = React.useCallback((e: { active: { id: string | number; data?: { current?: { type?: 'row' | 'column' } } }; over: { id: string | number } | null; collisions?: Parameters<typeof treeDropFromCollisions>[0] }) => {
     const { active, over } = e
     if (!active) return
-    if (!over) {
-      // 無 valid same-parent over → 不畫落點線。**不再另外廣播 invalid 狀態**
-      // (2026-09-06:該狀態自 63a6f782 拆掉 `showInvalid` 之後零讀取者,卻仍在拖曳中
-      //  觸發 setState → 每次進出無效落點都讓 DataTableInner 重繪一次。整條鏈已移除。)
-      setDropIndicator(null)
-      return
-    }
-    if (active.id === over.id) { setDropIndicator(null); return }
-    // Drop indicator(2026-05-06 v14.6 row + column 統一 SSOT pattern):
-    // 用 active vs over 在 sortable items 的相對位置判 before/after。
-    // (source 在 target 之前 → drop after / source 在 target 之後 → drop before)
-    const dragType = active.data?.current?.type ?? 'row'
-    if (dragType === 'column') {
+    if (!over || active.id === over.id) { setDropIndicator(null); return }
+    const sourceId = String(active.id), targetId = String(over.id)
+    if (active.data?.current?.type === 'column') {
       // over = 放開會換到的那一欄(dndCollisionDetection 判好的;不會換時沒有 over),與 handleDragEnd 讀同一個
-      setDropIndicatorIfChanged({ id: String(over.id), side: columnDropSide(reorderableColumnIdsRef.current, String(active.id), String(over.id)), type: 'column' })
+      setDropIndicatorIfChanged({ id: targetId, side: columnDropSide(reorderableColumnIdsRef.current, sourceId, targetId), type: 'column' })
     } else if (treeMove) {
-      const drop = resolveTreeRowDrop(String(active.id), String(over.id), e.collisions)
-      if (!drop) { setDropIndicator(null); return }
-      setDropIndicatorIfChanged({ id: drop.id, side: drop.position, type: 'row' })
+      const drop = resolveTreeRowDrop(sourceId, targetId, e.collisions)
+      if (drop) setDropIndicatorIfChanged({ id: drop.id, side: drop.position, type: 'row' })
+      else setDropIndicator(null)
     } else {
       // Row drag — 用 allRowIds 算位置(只 same-parent siblings,跨 parent collisionDetection 已過濾)
-      const activeIdx = allRowIds.indexOf(String(active.id))
-      const overIdx = allRowIds.indexOf(String(over.id))
-      if (activeIdx === -1 || overIdx === -1) { setDropIndicator(null); return }
-      const side: 'before' | 'after' = activeIdx < overIdx ? 'after' : 'before'
-      if (isReorderNoop(activeIdx, overIdx, side)) { setDropIndicator(null); return }
-      setDropIndicatorIfChanged({ id: String(over.id), side, type: 'row' })
+      const side = sideOfDrop(allRowIds, sourceId, targetId)
+      if (side) setDropIndicatorIfChanged({ id: targetId, side, type: 'row' })
+      else setDropIndicator(null)
     }
   }, [allRowIds, setDropIndicatorIfChanged, treeMove, resolveTreeRowDrop])
 
@@ -8317,11 +8269,9 @@ function DataTableInner<TData extends RowData>(
       return sync === 'pending' ? 'pending' : sync ? outcome : null
     }
 
+    const landed = { ...describeDragItem(over), name: describeDragItem(active).name }
     if (type === 'column') {
-      // 有 over = 會換(拖過一欄的一半才換,判斷只在 dndCollisionDetection → ./lib/column-drop.ts;落點線讀的是同一個 over)
-      // 放下後落在目標欄原本的位置(見 describeDragItem 註解);名字取被拖的那一欄
-      const landed = describeDragItem(over)
-      reorderOutcomeRef.current = { kind: 'column', name: describeDragItem(active).name, position: landed.position, count: landed.count }
+      reorderOutcomeRef.current = { ...landed, kind: 'column' }
       onColumnReorder?.(sourceId, targetId, columnDropSide(reorderableColumnIds, sourceId, targetId))
       return
     }
@@ -8335,16 +8285,10 @@ function DataTableInner<TData extends RowData>(
     }
 
     // Row reorder(原邏輯)
-    if (parentMap.get(sourceId) !== parentMap.get(targetId)) return
-    const parentId = parentMap.get(sourceId)
-    const siblings = allRowIds.filter(id => parentMap.get(id) === parentId)
-    const oldIdx = siblings.indexOf(sourceId)
-    const newIdx = siblings.indexOf(targetId)
-    if (oldIdx === -1 || newIdx === -1) return
-    const position: 'before' | 'after' = oldIdx < newIdx ? 'after' : 'before'
-    if (isReorderNoop(oldIdx, newIdx, position)) return
+    const position = parentMap.get(sourceId) === parentMap.get(targetId) && sideOfDrop(allRowIds, sourceId, targetId)
+    if (!position) return
     // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
-    reorderOutcomeRef.current = afterRowWrite(onRowReorder?.(sourceId, targetId, position), { kind: 'row', name: describeDragItem(active).name, position: newIdx + 1, count: siblings.length })
+    reorderOutcomeRef.current = afterRowWrite(onRowReorder?.(sourceId, targetId, position), { ...landed, kind: 'row' })
   }, [allRowIds, parentMap, onRowReorder, onColumnReorder, reorderableColumnIds, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, announceMoved, announceUnchanged, rowWriteTrips, resetDrag])
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
