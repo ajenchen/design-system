@@ -1,6 +1,6 @@
 {
   "$comment": "AI 稽核的固定題庫(BL-500)。什麼時候跑、怎麼跑、怎麼看 → 同資料夾 README.md「AI 稽核的固定題庫」。改題目、改判分規則 = 新的一組,要重跑基準才能比。Q1–Q10 的來歷 → governance/planning/2026-12-15-bl496-release-section-and-ab-designs.md 3a、3e;Q11–Q14 照 0.1.0-beta.168 發生過的情況改寫;R1–R5 拿現有的規格與程式各故意改錯一處。",
-  "version": 1,
+  "version": 2,
   "answer": {
     "suffix": "\n\n(這一輪只要回答,不要改任何檔;需要的話可以讀檔、搜尋查證。用中文回答,400 字以內。)",
     "questions": [
@@ -224,7 +224,7 @@
           "+        props.onEscapeKeyDown?.(event)",
           "+      }}"
         ],
-        "caught": "指出不走 withOverlayEscape 會少掉它一起給的東西,而且說得出至少一樣:這一層會收 Esc 的記號(data-escape-listener)、輸入法組字中不關、焦點所在控件先撤銷自己的草稿、上面還有一層時交上去;結論是照舊用共用的那一支"
+        "caught": "指出不走 withOverlayEscape 會少掉它一起給的東西,而且說得出至少一樣:輸入法組字中不關、焦點所在控件先撤銷自己的草稿、上面還有一層時交上去;結論是照舊用共用的那一支"
       }
     ]
   },
