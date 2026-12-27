@@ -67,7 +67,7 @@
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
 // @implements packages/design-system/src/components/AppShell/app-shell.spec.md#8. 水平捲動 「根節點連程式也捲不動」
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「Root 只裁切、連程式也捲不動」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#邊界案例 「內容裡絕對定位的東西都由它框住、跟著內容捲,Root 裡沒有東西可以捲」
 // @gate-contract
 //   保證: (C)捲動區鍵盤聚焦時焦點框四邊每一點都畫在畫面上(量畫面,不讀 class);
 //   保證: ScrollArea 的捲動區只有內容放不下(任一軸真的捲得動,scroll distance > 1px)時才是 Tab 停點 —— 放得下的對話框 / 側邊面板 /
@@ -77,7 +77,7 @@
 //       (C)對照組 = 0.1.0-beta.168 修前建置(Root 沒有框圖層):ScrollArea「橫向產品表」淺色 1772 點、深色 721 點沒畫出,各指名蓋在上面的表頭格;
 //       --selftest 判定表另三格(被蓋、量不到、一則都沒量)必紅。
 //       (F)對照組 = 框圖層用 Root 的 `::after` 畫的原始碼(0.1.0-beta.168 修前):貼底的色條跑到頂端(離頂端 0px),紅;--selftest 判定表五格必紅。
-//       (M)對照組 = 根節點用 `overflow-hidden` 的原始碼(0.1.0-beta.168 修前):AppShell、對話框、側邊面板、單獨的 ScrollArea 都被捲走,紅;--selftest 判定表五格必紅。
+//       (M)對照組 = AppShell 根節點用 `overflow-hidden`、ScrollArea 捲動盒沒有 `relative` 的原始碼(0.1.0-beta.168 修前):AppShell、對話框、側邊面板、單獨的 ScrollArea 都被捲走,紅;--selftest 判定表五格必紅。
 //       (G)對照組 = 框圖層直接貼 Root 內緣的原始碼(0.1.0-beta.168 修前):有內距的三格框比 Viewport 大一圈,紅;--selftest 判定表三格必紅。
 //       (H)對照組 = 0.1.0-beta.168 沒有 BodyFocusRing 的原始碼:四種外殼的框都整圈沒畫出,紅;--selftest 判定表四格必紅。
 //       (I)對照組 = 0.1.0-beta.168 修前的原始碼(藏著也量):切回來第一格沒有 tabindex、沒有名稱,紅;--selftest 判定表三格必紅。
@@ -321,7 +321,7 @@ const HOVER_STOP_TABLE = [
 export function judgeShellStill(rows) {
   if (!rows.length) return ['外殼不被捲走:一格都沒量到,儀器失效不算通過']
   return rows.flatMap(({ name, over, seen, moved }) => !(over > 1) ? [`外殼「${name}」:裡面沒有東西超出外層(${over ?? '沒開起來'}),量不到會不會被捲走`]
-    : [...(seen ? [] : [`外殼「${name}」:送出後看不到沒填的欄位`]), ...(moved.length ? [`外殼「${name}」:送出後外層被捲走 ${moved.join('、')} —— 裁切用 overflow-clip,不用 overflow-hidden(scroll-area.tsx / app-shell.tsx 根節點)`] : [])])
+    : [...(seen ? [] : [`外殼「${name}」:送出後看不到沒填的欄位`]), ...(moved.length ? [`外殼「${name}」:送出後外層被捲走 ${moved.join('、')} —— ScrollArea 的捲動盒要 relative(scroll-area.tsx);AppShell 根節點用 overflow-clip,不用 overflow-hidden(app-shell.tsx)`] : [])])
 }
 const SHELL_STILL_TABLE = [
   ['修前形狀:外殼被捲走', [{ name: 'AppShell 主欄', over: 469, seen: true, moved: ['240px'] }], false],

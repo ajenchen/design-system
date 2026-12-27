@@ -103,7 +103,7 @@ Coachmark 照 Popover 那一欄,不同的地方(焦點、捲動、固定在右�
 ```
 
 - `flex-1 min-h-0` → 撐滿 Content 剩餘高度(min-h-0 防止 flex child 撐破 container);`fillY` + 內層 `min-h-full` → 內層至少撐滿可視高,只放一個 Empty 時才置中得了(`../../components/Empty/empty.spec.md`「垂直定位」有框;沒有底部列的側滑面板下緣是視窗底 → 靠上),內容多時照常長高、從頂端排
-- Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-clip`,padding 應在捲動內容上;不只 Dialog / Sheet 主體,所有捲動區的通用規則 → `../../components/ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)
+- Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-hidden`,padding 應在捲動內容上;不只 Dialog / Sheet 主體,所有捲動區的通用規則 → `../../components/ScrollArea/scroll-area.spec.md`「捲動區撐到邊界」)
 - 上下內距由容器自己給(`data-layout-body`;`../../tokens/layoutSpace/layoutSpace.spec.md` 規則 4「容器自己判」):Dialog / Sheet 擋住頁面 = `fill`(「大容器底部多一拍」= 規則 4 第 1 列);SurfaceBody(Popover 等)= `hug`,同層後面接 SurfaceFooter 時一般元素也照第 1 列。底依最後一個東西的值只住規則 4 表,本規格不寫底距的值
 
 **Popover 例外**:Popover 無 viewport-fill、內容預期短,PopoverBody 直接消費 SurfaceBody bare;長內容照樣用 PopoverBody 捲,不另包 ScrollArea;body 裡沒有可 Tab 的東西時它自己是 Tab 停點,不用另外補(「Focus ownership」)。

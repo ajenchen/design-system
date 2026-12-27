@@ -72,7 +72,7 @@ const ScrollArea = React.forwardRef<
   return (
   <ScrollAreaPrimitive.Root
     ref={ref}
-    className={cn('relative flex min-h-0 min-w-0 flex-col overflow-clip', className)}
+    className={cn('relative flex flex-col overflow-hidden', className)}
     {...(ownRole ? { role, ...names } : undefined)}
     {...props}
   >
@@ -81,7 +81,9 @@ const ScrollArea = React.forwardRef<
         flex-computed 高度視為 `height: 100%` 的 definite anchor,導致 Viewport 撐成
         content height 而非 parent height → 失去 scroll 能力。
         改 Root 為 flex container,Viewport 成 flex item,flex algorithm 給 definite height。
-        `w-full` 保留(水平維度不受影響)。 */}
+        `w-full` 保留(水平維度不受影響)。
+        `relative`:內容裡絕對定位的東西(例:只給讀屏的隱藏字)由捲動盒框住、跟著內容捲。沒有的話算在 Root 的範圍裡,
+        表單驗證把欄位捲進畫面時 Root 會被程式一起捲走,標題列不見(scroll-area.spec.md「邊界案例」)。 */}
     {/* a11y(2026-04-25 axe scrollable-region-focusable fix;2026-12-01 BL-042 只在捲得動時):Viewport 捲得動時
         tabIndex=0 才能 keyboard focus(Safari 不自動把 scroll container 標 focusable);放得下時不是捲動區
         (ACT 0ssw9k 只適用 scroll distance > 0 的元素),不多一個 Tab 停點。focus-visible:outline 用 DS focus ring。 */}
@@ -92,7 +94,7 @@ const ScrollArea = React.forwardRef<
       onBlur={(event) => { if (event.target === event.currentTarget) setFocused(false) }}
       {...(named && overflows ? { role: 'region', ...names } : undefined)}
       className={cn(
-        'flex-1 min-h-0 w-full rounded-[inherit] focus-visible:focus-ring-inset',
+        'relative flex-1 min-h-0 w-full rounded-[inherit] focus-visible:focus-ring-inset',
         fillX && '[&>div]:!block [&>div]:!w-full [&>div]:!min-w-0',
         // fillY:包層改單格 grid + 至少撐滿可視高 —— grid 在只有 min-height 時仍把 auto 列撐到那個高(CSS Grid「Stretch auto Tracks」:
         // 「If the free space is indefinite, but the grid container has a definite min-width/height, use that size」,

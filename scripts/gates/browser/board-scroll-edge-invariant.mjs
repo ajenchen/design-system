@@ -3,10 +3,10 @@
 // @implements packages/design-system/src/tokens/color/color.spec.md#Surface 分層（非常重要） 「站在頁面底上 → `bg-canvas`:欄與欄之間、欄頭下方看起來就是空隙。例:看板分泳道的欄頭。」
 // @implements packages/design-system/src/tokens/layoutSpace/layoutSpace.spec.md#總原則 「2. **一整塊貼邊 → 上下跟左右一樣 `loose`**(眼睛會比一整塊的四邊)。」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「沿捲動軸,從捲動區的邊往外看,碰到的第一個邊界(畫得出來的邊:面板邊、分隔線、固定的標頭 / 頁尾)要直接貼著捲動區;中間隔著 ≥ 2px 的空白 = 留白放錯層」
-// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-clip`)不算邊界」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#捲動區撐到邊界 「跟捲動區同一條邊的裁切層(例:ScrollArea 根層的 `overflow-hidden`)不算邊界」
 // @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#禁止事項 「**不把捲動那一段的留白放在捲動區外面**——祖先的內距、兄弟的外距、父層的 gap 都會讓內容捲到一半就在離邊界那段距離處被切掉;留白放進捲動內容」
 // @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#Filmstrip 規則 「縮圖列左右的 loose 放在捲動內容裡(內層群組)」
-// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical 「Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-clip`,padding 應在捲動內容上」
+// @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical 「Padding 搬進 ScrollArea viewport 內的 inner div(因 ScrollArea Root 自己是 `overflow-hidden`,padding 應在捲動內容上」
 // @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#常數 「`ARROW_BUTTON_SIZE` / `ARROW_BUTTON_WIDTH_CSS` | `'sm'` / `var(--field-height-sm)`(md 28px / lg 32px) | 箭頭的按鈕尺寸與它的寬同一個來源;遮罩與「選到就露出來」的預留寬都傳 `ARROW_BUTTON_WIDTH_CSS`,箭頭底下全透明、淡出從箭頭內緣開始,跟著密度走」
 // @implements packages/design-system/src/components/Tabs/tabs.spec.md#焦點框不壓字 「遮罩兩端的全透明段只留捲動容器推到容器外的那一段」
 // @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 「⌄ 緊接捲動區,捲動中的 chip 一路捲到 ⌄ 左緣才被切;最後一顆 chip 到 ⌄ 的距離 = chip 之間的 `gap-2`(8px),放在捲動內容尾端(通用規則 `../ScrollArea/scroll-area.spec.md`「捲動區撐到邊界(留白放進捲動內容)」)」
@@ -40,7 +40,7 @@
 //   D. 捲動區到邊(通用,BL-632,2026-12-17;規則 = scroll-area.spec.md「捲動區撐到邊界(留白放進捲動內容)」):每個目標的捲動元素沿捲動軸兩端各量一次
 //      「捲動區的邊 → 第一個邊界」的空白。邊界 = 往外一像素一像素探到的第一個**不是祖先**的元素(兄弟、分隔線、固定的標頭 / 頁尾、箭頭),
 //      或第一個**畫得出邊**的祖先(背景 / 陰影 / 那一側的框線;邊界在框線內緣),取近的那個;沒有背景、沒有框線的祖先(含跟捲動區同一條邊的
-//      裁切層,例:ScrollArea 根層的 overflow-clip)不算邊界,它的內距算空白。空白 ≥ 2px 紅。目標:FileViewer 縮圖列(左右,修前 = 紅)、Chip 排版對照表、超出處理原則與元件檢閱器(args layout:scroll)的 scroll 框(左右,BL-638 修前 = 紅)、
+//      裁切層,例:ScrollArea 根層的 overflow-hidden)不算邊界,它的內距算空白。空白 ≥ 2px 紅。目標:FileViewer 縮圖列(左右,修前 = 紅)、Chip 排版對照表、超出處理原則與元件檢閱器(args layout:scroll)的 scroll 框(左右,BL-638 修前 = 紅)、
 //      選單本體與對話框內容(上下,綠燈對照)。
 //   E. 遮罩看得見的邊(BL-632 同族,2026-12-17):橫向溢出那一排捲到中間(兩端都有淡出)時,從「該露字的邊界」往內量到內容第一個看得見的像素。
 //      邊界:有箭頭的那一端 = 箭頭鈕內緣;選單模式尾端 = ⌄ 鈕內緣;Tabs 選單模式起始端 = 分頁列那一列的外緣(單獨使用 = Tabs 外框、頁首裡 = 頁首邊);
