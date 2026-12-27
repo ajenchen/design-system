@@ -4,6 +4,7 @@
  * 換資料時照列 id 找回原本在最上面的那一列(`@tanstack/virtual-core` 3.22.2 `src/index.ts:959`)。這裡只決定「這一次要不要留」。
  */
 import * as React from 'react'
+import type { Virtualizer } from '@tanstack/react-virtual'
 
 type RowLike = { id: string }
 
@@ -31,6 +32,20 @@ export function useKeepPlace<R extends RowLike>(rows: readonly R[], scrolled: ()
   const same = ids.length === rows.length && rows.every((row, i) => row.id === ids[i]!.id)
   held.current = { ids: same ? ids : rows, seen: rows }
   return { ids: held.current.ids, keep: !same && scrolled() && onlyAddedOrRemoved(ids, rows) }
+}
+
+/**
+ * 虛擬化器只認最上面看得到的那一列;它自己被拿掉時,換成看得到的列裡還在的第一列:交給虛擬化器之前先把位置移到那一列的上緣,
+ * 算完再移回來(回傳的函式)。最上面那一列還在、或看得到的都不在了 → null,不必換。
+ */
+export function standInForTop(virtualizer: Virtualizer<HTMLDivElement, Element>, rows: readonly RowLike[]): (() => void) | null {
+  const from = virtualizer.scrollOffset ?? 0
+  const until = from + (virtualizer.scrollRect?.height ?? 0)
+  const left = new Set<unknown>(rows.map((row) => row.id))
+  const first = virtualizer.getVirtualItems().find((item) => item.end > from && item.start < until && left.has(item.key))
+  if (!first || first.start <= from) return null
+  virtualizer.scrollOffset = first.start
+  return () => { virtualizer.scrollOffset = Math.max(0, (virtualizer.scrollOffset ?? 0) - (first.start - from)) }
 }
 
 /** 量好的列高照「第幾列」記;列換了位置,跟著列 id 搬過去 —— 不搬的話每一列都先換成別列的高,瀏覽器看到列高變了就不留位置 */

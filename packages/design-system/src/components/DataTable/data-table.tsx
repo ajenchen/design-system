@@ -73,7 +73,7 @@ import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
 import { watchShift } from '@/design-system/lib/watch-shift'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
-import { heightsByRow, useKeepPlace } from './lib/keep-place'
+import { heightsByRow, standInForTop, useKeepPlace } from './lib/keep-place'
 import { OWN_ROW, ownAll, ownCell, ownClosest } from './lib/own-table'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
@@ -3965,12 +3965,13 @@ function DataTableInner<TData extends RowData>(
   // https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L34)。
   // 上面的列多了、少了,看得到的列留在原處(lib/keep-place.ts)
   const { ids: rowIds, keep: keepPlace } = useKeepPlace(rows, () => (virtualizerRef.current?.scrollOffset ?? 0) > 0)
+  const topIsBack = useVirtual && keepPlace && virtualizerRef.current ? standInForTop(virtualizerRef.current, rowIds) : null
   // 列高照列 id 記:刪列、插列、排序、展開子列後,每一列的高跟著它走,不必重量
   const rowKeyAt = React.useCallback((index: number) => rowIds[index]?.id ?? index, [rowIds])
   const virtualizer = useVirtualizer({
     count: useVirtual ? rows.length : 0,
     getItemKey: rowKeyAt,
-    // 'end' = 換資料時照列 id 把最上面看得到的那一列留在原處。它另外會在捲到最底時跟著列變高往下捲,這裡不要(門檻 -1 = 永遠不算在最底)
+    // 'end' = 換資料時照列 id 把看得到的列留在原處(認最上面那一列;它自己被拿掉時由 standInForTop 換成下一個還在的)。它另外會在捲到最底時跟著列變高往下捲,這裡不要(門檻 -1 = 永遠不算在最底)
     anchorTo: keepPlace ? 'end' : 'start', scrollEndThreshold: -1,
     // V scroll 現在在 centerBodyRef(不是外層 bodyRef)
     getScrollElement: () => centerBodyRef.current,
@@ -4016,6 +4017,7 @@ function DataTableInner<TData extends RowData>(
     useFlushSync: true,
   })
 
+  topIsBack?.()
   virtualizerRef.current = virtualizer
   // 列高估計值變了(密度在掛載後才改:整頁、區塊 data-ui-size / data-density;上方「estimate 預設 size-aware 對齊 token」)→
   // 清一次量測快取,並把捲動位置換算回原本在視窗頂端的那一列(2026-11-17 A69;data-table.spec.md「二、高度模式」)。
