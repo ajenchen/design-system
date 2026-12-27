@@ -34,6 +34,7 @@
  */
 import * as React from 'react'
 import { flushSync } from 'react-dom'
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { flattenChildren } from '@/design-system/lib/flatten-children'
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible'
@@ -481,11 +482,10 @@ const AgentPanel = React.forwardRef<HTMLDivElement, AgentPanelProps>(
       : standaloneResize
 
     // 形態回報:**看得到、算出來才發**;回呼走 ref,消費端傳 inline 箭頭函式也不會每次 render 重發。
-    const onModeChangeRef = React.useRef(onModeChange)
-    onModeChangeRef.current = onModeChange
+    const onModeChangeRef = useLatest(onModeChange)
     React.useEffect(() => {
       if (mode && visible) onModeChangeRef.current?.(mode)
-    }, [mode, visible])
+    }, [mode, visible, onModeChangeRef])
 
     // v14 條 B:「以抽屜覆蓋宿主(左留視窗內距、底下鋪遮罩),**宿主暫不可操作**」(2026-10-14 起讀作「浮層時」)。
     // 「覆蓋 + 遮罩」是視覺、「不可操作」是行為 —— 兩件事,只做前者的話鍵盤照樣走得進去。

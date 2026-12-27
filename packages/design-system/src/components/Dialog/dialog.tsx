@@ -11,6 +11,7 @@ import { SurfaceHeader, SurfaceFooter, type SurfaceHeaderProps } from "@/design-
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motion/overlay-motion"
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { named } from "@/design-system/lib/named-component"
 import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
@@ -236,11 +237,10 @@ const DialogContent = React.forwardRef<
   // 三種目標不算框外(規則與 FileViewer 共用一份:`lib/overlay-coexistence.ts` createPersistentGuard;dialog.spec.md「並存」):
   // (1) 保留節點子樹;(2) 保留區自己開出來的浮層 —— **含它關閉中的階段**;(3) 疊在上面的另一個 dialog(v14 第 9 題)。
   // 守衛要跨 render 存活(它記得認過的浮層),所以 contentEl 走 ref、memo 只綁 persistentElements。傳**原始事件本身**(不是 target):守衛以按下當時的傳遞路徑判斷 —— 觸控時 Radix 延到 click 才判框外,被點的入口鈕 / 代理遮罩那時已卸載(2026-11-28 下游回報;lib/overlay-coexistence.ts createPersistentGuard「按下當時」段)
-  const contentElRef = React.useRef(contentEl)
-  contentElRef.current = contentEl
+  const contentElRef = useLatest(contentEl)
   const insidePersistent = React.useMemo(
     () => (persistentElements ? createPersistentGuard(persistentElements, () => contentElRef.current) : () => false),
-    [persistentElements],
+    [persistentElements, contentElRef],
   )
   const keepOpen = (e: CustomEvent<{ originalEvent: Event }>) => {
     if (insidePersistent(e.detail.originalEvent)) e.preventDefault()

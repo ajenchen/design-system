@@ -21,7 +21,7 @@
  *        評分(rating-keys):滑鼠停在星上時按鍵,畫的是鍵盤改好的分數、跟讀屏同一個;滑鼠再動才畫回預覽;清回沒評看得到空星;變成載入中、停用、唯讀就收掉預覽。
  *        原生表單送出(form-*):給了 name 的控件,唯讀(原生 readOnly、mode、Field 三種寫法)送的跟可以改時一樣,沒有值也一樣;停用的不送。
  *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
- *        換到另一筆、還在載入時(pending-*):畫面上還是原來那一筆,改值、離開欄位、重設、拖寬、關閉浮層都算在它身上,不是還沒到的那一筆。
+ *        換到另一筆、還在載入時(pending-*):畫面上還是原來那一筆,改值、改行事曆的事件、離開欄位、重設、拖寬、收合選單、換反白、開關浮層都算在它身上,不是還沒到的那一筆。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *        量字的那一列(group-names 窄到換行)靠中文字寬把版面撐成要量的樣子,先確認中文由真的中文字型畫(probeCjkFont);不成立 = 儀器失效。
@@ -401,6 +401,12 @@ const PENDING_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
+import { AppShell, AppShellAside } from '@/design-system/components/AppShell/app-shell'
+import { Calendar } from '@/design-system/components/Calendar/calendar'
+import { Command, CommandInput, CommandItem, CommandList } from '@/design-system/components/Command/command'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/design-system/components/ContextMenu/context-menu'
+import { DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { Sidebar, SidebarContent, SidebarProvider, SidebarTrigger } from '@/design-system/components/Sidebar/sidebar'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { Input } from '@/design-system/components/Input/input'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
@@ -413,6 +419,12 @@ import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-hand
 const w = window as any
 const OPTIONS = [{ value: 'net30', label: '月結 30 天' }, { value: 'net60', label: '月結 60 天' }]
 const CASES: Record<string, (who: string, say: (what: string) => (value?: any) => void) => React.ReactNode> = {
+  event: (who, say) => <Calendar defaultReferenceDate={new Date(2026, 11, 16)} today={new Date(2026, 11, 16)} readOnlyDates events={[{ id: who, title: who + '的會議', start: '2026-12-16T10:00', end: '2026-12-16T11:00' }]} eventDetail={{ onEventChange: (event) => say('改' + event.title)() }} />,
+  shell: (who, say) => <div style={{ width: 1200 }}><SidebarProvider open onOpenChange={say('收合')}><AppShell mainMinWidth={400} asideOpen sidebar={<Sidebar><SidebarContent /></Sidebar>} header={<SidebarTrigger />} aside={<AppShellAside title="細節" onWidthCommit={() => say('右側寬')()}>內容</AppShellAside>}>主要</AppShell></SidebarProvider></div>,
+  menu: (who, say) => <>
+    <Command onActiveOptionChange={(active) => active && say('反白')()}><CommandInput /><CommandList><CommandItem>一</CommandItem><CommandItem>二</CommandItem></CommandList></Command>
+    <ContextMenu onOpenChange={say('開關')}><ContextMenuTrigger asChild><div data-row="">列</div></ContextMenuTrigger><ContextMenuContent><DropdownMenuItem>改名</DropdownMenuItem></ContextMenuContent></ContextMenu>
+  </>,
   value: (who, say) => <>
     <RadioGroup aria-label="通知" value="mail" onValueChange={say('單選')}><RadioGroupItem value="mail" label="電子郵件" /><RadioGroupItem id="單選" value="sms" label="簡訊" /></RadioGroup>
     <SegmentedControl aria-label="檢視" value="list" onValueChange={say('分段')}><SegmentedControlItem value="list">清單</SegmentedControlItem><SegmentedControlItem id="分段" value="board">看板</SegmentedControlItem></SegmentedControl>
@@ -424,6 +436,8 @@ const CASES: Record<string, (who: string, say: (what: string) => (value?: any) =
   width: (who, say) => <div style={{ position: 'relative', width: 200, height: 80 }}><ResizeHandle direction="horizontal" value={who === '甲' ? 200 : 400} min={100} max={600} ariaLabel="調整寬度" onValueChange={say('拖')} onValueCommit={say('放開')} /></div>,
   close: (who, say) => <Popover defaultOpen><PopoverTrigger asChild><button>篩選</button></PopoverTrigger><PopoverContent aria-label="篩選" onCloseAutoFocus={() => say('關閉後焦點')()}><button>套用</button></PopoverContent></Popover>,
 }
+// 空白頁不准寫 cookie(選單收合時會記)
+Object.defineProperty(document, 'cookie', { get: () => '', set: () => {} })
 let wait: any = null
 /** 乙的資料:還沒到就讓這一次換畫面一直等 */
 function Rows({ who }: { who: string }) { if (wait && who === '乙') { w.__asked = true; throw wait } return null }
@@ -438,8 +452,9 @@ w.__show = (id: string) => { wait = null; w.__asked = false; w.__sent = []; flus
 root.render(<p data-harness-ready="">ready</p>)
 `
 /** 換到乙、等著的時候做 act,送出去的(讀到的)每一件都要是甲的 */
-const pendingRow = (show, what, want, act) => ({ id: `pending-${show}`, group: 'pending', show, what: `換到另一筆、還在載入時${what}`, run: async ({ page, d }) => {
-  await page.evaluate(() => window.__next())
+const pendingRow = (show, what, want, act, open) => ({ id: `pending-${show}`, group: 'pending', show, what: `換到另一筆、還在載入時${what}`, run: async ({ page, d }) => {
+  await open?.(page)
+  await page.evaluate(() => { window.__sent.length = 0; window.__next() })
   await page.waitForFunction(() => window.__asked, null, { timeout: 5000 })
   const read = await act(page, d)
   await page.waitForFunction((n) => new Set(window.__sent).size >= n, want.length - (read === undefined ? 0 : 1), { timeout: 3000 }).catch(() => {})
@@ -449,10 +464,25 @@ const pendingRow = (show, what, want, act) => ({ id: `pending-${show}`, group: '
   return [sent.join() === want.join(), `${sent.join('、') || '什麼都沒送'}${sent.join() === want.join() ? '' : `;應為 ${want.join('、')}`}`]
 } })
 /** 弄壞:這一處不經 useLatest,重畫當下就寫 */
-const early = (s) => replaceOnce(s, /const latest = useLatest\((.+)\)\n/, 'const latest = React.useRef($1)\n  latest.current = $1\n')
+const earlyAt = (name) => (s) => replaceOnce(s, new RegExp(`const ${name} = useLatest\\((.+)\\)\\n`), `const ${name} = React.useRef($1)\n  ${name}.current = $1\n`)
+const early = earlyAt('latest')
 process.exitCode ||= await runSourceRows({
   name: 'control-pending', harness: PENDING_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
   rows: [
+    pendingRow('event', '在行事曆的詳情改「全天」→ 改到畫面上這一筆', ['改甲的會議→甲'], async (page) => {
+      await page.getByRole('switch').click()
+    }, async (page) => {
+      await page.locator('[data-calendar-event-id]').first().click()
+      await page.getByRole('switch').waitFor()
+    }),
+    pendingRow('shell', '收合選單、調右側面板的寬 → 存的是畫面上這一筆', ['右側寬→甲', '收合→甲'], async (page) => {
+      await page.getByRole('separator').last().press('ArrowLeft')
+      await page.locator('[data-sidebar="trigger"]').click()
+    }),
+    pendingRow('menu', '清單換反白、按右鍵 → 通知的是畫面上這一筆', ['反白→甲', '開關→甲'], async (page) => {
+      await page.locator('[cmdk-input]').press('ArrowDown')
+      await page.locator('[data-row]').click({ button: 'right' })
+    }),
     pendingRow('value', '改單選、分段、滑桿、換頁 → 改的是畫面上這一筆', ['單選→甲', '分段→甲', '滑桿→甲', '分頁→甲'], async (page) => {
       await page.locator('[id="單選"]').click()
       await page.locator('[id="分段"]').click()
@@ -476,7 +506,12 @@ process.exitCode ||= await runSourceRows({
     pendingRow('close', '關掉面板 → 通知的是畫面上這一筆', ['關閉後焦點→甲'], async (page, d) => { await d.press('Escape') }),
   ],
   mutants: [
-    { id: 'pending-early', group: 'pending', what: '最新值在重畫當下就記(修前)', file: 'hooks/use-latest.ts', red: ['pending-value', 'pending-blur', 'pending-reset', 'pending-width', 'pending-close'], apply: (s) => replaceOnce(s, /useInsertionEffect\(\(\) => \{ (ref\.current = value) \}\)/, '$1') },
+    { id: 'pending-early', group: 'pending', what: '最新值在重畫當下就記(修前)', file: 'hooks/use-latest.ts', red: ['pending-event', 'pending-shell', 'pending-menu', 'pending-value', 'pending-blur', 'pending-reset', 'pending-width', 'pending-close'], apply: (s) => replaceOnce(s, /useInsertionEffect\(\(\) => \{ (ref\.current = value) \}\)/, '$1') },
+    { id: 'pending-event-early', group: 'pending', what: '只有行事曆的事件在重畫當下就記(修前):改了不見', file: 'components/Calendar/calendar-detail-state.ts', red: ['pending-event'], apply: earlyAt('latestNormalizedRef') },
+    { id: 'pending-shell-width-early', group: 'pending', what: '只有面板寬度的回呼在重畫當下就記(修前)', file: 'components/AppShell/app-shell-context.ts', red: ['pending-shell'], apply: earlyAt('callbacksRef') },
+    { id: 'pending-shell-open-early', group: 'pending', what: '只有選單開關的回呼在重畫當下就記(修前)', file: 'components/AppShell/app-shell-context.ts', red: ['pending-shell'], apply: earlyAt('setOpenRef') },
+    { id: 'pending-menu-early', group: 'pending', what: '只有右鍵選單的開關回呼在重畫當下就記(修前)', file: 'components/ContextMenu/context-menu.tsx', red: ['pending-menu'], apply: earlyAt('onOpenChangeRef') },
+    { id: 'pending-active-early', group: 'pending', what: '只有清單反白的回呼在重畫當下就記(修前)', file: 'components/Command/command.tsx', red: ['pending-menu'], apply: earlyAt('onActiveOptionChangeRef') },
     { id: 'pending-blur-early', group: 'pending', what: '只有離開欄位的回呼在重畫當下就記(修前)', file: 'lib/composite-field-focus.ts', red: ['pending-blur'], apply: early },
     { id: 'pending-reset-early', group: 'pending', what: '只有預設值在重畫當下就記(修前)', file: 'hooks/use-form-reset.ts', red: ['pending-reset'], apply: early },
     { id: 'pending-width-early', group: 'pending', what: '只有拖寬把手的寬與回呼在重畫當下就記(修前)', file: 'patterns/resize-handle/resize-handle.tsx', red: ['pending-width'], apply: early },

@@ -166,8 +166,6 @@ export function useBoardDrag({
   /** 拖曳中:卡片移到別格之後的樣子(放開才寫回) */
   const [dragCells, setDragCells] = useState<Map<string, string[]> | null>(null)
   const cells = dragCells ?? baseCells
-  const cellsRef = useRef(cells)
-  cellsRef.current = cells
   const [activeId, setActiveId] = useState<string | null>(null)
   const [activeSize, setActiveSize] = useState<{ width: number; height: number } | null>(null)
   const lastOverIdRef = useRef<string | null>(null)
@@ -205,7 +203,7 @@ export function useBoardDrag({
     [canEditItem, laneOfItem, statusById, typeById],
   )
 
-  const findCell = (id: string, map: Map<string, string[]> = cellsRef.current): string | undefined => {
+  const findCell = (id: string, map: Map<string, string[]> = cells): string | undefined => {
     if (isCellKey(id)) return map.has(id) ? id : undefined
     for (const [key, ids] of map) if (ids.includes(id)) return key
     return undefined
@@ -220,7 +218,7 @@ export function useBoardDrag({
       const key = String(overId)
       if (isCellKey(key)) {
         // 落在格子上:取格子裡離指標最近的那張卡(格子是空的就是格子本身)
-        const ids = cellsRef.current.get(key) ?? []
+        const ids = cells.get(key) ?? []
         if (ids.length > 0) {
           const nearest = closestCenter({
             ...args,
@@ -234,7 +232,7 @@ export function useBoardDrag({
     }
     // 指標移到兩格之間的空隙:沿用上一個落點,空位不閃
     return lastOverIdRef.current ? [{ id: lastOverIdRef.current }] : []
-  }, [dragScroll])
+  }, [cells, dragScroll])
 
   const reset = () => {
     dragScroll.stop()
@@ -289,7 +287,7 @@ export function useBoardDrag({
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     outcomeRef.current = null
     const item = itemById.get(String(active.id))
-    const map = cellsRef.current
+    const map = cells
     const key = findCell(String(active.id), map)
     reset()
     if (!item || !key || !over || !canDropInCell(item, key)) return

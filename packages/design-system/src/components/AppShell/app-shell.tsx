@@ -25,6 +25,7 @@ import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ChromeHeader, ChromeHeaderDefaultRoleContext } from '@/design-system/patterns/header-canonical/chrome-header'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { cn } from '@/lib/utils'
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { dsDevWarn, useDevEffect } from '@/design-system/lib/dev-warnings'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
@@ -293,12 +294,10 @@ function useAppShellLayoutEngine(options: {
   const [live, setLive] = React.useState<{ panel: AppShellPanelId; width: number } | null>(null)
   const [dragging, setDragging] = React.useState<AppShellPanelId | null>(null)
 
+  // 這兩份只由登記與收回的那一刻寫(同一刻也改 state),重畫不寫:重畫寫會把剛收回的又放回去
   const widthRegsRef = React.useRef(widthRegs)
-  widthRegsRef.current = widthRegs
   const openOwnersRef = React.useRef(openOwners)
-  openOwnersRef.current = openOwners
-  const setAsideOpenOwnerRef = React.useRef(setAsideOpenOwner)
-  setAsideOpenOwnerRef.current = setAsideOpenOwner
+  const setAsideOpenOwnerRef = useLatest(setAsideOpenOwner)
 
   // ── 這一格的模型狀態:模型自己的欄位 + 開關(讀各自的主人)+ 量到的寬 ──
   const records = React.useMemo(() => {
@@ -325,8 +324,7 @@ function useAppShellLayoutEngine(options: {
     records,
     menuOverlayActive: model.menuOverlayActive,
   }
-  const stateRef = React.useRef(state)
-  stateRef.current = state
+  const stateRef = useLatest(state)
   const layout: LayoutResult = deriveLayout(state)
 
   // ── 動作:一律經 reduceLayout;開關的變化交還給各自的主人 ──
@@ -357,7 +355,7 @@ function useAppShellLayoutEngine(options: {
     if (next.open.agent !== before.open.agent) openOwnersRef.current.agent?.setOpen.current(next.open.agent)
     if (next.open.right !== before.open.right) setAsideOpenOwnerRef.current(next.open.right)
     return next
-  }, [])
+  }, [setAsideOpenOwnerRef, stateRef])
 
   // K7:AppShell 把焦點所在的面板收掉了 → 回 #app-shell-main(lib/overlay-focus-return.ts 的同一個後備)。
   // 收起的是 AI agent 浮層時,Main 身上的 inert 要等 AgentPanel 的並存 effect 清理才拿掉 —— 而 AI agent 的開關由 Dock 經 layout effect
@@ -420,7 +418,7 @@ function useAppShellLayoutEngine(options: {
     // token 隨密度變,細列寬還隨側欄的 size 變(48 / 52 / 64 / 68,sidebar.spec.md「尺寸規範」):探針的尺寸一變就重量
     if (probe) for (const el of Array.from(probe.children)) ro.observe(el)
     return () => ro.disconnect()
-  }, [dispatch])
+  }, [dispatch, stateRef])
 
   // Main 最小寬換了(例:換頁)= 系統重排:模型讀的是 props(每次 render 現讀),這裡只為了讓 K7 焦點後備跑一次
   //(焦點所在的面板因此被暫藏時回 Main;動作經 reduceLayout,判定表 `set-main-min-width`)
@@ -536,7 +534,7 @@ function useAppShellLayoutEngine(options: {
     railWidth: tokens.rail,
     // 初始 / 最大 = 量到的 --sidebar-width(rem)與最小寬取大:瀏覽器字級小於 16px 時 15rem < 240,範圍不合法(layout-model `defaultMenuWidthRange`)
     menuDefaultRange: defaultMenuWidthRange(tokens.sidebarInitial, PANEL_WIDTH_MIN_DEFAULT),
-  }), [dispatch, tokens, untilRemoved])
+  }), [dispatch, tokens, untilRemoved, stateRef])
 
   const requestAside = React.useCallback((contentType?: string) => {
     const right = widthRegsRef.current.right
@@ -553,7 +551,7 @@ function useAppShellLayoutEngine(options: {
       // 新內容類型的設定要等 AppShellAside 以那種類型登記時才查得到 —— 到時候(同一個事件的 commit 裡)走 §4
       pendingRequestRef.current = contentType
     }
-  }, [asideOpen, dispatch])
+  }, [asideOpen, dispatch, setAsideOpenOwnerRef])
 
   // §4 末條(D:23):AI agent 浮層時從 agent 導向 Main → AI agent 收起;並排時不動(判斷在模型 `navigate-main-from-agent`)
   const navigateFromAgent = React.useCallback(() => { dispatch({ type: 'navigate-main-from-agent' }) }, [dispatch])

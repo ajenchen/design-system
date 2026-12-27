@@ -10,6 +10,7 @@
  *
  * DS 內部模組:不從 `index.ts` 對外匯出;消費者用 `useAppShell()`(`app-shell.tsx`)。
  */
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 import type { AppShellPanelId, PanelDisplay, PanelWidthRange } from './layout-model'
 
@@ -101,8 +102,7 @@ export function useAppShellPanel(
 ): AppShellPanelHandle | null {
   const registry = React.useContext(AppShellRegistryContext)
   const panels = React.useContext(AppShellPanelsContext)
-  const callbacksRef = React.useRef(callbacks)
-  callbacksRef.current = callbacks
+  const callbacksRef = useLatest(callbacks)
   const lastRef = React.useRef<PanelWidthRegistration | null>(null)
   const stable = registration && lastRef.current
     && lastRef.current.contentType === registration.contentType
@@ -111,7 +111,7 @@ export function useAppShellPanel(
     && lastRef.current.width === registration.width
     ? lastRef.current
     : registration
-  lastRef.current = stable
+  React.useInsertionEffect(() => { lastRef.current = stable })
   // 只有這個面板被藏起來(外面包 React `Activity`、`Suspense` 換成載入中):版面照沒有它算,它自己照藏之前的樣子留著,內容才不會拆掉
   const shownRef = React.useRef<AppShellPanelHandle | null>(null)
   const hiddenRef = React.useRef(false)
@@ -124,7 +124,7 @@ export function useAppShellPanel(
       hiddenRef.current = true
       release()
     }
-  }, [registry, panel, stable])
+  }, [registry, panel, stable, callbacksRef])
   React.useLayoutEffect(() => { shownRef.current = now })
   if (!registry) return null
   return hiddenRef.current ? shownRef.current : now
@@ -153,11 +153,10 @@ export function useKeepWhileHidden(): (release: () => void) => () => void {
 /** 開關的主人登記開關;AppShell 只在 §4 連帶關閉(與焦點後備)時代為呼叫 `setOpen(false)`。 */
 export function useAppShellPanelOpen(panel: AppShellPanelId, open: boolean, setOpen: (open: boolean) => void): boolean {
   const registry = React.useContext(AppShellRegistryContext)
-  const setOpenRef = React.useRef(setOpen)
-  setOpenRef.current = setOpen
+  const setOpenRef = useLatest(setOpen)
   React.useLayoutEffect(() => {
     if (!registry) return
     return registry.registerOpen(panel, { open }, setOpenRef)
-  }, [registry, panel, open])
+  }, [registry, panel, open, setOpenRef])
   return !!registry
 }

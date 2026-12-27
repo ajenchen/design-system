@@ -35,6 +35,7 @@ import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { pressLandedInDom } from '@/design-system/lib/pointer-press'
 import { STILL_FRAMES, watchShift } from '@/design-system/lib/watch-shift'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
+import { useLatest } from '@/design-system/hooks/use-latest'
 
 /** 觸控 / 筆按住多久算長按(Radix ContextMenuTrigger 同值,見檔頭出處 #L190)。 */
 const LONG_PRESS_MS = 700
@@ -107,14 +108,13 @@ const ContextMenu = ({ children, onOpenChange, modal = false, dir }: ContextMenu
   const releaseGuardRef = React.useRef<(() => void) | null>(null)
   React.useEffect(() => () => releaseGuardRef.current?.(), [])
   const seqRef = React.useRef(0)
-  const onOpenChangeRef = React.useRef(onOpenChange)
-  onOpenChangeRef.current = onOpenChange
+  const onOpenChangeRef = useLatest(onOpenChange)
 
   const handleOpenChange = React.useCallback((next: boolean) => {
     if (next) closedByScrollRef.current = false
     setOpen(next)
     onOpenChangeRef.current?.(next)
-  }, [])
+  }, [onOpenChangeRef])
   const openAt = React.useCallback<ContextMenuContextValue['openAt']>((next, opener, origin, how, press) => {
     openerRef.current = opener
     originRef.current = origin

@@ -2,6 +2,7 @@
 // (scripts/gates/static/gen-component-indexes.mjs 只 re-export `calendar-*.tsx`,`.ts` 不進 index)。只給 calendar.tsx 用。
 // 外殼與欄位在 ./calendar-event-detail.tsx;規格 calendar.spec.md「事件詳情浮層」。
 import * as React from 'react'
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { calendarSlotKey, calendarTabStop } from './calendar-grid-helpers'
@@ -96,12 +97,11 @@ export function useCalendarEventDetail({
   const [detailTarget, setDetailTarget] = React.useState<DetailTarget | null>(null)
   // 關閉的那一刻 detailTarget 已是 null,焦點歸還與卸載時的提交(InlineEdit 卸載仍在編輯 = 提交)讀這一份最後的目標
   const lastDetailTargetRef = React.useRef<DetailTarget | null>(null)
-  if (detailTarget) lastDetailTargetRef.current = detailTarget
+  React.useInsertionEffect(() => { if (detailTarget) lastDetailTargetRef.current = detailTarget })
   // 切成全天前記下的時間(UI 記憶,不是事件資料;期限 = Calendar 存活期間【AI 推導】;calendar-layout.ts CalendarRememberedTimes)
   const rememberedTimesRef = React.useRef(new Map<string, CalendarRememberedTimes>())
   // 「從最新那一筆算」:就地編輯的提交可能晚一拍(blur 的 rAF、點外面的 setTimeout、卸載),讀 ref 不讀 render 當下的閉包
-  const latestNormalizedRef = React.useRef(normalizedEvents)
-  latestNormalizedRef.current = normalizedEvents
+  const latestNormalizedRef = useLatest(normalizedEvents)
   const latestOfDetail = () => {
     const target = lastDetailTargetRef.current
     return target ? latestNormalizedRef.current.find((entry) => entry.event.id === target.eventId) ?? null : null

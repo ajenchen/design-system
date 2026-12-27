@@ -192,11 +192,11 @@ export function CalendarEventDetailPopover<E>({
 }: CalendarEventDetailPopoverProps<E>) {
   // 錨點每次換成新物件(Radix 才重算位置);ref 的 current 讀當下那一個
   const anchorRef = React.useRef<CalendarDetailAnchor | null>(anchor)
-  if (anchor) anchorRef.current = anchor
+  React.useInsertionEffect(() => { if (anchor) anchorRef.current = anchor })
   const open = entry !== null && anchor !== null
   // 關閉時內容照最後那一筆畫到收起動畫結束(Radix Presence 等動畫才卸載;卸載前仍在編輯的欄位照 InlineEdit 卸載提交)
   const lastEntryRef = React.useRef(entry)
-  if (entry) lastEntryRef.current = entry
+  React.useInsertionEffect(() => { if (entry) lastEntryRef.current = entry })
   const shown = entry ?? lastEntryRef.current
   return (
     <Popover open={open} onOpenChange={(next) => { if (!next) onClose() }}>

@@ -23,6 +23,7 @@
  * - 減動作:互動觸發必可停(WCAG 2.3.3);常駐 loop 全停 → 一律回靜止
  *   (agent-panel-logo.spec.md「AgentLogo(標誌;附屬資產)」節的轉場、減動作兩條)。
  */
+import { useLatest } from '@/design-system/hooks/use-latest'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import './agent-panel.css'
@@ -477,8 +478,7 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
      */
     const [visual, setVisual] = React.useState<AgentLogoState | 'think-exit'>(effectiveState)
     const [exit, setExit] = React.useState<{ angle: number; delta: number; dur: number } | null>(null)
-    const latestState = React.useRef(effectiveState)
-    latestState.current = effectiveState
+    const latestState = useLatest(effectiveState)
     const spinRef = React.useRef<SVGGElement | null>(null)
     /** 進入思考的牆鐘時間:判斷「加速段是否已完成」用牆鐘,不用 SMIL 時間軸(背景分頁會凍在 0)。 */
     const thinkEnteredAt = React.useRef(0)
@@ -550,7 +550,7 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
         primary?.removeEventListener('endEvent', finish)
         window.clearTimeout(timer)
       }
-    }, [exit])
+    }, [exit, latestState])
     const isExit = visual === 'think-exit'
     /** think→think-exit 不換 key:洞形變 / 疊層節點不重掛、不重新 beginElement。 */
     const visualKey = isExit ? 'think' : visual
@@ -563,15 +563,10 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
     // 減速停定後再淡入 0.15s = 停定那一刻整顆先變透明再回來,就是那個斷層。
     // 只在 key 真的換的那一次決定要不要淡入;同 key 的後續 render(think → think-exit)沿用同一決定,
     // 否則 className 被重新加上會讓 CSS animation 重跑 = 減速起點閃一下。
-    const enterRef = React.useRef<{ key: string; seamless: boolean }>({ key: visualKey, seamless: false })
-    if (enterRef.current.key !== visualKey) {
-      const prev = enterRef.current.key
-      enterRef.current = {
-        key: visualKey,
-        seamless: (prev === 'still' && visualKey === 'think') || (prev === 'think' && visualKey === 'still'),
-      }
-    }
-    const seamless = enterRef.current.seamless
+    const enterRef = React.useRef({ key: visualKey, seamless: false })
+    const prev = enterRef.current.key
+    const seamless = prev === visualKey ? enterRef.current.seamless : (prev === 'still' && visualKey === 'think') || (prev === 'think' && visualKey === 'still')
+    React.useInsertionEffect(() => { enterRef.current = { key: visualKey, seamless } })
     const ids = {
       blue: `${uid}bs`,
       purple: `${uid}ps`,

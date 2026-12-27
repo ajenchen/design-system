@@ -17,6 +17,7 @@ import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_AVAILABLE_HEIGHT, OVERLAY_LIST_MAX_HEIGHT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { ProgressRing } from "@/design-system/components/CircularProgress/progress-ring"
 import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
+import { useLatest } from '@/design-system/hooks/use-latest'
 import { dispatchRelayedKey, isRealPointerMove, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
 import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer } from "./command-pointer-release"
@@ -245,13 +246,13 @@ function useCommandRootObserver(
   onActiveOptionChange: ((active: CommandActiveOption | undefined) => void) | undefined,
   releasedAtRef: React.MutableRefObject<object | null>, // 指標清掉反白的那一刻(BL-134);null = 沒在清掉的狀態
 ) {
-  const onActiveOptionChangeRef = React.useRef(onActiveOptionChange)
-  onActiveOptionChangeRef.current = onActiveOptionChange
+  const onActiveOptionChangeRef = useLatest(onActiveOptionChange)
   const keptRef = React.useRef<ReturnType<typeof rowPlace> | undefined>(undefined)
   React.useLayoutEffect(() => {
     const root = rootRef.current
     if (!root) return
     let reported: CommandActiveOption | undefined
+    const report = (active: CommandActiveOption | undefined) => onActiveOptionChangeRef.current?.(active)
     const list = followListContent(root, keptRef.current)
     const syncActiveOption = (repair: boolean) => {
       const active = getActiveOption(root)
@@ -262,7 +263,7 @@ function useCommandRootObserver(
       const listboxId = root.querySelector('[cmdk-list]')?.id || undefined
       if (reported && reported.id === id && reported.listboxId === listboxId) return
       reported = { id, listboxId }
-      onActiveOptionChangeRef.current?.(reported)
+      report(reported)
     }
     syncCommandRows(root)
     // 掛上的這一刻 cmdk 的第一個反白還在它自己的排程裡(列註冊後才選第一項 / 已選項)→ 只讀不補;下一格畫面 cmdk 已定,再讀一次並補
@@ -282,9 +283,9 @@ function useCommandRootObserver(
       cancelAnimationFrame(raf)
       keptRef.current = list.stop()
       observer.disconnect()
-      if (reported !== undefined) onActiveOptionChangeRef.current?.(undefined)
+      if (reported !== undefined) report(undefined)
     }
-  }, [rootRef, releasedAtRef]) // releasedAtRef = 上層的 useRef,同一個物件,不會讓 effect 多跑(列進來只為 react-hooks/exhaustive-deps)
+  }, [rootRef, releasedAtRef, onActiveOptionChangeRef]) // releasedAtRef = 上層的 useRef,同一個物件,不會讓 effect 多跑(列進來只為 react-hooks/exhaustive-deps)
 }
 
 const Command = React.forwardRef<
