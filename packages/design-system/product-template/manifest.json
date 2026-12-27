@@ -1305,7 +1305,7 @@
     },
     {
       "path": ".storybook/storybook.css",
-      "sha256": "692683753261cfb9a124627f781558ae9be458a6b68055d46259cb5b60ea97f8",
+      "sha256": "90e1f6eb80fb6c9e73a8a838120c10eda274fd03a4e71333f980e78783250c46",
       "mode": "644"
     },
     {
@@ -1370,7 +1370,7 @@
     },
     {
       "path": "apps/template/src/globals.css",
-      "sha256": "dd5f0621fb1e1281059c71e1cf8792826cb728e7e8643d651a93b7c162c1f240",
+      "sha256": "1e1d97f64c44198f6c7cf0dddc2a790daf5e92267c5dcd7c04c36fc35a05179f",
       "mode": "644"
     },
     {
@@ -1410,7 +1410,7 @@
     },
     {
       "path": "docs/05-troubleshooting.md",
-      "sha256": "b237c5742cddd39e744ba22bb2338add9d95028af2a1aa241fb510dfc865673c",
+      "sha256": "273721806dad10de085017b943041729c3e9e2604b75639f5ea4e113a2ac90fe",
       "mode": "644"
     },
     {

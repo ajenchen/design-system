@@ -2703,10 +2703,23 @@ test('template onboarding docs only tell a product to do what works there', () =
   assert.doesNotMatch(text['02'], /執行 `npm run deploy-url` 可隨時/)
   // README「Governance model」:產品不能自己加 skill
   assert.doesNotMatch(text['05'], /產品自有 skill 必/)
-  // 產品的 CSS 在 apps/<app>/src/,照抄的 @source 要跟範本實際那一行同一條
-  const source = /@source '[^']+design-system\/src[^']+';/.exec(readFileSync('apps/template/src/globals.css', 'utf8'))?.[0]
-  assert.ok(source, 'apps/template/src/globals.css 的 @source 沒讀到')
-  assert.ok(text['05'].includes(source), `docs/05 的 @source 要是 ${source}`)
+  // 掃設計系統的那幾行只教一種寫法:疑難排解指到範本那一份,不另抄一份
+  assert.match(text['05'], /漏了掃設計系統的 `@source` 那幾行:照 `apps\/template\/src\/globals\.css` 抄/)
+  assert.doesNotMatch(text['05'], /@source (?:not )?['"]/)
+})
+
+test('the design-system scan lines are the same everywhere a product copies them, and skip the shipped examples', () => {
+  // 去掉各檔自己的相對路徑開頭,只比設計系統 src 底下的樣式;引號與副檔名順序不算不同
+  const lines = (source, prefix) => [...source.matchAll(/^@source (not )?(['"])([^'"]+)\2;$/gm)]
+    .filter(([, , , path]) => path.includes(prefix))
+    .map(([, not, , path]) => `${not ?? ''}${path.slice(path.indexOf(prefix) + prefix.length).replace(/\{([^}]+)\}/g, (_, list) => `{${list.split(',').sort()}}`)}`)
+    .sort()
+  // 正本 = 設計系統自己的入口(範例與範例用的零件由 Storybook 那一份再加回來)
+  const canonical = lines(readFileSync('src/globals.css', 'utf8'), 'packages/design-system/src/')
+  assert.deepEqual(canonical, ['**/*.{js,jsx,ts,tsx}', 'not **/*.stories.tsx', 'not stories-helpers/**/*.{ts,tsx}'])
+  for (const path of ['apps/template/src/globals.css', 'template/ds-product-template/.storybook/storybook.css', 'packages/design-system/README.md']) {
+    assert.deepEqual(lines(readFileSync(path, 'utf8'), 'node_modules/@qijenchen/design-system/src/'), canonical, `${path}: 掃設計系統的 @source 要跟 src/globals.css 同一種寫法`)
+  }
 })
 
 test('current product docs bind provider-neutral bootstrap, runtime, five-step release, and delivery authority', () => {
