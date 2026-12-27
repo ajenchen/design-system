@@ -84,7 +84,7 @@ import { useMeasuredState } from './lib/use-measured-state'
 import { useTableUnderlay } from './lib/use-table-underlay'
 import { watchShift } from '@/design-system/lib/watch-shift'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
-import { heightsByRow, heldAmong, rowsDrawn, rowsStacked, scrollTopFor, standInForTop, useKeepPlace, type HeldRow } from './lib/keep-place'
+import { heightsByRow, heldAmong, rowsDrawn, rowsStacked, scrollTopFor, scrollWithContent, standInForTop, useKeepPlace, type HeldRow } from './lib/keep-place'
 import { OWN_ROW, ownAll, ownCell, ownClosest } from './lib/own-table'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
@@ -4074,7 +4074,8 @@ function DataTableInner<TData extends RowData>(
       if (options.adjustments !== undefined) compensatedSinceScrollRef.current = true
       const withContent = options.behavior === undefined && (keepPlace || heldRow || options.adjustments !== undefined)
       const from = withContent ? instance.scrollElement?.scrollTop ?? 0 : 0
-      elementScroll(offset, options, instance)
+      // 換資料那一次不寫 `scrollTop`(會把產品同一刻叫的平滑捲取消),挪不動才寫
+      if (!withContent || options.adjustments !== undefined || !scrollWithContent(instance.scrollElement!, offset)) elementScroll(offset, options, instance)
       // 資料或列高變了、位置跟著內容搬的那一段不是使用者捲的:上一次重畫的位置一起搬,才不會算成捲得很快、只補幾列(BL-905 快滾時分批補列)。
       // 帶 behavior 的是有人叫它捲到某一列,照算
       if (withContent) {

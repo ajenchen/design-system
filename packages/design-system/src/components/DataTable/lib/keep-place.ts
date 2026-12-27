@@ -112,3 +112,29 @@ export function heightsByRow(heights: Map<number, number>, before: readonly RowL
   after.forEach((row, i) => { const h = of.get(row.id); if (h !== undefined) next.set(i, h) })
   return next
 }
+
+/**
+ * 捲動盒跟著內容挪到 `to`,不寫 `scrollTop`:一寫,產品同一刻叫的平滑捲(`behavior: 'smooth'`)就被取消,停在原處(BL-1450)。
+ * 看得見的地方放一個標記、把它往下推這麼多,瀏覽器的捲動錨定(CSS `overflow-anchor`)會挪捲動盒留住它,正在跑的平滑捲照跑。
+ * 錨定平常關著,只在這裡開一下、只認這個標記。回「挪到了沒」;瀏覽器沒有捲動錨定時挪不動,由呼叫端照舊寫。
+ */
+export function scrollWithContent(box: HTMLElement, to: number): boolean {
+  const from = box.scrollTop, middle = from + box.clientHeight / 2
+  if (Math.abs(to - from) < 1) return true
+  const probe = document.createElement('div'), push = document.createElement('div'), mark = document.createElement('div')
+  const rest = [...box.children] as HTMLElement[], was = box.style.overflowAnchor
+  for (const el of [push, ...rest]) el.style.overflowAnchor = 'none'
+  probe.style.height = '0'
+  mark.style.height = '1px'
+  push.style.height = `${middle}px`
+  probe.append(push, mark)
+  box.prepend(probe)
+  box.style.overflowAnchor = 'auto'
+  void box.scrollTop // 先排一次版,瀏覽器才有「推之前」的位置可以比
+  push.style.height = `${middle + to - from}px`
+  const moved = Math.abs(box.scrollTop - to) < 1
+  probe.remove()
+  box.style.overflowAnchor = was
+  for (const el of rest) el.style.overflowAnchor = ''
+  return moved
+}
