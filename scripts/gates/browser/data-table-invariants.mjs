@@ -6629,9 +6629,11 @@ const edge = root.getBoundingClientRect().bottom
       on = true; let parent = first.parentElement; while (getComputedStyle(parent).display === 'contents') parent = parent.parentElement
       if (broken === 'css') document.head.append(Object.assign(document.createElement('style'), { textContent: '[data-datatable-hscroll] { flex-shrink: 0 !important; max-height: 520px !important }' /* 固定上限:不給的話整張表 1,512 列全掛上去,範例自己先報錯 */ }))
       parent.style.flex = 'none'; let i = 0
+      const cap = document.head.appendChild(document.createElement('style'))
       const give = () => {
         parent.style.height = `${mode === 'once' ? 440 : 200 + 20 * Math.min(i, 12)}px`
-        if (broken === 'steps') document.querySelector('[data-datatable-hscroll]').parentElement.style.maxHeight = `${140 + 60 * Math.floor(i / 5)}px`
+        // 寫在樣式表:寫在 style 上,元件收到大小變了、同一格就改回來,等於沒弄壞(以前偶爾漏一兩格才紅)
+        if (broken === 'steps') cap.textContent = `[data-dt-fill-height] :has(> [data-datatable-hscroll]) { max-height: ${140 + 60 * Math.floor(i / 5)}px !important }`
       }
       give()
       const tick = () => requestAnimationFrame(() => {
