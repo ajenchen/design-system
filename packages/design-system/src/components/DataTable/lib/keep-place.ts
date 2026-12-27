@@ -24,19 +24,19 @@ export function onlyAddedOrRemoved(before: readonly RowLike[], after: readonly R
 }
 
 /**
- * `ids` = 列的順序;每一列的 id 都沒變時是同一份(內容更新不必重排整張)。`before` = 上一次的。`keep` = 這一次重畫要把看得到的列留在原處。
- * 捲在最上面時不留(`scrolled` 回 false):新的列要看得到,同瀏覽器。
+ * `ids` = 列的順序;每一列的 id 都沒變時是同一份(內容更新不必重排整張)。`before` = 畫面上此刻那一份。
+ * `keep` = 這一次的列跟畫面上那一份對得起來,看得到的列要留在原處(捲在最上面時不留,呼叫的人看:新的列要看得到,同瀏覽器)。
+ * 重畫到一半可能被丟掉(`startTransition` 換資料,中途來了別的更新):每一遍都跟畫面上那一份比,不跟上一遍比。
  */
-export function useKeepPlace<R extends RowLike>(rows: readonly R[], scrolled: () => boolean): { ids: readonly R[]; before: readonly R[]; keep: boolean } {
+export function useKeepPlace<R extends RowLike>(rows: readonly R[]): { ids: readonly R[]; before: readonly R[]; keep: boolean } {
   const held = React.useRef({ seen: rows, ids: rows, before: rows, keep: false })
   if (held.current.seen !== rows) {
-    const { ids } = held.current
-    const same = ids.length === rows.length && rows.every((row, i) => row.id === ids[i]!.id)
-    held.current = { seen: rows, ids: same ? ids : rows, before: ids, keep: !same && scrolled() && onlyAddedOrRemoved(ids, rows) }
+    const { before } = held.current, same = before.length === rows.length && rows.every((row, i) => row.id === before[i]!.id)
+    held.current = { seen: rows, ids: same ? before : rows, before, keep: same || onlyAddedOrRemoved(before, rows) }
   }
   const { ids, before, keep } = held.current
-  // 提交了才算用掉:提交之前可能重畫好幾遍(StrictMode、重畫中又更新狀態),每一遍要拿到同一個答案
-  React.useLayoutEffect(() => { held.current.before = held.current.ids; held.current.keep = false })
+  // 提交了才算用掉:提交之前可能重畫好幾遍(StrictMode、重畫中又更新狀態、被別的更新打斷),每一遍要拿到同一個答案
+  React.useLayoutEffect(() => { held.current.before = ids; held.current.keep = false })
   return { ids, before, keep }
 }
 
