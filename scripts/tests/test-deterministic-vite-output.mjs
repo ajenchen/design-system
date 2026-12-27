@@ -199,8 +199,8 @@ test('出貨檔併進去的第三方都附了授權:JS 一個都沒併,樣式只
     const at = path.dirname(path.join(root, file))
     for (const source of JSON.parse(readFileSync(path.join(root, file), 'utf8')).sources) assert.ok(path.resolve(at, source).startsWith(src), `${file} 併進了 ${source}`)
   }
-  // 樣式沒有對照圖:從原始碼 import 的樣式認,不是相對路徑的就是別人的
-  const imported = globSync('src/**/*.{ts,tsx}', { cwd: root }).flatMap((file) => [...readFileSync(path.join(root, file), 'utf8').matchAll(/^import ['"]([^.@][^'"]*\.css)['"]/gm)].map((m) => m[1]))
+  // 樣式沒有對照圖:從原始碼 import 的樣式認,不是相對路徑、也不是自家別名 `@/` 的就是別人的
+  const imported = globSync('src/**/*.{ts,tsx}', { cwd: root }).flatMap((file) => [...readFileSync(path.join(root, file), 'utf8').matchAll(/^import (?:[^'"]*from )?['"]((?!\.|@\/)[^'"]*\.css)['"]/gm)].map((m) => m[1]))
   assert.deepEqual([...new Set(imported)], ['react-day-picker/style.css'])
   const notices = readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8')
   const { version } = JSON.parse(readFileSync('node_modules/react-day-picker/package.json', 'utf8'))
