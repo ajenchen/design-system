@@ -199,6 +199,17 @@ export const ROW_TEXT_PADDING: Record<RowTextKind, Record<RowSize, string>> = {
   },
 }
 
+/** @internal 選單列與選項列(MenuItem / SelectionItem)的 cva 共用:`ROW_TEXT_PADDING` 照字的種類 × 列尺寸挑 */
+export const ROW_TEXT_VARIANTS = {
+  variants: {
+    readingMode: { scanning: '', reading: '' },
+    size: { sm: '', md: '', lg: '' },
+  },
+  compoundVariants: /* @__PURE__ */ (['scanning', 'reading'] as const).flatMap((readingMode) =>
+    (['sm', 'md', 'lg'] as const).map((size) => ({ readingMode, size, class: ROW_TEXT_PADDING[readingMode][size] })),
+  ),
+}
+
 // ── Prefix 對齊高度:24px 閾值公式(唯一住處)──────────────────────────────
 //
 // item-anatomy.spec.md「24px 閾值對齊規則」:大 prefix(> 24px)+ 有說明 → 對齊容器高 = label 一行(1lh)+ label↔說明 gap

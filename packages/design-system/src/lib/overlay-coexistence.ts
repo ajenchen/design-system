@@ -432,7 +432,6 @@ function ancestorsOf(el: Element | null): Element[] {
 /** 祖先鏈上,保留區自己開出來的那個浮層(createPersistentGuard 第 2 條的三道認法;`confirmed` 記著認過的);沒有 → null */
 function createKeptOverlayFinder() {
   const confirmed = new Set<string>()
-  const escapeId = (id: string) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id.replace(/["\\]/g, '\\$&'))
   return function find(chain: readonly Element[], kept: readonly Element[], seen = new Set<Element>()): Element | null {
     for (const cur of chain) {
       // 反向關係:Radix menu content 無條件寫 `aria-labelledby` = 觸發器 id(關閉中也還在),被指向者在保留區就算(Codex R21 對照)
@@ -442,7 +441,8 @@ function createKeptOverlayFinder() {
         return cur
       }
       if (!cur.id) continue
-      const opener = document.querySelector(`[aria-controls="${escapeId(cur.id)}"], [aria-owns="${escapeId(cur.id)}"]`)
+      const id = CSS.escape(cur.id)
+      const opener = document.querySelector(`[aria-controls="${id}"], [aria-owns="${id}"]`)
       if (opener) {
         // 浮層裡再開的浮層(篩選面板裡的下拉)也算:開它的那一層是保留區開的
         if (kept.some((el) => el.contains(opener)) || (!seen.has(opener) && find(ancestorsOf(opener), kept, seen.add(opener)))) {

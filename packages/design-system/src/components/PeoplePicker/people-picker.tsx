@@ -311,6 +311,24 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   // Default(showDisplayEndIcon=false):裸 PersonDisplay / MultiPersonDisplay(理由:檢視態只顯示值,見 prop docblock)。
   // Opt-in(showDisplayEndIcon=true,2026-05-08 D-path):Field naked wrapper + ItemSuffix ChevronDown,
   // 與 edit (Select / Combobox wrapped) 同 DOM 結構消除 cell view↔edit 像素偏移。
+  // 檢視、唯讀、停用畫的是同一個值。`key`(= 欄寬寫法)只給有外框的:換了寬度寫法就重量露幾顆
+  const shownValue = (props?: { tipByField: true; disabled: boolean }, key?: string) => isEmpty
+    ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
+    : isMulti
+      ? <MultiPersonDisplay key={key} value={value as PersonValue[]} size={size} measured {...props} />
+      : <PersonDisplay value={value as PersonValue} size={size} {...props} />
+  const frameProps = {
+    ref: mergedStackRef,
+    className: cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), className),
+    'data-field-mode': resolvedMode,
+    'aria-label': ariaLabel,
+  }
+  const endIcon = (tone: string) => (
+    <ItemSuffix className="pointer-events-none">
+      <ChevronDown size={ICON_SIZE[size as 'sm' | 'md' | 'lg']} className={cn('shrink-0', tone)} aria-hidden />
+    </ItemSuffix>
+  )
+
   if (resolvedMode === 'view') {
     if (!showDisplayEndIcon) {
       // 2026-07-17 Dim 9 修:裸顯示分支原直接 return PersonDisplay/MultiPersonDisplay/span,
@@ -330,37 +348,22 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
       // 表格格子不放墊片,那裡的「內容寬」只剩目前畫的那幾位,設了最寬就永遠停在那幾位 → 格子裡不設,照欄寬露。
       return (
         <div ref={ref} className={cn('flex w-full max-w-max me-auto min-w-0 in-data-column-id:max-w-none', fieldDisplayTextClass(size), className)} aria-label={ariaLabel} {...rest}>
-          {isEmpty
-            ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
-            : isMulti
-              ? <MultiPersonDisplay value={value as PersonValue[]} size={size} measured />
-              : <PersonDisplay value={value as PersonValue} size={size} />}
+          {shownValue()}
         </div>
       )
     }
-    // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
-  const iconSize = ICON_SIZE[size as 'sm' | 'md' | 'lg']
     return (
       <div
         // 2026-07-17 Dim 9 修:D-path view root 補 ref / aria-label / {...rest} 轉發(原只套 className,
         // 遺失 root props;對齊 readonly/disabled 分支與 spec root props 契約)。
-        ref={mergedStackRef}
-        className={cn(fieldWrapperStyles({ mode: 'view', variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
-        data-field-mode="view"
-        aria-label={ariaLabel}
+        {...frameProps}
         {...rest}
         style={fieldWidthStyle(width, rest.style)}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign)}>
-          {isEmpty
-            ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
-            : isMulti
-              ? <MultiPersonDisplay key={String(width)} value={value as PersonValue[]} size={size} measured />
-              : <PersonDisplay value={value as PersonValue} size={size} />}
+          {shownValue(undefined, String(width))}
         </span>
-        <ItemSuffix className="pointer-events-none">
-          <ChevronDown size={iconSize} className="shrink-0 text-fg-muted" aria-hidden />
-        </ItemSuffix>
+        {endIcon('text-fg-muted')}
       </div>
     )
   }
@@ -372,15 +375,12 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
     const groupAria = ariaLabel || labelledBy ? { 'aria-describedby': fieldCtx?.descriptionId, 'aria-invalid': fieldCtx?.invalid || undefined, 'aria-errormessage': fieldCtx?.invalid ? fieldCtx.errorId : undefined } : undefined
     return (
       <div
-        ref={mergedStackRef}
+        {...frameProps}
         id={controlId}
-        className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, width: fieldWidthVariant(width), size }), className)}
-        data-field-mode={resolvedMode}
         aria-disabled={resolvedMode === 'disabled' ? true : undefined}
         // 外框自己不收焦點、裡面是頭像與人名:有名字時是帶名字的群組(同 RadioGroup 唯讀灰框),讀屏念「負責人 群組 王小明」。
         // 沒有角色的 div 掛名字,瀏覽器會忽略;沒有名字(例:表格格子)就不多一個沒名字的群組
         role={ariaLabel || labelledBy ? 'group' : undefined}
-        aria-label={ariaLabel}
         aria-labelledby={labelledBy}
         {...groupAria}
         {...(sole != null && { onPointerMoveCapture: nameTip.focusProps.onPointerMoveCapture })}
@@ -392,26 +392,29 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {/* 2026-07-14 deep-audit 修:disabled 傳入 → 抑制 Avatar ProfileCard hoverCard + avatar dim
               (spec「disabled:灰化整個 field,不可互動」原被 hoverCard falsify);readonly 保留 hoverCard(純展示仍可查閱) */}
-          {isEmpty
-            ? <span className={fieldEmptyColorClass(resolvedMode)}>{emptyDisplay}</span>
-            : isMulti
-              ? <MultiPersonDisplay key={String(width)} value={value as PersonValue[]} size={size} measured tipByField disabled={resolvedMode === 'disabled'} />
-              : <PersonDisplay value={value as PersonValue} size={size} tipByField disabled={resolvedMode === 'disabled'} />}
+          {shownValue({ tipByField: true, disabled: resolvedMode === 'disabled' }, String(width))}
         </span>
         {/* 只有單選可以改時送得出值(背後是 Select);多選的 `name` 只用來定位錯誤欄位 */}
         {!isMulti && <ReadonlyFormValue mode={resolvedMode} disabled={disabled} name={name} value={selectedKeys[0] ?? ''} />}
         {/* 2026-06-26 類型身份 indicator:edit 顯示 / readonly 不顯示 / disabled 保留(fg-disabled,對齊原生 <select disabled>);naked cell 依 showDisplayEndIcon */}
-        {hasEndIcon && (
-          <ItemSuffix className="pointer-events-none">
-            <ChevronDown size={ICON_SIZE[size as 'sm' | 'md' | 'lg']} className={cn('shrink-0', resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')} aria-hidden />
-          </ItemSuffix>
-        )}
+        {hasEndIcon && endIcon(resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted')}
       </div>
     )
   }
 
   // ── edit mode ─────────────────────────────────────────────────────────────
   // (selectedKeys 派生已 hoist 至檔上方 hooks 區,見 D3 P0 修註解)
+
+  // 單選(Select)與兩種多選(Combobox)收到的都是這一份,各自只加自己的。
+  // `selectAllLabel` / `deselectAllLabel` 不傳:那是多選 footer「全選」鈕的字,單選沒有這顆鈕、Select 也不收這兩個 prop ——
+  // 2026-11-13 前照傳,落進 Select 的 rest 被展開到觸發欄位的 div 上,React 各報一則「不認得的 prop」(下方 `rest as any` 讓型別檢查看不到)
+  const pickerProps = {
+    width, size, variant: resolvedVariant, clearable, className, 'aria-label': ariaLabel,
+    options: people.map(toOption), selectedOptions: directory.selectedOptions, suggestions: suggestions?.map(toOption), suggestionsLabel,
+    // placeholder = 欄位還沒有值的提示;emptyText = 搜尋沒有結果(轉給 SelectMenu),兩者分開
+    searchable: true, placeholder, emptyText, searchHintText, filterOption: optionFilter, onSearchChange,
+    maxHeight, minWidth, name, loading, optionsLoading, optionsError, defaultOpen, onOpenChange,
+  }
 
   // ── single mode → wraps Select ────────────────────────────────────────────
   if (!isMulti) {
@@ -421,38 +424,9 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
     return (
       <Select
         ref={ref as React.Ref<HTMLDivElement>}
-        // 2026-07-14 deep-audit fix:width 補 forward(原漏傳 → single edit path 忽略公開 width prop;
-        // multi pill / stack 皆有傳,對齊 M30 wrapper forward 全 primitive surface)
-        width={width}
-        size={size}
-        variant={resolvedVariant}
-        options={people.map(toOption)}
-        selectedOptions={directory.selectedOptions}
+        {...pickerProps}
         value={selectedKeys[0] ?? null}
         onChange={handleSingleChange}
-        searchable
-        clearable={clearable}
-        placeholder={placeholder}
-        // 2026-05-12 Issue 4:placeholder = trigger empty。2026-07-04 Q4:emptyText 走 Select →
-        // SelectMenu 接線(search-empty 語意,與 trigger-empty 分離)。
-        emptyText={emptyText}
-        maxHeight={maxHeight}
-        minWidth={minWidth}
-        name={name}
-        // `selectAllLabel` / `deselectAllLabel` 不傳:那是多選 footer「全選」鈕的字,單選沒有這顆鈕、Select 也不收這兩個 prop ——
-        // 2026-11-13 前照傳,落進 Select 的 rest 被展開到觸發欄位的 div 上,React 各報一則「不認得的 prop」(下方 `rest as any` 讓型別檢查看不到)
-        loading={loading}
-        optionsLoading={optionsLoading}
-        optionsError={optionsError}
-        filterOption={optionFilter}
-        onSearchChange={onSearchChange}
-        suggestions={suggestions?.map(toOption)}
-        suggestionsLabel={suggestionsLabel}
-        searchHintText={searchHintText}
-        defaultOpen={defaultOpen}
-        onOpenChange={onOpenChange}
-        className={className}
-        aria-label={ariaLabel}
         selectedItemRenderer={(opt) => <PersonDisplay value={directory.personOf(opt.value)} size={size} />}
         // **codex P2 forward**:Select 的 DOM 屬性走 allowlist(`Pick<SelectHTMLAttributes>`,
         // 2026-07-14 API 策展 D,見 select.tsx SelectProps docblock),event handler element
@@ -465,123 +439,57 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
     )
   }
 
+  const multiProps = {
+    ...pickerProps,
+    value: selectedKeys,
+    onChange: (next: string[]) => onChange?.(next.map(directory.personOf)),
+    searchIn, searchPlaceholder, searchAriaLabel,
+  }
+  // 標籤一律用 `avatar` prop(不塞 children),Tag 內部統一 wrap 進 16×16 圓形 mask container(tag.tsx 的 `avatar`);
+  // 移除走 Combobox 給的 onRemove(焦點接力 → onChange;2026-09-30 前「+N」裡的自己呼叫 onChange,焦點在被移除的 × 上時掉到 body —— 實測)
+  const personTag = (key: string, onRemove: (() => void) | undefined, props: { size: typeof size; className?: string }, withAvatar = true) => {
+    const p = resolvePerson(directory.personOf(key))
+    return (
+      <Tag
+        key={key}
+        color="neutral"
+        avatar={withAvatar ? <Avatar src={p.avatarUrl} alt={p.name} size={16} hoverCard={buildPersonProfileCard(p)} /> : undefined}
+        onRemove={onRemove}
+        {...props}
+      >
+        {p.name}
+      </Tag>
+    )
+  }
+
   // ── multi 'pill' → wraps Combobox ────
   if (multiDisplay === 'pill') {
-    const handleMultiChange = (next: string[]) => {
-      onChange?.(next.map(directory.personOf))
-    }
     return (
       <Combobox
-        loading={loading}
-        optionsLoading={optionsLoading}
-        optionsError={optionsError}
-        filterOption={optionFilter}
-        onSearchChange={onSearchChange}
-        suggestions={suggestions?.map(toOption)}
-        suggestionsLabel={suggestionsLabel}
-        searchHintText={searchHintText}
-        width={width}
         ref={ref as React.Ref<HTMLDivElement>}
-        size={size}
-        variant={resolvedVariant}
-        options={people.map(toOption)}
-        selectedOptions={directory.selectedOptions}
-        value={selectedKeys}
-        onChange={handleMultiChange}
-        searchable
-        // 2026-07-14 deep-audit fix:searchIn 補 forward(原漏傳 → pill 模式永遠 Combobox default 'menu',
-        // documented multi opt-in `searchIn='trigger'` silently 無效;stack branch 已傳,對齊 M30 forward 全 surface)
-        searchIn={searchIn}
-        clearable={clearable}
-        searchPlaceholder={searchPlaceholder}
-        searchAriaLabel={searchAriaLabel}
-        // 2026-05-12 Stream C Issue 4(codex Q3):placeholder = trigger empty hint('請選擇人員')
-        // — semantic clean separation。2026-07-04 Q4 拍板:emptyPlaceholder forward 移除,
-        // emptyText 改傳 Combobox → SelectMenu emptyText(search-empty 真住所,菜單空狀態)。
-        placeholder={placeholder}
-        emptyText={emptyText}
-        maxHeight={maxHeight}
-        minWidth={minWidth}
-        name={name}
+        {...multiProps}
         wrap={pillWrap}
-        defaultOpen={defaultOpen}
-        onOpenChange={onOpenChange}
-        className={className}
-        aria-label={ariaLabel}
         // codex P2 forward(see Select branch comment for type-cast rationale)
         // any-allow: rest 含 `onChange: FormEventHandler` 跟 Combobox onChange signature 衝突 — DOM runtime spread 安全(per codex P2 forward)
         {...(rest as any)}
-        // **Tag SSOT canonical**:用 `avatar` prop(不塞 children),Tag 內部統一
-        // wrap 進 16×16 圓形 mask container(tag.tsx 的 `avatar`)。
-        tagRenderer={(item, onRemove, { mode }) => {
-          const p = resolvePerson(directory.personOf(item.value))
-          return (
-            <Tag
-              key={item.value}
-              size={size}
-              color="neutral"
-              className={mode === 'edit' ? 'cursor-pointer' : undefined} // 同 Combobox 自己畫的標籤:按下去開關清單
-              // 2026-05-18 7B' fix(per user 拍板「執行」+ Codex Round 3 共識,paired with Combobox L286):
-              // 拿掉 `unbounded` 對齊 Tag canonical 「max-w-40」 cap + 內建 ellipsis。PeoplePicker pill 走
-              // Combobox tagRenderer slot,SSOT = Tag primitive 視覺(per codex Round 3 verdict)。
-              // 人名 99% < 25 chars 不觸發 cap;極端長名(複數姓 + middle name)觸發 ellipsis 是合理 UX。
-              avatar={pillShowAvatar
-                ? <Avatar src={p.avatarUrl} alt={p.name} size={16} hoverCard={buildPersonProfileCard(p)} />
-                : undefined}
-              onRemove={onRemove}
-            >
-              {p.name}
-            </Tag>
-          )
-        }}
+        // 不設 `unbounded`:照 Tag 的「max-w-40」上限與省略號,極端長名才會碰到(2026-05-18 7B' fix)。有手形:同 Combobox 自己畫的標籤,按下去開關清單
+        tagRenderer={(item, onRemove, { mode }) => personTag(item.value, onRemove, { size, className: mode === 'edit' ? 'cursor-pointer' : undefined }, pillShowAvatar)}
       />
     )
   }
 
   // ── multi 'stack' (default) → wraps Combobox 跟 pill mode 同 SSOT,差別在 tagRenderer 視覺。
   // 露幾顆由 ./avatar-stack-overflow.ts 算(檢視同一支),經 `visibleCountOverride` 給 Combobox;Combobox 自己那支是量文字標籤的
-  const handleMultiChange = (next: string[]) => {
-    onChange?.(next.map(directory.personOf))
-  }
-  // ── edit mode ─────────────────────────────────────────────────────────────
-  // (selectedKeys 派生已 hoist 至檔上方 hooks 區,見 D3 P0 修註解)
   // 多人只選 1 位 = 頭像 + 名字(spec.md §C);欄位內搜尋框開著時名字讓位。「這一格是頭像 + 名字」只判一次,
   // 下方 tagRenderer(畫不畫名字)與 Combobox `yieldedTagText`(讓位後留下名字的寬)用同一個判斷式 —— 兩件事不會各說各話
   const soleName = selectedKeys.length === 1 ? resolvePerson(directory.personOf(selectedKeys[0])).name : undefined
 
   return (
     <Combobox
-      loading={loading}
-      optionsLoading={optionsLoading}
-      optionsError={optionsError}
-      filterOption={optionFilter}
-      onSearchChange={onSearchChange}
-      suggestions={suggestions?.map(toOption)}
-      suggestionsLabel={suggestionsLabel}
-      searchHintText={searchHintText}
-      width={width}
       ref={mergedStackRef}
       data-stack-id={stackId}
-      size={size}
-      variant={resolvedVariant}
-      options={people.map(toOption)}
-      selectedOptions={directory.selectedOptions}
-      value={selectedKeys}
-      onChange={handleMultiChange}
-      searchable
-      searchIn={searchIn}
-      clearable={clearable}
-      searchPlaceholder={searchPlaceholder}
-      searchAriaLabel={searchAriaLabel}
-      // 2026-05-12 Stream C Issue 4(codex Q3):placeholder = trigger empty('請選擇人員');emptyText = search-empty(轉給 Combobox → SelectMenu)
-      placeholder={placeholder}
-      emptyText={emptyText}
-      maxHeight={maxHeight}
-      minWidth={minWidth}
-      name={name}
+      {...multiProps}
       wrap={false}
-      defaultOpen={defaultOpen}
-      onOpenChange={onOpenChange}
       // 2026-05-13 (a) fix(user 拍 Path a + Layer A density-drift root-cause):
       // 撤掉 `tagAreaPaddingLeftPx={8}` magic — Combobox 的 tag 內距是 size-dependent calc 公式
       //(SSOT `fieldTagInsetX`:`(field-height − 2px − tag-height) / 2` = sm 3 / md 3 / lg 5px,2026-09-15 起含邊框),
@@ -593,7 +501,6 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
       //   (2026-11-25;之前內距 --table-cell-px、頭像在 13。people-picker.spec.md §E「Avatar 左 inset」那列;field-controls.spec.md「軸二 variant」)✓
       // - isEmpty → 不 inject,走 Combobox 預設文字 inset(`tagPadding[size]` 公式自然 vertical center)
       className={cn(className, !isEmpty && surface === 'form' && '!px-[var(--field-px)]')}
-      aria-label={ariaLabel}
       // 2026-05-15 Bug 1 fix(Claude+Codex Step 5 比稿 consensus,user verbatim「就 A」):per-length 動態
       // wrapper class — length=1 降階單人視覺需要 width constraint chain(`flex-1 min-w-0 overflow-hidden`),
       // length>=2 stack 視覺保留 overlap(`「-ml-0.5」 first:ml-0 relative inline-flex group/avatar`)。對齊
@@ -620,29 +527,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
       // 2026-05-14 I4 fix(per codex+Layer A 共識):hidden items 在 `+N` overflow popover 顯
       // Tag with avatar(對齊 view path MultiPersonDisplay popover SSOT,user 抓 display vs edit
       // overflow 視覺不一致)。
-      // 移除走 Combobox 給的 onRemove(與欄位上的頭像同一條:焦點接力 → onChange;2026-09-30 前這裡自己呼叫 onChange,
-      // 跳過焦點接力,焦點在被移除的 × 上時掉到 body —— 實測)
-      renderHiddenTag={(item, onRemove) => {
-        const p = resolvePerson(directory.personOf(item.value))
-        return (
-          <Tag
-            key={item.value}
-            color="neutral"
-            size="sm"
-            avatar={
-              <Avatar
-                src={p.avatarUrl}
-                alt={p.name}
-                size={16}
-                hoverCard={buildPersonProfileCard(p)}
-              />
-            }
-            onRemove={onRemove}
-          >
-            {p.name}
-          </Tag>
-        )
-      }}
+      renderHiddenTag={(item, onRemove) => personTag(item.value, onRemove, { size: 'sm' })}
       // any-allow: rest 含 `onChange: FormEventHandler` 跟 Combobox onChange signature 衝突 — DOM runtime spread 安全(per codex P2 forward)
       {...(rest as any)}
       tagRenderer={(item, onRemove, state) => {

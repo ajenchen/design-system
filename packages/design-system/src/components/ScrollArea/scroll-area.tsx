@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import * as ScrollAreaPrimitive from '@radix-ui/react-scroll-area'
 import { cn } from '@/lib/utils'
 import { watchScrollable } from '@/design-system/lib/watch-scrollable'
+import { named } from '@/design-system/lib/named-component'
 
 /**
  * ScrollArea — 自訂樣式的捲動區(Radix ScrollArea primitive 包裝)
@@ -190,12 +191,11 @@ const Bar = React.forwardRef<
 ))
 
 /** 使用端放在 ScrollArea 內容裡的捲軸(多半是橫向那一條):直接放、包在 Fragment 或別的元件裡,都畫到外框的邊上 */
-const ScrollBar = React.forwardRef<React.ElementRef<typeof Bar>, React.ComponentPropsWithoutRef<typeof Bar>>(({ orientation = 'vertical', ...props }, ref) => {
+const ScrollBar = /* @__PURE__ */ named('ScrollAreaScrollbar', /* @__PURE__ */ React.forwardRef<React.ElementRef<typeof Bar>, React.ComponentPropsWithoutRef<typeof Bar>>(({ orientation = 'vertical', ...props }, ref) => {
   const host = React.useContext(BarHost)
   const bar = <Bar ref={ref} orientation={orientation} {...props} />
   return host === undefined ? bar : host && createPortal(bar, host)
-})
-ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
+}))
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
 // Phase 2 fill needed: purpose descriptions + when rationale + world-class refs

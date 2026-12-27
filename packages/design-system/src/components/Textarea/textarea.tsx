@@ -1,15 +1,10 @@
 import * as React from 'react'
-import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 import { fieldDefaultChromeCompounds, nakedCellViewBorderY, ReadonlyFormValue } from '@/design-system/components/Field/field-wrapper'
 import type { FieldMode, FieldVariant, FieldVariantInternal } from '@/design-system/components/Field/field-types'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
-import { useFieldEmptyDisplay, fieldEmptyColorClass, useFieldFillHeight } from '@/design-system/components/Field/field-context'
-import { useControllable } from '@/design-system/hooks/use-controllable'
-import { useFormReset } from '@/design-system/hooks/use-form-reset'
-import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
-import { FieldError } from '@/design-system/components/Field/field'
+import { useResolvedFieldSize, useResolvedFieldMode, useResolvedFieldVariant, fieldEmptyColorClass, useFieldFillHeight } from '@/design-system/components/Field/field-context'
+import { useTextControl } from '@/design-system/components/Field/text-control'
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
@@ -220,81 +215,30 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     ref
   ) => {
     // Field context 整合：disabled / mode / chrome / invalid / size / id 都能從 context 繼承
-    const fieldCtx = useFieldContext()
     // chrome 透傳:per-prop override context
     const variant: FieldVariantInternal = useResolvedFieldVariant(variantProp)
-    const fieldInvalid = useResolvedFieldInvalid(errorProp)
     const size = useResolvedFieldSize(sizeProp)
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
-    const emptyDisplay = useFieldEmptyDisplay()
     const isEditable = resolvedMode === 'edit'
     const isView = resolvedMode === 'view'
-    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
-    const { id: inputId, inputLabelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] })
-
-    // ── view mode(+ readonly 空值)純展示,渲染 <div> 取代 <textarea>(white-space:pre-wrap 保留多行) ──
-    // 2026-07-08 user 拍板:readonly 空值也走 view-div 顯 '-'(readonly **有值** 仍走下方
-    // native <textarea readOnly> 保留選取/複製語意 — field-controls.spec.md「null / undefined 值」)。
-    // 2026-07-13 fix:空值判斷需認得 uncontrolled defaultValue — readonly / view 也要顯示內容,
-    //   不可誤判為空值渲 '-'(原為靜態 value ?? defaultValue)。
-    // 2026-07-14 R2(dual-model consensus,同 Input input.tsx):resolved value 改走 useControllable
-    // 內部 SSOT(Radix idiom)。原靜態版有 typing-stale gap:uncontrolled 打字後外部切
-    // view / readonly 仍顯示 stale defaultValue。uncontrolled 時 native textarea 由
-    // value={resolved} 內部驅動(defaultValue 只作初始值,不落 DOM attribute),同時修
-    // remount-stale(切 view 再回 edit 從 defaultValue attribute 重掛)+ form.reset() stale
-    // (HTML 標準 reset 不發 input event,下方 useFormReset 修)。controlled(傳 value)時
-    // useControllable 純 passthrough,行為與原本完全一致。consumer onChange 不接進 hook
-    // (保留 native event signature),於 <textarea> onChange 另行轉發。
-    const isControlled = value !== undefined
-    const [resolved, setResolved, putBack] = useControllable<string | number | readonly string[]>({
-      value: value as string | number | readonly string[] | undefined,
-      defaultValue: defaultValue ?? '',
+    // 值、錯誤、字數計數與超過上限、輸入元素要掛的屬性:跟 Input 同一份(Field/text-control.tsx)
+    const { inputId, displayValue, displayOnly, emptyDisplay, error, ariaDescribedBy, text, before, after, withStandaloneLines } = useTextControl({
+      ref, mode: resolvedMode, variant, error: errorProp, id: idProp, value, defaultValue, maxLength, showCount, allowOverLimit,
+      describedBy: ariaDescribedByProp, errorMessageId: ariaErrorMessageProp, onBlur: onBlurProp, props,
     })
-    const displayValue = resolved != null && resolved !== '' ? String(resolved) : null
-    const showDisplaySpan = isView || (resolvedMode === 'readonly' && displayValue == null)
-
-    const innerRef = React.useRef<HTMLTextAreaElement | null>(null)
-    useFormReset(innerRef, isControlled ? null : () => { putBack(defaultValue ?? '') }, showDisplaySpan)
-    // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref
-    const setRef = useComposedRefs<HTMLTextAreaElement>(innerRef, ref)
-
-    // 超過字數上限(同 Input;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現
-    const overLimit = useControlOverLimit({
-      count: String(resolved ?? '').length,
-      maxLength,
-      editable: isEditable && variant !== 'naked',
-      controlRef: innerRef,
-    })
-    const error = fieldInvalid || overLimit.errorText != null
-    const ariaErrorMessage = ariaErrorMessageProp ?? (error ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined)
-    // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」,同 Input):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
-    const charCount = useControlCharCount({
-      enabled: showCount && !showDisplaySpan && variant !== 'naked',
-      value: resolved,
-      maxLength,
-      controlId: inputId,
-      disabled: resolvedMode === 'disabled',
-      over: overLimit.over > 0,
-    })
-    // 單獨用時「超過上限」那一行一出現過,框外那一層就一直留著(同 Input:之後那一行收掉時 textarea 不重掛、焦點不掉)
-    const [keepStandaloneColumn, setKeepStandaloneColumn] = React.useState(false)
-    React.useLayoutEffect(() => {
-      if (overLimit.standaloneError) setKeepStandaloneColumn(true)
-    }, [overLimit.standaloneError])
-    const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
     // 撐滿(height="fill";textarea.spec.md「Rows / 高度控制」):只在有輸入元素的框、非表格格作用。
     // 在 Field 裡時告訴 Field「控件宣告撐滿」,Field 的根與控件那一層一起長高、根帶撐滿欄位的記號 —— 走公開的 useFieldFillHeight,
     // 跟產品自己做的控件同一份(field-context.ts;2026-12-20 BL-775)
-    const fill = heightProp === 'fill' && !showDisplaySpan && variant !== 'naked'
+    const fill = heightProp === 'fill' && !displayOnly && variant !== 'naked'
     useFieldFillHeight(fill)
     const autoSize = fill ? false : autoSizeProp
 
-    if (showDisplaySpan) {
+    if (displayOnly) {
       const spanMode = isView ? 'view' : 'readonly'
       // 前置節點(@internal startContent):一列 = 節點 + 字,字換行在節點右邊;截斷行數(className)改套在字那一層
       const lead = startContent != null && startContent !== false
-      const text = displayValue ?? emptyDisplay
+      const shown = displayValue ?? emptyDisplay
       return (
         <div
           id={inputId}
@@ -310,9 +254,9 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           {lead ? (
             <>
               <ItemPrefix data-field-start-content="">{startContent}</ItemPrefix>
-              <span className={cn('min-w-0 flex-1 whitespace-pre-wrap break-words', className)}>{text}</span>
+              <span className={cn('min-w-0 flex-1 whitespace-pre-wrap break-words', className)}>{shown}</span>
             </>
-          ) : text}
+          ) : shown}
           {!isView && <ReadonlyFormValue mode="readonly" disabled={!!disabled} name={props.name} form={props.form} value="" />}
         </div>
       )
@@ -322,7 +266,6 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     // rows 是舊瀏覽器 fallback——沿用 cell 既有的換行 + 折行估算,別讓不支援的環境退回單行。
     const autoSizeMaxRows = typeof autoSize === 'object' ? autoSize.maxRows : undefined
     const autoSizeRows = () => {
-      const text = String(resolved ?? '')
       const newlineRows = (text.match(/\n/g) || []).length + 1
       const wrapRows = Math.ceil(text.length / 40)
       return Math.min(autoSizeMaxRows ?? 10, Math.max(1, newlineRows, wrapRows))
@@ -347,22 +290,8 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 
     const control = (
       <textarea
-        ref={setRef}
-        // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
-        id={charCount.controlId}
-        aria-labelledby={inputLabelledBy}
+        {...before}
         rows={rows}
-        value={resolved}
-        // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
-        maxLength={allowOverLimit ? undefined : maxLength}
-        // 送出時算錯(useFormValidation 讀它;值 = 「超過上限 N 字」那一句)
-        data-over-limit={overLimit.submitMarker}
-        disabled={resolvedMode === 'disabled'}
-        readOnly={resolvedMode === 'readonly'}
-        aria-invalid={error || undefined}
-        aria-required={fieldCtx?.required || undefined}
-        aria-describedby={ariaDescribedBy}
-        aria-errormessage={ariaErrorMessage}
         data-field-mode={resolvedMode}
         data-error={isEditable && error ? '' : undefined}
         className={fillClass(cn(
@@ -374,36 +303,13 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           className
         ))}
         {...props}
-        // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
-        placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}
+        {...after}
         // 置於 {...props} 後、合併外面的 style:放在前面時 {...props} 帶的 style 會整個取代撐滿 / 自動長高的尺寸
         style={sizingStyle ? { ...sizingStyle, ...props.style } : props.style}
-        // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
-        // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
-        onChange={(e) => {
-          setResolved(e.target.value)
-          overLimit.onChange()
-          props.onChange?.(e)
-        }}
-        // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
-        onBlur={(e) => {
-          onBlurProp?.(e)
-          overLimit.onBlur()
-        }}
       />
     )
-    // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有 textarea,DOM 跟以前一樣
-    const standaloneCount = charCount.standalone && charCount.countId ? { value: charCount.standalone, id: charCount.countId } : null
-    if (!standaloneCount && !overLimit.standaloneError && !keepStandaloneColumn) return control
-    // 單獨用:textarea + 計數那一行(+「超過上限」那一行)包在同一層 `flex-col gap-1`(= Field 欄內的排法,框下 4px;同 Input 單獨用);
-    // 撐滿時這一層在外面的 flex 直欄裡長高,textarea 在這一層裡長高
-    return (
-      <div className={cn('flex flex-col gap-1 min-w-0 w-full', fill && 'grow')}>
-        {control}
-        {standaloneCount && <FieldDescriptionRow count={standaloneCount.value} countId={standaloneCount.id} />}
-        {overLimit.standaloneError && <FieldError id={overLimit.standaloneError.id}>{overLimit.standaloneError.text}</FieldError>}
-      </div>
-    )
+    // 撐滿時單獨用的那一層在外面的 flex 直欄裡長高,textarea 在這一層裡長高
+    return withStandaloneLines(control, cn('w-full', fill && 'grow'))
   }
 )
 Textarea.displayName = 'Textarea'

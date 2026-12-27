@@ -14,7 +14,7 @@ import type { CategoricalHue } from '@/design-system/tokens/categorical-color'
 import { disabledParts } from './_disabled-parts'
 import { DataAvatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
 // Row primitive 共用常數——統一從 item-layout pattern module 引入
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, descriptionTextClass, ItemContent, ItemSuffix, LINE_END_ICON_COLOR, LINE_END_TEXT_ATTR, type ItemSuffixProps, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_VARIANTS, type RowTextKind, rowEndSuffixStyle, useRowAvatarScope, useRowEndTall } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { named } from '@/design-system/lib/named-component'
 
 /**
@@ -74,15 +74,9 @@ const menuItemVariants = cva(
     'focus-visible:focus-ring-inset',
   ],
   {
-    variants: {
-      // 字級 + 上下留白 = item-anatomy.tsx `ROW_TEXT_PADDING[字的種類][列尺寸]`(快速找那一排就是 ROW_PADDING_BY_SIZE,側欄 / 樹狀同一份);
-      // 改一處 → 全 row primitive 自動同步(消除前 SidebarMenuButton 獨立實作 risk)
-      readingMode: { scanning: '', reading: '' },
-      size: { sm: '', md: '', lg: '' },
-    },
-    compoundVariants: (['scanning', 'reading'] as const).flatMap((readingMode) =>
-      (['sm', 'md', 'lg'] as const).map((size) => ({ readingMode, size, class: ROW_TEXT_PADDING[readingMode][size] })),
-    ),
+    // 字級 + 上下留白 = item-anatomy.tsx `ROW_TEXT_PADDING[字的種類][列尺寸]`(快速找那一排就是 ROW_PADDING_BY_SIZE,側欄 / 樹狀同一份);
+    // 改一處 → 全 row primitive 自動同步(消除前 SidebarMenuButton 獨立實作 risk)
+    ...ROW_TEXT_VARIANTS,
     defaultVariants: {
       readingMode: 'scanning',
       size: 'md',

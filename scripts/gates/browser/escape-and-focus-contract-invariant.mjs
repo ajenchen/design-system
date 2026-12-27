@@ -739,15 +739,10 @@ const MUTANTS = [
   },
   {
     id: 'people-picker-drops-name',
-    what: 'PeoplePicker 解構了 name 卻不轉給 Select / Combobox(三處 `name={name}` 全拿掉;C25 之前型別上沒有 name)',
+    what: 'PeoplePicker 解構了 name 卻不轉給 Select / Combobox(單選與兩種多選共用的那一份 props 少了它;C25 之前型別上沒有 name)',
     file: 'components/PeoplePicker/people-picker.tsx',
     expectRed: ['C-people-focus'],
-    apply: (src) => {
-      const out = src.replace(/\n +name=\{name\}(?=\n)/g, '')
-      const removed = src.split('\n').length - out.split('\n').length
-      if (removed !== 3) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變錨點命中 ${removed} 次(應為 3):PeoplePicker 的 name={name} —— 原始碼改了,selftest 的突變要跟著改`)
-      return out
-    },
+    apply: (src) => replaceOnce(src, /maxHeight, minWidth, name, loading,/, 'maxHeight, minWidth, loading,'),
   },
   {
     id: 'form-esc-ignores-radix-used',
@@ -1588,7 +1583,7 @@ const MUTANTS = [
     what: '文字欄位唯讀、停用時,滑到外框的內距與圖示上不出全文(修前:只有滑到字上才出)',
     file: 'components/Input/input.tsx',
     expectRed: ['T-truncated-stops'],
-    apply: (src) => replaceOnce(replaceOnce(src, /\n {8}\{\.\.\.\(everLocked && relayTip\(\{\}, tipHandlers, 'hover'\)\)\}/, ''), /relayTip\(\{ \.\.\.props, onBlur \}, tipHandlers, 'focus'\)/, 'relayTip({ ...props, onBlur }, tipHandlers)'),
+    apply: (src) => replaceOnce(replaceOnce(src, /\n {8}\{\.\.\.\(everLocked && relayTip\(\{\}, tipHandlers, 'hover'\)\)\}/, ''), /relayTip\(\{ \.\.\.props, onBlur: after\.onBlur \}, tipHandlers, 'focus'\)/, 'relayTip({ ...props, onBlur: after.onBlur }, tipHandlers)'),
   },
   {
     id: 'truncated-input-press-late',

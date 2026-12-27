@@ -1,17 +1,13 @@
 import * as React from 'react'
-import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, ReadonlyFormValue, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
-import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
+import { useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
-import { useControllable } from '@/design-system/hooks/use-controllable'
-import { useFormReset } from '@/design-system/hooks/use-form-reset'
-import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@/design-system/components/Field/field-count'
+import { useTextControl } from '@/design-system/components/Field/text-control'
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
-import { FieldError } from '@/design-system/components/Field/field'
 import { ItemPrefix, RowSizeProvider, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
@@ -141,8 +137,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     ref
   ) => {
     const hug = width === 'hug'
-    // ── FieldContext 自動讀取(在 <Field> 內時,invalid / disabled / mode / chrome 由 context 接管) ──
-    const fieldCtx = useFieldContext()
     // 2026-05-31 #11/#12:size + disabled 從 Field context cascade(對齊 NumberInput number-input.tsx#NumberInput)。
     // 原 Input 不讀 fieldCtx.size/disabled → <Field size="lg"> / <Field disabled> 對 Input 無效。
     const size = useResolvedFieldSize(sizeProp)
@@ -152,11 +146,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // 2026-06-08 SSOT:mode 經 useResolvedFieldMode 統一解析(prop > 有效 disabled > Field 的 view / readonly / disabled > readOnly > 'edit';Field 的 edit 不蓋 readOnly,BL-364)。
     // loading 期間 input 保持可編輯,只用 aria-busy + endAction Spinner,不動 mode。
     const resolvedMode: FieldMode = useResolvedFieldMode({ mode: modeProp, disabled, readOnly })
-    const emptyDisplay = useFieldEmptyDisplay()
     const isEditable = resolvedMode === 'edit'
     const isView = resolvedMode === 'view'
-    // error 合併:自身 error prop OR Field context invalid(超過字數上限的錯誤在下方 overLimit 之後併入)
-    const fieldInvalid = useResolvedFieldInvalid(error)
     // 2026-05-18 改 import ICON_SIZE SSOT(per user『做完』approval,消除 M17 違反 7+ 重複 ternary)
   const iconSize = ICON_SIZE[size as 'sm' | 'md' | 'lg']
     const iconColor = resolvedMode === 'disabled' ? 'text-fg-disabled' : 'text-fg-muted'
@@ -173,32 +164,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <ItemPrefix data-field-start-content="" className={resolvedMode === 'disabled' ? 'text-fg-disabled' : undefined}>{startContent}</ItemPrefix>
     ) : null
 
-    // ── view mode(+ readonly 空值)純展示,渲染 <span> 取代 <input> ──
-    // 2026-07-08 user 拍板:readonly 空值也走 view-span 顯 '-'(readonly **有值** 仍走下方
-    // native <input readOnly> 保留選取/複製語意 — field-controls.spec.md「null / undefined 值」)。
-    // 2026-07-14 audit Dim 26(dual-mode coherence):uncontrolled `defaultValue` 也要被
-    // view / readonly-空值判定認得 — 原本只讀 `value`,uncontrolled Input 切 view 會誤顯 '-'。
-    // 2026-07-14 R2(dual-model consensus,取代同日稍早 onChange-mirror 版):resolved value 改走
-    // useControllable 內部 SSOT(Radix idiom,同 Select / Pagination 既有消費)。uncontrolled 時
-    // native input 由 value={resolved} 內部驅動(defaultValue 只作初始值,不落 DOM attribute),
-    // 修 mirror 版兩個真缺陷:
-    // (1) remount-stale — 切 view / readonly(native input unmount)再回 edit,native input 從
-    //     defaultValue attribute 重掛 → 顯示 stale 初始值,與 mirror 判定分歧;
-    // (2) form.reset() stale — HTML 標準 reset 不發 input event,onChange mirror 停在 reset 前的值
-    //     (下方 useFormReset 修)。
-    // controlled(傳 value)時 useControllable 純 passthrough,行為與原本完全一致。
-    // consumer onChange 不接進 hook(保留 native event signature),於 <input> onChange 另行轉發。
-    const isControlled = value !== undefined
-    const [resolved, setResolved, putBack] = useControllable<string | number | readonly string[]>({
-      value: value as string | number | readonly string[] | undefined,
-      defaultValue: defaultValue ?? '',
+    // 值、錯誤、字數計數與超過上限、輸入元素要掛的屬性:跟 Textarea 同一份(Field/text-control.tsx)
+    const { inputId, displayValue, displayOnly, emptyDisplay, innerRef, error: resolvedError, before, after, withStandaloneLines } = useTextControl({
+      ref, mode: resolvedMode, variant, error, id: idProp, value, defaultValue, maxLength, showCount, allowOverLimit,
+      describedBy: ariaDescribedByProp, errorMessageId: ariaErrorMessageProp, onBlur: onBlurProp, props,
     })
-    const displayValue = resolved != null && resolved !== '' ? String(resolved) : null
-    const showDisplaySpan = isView || (resolvedMode === 'readonly' && displayValue == null)
-
-    const innerRef = React.useRef<HTMLInputElement | null>(null)
-    useFormReset(innerRef, isControlled ? null : () => { putBack(defaultValue ?? '') }, showDisplaySpan)
-    // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref
     // 唯讀的值放不下(user 2026-12-22「要，滑過顯示全文」)與停用的值放不下(tooltip.spec.md「何時用」截斷文字)都出全文;編輯中不量、不出提示。
     // 輸入框的字不在 textContent 裡,換值靠 deps 重量
     // 密碼不出提示、純顯示也不畫明文(input.spec.md「密碼不外露」)
@@ -208,40 +178,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const [everLocked, setEverLocked] = React.useState(isLockedValue)
     if (isLockedValue && !everLocked) setEverLocked(true)
     const tipHandlers = React.useRef<TipHandlers>({}), frameRef = React.useRef<HTMLDivElement>(null)
-    const setRef = useComposedRefs<HTMLInputElement>(innerRef, ref)
     const [everEnds, setEverEnds] = React.useState(!!endAction)
     if (endAction && !everEnds) setEverEnds(true)
 
-    // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
-    // 在 Field 裡交給 Field 畫在說明那一行右端;單獨用時下方自己畫一行。Hook 一律呼叫(Rules of Hooks),不顯示時 enabled=false。
-    // 同一個 Field 裡第幾個控件決定用誰的 id;名字:使用端的 > Field 標籤(field-context.ts;field.spec.md「一個 Field 放一組控件」)
-    const { id: inputId, inputLabelledBy } = useFieldControlIdentity({ id: idProp, ariaLabel: props['aria-label'], ariaLabelledBy: props['aria-labelledby'] })
-    // 超過字數上限(field-controls.spec.md「字數計數」超過上限;Field/field-count.tsx useControlOverLimit):計數當下變色,紅框 + 說明離開欄位才出現。
-    // 可以超打(allowOverLimit)與外部給的值本來就超過,是同一個狀態、同一種樣子。
-    const overLimit = useControlOverLimit({
-      count: String(resolved ?? '').length,
-      maxLength,
-      editable: isEditable && variant !== 'naked',
-      controlRef: innerRef,
-    })
-    const resolvedError = fieldInvalid || overLimit.errorText != null
-    const charCount = useControlCharCount({
-      enabled: showCount && !showDisplaySpan && variant !== 'naked',
-      value: resolved,
-      maxLength,
-      controlId: inputId,
-      disabled: resolvedMode === 'disabled',
-      over: overLimit.over > 0,
-    })
-    // 單獨用時「超過上限」那一行一出現過,框外那一層就一直留著:之後開始編輯、那一行收掉時框不重掛(焦點留在輸入框;同 LinkInput「這一層一律存在」)
-    const [keepStandaloneColumn, setKeepStandaloneColumn] = React.useState(false)
-    React.useLayoutEffect(() => {
-      if (overLimit.standaloneError) setKeepStandaloneColumn(true)
-    }, [overLimit.standaloneError])
-    const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
-
     const sized = fieldWidthStyle(width)
-    if (showDisplaySpan) {
+    if (displayOnly) {
       const spanMode = isView ? 'view' : 'readonly'
       return (
         <div
@@ -277,13 +218,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       )
     }
 
-    const onBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-      onBlurProp?.(e)
-      overLimit.onBlur()
-    }
-    // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有框,DOM 跟以前一樣
-    const standaloneCount = charCount.standalone && charCount.countId ? { value: charCount.standalone, id: charCount.countId } : null
-    const inColumn = standaloneCount || overLimit.standaloneError || keepStandaloneColumn
     const frame = (
       <div
         ref={frameRef}
@@ -306,22 +240,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       >
         {startSlot}
         <input
-          ref={setRef}
           type="text"
-          // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
-          id={charCount.controlId}
-          aria-labelledby={inputLabelledBy}
-          value={resolved}
-          // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
-          maxLength={allowOverLimit ? undefined : maxLength}
-          // 送出時算錯(useFormValidation 讀它;值 = 「超過上限 N 字」那一句)
-          data-over-limit={overLimit.submitMarker}
-          readOnly={resolvedMode === 'readonly'}
-          disabled={resolvedMode === 'disabled'}
-          aria-invalid={resolvedError || undefined}
-          aria-required={fieldCtx?.required || undefined}
-          aria-describedby={ariaDescribedBy}
-          aria-errormessage={ariaErrorMessageProp ?? (resolvedError ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined)}
+          {...before}
           className={cn(
             bareInputStyles,
             resolvedMode === 'disabled' && 'text-fg-disabled placeholder:text-fg-disabled cursor-not-allowed',
@@ -330,18 +250,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             hug && 'field-sizing-content w-auto min-w-0',
           )}
           {...props}
-          // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
-          placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}
-          // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
-          // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
-          onChange={(e) => {
-            setResolved(e.target.value)
-            overLimit.onChange()
-            props.onChange?.(e)
-          }}
-          // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
-          onBlur={onBlur}
-          {...(everLocked && relayTip({ ...props, onBlur }, tipHandlers, 'focus'))}
+          {...after}
+          {...(everLocked && relayTip({ ...props, onBlur: after.onBlur }, tipHandlers, 'focus'))}
         />
         {/* 見上方 LockedValueTip:滑過的觸發點是外框,焦點的是輸入框(Field/field-value-tip.tsx)。
             讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
@@ -357,19 +267,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {everEnds && <FieldEndActions action={isEditable && !loading && !endSlot ? endAction : undefined} size={size ?? 'md'} inputRef={innerRef} />}
       </div>
     )
-    if (!inColumn) return frame
-    // 單獨用:框 + 計數那一行(+「超過上限」那一行)包在同一層 `flex-col gap-1`(= Field 欄內的排法,框下 4px;同 link-input.tsx 單獨用的錯誤說明),
-    // 寬度跟框同一套:fill 撐滿 / 數字 = 固定寬 / hug 跟框一起縮到內容寬。這一層開了計數就一律存在、那一行出現過也一直留著,打字時框不重掛。
-    return (
-      <div
-        className={cn('flex flex-col gap-1 min-w-0', hug ? 'w-fit max-w-full' : typeof width === 'number' ? 'max-w-full' : 'w-full')}
-        style={sized}
-      >
-        {frame}
-        {standaloneCount && <FieldDescriptionRow count={standaloneCount.value} countId={standaloneCount.id} />}
-        {overLimit.standaloneError && <FieldError id={overLimit.standaloneError.id}>{overLimit.standaloneError.text}</FieldError>}
-      </div>
-    )
+    // 單獨用時的那一層:寬度跟框同一套 —— fill 撐滿 / 數字 = 固定寬 / hug 跟框一起縮到內容寬
+    return withStandaloneLines(frame, hug ? 'w-fit max-w-full' : typeof width === 'number' ? 'max-w-full' : 'w-full', sized)
   }
 )
 Input.displayName = 'Input'

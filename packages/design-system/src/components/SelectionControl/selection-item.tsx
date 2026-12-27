@@ -8,7 +8,7 @@ import type { LucideIcon } from 'lucide-react'
 import { maxLinesClass } from '@/lib/max-lines-class'
 import { cn } from '@/lib/utils'
 import { DataAvatar, type AvatarData } from '@/design-system/components/Avatar/avatar'
-import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_PADDING, type RowTextKind, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ICON_SIZE, AVATAR_SIZE, blockAvatarSize, itemPrefixAlignVariants, prefixBlockAlign, ROW_TEXT_VARIANTS, type RowTextKind, useRowAvatarScope } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { ReportSelectedItemText, useShowsSelectedText } from './selected-item-text'
 
@@ -34,14 +34,8 @@ import { ReportSelectedItemText, useShowsSelectedText } from './selected-item-te
 export const selectionItemStyles = cva(
   'group/selection-item flex items-start gap-2',
   {
-    variants: {
-      // py 公式的唯一住所 = field-wrapper.tsx `fieldRowPaddingY`(Switch 自帶標題的設定列同一份)
-      readingMode: { scanning: '', reading: '' },
-      size: { sm: '', md: '', lg: '' },
-    },
-    compoundVariants: (['scanning', 'reading'] as const).flatMap((readingMode) =>
-      (['sm', 'md', 'lg'] as const).map((size) => ({ readingMode, size, class: ROW_TEXT_PADDING[readingMode][size] })),
-    ),
+    // py 公式的唯一住所 = field-wrapper.tsx `fieldRowPaddingY`(Switch 自帶標題的設定列同一份)
+    ...ROW_TEXT_VARIANTS,
     defaultVariants: {
       readingMode: 'reading',
       size: 'md',
