@@ -35,7 +35,7 @@
  *        S 併排欄位組裡停用的成員同一個畫法:都在最底層、不蓋掉旁邊的框、框同一個顏色(field-control-group.spec.md 「停用的那一格」):story「設計規格 › 狀態行為」的
  *          停用下拉、停用輸入框、接在欄位後面的停用主要按鈕,加夾具一組停用多選 / 停用三級按鈕 / 忙碌的主要按鈕 / 停用次要按鈕,逐一量:
  *          S1 靜止與滑鼠停在它上面時 computed z-index 都是 0(滑過不抬);S2 滑過時四邊中點的像素 = 靜止時同一點(停用的被滑過畫面不變);
- *          S3 靜止與滑過時四邊 computed 都是 --border-on-disabled(K12;跟旁邊沒停用那格同色由 split-button-invariant 量像素);
+ *          S3 靜止與滑過時框 computed 都是 --border-on-disabled(K12;跟旁邊沒停用那格同色由 split-button-invariant 量像素),跟有框的鄰居共用的那一邊不畫(那條線由鄰居畫);
  *          S4 忙碌的按鈕停得住焦點,鍵盤聚焦時 z-index 4(焦點框才不會被鄰居蓋住)。另一組夾具「錯誤 / 停用 / 錯誤」量 S5:靜止與滑鼠停在停用那格上,兩格錯誤的四邊像素都是 --error,深淺色各一次。
  *          S6 夾具那一組整排停用:每一格上框的像素都跟第一格(停用的多選)同色,深淺色各一次。computed 相同、像素不同的那種暗(框是半透明的,底是透明的那格少疊一層)只有這一列量得到。
  *          2026-12-24 前停用下拉的層級是 2、滑過抬到 3,會蓋掉旁邊錯誤那格的一邊紅框;停用按鈕沒有那個框(BL-961)。
@@ -269,7 +269,7 @@ const instrument = (name, detail) => { instrumentFail = true; console.log(`✗ $
  *   disz    靜止與滑過時的 z-index 0(S1)—— dishover 把它抬回 3 → 紅;dispaint 只改框色 → 綠;widehas 把它壓到 0 → 綠;dismember 照 raised。
  *   dispx   滑過時四邊中點像素 = 靜止時(S2)—— dispaint 改框色 → 紅;dishover 只改層級,兩格同色 → 綠;widehas、dismember 滑過與靜止同一個樣子 → 綠。
  *   disfoc  忙碌的按鈕鍵盤聚焦時 z-index 4(S4)—— dismember 照 raised;其餘只動被滑過或沒聚焦的 → 綠。
- *   discol  靜止與滑過時四邊 = --border-on-disabled(S3)—— dispaint → 紅;dismember 照 bare;其餘不動框色 → 綠。
+ *   discol  靜止與滑過時沒跟鄰居共用的那幾邊 = --border-on-disabled、共用的那一邊沒有(S3)—— dispaint → 紅;dismember 照 bare;其餘不動框色 → 綠。
  *   diserr  停用那格旁邊的錯誤格四邊都是 --error(S5)—— dishover(滑過時蓋上來)、dismember(平常就蓋著)→ 紅;dispaint 只改停用那格的框、widehas 壓到 0 → 綠。
  *   dissame 整排停用時每一格的上框同色(S6)—— nofill 深色 → 紅、淺色(框疊在白底上)→ 綠;dismember 停用按鈕的框透明 → 兩個主題都紅;其餘不動靜止的框與底 → 綠。
  *   觸控上啟用、裡面有原生 <option disabled> 的成員(T;只在 real 與 (i) 跑):
@@ -908,13 +908,20 @@ async function runDisabledMember({ who, target, group, at, focusable = false, ra
     const still = await rest('靜止')
     await readTokens()
     const base = await edgeRaw()
+    // 跟有看得見框的鄰居共用的那一邊不畫:右邊鄰居一律由它畫(它疊在上面);左邊鄰居也停用時,那條線由自己畫
+    const shared = await page.evaluate(({ group, at }) => {
+      const kids = document.querySelector(group).children, off = '[data-field-mode="disabled"], :disabled, [data-disabled-focusable]'
+      const framed = (el) => Boolean(el) && !/^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(el).borderTopColor)
+      return [false, framed(kids[at + 1]), false, framed(kids[at - 1]) && !kids[at - 1].matches(off)]
+    }, { group, at })
+    const framedK12 = (m) => m.sides.every((s, i) => shared[i] ? /^(transparent|rgba\(.*, 0\))$/.test(s.color) : s.color === tokens['--border-on-disabled'] && parseFloat(s.width) > 0 && s.style !== 'none' && s.style !== 'hidden')
     await hoverOwn('S1')
     const m = await measure('S1')
     if (!m.hover) throw new InstrumentError('S1:滑鼠移到停用的成員上,它卻不在 :hover')
     const now = await edgeRaw()
     check(mode, `${name} | S1 靜止與被滑過時 z-index 都是 0(States 表 disabled 那一列)`, still.z === '0' && m.z === '0', `靜止 ${still.z}、滑過 ${m.z}`, expectOf(mode, 'disz', { raised }))
     check(mode, `${name} | S2 被滑過時四邊中點的像素 = 靜止時(畫面不變)`, sameEdges(now, base), showEdges(now, base), expectOf(mode, 'dispx'))
-    check(mode, `${name} | S3 靜止與被滑過時四邊都是 --border-on-disabled(K12)`, all4(still, tokens['--border-on-disabled']) && all4(m, tokens['--border-on-disabled']), `靜止 ${nameOf(colorsOf(still)[0])}、滑過 ${nameOf(colorsOf(m)[0])}`, expectOf(mode, 'discol', { bare }))
+    check(mode, `${name} | S3 靜止與被滑過時框都是 --border-on-disabled(K12),跟鄰居共用的那一邊不畫`, framedK12(still) && framedK12(m), `靜止 ${nameOf(colorsOf(still)[0])}、滑過 ${nameOf(colorsOf(m)[0])}`, expectOf(mode, 'discol', { bare }))
     if (focusable) {
       await parkPointer(page)
       await tabInto('S4')
@@ -928,7 +935,7 @@ async function runDisabledMember({ who, target, group, at, focusable = false, ra
       await stopBreak()
       const r = await measure('還原')
       if (!r.hover) throw new InstrumentError('還原:滑鼠應該還停在停用的成員上')
-      check(mode, `${name} | 還原(破法拿掉、滑鼠仍停在它上面)→ z-index 0、四邊 --border-on-disabled`, r.z === '0' && all4(r, tokens['--border-on-disabled']), `z-index=${r.z}、${nameOf(colorsOf(r)[0])}`, expectOf(mode, 'restore'))
+      check(mode, `${name} | 還原(破法拿掉、滑鼠仍停在它上面)→ z-index 0、四邊 --border-on-disabled`, r.z === '0' && framedK12(r), `z-index=${r.z}、${nameOf(colorsOf(r)[0])}`, expectOf(mode, 'restore'))
     }
   } catch (error) {
     instrument(name, String(error?.message ?? error).split('\n')[0].slice(0, 300))

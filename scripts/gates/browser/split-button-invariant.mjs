@@ -347,7 +347,7 @@ async function readJoinedSeams(page, origin, { inject = null } = {}) {
         const where = `${theme} ${name} 第 ${i} 條 ${state}`, inside = at(seam + 6, quarter) // 往內 6px:避開鄰居伸過來的焦點框(外擴 4px)
         // 深色的框與底是半透明的,兩條疊在一起,線比外框亮:只要看得見(segmented-control.spec.md「Item 連體手法」)
         if (theme === 'light' && m[0].framed && m[1].framed) out.push({ where, outer: at(mid, 0), seam: at(seam, quarter), inside })
-        else if (m[0].framed || m[1].framed) out.push({ kind: 'line', where, seam: at(seam, quarter), before: at(seam - 3, quarter), inside })
+        else if (m[0].framed || m[1].framed) out.push({ kind: 'line', where, seam: at(seam, quarter), before: m[0].framed && m[1].framed ? inside : at(seam - 3, quarter), inside }) // 兩邊都有框時左邊 3px 可能是右邊那格的焦點框,只跟底比
         // 一格停用、一格沒停用:兩格的上框要同色。頁面與對話框 / 浮層的底不同(深色的框是半透明的,顏色跟著底走),兩種底都量
         if (!segmented && state === '靜止' && m[0].framed && m[1].framed && m[0].dead !== m[1].dead) for (const [ground, bg] of [['頁面底', ''], ['對話框底', 'var(--surface-raised)']]) {
           await left.evaluate((el, bg) => { el.parentElement.style.background = bg }, bg)
