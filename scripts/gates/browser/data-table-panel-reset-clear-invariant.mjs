@@ -740,7 +740,7 @@ const MUTANTS = [
     id: 'filter-operator-keeps-width',
     what: '條件 120 不讓:最窄的面板裡,值少 4px',
     file: FILTER_GROUP,
-    expectRed: ['filter-cells-range-fits'],
+    expectRed: ['filter-cells-range-fits', 'filter-w-narrow', 'filter-w-narrow-nested'],
     apply: (src) => replaceOnce(src, /const OPERATOR_MIN = '7\.25rem'/, "const OPERATOR_MIN = '7.5rem'"),
   },
   {
@@ -761,7 +761,7 @@ const MUTANTS = [
     id: 'filter-conjunction-own-text',
     what: '「且 / 或」那一欄照自己那一列的字寬:每一列不一樣寬',
     file: FILTER_GROUP,
-    expectRed: ['filter-cells-aligned', 'filter-cells-switch'],
+    expectRed: ['filter-cells-aligned', 'filter-cells-switch', 'filter-w-narrow', 'filter-w-narrow-nested'],
     apply: (src) => replaceOnce(src, /data-fit=\{[^}]*\}\\n\$\{[^}]*\}`\}/, "data-fit=\"\""),
   },
   {
