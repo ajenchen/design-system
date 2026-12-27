@@ -8,6 +8,7 @@
  * `contain: inline-size` 從 Chrome 105、Firefox 101、Safari 16 起支援(https://developer.mozilla.org/docs/Web/CSS/contain),
  * 比 Tailwind 4 要求的 Chrome 111、Firefox 128、Safari 16.4 舊(https://tailwindcss.com/docs/compatibility),不必另寫退路。
  */
+
 import { flushSync } from 'react-dom'
 import { onFontsLoaded } from '@/design-system/lib/font-load'
 import { FIT_EPSILON_PX, layoutContentInlineSize } from '@/design-system/lib/layout-box'

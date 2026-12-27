@@ -2186,22 +2186,6 @@
       "reason": "時間欄位的提示改掛在整個欄位上(time-picker.tsx),字的那一層不再帶行內方塊那幾個 class;它是 flex 的子項,本來就不照行內方塊排,幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
     },
     {
-      "attr": "style",
-      "pattern": " --field-min: min\\(var\\(--field-room\\), (?:min\\(\\d+(?:\\.\\d+)?px \\+ \\d+(?:\\.\\d+)? \\* \\(2em - 4px\\), \\d+(?:\\.\\d+)?px\\)|\\d+(?:\\.\\d+)?px \\+ \\d+(?:\\.\\d+)? \\* \\(2em - 4px\\)(?:, \\d+(?:\\.\\d+)?px)?|\\d+(?:\\.\\d+)?px)\\);$|--field-min: min\\(var\\(--field-room\\), (?:min\\(\\d+(?:\\.\\d+)?px \\+ \\d+(?:\\.\\d+)? \\* \\(2em - 4px\\), \\d+(?:\\.\\d+)?px\\)|\\d+(?:\\.\\d+)?px \\+ \\d+(?:\\.\\d+)? \\* \\(2em - 4px\\)(?:, \\d+(?:\\.\\d+)?px)?|\\d+(?:\\.\\d+)?px)\\);\\s?",
-      "replacement": "",
-      "seenIn": "stories-lg|design-system-components-datatable-展示--row-height-middle-members",
-      "change": "0.1.0-beta.168 BL-1350 依內容寬的欄位在窄的一排裡保持完整",
-      "reason": "三種寬度的欄位的最小寬都寫成變數 --field-min、由外框的 class 取用(field-wrapper.tsx;固定寬再跟自己寫的寬取小,人員欄位的起始數字多了頭像,標籤欄位由 lib/hug-room.ts 改寫成量到的數字),排在一起放不下時才起作用;表格、分頁列與篩選面板裡的本來就放得下。實量:幾何 0、像素 0,只有外框那一個元素的 class 與 style 變。比之前先換回基準的寫法,其餘差異照算"
-    },
-    {
-      "attr": "class",
-      "pattern": "^(group/field inline-flex (?:items-center )?)(rounded-md .*(?:w-fit max-w-full|w-full|max-w-full)) min-w-\\[var\\(--field-min,0px\\)\\]",
-      "replacement": "$1min-w-0 $2",
-      "seenIn": "matrix|lg|fixed|lg|public",
-      "change": "0.1.0-beta.168 BL-1350 依內容寬的欄位在窄的一排裡保持完整",
-      "reason": "同上一筆:三種寬度(依內容、填滿、固定)的外框都多讀 --field-min,會換行的標籤欄位外框沒有 items-center。幾何 0、像素 0,只有 class 字串變。比之前先換回基準的寫法,其餘差異照算"
-    },
-    {
       "attr": "class",
       "pattern": "^min-w-0 (?=max-w-full flex z-\\[var\\(--overflow-tag-stack-z\\)\\])",
       "replacement": "shrink-0 ",

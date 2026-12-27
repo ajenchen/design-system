@@ -5079,10 +5079,10 @@ for (const [storyName, label, steps] of [
   //   (2) 第一版改用 `ro.observe` 當錨,但**先切窗、後剝註解**,於是被檔案上方那句
   //       「原本 `ro.observe(el)` …」的**註解**騙走錨點,三條斷言一起假紅。
   // 現行:**先剝註解、再找錨點**,而且找不到錨點就當場 FAIL(fail closed)。
-  const code = codeLines(src)
-  // 2026-12-26 起觀察交給共用的 `watchStackRoom(看誰, 重算)`(avatar-stack-overflow.ts):看它的第一個參數。守的是「不得量自己」,
+  const code = codeLines(src), room = codeLines(readFileSync(join(ROOT, 'packages/design-system/src/lib/hug-room.ts'), 'utf8'))
+  // 2026-12-27 起量與觀察交給共用的 lib/hug-room.ts,量哪一格由 `stackRoom({ slot })`(avatar-stack-overflow.ts)的 `slot` 給:看它。守的是「不得量自己」,
   // 所以頭像串自己不論寫成 `el` 還是 `containerRef.current` 都算。那一支有沒有真的觀察它,不看寫法(一搬家就認不得),在下面擠窄再放寬量
-  const roomOf = (text) => text.match(/\bwatchStackRoom\(\s*([^,()]+?)\s*,/)?.[1] ?? ''
+  const roomOf = (text) => text.match(/\bstackRoom\(\{\s*slot:\s*([^,{}]+?)\s*,/)?.[1] ?? ''
   const watchesSelf = (text) => /^(el|containerRef\.current)!?$/.test(roomOf(text))
   // 擠窄再放寬,顆數要回到原本(8 個人、欄位那一格 400 → 80 → 400px;範例每列最多 2 人,擠不出來,直接從原始碼打包一頁)。
   // 兩個弄壞的對照:那一格不看了(擠窄沒人叫醒,照畫 8 顆、超出去)、改成看頭像串自己(修前:少畫一顆就更窄,放寬也回不來)→ 都不能算跟上。
@@ -5094,8 +5094,8 @@ for (const [storyName, label, steps] of [
   const stackCss = await compileDsCss({ root: REPO_ROOT, extraSources: [STACK_PAGE] })
   for (const [who, file, breakIt] of [
     ['擠窄再放寬,畫幾顆頭像回到原本', null, null],
-    ['對照組|那一格變寬變窄沒有人看 → 顆數不跟著變', 'components/PeoplePicker/avatar-stack-overflow.ts', (text) => replaceOnce(text, /; fillSizes\.observe\(el\)/, '')],
-    ['對照組|改成看頭像串自己 → 放寬也回不來', 'components/PeoplePicker/person-display.tsx', (text) => replaceOnce(text, /return watchStackRoom\(box, calc\)/, 'return watchStackRoom(el, calc)')],
+    ['對照組|那一格變寬變窄沒有人看 → 顆數不跟著變', 'lib/hug-room.ts', (text) => replaceOnce(text, /    observer\.observe\(each\)\n/, '')],
+    ['對照組|改成看頭像串自己 → 放寬也回不來', 'components/PeoplePicker/person-display.tsx', (text) => replaceOnce(text, /slot: el\.parentElement, stack: el,/, 'slot: el,')],
   ]) {
     const mutate = breakIt ? mutantFor(REPO_ROOT, file, breakIt) : undefined
     const bundle = await bundleDsHarness({ root: REPO_ROOT, harness: STACK_PAGE, harnessName: 'avatar-stack-room.tsx', mutate }); mutate?.assertApplied()
@@ -5107,25 +5107,21 @@ for (const [storyName, label, steps] of [
       seen.push(await page.evaluate(() => document.querySelectorAll('[data-room] [data-avatar-size]').length))
     }
     const [wide, narrow, back] = seen
-    const follows = narrow < wide && back === wide
-    record('I27a', who, wide === 8 && follows === !breakIt, `400 / 80 / 400px 各畫 ${seen.join(' / ')} 顆`)
+    const follows = wide === 8 && narrow < wide && back === wide // 量自己的那一種,第一次就量少了
+    record('I27a', who, wide > 0 && follows === !breakIt, `400 / 80 / 400px 各畫 ${seen.join(' / ')} 顆`)
   }
   record('I27a', '顯示路徑的 ResizeObserver 不得觀察頭像串自己(那會形成單向棘輪)',
-    roomOf(code) !== '' && !watchesSelf(code), `watchStackRoom(${roomOf(code) || '找不到'}, …)`)
+    roomOf(code) !== '' && !watchesSelf(code), `stackRoom({ slot: ${roomOf(code) || '找不到'} })`)
   for (const self of ['el', 'containerRef.current']) {
-    const broken = code.replace(/\bwatchStackRoom\(\s*box\s*,/, `watchStackRoom(${self},`)
-    record('I27a', `對照組|改成觀察頭像串自己(${self})必須判錯`, broken !== code && watchesSelf(broken), broken === code ? '改壞的替換沒有命中(對照組空轉)' : `watchStackRoom(${roomOf(broken)}, …)`)
+    const broken = code.replace(/\bstackRoom\(\{\s*slot: el\.parentElement,/, `stackRoom({ slot: ${self},`)
+    record('I27a', `對照組|改成觀察頭像串自己(${self})必須判錯`, broken !== code && watchesSelf(broken), broken === code ? '改壞的替換沒有命中(對照組空轉)' : `stackRoom({ slot: ${roomOf(broken)} })`)
   }
-  record('I27a', 'availablePx 不得取自頭像串自己的寬度',
-    /availablePx\b/.test(code) && !/availablePx[\s:=]+el\.clientWidth/.test(code),
-    /availablePx[\s:=]+el\.clientWidth/.test(code) ? '仍在量自己(棘輪未拆)' : 'ok')
-  // 2026-11-04(fields FL-f3 把守衛改成 `if (availablePx <= 0) { lastAvailable = -1; return }` —— 重設上次量到的值再早退,
-  // 版面回來時才會重量)後這條假紅:守的是「≤ 0 就不拿去算、直接離開」,不是「return 緊接在 if 後面」這個寫法。
-  // 現在接受單行 return 與「區塊裡最後是 return」兩種寫法;區塊裡若在 return 前就拿 availablePx 去算(呼叫函式),照樣紅。
-  const guard = code.match(/if\s*\(availablePx\s*<=\s*0\)\s*(return\b|\{([^{}]*)\})/)
-  const guardOk = Boolean(guard) && (guard[1] === 'return' || (/\breturn\b\s*;?\s*$/.test(guard[2].trim()) && !/availablePx\s*[,)]/.test(guard[2])))
+  record('I27a', '寬度取自那一格(`slot`),不得取自頭像串自己',
+    /\bpx = layoutContentInlineSize\(row\.entry\.slot\)/.test(room) && !/\b(?:el|containerRef\.current)!?\.(?:clientWidth|offsetWidth|getBoundingClientRect)|layout\w+\((?:el|containerRef\.current)\b/.test(code), '')
+  // 守的是「還沒有版面就不拿去算、直接離開」,不是哪一種寫法:那一格沒畫出來(藏著、還沒排版)時,這一列不進這次重算
+  const guard = room.match(/if \(!entry\.slot\.getClientRects\(\)\[0\]\) (return[^\n]*)/)
   record('I27a', '寬度 ≤ 0(尚未佈局)時不得拿去算,否則會鎖進收縮態',
-    guardOk, guard ? `守衛寫法:${guard[0].replace(/\s+/g, ' ').slice(0, 80)}` : '缺少 <=0 早退守衛')
+    /^return \[\]\s*;?$/.test(guard?.[1].trim() ?? ''), guard ? `守衛寫法:${guard[0].replace(/\s+/g, ' ').slice(0, 80)}` : '缺少早退守衛')
 }
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--inline-edit&viewMode=story`, ':is([role="cell"], [role="gridcell"])')
 {

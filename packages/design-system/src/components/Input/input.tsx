@@ -2,10 +2,9 @@ import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
-import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
-import { fieldWrapperStyles, fieldFloorClass, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
+import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -212,7 +211,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const setRef = useComposedRefs<HTMLInputElement>(innerRef, ref)
     const [everEnds, setEverEnds] = React.useState(!!endAction)
     if (endAction && !everEnds) setEverEnds(true)
-    const frameRef = useRowFloor()
 
     // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
     // 在 Field 裡交給 Field 畫在說明那一行右端;單獨用時下方自己畫一行。Hook 一律呼叫(Rules of Hooks),不顯示時 enabled=false。
@@ -242,9 +240,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     }, [overLimit.standaloneError])
     const ariaDescribedBy = [ariaDescribedByProp ?? fieldCtx?.descriptionId, charCount.countId, overLimit.errorLineId].filter(Boolean).join(' ') || undefined
 
-    // 被壓窄時最窄多寬:尾端每一顆加前置圖示;尾端沒有東西時,只要前置圖示自己不跑出右框(用得到右內距),連圖示都沒有就留內距與框
-    const ends = showDisplaySpan ? 0 : [loading || (isEditable && (endSlot || endAction))].flat().filter(Boolean).length
-    const sized = fieldWidthStyle(width, undefined, ends ? ends + Number(!!startSlot) : startSlot ? 0.3 : isView ? undefined : 0)
+    const sized = fieldWidthStyle(width)
     if (showDisplaySpan) {
       const spanMode = isView ? 'view' : 'readonly'
       return (
@@ -255,7 +251,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             hug && 'inline-flex w-auto',
             className,
           )}
-          ref={frameRef}
           style={sized}
           id={inputId}
           data-field-mode={spanMode}
@@ -290,7 +285,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const inColumn = standaloneCount || overLimit.standaloneError || keepStandaloneColumn
     const frame = (
       <div
-        ref={inColumn ? undefined : frameRef}
         className={cn(
           fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, error: resolvedError, width: hug ? undefined : fieldWidthVariant(width) }),
           // 整個外框都是輸入處:文字游標 + 點內距 / 邊框 / 前置圖示就聚焦 input(待辦總帳 N53③;
@@ -365,8 +359,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // 寬度跟框同一套:fill 撐滿 / 數字 = 固定寬 / hug 跟框一起縮到內容寬。這一層開了計數就一律存在、那一行出現過也一直留著,打字時框不重掛。
     return (
       <div
-        ref={frameRef}
-        className={cn('flex flex-col gap-1', fieldFloorClass, hug ? 'w-fit max-w-full' : typeof width === 'number' ? 'max-w-full' : 'w-full')}
+        className={cn('flex flex-col gap-1 min-w-0', hug ? 'w-fit max-w-full' : typeof width === 'number' ? 'max-w-full' : 'w-full')}
         style={sized}
       >
         {frame}

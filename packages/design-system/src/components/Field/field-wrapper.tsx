@@ -154,9 +154,6 @@ export const fieldChromeVariants = /* @__PURE__ */ cva('', {
   defaultVariants: { mode: 'edit', variant: 'default', error: false },
 })
 
-/** @internal — 最窄多寬:`fieldWidthStyle` 給了就照它,沒給是 0。使用端自己的 `min-w-*` 勝過它。元件自己在外框外面多包的那一層也要用,不然會比外框先縮 */
-export const fieldFloorClass = 'min-w-[var(--field-min,0px)]'
-
 export const fieldWrapperStyles = cva(
   [
     // K10 fix(2026-05-04):`group/field` 讓 inner placeholder/text 可透過 `group-data-[field-mode=...]/field:` 變體
@@ -214,9 +211,9 @@ export const fieldWrapperStyles = cva(
       // fixed(2026-11-15,「尺寸:甲」):`width` 傳數字 = 固定寬,寬度由行內 `width: Npx` 給(本檔 fieldWidthVariant / fieldWidthStyle),
       //   這裡只留 `max-w-full` —— 窄容器裡不超出容器(與 hug 同一條保證)。
       width: {
-        fill: `w-full ${fieldFloorClass}`,
-        hug: `w-fit max-w-full ${fieldFloorClass}`,
-        fixed: `max-w-full ${fieldFloorClass}`,
+        fill: 'w-full',
+        hug: 'w-fit max-w-full',
+        fixed: 'max-w-full',
       },
       // error(2026-07-04 Q1 拍板,SSOT 集中):原散在各控件的 error border classes 因
       // focus-within:!border-primary(!important)被蓋 = dead code(聚焦永遠藍)。
@@ -336,12 +333,11 @@ export function fieldWidthVariant(width: FieldWidth | null | undefined): SizingM
 /**
  * 數字寬的行內樣式;與元件自己 / consumer 的 `style` 合併 —— 後者放後面,明寫的 style 照舊勝出。不是數字 → 原樣回傳 `style`
  *(沒有 style 就是 undefined,DOM 不多一個空的 style 屬性)。
- * 不寫最窄寬:被旁邊壓窄時最窄就是左右內距與框(26),跟外框的 `min-w-0` 一樣。替單選、日期留箭頭的位,同一小排的標籤與多人就被擠得更窄(BL-1297)。
- * 一排裡誰不能再窄,由使用端寫 `min-w-*`。後兩個參數不再用,呼叫處拿掉後一起刪。
+ * 不寫最窄寬:最窄就是左右內距與框。一排裡誰不能再窄,由使用端寫 `min-w-*`(field-controls.spec.md「寬度軸」)。
  */
-export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties, _parts?: number, _px?: number): CSSProperties | undefined {
-  const fixed = typeof width === 'number' ? { width } : undefined
-  return fixed ? { ...fixed, ...style } : style
+export function fieldWidthStyle(width: FieldWidth | null | undefined, style?: CSSProperties): CSSProperties | undefined {
+  if (typeof width !== 'number') return style
+  return { width, ...style }
 }
 
 // ── Bare Input Styles ───────────────────────────────────────────────────────

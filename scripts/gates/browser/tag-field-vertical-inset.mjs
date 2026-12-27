@@ -43,7 +43,7 @@ const STORIES = [
 ]
 const CODES = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7']
 const MUTANTS = [
-  { name: '量測 wrapper 退回區塊盒、上下內距退回 py-1(修前)', expect: ['I1', 'I2', 'I4', 'I5'], css: '[data-tag-root]{vertical-align:baseline}div.shrink-0.max-w-full{display:block!important}[data-field-mode]{padding-top:4px!important;padding-bottom:4px!important}' },
+  { name: '量測 wrapper 退回區塊盒、上下內距退回 py-1(修前)', expect: ['I1', 'I2', 'I4', 'I5'], css: '[data-tag-root]{vertical-align:baseline}[data-overflow-list]>div:not(:last-child):not([hidden]){display:block!important}[data-field-mode]{padding-top:4px!important;padding-bottom:4px!important}' },
   { name: 'Tag 裡的字往下偏 2px', expect: ['I3'], css: '[data-tag-text]{position:relative!important;top:2px!important}' },
   { name: '右側箭頭往左偏 3px', expect: ['I6'], css: '[data-field-mode]>:last-child svg{transform:translateX(-3px)!important}' },
   { name: 'Tag 盒高改成 18px', expect: ['I7'], css: '[data-tag-root]{height:18px!important}' },

@@ -39,15 +39,6 @@ export function layoutBorderBox(el: Element): { width: number; height: number } 
   }
 }
 
-/**
- * 只要寬、而且不想把整支帶進去的地方用(`lib/row-floor.ts`:每個輸入框都帶著它)。跟 `layoutBorderBox().width` 同一個值;
- * 使用端把 box-sizing 蓋成 content-box 時取 `offsetWidth`(同樣是版面上的外框,只是取整數)。
- */
-export function layoutInlineSize(el: HTMLElement): number {
-  const cs = getComputedStyle(el)
-  return (cs.boxSizing === 'border-box' && parseFloat(cs.width)) || el.offsetWidth || 0 // svg 沒有 `offsetWidth`
-}
-
 /** 元素連左右外距的版面寬(小數 px):工具列分隔線兩端的 4px 是外距(`ButtonDivider` `mx-1`) */
 export function layoutOuterInlineSize(el: Element): number {
   const cs = getComputedStyle(el)

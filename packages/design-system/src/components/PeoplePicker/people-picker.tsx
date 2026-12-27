@@ -40,7 +40,6 @@ import {
 import type { SelectMenuFilterOption } from '@/design-system/components/SelectMenu/select-menu-option'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
-import { useRowFloor } from '@/design-system/lib/row-floor'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 
 // ── PeoplePicker ────────────────────────────────────────────────────────────
@@ -301,11 +300,8 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
     return stacks && root ? enterRoom(root, stackId, stackOf, findInlineSearchMirror(root)) : undefined
   }, [stackId, stacks, stackOf, searchIn])
   // Merge ref:forward to parent + capture for ResizeObserver
-  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, useRowFloor(ref))
+  const mergedStackRef = useComposedRefs<HTMLDivElement>(stackContainerRef, ref)
 
-  // 頭像堆疊最窄留一個頭像(0、1 位照 md 的大小);表格格子的寬 = 欄寬,不留
-  const stackAvatarPx = !isMulti || surface !== 'form' ? undefined
-    : selectedKeys.length > 1 ? AVATAR_STACK_AVATAR_PX[size] : multiDisplay === 'stack' ? AVATAR_STACK_AVATAR_PX.md : undefined
   // ── mode='view' ────────────────────────────────────────────────────────
   // Default(showDisplayEndIcon=false):裸 PersonDisplay / MultiPersonDisplay(理由:檢視態只顯示值,見 prop docblock)。
   // Opt-in(showDisplayEndIcon=true,2026-05-08 D-path):Field naked wrapper + ItemSuffix ChevronDown,
@@ -346,8 +342,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
         data-field-mode="view"
         aria-label={ariaLabel}
         {...rest}
-        style={stackAvatarPx !== undefined ? fieldWidthStyle(width, rest.style, 1, stackAvatarPx - 13 /* 檢視:沒有框與左內距 */)
-          : fieldWidthStyle(width, rest.style, isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + 0.5 /* 同上,右內距、間隔與箭頭 */)}
+        style={fieldWidthStyle(width, rest.style)}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign)}>
           {isEmpty
@@ -382,7 +377,7 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
         aria-labelledby={labelledBy}
         {...groupAria}
         {...rest}
-        style={fieldWidthStyle(width, rest.style, stackAvatarPx !== undefined ? Number(hasEndIcon) : isMulti && selectedKeys[0] ? undefined : Number(selectedKeys.length > 0) + Number(resolvedMode === 'disabled'), stackAvatarPx)}
+        style={fieldWidthStyle(width, rest.style)}
       >
         <span className={cn('flex-1 min-w-0 inline-flex items-center', nakedCellRowModeAlign, resolvedMode === 'disabled' && 'text-fg-disabled')}>
           {/* 2026-07-14 deep-audit 修:disabled 傳入 → 抑制 Avatar ProfileCard hoverCard + avatar dim
@@ -559,7 +554,6 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
       suggestionsLabel={suggestionsLabel}
       searchHintText={searchHintText}
       width={width}
-      {...({ __stackAvatarPx: stackAvatarPx } as object) /* 內部通道,不進公開型別 */}
       ref={mergedStackRef}
       data-stack-id={stackId}
       size={size}

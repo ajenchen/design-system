@@ -125,7 +125,7 @@ export const STORIES = Object.freeze([
 ])
 /** 寬度掃描(填滿寬):Electronics 105.48 + Food,「+2」34.97 /「+1」33.02px —— 第一版修法在容器 207.5–209.25px 顯示「+2」(其實 Electronics +1 放得下) */
 export const SWEEP = Object.freeze({ story: 'design-system-components-combobox-展示--field-keys-contract', label: '商品分類(浮層內搜尋,可清空)', from: 250, to: 100, step: 0.25 })
-/** 依內容寬的欄位:父層寬改來改去,空間回來就要放回去(K6;第一版修法 192 → 400 停在「Electronics +2」、120 → 400 停在「+3」) */
+/** 放在貼齊內容的外層裡的欄位:外面的寬改來改去,空間回來就要放回去(K6;第一版修法 192 → 400 停在「Electronics +2」、120 → 400 停在「+3」) */
 export const HUG_RESIZE = Object.freeze({ story: 'design-system-components-field-展示--inline-search-yield-width-contract', label: '商品類別(依內容寬,窄容器)', widths: [192, 400, 120, 400], allFitAt: 400 })
 /** 看哪些 story 的上界:import 圖走得到這個檔(OverflowTagList 的唯一實作) */
 const TAG_LIST_SOURCE = 'packages/design-system/src/components/OverflowIndicator/overflow-tag-list.tsx'
@@ -438,7 +438,8 @@ async function resizeRow(page, { label, field, widths, holdFrames, order }) {
     const host = document.querySelector(`[aria-label="${field}"]`)
     if (!host) return { err: `找不到欄位「${field}」` }
     const frame = host.closest('[data-field-mode]') ?? host
-    const parent = frame.parentElement
+    // 貼齊內容的外層自己有上限(max-w-full),改它的寬沒有用:改再外面那一層
+    const parent = frame.parentElement.matches('.w-fit') ? frame.parentElement.parentElement : frame.parentElement
     const raf = () => new Promise((r) => requestAnimationFrame(() => r()))
     const shown = () => {
       const tags = [...frame.querySelectorAll('[data-tag-root]')].filter((t) => t.getClientRects().length && !t.closest('[hidden]')).length
@@ -618,12 +619,13 @@ import { Combobox } from './components/Combobox/combobox'
 const OPTIONS = ['規劃中', '進行中', '待簽核'].map((label) => ({ value: label, label })), VALUE = OPTIONS.map((o) => o.value)
 const root = createRoot(document.getElementById('root'))
 const many = (n, one) => Array.from({ length: n }, (_, i) => one(i))
-const field = (i, width) => <Field key={i}><FieldLabel>{'第 ' + (i + 1) + ' 關狀態'}</FieldLabel><Combobox width={width} options={OPTIONS} value={VALUE} onChange={() => {}} /></Field>
+const one = <Combobox options={OPTIONS} value={VALUE} onChange={() => {}} />
+const field = (i, fit) => <Field key={i}><FieldLabel>{'第 ' + (i + 1) + ' 關狀態'}</FieldLabel>{fit ? <div className="w-fit max-w-full">{one}</div> : one}</Field>
 window.__fields = (n, kind, width) => flushSync(() => root.render(<TooltipProvider><p data-harness-ready>審核條件</p>{kind === 'table'
   ? <>{many(n, (i) => <div key={i} data-column-id="state" style={{ width: 150 }}><Combobox options={OPTIONS} value={VALUE} onChange={() => {}} /></div>)}<div style={{ display: 'grid', gridTemplateColumns: 'auto auto', width: 360 }}>{many(n && 4, (i) => i % 2 ? <Combobox key={i} options={OPTIONS} value={VALUE.slice(0, 1 + i % 3)} onChange={() => {}} /> : field(i))}</div></>
-  : <FieldGroup orientation="horizontal" style={{ width }}>{many(n, (i) => field(i, kind === 'hug' ? 'hug' : undefined))}</FieldGroup>}</TooltipProvider>))
+  : <FieldGroup orientation="horizontal" style={{ width }}>{many(n, (i) => field(i, kind === 'fit'))}</FieldGroup>}</TooltipProvider>))
 window.__fields(0)`
-const BATCH_KINDS = Object.freeze({ mount: '同一組掛上', hug: '同一組、依內容寬,掛上', resize: '同一組改寬', table: '表格格子掛上、同頁有小表單' })
+const BATCH_KINDS = Object.freeze({ mount: '同一組掛上', fit: '同一組、外層貼齊內容,掛上', resize: '同一組改寬', table: '表格格子掛上、同頁有小表單' })
 /** 2 個與 20 個各排版幾次(四種) */
 async function batchLayouts(mutate) {
   const [code, css] = await Promise.all([bundleDsHarness({ root: ROOT, harness: BATCH_HARNESS, harnessName: 'tag-rows-batch.tsx', mutate }), compileDsCss({ root: ROOT, extraSources: [BATCH_HARNESS] })])
@@ -660,10 +662,9 @@ const BATCH_SLACK = 4
 const batchRed = (counts) => Object.keys(BATCH_KINDS).filter((kind) => counts[kind][1] > counts[kind][0] + BATCH_SLACK)
 const batchLine = (counts) => Object.entries(BATCH_KINDS).map(([kind, name]) => `${name} ${BATCH_COUNTS.map((n, i) => `${n} 個 ${counts[kind][i]} 次`).join('、')}`).join(';')
 const BATCH_MUTANTS = Object.freeze([
-  { what: '掛上只認表格', red: ['mount', 'hug'], find: /pendingRows\.size === 0 \|\| !measuresAlone\(list\)/, put: 'pendingRows.size === 0 || !inTableCell(list)' },
-  { what: '掛上不認依內容寬的(修前)', red: ['hug'], find: /\(!!outer && hugs/, put: '(!frame && hugs' },
-  { what: '改寬各看各的', red: ['resize'], find: /standsAlone\(list\) \? \(watchFieldRow \?\?= createTagRowWatcher\(\)\) : /, put: '' },
-  { what: '表格與欄位混成一批', red: ['table'], find: / && inTableCell\(el\) === table/, put: '' },
+  { what: '掛上各算各的', red: ['mount', 'fit', 'table'], find: /joining\.size > 1 \?/, put: 'false ?' },
+  { what: '掛上時外層貼齊內容的各算各的(修前,那時是欄位自己依內容寬)', red: ['fit'], find: /      if \(!entry\) continue\n/, put: "      if (!entry) continue\n      if (each !== el && each.closest('.w-fit')) { joining.set(idOf(each), () => entry); continue }\n" },
+  { what: '改寬各算各的', red: ['resize'], find: /^  run\(stale\)$/m, put: '  for (const one of stale) run(new Set([one]))' },
 ])
 
 async function run({ build }) {
@@ -906,7 +907,7 @@ async function selftest({ build }) {
     }
     // (7) 一起量的對照組:三種各拿掉一個條件,剛好那一種的次數跟著變多
     for (const m of BATCH_MUTANTS) {
-      const counts = await batchLayouts((path, src) => (path.endsWith('overflow-tag-list.tsx') ? replaceOnce(src, m.find, m.put) : src))
+      const counts = await batchLayouts((path, src) => (path.endsWith('lib/hug-room.ts') ? replaceOnce(src, m.find, m.put) : src))
       const red = batchRed(counts)
       if (red.join() !== m.red.join()) bad.push(`(7) ${m.what}:應該剛好紅 ${m.red.join()},得到 ${red.join() || '沒有紅'}(${batchLine(counts)})`)
       else console.log(`(7) ${m.what} → 紅:${batchLine(counts)}`)

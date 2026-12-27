@@ -2,7 +2,6 @@ import * as React from 'react'
 import { useCompositeFieldBlur, useOwnTreeEvents, fieldOpenProps } from '@/design-system/lib/composite-field-focus'
 import { Clock } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import {
@@ -234,9 +233,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
       'aria-errormessage': ariaErrorMessageProp,
       ...props
     },
-    forwardedRef,
+    ref,
   ) => {
-    const ref = useRowFloor(forwardedRef)
     const fieldCtx = useFieldContext()
     // DS 預設字(清除 / 面板名稱 / 此刻 / 確定)經 I18nProvider `time-picker.*` 換;宣告在任何 early return 之前(Rules-of-Hooks)
     const { t } = useI18n()
@@ -350,7 +348,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           ref={ref}
           {...props}
           className={cn(fieldWrapperStyles({ mode: 'view', variant, size, width: fieldWidthVariant(width) }), className)}
-          style={fieldWidthStyle(width, props.style, 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
+          style={fieldWidthStyle(width, props.style)}
           data-field-mode="view"
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30;data-table.spec.md「十一、Cell 單行截斷原則」view 態元件自管 truncation) */}
@@ -380,7 +378,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
           // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段)
           {...readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel: props['aria-label'], labelledBy, id: controlId, aria: readonlyFieldAria(fieldCtx, { describedBy: ariaDescribedByProp, errorMessage: ariaErrorMessageProp, error }) })}
           {...(props as React.HTMLAttributes<HTMLDivElement>)}
-          style={fieldWidthStyle(width, props.style, Number(resolvedMode === 'disabled'))}
+          style={fieldWidthStyle(width, props.style)}
         >
           {/* 截斷必附 tooltip(tooltip.spec.md:30)— 唯讀 / 停用打不開面板,tooltip 是唯一看得到全文的路(同 date-picker.tsx 這一段) */}
           {text}
@@ -447,7 +445,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             // (2026-10-01 前 `{...props}` 在後 → `useFormValidation` getInputProps 帶來的 onKeyDown 整支蓋掉元件的,鍵盤打不開面板)
             {...props}
             {...relayTip(props, tipHandlers)}
-            style={fieldWidthStyle(width, props.style, 1 + Number(showClear))}
+            style={fieldWidthStyle(width, props.style)}
             // 表單欄位名稱掛在可聚焦的觸發欄位(規則 8 以 name 定位、聚焦)
             // 轉型:div 的型別沒有 name(規則 8 = form-validation.spec.md;68d7860d 加,2026-10-14 複查)
             {...(name ? ({ name } as unknown as React.HTMLAttributes<HTMLDivElement>) : null)}

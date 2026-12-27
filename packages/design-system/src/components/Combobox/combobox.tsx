@@ -5,7 +5,6 @@ import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-remo
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ChevronDown, Search } from 'lucide-react'
 import { ProgressRing } from '@/design-system/components/CircularProgress/progress-ring'
-import { useRowFloor } from '@/design-system/lib/row-floor'
 import { cn } from '@/lib/utils'
 import { overlayIndicatorMotion } from '@/design-system/tokens/motion/overlay-indicator-motion'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
@@ -398,7 +397,6 @@ function ReadonlyMultiSelect({
   aria?: ReadonlyFieldAria
 }) {
   const resolvedMode = mode ?? 'readonly'
-  const frameRef = useRowFloor()
   // 唯讀 = 可 Tab、不可開(field-controls.spec.md「Focus 行為」readonly 那段);view / disabled 只帶 id
   const readonlyStop = readonlyTabStopProps(resolvedMode, 'combobox', { ariaLabel, labelledBy, id, aria })
   const emptyDisplay = useFieldEmptyDisplay()
@@ -430,12 +428,11 @@ function ReadonlyMultiSelect({
     }
     return (
       <div
-        ref={frameRef}
         className={cn(fieldWrapperStyles({ mode: 'view', variant, width: fieldWidthVariant(width), size: sz }), hasTags && tagPadding[sz],
           // wrap 幾何跟 edit / readonly / disabled 全 mode 一致(2026-09-15 補漏):items-start + 同一個內距公式 + 高度放開,
           // 否則 view 態 wrap 的 tag 會被固定的 h-field-* 裁掉;第一行 y 仍 = 單行 y(field.spec.md「Control area:Inline vs Block」中線錨在 field-height/2)。
           hasTags && wrap && cn('items-start', tagPaddingY[sz]), className)}
-        style={fieldWidthStyle(width, hasTags ? { paddingRight: 'var(--field-px)', ...(wrap ? { height: 'auto' } : undefined) } : undefined, hasTags ? undefined : 0.5 /* 檢視:沒有框與左內距,只有右內距、間隔與箭頭 */)}
+        style={fieldWidthStyle(width, hasTags ? { paddingRight: 'var(--field-px)', ...(wrap ? { height: 'auto' } : undefined) } : undefined)}
         data-field-mode="view"
       >
         {hasTags ? (
@@ -456,7 +453,6 @@ function ReadonlyMultiSelect({
   // 唯讀時焦點停在外框:「不限」放不下時由外框當提示的觸發點(TruncatedText `host`)
   const frame = (unrestrictedText?: React.ReactElement) => (
     <div
-      ref={frameRef}
       className={cn(fieldWrapperStyles({ mode: resolvedMode, variant, width: fieldWidthVariant(width), size: sz }), hasTags && tagPadding[sz],
         // 欄位外框就是 Tag 列的容器(ComboboxTagStack bare):TAG_ROW_CONTAINER_CLASS(`relative` =「+N」量尺的定位容器、
         // `isolate` = Tag 的疊放值只在這一列裡比;OverflowTagList 檔頭)。換行時不經 OverflowTagList 的單行路徑,沒有疊放值也沒有量尺
@@ -472,7 +468,7 @@ function ReadonlyMultiSelect({
         //(2026-09-29 全站掃出);停用的欄位整塊都是禁止符號(field-controls.spec.md「游標指引」disabled → cursor-not-allowed)
         resolvedMode === 'disabled' && '[&_*]:cursor-not-allowed',
         className)}
-      style={fieldWidthStyle(width, { gap: GAP, paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags && !wrap ? undefined : Number(resolvedMode === 'disabled'))} data-field-mode={resolvedMode}
+      style={fieldWidthStyle(width, { gap: GAP, paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) })} data-field-mode={resolvedMode}
       aria-disabled={resolvedMode === 'disabled' ? true : undefined} {...readonlyStop}>
       {hasTags ? (
         <ComboboxTagStack value={value} options={options} tagSize={sz} wrap={wrap}
@@ -503,8 +499,6 @@ function ReadonlyMultiSelect({
 // target);唯本處 actionable drop。
 type ComboboxInternalProps = ComboboxProps & {
   __triggerRef?: React.Ref<HTMLDivElement>
-  /** PeoplePicker 頭像堆疊填滿寬、固定寬時:最窄寬除了右側的圖示,還留得住一個頭像(px)。依內容寬的由分寬那一支給,不傳 */
-  __stackAvatarPx?: number
 }
 
 // Tag × 移除後的焦點接力(combobox.spec.md「Tag 操作」個別移除):全 DS 一支 lib/collection-removal-focus.ts `focusAfterCollectionRemoval`
@@ -537,7 +531,6 @@ function CustomCombobox({
   defaultOpen = false,
   onOpenChange,
   __triggerRef,
-  __stackAvatarPx,
   tagRenderer,
   renderHiddenTag,
   tagWrapperClassName,
@@ -601,7 +594,7 @@ function CustomCombobox({
   // `searchIn='trigger'` 但沒開搜尋:沒有搜尋框,焦點留在欄位本身 → 同一份關係寫在欄位上(combobox.spec.md「A11y 預設」)。
   // 清單收起時 aria-controls 還給浮層 id:那是 JSX 寫的固定值,拿掉之後 React 不會補回來。
   const fieldRef = React.useRef<HTMLDivElement>(null)
-  const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, useRowFloor(__triggerRef))
+  const setFieldRef = useComposedRefs<HTMLDivElement>(fieldRef, __triggerRef)
   const onFieldActiveOptionChange = React.useCallback((active: CommandActiveOption | undefined) => {
     applyListboxRelation(fieldRef.current, active)
     if (!active) fieldRef.current?.setAttribute('aria-controls', listboxId)
@@ -753,7 +746,7 @@ function CustomCombobox({
         // 2026-05-06 v13.3 SSOT retire:per-control `open && 'border-primary'` 移除。Field default
         // 統一處理 — 自己的浮層開著(data-field-open)= focus = 藍;2026-07-04 Q1:error 亦收進 error variant。
         className)}
-      style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) }, hasTags && !wrap && __stackAvatarPx === undefined ? undefined : 1 + Number(showClear) + Number(!!loading) + (hasTags && lastRemovable && !tagRenderer ? 1.17 : 0) /* 換行時不分寬,自己留最窄的標籤:內距、一個字與 × */, __stackAvatarPx)}
+      style={fieldWidthStyle(width, { paddingRight: 'var(--field-px)', ...(wrap && hasTags ? { height: 'auto' } : undefined) })}
       data-field-mode="edit" data-error={error ? '' : undefined}
       // 「自己的浮層開著」的記號(外框維持聚焦的樣子):外框自己掛、寫在 consumer 的 data-* 之後(lib/composite-field-focus.ts 檔頭「誰掛記號」)
       {...fieldOpenProps(open)}

@@ -202,8 +202,8 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 
 | width | 行為 | 何時用 |
 |-------|------|--------|
-| `fill`(default)| `w-full` 填滿容器 — 原行為,零回歸 | form 表單直欄(欄位左緣對齊)、DataTable cell |
-| `hug` | `w-fit max-w-full` 依內容收縮 | 一行裡看得到框的下拉(工具列、標題旁的狀態);平常像純文字、點了才變輸入框 → `InlineEdit`,撐滿,見 `../InlineEdit/inline-edit.spec.md`【分界為 AI 推導 2026-12-22】 |
+| `fill`(default)| `w-full` 填滿容器 — 原行為,零回歸 | 表單一律用它,標題在上或在左都是【AI 推導 2026-12-27】;DataTable cell |
+| `hug` | `w-fit max-w-full` 依內容收縮 | 跟別的東西排在同一行、值很短、不需要跟上下的欄位對齊時(例:標題下方那一排的類型與狀態、工具列的版本選擇)【AI 推導 2026-12-27】;平常像純文字、點了才變輸入框 → `InlineEdit`,撐滿,見 `../InlineEdit/inline-edit.spec.md`【分界為 AI 推導 2026-12-22】 |
 | 數字(px)| 固定寬:行內 `width: Npx` + `max-w-full`(cva `fixed`,窄容器裡仍不超出容器) | 工具列 / 篩選列 / 併排欄位組(FieldControlGroup)裡「要固定寬」的那一格,例如國碼下拉 88、篩選欄位 160 |
 
 **定義(user verbatim)**:hug 寬 = value 寬 + 其中各元素寬 + 彼此間距 + field 內部 padding —— **框線、互動、樣式全部不變,只有寬度變**(就是一般 field 把寬度改 hug)。`max-w-full` 保證窄容器不溢出(`min-w-0` + truncate 照常)。
@@ -218,13 +218,19 @@ Field 家族 wrapper 的寬度軸,與 mode / variant / size / error 全部正交
 | Textarea | 不收(多行輸入一律撐滿) |
 
 - **實作只有一份**:所有收 `width` 的控件一律經 `field-wrapper.tsx` 的 `fieldWidthVariant` / `fieldWidthStyle`。Input / NumberInput / LinkInput 的 HTML 原生 `width` / `height` 已從型別拿掉(對文字輸入沒有作用,寫了不報錯也不生效)。這兩支沒有公開出口:產品自己寫的控件,寬度由產品給在自己的外框上。
-- **裝好幾個值的欄位不收 `hug`**(Combobox、PeoplePicker 多選;2026-12-27 使用者有條件同意,條件是更貼近最佳實務;Element Plus 的 Select 從 2.5.0 起預設也是整排寬 <https://element-plus.org/en-US/component/select>):值有幾個會變,放不下又要收成「+N」,依內容寬就有時貼齊內容、有時不貼齊。寫 `width="hug"` 型別會報錯;執行時還是拿到(JavaScript、繞過型別)就當 `fill`。工具列、並排時給數字;要靠內容決定寬的那一塊,欄位照樣寫 `fill`,由外層收縮。
-- **標題旁邊放一小排欄位**:標題寫 `flex-1 min-w-40`,裝欄位的那一排寫 `min-w-0`、不寫 `flex-1`:標題先讓到 160,欄位才收,整排不凸出。那一排寫了 `flex-1` 就跟標題平分,標題還有得讓時欄位已經收成「+N」;短標題寫 `shrink-0` 才不會被壓短。一排裡誰讓多少由使用端這樣寫,欄位自己只說「最少放得下最寬的一個加『+N』」,不看旁邊是誰。多選給數字寬最穩【AI 判斷 2026-12-27,待使用者確認】。
-- **`hug` 何時不用**:form 直欄(fill 對齊)、DataTable cell(naked 已 `!h-full` 滿格,cell 寬由 column 管)
+- **裝好幾個值的欄位不收 `hug`**(Combobox、PeoplePicker 多選)【AI 推導 2026-12-27;Element Plus 的 Select 從 2.5.0 起預設也是整排寬 <https://element-plus.org/en-US/component/select>】:值有幾個會變,放不下又要收成「+N」,依內容寬就有時貼齊內容、有時不貼齊。寫 `width="hug"` 型別會報錯;執行時還是拿到(JavaScript、繞過型別)就當 `fill`。工具列、並排時給數字;要靠內容決定寬的那一塊,欄位照樣寫 `fill`,由外層收縮。
+- **`hug` 何時不用**:表單(上表 `fill`)、DataTable cell(naked 已 `!h-full` 滿格,cell 寬由 column 管)
 - **欄位內搜尋讓位不改欄寬**:可搜尋欄位打開時,用文字畫的值讓位給搜尋框,原本的寬留在那一格 —— hug 欄位打開前後、打的字沒超過那段值之前欄寬不變,打的字比值寬才跟著長。單選、多選(只選「不限」、PeoplePicker 多人只選 1 位的名字)同一條(規則 `../SelectMenu/select-menu-unrestricted.spec.md`「欄位顯示」、`../PeoplePicker/people-picker.spec.md` §C;單選實作 `../Select/select.tsx` `CustomSelectTriggerContent`;閘 `scripts/gates/browser/searchable-field-keys-invariant.mjs`)。
 - **多選文字標籤不縮成只剩「+N」**:可見數量的是「全部攤開」那一刻的寬,不受上一次決定影響 —— 三顆放得下就三顆都在,容器(`max-w-full`)真的放不下才收進「+N」;父層再變寬就放回去(規則 `../Combobox/combobox.spec.md`「單行溢出」;閘 `scripts/gates/browser/tag-overflow-room-invariant.mjs`)。
-- **hug 旁邊有長標題時,外框最窄 = 內距 + 框 + 間距 + 縮不了的東西**(圖示、頭像、轉圈、清除鈕與其他尾端鈕、箭頭;2026-12-26,BL-1350、BL-1377):字可以縮到剩省略號、不折行,箭頭不跑到框外。元件把零件數交給 `fieldWidthStyle`,寫成變數 `--field-min`、由三種寬度的 class 取用,不量測;填滿寬與固定寬同一個下限,固定寬本來就更小時照固定寬(BL-1381;同一支閘的 fields-fill-beside-title);每個零件連間隔算 24px,大尺寸(圖示 20)算 28px;沒畫出來的不算,輸入框尾端沒有東西時只留內距與框(有前置圖示時再留圖示)。檢視態帶箭頭的(`showDisplayEndIcon`)沒有框與左內距,只留右內距、間隔與箭頭。標題照 `../../patterns/action-bar/action-bar.spec.md`「搜尋框 / 標題」寫 `flex-1` 加下限時,欄位本來就完整。換行的多選(`wrap`)同一條,編輯時再留最窄的標籤(內距、一個字與 ×)。使用端自己寫的 `min-w-*` 或 `style.minWidth` 勝過這個下限;自己寫的最大寬比這個下限還小時,以下限為準(CSS 的 `min-width` 勝過 `max-width`),要更窄就連 `min-width` 一起寫。自己畫選中內容的下拉,那段內容的寬不算進下限。沒有標籤的欄位包在另一排裡、那一排寫了 `min-w-0` 時,`../../lib/row-floor.ts` 的 `useRowFloor` 把那一排的下限換成裡面東西的下限加起來(不超過它沒被壓時的寬),標題改讓(BL-1372;同一支閘的 fields-in-row);那一排寫了別的下限、或寫 `overflow` 自己要裁切就不動。使用端仍應照「搜尋框 / 標題」替那一排寫明確下限(例 `min-w-24`)。有標籤的多選由 `../../lib/hug-room.ts` 分寬(閘 `scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs` fields-beside-title)。
-- **那一排不凸出,比箭頭留在框裡優先**【AI 推導】(BL-1374;`../../lib/row-floor.ts` 的 `--field-room`):下限最多到整排扣掉間隔與旁邊壓到底還佔的寬 —— 能一路縮到 0 的標題(寫了截斷或 `min-w-0`)不佔;按鈕(包一層也算)、不折行的字、別的欄位、寫了 `min-w-40` 這類下限的標題照它們最窄的寬算,外距與直接寫在排裡的字也算。扣完剩下的比下限還窄時,欄位只拿剩下的寬,箭頭可能出框;按鈕加欄位自己的內距就已經比整排寬時才會凸出(跟 0.1.0-beta.167 一樣)。標題旁邊是一塊可以換行的(`flex-wrap`)、裡面直接放依內容寬的欄位時,標題先讓到 160px(本來就比較短的留它自己的寬,自己寫了更大 `min-width` 的照它),那一塊最寬到剩下的寬:欄位先換行,一行還放不下才收成「+N」;內容少時那一塊跟內容一樣寬。收到最少(「+N」與箭頭、按鈕自己的寬)還放不下,標題才再往下讓。使用端在那一塊自己寫的 `max-w-*` 照樣勝過;寫 `min-w-0` 不會讓它提早收(`field.css` 讀 `../../lib/hug-room.ts` 量的 `--field-block`)。
+- **一排怎麼分寬由使用端決定,欄位只保證給它多寬就完整顯示多少**【AI 推導 2026-12-27】:欄位不看旁邊放了什麼。標籤與多人欄跟外層說「最少放得下最寬的一個加『+N』」,外層照這個留位;真的更窄時,欄位照樣壓得更窄,不把那一排撐出去。分到的寬裡,標籤與頭像放不下的收成「+N」,不切半、不壓箭頭(`../Combobox/combobox.spec.md`「單行溢出」);收了幾個都一樣跟外層要「全部露出來」的寬,露幾個不會回頭改分到的寬。使用端怎麼寫:
+  - 標題預設先縮到 160px;標題本來就比 160px 短時,留它自己的寬,欄位先把標籤收進「+N」(AI 建議、user 2026-12-26 看過圖採納,原話「這兩件都可以嗎？可以」)。由使用端寫:
+    - 會長的標題 → `flex-1 min-w-40`(`../../patterns/action-bar/action-bar.spec.md`「搜尋框 / 標題」)。
+    - 已知很短的標題 → `shrink-0`,不寫 `min-w-40`(寫了會被撐到 160px)。
+    - 沒寫的標題,元件不再替它保 160px【AI 推導 2026-12-27,待使用者確認】。
+  - 標題旁邊放一小排欄位 → 標題照上面寫,裝欄位的那一排寫 `min-w-0`、不寫 `flex-1`:標題先讓到 160,欄位才收,整排不凸出。**兩邊要一起寫**:只寫小排的 `min-w-0`、標題只有 `min-w-0 truncate`,標題會被壓得比 0.1.0-beta.167 窄,右邊還空一塊。那一排寫了 `flex-1` 就跟標題平分,標題還有得讓時欄位已經收成「+N」;多選給數字寬最穩【AI 推導 2026-12-27,待使用者確認】。
+  - 旁邊有填滿寬的欄位時,固定寬那一欄 → 一起寫 `shrink-0`;只寫 `width={160}` 會被壓到 114(0.1.0-beta.167 也一樣)【AI 推導 2026-12-27】。
+  - 兩組檢視的標籤或人員並排 → 各自外面包一層、給寬;兩組會平分寬,不給寬時放得下也可能收成「+N」【AI 推導 2026-12-27】。
+  - 並排的水平表單欄 → 每一欄都寫 `flex-1 min-w-0`。都不寫寬時,寬由內容決定,多選欄會比 0.1.0-beta.167 少露 1–2 個;寫了之後量 2,160 格,沒有一格變少【AI 推導 2026-12-27】。
 - Benchmark(M22):shadcn v4 SelectTrigger 預設 `w-fit`(https://github.com/shadcn-ui/ui/blob/8a3536678a528cc012b9e62484290e79d0be410f/apps/v4/registry/new-york-v4/ui/select.tsx#L39)/ Radix Select Trigger intrinsic sizing(https://www.radix-ui.com/primitives/docs/components/select)
 
 ## Focus 行為

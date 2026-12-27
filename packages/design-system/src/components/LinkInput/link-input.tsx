@@ -5,13 +5,12 @@
 // - 截斷 + 提示:patterns/element-anatomy/truncated-text `TruncatedText`(tooltip.spec.md「截斷文字」)
 // - 命中區:ds-canonical/references/hit-area-canonical.md 一-4「懸停回饋形狀 ≡ 命中區」(圖示在連結裡)
 // - 新分頁預告的換字管道:lib/i18n/i18n-context `useI18n`(componentKey `link-input`,鍵 `opensInNewTab`;lib/i18n/README.md 表)
-import { useRowFloor } from '@/design-system/lib/row-floor'
 import * as React from 'react'
 import { Pencil, type LucideIcon } from 'lucide-react'
 import type { VariantProps } from 'class-variance-authority'
 import { cn, lineClampClass } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
-import { fieldWrapperStyles, fieldFloorClass, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
+import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -421,7 +420,6 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
 
     // Merge refs
     const setRef = useComposedRefs<HTMLInputElement>(inputRef, ref)
-    const frameRef = useRowFloor()
 
     // 2026-05-16 audit codex Round 6:capture rAF + cancel on unmount(defensive hygiene)
     const focusRafIdRef = React.useRef<number>(0)
@@ -600,8 +598,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         <div
           // readonly:整個外殼開連結(見 renderLinkAnchor;`relative` = 延伸範圍到外殼為止)
           className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, size, width: fieldWidthVariant(width) }), resolvedMode === 'readonly' && !linkHitAreaFromHost && 'relative', className)}
-          ref={frameRef}
-          style={fieldWidthStyle(width, undefined, 0)}
+          style={fieldWidthStyle(width)}
           // 與編輯態的 input 同一個 id:FieldLabel 的 <label for>、錯誤摘要的 #id 連結換成唯讀 / 停用外殼後照樣指得到(BL-414)
           id={controlId}
           data-field-mode={resolvedMode}
@@ -630,14 +627,13 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     if (showLink) {
       return (
         <div
-          ref={frameRef}
           // 2026-07-05 D4:link 顯示分支同樣接 error(errorProp / fieldCtx.invalid)紅框,
           // 否則 <Field invalid> 下 link state 完全無 error 呈現
           // 框裡 Pencil 以外都開連結(2026-11-06 user「照①乙②b」,link-input.spec.md「Link 狀態」):連結延伸鋪滿外框(含看得見的 1px 邊框,
           // 見 renderLinkAnchor `coverBorder`),游標 = 連結的手形;Pencil(ItemInlineAction 自己 `relative`)畫在上面 = 滑鼠唯一的編輯入口。
           // 2026-09-26 – 11-06 這裡是「外框空白處 = 按 Pencil」(文字游標 + onClick 進編輯)。外框滑過變深是 Field 家族共用外觀,照留(變色的地方點得開)。
           className={cn(fieldWrapperStyles({ mode: 'edit', variant: resolvedVariant, size, error, width: fieldWidthVariant(width) }), 'relative', className)}
-          style={fieldWidthStyle(width, undefined, 1)}
+          style={fieldWidthStyle(width)}
           id={controlId}
           data-field-mode="edit"
           data-error={error ? '' : undefined}
@@ -680,12 +676,11 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     }
 
     // edit — text input mode（正在編輯、無值、或格式錯誤）
-    const sized = fieldWidthStyle(width, undefined, Number(showClear))
+    const sized = fieldWidthStyle(width)
     // 包在 Field 裡(說明由 Field 的錯誤區畫)、或表格格(naked,不畫說明):只有框,DOM 跟修前一樣
     const inColumn = !registerControlError && resolvedVariant !== 'naked'
     const inputFrame = (
       <div
-        ref={inColumn ? undefined : frameRef}
         className={cn(
           fieldWrapperStyles({ mode: 'edit', variant: resolvedVariant, size, error, width: fieldWidthVariant(width) }),
           // 打字狀態的整個外框都是輸入處:文字游標 + 點內距 / 邊框就聚焦 input(同 Input / NumberInput;待辦總帳 N53③,
@@ -756,7 +751,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 不用 Fragment 讓說明當框的兄弟 —— 放在有 gap 的 flex 容器裡,容器的 gap 會疊進框與說明之間(實測展示頁 16 / 12px 疊成 20 / 16px)。
     // 說明本身 = Field 家族同一個 FieldError(字級 / 顏色 / role="alert")。
     return (
-      <div ref={frameRef} className={cn('flex flex-col gap-1', fieldFloorClass, typeof width === 'number' ? 'max-w-full' : 'w-full')} style={sized}>
+      <div className={cn('flex flex-col gap-1 min-w-0', typeof width === 'number' ? 'max-w-full' : 'w-full')} style={sized}>
         {inputFrame}
         {errorLineText != null && <FieldError id={standaloneErrorId}>{errorLineText}</FieldError>}
       </div>
