@@ -1202,7 +1202,8 @@ async function ownLines(scale, code) {
     await untilLinesStill(p)
     if (Math.abs(await p.evaluate(() => devicePixelRatio) - scale) > 0.01) throw new StoryRenderInstrumentError(`L:縮放 ${scale} 沒套上`)
     const spots = await p.evaluate(() => [...document.querySelectorAll('[data-line]')].map((el) => ({
-      name: el.dataset.line, way: el.dataset.way, el: el.querySelector('[data-action-divider] > *, [data-sidebar="group"] + [data-sidebar="group"]') ?? [...el.querySelectorAll('*')].at(-1),
+      name: el.dataset.line, way: el.dataset.way, // 畫線的那個元素自己:帶分隔線底色的,側欄那條是第二個分組的偽元素(貼著它的頂)
+      el: el.querySelector('.bg-divider, [data-sidebar="group"] + [data-sidebar="group"]'),
     })).concat([...document.querySelectorAll('[data-steps-connector]')].map((el) => ({ name: `步驟 ${el.dataset.stepsConnector === 'vertical' ? '直' : '橫'}`, way: el.dataset.stepsConnector === 'vertical' ? 'down' : 'across', el })))
       .map(({ name, way, el }) => { const b = el.getBoundingClientRect(); return { name, way, x: way === 'across' ? b.left + b.width / 2 : b.left, y: way === 'across' ? b.top : b.top + b.height / 2 } }))
     const { data } = await (await p.context().newCDPSession(p)).send('Page.captureScreenshot', { format: 'png' })
