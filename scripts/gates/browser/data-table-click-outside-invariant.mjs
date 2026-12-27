@@ -3,6 +3,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「filter 套用 → filtered-out 的 selected rows 預設清掉」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「**格子內容自己改高**(格子裡展開明細、圖片晚載入、多行輸入框打字)也不經 render」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「剛捲完就藏起來也一樣:再出現時照當下的位置畫列」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「不量、不夾,列高沿用藏之前的;再出現時才重量」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「再出現的第一格就是對的樣子」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「虛擬捲動的表看掛著的列:列比寫回的 min-height 高才重量,捲動中只量新掛上的列」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#三、三區域架構 「只重量那一列,編輯時撐高的列縮回」
@@ -2245,6 +2246,17 @@ const SOURCE_ROWS = [
       }
       return [seen.every(([, at, now, moved, tall, short, spare]) => now === at && moved === 0 && short < tall && Math.abs(spare) <= 2), seen.map(([name, at, now, moved, tall, short, spare]) => `${name} ${at}→${now}、捲動事件 ${moved}、總高 ${tall}→${short}(列底下多 ${spare})`).join(';')]
     } },
+  { id: 'Q-again-hidden', group: 'jump', show: 'again-both', what: '左右都釘的換行表捲到最底,藏起來(分頁籤切走),藏著時換一份一樣的資料,再打開 → 位置不動;藏著時換成短的 → 打開後列跟著變矮',
+    run: async ({ page, d }) => {
+      const read = () => page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); return [box.scrollTop, box.scrollHeight] })
+      const hidden = async (short) => { for (const step of [() => { document.querySelector('#before').parentElement.style.display = 'none' }, short ? () => window.__again(true) : () => window.__again(false), () => { document.querySelector('#before').parentElement.style.display = '' }]) { await page.evaluate(step); await d.settle() } }
+      await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate(() => window.__show('again-both')); await d.settle()
+      await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 1e6 }); await d.settle()
+      const [at, tall] = await read(); if (at < 100) throw new InstrumentError(`沒有捲到底(位置 ${at})`)
+      await hidden(false); const [now] = await read()
+      await hidden(true); const [, short] = await read()
+      return [now === at && short < tall, `位置 ${at}→${now};換成短的,總高 ${tall}→${short}`]
+    } },
   { id: 'Q-width-ground', group: 'width', show: 'ground-width', what: '深色、底色跟著容器的寬換的表:旁邊的欄一次次變寬變窄 → 墊在下面的底色每次都跟剛掛上時一樣',
     run: async ({ page, d }) => {
       const ground = () => ['[data-datatable-hscroll]', '.dtScrollBackdrop', '.dtHeaderBand'].map((q) => { const el = document.querySelector(q), y = el && getComputedStyle(el); return y && `${y.backgroundColor}/${y.getPropertyValue('--dt-surface')}` }).join(' ')
@@ -2433,10 +2445,12 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /held = 0; ro\.observe\(el\)/, 'held = 0') },
   { id: 'unmounted-rows-watched', group: 'jump', what: '卸下來的列還看著:它的大小在同一輪變 0,瀏覽器送不到(修前)', file: ROW_HEIGHT_WATCH, red: ['Q-drag-width-quiet'],
     apply: (src) => replaceOnce(src, /for \(const row of seen\) if \(!row\.isConnected\) drop\(row\)/, '') },
-  { id: 'rows-not-held-open', group: 'jump', what: '全部重量列高時沒有先撐住內容:內容變矮的那一刻,捲在最底的位置被往上夾(修前)', file: DATA_TABLE, red: ['Q-again-bottom'],
+  { id: 'rows-not-held-open', group: 'jump', what: '全部重量列高時沒有先撐住內容:內容變矮的那一刻,捲在最底的位置被往上夾(修前)', file: DATA_TABLE, red: ['Q-again-bottom', 'Q-again-hidden'],
     apply: (src) => replaceOnce(src, /const heldOpen = full && container\.style\.height === ''/, 'const heldOpen = false') },
-  { id: 'rows-stay-held-open', group: 'jump', what: '量完沒有放掉撐住的高:換成短的資料,列底下留一大塊空白', file: DATA_TABLE, red: ['Q-again-bottom'],
+  { id: 'rows-stay-held-open', group: 'jump', what: '量完沒有放掉撐住的高:換成短的資料,列底下留一大塊空白', file: DATA_TABLE, red: ['Q-again-bottom', 'Q-again-hidden'],
     apply: (src) => replaceOnce(src, /if \(heldOpen\) container\.style\.minHeight = ''/, '') },
+  { id: 'hidden-heights-taken', group: 'jump', what: '藏著時每一列量到的 0 當成真的高寫回去:打開的那一刻內容變矮,位置被往上夾(修前)', file: DATA_TABLE, red: ['Q-again-hidden'],
+    apply: (src) => replaceOnce(src, /const hidden = heights\.every\(\(h\) => h === 0\)/, 'const hidden = false') },
   { id: 'ground-never-resumes', group: 'width', what: '放開之後沒有接回來:第二次改寬就跟不上', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet', 'Q-width-ground'],
     apply: (src) => replaceOnce(src, /sync\(\); size\.observe\(watched\(\)\)/, 'sync()') },
   { id: 'paged-frame-has-box', group: 'paged', what: '分頁列不在時外面那一層有自己的盒子,量高時跳過它(BL-1370 修前;那一層的框也佔高,旁邊那張算少 2)', file: DATA_TABLE, red: ['W-paged-outside', 'W-paged-first-frame', 'W-paged-above'],

@@ -4840,11 +4840,15 @@ function DataTableInner<TData extends RowData>(
       const cur = next.get(idx)
       if (cur == null || h > cur) next.set(idx, h)
     }
+    // 整張表藏著(分頁籤切走,父層 `display: none`):每一列都量到 0,不是真的 0 → 不採用,沿用藏之前的;再出現時寬從 0 變回來,會重量(lib/row-height-watch.ts)。
+    // 修前藏著時換資料,列寫著的高全變 0,打開的那一刻內容變矮,捲在最底的位置就被往上夾
+    const hidden = heights.every((h) => h === 0)
     // 還原之前記:此刻的排版就是剛量的那一份,連格子內容的高一起讀,不多一次重排
-    rowHeightWatchRef.current?.track(els, heights, next, rowHeightWatchInputRef.current.standard)
+    if (!hidden) rowHeightWatchRef.current?.track(els, heights, next, rowHeightWatchInputRef.current.standard)
     // 同步還原 —— 一定要在讓出這一幀之前做完,否則 ResizeObserver 會觀測到「高度歸零又長回來」。
     els.forEach((el, i) => { el.style.minHeight = saved[i] })
     if (heldOpen) container.style.minHeight = ''
+    if (hidden) return
     if (next.size === prev.size && [...next].every(([k, v]) => Math.abs((prev.get(k) ?? -1) - v) < 0.5)) return
     sharedRowHeightsRef.current = next // 同一次重畫裡後面再量一次的(離開編輯),接著這一份算,不蓋掉
     setSharedRowHeights(next)
