@@ -102,6 +102,42 @@ export interface InputProps
   allowOverLimit?: boolean
 }
 
+// ── 放不下的值,滑過看全文 ──
+type TipHandlers = Record<string, ((event: React.SyntheticEvent) => void) | undefined>
+const TIP_EVENTS = ['onPointerMove', 'onPointerLeave', 'onPointerDown', 'onClick', 'onFocus'] as const
+/**
+ * 提示的觸發點放在這裡,不包住輸入框:編輯中用不到提示,包著的話每個輸入框打開、每打一個字都多算一層(200 個改值 4 → 16 毫秒);
+ * 編輯、唯讀切換時,拿掉或補上包的那一層又會讓輸入框重掛,焦點與選取都掉。Radix 交給觸發點的 ref 與事件,由這裡轉給輸入框
+ */
+const TipAnchor = /* @__PURE__ */ React.forwardRef<HTMLElement, { input: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers>; 'data-state'?: string }>(({ input, handlers, 'data-state': state = '', ...tip }, ref) => {
+  React.useImperativeHandle(ref, () => input.current!)
+  React.useLayoutEffect(() => {
+    handlers.current = tip as TipHandlers
+    input.current?.setAttribute('data-state', state)
+  })
+  React.useLayoutEffect(() => {
+    const el = input.current
+    return () => { handlers.current = {}; el?.removeAttribute('data-state') }
+  }, [input, handlers])
+  return null
+})
+/** 量輸入框的值放不放得下(唯讀、停用),放不下過才掛提示、之後一直留著(收起來時照樣淡出) */
+const ValueTip = ({ locked, text, input, handlers }: { locked: boolean; text: string | null; input: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }) => {
+  const { ref, isTruncated } = useTruncated<HTMLElement>({ measure: (el) => locked && el.scrollWidth > el.clientWidth, deps: [locked && text] })
+  React.useLayoutEffect(() => { ref.current = input.current }) // 量的是輸入框自己;`useTruncated` 在這之後才讀
+  const open = locked && isTruncated
+  // 掛上那一次先壓住,下一次才放開:提示照這個認出自己是「截斷才出」的,外層已經有提示時讓位(tooltip.tsx `yields`)
+  const [mounted, setMounted] = React.useState(false), [ready, setReady] = React.useState(false)
+  if (open && !mounted) setMounted(true)
+  React.useLayoutEffect(() => { if (mounted) setReady(true) }, [mounted])
+  return mounted ? (
+    <Tooltip open={ready && open ? undefined : false}>
+      <TooltipTrigger asChild><TipAnchor input={input} handlers={handlers} /></TooltipTrigger>
+      <TooltipContent>{text}</TooltipContent>
+    </Tooltip>
+  ) : null
+}
+
 // ── Component ───────────────────────────────────────────────────────────────
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
@@ -198,12 +234,13 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // 密碼不出提示、純顯示也不畫明文(input.spec.md「密碼不外露」)
     const isMasked = props.type === 'password'
     const isLockedValue = !isEditable && displayValue != null && !isMasked
-    const { ref: truncationRef, isTruncated } = useTruncated<HTMLInputElement>({
-      measure: (el) => isLockedValue && el.scrollWidth > el.clientWidth,
-      deps: [isLockedValue ? displayValue : null, showDisplaySpan],
-    })
-    const valueTruncated = isLockedValue && isTruncated
-    const setRef = useComposedRefs<HTMLInputElement>(innerRef, truncationRef, ref)
+    // 唯讀過才掛(編輯中的輸入框用不到),之後一直留著
+    const [everLocked, setEverLocked] = React.useState(isLockedValue)
+    if (isLockedValue && !everLocked) setEverLocked(true)
+    const tipHandlers = React.useRef<TipHandlers>({})
+    const setRef = useComposedRefs<HTMLInputElement>(innerRef, ref)
+    const [everEnds, setEverEnds] = React.useState(!!endAction)
+    if (endAction && !everEnds) setEverEnds(true)
     const frameRef = useRowFloor()
 
     // 字數計數(Field/field-count.tsx;規則 field-controls.spec.md「字數計數」):只在有輸入元素的框顯示(純顯示 / 表格格不顯示)。
@@ -296,53 +333,51 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         aria-busy={loading || undefined}
       >
         {startSlot}
-        {/* 唯讀 / 停用的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText,輸入框本身就是觸發點。
-            一律包著、平常壓住不開(同 TruncatedText):模式切換時輸入框不重掛。讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
-        <Tooltip open={valueTruncated ? undefined : false}>
-          <TooltipTrigger asChild>
-            <input
-              ref={setRef}
-              type="text"
-              // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
-              id={charCount.controlId}
-              aria-labelledby={inputLabelledBy}
-              value={resolved}
-              // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
-              maxLength={allowOverLimit ? undefined : maxLength}
-              // 送出時算錯(useFormValidation 讀它;值 = 「超過上限 N 字」那一句)
-              data-over-limit={overLimit.submitMarker}
-              readOnly={resolvedMode === 'readonly'}
-              disabled={resolvedMode === 'disabled'}
-              aria-invalid={resolvedError || undefined}
-              aria-required={fieldCtx?.required || undefined}
-              aria-describedby={ariaDescribedBy}
-              aria-errormessage={ariaErrorMessageProp ?? (resolvedError ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined)}
-              className={cn(
-                bareInputStyles,
-                resolvedMode === 'disabled' && 'text-fg-disabled placeholder:text-fg-disabled cursor-not-allowed',
-                // hug:input 本身 field-sizing:content(Chrome 123+ / Safari 17.4+),寬度跟 value 文字寬。
-                // w-auto 關掉預設 w-full;min-w-0 讓 flex shrink 不卡住。
-                hug && 'field-sizing-content w-auto min-w-0',
-              )}
-              {...props}
-              // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
-              placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}
-              // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
-              // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
-              onChange={(e) => {
-                setResolved(e.target.value)
-                overLimit.onChange()
-                props.onChange?.(e)
-              }}
-              // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
-              onBlur={(e) => {
-                onBlurProp?.(e)
-                overLimit.onBlur()
-              }}
-            />
-          </TooltipTrigger>
-          <TooltipContent>{displayValue}</TooltipContent>
-        </Tooltip>
+        <input
+          ref={setRef}
+          type="text"
+          // 開了計數又沒有 id(單獨用、使用端沒給)時,計數 hook 自動給一個(播報以 id 找輸入元素);其餘 = inputId
+          id={charCount.controlId}
+          aria-labelledby={inputLabelledBy}
+          value={resolved}
+          // 上限:預設交給原生(打到上限擋住);可以超打時不交給原生,超過由 overLimit 報錯
+          maxLength={allowOverLimit ? undefined : maxLength}
+          // 送出時算錯(useFormValidation 讀它;值 = 「超過上限 N 字」那一句)
+          data-over-limit={overLimit.submitMarker}
+          readOnly={resolvedMode === 'readonly'}
+          disabled={resolvedMode === 'disabled'}
+          aria-invalid={resolvedError || undefined}
+          aria-required={fieldCtx?.required || undefined}
+          aria-describedby={ariaDescribedBy}
+          aria-errormessage={ariaErrorMessageProp ?? (resolvedError ? (fieldCtx?.errorId ?? overLimit.errorLineId) : undefined)}
+          className={cn(
+            bareInputStyles,
+            resolvedMode === 'disabled' && 'text-fg-disabled placeholder:text-fg-disabled cursor-not-allowed',
+            // hug:input 本身 field-sizing:content(Chrome 123+ / Safari 17.4+),寬度跟 value 文字寬。
+            // w-auto 關掉預設 w-full;min-w-0 讓 flex shrink 不卡住。
+            hug && 'field-sizing-content w-auto min-w-0',
+          )}
+          {...props}
+          {...(everLocked && Object.fromEntries(TIP_EVENTS.map((name) => [name, (event: React.SyntheticEvent) => { (props as TipHandlers)[name]?.(event); tipHandlers.current[name]?.(event) }])))}
+          // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
+          placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}
+          // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
+          // 開始編輯就收掉「超過上限」那一行(form-validation.spec.md 規則 5)
+          onChange={(e) => {
+            setResolved(e.target.value)
+            overLimit.onChange()
+            props.onChange?.(e)
+          }}
+          // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
+          onBlur={(e) => {
+            onBlurProp?.(e)
+            overLimit.onBlur()
+            tipHandlers.current.onBlur?.(e)
+          }}
+        />
+        {/* 唯讀 / 停用的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText,輸入框本身就是觸發點(見 TipAnchor)。
+            讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
+        {everLocked && <ValueTip locked={isLockedValue} text={displayValue} input={innerRef} handlers={tipHandlers} />}
         {loading ? (
           <ProgressRing sizePx={iconSize} className="shrink-0" />
         ) : endSlot && isEditable ? (
@@ -350,8 +385,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           // 包 RowSizeProvider:slot 裡的 ItemInlineActionButton / ItemInlineAction 尺寸跟欄位(不讓使用端傳 size;Provider 不畫 DOM,gap-2 照舊作用在 slot 的子元素)
           <RowSizeProvider value={size ?? 'md'}>{endSlot}</RowSizeProvider>
         ) : null}
-        {/* 一顆或多顆;一律掛著(不畫時傳 undefined),按鈕隨動作消失時才交得了焦點 */}
-        <FieldEndActions action={isEditable && !loading && !endSlot ? endAction : undefined} size={size ?? 'md'} inputRef={innerRef} />
+        {/* 一顆或多顆;畫過就一直掛著(不畫時傳 undefined),按鈕隨動作消失時才交得了焦點 */}
+        {everEnds && <FieldEndActions action={isEditable && !loading && !endSlot ? endAction : undefined} size={size ?? 'md'} inputRef={innerRef} />}
       </div>
     )
     if (!inColumn) return frame
