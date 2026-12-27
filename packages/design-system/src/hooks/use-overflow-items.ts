@@ -127,7 +127,7 @@ function useScrollEdgesBy<T extends HTMLElement>(judgeOf: typeof overflowJudge, 
     recheck.current = sizes.again
     sizes.again()
     el.addEventListener('scroll', edges, { passive: true })
-    // 內容也看:字型晚到、間距跟著密度換時內容變寬,容器的尺寸不變、節點也沒動(BL-1307)
+    // 內容也看:間距跟著密度換時內容變寬,容器的尺寸不變、節點也沒動(BL-1307)
     // 尺寸通知在繪製前送達,整頁一起量、一起重畫,同一格就畫對(一開始藏著、第一次打開)
     const stopSizes = watchChildSizes(el, sizes.again, [], sizes)
     // 監聽 children 變化（items 增減、改字）

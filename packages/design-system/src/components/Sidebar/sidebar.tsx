@@ -2068,7 +2068,7 @@ const SidebarMenuBadge = React.forwardRef<
   const rowEnd = React.useContext(SidebarMenuBadgeWidthContext)
   const reportWidth = rowEnd?.reportWidth
   const observer = React.useRef<ResizeObserver | null>(null)
-  // 掛上 / 拿掉都經 ref(不用 effect):Badge 沒有內容時不畫(例:count 0),之後才出現的徽章也要量得到
+  // 掛上 / 拿掉都經 ref(不用 effect):Badge 沒給 count 時不畫(0 照樣畫),之後才出現的徽章也要量得到
   const setRef = useComposedRefs<HTMLSpanElement>(React.useCallback((el: HTMLSpanElement | null) => {
     observer.current?.disconnect()
     observer.current = null
