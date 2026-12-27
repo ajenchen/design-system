@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「整組只佔一個 Tab 停留點,方向鍵在選項間移動」
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「四個方向鍵都切 option,直排橫排都一樣」
+ * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#唯讀 「Tab 停在選中的那一個、方向鍵走得過去,選取不變」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`horizontal` | `flex flex-wrap gap-4` | 短 label 並排(Email / Push / SMS)」
  * @gate-contract
  *   保證: 每一個可操作的 RadioGroup(role="radiogroup",至少一個圓沒停用)整組只佔一個 Tab 停留點 ——
