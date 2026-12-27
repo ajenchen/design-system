@@ -81,6 +81,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 - 值由別人畫的也算(人員的頭像 + 名字、單選的 `selectedItemRenderer`、連結)→ `../../components/Field/field-value-tip.tsx` 的 `useRenderedValueTip`;裡面放了 `<TruncatedText>` 也不另外出,產品包不包都一樣。出的是被截斷的那段字,不是選項名稱(畫全名、名稱是代號時才看得到全名)。
 - 日期區間編輯是兩顆按鈕,各出各的那一端;距離照樣從外框算。
 - 裡面自己另有浮層的零件(頭像的名片、清除 ×、鉛筆、標籤、「+N」),滑到它那裡由它出,欄位的收起來。
+- 清單、日曆、時間面板打開的那一刻,已經出來的提示收掉;滑鼠停著不動、用鍵盤打開也一樣。複選的清單會一直開著,之後再滑過標籤照樣出【AI 推導 2026-12-27】。
 - 沒有框的(檢視、表格的靜止格)照舊離字 8px。
 - 為什麼不掛在字上:字比框矮,離字 8px 時離框只剩 2px;同一格滑過與鍵盤也會差 6px。別家同樣掛在整個控件:[Carbon Dropdown](https://github.com/carbon-design-system/carbon/blob/ea5518fc152ca5574fcbcf456fe51b35eb337faa/packages/react/src/components/Dropdown/Dropdown.tsx#L689)(`title` 在整顆按鈕)、[VS Code SelectBox](https://github.com/microsoft/vscode/blob/8234b3c8f7582ecdf78bc817d85df5e9ff373cab/src/vs/base/browser/ui/selectBox/selectBoxCustom.ts#L185)(掛在 `selectElement`)、[Fluent UI Tooltip](https://github.com/microsoft/fluentui/blob/2a7b620d972da33efc97f8f19030cb7d6e41910b/packages/react/src/components/Tooltip/TooltipHost.types.ts#L104)(截斷看外層時,外層也是定位對象);掛在字上的有 [rc-select](https://github.com/react-component/select/blob/1d6f921bfb18a0877333b1bbf6820195cf4eb945/src/SelectInput/Content/SingleContent.tsx#L104)。
 

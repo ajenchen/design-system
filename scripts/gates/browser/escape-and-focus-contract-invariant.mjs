@@ -5,6 +5,7 @@
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「Radix 的 `aria-controls` 必解析到已掛載的 panel」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「值的全文一律由整個欄位出、離外框 8px」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「清單、日曆、時間面板打開的那一刻,已經出來的提示收掉」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#公開與用法(2026-12-05) 「**`ref` 掛在放字的那一格**,不掛外面整顆」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「焦點在「+N」上、全部放得下而「+N」不見了 → 交給這次放回來的第一顆(它的移除鈕或頭像),放回來的都沒有東西可停(唯讀的純文字標籤)→ 交給欄位;停用的欄位自己也停不住 → 交給它原來位置的下一站,沒有才上一站」
@@ -208,6 +209,7 @@
  *   T-truncated-tag    單選用標籤顯示、編輯中,標籤的字放不下:滑過標籤 → 標籤自己出全文、離標籤 8px;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
  *   T-tag-tip-side     複選的清單往上開時,標籤的全文出在下面、不蓋清單;換行、打字的地方在它下面 → 留在上面(BL-1450)
+ *   T-tag-tip-open     單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(BL-1450)
  *   T-truncated-frame  日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值;唯讀的頭像只出名片,名字移過去提示就收;放得下不出(BL-1432、BL-1433)
  *   T-truncated-mode   單選、不限、日期、日期區間、時間欄位從停用、唯讀、檢視換成可編輯:Tab 停上去 → 一個提示、寫的是全文(BL-1450)
  *   T-truncated-cell   就地編輯的表格,可編輯的格自己是停點(文字、選單、數字、人員):Tab 停上去 → 一個提示、寫的是全文,捲進來的格也有;放得下、停在頭像或標籤上 → 這一個不出;Esc 收得掉(BL-1366)
@@ -1668,6 +1670,13 @@ const MUTANTS = [
     file: 'components/Select/select.tsx',
     expectRed: ['T-truncated-tag'],
     apply: (src) => replaceOnce(src, /open && 'pointer-events-none', nakedCellTagAreaInsetEdit/, 'nakedCellTagAreaInsetEdit'),
+  },
+  {
+    id: 'open-keeps-tip',
+    what: '清單打開時不收已經出來的提示(BL-1450 修前)',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['T-tag-tip-open'],
+    apply: (src) => replaceOnce(src, /if \(open\) document\.dispatchEvent\(new CustomEvent\("tooltip\.open"\)\)/, ''),
   },
   {
     id: 'tag-tip-over-list',
@@ -7793,7 +7802,7 @@ async function runChecks(page, only, claim = () => true) {
     await page.mouse.move(at.x, at.y, { steps: 3 })
     await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: wait }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
     await d.settle()
-    return { ...at, tip: await page.evaluate((name) => { const tips = [...document.querySelectorAll('[role="tooltip"]')]; return tips.map((t) => t.textContent).join('|') + (tips.length ? ` ${tipGap(document.querySelector(`[data-host="tag-${name}"] [data-tag-root]`))}` : '') }, name) }
+    return { ...at, tip: await page.evaluate((name) => { const tips = [...document.querySelectorAll('[role="tooltip"]')]; return tips.map((t) => t.textContent).join('|') + (tips.length ? ` ${window.tipGap(document.querySelector(`[data-host="tag-${name}"] [data-tag-root]`))}` : '') }, name) }
   }
   const expanded = () => page.evaluate(() => document.querySelector('[data-host="tag-long"] [role="combobox"]').getAttribute('aria-expanded') === 'true')
   const tagFits = await overTag('fits', 900), tagLong = await overTag('long')
@@ -7817,6 +7826,19 @@ async function runChecks(page, only, claim = () => true) {
   }
   const upText = '1 區經銷通路季度促銷活動專案與後續檢討報告'
   check('T-tag-tip-side', 'contract', '複選的清單往上開 → 滑過標籤,全文出在下面、不蓋清單(修前:蓋住清單最下面那一列);換行、打字的地方在這顆標籤下面 → 留在上面,不蓋正在打的字', upTip.up === `${upText} 清單 top、提示 bottom、沒蓋到` && upTip.upwrap === `${upText} 清單 top、提示 top、蓋到清單`, upTip)
+
+  // ── T-tag-tip-open ──(滑鼠停在標籤上、提示已經出來,用鍵盤打開清單;點開的那一種 Radix 自己會收)
+  const openTip = {}
+  for (const [name, key] of [['long', 'Enter'], ['long', 'ArrowDown'], ['up', 'Enter'], ['up', 'ArrowDown']]) {
+    const state = () => page.evaluate((name) => `提示 ${document.querySelectorAll('[role="tooltip"]').length}、清單${document.querySelector(`[data-host="tag-${name}"] [role="combobox"]`).getAttribute('aria-expanded') === 'true' ? '開' : '關'}`, name)
+    await d.focus(`[data-host="tag-${name}"] [role="combobox"]`); await overTag(name)
+    const before = await state()
+    await d.press(key); await d.settle()
+    openTip[`${name} ${key}`] = `${before} → ${await state()}`
+    await d.press('Escape'); await away()
+  }
+  needs(Object.values(openTip).every((seen) => seen.startsWith('提示 1、清單關 →')), 'T-tag-tip-open:按鍵之前提示沒有出來,或清單已經開著', openTip)
+  check('T-tag-tip-open', 'contract', '單選、複選的標籤:提示已經出來、滑鼠不動,按 Enter 或 ↓ 打開清單 → 提示收掉(修前:一直留著,清單往上開時蓋住 54px)', Object.values(openTip).every((seen) => seen.endsWith('→ 提示 0、清單開')), openTip)
 
   // ── T-truncated-mode ──(停用、唯讀、檢視換成可編輯之後,鍵盤一路停過去;區間有起、訖兩個停點)
   const switched = {}
