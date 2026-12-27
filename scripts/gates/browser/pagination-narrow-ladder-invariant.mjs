@@ -854,7 +854,7 @@ async function measureShown(page, mutate) {
 }
 /** [名稱, 檔, 弄壞, 該紅的開頭, 該紅幾條] */
 const SHOWN = [
-  ['分頁列少露鄰近兩頁', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, /const SIBLING_COUNT = 1\b/, 'const SIBLING_COUNT = 0'), ['分頁列'], 1],
+  ['分頁列少露鄰近兩頁', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, /tier < 2 \? SIBLING_COUNT : SIBLING_COUNT_NARROW/, 'SIBLING_COUNT_NARROW'), ['分頁列'], 1],
   ['麵包屑不認 Fragment 包的(0.1.0-beta.167)', 'components/Breadcrumb/breadcrumb.tsx', (src) => replaceOnce(src, /const childArr = flattenChildren\(children\)/, 'const childArr = React.Children.toArray(children)'), ['麵包屑(用Fragment包)'], 6],
 ]
 // 沒有建置 → MISSING-BUILD exit 2(缺前置;lib/launch-browser.mjs 的共用標記與退出碼,2026-09-25 統一寫法,待辦總帳 C5)
