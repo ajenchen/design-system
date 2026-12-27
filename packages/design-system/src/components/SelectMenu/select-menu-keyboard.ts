@@ -22,6 +22,7 @@ import { focusFromTrigger, tabbableOrder } from '@/design-system/lib/focus-after
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { dispatchRelayedKey, isRealPointerMove } from '@/design-system/hooks/use-input-modality'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
+import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { RETRY_LINK_SELECTOR, isRetryEnteredFromTrigger, routeTabToRetry } from '@/design-system/components/SelectMenu/select-menu-load-error'
 import {
   applyListboxRelation,
@@ -42,10 +43,11 @@ import {
  * aria-activedescendant 綁回 trigger input → 見下方 useActiveDescendant。
  * 輸入法組字中不轉送(2026-09-30):選字的 ↑ ↓ Enter 是在操作候選字;代發出去的是一顆全新事件,isComposing / keyCode 都被洗掉,
  * cmdk 自己的組字判斷看不出來 —— 判準 lib/ime-composition.ts(全 DS 一支)。
+ * 按著 Alt、Ctrl、⌘ 的 ↑ ↓ 也不轉送(2026-12-27):代發的那一份沒有修飾鍵,`⌘↓` 會變成往下走一列(keyboard-model-canonical.md「帶修飾鍵的組合」)。
  */
 export function forwardKeyToListbox(contentId: string | undefined, e: React.KeyboardEvent): boolean {
   if (!contentId || isImeComposing(e)) return false
-  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return false
+  if (e.key !== 'Enter' && (hasModifier(e) || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp'))) return false
   const root = document.getElementById(contentId)?.querySelector<HTMLElement>('[cmdk-root]')
   if (!root) return false
   e.preventDefault()

@@ -63,6 +63,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   menu, submenu: menu, 'menu-button': menu,
   select: () => <Select aria-label="付款條件" options={TERMS} />,
   combobox: () => <Combobox aria-label="付款條件" options={TERMS} value={[]} onChange={() => {}} />,
+  'select-typing': () => <Select aria-label="付款條件" searchable options={TERMS} />,
+  'combobox-typing': () => <Combobox aria-label="付款條件" searchIn="trigger" options={TERMS} value={[]} onChange={() => {}} />,
   date: () => <DatePicker aria-label="到貨日" value="2026-12-20" onChange={() => {}} />,
   'date-typed': () => <DatePicker aria-label="到貨日" typeable value="2026-12-20" onChange={() => {}} />,
   'time-field': () => <TimePicker aria-label="到貨時間" value="10:30" onChange={() => {}} />,
@@ -97,17 +99,19 @@ const CELLS = [
   { id: 'menu-button', what: '收著的選單鈕', at: 'button', read: MENUS, keys: ['ArrowDown'], opens: true },
   ...[['select', '單選欄位'], ['combobox', '多選欄位'], ['date', '日期欄位'], ['date-typed', '可以打字的日期欄位'], ['time-field', '時間欄位']]
     .map(([id, what]) => ({ id, what: `收著的${what}`, at: '[role="combobox"]', read: `document.querySelector('[data-case] [role="combobox"]').getAttribute('aria-expanded')`, keys: ['ArrowDown'], opens: true })),
+  ...[['select-typing', '單選欄位'], ['combobox-typing', '多選欄位']]
+    .map(([id, what]) => ({ id, group: 'typing', what: `開著、字打在欄位裡的${what}`, at: '[role="combobox"]', before: ['ArrowDown'], read: `document.querySelector('[cmdk-item][data-selected="true"]')?.textContent`, keys: ['ArrowDown', 'ArrowUp'] })),
   { id: 'tabs', control: true, what: '頁籤', at: '[role="tab"][tabindex="0"], [role="tab"][aria-selected="true"]', read: FOCUSED, keys: ['ArrowRight', 'Home'] },
   { id: 'segmented', control: true, what: '分段切換', at: '[role="radio"][aria-checked="true"]', read: FOCUSED, keys: ['ArrowRight', 'Home'] },
   { id: 'radio', control: true, what: '單選組', at: '[role="radio"][aria-checked="true"]', read: `document.querySelector('[aria-checked="true"]').getAttribute('value')`, keys: ['ArrowDown'] },
   { id: 'tree', control: true, what: '樹', at: '[tabindex="0"]', read: FOCUSED, keys: ['ArrowDown', 'End'] },
 ]
-const row = ({ id, what, at, read, keys, before = [], click, opens, heard, control = false }) => ({ id, group: id, show: id, control, what: `${what}:按著 ${opens ? '' : 'Alt、'}Ctrl、⌘ 的 ${keys.join('、')} 不動、不擋、傳得出去${opens ? ';Alt+ArrowDown 照樣打開' : ''}`, run: async ({ page, d }) => {
+const row = ({ id, group = id, what, at, read, keys, before = [], click, opens, heard, control = false }) => ({ id, group, show: id, control, what: `${what}:按著 ${opens ? '' : 'Alt、'}Ctrl、⌘ 的 ${keys.join('、')} 不動、不擋、傳得出去${opens ? ';Alt+ArrowDown 照樣打開' : ''}`, run: async ({ page, d }) => {
   const bad = [], state = () => page.evaluate(`String(${read})`)
   const start = page.locator(`[data-case] :is(${at})`).first(), helds = opens ? ['Control', 'Meta'] : ['Alt', 'Control', 'Meta']
   await (click ? start.click() : start.focus()); await d.settle(); for (const key of before) { await page.keyboard.press(key); await d.settle() }
-  // 捕獲階段先記下這一下,按完再看它有沒有被擋;冒泡到 window 才算傳得出去
-  await page.evaluate(() => { window.addEventListener('keydown', (e) => { window.__at = e; window.__out = false }, true); window.addEventListener('keydown', () => { window.__out = true }) })
+  // 捕獲階段先記下這一下(只認真的按鍵,元件自己代發的不算),按完再看它有沒有被擋;冒泡到 window 才算傳得出去
+  await page.evaluate(() => { window.addEventListener('keydown', (e) => { if (e.isTrusted) { window.__at = e; window.__out = false } }, true); window.addEventListener('keydown', (e) => { if (e.isTrusted) window.__out = true }) })
   for (const key of keys) {
     for (const held of helds) {
       const was = await state(); await page.keyboard.press(`${held}+${key}`); await d.settle()
@@ -148,6 +152,7 @@ const MUTANTS = [
 ].map(([id, file, apply]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply }))
 const FIELDS = [['select', 'components/Select/select.tsx', /isOpenKey\(e\) && !open/], ['combobox', 'components/Combobox/combobox.tsx', /isOpenKey\(e\) && !open/], ['date', 'components/DatePicker/date-picker.tsx', /e\.key === ' ' \|\| isOpenKey\(e\)/], ['date-typed', 'components/DatePicker/date-picker.tsx', /isOpenKey\(e\) && !open/], ['time-field', 'components/TimePicker/time-picker.tsx', /isOpenKey\(e\)/]]
 MUTANTS.push(...FIELDS.map(([id, file, pattern]) => ({ id: `${id}-steals`, group: id, what: `${CELLS.find((c) => c.id === id).what}不分有沒有按著修飾鍵(修前)`, file, red: [id], apply: (s) => replaceOnce(s, pattern, (m) => m.replace('isOpenKey(e)', "e.key === 'ArrowDown'")) })))
+MUTANTS.push({ id: 'typing-steals', group: 'typing', what: '字打在欄位裡時,轉給清單的 ↑↓ 不分有沒有按著修飾鍵(修前)', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['select-typing', 'combobox-typing'], apply: (s) => replaceOnce(s, /hasModifier\(e\) \|\| /, '') })
 MUTANTS.push({ id: 'alt-down-shut', group: 'select', what: '欄位把 Alt+↓ 也擋掉', file: 'lib/modifier-keys.ts', red: ['select'], apply: (s) => replaceOnce(s, /\(e\.altKey \|\| !hasModifier\(e\)\)/, '!hasModifier(e)') })
 MUTANTS.push({ id: 'alt-down-shut-menu', group: 'menu-button', what: '選單鈕把 Alt+↓ 也擋掉', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['menu-button'], apply: (s) => replaceOnce(s, /if \(!e\.altKey\) skipModified\(e\)/, 'skipModified(e)') })
 MUTANTS.push({ id: 'days-product-deaf', group: 'days', what: '日期格擋掉之後,產品的 onDayKeyDown 也收不到', file: 'components/DateGrid/date-grid.tsx', red: ['days'],
