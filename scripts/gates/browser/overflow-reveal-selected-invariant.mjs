@@ -2485,7 +2485,9 @@ const MOTION_MUTANTS = [
   { id: 'density-live-set', group: 'shared', what: '叫的時候走活的名單,重新掛上的同一輪又被叫', file: 'lib/watch-density.ts', red: ['density-callbacks'], apply: (s) => replaceOnce(s, /\[\.\.\.watchers\]/, 'watchers') },
   { id: 'density-error-stops-rest', group: 'shared', what: '一個出錯,後面的都收不到', file: 'lib/watch-density.ts', red: ['density-callbacks'], apply: (s) => replaceOnce(s, /catch \(error\) \{ queueMicrotask\(\(\) => \{ throw error \}\) \}/, 'finally {}') },
   { id: 'spacing-ignores-density', group: 'spaced', what: '不看密度', file: 'lib/watch-child-sizes.ts', red: ['spaced-carousel', 'spaced-edges', 'spaced-collapse'], apply: (s) => replaceOnce(s, /watchDensity\((?=\(\) => onMaybe)/, '(() => () => {})(') },
-  { id: 'more-next-door', group: 'edge', what: '只看緊鄰的外面一層', file: ROOM_FILE, red: ['edge-slot-returns', 'edge-tabs-scroll'], apply: (s) => replaceOnce(s, /= \w+\.parentElement\) \{/, '= document.body) {') },
+  { id: 'more-next-door', group: 'edge', what: '只看緊鄰的外面一層', file: ROOM_FILE, red: ['edge-slot-returns', 'edge-tabs-scroll',
+    'edge-tabs-menu', 'edge-slot-changes', // 分頁的「⌄」外面多了一層(捲動區放進格線,才不凸出外層):只看緊鄰一層,跟捲動箭頭一樣讀不到真正的寬
+  ], apply: (s) => replaceOnce(s, /= \w+\.parentElement\) \{/, '= document.body) {') },
   alwaysSmooth('patterns/horizontal-overflow/horizontal-overflow.tsx', 'arrow-ignores-motion', 'arrow-motion', /(SCROLL_PAGE_RATIO \* \(direction === 'left' \? -1 : 1\),\s*behavior: )smoothUnlessReduced\(\)/, "$1'smooth'"),
   alwaysSmooth('components/TimePicker/time-columns.tsx', 'time-ignores-motion', 'time-motion', /\? 'auto' : smoothUnlessReduced\(\)/, "? 'auto' : 'smooth'"),
   alwaysSmooth('components/Field/use-form-validation.ts', 'form-ignores-motion', 'form-motion', /block: 'center', behavior: smoothUnlessReduced\(\)/, "block: 'center', behavior: 'smooth'"),
