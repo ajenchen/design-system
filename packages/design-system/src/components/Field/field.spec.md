@@ -158,7 +158,7 @@ Label 在左、control + description + error 在右欄垂直堆疊。Label 與 c
 
 ## Control area:Inline vs Block
 
-Field 的 control area 有兩種佈局模型,涵蓋所有 control 類型。**核心原則:無論哪一種,「control 第一行內容的中線」都錨在 `field-height/2`**——這是維持 FieldGroup 垂直韻律的關鍵錨點,也讓 horizontal 模式的 label 公式對 inline / block 都成立。
+Field 的 control area 有兩種佈局模型,涵蓋所有 control 類型。**核心原則:無論哪一種,「control 第一行內容的中線」都錨在 `field-height/2`**——這是維持 FieldGroup 垂直韻律的關鍵錨點(好幾個 Field 並排時落在同一條線上),也讓 horizontal 模式的 label 公式對 inline / block 都成立。
 
 | Layout | Control area 樣式 | 適用 control |
 |---|---|---|
@@ -167,10 +167,6 @@ Field 的 control area 有兩種佈局模型,涵蓋所有 control 類型。**核
 
 - **block 對齊第一行,不整組垂直置中**:整組置中會讓第一個選項往下掉、跟標籤第一行錯開,FieldGroup 裡 inline / block 並排時節奏也斷掉;後續選項從第一行往下流,標籤的錨點就不隨選項數量改變。
 - **primitive 不為了表單自己變高**:Checkbox / Switch / RadioGroupItem 保持原生尺寸(16–20px),高度節奏由 Field 容器的 min-h 提供 —— 同一顆 primitive 在 table cell、toolbar、menu 裡才不受表單高度影響,也在任何 size / density 自動對齊。
-
-### 水平排列 Field 時的垂直對齊
-
-多個 Field 並排時,不論 inline 還是 block,**「控件第一行中線」都落在同一條線上**(同上方核心原則)。
 
 ## 如何宣告 block primitive(程式化機制)
 
