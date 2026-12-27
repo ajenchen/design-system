@@ -69,6 +69,8 @@ export function useActiveDescendant(inputRef: React.RefObject<HTMLElement | null
   return React.useCallback((active: CommandActiveOption | undefined) => applyListboxRelation(inputRef.current, active), [inputRef])
 }
 
+const valueOf = (row: Element) => row.getAttribute('data-value')
+
 /**
  * 搜尋字在觸發欄位(受控 `search`、SelectMenu 不畫搜尋框)時的兩條規則(關鍵字的去留表住 select-menu.spec.md「搜尋關鍵字何時保留、何時清空」):
  *
@@ -99,26 +101,34 @@ export function useTriggerSearch(params: {
   latest.current = params
   const lastSearch = React.useRef(search)
   const clearedByPick = React.useRef(false)
-  const pickedRow = React.useRef<{ row: HTMLElement; scrolled?: number } | null>(null) // 剛挑的那一列、清單停在哪
+  const pickedRow = React.useRef<{ value: string | null; row: Element; scrolled?: number } | null>(null) // 剛挑的那一列、清單停在哪
   React.useLayoutEffect(() => {
     if (lastSearch.current === search) return
     lastSearch.current = search
     const picked = clearedByPick.current && search === ''
     clearedByPick.current = false
     const row = picked ? getActiveOption(commandRef.current) : null
-    pickedRow.current = row && { row }
+    pickedRow.current = row && { value: valueOf(row), row }
     if (picked || !active || !commandRef.current) return
     scrollListToTop(commandRef.current)
     moveCursorToFirstOption(commandRef.current)
   }, [active, search, commandRef])
   // 剛挑的那一列整列看得到:清空關鍵字之後選項全部回來,它常在畫面外。遠端搜尋的選項晚到時再看一次;
-  // 反白換過、或使用者自己捲過(清單不在上次停的地方)→ 不再跟
+  // 反白換過、或使用者自己捲過(清單不在上次停的地方)→ 不再跟。
+  // 遠端等結果時舊的列整批收掉:回來的是新的元素(用選項的值認),清單自己回到頂(不是使用者捲的),反白要 cmdk 再重畫一次才標 → 畫出來之前再看一次
   React.useLayoutEffect(() => {
-    const at = pickedRow.current, port = at?.row.closest('[data-radix-scroll-area-viewport]')
-    if (!at || !port) return
-    if (getActiveOption(commandRef.current) !== at.row || (at.scrolled ?? port.scrollTop) !== port.scrollTop) { pickedRow.current = null; return }
-    at.row.scrollIntoView({ block: 'nearest' })
-    at.scrolled = port.scrollTop
+    if (!pickedRow.current) return
+    const follow = () => {
+      const at = pickedRow.current, row = getActiveOption(commandRef.current), port = row?.closest('[data-radix-scroll-area-viewport]')
+      if (!at || !row || !port) return
+      const scrolledAway = at.row.isConnected && (at.scrolled ?? port.scrollTop) !== port.scrollTop
+      if (scrolledAway || valueOf(row) !== at.value) { pickedRow.current = null; return }
+      row.scrollIntoView({ block: 'nearest' })
+      pickedRow.current = { value: at.value, row, scrolled: port.scrollTop }
+    }
+    follow()
+    const settled = requestAnimationFrame(follow)
+    return () => cancelAnimationFrame(settled)
   }, [options, search, commandRef])
   const clearAfterPick = React.useCallback(() => {
     const p = latest.current

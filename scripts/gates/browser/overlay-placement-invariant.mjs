@@ -57,7 +57,7 @@
  *            L-cleared-shows-all = 刪光字之後 → 露出來的選項不比剛打開時少、清單一樣高;
  *            L-cleared-from-top = 刪光字之後 → 清單在最上面,反白的那一項整列看得到(command.spec.md「有可選項時保持一列反白」);
  *            L-typed-from-top = 清單捲在已選的最後一項,在欄位裡打字 → 回到最上面;L-wheel-stays = `virtualScroll` 的清單,滾輪捲開再移滑鼠 → 停在捲到的地方;
- *            L-picked-in-view = 欄位內搜尋的多選打字篩過、挑一項(關鍵字自動清空、選項全部回來;遠端搜尋晚一步才回來也一樣)→ 剛挑的那一項還反白、整列看得到(select-menu.spec.md「清空之後反白停在哪」);
+ *            L-picked-in-view = 欄位內搜尋的多選打字篩過、挑一項(關鍵字自動清空、選項全部回來;遠端搜尋晚一步才回來、等的時候舊的列先收掉也一樣)→ 剛挑的那一項還反白、整列看得到(select-menu.spec.md「清空之後反白停在哪」);
  *            L-scrolled-away-stays = 使用者自己把反白的那一項捲走之後,選項又多一批 → 停在他捲到的地方,不拉回來;
  *            對照列 C-list-below-fits:欄位在上半部 → 先到、晚到都開在下面。
  *            S-reopen-after-scroll = 剛捲完就關掉、馬上在別處打開 → 第一格就擺對(不等上一份的捲動停下)。
@@ -565,7 +565,7 @@ const MUTANTS = [
     what: '欄位內搜尋挑一項、關鍵字自動清空之後不捲 —— 剛挑的那一項還反白,卻在畫面外',
     file: 'components/SelectMenu/select-menu-keyboard.ts',
     expectRed: ['L-picked-in-view'],
-    apply: (src) => replaceOnce(src, /\n {4}at\.row\.scrollIntoView\([^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /\n {6}row\.scrollIntoView\([^\n]*/, ''),
   },
   {
     id: 'list-picked-late-off-screen',
@@ -575,11 +575,25 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /\[options, search, commandRef\]/, '[search, commandRef]'),
   },
   {
+    id: 'list-picked-by-element',
+    what: '用元素認剛挑的那一列 —— 遠端等結果時舊的列收掉、回來的是新的元素,認丟了就不捲',
+    file: 'components/SelectMenu/select-menu-keyboard.ts',
+    expectRed: ['L-picked-in-view'],
+    apply: (src) => replaceOnce(src, /valueOf\(row\) !== at\.value/, 'row !== at.row'),
+  },
+  {
+    id: 'list-picked-before-highlight',
+    what: '選項回來那一刻只看一次 —— cmdk 還沒標反白,之後沒有人再看',
+    file: 'components/SelectMenu/select-menu-keyboard.ts',
+    expectRed: ['L-picked-in-view'],
+    apply: (src) => replaceOnce(src, /requestAnimationFrame\(follow\)/, '0'),
+  },
+  {
     id: 'list-drags-back',
     what: '挑完就一直跟著,不管使用者有沒有自己捲過 —— 多載入一批選項,清單被拉回剛挑的那一項',
     file: 'components/SelectMenu/select-menu-keyboard.ts',
     expectRed: ['L-scrolled-away-stays'],
-    apply: (src) => replaceOnce(src, / \|\| \(at\.scrolled \?\? port\.scrollTop\) !== port\.scrollTop/, ''),
+    apply: (src) => replaceOnce(src, /if \(scrolledAway \|\| /, 'if ('),
   },
   {
     id: 'date-time-always-beside',
@@ -785,7 +799,7 @@ function ListScene({ which, top, ready, more, remote }) {
       {which === 'Select-last' && <Select aria-label="產品" searchable value={PRODUCTS.at(-1).value} options={PRODUCTS} {...shared} />}
       {which === 'Select-virtual' && <Select aria-label="產品" virtualScroll value={null} options={MANY} {...shared} />}
       {which === 'Combobox' && <Combobox aria-label="產品" searchable searchIn="trigger" value={[]} options={ready ? PRODUCTS : []} {...shared} />}
-      {which === '多選' && <Combobox aria-label="產品" searchable searchIn="trigger" value={picked} onChange={setPicked} filterOption={remote ? false : undefined} options={remote === 'found' ? PRODUCTS.slice(19) : more ? [...PRODUCTS, { value: 'more', label: '後來才到的' }] : PRODUCTS} {...shared} />}
+      {which === '多選' && <Combobox aria-label="產品" searchable searchIn="trigger" value={picked} onChange={setPicked} filterOption={remote ? false : undefined} options={remote === 'found' ? PRODUCTS.slice(19) : remote === 'ones' ? PRODUCTS.filter((p) => p.label.includes('1')) : remote === 'wait' ? [] : more ? [...PRODUCTS, { value: 'more', label: '後來才到的' }] : PRODUCTS} {...shared} />}
       {which === 'PeoplePicker' && <PeoplePicker aria-label="負責人" multiple value={[]} people={ready ? STAFF : []} {...shared} />}
     </div>
   )
@@ -2032,9 +2046,21 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
       await page.evaluate((x) => window.__scene(x), { kind: 'list', which: '多選', top: at.top, ready: true, remote: 'all' }); await untilSettled(page, '遠端的選項到了')
       picks.push({ at, remote: true, typedAt, ...(await listAt()) })
     }
+    const wiped = []
+    for (const at of PLACES) { // 遠端、有傳 optionsLoading:等的時候舊的列整批收掉,回來的是新的元素,反白的還是同一項
+      await openList('多選', at, true, { remote: 'ones' })
+      await page.keyboard.press('1'); await untilSettled(page, '遠端打 1')
+      for (let i = 0; i < 9; i += 1) await page.keyboard.press('ArrowDown')
+      await untilSettled(page, '往下走'); const typedAt = await listAt()
+      await page.keyboard.press('Enter'); await untilSettled(page, '遠端挑一項')
+      const waiting = await page.evaluate(([x, sel]) => { window.__scene(x); return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(document.querySelector(sel)?.querySelectorAll('[cmdk-item]').length ?? 0)))) }, [{ kind: 'list', which: '多選', top: at.top, ready: false, remote: 'wait' }, LIST])
+      await page.evaluate((x) => window.__scene(x), { kind: 'list', which: '多選', top: at.top, ready: true, remote: 'all' }); await untilSettled(page, '遠端的選項到了')
+      wiped.push({ at, waiting, typedAt, ...(await listAt()) })
+    }
+    if (wiped.some((m) => m.waiting !== 0 || m.typedAt.on !== '產品 18' || m.typed !== '' || m.shown < 5)) throw new InstrumentError(`L-picked-in-view:等結果時舊的列沒有收掉、或反白沒有停在要挑的那一項(${JSON.stringify(wiped)})—— 情境沒造出來`)
     if (picks.some((m) => m.typedAt.typed !== '19' || m.typedAt.shown !== 1 || m.typed !== '' || m.shown < 5)) throw new InstrumentError(`L-picked-in-view:沒有篩到剩一筆、或挑完關鍵字沒有清空(${JSON.stringify(picks)})—— 情境沒造出來`)
     if (away.some((m) => m.scrollEnd < 100 || m.before.active !== false)) throw new InstrumentError(`L-scrolled-away-stays:反白的那一項沒有捲走(${JSON.stringify(away)})—— 情境沒造出來`)
-    check('L-picked-in-view', 'contract', '欄位內搜尋的多選打字篩到剩一筆、按 Enter 挑它(關鍵字清空、選項全部回來,遠端的晚一步才回來)→ 剛挑的那一項還反白、整列看得到', picks.every((m) => m.active === true && m.on === '產品 19'), picks)
+    check('L-picked-in-view', 'contract', '欄位內搜尋的多選打字篩到剩一筆、按 Enter 挑它(關鍵字清空、選項全部回來,遠端的晚一步才回來)→ 剛挑的那一項還反白、整列看得到', picks.every((m) => m.active === true && m.on === '產品 19') && wiped.every((m) => m.active === true && m.on === '產品 18'), { picks, wiped })
     check('L-scrolled-away-stays', 'contract', '反白的那一項被使用者自己捲走之後,選項多一批 → 停在他捲到的地方', away.every((m) => m.after.active === false && m.after.scrolled === m.before.scrolled), away)
     fits.push(await both('Select', { top: 40, height: 640 }))
     check('C-list-below-fits', 'control', '欄位在上半部、下面放得下整份清單 → 先到、晚到都開在下面、一樣高', fits.every((m) => m.early.side === 'bottom' && same(m.early, m.late)), fits)
