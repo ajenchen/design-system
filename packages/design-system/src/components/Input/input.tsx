@@ -101,11 +101,11 @@ export interface InputProps
   allowOverLimit?: boolean
 }
 
-/** 唯讀、停用的值放不下時滑過看全文:字在原生輸入框裡,量的是輸入框自己 */
-const LockedValueTip = ({ locked, text, input, handlers }: { locked: boolean; text: string | null; input: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }) => {
+/** 唯讀、停用的值放不下時滑過看全文:字在原生輸入框裡,量的是輸入框自己;觸發點是外框,滑到內距、圖示上也出 */
+const LockedValueTip = ({ locked, text, input, frame, handlers }: { locked: boolean; text: string | null; input: React.RefObject<HTMLElement>; frame: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }) => {
   const { ref, isTruncated } = useTruncated<HTMLElement>({ measure: (el) => locked && el.scrollWidth > el.clientWidth, deps: [locked && text] })
   React.useLayoutEffect(() => { ref.current = input.current }) // `useTruncated` 在這之後才讀
-  return <ValueTip open={locked && isTruncated} text={text} anchor={input} handlers={handlers} />
+  return <ValueTip open={locked && isTruncated} text={text} anchor={frame} handlers={handlers} />
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -207,7 +207,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // 唯讀過才掛(編輯中的輸入框用不到),之後一直留著
     const [everLocked, setEverLocked] = React.useState(isLockedValue)
     if (isLockedValue && !everLocked) setEverLocked(true)
-    const tipHandlers = React.useRef<TipHandlers>({})
+    const tipHandlers = React.useRef<TipHandlers>({}), frameRef = React.useRef<HTMLDivElement>(null)
     const setRef = useComposedRefs<HTMLInputElement>(innerRef, ref)
     const [everEnds, setEverEnds] = React.useState(!!endAction)
     if (endAction && !everEnds) setEverEnds(true)
@@ -285,6 +285,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const inColumn = standaloneCount || overLimit.standaloneError || keepStandaloneColumn
     const frame = (
       <div
+        ref={frameRef}
         className={cn(
           fieldWrapperStyles({ mode: resolvedMode, variant: variant, size, error: resolvedError, width: hug ? undefined : fieldWidthVariant(width) }),
           // 整個外框都是輸入處:文字游標 + 點內距 / 邊框 / 前置圖示就聚焦 input(待辦總帳 N53③;
@@ -300,6 +301,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         data-field-mode={resolvedMode}
         data-error={isEditable && resolvedError ? '' : undefined}
         aria-busy={loading || undefined}
+        {...(everLocked && relayTip({}, tipHandlers, 'hover'))}
       >
         {startSlot}
         <input
@@ -338,11 +340,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           }}
           // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
           onBlur={onBlur}
-          {...(everLocked && relayTip({ ...props, onBlur }, tipHandlers))}
+          {...(everLocked && relayTip({ ...props, onBlur }, tipHandlers, 'focus'))}
         />
-        {/* 唯讀 / 停用的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText,輸入框本身就是觸發點(見 Field/field-value-tip.tsx)。
+        {/* 唯讀 / 停用的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText;滑過的觸發點是外框、焦點的是輸入框(見 Field/field-value-tip.tsx)。
             讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
-        {everLocked && <LockedValueTip locked={isLockedValue} text={displayValue} input={innerRef} handlers={tipHandlers} />}
+        {everLocked && <LockedValueTip locked={isLockedValue} text={displayValue} input={innerRef} frame={frameRef} handlers={tipHandlers} />}
         {loading ? (
           <ProgressRing sizePx={iconSize} className="shrink-0" />
         ) : endSlot && isEditable ? (

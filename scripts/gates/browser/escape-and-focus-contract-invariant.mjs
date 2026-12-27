@@ -1505,6 +1505,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /open=\{valueTipActive\}/, 'open={false}'),
   },
   {
+    id: 'truncated-input-chrome-deaf',
+    what: '文字欄位唯讀、停用時,滑到外框的內距與圖示上不出全文(修前:只有滑到字上才出)',
+    file: 'components/Input/input.tsx',
+    expectRed: ['T-truncated-stops'],
+    apply: (src) => replaceOnce(replaceOnce(src, /\n {8}\{\.\.\.\(everLocked && relayTip\(\{\}, tipHandlers, 'hover'\)\)\}/, ''), /relayTip\(\{ \.\.\.props, onBlur \}, tipHandlers, 'focus'\)/, 'relayTip({ ...props, onBlur }, tipHandlers)'),
+  },
+  {
     id: 'truncated-title-no-tip',
     what: '智慧代理的標題被截、鍵盤停在標題鈕上不出全文(BL-1353 修前)',
     file: 'components/AgentPanel/agent-panel.tsx',
@@ -2947,7 +2954,7 @@ import { MixedContent } from '@/design-system/components/Sidebar/sidebar.stories
 import { LayersInsideMenu, LayersOutsideMenu } from '@/design-system/components/AppShell/app-shell.stories'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
 import { SidebarProvider, Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarGroupAction, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarTrigger, useSidebar } from '@/design-system/components/Sidebar/sidebar'
-import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff, Archive as ArchiveIcon } from 'lucide-react'
+import { Plus, X, MoreHorizontal, ChevronUp, ChevronDown, Eye, EyeOff, Archive as ArchiveIcon, Search } from 'lucide-react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent } from '@/design-system/components/ContextMenu/context-menu'
 import { Command as CommandRoot, CommandDialog, CommandEmpty, CommandInput, CommandList, CommandGroup, CommandItem } from '@/design-system/components/Command/command'
@@ -3517,6 +3524,12 @@ function TruncatedStopsScene() {
       {box('squeezed', <DataTable maxHeight="none" columns={[{ accessorKey: 'name', header: '預計交貨日', meta: { type: 'string', width: 110 } }]} data={[]} getRowId={(row) => row.id} />, 112)}
       {box('agent', <AgentPanelHeader title={LONG_LINK} conversations={[]} onNewConversation={() => {}} onClose={() => {}} />, 240)}
       {box('fits', <Select mode="readonly" aria-label="狀態" value="a" options={[{ value: 'a', label: '完成' }]} />)}
+      {/* 字在原生輸入框裡:滑過外框任何一處都出(內距、圖示) */}
+      <div style={{ marginLeft: 300 }}>
+        {['readonly', 'disabled', 'edit'].map((mode) => box('input-' + mode, <Input mode={mode} aria-label="品名" startIcon={Search} defaultValue={LONG_LINK} />, 120))}
+        {box('input-inner', <Input mode="readonly" aria-label="廠商" startContent={<Tooltip><TooltipTrigger asChild><button type="button" data-inner-tip>查</button></TooltipTrigger><TooltipContent>查廠商</TooltipContent></Tooltip>} defaultValue={LONG_LINK} />, 120)}
+        {box('input-reason', <Tooltip><TooltipTrigger asChild><div><Input mode="disabled" aria-label="單價" startIcon={Search} defaultValue={LONG_LINK} /></div></TooltipTrigger><TooltipContent>送審中不能改</TooltipContent></Tooltip>, 120)}
+      </div>
       <button data-host-after>後</button>
     </div>
   )
@@ -6915,8 +6928,31 @@ async function runChecks(page, only, claim = () => true) {
   }
   needs(Object.keys(stops).join() === 'select,date,range,number,time,header,squeezed,agent,fits' && !stops.fits.clipped && !squeezedBefore, 'truncatedStops:沒有依序停到九個欄位,或字的長短不是預期的', { squeezedBefore, stops })
   const { fits: fitsStop, range: rangeStop, ...cutStops } = stops
-  check('T-truncated-stops', 'contract', '欄位或按鈕自己是停點、字放不下 → 鍵盤停上去只有一個提示、寫的是全文(日期區間 = 兩端),讀屏不再當說明念一次;放得下 → 不出(修前:只有滑過看得到)',
-    Object.values(cutStops).every((s) => s.tips.length === 1 && s.tips[0] === s.clipped && !s.said) && rangeStop.tips.length === 1 && rangeStop.tips[0].startsWith(rangeStop.clipped) && rangeStop.tips[0].length > rangeStop.clipped.length && !rangeStop.said && !fitsStop.tips.length, stops)
+  // 文字欄位:左內距、圖示、字、右內距各滑一次;每次從外面進來
+  const overInput = {}
+  await d.focus('[data-host-before]') // 上面那一路 Tab 可能停在某一欄,那一欄的提示還開著
+  for (const [name, spots] of Object.entries({ readonly: ['left', 'icon', 'text', 'right'], disabled: ['left', 'icon', 'text', 'right'], edit: ['text'], inner: ['icon', 'right'], reason: ['icon', 'text'] })) for (const spot of spots) {
+    await away(); await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 9) // Radix 離開那一下先留緩衝區,再動一下才收
+    await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('truncatedStops:上一個提示收不掉') })
+    const at = await page.evaluate(([name, spot]) => {
+      const frame = document.querySelector(`[data-host="input-${name}"] [data-field-mode]`); frame.scrollIntoView({ block: 'center' })
+      const r = frame.getBoundingClientRect(), icon = frame.firstElementChild.getBoundingClientRect(), input = frame.querySelector('input')
+      return { x: { left: r.left + 4, icon: icon.left + icon.width / 2, text: input.getBoundingClientRect().left + 30, right: r.right - 4 }[spot], y: r.top + r.height / 2, cut: input.scrollWidth > input.clientWidth }
+    }, [name, spot])
+    needs(at.cut, `truncatedStops:input-${name} 的字放得下`, at)
+    await page.mouse.move(at.x, at.y)
+    await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 900 }).catch(() => {}) // 滑過停 500 才出;編輯中不出,等滿才算
+    await d.settle()
+    ;(overInput[name] ??= {})[spot] = await page.evaluate((name) => {
+      const tips = [...document.querySelectorAll('[role="tooltip"]')], mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2 }, box = document.querySelector('[data-radix-popper-content-wrapper]')
+      return tips.map((t) => t.textContent).join('|') + (box && Math.abs(mid(box) - mid(document.querySelector(`[data-host="input-${name}"] [data-field-mode]`))) > 1 ? '(沒對齊外框)' : '')
+    }, name)
+  }
+  await away()
+  const everySpot = (name, text) => Object.values(overInput[name]).every((tip) => tip === text)
+  const inputsRight = everySpot('readonly', LONG_LINK_TEXT) && everySpot('disabled', LONG_LINK_TEXT) && everySpot('edit', '') && everySpot('reason', '送審中不能改') && overInput.inner.icon.startsWith('查廠商') && !overInput.inner.icon.includes('|') && overInput.inner.right === LONG_LINK_TEXT
+  check('T-truncated-stops', 'contract', '欄位或按鈕自己是停點、字放不下 → 鍵盤停上去只有一個提示、寫的是全文(日期區間 = 兩端),讀屏不再當說明念一次;放得下 → 不出(修前:只有滑過看得到)。文字欄位唯讀、停用:滑過外框任何一處都出、對齊外框,裡面的按鈕、外層的停用原因照舊只出自己的',
+    inputsRight && Object.values(cutStops).every((s) => s.tips.length === 1 && s.tips[0] === s.clipped && !s.said) && rangeStop.tips.length === 1 && rangeStop.tips[0].startsWith(rangeStop.clipped) && rangeStop.tips[0].length > rangeStop.clipped.length && !rangeStop.said && !fitsStop.tips.length, { ...stops, overInput })
 
   // ── T-truncated-cell ──(clipped = 格裡被截、而且不在另一個停點(頭像、標籤)裡的字;hidden = 停上去之前沒有整格露出來,要捲)
   await scene('truncatedCells'); await d.focus('[data-host-before]')
