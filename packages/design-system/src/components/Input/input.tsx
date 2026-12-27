@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
 import { fieldWrapperStyles, fieldFloorClass, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useFormReset } from '@/design-system/hooks/use-form-reset'
@@ -15,6 +14,7 @@ import { FieldDescriptionRow, useControlCharCount, useControlOverLimit } from '@
 import { FieldEndActions } from '@/design-system/components/Field/field-end-actions'
 import { FieldError } from '@/design-system/components/Field/field'
 import { ItemPrefix, RowSizeProvider, type InlineActionConfig } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { ProgressRing } from '@/design-system/components/CircularProgress/progress-ring'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
@@ -102,35 +102,11 @@ export interface InputProps
   allowOverLimit?: boolean
 }
 
-// ── 放不下的值,滑過看全文 ──
-type TipHandlers = Record<string, ((event: React.SyntheticEvent) => void) | undefined>
-const TIP_EVENTS = ['onPointerMove', 'onPointerLeave', 'onPointerDown', 'onClick', 'onFocus'] as const
-/**
- * 提示的觸發點放在這裡,不包住輸入框:編輯中用不到提示,包著的話每個輸入框打開、每打一個字都多算一層(200 個改值 4 → 16 毫秒);
- * 編輯、唯讀切換時,拿掉或補上包的那一層又會讓輸入框重掛,焦點與選取都掉。Radix 交給觸發點的 ref 與事件,由這裡轉給輸入框
- */
-const TipAnchor = /* @__PURE__ */ React.forwardRef<HTMLElement, { input: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }>(({ input, handlers, ...tip }, ref) => {
-  React.useImperativeHandle(ref, () => input.current!)
-  // 只轉事件,不寫 `data-state`:輸入框可能同時是彈出面板、選單的觸發點,那個屬性是它們的
-  React.useLayoutEffect(() => { handlers.current = tip })
-  React.useLayoutEffect(() => () => { handlers.current = {} }, [handlers])
-  return null
-})
-/** 量輸入框的值放不放得下(唯讀、停用),放不下過才掛提示、之後一直留著(收起來時照樣淡出) */
-const ValueTip = ({ locked, text, input, handlers }: { locked: boolean; text: string | null; input: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }) => {
+/** 唯讀、停用的值放不下時滑過看全文:字在原生輸入框裡,量的是輸入框自己 */
+const LockedValueTip = ({ locked, text, input, handlers }: { locked: boolean; text: string | null; input: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }) => {
   const { ref, isTruncated } = useTruncated<HTMLElement>({ measure: (el) => locked && el.scrollWidth > el.clientWidth, deps: [locked && text] })
-  React.useLayoutEffect(() => { ref.current = input.current }) // 量的是輸入框自己;`useTruncated` 在這之後才讀
-  const open = locked && isTruncated
-  // 掛上那一次先壓住,下一次才放開:提示照這個認出自己是「截斷才出」的,外層已經有提示時讓位(tooltip.tsx `yields`)
-  const [mounted, setMounted] = React.useState(false), [ready, setReady] = React.useState(false)
-  if (open && !mounted) setMounted(true)
-  React.useLayoutEffect(() => { if (mounted) setReady(true) }, [mounted])
-  return mounted ? (
-    <Tooltip open={ready && open ? undefined : false}>
-      <TooltipTrigger asChild><TipAnchor input={input} handlers={handlers} /></TooltipTrigger>
-      <TooltipContent>{text}</TooltipContent>
-    </Tooltip>
-  ) : null
+  React.useLayoutEffect(() => { ref.current = input.current }) // `useTruncated` 在這之後才讀
+  return <ValueTip open={locked && isTruncated} text={text} anchor={input} handlers={handlers} />
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
@@ -305,6 +281,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       )
     }
 
+    const onBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+      onBlurProp?.(e)
+      overLimit.onBlur()
+    }
     // 沒開計數、也沒有「超過上限」那一行、或在 Field 裡(計數與那一行由 Field 畫):只有框,DOM 跟以前一樣
     const standaloneCount = charCount.standalone && charCount.countId ? { value: charCount.standalone, id: charCount.countId } : null
     const inColumn = standaloneCount || overLimit.standaloneError || keepStandaloneColumn
@@ -353,7 +333,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             hug && 'field-sizing-content w-auto min-w-0',
           )}
           {...props}
-          {...(everLocked && Object.fromEntries(TIP_EVENTS.map((name) => [name, (event: React.SyntheticEvent) => { (props as TipHandlers)[name]?.(event); tipHandlers.current[name]?.(event) }])))}
           // 停用又沒有值畫「-」,不畫提示字(field-controls.spec.md「null / undefined 值」);仍是原生輸入元素,框高與計數不變
           placeholder={resolvedMode === 'disabled' && displayValue == null ? emptyDisplay : props.placeholder}
           // 置於 {...props} 後:寫回 resolved SSOT(controlled 時 useControllable 內部為 no-op)再轉發 consumer onChange。
@@ -364,15 +343,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             props.onChange?.(e)
           }}
           // 離開欄位才驗「超過上限」(規則 2 / 6);consumer 的 onBlur 先跑
-          onBlur={(e) => {
-            onBlurProp?.(e)
-            overLimit.onBlur()
-            tipHandlers.current.onBlur?.(e)
-          }}
+          onBlur={onBlur}
+          {...(everLocked && relayTip({ ...props, onBlur }, tipHandlers))}
         />
-        {/* 唯讀 / 停用的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText,輸入框本身就是觸發點(見 TipAnchor)。
+        {/* 唯讀 / 停用的值放不下時滑過看全文:字在原生輸入框裡,不能用 TruncatedText,輸入框本身就是觸發點(見 Field/field-value-tip.tsx)。
             讀屏已念出整個值,提示不另外掛成描述(tooltip.tsx compareWithTriggerName) */}
-        {everLocked && <ValueTip locked={isLockedValue} text={displayValue} input={innerRef} handlers={tipHandlers} />}
+        {everLocked && <LockedValueTip locked={isLockedValue} text={displayValue} input={innerRef} handlers={tipHandlers} />}
         {loading ? (
           <ProgressRing sizePx={iconSize} className="shrink-0" />
         ) : endSlot && isEditable ? (

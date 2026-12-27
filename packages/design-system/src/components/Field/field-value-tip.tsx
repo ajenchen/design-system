@@ -1,0 +1,40 @@
+// @internal — DS-internal 單元(Input / TimePicker 的值放不下時滑過看全文);不隨 index.ts re-export 進 npm public surface。
+import * as React from 'react'
+
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
+
+// ── 消費的 SSOT ──
+// - components/Tooltip(Tooltip / TooltipTrigger / TooltipContent):時機、讓位與讀屏照它
+// - spec: patterns/element-anatomy/truncated-text.spec.md「消費者變異點」
+
+export type TipHandlers = Record<string, ((event: React.SyntheticEvent) => void) | undefined>
+const EVENTS = ['onPointerMove', 'onPointerLeave', 'onPointerDown', 'onClick', 'onFocus', 'onBlur'] as const
+/** 觸發點自己的事件先跑,再轉給提示:寫在觸發點的 `{...props}` 之後 */
+export const relayTip = (own: object, handlers: React.MutableRefObject<TipHandlers>): Record<string, (event: React.SyntheticEvent) => void> =>
+  Object.fromEntries(EVENTS.map((name) => [name, (event: React.SyntheticEvent) => { (own as TipHandlers)[name]?.(event); handlers.current[name]?.(event) }]))
+
+/** 不畫東西。Radix 交給觸發點的 ref 與事件,由這裡轉給 `anchor` */
+const TipAnchor = /* @__PURE__ */ React.forwardRef<HTMLElement, { anchor: React.RefObject<HTMLElement | null>; handlers: React.MutableRefObject<TipHandlers> }>(({ anchor, handlers, ...tip }, ref) => {
+  React.useImperativeHandle(ref, () => anchor.current!)
+  // 只轉事件,不寫 `data-state`:觸發點可能同時是彈出面板、選單的,那個屬性是它們的
+  React.useLayoutEffect(() => { handlers.current = tip })
+  React.useLayoutEffect(() => () => { handlers.current = {} }, [handlers])
+  return null
+})
+
+/**
+ * 值放不下才出全文,觸發點(`anchor`)不包:包著的話每個欄位打開、每換一次值都多算一層提示(200 個輸入框改值 4 → 16 毫秒);
+ * 要用時才包,又會讓欄位重掛,焦點與選取都掉(BL-1407)。放不下過才掛,之後一直留著,收起來時照樣淡出。
+ */
+export function ValueTip({ open, text, anchor, handlers }: { open: boolean; text: React.ReactNode; anchor: React.RefObject<HTMLElement | null>; handlers: React.MutableRefObject<TipHandlers> }) {
+  // 掛上那一次先壓住,下一次才放開:提示照這個認出自己是「截斷才出」的,外層已經有提示時讓位(tooltip.tsx `yields`)
+  const [mounted, setMounted] = React.useState(false), [ready, setReady] = React.useState(false)
+  if (open && !mounted) setMounted(true)
+  React.useLayoutEffect(() => { if (mounted) setReady(true) }, [mounted])
+  return mounted ? (
+    <Tooltip open={ready && open ? undefined : false}>
+      <TooltipTrigger asChild><TipAnchor anchor={anchor} handlers={handlers} /></TooltipTrigger>
+      <TooltipContent>{text}</TooltipContent>
+    </Tooltip>
+  ) : null
+}

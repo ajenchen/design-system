@@ -884,6 +884,7 @@ import * as DS from '@/design-system/index'
 const OPTIONS = [{ value: 'a', label: '進行中' }, { value: 'b', label: '待簽核' }], PEOPLE = [{ id: 'a', name: '王小明' }, { id: 'b', name: '陳小華' }], idle = () => {}
 const PARTS = {
   輸入框: () => <DS.Input aria-label="單號" defaultValue="PO-1" />,
+  唯讀的輸入框: () => <DS.Input mode="readonly" aria-label="單號" value="PO-1" />,
   欄位裡的輸入框: () => <DS.Field><DS.FieldLabel>單號</DS.FieldLabel><DS.Input defaultValue="PO-1" /></DS.Field>,
   網址欄: () => <DS.LinkInput aria-label="網址" value="https://a.b" onChange={idle} />,
   下拉: () => <DS.Select aria-label="狀態" options={OPTIONS} value="a" onChange={idle} />,
@@ -933,7 +934,7 @@ async function measureBare(page, mutate) {
 }
 const GUARD = / \|\| typeof ResizeObserver === 'undefined'/
 const BARE = [
-  ['截斷提示照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function observeShared[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['輸入框', '欄位裡的輸入框', '下拉', '輸入式下拉', '日期', '時間', '人員', '標籤', '提醒', '選單', '捲動的標籤列']],
+  ['截斷提示照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function observeShared[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['唯讀的輸入框', '下拉', '輸入式下拉', '日期', '時間', '人員', '標籤', '提醒', '選單', '捲動的標籤列']],
   ['就地編輯照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function watchTruncateInside[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['就地編輯']],
   ['工具列照樣看尺寸(修前)', 'hooks/use-overflow-items.ts', (src) => replaceOnce(src, GUARD, ''), ['批次操作列']],
   ['分頁照樣看尺寸(修前)', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, GUARD, ''), ['分頁']],

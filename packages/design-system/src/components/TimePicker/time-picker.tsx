@@ -16,7 +16,7 @@ import {
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
@@ -327,6 +327,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
     // 截斷提示的觸發點 = 整個欄位(焦點停在它身上),量的是裡面的字;包法同 date-picker.tsx 的 triggerTruncationRef。面板開著時不出
     const valueText = value ? formatTime(value, { formatOptions, locale, showSeconds }) : ''
     const { ref: valueTextRef, isTruncated: valueTruncated } = useTruncated<HTMLSpanElement>({ deps: [resolvedMode, valueText] })
+    const tipHandlers = React.useRef<TipHandlers>({})
     const valueTipActive = !!value && valueTruncated && !open
 
     // mode='view'(Phase B2 2026-05-05):純內容輸出 — 對齊原 TimePickerDisplay sub-component(retired)。
@@ -419,10 +420,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
         {/* 按在一鍵清空 × 或欄位的提示(畫在 body)上不開關面板:× 不擋冒泡(BL-214,擋了別的浮層「點外面關閉」會失效),由這裡略過;preventDefault = Radix 不跑自己的開關。
             開著時點欄位其他地方 = 切換(不能打字;規則 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」,判準 lib/pointer-press.ts
             fieldClickToggles 對不能打字一律回切換 = Radix 原樣,這裡不另呼叫) */}
-        <Tooltip open={valueTipActive ? undefined : false}>
         <PopoverTrigger asChild ref={fieldTriggerRef} {...fieldFocus.trigger} {...ownTree.capture}
           onClick={(e) => { if (!pressLandedInDom(e) || pressLandedOnInner(e, FIELD_TRIGGER_OWN_CLICK)) e.preventDefault() }}>
-          <TooltipTrigger asChild>
           <div
             ref={ref}
             id={controlId}
@@ -447,6 +446,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             // consumer 的 data-* 等先 spread;元件自己的 handler 列在後面、在 handler 內先呼叫 consumer 的
             // (2026-10-01 前 `{...props}` 在後 → `useFormValidation` getInputProps 帶來的 onKeyDown 整支蓋掉元件的,鍵盤打不開面板)
             {...props}
+            {...relayTip(props, tipHandlers)}
             style={fieldWidthStyle(width, props.style, 1 + Number(showClear))}
             // 表單欄位名稱掛在可聚焦的觸發欄位(規則 8 以 name 定位、聚焦)
             // 轉型:div 的型別沒有 name(規則 8 = form-validation.spec.md;68d7860d 加,2026-10-14 複查)
@@ -491,10 +491,8 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
               </ItemSuffix>
             )}
           </div>
-          </TooltipTrigger>
         </PopoverTrigger>
-        <TooltipContent>{valueTipActive ? valueText : null}</TooltipContent>
-        </Tooltip>
+        <ValueTip open={valueTipActive} text={valueTipActive ? valueText : null} anchor={fieldTriggerRef} handlers={tipHandlers} />
         {/* a11y(2026-07-14 dim-10):Radix PopoverContent 輸出 role="dialog",無 title 需
             accessible name(WAI-ARIA dialog required);對齊 date-picker.tsx#DatePickerRange「日期區間選擇」同款 DS default。 */}
         {/* 欄位類選單:日曆比欄位寬、欄位在容器右三分之一 → 右緣對齊欄位(lib/overlay-placement.ts;elevation.spec.md「擺放」第 2 條) */}
