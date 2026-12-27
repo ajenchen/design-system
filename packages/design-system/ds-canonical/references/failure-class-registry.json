@@ -1934,7 +1934,7 @@
  },
  "textOnlyRules": [
   {"ref":"packages/design-system/ds-canonical/rules/self-verify.md#檢查紅了,要說「元件沒錯、是檢查量錯」之前","sha":"430890066e68","rest":true,"reason":"2026-12-27 新增的一段(「量的是寬窄、截字、露幾個時,下面三樣都量過才能這樣說;其他檢查(焦點、鍵盤、讀屏、快慢)要第三樣」到「請人複查時只給怎麼重現、要看什麼,不先寫結論」):判斷過程有沒有做,程式看不出來,只有文字。.husky/commit-msg 與 scripts/gates/static/validate-knowledge-prune-run.mjs 引的都是上一段的「commit 訊息要有這一段」,這一段不歸它們管,不用改。"},
-  {"ref":"packages/design-system/src/tokens/color/color.spec.md#相連兩格共用的那條線","sha":"a066ef0e9184","rest":true,"reason":"2026-12-27 圓角那條改成「旁邊是沒有框的格子(唯讀、按下的切換鈕)也不圓」並寫理由:端點由 split-button-invariant 逐條量,範圍縮小,判定的條件沒變"},
+  {"ref":"packages/design-system/src/tokens/color/color.spec.md#相連兩格共用的那條線","sha":"bc66e7bb3fd7","rest":true,"reason":"2026-12-27 「相鄰兩格都沒有框 → 沒有線」改成「旁邊沒有框的格(唯讀、按下的切換鈕)不參加共用線:那條線照舊由有框的那格自己畫」,端點那句補上「這兩個數字是 1 倍螢幕、旁邊是一般灰框時量的」與 1.25、2 倍的數字:閘的容差沒變,判定的條件仍成立"},
   {"ref":"packages/design-system/src/components/Tag/tag.spec.md#邊界案例","sha":"375035aa8232","rest":true,"reason":"2026-12-27:改「畫面上有「…」就有全文、也多一個 Tab 停點,差不到 1px 也一樣;沒有「…」就都沒有」由 tag-overflow-room-invariant.mjs「有「…」⇔ 有全文」段量(逐 0.25px 掃過臨界、四種頁面);同段其餘(深色、停用)仍只有文字。"},
   {"ref":"packages/design-system/src/components/Slider/slider.spec.md#為什麼 thumb 是**白底 + 邊框**,不是**實心 primary**","sha":"ee7e27b026ff","reason":"只說明為什麼這樣選:實心的話把手與已選那一段同色,分不出位置;用哪個 token 寫在上面那張表,這一段沒有另外可量的要求"},
   {"ref":"packages/design-system/src/components/FileItem/file-item.spec.md#邊界案例","sha":"a3e276d7b60c","reason":"2026-12-27:改「窄到縮圖、檔案大小與一顆「⋯」都放不下(約 160px 以下;有狀態圖示約 192px、上傳中有 `%` 約 200px)時,「⋯」會凸出去」—— 補上兩種狀態的寬;bulk-action-bar-overflow-invariant.mjs file-folds 量 150 那一張收到只剩「⋯」,兩種狀態的寬只有文字。同段其餘(超長檔名、過長說明、進度精度、RTL、深色)仍只有文字。"},

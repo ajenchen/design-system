@@ -235,16 +235,32 @@
 }
 
 /* 相連兩格共用的那條線(SegmentedControl 每一項、FieldControlGroup 每一格;外層掛 `seam-row`)。只在深色有作用:深色的底與框半透明,兩格各畫一條會疊亮。
- * 一條線只有一個主人:平常是右邊那格的左框;顯眼的格(`seam-front`)自己四邊都畫、角照舊是直的,旁邊的讓它;兩格都沒有框(唯讀、按下的切換鈕)就沒有線。
+ * 一條線只有一個主人:平常是右邊那格的左框;顯眼的格(`seam-front`)自己四邊都畫、角照舊是直的,旁邊的讓它。
  * 淺色與 Windows 高對比時 token 沒有值 → revert-layer = 那一格自己的框色與圓角,跟沒寫一樣(所以寫在層外面)。值、出處、不用的做法 → tokens/color/color.spec.md「相連兩格共用的那條線」。 */
 /* 顯眼的格 = 選中、滑過、聚焦、開著、框不是一般灰的(錯誤、主色);停用、唯讀、按下的切換鈕不算 */
 @custom-variant seam-front (&:is(:hover, [data-state=on], [data-state=open], [data-field-open], :focus-within:not(button), :not(.border-border)):not(:disabled, [aria-disabled=true], [data-field-mode=disabled], [data-field-mode=readonly], [aria-pressed=true]));
-.seam-row > :where(:is(.seam-cell, .framed-control:not(button[aria-disabled=true])):has(+ :is(.seam-cell, .framed-control:not(button[aria-disabled=true])))) { border-right-color: var(--border-seam-off, revert-layer); }
-.seam-row > :where(:is(.seam-cell, .framed-control:not(button[aria-disabled=true])) + :is(.seam-cell, .framed-control:not(button[aria-disabled=true])):not(:is([data-field-mode=readonly], [aria-pressed=true]:not(:disabled)) + :is([data-field-mode=readonly], [aria-pressed=true]:not(:disabled)))) { border-left-color: var(--border-seam, revert-layer); }
-.seam-row > :where(:is(.seam-cell, .framed-control:not(button[aria-disabled=true], [data-field-mode=readonly], [aria-pressed=true])):not(:focus-visible):has(+ :is(.seam-cell, .framed-control:not(button[aria-disabled=true], [data-field-mode=readonly], [aria-pressed=true])))) { border-top-right-radius: var(--border-seam-corner, revert-layer); border-bottom-right-radius: var(--border-seam-corner, revert-layer); }
-.seam-row > :where(:is(.seam-cell, .framed-control:not(button[aria-disabled=true], [data-field-mode=readonly], [aria-pressed=true])) + :is(.seam-cell, .framed-control:not(button[aria-disabled=true], [data-field-mode=readonly], [aria-pressed=true])):not(:focus-visible)) { border-top-left-radius: var(--border-seam-corner, revert-layer); border-bottom-left-radius: var(--border-seam-corner, revert-layer); }
-.seam-row > :where(.seam-cell, .framed-control:not(button[aria-disabled=true])) { @variant seam-front { & + :where(.seam-cell, .framed-control:not(button[aria-disabled=true])) { border-left-color: var(--border-seam-off, revert-layer); border-top-left-radius: revert-layer; border-bottom-left-radius: revert-layer; } } }
-.seam-row > :where(.seam-cell, .framed-control:not(button[aria-disabled=true])) { @variant seam-front { border-left-color: revert-layer; border-right-color: revert-layer; border-radius: revert-layer; } }
+/* 參加共用線的格:停用的鈕,和沒有框的格(唯讀、按下的切換鈕)不參加,旁邊那條照舊由有框的那格自己畫。`:has()` 裡放不進 @variant,所以「後一格也參加」要再寫一次同一串:改一行就要改另一行 */
+@custom-variant seam-in (&:where(.seam-cell, .framed-control:not(button[aria-disabled=true], [data-field-mode=readonly], [aria-pressed=true]:not(:disabled))));
+@custom-variant seam-in-next (&:where(:has(+ :is(.seam-cell, .framed-control:not(button[aria-disabled=true], [data-field-mode=readonly], [aria-pressed=true]:not(:disabled))))));
+.seam-row > * {
+  @variant seam-in {
+    @variant seam-in-next {
+      border-right-color: var(--border-seam-off, revert-layer);
+      &:where(:not(:focus-visible)) { border-top-right-radius: var(--border-seam-corner, revert-layer); border-bottom-right-radius: var(--border-seam-corner, revert-layer); }
+    }
+    & + * {
+      @variant seam-in {
+        border-left-color: var(--border-seam, revert-layer);
+        &:where(:not(:focus-visible)) { border-top-left-radius: var(--border-seam-corner, revert-layer); border-bottom-left-radius: var(--border-seam-corner, revert-layer); }
+      }
+    }
+    /* 這兩段的先後不能對調:兩格都顯眼時,後一格要蓋回自己的左框 */
+    @variant seam-front {
+      & + * { @variant seam-in { border-left-color: var(--border-seam-off, revert-layer); border-top-left-radius: revert-layer; border-bottom-left-radius: revert-layer; } }
+    }
+    @variant seam-front { border-left-color: revert-layer; border-right-color: revert-layer; border-radius: revert-layer; }
+  }
+}
 
 /* 錨點看不到時浮層怎麼藏(記號由 lib/overlay-anchor-visibility.ts 與 Popover 的蓋上擺法掛;蓋過 Radix 寫在外殼上的 visibility)。
    焦點在浮層裡時改用全透明藏:瀏覽器會把 visibility:hidden 裡的焦點丟到頁面最外層,捲回來浮層還在、鍵盤卻接不回去(BL-1234)。 */
