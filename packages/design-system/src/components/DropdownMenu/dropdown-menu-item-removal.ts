@@ -13,7 +13,7 @@
  */
 import * as React from 'react'
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
-import { handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
+import { canTakeFocus, handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
 
 /** 每一層選單的內容根(Radix 掛的;子選單住在父選單的 DOM 裡,所以要一層一層認) */
 const MENU = '[data-radix-menu-content]'
@@ -36,8 +36,8 @@ function watchItemRemoval(menu: HTMLElement): () => void {
   const observer = new MutationObserver(() => {
     const [gone, before] = [held, items]
     items = list()
-    // 還在、也看得見(用 `hidden` 或樣式藏起來的一樣接不住焦點)→ 沒事
-    if (!gone || (menu.contains(gone) && gone.getClientRects().length > 0)) return
+    // 還在、也接得住焦點(用 `hidden`、class 或行內樣式藏起來的接不住)→ 沒事
+    if (!gone || (menu.contains(gone) && canTakeFocus(gone))) return
     held = null
     // 焦點已經在別處(產品自己搬走、使用者點了外面),或選單正在收起(關閉那一步會還焦點)→ 不搶
     const now = menu.ownerDocument.activeElement
@@ -54,7 +54,7 @@ function watchItemRemoval(menu: HTMLElement): () => void {
     if (target) handFocusTo(target)
   })
   menu.addEventListener('focusin', onFocusIn)
-  observer.observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] })
+  observer.observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] })
   return () => {
     menu.removeEventListener('focusin', onFocusIn)
     observer.disconnect()
