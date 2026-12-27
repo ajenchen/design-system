@@ -168,6 +168,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /const clips = overflowApplies\(style\)/, 'const clips = true'),
   },
   {
+    id: 'watch-while-trigger-resizes',
+    what: '觸發元素變大小的那一輪還看著浮層 —— Floating UI 在通知裡改它的寬,頁面收到「ResizeObserver loop」錯誤(BL-1450)',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['F-wider-quiet'],
+    apply: (src) => replaceOnce(src, /\n {8}observer\.unobserve\(node\)/, ''),
+  },
+  {
     id: 'width-after-notice',
     what: '觸發元素變寬時等尺寸通知才把寬度寫給浮層(2026-12-27 前)—— 浮層在通知裡變寬,頁面收到「ResizeObserver loop」錯誤(BL-1375)',
     file: 'lib/overlay-anchor-visibility.ts',

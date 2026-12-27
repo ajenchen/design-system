@@ -323,7 +323,7 @@ Icon 的目的是幫助辨識，不是視覺對稱。
 ### 共通規則
 
 - 溢出按鈕不構成工具層。工具層需要有固定工具按鈕（⚙ 設定、↺ 刷新、⤢ 全螢幕等）才存在，只有 ··· 不算
-- 溢出選單本體的浮層行為（超出 viewport 的 collision 翻轉 / 內容過長捲動 / Esc 關閉 / 鍵盤導覽）由 `DropdownMenu` own（Radix 預設），本 pattern 不重定義
+- 溢出選單本體的浮層行為（內容過長捲動 / Esc 關閉 / 鍵盤導覽）由 `DropdownMenu` own（Radix 預設），開哪一側照 `../../tokens/elevation/elevation.spec.md`「擺放」，本 pattern 不重定義
 - **如果操作列出現大量溢出按鈕，這是資訊架構的問題，應回到功能規劃層重新設計**
 
 ---

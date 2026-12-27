@@ -64,7 +64,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 
 **SSOT** → `tokens/elevation/overlay-geometry.ts` 的 `OVERLAY_SIDE_OFFSET = 8` / `OVERLAY_COLLISION_PADDING = 8`。每個浮層元件的預設都 import 這兩個常數,不另寫數字(Radix `sideOffset` 只收數字、不收 CSS 變數,所以用 JS 常數共用)。
 
-**視窗邊緣碰撞(邊界案例)**:浮層貼近 viewport 邊不足以容納時,Radix `avoidCollisions`(預設開)自動翻轉 / 平移,並與邊緣保持 `collisionPadding` = `OVERLAY_COLLISION_PADDING`(8px;Tooltip / Popover / DropdownMenu 與子選單 / HoverCard 皆接此 const);左右側浮層兩側都放不下時照下方「擺放」第 3 條。
+**視窗邊緣碰撞(邊界案例)**:浮層貼近 viewport 邊不足以容納時,Radix `avoidCollisions`(預設開)自動翻轉 / 平移,並與邊緣保持 `collisionPadding` = `OVERLAY_COLLISION_PADDING`(8px;Tooltip / Popover / DropdownMenu 與子選單 / HoverCard 皆接此 const);左右側浮層兩側都放不下時照下方「擺放」第 3 條。上下翻只在打開時、內容變多放不下時、位置變了時發生,見下方「擺放」的「打開後不換邊」。
 
 | 8px 的例外 | sideOffset | 說明 |
 |---------|-----------|------|
@@ -73,7 +73,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 
 ## 擺放
 
-錨定浮層(從觸發點彈出的 Popover、DropdownMenu 與子選單、HoverCard、Tooltip;ContextMenu、SelectMenu 與經它的 Select / Combobox / PeoplePicker、DatePicker、TimePicker、Coachmark、行事曆事件詳情都經它們)開在觸發點哪一側、怎麼對齊、放不下時怎麼改擺,**只寫在本段**;元件規格只寫自己選哪一側並指回本段。**實作只有一份**:數字與算式住 `overlay-geometry.ts`(`OVERLAY_PREFERRED_PLACEMENT`、`anchorAlign`、`fieldMenuAlign`、`sideFallbackPlacement`、`lockedSideOffsets`,純函式),量測與掛法住 `../../lib/overlay-placement.ts` `useOverlayPlacement`(每個 Radix `*Content` 都經它)。
+錨定浮層(從觸發點彈出的 Popover、DropdownMenu 與子選單、HoverCard、Tooltip;ContextMenu、SelectMenu 與經它的 Select / Combobox / PeoplePicker、DatePicker、TimePicker、Coachmark、行事曆事件詳情都經它們)開在觸發點哪一側、怎麼對齊、放不下時怎麼改擺,**只寫在本段**;元件規格只寫自己選哪一側並指回本段。**實作只有一份**:數字與算式住 `overlay-geometry.ts`(`OVERLAY_PREFERRED_PLACEMENT`、`anchorAlign`、`fieldMenuAlign`、`sideFallbackPlacement`、`verticalSide`、`lockedSideOffsets`,純函式),量測與掛法住 `../../lib/overlay-placement.ts` `useOverlayPlacement`(每個 Radix `*Content` 都經它)。
 - **來源**:user 2026-12-08「確保浮層彈出的位置有ssot,不要漂移」;workspace 同日轉述 owner「為何 task detail 的 general info 選單不是與觸發點置右對齊?SSOT 是怎樣?」 → 欄位類選單改由 DS 量了判(第 2 條)。
 - **開著時觸發元素被推走,浮層跟著它**(2026-12-26,BL-1359)【AI 推導】:上方多了一行、旁邊的面板打開、觸發元素在捲動區裡只露出一部分,都算。Radix 預設的跟法靠瀏覽器通知,觸發元素只露一部分、整塊被推時收不到,浮層留在原地 → DS 另外看它露出來的那一塊(`../../lib/watch-shift.ts` `followShift`):被推時才逐格重算,停了就不讀;只叫到這一個浮層,產品自己聽的 `resize` 不會被叫。例外:右鍵選單自己跟(`../../components/ContextMenu/context-menu.spec.md`「開在哪裡」)。
   - 別家怎麼做(原始碼,2026-12-26 取):四家裡只有 Floating UI 做了「被內容推走也跟」:預設靠瀏覽器通知(`layoutShift`,[autoUpdate.ts#L33-L38](https://github.com/floating-ui/floating-ui/blob/799dfa3c01a50f6e777ea5bf543e5d9865f4cc9c/packages/dom/src/autoUpdate.ts#L33-L38))、另給每個影格看(`animationFrame`,[#L39-L44](https://github.com/floating-ui/floating-ui/blob/799dfa3c01a50f6e777ea5bf543e5d9865f4cc9c/packages/dom/src/autoUpdate.ts#L39-L44)),本 DS 用前者、自己補它收不到的那一種。另外三家都不跟:Ant Design 在捲動、視窗縮放與觸發元素變大小時重算([useWatch.ts#L15-L35](https://github.com/react-component/trigger/blob/347c1df6d3261e136a5669dd153156bcb59740fd/src/hooks/useWatch.ts#L15-L35)、[index.tsx#L799](https://github.com/react-component/trigger/blob/347c1df6d3261e136a5669dd153156bcb59740fd/src/index.tsx#L799));MUI 用 Popper.js([BasePopper.tsx](https://github.com/mui/material-ui/blob/v9.6.0/packages/mui-material/src/Popper/BasePopper.tsx#L193)),只聽捲動與視窗縮放([eventListeners.js#L17-L31](https://github.com/floating-ui/floating-ui/blob/92195083958c9496988ed4526b82b75b7256b5a4/src/modifiers/eventListeners.js#L17-L31));React Aria 在視窗縮放、浮層或觸發元素變大小時重算,外層捲動區一捲就收起,因為不收「its position would be incorrect」([useOverlayPosition.ts#L328-L341](https://github.com/adobe/react-spectrum/blob/5b5b089cd856dbf76a2b893fb75a588fb381838c/packages/react-aria/src/overlays/useOverlayPosition.ts#L328-L341)、[#L388-L394](https://github.com/adobe/react-spectrum/blob/5b5b089cd856dbf76a2b893fb75a588fb381838c/packages/react-aria/src/overlays/useOverlayPosition.ts#L388-L394))。
@@ -118,11 +118,22 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 - 「放得下」= 錨點那一側(加 `sideOffset`)到視窗邊(扣 `collisionPadding`)的距離 ≥ 浮層那一軸的長度;上下用**內文全部攤開的高**判,不是被可用高壓過的高;使用端自己給了更矮的 `maxHeight` 就照它(換到哪一側都一樣矮)【AI 推導】。
 - 間距、邊距照上一段「浮層間距」與「視窗邊緣碰撞」;高度上限照「浮層高度上限」,從擺好之後的位置量:左右側與第 4 步都是視窗高 − 上下各 8,內文比這還高才壓矮、內文捲;第 3 步的上下側本來就放得下全部內文,不會壓。
 - 第 1、2 步放得下時交給 Radix 的 `side` / `align` / `sideOffset` 原樣,畫面與只用 Radix 時完全相同;只有會跑出視窗的情況才換。
-- 首選就是上下側的浮層(`side="bottom"` / `"top"`)不套本條:它們的高度上限 = 那一側的可用高、內文捲,本來就不會跑出視窗。
+- 首選就是上下側的浮層(`side="bottom"` / `"top"`)不套本條:它們的高度上限 = 那一側的可用高、內文捲,本來就不會跑出視窗。打開後換不換邊照下面「打開後不換邊」,改到上下側的也照它。
 - **為什麼要 DS 自己判**:Radix 的碰撞只翻到對側、只沿對齊軸推回(`@radix-ui/react-popper` 1.5.1 `dist/index.mjs:174-183`:`flip()` 不帶 `fallbackPlacements`;`shift` 要 `collisionStrategy` 設成 `shift` 才推另一軸,那時又不翻面),其餘中介層不外露;寬又不能像高那樣壓,左右都放不下時整塊會跑出視窗(例:行事曆日檢視整欄寬的時段方塊,詳情左緣 −347)。
 - **實作**(`useOverlayPlacement`,何時量、怎麼換算寫在檔頭):改擺時內容掛 `data-side-fallback="<那一側>"`。`coverAnchor`、`avoidCollisions={false}`、`collisionPadding` 給逐邊物件時不改擺。
 - **世界級**:同一個順序是 floating-ui `flip` 的 `fallbackAxisSideDirection: 'end'`(對側放不下再試垂直那一軸,右 / 左側先下後上)與 `fallbackStrategy: 'bestFit'`(都放不下取最合適的一側),再配 `shift({ crossAxis: true })` 推回視窗(<https://floating-ui.com/docs/flip>、<https://floating-ui.com/docs/shift>)。
 - **來源**:user 2026-12-08「螢幕小的時候，事件popover感覺很容易溢出」、「行事曆事件點開的詳情好像很容易溢出視窗外面…這應該本來就是popover的SSOT?」、「兩邊都放不下為何不是放在事件下？ssot?」 → 左右都放不下先開**下方**照最後一句;「再不行 → 上方」與第 4 步是協調者回覆這一問時補的順序【AI 推導】。
+
+**打開後不換邊**【AI 推導 2026-12-27,BL-1450】:開在上方或下方的浮層每一種都照這一條,左右側的照第 3 條改到上下側之後也是。打開時怎麼選邊不變:首選側放得下就開首選側,放不下開空間大的那一側。打開之後:
+
+- 內容**變少**(打字篩選、收合、載入完比較矮)→ 不換邊。
+- 內容**變多** → 現在這一側放不下、另一側又比較大,才換一次;之後再變少也不換回來。
+- **捲動頁面、改視窗大小、觸發點被推走** → 內容沒變過:用當時的位置重判,跟在那個位置重新打開同一側。內容已經變少:現在這一側還放得下就不換,放不下才重判(高用這次打開以來最高的一次)。
+- **關掉再打開**(收到一半又打開也算)、換了錨點 → 重新判。
+- 「這次打開以來」從浮層第一次擺好算起:之前內容還沒排完(例:選項清單的搜尋列要下一輪才收掉),記下那時的高會開錯邊。
+- **為什麼**:現在畫出來的高會變,拿它判,打幾個字清單就跳到另一側,正在看的那一列要重新找;把字刪光又被那一側壓住,9 個人只露 2 個,而原來那一側放得下。
+- **別家**:套到每一種浮層的只有 Ant(下拉、小窗、提示、日期都走 `@rc-component/trigger` 3.10.1,<https://unpkg.com/@rc-component/trigger@3.10.1/es/hooks/useAlign.js>:`:83-90` 記住翻過的那一側、關掉才忘,`:308-332` 記著就再試那一側)。Base UI 只鎖會打字篩選的清單與選單(`@base-ui/react` 1.10.0,<https://unpkg.com/@base-ui/react@1.10.0/internals/useAnchorPositioning.js>:`:413-419`、`combobox/positioner/ComboboxPositioner.js:48`、`menu/positioner/MenuPositioner.js:96`);react-select 打開時判一次(<https://unpkg.com/react-select@5.10.2/dist/index-42b266b1.cjs.dev.js>:`:531-550`)。Radix(floating-ui 的 `flip`,<https://floating-ui.com/docs/flip>)與 MUI(<https://unpkg.com/@mui/material@9.6.0/Popper/BasePopper.js>:`:97-101`)每次重判,變矮會跳回去。本 DS 套到全部:選項清單、選單、篩選面板常在同一個畫面,只有其中一種不跳,看起來就是另一種壞了。
+- **不套**:`coverAnchor`、`avoidCollisions={false}` 本來就不換邊;`collisionPadding` 給逐邊物件時照 Radix。
 
 **4. 寫死的值**:DS 元件裡(範例 `*.stories.tsx` 與 `stories-helpers/` 除外)每個錨定浮層的 `sideOffset` / `alignOffset` / `collisionPadding` 只准讀 `overlay-geometry.ts` 的常數或函式;`side` / `align` 寫死字面值的,每一處登記在下表並寫理由(理由 = 第 2 條的哪一列,或元件規格的哪一句)。新寫死一處沒登記 → 靜態閘紅。
 

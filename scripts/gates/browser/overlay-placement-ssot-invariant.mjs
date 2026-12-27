@@ -11,7 +11,7 @@
  *        sideOffset / collisionPadding,`.SubContent` 一定要寫出 sideOffset / collisionPadding(修前子選單沒寫 collisionPadding = Radix 預設 0)。
  *        alignOffset 例外:不寫、或寫 0(= 不位移,等同 Radix 預設)都可以。
  *     P2 實作只一份:(a) 每個內容元素的 sideOffset 要讀到 `useOverlayPlacement` 的結果(改擺真的接上;展開它的 `contentProps` 也算,P1 改追交進去的參數),而且檔裡 `useOverlayPlacement(` 呼叫數 = 內容元素數;
- *        (b) 擺放算式 sideFallbackPlacement / fieldMenuAlign / anchorAlign / lockedSideOffsets 只准在 `lib/overlay-placement.ts` 呼叫(定義住 overlay-geometry.ts);
+ *        (b) 擺放算式 sideFallbackPlacement / verticalSide / fieldMenuAlign / anchorAlign / lockedSideOffsets 只准在 `lib/overlay-placement.ts` 呼叫(定義住 overlay-geometry.ts);
  *        (c) 匯入 Radix 錨定浮層套件的 DS 檔只准是本檔 POLICY 列的那幾個,內容元素數照 POLICY(新的錨定浮層要先進本表);
  *        (d) 欄位類選單(SelectMenu / DatePicker / TimePicker)的每一個 `<PopoverContent>` 都包在 `<FieldMenuAlignScope>` 裡(擺放第 2 條「由 DS 判的」)。
  *     P3 DS 元件(範例 `*.stories.tsx`、`stories-helpers/`、測試除外)裡每個錨定浮層的使用處(PopoverContent / DropdownMenuContent / DropdownMenuSubContent /
@@ -44,7 +44,7 @@ const PLACEMENT_MODULE = /(?:^|\/)lib\/overlay-placement(?:\.ts)?$/
 const GEOMETRY_EXPORTS = ['OVERLAY_PREFERRED_PLACEMENT', 'OVERLAY_COLLISION_PADDING', 'OVERLAY_SIDE_OFFSET']
 const RADIX_POPPER = /^@radix-ui\/react-(?:popover|dropdown-menu|hover-card|tooltip|context-menu|select|menubar|navigation-menu|menu|popper)$/
 /** 擺放算式(P2b):只准在 lib/overlay-placement.ts 呼叫 */
-const PLACEMENT_MATH = ['sideFallbackPlacement', 'fieldMenuAlign', 'anchorAlign', 'lockedSideOffsets']
+const PLACEMENT_MATH = ['sideFallbackPlacement', 'fieldMenuAlign', 'anchorAlign', 'lockedSideOffsets', 'verticalSide']
 const TABLE_START = '<!-- overlay-placement-literals:start -->'
 const TABLE_END = '<!-- overlay-placement-literals:end -->'
 

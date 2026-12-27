@@ -258,10 +258,12 @@ export function groupAlignOffset(triggerInset: number): number {
  * 四側都放不下 → **空間最大的一側**,`sideOffset` 改成把浮層推回視窗內、離邊 `padding` 要的量(負值 = 蓋住錨點一部分;推回左右側時 align 照原本的)。
  * 放得下 = 浮層那一軸的長度 ≤ 錨點那一側到視窗邊的距離(扣 `sideOffset` 與 `padding`;同 floating-ui flip 的主軸溢出判法)。
  * `size.height` 要給**不受可用高限制時的高**(使用端自己給的 `maxHeight` 照算;左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
+ * `size.tallest` = 這次打開以來最高的一次,拿它判上下側放不放得下(四側都放不下、蓋著錨點的,內容變少也留在那裡);不給 = `size.height`。
+ * `size.now` = 現在開在上下哪一側:內容比 `tallest` 矮、那一側又放得下現在的內容 → 留在那裡(同 `verticalSide` 的 `now`)。
  * 規則住 `elevation.spec.md`「擺放」第 3 條(2026-12-08 BL-351 定、BL-352 搬過去並推到每個錨定浮層)。
  */
 export function sideFallbackPlacement({ anchor, size, viewport, side, align: preferredAlign, sideOffset, padding = OVERLAY_COLLISION_PADDING, container }: {
-  anchor: OverlayRect; size: OverlaySize; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
+  anchor: OverlayRect; size: OverlaySize & { tallest?: number; now?: 'top' | 'bottom' }; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
 }): OverlayPlacement | null {
   if (side !== 'left' && side !== 'right') return null
   const right = anchor.left + anchor.width
@@ -273,17 +275,32 @@ export function sideFallbackPlacement({ anchor, size, viewport, side, align: pre
     top: anchor.top - sideOffset - padding,
   }
   const horizontal = (s: OverlaySide) => s === 'left' || s === 'right'
-  const fits = (s: OverlaySide) => space[s] >= (horizontal(s) ? size.width : size.height)
+  const fits = (s: OverlaySide) => space[s] >= (horizontal(s) ? size.width : size.tallest ?? size.height)
   const opposite = OVERLAY_OPPOSITE_SIDE[side]
   if (fits(side) || fits(opposite)) return null
   const align = anchorAlign(anchor, container ?? { left: 0, top: 0, ...viewport })
+  if (size.now && size.height < (size.tallest ?? 0) && space[size.now] >= size.height) return { side: size.now, align, sideOffset }
   for (const s of ['bottom', 'top'] as const) if (fits(s)) return { side: s, align, sideOffset }
   // 四側都放不下:空間最大的一側(同大照首選 → 對側 → 下 → 上),貼著那一側的視窗邊、離邊 padding(比視窗還大時已由高度上限 / 寬度夾限壓到視窗內)
   const best = ([side, opposite, 'bottom', 'top'] as const).reduce<OverlaySide>((a, s) => (space[s] > space[a] ? s : a), side)
   const length = horizontal(best) ? Math.min(size.width, viewport.width - padding * 2) : Math.min(size.height, viewport.height - padding * 2)
   // Radix 的位置:right x = 錨點右緣 + sideOffset;left x = 錨點左緣 − sideOffset − 寬;bottom / top 同理。往內取整(floor),不因小數超出邊距
-  // `space` 已扣掉 sideOffset 與 padding:加回 sideOffset、再扣掉浮層的長,就是貼著 padding 時離錨點多遠(負的 = 壓在錨點上)
-  return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.floor(space[best] + sideOffset - length) }
+  // `space` 已扣掉 sideOffset 與 padding:加回 sideOffset、再扣掉浮層的長,就是貼著 padding 時離錨點多遠(負的 = 壓在錨點上);內容變少之後放得下了,照 sideOffset 貼著錨點
+  return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.min(sideOffset, Math.floor(space[best] + sideOffset - length)) }
+}
+
+/**
+ * 首選在上下側的浮層開在哪一側(純函式;`elevation.spec.md`「擺放」的「打開後不換邊」):首選側放得下 → 首選側;放不下 → 空間大的那一側,一樣大照首選
+ * (同 floating-ui `flip` 的 `bestFit`)。`height` = 這次打開以來最高的一次、不受可用高限制,不是現在畫出來的高;`edges` = 看得到的視窗上下緣。
+ * `now` = 現在開在哪一側、現在的內容多高:比 `height` 矮、那一側又放得下 → 不換(捲動頁面、改視窗大小時,篩短的清單不會跳到另一側)。
+ */
+export function verticalSide({ anchor, height, now, edges, side, sideOffset, padding = OVERLAY_COLLISION_PADDING }: {
+  anchor: OverlayRect; height: number; now?: { side: 'top' | 'bottom'; height: number }; edges: { top: number; bottom: number }; side: 'top' | 'bottom'; sideOffset: number; padding?: number
+}): 'top' | 'bottom' {
+  const space = { top: anchor.top - sideOffset - padding - edges.top, bottom: edges.bottom - padding - (anchor.top + anchor.height + sideOffset) }
+  if (now && now.height < height && space[now.side] >= now.height) return now.side
+  const opposite = side === 'top' ? 'bottom' : 'top'
+  return space[side] >= height || space[side] >= space[opposite] ? side : opposite
 }
 
 /**
