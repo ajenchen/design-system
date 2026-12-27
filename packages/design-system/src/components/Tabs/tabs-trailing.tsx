@@ -32,11 +32,11 @@ import { readRegionDensity } from '@/design-system/lib/overlay-density'
 
 // ── 尾端工具鈕的位置 ──
 // ⌄ 與尾端插槽用**同一個**外框:緊接在捲動區(none 模式 = tablist)後面、左邊空 `--layout-space-loose`、右邊不加留白
-// (⌄ 原本就是這樣,不改它)、讓出最底那 1px 分隔線列(與分頁文字同一條中線;lg 的分頁蓋在那一列上,`--tab-line-row` = 0,不讓)。兩者幾何相同是 user 的描述
+// (⌄ 原本就是這樣,不改它)、讓出最底那 1px 分隔線列(pb-px,與分頁文字同一條中線)。兩者幾何相同是 user 的描述
 // (2026-11-29:「這個add與最後一個tabs的距離和尺寸和至少的右邊距，其實都跟下拉箭頭一樣」),所以是一個常數,不是兩份同值。
 // 閘:scripts/gates/browser/header-tabs-slot-invariants.mjs W4(插槽與 ⌄ 的距離 / 尺寸 / 右留白逐一比)。
 /** @internal Tabs 內部用(⌄ 與尾端插槽的外框) */
-export const TABS_TRAILING_CONTROL_CLASS = 'shrink-0 pb-[var(--tab-line-row,1px)] flex items-center'
+export const TABS_TRAILING_CONTROL_CLASS = 'shrink-0 pb-px flex items-center'
 /**
  * @internal 尾端工具鈕左邊的空:前面是**不捲動**的東西(none 模式的 tablist、[尾端插槽][⌄] 的插槽)→ 一份 loose;
  * 前面是**捲動區**(scroll / menu 模式)→ 只留一個焦點框的位置(捲動容器外推的那一截落在這裡,捲動區的裁切邊 = 鈕的左緣),

@@ -2,7 +2,7 @@ import * as React from 'react'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
-import { fieldDefaultChromeCompounds, nakedCellViewBorderY, ReadonlyFormValue } from '@/design-system/components/Field/field-wrapper'
+import { fieldDefaultChromeCompounds, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
 import type { FieldMode, FieldVariant, FieldVariantInternal } from '@/design-system/components/Field/field-types'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid } from '@/design-system/components/Field/field-context'
 import { useFieldEmptyDisplay, fieldEmptyColorClass, useFieldFillHeight } from '@/design-system/components/Field/field-context'
@@ -313,7 +313,6 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
               <span className={cn('min-w-0 flex-1 whitespace-pre-wrap break-words', className)}>{text}</span>
             </>
           ) : text}
-          {!isView && <ReadonlyFormValue mode="readonly" disabled={!!disabled} name={props.name} form={props.form} value="" />}
         </div>
       )
     }

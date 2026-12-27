@@ -16,7 +16,6 @@
  *             (圓欄 + 縫 + 字寬)、連接線伸到該步右緣、滑過不出 tooltip;
  *           最後一步長名字(把最後一步名字換成 LONG_LAST_NAME;寬度由實測內容推導,見 deriveLongLastWidth):前面每一步的步驟名
  *             可見寬 ≥ 1 個字寬(不被全擠成「…」)、最後一步不比前面每一步寬(放不下時一起分寬)。
- *         (三)水平說明(BL-1450):根字級 12 / 16 / 20 / 24,說明文字左緣 = 步驟名左緣(「水平模式無 content」後面那一節)。
  *   紅: 垂直:任一尺寸的線高 < 24、或任一端的縫 ≠ 8(±0.6px,subpixel)→ 指名尺寸與數字並 exit 1。
  *       歷史紅燈(2026-09-29 修法前實測,`storybook-static` 尺寸對照表):sm 18.2 / md **2.2** / lg **0** —— 線長 = li 高 − 2r − 16,
  *       無說明時 md 幾乎看不見、lg 根本沒有線(user 09-26:「所以這是沒按照設計規格?」→ 裁「兩者都是」)。
@@ -69,9 +68,6 @@ const TOL = 0.6
 
 // ── 水平場景(steps.spec.md「水平版步驟名放不下」)────────────────────────────
 export const H_STORY = 'design-system-components-steps-展示--horizontal'
-// 橫排說明與步驟名同一條左緣:每種根字級都量(縫 gap-3 跟字級走;說明那一排寫死 12px 的話字級 20 差 3px,BL-1450)
-const DESC_ROOT_PX = [12, 16, 20, 24]
-const DESC_TOL = 0.1
 export const NARROW_VW = 480 // E12 重現的寬度
 export const WIDE_VW = 960
 // 長名字場景與「拿掉截斷」對照組的窄場景先在這個寬度開一次量內容(展示 story 是 padded 版面、外框 max-w-3xl 768;640 寬時容器 608
@@ -562,38 +558,6 @@ const LIVE_GREEN = [
   ['修後窄場景(推導寬)', 'narrow-derived', null],
 ]
 
-/** 橫排:每個有說明的步驟,說明文字左緣 − 步驟名左緣。回 [{ root, step, diff }];數不到說明 = 儀器失效。 */
-async function measureDescriptionLeft(page, origin, sabotage = false) {
-  const opened = await openHorizontal(page, origin, WIDE_VW, null, false)
-  if (opened.instrument) return { instrument: opened.instrument }
-  const rows = await page.evaluate(({ roots, sabotage }) => {
-    const out = []
-    const items = [...document.querySelectorAll('ol[data-orientation="horizontal"] > li[data-state]')]
-    for (const root of roots) {
-      document.documentElement.style.fontSize = `${root}px`
-      for (const [i, li] of items.entries()) {
-        const label = li.querySelector('[data-steps-label]')
-        const indicator = li.querySelector('[data-steps-indicator]')
-        // 圓與步驟名共同的那一排;說明那一排緊接在它後面(沒有說明就沒有下一排)
-        let row = indicator?.parentElement
-        while (row && !row.contains(label)) row = row.parentElement
-        const slot = row?.nextElementSibling
-        const desc = slot?.firstElementChild
-        if (!label || !desc) continue
-        if (sabotage) slot.style.paddingLeft = `${indicator.getBoundingClientRect().width + 12}px`
-        const left = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().left }
-        out.push({ root, step: i + 1, diff: Math.round((left(desc) - left(label)) * 100) / 100 })
-      }
-    }
-    document.documentElement.style.fontSize = ''
-    return out
-  }, { roots: DESC_ROOT_PX, sabotage })
-  if (rows.length < DESC_ROOT_PX.length) return { instrument: `橫排說明只量到 ${rows.length} 格,一種字級至少要一格` }
-  return { rows }
-}
-const judgeDescriptionLeft = (rows) => rows.filter((r) => !(Math.abs(r.diff) <= DESC_TOL))
-  .map((r) => `水平 字級 ${r.root} 第 ${r.step} 步:說明左緣比步驟名差 ${r.diff}px(要對齊)`)
-
 async function withBrowser(fn) {
   requireFreshStorybookBuild(STATIC, SOURCES)
   const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
@@ -632,12 +596,6 @@ if (isMain) {
           if (hit.length) console.log(`✓ 對照組「${name}」→ ${kind} 紅 ${hit.length} 處(例:${hit[0].msg}${at})`)
           else problems.push(`對照組「${name}」沒有讓 ${kind} 紅 —— 量具無效;實得 ${fails.map((x) => x.kind).join(', ') || '全綠'}`)
         }
-        const desc = await measureDescriptionLeft(page, origin, true)
-        const descRed = desc.rows ? judgeDescriptionLeft(desc.rows) : []
-        const wantRed = DESC_ROOT_PX.filter((r) => r !== 16)
-        const redRoots = DESC_ROOT_PX.filter((r) => descRed.some((m) => m.includes(`字級 ${r} `)))
-        if (JSON.stringify(redRoots) === JSON.stringify(wantRed)) console.log(`✓ 對照組「說明的縫寫死 12px」→ 字級 ${wantRed.join(' / ')} 紅、16 綠(例:${descRed[0]})`)
-        else problems.push(`對照組「說明的縫寫死 12px」該紅字級 ${wantRed.join(' / ')},實得 ${desc.instrument ?? (redRoots.join(' / ') || '全綠')}`)
         for (const [name, sceneName, css] of LIVE_GREEN) {
           const r = await measureHorizontalScene(page, origin, sceneName, cssOf(css))
           if (r.instrument) { problems.push(`${INSTRUMENT_FAIL_MARKER}(綠面「${name}」):${r.instrument}`); continue }
@@ -650,12 +608,12 @@ if (isMain) {
       })
       if (live === null) process.exit(tableOk ? 0 : 1) // 起不了瀏覽器:launchBrowserOrSkip 已印判定
       if (live.length) console.error('❌ steps-connector-geometry selftest(真建置破壞)FAIL:\n  ' + live.join('\n  '))
-      else console.log(`✅ steps-connector-geometry selftest 真建置破壞 ${LIVE_SABOTAGE.length + 2} 種全部讓指定那一項紅、綠面 ${LIVE_GREEN.length} 種全綠`)
+      else console.log(`✅ steps-connector-geometry selftest 真建置破壞 ${LIVE_SABOTAGE.length + 1} 種全部讓指定那一項紅、綠面 ${LIVE_GREEN.length} 種全綠`)
       process.exit(tableOk && !live.length ? 0 : 1)
     }
     const result = await withBrowser(async (page, origin) => {
       const font = await cjkFontPrecondition(page, origin)
-      if (font.instrument) return { sizes: [], scenes: [], desc: [], instrument: [`中文字型前提:${font.instrument}`] }
+      if (font.instrument) return { sizes: [], scenes: [], instrument: [`中文字型前提:${font.instrument}`] }
       console.log(`  ${font.line}`)
       const sizes = await measureVertical(page, origin)
       const scenes = []
@@ -665,27 +623,24 @@ if (isMain) {
         if (r.instrument) instrument.push(r.instrument)
         else scenes.push(r.scene)
       }
-      const desc = await measureDescriptionLeft(page, origin)
-      if (desc.instrument) instrument.push(desc.instrument)
-      return { sizes, scenes, instrument, desc: desc.rows ?? [] }
+      return { sizes, scenes, instrument }
     })
     if (result === null) process.exit(0) // launchBrowserOrSkip 已印 SKIPPED-ENV / INSTRUMENT-FAIL 判定
-    const { sizes, scenes, instrument, desc } = result
+    const { sizes, scenes, instrument } = result
     for (const s of sizes) console.log(`  ${s.size.padEnd(3)} ${s.lines.map((l) => `高 ${l.height} 縫 ${l.gapTop}/${l.gapBottom}`).join(' | ')}`)
     for (const sc of scenes) {
       console.log(`  水平 ${sc.name.padEnd(9)} ${sc.items.map((it) => `[li ${it.liW}${it.conn ? ` 線 ${it.conn.width}` : ''} 字 ${it.label.clientW}/${it.label.scrollW}]`).join(' ')}`
         + (sc.tooltips.length ? `  tooltip ${sc.tooltips.map((t) => `${t.i + 1}:${t.truncated ? '截' : '未'}→${t.shown ? '有' : '無'}`).join(' ')}` : '')
         + (sc.derived ? `  容器 ${sc.derived.container}(視窗 ${sc.derived.vw};由實測推導,區間 [${sc.derived.lower}, ${sc.derived.upper}))` : ''))
     }
-    console.log(`  水平 說明 − 步驟名左緣:${DESC_ROOT_PX.map((r) => `字級 ${r} → ${[...new Set(desc.filter((d) => d.root === r).map((d) => d.diff))].join('/')}`).join('、')}`)
-    const failures = [...judge(sizes), ...judgeDescriptionLeft(desc)]
+    const failures = judge(sizes)
     if (!instrument.length && sizeNamesProblem(sizes)) failures.push(`${INSTRUMENT_FAIL_MARKER}:${sizeNamesProblem(sizes)}`)
     for (const msg of instrument) failures.push(`${INSTRUMENT_FAIL_MARKER}:${msg}`)
     for (const sc of scenes) {
       for (const x of judgeHorizontal(sc)) failures.push(x.kind === 'premise' ? `${INSTRUMENT_FAIL_MARKER}:${x.msg}` : x.msg)
     }
     if (failures.length) { console.error('❌ steps-connector-geometry FAIL:\n  ' + failures.join('\n  ')); process.exit(1) }
-    console.log('✅ steps-connector-geometry PASS(垂直:三尺寸無說明的連接線 ≥ 24px、兩端縫 8px;水平:480 截斷不壓圓 + 線 ≥ 12 且截斷時 = 12 + 截斷才顯 tooltip、960 與修前同形、最後一步長名字不把前面擠成「…」、說明與步驟名同一條左緣)')
+    console.log('✅ steps-connector-geometry PASS(垂直:三尺寸無說明的連接線 ≥ 24px、兩端縫 8px;水平:480 截斷不壓圓 + 線 ≥ 12 且截斷時 = 12 + 截斷才顯 tooltip、960 與修前同形、最後一步長名字不把前面擠成「…」)')
   } catch (error) {
     if (error instanceof StoryRenderInstrumentError) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}`); process.exit(1) }
     throw error

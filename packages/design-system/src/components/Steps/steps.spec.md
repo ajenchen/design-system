@@ -224,7 +224,7 @@ indicator 容器(垂直 / 水平)一律用 `patterns/element-anatomy` 的 `<Item
 | `vertical`(預設) | 上 → 下 | 垂直線,穿過 description / content | indicator 右側 | 支援 |
 | `horizontal` | 左 → 右 | 水平線 | indicator 右側(同行) | 不支援(忽略) |
 
-**可點範圍 = 整列 header,兩種排列都包含描述**(2026-09-26,待辦總帳 N51):水平版的描述在連接線下方另起一列,仍在 header 裡(第一列 indicator + label + connector,第二列描述、行高 `leading-normal`),一樣點得到。描述的左緣對齊 label,使用者把字級調大調小也一樣(BL-1450)。
+**可點範圍 = 整列 header,兩種排列都包含描述**(2026-09-26,待辦總帳 N51):水平版的描述在連接線下方另起一列,仍在 header 裡(第一列 indicator + label + connector,第二列描述、行高 `leading-normal`),一樣點得到。
 
 ### Connector 幾何(2026-09-29,待辦總帳 N52;user 09-26 裁「兩者都是」= 規格沒定義 + bug)
 

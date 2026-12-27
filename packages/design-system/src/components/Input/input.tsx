@@ -4,7 +4,7 @@ import { type VariantProps } from 'class-variance-authority'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
-import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, ReadonlyFormValue, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
+import { fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, focusFieldInputFromChrome, FIELD_TEXT_ENTRY_CURSOR } from '@/design-system/components/Field/field-wrapper'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -246,9 +246,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       return (
         <div
           className={cn(
-            // hug:外框縮到內容寬,最多跟容器一樣寬(inline-flex w-auto max-w-full);數字走 fixed + 行內寬
+            // hug:外框縮到內容寬(inline-flex w-auto);數字走 fixed + 行內寬
             fieldWrapperStyles({ mode: spanMode, variant: variant, size, width: hug ? undefined : fieldWidthVariant(width) }),
-            hug && 'inline-flex w-auto max-w-full',
+            hug && 'inline-flex w-auto',
             className,
           )}
           style={sized}
@@ -272,7 +272,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               ? emptyDisplay
               : <TruncatedText>{isMasked ? '••••••••' : displayValue}</TruncatedText>}
           </span>
-          {!isView && <ReadonlyFormValue mode="readonly" disabled={disabled} name={props.name} form={props.form} value="" />}
         </div>
       )
     }
@@ -294,7 +293,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           // 停用不掛:停用的外框自己是 cursor-not-allowed(field-wrapper disabled compound),而且不接受焦點。
           resolvedMode !== 'disabled' && FIELD_TEXT_ENTRY_CURSOR,
           // hug:wrapper 縮到 inline-flex + w-auto,讓寬度由 startIcon + input(field-sizing: content)+ endAction 自然累加
-          hug && 'inline-flex w-auto max-w-full',
+          hug && 'inline-flex w-auto',
           className,
         )}
         style={sized}

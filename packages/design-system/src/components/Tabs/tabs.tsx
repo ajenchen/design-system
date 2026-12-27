@@ -93,8 +93,6 @@ import { followTabsRow } from './tabs-inline-action-row'
 const TABS_FOCUS_RING_WIDTH_PX = 2 // = styles/base.css `@utility focus-ring-inset` 的線寬(outline: 2px)
 const TABS_FOCUS_ROOM_PX = TABS_FOCUS_RING_WIDTH_PX + STACK_GAP_PX
 const TABS_FOCUS_ROOM_STYLE = { '--tab-focus-room': `${TABS_FOCUS_ROOM_PX}px` } as React.CSSProperties
-// lg:分頁蓋在底線那 1px 列上(tabsTriggerVariants lg 的 -mb-px),⌄ 與尾端插槽就不再讓那 1px(tabs-trailing.tsx),中線才跟字同一條
-const TABS_LG_ROW_STYLE = { ...TABS_FOCUS_ROOM_STYLE, '--tab-line-row': '0px' } as React.CSSProperties
 // 溢出模式的捲動容器:裁切邊往外推一個焦點框的位置,內容(tablist)用等量內距推回原位
 const TABS_SCROLLER_FOCUS_ROOM_CLASS = '-mx-[var(--tab-focus-room,0px)] px-[var(--tab-focus-room,0px)]'
 // 選單模式(menu)的捲動容器(BL-632;scroll-area.spec.md「捲動區撐到邊界」做法 4「負外距把內距搬進內容」):
@@ -390,7 +388,7 @@ const TabsList = React.forwardRef<
     <TabsContext.Provider value={tabsSizeContext}>
       <TabsActionOverlayContext.Provider value={overlayEl}>
         {/* --tab-focus-room 的唯一宣告處(值 = TABS_FOCUS_ROOM_PX);tablist、捲動容器、每個 trigger 都在它底下 */}
-        <div className="relative" style={size === 'lg' ? TABS_LG_ROW_STYLE : TABS_FOCUS_ROOM_STYLE}>
+        <div className="relative" style={TABS_FOCUS_ROOM_STYLE}>
           {listNode}
           {/* inline-action overlay:sibling of tablist(非其 DOM 子代)→ 修 axe aria-required-children */}
           <div ref={setOverlayEl} className="pointer-events-none absolute inset-0 z-10" />
@@ -670,9 +668,7 @@ const tabsTriggerVariants = cva(
         // leading-compact：trigger 是單行文字容器，使用 1.3 行高避免 text-body/body-lg 預設 1.5 造成垂直偏移
         sm: 'h-[var(--tab-height-sm)] text-body leading-compact',
         md: 'h-[var(--tab-height-md)] text-body leading-compact',
-        // lg 取代外框標頭,整列含底線 = 標頭高(header-canonical.spec.md「B 家族」總高含底線):分頁往下蓋住那 1px 線的列(-mb-px),
-        // 選中底線因此貼分頁自己的底(after:bottom-0)。尾端工具鈕同步不讓那 1px(TABS_LG_ROW_STYLE)
-        lg: 'h-[var(--tab-height-lg)] -mb-px after:bottom-0 text-body-lg leading-compact',
+        lg: 'h-[var(--tab-height-lg)] text-body-lg leading-compact',
       },
     },
     defaultVariants: {
