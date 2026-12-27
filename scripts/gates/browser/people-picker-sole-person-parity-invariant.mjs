@@ -1270,6 +1270,23 @@ const shownLaterRow = { id: 'shown-later', group: 'apart', show: 'late-inside', 
   })
   return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(' | ')}` : `${cells} 格都相同`]
 } }
+/** 只有一個標籤、欄位窄:先用掉離箭頭 4px 以外的空隙才截字,跟 0.1.0-beta.167 一樣露得完 */
+const oneTagRoomRow = { id: 'one-tag-room', group: 'later', show: 'late-inside', what: '只有一個標籤的欄位,編輯寬 100–180px、唯讀 60–140px:截了字的,編輯離箭頭、唯讀離外框都不超過 4px,也不壓到(BL-1356)', run: async ({ page }) => {
+  const { bad, cells, cut } = await page.evaluate(async () => {
+    const list = ['edit', 'readonly'].flatMap((mode) => [0, 1, 2].flatMap((n) => Array.from({ length: 21 }, (_, i) => ({ mode, width: (mode === 'edit' ? 100 : 60) + i * 4, f: [['tags', [n], mode]] }))))
+    window.__mix(list, true); for (let i = 0; i < 6; i++) await new Promise((next) => requestAnimationFrame(next))
+    const seen = [...document.querySelectorAll('[data-case="mix"] > [data-t="box"]')].map((box, i) => {
+      const tag = box.querySelector('[data-tag-root]'), text = tag?.querySelector('[data-tag-text]')
+      const arrow = [...box.querySelectorAll('svg')].filter((e) => !e.closest('[data-tag-root]') && e.getClientRects().length).map((e) => e.getBoundingClientRect().left)
+      const end = arrow.length ? Math.min(...arrow) : box.querySelector('[data-field-mode]').getBoundingClientRect().right
+      return text && { i, short: text.scrollWidth > text.clientWidth, gap: end - tag.getBoundingClientRect().right }
+    })
+    return { cells: seen.filter(Boolean).length, cut: seen.filter((x) => x?.short).length, bad: seen.filter((x) => x && (x.gap < 3.5 || (x.short && x.gap > 4.5))).map((x) => `${list[x.i].mode} ${list[x.i].width}px 第 ${list[x.i].f[0][1][0] + 1} 個標籤:${x.short ? '截了字' : '沒截'}、右邊還有 ${x.gap.toFixed(1)}px`) }
+  })
+  if (cells < 126 || !cut) throw new InstrumentError(`one-tag-room:只量到 ${cells}/126 格、截了字的 ${cut} 格`)
+  return [bad.length === 0, bad.length ? `${bad.length}/${cells} 格:${bad.slice(0, 3).join(' | ')}` : `${cells} 格都對,其中 ${cut} 格截了字`]
+} }
+
 /** 藏著量不到,出現後在尺寸通知裡才第一次量,量完寬又變:那一輪瀏覽器送不出去 */
 const shownQuietRow = { id: 'shown-quiet', group: 'later', show: 'late-inside', what: '標籤、多人欄位藏著掛上之後才出現:頁面收到 0 次「ResizeObserver loop」錯誤,看得到的跟一開始就出現相同,之後改寬也是(BL-1297)', run: async ({ page }) => {
   const { loops, bad, cells } = await page.evaluate(async () => {
@@ -1891,6 +1908,7 @@ const SOURCE_ROWS = [
   settlesRow,
   wakeOwnRow,
   shownLaterRow,
+  oneTagRoomRow,
   viewOneRow,
   shownQuietRow,
   lateFontRow,
@@ -2147,6 +2165,10 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /mirror\?\.textContent\?\.trim\(\) \? 0 : /, '') },
   { id: 'typing-room-fixed-grows', group: 'typing', what: '修前:最窄寬沒有拿固定寬封頂', file: HUG_ROOM, red: ['typing-room'],
     apply: (s) => replaceOnce(s, /width\.endsWith\('px'\) \? Math\.min\(px, parseFloat\(width\)\) : px/, 'px') },
+  { id: 'one-tag-short', group: 'later', what: '只有一個標籤時不伸進右邊的留位(修前)', file: 'components/Combobox/combobox.tsx', red: ['one-tag-room'],
+    apply: (s) => replaceOnce(s, /items\.length === 1 && !inlineSearch \? soleTagRoomClass : undefined/, 'undefined') },
+  { id: 'one-tag-short-readonly', group: 'later', what: '唯讀只有一個標籤時右內距不借(修前)', file: 'components/Combobox/combobox.tsx', red: ['one-tag-room'],
+    apply: (s) => replaceOnce(s, /mode === 'readonly' \? soleTagReadonlyRoomClass : soleTagRoomClass/, 'undefined') },
   { id: 'shown-looked-at-once', group: 'later', what: '第一次量完寬又變的照樣當場看著(修前)', file: HUG_ROOM, red: ['shown-quiet'],
     apply: (s) => replaceOnce(s, /  for \(const slot of moved\) observer!\.unobserve\(slot\)\n/, '') },
   { id: 'shown-never-again', group: 'later', what: '先不看之後沒有接著看:之後改寬不重算', file: HUG_ROOM, red: ['shown-quiet'],

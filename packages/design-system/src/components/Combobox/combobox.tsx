@@ -47,6 +47,10 @@ const tagRowOverflowClass = 'overflow-x-clip'
  * 與箭頭之間的 gap 裡 —— 不是正當障礙,修 wrapper、框照樣往外(view 與 edit 兩條單行路徑同一個常數)。
  */
 const tagRowFocusRoomClass = '-mx-[calc(var(--stack-gap)_+_2px)] px-[calc(var(--stack-gap)_+_2px)]'
+/** 只有一個標籤:放不下時先伸進上面那 4px 留位、離箭頭還有 4px,再不夠才截字;放得下時那 4px 照樣空著(同 0.1.0-beta.167)。停用的箭頭本來就只隔 4px,不伸;
+ *  唯讀右邊沒有箭頭,可以伸到離外框 4px,跟左邊一樣 */
+const soleTagRoomClass = "-me-[calc(var(--stack-gap)_+_2px)] after:w-[calc(var(--stack-gap)_+_2px)] after:shrink-[99999] after:content-['']"
+const soleTagReadonlyRoomClass = "-me-[calc(var(--field-px)-3px)] after:w-[calc(var(--field-px)-3px)] after:shrink-[99999] after:content-['']"
 
 // Tag 四邊內距的單一來源在 field-wrapper.tsx(`fieldTagInsetX` / `fieldTagInsetY`),Select 共用;理由與公式見該處。
 const tagPadding = fieldTagInsetX
@@ -112,6 +116,7 @@ function ComboboxTagStack({
 
   const content = (
     <OverflowTagList refit={refit} items={items} size={tagSize} wrap={wrap}
+      tagWrapperClassName={items.length > 1 || disabled ? undefined : mode === 'readonly' ? soleTagReadonlyRoomClass : soleTagRoomClass}
       // 2026-05-18 7B' fix(per user 拍板「執行」+ Codex Round 3 共識)— 移除 `unbounded`,Tag 回預設
       // 「max-w-40」 cap(160px)+ 內建 `[data-tag-text] truncate min-w-0` 自帶 ellipsis。原 unbounded 是
       // 「cell-as-input narrow cell < 160px」設計(`tag.tsx:88-93`),但 generic Combobox tag display
@@ -138,7 +143,7 @@ function ComboboxTagStack({
   // (2026-05-14 nakedCellRowModeAlign 同保留 — DataTable 比一行高的列裡的 cell first-line align canonical。)
   // TAG_ROW_CONTAINER_CLASS:`relative` =「+N」量尺的定位容器、`isolate` = Tag 的疊放值只在這一列裡比(OverflowTagList 檔頭)
   const row = ( // 表格自動行高的格裡:整區只佔第一行盒的高(nakedCellTagAreaInsetView;單列 / 換行第一列的 Tag 都在第一行中線,不把列撐高)
-    <div className={cn(TAG_ROW_CONTAINER_CLASS, 'flex-1 min-w-0 flex items-center', nakedCellRowModeAlign, nakedCellTagAreaInsetView[tagSize], wrap ? 'flex-wrap' : cn(tagRowOverflowClass, tagRowFocusRoomClass))} style={{ gap: GAP }}>
+    <div className={cn(TAG_ROW_CONTAINER_CLASS, 'flex-1 min-w-0 flex items-center', nakedCellRowModeAlign, nakedCellTagAreaInsetView[tagSize], wrap ? 'flex-wrap' : cn((items.length > 1 || mode !== 'readonly') && tagRowOverflowClass, tagRowFocusRoomClass))} style={{ gap: GAP }}>
       {content}
     </div>
   )
@@ -818,7 +823,7 @@ function CustomCombobox({
             三選一的第一個條件就是上面那個 `hasTags`,與欄位內距**同一個判斷式**。*/}
         {hasTags ? (
           <OverflowTagList refit={`${width}${showClear}${loading}`} items={items} size={size} wrap={wrap}
-            tagWrapperClassName={tagWrapperClassName}
+            tagWrapperClassName={tagWrapperClassName ?? (items.length === 1 && !inlineSearch ? soleTagRoomClass : undefined)}
             overflowWrapperClassName={overflowWrapperClassName}
             gap={tagAreaGap}
             overflowShape={overflowShape}
