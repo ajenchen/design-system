@@ -890,9 +890,13 @@ const jumpQuiet = async ({ page }) => {
 }
 /** 打的字佔掉標籤的位,收成「+N」:等尺寸通知才重算,瀏覽器那一輪送不完,就往頁面丟一次錯誤 */
 const typingQuiet = async ({ page }) => {
-  const bad = [], still = [], cases = [[{ tags: 4 }, '四個標籤'], [{ tags: 1 }, '一個標籤'], [{ people: 1 }, '一個人'], [{ people: 0 }, '沒有人'], [{ tags: 4, people: 5 }, '標籤與多人']]
-  for (const width of [560]) for (const [c, name] of cases) {
+  const bad = [], still = [], cases = [[{ tags: 4 }, '四個標籤'], [{ tags: 1 }, '一個標籤'], [{ people: 1 }, '一個人'], [{ people: 0 }, '沒有人'], [{ tags: 4, people: 5 }, '標籤與多人'],
+    // 外層的寬由內容決定:打的字讓整排變寬,等通知才重算就丟錯。幾個標籤配多寬是一格一格掃出來的,本機與 CI 的字型都會踩到
+    ...[[1, 240], [2, 300], [2, 320], [3, 440]].map(([tags, width]) => [{ tags, width, bare: true, fit: true }, `${tags} 個標籤、外層照內容寬`])]
+  for (const [{ fit, ...c }, name] of cases) {
+    const width = c.width ?? 560
     await page.evaluate(async (c) => { window.__inline(c); for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next)) }, { ...c, width })
+    if (fit) await page.evaluate(async () => { const row = document.querySelector('[data-case="inline"] [data-field-mode]').parentElement; row.style.maxWidth = row.style.width; row.style.width = 'fit-content'; for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next)) })
     await page.locator('[data-case="inline"] input').first().focus()
     await page.evaluate(() => { window.__loops = 0; window.__wide = new Set(); window.__hear = (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }; window.addEventListener('error', window.__hear) })
     for (const key of [...'abcdefghijkl', ...Array(12).fill('Backspace')]) {
@@ -1702,6 +1706,8 @@ const SOURCE_MUTANTS = [
     apply: (s) => replaceOnce(s, /    entry\.px = px\n/, '$&    void entry.slot.offsetWidth\n') },
   { id: 'watch-key-shared', group: 'fill', what: '看同一個元素的兩疊頭像,後掛的蓋掉先掛的,只剩一疊會動(修前)', file: HUG_ROOM, red: ['stack-pair'],
     apply: (s) => replaceOnce(s, /\(watchers\.get\(each\) \?\? new Set\(\)\)\.add\(entry\)/, 'new Set([entry])') },
+  { id: 'typing-waits-for-notice', group: 'typing', what: '修前:打的字變寬了,等尺寸通知才重算', file: HUG_ROOM, red: ['quiet'],
+    apply: (s) => replaceOnce(s, /  if \(mirror\) typed\.observe\(.*\n/, '\n') },
   { id: 'hold-width', group: 'later', what: '收完把外框的最大寬寫死成那時的寬:旁邊的東西拿掉之後放不回來', file: HUG_ROOM, red: ['beside-arrives', 'row-by-content', 'drag-back', 'row-fits', 'shown-quiet', 'mixed-later'],
     apply: (s) => replaceOnce(s, /    entry\.px = px\n/, "$&    if (parts && px > 0) put(parts[0], 'max-width', `${parts[0].getBoundingClientRect().width}px`)\n").replace('for (const { entry, room, count, px } of rows) {', 'for (const { entry, room, count, px, parts } of rows) {') },
   { id: 'slot-still-clips', group: 'late', what: '用掉箭頭前的空隙時,那一格照舊裁切:最後那顆圓少一邊', file: OVERFLOW, red: ['people-fixed-alone'],
