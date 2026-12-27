@@ -6686,7 +6686,7 @@ const edge = root.getBoundingClientRect().bottom
       </div></div>
     }
     createRoot(document.getElementById('root')).render(<TooltipProvider><App /></TooltipProvider>)`
-  const EARLY = '內容區:資料先到,停在看得到的高、自己捲、只畫看得到的列', LATE = '內容區:先開、資料晚到(0 → 80 → 1,500、篩到 0 再回來、骨架換成資料)', SIZED = '內容區變高變矮、上面多一塊又收掉:跟得上', CROWDED = '內容區裡別的東西佔掉一半以上:整塊一起捲', HUGGED = '內容區的高跟著內容:4 筆不撐滿、骨架也不撐滿'
+  const EARLY = '內容區:資料先到,停在看得到的高、自己捲、只畫看得到的列', LATE = '內容區:先開、資料晚到(0 → 80 → 1,500、篩到 0 再回來、骨架換成資料)', SIZED = '內容區變高變矮、上面多一塊又收掉:跟得上', LOOPS = '內容區上面那塊變高變矮:頁面收到 0 次 ResizeObserver loop', CROWDED = '內容區裡別的東西佔掉一半以上:整塊一起捲', HUGGED = '內容區的高跟著內容:4 筆不撐滿、骨架也不撐滿'
   const FILL_BREAKS = [
     ['正式', null, []],
     ['對照:量父層現在的高', (src) => replaceOnce(src, /if \(!fixed\) box\.style\.paddingBottom = '99999px'/, ''), ['列由 4 筆變 60 筆', '視窗 900 → 400 → 900', '上限 100%:列變多、外面 500 → 220 → 500', '執行中父層只改上限', '上限寫在父層再外面一層,執行中改大改小']],
@@ -6710,6 +6710,7 @@ const edge = root.getBoundingClientRect().bottom
     ['對照:掛上時晚一步才量', (src) => replaceOnce(src, /compute\(\) \/\/ 畫之前先算一次/, 'queueMicrotask(compute)'), [EARLY, LATE, SIZED], true],
     ['對照:不認 ScrollArea 的記號', (src) => replaceOnce(src, /el\.hasAttribute\('data-radix-scroll-area-viewport'\) \|\| /, ''), [EARLY], true],
     ['對照:只看父層那一層的兄弟', (src) => replaceOnce(src, /!scroller \|\| el === scroller \? null : el\.parentElement/, 'null'), [SIZED], true],
+    ['對照:上面那塊變高時當場算', (src) => replaceOnce(src, /if \(!growing \|\| /, 'if (true || '), [LOOPS], true],
     ['對照:別的東西佔掉一半也照樣壓', (src) => replaceOnce(src, /room < scroller\.clientHeight \/ 2/, 'false'), [CROWDED], true],
     ['對照:骨架照樣撐滿', (src) => replaceOnce(src, /!loadingBody \|\| grows/, '!loadingBody'), [HUGGED], true],
   ]
@@ -6749,6 +6750,10 @@ const edge = root.getBoundingClientRect().bottom
       got[LATE] = [late.every(([, ...r]) => stops(r)), late]
       // 內容區變高變矮、上面(含更外面一層)多一塊又收掉:跟著變;別的東西佔掉一半以上:整塊一起捲
       const resized = []; for (const more of [{ pane: 300 }, { pane: 600 }, { above: 80 }, {}, { above: 80, wrap: true, k: 'size2' }, { wrap: true, k: 'size2' }]) resized.push(await inPane({ n: 1500, k: 'size', ...more }))
+      // 上面那塊在 ScrollArea 裡變高、變矮:頁面不丟「ResizeObserver loop」錯誤
+      await tab.evaluate(() => { window.__paneLoops = 0; window.addEventListener('error', (e) => { if (/ResizeObserver loop/.test(e.message)) window.__paneLoops++ }) })
+      for (const above of [40, 120, 60]) resized.push(await inPane({ n: 1500, k: 'size3', area: true, above }))
+      const loops = await tab.evaluate(() => window.__paneLoops); got[LOOPS] = [loops === 0, loops]
       got[SIZED] = [resized.every((r) => stops(r)), resized]
       const crowded = await inPane({ n: 60, k: 'crowd', above: 400 }); got[CROWDED] = [crowded[1] > 2000, crowded]
       // 高跟著內容的內容區(對話框 height="hug"):4 筆就 4 筆高,載入中的骨架照預設列數、不把它撐滿再縮回來

@@ -3831,7 +3831,7 @@ function DataTableInner<TData extends RowData>(
     // 工具列變高時,橫捲軸與最後一列被外框裁掉(待辦總帳 OE3)。表頭多高不必量:外框裡面由 CSS 自己縮。
     //   閘:`scripts/gates/browser/data-table-invariants.mjs` I37。
     const outer = paged ?? table
-    let parentEl: HTMLElement | null = null
+    let parentEl: HTMLElement | null = null, scroller: HTMLElement | null = null, growing = false, frame = 0
     const compute = () => {
       // 父層會換人(外面那一層由 `display: contents` 變成有盒子,或反過來):每次重找,換了就重綁。只讀 display,不多排一次版
       const found = resolveFillHeightParent(outer)
@@ -3851,6 +3851,7 @@ function DataTableInner<TData extends RowData>(
       let room: number | null = null, grows = false
       if (paged || !lifted) {
         ({ room, grows } = fillHeightRoom(outer, found, cs))
+        growing = grows
         if (column && !grows) room = null
         ;(paged ?? body).style.maxHeight = room == null ? '' : `${room}px`
       }
@@ -3880,7 +3881,11 @@ function DataTableInner<TData extends RowData>(
     // ⭐ 觀察名單 = 父層(內容盒:padding 變了就是格子變了)+ 父層裡的每個兄弟(border-box:佔掉的是含 padding / border 的整個盒子);
     // 與表身外層(父層自己的大小沒變、只換了排法時,只有它會變大)。父層子節點增減(分頁列在資料到齊後才出現、工具列後掛)→ 重綁名單再算一次。
     // ResizeObserver 在畫之前叫(一格最多一次),直接算才跟得上這一格;不再另外排到下一格
-    const obs = new ResizeObserver(compute)
+    // 例外:父層會一直長、變的只有捲動盒裡面的東西(工具列變高)→ 下一格才算。當場算的話,裡面那幾層同一格先變高又變回來,瀏覽器丟「ResizeObserver loop」錯誤
+    const obs = new ResizeObserver((entries) => {
+      if (!growing || !entries.every(({ target }) => target !== scroller && scroller?.contains(target))) compute()
+      else frame ||= requestAnimationFrame(() => { frame = 0; compute() })
+    })
     const childList = new MutationObserver(() => { bind(); compute() })
     // 父層只改了上限或排法(class、style)時也沒有東西變大小:當場量一次。往上每一層都看:上限可能寫在更外面(父層 `max-height: inherit`、用外層的變數),放大時父層自己不會變。不重綁:重綁會連最外層一起通知,頁面跟著變高時瀏覽器丟「ResizeObserver loop」錯誤,產品的錯誤監看會收到。
     // 先比這幾樣真的變了沒有:拖動、進場動畫每一格都在改 style,不比的話每一格多量一次(父層只有上限時要多排兩次版)
@@ -3906,7 +3911,7 @@ function DataTableInner<TData extends RowData>(
       // 往上每一層都看(含沒有盒子的,長出盒子時會響):父層的高是表格撐的時候,外面變大父層自己不會變
       obs.observe(body)
       // 外面有捲動盒時,到它為止每一層的兄弟都佔它的高,一起看
-      const scroller = scrollerOf(parentEl)
+      scroller = scrollerOf(parentEl)
       for (let el = parentEl; el; el = !scroller || el === scroller ? null : el.parentElement) {
         childList.observe(el, { childList: true })
         for (const child of el.children) if (!child.contains(outer)) for (const each of [child, flowBox(child)]) obs.observe(each, { box: 'border-box' }) // 兩個都看:那張表的分頁列出現、收掉時換另一個佔高
@@ -3917,6 +3922,7 @@ function DataTableInner<TData extends RowData>(
     window.addEventListener('resize', compute) // 父層只有 max-height(vh、斷點)時,視窗變高它自己不會變大,觀察器不響
     return () => {
       for (const each of [obs, childList, limits]) each.disconnect()
+      cancelAnimationFrame(frame)
       window.removeEventListener('resize', compute)
       refitRef.current = null
       if (paged) paged.style.maxHeight = ''
