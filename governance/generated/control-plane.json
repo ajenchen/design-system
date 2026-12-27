@@ -9,12 +9,12 @@
   },
   "canonicalSources": [
     {
-      "hash": "sha256:546e1655c3201a5c59cb538f45ce3ec2eaf07db57d9fe9c068d00b7fdb5299a8",
+      "hash": "sha256:5350fdf2c180eda7cd6f998e38b2e0511f81d62678d04b508fca75e9b4f3ee7d",
       "id": "agent-bootstrap",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "AGENTS.md",
-      "size": 18683,
+      "size": 18735,
       "type": "file"
     },
     {
@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:7151f39b4255eccd0dc297676e85043f037b6327c4c19c1760deccd2c54c9ddb",
+      "hash": "sha256:beb76f343514dea2fde542492475b46fdaa8dbfe5dcc3c57384a23b4f5cd6468",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -166,7 +166,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:f6c8e96b962fa4c6cf5a4a5fa29d887f05cd2c06d4cb756e9d5f8dbd9a6b45dc",
+      "hash": "sha256:bfa7df93a74d5cb41b66742eac93ab0c81a909f8c731112ad7ddf0fdeef91026",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",

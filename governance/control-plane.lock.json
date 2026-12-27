@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:6195a5c1e5cd2711c1b7ae3cf5cfef24eaf4d3d4feb8e7266d8fa9a6605fb525",
+      "hash": "sha256:875431b05da7b2d8d695013d929ba83b47ea9b9ae8637d3e2df4b713693be5af",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:4b375b014dc5e659617dc7a43f2eaf83b5b14a240253bb8386a4853aa097219c",
+      "hash": "sha256:60c748548dd98dd6cf7fd43e9828aaa7a2a0cf2212ee1944a3778cf4ea2386ac",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:0f8841aeaf07fdef47bfb827051a155bd374205bb8bf62b7126086dfe31720a2",
+  "inputDigest": "sha256:9e595eb27d44223004c153d7fb6d5767d4010e527d8670f75414ca2b81e89565",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,15 +518,15 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:58897fa576cbbe3aabcd24254086199fa7ef13dfb8cf278b40344b7f26ed73be",
+  "snapshotDigest": "sha256:d308675e706bba4b076a9eabcedc8f2831e9a6e9533053e40355bd028a33db85",
   "sources": [
     {
-      "hash": "sha256:546e1655c3201a5c59cb538f45ce3ec2eaf07db57d9fe9c068d00b7fdb5299a8",
+      "hash": "sha256:5350fdf2c180eda7cd6f998e38b2e0511f81d62678d04b508fca75e9b4f3ee7d",
       "id": "agent-bootstrap",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "AGENTS.md",
-      "size": 18683,
+      "size": 18735,
       "type": "file"
     },
     {
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:7151f39b4255eccd0dc297676e85043f037b6327c4c19c1760deccd2c54c9ddb",
+      "hash": "sha256:beb76f343514dea2fde542492475b46fdaa8dbfe5dcc3c57384a23b4f5cd6468",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -678,7 +678,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:f6c8e96b962fa4c6cf5a4a5fa29d887f05cd2c06d4cb756e9d5f8dbd9a6b45dc",
+      "hash": "sha256:bfa7df93a74d5cb41b66742eac93ab0c81a909f8c731112ad7ddf0fdeef91026",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
