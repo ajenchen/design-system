@@ -134,6 +134,8 @@ export const NOT_IN_LANE = {
   'pagination-narrow-ladder-invariant.mjs': '主段要 storybook 建置;打包原始碼的那一段量的是 Pagination 自己的收合門檻(資料後到),不經任何第三方依賴',
   'dropdown-menu-keyboard-invariant.mjs': '主段要 storybook 建置,不認 --root,所以這條 lane 跑不到它。原始碼段(O1–O4)的樣子是 DS 自己的;按一次選一次靠 Radix 選單項怎麼看 defaultPrevented,換新版 Radix 時這裡量不到,只有鎖檔版本由一般那一趟量',
   'data-table-hover-exclusivity-invariant.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有「同頁兩張表」,量的是 DataTable 自己認哪一列亮,不經任何第三方浮層',
+  // 2026-12-27(BL-359):1px 線那一段開始借 ds-source-harness
+  'dialog-coexistence-invariant.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root,所以這條 lane 跑不到它。打包原始碼的只有 1px 線那一段(分隔線、選單、指令清單、按鈕群組、側欄分組、步驟在縮放時的粗細),量的是 DS 自己寫的邊框,不經任何依賴的版本相依行為;對話框並存的行為由鎖檔版本那一趟量,新版的這裡量不到',
   // 2026-12-27(BL-1406):M8 開始借 ds-source-harness
   'motion-ssot-invariant.mjs': '讀的是 DS 自己的原始碼與規格;打包原始碼的只有 M8(沒有 document 的環境載入整包),守的是 DS 自己的檔載入時不碰 document。依賴自己在那種環境載入會不會丟錯,由鎖檔版本那一趟量,新版的這裡量不到',
   // 2026-12-26:列拖曳把手的檢查加了 P6c 對照,開始借 ds-source-harness
