@@ -2336,7 +2336,8 @@ const MUTANTS = [
     id: `open-focus-info-before-footer-${name.toLowerCase()}`,
     what: `${name} 的說明圖示 ⓘ 排在頁尾按鈕前面:確認句後面有 ⓘ 就停在它上面,鍵盤打開時提示自己跳出來`,
     file: `components/${name}/${name.toLowerCase()}.tsx`,
-    expectRed: ['F-open-landing-info-only'],
+    // Popover 多紅 F-open-landing:沒有 PopoverBody 的浮出面板,欄位跟頁尾在同一步(整個浮層)找,ⓘ 排到這一步前面就也搶在欄位前面
+    expectRed: name === 'Popover' ? ['F-open-landing', 'F-open-landing-info-only'] : ['F-open-landing-info-only'],
     apply: (src) => replaceOnce(src, new RegExp(`\\?\\? (${next}) \\?\\? (firstOpenFocusTarget\\(content, ${region}, 'info'\\))`), '?? $2 ?? $1'),
   })),
   {
@@ -2492,7 +2493,7 @@ const MUTANTS = [
     what: '沒放在 Field 裡的分段按鈕(圖表的長條 / 折線)也當成要填的欄位,越過前面的按鈕',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-field-first'],
-    apply: (src) => replaceOnce(src, /\[role="radio"\]\[data-state\$="checked"\]/, '[role="radio"]'),
+    apply: (src) => replaceOnce(src, /\[role="radio(?:"\]|group"\] )\[data-state\$="checked"\]/, '[role="radio"]'),
   },
   {
     id: 'open-focus-toolbar-counts',
@@ -2534,8 +2535,9 @@ const MUTANTS = [
     id: 'dialog-open-landing-own-selector',
     what: 'DialogContent 開啟落點退回自寫選擇器、不經 firstOpenFocusTarget(2026-12-04 前的寫法)',
     file: 'components/Dialog/dialog.tsx',
-    // 自寫選擇器落 body 第一顆 button = roving 群組的第一項(沒選中)→ F-open-landing-roving 連帶紅;不認評分、滑桿、拖放區 → F-open-landing-fields 連帶紅(那兩格只放在 Dialog)
-    expectRed: ['F-open-landing', 'F-open-landing-roving', 'F-open-landing-fields'],
+    // 連帶紅的每一列都是自寫選擇器少認的一種(2026-12-27 整族逐列量過):第一顆 button = roving 群組沒選中的那一項 → -roving;不認評分、滑桿、拖放區 → -fields;
+    // 不讓欄位優先 → -field-first;ⓘ 也是 button → -info-only;不認清單 → -list。-roving、-fields 只有 Dialog 的格
+    expectRed: ['F-open-landing', 'F-open-landing-roving', 'F-open-landing-fields', 'F-open-landing-field-first', 'F-open-landing-info-only', 'F-open-landing-list'],
     apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, '\[data-dialog-body\]'\)/,
       `content.querySelector('[data-dialog-body] input:not([disabled]),[data-dialog-body] textarea:not([disabled]),[data-dialog-body] select:not([disabled]),[data-dialog-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
   },
@@ -2543,7 +2545,8 @@ const MUTANTS = [
     id: 'sheet-open-landing-own-selector',
     what: 'SheetContent 開啟落點退回自寫選擇器(同上)',
     file: 'components/Sheet/sheet.tsx',
-    expectRed: ['F-open-landing'],
+    // 同 dialog-open-landing-own-selector 那幾種(少認欄位優先、ⓘ、清單)
+    expectRed: ['F-open-landing', 'F-open-landing-field-first', 'F-open-landing-info-only', 'F-open-landing-list'],
     apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, '\[data-sheet-body\]'\)/,
       `content.querySelector('[data-sheet-body] input:not([disabled]),[data-sheet-body] textarea:not([disabled]),[data-sheet-body] select:not([disabled]),[data-sheet-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
   },
@@ -2551,7 +2554,8 @@ const MUTANTS = [
     id: 'popover-open-landing-own-selector',
     what: 'PopoverContent 開啟落點(沒有 PopoverBody 的那一步)退回自寫選擇器(同上)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['F-open-landing'],
+    // body 裡只有 ⓘ 時 body 那一步落空、輪到這一步,自寫選擇器把 ⓘ 當成 button → -info-only
+    expectRed: ['F-open-landing', 'F-open-landing-info-only'],
     apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, null\)/,
       `content.querySelector('input:not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
   },
@@ -2559,7 +2563,8 @@ const MUTANTS = [
     id: 'popover-body-landing-own-selector',
     what: 'PopoverContent 開啟落點有 PopoverBody 的那一步退回自寫選擇器(同上)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['F-open-landing'],
+    // 同 dialog-open-landing-own-selector:少認欄位優先、ⓘ
+    expectRed: ['F-open-landing', 'F-open-landing-field-first', 'F-open-landing-info-only'],
     apply: (src) => replaceOnce(src, /firstOpenFocusTarget\(content, '\[data-popover-body\]'\)/,
       `content.querySelector('[data-popover-body] input:not([disabled]),[data-popover-body] textarea:not([disabled]),[data-popover-body] select:not([disabled]),[data-popover-body] button:not([disabled]):not([aria-disabled="true"]):not([data-dismiss])')`),
   },
@@ -8805,10 +8810,13 @@ async function runChecks(page, only, claim = () => true) {
     await d.press('Enter')
     await waitSel(`${kind === 'Popover' ? '#scene-popover' : DIALOG}[data-state="open"]`, `${kind} 沒開`)
     const row = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
-      const a = document.activeElement, note = document.querySelector('[data-note]'), body = note.closest('[data-dialog-body],[data-sheet-body],[data-popover-body]')
+      const a = document.activeElement, note = document.querySelector('[data-note]')
+      // 停在沒選中的分頁上會把分頁切走、欄位跟著不見:照實記下來判紅,不讓量具停住
+      if (!note) return done({ at: a?.textContent.trim().slice(0, 20) ?? null, gone: true })
+      const body = note.closest('[data-dialog-body],[data-sheet-body],[data-popover-body]')
       done({ at: a?.matches('[data-lead]') ? 'lead' : note.contains(a) ? 'note' : a?.tagName ?? null, seen: note.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 1, stop: !!(note.matches('input,button') ? note : note.querySelector('button,[role="combobox"]')), left: window.__left })
     }))))
-    needs(row.stop && row.seen === !['below', 'clipped'].includes(how), `${kind} ${how}:欄位看不看得到跟這一格要量的不一樣`, row)
+    needs(row.gone || (row.stop && row.seen === !['below', 'clipped'].includes(how)), `${kind} ${how}:欄位看不看得到跟這一格要量的不一樣`, row)
     firstRows.push({ kind, how, ...row })
     await closeOverlay()
   }
