@@ -61,7 +61,7 @@
 //         2026-12-25 組給的標籤欄寬(LABEL_WIDTH_TABLE 5 格:內層的組沿用外層寫死的寬、自己寫的優先、看內容的寬不往內傳、從組裡打開的浮層不收);
 //         2026-12-24 只顯示值的滑桿照舊隨原生表單送出(VALUE_TABLE 的 submit: 5 格:唯讀 / 純顯示、一個值 / 區間、自己停用的不送、沒給 name 的不多放 input)、
 //         可以改時送得出的六種控件,唯讀照送同一個值(同名的人送編號)、停用不送、明寫唯讀又停用也不送(submit: 15 格);
-//         分段選擇與單選顯示選中那一項的字(text: 4 格:直接寫、只有圖示、沒選;包在產品自己的元件裡的要掛載後才有字,在 field-view-font-size-invariant.mjs selected-text 量);
+//         分段選擇與單選顯示選中那一項的字(text: 4 格:直接寫、只有圖示、沒選;包在產品自己的元件裡的要掛載後才有字,在 control-value-invariant.mjs selected-text 量);
 //   紅: Check 1 / 1b / 2 任一有命中 → 印出「檔案: 該行 / 缺哪個 hook」並 exit 1;Check 3 任一格不符 → 指名那一格(期望 / 實際)並 exit 1;
 //       打包不起來、探針沒輸出、某格沒量到 = 儀器失效,印 INSTRUMENT-FAIL 並 exit 2(不讀成通過)。
 //       配對測試兩個突變:Badge 末尾注入一行 `fieldCtx.size` 直讀 → 必須非 0;field-context.ts 第 3 步改回收 Field 的 'edit'(BL-364 前)→

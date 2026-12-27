@@ -1,0 +1,183 @@
+#!/usr/bin/env node
+/**
+ * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#`mode` prop(Field mode,正交於 size) 「**部分勾選(`checked="indeterminate"`)在 `view` 與 Field 內的 `readonly` 畫橫槓**」
+ * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「Checkbox 部分勾選 = Minus 橫槓」
+ * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#唯讀 「游標在控件與文字上都是一般箭頭,不是手形」
+ * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#停用 「**照控件的狀態**:控件停用了,同一列的文字與圖示就跟著變、游標是禁止符號,不用在列上再寫一次 `disabled`」
+ * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作 「**Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`」
+ * @gate-contract
+ *   保證: 控件的值怎麼顯示、怎麼改。
+ *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
+ *        自己帶文字的勾選框、單選、開關(cursor-on-text):文字上的游標,唯讀是一般箭頭、停用是禁止符號、可以改是手形;單選另有一格整組停用、選項列自己沒寫停用;可以改的一列、說明裡放了另一列停用的,外層仍是手形、一般字色;反過來外層停用、裡面那一列可用時,裡面的仍是手形、一般字色(圖示也是);唯讀也一樣不影響另一列。唯讀的組裡停用的那一項仍是禁止符號。
+ *        單選與分段選擇的選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起(selected-text):唯讀與純顯示都只有選中那一項的字、一行高。
+ *        範圍滑桿的 Home / End 改的是正在操作的那一顆(slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
+ *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
+ *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
+ *   註: 2026-12-27 從 field-view-font-size-invariant.mjs 拆出來(那一支在 CI 跑到 180 秒的單支上限);列、突變、判定一字沒改。
+ *
+ * 用法:
+ *   node scripts/gates/browser/control-value-invariant.mjs                判定(現行原始碼;不需要 storybook 建置,只需要 Chromium)
+ *   node scripts/gates/browser/control-value-invariant.mjs --selftest [--lanes=<n>]  對照組(全部單一根因突變;同時開幾個瀏覽器)
+ *   node scripts/gates/browser/control-value-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
+ */
+import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
+import { InstrumentError, replaceOnce, SLIDER_FIXED_EDGE_ENV } from '../../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
+
+const SELFTEST = process.argv.includes('--selftest')
+/** 每個突變彼此獨立,分給幾個瀏覽器同時做(預設照核心數、最多 4);印的順序與判定跟一件一件跑時相同 */
+const LANES = lanesFromArgs()
+
+// ── 布林值的符號:部分勾選在檢視與唯讀都是橫槓,跟可以改時同一個(checkbox.spec.md「`mode` prop」);Switch 同一組勾 / 叉。
+// 這兩個元件的檢視態只有圖示、沒有文字,所以不量字級(field-view-font-size-invariant.mjs 的 NOT_MEASURED);長出文字 = 這裡紅,改去那一支量字級 ──
+const BOOLEAN_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { Mail } from 'lucide-react'
+import { Checkbox } from '@/design-system/components/Checkbox/checkbox'
+import { Switch } from '@/design-system/components/Switch/switch'
+import { RadioGroup, RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
+import { SelectionItem } from '@/design-system/components/SelectionControl/selection-item'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+const CELLS = { mixed: <Checkbox checked="indeterminate" />, on: <Checkbox checked />, off: <Checkbox checked={false} />, 'switch-on': <Switch checked />, 'switch-off': <Switch checked={false} /> }
+// 不在 Field 裡、自己帶文字的那一種:控件照畫,只鎖互動
+const OWN_LABEL: Record<string, any> = { readonly: { readOnly: true }, disabled: { disabled: true }, edit: {} }
+// 突變 readonly-beats-disabled、nested-readonly-leaks、nested-disabled-leaks、outer-disabled-leaks 用的 class 原始碼裡沒有,寫在這裡才編得出樣式: [[data-selection-control]:has([data-readonly=true])~*>&]:cursor-default group-has-[[data-readonly=true]]/selection-item:cursor-default group-has-[>[data-selection-control]_[data-disabled]]/selection-item:text-fg-disabled group-has-[>[data-selection-control]_[data-disabled]]/selection-item:cursor-not-allowed group-has-[[data-selection-control]_[data-disabled]]/selection-item:text-fg-disabled group-has-[[data-selection-control]_[data-disabled]]/selection-item:cursor-not-allowed
+const Ways = () => <>{Object.entries(OWN_LABEL).map(([way, own]) => <section key={way} data-way={way}>
+  <div data-kind="Checkbox"><Checkbox checked label="每週寄送摘要" {...own} /></div>
+  <div data-kind="Radio"><RadioGroup value="mail" mode={way as any}><SelectionItem htmlFor={way + '-mail'} label="電子郵件" disabled={way === 'disabled'} control={<RadioGroupItem id={way + '-mail'} value="mail" />} /></RadioGroup></div>
+  <div data-kind="RadioByGroup"><RadioGroup value="sms" mode={way as any}><SelectionItem htmlFor={way + '-sms'} label="簡訊" control={<RadioGroupItem id={way + '-sms'} value="sms" />} /></RadioGroup></div>
+  <div data-kind="Switch"><Switch checked label="到期前提醒" {...own} /></div>
+</section>)}<div data-nested="outer-off"><RadioGroup value="mail"><RadioGroupItem disabled value="mail" label="電子郵件" description={<Checkbox checked icon={Mail} label="附上明細" />} /></RadioGroup></div><div data-nested="outer-read"><Checkbox checked readOnly label="電子發票" description={<Checkbox checked label="寄紙本" />} /></div><div data-nested="inner-read"><Checkbox checked label="月結" description={<Checkbox checked readOnly label="已對帳" />} /></div><div data-off-in-read><RadioGroup value="sms" mode="readonly"><SelectionItem htmlFor="off-in-read" label="簡訊" control={<RadioGroupItem id="off-in-read" value="sms" disabled />} /></RadioGroup></div><div data-nested="inner-off"><SelectionItem htmlFor="ship" label="寄送通知" description={<Checkbox disabled checked label="同時寄副本" />} control={<Checkbox id="ship" checked />} /></div></>
+// 選項不是直接寫的:包在產品自己的元件裡、卡片、組裡有小標題、標籤分開寫、值不在選項裡
+const NAMES: Record<string, string> = { mail: '電子郵件', sms: '簡訊' }
+const Way = ({ value }: { value: string }) => <RadioGroupItem value={value} label={NAMES[value]} />
+const WayRow = ({ value }: { value: string }) => <SelectionItem label={NAMES[value]} control={<RadioGroupItem value={value} />} />
+const View = ({ value }: { value: string }) => <SegmentedControlItem value={value}>{NAMES[value]}</SegmentedControlItem>
+const Card = ({ children }: any) => <div style={{ border: '1px solid', padding: 12 }}>{children}<p>每月 100 則免費</p></div>
+const TEXTS: Record<string, any> = {
+  wrapped: <RadioGroup value="sms"><Way value="mail" /><Way value="sms" /></RadioGroup>,
+  row: <RadioGroup value="sms"><WayRow value="mail" /><WayRow value="sms" /></RadioGroup>,
+  card: <RadioGroup value="sms"><Card><Way value="mail" /></Card><Card><Way value="sms" /></Card></RadioGroup>,
+  heading: <RadioGroup value="sms"><h4>常用</h4><Way value="mail" /><h4>其他</h4><Way value="sms" /></RadioGroup>,
+  separate: <RadioGroup value="sms"><div><RadioGroupItem id="t-mail" value="mail" /><label htmlFor="t-mail">電子郵件</label></div><div><RadioGroupItem id="t-sms" value="sms" /><label htmlFor="t-sms">簡訊</label></div></RadioGroup>,
+  unlisted: <RadioGroup value="fax"><Way value="mail" /></RadioGroup>,
+  segmented: <SegmentedControl value="sms"><View value="mail" /><View value="sms" /></SegmentedControl>,
+  segmentedCard: <SegmentedControl value="sms"><Card><View value="mail" /></Card><Card><View value="sms" /></Card></SegmentedControl>,
+}
+const Texts = () => <>{['view', 'readonly'].flatMap((mode) => Object.entries(TEXTS).map(([k, control]) => <div key={mode + k} data-text={mode + ' ' + k}><Field mode={mode as any}><FieldLabel>通知方式</FieldLabel>{control}</Field></div>))}</>
+w.__show = (id: string) => root.render(<TooltipProvider key={id}><div data-case={id}>{id === 'cursor' ? <Ways /> : id === 'texts' ? <Texts /> : Object.entries(CELLS).map(([k, control]) => <div key={k} data-v={k}><Field mode={id as any}><FieldLabel>專案通知</FieldLabel>{control}</Field></div>)}</div></TooltipProvider>)
+root.render(<p data-harness-ready="">ready</p>)
+`
+/** 每一格 = 圖示 + 讀屏念的值 + 標籤以外的文字(應該沒有) */
+const readBooleans = () => Object.fromEntries([...document.querySelectorAll('[data-v]')].map((el) => {
+  const host = el.querySelector('[role="img"], [role="checkbox"], [role="switch"]'), icon = el.querySelector('svg')
+  return [el.dataset.v, `${/lucide-(minus|check|x)\b/.exec(icon?.getAttribute('class') ?? '')?.[1]} ${host?.getAttribute('role') === 'img' ? host.getAttribute('aria-label') : host?.getAttribute('aria-checked')}${el.textContent.replace('專案通知', '').trim()}`]
+}))
+const booleanRow = (id, mode, what, want) => ({ id: `${id}-${mode}`, group: 'boolean', show: mode, what, run: async ({ page }) => {
+  const got = await page.evaluate(readBooleans)
+  return [Object.entries(want).every(([cell, value]) => got[cell] === value), JSON.stringify(Object.fromEntries(Object.keys(want).map((cell) => [cell, got[cell]])))]
+} })
+/** 自己帶文字的勾選框、單選、開關:文字上的游標(唯讀 = 一般箭頭、停用 = 禁止、可以改 = 手形) */
+const cursorRow = { id: 'cursor-on-text', group: 'boolean', show: 'cursor', what: '自己帶文字的勾選框、單選、開關,文字上的游標:唯讀是一般箭頭、停用是禁止符號(字色也換成停用)、可以改是手形', run: async ({ page }) => {
+  const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-way]')].map((way) => [way.dataset.way, Object.fromEntries([...way.querySelectorAll('[data-kind]')].map((kind) => [kind.dataset.kind, getComputedStyle(kind.querySelector('label')).cursor]))])))
+  const colors = await page.evaluate(() => [...document.querySelectorAll('[data-way="disabled"] label')].map((label) => getComputedStyle(document.createTreeWalker(label, NodeFilter.SHOW_TEXT).nextNode().parentElement).color)) // 開關的 label 是整列,字色在裡面那一層
+  // 說明裡再放一列:一列停用或唯讀不影響另一列(外層可用、裡面停用或唯讀;反過來也一樣),各看可用的那一列的字
+  const nested = await page.evaluate(() => {
+    const plain = getComputedStyle(document.querySelector('[data-way="edit"] [data-kind="Checkbox"] label')).color
+    const read = (at, text) => { const label = [...document.querySelectorAll(`[data-nested="${at}"] label`)].find((el) => el.textContent === text); const style = getComputedStyle(label); return { cursor: style.cursor, sameColor: style.color === plain } }
+    return { innerOff: read('inner-off', '寄送通知'), outerOff: read('outer-off', '附上明細'), innerRead: read('inner-read', '月結'), outerRead: read('outer-read', '寄紙本') }
+  })
+  // 外層停用、裡面可用的那一列,字前面的圖示也是一般字色
+  const innerIcon = await page.evaluate(() => { const label = [...document.querySelectorAll('[data-nested="outer-off"] label')].find((el) => el.textContent === '附上明細'); const icon = label.parentElement.previousElementSibling.querySelector('svg'); return getComputedStyle(icon).color === getComputedStyle(label).color })
+  const offInRead = await page.evaluate(() => getComputedStyle(document.querySelector('[data-off-in-read] label')).cursor) // 唯讀的組裡停用的那一項:停用優先
+  const want = { readonly: 'default', disabled: 'not-allowed', edit: 'pointer' }
+  return [Object.entries(want).every(([way, cursor]) => ['Checkbox', 'Radio', 'RadioByGroup', 'Switch'].every((kind) => got[way]?.[kind] === cursor)) && colors.length === 4 && new Set(colors).size === 1 && Object.values(nested).every((way) => way.cursor === 'pointer' && way.sameColor) && offInRead === 'not-allowed' && innerIcon, JSON.stringify({ ...got, nested, offInRead, innerIcon, disabledColors: [...new Set(colors)] })]
+} }
+/** 唯讀 / 純顯示的單選與分段選擇:只有選中那一項的字、只有一行;說不出字的才是值本身 */
+const selectedTextRow = { id: 'selected-text', group: 'boolean', show: 'texts', what: '選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起:唯讀與純顯示都只有選中那一項的字、一行高', run: async ({ page }) => {
+  const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-text]')].map((el) => {
+    const group = el.querySelector('[role="group"]')
+    return [el.dataset.text, `${group.innerText.trim()}${group.getBoundingClientRect().height <= 32 ? '' : ` 高 ${group.getBoundingClientRect().height}`}`]
+  })))
+  const want = { wrapped: '簡訊', row: '簡訊', card: '簡訊', heading: '簡訊', separate: 'sms', unlisted: 'fax', segmented: '簡訊', segmentedCard: '簡訊' }
+  return [['view', 'readonly'].every((mode) => Object.entries(want).every(([k, text]) => got[`${mode} ${k}`] === text)), JSON.stringify(got)]
+} }
+const booleanExit = await runSourceRows({
+  name: 'field-view-boolean', harness: BOOLEAN_HARNESS, selftest: SELFTEST, lanes: LANES,
+  rows: [cursorRow, selectedTextRow, ...['view', 'readonly'].flatMap((mode) => {
+    const [mixed, yes, no] = mode === 'view' ? ['部分勾選', '是', '否'] : ['mixed', 'true', 'false']
+    return [
+      booleanRow('mixed', mode, `Checkbox ${mode}:部分勾選 = 橫槓、有勾 = 勾、沒勾 = 叉;讀屏分得出三種;沒有文字`, { mixed: `minus ${mixed}`, on: `check ${yes}`, off: `x ${no}` }),
+      booleanRow('switch', mode, `Switch ${mode}:開 = 勾、關 = 叉;讀屏分得出兩種;沒有文字`, { 'switch-on': `check ${yes}`, 'switch-off': `x ${no}` }),
+    ]
+  })],
+  mutants: [
+    { id: 'selected-children-shown', group: 'boolean', what: '選項整塊畫進欄位:卡片、小標題、分開寫的標籤都露出來', file: 'components/SelectionControl/selected-item-text.tsx', red: ['selected-text'],
+      apply: (s) => replaceOnce(s, /<span hidden>/, '<span>') },
+    { id: 'selected-text-not-reported', group: 'boolean', what: '選項不交出自己的字:顯示程式用的值', file: 'components/SelectionControl/selected-item-text.tsx', red: ['selected-text'],
+      apply: (s) => replaceOnce(s, /selected \? report\?\.\(text\) : undefined/, 'undefined') },
+    { id: 'readonly-text-pointer', group: 'boolean', what: '唯讀的選項文字上仍是手形(修前)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
+      apply: (s) => replaceOnce(s, / \[\[data-selection-control\]:has\(\[data-readonly=true\]\):not\(:has\(\[data-disabled\]\)\)~\*>&\]:cursor-default/, '') },
+    { id: 'nested-icon-inherits', group: 'boolean', what: '選項的圖示沒有自己的字色,放在停用那一列的說明裡跟著變灰(修前)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
+      apply: (s) => replaceOnce(s, /cn\('text-foreground', DISABLED_BY_CONTROL_TEXT\)\)\}/, 'DISABLED_BY_CONTROL_TEXT)}') },
+    { id: 'readonly-beats-disabled', group: 'boolean', what: '唯讀的組裡停用的那一項變成一般箭頭', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
+      apply: (s) => replaceOnce(s, /:has\(\[data-readonly=true\]\):not\(:has\(\[data-disabled\]\)\)/, ':has([data-readonly=true])') },
+    { id: 'nested-readonly-leaks', group: 'boolean', what: '一列唯讀,說明裡的(或包著它的)另一列可改的也變成一般箭頭(修前)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
+      apply: (s) => replaceOnce(s, /\[\[data-selection-control\]:has\(\[data-readonly=true\]\):not\(:has\(\[data-disabled\]\)\)~\*>&\]:cursor-default/, 'group-has-[[data-readonly=true]]/selection-item:cursor-default') },
+    { id: 'group-disabled-text-pointer', group: 'boolean', what: '整組停用、選項列自己沒寫停用:文字上仍是手形(修前)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
+      apply: (s) => replaceOnce(s, / \[\[data-selection-control\]:has\(\[data-disabled\]\)~\*>&\]:cursor-not-allowed/, '') },
+    { id: 'group-disabled-text-color', group: 'boolean', what: '整組停用、選項列自己沒寫停用:文字沒換成停用字色(修前)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
+      apply: (s) => replaceOnce(s, /\n\s*!disabled && DISABLED_BY_CONTROL_TEXT,/, '') },
+    { id: 'outer-disabled-leaks', group: 'boolean', what: '外層停用,說明裡可用的那一列也變成停用的樣子(只限定看哪個控件、沒限定改誰的字)', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
+      apply: (s) => { const next = s.replaceAll('[[data-selection-control]:has([data-disabled])~*>&]', 'group-has-[>[data-selection-control]_[data-disabled]]/selection-item'); if (next === s) throw new Error('SELFTEST-STALE outer-disabled-leaks'); return next } },
+    { id: 'nested-disabled-leaks', group: 'boolean', what: '說明裡放了停用的一列,外層也變成停用的樣子', file: 'components/SelectionControl/selection-item.tsx', red: ['cursor-on-text'],
+      apply: (s) => { const next = s.replaceAll('[[data-selection-control]:has([data-disabled])~*>&]', 'group-has-[[data-selection-control]_[data-disabled]]/selection-item'); if (next === s) throw new Error('SELFTEST-STALE nested-disabled-leaks'); return next } },
+    { id: 'mixed-as-false', group: 'boolean', what: '部分勾選畫成叉(修前)', file: 'components/SelectionControl/boolean-value.tsx', red: ['mixed-view', 'mixed-readonly'],
+      apply: (s) => replaceOnce(s, /checked === 'indeterminate' \? Minus : checked \? Check : X/, 'checked === true ? Check : X') },
+    { id: 'switch-view-no-icon', group: 'boolean', what: 'Switch 檢視態沒有圖示', file: 'components/Switch/switch.tsx', red: ['switch-view'],
+      apply: (s) => replaceOnce(s, /<BooleanValueIcon checked=\{isChecked\} size=\{sizeKey\} \/>/, '{null}') },
+    { id: 'value-with-text', group: 'boolean', what: '圖示旁邊多了文字', file: 'components/SelectionControl/boolean-value.tsx', red: ['mixed-view', 'mixed-readonly', 'switch-view', 'switch-readonly'],
+      apply: (s) => replaceOnce(s, /return (<Icon aria-hidden className=\{cn\(booleanIconSize\[size\], 'text-foreground', className\)\} \/>)/, 'return <>$1<span>已開啟</span></>') },
+  ],
+})
+
+// ── 滑桿的 Home / End:改正在操作的那一顆(slider.spec.md「鍵盤操作」);行為由套件給,所以對照組是把套件換回舊行為 ──
+const SLIDER_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Slider } from '@/design-system/components/Slider/slider'
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+const CASES: Record<string, number[]> = { range: [20, 60], single: [40] }
+let n = 0
+w.__show = (id: string) => { w.__sent = []; root.render(<TooltipProvider key={n++}><div data-case={id} style={{ width: 400, padding: 40 }}><Slider aria-label="完成度" defaultValue={CASES[id]} onValueChange={(v: number[]) => w.__sent.push(v.join('–'))} /></div></TooltipProvider>) }
+root.render(<p data-harness-ready="">ready</p>)
+`
+/** Tab 到第 at 顆(從 0 算),按一個鍵,讀每一顆的讀屏值、焦點在哪個值、送出了什麼 */
+const sliderRow = (id, show, at, key, want, control = false) => ({ id, group: 'slider-keys', show, control, what: `${show === 'range' ? `範圍 20–60、焦點在${at ? '右' : '左'}邊` : '單顆 40 '}按 ${key} → ${want.values.join('–')}`, run: async ({ page, d }) => {
+  for (let i = 0; i <= at; i += 1) await d.press('Tab')
+  const read = () => page.evaluate(() => { const all = [...document.querySelectorAll('[data-case] [role="slider"]')]; return { values: all.map((t) => Number(t.getAttribute('aria-valuenow'))), focus: all.indexOf(document.activeElement), sent: window.__sent } })
+  const before = await read()
+  if (before.focus !== at) throw new InstrumentError(`${id}:Tab 沒有停在第 ${at + 1} 顆(停在 ${before.focus})`)
+  await d.press(key)
+  const got = await read()
+  return [got.values.join() === want.values.join() && got.focus === want.focus && got.sent.join() === want.values.join('–'), `讀屏的值 ${got.values.join('–')}、焦點在第 ${got.focus + 1} 顆、送出「${got.sent.join(';')}」`]
+} })
+process.exitCode = booleanExit || await runSourceRows({
+  name: 'slider-keys', harness: SLIDER_HARNESS, selftest: SELFTEST, lanes: LANES,
+  rows: [
+    sliderRow('home-right', 'range', 1, 'Home', { values: [0, 20], focus: 0 }),
+    sliderRow('end-left', 'range', 0, 'End', { values: [60, 100], focus: 1 }),
+    sliderRow('home-left', 'range', 0, 'Home', { values: [0, 60], focus: 0 }, true),
+    sliderRow('end-right', 'range', 1, 'End', { values: [20, 100], focus: 1 }, true),
+    sliderRow('home-single', 'single', 0, 'Home', { values: [0], focus: 0 }, true),
+    sliderRow('end-single', 'single', 0, 'End', { values: [100], focus: 0 }, true),
+  ],
+  mutants: [{ id: SLIDER_FIXED_EDGE_ENV.id, group: 'slider-keys', what: SLIDER_FIXED_EDGE_ENV.title, depEnv: SLIDER_FIXED_EDGE_ENV, red: ['home-right', 'end-left'] }],
+})

@@ -95,6 +95,8 @@ export const RANGE_LATEST_LANE = [
   { gate: 'drag-announcement-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'field-label-binding-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'field-view-font-size-invariant.mjs', args: [], strict: CSS_ONLY },
+  { gate: 'control-value-invariant.mjs', args: [], strict: CSS_ONLY },
+  { gate: 'field-group-columns-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'i18n-en-us-labels-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'i18n-labels-override-invariant.mjs', args: [], strict: '判的是每一句文案換不換得掉;字直接從參數畫出來,不靠 ref 或掛載 effect 記的東西' },
   // 防護靠掛上後的 effect 才打開過渡,開發模式多跑一輪 effect(2026-12-22 實測:effect 裡不等影格就打開,只有這一趟會滑)
