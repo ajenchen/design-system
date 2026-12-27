@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { Upload as UploadIcon, X } from 'lucide-react'
+import { formatBytes } from '@/design-system/lib/format-bytes'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { named, withStatics } from '@/design-system/lib/named-component'
 import { cn } from '@/lib/utils'
@@ -617,14 +618,6 @@ const FileUpload = /* @__PURE__ */ withStatics({
 // 檔案清單的格線自成一支,沒有匯出:Dev Mode 靠它認出這張格線是 FileUpload 自己畫的(做法同 calendar.tsx 檔尾的 parts;畫面與行為不看它)。
 function FileListGrid({ listRef, ...props }: React.ComponentProps<'div'> & { listRef: React.Ref<HTMLDivElement> }) {
   return <div ref={listRef} role="grid" {...props} />
-}
-
-// ── helper: bytes formatter ───────────────────────────────────────────────
-function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`
-  return `${(n / (1024 * 1024 * 1024)).toFixed(1)} GB`
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────

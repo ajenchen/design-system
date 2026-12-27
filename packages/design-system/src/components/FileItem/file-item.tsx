@@ -376,7 +376,6 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
     // a11y nested-interactive contract:row 含 hover-swap / trailing action buttons，故 row
     // 本身不可設 role=button + tabIndex。Primary keyboard path 由下方 sibling native button
     // 承接；mouse 仍由 row onClick 承接，兩者皆呼叫同一 callback。
-    const rowA11y = {}
     // 整列的點擊:portal 冒上來的不算、落在列裡的控件上的不算(那些自己做事;BL-214 起它們不擋冒泡)
     const handleRowClick = onClick
       ? (e: React.MouseEvent<HTMLElement>) => { if (pressLandedInDom(e) && !pressLandedOnInner(e, ROW_OWN_CLICK)) onClick() }
@@ -455,7 +454,6 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
           style={{ ...style, ...(collapses && KEEP_FOLDED_STYLE), paddingInline: fileItemRowPadX(surface) }}
           onClick={handleRowClick}
           {...(collapses && KEEP_FOLDED_ROOM)}
-          {...rowA11y}
           {...props}
         >
           {keyboardPrimaryAction}
@@ -527,7 +525,6 @@ const FileItem = React.forwardRef<HTMLDivElement, FileItemProps>(
         style={{ ...style, ...(collapses && KEEP_FOLDED_STYLE), paddingInline: compactPadX, ...compactPadBlock, ...ringCutout }}
         onClick={handleRowClick}
         {...(collapses && KEEP_FOLDED_ROOM)}
-        {...rowA11y}
         {...props}
       >
         {keyboardPrimaryAction}

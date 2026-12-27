@@ -170,7 +170,7 @@ export const Toolbar = React.forwardRef<HTMLDivElement, ToolbarProps>(function T
         {/* 裡面的單選分段(SegmentedControl)改當工具列的控件(W3C APG Toolbar 範例的 radio group https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/examples/toolbar/ ;ToolbarRadiosContext) */}
         <ToolbarRadiosContext.Provider value={keyboard.role}>
           {content}
-          {mode === 'end' && !hasProductMenu && <EndOverflowMenu />}
+          {mode === 'end' && !hasProductMenu && <OverflowMenu />}
         </ToolbarRadiosContext.Provider>
       </ButtonGroup>
     </ToolbarContext.Provider>
@@ -218,7 +218,7 @@ export function ToolbarGroup({ overflow, children }: ToolbarGroupProps) {
         />
       )}
       {children}
-      {overflow && <GroupOverflowMenu group={group} overflow={overflow} />}
+      {overflow && <OverflowMenu group={group} overflow={overflow} />}
     </ToolbarGroupContext.Provider>
   )
 }
@@ -314,10 +314,11 @@ function OverflowMenuBody({ group, fixed, pinned }: { group: string; fixed: Reac
   )
 }
 
+/** 收合鈕與它的選單:群組溢出(給 `overflow`)與末端「⋯」(產品放的 ToolbarOverflowMenu、Toolbar 自己接上的)同一份 */
 // @overlay-open-skip: 收合鈕的選單只在有收起時才有內容;打開的樣子由 dropdown-menu.stories.tsx 負責
-function GroupOverflowMenu({ group, overflow }: { group: string; overflow: ToolbarGroupOverflow }) {
-  const ctx = useToolbarContext('ToolbarGroup')
-  const pinned = flattenChildren(overflow.children).length > 0
+function OverflowMenu({ group = END_GROUP, overflow, fixed = overflow?.children }: { group?: string; overflow?: ToolbarGroupOverflow; fixed?: React.ReactNode }) {
+  const ctx = useToolbarContext('ToolbarOverflowMenu')
+  const pinned = flattenChildren(fixed).length > 0
   const menu = useOverflowMenuOpen(!pinned && ctx.collapse.overflowIndicesOf(group).length === 0)
   return (
     <DropdownMenu {...menu}>
@@ -327,41 +328,15 @@ function GroupOverflowMenu({ group, overflow }: { group: string; overflow: Toolb
           variant="text"
           size={ctx.size}
           iconOnly
-          startIcon={overflow.icon}
-          aria-label={overflow.label}
+          startIcon={overflow?.icon ?? MoreVertical}
+          aria-label={overflow?.label ?? ctx.labels.more}
           data-toolbar-trigger={group}
           data-toolbar-pinned={pinned ? '' : undefined}
         />
       </DropdownMenuTrigger>
       {/* 群組溢出接在那一群後面:選單往起點對齊(同 action-bar.stories.tsx「群組溢出」範例 align="start") */}
-      <DropdownMenuContent align="start">
-        <OverflowMenuBody group={group} fixed={overflow.children} pinned={pinned} />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-/** 末端「⋯」(產品放的 ToolbarOverflowMenu 與 Toolbar 自己接上的同一份) */
-function EndOverflowMenu({ fixed }: { fixed?: React.ReactNode }) {
-  const ctx = useToolbarContext('ToolbarOverflowMenu')
-  const pinned = flattenChildren(fixed).length > 0
-  const menu = useOverflowMenuOpen(!pinned && ctx.collapse.overflowIndicesOf(END_GROUP).length === 0)
-  return (
-    <DropdownMenu {...menu}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          ref={ctx.collapse.registerTrigger(END_GROUP, { pinned })}
-          variant="text"
-          size={ctx.size}
-          iconOnly
-          startIcon={MoreVertical}
-          aria-label={ctx.labels.more}
-          data-toolbar-trigger={END_GROUP}
-          data-toolbar-pinned={pinned ? '' : undefined}
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <OverflowMenuBody group={END_GROUP} fixed={fixed} pinned={pinned} />
+      <DropdownMenuContent align={overflow ? 'start' : 'end'}>
+        <OverflowMenuBody group={group} fixed={fixed} pinned={pinned} />
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -377,5 +352,5 @@ export interface ToolbarOverflowMenuProps {
 
 /** 末端「⋯」(第六節「末端溢出」:一個溢出按鈕,在操作列絕對末端)。放在 Toolbar 的最後一個;放了 Toolbar 就不接自己的,一列只有一顆 */
 export function ToolbarOverflowMenu({ children }: ToolbarOverflowMenuProps) {
-  return <EndOverflowMenu fixed={children} />
+  return <OverflowMenu fixed={children} />
 }

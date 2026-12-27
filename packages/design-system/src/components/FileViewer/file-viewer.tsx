@@ -56,6 +56,7 @@ import type {
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { HIDE_AT_END_UNLESS_KEYBOARD } from "@/design-system/lib/focusable-disabled"
 import { fileExtension, fileTypeIcon } from "@/design-system/lib/file-type-icon"
+import { formatBytes } from "@/design-system/lib/format-bytes"
 import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { hasModifier } from "@/design-system/lib/modifier-keys"
 import { escapeLayerProps, isEscapeForControl, withOverlayEscape } from "@/design-system/lib/overlay-escape"
@@ -587,14 +588,6 @@ interface InfoPanelProps {
   labels: Required<FileViewerLabels>
 }
 
-function formatBytes(bytes: number | undefined): string | undefined {
-  if (bytes == null) return undefined
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`
-}
-
 // React.memo(2026-07-06 D3):同 Filmstrip——wheel-zoom 每 tick 全 chrome re-render,InfoPanel
 // 開啟時(Field/Textarea/DescriptionList subtree)白付。onClose 走 shell handleInfoClose
 // useCallback;file(files[activeIndex] identity 穩定)/readOnly/onDescriptionChange/labels 本已穩定。
@@ -639,7 +632,7 @@ const InfoPanel = React.memo(function InfoPanel({
     setDraft(saved)
   }
 
-  const sizeText = formatBytes(file.size)
+  const sizeText = file.size == null ? undefined : formatBytes(file.size)
 
   return (
     <aside

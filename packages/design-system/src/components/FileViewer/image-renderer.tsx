@@ -39,6 +39,16 @@ const PINCH_STEP = 0.03
 
 type FitMode = 'fit-width' | 'fit-page'
 
+/** 符合頁面 / 符合寬度算出來的倍率 → 百分比 */
+function clampToPct(scale: number): number {
+  const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
+  // Floor 而非 round:fit-to-page / fit-to-width 時 scale 是 float(e.g. 0.8356)。
+  // round(0.8356 * 100) = 84 → 實際 scale 0.84 → image 比 canvas 大 4px,垂直溢出破壞
+  // 對稱置中(user 抓:上下邊距不對稱(轉述))。Floor → 0.83 → image 比 canvas 小,永遠
+  // 完整可見 + 視覺 symmetric padding。代價是最多 ~1% 的空間餘量,視覺幾乎看不出。
+  return Math.floor(clamped * 100)
+}
+
 /** `onLoadError` 只給 file-viewer.tsx 用(換成失敗的版面),不進公開契約 FileRendererProps */
 export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => void }> = ({
   file,
@@ -55,7 +65,8 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
   // 2026-05-16 Round 5 codex audit fix:capture image-load rAF ID + cancel on unmount
   // (原 uncancelled rAF 可能 unmount 後 fire onZoomChange → setState 後 component 已 gone)
   const handleImageLoadRafIdRef = React.useRef<number>(0)
-  React.useEffect(() => () => { if (handleImageLoadRafIdRef.current) cancelAnimationFrame(handleImageLoadRafIdRef.current) }, [])
+  // 沒排、已經跑過的 id 取消都沒有作用(HTML 規格),不用先判斷、跑完也不用清成 0
+  React.useEffect(() => () => cancelAnimationFrame(handleImageLoadRafIdRef.current), [])
   // Q2 RWD:track「user 最後一次的 zoom 意圖」— fit-page / fit-width 自動 reflow,manual 不動。
   // resize 時若 user 在 fit mode → recompute,manual zoom → 維持。
   const lastFitModeRef = React.useRef<FitMode | 'manual'>('fit-page')
@@ -141,15 +152,6 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     return fit === 'fit-width' ? widthRatio : Math.min(widthRatio, heightRatio)
   }, [])
 
-  const clampToPct = React.useCallback((scale: number): number => {
-    const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
-    // Floor 而非 round:fit-to-page / fit-to-width 時 scale 是 float(e.g. 0.8356)。
-    // round(0.8356 * 100) = 84 → 實際 scale 0.84 → image 比 canvas 大 4px,垂直溢出破壞
-    // 對稱置中(user 抓:上下邊距不對稱(轉述))。Floor → 0.83 → image 比 canvas 小,永遠
-    // 完整可見 + 視覺 symmetric padding。代價是最多 ~1% 的空間餘量,視覺幾乎看不出。
-    return Math.floor(clamped * 100)
-  }, [])
-
   // Image onLoad → 自動 fit-to-page(世界級開圖預設)
   const handleImageLoad = React.useCallback(() => {
     setLoaded(true)
@@ -158,12 +160,9 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     const pct = clampToPct(scale)
     lastFitModeRef.current = 'fit-page'
     // 等 transform 就緒再更新(避免 initialScale=1 → fit 過程跳兩段)
-    if (handleImageLoadRafIdRef.current) cancelAnimationFrame(handleImageLoadRafIdRef.current)
-    handleImageLoadRafIdRef.current = requestAnimationFrame(() => {
-      handleImageLoadRafIdRef.current = 0
-      emitZoom(pct)
-    })
-  }, [computeFitScale, clampToPct, emitZoom])
+    cancelAnimationFrame(handleImageLoadRafIdRef.current)
+    handleImageLoadRafIdRef.current = requestAnimationFrame(() => emitZoom(pct))
+  }, [computeFitScale, emitZoom])
 
   // Q2 RWD:容器變大小(InfoPanel 開合 / Filmstrip 增減 / 視窗 RWD / 裝置旋轉 — 同一咽喉點全涵蓋)
   React.useEffect(() => {
@@ -198,7 +197,7 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
       obs.disconnect()
       cancelAnimationFrame(rafId)
     }
-  }, [loaded, computeFitScale, clampToPct, emitZoom])
+  }, [loaded, computeFitScale, emitZoom])
 
   // 觸控板捏合與滾輪各用各的 step。瀏覽器把捏合送成 ctrlKey 的 wheel;分法跟 Storybook 流程畫布同一套
   //(storybook-config addons/ui-flow/gestures.ts keepPage):鍵盤沒有真的按著 Ctrl、一下的量不到 50(滑鼠一格是 100 以上)。
@@ -234,7 +233,7 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     const targetPct = atFit ? 100 : fitPct
     lastFitModeRef.current = atFit ? 'manual' : 'fit-page'  // 跳 100% = manual,回 fit = fit mode
     emitZoom(targetPct)
-  }, [loaded, zoom, computeFitScale, clampToPct, emitZoom])
+  }, [loaded, zoom, computeFitScale, emitZoom])
 
   // 外部 zoom 變動(preset / ± / 打字 / fit request)→ centerView 重定位
   // library canonical `centerView` 同時處理 scale + 置中 + animation + bounds。
@@ -259,10 +258,10 @@ export const ImageRenderer: React.FC<FileRendererProps & { onLoadError?: () => v
     if (scale == null) return
     handledFitRef.current = fitRequest
     // 載入中就選好的指令贏過「載入完預設符合頁面」
-    if (handleImageLoadRafIdRef.current) { cancelAnimationFrame(handleImageLoadRafIdRef.current); handleImageLoadRafIdRef.current = 0 }
+    cancelAnimationFrame(handleImageLoadRafIdRef.current)
     lastFitModeRef.current = fitRequest.fit  // 記 fit mode 給 ResizeObserver 用
     emitZoom(clampToPct(scale))
-  }, [fitRequest, loaded, computeFitScale, clampToPct, emitZoom])
+  }, [fitRequest, loaded, computeFitScale, emitZoom])
 
   // 內部 wheel / pinch zoom → 同步回 shell + 標記為 manual mode(打破 fit auto-reflow)
   // 置中動畫的每一格套件也會叫這裡 → 跳過,避免誤標 manual(動畫停下時由 centerOn 收尾)。
