@@ -334,6 +334,8 @@ const BARE_CONTROLS = {
   ...SHELL_CONTROLS,
   PeoplePickerMultiple: `<PeoplePicker multiple people={PEOPLE} value={['lin']} />`,
   IconButton: `<Button iconOnly startIcon={Download} aria-label="匯出報表" />`,
+  // 上面共用的那一格沒有值,哪一種狀態都不出提示
+  DatePickerRangeFilled: `<DatePickerRange value={['2026-05-01', '2026-05-09']} />`,
 }
 const BARE_HARNESS = `${RENDER}
 import { Download } from 'lucide-react'
@@ -814,16 +816,16 @@ if (SELFTEST) {
     bareMutate.assertApplied()
     const bareCurrent = await renderedBareProblems()
     for (const p of bareCurrent) console.error(`   現行:${p}`)
-    // 輸入框的編輯、唯讀、停用(BL-1407)與單人欄位的唯讀、停用(BL-1433)量到值放不下才掛提示,第一次畫沒有 —— 又變成每一個都包一層時,下面那一條會紅;純顯示的那段字照舊一直有
-    const bareExpected = ['Input view', 'Select edit', 'Combobox edit', 'PeoplePicker view', 'PeoplePickerMultiple edit', 'IconButton edit']
-    const bareInput = bareMutant.filter((p) => /^\(八\)(?:Input (?:edit|readonly|disabled)|PeoplePicker (?:readonly|disabled)):/u.test(p))
+    // 輸入框的編輯、唯讀、停用(BL-1407)、單人欄位的唯讀、停用(BL-1433)、日期區間的編輯、唯讀、停用(BL-1432)量到值放不下才掛提示,第一次畫沒有 —— 又變成每一個都包一層時,下面那一條會紅;純顯示的那段字照舊一直有
+    const bareExpected = ['Input view', 'Select edit', 'Combobox edit', 'PeoplePicker view', 'PeoplePickerMultiple edit', 'IconButton edit', 'DatePickerRangeFilled view']
+    const bareInput = bareMutant.filter((p) => /^\(八\)(?:(?:Input|DatePickerRangeFilled) (?:edit|readonly|disabled)|PeoplePicker (?:readonly|disabled)):/u.test(p))
     for (const p of bareInput) console.error(`   突變下不該紅的格:${p}`)
     const bareMissed = bareExpected.filter((key) => !bareMutant.some((p) => p.startsWith(`(八)${key}:`) && p.includes('丟錯')))
     if (bareMissed.length) console.error(`   突變下沒紅的格:${bareMissed.join(' / ')}`)
     results.push(
       ['(八)現行原始碼必綠', bareCurrent.length === 0],
       [`(八)突變「沒有 Provider 就讓 Radix 丟錯」必紅在 ${bareExpected.join(' / ')}`, bareMissed.length === 0],
-      ['(八)同一個突變,輸入框的編輯、唯讀、停用與單人欄位的唯讀、停用不紅(第一次畫沒有掛提示)', bareInput.length === 0],
+      ['(八)同一個突變,輸入框與日期區間的編輯、唯讀、停用、單人欄位的唯讀、停用不紅(第一次畫沒有掛提示)', bareInput.length === 0],
     )
     const controlCurrent = await renderedControlProblems()
     for (const p of controlCurrent) console.error(`   現行:${p}`)
