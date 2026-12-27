@@ -60,6 +60,26 @@ const RadioGroupReadonlyContext = React.createContext(false)
 // 對齊本檔 RadioGroupReadonlyContext 既有模式 + spec「Disabled」邊界案例(Group-level disabled 視覺繼承 SelectionItem SSOT text-fg-disabled)。
 const RadioGroupDisabledContext = React.createContext(false)
 
+// ── 方向鍵移到就選到,不管放開得多快(BL-1450)──
+// Radix 把焦點移到下一個圓是 setTimeout(@radix-ui/react-roving-focus 1.2.6 `setTimeout(() => focusFirst(candidateNodes))`),
+// 圓只在「方向鍵還按著」時才跟著選(@radix-ui/react-radio-group 1.5.6 `if (isArrowKeyPressedRef.current) ref.current?.click()`,
+// 任何一次 keyup 就清掉)。頁面忙、放開比計時器先處理到 → 焦點走了、值沒變。這裡只補那一種:焦點到的時候已經放開過 = Radix 不會選,由我們選;
+// 還按著的由 Radix 選,同一下不會選兩次。`up` 用跟 Radix 同一個時機(document 的 keyup)記。
+let arrowPress: { up: boolean } | null = null
+function trackArrowPress(e: React.KeyboardEvent) {
+  if (!e.key.startsWith('Arrow')) return
+  const press = { up: false }
+  arrowPress = press
+  const doc = e.currentTarget.ownerDocument
+  const release = () => { press.up = true }
+  doc.addEventListener('keyup', release)
+  // 掛在群組上(冒泡),排在圓自己那支移焦點的計時器之後:焦點移完就不再管,之後的滑鼠 / Tab 聚焦照舊
+  setTimeout(() => {
+    doc.removeEventListener('keyup', release)
+    if (arrowPress === press) arrowPress = null
+  })
+}
+
 // walk children 找 control.value === selectedValue 的 SelectionItem label(view / readonly-in-Field 共用)。
 // 選項包在產品自己的元件裡時從外面找不到 → 或只看到同名的 `value`、沒有字 → 回 null,改由選項自己畫(SelectedItemText)
 function findSelectedRadioLabel(children: React.ReactNode, selectedValue: string | undefined): React.ReactNode {
@@ -227,6 +247,7 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
           // axe 實證 radio 不允許該屬性,item 靠 data-readonly + tabIndex + click guard 鎖互動。
           aria-readonly={resolvedMode === 'readonly' || undefined}
           {...props}
+          onKeyDown={(e) => { props.onKeyDown?.(e); trackArrowPress(e) }}
           disabled={resolvedMode === 'disabled'}
           ref={setRef}
         >
@@ -398,6 +419,10 @@ const RadioGroupItem = /* @__PURE__ */ named('RadioGroupItem', /* @__PURE__ */ R
             return
           }
           props.onClick?.(event)
+        }}
+        onFocus={(event) => {
+          props.onFocus?.(event)
+          if (arrowPress?.up && !event.defaultPrevented) event.currentTarget.click()
         }}
       >
         <RadioGroupPrimitive.Indicator className="grid place-content-center">
