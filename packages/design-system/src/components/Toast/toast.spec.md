@@ -107,7 +107,7 @@ Toast 是**短暫的浮動通知，自動消失**,用於操作結果回饋(成�
 - **`action` 與 × 之間的分隔線**由 Notice 自動放,只有 × 時不放(規則 `patterns/action-bar/action-bar.spec.md` 第五節理由 3)。
 - **通知清單的名稱**:sonner 的 `<section>` 地標名稱由 `<Toaster containerAriaLabel>` 決定,預設「通知」(sonner 在後面接快捷鍵,讀成「通知 alt+T」);換語言傳這個 prop,或經 I18nProvider `toast.containerAriaLabel`(prop 優先)。
 - **關閉按鈕**:畫面上可見的 X 關閉鈕由 Notice 渲染、自帶名稱「關閉通知」,不是 sonner 內建的 close 鈕(DS 用 `sonner.custom` + `unstyled`)。
-- **自動關閉計時器與鍵盤暫停**:sonner 只在滑鼠滑過 / 按住 / 分頁切走時暫停倒數,**鍵盤焦點進到 Toast 不會暫停**;鍵盤改用 sonner 內建的 **⌥T（Option+T / Alt+T）**跳進 Toast 並展開,倒數暫停,離開(Tab、點別處、按 ×)就恢復;離開時滑鼠還停在上面,就等滑鼠移開(sonner 自己只在 `Esc` 與滑鼠移開時收合,其餘由 `../../lib/toast-focus.ts` 補;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-resume)。有 `action` 時預設 10 秒,就是讓鍵盤使用者來得及按(WCAG 2.2.1 Timing Adjustable)。
+- **自動關閉計時器與鍵盤暫停**:sonner 只在滑鼠滑過 / 按住 / 分頁切走時暫停倒數,**鍵盤焦點進到 Toast 不會暫停**;鍵盤改用 sonner 內建的 **⌥T（Option+T / Alt+T）**跳進 Toast 並展開,倒數暫停,離開(Tab、點別處、按 ×)就恢復,切到別的視窗不算離開;離開時滑鼠還停在上面,就等滑鼠移開(sonner 自己只在 `Esc` 與滑鼠移開時收合,其餘由 `../../lib/toast-focus.ts` 補;閘 `scripts/gates/browser/escape-and-focus-contract-invariant.mjs` F-toast-resume)。有 `action` 時預設 10 秒,就是讓鍵盤使用者來得及按(WCAG 2.2.1 Timing Adjustable)。
 
 ---
 

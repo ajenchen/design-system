@@ -327,7 +327,7 @@
  *   S-tree-empty-child TreeItem 的子項是 false / null / 空 Fragment → 葉節點(修前多出展開箭頭)
  *   S-fragment-*           RadioGroup / ChipGroup / Field / AgentConversation / StepItem 的子項用 Fragment 包、夾著沒成立的條件渲染 → 跟直接寫長得一樣
  *   F-toast-coexist-esc    不擋背景的對話框開著、焦點在通知裡按 Esc → 先離開通知,再按一下才關
- *   F-toast-resume     Alt+T 進通知(倒數暫停)後離開:Tab、點頁面別處、鍵盤按 × 收掉一則 → 恢復倒數、時間到就消失;滑鼠停在通知上時照舊不倒數(修前離開後一直留著,新來的也是)
+ *   F-toast-resume     Alt+T 進通知(倒數暫停)後離開:Tab、點頁面別處、鍵盤按 × 收掉一則 → 恢復倒數、時間到就消失;滑鼠停在通知上、只是切到別的視窗時照舊不倒數(修前離開後一直留著,新來的也是)
  *   F-toast-tab-stop   Alt+T 後 Tab 只停按鈕(動作鈕、×),不停在整則通知上(修前先停一站,框是 sonner 的、深色頁看不到)
  *   F-toast-stack      長的通知被短的蓋住:收合、展開途中都不從下面露出來,展開後整則看得到;字型跟頁面同一套(修前說明露在前一則下面、超出畫面)
  *   S-breadcrumb-fragment  用 Fragment 包的 BreadcrumbItem 每一層都在、超過上限照樣收進 ⋯(修前整段消失)
@@ -452,7 +452,7 @@
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
  *   PopoverContent 沒有觸發點時不記開啟者、不還(2026-11-27 前)→ F-popover-anchor;還焦點當成 modal(按在外面也搶回)→ F-popover-anchor-outside
- *   焦點離開通知不收合 / 收合時不看滑鼠停不停在上面 → F-toast-resume;整則通知仍是停點 → F-toast-tab-stop;內容不照外框的高裁、字型用 sonner 的 → F-toast-stack
+ *   焦點離開通知不收合 / 收合時不看滑鼠停不停在上面 / 切視窗也收合 → F-toast-resume;整則通知仍是停點 → F-toast-tab-stop;內容不照外框的高裁、字型用 sonner 的 → F-toast-stack
  *   不先請通知清單還焦點 → F-toast-action / F-toast-leave / F-toast-shortcut / F-toast-modal-esc / F-toast-coexist-esc / F-toast-resume(按 × 時焦點掉了,清單不知道人已經離開);非 modal 浮層把通知當成點外面 → F-toast-outside / F-toast-shortcut;
  *   版面上那一份不知道自己被蓋住 → L-menu-*(6 列);連已經畫出來的也拔掉 → L-rail-popover;FileViewer 不看自己被蓋住 → L-menu-viewer-coexist;
  *   Menu 一開始收起就當作沒蓋住 → L-menu-widen
@@ -2712,6 +2712,13 @@ const MUTANTS = [
     file: 'lib/toast-focus.ts',
     expectRed: ['F-toast-resume'],
     apply: (src) => replaceOnce(src, /    if \(inToastList\(Array\.from\(doc\.querySelectorAll\(':hover'\)\).*\n/, ''),
+  },
+  {
+    id: 'toast-collapse-on-window-switch',
+    what: '切到別的視窗也當成離開通知,收合後倒數、焦點被搬走',
+    file: 'lib/toast-focus.ts',
+    expectRed: ['F-toast-resume'],
+    apply: (src) => replaceOnce(src, /    if \(doc\.activeElement === event\.target\) \{.*\n/, ''),
   },
   {
     id: 'toast-item-tab-stop',
@@ -8939,20 +8946,23 @@ async function runChecks(page, only, claim = () => true) {
   const onToast = async () => (await snap('toast')).onToast
   const tabOut = async () => { for (let i = 0; i < 8; i += 1) { await d.press('Tab'); if (!(await onToast())) return } throw new InstrumentError('按了 8 下 Tab 還在通知裡') }
   const resume = {}
-  for (const how of ['tab', 'click', 'close', 'hover']) {
+  for (const how of ['tab', 'click', 'close', 'hover', 'window']) {
     await toasts([short('已儲存'), short('已複製'), short('已移動')])
     if (how === 'hover') { const box = await page.locator(`${TOAST}[data-front="true"]`).boundingBox(); await page.mouse.move(box.x + 20, box.y + box.height / 2) } else await away()
     await d.press('Alt+t'); await d.press('Tab')
     needs(await onToast(), '按 Alt+T 後焦點沒進通知', how)
     if (how === 'click') await page.locator('input[name="search"]').click()
     else if (how === 'close') { for (let i = 0; i < 4 && (await snap('toast')).active !== 'BUTTON:關閉通知'; i += 1) await d.press('Tab'); await d.press('Enter') }
+    // 切到別的視窗:瀏覽器也送 focusout,但焦點還在原本那一格(無畫面的瀏覽器切不了視窗,補送同一個事件)
+    else if (how === 'window') await page.evaluate(() => document.activeElement.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
     else await tabOut()
-    needs(!(await onToast()), '焦點沒離開通知', how)
+    if (how === 'window') resume.stays = await onToast()
+    else needs(!(await onToast()), '焦點沒離開通知', how)
     resume[how] = await allGone()
     await away()
   }
-  check('F-toast-resume', 'contract', 'Alt+T 進通知後用 Tab、點頁面別處、鍵盤按 × 離開 → 恢復倒數、全部消失;滑鼠停在通知上時離開 → 照舊不倒數',
-    resume.tab && resume.click && resume.close && !resume.hover, resume)
+  check('F-toast-resume', 'contract', 'Alt+T 進通知後用 Tab、點頁面別處、鍵盤按 × 離開 → 恢復倒數、全部消失;滑鼠停在通知上時離開 → 照舊不倒數;切到別的視窗 → 焦點留在通知上、照舊不倒數',
+    resume.tab && resume.click && resume.close && !resume.hover && !resume.window && resume.stays, resume)
 
   await toasts([{ title: '已建立任務', label: '檢視', duration: 60000 }])
   await away()

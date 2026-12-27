@@ -71,6 +71,8 @@ export function handBackToastFocusOnOutsidePress(doc: Document = document): () =
 export function collapseToastListOnFocusLeave(doc: Document = document): () => void {
   const onFocusOut = (event: FocusEvent) => {
     if (!(event.target instanceof Element) || !inToastList(event.target) || inToastList(event.relatedTarget)) return
+    // 切到別的視窗也會收到,那時焦點還在它身上,沒有離開;不往下傳,sonner 才不會把焦點搬走(搬走後切回來就一直留著)
+    if (doc.activeElement === event.target) { event.stopPropagation(); return }
     if (inToastList(Array.from(doc.querySelectorAll(':hover')).pop() ?? null)) return
     event.target.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: event.target.closest('section') }))
   }
