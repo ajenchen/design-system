@@ -15,7 +15,7 @@
  *
  * 用法: node scripts/gates/browser/hidden-return-invariant.mjs [--root=<dir>] [--selftest [--lanes=<n>]](不需要 storybook 建置,只需要 Chromium)
  */
-import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
+import { DEFAULT_BROWSER_LANES, lanesFromArgs } from '../../lib/browser-lanes.mjs'
 import { launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REACT19_TEMPLATE, REACT_DEV_ENV, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
@@ -168,7 +168,7 @@ const CELLS = [
   { id: 'viewer', what: '檔案檢視器看到第幾個檔', read: `document.querySelector('[role="dialog"]').textContent.match(/圖面 \\d/)[0]`, act: async (page) => { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight') } },
   { id: 'zoom', what: '檔案檢視器把圖放大了', read: `Math.round(document.querySelector('[role="dialog"] img').getBoundingClientRect().width)`, act: (page) => page.click('[role="dialog"] button[aria-label*="放大"]') },
 ]
-const row = ({ id, group = id, what, read, act, hidden, want, ways = WAYS, late = false, moved = false, times = 1, motion }) => ({ id, group, show: id, motion, what: want ? what : `${what}:藏起再打開還在原處`, run: async ({ page, d }) => {
+const row = ({ id, group = id, what, read, act, hidden, want, ways = WAYS, late = false, moved = false, times = 1, motion }) => ({ id, group, show: id, motion, what: want ? what : `${what}:藏起再打開還在原處`, run: async ({ page, d, mutated }) => {
   const bad = [], starts = [], now = () => page.evaluate(`String(${read})`), show = async (how) => { await page.evaluate(([show, to]) => window.__show(show, to), [id, how]); await d.settle() }
   for (const { way, ...how } of ways) {
     if (starts.length || how.by !== 'activity') await show(how)
@@ -186,6 +186,7 @@ const row = ({ id, group = id, what, read, act, hidden, want, ways = WAYS, late 
       for (const value of [...frames, await now().catch(() => '讀不到')]) all.add(value)
     }
     if ([...all].some((value) => value !== to)) bad.push(`${way}:該是 ${to},打開後 ${[...all].join(' → ')}`)
+    if (mutated && bad.length) break // 弄壞的已經紅了,其他打開方式不必再走
   }
   if (new Set(starts).size > 1) bad.push(`起點不一樣:${starts.join('、')}`)
   return [bad.length === 0, bad.length ? bad.join(';') : `起點 ${starts[0]},${ways.length} 趟打開後每一格都對`]
@@ -232,8 +233,10 @@ const MUTANTS = [
   ['zoom', 'zoom', '每次打開都重設倍率(修前)', 'components/FileViewer/image-renderer.tsx', swap(/if \(!isNewUrl\(file\.url\)\) return\n/)],
 ].map(([id, red, what, file, apply]) => { const reds = [red].flat(); return { id: `${id}-again`, group: CELLS.find((c) => c.id === reds[0]).group ?? reds[0], what, file, red: reds, apply } })
 
+/** 平常的兩倍:這一支多半在等畫格,8 個瀏覽器在 4 核上負載 3 到 5。讀的是「每一格畫成什麼」、不是時間,慢一點也不會讀錯 */
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 2)
 const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
 process.exitCode = await runSourceRows({
-  name: 'hidden-return', harness: HARNESS, selftest: process.argv.includes('--selftest'), lanes: lanesFromArgs(), launch,
+  name: 'hidden-return', harness: HARNESS, selftest: process.argv.includes('--selftest'), lanes: LANES, launch,
   resolveFrom: REACT19_TEMPLATE, reactMode: { depEnv: REACT_DEV_ENV, ownsReactMode: true }, rows: CELLS.map(row), mutants: MUTANTS,
 })

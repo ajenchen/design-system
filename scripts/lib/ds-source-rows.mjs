@@ -2,10 +2,11 @@
  * 瀏覽器閘的「原始碼段」共用跑法:DS 原始碼打包進空白頁(ds-source-harness.mjs),一列一列量。
  *
  * 呼叫端給:harness(要掛 `window.__show(<案例>)`,每次換一棵新的樹並把 `<div data-case="<案例>">` 畫出來;載入時先畫一個看得見的 `data-harness-ready`)、rows、mutants。
- *   row    { id, group, show, what, control?, motion?, run({ page, d }) → [成立, 量到什麼] };control = 對照列,任何突變下都必須綠。
+ *   row    { id, group, show, what, control?, motion?, run({ page, d, mutated }) → [成立, 量到什麼] };control = 對照列,任何突變下都必須綠。
+ *          mutated = 這一趟量的是弄壞過的程式:一列分幾種情形量的,已經有一種不成立就可以停(判定不會再變)。
  *          motion = 系統的「減少動態」設定('reduce' 預設 / 'no-preference')。
  *   mutant { id, group, what, file, apply, red: [列 id] };只重跑同 group 的列,必須剛好紅 `red` 那幾列。改樣式的突變給 `css`(接在 `styles` 檔尾)、換回套件舊行為的給 `depEnv`(ds-source-harness.mjs 的依賴環境)代替 file / apply。
- *   lanes = selftest 同時跑幾個突變(預設 1;每條線一個自己的瀏覽器,各印各的、照名單順序印)。量時間、逐格位移的不要開:線之間會搶 CPU。
+ *   lanes = 同時開幾個瀏覽器(預設 1):「現行原始碼」那一趟一條線領一列,突變一條線領一個;照名單順序印。量時間、逐格位移的不要開:線之間會搶 CPU。
  *   shard = `shardFromArgs()` 的 { k, n }(CI 用)。判定那一趟:列照要量幾秒平分給各片(sourceRowShards),每一列剛好在一片裡。
  *          selftest:第 0 片跑「現行原始碼」那一整趟,突變照要量幾秒平分給各片(sourceMutantShards),
  *          每個突變照樣量同 group 的全部列。每一條非對照列至少有一個突變宣告會讓它紅,由第 0 片驗(分片時各片只看得到自己那幾個)。
@@ -107,35 +108,45 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
     const first = await openPage()
     if (!first) return 0 // launchBrowserOrSkip 已印判定
 
-    const measure = async (label, targets, mutate, sheet = css, depEnv, page = first, print = console.log) => {
+    // `on` = 哪幾頁一起走這一趟:各頁都掛同一份程式,領下一列;前面的列都好了就照名單順序印
+    const measure = async (label, targets, mutate, sheet = css, depEnv, on = [first], print = console.log) => {
       const code = await bundleDsHarness({ root, harness, harnessName: `${name}-source-rows.tsx`, mutate, resolveFrom, ...reactMode, depEnv: [reactMode.depEnv, depEnv].flat().filter(Boolean) })
       mutate?.assertApplied()
-      const { pageErrors, dispose } = await mountHarness(page, code, '[data-harness-ready]')
+      print(`\n── ${label} ──`)
       const results = []
-      try {
-        await page.addStyleTag({ content: sheet })
-        await page.setViewportSize(viewport)
-        const d = makeDriver(page)
-        print(`\n── ${label} ──`)
-        for (const row of targets) {
-          await page.mouse.move(0, 0)
+      let next = 0, shown = 0, broken = null
+      await Promise.all(on.map(async (page) => {
+        let dispose
+        try {
+          const mounted = await mountHarness(page, code, '[data-harness-ready]'), { pageErrors } = mounted
+          dispose = mounted.dispose
+          await page.addStyleTag({ content: sheet })
           await page.setViewportSize(viewport)
-          await page.emulateMedia({ reducedMotion: row.motion ?? 'reduce' })
-          await page.evaluate((id) => window.__show(id), row.show)
-          await page.waitForSelector(`[data-case="${row.show}"]`, { state: 'attached', timeout: 10_000 }).catch(() => { throw new InstrumentError(`案例 ${row.show} 沒有渲染出來`) })
-          await d.settle()
-          const [ok, detail] = await row.run({ page, d })
-          if (pageErrors.length) throw new InstrumentError(`${row.id} 頁面例外:${pageErrors.join(' | ')}`)
-          print(`  ${ok ? '✓' : '✗'} ${row.id.padEnd(24)} ${row.what} | ${detail}`)
-          results.push({ id: row.id, ok })
-        }
-      } finally { dispose() }
+          const d = makeDriver(page)
+          while (next < targets.length && !broken) {
+            const i = next++, row = targets[i]
+            await page.mouse.move(0, 0)
+            await page.setViewportSize(viewport)
+            await page.emulateMedia({ reducedMotion: row.motion ?? 'reduce' })
+            await page.evaluate((id) => window.__show(id), row.show)
+            await page.waitForSelector(`[data-case="${row.show}"]`, { state: 'attached', timeout: 10_000 }).catch(() => { throw new InstrumentError(`案例 ${row.show} 沒有渲染出來`) })
+            await d.settle()
+            const [ok, detail] = await row.run({ page, d, mutated: Boolean(mutate || depEnv || sheet !== css) })
+            if (pageErrors.length) throw new InstrumentError(`${row.id} 頁面例外:${pageErrors.join(' | ')}`)
+            results[i] = { id: row.id, ok, line: `  ${ok ? '✓' : '✗'} ${row.id.padEnd(24)} ${row.what} | ${detail}` }
+            while (results[shown]) print(results[shown++].line)
+          }
+        } catch (error) { broken ??= error } finally { dispose?.() }
+      }))
+      if (broken) throw broken
       return results.filter((r) => !r.ok).map((r) => r.id)
     }
 
     if (!mine.length && !withBase) throw new InstrumentError(`第 ${shard.k}/${shard.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
     if (!withBase) console.log(`· ${name} 原始碼段:分片 ${shard.k}/${shard.n},${mine.length} 個突變;現行原始碼那一趟與靜態覆蓋在第 0 片跑`)
-    const base = withBase ? await measure('原始碼段:現行原始碼', here) : []
+    const pages = [first]
+    while (pages.length < Math.min(lanes, Math.max(withBase ? here.length : 0, selftest ? mine.length : 0))) { const page = await openPage(); if (!page) break; pages.push(page) }
+    const base = withBase ? await measure('原始碼段:現行原始碼', here, undefined, css, undefined, pages) : []
     if (!selftest) {
       const part = placed ? ` 第 ${shard.k}/${shard.n} 片` : ''
       console.log(base.length ? `\n✗ ${name} 原始碼段${part}:${base.length} 列不符(${base.join(' / ')})` : `\n✓ ${name} 原始碼段${part}:${here.length} 列全部符合${placed ? `(全部 ${rows.length} 列,其餘在別片)` : ''}`)
@@ -148,7 +159,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
       const print = lanes > 1 ? (line) => lines.push(line) : console.log
       const targets = rows.filter((r) => r.group === m.group)
       const label = `突變 ${m.id}:${m.what}`
-      const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css), undefined, page, print) : m.depEnv ? await measure(label, targets, undefined, css, m.depEnv, page, print) : await measure(label, targets, mutantFor(root, m.file, m.apply), css, undefined, page, print)
+      const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css), undefined, [page], print) : m.depEnv ? await measure(label, targets, undefined, css, m.depEnv, [page], print) : await measure(label, targets, mutantFor(root, m.file, m.apply), css, undefined, [page], print)
       const extra = red.filter((id) => !m.red.includes(id))
       const lack = m.red.filter((id) => !red.includes(id))
       if (extra.length || lack.length) problems.push(`${m.id}:多紅 ${extra.join(', ') || '無'};該紅沒紅 ${lack.join(', ') || '無'}`)
@@ -157,12 +168,11 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
       return lines
     }
     // 每條線領下一個突變;一條線儀器失效就都不再領新的,手上的跑完再把失效丟出去(不當通過)
-    const pages = [first]
-    while (pages.length < Math.min(lanes, mine.length)) { const page = await openPage(); if (!page) break; pages.push(page) }
     const printed = []
     let next = 0, broken = null
+    const size = (m) => rows.filter((row) => row.group === m.group).length, order = mine.map((_, i) => i).sort((a, b) => size(mine[b]) - size(mine[a])) // 要量最多列的先發:排在最後才發,別條線都在等它
     await Promise.all(pages.map(async (page) => {
-      while (next < mine.length && !broken) { const i = next++; try { printed[i] = await judge(mine[i], page) } catch (error) { broken ??= error } }
+      while (next < order.length && !broken) { const i = order[next++]; try { printed[i] = await judge(mine[i], page) } catch (error) { broken ??= error } }
     }))
     for (const lines of printed) for (const line of lines ?? []) console.log(line)
     if (broken) throw broken
