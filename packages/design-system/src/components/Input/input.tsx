@@ -109,16 +109,11 @@ const TIP_EVENTS = ['onPointerMove', 'onPointerLeave', 'onPointerDown', 'onClick
  * 提示的觸發點放在這裡,不包住輸入框:編輯中用不到提示,包著的話每個輸入框打開、每打一個字都多算一層(200 個改值 4 → 16 毫秒);
  * 編輯、唯讀切換時,拿掉或補上包的那一層又會讓輸入框重掛,焦點與選取都掉。Radix 交給觸發點的 ref 與事件,由這裡轉給輸入框
  */
-const TipAnchor = /* @__PURE__ */ React.forwardRef<HTMLElement, { input: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers>; 'data-state'?: string }>(({ input, handlers, 'data-state': state = '', ...tip }, ref) => {
+const TipAnchor = /* @__PURE__ */ React.forwardRef<HTMLElement, { input: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }>(({ input, handlers, ...tip }, ref) => {
   React.useImperativeHandle(ref, () => input.current!)
-  React.useLayoutEffect(() => {
-    handlers.current = tip as TipHandlers
-    input.current?.setAttribute('data-state', state)
-  })
-  React.useLayoutEffect(() => {
-    const el = input.current
-    return () => { handlers.current = {}; el?.removeAttribute('data-state') }
-  }, [input, handlers])
+  // 只轉事件,不寫 `data-state`:輸入框可能同時是彈出面板、選單的觸發點,那個屬性是它們的
+  React.useLayoutEffect(() => { handlers.current = tip })
+  React.useLayoutEffect(() => () => { handlers.current = {} }, [handlers])
   return null
 })
 /** 量輸入框的值放不放得下(唯讀、停用),放不下過才掛提示、之後一直留著(收起來時照樣淡出) */
