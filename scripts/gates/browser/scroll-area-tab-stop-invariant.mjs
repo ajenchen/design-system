@@ -734,7 +734,7 @@ for (const name of await pg.evaluate(() => window.__hovers ?? [])) {
   hoverRows.push({ name, page, reads })
 }
 console.log(`  滑過開的卡:${JSON.stringify(hoverRows)}`)
-// (M)外殼不被程式捲走:真的表單、真的按送出
+// (M)外殼不被程式捲走:真的表單、真的按送出。表單要有左內距:隱藏文字自帶 -1px 外距,貼著左緣時落在捲不到的那一側,外殼就沒有東西可捲
 const SHELL_HARNESS = `import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import * as DS from '@/design-system/index'
@@ -744,7 +744,7 @@ const w = window as any, D = DS as any
 const tall = (n: number) => <div style={{ height: n }} />
 const Form = () => {
   const form = D.useFormValidation({ intent: 'create', initialValues: { name: '' }, validate: { name: (v: any) => String(v).trim() ? undefined : '請填專案名稱' }, onSubmit: () => {} })
-  return <form onSubmit={form.handleSubmit}><D.Button id="send" type="submit">建立</D.Button>{tall(1000)}<span id="hidden" className="sr-only">已載入 12 筆</span><D.Field invalid={!!form.errors?.name}><D.FieldLabel>專案名稱</D.FieldLabel><D.Input id="name" {...form.getInputProps('name')} /></D.Field>{tall(60)}</form>
+  return <form onSubmit={form.handleSubmit} style={{ padding: 24 }}><D.Button id="send" type="submit">建立</D.Button>{tall(1000)}<span id="hidden" className="sr-only">已載入 12 筆</span><D.Field invalid={!!form.errors?.name}><D.FieldLabel>專案名稱</D.FieldLabel><D.Input id="name" {...form.getInputProps('name')} /></D.Field>{tall(60)}</form>
 }
 const shell = (props: any, children: any) => <SidebarProvider><AppShell layout="primary-header" header={<div style={{ height: 48 }}>專案</div>} {...props}>{children}</AppShell></SidebarProvider>
 const CASES: any = {
@@ -759,6 +759,7 @@ const root = createRoot(document.getElementById('root')!)
 w.__mountShell = (name: string) => root.render(<D.TooltipProvider key={name}>{CASES[name]()}</D.TooltipProvider>)`
 const [shellCode, shellCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: SHELL_HARNESS, harnessName: 'shell-still.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [SHELL_HARNESS] })])
 const shellRows = []
+await pg.emulateMedia({ reducedMotion: 'reduce' }) // 送出後的捲動改成一步到位,不會量到捲一半
 await pg.setContent('<!doctype html><html><body style="margin:0"><div id="root"></div></body></html>')
 await pg.addStyleTag({ content: shellCss + '*{animation-duration:0s!important}' }); await pg.addScriptTag({ content: shellCode })
 for (const width of [1100, 390]) for (const name of await pg.evaluate(() => window.__shells ?? [])) {
@@ -774,7 +775,7 @@ for (const width of [1100, 390]) for (const name of await pg.evaluate(() => wind
     if (!field || !box) return {}
     const moved = [], r = field.getBoundingClientRect()
     for (let e = field.parentElement; e; e = e.parentElement) if (e.scrollTop && (e === document.documentElement || e === document.body || /hidden|clip/.test(getComputedStyle(e).overflowY))) moved.push(`${e.scrollTop}px`)
-    return { over: hidden.offsetTop + hidden.offsetHeight - box.clientHeight, seen: r.top >= 0 && r.bottom <= innerHeight, moved }
+    return { over: box.scrollHeight - box.clientHeight, seen: r.top >= 0 && r.bottom <= innerHeight, moved }
   }) })
 }
 console.log(`  外殼不被捲走:${JSON.stringify(shellRows)}`)
