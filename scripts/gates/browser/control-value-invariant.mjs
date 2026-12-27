@@ -6,6 +6,7 @@
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#停用 「**照控件的狀態**:控件停用了,同一列的文字與圖示就跟著變、游標是禁止符號,不用在列上再寫一次 `disabled`」
  * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作 「**Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「可以改的時候送得出值的控件(給了 `name`),唯讀時照舊送同一個值;停用的不送」
+ * @implements packages/design-system/src/components/Input/input.spec.md#寬度(`width`;Auto-width AR46,2026-04-21) 「寬度上限 = 父容器可用寬(wrapper `inline-flex w-auto max-w-full`);超過後 input 不再增寬」
  * @gate-contract
  *   保證: 控件的值怎麼顯示、怎麼改、怎麼送出。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
@@ -13,6 +14,7 @@
  *        單選與分段選擇的選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起(selected-text):唯讀與純顯示都只有選中那一項的字、一行高。
  *        範圍滑桿的 Home / End 改的是正在操作的那一顆(slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
  *        原生表單送出(form-*):給了 name 的控件,唯讀(原生 readOnly、mode、Field 三種寫法)送的跟可以改時一樣,沒有值也一樣;停用的不送。
+ *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *   註: 2026-12-27 從 field-view-font-size-invariant.mjs 拆出來(那一支在 CI 跑到 180 秒的單支上限);列、突變、判定一字沒改。
@@ -186,7 +188,7 @@ process.exitCode = booleanExit || await runSourceRows({
   mutants: [{ id: SLIDER_FIXED_EDGE_ENV.id, group: 'slider-keys', what: SLIDER_FIXED_EDGE_ENV.title, depEnv: SLIDER_FIXED_EDGE_ENV, red: ['home-right', 'end-left'] }],
 })
 
-// ── 送出 ──
+// ── 送出與依內容寬 ──
 // 會隨原生表單送的控件都在這裡;有值、沒有值各一份。DatePicker、TimePicker、Combobox、LinkInput、多選的 PeoplePicker 可以改時就不送,不在表裡
 const FORM_HARNESS = `
 import * as React from 'react'
@@ -216,8 +218,14 @@ const CONTROLS: Record<string, (full: boolean, p: any) => React.ReactNode> = {
 }
 const WAYS: Record<string, [any, any]> = { edit: [{}, {}], readOnly: [{}, { readOnly: true }], fieldReadonly: [{ mode: 'readonly' }, {}], disabled: [{}, { disabled: true }], fieldDisabled: [{ disabled: true }, {}] }
 const Forms = () => <>{Object.entries(CONTROLS).flatMap(([kind, make]) => Object.entries(WAYS).flatMap(([way, [field, own]]) => [true, false].map((full) => <form key={kind + way + full} data-form={[kind, full ? '有值' : '沒有值', way].join('|')}><Field {...field}>{make(full, own)}</Field></form>)))}</>
+const LONG = '採購單 PO-1001 九月供應商對帳與付款作業總表第二版修訂', PLACES: Record<string, any> = { 一句話中間: [{}, '改名 '], 單獨一塊: [{}, null], 直排靠左: [{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }, null], 橫排: [{ display: 'flex' }, <span key="t">改名</span>] }
+const HUGS: Record<string, (value: string) => React.ReactNode> = {
+  輸入框: (value) => <Input width="hug" value={value} onChange={noop} />, 輸入框唯讀: (value) => <Input width="hug" mode="readonly" value={value} onChange={noop} />, 輸入框檢視: (value) => <Input width="hug" mode="view" value={value} />, 帶字數: (value) => <Input width="hug" showCount value={value} onChange={noop} />,
+  下拉: (value) => <Select width="hug" options={[{ value: 'a', label: value }]} value="a" />, 單人: (value) => <PeoplePicker width="hug" people={[{ id: 'a', name: value }]} value={{ id: 'a', name: value }} />,
+}
+const Hugs = () => <>{Object.entries(HUGS).flatMap(([kind, make]) => Object.entries(PLACES).flatMap(([place, [style, lead]]) => [[LONG, 'long'], ['九月', 'short']].map(([value, size]) => <div key={kind + place + size} data-hug={[kind, place].join('|')} data-size={size} style={{ width: 240, marginBottom: 8, ...style }}>{lead}{make(value)}</div>)))}</>
 const root = createRoot(document.getElementById('root')!)
-w.__show = (id: string) => root.render(<TooltipProvider key={id}><div data-case={id}><Forms /></div></TooltipProvider>)
+w.__show = (id: string) => root.render(<TooltipProvider key={id}><div data-case={id}>{id === 'forms' ? <Forms /> : <Hugs />}</div></TooltipProvider>)
 root.render(<p data-harness-ready="">ready</p>)
 `
 const sentRow = (id, what, judge) => ({ id, group: 'form', show: 'forms', what, run: async ({ page }) => {
@@ -228,15 +236,23 @@ const sentRow = (id, what, judge) => ({ id, group: 'form', show: 'forms', what, 
   return [bad.length === 0, bad.length ? bad.map(([kind, full, way]) => `${kind} ${full} ${way} 送「${sent[`${kind}|${full}|${way}`]}」,應為「${judge(way, edit(kind, full))}」`).join(';') : `${cases(cells, judge).length} 格都對`]
 } })
 const cases = (cells, judge) => cells.filter(([, , way]) => judge(way, '') !== undefined)
+const hugRow = { id: 'hug-room', group: 'form', show: 'hug', what: '依內容寬:值很長時最多跟容器一樣寬,值很短時照內容寬;夾在一句話中間、單獨一塊、直排、橫排', run: async ({ page }) => {
+  const got = await page.evaluate(() => [...document.querySelectorAll('[data-hug]')].map((box) => { const r = box.lastElementChild.getBoundingClientRect(), b = box.getBoundingClientRect(); return { name: box.dataset.hug, size: box.dataset.size, over: Math.round(r.right - b.right), width: Math.round(r.width), room: Math.round(b.width) } }))
+  const bad = got.filter((c) => c.over > 0 || (c.size === 'short' ? c.width > c.room / 2 : c.width < c.room / 2))
+  return [got.length === 48 && bad.length === 0, bad.length ? bad.map((c) => `「${c.name}」${c.size === 'long' ? '長' : '短'}字寬 ${c.width}、超出 ${c.over}`).join(';') : `${got.length} 格都對`]
+} }
 process.exitCode ||= await runSourceRows({
   name: 'control-form', harness: FORM_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
   rows: [
     sentRow('form-readonly', '唯讀送的跟可以改時一樣,沒有值也一樣', (way, edit) => (way === 'readOnly' || way === 'fieldReadonly' ? edit : undefined)),
     sentRow('form-disabled', '停用的不送', (way) => (way === 'disabled' || way === 'fieldDisabled' ? '不送' : undefined)),
+    hugRow,
   ],
   mutants: [
     { id: 'empty-input-missing', group: 'form', what: '唯讀又沒有值的 Input 少了那一欄(修前)', file: 'components/Input/input.tsx', red: ['form-readonly'], apply: (s) => replaceOnce(s, /!isView && <ReadonlyFormValue/, 'false && <ReadonlyFormValue') },
     { id: 'empty-textarea-missing', group: 'form', what: '唯讀又沒有值的 Textarea 少了那一欄(修前)', file: 'components/Textarea/textarea.tsx', red: ['form-readonly'], apply: (s) => replaceOnce(s, /!isView && <ReadonlyFormValue/, 'false && <ReadonlyFormValue') },
     { id: 'disabled-slider-sent', group: 'form', what: '停用的滑桿照樣送出(修前)', file: 'components/Slider/slider.tsx', red: ['form-disabled'], apply: (s) => replaceOnce(s, /name=\{off \? undefined : props\.name\}/, 'name={props.name}') },
+    { id: 'hug-no-cap', group: 'form', what: '依內容寬的輸入框沒有上限(修前)', file: 'components/Input/input.tsx', red: ['hug-room'], apply: (s) => { const next = s.replaceAll("'inline-flex w-auto max-w-full'", "'inline-flex w-auto'"); if (next === s) throw new Error('SELFTEST-STALE hug-no-cap'); return next } },
+    { id: 'hug-as-fill', group: 'form', what: '依內容寬的輸入框變成撐滿', file: 'components/Input/input.tsx', red: ['hug-room'], apply: (s) => { const next = s.replaceAll("'inline-flex w-auto max-w-full'", "'w-full'"); if (next === s) throw new Error('SELFTEST-STALE hug-as-fill'); return next } },
   ],
 })
