@@ -2141,6 +2141,48 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
     // 滑過:卡片 = 具名群組 `group/agent-option`,自己不掛任何滑過樣式,只帶動卡內控件(OPTION_RADIO_HOVER /
     // OPTION_CHECKBOX_HOVER,理由與鏡射來源見其上方註解)。命中區 = 整卡(pressOptionCard)= 滑過回饋的範圍。
     const cardClass = 'group/agent-option cursor-pointer rounded-md bg-secondary px-3 py-2'
+    // 單選與複選的卡片一樣,只差方框或圓鈕;複選再點一次「其他」是取消,不把焦點送進輸入格
+    const optionCards = allOptions.map((option) => {
+      const isOther = option.value === OTHER_VALUE
+      const checked = selectedSet.has(option.value)
+      return (
+        <div
+          key={option.value}
+          data-state={checked ? 'checked' : 'unchecked'}
+          className={cardClass}
+          onClick={(e) => pressOptionCard(e, `${optionIdBase}-${option.value}`, isOther && !(multi && checked))}
+        >
+          <SelectionItem
+            size="md"
+            className="py-0"
+            htmlFor={`${optionIdBase}-${option.value}`}
+            control={multi ? (
+              <Checkbox
+                id={`${optionIdBase}-${option.value}`}
+                size="md"
+                checked={checked}
+                onCheckedChange={(next) => toggle(option.value, next === true)}
+                aria-invalid={groupInvalid || undefined}
+                aria-errormessage={groupInvalid ? errorId : undefined}
+                aria-controls={isOther ? otherInputId : undefined}
+                className={OPTION_CHECKBOX_HOVER}
+              />
+            ) : (
+              <RadioGroupItem
+                id={`${optionIdBase}-${option.value}`}
+                value={option.value}
+                size="md"
+                aria-controls={isOther ? otherInputId : undefined}
+                className={OPTION_RADIO_HOVER}
+              />
+            )}
+            label={optionLabel(option)}
+            description={isOther ? undefined : (option as AgentDecisionOption).description}
+          />
+          {isOther && renderOtherInput()}
+        </div>
+      )
+    })
     return (
       <div
         ref={composedRootRef}
@@ -2194,39 +2236,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
                 aria-invalid={groupInvalid || undefined}
                 className="flex flex-col gap-2"
               >
-                {allOptions.map((option) => {
-                  const isOther = option.value === OTHER_VALUE
-                  const checked = selectedSet.has(option.value)
-                  return (
-                    <div
-                      key={option.value}
-                      data-state={checked ? 'checked' : 'unchecked'}
-                      className={cardClass}
-                      onClick={(e) => pressOptionCard(e, `${optionIdBase}-${option.value}`, isOther && !checked)}
-                    >
-                      <SelectionItem
-                        size="md"
-                        className="py-0"
-                        htmlFor={`${optionIdBase}-${option.value}`}
-                        control={
-                          <Checkbox
-                            id={`${optionIdBase}-${option.value}`}
-                            size="md"
-                            checked={checked}
-                            onCheckedChange={(next) => toggle(option.value, next === true)}
-                            aria-invalid={groupInvalid || undefined}
-                            aria-errormessage={groupInvalid ? errorId : undefined}
-                            aria-controls={isOther ? otherInputId : undefined}
-                            className={OPTION_CHECKBOX_HOVER}
-                          />
-                        }
-                        label={optionLabel(option)}
-                        description={isOther ? undefined : (option as AgentDecisionOption).description}
-                      />
-                      {isOther && renderOtherInput()}
-                    </div>
-                  )
-                })}
+                {optionCards}
               </CheckboxGroup>
             ) : (
               <RadioGroup
@@ -2243,36 +2253,7 @@ const AgentDecisionCard = React.forwardRef<HTMLDivElement, AgentDecisionCardProp
                 aria-required={!question.optional}
                 className="flex flex-col gap-2"
               >
-                {allOptions.map((option) => {
-                  const isOther = option.value === OTHER_VALUE
-                  const checked = selectedSet.has(option.value)
-                  return (
-                    <div
-                      key={option.value}
-                      data-state={checked ? 'checked' : 'unchecked'}
-                      className={cardClass}
-                      onClick={(e) => pressOptionCard(e, `${optionIdBase}-${option.value}`, isOther)}
-                    >
-                      <SelectionItem
-                        size="md"
-                        className="py-0"
-                        htmlFor={`${optionIdBase}-${option.value}`}
-                        control={
-                          <RadioGroupItem
-                            id={`${optionIdBase}-${option.value}`}
-                            value={option.value}
-                            size="md"
-                            aria-controls={isOther ? otherInputId : undefined}
-                            className={OPTION_RADIO_HOVER}
-                          />
-                        }
-                        label={optionLabel(option)}
-                        description={isOther ? undefined : (option as AgentDecisionOption).description}
-                      />
-                      {isOther && renderOtherInput()}
-                    </div>
-                  )
-                })}
+                {optionCards}
               </RadioGroup>
             )}
             <FieldError id={errorId}>{errorText}</FieldError>
