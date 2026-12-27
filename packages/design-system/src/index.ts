@@ -905,6 +905,7 @@ export type {
 //   - patterns/element-anatomy:LINE_END_TEXT_ATTR
 //   - patterns/element-anatomy:REVEAL_WHILE_POPUP_OPEN
 //   - patterns/element-anatomy:ROW_END_BLOCK_WHEN_DESCRIBED
+//   - patterns/element-anatomy:ROW_TEXT_VARIANTS
 //   - patterns/element-anatomy:RowAvatarScope
 //   - patterns/element-anatomy:RowSizeProvider
 //   - patterns/element-anatomy:descriptionTextClass
@@ -983,6 +984,7 @@ export type {
 //   - lib/touch-hover.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/watch-child-sizes.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/watch-density.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/watch-scrollable.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/watch-shift.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/when-laid-out.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/windowed-rows.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -1022,6 +1024,7 @@ export * from './lib/i18n/en-us'
 export { I18nProvider, useI18n } from './lib/i18n/i18n-context'
 export type { I18nHookResult, I18nLabelValue, I18nLabels, I18nProviderProps, I18nTranslate } from './lib/i18n/i18n-context'
 export * from './lib/i18n/i18n-label-catalog'
+export * from './lib/modifier-keys'
 export * from './lib/multi-select-ordering'
 export { CoexistenceMask, createPersistentGuard, useOverlayCoexistence } from './lib/overlay-coexistence'
 export type { CoexistenceTargets } from './lib/overlay-coexistence'
