@@ -27,7 +27,6 @@ import {
   applyListboxRelation,
   getActiveOption,
   moveCursorToFirstOption,
-  scrollListToTop,
   type CommandActiveOption,
 } from '@/design-system/components/Command/command'
 
@@ -69,20 +68,18 @@ export function useActiveDescendant(inputRef: React.RefObject<HTMLElement | null
   return React.useCallback((active: CommandActiveOption | undefined) => applyListboxRelation(inputRef.current, active), [inputRef])
 }
 
-const valueOf = (row: Element) => row.getAttribute('data-value')
-
 /**
  * 搜尋字在觸發欄位(受控 `search`、SelectMenu 不畫搜尋框)時的兩條規則(關鍵字的去留表住 select-menu.spec.md「搜尋關鍵字何時保留、何時清空」):
  *
  * (a) **多選挑選後清空關鍵字**(2026-09-30 user 同意,原話「其他部分我覺得”可以”」):`clearAfterPick()` 由 SelectMenu 的挑選路徑
  *     (handleSelect / handleSelectAll:勾、取消勾、「不限」、全選)呼叫,經受控 `onSearchChange('')` 交給持有關鍵字的 consumer。
  *     浮層內搜尋框(`searchable`)保留關鍵字,不走這裡;單選選完即收起,關鍵字隨關閉清空。
- * (b) **打字 → 清單回到最上面、反白回到第一個符合項**,與浮層內搜尋框同一條規則
- *     (cmdk 在自己的搜尋字一變就選第一項,cmdk/src/index.tsx #L238-L242;觸發欄位的字 cmdk 看不到,反白會停在舊的那一列)。
+ * (b) **打字 → 清單回到最上面、反白回到第一個符合項**,與浮層內搜尋框同一條規則,也同一份程式(Command/command.tsx `followListContent`)。
+ *     觸發欄位的字 Command 看不到,這裡只把「又打了一次字」記在 Command 根上(`data-typed`,每打一次加一)。
  *     **挑選後的清空不算打字**:反白留在剛挑的那一列,與浮層內搜尋框「選了不動反白」一致,滑鼠挑選時反白也還在指標底下
+ *     —— 記號拿掉,清單照「不是打字」那一條走:剛挑的那一列整列看得到
  *     (MUI useAutocomplete 多選「Keep the current selected highlight while the popup stays open」,
  *     https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/useAutocomplete/useAutocomplete.js#L632-L645)。
- *     那一列一定整列看得到(0.1.0-beta.168,BL-1450;MUI 同一支 `setHighlightedIndex` 也會捲過去)。
  *     判斷「這次搜尋字變化來自挑選」用 (a) 當下立的記號 + 變成的值就是空字串 —— 量的就是那件事本身;2026-09-30 初版用「已選值有沒有跟著變」
  *     推斷,consumer 沒在同一次 commit 更新值(固定值的規格範例、數量上限擋掉、非同步提交)時會把挑選誤判成打字、反白跳回第一列(M37)。
  */
@@ -93,43 +90,23 @@ export function useTriggerSearch(params: {
   multiple: boolean
   search: string
   setSearch: (next: string) => void
-  /** 清單現在列出的選項 */
-  options: readonly unknown[]
 }) {
-  const { commandRef, active, search, options } = params
+  const { commandRef, active, search } = params
   const latest = React.useRef(params)
   latest.current = params
   const lastSearch = React.useRef(search)
   const clearedByPick = React.useRef(false)
-  const pickedRow = React.useRef<{ value: string | null; row: Element; scrolled?: number } | null>(null) // 剛挑的那一列、清單停在哪
+  const typed = React.useRef(0)
   React.useLayoutEffect(() => {
     if (lastSearch.current === search) return
     lastSearch.current = search
     const picked = clearedByPick.current && search === ''
     clearedByPick.current = false
-    const row = picked ? getActiveOption(commandRef.current) : null
-    pickedRow.current = row && { value: valueOf(row), row }
-    if (picked || !active || !commandRef.current) return
-    scrollListToTop(commandRef.current)
-    moveCursorToFirstOption(commandRef.current)
+    const root = commandRef.current
+    if (!active || !root) return
+    if (picked) delete root.dataset.typed
+    else root.dataset.typed = String((typed.current += 1))
   }, [active, search, commandRef])
-  // 剛挑的那一列整列看得到:清空關鍵字之後選項全部回來,它常在畫面外。遠端搜尋的選項晚到時再看一次;
-  // 反白換過、或使用者自己捲過(清單不在上次停的地方)→ 不再跟。
-  // 遠端等結果時舊的列整批收掉:回來的是新的元素(用選項的值認),清單自己回到頂(不是使用者捲的),反白要 cmdk 再重畫一次才標 → 畫出來之前再看一次
-  React.useLayoutEffect(() => {
-    if (!pickedRow.current) return
-    const follow = () => {
-      const at = pickedRow.current, row = getActiveOption(commandRef.current), port = row?.closest('[data-radix-scroll-area-viewport]')
-      if (!at || !row || !port) return
-      const scrolledAway = at.row.isConnected && (at.scrolled ?? port.scrollTop) !== port.scrollTop
-      if (scrolledAway || valueOf(row) !== at.value) { pickedRow.current = null; return }
-      row.scrollIntoView({ block: 'nearest' })
-      pickedRow.current = { value: at.value, row, scrolled: port.scrollTop }
-    }
-    follow()
-    const settled = requestAnimationFrame(follow)
-    return () => cancelAnimationFrame(settled)
-  }, [options, search, commandRef])
   const clearAfterPick = React.useCallback(() => {
     const p = latest.current
     if (!p.active || !p.multiple || p.search === '') return

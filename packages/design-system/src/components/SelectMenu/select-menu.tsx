@@ -359,7 +359,7 @@ const SelectMenu = React.forwardRef<HTMLElement, SelectMenuProps>(function Selec
 
   // 搜尋字在觸發欄位:多選挑選後清空關鍵字、打字 → 反白回第一個符合項(select-menu-keyboard.ts useTriggerSearch;規則 spec「搜尋關鍵字何時保留、何時清空」)
   const commandRef = React.useRef<HTMLDivElement>(null)
-  const { clearAfterPick } = useTriggerSearch({ commandRef, active: open && isTriggerSearch, multiple, search, setSearch, options: visibleOptions })
+  const { clearAfterPick } = useTriggerSearch({ commandRef, active: open && isTriggerSearch, multiple, search, setSearch })
   const lateSelected = useLateSelected({ commandRef, open, search, selected: selectedOption?.value }) // 已選的那一項晚到 → 反白補放到它
 
   const handleSelect = React.useCallback(
