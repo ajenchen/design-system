@@ -144,13 +144,14 @@ const labelInfoRow = { id: 'label-info', group: 'field-columns', show: 'label-in
   const cases = await page.evaluate(() => [...document.querySelectorAll('[data-case] section')].map((section) => {
     const label = section.querySelector('[data-info] [data-field-slot="label"]'), bare = section.querySelector('[data-bare] [data-field-slot="label"]')
     const read = (root) => {
-      const range = document.createRange(), tops = new Set(), nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let first
+      const range = document.createRange(), tops = new Set(), nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let middle
       for (let n = nodes.nextNode(); n; n = nodes.nextNode()) {
         if (n.parentElement.closest('button')) continue // 次要動作的字不算標籤的行
         range.selectNodeContents(n); for (const r of range.getClientRects()) tops.add(Math.round(r.top))
-        if (n.data.length > 5) { range.setStart(n, 0); range.setEnd(n, 1); first = range.getBoundingClientRect() }
+        // 第一行中線 = 標籤字那一塊的頂端加半個行高。不量字的外框:中文字由另一套字補上時,字框不在那一行的正中(CI 的字型偏 0.8)
+        if (n.data.length > 5) middle = n.parentElement.getBoundingClientRect().top + parseFloat(getComputedStyle(n.parentElement).lineHeight) / 2
       }
-      return { lines: tops.size, middle: first.top + first.height / 2, height: root.getBoundingClientRect().height }
+      return { lines: tops.size, middle, height: root.getBoundingClientRect().height }
     }
     const icon = label.querySelector('[data-slot="info-tooltip"] svg').getBoundingClientRect(), own = read(label), plain = read(bare)
     return { name: section.dataset.name, wraps: section.dataset.name.endsWith('換行'), lines: own.lines, off: Math.round((icon.top + icon.height / 2 - own.middle) * 10) / 10, taller: own.lines === plain.lines ? Math.round((own.height - plain.height) * 10) / 10 : 0 }
