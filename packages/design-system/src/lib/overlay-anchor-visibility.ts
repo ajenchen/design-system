@@ -193,7 +193,7 @@ type LayerKeyGuard = (event: KeyboardEvent, node: HTMLElement, anchor: Element |
 export const guardUnseenKeys: LayerKeyGuard = (event, node, anchor) => {
   // 錨點看不到、藏起來的浮層(一般擺法與蓋在錨點上)才擋
   if (!node.matches(`[${HIDDEN}],[data-cover-anchor-hidden]`) || event.key === "Escape" || event.key === "Tab" || !isKeyboardModalityKey(event)) return
-  anchor?.scrollIntoView({ block: "nearest", inline: "nearest" })
+  anchor?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
   if (event.key !== "Enter" && event.target instanceof Element && isTextEntryElement(event.target)) return
   event.preventDefault()
   event.stopPropagation()

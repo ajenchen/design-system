@@ -238,7 +238,7 @@ function RevealAnchor({ side, id }: { side: NonNullable<CoachmarkProps['side']>;
     const anchor = trigger?.current
     // 沒有版面(display: none)捲了也沒用
     if (!anchor?.getClientRects().length || !isOutOfSight(anchor, OVERLAY_COLLISION_PADDING)) return
-    anchor.scrollIntoView({ block: 'center', behavior: 'instant' })
+    anchor.scrollIntoView?.({ block: 'center', behavior: 'instant' })
     const card = anchor.ownerDocument.getElementById(cardId.current ?? anchor.getAttribute('aria-controls') ?? '') // 產品給卡片自己的 id 時,目標的 aria-controls 對不上
     if (!card || (sideRef.current !== 'top' && sideRef.current !== 'bottom')) return
     // 置中後卡片在上下都放不下 → 由裝得下「目標加卡片」的那一層多捲剛好缺的量。矮的捲動區不替卡片讓位:卡片畫在它外面,讓了目標會跑到黏住的表頭底下

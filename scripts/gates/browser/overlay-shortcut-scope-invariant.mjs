@@ -1408,7 +1408,7 @@ const MEDIA_MUTANTS = [
   { id: 'chart-tooltip-keys-item-stuck', group: 'chart-tooltip-keys', what: '按過鍵之後滑鼠再動,不替它送「進來」給底下那一塊', file: CHART, red: ['chart-tooltip-keys-item'],
     apply: (s) => replaceOnce(s, /if \(mouse\.last === mouse\.left\) sendMouse\(host, true, e, true\); /, '') },
   { id: 'chart-tooltip-keys-plot-only', group: 'chart-tooltip-keys', what: '「進來」只送到圖表那一層', file: CHART, red: ['chart-tooltip-keys-item'],
-    apply: (s) => replaceOnce(s, /under \? document\.elementFromPoint\(clientX, clientY\) : /, '') },
+    apply: (s) => replaceOnce(s, /under \? document\.elementFromPoint\?\.\(clientX, clientY\) : /, '') },
   { id: 'chart-tooltip-keys-stop-early', group: 'chart-tooltip-keys', what: '自己送的在圖表那一層就停掉傳遞,底下那一塊收不到', file: CHART, red: ['chart-tooltip-keys-item'],
     apply: (s) => replaceOnce(replaceOnce(s, /else if \(e\.currentTarget === ref\.current\) (?=e\.stop)/, 'else '), /onMouseEnter \|\| onMouseLeave \?/, 'chart ?') },
   { id: 'chart-keyboard-mark-stays', group: 'chart-tooltip-keys', what: '鍵盤停著換資料,標線留在按鍵那一刻的位置(0.1.0-beta.167)', file: CHART, red: ['chart-keyboard-data', 'chart-tooltip-keys-touch'],

@@ -84,6 +84,9 @@ export default [
       }, {
         selector: RAW_OVERLAY_PORTAL,
         message: '浮層一律經 lib/overlay-portal.tsx 的 createOverlayPortal 畫出去 —— 直接用 Radix 的 Portal,側欄內容畫兩份時(sidebar.spec.md「同一份內容、畫兩份」)浮層會同時開兩份、互相標成隱藏。',
+      }, {
+        selector: ":matches(MemberExpression[object.name='CSS'], MemberExpression[object.property.name='CSS'])[property.name='escape']",
+        message: '選擇器裡的 id 一律用 lib/attr-value.ts 的 attrValue —— 產品單元測試的環境(jsdom)沒有 `CSS`,直接呼叫會報錯、整棵畫面被卸載。',
       }],
     },
   },

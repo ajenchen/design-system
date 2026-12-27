@@ -354,7 +354,7 @@ const MUTANTS = [
     what: '只捲到剛好露出來(`nearest`)—— 目標停在黏住的頁首、表頭底下',
     file: 'components/Coachmark/coachmark.tsx',
     expectRed: ['T-page', 'T-box'],
-    apply: (src) => replaceOnce(src, /anchor\.scrollIntoView\(\{ block: 'center', behavior: 'instant' \}\)/, "anchor.scrollIntoView({ block: 'nearest', behavior: 'instant' })"),
+    apply: (src) => replaceOnce(src, /anchor\.scrollIntoView\?\.\(\{ block: 'center', behavior: 'instant' \}\)/, "anchor.scrollIntoView({ block: 'nearest', behavior: 'instant' })"),
   },
   {
     id: 'tour-reveal-target-only',
@@ -426,7 +426,7 @@ const MUTANTS = [
     what: '慢慢捲過去(`smooth`)—— 捲到之前卡片藏著、收不到焦點,再下一步的卡片一打開就關掉',
     file: 'components/Coachmark/coachmark.tsx',
     expectRed: ['T-page', 'T-box', 'T-edge'],
-    apply: (src) => replaceOnce(src, /anchor\.scrollIntoView\(\{ block: 'center', behavior: 'instant' \}\)/, "anchor.scrollIntoView({ block: 'center', behavior: 'smooth' })"),
+    apply: (src) => replaceOnce(src, /anchor\.scrollIntoView\?\.\(\{ block: 'center', behavior: 'instant' \}\)/, "anchor.scrollIntoView({ block: 'center', behavior: 'smooth' })"),
   },
   {
     id: 'tour-reveal-chase',

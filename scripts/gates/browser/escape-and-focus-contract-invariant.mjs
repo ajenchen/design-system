@@ -335,6 +335,8 @@
  *   F-open-landing-field-first 可以填的欄位優先(BL-1450):欄位前面先有一顆「重試」或一排分頁 → 停在欄位;就地編輯、有值的連結欄、放在 Field 裡的按鈕也算;欄位要捲才看得到、唯讀、在表格的列裡、是分頁列的每頁筆數、工具列的下拉、沒放在 Field 裡的分段按鈕、是開關或標籤鈕 → 停在按鈕;打開的過程沒有欄位收到「離開」;
  *                      Popover 打開後才算出高度上限、欄位被切到看不見 → 停在按鈕
  *   F-open-landing-quiet Dialog / Sheet / Popover 打開後停在有提示的圖示鈕:提示不自己跳出來、按一次 Esc 就關;使用者按 Tab 離開再回來 → 提示照常顯示(BL-1450)
+ *   F-open-no-css-object 沒有 `CSS` 物件的環境(產品單元測試用的 jsdom)打開 Dialog / Sheet / Popover / DropdownMenu / Select / Combobox:打得開、按 Esc 關得掉、焦點回到原本那一顆(BL-1450)
+ *   F-table-no-css-object 同一個環境,一般表格與試算表:滑過一格、點一格、編輯後按 Esc、刪掉焦點那一列 → 跟有 `CSS` 時一步一步相同、不報錯(BL-1450)
  *   F-open-landing-footer Dialog / Sheet 的 body 沒有可聚焦控件 → 頁尾第一顆按得到的按鈕(藏起來佔位的不算)
  *   F-open-landing-roving Dialog body 第一個控件是 roving 複合元件(RadioGroup 後接檔名欄 / 只有 SegmentedControl / Tabs;選中的不是第一項):
  *                      鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項;一次 Tab 離開群組(2026-12-05 b160 misc 規格核對 M1:4bb42b4c1 逐項看 tabindex,
@@ -2673,6 +2675,20 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /const mark = \(event: FocusEvent\) => \{ hoverFocusEvents\.add\(event\) \}/, 'const mark = (event: FocusEvent) => { void event }'),
   },
   {
+    id: 'attr-value-needs-css-object',
+    what: '放進屬性選擇器的 id 只靠 CSS.escape(修前):沒有 `CSS` 的環境一打開浮層、一滑過表格就報錯',
+    file: 'lib/attr-value.ts',
+    expectRed: ['F-open-no-css-object', 'F-table-no-css-object'],
+    apply: (src) => replaceOnce(src, /`\$\{value\}`\.replace\(.+/, 'CSS.escape(value)'),
+  },
+  {
+    id: 'attr-value-eats-newline',
+    what: '換行前面只加反斜線:CSS 把兩個字一起吃掉,帶換行的欄對到隔壁那一欄',
+    file: 'lib/attr-value.ts',
+    expectRed: ['F-table-no-css-object'],
+    apply: (src) => replaceOnce(src, /\(c\) => .+/, () => "'\\\\$&')"),
+  },
+  {
     id: 'open-focus-no-tabbable-filter',
     what: '開啟落點不看「此刻在不在 Tab 路上」(type=hidden / tabindex=-1 / 隱藏也收;修前的選擇器只排除 disabled)',
     file: 'lib/focus-after-trigger.ts',
@@ -3363,21 +3379,21 @@ const MUTANTS = [
     what: '點擊或按鍵之後一律不算滑過(滑鼠離開再滑回來也不出名片)',
     file: 'lib/radix-open-guard.ts',
     expectRed: ['F-datatable-person-card-back', 'F-datatable-person-card-still'],
-    apply: (src) => replaceOnce(src, / && !!pointer && currentTarget\.contains\(document\.elementFromPoint\(pointer\.x, pointer\.y\)\)/, ''),
+    apply: (src) => replaceOnce(src, / && !!pointer && currentTarget\.contains\(document\.elementFromPoint\?\.\(pointer\.x, pointer\.y\)\)/, ''),
   },
   {
     id: 'hovercard-judged-by-same-spot',
     what: '只看座標有沒有變(放開後手抖 1px,補的滑入座標就不同,名片照樣自己開)',
     file: 'lib/radix-open-guard.ts',
     expectRed: ['F-datatable-person-card-still'],
-    apply: (src) => replaceOnce(replaceOnce(src, /currentTarget\.contains\(document\.elementFromPoint\(pointer\.x, pointer\.y\)\)/, 'pointer.x === clientX && pointer.y === clientY'), /\{ pointerType, currentTarget \}/, '{ pointerType, clientX, clientY }'),
+    apply: (src) => replaceOnce(replaceOnce(src, /currentTarget\.contains\(document\.elementFromPoint\?\.\(pointer\.x, pointer\.y\)\)/, 'pointer.x === clientX && pointer.y === clientY'), /\{ pointerType, currentTarget \}/, '{ pointerType, clientX, clientY }'),
   },
   {
     id: 'hovercard-judged-by-box',
     what: '用觸發點的外框判(× 疊在頭像框裡,從 × 移回頭像不出名片)',
     file: 'lib/radix-open-guard.ts',
     expectRed: ['F-datatable-person-card-back'],
-    apply: (src) => replaceOnce(src, /currentTarget\.contains\(document\.elementFromPoint\(pointer\.x, pointer\.y\)\)/, '((r) => pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom)(currentTarget.getBoundingClientRect())'),
+    apply: (src) => replaceOnce(src, /currentTarget\.contains\(document\.elementFromPoint\?\.\(pointer\.x, pointer\.y\)\)/, '((r) => pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom)(currentTarget.getBoundingClientRect())'),
   },
   {
     id: 'hovercard-touch-counts-as-still',
@@ -5033,6 +5049,28 @@ function QuietLandingScene({ kind }) {
   return <div>{button}<Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>月報</DialogTitle></DialogHeader><DialogBody>{body}</DialogBody></DialogContent></Dialog></div>
 }
 
+// F-open-no-css-object(BL-1450):掛上時報錯會連整棵畫面一起卸載 → 用 error boundary 接住,後面的場景才量得下去
+class CrashCatcher extends React.Component {
+  state = { crashed: null }
+  static getDerivedStateFromError(error) { return { crashed: String(error?.message ?? error) } }
+  render() { return this.state.crashed ? <p data-crashed>{this.state.crashed}</p> : this.props.children }
+}
+const REPORT_STATUS = [{ value: 'draft', label: '草稿' }, { value: 'sent', label: '已送出' }]
+function NoCssObjectScene({ kind }) {
+  if (kind === 'DropdownMenu') return <DropdownMenu><DropdownMenuTrigger asChild><Button data-open>更多動作</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製連結</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+  if (kind === 'Select') return <Select aria-label="月報狀態" value="draft" options={REPORT_STATUS} onChange={() => {}} />
+  if (kind === 'Combobox') return <Combobox aria-label="月報狀態" value={['draft']} options={REPORT_STATUS} onChange={() => {}} />
+  return <QuietLandingScene kind={kind} />
+}
+
+// 兩個金額欄只差一個換行(匯入的表格常這樣):跳脫錯了會對到隔壁那一欄
+const NO_CSS_COLS = [['name', '名稱', 'string'], ['amount\\n(net)', '金額(未稅)', 'number'], ['amount(net)', '金額', 'number']].map(([accessorKey, header, type]) => ({ accessorKey, header, meta: { type, editable: true, width: 160 } }))
+function NoCssTableScene({ sheet }) {
+  const [rows, setRows] = React.useState(() => ['機票', '住宿', '交通', '餐費'].map((name, i) => ({ id: 'r' + i, name, 'amount\\n(net)': 1200 + i, 'amount(net)': 1260 + i })))
+  window.__dropRow = (id) => setRows((all) => all.filter((r) => r.id !== id))
+  return <DataTable aria-label="請款明細" columns={NO_CSS_COLS} data={rows} getRowId={(r) => r.id} maxHeight="none" spreadsheetMode={sheet} onCellCommit={() => {}} />
+}
+
 // F-open-landing-footer(BL-247;同一段規格的頁尾那一步):body 只有說明文字 → 開啟落點是頁尾第一顆按得到的按鈕。
 // 陷阱:分步流程第一步的「上一步」只藏起來佔位(visibility: hidden)—— 自寫選擇器會選中它,focus() 落空、焦點留在外殼
 function FooterLandingScene({ kind }) {
@@ -6203,6 +6241,9 @@ const SCENES = {
   ...Object.fromEntries(['tabs', 'menu', 'bar', 'popover', 'auto', 'part', 'late', 'stay'].map((kind) => ['ownId_' + kind, () => <OwnIdScene kind={kind} />])),
   ...Object.fromEntries(FIELD_FIRST.flatMap(([kind, hows]) => hows.map((how) => ['fieldFirst' + kind + '_' + how, () => <FieldFirstScene kind={kind} how={how} />]))),
   ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].map((kind) => ['quietLanding' + kind, () => <QuietLandingScene kind={kind} />])),
+  ...Object.fromEntries(['Dialog', 'Sheet', 'Popover', 'DropdownMenu', 'Select', 'Combobox'].map((kind) => ['noCss' + kind, () => <CrashCatcher><NoCssObjectScene kind={kind} /></CrashCatcher>])),
+  noCssTable: () => <CrashCatcher><NoCssTableScene /></CrashCatcher>,
+  noCssTableSpreadsheet: () => <CrashCatcher><NoCssTableScene sheet /></CrashCatcher>,
   ...Object.fromEntries(['rating', 'slider', 'upload', 'steps'].map((first) => ['firstField_' + first, () => <FirstFieldScene first={first} />])),
   ...Object.fromEntries(['Dialog', 'Sheet', 'Popover'].flatMap((kind) => ['auto', 'second', 'info', 'seen'].map((how) => ['ownLanding' + kind + '_' + how, () => <OwnLandingScene kind={kind} how={how} />]))),
   footerLandingDialog: () => <FooterLandingScene kind="dialog" />,
@@ -9238,6 +9279,85 @@ async function runChecks(page, only, claim = () => true) {
   }
   check('F-open-landing-quiet', 'contract', 'Dialog / Sheet / Popover 用鍵盤開啟、停在有提示的圖示鈕 → 提示不自己跳出來、按一次 Esc 就關;按 Tab 離開再回來 → 提示照常顯示',
     quietRows.length === 3 && quietRows.every((r) => r.opened.at === 'lead' && !r.opened.tip && r.back.at === 'lead' && r.back.tip && r.closedByOneEsc), quietRows)
+  })
+
+  /** 拿掉 `CSS` 跑一段,跑完還原。頁面報的錯記在 `__cssErrors`、由那一列自己判,不讓它變成整趟的頁面例外 */
+  const withoutCss = async (run, gone = true) => {
+    await page.evaluate((gone) => {
+      window.__cssErrors = []
+      window.addEventListener('error', window.__onCssError = (e) => { window.__cssErrors.push(e.message); e.preventDefault() })
+      window.__css = window.CSS
+      if (gone) delete window.CSS
+    }, gone)
+    try { return await run() } finally { await page.evaluate(() => { window.CSS = window.__css; window.removeEventListener('error', window.__onCssError) }) }
+  }
+  const cssErrors = () => page.evaluate(() => window.__cssErrors.splice(0))
+
+  await part(async () => {
+  // ── F-open-no-css-object(BL-1450)──
+  const noCssRows = {}
+  const FIELD = '[role="combobox"]', LIST = '[role="listbox"]'
+  for (const [kind, opener, layer] of [['Dialog', '[data-open]', DIALOG], ['Sheet', '[data-open]', DIALOG], ['Popover', '[data-open]', '#scene-popover'],
+    ['DropdownMenu', '[data-open]', '[role="menu"]'], ['Select', FIELD, LIST], ['Combobox', FIELD, LIST]]) {
+    await scene(`noCss${kind}`)
+    await d.focus(opener)
+    const look = () => page.evaluate(({ opener, layer }) => {
+      const crashed = document.querySelector('[data-crashed]')
+      if (crashed) return crashed.textContent
+      const el = document.querySelector(layer)
+      return el && !el.closest('[data-state="closed"]') ? '開著' : document.activeElement?.matches(opener) ? '關著,焦點在原本那一顆' : `關著,焦點在 ${document.activeElement?.tagName ?? null}`
+    }, { opener, layer })
+    noCssRows[kind] = await withoutCss(async () => {
+      const gone = await page.evaluate(() => typeof CSS === 'undefined')
+      await d.press('Enter')
+      await d.settle()
+      const opened = await look()
+      await d.press('Escape')
+      await d.settle()
+      return { gone, opened, closed: await look(), errors: await cssErrors() }
+    })
+  }
+  check('F-open-no-css-object', 'contract', '沒有 `CSS` 物件的環境(產品單元測試用的 jsdom)打開 Dialog / Sheet / Popover / DropdownMenu / Select / Combobox → 打得開、按 Esc 關得掉、焦點回到原本那一顆(修前:一打開就報錯、整棵畫面被卸載)',
+    Object.keys(noCssRows).length === 6 && Object.values(noCssRows).every((r) => r.gone && r.opened === '開著' && r.closed === '關著,焦點在原本那一顆' && !r.errors.length), noCssRows)
+  })
+
+  await part(async () => {
+  // ── F-table-no-css-object(BL-1450)──:有 `CSS` 的那一趟是對照,兩趟每一步都要一樣
+  const noCssTable = {}, TWO_LINE = 'amount\\a (net)' // 帶換行的那一欄,寫成選擇器
+  const cell = (id) => page.locator(`[data-cell-id="${id}"]`).first()
+  for (const name of ['noCssTable', 'noCssTableSpreadsheet']) for (const gone of [false, true]) {
+    await page.mouse.move(VIEWPORT.width - 4, VIEWPORT.height - 4) // 停在上一趟那一格的話,一掛上就算滑過,那時 `CSS` 還在
+    await scene(name)
+    const steps = []
+    const step = async (what, run) => {
+      if (!(await page.evaluate(() => !!document.querySelector('[data-crashed]')))) await run()
+      await d.settle()
+      const seen = await page.evaluate(() => {
+        const crashed = document.querySelector('[data-crashed]')
+        if (crashed) return crashed.textContent
+        const on = document.activeElement, at = on?.closest('[data-cell-id]')?.dataset.cellId ?? (on?.closest('[data-data-table-outer]') ? '表格' : on?.tagName)
+        // 滑過、選取的框:試算表的互動層量那一格的位置畫出來的
+        const under = (el) => { const r = el.getBoundingClientRect(); return [...document.querySelectorAll('[data-cell-id]')].find((c) => { const b = c.getBoundingClientRect(); return b.left <= r.left + r.width / 2 && b.right > r.left + r.width / 2 && b.top <= r.top + r.height / 2 && b.bottom > r.top + r.height / 2 })?.dataset.cellId }
+        const rings = [...document.querySelectorAll('[aria-hidden="true"][style*="transition: none"][style*="pointer-events: none"]')].map((el) => `${el.dataset.selectedCellId === undefined ? '滑過' : '選取'} ${under(el)}`)
+        return `焦點在 ${at}、編輯框 ${document.querySelectorAll('[data-cell-id] input').length}、框 [${rings}]`
+      })
+      steps.push([what, seen.replaceAll('\n', '⏎'), ...new Set(await cssErrors())].join(':'))
+    }
+    await withoutCss(async () => {
+      await step('滑過', () => cell('r1:name').hover({ timeout: WAIT_CAP_MS }))
+      await step('點', () => cell(`r2:${TWO_LINE}`).click({ timeout: WAIT_CAP_MS }))
+      // 一般表格點一下就進編輯;試算表點一下是選那一格,再按 Enter
+      await step('開始編輯', async () => { await cell(`r1:${TWO_LINE}`).click({ timeout: WAIT_CAP_MS }); await d.settle(); if (name === 'noCssTableSpreadsheet') await page.keyboard.press('Enter') })
+      await step('按 Esc', () => page.keyboard.press('Escape'))
+      await step('刪掉焦點那一列', () => page.evaluate(() => window.__dropRow('r1')))
+    }, gone)
+    noCssTable[`${name}${gone ? ':沒有 CSS' : ''}`] = steps
+  }
+  needs(noCssTable.noCssTableSpreadsheet[0].includes('框 [滑過 r1:name]') && Object.values(noCssTable).filter((_, i) => i % 2 === 0).every((steps) => steps[2].includes('編輯框 1')), '有 `CSS` 時表格沒有照平常滑過、編輯', noCssTable)
+  const own = (name, i, text) => noCssTable[name][i].includes(text)
+  const rightCell = own('noCssTableSpreadsheet', 1, '選取 r2:amount⏎(net)') && own('noCssTableSpreadsheet', 3, '選取 r1:amount⏎(net)') && own('noCssTable', 3, '焦點在 r1:amount⏎(net)、編輯框 0') && own('noCssTable', 4, '焦點在 r2:amount⏎(net)')
+  check('F-table-no-css-object', 'contract', '沒有 `CSS` 物件的環境,一般表格與試算表:滑過一格、點一格、編輯後按 Esc、刪掉焦點那一列 → 跟有 `CSS` 時一步一步相同、不報錯;欄的 id 帶換行時框與焦點也落在自己那一格(修前:試算表滑過一格整棵畫面就被卸載)',
+    rightCell && ['noCssTable', 'noCssTableSpreadsheet'].every((name) => noCssTable[name].join() === noCssTable[`${name}:沒有 CSS`].join()), noCssTable)
   })
 
   await part(STYLED, async () => {

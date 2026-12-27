@@ -143,7 +143,7 @@ export function useScrollByPage<T extends HTMLElement>(
       if (!el) return
       // 告訴同一排的 useRevealSelected「這是使用者自己捲的」(尺寸改變時不搶回;2026-11-12)
       el.dispatchEvent(new Event(OVERFLOW_USER_SCROLL_EVENT))
-      el.scrollBy({
+      el.scrollBy?.({
         left: el.clientWidth * SCROLL_PAGE_RATIO * (direction === 'left' ? -1 : 1),
         behavior: smoothUnlessReduced(),
       })
@@ -277,7 +277,7 @@ export function useRevealSelected<T extends HTMLElement>(
       userScrolledSinceReveal = false
       last = now
       // 一律呼叫(即使已在目標):同時取消進行中的 smooth 捲動,免得它把畫面帶到舊目標
-      scroller.scrollTo({ left: computeRevealScrollLeft(last), behavior: animate ? smoothUnlessReduced() : 'auto' })
+      scroller.scrollTo?.({ left: computeRevealScrollLeft(last), behavior: animate ? smoothUnlessReduced() : 'auto' })
     }
     // 沒有「選中」的一列控件:停到的已經看得完整就不動(面板一打開焦點就在第一格,不能因此把左邊捲掉)
     const chosen = function* (item: HTMLElement) {

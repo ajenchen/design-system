@@ -1,3 +1,4 @@
+import { attrValue } from '@/design-system/lib/attr-value'
 /**
  * 格子裡可以再放一張表,列號、欄 id、格號都會跟外層撞。在表格裡找列、找格,只認「最近的那張表就是 `table`」的(BL-1323)。
  */
@@ -14,7 +15,7 @@ export const ownAll = (table: Element, selector: string): HTMLElement[] => [...t
 
 /** 第一個就是自己的(絕大多數)就不必整張表找 */
 export function ownCell(table: Element | null | undefined, cellId: string): HTMLElement | null {
-  const selector = `[data-cell-id="${CSS.escape(cellId)}"]`
+  const selector = `[data-cell-id="${attrValue(cellId)}"]`
   const first = table?.querySelector<HTMLElement>(selector) ?? null
   return !table || !first || owns(table, first) ? first : ownAll(table, selector)[0] ?? null
 }

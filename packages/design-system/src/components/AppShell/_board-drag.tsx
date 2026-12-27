@@ -35,6 +35,7 @@ import { createDragAutoScroll } from '@/design-system/lib/drag-auto-scroll'
 import type { Status, StatusCategory, WorkItem, WorkItemType } from './_board-data'
 import { STATUS_CATEGORIES } from './_board-meta'
 import { ALL_LANE_ID, NO_TASK_GROUP_LANE_ID, boardTargetStatus, sortBoardCards, taskGroupOf, type BoardLane } from './_board-model'
+import { attrValue } from '@/design-system/lib/attr-value'
 
 /** 指標要移動多少才算開始拖(照抄 Tasks 的 5;DS 統一值是 drag-visual.ts DRAG_ACTIVATION_DISTANCE_PX = 8):點一下仍然是打開詳情 */
 const DRAG_ACTIVATION_DISTANCE = 5
@@ -248,7 +249,7 @@ export function useBoardDrag({
     dragScroll.stop()
     outcomeRef.current = null
     // 拖曳開始的那一刻 dnd-kit 還沒量好 active.rect,空位與拖曳影像的大小直接量那張卡
-    const card = document.querySelector<HTMLElement>(`[data-work-item-card="${window.CSS.escape(String(active.id))}"]`)
+    const card = document.querySelector<HTMLElement>(`[data-work-item-card="${attrValue(String(active.id))}"]`)
     const rect = card?.getBoundingClientRect() ?? active.rect.current.initial
     setActiveId(String(active.id))
     setActiveSize(rect ? { width: rect.width, height: rect.height } : null)

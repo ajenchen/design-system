@@ -47,6 +47,7 @@ import { firstOpenFocusTarget, tabbableOrder } from '@/design-system/lib/focus-a
 import { untilNextKey } from '@/design-system/lib/pointer-focus-guard'
 import { isTextEntryElement } from '@/design-system/lib/roving-list-keyboard'
 import { handBackToastFocus, inToastList } from '@/design-system/lib/toast-focus'
+import { attrValue } from '@/design-system/lib/attr-value'
 
 /**
  * 「焦點掉了沒」的唯一判準(2026-11-27,workspace H 組 H16):元件裡握著焦點的東西卸載之後,要不要把焦點收回來。
@@ -477,7 +478,7 @@ export function useFocusLayer<T extends HTMLElement>(ref: ComposableRef<T>, onFo
 /** 指著這個 content 的 Radix 觸發點(DialogTrigger / PopoverTrigger 都寫 `aria-controls`);沒有 = 受控、沒有觸發點開的。 */
 export function radixTriggerOf(content: Element | null): HTMLElement | null {
   if (!content?.id) return null
-  const trigger = content.ownerDocument.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(content.id)}"]`)
+  const trigger = content.ownerDocument.querySelector<HTMLElement>(`[aria-controls="${attrValue(content.id)}"]`)
   return trigger && !content.contains(trigger) ? trigger : null
 }
 

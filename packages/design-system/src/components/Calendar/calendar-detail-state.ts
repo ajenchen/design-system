@@ -19,6 +19,7 @@ import {
   type CalendarEventPatch,
 } from './calendar-event-detail'
 import type { CalendarEvent } from './calendar-props'
+import { attrValue } from '@/design-system/lib/attr-value'
 
 /** 議程裡的列;「+N」清單的列在 Portal 裡,不在格子區底下 */
 const AGENDA_ROW = 'button[data-calendar-list-row]'
@@ -31,7 +32,7 @@ export const agendaRowsAt = (grid: HTMLElement | null, opener: HTMLElement) => {
 
 /** 事件此刻在格子區裡可點的那一段 / 那一列 */
 export const eventPieceIn = (grid: HTMLElement | null, eventId: string) =>
-  grid?.querySelector<HTMLElement>(`:is([data-calendar-tile], ${AGENDA_ROW})[data-calendar-event-id="${CSS.escape(eventId)}"]`) ?? null
+  grid?.querySelector<HTMLElement>(`:is([data-calendar-tile], ${AGENDA_ROW})[data-calendar-event-id="${attrValue(eventId)}"]`) ?? null
 
 /** 議程那一列不在了:下一列 → 上一列 → 議程本身(清空時;平常不可聚焦,只在這一下補 tabindex、離開就拿掉,同 DataTable 清空) */
 function agendaRelay(grid: HTMLElement | null, { rows, index }: ReturnType<typeof agendaRowsAt>): HTMLElement | null {
@@ -135,7 +136,7 @@ export function useCalendarEventDetail({
     if (!detailTarget) return
     if (!detailNormalized) { setDetailTarget(null); return }
     if (detailTarget.opener.isConnected) return
-    const id = CSS.escape(detailTarget.eventId)
+    const id = attrValue(detailTarget.eventId)
     const inList = detailTarget.host === 'list' && moreListDay !== null
       ? document.querySelector<HTMLElement>(`[data-calendar-more-list="${moreListDay}"] [data-calendar-event-id="${id}"]`)
       : null

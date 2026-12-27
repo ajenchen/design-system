@@ -50,7 +50,7 @@ export function pressedAboveModalMask(event: Event): boolean {
   if (!(target instanceof Element) || !('clientX' in event)) return false
   if (target.closest(`[${MODAL_MASK_ATTR}]`)) return false
   const { clientX, clientY } = event as PointerEvent
-  return target.ownerDocument.elementsFromPoint(clientX, clientY).some((el) => el.hasAttribute(MODAL_MASK_ATTR))
+  return target.ownerDocument.elementsFromPoint?.(clientX, clientY).some((el) => el.hasAttribute(MODAL_MASK_ATTR))
 }
 
 type OutsidePressEvent = CustomEvent<{ originalEvent: PointerEvent }>

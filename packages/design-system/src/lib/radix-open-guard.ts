@@ -50,7 +50,7 @@ if (typeof document !== 'undefined') {
 
 /** @internal — 這一次滑入是不是「點擊或按鍵之後,觸發點換到(或露到)滑鼠底下」。觸控與筆的滑入 = 真的按上去,不算 */
 export const appearedUnderPointer = ({ pointerType, currentTarget }: React.PointerEvent): boolean =>
-  acted && pointerType === 'mouse' && !!pointer && currentTarget.contains(document.elementFromPoint(pointer.x, pointer.y))
+  acted && pointerType === 'mouse' && !!pointer && currentTarget.contains(document.elementFromPoint?.(pointer.x, pointer.y))
 
 const focusWithinEvents = new WeakMap<Event, Element>()
 /**

@@ -572,7 +572,7 @@ const MUTANTS = [
     what: '搜尋字變了之後不回到最上面 —— 套件去捲的是換之前的那一項,打字再刪光後第一列被捲掉',
     file: 'components/Command/command.tsx',
     expectRed: ['L-cleared-from-top', 'L-typed-from-top', 'L-late-list-from-top'],
-    apply: (src) => replaceOnce(src, /\n {6}port\?\.scrollTo\([^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /\n {6}port\?\.scrollTo\?\.\([^\n]*/, ''),
   },
   {
     id: 'trigger-typing-not-told',
@@ -635,7 +635,7 @@ const MUTANTS = [
     what: '時間欄用 scrollIntoView 對到選中的時(連外層的面板一起捲,點一個時整個面板就跳到底)',
     file: 'components/TimePicker/time-columns.tsx',
     expectRed: ['D-narrow-reachable'],
-    apply: (src) => replaceOnce(src, /viewport\.scrollTo\(\{ top, behavior: /, "item.scrollIntoView({ block: 'center', behavior: "),
+    apply: (src) => replaceOnce(src, /viewport\.scrollTo\?\.\(\{ top, behavior: /, "item.scrollIntoView({ block: 'center', behavior: "),
   },
 ]
 

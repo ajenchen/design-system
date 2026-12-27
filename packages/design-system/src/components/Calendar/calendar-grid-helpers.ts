@@ -49,7 +49,7 @@ export function nearestShownDay(date: Date, step: 1 | -1, isShown: (day: Date) =
 
 /** 指標所在點底下的那一格(不論可不可點):由上到下的命中元素裡,第一個屬於這個格陣的格子;沒有 = null */
 export function cellAtPoint(grid: HTMLElement, x: number, y: number): HTMLElement | null {
-  for (const el of grid.ownerDocument.elementsFromPoint(x, y)) {
+  for (const el of grid.ownerDocument.elementsFromPoint?.(x, y) ?? []) {
     if (el instanceof HTMLElement && el.getAttribute('role') === 'gridcell' && grid.contains(el)) return el
   }
   return null

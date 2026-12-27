@@ -29,6 +29,7 @@ import { createPortal, flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { maskShape, yieldStrips, type MaskHole, type MaskRect, type MaskShape } from './overlay-mask-geometry'
+import { attrValue } from '@/design-system/lib/attr-value'
 
 export type CoexistenceTargets = () => Element[]
 /** 此刻真的在畫面上的保留節點(使用端給的清單可能含還沒掛上或已卸下的) */
@@ -441,8 +442,8 @@ function createKeptOverlayFinder() {
         return cur
       }
       if (!cur.id) continue
-      const id = JSON.stringify(cur.id) // 加引號並跳脫:產品的測試環境(jsdom)沒有 `CSS` 這個物件,不用 `CSS.escape`
-      const opener = document.querySelector(`[aria-controls=${id}], [aria-owns=${id}]`)
+      const id = attrValue(cur.id)
+      const opener = document.querySelector(`[aria-controls="${id}"], [aria-owns="${id}"]`)
       if (opener) {
         // 浮層裡再開的浮層(篩選面板裡的下拉)也算:開它的那一層是保留區開的
         if (kept.some((el) => el.contains(opener)) || (!seen.has(opener) && find(ancestorsOf(opener), kept, seen.add(opener)))) {

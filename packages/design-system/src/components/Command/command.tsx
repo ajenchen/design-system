@@ -193,7 +193,7 @@ function followListContent(root: HTMLElement) {
     watchPort()
     const active = getActiveOption(root), first = root.querySelector(SELECTABLE_OPTION_SELECTOR), text = searchText()
     if (first && text !== undefined && text !== actedAt) {
-      port?.scrollTo({ top: 0, behavior: 'instant' })
+      port?.scrollTo?.({ top: 0, behavior: 'instant' })
       if (active !== first) moveCursorToFirstOption(root)
     } else if (active && last?.seen) {
       const now = rowPlace(active)

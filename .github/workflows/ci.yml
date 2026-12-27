@@ -2183,6 +2183,8 @@ jobs:
           npm run test:radio-group-tab-stop
           # Dialog 並存:預設路徑照舊隔離、並存路徑指定區域仍可用,兩條都驗 —— 只驗後者的話「把預設路徑一起弄壞」不會被發現
           npm run test:dialog-coexistence
+          # 產品的單元測試環境(jsdom)沒有的瀏覽器功能拿掉之後,每個公開元件照樣掛得上、改得了、拿得掉
+          npm run test:unit-test-dom
           # 並存時的捲動鎖(2026-09-29 待辦總帳 OE13,user「第二題照你建議」):舞台鎖捲動、常駐區照常可捲、一般 modal 照舊鎖
           npm run test:dialog-coexist-scroll-lock
           # 浮層快捷鍵的作用域;對照組驗焦點在裡面時仍然切得動,否則就是把功能弄壞換綠燈。

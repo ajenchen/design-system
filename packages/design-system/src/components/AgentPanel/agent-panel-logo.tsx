@@ -508,7 +508,7 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
           window.clearTimeout(timer)
         }
       }
-      const m = g?.getCTM() ?? null
+      const m = g?.getCTM?.() ?? null
       start(m ? (Math.atan2(m.b, m.a) * 180) / Math.PI : 0)
     }, [effectiveState, visual, reduced])
     React.useLayoutEffect(() => {
@@ -516,7 +516,7 @@ const AgentLogo = React.forwardRef<SVGSVGElement, AgentLogoProps>(
       const svg = innerRef.current
       if (!svg) return
       const animations = [...svg.querySelectorAll<SVGAnimateElement>('[data-begin-on-exit]')]
-      animations.forEach((el) => el.beginElement())
+      animations.forEach((el) => el.beginElement?.())
       let done = false
       const finish = () => {
         if (done) return

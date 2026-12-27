@@ -28,6 +28,7 @@
 import { focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
 import { canTakeFocus, claimedLanding, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import { attrValue } from '@/design-system/lib/attr-value'
 
 /** 格裡可聚焦的東西(與 data-table.tsx 的格內控件同一類;停用的照樣數,位置才不會因停用而錯開 —— 停用的落點由 removalRelayTarget 跳過) */
 const CELL_FOCUSABLE = 'a[href], button, input, select, textarea, [role="checkbox"], [tabindex]'
@@ -59,7 +60,7 @@ function relayFocusFromHeader(row: HTMLElement, root: HTMLElement, isRowGone: ()
 
 /** 格,或列尾操作那一格(它沒有欄) */
 const SLOT = '[data-column-id], [data-row-actions]'
-const slotSelectorOf = (cell: HTMLElement) => cell.hasAttribute('data-row-actions') ? '[data-row-actions]' : `[data-column-id="${CSS.escape(cell.dataset.columnId ?? '')}"]`
+const slotSelectorOf = (cell: HTMLElement) => cell.hasAttribute('data-row-actions') ? '[data-row-actions]' : `[data-column-id="${attrValue(cell.dataset.columnId ?? '')}"]`
 
 /**
  * 欄換到另一區之前呼叫(左凍結欄放不下自動解凍、放得下恢復、產品改凍結欄;BL-1337):各區是不同的面板,換區 = 那一欄整格重新掛上,握著焦點的那一顆
@@ -101,7 +102,7 @@ export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLEleme
   const preventScroll = isOutOfSight(cell) // 本來就捲在畫面外 → 接焦點不捲(同下方的列)
   return (now) => {
     if (!isLost(now)) return
-    const row = record && find(now, `[data-cell-id="${CSS.escape(record)}"]`)?.closest<HTMLElement>('[data-row-index]')?.dataset.rowIndex
+    const row = record && find(now, `[data-cell-id="${attrValue(record)}"]`)?.closest<HTMLElement>('[data-row-index]')?.dataset.rowIndex
     const moved = find(now, `${rowIndex == null ? '[role="columnheader"]' : `[data-row-index="${row}"] `}${slotSelectorOf(cell)}`)
     const same = moved && (index < 0 ? moved : moved.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)[index])
     // 編輯器已經收掉 → 格裡同一個位置是別的東西(連結),不接

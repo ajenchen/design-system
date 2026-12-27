@@ -112,7 +112,7 @@ export function textOverflows(el: HTMLElement): boolean {
   const outer = parseFloat(cs.width) + (cs.boxSizing === 'border-box' ? 0 : inset)
   textRange ??= document.createRange()
   textRange.selectNodeContents(el)
-  const text = textRange.getBoundingClientRect().width
+  const text = textRange.getBoundingClientRect?.().width
   const box = el.getBoundingClientRect().width
   textRange.setStart(document, 0) // 不抓著量過的那一格:它卸載後才放得掉
   textRange.collapse(true)

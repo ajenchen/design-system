@@ -209,7 +209,7 @@ function focusFirstError(errorNames: string[], owner: string, scope: HTMLFormEle
   const el = els[0]
   if (el) {
     el.focus()
-    el.scrollIntoView({ block: 'center', behavior: smoothUnlessReduced() })
+    el.scrollIntoView?.({ block: 'center', behavior: smoothUnlessReduced() })
   }
 }
 

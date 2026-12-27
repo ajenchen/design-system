@@ -4223,7 +4223,7 @@ function DataTableInner<TData extends RowData>(
     // 巢狀 hover(2026-09-25,SSOT = data-table.spec.md「八、Row 狀態」巢狀 hover 條):指標停在本表的列把手上 = 還在它那一列。
     // 一般捲動時把手已被 rowDragScrollLatch 設成 pointer-events:none、這裡打不到它;會走到這支的是「捲動停下後的補齊重畫」
     // 剛好發生在指標已移到可見把手上的那一刻(依程式時序推得,未實測重現)—— 不認把手,那一刻整列會被清掉、只剩把手亮。
-    const idx = rowIndexAt(document.elementFromPoint(x, y))
+    const idx = rowIndexAt(document.elementFromPoint?.(x, y))
     const id = idx != null ? rowsRef.current[Number(idx)]?.id ?? null : null
     // 不能只比 id:同一列**換了一個 DOM 節點**時,新節點身上沒有 `data-hovered`,
     // 而 id 沒變 —— 只比 id 會在那一幀直接 return,留下「列在指標底下卻沒底色」的空窗(實測 1 幀)。

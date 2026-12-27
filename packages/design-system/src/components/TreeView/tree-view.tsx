@@ -80,6 +80,7 @@ import {
   type InlineActionConfig,
 } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { formatCount } from '@/design-system/lib/format-count'
+import { attrValue } from '@/design-system/lib/attr-value'
 
 /**
  * TreeView — 階層結構的遞迴元件
@@ -245,9 +246,7 @@ const DEFAULT_REORDER_ANNOUNCEMENTS: Required<TreeReorderAnnouncements> = {
 const ROW_SELECTOR = '[data-tree-row]'
 /** 打字跳位:兩次按鍵相隔在這之內算同一串(AI 推導;見 TreeView 內 typeahead) */
 const TYPEAHEAD_WINDOW_MS = 1000
-const cssEscape = (value: string) =>
-  typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(value) : value.replace(/["\\]/g, '\\$&')
-const rowSelector = (id: string) => `[data-tree-row="${cssEscape(id)}"]`
+const rowSelector = (id: string) => `[data-tree-row="${attrValue(id)}"]`
 /** node wrapper 的那一列(直屬子節點) */
 const rowOf = (wrapper: Element | null | undefined) => wrapper?.querySelector<HTMLElement>(':scope > [data-tree-row]') ?? null
 /**
@@ -737,7 +736,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       const ghost = dragGhostRef.current
       const rowIdAt = (x: number, y: number) => {
         // 拖影 = 複製品 + dnd-kit 包在外面的定位層(不擋指標事件的只有裡面那層)
-        const top = tree.ownerDocument.elementsFromPoint(x, y).find((el) => !ghost || !(ghost.contains(el) || (el.contains(ghost) && !el.contains(tree))))
+        const top = tree.ownerDocument.elementsFromPoint?.(x, y).find((el) => !ghost || !(ghost.contains(el) || (el.contains(ghost) && !el.contains(tree))))
         return top && tree.contains(top) ? top.closest<HTMLElement>('[data-tree-row]')?.dataset.treeRow : undefined
       }
       const id = rowIdAt(pointer.x, pointer.y)
@@ -881,7 +880,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
         .map((el) => el.dataset.treeId ?? '')
     }, [])
     const parentIdOf = React.useCallback((id: string): string | null =>
-      treeRef.current?.querySelector<HTMLElement>(`[data-tree-id="${cssEscape(id)}"]`)?.dataset.treeParentId || null, [])
+      treeRef.current?.querySelector<HTMLElement>(`[data-tree-id="${attrValue(id)}"]`)?.dataset.treeParentId || null, [])
     const dragItemInfo = React.useCallback((id: string): DragItemInfo => {
       const info = getNodeInfo(id)
       const text = typeof info?.label === 'string' ? info.label : treeRef.current?.querySelector<HTMLElement>(rowSelector(id))?.textContent?.trim()
@@ -1083,7 +1082,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       (key: RovingReorderKey, sourceId: string, source: 'keyboard' | 'menu'): TreeMovePlan | null => {
         const tree = treeRef.current
         if (!tree) return null
-        const sourceEl = tree.querySelector<HTMLElement>(`[data-tree-id="${cssEscape(sourceId)}"]`)
+        const sourceEl = tree.querySelector<HTMLElement>(`[data-tree-id="${attrValue(sourceId)}"]`)
         // disabled node 不可移(鍵盤導覽本就跳過 disabled、停用列也不畫 ⋯,此為防禦 guard)
         if (!sourceEl || !isRowEnabled(rowOf(sourceEl) ?? sourceEl)) return null
 
@@ -1107,7 +1106,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
           onDragEndProp?.({ sourceId, targetId, position })
           requestAnimationFrame(() => {
             const movedRow = treeRef.current?.querySelector<HTMLElement>(rowSelector(sourceId))
-            movedRow?.scrollIntoView({ block: 'nearest' })
+            movedRow?.scrollIntoView?.({ block: 'nearest' })
             // 2026-09-25(總帳 B9 改真焦點後):React 搬動 / 重掛那一列時,瀏覽器會把焦點丟到 body ——
             // 鍵盤使用者按完一下就失去位置。焦點還給被移動的那一列(虛擬焦點時代靠 aria-activedescendant 自動跟上)。
             if (source === 'keyboard' && movedRow && document.activeElement !== movedRow) movedRow.focus({ preventScroll: true })
@@ -1808,7 +1807,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
     React.useEffect(() => {
       const row = rowRef.current
       if (!isFocused || !row || isGivenBackByPointer(row)) return
-      row.scrollIntoView({ block: 'nearest' })
+      row.scrollIntoView?.({ block: 'nearest' })
       let current = true
       const afterOpening = (first: boolean) => {
         if (!current) return
@@ -1817,7 +1816,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
           Promise.allSettled(opening.map((animation) => animation.finished)).then(() => afterOpening(false))
           return
         }
-        if (!first && row.isConnected && row.contains(row.ownerDocument.activeElement)) row.scrollIntoView({ block: 'nearest' })
+        if (!first && row.isConnected && row.contains(row.ownerDocument.activeElement)) row.scrollIntoView?.({ block: 'nearest' })
       }
       afterOpening(true)
       return () => { current = false }

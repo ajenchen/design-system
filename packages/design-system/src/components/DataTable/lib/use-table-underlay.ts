@@ -54,7 +54,8 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>, f
   const paintRef = React.useRef<(() => void) | null>(null)
   React.useLayoutEffect(() => {
     const root = rootRef.current
-    if (!root || typeof ResizeObserver === 'undefined') return
+    // 沒有動畫功能的環境(產品單元測試的 jsdom)整段不做:裡面讀得到漸變才算得出顏色,直接呼叫會一掛上就報錯、整棵畫面被卸載(BL-1450)
+    if (!root?.animate || !root.getAnimations || typeof ResizeObserver === 'undefined') return
     let last = ''
     let inset: string | null = null
     let color: string | null = null

@@ -205,7 +205,7 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
     if (!viewport) return
     // offsetTop 不受開啟動畫的縮放影響;list 是捲動內容的第一個元素,兩個 offsetTop 相減 = 在內容裡的位置
     const top = item.offsetTop - list.offsetTop - (viewport.clientHeight - item.offsetHeight) / 2
-    viewport.scrollTo({ top, behavior: isFirstRunRef.current ? 'auto' : smoothUnlessReduced() })
+    viewport.scrollTo?.({ top, behavior: isFirstRunRef.current ? 'auto' : smoothUnlessReduced() })
     isFirstRunRef.current = false
   }, [values, selected])
 

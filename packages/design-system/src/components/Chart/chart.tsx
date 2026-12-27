@@ -111,7 +111,7 @@ const OWN = { bubbles: true, detail: -1 }
  */
 function sendMouse(host: HTMLElement | null, enter: boolean, { clientX, clientY }: MouseEvent, under?: boolean) {
   const plot = host?.querySelector('.recharts-wrapper'), around = plot?.parentElement
-  ;(enter ? around : plot)?.dispatchEvent(new MouseEvent('mouseout', { ...OWN, clientX, clientY, relatedTarget: under ? document.elementFromPoint(clientX, clientY) : enter ? plot : around }))
+  ;(enter ? around : plot)?.dispatchEvent(new MouseEvent('mouseout', { ...OWN, clientX, clientY, relatedTarget: under ? document.elementFromPoint?.(clientX, clientY) : enter ? plot : around }))
 }
 
 /**
