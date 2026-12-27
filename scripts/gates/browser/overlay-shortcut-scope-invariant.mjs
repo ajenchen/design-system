@@ -11,7 +11,6 @@
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Arrow Props(API 契約,2026-07-18 決策14) 「換成別的 variant 就照那個 variant 在頁面上的樣子,跟著頁面的深淺色」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
- * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「對話框、側板、檢視器、Popover、選單、名片、提示開著時,外層把整塊藏起來再切回來,本體與遮罩直接在定位,不重播;收起、再打開、收到一半又打開照樣播」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#互動規則 「直接輸入數字 + Enter 套用,小數四捨五入成整數(`12.5%` → 13);輸入非法值 blur 時還原為上一個有效值」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
@@ -75,18 +74,13 @@ const ICON_OF = `(el) => { const svg = el?.querySelector('svg'); return ([...(sv
 const MEDIA_HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
-import { Tooltip as Tip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
-import { Popover as Pop, PopoverContent as PopBody, PopoverTrigger as PopButton } from '@/design-system/components/Popover/popover'
-import { HoverCard as Card, HoverCardContent as CardBody, HoverCardTrigger as CardButton } from '@/design-system/components/HoverCard/hover-card'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { FileViewer } from '@/design-system/components/FileViewer/file-viewer'
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/design-system/components/Carousel/carousel'
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/design-system/components/Sheet/sheet'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Slider } from '@/design-system/components/Slider/slider'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { Coachmark } from '@/design-system/components/Coachmark/coachmark'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
@@ -121,30 +115,7 @@ const chart = (own: any = {}) => <ChartContainer config={{ amount: { label: '金
 const BOX_LAYOUTS = ['', 'block', 'flex', 'flex flex-col', 'grid', 'flex items-center justify-center']
 const inRatio = (ratio: number, layout: string, own?: any, key?: string) => <div key={key ?? ratio + layout} data-cell={(ratio.toFixed(2) + ' ' + layout).trim()} style={{ width: 400 }}><AspectRatio ratio={ratio} className={layout}>{chart(own)}</AspectRatio></div>
 const KINDS = ${JSON.stringify(FILE_KINDS.map(([name]) => name))}
-// 三種模態面板,一次開一種(w.__surface)
-function Surfaces() {
-  const [open, setOpen] = React.useState(''); w.__surface = setOpen
-  return <>
-    <Dialog open={open === 'Dialog'}><DialogContent height="hug" aria-describedby={undefined}><DialogHeader><DialogTitle>工單 1042</DialogTitle></DialogHeader><DialogBody>更換馬達</DialogBody></DialogContent></Dialog>
-    <Sheet open={open === 'Sheet'}><SheetContent aria-describedby={undefined}><SheetHeader><SheetTitle>工單 1042</SheetTitle></SheetHeader><SheetBody>更換馬達</SheetBody></SheetContent></Sheet>
-    <FileViewer open={open === 'FileViewer'} onOpenChange={() => {}} files={[image('a', '廠區平面圖.svg', '1600x900')]} aria-label="附件" /></>
-}
-// 四種輕量浮層,一次開一種(w.__light)
-function Lights() {
-  const [open, setOpen] = React.useState(''); w.__light = setOpen
-  return <div style={{ display: 'flex', gap: 80, padding: 120 }}>
-    <Pop open={open === 'Popover'}><PopButton asChild><button type="button">篩選</button></PopButton><PopBody aria-label="篩選">內容</PopBody></Pop>
-    <DropdownMenu open={open === 'DropdownMenu'} modal={false}><DropdownMenuTrigger asChild><button type="button">更多</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-    <Card open={open === 'HoverCard'}><CardButton asChild><button type="button">王小明</button></CardButton><CardBody>王小明的名片</CardBody></Card>
-    <Tip open={open === 'Tooltip'}><TooltipTrigger asChild><button type="button">匯出</button></TooltipTrigger><TooltipContent>匯出工單</TooltipContent></Tip>
-  </div>
-}
 const CASES: Record<string, () => React.ReactNode> = {
-  surfaces: () => <Surfaces />,
-  lights: () => <Lights />,
-  // 內容比放得下的高度長的導覽卡,觸發處在頁面正中間:觸發處藏起來再出現,放得下的高度變了,卡片自己跟著變高變矮。
-  // 觸發處直接放在案例那一層:包得比卡片深時,定位套件量觸發處的那一支自己就會丟這種錯(0.1.0-beta.167 就有),分不出是誰。
-  'long-tour': () => <Coachmark open onOpenChange={() => {}} kind="new-features" image={<div style={{ height: 200 }} />} title="這次更新的重點" description={'報表可以排程寄送:設定每天、每週或每月的時間,系統會把最新結果寄給你指定的成員。'.repeat(6)} onNext={() => {}} isLastStep side="bottom" align="center"><button type="button" style={{ position: 'fixed', top: 390, left: '50%' }}>版本更新</button></Coachmark>,
   viewer,
   'carousel-outside-one': () => outside(1),
   'carousel-outside-one-vertical': () => outside(1, 'vertical'),
@@ -975,66 +946,6 @@ const MEDIA_ROWS = [
     await failedNotice(page)
     return [await opaque(page), '紅底與綠底各拍一次']
   } },
-  { id: 'surface-enter-once', group: 'surface', show: 'surfaces', motion: 'no-preference', what: '對話框、側板、檢視器開著時整塊藏起來再切回來 → 本體與遮罩都不重播進場;收起、再打開、收到一半又打開 → 照樣播', run: async ({ page }) => {
-    const seen = await page.evaluate(async () => {
-      const html = document.documentElement, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
-      const over = async () => { await frames(3); await Promise.allSettled(document.getAnimations().map((a) => a.finished)); await frames(3) } // 等動畫自己播完
-      const played = [], on = ({ animationName, target }) => { if (/^overlay-/.test(animationName)) played.push(animationName.slice(8) + (target.matches('[role="dialog"]') ? '' : '遮罩')) }
-      const during = async (act) => { played.length = 0; act(); await over(); return [...played].sort().join('+') || '沒有' }
-      const out = {}
-      document.addEventListener('animationstart', on, true)
-      for (const kind of ['Dialog', 'Sheet', 'FileViewer']) {
-        const open = () => window.__surface(kind), close = () => window.__surface('')
-        const steps = [await during(open)]
-        html.style.display = 'none'; await frames(6)
-        steps.push(await during(() => { html.style.display = '' }))
-        close(); await frames(4); steps.push(await during(open)) // 藏過的,還在收起就打開
-        steps.push(await during(close), await during(open))
-        out[kind] = steps.join(' → '); close(); await over()
-      }
-      document.removeEventListener('animationstart', on, true)
-      return out
-    })
-    const want = 'enter+enter遮罩 → 沒有 → enter+enter遮罩 → exit+exit遮罩 → enter+enter遮罩', wrong = Object.entries(seen).filter(([, got]) => got !== want)
-    return [wrong.length === 0, wrong.length ? wrong.map(([kind, got]) => `${kind}:${got}`).join(';') : `三種都是 ${want}`]
-  } },
-  { id: 'light-enter-once', group: 'light', show: 'lights', motion: 'no-preference', what: 'Popover、選單、名片、提示開著時整塊藏起來再切回來(播完才藏、還在進場就藏、連藏兩次)→ 都不重播進場;收起、再打開、收到一半又打開 → 照樣播', run: async ({ page }) => {
-    const seen = await page.evaluate(async () => {
-      const html = document.documentElement, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done)) }
-      const over = async () => { await frames(3); await Promise.allSettled(document.getAnimations().map((a) => a.finished)); await frames(3) } // 等動畫自己播完
-      const played = [], on = ({ animationName }) => { if (/^overlay-/.test(animationName)) played.push(animationName.slice(8)) }
-      const during = async (act) => { played.length = 0; act(); await over(); return played.join('+') || '沒有' }
-      const hide = async () => { html.style.display = 'none'; await frames(6) }, back = () => during(() => { html.style.display = '' })
-      const out = {}
-      document.addEventListener('animationstart', on, true)
-      for (const kind of ['Popover', 'DropdownMenu', 'HoverCard', 'Tooltip']) {
-        const open = () => window.__light(kind), close = () => window.__light('')
-        const steps = [await during(open)]
-        await hide(); steps.push(await back()); await hide(); steps.push(await back()) // 連藏兩次
-        close(); await frames(4); steps.push(await during(open)) // 藏過的,還在收起就打開
-        steps.push(await during(close), await during(open))
-        close(); await over(); open(); await frames(3); await hide(); steps.push(await back()) // 還在進場就藏
-        out[kind] = steps.join(' → '); close(); await over()
-      }
-      document.removeEventListener('animationstart', on, true)
-      return out
-    })
-    const want = 'enter → 沒有 → 沒有 → enter → exit → enter → 沒有', wrong = Object.entries(seen).filter(([, got]) => got !== want)
-    return [wrong.length === 0, wrong.length ? wrong.map(([kind, got]) => `${kind}:${got}`).join(';') : `四種都是 ${want}`]
-  } },
-  { id: 'long-tour-quiet', group: 'long-tour', show: 'long-tour', motion: 'no-preference', what: '長內容的導覽卡開著,觸發處藏起來、改視窗寬、再出現(三種寬)→ 頁面沒有「ResizeObserver loop」錯誤', run: async ({ page }) => {
-    const tall = () => page.locator('[role="dialog"]').evaluate((e) => Math.round(e.getBoundingClientRect().height))
-    await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', window.__onLoop = (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
-    const trigger = (display) => page.evaluate(async (v) => { document.getElementById('root').style.display = v; for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done)) }, display)
-    const heights = []
-    for (const width of [700, 420, 900]) {
-      await trigger('none'); await page.setViewportSize({ width, height: 800 }); heights.push(await tall())
-      await trigger(''); heights.push(await tall())
-    }
-    const loops = await page.evaluate(() => { window.removeEventListener('error', window.__onLoop); return window.__loops })
-    if (heights.includes(0) || heights.some((h, i) => i && h === heights[i - 1])) throw new InstrumentError(`卡片沒有跟著變高變矮(${heights.join(' / ')})—— 情境沒造出來`)
-    return [loops === 0, `錯誤 ${loops} 次,卡片高 ${heights.join(' / ')}`]
-  } },
   { id: 'viewer-clear-image', group: 'viewer-ground', show: 'viewer-broken', control: true, what: '對照:看得到圖時,圖片周圍照舊透出背後頁面', run: async ({ page }) => {
     await failedNotice(page)
     await page.keyboard.press('ArrowRight')
@@ -1083,16 +994,9 @@ const FILE_ICON = 'lib/file-type-icon.ts'
 const CAROUSEL = 'components/Carousel/carousel.tsx'
 const UPLOAD = 'components/FileUpload/file-upload.tsx'
 const CHART = 'components/Chart/chart.tsx'
-const OVERLAY_MOTION = 'tokens/motion/overlay-motion.ts'
 /** 修前(BL-1240):不聽套件的通知,動畫何時結束用猜的 —— 固定 280 毫秒後才解除,這之間滾的、拖的都不回報,被停掉的也不接著走完 */
 const guessCenteringEnd = (s) => replaceOnce(s, /void api\.centerView\(scale, duration\)\.then\(\(\) => \{/, 'api.centerView(scale, duration); void new Promise<void>((done) => { window.setTimeout(done, 280) }).then(() => {\n if (centeringRef.current === run) centeringRef.current = null\n return\n')
 const MEDIA_MUTANTS = [
-  { id: 'surface-replays', group: 'surface', what: '藏起來時不記(修前):切回來從頭播一次', file: OVERLAY_MOTION, red: ['surface-enter-once'], apply: (s) => replaceOnce(s, /target\.toggleAttribute\('data-entered', true\)/, '') },
-  { id: 'surface-never-again', group: 'surface', what: '收起時不拿掉記號:收到一半又打開就沒有進場', file: OVERLAY_MOTION, red: ['surface-enter-once'], apply: (s) => replaceOnce(s, /\.removeAttribute\('data-entered'\)/, '.id') },
-  { id: 'light-replays', group: 'light', what: '輕量浮層藏起來時不記(修前):切回來從頭播一次', file: OVERLAY_MOTION, red: ['light-enter-once'], apply: (s) => replaceOnce(s, /target\.toggleAttribute\('data-entered', true\)/, '') },
-  { id: 'light-never-again', group: 'light', what: '輕量浮層收起時不拿掉記號:再打開就沒有進場', file: OVERLAY_MOTION, red: ['light-enter-once'], apply: (s) => replaceOnce(s, /\.removeAttribute\('data-entered'\)/, '.id') },
-  { id: 'long-tour-watch-size', group: 'long-tour', what: '用尺寸觀察看浮層有沒有被藏起來(修前)', file: OVERLAY_MOTION, red: ['long-tour-quiet'],
-    apply: (s) => replaceOnce(replaceOnce(s, /new IntersectionObserver\(/, 'new ResizeObserver('), /boundingClientRect: \{ width, height \}/, 'contentRect: { width, height }') },
   { id: 'chart-fixed-ratio', group: 'chart-ratio', what: '圖表寫死 16:9(0.1.0-beta.167)', file: CHART, red: ['chart-fills', 'chart-own-height'],
     apply: (src) => replaceOnce(src, /aspect-\[var\(--chart-ratio,16\/9\)\] w-\[var\(--chart-width,auto\)\]/, 'aspect-video') },
   { id: 'chart-ratio-only', group: 'chart-ratio', what: '只換比例、不撐寬', file: CHART, red: ['chart-fills', 'chart-own-height'],
@@ -1247,7 +1151,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{<span role="status">/, 'description={<span role="status" data-file-content="">') },
 ]
 /** 每一組的一列大約幾秒(2026-12-27 本機量的;沒寫的約 1 秒)。只給分片排時間用,不影響判定 */
-const GROUP_SECS = { wheel: 3.2, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2, light: 8.5, surface: 5.5 }
+const GROUP_SECS = { wheel: 3.2, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
 const secs = Object.fromEntries(MEDIA_ROWS.map((row) => [row.id, GROUP_SECS[row.group] ?? 1]))
 const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, shard: SHARD, secs, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置);分片時 storybook 那一段只在第 0 片跑

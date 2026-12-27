@@ -36,7 +36,7 @@
  *             過渡寫在 motion-safe: 底下;規格「不在此段」的三處(AgentPanel 入口鈕、進度條填色、開關的圓)登記在 EXEMPT 附理由與逐字依據句,
  *             一筆只涵蓋一處、登記了卻找不到 = 過期、依據句不在規格裡了,都紅
  *         (M8)元件庫整包在「有 IntersectionObserver 與 ResizeObserver、沒有 document」的環境(伺服器端、補了這兩個的 node 測試)載入不丟錯 ——
- *             進場只播一次的監聽是載入時就掛的(BL-1406)
+ *             載入時就碰 document(例:在最外層掛監聽)的都會被抓到(BL-1406)
  *   紅: --selftest 對 M1–M6 各注入一個舊形狀(TreeView 修前那串 `data-[state=closed]:animate-collapsible-up … motion-reduce:animate-none`、
  *       少了 holdClosedEndState 的 SSOT 常數、舊 base.css 的 `@utility animate-collapsible-up { … 150ms … }`、motion.css 覆寫 enter 卻改了起點透明度與 343c3763 那版「外掛那份去掉 filter」的同名覆寫(M3)、0.1.0-beta.162 的 motion.css(沒有自己那份)、自己那份帶 filter、時長變數與外掛不同、SSOT 常數播外掛的 animate-in、AgentPanel 修前的 `animate-in fade-in-0`(M3b)、不綁時長的 SSOT 常數、
  *       規格寫錯的毫秒數、Tooltip 修前的 `data-[state=open]:fade-in-0`、1ef86547 的三種箭頭寫法(TreeView `transition-transform duration-150`、
@@ -45,7 +45,7 @@
  *       宣告改名後還用舊名登記;M7:BL-083 修前的側欄寬度 `transition-[width] duration-200 ease-linear motion-reduce:duration-0` 與輪播指示點
  *       `transition-[width] motion-reduce:duration-0`,原地展開 ease-out 的箭頭常數;BL-164 加:進度條形狀的 `transition-all`、
  *       `[transition:all_…]`、`[transition-property:max-height] … ease-out`、inline style transition、CSS transition、同檔第二處吃同一筆例外、
- *       依據句不在規格裡的例外;M8:監聽只看有沒有 IntersectionObserver),每條各自必須紅在注入的那一筆;
+ *       依據句不在規格裡的例外;M8:載入時就掛監聽、沒先看有沒有 document),每條各自必須紅在注入的那一筆;
  *       少一條沒紅 → exit 1。`--root=<修前的樹>` 直接跑:M1 / M2 / M3 / M4 紅(待辦總帳 T6–T8);`--root=<1ef86547>`:M1c / M6a / M6b / M6c / M6d / M6e 紅
  *   綠: 沒弄壞時必須綠;每一條都要先證明有東西可驗(掃到的檔案數、SSOT 常數數、外掛動畫名數、規格裡的 token 引用數、旋轉箭頭數都 > 0),
  *       掃到 0 = 儀器失效(exit 2),不是通過
@@ -637,8 +637,8 @@ const tokenValues = new Map([...motionCss.matchAll(/(--motion-[\w-]+)\s*:\s*([^;
 // ── M8 ───────────────────────────────────────────────────────────────────────
 {
   const file = 'tokens/motion/overlay-motion.ts'
-  const mutate = SELFTEST ? mutantFor(ROOT, file, (src) => replaceOnce(src, /typeof document !== 'undefined' && typeof IntersectionObserver/, 'typeof IntersectionObserver')) : undefined
-  // 兩個都裝假的:監聽看的是 IntersectionObserver,其他檔載入時就看 ResizeObserver 的也一起守
+  const mutate = SELFTEST ? mutantFor(ROOT, file, (src) => `${src}\ndocument.addEventListener('animationstart', () => {}, true)\n`) : undefined
+  // 兩種觀察器都裝假的:只看有沒有觀察器、不看有沒有 document 就往下做的寫法才會被抓到
   const FAKES = ['IntersectionObserver', 'ResizeObserver']
   const had = FAKES.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)])
   try {
