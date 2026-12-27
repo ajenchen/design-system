@@ -137,6 +137,10 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     const displayValue = hoverValue ?? wholeValue
     const iconPx = SIZE_PX[size]
     const isInteractive = !readOnly && !disabled && !loading
+    // 不能點了就沒有預覽(唯讀那一支沒有接「滑鼠離開」,留著的話之後變回可以點,滑鼠不在也畫舊的那一顆)
+    if (!isInteractive && hoverValue !== null) setHoverValue(null)
+    // 剛用點的清回沒評:滑鼠還在那一顆上動,也不把預覽畫回來,才看得到空星
+    const justCleared = React.useRef(false)
 
     // ── 唯讀 = 精簡版「★ 4.7 (12,843)」────────────────────────────────────────
     // 世界級:Fluent 2 把唯讀拆成 RatingDisplay,`compact`「Renders a single filled star, with the value
@@ -184,20 +188,18 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
       // 必填的評過就不能退回沒評,最低停在 1;選填可以退到 0
       const lowest = fieldCtx?.required && wholeValue > 0 ? 1 : 0
       const step = 1 // 只有整顆(rating.spec.md「Interactive vs ReadOnly」)
-      // Full ARIA slider pattern(WAI-ARIA):Arrow / Home / End 支援 — D4 UX audit 2026-04-22
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      // 滑鼠停在星上時按鍵:最後一次操作的說了算,收掉滑鼠的預覽;滑鼠再動才畫回來(rating.spec.md「邊界案例」)
+      const setByKey = (next: number) => {
         e.preventDefault()
-        setValue(Math.min(max, wholeValue + step))
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-        e.preventDefault()
-        setValue(Math.max(lowest, wholeValue - step))
-      } else if (e.key === 'Home') {
-        e.preventDefault()
-        setValue(lowest)
-      } else if (e.key === 'End') {
-        e.preventDefault()
-        setValue(max)
+        justCleared.current = false
+        setHoverValue(null)
+        setValue(next)
       }
+      // Full ARIA slider pattern(WAI-ARIA):Arrow / Home / End 支援 — D4 UX audit 2026-04-22
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') setByKey(Math.min(max, wholeValue + step))
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setByKey(Math.max(lowest, wholeValue - step))
+      else if (e.key === 'Home') setByKey(lowest)
+      else if (e.key === 'End') setByKey(max)
     }
 
     // 停用 / 載入是 role=img,沒有 aria-valuetext,分數只能放進名稱;欄位標籤 + 指回自己 = 「滿意度 3 星，共 5 星」。
@@ -292,12 +294,16 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
               // 只有整顆:displayValue 已是整數(wholeValue 四捨五入,同 Zag rating-group 沒開半顆時 `Math.round`)
               filled={displayValue >= starValue}
               interactive={isInteractive}
-              onHover={() => { if (isInteractive) setHoverValue(starValue) }}
+              onHover={(entering) => {
+                if (entering) justCleared.current = false
+                if (isInteractive && !justCleared.current) setHoverValue(starValue)
+              }}
               // 選填:再點目前那一顆 = 清回沒評,預覽一起收掉才看得到結果;Field 標了必填就不清(rating.spec.md「清除」)
               onClick={() => {
                 if (!isInteractive) return
                 if (starValue !== wholeValue) return setValue(starValue)
                 if (fieldCtx?.required) return
+                justCleared.current = true
                 setHoverValue(null)
                 setValue(0)
               }}
@@ -317,7 +323,7 @@ interface StarIconProps {
   sizePx: number
   filled: boolean
   interactive: boolean
-  onHover: () => void
+  onHover: (entering: boolean) => void
   onClick: () => void
 }
 
@@ -337,7 +343,8 @@ function StarIcon({ Icon, sizePx, filled, interactive, onHover, onClick }: StarI
   return (
     <span
       role="presentation"
-      onMouseEnter={interactive ? onHover : undefined}
+      onMouseEnter={interactive ? () => onHover(true) : undefined}
+      onMouseMove={interactive ? () => onHover(false) : undefined}
       onClick={interactive ? onClick : undefined}
       className={cn(
         'inline-flex',

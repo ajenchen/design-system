@@ -243,6 +243,11 @@ API 同 Field 家族的 `loading?: boolean`,只有畫法不同(其他欄位是 e
 - **value = 0 / 未評分**:可以點的評分全空星照常渲染(`--divider` fill);唯讀顯示「★ 0」。兩者都不做特殊 empty state。
 - **非整數 value**:可以點的評分四捨五入到整顆顯示(`Math.round`:2.5 → 3 顆、4.4 → 4 顆);唯讀照原值取一位小數(4.25 → 「4.3」,整數不補小數:4 → 「4」),小數點固定是 `.`、不跟語系。
   - 鍵盤起點與讀屏念的值也是四捨五入後的整數(4.7 → 畫 5 顆、按左鍵 → 4、`aria-valuenow` = 5),畫面、鍵盤、讀屏三者同一個數(`rating.tsx` `wholeValue`)。
+- **滑鼠停在星上時按方向鍵、`Home`、`End`:收掉滑鼠的預覽,畫鍵盤改好的分數**(0.1.0-beta.168);滑鼠再動一下(不必換一顆星)才畫回預覽。最後一次操作的說了算,跟日期區間的預覽同一條(`../DatePicker/date-picker.spec.md`「滑鼠與鍵盤,最後一個輸入贏」)。【AI 推導】
+  - 同款做法(2026-12-27 讀發行檔):[Zag](https://www.npmjs.com/package/@zag-js/rating-group/v/1.49.5) `dist/rating-group.machine.js:85-104` 每一種按鍵都先清掉滑過的值再改;[Mantine](https://www.npmjs.com/package/@mantine/core/v/9.9.2) `esm/components/Rating/Rating.mjs:129-134` 按鍵改了就畫新的值。
+  - 不照的做法:[MUI](https://www.npmjs.com/package/@mui/material/v/9.6.0) `Rating/Rating.js:449-453`(「Give mouse priority over keyboard」,連送出去的也是滑鼠那一顆)、[Ant 的 Rate](https://www.npmjs.com/package/@rc-component/rate/v/1.0.2) `es/Rate.js:164`(分數改了,畫的還是滑鼠那一顆)。讀屏念的是新分數、畫面不動,看的人不知道有沒有改到。
+  - 清回沒評之後滑鼠還在那一顆上動,不把預覽畫回來(看得到空星,見「清除」);換一顆星或按過鍵才有。
+  - 變成載入中、停用、唯讀時預覽也收掉;滑鼠走了再變回可以點,不畫舊的那一顆。
 - **超界 value**:可以點的評分 `> max` 全滿、`< 0` 全空,鍵盤增減恆 clamp 0–max;唯讀先 clamp 到 0–max 再顯示(`max=5` 時 7 → 「★ 5」)。
 - **count**:只在唯讀顯示,以執行環境語系加千分位(`toLocaleString()`,`12843` → `12,843`);`count={0}` 顯示「(0)」;不傳就不顯示括號。可以點的評分忽略 `count`。
 - **readOnly + disabled / loading 同時成立**:仍是精簡版,整塊淡化(`opacity-disabled`)+ 對應的 `aria-disabled` / `aria-busy`。游標維持一般箭頭,不用禁止符號:唯讀的值本來就不能操作,不是「停用的控件」(`ds-canonical/references/hit-area-canonical.md` 滑過原則「四、其他東西滑過不變」)【AI 推導:照第四條】。

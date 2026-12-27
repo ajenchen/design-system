@@ -8,6 +8,7 @@
  * @implements packages/design-system/src/components/Slider/slider.spec.md#鍵盤操作 「**Home / End**:把**正在操作的那一顆**(焦點所在的把手)移到 `min` / `max`」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#Mode — 表單三態 (view 見下方 View 段) 「可以改的時候送得出值的控件(給了 `name`),唯讀時照舊送同一個值;停用的不送」
  * @implements packages/design-system/src/components/Input/input.spec.md#寬度(`width`;Auto-width AR46,2026-04-21) 「寬度上限 = 父容器可用寬(wrapper `inline-flex w-auto max-w-full`);超過後 input 不再增寬」
+ * @implements packages/design-system/src/components/Rating/rating.spec.md#邊界案例 「滑鼠停在星上時按方向鍵、`Home`、`End`:收掉滑鼠的預覽,畫鍵盤改好的分數」
  * @gate-contract
  *   保證: 控件的值怎麼顯示、怎麼改、怎麼送出。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
@@ -16,6 +17,7 @@
  *        自己帶文字的勾選框、單選、開關(cursor-on-text):文字上的游標,唯讀是一般箭頭、停用是禁止符號、可以改是手形;單選另有一格整組停用、選項列自己沒寫停用;可以改的一列、說明裡放了另一列停用的,外層仍是手形、一般字色;反過來外層停用、裡面那一列可用時,裡面的仍是手形、一般字色(圖示也是);唯讀也一樣不影響另一列。唯讀的組裡停用的那一項仍是禁止符號。
  *        單選與分段選擇的選項包在產品自己的元件、卡片裡,或跟小標題、分開寫的標籤放在一起(selected-text):唯讀與純顯示都只有選中那一項的字、一行高。
  *        範圍滑桿的 Home / End 改的是正在操作的那一顆(slider-keys;真的 Tab 到那一顆再按):值、讀屏的值、焦點、送出次數。
+ *        評分(rating-keys):滑鼠停在星上時按鍵,畫的是鍵盤改好的分數、跟讀屏同一個;滑鼠再動才畫回預覽;清回沒評看得到空星;變成載入中、停用、唯讀就收掉預覽。
  *        原生表單送出(form-*):給了 name 的控件,唯讀(原生 readOnly、mode、Field 三種寫法)送的跟可以改時一樣,沒有值也一樣;停用的不送。
  *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
@@ -237,7 +239,59 @@ const sliderRow = (id, show, at, key, want, control = false) => ({ id, group: 's
   const got = await read()
   return [got.values.join() === want.values.join() && got.focus === want.focus && got.sent.join() === want.values.join('–'), `讀屏的值 ${got.values.join('–')}、焦點在第 ${got.focus + 1} 顆、送出「${got.sent.join(';')}」`]
 } })
-const sliderExit = booleanExit || await runSourceRows({
+// ── 評分:滑鼠停在星上時按鍵(rating.spec.md「邊界案例」)── 每一步都要「畫的顆數 = 該有的」,按鍵那幾步還要 = 讀屏的值
+const RATING_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Rating } from '@/design-system/components/Rating/rating'
+const w = window as any
+const root = createRoot(document.getElementById('root')!)
+function Case({ start }: { start: number }) {
+  const [more, setMore] = React.useState({})
+  w.__more = setMore
+  return <Rating aria-label="這次到貨的包裝狀況" defaultValue={start} {...more} />
+}
+let n = 0
+w.__show = (id: string) => root.render(<TooltipProvider key={n++}><div data-case={id} style={{ padding: 40 }}><Case start={Number(id)} /><i data-lit="" style={{ color: 'var(--warning)' }} /></div></TooltipProvider>)
+root.render(<p data-harness-ready="">ready</p>)
+`
+/** 每一步 [說明, 動作, 該畫幾顆];畫了幾顆 = 顏色跟實心星一樣的星有幾顆 */
+const starRow = (id, start, what, steps, control = false) => ({ id, group: 'rating-keys', show: String(start), control, what, run: async ({ page, d }) => {
+  const stars = await page.evaluate(() => [...document.querySelectorAll('[data-case] [role="slider"] > span')].map((e) => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, b.right] }))
+  if (stars.length !== 5) throw new InstrumentError(`${id}:沒有五顆星(${stars.length})`)
+  const act = {
+    on: (star) => page.mouse.move(stars[star - 1][0], stars[star - 1][1]), nudge: (star) => page.mouse.move(stars[star - 1][0] + 1, stars[star - 1][1]),
+    gap: (star) => page.mouse.click(stars[star - 1][2] + 2, stars[star - 1][1]), click: (star) => page.mouse.click(stars[star - 1][0], stars[star - 1][1]),
+    leave: () => page.mouse.move(700, 500), press: (key) => d.press(key), more: (props) => page.evaluate((next) => window.__more(next), props),
+  }
+  await act.leave()
+  await d.press('Tab')
+  const seen = []
+  for (const [how, arg, want] of steps) {
+    await act[how](arg)
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))))
+    const got = await page.evaluate(() => { const lit = getComputedStyle(document.querySelector('[data-lit]')).color, root = document.querySelector('[data-case] > *'); return { drawn: [...root.querySelectorAll(':scope > span[role="presentation"]')].filter((e) => getComputedStyle(e).color === lit).length, now: root.getAttribute('aria-valuenow') } })
+    seen.push({ step: `${how} ${typeof arg === 'object' ? Object.keys(arg).join() || '可以點' : arg ?? ''}`.trim(), ...got, ok: got.drawn === want && (how !== 'press' || got.now === String(want)) })
+  }
+  return [seen.every((s) => s.ok), seen.map((s) => `${s.ok ? '' : '✗ '}${s.step} → 畫 ${s.drawn} 顆${s.now === null ? '' : `(讀屏 ${s.now})`}`).join('、')]
+} })
+const ratingExit = booleanExit || await runSourceRows({
+  name: 'rating-keys', harness: RATING_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
+  rows: [
+    starRow('star-key', 2, '滑鼠停在第 4 顆上按鍵:畫鍵盤改好的分數,滑鼠再動一下才畫回預覽', [['on', 4, 4], ['press', 'ArrowRight', 3], ['press', 'End', 5], ['press', 'ArrowLeft', 4], ['press', 'Home', 0], ['press', 'ArrowUp', 1], ['nudge', 4, 4], ['leave', undefined, 1]]),
+    starRow('star-clear', 4, '再點同一顆清回沒評:滑鼠在那一顆上動也看得到空星;之後按鍵、再動才有預覽', [['on', 4, 4], ['click', 4, 0], ['nudge', 4, 0], ['press', 'ArrowRight', 1], ['on', 4, 4]]),
+    starRow('star-off', 2, '預覽亮著時變成載入中、停用、唯讀:收掉;滑鼠走了再變回來不畫舊的那一顆', [{ loading: true }, { disabled: true }, { readOnly: true }].flatMap((off) => [['on', 4, 4], ['more', off, off.readOnly ? 0 : 2], ['leave', undefined, off.readOnly ? 0 : 2], ['more', {}, 2]])),
+    starRow('star-preview', 2, '對照:只用滑鼠時,預覽跟著星、縫裡點 = 確認預覽、離開留在分數', [['on', 4, 4], ['on', 1, 1], ['on', 3, 3], ['gap', 3, 3], ['leave', undefined, 3]], true),
+  ],
+  mutants: [
+    { id: 'star-key-keeps-hover', group: 'rating-keys', what: '按鍵不收滑鼠的預覽(修前)', file: 'components/Rating/rating.tsx', red: ['star-key'], apply: (s) => replaceOnce(s, /(justCleared\.current = false\n) *setHoverValue\(null\)\n( *setValue\(next\))/, '$1$2') },
+    { id: 'star-key-no-return', group: 'rating-keys', what: '按鍵之後要換一顆星才有預覽', file: 'components/Rating/rating.tsx', red: ['star-key', 'star-clear'], apply: (s) => replaceOnce(s, /onMouseMove=\{interactive \? /, 'onMouseMove={false ? ') },
+    { id: 'star-clear-comes-back', group: 'rating-keys', what: '清回沒評之後滑鼠一動預覽又冒出來', file: 'components/Rating/rating.tsx', red: ['star-clear'], apply: (s) => replaceOnce(s, /justCleared\.current = true/, 'justCleared.current = false') },
+    { id: 'star-off-keeps-hover', group: 'rating-keys', what: '不能點了還畫滑鼠的預覽(修前)', file: 'components/Rating/rating.tsx', red: ['star-off'], apply: (s) => replaceOnce(s, /if \(!isInteractive && hoverValue !== null\) setHoverValue\(null\)/, '') },
+  ],
+})
+const sliderExit = ratingExit || await runSourceRows({
   name: 'slider-keys', harness: SLIDER_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
   rows: [
     sliderRow('home-right', 'range', 1, 'Home', { values: [0, 20], focus: 0 }),
