@@ -87,7 +87,7 @@
  *   D-outer-first / D-stops  外層頁面要捲時表不動;放開、取消、拿掉都停下來
  *   Q-hide-width-quiet / Q-width-ground  藏著改寬再打開,頁面不多丟錯誤;底色跟著容器的寬換的表,每次改寬底色都對(BL-1399)
  *   W-paged-outside / -focus-ring / -first-frame / -above  沒有分頁列時:跟沒開分頁的同一張表逐項比、焦點框;剛掛上的第一格;下面接一張撐滿高度的表(BL-1370)
- *   G-*                      試算表浮層開著點別格、按鉛筆只剩一個框、Ctrl+A(有格游標、大寫鎖定)、載入中底邊一條線、篩選列箭頭同色(2026-12-27 發版前稽核)
+ *   G-*                      試算表浮層開著點別格、按鉛筆只剩一個框、Ctrl+A(有格游標、大寫鎖定)、擴到全部跳過不能選的列、載入中底邊一條線、篩選列箭頭同色(2026-12-27 發版前稽核)
  *   (K)(F)(Q)(D)(B)(G)與這四條的列與突變在檔尾 SOURCE_ROWS / SOURCE_MUTANTS(共用跑法 lib/ds-source-rows.mjs)
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源)──
@@ -1628,10 +1628,10 @@ const HELD: any = [...TAGGED, { id: 'held', header: '合計', meta: { width: 80 
 // 試算表的格游標、全選(2026-12-27 發版前稽核):浮層型的格各一種,加勾選欄
 const CELLS: any = [...PICK_COLS.slice(0, 4), { accessorKey: 'tags', header: '標籤', meta: { type: 'multiSelect', editable: true, options: [{ value: 'a', label: '急件' }, { value: 'b', label: '補件' }], width: 160 } }, { accessorKey: 'due', header: '到期日', meta: { type: 'date', editable: true, width: 160 } }]
 const CELL_ROWS = PICK_ROWS.map((r) => ({ ...r, tags: ['a'], due: '2026-12-27' }))
-function Cells({ sheet }: any) { const [picked, set] = React.useState<any>({ mode: 'include', ids: [] }); return <Around wide><T columns={CELLS} data={CELL_ROWS} maxHeight="none" inlineEdit spreadsheetMode={sheet} onCellCommit={noop} selectable selection={picked} onSelectionChange={set} /></Around> }
+function Cells({ sheet, all }: any) { const [picked, set] = React.useState<any>(all ? { mode: 'all', excluded: [] } : { mode: 'include', ids: [] }); return <Around wide><T columns={CELLS} data={CELL_ROWS} maxHeight="none" inlineEdit spreadsheetMode={sheet} onCellCommit={noop} selectable selection={picked} onSelectionChange={set} isRowSelectable={all ? (r: any) => r.id !== 'r2' : undefined} /></Around> }
 function Filters() { const [v, set] = React.useState<any>({ mode: 'flat', conjunction: 'and', children: [{ kind: 'cond', id: '1', field: 'state', op: 'is', value: ['a'] }, { kind: 'cond', id: '2', field: '', op: '', value: null }] }); return <Popover><DataTableFilterPanel columns={CELLS} value={v} onChange={set} /></Popover> }
 const CASES: any = {
-  cells: () => <Cells />, 'cells-sheet': () => <Cells sheet />, filters: () => <Filters />,
+  cells: () => <Cells />, 'cells-sheet': () => <Cells sheet />, 'cells-all': () => <Cells all />, filters: () => <Filters />,
   loading: () => <T columns={PLAIN} data={NONE} loading pagination={{ pageSize: 5 }} />, loaded: () => <T columns={PLAIN} data={R8} pagination={{ pageSize: 5 }} />,
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
   'hide-width-uncapped': () => <Width><T columns={LOOSE} data={LONG} maxHeight="none" /></Width>,
@@ -1980,6 +1980,11 @@ const SOURCE_ROWS = [
     run: async ({ page, d }) => { await clickCell(page, d, 'r2:state'); await page.keyboard.press('Enter'); await d.settle(); await page.keyboard.press('Escape'); await d.settle(); const now = await readCells(page); return [now.cursor === 'r2:state' && now.open === 0, JSON.stringify(now)] } },
   selectAllRow('cells-sheet', 'a', (page, d) => clickCell(page, d, 'r1:c0')),
   selectAllRow('cells', 'A', async (page, d) => { await page.locator('[data-data-table-outer]').focus(); await d.settle() }),
+  { id: 'G-all-skips-locked', group: 'cells', show: 'cells-all', what: '擴到全部:不能選的那一列不打勾;表頭取消全部可見列後,沒有一列還勾著',
+    run: async ({ page, d }) => {
+      const on = await readCells(page); await page.locator('[role="columnheader"][data-column-id="__select__"] [role="checkbox"]').click(); await d.settle(); const off = await readCells(page)
+      return [on.checked === 'true true true false true true true true true' && !off.checked.includes('true'), `${on.checked} → ${off.checked}`]
+    } },
   { id: 'G-loading-bottom', group: 'cells', show: 'loading', what: '載入中(每頁 5 筆)的外框底邊只有一條線,跟資料到了一樣',
     run: async ({ page, d }) => { const lines = [await bottomLines(page, d, 'loading'), await bottomLines(page, d, 'loaded')]; if (lines[1] !== 1 || lines[0] < 1) throw new InstrumentError(`資料到了的底邊量到 ${lines[1]} 個像素`); return [lines[0] === 1, `載入中 ${lines[0]}、資料到了 ${lines[1]} 個像素`] } },
   { id: 'G-filter-arrows', group: 'cells', show: 'filters', what: '篩選列每一格的下拉箭頭同一個色,「選擇欄位」的提示字照舊深一階',
@@ -2195,6 +2200,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /\n +&& \['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'F2', 'Escape'\]\.includes\(e\.key\)\) \{/, ") {\n        if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'F2', 'Escape'].includes(e.key)) return") },
   { id: 'select-all-lowercase-only', group: 'cells', what: '只認小寫 a', file: DATA_TABLE, red: ['G-all-cells-A'],
     apply: (src) => replaceOnce(src, /e\.key\.toLowerCase\(\) === 'a'/, "e.key === 'a'") },
+  { id: 'all-includes-locked', group: 'cells', what: '擴到全部時不看能不能選', file: DATA_TABLE, red: ['G-all-skips-locked'],
+    apply: (src) => replaceOnce(src, /selectableSet\.has\(id\) && !excludeSet/, '!excludeSet') },
   { id: 'loading-double-line', group: 'cells', what: '骨架的列底線畫到最後一個像素', file: DATA_TABLE, red: ['G-loading-bottom'],
     apply: (src) => replaceOnce(src, /band\.key === 'loading' && bordered !== false \?/, "band.key === 'loading' && bordered === false ?") },
   { id: 'filter-arrow-darker', group: 'cells', what: '改提示字時連箭頭一起改', file: 'components/DataTable/data-table-filter-group.tsx', red: ['G-filter-arrows'],

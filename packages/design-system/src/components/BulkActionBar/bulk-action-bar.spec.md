@@ -111,7 +111,7 @@ benchmark:
 
 ### 擴選提示列(唯一住處)
 
-本頁(可見列)全選、而資料集還有沒選到的列時,BulkActionBar 上方出現一列提示,讓使用者一鍵擴到整個資料集;擴完同一列改成「已選取全部 M 個項目。清除選取項目」。**寫法只住這裡**:DataTable「選取 + 批次操作」(`data-table.stories.tsx` WithBulkActions)與本元件的設計規格、設計原則兩支範例都照這一個形式,`data-table.spec.md`「七、BulkActionBar 整合」只放指向;閘 `scripts/gates/static/bulk-select-hint-invariant.mjs`(CI 必跑)逐支檢查這幾處的 Alert 都是同一個形式。
+本頁(可見列)全選、而資料集還有沒選到的列時,BulkActionBar 上方出現一列提示,讓使用者一鍵擴到整個資料集;擴完同一列改成「已選取全部 M 個項目。清除選取項目」。M = 可選的總數,不能選的列不算(不知道有幾筆時見「Extend dataset pattern」)。**寫法只住這裡**:DataTable「選取 + 批次操作」(`data-table.stories.tsx` WithBulkActions)與本元件的設計規格、設計原則兩支範例都照這一個形式,`data-table.spec.md`「七、BulkActionBar 整合」只放指向;閘 `scripts/gates/static/bulk-select-hint-invariant.mjs`(CI 必跑)逐支檢查這幾處的 Alert 都是同一個形式。
 
 ```tsx
 <Alert
@@ -178,7 +178,7 @@ interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement> {
   onClearSelection?: () => void
   /** 批次動作(md Button,一律 tertiary,見「Slot」);放不下時自動收進末端「⋯」(見「寬度邊界」) */
   actions?: React.ReactNode
-  /** 擴選整個 dataset 後的真總數;number 時 count 顯示此值,否則 fallback selection.length(見「Extend dataset pattern」) */
+  /** 擴選整個 dataset 後的總數(不能選的列不算);number 時 count 顯示此值,否則 fallback selection.length(見「Extend dataset pattern」) */
   totalSelected?: number | null
   /** i18n labels(Partial;逐鍵:本 prop → I18nProvider `bulk-action-bar.<鍵>` → exported canonical defaults,2026-12-01 起) */
   labels?: Partial<BulkActionBarLabels>
@@ -209,7 +209,7 @@ interface BulkActionBarLabels {
 
 ### Extend dataset pattern(totalSelected)
 
-「本頁全選 → hint 點擊 → 擴選整個 dataset」2-step 後,consumer 把 `totalSelected` 設為 dataset 真總數(有套篩選時 = 符合目前篩選的筆數,`../DataTable/data-table.spec.md`「六、Selection × filter / sort 互動」),count 區改顯示該值(否則 fallback `selection.length`)——避免 Alert 顯「已選 5370」但 bar 仍顯「已選 50」的不同步(2026-05-13 ship)。
+「本頁全選 → hint 點擊 → 擴選整個 dataset」2-step 後,consumer 把 `totalSelected` 設為 dataset 裡**可選的總數**(不能選的列不算,user 2026-12-27;有套篩選時 = 符合目前篩選的,`../DataTable/data-table.spec.md`「六、Selection × filter / sort 互動」),count 區改顯示該值(否則 fallback `selection.length`)——避免 Alert 顯「已選 5370」但 bar 仍顯「已選 50」的不同步(2026-05-13 ship)。**不知道可選的有幾筆** → 兩處都不寫數字:提示列寫「點此選取全部項目」/「已選取全部項目」,本列傳 `labels={{ count: () => '已選全部項目' }}`;❌ 不拿全部的筆數代替,❌ 也不要只是不傳 `totalSelected`(會顯示成本頁的筆數)【AI 推導】。
 
 **反向選取**(DataTable 全集模式 `{ mode:'all', excluded }`):看得到的列全被排除時 `selection` 是空的、但 `totalSelected > 0`,本列照樣顯示(「結構」的「出現條件」;模型住 `../DataTable/data-table.spec.md`「L2 選取」)。
 

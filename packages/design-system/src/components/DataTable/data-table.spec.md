@@ -414,14 +414,14 @@ type DataTableSelection =
 selection?: DataTableSelection         // controlled;跟 onSelectionChange 送出的同一型(進出同形)
 defaultSelection?: DataTableSelection  // uncontrolled
 onSelectionChange?: (next: DataTableSelection) => void  // 一律 emit union
-// 沒有 totalCount prop:全集筆數 M 由 consumer 自持(DS 內沒有任何地方用它【AI 推導】)
+// 沒有 totalCount prop:可選的總數 M 由 consumer 自持(DS 內沒有任何地方用它【AI 推導】)
 selectable?: boolean | 'single' | 'multi'  // default false(不啟用);true 等同 'multi';single 永遠 include
 showSelectAll?: boolean                // default true;多選才有作用:false = 收掉表頭全選勾選框與 Cmd/Ctrl+A(見下方三、全選邏輯末段)
 isRowSelectable?: (row: TData) => boolean
 preserveSelectionOnFilter?: boolean   // default false
 ```
 
-對齊 `useControllable` idiom(Field / Switch / Checkbox 已用)+ MUI X DataGrid v8 `rowSelectionModel { type:'include'|'exclude', ids }`(https://cdn.jsdelivr.net/npm/@mui/x-data-grid@8.29.5/models/gridRowSelectionModel.d.ts)/ AG Grid `selectAll + toggledNodes`(https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/interfaces/selectionState.ts#L1-L5)反向選取共識。**計數(consumer)**:`mode==='all' ? M − excluded.length : ids.length`(M = consumer 自持的全集筆數)。**受控值進出同形**:`selection` 只收 `DataTableSelection`,consumer 把 `onSelectionChange` 送出的值原樣存進 state、原樣傳回來。值要存在 state(或 `useMemo`)裡傳,**不要每次 render 現做** `{ mode: 'include', ids }`:物件身分每次變,依賴 selection 的列快取每次失效、捲動會卡(列快取見 `./data-table-scroll-performance.spec.md`)。
+對齊 `useControllable` idiom(Field / Switch / Checkbox 已用)+ MUI X DataGrid v8 `rowSelectionModel { type:'include'|'exclude', ids }`(https://cdn.jsdelivr.net/npm/@mui/x-data-grid@8.29.5/models/gridRowSelectionModel.d.ts)/ AG Grid `selectAll + toggledNodes`(https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/interfaces/selectionState.ts#L1-L5)反向選取共識。**計數(consumer)**:`mode==='all' ? M − excluded.length : ids.length`(M = consumer 自持的**可選總數**,見「五、Disabled rows」)。**受控值進出同形**:`selection` 只收 `DataTableSelection`,consumer 把 `onSelectionChange` 送出的值原樣存進 state、原樣傳回來。值要存在 state(或 `useMemo`)裡傳,**不要每次 render 現做** `{ mode: 'include', ids }`:物件身分每次變,依賴 selection 的列快取每次失效、捲動會卡(列快取見 `./data-table-scroll-performance.spec.md`)。
 
 ### 二、Checkbox column
 
@@ -437,7 +437,7 @@ preserveSelectionOnFilter?: boolean   // default false
 1. Header checkbox click(none → all)→ 選**目前可見** rows(filter 後 visible-only)= `{ mode:'include', ids:[…visible] }`
 2. 全頁可見已選 → BulkActionBar 上方出現擴選提示列(文案與寫法只住 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列(唯一住處)」)
 3. 點提示列句中的連結 → consumer `setSelection({ mode:'all', excluded:[] })` 擴 dataset 全選,提示列換成擴完那一句(同一住處)
-4. **反向選取(inverted)**:all 模式下取消勾選某幾筆 → 加進 `excluded`(`選取 = 全集 − excluded`);再勾回 → 移出 `excluded`。對 10k 筆只載 50 筆**不需列舉其餘 ID**,任意 toggle 順序封閉、O(1)。count = `M − excluded.length`(M = consumer 自持全集筆數),提示寫法見 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」。
+4. **反向選取(inverted)**:all 模式下取消勾選某幾筆 → 加進 `excluded`(`選取 = 全集 − excluded`);再勾回 → 移出 `excluded`。對 10k 筆只載 50 筆**不需列舉其餘 ID**,任意 toggle 順序封閉、O(1)。count = `M − excluded.length`(M = 可選總數,同上),提示寫法見 `../BulkActionBar/bulk-action-bar.spec.md`「擴選提示列」。
 
 不**一鍵**直接擴 dataset(避免誤觸大量資料,必先 2-step);擴選後的反向扣除由 inverted 模型自動處理。
 
@@ -456,13 +456,13 @@ preserveSelectionOnFilter?: boolean   // default false
 
 ### 五、Disabled rows
 
-- prop:`isRowSelectable?: (row) => boolean`;全選跳過 disabled rows
+- prop:`isRowSelectable?: (row) => boolean`;全選跳過 disabled rows。**擴到全部(`mode:'all'`)也跳過**:勾選框不勾,也不算進總數(user 2026-12-27)。它們不會列進 `excluded`(表格只看得到載入的那幾筆),所以提示列與計數的 M 由產品給**可選的總數**,執行批次時產品用同一個條件把它們扣掉。不知道可選的有幾筆時不寫數字(寫法見 `../BulkActionBar/bulk-action-bar.spec.md`「Extend dataset pattern」)。表格拿不到總數,開發時不會提醒給錯【AI 推導】
 - 視覺:**僅 checkbox disabled + 灰**;**row 其他 cell 內容正常 render**——不可選取不代表該 row 的資料失去資訊價值
 
 ### 六、Selection × filter / sort 互動
 
 - **`include` 模式**:filter 套用 → filtered-out 的 selected rows 預設清掉，避免使用者對目前看不見的列執行批次操作。**只有被篩掉(或資料裡沒有了)才清**:收合父列、換頁也會讓列離開畫面,但那不是篩選,選取照留【AI 推導 2026-12-22:tree-view.spec.md「展開/收合」把展開與選取當成兩件獨立的事】
-- **`all`(反向)模式**:語意 = 「全部**符合當前 filter**的列 − excluded」→ filter 變動時 selection set 隨 filter **自然重算**(M 跟著變),`excluded` 保留不清(被 filter 掉的 excluded 列無害,回到該 filter 時仍排除);**不**套用上面的 include-mode 清除。consumer 計數用更新後的全集筆數 M(consumer 自持)。
+- **`all`(反向)模式**:語意 = 「全部**符合當前 filter**的列 − excluded」→ filter 變動時 selection set 隨 filter **自然重算**(M 跟著變),`excluded` 保留不清(被 filter 掉的 excluded 列無害,回到該 filter 時仍排除);**不**套用上面的 include-mode 清除。consumer 計數用更新後的可選總數 M(consumer 自持)。
 - **opt-in `preserveSelectionOnFilter={true}`**(僅 include 模式)→ 給 productivity scope(使用者篩選後仍要對先前選的列做批次操作),保留 hidden selected;BulkActionBar 的 count 顯示選取總數(`selection.ids.length`,篩選後看不到的已選列也算,例:已選 5 列、篩選後看得到其中 3 列 → 「已選 5 項」),不另標被篩選隱藏幾個(`../BulkActionBar/bulk-action-bar.spec.md`「結構」Slot 的 count 區;那串字 0.1.0-beta.162 拿掉,依據在同檔「API」)
 - sort 套用 → selection 全保留(sort 不影響可見性,兩 mode 同)
 

@@ -58,7 +58,7 @@ export interface BulkActionBarProps extends React.HTMLAttributes<HTMLDivElement>
    * 「擴選整個 dataset」狀態(2026-05-13 ship,per user 抓 Alert「已選 5370」但 BulkActionBar
    * 仍顯「已選 50 項」regression):
    * - undefined / null(default):count 走 `selection.length`(page-level 視覺選取)
-   * - number:count 走此數值(整個 dataset 擴選後 user 已選的真總數)
+   * - number:count 走此數值(整個 dataset 擴選後的總數,不能選的列不算;不知道有幾筆時改用 `labels.count` 寫不帶數字的句子)
    *
    * Canonical pattern:consumer 把 BulkActionBar 跟「擴選提示列」(灰底 Alert + 前綴 StatusInfoIcon + 句中連結)
    * 一起 mount,提示列點「點此選取全部 N 個項目」→ setTotalSelected(N) → BulkActionBar count 同步。

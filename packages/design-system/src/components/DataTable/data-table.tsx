@@ -521,7 +521,7 @@ export interface DataTableProps<TData extends RowData>
    * 名字同 SelectMenu `showSelectAll`(多選的全選鈕收掉)。規則 → data-table.spec.md「L2 選取」三、全選邏輯(2026-12-11 BL-408)。
    */
   showSelectAll?: boolean
-  /** Row 是否可選(disabled rows 只 disable checkbox,row 內容正常 render) */
+  /** Row 是否可選(disabled rows 只 disable checkbox,row 內容正常 render)。擴到全部(`mode: 'all'`)時不能選的列也不算在內:總數給可選的總數,不知道就不寫數字;執行時產品自己扣掉它們 */
   isRowSelectable?: (row: TData) => boolean
   /** 取 row 唯一 ID(selection 用);default `(row, index) => String(index)` */
   getRowId?: (row: TData, index: number) => string
@@ -783,7 +783,7 @@ const spaceArmedCheckboxes = new WeakSet<Element>()
  *   任何 toggle 都只是 excluded 的 add/remove,對任意順序封閉、O(1)、不需列舉未載入 ID。
  *
  * 計數(consumer):mode==='all' ? M − excluded.length : ids.length(M = consumer 自持的
- * server-side / filter 後全集筆數;2026-07-13 D1 拍板:DataTable 不收 totalCount prop — DS 內部
+ * server-side / filter 後、扣掉不能選的列的總數;2026-07-13 D1 拍板:DataTable 不收 totalCount prop — DS 內部
  * 零消費 no-op 已移除,計數本來就全由 consumer 端算)。
  * 進入 all 模式:consumer 在「選取全部 M」hint 點擊時 setSelection({ mode: 'all', excluded: [] })。
  */
@@ -5759,9 +5759,12 @@ function DataTableInner<TData extends RowData>(
     () => (selection.mode === 'all' ? new Set(selection.excluded) : new Set<string>()),
     [selection],
   )
+  // 擴到全部時,不能選的列不算選到(同本頁全選跳過它們;data-table.spec.md「五、Disabled rows」)
+  const selectableIds = selection.mode === 'all' ? selectableVisibleIds : null
+  const selectableSet = React.useMemo(() => new Set(selectableIds), [selectableIds])
   const isSelectedId = React.useCallback(
-    (id: string) => (selection.mode === 'include' ? includeSet.has(id) : !excludeSet.has(id)),
-    [selection.mode, includeSet, excludeSet],
+    (id: string) => (selection.mode === 'include' ? includeSet.has(id) : selectableSet.has(id) && !excludeSet.has(id)),
+    [selection.mode, includeSet, excludeSet, selectableSet],
   )
   // 事件當下才讀「現在選了誰」:toggleRow 的身分不跟著選取變(它是列元素快取的全表依賴;身分一變,整張表掛著的列全部重畫)
   const isSelectedIdRef = React.useRef(isSelectedId)
