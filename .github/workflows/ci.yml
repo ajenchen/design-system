@@ -798,6 +798,7 @@ jobs:
     # 捲動成本自己一格:它要單獨跑完、別支才能開始,跟 a 疊在一起到 20.5 / 21.6 分(run 51604497777、51618605680)。
     # 2026-12-26 b 格搬走:只有它要參考建置,三格卻共用同一個 needs → a、c 也等到第 3.4 分才建立。GitHub 同時最多 40 格、先建立的先跑,
     # 所以 a(12.7 分)排到第 21.4 分才開始,整輪等它(run 51877931432,34.8 分)。格名照舊叫 a / c,不改名。
+    # 2026-12-27:data-table-invariants 從頭到尾一條龍,那一步 20.7 分、a 格 21.5 分 → 分前後兩半(BL-1450):a = 前半 + 另外兩支、d = 後半。
     # 超時就拆格,不調高上限(infra/governance/test/ci-workflow-scope.test.mjs);被上限砍掉的那一輪不是品質訊號。
     timeout-minutes: 25
     needs: [ci-scope, build-browser-artifact]
@@ -805,7 +806,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'c']
+        part: ['a', 'c', 'd']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -846,10 +847,15 @@ jobs:
         run: |
           # 三支同時跑(規則:scripts/lib/ci-parallel-lines.mjs);量時間的捲動成本不能跟別的瀏覽器搶處理器,自己在 c 格。
           # ci-parallel: 3
-          node scripts/gates/browser/data-table-invariants.mjs
+          node scripts/gates/browser/data-table-invariants.mjs --shard=0/2
           # 表頭欄間線一致性:選取欄整條欄間線曾經不見(2026-09-24;理由見 scripts/gates/browser/data-table-column-divider-invariant.mjs 檔頭)。
           npm run test:datatable-column-divider
           node scripts/gates/browser/data-table-scrollbar-visibility.mjs --quick
+
+      - name: DataTable pixel invariants, second half (browser)
+        if: matrix.part == 'd'
+        run: |
+          node scripts/gates/browser/data-table-invariants.mjs --shard=1/2
 
       - name: DataTable scroll cost (browser)
         if: matrix.part == 'c'

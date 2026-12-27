@@ -37,7 +37,7 @@
 //   (5) No-resize column ≥ meta.width
 //
 // 改 columnSizeStyle / 切 layout 由 PR CI 的 verify-browser-datatable 跑此 script(fail → exit 1,該 job 紅);pre-commit 只提醒、不跑(BL-742)。
-// Run: `npm run test:datatable-invariants` 或 `node scripts/gates/browser/data-table-invariants.mjs [--build=<storybook 建置目錄>]`
+// Run: `npm run test:datatable-invariants` 或 `node scripts/gates/browser/data-table-invariants.mjs [--build=<storybook 建置目錄>] [--shard=<0|1>/2]`
 
 // 2026-09-07:儲存格選擇器一律用 `:is([role="cell"], [role="gridcell"])` ——
 // DataTable 的 role 自即日起是條件式的(spreadsheetMode → grid/gridcell,否則 table/cell,
@@ -58,7 +58,8 @@ import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { openStory, StoryRenderInstrumentError, isBrowserRequired, launchBrowserOrSkip, requireStorybookBuild, requireFreshStorybookBuild, settleAfterInteraction, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { measureRangeHoverPin, rangeHoverPinVerdict, rangeHoverVerdictCases, formatPixel } from '../../lib/data-table-range-hover.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
-import { bundleDsHarness, compileDsCss, mutantFor, REPO_ROOT, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { bundleDsHarness, compileDsCss, mutantFor, REPO_ROOT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { ciShardCount } from '../../lib/ci-shard-count.mjs'
 import { ringEdgeGaps as ringEdgeProbe } from '../../lib/ring-edge-probe.mjs'
 // I40:select 欄依列可選項的純函式(DataTable 內部 lib;判定表直接拿真的那支跑,不抄一份)
 import { rowSelectOptions } from '../../../packages/design-system/src/components/DataTable/lib/row-select-options.ts'
@@ -77,6 +78,12 @@ const dropBlank = (code) => code.split('\n').filter((l) => l.trim()).join('\n')
 const codeLines = (src) => dropBlank(maskComments(src, { kind: 'tsx' }))
 // `--build=<dir>`(預設 storybook-static):量另一份建置。給對照組用 —— 在建置的**複本**上注入違規 / 拔檔,
 // 不必動工作樹裡的 storybook-static(別的閘與 agent 正在讀它)。
+/** 分片見下方 firstHalf / secondHalf。片數寫錯、ci.yml 少一片或重複(ciShardCount 自己丟錯)都在啟動時紅 */
+const SHARD = shardFromArgs()
+if (SHARD) {
+  const inCi = ciShardCount('scripts/gates/browser/data-table-invariants.mjs')
+  if (SHARD.n !== 2 || inCi !== 2) { console.error(`✗ INSTRUMENT-FAIL --shard 分 ${SHARD.n} 片、ci.yml 分 ${inCi} 片,這支只有兩半`); process.exit(1) }
+}
 const STATIC = resolve(ROOT, process.argv.find((a) => a.startsWith('--build='))?.slice('--build='.length) ?? 'storybook-static')
 
 // 沒有建置 → MISSING-BUILD(缺前置,不是產品裁決;lib/launch-browser.mjs 的共用標記與退出碼)
@@ -231,62 +238,7 @@ function skeletonGeometryInSpec() {
   return m ? [m[0], m[4], m[5], m[1], m[2], m[3]] : null
 }
 
-// ── S1:未掛載區骨架底只准消費 Skeleton 同一顆 token(2026-09-15,user 問「骨架底跟 Skeleton 有 SSOT 嗎」)──
-// SSOT:data-table-scroll-performance.spec.md「零空白不變條件」段的「做法」(骨架底;2026-09-27 自 data-table.spec.md 拆出)(bar = `--muted`、列底線 = `--divider`,幾何 = 規格的 Skeleton 尺寸)+ skeleton.spec.md「bg-muted」段。
-// 這層的顏色寫在 `unmountedSkeletonStyle` 回傳的樣式裡(2026-12-19 起是 SVG 虛線的 stroke,之前是 CSS 漸層),所以守「原始碼消費的是 token、不是字面色值」——
-// `unmountedSkeletonStyle` 函式體必含 var(--muted) 與 var(--divider),且不得出現 #hex / rgb( / oklch( 字面色。
-// 畫法也在這裡守(2026-12-19,BL-011;同段「做法」與 data-table.tsx 骨架底檔頭的同機數字):色條與列底線是虛線的實段(實心矩形),不是漸層 ——
-// 漸層光柵時逐像素計算,降速快捲時最前緣那一排磚來不及畫完就缺圖;列底線那條線的線寬要等於帶寬(`100cqw`,帶宣告成容器),
-// 寫成很大的固定值時光柵每塊磚都要展開線寬範圍內的所有實段,比漸層還貴。
-{
-  const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
-  const start = src.indexOf('const unmountedSkeletonStyle = (')
-  const end = start >= 0 ? src.indexOf('\n}\n', start) : -1
-  const body = start >= 0 && end > start ? src.slice(start, end) : ''
-  record('S1', '骨架底函式 unmountedSkeletonStyle 存在', body.length > 0, 'data-table.tsx 找不到 unmountedSkeletonStyle')
-  record('S1', '骨架底 bar 消費 var(--muted)(= Skeleton bg-muted 同一顆 token)', body.includes('var(--muted)'))
-  record('S1', '骨架底列底線消費 var(--divider)(= 真列 border-divider 同一顆 token)', body.includes('var(--divider)'))
-  const literal = body.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\boklch\(|\bhsl\(/u)
-  record('S1', '骨架底沒有字面色值(只准 token)', !literal, literal ? `發現 ${literal[0]}` : '')
-  const painted = body.match(/gradient|backgroundImage|background-image/u)
-  record('S1', '骨架底不用漸層 / 底圖畫(函式體沒有 gradient、backgroundImage)', !painted, painted ? `發現 ${painted[0]}` : '')
-  record('S1', '骨架底的色條與列底線是虛線的實段(函式體有 strokeDasharray)', body.includes('strokeDasharray'))
-  record('S1', "列底線的線寬 = 帶寬(函式體有 strokeWidth: '100cqw',帶宣告 containerType: 'inline-size')",
-    body.includes("strokeWidth: '100cqw'") && /data-row-shell-band=\{band\.key\}[\s\S]{0,400}containerType: 'inline-size'/u.test(src),
-    "缺 strokeWidth: '100cqw',或 [data-row-shell-band] 那個元素沒有宣告 containerType: 'inline-size'")
-  // 結構(2026-12-19,BL-731;data-table.tsx 骨架底檔頭「結構上有三件事不能改」第 1 點):一帶只有一個 <svg>、線自己不帶 transform,
-  // 隨格內距 token 變的位移只放在群組上(2026-12-20 起每種對齊一組:靠左 / 置右 / 系統欄有位移,置中沒有)。每條線各帶一個 transform、
-  // 或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數是這個結構的兩倍多,證據「4-14」)。
-  // 「一帶只有一個 <svg>」字串檢查分不出來,由下方 S1(畫面)量 DOM。
-  const bandMarkup = (src.match(/data-row-shell-band=\{band\.key\}[\s\S]*?<\/svg>/u) ?? [''])[0]
-  const lineTags = bandMarkup.match(/<line\b[^>]*>/gu) ?? []
-  const shifts = body.match(/transform:/gu) ?? []
-  const shiftGroups = ['data-left', 'system', 'data-right', 'short-left', 'short-right'].filter((k) => new RegExp(`key: '${k}', shift: \\{ transform:`, 'u').test(body))
-  record('S1', '骨架帶的線自己不帶 transform:位移只放在群組上(函式體的 transform 剛好五處 = 靠左 / 系統欄 / 置右,與短色條的靠左 / 置右;標記裡的 <line> 沒有 transform)',
-    lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 5 && shiftGroups.length === 5,
-    `<line> ${lineTags.length} 個、其中帶 transform ${lineTags.filter((t) => /transform/u.test(t)).length} 個;函式體 transform ${shifts.length} 處、帶位移的群組 [${shiftGroups.join(',')}]`)
-  // 幾何:骨架底的色條尺寸 = 規格寫的 `Skeleton` 尺寸(h-3 w-3/5 / 系統欄 h-4 w-4;data-table-scroll-performance.spec.md「樣子」)。
-  // 虛線的樣式只能吃數字,所以在這裡把規格與程式兩份對起來:一邊改了、另一邊沒跟 → 紅。(2026-12-26 前對的是灰列的 class,灰列已拿掉)
-  const shell = skeletonGeometryInSpec()
-  record('S1', '規格寫的骨架尺寸找得到(h-N w-A/B / 系統欄 h-N w-N)', !!shell, '找不到 data-table-scroll-performance.spec.md「樣子」的尺寸')
-  if (shell) {
-    const sysH = Number(shell[1]) * 4, barH = Number(shell[3]) * 4, ratio = Number(shell[4]) / Number(shell[5])
-    record('S1', `骨架底色條高 = 規格的高(${barH}px;系統欄 ${sysH}px)`, body.includes(`sys ? ${sysH} : ${barH}`), `band 缺 "sys ? ${sysH} : ${barH}"`)
-    record('S1', `骨架底長色條的寬比 = 規格的寬比(${ratio})`, src.includes(`const SKELETON_BAR_LONG = ${ratio}\n`), `SKELETON_BAR_LONG 不是 ${ratio}`)
-  }
-}
-
-// ── S1(畫面):骨架帶畫出來的結構與位置(2026-12-19,BL-731)──
-// 上面 S1 讀的是原始碼;這裡量畫出來的東西(掛在已經載入的虛擬捲動範例上,不另開頁):
-//   (1) 一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多五個(靠左 / 置右 / 系統欄,與短色條的靠左 / 置右)。每條線各帶一個
-//       transform、或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數兩倍多,BL-011 證據「4-14」);
-//       原始碼的字串檢查分不出「迴圈裡的 <svg>」,所以這一條量 DOM。
-//   (2) 每根色條照它所在群組的對齊(`data-skeleton-group`):靠左 / 系統欄 = 左緣在「欄左緣 + 格內距」、置右 = 右緣在「欄右緣 − 格內距」、
-//       置中 = 中心在欄中心;寬 = 規格的寬(系統欄固定寬、其餘 (欄寬 − 2 × 格內距) × 寬比);短的那幾條用 `SKELETON_BAR_SHORT`。
-//       位置裡隨格內距變的那一段是群組位移湊出來的(unmountedSkeletonStyle 裡的算式),算式或 token 改了沒跟上 → 紅。
-//       「群組的對齊 = 那一欄格子的對齊」不在這裡量(這裡沒有載入完的格子可比),由 I61 對載入完那一格量。
-//   (3) 每一欄的長短兩條線合起來,每一列剛好一根色條;同一列不論畫在哪一帶都一樣長(`after` 帶的起點會跟著掛載的列變,照列號對回 `under`)。
-// 沒有骨架帶、或一根色條都沒量到 → 紅(量不到不算過)。
+// ── 兩半都用的小工具 ─────────────────────────────────────────────
 async function recordSkeletonBandDom(storyLabel) {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
   const shell = skeletonGeometryInSpec()
@@ -356,6 +308,161 @@ async function recordSkeletonBandDom(storyLabel) {
     dom.cycles > 0 && dom.badCycle.length === 0, `量到 ${dom.cycles} 欄次;${dom.badCycle.slice(0, 3).join(';')}`)
   return dom
 }
+const px = (img, x, y) => {
+  const i = (Math.round(y) * img.w + Math.round(x)) * img.ch
+  return [img.data[i], img.data[i + 1], img.data[i + 2]]
+}
+const FIRST_LINE_STORY = 'design-system-components-datatable-展示--first-line-matrix'
+/** 把手掛上的那一顆現在按不按得到:畫著、而且它中心點底下最上面的就是它。回中心座標或 null */
+const gripAt = (idx) => page.evaluate((idx) => {
+  for (const h of document.querySelectorAll(`[data-row-drag-handle][data-hover-row-index="${idx}"]`)) {
+    const b = h.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2
+    const top = document.elementFromPoint(x, y)
+    if (Number(getComputedStyle(h).opacity) > 0 && top && h.contains(top)) return { x, y }
+  }
+  return null
+}, String(idx))
+/**
+ * 用滑鼠拖起一列,回按下去的那一點(= 把手中心)。`at` = 列上的一點、`by` = 按住之後每一步移多少。
+ * 每一步都等到「真的可以做下一步」才做,不看把手掛上沒有:列高第一次量到時表格會補一次捲動,把手跟著收起、滑鼠再動才出來
+ * (data-table.spec.md「捲動即藏、真實移動才顯」)。慢機器上那一次捲動落在「滑到列上」與「按下」之間,只等掛上就按 = 按在列上、拖不起來(2026-12-26,6 倍減速 24 次 11 次)。
+ * 上限只防永遠等不到(那時丟例外 = 儀器失效),不決定結果。
+ */
+const grabRow = async (idx, at, by = { x: 2, y: 2 }, steps = 6) => {
+  const until = Date.now() + 30_000
+  for (let k = 0; ; k++) {
+    if (Date.now() > until) throw new Error(`列 ${idx} 的把手 30 秒內按不到`)
+    await page.mouse.move(at.x + (k % 2), at.y); await settleAfterInteraction(page)
+    const grip = await gripAt(idx)
+    if (!grip) continue
+    await page.mouse.move(grip.x, grip.y); await settleAfterInteraction(page)
+    const still = await gripAt(idx)
+    if (!still || Math.abs(still.x - grip.x) > 1 || Math.abs(still.y - grip.y) > 1) continue
+    await page.mouse.down()
+    for (let i = 1; i <= steps; i++) await page.mouse.move(grip.x + i * by.x, grip.y + i * by.y)
+    await page.waitForFunction(() => [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.querySelector(':scope > [role="row"]') && !el.closest('[data-data-table-outer]')), null, { timeout: 30_000 })
+    return grip
+  }
+}
+const firstLineUrl = (cfg, base = BASE) => `${base}/iframe.html?id=${encodeURIComponent(FIRST_LINE_STORY)}&viewMode=story&tblcfg=${encodeURIComponent(JSON.stringify(cfg))}`
+/* I32 步驟 9(BL-674):沿用 I11 的大量資料範例。每次從中段起步,不讓前一個鍵失效或捲到頂底造成假綠。
+ * 頁距照實際表身可視高度判量級(至多留兩列重疊),不抄元件算式。單盒停點必須接手按鍵,否則瀏覽器
+ * 可能替它捲動祖先、掩蓋代捲遺失。舊版直接聚焦捲動盒,保留原生行為。 */
+async function assertScrollStopKeys() {
+  for (const [key, dir] of [['PageDown', 1], ['PageUp', -1], ['Space', 1], ['Shift+Space', -1], ['End', 1], ['Home', -1]]) {
+    const label = `捲動區停點 ${key}`
+    const start = await page.evaluate(() => {
+      const box = document.querySelector('[data-datatable-hscroll]')
+      const stop = box?.querySelector('[data-datatable-rows]') ? box.querySelector('[data-datatable-scroll-stop]') : box
+      const row = box?.querySelector('[role="row"][data-row-index]')
+      if (!row || stop?.tabIndex !== 0) return null
+      const header = box.querySelector('.dtHeaderBand')?.getBoundingClientRect().height ?? 0
+      const height = box.clientHeight - header
+      const step = row.getBoundingClientRect().height
+      const max = box.scrollHeight - box.clientHeight
+      if (height <= 4 * step || step <= 0 || max < 4 * height) return null
+      stop.focus({ preventScroll: true })
+      box.scrollTop = Math.floor(max / 2)
+      if (document.activeElement !== stop) return null
+      return { top: box.scrollTop, max, height, step, left: box.scrollLeft, delegated: stop !== box }
+    })
+    if (!start || !(await settleAfterInteraction(page, { frames: SETTLE_FRAMES })).ok) {
+      record('I32', label, false, 'INSTRUMENT-FAIL 無法在可翻頁的表格聚焦捲動區並穩定起步')
+      return
+    }
+    const handled = await page.evaluateHandle(() => {
+      const probe = { target: document.activeElement }
+      const listen = (event) => {
+        if (event.key === 'Shift') return
+        window.removeEventListener('keydown', listen, true)
+        probe.event = event
+      }
+      window.addEventListener('keydown', listen, true)
+      return probe
+    })
+    await page.keyboard.press(key)
+    const stable = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
+    const end = await handled.evaluate(({ target, event }) => {
+      const box = document.querySelector('[data-datatable-hscroll]')
+      return box && { top: box.scrollTop, left: box.scrollLeft, keydown: !!event?.defaultPrevented,
+        focused: event?.target === target && document.activeElement === target }
+    })
+    await handled.dispose()
+    if (!stable.ok || !end) {
+      record('I32', label, false, 'INSTRUMENT-FAIL 按鍵後表格消失或版面未靜止')
+      return
+    }
+    const distance = dir * (end.top - start.top)
+    const moved = key === 'Home' ? end.top <= 1 : key === 'End' ? Math.abs(start.max - end.top) <= 1
+      : distance >= start.height - 2 * start.step && distance <= start.height + 1
+    record('I32', label, moved && end.focused && end.left === start.left && (!start.delegated || end.keydown),
+      `起點 ${JSON.stringify(start)},終點 ${JSON.stringify(end)}`)
+  }
+}
+
+
+/**
+ * 前半、後半(2026-12-27,BL-1450):這支從頭到尾一條龍,CI 那一步 20.7 分(上限 25)。`--shard=0/2` 只跑前半、`--shard=1/2` 只跑後半,不給 = 兩半都跑;
+ * 兩半各自從載入 story 開始,互不靠對方留下的畫面。新的一段加在哪一半都可以,看 CI 哪一格比較短。
+ * 兩個函式的內容不縮排:四千多行一起縮排,每一行都會變動,別的分支疊不上來、blame 也斷掉。
+ */
+const firstHalf = async () => {
+// ── S1:未掛載區骨架底只准消費 Skeleton 同一顆 token(2026-09-15,user 問「骨架底跟 Skeleton 有 SSOT 嗎」)──
+// SSOT:data-table-scroll-performance.spec.md「零空白不變條件」段的「做法」(骨架底;2026-09-27 自 data-table.spec.md 拆出)(bar = `--muted`、列底線 = `--divider`,幾何 = 規格的 Skeleton 尺寸)+ skeleton.spec.md「bg-muted」段。
+// 這層的顏色寫在 `unmountedSkeletonStyle` 回傳的樣式裡(2026-12-19 起是 SVG 虛線的 stroke,之前是 CSS 漸層),所以守「原始碼消費的是 token、不是字面色值」——
+// `unmountedSkeletonStyle` 函式體必含 var(--muted) 與 var(--divider),且不得出現 #hex / rgb( / oklch( 字面色。
+// 畫法也在這裡守(2026-12-19,BL-011;同段「做法」與 data-table.tsx 骨架底檔頭的同機數字):色條與列底線是虛線的實段(實心矩形),不是漸層 ——
+// 漸層光柵時逐像素計算,降速快捲時最前緣那一排磚來不及畫完就缺圖;列底線那條線的線寬要等於帶寬(`100cqw`,帶宣告成容器),
+// 寫成很大的固定值時光柵每塊磚都要展開線寬範圍內的所有實段,比漸層還貴。
+{
+  const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
+  const start = src.indexOf('const unmountedSkeletonStyle = (')
+  const end = start >= 0 ? src.indexOf('\n}\n', start) : -1
+  const body = start >= 0 && end > start ? src.slice(start, end) : ''
+  record('S1', '骨架底函式 unmountedSkeletonStyle 存在', body.length > 0, 'data-table.tsx 找不到 unmountedSkeletonStyle')
+  record('S1', '骨架底 bar 消費 var(--muted)(= Skeleton bg-muted 同一顆 token)', body.includes('var(--muted)'))
+  record('S1', '骨架底列底線消費 var(--divider)(= 真列 border-divider 同一顆 token)', body.includes('var(--divider)'))
+  const literal = body.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\boklch\(|\bhsl\(/u)
+  record('S1', '骨架底沒有字面色值(只准 token)', !literal, literal ? `發現 ${literal[0]}` : '')
+  const painted = body.match(/gradient|backgroundImage|background-image/u)
+  record('S1', '骨架底不用漸層 / 底圖畫(函式體沒有 gradient、backgroundImage)', !painted, painted ? `發現 ${painted[0]}` : '')
+  record('S1', '骨架底的色條與列底線是虛線的實段(函式體有 strokeDasharray)', body.includes('strokeDasharray'))
+  record('S1', "列底線的線寬 = 帶寬(函式體有 strokeWidth: '100cqw',帶宣告 containerType: 'inline-size')",
+    body.includes("strokeWidth: '100cqw'") && /data-row-shell-band=\{band\.key\}[\s\S]{0,400}containerType: 'inline-size'/u.test(src),
+    "缺 strokeWidth: '100cqw',或 [data-row-shell-band] 那個元素沒有宣告 containerType: 'inline-size'")
+  // 結構(2026-12-19,BL-731;data-table.tsx 骨架底檔頭「結構上有三件事不能改」第 1 點):一帶只有一個 <svg>、線自己不帶 transform,
+  // 隨格內距 token 變的位移只放在群組上(2026-12-20 起每種對齊一組:靠左 / 置右 / 系統欄有位移,置中沒有)。每條線各帶一個 transform、
+  // 或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數是這個結構的兩倍多,證據「4-14」)。
+  // 「一帶只有一個 <svg>」字串檢查分不出來,由下方 S1(畫面)量 DOM。
+  const bandMarkup = (src.match(/data-row-shell-band=\{band\.key\}[\s\S]*?<\/svg>/u) ?? [''])[0]
+  const lineTags = bandMarkup.match(/<line\b[^>]*>/gu) ?? []
+  const shifts = body.match(/transform:/gu) ?? []
+  const shiftGroups = ['data-left', 'system', 'data-right', 'short-left', 'short-right'].filter((k) => new RegExp(`key: '${k}', shift: \\{ transform:`, 'u').test(body))
+  record('S1', '骨架帶的線自己不帶 transform:位移只放在群組上(函式體的 transform 剛好五處 = 靠左 / 系統欄 / 置右,與短色條的靠左 / 置右;標記裡的 <line> 沒有 transform)',
+    lineTags.length > 0 && lineTags.every((t) => !/transform/u.test(t)) && shifts.length === 5 && shiftGroups.length === 5,
+    `<line> ${lineTags.length} 個、其中帶 transform ${lineTags.filter((t) => /transform/u.test(t)).length} 個;函式體 transform ${shifts.length} 處、帶位移的群組 [${shiftGroups.join(',')}]`)
+  // 幾何:骨架底的色條尺寸 = 規格寫的 `Skeleton` 尺寸(h-3 w-3/5 / 系統欄 h-4 w-4;data-table-scroll-performance.spec.md「樣子」)。
+  // 虛線的樣式只能吃數字,所以在這裡把規格與程式兩份對起來:一邊改了、另一邊沒跟 → 紅。(2026-12-26 前對的是灰列的 class,灰列已拿掉)
+  const shell = skeletonGeometryInSpec()
+  record('S1', '規格寫的骨架尺寸找得到(h-N w-A/B / 系統欄 h-N w-N)', !!shell, '找不到 data-table-scroll-performance.spec.md「樣子」的尺寸')
+  if (shell) {
+    const sysH = Number(shell[1]) * 4, barH = Number(shell[3]) * 4, ratio = Number(shell[4]) / Number(shell[5])
+    record('S1', `骨架底色條高 = 規格的高(${barH}px;系統欄 ${sysH}px)`, body.includes(`sys ? ${sysH} : ${barH}`), `band 缺 "sys ? ${sysH} : ${barH}"`)
+    record('S1', `骨架底長色條的寬比 = 規格的寬比(${ratio})`, src.includes(`const SKELETON_BAR_LONG = ${ratio}\n`), `SKELETON_BAR_LONG 不是 ${ratio}`)
+  }
+}
+
+// ── S1(畫面):骨架帶畫出來的結構與位置(2026-12-19,BL-731)──
+// 上面 S1 讀的是原始碼;這裡量畫出來的東西(掛在已經載入的虛擬捲動範例上,不另開頁):
+//   (1) 一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多五個(靠左 / 置右 / 系統欄,與短色條的靠左 / 置右)。每條線各帶一個
+//       transform、或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數兩倍多,BL-011 證據「4-14」);
+//       原始碼的字串檢查分不出「迴圈裡的 <svg>」,所以這一條量 DOM。
+//   (2) 每根色條照它所在群組的對齊(`data-skeleton-group`):靠左 / 系統欄 = 左緣在「欄左緣 + 格內距」、置右 = 右緣在「欄右緣 − 格內距」、
+//       置中 = 中心在欄中心;寬 = 規格的寬(系統欄固定寬、其餘 (欄寬 − 2 × 格內距) × 寬比);短的那幾條用 `SKELETON_BAR_SHORT`。
+//       位置裡隨格內距變的那一段是群組位移湊出來的(unmountedSkeletonStyle 裡的算式),算式或 token 改了沒跟上 → 紅。
+//       「群組的對齊 = 那一欄格子的對齊」不在這裡量(這裡沒有載入完的格子可比),由 I61 對載入完那一格量。
+//   (3) 每一欄的長短兩條線合起來,每一列剛好一根色條;同一列不論畫在哪一帶都一樣長(`after` 帶的起點會跟著掛載的列變,照列號對回 `under`)。
+// 沒有骨架帶、或一根色條都沒量到 → 紅(量不到不算過)。
 
 // ── INVARIANT (5):No-resize column width ≥ meta.width ──
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--row-auto-height-inline-edit&viewMode=story`, '[role="row"][data-row-index]')
@@ -1070,10 +1177,6 @@ function decodePng(buf) {
   }
   return { w, h, ch, data: out }
 }
-const px = (img, x, y) => {
-  const i = (Math.round(y) * img.w + Math.round(x)) * img.ch
-  return [img.data[i], img.data[i + 1], img.data[i + 2]]
-}
 const dist = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
 
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`, '[data-datatable-panel="center"]')
@@ -1337,7 +1440,6 @@ for (const size of ['sm', 'md', 'lg']) {
 //       (b) 單行的列:列高 = 標準列高(分隔線含在裡面,±0.5),三區同高;(c) 每一格上內距 = 下內距。
 // 對照組(M32,實跑):91a56393 現行碼紅(下拉 −1、勾選框 −3.5、操作鈕列 42、多行列選取格 +21、空多行文字格列 20);修後綠;
 // 拿掉第一行盒的最小高(FIRST_LINE_BOX 的 min-h)再紅。
-const FIRST_LINE_STORY = 'design-system-components-datatable-展示--first-line-matrix'
 const FL_TYPED = ['t_string', 't_number', 't_currency', 't_date', 't_time', 't_select', 't_selecttag', 't_multi', 't_person', 't_multiperson', 't_bool', 't_switch', 't_url', 't_title']
 const firstLineCases = (size) => [
   // t_titlewrap(BL-755):換行的可開啟標題兩行時第一行跟同列別格同高 —— 唯讀組是缺陷面(修前 LinkInput 不包外殼那一支沒有上下透明框,−1.00)、可編輯組是對照面
@@ -1355,38 +1457,6 @@ const firstLineCases = (size) => [
   ['空的多行文字格', { size, hug: true, cols: ['t_wrap'], rows: 'single', rowCount: 2, emptyNote: true, editable: true, inlineEdit: true }, { single: true }],
   ['錯誤訊息列', { size, hug: true, cols: ['t_string', 't_select', 't_currency', 'c_span'], rows: 'single', rowCount: 4, errors: true, editable: true, inlineEdit: true }],
 ]
-/** 把手掛上的那一顆現在按不按得到:畫著、而且它中心點底下最上面的就是它。回中心座標或 null */
-const gripAt = (idx) => page.evaluate((idx) => {
-  for (const h of document.querySelectorAll(`[data-row-drag-handle][data-hover-row-index="${idx}"]`)) {
-    const b = h.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2
-    const top = document.elementFromPoint(x, y)
-    if (Number(getComputedStyle(h).opacity) > 0 && top && h.contains(top)) return { x, y }
-  }
-  return null
-}, String(idx))
-/**
- * 用滑鼠拖起一列,回按下去的那一點(= 把手中心)。`at` = 列上的一點、`by` = 按住之後每一步移多少。
- * 每一步都等到「真的可以做下一步」才做,不看把手掛上沒有:列高第一次量到時表格會補一次捲動,把手跟著收起、滑鼠再動才出來
- * (data-table.spec.md「捲動即藏、真實移動才顯」)。慢機器上那一次捲動落在「滑到列上」與「按下」之間,只等掛上就按 = 按在列上、拖不起來(2026-12-26,6 倍減速 24 次 11 次)。
- * 上限只防永遠等不到(那時丟例外 = 儀器失效),不決定結果。
- */
-const grabRow = async (idx, at, by = { x: 2, y: 2 }, steps = 6) => {
-  const until = Date.now() + 30_000
-  for (let k = 0; ; k++) {
-    if (Date.now() > until) throw new Error(`列 ${idx} 的把手 30 秒內按不到`)
-    await page.mouse.move(at.x + (k % 2), at.y); await settleAfterInteraction(page)
-    const grip = await gripAt(idx)
-    if (!grip) continue
-    await page.mouse.move(grip.x, grip.y); await settleAfterInteraction(page)
-    const still = await gripAt(idx)
-    if (!still || Math.abs(still.x - grip.x) > 1 || Math.abs(still.y - grip.y) > 1) continue
-    await page.mouse.down()
-    for (let i = 1; i <= steps; i++) await page.mouse.move(grip.x + i * by.x, grip.y + i * by.y)
-    await page.waitForFunction(() => [...document.querySelectorAll('[aria-hidden="true"]')].some((el) => el.querySelector(':scope > [role="row"]') && !el.closest('[data-data-table-outer]')), null, { timeout: 30_000 })
-    return grip
-  }
-}
-const firstLineUrl = (cfg, base = BASE) => `${base}/iframe.html?id=${encodeURIComponent(FIRST_LINE_STORY)}&viewMode=story&tblcfg=${encodeURIComponent(JSON.stringify(cfg))}`
 /**
  * 「字」的第一行中線量**行盒**中線,不量字面盒中線(2026-12-02,驗證者 fable-r7/framing-i50.md;CI Linux 第一次跑 I50 紅 2 條的根因之一)。
  * `Range.getClientRects()` 給的是字型的字面盒(上緣 = 基線 − 上升高度、下緣 = 基線 + 下降高度);行高減字面盒高是奇數時,瀏覽器把字面盒放進行盒會差半個像素
@@ -5057,6 +5127,9 @@ for (const [storyName, label, steps] of [
   }
 }
 
+}
+
+const secondHalf = async () => {
 /* ── I27:頭像串的溢出判斷必須量「被分配到的空間」,不得量自己 ────────────────────
  * 根 invariant:量測結果會回頭改變量測對象時,就形成單向棘輪。原碼把 ResizeObserver 掛在
  * stack 自己(`inline-flex`,寬度 = 目前畫了幾顆圓),於是「少畫一顆 → 量到更窄 → 再少畫一顆」;
@@ -5441,60 +5514,6 @@ const sheetCellBox = (id) => page.evaluate((id) => {
 /** 互動後等版面靜止;等不到 = 儀器失效(呼叫端記紅,不當成產品裁決) */
 const settled = async () => (await settleAfterInteraction(page, { frames: 10 })).ok
 
-/* I32 步驟 9(BL-674):沿用 I11 的大量資料範例。每次從中段起步,不讓前一個鍵失效或捲到頂底造成假綠。
- * 頁距照實際表身可視高度判量級(至多留兩列重疊),不抄元件算式。單盒停點必須接手按鍵,否則瀏覽器
- * 可能替它捲動祖先、掩蓋代捲遺失。舊版直接聚焦捲動盒,保留原生行為。 */
-async function assertScrollStopKeys() {
-  for (const [key, dir] of [['PageDown', 1], ['PageUp', -1], ['Space', 1], ['Shift+Space', -1], ['End', 1], ['Home', -1]]) {
-    const label = `捲動區停點 ${key}`
-    const start = await page.evaluate(() => {
-      const box = document.querySelector('[data-datatable-hscroll]')
-      const stop = box?.querySelector('[data-datatable-rows]') ? box.querySelector('[data-datatable-scroll-stop]') : box
-      const row = box?.querySelector('[role="row"][data-row-index]')
-      if (!row || stop?.tabIndex !== 0) return null
-      const header = box.querySelector('.dtHeaderBand')?.getBoundingClientRect().height ?? 0
-      const height = box.clientHeight - header
-      const step = row.getBoundingClientRect().height
-      const max = box.scrollHeight - box.clientHeight
-      if (height <= 4 * step || step <= 0 || max < 4 * height) return null
-      stop.focus({ preventScroll: true })
-      box.scrollTop = Math.floor(max / 2)
-      if (document.activeElement !== stop) return null
-      return { top: box.scrollTop, max, height, step, left: box.scrollLeft, delegated: stop !== box }
-    })
-    if (!start || !(await settleAfterInteraction(page, { frames: SETTLE_FRAMES })).ok) {
-      record('I32', label, false, 'INSTRUMENT-FAIL 無法在可翻頁的表格聚焦捲動區並穩定起步')
-      return
-    }
-    const handled = await page.evaluateHandle(() => {
-      const probe = { target: document.activeElement }
-      const listen = (event) => {
-        if (event.key === 'Shift') return
-        window.removeEventListener('keydown', listen, true)
-        probe.event = event
-      }
-      window.addEventListener('keydown', listen, true)
-      return probe
-    })
-    await page.keyboard.press(key)
-    const stable = await settleAfterInteraction(page, { frames: SETTLE_FRAMES })
-    const end = await handled.evaluate(({ target, event }) => {
-      const box = document.querySelector('[data-datatable-hscroll]')
-      return box && { top: box.scrollTop, left: box.scrollLeft, keydown: !!event?.defaultPrevented,
-        focused: event?.target === target && document.activeElement === target }
-    })
-    await handled.dispose()
-    if (!stable.ok || !end) {
-      record('I32', label, false, 'INSTRUMENT-FAIL 按鍵後表格消失或版面未靜止')
-      return
-    }
-    const distance = dir * (end.top - start.top)
-    const moved = key === 'Home' ? end.top <= 1 : key === 'End' ? Math.abs(start.max - end.top) <= 1
-      : distance >= start.height - 2 * start.step && distance <= start.height + 1
-    record('I32', label, moved && end.focused && end.left === start.left && (!start.delegated || end.keydown),
-      `起點 ${JSON.stringify(start)},終點 ${JSON.stringify(end)}`)
-  }
-}
 
 /* ── I32:試算表模式一次只有一個焦點框(2026-09-26,user 同意 R21 第 5 題 (b))─────────────────
  * 要保證的性質(逐字):焦點在表格根節點上時,表格上**恰好一個**焦點指示(根節點的框與格游標框不同時出現)——
@@ -9216,6 +9235,12 @@ function i61Measure(scope) {
   console.log('\n--- T0–T15 樹狀搬移、點得到的替代路徑、把手只在滑過時出現、產品自己的規則 ---')
   console.log([...passes, ...failures].filter((l) => / T(1[0-5]|[0-9P]) \| /.test(l)).join('\n'))
 }
+}
+
+if (!SHARD || SHARD.k === 0) await firstHalf()
+if (!SHARD || SHARD.k === 1) await secondHalf()
+if (!passes.length && !failures.length) failures.push(`✗ 儀器 | 這一片一條都沒量到(${process.argv.slice(2).join(' ')})`)
+
 // I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)
 console.log('\n--- I14 每一格第一行同一條線 / I1-4 進編輯第一行不位移 ---')
 console.log([...passes, ...failures].filter((l) => / I14 \| | I1-4 \| (sm|md|lg) /.test(l)).join('\n'))
@@ -9242,5 +9267,5 @@ if (failures.length > 0) {
   console.error(`\n✗ ${failures.length} invariant(s) failed. Block commit.`)
   process.exit(1)
 }
-console.log(`\n✓ All ${passes.length} invariants pass.${unverified.length ? `(另 ${unverified.length} 條未驗:I17 環境無傳統捲軸,見上方帳本)` : ''}`)
+console.log(`\n✓ ${SHARD ? `第 ${SHARD.k}/${SHARD.n} 片:` : ''}All ${passes.length} invariants pass.${unverified.length ? `(另 ${unverified.length} 條未驗:I17 環境無傳統捲軸,見上方帳本)` : ''}`)
 process.exit(0)

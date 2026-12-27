@@ -248,9 +248,12 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // 2026-12-26:跟 main 比的三支捲動閘全在 verify-browser-datatable-pinned(a = 釘選區滾輪、b = 合成手勢 / 真滾輪 / 錯位),證據 artifact 跟著閘走。
     // 2026-12-24:捲動成本(要單獨跑)從 a 移到 c —— 疊在一起到 21.6 分。
     {
-      const dt = splitJob('verify-browser-datatable', ['a', 'c'])
+      // 2026-12-27(BL-1450):data-table-invariants 那一步 20.7 分 → 前後兩半(a = 0/2、d = 1/2);少一半、兩格跑同一半、改回不分片都紅在這裡
+      const dt = splitJob('verify-browser-datatable', ['a', 'c', 'd'])
+      for (const [k, part] of ['a', 'd'].entries()) dt.onlyIn(new RegExp(`^node scripts/gates/browser/data-table-invariants\\.mjs --shard=${k}/2$`), part)
+      assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /\/data-table-invariants\.mjs/.test(line)).length, 2, 'ci.yml 只准這兩行跑 data-table-invariants(兩半合起來 = 每一條各一次)')
       dt.onlyIn(/^node scripts\/gates\/browser\/data-table-scroll-cost\.mjs$/, 'c')
-      for (const pattern of [/^node scripts\/gates\/browser\/data-table-invariants\.mjs$/, /^npm run test:datatable-column-divider$/, /^node scripts\/gates\/browser\/data-table-scrollbar-visibility\.mjs --quick$/]) dt.onlyIn(pattern, 'a')
+      for (const pattern of [/^npm run test:datatable-column-divider$/, /^node scripts\/gates\/browser\/data-table-scrollbar-visibility\.mjs --quick$/]) dt.onlyIn(pattern, 'a')
       // 不等參考建置:等了就晚三分多鐘才建立、排在最後才開始,整輪等它(ci.yml 該 job 檔頭)
       assert.ok(!dt.raw.needs.includes(REFERENCE_BUILD_JOB), 'verify-browser-datatable 用不到參考建置,不准等它')
       const vsMain = splitJob('verify-browser-datatable-pinned')
