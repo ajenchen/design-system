@@ -126,6 +126,23 @@ Tabs trigger = **item-layout 橫向變體 + Button 高度系統**。對標 item-
 
 ---
 
+## 切走再切回,內容留不留
+
+**由產品決定,預設不留**:切走的那一頁會卸掉,切回來從頭開始(捲到最上面、沒存的輸入不見)。要留就在那一個 `TabsContent` 寫 `forceMount` 加 `data-[state=inactive]:hidden`:內容還在、只是藏起來,捲到哪、打到一半的字都在。
+
+| 留 | 不留(預設) |
+|---|---|
+| app 的主分頁、長清單、填到一半的表單 | 內容每次都要重抓的 |
+
+適用情境是【AI 推導】。留著的每一頁會一直在背景(照樣重畫、照樣佔記憶體),所以逐頁決定,不要整組都留。
+
+別家的預設分兩邊:
+
+- **不留**:Radix(DS 用的底層;<https://unpkg.com/@radix-ui/react-tabs@1.2.6/dist/index.mjs>,L184)、MUI Lab(<https://unpkg.com/@mui/lab@9.0.0-beta.11/TabPanel/TabPanel.js>,L56)、Base UI(<https://unpkg.com/@base-ui/react@1.10.0/tabs/panel/TabsPanel.d.ts>,L34)
+- **留**:Ant(<https://unpkg.com/@rc-component/tabs@2.1.0/es/TabPanelList/index.js>,L47)、Mantine(<https://unpkg.com/@mantine/core@9.9.2/lib/components/Tabs/Tabs.d.ts>,L38)
+
+DS 跟底層一樣:沒說要留就卸掉,不會有看不見的頁一直在背景跑【AI 推導】。
+
 ## Variant
 
 **Tabs 目前只有一種視覺**：底線標示型（underline indicator）。
