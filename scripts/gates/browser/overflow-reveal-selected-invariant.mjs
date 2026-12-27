@@ -2059,21 +2059,23 @@ const reachRow = (id, what, show, before, scroller, group) => ({ id, group, show
 // 量的時候放得下、換回去卻放不下:不記著就在同一格裡一直互換,整頁卡死。每個寬各掛一排,一起一 px 一 px 拖過去,每一步要在限時內畫出下一格,停住後不再動
 const TURN_MS = WAIT_CAP_MS
 const turnsRow = (id, what, [from, to]) => ({ id, group: 'edge', show: id, what: `逐 px 拖過門檻,每一步都停得住:${what}`, run: async ({ page }) => {
-  const step = (more) => page.evaluate(async ([from, to, more]) => {
+  // 最後一步(`last`)與「停住後還動幾次」在同一次呼叫裡量:分兩次的話,中間多過一格就數不到還沒停的
+  const step = (more, last) => page.evaluate(async ([from, to, more, last]) => {
     const at = performance.now(), ends = [...new Set([...document.querySelectorAll('[data-edge]')].map((box) => box.dataset.edge))]
     window.__edge(ends.flatMap((end) => Array.from({ length: to - from }, (_, i) => ({ id: `${end}|${from + i}`, end, width: from + i + more }))))
     await window.__painted(() => [])
-    return performance.now() - at
-  }, [from, to, more])
-  let slowest = 0
-  for (const more of [60, 3, 2, 1, 0, -1, -2, -3, -2, -1, 0, 1]) slowest = Math.max(slowest, more === 60 ? (await step(more), 0) : await step(more))
-  const { moves, looks } = await page.evaluate(async () => {
+    const took = performance.now() - at
+    if (!last) return took
     let moves = 0
     const seen = new MutationObserver((records) => { moves += records.length })
     seen.observe(document.querySelector('[data-case]'), { childList: true, subtree: true, attributes: true })
     await window.__painted(() => []); seen.disconnect()
-    return { moves, looks: new Set([...document.querySelectorAll('[data-overflow-scroller]')].map((el) => el.scrollWidth > el.clientWidth + 1)).size }
-  })
+    return { took, moves, looks: new Set([...document.querySelectorAll('[data-overflow-scroller]')].map((el) => el.scrollWidth > el.clientWidth + 1)).size }
+  }, [from, to, more, last])
+  let slowest = 0
+  for (const more of [60, 3, 2, 1, 0, -1, -2, -3, -2, -1, 0]) slowest = Math.max(slowest, more === 60 ? (await step(more), 0) : await step(more))
+  const { took, moves, looks } = await step(1, true)
+  slowest = Math.max(slowest, took)
   if (looks < 2) throw new InstrumentError(`${id}:掃過的寬沒有跨過門檻`)
   return [slowest < TURN_MS && !moves, `${to - from} 種寬,最慢一步${slowest < TURN_MS ? '在' : '超過'} ${TURN_MS} 毫秒${slowest < TURN_MS ? '內' : ''},停住後${moves ? `還動 ${moves} 次` : '不動'}`]
 } })
@@ -2456,7 +2458,9 @@ const MOTION_MUTANTS = [
   { id: 'edge-narrowed-unwatched', group: 'edge', what: '修前:旁邊只是變窄的那一層沒有看著', file: ROOM_FILE, red: ['edge-slot-returns'], apply: (s) => replaceOnce(s, /if \(extra\.every/, 'if (false && extra.every') },
   { id: 'edge-squeezed-counted', group: 'edge', what: '「⌄」佔位時,被它擠窄的標題也算:一直放不下的每一步都重量', file: ROOM_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /if \(extra\.every/, 'if (true || extra.every') },
   { id: 'edge-one-by-one', group: 'edge', what: '修前:一排一排各自量、各自重畫', file: STEP_FILE, red: ['edge-together', 'edge-chips-pair'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => \{ if \(inStep\(runs\)\) before = /, 'for (const run of runs) flushSync(() => { if (inStep([run])) before = before.length ? before : ') },
-  { id: 'edge-next-frame', group: 'edge', what: '收到通知等下一格才做', file: STEP_FILE, red: ['edge-revealed', 'edge-slot-returns', 'edge-density-all', 'edge-density'], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
+  { id: 'edge-next-frame', group: 'edge', what: '收到通知等下一格才做', file: STEP_FILE, red: ['edge-revealed', 'edge-slot-returns', 'edge-density-all', 'edge-density',
+    'edge-turns-slot', // 每一趟都晚一格,最後一步到第 7 格還在動
+  ], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
   { id: 'edge-resize-each', group: 'edge', what: '視窗改寬時一排收到就做一排', file: STEP_FILE, red: ['edge-together'], apply: (s) => replaceOnce(s, /window\.event\?\.type === 'resize'/, 'false') },
   { id: 'edge-still-watching', group: 'edge', what: '修前:重畫改到的還看著,瀏覽器那一輪送不完', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(sizeOf\(el\) !== was\) \{/, 'if (false) {') },
   { id: 'sizes-error-stops-rest', group: 'shared', what: '一個出錯,別的停在換過的樣子', file: STEP_FILE, red: ['sizes-shared'], apply: (s) => replaceOnce(s, /guarded\(run\(\)\)/, 'run()') },
