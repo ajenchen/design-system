@@ -75,7 +75,7 @@ const SHARED_EDGE = { secondary: [0, 1], tertiary: [0, 1] }
 // 接縫與外框的像素差:同一個顏色、同一個底,只留抗鋸齒與色彩管理的誤差(0–255)
 const COLOR_TOL = 3
 // 實色的框被蓋在下面、由它畫線時,線上多一層 8% 白:最多亮 255 × 8% ≈ 20(color.spec.md「線上只多一層 8% 的底」)
-// @value-source: packages/design-system/src/tokens/color/color.spec.md 「線上只多一層 8% 的底」
+// @value-source: packages/design-system/src/tokens/color/color.spec.md 「線上只多一層 8% 的底,跟它自己的外框最多差 21 階」
 const UNDER_TOL = 21
 // 線的兩端那一點比兩格的上框亮多少以內不算亮點(2026-12-27 實量:靜止 89 對 85;沒圓掉 114,改前 138)
 // @value-source: packages/design-system/src/tokens/color/color.spec.md 「端點比兩格的上框亮 8 以內不算亮點」
