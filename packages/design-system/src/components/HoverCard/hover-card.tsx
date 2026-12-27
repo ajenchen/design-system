@@ -103,6 +103,20 @@ HoverCardTrigger.displayName = HoverCardPrimitive.Trigger.displayName
 
 const HoverCardPortal = createOverlayPortal(HoverCardPrimitive.Portal)
 
+/**
+ * 卡裡沒有 Tab 停點(hover-card.spec.md「A11y 預設」)。Radix 只在內容整個重畫時把可 Tab 的改成 -1(react-hover-card `HoverCardContentImpl` 最後一個 effect);
+ * 打開之後才變成停點的 —— 量到放不下才補的捲動區、晚到的按鈕 —— 它不知道,要等下一次重畫,同一張卡前後兩種結果。這裡看著內容,一有就照同一條改。
+ */
+function useNoTabStops() {
+  const observer = React.useRef<MutationObserver | null>(null)
+  return React.useCallback((content: HTMLElement | null) => {
+    observer.current?.disconnect()
+    if (!content) return
+    observer.current = new MutationObserver(() => { for (const el of content.querySelectorAll<HTMLElement>('*')) if (el.tabIndex >= 0) el.setAttribute('tabindex', '-1') })
+    observer.current.observe(content, { childList: true, subtree: true, attributeFilter: ['tabindex'] })
+  }, [])
+}
+
 // asChild Omit(BL-705;同 DialogContent):子固定是 DS 的區域 provider,傳了合併到的是內部包裝、不是使用端元素
 interface HoverCardContentProps extends Omit<React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content>, 'asChild'> {
   /**
@@ -127,13 +141,15 @@ const HoverCardContent = React.forwardRef<
     reference: () => placementReferenceOf(anchorRegistry, "hover-card"),
   })
   const attachPlacement = overlayPlacement.attach
+  const attachNoTabStops = useNoTabStops()
   const contentNodeRef = React.useRef<React.ElementRef<typeof HoverCardPrimitive.Content> | null>(null)
   const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
     contentNodeRef.current = node
     attachAnchorVisibility(node)
     attachPlacement(node)
+    attachNoTabStops(node)
     layerRef(node)
-  }, [attachAnchorVisibility, attachPlacement, layerRef])
+  }, [attachAnchorVisibility, attachPlacement, attachNoTabStops, layerRef])
   // 觸發點那一區的兩軸檔位(不鎖任何一軸;稽核 R7-04 甲:照 density.spec.md 預設「繼承」,只是來源從整頁改成觸發點那一區)
   const { attrs: regionDensity, ref: contentRef } = useTriggerRegionDensity("hover-card", visibilityRef)
   return (

@@ -39,6 +39,9 @@
 //   K. 小浮層的內文(SurfaceBody,BL-1450):放不下、裡面又沒有可 Tab 的東西時,打開後按 Tab 停得到內文、按 End 捲得到底;
 //      放得下、或裡面有可 Tab 的東西時不多一站;打開後裡面換了一批、換進來的之後又變高(內文自己的大小都不變)也跟著變;使用端明傳的 `tabIndex` 照傳的值。
 //
+//   L. 滑過開的卡(HoverCard,BL-1450):卡裡一律沒有 Tab 停點 —— 剛打開、按鈕晚到、外面重畫之後都一樣,放不下的 ScrollArea 與 SurfaceBody、頭像的名片都算;
+//      同一張名片直接擺在頁上時,放不下的捲動區仍是停點。
+//
 // 判定是純函式 judge;`--selftest` 只跑判定表(三格:修前形狀必紅、放不下卻沒停點必紅、正確形狀必綠),不開瀏覽器。
 // 量測一律等「被量的元素本身」出現(lib/launch-browser.mjs openStory),等不到 = 儀器失效 exit 1,不是產品裁決。
 //
@@ -54,6 +57,9 @@
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical(Dialog / Sheet 必用 ScrollArea) 「body 裡沒有可 Tab 的東西時它自己是 Tab 停點,不用另外補」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「放得下、或裡面已經有可 Tab 的東西時不掛 —— 短內容不是捲動區,不多一個 Tab 停點」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#SurfaceBody 「內文有焦點時,在 SurfaceBody 前面放一個跟它同位置、同大小的框元素」
+// @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「量到放不下才補的捲動區、晚到的按鈕或連結,一出現就跟其他的一樣移出 Tab 順序」
+// @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「同一份內容直接擺在頁上(不是滑過開的卡)時照各自的規格,放不下的捲動區仍是停點」
+// @implements packages/design-system/src/components/ScrollArea/scroll-area.spec.md#A11y 預設 「卡裡一律沒有 Tab 停點,由卡自己處理」
 // @implements packages/design-system/src/tokens/typography/typography.spec.md#文件樣式(2026-12-22) 「手機寬時表格照內容要的寬排,放不下在框裡捲」
 // @implements packages/design-system/ds-canonical/rules/story-rules.md#禁止自製控制項 「手機寬（390）時整頁不橫向捲」
 // @gate-contract
@@ -69,6 +75,7 @@
 //       (H)對照組 = 0.1.0-beta.168 沒有 BodyFocusRing 的原始碼:四種外殼的框都整圈沒畫出,紅;--selftest 判定表四格必紅。
 //       (I)對照組 = 0.1.0-beta.168 修前的原始碼(藏著也量):切回來第一格沒有 tabindex、沒有名稱,紅;--selftest 判定表三格必紅。
 //       (K)對照組 = 0.1.0-beta.168 修前的原始碼(SurfaceBody 不掛 tabIndex):該停的三格按 Tab 都停不到內文,紅;新來的不看、或換了一批時不重看 → 都是只有「照片載好變高」那格紅;--selftest 判定表五格必紅。
+//       (L)對照組 = 0.1.0-beta.168 修前的 hover-card.tsx(只靠 Radix 在內容重畫時掃一次):捲動區三格剛打開就停得到、晚到的按鈕那格按鈕到了就停得到,紅;--selftest 判定表五格必紅。
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
@@ -281,8 +288,34 @@ const SURFACE_STOP_TABLE = [
   ['正確', [{ name: '只有長文字', want: true, dy: 740, stop: '0', tabbed: true, bottom: true }, { name: '短文字', want: false, dy: 0, stop: null }], true],
 ]
 
+/**
+ * (L)滑過開的卡裡沒有 Tab 停點。`has` = 那一刻卡裡有幾個「不處理就會是停點」的東西(捲得動的區域、按鈕、連結)、`stops` = 其中真的停得到的;
+ * `page` = 直接擺在頁上的那一格:捲動區要是停點
+ * @param {{ name: string, page?: boolean, reads?: { when: string, has: number, stops: string[], scroller?: string | null }[] }[]} rows
+ */
+export function judgeHoverStops(rows) {
+  if (!rows.length) return ['滑過開的卡:一格都沒量到,儀器失效不算通過']
+  return rows.flatMap(({ name, page, reads }) => !reads?.length || reads.some((r) => !r.has) ? [`「${name}」:卡沒打開、或裡面沒有東西可以停(${JSON.stringify(reads ?? null)}),儀器失效不算通過`]
+    : reads.flatMap(({ when, stops, scroller }) => page ? (scroller === '0' ? [] : [`「${name}」${when}:放不下的捲動區不是 Tab 停點(tabindex ${scroller ?? '沒有'}),鍵盤捲不到`])
+      : stops.length ? [`滑過開的卡「${name}」${when}:裡面停得到 ${stops.join('、')}(hover-card.tsx useNoTabStops)`] : []))
+}
+const HOVER_STOP_TABLE = [
+  ['修前形狀:剛打開停得到捲動區,重畫後停不到', [{ name: '頭像的名片', reads: [{ when: '剛打開', has: 5, stops: ['捲動區'] }, { when: '外面重畫後', has: 5, stops: [] }] }], false],
+  ['修前形狀:晚到的按鈕停得到', [{ name: '晚到的按鈕', reads: [{ when: '按鈕到了', has: 1, stops: ['邀請加入'] }] }], false],
+  ['連頁上那一張的捲動區也拿掉', [{ name: '直接擺在頁上的名片', page: true, reads: [{ when: '擺好', has: 5, stops: ['傳訊息'], scroller: '-1' }] }], false],
+  ['卡沒打開 = 紅', [{ name: '頭像的名片', reads: [{ when: '剛打開', has: 0, stops: [] }] }], false],
+  ['一格都沒量 = 紅', [], false],
+  ['正確', [{ name: '頭像的名片', reads: [{ when: '剛打開', has: 5, stops: [] }] }, { name: '直接擺在頁上的名片', page: true, reads: [{ when: '擺好', has: 5, stops: ['捲動區', '傳訊息'], scroller: '0' }] }], true],
+]
+
 function selftest() {
   let fail = 0
+  for (const [name, rows, wantPass] of HOVER_STOP_TABLE) {
+    const pass = judgeHoverStops(rows).length === 0
+    const ok = pass === wantPass
+    if (!ok) fail++
+    console.log(`${ok ? '✓' : '✗'} selftest(滑過開的卡)「${name}」→ 判${pass ? '綠' : '紅'}(應${wantPass ? '綠' : '紅'})`)
+  }
   for (const [name, rows, wantPass] of SURFACE_STOP_TABLE) {
     const pass = judgeSurfaceStop(rows).length === 0
     const ok = pass === wantPass
@@ -537,6 +570,30 @@ w.__mountStop = (name: string) => root.render(<div key={name}>{STOPS[name][1]}</
 w.__surfaces = Object.keys(CASES).map((name) => ({ name, none: name.startsWith('不該有框') }))
 const root = createRoot(document.getElementById('root')!)
 w.__mount = (name: string) => root.render(<div key={name} style={{ padding: 40 }}>{CASES[name]}</div>)`
+// (L)滑過開的卡:內容是真的名片與捲動區;`__late` = 按鈕晚到、`__tick` = 外面重畫一次
+const HOVER_HARNESS = `import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { Avatar, ProfileCard, ProfileCardDefaultActions, ScrollArea, TooltipProvider } from '@/design-system/index'
+import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from '@/design-system/components/HoverCard/hover-card'
+import { SurfaceBody } from '@/design-system/patterns/overlay-surface/overlay-surface'
+const w = window as any, f = () => {}
+const card = (n: number) => <ProfileCard name="陳怡君" subtitle="設計｜E1｜1048217" status="online" statusMessage="本週在台北參加客戶工作坊" defaultFieldValues={{ id: 'E1', employeeNumber: '1048217' }} fields={Array.from({ length: n }, (_, i) => ({ label: '專案 ' + (i + 1), value: '會員中心改版' }))} actions={<ProfileCardDefaultActions onChat={f} onCall={f} />} onViewMore={f} />
+const Late = () => { const [on, set] = React.useState(false); w.__late = () => flushSync(() => set(true)); return <div style={{ height: 80 }}>{on ? <button>邀請加入</button> : '載入中'}</div> }
+const hover = (children: any) => <HoverCard openDelay={0}><HoverCardTrigger asChild><button>會員中心改版</button></HoverCardTrigger><HoverCardContent className={HOVER_CARD_SURFACE_CLASS}>{children}</HoverCardContent></HoverCard>
+const text = Array.from({ length: 60 }, (_, i) => <p key={i}>第 {i + 1} 條</p>)
+const CASES: any = {
+  '頭像的名片': (n: number) => <Avatar alt="陳怡君" size={32} hoverCard={card(4 + n)} />,
+  '放不下的 ScrollArea': (n: number) => hover(<ScrollArea className="min-h-0 flex-1">{text}{n}</ScrollArea>),
+  '放不下的 SurfaceBody': (n: number) => hover(<SurfaceBody>{text}{n}</SurfaceBody>),
+  '晚到的按鈕': () => hover(<Late />),
+  '直接擺在頁上的名片': (n: number) => <div data-page="" style={{ display: 'flex', flexDirection: 'column', height: 140, width: 280 }}>{card(4 + n)}</div>,
+}
+w.__hovers = Object.keys(CASES)
+const App = ({ name }: any) => { const [n, set] = React.useState(0); w.__tick = () => flushSync(() => set((x) => x + 1)); return <TooltipProvider><div style={{ padding: 24 }}>{CASES[name](n)}</div></TooltipProvider> }
+const root = createRoot(document.getElementById('root')!)
+w.__mountHover = (name: string) => { delete w.__late; root.render(<App key={name} name={name} />) }`
+const [hoverCode, hoverCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: HOVER_HARNESS, harnessName: 'hover-stops.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [HOVER_HARNESS] })])
 const [surfaceCode, surfaceCss] = await Promise.all([bundleDsHarness({ root: process.cwd(), harness: SURFACE_HARNESS, harnessName: 'surface-ring.tsx' }), compileDsCss({ root: process.cwd(), extraSources: [SURFACE_HARNESS] })])
 await pg.setContent('<!doctype html><html><body><div id="root"></div><div id="rings"></div></body></html>')
 await pg.addStyleTag({ content: afterCss }); await pg.addScriptTag({ content: afterCode })
@@ -624,9 +681,32 @@ for (const { name, want } of await pg.evaluate(() => window.__stops ?? [])) {
   stopRows.push({ name, want, dy, stop, tabbed, bottom })
 }
 console.log(`  小浮層的內文:${JSON.stringify(stopRows)}`)
+// (L)滑過開的卡:鍵盤停到觸發點打開,數卡裡停得到的東西。視窗矮,名片才放不下
+const hoverRows = []
+await pg.setViewportSize({ width: 900, height: 300 })
+await pg.setContent('<!doctype html><html><body><div id="root"></div></body></html>')
+await pg.addStyleTag({ content: hoverCss + '*{animation-duration:0s!important}' }); await pg.addScriptTag({ content: hoverCode })
+const HOVER_ROOT = ':is([data-radix-popper-content-wrapper], [data-page])'
+for (const name of await pg.evaluate(() => window.__hovers ?? [])) {
+  const page = name.startsWith('直接擺在頁上')
+  await pg.evaluate((n) => window.__mountHover(n), name)
+  await settle()
+  if (!page) await pg.keyboard.press('Tab')
+  await pg.waitForSelector(HOVER_ROOT, { timeout: 10000 }).catch(() => {})
+  const read = async (when) => { await settle(); return { when, ...await pg.evaluate((sel) => {
+    const inside = [...document.querySelector(sel)?.querySelectorAll('*') ?? []], scrolls = (e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1
+    const could = inside.filter((e) => scrolls(e) || e.matches('button, a[href]')), call = (e) => scrolls(e) ? '捲動區' : e.getAttribute('aria-label') ?? e.textContent
+    return { has: could.length, stops: inside.filter((e) => e.tabIndex >= 0).map(call), scroller: inside.find(scrolls)?.getAttribute('tabindex') ?? null }
+  }, HOVER_ROOT) } }
+  const late = await pg.evaluate(() => !!window.__late), reads = late ? [] : [await read(page ? '擺好' : '剛打開')]
+  if (late) { await settle(); await pg.evaluate(() => window.__late()); reads.push(await read('按鈕到了')) }
+  await pg.evaluate(() => window.__tick()); reads.push(await read('外面重畫後'))
+  hoverRows.push({ name, page, reads })
+}
+console.log(`  滑過開的卡:${JSON.stringify(hoverRows)}`)
 await br.close(); await sv.stop()
 if (ringRows.some((r) => r.instrument?.length)) console.error('✗ INSTRUMENT-FAIL 焦點框有量不到的(見上)')
-const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeSurfaceStop(stopRows), ...judgeReshow(reshow)]
+const bad = [...judge(cases), ...judgeReset(reset), ...judgeRing(ringRows), ...judgeOwnAfter(ownAfter), ...judgeOneRing(oneRing), ...judgeSurfaceRing(surfaceRows), ...judgeSurfaceStop(stopRows), ...judgeHoverStops(hoverRows), ...judgeReshow(reshow)]
 for (const b of bad) console.log(`✗ ${b}`)
-console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點;小浮層的內文 ${stopRows.length} 格)`)
+console.log(bad.length ? `\n✗ ${bad.length} 項未通過` : `\n✓ 全部通過(${cases.length} 則範例:放得下的不是 Tab 停點、放不下的是;${ringRows.length} 個焦點框四邊都畫出來;${oneRing.length} 種寫法聚焦時都只有一圈框;藏起來再切回來第一格就是停點;小浮層的內文 ${stopRows.length} 格;滑過開的卡 ${hoverRows.length} 格)`)
 process.exit(bad.length ? 1 : 0)

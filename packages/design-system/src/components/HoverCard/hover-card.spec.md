@@ -148,6 +148,7 @@ HoverCard 是**純行為 primitive**,刻意不擁有變體:
 - Tab — 進入 trigger
 - Hover / focus — 開啟 card。focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著;手指點一下拿到的焦點照開(同 `../Tooltip/tooltip.spec.md`「A11y 預設」「程式搬來的焦點不顯示」)
 - Esc — 關閉
+- **打開之後才出現的東西也不是 Tab 停點**:量到放不下才補的捲動區、晚到的按鈕或連結,一出現就跟其他的一樣移出 Tab 順序(`hover-card.tsx` `useNoTabStops`)。Radix 只在卡片內容重畫時掃一次,不補的話同一張卡前後兩種結果:剛打開停得到、外面一重畫就停不到。同一份內容直接擺在頁上(不是滑過開的卡)時照各自的規格,放不下的捲動區仍是停點。【AI 判斷 2026-12-27:照本節第一句「進不了卡片」補齊,不是新的行為】
 
 **Focus**:non-modal hover/focus surface — focus 開啟 surface,**不 trap**,focus 仍在 trigger,Esc 關閉。Visible ring(`outline: 2px solid var(--ring)`,幾何 `ds-canonical/references/focus-canonical.md`「框怎麼畫」)。
 
