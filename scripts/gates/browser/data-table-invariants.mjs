@@ -6634,7 +6634,7 @@ const edge = root.getBoundingClientRect().bottom
       const cap = document.head.appendChild(document.createElement('style'))
       const give = () => {
         parent.style.height = `${mode === 'once' ? 440 : 200 + 20 * Math.min(i, 12)}px`
-        // 寫在樣式表:寫在 style 上,元件收到大小變了、同一格就改回來,等於沒弄壞(以前偶爾漏一兩格才紅)
+        // 寫在樣式表:寫在 style 上,元件收到大小變了、同一格就改回來,等於沒弄壞(2026-12-27 之前晚一格才改,才看得到停在中間)
         if (broken === 'steps') cap.textContent = `[data-dt-fill-height] :has(> [data-datatable-hscroll]) { max-height: ${140 + 60 * Math.floor(i / 5)}px !important }`
       }
       give()
@@ -6712,7 +6712,7 @@ const edge = root.getBoundingClientRect().bottom
     // 內容區那幾列的弄壞(最後一格 true):只跑那幾列;上面那些也不跑它們,省時間
     ['對照:父層會一直長就不設上限', (src) => replaceOnce(src, /const scroller = scrollerOf\(parent, [^\n]*/, 'const scroller = null as HTMLElement | null'), [EARLY, LATE, SIZED, CROWDED], true],
     ['對照:掛上時晚一步才量', (src) => replaceOnce(src, /compute\(\) \/\/ 畫之前先算一次/, 'queueMicrotask(compute)'), [EARLY, LATE, SIZED, CROWDED], true],
-    ['對照:不認 ScrollArea 的記號', (src) => replaceOnce(src, /el\.hasAttribute\('data-radix-scroll-area-viewport'\) \|\| /, ''), [EARLY, SIZED], true], // 第二列也要紅:裡面有三步是 1,500 筆一開始就在 ScrollArea 裡
+    ['對照:不認 ScrollArea 的記號', (src) => replaceOnce(src, /el\.hasAttribute\('data-radix-scroll-area-viewport'\) \|\| /, ''), [EARLY, SIZED], true], // 第二列也要紅:裡面有三步是 1,500 筆一開始就在 ScrollArea 裡。「0 次 ResizeObserver loop」不紅:捲動盒由量格子時決定,掛好之後量得到捲,晚一點就認得
     ['對照:只看父層那一層的兄弟', (src) => replaceOnce(src, /!scroller \|\| el === scroller \? null : el\.parentElement/, 'null'), [SIZED], true],
     ['對照:上面那塊變高時當場算', (src) => replaceOnce(src, /if \(!growing \|\| /, 'if (true || '), [LOOPS], true],
     ['對照:別的東西再多也只給剩下的', (src) => replaceOnce(src, /Math\.max\(room, Math\.floor\(scroller\.clientHeight \/ 2\)\)/, 'Math.max(0, room)'), [CROWDED], true],

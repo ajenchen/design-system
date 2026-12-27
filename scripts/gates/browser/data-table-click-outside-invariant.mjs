@@ -1578,7 +1578,7 @@ const PICK_COLS: any = [{ accessorKey: 'c0', header: '工單', meta: { type: 'st
 const PICK_ROWS = R8.map((r) => ({ ...r, site: 'https://example.com/' + r.id, state: 'a', who: PICK_PEOPLE[0] }))
 const Pick = ({ sheet }: any) => <Around wide><T columns={PICK_COLS} data={PICK_ROWS} maxHeight="none" inlineEdit spreadsheetMode={sheet} onCellCommit={noop} /></Around>
 // 藏起來、改寬、再打開(BL-1399):字會換行的欄變窄就長高;放在容器裡的表,底色跟著容器的寬換
-const LONG = R3.map((r: any) => ({ ...r, c1: '這一格的字很長,欄變窄就會多折幾行,整列跟著變高' })), WRAP: any = names.slice(0, 3).map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size: 200, meta: { wrap: i === 1 } }))
+const LONG = R3.map((r: any) => ({ ...r, c1: '這一格的字很長,欄變窄就會多折幾行,整列跟著變高' })), WRAP: any = names.slice(0, 3).map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size: 200, meta: { wrap: i === 1 } })), LOOSE: any = WRAP.map(({ size, ...c }: any) => c)
 function Width({ children }: any) { const [v, set] = React.useState({ on: true, w: 900 }); (window as any).__width = (x: any) => set((y) => ({ ...y, ...x })); return <div style={{ width: v.w, display: v.on ? 'block' : 'none' }}>{children}</div> }
 // 寬是旁邊那一欄讓出來的:表格外面沒有任何一層的屬性變,只有大小變
 function Ground({ start }: any) { const [w, set] = React.useState(start); (window as any).__width = (x: any) => set(x.w); return <><style>{'@container (max-width: 500px) { .ground-table { background-color: color-mix(in srgb, var(--foreground) 30%, transparent) } }'}</style><div style={{ display: 'flex', width: 900 }}><aside style={{ width: 900 - w, flex: 'none' }} /><div style={{ flex: '1 1 0', minWidth: 0, containerType: 'inline-size' }}><T columns={PLAIN.slice(0, 2)} data={R3} className="ground-table" /></div></div></> }
@@ -1587,6 +1587,7 @@ const TAGGED: any = [...PLAIN.slice(0, 3), { id: 'tags', accessorFn: () => ['a',
 const HELD: any = [...TAGGED, { id: 'held', header: '合計', meta: { width: 80 }, cell: ({ table }: any) => { (window as any).__table = table; return '—' } }]
 const CASES: any = {
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
+  'hide-width-uncapped': () => <Width><T columns={LOOSE} data={LONG} maxHeight="none" /></Width>,
   'ground-width': () => <Ground start={700} />,
   'ground-narrow': () => <Ground start={400} />,
   'paged-pairs': () => <Pairs />,
@@ -1904,10 +1905,16 @@ const SOURCE_ROWS = [
   { id: 'Q-hide-width-quiet', group: 'width', show: 'hide-width', what: '表格藏著時改寬、再打開 → 頁面不多丟「ResizeObserver loop」錯誤(BL-1399)',
     run: async ({ page, d }) => {
       await page.evaluate(() => { window.__loops = 0; window.addEventListener('error', window.__countLoops = (e) => { if (/ResizeObserver loop/.test(e.message)) window.__loops++ }) })
-      const tall = await widths(page, d, [700, 420, 900, 560, 380, 820], () => Math.round(document.querySelector('[data-data-table-outer]').getBoundingClientRect().height), { on: false }, { on: true })
-      const loops = await page.evaluate(() => { window.removeEventListener('error', window.__countLoops); return window.__loops })
-      if (new Set(tall).size < 2) throw new InstrumentError(`改寬沒有讓表格變高:${tall}`)
-      return [loops === 0, `${loops} 次;表格高 ${tall.join(' ')}`]
+      const seen = []
+      // 不釘欄、沒有高度上限的那一張才量得到「收到後沒有先放開」:欄變窄、列變高,表格在同一輪裡跟著變高;釘了左欄就不會丟錯
+      for (const id of ['hide-width', 'hide-width-uncapped']) {
+        await page.evaluate((id) => { window.__loops = 0; window.__show(id) }, id); await d.settle()
+        const tall = await widths(page, d, [700, 420, 900, 560, 380, 820], () => Math.round(document.querySelector('[data-data-table-outer]').getBoundingClientRect().height), { on: false }, { on: true })
+        if (new Set(tall).size < 2) throw new InstrumentError(`改寬沒有讓表格變高:${tall}`)
+        seen.push([await page.evaluate(() => window.__loops), tall])
+      }
+      await page.evaluate(() => window.removeEventListener('error', window.__countLoops))
+      return [seen.every(([loops]) => loops === 0), ['預設上限', '沒有上限'].map((who, i) => `${who} ${seen[i][0]} 次;表格高 ${seen[i][1].join(' ')}`).join(' | ')]
     } },
   { id: 'Q-width-ground', group: 'width', show: 'ground-width', what: '深色、底色跟著容器的寬換的表:旁邊的欄一次次變寬變窄 → 墊在下面的底色每次都跟剛掛上時一樣',
     run: async ({ page, d }) => {
@@ -2070,9 +2077,10 @@ const SOURCE_ROWS = [
     () => document.querySelector('[data-datatable-panel="left"]').querySelectorAll('[role="row"]:first-child [role="cell"], [role="row"]:first-child [role="gridcell"]').length),
 ]
 const SOURCE_MUTANTS = [
-  { id: 'ground-keeps-watching', group: 'width', what: '看表格大小的那一支看的是根節點、收到後又沒有先放開:同一輪裡表格又變高,瀏覽器丟錯誤(BL-1399 修前;2026-12-27 起看裡面那一層,只少放開已經不會丟)', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet'],
-    apply: (src) => replaceOnce(replaceOnce(src, /size\.disconnect\(\)(?=\n +lookAgain)/, ''), /root\.firstElementChild \?\? root/, 'root') },
-  { id: 'ground-never-resumes', group: 'width', what: '放開之後沒有接回來:第二次改寬就跟不上', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-width-ground'],
+  { id: 'ground-keeps-watching', group: 'width', what: '看表格大小的那一支收到後沒有先放開:同一輪裡表格又變高,瀏覽器丟錯誤(BL-1399 修前)', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet'],
+    apply: (src) => replaceOnce(src, /size\.disconnect\(\)(?=\n +lookAgain)/, '') },
+  // 兩列都要紅:沒有接回來 = 打開的那一輪少了比捲動盒淺的那一層,捲動盒在同一輪變高就送不到,也丟同一種錯(逐輪記過是誰收到)
+  { id: 'ground-never-resumes', group: 'width', what: '放開之後沒有接回來:第二次改寬就跟不上', file: 'components/DataTable/lib/use-table-underlay.ts', red: ['Q-hide-width-quiet', 'Q-width-ground'],
     apply: (src) => replaceOnce(src, /sync\(\); size\.observe\(watched\(\)\)/, 'sync()') },
   { id: 'paged-frame-has-box', group: 'paged', what: '分頁列不在時外面那一層有自己的盒子,量高時跳過它(BL-1370 修前;那一層的框也佔高,旁邊那張算少 2)', file: DATA_TABLE, red: ['W-paged-outside', 'W-paged-first-frame', 'W-paged-above'],
     apply: (src) => replaceOnce(replaceOnce(src, /style: \{ background: 'none', [^\n]*name\.startsWith\('--'\)\)\) \}/, "style: { display: 'block' }"), /while \(el && /, "while (el && (el.hasAttribute('data-dt-solo') || ").replace("getComputedStyle(el).display === 'contents') el = el.parentElement", "getComputedStyle(el).display === 'contents')) el = el.parentElement") },
