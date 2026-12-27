@@ -88,6 +88,8 @@ const RULES = {
   halfEmpty: { disabledTime: (p) => ({ disabledSeconds: p.minutes === 30 ? Array.from({ length: 60 }, (_, i) => i) : [] }) },
 }
 const KINDS = { date: DatePicker, range: DatePicker.Range, time: TimePicker }
+// 記欄位自己畫了幾遍(H-closed-renders):畫到一半又改自己的狀態時,React 當場重畫一遍,畫面與 onChange 都看不出來
+for (const kind of Object.values(KINDS)) { const { render } = kind; kind.render = (...args) => { window.__renders += 1; return render(...args) } }
 function Case({ spec }) {
   const [value, setValue] = React.useState(spec.value ?? null)
   const Cmp = KINDS[spec.kind]
@@ -194,6 +196,17 @@ const H_ROWS={
       const s=await h.state(); if(JSON.stringify(s.calls)!==JSON.stringify(calls)||s.text!==text||s.invalid) bad.push(`${name}:送出 ${JSON.stringify(s.calls)}、框裡「${s.text}」${s.invalid?' 標錯':''},要 ${JSON.stringify(calls)}、「${text}」`)
     }
     return bad.join(';')||null }},
+  'H-closed-renders':{title:'面板收著時產品換值:欄位不為了面板多畫一遍(表格一次換很多列時才不會變慢)',run:async(h)=>{
+    const bad=[], at=(d)=>`2026-12-${d}T08:00:00`, dt={showTime:true,needConfirm:false}
+    for(const [name,kind,from,to,props,want] of [
+      ['時間','time','08:00','09:30',{},1],['日期','date','2026-12-25','2026-12-26',{},3],['日期加時間','date',at(25),at(26),dt,3],['區間','range',['2026-12-10','2026-12-12'],['2026-12-11','2026-12-13'],{},3], // 遍數 = 0.1.0-beta.167
+    ]) for(const opened of [false,true]){
+      await h.show({kind,value:from,props:{locale:'en-GB',...props}})
+      if(opened){ await h.d.click(kind==='range'?'#field [data-range-end="start"]':hField); await h.d.press('Escape') }
+      await h.page.evaluate(()=>{ window.__renders=0 }); await h.page.evaluate((v)=>window.__setValue(v),to); await h.d.settle()
+      const got=await h.page.evaluate(()=>window.__renders); if(got!==want) bad.push(`${name}${opened?'(開過再收)':''}:畫了 ${got} 遍,要 ${want}`)
+    }
+    return bad.join(';')||null }},
   'H-pick-late':{title:'面板裡連著選兩欄、產品晚存完:先選的那欄不掉、晚到的舊值不蓋掉後選的;別人改的值照換、收起再打開看到真的值',run:async(h)=>{
     const bad=[]; const day='2026-12-25T08:00:00', at=(d,t)=>`2026-12-${d}T${t}:00`, end=at(28,'18:00'), dt={showTime:true,needConfirm:false}
     const columns=async()=>`${await h.selected('時')}:${await h.selected('分')}`
@@ -206,6 +219,8 @@ const H_ROWS={
     for(const [name,kind,value,props,steps,calls] of [
       ['時間:第一次的值到了,再選一欄','time','08:00',{},[['h','09'],['m','30'],['accept',0],['see','09:30'],['h','10'],['accept',1],['see','10:30'],['accept',2],['see','10:30']],['09:00','09:30','10:30']],
       ['時間:中途別人改了值','time','08:00',{},[['h','09'],['m','30'],['outside','20:15'],['see','20:15'],['m','45']],['09:00','09:30','20:45']],
+      ['時間:收著時別人改了值,打開再連選','time','08:00',{},[['close'],['outside','20:15'],['open'],['see','20:15'],['m','45'],['h','09'],['see','09:45'],['accept',0],['see','09:45']],['20:45','09:45']],
+      ['時間:還沒存完就收起,存完後別人又改,再打開','time','08:00',{},[['h','09'],['close'],['accept',0],['outside','20:15'],['open'],['see','20:15'],['m','30']],['09:00','20:30']],
       ['時間:產品不收,收起再打開','time','08:00',{},[['h','09'],['see','09:00'],['close'],['open'],['see','08:00'],['m','30']],['09:00','08:30']],
       ['日期加時間:連選時、分','date',day,dt,[['h','05'],['m','30'],['see','05:30'],['accept',0],['see','05:30'],['h','06']],[at(25,'05:00'),at(25,'05:30'),at(25,'06:30')]],
       ['日期加時間:選日再選時,原本是空的','date',null,dt,[['d','26'],['h','05']],[at(26,'00:00'),at(26,'05:00')]],
@@ -353,6 +368,7 @@ const H_MUTANTS=[
   {title:'有新的值先等著,改回原本的字離開時不換',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-shown'],apply:(s)=>replaceOnce(s,/ {6}if \(held && .*\n/,'')},
   {title:'打回目前值的寫法也拿去解析',file:H_DP,red:['H-commit-late'],run:['H-unchanged','H-typed-ok'],apply:(s)=>replaceOnce(s,/const \{ iso, valid \} = raw === displayLive\n/,'const { iso, valid } = false\n')},
   {title:'提交後不把框裡換成顯示寫法(值沒變時字停在打的樣子)',file:H_DP,red:['H-typed-shown'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/writeInput\(formatDateOrDateTime\(iso, showTime, showSeconds, \{ formatOptions, locale, format \}\)\)\n/,'typedText.current.written = raw; setInputInvalid(false)\n')},
+  {title:'收著時換值也記一次,多畫一遍(修前)',file:H_LP,red:['H-closed-renders'],run:['H-pick-late'],apply:(s)=>replaceOnce(s,/\(open && seen\.key !== key\)/,'seen.key !== key')},
   {title:'面板接著產品目前的值改,不接最後選的那個(修前)',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/sent\.length > 0 \? sent\[sent\.length - 1\] : value/,'value')},
   {title:'先送的那次到了,面板就換回去(修前)',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/arrived < 0 \? \[\] : sent\.slice\(arrived \+ 1\)/,'[]')},
   {title:'別人改了值,面板不換',file:H_LP,red:['H-pick-late'],run:['H-no-confirm','T-off-step'],apply:(s)=>replaceOnce(s,/arrived < 0 \? \[\]/,'arrived < 0 ? sent')},

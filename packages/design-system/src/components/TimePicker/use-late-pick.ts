@@ -16,8 +16,8 @@ export function useLatePick<T>(value: T, open: boolean, keyOf: (value: T) => str
   const key = keyOf(value)
   const [seen, setSeen] = React.useState<{ key: string; open: boolean; sent: T[] }>({ key, open, sent: [] })
   let { sent } = seen
-  // 畫的當下就對,不先用舊的值畫一次
-  if (seen.key !== key || seen.open !== open) {
+  // 畫的當下就對,不先用舊的值畫一次。收著時換值不記:面板沒在畫,記了只會讓整個欄位多畫一遍(打開那一刻本來就從目前的值開始)
+  if (seen.open !== open || (open && seen.key !== key)) {
     if (open && !seen.open) sent = []
     else if (seen.key !== key) {
       const arrived = sent.findIndex((one) => keyOf(one) === key)
