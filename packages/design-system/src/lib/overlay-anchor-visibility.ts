@@ -71,6 +71,12 @@ function outsidePaddedViewport(rect: OverlayRect, viewport: OverlaySize, padding
  */
 export const COVERED_EDGES_ATTR = "data-covered-edges"
 
+/**
+ * `overflow` 對行內元素與 `display: contents` 沒有作用(<https://www.w3.org/TR/css-overflow-3/#overflow-control>「Applies to」),這兩種裁不到東西,也不是捲動框。
+ * Floating UI 同樣跳過(`isOverflowElement`,https://github.com/floating-ui/floating-ui/blob/%40floating-ui/utils%400.2.13/packages/utils/src/dom.ts#L64-L71)
+ */
+const overflowApplies = ({ display }: CSSStyleDeclaration) => display !== "inline" && display !== "contents"
+
 export function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
   const view = anchor.ownerDocument.defaultView
   if (!view) return []
@@ -88,8 +94,9 @@ export function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
     const style = view.getComputedStyle(el)
     if (position === "absolute" && style.position === "static") continue
     position = style.position
-    const clipX = style.overflowX !== "visible"
-    const clipY = style.overflowY !== "visible"
+    const clips = overflowApplies(style)
+    const clipX = clips && style.overflowX !== "visible"
+    const clipY = clips && style.overflowY !== "visible"
     if (!clipX && !clipY) { noteSticky(style); continue }
     const r = el.getBoundingClientRect()
     const covered = (value: string, isStuck: boolean) => (!isStuck && el.hasAttribute(COVERED_EDGES_ATTR) ? Number.parseFloat(value) || 0 : 0)
@@ -215,7 +222,10 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     followed = el
     if (el) changed?.observe(el, { subtree: true, childList: true, characterData: true, attributeFilter: ["style", "class"] })
     let box = el?.parentElement
-    while (box && !/auto|scroll|hidden|clip/.test(getComputedStyle(box).overflow)) box = box.parentElement
+    for (; box; box = box.parentElement) {
+      const style = getComputedStyle(box)
+      if (/auto|scroll|hidden|clip/.test(style.overflow) && overflowApplies(style)) break
+    }
     stopFollow = el && box ? followShift(el, () => {
       follow(anchorOf(registry)?.element ?? null) // 觸發元素換成新的一顆、位置不變時,只有舊的那顆離開頁面會叫醒這裡
       box.dispatchEvent(new Event("resize"))

@@ -32,6 +32,7 @@
  *         F  觸發元素被捲動區裁到只露一部分、整塊被上方內容往下推 50px(BL-1359)→ 選單 / Popover(含 coverAnchor)/ 名片 / 提示 / Select 離觸發元素的距離都不變(±1)。
  *            Radix 預設靠瀏覽器通知,露出的比例沒變就收不到,浮層留在原地差 50px(`follow-optimized` 突變)。
  *            F-swapped-push:觸發元素換成新的一顆(清單重抓、換了 key)、擺在同一個位置,之後才被推 → 照樣跟;F-page-resize-quiet:推的時候產品自己在 `window`、`visualViewport` 上聽的 `resize` 一次都不被叫(BL-1359)。
+ *            F-inline-push、F-contents-push:觸發元素外面包著一層寫了 `overflow: hidden` 的行內元素、`display: contents` → 照樣跟,也看得到(BL-1359;`overflow` 對那兩種沒有作用,裁不到東西、也不是捲動框)。
  *            F-wider-quiet:開著時觸發元素自己變寬、變窄(欄位裡打字)→ 浮層的最小寬跟著變,頁面不收到「ResizeObserver loop」錯誤(BL-1375)。
  *            F-submenu-while-entering:選單進場動畫中就開了子選單 → 停下後離觸發列 8、上緣對齊(BL-1359;動畫結束那一刻定位基準換一層,差一條框線 1px)。
  *   紅: 任一格位置 / 高度不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上各造一個根因突變(MUTANTS),每個突變必須**剛好**紅它負責的那幾列,
@@ -113,6 +114,8 @@ const STABLE_WRAPPER_266EC7AE = `function useCoverAwareAnchor(virtualRef: React.
 const FOLLOW_KINDS = ['menu', 'popover', 'hover-card', 'tooltip', 'select', 'cover']
 /** 換成新的一顆再推:觸發元素由場景給的四種(Select 的在元件裡;coverAnchor 的錨點每次現查) */
 const SWAP_KINDS = FOLLOW_KINDS.slice(0, 4)
+/** 觸發元素外面那一層 `overflow: hidden` 的 `display`(用 Popover 量):Floating UI 跳過這兩種,不在上面聽 */
+const WRAP_DISPLAYS = ['inline', 'contents']
 const MUTANTS = [
   {
     id: 'submenu-not-repositioned',
@@ -126,7 +129,7 @@ const MUTANTS = [
     what: '只靠 Radix 預設的跟法(靠瀏覽器通知)—— 觸發元素只露一部分、整塊被推走時收不到,浮層留在原地',
     file: 'lib/overlay-anchor-visibility.ts',
     // F-wider-quiet 連帶:看不看觸發元素變寬也在這一步決定
-    expectRed: [...FOLLOW_KINDS.map((k) => `F-clipped-push-${k}`), ...SWAP_KINDS.map((k) => `F-swapped-push-${k}`), 'F-wider-quiet'],
+    expectRed: [...FOLLOW_KINDS.map((k) => `F-clipped-push-${k}`), ...SWAP_KINDS.map((k) => `F-swapped-push-${k}`), ...WRAP_DISPLAYS.map((d) => `F-${d}-push`), 'F-wider-quiet'],
     apply: (src) => replaceOnce(src, /\n {4}follow\(anchor\?\.element \?\? null\)/, ''),
   },
   {
@@ -135,6 +138,20 @@ const MUTANTS = [
     file: 'lib/overlay-anchor-visibility.ts',
     expectRed: SWAP_KINDS.map((k) => `F-swapped-push-${k}`),
     apply: (src) => replaceOnce(src, /\n {6}follow\(anchorOf\(registry\)\?\.element \?\? null\)/, ''),
+  },
+  {
+    id: 'follow-deaf-box',
+    what: '找捲動框時不跳過行內、`contents` 的那一層 —— 對沒有人聽的元素發通知,浮層留在原地(BL-1359)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: WRAP_DISPLAYS.map((d) => `F-${d}-push`),
+    apply: (src) => replaceOnce(src, / && overflowApplies\(style\)/, ''),
+  },
+  {
+    id: 'clip-contents',
+    what: '判看不看得到時,把 `display: contents` 那一層也當成會裁切 —— 它的外框是 0×0,觸發元素明明露著,浮層整個不見(BL-1359)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-contents-push'],
+    apply: (src) => replaceOnce(src, /const clips = overflowApplies\(style\)/, 'const clips = true'),
   },
   {
     id: 'width-after-notice',
@@ -301,13 +318,14 @@ function Scene() {
   )
   if (s.follow) {
     const trigger = <button key={s.swapped ?? 0} data-follow-trigger="" style={{ display: 'block', width: s.wide ?? 160, height: 100 }}>狀態</button>
+    const wrap = (el) => s.wrap ? <span data-follow-wrap="" style={{ display: s.wrap, overflow: 'hidden' }}>{el}</span> : el
     return (
       <div style={{ paddingTop: 60 }}>
         <style>{'#follow-clip [role=combobox] { height: 100px; width: 160px }'}</style>
         <div id="follow-push" style={{ height: 0 }} />
         <div id="follow-clip" style={{ height: 80, overflow: 'auto', padding: '40px 0 0 300px' }}>
           {s.follow === 'menu' ? <DropdownMenu open><DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>重新命名</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
-            : s.follow === 'popover' ? <Popover open><PopoverTrigger asChild>{trigger}</PopoverTrigger><PopoverContent aria-label="篩選">篩選條件</PopoverContent></Popover>
+            : s.follow === 'popover' ? wrap(<Popover open><PopoverTrigger asChild>{trigger}</PopoverTrigger><PopoverContent aria-label="篩選">篩選條件</PopoverContent></Popover>)
             : s.follow === 'hover-card' ? <HoverCard open><HoverCardTrigger asChild>{trigger}</HoverCardTrigger><HoverCardContent>陳雅婷</HoverCardContent></HoverCard>
             : s.follow === 'cover' ? <>{trigger}<Popover open><PopoverAnchor virtualRef={{ get current() { return document.querySelector('[data-follow-trigger]') } }} /><PopoverContent coverAnchor aria-label="篩選">篩選條件</PopoverContent></Popover></>
             : s.follow === 'tooltip' ? <Tooltip open><TooltipTrigger asChild>{trigger}</TooltipTrigger><TooltipContent>更新狀態</TooltipContent></Tooltip>
@@ -528,23 +546,27 @@ async function runChecks(page) {
   // F:觸發元素只露一部分,整塊被推走 50px;`swap` = 開著時先換成新的一顆(位置不變)再推
   const push = 50
   await page.evaluate(() => { window.__pageResize = 0; for (const t of [window, window.visualViewport]) t.addEventListener('resize', (e) => { if (!e.isTrusted) window.__pageResize++ }) }) // 只數程式發的:上一段把視窗放回原大小,瀏覽器自己的那一則會晚到
-  for (const [kind, swap] of [...FOLLOW_KINDS.map((k) => [k]), ...SWAP_KINDS.map((k) => [k, true])]) {
-    const id = `F-${swap ? 'swapped' : 'clipped'}-push-${kind}`
+  for (const [kind, swap, wrap] of [...FOLLOW_KINDS.map((k) => [k]), ...SWAP_KINDS.map((k) => [k, true]), ...WRAP_DISPLAYS.map((d) => ['popover', false, d])]) {
+    const id = wrap ? `F-${wrap}-push` : `F-${swap ? 'swapped' : 'clipped'}-push-${kind}`
     await page.evaluate(() => window.__scene(null))
     await page.waitForSelector('#idle', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('場景清不掉') })
-    await page.evaluate((x) => window.__scene(x), { follow: kind })
+    await page.evaluate((x) => window.__scene(x), { follow: kind, wrap })
     const at = () => page.evaluate(() => new Promise((res) => {
       let last = '', same = 0, n = 0
       const tick = () => {
         const t = document.querySelector('[data-follow-trigger], #follow-clip [role=combobox]')?.getBoundingClientRect(), w = document.querySelector('[data-radix-popper-content-wrapper]')?.getBoundingClientRect()
         const k = t && w ? [t.top, t.height, w.top].join() : ''
         same = k && k === last ? same + 1 : 0; last = k
-        if (same >= 12) res({ trigger: t.top, height: t.height, gap: w.top - t.top, shown: document.getElementById('follow-clip').getBoundingClientRect().bottom - t.top }); else if (++n > 600) res(null); else requestAnimationFrame(tick)
+        if (same >= 12) res({ trigger: t.top, height: t.height, gap: w.top - t.top, seen: getComputedStyle(document.querySelector('[data-radix-popper-content-wrapper]').firstElementChild).visibility === 'visible', shown: document.getElementById('follow-clip').getBoundingClientRect().bottom - t.top }); else if (++n > 600) res(null); else requestAnimationFrame(tick)
       }
       tick()
     }))
     const before = await at()
     if (!before || Math.abs(before.height - 100) > 1 || !(before.shown > 0 && before.shown < before.height)) throw new InstrumentError(`${id} 前提沒成立:浮層要開著、觸發元素高 100 而且只露一部分(實得 ${JSON.stringify(before)})`)
+    if (wrap) {
+      const box = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-follow-wrap]')); return [c.display, c.overflow] })
+      if (box.join() !== `${wrap},hidden`) throw new InstrumentError(`${id} 前提沒成立:外面那一層要是 ${wrap}、overflow hidden(實得 ${box})`)
+    }
     if (swap) {
       await page.evaluate((x) => { window.__old = document.querySelector('[data-follow-trigger]'); window.__scene(x) }, { follow: kind, swapped: 1 })
       await at() // 舊的那顆離開頁面會醒來跟 12 格(`STILL_FRAMES`);等兩輪、確定睡了才推,不然是那幾格順便跟到的
@@ -554,10 +576,10 @@ async function runChecks(page) {
     await page.evaluate((px) => { document.getElementById('follow-push').style.height = `${px}px` }, push)
     const after = await at()
     if (!after || Math.abs(after.trigger - before.trigger - push) > 1) throw new InstrumentError(`${id}:觸發元素沒有被推走 ${push}px(${JSON.stringify(after)})`)
-    check(id, 'contract', `${kind}:觸發元素只露一部分${swap ? '、開著時換成新的一顆' : ''}、整塊被推走 ${push}px → 浮層跟著它(離觸發元素的距離不變)`, Math.abs(after.gap - before.gap) <= 1, { before, after })
+    check(id, 'contract', `${kind}:觸發元素只露一部分${swap ? '、開著時換成新的一顆' : ''}${wrap ? `、外面包一層 ${wrap} 的 overflow: hidden` : ''}、整塊被推走 ${push}px → 浮層跟著它(離觸發元素的距離不變)、看得到`, Math.abs(after.gap - before.gap) <= 1 && before.seen && after.seen, { before, after })
   }
   const heard = await page.evaluate(() => window.__pageResize)
-  check('F-page-resize-quiet', 'contract', `推這 ${FOLLOW_KINDS.length + SWAP_KINDS.length} 次時,產品自己在 window、visualViewport 上聽的 resize 沒有被叫`, heard === 0, { heard })
+  check('F-page-resize-quiet', 'contract', `推這 ${FOLLOW_KINDS.length + SWAP_KINDS.length + WRAP_DISPLAYS.length} 次時,產品自己在 window、visualViewport 上聽的 resize 沒有被叫`, heard === 0, { heard })
 
   // F:開著時觸發元素自己變寬、再變窄(欄位裡打字、換了標籤)。浮層的最小寬跟著它
   const wider = []
