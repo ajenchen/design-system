@@ -18,7 +18,7 @@ import {
   lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, frozenListDueFindings,
-  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings, readGoalReviewBase, goalReviewVerdicts, goalGapHandover,
+  FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings, readDerivedLinesDiff, readGoalReviewBase, goalReviewVerdicts, goalGapHandover,
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE, countLedgerReadings, versionStops, versionSkills,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countRuleSections, declaredListGrowth, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   formatHandinLines, formatHookDebtLines, handinsAwaitingReview, HOOK_REPLAY_BASELINE_FILE, hookDebtCounts, readHandinFolders,
@@ -2629,6 +2629,42 @@ test('BL-862 AI 推的畫面還沒給使用者看過:逐件列、說停在哪與
   const both = linesOf([{ pkg: 'old', basis: { c: 2 } }, lost('x', 1, '草稿沒留下'), lost('y', 3, '草稿沒留下'), lost('z', 1, '草稿對不上')])
   assert.match(both, /另有 1 個舊包只存了個數,認不出是哪幾個;另有 3 包共 5 個查過、補不回來是哪幾個\(草稿沒留下:x、y;草稿對不上:z\),裡面有沒有還沒看過的畫面量不到\)/)
   assert.doesNotMatch(linesOf([lost('x', 1, '草稿沒留下')]), /認不出是哪幾個/)
+})
+
+test('規格新寫的 AI 推導沒有登記:逐句列、合併前停、點名也不放行;ref 寫到那一行就放行;原本就有的不算新;讀不到 = 量不到', () => {
+  const spec = 'packages/design-system/src/components/X/x.spec.md'
+  const diffOf = (added, removed = []) => ['--- a/' + spec, '+++ b/' + spec, '@@ -1 +1 @@', ...removed.map((line) => '-' + line), ...added.map((line) => '+' + line)].join('\n')
+  const healthOf = (derivedDiff, ...refs) => fullHealth({ alignment: alignmentReadings({ version: 'v', backlogItems: [], derivedDiff, ledger: { alignments: [{ version: 'v', packages: [{ pkg: 'p', at: '2026-01-01', basis: { c: 0, derived: [] }, derivedShown: refs.map((ref, i) => ({ decision: `決定 ${i}`, shown: '看不到:只有讀屏聽得到', ref })) }] }] } }) })
+  const keysOf = (health, named = items) => stopOf(health, named).findings.map((item) => item.key)
+  const linesOf = (health) => formatDefenseHealthLines({ ...health, findings: defenseFindings(health, items) }).join('\n')
+  const key = 'defense-health/derived-lines/v'
+  const one = '- 連點「刪除」只算一下【AI 推導 2026-01-02】。閘 `x.mjs`。'
+  const missing = healthOf(diffOf([one, '- 沒有標記的句子。']))
+  for (const named of [items, [...items, { id: 'BL-9', status: 'open', evidence: [key] }]]) assert.deepEqual(keysOf(missing, named), [key], '沒登記 → 停;未結待辦點名也照停')
+  assert.match(linesOf(missing), /沒有登記使用者看過沒有:1 句 —— 現在不能發版\n +- packages.*x\.spec\.md:.*只算一下/)
+  assert.doesNotMatch(linesOf(missing), /還沒給使用者看過:0 件/)
+  // 登記到那一行(引文裡有「」也認)→ 放行;寫到別的檔、別的句子 → 照停
+  const done = healthOf(diffOf([one]), `${spec} 「連點「刪除」只算一下」`)
+  assert.deepEqual(keysOf(done), [])
+  assert.match(linesOf(done), /還沒給使用者看過:0 件/)
+  for (const ref of [`${spec} 「另外一句完全不同的話」`, 'packages/design-system/src/components/Y/y.spec.md 「連點「刪除」只算一下」', spec]) assert.deepEqual(keysOf(healthOf(diffOf([one]), ref)), [key], ref)
+  // 同一行兩個新標記要兩個錨點;標記寫在句號後面、AI 判斷也算
+  const two = '- 關掉後焦點留在原處。【AI 判斷】另外一種情形是接到下一列【AI 推導】。'
+  assert.deepEqual(keysOf(healthOf(diffOf([two]), `${spec} 「關掉後焦點留在原處」`)), [key])
+  assert.deepEqual(keysOf(healthOf(diffOf([two]), `${spec} 「關掉後焦點留在原處」、${spec} 「另外一種情形是接到下一列」`)), [])
+  // 那一句原本就有,只改了同一行別的句子,或整句搬到別處 → 不算新的;那一句自己改了 → 算
+  assert.deepEqual(keysOf(healthOf(diffOf(['- 連點「刪除」只算一下【AI 推導 2026-01-02】。閘 `y.mjs`。'], [one]))), [])
+  assert.deepEqual(keysOf(healthOf(diffOf(['- 連點「刪除」算兩下【AI 推導 2026-01-02】。閘 `x.mjs`。'], [one]))), [key])
+  const blind = healthOf(null)
+  assert.deepEqual(keysOf(blind), ['defense-health/unmeasured/derived-lines/v'])
+  assert.match(linesOf(blind), /讀不到,不知道有沒有漏登/)
+})
+
+test('起算點:在這條分支上、還沒併進 main 才用;否則從跟 main 分開的地方;git 讀不到 = null', () => {
+  const ask = (ancestorOf, ok = true) => { const seen = []; const text = readDerivedLinesDiff((args) => { if (args[0] === 'merge-base') return { ok: ancestorOf.includes(args.at(-1)) }; seen.push(args); return { ok, stdout: 'x' } }); return [text, seen[0].slice(3, -2).length] }
+  assert.deepEqual(ask(['HEAD']), ['x', 2])
+  assert.deepEqual([ask([]), ask(['HEAD', 'origin/main'])], [['x', 1], ['x', 1]])
+  assert.equal(ask(['HEAD'], false)[0], null)
 })
 
 test('凍結名單同一個長度第二次出現要重新點名(G-26):main 上早就有的點名不算', () => {
