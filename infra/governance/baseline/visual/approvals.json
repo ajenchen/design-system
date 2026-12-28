@@ -3,13 +3,6 @@
   "kind": "visual-baseline-approvals",
   "approvals": [
     {
-      "file": "calendar-event-team.png",
-      "reviewedAfterSha256": "25746867390fb74f1297b42514ebdcb17ecedec7f7a5747e84ed81f64982db6f",
-      "reviewedBeforeSha256": "d4fbcc137d60acc876239f3cd1027989eedb6644657196de42f47e479aedc035",
-      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
-      "approvedAt": "2026-12-10T19:10:00+08:00"
-    },
-    {
       "file": "calendar-event-publishing.png",
       "reviewedAfterSha256": "ef4d7f9dee8bbfaa4e1bbda3f0c549795c0d9cd0c949f943e0ae3ae8189f6b97",
       "reviewedBeforeSha256": "5274d5a5e9e48076718d36b8a7ab9ea7553b53ae7ab22009eccda5acbec8431e",
@@ -24,23 +17,9 @@
       "approvedAt": "2026-12-10T19:10:00+08:00"
     },
     {
-      "file": "dialog-list-body.png",
-      "reviewedAfterSha256": "d960f93486c40c976cbc739af57b2dc24fbd943db710753869e23550bbb69ebc",
-      "reviewedBeforeSha256": "aea9c8249e8d0f6a836aae1294e2d765617ec7a27189f885422b27278229650e",
-      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
-      "approvedAt": "2026-12-10T19:10:00+08:00"
-    },
-    {
       "file": "dialog-long-content.png",
       "reviewedAfterSha256": "c57386a52c00efad751d73fba61aaee063c8d889bef5766fbc3df87a617bb601",
       "reviewedBeforeSha256": "38f18da60b49f6103093628110323f86c661a74e80a3cb0bc60b8a554e291cd2",
-      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
-      "approvedAt": "2026-12-10T19:10:00+08:00"
-    },
-    {
-      "file": "fileitem-hover-swap.png",
-      "reviewedAfterSha256": "dab01c92b798f720d94bdaa21e1a8cd98fadf7b060c7ced7ddd959a2ac3dc38c",
-      "reviewedBeforeSha256": "3d3aa30a6c9de95eeb5492d83b56a6b04cc4e31a2cee5bf9ad14f577ecab9775",
       "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
       "approvedAt": "2026-12-10T19:10:00+08:00"
     },
@@ -87,29 +66,8 @@
       "approvedAt": "2026-12-10T19:10:00+08:00"
     },
     {
-      "file": "agentpanel-decision-card-open-dark.png",
-      "reviewedAfterSha256": "c302226460e4a508a2c94719ca0649444a18a6713c9089a32d41f2bde54403c3",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:11:18+08:00"
-    },
-    {
-      "file": "agentpanel-decision-card-open.png",
-      "reviewedAfterSha256": "b96cf23b0b731ebdb8614136a1b7388bdf92320d0f3afbb231a2bfe02a35ae41",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:11:18+08:00"
-    },
-    {
       "file": "agentpanel-history-open.png",
       "reviewedAfterSha256": "521317c3fa15b9487f82d36cb94ab453af226078b6037b57221d2a683c52c99f",
-      "reviewedBeforeSha256": null,
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:11:18+08:00"
-    },
-    {
-      "file": "agentpanel-size-matrix.png",
-      "reviewedAfterSha256": "d602c99d021f35b6ce929fd80a0b52825cc007e6d04c09f8e0d4e58cfb4a5da0",
       "reviewedBeforeSha256": null,
       "userVerbatim": "可以改",
       "approvedAt": "2026-12-24T18:11:18+08:00"
@@ -146,13 +104,6 @@
       "file": "avatar-modes.png",
       "reviewedAfterSha256": "62eb7cc96cc99e4a1f9a562420a40cbeec7602fec4d25294722a6a7cceae597a",
       "reviewedBeforeSha256": "7142c6d40d055d76c3c5d710f7e1a36e74af3cb43e6959c9b6c77eeb882bea13",
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
-    },
-    {
-      "file": "badge-placement.png",
-      "reviewedAfterSha256": "3f62eb3bb532160b1137871b00e11e0a87a4d90821ea57fd612f1ca4635e7f2a",
-      "reviewedBeforeSha256": "bfc54f360c0d37b38a4df21accf59dd6ed0021d68f2489b6e0b3877d7679d2f8",
       "userVerbatim": "可以改",
       "approvedAt": "2026-12-24T18:20:44+08:00"
     },
@@ -204,13 +155,6 @@
       "reviewedBeforeSha256": null,
       "userVerbatim": "可以改",
       "approvedAt": "2026-12-24T18:11:18+08:00"
-    },
-    {
-      "file": "chart-bar-chart-revenue.png",
-      "reviewedAfterSha256": "6fb0241d8d4c0c0acfdbc840382de3f55599c3ce100809569e6442dd3d778b18",
-      "reviewedBeforeSha256": "0c26b28dcc5f48efabda56ee0f19865c1380bae8c9a5f088eaa6f18fe4a0fee4",
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
     },
     {
       "file": "coachmark-new-features.png",
@@ -274,20 +218,6 @@
       "reviewedBeforeSha256": "9d015ccc30720a8ed60b384bf2ea758bec2e3cc38ad3d6fad33d28ec1fba8751",
       "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
       "approvedAt": "2026-12-26T21:50:22+08:00"
-    },
-    {
-      "file": "datepicker-range.png",
-      "reviewedAfterSha256": "f00afbb026b50ca083d9991f93bf8555e7682ab139890d4912c38c4ee81ad7a1",
-      "reviewedBeforeSha256": "6e1a9b0805289ecc5e372901da71514671f9730bade235bd46c34a4fb2db6705",
-      "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
-      "approvedAt": "2026-12-26T21:50:22+08:00"
-    },
-    {
-      "file": "datepicker-show-time.png",
-      "reviewedAfterSha256": "de585b628b4b7e27a7ae4df9920c5cff8e8cd7d5d608abc44ba4521d1f9c004d",
-      "reviewedBeforeSha256": "ddb7af232946cbc325e0ef5349edfdf08eadec8b098eec6d392ab6af02345606",
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
     },
     {
       "file": "field-mixed-control-alignment--dark.png",
@@ -367,13 +297,6 @@
       "approvedAt": "2026-12-24T18:20:44+08:00"
     },
     {
-      "file": "item-anatomy-icon-action-decision.png",
-      "reviewedAfterSha256": "bd4564a02f5a2db47bc57490032700c04887c4788962f123068e7efe274f3b71",
-      "reviewedBeforeSha256": "9b4020b87d02bce5daf5ed31423667463db90a6a7887c2b850eebb6a1a7895e5",
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
-    },
-    {
       "file": "item-anatomy-inspector.png",
       "reviewedAfterSha256": "6d895b43473f418ca0173ba456abf77bd7829de336bfc5f81d8ea1c8f73f5f18",
       "reviewedBeforeSha256": "d35c4f9e798aebbd956b2ea31066668f664e6c318aecfcf66f861dc45a2f516a",
@@ -433,13 +356,6 @@
       "file": "scrollarea-vertical-issue-list.png",
       "reviewedAfterSha256": "3c35594dcafa7417db11ac9af73ca2986eb9a667d81287569c6811137730cb2b",
       "reviewedBeforeSha256": "d7d7f9c576914b1ae716bce65db2b9e20e7dfde172bd0c422085c2430fc94bad",
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
-    },
-    {
-      "file": "segmentedcontrol-default.png",
-      "reviewedAfterSha256": "758dfa5dad8281f402547e6c7232c7e20e4b0d585778c91ef16533f197e15ded",
-      "reviewedBeforeSha256": "5d70c64cfc47a6072db5d3e91dbbceb1ab0f8490896687d6e2a91c5b977e3782",
       "userVerbatim": "可以改",
       "approvedAt": "2026-12-24T18:20:44+08:00"
     },
@@ -610,6 +526,494 @@
       "reviewedBeforeSha256": "8044bfc5bdad97ff4841770b4d0e5c0c16b36a8d15ff13c56b7f5099590eba11",
       "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
       "approvedAt": "2026-12-26T21:50:22+08:00"
+    },
+    {
+      "file": "accordion-faq.png",
+      "reviewedAfterSha256": "c6597afda7fc6f96233fafccb4ded7a939bb520ab1132d4a53f97fea48a133c2",
+      "reviewedBeforeSha256": "c7c5bab69be29750cd111af70808c73c8197eead26690665fba10ae141fc54a3",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "拿掉「企業方案支援 SSO 嗎」這一題,問號改成全形(原因:範例改寫,accordion.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "agentpanel-decision-card-open-dark.png",
+      "reviewedAfterSha256": "b8f88f6632cf25c14c085c99ec1ba8e661c8da44920720e4142e2a6371e8096d",
+      "reviewedBeforeSha256": "c302226460e4a508a2c94719ca0649444a18a6713c9089a32d41f2bde54403c3",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "字的邊緣畫法不同,位置與顏色一樣(原因:舊標準圖拍得比 0.1.0-beta.167 早;0.1.0-beta.167 與現在的元件拍出來逐點相同)"
+    },
+    {
+      "file": "agentpanel-decision-card-open.png",
+      "reviewedAfterSha256": "44a9fc643330b4fc48775a11bda8240a6bbb27d75816cbf4e78e749c414a6077",
+      "reviewedBeforeSha256": "b96cf23b0b731ebdb8614136a1b7388bdf92320d0f3afbb231a2bfe02a35ae41",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "字的邊緣畫法不同,位置與顏色一樣(原因:舊標準圖拍得比 0.1.0-beta.167 早;0.1.0-beta.167 與現在的元件拍出來逐點相同)"
+    },
+    {
+      "file": "agentpanel-size-matrix.png",
+      "reviewedAfterSha256": "46a9181d2503e6618bcff34b71200017c7154a9522f2c7cb96cf980f908fbe25",
+      "reviewedBeforeSha256": "d602c99d021f35b6ce929fd80a0b52825cc007e6d04c09f8e0d4e58cfb4a5da0",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "數值後面加上 px,表格上面多一句說明,標題列高與內距只列目前的數值(原因:範例改寫,agent-panel.anatomy.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "alert-corner-action-group.png",
+      "reviewedAfterSha256": "8cb2081ece2158eb3a399d5722d61cd0f50d243644ead19aacd657f4b5f119f8",
+      "reviewedBeforeSha256": "339d92666090674eb6bb0c31e15f437d1cb2ed34da8fa641f91b0dae0686f070",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "通知的圖示從空心改成實心。範例也從警告換成一般通知,所以顏色跟字都不同(原因:狀態圖示改成實心,BL-993,c31c1d5e1)"
+    },
+    {
+      "file": "alert-with-description.png",
+      "reviewedAfterSha256": "f79e3cea099f511b280fcc0486ceacfae102be7e9884811d9034bcd8a24ac3ae",
+      "reviewedBeforeSha256": "1494052e63c57c9abccb3213c2f499ddc117ac34a089c026d8d6e132eb753045",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "通知的圖示從空心改成實心。範例的字也換了(原因:狀態圖示改成實心,BL-993,c31c1d5e1)"
+    },
+    {
+      "file": "appshell-overview.png",
+      "reviewedAfterSha256": "7e6410f41443a98f69ccbec2073ab2aa39f350048921271716e97a1489047bdb",
+      "reviewedBeforeSha256": "600c4dc08746c58d931adf5d86a53436ff9c3f561869a63827971787bbe6aaf0",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "表格列上下差約 1 點。已發布的上一版就是這樣(原因:舊標準圖拍得比 0.1.0-beta.167 早;0.1.0-beta.167 與現在的元件拍出來逐點相同)"
+    },
+    {
+      "file": "badge-placement.png",
+      "reviewedAfterSha256": "aa27b1cce7c3262a498ea10ffa298822e425fcd7940219ce063b721510fb5180",
+      "reviewedBeforeSha256": "3f62eb3bb532160b1137871b00e11e0a87a4d90821ea57fd612f1ca4635e7f2a",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "圓圈裡的數字往下約 1 點,跟已發布的上一版位置一樣(原因:10px 小數字位置回到 0.1.0-beta.167,0e6cdeee1)"
+    },
+    {
+      "file": "button-dismiss-hover-state.png",
+      "reviewedAfterSha256": "747a25af6206c592b4c7684b3ac02f32098648503d3bf49c9b7c38b0ff16d726",
+      "reviewedBeforeSha256": "2a9f9c2f141304d56f623247b8df2ac8ddd002f80b95cb33ee3a7d6468158e13",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "換成正式的通知元件:灰底、寬度照內容;字換了,提示字是「關閉通知」(原因:範例改寫,button.stories.tsx;提交 8a968b429、68cddb65d、c31c1d5e1)"
+    },
+    {
+      "file": "button-icon-only.png",
+      "reviewedAfterSha256": "6c48c871419ff6775df5236b175091103984218857cdded0dc7ceb853a307098",
+      "reviewedBeforeSha256": "8b1b81f35588cc21e2ddd33b41e2da54882a48b3c0c0e70fdf3bc5c4948d0789",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "每一排跟上面說明的距離變近(原因:範例改寫,button.stories.tsx;提交 8a968b429、68cddb65d、c31c1d5e1)"
+    },
+    {
+      "file": "calendar-event-team.png",
+      "reviewedAfterSha256": "ec516940f3333888aed68834d9cdac5442fe5c2976501cfcdf8f986b261359b0",
+      "reviewedBeforeSha256": "25746867390fb74f1297b42514ebdcb17ecedec7f7a5747e84ed81f64982db6f",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "週末的會議挪到平日(原因:範例改寫,calendar.stories.tsx;提交 f5d627852、accbcf09a、9ceefb9f0、63a3fe459、54a9270dc、94eb39f32、c31c1d5e1)"
+    },
+    {
+      "file": "carousel-gallery.png",
+      "reviewedAfterSha256": "c4d570d0ec041e5336709aa8dbfd764e4378d30c60fbb23c943f8b030e112ee0",
+      "reviewedBeforeSha256": "30fe94f23bfd2845546bbe81924fbcb705197d3c9deb94208a0080a121b46d10",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "三個小圓點亮了一點點。看得出來的是範例:商品名稱與價格靠近一點,按鈕跟著往下(原因:沒選到的小圓點換成次要文字色,BL-841,c31c1d5e1)"
+    },
+    {
+      "file": "carousel-hero.png",
+      "reviewedAfterSha256": "d08626643e596a70cedef265171b0c59f044fcaf61e0104764d9032422a31f16",
+      "reviewedBeforeSha256": "7aa346280778baca5f81629a96a7bfbc5d5e94a5a8200120a047601b673495fe",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "三個小圓點亮了一點點(原因:沒選到的小圓點換成次要文字色,BL-841,c31c1d5e1)"
+    },
+    {
+      "file": "chart-bar-chart-revenue.png",
+      "reviewedAfterSha256": "758a231c84b972f974c658b836806049eae5c080fbec5e0620358446af495353",
+      "reviewedBeforeSha256": "6fb0241d8d4c0c0acfdbc840382de3f55599c3ce100809569e6442dd3d778b18",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "座標字換成跟其他次要文字同一個灰,深了一點點(原因:座標字套次要文字色,BL-1293,86e26a6dc)"
+    },
+    {
+      "file": "checkbox-states.png",
+      "reviewedAfterSha256": "0e88fd95e5cda2e10c21c8c4a7caaa5de923eb4eda2013c069676961b0cad6a6",
+      "reviewedBeforeSha256": "c9dbd3fcfd2e74083d66df80865d66b5c8f7dae8026c2dc8dd4793deb2d68694",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "從一排空格子換成「匯出哪些明細」的清單(原因:範例改寫,checkbox.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "combobox-searchable.png",
+      "reviewedAfterSha256": "e21a0882bc36285075cd92ea5201afdcf7c5df53bf2a5b9ac2b5f4129185634e",
+      "reviewedBeforeSha256": "06e6c071abd8f3b255dee481b994b0417649d5ff3379d2f96cea92fe51a03556",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "兩句說明改短,跟欄位靠近一點(原因:範例改寫,combobox.stories.tsx;提交 c96f4590d、c7e7dc27f、c31c1d5e1)"
+    },
+    {
+      "file": "contextmenu-table-rows.png",
+      "reviewedAfterSha256": "3d3647c78cb9b5c354fd0993462c7005a04ccc6e2359176e5307fa849cfc07a4",
+      "reviewedBeforeSha256": "b031be135fd5a735e2a03d4488e5de3abce9b8ccf690da23fc277e0fe5c74ba2",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "金額改成靠右,拿掉 NT$ 後面的空格。列上下差約 1 點,已發布的上一版就是這樣(原因:範例改寫,context-menu.stories.tsx;提交 85d662dff、73930fa9d、d0be5d00e、c31c1d5e1)"
+    },
+    {
+      "file": "datatable-nested-rows-expander-hover-state.png",
+      "reviewedAfterSha256": "ad33f8a5e987c07f4cb7cf68b6dfdeb52a59bd9ccf8167896a91de7e119203b6",
+      "reviewedBeforeSha256": "a0111ab243d904b4bb22a8213b0b179f47ee08198f3e075254dae6606290c228",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "說明的字變淡,位置往下一點。展開箭頭差約 1 點,已發布的上一版就是這樣(原因:範例改寫,data-table.stories.tsx;提交 4c1a8f380、44b8c0c1b、c3655a94e、74ae441b5、ffc02ad27、c7e7dc27f、c31c1d5e1)"
+    },
+    {
+      "file": "datepicker-range.png",
+      "reviewedAfterSha256": "1c33b26d627d54273277533025717f118b10001560c78e419c298136448486d0",
+      "reviewedBeforeSha256": "f00afbb026b50ca083d9991f93bf8555e7682ab139890d4912c38c4ee81ad7a1",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "名稱改成欄位名稱,括號裡的說明移到欄位下面。箭頭間距跟以前相同(原因:範例改寫,date-picker.stories.tsx;提交 14403fc1f、f684b475a、8a968b429、c31c1d5e1)"
+    },
+    {
+      "file": "datepicker-show-time-range.png",
+      "reviewedAfterSha256": "f589a0fa26091810f4dfc2f6e3ec0f988a71b87584f055838a8557be579ca6bf",
+      "reviewedBeforeSha256": "af2ecc7ba1c73858314a53e14681cb4a21da486e627a8475e7478b765f53e166",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "說明換成名稱「活動起訖時間」與下面一行;箭頭左右與圖示的距離改成 8(原因:日期區間三段間距改成欄位共用的 8,BL-1342,cfadf3111)"
+    },
+    {
+      "file": "datepicker-show-time.png",
+      "reviewedAfterSha256": "30a1c176e9e1b0b90d9e48a61051294884b6e3f6cb04b9e8923842e45cf6ffe3",
+      "reviewedBeforeSha256": "de585b628b4b7e27a7ae4df9920c5cff8e8cd7d5d608abc44ba4521d1f9c004d",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "同上,「會議室預約」多了「時間」兩字(原因:範例改寫,date-picker.stories.tsx;提交 14403fc1f、f684b475a、8a968b429、c31c1d5e1)"
+    },
+    {
+      "file": "descriptionlist-user-profile.png",
+      "reviewedAfterSha256": "887212d28f212cf49b656f45fd29126278fa20bdf0fba17a8f79d4207ca84979",
+      "reviewedBeforeSha256": "c88a1ce33da1dd59983411864ae922bd1394396ffbb41c7335ed4f87d632ec3c",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "職稱改中文,拿掉「團隊」這一項,時區的寫法換了(原因:範例改寫,description-list.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "dialog-destructive.png",
+      "reviewedAfterSha256": "e0c7f273e3f29b5310a7a5bbe21d21a091613ecd4c5467031da828e048456950",
+      "reviewedBeforeSha256": "a7d5774ce458ff771dd8b297155abd4751a75041e8491d3bd529696d5a1c42b4",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "入口鈕從紅色換成一般按鈕,紅色只留給確認框裡真的會刪除的那一顆(原因:範例改寫,dialog.stories.tsx;提交 8a968b429、f416c5a4b、ba54cd5bf、f5d627852、c31c1d5e1)"
+    },
+    {
+      "file": "dialog-list-body.png",
+      "reviewedAfterSha256": "a93b484b35517c6543def658a70a5505252b9901c67b6040a97f9eee37bd29bc",
+      "reviewedBeforeSha256": "d960f93486c40c976cbc739af57b2dc24fbd943db710753869e23550bbb69ebc",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "對話框裡的字上下差不到 1 點。看得出來的是範例:人名從 Fiona Lin 換成 Ada Chen(原因:對話框換置中的方式,BL-359,1450ad037)"
+    },
+    {
+      "file": "empty-search-no-results.png",
+      "reviewedAfterSha256": "ddcaad68dec9c0405abef3474f60489207402ef943797880758aaa1e6c67f727",
+      "reviewedBeforeSha256": "a75ffb681b2849e2e1e672e89cb91044030cb33d82abb580e13179b4c65c0d71",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "標題寫出找的是什麼,說明也改寫(原因:範例改寫,empty.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "fileitem-compact.png",
+      "reviewedAfterSha256": "aa2835cde73d262af2851b9ac525dde58678f865ac01576640c2e2851485e1a4",
+      "reviewedBeforeSha256": "536c4ac194aca6903ef4f872f57c0447a438cd78980eb69df34f53f32289c38c",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "成功、失敗的圖示從空心改成實心。範例的檔名也換了(原因:狀態圖示改成實心,BL-993,c31c1d5e1)"
+    },
+    {
+      "file": "fileitem-hover-swap.png",
+      "reviewedAfterSha256": "6aa8ce584fdf13cc052a6c8d5127c6d1a8f114bb36a12eba140c4730c9bbd8e4",
+      "reviewedBeforeSha256": "dab01c92b798f720d94bdaa21e1a8cd98fadf7b060c7ced7ddd959a2ac3dc38c",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "三個地方變了:前面的字換成檔案種類的圖示;成功、失敗的圖示從空心改成實心;卡片外框深了一點(原因:檔案圖示照種類,BL-986;狀態圖示改成實心,BL-993;c31c1d5e1)"
+    },
+    {
+      "file": "fileupload-remove-hover-state.png",
+      "reviewedAfterSha256": "49cab9130c1a53ef6d0a670248b7286027e34b0956f92e3fca25eeffad62e6a2",
+      "reviewedBeforeSha256": "5b7001f2160536e45944cda09458de0e96e7777c2575c6328ce9749d97e3d903",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "傳完後改成灰底的「已上傳」樣子,不再留著綠色進度條(原因:傳完的檔案不留進度條,BL-878,c31c1d5e1)"
+    },
+    {
+      "file": "fileupload-resume-upload.png",
+      "reviewedAfterSha256": "27406987afed65b27fd2e1985a6c706bcbb5707b15d86b84ea124c5581c08b3e",
+      "reviewedBeforeSha256": "ef83beccbb4030c873cc0e4bfda730d998ead7f1d362987721ee18642130139a",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "格式說明改寫(原因:範例改寫,file-upload.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "fileviewer-figma.png",
+      "reviewedAfterSha256": "32c77562b6431c2664f178278ea680ddede7e5a410db82a8c1beebd1a7f72312",
+      "reviewedBeforeSha256": "88bcadc2881419bcc145d74669157fed4958ae3205f736368486caac584c15e7",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "按鈕的字換了(原因:範例改寫,file-viewer.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "fileviewer-gmail.png",
+      "reviewedAfterSha256": "87c5cdf74d0418ed608a8b09740afdb020f8ed2d150096c2cd94a84ff74cd785",
+      "reviewedBeforeSha256": "52a3f2652a48fce9de1d2a87dc6c7dccd8f57e9d81a538cd194f26e8d8994e02",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "按鈕的字換了(原因:範例改寫,file-viewer.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "fileviewer-jira.png",
+      "reviewedAfterSha256": "4f913a756503b46a50793478b9c5c063275037cdb3cd8607cccab1c18f5212e7",
+      "reviewedBeforeSha256": "8b0803fa6bbbc5707c6b621b5c082c872a735be8138317eabe398247fb056593",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "按鈕的字換了(原因:範例改寫,file-viewer.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "fileviewer-open-snapshot.png",
+      "reviewedAfterSha256": "f660a170c4930f12358d701900dfbfe4b51c0114b29047ac0dd968cc1e97b788",
+      "reviewedBeforeSha256": "55a625d346083d86ea53084b181f0cc42b7f5c5b81ce2e29361ddca3a9738fc2",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "檔名前面的圖示改成照檔案種類。右邊「94%」只有字的邊緣畫法不同(原因:檔案圖示照種類,BL-986,c31c1d5e1)"
+    },
+    {
+      "file": "header-with-tabs-overflow-menu.png",
+      "reviewedAfterSha256": "31cd30c1f9b7c4f358dd933700e2f569396351de875ad1c949e701279ae2aa32",
+      "reviewedBeforeSha256": "a691ed71d991139f1520a1cb18dd96a2cafcb74164a7984554a7d15df7503d70",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "最後一個分頁多露出一點,右邊淡掉的範圍變窄。下面的說明文字也換了(原因:放不下的分頁露出多少與淡出範圍,BL-632、BL-637,c31c1d5e1)"
+    },
+    {
+      "file": "header-with-tabs-overflow-scroll.png",
+      "reviewedAfterSha256": "7c4498ca19deb1f871d36ff741a16fc412ea3a7f4113be3b68cbb26c2499f4c9",
+      "reviewedBeforeSha256": "eeb327ef64e1b6da265c972237d7c042a70311b140ec4bc3e139422cfc16d19f",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "最後一個分頁多露出一點,右邊淡掉的範圍變窄。下面的說明文字也換了(原因:放不下的分頁露出多少與淡出範圍,BL-632、BL-637,c31c1d5e1)"
+    },
+    {
+      "file": "header-with-tabs.png",
+      "reviewedAfterSha256": "44e9269e45aeb97c024cb5963806080c05957278cf52404e87e1b0945808b12a",
+      "reviewedBeforeSha256": "b45fb502465067ba78a5bfcd8ddbf0cd64898c644f63029cf85ce1a352c279e0",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "分頁下面兩行說明改寫(原因:範例改寫,header-canonical.stories.tsx;提交 f5d627852、c31c1d5e1)"
+    },
+    {
+      "file": "hovercard-person-profile-card.png",
+      "reviewedAfterSha256": "ff64fff60a61115ef9f5bbecd41f6c09eaffca5439a78dba954f8a3742704ca6",
+      "reviewedBeforeSha256": "8d009d77064c54db9a7c1806fed92dd1a4b33936e72f0599162780b3831cbd76",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "說明拿掉,程式碼審查人改成頭像加名字(原因:範例改寫,hover-card.stories.tsx;提交 7f589dceb、8a968b429、c31c1d5e1)"
+    },
+    {
+      "file": "info-tooltip-metric-label-hover.png",
+      "reviewedAfterSha256": "28f54dc061b6aa58f11cf0646b1c8e913219933300e47e5be9d76a5165397717",
+      "reviewedBeforeSha256": "3757d6c9d071e6e9741141f92bd1d889120c86b2e17057295b368d77b6c6845b",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "提示的字改短,卡片上方留白少一點(原因:範例改寫,info-tooltip.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "info-tooltip-section-heading.png",
+      "reviewedAfterSha256": "16b094853efae7ca5f203a136dc5a2cf912c8e5897db684ec8d4dd0663ed4363",
+      "reviewedBeforeSha256": "e0c4441e446906548eb2286bf3022ac1f86d26ceb527362df230f4585f1c04cc",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "內容從付款方式換成「自動寄送帳單」的開關(原因:範例改寫,info-tooltip.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "item-anatomy-icon-action-decision.png",
+      "reviewedAfterSha256": "dd55e87698c4b8dc7e4db5eac80128dc9b76e260c62dbed16c1afa3ae6402c30",
+      "reviewedBeforeSha256": "bd4564a02f5a2db47bc57490032700c04887c4788962f123068e7efe274f3b71",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "「按鈕」改寫成「圖示按鈕」(原因:範例改寫,item-anatomy.stories.tsx;提交 af7af2638、649795a04、db3c039a3、517251e2d、ffc02ad27、c31c1d5e1)"
+    },
+    {
+      "file": "linkinput-basic.png",
+      "reviewedAfterSha256": "849c35c9b034fd2c8cfbe1353fe875df622d1453d966960e5a32a8fa0a76ec95",
+      "reviewedBeforeSha256": "66a6af95bd855649bd4b06ce94986893e4545b7bda1e9c5bb38d8108bd15888a",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "說明改寫,字變大(原因:範例改寫,link-input.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "notice-deployment.png",
+      "reviewedAfterSha256": "0f771624e642d7cbc123ee22590a607741576fbf0b035b9f4883b401cf65a1b7",
+      "reviewedBeforeSha256": "eef02b4029afb84610aa4bcaad2751e2f5af3a2b4eeedfd6dc5983932d6735f4",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "圖示從空心改成實心。範例的字也換了(原因:狀態圖示改成實心,BL-993,c31c1d5e1)"
+    },
+    {
+      "file": "numberinput-modes.png",
+      "reviewedAfterSha256": "f05129613275964f169fab88feaf9ee7e4bdea8feae7e4e0ac3f873144fcb99b",
+      "reviewedBeforeSha256": "4b51cf6045974a6c2b7895fd69efc30494f5587d915a465367dd652d8f2f7a4e",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "每一段的標題變大(原因:範例改寫,number-input.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "overflowindicator-combobox-tag-overflow.png",
+      "reviewedAfterSha256": "74bca48b7bea9374485032df81c4d064b71944b4f65d39e3197fd09faa477725",
+      "reviewedBeforeSha256": "947b4423c1d0b577eecc459f54c19a41b84f9e9fa047dca6ace01521a8d88616",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "上面的說明換成欄位名稱「任務標籤」(原因:範例改寫,overflow-indicator.stories.tsx;提交 8a968b429、c31c1d5e1)"
+    },
+    {
+      "file": "progressbar-default.png",
+      "reviewedAfterSha256": "8a2c1ee6ba4393c787dc2114fd0fe65951464d89bc7217c9fb54318ce936226d",
+      "reviewedBeforeSha256": "809d307818e4e0d51dc4b7cdfe7bbce22df758abec0d53f10fe9711b614d0e65",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "上面多了「匯出季度報表」這行字(原因:範例改寫,progress-bar.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "rating-in-field.png",
+      "reviewedAfterSha256": "7a10f0c819d8a70f4b8824fc690853b14248de790a4532756535f173eb1adf96",
+      "reviewedBeforeSha256": "bd7d96c10bee1835b449818cf688a4a3e6b47697ec62715363cadc910d88baca",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "沒有外框的卡片,欄位名稱與說明照正式欄位的寫法(原因:範例改寫,rating.stories.tsx;提交 74386d006、c31c1d5e1)"
+    },
+    {
+      "file": "segmentedcontrol-default.png",
+      "reviewedAfterSha256": "6b17353534148c3481abb46fd49b1e3c3276417f49c58b74b7cdd6f41ecce635",
+      "reviewedBeforeSha256": "758dfa5dad8281f402547e6c7232c7e20e4b0d585778c91ef16533f197e15ded",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "圓圈裡的數字往下約 1 點,跟已發布的上一版位置一樣(原因:10px 小數字位置回到 0.1.0-beta.167,0e6cdeee1)"
+    },
+    {
+      "file": "select-modes.png",
+      "reviewedAfterSha256": "4d96649463546b654943f4ca2a7c243cd004fc1e90a1200ccbb9af61f9ab1478",
+      "reviewedBeforeSha256": "71b43113396f84b1c1f07785485b60b4869c0748babf88154a0fefac597f76a6",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "每一段的標題變大(原因:範例改寫,select.stories.tsx;提交 567d773ef、c31c1d5e1)"
+    },
+    {
+      "file": "selectmenu-single-select.png",
+      "reviewedAfterSha256": "f564d03192e363f18aa251a30b1fe5f1d8f5984ffbf5382ee15ca7a4a0dcd29c",
+      "reviewedBeforeSha256": "d52c4535add22a6bb777dc588af9c685af4a501c755a523417db0b408b997ab5",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "上面的說明換成欄位名稱「庫存狀態」(原因:範例改寫,select-menu.stories.tsx;提交 8a968b429、c31c1d5e1)"
+    },
+    {
+      "file": "separator-horizontal.png",
+      "reviewedAfterSha256": "ed558310fc0cacf35ae8bf9d038797cb750897e7ef107d35884e5e73a00bf2c7",
+      "reviewedBeforeSha256": "3604a6f0ae85f7e6ac6487ff1b21003421efb5b9c9fe0577b8287f03312545f9",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "兩項的說明改寫,拿掉「隱私」這一項(原因:範例改寫,separator.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "sidebar-icon-collapse--dark.png",
+      "reviewedAfterSha256": "e5f9d7239a978694c8ac1dacb06da722530166bc7bddffc19459698ce2a4ffa9",
+      "reviewedBeforeSha256": "b9b201d0f0a0e66d60a7abf602fee49ebe0b95ffa8109235fbe49f10426f7596",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "表格底色亮了一階,表格列上下差約 1 點。已發布的上一版就是這樣(原因:舊標準圖拍得比 0.1.0-beta.167 早;0.1.0-beta.167 與現在的元件拍出來逐點相同)"
+    },
+    {
+      "file": "sidebar-icon-collapse.png",
+      "reviewedAfterSha256": "3355e0fc0696041607b3fcdf0ed8ff41b7e17a6a04dd15f20c363f2dfb7881b1",
+      "reviewedBeforeSha256": "20e66fc75818a21f53fe84ba3fc0a1738bffa0fdb790d5e25432237f8c0b438e",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "表格列上下差約 1 點。已發布的上一版就是這樣(原因:舊標準圖拍得比 0.1.0-beta.167 早;0.1.0-beta.167 與現在的元件拍出來逐點相同)"
+    },
+    {
+      "file": "skeleton-document-loading.png",
+      "reviewedAfterSha256": "005eff0be1c01042a4d6326543bbfb6e9b5aa495c3955f89c3d31019945c1280",
+      "reviewedBeforeSha256": "be9617e1f57e0e271bdf798b59904193304dd04c3873a25d878c4e93afd4f415",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "灰條少了幾條(原因:範例改寫,skeleton.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "sortablelist-board-columns.png",
+      "reviewedAfterSha256": "3e11c44ed19c12928dee01a65e709828e7e09c21bca16ce0a97a4d214dc064db",
+      "reviewedBeforeSha256": "287a9e498725e8f5798c07436e0a9d178fcb553fe0464fa76caf71b7d9e3047c",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "改成從按鈕打開的小面板裡,所以多了按鈕、外框與陰影(原因:範例改寫,sortable-list.stories.tsx;提交 5e0c800a2、c31c1d5e1)"
+    },
+    {
+      "file": "sortablelist-project-views.png",
+      "reviewedAfterSha256": "143ff041b98bd7e38402966bb536d4a9b54f7c3f530179d1bc48b15eecd02086",
+      "reviewedBeforeSha256": "44f405faad4dd12993c02d5579d729a29427f01983946672ad62eef729d80fb7",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "改成從按鈕打開的小面板裡,所以多了按鈕、外框與陰影(原因:範例改寫,sortable-list.stories.tsx;提交 5e0c800a2、c31c1d5e1)"
+    },
+    {
+      "file": "sortablelist-with-end-content.png",
+      "reviewedAfterSha256": "be1a7792887baf194a5a34dd8afa35e4164028f1dc21924c0908488411e51873",
+      "reviewedBeforeSha256": "5309d2a9e63f807e2048b0c7d096ba3b088705499c8ef134cb92b595477e44d0",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "改成從按鈕打開的小面板裡,所以多了按鈕、外框與陰影(原因:範例改寫,sortable-list.stories.tsx;提交 5e0c800a2、c31c1d5e1)"
+    },
+    {
+      "file": "tabs-default.png",
+      "reviewedAfterSha256": "cedf07e6b4f543317122986633d1384ca3f623e53569beca48f1dfc11b92511a",
+      "reviewedBeforeSha256": "cab9743db93e487c5ba4b3dcdba5e22438b53e3dfbaad95b9240a0104560b156",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "「通知」的數字從灰底換成藍底,下面的說明也換了(原因:範例改寫,tabs.stories.tsx;提交 5e0c800a2、f5d627852、ffc02ad27、c31c1d5e1)"
+    },
+    {
+      "file": "timepicker-meeting.png",
+      "reviewedAfterSha256": "f0ae99dd6aa4db7c6d755c32227c8cb834c5ebfdf2b55c2d594ad2031c12f04b",
+      "reviewedBeforeSha256": "1ba708c63260f318605e9db50c50ebb46f52ac3320ae2e9e2b27a928c679db23",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "兩個欄位從畫面下方挪到上方(原因:範例改寫,time-picker.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "timepicker-modes.png",
+      "reviewedAfterSha256": "5628915125dde5f6210e67a6b98a1f4377f08448651d8052758f2556960eb659",
+      "reviewedBeforeSha256": "e6963859ac25353739b73445ef44516b97b5556026b20e22d209238b4c94ee7c",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "每一列前面加上狀態名稱,欄位窄一點,空白時的提示字換了(原因:範例改寫,time-picker.anatomy.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "tooltip-default.png",
+      "reviewedAfterSha256": "a13bf1f35587d237bd879be07fe2c2b2721c5074e1f6a8fa7077ea4610d1c4b0",
+      "reviewedBeforeSha256": "278c77f954dc23640f56c5b77f5350956e532b6cc5d8e5b26dbfe1c0264874c2",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "提示的字換了(原因:範例改寫,tooltip.stories.tsx;提交 c31c1d5e1)"
+    },
+    {
+      "file": "treeview-file-browser.png",
+      "reviewedAfterSha256": "41eec1656a43a81b7e71d14b057dd1220401075705551d65768ad45a3035bff6",
+      "reviewedBeforeSha256": "3d5e9982a09eb33eb76237a125d7a4aef53a5f90ab9a375753dc95aa0ff2b82b",
+      "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
+      "approvedAt": "2026-12-28T14:52:16Z",
+      "attributionCause": "一個檔名換成比較長的,看得到截斷(原因:範例改寫,tree-view.stories.tsx;提交 85d662dff、ffc02ad27、c31c1d5e1)"
     }
   ]
 }
