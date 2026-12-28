@@ -400,7 +400,8 @@
  *                      最後一列 → 清單後面那一顆(修前:掉到頁面最外層);人名停不住焦點 → 它後面那一站,從名片開的確認框按取消(那一列還在)→ 對話框本身
  *   E-hovercard-stays-closed  按 Esc 收起名片,0.7 秒內排過的「打開」都不算:滑進名片後、又滑回人名後、Tab 到人名又滑過時按 Esc,以及名片淡出中滑進去 → 都不再自己打開;移開再滑過 → 照樣打開
  *   F-press-no-focus       按鈕按了不給焦點的瀏覽器(Safari;擋掉 mousedown 的移焦點來模擬):按鈕的 onClick 打開 Dialog(當場、晚 300 毫秒)、Popover(掛在錨點)、FileViewer、
- *                      對話框裡再開一個 → 關掉後焦點都回那顆按鈕(修前:掉到頁面最外層、對話框外框);外面那一層自己是一站的 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格
+ *                      對話框裡再開一個 → 關掉後焦點都回那顆按鈕(修前:掉到頁面最外層、對話框外框);外面那一層自己是一站的 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格;
+ *                      文字編輯區裡不搶焦點的按鈕、在編輯區裡按 Ctrl+K → 還給編輯區
  *   F-tab-context-return   在沒選中的分頁上按右鍵,再按 Esc、從選單項開對話框再關、在外面捲動 → 焦點還給那顆分頁,選中的不變;之後按 ←、→、Enter 照平常切換(修前:一關選單就切過去)
  *   F-tab-removed          用右鍵選單刪掉選中的分頁(值給產品管、給 DS 管)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單、或關掉選單後按 Delete 刪掉沒選中的 → 選中的不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉(等伺服器),都一樣,產品同時改選別頁就照產品的、不多通知;選單開著、還沒選,那個分頁就被資料拿掉也一樣;等伺服器回應時使用者走開了,照樣選隔壁;整排清空再填回來不動、整批換成另一組選第一顆、產品在自己的 effect 裡才改選照產品的(修前:焦點掉到頁面本身,方向鍵沒反應、內容空白)
  *   F-tab-press-once       滑鼠點沒選中的分頁、再按 → :`onValueChange` 各通知一次(值給產品管、給 DS 管、產品不肯改)
@@ -3900,7 +3901,7 @@ const MUTANTS = [
     what: '人名停不住焦點就不再往外找(焦點掉到 body)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-focus', 'F-hovercard-row-gone'],
-    apply: (src) => replaceOnce(src, /handFocusTo\(\(target\.tabIndex < 0 && target\.closest<HTMLElement>\('\[tabindex\]'\)\) \|\| target,/, 'handFocusTo(target,'),
+    apply: (src) => replaceOnce(src, /handFocusTo\(\(!isStation\(target\) && target\.closest<HTMLElement>\('\[tabindex\]'\)\) \|\| target,/, 'handFocusTo(target,'),
   },
   {
     id: 'hovercard-dialog-focus-lost',
@@ -3935,7 +3936,7 @@ const MUTANTS = [
     what: '只看焦點在哪,不認剛按、卻沒拿到焦點的那一顆(修前:Safari 上用一般按鈕開的浮層,關掉後焦點回不去)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-press-no-focus'],
-    apply: (src) => replaceOnce(src, /getLastUserInput\(\)\.kind === 'pointer' && !isStation\(now\) && lastPressed\(true, now\) \|\| now/, 'now'),
+    apply: (src) => replaceOnce(src, /getLastUserInput\(\)\.kind === 'pointer' && !isStation\(now\) && lastPressed\(true, now\) \|\| heldFor\(now\)/, 'heldFor(now)'),
   },
   {
     id: 'press-beats-outer-station',
@@ -3950,6 +3951,13 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-press-no-focus'],
     apply: (src) => replaceOnce(src, /\(there && focusAtClick === opener\) \|\| /, ''),
+  },
+  {
+    id: 'editor-not-a-station',
+    what: '沒寫 tabindex 的文字編輯區照瀏覽器回的 -1 當成停不住:在編輯區裡開的對話框關掉後,焦點跑到外面那一層、或編輯區裡的按鈕,接著打字打不進去',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-press-no-focus'],
+    apply: (src) => replaceOnce(src, /!!el && tabIndexOf\(el as HTMLElement\) >= 0/, '(el as HTMLElement)?.tabIndex >= 0'),
   },
   {
     id: 'hovercard-opens-under-still-pointer',
@@ -6704,7 +6712,7 @@ function EmptyPanelScene() {
   const [open, setOpen] = React.useState(false)
   return <div><button type="button" data-open onClick={() => setOpen(true)}>開啟指令面板</button>
     <CommandDialog open={open} onOpenChange={setOpen}><CommandInput data-city="panel" placeholder="搜尋城市" />
-      <CommandEmpty><div style={{ height: 600, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}><p>找不到這個城市</p><button type="button" data-ask>回報給管理員</button></div></CommandEmpty>
+      <CommandEmpty><div style={{ height: 600, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}><p>找不到這個城市</p><button type="button" data-out>回報給管理員</button></div></CommandEmpty>
       <CommandList label="城市"><CommandGroup>{CITIES.map((c) => <CommandItem key={c.value} value={c.label}>{c.label}</CommandItem>)}</CommandGroup></CommandList>
     </CommandDialog></div>
 }
@@ -6931,13 +6939,13 @@ function HoverCardRowsScene({ plain = false }) {
         <ul>{people.map((who) => <li key={who}>
           <HoverCard><HoverCardTrigger asChild><span tabIndex={plain ? undefined : 0} data-person={who}>{who}</span></HoverCardTrigger>
             <HoverCardContent className={HOVER_CARD_SURFACE_CLASS} data-person-card={who}>
-              <Button size="sm" data-card-remove onClick={() => remove(who)}>移出</Button><Button size="sm" data-card-ask onClick={() => setAsking(who)}>移出…</Button><Button size="sm" data-card-act>傳訊息</Button>
+              <Button size="sm" data-card-remove onClick={() => remove(who)}>移出</Button><Button size="sm" data-card-out onClick={() => setAsking(who)}>移出…</Button><Button size="sm" data-card-act>傳訊息</Button>
               <DropdownMenu><DropdownMenuTrigger asChild><Button size="sm" data-card-more>更多</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-menu-remove onSelect={() => remove(who)}>移出</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
             </HoverCardContent></HoverCard>
           <button type="button" data-role-of={who}>權限</button>
         </li>)}</ul>
         <Button data-invite>邀請成員</Button>
-        <Dialog open={asking !== null} onOpenChange={() => setAsking(null)}><DialogContent height="hug" data-ask><DialogHeader><DialogTitle>移出這個人?</DialogTitle></DialogHeader><DialogBody><Button data-ask-yes onClick={() => { remove(asking); setAsking(null) }}>移出</Button></DialogBody></DialogContent></Dialog>
+        <Dialog open={asking !== null} onOpenChange={() => setAsking(null)}><DialogContent height="hug" data-out><DialogHeader><DialogTitle>移出這個人?</DialogTitle></DialogHeader><DialogBody><Button data-out-yes onClick={() => { remove(asking); setAsking(null) }}>移出</Button></DialogBody></DialogContent></Dialog>
       </DialogBody></DialogContent>
     </Dialog></div>
   )
@@ -6952,6 +6960,9 @@ function PressNoFocusScene({ kind }) {
   if (kind === 'viewer') return <>{button}<FileViewer open={open} onOpenChange={setOpen} data-opened files={[{ id: 'a', name: '合約.png', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', mimeType: 'image/png' }]} /></>
   if (kind === 'nested') return <div style={{ height: 40 }}><Dialog open={host} onOpenChange={setHost}><DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>專案成員</DialogTitle></DialogHeader><DialogBody>{button}{dialog}</DialogBody></DialogContent></Dialog></div>
   if (kind === 'moved') return <><div tabIndex={-1} role="group" aria-label="班表" data-station><button type="button" data-press onClick={(event) => { event.currentTarget.parentElement.focus(); setOpen(true) }}>編輯</button></div>{dialog}</>
+  if (kind === 'editor') return <><main tabIndex={-1}><div contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="公告內文" data-station onKeyDown={(event) => { if (event.ctrlKey && event.key === 'k') { event.preventDefault(); setOpen(true) } }}>
+    週五下午停機維護 <span contentEditable={false}><button type="button" data-press onMouseDown={(event) => event.preventDefault()} onClick={() => setOpen(true)}>換圖</button></span></div></main>{dialog}</>
+  if (kind === 'label') return <><button type="button" data-press onClick={() => setOpen(true)}><span key={String(open)}>{open ? '編輯中' : '編輯'}</span></button>{dialog}</>
   if (kind === 'station') return <><div tabIndex={0} role="group" aria-label="班表" data-station>{button}</div>{dialog}</>
   return <>{button}{dialog}</>
 }
@@ -7006,6 +7017,9 @@ const SCENES = {
   pressStation: () => <PressNoFocusScene kind="station" />,
   pressMoved: () => <PressNoFocusScene kind="moved" />,
   pressHeld: () => <PressNoFocusScene kind="moved" />,
+  pressEditor: () => <PressNoFocusScene kind="editor" />,
+  pressEditorKey: () => <PressNoFocusScene kind="editor" />,
+  pressLabel: () => <PressNoFocusScene kind="label" />,
   tabContext: () => <TabContextScene />,
   tabContextOwn: () => <TabContextScene uncontrolled />,
   tabContextKept: () => <TabContextScene kept />,
@@ -9260,11 +9274,11 @@ async function runChecks(page, only, claim = () => true) {
   const panelHeight = () => page.evaluate(() => document.querySelector('[role="dialog"]').offsetHeight)
   const full = await panelHeight()
   await d.type('沒有這個城市')
-  await waitSel('[data-ask]', '0 筆時的內容沒有出現')
-  const at = await page.evaluate(() => { const r = document.querySelector('[data-ask]').parentElement.getBoundingClientRect(), p = document.querySelector('[role="dialog"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 40, taller: r.height > p.height + 100 } })
+  await waitSel('[data-out]', '0 筆時的內容沒有出現')
+  const at = await page.evaluate(() => { const r = document.querySelector('[data-out]').parentElement.getBoundingClientRect(), p = document.querySelector('[role="dialog"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 40, taller: r.height > p.height + 100 } })
   needs(at.taller, '放的內容沒有比外框高,量不到', at)
   await page.mouse.move(at.x, at.y); await page.mouse.wheel(0, 2000); await d.settle()
-  const askShown = await page.evaluate(() => { const b = document.querySelector('[data-ask]').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('[data-ask]') !== null && b.bottom <= document.querySelector('[role="dialog"]').getBoundingClientRect().bottom })
+  const askShown = await page.evaluate(() => { const b = document.querySelector('[data-out]').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('[data-out]') !== null && b.bottom <= document.querySelector('[role="dialog"]').getBoundingClientRect().bottom })
   const empty = { full, now: await panelHeight(), askShown }
   check('V-command-empty', 'contract', '指令面板 0 筆時放了比外框高的說明 → 外框高跟原本一樣,滾輪捲得到最底下的按鈕', empty.now === empty.full && empty.askShown, empty)
   await d.focus('[data-city="panel"]'); await d.press('Escape')
@@ -11925,12 +11939,12 @@ async function runChecks(page, only, claim = () => true) {
     await scene(name); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
     await page.mouse.move(2, 700); await page.hover(`[data-person="${who}"]`); await waitSel('[data-person-card][data-state="open"]', '滑過沒開名片')
     await d.click(`[${press}]`); await then?.()
-    await page.waitForFunction(() => !document.querySelector('[data-person-card], [data-ask], [role="menu"]'), null, { timeout: 3000 }).catch(() => needs(false, `名片、選單或確認框沒收完(${who} / ${press})`))
+    await page.waitForFunction(() => !document.querySelector('[data-person-card], [data-out], [role="menu"]'), null, { timeout: 3000 }).catch(() => needs(false, `名片、選單或確認框沒收完(${who} / ${press})`))
     await d.settle()
     return nowAt()
   }
   const away = async () => { await page.mouse.move(2, 700) }
-  const asked = async (then) => { await waitSel('[data-ask][data-state="open"]', '名片裡的按鈕沒開確認框'); await away(); await page.waitForTimeout(600); await then() } // 固定等待:名片先收完(關閉延遲加淡出)
+  const inConfirm = async (then) => { await waitSel('[data-out][data-state="open"]', '名片裡的按鈕沒開確認框'); await away(); await page.waitForTimeout(600); await then() } // 固定等待:名片先收完(關閉延遲加淡出)
   const drop = (who) => page.evaluate((p) => window.__removePerson(p), who)
   const rowGone = {
     card: await afterRowGone('李美玲', 'data-card-remove'),
@@ -11939,12 +11953,12 @@ async function runChecks(page, only, claim = () => true) {
     others: await afterRowGone('李美玲', 'data-card-act', () => drop('李美玲')),
     fading: await afterRowGone('李美玲', 'data-card-act', async () => { await away(); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await drop('李美玲') }),
     menu: await afterRowGone('李美玲', 'data-card-more', async () => { await waitSel('[role="menu"][data-state="open"]', '名片裡的選單沒開'); await d.click('[data-menu-remove]'); await away() }),
-    ask: await afterRowGone('李美玲', 'data-card-ask', () => asked(() => d.click('[data-ask-yes]'))),
-    askOthers: await afterRowGone('李美玲', 'data-card-ask', () => asked(async () => { await drop('李美玲'); await d.click('[data-ask] button[aria-label="關閉"]') })),
-    askKept: await afterRowGone('李美玲', 'data-card-ask', () => asked(() => d.click('[data-ask] button[aria-label="關閉"]')), 'hoverCardRowsPlain'),
+    dialog: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(() => d.click('[data-out-yes]'))),
+    dialogOthers: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(async () => { await drop('李美玲'); await d.click('[data-out] button[aria-label="關閉"]') })),
+    dialogKept: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(() => d.click('[data-out] button[aria-label="關閉"]')), 'hoverCardRowsPlain'),
   }
   check('F-hovercard-row-gone', 'contract', '對話框裡的人員清單:名片連同那一列一起不見(名片裡、名片的選單、名片開的確認框按「移出」;別人刪掉;正在淡出)→ 焦點到下一個人名,最後一列 → 清單後面那一顆;人名停不住焦點 → 它後面那一站,只是關掉確認框 → 對話框本身',
-    ['card', 'others', 'fading', 'menu', 'ask', 'askOthers'].every((k) => rowGone[k] === '陳大文') && rowGone.last === '邀請成員' && rowGone.plain === '陳大文的權限' && rowGone.askKept === '對話框', rowGone)
+    ['card', 'others', 'fading', 'menu', 'dialog', 'dialogOthers'].every((k) => rowGone[k] === '陳大文') && rowGone.last === '邀請成員' && rowGone.plain === '陳大文的權限' && rowGone.dialogKept === '對話框', rowGone)
   })
 
   await part(STYLED, async () => {
@@ -11967,7 +11981,7 @@ async function runChecks(page, only, claim = () => true) {
     card: await reopens(async () => { await page.hover('[data-card-act]'); await esc() }),
     back: await reopens(async () => { await page.hover('[data-card-act]'); await page.hover(WHO); await esc() }),
     // 兩次計時疊在一起:Tab 到人名,過一會又滑過去;第一次到了、第二次還沒到就按 Esc
-    twice: await reopens(async () => { await page.keyboard.press('Escape') }, async () => { await d.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await page.waitForTimeout(400); await page.hover(WHO); await page.waitForSelector(SHOWN, { timeout: 3000 }).catch(() => {}) }),
+    twice: await reopens(async () => { await page.keyboard.press('Escape') }, async () => { await d.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await page.waitForTimeout(400); await page.hover(WHO); await page.waitForSelector(SHOWN, { timeout: 3000 }).catch(() => {}) }), // 固定等待:Tab 到人名排的那次打開還沒到(0.7 秒),滑鼠再進來
     fading: await reopens(async () => { const at = await page.locator('[data-card-act]').boundingBox(); await page.mouse.move(2, 700); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await page.mouse.move(at.x + 4, at.y + 4); needs(await page.evaluate(() => !!document.querySelector('[data-person-card][data-state="closed"]')), '滑進去時名片已經收完') }),
   }
   check('E-hovercard-stays-closed', 'contract', '滑進名片後、又滑回人名後、Tab 到人名又滑過時按 Esc,以及名片淡出中滑進去 → 名片都不自己再打開(修前 0.7 秒後又打開);移開再滑過 → 照樣打開',
@@ -11983,12 +11997,15 @@ async function runChecks(page, only, claim = () => true) {
   }, on)
   const back = {}
   try {
-    for (const kind of ['Dialog', 'Late', 'Popover', 'Viewer', 'Nested', 'Station', 'Moved', 'Held']) {
-      // Moved、Held = 照常給焦點的瀏覽器:按鈕握著焦點(Held:按之前就握著),產品再把焦點移到包著它的那一格
-      await noFocusOnPress(kind !== 'Moved' && kind !== 'Held')
+    for (const kind of ['Dialog', 'Late', 'Popover', 'Viewer', 'Nested', 'Label', 'Station', 'Moved', 'Held', 'Editor', 'EditorKey']) {
+      // Moved、Held = 照常給焦點的瀏覽器:按鈕握著焦點(Held:按之前就握著),產品再把焦點移到包著它的那一格。
+      // Editor = 文字編輯區裡不搶焦點的按鈕;EditorKey = 在編輯區裡按 Ctrl+K。編輯區沒寫 tabindex,瀏覽器回 -1,但它停得住
+      await noFocusOnPress(!/^(Moved|Held|Editor)/.test(kind))
       await scene(`press${kind}`)
       if (kind === 'Held') await page.focus('[data-press]')
-      await d.click('[data-press]')
+      if (kind.startsWith('Editor')) await page.focus('[data-station]')
+      if (kind === 'EditorKey') await d.press('Control+k')
+      else await d.click('[data-press]')
       const pressed = await page.evaluate(() => document.activeElement.matches('[data-press]'))
       needs(!pressed, '按鈕還是拿到焦點(模擬「按了不給焦點」失效)', { kind })
       const OPENED = kind === 'Viewer' ? '[role="dialog"][data-state="open"]' : '[data-opened][data-state="open"]'
@@ -11999,8 +12016,8 @@ async function runChecks(page, only, claim = () => true) {
       back[kind] = await page.evaluate(() => { const el = document.activeElement; return el === document.body ? 'body' : el.matches('[data-press]') ? '按鈕' : el.matches('[data-station]') ? '外面那一層' : el.outerHTML.slice(0, 60) })
     }
   } finally { await noFocusOnPress(false) }
-  check('F-press-no-focus', 'contract', '按鈕按了不給焦點(Safari):按鈕的 onClick 打開 Dialog(當場、晚一點)、Popover、FileViewer、對話框裡再開一個,Esc 關 → 焦點回那顆按鈕;外面那一層自己是一站 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格',
-    Object.entries(back).every(([kind, at]) => at === (['Station', 'Moved', 'Held'].includes(kind) ? '外面那一層' : '按鈕')), back)
+  check('F-press-no-focus', 'contract', '按鈕按了不給焦點(Safari):按鈕的 onClick 打開 Dialog(當場、晚一點)、Popover、FileViewer、對話框裡再開一個,Esc 關 → 焦點回那顆按鈕;外面那一層自己是一站 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格;文字編輯區裡不搶焦點的按鈕、在編輯區裡按 Ctrl+K → 還給編輯區',
+    Object.entries(back).every(([kind, at]) => at === (/^(Station|Moved|Held|Editor)/.test(kind) ? '外面那一層' : '按鈕')), back)
   })
 
   // 分頁那三段都用
