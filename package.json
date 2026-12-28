@@ -96,6 +96,7 @@
     "test:control-value": "node scripts/gates/browser/control-value-invariant.mjs --selftest",
     "test:unit-test-dom": "node scripts/gates/browser/unit-test-dom-invariant.mjs --selftest",
     "test:hidden-return": "node scripts/gates/browser/hidden-return-invariant.mjs --selftest",
+    "test:hidden-return-views": "node scripts/gates/browser/hidden-return-views-invariant.mjs --selftest",
     "test:modifier-keys": "node scripts/gates/browser/modifier-keys-invariant.mjs --selftest",
     "test:picker-open": "node scripts/gates/browser/picker-open-invariant.mjs --selftest",
     "test:field-group-columns": "node scripts/gates/browser/field-group-columns-invariant.mjs --selftest",

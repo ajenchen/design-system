@@ -239,12 +239,22 @@ export async function closeBrowsersAtExit(browsers, { capMs = BROWSER_CLOSE_CAP_
   return 'exited'
 }
 
+/** 瀏覽器自己的行程編號,從它自己那條連線問來,不會是別人開的瀏覽器。要在送出關閉之前問:送出之後它就不回了。問不到 = null */
+async function browserPid(browser) {
+  try {
+    const { processInfo } = await (await browser.newBrowserCDPSession()).send('SystemInfo.getProcessInfo')
+    return processInfo.find(({ type, id }) => type === 'browser' && id > 1)?.id ?? null
+  } catch { return null }
+}
+
 /**
  * 一支檢查依序開很多次瀏覽器時,**每一輪**的收尾:等它自己關掉,最多等 capMs 就往下走,不結束行程(0.1.0-beta.168)。
  *
  * 為什麼:原因同 closeBrowsersAtExit —— 關不掉的瀏覽器每個要等 30 秒,一輪開一個就多等「輪數 × 30 秒」,撞到夜間的單支上限。
- * 沒關掉的那一個由 Playwright 在 30 秒後強制關;行程先結束的話一起關。
- * 行程的最後一步用 closeBrowsersAtExit:這個函式不結束行程,最後一輪沒關掉時,自然結束的行程仍要等 Playwright 的計時器。
+ * 時限到了還沒關掉 → 直接強制結束那個瀏覽器,Playwright 的 30 秒計時器跟著收掉:不然最後一輪沒關掉時,自然結束的行程會被它撐住
+ *(2026-12-28,GitHub 上每支約多等 30 秒,夜間現況與 `--selftest` 兩個行程各一次,`picker-open` 本機 61 秒、GitHub 127 秒)。
+ * 判定與輸出在這之前都做完了,強制結束不影響結果。問不到行程編號的(連不上)照舊由 Playwright 在 30 秒後強制關。
+ * 同時開好幾個的一起關,一個一個等會把時限乘上個數。
  * close() 丟的錯照原樣往外丟(過了時限才丟的不處理)。
  * 兩面(DS repo 專用):scripts/tests/test-close-browsers-at-exit.mjs。
  * @param {{ close: () => Promise<unknown> } | null | undefined} browser
@@ -253,13 +263,17 @@ export async function closeBrowsersAtExit(browsers, { capMs = BROWSER_CLOSE_CAP_
  */
 export async function closeBrowserBetweenRounds(browser, { capMs = BROWSER_CLOSE_CAP_MS, log = (line) => console.log(line) } = {}) {
   if (!browser) return 'closed'
-  let timer
+  let timer, pid = null
+  const close = async () => { pid = await browserPid(browser); await browser.close(); return 'closed' }
   try {
     const outcome = await Promise.race([
-      browser.close().then(() => 'closed'),
+      close(),
       new Promise((resolveCap) => { timer = setTimeout(() => resolveCap('cap'), capMs) }),
     ])
-    if (outcome === 'cap') log(`· 收尾:這一輪的瀏覽器 ${capMs / 1000} 秒內沒有關掉 —— 不再等,接著往下跑(Playwright 會強制關掉它)`)
+    if (outcome === 'cap') {
+      log(`· 收尾:這一輪的瀏覽器 ${capMs / 1000} 秒內沒有關掉 —— 不再等,${pid ? '強制結束它' : 'Playwright 會強制關掉它'},接著往下跑`)
+      if (pid) try { process.kill(pid, 'SIGKILL') } catch { /* 剛好自己結束了 */ }
+    }
     return outcome
   } finally {
     clearTimeout(timer)

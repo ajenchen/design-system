@@ -104,6 +104,7 @@ export const RANGE_LATEST_LANE = [
   { gate: 'unit-test-dom-invariant.mjs', args: [], strict: '判的是拿掉的功能有沒有人直接呼叫;StrictMode 把同一段 effect 多跑一次,會不會呼叫到不變' },
   // 藏起再打開時自己重捲、重建的是 cmdk、embla、react-zoom-pan-pinch,DS 照它們的時序放回來;新版換了時序這裡先紅(2026-12-27)
   { gate: 'hidden-return-invariant.mjs', args: [], strict: '自己就把一般模式與嚴格模式各量一趟(React 19 開發版)' },
+  { gate: 'hidden-return-views-invariant.mjs', args: [], strict: '同上' },
   { gate: 'field-group-columns-invariant.mjs', args: [], strict: CSS_ONLY },
   { gate: 'i18n-en-us-labels-invariant.mjs', args: [], strict: SERVER_RENDER },
   { gate: 'i18n-labels-override-invariant.mjs', args: [], strict: '判的是每一句文案換不換得掉;字直接從參數畫出來,不靠 ref 或掛載 effect 記的東西' },

@@ -188,6 +188,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     return 1
   } finally {
-    for (const browser of browsers) await closeBrowserBetweenRounds(browser)
+    // 不等它們關完:判定已經印了,下一段開自己的瀏覽器。關不掉的在時限到時各自被強制結束 → 整支最多多等一次時限,不是「段數 × 個數 × 時限」
+    for (const browser of browsers) void closeBrowserBetweenRounds(browser)
   }
 }

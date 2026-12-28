@@ -10,7 +10,7 @@
 // @gate-contract
 //   保證: closeBrowsersAtExit 在瀏覽器關不掉時於 capMs 附近結束行程,判定行與全部輸出都送達、exitCode 原樣;全部關得掉時不強制結束;
 //         呼叫它的閘最外層 catch 不往外丟例外(否則 process.exit 吞掉例外 = exit 0 假綠);
-//         closeBrowserBetweenRounds 每一輪最多等 capMs、不結束行程;關得掉時馬上往下、不留計時器;close() 的錯照樣往外丟
+//         closeBrowserBetweenRounds 每一輪最多等 capMs、不結束行程,還沒關掉的就強制結束它、行程不被撐住;關得掉時馬上往下、不留計時器;close() 的錯照樣往外丟
 //   紅: 改回依序 await close() → 收尾 ≈ 個數 × 卡住時間(對照組);結束前沒等 stdout 寫完 → 結束前一刻寫出的 20MB 少行、判定行不見;exit(0) 寫死 → exitCode 1 變 0;
 //       閘的最外層 catch 又寫回 `throw error` → 靜態掃描指名該檔
 //   綠: 現行實作在時限內結束、3000 行 + 判定行全到、exitCode 1 / 未設各自原樣;對照組(依序 close)≥ 3 × 卡住時間;
@@ -30,12 +30,21 @@ const CAP_MS = 300
 const LINES = 3000
 const BURST = 20_000
 const ROUNDS_FAST_CAP_MS = 20_000
+const ROUNDS_KILL_HANG_MS = 6_000
 
 const FIXTURE = `
+import { spawn } from 'node:child_process'
+const HANG = ${ROUNDS_KILL_HANG_MS}
 import { closeBrowserBetweenRounds, closeBrowsersAtExit } from ${JSON.stringify(LIB)}
 const [mode, code] = process.argv.slice(2)
 // 假瀏覽器:close() 撐著一個沒 unref 的計時器(同 Playwright closeOrKill 的 30 秒賽跑)
 const fake = (ms) => ({ close: () => new Promise((done) => setTimeout(done, ms)) })
+// 有真的行程、問得到編號的假瀏覽器:行程結束 close() 才回來,不然撐到卡住時間(同 closeOrKill)。asked = 不給問編號的對照
+const withProcess = (asked) => {
+  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })
+  return { child, ...(asked ? { newBrowserCDPSession: async () => ({ send: async () => ({ processInfo: [{ type: 'renderer', id: -1 }, { type: 'browser', id: child.pid }] }) }) } : {}),
+    close: () => new Promise((done) => { const timer = setTimeout(() => { child.kill('SIGKILL'); done() }, HANG); child.once('exit', () => { clearTimeout(timer); done() }) }) }
+}
 const hanging = [fake(${HANG_MS}), fake(${HANG_MS}), fake(${HANG_MS})]
 let t0
 process.on('exit', (c) => process.stderr.write('ELAPSED ' + (Date.now() - t0) + ' CODE ' + c + '\\n'))
@@ -65,6 +74,12 @@ else if (mode === 'catch-print') {
   const seen = []
   for (const b of [fake(20), null, fake(20)]) seen.push(await closeBrowserBetweenRounds(b, { capMs: ${ROUNDS_FAST_CAP_MS} }))
   console.log('ROUNDS ' + seen.join(','))
+} else if (mode === 'rounds-kill' || mode === 'rounds-no-pid') {
+  // 最後一輪:三個一起關都關不掉,之後什麼都不做,等行程自然結束
+  const three = [0, 1, 2].map(() => withProcess(mode === 'rounds-kill'))
+  t0 = Date.now()
+  console.log('ROUNDS ' + (await Promise.all(three.map((b) => closeBrowserBetweenRounds(b, { capMs: ${CAP_MS} })))).join(','))
+  process.on('exit', () => console.log('SIGNALS ' + three.map((b) => b.child.signalCode).join(',')))
 } else if (mode === 'rounds-reject') {
   await closeBrowserBetweenRounds({ close: () => Promise.reject(new Error('boom-close')) }, { capMs: ${CAP_MS} }).then(() => console.log('SWALLOWED'), (e) => console.log('REJECTED ' + e.message))
 } else throw new Error('unknown mode ' + mode)
@@ -142,6 +157,18 @@ try {
     assert.doesNotMatch(roundsFast.stdout, /收尾:/)
     assert.ok(roundsFast.elapsed < ROUNDS_FAST_CAP_MS / 2, `行程撐了 ${roundsFast.elapsed}ms —— 時限的計時器沒有清掉`)
     assert.equal(roundsFast.status, 0)
+  })
+  const roundsKill = run('rounds-kill', '1')
+  check(`每一輪的收尾:時限到了強制結束關不掉的瀏覽器,最後一輪的行程不被撐住(實得 ${roundsKill.elapsed}ms,卡住時間 ${ROUNDS_KILL_HANG_MS}ms)`, () => {
+    assert.match(roundsKill.stdout, /ROUNDS cap,cap,cap/, `三個都要等到時限(stderr:${roundsKill.stderr.slice(0, 300)})`)
+    assert.match(roundsKill.stdout, /SIGNALS SIGKILL,SIGKILL,SIGKILL/)
+    assert.ok(roundsKill.elapsed < ROUNDS_KILL_HANG_MS / 2, `行程撐了 ${roundsKill.elapsed}ms —— 還在等關不掉的瀏覽器`)
+    assert.equal(roundsKill.status, 1, `exit ${roundsKill.status},應為 1`)
+  })
+  const roundsNoPid = run('rounds-no-pid', '1')
+  check(`對照組(問不到行程編號 = 改前):最後一輪的行程被撐到卡住時間(實得 ${roundsNoPid.elapsed}ms)`, () => {
+    assert.match(roundsNoPid.stdout, /ROUNDS cap,cap,cap/)
+    assert.ok(roundsNoPid.elapsed >= ROUNDS_KILL_HANG_MS * 0.9, `只花 ${roundsNoPid.elapsed}ms,假瀏覽器沒有撐住行程 —— 量具失效`)
   })
   const roundsReject = run('rounds-reject', 'unset')
   check('每一輪的收尾:close() 丟的錯照樣往外丟,不吞', () => assert.match(roundsReject.stdout, /REJECTED boom-close/))

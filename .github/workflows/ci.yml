@@ -2168,8 +2168,10 @@ jobs:
           npm run test:control-value
           # 按著 Alt、Ctrl、⌘ 的方向鍵不是給元件的(Alt+← 回得了上一頁)
           npm run test:modifier-keys
-          # 整塊內容藏起再打開(React 19 Activity):捲到哪、選到哪一格、停在哪一張都還在
+          # 整塊內容藏起再打開(React 19 Activity):指令清單與下拉選單捲到哪、反白是哪一項都還在
           npm run test:hidden-return
+          # 同上,其他元件捲到哪、選到哪一格、停在哪一張(2026-12-28 從上一支拆出來,單支 180 秒放不下)
+          npm run test:hidden-return-views
           # 有浮層的欄位打開之後:已選的那一項晚到、開關通知、換行時的插入點(同一天從上一支再拆出來,同一個原因)
           npm run test:picker-open
           # 水平欄位組的標籤欄與長字標籤(同上拆出來);量算樣式的時間那一列比的是同一頁兩個列數的倍數,同時跑也不變

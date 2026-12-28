@@ -14,7 +14,7 @@
  *
  * 用法: node scripts/gates/browser/modifier-keys-invariant.mjs [--root=<dir>] [--selftest [--lanes=<n>]](不需要 storybook 建置,只需要 Chromium)
  */
-import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
+import { DEFAULT_BROWSER_LANES, lanesFromArgs } from '../../lib/browser-lanes.mjs'
 import { launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
@@ -266,5 +266,7 @@ MUTANTS.push({ id: 'ctrl-alt-opens', group: 'select', what: '欄位有按 Alt �
 MUTANTS.push({ id: 'days-product-deaf', group: 'days', what: '日期格擋掉之後,產品的 onDayKeyDown 也收不到', file: 'components/DateGrid/date-grid.tsx', red: ['days'],
   apply: (s) => replaceOnce(s, /hasModifier\(e\) \? onDayKeyDown\?\.\([^)]*\)/, 'hasModifier(e) ? undefined') })
 
+/** 平常的兩倍:頁面九成以上的時間在等靜止,不在算。讀的是按鍵之後的結果、不是時間,慢一點也不會讀錯 */
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 2)
 const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-process.exitCode = await runSourceRows({ name: 'modifier-keys', harness: HARNESS, selftest: process.argv.includes('--selftest'), lanes: lanesFromArgs(), launch, rows: [...CELLS.map(row), ...QUICK], mutants: MUTANTS })
+process.exitCode = await runSourceRows({ name: 'modifier-keys', harness: HARNESS, selftest: process.argv.includes('--selftest'), lanes: LANES, launch, rows: [...CELLS.map(row), ...QUICK], mutants: MUTANTS })
