@@ -61,7 +61,7 @@ function ignoringGate(name, code, out) {
  * `baseCode` / `selfCode` 可以是 'instrument'(用真實 StoryRenderInstrumentError 印訊息、exit 2 —— 十支閘的形狀)
  * 或 'missing-build'(呼叫真實 requireStorybookBuild)或 'snapshot-incomplete'(真實 snapshotStorybookStatic 拒絕)。
  */
-function fakeGate(name, { baseCode, baseOut = '', selfCode = 0, selfOut = '', requireArg = null, ignoresSelftest = false, both = null }) {
+function fakeGate(name, { baseCode, baseOut = '', selfCode = 0, selfOut = '', requireArg = null, ignoresSelftest = false, both = null, prelude = '' }) {
   mkdirSync(join(work, 'scripts', 'lib'), { recursive: true })
   const branch = (code, out) => {
     if (code === 'instrument') {
@@ -83,6 +83,7 @@ process.exit(0)`
   }
   if (ignoresSelftest) return ignoringGate(name, baseCode, baseOut)
   writeFileSync(join(work, 'scripts', `${name}.mjs`), `
+${prelude}
 ${requireArg ? `if (!process.argv.includes(${JSON.stringify(requireArg)})) { console.log('✗ 沒收到 ${requireArg}'); process.exit(1) }` : ''}
 ${both ? `if (process.argv.includes('--with-selftest')) { ${branch(both[0], both[1])} }` : ''}
 if (process.argv.includes('--selftest')) {
@@ -251,6 +252,14 @@ const CASES = [
    { baseCode: 1, baseOut: '✗ 不該單獨跑現況', selfCode: 0, selfOut: '✓ selftest' },
    (r) => r.status === 0 && /對照組被抓到.*同一趟/.test(r.out), '同一份現況不量兩遍',
    { options: { once: ['--selftest'] } }],
+  ['閘經共用的 shardFromArgs() 讀分片 → 算有讀',
+   { ...APART_GREEN, prelude: 'const shardFromArgs = () => null; shardFromArgs()' },
+   (r) => r.status === 0 && /對照組被抓到/.test(r.out), '字面上沒有 --shard,參數照樣有用(BL-055)',
+   { options: { once: ['--selftest', '--shard=1/2'] } }],
+  ['提到 shardFromArgs 卻沒呼叫 → 紅,點名 --shard',
+   { ...APART_GREEN, prelude: 'const shardFromArgs = () => null; // shardFromArgs()' },
+   (r) => r.status === 1 && /沒有讀 --shard/.test(r.out) && !/被抓到/.test(r.out), '指定的那一片沒有跑,綠燈是零證據',
+   { options: { once: ['--selftest', '--shard=1/2'] } }],
 ]
 
 CASES.forEach(([name, spec, want, why, run = {}], index) => {

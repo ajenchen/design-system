@@ -7,4 +7,5 @@ import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'
 import { ciShardCount } from '../../../lib/ci-shard-count.mjs'
 
 const GATE = 'scripts/gates/browser/data-table-click-outside-invariant.mjs'
-runGateSelftestMeta(GATE, { once: ['--selftest', `--shard=1/${ciShardCount(GATE)}`] })
+// 切成 PR 片數的兩倍:帶現況的那一片只再裝一道弄壞,留得出夜間單支預算的餘裕
+runGateSelftestMeta(GATE, { once: ['--selftest', `--shard=1/${ciShardCount(GATE) * 2}`] })

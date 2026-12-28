@@ -164,7 +164,8 @@ export function runGateSelftestMeta(gate, { baseArgs, selftestArgs, once } = {})
 
   // 不讀這個參數的閘會把它當沒看到、照現況跑一次就結束碼 0,被讀成「對照組被抓到」(BL-943)
   const source = maskComments(readFileSync(gate, 'utf8'), { path: gate })
-  const reads = (arg) => (arg === '--selftest' ? /selftest/i.test(source) : source.includes(arg)) // 有兩支不分參數、每次都先跑自測,也算
+  // 自測:有兩支不分參數、每次都先跑,也算。分片:多半經共用的 shardFromArgs() 讀,字面上沒有 --shard;只引入、沒呼叫的不算
+  const reads = (arg) => (arg === '--selftest' ? /selftest/i.test(source) : source.includes(arg) || (arg === '--shard' && /\bshardFromArgs\(/.test(source)))
   const both = once ?? (!baseArgs && !selftestArgs && reads('--with-selftest') ? ['--with-selftest'] : null)
   const controlArgs = both ?? selftestArgs ?? ['--selftest']
   const unread = controlArgs.map((arg) => arg.split('=')[0]).filter((arg) => arg.startsWith('--') && !reads(arg))
