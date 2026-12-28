@@ -16,8 +16,9 @@
  *
  * 用法: node scripts/gates/browser/hidden-return-views-invariant.mjs [--root=<dir>] [--selftest [--lanes=<n>]](不需要 storybook 建置,只需要 Chromium)
  */
+import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import { launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
-import { runHiddenReturn, scrollTo, swap, TOP } from '../../lib/hidden-return-rows.mjs'
+import { hiddenReturn, scrollTo, swap, TOP } from '../../lib/hidden-return-rows.mjs'
 
 const IMPORTS = `
 import { AgentConversation, AgentDecisionCard, AgentMessage, AgentPanel, AgentPromptInput, AgentThinking } from '@/design-system/components/AgentPanel/agent-panel'
@@ -120,4 +121,4 @@ const MUTANTS = [
 ]
 
 const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
-process.exitCode = await runHiddenReturn({ name: 'hidden-return-views', imports: IMPORTS, cases: CASES, cells: CELLS, mutants: MUTANTS, selftest: process.argv.includes('--selftest'), launch })
+process.exitCode = await runSourceRows(hiddenReturn({ name: 'hidden-return-views', imports: IMPORTS, cases: CASES, cells: CELLS, mutants: MUTANTS, selftest: process.argv.includes('--selftest'), launch }))

@@ -11,7 +11,6 @@
  */
 import { DEFAULT_BROWSER_LANES, lanesFromArgs } from './browser-lanes.mjs'
 import { InstrumentError, REACT19_TEMPLATE, REACT_DEV_ENV, replaceOnce } from './ds-source-harness.mjs'
-import { runSourceRows } from './ds-source-rows.mjs'
 
 const harness = (imports, cases) => `
 import * as React from 'react'
@@ -84,7 +83,8 @@ export const swap = (pattern, to = '') => (s) => replaceOnce(s, pattern, to)
 
 /** 平常的兩倍:這一支多半在等畫格,8 個瀏覽器在 4 核上負載 3 到 5。讀的是「每一格畫成什麼」、不是時間,慢一點也不會讀錯 */
 const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 2)
-export const runHiddenReturn = ({ name, imports, cases, cells, mutants, selftest, launch }) => runSourceRows({
+/** `runSourceRows` 的參數。由閘自己呼叫 `runSourceRows`:它認 `--root`,最新依賴那一輪(ds-range-latest-root.mjs)看閘檔裡有沒有直接呼叫 */
+export const hiddenReturn = ({ name, imports, cases, cells, mutants, selftest, launch }) => ({
   name, harness: harness(imports, cases), selftest, lanes: LANES, launch,
   resolveFrom: REACT19_TEMPLATE, reactMode: { depEnv: REACT_DEV_ENV, ownsReactMode: true }, rows: cells.map(row),
   mutants: mutants.map(([id, red, what, file, apply]) => { const reds = [red].flat(); return { id: `${id}-again`, group: cells.find((c) => c.id === reds[0]).group ?? reds[0], what, file, red: reds, apply } }),
