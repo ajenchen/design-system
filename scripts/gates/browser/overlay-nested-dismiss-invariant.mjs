@@ -411,8 +411,8 @@ const MUTANTS = [
     id: 'stack-close-reveals-every-layer',
     what: '上面那一層一關就把整頁的 aria-hidden 都拿掉(還被第二層蓋著的第一層與頁面,讀屏又讀得到)',
     file: 'lib/overlay-focus-return.ts',
-    // 只有收起動畫那條路會自己拿 aria-hidden(當下卸掉的由 Radix 照計數撤)→ 只紅開著動畫的那一種寫法
-    expectRed: ['T-nested-cover'],
+    // 只有收起那條路會自己拿 aria-hidden(當下卸掉的由 Radix 照計數撤);減少動態也走那條路(BL-1473:多留看不見的一格)→ 兩種寫法都紅
+    expectRed: ['T-nested-cover', 'T-flat-cover'],
     apply: (src) => replaceOnce(src, /!hiddenBefore\.has\(el\) && !node\.contains\(el\)/, '!node.contains(el)'),
   },
   {
@@ -1365,6 +1365,8 @@ async function runChecks(page) {
   await finish()
 
   // S2:詳情裡的欄位自己開的選單(第三層:錨在詳情裡、詳情錨在清單裡)—— 開它、選一項,清單與詳情都不關
+  // S2、S2b 當作產品把動畫關掉:選完那一下選單當場卸掉,目標不在任何一層裡(減少動態時多留看不見的一格,分不出「按下那一刻」與「判的那一刻」)
+  const atOnce = await page.addStyleTag({ content: '* { animation: none !important }' })
   await nestScene()
   await openDetail()
   if (!(await stillOpenAfterGrace('nest-list'))) {
@@ -1408,6 +1410,7 @@ async function runChecks(page) {
     }
   }
   await finish()
+  await atOnce.evaluate((el) => el.remove())
 
   // S3:點清單的空白 = 詳情的外面 → 只關詳情、清單留著
   await nestScene()
