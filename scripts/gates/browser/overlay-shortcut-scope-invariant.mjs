@@ -1750,7 +1750,8 @@ const MEDIA_MUTANTS = [
   { id: 'viewer-list-held-blank', group: 'viewer-list', what: '產品自己管位置時,最後一個被拿掉就整個不見(修前)', file: VIEWER, red: ['viewer-list-change'],
     apply: (s) => replaceOnce(s, /= clampIndex\(indexProp \?\? \((.*)\), files\)/, '= indexProp ?? clampIndex($1, files)') },
   { id: 'viewer-see-through', group: 'viewer-ground', what: '看不到內容時檢視區沒有底(背後頁面透上來)', file: VIEWER, red: ['viewer-opaque-notice'],
-    apply: (s) => replaceOnce(s, /w-full h-full bg-surface-raised"/, 'w-full h-full"') },
+    // 底有兩層:這裡的 class,與 styles/base.css 認 `data-file-scroll` 給的;只拿掉一層還是不透明
+    apply: (s) => replaceOnce(s, / data-file-scroll="" className="w-full h-full bg-surface-raised"/, ' className="w-full h-full"') },
   { id: 'viewer-arrow-as-blank', group: 'viewer-arrow', what: '箭頭那一塊當成空白處(0.1.0-beta.167)', file: VIEWER, red: ['viewer-arrow-after-fade', 'viewer-arrow-after-fade-wide', 'viewer-arrow-past-end'],
     apply: (s) => replaceOnce(s, /if \(arrow\) \{[\s\S]*?\n {18}\}/, '') },
   { id: 'viewer-faded-ignores-press', group: 'viewer-arrow', what: '淡出的箭頭只擋關閉、不換檔', file: VIEWER, red: ['viewer-arrow-after-fade', 'viewer-arrow-after-fade-wide'],
