@@ -140,7 +140,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer } from '../../lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import {
   EXPECTED_CHANGE_CAP_MS,
   InstrumentError,
@@ -2348,9 +2348,12 @@ const SOURCE_ROWS = [
   { id: 'Q-home-top', group: 'jump', show: 'up-actions', motion: 'no-preference', what: '有換行欄的長表捲到中間、最底,焦點在列上的按鈕,按 Home、Ctrl+Home、⌘↑ → 停在最上面;焦點在格子裡的輸入框時,Home 只把游標移到字的最前面,表不動',
     run: async ({ page, d }) => {
       const seen = []
+      await installPendingTimerLedger(page, { currentDocument: true })
       for (const [from, part] of [['中間', 0.5], ['最底', 1]]) for (const key of ['Home', 'Control+Home', 'Meta+ArrowUp', '輸入框']) {
         await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate(() => window.__show('up-actions')); await d.settle() // 每種都從沒量過的新表開始
-        await page.evaluate((f) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = (box.scrollHeight - box.clientHeight) * f }, part); await d.settle()
+        await page.evaluate((f) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = (box.scrollHeight - box.clientHeight) * f }, part)
+        // 停捲的判定(150ms 的計時器)到了才補滿剩下的列,位置會再補一次:等計時器都到了才算停,不然起點是補之前的
+        await untilSettled(page, `捲到${from}`)
         const was = await page.evaluate((typing) => {
           const box = document.querySelector('[data-datatable-hscroll]'), b = box.getBoundingClientRect(), row = [...box.querySelectorAll('[data-row-index]')].find((el) => { const r = el.getBoundingClientRect(); return r.top > b.top + 60 && r.bottom < b.bottom && el.querySelector('button') })
           const on = typing ? row?.appendChild(Object.assign(document.createElement('input'), { value: '三個字' })) : row?.querySelector('button')
@@ -2793,7 +2796,7 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /store\.seen = cb\.clientHeight \? store\.top = cb\.scrollTop : NaN/, 'store.seen = store.top = cb.scrollTop') },
   { id: 'draft-left-in', group: 'keep', what: '畫完不換回畫面上那一份:那一遍被丟掉時,下一遍從它換過的列與位置接著算(修前)', file: DATA_TABLE, red: ['Q-keep-place-interrupted'], apply: LEAVE_DRAFT },
   { id: 'moved-with-content-counts', group: 'keep', what: '位置跟著內容搬的那一段算成使用者捲的:捲動中篩選就進「快滾時分批補列」,只補幾列(修前)', file: DATA_TABLE, red: ['Q-keep-place-rolling'],
-    apply: (src) => replaceOnce(src, /if \(withContent\) \{/, 'if (false) {') },
+    apply: (src) => replaceOnce(src, /, moved = to - from/, ', moved = 0') },
   { id: 'pulled-to-end-counts', group: 'keep', what: '列變少、瀏覽器把位置收回到底的那一段算成使用者捲的:捲到快到底時篩選就只補幾列(修前)', file: DATA_TABLE, red: ['Q-keep-place-rolling'],
     apply: (src) => replaceOnce(src, /if \(S\.lastRows !== rows\) S\.committedRenderOffset = S\.lastOffset/, '') },
   { id: 'place-kept-in-any-order', group: 'keep', what: '排序、換位時也追著原本那一列跑', file: 'components/DataTable/lib/keep-place.ts', red: ['Q-keep-place-not'],
