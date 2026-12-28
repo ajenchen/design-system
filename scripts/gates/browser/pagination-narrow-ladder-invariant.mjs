@@ -636,7 +636,7 @@ async function measureShown(page, mutate) {
 /** [名稱, 檔, 弄壞, 該紅的開頭, 該紅幾條] */
 const SHOWN = [
   ['分頁列少露鄰近兩頁', 'components/Pagination/pagination.tsx', (src) => replaceOnce(src, /tier < 2 \? SIBLING_COUNT : SIBLING_COUNT_NARROW/, 'SIBLING_COUNT_NARROW'), ['分頁列'], 1],
-  ['麵包屑不認 Fragment 包的(0.1.0-beta.167)', 'components/Breadcrumb/breadcrumb.tsx', (src) => replaceOnce(src, /const childArr = flattenChildren\(children\)/, 'const childArr = React.Children.toArray(children)'), ['麵包屑(用Fragment包)'], 6],
+  ['麵包屑不認 Fragment 包的(0.1.0-beta.167)', 'components/Breadcrumb/breadcrumb.tsx', (src) => replaceOnce(src, /flattenChildren\(children\)\.filter\(isBreadcrumbItem\)/, 'React.Children.toArray(children).filter(isBreadcrumbItem)'), ['麵包屑(用Fragment包)'], 6],
 ]
 // P23:分頁列跟別的東西排在一起、或自己的寬跟著內容走。`side` = 頁碼該站在哪一邊;完整的帶資訊文字與每頁筆數。
 // 每一列都在同樣深的地方:瀏覽器同一輪會補送比較深的尺寸通知,有一列比較淺,別列的「ResizeObserver loop」錯誤就被它蓋掉

@@ -169,7 +169,7 @@ traits:
   一輪 2s linear,值住 `agent-panel.css`);色階=基 fg-muted、亮帶 neutral-6(同一條中性階梯);
   reduced-motion 自停。**完成步驟靜態、色 `text-fg-secondary`**(次要層級,非 muted)。
 - 開合=Radix Collapsible + `disclosureMotion`(`tokens/motion/disclosure-motion.ts`,與 TreeView / Accordion 同一份);收起後保持高度 0 直到卸載;減少動態不播。
-- A11y:標題=button + `aria-expanded`;內文不另設 aria-live(容器已是 live region)。
+- A11y:標題=button + `aria-expanded`;內文不另設 aria-live(容器已是 live region)。回覆完自動收合時焦點還在步驟的連結上 → 標題(同 `../Accordion/accordion.spec.md`「A11y 預設」)。
 
 ### 6. AgentToolbar(訊息工具列)
 

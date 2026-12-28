@@ -9,11 +9,11 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ExternalLink, Calendar } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { HoverCard, HoverCardTrigger, HoverCardContent, HOVER_CARD_SURFACE_CLASS } from './hover-card'
-import { Avatar } from '@/design-system/components/Avatar/avatar'
 import { Button } from '@/design-system/components/Button/button'
 import { DescriptionList, DescriptionItem } from '@/design-system/components/DescriptionList/description-list'
+import { PersonDisplay } from '@/design-system/components/PeoplePicker/person-display'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
-import { SAMPLE_PEOPLE, samplePersonCard } from '@/design-system/stories-helpers/scene/person-card'
+import { SAMPLE_PEOPLE, samplePersonData } from '@/design-system/stories-helpers/scene/person-card'
 import { demoNavigate } from '@/design-system/stories-helpers/scene/demo-actions'
 
 const meta: Meta = {
@@ -38,16 +38,9 @@ export const PersonProfileCard: Story = {
     <DescriptionList className="max-w-xl">
       {/* 「程式碼審查人」是這個值的名稱 → DescriptionItem 的標籤,不手寫一行淡色小字 */}
       <DescriptionItem label="程式碼審查人">
-        {/* 人員頭像一律走 Avatar 的 hoverCard(avatar.spec.md「Avatar HoverCard 原則」;外殼 / 可聚焦 / 主題由 Avatar 內建)。
-            名片走全 DS 同一支建構器與同一份人員名錄(stories-helpers/scene/person-card.tsx;稽核 M041 / 登記簿 B22「所有地方的namecard預設都是秀一樣的資訊的」)——
-            2026-10-28 前這裡自己組一張、多一欄「時區」、三顆動作接空函式 */}
-        <Avatar
-          src={SAMPLE_PEOPLE.ada.avatarSrc}
-          alt={SAMPLE_PEOPLE.ada.name}
-          color="indigo"
-          size={28}
-          hoverCard={samplePersonCard(SAMPLE_PEOPLE.ada)}
-        />
+        {/* 只顯示一個人 = 頭像加名字(people-picker.spec.md「何時不用」);名片由 PersonDisplay 自帶,
+            資料走全 DS 同一份人員名錄(stories-helpers/scene/person-card.tsx) */}
+        <PersonDisplay value={samplePersonData(SAMPLE_PEOPLE.ada)} />
       </DescriptionItem>
     </DescriptionList>
   ),

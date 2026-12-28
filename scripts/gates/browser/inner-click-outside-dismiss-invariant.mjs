@@ -81,6 +81,9 @@
  *        只把 components/ScrollArea/scroll-area.tsx 換回 90891756 那一份 → 紅 [A-delete, A-rename](selftest 綠);
  *        換回 use-truncated.ts 或動畫相關四支 → 仍只紅 [A-delete]。補丁照留:A-rename 的基準列照驗「來源」關,哪天同步重繪回來,
  *        這個突變會多紅 A-rename、「應剛好是」對不上 → 量具不可信,逼人回來看。
+ *        2026-12-28(BL-1450):A-rename 又紅了 —— 同步重繪換成按鈕自己的:可聚焦的停用改成在畫的當下看握不握焦點,按鈕失去焦點就重畫一次。
+ *        二分實證(react 19.3.1、popover 1.5.1、dismissable-layer 1.3.1):改之前的一顆只紅 [A-delete],改的那一顆紅 [A-delete, A-rename];
+ *        把 lib/focusable-disabled.ts 的重畫改成「停用時才畫」→ 一列都不紅。基準照樣全綠:補丁在,使用者看不出差別。
  *   node scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  */
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
@@ -308,7 +311,7 @@ const MUTANTS = [
   { id: 'crumb-tip-router', what: '點全文提示時沒有 preventDefault(React Router 的 Link 照樣換頁)', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-element'],
     apply: (src) => replaceOnce(src, /\n\s*else event\.preventDefault\(\)/, '') },
   { id: 'crumb-link-tip-navigates', what: '一般連結寫法不過濾(0.1.0-beta.167:點全文提示就觸發那一項)', file: 'components/Breadcrumb/breadcrumb.tsx', expectRed: ['B-tip-link'],
-    apply: (src) => replaceOnce(src, /(<LinkElement [^\n]*) onClick=\{props\.onClick && onlyOwnPress\(props\.onClick\)\}/, '$1') },
+    apply: (src) => replaceOnce(src, /<LinkElement \{\.\.\.linkProps\}>/, '<LinkElement {...linkProps} onClick={props.onClick}>') },
   { id: 'header-tip-sorts', what: '點表頭的全文提示也算點標題', file: 'components/DataTable/data-table.tsx', expectRed: ['D-tip-sort'],
     apply: (src) => replaceOnce(src, /pressLandedInDom\(e\) && (?=[^\n]*activateSort\()/, '') },
   { id: 'nav-tip-activates', what: '點側欄項目的全文提示也算點那一項', file: 'components/Sidebar/sidebar.tsx', expectRed: ['N-tip-item'],
@@ -406,9 +409,10 @@ const MUTANTS = [
   { id: 'popover-dropped-press-unguarded', what: 'PopoverContent 不補新版 Radix 弄丟的點外關閉(同一下點擊掛上蓋全頁的對話框 → 「來源」不關)', file: 'components/Popover/popover.tsx',
     // 只有延到 click 才判點外的 Radix + React 19 分得出來:popover 1.1.15 在按下那一刻就判完、React 18 上 1.3.2 也不丟那一下,同一個突變一列都不紅;
     // 範圍內最新版那棵樹(scripts/gates/static/ds-range-latest-root.mjs,popover 1.3.2 / dismissable-layer 1.2.2)上紅這兩列(2026-12-05 BL-261 本機實測);
-    // 2026-12-13 起只紅 A-delete(ScrollArea 不再在掛載當下同步量 → 改名那一下沒有同步重繪、Radix 自己判得到;二分證據見檔頭)
+    // 2026-12-13 起只紅 A-delete(ScrollArea 不再在掛載當下同步量 → 改名那一下沒有同步重繪、Radix 自己判得到;二分證據見檔頭);
+    // 2026-12-28 起兩列都紅(按鈕失去焦點時重畫一次,又有同步重繪;二分證據見檔頭)
     versionDependent: true,
-    expectRed: DROPPED_PRESS_HOLE ? ['A-delete'] : [],
+    expectRed: DROPPED_PRESS_HOLE ? ['A-delete', 'A-rename'] : [],
     apply: (src) => replaceOnce(src, /latest\.current\.onDropped\(press\.event\)/, 'void press') },
 ]
 

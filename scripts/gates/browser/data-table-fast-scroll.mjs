@@ -139,7 +139,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 
 import { tmpdir, cpus, loadavg, platform, release } from 'node:os'
 import { join, dirname, basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, StoryRenderInstrumentError, INSTRUMENT_FAIL_MARKER, untilSettled } from '../../lib/launch-browser.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { dtVisibleBand } from '../../lib/data-table-visible-band.mjs'
@@ -963,7 +963,7 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       perf: Object.fromEntries(['ScriptDuration', 'LayoutCount', 'RecalcStyleCount', 'LayoutDuration', 'TaskDuration'].map((k) => [k, +((m1[k] ?? 0) - (m0[k] ?? 0)).toFixed(3)])),
       profile: prof,
     }
-  } finally { await browser.close() }
+  } finally { await closeBrowserBetweenRounds(browser) }
 }
 
 const line = (r, i) => {
@@ -1278,7 +1278,7 @@ const probePinnedMechanism = async ({ build, base, server }) => {
     const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DPR })
     await openStory(page, `${base}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: 5, notFound: server?.notFound })
     return await page.evaluate(() => { const cb = document.querySelector('[data-datatable-hscroll]'); const left = document.querySelector('[data-datatable-panel="left"]'); return cb && left ? cb.contains(left) : null })
-  } catch (e) { console.log(`   ⚠ G-P 開跑前判定:${build.label} 的 story 開不起來(${String(e.message).split('\n')[0]})—— 機制記為讀不到,判定段逐趟依實際機制判`); return null } finally { await browser.close() }
+  } catch (e) { console.log(`   ⚠ G-P 開跑前判定:${build.label} 的 story 開不起來(${String(e.message).split('\n')[0]})—— 機制記為讀不到,判定段逐趟依實際機制判`); return null } finally { await closeBrowserBetweenRounds(browser) }
 }
 if (MODES.includes('pinned') && REF_LABEL && !SELFTEST && !INJECT_RUNS) {
   const native = new Map()

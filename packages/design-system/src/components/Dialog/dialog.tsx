@@ -19,7 +19,8 @@ import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
 import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
-import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
+import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
@@ -282,19 +283,19 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
   // 還焦點的時機 = 關閉的那一刻,不等 250ms 收起動畫(keyboard-model-canonical.md「關了之後焦點去哪」;待辦總帳 R1b-FN1b):
   // 修前 Esc 之後在收起期間按 Tab,Tab 在淡出的對話框裡走掉、動畫一播完又被 Radix 拉回觸發點(Tab 被吃掉)。同一支 lib 也撤掉
   // 這次開啟加上的 aria-hidden(觸發點不再落在讀屏看不到的區域)、淡出中的內容 inert(lib/overlay-focus-return.ts useExitStartFocusReturn)。
-  // 關閉那一刻的還只接 Radix modal(不是 modal 的只在拿掉前一刻離開):並存(persistentElements,非 modal)的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),提早還會還進 inert 的區域 → 照舊卸載時還。
+  // 關閉那一刻的還只接 Radix modal(不是 modal 的只在拿掉前一刻離開;減少動態時當場拿掉、還焦點):並存(persistentElements,非 modal)的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),提早還會還進 inert 的區域 → 照舊卸載時還。
   // radixDefault = Radix modal 的預設(@radix-ui/react-dialog 1.1.15 dist/index.mjs DialogContentModal:`context.triggerRef.current?.focus()`)。
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: handleCloseAutoFocus,
     onOpenAutoFocus: handleOpenAutoFocus,
-    modal: true,
+    modal,
   })
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus):直接呼叫 `exitFocus.ref(node)` 是物件方法呼叫,
   // react-hooks/exhaustive-deps 要整個 exitFocus 進相依(check:react-hooks 紅);取出來的函式就是同一個參照,行為不變
   const attachExitFocus = exitFocus.ref
   const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     setContentEl(node)
-    attachExitFocus(node, !modal)
+    attachExitFocus(node, !modal && leaveBeforeRemoval)
   }, [modal, attachExitFocus]), ref)
 
   const content = (
@@ -350,9 +351,9 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
       {...props}
       onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
       // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(lib/overlay-modal-mask.ts);使用端的 onPointerDownOutside 先跑。
-      // 並存與 modal={false} 不經這裡(沒有這個遮罩,照上方 keepOpen / 使用端的);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
+      // 並存與 modal={false} 不經這裡(沒有這個遮罩:按下的使用端先跑、常駐區接著由上方 keepOpen 判);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
       {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) }
-        : { onPointerDownOutside: props.onPointerDownOutside ?? keepOpen, onInteractOutside: withToastInteraction(props.onInteractOutside ?? keepOpen) })}
+        : { onPointerDownOutside: (e) => { props.onPointerDownOutside?.(e); keepOpen(e) }, onInteractOutside: withToastInteraction(props.onInteractOutside ?? keepOpen) })}
       // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
       //(改過的欄位 / 就地編輯中 / 格游標 / 拖曳中)且在這一層裡面 → 留給控件、不關;並存時焦點在常駐區(第三個參數)→ 不是這一層的、不關;其餘照舊關閉
       {...withOverlayEscape(onEscapeKeyDown, () => contentEl, insidePersistent)}
@@ -386,7 +387,7 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
     </DialogPortal>
   )
 })
-const DialogContent = /* @__PURE__ */ createDialogContent(useCoexistence, CoexistenceMask)
+const DialogContent = /* @__PURE__ */ outsideWhileOpen(/* @__PURE__ */ createDialogContent(useCoexistence, CoexistenceMask))
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const NO_COEXISTENCE: ReturnType<UseCoexist> = { insidePersistent: () => false, keptOverlayShard: { current: null } }

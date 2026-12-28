@@ -52,7 +52,7 @@ export const Default: Story = {
 /* ── 可直接輸入日期 ── */
 export const TypedInput: Story = {
   name: '可直接輸入日期',
-  parameters: { docs: { description: { story: '預設只能從月曆選日期，要不要開放直接輸入由產品依情境決定。記得日期的人可以直接打，要對照星期就點圖示開月曆。按 Enter 或離開欄位才檢查，少了年份或日期不存在就標成錯誤，原文留著讓人修改。按 Esc 回到原本的日期，月曆開著時第一下先關月曆。' } } },
+  parameters: { docs: { description: { story: '預設只能從月曆選日期，要不要開放直接輸入由產品依情境決定。記得日期的人可以直接打，要對照星期就點圖示開月曆。按 Enter 或離開欄位才檢查，只打月和日會補上今年，日期不存在就標成錯誤，原文留著讓人修改。按 Esc 回到原本的日期，月曆開著時第一下先關月曆。' } } },
   render: () => {
     const [value, setValue] = React.useState('2026-04-02')
     const [showTimeValue, setShowTimeValue] = React.useState('2026-04-02T14:30:00')
@@ -60,7 +60,7 @@ export const TypedInput: Story = {
       <div className="flex flex-col gap-[var(--layout-space-loose)] max-w-md">
         <ExampleGroup>
           <ExampleCaption>
-            到期日可輸入 2026-04-02 或 2026/04/02。
+            到期日可輸入 2026-04-02 或 2026/04/02，只打 4/2 會補上今年。
           </ExampleCaption>
           <DatePicker typeable value={value} onChange={setValue} aria-label="到期日" />
         </ExampleGroup>
@@ -137,7 +137,7 @@ export const RangePicker: Story = {
   render: () => {
     const [range, setRange] = React.useState<[string | null, string | null]>(['2026-04-15', '2026-04-20'])
     return (
-      <FieldGroup className="max-w-md">
+      <div className="flex max-w-md flex-col gap-[var(--layout-space-loose)]">{/* width-container-allow: 只展示單一欄位的兩種狀態(已選好、還空白),各自獨立,不是一張表單(同 file-upload.anatomy.stories.tsx 的狀態對照) */}
         <Field>
           <FieldLabel>來回機票</FieldLabel>
           <DatePicker.Range value={range} onChange={setRange} clearable />
@@ -151,7 +151,7 @@ export const RangePicker: Story = {
             clearable
           />
         </Field>
-      </FieldGroup>
+      </div>
     )
   },
 }

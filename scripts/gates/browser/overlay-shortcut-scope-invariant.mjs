@@ -13,6 +13,7 @@
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#Props 行為 「不能加檔案,清單也沒有移除鈕;`fileActions`(下載、預覽)照舊」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#Arrow Props(API 契約,2026-07-18 決策14) 「換成別的 variant 就照那個 variant 在頁面上的樣子,跟著頁面的深淺色」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#A11y 預設 「**其他本來就用方向鍵的控件也不接手**:單選鈕、滑桿、分頁列、清單、表格、樹、數字調整、選單與下拉的觸發欄位(組合元件的判斷 = 同檔 `nestedCompositeOf`),以及從投影片開出來的浮層;帶 `Ctrl` / `Cmd` / `Alt` 的組合留給瀏覽器(閘:`scripts/gates/browser/overlay-shortcut-scope-invariant.mjs` 原始碼段)。」
+ * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#Props 行為 「不是按 ×、從外面被拿掉的(別人刪了它),焦點接到**下一列本身**,不是它的移除鈕」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「焦點留在原本那一列,焦點離開後清單才變成不能停的」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#四狀態視覺(world-class dropzone 慣例) 「拖著時才變成停用或載入中的,離開或放開之後照樣算結束」
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Status ↔ Action hover-swap（passive → active affordance） 「那顆鈕留在原處(停用的樣子),焦點離開才收」
@@ -55,7 +56,7 @@
  * 原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置):檔案與媒體元件「不搶不屬於自己的東西」——
  *   FileViewer / Carousel 不接手帶修飾鍵的組合、Carousel 不搶投影片裡控件與浮層的方向鍵(carousel.spec.md「A11y 預設」)、
  *   使用者自己改的倍率不被 resize 收回、「符合寬度」只套用一次(file-viewer.spec.md「ImageRenderer 規則」)、
- *   FileUpload 收到產品的處理程式時內建行為照跑、停用時收掉移除鈕、停用時焦點留在那一列、拖著時才停用的外框不亮著、按「重試」後焦點留在那顆鈕、檢視器的換檔箭頭淡出後照樣按得到、
+ *   FileUpload 收到產品的處理程式時內建行為照跑、停用時收掉移除鈕、停用時焦點留在那一列、檔案從外面被拿掉時焦點接到下一列、拖著時才停用的外框不亮著、按「重試」後焦點留在那顆鈕、檢視器的換檔箭頭淡出後照樣按得到、
  *   只有一張的輪播把放外側的箭頭與空位收掉、
  *   檢視器的圖片載入失敗時換成說明、縮圖換成那種檔案的圖示加副檔名,同一個檔案在工具列 / 中間 / 縮圖列與檔案清單是同一顆、
  *   看不到內容時檢視區不透明(背後頁面換顏色,畫面一個像素都不變)、點旁邊不關、圖後面載入後墊白底、
@@ -123,6 +124,10 @@ const Reshown = () => {
 // 操作到一半才停用 / 載入中的上傳欄;按了「重試」就變成傳送中的檔案列
 const UploadHeld = () => { const [own, setOwn] = React.useState<any>({}); w.__own = (next: any) => flushSync(() => setOwn(next))
   return <div style={{ width: 400 }}><FileUpload files={[{ id: 'a', name: '合約.pdf' }, { id: 'b', name: '報價單.pdf' }]} onRemove={log('remove')} {...own} /><button type="button">下一步</button></div> }
+// 三份檔案、每列一顆 ⋯ 選單;window.__own 從外面換清單(不是按 ×)
+const UploadGone = ({ mode }: { mode?: 'readonly' }) => { const [own, setOwn] = React.useState<any>({}); w.__own = (next: any) => flushSync(() => setOwn(next))
+  return <div style={{ width: 400 }}><button type="button">上一步</button><Field mode={mode}><FieldLabel>合約附件</FieldLabel><FileUpload data-t="files" files={['合約', '報價單', '驗收單'].map((name) => ({ id: name, name: name + '.pdf' }))} onRemove={log('remove')}
+    fileActions={(file) => <DropdownMenu><DropdownMenuTrigger asChild><Button iconOnly variant="text" size="xs" startIcon={ChevronLeft} aria-label={'更多 ' + file.name} /></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>下載</DropdownMenuItem></DropdownMenuContent></DropdownMenu>} {...own} /></Field></div> }
 const FileRetry = () => { const [status, setStatus] = React.useState<any>('error'); w.__own = (next: any) => flushSync(() => setStatus(next))
   return <div style={{ width: 400 }}><FileItem name="合約.pdf" status={status} progress={20} onRetry={() => { w.__log.push('retry'); setStatus('uploading') }} /><button type="button">下一步</button></div> }
 const slide = (label: string, child?: React.ReactNode) => <CarouselItem key={label}><p>{label}</p>{child}</CarouselItem>
@@ -190,6 +195,9 @@ const FlowChart = () => {
   const data = { nodes: [{ name: '下單' }, { name: '出貨' }, { name: '退回' }], links: [{ source: 0, target: 1, value: 8 + step }, { source: 0, target: 2, value: 3 }] }
   return <div data-cell="流向" style={{ width: 400 }}><ChartContainer config={{ value: { label: '件數' } }}><Sankey data={data} nodeWidth={24} onMouseEnter={hear} onMouseLeave={hear}><Tooltip /></Sankey></ChartContainer></div>
 }
+const byMonth = (_: any, [item]: any) => item.payload.month
+// 每一筆從左邊一塊連到右邊一塊,兩塊同名
+const flow = (rows: any[]) => ({ nodes: [...rows, ...rows].map((row) => ({ name: row.month })), links: rows.map((row, i) => ({ source: i, target: rows.length + i, value: row.amount })) })
 // 滑鼠停著按左右鍵:提示用 ChartTooltipContent(讀屏念的就是它),w.__left 數產品寫在圖表上的 onMouseLeave
 const KeysCharts = () => {
   const [step, setStep] = React.useState(0); w.__step = (n: number) => flushSync(() => setStep(n)); w.__left ??= 0; w.__keys ??= 0
@@ -201,8 +209,22 @@ const KeysCharts = () => {
     {box('圓餅', <PieChart>{tip}<Pie data={rows} nameKey="month" {...STILL} /></PieChart>)}
     {box('按鍵延後', <LineChart data={rows} throttledEvents="all">{axis}{tip}<Line {...STILL} /></LineChart>)}
     {box('一直開著', <LineChart data={rows}>{axis}<Tooltip defaultIndex={3} isAnimationActive={false} content={<ChartTooltipContent />} /><Line {...STILL} /></LineChart>)}
-    {box('只指單根', <BarChart data={rows}>{axis}<Tooltip shared={false} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={(_, [item]: any) => item.payload.month} />} /><Bar {...STILL} /></BarChart>)}
+    {box('只指單根', <BarChart data={rows}>{axis}<Tooltip shared={false} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><Bar {...STILL} /></BarChart>)}
+    {box('環形,有底色', <RadialBarChart data={rows}><Tooltip shared={false} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><RadialBar background {...STILL} /></RadialBarChart>)}
+    {box('散佈', <ScatterChart><XAxis dataKey="at" type="number" /><YAxis dataKey="amount" type="number" /><Tooltip isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><Scatter data={rows} isAnimationActive={false} /></ScatterChart>)}
+    {box('散佈,有動畫', <ScatterChart><XAxis dataKey="at" type="number" /><YAxis dataKey="amount" type="number" /><Tooltip isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><Scatter data={rows} /></ScatterChart>)}
+    {box('環形,資料帶類別', <RadialBarChart data={rows.map((row) => ({ ...row, className: 'mine' }))}><Tooltip shared={false} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={byMonth} />} /><RadialBar {...STILL} /></RadialBarChart>)}
+    {['桑基圖的方塊', '桑基圖的連線'].map((cell) => <React.Fragment key={cell}>{box(cell, <Sankey data={flow(rows)}><Tooltip isAnimationActive={false} content={<ChartTooltipContent hideLabel nameKey="name" />} /></Sankey>)}</React.Fragment>)}
   </div>
+}
+// 產品滑過時存一個新物件:整張重畫,資料也是新的陣列。w.__in 數被叫幾次
+const StoreChart = ({ cell }: any) => {
+  const [, store] = React.useState<any>(), rows = nth(6), axis = <XAxis dataKey="month" />, hear = { onMouseEnter: () => { w.__in[cell] = (w.__in[cell] ?? 0) + 1; store({}) } }
+  const charts: any = {
+    '折線': () => <LineChart data={rows} {...hear}>{axis}<Tooltip /><Line dataKey="amount" /></LineChart>, '圓餅': () => <PieChart><Tooltip /><Pie data={rows} nameKey="month" dataKey="amount" {...hear} /></PieChart>,
+    '只指單根': () => <BarChart data={rows}>{axis}<Tooltip shared={false} /><Bar dataKey="amount" {...hear} /></BarChart>, '散佈': () => <ScatterChart><XAxis dataKey="at" type="number" /><YAxis dataKey="amount" type="number" /><Tooltip /><Scatter data={rows} {...hear} /></ScatterChart>,
+  }
+  return <div data-cell={cell}><ChartContainer config={CHART_CONFIG}>{charts[cell]()}</ChartContainer></div>
 }
 const KINDS = ${JSON.stringify(FILE_KINDS.map(([name]) => name))}
 const CASES: Record<string, () => React.ReactNode> = {
@@ -266,6 +288,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   },
   'chart-data-swap': () => <SwapData />,
   'chart-keys': () => <KeysCharts />,
+  'chart-store': () => { w.__in = {}; return <div style={{ width: 400 }}>{['折線', '圓餅', '只指單根', '散佈'].map((cell) => <StoreChart key={cell} cell={cell} />)}</div> },
   // 提示的標題:[格, 橫軸的值, 軸];每一格兩張圖,一張不寫 labelFormatter、一張把收到的值照型別寫出來。提示一直開著(defaultIndex)
   'chart-titles': () => <div style={{ width: 400 }}>{TITLES.flatMap(([cell, at, axis]: any) => [undefined, (value: any) => Object.prototype.toString.call(value).slice(8, -1) + ' ' + String(value)].map((labelFormatter: any, i) => {
     const tip = <Tooltip defaultIndex={0} isAnimationActive={false} content={<ChartTooltipContent labelFormatter={labelFormatter} />} />, data = [{ at, amount: 3 }, { at: '後一筆', amount: 5 }]
@@ -287,6 +310,8 @@ const CASES: Record<string, () => React.ReactNode> = {
   'viewer-steps-wide': () => <FileViewer defaultOpen files={['一', '二', '三'].map((n) => image(n, '橫式照片' + n + '.svg', '1600x500'))} aria-label="附件" />,
   'upload-disabled': () => <div style={{ width: 400 }}>{(['field', 'own'] as const).map((who) => <div key={who} data-who={who}><Field disabled={who === 'field'}><FieldLabel>合約附件</FieldLabel><FileUpload disabled={who === 'own' || undefined} files={[{ id: 'a', name: '合約.pdf', size: 1000 }]} onRemove={log('remove ' + who)} fileActions={() => <Button iconOnly variant="text" size="xs" startIcon={ChevronLeft} aria-label="下載 合約.pdf" />} /></Field></div>)}</div>,
   'upload-held': () => <UploadHeld />,
+  'upload-gone': () => <UploadGone />,
+  'upload-gone-readonly': () => <UploadGone mode="readonly" />,
   'file-retry': () => <FileRetry />,
   'viewer-loading': () => <FileViewer defaultOpen files={[image('a', '廠區平面圖.svg', 'pending')]} aria-label="附件" />,
   'viewer-strip': () => <FileViewer defaultOpen showFilmstrip files={[image('a', '廠區平面圖.svg', '1600x900'), image('b', '設備立面圖.svg', '1000x1600')]} aria-label="附件" />,
@@ -661,6 +686,42 @@ const MEDIA_ROWS = [
       if (still !== moved) bad.push(`${cell}${to ? '' : '(換回去)'}:寫「${still}」,滑鼠底下是「${moved}」`)
     }
     return [bad.length === 0, bad.length ? bad.join(';') : '六種換法都對,筆數變多變少都對']
+  } },
+  { id: 'chart-tooltip-item-data', group: 'chart-tooltip-data', show: 'chart-keys', what: '圓餅、只指單根的長條、環形長條(資料帶 `className` 的也是)、散佈、桑基圖的方塊與連線(提示聽的是滑鼠底下那一塊;散佈有動畫、沒有動畫都量):滑鼠不動、換一次到連換三次資料 → 畫完時底下是哪一塊就寫哪一塊,變成空白(環形長條的底色也是)就收掉', run: async ({ page, d }) => {
+    const bad = [], seen = new Set(), CELLS = ['圓餅', '只指單根', '環形,有底色', '散佈', '散佈,有動畫', '環形,資料帶類別', '桑基圖的方塊', '桑基圖的連線']
+    // 等動畫走完:每一塊的位置連續十格沒有再變
+    const drawn = async (at) => { await d.settle(); await page.evaluate(async (at) => { for (let same = 0, was; same < 10; await new Promise(requestAnimationFrame)) { const now = [...document.querySelectorAll(at)].map((piece) => JSON.stringify(piece.getBoundingClientRect())).join(); same = now === was ? same + 1 : 0; was = now } }, at) }
+    for (const cell of CELLS) for (const swaps of [[12], [11, 5], [12, 6, 12]]) {
+      const at = `[data-cell="${cell}"]`, pieces = `${at} ${cell === '桑基圖的連線' ? '.recharts-sankey-link' : ':is(.recharts-pie-sector, .recharts-bar-rectangle, .recharts-radial-bar-sector, .recharts-scatter-symbol, .recharts-sankey-node)'}`, says = async () => (await chartTip(page, cell)).match(/第\d+筆/)?.[0] ?? '沒有提示'
+      await page.mouse.move(-5, 0); await page.evaluate(() => window.__step(6)); await page.locator(`${at} .recharts-surface`).scrollIntoViewIfNeeded(); await drawn(pieces)
+      const [x, y] = await page.evaluate((at) => {
+        const piece = document.querySelectorAll(at)[3], mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }
+        if (!piece.matches('.recharts-radial-bar-sector')) return mid(piece.localName === 'g' ? piece.querySelector('path') : piece)
+        // 環形的一圈中間是空的:停在靠近尾端那一段,圈數變多時底下常常剩別圈的底色
+        const [cx, cy] = mid(piece.ownerSVGElement)
+        for (let turn = 350; turn > 0; turn -= 5) for (let far = 10; far < cy; far += 2) { const x = cx + far * Math.cos(turn * Math.PI / 180), y = cy - far * Math.sin(turn * Math.PI / 180); if ([-2, 0, 2].every((d) => document.elementFromPoint(x + d, y + d) === piece)) return [x, y] }
+      }, pieces)
+      await page.mouse.move(x, y); await d.settle(); if (await says() !== '第4筆') throw new InstrumentError(`${cell}:停在第 4 塊上,提示是「${await says()}」`)
+      for (const [i, to] of swaps.entries()) { // 後面幾次換也不動滑鼠:自動更新的報表就是這樣
+        await page.evaluate((n) => window.__step(n), to); await drawn(pieces); const got = await says()
+        const under = await page.evaluate(([at, x, y]) => [...document.querySelectorAll(at)].findIndex((piece) => piece.contains(document.elementFromPoint(x, y))) + 1, [pieces, x, y])
+        const want = under ? `第${under}筆` : '沒有提示'; seen.add(under ? '別塊' : `${cell}空白`)
+        if (got !== want) bad.push(`${cell},6 → ${swaps.slice(0, i + 1).join(' → ')} 筆:${got},應是「${want}」`)
+      }
+    }
+    // 圓餅換了資料還是滿的一圈,底下不會變成空白
+    const missed = ['別塊', ...CELLS.slice(1).map((cell) => `${cell}空白`)].filter((kind) => !seen.has(kind)); if (missed.length) throw new InstrumentError(`換完滑鼠底下沒有遇過:${missed}`)
+    return [bad.length === 0, bad.length ? bad.join(';') : `${CELLS.length} 種都對`]
+  } },
+  { id: 'chart-tooltip-store', group: 'chart-tooltip-data', show: 'chart-store', what: '滑鼠停著不動、產品在 `onMouseEnter` 存一個新物件(整張重畫,資料也是新陣列):寫在折線圖上的不再被叫;寫在扇形、長條、點上的 40 格畫面裡不超過 60 次(瀏覽器自己每格重送一次,多留半倍);提示都還在', run: async ({ page }) => {
+    const bad = [], frames = (n) => page.evaluate(async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame) }, n), heard = (cell) => page.evaluate((c) => window.__in[c] ?? 0, cell)
+    for (const [cell, piece] of [['折線', '.recharts-line-dot'], ['圓餅', '.recharts-pie-sector path'], ['只指單根', '.recharts-bar-rectangle path'], ['散佈', '.recharts-scatter-symbol path']]) {
+      const at = page.locator(`[data-cell="${cell}"] ${piece}`).nth(2); await page.mouse.move(-5, 0); await page.locator(`[data-cell="${cell}"] .recharts-surface`).scrollIntoViewIfNeeded(); await at.waitFor(); await frames(120)
+      const box = await at.boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await frames(30); const before = await heard(cell); if (!before) throw new InstrumentError(`${cell}:滑進去沒有叫到產品`)
+      await frames(40); const more = await heard(cell) - before, most = cell === '折線' ? 0 : 60
+      if (more > most) bad.push(`${cell}:40 格畫面裡又被叫 ${more} 次`); if (!await chartTip(page, cell)) bad.push(`${cell}:提示不見了`)
+    }
+    return [bad.length === 0, bad.length ? bad.join(';') : '折線 0 次,其他三種 40 格畫面裡不超過 60 次']
   } },
   { id: 'chart-tooltip-stays-closed', group: 'chart-tooltip-closed', show: 'chart-data-swap', what: '提示已經收掉(滑鼠離開、手指點開後碰別的地方)再換資料 → 不自己跑回來;只用鍵盤看資料點時,換資料後留在那一筆', run: async ({ page, d }) => {
     const bad = [], [x, y] = await inChart(page, '折線'), step = async (n) => { await page.evaluate((n) => window.__step(n), n); await d.settle(); return chartTip(page, '折線') }
@@ -1385,11 +1446,29 @@ const MEDIA_ROWS = [
     await d.press('Tab'); const left = await at(), tag = await page.evaluate(() => document.querySelector('[data-file-upload-list]').tagName)
     return [held === 'a' && log === '' && left === '下一步' && tag === 'UL', `焦點 ${held || 'body'}(${name} 是 a)、刪了 ${log || '沒有'}、走到 ${left}、清單 ${tag}`]
   } })),
-  ...[['row-gone', '那一列', [{ id: 'b', name: '報價單.pdf' }]], ['all-gone', '全部的列', []]].map(([id, what, left]) => ({ id: `upload-held-${id}`, group: 'upload-held', show: 'upload-held', what: `焦點那一列握著時,產品拿掉${what}、整欄停用、再放回來 → 清單不能停、不把焦點搶回去`, run: async ({ page, d }) => {
+  ...[['row-gone', '那一列', [{ id: 'b', name: '報價單.pdf' }], 'b,DIV'], ['all-gone', '全部的列', [], ',UL']].map(([id, what, left, want]) => ({ id: `upload-held-${id}`, group: 'upload-held', show: 'upload-held', what: `焦點那一列握著時,產品拿掉${what}、整欄停用、再放回來 → 焦點留在接住它的地方(${id === 'row-gone' ? '下一列' : '拖放區,清單不能停'}),不搶回那一列`, run: async ({ page, d }) => {
     await d.focus('[data-file-upload-row="a"]')
     for (const props of [{ files: left }, { files: left, disabled: true }, { disabled: true }]) { await page.evaluate((p) => window.__own(p), props); await d.settle() }
-    const seen = await page.evaluate(() => [document.querySelector('[data-file-upload-list]')?.tagName ?? '沒有', document.activeElement.tagName].join())
-    return [seen === 'UL,BODY', `清單,焦點 ${seen}`]
+    const seen = await page.evaluate(() => [document.activeElement.getAttribute('data-file-upload-row') ?? (document.activeElement.matches('[data-file-upload-owner]') ? '' : document.activeElement.tagName), document.querySelector('[data-file-upload-list]')?.tagName ?? '沒有'].join())
+    return [seen === want, `焦點,清單 ${seen}`]
+  } })),
+  // 不是按 ×、從外面被拿掉(別人刪了它):落點是列本身 —— 停在 × 上的話,使用者正要按的 Enter 會刪錯檔
+  ...[
+    ['row', '焦點在那一列', '報價單', [], ['合約', '驗收單'], '驗收單'],
+    ['button', '焦點在那一列的移除鈕', '報價單', ['ArrowRight', 'ArrowRight'], ['合約', '驗收單'], '驗收單'],
+    ['last', '拿掉的是最後一列', '驗收單', [], ['合約', '報價單'], '報價單'],
+    ['menu', '那一列的 ⋯ 選單開著', '報價單', ['ArrowRight', 'Enter'], ['合約', '驗收單'], '驗收單'],
+    ['all', '清單清空', '報價單', [], [], '拖放區'],
+    ['readonly', '唯讀(沒有拖放區)、清單清空', '報價單', [], [], '元件外框', 'upload-gone-readonly'],
+    ['elsewhere', '焦點在別處', null, [], ['合約', '驗收單'], '上一步'],
+  ].map(([id, where, from, keys, left, want, show = 'upload-gone']) => ({ id: `upload-gone-${id}`, group: 'upload-gone', show, control: id === 'elsewhere', what: `檔案從外面被拿掉,${where} → 焦點到${want},再按 Enter 不刪別的檔`, run: async ({ page, d }) => {
+    await d.focus(from ? `[data-file-upload-row="${from}"]` : 'button'); for (const key of keys) { await d.press(key); await d.settle() }
+    const before = await page.evaluate(() => document.activeElement.getAttribute('aria-label') ?? document.activeElement.getAttribute('role') ?? document.activeElement.tagName)
+    await page.evaluate((names) => window.__own({ files: names.map((name) => ({ id: name, name: name + '.pdf' })) }), left); await d.settle(); await d.focusStable()
+    const at = await page.evaluate(() => { const el = document.activeElement; if (el === document.body) return '頁面'; return el.getAttribute('data-file-upload-row') ?? (el.matches('[data-file-upload-owner]') ? '拖放區' : el.matches('[data-t="files"]') ? '元件外框' : el.textContent.slice(0, 6) || el.tagName) })
+    if (at !== '拖放區') await d.press('Enter')
+    const removed = await page.evaluate(() => window.__log.join())
+    return [at === want && removed === '', `從 ${before} 到 ${at},刪了 ${removed || '沒有'}`]
   } })),
   ...[['dragleave', 'disabled', '離開'], ['drop', 'loading', '放開']].map(([type, prop, how]) => ({ id: `upload-drag-${prop}`, group: 'upload-held', show: 'upload-held', what: `拖著時才變成 ${prop},${how}後恢復 → 外框不亮著`, run: async ({ page, d }) => {
     await drag(page, 'dragenter'); await d.settle(); const on = await page.getAttribute(dropzone, 'data-state')
@@ -1469,7 +1548,21 @@ const MEDIA_MUTANTS = [
   { id: 'chart-tooltip-title-zero-lost', group: 'chart-tooltip-title', what: '0 當成沒有標題', file: CHART, red: ['chart-tooltip-title'],
     apply: (s) => replaceOnce(s, /\(title == null \|\| title === ''\)/, '!title') },
   { id: 'chart-tooltip-stays', group: 'chart-tooltip-data', what: '換資料後不重算停在哪一格(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-follows-data'],
-    apply: (s) => replaceOnce(s, /return sendMouse\(ref\.current, true, mouse\.last\)/, 'return') },
+    apply: (s) => replaceOnce(s, /sendMouse\(mouse, true\)(?=\n {4}\/\/ 等這一輪)/, 'return') },
+  { id: 'chart-tooltip-item-stays', group: 'chart-tooltip-data', what: '滑鼠底下那一塊被換掉時不替它送「離開」,提示一直寫拿掉的那一塊(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-item-data'],
+    apply: (s) => replaceOnce(s, /\n {6}sendMouse\(mouse, false\)/, '') },
+  { id: 'chart-tooltip-item-once', group: 'chart-tooltip-data', what: '滑鼠真的動了才記底下是哪一塊,圖自己移到滑鼠底下的不記', file: CHART, red: ['chart-tooltip-item-data'],
+    apply: (s) => replaceOnce(s, /host\[on\]\('mouseover', over/, "host[on]('mousemove', over") },
+  { id: 'chart-tooltip-item-again', group: 'chart-tooltip-data', what: '底下還是另一塊也再送一次「進來」,跟瀏覽器自己送的疊在一起', file: CHART, red: ['chart-tooltip-store'],
+    apply: (s) => replaceOnce(s, / \|\| mouse\.on(?= \|\| mouse\.last === mouse\.left\))([^]*?sendMouse\(mouse, false\)\n {6}sendMouse\(mouse, true)\)/, '$1, true)') },
+  { id: 'chart-tooltip-item-any', group: 'chart-tooltip-data', what: '底下一變成空白就替它離開再進來,不看原本是不是停在那一塊上(折線的圓點也算)', file: CHART, red: ['chart-tooltip-store'],
+    apply: (s) => replaceOnce(s, /!was \|\| was\.isConnected \|\| /, '') },
+  { id: 'chart-tooltip-item-ring', group: 'chart-tooltip-data', what: '環形長條的底色也算「那一塊」,底下剩別圈的底色時不收提示', file: CHART, red: ['chart-tooltip-item-data'],
+    apply: (s) => replaceOnce(s, /\[class\$=pie-sector\],\[class\*=bar-sector\]/, '[class$=pie-sector],[class*=-sector]') },
+  { id: 'chart-tooltip-item-classed', group: 'chart-tooltip-data', what: '環形長條只看類別的結尾,資料帶 `className` 的認不出來', file: CHART, red: ['chart-tooltip-item-data'],
+    apply: (s) => replaceOnce(s, /\[class\*=bar-sector\]/, '[class$=bar-sector]') },
+  { id: 'chart-tooltip-item-flow', group: 'chart-tooltip-data', what: '桑基圖的方塊與連線不算「那一塊」,拿掉了提示還在', file: CHART, red: ['chart-tooltip-item-data'],
+    apply: (s) => replaceOnce(s, /,\[class\*=sankey-\]/, '') },
   { id: 'chart-tooltip-own-data-missed', group: 'chart-tooltip-data', what: '只看圖表自己的資料,不看每條線的資料、座標軸的範圍、包成自己的元件的', file: CHART, red: ['chart-tooltip-follows-data'],
     apply: (s) => replaceOnce(s, /sameContent\(was, chart\)/, '(was as any)?.props?.data === (chart as any)?.props?.data') },
   { id: 'chart-tooltip-keys-ignored', group: 'chart-tooltip-keys', what: '滑鼠停著時按左右鍵沒反應(0.1.0-beta.167)', file: CHART, red: ['chart-tooltip-keys', 'chart-tooltip-keys-item', 'chart-tooltip-keys-only'],
@@ -1481,11 +1574,11 @@ const MEDIA_MUTANTS = [
   { id: 'chart-tooltip-keys-tell-leave', group: 'chart-tooltip-keys', what: '替滑鼠送的「離開」也交給產品的 onMouseLeave', file: CHART, red: ['chart-tooltip-keys'],
     apply: (s) => replaceOnce(s, /onMouseLeave: real\((onMouseLeave)\)/, 'onMouseLeave: $1') },
   { id: 'chart-tooltip-keys-once', group: 'chart-tooltip-keys', what: '按過一次就忘掉滑鼠的位置,換資料後再按沒反應', file: CHART, red: ['chart-tooltip-keys', 'chart-tooltip-keys-item', 'chart-tooltip-keys-touch'],
-    apply: (s) => replaceOnce(s, /\n {4}mouse\.left = shown && at/, '\n    mouse.left = null; mouse.last = shown ? undefined : at') },
+    apply: (s) => replaceOnce(s, /\n {4}mouse\.left = shown && mouse\.last/, '\n    mouse.left = null; if (shown) mouse.last = undefined') },
   { id: 'chart-tooltip-keys-item-stuck', group: 'chart-tooltip-keys', what: '按過鍵之後滑鼠再動,不替它送「進來」給底下那一塊', file: CHART, red: ['chart-tooltip-keys-item'],
-    apply: (s) => replaceOnce(s, /if \(mouse\.last === mouse\.left\) sendMouse\(host, true, e, true\); /, '') },
+    apply: (s) => replaceOnce(s, /; if \(back\) sendMouse\(mouse, true, true\)/, '') },
   { id: 'chart-tooltip-keys-plot-only', group: 'chart-tooltip-keys', what: '「進來」只送到圖表那一層', file: CHART, red: ['chart-tooltip-keys-item'],
-    apply: (s) => replaceOnce(s, /under \? document\.elementFromPoint\?\.\(clientX, clientY\) : /, '') },
+    apply: (s) => replaceOnce(s, /piece \? document\.elementFromPoint\?\.\(clientX, clientY\) : /, '') },
   { id: 'chart-tooltip-keys-stop-early', group: 'chart-tooltip-keys', what: '自己送的在圖表那一層就停掉傳遞,底下那一塊收不到', file: CHART, red: ['chart-tooltip-keys-item'],
     apply: (s) => replaceOnce(replaceOnce(s, /else if \(e\.currentTarget === ref\.current\) (?=e\.stop)/, 'else '), /onMouseEnter \|\| onMouseLeave \?/, 'chart ?') },
   { id: 'chart-keyboard-mark-stays', group: 'chart-tooltip-keys', what: '鍵盤停著換資料,標線留在按鍵那一刻的位置(0.1.0-beta.167)', file: CHART, red: ['chart-keyboard-data', 'chart-tooltip-keys-touch'],
@@ -1666,7 +1759,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, /(arrows === 'faded' \? )stepArrowAt\([^)]*\) : undefined/, "$1stageAnyArrow : undefined").replace('const pressStartedOnFadedArrowRef', "const stageAnyArrow = {} as any\n  const pressStartedOnFadedArrowRef").replace('pressStartedOnFadedArrowRef.current === arrow', 'pressStartedOnFadedArrowRef.current') },
   { id: 'viewer-faded-blocks-wheel', group: 'viewer-arrow', what: '淡出的箭頭擋住底下的圖', file: VIEWER, red: ['viewer-arrow-faded-wheel'],
     apply: (s) => replaceOnce(s, /'opacity-0 pointer-events-none'/, "arrows === 'faded' ? 'opacity-0' : 'opacity-0 pointer-events-none'") },
-  { id: 'upload-list-not-held', group: 'upload-held', what: '一停用清單就變成不能停的', file: UPLOAD, red: ['upload-held-row', 'upload-held-button', 'upload-held-window'],
+  { id: 'upload-list-not-held', group: 'upload-held', what: '一停用清單就變成不能停的', file: UPLOAD, red: ['upload-held-row', 'upload-held-button', 'upload-held-window', 'upload-held-row-gone'],
     apply: (s) => replaceOnce(s, / \|\| listHeld\)/, ')') },
   { id: 'upload-list-held-forever', group: 'upload-held', what: '焦點離開後清單還能停', file: UPLOAD, red: ['upload-held-row', 'upload-held-button', 'upload-held-window'],
     apply: (s) => replaceOnce(s, /\n {8}onBlur=\{handleFileListBlur\}/, '') },
@@ -1674,8 +1767,16 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(s, / && !list\.contains\(list\.ownerDocument\.activeElement\)/, '') },
   { id: 'upload-held-no-handoff', group: 'upload-held', what: '移除鈕收走時不接到那一列', file: UPLOAD, red: ['upload-held-button'],
     apply: (s) => replaceOnce(s, /if \(listHeld && list\./, 'if (false && list.') },
-  { id: 'upload-held-row-lost', group: 'upload-held', what: '那一列不在了還當成握著焦點', file: UPLOAD, red: ['upload-held-row-gone', 'upload-held-all-gone'],
+  { id: 'upload-held-row-lost', group: 'upload-held', what: '那一列不在了還當成握著焦點', file: UPLOAD, red: ['upload-held-all-gone'],
     apply: (s) => replaceOnce(s, /\n {4}if \(listHeld && !files.*/, '') },
+  { id: 'upload-gone-no-relay', group: 'upload-gone', what: '檔案從外面被拿掉時不接焦點(修前)', file: UPLOAD, red: ['upload-gone-row', 'upload-gone-button', 'upload-gone-last', 'upload-gone-menu', 'upload-gone-all', 'upload-gone-readonly'],
+    apply: (s) => replaceOnce(s, /if \(!row \|\| !list \|\| !root\) return/, 'if (row) return') },
+  { id: 'upload-gone-to-remove', group: 'upload-gone', what: '落在下一列的移除鈕(再按一下 Enter 就刪錯檔)', file: 'lib/collection-removal-focus.ts', red: ['upload-gone-row', 'upload-gone-button', 'upload-gone-menu'],
+    apply: (s) => replaceOnce(s, /all\.slice\(index \+ 1\)\.find\(canTakeFocus\)/, "all.slice(index + 1).map((r) => r?.querySelector<HTMLElement>('[data-collection-remove]') ?? r).find(canTakeFocus)") },
+  { id: 'upload-gone-menu-late', group: 'upload-gone', what: '從那一列開著的選單不算握著焦點', file: 'lib/collection-removal-focus.ts', red: ['upload-gone-menu'],
+    apply: (s) => replaceOnce(s, /if \(!held\) return/, 'if (!held || held.layers.length > 0) return') },
+  { id: 'upload-gone-no-frame', group: 'upload-gone', what: '沒有拖放區時不接(掉到頁面)', file: UPLOAD, red: ['upload-gone-readonly'],
+    apply: (s) => replaceOnce(s, /canTakeFocus\(owner\) \? owner : focusableContainer\(root\)/, 'owner') },
   { id: 'upload-leave-blocked', group: 'upload-held', what: '停用時不算離開', file: UPLOAD, red: ['upload-drag-disabled'],
     apply: (s) => replaceOnce(s, /(onDragLeave\?\.\(e\)\n)/, '$1          if (isBlocked) return\n') },
   { id: 'upload-drop-blocked', group: 'upload-held', what: '載入中放開不算結束', file: UPLOAD, red: ['upload-drag-loading'],
@@ -1692,7 +1793,7 @@ const MEDIA_MUTANTS = [
     apply: (s) => replaceOnce(replaceOnce(s, /fillY data-file-content=""/, 'fillY'), /description=\{<span role="status">/, 'description={<span role="status" data-file-content="">') },
 ]
 /** 每一組的一列大約幾秒(2026-12-27 本機量的;沒寫的約 1 秒)。只給分片排時間用,不影響判定 */
-const GROUP_SECS = { 'chart-tooltip-title': 2.5, 'chart-tooltip-data': 5, 'chart-tooltip-heard': 8, 'chart-tooltip-keys': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
+const GROUP_SECS = { 'chart-tooltip-title': 2.5, 'chart-tooltip-data': 16, 'chart-tooltip-heard': 8, 'chart-tooltip-keys': 8, 'chart-tooltip-closed': 2.5, wheel: 3.2, 'viewer-arrow': 3.5, centering: 1.9, viewer: 2.3, 'viewer-announce': 8, 'viewer-thumb-source': 2.2, 'file-icon': 2.2 }
 const secs = Object.fromEntries(MEDIA_ROWS.map((row) => [row.id, GROUP_SECS[row.group] ?? 1]))
 const sourceExit = await runSourceRows({ name: 'overlay-shortcut-scope', harness: MEDIA_HARNESS, rows: MEDIA_ROWS, mutants: MEDIA_MUTANTS, selftest: SELFTEST, shard: SHARD, secs, route: mediaPage })
 // --source:只跑原始碼段(不需要 storybook 建置);分片時 storybook 那一段只在第 0 片跑

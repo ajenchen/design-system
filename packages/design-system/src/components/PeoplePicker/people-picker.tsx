@@ -2,6 +2,7 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth } from '@/design-system/components/Field/field-types'
@@ -280,6 +281,10 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
   // SSOT visible count compute via formula primitive + ResizeObserver(multi stack mode 專用)
   const stackContainerRef = React.useRef<HTMLDivElement | null>(null)
   const [stackVisibleCount, setStackVisibleCount] = React.useState<number | undefined>(undefined)
+  // 單選。名字跟名單寫的不同時,選單那一列是名單的名字:點它是換成名單那一筆,不是重選(people-picker.spec.md「邊界案例」)→ 欄位上的人另給一個識別值,由這一層判,Select 不再判。
+  // 清除時 Select 給 '' → 空陣列;不可進 `directory`(會回 '' 字串 = 假人員)。清除後回 placeholder(select.spec.md「Clearable」)
+  const soleKey = selectedKeys[0] ?? ''
+  const pickSole = usePick<string>(directory.personOf(soleKey) === directory.listedOf(soleKey) ? soleKey : `${soleKey}\n`, (key) => onChange?.(key ? [directory.listedOf(key)] : []))
   const stackId = React.useId(), stackCount = selectedKeys.length
   // 編輯中兩個人以上才收頭像(檢視、唯讀由 MultiPersonDisplay 收);0 或 1 個人不收
   const stacks = isMulti && multiDisplay === 'stack' && stackCount > 1 && resolvedMode === 'edit'
@@ -419,15 +424,12 @@ const PeoplePicker = React.forwardRef<HTMLDivElement, PeoplePickerProps | Single
 
   // ── single mode → wraps Select ────────────────────────────────────────────
   if (!isMulti) {
-    // clearable X 清空時 Select emit onChange('') — 空字串必映射為空陣列,
-    // 不可進 `directory.personOf`(fallback 會回 '' 字串 = 假人員)。清除後回 placeholder 態(select.spec.md「Clearable」)。
-    const handleSingleChange = (key: string) => onChange?.(key ? [directory.listedOf(key)] : [])
     return (
       <Select
         ref={ref as React.Ref<HTMLDivElement>}
         {...pickerProps}
         value={selectedKeys[0] ?? null}
-        onChange={handleSingleChange}
+        onChange={pickSole}
         selectedItemRenderer={(opt) => <PersonDisplay value={directory.personOf(opt.value)} size={size} />}
         // **codex P2 forward**:Select 的 DOM 屬性走 allowlist(`Pick<SelectHTMLAttributes>`,
         // 2026-07-14 API 策展 D,見 select.tsx SelectProps docblock),event handler element

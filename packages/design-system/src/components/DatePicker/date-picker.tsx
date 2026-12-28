@@ -23,7 +23,7 @@ import { FieldClearButton } from '@/design-system/components/Field/field-clear-b
 import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { Popover, PopoverTrigger, PopoverAnchor, PopoverContent } from '@/design-system/components/Popover/popover'
+import { Popover, PopoverTrigger, PopoverAnchor, PlainPopoverContent as PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useControllable } from '@/design-system/hooks/use-controllable'
@@ -33,7 +33,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { DateGrid, EMPHASIS_FOCUS_RING_CLASSNAME, RANGE_PREVIEW_ARMED_CLASSNAME, RANGE_PREVIEW_CLASSNAMES, RANGE_TRACK_CLASSNAMES } from '@/design-system/components/DateGrid/date-grid'
 import { computeRangePreview, rangePreviewModifiers } from './range-preview'
 // 合併顯示 + 日期 / 時間的預設寫法 + 打字解析的上下午(DATE-TIME(定)2026-11-26:日期一律補零、時間 12 / 24 跟語系;date-picker.spec.md「格式化」)
-import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, parseShownDate, isDayFirst, monthWordsToEnglish, endsWithMonthWord, ENGLISH_MONTHS, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'
+import { formatDateRange, formatDateRangeEndpoint, DATE_RANGE_DEFAULT_DATE_OPTIONS, resolveDateRangeFormatOptions, parseTimeText, parseShownDate, isDayFirst, isDayFirstNoYear, monthWordsToEnglish, endsWithMonthWord, typedMonth, withThisYear, resolveTimePanelFormat, formatPanelTime, timePlaceholder, type TimePanelFormat } from './range-format'
 // 產品給的日期段寫法(`DateFormatOptions.format`,BL-095):帶時間的值把日期段換成它寫的字,其餘照 Intl 跟語系(date-picker.spec.md「格式化」)
 import { dateSegmentSlotOptions, formatWithDateSegment } from './range-format'
 import { Button } from '@/design-system/components/Button/button'
@@ -163,9 +163,9 @@ function isoToDate(iso: string | null | undefined): Date | undefined {
   return date
 }
 
-/** 同一天、同一個時刻的兩種寫法(有沒有寫秒)算同一個(TimePicker/use-late-pick.ts) */
-const isoKey = (iso: string | null) => String(isoToDate(iso)?.getTime() ?? '')
-const rangeKey = (range: [string | null, string | null]) => range.map(isoKey).join('/')
+/** 欄位上看起來一樣的算同一個:只選日期的比那一天,不寫秒的比到分(TimePicker/use-late-pick.ts) */
+const isoKeyOf = (showTime: boolean, showSeconds: boolean) => (iso: string | null) =>
+  String(isoToDate(iso?.slice(0, !showTime ? 10 : showSeconds ? 19 : 16))?.getTime() ?? iso ?? '')
 
 /** 瀏覽器認月份只看前三個字母:「Juli」「octobre」「Mayo」也讀得懂 */
 const TYPED_MONTH = '((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\\p{L}*)'
@@ -195,7 +195,7 @@ const TYPED_DAY_FIRST = new RegExp(`^(${TYPED_LEADING_TIME}${TYPED_LEAD})(0?[1-9
 
 /**
  * 瀏覽器寬鬆解析的守門:字裡年、月、日三段齊,而且瀏覽器讀回的正是打的那一天 —— 否則 null。
- * 沒有它,缺年的字變 2001 年、「02/30/2026」進位成 3/2、帶時區的字在別的時區差一天,都不會標錯。
+ * 沒有它,只打一段的字會被補成別的日子、「02/30/2026」進位成 3/2、帶時區的字在別的時區差一天,都不會標錯。
  */
 function typedFallbackDate(text: string): Date | null {
   if (/:[6-9]\d/.test(text)) return null // 分、秒越界:「May 20 2026 10:75」瀏覽器會讀成 10:00
@@ -205,8 +205,7 @@ function typedFallbackDate(text: string): Date | null {
     const match = text.match(pattern)
     if (!match) continue
     const part = (key: 'y' | 'm' | 'd') => match[order.indexOf(key) + 1]
-    const monthText = part('m').toLowerCase()
-    const month = /^\d/.test(monthText) ? Number(monthText) - 1 : ENGLISH_MONTHS.indexOf(monthText.slice(0, 3))
+    const month = typedMonth(part('m')) - 1
     // 讀出來不是這個先後的那一天 → 換下一個先後(「60/3/12」是 1960 年)
     if (parsed.getMonth() !== month || parsed.getDate() !== Number(part('d'))) continue
     if (parsed.getFullYear() % 10 ** part('y').length !== Number(part('y'))) continue
@@ -220,12 +219,13 @@ function typedFallbackDate(text: string): Date | null {
  * 或 ISO datetime(YYYY-MM-DDTHH:MM[:SS])。
  *
  * 支援 format:
- *   - `YYYY-MM-DD` / `YYYY/MM/DD` / `YYYY.MM.DD`(ISO + 慣例 separator,明確 parse branch)
+ *   - `YYYY-MM-DD` / `YYYY/MM/DD` / `YYYY.MM.DD` / `YYYY年MM月DD日`(ISO + 慣例 separator,明確 parse branch)
  *   - `YYYY-MM-DD HH:MM[:SS]` / `YYYY-MM-DDTHH:MM[:SS]`(datetime,showTime 才接)
  *   - 時間段也認這個語系的上下午(`YYYY/MM/DD 下午2:30`、`2026/07/05 2:30 PM`):顯示跟語系之後輸入框裡就是這種寫法,
  *     解析交給 range-format.ts `parseTimeText`(上下午的字從 Intl formatToParts 反推,不寫死;DATE-TIME(定)2026-11-26)
  *   - native `Date.parse()` fallback(handle 'Mar 12 2025' 等英文 RFC):
- *     年、月、日三段要齊(`typedFallbackDate`),三段之間用哪種分隔都收;缺一段的字(「7/15」「5」「2026/05」)瀏覽器會自己補,一律不合法
+ *     年、月、日三段要齊(`typedFallbackDate`),三段之間用哪種分隔都收;瀏覽器會自己補的字(「5」「2026/05」)一律不合法
+ *   - 只打月和日(「7/15」「7月15日」「Jul 15」,後面可以接時間)補今年(range-format.ts `withThisYear`);框裡沒寫出年而原本有值時由呼叫端給 `year`,沿用那一年
  *   - 數字日期的日月順序照 `locale`(BL-1435):先認欄位自己會寫的字(range-format.ts `parseShownDate`,43 個語系都打得回去),
  *     其他寫法(「5.7.2026」「05-07-26」「05/07/2026 2:30 PM」)在日在前的語系先把前兩段對調再交給瀏覽器;照語系讀不合法的(en-GB「12/25/2026」)標錯,不改照美式讀
  *
@@ -233,7 +233,7 @@ function typedFallbackDate(text: string): Date | null {
  * Partial input(打到一半)→ valid=false 但不顯 error UI(consumer 用 onBlur / Enter 才檢驗)。
  *
  */
-function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: boolean; locale: string; formatOptions?: Intl.DateTimeFormatOptions }): { iso: string | null; valid: boolean } {
+function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: boolean; locale: string; formatOptions?: Intl.DateTimeFormatOptions; year?: string }): { iso: string | null; valid: boolean } {
   const trimmed = toHalfWidth(input.trim())
   if (trimmed === '') return { iso: null, valid: true }  // empty = no value, OK
   const isoOf = (date: Date) => (opts.allowTime ? combineDateAndTime(date, { hours: date.getHours(), minutes: date.getMinutes(), seconds: date.getSeconds() }) : dateToIso(date))
@@ -242,24 +242,29 @@ function parseDateInput(input: string, opts: { allowTime: boolean; showSeconds: 
     const shown = parseShownDate(text, getDateTimeFormatter(opts.locale, resolveDateRangeFormatOptions(withTime, opts.showSeconds, opts.formatOptions)))
     if (shown) return { iso: isoOf(shown), valid: true }
   }
-  // 1. ISO date YYYY-MM-DD or with separators / . /(可選時間段:24 小時 HH:MM[:SS],或這個語系的上下午 + 時:分)
-  const isoDateMatch = trimmed.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s]\s*(.+))?$/)
+  const numeric = getDateTimeFormatter(opts.locale, DATE_RANGE_DEFAULT_DATE_OPTIONS), dayBeforeMonth = isDayFirst(numeric)
+  const gregorian = numeric.resolvedOptions().calendar === 'gregory'
+  let text = monthWordsToEnglish(trimmed, opts.locale, getDateTimeFormatter)
+  // 只打月和日 → 補今年,跟打了完整日期走同一條路(沒有那一天照樣標錯)。不是西曆的語系不補(分不出打的是哪一種年)
+  if (gregorian) text = withThisYear(text, isDayFirstNoYear(opts.locale, opts.formatOptions, getDateTimeFormatter), opts.year)
+  // 1. ISO date YYYY-MM-DD or with separators / . 年月日(可選時間段:24 小時 HH:MM[:SS],或這個語系的上下午 + 時:分)
+  const isoDateMatch = text.match(/^(\d{4})[-/.年]\s*(\d{1,2})[-/.月]\s*(\d{1,2})日?(?:[T\s]\s*(.+))?\s*$/)
   if (isoDateMatch) {
     const [, y, m, d, timeText] = isoDateMatch
     // 時間段:越界(25:99、下午13:00)或認不得的字 → 不合法(JS Date 會把越界的時分默默進位,不能交給它判)
-    const time = timeText === undefined ? null : parseTimeText(timeText, opts.locale, getDateTimeFormatter)
-    if (timeText !== undefined && time === null) return { iso: null, valid: false }
+    const time = timeText ? parseTimeText(timeText, opts.locale, getDateTimeFormatter) : MIDNIGHT
     const date = new Date(Number(y), Number(m) - 1, Number(d))
-    if (date.getMonth() !== Number(m) - 1) return { iso: null, valid: false }
+    if (!time || date.getMonth() !== Number(m) - 1) return { iso: null, valid: false }
     // 日期加時間的欄位只打日期 = 時間 00:00,跟面板只選日期一樣(date-picker.spec.md「時間」value 格式)
-    return { iso: opts.allowTime ? combineDateAndTime(date, time ?? MIDNIGHT) : dateToIso(date), valid: true }
+    return { iso: opts.allowTime ? combineDateAndTime(date, time) : dateToIso(date), valid: true }
   }
-  // 2. 其他寫法交給瀏覽器(它的數字日期一律月在前)。日在前的語系先對調;不是西曆的(th-TH)分不出打的是哪一種年,只收第 0 步
-  const numeric = getDateTimeFormatter(opts.locale, DATE_RANGE_DEFAULT_DATE_OPTIONS)
-  const lead = isDayFirst(numeric) ? TYPED_DAY_FIRST.exec(trimmed)?.[1] : undefined
+  // 2. 其他寫法交給瀏覽器(它的數字日期一律月在前)。日在前的語系先對調;不是西曆的(th-TH、fa-IR)分不出打的是哪一種年,年寫在最後的數字日期只收第 0 步
+  // 年在前的語系,完整日期看不出年寫在最後時日月誰在前 → 跟只打月和日同一個先後(sv-SE「1/7/2026」= 7 月 1 日)。只算四位數的年:「26-07-01」的 26 是年
+  const typed = TYPED_DAY_FIRST.exec(text)
+  if (typed && !gregorian) return { iso: null, valid: false }
+  const lead = typed && (dayBeforeMonth || (typed[6][2] && isDayFirstNoYear(opts.locale, undefined, getDateTimeFormatter))) ? typed[1] : undefined
   const dayFirst = lead !== undefined && !endsWithMonthWord(lead, opts.locale, getDateTimeFormatter)
-  if (dayFirst && numeric.resolvedOptions().calendar !== 'gregory') return { iso: null, valid: false }
-  const parsed = typedFallbackDate(dayFirst ? trimmed.replace(TYPED_DAY_FIRST, '$1$4$3$2$5') : monthWordsToEnglish(trimmed, opts.locale, getDateTimeFormatter))
+  const parsed = typedFallbackDate(dayFirst ? text.replace(TYPED_DAY_FIRST, '$1$4$3$2$5') : text)
   return parsed ? { iso: isoOf(parsed), valid: true } : { iso: null, valid: false }
 }
 
@@ -672,7 +677,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const popupId = React.useId()
     const [draft, setDraft] = React.useState<string | null>(value ?? null)
     // 不需確認:選了就送出,產品還沒存完時面板接著最後選的那個改(TimePicker/use-late-pick.ts);欄位上的字照舊讀 value
-    const [picked, notePick] = useLatePick(value ?? null, open, isoKey)
+    const [picked, pick] = useLatePick(value ?? null, open, isoKeyOf(showTime, showSeconds), (next) => onChange?.(next ?? ''))
     const timePanelFormat = useTimePanelFormat(locale, showSeconds, formatOptions)
     // 空白提示字的時間段跟面板同一份 12 / 24:24 小時照舊「YYYY/MM/DD HH:MM」,12 小時 zh-TW「YYYY/MM/DD 上午/下午HH:MM」【AI 推導】
     // (時間段沿用改前不寫秒的寫法)
@@ -744,9 +749,6 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     // 打錯後已經離開的不算正在改,照換(同 LinkInput use-link-draft-sync.ts)。
     // 變成不能編輯也照換:輸入框換成另一個元素,瀏覽器不送失焦,「離開就送出」跑不到,不換的話恢復後還是那段沒送出的字
     const lastDisplayLiveRef = React.useRef(displayLive)
-    // 打字送出、產品還沒收下的日期:值還是空的時按 ×,也要送一次清除,不然產品晚一點存完,剛清掉的日期又回來(2026-12-25)
-    const unsettledRef = React.useRef<string | null>(null)
-    React.useEffect(() => { unsettledRef.current = null }, [value])
     React.useEffect(() => {
       if (isEditable && lastDisplayLiveRef.current === displayLive) return
       lastDisplayLiveRef.current = displayLive
@@ -757,7 +759,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     }, [displayLive, isEditable, writeInput])
     const handleInputCommit = React.useCallback(() => {
       const raw = typedText.current.now
-      // 字沒改 = 值不變,不解析也不送 onChange(任何寫法都一樣):框裡的字是照語系寫的、不一定解析得回去(產品只寫月和日的「07/05」),
+      // 字沒改 = 值不變,不解析也不送 onChange(任何寫法都一樣):框裡的字是照語系寫的、不一定解析得回去(產品只寫年和月的「2026/07」),
       // 日期加時間按「確定」前框裡是面板的草稿,離開欄位也不能替使用者提交。給了日期段寫法(BL-095)時同一條
       // (打過的字照既有解析,不拿函式反解 —— 同 rc-picker「// Only support string type」只拿字串格式解析,
       // https://github.com/react-component/picker/blob/354232c5162cae797517a29202cb1ee718ed1a55/src/PickerInput/Selector/hooks/useInputProps.ts#L105-L119 ;
@@ -768,10 +770,12 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       // 打字時有新值先等著:字改回原本的、或打成新值的寫法 = 沒有要改,框裡換成新值
       if (held && (raw === written || raw === displayLive)) { writeInput(displayLive); return }
       if (raw === written) { setInputInvalid(false); return }
+      // 只打月和日補哪一年:框裡沒寫出四位數的年(產品只寫月和日)→ 原值那一年,不能悄悄換成今年;寫出來了、沒有值 → 今年
+      const own = displayValue?.slice(0, 4) ?? '', year = displayLive.includes(own) ? '' : own
       // 產品還沒換值,使用者又把字改回目前值的寫法(或清空)= 要目前這個值:直接送它,不解析
       const { iso, valid } = raw === displayLive
         ? { iso: displayValue || null, valid: true }
-        : parseDateInput(raw, { allowTime: showTime, showSeconds, locale: locale ?? DEFAULT_DATE_LOCALE, formatOptions })
+        : parseDateInput(raw, { allowTime: showTime, showSeconds, locale: locale ?? DEFAULT_DATE_LOCALE, formatOptions, year })
       if (!valid) { setInputInvalid(true); return }
       // 打進不可選的日期 = 跟解析失敗同一條路(aria-invalid + 保留草稿;date-picker.spec.md「不可選日期」)
       if (iso !== null && disabledDate && raw !== displayLive) {
@@ -780,17 +784,9 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
       }
       // 框裡換成這個值的顯示寫法:重打同一天(或只剩空白)時值沒變、上方的同步不會跑,字會停在打的樣子。先寫框、再送值
       writeInput(formatDateOrDateTime(iso, showTime, showSeconds, { formatOptions, locale, format }))
-      unsettledRef.current = iso
-      notePick(iso)
-      if (iso === null) {
-        // empty input = clear value
-        onChange?.('')
-        setDraft(null)
-      } else {
-        onChange?.(iso)
-        setDraft(iso)
-      }
-    }, [onChange, showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive, displayValue, writeInput, notePick])
+      pick(iso)
+      setDraft(iso)
+    }, [showTime, showSeconds, formatOptions, format, locale, disabledDate, displayLive, displayValue, writeInput, pick])
 
     // 截斷 tooltip(tooltip.spec.md:30 截斷 → 顯完整內容,僅實際截斷時):非 typeable edit
     // trigger 的值 span(bareInputStyles + truncate)是截斷元素;trigger = 整個 field wrapper
@@ -896,9 +892,9 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
     const commitDraft = (next: string | null) => {
       replaceTyped(next)
       if (needConfirm) setDraft(next)
-      else { notePick(next); onChange?.(next ?? '') }
+      else pick(next)
     }
-    const handleConfirm = () => { replaceTyped(draft); onChange?.(draft ?? ''); setOpen(false) }
+    const handleConfirm = () => { replaceTyped(draft); pick(draft); setOpen(false) }
     const handleNow = () => {
       const now = showTime ? nowIsoDateTime({ minuteStep, secondStep, showSeconds }) : dateToIso(new Date())
       commitDraft(now)
@@ -1055,8 +1051,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
                 // 連輸入框裡打的字一起清(修前靠「值變了 → 同步輸入框」,值本來就空時打的字清不掉);沒有值、只清打的字時不送 onChange;
                 // 單日 / 日期加時間清完一律收起(修前是 × 隨清空卸載、Radix 誤判成點外面才關,不是規則)
                 onClear={() => {
-                  if (value || unsettledRef.current) onChange?.('')
-                  unsettledRef.current = null
+                  pick(null) // 打字送出、產品還沒收下時值還是空的,也會送:不然產品晚一點存完,剛清掉的日期又回來(use-pick.ts)
                   setDraft(null)
                   writeInput('')
                   if (open) setOpen(false)
@@ -1350,7 +1345,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     const [open, setOpen] = React.useState(defaultOpen)
     const [draft, setDraft] = React.useState<[string | null, string | null]>(value ?? [null, null])
     // 不需確認時面板照這個值畫、接著它改(同單日;TimePicker/use-late-pick.ts);兩顆端點鈕上的字照舊讀 value
-    const [picked, notePick] = useLatePick<[string | null, string | null]>(value ?? [null, null], open, rangeKey)
+    const [picked, pick] = useLatePick<[string | null, string | null]>(value ?? [null, null], open, (ends) => ends.map(isoKeyOf(showTime, showSeconds)).join('/'), onChange)
     const [activeEnd, setActiveEnd] = React.useState<'start' | 'end'>('start')
 
     // 2026-07-05 D4 focus 回復:Range 只用 PopoverAnchor(start/end button 自行 onClick 開啟),
@@ -1464,7 +1459,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
 
     const commitRange = (next: [string | null, string | null]) => {
       if (needConfirm) setDraft(next)
-      else { notePick(next); onChange?.(next) }
+      else pick(next)
     }
     const setActive = (iso: string | null) => {
       const nextDraft = activeEnd === 'start'
@@ -1486,7 +1481,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
         setActiveEnd('end')
       } else {
         // End 也填好(or non-showTime needConfirm)→ final commit + close
-        onChange?.(draft)
+        pick(draft)
         setOpen(false)
       }
     }
@@ -1498,7 +1493,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
     // dual-state 同步,否則 popover 開著時 displayValue=draft 仍顯示舊 [start, end]
     // 清完一律收起(2026-12-09 dptype;單一值欄位 = 單選、單日、日期加時間、時間、區間都收,規則住 Field/field-interaction.spec.md「點欄位開關浮層、清除 ×、打開時焦點去哪」)
     const handleClearRange = () => {
-      onChange?.([null, null])
+      pick([null, null])
       setDraft([null, null])
       if (open) setOpen(false)
     }

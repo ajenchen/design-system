@@ -6,15 +6,17 @@ import * as React from "react"
 import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
 
 import { cn } from "@/lib/utils"
+import { useLayoutEffect } from "@/design-system/hooks/effects"
+import { useControllable } from "@/design-system/hooks/use-controllable"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { MOTION_DELAY_RICH_MS, MOTION_DELAY_CLOSE_MS } from "@/design-system/tokens/motion/motion"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { claimLanding } from "@/design-system/lib/landing-claims"
+import { noteCardOpener } from "@/design-system/lib/overlay-focus-return"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
-import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { ANCHOR_VISIBILITY_CLASS, followAnchorSize, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
@@ -56,19 +58,25 @@ export const HOVER_CARD_TOOLTIP_SURFACE_CLASS = 'bg-tooltip text-foreground roun
 // 原裸用 Radix 預設 open 700 / close 300:open 巧合同值、close 300 ≠ canonical 200(drift)。
 // Consumer 仍可 per-instance override(Avatar 同值傳入、OverflowIndicator 傳 plain)。
 // 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」)
-const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY_CLOSE_MS, ...props }: React.ComponentProps<typeof HoverCardPrimitive.Root>) => (
-  <OverlayAnchorScope family="hover-card">
-    <HoverCardPrimitive.Root openDelay={openDelay} closeDelay={closeDelay} {...props} />
-  </OverlayAnchorScope>
-)
+const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY_CLOSE_MS, open: openProp, defaultOpen = false, onOpenChange, ...props }: React.ComponentProps<typeof HoverCardPrimitive.Root>) => {
+  const [open, setOpen] = useControllable({ value: openProp, defaultValue: defaultOpen, onChange: onOpenChange })
+  // 收起之前排的「打開」不算數:開著時移進卡片、移回觸發點,Radix 都再排一次(react-hover-card handleOpen),收起時不取消 → 按 Esc 收起,0.7 秒內又自己打開。
+  // 「打開」一律晚 `openDelay` 才送來,所以離收起不到那麼久 = 收起之前排的
+  const closedAt = React.useRef(0)
+  useLayoutEffect(() => { if (!open) closedAt.current = performance.now() }, [open])
+  return (
+    <OverlayAnchorScope family="hover-card">
+      <HoverCardPrimitive.Root openDelay={openDelay} closeDelay={closeDelay} open={open} onOpenChange={(next) => { if (!next || performance.now() - closedAt.current >= openDelay) setOpen(next) }} {...props} />
+    </OverlayAnchorScope>
+  )
+}
 
 // 觸控也走滑過(2026-12-04,BL-006):Radix 的觸發點與內容讀到觸控指標就不開 / 不關(excludeTouch),
 // 這兩處在 Radix 讀之前讓它照滑鼠那條路走(lib/touch-hover.ts;開啟 / 關閉延遲照舊)。consumer 自己的 handler 先跑、看到的是真的指標種類。
 // 不是鍵盤給的焦點不開卡(規則同 Tooltip,tooltip.spec.md「A11y 預設」「程式搬來的焦點不顯示」):Radix 的 onFocus 一律排開啟 ——
 // 滑鼠關掉對話框、焦點還給觸發點時卡片自己跳出來;滑鼠點下去的聚焦又多排一次,蓋掉滑過那一次的計時編號(react-hover-card handleOpen 不清舊的),
 // 離開時取消不到,卡片會在剛打開的對話框上面冒出來。鍵盤 Tab / Esc 還回來的焦點(:focus-visible)照開,滑過照開。
-// 兩種點下去的聚焦放行(focusFromPress):手指點 —— 手機上點一下就是靠這次聚焦開卡;卡片開著時用滑鼠點觸發點 —— Radix 先當成點外面收掉,
-// 再靠跟著來的聚焦開回來,擋了讀到一半的 +N 清單就不見。
+// 點下去的聚焦只放行手指的(focusFromPress):手機上點一下就是靠這次聚焦開卡。卡片開著時用滑鼠點觸發點,卡片本來就不收(HoverCardContent `onPointerDownOutside`)。
 const HoverCardTrigger = React.forwardRef<
   React.ElementRef<typeof HoverCardPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Trigger>
@@ -82,7 +90,7 @@ const HoverCardTrigger = React.forwardRef<
       {...props}
       onPointerDown={(event) => {
         onPointerDown?.(event)
-        pressMayOpen.current = event.pointerType !== "mouse" || event.currentTarget.getAttribute("data-state") === "open"
+        pressMayOpen.current = event.pointerType !== "mouse"
       }}
       onMouseDown={(event) => {
         onMouseDown?.(event)
@@ -137,7 +145,7 @@ const HoverCardContent = React.forwardRef<
   const anchorRegistry = useOverlayAnchorRegistry("hover-card")
   const layerRef = useOverlayLayer<React.ElementRef<typeof HoverCardPrimitive.Content>>(() => regionSourceNode(anchorRegistry), ref)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)
-  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof HoverCardPrimitive.Content>>("hover-card", hideWhenDetached, collisionPadding, guardUnseenKeys)
+  const attachAnchorVisibility = useAnchorVisibility<React.ElementRef<typeof HoverCardPrimitive.Content>>("hover-card", hideWhenDetached, collisionPadding, followAnchorSize, guardUnseenKeys)
   // 擺放(全 DS 一支,lib/overlay-placement.ts;elevation.spec.md「擺放」):side 是 left / right 兩側都放不下 → 改擺
   const overlayPlacement = useOverlayPlacement<React.ElementRef<typeof HoverCardPrimitive.Content>>({
     enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,
@@ -147,14 +155,8 @@ const HoverCardContent = React.forwardRef<
   const attachNoTabStops = useNoTabStops()
   const contentNodeRef = React.useRef<React.ElementRef<typeof HoverCardPrimitive.Content> | null>(null)
   const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
-    // 卡片不搬焦點,但用滑鼠按裡面的按鈕,焦點會跟著進去 → 收起後還給觸發點,不掉到 body(對話框裡 = 焦點跑出對話框)
-    const trigger = anchorRegistry?.trigger.current
-    const card = contentNodeRef.current
-    // 焦點在從卡片開的對話框、選單裡:它們關掉時卡片已經不在,先登記好
-    if (node) claimLanding(node, () => trigger)
-    // 卡片要拿掉的這一刻焦點還在裡面:觸發點停不住焦點 → 往外第一個停得住的(對話框裡 = 對話框本身,同 Radix FocusScope)。
-    // 在 React 更新畫面的當中搬:這時它不派發 onFocus,剛收起的卡片不會因此再打開
-    else for (let to = trigger; to && card?.dataset.state === "closed" && card.contains(document.activeElement); to = to.parentElement) to.focus({ preventScroll: true })
+    // 卡片不搬焦點,但用滑鼠按裡面的按鈕,焦點會跟著進去 → 收起、或連同觸發點一起不見時要還
+    noteCardOpener(node, contentNodeRef.current, anchorRegistry?.trigger.current)
     contentNodeRef.current = node
     attachAnchorVisibility(node)
     attachPlacement(node)
@@ -205,8 +207,19 @@ const HoverCardContent = React.forwardRef<
       asChild={false}
       // Esc 由誰處理 = 全 DS 同一道守門(lib/overlay-escape.ts;正在淡出的卡片不收,交給下一層)
       {...withOverlayEscape(props.onEscapeKeyDown, () => contentNodeRef.current)}
+      // 按在自己的觸發點上不算點外面:卡片留著。觸發點自己、或包著它的欄位會打開選單或清單的照收,免得兩個疊在一起(右鍵也是)
+      onPointerDownOutside={(event) => {
+        props.onPointerDownOutside?.(event)
+        const trigger = anchorRegistry?.trigger.current
+        if (!event.detail.originalEvent.button && trigger?.contains(event.target as Node) && !trigger.closest('[aria-haspopup]')) event.preventDefault()
+      }}
       // 觸控也走滑過(BL-006,同 HoverCardTrigger):手指移進 / 移出卡片照滑鼠那條路取消 / 排關閉
-      onPointerEnter={(event) => { onPointerEnter?.(event); treatTouchAsHover(event) }}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event)
+        // 正在淡出:移進去不算,不然收完 0.7 秒後又自己打開
+        if (event.currentTarget.dataset.state === "closed") hideFromRadixOpen(event)
+        else treatTouchAsHover(event)
+      }}
       onPointerLeave={(event) => { onPointerLeave?.(event); treatTouchAsHover(event) }}
     >
       {/* 卡片內容是一個區域:沒寫 size 的欄位控件與按鈕 = 表上 HoverCard 列的 sm、明寫的優先;最近一層勝,外面的區域本身就擋掉(BL-688;規則只住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」) */}

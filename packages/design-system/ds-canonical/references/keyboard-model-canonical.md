@@ -263,7 +263,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 
 | 情形 | 還給誰 |
 |---|---|
-| 沒有觸發點(快捷鍵、普通按鈕、錨點、受控 `open`) | 開啟那一刻握著焦點的元素。`DialogContent` / `SheetContent` / `PopoverContent` / `FileViewer` 預設就做 |
+| 沒有觸發點(快捷鍵、普通按鈕、錨點、受控 `open`) | 開啟那一刻握著焦點的元素。`DialogContent` / `SheetContent` / `PopoverContent` / `FileViewer` 預設就做。焦點不在任何一個停點上,而剛用指標按過的按鈕、連結、勾選框、`<summary>` 沒有拿到焦點、還在畫面上 → 就是那一顆:Safari 按按鈕不給焦點 |
 | 開啟者住在一個會跟著關掉的選單 / 浮層裡(列上 ⋯ 選單項開了對話框) | 那個選單的觸發鈕;那一層還開著(`Popover` 裡的「刪除」開了確認框,按取消)就照上一列,回裡面那一顆;浮層的名字(`aria-labelledby`)指到的標題只是名字,不是觸發鈕 |
 | 開啟者跟著被移除的那一項走了(⋯ 選單的「刪除」、確認框的「刪除」) | 「鍵盤移除接力」第 6 條算好的落點 |
 | 開啟者停用了(它自己、或產品把它所在的整塊設成 `inert`)、或不見了,又沒有移除接力可接(從確認框清空後「清空」自己停用 —— 忙碌中、給了原因、或焦點沒離開過那顆按鈕的都不算,見「按了之後自己變停用」;按下去就跟著自己那一塊消失;自己做的清單刪一列、沒呼叫 `focusAfterCollectionRemoval`) | 它原來位置的下一站(同按 `Tab`;同一個位置又畫回來的就是它),沒有才上一站;連排在它前面的那一個也一起不見、認不出位置 → 還在的那一塊裡第一站;只在它原來那一層裡找(在對話框 / `Popover` 裡的不跑到底下的頁面),關閉鈕 ×、通知、「跳到主要內容」不算。跟著自己那一層一起消失的(`Alert`、`BulkActionBar` 裡的;對話框裡的按鈕關掉自己、同一下打開另一個)→ 焦點進那一層之前的那一顆,它也不在了就再往前一層找 |
@@ -271,13 +271,13 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 | 換到另一頁(開啟者連頁面外殼一起不見,認不出原來的位置) | 不搬,由新頁面放;沒放就跟剛打開一頁一樣,`Tab` 從頭走。外殼留著、只換主內容(`main` 或它裡面)的照上一列 |
 | 從疊在上面的確認框、或浮層裡的選單,把外層一起關掉 | **外層的開啟者**,同直接按外層 × 關(確認框自己的還焦點要先 `preventDefault()`;細節 `components/Dialog/dialog.spec.md`「Focus return」)。只有從外層裡面開出來的才算;從別處開的(頁面上的 ⋯ 選單把旁邊開著的說明一起關掉)照上一張表,回那個選單自己的觸發鈕;那一層的產品擋掉了、也沒送去別處,才回說明的開啟者 |
 | 觸發點是不可聚焦的外層(可打字的 `DatePicker`) | 裡面的輸入框 |
-| 滑過才開的卡片(`HoverCard`):用滑鼠按過裡面的按鈕之後收起 | 打開它的那一顆(卡片不自己再打開);它停不住焦點 → 往外第一個停得住的(對話框裡 = 對話框本身,同 Radix 焦點被拿掉時的做法) |
+| 滑過才開的卡片(`HoverCard`):用滑鼠按過裡面的按鈕之後收起 | 打開它的那一顆(卡片不自己再打開);它停不住焦點 → 往外第一個停得住的(對話框裡 = 對話框本身,同 Radix 焦點被拿掉時的做法);它連同卡片一起不見了 → 它原來位置的下一站,同上面「不見了」那一列(AI 推導) |
 | 不是浮層、但自己會消失的區塊(`BulkActionBar`、`Alert`:按 ×、或裡面的動作讓它不見) | 焦點進來之前的那一顆;它停用了、或不見了 → 它原來位置的下一站,同上面那一列;跟這一塊整段換成別的內容 → 由產品放。在對話框 / `Popover` 裡,而一打開焦點就落在它上面、或整段換掉 → 那個浮層裡第一個接得住的控件。進來之前焦點不在任何一顆上(頁面一打開就選好,第一下就用滑鼠按)→ `BulkActionBar` 當成從它服務的清單進來:`DataTable` 是表格本身、`TreeView` 是選中的第一列(收在資料夾裡沒畫出來 → 樹的 `Tab` 停靠點)、產品自己組的清單是最近、勾起來的那一顆勾選框,那一項被移除就照「鍵盤移除接力」;本列消失後它還勾著 = 旁邊的篩選,不是這份清單的 → 不搬;`Alert` 不搬 |
 | consumer 要送去別處 | 在 `onCloseAutoFocus` 先 `preventDefault()` 再自己 focus |
 
 - 指標收起不畫鍵盤框(還焦點時帶 `focusVisible: false`);「鍵盤移除接力」把焦點交給落點時也一樣:滑鼠移除、搬走的不畫,鍵盤的要畫(同一支 `handFocusTo`)。滑鼠收起還焦點不捲動畫面:要還的那一列已經捲出去,清單停在使用者正在看的地方(`TreeView` 的列平常拿到焦點會自己捲進來,這時不捲);鍵盤收起讓瀏覽器照常把開啟者捲進來(焦點不可被遮住,`lib/overlay-focus-return.ts` 檔頭同一條)。
 - 實作只有一份:`packages/design-system/src/lib/overlay-focus-return.ts`(`returnFocusToOpener`、`useExitStartFocusReturn`、`useTriggerlessFocusReturn`、`persistentOpenerOf`);Radix 有自己的觸發點時由 Radix 還。
-- 依據:`Esc` 那一列是 W3C 原文(上節 `#L153`),其餘三列與上表是 AI 推導;W3C dialog:開啟者不在了就給「another element that provides logical work flow」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L96-L101>);React Aria 同樣替已不在 DOM 的節點找替代:往外最近、還在的那一層裡的第一個(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L1060-L1071>);Radix 與 MUI 兩種都沒處理、焦點會掉(<https://github.com/radix-ui/primitives/blob/d8b1ffadc6fe0bd2486816751953dfadf14b3357/packages/react/focus-scope/src/focus-scope.tsx>、<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Unstable_TrapFocus/FocusTrap.tsx>)。給「下一站」、停用也算,是 AI 照「鍵盤移除接力」的順序推導。
+- 依據:`Esc` 那一列是 W3C 原文(上節 `#L153`),其餘三列與上表是 AI 推導;W3C dialog:開啟者不在了就給「another element that provides logical work flow」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L96-L101>);React Aria 同樣替已不在 DOM 的節點找替代:往外最近、還在的那一層裡的第一個(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L1060-L1071>);Radix 與 MUI 兩種都沒處理、焦點會掉(<https://github.com/radix-ui/primitives/blob/d8b1ffadc6fe0bd2486816751953dfadf14b3357/packages/react/focus-scope/src/focus-scope.tsx>、<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Unstable_TrapFocus/FocusTrap.tsx>)。給「下一站」、停用也算,是 AI 照「鍵盤移除接力」的順序推導。按了沒拿到焦點的那一顆也算開啟者,是 AI 推導:Safari 刻意不給,見 MDN(<https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#clicking_and_focus>);同一個做法 = Headless UI 記最近按過、聚焦過的那幾顆,還給還在的第一個(<https://github.com/tailwindlabs/headlessui/blob/eea57cf46fd6767ed1059012f7073b88eb159fba/packages/%40headlessui-react/src/utils/active-element-history.ts>)。
 - 閘:`scripts/gates/browser/escape-and-focus-contract-invariant.mjs`、`scripts/gates/browser/context-menu-invariant.mjs`。
 
 ### 焦點所在的控件自己那一層也算一層(2026-10-01;AI 推導,待辦總帳 N68)
@@ -346,11 +346,11 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 
 ### 規則
 
-1. **只在焦點會跟著被移除的東西一起消失時才動**:焦點在被移除的那一項裡(那顆 ×、那一列),或在清單容器裡。焦點在別處(上方輸入框握著焦點、Safari 點按鈕不給焦點、已被別處接走)→ 不搶。
+1. **只在焦點會跟著被移除的東西一起消失時才動**:焦點在被移除的那一項裡(那顆 ×、那一列),或在清單容器裡。焦點在別處(上方輸入框握著焦點、Safari 點按鈕不給焦點、已被別處接走)→ 不搶。不是使用者自己按的(別人刪了它、它變成不能移除而 × 不見)也照這幾條。
 2. **順序:下一項 → 上一項 → 退路**(清單清空時的落點,公開做法的 `fallback`;各元件規格裡叫 owner / 擁有者,同一個東西)**→ 沒有退路時清單容器本身**(容器要接得住焦點,見下方參數表;`DataTable`、`TreeView` 由元件自己讓它接得住)。「下一項」以**被移除的那一項**為基準,不是以焦點所在為基準(焦點在列上、點的是那一列的 × 時,照樣接到下一列)。
 3. **落點只算接得住焦點的**:看得見(有盒子、`visibility` 是 visible)、沒有停用。
 4. **焦點不可因 DOM unmount 掉到 `body`**:React 更新後下一個 frame 再看一次 —— 焦點掉到 body 或停在已卸載的節點上(剛聚焦的那一顆被重掛)→ 照同一條順序補上;焦點已被別處接走 → 不管。
-5. **落點的種類跟著這一串的 Tab 停靠點走**【AI 推導】:× 各自在 Tab 路上的清單(列尾 ×、Tag ×)→ 下一項的 ×;一串只佔一站、焦點停在列上的清單(側欄、TreeView)→ 下一列。**例外:`FileUpload` 的檔案清單**也是一串一站,落點是下一列的 ×(不在 Tab 路上,但程式放得進去),這一串的停靠點跟著移到那一列(`FileUpload/file-upload.spec.md`「移除焦點」)。
+5. **落點的種類跟著這一串的 Tab 停靠點走**【AI 推導】:× 各自在 Tab 路上的清單(列尾 ×、Tag ×)→ 下一項的 ×;一串只佔一站、焦點停在列上的清單(側欄、TreeView)→ 下一列。**例外:`FileUpload` 的檔案清單**也是一串一站,按 × 移除時落點是下一列的 ×(不在 Tab 路上,但程式放得進去;從外面被拿掉的照舊是下一列),這一串的停靠點跟著移到那一列(`FileUpload/file-upload.spec.md`「移除焦點」)。
 6. **從這一項開出來的浮層裡移除**(列上 ⋯ 選單的「刪除」、從選單或列上按鈕開的確認框「刪除」):以**浮層關閉後焦點要回去的那一顆**當作焦點所在(沿著每一層浮層的開啟者往回找到清單裡),移除前照第 2、5 條算好落點(⋯ → 下一列的 ⋯),**交給浮層關閉那一步**:開啟者還在 → 還給它;已不在 → 還給算好的落點。晚一點才拿掉(等伺服器回應)也一樣【AI 推導】:浮層先關、焦點先回到那一項,等它真的離開畫面、焦點那時還在它裡面才接;使用者已經走開(到別處、或點了空白)就不搶。浮層還開著時不搶(選單 / 確認框的焦點鎖會拉回去)。浮層沒走關閉、跟那一項同一次更新整份拿掉(產品寫 `{asking && <Dialog open>}`)也落在同一顆【AI 推導】。自己會消失的區塊(`BulkActionBar`、`Alert`)同樣算一層:從它、或從它開的確認框移除,焦點所在 = 進到它之前的那一顆(例:勾選框)。W3C 只說「合理的替代」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L97-L101>),「同一顆在下一列」是 AI 推導。實作:`src/lib/overlay-focus-return.ts` `restingFocusOf` / `replaceRemovedOpener`。
 
 7. **接到焦點不算使用者去選它**【AI 推導】:一聚焦就切換的元件(`Tabs`)不因為接到焦點而切換,也不通知;落點照樣捲進畫面。被刪掉的正是選中的那一項時,換到哪一項由那個元件自己規定,不看焦點(`../../src/components/Tabs/tabs.spec.md`「刪掉分頁」)。
@@ -365,6 +365,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 | 產品自組清單的列尾 ×(成員清單、收件人清單;`../../src/patterns/element-anatomy/item-anatomy.spec.md`「頁面列表（以 slot 零件組）」表的「列尾移除」列) | 下一列的 ×(從 ⋯ 選單 / 確認框移除:下一列的 ⋯) | 清單上方的新增 / 搜尋欄位 | 產品呼叫公開做法 |
 | `DataTable` 裡焦點所在的那一列被移除(`rowActions` 的 ×、⋯ 選單、確認框;從批次動作列移除 = 勾選框那一列) | **下一列同一個控件 → 上一列同一個控件**(同一欄或操作格、格裡同一個位置的那一顆;同一列的「編輯」不算) | **表格本身**(從表頭「全選」進到批次動作列再全部移除的也一樣:「全選」停用了、接不住);要回搜尋 / 新增欄位 → 產品自己呼叫公開做法、帶 `fallback` | DS 內建(`../../src/components/DataTable/data-table-removal-focus.ts`)。資料真的不在了才接力,捲出虛擬範圍 / 換頁 / 篩掉不算;產品也呼叫時內建讓路 |
 | `DataTable` 樹狀表:焦點在子列,產品從外面把上層收起,或把那一列移到收著的列底下【AI 判斷】 | **收起的那一列**(好幾層一起收 = 最外面那一層)的同一個控件,它沒有那一顆 → 它的展開鈕 | 收起的那一列沒畫出來(捲在畫面外、在別頁)→ **表格本身** | DS 內建(同一支檔)。使用者自己按展開鈕收起時,焦點本來就在那一列 |
+| `DataTable` 裡焦點所在的那一欄被藏起或拿掉(格、格裡的按鈕或選單、表頭、欄位選單) | **同一列的下一欄 → 上一欄**(格停在那一格本身,不停在格裡的按鈕;表頭停在那一欄的第一個控件) | **表格本身**(試算表模式的格一律在這裡:鍵盤在表格本身上) | DS 內建(同上一列那一支)。從格裡打開的對話框還開著時不動【AI 推導 2026-12-28】 |
 | `DataTable` 的分頁列整條收掉(篩到 0 筆、載入中)時,焦點在分頁列裡 | 表格本身 | 同左 | DS 內建(同一支檔)。產品單獨放的 `Pagination` 由產品放(`../../src/components/Pagination/pagination.spec.md`「Loading / 空值」) |
 | 側欄 `SidebarMenu` 的列(由產品刪除) | 下一列 | 見 `../../src/components/Sidebar/sidebar.spec.md`「鍵盤:一串 `SidebarMenu` = 一個 Tab 停靠點」 | 產品呼叫公開做法,`selector` 指到列 |
 

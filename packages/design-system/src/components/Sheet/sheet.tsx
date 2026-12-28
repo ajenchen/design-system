@@ -6,11 +6,12 @@ import { X as XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
 import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
-import { keepsFocusOnPress, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
+import { keepsFocusOnPress, leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
@@ -132,7 +133,7 @@ export const handleSheetOpenAutoFocus = (e: Event) => {
   focusWithoutTooltip(firstBodyTarget ?? firstFooterButton ?? firstOpenFocusTarget(content, '[data-sheet-body]', 'info') ?? content, { preventScroll: true })
 }
 
-const SheetContent = React.forwardRef<
+const SheetContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
 >(({ side = "right", className, style, width, children, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, portalContainer, ...props }, ref) => {
@@ -157,23 +158,23 @@ const SheetContent = React.forwardRef<
     focusReturn.onCloseAutoFocus(e)
   }
   // 還焦點的時機 = 關閉的那一刻,不等收起動畫;同時撤掉這次開啟加上的 aria-hidden、淡出中的內容 inert(同 DialogContent,
-  // lib/overlay-focus-return.ts useExitStartFocusReturn;待辦總帳 R1b-FN1b)。只接 Radix modal(不是 modal 的只在拿掉前一刻離開,同 DialogContent);radixDefault = Radix modal 的預設(還給 SheetTrigger)。
+  // lib/overlay-focus-return.ts useExitStartFocusReturn;待辦總帳 R1b-FN1b)。只接 Radix modal(不是 modal 的只在拿掉前一刻離開;減少動態時當場拿掉、還焦點,同 DialogContent);radixDefault = Radix modal 的預設(還給 SheetTrigger)。
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: handleCloseAutoFocus,
     onOpenAutoFocus: handleOpenAutoFocus,
-    modal: true,
+    modal,
   })
   // 非 modal 側板按在外面會收起;焦點這時還在側板裡 → 收起時照還給開啟者(同 PopoverContent;lib/overlay-focus-return.ts keepsFocusOnPress)
   const toastInteraction = withToastInteraction(props.onInteractOutside)
   const handleInteractOutside: typeof toastInteraction = (e) => {
     toastInteraction(e)
-    if (!e.defaultPrevented) keepsFocusOnPress(contentRef.current)
+    if (!e.defaultPrevented) keepsFocusOnPress(contentRef.current, e.detail.originalEvent)
   }
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
   const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     contentRef.current = node
-    attachExitFocus(node, !modal)
+    attachExitFocus(node, !modal && leaveBeforeRemoval)
   }, [modal, attachExitFocus]), ref)
   return (
     <SheetPortal container={portalContainer ?? undefined}>
@@ -201,7 +202,7 @@ const SheetContent = React.forwardRef<
       </SheetPrimitive.Content>
     </SheetPortal>
   )
-})
+}))
 SheetContent.displayName = SheetPrimitive.Content.displayName
 
 // ── SheetHeader:SurfaceHeader + Close X(對齊 DialogHeader canonical)──────────

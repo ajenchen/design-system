@@ -1138,6 +1138,9 @@ jobs:
           #「按每列成本自適應」的舊公式在新結構上兩面量測反而較差,2026-12-14 退場(檔名保留);驗哪幾條、對照組怎麼弄壞見腳本檔頭。
           node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs --selftest
           node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs
+          # 主執行緒卡住 600 毫秒時,捲軸把手與墊底的骨架照樣跟著手走(數那段期間動了幾次,跟機器快慢無關);先對照組再判定。
+          node scripts/gates/browser/data-table-scrollbar-follows.mjs --selftest
+          node scripts/gates/browser/data-table-scrollbar-follows.mjs
           # 「內容到了沒」與「還看得見的淡出把手」要跟幀節奏分開判。
           node scripts/tests/gates/browser/test-data-table-scroll-perception.mjs --out=tmp/datatable-content-controls
           # ci-parallel: 3
@@ -2111,7 +2114,7 @@ jobs:
     # 側欄鍵盤(2026-11-05)、版面間距 / 密度 / 浮層標題區(2026-11-12)再拆出去,是因為放在一起各撞過一次 25 分上限被取消(= 沒有裁決);現在在 verify-browser-sidebar-keyboard、verify-browser-layout。
     # 三格(BL-046;job id 不變,verify 的 needs 等每一格都成功):不分格時 21.8 分 = 上限 87%(main a40acfca,run 46263205935)。
     # 切法照實測耗時、不照支數(2026-11-29 本機同一份建置逐支計時,秒;CI ≈ 本機 2.4 倍):
-    #   a = openStory 對照組 81、view 字級 28、Tag 內距 5、攔截版供檔(合計約 115);view 字級後來長大,2026-12-27 拆成四支(字級、控件的值、有浮層的欄位、水平欄位組;2026-12-28 控件的值再拆出清單反白),仍在這一格
+    #   a = openStory 對照組 81、view 字級 28、Tag 內距 5、攔截版供檔(合計約 115);view 字級後來長大,2026-12-27 拆成四支(字級、控件的值、有浮層的欄位、水平欄位組;2026-12-28 控件的值再拆出清單反白、沒有變就不通知),仍在這一格
     #   c = Radio 停留點 61、Dialog 並存 29、並存捲動鎖 8、快捷鍵作用域 4(合計 102)
     #   a、c 原本是一格(估約 9 分,實測 16 分);2026-12-26 拆開:它排得晚,兩輪裡是最後跑完的幾格之一(run 51867924977、51877931432)
     #   b = Steps 連接線 55、分頁插槽 37、Steps 內容 36、選單訊息列 35、虛擬捲動壓力 15(合計 178)+ 視覺稽核(CI 估約 7–11 分)
@@ -2180,6 +2183,8 @@ jobs:
           npm run test:field-view-font-size
           # 控件的值怎麼顯示、怎麼改:勾選與開關的符號、選中那一項的字、文字上的游標、滑桿 Home / End(2026-12-27 從上一支拆出來,單支 180 秒放不下)
           npm run test:control-value
+          # 沒有變就不通知、重選目前這一項不通知(2026-12-28 從上一支拆出來,單支 180 秒放不下)
+          npm run test:no-change-no-notify
           # 清單裡反白的那一項被拿掉之後,反白與清單停在哪(2026-12-28 從上一支拆出來,單支 180 秒放不下)
           npm run test:command-highlight-gone
           # 按著 Alt、Ctrl、⌘ 的方向鍵不是給元件的(Alt+← 回得了上一頁)

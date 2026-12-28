@@ -17,6 +17,7 @@
  * 自己長高的列捲出去就卸下來,格子裡展開的東西跟著收掉 —— 交回那一列量過的高(`forget`),捲回來重新量,不停在長高後的高(2026-12-25)。
  * 其他高列捲回來是新的元素、列高還記著,不重量;「列高 − 盒高」記在哪一區第幾列上(`chromeAt`),直接接著看。
  */
+import { flushSync } from 'react-dom'
 import { layoutBorderBox } from '@/design-system/lib/layout-box'
 import { OWN_ROW } from './own-table'
 import { pauseWatch } from './pause-watch'
@@ -24,8 +25,8 @@ import { pauseWatch } from './pause-watch'
 export interface RowHeightWatch {
   /** 每次對過此刻掛著的列之後呼叫;虛擬捲動的表從這裡開始看新掛上的列(看過的不重複)。 */
   see: (rows: readonly HTMLElement[]) => void
-  /** 每次重量、min-height 還沒寫回去時呼叫:`rows[i]` 量到的自然高 `heights[i]`、那一列各區的最大值 `shared`、標準列高 `standard`。 */
-  track: (rows: readonly HTMLElement[], heights: readonly number[], shared: ReadonlyMap<number, number>, standard: number, full: boolean) => void
+  /** 每次重量、min-height 還沒寫回去時呼叫:`rows[i]` 量到的自然高 `heights[i]`、那一列各區的最大值 `shared`、標準列高 `standard`;`all` = 掛著的列這一趟全都量了。 */
+  track: (rows: readonly HTMLElement[], heights: readonly number[], shared: ReadonlyMap<number, number>, standard: number, all: boolean) => void
   /** 「字型載完」重量之後呼叫:量到的高下一次重畫才寫回畫面,在那之前各區不齊是預期的,先不重量。 */
   hold: () => void
   /** 虛擬化器正要在列的尺寸通知裡把列容器改高時呼叫(lib/pause-watch.ts)。虛擬捲動的表只看容器的寬,晚一格不少看到什麼。 */
@@ -37,18 +38,15 @@ type TallRow = { height: number; chrome: number; boxes: Map<HTMLElement, number>
 
 /** 各區最後一列的底是不是齊的。每列的小數高各自取到 1/64px,列多時累積,所以容差跟著列數放寬。 */
 const lanesLevel = (container: HTMLElement): boolean => {
-  let min = Infinity
-  let max = -Infinity
+  const bottoms: number[] = []
   let count = 0
   for (const lane of container.querySelectorAll<HTMLElement>(':scope > [data-datatable-panel]')) {
     const last = lane.lastElementChild
     if (!(last instanceof HTMLElement)) continue
-    const bottom = last.offsetTop + last.offsetHeight
-    min = Math.min(min, bottom)
-    max = Math.max(max, bottom)
+    bottoms.push(last.offsetTop + last.offsetHeight)
     count = Math.max(count, lane.childElementCount)
   }
-  return max - min <= 1 + count / 64
+  return Math.max(...bottoms) - Math.min(...bottoms) <= 1 + count / 64
 }
 
 export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean, remeasure: () => void, forget: (rowIndex: number) => void): RowHeightWatch {
@@ -130,6 +128,7 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
   const ro = new ResizeObserver((entries) => {
     // 整張表藏起來(分頁籤 / 收合區塊切走,寬 0):量不到高,什麼都不做;再出現時寬從 0 變回來,走「寬變」重量一次
     if (container.clientWidth === 0) { lastWidth = 0; return }
+    const reshown = lastWidth === 0
     let stale = false
     let widthChanged = false
     const touched = new Set<HTMLElement>()
@@ -142,12 +141,11 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         lastHeight = height
         continue
       }
-      if (seen.has(entry.target as HTMLElement)) {
-        const row = entry.target as HTMLElement
-        if (rowGrew(row, entry.borderBoxSize?.[0]?.blockSize ?? row.offsetHeight)) stale = true
+      const box = entry.target as HTMLElement
+      if (seen.has(box)) {
+        if (rowGrew(box, entry.borderBoxSize?.[0]?.blockSize ?? box.offsetHeight)) stale = true
         continue
       }
-      const box = entry.target as HTMLElement
       const row = rowOfBox.get(box)
       const tall = row && tallRows.get(row)
       if (!row || !tall) continue
@@ -169,7 +167,9 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
       if (!widthChanged) return
     }
     if (!stale) return
-    remeasure()
+    // 剛再出現:量到的高在同一格就寫上去,不讓人先看到一格三區高低不齊(藏著時換了內容、密度、寬)
+    if (reshown) flushSync(remeasure)
+    else remeasure()
     // 量的時候清掉過 min-height,寫回去之後還沒排版。同一輪接著收到通知的虛擬化器,瀏覽器給它的還是清掉那一刻的高:先扣掉、下一輪再補回來,
     // 扣的時候跟補的時候算在「看得到的上面」的列不一樣,捲動位置就跑了(切到別的分頁籤再切回來,釘了欄的換行長表移 147px)→ 當場排好再讓出去
     if (isVirtual()) layoutBorderBox(container)
@@ -198,9 +198,10 @@ export function watchRowHeights(container: HTMLElement, isVirtual: () => boolean
         arriving = []
       })
     },
-    track(rows, heights, shared, standard, full) {
-      // 這一趟就是在這個寬量的:觀察者接上後必送的第一次通知不必再重量一趟(BL-1418)
-      if (full || lastWidth < 0) lastWidth = layoutBorderBox(container).width
+    track(rows, heights, shared, standard, all) {
+      // 這一趟就是在這個寬量的:觀察者接上後必送的第一次通知不必再重量一趟(BL-1418)。只量了幾列的不算:監看重接過(React 嚴格模式掛上兩次)時,
+      // 其他列還沒登記進來,要靠那次通知全部重量,不然捲回來的列之後收起,三區停在高的
+      if (all) lastWidth = layoutBorderBox(container).width
       rows.forEach((row, i) => {
         // 只看撐高這一列的那一區;比較矮的區怎麼變矮都不影響列高
         if (tallRows.has(row) || (heights[i] > standard + 0.5 && heights[i] >= (shared.get(Number(row.dataset.rowIndex)) ?? 0) - 0.5)) record(row, heights[i])

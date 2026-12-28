@@ -50,8 +50,8 @@ export const UsageGuidance: Story = {
           </Breadcrumb>
         </TutorialRule>
         <TutorialList>
-          <li>圖示可標出起點。<StoryLink kind="Design System/Components/Breadcrumb/展示" name="用路徑確認目前頁面">路徑預設放在頁首</StoryLink>，最後一項就是頁名，只有上層可點擊，內容區不再放大標題。要另外放大標題，就用相同的文字，字級照<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。按 Tab 應<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="無障礙與鍵盤">略過目前頁面</StoryLink>。</li>
-          <li>超過四層時<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="元件檢閱器">收起中間層級</StoryLink>，保留能分辨位置的上層。例如多個頁面都叫「編輯角色」，就多保留「權限」。</li>
+          <li>圖示可標出起點。路徑預設放在頁首，最後一項就是頁名，只有上層可點擊，內容區不再放大標題。要另外放大標題，就用相同的文字，字級照<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="尺寸對照表">尺寸對照表</StoryLink>。按 Tab 應<StoryLink kind="Design System/Components/Breadcrumb/設計規格" name="無障礙與鍵盤">略過目前頁面</StoryLink>。</li>
+          <li>超過四層時<StoryLink kind="Design System/Components/Breadcrumb/展示" name="超過四層，中間收進 ⋯">收起中間層級</StoryLink>，保留能分辨位置的上層。例如多個頁面都叫「編輯角色」，就多保留「權限」。</li>
           <li>路徑一律維持一行。放不下時最上層先變窄，目前頁面最後才縮，被截斷的字滑過可看全文。</li>
           <li>路徑還在查詢時，用 Skeleton 取代整條，元件沒有載入狀態。</li>
         </TutorialList>

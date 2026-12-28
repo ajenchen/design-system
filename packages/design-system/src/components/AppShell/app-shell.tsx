@@ -344,14 +344,13 @@ function useAppShellLayoutEngine(options: {
         focusMainFromRef.current = focused
       }
     }
-    setModel((m) => ({
-      ...m,
+    setModel({
       availableWidth: next.availableWidth,
       contentType: next.contentType,
       widthConfig: next.widthConfig,
       records: next.records,
       menuOverlayActive: next.menuOverlayActive,
-    }))
+    })
     if (next.open.menu !== before.open.menu) openOwnersRef.current.menu?.setOpen.current(next.open.menu)
     if (next.open.agent !== before.open.agent) openOwnersRef.current.agent?.setOpen.current(next.open.agent)
     if (next.open.right !== before.open.right) setAsideOpenOwnerRef.current(next.open.right)
@@ -438,8 +437,9 @@ function useAppShellLayoutEngine(options: {
   useLayoutEffect(() => {
     const was = prevAsideOpenRef.current
     prevAsideOpenRef.current = asideOpen
-    if (asideOpen && !was) revealRightRef.current = true
-    if (asideOpen && !was && widthRegsRef.current.right) {
+    if (!asideOpen || was) return
+    revealRightRef.current = true
+    if (widthRegsRef.current.right) {
       pendingRequestRef.current = null
       dispatch({ type: 'request-right', contentType: widthRegsRef.current.right.registration.contentType })
     }
@@ -487,32 +487,28 @@ function useAppShellLayoutEngine(options: {
       widthRegsRef.current = { ...widthRegsRef.current, [panel]: entry }
       setWidthRegs((prev) => ({ ...prev, [panel]: entry }))
       // 設定併進模型(累積:換回舊類型時仍查得到它的最小寬)+ 產品自存的紀錄當成這種類型的紀錄(還沒有時)
-      const s = stateRef.current
-      const widthConfig = { ...s.widthConfig, [panel]: { ...s.widthConfig[panel], [registration.contentType]: registration.widthRange } }
-      const seeded = registration.defaultWidth !== undefined && s.records[panel][registration.contentType] === undefined
-      const recordsNext = seeded
-        ? { ...s.records, [panel]: { ...s.records[panel], [registration.contentType]: registration.defaultWidth as number } }
-        : s.records
-      stateRef.current = { ...s, widthConfig, records: recordsNext }
-      setModel((m) => ({
+      const { contentType, widthRange, defaultWidth } = registration
+      const seeded = defaultWidth !== undefined && stateRef.current.records[panel][contentType] === undefined
+      const add = <T extends Pick<ModelOwned, 'widthConfig' | 'records'>>(m: T): T => ({
         ...m,
-        widthConfig: { ...m.widthConfig, [panel]: { ...m.widthConfig[panel], [registration.contentType]: registration.widthRange } },
-        records: seeded ? { ...m.records, [panel]: { ...m.records[panel], [registration.contentType]: registration.defaultWidth as number } } : m.records,
-      }))
+        widthConfig: { ...m.widthConfig, [panel]: { ...m.widthConfig[panel], [contentType]: widthRange } },
+        records: seeded ? { ...m.records, [panel]: { ...m.records[panel], [contentType]: defaultWidth } } : m.records,
+      })
+      stateRef.current = add(stateRef.current)
+      setModel(add)
       // 內容類型換了:使用者在同一個事件裡要求過這種內容 → 走 §4;沒有 → 內容自己變的(U:11)
-      if (stateRef.current.contentType[panel] !== registration.contentType) {
-        const requested = panel === 'right' && pendingRequestRef.current === registration.contentType && stateRef.current.open.right
+      if (stateRef.current.contentType[panel] !== contentType) {
+        const requested = panel === 'right' && pendingRequestRef.current === contentType && stateRef.current.open.right
         if (requested) {
           pendingRequestRef.current = null
-          dispatch({ type: 'request-right', contentType: registration.contentType })
+          dispatch({ type: 'request-right', contentType })
         } else {
-          dispatch({ type: 'set-content-type', panel, contentType: registration.contentType })
+          dispatch({ type: 'set-content-type', panel, contentType })
         }
       }
       return untilRemoved(() => unregister(widthRegsRef, setWidthRegs, panel, entry))
     },
     registerOpen: (panel, registration, setOpen) => {
-      if (panel === 'right') return () => {}
       const owner: OpenOwner = { open: registration.open, setOpen }
       openOwnersRef.current = { ...openOwnersRef.current, [panel]: owner }
       const s = { ...stateRef.current, open: { ...stateRef.current.open, [panel]: registration.open } }
@@ -573,7 +569,7 @@ function useAppShellLayoutEngine(options: {
       const range = display === 'side-by-side'
         ? { min: config.min, max: layout.caps[panel] as number }
         : display === 'overlay'
-          ? { min: (layout.overlayRanges[panel] as { min: number }).min, max: (layout.overlayRanges[panel] as { max: number }).max }
+          ? layout.overlayRanges[panel]
           : undefined
       let width = layout.widths[panel]
       if (range && live?.panel === panel) width = resolveDisplayedWidth(live.width, range)
@@ -658,7 +654,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
 
     // 水平捲動(§8):Main 與並排面板的最小寬(+ 細列)合計超過版面寬 → 各自維持最小寬、整個殼水平捲。
     // 列的最小寬 = 那個合計(模型的 horizontalOverflow + 版面寬);不超過時不設,Main 照常填滿。
-    const rowMinWidth = result.horizontalOverflow > 0 ? engine.availableWidth + result.horizontalOverflow : undefined
+    const rowStyle = result.horizontalOverflow > 0 ? { minWidth: engine.availableWidth + result.horizontalOverflow } : undefined
 
     // Main 欄:最小寬 = mainMinWidth(U:5「始終保留最小寬度」;2026-10-14 前是 min-w-0,會被壓到 0)。版面是兩列格線(Header auto + Main 填滿;2026-12-16 BL-510 前是 flex 直欄),只為了讓焦點框圖層(::after;focus-canonical.md「框怎麼畫」捲動區列)與 Main 疊在同一格 —— Header 有無、多高都不必量;Main 仍是這一欄的直接子代(`[data-app-shell-main-column] > main` 的規則照舊生效)。Main 被程式聚焦(跳到主內容、面板收起後的後備)而且 :focus-visible 時,圖層畫 `focus-ring-inset`,z 20(局部列的上限)在 Main 的捲動內容上面 —— 框只畫在 Main 自己身上時,貼邊的內容會蓋掉一段。Main 自己不 `isolate`:圈住的話,放在 Main 裡的全螢幕層出不去,會被右側面板與 AI 入口鈕壓住(elevation.spec.md「疊放順序」)
     const mainColumn = (
@@ -681,7 +677,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     // 版面列:[Menu][Main 欄][Right panel][AI agent]。列**不設定位**(static):AI agent 浮層與它的遮罩以根節點定位,不跟著水平捲走、也不被捲動容器裁掉(§8「浮層與遮罩釘在看得到的視窗範圍」)。
     // AI agent 包一層 display:contents 的常駐殼(並存 modal 的 persistentElements;沒有盒子,版面不變)
     const row = (
-      <div className="flex min-h-0 w-full flex-1" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-row="">
+      <div className="flex min-h-0 w-full flex-1" style={rowStyle} data-app-shell-row="">
         {sidebar}
         {mainColumn}
         {aside}
@@ -706,7 +702,7 @@ const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
               <div className="flex h-full w-full flex-col overflow-x-auto overflow-y-hidden" /* @native-overflow-ok: 整個版面的水平原生捲動區(app-shell.spec.md「Scroll ownership」水平那列) */ data-app-shell-scroll="">
                 {layout === 'primary-header' && globalHeader && (
                   // Row 1:Global header(account / workspace switcher / notifications);跟著整個殼一起水平捲;data-app-shell-header 同上一欄
-                  <div className="shrink-0" style={rowMinWidth ? { minWidth: rowMinWidth } : undefined} data-app-shell-header="global">{globalHeader}</div>
+                  <div className="shrink-0" style={rowStyle} data-app-shell-header="global">{globalHeader}</div>
                 )}
                 {row}
               </div>

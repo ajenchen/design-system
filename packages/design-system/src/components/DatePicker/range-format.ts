@@ -342,6 +342,16 @@ export function isDayFirst(formatter: Intl.DateTimeFormat): boolean {
 }
 
 /**
+ * 只打月和日時,日是不是寫在月前面 —— 跟框裡看到的同一個先後:欄位自己只寫月和日(`own` = 產品的 `formatOptions`)→ 照它;年寫在最後的 → 照完整日期
+ *(mt-MT 框裡是「01/07/2026」,只寫月日的格式卻是「07-01」);年寫在最前的看不出來 → 照這個語系只寫月日的寫法(sv-SE「2026-07-01」,只寫月日是「1/7」= 7 月 1 日)。
+ */
+export function isDayFirstNoYear(locale: string, own?: Intl.DateTimeFormatOptions, getFormatter: DateRangeFormatterFactory = defaultFactory): boolean {
+  const full = getFormatter(locale, DATE_RANGE_DEFAULT_DATE_OPTIONS)
+  if (own?.day && !own.year) return isDayFirst(getFormatter(locale, own))
+  return isDayFirst(full.formatToParts(0)[0].type === 'year' ? getFormatter(locale, { month: '2-digit', day: '2-digit' }) : full)
+}
+
+/**
  * 這個語系的月份字(長、短寫)換成英文前三個字母,交給瀏覽器讀才不會認錯:它只看前三個字母,fi「marraskuuta」(11 月)會變成 3 月。
  * 月份帶數字的(zh「7月」)、不是西曆的、年寫在前面的(hu:兩位數的「26. máj. 20.」分不出哪個是年)不換。
  */
@@ -358,7 +368,27 @@ export function monthWordsToEnglish(text: string, locale: string, getFormatter: 
   }
   return text.replace(/[\p{L}\p{M}]+/gu, (word) => english.get(word.toLowerCase()) ?? word)
 }
-export const ENGLISH_MONTHS: readonly string[] = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+const ENGLISH_MONTHS: readonly string[] = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+/** 打的月份(數字、「7月」、英文月份字)是第幾個月;不是月份 = 0 */
+export const typedMonth = (text: string): number => parseInt(text) || ENGLISH_MONTHS.indexOf(text.slice(0, 3).toLowerCase()) + 1
+
+/** 只有兩段字(數字或月份字,數字後面可以帶「月」「日」),再來沒有字、或只接時間 */
+const TYPED_NO_YEAR = /^(\d+(?!\d)月?|\p{L}+)[\s,./'-]*(\d+(?!\d)|\p{L}+)[日\s,.-]*(?=$|\D*\d+:)/u
+
+/**
+ * 只打月和日 → 補**今年**(`year` = 改補那一年),排成「年/月/日 時間」;其他的字原樣。哪一段是月:寫成字的、帶「月」的那一段,兩個都是數字就照語系的先後。
+ * 只排順序、不驗:沒有那個月、那一天(2/30、平年的 2/29)由讀的人標錯。
+ * 出處:Excel「first attempts to resolve the entry as a Day/Month entry in the current year」
+ * https://learn.microsoft.com/en-us/troubleshoot/microsoft-365-apps/excel/two-digit-year-numbers ;
+ * 其他家與要求打年的見 date-picker.spec.md「認得哪些寫法」
+ */
+export function withThisYear(text: string, dayFirst: boolean, year?: string): string {
+  return text.replace(TYPED_NO_YEAR, (_, month: string, day: string) => {
+    if (!+day || (dayFirst && +month)) [month, day] = [day, month]
+    return `${year || new Date().getFullYear()}/${typedMonth(month)}/${day} `
+  })
+}
 
 /** 數字前面緊接著這個語系的「月」字(vi「tháng 1」「thg 1」):那個數字就是月,不看日月順序。字從月份名稱去掉數字取得;沒打聲調(「thang」)、多打句點(「thg.」)也算 */
 export function endsWithMonthWord(text: string, locale: string, getFormatter: DateRangeFormatterFactory = defaultFactory): boolean {

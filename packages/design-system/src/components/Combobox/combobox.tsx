@@ -1,7 +1,7 @@
 // code-quality-allow: file-size — Combobox 含 CustomCombobox / ReadonlyMultiSelect / ComboboxTagStack + 共用 helpers(單行 Tag 列的量測 2026-10-13 已抽到 ../OverflowIndicator/overflow-tag-list.tsx);CustomCombobox 的觸發欄位、鍵盤與搜尋框共用同一組 state / ref,拆檔要把十幾個 ref 與 handler 跨檔傳遞。
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { RemoveButtonRelay, focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useKnownOptions } from '@/design-system/hooks/use-known-options'
 import { ChevronDown, Search } from 'lucide-react'
@@ -662,8 +662,9 @@ function CustomCombobox({
   const tagAreaRef = sole.slot.ref
   const tagHeight = TAG_HEIGHT_PX[size]
 
+  const removalFallback = () => inputRef.current ?? tagAreaRef.current?.closest<HTMLElement>('[role="combobox"]') ?? null // owner 照 combobox.spec.md「Tag 操作 › 個別移除」:搜尋框,沒有就是欄位本身(2026-11-29 前這條退路寫在 lib 當預設,公開時搬回這裡;行為不變)
   const handleRemove = (v: string) => {
-    focusAfterCollectionRemoval(tagAreaRef.current, { fallback: inputRef.current ??tagAreaRef.current?.closest<HTMLElement>('[role="combobox"]') ?? null }) // owner 照 combobox.spec.md「Tag 操作 › 個別移除」:搜尋框,沒有就是欄位本身(2026-11-29 前這條退路寫在 lib 當預設,公開時搬回這裡;行為不變)
+    focusAfterCollectionRemoval(tagAreaRef.current, { fallback: removalFallback() })
     onChange?.(value.filter(x => x !== v))
   }
   const removeAction = (v: string) => (locked.has(v) ? undefined : () => handleRemove(v))
@@ -810,6 +811,7 @@ function CustomCombobox({
           ...(wrap && inlineSearch ? { '--tag-max-inline-size': '100%' } as React.CSSProperties : undefined) }}>
         {/* 有 Tag / 只選「不限」(純文字,同 placeholder 的盒與字級,只是不套灰)/ 空(placeholder)。
             三選一的第一個條件就是上面那個 `hasTags`,與欄位內距**同一個判斷式**。*/}
+        <RemoveButtonRelay row={() => tagAreaRef.current} card={overflowCardId} fallback={removalFallback} />
         {hasTags ? (
           <OverflowTagList refit={`${width}${showClear}${loading}`} items={items} size={size} wrap={wrap}
             tagWrapperClassName={tagWrapperClassName ?? (items.length === 1 && !inlineSearch ? soleTagRoomClass : undefined)}

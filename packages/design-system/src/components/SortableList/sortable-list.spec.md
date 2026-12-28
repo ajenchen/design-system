@@ -130,6 +130,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 - **點整列**(可點的列):呼叫 `onSelect`。點後綴裡的按鈕、連結、開關、輸入框只做那個控件的事,⋯ 選單裡的選項也一樣 —— 由列略過落在它們上面的點擊(`../../lib/pointer-press.ts`,同 `FileItem`),產品的按鈕不必、也不要自己擋冒泡(item-anatomy.spec.md「suffix 可以塞什麼」Inline Action 列)。可打分的評分、滑桿(連軌道)也算控件。
 - **選中**:選中底色;滑鼠移到選中列上底色釘住不變(item-anatomy.spec.md「選中 × 互動疊加」)。
 - **焦點框**:可點的列,鍵盤控件聚焦時框畫在整列上(內描邊;框由別的元素畫的判準 = `ds-canonical/references/focus-canonical.md`「問題一之二」);把手、後綴按鈕各畫自己的框。
+- **焦點所在的那一列從外面拿掉**(別人刪了它、產品換了項目;不是使用者按的):焦點到下一列的第一顆(可點的列 = 鍵盤控件,其他 = 把手),沒有下一列就上一列,整份清空 = 清單本身。順序的 owner = `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」;使用者按列上的「移除」由產品呼叫 `focusAfterCollectionRemoval`。
 
 ## A11y 預設
 

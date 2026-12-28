@@ -65,7 +65,7 @@ import { tmpdir } from 'node:os'
 import { join, dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
-import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -153,7 +153,7 @@ async function openPage(dpr) {
       await installPendingTimerLedger(page)
       return { b, page }
     }
-    catch (e) { last = e; await b.close().catch(() => {}) }
+    catch (e) { last = e; await closeBrowserBetweenRounds(b).catch(() => {}) }
   }
   throw last
 }
@@ -383,7 +383,7 @@ for (const geo of MATRIX) {
       selftest.inventoryDetail = `改之前量到 ${before} 個、改之後 ${after} 個,清單記 ${recorded[id] ?? 0} 個;${named ? `點名 ${id}:${named.skips.map((k) => `#${k.index} ${k.why}`).join(';')}` : '沒有點名'}`
     }
   }
-  await b.close()
+  await closeBrowserBetweenRounds(b)
 }
 await server.stop()
 

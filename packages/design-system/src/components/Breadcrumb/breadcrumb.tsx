@@ -120,7 +120,7 @@ const linkIn = (content: React.ReactNode): React.ReactElement<BreadcrumbLinkProp
  * 不逐一抄:2026-12-27 前只抄 `href` 與字,產品寫的 `onClick`、`target` 一收起來就不見。規則與出處 breadcrumb.spec.md「自動折疊」。
  * 不帶的只有麵包屑自己的樣子(`className`);圖示由選單畫。沒有 `href` 也沒有 `onClick` 的那一層跟其他層長得一樣,點了只收起選單。
  */
-function collapsedItem(link: React.ReactElement<BreadcrumbLinkProps>, key: string): React.ReactElement {
+function collapsedItem(link: React.ReactElement<BreadcrumbLinkProps>, key: number): React.ReactElement {
   const { asChild, startIcon, className: _look, children, onClick, ...rest } = link.props
   const Plain = rest.href == null ? 'span' : 'a'
   const own = asChild && React.isValidElement<{ onClick?: React.MouseEventHandler<HTMLAnchorElement> }>(children) ? children : <Plain>{children}</Plain>
@@ -227,150 +227,83 @@ interface BreadcrumbListProps extends Omit<React.ComponentPropsWithoutRef<'ol'>,
   children?: React.ReactNode
 }
 
-// code-quality-allow: long-function — items props × children narrowing × collapse-with-overflow × tooltip 4 軸組合在 BreadcrumbList,拆 sub-fn 會跨 fn 傳 itemsBeforeCollapse/After collapsed-tooltip refs
+type BreadcrumbRole = 'root' | 'middle' | 'current'
+
+/**
+ * 一條麵包屑怎麼排(`items` 與手寫子項同一支):第一層 root、最後一層 current、其餘 middle,每兩格之間一個分隔;
+ * 超過 `maxItems` 就只留頭尾幾層,中間收進「⋯」選單(single-line + max-levels canonical;2026-05-12 起手寫子項也走這裡)。
+ * `draw` 畫看得見的一層(`at` = 排在第幾格,給它當 key),`collapsed` 畫收進選單的那一層。
+ */
+function layOutLevels<T>(
+  levels: T[],
+  { maxItems, itemsBeforeCollapse, itemsAfterCollapse }: Required<Pick<BreadcrumbListProps, 'maxItems' | 'itemsBeforeCollapse' | 'itemsAfterCollapse'>>,
+  draw: (level: T, role: BreadcrumbRole, at: number) => React.ReactNode,
+  collapsed: (level: T, key: number) => React.ReactNode,
+): React.ReactNode[] {
+  const start = Math.max(0, itemsBeforeCollapse)
+  const end = levels.length - Math.max(1, itemsAfterCollapse) // 末位永遠 ≥ 1(current page)
+  const withRoles = (part: T[], ends: { first?: BreadcrumbRole; last?: BreadcrumbRole }) => part.map((level, i) => ({
+    level, role: (i === 0 && ends.first) || (i === part.length - 1 && ends.last) || 'middle' as const,
+  }))
+  const cells = levels.length > maxItems
+    ? [...withRoles(levels.slice(0, start), { first: 'root' }), null, ...withRoles(levels.slice(end), { last: 'current' })]
+    : withRoles(levels, { first: 'root', last: 'current' })
+  return cells.flatMap((cell, at) => [
+    at > 0 && <BreadcrumbSeparator key={`sep-${at}`} />,
+    cell ? draw(cell.level, cell.role, at) : (
+      <BreadcrumbItem key="ellipsis" role="ellipsis">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <BreadcrumbEllipsis />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">{levels.slice(start, end).map(collapsed)}</DropdownMenuContent>
+        </DropdownMenu>
+      </BreadcrumbItem>
+    ),
+  ])
+}
+
+/**
+ * `items` 的一層。非字串 label 的 key 用排在第幾格(2026-07-04 修:原用 Math.random() → 每次 render 重掛,重置 TruncatedText 的 ResizeObserver 與 state)。
+ * 2026-12-18 修(workspace 回報):asChild 項的 label 就是消費者的連結元素,原本先包進截斷層再交給
+ * `<BreadcrumbLink asChild>` → Slot 把連結 class(inline-flex)併到截斷層的 span、截斷失效硬切,<a> 反被包在 span 裡。
+ * 改為把連結元素直接交給 BreadcrumbLink,由它把截斷層放進連結元素裡面(DOM 與字串 label 相同)。
+ */
+function drawSpec(spec: BreadcrumbItemSpec, role: BreadcrumbRole, at: number) {
+  const text = typeof spec.label === 'string' ? spec.label : undefined
+  const label = <TruncatedText display="block" tooltip={text}>{spec.label}</TruncatedText>
+  const linkElement = spec.asChild && React.isValidElement<{ children?: React.ReactNode }>(spec.label) ? spec.label : null
+  return (
+    <BreadcrumbItem key={`${role}-${text ?? at}`} role={role}>
+      {role === 'current'
+        ? <BreadcrumbPage startIcon={spec.startIcon}>{label}</BreadcrumbPage>
+        : <BreadcrumbLink href={spec.href} asChild={linkElement != null} startIcon={spec.startIcon}>{linkElement ? itemsLinkLabel(linkElement) : label}</BreadcrumbLink>}
+    </BreadcrumbItem>
+  )
+}
+
+/** 手寫子項裡的一層。原先只看 `displayName`,HOC / React.memo / 正式建置改了名字就認不出來 → 先認元件本身,名字給包過一層的 */
+const isBreadcrumbItem = (child: React.ReactNode): child is React.ReactElement<BreadcrumbItemProps> =>
+  React.isValidElement(child) && (child.type === BreadcrumbItem || (child.type as React.ComponentType)?.displayName === 'BreadcrumbItem')
+
 const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
   ({ className, size = 'md', items, maxItems = 4, itemsBeforeCollapse = 1, itemsAfterCollapse = 1, children, ...props }, ref) => {
     // Memoize provider value(2026-04-22 D3 perf audit):單 field wrapper memoize
     const ctxValue = React.useMemo(() => ({ size }), [size])
 
-    // Declarative mode(items prop provided):自動 render + auto-collapse
-    const declarativeContent = React.useMemo(() => {
-      if (!items) return null
-      // 2026-07-04 修:非字串 label 的 key 原用 Math.random() → 每次 render 新 key 造成
-      // BreadcrumbItem unmount/remount(重置 TruncatedText ResizeObserver 與 state)→ 改 stable idx key
-      // 2026-12-18 修(workspace 回報):asChild 項的 label 就是消費者的連結元素,原本先包進截斷層再交給
-      // `<BreadcrumbLink asChild>` → Slot 把連結 class(inline-flex)併到截斷層的 span、截斷失效硬切,<a> 反被包在 span 裡。
-      // 改為把連結元素直接交給 BreadcrumbLink,由它把截斷層放進連結元素裡面(DOM 與字串 label 相同)。
-      const renderItem = (spec: BreadcrumbItemSpec, role: 'root' | 'middle' | 'current', idx: number) => {
-        const linkElement = spec.asChild && React.isValidElement<{ children?: React.ReactNode }>(spec.label) ? spec.label : null
-        return (
-          <BreadcrumbItem key={`${role}-${typeof spec.label === 'string' ? spec.label : idx}`} role={role}>
-            {role === 'current'
-              ? <BreadcrumbPage startIcon={spec.startIcon}>
-                  <TruncatedText display="block" tooltip={typeof spec.label === 'string' ? spec.label : undefined}>{spec.label}</TruncatedText>
-                </BreadcrumbPage>
-              : <BreadcrumbLink href={spec.href} asChild={linkElement != null} startIcon={spec.startIcon}>
-                  {linkElement
-                    ? itemsLinkLabel(linkElement)
-                    : <TruncatedText display="block" tooltip={typeof spec.label === 'string' ? spec.label : undefined}>{spec.label}</TruncatedText>}
-                </BreadcrumbLink>
-            }
-          </BreadcrumbItem>
-        )
+    const content = React.useMemo(() => {
+      const limits = { maxItems, itemsBeforeCollapse, itemsAfterCollapse }
+      if (items) {
+        return layOutLevels(items, limits, drawSpec, (spec, key) =>
+          collapsedItem(React.cloneElement(spec.href == null && !spec.asChild ? linkIn(spec.label) : <BreadcrumbLink href={spec.href} asChild={spec.asChild}>{spec.label}</BreadcrumbLink>, { startIcon: spec.startIcon }), key))
       }
-
-      const shouldCollapse = items.length > maxItems
-      const beforeN = Math.max(0, itemsBeforeCollapse)
-      const afterN = Math.max(1, itemsAfterCollapse)  // 末位永遠 ≥ 1(current page)
-
-      type VisibleItem = { spec: BreadcrumbItemSpec; role: 'root' | 'middle' | 'current' }
-      let visible: Array<VisibleItem | { ellipsisOf: BreadcrumbItemSpec[] }>
-      if (!shouldCollapse) {
-        visible = items.map((spec, i) => ({
-          spec,
-          role: i === 0 ? 'root' : (i === items.length - 1 ? 'current' : 'middle') as 'root' | 'middle' | 'current',
-        }))
-      } else {
-        const before = items.slice(0, beforeN).map((spec, i) => ({
-          spec,
-          role: (i === 0 ? 'root' : 'middle') as 'root' | 'middle' | 'current',
-        }))
-        const collapsed = items.slice(beforeN, items.length - afterN)
-        const after = items.slice(items.length - afterN).map((spec, i, arr) => ({
-          spec,
-          role: (i === arr.length - 1 ? 'current' : 'middle') as 'root' | 'middle' | 'current',
-        }))
-        visible = [...before, { ellipsisOf: collapsed }, ...after]
-      }
-
-      // Interleave with separators
-      const rendered: React.ReactNode[] = []
-      visible.forEach((entry, i) => {
-        if (i > 0) rendered.push(<BreadcrumbSeparator key={`sep-${i}`} />)
-        if ('ellipsisOf' in entry) {
-          rendered.push(
-            <BreadcrumbItem key="ellipsis" role="ellipsis">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <BreadcrumbEllipsis />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {entry.ellipsisOf.map((s, j) => collapsedItem(React.cloneElement(s.href == null && !s.asChild ? linkIn(s.label) : <BreadcrumbLink href={s.href} asChild={s.asChild}>{s.label}</BreadcrumbLink>, { startIcon: s.startIcon }), `${j}`))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </BreadcrumbItem>
-          )
-        } else {
-          rendered.push(renderItem(entry.spec, entry.role, i))
-        }
-      })
-      return rendered
-    }, [items, maxItems, itemsBeforeCollapse, itemsAfterCollapse])
-
-    // 2026-05-12 fix(user 抓 image 2 Deep story 違反 single-line + max-levels canonical):
-    // Compositional path 也走 auto-collapse + flex-shrink hierarchy。Walk children, 找
-    // BreadcrumbItem 並按 index 分派 role (first=root / last=current / middle=middle)。
-    // > maxItems 自動 collapse 中段成 ellipsis(對齊 declarative path canonical SSOT)。
-    const compositionalContent = React.useMemo(() => {
-      if (items) return null
-      // 用 Fragment 包的項目也算(map 出「項目 + 分隔」成對的 Fragment 是常見寫法);2026-12-22 前整段消失
-      const childArr = flattenChildren(children)
-      // 抓 BreadcrumbItem children(skip BreadcrumbSeparator — auto re-interleave)
-      // 2026-05-12 Round 4.5 fix(codex M31 Layer C 抓):type-identity primary path + displayName fallback。
-      // 純 `displayName` check 在 HOC / React.memo / consumer alias 場景脆弱(production build / wrap
-      // 可能改寫 displayName)。`c.type === BreadcrumbItem` 是 React fiber reference-identity 最穩
-      // primary(對齊 Radix children-walk pattern);displayName fallback 給 HOC 場景。
-      const itemChildren = childArr.filter((c): c is React.ReactElement<BreadcrumbItemProps> =>
-        React.isValidElement(c) && (c.type === BreadcrumbItem ||
-          (c.type as React.ComponentType)?.displayName === 'BreadcrumbItem')
-      )
+      // 用 Fragment 包的項目也算(map 出「項目 + 分隔」成對的 Fragment 是常見寫法);2026-12-22 前整段消失。分隔不取,重新插
+      const levels = flattenChildren(children).filter(isBreadcrumbItem)
       // 無 item 或全是 separator → pass-through(consumer raw children,e.g. spinners)
-      if (itemChildren.length === 0) return children
-      // Assign role by position; clone with role prop
-      const total = itemChildren.length
-      const cloneWithRole = (item: React.ReactElement<BreadcrumbItemProps>, idx: number, role: 'root' | 'middle' | 'current') =>
-        React.cloneElement(item, { role: item.props.role ?? role, key: `bc-${role}-${idx}` })
-      const shouldCollapse = total > maxItems
-      const beforeN = Math.max(0, itemsBeforeCollapse)
-      const afterN = Math.max(1, itemsAfterCollapse)
-      const rendered: React.ReactNode[] = []
-      if (!shouldCollapse) {
-        itemChildren.forEach((item, i) => {
-          if (i > 0) rendered.push(<BreadcrumbSeparator key={`sep-${i}`} />)
-          const role: 'root' | 'middle' | 'current' = i === 0 ? 'root' : (i === total - 1 ? 'current' : 'middle')
-          rendered.push(cloneWithRole(item, i, role))
-        })
-      } else {
-        // before(first N) + ellipsis + after(last M)
-        const beforeItems = itemChildren.slice(0, beforeN)
-        const collapsedItems = itemChildren.slice(beforeN, total - afterN)
-        const afterItems = itemChildren.slice(total - afterN)
-        beforeItems.forEach((item, i) => {
-          if (i > 0) rendered.push(<BreadcrumbSeparator key={`sep-bef-${i}`} />)
-          const role: 'root' | 'middle' = i === 0 ? 'root' : 'middle'
-          rendered.push(cloneWithRole(item, i, role))
-        })
-        if (rendered.length > 0) rendered.push(<BreadcrumbSeparator key="sep-ellipsis-before" />)
-        rendered.push(
-          <BreadcrumbItem key="bc-ellipsis" role="ellipsis">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <BreadcrumbEllipsis />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                {collapsedItems.map((item, j) => collapsedItem(linkIn(item.props.children), `collapsed-${j}`))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </BreadcrumbItem>
-        )
-        rendered.push(<BreadcrumbSeparator key="sep-ellipsis-after" />)
-        afterItems.forEach((item, i) => {
-          if (i > 0) rendered.push(<BreadcrumbSeparator key={`sep-aft-${i}`} />)
-          const role: 'middle' | 'current' = i === afterItems.length - 1 ? 'current' : 'middle'
-          rendered.push(cloneWithRole(item, i, role))
-        })
-      }
-      return rendered
+      if (levels.length === 0) return children
+      return layOutLevels(levels, limits,
+        (item, role, at) => React.cloneElement(item, { role: item.props.role ?? role, key: `${role}-${at}` }),
+        (item, key) => collapsedItem(linkIn(item.props.children), key))
     }, [items, children, maxItems, itemsBeforeCollapse, itemsAfterCollapse])
 
     return (
@@ -380,8 +313,7 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
         // gap-1 (4px) — separator 與兩邊 items 間距;緊湊節奏,符合 breadcrumb 密集流動感。
         // 2026-05-10 Phase A single-line canonical(per user):
         //   `flex-nowrap` 不 wrap。長路徑走中段折疊。
-        // 2026-05-12 fix:compositional 也走 auto-collapse + role-assignment(`compositionalContent`)
-        //   → declarative / compositional 兩 path 都符合 single-line + max-levels + width 分配 canonical SSOT。
+        // 兩種寫法都照 layOutLevels 收合與分角色,符合 single-line + max-levels + width 分配 canonical SSOT。
         className={cn(
           'flex flex-nowrap items-center gap-1 text-fg-secondary leading-compact min-w-0',
           BREADCRUMB_TEXT_CLASS[size],
@@ -389,7 +321,7 @@ const BreadcrumbList = React.forwardRef<HTMLOListElement, BreadcrumbListProps>(
         )}
         {...props}
       >
-        {items ? declarativeContent : compositionalContent}
+        {content}
       </ol>
     </BreadcrumbContext.Provider>
     )
@@ -416,30 +348,32 @@ interface BreadcrumbItemProps extends React.ComponentPropsWithoutRef<'li'> {
   role?: 'root' | 'middle' | 'current' | 'ellipsis'
 }
 
+// 2026-05-20 fix v3(user 抓到『專案』後方多 4px 間距、『我的新專案』沒有 —— chevron 不對稱):
+//   v2 `minWidth: '2rem'`(32px)在寬容器強制 li ≥ 32px → 短 label「專案」(natural ~28px)
+//   被撐 4px,長 label「我的新專案」(natural ~70px)hug content → chevron 兩側不對稱。
+//
+// v3 解法:minWidth `2rem` → `1.5rem`(24px)
+//   數學:中文「X…」最小寬度 = 1 char(~14-16px)+ ellipsis(~6-8px)≈ 22-24px → 24px 剛 cover
+//   結果:
+//     - 寬容器:所有自然 label ≥ 24px → li hug content,chevron 緊貼,對稱(本 fix 主目的)
+//     - 窄容器 truncate:shrink 不過 24px → 「X…」仍可見 ellipsis 保險
+//     - 短英文「OK / ID」(natural ~20px)→ 多 ~4px(原 12px → 縮到 4px,顯著改善)
+//   對齊 user 要求 minWidth 再調小 + ellipsis 數學最小值。
+const SHRINK_STYLE = {
+  root: { flexShrink: 3, minWidth: '1.5rem' },
+  middle: { flexShrink: 2, minWidth: '1.5rem' },
+  current: { flexShrink: 1, minWidth: '1.5rem' },
+  ellipsis: { flexShrink: 0 },
+}
+
 const BreadcrumbItem = React.forwardRef<HTMLLIElement, BreadcrumbItemProps>(
   ({ className, role, style, ...props }, ref) => {
-    // 2026-05-20 fix v3(user 抓到『專案』後方多 4px 間距、『我的新專案』沒有 —— chevron 不對稱):
-    //   v2 `minWidth: '2rem'`(32px)在寬容器強制 li ≥ 32px → 短 label「專案」(natural ~28px)
-    //   被撐 4px,長 label「我的新專案」(natural ~70px)hug content → chevron 兩側不對稱。
-    //
-    // v3 解法:minWidth `2rem` → `1.5rem`(24px)
-    //   數學:中文「X…」最小寬度 = 1 char(~14-16px)+ ellipsis(~6-8px)≈ 22-24px → 24px 剛 cover
-    //   結果:
-    //     - 寬容器:所有自然 label ≥ 24px → li hug content,chevron 緊貼,對稱(本 fix 主目的)
-    //     - 窄容器 truncate:shrink 不過 24px → 「X…」仍可見 ellipsis 保險
-    //     - 短英文「OK / ID」(natural ~20px)→ 多 ~4px(原 12px → 縮到 4px,顯著改善)
-    //   對齊 user 要求 minWidth 再調小 + ellipsis 數學最小值。
-    const shrinkStyle: React.CSSProperties = role === 'root' ? { flexShrink: 3, minWidth: '1.5rem' }
-      : role === 'middle' ? { flexShrink: 2, minWidth: '1.5rem' }
-      : role === 'current' ? { flexShrink: 1, minWidth: '1.5rem' }
-      : role === 'ellipsis' ? { flexShrink: 0 }
-      : {}
     return (
       <li
         ref={ref}
         data-bc-role={role}
         className={cn('inline-flex items-center min-w-0', className)}
-        style={{ ...shrinkStyle, ...style }}
+        style={{ ...(role && SHRINK_STYLE[role]), ...style }}
         {...props}
       />
     )
@@ -507,19 +441,18 @@ const BreadcrumbLink = React.forwardRef<HTMLAnchorElement, BreadcrumbLinkProps>(
     //(inline-flex 蓋掉 block、截斷失效硬切),消費者的 <a> 變成 span 的子元素;元素 child 則完全不截斷、溢出壓到下一項。
     // 改為 Slot 合併到消費者的連結元素,截斷層放進它的子節點 → DOM 與非 asChild 相同:
     // <a class="inline-flex …"><span class="truncate block">…</span></a>。只在真的包了截斷層或有圖示時才 clone,其餘原樣交出。
+    const linkProps = { ref, className: sharedClassName, ...props, onClick: props.onClick && onlyOwnPress(props.onClick) }
     const icon = StartIcon && <StartIcon size={BREADCRUMB_ICON_SIZE[size]} aria-hidden className="shrink-0" />
     if (asChild && React.isValidElement<{ children?: React.ReactNode; onClick?: React.MouseEventHandler<HTMLAnchorElement> }>(children)) {
       const label = children.props.children
       return linkAround(truncateLabel(label), (wrappedLabel) => (
-        <Slot ref={ref} className={sharedClassName} {...props} onClick={props.onClick && onlyOwnPress(props.onClick)}>
-          {!icon && wrappedLabel === label
-            ? React.cloneElement(children, { onClick: onlyOwnPress(children.props.onClick) })
-            : React.cloneElement(children, { onClick: onlyOwnPress(children.props.onClick) }, icon, wrappedLabel)}
+        <Slot {...linkProps}>
+          {React.cloneElement(children, { onClick: onlyOwnPress(children.props.onClick) }, ...(!icon && wrappedLabel === label ? [] : [icon, wrappedLabel]))}
         </Slot>
       ))
     }
     const link = (label: React.ReactNode) => (
-      <LinkElement ref={ref} className={sharedClassName} {...props} onClick={props.onClick && onlyOwnPress(props.onClick)}>
+      <LinkElement {...linkProps}>
         {icon}
         {label}
       </LinkElement>

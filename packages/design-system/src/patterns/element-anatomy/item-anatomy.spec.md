@@ -550,7 +550,7 @@ import { ItemAvatar, ItemContent, ItemIcon } from "@/design-system/patterns/elem
 ### 機制細節
 
 - 頂層容器(`SidebarProvider` 的外層 div)**只在 `uniformPrefix` 打開時**於 inline style 寫候選值 `--item-mixed-prefix-slot`(= `AVATAR_SIZE.inline[size]`,20 / 24 / 24)
-- 同一個 wrapper 用 Tailwind variant `has-[[data-sidebar=menu-button]_[data-prefix-type=icon]]:has-[[data-sidebar=menu-button]_[data-prefix-type=avatar]]:[&_[data-sidebar=menu-button]]:[--item-prefix-slot:var(--item-mixed-prefix-slot)]` 條件化把候選值賦給**每一顆選單列**的 `--item-prefix-slot`(寫在選單列上、不寫在 wrapper 上,所以 wrapper 底下的 TreeView 與主內容區繼承不到)
+- 同一個 wrapper 掛 `sidebar-uniform-prefix`(`../../components/Sidebar/sidebar.css`):選單列裡圖示與頭像兩種都有時,把候選值賦給**每一顆選單列**的 `--item-prefix-slot`(寫在選單列上、不寫在 wrapper 上,所以 wrapper 底下的 TreeView 與主內容區繼承不到)
 - `<ItemPrefix>` 讀 `--item-prefix-slot`(預設 `auto`,有值就套槽寬並置中)
 - **`--item-prefix-slot` 是跨元件的設定點**,登記在 `../../tokens/token-registry.json`;產品要設定就呼叫公開的 `getUniformPrefixSlotStyle`(頭像槽 20 / 24 / 24),不直接寫名字。候選值 `--item-mixed-prefix-slot` 只有寫它的那一層讀,不登記(`../../tokens/token-system.spec.md`「命名」)
 

@@ -9,7 +9,7 @@
  *
  * ── 消費的 SSOT ──
  * - components/Tooltip(`Tooltip` / `TooltipTrigger` / `TooltipContent` / `markFocusAsHover`):原因的浮層、延遲與 Esc 分層;規則 tooltip.spec.md「觸發點是停用的控件」
- * - lib/focusable-disabled(`useFocusableDisabled`):停著的那一項被停用時焦點留著;規則 keyboard-model-canonical.md「焦點不可掉到頁面」那一段
+ * - lib/focusable-disabled(`useFocusableDisabled`):停著的那一項被停用時焦點留著;規則 keyboard-model-canonical.md「按了之後自己變停用:焦點留在原處」那一段
  * - hooks/use-input-modality(`getCursorMover`):滑鼠移過帶來的聚焦算滑過
  * - 停用列長相:item-anatomy.spec.md「選中 × 互動疊加」的鍵盤框 + 停用不給滑過回饋(menu-item.spec.md「邊界案例」Disabled)
  *

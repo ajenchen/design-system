@@ -5,6 +5,8 @@
  * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「跟 `width="hug"` 一起用 = 跟內容、但至少這麼寬」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#v3 變動 changelog 「**`time` 欄不進篩選面板的欄位清單**」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「**鍵盤刪掉一條後焦點**(篩選面板、排序面板同一條;順序的 owner = `ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」):下一條的刪除鈕 → 上一條的 → 刪光 =「加篩選 / 加排序」;巢狀只在同一個群組裡接,群組刪光 = 那個群組的「加入巢狀篩選」;移除空群組 = 下一個群組(→ 上一個)的第一顆刪除鈕 →「加入篩選器」。」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「不是使用者自己刪的(套用存好的檢視、產品改了條件)也照這個順序,但焦點原本在欄位上就落在那一條的欄位,不落在刪除鈕」
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#行為 「焦點到下一列的第一顆(可點的列 = 鍵盤控件,其他 = 把手),沒有下一列就上一列,整份清空 = 清單本身」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「篩選值的標籤 × 不是落點」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「每一條用同一組寬,上下對齊;換條件時整個面板只變一次,焦點留在條件那一格」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「多選、多人清空後的值是 `[]`,跟從沒填過一樣 —— `is_not_set` 找得到、`is_set` 不列出」
@@ -64,6 +66,7 @@
  *        (8) 刪掉**一條**(2026-12-22;data-table.spec.md L4「Trash / 刪除」,順序的 owner = keyboard-model-canonical.md「鍵盤移除接力」):鍵盤按一條的刪除鈕 →
  *            焦點 = 下一條的刪除鈕 → 沒有下一條 = 上一條的 → 刪光 = 「加排序 / 加篩選」(按下那一刻停用也一樣);巢狀:只在同一個群組裡接,群組刪光 =
  *            那個群組的「加入巢狀篩選」;移除空群組 → 下一個群組的刪除鈕(空群組 = 「移除空群組」)→ 上一個 → 「加入群組」。都不是 body。
+ *            不是使用者自己刪的(套用存好的檢視、產品改了條件,`*-gone-*`):同一條順序,焦點原本在欄位上就落在欄位、不是刪除鈕;前一條拿掉、只有「且 / 或」不見也算。欄位顯示面板(`vis-gone-*`)→ 下一列的把手
  *        (9) 篩選求值的空值(2026-12-22;filter-operators.spec.md 第 8 節):同一份 `evaluateTree` 原始碼 —— 空陣列 = 沒有設定;空白的數字格不是 0,
  *            「等於 / 大於 / 大於等於 / 小於 / 小於等於」都不命中(「不等於」未定案、不判);選了又全部取消的值([])= 沒填,不參與求值。
  *            條件沒帶 `datePrecision`(產品自己組的、以前存的)時,有給欄定義的日期欄「等於 / 不等於」照當天比,跟「當天或之前」同一個答案;
@@ -133,11 +136,8 @@ const SORTABLE = 'components/SortableList/sortable-list.tsx'
 /** (8) 單條刪除的焦點接力 / (9) 篩選求值的空值 */
 const TREE = 'components/DataTable/filter-tree.ts'
 const FILTER_GROUP = 'components/DataTable/data-table-filter-group.tsx'
+const PANEL_REMOVAL = 'components/DataTable/lib/panel-row-removal.ts'
 const FILTER_CELLS_NARROW = /layout\.narrow && NARROW\[mode\]\.cells/
-const SORT_RELAY = /focusAfterPanelRowRemoval\(listRef\.current, trigger, addRef\.current\)/
-const FILTER_FLAT_RELAY = /focusAfterPanelRowRemoval\(bodyRef\.current, trigger, addRef\.current\)/
-const FILTER_GROUP_COND_RELAY = /focusAfterPanelRowRemoval\(groupRef\.current, trigger, addRef\.current\)/
-const FILTER_GROUP_RELAY = /focusAfterPanelGroupRemoval\(bodyRef\.current, trigger, addRef\.current\)/
 const EMPTY_CELL = /return value === null \|\| value === undefined \|\| value === '' \|\| \(Array\.isArray\(value\) && value\.length === 0\)/
 const CELL_NUMBER = /return isEmptyValue\(value\) \|\| \(typeof value === 'string' && value\.trim\(\) === ''\) \? NaN : Number\(value\)/
 const COMPLETE_VALUE = /return !isEmptyValue\(c\.value\)/
@@ -371,7 +371,7 @@ const MUTANTS = [
     file: SORTABLE,
     // 沒有把手 → [] 場景也拖不動(把手該在卻不在 = 產品紅)
     // labels 場景(5b):把手該在卻不在 → 每一列把手的讀屏名稱與不傳 labels 那一格都量不到
-    expectRed: ['vis-row-handles', 'vis-order-empty-drag', 'vis-labels-drag', 'vis-labels-defaults'],
+    expectRed: ['vis-gone-next', 'vis-gone-prev', 'vis-labels-defaults', 'vis-labels-drag', 'vis-order-empty-drag', 'vis-row-handles'],
     apply: (src) => replaceOnce(src, VIS_GRIP, '<>{false ? ($&) : null}</>'),
   },
   {
@@ -655,7 +655,7 @@ const MUTANTS = [
     what: '排序面板修前:body 是裸 SurfaceBody(沒有 data-popover-body)→ 一條都沒有時打開落在標題列「恢復預設」',
     file: SORT,
     // 有條件列時不紅:可以填的欄位優先(BL-1450),整個浮層找也先找到「排序欄位」
-    expectRed: ['sort-empty-landing'],
+    expectRed: ['sort-empty-landing', 'sort-gone-all', 'sort-gone-field-prev', 'sort-gone-next', 'sort-gone-open', 'sort-remove-last-one', 'sort-remove-next', 'sort-remove-prev'],
     apply: (src) => replaceOnce(src, PANEL_BODY_OPEN, '<PopoverBody$1 data-popover-body={undefined} className="flex flex-col gap-[var(--layout-space-tight)]">'),
   },
   {
@@ -692,43 +692,92 @@ const MUTANTS = [
     id: 'sort-remove-no-relay',
     what: '排序面板修前:刪一條不管焦點(握著焦點的那顆跟著那一條消失 → body)',
     file: SORT,
-    expectRed: ['sort-remove-next', 'sort-remove-prev', 'sort-remove-last-one'],
-    apply: (src) => replaceOnce(src, SORT_RELAY, 'void trigger'),
+    expectRed: ['sort-gone-all', 'sort-gone-field-prev', 'sort-gone-next', 'sort-gone-open', 'sort-remove-last-one', 'sort-remove-next', 'sort-remove-prev'],
+    apply: (src) => replaceOnce(src, /\n {2}usePanelRemovalRelay\(ref\)/, ''),
   },
   {
     id: 'filter-remove-no-relay',
-    what: '篩選面板(平鋪)修前:刪一條不管焦點',
-    file: FILTER,
-    expectRed: ['filter-remove-next', 'filter-remove-prev', 'filter-remove-last-one', 'filter-remove-cap', 'filter-remove-skips-tags'],
-    apply: (src) => replaceOnce(src, FILTER_FLAT_RELAY, 'void trigger'),
+    what: '篩選面板修前:一條條件不見時不管焦點(平鋪與群組裡同一個元件)',
+    file: FILTER_GROUP,
+    expectRed: ['filter-gone-all', 'filter-gone-field', 'filter-gone-field-prev', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next', 'filter-nested-remove-last-in-group', 'filter-nested-remove-next', 'filter-nested-remove-stays-in-group', 'filter-remove-cap', 'filter-remove-last-one', 'filter-remove-next', 'filter-remove-prev', 'filter-remove-skips-tags'],
+    apply: (src) => replaceOnce(src, /usePanelRemovalRelay\(ref\)(\n {2}const colInfo)/, '$1'),
   },
   {
     id: 'filter-remove-lands-on-tag',
     what: '刪一條用 DS 預設的移除記號找落點(下一條的篩選值是標籤時,落到標籤的 × 上)',
-    file: 'components/DataTable/lib/panel-row-removal.ts',
+    file: PANEL_REMOVAL,
     expectRed: ['filter-remove-skips-tags'],
-    apply: (src) => replaceOnce(src, /selector: '\[data-panel-row-remove\]'/, "selector: '[data-panel-row-remove], [data-collection-remove]'"),
+    apply: (src) => replaceOnce(src, /const ROW = '\[data-panel-row-remove\]'/, "const ROW = '[data-panel-row-remove], [data-collection-remove]'"),
   },
   {
     id: 'filter-group-remove-no-relay',
-    what: '篩選面板(巢狀)修前:刪群組裡的一條不管焦點',
-    file: FILTER_GROUP,
-    expectRed: ['filter-nested-remove-next', 'filter-nested-remove-stays-in-group', 'filter-nested-remove-last-in-group'],
-    apply: (src) => replaceOnce(src, FILTER_GROUP_COND_RELAY, 'void trigger'),
+    what: '群組裡少一條時不找同群組的下一條,直接落在「加入巢狀篩選」',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-in-group', 'filter-nested-remove-next', 'filter-nested-remove-stays-in-group'],
+    apply: (src) => replaceOnce(src, /box && spotIn\(box, item, ROW\)/, 'null'),
   },
   {
     id: 'filter-group-remove-crosses-group',
     what: '群組裡刪掉最後一條時跳到下一個群組(接力的範圍寫成整個面板)',
-    file: FILTER_GROUP,
-    expectRed: ['filter-nested-remove-stays-in-group', 'filter-nested-remove-last-in-group'],
-    apply: (src) => replaceOnce(src, FILTER_GROUP_COND_RELAY, "focusAfterPanelRowRemoval(document.querySelector('[data-popover-body]'), trigger, addRef.current)"),
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-in-group', 'filter-gone-last-in-group', 'filter-nested-remove-last-in-group', 'filter-nested-remove-stays-in-group'],
+    apply: (src) => replaceOnce(src, /spotIn\(box, item, ROW\)/, 'spotIn(body, item, ROW)'),
   },
   {
     id: 'filter-remove-group-no-relay',
-    what: '篩選面板修前:移除空群組不管焦點',
-    file: FILTER,
+    what: '篩選面板修前:一個群組不見時不管焦點',
+    file: FILTER_GROUP,
     expectRed: ['filter-remove-group-next', 'filter-remove-group-prev', 'filter-remove-group-last-one'],
-    apply: (src) => replaceOnce(src, FILTER_GROUP_RELAY, 'void trigger'),
+    apply: (src) => replaceOnce(src, /usePanelRemovalRelay\(ref\)(\n {2}return \(\n)/, '$1'),
+  },
+  {
+    id: 'panel-gone-no-relay',
+    what: '修前:一條、一個群組從外面拿掉時不管焦點',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-all', 'filter-gone-conjunction', 'filter-gone-field', 'filter-gone-field-prev', 'filter-gone-group', 'filter-gone-group-conjunction', 'filter-gone-group-prev', 'filter-gone-groups', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next', 'filter-gone-next-empty-group', 'filter-nested-remove-last-in-group', 'filter-nested-remove-next', 'filter-nested-remove-stays-in-group', 'filter-remove-cap', 'filter-remove-group-last-one', 'filter-remove-group-next', 'filter-remove-group-prev', 'filter-remove-last-one', 'filter-remove-next', 'filter-remove-prev', 'filter-remove-skips-tags', 'sort-gone-all', 'sort-gone-field-prev', 'sort-gone-next', 'sort-gone-open', 'sort-remove-last-one', 'sort-remove-next', 'sort-remove-prev'],
+    apply: (src) => replaceOnce(src, /if \(!item \|\| !body\) return/, 'if (item) return'),
+  },
+  {
+    id: 'panel-gone-lands-on-remove',
+    what: '從外面拿掉時一律落在刪除鈕(使用者在欄位上,再按一下就刪錯)',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-conjunction', 'filter-gone-field', 'filter-gone-field-prev', 'filter-gone-group', 'filter-gone-group-conjunction', 'filter-gone-in-group', 'filter-gone-next-empty-group', 'sort-gone-field-prev', 'sort-gone-open'],
+    apply: (src) => replaceOnce(src, /const field = !onRemove && /, 'const field = false && '),
+  },
+  {
+    id: 'panel-gone-crosses-group',
+    what: '面板裡不分群組:一律在整個面板裡找下一條的垃圾桶',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-group-prev', 'filter-gone-in-group', 'filter-gone-last-in-group', 'filter-gone-next-empty-group', 'filter-nested-remove-last-in-group', 'filter-nested-remove-stays-in-group', 'filter-remove-group-prev'],
+    apply: (src) => replaceOnce(replaceOnce(src, /const box = item\.closest\(BOX\)/, 'const box = null'), /body\.querySelector\(BOX\) \? GROUP : ROW/, 'ROW'),
+  },
+  {
+    id: 'panel-gone-steals-focus',
+    what: '拿掉的是別條也搬焦點',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-other', 'filter-nested-remove-next', 'filter-remove-group-next', 'filter-remove-skips-tags', 'sort-reset-click-focus'],
+    apply: (src) => replaceOnce(src, /relayDetachingItem\(item, \[\], body, (\(\) => \{[\s\S]*?\n {6}\}), \{ preventScroll: !onRemove \}\)/, 'const landing = $1; queueMicrotask(() => landing()?.focus())'),
+  },
+  {
+    id: 'panel-gone-lands-on-conjunction',
+    what: '落點把「且 / 或」當成那一條的欄位',
+    file: PANEL_REMOVAL,
+    expectRed: ['filter-gone-field-prev'],
+    apply: (src) => replaceOnce(src, / > :not\(\[data-panel-conjunction\]\)/, ''),
+  },
+  {
+    id: 'panel-gone-conjunction-lost',
+    what: '第一條從外面拿掉、第二條的「且 / 或」跟著不見時不管焦點',
+    file: FILTER_GROUP,
+    expectRed: ['filter-gone-conjunction', 'filter-gone-group-conjunction'],
+    apply: (src) => replaceOnce(src, /usePanelRemovalRelay\(ref\)(\n  return <div ref=\{ref\} \{\.\.\.props\})/, '$1'),
+  },
+  {
+    id: 'vis-gone-no-relay',
+    what: '修前:可排序清單的一列從外面拿掉時不管焦點',
+    file: 'components/SortableList/sortable-list.tsx',
+    expectRed: ['vis-gone-all', 'vis-gone-next', 'vis-gone-prev'],
+    apply: (src) => replaceOnce(src, /if \(row && list\) relayDetachingItem/, 'if (row && !list) relayDetachingItem'),
   },
   {
     id: 'eval-empty-array-is-value',
@@ -1088,8 +1137,12 @@ function Panel({ scene }) {
   // 欄位顯示面板:columnOrder + onColumnOrderChange 必填 → 一律接上(場景沒寫 = columns 定義順序)
   const [order, setOrder] = React.useState(s.order ?? (s.cols || VIS_COLS).map((c) => c.id))
   window.__value = () => JSON.stringify(value)
+  // 從外面拿掉(存好的檢視、別人改的):不經過面板自己的刪除鈕
+  window.__gone = (ids) => setValue((v) => { const keep = (list) => list.filter((x) => !ids.includes(x.id)).map((x) => (x.children ? { ...x, children: keep(x.children) } : x)); return Array.isArray(v) ? keep(v) : { ...v, children: keep(v.children) } })
   window.__order = () => JSON.stringify(order)
   const [prefill, setPrefill] = React.useState(s.prefill)
+  const [visCols, setVisCols] = React.useState(s.cols || VIS_COLS)
+  window.__dropCols = (ids) => setVisCols((cols) => cols.filter((c) => !ids.includes(c.id)))
   const sent = React.useRef(0)
   window.__sent = () => sent.current
   const extra = { ...(s.clearable === false ? { clearable: false } : {}), ...(s.w || {}) }
@@ -1107,7 +1160,7 @@ function Panel({ scene }) {
     return <PopoverBody><p data-scene-ready>團隊會議</p><p>公司活動</p></PopoverBody>
   }
   if (s.panel === 'vis') {
-    return <DataTableColumnVisibilityPanel className="w-72" columns={s.cols || VIS_COLS} visibility={value} onVisibilityChange={setValue}
+    return <DataTableColumnVisibilityPanel className="w-72" columns={visCols} visibility={value} onVisibilityChange={setValue}
       columnOrder={order} onColumnOrderChange={setOrder} defaultVisibility={s.def} defaultColumnOrder={s.defOrder} lockedIds={s.locked} labels={s.labels} {...(s.w || {})} />
   }
   if (s.panel === 'sort') return <DataTableSortManager columns={s.cols || SORT_COLS} sorting={value} onSortingChange={setValue} defaultSorting={s.def} labels={s.labels} {...extra} />
@@ -1261,16 +1314,22 @@ window.__probe = () => {
 }
 /** (8) 面板裡每一顆刪除鈕(垃圾桶圖示:每一條的、「移除空群組」),由上到下 */
 const removers = () => [...document.querySelectorAll('#scene-host button')].filter((b) => hasIcon(b, /lucide-trash/))
+const rowField = (remove) => [...remove.parentElement.querySelectorAll('[role="combobox"]')].find((el) => !el.closest('[data-panel-conjunction]'))
+const conjunctions = () => [...document.querySelectorAll('#scene-host [data-panel-conjunction] [role="combobox"]')]
+/** 第 i 顆「且 / 或」下拉 */
+window.__markConjunction = (i) => { const el = conjunctions()[i]; if (!el) return false; el.setAttribute('data-press-target', ''); return true }
+/** 第 i 條的欄位下拉(__markRemover 是刪除鈕) */
+window.__markField = (i) => { const el = removers()[i]; if (!el) return false; rowField(el).setAttribute('data-press-target', ''); return true }
 window.__markRemover = (i) => { const el = removers()[i]; if (!el) return false; el.setAttribute('data-press-target', ''); return true }
 window.__removal = () => {
   const active = document.activeElement
   const host = document.getElementById('scene-host')
-  const at = removers().indexOf(active)
+  const at = removers().indexOf(active), field = removers().findIndex((remove) => active && rowField(remove) === active)
   const groups = [...host.querySelectorAll('[data-panel-filter-group]')]
   const group = groups.findIndex((g) => g.contains(active))
   return {
     count: removers().length,
-    focus: !active || active === document.body ? 'body' : at >= 0 ? 'remover ' + at
+    focus: !active || active === document.body ? 'body' : at >= 0 ? 'remover ' + at : field >= 0 ? 'field ' + field
       : active === host.querySelector('[data-panel-add-row] button') ? 'add'
       : group >= 0 && hasIcon(active, /lucide-plus/) ? 'group-add ' + group : (active.getAttribute('aria-label') || active.textContent || active.tagName).slice(0, 20),
   }
@@ -2050,6 +2109,54 @@ async function runChecks(page) {
     const after = await page.evaluate(() => window.__removal())
     if (after.count !== count) throw new InstrumentError(`(8) 場景 ${sc}:按了第 ${index + 1} 顆刪除鈕之後剩 ${after.count} 顆,應該 ${count} —— 沒刪到或刪錯,量不到焦點接力`)
     check(id, 'contract', title, after.focus === want, { want, ...after })
+  }
+  // 不是使用者自己刪的(套用存好的檢視、產品改了條件):同一條順序。焦點在欄位上就落在欄位 —— 沒有要刪,再按一下會刪錯
+  for (const [sc, from, index, gone, id, count, want, title] of [
+    ['sort-cap', 'remover', 1, ['dueDate'], 'sort-gone-next', 2, 'remover 1', '排序面板:焦點在第二條的刪除鈕,那一條從外面拿掉 → 下一條的刪除鈕'],
+    ['sort-cap', 'field', 2, ['updatedAt'], 'sort-gone-field-prev', 2, 'field 1', '排序面板:焦點在最後一條的欄位,那一條從外面拿掉 → 上一條的欄位,不是刪除鈕'],
+    ['sort-cap', 'open', 0, ['priority'], 'sort-gone-open', 2, 'field 0', '排序面板:第一條的欄位下拉開著,那一條從外面拿掉 → 下一條的欄位'],
+    ['sort-cap', 'field', 1, ['priority', 'dueDate', 'updatedAt'], 'sort-gone-all', 0, 'add', '排序面板:整份從外面清空 → 「加排序」'],
+    ['filter-remove', 'remover', 1, ['乙'], 'filter-gone-next', 2, 'remover 1', '篩選面板:焦點在第二條的刪除鈕,那一條從外面拿掉 → 下一條的刪除鈕'],
+    ['filter-remove', 'field', 1, ['甲', '乙'], 'filter-gone-field', 1, 'field 0', '篩選面板:焦點在第二條的欄位,前兩條一起拿掉 → 留下那一條的欄位'],
+    ['filter-remove', 'field', 1, ['甲', '乙', '丙'], 'filter-gone-all', 0, 'add', '篩選面板:整份從外面清空 → 「加篩選」'],
+    ['filter-remove', 'field', 2, ['丙'], 'filter-gone-field-prev', 2, 'field 1', '篩選面板:焦點在最後一條的欄位,那一條從外面拿掉 → 上一條的欄位,不是它前面的「且 / 或」'],
+    ['filter-remove', 'field', 0, ['丙'], 'filter-gone-other', 2, 'field 0', '篩選面板:拿掉的是別條 → 焦點留在原來那一條'],
+    ['filter-remove', 'conjunction', 0, ['甲'], 'filter-gone-conjunction', 2, 'field 0', '篩選面板:焦點在第二條的「且 / 或」,第一條從外面拿掉(它變成第一條,那顆下拉不見)→ 同一條的欄位'],
+    ['filter-remove-nested', 'conjunction', 1, ['g0'], 'filter-gone-group-conjunction', 1, 'field 0', '巢狀:焦點在第二個群組的「且 / 或」,第一個群組從外面拿掉 → 留下那個群組第一條的欄位'],
+    ['filter-remove-nested', 'field', 1, ['乙'], 'filter-gone-in-group', 2, 'field 0', '巢狀:群組的第二條從外面拿掉 → 同一群組上一條,不跳到下一個群組'],
+    ['filter-remove-nested', 'field', 2, ['丙'], 'filter-gone-last-in-group', 3, 'group-add 1', '巢狀:群組唯一一條從外面拿掉 → 那個群組的「加入巢狀篩選」'],
+    ['filter-remove-nested', 'field', 1, ['g0'], 'filter-gone-group', 1, 'field 0', '巢狀:整個群組從外面拿掉 → 下一個群組第一條的欄位'],
+    ['filter-remove-nested', 'remover', 2, ['g1'], 'filter-gone-group-prev', 2, 'remover 0', '巢狀:最後一個群組從外面拿掉,焦點在它的刪除鈕 → 上一個群組第一條的刪除鈕'],
+    ['filter-remove-group', 'field', 1, ['g1'], 'filter-gone-next-empty-group', 2, 'group-add 1', '巢狀:下一個群組是空的 → 它的「加入巢狀篩選」,不是「移除空群組」'],
+    ['filter-remove-nested', 'field', 0, ['g0', 'g1'], 'filter-gone-groups', 0, 'add', '巢狀:群組全部從外面清空 → 「加入群組」'],
+  ]) {
+    await scene(sc)
+    if (!(await page.evaluate(([f, i]) => window[{ remover: '__markRemover', conjunction: '__markConjunction' }[f] ?? '__markField'](i), [from, index]))) throw new InstrumentError(`(8) 場景 ${sc} 找不到第 ${index + 1} 條`)
+    await d.focus('[data-press-target]')
+    await page.evaluate(() => document.querySelector('[data-press-target]')?.removeAttribute('data-press-target'))
+    if (from === 'open') { await d.press('Enter'); await page.waitForSelector('[role="listbox"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`(8) 場景 ${sc}:欄位下拉沒打開`) }) }
+    await page.evaluate((ids) => window.__gone(ids), gone)
+    await d.settle()
+    const after = await page.evaluate(() => window.__removal())
+    if (after.count !== count) throw new InstrumentError(`(8) 場景 ${sc}:從外面拿掉之後剩 ${after.count} 顆刪除鈕,應該 ${count}`)
+    check(id, 'contract', title, after.focus === want, { want, ...after })
+  }
+
+  // 欄位顯示面板:產品換了欄位,焦點所在的那一列不見(SortableListItem 接;sortable-list.spec.md「行為」)
+  for (const [gone, id, want, title] of [
+    [['summary'], 'vis-gone-next', '狀態', '下一列的把手'],
+    [['summary', 'status', 'dueDate', 'updatedAt'], 'vis-gone-prev', '鍵值', '上一列的把手'],
+    [['key', 'summary', 'status', 'dueDate', 'updatedAt'], 'vis-gone-all', '清單', '清單本身'],
+  ]) {
+    await scene('vis-nodefault')
+    const row = () => page.evaluate((sel) => { const el = document.activeElement, li = el.closest('[role="presentation"]'); return el === document.body ? 'body' : el.querySelector(':scope > [aria-live]') || !li ? '清單' : `${li.textContent.trim()}${el.matches(sel) ? ':眼睛' : ''}` }, 'button[aria-label="隱藏此欄"], button[aria-label="顯示此欄"]')
+    await page.evaluate(() => { [...document.querySelectorAll('#scene-host button[aria-label="隱藏此欄"]')][1].setAttribute('data-press-target', '') })
+    await d.focus('[data-press-target]')
+    if (await row() !== '摘要:眼睛') throw new InstrumentError(`(8) 欄位顯示面板:焦點沒停在「摘要」的眼睛鈕(${await row()})`)
+    await page.evaluate((ids) => window.__dropCols(ids), gone)
+    await d.settle()
+    const at = await row()
+    check(id, 'contract', `欄位顯示面板:焦點在「摘要」的眼睛鈕,那一欄從外面拿掉 → ${title}`, at === want, { want, at })
   }
 
   // ── (9) 篩選求值的空值(filter-operators.spec.md 第 8 節)──

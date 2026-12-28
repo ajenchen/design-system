@@ -7,6 +7,7 @@ import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/des
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { useOwnFieldLabelId } from '@/design-system/components/Field/field-context'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
@@ -392,6 +393,7 @@ const MenuChipGroup = React.forwardRef<
   const groupOnValueChange = (
     props as { onValueChange?: (value: string | string[]) => void }
   ).onValueChange
+  const pick = usePick<string | string[] | undefined>(groupValue, groupOnValueChange as (value?: string | string[]) => void)
 
   // code-quality-allow: long-function — helper fn 結構緊密,拆 sub-fn 會跨 fn 傳 state 反而複雜
   const isSelected = React.useCallback(
@@ -423,11 +425,11 @@ const MenuChipGroup = React.forwardRef<
           : [...current, chipValue]
         ;(groupOnValueChange as (v: string[]) => void)(next)
       } else {
-        ;(groupOnValueChange as (v: string) => void)(chipValue)
+        pick(chipValue) // 再點已選的不取消,也就沒有變
       }
       // 不在這裡捲:選中狀態一改,useRevealSelected 就把這顆 chip 置中(與直接點、方向鍵同一條)
     },
-    [groupType, groupValue, groupOnValueChange]
+    [groupType, groupValue, groupOnValueChange, pick]
   )
 
   return (
@@ -441,6 +443,7 @@ const MenuChipGroup = React.forwardRef<
           ref={ref}
           className={cn('flex flex-nowrap gap-2 w-fit', className)}
           {...props}
+          {...(groupOnValueChange && { onValueChange: pick })}
           data-end-room={canScroll ? 'chip' : undefined}
         >
           {children}

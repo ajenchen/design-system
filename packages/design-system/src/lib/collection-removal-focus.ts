@@ -41,7 +41,10 @@
  * rc-select 清空後聚焦容器(https://github.com/react-component/select/blob/59dd34ad6e216a3935fa2b5c50521cd3f0448567/src/BaseSelect/index.tsx#L711-L721)。
  */
 
-import { canTakeFocus, giveBack, handFocusTo, isFocusLost, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
+import * as React from 'react'
+import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
+import { canTakeFocus, giveBack, handFocusTo, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 
 /** 每一項的移除鈕掛 `data-collection-remove`(Tag 的 ×、PeoplePicker 頭像的 ×、FileUpload 的 ×、產品清單列尾的 ×);本選擇器是 `selector` 的預設值。 */
 export const COLLECTION_REMOVE_SELECTOR = '[data-collection-remove]'
@@ -72,6 +75,61 @@ export function focusableContainer(container: HTMLElement): HTMLElement {
     container.addEventListener('blur', () => container.removeAttribute('tabindex'), { once: true })
   }
   return container
+}
+
+/**
+ * @internal 不是自己按的、從外面被拿掉(別人刪了它):那一項**正要拆掉、節點還在**的那一刻呼叫(layout effect 的 cleanup,位置還算得出來),拆完才搬焦點。
+ * 焦點在它裡面、或在從它打開的浮層裡才動,預設不捲動(拿掉它的不是使用者);`all` = 每一項的落點(`item` 是其中一個),`host` = 收回焦點的那個元件,拆完還在畫面上的那一塊。
+ */
+export function relayDetachingItem(item: HTMLElement, all: readonly HTMLElement[], host: HTMLElement, fallback: () => HTMLElement | null, options: FocusOptions = { preventScroll: true }): void {
+  const held = restingFocusOf(item.ownerDocument.activeElement, item)
+  if (!held) return
+  const { element, layers } = held
+  const landing = () => removalRelayTarget(all, all.indexOf(item), null) ?? fallback()
+  if (layers.length === 0) noteDetachingFocus(element)
+  else replaceRemovedOpener([element, ...layers], () => {
+    const now = host.ownerDocument.activeElement
+    return isFocusLost(now, host) || layers.some((layer) => layer.contains(now)) ? landing() : null
+  }, 'builtin')
+  queueMicrotask(() => {
+    if (item.isConnected || !host.isConnected || (layers.length > 0 && hasProductRemovedOpenerReplacement(element))) return
+    relayRemovedFocus(held, host, landing, options)
+  })
+}
+
+/**
+ * @internal 收起就拆掉內容的一塊(手風琴的一段、思考塊)裡最外層的那個 div:放在 Radix 的 Content 裡面。內容拆掉時焦點還在裡面、或在從它打開的浮層裡 → 標題鈕;
+ * 標題同時變成停用 → 它的下一站。整塊一起拿掉、產品自己搬走焦點 → 不動。
+ */
+export function FoldedBody(props: React.HTMLAttributes<HTMLDivElement>) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => () => {
+    const body = ref.current, content = body?.parentElement, host = content?.parentElement
+    // 手風琴的內容指得到自己的標題;思考塊沒有指,標題是那一塊的第一顆按鈕
+    const trigger = host && (document.getElementById(content.getAttribute('aria-labelledby') ?? '') ?? host.querySelector('button'))
+    if (!body || !trigger) return
+    relayDetachingItem(body, [], host, () => (canTakeFocus(trigger) ? trigger : focusTargetOutside(trigger)), {}) // 標題可能在畫面外(收起很長的一段)→ 要捲進來,看得到焦點在哪
+  }, [])
+  return React.createElement('div', { ...props, ref })
+}
+
+/**
+ * @internal 一列移除鈕(Combobox / PeoplePicker 的標籤、AgentPanel 輸入盒的附件):焦點停在某一顆 × 上,它在這次更新裡不見了
+ *(從外面拿掉那一項、只剩一人時頭像換成姓名、那一項變成不能移除)→ 下一顆 × → 上一顆 → 退路;「+N」卡(`card` = 它的 id)裡的 × 直接到退路。放在那一列旁邊,什麼都不畫。
+ * 用 class:`getSnapshotBeforeUpdate` 在動畫面之前跑,那時 × 還在、位置算得出來;effect 的 cleanup 太晚(最後一個附件拿掉時整列已經先拆了)。
+ */
+export class RemoveButtonRelay extends React.Component<{ row: () => HTMLElement | null | undefined; card: string; fallback: () => HTMLElement | null }> {
+  getSnapshotBeforeUpdate() {
+    const held = document.activeElement as HTMLElement | null, row = this.props.row()
+    if (!row || !held?.matches(COLLECTION_REMOVE_SELECTOR) || !(row.contains(held) || document.getElementById(this.props.card)?.contains(held))) return null
+    const all = allTargets(row, COLLECTION_REMOVE_SELECTOR)
+    return () => (held.isConnected ? null : removalRelayTarget(all, all.indexOf(held), this.props.fallback()))
+  }
+  componentDidUpdate(_props: unknown, _state: unknown, landing: (() => HTMLElement | null) | null) {
+    const to = landing?.()
+    if (to && isFocusLost(document.activeElement, to)) handFocusTo(to, { preventScroll: true })
+  }
+  render() { return null }
 }
 
 /**

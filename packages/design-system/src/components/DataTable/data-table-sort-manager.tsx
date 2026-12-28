@@ -13,7 +13,8 @@ import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/ove
 import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, getTableColumnId, resolveColumnName } from './lib/column-meta'
-import { focusAfterPanelRowRemoval } from './lib/panel-row-removal'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { usePanelRemovalRelay } from './lib/panel-row-removal'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
@@ -146,7 +147,6 @@ function DataTableSortManagerInner<TData extends RowData>({
   )
   // 整批動作(恢復預設 / 清除全部)按下後:焦點交給「加排序」(停用時給 ×)、polite 播報結果(lib/panel-bulk-action.tsx)
   const addRef = React.useRef<HTMLButtonElement>(null)
-  const listRef = React.useRef<HTMLDivElement>(null)
   const dismissRef = React.useRef<HTMLButtonElement>(null)
   const bulk = usePanelBulkAction({
     value: sorting,
@@ -220,7 +220,6 @@ function DataTableSortManagerInner<TData extends RowData>({
         {sorting.length > 0 && (
           // 條件列之間 = tight(與下方「加排序」那一排同一個 gap:SortableList 自己是 SurfaceBody 的一個子項,列在它裡面照樣隔 tight)
           <SortableList
-            ref={listRef}
             // 自訂列(欄位 + 方向 + 刪除)自己排:不要 List-as-region 的上下內距與列內距
             gutter="none"
             className="flex flex-col gap-[var(--layout-space-tight)]"
@@ -241,7 +240,7 @@ function DataTableSortManagerInner<TData extends RowData>({
                   directionOptions={directionOptions}
                   onChangeId={(v) => updateAt(index, { id: v })}
                   onChangeDir={(v) => updateAt(index, { desc: v === 'desc' })}
-                  onRemove={(trigger) => { focusAfterPanelRowRemoval(listRef.current, trigger, addRef.current); removeAt(index) }}
+                  onRemove={() => removeAt(index)}
                 />
               )
             })}
@@ -287,15 +286,16 @@ function SortRow({
   directionOptions: SelectOption[]
   onChangeId: (v: string) => void
   onChangeDir: (v: string) => void
-  /** 收按下的垃圾桶:焦點接力要以它為基準(lib/panel-row-removal.ts),呼叫端在更新 state 之前用 */
-  onRemove: (trigger: HTMLElement) => void
+  onRemove: () => void
 }) {
   // 位移 / 過渡 / 來源半透(`--opacity-disabled` token)與把手屬性:lib/drag-sortable-list.ts(三處同一份)
   const sortable = useSortableListItem(sort.id)
+  const ref = React.useRef<HTMLDivElement>(null)
+  usePanelRemovalRelay(ref)
   // **#5 fix(2026-05-04)**:row 內水平 gap = gap-2 (8px),layoutSpace 規則 5 緊密相關
   // SurfaceBody row↔row vertical 仍 tight(12)— 不同 row 不緊密
   return (
-    <div ref={sortable.setNodeRef} style={sortable.style} className="flex items-center gap-2">
+    <div ref={useComposedRefs(ref, sortable.setNodeRef)} style={sortable.style} className="flex items-center gap-2">
       <ItemInlineActionButton
         icon={GripVertical}
         size="sm"
@@ -310,7 +310,7 @@ function SortRow({
         <Select size="sm" aria-label={labels.directionAriaLabel} options={directionOptions} value={sort.desc ? 'desc' : 'asc'} onChange={onChangeDir} />
       </div>
       {/* Trash 用 text Button(Q4 對齊 filter panel)— form-control row 必 Field 同高 */}
-      <Button variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" onClick={(e) => onRemove(e.currentTarget)} />
+      <Button variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" onClick={onRemove} />
     </div>
   )
 }

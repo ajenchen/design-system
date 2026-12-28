@@ -278,7 +278,7 @@ const ssot = exported.map((e) => ({ ...e, raw: consts.get(e.name), value: expand
   // 名片反過來:不准留(拿掉那一刻才還焦點,多留一格瀏覽器會先把焦點收走)
   for (const f of codeFiles) if (/hover-?card(-[\w-]+)?\.tsx$/.test(f.path) && !/\.stories\.tsx$/.test(f.path) && /\boverlayMotion\b/.test(f.text) && !f.text.includes("overlayMotion.replace('data-[state=closed]:overlay-exit-hold', '')")) bad.push(`${f.path} 名片沒有拿掉 data-[state=closed]:overlay-exit-hold`)
   for (const c of composite) {
-    const css = c.motion.replace(/\/\*[\s\S]*?\*\//g, '')
+    const css = maskComments(c.motion, { kind: 'css' })
     if (norm(keyframesBody(css, 'overlay-hold') ?? '') !== 'from,to{opacity:0;visibility:hidden}') bad.push(`${c.path} @keyframes overlay-hold 不是「從頭到尾透明而且隱藏」`)
     if (!/@utility\s+overlay-exit-hold\s*\{\s*@media \(prefers-reduced-motion: reduce\) \{\s*animation:\s*overlay-hold 1ms var\(--tw-animation-fill-mode, none\);\s*\}\s*\}/.test(css)) bad.push(`${c.path} overlay-exit-hold 要只在減少動態時、只留 1ms、保持最後一格`)
   }

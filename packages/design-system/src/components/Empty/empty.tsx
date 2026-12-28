@@ -1,7 +1,7 @@
 import * as React from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { DataAvatar } from '@/design-system/components/Avatar/avatar'
+import { IconAvatar } from '@/design-system/components/Avatar/avatar'
 import { useRowSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
 
 /**
@@ -94,7 +94,7 @@ const Empty = React.forwardRef<HTMLDivElement, EmptyProps>(
       } else {
         const Icon = icon as LucideIcon
         // disabled:glyph → fg-disabled([&_svg]:!… 蓋過 Avatar 內聯 color;circle bg 維持 muted)。icon 是文字一環,隨 disabled 變淡。
-        iconElement = <DataAvatar icon={Icon} size={48} color="neutral" className={disabled ? '[&_svg]:!text-fg-disabled' : undefined} />
+        iconElement = <IconAvatar icon={Icon} size={48} color="neutral" className={disabled ? '[&_svg]:!text-fg-disabled' : undefined} />
       }
     }
 

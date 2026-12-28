@@ -3,7 +3,7 @@
  * @implements packages/design-system/ds-canonical/references/ui-dev-rules.md#單元測試的環境(jsdom)也要掛得上 「每個公開元件在沒有這些功能的環境裡掛得上、改得了、拿得掉」
  * @gate-contract
  *   保證: 產品用 jsdom 跑單元測試時,每個公開元件都掛得上、重畫得了、操作得了、卸得下來。做法:瀏覽器裡把 jsdom 沒有的功能拿掉(下方 MISSING)、
- *        尺寸一律讀成 0(jsdom 不排版),再把每個元件主範例檔的每個範例掛上、換一份新的 props 重畫、卸下;前 6 個範例另外把前 3 個控件滑過、按下、點、按鍵,
+ *        尺寸一律讀成 0(jsdom 不排版)、動畫與過場不跑(jsdom 不跑,讀到的動畫名是 `none`、不送 `animationend`),再把每個元件主範例檔的每個範例掛上、換一份新的 props 重畫、卸下;前 6 個範例另外把前 3 個控件滑過、按下、點、按鍵,
  *        途中一個錯都不能有。一個元件一列。
  *   為什麼: 0.1.0-beta.168 收尾時抓到兩處(BL-1450):放一張資料表一掛上整棵畫面就被卸載(`getAnimations`),打開任何浮層也是(`CSS.escape`)。瀏覽器裡都看不出來。
  *   紅: 任一列有錯 → 點名元件、範例與那一則錯 exit 1。`--selftest` 把其中一處改回直接呼叫,必須剛好紅資料表。
@@ -112,6 +112,15 @@ window.__sweep = async (id, keep = [], first = Infinity, dark = false) => {
   }
   for (const [owner, name, flat] of FLAT) { taken.push([owner, name, Object.getOwnPropertyDescriptor(owner, name)]); Object.defineProperty(owner, name, { configurable: true, ...flat }) }
   const left = Object.entries(MISSING).flatMap(([where, list]) => list.filter((name) => !keep.includes(name) && name in OWNERS[where][0]))
+  // jsdom 29.1.1 不跑動畫:對話框、側板、小面板、選單開關各一次,掛不掛樣式、減少動態開不開,動畫名都是 none、一個動畫事件都沒有(2026-12-28)。
+  // 瀏覽器裡會跑,收起時就走到 Radix 的 animationend 處理,它直接用 CSS.escape
+  const still = document.head.appendChild(document.createElement('style'))
+  still.textContent = '*, *::before, *::after { animation: none !important; transition: none !important }'
+  const moving = document.body.appendChild(document.createElement('i'))
+  moving.style.cssText = 'animation: spin 1s; transition: opacity 1s'
+  const { animationName, transitionDuration } = getComputedStyle(moving)
+  if (animationName !== 'none' || transitionDuration !== '0s') left.push('動畫')
+  moving.remove()
   let mounted = 0
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   try {
@@ -127,6 +136,7 @@ window.__sweep = async (id, keep = [], first = Infinity, dark = false) => {
       host.remove()
     }
   } finally {
+    still.remove()
     for (const [owner, name, was] of taken) Object.defineProperty(owner, name, was)
     window.removeEventListener('error', onError)
     window.removeEventListener('unhandledrejection', onReject)

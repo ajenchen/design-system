@@ -504,28 +504,17 @@ function BooleanCell({ value, mode, meta, size, isEditable, onCommit, ariaLabel 
     // 唯讀格不分 meta.control:開關欄、勾選欄都畫同一組 ✓ / ✗(資料型別是 boolean,控件只是可編輯時的寫法;2026-11-27 決策頁第 9 題乙)
     return <Checkbox variant="naked" size={size === 'lg' ? 'lg' : 'md'} mode="view" checked={value === true} />
   }
-  if (meta?.control === 'switch') {
-    // 開關欄(meta.control 'switch',2026-11-27 決策頁第 9 題乙;判準 checkbox.spec.md「表格格子裡」):
-    // 跟勾選格同一套 —— 整格都切換並送出(試算表模式點空白處第一下選格,見 BOOLEAN_CELL_STRETCH)、Enter / F2 把焦點放進控件(CELL_WIDGET_SELECTOR 認 button)、
-    // 讀屏名字同勾選格(meta.ariaLabel(字串或依列函式)> 欄標題 > 預設)。尺寸對齊勾選框:sm / md 用 Switch md(20×40)、lg 用 Switch lg(24×48)。
-    return (
-      <SwitchPublic
-        size={size === 'lg' ? 'lg' : 'md'}
-        checked={value === true}
-        onCheckedChange={(checked) => onCommit?.(checked === true)}
-        aria-label={ariaLabel ?? cellLabels.toggleCell} // 最後一層 fallback(同下方勾選格)
-        data-bool-stretch=""
-        className={BOOLEAN_CELL_STRETCH}
-      />
-    )
-  }
+  // 開關欄(meta.control 'switch',2026-11-27 決策頁第 9 題乙;判準 checkbox.spec.md「表格格子裡」):
+  // 跟勾選格同一套 —— 整格都切換並送出(試算表模式點空白處第一下選格,見 BOOLEAN_CELL_STRETCH)、Enter / F2 把焦點放進控件(CELL_WIDGET_SELECTOR 認 button)、
+  // 讀屏名字同勾選格(meta.ariaLabel(字串或依列函式)> 欄標題 > 預設)。尺寸對齊勾選框:sm / md 用 Switch md(20×40)、lg 用 Switch lg(24×48)。
+  const Control = meta?.control === 'switch' ? SwitchPublic : Checkbox
   return (
-    <Checkbox
+    <Control
       size={size === 'lg' ? 'lg' : 'md'}
       checked={value === true}
       data-bool-stretch=""
       className={BOOLEAN_CELL_STRETCH}
-      onCheckedChange={(checked) => onCommit?.(checked === true)}
+      onCheckedChange={(checked: boolean | 'indeterminate') => onCommit?.(checked === true)}
       // 名字:`ariaLabel` 已由 data-table.tsx `cellAccessibleName` 解析(meta.ariaLabel 字串 / 依列函式 > 欄名;2026-11-29 H9)> DS 預設 `toggleCell`
       aria-label={ariaLabel ?? cellLabels.toggleCell}
     />

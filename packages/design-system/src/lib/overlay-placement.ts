@@ -26,7 +26,7 @@ import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import * as React from "react"
 import { flushSync } from "react-dom"
 import {
-  OVERLAY_AVAILABLE_HEIGHT_VAR, OVERLAY_COLLISION_PADDING, fieldMenuAlign, lockedSideOffsets, sideFallbackPlacement, verticalSide,
+  OVERLAY_AVAILABLE_HEIGHT_VAR, OVERLAY_COLLISION_PADDING, OVERLAY_PREFERRED_PLACEMENT, fieldMenuAlign, lockedSideOffsets, sideFallbackPlacement, verticalSide,
   type OverlayAlign, type OverlayRect, type OverlaySide, type OverlaySize,
 } from "@/design-system/tokens/elevation/overlay-geometry"
 
@@ -40,11 +40,11 @@ export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAli
 export interface OverlayReference { rect: OverlayRect; element: Element | null; laidOut: boolean }
 
 /** 包在這裡面的 PopoverContent(欄位類選單)/ DropdownMenuContent(右鍵選單對齊觸發區)的 align 跟著觸發點位置(`fieldMenuAlign`)。Content 對自己的內容重設成 false,不往下傳。 */
-export const FieldMenuAlignContext = /* @__PURE__ */ React.createContext(false)
+export const FieldMenuAlignContext = /* @__PURE__ */ React.createContext<typeof fieldMenuAlign | false>(false)
 
 /** SelectMenu / DatePicker / TimePicker / ContextMenu 用:把自己的 Content 包起來(`enabled={false}` = 使用端指定了 align,照指定) */
 export function FieldMenuAlignScope({ enabled = true, children }: { enabled?: boolean; children?: React.ReactNode }) {
-  return React.createElement(FieldMenuAlignContext.Provider, { value: enabled }, children)
+  return React.createElement(FieldMenuAlignContext.Provider, { value: enabled && fieldMenuAlign }, children)
 }
 
 /** 視窗 = 碰撞邊界(Radix 沒給 collisionBoundary 時 floating-ui 用的版面視窗,不含捲軸) */
@@ -76,13 +76,16 @@ interface Options {
   sideOffset: number
   avoidCollisions?: boolean
   collisionPadding: number | Partial<Record<OverlaySide, number>>
-  /** 欄位類選單(擺放第 2 條) */
-  fieldAlign?: boolean
-  /** side 被 Radix 鎖死(子選單) */
-  lockedSide?: "left" | "right"
+  /** 欄位類選單(擺放第 2 條)的算式,由 `FieldMenuAlignScope` 帶進來:沒包的浮層(例:提示)不打包它 */
+  fieldAlign?: typeof fieldMenuAlign | false
+  /** side 被 Radix 鎖死(子選單)→ 給 `subMenuOffsets`;其他浮層不給,也就不打包它 */
+  lockedSide?: typeof subMenuOffsets
   /** 定位用的錨點;拿得到內容節點(子選單靠它找自己的 SubTrigger) */
   reference: (node: HTMLElement) => OverlayReference | null
 }
+
+/** 子選單改擺時交的位移(side 被 Radix 鎖在 `OVERLAY_PREFERRED_PLACEMENT.subMenu.side`) */
+export const subMenuOffsets = (at: Omit<Parameters<typeof lockedSideOffsets>[0], "locked">) => lockedSideOffsets({ ...at, locked: OVERLAY_PREFERRED_PLACEMENT.subMenu.side })
 
 /** 由 DS 判開哪一側(左右兩側都放不下要不要改擺、上下側要不要換邊):consumer 沒有關掉避讓、也沒有各邊各給的才判 */
 const judgesSide = (o: Options) => (o.avoidCollisions ?? true) && typeof o.collisionPadding === "number"
@@ -123,13 +126,13 @@ type MeasuredSize = OverlaySize & { tallest: number; widest: number; now?: Overl
 /** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣 */
 export function resolvePlacement(o: Options, reference: OverlayReference, size: MeasuredSize, viewport: OverlaySize): ResolvedOverlayPlacement | null {
   const container = placementContainerOf(reference.element, viewport)
-  const align = o.fieldAlign ? fieldMenuAlign(reference.rect, size.width, container) : o.align
+  const align = o.fieldAlign ? o.fieldAlign(reference.rect, size.width, container) : o.align
   const padding = typeof o.collisionPadding === "number" ? o.collisionPadding : OVERLAY_COLLISION_PADDING
   const fallback = judgesSide(o)
     ? sideFallbackPlacement({ anchor: reference.rect, size, viewport, side: o.side, align, sideOffset: o.sideOffset, padding, container })
     : null
   if (fallback?.align) {
-    const placed = o.lockedSide ? { side: o.side, align: o.align, ...lockedSideOffsets({ placement: fallback, locked: o.lockedSide, anchor: reference.rect, size, viewport, padding }) } : fallback
+    const placed = o.lockedSide ? { side: o.side, align: o.align, ...o.lockedSide({ placement: fallback, anchor: reference.rect, size, viewport, padding }) } : fallback
     return { ...placed, fallbackSide: fallback.side }
   }
   const side = opensVertically(o) ? verticalSide({ anchor: reference.rect, size, side: o.side, sideOffset: o.sideOffset, padding }) : o.side

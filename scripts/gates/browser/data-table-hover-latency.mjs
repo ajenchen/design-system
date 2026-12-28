@@ -60,7 +60,7 @@
 import path from 'node:path'
 import { PNG } from 'pngjs'
 import { fileURLToPath } from 'node:url'
-import { launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { classifySamples, hoverVerdict, isBlindSample, isResolutionBound, MIN_USABLE_SAMPLES } from '../../lib/hover-latency-policy.mjs'
 
@@ -177,7 +177,7 @@ async function measure(build, { afterScroll, sabotage, noColorChange = false, ho
     await sleep(WARMUP_MS) // 固定等待:實驗條件(--warmup-ms)
   } catch (error) {
     // 開不起來:收掉這一輪的瀏覽器與伺服器,把儀器失效交給呼叫端(不回傳任何樣本 —— 空樣本會被讀成「沒變色」)
-    await browser.close(); await server.stop()
+    await closeBrowserBetweenRounds(browser); await server.stop()
     throw error
   }
 
@@ -325,7 +325,7 @@ async function measure(build, { afterScroll, sabotage, noColorChange = false, ho
     await sleep(120) // 固定等待:兩次取樣的間隔
   }
   await cdp.send('Page.stopScreencast').catch(() => {})
-  await browser.close(); await server.stop()
+  await closeBrowserBetweenRounds(browser); await server.stop()
   samples.resolutionBound = resolutionBound
   samples.idleGaps = idleGaps
   samples.blindness = blindness

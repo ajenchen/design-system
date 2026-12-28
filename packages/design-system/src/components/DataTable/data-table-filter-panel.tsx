@@ -43,7 +43,6 @@ import {
   resolveDataTableFilterPanelLabels,
   type DataTableFilterPanelLabels,
 } from './data-table-filter-labels'
-import { focusAfterPanelRowRemoval, focusAfterPanelGroupRemoval } from './lib/panel-row-removal'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelRowMinWidth, panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 
@@ -403,7 +402,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
             }}
             onChangeOp={(v) => patchFlat(cond.id, { op: v, value: '' })}
             onChangeValue={(v) => patchFlat(cond.id, { value: v })}
-            onRemove={(trigger) => { focusAfterPanelRowRemoval(bodyRef.current, trigger, addRef.current); onChange({ ...flatTree, children: flatTree.children.filter((c) => c.id !== cond.id) }) }}
+            onRemove={() => onChange({ ...flatTree, children: flatTree.children.filter((c) => c.id !== cond.id) })}
             minWidth={rowMinWidth}
             layout={rowLayout}
             mode="flat"
@@ -423,7 +422,7 @@ function DataTableFilterPanelInner<TData extends RowData>({
             onChangeCondition={(condId, patch) => updateGroup(group.id, (g) => ({ children: patchCondition(g.children, condId, patch) }))}
             onRemoveCondition={(condId) => updateGroup(group.id, (g) => ({ children: g.children.filter((c) => c.id !== condId) }))}
             onAddCondition={() => { if (canAddCondition) updateGroup(group.id, (g) => ({ children: [...g.children, newEmptyCondition()] })) }}
-            onRemoveGroup={(trigger) => { focusAfterPanelGroupRemoval(bodyRef.current, trigger, addRef.current); removeGroup(group.id) }}
+            onRemoveGroup={() => removeGroup(group.id)}
             canAddCondition={canAddCondition}
             minWidth={rowMinWidth}
             layout={rowLayout}

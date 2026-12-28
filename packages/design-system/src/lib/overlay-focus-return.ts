@@ -42,6 +42,7 @@
 
 import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { type ComposableRef, useComposedRefs } from '@/design-system/lib/compose-refs'
 import { firstOpenFocusTarget, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
@@ -67,14 +68,8 @@ export function isFocusLost(now: Element | null, host: Element | null): boolean 
   return !!host && now !== host && now.contains(host)
 }
 
-/**
- * 哪一下輸入 → 因為它而由程式交出去的那一顆(還給開啟者、刪掉一項後接力,都算)。
- * 以那一下為鍵:下一次輸入一來就不算了,也不抓著已經拿掉的那一塊。
- */
-const handedOver = new WeakMap<ReturnType<typeof getLastUserInput>, HTMLElement>()
-
 /** @internal 一聚焦就切換的元件(分頁)先問這一支:這一顆的焦點是程式交來的,不是使用者走過來選它 → 不切換(再按任何一下就不算了) */
-export const isHandedOver = (el: Element): boolean => handedOver.get(getLastUserInput()) === el
+export const isHandedOver = (el: Element): boolean => getLastUserInput().handed === el
 
 /**
  * @internal 程式把焦點交給 `target`:還給開啟者,或那一項被移除 / 搬走了、交給接力的落點。滑鼠造成的明說 `focusVisible: false`、不畫鍵盤框
@@ -83,8 +78,9 @@ export const isHandedOver = (el: Element): boolean => handedOver.get(getLastUser
  * (2026-12-24 實測 Chromium 147:滑鼠從 ⋯ 選單移除一列、把一項移出到上一層,接到焦點的按鈕都畫出框)。
  */
 export function handFocusTo(target: HTMLElement, options?: FocusOptions): void {
-  handedOver.set(getLastUserInput(), target)
-  if (getLastUserInput().kind !== 'pointer') return target.focus(options)
+  const by = getLastUserInput()
+  by.handed = target
+  if (by.kind !== 'pointer') return target.focus(options)
   // focusVisible 還不在本 repo 的 TypeScript DOM 型別裡(HTML 標準已有,見檔頭出處)
   target.focus({ ...options, focusVisible: false } as FocusOptions)
   showFocusOnNextKey(target)
@@ -117,18 +113,20 @@ function showFocusOnNextKey(target: HTMLElement): void {
   })
 }
 
-/** 同 `handedOver`,只記浮層收起時還回去的那一顆:還回去的不捲動畫面,刪掉一項後接力的照樣捲進來 */
-const givenBack = new WeakMap<ReturnType<typeof getLastUserInput>, HTMLElement>()
-
 /** @internal 浮層收起、或一塊從畫面拿掉時還焦點:滑鼠造成的不捲動畫面(檔頭);`still` = 不管什麼造成的都不捲(使用者正在捲,右鍵選單因此收起) */
 export function giveBack(target: HTMLElement, still?: boolean): void {
   const by = getLastUserInput()
-  givenBack.set(by, target)
-  handFocusTo(target, { preventScroll: still || by.kind === 'pointer' })
+  by.back = target
+  const options = { preventScroll: still || by.kind === 'pointer' }
+  const before = target.ownerDocument.activeElement
+  handFocusTo(target, options)
+  // 停不住焦點(掛名片的一段字沒補 `tabIndex`)→ 往外第一個停得住的。先交了才看:瀏覽器讓它停的(文字編輯區、放不下的捲動區)`tabIndex` 回 -1,沒有 `href` 的 `<a>` 停不住卻回 0。
+  // 焦點動過 = 交進去了、它自己的 `onFocus` 又轉給別人(搜尋框),照它的
+  if (!target.contains(before) && target.ownerDocument.activeElement === before) handFocusTo(target.closest<HTMLElement>('[tabindex]') ?? target, options)
 }
 
 /** @internal 拿到焦點會自己捲進畫面的元件(TreeView 的列)先問這一支:這一顆的焦點是滑鼠按了別處才還回來的 → 不捲(再按任何一下就不算了) */
-export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput().kind === 'pointer' && givenBack.get(getLastUserInput()) === el
+export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput().kind === 'pointer' && getLastUserInput().back === el
 
 /**
  * 開啟的那一刻記下「此刻握著焦點的元素」(= 之後要還的對象);焦點在 body / 沒有 → null。
@@ -137,22 +135,39 @@ export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput()
  */
 export function captureFocusOrigin(doc: Document = document): HTMLElement | null {
   handBackToastFocus(doc)
-  const active = heldFor(doc.activeElement)
+  const now = doc.activeElement
+  // 焦點停在頁面本身,或寫了 `tabindex="-1"` 的框(對話框、主內容區)→ 改認剛按的那一顆。不看 `tabIndex`:沒寫 `tabindex` 的文字編輯區、放不下的捲動區,瀏覽器讓它停,卻一樣回 -1
+  const active = getLastUserInput().kind === 'pointer' && now?.matches('body,[tabindex^="-"]') !== false && lastPressed(true, now) || heldFor(now)
   if (!(active instanceof HTMLElement) || active === doc.body) return null
   rememberPlace(active)
   return active
 }
 
-/** 這一次輸入裡,格子替它裡面剛拆掉的那一顆暫時握著焦點:[格子(或重掛後的同一顆), 拆掉的那一顆] */
-const standIns = new WeakMap<ReturnType<typeof getLastUserInput>, readonly [Element, HTMLElement]>()
-
 /** @internal 焦點先放在 `holder`,原本握著的是 `el`(DataTable 的格子重掛):同一次輸入打開的浮層,開啟者算 `el`,關掉時照它登記的落點還(BL-1474)。再按過就不算。 */
 export function standInFor(holder: Element, el: HTMLElement): void {
-  standIns.set(getLastUserInput(), [holder, el])
+  getLastUserInput().standIn = [holder, el]
 }
 const heldFor = (el: Element | null): Element | null => {
-  const [holder, gone] = standIns.get(getLastUserInput()) ?? []
+  const [holder, gone] = getLastUserInput().standIn ?? []
   return gone && holder === el ? gone : el
+}
+
+/**
+ * 最近按的那一顆,連它按下那一刻的位置。通知裡的按鈕不算:通知收掉後焦點還給進去之前的元素,由通知清單自己做(lib/toast-focus.ts)。
+ * - `there` = 還在畫面上、卻沒拿到焦點:Safari 按按鈕不給焦點(https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#clicking_and_focus),焦點(`now`)停在頁面最外層,或包著它的框上。
+ *   click 送出時它握著焦點的不算:之後焦點在哪是產品放的(資料表進編輯前把焦點從格裡的大頭貼移到那一格)。
+ *   不認它,用普通按鈕開的浮層關掉後就回不去。同一個做法:Headless UI 記最近按過、聚焦過的那幾顆
+ *   (https://github.com/tailwindlabs/headlessui/blob/eea57cf46fd6767ed1059012f7073b88eb159fba/packages/%40headlessui-react/src/utils/active-element-history.ts)。
+ * - 不是 `there` = 同一下就被拿掉的(`openerJustRemoved`)。
+ */
+function lastPressed(there: boolean, now: Element | null = null): HTMLElement | null {
+  const { path, focusAtClick } = getLastUserInput()
+  // `there` 只認還在、Safari 按了不給焦點的那幾種(沒有 `href` 的 `<a>` 停不住焦點,不算;裡面被按的字或圖示可能已經換掉,例如換成載入中)
+  const at = path.findIndex(({ el }) => (there ? el.isConnected && el.matches('button,a[href],input,summary') : el.isConnected ? (el as HTMLElement).tabIndex >= 0 : el instanceof HTMLElement))
+  const opener = path[at]?.el as HTMLElement | undefined
+  if (opener?.isConnected !== there || (there && focusAtClick === opener) || !isFocusLost(now, opener) || path.some(({ el }) => inToastList(el))) return null
+  openerPlaces.set(opener, path.slice(at))
+  return opener
 }
 
 /** 開啟者 → 打開那一刻的位置:由它自己往外的每一層,各記同一層裡排在它前面的那一個。它之後不見了,只剩這個看得出原來在哪(`landingNear`)。 */
@@ -189,20 +204,11 @@ const TRANSIENT_LAYER_SELECTOR = '[role="menu"], [data-radix-popper-content-wrap
 /**
  * 打開它的那一顆**同一下就被拿掉**(產品把動畫關掉、選單先卸載;Alert 裡的按鈕收起 Alert 又開對話框;按了自己就不畫的按鈕)→ 焦點已經在 body,
  * `captureFocusOrigin` 記不到人。最近一次輸入按在哪一顆還知道(`getLastUserInput`)→ 記那一顆,原來在哪由那一下的事件路徑得知:住在選單 / 浮層裡的
- * 由 `persistentOpenerOf` 往上找觸發鈕,其餘關閉時由 `landingNear` 接。那一顆還在畫面上 → null(照舊沒有開啟者)。
+ * 由 `persistentOpenerOf` 往上找觸發鈕,其餘關閉時由 `landingNear` 接。那一顆還在畫面上 → null(`captureFocusOrigin` 認過了)。
  */
-function openerJustRemoved(): HTMLElement | null {
+const openerJustRemoved = (): HTMLElement | null =>
   // 不是按在它上面、由程式同一刻拿掉又打開的:那一顆在拆掉的那一刻自己報到過(`noteDetachingFocus`)
-  if (detachingFocus instanceof HTMLElement && !detachingFocus.isConnected) return detachingFocus
-  const { target, path } = getLastUserInput()
-  if (!(target instanceof Element) || target.isConnected) return null
-  const at = path.findIndex(({ el }) => el instanceof HTMLElement)
-  const opener = path[at]?.el
-  // 通知裡的按鈕不算:通知收掉後焦點還給進去之前的元素,由通知清單自己做(lib/toast-focus.ts)
-  if (!(opener instanceof HTMLElement) || path.some(({ el }) => inToastList(el))) return null
-  openerPlaces.set(opener, path.slice(at))
-  return opener
-}
+  detachingFocus?.isConnected === false ? detachingFocus : lastPressed(false)
 
 /**
  * 名字(`aria-labelledby`)指到的那一個,而且真的是打開這一層的按鈕:選單、子選單、Popover 的觸發點 Radix 都寫 `aria-haspopup`(開著時 `aria-controls` 指回這一層)。
@@ -210,8 +216,7 @@ function openerJustRemoved(): HTMLElement | null {
  * 焦點掉到 body;BL-1025);這一層自己裡面的標題也不是。
  */
 function triggerByLabel(content: Element): HTMLElement | null {
-  const id = content.getAttribute('aria-labelledby')
-  const label = id ? content.ownerDocument.getElementById(id) : null
+  const label = content.ownerDocument.getElementById(content.getAttribute('aria-labelledby') ?? '')
   if (!label || content.contains(label)) return null
   const controls = label.getAttribute('aria-controls')
   return label.hasAttribute('aria-haspopup') && (!controls || controls === content.id) ? label : null
@@ -239,14 +244,10 @@ function openerChainOf(opener: HTMLElement | null): OpenerChain {
     const content = current.closest<HTMLElement>(TRANSIENT_LAYER_SELECTOR)
     if (!content || seen.has(content)) break
     seen.add(content)
-    const trigger: HTMLElement | null | undefined = triggerByLabel(content)
-      ?? radixTriggerOf(content)
-      ?? recordedOpener(content)
-      ?? triggerAtOpen.get(content) // 從 ⋯ 選單移除那一列、同一刻又開對話框:觸發鈕已經拿掉,id 找不到
-    if (!trigger || content.contains(trigger)) break
+    const trigger = triggerOfLayer(content)
+    if (trigger === undefined || content.contains(trigger)) break
     chain.push({ el: current, layer: content })
-    // 右鍵選單的觸發點是指標位置的透明錨點 → 換成右鍵當下的開啟者(上方 setAnchorOpener)
-    current = throughAnchor(trigger)
+    current = trigger
   }
   return [...chain, { el: current, layer: null }]
 }
@@ -256,25 +257,45 @@ function openerChainOf(opener: HTMLElement | null): OpenerChain {
  * 從選單項開的對話框:選單早就關了 → 選單的觸發鈕。從 Popover 裡的「刪除」開的確認框、按了取消:Popover 還開著 → 「刪除」
  * (2026-12-24 前一律給最外面那一顆,焦點跳出還開著的 Popover)。那一顆不見了、它的那一層還開著 → 照樣是它,由 `returnFocusToOpener` 在那一層裡找落點。
  */
+const rememberPlaces = (chain: OpenerChain) => chain.forEach(({ el }) => rememberPlace(el))
+
 const openerNow = (chain: OpenerChain | undefined): HTMLElement | null =>
   chain?.find(({ layer }) => !layer || (layer.isConnected && layer.getAttribute('data-state') !== 'closed'))?.el ?? null
 
 /** 浮層內容 → 開啟它的元素(useTriggerlessFocusReturn 在內容掛上時記;Dialog / Sheet / Popover / FileViewer)。受控、沒有觸發點開的浮層只能靠這裡找回開啟者。 */
 const layerOpeners = new WeakMap<Element, OpenerChain>()
 const recordedOpener = (layer: Element): HTMLElement | null => openerNow(layerOpeners.get(layer))
+/**
+ * @internal 滑過才開的卡片(`HoverCard`)的根換節點時呼叫:掛上 → 記下觸發點;要拿掉(`card` = null,節點還在頁面上)→ 還焦點。
+ * 卡片打開時不搬焦點,但用滑鼠按裡面的按鈕,焦點會跟著進去:
+ * - 從卡片開的對話框、選單關掉時卡片已經不在 → 照掛上時記的那一筆找。
+ * - 卡片收起、焦點還在裡面 → 當場還。在 React 更新畫面的當中還,它不派發 `onFocus`,剛收起的卡片不會因此再打開。
+ * - 觸發點連同卡片一起被拿掉(名片裡按「移出」)→ 等這次更新拆完才知道,接到它原來位置的下一站。
+ */
+export function noteCardOpener(card: HTMLElement | null, was: HTMLElement | null, trigger: HTMLElement | null | undefined): void {
+  if (trigger) recordOpener(card, trigger)
+  const opener = was?.contains(was.ownerDocument.activeElement) && recordedOpener(was)
+  if (!opener) return
+  if (was!.dataset.state === 'closed') giveBack(opener)
+  queueMicrotask(() => { if (!was!.isConnected) returnFocusToOpener(new Event(''), opener, { noTrigger: true, modal: true }) })
+}
 const OVERLAY_SELECTOR = `[role$="dialog"], ${TRANSIENT_LAYER_SELECTOR}` // `$=`:dialog 與 alertdialog
 
 /** 這一塊住在哪一個浮層裡(沒有 → null) */
 const overlayAround = (el: Element | undefined): HTMLElement | null => el?.parentElement?.closest<HTMLElement>(OVERLAY_SELECTOR) ?? null
 
-/** 這一層浮層的開啟者:內容掛上時記下的 → 選單 / 子選單的 `aria-labelledby` 觸發鈕 → `aria-controls` 指向它的觸發點(不在這一層裡的才算);都沒有 → 記下的那一顆,就算已經不見;
- *  再沒有 → 打開那一刻的觸發鈕(產品自己給觸發鈕寫了 `id` 的選單,收起後只剩這一份;少了它,從選單回來會被當成從別處進來,批次動作列、提示列就記成自己裡面的那一顆;BL-1368)。 */
+/** 打開這一層的那一顆:`aria-labelledby` 的觸發鈕 → `aria-controls` 指向它的觸發點 → 內容掛上時記下的,就算已經不見 → 打開那一刻的觸發鈕(產品自己給觸發鈕寫了 `id` 的選單,
+ *  或觸發鈕跟著那一列拿掉的,收起後只剩這一份;少了它,從選單回來會被當成從別處進來,批次動作列、提示列就記成自己裡面的那一顆;BL-1368)。都沒有 → undefined。
+ *  右鍵選單的觸發點是指標位置的透明錨點 → 換成右鍵當下的開啟者(上方 setAnchorOpener;找不到 → null)。 */
+function triggerOfLayer(layer: Element): HTMLElement | null | undefined {
+  const trigger = triggerByLabel(layer) ?? radixTriggerOf(layer) ?? recordedOpener(layer) ?? triggerAtOpen.get(layer)
+  return trigger && throughAnchor(trigger)
+}
+
+/** 這一層浮層的開啟者:內容掛上時記下、還在的那一顆優先 */
 function openerOfLayer(layer: Element): HTMLElement | null {
   const recorded = recordedOpener(layer)
-  if (recorded?.isConnected) return recorded
-  const byLabel = triggerByLabel(layer)
-  const atOpen = triggerAtOpen.get(layer)
-  return (byLabel ? throughAnchor(byLabel) : radixTriggerOf(layer)) ?? recorded ?? (atOpen ? throughAnchor(atOpen) : null)
+  return (recorded?.isConnected ? recorded : triggerOfLayer(layer)) ?? null
 }
 
 /**
@@ -403,7 +424,7 @@ function cameFrom(related: EventTarget | null, layer: Pick<Node, 'contains'>): H
 const guessedOrigins = new WeakSet<Element>()
 
 /** 正在拿掉的那一層裡、焦點停著的那一顆:同一次更新裡,清單的列可能排在它後面才拆,那時焦點已經掉到 body,要從這裡接著找。這次更新一結束就清掉。 */
-let detachingFocus: Element | null = null
+let detachingFocus: HTMLElement | null = null
 
 /** @internal 清單的一項、或一整塊正要拆掉(節點還在),焦點停在它裡面的 `el`:記下它與它的位置,同一次更新裡打開的對話框才認得出是從哪裡來的(`openerJustRemoved`)。 */
 export function noteDetachingFocus(el: HTMLElement): void {
@@ -489,18 +510,38 @@ export function useFocusLayer<T extends HTMLElement>(ref: ComposableRef<T>, onFo
       // 從小面板、選單裡進來的整條都記,還的時候才挑(`openerNow`):那一層還開著 → 裡面那一顆,收了 → 它的觸發鈕
       const chain = overlay ? [{ el: restingFocusOf(from, overlay)?.element ?? overlay, layer: null }] : openerChainOf(from)
       if (!openerNow(chain)) return
-      for (const { el } of chain) rememberPlace(el)
+      rememberPlaces(chain)
       layerOpeners.set(layer, chain)
       guessedOrigins[guess && from === guess ? 'add' : 'delete'](layer)
     },
   }
 }
 
+/** 內容 → 它的觸發鈕。只在打開那一刻它停用著、改記猜的那一顆時有值:關掉時它又能按了,就還給它 */
+const triggerOverGuess = new WeakMap<Element, HTMLElement | null>()
+
 /** 指著這個 content 的 Radix 觸發點(DialogTrigger / PopoverTrigger 都寫 `aria-controls`);沒有 = 受控、沒有觸發點開的。 */
 export function radixTriggerOf(content: Element | null): HTMLElement | null {
   if (!content?.id) return null
   const trigger = content.ownerDocument.querySelector<HTMLElement>(`[aria-controls="${attrValue(content.id)}"]`)
   return trigger && !content.contains(trigger) ? trigger : null
+}
+
+/**
+ * 浮層打開時記下它是從哪一顆開的。住在選單 / 浮層裡的開啟者,連它外面每一層的觸發鈕一起記;`restingFocusOf` 穿過受控、沒有觸發點的對話框時也讀這一份(BL-064)。
+ * 只記在內容節點底下(弱引用),不用 `useRef`:叫用的元件收起後還掛著,拿著的話關掉的那一份、開啟它的那張表都收不回記憶體。
+ */
+function recordOpener(content: Element | null, opener: HTMLElement | null) {
+  if (!content) return
+  // 有接得住焦點的觸發鈕就不猜(停用的照舊猜,同 `onCloseAutoFocus`):程式打開、焦點不在任何一顆上時,最近按的那一顆可能是上一頁的,猜了會蓋過觸發鈕(BL-1450)
+  const trigger = radixTriggerOf(content)
+  const chain = openerChainOf(opener ?? (canTakeFocus(trigger) ? null : openerJustRemoved()))
+  inputAtOpen.set(content, getLastUserInput())
+  rememberPlaces(chain)
+  // 這次沒有開啟者 → 留著原本記的:對話框外包 `Suspense`、開著時整塊重新載入,焦點掉到頁面,內容放回來時 Radix 會再派一次打開(同一個節點)
+  if (!chain.some(({ el }) => el)) return
+  layerOpeners.set(content, chain)
+  triggerOverGuess.set(content, opener ? null : trigger)
 }
 
 /**
@@ -516,20 +557,9 @@ export function useTriggerlessFocusReturn(modal: boolean): {
   /** 做出 Content 的 `onFocusCapture`(consumer 的先跑):內容自己先拿走焦點時,開啟者由這裡記 */
   recordOnFocusEntry: (consumer?: React.FocusEventHandler<HTMLDivElement>) => React.FocusEventHandler<HTMLDivElement>
 } {
-  // 住在選單 / 浮層裡的開啟者,連它外面每一層的觸發鈕一起記;`restingFocusOf` 穿過受控、沒有觸發點的對話框時也讀這一份(BL-064)。
-  // 只記在內容節點底下(弱引用),不用 `useRef`:叫用的元件收起後還掛著,拿著的話關掉的那一份、開啟它的那張表都收不回記憶體
-  const record = (content: Element | null, opener: HTMLElement | null) => {
-    if (!content) return
-    // 有接得住焦點的觸發鈕就不猜(停用的照舊猜,同 `onCloseAutoFocus`):程式打開、焦點不在任何一顆上時,最近按的那一顆可能是上一頁的,猜了會蓋過觸發鈕(BL-1450)
-    const chain = openerChainOf(opener ?? (canTakeFocus(radixTriggerOf(content)) ? null : openerJustRemoved()))
-    inputAtOpen.set(content, getLastUserInput())
-    for (const { el } of chain) rememberPlace(el)
-    // 這次沒有開啟者 → 留著原本記的:對話框外包 `Suspense`、開著時整塊重新載入,焦點掉到頁面,內容放回來時 Radix 會再派一次打開(同一個節點)
-    if (chain.some(({ el }) => el)) layerOpeners.set(content, chain)
-  }
   return {
     // FocusScope 派發 onOpenAutoFocus 時焦點還沒搬進來 → 讀到的是開啟者
-    onOpenAutoFocus: (event) => record(layerOf(event), captureFocusOrigin()),
+    onOpenAutoFocus: (event) => recordOpener(layerOf(event), captureFocusOrigin()),
     // 內容裡的欄位寫了 `autoFocus`、或在自己的 effect 裡 `focus()`:都比 FocusScope 早,它一看焦點已經在裡面就**不派發** onOpenAutoFocus
     // (`@radix-ui/react-focus-scope` 1.3.5 `dist/index.mjs` `hasFocusedCandidate`)→ 沒人記開啟者,關閉後焦點掉到 body(BL-1367;0.1.0-beta.167 也是)。
     // 焦點第一次進來那一下的 `relatedTarget` 就是開啟者(MUI 同一個做法:`@mui/material` 9.6.0 `Unstable_TrapFocus/FocusTrap.js` `onFocus`)。
@@ -537,7 +567,7 @@ export function useTriggerlessFocusReturn(modal: boolean): {
       consumer?.(event)
       const content = event.currentTarget
       if (inputAtOpen.has(content) || !content.contains(event.target)) return // 這一次打開已經記過(每次打開都是新的節點)
-      record(content, cameFrom(event.relatedTarget, content))
+      recordOpener(content, cameFrom(event.relatedTarget, content))
     },
     onCloseAutoFocus: (event) => {
       // 不在這裡清掉:modal 收起那一刻若沒還成,卸載時會再呼叫一次(useExitStartFocusReturn 的 (2));下一次開啟時 onOpenAutoFocus 會重記
@@ -545,7 +575,8 @@ export function useTriggerlessFocusReturn(modal: boolean): {
       const trigger = radixTriggerOf(content)
       const options = { noTrigger: true, modal }
       // 有觸發點、而且接得住焦點:Radix 自己會還,這裡只接手指標造成的收起(不畫鍵盤框);沒有、或停用了:一律由這裡還
-      returnFocusToOpener(event, trigger ?? recordedOpener(content), canTakeFocus(trigger) ? {} : options)
+      const own = triggerOverGuess.get(content)
+      returnFocusToOpener(event, trigger ?? (canTakeFocus(own) ? own : null) ?? recordedOpener(content), canTakeFocus(trigger) ? {} : options)
       // 上面沒還出去 = 程式打開、焦點不在任何一顆上(沒記到開啟者,或猜的那一顆整塊都不在了)。Radix 1.3 起一關就拿掉觸發鈕的 `aria-controls`,認不出它 → 用打開那一刻記的,不然要等收起動畫播完才還(BL-1450)
       if (!trigger) returnFocusToOpener(event, triggerAtOpen.get(content), options)
     },
@@ -620,9 +651,10 @@ function returnsElsewhere(stranded: Element, surface: Element | null, target: HT
 /** 這一層打開時的最後一下。關掉時還是同一下 = 之後沒有人按過,是程式關的,那一下不是關掉它的(頁面上的選單選了一項、程式打開說明,之後程式又把說明關掉)。 */
 const inputAtOpen = new WeakMap<Element, ReturnType<typeof getLastUserInput>>()
 
-/** @internal 最近那一下按在這一層外面、焦點卻還在它裡面(同一下點擊,通知、導覽卡、提示先收掉、把焦點還了進來)→ 那一下不是把使用者帶走,收起時照「按在裡面」還 */
-export function keepsFocusOnPress(surface: Element | null): boolean {
-  if (!surface?.contains(surface.ownerDocument.activeElement)) return false
+/** @internal 最近那一下按在這一層外面、焦點卻還在它裡面(同一下點擊,通知、導覽卡、提示先收掉、把焦點還了進來)→ 那一下不是把使用者帶走,收起時照「按在裡面」還。
+ *  按下的那一刻就收的(右鍵、中鍵;Radix popover / dialog 1.3 以前連左鍵)不算:那一下還在派送,瀏覽器還沒把焦點移走,看起來一定還在裡面 */
+export function keepsFocusOnPress(surface: Element | null, press: Event): boolean {
+  if (press.eventPhase || !surface?.contains(surface.ownerDocument.activeElement)) return false
   inputAtOpen.set(surface, getLastUserInput())
   return true
 }
@@ -689,7 +721,7 @@ export interface ReturnFocusOptions {
  * 掛在浮層的 `onCloseAutoFocus`(PopoverContent / DialogContent / SheetContent / DropdownMenuContent)。
  * `event.currentTarget` = 正在關的浮層;前面的 handler 已經 `preventDefault()`(例:Tab 收起、焦點已走到下一格)→ 不動。
  */
-export function returnFocusToOpener(event: Event, opener: HTMLElement | null | undefined, { noTrigger = false, modal = false, fallback }: ReturnFocusOptions = {}): void {
+export function returnFocusToOpener(event: Event, opener: HTMLElement | null | undefined, { noTrigger, modal, fallback }: ReturnFocusOptions = {}): void {
   if (event.defaultPrevented) return
   const connected = (el: HTMLElement | null | undefined) => (el?.isConnected && el !== el.ownerDocument.body ? el : null)
   const surface = layerOf(event)
@@ -756,7 +788,7 @@ export function openerFrom(related: EventTarget | null, layer: Pick<Node, 'conta
 /** @internal 記下打開它的那一顆(住在選單、小面板裡的連外面每一層一起),回傳「現在還給誰」(`openerNow`) */
 export function rememberOpener(from: HTMLElement | null): () => HTMLElement | null {
   const chain = openerChainOf(from)
-  for (const { el } of chain) rememberPlace(el)
+  rememberPlaces(chain)
   return () => openerNow(chain)
 }
 
@@ -768,6 +800,25 @@ export function returnerTo(related: EventTarget | null, list: Pick<Node, 'contai
 
 /** @internal 一層浮層還焦點的那一步,派在它的內容根上(不冒泡):收起那一刻(下方 `useExitStartFocusReturn`);沒有收起動畫時是 Radix 卸載那一次。派的那一處直接寫名字、由型別對著這份名單:另立常數會讓每個用到浮層的入口多約 17 位元組。 */
 export const FOCUS_RETURN_EVENTS = ['ds.closeAutoFocusAtExitStart', 'focusScope.autoFocusOnUnmount'] as const
+
+/**
+ * 不是 Radix modal 的對話框:焦點什麼時候離開。只有對話框、側板、檢視器用,獨立一支 → 其他浮層不必帶著它。
+ * 焦點在收起時留在裡面,動畫播完才離開(擷取階段:排在 Radix 拿掉內容之前)。一關就離開的話,焦點先掉到頁面本身,這時按 `Shift+Tab` 會從頁尾往回走,關完也回不到觸發鈕。
+ * 減少動態時多留的那一格看不見,焦點留不在裡面,按 `Tab` 一樣會從頁尾算起 → 離開之後不等那一格,當場讓 Radix 拿掉內容。
+ * 收起途中又打開 → 焦點放回裡面(`reopened`)。
+ * 鍵盤關的也當場還焦點,不等 Radix 的計時器(排在它前面的 `Tab` 也會從頁尾算起);按在外面關的、焦點已經去了別處的照 Radix,不搶。
+ */
+export function leaveBeforeRemoval(node: HTMLElement, leave: () => void, returnNow: () => void, reopened: () => void) {
+  node.addEventListener('animationend', (event) => { if (event.target === node && node.dataset.state === 'closed') leave() }, true)
+  new MutationObserver(() => {
+    if (node.dataset.state === 'open') reopened()
+    const { animationName } = getComputedStyle(node)
+    if (node.dataset.state !== 'closed' || animationName !== 'overlay-hold') return // tokens/motion/motion.css
+    flushSync(() => { node.dispatchEvent(new AnimationEvent('animationend', { animationName })) })
+    const doc = node.ownerDocument
+    if (doc.activeElement === doc.body && getLastUserInput().kind === 'keyboard') returnNow()
+  }).observe(node, { attributes: true, attributeFilter: ['data-state'] })
+}
 
 /**
  * @internal —— 只給 DS 的 PopoverContent 用,不是公開 API;不進 root barrel(lib/README「公開與否」)。
@@ -805,7 +856,7 @@ export const FOCUS_RETURN_EVENTS = ['ds.closeAutoFocusAtExitStart', 'focusScope.
  *     React Aria 同一件事的做法:`ariaHideOutside` 綁在 `state.isOpen`,關閉那一刻就撤(`useModalOverlay`,
  *     https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/useModalOverlay.ts)。
  * (2)卸載那一刻焦點還掉著 → 照舊再還一次。兩種來路:關閉那一刻的歸還沒能落地(焦點還在正在收起的內容裡:開啟者被別的鎖蓋著,例如並存模式的
- *     宿主 inert);或還成了、又被同一下按壓搬到頁面(中鍵按遮罩:Radix 對左鍵以外的鍵在按下當下就關,瀏覽器接著才處理那一下按壓的焦點),
+ *     宿主 inert);或還成了、動畫還在播時那一顆不見了(存完那一列移走)→ 到它原來位置的下一站,
  *     不擋 Radix 的預設(否則焦點會留在 body)。
  * 指標**不**提早放:遮罩在收起動畫期間還看得到、還蓋著頁面,這段時間點下去沒有反應 = 看得到的範圍等於會觸發的範圍
  * (React Aria 的 ModalOverlay 在收起期間同樣留著 underlay 擋點擊)。
@@ -824,8 +875,8 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   /** Radix modal(Dialog / Sheet):收起那一刻一併撤掉這次開啟加上的 `aria-hidden`、卸載時焦點還掉著就再還一次(見上方說明) */
   modal?: boolean
 }): {
-  /** 掛在內容節點上(與 forwarded ref 合併)。`late` = 不是 Radix modal 的對話框:卸載時才由呼叫端還,這裡只管「沒走關閉、直接拿掉」與「拿掉前一刻離開」 */
-  ref: (node: HTMLElement | null, late?: boolean) => void
+  /** 掛在內容節點上(與 forwarded ref 合併)。`late` = 不是 Radix modal 的對話框傳 `leaveBeforeRemoval`:卸載時才由呼叫端還,這裡另外只管「沒走關閉、直接拿掉」 */
+  ref: (node: HTMLElement | null, late?: false | typeof leaveBeforeRemoval) => void
   /** 交給 Radix 的 onCloseAutoFocus:已在關閉那一刻處理過 → 擋掉卸載時的第二次 */
   onCloseAutoFocus: (event: Event) => void
 } {
@@ -833,7 +884,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   const latest = useLatest({ onCloseAutoFocus, onOpenAutoFocus, radixDefault, modal })
   /** 已經在看的節點。弱引用:叫用的元件收起後還掛著,拿著節點或觀察者的話,關掉的那一份收不回記憶體。觀察者由節點自己留著,節點沒了就一起沒了。 */
   const [observed] = React.useState(() => new WeakSet<HTMLElement>())
-  const ref = React.useCallback((node: HTMLElement | null, late?: boolean) => {
+  const ref = React.useCallback((node: HTMLElement | null, late?: false | typeof leaveBeforeRemoval) => {
     // Radix 每次重繪都換一支合併後的 ref(React 對同一個節點先給 null 再給節點):同一個節點不重掛,否則關閉那一下的變化會落在兩支觀察者之間、沒人看到
     // 沒走關閉、整份直接從畫面拿掉(產品寫 `{ask && <Dialog open>}`):它排在被移除的那一列前面拆,輪到那一列時焦點已經掉到頁面、認不出是從那一列開出來的 → 趁還在浮層裡先記下(同 `useFocusLayer`)
     if (!node) return document.activeElement?.closest(OVERLAY_SELECTOR) && noteDetachingFocus(document.activeElement as HTMLElement)
@@ -842,8 +893,29 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     const doc = node.ownerDocument
     // 沒有人接走焦點(產品擋掉、或卸載時才還)→ 內容拿掉前先離開。跟著內容一起拿掉的話,React 不通知「焦點離開」:離開才檢查、才存的欄位不會跑(BL-1473)
     const leave = () => { if (node.contains(doc.activeElement)) (doc.activeElement as HTMLElement).blur() }
-    // 焦點在收起時留在裡面,動畫播完才離開(擷取階段:排在 Radix 拿掉內容之前)。一關就離開的話,焦點先掉到頁面本身,這時按 `Shift+Tab` 會從頁尾往回走,關完也回不到觸發鈕
-    if (late) return node.addEventListener('animationend', (event) => { if (event.target === node && node.dataset.state === 'closed') leave() }, true)
+    // 事件只派給這個節點、只有這裡聽:與 Radix 的 autoFocusOnUnmount 同形狀(cancelable、currentTarget = 內容),判斷式不用分兩套
+    const run = (name: string, handle: (event: Event) => void) => {
+      const event = new CustomEvent(name, { cancelable: true })
+      node.addEventListener(name, handle, { once: true })
+      node.dispatchEvent(event)
+    }
+    const returnNow = () => {
+      handledRef.current = true
+      run('ds.closeAutoFocusAtExitStart' satisfies (typeof FOCUS_RETURN_EVENTS)[number], (event) => {
+        latest.current.onCloseAutoFocus?.(event)
+        noteDeclinedReturn(event)
+        if (!event.defaultPrevented) latest.current.radixDefault(event)
+      })
+    }
+    // 收起途中又打開:內容沒有重掛,Radix 不會再派一次打開 → 焦點由這裡放進來
+    const reopened = () => {
+      inputAtOpen.set(node, getLastUserInput())
+      run('ds.openAutoFocusDuringExit', (event) => {
+        latest.current.onOpenAutoFocus?.(event)
+        if (!event.defaultPrevented) node.focus({ preventScroll: true })
+      })
+    }
+    if (late) return late(node, leave, returnNow, reopened)
     doc.addEventListener('keydown', wrapWhileFading)
     // 右鍵選單的錨點只有 `aria-labelledby` 找得到,而且比它開在上面的那一項先拆掉
     const trigger = radixTriggerOf(node) ?? triggerByLabel(node)
@@ -853,17 +925,10 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     // modal:掛上的這一刻 Radix 的 hideOthers 還沒跑(它在 passive effect 裡)→ 記下開啟前就帶 aria-hidden 的節點(見上方說明 (1))
     const hiddenBefore = latest.current.modal ? new Set<Element>(doc.querySelectorAll('[aria-hidden]')) : null
     let revealed: Element[] = []
-    // 事件只派給這個節點、只有這裡聽:與 Radix 的 autoFocusOnUnmount 同形狀(cancelable、currentTarget = 內容),判斷式不用分兩套
-    const run = (name: string, handle: (event: Event) => void) => {
-      const event = new CustomEvent(name, { bubbles: false, cancelable: true })
-      node.addEventListener(name, handle, { once: true })
-      node.dispatchEvent(event)
-    }
-    const observer = new MutationObserver(() => {
-      const closed = node.getAttribute('data-state') === 'closed'
+    new MutationObserver(() => {
+      const closed = node.dataset.state === 'closed'
       fading[closed ? 'add' : 'delete'](node)
       if (closed && !handledRef.current && node.isConnected) {
-        handledRef.current = true
         // 先 inert 再搬焦點(見上方說明:modal 的焦點鎖可能還掛著);inert 不會同步改 activeElement,下面的判斷照舊看得到焦點在內容裡
         node.inert = true
         if (hiddenBefore) {
@@ -871,27 +936,18 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
             .filter((el) => !hiddenBefore.has(el) && !node.contains(el))
           for (const el of revealed) el.removeAttribute('aria-hidden')
         }
-        run('ds.closeAutoFocusAtExitStart' satisfies (typeof FOCUS_RETURN_EVENTS)[number], (event) => {
-          latest.current.onCloseAutoFocus?.(event)
-          noteDeclinedReturn(event)
-          if (!event.defaultPrevented) latest.current.radixDefault(event)
-        })
+        returnNow()
         leave()
       } else if (!closed && handledRef.current) {
         handledRef.current = false
         declinedReturn.delete(node)
         yieldedTo.delete(node)
-        inputAtOpen.set(node, getLastUserInput())
         node.inert = false
         for (const el of revealed) if (el.isConnected && el.hasAttribute('data-aria-hidden')) el.setAttribute('aria-hidden', 'true')
         revealed = []
-        run('ds.openAutoFocusDuringExit', (event) => {
-          latest.current.onOpenAutoFocus?.(event)
-          if (!event.defaultPrevented) node.focus({ preventScroll: true })
-        })
+        reopened()
       }
-    })
-    observer.observe(node, { attributes: true, attributeFilter: ['data-state'] })
+    }).observe(node, { attributes: true, attributeFilter: ['data-state'] })
   }, [latest, observed])
   const handleCloseAutoFocus = React.useCallback((event: Event) => {
     // 還開著、還看得到 = 不是關閉:外包 `Suspense` 的內容重新載入後放回來,FocusScope 重掛時會補派上一份的卸載。照做會把焦點推出去,小面板就自己關掉。
@@ -903,8 +959,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
       handledRef.current = false
       const active = at?.ownerDocument.activeElement
       // modal:焦點還掉著(在內容裡或掉到 body)、沒被使用者帶到別處 → 照原路再還一次(見上方說明 (2));其餘擋掉第二次
-      const lost = !active || active === at?.ownerDocument.body || !!at?.contains(active)
-      if (!(latest.current.modal && lost)) return event.preventDefault()
+      if (!(latest.current.modal && (isFocusLost(active ?? null, null) || at?.contains(active!)))) return event.preventDefault()
     }
     latest.current.onCloseAutoFocus?.(event)
     noteDeclinedReturn(event)

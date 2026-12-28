@@ -35,7 +35,7 @@
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
-import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireStorybookBuild, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
 import { FixtureInstrumentError, startStorybookCssFixture } from '../../lib/storybook-css-fixture.mjs'
 import { printSelftestLine } from '../../lib/gate-selftest-meta.mjs'
 
@@ -465,7 +465,7 @@ async function runAll(variants) {
   }
   // 幾個瀏覽器一起跑時擠到量不到同一次手勢的格子:記下來,等其他的都跑完再一個一個單獨重量;單獨還是量不到 = 儀器失效
   const crowded = []
-  const closeLane = ({ browser }) => browser.close()
+  const closeLane = ({ browser }) => closeBrowserBetweenRounds(browser)
   try {
     const parts = await runLanes({
       items, lanes: lanesFromArgs(process.argv, LANES), openLane, closeLane,

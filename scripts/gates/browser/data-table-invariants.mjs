@@ -248,7 +248,7 @@ async function recordSkeletonBandDom(storyLabel) {
   const short = Number((src.match(/const SKELETON_BAR_SHORT = ([\d.]+)/u) ?? [])[1])
   const geom = shell && short ? { sysW: Number(shell[2]) * 4, ratio: Number(shell[4]) / Number(shell[5]), short } : null
   const dom = await page.evaluate((geom) => {
-    const out = { bands: 0, svgs: [], lineTransforms: 0, transformed: [], bars: 0, sysBars: 0, byAlign: {}, worstLeft: 0, worstWidth: 0, notes: [], cycles: 0, badCycle: [] }
+    const out = { bands: 0, svgs: [], lineTransforms: 0, transformed: [], movers: [], bars: 0, sysBars: 0, byAlign: {}, worstLeft: 0, worstWidth: 0, notes: [], cycles: 0, badCycle: [] }
     const cycles = {}
     // 這條線在第 r 列有沒有畫色條:列中線那一點落在虛線的實段裡
     const drawn = (l, r, pitch) => {
@@ -260,15 +260,16 @@ async function recordSkeletonBandDom(storyLabel) {
     for (const band of document.querySelectorAll('[data-row-shell-band]')) {
       out.bands++
       out.svgs.push(band.querySelectorAll('svg').length)
+      const bandKey = band.getAttribute('data-row-shell-band')
       const all = [...band.querySelectorAll('*')]
       out.transformed.push(all.filter((el) => getComputedStyle(el).transform !== 'none').length)
+      out.movers.push(...all.filter((el) => getComputedStyle(el).translate !== 'none' || el.getAnimations().length).map((el) => `${bandKey}/${el.tagName}`))
       out.lineTransforms += all.filter((el) => el.localName === 'line' && getComputedStyle(el).transform !== 'none').length
       const panel = band.closest('[data-datatable-panel]'); const side = panel?.getAttribute('data-datatable-panel')
       // 只對自己那張表的表頭(一頁好幾張表的範例,同一側的表頭不只一份)
       const heads = [...(band.closest('[data-data-table-outer]') ?? document).querySelectorAll(`[data-datatable-header-panel="${side}"] [role="columnheader"]`)].map((h) => h.getBoundingClientRect())
       const cell = panel?.querySelector(':is([role="cell"], [role="gridcell"])')
       const pad = cell ? parseFloat(getComputedStyle(cell).paddingLeft) : NaN
-      const bandKey = band.getAttribute('data-row-shell-band')
       const pitch = getComputedStyle(band.querySelector('svg > line')).strokeDasharray.split(/[ ,]+/u).reduce((a, b) => a + parseFloat(b), 0)
       const byCol = {}
       ;[...band.querySelectorAll('svg > g')].forEach((g, gi) => {
@@ -304,6 +305,9 @@ async function recordSkeletonBandDom(storyLabel) {
   record('S1', `${storyLabel}:骨架帶一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多五個(靠左 / 置右 / 系統欄,與短色條的靠左 / 置右)`,
     dom.bands > 0 && dom.svgs.every((n) => n === 1) && dom.lineTransforms === 0 && dom.transformed.every((n) => n <= 5),
     `帶 ${dom.bands} 條、每帶 <svg> 數 [${dom.svgs.join(',')}]、帶 transform 的線 ${dom.lineTransforms} 條、每帶有 transform 的元素 [${dom.transformed.join(',')}]`)
+  record('S1', `${storyLabel}:骨架帶裡跟著捲動移的,只准墊底那一帶(under)包著 <svg> 的那一層,一帶最多一個`,
+    dom.movers.every((m) => m === 'under/DIV') && dom.movers.length <= dom.bands,
+    `跟著捲動移的 [${dom.movers.join(',')}]`)
   record('S1', `${storyLabel}:骨架帶每根色條照所在群組的對齊落在欄裡(靠左 / 系統欄:左緣 = 欄左緣 + 格內距;置右:右緣 = 欄右緣 − 格內距;置中:中心 = 欄中心)、寬 = 規格的寬(差 ≤ 0.5px)`,
     !!geom && dom.bars > 0 && dom.notes.length === 0 && dom.worstLeft <= 0.5 && dom.worstWidth <= 0.5,
     `量到 ${dom.bars} 根(系統欄 ${dom.sysBars} 根;資料欄 ${JSON.stringify(dom.byAlign)})、對齊邊最大差 ${dom.worstLeft.toFixed(2)}px、寬最大差 ${dom.worstWidth.toFixed(2)}px${dom.notes.length ? ';' + dom.notes.slice(0, 3).join(';') : ''}`)
@@ -431,13 +435,13 @@ const firstHalf = async () => {
   record('S1', '骨架底不用漸層 / 底圖畫(函式體沒有 gradient、backgroundImage)', !painted, painted ? `發現 ${painted[0]}` : '')
   record('S1', '骨架底的色條與列底線是虛線的實段(函式體有 strokeDasharray)', body.includes('strokeDasharray'))
   record('S1', "列底線的線寬 = 帶寬(函式體有 strokeWidth: '100cqw',帶宣告 containerType: 'inline-size')",
-    body.includes("strokeWidth: '100cqw'") && /data-row-shell-band=\{band\.key\}[\s\S]{0,400}containerType: 'inline-size'/u.test(src),
+    body.includes("strokeWidth: '100cqw'") && /data-row-shell-band=\{key\}[\s\S]{0,400}containerType: 'inline-size'/u.test(src),
     "缺 strokeWidth: '100cqw',或 [data-row-shell-band] 那個元素沒有宣告 containerType: 'inline-size'")
   // 結構(2026-12-19,BL-731;data-table.tsx 骨架底檔頭「結構上有三件事不能改」第 1 點):一帶只有一個 <svg>、線自己不帶 transform,
   // 隨格內距 token 變的位移只放在群組上(2026-12-20 起每種對齊一組:靠左 / 置右 / 系統欄有位移,置中沒有)。每條線各帶一個 transform、
   // 或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數是這個結構的兩倍多,證據「4-14」)。
   // 「一帶只有一個 <svg>」字串檢查分不出來,由下方 S1(畫面)量 DOM。
-  const bandMarkup = (src.match(/data-row-shell-band=\{band\.key\}[\s\S]*?<\/svg>/u) ?? [''])[0]
+  const bandMarkup = (src.match(/data-row-shell-band=\{key\}[\s\S]*?<\/svg>/u) ?? [''])[0]
   const lineTags = bandMarkup.match(/<line\b[^>]*>/gu) ?? []
   const shifts = body.match(/transform:/gu) ?? []
   const shiftGroups = ['data-left', 'system', 'data-right', 'short-left', 'short-right'].filter((k) => new RegExp(`\\['${k}', (?:'[^']+'|\`[^\`]+\`)\\]`, 'u').test(body))
@@ -775,22 +779,25 @@ const alignReport = await page.evaluate(() => {
     }
   })
 })
+let rightAligned = 0
 for (const col of alignReport) {
   if (col.headTextOffset == null) continue
   // (a) 標題一律靠左 = 文字左緣距 cell 左緣 == 該 cell 的左內距(沒有被 justify 推走)
   const drift = Math.abs(col.headTextOffset - col.headPadLeft)
   record('I10', `表頭「${col.text}」靠左(不跟欄位 align 走)`, drift <= 1.5,
     `標題左緣距 cell 左緣 ${col.headTextOffset.toFixed(1)} vs 左內距 ${col.headPadLeft.toFixed(1)}(差 ${drift.toFixed(1)};>1.5 = 對齊又被傳回表頭)`)
-  record('I10', `表頭「${col.text}」不使用 justify 對齊`, col.headJustify === 'normal' || col.headJustify === 'flex-start',
+  record('I10', `表頭「${col.text}」不使用 justify 對齊`, ['normal', 'flex-start', 'flow-start'].includes(col.headJustify),
     `justify-content=${col.headJustify}(表頭不得出現 flex-end / center)`)
-  // (b) 右對齊欄的內容仍要貼齊右內緣
-  if (col.cellJustify === 'flex-end' && col.cellTextRightGap != null) {
+  // (b) 右對齊欄的內容仍要貼齊右內緣(Chrome 159 起 flex-end 的計算值改叫 flow-end,兩個名字都認)
+  if (['flex-end', 'flow-end'].includes(col.cellJustify) && col.cellTextRightGap != null) {
+    rightAligned++
     const gap = Math.abs(col.cellTextRightGap - col.cellPadRight)
     record('I10', `右對齊欄「${col.text}」的儲存格內容仍貼齊右內緣`, gap <= 1.5,
       `內容右緣距 cell 右緣 ${col.cellTextRightGap.toFixed(1)} vs 右內距 ${col.cellPadRight.toFixed(1)}(差 ${gap.toFixed(1)})`)
   }
 }
 record('I10', '真的量到欄(否則上面的斷言是空轉)', alignReport.length > 0, `量到 ${alignReport.length} 欄`)
+record('I10', '真的量到右對齊欄(瀏覽器換了計算值的名字時,上面 (b) 會整條不跑)', rightAligned > 0, `量到 ${rightAligned} 欄`)
 
 // ── I11:欄寬「算一次」——header 與 body 讀同一個整數(2026-09-03 改為 AG Grid v33 模型)──
 // 舊模型把分配交給 CSS flex,由瀏覽器在 header 與 body 兩個容器各跑一次,只要可用寬度差一點

@@ -397,7 +397,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     const linkTip = useRenderedValueTip<HTMLSpanElement>((isEditable || resolvedMode === 'readonly') && value && isLinkable(value) ? linkDisplayText(value, label) : null)
     const linkFrame = { ref: linkTip.frame, ...linkTip.frameProps({ onFocus: (e: React.FocusEvent<HTMLElement>) => { if (!pencilRef.current?.contains(e.target)) markFocusWithin(e) } }) }
     // 草稿跟外部值同步、鍵盤結算後焦點去哪(use-link-draft-sync.ts)
-    const { returnFocusRef, baseRef } = useLinkDraftSync({ value, valueIsLink: !!value && toWebUrl(value) != null, isEditable, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef })
+    const hasValidValue = !!value && toWebUrl(value) != null
+    const { returnFocusRef, baseRef } = useLinkDraftSync({ value, valueIsLink: hasValidValue, isEditable, editing, setEditing, setTyping, setLocalValue, localError, setLocalError, inputRef, pencilRef })
 
     // ── 錯誤說明(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)──
     // 自己驗出不合法(紅框那一態)時框下一行字:`errorText` → I18nProvider `link-input.errorText` → 預設 LINK_INPUT_DEFAULT_ERROR_TEXT。
@@ -445,6 +446,11 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       runAfterPress(release)
     }
 
+    // 四種外框(檢視附動作 / 唯讀與停用 / 編輯的連結 / 編輯的輸入框)同一份:外框 class 與寬
+    const sized = fieldWidthStyle(width)
+    const frameClass = (invalid?: boolean) => fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, size, error: invalid, width: fieldWidthVariant(width) })
+    const emptyValue = <span className={cn('block truncate', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>
+
     // ── mode='view' ─────────────────────────────────────────────────────
     // 純展示:無 input chrome / 無 hover affordance;編輯入口只有宿主給 `viewEditAction` 時才有(下方)。
     // 取代既有 LinkInputDisplay sub-component(2026-05-05 Phase B3 retire)。
@@ -472,14 +478,14 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       return (
         <div
           // 整個外殼開連結(Pencil 以外,能不能編輯都一樣;見 renderLinkAnchor);`relative` = 延伸範圍到外殼為止(宿主接手時拿掉,延伸到宿主)
-          className={cn(fieldWrapperStyles({ mode: 'view', variant: resolvedVariant, size, width: fieldWidthVariant(width) }), !linkHitAreaFromHost && 'relative', viewOpenAction?.wrap && nakedCellRowModeAlign, className)}
-          style={fieldWidthStyle(width)}
+          className={cn(frameClass(), !linkHitAreaFromHost && 'relative', viewOpenAction?.wrap && nakedCellRowModeAlign, className)}
+          style={sized}
           data-field-mode="view"
         >
           <span className={cn('flex-1 hover-reveal-overlay-content', LINK_HOST_CLASS)}>
             {value
               ? renderViewValue(value)
-              : <span className={cn('block truncate', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>
+              : emptyValue
             }
           </span>
           {viewEditAction && (
@@ -504,7 +510,6 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
       )
     }
 
-    const hasValidValue = !!value && toWebUrl(value) != null
     const showLink = isEditable && hasValidValue && !editing && !typing && !leaving && !localError
     const error = fieldInvalid || errorShown
 
@@ -604,8 +609,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
         <div
           {...linkFrame}
           // readonly:整個外殼開連結(見 renderLinkAnchor;`relative` = 延伸範圍到外殼為止)
-          className={cn(fieldWrapperStyles({ mode: resolvedMode, variant: resolvedVariant, size, width: fieldWidthVariant(width) }), resolvedMode === 'readonly' && !linkHitAreaFromHost && 'relative', className)}
-          style={fieldWidthStyle(width)}
+          className={cn(frameClass(), resolvedMode === 'readonly' && !linkHitAreaFromHost && 'relative', className)}
+          style={sized}
           // 與編輯態的 input 同一個 id:FieldLabel 的 <label for>、錯誤摘要的 #id 連結換成唯讀 / 停用外殼後照樣指得到(BL-414)
           id={controlId}
           data-field-mode={resolvedMode}
@@ -619,7 +624,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           {linkTip.tip}
         </div>
       )
-      if (!value || !displayText) return frame(<span className={cn('block truncate', fieldEmptyColorClass(resolvedMode))}>{emptyDisplay}</span>)
+      if (!value || !displayText) return frame(emptyValue)
       if (resolvedMode === 'readonly' && isLinkable(value)) return frame(renderLinkAnchor(value, label, false, valueIcon))
       // 停用、唯讀但不是連結的值:截斷照樣滑過看全文,觸發點是整個外框(同 NumberInput / DatePicker / Select)。停用時圖示跟字一起是停用色(M24)
       const tone = resolvedMode === 'disabled' ? 'text-fg-disabled' : undefined
@@ -636,8 +641,8 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           // 框裡 Pencil 以外都開連結(2026-11-06 user「照①乙②b」,link-input.spec.md「Link 狀態」):連結延伸鋪滿外框(含看得見的 1px 邊框,
           // 見 renderLinkAnchor `coverBorder`),游標 = 連結的手形;Pencil(ItemInlineAction 自己 `relative`)畫在上面 = 滑鼠唯一的編輯入口。
           // 2026-09-26 – 11-06 這裡是「外框空白處 = 按 Pencil」(文字游標 + onClick 進編輯)。外框滑過變深是 Field 家族共用外觀,照留(變色的地方點得開)。
-          className={cn(fieldWrapperStyles({ mode: 'edit', variant: resolvedVariant, size, error, width: fieldWidthVariant(width) }), 'relative', className)}
-          style={fieldWidthStyle(width)}
+          className={cn(frameClass(error), 'relative', className)}
+          style={sized}
           id={controlId}
           data-field-mode="edit"
           data-error={error ? '' : undefined}
@@ -645,11 +650,11 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
           {/* 連結盒子 = 文字本身、太長時縮到欄寬截斷 —— 由連結自己保證(renderLinkAnchor 的 inline-block + max-w-full),所有模式同一句;
               點擊範圍另由延伸區鋪滿外框。flex 外層保留:讓截斷吃得到外框扣掉鉛筆後的寬度。 */}
           <span {...linkTip.slot} className="flex-1 min-w-0 flex">
-            {value && renderLinkAnchor(value, label, true, valueIcon)}
+            {renderLinkAnchor(value, label, true, valueIcon)}
           </span>
           <ItemInlineAction
             ref={pencilRef}
-            size={size ?? 'md'}
+            size={size}
             action={{ icon: Pencil, label: t('link-input', 'editLink', '編輯連結'), onClick: handleEdit }} // i18n-allow: DS default inline-action label
           />
           {linkTip.tip}
@@ -681,13 +686,12 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     }
 
     // edit — text input mode（正在編輯、無值、或格式錯誤）
-    const sized = fieldWidthStyle(width)
     // 包在 Field 裡(說明由 Field 的錯誤區畫)、或表格格(naked,不畫說明):只有框,DOM 跟修前一樣
     const inColumn = !registerControlError && resolvedVariant !== 'naked'
     const inputFrame = (
       <div
         className={cn(
-          fieldWrapperStyles({ mode: 'edit', variant: resolvedVariant, size, error, width: fieldWidthVariant(width) }),
+          frameClass(error),
           // 打字狀態的整個外框都是輸入處:文字游標 + 點內距 / 邊框就聚焦 input(同 Input / NumberInput;待辦總帳 N53③,
           // input.spec.md 已寫三者同一條;共用實作 field-wrapper.tsx focusFieldInputFromChrome)
           FIELD_TEXT_ENTRY_CURSOR,
@@ -741,7 +745,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
             }}
           >
             <FieldClearButton
-              size={size ?? 'md'}
+              size={size}
               label={t('link-input', 'clear', '清除網址')} // i18n-allow: DS default inline-action label(「清除 + 清掉的是什麼」,同清除日期 / 清除時間)
               focusOwner={() => inputRef.current}
               onClear={clearDraft}

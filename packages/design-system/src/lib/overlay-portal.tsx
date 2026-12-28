@@ -21,11 +21,17 @@ import { ToolbarRadiosContext } from "@/design-system/lib/toolbar-radios-context
 
 /** `null` = 這裡只畫一份(沒有另一份會蓋住它)→ 傳送門原樣交給 Radix;`true` / `false` = 有兩份的區域,此刻這一份有沒有被蓋住 */
 const CoveredCopyContext = React.createContext<boolean | null>(null)
+/** 畫兩份時用的那個傳送門:由標示的人帶進來,沒有兩份的地方(例:只裝了對話框)就不打包它 */
+const CopyPortalContext = React.createContext<typeof CopyAwarePortal | null>(null)
 
 /** 包住「會被另一份蓋住」的那一份內容。目前只有 `sidebar.tsx` 版面上的那一份用;不會有第二份時傳 `null`。 */
 export function CoveredCopyProvider({ covered, children }: { covered: boolean | null; children: React.ReactNode }) {
   const outer = React.useContext(CoveredCopyContext)
-  return <CoveredCopyContext.Provider value={covered === null ? outer : covered || outer === true}>{children}</CoveredCopyContext.Provider>
+  return (
+    <CopyPortalContext.Provider value={CopyAwarePortal}>
+      <CoveredCopyContext.Provider value={covered === null ? outer : covered || outer === true}>{children}</CoveredCopyContext.Provider>
+    </CopyPortalContext.Provider>
+  )
 }
 
 /**
@@ -37,7 +43,7 @@ export function useCoveredCopy(): boolean {
 }
 
 /** Radix 真的把這個子元素掛上來的期間 = 它畫在畫面上(含收起動畫)。Radix 不外露開關狀態,直接量「掛著沒」。ref 與 props 原樣轉給子元素。 */
-const DrawnProbe = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement> & { report: (delta: 1 | -1) => void }>(
+const DrawnProbe = /* @__PURE__ */ React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement> & { report: (delta: 1 | -1) => void }>(
   ({ report, ...props }, ref) => {
     useLayoutEffect(() => {
       report(1)
@@ -86,10 +92,11 @@ function CopyAwarePortal<P extends PortalProps>({ Portal, covered, portalProps, 
 export function createOverlayPortal<P extends PortalProps>(Portal: React.ComponentType<P>, layerRef: LayerRef): React.FC<P> {
   const OverlayPortal: React.FC<P> = (props) => {
     const covered = React.useContext(CoveredCopyContext)
+    const CopyPortal = React.useContext(CopyPortalContext)
     // Esc 交給各層之前先請它們重判誰是最上層(lib/overlay-escape.ts):所有浮層都經過這裡,掛一次就全部涵蓋
     React.useEffect(() => rejudgeLayersOnEscape(document), [])
-    const portal = covered !== null
-      ? <CopyAwarePortal Portal={Portal} covered={covered} portalProps={props} layerRef={layerRef} />
+    const portal = CopyPortal && covered !== null
+      ? <CopyPortal Portal={Portal} covered={covered} portalProps={props} layerRef={layerRef} />
       : <Portal {...props}>{mapChildren(props.children, (child) => onNextPass(child, props, layerRef))}</Portal>
     // 從工具列打開的浮層不在工具列的 DOM 裡,裡面的單選分段照它自己的鍵盤(lib/toolbar-radios-context.ts)
     return <ToolbarRadiosContext.Provider value={null}>{portal}</ToolbarRadiosContext.Provider>

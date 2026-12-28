@@ -493,8 +493,9 @@ html[data-uf-pointer] .uf-world[data-overview='true'] .uf-action {
   object-fit: fill;
   display: block;
 }
-/* A blue frame around a screen means one thing: the keyboard is on it. Inspecting marks
-   the element that was picked. An action marks where it led with its wire and the title. */
+/* A 2px blue frame around a screen means one thing: the keyboard is on it. Inspecting marks
+   the element that was picked. An action turns the title of the screen it led to blue, and
+   the 1px line every screen already has. */
 html:not([data-uf-pointer]) .uf-open:focus + .uf-edge {
   outline: 2px solid var(--ring);
 }
@@ -505,6 +506,21 @@ html:not([data-uf-pointer]) .uf-title:focus,
 .uf-scroll:not([data-quiet]) .uf-title:hover,
 .uf-frame[data-picked='true'] .uf-title {
   color: var(--uf-blue);
+}
+.uf-frame[data-picked='true'] .uf-edge {
+  outline-color: var(--uf-blue);
+}
+/* Forced colours paint every title and line alike. The screen an action led to is the current
+   one, so it is marked like any other current item: its title is filled. */
+@media (forced-colors: active) {
+  .uf-frame[data-picked='true'] .uf-edge {
+    outline-color: Highlight;
+  }
+  .uf-frame[data-picked='true'] .uf-title b {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
 }
 .uf-wires {
   position: absolute;

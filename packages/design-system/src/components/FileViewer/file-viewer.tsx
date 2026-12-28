@@ -1,5 +1,8 @@
 // code-quality-allow: file-size — composite 拼裝(Toolbar / ZoomInput / InfoPanel / Filmstrip + Dialog shell + renderer registry);拆檔會把 useState/useEffect/key handler 跨檔同步過於複雜
 import * as React from 'react'
+// 排在最前面:名片(HoverCard)也用這一支、比這裡早載入;照原來的位置,壓縮後這個入口多 0.3 kB
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
+import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -33,7 +36,7 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuItem,
+  PlainDropdownMenuItem as DropdownMenuItem, // 這裡的選單從不放頭像 → 不帶頭像與名片那一套
   DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ARROW_BUTTON_WIDTH_CSS,
@@ -65,7 +68,6 @@ import { escapeLayerProps, isEscapeForControl, withOverlayEscape } from "@/desig
 import { pressLandedInDom } from "@/design-system/lib/pointer-press"
 import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
-import { useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal, useCoveredCopy } from "@/design-system/lib/overlay-portal"
 import { FieldSurfaceSizeBoundary } from "@/design-system/components/Field/field-context"
@@ -152,7 +154,7 @@ const FileNotice: React.FC<Pick<FileRendererProps, 'file' | 'onCapabilitiesChang
   // 捲動區照 ScrollArea 預設:放不下時才是 Tab 停點(鍵盤捲得到),放得下時不多這一站(同 DialogBody;BL-042,scroll-area.spec.md「鍵盤捲動」)。
   return (
     // 看不到內容 → 整塊檢視區是不透明的內容,點哪裡都不關(file-viewer.spec.md「內容範圍」)
-    <ScrollArea fillX fillY data-file-content="" className="w-full h-full bg-surface-raised">
+    <ScrollArea fillX fillY data-file-content="" data-file-scroll="" className="w-full h-full bg-surface-raised">
       {/* @empty-placement-ok: p-8 是舞台四邊同值的內距(有框置中、上下同值,不改上下位置;empty.spec.md「垂直定位」有框那一列寫明 FileViewer 四邊 p-8) */}
       <Empty
         placement="framed"
@@ -666,7 +668,7 @@ const InfoPanel = React.memo(function InfoPanel({
           說明 ↔ 檔案資訊 = 區塊 ↔ 區塊:一條隱形分隔線的位置,上下各 loose(合計 loose × 2;layoutSpace.spec.md 規則 3「組 ↔ 組」,
           user 2026-11-06 #18「照你建議」= 乙)。區塊感夠(兩塊各有標題)→ 不畫線;只有 loose 時「檔案資訊」標題離上一塊(16)
           比離自己的清單還近,看起來黏在上面那塊。 */}
-      <ScrollArea className="flex-1 min-h-0">
+      <ScrollArea className="flex-1 min-h-0" data-file-scroll="">
         <div data-layout-body="fill" className={cn(
           'flex flex-col gap-[calc(var(--layout-space-loose)*2)]',
           'px-[var(--layout-space-loose)]',
@@ -1040,7 +1042,7 @@ export interface FileViewerProps
 
 const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal, ignoreHeldPress)
 
-const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
+const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
   files,
   persistentElements,
   portalContainer,
@@ -1103,22 +1105,22 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     focusReturn.onCloseAutoFocus(event)
   }
   // 還焦點的時機 = 關閉的那一刻,不等收起動畫(keyboard-model-canonical.md「關了之後焦點去哪」;待辦總帳 R1b-FN1b),跟 DialogContent /
-  // SheetContent 接同一支(lib/overlay-focus-return.ts useExitStartFocusReturn `modal: true`):等動畫播完才還的話,
+  // SheetContent 接同一支(lib/overlay-focus-return.ts useExitStartFocusReturn):等動畫播完才還的話,
   // 這段期間按的 Tab 會被吃掉;同一支也撤掉這次開啟加上的 aria-hidden、淡出中的內容 inert。
-  // 關閉那一刻的還只接 Radix modal(不是 modal 的只在拿掉前一刻離開):並存(persistentElements → Root 走 modal={false})的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),
+  // 關閉那一刻的還只接 Radix modal(不是 modal 的只在拿掉前一刻離開;減少動態時當場拿掉、還焦點):並存(persistentElements → Root 走 modal={false})的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),
   // 提早還會還進 inert 的區域 → 照舊卸載時還(同 DialogContent)。radixDefault 同 DialogContent;FileViewer 由受控 open 開、沒有 Radix 觸發點,
   // 這一步什麼都不做,開啟者由 focusReturn 還。
   const isModal = !persistentElements
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: handleCloseAutoFocus,
     onOpenAutoFocus: handleOpenAutoFocus,
-    modal: true,
+    modal: isModal,
   })
   // 先取出 ref 再用(同 PopoverContent 的 attachExitFocus;理由見 DialogContent 同一段)
   const attachExitFocus = exitFocus.ref
   const setContentRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
       contentRef.current = node
-      attachExitFocus(node, !isModal)
+      attachExitFocus(node, !isModal && leaveBeforeRemoval)
     }, [isModal, attachExitFocus]), ref)
 
   // Index:uncontrolled fallback。連同當時的清單一起記:開著時清單變了 → 跟著正在看的那個檔;它被拿掉 → 留在同一個位置、後面沒有了就往前一個;
@@ -1265,7 +1267,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
     [persistentElements],
   )
   const keepInside = (e: CustomEvent<{ originalEvent: Event }>) => { if (insidePersistent(e.detail.originalEvent)) e.preventDefault() }
-  const coexistGuards = persistentElements ? { onPointerDownOutside: keepInside, onFocusOutside: keepInside, onInteractOutside: keepInside } : {}
+  const coexistGuards = persistentElements ? { onFocusOutside: keepInside, onInteractOutside: keepInside } : {}
 
   if (!file || !Renderer) return null // files 為空:不渲染
 
@@ -1328,15 +1330,16 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           )}
         />
         <DialogPrimitive.Content
+          data-file-viewer="" // styles/base.css 浮層裡的捲動區
           {...coexistGuards}
           ref={setContentRef}
           // 檢視器沒有說明元件(只有 sr-only 標題)→ 不寫 aria-describedby;Radix 預設會指向一個不存在的 id
           // (lib/overlay-description.ts;獨立驗證 OV-15)。consumer 自己傳了就照 consumer 的(下方 {...props} 蓋過)
           aria-describedby={undefined}
           {...props}
-          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards,
+          // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存走上方 coexistGuards(按下的使用端先跑、常駐區接著判),
           // 通知由 withToastInteraction 接(lib/toast-focus.ts,同 DialogContent):點它、焦點進去都不關
-          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onInteractOutside: withToastInteraction(props.onInteractOutside ?? coexistGuards.onInteractOutside) })}
+          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) } : { onPointerDownOutside: (e) => { props.onPointerDownOutside?.(e); keepInside(e) }, onInteractOutside: withToastInteraction(props.onInteractOutside ?? coexistGuards.onInteractOutside) })}
           tabIndex={-1}
           className={cn(
             // Edge-to-edge fullscreen,無 inset / 無 radius(與一般 Dialog 差別的所在)
@@ -1353,7 +1356,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
           // 開啟落點 / 關閉還焦點見上方 handleOpenAutoFocus / handleCloseAutoFocus / exitFocus
           onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
           onOpenAutoFocus={handleOpenAutoFocus}
-          onCloseAutoFocus={isModal ? exitFocus.onCloseAutoFocus : handleCloseAutoFocus}
+          onCloseAutoFocus={exitFocus.onCloseAutoFocus}
           // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):縮放比例輸入框用輸入法組字中不關;
           // 焦點所在控件宣告了自己還有一層且在這一層裡面 → 留給控件;並存時焦點在常駐區 → 不是這一層的、不關;其餘照舊關閉
           {...withOverlayEscape(onEscapeKeyDown, () => contentRef.current, insidePersistent)}
@@ -1470,7 +1473,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       </ViewerPortal>
     </DialogPrimitive.Root>
   )
-})
+}))
 FileViewer.displayName = 'FileViewer'
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)

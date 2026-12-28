@@ -14,6 +14,7 @@ import { Button } from "@/design-system/components/Button/button"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_COVER_PLACEMENT, OVERLAY_PREFERRED_PLACEMENT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { canTakeFocus, keepsFocusOnPress, pointAtContent, useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
 import { isHandingBackToastFocus } from "@/design-system/lib/toast-focus"
@@ -23,7 +24,7 @@ import { useI18n } from "@/design-system/lib/i18n/i18n-context"
 import { OverlayAnchorScope, elementOfVirtual, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useRegisterVirtualAnchor, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { isInChildLayer, useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { isOverlayDeaf, noteOverlayMounted, pointerDownOutsideEvent } from "@/design-system/lib/overlay-early-press"
-import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
+import { ANCHOR_VISIBILITY_CLASS, clipEdgesOf, followAnchorSize, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { FieldMenuAlignContext, useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
@@ -371,7 +372,7 @@ function PageEdgeGuards() {
   return null
 }
 
-const PopoverContent = React.forwardRef<
+const createPopoverContent = (wrap: typeof outsideWhileOpen) => wrap(React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   PopoverContentProps
 >(({ className, style, width, minWidth, maxHeight, coverAnchor = false, side = OVERLAY_PREFERRED_PLACEMENT.popover.side, align = OVERLAY_PREFERRED_PLACEMENT.popover.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, onPointerDownOutside, onPointerDownCapture, onEscapeKeyDown, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
@@ -420,7 +421,7 @@ const PopoverContent = React.forwardRef<
     if (e.defaultPrevented) return
     interactedOutsideRef.current = true
     // 焦點這時還在裡面 → 收起時照還給觸發鈕,不還就跟著這一層掉到 body(lib/overlay-focus-return.ts)
-    keptFocusRef.current = keepsFocusOnPress(contentRef.current)
+    keptFocusRef.current = keepsFocusOnPress(contentRef.current, e.detail.originalEvent)
   }
   // 新版 Radix 弄丟的點外關閉(見 useDroppedOutsidePress):照 dismissable-layer 本來的順序 —— onPointerDownOutside → onInteractOutside → 沒被擋就關
   const dismiss = React.useContext(PopoverDismissContext)
@@ -434,7 +435,7 @@ const PopoverContent = React.forwardRef<
   const coverRef = useLatest(coverAnchor)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
   // 蓋在錨點上時不經它(上方 coverAwareAnchorOf 另判)
-  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding, guardUnseenKeys, dismiss ?? undefined)
+  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding, followAnchorSize, guardUnseenKeys, dismiss ?? undefined)
   // 擺放(全 DS 一支,lib/overlay-placement.ts;規則 tokens/elevation/elevation.spec.md「擺放」):左右側兩側都放不下 → 改擺;
   // 包在 FieldMenuAlignScope 裡(欄位類選單)→ align 跟著欄位位置。collisionPadding 給逐邊物件 = consumer 自訂碰撞,不改擺;coverAnchor 不介入
   const fieldAlign = React.useContext(FieldMenuAlignContext)
@@ -533,7 +534,11 @@ const PopoverContent = React.forwardRef<
       </PopoverPortal>
     </PopoverTitleContext.Provider>
   )
-})
+}))
+/** @internal 只給多選、下拉、日期、時間用:跟 `PopoverContent` 同一個主體,只是關掉後照樣收到三個「框外」回呼 —— 它們沒有把那三個開放給產品,自己也不靠它記東西 */
+export const PlainPopoverContent = /* @__PURE__ */ createPopoverContent((Content) => Content)
+PlainPopoverContent.displayName = PopoverPrimitive.Content.displayName
+const PopoverContent = /* @__PURE__ */ createPopoverContent(outsideWhileOpen)
 PopoverContent.displayName = PopoverPrimitive.Content.displayName
 
 interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {

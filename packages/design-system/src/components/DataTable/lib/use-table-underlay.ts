@@ -129,8 +129,7 @@ export function useTableUnderlay(rootRef: React.RefObject<HTMLElement | null>, f
       if (key === last) return
       last = key
       const box = root.querySelector<HTMLElement>('[data-datatable-hscroll]')
-      if (inset) root.style.setProperty(INSET, inset)
-      else root.style.removeProperty(INSET)
+      root.style.setProperty(INSET, inset) // null = 拿掉
       if (!box) return
       const face = own.backgroundColor === surface ? null : own.backgroundColor
       if (image || !translucent(own.backgroundColor)) return fill(null, face)

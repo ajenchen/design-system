@@ -42,7 +42,7 @@ DatePicker 是**單一日期**的輸入與顯示元件(form 場景選定絕對�
 
 單日的開關由元件與草稿一起管理，避免漏掉提交或讓表格停在編輯狀態。
 
-- 要確認時，`date-picker.tsx` 的 `handleConfirm` 呼叫 `onChange` 再關閉。
+- 要確認時，`date-picker.tsx` 的 `handleConfirm` 送出再關閉;值沒變只關閉,不呼叫 `onChange`(`../Field/field-controls.spec.md`「重選目前這一項要不要通知？」)。
 - `needConfirm=false` 又只選日期時，選日即關閉。帶時間時選日、選時間都不關，按「確定」才收起（見「showTime」的「行為」）。
 - Esc 或點浮層外可收起面板:要確認時 = 放棄這次的選擇、欄位回到原值;不用確認時選了就已送出。時間選擇器沒有「要確認」這一種,每選一格就送出(`../TimePicker/time-picker.spec.md`「驗證時機」)。
 
@@ -109,9 +109,19 @@ DatePicker 用**本 DS 自建的 DateGrid** + Popover,不用瀏覽器原生 `<in
 
 **認得哪些寫法**
 
-**欄位自己會寫的字,原樣打回去一定是同一天**(BL-1435):先找「哪一天寫出來就是這串字」(`range-format.ts` `parseShownDate`),日月誰在前、月份寫成字、星期、上下午都照 Intl,不逐語系列規則。例外:沒寫年或日的、月份只寫一個字母的(`J` 是 1、6 還是 7 月)讀不回來,標錯。年只寫兩位數時跟瀏覽器同一條:00–49 是 20xx、50–99 是 19xx。
+**欄位自己會寫的字,原樣打回去一定是同一天**(BL-1435):先找「哪一天寫出來就是這串字」(`range-format.ts` `parseShownDate`),日月誰在前、月份寫成字、星期、上下午都照 Intl,不逐語系列規則。例外:沒寫日的、月份只寫一個字母的(`J` 是 1、6 還是 7 月)讀不回來,標錯;沒寫年的補今年(下方)。年只寫兩位數時跟瀏覽器同一條:00–49 是 20xx、50–99 是 19xx。
 
-Parser `parseDateInput(input, { allowTime, showSeconds, locale, formatOptions })` 其餘接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);
+Parser `parseDateInput(input, { allowTime, showSeconds, locale, formatOptions })` 其餘接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD / YYYY年MM月DD日 + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「5」「2026/05」「02/30/2026」這種認不出是哪一天或不存在的日子一律不合法,不讓瀏覽器自己補或進位);
+
+**只打月和日 → 補今年**(「7/15」「7月15日」「Jul 15」「15 July」,後面可以接時間「7/15 14:30」;`range-format.ts` `withThisYear`):按 `Enter` 或離開欄位,框裡馬上換成完整的日期,年補得對不對當場看得到。
+
+- 只補年。兩個數字誰是月,跟框裡看到的同一個先後:年寫在最後的照完整日期(en-GB「15/7」);年寫在最前的看不出來,照這個語系只寫月和日時的先後(sv-SE 框裡是「2026-07-01」,「1/7」是 7 月 1 日);欄位自己只寫月和日的照它(`range-format.ts` `isDayFirstNoYear`)。補完跟打了完整日期走同一條路,沒有那一天(「2/30」、平年的「2/29」)、不可選的日子照樣標錯。
+- 只打一段(「5」)、只打年和月(「2026/05」)不補。不是西曆的語系(th-TH)不補:分不出打的是哪一種年。
+- 今年 = 使用者的裝置現在的年份,不看欄位原本是哪一年。
+- 例外:框裡沒寫出四位數的年(產品的 `formatOptions` / `format` 只寫月和日)而欄位原本有值 → 沿用原值那一年。補了今年畫面也看不出來,等於悄悄換掉年份【AI 推導】。
+- 依據:user 2026-12-28「自動填的體驗比較好吧？」,提案「只打月和日，自動補今年;2/30 這種不存在的日子，還是標錯;代價:年底要填明年 1 月時，要自己打年份」,同日答「可以」。
+- 也補今年的:Excel「[first attempts to resolve the entry as a Day/Month entry in the current year](https://learn.microsoft.com/en-us/troubleshoot/microsoft-365-apps/excel/two-digit-year-numbers)」;Atlassian datetime-picker「[Missing date pieces are filled in with their current date values](https://unpkg.com/@atlaskit/locale@5.5.1/dist/es2019/internal/date-parser/normalize-date.js)」(年在前的語系例外,「7/15」讀不出);Kendo 在格式沒有年時[用現在的年](https://unpkg.com/@progress/kendo-intl@3.2.1/dist/es/dates/parse-date.js)。
+- 不補的:GOV.UK 年是獨立一格,漏填就提示「[must include a year](https://design-system.service.gov.uk/components/date-input/)」;Kendo 在格式有年時讀不出;Fluent UI v8 預設[直接交給瀏覽器](https://unpkg.com/@fluentui/react@8.125.11/lib/components/DatePicker/DatePicker.base.js),Chrome 會讀成 2001 年 —— 這正是不能交給瀏覽器補的原因。
 
 時間段可以是 24 小時 `HH:MM[:SS]`(照舊),或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)—— 顯示跟語系之後(下方「格式化」)輸入框裡就是這種寫法,打回去必須認得;上下午的字從 Intl `formatToParts` 反推、不寫死任何語言,「下午13:00」、認不得的字一律不合法(`range-format.ts` `parseTimeText`,判定表 `scripts/tests/test-date-range-format.mjs` Q 列含三個語系 × 0–23 點的往返)【AI 推導 2026-11-26,DATE-TIME(定)的落地細節】。英文的 AM / PM 任何語系都收:en-CA 自己寫「p.m.」,打「2:30 pm」一樣讀得懂。
 
@@ -140,7 +150,7 @@ React Aria 的日期欄照語系的 `formatToParts` 排年月日三格(https://g
 rc-picker 1.18.0 照產品給的格式嚴格解析,不合就不收(https://unpkg.com/@rc-component/picker@1.18.0/lib/generate/dayjs.js 第 183 行)。
 
 - 年寫在前面 → 任何語系都是年、月、日,照西曆。
-- 日在前的語系(en-GB、de-DE …)→ 日、月、年:`05/07/2026`、`5.7.26` 都是 7 月 5 日。其餘語系(含預設 zh-TW)→ 月、日、年,跟美式一樣。數字前面寫了這個語系的「月」字,那個數字就是月(vi-VN `tháng 1 5, 2026` 是 1 月 5 日)。
+- 日在前的語系(en-GB、de-DE …)→ 日、月、年:`05/07/2026`、`5.7.26` 都是 7 月 5 日。其餘語系(含預設 zh-TW)→ 月、日、年,跟美式一樣。完整日期年在前、只寫月和日時日在前的語系(sv-SE、en-ZA、af-ZA …),把四位數的年寫在最後也是日、月、年(`1/7/2026` 是 7 月 1 日),跟只打「1/7」一致;兩位數的年不算,`26-07-01` 標錯。數字前面寫了這個語系的「月」字,那個數字就是月(vi-VN `tháng 1 5, 2026` 是 1 月 5 日)。
 - 照語系讀不合法就標錯,不改照美式讀:en-GB 的 `12/25/2026` 標錯。同一個欄位 `12/11/2026` 照日月讀、`12/25/2026` 卻照月日讀,使用者看不出差別。
 - 年不是西曆的語系只收欄位自己會寫的字與年在前的西曆,其他標錯。
 
@@ -226,7 +236,7 @@ rc-picker 1.18.0 照產品給的格式嚴格解析,不合就不收(https://unpkg
 | 只有日期 + `needConfirm` | 選了開始 → 跳到結束那端;兩端都填好也不關,按「確定」才送出並關閉 |
 | 帶時間(`showTime`) | 選日、選時間都不跳端;要確認時(預設)「確定」在開始端 = 換到結束端,在結束端 = 送出並關閉;`needConfirm={false}` 時按「確定」只收起面板(值已經邊選邊送) |
 
-- 點 / 按 `Enter` **作用端已選的那天**也一樣(送同一天、照常前進 / 關閉),不是清空(BL-041;清空只走清除鈕,見「Clearable」)
+- 點 / 按 `Enter` **作用端已選的那天**也一樣(照常前進 / 關閉;值沒變,不通知,見 `../Field/field-controls.spec.md`「選值控件的狀態 API 共同理由」),不是清空(BL-041;清空只走清除鈕,見「Clearable」)
 - 灰色區間底由面板上目前的兩端算出(要確認時 = 草稿,否則 = 已送出的值);停在某一天時,用藍色細框框出「點下去會變成」的區間,見「區間預覽」
 - **帶時間的區間**:日曆只標正在改的那一端(藍圓),不畫灰色區間底、另一端也不標。停留預覽框照畫(user 2026-09-23 答 Q7「照你建議」)
 
@@ -409,7 +419,7 @@ View / readonly / disabled 模式(含 DataTable cell)與 Edit 模式 trigger 文
 - 只在 edit 模式顯示
 - **× 立刻送出空值,同時清掉草稿與打的字**,不等「確定」:單日有值時送 `''`(框裡只有打的字時只清字與格式錯誤標記),區間送 `[null, null]`。只清一邊的話,`needConfirm` 開著面板時欄位仍顯示草稿的舊值,看起來沒清
 - **清完收起**(單日、日期加時間、區間都是),由 × 自己關(`onClear` / `handleClearRange`);× 的按下不算點外面(`useOwnTreeEvents`)
-- **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(跟選別天完全一樣:要不要等「確定」、面板關不關,都照當時的設定),不是取消選取(`date-picker.tsx` 兩處 `onSelect` 用 `triggerDate`;閘 `scripts/gates/browser/datepicker-typeable-open.mjs` E / F 段)
+- **清空只有清除鈕這一條路**:日曆上點 / 按 `Enter` 已選的那天 = **選這一天**(要不要等「確定」、面板關不關,都跟選別天一樣;只差值沒變、不通知),不是取消選取(`date-picker.tsx` 兩處 `onSelect` 用 `triggerDate`;閘 `scripts/gates/browser/datepicker-typeable-open.mjs` E / F 段)
 - **鍵盤清得掉**:焦點在清除鈕上按 `Enter` / 空白 = 清除,**不**打開日曆 —— 觸發欄位的 `onKeyDown` 對「事件來自欄位裡的按鈕」直接放行
 - **清除後焦點**交回欄位,不掉到 `body`:可打字 → 輸入框;不可打字 → 觸發欄位;區間 → 起始日那顆鈕(`../Field/field-wrapper.tsx` `keepFieldFocusBeforeUnmount`)。離開輸入框時框裡剛好清空(刪光、只剩空白)也一樣:焦點到了 ×,× 就留到焦點離開才收(`../../lib/focus-landing.ts`)
 

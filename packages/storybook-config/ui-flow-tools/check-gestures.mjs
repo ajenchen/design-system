@@ -1501,8 +1501,8 @@ try {
     for (const [name, selector] of Object.entries(labels))
       if (await pane.locator(selector).count()) assert(pointed.has(name), name + '一次都沒量到')
   })
-  // A blue frame around a screen means the keyboard is on it. A pointer passing by, an
-  // element picked inside and an action that led here all leave it plain.
+  // A 2px blue frame around a screen means the keyboard is on it. A pointer passing by, an
+  // element picked inside and an action that led here do not draw it.
   const framed = (pane) =>
     pane.evaluate((el) =>
       [...el.querySelectorAll('.uf-frame')]
@@ -1654,6 +1654,90 @@ try {
     await inspected.waitFor()
     assert.equal(await inspected.getAttribute('data-step'), name, '檢閱的不是點到的那一張')
     assert.deepEqual(await framed(pane), [], '選取的是畫面裡的元素，整張畫面也出現藍框')
+  })
+  await test('跳到的那一張，1px 細邊跟標題一起變藍、一起恢復', async ({ page, pane, button, box }) => {
+    if (Object.keys(graph.nodes).length < 2) return console.log('略過，只有一張畫面，沒有連線')
+    const picked = page.locator('.uf-frame[data-picked=true]')
+    const read = () =>
+      pane.evaluate((el) =>
+        [...el.querySelectorAll('.uf-frame')].map((frame) => {
+          const { outlineWidth, outlineColor } = getComputedStyle(frame.querySelector('.uf-edge'))
+          const { color } = getComputedStyle(frame.querySelector('.uf-title'))
+          return { step: frame.dataset.step, line: outlineWidth, edge: outlineColor, title: color }
+        }),
+      )
+    await button('全圖').click()
+    await box()
+    await page.mouse.move(5, 5)
+    const plain = await read()
+    const action = page.locator('button.uf-action').first()
+    await action.evaluate((el) => el.click())
+    await picked.waitFor()
+    await box()
+    const step = await picked.getAttribute('data-step')
+    const held = async (when) => {
+      const now = await read()
+      const blue = now.find((one) => one.step === step).title
+      assert.notEqual(blue, plain.find((one) => one.step === step).title, when + '，標題沒有變藍')
+      for (const { step: at, line, edge } of now) {
+        assert.equal(line, '1px', when + '，' + at + ' 的細邊變粗了')
+        const wrong = at === step ? ' 的細邊沒有跟標題一起變藍' : ' 的細邊也變藍了'
+        assert.equal(edge === blue, at === step, when + '，' + at + wrong)
+      }
+    }
+    await held('剛跳到')
+    const view = await pane.boundingBox()
+    await page.keyboard.down('Space')
+    await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(view.x + view.width / 2 + 40, view.y + view.height / 2 + 20, { steps: 4 })
+    assert(await pane.evaluate((el) => el.matches('[data-moving], [data-hand]')), '沒有進到拖曳')
+    await held('拖曳中')
+    await page.mouse.up()
+    await page.keyboard.up('Space')
+    assert(await picked.count(), '拖曳畫布，跳到的那一張恢復了')
+    await pane.focus()
+    await page.keyboard.press('Escape')
+    await picked.waitFor({ state: 'detached' })
+    assert.deepEqual(await read(), plain, '按 Esc，細邊或標題沒有恢復')
+  })
+  await test('強制高對比下也看得出跳到哪一張', async ({ page, pane, button, box }) => {
+    if (Object.keys(graph.nodes).length < 2) return console.log('略過，只有一張畫面，沒有連線')
+    await page.emulateMedia({ forcedColors: 'active' })
+    await button('全圖').click()
+    await box()
+    await page.locator('button.uf-action').first().evaluate((el) => el.click())
+    const picked = page.locator('.uf-frame[data-picked=true]')
+    await picked.waitFor()
+    await box()
+    const read = () =>
+      pane.evaluate((el) => {
+        const at = (frame) => {
+          const { outlineWidth, outlineColor } = getComputedStyle(frame.querySelector('.uf-edge'))
+          const { color, backgroundColor } = getComputedStyle(frame.querySelector('.uf-title b'))
+          return { text: color, fill: backgroundColor, edge: outlineColor, line: outlineWidth }
+        }
+        const others = [...el.querySelectorAll('.uf-frame:not([data-picked=true])')]
+        return { here: at(el.querySelector('.uf-frame[data-picked=true]')), others: others.map(at) }
+      })
+    const held = async (when) => {
+      const { here, others } = await read()
+      assert.equal(here.line, '1px', when + '，細邊變粗了')
+      assert.equal(here.edge, here.fill, when + '，細邊跟標題的底不同色')
+      assert.notEqual(here.text, here.fill, when + '，標題的字跟底同色')
+      for (const other of others) {
+        assert.notEqual(here.fill, other.fill, when + '，標題的底跟其他張一樣')
+        assert.notEqual(here.edge, other.edge, when + '，細邊跟其他張一樣')
+      }
+    }
+    await page.mouse.move(5, 5)
+    await held('跳到之後')
+    await picked.locator('.uf-title').hover()
+    await held('滑過標題')
+    const step = await picked.getAttribute('data-step')
+    await page.keyboard.press('Tab')
+    await picked.locator('.uf-open').focus()
+    assert.deepEqual(await framed(pane), [step], '鍵盤停在這張畫面上，2px 框不見了')
   })
   await test('鍵盤停在標題或圖示，只有它自己的焦點框', async ({ page, pane }) => {
     const frame = page.locator('[data-step="' + graph.start + '"]').first()

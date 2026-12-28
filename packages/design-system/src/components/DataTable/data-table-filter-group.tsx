@@ -19,7 +19,7 @@ import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { canStartColumnFilter } from './lib/column-meta'
 import type { dateFilterFormat } from './lib/date-format'
-import { focusAfterPanelRowRemoval } from './lib/panel-row-removal'
+import { usePanelRemovalRelay } from './lib/panel-row-removal'
 import { FieldControlGroup } from '@/design-system/components/FieldControlGroup/field-control-group'
 import type { ColumnType } from './column-types'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
@@ -195,7 +195,7 @@ function ConjunctionLabel({
   }
   // index === 1:可切換的 AND/OR Select
   return (
-    <div className={cn('shrink-0 grid', narrow && narrow.conjunction)} style={layout.conjunction} data-panel-conjunction="">
+    <ConjunctionBox className={cn('shrink-0 grid', narrow && narrow.conjunction)} style={layout.conjunction}>
       {fit('1.5rem + 2 * var(--field-bleed)')}
       <Select
         size="sm"
@@ -207,8 +207,14 @@ function ConjunctionLabel({
         onChange={(v) => onChange(v as Conjunction)}
         aria-label={labels.conjunctionAriaLabel}
       />
-    </div>
+    </ConjunctionBox>
   )
+}
+
+function ConjunctionBox(props: React.HTMLAttributes<HTMLDivElement>) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  usePanelRemovalRelay(ref)
+  return <div ref={ref} {...props} data-panel-conjunction="" />
 }
 
 // 只有時間的欄還沒有自己的條件,套日期的條件一定 0 筆 → 不能新選(filter-operators.spec.md「2026-05-02 v3 datetime 拍板」第 13 項)。
@@ -231,14 +237,15 @@ export function FilterRow({
   onChangeField: (v: string) => void
   onChangeOp: (v: string) => void
   onChangeValue: (v: unknown) => void
-  /** 收按下的垃圾桶:焦點接力要以它為基準(lib/panel-row-removal.ts),呼叫端在更新 state 之前用 */
-  onRemove: (trigger: HTMLElement) => void
+  onRemove: () => void
   /** 群組裡的第一條:移除別的群組之後,焦點落在它的垃圾桶(每個群組一個落點) */
   groupRemovalTarget?: boolean
   /** 這一列的最窄寬(lib/panel-width.ts panelRowMinWidth);群組裡的列不傳,由群組撐開 */
   minWidth?: string
   labels: ResolvedDataTableFilterPanelLabels
 }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  usePanelRemovalRelay(ref)
   const colInfo = columnOfField(filterableColumns, condition.field)
   const field = colInfo?.id ?? condition.field
   const fieldOptions = React.useMemo(
@@ -258,7 +265,7 @@ export function FilterRow({
   //   - **#5 fix**:row 內水平 gap = `gap-2` (8px),layoutSpace 規則 5 緊密相關
   //   - **#2 fix**:FilterValuePicker 直接是 FieldControlGroup direct child(無 wrapper div),CSS variants 命中正確
   return (
-    <div className="flex items-center gap-2" style={{ minWidth }}>
+    <div ref={ref} className="flex items-center gap-2" style={{ minWidth }}>
       <ConjunctionLabel index={index} conjunction={conjunction} onChange={onChangeConjunction} layout={layout} mode={mode} labels={labels} />
       <FieldControlGroup width="fill" className={cn('flex-1 min-w-0 grid grid-cols-[var(--filter-tracks)]', layout.narrow && NARROW[mode].cells)}
         style={{ ['--filter-tracks' as string]: layout[hasValueCell ? 'tracks' : 'tracksNoValue'], ['--filter-tracks-narrow' as string]: layout.narrow?.[hasValueCell ? 'tracks' : 'tracksNoValue'] }}>
@@ -296,7 +303,7 @@ export function FilterRow({
       </FieldControlGroup>
       {/* Trash 用 text Button — filter row 是 form-control row,Field 同高對齊(28 md)。
           after = 右邊留給焦點框(外擴 2 + 線寬 2;從按鈕自己的框線內算起):窄視窗左右捲到底時框也畫得完(BL-927) */}
-      <Button className="relative after:pointer-events-none after:absolute after:inset-y-0 after:-right-1.5 after:w-1" variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" data-panel-group-removal-target={groupRemovalTarget ? '' : undefined} onClick={(e) => onRemove(e.currentTarget)} />
+      <Button className="relative after:pointer-events-none after:absolute after:inset-y-0 after:-right-1.5 after:w-1" variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" data-panel-group-removal-target={groupRemovalTarget ? '' : undefined} onClick={onRemove} />
     </div>
   )
 }
@@ -318,24 +325,22 @@ export function GroupBlock({
   onChangeCondition: (condId: string, patch: Partial<FilterCondition>) => void
   onRemoveCondition: (condId: string) => void
   onAddCondition: () => void
-  /** 收按下的「移除空群組」,用途同 FilterRow 的 onRemove */
-  onRemoveGroup: (trigger: HTMLElement) => void
+  onRemoveGroup: () => void
   canAddCondition: boolean
   layout: FilterRowLayout
   /** 群組連同左邊連接詞的最窄寬(lib/panel-width.ts panelRowMinWidth) */
   minWidth?: string
   labels: ResolvedDataTableFilterPanelLabels
 }) {
-  // 群組刪光條件時焦點的退路 =「加入巢狀篩選」
-  const groupRef = React.useRef<HTMLDivElement>(null)
-  const addRef = React.useRef<HTMLButtonElement>(null)
+  const ref = React.useRef<HTMLDivElement>(null)
+  usePanelRemovalRelay(ref)
   return (
-    <div className="flex items-start gap-2" style={{ minWidth }}>
+    <div ref={ref} className="flex items-start gap-2" style={{ minWidth }}>
       <div className="pt-2">
         <ConjunctionLabel index={index} conjunction={rootConjunction} onChange={onChangeRootConjunction} layout={layout} mode="nested" labels={labels} />
       </div>
       {/* Group container 灰底 — `bg-muted`(`--muted` neutral-2,user 2026-05-09 拍板 Q3 A)。對齊 color.spec.md「Static Subtle Background」的 bg-muted(靜態、不能互動的面)。data-panel-filter-group = 給閘定位這個框用(同 data-panel-add-row 的寫法),不影響畫面;框的間距規格在 data-table.spec.md L4「巢狀群組的間距」 */}
-      <div ref={groupRef} className={cn('flex-1 min-w-0 rounded-md bg-muted p-2 flex flex-col gap-2', layout.narrow && 'max-[44.5rem]:min-w-min')} data-panel-filter-group="">
+      <div className={cn('flex-1 min-w-0 rounded-md bg-muted p-2 flex flex-col gap-2', layout.narrow && 'max-[44.5rem]:min-w-min')} data-panel-filter-group="">
         {group.children.map((cond, cIdx) => (
           <FilterRow
             key={cond.id}
@@ -350,7 +355,7 @@ export function GroupBlock({
             }}
             onChangeOp={(v) => onChangeCondition(cond.id, { op: v, value: '' })}
             onChangeValue={(v) => onChangeCondition(cond.id, { value: v })}
-            onRemove={(trigger) => { focusAfterPanelRowRemoval(groupRef.current, trigger, addRef.current); onRemoveCondition(cond.id) }}
+            onRemove={() => onRemoveCondition(cond.id)}
             groupRemovalTarget={cIdx === 0}
             layout={layout}
             mode="nested"
@@ -359,11 +364,11 @@ export function GroupBlock({
         ))}
         {/* Q9 — text variant 對齊 inline 派 + 視覺輕量 */}
         <div className="flex items-center justify-between">
-          <Button ref={addRef} variant="text" size="sm" startIcon={Plus} onClick={onAddCondition} disabled={!canAddCondition}>
+          <Button variant="text" size="sm" startIcon={Plus} onClick={onAddCondition} disabled={!canAddCondition}>
             {labels.addNestedFilter}
           </Button>
           {group.children.length === 0 && (
-            <Button variant="text" size="sm" startIcon={Trash2} danger data-panel-group-removal-target="" onClick={(e) => onRemoveGroup(e.currentTarget)}>
+            <Button variant="text" size="sm" startIcon={Trash2} danger data-panel-group-removal-target="" onClick={onRemoveGroup}>
               {labels.removeEmptyGroup}
             </Button>
           )}

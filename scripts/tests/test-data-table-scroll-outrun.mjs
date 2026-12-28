@@ -86,15 +86,16 @@ run(real.nextScrollOutrun, 'real')
   const checks = [
     ['從 lib 匯入 nextScrollOutrun', /import \{ (?:[A-Za-z]+, )*nextScrollOutrun, [^}]*\} from '\.\/lib\/scroll-outrun'/.test(src)],
     ['基準是已提交的狀態、這一次只寫 outrunNext', /S\.outrunNext = nextScrollOutrun\(S\.outrun, \{/.test(src)],
-    ['捲動中才算(拖曳列、沒開虛擬捲動不算)', /\n\s+scrolling: scrolling && useVirtual && activeDragId == null,\n/.test(src)],
-    ['位移 = 這次捲動位置 − 上一次已提交重畫的捲動位置', /movedPx: renderOffsetPrev != null \? Math\.abs\(offsetNow - renderOffsetPrev\) : 0,/.test(src) && /const renderOffsetPrev = S\.committedRenderOffset\n/.test(src)],
+    ['捲動中才算(拖曳列、沒開虛擬捲動不算)', /const rolling = scrolling && useVirtual && activeDragId == null\n/.test(src) && /\n\s+scrolling: rolling,\n\s+movedPx: moved,\n/.test(src)],
+    ['位移 = 這次捲動位置 − 上一次已提交重畫的捲動位置', /const moved = renderOffsetPrev != null \? Math\.abs\(offsetNow - renderOffsetPrev\) : 0\n/.test(src) && /const renderOffsetPrev = S\.committedRenderOffset\n/.test(src)],
     ['可視高度讀捲動盒的幾何', /viewportPx: viewportHeight,/.test(src)],
     ['多掛的高度 = 捲動方向多掛的列數 × 列高估計', /leadPx: SCROLL_LEAD_ROW_BUFFER \* resolvedEstimate,/.test(src)],
     ['commit 後才提升', /S\.outrun = S\.outrunNext\n/.test(src)],
     ['列範圍函式讀這一次要套用的狀態,而且把它當依賴', /const outrunNow = shellRef\.current\.outrunNext\n/.test(src) && /\}, \[editingRowIndexes, rows, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate\]\)/.test(src)],
-    ['進入後捲動方向那一側只掛 2 列(不超過基本緩衝);停住與沒進入時照舊', /const lead = !scrollingNow \? range\.overscan : outrunNow \? Math\.min\(range\.overscan, SCROLL_OUTRUN_ROW_BUFFER\) : Math\.max\(range\.overscan, SCROLL_LEAD_ROW_BUFFER\)\n/.test(src) && /\n\s+const SCROLL_OUTRUN_ROW_BUFFER = 2\n/.test(src)],
+    ['進入後捲動方向那一側只掛 2 列(不超過基本緩衝);停住與沒進入時照舊', /const lead = scrollingNow && outrunNow \? Math\.min\(range\.overscan, SCROLL_OUTRUN_ROW_BUFFER\) : range\.overscan\n/.test(src) && /\n\s+const SCROLL_OUTRUN_ROW_BUFFER = 2\n/.test(src)],
+    ['開始捲的那一次重畫不多掛,第一次停下才補到 10 列(2026-12-28)', /if \(scrolling\) S\.wide \|\|= 1\n\s+else if \(S\.wide === 1\) S\.wide = 2\n/.test(src) && /S\.overscan = S\.wide > 1 \? Math\.max\(effectiveOverscan, AG_GRID_ROW_BUFFER\) : effectiveOverscan\n/.test(src)],
     ['進入後反向那一側不掛', /const trailMax = scrollingNow && outrunNow \? 0 : range\.overscan\n/.test(src)],
-    ['除錯出口回報的是這一次套用的狀態(與 lead / trail 同一次)', /outrun=\$\{shellRef\.current\.outrunNext \? 1 : 0\}/.test(src)],
+    ['除錯出口回報的是這一次套用的狀態(與 lead / trail 同一次)', /outrun=\$\{S\.outrunNext \? 1 : 0\}/.test(src) && /'data-shell-state': shellState\(shellRef\.current\)/.test(src)],
   ]
   for (const [name, ok] of checks) { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 呼叫端|${name}`) }
 }

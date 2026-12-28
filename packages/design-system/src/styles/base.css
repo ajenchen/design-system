@@ -118,6 +118,16 @@
   will-change: transform;
 }
 
+/* 浮層裡的捲動區:頁面忙的時候照樣捲得動(規則與理由:`patterns/overlay-surface/overlay-surface.spec.md`「Body overflow canonical」)。
+ * 只給浮層:那裡的字本來就是灰階,自己一層不會改字的邊緣;頁面上的捲動區字可能是次像素的,給了會變灰階。
+ * 檢視器滿版、字是次像素的 → 不宣告,只有它自己的捲動區(資訊欄、看不到內容時的說明)給跟面板同色的不透明底;產品放進去的捲動區不碰。 */
+:is([data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]):not([data-file-viewer]) [data-radix-scroll-area-viewport] {
+  will-change: scroll-position;
+}
+[data-file-scroll] > [data-radix-scroll-area-viewport] {
+  background-color: var(--surface-raised);
+}
+
 /* `disabled:` 變體也認「可聚焦的停用」(2026-10-01;規則 `ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」)。
  *
  * Button 忙碌(loading)時、或在握有焦點的那一刻被停用時,不轉成原生 `disabled`(WHATWG focus fixup:握著焦點的元素被停用,焦點被重設到

@@ -46,6 +46,7 @@ import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
 const TABS_DISCLOSURE_ARROWS: ReadonlySet<LucideIcon> = new Set([ChevronDown, ChevronUp, ChevronLeft, ChevronRight])
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useControllable } from '@/design-system/hooks/use-controllable'
+import { usePick } from '@/design-system/hooks/use-pick'
 import { isHandedOver } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard, pointerPressActive } from '@/design-system/lib/pointer-focus-guard'
 import { relayContextMenu } from '@/design-system/lib/context-menu-relay'
@@ -168,7 +169,8 @@ const Tabs = React.forwardRef<
     defaultValue: initialValue,
     onChange: onValueChange,
   })
-  const registry = useTabsDisabledFallback({ value: currentValue, controlled: value !== undefined, manual: props.activationMode === 'manual', select: setCurrentValue })
+  const pick = usePick<string>(currentValue, setCurrentValue)
+  const registry = useTabsDisabledFallback({ value: currentValue, controlled: value !== undefined, manual: props.activationMode === 'manual', select: pick })
   // 一開始就換過頁也要讓產品知道現在是哪一頁;只通知一次
   const initialChange = React.useRef(value === undefined && initialValue !== (defaultValue ?? '') ? initialValue : null)
   React.useEffect(() => {
@@ -179,8 +181,8 @@ const Tabs = React.forwardRef<
   }, [onValueChange])
 
   const valueContext = React.useMemo(
-    () => ({ value: currentValue, onValueChange: setCurrentValue }),
-    [currentValue, setCurrentValue]
+    () => ({ value: currentValue, onValueChange: pick }),
+    [currentValue, pick]
   )
 
   return (
@@ -406,18 +408,39 @@ const TabsList = React.forwardRef<
 })
 TabsList.displayName = 'TabsList'
 
-// ── 溢出模式捲動區的樣式(scroll / menu 共用)──
-// 有遮罩 = 捲得動 → 捲動區同時自己一層(BL-907):沒有的話,每次開始捲都要等主執行緒。疊在上面、會接指標的箭頭也要(TABS_ARROW_LAYER_CLASS)。
-// 只在有遮罩時給:遮罩底下的字本來就是灰階,自己一層不會改字的邊緣;沒有遮罩時字可能是次像素的,給了會變灰階。
-const tabsScrollerStyle = (maskImage: string | undefined): React.CSSProperties => ({
-  maskImage,
-  WebkitMaskImage: maskImage,
-  willChange: maskImage ? 'scroll-position' : undefined,
-})
 // 會捲的兩種模式:一欄 `minmax(0, 1fr)` 的格線,最寬仍是全部分頁、最窄算 0,整組才准比全部分頁窄(跟標題同一排時不凸出外層)。
 // 寫在這一層、不在最外層寫 `min-w-0`:`none` 不會捲,最外層一縮,分頁就超出自己的框、蓋到旁邊的鈕(tabs.spec.md「內部結構」)
 const TABS_SCROLLER_FITS_CLASS = 'grid min-w-0 grid-cols-1'
 const TABS_ARROW_LAYER_CLASS = '[&>[data-overflow-arrow]]:will-change-[opacity]'
+
+// ── 溢出模式的捲動區(scroll / menu 共用;`roomClass` = 兩側外推多少)──
+// 有遮罩 = 捲得動 → 捲動區同時自己一層(BL-907):沒有的話,每次開始捲都要等主執行緒。疊在上面、會接指標的箭頭也要(TABS_ARROW_LAYER_CLASS)。
+// 只在有遮罩時給:遮罩底下的字本來就是灰階,自己一層不會改字的邊緣;沒有遮罩時字可能是次像素的,給了會變灰階。
+function TabsScroller({ scrollRef, roomClass, maskImage, listRef, className, ...list }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> & {
+  scrollRef: React.Ref<HTMLDivElement>
+  roomClass: string
+  maskImage: string | undefined
+  listRef: React.ForwardedRef<React.ElementRef<typeof TabsPrimitive.List>>
+  'data-end-room'?: string
+}) {
+  return (
+    <div
+      ref={scrollRef}
+      className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', roomClass)}
+      style={{ maskImage, WebkitMaskImage: maskImage, willChange: maskImage ? 'scroll-position' : undefined }}
+    >
+      <TabsPrimitive.List ref={listRef} data-slot="tabs-list" className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, className)} {...list} />
+    </div>
+  )
+}
+
+/** 灰線由外框畫的那一列(scroll / menu / none+尾端插槽 共用):灰線排在最前面 = 先畫,捲動容器(mask 自成疊放層)與箭頭蓋在它上面,選中底線不被灰線蓋 */
+const TabsRow = ({ rowRef, children }: { rowRef?: React.Ref<HTMLDivElement>; children: React.ReactNode }) => (
+  <div ref={rowRef} {...TABS_INSET_ATTR} className="relative flex items-stretch">
+    <TabsOverflowBaseline />
+    {children}
+  </div>
+)
 
 // ── Scroll mode ──
 //
@@ -444,14 +467,14 @@ const TABS_ARROW_LAYER_CLASS = '[&>[data-overflow-arrow]]:will-change-[opacity]'
 interface TabsListModeProps extends React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> {
   endContent?: TabsListEndContent
   /** 有傳 endContent(看 prop 有沒有給,不看這一次畫不畫;見 TabsList 註解) */
-  hasEnd?: boolean
-  labels?: TabsListLabels
+  hasEnd: boolean
+  labels: TabsListLabels
 }
 
 const ScrollTabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListModeProps
->(({ className, children, endContent, hasEnd = false, labels = TABS_LIST_DEFAULT_LABELS, ...props }, ref) => {
+>(({ className, endContent, hasEnd, labels, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const scrollByPage = useScrollByPage(scrollRef)
   // 捲動容器兩側各外推一個焦點框的位置(TABS_SCROLLER_FOCUS_ROOM_CLASS)→ 預留寬 = 箭頭實際寬 + 同一個數字,淡出從箭頭內緣開始
@@ -477,20 +500,7 @@ const ScrollTabsList = React.forwardRef<
     //   灰線一律由外面那一列畫(延伸到插槽底下);那一列也是吃容器內距的那一層(TABS_INSET_ATTR):內距在這裡(箭頭的定位框)外面,
     //   箭頭貼捲動區的邊、不貼頁首的邊 —— 2026-11-29 前沒有尾端插槽時這裡就是最外層,頁首內距只能注入在 tablist(跟著內容捲走)。
     <div className={cn('relative', TABS_SCROLLER_FITS_CLASS, hasEnd ? 'flex-initial' : 'flex-1', TABS_ARROW_LAYER_CLASS)}>
-      <div
-        ref={scrollRef}
-        className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_SCROLLER_FOCUS_ROOM_CLASS)}
-        style={tabsScrollerStyle(maskImage)}
-      >
-        <TabsPrimitive.List
-          ref={ref}
-          data-slot="tabs-list"
-          className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, className)}
-          {...props}
-        >
-          {children}
-        </TabsPrimitive.List>
-      </div>
+      <TabsScroller scrollRef={scrollRef} roomClass={TABS_SCROLLER_FOCUS_ROOM_CLASS} maskImage={maskImage} listRef={ref} className={className} {...props} />
       {!atStart && canScroll && (
         <OverflowScrollArrow direction="left" aria-label={labels.scrollLeft} onClick={() => scrollByPage('left')} />
       )}
@@ -500,12 +510,10 @@ const ScrollTabsList = React.forwardRef<
     </div>
   )
   return (
-    <div {...TABS_INSET_ATTR} className="relative flex items-stretch">
-      {/* 排在捲動區前面 = 先畫;捲動容器(mask 自成疊放層)與箭頭蓋在它上面,選中底線不被灰線蓋 */}
-      <TabsOverflowBaseline />
+    <TabsRow>
       {scrollArea}
       {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} />}
-    </div>
+    </TabsRow>
   )
 })
 ScrollTabsList.displayName = 'ScrollTabsList'
@@ -516,23 +524,15 @@ ScrollTabsList.displayName = 'ScrollTabsList'
 // 不處理溢出(none 的定義),放不下就照樣超出;overflowing 量這一列有沒有超出(useRowOverflowing)。
 const NoneTabsListWithEnd = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
-  TabsListModeProps
->(({ className, children, endContent, ...props }, ref) => {
+  Omit<TabsListModeProps, 'hasEnd' | 'labels'>
+>(({ className, endContent, ...props }, ref) => {
   const [rowEl, setRowEl] = React.useState<HTMLDivElement | null>(null)
   const overflowing = useRowOverflowing(rowEl)
   return (
-    <div ref={setRowEl} {...TABS_INSET_ATTR} className="relative flex items-stretch">
-      <TabsOverflowBaseline />
-      <TabsPrimitive.List
-        ref={ref}
-        data-slot="tabs-list"
-        className={cn(TABS_LIST_BASE, 'border-transparent', className)}
-        {...props}
-      >
-        {children}
-      </TabsPrimitive.List>
+    <TabsRow rowRef={setRowEl}>
+      <TabsPrimitive.List ref={ref} data-slot="tabs-list" className={cn(TABS_LIST_BASE, 'border-transparent', className)} {...props} />
       <TabsEndSlot endContent={endContent} overflowing={overflowing} />
-    </div>
+    </TabsRow>
   )
 })
 NoneTabsListWithEnd.displayName = 'NoneTabsListWithEnd'
@@ -554,7 +554,7 @@ NoneTabsListWithEnd.displayName = 'NoneTabsListWithEnd'
 const MenuTabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListModeProps & { renderOverflowMenu?: (props: TabsOverflowMenuRenderProps) => React.ReactNode }
->(({ className, children, endContent, hasEnd = false, labels = TABS_LIST_DEFAULT_LABELS, renderOverflowMenu, ...props }, ref) => {
+>(({ className, children, endContent, hasEnd, labels, renderOverflowMenu, ...props }, ref) => {
   const { scrollRef, atStart, atEnd, canScroll } = useScrollEdges<HTMLDivElement>()
   const { onValueChange, value: activeValue } = React.useContext(TabsValueContext)
   // 不用 useOverflowIndices:menu 永遠顯示全部,不需要動態 overflow 計算。
@@ -584,26 +584,14 @@ const MenuTabsList = React.forwardRef<
     // 2026-11-29 這一列也是吃容器內距的那一層(TABS_INSET_ATTR):⌄ 右緣離頁首邊一份 loose。
     // 2026-12-17(BL-632)捲動區撐到邊:左邊推回頁首邊(TABS_MENU_SCROLLER_ROOM_CLASS)、右邊貼 ⌄ / 尾端插槽,兩份 loose 都放進捲動內容
     //   (左 = 捲動容器的等量內距,右 = tablist 尾端 TABS_LIST_END_BEFORE_TRAILING)—— 修前捲動中的分頁在頁首邊內 16px、⌄ 左邊 12px 就被切掉。
-    <div {...TABS_INSET_ATTR} className="relative flex items-stretch">
-      {/* 排在捲動容器前面 = 先畫;捲動容器(mask 自成疊放層)蓋在它上面,選中底線不被灰線蓋 */}
-      <TabsOverflowBaseline />
+    <TabsRow>
       {/* 有尾端插槽時捲動區跟著內容寬、放不下才縮(flex 0 1 auto),插槽才緊接最後一個分頁;沒有時照舊撐滿(flex-1) */}
       <div className={cn(TABS_SCROLLER_FITS_CLASS, hasEnd ? 'flex-initial' : 'flex-1')}>
-        <div
-          ref={scrollRef}
-          className={cn('overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', TABS_MENU_SCROLLER_ROOM_CLASS)}
-          style={tabsScrollerStyle(maskImage)}
+        <TabsScroller scrollRef={scrollRef} roomClass={TABS_MENU_SCROLLER_ROOM_CLASS} maskImage={maskImage} listRef={ref} className={className} {...props}
+          data-end-room={endShown || canScroll ? TABS_LIST_END_BEFORE_TRAILING : undefined}
         >
-          <TabsPrimitive.List
-            ref={ref}
-            data-slot="tabs-list"
-            className={cn(TABS_LIST_BASE, TABS_OVERFLOW_LIST_CLASS, className)}
-            {...props}
-            data-end-room={endShown || canScroll ? TABS_LIST_END_BEFORE_TRAILING : undefined}
-          >
-            {children}
-          </TabsPrimitive.List>
-        </div>
+          {children}
+        </TabsScroller>
       </div>
       {/* 兩顆同時出現時 [尾端插槽][⌄](user 2026-11-29「按照規則擺在下拉箭頭左側」);外框同一個常數 = 同幾何 */}
       {hasEnd && <TabsEndSlot endContent={endContent} overflowing={canScroll} afterScroller />}
@@ -619,7 +607,7 @@ const MenuTabsList = React.forwardRef<
           />
         </div>
       )}
-    </div>
+    </TabsRow>
   )
 })
 MenuTabsList.displayName = 'MenuTabsList'

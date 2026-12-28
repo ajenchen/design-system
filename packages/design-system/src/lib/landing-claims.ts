@@ -1,8 +1,7 @@
 /**
  * @internal — 自己會還焦點的容器 → 它要的落點。裡面的開啟者不見時,`lib/overlay-focus-return.ts` 的 `landingNear` 先問這裡,有登記就不往後找下一站。
- * 自己一支檔:`HoverCard` 只登記、不還焦點,放在 overlay-focus-return.ts,只登記也會帶進它的其他部分(壓縮後檔案檢視器多 0.33 kB、月曆多 0.16 kB)。
  *
- * 消費者:`components/DataTable/data-table.tsx`(格子)、`components/HoverCard/hover-card.tsx`(卡片 → 觸發點)。
+ * 消費者:`components/DataTable/data-table.tsx`(格子)。滑過才開的卡片(`HoverCard`)自己記觸發點、自己還(`noteCardOpener`),不登記在這裡。
  */
 export const landingClaims = new WeakMap<Element, () => HTMLElement | null | undefined>()
 

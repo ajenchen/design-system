@@ -2,6 +2,7 @@ import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
+import { FoldedBody } from '@/design-system/lib/collection-removal-focus'
 import { skipModified } from '@/design-system/lib/modifier-keys'
 import * as AccordionPrimitive from '@radix-ui/react-accordion'
 import { ChevronDown } from 'lucide-react'
@@ -163,7 +164,8 @@ const AccordionContent = React.forwardRef<
       className={cn(disclosureMotion, 'data-[disclosure-settled]:overflow-visible text-body text-fg-secondary')}
       {...props}
     >
-      <div className={cn('pb-4', className)}>{children}</div>
+      {/* 產品把這一段收起(按「存這一段」就收、從外面收)時焦點還在裡面 → 接到這一段的標題鈕(accordion.spec.md「A11y 預設」) */}
+      <FoldedBody className={cn('pb-4', className)}>{children}</FoldedBody>
     </AccordionPrimitive.Content>
   )
 })

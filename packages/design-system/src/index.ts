@@ -836,6 +836,7 @@ export type {
 //   - components/Avatar:AVATAR_STACK_OWN_CUTOUT_CLASS
 //   - components/Avatar:AVATAR_STACK_PREV_DISMISS_CLASS
 //   - components/Avatar:DataAvatar
+//   - components/Avatar:IconAvatar
 //   - components/Avatar:PRESENCE_SOLID_HUE
 //   - components/Avatar:PresenceDotShape
 //   - components/Avatar:PresenceDotShapeProps
@@ -851,6 +852,7 @@ export type {
 //   - components/DatePicker:SingleDatePicker
 //   - components/Dialog:PlainDialogContent
 //   - components/DropdownMenu:DROPDOWN_MENU_MIN_WIDTH_PX
+//   - components/DropdownMenu:PlainDropdownMenuItem
 //   - components/DropdownMenu:floatingLayerClass
 //   - components/Field:FieldVariantInternal
 //   - components/Field:WithFieldVariantInternal
@@ -860,7 +862,10 @@ export type {
 //   - components/LinkInput:LinkInputViewEditAction
 //   - components/LinkInput:LinkInputViewOpenAction
 //   - components/LinkInput:isLinkInputValueLinkable
+//   - components/Popover:PlainPopoverContent
 //   - components/Popover:PopoverSurface
+//   - components/Select:PlainSelect
+//   - components/SelectMenu:PlainSelectMenu
 //   - components/SelectMenu:forwardKeyToListbox
 //   - components/SelectMenu:isRemoveLastValueKey
 //   - components/SelectMenu:moveHighlightToFirst
@@ -887,7 +892,10 @@ export type {
 //   - hooks/use-truncated.ts:textOverflows(subpath 仍有)
 //   - hooks/use-truncated.ts:useFieldFocusTruncated(subpath 仍有)
 //   - hooks/use-truncated.ts:watchTruncateInside(subpath 仍有)
+//   - lib/collection-removal-focus.ts:FoldedBody(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:RemoveButtonRelay(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:focusableContainer(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/collection-removal-focus.ts:relayDetachingItem(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/collection-removal-focus.ts:removalRelayTarget(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:CompositeFieldParts(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:FIELD_KEYBOARD_OPEN_ATTR(lib 沒有 subpath,只供 DS 內部相對 import)
@@ -971,6 +979,7 @@ export type {
 //   - lib/modal-parts.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/modifier-keys.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/named-component.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/outside-while-open.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overflow-judge.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-anchor-visibility.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-density.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
