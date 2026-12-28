@@ -218,7 +218,7 @@ export const MUTANTS = [
     // F-tab-context-return 連帶(BL-1450):它的「從右鍵選單的項目開對話框再關」兩格同樣靠這裡找到觸發鈕
     expectRed: ['F-menu', 'F-menu-fileviewer', 'F-self-focus-return', 'F-alert-return', 'F-remove-same-dialog', 'F-tab-context-return'],
     // 2026-12-24 起由裡往外每一層都記 → 只留最裡面那一顆
-    apply: (src) => replaceOnce(src, /const chain = openerChainOf\(opener \?\? \(canTakeFocus\(radixTriggerOf\(content\)\) \? null : openerJustRemoved\(\)\)\)/, 'const chain = openerChainOf(opener ?? (canTakeFocus(radixTriggerOf(content)) ? null : openerJustRemoved())).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
+    apply: (src) => replaceOnce(src, /const chain = openerChainOf\(opener \?\? \(canTakeFocus\(trigger\) \? null : openerJustRemoved\(\)\)\)/, 'const chain = openerChainOf(opener ?? (canTakeFocus(radixTriggerOf(content)) ? null : openerJustRemoved())).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
   },
   {
     id: 'self-focus-opener-unrecorded',
@@ -390,7 +390,7 @@ export const MUTANTS = [
     what: '開啟者比對話框早一步拿掉時不往回找(沒有收起動畫的選單、Alert 的動作、按了自己就不畫的按鈕:焦點已在 body,記不到開啟者)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-menu-select-still', 'F-opener-gone', 'F-alert-return', 'F-remove-same-dialog'],
-    apply: (src) => replaceOnce(src, /opener \?\? \(canTakeFocus\(radixTriggerOf\(content\)\) \? null : openerJustRemoved\(\)\)/, 'opener'),
+    apply: (src) => replaceOnce(src, /opener \?\? \(canTakeFocus\(trigger\) \? null : openerJustRemoved\(\)\)/, 'opener'),
   },
   {
     id: 'opener-guess-over-trigger',
@@ -398,7 +398,14 @@ export const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // N-esc-tab-modal 連帶:「程式打開」那幾格,收起時改還給猜的那一顆,接著按 Tab 就不是從觸發鈕往下
     expectRed: ['F-opener-gone', 'N-esc-tab-modal'],
-    apply: (src) => replaceOnce(src, /canTakeFocus\(radixTriggerOf\(content\)\) \? null : openerJustRemoved\(\)/, 'openerJustRemoved()'),
+    apply: (src) => replaceOnce(replaceOnce(src, /canTakeFocus\(trigger\) \? null : openerJustRemoved\(\)/, 'openerJustRemoved()'), /\n {2}triggerOverGuess\.set\(content, opener \? null : trigger\)\n/, '\n'),
+  },
+  {
+    id: 'opener-guess-over-disabled-trigger',
+    what: '打開那一刻觸發鈕停用、改猜最近按的那一顆,關掉時觸發鈕又能按了也不還給它:上一頁按過的連結早就不在了,焦點跑到頁面第一顆(0.1.0-beta.167 回得到觸發鈕)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['N-esc-tab-modal'],
+    apply: (src) => replaceOnce(src, /\n {2}triggerOverGuess\.set\(content, opener \? null : trigger\)\n/, '\n'),
   },
   {
     id: 'command-enter-ignores-panel-buttons',
@@ -2301,7 +2308,7 @@ export const MUTANTS = [
     what: '內容放回來、再派一次打開時,把記著的開啟者蓋成空的(BL-1450 修前)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-reload-return'],
-    apply: (src) => replaceOnce(src, /if \(chain\.some\(\(\{ el \}\) => el\)\) (?=layerOpeners)/, ''),
+    apply: (src) => replaceOnce(src, / {2}if \(!chain\.some\(\(\{ el \}\) => el\)\) return\n(?= {2}layerOpeners)/, ''),
   },
   {
     id: 'reload-closes-popover',

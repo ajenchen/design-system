@@ -517,6 +517,9 @@ export function useFocusLayer<T extends HTMLElement>(ref: ComposableRef<T>, onFo
   }
 }
 
+/** 內容 → 它的觸發鈕。只在打開那一刻它停用著、改記猜的那一顆時有值:關掉時它又能按了,就還給它 */
+const triggerOverGuess = new WeakMap<Element, HTMLElement | null>()
+
 /** 指著這個 content 的 Radix 觸發點(DialogTrigger / PopoverTrigger 都寫 `aria-controls`);沒有 = 受控、沒有觸發點開的。 */
 export function radixTriggerOf(content: Element | null): HTMLElement | null {
   if (!content?.id) return null
@@ -531,11 +534,14 @@ export function radixTriggerOf(content: Element | null): HTMLElement | null {
 function recordOpener(content: Element | null, opener: HTMLElement | null) {
   if (!content) return
   // 有接得住焦點的觸發鈕就不猜(停用的照舊猜,同 `onCloseAutoFocus`):程式打開、焦點不在任何一顆上時,最近按的那一顆可能是上一頁的,猜了會蓋過觸發鈕(BL-1450)
-  const chain = openerChainOf(opener ?? (canTakeFocus(radixTriggerOf(content)) ? null : openerJustRemoved()))
+  const trigger = radixTriggerOf(content)
+  const chain = openerChainOf(opener ?? (canTakeFocus(trigger) ? null : openerJustRemoved()))
   inputAtOpen.set(content, getLastUserInput())
   rememberPlaces(chain)
   // 這次沒有開啟者 → 留著原本記的:對話框外包 `Suspense`、開著時整塊重新載入,焦點掉到頁面,內容放回來時 Radix 會再派一次打開(同一個節點)
-  if (chain.some(({ el }) => el)) layerOpeners.set(content, chain)
+  if (!chain.some(({ el }) => el)) return
+  layerOpeners.set(content, chain)
+  triggerOverGuess.set(content, opener ? null : trigger)
 }
 
 /**
@@ -569,7 +575,8 @@ export function useTriggerlessFocusReturn(modal: boolean): {
       const trigger = radixTriggerOf(content)
       const options = { noTrigger: true, modal }
       // 有觸發點、而且接得住焦點:Radix 自己會還,這裡只接手指標造成的收起(不畫鍵盤框);沒有、或停用了:一律由這裡還
-      returnFocusToOpener(event, trigger ?? recordedOpener(content), canTakeFocus(trigger) ? {} : options)
+      const own = triggerOverGuess.get(content)
+      returnFocusToOpener(event, trigger ?? (canTakeFocus(own) ? own : null) ?? recordedOpener(content), canTakeFocus(trigger) ? {} : options)
       // 上面沒還出去 = 程式打開、焦點不在任何一顆上(沒記到開啟者,或猜的那一顆整塊都不在了)。Radix 1.3 起一關就拿掉觸發鈕的 `aria-controls`,認不出它 → 用打開那一刻記的,不然要等收起動畫播完才還(BL-1450)
       if (!trigger) returnFocusToOpener(event, triggerAtOpen.get(content), options)
     },

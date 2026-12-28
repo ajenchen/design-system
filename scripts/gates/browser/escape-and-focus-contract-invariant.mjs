@@ -2764,7 +2764,7 @@ function ModalExitScene() {
   const [busy, setBusy] = React.useState(false) // 開著的時候觸發鈕停用,關掉才又能按
   const [gone, setGone] = React.useState('') // 收起動畫還在播時,打開它的那一顆不見了
   window.__goneOpener = setGone
-  window.__openByCode = { dialog: (hold) => { setBusy(hold); setDlg(true) }, sheet: () => setSheet(true) } // 程式打開(載入完、倒數到了):打開時焦點不在任何一顆上
+  window.__openByCode = { dialog: (hold) => { setBusy(hold); setDlg(true) }, sheet: (hold) => { setBusy(hold); setSheet(true) } } // 程式打開(載入完、倒數到了):打開時焦點不在任何一顆上
   return (
     <div style={{ display: 'flex', gap: 12, padding: 16 }}>
       <Dialog open={dlg} onOpenChange={setDlg}>
@@ -2776,7 +2776,7 @@ function ModalExitScene() {
       </Dialog>
       <button type="button">之後一</button>
       <Sheet open={sheet} onOpenChange={setSheet}>
-        {gone !== 'sheet' && <SheetTrigger asChild><Button data-exit-trigger="sheet">編輯成員</Button></SheetTrigger>}
+        {gone !== 'sheet' && <SheetTrigger asChild><Button data-exit-trigger="sheet" disabled={busy && sheet}>編輯成員</Button></SheetTrigger>}
         <SheetContent data-exit-probe="sheet">
           <SheetHeader><SheetTitle>編輯成員</SheetTitle></SheetHeader>
           <SheetBody><label>職稱<input defaultValue="設計師" /></label></SheetBody>
@@ -6659,6 +6659,7 @@ async function runChecks(page, only, claim = () => true) {
     { key: 'dialog', byCode: true, next: 'BUTTON:之後一', close: async () => { await page.keyboard.press('Escape') } },
     { key: 'dialog', byCode: true, hold: true, next: 'BUTTON:之後一', close: async () => { await page.keyboard.press('Escape') } }, // 開著時觸發鈕停用:最近按的那一顆跟著上一頁不見了,不能只靠它猜
     { key: 'sheet', byCode: true, next: 'BUTTON:之後二', close: async () => { await page.keyboard.press('Escape') } },
+    { key: 'sheet', byCode: true, hold: true, next: 'BUTTON:之後二', close: async () => { await page.keyboard.press('Escape') } }, // 觸發鈕不是頁面第一顆:猜最近按的那一顆,會落在第一顆
     // 非同步關閉:鍵盤按「儲存」,50ms 後 setOpen(false) —— 不是離散事件裡的更新(存檔成功後關閉的常見寫法)
     { key: 'save', next: 'BUTTON:之後三', close: async () => { await d.focus('[data-exit-save]'); await page.keyboard.press('Enter') } },
     // FileViewer(2026-11-04,DA-esc-tab):受控 open、沒有觸發點 —— 開啟者是一般按鈕,Esc 收起後同樣要在收起那一刻還
@@ -6667,6 +6668,7 @@ async function runChecks(page, only, claim = () => true) {
   const modalExit = {}, nameOf = (c) => `${c.key}${c.byCode ? ',程式打開' : ''}${c.hold ? ',開著時觸發鈕停用' : ''}`
   for (const c of MODAL_EXIT) {
     const probe = `[data-exit-probe="${c.key}"]`
+    if (c.byCode) await page.locator('button', { hasText: '之後一' }).click() // 上一頁用滑鼠按過的那一顆,換頁後就不在了
     await scene('modalExit')
     if (c.byCode) {
       needs(await page.evaluate(() => { document.activeElement?.blur?.(); return document.activeElement === document.body }), `${c.key}:打開前焦點不在頁面上`)
