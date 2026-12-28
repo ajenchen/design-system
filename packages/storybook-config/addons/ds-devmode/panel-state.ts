@@ -41,7 +41,8 @@ export function inspectionState(api: API) {
   // selection should bring the panel back or reset the reader's scroll.
   api.on(EVENTS.REVEAL, (status?: string) => {
     if (state.mode === 'off') return
-    if (api.getIsFullscreen()) api.toggleFullscreen(false)
+    // Storybook calls it fullscreen when neither the sidebar nor the panel is open.
+    // Leaving that would also bring back a sidebar the reader closed.
     reveal()
     // Storybook 10 keeps its mobile drawer outside the desktop layout API.
     // Use the actual, closed drawer control only after a deliberate selection.
