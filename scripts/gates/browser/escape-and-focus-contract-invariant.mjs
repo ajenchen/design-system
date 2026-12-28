@@ -396,6 +396,8 @@
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
  *   F-hovercard-focus      對話框裡滑過人名、按名片裡的按鈕:滑鼠移開、按 Esc 收起名片(含減少動態)、從那顆按鈕開的對話框或選單關掉 → 焦點都還給人名(修前:焦點掉到 body),Esc 收起的不自己再打開;
  *                      人名停不住焦點 → 對話框本身;只是滑過、沒按 → 焦點留在原來那一格
+ *   F-hovercard-row-gone   對話框裡的人員清單,名片連同那一列一起不見(名片裡、名片的選單、名片開的確認框按「移出」;別人刪掉、確認框開著時別人刪掉;名片正在淡出)→ 焦點到那個人名的下一站,
+ *                      最後一列 → 清單後面那一顆(修前:掉到頁面最外層);人名停不住焦點 → 它後面那一站,從名片開的確認框按取消(那一列還在)→ 對話框本身
  *   F-press-no-focus       按鈕按了不給焦點的瀏覽器(Safari;擋掉 mousedown 的移焦點來模擬):按鈕的 onClick 打開 Dialog(當場、晚 300 毫秒)、Popover(掛在錨點)、FileViewer、
  *                      對話框裡再開一個 → 關掉後焦點都回那顆按鈕(修前:掉到頁面最外層、對話框外框);外面那一層自己是一站的 → 還是那一層;按鈕握著焦點、產品再把焦點移到包著它的那一格 → 還給那一格
  *   F-tab-context-return   在沒選中的分頁上按右鍵,再按 Esc、從選單項開對話框再關、在外面捲動 → 焦點還給那顆分頁,選中的不變;之後按 ←、→、Enter 照平常切換(修前:一關選單就切過去)
@@ -941,7 +943,7 @@ const MUTANTS = [
     // 開對話框的不連帶:landingNear 往回問時看得到同一份紀錄(BL-1052)。右側面板給了退路(主內容區),輪不到 landingNear,只靠這一行
     // 紅的是沒有觸發鈕的那一格;有觸發鈕的 BL-1450 起從觸發鈕也找得回來(pointAtContent,F-own-id-linked 守)
     expectRed: ['F-aside-return'],
-    apply: (src) => replaceOnce(src, /\n {6}\?\? recordedOpener\(content\)\n/, '\n'),
+    apply: (src) => replaceOnce(src, /const trigger = triggerOfLayer\(content\)/, 'const trigger = triggerByLabel(content) ?? radixTriggerOf(content) ? triggerOfLayer(content) : triggerAtOpen.get(content)'),
   },
   {
     id: 'overlay-opener-unrecorded',
@@ -1436,7 +1438,7 @@ const MUTANTS = [
     what: '從 ⋯ 選單拿掉那一列、同一刻又打開對話框:觸發鈕已經拿掉,往回找時認不出來(BL-1368)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-remove-same-dialog'],
-    apply: (src) => replaceOnce(src, /\n {6}\?\? triggerAtOpen\.get\(content\)[^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /const trigger = triggerOfLayer\(content\)/, 'const trigger = triggerByLabel(content) ?? radixTriggerOf(content) ?? recordedOpener(content) ? triggerOfLayer(content) : undefined'),
   },
   {
     id: 'replacement-used-once',
@@ -2437,7 +2439,7 @@ const MUTANTS = [
     what: '對話框收完時焦點還掉著也不再還一次(收起那一刻還過了,但同一下中鍵按壓把焦點又搬到頁面)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-mask-middle-press'],
-    apply: (src) => replaceOnce(src, /if \(!\(latest\.current\.modal && lost\)\) return/, 'if (true) return'),
+    apply: (src) => replaceOnce(src, /if \(!\(latest\.current\.modal && [^\n]*\) return event/, 'if (true) return event'),
   },
   {
     id: 'confirm-parent-stranded-as-taken',
@@ -2494,7 +2496,7 @@ const MUTANTS = [
     file: 'lib/overlay-focus-return.ts',
     // F-tab-removed 連帶:同 stranded-trigger-by-label-only,記了卻不看
     expectRed: ['F-bulk-return', 'F-menu-closes-side', 'F-tab-removed'],
-    apply: (src) => replaceOnce(src, / \?\? \(atOpen \? throughAnchor\(atOpen\) : null\)/, ''),
+    apply: (src) => replaceOnce(src, /recorded\?\.isConnected \? recorded : triggerOfLayer\(layer\)/, 'recorded?.isConnected ? recorded : (triggerByLabel(layer) ?? radixTriggerOf(layer) ?? recorded) && triggerOfLayer(layer)'),
   },
   {
     id: 'closing-layer-inert-only',
@@ -3874,37 +3876,44 @@ const MUTANTS = [
   {
     id: 'hovercard-focus-not-returned',
     what: '名片收起時不還焦點(2026-12-28 前,0.1.0-beta.167 也是:對話框裡按過名片的按鈕,名片一收,焦點掉到 body)',
-    file: 'components/HoverCard/hover-card.tsx',
-    expectRed: ['F-hovercard-focus'],
-    apply: (src) => replaceOnce(src, /card\.contains\(document\.activeElement\)/, 'false'),
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-hovercard-focus', 'F-hovercard-row-gone'],
+    apply: (src) => replaceOnce(src, /was\?\.contains\(was\.ownerDocument\.activeElement\) && recordedOpener\(was\)/, 'null'),
   },
   {
     id: 'hovercard-reopens-after-esc',
     what: '按 Esc 收起名片、焦點從名片裡還給人名(等畫面更新完才還),名片又自己打開',
-    file: 'components/HoverCard/hover-card.tsx',
+    file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-focus'],
-    apply: (src) => replaceOnce(src, /else for \(let to = trigger;.*/, 'else if (card?.contains(document.activeElement)) queueMicrotask(() => trigger?.focus({ preventScroll: true }))'),
+    apply: (src) => replaceOnce(src, /(if \(was!\.dataset\.state === 'closed'\)) giveBack\(opener\)/, '$1 queueMicrotask(() => giveBack(opener))'),
   },
   {
     id: 'hovercard-focus-past-trigger',
     what: '名片的焦點還到人名外面那一層,不還給人名',
-    file: 'components/HoverCard/hover-card.tsx',
+    file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-focus'],
-    apply: (src) => replaceOnce(src, /let to = trigger;/, 'let to = trigger?.parentElement;'),
+    apply: (src) => replaceOnce(src, /(if \(was!\.dataset\.state === 'closed'\)) giveBack\(opener\)/, '$1 giveBack(opener.parentElement!)'),
   },
   {
     id: 'hovercard-focus-dead-trigger',
     what: '人名停不住焦點就不再往外找(焦點掉到 body)',
-    file: 'components/HoverCard/hover-card.tsx',
-    expectRed: ['F-hovercard-focus'],
-    apply: (src) => replaceOnce(src, /to = to\.parentElement/, 'to = null'),
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-hovercard-focus', 'F-hovercard-row-gone'],
+    apply: (src) => replaceOnce(src, /handFocusTo\(\(target\.tabIndex < 0 && target\.closest<HTMLElement>\('\[tabindex\]'\)\) \|\| target,/, 'handFocusTo(target,'),
   },
   {
     id: 'hovercard-dialog-focus-lost',
-    what: '從名片裡的按鈕開的對話框關掉,名片已經不在 → 焦點沒有還給人名',
-    file: 'components/HoverCard/hover-card.tsx',
-    expectRed: ['F-hovercard-focus'],
-    apply: (src) => replaceOnce(src, /if \(node\) claimLanding\(node, \(\) => trigger\)/, 'if (node) void 0'),
+    what: '沒記下名片是從哪個人名開的:名片收起、從名片開的對話框關掉,焦點都還不回去',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-hovercard-focus', 'F-hovercard-row-gone'],
+    apply: (src) => replaceOnce(src, /if \(trigger\) recordOpener\(card, trigger\)\n/, '\n'),
+  },
+  {
+    id: 'hovercard-row-gone-lost',
+    what: '名片連同人名那一列一起不見時不接焦點(修前:掉到頁面最外層)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-hovercard-row-gone'],
+    apply: (src) => replaceOnce(src, /\n {2}queueMicrotask\(\(\) => \{ if \(!was!\.isConnected\) [^\n]*/, ''),
   },
   {
     id: 'press-without-focus-forgotten',
@@ -6895,6 +6904,29 @@ function HoverCardFocusScene() {
     </Dialog></div>
   )
 }
+// F-hovercard-row-gone:對話框裡的人員清單,每一列一個人名(滑過出名片)加一顆「權限」;plain = 人名停不住焦點
+function HoverCardRowsScene({ plain = false }) {
+  const [people, setPeople] = React.useState(['王小明', '李美玲', '陳大文']), [asking, setAsking] = React.useState(null), [open, setOpen] = React.useState(true)
+  const remove = (who) => setPeople((all) => all.filter((p) => p !== who))
+  window.__closeScene = () => { setAsking(null); setOpen(false) }
+  window.__removePerson = remove
+  return (
+    <div style={{ height: 40 }}><Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent id="scene-dialog" height="hug"><DialogHeader><DialogTitle>專案成員</DialogTitle></DialogHeader><DialogBody>
+        <ul>{people.map((who) => <li key={who}>
+          <HoverCard><HoverCardTrigger asChild><span tabIndex={plain ? undefined : 0} data-person={who}>{who}</span></HoverCardTrigger>
+            <HoverCardContent className={HOVER_CARD_SURFACE_CLASS} data-person-card={who}>
+              <Button size="sm" data-card-remove onClick={() => remove(who)}>移出</Button><Button size="sm" data-card-ask onClick={() => setAsking(who)}>移出…</Button><Button size="sm" data-card-act>傳訊息</Button>
+              <DropdownMenu><DropdownMenuTrigger asChild><Button size="sm" data-card-more>更多</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-menu-remove onSelect={() => remove(who)}>移出</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+            </HoverCardContent></HoverCard>
+          <button type="button" data-role-of={who}>權限</button>
+        </li>)}</ul>
+        <Button data-invite>邀請成員</Button>
+        <Dialog open={asking !== null} onOpenChange={() => setAsking(null)}><DialogContent height="hug" data-ask><DialogHeader><DialogTitle>移出這個人?</DialogTitle></DialogHeader><DialogBody><Button data-ask-yes onClick={() => { remove(asking); setAsking(null) }}>移出</Button></DialogBody></DialogContent></Dialog>
+      </DialogBody></DialogContent>
+    </Dialog></div>
+  )
+}
 // F-press-no-focus:一般按鈕的 onClick 打開各種浮層(沒有觸發點)
 function PressNoFocusScene({ kind }) {
   const [open, setOpen] = React.useState(false), [host, setHost] = React.useState(true)
@@ -6949,6 +6981,8 @@ const SCENES = {
   coexistChildViewer: () => <CoexistChildScene kind="viewer" />,
   hoverCardReturn: () => <HoverCardReturnScene />,
   hoverCardFocus: () => <HoverCardFocusScene />,
+  hoverCardRows: () => <HoverCardRowsScene />,
+  hoverCardRowsPlain: () => <HoverCardRowsScene plain />,
   pressDialog: () => <PressNoFocusScene kind="dialog" />,
   pressLate: () => <PressNoFocusScene kind="late" />,
   pressPopover: () => <PressNoFocusScene kind="popover" />,
@@ -11866,6 +11900,39 @@ async function runChecks(page, only, claim = () => true) {
   })
 
   await part(STYLED, async () => {
+  // ── F-hovercard-row-gone(名片連同人名那一列一起不見;keyboard-model-canonical.md「關了之後焦點去哪」)──
+  const nowAt = () => page.evaluate(() => {
+    const el = document.activeElement
+    return (el === document.body ? 'body' : el.dataset.person ?? (el.dataset.roleOf ? `${el.dataset.roleOf}的權限` : el.matches('[data-invite]') ? '邀請成員' : el.id === 'scene-dialog' ? '對話框' : el.outerHTML.slice(0, 60))) + (document.querySelector('#scene-dialog[data-state="open"]') ? '' : '(對話框關了)')
+  })
+  /** 滑過 `who` 出名片 → 按名片裡的 `press` → `then` 讓那一列不見(或關掉確認框)→ 名片收完,焦點在哪 */
+  const afterRowGone = async (who, press, then, name = 'hoverCardRows') => {
+    await scene(name); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
+    await page.mouse.move(2, 700); await page.hover(`[data-person="${who}"]`); await waitSel('[data-person-card][data-state="open"]', '滑過沒開名片')
+    await d.click(`[${press}]`); await then?.()
+    await page.waitForFunction(() => !document.querySelector('[data-person-card], [data-ask], [role="menu"]'), null, { timeout: 3000 }).catch(() => needs(false, `名片、選單或確認框沒收完(${who} / ${press})`))
+    await d.settle()
+    return nowAt()
+  }
+  const away = async () => { await page.mouse.move(2, 700) }
+  const asked = async (then) => { await waitSel('[data-ask][data-state="open"]', '名片裡的按鈕沒開確認框'); await away(); await page.waitForTimeout(600); await then() } // 固定等待:名片先收完(關閉延遲加淡出)
+  const drop = (who) => page.evaluate((p) => window.__removePerson(p), who)
+  const rowGone = {
+    card: await afterRowGone('李美玲', 'data-card-remove'),
+    last: await afterRowGone('陳大文', 'data-card-remove'),
+    plain: await afterRowGone('李美玲', 'data-card-remove', null, 'hoverCardRowsPlain'),
+    others: await afterRowGone('李美玲', 'data-card-act', () => drop('李美玲')),
+    fading: await afterRowGone('李美玲', 'data-card-act', async () => { await away(); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await drop('李美玲') }),
+    menu: await afterRowGone('李美玲', 'data-card-more', async () => { await waitSel('[role="menu"][data-state="open"]', '名片裡的選單沒開'); await d.click('[data-menu-remove]'); await away() }),
+    ask: await afterRowGone('李美玲', 'data-card-ask', () => asked(() => d.click('[data-ask-yes]'))),
+    askOthers: await afterRowGone('李美玲', 'data-card-ask', () => asked(async () => { await drop('李美玲'); await d.click('[data-ask] button[aria-label="關閉"]') })),
+    askKept: await afterRowGone('李美玲', 'data-card-ask', () => asked(() => d.click('[data-ask] button[aria-label="關閉"]')), 'hoverCardRowsPlain'),
+  }
+  check('F-hovercard-row-gone', 'contract', '對話框裡的人員清單:名片連同那一列一起不見(名片裡、名片的選單、名片開的確認框按「移出」;別人刪掉;正在淡出)→ 焦點到下一個人名,最後一列 → 清單後面那一顆;人名停不住焦點 → 它後面那一站,只是關掉確認框 → 對話框本身',
+    ['card', 'others', 'fading', 'menu', 'ask', 'askOthers'].every((k) => rowGone[k] === '陳大文') && rowGone.last === '邀請成員' && rowGone.plain === '陳大文的權限' && rowGone.askKept === '對話框', rowGone)
+  })
+
+  await part(async () => {
   // ── F-press-no-focus(按鈕按了不給焦點的瀏覽器;keyboard-model-canonical.md「關了之後焦點去哪」)──
   const noFocusOnPress = (on) => page.evaluate((yes) => {
     // Safari:按按鈕不給它焦點,焦點給往外第一個寫了 tabindex 的;都沒有就離開現在這一顆

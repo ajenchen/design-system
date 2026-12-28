@@ -12,7 +12,7 @@ import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { claimLanding } from "@/design-system/lib/landing-claims"
+import { noteCardOpener } from "@/design-system/lib/overlay-focus-return"
 import { useOverlayLayer } from "@/design-system/lib/overlay-nesting"
 import { ANCHOR_VISIBILITY_CLASS, guardUnseenKeys, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
@@ -147,14 +147,8 @@ const HoverCardContent = React.forwardRef<
   const attachNoTabStops = useNoTabStops()
   const contentNodeRef = React.useRef<React.ElementRef<typeof HoverCardPrimitive.Content> | null>(null)
   const visibilityRef = React.useCallback((node: React.ElementRef<typeof HoverCardPrimitive.Content> | null) => {
-    // 卡片不搬焦點,但用滑鼠按裡面的按鈕,焦點會跟著進去 → 收起後還給觸發點,不掉到 body(對話框裡 = 焦點跑出對話框)
-    const trigger = anchorRegistry?.trigger.current
-    const card = contentNodeRef.current
-    // 焦點在從卡片開的對話框、選單裡:它們關掉時卡片已經不在,先登記好
-    if (node) claimLanding(node, () => trigger)
-    // 卡片要拿掉的這一刻焦點還在裡面:觸發點停不住焦點 → 往外第一個停得住的(對話框裡 = 對話框本身,同 Radix FocusScope)。
-    // 在 React 更新畫面的當中搬:這時它不派發 onFocus,剛收起的卡片不會因此再打開
-    else for (let to = trigger; to && card?.dataset.state === "closed" && card.contains(document.activeElement); to = to.parentElement) to.focus({ preventScroll: true })
+    // 卡片不搬焦點,但用滑鼠按裡面的按鈕,焦點會跟著進去 → 收起、或連同觸發點一起不見時要還
+    noteCardOpener(node, contentNodeRef.current, anchorRegistry?.trigger.current)
     contentNodeRef.current = node
     attachAnchorVisibility(node)
     attachPlacement(node)
