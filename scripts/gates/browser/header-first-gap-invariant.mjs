@@ -335,11 +335,23 @@ function selftest() {
   expect(judge(good).length === 0, `修後形狀應綠,實得 ${JSON.stringify(judge(good))}`)
   expect(new Set(CASES.map((c) => c.id)).size === CASES.length, 'CASES id 不得重複')
   // 「透明」的判定表(2026-11-14):透明度 0 的各種寫法都算透明;結尾剛好是 0 的不透明色、滑過時的淡底色(透明度 0.02)不算
-  const { transparent } = pageKit()
+  const { transparent, pickBody } = pageKit()
   const CLEAR = ['', 'transparent', 'rgba(0, 0, 0, 0)', 'oklch(0 0 0 / 0)', 'color(srgb 0 0 0 / 0)', 'rgb(0 0 0 / 0%)']
   const SOLID = ['rgb(255, 255, 0)', 'rgba(0, 0, 0, 0.02)', 'oklch(0 0 0 / 0.02)', 'color(srgb 0 0 0 / 0.5)', 'oklch(0.5 0.1 0)']
   expect(CLEAR.every((c) => transparent(c)), `透明度 0 的寫法應全判透明,沒判到:${JSON.stringify(CLEAR.filter((c) => !transparent(c)))}`)
   expect(!SOLID.some((c) => transparent(c)), `看得見的顏色不得判成透明,誤判:${JSON.stringify(SOLID.filter((c) => transparent(c)))}`)
+  // 標頭的內容區往上找到哪一層(2026-12-28):[標頭, 外一層, 外兩層] 的 [下一塊, 有沒有框];有框的那一層以外不算,標頭自己有框照找
+  const LEVELS = [
+    ['同層就有', [['A', false], ['B', false], ['C', false]], 'A'], ['標頭自己有框,同層就有', [['A', true], ['B', false], ['C', false]], 'A'],
+    ['標頭包一層沒框的', [[null, false], ['B', false], ['C', false]], 'B'], ['標頭自己有框、外面沒框', [[null, true], ['B', false], ['C', false]], 'B'],
+    ['標頭包兩層沒框的', [[null, false], [null, false], ['C', false]], 'C'], ['外一層有框:框外的不算', [[null, false], ['B', true], ['C', false]], null],
+    ['外一層有框、框外沒有下一塊:也不再往上', [[null, false], [null, true], ['C', false]], null], ['外兩層有框:框外的不算', [[null, false], [null, false], ['C', true]], null],
+    ['三層都沒有', [[null, false], [null, false], [null, false]], null],
+  ]
+  for (const [what, levels, want] of LEVELS) {
+    const got = pickBody(levels.map(([next, framed]) => ({ next, framed })))
+    expect(got === want, `標頭的內容區「${what}」應是 ${want},實得 ${got}`)
+  }
   // AgentPanel 對話區(2026-11-14 A70,照 user 在 A5 成品頁的留言 ①):A5 建置(da15b933)實測兩格頂距都是 tight(md 12 / lg 16)——
   // 兩格 × 兩密度都必紅:我方氣泡在前 → 訊息指名「bounded region → loose」;代理文字在前 → 例外 loose,訊息附例外的理由
   const USER_FIRST = 'agentpanel-chat-user-first', AGENT_FIRST = 'agentpanel-chat-agent-first'
@@ -623,16 +635,20 @@ export const pageKit = () => {
     return { top, overflow }
   }
   const findHeader =(header, headerText, nth) => [...document.querySelectorAll(header)].filter((el) => vis(el) && (!headerText || el.textContent.includes(headerText)))[nth]
-  // 標頭之後那塊 = 同層下一個看得見的兄弟,沒有就往上找(最多三層)
-  const findBody = (h) => {
-    let node = h, body = null
-    for (let up = 0; up < 3 && node && !body; up++) {
-      let s = node.nextElementSibling
-      while (s && !vis(s)) s = s.nextElementSibling
-      body = s
-      node = node.parentElement
+  // 標頭之後那塊 = 同層下一個看得見的兄弟,沒有就往上找(最多三層)。往上遇到自己有框或底色的那一層就停:框外的東西不是框裡標頭的內容
+  // (Breadcrumb「尺寸對照表」:只畫到標頭的示意框,修前走出框、把隔壁那一格當成它的內容區)
+  // pickBody 是純函式:levels = 標頭自己、外面第一層、外面第二層,各給 next(那一層的下一塊,沒有 = null)與 framed(那一層自己有框或底色;標頭自己的不看)
+  const pickBody = (levels) => {
+    for (const [i, { next, framed }] of levels.entries()) {
+      if (i && framed) return null
+      if (next) return next
     }
-    return body
+    return null
+  }
+  const findBody = (h) => {
+    const levels = []
+    for (let node = h; node && levels.length < 3; node = node.parentElement) levels.push({ next: nextBlock(node), framed: feat(node).framed })
+    return pickBody(levels)
   }
   // 那塊裡所有「看得見的東西」(遇到東西就停、不往裡找);skipSelf = 只看 root 的子孫(姊妹閘往無框清單裡找列內容時用)
   const collectThings = (root, { skipSelf = false } = {}) => {
@@ -695,7 +711,7 @@ export const pageKit = () => {
     }
     return best
   }
-  return { vis, transparent, effBg, LIST_ROLE, feat, isThing, boxedOf, topOf, bottomOf, scrollBody, scrollOffset, findHeader, findBody, bodyFor, collectThings, nextBlock, footerAfter, framedControl, framedCell, gridOf }
+  return { vis, transparent, effBg, LIST_ROLE, feat, isThing, boxedOf, topOf, bottomOf, scrollBody, scrollOffset, findHeader, pickBody, findBody, bodyFor, collectThings, nextBlock, footerAfter, framedControl, framedCell, gridOf }
 }
 
 /** 把 pageKit 裝進目前頁面(window.__layoutKit);每次換頁後、量之前呼叫。 */
