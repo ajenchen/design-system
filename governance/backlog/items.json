@@ -69215,7 +69215,8 @@
         "2026-12-27 定案,行事曆與表單那一半不是我們的錯、不改元件:Chromium 把剛拿掉的元素留在等著更新樣式的名單裡,Chrome 150(2026-07-15 上線)起修好。同一棵樹、同一則行事曆開關 4 次:Chrome 147 活著的節點 21 → 1,450,Chrome 159 是 21 → 22。出處:https://crbug.com/40257823 ;修好的那一段 https://chromium.googlesource.com/chromium/src/+/refs/tags/150.0.7871.126/third_party/blink/renderer/core/css/invalidation/pending_invalidations.cc ,149 的同一支檔還沒有",
         "2026-12-27 另一半是我們的,修好:表格交給表格引擎的回呼連到三個元素,有人拿著 `table` 就整張收不掉,0.1.0-beta.167 就有。拿著的有兩種:產品自己;Chrome 159 的引擎每頁留一份。活著的節點:產品拿著時虛擬捲動 1,394 → 24、列操作 1,419 → 24、拖過列 1,061 → 25;產品沒拿著、Chrome 159 一般表格 1,131 → 21",
         "影響範圍:查了產品庫主線與套好升級補丁的樹,142 個欄位函式,0 處在表格關掉後還拿著 `table`(2026-12-27);所以產品碰到的只有瀏覽器引擎自己留的那一份",
-        "檢查:scripts/gates/browser/data-table-click-outside-invariant.mjs 的 M-close-frees-table、H-again-handle(React 19 整塊藏起再出現後拖曳把手還在),四道弄壞對照各自剛好只紅該紅的那一列"
+        "檢查:scripts/gates/browser/data-table-click-outside-invariant.mjs 的 M-close-frees-table、H-again-handle(React 19 整塊藏起再出現後拖曳把手還在),四道弄壞對照各自剛好只紅該紅的那一列",
+        "2026-12-28 這一版省大小時一度退回、同一版內修好(0.1.0-beta.167 沒有):整頁共用的 ResizeObserver,回呼改寫進 packages/design-system/src/hooks/use-truncated.ts 的 observeShared 裡,連帶抓住第一個來登記的那一格,頁面上第一張表關掉後整張收不回來 → 回呼搬回函式外面。新版依賴下「第一張表關掉後收得回來」:改前 9 趟紅 9,改後 4 趟綠 4。檢查:scripts/gates/browser/data-table-click-outside-invariant.mjs 的 M-close-frees-table 移到整份名單第一列,多一道弄壞 truncate-observer-keeps-first"
       ],
       "verifiedAt": "c31c1d5e1",
       "doneRef": "0.1.0-beta.168"
@@ -70377,6 +70378,49 @@
         "2026-12-28 只把 useAppShellPanelOpen 的 setOpenRef 改成重畫當下就寫,全部檢查照樣綠;AI 面板每次重畫都交一個新的函式給它(packages/design-system/src/components/AgentPanel/agent-panel.tsx 的 useAppShellPanelOpen),只有這一格保證拿到最新的",
         "現在只靠 control-value-invariant.mjs 的 pending-early 弄壞 useLatest 本身間接蓋到;有人不用 useLatest 改寫這一格,不會紅",
         "對應的規格:packages/design-system/src/components/Field/field-controls.spec.md「換到另一筆、還在載入時,改的是哪一筆?」"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1472",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "AppShell 版面檢查在少裝 React 19 時,紅得像產品壞了:結束碼 1,沒有標「儀器失效」",
+      "rootCause": "harness-resolve-from-falls-back-to-root-react",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.169(價值閘 recordOnly:只有少裝 apps/template 那份的本機會遇到;CI 與照規定做根目錄 npm ci 的樹都會裝到,出貨的檢查不受影響)",
+      "suggestion": "scripts/lib/ds-source-harness.mjs 的 bundleDsHarness:指定從別處解析的套件,解析到的檔不在那個資料夾自己的 node_modules 裡就丟 InstrumentError,寫明要的版本、實際版本與補法(根目錄 npm ci)。一處改完,用到它的檢查都會說得出原因;overlay-placement 與 --react19-strict 自己那道版本核對可以留著。弄壞對照:給一個沒有 node_modules 的資料夾,改前打包成功、改後報儀器失效",
+      "evidence": [
+        "2026-12-28 遇到:一棵沒裝 apps/template/node_modules 的樹跑 scripts/gates/browser/app-shell-layout-invariant.mjs,前面 94 步與 31 條都過,到「藏起再打開」那段丟出沒接住的 React 錯誤 Element type is invalid … got: undefined(React.Activity 不存在),結束碼 1、沒有儀器失效的標記。補上鎖檔裡的 19.3.1 後同一支 0",
+        "原因:bundleDsHarness 只在「一個都沒解析到」時報儀器失效,不看解析到哪裡。套件解析會往上找,找到根目錄的 18.3.1 也算解析到。直接量:給有裝的資料夾打包到 19.3.1;給同一個 repo 裡沒有 node_modules 的資料夾,打包到 18.3.1,沒有報錯",
+        "拿掉那一份逐支實跑:scripts/gates/browser/overlay-placement-invariant.mjs 報儀器失效並寫明「打包到的是 React 18.3.1」;scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs 加 --react19-strict 也報儀器失效並寫明版本;scripts/gates/browser/hidden-return-invariant.mjs 報儀器失效,但只說「案例沒有渲染出來」,看不出是少裝。沒有一支會照樣綠",
+        "scripts/gates/browser/data-table-click-outside-invariant.mjs 的「藏起再打開」用同一招,沒有在少裝時跑過"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1473",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "worth-it",
+        "component": "worth-cost"
+      },
+      "title": "系統設「減少動態」時,最後關掉的確認框與打開它的那張表,要到下一次開關浮層才從記憶體放掉",
+      "rootCause": "last-closed-dialog-kept-under-reduced-motion",
+      "valueGate": "recordOnly",
+      "suggestion": "先查是誰拿著最後那一份(還沒查);查到再改放手的時機。scripts/gates/browser/data-table-click-outside-invariant.mjs 的 M-close-frees-each 只量一般動態,修的時候補一列減少動態",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 使用者看不到,只多留一份、不累積,下一次開關浮層就放掉;② CI 不紅;③ 使用者沒有針對這件說過話,是 2026-12-28 複查別的修正時 AI 自己量到的",
+      "evidence": [
+        "2026-12-28 量(減少動態):確認框開關 1 次,還在記憶體裡 1 份;開關 5 次,還是 1 份;再開關一次小面板,0 份。一般動態都是 0",
+        "這一版較早的內容也量到一樣的結果,不是 2026-12-28 那次修正造成的;0.1.0-beta.167 有沒有,沒有量",
+        "誰拿著最後那一份,還沒查"
       ],
       "verifiedAt": "c31c1d5e1"
     }

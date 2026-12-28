@@ -2313,6 +2313,14 @@ const closeFrees = (open) => async ({ page, d }) => {
   return [!kept, kept ? `回收後還在:${kept}` : '回收後不在了']
 }
 const SOURCE_ROWS = [
+  // 一定排第一(整份名單的第一列,不只這一組):整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
+  { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
+    run: closeFrees(async ({ page, d, at }) => {
+      if (await page.evaluate(() => window.__rows || (window.__rows = 1, 0))) throw new InstrumentError('不是頁面上的第一張表')
+      await page.mouse.click(...at)
+      await d.settle()
+      return () => page.keyboard.press('Escape')
+    }) },
   { id: 'G-click-after-overlay', group: 'cells', show: 'cells-sheet', what: '試算表:選單、人員、多選、日期的浮層開著時點別格 → 藍框就到那一格,按 ↓ 從那一格往下',
     run: async ({ page, d }) => {
       const out = []
@@ -2359,14 +2367,6 @@ const SOURCE_ROWS = [
       if (arrows.length < 4 || !hint) throw new InstrumentError(`箭頭 ${arrows.length} 個、提示字 ${hint}`)
       return [new Set(arrows.slice(0, 3)).size === 1 && hint !== arrows[1], `箭頭 ${[...new Set(arrows)].join(' / ')};提示字 ${hint}`]
     } },
-  // 一定排第一:整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
-  { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
-    run: closeFrees(async ({ page, d, at }) => {
-      if (await page.evaluate(() => window.__rows || (window.__rows = 1, 0))) throw new InstrumentError('不是頁面上的第一張表')
-      await page.mouse.click(...at)
-      await d.settle()
-      return () => page.keyboard.press('Escape')
-    }) },
   { id: 'M-close-frees-enter', group: 'close-free', show: 'blank', what: '按 Enter 打開選單、再按 Enter 選一項,之後沒再按任何鍵、表格換成別的 → 整張表與那個選單都收得回來(BL-1450)',
     run: closeFrees(async ({ page, d }) => {
       await page.evaluate(() => [...document.querySelectorAll('[data-menu="end-r1"]')].findLast((el) => el.checkVisibility({ visibilityProperty: true })).focus())
@@ -3136,6 +3136,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(table\.offsetWidth === 0\) return/, '') },
   { id: 'observer-keeps-first', group: 'close-free', what: '整頁共用的觀察在第一個列尾的函式裡建,一直抓著它(修前)', file: 'patterns/element-anatomy/item-anatomy.tsx', red: ['M-close-frees-table'],
     apply: (src) => replaceOnce(src, /new ResizeObserver\(markRowEndShown\)/, 'new ResizeObserver((entries) => markRowEndShown(entries))') },
+  { id: 'truncate-observer-keeps-first', group: 'close-free', what: '看字有沒有被截的那個整頁共用觀察,回呼寫在第一個用到的函式裡,一直抓著那一格(2026-12-28 修前)', file: 'hooks/use-truncated.ts', red: ['M-close-frees-table'],
+    apply: (src) => replaceOnce(src, /new ResizeObserver\(tellShared\)/, 'new ResizeObserver((entries) => tellShared(entries))') },
   { id: 'wheel-keeps-first', group: 'close-free', what: '整份文件共用的滾輪紀錄在第一個浮層的函式裡建,一直抓著它(修前)', file: 'lib/overlay-scroll-handoff.ts', red: ['M-close-frees-table'],
     apply: (src) => replaceOnce(src, /watches\.get\(doc\) \?\? createWatch\(doc\)/, 'watches.get(doc) ?? ((made) => Object.assign(made, { onWheel: ((on) => (event: WheelEvent) => on(event))(made.onWheel) }))(createWatch(doc))') },
   { id: 'closed-keeps-scroller', group: 'close-free', what: '關掉的表,虛擬化器還記著剛放開的捲動盒(修前)', file: DATA_TABLE, red: ['M-close-frees-table', 'M-close-frees-enter', 'M-close-frees-click'],
