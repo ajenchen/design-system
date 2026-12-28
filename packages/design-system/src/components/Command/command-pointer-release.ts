@@ -11,7 +11,7 @@
  * 或指標移到可選列。只認停用列,不認群組標題、列與列之間的空隙 —— 那些地方不清(BL-134 範圍;Radix 連那些地方也清)。
  */
 import * as React from 'react'
-import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { dispatchRelayedKey, getLastUserInput, isRealPointerMove } from '@/design-system/hooks/use-input-modality'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 
@@ -20,23 +20,25 @@ import { isImeComposing } from '@/design-system/lib/ime-composition'
  * 給 observer 判 cursorStaysReleased)。回傳的 `value` / `onPointerMoveCapture` 原樣交給 cmdk 根(consumer 的 onPointerMoveCapture 先跑)。
  * 清掉的方法:cmdk 沒有公開的「取消反白」,只有受控 `value`(它在 layout effect 裡寫進 state.value:
  * cmdk 1.1.1 `dist/index.mjs` `k(()=>{if(R!==void 0){let e=R.trim();n.current.value=e,E.emit()}},[R])`)。
- * 非受控時傳一次 `value=""`,下一次 render 收回(子層 cmdk 的 layout effect 先跑完,才輪到這裡的);受控時交給 consumer 的 onValueChange。
+ * 非受控時傳一次 `value=""`(`moveToRef`),下一次 render 收回(子層 cmdk 的 layout effect 先跑完,才輪到這裡的);受控時交給 consumer 的 onValueChange。
  * 整塊藏起再打開(React `Activity`、重新載入)時 layout effect 會重跑,cmdk 每一列重新登記,沒有反白就自己選第一項、捲到它、回報給 consumer。
  * 還在清掉的狀態:那一次不回報(`report`);非受控的在同一輪再清一次、把清單捲回原處。受控的 `value` 由 cmdk 自己寫回去 ——
  * 藏著時 consumer 給了新的值就照那個值,不算還在清掉。
  */
-export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChange, onPointerMoveCapture, hasActiveOption }: {
+export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChange, onPointerMoveCapture, getActiveOption }: {
   rootRef: React.RefObject<HTMLDivElement | null>
   value: string | undefined
   onValueChange: ((value: string) => void) | undefined
   onPointerMoveCapture: React.PointerEventHandler<HTMLDivElement> | undefined
-  hasActiveOption: (root: HTMLElement) => boolean
+  getActiveOption: (root: HTMLElement) => HTMLElement | null
 }) {
   const releasedAtRef = React.useRef<object | null>(null)
-  const [clearCursor, setClearCursor] = React.useState(false)
+  const [once, setOnce] = React.useState<string>() // 只交給 cmdk 一次的反白;'' = 清掉
   useLayoutEffect(() => {
-    if (clearCursor) setClearCursor(false)
-  }, [clearCursor])
+    if (once !== undefined) setOnce(undefined)
+  }, [once])
+  /** 把反白換到那一項('' = 清掉),清單不會捲;反白的那一項被拿掉時,command.tsx followListContent 也用它 */
+  const moveToRef = useLatest((next: string) => (value !== undefined ? onValueChange?.(next) : setOnce(next)))
   const awayRef = React.useRef(false) // 整塊藏著(或正在打開、還沒輪到下面這一支)
   useLayoutEffect(() => {
     awayRef.current = false
@@ -44,7 +46,7 @@ export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChang
     if (releasedAtRef.current) releasedAtRef.current = getLastUserInput()
     if (releasedAtRef.current && value === undefined) {
       const port = rootRef.current?.querySelector('[data-radix-scroll-area-viewport]'), top = port?.scrollTop
-      setClearCursor(true)
+      setOnce('')
       raf = requestAnimationFrame(() => port?.scrollTo?.({ top, behavior: 'instant' }))
     }
     return () => { awayRef.current = true; cancelAnimationFrame(raf) }
@@ -56,13 +58,14 @@ export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChang
   const handlePointerMoveCapture = (event: React.PointerEvent<HTMLDivElement>) => {
     onPointerMoveCapture?.(event)
     const root = rootRef.current
-    if (!root || !isRealPointerMove() || !hasActiveOption(root) || !pointerIsOnDisabledOption(root, event)) return
+    if (!root || !isRealPointerMove() || !getActiveOption(root) || !pointerIsOnDisabledOption(root, event)) return
     releasedAtRef.current = getLastUserInput()
-    if (value !== undefined) onValueChange?.('')
-    else setClearCursor(true)
+    moveToRef.current('')
   }
-  return { releasedAtRef, value: clearCursor ? '' : value, onValueChange: report, onPointerMoveCapture: handlePointerMoveCapture }
+  return { releasedAtRef, moveToRef, value: once ?? value, onValueChange: report, onPointerMoveCapture: handlePointerMoveCapture }
 }
+
+export type CursorRelease = Pick<ReturnType<typeof useCursorReleaseOnDisabledPointer>, 'releasedAtRef' | 'moveToRef'>
 
 const DISABLED_OPTION_SELECTOR = '[cmdk-item][aria-disabled="true"]'
 
@@ -71,8 +74,7 @@ const DISABLED_OPTION_SELECTOR = '[cmdk-item][aria-disabled="true"]'
  * 指標底下的是群組 / 清單,用座標找。呼叫端只在真的移動(座標變了,hooks/use-input-modality.ts `isRealPointerMove`)時問 —— 捲動後瀏覽器補發的那一下不算。
  */
 function pointerIsOnDisabledOption(root: HTMLElement, event: React.PointerEvent): boolean {
-  const target = event.target instanceof Element ? event.target : null
-  const item = target?.closest('[cmdk-item]')
+  const item = event.target instanceof Element && event.target.closest('[cmdk-item]')
   if (item && root.contains(item)) return item.getAttribute('aria-disabled') === 'true'
   const { clientX: x, clientY: y } = event
   return Array.from(root.querySelectorAll(DISABLED_OPTION_SELECTOR)).some((el) => {
@@ -86,9 +88,8 @@ function pointerIsOnDisabledOption(root: HTMLElement, event: React.PointerEvent)
  * `releasedAt` = 清掉當下的「最近一次使用者輸入」(hooks/use-input-modality.ts `getLastUserInput`,每次 keydown / pointerdown 換一個物件)。
  */
 export function cursorStaysReleased(releasedAt: object | null): boolean {
-  if (releasedAt === null) return false
   const last = getLastUserInput()
-  return last === releasedAt || last.kind !== 'keyboard'
+  return releasedAt !== null && (last === releasedAt || last.kind !== 'keyboard')
 }
 
 /**

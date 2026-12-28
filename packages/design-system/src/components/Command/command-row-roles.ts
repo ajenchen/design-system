@@ -76,7 +76,7 @@ export function useListTabStop(tabIndex: number | undefined, activeOptionOf: (li
       setIsStop(ownStop)
     }
     judge()
-    if (tabIndex !== undefined || typeof MutationObserver === 'undefined') return
+    if (tabIndex !== undefined) return
     const observer = new MutationObserver(judge)
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-disabled', 'data-disabled-reason'] })
     return () => observer.disconnect()
