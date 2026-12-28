@@ -778,7 +778,8 @@ const MUTANTS = [
     // F-menu-select、F-menu-select-still、F-popover-titled 不連帶:記到的那一顆跟著選單 / Popover 不見後,landingNear 會問打開那一層的是哪一顆,一樣找得回來(BL-1052)
     // F-self-focus-return 連帶(BL-1367):它的「選單項」那幾格同樣靠這裡找到觸發鈕
     // F-bulk-remove 不連帶(BL-1368 起):只剩選單項那一顆時,清單往回找選單是誰開的,還認得打開那一刻的按鈕(openerOfLayer);那一條一起拿掉才會紅
-    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-self-focus-return', 'F-alert-return', 'F-remove-same-dialog'],
+    // F-tab-context-return 連帶(BL-1450):它的「從右鍵選單的項目開對話框再關」兩格同樣靠這裡找到觸發鈕
+    expectRed: ['F-menu', 'F-menu-fileviewer', 'F-self-focus-return', 'F-alert-return', 'F-remove-same-dialog', 'F-tab-context-return'],
     // 2026-12-24 起由裡往外每一層都記 → 只留最裡面那一顆
     apply: (src) => replaceOnce(src, /const chain = openerChainOf\(opener \?\? openerJustRemoved\(\)\)/, 'const chain = openerChainOf(opener ?? openerJustRemoved()).slice(0, 1).map(({ el }) => ({ el, layer: null }))'),
   },
