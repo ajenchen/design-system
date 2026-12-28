@@ -3159,7 +3159,7 @@ const SOURCE_MUTANTS = [
   { id: 'closed-keeps-scroller', group: 'close-free', what: '關掉的表,虛擬化器還記著剛放開的捲動盒(修前)', file: DATA_TABLE, red: ['M-close-frees-table', 'M-close-frees-enter', 'M-close-frees-click'],
     apply: (src) => replaceOnce(src, /\n {4}virtualizer\['_detachedFrom'\] = null\n(?=    lastHostRef)/, '\n') },
   { id: 'closed-keeps-marked', group: 'close-free', what: '關掉的表還記著滑過時標過的列(修前)', file: DATA_TABLE, red: ['M-close-frees-table', 'M-close-frees-click'],
-    apply: (src) => replaceOnce(src, /markedRef\.current = \[\]\n(?=\s+virtualizer\['_detachedFrom'\])/, '\n') },
+    apply: (src) => replaceOnce(src, /markedRef\.current = \[\]\n(?=\s+unwatchRef\.current)/, '\n') },
   { id: 'closed-keeps-host', group: 'close-free', what: '關掉的表,拖曳的浮層宿主還接在拆下來的那棵樹上(修前)', file: DATA_TABLE, red: ['M-close-frees-table', 'M-close-frees-enter', 'M-close-frees-click'],
     apply: (src) => replaceOnce(src, /lastHostRef\.current\?\.remove\(\)\n/, '\n') },
   { id: 'held-key-keeps-layer', group: 'close-free', what: '「按住 Enter 不算數」整頁共用的紀錄直接拿著掛過的浮層(修前)', file: 'lib/overlay-held-key.ts', red: ['M-close-frees-table', 'M-close-frees-enter', 'M-close-frees-click'],
