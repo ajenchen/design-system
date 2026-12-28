@@ -35,7 +35,7 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuItem,
+  PlainDropdownMenuItem as DropdownMenuItem, // 這裡的選單從不放頭像 → 不帶頭像與名片那一套
   DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { ARROW_BUTTON_WIDTH_CSS,

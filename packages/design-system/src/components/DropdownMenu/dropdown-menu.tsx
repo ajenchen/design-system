@@ -9,7 +9,7 @@ import { DropdownMenuKeyboardProvider, DropdownMenuLevelProvider, useDropdownMen
 import { cn } from "@/lib/utils"
 import { named } from '@/design-system/lib/named-component'
 import type { AvatarData } from "@/design-system/components/Avatar/avatar"
-import { MenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"; import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'; import { hasSlotContent } from "@/design-system/lib/slot-content" // 同一行:本檔超過 800 行上限,只准不變長
+import { MenuItem, PlainMenuItem, type MenuItemProps } from "@/design-system/components/Menu/menu-item"; import { SwitchIndicatorTrack } from '@/design-system/components/Switch/switch-track'; import { hasSlotContent } from "@/design-system/lib/slot-content" // 同一行:本檔超過 800 行上限,只准不變長
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, repositionSubMenus, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_PREFERRED_PLACEMENT, OVERLAY_VIEWPORT_MAX_WIDTH, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
 import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
@@ -466,7 +466,8 @@ interface DropdownMenuItemProps
   selected?: boolean
 }
 
-const DropdownMenuItem = React.forwardRef<
+// 主體只有一份,列由呼叫端給(同 menu-item.tsx 的 createRow):公開的給 `MenuItem`,DS 內部從不放頭像的選單給 `PlainMenuItem`
+const createItem = (Row: typeof MenuItem) => React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   DropdownMenuItemProps
 >(({ className, children, startIcon, startIconClassName, startContent, avatar, description, readingMode, labelEndContent, tag: tagProp, badge: badgeProp, descriptionLineEndContent, endIcon, shortcut, selected, disabled, disabledReason, asChild, ...props }, ref) => {
@@ -484,14 +485,14 @@ const DropdownMenuItem = React.forwardRef<
   const lineEnd = !badgeAtRowEnd && !badgeAtSecondLine && hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
   const { item, explained, explain } = useDisabledItem({ ...props, disabled }, disabledReason, ref)
   const own = useOwnElement(asChild, children, disabled) // asChild:選單項怎麼接使用端的元素(./dropdown-menu-own-element.tsx)
-  const rowOf = (label: React.ReactNode) => <MenuItem
+  const rowOf = (label: React.ReactNode) => <Row
       size={size} startIcon={startIcon} startIconClassName={startIconClassName}
       startContent={startContent} avatar={avatar} description={description} readingMode={readingMode}
       labelEndContent={labelEndContent} tag={lineEnd} descriptionLineEndContent={badgeAtSecondLine ? badge : descriptionLineEndContent} endContent={endContent} disabled={disabled}
       {...DRAWN_ROW}
     >
       {label}
-    </MenuItem>
+    </Row>
 
   return explain(
     <DropdownMenuPrimitive.Item
@@ -523,7 +524,11 @@ const DropdownMenuItem = React.forwardRef<
     </DropdownMenuPrimitive.Item>,
   )
 })
+const DropdownMenuItem = /* @__PURE__ */ createItem(MenuItem)
 DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName
+
+/** @internal DS 內部從不放頭像的選單用:跟 `DropdownMenuItem` 同一個主體,只是不收 `avatar`。 */
+export const PlainDropdownMenuItem = /* @__PURE__ */ createItem(PlainMenuItem) as React.ForwardRefExoticComponent<Omit<DropdownMenuItemProps, 'avatar'> & React.RefAttributes<HTMLDivElement>>
 
 // ── SubTrigger（子選單觸發器，自動附加 ChevronRight）──
 // `disabled` 不收(2026-12-01,BL-096 parts miss158-5):規格「有子選單的項目不停用」(dropdown-menu.spec.md「停用項的原因」末句),

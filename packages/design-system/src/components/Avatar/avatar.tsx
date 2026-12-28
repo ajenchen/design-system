@@ -446,13 +446,40 @@ const useAvatarOverlays: UseOverlays = ({ status, badgeCount, badgeAriaLabel, di
 
 const useNoOverlays: UseOverlays = () => []
 
+/** 把頭像包進「滑過開的卡片」。單獨一支,由 createAvatar 的呼叫端給:從不帶卡片的頭像不給它,打包時就不會把整套滑過卡帶進去(BL-1365) */
+type InCard = (avatar: React.ReactElement, card: React.ReactNode, appTheme: ReturnType<typeof useDocumentTheme>) => React.ReactElement
+const inHoverCard: InCard = (avatar, card, appTheme) => (
+  <HoverCard openDelay={MOTION_DELAY_RICH_MS} closeDelay={MOTION_DELAY_CLOSE_MS}>
+    <HoverCardTrigger asChild>
+      {avatar}
+    </HoverCardTrigger>
+    {/* HoverCardContent canonical(2026-04-23):
+        - 無 inner padding(consumer ProfileCard 自帶 `px-4 py-3` chrome)
+        - `overflow-hidden` + `rounded-lg` → child(ProfileCard)圓角裁切
+        - **這裡不另設 max-height**:HoverCardContent 本身已夾到可用高,ProfileCard 也自己讀同一個
+          `OVERLAY_AVAILABLE_HEIGHT`(tokens/elevation/overlay-geometry.ts)自約束高度 + 內部 ScrollArea 處理捲動
+        - `data-theme={appTheme}`:ProfileCard 永遠跟隨 **app-level theme**(從 `<html data-theme>`
+          動態讀),不受 trigger subtree theme 污染。範例:Avatar 位於 OverflowIndicator 的 dark
+          tooltip 內,其 Portal 會繼承該 subtree dark theme → ProfileCard 變全黑。顯式設回 app theme
+          確保 ProfileCard 永遠 light-in-light-app / dark-in-dark-app。
+        - 外殼 = hover-card.tsx `HOVER_CARD_SURFACE_CLASS`(亮色卡片殼的唯一住所;含字色 —— 換了 data-theme 的那一層要重新解析 color,
+          同 alert.tsx「data-theme 必須搭配 text-foreground」;裁切圓角由 HoverCardContent 本身的 overflow-hidden 負責)。 */}
+    <HoverCardContent
+      data-theme={appTheme ?? undefined}
+      className={HOVER_CARD_SURFACE_CLASS}
+    >
+      {card}
+    </HoverCardContent>
+  </HoverCard>
+)
+
 // 2026-05-13 (a) perf fix part-2(per codex Layer C Roadmap rich-cell dominant + user 拍 Path (a)):
 // `React.memo` wrap forwardRef Avatar — Roadmap 13 columns 含 person/multiPerson,每 row 多 avatar
 // × HoverCard subtree + useDocumentTheme observer = 重渲染 hotspot。memo shallow-equal props,
 // HoverCard / themeRef stable across scroll 時 skip re-render。對齊 codex Profile Plan step 5
 // (filter Avatar/PeoplePicker/FieldSurfaceProvider remounts)。
 // code-quality-allow: long-function — size × shape × color × solid × status × badgeCount × hoverCard × img-fallback 多軸 prop 組合,拆 sub-fn 會跨 fn 傳 imgError state + isTableScrolling observer 結果(2026-11-21 複查仍成立:主體約 170 行,各軸的契約見 avatar.spec.md)
-function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays) {
+function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays, inCard: InCard | null) {
   const AvatarInner = React.forwardRef<HTMLDivElement, P>((avatarProps, ref) => {
     const { size = 32, shape = 'circle', src, alt, icon: Icon, color = 'neutral', solid = false, status: _status, badgeCount: _badgeCount, badgeAriaLabel: _badgeAriaLabel, hoverCard, stacked = false, dismissCutout: _dismissCutout, className, style, ...props }: AvatarProps = avatarProps
     const [imgError, setImgError] = React.useState(false)
@@ -593,31 +620,7 @@ function createAvatar<P extends AvatarProps>(useOverlays: UseOverlays) {
     // DataTable scrolling 期間跳 HoverCard wrapper(Portal + useDocumentTheme observer 是
     // Roadmap 重渲 hotspot,per codex Layer C 分析)。scroll 結束 → context flips false →
     // re-render 接回完整 HoverCard tree(ProfileCard 仍可 hover 顯示)。
-    if (!wrapped) return baseEl
-    return (
-      <HoverCard openDelay={MOTION_DELAY_RICH_MS} closeDelay={MOTION_DELAY_CLOSE_MS}>
-        <HoverCardTrigger asChild>
-          {baseEl}
-        </HoverCardTrigger>
-        {/* HoverCardContent canonical(2026-04-23):
-            - 無 inner padding(consumer ProfileCard 自帶 `px-4 py-3` chrome)
-            - `overflow-hidden` + `rounded-lg` → child(ProfileCard)圓角裁切
-            - **這裡不另設 max-height**:HoverCardContent 本身已夾到可用高,ProfileCard 也自己讀同一個
-              `OVERLAY_AVAILABLE_HEIGHT`(tokens/elevation/overlay-geometry.ts)自約束高度 + 內部 ScrollArea 處理捲動
-            - `data-theme={documentTheme}`:ProfileCard 永遠跟隨 **app-level theme**(從 `<html data-theme>`
-              動態讀),不受 trigger subtree theme 污染。範例:Avatar 位於 OverflowIndicator 的 dark
-              tooltip 內,其 Portal 會繼承該 subtree dark theme → ProfileCard 變全黑。顯式設回 app theme
-              確保 ProfileCard 永遠 light-in-light-app / dark-in-dark-app。
-            - 外殼 = hover-card.tsx `HOVER_CARD_SURFACE_CLASS`(亮色卡片殼的唯一住所;含字色 —— 換了 data-theme 的那一層要重新解析 color,
-              同 alert.tsx「data-theme 必須搭配 text-foreground」;裁切圓角由 HoverCardContent 本身的 overflow-hidden 負責)。 */}
-        <HoverCardContent
-          data-theme={documentTheme ?? undefined}
-          className={HOVER_CARD_SURFACE_CLASS}
-        >
-          {hoverCard}
-        </HoverCardContent>
-      </HoverCard>
-    )
+    return wrapped && inCard ? inCard(baseEl, hoverCard, documentTheme) : baseEl
   })
   AvatarInner.displayName = 'Avatar'
   return React.memo(AvatarInner)
@@ -661,9 +664,12 @@ export const avatarMeta = {
   },
 } as const
 
-const Avatar = /* @__PURE__ */ createAvatar<AvatarProps>(useAvatarOverlays)
+const Avatar = /* @__PURE__ */ createAvatar<AvatarProps>(useAvatarOverlays, inHoverCard)
 
-/** @internal 只收 `AvatarData` 的列(MenuItem、SelectionItem)與只畫圖示底圈的 Empty 用的頭像:跟 `Avatar` 同一個主體,只是不疊在線點、未讀數與移除 ×。 */
-export const DataAvatar = /* @__PURE__ */ createAvatar<Pick<AvatarProps, 'src' | 'alt' | 'color' | 'hoverCard' | 'icon' | 'className'> & { size: number }>(useNoOverlays)
+/** @internal 只收 `AvatarData` 的列(MenuItem、SelectionItem)用的頭像:跟 `Avatar` 同一個主體,只是不疊在線點、未讀數與移除 ×。 */
+export const DataAvatar = /* @__PURE__ */ createAvatar<Pick<AvatarProps, 'src' | 'alt' | 'color' | 'hoverCard'> & { size: number }>(useNoOverlays, inHoverCard)
+
+/** @internal 只畫圖示底圈(Empty):同一個主體,連滑過開的卡片也沒有。 */
+export const IconAvatar = /* @__PURE__ */ createAvatar<Pick<AvatarProps, 'color' | 'icon' | 'className'> & { size: number }>(useNoOverlays, null)
 
 export { Avatar }

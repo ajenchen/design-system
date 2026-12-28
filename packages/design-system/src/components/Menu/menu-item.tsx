@@ -201,7 +201,9 @@ export interface MenuItemProps
 }
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
-const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
+// 列的主體只有一份,頭像由呼叫端給(做法同 avatar.tsx 的 createAvatar):公開的 MenuItem 給 `DataAvatar`;從不放頭像的選單用 `PlainMenuItem`,
+// 打包時就不會把頭像與它的滑過卡一起帶進去(BL-1365)。
+const createRow = (RowAvatar: typeof DataAvatar | null) => React.forwardRef<HTMLDivElement, MenuItemProps>(
   (
     {
       children,
@@ -410,8 +412,8 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
                 aria-hidden
               />
             )}
-            {avatar && (
-              <DataAvatar
+            {avatar && RowAvatar && (
+              <RowAvatar
                 data-prefix-type="avatar"
                 src={avatar.src}
                 alt={avatar.alt}
@@ -484,7 +486,11 @@ const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     )
   }
 )
+const MenuItem = /* @__PURE__ */ createRow(DataAvatar)
 MenuItem.displayName = 'MenuItem'
+
+/** @internal 從不放頭像的選單用的列:跟 `MenuItem` 同一個主體,給了 `avatar` 也不畫。 */
+export const PlainMenuItem = /* @__PURE__ */ createRow(null)
 
 // ── Group ──
 // MenuGroup — Menu-like group primitive(跨元件設計語言統一,SSOT 見
