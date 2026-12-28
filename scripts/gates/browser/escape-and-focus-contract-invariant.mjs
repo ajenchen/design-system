@@ -353,7 +353,8 @@
  *                      鍵盤開啟 → 焦點在群組的停靠項 = 選中的那一項;一次 Tab 離開群組(2026-12-05 b160 misc 規格核對 M1:4bb42b4c1 逐項看 tabindex,
  *                      還沒聚焦過的 Radix 群組每一項都是 -1 → 整組跳過,只有分段按鈕的對話框落到頁尾「取消」;更早的選擇器落第一項)
  *   F-select-pick-in-dialog Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤與滑鼠選定後焦點回欄位的觸發區(同日同一份審查查到:
- *                      欄位內搜尋框隨收起卸載、modal 的 FocusScope 把焦點停到外框,歸還判斷把外框當成「被接走」—— 修前停在外框)
+ *                      欄位內搜尋框隨收起卸載、modal 的 FocusScope 把焦點停到外框,歸還判斷把外框當成「被接走」—— 修前停在外框);
+ *                      滑鼠選的那一項同時從清單移走、連選兩次也一樣(按到的那一項已經不在 ≠ 按在外面)
  *   F-popover-anchor   錨點型 Popover(PopoverAnchor 定位、普通按鈕開,沒有 PopoverTrigger):鍵盤開 → Esc → 焦點回開啟鈕;滑鼠開 → 點選項選完收起 → 焦點回開啟鈕
  *                      (popover.spec.md「A11y 預設」關閉返回;2026-11-27 產品 canary 回報 H20:修前 Radix 沒東西可還,焦點落 body)
  *   F-popover-anchor-outside 同一個錨點型 Popover,滑鼠點頁面空白處收起 → 焦點不被搶回開啟鈕(非 modal 不搶)
@@ -2528,6 +2529,13 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(active && !lost && !surface\?\.contains\(active\) && !strandedIn\) \{/, 'if (active && active !== doc.body && !surface?.contains(active) && !strandedIn) {'),
   },
   {
+    id: 'pressed-row-gone-is-outside',
+    what: '按在哪裡只看按到的那一項現在還在不在這一層裡(選了就從清單移走的那一項已經不在 → 當成按在外面,焦點停在對話框外框)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-select-pick-in-dialog'],
+    apply: (src) => replaceOnce(src, /byPointer && \(pressedIn\(surface\) \|\|/, 'byPointer && ((last.target instanceof Node && !!surface?.contains(last.target)) ||'),
+  },
+  {
     id: 'return-focus-defer-parked',
     what: '焦點停在包著開啟者的外殼上時,鍵盤收起仍交給 Radix 預設(它把停上去那一下當成互動過外面,不還)',
     file: 'lib/overlay-focus-return.ts',
@@ -3572,7 +3580,7 @@ const MUTANTS = [
     what: '打開選單的那一顆跟著被移除時,按它那一下當成按在外面(滑鼠打開分頁的「⋯」,還沒選那個分頁就被資料拿掉 → 焦點掉到頁面本身、內容空白)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-tab-removed'],
-    apply: (src) => replaceOnce(src, / \|\| !!opener\?\.contains\(last\.target\)/, ''),
+    apply: (src) => replaceOnce(src, / \|\| pressedIn\(opener\)/, ''),
   },
   {
     id: 'tab-action-unowned',
@@ -5249,10 +5257,12 @@ function ShellRingScene({ kind }) {
 const MOVE_PROJECTS = [{ value: 'app', label: '行動 App 改版' }, { value: 'web', label: '官網改版' }, { value: 'member', label: '會員系統' }]
 const MOVE_STATUS = [{ value: 'todo', label: '待辦' }, { value: 'doing', label: '進行中' }, { value: 'done', label: '已完成' }]
 function OpenLandingFields() {
+  const [picked, setPicked] = React.useState(null) // 選過的專案從清單移走(只有 window.__dropPicked 設了才移)
+  const drop = (value) => { if (window.__dropPicked) { window.__dropped.push(value); setPicked(value) } }
   return (
     <form aria-label="移動議題">
       <input type="hidden" name="issue" value="SHOP-101" />
-      <Field data-landing="project"><FieldLabel info="搬過去後,原專案的成員還是看得到這一則">專案</FieldLabel><Select name="project" searchable defaultValue="web" options={MOVE_PROJECTS} /></Field>
+      <Field data-landing="project"><FieldLabel info="搬過去後,原專案的成員還是看得到這一則">專案</FieldLabel><Select name="project" searchable defaultValue="web" options={MOVE_PROJECTS.filter((it) => it.value !== picked)} onChange={drop} /></Field>
       <Field data-landing="status"><FieldLabel>狀態</FieldLabel><Select name="status" defaultValue="todo" options={MOVE_STATUS} /></Field>
     </form>
   )
@@ -10334,7 +10344,7 @@ async function runChecks(page, only, claim = () => true) {
   // 這一列要真的 DS 樣式(收起動畫):沒有動畫時清單當下卸載,錯不會出現(2026-12-04 探針:不加樣式時修前也綠、加了樣式修前紅)。
   // 修前:欄位內搜尋框隨收起卸載 → 焦點掉到 body → modal 的 FocusScope 把它停到對話框外框 → 歸還判斷把外框當成「被接走」(鍵盤、滑鼠都不還),
   // 而且停上去那一下被 Popover 當成「互動過外面」,Radix 預設也不還。量具前提(needs):清單開時焦點真的在欄位內搜尋框、選定真的換了值。
-  // 對照組:突變 return-focus-body-only(滑鼠、鍵盤都紅)/ return-focus-defer-parked(鍵盤紅)/ 既有 focus-lost-body-only(isFocusLost 不認外殼)。
+  // 對照組:突變 pressed-row-gone-is-outside(選了就移走那一格紅)/ return-focus-body-only(滑鼠、鍵盤都紅)/ return-focus-defer-parked(鍵盤紅)/ 既有 focus-lost-body-only(isFocusLost 不認外殼)。
   const pickRows = []
   const projectTrigger = '[data-landing="project"] [role="combobox"]'
   // 「先停到外框、清單才還焦點」由量具固定(修前靠兩個 MutationObserver 誰先建):對話框的焦點鎖在重畫時會換一個新的觀察者,機器慢、多夾一次重畫就變成
@@ -10381,15 +10391,28 @@ async function runChecks(page, only, claim = () => true) {
       await d.click(projectTrigger)
       const mouse = await pickOption(kind, '滑鼠', () => d.click('[data-radix-popper-content-wrapper] [role="option"]:has-text("行動 App 改版")'))
       needs(natural.value.includes('行動 App 改版') && keyboard.value.includes('會員系統') && mouse.value.includes('行動 App 改版'), `${kind}:選定沒有換到值(不是在量選定後的焦點)`, { natural, keyboard, mouse })
-      pickRows.push({ kind, natural, keyboard, mouse })
+      // 選了的那一項同時從清單移走,連選兩次(一般動態只有第二次起會掉、減少動態第一次就掉):還焦點那一刻,按到的那一項已經不在清單裡
+      const removed = []
+      for (const motion of ['no-preference', 'reduce']) {
+        await page.emulateMedia({ reducedMotion: motion })
+        await page.evaluate(() => { window.__dropPicked = true; window.__dropped = [] })
+        for (const label of ['會員系統', '行動 App 改版']) {
+          await d.click(projectTrigger)
+          removed.push(await pickOption(kind, `滑鼠,選了就移走,${motion}`, () => d.click(`[data-radix-popper-content-wrapper] [role="option"]:has-text("${label}")`), false))
+        }
+        const dropped = await page.evaluate(() => { window.__dropPicked = false; return window.__dropped.join() })
+        needs(dropped === 'member,app', `${kind}:選了的那一項沒有從清單移走(${motion};量不到「按到的那一項已經不在」那一種)`, { dropped, removed })
+      }
+      await page.emulateMedia({ reducedMotion: null })
+      pickRows.push({ kind, natural, keyboard, mouse, removed })
       await closeOverlay()
     }
   } finally {
     await pickStyle.evaluate((n) => n.remove()).catch(() => {})
   }
   await d.settle()
-  check('F-select-pick-in-dialog', 'contract', 'Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤(Enter 開、打字、Enter 選)與滑鼠(點欄位、點選項)選定後,焦點都回到那個欄位的觸發區(修前停在對話框 / 側板外框,頁面上的同一個 Select 本來就對)',
-    pickRows.length === 2 && pickRows.every((r) => [r.natural, r.keyboard, r.mouse].every((s) => s.field === 'project' && s.role === 'combobox')), pickRows)
+  check('F-select-pick-in-dialog', 'contract', 'Dialog / Sheet 裡的可搜尋 Select(真的 DS 樣式、有收起動畫):鍵盤(Enter 開、打字、Enter 選)與滑鼠(點欄位、點選項)選定後,焦點都回到那個欄位的觸發區;滑鼠選的那一項同時從清單移走、連選兩次也一樣,一般與減少動態都量(修前停在對話框 / 側板外框,頁面上的同一個 Select 本來就對)',
+    pickRows.length === 2 && pickRows.every((r) => [r.natural, r.keyboard, r.mouse, ...r.removed].every((s) => s.field === 'project' && s.role === 'combobox')), pickRows)
   })
 
   await part(STYLED, async () => {

@@ -595,13 +595,15 @@ function returnsElsewhere(stranded: Element, surface: Element | null, target: HT
 /** 這一層打開時的最後一下。關掉時還是同一下 = 之後沒有人按過,是程式關的,那一下不是關掉它的(頁面上的選單選了一項、程式打開說明,之後程式又把說明關掉)。 */
 const inputAtOpen = new WeakMap<Element, ReturnType<typeof getLastUserInput>>()
 
+/** 最近那一下按在它裡面:照按下那一刻的路徑,不問那一顆現在還在不在(選了就從清單移走的那一項,收起時已經拿掉) */
+const pressedIn = (el: Element | null | undefined): boolean => getLastUserInput().path.some((at) => at.el === el)
+
 /** 最近那一下(滑鼠或鍵盤)按在哪一層裡、而且那一層正在收起或已經拿掉;按在 `surface` 裡、或不在任何一層裡 → null。層已經不在畫面上時,從那一下的事件路徑認。 */
 function closedLayerOfLastInput(surface: Element | null): Element | null {
   const last = getLastUserInput()
-  const { target, path } = last
   if (surface && inputAtOpen.get(surface) === last) return null
-  if (target instanceof Node && surface?.contains(target)) return null
-  const layer = path.find(({ el }) => el.matches(OVERLAY_SELECTOR))?.el
+  if (pressedIn(surface)) return null
+  const layer = last.path.find(({ el }) => el.matches(OVERLAY_SELECTOR))?.el
   if (!layer || layer === surface) return null
   // 子選單跟著父選單收的那一刻,自己還寫著開著 → 看它的開啟者那一層
   const closing = !layer.isConnected || layer.matches(CLOSING_LAYER_SELECTOR) || !!openerOfLayer(layer)?.closest(CLOSING_LAYER_SELECTOR)
@@ -684,7 +686,7 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   // 打開之後沒有人再按過、由程式關的 → 沒有人按在外面。最後按的是打開它的那一顆也一樣:那一顆跟著被移除時,`target` 已經換成接力的落點(分頁靠這一條;樹與資料表拿掉一列時自己另外接,2026-12-28 實測)
   // 按在從這一層開出來、已經拿掉的那一層裡(裡面的 ⋯ 選單把這一層關掉,選單先卸載)→ 也不算按在外面;焦點這時在 body,上面那一條看不出來
   const pressedLayer = byPointer && surface ? closedLayerOfLastInput(surface) : null
-  const pointerInside = byPointer && last.target instanceof Node && (!!surface?.contains(last.target) || !!opener?.contains(last.target) || target.contains(last.target) || !!strandedIn?.contains(last.target)
+  const pointerInside = byPointer && ([surface, opener, target, strandedIn].some(pressedIn)
     || (!!surface && inputAtOpen.get(surface) === last)
     || (!!pressedLayer && !returnsElsewhere(pressedLayer, surface, target)))
   // (a) 焦點已被別的東西接走 → 不搶(沒有觸發點時還要擋掉 Radix / FocusScope 的預設,它會把焦點拉去別處)。
