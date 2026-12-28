@@ -99,7 +99,7 @@ createRoot(document.getElementById('root')!).render(<TooltipProvider><div {...bo
 async function twoTables(broken) {
   const swap = (text, pairs) => pairs.reduce((out, [from, to]) => replaceOnce(out, from, to), text)
   const mutate = broken ? (file, src) => (file.endsWith('/DataTable/data-table.tsx') ? swap(src, [[/handle && overlayHost\?\.contains\(handle\)/, 'handle']])
-    : file.endsWith('/DataTable/lib/own-table.ts') ? swap(src, [[/el\.closest\(TABLE\) === table/, 'true'], [/:scope > \[data-datatable-panel\] > \* > \[data-row-index\]/, '[data-row-index]'], // 只有落在右釘選欄時才叫、而且晚到:移出表外留著,跳到右釘選欄把右邊剛標的清掉
+    : file.endsWith('/DataTable/lib/own-table.ts') ? swap(src, [[/el\.closest\(TABLE\) === table/, 'true'], [/:scope > \[data-datatable-panel\] > \[data-row-index\]/, '[data-row-index]'], // 只有落在右釘選欄時才叫、而且晚到:移出表外留著,跳到右釘選欄把右邊剛標的清掉
       [/document\.addEventListener\('pointerover', over\)/, `document.addEventListener('mouseover', (e) => (e.target as Element).closest('[data-datatable-panel="right"]') && over(e as PointerEvent))`]]) : src) : undefined
   const [css, code] = [await compileDsCss({ root: REPO, extraSources: [TWO_TABLES] }), await bundleDsHarness({ root: REPO, harness: TWO_TABLES, harnessName: 'two-tables.tsx', mutate })]
   const own = await launchBrowser() // 自己一個瀏覽器(同 data-table-scrollbar-color 的原始碼段)
