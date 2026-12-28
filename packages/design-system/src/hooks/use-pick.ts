@@ -5,7 +5,7 @@ const picks = new WeakSet<object>()
 /** @internal 這一支已經比過有沒有變(包著的控件自己判了)→ 裡面的控件照用,不再比一次 */
 export const isPick = (send?: object): boolean => !!send && picks.has(send)
 
-/** 上次看到的值,和之後送出、產品還沒換上的那幾次(照先後) */
+/** @internal 上次看到的值,和之後送出、產品還沒換上的那幾次(照先後) */
 export type PickMemory = { seen?: unknown; sent: unknown[] }
 /**
  * @internal 選完就從畫面拿掉的控件(表格格子的編輯器)用外面給的這一份,再打開才記得剛送出過。一份只給一個控件用:
