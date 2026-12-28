@@ -346,7 +346,7 @@ const MUTANTS = [
   { id: 'link-edit-stop', what: 'LinkInput 鉛筆擋冒泡(2026-12-04 前的寫法)', file: 'components/LinkInput/link-input.tsx', expectRed: ['L-link-edit'],
     apply: (src) => replaceOnce(src, /onClick=\{\(\) => viewEditAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); viewEditAction.onClick() }}') },
   { id: 'file-hover-stop', what: 'FileItem 滑過動作鈕擋冒泡(2026-12-04 前的寫法)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-hover'],
-    apply: (src) => replaceOnce(src, /onClick=\{\(\) => hoverAction\.onClick\(\)\}/, 'onClick={(e) => { e.stopPropagation(); hoverAction.onClick() }}') },
+    apply: (src) => replaceOnce(src, /slotAction\.onClick\(\) \}\}/, 'e.stopPropagation(); slotAction.onClick() }}') },
   // `actions` 有兩處畫法:收不起來的(只有一顆圖示鈕、FileUpload 的 ×)原樣畫,收得起來的交給 RowActions。兩處分開弄壞,各自要紅自己那幾列
   { id: 'file-actions-stop', what: 'FileItem `actions` 收不起來的那一層擋冒泡(2026-12-04 前的寫法;FileUpload 的 × 也在這一層)', file: 'components/FileItem/file-item.tsx', expectRed: ['I-file-action', 'U-remove', 'U-key-input'],
     apply: (src) => replaceOnce(src, /<span\n(\s*)data-file-item-actions=""/, (m, indent) => `${m}\n${indent}onClick={(e) => e.stopPropagation()}`) },

@@ -95,7 +95,7 @@ const REGISTRY = [
   {
     label: 'FileItem hover action',
     file: 'packages/design-system/src/components/FileItem/file-item.tsx',
-    anchor: 'hoverAction &&',
+    anchor: 'slotAction &&',
     scope: 'row',
   },
   {
