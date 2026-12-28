@@ -2174,7 +2174,7 @@ jobs:
           npm run test:hidden-return-views
           # 有浮層的欄位打開之後:已選的那一項晚到、開關通知、換行時的插入點(同一天從上一支再拆出來,同一個原因)
           npm run test:picker-open
-          # 水平欄位組的標籤欄與長字標籤(同上拆出來);量算樣式的時間那一列比的是同一頁兩個列數的倍數,同時跑也不變
+          # 水平欄位組的標籤欄與長字標籤(同上拆出來);欄位多時會不會變慢那一列數的是次數,同時跑也不變
           npm run test:field-group-columns
           # 浮層快捷鍵作用域的對照組第 1 片(判定與第 0 片在 c 格)
           node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=1/2

@@ -5,14 +5,14 @@
  * @implements packages/design-system/src/components/Field/field.spec.md#樣式規範（全部 codify 在 field.tsx 與同資料夾的 field.css〔只放閱讀情境的判斷〕，不依賴 consumer） 「沒有空白的長字在字中間斷,不撐開表單、不蓋到控件」
  * @implements packages/design-system/src/patterns/element-anatomy/element-anatomy.spec.md#第一行中線(跨 Family 對齊原則;本節是這條原則的唯一正本) 「字換成多行時它們留在第一行,多出來的高度往下長」
  * @gate-contract
- *   保證: 水平欄位組:組、列、其他東西自己寫了排法或寬時,每個框跟一般直欄同位置同大小;都沒寫時標籤欄同寬;列數變多時,算樣式的時間照列數增加、不照平方(columns-cost)。
+ *   保證: 水平欄位組:組、列、其他東西自己寫了排法或寬時,每個框跟一般直欄同位置同大小;都沒寫時標籤欄同寬;列數變多時,判「合不合併」要掃過的列數照列數增加、不照平方(columns-cost)。
  *        標籤裡沒有空白的長字(label-long-word):標籤在上、在左、在組裡都在字中間斷,不超出外層、不蓋到控件;短標籤不斷開(寬照內容的表格格子裡也是)。
  *        標籤旁的 ⓘ(label-info):標籤換成幾行都對第一行中線、標籤列不因它變高;ⓘ 上下的空白照舊算標籤的空白處(label-info-blank)。
  *        手風琴標題的箭頭(accordion-chevron)同一條:標題換成幾行都對第一行中線;打開照樣轉 180°、停用照樣變灰;標題裡放兩塊時,中間那塊兩側一樣寬。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *   註: 2026-12-27 從 field-view-font-size-invariant.mjs 拆出來(那一支在 CI 跑到 180 秒的單支上限)。
- *        columns-cost 量的是算樣式的時間:比同一頁上兩個列數的倍數,兩個輪流量、各取最少的(至少 7 輪;還超過上限就量到 40 輪),跟別支同時跑也不變。
+ *        columns-cost 數的是次數,不量時間:瀏覽器記下每條樣式試了幾次,掛在這一組(或更外層)上的 :has() 每看一次就把整組掃一遍。機器快慢、旁邊有沒有別支都一樣;不是 :has() 造成的變慢不在這裡。
  *
  * 用法:
  *   node scripts/gates/browser/field-group-columns-invariant.mjs                判定(現行原始碼;不需要 storybook 建置,只需要 Chromium)
@@ -214,29 +214,28 @@ const hasStyleRow = { id: 'styles-has-inline', group: 'field-columns', show: 'al
   if (seen < 10) throw new InstrumentError(`styles-has-inline:只看到 ${seen} 條 :has(),樣式沒有載入`)
   return [bad.length === 0, bad.length ? `${bad.length} 條:${bad.slice(0, 3).map((text) => text.slice(0, 160)).join(';')}` : `${seen} 條 :has() 都沒有`]
 } }
-/** 「合不合併」只在組上判一次:列數多 6 倍,瀏覽器算樣式也多 6 倍左右;寫成「合併的組 > 每一個小孩」會每看一個就把整組掃一遍,變成 20 倍以上。比的是同一頁上兩個數字,機器快慢都一樣 */
+/** 「合不合併」只在組上判一次:列數多 6 倍,掃過的列也多 6 倍;寫成「合併的組 > 每一個小孩」會每看一個就把整組掃一遍,變成 34 倍 */
 const COST_ROWS = [40, 240], COST_MAX_TIMES = 12
-const columnsCostRow = { id: 'columns-cost', group: 'field-columns', show: 'aligned', what: `水平欄位組從 ${COST_ROWS.join(' 列到 ')} 列,算樣式的時間照列數增加,不照平方`, run: async ({ page }) => {
-  const cdp = await page.context().newCDPSession(page); await cdp.send('Performance.enable')
-  const spent = async () => (await cdp.send('Performance.getMetrics')).metrics.find(({ name }) => name === 'RecalcStyleDuration').value * 1000
-  const least = COST_ROWS.map(() => Infinity)
-  // 兩個列數輪流量(別支剛好在忙的那一段兩邊都碰到);量滿 7 輪還超過上限就再量到 40 輪:忙只會讓時間變多、不會變少,真的照平方時最少的那一次也降不下來
-  for (let round = 0; round < 40 && (round < 7 || least[1] / least[0] > COST_MAX_TIMES); round++) {
-    for (const [at, rows] of COST_ROWS.entries()) {
-      const before = await spent()
-      const merged = await page.evaluate((rows) => {
-        const box = document.createElement('div')
-        box.innerHTML = `<div data-field-group data-field-columns="">${'<div data-field-label-auto class="grid"><span data-field-slot="label">名稱</span><div data-field-slot="control">值</div></div>'.repeat(rows)}</div>`
-        document.body.append(box); box.getBoundingClientRect(); return getComputedStyle(box.firstChild).display === 'grid'
-      }, rows)
-      least[at] = Math.min(least[at], await spent() - before)
-      await page.evaluate(() => { document.body.lastElementChild.remove(); document.body.getBoundingClientRect() })
-      if (!merged) throw new InstrumentError('columns-cost:量的那一組沒有合成兩欄,量到的不是這條樣式')
-    }
+const columnsCostRow = { id: 'columns-cost', group: 'field-columns', show: 'aligned', what: `水平欄位組從 ${COST_ROWS.join(' 列到 ')} 列,判「合不合併」要掃過的列數照列數增加,不照平方`, run: async ({ page }) => {
+  const browser = page.context().browser(), looks = []
+  for (const rows of COST_ROWS) {
+    await browser.startTracing(page, { categories: ['disabled-by-default-blink.debug'] })
+    const merged = await page.evaluate((rows) => {
+      const box = document.createElement('div')
+      box.innerHTML = `<div data-field-group data-field-columns="">${'<div data-field-label-auto class="grid"><span data-field-slot="label">名稱</span><div data-field-slot="control">值</div></div>'.repeat(rows)}</div>`
+      document.body.append(box); box.getBoundingClientRect(); return getComputedStyle(box.firstChild).display === 'grid'
+    }, rows)
+    // 瀏覽器自己記的:每條樣式試了幾次、其中幾次沒看條件就先篩掉
+    const tried = JSON.parse(String(await browser.stopTracing())).traceEvents.filter((e) => e.name === 'SelectorStats').flatMap((e) => e.args.selector_stats.selector_timings).filter((one) => one.selector.includes(':has('))
+    // 只算 :has() 掛在這一組或更外層的:看一次就要掃過整組。掛在列上的只掃自己那一列;讀不出掛在誰身上的照算
+    // 拿掉之後先讓瀏覽器算完,不然那一次重算會記進下一輪
+    const wide = await page.evaluate((texts) => { const box = document.body.lastElementChild, on = texts.map((text) => { try { return box.firstChild.closest(text.slice(0, text.indexOf(':has(')) || '*') !== null } catch { return true } }); box.remove(); document.body.getBoundingClientRect(); return on }, tried.map((one) => one.selector))
+    if (!merged) throw new InstrumentError('columns-cost:量的那一組沒有合成兩欄,量到的不是這條樣式')
+    looks.push(tried.reduce((sum, one, at) => sum + (wide[at] ? one.match_attempts - one.fast_reject_count : 0), 0))
   }
-  await cdp.detach()
-  const times = least[1] / least[0]
-  return [times <= COST_MAX_TIMES, `${least.map((ms) => ms.toFixed(1)).join(' → ')} 毫秒,${times.toFixed(1)} 倍(最多 ${COST_MAX_TIMES})`]
+  if (!looks.every((n) => n > 0)) throw new InstrumentError(`columns-cost:瀏覽器沒有記到這一組的 :has() 被看過(${looks.join('、')} 次)`)
+  const scanned = looks.map((n, at) => n * COST_ROWS[at]), times = scanned[1] / scanned[0]
+  return [times <= COST_MAX_TIMES, `看了 ${looks.join(' → ')} 次、掃過 ${scanned.join(' → ')} 列,${times.toFixed(1)} 倍(最多 ${COST_MAX_TIMES})`]
 } }
 /** 「這一組要合成兩欄」的整個條件,弄壞對照照抄 */
 const mergedSelector = () => { const hit = /^ {2}(\[data-field-columns\]:has\(.+) \{$/m.exec(readFileSync(resolve(dsSourceDir(REPO_ROOT), 'components/Field/field.css'), 'utf8')); if (!hit) throw new InstrumentError('columns-cost:field.css 裡找不到合成兩欄的條件'); return hit[1] }
@@ -276,6 +275,6 @@ process.exitCode = await runSourceRows({
     { id: 'columns-asked-per-row', group: 'field-columns', what: '條件寫在每一個小孩身上(修前)', red: ['columns-cost'], css: `\n${mergedSelector()} > * { order: 0; }\n` },
     { id: 'columns-group-reads-own', group: 'field-columns', what: '內層的組拿自己設的值決定在外層佔幾欄:外層被產品排成兩欄時各佔一整排', red: ['columns-group'], css: '\n[data-field-columns] > [data-field-group] { grid-column: var(--group-span, auto); }\n' },
     { id: 'columns-css-blind', group: 'field-columns', what: '樣式不接住看不到 class 的那一種', red: ['columns-hidden'],
-      css: '\n[data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; column-gap: 12px !important; } [data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) > * { grid-column: 1 / -1; }\n' },
+      css: '\n[data-field-columns]:has(> :is(.basis-40, .absolute, .contents)) { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; column-gap: 12px !important; --group-span: 1 / -1; }\n' },
   ],
 })
