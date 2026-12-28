@@ -14,7 +14,9 @@
  * ── 做法 ─────────────────────────────────────────────────────────────
  * 在別人要拿焦點**之前**先請清單把焦點還回去(`handBackToastFocus`:讓清單裡握著焦點的那一顆失焦,sonner 照自己的規則還給進來之前的元素、
  * 把紀錄清掉),之後的焦點移動就與清單無關。不改寫 sonner 的 `onBlur`(攔掉它,清單會一直以為焦點還在裡面,卸載時再搶一次)。
- * 三個時機:按動作鈕 / × 的那一刻(`components/Toast/toast.tsx`)、指標按在清單外面(同檔 `Toaster`)、
+ * 進清單之前焦點在選單、小面板、下拉清單裡的,那一層跟著收掉,sonner 記的那一顆就不在了 → DS 自己另外記一份、跟浮層收起用同一套還法
+ *(`rememberToastFocusOrigin`,2026-12-28;修前焦點掉到 body)。握著焦點的那一則時間到自己消失也一樣(`handBackFocusOfLeavingToast`)。
+ * 還的時機:按動作鈕 / × 的那一刻(`components/Toast/toast.tsx`)、指標按在清單外面(同檔 `Toaster`)、
  * 經 `captureFocusOrigin` 的浮層(Dialog、Sheet、FileViewer、Popover 等;選單與下拉不經它)開啟前記開啟者
  * (`lib/overlay-focus-return.ts` `captureFocusOrigin` —— 記到的因此是頁面上的元素,不是等一下就消失的通知按鈕,關閉後才還得回去)。
  *
@@ -49,12 +51,35 @@ export const isHandingBackToastFocus = (): boolean => handingBack
 /** @internal 在通知清單裡(`lib/overlay-focus-return.ts` 找落點時不算通知) */
 export const inToastList = (target: EventTarget | null): boolean => target instanceof Element && !!target.closest(TOAST_LIST_SELECTOR)
 
+/** 焦點離開清單時還回去的那一步(進清單時記的);沒有 = 進來之前焦點不在任何一顆上 */
+let giveBack: (() => void) | null = null
+
 /** 焦點若在通知清單裡,先還給進清單之前的元素;不在就什麼都不做。 */
 export function handBackToastFocus(doc: Document = document): void {
   const active = doc.activeElement
   if (!(active instanceof HTMLElement) || !inToastList(active)) return
+  const back = giveBack // 失焦的那一下就清掉了,先拿
   handingBack = true
-  try { active.blur() } finally { handingBack = false }
+  try {
+    active.blur()
+    // sonner 記的是那一刻握著焦點的元素:它在小面板裡的話已經跟著收掉,還不回去
+    back?.()
+  } finally { handingBack = false }
+}
+
+/** 握著焦點的那一則自己消失(時間到)→ 同樣還回去。它從畫面拿掉的那一刻呼叫,節點還在;拿掉之後才還。 */
+export function handBackFocusOfLeavingToast(item: Element): void {
+  const back = item.contains(item.ownerDocument.activeElement) && giveBack // 拿掉的那一下就清掉了,先拿
+  if (back) queueMicrotask(() => { if (!item.isConnected) back() }) // 還在 = 嚴格模式的模擬卸載
+}
+
+/** 焦點進清單的那一刻記下還給誰。`returnerTo` = `lib/overlay-focus-return.ts` 同名那一支(那一檔用到本檔,由呼叫端給,不互相 import;只給它「在不在清單裡」,不給清單本身)。回傳解除函式。 */
+export function rememberToastFocusOrigin(returnerTo: (related: EventTarget | null, list: Pick<Node, 'contains'>) => (() => void) | null, doc: Document = document): () => void {
+  const onFocusIn = ({ target, relatedTarget }: FocusEvent) => {
+    if (inToastList(target)) giveBack = returnerTo(relatedTarget, { contains: inToastList }) ?? giveBack
+  }
+  doc.addEventListener('focusin', onFocusIn, { capture: true })
+  return () => doc.removeEventListener('focusin', onFocusIn, { capture: true })
 }
 
 /** 指標按在清單外面、焦點還在清單裡 → 先還,再讓瀏覽器把焦點交給被按的那一格。回傳解除函式。 */
@@ -74,6 +99,7 @@ export function collapseToastListOnFocusLeave(doc: Document = document): () => v
     if (!(event.target instanceof Element) || !inToastList(event.target) || inToastList(event.relatedTarget)) return
     // 切到別的視窗也會收到,那時焦點還在它身上,沒有離開;不往下傳,sonner 才不會把焦點搬走(搬走後切回來就一直留著)
     if (doc.activeElement === event.target) { event.stopPropagation(); return }
+    giveBack = null
     if (inToastList(Array.from(doc.querySelectorAll(':hover')).pop() ?? null)) return
     event.target.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: event.target.closest('section') }))
   }

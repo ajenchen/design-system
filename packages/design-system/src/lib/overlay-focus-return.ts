@@ -375,8 +375,15 @@ function landingNear(opener: HTMLElement, asked: ReadonlySet<Element> = new Set(
   return stations.find(isAhead) ?? stations.pop() ?? (canTakeFocus(layer) ? layer : null)
 }
 
-/** 焦點進到一塊裡的那一下,它是從哪一顆來的(浮層與 `useFocusLayer` 共用);之前沒有焦點 → null */
-const cameFrom = (event: React.FocusEvent): HTMLElement | null => (event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null)
+/**
+ * 焦點進到 `layer` 裡的那一下,它是從哪一顆來的(浮層、`useFocusLayer`、通知、右下角的導覽卡共用);之前沒有焦點 → null。
+ * 滑鼠按進來時,選單、小面板在按下的同一刻就收掉,焦點先掉到 body,focus 事件的 `relatedTarget` 是空的 → 用按下那一刻握著焦點的那一顆(2026-12-28)。
+ */
+function cameFrom(related: EventTarget | null, layer: Pick<Node, 'contains'>): HTMLElement | null {
+  const { target, focus } = getLastUserInput()
+  const from = related ?? (focus && layer.contains(target as Element) ? focus : null)
+  return from instanceof HTMLElement && from !== from.ownerDocument.body ? from : null
+}
 
 /** 進來之前沒有焦點、由元件自己猜從哪裡來的那幾塊(`BulkActionBar`) */
 const guessedOrigins = new WeakSet<Element>()
@@ -462,14 +469,14 @@ export function useFocusLayer<T extends HTMLElement>(ref: ComposableRef<T>, onFo
     onFocusCapture: (event: React.FocusEvent<T>, guess?: HTMLElement | null) => {
       onFocusCapture?.(event)
       const layer = event.currentTarget
-      const from = cameFrom(event) ?? guess ?? null
+      const from = cameFrom(event.relatedTarget, layer) ?? guess ?? null
       if (from ? restingFocusOf(from, layer) : layerOpeners.has(layer)) return // from = null 又記過了:切走視窗再切回來
       const overlay = overlayAround(layer)
       const opener = overlay ? (restingFocusOf(from, overlay)?.element ?? overlay) : persistentOpenerOf(from)
       if (!opener) return
       rememberPlace(opener)
       layerOpeners.set(layer, [{ el: opener, layer: null }])
-      guessedOrigins[guess ? 'add' : 'delete'](layer)
+      guessedOrigins[guess && from === guess ? 'add' : 'delete'](layer)
     },
   }
 }
@@ -515,7 +522,7 @@ export function useTriggerlessFocusReturn(modal: boolean): {
       consumer?.(event)
       const content = event.currentTarget
       if (inputAtOpen.has(content) || !content.contains(event.target)) return // 這一次打開已經記過(每次打開都是新的節點)
-      record(content, cameFrom(event))
+      record(content, cameFrom(event.relatedTarget, content))
     },
     onCloseAutoFocus: (event) => {
       // 不在這裡清掉:modal 收起那一刻若沒還成,卸載時會再呼叫一次(useExitStartFocusReturn 的 (2));下一次開啟時 onOpenAutoFocus 會重記
@@ -713,6 +720,28 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   event.preventDefault()
   if (byPointer && !pointerInside && !modal) return // 非 modal、按在外面收起:不搶
   giveBack(target)
+}
+
+/**
+ * @internal 焦點進到一塊自己會消失、又不是從頁面上哪一顆開出來的東西裡(通知、右下角的導覽卡)→ 之後還給誰;從它自己裡面移動、或之前沒有焦點 → null。
+ * 從會跟著收掉的選單 / 小面板裡進來 → 那一層的觸發鈕;連位置一起記,之後不見了才找得到原來位置的下一站。
+ */
+export function openerFrom(related: EventTarget | null, layer: Pick<Node, 'contains'>): HTMLElement | null {
+  const from = cameFrom(related, layer)
+  const opener = from && !layer.contains(from) ? persistentOpenerOf(from) : null
+  rememberPlace(opener)
+  return opener
+}
+
+/** @internal 通知清單用(`lib/toast-focus.ts`):同上,回傳「還回去」那一步(還法就是 `returnFocusToOpener`)。 */
+export function returnerTo(related: EventTarget | null, list: Pick<Node, 'contains'>): (() => void) | null {
+  const opener = openerFrom(related, list)
+  return opener && (() => {
+    // 按在通知上時,小面板要到放開才收;sonner 這時已經把焦點還進還沒收的那一層裡 → 先拿掉,不然下面會當成「被別處接走」
+    const now = opener.ownerDocument.activeElement
+    if (now instanceof HTMLElement && now !== opener && persistentOpenerOf(now) === opener) now.blur()
+    returnFocusToOpener(new Event('ds.toastLeave', { cancelable: true }), opener, { noTrigger: true, modal: true })
+  })
 }
 
 /** @internal 一層浮層還焦點的那一步,派在它的內容根上(不冒泡):收起那一刻(下方 `useExitStartFocusReturn`);沒有收起動畫時是 Radix 卸載那一次。派的那一處直接寫名字、由型別對著這份名單:另立常數會讓每個用到浮層的入口多約 17 位元組。 */

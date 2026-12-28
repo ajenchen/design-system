@@ -26,7 +26,7 @@ import { useOncePer } from '@/design-system/hooks/use-once-per'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
 import { useOverlayAnchorRegistry } from '@/design-system/lib/overlay-density'
 import { useEscapeRegion } from '@/design-system/lib/overlay-escape'
-import { isFocusLost, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
+import { isFocusLost, openerFrom, returnFocusToOpener } from '@/design-system/lib/overlay-focus-return'
 import { viewportOf } from '@/design-system/lib/overlay-placement'
 import { useI18n, resolveI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { formatCount } from '@/design-system/lib/format-count'
@@ -482,9 +482,7 @@ const Coachmark = React.forwardRef<HTMLDivElement, CoachmarkProps>(
               {...surfaceProps}
               onFocus={(e) => {
                 // 從卡片外面進來(熱鍵 / Tab / 點):記下從哪裡來,關閉時還給它
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  openerRef.current = e.relatedTarget instanceof HTMLElement ? e.relatedTarget : null
-                }
+                openerRef.current = openerFrom(e.relatedTarget, e.currentTarget) ?? openerRef.current
                 onFocus?.(e)
               }}
               style={{
