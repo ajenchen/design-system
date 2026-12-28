@@ -712,6 +712,21 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       [getNodeInfo]
     )
 
+    // 拿起那一刻:被拖的那一項,後面接它的每一層上層(由近到遠)
+    const pickedUpRef = React.useRef<NodeInfo[]>([])
+    // 同 getNodeInfo,多認一種:拖著的那一項因為上層收起來而沒畫(停住自動展開了別的、產品又一次只開一個)—— 資料還在,照拿起時記下的。
+    // 跟「被刪掉」的分法:往上找還畫著的最近一層,收著 = 只是藏起來;展開著卻沒有它 = 被刪掉了
+    const getDragInfo = React.useCallback(
+      (id: string): NodeInfo | undefined => {
+        const now = getNodeInfo(id)
+        const [picked, ...parents] = pickedUpRef.current
+        if (now || picked?.id !== id) return now
+        const nearest = parents.find((parent) => getNodeInfo(parent.id))
+        return nearest && !expandedIds.has(nearest.id) ? picked : undefined
+      },
+      [expandedIds, getNodeInfo]
+    )
+
     const sensors = useSensors(
       // 2026-09-07:5 → DRAG_ACTIVATION_DISTANCE_PX(8)。全 DS 原本三個值(8/5/8)加一處沒設,
       // 收斂到單一來源;8 是原本的多數,其中 AgentFab 那個 8 還是 user 實際用過調出來的。
@@ -719,9 +734,11 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     )
 
     const handleDragStart = React.useCallback((event: DragStartEvent) => {
+      pickedUpRef.current = []
+      for (let info = getNodeInfo(String(event.active.id)); info; info = info.parentId === null ? undefined : getNodeInfo(info.parentId)) pickedUpRef.current.push(info)
       setDraggingId(String(event.active.id))
       dragRelease.dragStarted()
-    }, [dragRelease])
+    }, [dragRelease, getNodeInfo])
 
     // 落點 = 畫面上指標底下那一列(BL-178,同 DataTable 列重排 BL-177 的做法)。dnd-kit 預設只比矩形相交、不看裁切:
     // 樹放在會捲動的容器裡、拖出容器下緣時,指示線與落點會落在被裁掉、看不到的那一列。
@@ -767,8 +784,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       // 2026-07-14 R6 descendant guard:over 是 active 自己「或其子樹內節點」→ 無效目標,
       // 不設 dropTarget(拖 folder 進自己子樹會發出非法 TreeDragEndEvent;guard SSOT = isInSubtree,
       // 鍵盤 reorder 路徑共用同一 helper)。
-      // 拖到一半、來源那一列已不在樹上(別人刪了它)→ 哪裡都不是落點
-      if (!over || !getNodeInfo(String(active.id)) || isInSubtree(String(over.id), String(active.id))) {
+      // 拖到一半、來源那一項被刪掉了 → 哪裡都不是落點
+      if (!over || !getDragInfo(String(active.id)) || isInSubtree(String(over.id), String(active.id))) {
         cancelAutoExpand()
         setDropTarget(null)
         return
@@ -859,7 +876,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       } else {
         cancelAutoExpand()
       }
-    }, [cancelAutoExpand, expandedIds, getNodeInfo, isInSubtree, size])
+    }, [cancelAutoExpand, expandedIds, getDragInfo, isInSubtree, size])
 
     const dropTargetRef = useLatest(dropTarget)
 
@@ -883,11 +900,11 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     const parentIdOf = React.useCallback((id: string): string | null =>
       treeRef.current?.querySelector<HTMLElement>(`[data-tree-id="${attrValue(id)}"]`)?.dataset.treeParentId || null, [])
     const dragItemInfo = React.useCallback((id: string): DragItemInfo => {
-      const info = getNodeInfo(id)
+      const info = getDragInfo(id)
       const text = typeof info?.label === 'string' ? info.label : treeRef.current?.querySelector<HTMLElement>(rowSelector(id))?.textContent?.trim()
       const index = openSiblingIds(parentIdOf(id)).indexOf(id)
       return { name: text || undefined, position: index >= 0 ? index + 1 : undefined }
-    }, [getNodeInfo, openSiblingIds, parentIdOf])
+    }, [getDragInfo, openSiblingIds, parentIdOf])
     // 放下後的位置(同鍵盤重排 `movedIndex` 的算法:拿掉被拖的那一項再插入):before / after = 目標那一層;
     // inside = 接在資料夾子項尾端(consumer 對 inside 的慣例,同鍵盤重排「移入」);資料夾收合時子項沒掛上、算不出來 → 不給位置。
     const treeDropPlacement = React.useCallback((sourceId: string, dt: { id: string; position: TreeDropPosition }): { position?: number; count?: number } => {
@@ -907,10 +924,10 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
     // 跟原本的父項相同(同一層裡重排)→ 不給;變成最外層 → `parent: null`(念「到最上層」)
     const treeDropDestination = React.useCallback((sourceId: string, dt: { id: string; position: TreeDropPosition }): DragOutcome['destination'] => {
       const nextParent = dt.position === 'inside' ? dt.id : parentIdOf(dt.id)
-      if (nextParent === parentIdOf(sourceId)) return undefined
+      if (nextParent === (getDragInfo(sourceId)?.parentId ?? null)) return undefined
       if (nextParent === null) return { parent: null }
       return { parent: { name: dragItemInfo(nextParent).name } }
-    }, [parentIdOf, dragItemInfo])
+    }, [parentIdOf, dragItemInfo, getDragInfo])
     React.useInsertionEffect(() => {
       staysInPlaceRef.current = (sourceId, dt) => {
         // 已經畫著線的落點上一次判過了:每一步移動都會問,不必每次重掃整棵樹
@@ -930,8 +947,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       const { active, over } = event
       const dt = dropTargetRef.current
       // descendant guard 同 handleDragOver(dt 已由 dragOver guard 保證為 null,此為 belt-and-braces)
-      // 來源那一列已不在樹上 → 不發事件、念「未變更順序」;指標停著沒動時 handleDragOver 不會再跑,這裡也要看
-      if (over && getNodeInfo(String(active.id)) && !isInSubtree(String(over.id), String(active.id)) && dt) {
+      // 來源那一項被刪掉了 → 不發事件、念「未變更順序」;指標停著沒動時 handleDragOver 不會再跑,這裡也要看
+      if (over && getDragInfo(String(active.id)) && !isInSubtree(String(over.id), String(active.id)) && dt) {
         dragOutcomeRef.current = { kind: 'item', name: dragItemInfo(String(active.id)).name, destination: treeDropDestination(String(active.id), dt), ...treeDropPlacement(String(active.id), dt) }
         onDragEndProp?.({
           sourceId: String(active.id),
@@ -942,7 +959,7 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
       setDraggingId(null)
       setDropTarget(null)
-    }, [cancelAutoExpand, onDragEndProp, getNodeInfo, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination, dropTargetRef])
+    }, [cancelAutoExpand, onDragEndProp, getDragInfo, isInSubtree, dragItemInfo, treeDropPlacement, treeDropDestination, dropTargetRef])
 
     const handleDragCancel = React.useCallback(() => {
       cancelAutoExpand()
@@ -1495,8 +1512,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
             // (tokens/elevation/elevation.spec.md「疊放順序」第 10 列)。
             <DragOverlayPortal dropAnimation={null}>
               {draggingId ? (() => {
-                const info = getNodeInfo(draggingId)
-                if (!info) return null // 來源那一列已不在樹上:拖影跟著收,不露出 id
+                const info = getDragInfo(draggingId)
+                if (!info) return null // 來源那一項被刪掉了:拖影跟著收,不露出 id
                 const IconComp = info.icon
                 return (
                   <div ref={dragGhostRef} className={cn(

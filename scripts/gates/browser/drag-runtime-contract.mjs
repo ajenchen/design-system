@@ -10,7 +10,7 @@
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`draggable` prop 啟用後整列可拖(無 grip handle,整列就是把手),`PointerSensor` 移動超過 `lib/drag-visual.ts` 的 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳,區分 click / drag。」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「**落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「位置隨指標每一步重算,指示線、播報、`onDragEnd` 三者同一個目標(BL-178)」
-// @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「**拖到一半、來源那一列不見了**(別人刪了它)→ 不搬:不發事件」
+// @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「**拖到一半、來源那一項被刪掉了**(別人刪了它)→ 不搬:不發事件、念「未變更順序」,拖影與指示線跟著收(同 `SortableList`、DataTable)。只是它的資料夾收起來(停住自動展開了別的、產品又一次只開一個)不算,照樣搬」
 // @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#A11y 預設 「| 空白鍵 / `Enter` | 把手 | 提起(抓取模式)→ `↑` `↓` 按一下移一格(要捲動才到得了的也是;跳過鎖定的列)→ 空白鍵 / `Enter` 放下;`Esc` 取消(drag-canonical.md invariant 7「小型可排序清單的把手」列) |」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**拖曳中的 `Esc` 只取消拖曳,不關外層浮層、不動容器自己的 `Esc`**」
 // @implements packages/design-system/src/patterns/resize-handle/resize-handle.spec.md#a11y 「拖到一半按 `Esc` = 取消:回到開始拖的尺寸、不發 `onValueCommit`,外層浮層不關;放開前再移也不動」
@@ -65,7 +65,7 @@
 //
 //   (C10) **拖到一半、來源那一列被拿掉 → 不搬**(tree-view.spec.md「Drag and Drop」):別人刪了它、放開時還通知產品搬一筆不存在的,拖影也改寫成內部編號。
 //        修前樹兩樣都有;SortableList 與 DataTable 本來就不搬。真滑鼠拖樹的一列、從外面拿掉它、放開,看送出什麼、念什麼、拖影與落點線收了沒;
-//        同一趟帶「來源還在」那一格(照樣搬一次)與對照組(GONE_MUTANTS)。同 C3b 用 DS 原始碼現場打包。
+//        同一趟帶「來源還在」與「只是資料夾收起來」(照樣搬一次)那幾格,以及對照組(GONE_MUTANTS)。同 C3b 用 DS 原始碼現場打包。
 //
 //   (C2b) **拖進另一個資料夾要念那個資料夾**(2026-12-03,BL-184):TreeView 最外層的一項拖進展開的資料夾,
 //        放下句 =「已移動項目『Settings』到『Docs』底下，第 3 項，共 3 項」(DragOutcome.destination 的 `{ parent }`;tree-view.tsx treeDropDestination;
@@ -264,6 +264,17 @@ function GoneTree() {
   window.__remove = (name) => setNames((prev) => prev.filter((n) => n !== name))
   return <div style={{ width: 280 }}><TreeView aria-label="專案文件" draggable onDragEnd={(e) => window.__reorders.push(e.sourceId + ' ' + e.position + ' ' + e.targetId)}>{names.map((name) => <TreeItem key={name} id={'node_' + name} label={name} />)}</TreeView></div>
 }
+// 同上,來源在資料夾裡。one = 一次只開一個資料夾(停住自動展開「設計」,「規格」就收起來);window.__fold 從外面收起一個
+function GoneFolders({ one }) {
+  const [open, setOpen] = React.useState(() => new Set(one ? ['node_規格'] : ['node_規格', 'node_設計']))
+  const [names, setNames] = React.useState(['需求規格', '測試計畫'])
+  window.__remove = (name) => setNames((prev) => prev.filter((n) => n !== name))
+  window.__fold = (name) => setOpen((prev) => new Set([...prev].filter((id) => id !== 'node_' + name)))
+  return <div style={{ width: 280 }}><TreeView aria-label="專案文件" draggable expandedIds={open} onExpandedChange={(ids) => setOpen(one ? new Set([...ids].slice(-1)) : ids)} onDragEnd={(e) => window.__reorders.push(e.sourceId + ' ' + e.position + ' ' + e.targetId)}>
+    <TreeItem id="node_設計" label="設計"><TreeItem id="node_首頁稿" label="首頁稿" /></TreeItem>
+    <TreeItem id="node_規格" label="規格">{names.map((name) => <TreeItem key={name} id={'node_' + name} label={name} />)}</TreeItem>
+  </TreeView></div>
+}
 const SCENES = {
   list: () => <Fields names={NAMES} />,
   locked: () => <Fields names={NAMES} locked={['編號']} />,
@@ -282,6 +293,8 @@ const SCENES = {
   'pickup-table': () => <div style={{ paddingLeft: 40 }}><DataTable columns={PICKUP_COLUMNS} data={PICKUP_ROWS} getRowId={rowIdOf} getRowName={rowNameOf} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></div>,
   'pickup-tree': () => <div style={{ width: 280 }}><TreeView aria-label="專案文件" draggable onDragEnd={noop}>{['需求', '設計', '上線'].map((name) => <TreeItem key={name} id={'node_' + name} label={name} />)}</TreeView></div>,
   'gone-tree': () => <GoneTree />,
+  'gone-folders': () => <GoneFolders />,
+  'gone-one-open': () => <GoneFolders one />,
   wide: () => <div style={{ width: 600 }}><SmallTable initial={WIDE_TABLE_IDS} initialPins={NO_PINS} /></div>,
 }
 function Root() {
@@ -601,11 +614,17 @@ const GONE_ROWS = [
   { id: 'gone-row-changes', what: '來源不見,底下的列往上補', from: '需求', to: '上線', gone: true },
   { id: 'gone-same-row', what: '來源不見,底下還是同一列、指標沒動', from: '驗收', to: '需求', gone: true, held: true },
   { id: 'gone-then-move', what: '來源不見之後指標又動了', from: '驗收', to: '需求', gone: true, move: true },
+  { id: 'gone-in-folder', what: '來源不見,它的資料夾還開著', scene: 'gone-folders', from: '需求規格', to: '首頁稿', gone: true, move: true },
+  // 收起來 ≠ 不見:它還在資料裡,照樣搬
+  { id: 'fold-auto', what: '停住自動展開「設計」、一次只開一個資料夾 → 來源的資料夾收起來', scene: 'gone-one-open', from: '需求規格', to: '設計', inside: true, fold: 'auto', sent: ['node_需求規格 inside node_設計'], said: '已移動項目『需求規格』到『設計』底下，第 2 項，共 2 項' },
+  { id: 'fold-outside', what: '來源的資料夾從外面收起來,指標又動了', scene: 'gone-folders', from: '需求規格', to: '首頁稿', fold: 'outside', move: true, sent: ['node_需求規格 after node_首頁稿'], said: '已移動項目『需求規格』到『設計』底下，第 2 項，共 2 項' },
 ]
 const GONE_MUTANTS = [
-  { id: 'end-ignores-gone', what: '放開時不看來源還在不在', rows: ['gone-same-row'], make: pickupMutant(TREE_SOURCE, /if \(over && getNodeInfo\(String\(active\.id\)\) && /, 'if (over && ') },
-  { id: 'over-ignores-gone', what: '拖著時不看來源還在不在(指標一動又畫出落點線)', rows: ['gone-then-move'], make: pickupMutant(TREE_SOURCE, /if \(!over \|\| !getNodeInfo\(String\(active\.id\)\) \|\| /, 'if (!over || ') },
-  { id: 'ghost-shows-id', what: '拖影留著、改寫成內部編號(修前)', rows: ['gone-row-changes', 'gone-then-move'], make: pickupMutant(TREE_SOURCE, /const info = getNodeInfo\(draggingId\)\n\s*if \(!info\) return null/, 'const info: Partial<NodeInfo> = getNodeInfo(draggingId) ?? {}') },
+  { id: 'end-ignores-gone', what: '放開時不看來源還在不在', rows: ['gone-same-row'], make: pickupMutant(TREE_SOURCE, /if \(over && getDragInfo\(String\(active\.id\)\) && /, 'if (over && ') },
+  { id: 'over-ignores-gone', what: '拖著時不看來源還在不在(指標一動又畫出落點線)', rows: ['gone-then-move', 'gone-in-folder'], make: pickupMutant(TREE_SOURCE, /if \(!over \|\| !getDragInfo\(String\(active\.id\)\) \|\| /, 'if (!over || ') },
+  { id: 'ghost-shows-id', what: '拖影留著、改寫成內部編號(修前)', rows: ['gone-row-changes', 'gone-then-move', 'gone-in-folder'], make: pickupMutant(TREE_SOURCE, /const info = getDragInfo\(draggingId\)\n\s*if \(!info\) return null/, 'const info: Partial<NodeInfo> = getDragInfo(draggingId) ?? {}') },
+  { id: 'folded-is-gone', what: '收起來也當成不見', rows: ['fold-auto', 'fold-outside'], make: pickupMutant(TREE_SOURCE, /return nearest && !expandedIds\.has\(nearest\.id\) \? picked : undefined/, 'return undefined') },
+  { id: 'gone-is-folded', what: '資料夾開著卻沒有它,也當成只是收起來', rows: ['gone-in-folder'], make: pickupMutant(TREE_SOURCE, /return nearest && !expandedIds\.has\(nearest\.id\) \? picked : undefined/, 'return nearest ? picked : undefined') },
 ]
 /** 跑指定的格,回 [{ id, what, got, pass }] */
 async function runGone(page, css, mutate) {
@@ -622,15 +641,17 @@ async function runGone(page, css, mutate) {
     for (const row of GONE_ROWS) {
       await page.evaluate(() => { window.__reorders = []; window.__scene(null) })
       await page.waitForSelector('#stage', { state: 'detached' })
-      await page.evaluate(() => window.__scene('gone-tree'))
+      await page.evaluate((scene) => window.__scene(scene), row.scene ?? 'gone-tree')
       await page.waitForSelector('#stage', { timeout: 10_000 })
       await drive.settle()
       const from = await rowOf(row.from).boundingBox(), to = await rowOf(row.to).boundingBox()
-      const x = from.x + 40, y = to.y + to.height - 3
+      const x = (row.inside ? to : from).x + 40, y = row.inside ? to.y + to.height / 2 : to.y + to.height - 3
       await page.mouse.move(x, from.y + from.height / 2); await page.mouse.down()
       await page.mouse.move(x, y, { steps: 8 }); await drive.settle()
       const before = await drawn()
-      if (before.ghost !== row.from || before.lines !== 1) throw new InstrumentError(`${row.id}:拖曳沒有啟動,或沒有畫落點線(${JSON.stringify(before)})`)
+      if (before.ghost !== row.from || before.lines !== (row.inside ? 0 : 1)) throw new InstrumentError(`${row.id}:拖曳沒有啟動,或沒有畫落點線(${JSON.stringify(before)})`)
+      if (row.fold === 'outside') await page.evaluate(() => window.__fold('規格'))
+      if (row.fold) { await rowOf(row.from).waitFor({ state: 'detached' }); await drive.settle() }
       if (row.gone) { await page.evaluate((name) => window.__remove(name), row.from); await rowOf(row.from).waitFor({ state: 'detached' }); await drive.settle() }
       if (row.move) { await page.mouse.move(x + 3, y - 1, { steps: 2 }); await drive.settle() }
       const after = await drawn()
@@ -638,7 +659,7 @@ async function runGone(page, css, mutate) {
       const sent = await page.evaluate(() => window.__reorders)
       const said = await page.evaluate(() => document.querySelector('[data-drag-live-region]')?.textContent.trim() ?? '')
       // 指標停著、底下那一列也沒換 → 沒有新的一步可以重算,拖影與線留到下一步;放開照樣不搬
-      const cleared = !row.gone || row.held || (after.ghost === '' && after.lines === 0)
+      const cleared = row.held || (row.gone ? after.ghost === '' && after.lines === 0 : after.ghost === row.from)
       results.push({ ...row, got: { sent, said, ...after }, pass: cleared && sent.join() === (row.sent ?? []).join() && said === (row.said ?? '未變更順序') })
     }
   } finally { dispose() }
