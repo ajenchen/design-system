@@ -391,7 +391,8 @@ DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const NO_COEXISTENCE: ReturnType<UseCoexist> = { insidePersistent: () => false, keptOverlayShard: { current: null } }
 /** @internal 只給 DS 內部從不並存的對話框(`Dialog` 與這裡都沒傳 `persistentElements`)用:跟 `DialogContent` 同一個主體,只是不帶並存那一套。 */
-export const PlainDialogContent = /* @__PURE__ */ createDialogContent(() => NO_COEXISTENCE, null)
+export const PlainDialogContent: React.ForwardRefExoticComponent<Omit<DialogContentProps, 'persistentElements' | 'maskContainer'> & React.RefAttributes<HTMLDivElement>> =
+  /* @__PURE__ */ createDialogContent(() => NO_COEXISTENCE, null)
 
 // DialogHeader: SurfaceHeader + Close 按鈕(Dialog 特有)
 // Close 靠右由「第一 child flex-1 grow」達成(justify-between 已移除,見 return 註解);Close 用 Radix DialogPrimitive.Close 包裝。
