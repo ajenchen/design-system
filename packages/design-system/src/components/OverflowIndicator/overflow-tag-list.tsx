@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { decideCollapsedCount } from '@/design-system/hooks/use-overflow-items'
 import { focusTargetOutside } from '@/design-system/lib/focus-after-trigger'
-import { layoutBorderBox } from '@/design-system/lib/layout-box'
+import { layoutInlineSize } from '@/design-system/lib/layout-box'
 import { OverflowIndicator, OverflowIndicatorMeasure } from './overflow-indicator'
 
 /** Tag 列的預設間距(px;Combobox 的 Tag 區、唯讀欄位外框與 AgentPanel 附件列都是 4) */
@@ -91,7 +91,7 @@ function tagRoom(list: HTMLElement, container: HTMLElement, totalCount: number, 
       write(totalCount)
     },
     read() {
-      reserveW = reserveEl ? layoutBorderBox(reserveEl).width : 0
+      reserveW = reserveEl ? layoutInlineSize(reserveEl) : 0
       reserve = reserveW > 0 ? gap + reserveW : 0
       // 唯讀、停用箭頭只隔 4px,檢視右邊就是下一個東西:最窄寬要連這一格的留位內距一起算,「+N」才不被裁掉一截、不凸出去
       const { paddingLeft, paddingRight } = getComputedStyle(container)
@@ -101,11 +101,11 @@ function tagRoom(list: HTMLElement, container: HTMLElement, totalCount: number, 
       // 量的是沒有寬上限變數時的寬(Tag 自己的 160px 上限照舊):比可用寬還寬的那顆本來就放不進
       for (let i = 0; i < totalCount; i++) {
         const el = tags[i]
-        const w = el ? layoutBorderBox(el.querySelector<HTMLElement>('[data-tag-root]') ?? el).width : 0
+        const w = el ? layoutInlineSize(el.querySelector<HTMLElement>('[data-tag-root]') ?? el) : 0
         if (el) used.set(el, w)
         prefix.push(prefix[i] + (i > 0 ? gap : 0) + w)
       }
-      plusW.set(totalCount, indicator ? layoutBorderBox(indicator).width : 0)
+      plusW.set(totalCount, indicator ? layoutInlineSize(indicator) : 0)
     },
     // 全部放得下 → 全顯示、不留「+N」的位;否則找最多能放幾顆 c,使「c 顆 Tag + 它自己的『+(總數 − c)』」放得下
     //(**#3 fix 2026-05-04**:含第一顆 —— 一顆自己就太寬時 c = 0,全部進 +N)。
@@ -131,7 +131,7 @@ function tagRoom(list: HTMLElement, container: HTMLElement, totalCount: number, 
       return asked !== null
     },
     readPlus() {
-      if (indicator && asked !== null) plusW.set(asked, layoutBorderBox(indicator).width)
+      if (indicator && asked !== null) plusW.set(asked, layoutInlineSize(indicator))
     },
     fold(count, px) {
       const allCollapsedW = plusWidth(totalCount)

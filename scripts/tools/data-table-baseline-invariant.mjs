@@ -17,10 +17,10 @@
  *     "added": [ { "selector": "[data-…]" | "[aria-hidden].<class>", "change": "…", "reason": "…" } ],
  *     "unwrapped": [ { "child": "[data-…]", "wrapper": "^<外層整串 class 的正規式>$", "change": "…", "reason": "…" } ] }
  * rewrites(選填,2026-12-04)= 寫法換了、畫面不變的機械式替換:比 class / style 前先套在候選那一邊(加 "moved": "to-parent" = 那一段
- * 原封不動搬到爸爸身上,把基準的也搬過去再逐字比);added(選填,2026-12-26)= 候選新加、看不見的裝飾元素,對位置之前先略過,後面的元素才不會全部錯開一格;
+ * 原封不動搬到爸爸身上,把基準的也搬過去再逐字比);added(選填,2026-12-26)= 候選新加、看不見的裝飾元素,對位置之前先略過,後面的元素才不會全部錯開一格(裡面只准是空的,或整塊透明、裡面兩層以內的空 div);
  * unwrapped(選填,2026-12-28)= 反過來,候選拿掉的空外層:基準那一層先拿掉、它的 style 接到裡面那一個身上再逐字比。
  * 這不是放寬:只認登記的那一種(整串 class、裡面只有那一個、沒有自己的字、位置大小完全相同),樣式沒搬過去、差 1px、多拿掉一層都照樣有變
- * (對照組 ⑪–⑳;寫法替換是 ㉑–㉓),其他每一個元素與截圖照比。不登記的話每一張表都變成「有變」,只能逐則宣告,那幾則之後真的改壞反而看不到。
+ * (對照組 ⑪–⑳;寫法替換是 ㉑–㉓,裡面還有空層的裝飾是 ㉔–㉘),其他每一個元素與截圖照比。不登記的話每一張表都變成「有變」,只能逐則宣告,那幾則之後真的改壞反而看不到。
  * 每一條都寫 seenIn = 一定套得到它的那一則的鍵:CI 分六片跑,輪到那一則的那一片判得出「沒套到」(BL-1402);
  * 要 CI 的字型才套得到的再加 "seenOn": "ci"(別台印出來不判)。
  * measured = 那一則量到的數字(元素、位置、class、style 各幾筆不同,像素在哪一塊以內),跟這一次量到的不同就紅(BL-1403);照輸出目錄的
@@ -522,17 +522,22 @@ const signature = (skip, drop) => page.evaluate(([skip, drop]) => {
     const [a, b] = [el, kid].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => v.toFixed(2)).join() })
     return a === b && ![...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
   }
-  /** 新加的裝飾:對讀屏藏起來、裡面沒有東西、不佔位、同一個爸爸底下只有一個;少一條就照樣排進去比 */
+  /** 裡面只有空的 div、最多兩層一顆套一顆、沒有 class,而且整塊透明(沒在捲時的捲軸底片);多一條都不算 */
+  const isBlank = (el, cs, kids = [...el.querySelectorAll('*')]) => kids.length === 0
+    || (cs.opacity === '0' && kids.length <= 2 && kids.every((kid) => kid.tagName === 'DIV' && kid.parentElement.childElementCount === 1 && kid.getAttributeNames().every((name) => name === 'tabindex' || name === 'style')))
+  /** 新加的裝飾:對讀屏藏起來、裡面沒有東西(或只有上面那種空層)、不佔位、同一個爸爸底下只有一個;少一條就照樣排進去比 */
   const isDecor = (el, selector) => {
     const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); const px = (v) => Number.parseFloat(v) || 0
     const takesRoom = !/^(absolute|fixed)$/.test(cs.position) && Math.abs(r.width + px(cs.marginLeft) + px(cs.marginRight)) > 0.01 && Math.abs(r.height + px(cs.marginTop) + px(cs.marginBottom)) > 0.01
-    return el.getAttribute('aria-hidden') === 'true' && !el.childElementCount && !el.textContent.trim() && !takesRoom && [...el.parentElement.children].filter((kid) => kid.matches(selector)).length === 1
+    return el.getAttribute('aria-hidden') === 'true' && isBlank(el, cs) && !el.textContent.trim() && !takesRoom && [...el.parentElement.children].filter((kid) => kid.matches(selector)).length === 1
   }
   for (const root of [...document.body.children].filter((el) => !/^(SCRIPT|STYLE|LINK)$/.test(el.tagName))) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT)
+    let blank = null
     for (let el = root; el; el = walker.nextNode()) {
+      if (blank?.contains(el)) continue
       const extra = skip.findIndex((selector) => el.matches(selector) && isDecor(el, selector))
-      if (extra >= 0) { skipped[extra] += 1; continue }
+      if (extra >= 0) { skipped[extra] += 1; blank = el; continue }
       const shell = drop.findIndex((d) => isShell(el, d))
       if (shell >= 0) { dropped[shell] += 1; at.set(el, at.get(el.parentElement) ?? -1); carried.set(el.firstElementChild, el.getAttribute('style') ?? ''); continue }
       at.set(el, geo.length)
@@ -723,6 +728,8 @@ if (SELF_CHECK) {
   /** 候選那一邊:第一列多這幾個 class */
   const onFirstRow = (...names) => new Function(`document.querySelector('[data-data-table-outer] [role="row"][data-row-index]').classList.add(...${JSON.stringify(names)})`)
   const HIDDEN = '<i aria-hidden="true" data-check-added="" style="position:absolute"></i>'
+  /** 裡面還有兩層空的 div、整塊透明(同捲軸底片);`inner` = 最裡面那一層的屬性,`own` = 外面那一塊另外的樣式 */
+  const LAYERS = (inner = '', own = 'opacity:0') => HIDDEN.replace(/^<i/, '<div').replace('absolute"></i>', `absolute;${own}"><div tabindex="-1"><div${inner}></div></div></div>`)
   const kinds = [
     ['④ 多一個裝飾元素、沒登記(應有變)', { inject: decor(HIDDEN) }, 1],
     ['⑤ 多一個裝飾元素、登記了(應 0)', { added: true, inject: decor(HIDDEN) }, 0],
@@ -744,6 +751,11 @@ if (SELF_CHECK) {
     ['㉑ 換一個 class、沒登記(應有變)', { inject: onFirstRow('check-new') }, 1],
     ['㉒ 換一個 class、登記了寫法替換(應 0)', { renamed: true, inject: onFirstRow('check-new') }, 0],
     ['㉓ 登記了、但同一顆又多換一個別的 class(應有變)', { renamed: true, inject: onFirstRow('check-new', 'check-other') }, 1],
+    ['㉔ 多一塊透明的、裡面兩層空的,沒登記(應有變)', { inject: decor(LAYERS()) }, 1],
+    ['㉕ 多一塊透明的、裡面兩層空的,登記了(應 0)', { added: true, inject: decor(LAYERS()) }, 0],
+    ['㉖ 登記了、但那一塊看得見(應有變)', { added: true, inject: decor(LAYERS('', 'opacity:1')) }, 1],
+    ['㉗ 登記了、但裡面那一層有 class(應有變)', { added: true, inject: decor(LAYERS(' class="check-inner"')) }, 1],
+    ['㉘ 登記了、但裡面多出第三層(應有變)', { added: true, inject: decor(LAYERS().replace('<div></div>', '<div><div></div></div>')) }, 1],
   ]
   let kindsBad = 0
   const mapped = REWRITES.class

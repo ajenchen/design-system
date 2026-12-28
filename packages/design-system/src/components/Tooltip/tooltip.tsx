@@ -68,22 +68,15 @@ const FOCUS_SCROLL_MAX_MS = 1000
 
 /** 目前正在派送的 scroll 事件(全域一份;在任何提示內容掛上 Radix 的監聽之前登記,所以同一次派送裡一定先跑)。 */
 let scrollInDispatch: Event | null = null
-let scrollTrackerInstalled = false
-function installScrollTracker() {
-  if (scrollTrackerInstalled || typeof window === 'undefined') return
-  scrollTrackerInstalled = true
-  window.addEventListener(
-    'scroll',
-    (event) => {
-      scrollInDispatch = event
-      // 監聽器之間會跑 microtask,所以用下一個 task 清(同一次派送的其他監聽器都看得到)
-      window.setTimeout(() => {
-        if (scrollInDispatch === event) scrollInDispatch = null
-      }, 0)
-    },
-    { capture: true, passive: true },
-  )
+function trackScroll(event: Event) {
+  scrollInDispatch = event
+  // 監聽器之間會跑 microtask,所以用下一個 task 清(同一次派送的其他監聽器都看得到)
+  window.setTimeout(() => {
+    if (scrollInDispatch === event) scrollInDispatch = null
+  }, 0)
 }
+/** 每個提示都會叫,全頁只登記得到一份:同一個函式、同樣的 capture,瀏覽器不會登記第二次 */
+const installScrollTracker = () => window.addEventListener('scroll', trackScroll, { capture: true, passive: true })
 
 type FocusScrollGuard = { el: HTMLElement; focusAt: number; lastAt: number } | null
 
@@ -211,11 +204,8 @@ const isEmptyTooltipContent = (children: React.ReactNode): boolean =>
 function shouldKeepOpenThroughFocusScroll(guardRef: React.MutableRefObject<FocusScrollGuard>): boolean {
   const guard = guardRef.current
   const scroll = scrollInDispatch
-  if (!guard || !scroll || typeof document === 'undefined') return false
-  if (document.activeElement !== guard.el) return false
-  const target = scroll.target
-  const contains = target === document || (target instanceof Node && target.contains(guard.el))
-  if (!contains) return false
+  if (!guard || !scroll || document.activeElement !== guard.el) return false
+  if (!(scroll.target instanceof Node && scroll.target.contains(guard.el))) return false
   const now = performance.now()
   if (now - guard.lastAt > FOCUS_SCROLL_IDLE_MS || now - guard.focusAt > FOCUS_SCROLL_MAX_MS) return false
   guard.lastAt = now
@@ -349,18 +339,15 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
  * 為什麼 style 不能比身分:Radix Trigger 外面那層 PopperAnchor 以 asChild(Slot)合併 props,每次重繪都產生新的 style 物件
  *(@radix-ui/react-slot mergeProps:`{ ...slotPropValue, ...childPropValue }`)—— 比身分永遠判成「變了」。
  */
-function sameRelayValue(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true
-  if (!isPlainObject(a) || !isPlainObject(b)) return false
-  const aKeys = Object.keys(a)
-  return aKeys.length === Object.keys(b).length && aKeys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && Object.is(a[key], b[key]))
+const sameRelayValue = (a: unknown, b: unknown): boolean =>
+  Object.is(a, b) || (isPlainObject(a) && isPlainObject(b) && sameEntries(a, b, Object.is))
+/** 兩包鍵一樣多、每一鍵都在另一包而且 `same` */
+function sameEntries(a: RelayProps, b: RelayProps, same: (a: unknown, b: unknown) => boolean): boolean {
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length && keys.every((key) => key in b && same(a[key], b[key]))
 }
-function sameRelayed(prev: Relayed, attrs: RelayProps, handlerKeys: readonly string[]): boolean {
-  if (prev.handlerKeys.join() !== handlerKeys.join()) return false
-  const prevKeys = Object.keys(prev.attrs)
-  const nextKeys = Object.keys(attrs)
-  return prevKeys.length === nextKeys.length && nextKeys.every((key) => sameRelayValue(prev.attrs[key], attrs[key]))
-}
+const sameRelayed = (prev: Relayed, attrs: RelayProps, handlerKeys: readonly string[]): boolean =>
+  prev.handlerKeys.join() === handlerKeys.join() && sameEntries(prev.attrs, attrs, sameRelayValue)
 
 /**
  * Radix Trigger 的落點(2026-12-13,BL-481):不畫任何元素,把 Radix 交給元素的全部 props 與 ref 轉回 TooltipTrigger,

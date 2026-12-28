@@ -102,7 +102,7 @@ import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
 import { gateMetaCommandTargets } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
-import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, runNightlyHarnessMember, selectNightlyHarness, spawnedScripts } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
@@ -1508,6 +1508,52 @@ for (const [list, bad] of [
     assert.equal(none.status, 0, none.stderr)
     assert.doesNotMatch(none.stdout, /::warning|留夜間/)
   })
+  // 分格照 CI 量過的秒數平分:以前照檔名輪流發,重的全落在同一格,撞到 job 上限被取消,最後三支沒跑
+  {
+    const ciJob = ciDoc.jobs['verify-nightly-harness-for-changes']
+    const cells = ciJob.strategy.matrix.shard.length
+    const seconds = JSON.parse(readFileSync(join(ROOT, SECONDS), 'utf8')).seconds
+    // 每格開跑前的準備(取碼、裝依賴、建 lib、裝 Chromium)約 4.5 分,量法見 ci.yml 那個 job 的註解;估時要留三成給機器變慢
+    const PREP_SECONDS = 270
+    const room = ciJob['timeout-minutes'] * 60 * 0.7 - PREP_SECONDS
+    /** 不是剛好出現在一格裡的那幾支 */
+    const notOnce = (all, shards) => all.filter((path) => shards.flat().filter((p) => p === path).length !== 1)
+    const loadOf = (paths, secs) => paths.reduce((sum, path) => sum + (secs[path] ?? Infinity), 0)
+    check('分格:每一格照 CLI 印的名單合起來 = 全部候選,每支剛好一次;對照組:少一支、同一支兩格都有 → 指名它', () => {
+      const listed = (args) => { const r = cli(['--all', '--list', ...args]); assert.equal(r.status, 0, r.stderr); return r.stdout.split('\n').flatMap((l) => /^ {2}▸ (\S+?)〔/.exec(l)?.[1] ?? []) }
+      const all = listed([]), shards = Array.from({ length: cells }, (_, k) => listed([`--shard=${k}/${cells}`]))
+      assert.equal(all.length, realCands.length)
+      assert.deepEqual(notOnce(all, shards), [])
+      assert.ok(shards.every((shard) => shard.length), '有一格是空的')
+      const { shardOf } = nightlyHarnessShards(realCands, cells, seconds)
+      assert.deepEqual(shards, shards.map((_s, k) => realCands.filter((c) => shardOf.get(c) === k).map((c) => c.path)), 'CLI 跑的不是照秒數平分的那一份')
+      const [first, ...rest] = shards
+      assert.deepEqual(notOnce(all, [first.slice(1), ...rest]), [first[0]], '對照組:少一支')
+      assert.deepEqual(notOnce(all, [first, [...rest[0], first[0]], ...rest.slice(1)]), [first[0]], '對照組:兩格都有')
+    })
+    check('分格:一次挑到全部候選,最重的一格加準備也在 job 上限的七成以內;對照組:照檔名輪流發、最久的那一支再慢三成 → 超過', () => {
+      const { shardOf, load } = nightlyHarnessShards(realCands, cells, seconds)
+      assert.equal(shardOf.size, realCands.length)
+      assert.ok(Math.max(...load) <= room, `最重的一格約 ${Math.max(...load)} 秒,放得下的是 ${room} 秒 —— 加格數,或把最久的那一支變快`)
+      const byTurn = Array.from({ length: cells }, (_, k) => loadOf(realCands.filter((_c, i) => i % cells === k).map((c) => c.path), Object.fromEntries(realCands.map((c) => [c.path, seconds[c.path] ?? 0]))))
+      assert.ok(Math.max(...byTurn) > room, `對照組:照檔名輪流發最重的一格 ${Math.max(...byTurn)} 秒,竟然放得下`)
+      const [longest, value] = Object.entries(seconds).sort((a, b) => b[1] - a[1])[0]
+      assert.ok(Math.max(...nightlyHarnessShards(realCands, cells, { ...seconds, [longest]: value * 1.3 }).load) > room, `對照組:${longest} 再慢三成竟然放得下`)
+    })
+    check('分格:每格各自算,同一份候選與秒數得到同一個分法;沒有紀錄的當最久的那一批,不當 0 秒', () => {
+      const of = (n) => [...nightlyHarnessShards(realCands, n, seconds).shardOf].map(([c, k]) => `${c.path}@${k}`)
+      assert.deepEqual(of(cells), of(cells))
+      const { load } = nightlyHarnessShards([{ path: 'new-a.mjs' }, { path: 'new-b.mjs' }, { path: 'light.mjs' }], 2, { 'light.mjs': 1 })
+      assert.deepEqual(load, [UNRECORDED_SECONDS + 1, UNRECORDED_SECONDS])
+    })
+    check('秒數檔:只有現在的候選,每支都是正數;--record 的讀法:同一支取最久的、沒過的不算、不是候選的拿掉、一行都沒有就丟錯', () => {
+      const known = new Set(realCands.map((c) => c.path))
+      assert.deepEqual(Object.entries(seconds).filter(([path, value]) => !known.has(path) || !(value > 0)), [], '過期或不是正數的;重跑 --record')
+      const log = (n) => `2026-01-01T00:00:00Z OK   [1/3] a.mjs(${n}s,exit 0)\nFAIL [2/3] b.mjs(999s,exit 1)\nOK   [3/3] gone.mjs(5s,exit 0)`
+      assert.deepEqual(recordSeconds([log(12.2), log(30.1), log(7)], { 'a.mjs': 80, 'b.mjs': 4, 'old.mjs': 9 }, [{ path: 'a.mjs' }, { path: 'b.mjs' }]), { 'a.mjs': 31, 'b.mjs': 4 })
+      assert.throws(() => recordSeconds(['什麼都沒有'], {}, realCands), /沒有任何一行/)
+    })
+  }
   check('CLI --list 印哪幾段要重跑、哪幾段可以引用:只改待辦 → 瀏覽器段在可以引用那一行;改元件 → 在要重跑那一行、沒有可以引用的', () => {
     const line = (file, head) => { const r = cli([`--files=${file}`, '--list']); assert.equal(r.status, 0, r.stderr); return r.stdout.split('\n').filter((l) => l.startsWith(`  ${head}`)).join('\n') }
     assert.match(line('governance/backlog/items.json', '可以引用'), /browser-1/)

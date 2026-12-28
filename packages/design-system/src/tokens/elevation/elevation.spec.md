@@ -152,7 +152,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 | `components/AgentPanel/agent-panel.tsx` | `PopoverContent` | `align="start"` | 對話紀錄的觸發點是面板頁首左側的標題 → 第 2 條「左側 / 左上」 |
 | `components/AppShell/_board-toolbar.tsx` | `PopoverContent` | `align="end"` ×2 | 篩選、排序在看板工具列右側 → 第 2 條「右側 / 右上」 |
 | `components/AppShell/_demo-helpers.tsx` | `DropdownMenuContent` | `align="start"` | 帳號選單的觸發點在側欄底部(畫面左側)→ 第 2 條「左側 / 左上」 |
-| `components/Breadcrumb/breadcrumb.tsx` | `DropdownMenuContent` | `align="start"` ×2 | 收合的 … 在頁首左側的麵包屑裡 → 第 2 條「左側 / 左上」 |
+| `components/Breadcrumb/breadcrumb.tsx` | `DropdownMenuContent` | `align="start"` | 收合的 … 在頁首左側的麵包屑裡 → 第 2 條「左側 / 左上」 |
 | `components/Calendar/_calendar-demo.tsx` | `DropdownMenuContent` | `align="end"` | 事件詳情頁首右側的更多動作 → 第 2 條「右側 / 右上」 |
 | `components/Calendar/calendar-event-detail.tsx` | `PopoverContent` | `side="right"` `align="start"` | `../../components/Calendar/calendar.spec.md`「事件詳情浮層」位置【DT-DIRECTION(定)】:開在被點那一項右側、上緣對齊(子選單擺法);放不下照第 3 條 |
 | `components/Calendar/calendar-toolbar-overflow.tsx` | `DropdownMenuContent` | `align="end"` | 收合的工具列按鈕在工具列最右 → 第 2 條「右側 / 右上」 |

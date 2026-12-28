@@ -384,7 +384,7 @@ const MUTANTS = [
     what: 'Tooltip 觸發點轉接比 style 只比身分(BL-481 7f4219c2):Slot 每次重繪產生新的 style 物件 → 永遠判成變了、一直重繪',
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['T-trigger-style'],
-    apply: (src) => replaceOnce(src, /  if \(!isPlainObject\(a\) \|\| !isPlainObject\(b\)\) return false\n/, '  return false\n'),
+    apply: (src) => replaceOnce(src, /Object\.is\(a, b\) \|\| \(isPlainObject\(a\) && isPlainObject\(b\) && sameEntries\(a, b, Object\.is\)\)/, 'Object.is(a, b)'),
   },
   {
     id: 'tooltip-relay-updater-replay',

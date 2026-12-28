@@ -2,10 +2,12 @@
 /**
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「第一次畫出來、換資料後選的還是那幾列、已經全選再按 Ctrl+A,都不呼叫 `onSelectionChange`」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「重選目前這一項要不要通知？」
+ * @implements packages/design-system/src/components/Calendar/calendar-parts.spec.md#導覽小月曆 「再點已選的那天照樣交出去(這是「前往那天」,不是選值)」
  * @gate-contract
  *   保證: 沒有變就不通知,真的變了才通知、而且值對。
  *        沒有變就不通知(once-*):資料表第一次畫出來、換資料、已經全選再按 Ctrl+A,不通知選取;欄寬一次調整只通知一次,寬沒變不通知。真的變了的那一次照樣通知,而且值對;產品給的選取有重複的列、產品晚一點才收下,都不會少通知。
  *        單選重選同一項(same-*):不通知,清單、日曆照收,焦點不掉;換別項照送。同一天、同一刻、同一段期間看內容;產品還沒換上時換回來照送;表格格子結束編輯、不送儲存;篩選面板已經填的值還在。
+ *        每次都送的對照:按鈕直接開的清單、選單裡的單選、行事曆的導覽小月曆(前往那天,不是選值)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *   註: 2026-12-28 從 control-value-invariant.mjs 拆出來(那一支在夜間那一格用到單支 180 秒上限的九成)。
@@ -112,6 +114,7 @@ import { Select } from '@/design-system/components/Select/select'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
 import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
+import { CalendarDateNavigator } from '@/design-system/components/Calendar/calendar-date-navigator'
 import { TimePicker } from '@/design-system/components/TimePicker/time-picker'
 import { Rating } from '@/design-system/components/Rating/rating'
 import { Pagination } from '@/design-system/components/Pagination/pagination'
@@ -125,7 +128,7 @@ const w = window as any
 const OPTS = [{ value: '急件', label: '急件' }, { value: '待付款', label: '待付款' }]
 const PEOPLE: any = [{ id: 'u1', name: '林怡君' }, { id: 'u2', name: '陳柏宇' }]
 const VIEWS = ['看板', '清單', '時程', '日曆', '檔案', '報表', '設定']
-const say = (x: any): string => x == null || x === '' ? '清空' : Array.isArray(x) ? x.map(say).join('~') : x.name ?? (x.children ? x.children.map((c: any) => c.field + ' ' + c.op + ' ' + say(c.value)).join() : String(x))
+const say = (x: any): string => x == null || x === '' ? '清空' : x instanceof Date ? x.toLocaleDateString('sv') : Array.isArray(x) ? x.map(say).join('~') : x.name ?? (x.children ? x.children.map((c: any) => c.field + ' ' + c.op + ' ' + say(c.value)).join() : String(x))
 /** late:產品收到先不換上,等 __accept */
 function Hold({ start, late, children }: any) {
   const [value, set] = React.useState(start)
@@ -149,6 +152,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   date: () => <Hold start="2026-05-04T15:30">{(v: any, on: any) => <DatePicker aria-label="到期日" value={v} onChange={on} />}</Hold>,
   confirm: () => <Hold start="2026-05-04">{(v: any, on: any) => <DatePicker aria-label="到期日" needConfirm value={v} onChange={on} />}</Hold>,
   range: () => <Hold start={['2026-05-04T09:30', '2026-05-08T18:00']}>{(v: any, on: any) => <DatePicker.Range aria-label="期間" value={v} onChange={on} />}</Hold>,
+  navigator: () => <Hold start={new Date(2026, 4, 4)}>{(v: any, on: any) => <CalendarDateNavigator referenceDate={v} onReferenceDateChange={on} today={new Date(2026, 4, 20)} />}</Hold>,
   time: () => <Hold start="09:00:30">{(v: any, on: any) => <TimePicker aria-label="時間" value={v} onChange={on} />}</Hold>,
   rating: () => <Hold start={5}>{(v: any, on: any) => <Rating aria-label="評分" value={v} onChange={on} />}</Hold>,
   pages: () => <Hold start={2}>{(v: any, on: any) => <Pagination total={200} page={v} onPageChange={on} pageSize={20} />}</Hold>,
@@ -193,6 +197,7 @@ process.exitCode ||= await runSourceRows({
     sameRow('same-date', 'date', '只選日期的欄位重選同一天,產品給的值帶了時間也算同一天、時間不洗掉;換別天照送', [['重選', '', 0, async (page) => { await click('combobox', '到期日')(page); await onDay(4)(page) }], ['換', '2026-05-06', 0, async (page) => { await click('combobox', '到期日')(page); await onDay(6)(page) }]]),
     sameRow('same-confirm', 'confirm', '要按確定的日期,同一天按確定', [['確定', '', 0, async (page) => { await click('combobox', '到期日')(page); await onDay(4)(page); await click('button', '確定')(page) }]]),
     sameRow('same-range', 'range', '期間重選同一天(兩端比畫面上那一天,帶了時間也一樣)', [['同開始日', '', 0, async (page) => { await page.locator('[data-range-end=start]').click(); await onDay(4)(page) }]]),
+    sameRow('same-navigator', 'navigator', '行事曆左欄的導覽小月曆再點已選的那天,照樣交出去(前往那天,不是選值);點別天也送', [['再點', '2026-05-04', 0, onDay(4)], ['換', '2026-05-06', 0, onDay(6)]]),
     sameRow('same-time', 'time', '不顯示秒的時間重選同一刻、按確定(產品給了秒也算同一刻)', [['確定', '', 0, async (page) => { await click('combobox', '時間')(page); await page.getByRole('option', { name: /^09/ }).first().click(); await click('button', '確定')(page) }]]),
     sameRow('same-rating', 'rating', '已經最高分再按 → 、End', [['→', '', 0, async (page) => { await page.getByRole('slider').focus(); await page.keyboard.press('ArrowRight') }], ['End', '', 0, (page) => page.keyboard.press('End')], ['←', '4', 0, (page) => page.keyboard.press('ArrowLeft')]]),
     sameRow('same-page', 'pages', '頁碼點目前這一頁', [['點這一頁', '', 0, (page) => page.locator('[aria-current=page]').click()], ['點第 3 頁', '3', 0, click('button', /3/, false)]]),
@@ -215,6 +220,7 @@ process.exitCode ||= await runSourceRows({
     { id: 'same-menu-judged', group: 'same', what: '選單的單選只跟畫面上的比 → 產品還沒換上時,換回來的那一下被吃掉', file: 'components/DropdownMenu/dropdown-menu.tsx', red: ['same-sorts', 'same-late-sorts', 'same-two-groups'], apply: (s) => replaceOnce(s, /const DropdownMenuRadioGroup = DropdownMenuPrimitive\.RadioGroup\n/, 'const DropdownMenuRadioGroup = React.forwardRef((props: any, ref: any) => <DropdownMenuPrimitive.RadioGroup ref={ref} {...props} onValueChange={(next: string) => next !== props.value && props.onValueChange?.(next)} />)\n') },
     { id: 'same-forgot', group: 'same', what: '剛送出的記在控件自己身上,選完拆掉就忘了', file: 'hooks/use-pick.ts', red: ['same-late-cells'], apply: (s) => replaceOnce(s, /\(!outer && given\) \|\| pick\.memory/, 'pick.memory') },
     { id: 'same-by-moment', group: 'same', what: '只選日期的也比那一刻(產品給的值帶時間就當成變了,時間被洗掉)', file: 'components/DatePicker/date-picker.tsx', red: ['same-date', 'same-range'], apply: (s) => replaceOnce(s, /!showTime \? 10 : /, '') },
+    { id: 'same-navigator-judged', group: 'same', what: '導覽小月曆再點已選的那天不送', file: 'components/Calendar/calendar-date-navigator.tsx', red: ['same-navigator'], apply: (s) => replaceOnce(s, /onReferenceDateChange\(selectedDate \?\? triggerDate\)/, 'selectedDate && onReferenceDateChange(selectedDate)') },
     { id: 'same-all', group: 'same', what: '一律不通知', file: 'hooks/use-pick.ts', red: ['same-select', 'same-late', 'same-put-back', 'same-cleared', 'same-person', 'same-date', 'same-rating', 'same-page', 'same-tabs', 'same-chips', 'same-late-cells', 'same-cells'], apply: (s) => replaceOnce(s, / {6}send\?\.\(next\)/, '') },
   ],
 })

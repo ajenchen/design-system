@@ -164,6 +164,7 @@ const ROW_IDENTITY_SHAPES = [
   ['自訂格讀過整張表的列,列清單換了就重畫(2026-12-25)', /const tableStale = hit != null && wholeTableStale\(hit\.reads, hit\.rows, rows\)\n\s*if \(hit && depsSame && !tableStale/],
   ['沿用的列記下這一代列清單', /hit\.row = row\n\s*hit\.rows = rows/],
   ['自訂格(cell 函式)拿到的是會記一筆的 context', /<ConsumerCell key=\{consumerCellKey\(template\)\}[^\n]* reads=\{reads\} \/>/],
+  ['純文字的自訂格,字沒變就不重畫(拖外框時每一步整張表都重畫,2026-12-28)', /const CellText = React\.memo\(TruncatedText\)\n[\s\S]*?return <CellText>\{out\}<\/CellText>/],
   ['自訂格(class / memo 元件)拿到的是會記一筆的 context', /flexRender\(template, trackCellContext\(cell\.getContext\(\), \{ current: reads \}\)/],
 ]
 /** 這兩支每一代(列清單換身分)重算一次的 helper 必須讀到的外層變數:少讀一個 = 那件事變了還拿上一代的答案 */
@@ -590,6 +591,7 @@ if (SELFTEST) {
     ['命中時不比第一層欄位值', (t) => t.replace('if (hit && depsSame && !tableStale && (hit.row === row || sameRowData(hit.data, row.original)))', 'if (hit && depsSame && !tableStale)'), '命中時再比第一層欄位值'],
     ['renderRowFresh 自己另掃同層(不收 rowEl 算好的旗標)', (t) => t.replace('renderRowFresh(row, idx, isLast, siblingExpand, reads)', 'renderRowFresh(row, idx, isLast, siblingsCanExpand(row), reads)'), '同一個旗標交給 renderRowFresh'],
     ['讀過整張表的列也照樣沿用(改前)', (t) => t.replace('wholeTableStale(hit.reads, hit.rows, rows)', 'false'), '自訂格讀過整張表的列'],
+    ['純文字的自訂格每次都重畫', (t) => t.replace('<CellText>{out}</CellText>', '<TruncatedText>{out}</TruncatedText>'), '字沒變就不重畫'],
     ['交給 cell 函式時不記', (t) => t.replace(' reads={reads} />', ' reads={{ used: false }} />'), 'cell 函式'],
     ['列清單放回全表依賴(改前)', (t) => t.replace('    cellErrors, onCellCommit, ', '    rows, cellErrors, onCellCommit, '), 'rows:列在 epochDeps'],
     ['siblingsCanExpand 不看列清單換了沒', (t) => t.replace('if (S.rows !== rows || S.epoch !== rowRenderEpoch || S.canExpandFn !== canExpandFn) { S.rows = rows; ', 'if (S.epoch !== rowRenderEpoch || S.canExpandFn !== canExpandFn) { '), 'siblingsCanExpand 沒有讀 rows'],

@@ -16,10 +16,13 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「橫向捲動位置不動(左右兩側都是)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit 「**正在編輯的那一列或那一欄不在表格裡了 = 取消編輯**」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit 「那一列之後回來,編輯框不自己打開、不搶焦點」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit 「焦點去哪照下方「編輯結束後焦點」」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit 「**編輯到一半,那一格變成不能改 = 當場取消編輯**」
 // @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「焦點停在裡面的欄位時,那個欄位收到一次 `onBlur`;要求減少動態、不是 modal、產品自己接焦點時都一樣(AI 推導)。」
 // @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「不是 modal 的對話框、側板等內容拿掉時才還,在那之前焦點留在裡面;一關就離開的話,這時按 `Shift+Tab` 會停在頁面別處(AI 推導,BL-1473)。」
 // @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「React 對跟著內容一起拿掉的欄位不發 `onBlur`,「離開才檢查、才存」的欄位就不會跑。」
+// @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「看不見的那一格留不住焦點 → 先讓欄位收到「離開」,同一刻就卸載」
+// @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「接著按 `Tab`、`Shift+Tab` 從打開它的那一顆往後、往前走」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「出現或拿掉錯誤訊息 → 同一顆(鉛筆、勾選框)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「→ 那一格自己,畫得出焦點框,離開後就不再是停靠點」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡自己能停的東西(人員欄的大頭貼)不搶這一站」
@@ -3618,8 +3621,9 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /\n {2}node\.addEventListener\('animationend', /, '\n  void (') },
   { id: 'closed-declined-untold', group: 'close-each', what: '產品擋掉還焦點時不先離開(修前):焦點跟著內容一起拿掉', file: 'lib/overlay-focus-return.ts', red: ['M-close-tells-left'],
     apply: (src) => replaceOnce(src, /\n {8}leave\(\)\n/, '\n') },
-  { id: 'closed-late-leaves-early', group: 'close-each', what: '不是 modal 的對話框一關就停用、離開:焦點先掉到頁面本身', file: 'lib/overlay-focus-return.ts', red: ['M-close-late-tab', 'M-close-still-hidden'],
-    apply: (src) => replaceOnce(src, /\n {2}node\.addEventListener\('animationend', .*\n/, "\n  new MutationObserver(() => { node.inert = node.dataset.state === 'closed'; if (node.inert) leave() }).observe(node, { attributes: true, attributeFilter: ['data-state'] })\n") },
+  // 收起途中又打開,焦點現在有兩步顧著:沒有提早離開(這一道)、打開時放回裡面(`reopened`;單獨拿掉它由 overlay-nested-dismiss 守)。只弄壞一步,M-close-still-hidden 最後一格不會紅 → 兩步一起拿掉
+  { id: 'closed-late-leaves-early', group: 'close-each', what: '不是 modal 的對話框一關就停用、離開,又打開時也不放回裡面:焦點掉到頁面本身', file: 'lib/overlay-focus-return.ts', red: ['M-close-late-tab', 'M-close-still-hidden'],
+    apply: (src) => replaceOnce(replaceOnce(src, /\n {2}node\.addEventListener\('animationend', .*\n/, "\n  new MutationObserver(() => { node.inert = node.dataset.state === 'closed'; if (node.inert) leave() }).observe(node, { attributes: true, attributeFilter: ['data-state'] })\n"), /\n {4}if \(node\.dataset\.state === 'open'\) reopened\(\)\n/, '\n') },
   { id: 'closed-late-waits-hold', group: 'close-each', what: '減少動態時不是 modal 的對話框也等看不見的那一格(修前):這時按 Tab 從頁尾算起', file: 'lib/overlay-focus-return.ts', red: ['M-close-late-tab'],
     apply: (src) => replaceOnce(src, / \|\| animationName !== 'overlay-hold'\) return/, ' || animationName) return') },
   { id: 'closed-late-waits-timer', group: 'close-each', what: '減少動態時內容當場拿掉、焦點等計時器才還(0.1.0-beta.167):連著按的 Tab 從頁尾算起', file: 'lib/overlay-focus-return.ts', red: ['M-close-late-tab'],
@@ -3630,6 +3634,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /onCloseAutoFocus=\{exitFocus\.onCloseAutoFocus\}/, 'onCloseAutoFocus={handleCloseAutoFocus}') },
   { id: 'closed-hold-seen', group: 'close-each', what: '減少動態時多留的那一格看得見', css: '@keyframes overlay-hold { from, to { opacity: 1 } }', red: ['M-close-still-hidden'] },
   { id: 'closed-hold-in-the-way', group: 'close-each', what: '那一格裡,錨定浮層外面那一層還擋著點擊', css: '[data-radix-popper-content-wrapper] { pointer-events: auto !important }', red: ['M-close-still-hidden'] },
+  { id: 'closed-keeps-esc-layers', group: 'close-each', what: '按 Esc 那一刻開著的浮層直接拿著節點(修前):下一次按 Esc 之前關掉的,連同開它的整張表收不回來', file: 'lib/overlay-escape.ts', red: ['M-close-frees-each'],
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /let openAtPress = new WeakSet<Element>\(\)/, 'let openAtPress: Element[] = []'), /openAtPress\.has\(layer\)/, 'openAtPress.includes(layer)'), /openAtPress = new WeakSet\(openNow\(doc\)\)/, 'openAtPress = openNow(doc)') },
   { id: 'closed-keeps-menu-node', group: 'close-each', what: '選單直接拿著這次掛上的節點(修前)', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['M-close-frees-each'],
     apply: (src) => replaceOnce(src, /new WeakSet<T>\(\)/, 'new Set<T>()') },
   { id: 'closed-keeps-press', group: 'close-each', what: '選單直接拿著最後處理過的那一下事件(修前)', file: 'lib/overlay-early-press.ts', red: ['M-close-frees-each'],

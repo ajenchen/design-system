@@ -136,7 +136,8 @@ try {
     + ':(/t_title/.test(rhq)?"[data-cell-id]{align-items:flex-start!important}[data-cell-id]>span:last-child{align-self:flex-start!important}":"")'
     // ⑲(2026-12-01 驗證必修,I51「置中對靠上逐列等高」):只拿掉置中那個第一行盒(FIRST_LINE_BOX_MIDDLE:self-center + 最小高)的最小高
     //   = 只有自訂文字格的表置中後變矮(md 41 → 39)→「只有自訂文字格」那幾組必紅(驗證者第三輪:帶數字欄的組抓不到這個方向)
-    + '+"[class*=\'self-center\'][class*=\'min-h-[var(--table-first-line)]\']{min-height:0!important}";'
+    //   列自己也有最矮高(2026-12-28 起,欄全部釘住時中間那一區沒有格子可撐),一起拿掉才只剩盒在撐;不加 !important,三區等高寫在列上的行內 min-height 照留
+    + '+"[class*=\'self-center\'][class*=\'min-h-[var(--table-first-line)]\']{min-height:0!important}[data-row-index]{min-height:0}";'
     + 'document.head.appendChild(rhs)}'
     // ⑳(2026-12-01,I51「不寫 = 自動」;預設改回靠上):第一行夾具裡跟內容長、沒寫 verticalAlign 的組,夾具讀到的網址參數補上 verticalAlign:"top"
     //   = 表格把「不寫」當成 top(resolveVerticalAlign(verticalAlign ?? 'top', …) 的樣子,不是用 CSS 仿)→
@@ -216,17 +217,17 @@ try {
     if (hits) { writeFileSync(p, text.replace(MEASURE_BACK_RE, '[].values()')); measureBackHits += hits }
   }
   if (measureBackHits === 0) { console.error('✗ 建置裡找不到 measureKeepingMountedRows 的 elementsCache.values()(壓縮後的寫法變了?)—— ㉒ 打不到,meta-test 無效'); process.exit(1) }
-  // ㉓(2026-12-02,I53 (d)(e);BL-175):列的 ref(data-table.tsx `… ? virtualizer.measureElement : undefined`)
+  // ㉓(2026-12-02,I53 (d)(e);BL-175):列的 ref 裡「節點換了才量」那一次 measureElement(data-table.tsx `elementsCache.get(row.id) !== el`)
   //   前面插一個全域旗標,iframe.html 的聽者在拖曳把手按下到放開 / Esc 之間把旗標打開 = 修前「拖曳中整個略過 measureElement」→
   //   I53「拖曳中往下捲」「拖曳中往上捲」必紅(不是儀器失效)。打中 0 處 = meta-test 無效。
-  //   只認表格自己那一處:壓縮後是 `?x.measureElement:void 0`(直接拿那一支當 ref);虛擬捲動套件自己都是呼叫,不會寫成這樣。
-  const FREEZE_RE = /\?([A-Za-z_$][\w$]*)\.measureElement:void 0/g
+  //   只認表格自己那一處:先比 elementsCache 再量的是列的 ref(BL-1418 起;之前是整支當 ref),虛擬捲動套件自己不這樣寫。
+  const FREEZE_RE = /([A-Za-z_$][\w$]*)\.elementsCache\.get\([A-Za-z_$][\w$]*\.id\)!==([A-Za-z_$][\w$]*)&&\1\.measureElement\(\2\)/g
   let freezeHits = 0
   for (const f of readdirSync(join(copy, 'assets')).filter((n) => n.endsWith('.js'))) {
     const p = join(copy, 'assets', f)
     const text = readFileSync(p, 'utf8')
     const hits = text.match(FREEZE_RE)?.length ?? 0
-    if (hits) { writeFileSync(p, text.replace(FREEZE_RE, '?window.__dtFreeze?void 0:$1.measureElement:void 0')); freezeHits += hits }
+    if (hits) { writeFileSync(p, text.replace(FREEZE_RE, '!window.__dtFreeze&&$&')); freezeHits += hits }
   }
   if (freezeHits === 0) { console.error('✗ 建置裡找不到表格列 ref 的 measureElement 呼叫(原始碼或壓縮後的寫法變了?)—— ㉓ 打不到,meta-test 無效'); process.exit(1) }
   const FREEZE_JS = '<script>document.addEventListener("pointerdown",function(e){var t=e.target;if(t&&t.closest&&t.closest("[data-hover-row-index]"))window.__dtFreeze=true},true);'
@@ -307,7 +308,8 @@ try {
     ['(n)', new RegExp(`==="rejected"&&\\((${ID})\\.current=(${ID})\\)`, 'g'), (_, ref, id) => `==="rejected"&&!(${q28('T13')})&&(${ref}.current=${id})`],
     ['(o)', new RegExp(`!(${ID})&&(${ID})==="row"&&(${ID})!=null&&`, 'g'), (_, over, type, rej) => `!${over}&&${type}==="row"&&(${rej}!=null||${q28('T13out|T13home')})&&`],
     ['(o2)', new RegExp(`onDragCancel:(${ID}),onDragEnd:(${ID})`, 'g'), (_, cancel, end) => `onDragCancel:(${q28('T13esc')}?${end}:${cancel}),onDragEnd:${end}`],
-    ['(p)', new RegExp(`(${ID})&&(${ID})\\?\\2\\(\\1\\.original\\):void 0`, 'g'), (_, row, fn) => `${row}&&${fn}&&!(${q28('T14')})?${fn}(${row}.original):void 0`],
+    ['(p)', new RegExp(`(${ID})=(${ID})\\((${ID})&&\\((${ID})==null\\?void 0:\\4\\(\\3\\.original\\)\\)\\);if\\(\\1\\)return \\1`, 'g'),
+      (_, name, text, row, fn) => `${name}=${text}(${row}&&(${fn}==null||${q28('T14')}?void 0:${fn}(${row}.original)));if(${name})return ${name}`], // 鎖定原因那一處寫法一樣,後面接的是 ??,不打
     ['(q)', new RegExp(`\\[\\.\\.\\.new Set\\((${ID})\\.split\\(" "\\)\\.filter\\(Boolean\\)\\)\\]\\.filter\\((${ID})=>\\2!=="move-to"`, 'g'),
       (_, key, a) => `[...new Set(((${q28('T15only|T15order')})?"up down move-to":${key}).split(" ").filter(Boolean))].filter(${a}=>${a}!=="move-to"`],
     ['(r)', new RegExp(`\\?\\?\\((${ID})&&(${ID})\\.length>0\\?(${ID}):void 0\\)`, 'g'), (_, on, list, auto) => `??(${on}&&(${list}.length>0||${q28('T15none')})?${auto}:void 0)`],

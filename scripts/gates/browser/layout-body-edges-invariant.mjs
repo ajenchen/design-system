@@ -122,6 +122,8 @@
  *         φ 有框區塊自己的控件列(2026-11-29 BL-081,user 定甲;2026-12-03 BL-082 加整頁尺度沒有 footer 一則 = AgentPanel「入口鈕」主內容區):
  *           test-only「對話框 / 浮層裡帶分頁的表格 + footer」(fill / hug 各一)→ 分頁列標 control-row、
  *           底 = tight;刪掉 layoutSpace.css 的 control-row 規則 → 底 48、紅「應 tight」;連標記也拿掉(修前整包)→ 底 48(閘認 control-row 只看標記);
+ *         框外(2026-12-28):只畫到標頭的示意框(Breadcrumb「尺寸對照表」)→ 隔壁那一格不當成它的內容區、不紅;對照組換回不看框的找法 → 紅「底 = 0px」;
+ *           真的對話框(CONTROL_STORY)內容區底部留白弄成 0 → 照樣紅「底 = 0px」;
  *         ψ 頂第一塊是有框的一塊(BL-082 C1):AgentPanel「入口鈕」主內容區(fill、第一個是有框的表格、不寫上內距)→ 頂 loose、綠;--layout-body-start 釘回 tight(修前)→ 紅「應 loose」;
  *         ω 撐滿容器裡的一串條目(BL-082 ③):Dialog「主體放清單」的「通知設定」(三列設定開關、筆距 loose)→ 不認成條目串、照一般元素 48、綠;
  *           同一份量測改用修前判法(開關算動作鈕、列本身的 <label> 不算)→ 認成條目串、紅「應 loose」;撐滿的對話框主體換成三筆「檔名 + 移除鈕」→ 紅「一串同樣的條目…應 tight」,
@@ -317,6 +319,8 @@ const LATE_IMAGE_STORY = 'design-system-components-fileviewer-展示--jira-attac
 const COEXIST_PLAIN_STORY = 'design-system-components-appshell-展示--coexisting-dialog'
 /** --selftest α:同一層疊著兩列 chrome 標頭(action-bar「溢出機制」的「標題列空間不足」:同一寬度上下兩列標題列,BL-183) */
 const STACKED_HEADER_STORY = 'design-system-patterns-action-bar--overflow'
+/** --selftest 框外:對話框標題列只畫到標頭(框裡沒有內容區),後面緊接著別的示意格 */
+const HEADER_ONLY_FRAME_STORY = 'design-system-components-breadcrumb-設計規格--size-matrix'
 /** --selftest 遮罩晚到:一開頁就開著確認對話框、遮罩傳到舞台(body 不收指標),觸發點在遮罩底下 */
 const LATE_MASK_STORY = 'design-system-components-agentpanel-展示--unsaved-changes-guard'
 /** --selftest χ:區間日期浮層一開頁就開著(作用端 = 開始日期);點「結束日期」只換作用端、不開新的 role=dialog */
@@ -2701,6 +2705,23 @@ async function selftestBrowser(browser, server, ex) {
       const ok = !asHeader.length && !nowRed.length && body.length === 1 && bodyRed.some((s) => s.includes('與頂部同值'))
       if (!ok) problems.push(`α @${density}:疊著的兩列標題列應沒有拿 <header> 當容器的列、不紅;第一列後面插一塊 body 應量到、紅「與頂部同值」;實得 ${now.rows.length} 列、拿標頭當容器 ${JSON.stringify(asHeader.map((r) => ({ c: r.containerDesc, bottom: r.bottom })))} 紅 ${JSON.stringify(nowRed)} / 插 body ${JSON.stringify(body.map((r) => ({ c: r.containerDesc, top: r.top, bottom: r.bottom })))} ${JSON.stringify(bodyRed)}`)
       else out(`  ✓ α @${density}:同一寬度上下兩列標題列 → 量到 ${now.rows.length} 個容器、沒有一個是 <header>、不紅;第一列後面插一塊 body → 量到(頂 ${body[0].top} / 底 ${body[0].bottom})、紅「與頂部同值」`)
+    }
+    // 框外(2026-12-28):標頭在自己有框的一層裡、框裡沒有內容區 → 框外的下一塊不是它的內容。對照組把找法換回修前(往上三層、不看框)→ 紅;
+    // 真的對話框照判:內容區底部留白弄成 0 → 紅
+    for (const density of DENSITIES) {
+      const run = (beforeMeasure) => measureStory(page, server.origin, server.notFound, HEADER_ONLY_FRAME_STORY, density, { exSel, triggers: false, explore: false, beforeMeasure })
+      const redOf = (rows) => rows.flatMap((r) => [...judgeRow(r, ex).failures, ...judgeRow(r, ex).instrument])
+      const now = await run(null)
+      const past = await run((p) => p.evaluate(() => {
+        const K = window.__layoutKit
+        K.findBody = (h) => { for (let node = h, up = 0; node && up < 3; node = node.parentElement, up++) { const next = K.nextBlock(node); if (next) return next } return null }
+      }))
+      const flat = findControl(await measureStory(page, server.origin, server.notFound, CONTROL_STORY, density, {
+        exSel, beforeMeasure: (p) => p.addStyleTag({ content: '[role=dialog] [data-layout-body]{padding-bottom:0!important}' }),
+      }))
+      const nowRed = redOf(now.rows), pastRed = redOf(past.rows), flatRed = redOf(flat)
+      if (nowRed.length || pastRed.length !== 1 || !pastRed[0].includes('底 = 0px') || flat.length !== 1 || !flatRed.some((s) => s.includes('底 = 0px'))) problems.push(`框外 @${density}:示意框外的那一格應不紅、換回不看框的找法應紅一筆「底 = 0px」、真的對話框底弄成 0 應紅;實得 ${JSON.stringify(nowRed)} / ${JSON.stringify(pastRed)} / ${JSON.stringify(flatRed)}`)
+      else out(`  ✓ 框外 @${density}:只畫到標頭的示意框 → 隔壁那一格不當成它的內容區、不紅;換回不看框的找法 → 紅「底 = 0px」;真的對話框內容區底弄成 0 → 紅「底 = 0px」`)
     }
     // β3(2026-12-22):同一個字的按鈕有兩顆、一顆被浮層蓋在底下(aria-hidden)→ 取碰得到的那一顆;只有一顆而且被蓋住 → 仍列它,由後面的「點不到」判
     {
