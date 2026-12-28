@@ -1872,13 +1872,19 @@ function More() {
   React.useEffect(() => { const box = document.querySelector('[data-datatable-hscroll]')!, w = window as any; w.__loads = 0; const on = () => { if (busy.current || w.__loads >= 6 || box.scrollHeight - box.clientHeight - box.scrollTop > 2) return; busy.current = true; w.__loads += 1; set((v) => v + 1) }; box.addEventListener('scroll', on); return () => box.removeEventListener('scroll', on) }, [])
   return <Up rowActions={actions} data={React.useMemo(() => Array.from({ length: n }, (_, k) => TALL.map((r: any) => ({ ...r, id: r.id + '-' + k }))).flat(), [n])} />
 }
+// 對話框裡的長表,一開始勾著一列;被要求關掉幾次、還勾著幾列記在 window.__dialog(對話框本身不關,才看得到後面)
+function UpDialog() {
+  const [picked, pick] = React.useState<any>({ mode: 'include', ids: [rowId(TALL[0] as any)] }), [shut, setShut] = React.useState(0)
+  React.useEffect(() => { (window as any).__dialog = '勾 ' + picked.ids.length + '、關 ' + shut }, [picked, shut])
+  return <Dialog open onOpenChange={() => setShut((v) => v + 1)}><DialogContent height="hug"><DialogHeader><DialogTitle>選品項</DialogTitle></DialogHeader><DialogBody><T columns={WRAP} data={TALL} maxHeight={300} pinnedLeftColumns={PINS} selectable selection={picked} onSelectionChange={pick} /></DialogBody></DialogContent></Dialog>
+}
 const CASES: any = {
   cells: () => <Cells />, 'cells-sheet': () => <Cells sheet />, 'cells-all': () => <Cells all />, filters: () => <Filters />, transition: () => <Transition />,
   loading: () => <T columns={PLAIN} data={NONE} loading pagination={{ pageSize: 5 }} />, loaded: () => <T columns={PLAIN} data={R8} pagination={{ pageSize: 5 }} />,
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
   'under-fill': () => <Capped />,
   'jump-wrap': () => <Around><T columns={WRAP} data={TALL} maxHeight={300} /></Around>,
-  'up-left': () => <Up pinnedLeftColumns={PINS} />, 'up-right': () => <Up pinnedRightColumns={PINS_C2} />, 'up-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'up-actions': () => <Up rowActions={actions} />, 'up-more': () => <More />, 'up-pick': () => <Up pinnedLeftColumns={PINS} selectable />, 'up-sheet': () => <Up spreadsheetMode />,
+  'up-left': () => <Up pinnedLeftColumns={PINS} />, 'up-right': () => <Up pinnedRightColumns={PINS_C2} />, 'up-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'up-actions': () => <Up rowActions={actions} />, 'up-more': () => <More />, 'up-pick': () => <Up pinnedLeftColumns={PINS} selectable />, 'up-dialog': () => <UpDialog />, 'up-sheet': () => <Up spreadsheetMode />,
   'again-left': () => <Again pinnedLeftColumns={PINS} />, 'again-right': () => <Again pinnedRightColumns={PINS_C2} />, 'again-both': () => <Again pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-pins': () => <Keep n={28} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-virtual': () => <Keep n={200} />, 'keep-30-flat': () => <Keep n={30} flat />, 'keep-31-flat': () => <Keep n={31} flat />, 'keep-30': () => <Keep n={30} />, 'keep-31': () => <Keep n={31} />, 'keep-30-pins': () => <Keep n={30} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-31-pins': () => <Keep n={31} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-30-pick': () => <Keep n={30} selectable />, 'keep-31-pick': () => <Keep n={31} selectable />, 'keep-virtual-flat': () => <Keep n={200} flat />, 'keep-virtual-pins': () => <Keep n={200} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />,
   'again-virtual': () => <Again n={200} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />,
   'lanes-both': () => <Lanes pinnedLeftColumns={['note']} pinnedRightColumns={['memo']} />, 'lanes-right': () => <Lanes pinnedRightColumns={['memo']} />,
@@ -2417,6 +2423,16 @@ const SOURCE_ROWS = [
       }
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join('、')]
     } },
+  { id: 'Q-root-esc', group: 'jump', show: 'up-dialog', what: '對話框裡可勾選的長表,勾著一列,用滑鼠點釘選欄的格 → 按 End 捲的是這張表;再按 Esc 先清掉勾選,對話框不關',
+    run: async ({ page, d }) => {
+      const at = await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'), b = box.getBoundingClientRect(), r = [...box.querySelectorAll('[data-cell-id$=":c0"]')].map((el) => el.getBoundingClientRect()).find((r) => r.top > b.top + 60 && r.top + 20 < b.bottom); return r && [r.left + 20, r.top + 10] })
+      if (!at || (await page.evaluate(() => window.__dialog)) !== '勾 1、關 0') throw new InstrumentError('釘選格不在畫面上,或一開始沒有勾著一列')
+      await page.mouse.click(...at); await d.settle(); await page.keyboard.press('End'); await d.settle()
+      const left = await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); return Math.round(box.scrollHeight - box.clientHeight - box.scrollTop) })
+      await page.keyboard.press('Escape'); await d.settle()
+      const now = await page.evaluate(() => window.__dialog)
+      return [left <= 1 && now === '勾 0、關 0', `按 End 離底 ${left};按 Esc 後 ${now}`]
+    } },
   { id: 'Q-up-quiet', group: 'jump', show: 'up-left', what: '有換行欄、又釘了欄(左、右、左右都釘)或有列操作的長表,從最底一格一格往上捲 → 頁面收到 0 次「ResizeObserver loop」錯誤',
     run: async ({ page, d }) => {
       const seen = []
@@ -2806,7 +2822,9 @@ const SOURCE_MUTANTS = [
   { id: 'root-keys-to-page', group: 'jump', what: '焦點在表格最外層時不接捲動鍵:捲的是外面的頁面,表不動(修前)', file: DATA_TABLE, red: ['Q-root-scroll'],
     apply: (src) => replaceOnce(src, /; if \(!e\.defaultPrevented && \(e\.metaKey \|\| !CELL_STEP\[e\.key\]\)\) onScrollerKeyDown\(e\) \}/, ' }') },
   { id: 'pinned-click-unowned', group: 'jump', what: '點釘選欄的格不把焦點交給捲動區:瀏覽器自己捲,End 停在半路(修前)', file: DATA_TABLE, red: ['Q-root-scroll'],
-    apply: (src) => replaceOnce(src, /target\.closest\('\[data-datatable-rows\] \[data-datatable-panel\]'\)/, `target.closest('[data-datatable-rows] [data-datatable-panel="center"]')`) },
+    apply: (src) => replaceOnce(src, /\$\{enabled \? '="center"' : ''\}/, '="center"') },
+  { id: 'pinned-click-takes-root', group: 'jump', what: '可勾選的表點釘選格也把焦點搬到捲動區:對話框裡按 Esc 不先清勾選,直接關掉對話框', file: DATA_TABLE, red: ['Q-root-esc'],
+    apply: (src) => replaceOnce(src, /\$\{enabled \? '="center"' : ''\}/, '') },
   { id: 'jump-rows-watched', group: 'jump', what: '同一刻沒有放開看列高的那一支看著的列容器(有兩區以上的表才有;修前)', file: DATA_TABLE, red: ['Q-up-quiet'],
     apply: (src) => replaceOnce(src, /; rowHeightWatchRef\.current\?\.pause\(\)/, '') },
   { id: 'jump-content-dropped', group: 'jump', what: '放開之後沒有接回來:總高變了,直捲軸停在舊的長度', file: 'components/DataTable/lib/pause-watch.ts', red: ['Q-jump-quiet'],
@@ -3225,7 +3243,7 @@ const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } :
 // 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;第 1 片還有整支的基準,先算進去,不再分突變給它
 const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-smooth': 12 }
 const ROW_SECS = {
-  'G-click-after-overlay': 6, 'M-close-frees-each': 20, 'Q-hide-width-quiet': 7, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
+  'G-click-after-overlay': 6, 'M-close-frees-each': 20, 'Q-hide-width-quiet': 7, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
   'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }

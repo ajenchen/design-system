@@ -3189,7 +3189,8 @@ function DataTableInner<TData extends RowData>(
    * 點表身的格(唯讀文字、格的空白)→ 焦點交給捲動區停點(規格核對 B-11,2026-12-14)。
    * 起點版的中間捲動區本身是 Tab 停點、又是格的祖先,點下去瀏覽器就把焦點給它,之後按鍵時捲動區畫焦點框;
    * 單盒結構的停點是盒子裡的兄弟節點,點格時焦點落到 body,鍵盤照樣捲、卻看不出作用在哪。
-   * 中間與釘選欄的列都管(釘選欄 2026-12-28 起:點釘選格跟點中間格之後,捲動鍵捲的都是這張表;表頭不管);落在可聚焦元素(勾選框、連結、拖曳把手、編輯器)上的交給瀏覽器;
+   * 中間與釘選欄的列都管(釘選欄 2026-12-28 起:不然焦點落在 body,瀏覽器自己捲,End 停在半路;表頭不管)。可勾選的表,釘選欄不管:瀏覽器把焦點給最外層,
+   * 最外層自己接捲動鍵,而且表放在對話框裡時 Esc 要先清勾選 —— 焦點搬到停點就變成關掉對話框;落在可聚焦元素(勾選框、連結、拖曳把手、編輯器)上的交給瀏覽器;
    * **放開滑鼠才接手**(2026-12-23):按下時瀏覽器正在開始選字,那時把焦點移到別的元素,這一次拖曳就選不到字
    * (修前按下後 setTimeout 0 就交,捲得動的唯讀表整個不能拖選複製;起點版的停點是格的祖先,瀏覽器自己給焦點,沒有這件事)。
    * 放開時焦點落在停點的祖先(body、有勾選的表的根節點、Dialog 內容)才給停點(preventScroll),不搶格裡的控件或別處已拿到焦點的元素。
@@ -3202,7 +3203,7 @@ function DataTableInner<TData extends RowData>(
     const stop = scrollStopRef.current
     if (e.button !== 0 || e.defaultPrevented || !stop) return
     const target = e.target as Element
-    const lane = target.closest('[data-datatable-rows] [data-datatable-panel]')
+    const lane = target.closest(`[data-datatable-rows] [data-datatable-panel${enabled ? '="center"' : ''}]`)
     if (!lane) return
     // 只看**格裡面**的可聚焦元素(2026-12-14 再驗 M-2):`closest` 會一路找到表格外 —— 有勾選的表根節點本身 tabindex=0
     // (Dialog 內容、帶 tabindex 的容器同理),原本找到它就放手,焦點落在根節點、↓ / PageDown 不捲。起點版捲動區是格的祖先,
@@ -3228,7 +3229,7 @@ function DataTableInner<TData extends RowData>(
       window.removeEventListener('mouseup', onRelease, true)
       pointerReleaseRef.current = null
     }
-  }, [])
+  }, [enabled])
   /**
    * 按捲軸 → 焦點照原生捲軸的規則:捲動區是停點就交給它(↓ / PageDown / → 接著捲整張表),沒有停點(試算表模式)就留在原處。
    * 原生捲軸長在捲動盒上,瀏覽器本來就這樣給(Chromium `mouse_event_manager.cc` `HandleMouseFocus`:點捲軸只在有可聚焦的祖先時才換焦點);
