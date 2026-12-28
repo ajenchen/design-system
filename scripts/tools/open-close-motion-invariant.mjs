@@ -169,7 +169,7 @@ const MEMBERS = [
       // 同一格、但「同一次派送裡排下的第二個同長計時器晚 LATE_TIMER_MS 才跑」(2026-11-29,BL-076):慢的 CI runner 上兩個同時到期的計時器
       // 之間會插進一次 React 繪製 —— 外層 Tooltip 先開、內容掛上,沒截斷的 Tag 自己那顆(open={false})的計時器才到期,它派送的 tooltip.open
       // 把外層關掉(db85ff22 / 768b77b5 的「8 秒內找不到開著的目標」)。本機快的時候兩個計時器連著跑、碰不到,這一格把那個順序固定下來,
-      // 與機器快慢無關(M32 第四問)。修前(tooltip.tsx 沒有 TooltipSuppressedContext):打開後被關掉 → N0 紅(產品裁決);修後只剩外層一個計時器 → 綠。
+      // 與機器快慢無關(M32 第四問)。修前(tooltip.tsx 不分壓住的提示):打開後被關掉 → N0 紅(產品裁決);修後只剩外層一個計時器 → 綠。
       { label: 'delayed-open・計時器晚到', state: 'delayed-open', story: 'design-system-components-tooltip-展示--non-button-trigger', lateTimers: true,
         open: (p) => p.locator('#storybook-root [data-tag-root][data-state]').first().hover() },
       // 焦點打開 → instant-open(先 Esc 收掉預設開著的那一個,再把焦點放到觸發點上)
