@@ -2369,7 +2369,7 @@ const leaveOverlayEditorOnF2 = (e: React.KeyboardEvent, leave: () => void) => {
 
 /** 每一格剛送出、產品還沒換上的值:編輯器選完就拆掉,記在表格(`hooks/use-pick.ts` `PickMemoryContext`) */
 type CellPicks = Map<string, PickMemory>
-const picksOfCell = (cells: CellPicks, id: string) => { const picks = cells.get(id) ?? { sent: [] }; cells.set(id, picks); return picks }
+const picksOfCell = (cells: CellPicks, id: string) => { const picks = cells.get(id) ?? []; cells.set(id, picks); return picks }
 
 interface MemoCellSlotProps {
   Cell: React.ComponentType<CellComponentProps>
