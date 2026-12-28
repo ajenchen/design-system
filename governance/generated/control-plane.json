@@ -9,12 +9,12 @@
   },
   "canonicalSources": [
     {
-      "hash": "sha256:1b2291029458d541371be8d54613d087149edbeb7acaf1cb4a1b0c56797764f5",
+      "hash": "sha256:ac8410e692fac3e0a3a8fcf4954a00bab6e762922220db54d4b55710cbda99ec",
       "id": "agent-bootstrap",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "AGENTS.md",
-      "size": 18737,
+      "size": 18857,
       "type": "file"
     },
     {
