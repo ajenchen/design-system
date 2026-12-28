@@ -42,6 +42,7 @@
 
 import { useLatest } from '@/design-system/hooks/effects'
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { type ComposableRef, useComposedRefs } from '@/design-system/lib/compose-refs'
 import { firstOpenFocusTarget, tabbableOrder } from '@/design-system/lib/focus-after-trigger'
@@ -848,7 +849,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
   /** Radix modal(Dialog / Sheet):收起那一刻一併撤掉這次開啟加上的 `aria-hidden`、卸載時焦點還掉著就再還一次(見上方說明) */
   modal?: boolean
 }): {
-  /** 掛在內容節點上(與 forwarded ref 合併)。`late` = 不是 Radix modal 的對話框:卸載時才由呼叫端還,這裡只管「沒走關閉、直接拿掉」與「拿掉前一刻離開」 */
+  /** 掛在內容節點上(與 forwarded ref 合併)。`late` = 不是 Radix modal 的對話框:卸載時才由呼叫端還,這裡只管「沒走關閉、直接拿掉」、「拿掉前一刻離開」與減少動態時當場拿掉 */
   ref: (node: HTMLElement | null, late?: boolean) => void
   /** 交給 Radix 的 onCloseAutoFocus:已在關閉那一刻處理過 → 擋掉卸載時的第二次 */
   onCloseAutoFocus: (event: Event) => void
@@ -867,7 +868,31 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     // 沒有人接走焦點(產品擋掉、或卸載時才還)→ 內容拿掉前先離開。跟著內容一起拿掉的話,React 不通知「焦點離開」:離開才檢查、才存的欄位不會跑(BL-1473)
     const leave = () => { if (node.contains(doc.activeElement)) (doc.activeElement as HTMLElement).blur() }
     // 焦點在收起時留在裡面,動畫播完才離開(擷取階段:排在 Radix 拿掉內容之前)。一關就離開的話,焦點先掉到頁面本身,這時按 `Shift+Tab` 會從頁尾往回走,關完也回不到觸發鈕
-    if (late) return node.addEventListener('animationend', (event) => { if (event.target === node && node.dataset.state === 'closed') leave() }, true)
+    // 事件只派給這個節點、只有這裡聽:與 Radix 的 autoFocusOnUnmount 同形狀(cancelable、currentTarget = 內容),判斷式不用分兩套
+    const run = (name: string, handle: (event: Event) => void) => {
+      const event = new CustomEvent(name, { cancelable: true })
+      node.addEventListener(name, handle, { once: true })
+      node.dispatchEvent(event)
+    }
+    const giveBack = () => run('ds.closeAutoFocusAtExitStart' satisfies (typeof FOCUS_RETURN_EVENTS)[number], (event) => {
+      latest.current.onCloseAutoFocus?.(event)
+      noteDeclinedReturn(event)
+      if (!event.defaultPrevented) latest.current.radixDefault(event)
+    })
+    if (late) {
+      node.addEventListener('animationend', (event) => { if (event.target === node && node.dataset.state === 'closed') leave() }, true)
+      // 減少動態時多留的那一格看不見,焦點留不在裡面:這時按 Tab 會從頁尾算起 → 離開之後不等那一格,當場讓 Radix 拿掉內容。
+      // 鍵盤關的也當場還焦點,不等 Radix 的計時器(排在它前面的 Tab 一樣會從頁尾算起);按在外面關的、焦點已經去了別處的照 Radix,不搶
+      const animationName = 'overlay-hold' // tokens/motion/motion.css
+      new MutationObserver(() => {
+        if (node.dataset.state !== 'closed' || getComputedStyle(node).animationName !== animationName) return
+        flushSync(() => { node.dispatchEvent(new AnimationEvent('animationend', { animationName, bubbles: true })) })
+        if (node.isConnected || doc.activeElement !== doc.body || getLastUserInput().kind !== 'keyboard') return
+        handledRef.current = true
+        giveBack()
+      }).observe(node, { attributes: true, attributeFilter: ['data-state'] })
+      return
+    }
     doc.addEventListener('keydown', wrapWhileFading)
     // 右鍵選單的錨點只有 `aria-labelledby` 找得到,而且比它開在上面的那一項先拆掉
     const trigger = radixTriggerOf(node) ?? triggerByLabel(node)
@@ -877,12 +902,6 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     // modal:掛上的這一刻 Radix 的 hideOthers 還沒跑(它在 passive effect 裡)→ 記下開啟前就帶 aria-hidden 的節點(見上方說明 (1))
     const hiddenBefore = latest.current.modal ? new Set<Element>(doc.querySelectorAll('[aria-hidden]')) : null
     let revealed: Element[] = []
-    // 事件只派給這個節點、只有這裡聽:與 Radix 的 autoFocusOnUnmount 同形狀(cancelable、currentTarget = 內容),判斷式不用分兩套
-    const run = (name: string, handle: (event: Event) => void) => {
-      const event = new CustomEvent(name, { cancelable: true })
-      node.addEventListener(name, handle, { once: true })
-      node.dispatchEvent(event)
-    }
     const observer = new MutationObserver(() => {
       const closed = node.getAttribute('data-state') === 'closed'
       fading[closed ? 'add' : 'delete'](node)
@@ -895,11 +914,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
             .filter((el) => !hiddenBefore.has(el) && !node.contains(el))
           for (const el of revealed) el.removeAttribute('aria-hidden')
         }
-        run('ds.closeAutoFocusAtExitStart' satisfies (typeof FOCUS_RETURN_EVENTS)[number], (event) => {
-          latest.current.onCloseAutoFocus?.(event)
-          noteDeclinedReturn(event)
-          if (!event.defaultPrevented) latest.current.radixDefault(event)
-        })
+        giveBack()
         leave()
       } else if (!closed && handledRef.current) {
         handledRef.current = false

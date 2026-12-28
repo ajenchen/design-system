@@ -37,7 +37,7 @@
  * 原本是「動畫無條件宣告 + `motion-reduce:animate-none` 守衛」,守衛的權重 (0,1,0) 永遠輸給
  * 「open 時才進場」那條 class 的 (0,2,0)(屬性選擇器多一級),不論先後 —— 減少動態設定對全部浮層從來沒有生效過
  * (修前實測:Dialog / Sheet / FileViewer / Popover / HoverCard / DropdownMenu / Tooltip 在 reduce 下照播)。
- * 改成動畫只在 motion-safe 下存在,就沒有權重輸贏可比;reduce 下一關就看不見,多留一格才卸載(名片當下卸載;BL-1473)。
+ * 改成動畫只在 motion-safe 下存在,就沒有權重輸贏可比;reduce 下一關就看不見,多留一格才卸載(名片、不是 modal 的對話框當下卸載;BL-1473)。
  *
  * **收尾(2026-10-07,待辦總帳 T6)**:關閉狀態保持收起動畫的最後一格(`closed-end-state.ts`),不靠 Radix Presence 的執行期補丁。
  *
