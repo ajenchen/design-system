@@ -822,7 +822,8 @@ const MUTANTS = [
     file: 'components/DataTable/data-table.tsx',
     // E-table-cell-f2 連帶(BL-1275):選項、人員這幾種格再按一次 F2 = 收起浮層,走的是同一條收尾,一樣靠這個落點回到那一格
     // F-datatable-edit-in-dialog 連帶(BL-1450):試算表打字按 Enter 送出,值一換表格就先接一次焦點,落點也照這裡說好的(表格本身);沒說好 → 停在那一格
-    expectRed: ['F-datatable-person-landing', 'E-table-cell-f2', 'F-datatable-edit-in-dialog'],
+    // E-table-cell-time 連帶:時間格的確定、點外面、Esc、F2 走同一條收尾
+    expectRed: ['F-datatable-person-landing', 'E-table-cell-f2', 'F-datatable-edit-in-dialog', 'E-table-cell-time'],
     apply: (src) => replaceOnce(src, /if \(el\) claimLanding\(el, home\)/, 'void el'),
   },
   {
@@ -927,7 +928,8 @@ const MUTANTS = [
     id: 'opener-gone-unknown-place-skips-block',
     what: '認不出原來的位置時整塊跳過去,不給那一塊裡第一站',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone', 'F-opener-gone-closing'],
+    // N-esc-tab-modal 連帶(BL-1450):「程式打開,開著時觸發鈕停用」那一格,同樣由這裡往下找
+    expectRed: ['F-opener-gone', 'F-opener-gone-closing', 'N-esc-tab-modal'],
     apply: (src) => replaceOnce(src, / && !after\?\.contains\(el\)\n/, ' && !(after ?? home).contains(el)\n'),
   },
   {
@@ -967,7 +969,8 @@ const MUTANTS = [
     // F-menu-closes-side、F-remove-same-dialog 連帶:只靠觸發鈕那一處找回來的(單獨拿掉那一處的是 stranded-trigger-by-label-only)
     // F-tab-removed 連帶:右鍵選單包在分頁外面,刪掉時跟分頁同一刻拆掉;產品沒叫公開做法的那一格,分頁只能從這份紀錄認出焦點原本在自己開的選單裡
     // F-remove-direct 連帶:不知道它是從哪一列開出來的,記下焦點停在哪也接不到那一列
-    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed', 'F-remove-direct'],
+    // N-esc-tab-modal 連帶(BL-1450):「程式打開」那幾格,收起那一刻只剩打開時記下的觸發鈕認得出來
+    expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed', 'F-remove-direct', 'N-esc-tab-modal'],
     apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /recordedOpener\(content\), canTakeFocus/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain), canTakeFocus'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
@@ -981,7 +984,8 @@ const MUTANTS = [
     id: 'opener-guess-over-trigger',
     what: '有觸發鈕也猜最近按的那一顆(BL-1450 修前:上一頁按過的連結早就不在了,程式打開的對話框關掉後焦點跑到頁面第一顆)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone'],
+    // N-esc-tab-modal 連帶:「程式打開」那幾格,收起時改還給猜的那一顆,接著按 Tab 就不是從觸發鈕往下
+    expectRed: ['F-opener-gone', 'N-esc-tab-modal'],
     apply: (src) => replaceOnce(src, /canTakeFocus\(radixTriggerOf\(content\)\) \? null : openerJustRemoved\(\)/, 'openerJustRemoved()'),
   },
   {
@@ -1452,7 +1456,8 @@ const MUTANTS = [
     id: 'replacement-used-once',
     what: '登記的落點問過一次就刪:選單關閉時先問走了,接著對話框關閉就沒有落點(BL-1368 修前)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-remove-same-dialog'],
+    // 其餘四列連帶(BL-1474):往回找「關完焦點會在哪一顆」時也先問一次登記的落點,之後關閉那一步再問就沒有了
+    expectRed: ['F-remove-same-dialog', 'F-alert-return', 'F-bulk-remove', 'F-remove-table-dialog', 'F-table-pager-gone'],
     apply: (src) => replaceOnce(src, /\n {4}const target = entry\.resolve\(\)\n/, '\n    for (const k of entry.keys) removedOpenerReplacements.delete(k)\n    const target = entry.resolve()\n'),
   },
   {
@@ -1467,7 +1472,7 @@ const MUTANTS = [
     what: '浮出面板直接還給觸發鈕,不問它接不接得住(停用的觸發鈕、停用的那一塊:焦點掉到 body;BL-1404)',
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-inert-opener'],
-    apply: (src) => replaceOnce(src, /if \(canTakeFocus\(trigger\) && !keptFocusRef\.current\) yieldToOtherLayer/, 'if (trigger) yieldToOtherLayer'),
+    apply: (src) => replaceOnce(src, /if \(canTakeFocus\(trigger\) && /, 'if (trigger && '),
   },
   {
     id: 'covered-place-next-stop',
@@ -1601,7 +1606,8 @@ const MUTANTS = [
     // 量過:這個弄壞再加上「不替那一列留落點」(relayRemovedFocus 的 replaceRemovedOpener),它就又紅。「搶走」由這裡兩列守。
     file: 'lib/overlay-focus-return.ts',
     // F-remove-direct 連帶:焦點已經接到下一列了又被當成掉了,再搬一次
-    expectRed: ['F-remove-table-dialog-undo', 'F-alert-return', 'F-remove-table-empty-menu', 'F-remove-direct'],
+    // F-own-id-focus 連帶(BL-1450):收合列變寬、「更多」不見時選單自己收,焦點已經放在放回來的第一顆上,再還一次就被搬走
+    expectRed: ['F-remove-table-dialog-undo', 'F-alert-return', 'F-remove-table-empty-menu', 'F-remove-direct', 'F-own-id-focus'],
     apply: (src) => replaceOnce(src, /const lost = isFocusLost\(active, target\)\n/, 'const lost = isFocusLost(active, target) || (!!opener && target !== opener)\n'),
   },
   {
@@ -2185,7 +2191,8 @@ const MUTANTS = [
     id: 'focus-layer-returns-outside-dialog',
     what: '自己會消失的那一塊在對話框裡、焦點從對話框外面直接進來時,照樣記外面那一顆(Alert 不見後焦點跑到對話框底下的頁面;減少動態時什麼都記不到,移除一列也接不到下一列)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-alert-return'],
+    // F-entered-from-layer 連帶(BL-1450):側板裡的批次動作列用完,同樣要還給側板裡面
+    expectRed: ['F-alert-return', 'F-entered-from-layer'],
     apply: (src) => replaceOnce(src, /const chain = overlay \? \[\{ el: restingFocusOf\(from, overlay\)\?\.element \?\? overlay, layer: null \}\] : openerChainOf\(from\)/, 'void overlay; const chain = [{ el: from, layer: null }]'),
   },
   {
@@ -2465,9 +2472,10 @@ const MUTANTS = [
     // (證實:canTakeFocus 的 `[inert]` 那一條一起拿掉,這一列就紅回來、焦點掉到頁面)
     // F-opener-gone-closing 連帶:收完再還一次的那一步也拿掉了(單獨拿掉由 exit-second-return-off 守)
     expectRed: ['F-confirm-close-parent', 'F-menu-delete-parent', 'F-menu-closes-host', 'F-opener-gone-closing'],
-    apply: (src) => replaceOnce(
+    // 浮層收起時焦點沒有人接走就先離開(BL-1473)之後,F-confirm-close-parent 外層輪到收時焦點已經在頁面、不算困住 → 那一步也一起拿掉才量得到
+    apply: (src) => replaceOnce(replaceOnce(
       replaceOnce(src, /const strandedIn = closingAround && !returnsElsewhere\([^\n]+ \? closingAround : null/, 'const strandedIn: Element | null = null'),
-      /if \(!\(latest\.current\.modal && lost\)\) return/, 'if (true) return'),
+      /if \(!\(latest\.current\.modal && [^\n]*\) return event/, 'if (true) return event'), /\n {8}leave\(\)\n/, '\n'),
   },
   {
     id: 'stranded-in-unrelated-layer',
@@ -2502,7 +2510,9 @@ const MUTANTS = [
     what: '找困住焦點的選單是誰開的,只看選單的名字:觸發鈕自己寫了 id 就找不到,旁邊的浮層又搶(修這一條時的第一版)',
     file: 'lib/overlay-focus-return.ts',
     // F-tab-removed 連帶:右鍵選單沒有觸發鈕、只有錨點,跟分頁一起拆掉後只剩打開時記下的這一份(產品沒叫公開做法的那一格)
-    expectRed: ['F-menu-closes-side', 'F-remove-same-dialog', 'F-bulk-return', 'F-tab-removed'],
+    // N-esc-tab-modal 連帶(BL-1450):程式打開、沒有開啟者的對話框,收起那一刻只剩這一份認得出觸發鈕
+    // F-bulk-remove 連帶(BL-1474):批次動作列「⋯」選單裡刪掉勾選的列,落點從選單往回找到列,選單是誰開的也讀這一份
+    expectRed: ['F-menu-closes-side', 'F-remove-same-dialog', 'F-bulk-return', 'F-tab-removed', 'F-bulk-remove', 'N-esc-tab-modal'],
     apply: (src) => replaceOnce(src, /if \(trigger\) triggerAtOpen\.set\(node, trigger\)/, ''),
   },
   {
@@ -2510,7 +2520,8 @@ const MUTANTS = [
     what: '往回找一層選單是誰開的時,不看打開那一刻記下的觸發鈕:批次動作列把自己裡面的選單按鈕記成「進來之前的那一顆」(BL-1368)',
     file: 'lib/overlay-focus-return.ts',
     // F-tab-removed 連帶:同 stranded-trigger-by-label-only,記了卻不看
-    expectRed: ['F-bulk-return', 'F-menu-closes-side', 'F-tab-removed'],
+    // F-bulk-remove 連帶(BL-1474):同上,從「⋯」選單裡刪掉勾選的列也靠這一份往回找
+    expectRed: ['F-bulk-return', 'F-menu-closes-side', 'F-tab-removed', 'F-bulk-remove'],
     apply: (src) => replaceOnce(src, /recorded\?\.isConnected \? recorded : triggerOfLayer\(layer\)/, 'recorded?.isConnected ? recorded : (triggerByLabel(layer) ?? radixTriggerOf(layer) ?? recorded) && triggerOfLayer(layer)'),
   },
   {
@@ -5403,8 +5414,8 @@ function AlertRetryScene() {
     </div>
   )
 }
-// F-bulk-*(2026-12-24):清單 + 批次動作列(hint = 全選後上方多一條擴選提示列,同 bulk-action-bar.spec.md「擴選提示列」)。always = 一直掛著、動作都放得下;沒有 = 有選取才掛(產品常見的寫法)、很窄(動作都收進「⋯」);boxed = 整塊放在對話框裡,動作列一直掛著(挑人對話框);preset = 頁面一打開就全部選好;beside = 清單旁邊還有一張沒選的表格
-function BulkBarScene({ list = 'table', always, hint, boxed, preset, beside, folded, ownId }) {
+// F-bulk-*(2026-12-24):清單 + 批次動作列(hint = 全選後上方多一條擴選提示列,同 bulk-action-bar.spec.md「擴選提示列」)。always = 一直掛著、動作都放得下;wide = 有選取才掛、動作都放得下;沒有 = 有選取才掛(產品常見的寫法)、很窄(動作都收進「⋯」);boxed = 整塊放在對話框裡,動作列一直掛著(挑人對話框);preset = 頁面一打開就全部選好;beside = 清單旁邊還有一張沒選的表格
+function BulkBarScene({ list = 'table', always, wide = always, hint, boxed, preset, beside, folded, ownId }) {
   const [rows, setRows] = React.useState(RECIPIENTS)
   const [picked, setPicked] = React.useState(list === 'tree' && !preset ? ['p2'] : preset ? RECIPIENTS.map((r) => r.id).slice(0, preset === true ? undefined : preset) : [])
   const [asking, setAsking] = React.useState(null)
@@ -5420,7 +5431,7 @@ function BulkBarScene({ list = 'table', always, hint, boxed, preset, beside, fol
     clear()
   }
   const page = (
-    <div style={{ width: always ? 900 : 250 }} onKeyDown={(e) => { if (e.key === 'Delete') remove() }}>
+    <div style={{ width: wide ? 900 : 250 }} onKeyDown={(e) => { if (e.key === 'Delete') remove() }}>
       {list === 'table' && <DataTable columns={RCOLS.slice(0, 1)} data={rows} getRowId={(r) => r.id} getRowAriaLabel={(r) => '選取 ' + r.name} maxHeight="none" selectable
         selection={{ mode: 'include', ids: picked }} onSelectionChange={(next) => setPicked(next.ids)} />}
       {beside && <DataTable columns={RCOLS.slice(0, 1)} data={RECIPIENTS} getRowId={(r) => r.id} maxHeight="none" selectable selection={{ mode: 'include', ids: [] }} onSelectionChange={() => {}} />}
@@ -7249,6 +7260,7 @@ const SCENES = {
   bulkBarBoxedNarrow: () => <BulkBarScene boxed />,
   bulkBarPreset: () => <BulkBarScene always preset />,
   bulkBarBeside: () => <BulkBarScene beside />,
+  bulkBarBesideWide: () => <BulkBarScene beside wide />,
   bulkBarPresetBeside: () => <BulkBarScene preset beside />,
   bulkBarOwnBeside: () => <BulkBarScene list="own" always preset beside />,
   bulkBarOwnPreset: () => <BulkBarScene list="own" always preset={2} />,
@@ -7411,7 +7423,7 @@ window.__extra = {
   tableRemoveOwn: () => ({ rows: new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size, removes: window.__calls.tableRemoveOwn ?? 0, tableItselfFocused: window.__calls.tableItselfFocused ?? 0 }),
   tableRemoveDialog: () => ({ rows: q('[data-table-remove]') ? new Set(Array.from(document.querySelectorAll('[data-table-remove] [role="row"][data-row-index]')).map((r) => r.getAttribute('data-row-index'))).size : null, removes: window.__calls.tableRemoveDialog ?? 0, saved: window.__calls.tableRemoveSaved ?? 0 }),
   relayRing: () => ({ removes: window.__calls.relayRing ?? 0 }),
-  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarOwnId', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll', 'bulkBarResults'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
+  ...Object.fromEntries(['bulkBar', 'bulkBarWhen', 'bulkBarOwn', 'bulkBarOwnId', 'bulkBarTree', 'bulkBarHint', 'bulkBarBoxed', 'bulkBarBoxedNarrow', 'bulkBarPreset', 'bulkBarBeside', 'bulkBarBesideWide', 'bulkBarPresetBeside', 'bulkBarOwnBeside', 'bulkBarOwnPreset', 'bulkBarTreePreset', 'bulkBarTreeFolded', 'bulkBarCards', 'bulkBarTreeAll', 'bulkBarResults'].map((key) => [key, () => ({ done: window.__calls.bulkBar ?? 0, bar: !!q('[data-toolbar]') })])),
   ...Object.fromEntries(REMOVE_DIRECT.map((kind) => ['removeDirect-' + kind, () => ({ removes: window.__calls.removeDirect ?? 0 })])),
   treeRemoveDialog: () => ({ rows: document.querySelectorAll('#scene-dialog [data-tree-row]').length, removes: window.__calls.treeRemoveDialog ?? 0, archived: Array.from(document.querySelectorAll('#scene-dialog [data-tree-row][aria-level="2"]')).map((e) => e.dataset.treeRow) }),
   comp: () => ({ tags: document.querySelectorAll('[data-collection-remove]').length, value: q('textarea')?.value }),
@@ -9823,6 +9835,8 @@ async function runChecks(page, only, claim = () => true) {
     '⋯ → 移除,有選取才掛': await bulk('bulkBarWhen', pair, ['⋯', 2]),
     // 表格後面還有別的可以停:表格的接力(上一列)和「它原來位置的下一站」去的地方不一樣,看得出接力真的有接到
     '⋯ → 移除最後一列,後面還有別的': await bulk('bulkBarBeside', ['張美玲'], ['⋯', 2]),
+    // 從選單按的,選單跟著拆的那一刻自己也會記下焦點停在哪(F-remove-direct 那一條);直接按的只有動作列自己記
+    '直接移除最後一列,後面還有別的': await bulk('bulkBarBesideWide', ['張美玲'], ['移除']),
     '全部移除': await bulk('bulkBar', [...pair, '張美玲'], ['移除']),
     '自組清單 ⋯ → 移除': await bulk('bulkBarOwn', pair, ['⋯', 2]),
     '樹 移除': await bulk('bulkBarTree', ['p2'], ['移除']),
@@ -9840,7 +9854,7 @@ async function runChecks(page, only, claim = () => true) {
     '樹一打開就全部選好 → 移除,滑鼠': await bulk('bulkBarTreeAll', [], ['移除'], true),
   }
   check('F-bulk-remove', 'contract', '從批次動作列移除勾選的列(直接、從確認框、收進「⋯」的;表格、產品自組清單、樹),或停在勾選框上按 Delete → 焦點到下一列的勾選框(樹 = 下一列),清空(逐一勾完、按「全選」、或頁面一打開就全部選好第一下就用滑鼠按)→ 表格本身,滑鼠的不畫框;整塊放在對話框裡也一樣(修前都掉到 body);服務的不是表格時,不會落到同一頁無關的表格上',
-    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '⋯ → 移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框', '對話框裡 全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '對話框裡 全部移除': 'DIV:姓名沒有資料|框', '對話框裡 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '一打開就選好 → 移除,滑鼠': 'DIV:姓名沒有資料', '一打開就選好,旁邊還有一張沒選的表、一顆勾著的篩選 → ⋯ → 移除… → 確定,滑鼠': 'DIV:姓名沒有資料', '自組清單一打開就選好 → 移除,滑鼠': 'BUTTON:選取 張美玲', '自組清單一打開就全部選好,旁邊有一張沒選的表 → 移除,滑鼠': 'INPUT:新增收件人', '樹一打開就選好 → 移除… → 確定,滑鼠': 'DIV:張美玲', '樹一打開就全部選好 → 移除,滑鼠': 'DIV:收件人' }), onward)
+    JSON.stringify(onward) === JSON.stringify({ '移除': 'BUTTON:選取 張美玲|框', '移除,滑鼠': 'BUTTON:選取 張美玲', '移除… → 確定': 'BUTTON:選取 張美玲|框', '⋯ → 移除,有選取才掛': 'BUTTON:選取 張美玲|框', '⋯ → 移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '直接移除最後一列,後面還有別的': 'BUTTON:選取 陳大文|框', '全部移除': 'DIV:姓名沒有資料|框', '自組清單 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '樹 移除': 'DIV:張美玲|框', '全選 → 移除': 'DIV:姓名沒有資料|框', '全選 → ⋯ → 移除… → 確定': 'DIV:姓名沒有資料|框', '勾選 → Delete': 'BUTTON:選取 張美玲|框', '對話框裡 全選 → 經過提示列 → 移除… → 確定': 'DIV:姓名沒有資料|框', '對話框裡 全部移除': 'DIV:姓名沒有資料|框', '對話框裡 ⋯ → 移除': 'BUTTON:選取 張美玲|框', '一打開就選好 → 移除,滑鼠': 'DIV:姓名沒有資料', '一打開就選好,旁邊還有一張沒選的表、一顆勾著的篩選 → ⋯ → 移除… → 確定,滑鼠': 'DIV:姓名沒有資料', '自組清單一打開就選好 → 移除,滑鼠': 'BUTTON:選取 張美玲', '自組清單一打開就全部選好,旁邊有一張沒選的表 → 移除,滑鼠': 'INPUT:新增收件人', '樹一打開就選好 → 移除… → 確定,滑鼠': 'DIV:張美玲', '樹一打開就全部選好 → 移除,滑鼠': 'DIV:收件人' }), onward)
   })
 
   await part(STYLED, async () => {
@@ -12793,11 +12807,19 @@ try {
       ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env })),
     ]
     const results = new Array(queue.length)
+    // 每一趟開始、結束各印一行:結果要等全部走完才印,被時限砍掉時,少了這兩行就看不出停在哪一道
+    const timed = async (name, run) => {
+      const stamp = (word) => console.log(`· ${new Date().toISOString().slice(11, 19)} ${word} ${name}`)
+      stamp('開始')
+      const result = await run()
+      stamp('結束')
+      return result
+    }
     // 排在最前面、最久的那幾個也由全部 lane 分著走(sharedCount)
     const shared = whole.length + sharedCount(RUN)
     const lanePages = await openLanes(LANES)
     for (const [i, { title, m, env }] of queue.slice(0, shared).entries()) {
-      results[i] = await runWhole(lanePages, title, env, m && mutantFor(SOURCE_ROOT, m.file, m.apply), m && rowsFor(m)).catch((error) => {
+      results[i] = await timed(m?.id ?? title, () => runWhole(lanePages, title, env, m && mutantFor(SOURCE_ROOT, m.file, m.apply), m && rowsFor(m))).catch((error) => {
         if (error instanceof InstrumentError) error.message = `${m ? `突變 ${m.id}` : title}:${error.message}`
         throw error
       })
@@ -12809,7 +12831,7 @@ try {
       for (let i = next++; i < queue.length && !laneFailure; i = next++) {
         const { title, m, env } = queue[i]
         try {
-          results[i] = await runVariant(lanePage, title, mutantFor(SOURCE_ROOT, m.file, m.apply), env, rowsFor(m))
+          results[i] = await timed(m.id, () => runVariant(lanePage, title, mutantFor(SOURCE_ROOT, m.file, m.apply), env, rowsFor(m)))
         } catch (error) {
           // 儀器失效要說出是哪一個突變那一趟(lane 並行,結尾只印第一個失效;沒有 id 就無從判斷是突變弄壞了場景還是機器慢)
           if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
