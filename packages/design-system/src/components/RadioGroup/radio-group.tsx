@@ -136,7 +136,7 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
   // 選中那一項的字(沒選 = 空值符號);檢視與 Field 裡的唯讀共用
   const selectedValue = resolvedValue || undefined
   const valueText = (rowClass?: string) => (
-    <span className={cn('break-words', rowClass, selectedValue ? 'text-foreground' : fieldEmptyColorClass(resolvedMode))}>
+    <span className={cn(rowClass, selectedValue ? 'text-foreground' : fieldEmptyColorClass(resolvedMode))}>
       {selectedValue ? findSelectedRadioLabel(children, selectedValue) ?? <SelectedItemText selected={selectedValue}>{children}</SelectedItemText> : emptyDisplay}
     </span>
   )
@@ -150,7 +150,7 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
     // py = (field-height − 1lh) / 2 把第一行中線推到 field-height / 2,見 field.tsx「Control area」)。純顯示只剩一行字,
     // 沿用同一個選項列幾何(selectionItemStyles),值的中線才會跟同排其他欄位的值同高(修前高 5.5 / lg 7.5px)。
     const viewRowClass = fieldCtx?.hasFieldWrapper === true ? selectionItemStyles({ size: resolvedBoxSize }) : undefined
-    return <div aria-labelledby={labelledBy} {...restDomProps} ref={setRef} role="group" className={cn(selectionGroupLayoutClass(), className)}>{valueText(cn(viewRowClass, viewTextClass))}</div>
+    return <div aria-labelledby={labelledBy} {...restDomProps} ref={setRef} role="group" className={cn('grid', className)}>{valueText(cn(viewRowClass, viewTextClass))}</div>
   }
 
   // ── mode='readonly' in Field(2026-06-12 起,AI 推導;與 Checkbox/Switch 灰框模型一致)──
@@ -180,7 +180,7 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
       size: resolvedBoxSize,
       className,
       children: <>
-        {valueText('min-w-0')}
+        {valueText()}
         {selectedValue && <ReadonlyFormValue mode="readonly" disabled={resolvedDisabled} name={name} value={selectedValue} />}
       </>,
     })

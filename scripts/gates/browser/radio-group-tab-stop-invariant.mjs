@@ -4,7 +4,6 @@
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#A11y 預設 「四個方向鍵都切 option,直排橫排都一樣」
  * @implements packages/design-system/src/components/SelectionControl/selection-item.spec.md#唯讀 「Tab 停在選中的那一個、方向鍵走得過去,選取不變」
  * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`horizontal` | `flex flex-wrap gap-4` | 短 label 並排(Email / Push / SMS)」
- * @implements packages/design-system/src/components/Checkbox/checkbox.spec.md#Orientation 「`vertical`(預設) | `grid grid-cols-[100%]`(無 gap,靠 SelectionItem py;長網址在框裡折行,跟長文字並排時不會被擠到比最長的字還窄)」
  * @gate-contract
  *   保證: 每一個可操作的 RadioGroup(role="radiogroup",至少一個圓沒停用)整組只佔一個 Tab 停留點 ——
  *        從群組前一格按 Tab 只停一次就離開、從後一格按 Shift+Tab 也只停一次就離開;停的那一個是已選的圓,
@@ -26,8 +25,6 @@
  *        實量值並 exit 1;`--selftest` 另以頁面層樣式注入三種病(橫排變直排 / 橫排間距改 8 / 直排加 8 列距)各自必須被指名紅。
  *        Checkbox 參考組量不到、或量到的橫排群組 / 直排選項對少於下限 = 儀器失效(exit 2),不當通過。
  *        AgentPanel 決策卡的單選題是卡片式選項(卡片間距屬該元件),直排列距只量 RadioGroup 自己的 story。
- *        直排群組的第一個選項換成沒有空白的長字(網址)、群組寬 240px 時,每一列都不超出群組(字在中間斷開;2026-12-28 前欄寬被長字撐開,字畫到框外)。檢視 / 唯讀時只剩文字的那幾組也一樣。
- *        同樣那幾組縮到最窄(跟長說明並排、放在表格裡)時,一般的字不從中間斷開。
  *
  *   保證(方向鍵,2026-12-25 加): RadioGroup 自己的 story 裡至少兩個圓可用的群組,不論 orientation,↓ → 各到下一個可用的圓、↑ ← 各到上一個
  *        (到頭繞回),而且焦點到的那一個就被選起來;唯讀的群組焦點照走、選取不變。鍵一律按到選起來才放,不量「很快點一下」。
@@ -161,24 +158,6 @@ const FAULTS = {
     what: '⑥ 直排群組外加列距(修前 anatomy 範例手寫的 flex flex-col gap-2 = 8px)',
     script: STYLE('[role="radiogroup"]:not([aria-orientation="horizontal"]) { display: flex !important; flex-direction: column !important; row-gap: 8px !important }'),
   },
-  longWordStretches: {
-    layoutOnly: true,
-    expect: ['long-word'],
-    what: '⑨ 直排群組的欄寬被長網址撐開(2026-12-28 前只寫 grid 的實況)',
-    script: STYLE('[role="radiogroup"]:not([aria-orientation="horizontal"]) { grid-template-columns: auto !important }'),
-  },
-  longValueStretches: {
-    layoutOnly: true,
-    expect: ['long-value'],
-    what: '⑩ 檢視 / 唯讀時選中的字不折行(2026-12-28 前的實況)',
-    script: STYLE('#storybook-root [role="group"] span { overflow-wrap: normal !important }'),
-  },
-  groupCrushed: {
-    layoutOnly: true,
-    expect: ['word-whole', 'value-whole'],
-    what: '⑪ 旁邊一擠,整組縮到比一個字還窄(欄的最小寬是 0、字哪裡都能斷)',
-    script: STYLE('[role="radiogroup"]:not([aria-orientation="horizontal"]) { grid-template-columns: minmax(0, 1fr) !important } #storybook-root [role="group"] span { overflow-wrap: anywhere !important }'),
-  },
 }
 
 /**
@@ -210,49 +189,9 @@ async function measureCheckboxReference() {
   return gap
 }
 
-/** 第 gi 組的第一個選項換成長網址、群組寬 240px → 最右邊的列超出群組幾 px;縮到最窄時「Approved」佔幾行(量完放回去);選項沒有名稱 → null。 */
-const longWordOverflow = (gi) => page.evaluate(({ sel, gi }) => {
-  const g = document.querySelectorAll(`#storybook-root ${sel}`)[gi]
-  const label = g.querySelector('label')
-  if (!label) return null
-  const kept = [...label.childNodes], width = g.style.width
-  g.style.width = '240px'
-  label.replaceChildren('https://example.com/reports/2026/quarterly-revenue-by-region-and-product-line')
-  const over = Math.max(...[...g.children].map((c) => c.getBoundingClientRect().right)) - g.getBoundingClientRect().right
-  g.style.width = 'min-content'
-  label.replaceChildren('Approved')
-  const range = document.createRange(); range.selectNodeContents(label)
-  const lines = range.getClientRects().length
-  label.replaceChildren(...kept)
-  g.style.width = width
-  return { over, lines }
-}, { sel: RADIO_GROUP, gi })
-
-/** RadioGroup 自己的 story 裡,檢視 / 唯讀只剩一段字的那幾組(role="group"、裡面沒有圓):同一個長網址、同一個寬 → 字超出幾 px。 */
-const longValueOverflow = () => page.evaluate(() => [...document.querySelectorAll('#storybook-root [role="group"]')].flatMap((g, i) => {
-  const text = [...g.querySelectorAll('span')].filter((e) => !e.children.length && e.textContent.trim()).pop()
-  if (!text || g.querySelector('button, input:not([type="hidden"]), [role="radio"], [role="checkbox"]')) return []
-  const kept = text.textContent, width = g.style.width
-  g.style.width = '240px'
-  text.textContent = 'https://example.com/reports/2026/quarterly-revenue-by-region-and-product-line'
-  const over = text.getBoundingClientRect().right - g.getBoundingClientRect().right
-  g.style.width = 'min-content'
-  text.textContent = 'Approved'
-  const range = document.createRange(); range.selectNodeContents(text)
-  const lines = range.getClientRects().length
-  text.textContent = kept
-  g.style.width = width
-  return [{ i, kept, over, lines }]
-}))
-
 /** 本則 story 的排列方向檢查(見檔頭「保證(排列方向)」);own = 是不是 RadioGroup 自己的 story(直排列距只量自己的)。 */
 async function layoutResults(id, own) {
   const results = []
-  if (own) for (const v of await longValueOverflow()) {
-    layoutMeasured.values++
-    results.push({ id: 'long-value', story: id, pass: v.over <= PX_TOLERANCE, label: `${id} 只剩文字的第 ${v.i + 1} 組「${v.kept.slice(0, 12)}」,換成沒有空白的長字 → 折行、不超出`, detail: `超出 ${v.over.toFixed(1)}px` })
-    results.push({ id: 'value-whole', story: id, pass: v.lines === 1, label: `${id} 只剩文字的第 ${v.i + 1} 組「${v.kept.slice(0, 12)}」,縮到最窄 → 一個字不拆開`, detail: `「Approved」佔 ${v.lines} 行` })
-  }
   for (const g of (await measureRows(RADIO_GROUP, 'radio')).filter((x) => x.visible && x.rows.length >= 2)) {
     const tag = `${id} 第 ${g.gi + 1} 組${g.name ? `「${g.name}」` : ''}(${g.rows.length} 個選項)`
     const r = g.rows
@@ -266,11 +205,6 @@ async function layoutResults(id, own) {
         results.push({ id: 'horizontal-gap', story: id, pass: Math.abs(gap - checkboxGap) <= PX_TOLERANCE, label: `${tag} 第 ${i} / ${i + 1} 個選項水平間距 = Checkbox 橫排 ${checkboxGap}px`, detail: `實量 ${gap.toFixed(1)}px` })
       }
     } else if (own) {
-      const over = await longWordOverflow(g.gi)
-      if (over !== null) {
-        results.push({ id: 'long-word', story: id, pass: over.over <= PX_TOLERANCE, label: `${tag} 直排,選項是沒有空白的長字 → 折行、不超出群組`, detail: `超出 ${over.over.toFixed(1)}px` })
-        results.push({ id: 'word-whole', story: id, pass: over.lines === 1, label: `${tag} 直排,縮到最窄 → 一個字不拆開`, detail: `「Approved」佔 ${over.lines} 行` })
-      }
       for (let i = 1; i < r.length; i++) {
         layoutMeasured.verticalPairs++
         const gap = r[i].top - r[i - 1].bottom
@@ -427,7 +361,7 @@ const togglesSkipped = new Map()
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「實量 17 組,下限 15 組」
 const MIN_GROUPS = 15
 /** 排列方向量到的橫排群組 / 直排相鄰選項對(主跑時印出;低於下限 = 儀器失效)。 */
-const layoutMeasured = { horizontalGroups: 0, verticalPairs: 0, values: 0 }
+const layoutMeasured = { horizontalGroups: 0, verticalPairs: 0 }
 /** 下限:2026-11-26 實數見主跑輸出;橫排 = 展示頁「水平排列」+ 設計規格頁的即時預覽兩組,少於 2 組 = 橫排範例被改到量不到。 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「少一組就是範例被改到量不到,下限 2 組」
 const MIN_HORIZONTAL_GROUPS = 2
@@ -489,11 +423,7 @@ if (ownGroups < MIN_GROUPS) {
   console.error(`✗ INSTRUMENT-FAIL RadioGroup Tab 停留點:RadioGroup 自己的 story 只量到 ${ownGroups} 組(下限 ${MIN_GROUPS})—— story 被改到量不到,不能算通過`)
   process.exit(2)
 }
-console.log(`排列方向量到:橫排群組 ${layoutMeasured.horizontalGroups} 組、直排相鄰選項 ${layoutMeasured.verticalPairs} 對、只剩文字的 ${layoutMeasured.values} 組`)
-if (!layoutMeasured.values) {
-  console.error('✗ INSTRUMENT-FAIL RadioGroup 排列方向:檢視 / 唯讀只剩文字的組一組都沒量到 —— 範例被改到量不到,不能算通過')
-  process.exit(2)
-}
+console.log(`排列方向量到:橫排群組 ${layoutMeasured.horizontalGroups} 組、直排相鄰選項 ${layoutMeasured.verticalPairs} 對`)
 if (layoutMeasured.horizontalGroups < MIN_HORIZONTAL_GROUPS || layoutMeasured.verticalPairs < MIN_VERTICAL_PAIRS) {
   console.error(`✗ INSTRUMENT-FAIL RadioGroup 排列方向:橫排群組 ${layoutMeasured.horizontalGroups} 組(下限 ${MIN_HORIZONTAL_GROUPS})/ 直排相鄰選項 ${layoutMeasured.verticalPairs} 對(下限 ${MIN_VERTICAL_PAIRS})—— 範例被改到量不到,不能算通過`)
   process.exit(2)

@@ -256,7 +256,7 @@ Checkbox 靠它知道自己在不在群組裡:
 
 | 值 | Layout | 典型場景 |
 |---|---|---|
-| `vertical`(預設) | `grid grid-cols-[100%]`(無 gap,靠 SelectionItem py;長網址在框裡折行,跟長文字並排時不會被擠到比最長的字還窄) | 篩選條件、偏好設定、權限組 |
+| `vertical`(預設) | `grid`(無 gap,靠 SelectionItem py) | 篩選條件、偏好設定、權限組 |
 | `horizontal` | `flex flex-wrap gap-4` | 短 label 並排(Email / Push / SMS) |
 
 橫排要 `gap-4`:選項的上下內距不會擴散到左右。
