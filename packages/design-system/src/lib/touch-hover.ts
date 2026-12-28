@@ -24,7 +24,7 @@ import type * as React from 'react'
 // 機制 = 下方 `readOnceAs`(radix-open-guard.ts `hideFromRadixOpen` 也用它):Radix 的 handler = composeEventHandlers(包裝處的 handler, Radix 的判斷),包裝處先跑
 // → 只讓緊接著那一次讀取看到 'mouse',讀完當場還原成 'touch';沒人讀(consumer 擋掉 / 日後 Radix 改寫)就在這次派送結束時還原。
 // **疊在同一顆事件上**(2026-12-20):同一次派送裡兩個包裝處各自補一次 —— 選單項外面包著停用原因的 Tooltip(dropdown-menu-disabled-reason.tsx
-// withDisabledReason;Slot 合併時項目自己的 handler 先跑、提示的後跑,接著才是選單的 whenMouse)—— 第二次不能自己去讀 `pointerType`
+// useDisabledItem 的 explain;Slot 合併時項目自己的 handler 先跑、提示的後跑,接著才是選單的 whenMouse)—— 第二次不能自己去讀 `pointerType`
 //(會把第一次補的那次讀走,兩個 Radix 都讀到 'touch'),改成「多留一次」:幾個包裝處補,就讓接下來幾次讀取看到 'mouse',讀完最後一次當場還原。
 //
 // 拿掉之後觸控上看得到什麼(2026-12-04 Playwright 觸控模擬 hasTouch + isMobile 實測,M2):

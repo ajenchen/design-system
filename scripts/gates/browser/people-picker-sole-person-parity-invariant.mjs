@@ -35,6 +35,7 @@
  *   --selftest: 先過判定表(純函式),再開瀏覽器跑一趟完整判定與突變(見下面「用法」)。判定表:正確形狀必綠;修前形狀(有移除鈕 / × 位置是按鈕 / 像素不同 / 頭像位置不同)各自必紅;
  *         缺量測、儀器對照沒看到 × 必判儀器失效;對照組判定(controlRedEnough)缺任何一族必判沒紅。
  * 用法:node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs [--static=<storybook-static dir>] [--selftest [--shard=<k>/<n>]]
+ *   `--lanes=<n>`:原始碼段各列與各突變分給幾個瀏覽器同時量(預設 1;夜間用 2)。
  *   `--selftest` 已含一趟完整判定,不必再跑一次判定模式。`--shard=<k>/<n>`(CI matrix 用):第 0 片 = 判定表 + 整趟判定(原始碼段、storybook 那一段)+ 分到的突變,其他片只跑分到的突變(怎麼分:`scripts/lib/ds-source-rows.mjs` sourceMutantShards)。
  *   原始碼段(2026-12-22;DS 原始碼打包進空白頁,`scripts/lib/ds-source-rows.mjs`,不需要 storybook 建置;`--source` 只跑這段):
  *         同名、id 不同的人點到誰產品就收到誰、只有那一列打勾;已選的人不在名單時,欄位是頭像加名字、移除播報是名字(名單裡有同名的別人也一樣,不是編號);
@@ -60,6 +61,7 @@
  *         --selftest 逐一把根因還原成修前,必須剛好紅該紅的列;對照列恆綠。
  */
 import { InstrumentError, REACT19_STRICT, replaceOnce, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1913,7 +1915,7 @@ const SCROLL_MUTANTS = [{ id: 'gap-scrollbar-counted', group: 'scrollbar', what:
 /** 判定時把紅的列連同量到的值再印在最後:CI 只留每一支的最後 40 行,紅的常常在前面被截掉 */
 const runSource = async (selftestMode, shard) => {
   const red = [], rows = selftestMode ? SOURCE_ROWS : SOURCE_ROWS.map((row) => ({ ...row, run: async (at) => { const [ok, detail] = await row.run(at); if (!ok) red.push(`  ✗ ${row.id} | ${detail}`); return [ok, detail] } }))
-  const code = await runSourceRows({ name: 'people-picker', harness: SOURCE_HARNESS, rows, mutants: SOURCE_MUTANTS, selftest: selftestMode, shard, secs: SOURCE_ROW_SECS })
+  const code = await runSourceRows({ name: 'people-picker', harness: SOURCE_HARNESS, rows, mutants: SOURCE_MUTANTS, selftest: selftestMode, shard, secs: SOURCE_ROW_SECS, lanes: lanesFromArgs(process.argv, 1) })
   if (red.length) console.log(`紅的列:\n${red.join('\n')}`)
   if (code || (shard && shard.k)) return code
   return runSourceRows({ name: 'people-picker 捲軸', harness: SOURCE_HARNESS, rows: SCROLL_ROWS, mutants: SCROLL_MUTANTS, selftest: selftestMode, launch: () => launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollbars'] }, { hint: '原始碼段不需要 storybook 建置。' }) })

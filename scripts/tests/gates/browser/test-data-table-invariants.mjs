@@ -14,7 +14,7 @@
 //      原本是改完 → 跑 → 寫回:注入期間任何人(別的閘、別的 agent)對 storybook-static 建快照,拿到的會是**重簽過清單的
 //      注入版**,完整性核對擋不下來(清單是對的),量到 11px 字級卻以為是產品(M37:把「路徑」當成「建置身分」)。
 //      中途被中止還會把注入版留在工作樹。複本在 os.tmpdir(),結束一律刪;工作樹的建置全程唯讀。
-import { spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -23,13 +23,16 @@ import { resignBuildManifest } from '../../../lib/storybook-static-snapshot.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 const GATE = join(ROOT, 'scripts/gates/browser/data-table-invariants.mjs') // 無 --check;唯一的參數是 --build=<建置目錄>(預設 storybook-static)
-const runGate = (args = []) => {
-  const result = spawnSync(process.execPath, ['--', GATE, ...args], {
-    cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-  })
-  return { status: result.status ?? 1, text: `${result.stdout ?? ''}${result.stderr ?? ''}` }
+// 閘分得開的兩半(PR 也是這樣拆)同時跑,合起來 = 每一條各一次;一條龍跑完再跑下一趟,兩趟就撞滿單支預算(2026-12-28)
+const runGate = async (args = []) => {
+  const halves = await Promise.all([0, 1].map((k) => new Promise((done) => {
+    const child = spawn(process.execPath, ['--', GATE, `--shard=${k}/2`, ...args], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] })
+    const out = { stdout: '', stderr: '' }
+    for (const name of ['stdout', 'stderr']) child[name].setEncoding('utf8').on('data', (text) => { out[name] += text })
+    child.on('error', (error) => { out.stderr += `\n${error}` })
+    child.on('close', (status) => done({ status: status ?? 1, text: `${out.stdout}${out.stderr}` }))
+  })))
+  return { status: halves.find(({ status }) => status !== 0)?.status ?? 0, text: halves.map(({ text }) => text).join('\n') }
 }
 
 // 前置:需要已 build 的 storybook-static。gate-meta lane 裡**唯一**的建置者是 lane 本身
@@ -57,7 +60,7 @@ if (!target) {
 let ok = true
 
 // 1) 現況必 PASS
-if (runGate().status !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
+if ((await runGate()).status !== 0) { console.error('✗ baseline run 應 PASS 卻 FAIL'); process.exit(1) }
 
 // 2) 注入違規(--font-body-lg-size → 11px → text-body-lg @lg 字級崩)→ I6 必 FAIL —— 在**私有複本**上做,工作樹的建置不動
 // 注入是**刻意**改建置:複本的 build-info.json 檔案清單跟著重簽(2026-09-25 起快照會逐檔核對大小),
@@ -369,7 +372,7 @@ try {
   const oldErrorTint = '<style>[data-first-line-fixture] [data-dt-cell-error]{color:var(--error)!important}</style>'
   writeFileSync(iframeHtml, readFileSync(iframeHtml, 'utf8').replace('<head>', '<head>' + INJECT_28 + shortLoading + everyErrorAlerts + oldErrorTint))
   resignBuildManifest(copy)
-  const { status: code, text } = runGate([`--build=${copy}`])
+  const { status: code, text } = await runGate([`--build=${copy}`])
   if (code === 0) { console.error('✗ 注入違規後 gate 未 FAIL(I6 font detection 失效)'); ok = false }
   else if (/INSTRUMENT-FAIL/.test(text)) { console.error('✗ 注入違規後的紅是儀器失效(沒量到),不是偵測到違規 —— 不能算被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I6 \|/.test(text)) { console.error('✗ 注入違規後有紅,但不是 I6 抓到的 —— 不能證明 I6 會紅\n' + text.slice(-1500)); ok = false }

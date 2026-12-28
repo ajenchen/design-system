@@ -6,7 +6,7 @@ import { InfoTooltip } from '@/design-system/components/InfoTooltip/info-tooltip
 import { ItemPrefix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { cn } from '@/lib/utils'
 import { named } from '@/design-system/lib/named-component'
-import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
+import { useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { focusFromPointer } from '@/design-system/lib/pointer-focus-guard'
 import { isOwnPointerTarget } from '@/design-system/lib/pointer-press'
@@ -755,14 +755,10 @@ const FieldLabelAction = /* @__PURE__ */ named('FieldLabelAction', /* @__PURE__ 
     const disabled = Boolean(disabledProp) || (ctx?.disabled ?? false)
     // 按了之後自己變停用(例:「重設」把值改回預設 → 自己停用)/ 整個 Field 在握著焦點時被停用:焦點留在原處,不掉到 body
     //(keyboard-model-canonical.md「按了之後自己變停用:焦點留在原處」;與 Button 同一份 lib/focusable-disabled.ts)。停用長相看 `disabled`,兩種一樣
-    const focusable = useFocusableDisabled({ disabled })
+    const held = useFocusableDisabled({ ...props, disabled }, ref)
     return (
       <button
-        ref={ref}
         type={type ?? 'button'}
-        disabled={focusable.nativeDisabled}
-        aria-disabled={focusable.focusableDisabled || undefined}
-        data-disabled-focusable={focusable.focusableDisabled ? '' : undefined}
         aria-describedby={describedBy ?? ctx?.labelId}
         className={cn(
           FIELD_TEXT_CLASS,
@@ -775,10 +771,7 @@ const FieldLabelAction = /* @__PURE__ */ named('FieldLabelAction', /* @__PURE__ 
           className
         )}
         data-field-slot="label-action"
-        {...(focusable.focusableDisabled ? stripActivationHandlers(props) : props)}
-        onFocus={(e) => { focusable.onFocus(); props.onFocus?.(e) }}
-        onBlur={(e) => { focusable.onBlur(); props.onBlur?.(e) }}
-        {...(focusable.focusableDisabled ? { onClick: blockActivation, onDoubleClick: blockActivation } : null)}
+        {...held}
       />
     )
   }

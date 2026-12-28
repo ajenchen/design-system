@@ -9,7 +9,7 @@ import { fieldFramelessActionProps, useFieldContext, useResolvedFieldSize } from
 import type { SizingMode } from '@/design-system/components/Field/field-types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { DISCLOSURE_INDICATOR_SIZE, DISCLOSURE_INDICATOR_STROKE_PX } from '@/design-system/tokens/uiSize/icon-size'
-import { blockActivation, stripActivationHandlers, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
+import { blockActivation, blockedProps, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useLinkPlacementCheck } from './link-placement-measure'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
@@ -637,18 +637,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 停用但說明原因(`disabledReason`,BL-185):不轉原生 disabled,改 aria-disabled + 擋觸發 + Tooltip;長相走 aria-disabled 那一組(不加 data-disabled-focusable)
     const explained = Boolean(disabled && disabledReason && !asChild)
     const reasonId = React.useId()
-    const focusable = useFocusableDisabled({ disabled: !!disabled && !explained, busy: loading, enabled: !asChild })
-    const focusableDisabled = focusable.focusableDisabled
-    // 擋觸發:可聚焦的停用(忙碌 / 握著焦點時被停用)或停用但說明原因
-    const blocked = focusableDisabled || explained
-
     const Comp = asChild ? Slot : 'button'
     const iconSize = resolvedSize === 'lg' ? 20 : 16
 
     // 連結擺錯位置的開發提醒(button.spec.md「連結的三種樣子」的「擺錯位置時的開發提醒」,BL-432):三種樣子之一才量,
     // 非正式建置掛載後量一次、擺錯經 dsDevWarn 提醒;正式建置原樣交回 ref(./link-placement-measure.ts)。量的結果不改排版。
     const linkShape = inline ? 'inline' : standalone ? 'standalone' : resolvedVariant === 'link' ? 'button' : null
-    const elementRef = useLinkPlacementCheck(ref, linkShape)
 
     // loading 行為：spinner 永遠在 prefix 位置
     //   有 prefix icon → icon 換成 spinner（同位置，零 layout shift）
@@ -657,6 +651,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     // icon-only 自動 tooltip：從 props 提取 aria-label，同時保留在 DOM
     const { 'aria-label': ariaLabel, ...restProps } = props
+    const { ref: elementRef, ...held } = useFocusableDisabled({ ...restProps, disabled: !!disabled && !explained }, useLinkPlacementCheck(ref, linkShape), { enabled: !asChild, busy: loading })
+    const focusableDisabled = held['data-disabled-focusable'] === ''
 
     // Toggle 狀態：pressed 定義時自動寫入 aria-pressed + data-state。
     // 未定義時不寫入任何 toggle 屬性（按鈕為一般 action button）。
@@ -780,9 +776,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         aria-label={ariaLabel}
         aria-busy={loading || undefined}
         aria-disabled={disabled || loading || undefined}
-        onClick={disabled || loading
-          ? (e: React.MouseEvent<HTMLElement>) => { e.preventDefault(); e.stopPropagation() }
-          : slotConsumerOnClick}
+        onClick={disabled || loading ? blockActivation : slotConsumerOnClick}
         {...toggleAttrs}
         {...unboundedAttr}
         {...framelessActionAttr}
@@ -795,23 +789,15 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={sharedClassName}
         ref={elementRef}
         type="button"
-        // 可聚焦的停用(見檔頭):忙碌一律、disabled 在握有焦點時 → 不轉原生 disabled;其餘照舊原生
-        disabled={focusable.nativeDisabled}
         aria-busy={loading || undefined}
-        aria-disabled={blocked || undefined}
-        data-disabled-focusable={focusableDisabled ? '' : undefined}
         aria-label={ariaLabel}
         {...toggleAttrs}
         {...unboundedAttr}
         {...framelessActionAttr}
-        {...(blocked ? stripActivationHandlers(restProps) : restProps)}
+        // 可聚焦的停用(見檔頭):忙碌一律、disabled 在握有焦點時 → 不轉原生 disabled;其餘照舊原生。停用但說明原因:一樣停得到、擋觸發
+        {...(explained ? blockedProps(held) : held)}
         // 停用但說明原因:讀屏固定念原因(consumer 自己的描述排前面)
         aria-describedby={explained ? [restProps['aria-describedby'], reasonId].filter(Boolean).join(' ') : restProps['aria-describedby']}
-        // 握有焦點與否的追蹤只在這兩個事件(consumer 的同名 handler 已在上方 spread,這裡接著呼叫)
-        onFocus={(e) => { focusable.onFocus(); restProps.onFocus?.(e) }}
-        onBlur={(e) => { focusable.onBlur(); restProps.onBlur?.(e) }}
-        // 擋掉觸發:consumer 的 onClick 已被 stripActivationHandlers 拿掉;Enter / 空白合成的 click 與表單隱含送出派來的 click 都走這一條
-        {...(blocked ? { onClick: blockActivation, onDoubleClick: blockActivation } : null)}
       >
         {nativeChildren}
         {/* 讀屏用的原因:放在按鈕裡面(hidden = display:none,不佔版面、不算進按鈕自己的名稱;同 SegmentedControl) */}

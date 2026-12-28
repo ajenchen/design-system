@@ -93,7 +93,7 @@ RadioGroup 是**互斥單選且全選項可見**的表單控件——從 2-5 個
 
 ## 邊界案例
 
-- **停用**:整組 `disabled` 或單一選項 `disabled`;方向鍵跳過停用的選項。長相 → `../SelectionControl/selection-item.spec.md`「停用」。
+- **停用**:整組 `disabled` 或單一選項 `disabled`;方向鍵跳過停用的選項;正停在上面的那一個被停用 → 焦點留著,方向鍵從它往兩邊走(`../../../ds-canonical/references/keyboard-model-canonical.md`「按了之後自己變停用:焦點留在原處」)。長相 → `../SelectionControl/selection-item.spec.md`「停用」。
 - **選項還沒讀到**:使用端照筆數畫 `<Skeleton>`(常見 3-5 行),不畫空的 RadioGroup;RadioGroup 沒有 loading 參數。
 - **沒有選項**:使用端改畫 `<Empty>`(「無可選項目」),不畫 0 個選項的群組(讀屏會念「empty group」)。
 - **還沒選**:`value=null` 是合法的初始狀態,全部未選;必填時由 Field 驗證報錯。

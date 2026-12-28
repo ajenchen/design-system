@@ -24,10 +24,15 @@ if (typeof window !== 'undefined') window.addEventListener('mousedown', (event) 
   const layer = stray && target.closest?.('[data-modal-mask], [data-coexistence-mask], [role="dialog"]')
   if (layer && !path.includes(layer)) event.preventDefault()
   // 其餘按在遮罩上的(左、右、中鍵)當成按在對話框自己的空白處:照舊離開正在填的那一格,焦點到外框(遮罩的下一個兄弟)。
-  // 照瀏覽器預設會掉到 body,而這一下不一定會關:右鍵不關;產品可以擋、可以先問「要捨棄嗎」
-  else if (target.matches?.('[data-modal-mask]')) { // `?.`:測試常對 `document` 派按下(`fireEvent.mouseDown(document)`),它沒有這支
-    event.preventDefault();
-    (target.nextElementSibling as HTMLElement | null)?.focus({ preventScroll: true })
+  // 照瀏覽器預設會掉到 body,而這一下不一定會關:右鍵不關;產品可以擋、可以先問「要捨棄嗎」。
+  // 並存的遮罩可能分兩段,外段不在對話框旁邊,所以找此刻能用的那一張;AI 面板浮層的遮罩自己接(`agent-panel.tsx`):它開著時,底下對話框的遮罩連同上層都停用,找不到。`?.`:測試常對 `document` 派按下(`fireEvent.mouseDown(document)`),它沒有這兩支
+  else {
+    const shell = target.matches?.('[data-modal-mask]') ? target.nextElementSibling
+      : target.closest?.('[data-coexistence-mask]') && document.querySelector('[data-coexistence-mask]:not([inert], [inert] *) + [data-state="open"]')
+    if (shell) {
+      event.preventDefault();
+      (shell as HTMLElement).focus({ preventScroll: true })
+    }
   }
 }, true)
 

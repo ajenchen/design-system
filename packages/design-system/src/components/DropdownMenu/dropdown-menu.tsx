@@ -22,7 +22,7 @@ import { readOnceAs, treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
 import { MenuBody } from './dropdown-menu-rows'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
-import { disabledReasonItemProps, explainedDisabledClass, withDisabledReason } from './dropdown-menu-disabled-reason'
+import { explainedDisabledClass, useDisabledItem } from './dropdown-menu-disabled-reason'
 import { useOwnElement, type OwnElementProps } from './dropdown-menu-own-element' // asChild
 // 鍵盤接線(開關狀態 / Tab 離開 / 子選單 Esc)住在 dropdown-menu-keyboard.ts —— 本檔只留視覺層(2026-09-26 拆檔,見該檔檔頭)
 import { DropdownMenuKeyboardProvider, DropdownMenuLevelProvider, useDropdownMenuRootKeyboard, useDropdownMenuSubKeyboard, useDropdownMenuOpenState,
@@ -481,8 +481,7 @@ const DropdownMenuItem = React.forwardRef<
   const endContent = buildEndContent(size, badgeAtRowEnd ? badge : undefined, endIcon, shortcut)
   // 不在列尾也不在第二行時,badge 跟 tag 同在第一行行尾、排在它右邊(BL-370)。「有沒有東西」跟 MenuItem 同一個判準(lib/slot-content.ts hasSlotContent:false 也算沒有)—— 只有一邊有東西就原樣傳那一邊,兩邊都沒有就不組:`badge={n > 0 && <Badge/>}` 傳進 false 時 DOM 與沒傳相同(規格核對必修 2)
   const lineEnd = !badgeAtRowEnd && !badgeAtSecondLine && hasSlotContent(badge) ? (hasSlotContent(tag) ? <>{tag}{badge}</> : badge) : tag
-  const reasonId = React.useId()
-  const explained = Boolean(disabled && disabledReason)
+  const { item, explained, explain } = useDisabledItem({ ...props, disabled }, disabledReason, ref)
   const own = useOwnElement(asChild, children, disabled) // asChild:選單項怎麼接使用端的元素(./dropdown-menu-own-element.tsx)
   const rowOf = (label: React.ReactNode) => <MenuItem
       size={size} startIcon={startIcon} startIconClassName={startIconClassName}
@@ -493,9 +492,8 @@ const DropdownMenuItem = React.forwardRef<
       {label}
     </MenuItem>
 
-  return withDisabledReason(
+  return explain(
     <DropdownMenuPrimitive.Item
-      ref={ref}
       asChild={own.isItem}
       // 2026-07-05:typeahead 只比對 label——children 為字串時 auto-forward textValue,避免 Radix
       // fallback 拿整段 textContent(label+description+badge+shortcut 串接)比對。consumer 顯式
@@ -515,15 +513,13 @@ const DropdownMenuItem = React.forwardRef<
         className,
       )}
       {...rowAttributes}
-      {...own.itemProps(props)}
-      {...disabledReasonItemProps(disabled, explained, reasonId, props)}
+      {...own.itemProps(item)}
       onPointerMoveCapture={radixGrab(props.onPointerMoveCapture)}
       onPointerMove={touchAsHover(props.onPointerMove)}
       onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}
     >
       {own.fill(rowOf)}
     </DropdownMenuPrimitive.Item>,
-    explained, reasonId, disabledReason,
   )
 })
 DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName
@@ -602,14 +598,14 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
 function useChoiceItem(
   { className, children, startIcon, startIconClassName, startContent, description, readingMode, disabled, disabledReason, ...props }:
     Omit<DropdownMenuRadioItemProps, 'value'>,
+  ref: React.ForwardedRef<HTMLDivElement>,
   checkedClass?: string,
 ) {
   const rowAttributes = useWindowedRowAttributes()
   const size = useRowSize()
   // 虛擬游標的框只在鍵盤模態下畫(對齊 :focus-visible 啟發式;SSOT = hooks/use-input-modality.ts)
   const cursorByKeyboard = useCursorMover() === 'keyboard'
-  const reasonId = React.useId()
-  const explained = Boolean(disabled && disabledReason)
+  const { item, explained, explain } = useDisabledItem({ ...props, disabled }, disabledReason, ref)
   return {
     item: {
       // 2026-07-05:同 DropdownMenuItem——typeahead 只比對 label(M10 同 pattern:帶 description)。
@@ -617,16 +613,14 @@ function useChoiceItem(
       onSelect: (e: Event) => e.preventDefault(),
       className: cn(radixItemClass, radixCursorClass(cursorByKeyboard), checkedClass, explained && explainedDisabledClass, className),
       ...rowAttributes,
-      ...props,
-      ...disabledReasonItemProps(disabled, explained, reasonId, props),
+      ...item,
       onPointerMoveCapture: radixGrab(props.onPointerMoveCapture),
     },
     row: {
       size, startIcon, startIconClassName, startContent, description, readingMode, disabled, children,
       ...DRAWN_ROW,
     },
-    explain: (item: React.ReactElement) => withDisabledReason(item, explained, reasonId, disabledReason),
-    cursorByKeyboard,
+    explain, cursorByKeyboard,
   } as const
 }
 
@@ -664,9 +658,9 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
   React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
   DropdownMenuCheckboxItemProps
 >(({ checked, checkboxColor, indicator = 'checkbox', ...props }, ref) => {
-  const { item, row, explain, cursorByKeyboard } = useChoiceItem(props)
+  const { item, row, explain, cursorByKeyboard } = useChoiceItem(props, ref)
   return explain(
-    <DropdownMenuPrimitive.CheckboxItem ref={ref} checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
+    <DropdownMenuPrimitive.CheckboxItem checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
       <MenuItem
         {...row}
         checkbox={indicator === 'checkbox'}
@@ -744,9 +738,9 @@ const DropdownMenuRadioItem = /* @__PURE__ */ named('DropdownMenuRadioItem', /* 
   // 因內層 MenuItem 自帶 `bg-transparent!` 會蓋掉子層 bg → 選中底色從不顯示。
   // 改 parent-bg pattern(對齊 DropdownMenuItem selected):RadioItem 上底色,MenuItem 透明讓它透出。
   // 2026-07-04 Q2:checked 亦勝 highlighted(同 DropdownMenuItem selected 規則);鍵盤游標的框由 radixCursorClass 疊在 checked 底色上(2026-09-09)
-  const { item, row, explain, cursorByKeyboard } = useChoiceItem(props, 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected')
+  const { item, row, explain, cursorByKeyboard } = useChoiceItem(props, ref, 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected')
   return explain(
-    <DropdownMenuPrimitive.RadioItem ref={ref} value={value} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
+    <DropdownMenuPrimitive.RadioItem value={value} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
       <MenuItem {...row} />
     </DropdownMenuPrimitive.RadioItem>,
   )

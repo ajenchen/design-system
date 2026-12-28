@@ -121,6 +121,8 @@ export const RANGE_LATEST_LANE = [
   { gate: 'people-picker-sole-person-parity-invariant.mjs', args: ['--source'], strict: true },
   // 原始碼段(G)量 ScrollArea 裡的層蓋不蓋得過右側面板、捲軸在不在黏頂列上面:捲動區與捲軸的定位樣式是 Radix 給的(2026-12-25)
   { gate: 'layer-order-invariant.mjs', args: ['--source'], strict: true },
+  // 原始碼段量停著的那一項被停用時焦點留不留得住:方向鍵從哪一項走起、停用給不給原生屬性,是 Radix 的 roving-focus、radio、accordion 決定的(2026-12-28)
+  { gate: 'disabled-reason-invariant.mjs', args: ['--source'], strict: true },
 ]
 /** 用到 ds-source-harness、但不在 lane 裡的檔(理由必填) */
 export const NOT_IN_LANE = {
@@ -196,8 +198,8 @@ const partProblems = (parts) => {
   ]
 }
 
-/** 只借共用常數、不打包原始碼的 import 名字:依賴換版本也不影響這支閘,不用歸類(以前逐支補理由,2026-12-07 起同一種紅出現三次) */
-const HARNESS_CONSTANTS = new Set(['WAIT_CAP_MS'])
+/** 只借共用常數、讀參數的(shardFromArgs)、不打包原始碼的 import 名字:依賴換版本也不影響這支閘,不用歸類(以前逐支補理由,2026-12-07 起同一種紅出現三次) */
+const HARNESS_CONSTANTS = new Set(['WAIT_CAP_MS', 'shardFromArgs'])
 /** 這份原始碼有沒有用到 ds-source-harness 打包 / 掛載原始碼的部分(整包 import、認不出寫法都算有) */
 export function bundlesDsSource(source) {
   return [...source.matchAll(/^(?:import|export)\s+(\{[^{}]*\}|[^\n{}]+)\s+from '(?:\.\/|(?:\.\.\/)+)lib\/ds-source-harness\.mjs'/gm)].some(([, what]) => {
@@ -414,6 +416,7 @@ function bundlesSelftest() {
   const from = "from '../../lib/ds-source-harness.mjs'"
   return [
     [`import { WAIT_CAP_MS } ${from} // 同值只留一份`, false],
+    [`import { WAIT_CAP_MS, shardFromArgs } ${from}`, false],
     [`import { WAIT_CAP_MS, bundleDsHarness } ${from}`, true],
     [`import {\n  InstrumentError,\n  replaceOnce,\n} ${from}`, true],
     [`import * as harness ${from}`, true],

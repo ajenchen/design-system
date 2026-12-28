@@ -10,7 +10,7 @@ import { useOwnFieldLabelId } from '@/design-system/components/Field/field-conte
 import { useTruncated } from '@/design-system/hooks/use-truncated'
 import { ToggleGroupItemUnderTooltip } from '@/design-system/lib/toggle-under-tooltip'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
-import { blockActivation, stripActivationHandlers } from '@/design-system/lib/focusable-disabled'
+import { blockedProps, useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -152,6 +152,10 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
     // 不走 TruncatedText;patterns/element-anatomy/truncated-text.tsx 檔頭)。沒截斷時 open={false},畫面與行為不變。
     const { ref: labelRef, isTruncated } = useTruncated<HTMLSpanElement>()
     const reasonId = React.useId()
+    // 停用但說明原因只有 assist 有(型別擋掉 filter);其餘停用的,握著焦點時焦點留著(lib/focusable-disabled.ts)
+    const { disabledReason, ...chipProps } = props as Omit<ChipAssistProps, 'variant'>
+    const explained = Boolean(props.disabled && disabledReason)
+    const held = useFocusableDisabled({ ...chipProps, disabled: props.disabled && !explained }, ref)
     const inner = (
       <>
         {StartIcon && <StartIcon size={16} aria-hidden className="shrink-0" />}
@@ -174,23 +178,17 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
       </Tooltip>
     )
     if (variant === 'assist') {
-      const { disabled, disabledReason, ...buttonProps } = props as Omit<ChipAssistProps, 'variant'>
-      const explained = Boolean(disabled && disabledReason)
       if (explained) {
         // 停用但說明原因:Tooltip 恆可開、內容 = 原因(截斷時先補完整標籤);擋觸發同 Button(lib/focusable-disabled.ts)
         return (
           <Tooltip>
             <TooltipTrigger asChild>
               <button
-                ref={ref}
                 type="button"
                 className={cn(chipVariants(), className)}
-                {...stripActivationHandlers(buttonProps)}
-                aria-disabled
+                {...blockedProps(held)}
                 data-disabled-focusable=""
-                aria-describedby={[buttonProps['aria-describedby'], reasonId].filter(Boolean).join(' ')}
-                onClick={blockActivation}
-                onDoubleClick={blockActivation}
+                aria-describedby={[held['aria-describedby'], reasonId].filter(Boolean).join(' ')}
               >
                 {inner}
                 {/* 讀屏用的原因(hidden = display:none,不佔版面、不算進名稱;同 Button / SegmentedControl) */}
@@ -210,11 +208,9 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
       }
       return withTruncationTooltip(
         <button
-          ref={ref}
           type="button"
           className={cn(chipVariants(), className)}
-          disabled={disabled}
-          {...buttonProps}
+          {...held}
         >
           {inner}
         </button>
@@ -223,9 +219,8 @@ const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
     // 項目丟掉 Tooltip 合併進來的 data-state,選中記號只認 Toggle 的 on / off(lib/toggle-under-tooltip.tsx;修前選中與未選同色)
     return withTruncationTooltip(
       <ToggleGroupItemUnderTooltip
-        ref={ref}
         className={cn(chipVariants(), className)}
-        {...(props as React.ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Item>)}
+        {...(held as React.ComponentPropsWithRef<typeof ToggleGroupPrimitive.Item>)}
         // 「選到就露出來」認項目的記號(scroll / menu 模式的 useRevealSelected itemSelector;horizontal-overflow.spec.md)。
         // 寫在 props 展開**之後**:consumer 傳同名 data-slot 不得蓋掉它,否則置中靜默失效(2026-11-12 審查)。
         data-slot="chip"

@@ -257,7 +257,7 @@ W3C 只在樹狀表格定義了「列上的按鈕」,一般的「樹」沒有;Ad
 | 點外面 | 非 modal(選單、下拉、`Popover`)→ **留在點的地方**,不搶回來;modal(對話框、側板)按遮罩收起 → 回打開它的那一個;浮層形態的 AI agent 面板例外,用指標關(點 ×、點遮罩)不搬焦點(`components/AgentPanel/agent-panel.spec.md`「Esc 與關閉語意」) |
 | `Tab` / `Shift+Tab` | 打開它的那一個的下一站 / 上一站 |
 
-**什麼時候還:關閉的那一刻,不等收起動畫**。淡出中的內容 `inert`;使用者在淡出期間已經把焦點帶走就不搶回(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/Overlay.tsx#L38-L41>、<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L950-L952>)。
+**什麼時候還:關閉的那一刻,不等收起動畫**。焦點停在裡面的欄位時,那個欄位收到一次 `onBlur`;要求減少動態、不是 modal、產品自己接焦點時都一樣(AI 推導)。不是 modal 的對話框、側板等內容拿掉時才還,在那之前焦點留在裡面;一關就離開的話,這時按 `Shift+Tab` 會停在頁面別處(AI 推導,BL-1473)。淡出中的內容 `inert`;使用者在淡出期間已經把焦點帶走就不搶回(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/overlays/Overlay.tsx#L38-L41>、<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/focus/FocusScope.tsx#L950-L952>)。
 
 「打開它的那一個」不在、或不是一顆按鈕時:
 
@@ -310,6 +310,8 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 
 **規則**:按鈕因為自己的動作而變成停用(頁碼到頭、縮放到極限、輪播到端點、加條件到上限、新對話、送出後輸入盒變空、送出中、更新表單存檔後),**焦點留在那顆按鈕上,不掉到 `<body>`**。
 
+**別人把它停用也一樣**(權限變了、名額滿了)【AI 推導】:停在一串裡的某一項,它被停用 —— 單選、分段、膠囊、側欄的列、摺疊標題 —— 焦點留在那一項,↑ ↓ ← → 照樣從它往兩邊走;離開後才換回原生停用、照舊跳過。停在側欄某一列的行內動作上、那一列被停用(動作收走)→ 焦點到那一列。整組一起停用、與單獨的欄位(勾選框、開關、輸入框、下拉、滑桿……)不接手,照瀏覽器原生失去焦點(`../../src/components/Checkbox/checkbox.spec.md`「Focus」)。
+
 **怎麼分**:只管焦點**一直在那顆按鈕上**的時候。中間開過浮層的(「清空」先開確認框,確定後「清空」停用),關掉後焦點還給誰,看它此刻是不是**原生停用**:是(沒給原因、停用時焦點不在它上面)→ 接不住,交給它的下一站,照「關了之後焦點去哪」表裡「開啟者停用了、或不見了」那一列;不是(忙碌中,或給了 `disabledReason`)→ 照舊還給它自己。
 
 | 情況 | 做法 |
@@ -317,14 +319,14 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 | 忙碌(`loading`) | 一律不轉原生 `disabled`,Tab 走得到 |
 | 沒給 `disabledReason`,`disabled` 在握有焦點的那一刻變 true | 不轉原生 `disabled`;焦點離開後才換回原生,之後 Tab 跳過 |
 | 沒給 `disabledReason`,沒有焦點時被停用 | 照舊原生 `disabled`,Tab 跳過 |
-| 給了 `disabledReason` | 不管有沒有焦點都不轉原生,Tab 一直停得到(「一串裡停用、但說明原因的項目」) |
+| 給了 `disabledReason` | 不管有沒有焦點都不轉原生,Tab 一直停得到(「一串裡停用、但說明原因的項目」);停用時外面多一層提示、整顆重新掛上,握著的焦點接回來 |
 
-- 前兩種改 `aria-disabled="true"` + `data-disabled-focusable` 並擋掉觸發(click 先 `preventDefault` + `stopPropagation`;`Enter` / 空白鍵合成的、表單隱含送出派來的 click 同一條)。全 DS 一處 = `lib/focusable-disabled.ts`,Button 與 Field 標籤行的 `FieldLabelAction` 都用它。
+- 前兩種改 `aria-disabled="true"` + `data-disabled-focusable` 並擋掉觸發(click 先 `preventDefault` + `stopPropagation`;`Enter` / 空白鍵合成的、表單隱含送出派來的 click 同一條)。全 DS 一處 = `lib/focusable-disabled.ts` `useFocusableDisabled`:Button、`ItemInlineActionButton`、`FieldLabelAction`、`RadioGroupItem`、`SegmentedControlItem`、Chip、`SidebarMenuButton`、`AccordionTrigger`、DropdownMenu 的項目都用它。
 - **前兩種的長相與原生停用完全相同**,滑過 / 按住也一樣;給了 `disabledReason` 的長相見下一節。做法住 `styles/base.css` 的 `disabled:` 變體與 `button.tsx` `withoutAriaDisabledLook`。
 - 浮層開啟時的自動聚焦不落在忙碌鈕上。更新表單存檔後的比對基準住 `form-validation.spec.md`「Submit Button 狀態」。
 - **根因**:WHATWG「focus fixup rule」—— 握有焦點的元素被原生停用,焦點被重設到 `<body>`(<https://github.com/whatwg/html/blob/92f248013013096b5a780afffd8377fb9a6eba87/source#L123634-L123645>);隱含送出是派一個 click 給預設按鈕(<https://github.com/whatwg/html/blob/92f248013013096b5a780afffd8377fb9a6eba87/source#L64546-L64552>),所以在 click 上擋得住。
 - 依據:忙碌中保留焦點 —— React Aria(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria-components/src/Button.tsx#L89-L93>)、Primer(<https://github.com/primer/react/blob/f2c075a5d4d0b51a279c39effa18226ad909929d/packages/react/src/Button/ButtonBase.tsx#L93-L127>)、Ant(<https://github.com/ant-design/ant-design/blob/bde03c864b2e9feb7f86f86d8a4b4451f8aefa6a/components/button/Button.tsx#L293-L299>);可聚焦的停用 —— APG(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/practices/keyboard-interface/keyboard-interface-practice.html#L394-L396>)、Material Web(<https://github.com/material-components/material-web/blob/a6b2d2640b336e5d9fc73133a317e9173827ba95/button/internal/button.ts#L39-L48>)、Fluent(<https://github.com/microsoft/fluentui/blob/d27922755bebae866d9ffe86b7da44c27ec801ee/packages/react-components/react-button/library/src/components/Button/Button.types.ts#L34-L41>)、Ariakit(<https://github.com/ariakit/ariakit/blob/c87988effdff42edf4934ded906aa32ee3c04b66/packages/ariakit-react-components/src/focusable/focusable.tsx#L607-L627>)。**反例**:MUI 忙碌時用原生停用(<https://github.com/mui/material-ui/blob/809a7717b4c050ba3f69b75300689f07c050a16e/packages/mui-material/src/Button/Button.js#L595>)。「只在握著焦點時才改」是 AI 的綜合,不是哪一家的原文。
-- 閘:`scripts/gates/browser/form-validation-contract-invariant.mjs`、`scripts/gates/browser/escape-and-focus-contract-invariant.mjs`(F-pagination、F-look)。
+- 閘:`scripts/gates/browser/form-validation-contract-invariant.mjs`、`scripts/gates/browser/escape-and-focus-contract-invariant.mjs`(F-pagination、F-look)、`scripts/gates/browser/disabled-reason-invariant.mjs`(held-*)。
 
 ## 一串裡停用、但說明原因的項目:停得到(2026-12-01;BL-096 / BL-003 收尾)
 
@@ -348,7 +350,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 3. **落點只算接得住焦點的**:看得見(有盒子、`visibility` 是 visible)、沒有停用。
 4. **焦點不可因 DOM unmount 掉到 `body`**:React 更新後下一個 frame 再看一次 —— 焦點掉到 body 或停在已卸載的節點上(剛聚焦的那一顆被重掛)→ 照同一條順序補上;焦點已被別處接走 → 不管。
 5. **落點的種類跟著這一串的 Tab 停靠點走**【AI 推導】:× 各自在 Tab 路上的清單(列尾 ×、Tag ×)→ 下一項的 ×;一串只佔一站、焦點停在列上的清單(側欄、TreeView)→ 下一列。**例外:`FileUpload` 的檔案清單**也是一串一站,落點是下一列的 ×(不在 Tab 路上,但程式放得進去),這一串的停靠點跟著移到那一列(`FileUpload/file-upload.spec.md`「移除焦點」)。
-6. **從這一項開出來的浮層裡移除**(列上 ⋯ 選單的「刪除」、從選單或列上按鈕開的確認框「刪除」):以**浮層關閉後焦點要回去的那一顆**當作焦點所在(沿著每一層浮層的開啟者往回找到清單裡),移除前照第 2、5 條算好落點(⋯ → 下一列的 ⋯),**交給浮層關閉那一步**:開啟者還在 → 還給它;已不在 → 還給算好的落點。晚一點才拿掉(等伺服器回應)也一樣【AI 推導】:浮層先關、焦點先回到那一項,等它真的離開畫面、焦點那時還在它裡面才接;使用者已經走開(到別處、或點了空白)就不搶。浮層還開著時不搶(選單 / 確認框的焦點鎖會拉回去)。自己會消失的區塊(`BulkActionBar`、`Alert`)同樣算一層:從它、或從它開的確認框移除,焦點所在 = 進到它之前的那一顆(例:勾選框)。W3C 只說「合理的替代」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L97-L101>),「同一顆在下一列」是 AI 推導。實作:`src/lib/overlay-focus-return.ts` `restingFocusOf` / `replaceRemovedOpener`。
+6. **從這一項開出來的浮層裡移除**(列上 ⋯ 選單的「刪除」、從選單或列上按鈕開的確認框「刪除」):以**浮層關閉後焦點要回去的那一顆**當作焦點所在(沿著每一層浮層的開啟者往回找到清單裡),移除前照第 2、5 條算好落點(⋯ → 下一列的 ⋯),**交給浮層關閉那一步**:開啟者還在 → 還給它;已不在 → 還給算好的落點。晚一點才拿掉(等伺服器回應)也一樣【AI 推導】:浮層先關、焦點先回到那一項,等它真的離開畫面、焦點那時還在它裡面才接;使用者已經走開(到別處、或點了空白)就不搶。浮層還開著時不搶(選單 / 確認框的焦點鎖會拉回去)。浮層沒走關閉、跟那一項同一次更新整份拿掉(產品寫 `{asking && <Dialog open>}`)也落在同一顆【AI 推導】。自己會消失的區塊(`BulkActionBar`、`Alert`)同樣算一層:從它、或從它開的確認框移除,焦點所在 = 進到它之前的那一顆(例:勾選框)。W3C 只說「合理的替代」(<https://github.com/w3c/aria-practices/blob/3f094fde1c81b25dfa69162563bf28d093f854d4/content/patterns/dialog-modal/dialog-modal-pattern.html#L97-L101>),「同一顆在下一列」是 AI 推導。實作:`src/lib/overlay-focus-return.ts` `restingFocusOf` / `replaceRemovedOpener`。
 
 7. **接到焦點不算使用者去選它**【AI 推導】:一聚焦就切換的元件(`Tabs`)不因為接到焦點而切換,也不通知;落點照樣捲進畫面。被刪掉的正是選中的那一項時,換到哪一項由那個元件自己規定,不看焦點(`../../src/components/Tabs/tabs.spec.md`「刪掉分頁」)。
 

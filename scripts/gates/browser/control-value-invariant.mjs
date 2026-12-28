@@ -11,6 +11,8 @@
  * @implements packages/design-system/src/components/Rating/rating.spec.md#邊界案例 「滑鼠停在星上時按方向鍵、`Home`、`End`:收掉滑鼠的預覽,畫鍵盤改好的分數」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「改值、重設、離開欄位、拖寬、關閉浮層,都通知原來那一筆的回呼」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#六、Selection × filter / sort 互動 「第一次畫出來、換資料後選的還是那幾列、已經全選再按 Ctrl+A,都不呼叫 `onSelectionChange`」
+ * @implements packages/design-system/src/components/InlineEdit/inline-edit.spec.md#A11y 預設 「打字的控件游標在字的最後,單行、多行都一樣」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「進編輯時游標在字的最後,換行欄跟單行一樣」
  * @gate-contract
  *   保證: 控件的值怎麼顯示、怎麼改、怎麼送出。
  *        Checkbox / Switch 的檢視與唯讀只有圖示、沒有文字(長出文字 = 這裡紅,改去 field-view-font-size-invariant.mjs 量字級);部分勾選是橫槓。
@@ -22,6 +24,7 @@
  *        評分(rating-keys):滑鼠停在星上時按鍵,畫的是鍵盤改好的分數、跟讀屏同一個;滑鼠再動才畫回預覽;清回沒評看得到空星;變成載入中、停用、唯讀就收掉預覽。
  *        原生表單送出(form-*):給了 name 的控件,唯讀(原生 readOnly、mode、Field 三種寫法)送的跟可以改時一樣,沒有值也一樣;停用的不送。
  *        依內容寬(hug-room):值很長時欄位最多跟容器一樣寬,夾在一句話中間、單獨一塊、直排、橫排都一樣;值很短時照內容寬。
+ *        進編輯接著打的字接在最後面(edit-end-*):表格的格與就地編輯,單行、多行都一樣;多行設了最高行數時,用鍵盤進編輯看得到游標,用滑鼠點進來的不捲。
  *        換到另一筆、還在載入時(pending-*):畫面上還是原來那一筆,改值、改行事曆的事件、離開欄位、重設、拖寬、收合選單、版面代為關閉 AI 面板、換反白、開關浮層都算在它身上,不是還沒到的那一筆。
  *        開合、位置、看哪個月、目前頁傳 null(null-*):跟沒給一樣 —— 照預設畫、點了自己會動、照樣通知(`hooks/use-controllable.ts` 檔頭)。
  *        沒有變就不通知(once-*):資料表第一次畫出來、換資料、已經全選再按 Ctrl+A,不通知選取;欄寬一次調整只通知一次,寬沒變不通知。真的變了的那一次照樣通知,而且值對;產品給的選取有重複的列、產品晚一點才收下,都不會少通知。
@@ -340,6 +343,65 @@ process.exitCode = sliderExit || await runSourceRows({
   mutants: [
     { id: 'hug-no-cap', group: 'hug-room', what: '依內容寬的輸入框沒有上限(修前)', file: 'components/Input/input.tsx', red: ['hug-room'], apply: recapped('hug-no-cap', "'inline-flex w-auto'") },
     { id: 'hug-as-fill', group: 'hug-room', what: '依內容寬的輸入框變成撐滿', file: 'components/Input/input.tsx', red: ['hug-room'], apply: recapped('hug-as-fill', "'w-full'") },
+  ],
+})
+
+// ── 進編輯時游標在字的最後(inline-edit.spec.md「A11y 預設」、data-table.spec.md「Inline Edit」):瀏覽器自動聚焦時單行在最後、多行在最前 ──
+const EDIT_END_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { InlineEdit } from '@/design-system/components/InlineEdit/inline-edit'
+const noop = () => {}
+const TALL = Array.from({ length: 12 }, (_, i) => '第 ' + (i + 1) + ' 點').join(String.fromCharCode(10))
+const CASES: Record<string, () => React.ReactNode> = {
+  cell: () => <div style={{ width: 600 }}><DataTable inlineEdit onCellCommit={noop} getRowId={(r: any) => r.id} data={[{ id: 'po', note: '九月對帳', name: '採購單' }]} columns={[{ id: 'note', accessorKey: 'note', header: '說明', meta: { type: 'string', wrap: true, editable: true } }, { id: 'name', accessorKey: 'name', header: '名稱', meta: { type: 'string', editable: true } }] as any} /></div>,
+  inline: () => <div style={{ width: 300 }}><InlineEdit aria-label="說明" multiline value="九月對帳" onCommit={noop} /><InlineEdit aria-label="名稱" value="採購單" onCommit={noop} /></div>,
+  capped: () => <div style={{ width: 300 }}><InlineEdit aria-label="說明" multiline editMaxRows={3} value={TALL} onCommit={noop} /></div>,
+}
+const root = createRoot(document.getElementById('root')!)
+;(window as any).__show = (show: string) => root.render(<TooltipProvider><div key={show} data-case={show}>{CASES[show]()}</div></TooltipProvider>)
+root.render(<p data-harness-ready="">ready</p>)
+`
+/** 點每一段字(`byKey` = Tab 到、按 Enter)進編輯、接著打一個字:要接在最後面,而且游標那一行(最後一行)在畫面上 */
+const editEndRow = (show, what, texts, byKey = false) => ({ id: `edit-end-${show}`, group: 'edit-end', show, what, run: async ({ page }) => {
+  const got = []
+  for (const text of texts) {
+    // 就地編輯的字上面蓋著一整塊透明的編輯按鈕,所以照座標點,跟人一樣
+    if (byKey) { await page.keyboard.press('Tab'); await page.keyboard.press('Enter') } else { const at = await page.getByText(text).first().boundingBox(); await page.mouse.click(at.x + 4, at.y + 8) }
+    const field = page.locator('textarea:focus, input:focus'); await field.waitFor()
+    const hidden = await field.evaluate((el) => Math.round(el.scrollHeight - el.clientHeight - el.scrollTop))
+    await page.keyboard.type('尾'); const value = await field.inputValue()
+    got.push({ text, end: value.endsWith('尾'), hidden, value: value.replaceAll('\n', '⏎').slice(-24) }); await page.keyboard.press('Escape')
+  }
+  return [got.every((g) => g.end && g.hidden < 6), got.map((g) => `「${g.text}」→「${g.value}」${g.hidden < 6 ? '' : `、最後一行在畫面下面 ${g.hidden}px`}`).join(';')]
+} })
+/** 內容比畫面高,用滑鼠點「第 2 點」:點一下不捲、打字才捲到游標;連點兩下選到的字在第 2 行 */
+const editEndClick = { id: 'edit-end-click', group: 'edit-end', show: 'capped', what: '同一個欄位用滑鼠點進來:點一下不捲,打字才捲到最後面;連點兩下選到點的那一行', run: async ({ page }) => {
+  const at = await page.getByText('第 1 點').first().boundingBox(), y = at.y + 30, field = page.locator('textarea:focus')
+  const seen = () => field.evaluate((el) => ({ top: Math.round(el.scrollTop), below: Math.round(el.scrollHeight - el.clientHeight - el.scrollTop), line: el.value.slice(0, el.selectionStart).split('\n').length, picked: el.value.slice(el.selectionStart, el.selectionEnd), end: el.value.endsWith('尾') }))
+  await page.mouse.click(at.x + 4, y); await field.waitFor(); const once = await seen()
+  await page.keyboard.type('尾'); const typed = await seen(); await page.keyboard.press('Escape')
+  await page.waitForTimeout(600) // 固定等待:跟上一下隔開,不然瀏覽器算成連點三下
+  await page.mouse.dblclick(at.x + 4, y); await field.waitFor(); const twice = await seen()
+  return [once.top === 0 && typed.end && typed.below < 6 && twice.top === 0 && twice.line === 2 && twice.picked !== '', JSON.stringify({ once, typed, twice })]
+} }
+const BACK_TO_AUTOFOCUS = (s) => replaceOnce(s, /ref=\{focusAtEnd\}/, 'autoFocus')
+process.exitCode = process.exitCode || await runSourceRows({
+  name: 'edit-end', harness: EDIT_END_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
+  rows: [
+    editEndRow('cell', '表格的格:換行欄跟單行欄一樣,接著打的字在最後面', ['九月對帳', '採購單']),
+    editEndRow('inline', '就地編輯:多行跟單行一樣,接著打的字在最後面', ['九月對帳', '採購單']),
+    editEndRow('capped', '就地編輯設了最高三行、內容十二行:進編輯就看得到游標那一行', ['第 1 點'], true),
+    editEndClick,
+  ],
+  mutants: [
+    { id: 'cell-caret-first', group: 'edit-end', what: '換行欄的字插在最前面(修前)', file: 'components/DataTable/cell-registry.tsx', red: ['edit-end-cell'], apply: BACK_TO_AUTOFOCUS },
+    { id: 'inline-caret-first', group: 'edit-end', what: '多行就地編輯的字插在最前面(修前)', file: 'components/InlineEdit/inline-edit.tsx', red: ['edit-end-inline', 'edit-end-capped', 'edit-end-click'], apply: BACK_TO_AUTOFOCUS },
+    { id: 'caret-after-focus', group: 'edit-end', what: '先聚焦才搬游標:字接在最後面,但看不到游標', file: 'components/Field/field-edit-keys.ts', red: ['edit-end-capped'], apply: (s) => replaceOnce(s, /(  el\?\.setSelectionRange\([^\n]*\n)(  el\?\.focus\([^\n]*\n)/, '$2$1') },
+    { id: 'caret-scrolls-on-click', group: 'edit-end', what: '滑鼠點進來也捲到最後', file: 'components/Field/field-edit-keys.ts', red: ['edit-end-click'], apply: (s) => replaceOnce(s, /el\?\.focus\(\{[^}]*\}\)/, 'el?.focus()') },
+    { id: 'caret-never-scrolls', group: 'edit-end', what: '鍵盤進編輯也不捲', file: 'components/Field/field-edit-keys.ts', red: ['edit-end-capped'], apply: (s) => replaceOnce(s, /preventScroll: [^}]*\}/, 'preventScroll: true }') },
   ],
 })
 

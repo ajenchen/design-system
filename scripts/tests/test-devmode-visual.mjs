@@ -626,6 +626,22 @@ async function checkPanelStart(origin) {
       if (!await hide.isVisible()) throw new AddonStepError(`${name}打開後，換範例時面板自己關了`)
       others.sort((a) => (a === NAMED_STORY ? 1 : -1))
     }
+    // 側欄和面板都關著時，Storybook 當成全螢幕。點元素只該打開面板，讀者關掉的側欄不能跟著回來。
+    const tree = page.locator('#storybook-explorer-tree')
+    for (const [name, key] of [['關掉側欄', 'Alt+s'], ['進全螢幕', 'Alt+f']]) {
+      await page.evaluate(() => sessionStorage.clear())
+      await open(NAMED_STORY)
+      await instrumentStep('範例沒有出現', example.waitFor({ timeout: STEP_TIMEOUT_MS }))
+      await inspect.click()
+      await hide.click()
+      await seen('面板關不起來', show)
+      await page.locator('body').press(key)
+      await instrumentStep(`${name}之後側欄還在`, tree.waitFor({ state: 'hidden', timeout: STEP_TIMEOUT_MS }))
+      await example.click()
+      await seen(`${name}再點元素，面板沒有打開`, page.locator('#storybook-panel-root'))
+      await page.waitForTimeout(500) // 固定等待:要證明側欄沒有自己回來,沒有畫面可等,留時間讓它真的會回來時看得到
+      if (await tree.isVisible()) throw new AddonStepError(`${name}再點元素，側欄自己打開了`)
+    }
     await page.evaluate(() => sessionStorage.clear())
     await open(NAMED_STORY)
     await show.click()

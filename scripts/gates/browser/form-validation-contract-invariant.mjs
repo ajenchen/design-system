@@ -524,28 +524,28 @@ const MUTANTS = [
     what: 'DialogContent 預設不還焦點給開啟者(Radix 只還給 DialogTrigger,受控開啟掉到 body)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['R-return'],
-    apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger \?\? \(content && recordedOpener\(content\)\), trigger && canTakeFocus\(trigger\) \? \{\} : \{ noTrigger: true, modal \}\)/, 'void trigger'),
+    apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger \?\? recordedOpener\(content\), canTakeFocus\(trigger\) \? \{\} : options\)/, 'void trigger'),
   },
   {
     id: 'button-loading-native-disabled',
     what: 'Button 忙碌時仍走原生 disabled(焦點被瀏覽器丟到 body;MUI 派)—— 判定 2026-12-01 起住共用的 lib/focusable-disabled.ts',
     file: 'lib/focusable-disabled.ts',
     expectRed: ['R9-busy'],
-    apply: (src) => replaceOnce(src, /const focusableDisabled = enabled && \(busy \|\| \(disabled && holdsFocus\)\)/, 'const focusableDisabled = enabled && (disabled && holdsFocus)'),
+    apply: (src) => replaceOnce(src, /enabled && \(busy \|\| \(props\.disabled && holdsFocus\(at\.current\)\)\)/, 'enabled && (props.disabled && holdsFocus(at.current))'),
   },
   {
     id: 'button-no-focus-hold',
     what: 'Button 握著焦點時被停用仍轉原生 disabled(存檔後焦點掉到 body)—— 判定住共用的 lib/focusable-disabled.ts',
     file: 'lib/focusable-disabled.ts',
     expectRed: ['R9-saved'],
-    apply: (src) => replaceOnce(src, /const focusableDisabled = enabled && \(busy \|\| \(disabled && holdsFocus\)\)/, 'const focusableDisabled = enabled && busy'),
+    apply: (src) => replaceOnce(src, /enabled && \(busy \|\| \(props\.disabled && holdsFocus\(at\.current\)\)\)/, 'enabled && busy'),
   },
   {
     id: 'button-focus-hold-never-released',
-    what: 'Button 焦點離開後不回原生 disabled(一直是可聚焦的停用 → 停用鈕永遠留在 Tab 序裡)—— 握有焦點的追蹤住共用的 lib/focusable-disabled.ts',
+    what: 'Button 焦點離開後不回原生 disabled(一直是可聚焦的停用 → 停用鈕永遠留在 Tab 序裡)—— 離開時重看一次住共用的 lib/focusable-disabled.ts',
     file: 'lib/focusable-disabled.ts',
     expectRed: ['R9-leave'],
-    apply: (src) => replaceOnce(src, /onBlur: React\.useCallback\(\(\) => setHoldsFocus\(false\), \[\]\)/, 'onBlur: React.useCallback(() => {}, [])'),
+    apply: (src) => replaceOnce(src, /look\(\); props\.onBlur/, 'props.onBlur'),
   },
   {
     id: 'sole-required-field-ignored', file: HOOK_FILE,
@@ -803,11 +803,11 @@ const MUTANTS = [
   {
     id: 'button-click-not-blocked',
     what: '可聚焦的停用不擋 click(忙碌中欄位裡按 Enter = 隱含送出、再按一次 → 表單照樣送出)',
-    file: 'components/Button/button.tsx',
+    file: 'lib/focusable-disabled.ts',
     expectRed: ['R9-busy'],
-    // 2026-12-04:BL-185(e0c702fbe)起擋觸發的條件是 `blocked`(= 可聚焦的停用 || 停用但說明原因),同一行 spread;
+    // 擋觸發住共用的 `blockedProps`(可聚焦的停用、停用但說明原因都用它);
     // 拿掉它 = 可聚焦的停用不再擋 click(說明原因那一半不在本閘的列裡,由 disabled-reason-invariant 量)
-    apply: (src) => replaceOnce(src, /\{\.\.\.\(blocked \? \{ onClick: blockActivation, onDoubleClick: blockActivation \} : null\)\}/, ''),
+    apply: (src) => replaceOnce(src, /, onClick: blockActivation, onDoubleClick: blockActivation/, ''),
   },
   {
     id: 'toast-update-removed',

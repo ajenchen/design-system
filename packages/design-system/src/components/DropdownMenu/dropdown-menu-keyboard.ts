@@ -433,7 +433,7 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
       onEscapeKeyDown?.(event)
     } },
     onInteractOutside: handleInteractOutside,
-    // 交給 Radix:關閉那一刻已經還過 → 擋掉卸載時的第二次;沒有收起動畫(減少動態)→ 照上面的判斷鏈 + Radix 原樣在卸載時還
+    // 交給 Radix:關閉那一刻已經還過 → 擋掉卸載時的第二次;沒有收起動畫(產品自己關掉)→ 照上面的判斷鏈 + Radix 原樣在卸載時還
     onCloseAutoFocus: (event: Event) => {
       exitFocus.onCloseAutoFocus(event)
       if (earlyClosedRef.current) event.preventDefault()

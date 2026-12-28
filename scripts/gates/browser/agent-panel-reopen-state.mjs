@@ -255,13 +255,15 @@ const FOCUS_ROWS = [
     await page.keyboard.press('Escape'); await landed(page); const back = (await panelState(page)).at
     return [during === 'filter' && closed === 'textarea' && back === 'field', JSON.stringify({ during, closed, back })]
   } },
-  // 有收起動畫:收起的那一刻就要接到,動畫還沒播完就打的字要進輸入框(播完才接的話,這段時間焦點在頁面本身,打的字不見)。
-  // 減少動態:沒有動畫,Radix 卸載後的下一輪才還焦點(每一種浮層都一樣)→ 只看落點
-  ...[['still', 'reduce', '減少動態):按 Esc 收起 → 進輸入框'], ['motion', 'no-preference', '有收起動畫):按 Esc 收起、馬上打字 → 字進輸入框']].map(([id, motion, name]) => ({ id: `dock-covered-above-${id}`, group: 'above', show: 'dock-open', motion, what: `F 同上,那一層有觸發鈕(${name}`, run: async ({ page }) => {
+  // 收起的那一刻就要接到:還沒從畫面拿掉就打的字要進輸入框(拿掉才接的話,這段時間焦點在頁面本身,打的字不見)。減少動態時多留看不見的一格,也走這條(BL-1473)。
+  // 產品把動畫關掉:當下就卸載,Radix 卸載後的下一輪才還焦點 → 只看落點
+  ...[['still', 'reduce', '產品把動畫關掉):按 Esc 收起 → 進輸入框'], ['reduce', 'reduce', '減少動態):按 Esc 收起 → 進輸入框'], ['motion', 'no-preference', '有收起動畫):按 Esc 收起、馬上打字 → 字進輸入框']].map(([id, motion, name]) => ({ id: `dock-covered-above-${id}`, group: 'above', show: 'dock-open', motion, what: `F 同上,那一層有觸發鈕(${name}`, run: async ({ page }) => {
     await atMode(page, 'side-by-side'); await page.focus('[data-t="sort"]'); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.activeElement?.matches('[data-t="reset"]'))
     await setNarrow(page, true)
     if ((await panelState(page)).at !== 'reset') return [false, `變窄時焦點沒有留在上面那一層:${JSON.stringify(await panelState(page))}`]
+    const off = id === 'still' && await page.addStyleTag({ content: '* { animation: none !important }' })
     await page.keyboard.press('Escape'); if (id === 'motion') await page.keyboard.type('hi'); await page.waitForFunction(() => !document.querySelector('[data-t="reset"]')); await landed(page)
+    if (off) await off.evaluate((el) => el.remove())
     const s = { ...await panelState(page), typed: await page.inputValue('[data-t="panel"] textarea') }
     return [s.at === 'textarea' && s.typed === (id === 'motion' ? 'hi' : ''), JSON.stringify(s)]
   } })),
@@ -485,7 +487,7 @@ const HOST_ROWS = [
   } },
 ]
 const PANEL_FILE = 'components/AgentPanel/agent-panel.tsx'
-const ABOVE = ['dock-covered-above-still', 'dock-covered-above-motion', 'dock-covered-above-next']
+const ABOVE = ['dock-covered-above-still', 'dock-covered-above-reduce', 'dock-covered-above-motion', 'dock-covered-above-next']
 const COVERED = ['dock-covered', 'dock-covered-escape', 'dock-covered-scrim', 'dock-covered-gone', 'dock-covered-widened']
 const ESCAPE_FILE = 'lib/overlay-escape.ts'
 const LOG_MUTANTS = [
@@ -535,7 +537,7 @@ const FOCUS_MUTANTS = [
   { id: 'dock-covered-layer-closed', group: 'dock', what: '上面那一層關掉後沒人接焦點(修前)', file: PANEL_FILE, red: ['dock-covered-above'], apply: (s) => replaceOnce(s, /\n {6}listen\(\)\n/, '\n') },
   { id: 'above-layer-closed', group: 'above', what: '同上,有觸發鈕的與再開出來的那一層', file: PANEL_FILE, red: ABOVE, apply: (s) => replaceOnce(s, /\n {6}listen\(\)\n/, '\n') },
   { id: 'above-layer-late', group: 'above', what: '收起動畫播完、那一層卸載了才接(修前)', file: PANEL_FILE, red: ['dock-covered-above-motion'], apply: (s) => replaceOnce(s, /of FOCUS_RETURN_EVENTS\)/, 'of FOCUS_RETURN_EVENTS.slice(1))') },
-  { id: 'above-layer-still', group: 'above', what: '只聽收起那一刻:沒有收起動畫的那一層沒人接', file: PANEL_FILE, red: ABOVE.filter((id) => id !== 'dock-covered-above-motion'), apply: (s) => replaceOnce(s, /of FOCUS_RETURN_EVENTS\)/, 'of FOCUS_RETURN_EVENTS.slice(0, 1))') },
+  { id: 'above-layer-still', group: 'above', what: '只聽收起那一刻:沒有收起動畫的那一層沒人接', file: PANEL_FILE, red: ['dock-covered-above-still'], apply: (s) => replaceOnce(s, /of FOCUS_RETURN_EVENTS\)/, 'of FOCUS_RETURN_EVENTS.slice(0, 1))') },
   { id: 'above-layer-first-only', group: 'above', what: '只聽蓋住那一刻開著的:從那一層再開出來的確認框關掉後沒人接', file: PANEL_FILE, red: ['dock-covered-above-next'], apply: (s) => replaceOnce(s, /if \(listen\(\) \|\| /, 'if (openLayersAbove(root).length || ') },
   { id: 'shown-inert-late', group: 'shown', what: '等下一格才停用背後(修前)', file: PANEL_FILE, red: ['shown-inert', 'shown-loaded'], apply: (s) => replaceOnce(s, /const undo = suppressOutside\(keepForInert\)/, 'const undo = undefined as (() => void) | undefined') },
   { id: 'shown-replays', group: 'shown', what: '藏起來時不標(修前):切回來從頭播一次', file: PANEL_FILE, red: ['shown-enter-once'], apply: (s) => replaceOnce(s, /effectiveOpen \? 'none' : ''/, "''") },

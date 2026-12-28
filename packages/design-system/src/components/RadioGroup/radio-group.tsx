@@ -20,6 +20,7 @@ import { isFormResetting, useFormReset } from '@/design-system/hooks/use-form-re
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { chooseAfterArrow, trackArrowPress } from '@/design-system/lib/radio-arrow-press'
 import { rovingGroup } from '@/design-system/lib/roving-group-entry'
+import { useFocusableDisabled } from '@/design-system/lib/focusable-disabled'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { named, withStatics } from '@/design-system/lib/named-component'
 
@@ -355,12 +356,22 @@ const RadioGroupItem = /* @__PURE__ */ named('RadioGroupItem', /* @__PURE__ */ R
     const showsSelectedText = useShowsSelectedText()
     const generatedId = React.useId()
     const inputId = idProp ?? generatedId
+    // 停著的這一項被停用:焦點留著、方向鍵照樣往兩邊走(lib/focusable-disabled.ts);整組停用照瀏覽器原生
+    const held = useFocusableDisabled<HTMLButtonElement, typeof props & React.ComponentPropsWithoutRef<'button'>>({
+      ...props,
+      disabled: resolvedDisabled,
+      // 同時攔 Radix roving-focus 的 arrow-key onFocus → click() 路徑(同為 click event)。
+      onClick: lockClick(effectiveReadonly, props.onClick),
+      // 方向鍵帶來的焦點:Radix 沒選就補選一次(lib/radio-arrow-press.ts)
+      onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
+        props.onFocus?.(event)
+        if (!event.defaultPrevented) chooseAfterArrow(event.currentTarget)
+      },
+    }, ref)
 
     const rootEl = (
       <RadioGroupPrimitive.Item
         id={inputId}
-        ref={ref}
-        disabled={resolvedDisabled}
         // a11y(2026-07-14 dim-10):item(role=radio)不帶 aria-readonly — axe 實證 radio 不允許
         // 該屬性(readonly 語意由 Root role=radiogroup 宣告,見上方 L167-170)。item 靠
         // data-readonly + tabIndex + click guard 鎖互動。
@@ -372,14 +383,7 @@ const RadioGroupItem = /* @__PURE__ */ named('RadioGroupItem', /* @__PURE__ */ R
         // 機械閘 scripts/gates/browser/radio-group-tab-stop-invariant.mjs(實按 Tab / Shift+Tab 數停留點)。
         {...(effectiveReadonly ? { tabIndex: -1 } : {})}
         className={cn(radioItemVariants({ size: sizeKey }), className)}
-        {...props}
-        // 同時攔 Radix roving-focus 的 arrow-key onFocus → click() 路徑(同為 click event)。
-        onClick={lockClick(effectiveReadonly, props.onClick)}
-        // 方向鍵帶來的焦點:Radix 沒選就補選一次(lib/radio-arrow-press.ts)
-        onFocus={(event) => {
-          props.onFocus?.(event)
-          if (!event.defaultPrevented) chooseAfterArrow(event.currentTarget)
-        }}
+        {...held}
       >
         <RadioGroupPrimitive.Indicator className="grid place-content-center">
           <Circle
