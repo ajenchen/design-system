@@ -425,7 +425,7 @@
 
   /* Static Subtle — 靜態弱化背景(2026-05-20 v3 註解濃縮原則,SSOT 詳 color.spec.md「Static Subtle Background」段)*/
   /* 判斷:「這元素是『還沒準備好 / 不可操作 / placeholder』嗎?」是 → muted / 否,只是視覺退後 → secondary */
-  --muted:                var(--color-neutral-2);  /* 退化 / placeholder / locked surface:Skeleton / DataTable header / Alert neutral / scrollbar track */
+  --muted:                var(--color-neutral-2);  /* 退化 / placeholder / locked surface:Skeleton / DataTable header / Alert neutral */
   --secondary:            var(--color-neutral-3);  /* 存在但視覺退後一級;用途清單 SSOT 在 color.spec.md「Static Subtle Background」表,本行不重列 */
   /* secondary 當「可點元素的平常底色」時的配對(2026-09-25 新增;待辦總帳 B8 / B12,user 選『採用，底色不換、疊一層 (Recommended)』(選項由 AI 寫),
      該題同時定下「元件自己的填色(secondary…)→ 換成自己的下一階」;SSOT = color.spec.md「Hover 換色配對總則」)。
