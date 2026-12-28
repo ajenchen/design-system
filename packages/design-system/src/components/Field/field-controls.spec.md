@@ -19,7 +19,6 @@ traits:
 ## 定位
 
 Field Controls 是資料輸入與顯示的基礎元件。每種資料類型（text、number、date、select...）對應一個元件，同時服務 Form 和 DataTable：
-
 - **Form**：用 Field Controls 的 edit / readonly / disabled 三態（在 Field 容器內）
 - **DataTable**:以 Field Controls 的 `mode="view"` 渲染 cell
 
@@ -283,7 +282,6 @@ Field 內部所有不會觸發獨立 action 的元素必須 `pointer-events-none
 跨元件統一規則（詳見 `item-anatomy.spec.md`）：**icon 代表內容/類別 → 與 label 同色；icon 純指示方向 → fg-muted（neutral-7）。**
 
 Field 內的具體套用：
-
 - **startIcon**（Search、Calendar）：`fg-muted`——指示 field 用途，不是 value
 - **ChevronDown 下拉箭頭**：`fg-muted`——指示可下拉
 - **Search 後綴**(字打在欄位裡的欄位打開時取代箭頭,見下方「下拉箭頭」段):`fg-muted`——指示欄位現在是搜尋框
