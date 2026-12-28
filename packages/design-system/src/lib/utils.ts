@@ -1,6 +1,10 @@
 import { clsx, type ClassValue } from 'clsx'
-import { extendTailwindMerge, validators } from 'tailwind-merge'
+import { extendTailwindMerge } from 'tailwind-merge'
 import { dsDevWarn } from './dev-warnings'
+
+// `[…]` 任意值。判的字串跟 tailwind-merge 的 `validators.isArbitraryValue` 一樣(它前面那一段 `標籤:` 是選填的);
+// 不取用它的 `validators`:那是一整包判斷函式,取一個就全部進每個元件的包,壓縮後多 220–280 位元組。
+const isArbitraryValue = (value: string) => /^\[.+\]$/.test(value)
 
 /**
  * 擴充 tailwind-merge,讓它認識設計系統的自訂 utility。
@@ -33,10 +37,10 @@ const twMerge = extendTailwindMerge<'animation-fill-mode' | 'line-slot'>({
       // 「第一行中線」的兩份底層寫法(styles/base.css `@utility line-slot` / `line-bleed-*`,element-anatomy.spec.md「第一行中線」)。
       // line-bleed 寫的是 margin-block → 登記進 my:後寫的 `my-*` 蓋掉它、它也蓋掉先寫的 `my-*`(不登記時兩個都留,
       // 0.1.0-beta.168 試做實測 `cn('my-2', '「line-bleed-[…]」')`)。`/[錨線]` 修飾:tailwind-merge 認不得就去掉修飾再比,一樣落在 my。
-      'my': [{ 'line-bleed': [validators.isArbitraryValue] }],
+      'my': [{ 'line-bleed': [isArbitraryValue] }],
       // line-slot 一次寫 display + align-items + height 三個屬性:自己一組,後寫的它蓋掉先寫的那三組(下方 conflictingClassGroups)。
       // 反過來先寫它、後寫 `h-*` / `items-*` / `hidden` 時兩個都留 —— 單一屬性的 class 在 CSS 裡排在它後面,照樣蓋過它那一個屬性。
-      'line-slot': ['line-slot', { 'line-slot': [validators.isArbitraryValue] }],
+      'line-slot': ['line-slot', { 'line-slot': [isArbitraryValue] }],
     },
     conflictingClassGroups: {
       'line-slot': ['display', 'align-items', 'h'],
