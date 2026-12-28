@@ -70519,7 +70519,8 @@
       "evidence": [
         "2026-12-28 量(頁面、對話框、小面板 × 停得住與停不住 × 一般與嚴格,108 列):修前 88 列掉到頁面,修後剩 4 列,那 4 列是人名沒有停點、外面又沒有任何停得住的東西",
         "0.1.0-beta.167 也有(讀程式,沒有量):那一版名片收起完全不還焦點",
-        "再打開的根因:每次進到人名或名片都另排一次打開,收起時不取消;Tooltip 沒有這個問題"
+        "再打開的根因:每次進到人名或名片都另排一次打開,收起時不取消;Tooltip 沒有這個問題",
+        "2026-12-28 修正已在樹裡(還沒結案:分診是只記):components/HoverCard/hover-card.tsx、lib/overlay-focus-return.ts `noteCardOpener`;檢查 scripts/gates/browser/escape-and-focus-contract-invariant.mjs F-hovercard-row-gone"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -70540,7 +70541,8 @@
       "evidence": [
         "2026-12-28 量 16 種開法(在 Chromium 模擬,擋掉按下時的移焦點):修前 8 種掉到頁面或對話框外框,本來就對的 8 種是有觸發鈕或按空白處打開的",
         "沒有在真的 Safari 上跑過;Safari 刻意不把焦點給被按的按鈕(MDN button 頁「Clicking and focus」)",
-        "0.1.0-beta.167 也有(同樣只看焦點在哪;讀程式,沒有量)"
+        "0.1.0-beta.167 也有(同樣只看焦點在哪;讀程式,沒有量)",
+        "2026-12-28 修正已在樹裡(還沒結案:分診是只記):lib/overlay-focus-return.ts;同一支檢查的 Safari、文字編輯區、放不下的捲動區各列。還是沒有在真的 Safari 上跑過"
       ],
       "verifiedAt": "c31c1d5e1"
     },
@@ -70627,7 +70629,8 @@
         "範圍:Chromium 147 有帶的語系裡 8 個:af、af-NA、af-ZA、en-SE、en-ZA、sv、sv-FI、sv-SE。完整語系資料(Node 24,CLDR 48)裡 36 個:沒有 sv-FI,另外多 ff(12 個)、jgo、kab、khq、mfe、mg(2)、rw(2)、seh、ses、sg(2)、shi、ug(2)、wae、zgh",
         "根因:先後取自這個語系的完整日期(isDayFirst);年在前的語系讀出來是月在日前,但當地把年寫在最後時是日在前。只寫月和日的那一半已照只寫月日時的先後修好(isDayFirstNoYear)",
         "修法試過(只在外面套上去量,沒有進樹):680 個西曆語系 × 14 種寫法,只有上面 36 個語系的 7 種寫法有變,「2026-07-01」「26-07-01」「1/7/26」「Jul 1 2026」都不變",
-        "範圍判斷:產品只用英文、繁體中文、簡體中文、日文、德文,都不在這一組(BL-1435);0.1.0-beta.167 也是這樣存;CI 沒有紅"
+        "範圍判斷:產品只用英文、繁體中文、簡體中文、日文、德文,都不在這一組(BL-1435);0.1.0-beta.167 也是這樣存;CI 沒有紅",
+        "2026-12-28 修正已在樹裡(還沒結案:分診是只記):components/DatePicker/date-picker.tsx、range-format.ts;年在前的語系把四位數的年寫在最後,照只寫月和日時的先後讀;不是西曆的語系一律標錯。檢查 scripts/gates/browser/datepicker-typeable-open.mjs"
       ],
       "verifiedAt": "c31c1d5e1"
     }
