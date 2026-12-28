@@ -381,7 +381,7 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: typeof CoexistenceMas
     <DialogPortal key={turn} container={(!over && portalContainer) || undefined}>
       {/* 並存(modal={false})時 Radix 不畫 Overlay;user 2026-09-08 問為何 modal 沒有遮罩 —— 它仍是 modal,
           宿主要被遮,只有保留節點挖洞。一般 modal 走 Radix 自己的 Overlay(z-50)。 */}
-      {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(同一層 z-40、排在遮罩後面),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
+      {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(z-40 > z-30),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
       {persistentElements && Mask ? open && <Mask ref={look} keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay ref={look} />}
       {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 keptOverlayShard 註解);預設路徑直接渲染 Content,不多任何一層 */}
       {persistentElements ? (

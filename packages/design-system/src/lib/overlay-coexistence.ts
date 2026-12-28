@@ -223,7 +223,7 @@ export function useCoexistOpen(open: boolean, keep: CoexistenceTargets | undefin
   }, [])
   if (open !== was) see([open, fresh ? keep && below() : over, turn])
   // 內容還沒掛上(傳送門晚一輪):同一下被關掉的這時已經在收,再看一次
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在打開的那一次看;`over`、`turn` 放進來,開著的時候會再判一次
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在打開的那一次看;`over`、`turn` 放進來,開著的時候會再判一次(2026-12-28)
   useLayoutEffect(() => { if (fresh && over) see([open, below(), turn]) }, [open])
   return { open: was, over, turn, look, keep: over === undefined || over > 1 ? undefined : keep ?? NOTHING }
 }
@@ -246,8 +246,8 @@ const NOTHING: CoexistenceTargets = () => []
  * 為什麼不是一張:一個節點只活在一個疊放脈絡裡。0.1.0-beta.154 把一張遮罩傳到宿主:宿主與本體之間只要有一層帶 transform 的容器
  * (AppShell 的 Menu 浮層容器 —— 平台 App Bar 在 AppShell 左側時就是),遮罩 `z-30` 在宿主那一層跟**整個容器**比、疊到本體上(下游 workspace 實測)。
  * 省略 = 只有本節點(預設路徑一個位元不變);`null` = document.body。其餘屬性兩段都帶(例:FileViewer 的 `data-theme`)。
- * 層級:本節點跟並存本體同一層 `z-40`(全 DS 層級表第 4 列)、靠掛上的先後疊:先掛遮罩、再掛本體。並存疊並存時,上面那一層的遮罩因此蓋得到下面那個本體
- * (2026-12-28 前是 `z-30`:下面那個亮著、按不到)。舞台以外那段 `z-30`(第 3 列)。呼叫端在 `className` 傳別的 z 值時兩段一起換(AI agent 浮層的遮罩,層級表「AI agent 浮層遮罩」那一列)。
+ * 層級:預設 `z-30`(全 DS 層級表第 3 列「並存遮罩」);呼叫端在 `className` 傳別的 z 值時兩段一起換(AI agent 浮層的遮罩,層級表「AI agent 浮層遮罩」那一列)。
+ * 並存疊並存時,下面那個本體(`z-40`)在這張遮罩上面、蓋不到,由它自己整塊變暗(`styles/base.css`「並存對話框、檢視器疊著時」)。
  */
 // forwardRef(2026-09-16):AI agent 浮層要把自家遮罩放進保留集合(讓它接住指標、不被設 inert),需要拿到節點;React 18 的函式元件不會把 ref 當 prop 傳。
 export const CoexistenceMask = /* @__PURE__ */ React.forwardRef<HTMLDivElement, { keep: CoexistenceTargets; maskContainer?: HTMLElement | null } & React.HTMLAttributes<HTMLDivElement>>(
@@ -260,7 +260,7 @@ function CoexistenceMask({ keep, maskContainer, className, ...rest }, forwardedR
     ref: composedRef,
     'aria-hidden': true,
     'data-coexistence-mask': '',
-    className: cn('fixed inset-0 z-40 bg-overlay', className),
+    className: cn('fixed inset-0 z-30 bg-overlay', className),
     style: maskStyle(shape),
     ...rest,
   }, maskHitLayer(shape))
@@ -310,7 +310,7 @@ function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
     'aria-hidden': true,
     'data-coexistence-mask': '',
     'data-coexistence-mask-host': '',
-    // 這一段的層級預設 z-30、呼叫端的 z 值蓋過它(AI agent 浮層遮罩,兩段同一層);定位放在呼叫端 className 之後(2026-12-01,BL-100):
+    // 層級預設 z-30、呼叫端的 z 值蓋過它(AI agent 浮層遮罩,兩段同一層);定位放在呼叫端 className 之後(2026-12-01,BL-100):
     // 這一段的盒子必須 = 整個宿主(讓出範圍以自己的盒子算)。AI agent 浮層的遮罩傳 `absolute`(舞台那段以 AppShell 根節點定位),
     // 不得連帶把宿主那段也改成 absolute;動畫等其他 class 照帶。外層不接指標:讓出的那一塊(舞台)點得到底下;每一條自己接。
     className: cn('z-30', className, 'pointer-events-none fixed inset-0'),
