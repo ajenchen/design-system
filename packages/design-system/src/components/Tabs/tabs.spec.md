@@ -486,7 +486,7 @@ Tabs anatomy 採 DS 標準結構:
 
 **Focus**:Tabs 為內嵌導覽,不困住焦點(無 focus trap);Radix `tabs` primitive 以 roving tabindex 管理 tab 之間的鍵盤移動(整組 tabs 為單一 tab stop)。選中 tab 與 TabsContent 各有 focus-visible 焦點框(tab 內描邊 `focus-ring-inset`,TabsContent 走全域外描邊;幾何見 `focus-canonical.md`「框怎麼畫」;2026-09-09 兩處訂正的舊寫法 → `ds-canonical/skills/design-system-audit/references/historical-bugs.md`「規格搬出的經過原文」段)。
 
-**浮層關掉還回來的焦點不切換分頁**【AI 推導】:在沒選中的分頁上按右鍵,用 `Esc`、選單項或捲動關掉,或關掉從選單開的對話框,焦點照規則還給那顆分頁(`../ContextMenu/context-menu.spec.md`「A11y 預設」),選中的不變、不發 `onValueChange`。之後從那顆分頁開始,`←` / `→` 照平常切換,`Enter` / 空白鍵選它;`Tab` 離開再回來停在選中的那一顆(滑鼠點過分頁或它開的選單之後也一樣)。選單刪掉的是**沒選中的**分頁,焦點接到隔壁,選中的一樣不變;刪掉的正是選中的那一顆、整排沒有選中的了,才照舊切到接到焦點的隔壁(產品自己換了選中的值就照產品的)。
+**浮層關掉還回來的焦點不切換分頁**【AI 推導】:在沒選中的分頁上按右鍵,用 `Esc`、選單項或捲動關掉,或關掉從選單開的對話框,焦點照規則還給那顆分頁(`../ContextMenu/context-menu.spec.md`「A11y 預設」),選中的不變、不發 `onValueChange`。之後從那顆分頁開始,`←` / `→` 照平常切換,`Enter` / 空白鍵選它;`Tab` 離開再回來停在選中的那一顆(滑鼠點過分頁或它開的選單之後也一樣)。刪掉的是**沒選中的**分頁(從選單、「✕」,或關掉選單後按 `Delete`),焦點接到隔壁,選中的一樣不變;刪掉的正是選中的那一顆、整排沒有選中的了,才照舊切到接到焦點的隔壁(產品自己換了選中的值就照產品的)。
 
 **刪掉分頁**【AI 推導】:分頁被拿掉時焦點在它、它的 `inlineAction`(「⋯」、「✕」)或從它們開的選單裡 → 焦點接到下一顆分頁,沒有下一顆就上一顆(`../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」);晚一點才拿掉(等伺服器回應)也一樣,產品不用自己叫 `focusAfterCollectionRemoval`;同一刻拿掉而且叫了,就照它的落點。選中的要不要換,照上一段;`activationMode="manual"` 只接焦點,不換選中的。
 

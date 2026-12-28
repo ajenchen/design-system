@@ -66,13 +66,24 @@ export function isFocusLost(now: Element | null, host: Element | null): boolean 
 }
 
 /**
+ * 哪一下輸入 → 因為它而由程式交出去的那一顆(還給開啟者、刪掉一項後接力,都算)。
+ * 以那一下為鍵:下一次輸入一來就不算了,也不抓著已經拿掉的那一塊。
+ */
+const handedOver = new WeakMap<ReturnType<typeof getLastUserInput>, HTMLElement>()
+
+/** @internal 一聚焦就切換的元件(分頁)先問這一支:這一顆的焦點是程式交來的,不是使用者走過來選它 → 不切換(再按任何一下就不算了) */
+export const isHandedOver = (el: Element): boolean => handedOver.get(getLastUserInput()) === el
+
+/**
  * @internal 程式把焦點交給 `target`:還給開啟者,或那一項被移除 / 搬走了、交給接力的落點。滑鼠造成的明說 `focusVisible: false`、不畫鍵盤框
  * (檔頭「為什麼」),鍵盤造成的照瀏覽器、要畫。接力一律走這支、不直接 `target.focus()`:⋯ 選單的觸發鈕按下時不拿焦點(Radix 擋掉),
  * Chromium 沒記到「上一次聚焦是滑鼠給的」(`SelectorChecker::MatchesFocusVisiblePseudoClass`),接著由程式聚焦就畫框
  * (2026-12-24 實測 Chromium 147:滑鼠從 ⋯ 選單移除一列、把一項移出到上一層,接到焦點的按鈕都畫出框)。
  */
 export function handFocusTo(target: HTMLElement, options?: FocusOptions): void {
-  if (getLastUserInput().kind !== 'pointer') return target.focus(options)
+  const by = getLastUserInput()
+  handedOver.set(by, target)
+  if (by.kind !== 'pointer') return target.focus(options)
   // focusVisible 還不在本 repo 的 TypeScript DOM 型別裡(HTML 標準已有,見檔頭出處)
   target.focus({ ...options, focusVisible: false } as FocusOptions)
   showFocusOnNextKey(target)
@@ -105,7 +116,7 @@ function showFocusOnNextKey(target: HTMLElement): void {
   })
 }
 
-/** 哪一下輸入 → 因為它而還回去的那一顆。以那一下為鍵:下一次輸入一來就收得回來,不抓著已經拿掉的浮層與它背後那一塊 */
+/** 同 `handedOver`,只記浮層收起時還回去的那一顆:還回去的不捲動畫面,刪掉一項後接力的照樣捲進來 */
 const givenBack = new WeakMap<ReturnType<typeof getLastUserInput>, HTMLElement>()
 
 /** @internal 浮層收起、或一塊從畫面拿掉時還焦點:滑鼠造成的不捲動畫面(檔頭);`still` = 不管什麼造成的都不捲(使用者正在捲,右鍵選單因此收起) */
@@ -115,11 +126,8 @@ export function giveBack(target: HTMLElement, still?: boolean): void {
   handFocusTo(target, { preventScroll: still || by.kind === 'pointer' })
 }
 
-/** @internal 一聚焦就切換的元件(分頁)先問這一支:這一顆的焦點是還回來的,不是使用者走過來的 → 不切換(再按任何一下就不算了) */
-export const isGivenBack = (el: Element): boolean => givenBack.get(getLastUserInput()) === el
-
 /** @internal 拿到焦點會自己捲進畫面的元件(TreeView 的列)先問這一支:這一顆的焦點是滑鼠按了別處才還回來的 → 不捲(再按任何一下就不算了) */
-export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput().kind === 'pointer' && isGivenBack(el)
+export const isGivenBackByPointer = (el: Element): boolean => getLastUserInput().kind === 'pointer' && givenBack.get(getLastUserInput()) === el
 
 /**
  * 開啟的那一刻記下「此刻握著焦點的元素」(= 之後要還的對象);焦點在 body / 沒有 → null。

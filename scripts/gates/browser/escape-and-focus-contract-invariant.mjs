@@ -371,7 +371,7 @@
  *   F-hovercard-press      卡片開著時點觸發點 → 卡片留著;同一下打開對話框 → 對話框上面沒有卡片;手指點一下 → 開卡
  *   F-hovercard-return     觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 開著時與關掉後卡片都不自己跳出來;鍵盤 Esc 關掉、焦點還回來 → 照開
  *   F-tab-context-return   在沒選中的分頁上按右鍵,再按 Esc、從選單項開對話框再關、在外面捲動 → 焦點還給那顆分頁,選中的不變;之後按 ←、→、Enter 照平常切換(修前:一關選單就切過去)
- *   F-tab-removed          用右鍵選單刪掉選中的分頁(值給產品管、給 DS 管)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單刪掉沒選中的 → 選中的不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉(等伺服器),都一樣,產品同時改選別頁就照產品的、不多通知(修前:焦點掉到頁面本身,方向鍵沒反應、內容空白)
+ *   F-tab-removed          用右鍵選單刪掉選中的分頁(值給產品管、給 DS 管)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單、或關掉選單後按 Delete 刪掉沒選中的 → 選中的不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉(等伺服器),都一樣,產品同時改選別頁就照產品的、不多通知(修前:焦點掉到頁面本身,方向鍵沒反應、內容空白)
  *   F-tab-press-once       滑鼠點沒選中的分頁、再按 → :`onValueChange` 各通知一次(值給產品管、給 DS 管、產品不肯改)
  *   F-roving-press-twice   分頁、分段控件、單選組、標籤組(單選與多選):同一顆用滑鼠點兩次,走出去再用 Tab 走回來 → 停在那一顆、→ 走得動;它停用了 → 停在別顆能停的
  *   F-roving-leave         分頁、分段控件、單選組、標籤組裡放輸入框(排在選中的那一項前面與後面各一個)、分頁內容裡放產品自己的工具列:一直按 Shift+Tab → 每一站停一次、走得出去;產品在群組擋掉聚焦的預設 → 不送進去
@@ -1192,8 +1192,8 @@ const MUTANTS = [
     id: 'removal-moves-regardless',
     what: '移除接力不看焦點在哪一律搬(2026-10-01 前 FileUpload 那一份的寫法)',
     file: 'lib/collection-removal-focus.ts',
-    // F-tab-removed 連帶:從畫在分頁列外面的「✕」「⋯」刪沒選中的,焦點本來不在分頁列裡;照樣搬進去就切走畫面
-    expectRed: ['F-remove-list-outside', 'F-tab-removed'],
+    // F-tab-removed 不連帶:從分頁列外面的「✕」「⋯」刪沒選中的,多搬的那一下落在同一顆隔壁,而接力交出去的焦點不算選它(isHandedOver)→ 看不出差別
+    expectRed: ['F-remove-list-outside'],
     apply: (src) => replaceOnce(src, /\n {2}if \(!container\.contains\(active\) && !onRemoved\) return false\n/, '\n'),
   },
   {
@@ -3459,7 +3459,7 @@ const MUTANTS = [
     file: 'components/Tabs/tabs.tsx',
     // F-tab-removed 連帶:用選單刪掉沒選中的,接到隔壁的焦點把畫面帶走
     expectRed: ['F-tab-context-return', 'F-tab-removed'],
-    apply: (src) => replaceOnce(src, /isGivenBack\(e\.currentTarget\)/, 'false'),
+    apply: (src) => replaceOnce(src, /isHandedOver\(e\.currentTarget\)/, 'false'),
   },
   {
     id: 'tab-never-switches-on-focus',
@@ -3468,14 +3468,14 @@ const MUTANTS = [
     // F-tab-removed 不連帶:按 Delete 刪掉選中的,那一顆拿掉後由 DS 自己選接到焦點的隔壁,不靠聚焦切換(tabs-disabled-fallback.ts)
     // F-tab-press-once 連帶:點完之後再按 → 那一步也不換
     expectRed: ['F-tab-context-return', 'F-tab-press-once'],
-    apply: (src) => replaceOnce(src, /isGivenBack\(e\.currentTarget\)/, 'true'),
+    apply: (src) => replaceOnce(src, /isHandedOver\(e\.currentTarget\)/, 'true'),
   },
   {
     id: 'tab-blank-after-selected-removed',
     what: '選中的分頁刪掉之後,接到隔壁的焦點也不切換(一個都沒選中、內容空白)',
     file: 'components/Tabs/tabs.tsx',
     expectRed: ['F-tab-removed'],
-    apply: (src) => replaceOnce(src, /registry\?\.focused\(tabValue\) && \(isGivenBack/, '(isGivenBack'),
+    apply: (src) => replaceOnce(src, /registry\?\.focused\(tabValue\) && \(isHandedOver/, '(isHandedOver'),
   },
   {
     id: 'tab-press-notifies-twice',
@@ -3565,8 +3565,16 @@ const MUTANTS = [
     id: 'returned-focus-only-by-pointer',
     what: '只有滑鼠關掉的才記得是還回去的(用 Esc 關掉右鍵選單,畫面照樣切到那個分頁)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-tab-context-return'],
-    apply: (src) => replaceOnce(src, /\n  givenBack\.set\(by, target\)\n/, "\n  if (by.kind === 'pointer') givenBack.set(by, target)\n"),
+    // F-tab-removed 連帶:關掉選單後按 Delete 那一格,Esc 那一下就先切走了
+    expectRed: ['F-tab-context-return', 'F-tab-removed'],
+    apply: (src) => replaceOnce(src, /\n  handedOver\.set\(by, target\)\n/, "\n  if (by.kind === 'pointer') handedOver.set(by, target)\n"),
+  },
+  {
+    id: 'relayed-focus-counts-as-choice',
+    what: '刪掉一項後接力交出去的焦點,當成使用者走過去選它(關掉右鍵選單後按 Delete 刪掉沒選中的分頁,畫面跳到隔壁那一頁)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-tab-removed'],
+    apply: (src) => replaceOnce(replaceOnce(src, /\n  handedOver\.set\(by, target\)\n/, '\n'), /\n  givenBack\.set\(by, target\)\n/, '$&  handedOver.set(by, target)\n'),
   },
   {
     id: 'context-menu-scroll-return-unmarked',
@@ -10921,25 +10929,27 @@ async function runChecks(page, only, claim = () => true) {
     tabReturn.esc === `${returned} → 焦點 board、選中 board → 焦點 calendar、選中 calendar` && tabReturn.dialog === `${returned} → 焦點 calendar、選中 calendar` && [tabReturn.scroll, tabReturn.scrollLate].every((seen) => seen === `${returned} → 焦點 timeline、選中 timeline`), tabReturn)
 
   // ── F-tab-removed(產品沒有自己改選中的值;tabs.spec.md「A11y 預設」Focus)──
+  /** `byKey`:focus = 焦點放上去按 Delete;returned = 按右鍵、Esc 關掉選單(焦點還給那一顆、沒有切過去)再按 Delete */
   const afterTabRemoved = async (name, view, byKey) => {
     await scene(name)
     const close = name.startsWith('tabClose')
     if (close || name.startsWith('tabDots')) {
       await page.hover(`[data-view="${view}"]`); await page.click(`[data-tab-action="${view}"]`)
       if (!close) { await waitSel(MENU, '⋯ 選單沒開'); await page.click('[data-act="remove"]') }
-    } else if (byKey) { await d.focus(`[data-view="${view}"]`); await d.press('Delete') }
+    } else if (byKey === 'returned') { await page.click(`[data-view="${view}"]`, { button: 'right' }); await waitSel(MENU, '右鍵選單沒開'); await d.press('Escape'); await d.settle(); await d.press('Delete') }
+    else if (byKey) { await d.focus(`[data-view="${view}"]`); await d.press('Delete') }
     else { await page.click(`[data-view="${view}"]`, { button: 'right' }); await waitSel(MENU, '右鍵選單沒開'); await d.click('[data-act="remove"]') }
     await page.waitForSelector(`[data-view="${view}"]`, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('F-tab-removed:分頁沒有刪掉') })
     await d.settle(); await d.focusStable()
     return `${await tabNow()}、內容 ${await page.evaluate(() => [...document.querySelectorAll('[role="tabpanel"]')].filter((el) => !el.hidden).map((el) => el.textContent).join())}${name === 'tabClosePicks' ? `、通知 [${await page.evaluate(() => window.__tabHeard)}]` : ''}`
   }
-  const tabRemoved = { controlled: await afterTabRemoved('tabContext', 'list'), uncontrolled: await afterTabRemoved('tabContextOwn', 'list'), key: await afterTabRemoved('tabContext', 'list', true), other: await afterTabRemoved('tabContext', 'calendar'),
+  const tabRemoved = { controlled: await afterTabRemoved('tabContext', 'list'), uncontrolled: await afterTabRemoved('tabContextOwn', 'list'), key: await afterTabRemoved('tabContext', 'list', 'focus'), otherKey: await afterTabRemoved('tabContext', 'calendar', 'returned'), otherKeyLate: await afterTabRemoved('tabContextLate', 'calendar', 'returned'), other: await afterTabRemoved('tabContext', 'calendar'),
     late: await afterTabRemoved('tabContextLate', 'list'), quiet: await afterTabRemoved('tabContextQuiet', 'list'), dots: await afterTabRemoved('tabDots', 'list'), dotsOther: await afterTabRemoved('tabDots', 'calendar'), dotsLate: await afterTabRemoved('tabDotsLate', 'list'),
     close: await afterTabRemoved('tabClose', 'list'), closeOther: await afterTabRemoved('tabClose', 'calendar'), closeLate: await afterTabRemoved('tabCloseLate', 'list'), closePicks: await afterTabRemoved('tabClosePicks', 'list') }
   const next = '焦點 board、選中 board、內容 看板的內容'
-  check('F-tab-removed', 'contract', '用右鍵選單刪掉選中的分頁(受控、不受控)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單刪掉沒選中的 → 焦點接到隔壁,選中的與內容不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉,產品有沒有叫公開做法,都一樣;產品同時改選別頁 → 照產品的,不多通知',
+  check('F-tab-removed', 'contract', '用右鍵選單刪掉選中的分頁(受控、不受控)、按 Delete 刪掉它 → 隔壁被選中、內容不空白;用選單、或關掉選單後按 Delete 刪掉沒選中的 → 焦點接到隔壁,選中的與內容不變;從分頁尾的「⋯」選單、「✕」刪,或晚一點才拿掉,產品有沒有叫公開做法,都一樣;產品同時改選別頁 → 照產品的,不多通知',
     ['controlled', 'uncontrolled', 'key', 'late', 'quiet', 'dots', 'dotsLate', 'close', 'closeLate'].every((k) => tabRemoved[k] === next)
-    && ['other', 'dotsOther', 'closeOther'].every((k) => tabRemoved[k] === '焦點 timeline、選中 list、內容 清單的內容')
+    && ['other', 'otherKey', 'otherKeyLate', 'dotsOther', 'closeOther'].every((k) => tabRemoved[k] === '焦點 timeline、選中 list、內容 清單的內容')
     && tabRemoved.closePicks === '焦點 board、選中 timeline、內容 時程的內容、通知 []', tabRemoved)
 
   // ── F-tab-press-once(分頁自己的 `onValueChange`:換一次通知一次)──

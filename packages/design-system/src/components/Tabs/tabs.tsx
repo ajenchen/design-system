@@ -46,7 +46,7 @@ import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
 const TABS_DISCLOSURE_ARROWS: ReadonlySet<LucideIcon> = new Set([ChevronDown, ChevronUp, ChevronLeft, ChevronRight])
 import { STACK_GAP_PX } from '@/design-system/tokens/uiSize/stack-gap'
 import { useControllable } from '@/design-system/hooks/use-controllable'
-import { isGivenBack } from '@/design-system/lib/overlay-focus-return'
+import { isHandedOver } from '@/design-system/lib/overlay-focus-return'
 import { pointerFocusGuard, pointerPressActive } from '@/design-system/lib/pointer-focus-guard'
 import { relayContextMenu } from '@/design-system/lib/context-menu-relay'
 import { rovingGroup } from '@/design-system/lib/roving-group-entry'
@@ -838,10 +838,10 @@ const TabsTriggerBase = React.forwardRef<
       onFocus={(e) => {
         props.onFocus?.(e)
         pointerFocusGuard.onFocus(e)
-        // 舊版 Radix(1.2.6)一聚焦就切換。右鍵選單、從它開的對話框關掉時還回來的焦點不是使用者走過來的 → 不切換,Tab 停點也留在選中的那一顆(tabs.spec.md「A11y 預設」)。
+        // 舊版 Radix(1.2.6)一聚焦就切換。右鍵選單、從它開的對話框關掉時還回來的焦點,與刪掉隔壁那一顆後接過來的焦點,都不是使用者走過來的 → 不切換,Tab 停點也留在選中的那一顆(tabs.spec.md「A11y 預設」)。
         // 整排已經沒有選中的(選中的那一顆剛被刪掉,焦點接到隔壁)→ 切過去,否則內容整片空白(tabs-disabled-fallback.ts)
         // 滑鼠按下的那一下由 Radix 的 onMouseDown 選;舊版接著聚焦又選一次,`onValueChange` 會通知兩次
-        if (registry?.focused(tabValue) && (isGivenBack(e.currentTarget) || pointerPressActive(document))) e.preventDefault()
+        if (registry?.focused(tabValue) && (isHandedOver(e.currentTarget) || pointerPressActive(document))) e.preventDefault()
       }}
       onKeyDown={(e) => { props.onKeyDown?.(e); sortable?.onKeyDown(e); pointerFocusGuard.onKeyDown(e) }}
       onBlur={(e) => { props.onBlur?.(e); pointerFocusGuard.onBlur(e) }}
