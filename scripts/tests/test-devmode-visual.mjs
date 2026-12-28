@@ -646,6 +646,16 @@ async function checkPanelStart(origin) {
       await page.waitForTimeout(500) // 固定等待:要證明側欄沒有自己回來,沒有畫面可等,留時間讓它真的會回來時看得到
       if (await tree.isVisible()) throw new AddonStepError(`${name}再點元素，側欄自己打開了`)
     }
+    // Dev Mode 會攔下畫布裡的按下。檢視模式選單開著時，點空白處也要收。
+    await page.evaluate(() => sessionStorage.clear())
+    await open(NAMED_STORY)
+    await instrumentStep('範例沒有出現', example.waitFor({ timeout: STEP_TIMEOUT_MS }))
+    await inspect.click()
+    const opened = page.locator('.mode-menu[open]')
+    await instrumentStep('檢視模式選單打不開', page.locator('.mode-menu > summary').click({ timeout: STEP_TIMEOUT_MS }).then(() => opened.waitFor({ timeout: STEP_TIMEOUT_MS })))
+    const preview = await page.locator('#storybook-preview-iframe').boundingBox()
+    await page.mouse.click(preview.x + preview.width - 40, preview.y + preview.height - 40)
+    await addonStep('檢視模式選單開著，點畫布空白處沒有收', opened.waitFor({ state: 'hidden', timeout: STEP_TIMEOUT_MS }))
     await page.evaluate(() => sessionStorage.clear())
     await open(NAMED_STORY)
     await show.click()
