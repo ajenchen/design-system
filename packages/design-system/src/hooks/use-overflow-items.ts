@@ -678,7 +678,7 @@ function overflowsRow(container: HTMLElement, axis: CollapseAxis): boolean {
 }
 
 /** 裡面那一層凸出外面那一層多少時回報:每差 0.1% 一次(1,000px 寬 = 1px)。用 1% 的話,差 3px 就該收的那一步沒有人叫 */
-const OUTSIDE_STEPS = Array.from({ length: 1001 }, (_, i) => i / 1000)
+const OUTSIDE_STEPS = /* @__PURE__ */ Array.from({ length: 1001 }, (_, i) => i / 1000)
 
 /** 再外面那一層;`display: contents` 沒有自己的框,跳過 */
 function outerOf(el: Element): HTMLElement | null {

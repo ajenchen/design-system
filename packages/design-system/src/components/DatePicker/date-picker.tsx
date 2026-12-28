@@ -1188,7 +1188,7 @@ DatePicker.displayName = 'DatePicker'
 // 區間兩端那一天的藍底。端點可再點、重選範圍(可取消家族),所以滑過去要升階;不補的話 「!bg-primary」 連 hover 也壓死(2026-08-11;date-grid.spec.md
 // 「選中日 hover 底色升階」。同 !important,hover 變體更特定,hover 時勝出)。不畫滑過的圈照舊(同檔「組合狀態(state stacking order)」)。
 // 藍底上的鍵盤焦點 = 1px 白線退 3px(同 DateGrid selected;端點不掛 RDP selected,要自己帶)
-const RANGE_END_DAY_CLASS = cn('[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis day-no-hover-ring', EMPHASIS_FOCUS_RING_CLASSNAME)
+const RANGE_END_DAY_CLASS = /* @__PURE__ */ cn('[&>button]:!bg-primary [&>button]:hover:!bg-primary-hover [&>button]:!text-on-emphasis day-no-hover-ring', EMPHASIS_FOCUS_RING_CLASSNAME)
 
 // 起訖兩顆按鈕裡的文字:長日期照樣「…」截斷(截斷提示 useTruncated 量 scrollWidth > clientWidth)。
 // 文字段不撐滿按鈕(按鈕是 flex、文字段沒有 flex-1):量截斷用的是文字段本身。

@@ -132,4 +132,4 @@ export function letKeyboardReachToastOverModal(doc: Document = document): () => 
 type OutsideInteractEvent = CustomEvent<{ originalEvent: PointerEvent }> | CustomEvent<{ originalEvent: FocusEvent }>
 
 /** 接非 modal 浮層內容的 `onInteractOutside`:連點的後半段 → 不關(`lib/press-run.ts`,同 modal);其餘使用端的先跑;沒擋、而且這一下落在通知上(或通知正在把焦點還回去)→ 不關 */
-export const withToastInteraction = outsidePressGuard<PointerEvent | FocusEvent, OutsideInteractEvent>((press) => handingBack || inToastList(press.target))
+export const withToastInteraction = /* @__PURE__ */ outsidePressGuard<PointerEvent | FocusEvent, OutsideInteractEvent>((press) => handingBack || inToastList(press.target))
