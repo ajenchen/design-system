@@ -1131,7 +1131,10 @@ export async function runOverlayAnchor(part, { root, selftest, launch }) {
       console.log(`\n✓ ${about}:${result.checks.length} 條全綠(含 ${result.checks.filter((c) => c.kind === 'control').length} 條對照)`)
     }
   } else {
-    const problems = []
+    // 突變寫錯要紅:每一支只對自己的列,站名不認得、或沒寫該紅哪幾列的,兩支都會當成歸另一支
+    const known = Object.values(PARTS).flatMap((each) => each.groups.flat())
+    const problems = MUTANTS.filter((m) => !m.expectRed.length || (m.only && !known.includes(m.only)))
+      .map((m) => `${m.id}:${m.expectRed.length ? `沒有「${m.only}」這一站` : '沒寫該紅哪幾列'}`)
     const covered = new Set()
     let allIds, contractIds
     const onBaseline = (baseline) => {
