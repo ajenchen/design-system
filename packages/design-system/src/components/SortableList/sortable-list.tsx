@@ -90,10 +90,6 @@ export interface SortableListProps extends Omit<React.HTMLAttributes<HTMLDivElem
    * - `'none'` = 不給任何版面:自訂列(例:排序面板的「欄位 + 方向 + 刪除」列)由 `className` 自己排。
    */
   gutter?: 'surface' | 'none'
-  /**
-   * @deprecated 不用再傳:拖曳中按 `Esc` 一律只取消拖曳,不看焦點在哪(`useDragAccessibility` 自己收)。傳了沒有作用。
-   */
-  escapeLayerElement?: HTMLElement | null
   /** 列(`SortableListItem` 或用 `useSortableListItem` 接把手的自訂列) */
   children: React.ReactNode
 }
@@ -102,7 +98,7 @@ export interface SortableListProps extends Omit<React.HTMLAttributes<HTMLDivElem
  * 清單本身。根節點是一個 `div`,內含拖曳接線與讀屏 polite 區域(sr-only,不佔版面);版面見 `gutter`。
  */
 export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
-  ({ items, onReorder, getItemName, itemKind, announceOrder, gutter = 'surface', escapeLayerElement: _unused, children, className, style, ...props }, ref) => {
+  ({ items, onReorder, getItemName, itemKind, announceOrder, gutter = 'surface', children, className, style, ...props }, ref) => {
     const surface = gutter === 'surface'
     const sensors = useSortableListSensors()
     const order = announceOrder ?? items

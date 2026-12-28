@@ -96,8 +96,9 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 | `itemKind` | ✓ | 讀屏念的種類字:`'column'` / `'sort'` / `'item'` …,或產品自己的 `{ text: '檢視' }`(原樣念)。 |
 | `announceOrder` | | 讀屏念「第 n 項，共 m 項」用的順序,預設 = `items`。清單只列出完整順序的一部分時傳完整的那一份。 |
 | `gutter` | | `'surface'`(預設)= 浮層內文裡的選單列清單(List-as-region,見「結構」);`'none'` = 不給版面,自訂列由 `className` 排(排序面板:`flex flex-col gap-[var(--layout-space-tight)]`)。同 Command `gutter` 的 `'surface'` 一詞(`../Command/command.tsx`:清單放在有標題列的 Dialog / Popover 內文裡)。 |
-| `escapeLayerElement` | | 已不使用,傳了沒有作用(2026-12-28):拖曳中按 `Esc` 不看焦點在哪,一律只取消拖曳。 |
 | `className` / 其他 div 屬性 | | 照常傳到根節點。 |
+
+升版對照:`escapeLayerElement` 在 0.1.0-beta.168 移除,不用換成別的 —— 拖曳中按 `Esc` 一律只取消拖曳,不看焦點在哪。
 
 ### `SortableListItem`
 
