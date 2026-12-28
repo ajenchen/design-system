@@ -248,21 +248,21 @@ const MUTANTS = [
     what: '同一顆不在了就不接:那一筆在別頁時焦點掉到頁面',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['W-toggle-elsewhere', 'W-toggle-at-once'], // 編輯器收掉後,格裡同一個位置也不是同一顆,一樣走這一行
-    apply: (src) => replaceOnce(src, /\n    else handFocusTo\(claimedLanding\(cell\)[^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /\n    handFocusTo\(to, \{ preventScroll: true \}\)/, ''),
   },
   {
     id: 'focus-table-not-cell',
     what: '編輯結束、整張表重新掛上時不問那一格登記的落點,一律退到表格:焦點離開剛編輯的那一格',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['W-toggle-at-once'],
-    apply: (src) => replaceOnce(src, /claimedLanding\(cell\) \?\? /, ''),
+    apply: (src) => replaceOnce(src, /const to = claimedLanding\(cell\) \?\? /, 'const to = '),
   },
   {
     id: 'focus-table-one-frame-late',
     what: '編輯結束、整張表重新掛上後等下一格才接(修前):中間那一格焦點在頁面',
     file: 'components/DataTable/data-table-removal-focus.ts',
     expectRed: ['W-toggle-at-once'],
-    apply: (src) => replaceOnce(src, /else (handFocusTo\(claimedLanding\(cell\)[^\n]*)/, 'else requestAnimationFrame(() => { if (isLost(now)) $1 })'),
+    apply: (src) => replaceOnce(src, /(handFocusTo\(to, \{ preventScroll: true \}\))/, 'requestAnimationFrame(() => { if (isLost(now)) $1 })'),
   },
   {
     id: 'scroll-providers-only-virtual',

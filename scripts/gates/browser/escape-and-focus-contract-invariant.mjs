@@ -1499,7 +1499,7 @@ const MUTANTS = [
     file: 'components/DataTable/data-table-removal-focus.ts',
     // F-remove-direct 連帶:清空那一步同一個原因
     expectRed: ['F-remove-table-empty', 'F-remove-table-empty-menu', 'F-bulk-remove', 'F-remove-direct'],
-    apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\(all, index, root\)/, 'const target = () => removalRelayTarget(all, index, null)'),
+    apply: (src) => replaceOnce(src, /const target = \(\) => removalRelayTarget\((rows\.map\([^\n]*\)), index, root\)/, 'const target = () => removalRelayTarget($1, index, null)'),
   },
   {
     id: 'table-relay-forgets-table',
