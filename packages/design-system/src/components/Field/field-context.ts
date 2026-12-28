@@ -124,7 +124,8 @@ const FieldInnerLayerContext = /* @__PURE__ */ React.createContext<FieldInnerLay
 
 /** 現在在不在上面說的那一層裡 */
 function useFieldInnerLayer(): FieldInnerLayer | null {
-  const [ctx, layer] = [React.useContext(FieldContext), React.useContext(FieldInnerLayerContext)]
+  const ctx = React.useContext(FieldContext)
+  const layer = React.useContext(FieldInnerLayerContext)
   return ctx && ctx.id === layer?.id ? layer : null
 }
 
@@ -285,7 +286,7 @@ export function useResolvedFieldSize<T extends string = FieldSize>(sizeProp?: T 
   // 2026-07-28:Field 的 size 只有在 consumer 顯式指定、或 Field 已解析出 control 偏好時才算「決定過」
   // (`sizeExplicit`)。否則那只是 Field 的預設 md,不該壓過控件自己宣告的 fallback ——
   // 舊行為讓「InlineEdit 被包一層 wrapper」時靜默退回 md(詳 field.spec.md 偏好尺寸 SSOT)。
-  const contextSize = fieldCtx && fieldCtx.sizeExplicit ? (fieldCtx.size as T | undefined) : undefined
+  const contextSize = fieldCtx?.sizeExplicit ? (fieldCtx.size as T | undefined) : undefined
   return (sizeProp ?? contextSize ?? (regionSize as T | undefined) ?? fallback ?? (fieldCtx?.size as T | undefined) ?? (surface?.size as T | undefined) ?? ('md' as T))
 }
 

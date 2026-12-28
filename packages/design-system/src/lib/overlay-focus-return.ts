@@ -820,7 +820,7 @@ export function leaveBeforeRemoval(node: HTMLElement, leave: () => void, returnN
     flushSync(() => { node.dispatchEvent(new AnimationEvent('animationend', { animationName })) })
     const doc = node.ownerDocument
     if (doc.activeElement === doc.body && getLastUserInput().kind === 'keyboard') returnNow()
-  }).observe(node, { attributes: true, attributeFilter: ['data-state'] })
+  }).observe(node, { attributeFilter: ['data-state'] })
 }
 
 /**
@@ -950,7 +950,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         revealed = []
         reopened()
       }
-    }).observe(node, { attributes: true, attributeFilter: ['data-state'] })
+    }).observe(node, { attributeFilter: ['data-state'] })
   }, [latest, observed])
   const handleCloseAutoFocus = React.useCallback((event: Event) => {
     // 還開著、還看得到 = 不是關閉:外包 `Suspense` 的內容重新載入後放回來,FocusScope 重掛時會補派上一份的卸載。照做會把焦點推出去,小面板就自己關掉。

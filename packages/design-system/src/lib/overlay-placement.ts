@@ -97,8 +97,8 @@ export const popperSize = (wrapper: HTMLElement | null, name: string): number =>
 export function watchPopper(node: HTMLElement, onChange: () => void): () => void {
   const win = node.ownerDocument.defaultView
   const moved = new MutationObserver(onChange)
-  if (node.parentElement) moved.observe(node.parentElement, { attributes: true, attributeFilter: ["style"] })
-  moved.observe(node, { attributes: true, attributeFilter: ["data-state"] })
+  if (node.parentElement) moved.observe(node.parentElement, { attributeFilter: ["style"] })
+  moved.observe(node, { attributeFilter: ["data-state"] })
   win?.addEventListener("resize", onChange)
   return () => { moved.disconnect(); win?.removeEventListener("resize", onChange) }
 }

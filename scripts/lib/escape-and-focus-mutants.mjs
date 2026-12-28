@@ -2047,7 +2047,7 @@ export const MUTANTS = [
     what: '開啟落點不認沒有搜尋框的清單(落到底部按鈕)',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-list'],
-    apply: (src) => replaceOnce(src, /, '\[cmdk-list\]'\]/, ']'),
+    apply: (src) => replaceOnce(src, /,\[cmdk-list\]'/, "'"),
   },
   {
     id: 'open-focus-list-without-option',
@@ -2163,7 +2163,7 @@ export const MUTANTS = [
     what: '開啟落點不認 DS 下拉的 role="combobox" 觸發欄位(2026-12-04 前三支浮層的選擇器只認 input / textarea / select / button;b160 審查 N9)',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing'],
-    apply: (src) => replaceOnce(src, /'button', '\[role="combobox"\]', /, "'button', "),
+    apply: (src) => replaceOnce(src, /select,button,\[role="combobox"\],/, 'select,button,'),
   },
   {
     id: 'open-focus-info-first',
@@ -2214,21 +2214,21 @@ export const MUTANTS = [
     what: '開啟落點不認 role="slider"(BL-1450 修前):第一欄是評分或滑桿時跳到第二欄',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-fields'],
-    apply: (src) => replaceOnce(src, /'\[role="slider"\]', /, ''),
+    apply: (src) => replaceOnce(src, /\[role="slider"\],(?=\[data-file-upload-owner\],\[cmdk-list\])/, ''),
   },
   {
     id: 'open-focus-no-dropzone',
     what: '開啟落點不認上傳拖放區(BL-1450 修前):第一欄是附件時跳到第二欄',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-fields'],
-    apply: (src) => replaceOnce(src, /'\[data-file-upload-owner\]', /, ''),
+    apply: (src) => replaceOnce(src, /\[data-file-upload-owner\],(?=\[cmdk-list\])/, ''),
   },
   {
     id: 'open-focus-any-role-button',
     what: '開啟落點把所有 role="button" 都算進來:表單上面可點的步驟搶走焦點',
     file: 'lib/focus-after-trigger.ts',
     expectRed: ['F-open-landing-fields'],
-    apply: (src) => replaceOnce(replaceOnce(src, /'\[data-file-upload-owner\]', /, `'[role="button"]', `), /,\[data-file-upload-owner\],/, `,[role="button"],`),
+    apply: (src) => replaceOnce(replaceOnce(src, /\[data-file-upload-owner\],(?=\[cmdk-list\])/, '[role="button"],'), /,\[data-file-upload-owner\],/, `,[role="button"],`),
   },
   {
     id: 'open-focus-button-before-field',
@@ -2462,7 +2462,7 @@ export const MUTANTS = [
     what: '開啟落點認得 roving 群組,但落第一項、不看選中的那一項(4bb42b4c1 前自寫選擇器的落點)',
     file: 'lib/roving-list-keyboard.ts',
     expectRed: ['F-open-landing-roving'],
-    apply: (src) => replaceOnce(src, /isCurrent: \(item\) => states\.get\(item\)\?\.selected === true,/, ''),
+    apply: (src) => replaceOnce(src, /firstTabStop\(holds, \(s\) => !s\.ariaDisabled, \(s\) => s\.selected\)/, 'firstTabStop(holds, (s) => !s.ariaDisabled, () => false)'),
   },
   {
     id: 'dialog-open-landing-own-selector',
