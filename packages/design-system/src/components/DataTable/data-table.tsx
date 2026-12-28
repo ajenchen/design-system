@@ -46,6 +46,7 @@ import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { holdFocusAcrossRegions, relayFocusFromDetachingBar, relayFocusFromDetachingRow } from './data-table-removal-focus'
+import { focusableContainer } from '@/design-system/lib/collection-removal-focus'
 import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
@@ -2719,7 +2720,8 @@ function DataTableInner<TData extends RowData>(
     const home = () => {
       if (spreadsheetMode) return tableRef.current
       const cellEl = cellNow()
-      return cellEl?.querySelector<HTMLElement>(`[${CELL_EDIT_ENTRY_ATTR}] button`) ?? (cellEl && cellEl.tabIndex >= 0 ? cellEl : null)
+      // 送出的值讓這一格變成不能改(`meta.editable` 看列的值)→ 沒有鉛筆、也不是停靠點,照樣停在那一格
+      return cellEl?.querySelector<HTMLElement>(`[${CELL_EDIT_ENTRY_ATTR}] button`) ?? (cellEl && focusableContainer(cellEl))
     }
     // 浮層型編輯器(人員、選項、日期)收起時也會找落點,比下面的 requestAnimationFrame 早:先說好這一格的落點是哪裡,
     // 否則它往後找下一站,停在格子裡的大頭貼、名片自己打開(2026-12-24)
@@ -3095,12 +3097,14 @@ function DataTableInner<TData extends RowData>(
   // 哪幾欄凍結變了(自動解凍 / 恢復、產品改凍結欄)→ 那幾欄換到另一區、整格重新掛上:趁舊的還在畫面上記下握著焦點的是哪一顆,
   // 換完接回同一顆(data-table-removal-focus.ts;BL-1337)。effect 裡才記就太晚,那時舊的已經拆掉。開、關分頁或拖曳(整張表重新掛上)也一樣(BL-1347)
   const frame = frameOf(tableFrame)
-  const heldFocus = React.useRef({ pinning: columnPinningState, frame, restore: null as ReturnType<typeof holdFocusAcrossRegions> })
-  if (heldFocus.current.pinning !== columnPinningState || heldFocus.current.frame !== frame) {
+  // 格子錯誤出現或消失(錯誤那一格多包一層)、資料或欄換了(那一格變成不能改,鉛筆、勾選框跟著收掉)也會拆掉握著焦點的那一顆
+  const heldFocus = React.useRef({ pinning: columnPinningState, frame, cellErrors, data, columns, restore: null as ReturnType<typeof holdFocusAcrossRegions> })
+  const { current: drawn } = heldFocus, remounts = drawn.pinning !== columnPinningState || drawn.frame !== frame
+  if (remounts || drawn.cellErrors !== cellErrors || drawn.data !== data || drawn.columns !== columns) {
     // eslint-disable-next-line repo/no-ref-write-in-render -- 要趁舊的還在畫面上記,提交時已經拆掉;那一遍被丟掉、凍結欄又不同的話會重記(2026-12-27 新增)
-    heldFocus.current = { pinning: columnPinningState, frame, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current, () => barRef.current) }
+    heldFocus.current = { pinning: columnPinningState, frame, cellErrors, data, columns, restore: tableRef.current && holdFocusAcrossRegions(tableRef.current, () => barRef.current, remounts ? 'region' : drawn.cellErrors !== cellErrors ? 'cell' : 'data') }
   }
-  useLayoutEffect(() => { if (tableRef.current) heldFocus.current.restore?.(tableRef.current); heldFocus.current.restore = null }, [columnPinningState, frame])
+  useLayoutEffect(() => { if (tableRef.current) heldFocus.current.restore?.(tableRef.current); heldFocus.current.restore = null }, [columnPinningState, frame, cellErrors, data, columns])
   const composedTableRef = useComposedRefs<HTMLDivElement>(tableRef, ref)
   // 整張表重新掛上時節點全換:盯著根節點、捲動盒的 effect 都要帶 `frame` 重接,不然從此只盯著舊的,外框再變寬、換密度都不會重量(2026-12-27,BL-011)
   useTableUnderlay(tableRef, frame)
@@ -5850,7 +5854,7 @@ function DataTableInner<TData extends RowData>(
           cellShowsEditableHover && nakedCellEditableDisplayHover,  // editable cell view hover affordance(可編輯就出,含有連結的網址格)
           // a11y(2026-07-14 dim-10 修):非 spreadsheet inlineEdit cell 可 Tab 聚焦(見下方
           // tabIndex/onKeyDown)— focus-visible ring 對齊本檔 expand button / sortable header canonical。
-          cellIsTabStop && 'focus-visible:focus-ring-inset',
+          !spreadsheetMode && 'focus-visible:focus-ring-inset',
           // z-10 raise inline-edit cell;portal mode 不需(layer 「z-3」 already on top)。
           isEditingThisCell && !experimentalActiveEditorController && 'z-10',
         )}
@@ -7284,6 +7288,13 @@ function DataTableInner<TData extends RowData>(
     if (selectedCellId == null || cursorDrawable) return
     moveCellCursor(null)
   }, [selectedCellId, cursorDrawable, moveCellCursor])
+  // 正在編輯的那一格同一條:列或欄不在畫面的資料裡了 = 取消編輯。編輯器跟著列拆掉、沒有人來結束它,留著的話方向鍵與 Ctrl+A 一直以為還在編輯,
+  // 那一列回來時編輯框又自己打開、搶走焦點
+  React.useEffect(() => {
+    if (editingCellId == null || editingRowIndexesOf(editingCellId, [...rowIndexById.keys()], table.getVisibleLeafColumns().map((c) => c.id)).length > 0) return
+    setEditingCellId(null)
+    setEditingDraft(undefined)
+  }, [editingCellId, rowIndexById, table, columnVisibilityKey])
   // 游標格捲進可視範圍(鍵盤移動、Tab 進表、編輯退出還原)——
   // 游標到了看不到的地方等於沒有游標。只動 centerBody 的 scrollTop / scrollLeft(兩側釘住的面板由 onCenterBodyScroll 同步,
   // 不對格子呼叫 scrollIntoView —— 那會直接捲 overflow:hidden 的側面板,繞過同步)。

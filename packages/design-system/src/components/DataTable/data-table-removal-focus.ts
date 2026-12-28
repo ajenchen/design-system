@@ -69,15 +69,20 @@ const slotSelectorOf = (cell: HTMLElement) => cell.hasAttribute('data-row-action
  * 開關分頁或拖曳時連根節點一起換掉(BL-1347),所以換完的根節點由呼叫端交進來。認那一筆資料、不認第幾列:開關分頁後同一筆的列號會變。
  * 分頁列在表格旁邊、一起重新掛上(BL-1358):接回同名的那一顆,那一頁不在了 → 目前頁。
  * 同一顆不在了 → 剛結束編輯的那一格登記過落點(data-table.tsx restoreCellSelection 的 `claimLanding`)就照它;沒登記、那一筆在別頁、分頁列或拖曳把手收掉 → 表格本身。
+ *
+ * `by` = 這一次為什麼會拆掉:`'region'` 如上。沒有換區的兩種只管此刻就在格子裡的焦點(分頁列、把手各有自己的接力;在從這一格打開的對話框裡 → 是對話框的事,不拉回底下的表格),格子還在原地,同一顆不在了 → 停在那一格,不退到表格本身;那一筆不在了 → 不管,由下方的列接力:
+ * - `'cell'`:格子錯誤出現或消失,那一格多包一層、裡面整個重新掛上 → 接回同一顆(鉛筆、勾選框)。
+ * - `'data'`:資料或欄換了,那一格變成不能改 → 鉛筆、勾選框收掉了,停在那一格;同一個位置換成別的鈕也不接,免得再按一下按到別的事。
  */
-export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLElement | null): ((now: HTMLElement) => void) | null {
+export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLElement | null, by: 'region' | 'cell' | 'data'): ((now: HTMLElement) => void) | null {
   const doc = root.ownerDocument
   const isLost = (now: HTMLElement) => isFocusLost(doc.activeElement, now)
   const toTable = (now: HTMLElement) => { if (isLost(now)) handFocusTo(focusableContainer(now), { preventScroll: true }) }
   const tableOf = (el: Element) => el.closest('[role="table"], [role="grid"], [role="treegrid"]')
   const find = (table: HTMLElement, selector: string) => Array.from(table.querySelectorAll<HTMLElement>(selector)).find((el) => tableOf(el) === table) // 展開列裡的另一張表不算
-  const anchor = restingFocusOf(doc.activeElement, root)?.element
-  const bar = barOf()
+  const stay = by !== 'region'
+  const anchor = stay && !root.contains(doc.activeElement) ? null : restingFocusOf(doc.activeElement, root)?.element
+  const bar = stay ? null : barOf()
   const held = bar && !anchor ? restingFocusOf(doc.activeElement, bar)?.element : null
   if (bar && held) {
     // 認名字不認第幾顆:剛掛上的分頁列還沒照寬度收,顆數可能不同
@@ -92,7 +97,7 @@ export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLEleme
     }
   }
   // 在表格旁邊、會跟著收掉的:拖曳把手
-  if (anchor === root || (!anchor && doc.activeElement?.closest('[data-dt-overlay-host]')?.parentElement?.contains(root))) return toTable
+  if (!stay && (anchor === root || (!anchor && doc.activeElement?.closest('[data-dt-overlay-host]')?.parentElement?.contains(root)))) return toTable
   const cell = anchor?.closest<HTMLElement>(SLOT)
   if (!anchor || !cell || tableOf(cell) !== root) return null
   const index = anchor === cell ? -1 : Array.from(cell.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)).indexOf(anchor)
@@ -101,13 +106,16 @@ export function holdFocusAcrossRegions(root: HTMLElement, barOf: () => HTMLEleme
   const record = rowIndex != null && find(root, `[data-row-index="${rowIndex}"] [data-cell-id]`)?.dataset.cellId
   const preventScroll = isOutOfSight(cell) // 本來就捲在畫面外 → 接焦點不捲(同下方的列)
   return (now) => {
+    if (stay && doc.activeElement === cell) focusableContainer(cell) // 那一格剛剛不再是停靠點:瀏覽器下一刻就會把焦點拿掉
     if (!isLost(now)) return
     const row = record && find(now, `[data-cell-id="${attrValue(record)}"]`)?.closest<HTMLElement>('[data-row-index]')?.dataset.rowIndex
     const moved = find(now, `${rowIndex == null ? '[role="columnheader"]' : `[data-row-index="${row}"] `}${slotSelectorOf(cell)}`)
-    const same = moved && (index < 0 ? moved : moved.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)[index])
-    // 編輯器已經收掉 → 格裡同一個位置是別的東西(連結),不接
-    if (same && same.tagName === anchor.tagName) handFocusTo(same, { preventScroll })
-    else handFocusTo(claimedLanding(cell) ?? focusableContainer(now), { preventScroll: true })
+    if (stay && !row) return
+    const same = moved && (index < 0 ? focusableContainer(moved) : moved.querySelectorAll<HTMLElement>(CELL_FOCUSABLE)[index])
+    // 編輯器已經收掉 → 格裡同一個位置是別的東西(連結、大頭貼),不接
+    const kind = (el: Element) => el.tagName + el.getAttribute('role')
+    if (same && (by !== 'data' || same === anchor) && kind(same) === kind(anchor)) handFocusTo(same, { preventScroll })
+    else handFocusTo(claimedLanding(cell) ?? focusableContainer((stay && moved) || now), { preventScroll: true })
   }
 }
 

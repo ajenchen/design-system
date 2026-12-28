@@ -14,6 +14,11 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#二、高度模式 「內容裁在外框裡,不畫到外框外、不蓋住下面的東西」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Row drag(v3 已 ship) 「上下從表頭下緣量起,黏住的表頭不算在範圍裡」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「橫向捲動位置不動(左右兩側都是)」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit 「**正在編輯的那一列或那一欄不在表格裡了 = 取消編輯**」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit 「那一列之後回來,編輯框不自己打開、不搶焦點」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「出現或拿掉錯誤訊息 → 同一顆(鉛筆、勾選框)」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「→ 那一格自己,畫得出焦點框,離開後就不再是停靠點」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡自己能停的東西(人員欄的大頭貼)不搶這一站」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#捲軸 「被遮到一段時整格橫捲出來」
 /**
  * @gate-contract
@@ -31,6 +36,7 @@
  *        (Q)有列尾操作、填滿高度、釘選欄放不下的表藏起來再打開 → 位置、高度、釘選欄數都不變(同(P));
  *        (D)拖列、拖欄到邊緣時自動捲動的範圍與速度(data-table.spec.md「Row drag」);
  *        (E)網址格打完字按 Tab 離開 = 存檔,跟文字格一樣(data-table.spec.md「A11y 預設」編輯的 Tab);
+ *            停在格上或正在編輯時產品換資料:出現錯誤、變成不能改、換到釘選區 → 焦點還在那一格;那一列拿掉 = 取消編輯;焦點在對話框裡 → 不動它(E-error-keeps-focus 等五列,data-table.spec.md「Inline Edit」);
  *        (W)字打到一半,列數過虛擬捲動門檻、高度上限有變沒有(反過來也是)→ 接著打、按 Enter,存進去的是打的那幾個字(就地編輯、試算表各一);
  *        有分頁的表資料晚到、篩到 0 筆再回來 → 表格還是同一個元素、外面排的間距不變(表格自己寫的外距照樣跟外層的合併、自己寫的高照樣有效)、空著時照樣被格線拉滿、撐滿高度時外框壓矮再放高會長回來、剛掛上的第一格就在外框裡;
  *        沒資料、載入中時產品寫什麼 class、外層怎麼排,都跟沒開分頁的同一張表一樣(每種寫法只算一次;BL-1370);字打到一半開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫、存進去的是整串,
@@ -206,7 +212,7 @@ const MUTANTS = [
     what: '整張表重新掛上時不把焦點接回來:編輯結束時點到的那一顆換掉了,焦點掉到頁面',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['W-toggle-pagination', 'W-toggle-row-drag', 'W-toggle-column-reorder', 'W-toggle-record', 'W-toggle-pager', 'W-toggle-elsewhere', 'W-toggle-at-once'],
-    apply: (src) => replaceOnce(src, / \|\| heldFocus\.current\.frame !== frame\)/, ')'),
+    apply: (src) => replaceOnce(src, / \|\| drawn\.frame !== frame$/m, ''),
   },
   {
     id: 'focus-follows-row-number',
@@ -1878,7 +1884,30 @@ function UpDialog() {
   React.useEffect(() => { (window as any).__dialog = '勾 ' + picked.ids.length + '、關 ' + shut }, [picked, shut])
   return <Dialog open onOpenChange={() => setShut((v) => v + 1)}><DialogContent height="hug"><DialogHeader><DialogTitle>選品項</DialogTitle></DialogHeader><DialogBody><T columns={WRAP} data={TALL} maxHeight={300} pinnedLeftColumns={PINS} selectable selection={picked} onSelectionChange={pick} /></DialogBody></DialogContent></Dialog>
 }
+// 編輯中、停在格上時產品換資料:出現錯誤、那一列變成不能改、那一列拿掉再放回來
+const HELD_TEAM = [{ id: 'lin', name: '林怡君' }, { id: 'chen', name: '陳大文' }]
+const HELD_ROWS = ['r1', 'r2', 'r3', 'r4'].map((id, i) => ({ id, name: '案件 ' + (i + 1), site: 'https://example.com/' + (i + 1), done: false, team: [HELD_TEAM[0]], locked: false }))
+const heldEditable = (r: any) => !r.locked
+const HELD_COLS: any = [
+  { accessorKey: 'name', header: '名稱', size: 200, meta: { type: 'string', editable: heldEditable } }, { accessorKey: 'site', header: '網址', size: 240, meta: { type: 'url', editable: heldEditable } },
+  { accessorKey: 'done', header: '完成', size: 120, meta: { type: 'boolean', editable: heldEditable } },
+  { accessorKey: 'team', header: '協作', size: 200, meta: { type: 'multiPerson', editable: heldEditable, people: HELD_TEAM } },
+]
+function HeldCell(props: any) {
+  const [rows, setRows] = React.useState<any[]>(HELD_ROWS), [errors, setErrors] = React.useState<any>(undefined), [pins, setPins] = React.useState<any>(undefined)
+  const lock = () => setRows((all) => all.map((r) => (r.id === 'r2' ? { ...r, locked: true } : r)))
+  ;(window as any).__held = { lock, wrong: (on: boolean) => setErrors(on ? { 'r2:name': '名稱重複', 'r2:site': '連不到', 'r2:done': '要先填網址' } : undefined), drop: () => setRows((all) => all.filter((r) => r.id !== 'r2')), back: () => setRows(HELD_ROWS), pin: () => setPins(['team']) }
+  const commit = (id: string, col: string, value: any) => { setRows((all) => all.map((r) => (r.id === id ? { ...r, [col]: value } : r))); const then = (window as any).__afterCommit; if (then) (window as any).__held[then](true) }
+  return <Around><T columns={HELD_COLS} data={rows} cellErrors={errors} inlineEdit onCellCommit={commit} maxHeight={300} pinnedLeftColumns={pins} {...props} /></Around>
+}
+// 欄每次都是新的陣列(產品常見寫法),從某一列打開對話框,裡面那一顆按了就不見
+function HeldDialog() {
+  const [asking, ask] = React.useState(false), [noted, note] = React.useState(false)
+  const cols: any = [HELD_COLS[0], { id: 'act', header: '操作', size: 160, cell: () => <button type="button" data-ask onClick={() => ask(true)}>移除</button> }]
+  return <Around><T columns={cols} data={HELD_ROWS} maxHeight={300} /><Dialog open={asking} onOpenChange={ask}><DialogContent height="hug"><DialogHeader><DialogTitle>移除案件</DialogTitle></DialogHeader><DialogBody>{!noted && <button type="button" data-note onClick={() => note(true)}>知道了</button>}<Input aria-label="原因" /></DialogBody></DialogContent></Dialog></Around>
+}
 const CASES: any = {
+  'held-dialog': () => <HeldDialog />, held: () => <HeldCell />, 'held-sheet': () => <HeldCell spreadsheetMode />, 'held-pick': () => <HeldCell selectable />,
   cells: () => <Cells />, 'cells-sheet': () => <Cells sheet />, 'cells-all': () => <Cells all />, filters: () => <Filters />, transition: () => <Transition />,
   loading: () => <T columns={PLAIN} data={NONE} loading pagination={{ pageSize: 5 }} />, loaded: () => <T columns={PLAIN} data={R8} pagination={{ pageSize: 5 }} />,
   'hide-width': () => <Width><T columns={WRAP} data={LONG} pinnedLeftColumns={PINS} /></Width>,
@@ -2182,6 +2211,16 @@ const readCells = (page) => page.evaluate(() => {
     checked: [...document.querySelectorAll('[role="row"] [data-column-id="__select__"] [role="checkbox"]')].map((box) => box.getAttribute('aria-checked')).join(' '), text: String(getSelection()).length,
   }
 })
+/** 用鍵盤改 r2 的一格(`then` = 送出之後產品做的事;null = 只停在那一格、不改);開新的一張表 */
+const heldCommit = async (page, d, show, col, then) => {
+  await page.evaluate(([id, act]) => { window.__afterCommit = act; window.__show(id) }, [show, then]); await d.settle()
+  await page.keyboard.press('Tab')
+  await page.evaluate((c) => { const cell = document.querySelector(`[data-cell-id="r2:${c}"]`); (c === 'name' ? cell : [...cell.querySelectorAll('button')].at(-1)).focus() }, col); await d.settle()
+  if (!then) return
+  await page.keyboard.press(col === 'done' ? 'Space' : 'Enter'); await d.settle()
+  if (col !== 'done') { await page.keyboard.type('9'); await page.keyboard.press('Enter'); await d.settle() }
+}
+const heldFocus = (page) => page.evaluate(() => { const a = document.activeElement, c = a.closest('[data-cell-id]'); return c ? c.dataset.cellId + (a === c ? '' : ' ' + a.tagName) : a === document.body ? '頁面' : a.matches('[data-data-table-outer]') ? '表格' : a.tagName })
 const clickCell = async (page, d, id, options) => { await page.locator(`[data-cell-id="${id}"]`).click({ position: { x: 20, y: 10 }, ...options }); await d.settle() }
 /** 沒有實體鍵盤的大寫鎖定:送出去的就是「A」、沒有 Shift */
 const pressAll = async (page, d, key) => { const cdp = await page.context().newCDPSession(page); for (const type of ['rawKeyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, modifiers: 2, key, code: 'KeyA', windowsVirtualKeyCode: 65, commands: type === 'rawKeyDown' ? ['selectAll'] : [] }); await cdp.detach(); await d.settle() }
@@ -2422,6 +2461,66 @@ const SOURCE_ROWS = [
         seen.push([`在最底再按 End ${taken ? '被表格吃掉' : '讓給頁面'}`, taken === false])
       }
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join('、')]
+    } },
+  { id: 'E-error-keeps-focus', group: 'held', show: 'held', what: '改完一格,產品標出錯誤、再拿掉 → 焦點還在同一顆:文字格是那一格、連結格是鉛筆、開關格是勾選框',
+    run: async ({ page, d }) => {
+      const out = []
+      for (const [col, want] of [['name', 'r2:name'], ['site', 'r2:site BUTTON'], ['done', 'r2:done BUTTON']]) {
+        await heldCommit(page, d, 'held', col, 'wrong')
+        if (!(await page.evaluate(() => document.querySelector('[data-case]').textContent.includes('名稱重複')))) throw new InstrumentError(`${col}:錯誤沒有出現`)
+        const wrong = await heldFocus(page)
+        await page.evaluate(() => window.__held.wrong(false)); await d.settle()
+        out.push([col, want, wrong, await heldFocus(page)])
+      }
+      return [out.every(([, want, ...got]) => got.every((at) => at === want)), out.map(([col, , wrong, fine]) => `${col}:有錯 ${wrong}、沒錯 ${fine}`).join(';')]
+    } },
+  { id: 'E-locked-keeps-focus', group: 'held', show: 'held', what: '那一列變成不能改(改完送出就變、停在格上時才變、編輯到一半變了再按 Esc)→ 焦點留在那一格而且畫得出焦點框,Tab 接著走',
+    run: async ({ page, d }) => {
+      const out = []
+      for (const col of ['name', 'site', 'done']) for (const when of ['送出就變', '停著時變', '編輯到一半變']) {
+        if (col === 'done' && when === '編輯到一半變') continue // 開關格沒有編輯狀態
+        await heldCommit(page, d, 'held', col, when === '送出就變' ? 'lock' : null)
+        if (when === '編輯到一半變') { await page.keyboard.press('Enter'); await d.settle(); if (!(await page.evaluate(() => document.activeElement.tagName === 'INPUT'))) throw new InstrumentError(`${col}:沒有進編輯`) }
+        if (when !== '送出就變') { await page.evaluate(() => window.__held.lock()); await d.settle() }
+        if (when === '編輯到一半變') { await page.keyboard.press('Escape'); await d.settle() }
+        // 往內畫的框:往外畫的會被旁邊的格與裁切蓋掉
+        const at = await heldFocus(page), ring = await page.evaluate(() => { const a = document.activeElement, s = getComputedStyle(a); return a.matches(':focus-visible') && s.outlineStyle === 'solid' && s.outlineOffset === '-2px' })
+        await page.keyboard.press('Shift+Tab'); await d.settle()
+        out.push([`${col} ${when}`, at === `r2:${col}` && ring && (await page.evaluate(() => document.activeElement !== document.body)), `${at}${ring ? '' : '、沒有框'}`])
+      }
+      return [out.every(([, ok]) => ok), out.map(([name, , at]) => `${name}:${at}`).join(';')]
+    } },
+  { id: 'E-pin-while-editing', group: 'held', show: 'held', what: '多人格的名單開著時產品把那一欄釘住 → 按 Esc 回那一格,不停在格裡的大頭貼上',
+    run: async ({ page, d }) => {
+      await page.evaluate(() => window.__show('held')); await d.settle(); await page.locator('[data-cell-id="r2:team"]').focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[role="option"]'); await d.settle()
+      await page.evaluate(() => window.__held.pin()); await d.settle(); await page.keyboard.press('Escape'); await d.settle()
+      if (!(await page.evaluate(() => { const at = (c) => document.querySelector(`[data-cell-id="r2:${c}"]`).getBoundingClientRect().left; return at('team') < at('name') }))) throw new InstrumentError('那一欄沒有釘到左邊')
+      const at = await heldFocus(page)
+      return [at === 'r2:team', at]
+    } },
+  { id: 'E-dialog-keeps-focus', group: 'held', show: 'held-dialog', what: '從某一列打開對話框,裡面握著焦點的那一顆不見、表格的欄同時換成新的 → 焦點留在對話框,不拉回底下的列',
+    run: async ({ page, d }) => {
+      await page.evaluate(() => window.__show('held-dialog')); await d.settle(); await page.locator('[data-cell-id="r2:act"] [data-ask]').focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-note]'); await d.settle()
+      await page.locator('[data-note]').focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-note]', { state: 'detached' }); await d.settle()
+      const at = await page.evaluate(() => (document.activeElement.closest('[role="dialog"]') ? '對話框' : document.activeElement.closest('[data-cell-id]')?.dataset.cellId ?? document.activeElement.tagName))
+      return [at === '對話框', at]
+    } },
+  { id: 'E-row-gone-ends-edit', group: 'held', show: 'held', what: '正在編輯的那一列被產品拿掉 = 取消編輯:方向鍵、Ctrl+A 馬上能用;那一列放回來,編輯框不自己打開、不搶焦點',
+    run: async ({ page, d }) => {
+      const editing = () => page.evaluate(() => !!document.querySelector('[data-case] input'))
+      const open = async (show) => {
+        await page.evaluate((id) => { window.__afterCommit = null; window.__show(id) }, show); await d.settle()
+        await clickCell(page, d, 'r2:name'); if (show === 'held-sheet') { await page.keyboard.press('Enter'); await d.settle() }
+        if (!(await editing())) throw new InstrumentError(`${show}:沒有進編輯`)
+        await page.evaluate(() => window.__held.drop()); await d.settle()
+      }
+      await open('held'); await page.evaluate(() => window.__held.back()); await d.settle()
+      const back = await editing() ? '自己打開' : '沒有打開'
+      await open('held-sheet'); await page.keyboard.press('ArrowDown'); await d.settle()
+      const { cursor } = await readCells(page)
+      await open('held-pick'); await page.keyboard.press('ControlOrMeta+a'); await d.settle()
+      const { checked } = await readCells(page)
+      return [back === '沒有打開' && cursor !== null && /^true( true){3}$/.test(checked), `放回來 ${back};試算表按 ↓ 游標在 ${cursor};可勾選按 Ctrl+A ${checked}`]
     } },
   { id: 'Q-root-esc', group: 'jump', show: 'up-dialog', what: '對話框裡可勾選的長表,勾著一列,用滑鼠點釘選欄的格再按 Esc → 先清掉勾選,對話框不關',
     run: async ({ page, d }) => {
@@ -2823,6 +2922,20 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /\$\{enabled \? '="center"' : ''\}/, '="center"') },
   { id: 'pinned-click-takes-root', group: 'jump', what: '可勾選的表點釘選格也把焦點搬到捲動區:對話框裡按 Esc 不先清勾選,直接關掉對話框', file: DATA_TABLE, red: ['Q-root-esc'],
     apply: (src) => replaceOnce(src, /\$\{enabled \? '="center"' : ''\}/, '') },
+  { id: 'error-swaps-focus', group: 'held', what: '錯誤出現或消失時不接焦點:那一格多包一層,鉛筆、勾選框換成新的,焦點掉到頁面(修前)', file: DATA_TABLE, red: ['E-error-keeps-focus'],
+    apply: (src) => replaceOnce(src, /remounts \|\| drawn\.cellErrors !== cellErrors \|\| /, 'remounts || ') },
+  { id: 'locked-drops-focus', group: 'held', what: '那一格變成不能改時不接焦點:鉛筆、勾選框收掉,焦點掉到頁面(修前)', file: DATA_TABLE, red: ['E-locked-keeps-focus'],
+    apply: (src) => replaceOnce(src, / \|\| drawn\.data !== data \|\| drawn\.columns !== columns\) \{/, ') {') },
+  { id: 'locked-no-home', group: 'held', what: '編輯結束時那一格已經不能改,不是停靠點就不回去(修前)', file: DATA_TABLE, red: ['E-locked-keeps-focus'],
+    apply: (src) => replaceOnce(src, /cellEl && focusableContainer\(cellEl\)/, 'cellEl && cellEl.tabIndex >= 0 ? cellEl : null') },
+  { id: 'locked-no-ring', group: 'held', what: '只有停靠點才畫焦點框:焦點停在不能改的那一格上看不出來', file: DATA_TABLE, red: ['E-locked-keeps-focus'],
+    apply: (src) => replaceOnce(src, /!spreadsheetMode && 'focus-visible:focus-ring-inset'/, "cellIsTabStop && 'focus-visible:focus-ring-inset'") },
+  { id: 'pin-lands-on-avatar', group: 'held', what: '換區之後只比標籤:編輯器收掉,同一個位置的大頭貼被當成原來那一顆(修前)', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-pin-while-editing'],
+    apply: (src) => replaceOnce(src, /el\.tagName \+ el\.getAttribute\('role'\)/, 'el.tagName') },
+  { id: 'data-pulls-from-dialog', group: 'held', what: '焦點在從這一格打開的對話框裡也算停在格子裡:資料或欄一換就拉回底下的列', file: 'components/DataTable/data-table-removal-focus.ts', red: ['E-dialog-keeps-focus'],
+    apply: (src) => replaceOnce(src, /stay && !root\.contains\(doc\.activeElement\) \? null : /, '') },
+  { id: 'gone-row-still-editing', group: 'held', what: '正在編輯的那一列拿掉了,編輯狀態還留著(修前)', file: DATA_TABLE, red: ['E-row-gone-ends-edit'],
+    apply: (src) => replaceOnce(src, /\n {4}setEditingCellId\(null\)\n {4}setEditingDraft\(undefined\)\n {2}\}, \[editingCellId, rowIndexById/, '\n  }, [editingCellId, rowIndexById') },
   { id: 'jump-rows-watched', group: 'jump', what: '同一刻沒有放開看列高的那一支看著的列容器(有兩區以上的表才有;修前)', file: DATA_TABLE, red: ['Q-up-quiet'],
     apply: (src) => replaceOnce(src, /; rowHeightWatchRef\.current\?\.pause\(\)/, '') },
   { id: 'jump-content-dropped', group: 'jump', what: '放開之後沒有接回來:總高變了,直捲軸停在舊的長度', file: 'components/DataTable/lib/pause-watch.ts', red: ['Q-jump-quiet'],
