@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
-import { focusAfterCollectionRemoval } from '@/design-system/lib/collection-removal-focus'
+import { focusAfterCollectionRemoval, focusableContainer, removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
+import { canTakeFocus, hasProductRemovedOpenerReplacement, isFocusLost, noteDetachingFocus, relayRemovedFocus, replaceRemovedOpener, restingFocusOf } from '@/design-system/lib/overlay-focus-return'
 import { Upload as UploadIcon, X } from 'lucide-react'
 import { formatBytes } from '@/design-system/lib/format-bytes'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
@@ -145,6 +146,33 @@ function focusAfterFileRemoval(current: HTMLButtonElement) {
   const list = current.closest<HTMLElement>('[data-file-upload-list]')
   const owner = list?.parentElement?.querySelector<HTMLElement>('[data-file-upload-owner]') ?? null
   focusAfterCollectionRemoval(list, { removed: current, fallback: owner })
+}
+
+/**
+ * 一列。不是按 ×、從外面被拿掉(別人刪了它、上傳失敗後產品收走)時,焦點在它裡面、或在從它打開的選單裡 → 同一條「鍵盤移除接力」。
+ * 落點是**列本身**,不是下一列的 ×:使用者沒有要刪,停在 × 上再按一下 Enter 會刪錯檔。拆掉的那一刻列還在、記得住位置,拆完才搬(同 TreeView 的列)。
+ */
+function FileRow({ as: Tag = 'div', ...props }: React.HTMLAttributes<HTMLElement> & { as?: 'div' | 'li' }) {
+  const ref = React.useRef<HTMLElement>(null)
+  useLayoutEffect(() => () => {
+    const row = ref.current, list = row?.parentElement, root = list?.parentElement
+    const held = row && restingFocusOf(row.ownerDocument.activeElement, row)
+    if (!held || !list || !root) return
+    const { element, layers } = held
+    const rows = getFileRows(list), index = rows.indexOf(row)
+    const owner = root.querySelector<HTMLElement>('[data-file-upload-owner]')
+    const landing = () => removalRelayTarget(rows, index, null) ?? (canTakeFocus(owner) ? owner : focusableContainer(root))
+    if (layers.length === 0) noteDetachingFocus(element)
+    else replaceRemovedOpener([element, ...layers], () => {
+      const now = root.ownerDocument.activeElement
+      return isFocusLost(now, root) || layers.some((layer) => layer.contains(now)) ? landing() : null
+    }, 'builtin')
+    queueMicrotask(() => {
+      if (row.isConnected || !root.isConnected || (layers.length > 0 && hasProductRemovedOpenerReplacement(element))) return
+      relayRemovedFocus(held, root, landing, { preventScroll: true })
+    })
+  }, [])
+  return <Tag ref={ref as React.Ref<never>} {...props} />
 }
 
 // ── 鍵盤:內建檔案清單 = 一個 Tab 停靠點(2026-09-25 待辦總帳 B9「路線乙」)──
@@ -308,7 +336,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
     // 從外面 Tab 回來落在上次停的那一列;沒停過(或那一列已被移除)→ 第一列
     // (keyboard-model-canonical.md「列上有小按鈕的一串」引 W3C「the element that had focus the last time」)。
     const [rememberedRowId, setRememberedRowId] = React.useState<string | null>(null)
-    if (listHeld && !files?.some((f) => f.id === rememberedRowId)) setListHeld(false) // 那一列被產品拿掉了:焦點已經不在清單裡,瀏覽器卻不送失焦
+    if (listHeld && !files?.some((f) => f.id === rememberedRowId)) setListHeld(false) // 那一列被產品拿掉了,瀏覽器卻不送失焦;焦點接到別列(FileRow)時 onFocus 會再記回來
     // 停靠點判定與 Sidebar / TreeView 同一份(X1;lib/roving-list-keyboard.ts `pickRovingTabStop`):上次停的 → 第一列
     const tabStopRowId = rowKeyboard
       ? (pickRovingTabStop(files!, { remembered: files!.find((f) => f.id === rememberedRowId) ?? null })?.id ?? null)
@@ -426,7 +454,7 @@ const FileUpload = /* @__PURE__ */ withStatics({
           // (file-item.spec.md「焦點框 × 貼著列底的進度條」;挖的位置由 FileItem 給,與進度條同源)。其餘列照舊畫在列上。
           const ringCutout = fileItemRingCutoutStyle({ mode: fileListMode, status: listStatus(f.status) })
           return (
-            <div
+            <FileRow
               key={f.id}
               role="row"
               data-file-upload-row={f.id}
@@ -439,22 +467,22 @@ const FileUpload = /* @__PURE__ */ withStatics({
                 ringCutout
                   ? ['relative', FILE_ITEM_RING_LAYER_CLASS, 'focus-visible:before:focus-ring-inset']
                   : 'focus-visible:focus-ring-inset',
-                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:440
+                // @focus-suppress C — 列自己這圈改畫在自己的 ::before 框圖層(上兩行),元素本身不再另畫全域外描邊;承擔者:file-upload.tsx:468
                 ringCutout && 'focus-visible:outline-none',
               )}
               style={ringCutout}
             >
               {renderFileRow(f)}
-            </div>
+            </FileRow>
           )
         })}
       </FileListGrid>
     ) : (
       <ul className={fileListClassName} aria-label={fileListLabel} data-file-upload-list="">
         {files!.map((f) => (
-          <li key={f.id} className="list-none">
+          <FileRow as="li" key={f.id} className="list-none">
             {renderFileRow(f)}
-          </li>
+          </FileRow>
         ))}
       </ul>
     )
