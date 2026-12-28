@@ -53,7 +53,7 @@ const {
   productContentDigest, productVisibleFilesChanged, PRODUCT_VISIBLE, readReleaseConsent,
   consentReleaseLedger, recordConsentRelease, withdrawReleaseConsent, writeReleaseConsent: writeConsentReceipt,
   npmShippedPathMatcher, readVersionBump, releaseContentDigest,
-  writePendingReleaseConsent: writePendingReceipt, readPendingReleaseConsent, consentedPreviewCommit, bindPendingReleaseConsent,
+  writePendingReleaseConsent: writePendingReceipt, readPendingReleaseConsent, consentedPreviewCommit, pullRequestPreviewStatuses, bindPendingReleaseConsent,
   applyBoundReleaseConsent, PENDING_CONSENT_FILE,
   settleConsentCandidates: settleCandidates, describeSettledConsent, consentProvenanceGate, CONSENT_CANDIDATE_DIR,
   consentSaidBeforeContent, gitOwnedPath,
@@ -1077,6 +1077,29 @@ export const PaidStampProbe: Story = {
     assert.equal(consentedPreviewCommit({ statuses, recordedAt: 'x', pullRequestNumber: 999, preview }).sha, null, 'BL-228:時間讀不懂 → 不綁')
     assert.equal(consentedPreviewCommit({ statuses, recordedAt: T, pullRequestNumber: 999, preview: { ...preview, statusContextPattern: undefined } }).sha, null,
       'BL-228:SSOT 缺預覽狀態設定 → 不綁')
+
+    // BL-1075:GitHub 列 PR 的 commit 只給最早的 250 個 → 更大的 PR 用本機 git 列,從最新的往回讀,讀到說話當下那一版就停。每 10 個 commit 有一次預覽,最後 5 個是說完才推的
+    {
+      const shaOf = n => String(n).padStart(40, '0'), madeAt = n => new Date(Date.parse(T) + (n - 3_493) * 60_000).toISOString()
+      const read = (total, own = {}) => {
+        const asked = [], shas = Array.from({ length: total }, (_, i) => shaOf(i + 1))
+        const readJson = path => {
+          const one = /\/commits\/(\d{40})\/statuses/.exec(path), page = Number(/[?&]page=(\d+)/.exec(path)?.[1])
+          if (one) { const n = Number(one[1]); asked.push(n); return n % 10 === 0 || n === total ? [{ context: ctx, state: 'success', created_at: madeAt(n), target_url: url(999) }] : [] }
+          return page ? shas.slice(0, 250).slice((page - 1) * 100, page * 100).map(sha => ({ sha })) : { commits: total, base: { sha: A }, head: { sha: shas.at(-1) } }
+        }
+        const found = rows => consentedPreviewCommit({ statuses: rows, recordedAt: T, pullRequestNumber: 999, preview }).sha
+        const statuses = pullRequestPreviewStatuses({ repository: 'o/r', number: 999, found, readJson, readShas: () => ({ ok: true, shas: shas.toReversed() }), ...own })
+        return { asked, sha: found(statuses) }
+      }
+      const big = read(3_498)
+      assert.equal(big.sha, shaOf(3_490), 'BL-1075:3,498 個 commit 的 PR,綁說話當下看的那一版(第 3,490 個),不是 GitHub 給得到的第 250 個,也不是說完才部署的最後一個')
+      assert.deepEqual(big.asked, Array.from({ length: 9 }, (_, i) => 3_498 - i), 'BL-1075:從最新的往回讀,找到就停')
+      assert.equal(read(250).sha, shaOf(250), 'BL-1075 對照:剛好 250 個,照舊用 GitHub 列的')
+      assert.equal(read(250, { readShas: () => assert.fail('沒超過上限不用本機 git') }).asked.length, 250)
+      assert.throws(() => read(251, { readShas: () => ({ ok: false, reason: '本機缺這段 commit' }) }), /只列得出最早的 250 個.*本機缺這段 commit/, 'BL-1075:本機讀不到 → 不綁')
+      assert.throws(() => read(251, { readShas: () => ({ ok: true, shas: [shaOf(251)] }) }), /本機列出 1 個 commit,PR 有 251 個,對不上/, 'BL-1075:本機列不齊 → 不綁')
+    }
 
     // 綁定:內容指紋取被選中的那一版;之後內容變了照樣要重新確認
     const digests = { [A]: '1'.repeat(64), [B]: '2'.repeat(64) }

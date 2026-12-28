@@ -123,6 +123,7 @@ import {
   SQUASH_MESSAGE_MAX_BYTES,
   withoutSkipMarkers,
   localCommitMessages,
+  localCommitShas,
   npmChannelLagForReport,
   npmChannelLagLines,
   requiredWatchVerdict,
@@ -4052,8 +4053,11 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
     ['本機讀不到(別的 repo 的 PR)', 2, 'COMMIT_MESSAGES', { ok: false, reason: '別的 repo' }],
     ['設定是 COMMIT_MESSAGES(BL-476)', 2, 'COMMIT_MESSAGES', { ok: true, messages: ['第 1 個', '第 2 個'] }],
   ]) {
-    const small = mergeFor(commits, false, setting)
-    assert.equal(ghShim(mergeArgs, { transport: small.t, readCommitMessages: () => read }).ok, true, why)
+    const small = mergeFor(commits, false, setting), printed = [], write = process.stderr.write
+    process.stderr.write = (text) => { printed.push(String(text)); return true }
+    try { assert.equal(ghShim(mergeArgs, { transport: small.t, readCommitMessages: () => read }).ok, true, why) } finally { process.stderr.write = write }
+    // BL-1075:讀不到說明就看不出有沒有「跳過」字樣,照 GitHub 預設合併時要印出來;讀得到的不印
+    assert.deepEqual(printed.filter((line) => line.startsWith('沒檢查「跳過 CI / 部署」的字樣:讀不到 commit 說明(別的 repo)')).length, read.ok ? 0 : 1, `${why}:印出來的是 ${JSON.stringify(printed)}`)
     assert.deepEqual(small.sent.at(-1).body, { merge_method: 'squash', sha: headSha }, `${why}:照 GitHub 預設,不帶說明欄位`)
   }
   // 說明裡有「跳過 CI / 部署」的字樣:GitHub 會原樣帶進主線,主線 CI 或正式站部署就整次跳過 → 沒超過上限也自己串、拿掉字樣
@@ -4091,7 +4095,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.throws(() => ghShim(mergeArgs, { transport: short.t, readCommitMessages: () => ({ ok: true, messages: messages.slice(1) }) }), /對不上 —— 不合併/)
   assert.equal(short.sent.length, 1, '串不齊:不送合併')
   const unreadable = mergeFor(total)
-  assert.throws(() => ghShim(mergeArgs, { transport: unreadable.t, readCommitMessages: () => ({ ok: false, reason: 'fatal: bad object' }) }), /讀不到:fatal: bad object/)
+  assert.throws(() => ghShim(mergeArgs, { transport: unreadable.t, readCommitMessages: () => ({ ok: false, reason: 'fatal: bad object' }) }), /讀不到:fatal: bad object;或把 PR 拆到 250 個 commit 以下/)
   assert.equal(unreadable.sent.length, 1, '讀不到:不送合併')
   const noCount = mergeFor(undefined)
   assert.throws(() => ghShim(mergeArgs, { transport: noCount.t }), /讀不到 PR 的 commit 數/)
@@ -4118,6 +4122,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
       const head = commit('第三個\n\n多行\n說明')
       const read = localCommitMessages({ baseSha: base, headSha: head, repository: 'o/r', cwd: repo, localRepository: 'o/r' })
       assert.deepEqual(read, { ok: true, messages: [`第一個\n\n第二段 ${fixtureId}`, '第二個', '第三個\n\n多行\n說明'] }, '只收 base 之後的、由舊到新、多行說明整則保留')
+      assert.deepEqual(localCommitShas({ baseSha: base, headSha: head, repository: 'o/r', cwd: repo, localRepository: 'o/r' }), { ok: true, shas: [head, git('rev-parse', 'HEAD~1'), git('rev-parse', 'HEAD~2')] }, '編號:只收 base 之後的、由新到舊')
       const missing = localCommitMessages({ baseSha: 'c'.repeat(40), headSha: head, cwd: repo, localRepository: 'o/r' })
       assert.equal(missing.ok, false)
       assert.match(missing.reason, /先 git fetch 再重跑/, '同一個 repo 缺 commit:叫人 fetch')
