@@ -139,10 +139,15 @@ function logicalPath(path: readonly EventTarget[]): Element[] {
 }
 function withMaskHostSegments(targets: Element[]): Element[] {
   const out = [...targets]
-  // 對應表的鍵只有舞台那段,所以節點自己直接查,不是遮罩就查不到
-  for (const target of targets) for (const stage of [target, ...target.querySelectorAll('[data-coexistence-mask]')]) {
-    const host = maskHostSegments.get(stage)
-    if (host?.isConnected && !out.includes(host)) out.push(host)
+  for (const target of targets) {
+    // 浮層自己的遮罩(畫在本體前面那一個)也保留:設成 inert 的話按下去穿過它打到頁面,認不出是按在遮罩上,焦點掉到頁面(`lib/press-run.ts`)
+    const own = target.previousElementSibling
+    if (own?.matches('[data-coexistence-mask]')) out.push(own)
+    // 對應表的鍵只有舞台那段,所以節點自己直接查,不是遮罩就查不到
+    for (const stage of [target, own, ...target.querySelectorAll('[data-coexistence-mask]')]) {
+      const host = maskHostSegments.get(stage as Element)
+      if (host?.isConnected && !out.includes(host)) out.push(host)
+    }
   }
   return out
 }
