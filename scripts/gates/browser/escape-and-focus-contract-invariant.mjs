@@ -2964,7 +2964,7 @@ const MUTANTS = [
     file: 'components/Tag/tag.tsx',
     expectRed: ['F-tag-late-remove'],
     apply: (src) => replaceOnce(
-      replaceOnce(replaceOnce(src, /<span ref=\{textRef\} data-tag-text/, '<span data-tag-text'), /measure: \(textSpan\) => (\(isLaidOut\(textSpan\) \? textOverflows\(textSpan\) : undefined\))/, "measure: (frame) => { const textSpan = frame.querySelector('[data-tag-text]'); return $1 }"),
+      replaceOnce(replaceOnce(src, /<span ref=\{textRef\} data-tag-text/, '<span data-tag-text'), /measure: \(textSpan\) => (\(isLaidOut\(textSpan\) \? .+ : undefined\))/, "measure: (frame) => { const textSpan = frame.querySelector('[data-tag-text]'); return $1 }"),
       /\(ownRef, forwardedRef\)/, '(ownRef, textRef, forwardedRef)',
     ),
   },
