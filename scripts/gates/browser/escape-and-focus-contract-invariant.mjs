@@ -45,7 +45,7 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#Creatable 「單選選完收起、多選不收,跟選既有選項同一條」
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「清單正開在欄位上方 → 提示首選改成下方,不蓋清單」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#游標指引 「跟外框一樣 `cursor-pointer`:按下去是開關清單」
- * @implements packages/design-system/src/components/Select/select.spec.md#tag 模式 「滑過標籤或用鍵盤停上去看得到全文,由標籤自己出」
+ * @implements packages/design-system/src/components/Select/select.spec.md#tag 模式 「標籤自己不出、不多一個 Tab 停點」
  * @implements packages/design-system/src/components/Select/select.spec.md#建立新選項 「create row 選取後跟選既有選項一樣收起,search 隨收起清空」
  * @implements packages/design-system/src/components/RadioGroup/radio-group.spec.md#邊界案例 「跟直接寫一樣,檢視 / 唯讀模式照樣顯示選中那一項的名稱」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 + show-all navigator dropdown 「用 Fragment 包起來或條件渲染的 chip 逐一列進選單」
