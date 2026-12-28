@@ -61,7 +61,7 @@ function ignoringGate(name, code, out) {
  * `baseCode` / `selfCode` 可以是 'instrument'(用真實 StoryRenderInstrumentError 印訊息、exit 2 —— 十支閘的形狀)
  * 或 'missing-build'(呼叫真實 requireStorybookBuild)或 'snapshot-incomplete'(真實 snapshotStorybookStatic 拒絕)。
  */
-function fakeGate(name, { baseCode, baseOut = '', selfCode = 0, selfOut = '', requireArg = null, ignoresSelftest = false }) {
+function fakeGate(name, { baseCode, baseOut = '', selfCode = 0, selfOut = '', requireArg = null, ignoresSelftest = false, both = null }) {
   mkdirSync(join(work, 'scripts', 'lib'), { recursive: true })
   const branch = (code, out) => {
     if (code === 'instrument') {
@@ -84,6 +84,7 @@ process.exit(0)`
   if (ignoresSelftest) return ignoringGate(name, baseCode, baseOut)
   writeFileSync(join(work, 'scripts', `${name}.mjs`), `
 ${requireArg ? `if (!process.argv.includes(${JSON.stringify(requireArg)})) { console.log('✗ 沒收到 ${requireArg}'); process.exit(1) }` : ''}
+${both ? `if (process.argv.includes('--with-selftest')) { ${branch(both[0], both[1])} }` : ''}
 if (process.argv.includes('--selftest')) {
 ${branch(selfCode, selfOut)}
 } else {
@@ -119,6 +120,8 @@ function runSource(source, env) {
 
 // 「略過」是 lib 印在行首的判定(`· 略過:…`);紅燈訊息裡的「不是略過 / 不准略過」不算
 const skipped = (r) => /^· 略過/mu.test(r.out)
+const APART_GREEN = { baseCode: 0, baseOut: '✅ PASS', selfCode: 0, selfOut: '✓ selftest' }
+const APART_RED = { baseCode: 1, baseOut: '✗ 不該分兩趟跑', selfCode: 1, selfOut: '✗ 不該分兩趟跑' }
 const CASES = [
   // ── 缺前置:不得報成產品壞掉 ──
   ['缺 storybook-static 且退出碼 1 → 略過(不得報成產品壞掉)',
@@ -226,6 +229,28 @@ const CASES = [
    (r) => r.status === 0 && /baseline PASS/.test(r.out) && /對照組被抓到/.test(r.out),
    '手寫 meta-test 收斂進共用實作後,參數必須原樣到達閘',
    { options: { baseArgs: ['--limit=1'], selftestArgs: ['--selftest', '--limit=1'] } }],
+  // ── 一趟量兩面(--with-selftest):分開那兩趟都不跑,紅與略過照樣判 ──
+  ['閘讀 --with-selftest → 只跑那一趟,綠',
+   { ...APART_RED, both: [0, '✓ 兩面都過'] },
+   (r) => r.status === 0 && /baseline PASS/.test(r.out) && /對照組被抓到.*同一趟/.test(r.out),
+   '分兩趟跑現況會量兩遍(BL-055)'],
+  ['同一趟裡有一面不符 → 紅',
+   { ...APART_GREEN, both: [1, '✗ 對照組沒有紅'] },
+   (r) => r.status === 1 && /兩面同一趟/.test(r.out) && !/被抓到/.test(r.out), '共用一趟不得把紅吃掉'],
+  ['同一趟儀器失效但 exit 0 → 紅',
+   { ...APART_GREEN, both: [0, '✗ INSTRUMENT-FAIL story「x」沒有量到'] },
+   (r) => r.status === 1 && /儀器失效/.test(r.out) && !/被抓到/.test(r.out), '沒量到不是通過'],
+  ['同一趟缺建置(一般環境)→ 略過',
+   { ...APART_RED, both: ['missing-build', ''] },
+   (r) => r.status === 0 && skipped(r) && !/被抓到/.test(r.out), '同分兩趟'],
+  ['呼叫端自己指定分片 → 照指定的跑,不改跑 --with-selftest',
+   { ...APART_GREEN, both: [1, '✗ 不該跑這一趟'], requireArg: '--shard=1/2' },
+   (r) => r.status === 0 && /對照組被抓到/.test(r.out) && !/同一趟/.test(r.out), '夜間分片的那幾支不變',
+   { options: { baseArgs: ['--shard=1/2'], selftestArgs: ['--selftest', '--shard=1/2'] } }],
+  ['呼叫端用 once 指定那一趟的參數(表格點外面:現況在對照組的第 1 片裡)→ 只跑那一趟',
+   { baseCode: 1, baseOut: '✗ 不該單獨跑現況', selfCode: 0, selfOut: '✓ selftest' },
+   (r) => r.status === 0 && /對照組被抓到.*同一趟/.test(r.out), '同一份現況不量兩遍',
+   { options: { once: ['--selftest'] } }],
 ]
 
 CASES.forEach(([name, spec, want, why, run = {}], index) => {

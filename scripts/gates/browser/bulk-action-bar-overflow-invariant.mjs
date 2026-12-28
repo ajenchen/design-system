@@ -95,7 +95,7 @@ const SOURCE_ROOT = resolveSourceRoot()
 /**
  * `--shard=<k>/<n>`(只跟 --selftest 用):只跑 MUTANTS 裡索引 % n === k 的那一片(CI 分幾格看 ci.yml;寫法同 form-validation-contract)。新加的突變自動分到某一片,不必登記。
  * 不分片時 CI 那一步跑到 18.6 分,把整格頂到 25 分上限被取消(2026-12-27,BL-1450)。現行原始碼那一趟每片都跑:那一片的紅才歸得到突變。
- * 啟動就驗:n 跟 ci.yml 的片數相同、ci.yml 剛好寫了 0/n … (n−1)/n(少一片、重複都紅)、突變名不重複、每一格都有突變宣告會弄紅它。
+ * 啟動就驗:n 是 ci.yml 片數的整數倍(CI 就是 1 倍;夜間單支預算較短,把 CI 的一片再切小)、ci.yml 剛好寫了 0/n … (n−1)/n(少一片、重複都紅)、突變名不重複、每一格都有突變宣告會弄紅它。
  */
 const SHARD = shardFromArgs()
 if (SHARD && !SELFTEST) { console.error('✗ --shard 只能跟 --selftest 一起用(判定只有一趟,不分片)'); process.exit(2) }
@@ -1323,7 +1323,7 @@ try {
   }
   if (SHARD) {
     const inCi = ciShardCount('scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs') // 少一片、重複、兩個 job 切法不同 → 它自己丟錯
-    if (SHARD.n !== inCi) throw new InstrumentError(`--shard 分 ${SHARD.n} 片,ci.yml 分 ${inCi} 片`)
+    if (SHARD.n % inCi) throw new InstrumentError(`--shard 分 ${SHARD.n} 片,不是 ci.yml ${inCi} 片的整數倍`)
     if (!mine.length) throw new InstrumentError(`第 ${SHARD.k}/${SHARD.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
     console.log(`· 分片 ${SHARD.k}/${SHARD.n}:${mine.length} / ${MUTANTS.length} 個突變,加現行原始碼一趟`)
   }

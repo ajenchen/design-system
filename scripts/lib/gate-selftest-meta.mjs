@@ -138,7 +138,8 @@ export function printSelftestLine(line) {
  * 任何一支紅 → exitCode 1,後面幾支照跑,結束碼不會被後面的綠蓋掉。配對怎麼認:lib/gate-meta-test-inventory.mjs discoverGateMetaTestPairs。
  *
  * @param {string} gate 閘的檔名(相對 repo 根,例如 `scripts/gates/browser/button-variant-invariant.mjs`)
- * @param {{ baseArgs?: string[], selftestArgs?: string[] }} [options] 現況 / 對照組各自的參數
+ * @param {{ baseArgs?: string[], selftestArgs?: string[], once?: string[] }} [options] 現況 / 對照組各自的參數;`once` = 這幾個參數一趟就量完兩面。
+ *   都沒給、而閘讀 `--with-selftest`(現況與對照組同一趟)→ 只跑那一趟:分兩趟跑,現況會整份量兩遍(BL-055,2026-12-28 夜間有三支因此撞單支預算)
  * @returns {boolean} 這一支有沒有過(略過也算 true,略過的那一行照印)
  */
 // 判定行印在閘輸出的前後各一次:夜間 runner(scripts/tools/run-gate-meta-tests.mjs)失敗時只留最後 12 行,判定行只印在前面就被閘的
@@ -154,7 +155,7 @@ export function runGateBaseline(args) {
   if (run.status !== 0) process.exit(run.status ?? 1)
 }
 
-export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--selftest'] } = {}) {
+export function runGateSelftestMeta(gate, { baseArgs, selftestArgs, once } = {}) {
   const run = (args) => {
     const r = spawnSync(process.execPath, [gate, ...args], { stdio: 'pipe', encoding: 'utf8' })
     return { status: r.status, text: `${r.stdout ?? ''}${r.stderr ?? ''}` }
@@ -164,14 +165,16 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
   // 不讀這個參數的閘會把它當沒看到、照現況跑一次就結束碼 0,被讀成「對照組被抓到」(BL-943)
   const source = maskComments(readFileSync(gate, 'utf8'), { path: gate })
   const reads = (arg) => (arg === '--selftest' ? /selftest/i.test(source) : source.includes(arg)) // 有兩支不分參數、每次都先跑自測,也算
-  const unread = selftestArgs.map((arg) => arg.split('=')[0]).filter((arg) => arg.startsWith('--') && !reads(arg))
+  const both = once ?? (!baseArgs && !selftestArgs && reads('--with-selftest') ? ['--with-selftest'] : null)
+  const controlArgs = both ?? selftestArgs ?? ['--selftest']
+  const unread = controlArgs.map((arg) => arg.split('=')[0]).filter((arg) => arg.startsWith('--') && !reads(arg))
   if (unread.length) {
     console.error(`✗ ${gate} 的程式沒有讀 ${unread.join('、')} —— 對照組沒有跑,這支閘的綠燈是零證據`)
     process.exitCode = 1
     return false
   }
 
-  const base = run(baseArgs)
+  const base = run(both ?? baseArgs ?? [])
   const baseVerdict = classifyGateRun(base, { browserRequired }).verdict
   if (baseVerdict === 'skip-prerequisite') {
     console.log(`· 略過:${gate} 缺 storybook-static(exit ${base.status})—— 這是缺前置,不是產品壞掉;`)
@@ -190,7 +193,7 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
     'browser-required': `✗ baseline 起不了瀏覽器,而這個 lane 宣告 ${BROWSER_REQUIRED_ENV}=1(exit ${base.status})—— 不准略過`,
     'env-required': `✗ baseline 起不了瀏覽器,而這個 lane 宣告 ${BROWSER_REQUIRED_ENV}=1(exit ${base.status})—— 不准略過`,
     'prerequisite-required': `✗ baseline 缺建置 / 建置過時(exit ${base.status};輸出含 ${MISSING_BUILD_MARKER} / ${STALE_BUILD_MARKER} 或缺 storybook-static),而這個 lane 宣告 ${BROWSER_REQUIRED_ENV}=1 —— 這個 job 自己會先 build-storybook,缺了就是 job 壞了,不准略過`,
-    fail: `✗ baseline 應該綠卻紅(exit ${base.status})${base.status === 2 ? '—— exit 2 不是略過:略過只認閘明確印出的缺前置 / 環境標記' : ''}`,
+    fail: `✗ ${both ? '現況紅,或對照組沒讓閘紅(兩面同一趟,看下面哪一面)' : 'baseline 應該綠卻紅'}(exit ${base.status})${base.status === 2 ? '—— exit 2 不是略過:略過只認閘明確印出的缺前置 / 環境標記' : ''}`,
   }
   if (baseVerdict !== 'pass') {
     failWith(explain[baseVerdict], base.text)
@@ -199,7 +202,12 @@ export function runGateSelftestMeta(gate, { baseArgs = [], selftestArgs = ['--se
     console.log(`✓ baseline PASS(現況乾淨):${gate}`)
   }
 
-  const control = run(selftestArgs)
+  if (both) {
+    if (ok) console.log(`✓ 對照組被抓到(閘在該紅的時候會紅):${gate}(與現況同一趟)`)
+    return settle()
+  }
+
+  const control = run(controlArgs)
   const controlVerdict = classifyGateRun(control, { browserRequired }).verdict
   if (controlVerdict === 'skip-prerequisite' || controlVerdict === 'skip-env') {
     console.log(`· 略過:${gate} 的對照組起不了環境`)

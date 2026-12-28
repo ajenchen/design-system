@@ -1861,7 +1861,7 @@ jobs:
           # 另逐檔盤點 DS 原始碼的 stopPropagation()(腳本 ALLOWED_STOPS,新增一處就紅)。突變分到各格,基準只在第 0 格。
           node scripts/gates/browser/inner-click-outside-dismiss-invariant.mjs --selftest --shard="$SHARD"
           # 試算表點外清除認的是這一張表:點另一張表、點外層表格,本表的游標與區間都要清掉。突變分到第 1 格以後各格,基準只在第 1 格(第 0 格最滿;閘自己依 --shard 判斷)。
-          npm run test:data-table-click-outside -- --shard="$SHARD"
+          node scripts/gates/browser/data-table-click-outside-invariant.mjs --selftest --shard="$SHARD"
           # DataTable 排序 / 篩選 / 欄位顯示面板的「恢復預設」「清除全部」(2026-11-11;user 同日「重置與清除所有就是完全不同的意思，所以本來就要有兩個入口吧？」)、
           # 固定零件、寬度參數、按下後的焦點(逐條見腳本檔頭)。突變分到各格,基準只在第 0 格。
           node scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs --selftest --shard="$SHARD"
