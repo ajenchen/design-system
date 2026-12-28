@@ -369,7 +369,7 @@ const TriggerBridge = /* @__PURE__ */ React.forwardRef<HTMLElement, TriggerBridg
  * ── span 與 Radix 分開掛(2026-12-13,BL-481 長清單打開效能)──
  * 字的 span 一直由下方同一個 TriggerElement 畫(位置與元件型別從不改變 → span 永不重掛,truncated-text.spec.md「`open` 控制而非條件 wrap」要守的就是這個);
  * Radix Trigger 掛在它旁邊(TriggerBridge),Radix 交給元素的 props(data-state、aria-describedby、consumer 的屬性、組好的事件 handler)與 ref
- * 經 relay 轉到 span —— 跟修前 Radix 以 asChild 直接合併到 span 上是同一份東西:屬性原樣、handler 由固定的轉接函式呼叫 Radix 最新那一份、
+ * 經 relay 轉到 span —— 跟修前 Radix 以 asChild 直接合併到 span 上是同一份東西:屬性原樣、handler 由轉接函式呼叫 Radix 最新那一份、
  * ref 在 span 掛上 / 換掉 / 卸下時交給 Radix(與 React 掛 ref 同義)。
  * 從一開始就壓住的提示(見檔上方 TooltipLiveContext)不掛 Radix Trigger:span 拿到的就是修前 Radix 在壓住時交給它的那幾樣
  * —— data-state="closed"、consumer 的屬性與 aria-describedby、consumer 與本元件的 handler(Radix 那幾個 handler 在壓住時沒有看得到的作用:
@@ -401,7 +401,6 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
   const radixRef = React.useRef<{ ref: React.Ref<HTMLElement>; node: HTMLElement | null } | null>(null)
   const radixProps = React.useRef<RelayProps>({})
   if (layer?.yields) layer.cancelPending = () => (radixProps.current.onPointerLeave as ((event: unknown) => void) | undefined)?.(CANCEL_PENDING_OPEN)
-  const trampolines = React.useRef(new Map<string, (event: unknown) => void>())
   const [relayed, setRelayed] = React.useState<Relayed | null>(null)
   // 最後一次交給 setRelayed 的值(比對用,不從 state 的 prev 讀):見 relay 的註解
   const lastRelayed = React.useRef<Relayed | null>(null)
@@ -513,14 +512,7 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
   let spanProps: RelayProps
   if (live && relayed) {
     spanProps = { ...relayed.attrs }
-    for (const key of relayed.handlerKeys) {
-      let trampoline = trampolines.current.get(key)
-      if (!trampoline) {
-        trampoline = (event: unknown) => (radixProps.current[key] as ((event: unknown) => void) | undefined)?.(event)
-        trampolines.current.set(key, trampoline)
-      }
-      spanProps[key] = trampoline
-    }
+    for (const key of relayed.handlerKeys) spanProps[key] = (event: unknown) => (radixProps.current[key] as ((event: unknown) => void) | undefined)?.(event)
   } else {
     // 壓住、還沒掛 Radix(或 Radix 剛掛、第一次轉接之前的同一個 commit):修前 Radix 在壓住時交給 span 的那幾樣
     spanProps = {
