@@ -653,7 +653,7 @@ const MUTANTS = [
     what: '滾輪、滑過不算使用者動手 —— 打過字、只畫看得到的列的清單,滾輪一捲就自己跳回最上面',
     file: 'components/Command/command.tsx',
     expectRed: ['L-wheel-stays'],
-    apply: (src) => replaceOnce(src, /, 'pointermove', 'wheel'\] as const/, '] as const'),
+    apply: (src) => replaceOnce(src, /, 'pointermove', 'click', 'wheel'\] as const/, ", 'click'] as const"),
   },
   {
     id: 'list-late-results-ignored',
