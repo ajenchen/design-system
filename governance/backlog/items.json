@@ -50595,11 +50595,11 @@
     {
       "id": "BL-912",
       "oldIds": [],
-      "title": "Windows 經遠端瀏覽器開網頁時,在流程畫布上按 Ctrl 轉滾輪,仍會放大整個網頁(直接開網頁的瀏覽器不在這一項)",
+      "title": "Windows 經遠端瀏覽器開網頁時,在流程畫布上按 Ctrl 轉滾輪,放大的是圖、不是整個網頁",
       "kind": "user-directed",
-      "status": "open",
+      "status": "done",
       "order": 162,
-      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「我現在也無法測windows 但它不阻止你」(出處:session 08974bd6-7211-55c9-ba8e-36d09bee2f12 2026-12-24T11:19:55.332Z;問的是能不能在會發生的那種環境試一次)。這一版不等它,但沒有修好:只有 Windows 經遠端瀏覽器開網頁時會發生,待驗的做法還沒有人在那種環境試過,我們也沒有那種環境。等 user 在那種環境試兩塊對照的試用頁:「1 網頁,2 畫布」= 有效,放進畫布並補檢查;「1 網頁,2 網頁」= 無效;「1 畫布」= 這次沒有重現,不能當作修好;「2 沒動」= 畫布收不到滾輪,不能直接用。這段期間可以按畫布右上的「＋」「－」,或點畫面標題放大(都只靠點按);鍵盤 Ctrl 加「＋」「－」在那種環境沒有試過,不列為可用",
+      "orderReason": "排 0.1.0-beta.168(這一版做完;原排 0.1.0-beta.169)。畫布底下墊一層上下左右都捲得動的區域,接住瀏覽器自己處理的滾輪;使用者 2026-12-28 在公司 Windows(遠端瀏覽器)實測有效:整頁不變、圖照樣縮放",
       "rootCause": "canvas-wheel-zooms-whole-page-on-some-windows",
       "goalLink": {
         "none": "流程畫布這個產品功能的操作;八塊量的是治理與檢查本身,沒有這個組成"
@@ -50638,7 +50638,7 @@
           }
         }
       ],
-      "suggestion": "等 user 在會發生的那種環境試兩塊對照的試用頁(第 1 塊是現在的做法,第 2 塊在畫布底下多墊一層四個方向都捲不到底的捲動層)。有效 → 在 FlowCanvas.tsx 與 flow.css 加這一層,補檢查:四個方向都還捲得動、轉滾輪時畫布位置與倍率和沒墊時一樣、停手後歸位,並確認在這一層上按滾輪鍵不會跳出 Windows 的自動捲動圖示。無效 → 請管理那個環境的人把正式 Storybook 的網址列為可直接開",
+      "suggestion": "限度照寫:對遠端瀏覽器為什麼有效是推測,沒查到公開的標準做法;Safari、Firefox 沒有量;畫布還在載入時按著 Ctrl 滾,Windows 上整個網頁照樣會放大",
       "evidence": [
         "found-by/user-followup",
         "Linux Chrome 用真的滾輪量過,攔得住,放大的是畫布",
@@ -50653,41 +50653,125 @@
         {
           "source": 0,
           "sentence": "以及你有沒有避免在畫布用滑鼠中鍵縮放的時候避免動到瀏覽器的比例？",
-          "state": "open",
-          "reason": "「以及你有沒有避免在畫布用滑鼠中鍵縮放的時候避免動到瀏覽器的比例」:直接開的瀏覽器攔得住(Linux Chrome 用真的滾輪量過),Windows 經遠端瀏覽器開時攔不住。接手 BL-912(本項)"
+          "state": "landed",
+          "reason": "「以及你有沒有避免在畫布用滑鼠中鍵縮放的時候避免動到瀏覽器的比例」:有:直接開的瀏覽器由畫布攔住滾輪;經遠端瀏覽器開時攔不到,改在畫布底下墊一層捲得動的區域接住。限度寫在說明裡:畫布還沒出現時照樣會放大",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/FlowCanvas.tsx:91",
+              "anchor": "function useField() {"
+            },
+            {
+              "at": "packages/storybook-config/README.md:216",
+              "anchor": "所以畫布底下墊了一層看不見、上下左右都捲得動的區域，讓滾輪有東西可以捲"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作;2026-12-28,判在 fb8b0b36d 的內容):讀過程式與說明;使用者 2026-12-28 在會發生的那種 Windows 環境實測:現在的畫布整頁寬度一直變,加墊層的那一塊 26 下滾輪一直是 1536、圖照樣縮放;他測的那一份跟進版的,墊層捲動那一段程式相同,後來只多把畫布上的提示也放進同一層"
+          }
         },
         {
           "source": 0,
           "sentence": "否則變成直接在縮放整個網頁頁面那要怎麼用？",
-          "state": "open",
-          "reason": "「否則變成直接在縮放整個網頁頁面那要怎麼用」:在解決以前,用畫布右上的「＋」「－」、任務名稱與點標題聚焦。接手 BL-912(本項)"
+          "state": "landed",
+          "reason": "「否則變成直接在縮放整個網頁頁面那要怎麼用」:在畫布上按 Ctrl 轉滾輪,放大縮小的是畫布,不是整個網頁;要放大網頁就把游標移到畫布外",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:215",
+              "anchor": "Ctrl 或 ⌘ 加滾輪，以游標為中心，一格放大約四分之一"
+            },
+            {
+              "at": "packages/storybook-config/README.md:216",
+              "anchor": "所以畫布底下墊了一層看不見、上下左右都捲得動的區域，讓滾輪有東西可以捲"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作;2026-12-28,判在 fb8b0b36d 的內容):讀過說明的操作表;使用者 2026-12-28 在會發生的那種 Windows 環境實測:現在的畫布整頁寬度一直變,加墊層的那一塊 26 下滾輪一直是 1536、圖照樣縮放"
+          }
         },
         {
           "source": 0,
           "sentence": "root cause?",
-          "state": "open",
-          "reason": "「root cause?」:知道的是為什麼攔不住 —— 放大的是使用者電腦上的瀏覽器,網頁收到滾輪時已經放大。沒證實的是怎麼讓它不放大:推測游標底下有還能往那個方向捲的東西時,那個瀏覽器會拿滾輪去捲、不放大整頁(待驗的做法就是照這個推測做的)。接手 BL-912(本項)"
+          "state": "landed",
+          "reason": "「root cause」:放大網頁的是使用者自己電腦上的瀏覽器,滾輪在網頁收到以前就處理掉了,所以網頁攔不到;原本的畫布不能捲,滾輪沒有東西可以捲就變成放大整頁。前半是查證過的;後半是從三塊對照推的,那個瀏覽器沒有公開說明",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:216",
+              "anchor": "放大網頁的是讀者自己電腦上的瀏覽器，這一頁攔不到"
+            },
+            {
+              "at": "packages/storybook-config/addons/ui-flow/FlowCanvas.tsx:85",
+              "anchor": "should keep the wheel here, so the canvas lies on one, this far from every side."
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作;2026-12-28,判在 fb8b0b36d 的內容):讀過說明與程式註解;三塊對照(空白、原本的畫布、加墊層)只有加墊層的不放大,跟這個原因相符,但不是那個瀏覽器自己的文件證實的"
+          }
         },
         {
           "source": 1,
           "sentence": "MAC 可以接受，windows會直接縮放瀏覽器的網頁頁面",
-          "state": "open",
-          "reason": "「MAC 可以接受，windows會直接縮放瀏覽器的網頁頁面」:Mac 那一半已接受,Windows 那一半還沒解決。接手 BL-912(本項)"
+          "state": "landed",
+          "reason": "「MAC 可以接受，windows會直接縮放瀏覽器的網頁頁面」:Mac 那一半他當時就接受;Windows 那一半這一版墊層解決",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:216",
+              "anchor": "所以畫布底下墊了一層看不見、上下左右都捲得動的區域，讓滾輪有東西可以捲"
+            },
+            {
+              "at": "packages/storybook-config/addons/ui-flow/FlowCanvas.tsx:91",
+              "anchor": "function useField() {"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作;2026-12-28,判在 fb8b0b36d 的內容):使用者 2026-12-28 在會發生的那種 Windows 環境實測:現在的畫布整頁寬度一直變,加墊層的那一塊 26 下滾輪一直是 1536、圖照樣縮放;他測的那一份跟進版的,墊層捲動那一段程式相同,後來只多把畫布上的提示也放進同一層"
+          }
         },
         {
           "source": 2,
           "sentence": "windows、linux 等的chrome等也要確保可以正常用吧？",
-          "state": "open",
-          "reason": "「windows、linux 等的chrome等也要確保可以正常用吧」:Linux 與 Windows 直接開的 Chrome 都用作業系統送的真滾輪量過,畫布載入完之後按 Ctrl 轉滾輪不會放大整個網頁;畫布還在載入時按著 Ctrl 滾,Windows 上整個網頁照樣會放大(程式還沒到,攔不住);經遠端瀏覽器開的那一種,執行機量不到,還沒解決。接手 BL-912(本項)"
+          "state": "landed",
+          "reason": "「windows、linux 等的chrome等也要確保可以正常用吧」:Linux 與 Windows 直接開的 Chrome 用作業系統送的真滾輪量過,畫布載入完後整頁不放大;經遠端瀏覽器開的由使用者實測有效。沒量的:Safari、Firefox",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:215",
+              "anchor": "Ctrl 或 ⌘ 加滾輪，以游標為中心，一格放大約四分之一"
+            },
+            {
+              "at": "packages/storybook-config/README.md:216",
+              "anchor": "一般瀏覽器在畫布出現以前，在畫布的位置轉滾輪也不放大網頁"
+            },
+            {
+              "at": "packages/storybook-config/README.md:216",
+              "anchor": "所以畫布底下墊了一層看不見、上下左右都捲得動的區域，讓滾輪有東西可以捲"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作;2026-12-28,判在 fb8b0b36d 的內容):讀過 2026-12-24 兩輪 Windows、Linux 的量測紀錄與 2026-12-28 使用者實測;Windows 直接開的 Chrome 在加墊層之後沒有重量,一般瀏覽器裡滾輪由畫布攔住、墊層不會動"
+          }
         },
         {
           "source": 3,
           "sentence": "我現在也無法測windows 但它不阻止你",
-          "state": "open",
-          "reason": "「我現在也無法測windows 但它不阻止你」:這一版不等它,改排下一版;沒有修好,等 user 在會發生的那種環境試過再決定做法。接手 BL-912(本項)"
+          "state": "landed",
+          "reason": "「我現在也無法測windows 但它不阻止你」:沒有因為他不能測就停:先把墊層做好、備成對照頁,他 2026-12-28 能測時自己測過,有效才收進這一版",
+          "landed": [
+            {
+              "at": "packages/storybook-config/addons/ui-flow/FlowCanvas.tsx:91",
+              "anchor": "function useField() {"
+            }
+          ],
+          "review": {
+            "verdict": "做到",
+            "by": "複查者(沒參與實作;2026-12-28,判在 fb8b0b36d 的內容):對過時間:墊層與對照頁先做好,他測完才收;這一句不是同意、也不是確認,確認有效的是 2026-12-28 那次實測"
+          }
         }
       ],
-      "verifiedAt": "c31c1d5e1"
+      "doneRef": "0.1.0-beta.168"
     },
     {
       "id": "BL-913",
@@ -69289,13 +69373,14 @@
       "status": "done",
       "doneRef": "0.1.0-beta.168",
       "orderReason": "排 0.1.0-beta.168:使用者 2026-12-26 要確認是 bug 的都在這一版修",
-      "suggestion": "components/NumberInput/number-input.tsx(讀不懂時去掉小數點前面這個語系的千分位再讀一次;貨幣符號、全形數字、小數點後面又有千分位的照舊不收)",
+      "suggestion": "components/NumberInput/number-input.tsx(讀不懂時去掉小數點前面這個語系的千分位再讀一次;貨幣符號、小數點後面又有千分位的照舊不收)",
       "evidence": [
         "根因:整串交給 Number 讀,讀不懂就留著打到一半的值",
-        "做完:components/NumberInput/number-input.tsx(讀不懂時去掉小數點前面這個語系的千分位再讀一次;貨幣符號、全形數字、小數點後面又有千分位的照舊不收)",
+        "做完:components/NumberInput/number-input.tsx(讀不懂時去掉小數點前面這個語系的千分位再讀一次;貨幣符號、小數點後面又有千分位的照舊不收)",
         "檢查:scripts/gates/browser/form-validation-contract-invariant.mjs 的 N-grouped",
         "2026-12-27 量,0.1.0-beta.167:可編輯的數字欄全選後打「1,234」離開,值是 1、框裡變成 1,沒有紅框;「1 000」也是 1;貼上「1,234」「$1,200」、全形數字會退回舊值,也沒有提示",
-        "2026-12-27 量(10 個語系、3,324 筆):以前讀得懂的一筆都沒有變;貼上「3,14」以前不理,現在存成 314(React Aria 也是)"
+        "2026-12-27 量(10 個語系、3,324 筆):以前讀得懂的一筆都沒有變;貼上「3,14」以前不理,現在存成 314(React Aria 也是)",
+        "2026-12-28 全形數字現在讀得懂:打「１２３」離開後存成 123(lib/half-width.ts,number-input.spec.md「邊界案例」)"
       ]
     },
     {
@@ -69869,13 +69954,14 @@
       "rootCause": "fast-fling-start-skeleton-longer",
       "valueGate": "recordOnly",
       "suggestion": "在 2b281c106..f8d4055e8 二分,用 data-table-fast-scroll.mjs --mode=gesture --gesture-speed=6000,每版至少 14 趟交錯量;不准用少畫列或延後畫去換",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 沒有空白,停下後列都在,平常捲動每次更新 45.2 → 46.6 毫秒;很像的一件「表格快速捲動時,邊緣幾列大約晚 0.1 秒才出現字」,使用者 2026-12-26 回「先不修」(BL-905);② CI 不紅;③ 使用者沒有針對這件說過話",
+      "status": "dropped",
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「2, 可以」(出處:協調者對話 2026-12-28T00:57:44.751Z(uuid 00aa32c2-fc29-88c9-b55e-14be3b564c67),同一則逐題回答的第 2 句;問的是「下面 6 個小問題,這版先不修,可以嗎?」的第 2 題,就是這一件)。暫緩:沒有空白,停下後列都在;只剩灰底最長的那一段,中位 50 → 81 毫秒。試過四種原因都不是(分批補列的門檻與列數、一口氣卸掉列、逼瀏覽器排版、每次更新少一次提交),根因還沒找到。重開條件:找到是哪一顆改慢的,或有人在自己的電腦上看得出來",
       "evidence": [
         "2026-12-27 量:只剩灰底最長的那一段,中位 50 → 81 毫秒(c31c1d5e1 對 e8bfeacf4,各 38 趟交錯),起步第 2 次更新的捲動程式 62 → 74 毫秒。沒有空白,停下後列都在;平常捲動每次更新 45.2 → 46.6 毫秒",
         "2026-12-27 原因還沒確認,逐版量過也沒找到是哪一顆,只知道在 2b281c106 之後、f8d4055e8 之前(含)。排除過四種:分批補列的門檻與列數、一口氣卸掉列、逼瀏覽器排版、每次更新少一次提交"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "droppedReason": "暫緩:使用者同意這一版先不修。四種可能的原因都試過、都不是,根因還沒找到;沒有空白,停下後列都在"
     },
     {
       "id": "BL-1457",
@@ -69889,12 +69975,13 @@
       "rootCause": "toolbar-beside-shrinkable-sibling-hysteresis",
       "valueGate": "recordOnly",
       "suggestion": "先改規格:工具列分到多少寬,要不攤開就算得出來,也不看它自己此刻畫圖示還是字;例如旁邊的東西寫固定的最窄寬,工具列先拿剩下的。產品先避開:把旁邊的東西放進跟工具列同一排,或外面那一格寫 flex-1 加最窄寬;只給旁邊固定寬沒有用(652 種裡 82 種照樣不同)",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 規格教的放法沒有這個問題(action-bar.spec.md「搜尋框 / 標題」:同一排、寫了最窄寬),連同外面那一格撐開又有最窄寬的,1,767 種裡 0 種不同;不同的只在標題列外面又包一層、那一層的寬由內容決定或最窄寬是 0 時,規格沒有教這種放法。重新打開就對;② CI 不紅;③ 使用者沒有針對這件說過話。能收的修法要先改規格怎麼分寬",
+      "status": "dropped",
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「真的試過收不了、有合理理由的才列暫緩」(出處:轉述自協調者對話 2026-12-26T15:55:13.953Z(promptId 9d7041cf-e0b5-439f-be5c-54370ffdc264),交辦這一版時寫的,原句登記在 BL-1304;他接著做這一版時又寫了同一句)。暫緩是照這句話由 AI 判斷的,不是他對這一件說的【AI 推導】。分兩種:旁邊那個東西的最窄寬是 0,規格本來就禁止這樣放(action-bar.spec.md「搜尋框 / 標題」),不管;外面又包一層、那一層的寬由內容決定,規格有管(同檔「同一次掛載裡內容變了也要重收」),兩種修法都試過、都收不了:多量一次仍有 92 格不同,停住兩格後再量剩 25 格,可是 800 格裡有 96 格停手後又換一次樣子。規格教的放法(同一排、寫了最窄寬)1,767 種裡 0 種不同;重新打開就對。重開條件:規格先定好工具列分到多少寬、不攤開就算得出來",
       "evidence": [
         "2026-12-27 全部種類 1,600 種裡 166 種拖回來跟剛打開不同,其中 20 種比剛打開多凸(16 種在表格的一格裡)。外面變窄時先讓的是旁邊那個東西,工具列沒有收到通知,所以沒有重量。試過「停住兩格後多量一次」兩種:不同降到 92、25 格,但後一種在 800 格裡有 96 格停手後又換一次樣子,沒有採用"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "droppedReason": "暫緩:兩種修法都試過,一種收不完、一種停手後又跳一次;規格教的放法沒有這個問題,重新打開就對"
     },
     {
       "id": "BL-1458",
@@ -69908,14 +69995,15 @@
       "rootCause": "chart-click-trigger-data-swap-mismatch",
       "valueGate": "recordOnly",
       "suggestion": "等 Recharts 自己照「第幾筆」重算點開的座標(它的放大功能裡已有這種寫法,沒有對外開放),可以拿證據裡的折線例子去回報;或者決定不支援 trigger=\"click\",那是產品取捨,先問使用者",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 提示框與讀屏一直是同一筆,錯的只有標線的位置,再點一次就對;三種寫法都試過,都要替使用者點一下圖表,掛在整頁的監聽會多收到一次點擊,用這種監聽寫「點外面就關」的選單會自己關掉,是第二個新錯;蓋不全,圓餅還會多出頁面錯誤;② CI 不紅;③ 使用者沒有針對這件說過話",
+      "status": "dropped",
+      "orderReason": "排 0.1.0-beta.169。延後理由(user 原話):「真的試過收不了、有合理理由的才列暫緩」(出處:轉述自協調者對話 2026-12-26T15:55:13.953Z(promptId 9d7041cf-e0b5-439f-be5c-54370ffdc264),交辦這一版時寫的,原句登記在 BL-1304;他接著做這一版時又寫了同一句)。暫緩是照這句話由 AI 判斷的,不是他對這一件說的【AI 推導】。提示框與讀屏一直是同一筆,錯的只有標線的位置,再點一次就對;規格已寫明這個限制。三種寫法都試過,都要替使用者點一下圖表,掛在整頁的監聽會多收到一次點擊,用這種監聽寫「點外面就關」的選單會自己關掉,是第二個新錯;蓋不全,圓餅還會多出頁面錯誤。重開條件:Recharts 自己照「第幾筆」重算點開的座標",
       "evidence": [
         "2026-12-27 複查手指點開那一件時量到,不在修的範圍內",
         "2026-12-27 試修,瀏覽器量:折線點開第 5 筆再換成 9 筆,提示寫第 5 筆,標線在第 7 筆附近、差 31px;換成 3 筆,標線差 122px;長條差 17px、51px;畫面上會看到提示框寫 3 日、標線在 3 與 4 日中間。Recharts 3.11.3(目前最新)只在點下去時算標線的座標。滑過、手指點開、鍵盤三種都不受影響",
         "2026-12-27 試過三種寫法:在原位置再點一次(多 90 位元組,會跳到別筆);算出新位置再點(多 836,用到舊的比例尺,仍會跳);等畫完再算(多 837,折線與長條對了,圓餅仍有頁面錯誤)。圖表大小只剩 36 位元組"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "droppedReason": "暫緩:三種寫法都試過,都會讓別的選單自己關掉或多出頁面錯誤;規格已寫明這個限制,再點一次就對"
     },
     {
       "id": "BL-1459",
@@ -69925,16 +70013,17 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "小窗 collisionPadding 四邊各給一個數、裡面放捲動區時,觸發元素變高,瀏覽器會記幾則尺寸通知沒跑完",
+      "title": "小窗 collisionPadding 四邊各給一個數、裡面放捲動區、滑鼠停在上面時,觸發元素變高,瀏覽器會記幾則尺寸通知沒跑完",
       "rootCause": "hovercard-per-side-padding-resize-observer-notice",
       "valueGate": "recordOnly",
       "suggestion": "先看 @floating-ui 的 size 能不能只在寬高真的變了才寫;產品先避開:四邊給同一個數",
-      "status": "open",
-      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):① 小窗的位置與大小都對,只多幾則紀錄(觸發元素變大變小 8 次,開在下方 5 則、上方 3 則);規格與範例只教給一個數(popover.anatomy.stories.tsx 屬性表寫 number),給逐邊物件時照 Radix(elevation.spec.md「擺放」);② CI 不紅;③ 使用者沒有針對這件說過話",
+      "status": "dropped",
+      "orderReason": "排 0.1.0-beta.169。不做【AI 查規格判定】:依據是使用者的常設規則「不可能或不建議的用法才不管」和規格的句子,不是他同意這一件。小窗的規格寫「貼近視窗邊時自動推開,consumer 不需傳」(popover.spec.md「Viewport 邊距 canonical」),四邊各給一個數不是它教的用法。只在三件事同時成立時發生:滑鼠停在浮層上、裡面放 ScrollArea、四邊各給一個數;位置與大小都對,只多幾則紀錄。產品給同一個數、或不傳,就沒有",
       "evidence": [
         "2026-12-27 複查小窗那一件時量到"
       ],
-      "verifiedAt": "c31c1d5e1"
+      "verifiedAt": "c31c1d5e1",
+      "droppedReason": "不做:規格寫明這個值產品不需傳,四邊各給一個數不是它教的用法;只多幾則紀錄,位置與大小都對"
     },
     {
       "id": "BL-1460",
@@ -70074,6 +70163,64 @@
           "reason": "「可以列成待辦,感覺遲早會有，目前若有的話消費者要如何解決？」:接手 BL-1461(本項),排下一版;現在的繞法是 `apiRef.current.focusCell(列, 欄)`,最上面、最下面、中間都一次到;寫進資料表的已知缺陷"
         }
       ]
+    },
+    {
+      "id": "BL-1463",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "清單裡反白的那一項被拿掉時,反白回到第一項,清單卻停在原處",
+      "rootCause": "command-active-item-removed-list-stays",
+      "valueGate": "recordOnly",
+      "suggestion": "只在「反白的那一項被拿掉」時補;滑到停用項故意清掉反白的不補(command-pointer-release.ts 分得出來)。沒有試過這樣改",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):【AI 推導】① 只在「點一項,它就從清單移走」的清單看得到,查過的產品沒有這種清單(選人欄選一個就收起),規格與範例也沒有教;試過一種修法,帶出第二個新錯,沒有收;0.1.0-beta.167 就這樣;② CI 不紅;③ 使用者沒有針對這件說過話",
+      "evidence": [
+        "2026-12-28 量,0.1.0-beta.167 也一樣:用鍵盤時反白回到第一項、清單停在原處,按 Enter 選到看不見的那一項;滑鼠不動連點,第二下清單跳回最上面,第三下點到別人;觸控第一下就跳回最上面",
+        "2026-12-28 試過:記住最後一次動手的是鍵盤還是滑鼠。三種都會好,可是滑到停用項、滑鼠立刻移出、清單再捲動時,反白自己跳到滑鼠原本位置的那一項,外面管值的多回報一次;中間隔 80 毫秒就不發生。沒有收"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1464",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "對話框裡的選單按 Tab 收起後,0.2 秒內再按一次 Tab,焦點跑出對話框",
+      "rootCause": "dialog-menu-tab-twice-focus-escapes",
+      "valueGate": "recordOnly",
+      "suggestion": "先看選單收起的那段動畫期間,焦點鎖是誰在管;改的時候對話框、側邊面板、選單、小窗都要重驗",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):【AI 推導】① 要在選單收起的 0.2 秒內再按一次 Tab 才會,慢一點按就留在對話框裡;0.1.0-beta.167 就這樣;要改所有浮層共用的焦點鎖,影響每一種浮層;② CI 不紅;③ 使用者沒有針對這件說過話",
+      "evidence": [
+        "2026-12-28 掃按鍵時量到,0.1.0-beta.167 也一樣"
+      ],
+      "verifiedAt": "c31c1d5e1"
+    },
+    {
+      "id": "BL-1465",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "可打字的日期欄改了字、還沒離開就變停用或唯讀,恢復後框裡仍是沒送出的字",
+      "rootCause": "date-typed-draft-survives-disable",
+      "valueGate": "recordOnly",
+      "suggestion": "先定規格:停用當下是放棄沒送出的字,還是照離開欄位送出;時間欄位也要查",
+      "status": "open",
+      "orderReason": "排 0.1.0-beta.169。延後理由(分診不符):【AI 推導】① 要在打到一半時欄位變成停用或唯讀才會,停用期間畫的是真的值;0.1.0-beta.167 三種打法逐字相同;規格沒有寫停用當下要放棄還是送出,要先定;② CI 不紅;③ 使用者沒有針對這件說過話",
+      "evidence": [
+        "2026-12-28 量:改了字、還沒離開就停用或唯讀,恢復後框裡還是那段字(刪光是空的、改成別天是別天),值沒有變,之後點別處也不送出、不換回來。原因:停用時輸入框換成另一個元素,瀏覽器不送失焦,「離開就送出」沒有跑到"
+      ],
+      "verifiedAt": "c31c1d5e1"
     }
   ],
   "nonTaskPrompts": [

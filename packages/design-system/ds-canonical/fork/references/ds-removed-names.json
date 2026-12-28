@@ -425,7 +425,7 @@
       "since": "0.1.0-beta.168",
       "id": "0.1.0-beta.168/CommandEmptyProps.asChild",
       "to": null,
-      "do": "CommandEmpty 不再收 asChild(傳了只會改到 DS 內部的包裝)。拿掉 asChild,把內容當 children 傳。",
+      "do": "CommandEmpty 不再收 asChild(傳了只會改到 DS 內部的包裝)。拿掉 asChild,內容直接當 children。",
       "spec": "src/components/Command/command.spec.md「邊界案例」"
     },
     {
@@ -515,7 +515,7 @@
       "since": "0.1.0-beta.168",
       "id": "0.1.0-beta.168/DialogTitleProps.asChild",
       "to": null,
-      "do": "DialogTitle 不再收 asChild(傳了只會改到 DS 內部的包裝)。標題恆為 h2;拿掉 asChild,把字當 children 傳。",
+      "do": "DialogTitle 不再收 asChild(傳了只會改到 DS 內部的包裝)。標題恆為 h2;拿掉 asChild,字直接當 children。",
       "spec": "src/components/Dialog/dialog.spec.md「A11y 預設」"
     },
     {
@@ -525,7 +525,7 @@
       "since": "0.1.0-beta.168",
       "id": "0.1.0-beta.168/DropdownMenuLabelProps.asChild",
       "to": null,
-      "do": "DropdownMenuLabel 不再收 asChild(傳了只會改到 DS 內部的包裝)。拿掉 asChild,把內容當 children 傳。",
+      "do": "DropdownMenuLabel 不再收 asChild(傳了只會改到 DS 內部的包裝)。拿掉 asChild,內容直接當 children。",
       "spec": "src/components/DropdownMenu/dropdown-menu.spec.md「A11y 預設」"
     },
     {
@@ -535,7 +535,7 @@
       "since": "0.1.0-beta.168",
       "id": "0.1.0-beta.168/DropdownMenuSubContentProps.asChild",
       "to": null,
-      "do": "DropdownMenuSubContent 不再收 asChild(傳了只會改到 DS 內部的包裝)。拿掉 asChild,把內容當 children 傳。",
+      "do": "DropdownMenuSubContent 不再收 asChild(傳了只會改到 DS 內部的包裝)。拿掉 asChild,內容直接當 children。",
       "spec": "src/components/DropdownMenu/dropdown-menu.spec.md「A11y 預設」"
     },
     {
@@ -575,7 +575,7 @@
       "since": "0.1.0-beta.168",
       "id": "0.1.0-beta.168/HoverCardContentProps.asChild",
       "to": null,
-      "do": "HoverCardContent 不再收 asChild(傳了只會改到 DS 內部的包裝)。拿掉 asChild,把內容當 children 傳。",
+      "do": "HoverCardContent 不再收 asChild(傳了只會改到 DS 內部的包裝)。拿掉 asChild,內容直接當 children。",
       "spec": "src/components/HoverCard/hover-card.spec.md「A11y 預設」"
     },
     {
@@ -635,7 +635,7 @@
       "since": "0.1.0-beta.168",
       "id": "0.1.0-beta.168/PopoverContentProps.asChild",
       "to": null,
-      "do": "PopoverContent 不再收 asChild(傳了只會改到 DS 內部的包裝)。拿掉 asChild,把內容當 children 傳。",
+      "do": "PopoverContent 不再收 asChild(傳了只會改到 DS 內部的包裝)。拿掉 asChild,內容直接當 children。",
       "spec": "src/components/Popover/popover.spec.md「A11y 預設」"
     },
     {
@@ -705,7 +705,7 @@
       "since": "0.1.0-beta.168",
       "id": "0.1.0-beta.168/SheetTitleProps.asChild",
       "to": null,
-      "do": "SheetTitle 不再收 asChild(傳了只會改到 DS 內部的包裝)。標題恆為 h2;拿掉 asChild,把字當 children 傳。",
+      "do": "SheetTitle 不再收 asChild(傳了只會改到 DS 內部的包裝)。標題恆為 h2;拿掉 asChild,字直接當 children。",
       "spec": "src/components/Sheet/sheet.spec.md「A11y 預設」"
     },
     {
