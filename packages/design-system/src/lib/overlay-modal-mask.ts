@@ -48,11 +48,6 @@ export const MODAL_MASK_ATTR = 'data-modal-mask'
 /** 掛在 modal 遮罩上的屬性 */
 export const modalMaskProps = { [MODAL_MASK_ATTR]: '' } as const
 
-/** 已經掛上的對話框遮罩。同一次提交裡 React 照先後一個一個掛 ref → 輪到自己時,在這裡面的就是比自己先掛上的(`lib/overlay-coexistence.ts` `useCoexistOpen`) */
-export const placed = /* @__PURE__ */ new WeakSet<Element>()
-/** 接 modal 遮罩的 `ref` */
-export const place = (mask: Element | null) => { if (mask) placed.add(mask) }
-
 /**
  * 這一下按壓落在畫在 modal 遮罩上面的東西上(不是遮罩本身、也不是遮罩外):按下那一點,遮罩在目標底下。
  * 目標是那一點最上面、吃得到指標的元素;遮罩出現在同一點的命中堆疊裡 = 目標畫在遮罩上面。

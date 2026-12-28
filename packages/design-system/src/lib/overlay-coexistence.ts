@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { maskShape, yieldStrips, type MaskHole, type MaskRect, type MaskShape } from './overlay-mask-geometry'
 import { attrValue } from '@/design-system/lib/attr-value'
-import { MODAL_MASK_ATTR, placed } from '@/design-system/lib/overlay-modal-mask'
+import { MODAL_MASK_ATTR } from '@/design-system/lib/overlay-modal-mask'
 import { mountedLayers } from '@/design-system/lib/overlay-held-key'
 
 export type CoexistenceTargets = () => Element[]
@@ -161,7 +161,7 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
       const kept = mountedOf(keep), last = applied.current
       // 比自己晚打開的每一層照樣留著,不管它掛在哪裡(body、這個對話框的容器、整頁外框):DS 的浮層打開時都登記在同一份名單、照先後排,遮罩與本體都在裡面。
       // 從自己的遮罩算起 —— 自己的遮罩被停用的話,按下去會穿過它打到頁面(`lib/press-run.ts`)。沒登記的(就地畫的 AI 面板)= 此刻開著的都比它早,`>>> 0` 讓找不到變成一層都不算
-      const layers = mountedLayers(), later = layers.slice(layers.indexOf(kept[0]?.previousElementSibling as Element) >>> 0)
+      const layers = mountedLayers().flatMap((body) => [body.matches(`:is(${MODAL_MASK}, ${COEXIST_MASK}) + *`) ? body.previousElementSibling! : body, body]), later = layers.slice(layers.indexOf(kept[0]?.previousElementSibling as Element) >>> 0)
       // 產品自己掛的浮層不在名單上:第一次套用之後才在 body 出現的,也當成後來疊上來的;別處的看 `shown`,其餘新長出來的(換頁、上面多一條橫幅)是頁面,跟著停用
       const around = [...document.body.children, ...layers, ...shown]
       const page = last?.page ?? around.filter((el) => !later.includes(el)), stay = [...kept, ...around.filter((el) => !page.includes(el))]
@@ -190,39 +190,42 @@ export function useOverlayCoexistence(active: boolean, keep: CoexistenceTargets 
   React.useEffect(() => () => { applied.current?.undo(); applied.current = undefined; shown.length = 0 }, [on, shown])
 }
 
-/** 此刻底下是什麼:`true` = 一般對話框或側板;`null` = 掛在 `body` 的並存對話框;`false` = 都沒有。正在收的不算 */
-const below = (): boolean | null => {
-  let found: boolean | null = false
-  if (typeof document !== 'undefined') document.querySelectorAll(`[${MODAL_MASK_ATTR}], body > [data-coexistence-mask]`).forEach((mask) => {
-    // 遮罩後面緊接著就是那一層的本體
-    if (placed.has(mask) && mask.nextElementSibling?.matches('[data-state="open"]')) found ||= mask.hasAttribute(MODAL_MASK_ATTR) || null
-  })
-  return found
-}
+// 遮罩一定緊排在自己的本體前面(`lib/overlay-portal.tsx` `Layer`),所以選擇器用 `+` 認。並存遮罩的宿主那段不算:它後面接的是別人
+const MODAL_MASK = `[${MODAL_MASK_ATTR}]`, COEXIST_MASK = '[data-coexistence-mask]:not([data-coexistence-mask-host])'
+const openAfter = (mask: string) => mountedLayers().some((body) => body.matches(`${mask} + [data-state="open"]`))
+/** 已經掛上、還開著的裡面:有一般對話框或側板 → 2;只有掛在 `body` 的並存對話框 → 1;都沒有 → 0 */
+const below = () => (openAfter(MODAL_MASK) ? 2 : openAfter(`body > ${COEXIST_MASK}`) ? 1 : 0)
 
 /**
- * @internal 並存浮層(Dialog、FileViewer)打開的那一刻,底下已經有別的對話框時怎麼開(`dialog.spec.md`「並存」):
- * `over = true`(一般對話框或側板)→ 這一次照一般對話框開。常駐區已經被底下那個擋住,沒有東西可以並存;照並存的層級(`z-40`)開,會整個被它(`z-50`)蓋住。
- * `over = null`(掛在 `body` 的並存對話框)→ 照舊並存,但也掛 `body`、不看 `portalContainer`:那個容器在頁面裡,已經被底下那個蓋住、停用。
- * 開著的期間不改判:後來在上面打開的確認框不算;`persistentElements` 中途變成沒傳(AI 面板收掉)當作沒有東西要保留,不換成一般對話框 —— 換了內容整個重掛,打到一半的字不見。
- * 回傳的 `keep` = 這一次照並存開時的保留節點;沒有 = 照一般的開。`open` = 交給 Radix 的開關。底下有對話框時晚一次提交才開(還沒畫出來):同一下把它關掉、換這一個打開的,那時它已經在收了,當作沒有。
- * 底下沒有的不晚:跟 AI 面板浮層同時打開時,掛上的先後要照舊。一進頁面就兩層都開著的,底下那個這時還沒掛上 → `look`:自己的遮罩掛上那一刻(還沒畫出來)再看一次。
- * 那一刻同一下打開的都已經在頁面裡了,要分誰先誰後:只認比自己先掛上的(`placed`)。寫在自己裡面、或並排在後面的確認框(打開就問「還原上次的草稿?」)還沒輪到,不算底下。
+ * @internal 並存浮層(Dialog、FileViewer)打開的那一刻,底下已經有別的對話框時怎麼開(`dialog.spec.md`「並存」)。`over` =
+ * - `2`(底下有一般對話框或側板)→ 這一次照一般對話框開。常駐區已經被底下那個擋住,沒有東西可以並存;照並存的層級(`z-40`)開,會整個被它(`z-50`)蓋住。
+ * - `1`(只有掛在 `body` 的並存對話框)→ 照舊並存,但也掛 `body`、不看 `portalContainer`:那個容器在頁面裡,已經被底下那個蓋住、停用。
+ * - `0` / `undefined` → 照自己寫的開(並存 / 一般)。
+ * 一次打開只判一次,到收完為止不改判:後來在上面打開的確認框不算;收起動畫播到一半又打開的接著用同一個掛載單位(重判的話,跟它一起再打開的上面那層會被算成在底下);
+ * `persistentElements` 中途變成沒傳(AI 面板收掉)當作沒有東西要保留,不換成一般對話框 —— 換了內容整個重掛,打到一半的字不見。
+ * 回傳的 `keep` = 這一次照並存開時的保留節點;沒有 = 照一般的開。`open` = 交給 Radix 的開關。同一下把底下那個關掉、換這一個打開的:重畫時它還開著,所以內容掛上之前(還沒畫出來)再看一次,那時它已經在收了,當作沒有。
+ * 打開本身不晚一次提交:晚的話,同一下打開、並排寫在後面的確認框會先掛上,反而被這一個蓋住;跟 AI 面板浮層同時打開時,掛上的先後也要照舊。一進頁面就兩層都開著的,底下那個這時還沒掛上 → `look`(給遮罩當 `ref`):自己掛上那一刻(還沒畫出來)再看一次。
+ * 那一刻同一下打開的都已經在頁面裡了,要分誰先誰後:只認已經登記的(`mountedLayers`,每一層掛上時照先後登記)。寫在自己裡面、或並排在後面的確認框(打開就問「還原上次的草稿?」)還沒輪到,不算底下。
  */
 export function useCoexistOpen(open: boolean, keep: CoexistenceTargets | undefined) {
-  // 上一次判的:開著嗎、`over`、要不要照並存開
-  const [[was, over, kept], see] = React.useState<[boolean, boolean | null, boolean]>([false, false, false])
-  const held = open && !was ? !!keep : kept
-  const look = (mask: Element | null) => {
-    if (mask && !placed.has(mask)) {
-      const under = below()
-      placed.add(mask)
-      if (under !== false) see([open, under, held])
-    }
-  }
-  if (open !== was && !(open && held && below() !== false)) see([open, !open && over, held])
-  useLayoutEffect(() => { if (open !== was) see([open, below(), held]) }, [open, held, was])
-  return { open: was, over, look, keep: held ? keep ?? NOTHING : undefined }
+  // 上一次判的:開著嗎、`over`、掛上之後才改成一般對話框的次數(`turn`:內容反正要重掛,整個掛載單位跟著換、排到最後。
+  // 只換內容的話,Radix 記的先後跟畫面相反,看得到的那一層按不到)
+  const [[was, over, turn], see] = React.useState<[boolean, undefined | 0 | 1 | 2, number]>([false, undefined, 0])
+  const body = React.useRef<Element | null>(null)
+  // 本體還掛著 = 收起動畫播到一半又打開:接著用同一個掛載單位,不重判
+  const fresh = open && !body.current?.isConnected
+  const look = React.useCallback((mask: Element | null) => {
+    const next = mask?.nextElementSibling
+    if (!next || next === body.current) return
+    body.current = next
+    const under = mask.hasAttribute(MODAL_MASK_ATTR) ? 0 : below()
+    if (under) see(([on, , n]) => [on, under, under > 1 ? n + 1 : n])
+  }, [])
+  if (open !== was) see([open, fresh ? keep && below() : over, turn])
+  // 內容還沒掛上(傳送門晚一輪):同一下被關掉的這時已經在收,再看一次
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 只在打開的那一次看;`over`、`turn` 放進來,開著的時候會再判一次
+  useLayoutEffect(() => { if (fresh && over) see([open, below(), turn]) }, [open])
+  return { open: was, over, turn, look, keep: over === undefined || over > 1 ? undefined : keep ?? NOTHING }
 }
 const NOTHING: CoexistenceTargets = () => []
 
@@ -296,12 +299,9 @@ function CoexistenceMaskHostSegment({ keep, stageRef, className, attrs }: {
   useLayoutEffect(() => {
     const stage = stageRef.current, host = outerRef.current
     if (!stage || !host) return
+    // 不必清:兩份都是 WeakMap,讀的地方只認還在頁面上的
     maskHostSegments.set(stage, host)
     maskStageOf.set(host, stage)
-    return () => {
-      if (maskHostSegments.get(stage) === host) maskHostSegments.delete(stage)
-      maskStageOf.delete(host)
-    }
   })
   // 呼叫端的其他屬性先放、這一段自己的定位後放(不被呼叫端的 style 蓋掉)
   return React.createElement('div', {
@@ -429,10 +429,10 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
     const mo = new MutationObserver(schedule)
     for (const el of keep()) if (el) mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] })
     // 過渡 / 動畫結束再算最後一次(playState 掃描與結束事件互為保險)
-    const events = ['resize', 'scroll', 'transitionend', 'transitioncancel', 'animationend']
-    for (const type of events) window.addEventListener(type, schedule, true)
+    const off = new AbortController()
+    for (const type of ['resize', 'scroll', 'transitionend', 'transitioncancel', 'animationend']) window.addEventListener(type, schedule, { capture: true, signal: off.signal })
     return () => {
-      for (const type of events) window.removeEventListener(type, schedule, true)
+      off.abort()
       cancelAnimationFrame(frame)
       cancelAnimationFrame(watching)
       ro?.disconnect()
@@ -493,12 +493,10 @@ export function useKeptOverlayShard(active: boolean, keep: CoexistenceTargets | 
       // 鎖只在「滾到的地方 → shard」之間找捲得動的那一層;先認到的可能是捲動盒裡面的 listbox(搜尋框的 aria-controls 指著它),所以給浮層最外面的定位殼
       shard.current = given.find((el) => chain.includes(el)) ?? kept?.closest('[data-radix-popper-content-wrapper]') ?? kept
     }
-    const options = { capture: true, passive: true }
-    window.addEventListener('wheel', recognize, options)
-    window.addEventListener('touchmove', recognize, options)
+    const off = new AbortController()
+    for (const type of ['wheel', 'touchmove']) window.addEventListener(type, recognize, { capture: true, passive: true, signal: off.signal })
     return () => {
-      window.removeEventListener('wheel', recognize, options)
-      window.removeEventListener('touchmove', recognize, options)
+      off.abort()
       shard.current = null
     }
   }, [active, keep])

@@ -54,34 +54,35 @@ const DrawnProbe = /* @__PURE__ */ React.forwardRef<HTMLElement, React.HTMLAttri
 )
 DrawnProbe.displayName = "OverlayPortalDrawnProbe"
 
+type LayerRef = ((layer: Element | null) => void) | null
+type PortalProps = { children?: React.ReactNode; container?: Element | DocumentFragment | null }
+
 /**
- * 浮層打開的那一輪先不畫內容,畫面送出前再畫(BL-911)。`@radix-ui/react-portal` 1.2.3 自己就是這樣;1.3.1 改成第一輪就畫,兩件事會壞:
+ * 同一個傳送門裡的東西(遮罩、本體)= **一個掛載單位**:一起掛上,一起等最後一個(本體)的收起動畫播完才拿掉。
+ * 遮罩因此永遠緊排在自己本體的正前面 —— 誰先拿掉、誰重掛(收起動畫還在播就再打開、容器換掉)都一樣,先後由 React 排,不必事後搬。
+ * Radix 的 `Dialog.Portal` 把每個子元素各送一次(`@radix-ui/react-dialog` 1.1.15 dist/index.mjs `DialogPortal`):遮罩先走、再回來時接在容器最後,
+ * 蓋住自己的本體,整個對話框按不到。閘 `scripts/gates/browser/overlay-nested-dismiss-invariant.mjs` `O-reopen-on-top`。
+ *
+ * 打開的那一輪先不畫內容,畫面送出前再畫(BL-911)。`@radix-ui/react-portal` 1.2.3 自己就是這樣;1.3.1 改成第一輪就畫,兩件事會壞:
  * - **裡外同時掛上時次序反了**(對話框一打開、裡面的浮層就是開的):effect 由裡往外跑,裡面那層先登記,Radix 當它在對話框底下 → 看得到、點不到。
  *   晚一輪,外層一定先登記。閘 `scripts/gates/browser/overlay-scroll-handoff-invariant.mjs` 的 `dialog:` 各列。
  * - 內容第一次畫時,頁面上其他東西的 effect 還沒跑,讀不到它們登記的資料(TreeView 列選單的搬移項整組不見;閘 `tree-view-move-menu-invariant.mjs` D-reason)。
- * 放在 Radix 的 Presence 裡面:沒打開的浮層不掛、不多畫。指定了 `container` 的照 1.2.3 不等。ref 與 props 原樣轉給子元素。
+ * 放在 Radix 的 Presence 裡面:沒打開的浮層不掛、不多畫。指定了 `container` 的也等:不等的話,掛在容器裡的比掛在 `body` 的早一輪,
+ * 同一下打開(或一進頁面就開著)的兩層先後會跟寫的順序相反。ref 與 props 原樣轉給本體。
  */
-const NextPass = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement> & { layerRef: LayerRef }>(({ layerRef, ...props }, ref) => {
+const Layer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement> & { layerRef: LayerRef }>(function OverlayPortalLayer({ layerRef, children, ...props }, ref) {
   const [ready, setReady] = React.useState(false)
-  const refs = useComposedRefs(ref, layerRef)
+  const bodyRef = useComposedRefs(ref, layerRef)
   useLayoutEffect(() => setReady(true), [])
-  return ready ? <Slot ref={refs} {...props} /> : null
+  const parts = React.Children.toArray(children), body = parts.pop() as React.ReactElement | undefined
+  return ready ? <>{parts}<Slot ref={bodyRef} {...props}>{body}</Slot></> : null
 })
-NextPass.displayName = "OverlayPortalNextPass"
-
-// 只有一個子元素時照樣給一個元素、不包成陣列:Popover / 選單 / Tooltip 的 Portal 以 asChild 接它,陣列會被當成無效的子元素丟錯
-const mapChildren = (children: React.ReactNode, wrap: (child: React.ReactNode) => React.ReactNode) =>
-  React.isValidElement(children) ? wrap(children) : React.Children.map(children, wrap)
-type LayerRef = ((layer: Element | null) => void) | null
-type PortalProps = { children?: React.ReactNode; container?: Element | DocumentFragment | null }
-const onNextPass = (child: React.ReactNode, { container }: PortalProps, layerRef: LayerRef) => (!React.isValidElement(child) ? child : container ? <Slot ref={layerRef}>{child}</Slot> : <NextPass layerRef={layerRef}>{child}</NextPass>)
 
 function CopyAwarePortal<P extends PortalProps>({ Portal, covered, portalProps, layerRef }: { Portal: React.ComponentType<P>; covered: boolean; portalProps: P; layerRef: LayerRef }) {
   const [drawn, setDrawn] = React.useState(0)
   const report = React.useCallback((delta: 1 | -1) => setDrawn((count) => count + delta), [])
   if (covered && drawn === 0) return null
-  const probe = (child: React.ReactNode) => (React.isValidElement(child) ? onNextPass(<DrawnProbe report={report}>{child}</DrawnProbe>, portalProps, layerRef) : child)
-  return <Portal {...portalProps}>{mapChildren(portalProps.children, probe)}</Portal>
+  return <Portal {...portalProps}><Layer layerRef={layerRef}>{React.Children.map(portalProps.children, (child) => React.isValidElement(child) ? <DrawnProbe report={report}>{child}</DrawnProbe> : child)}</Layer></Portal>
 }
 
 /**
@@ -97,7 +98,7 @@ export function createOverlayPortal<P extends PortalProps>(Portal: React.Compone
     React.useEffect(() => rejudgeLayersOnEscape(document), [])
     const portal = CopyPortal && covered !== null
       ? <CopyPortal Portal={Portal} covered={covered} portalProps={props} layerRef={layerRef} />
-      : <Portal {...props}>{mapChildren(props.children, (child) => onNextPass(child, props, layerRef))}</Portal>
+      : <Portal {...props}><Layer layerRef={layerRef}>{props.children}</Layer></Portal>
     // 從工具列打開的浮層不在工具列的 DOM 裡,裡面的單選分段照它自己的鍵盤(lib/toolbar-radios-context.ts)
     return <ToolbarRadiosContext.Provider value={null}>{portal}</ToolbarRadiosContext.Provider>
   }

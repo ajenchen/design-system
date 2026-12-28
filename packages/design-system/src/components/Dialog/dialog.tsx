@@ -23,6 +23,7 @@ import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
+import { useOpenState } from "@/design-system/lib/overlay-open-state"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
@@ -64,14 +65,14 @@ type DialogRootProps = React.ComponentProps<typeof DialogPrimitive.Root> & {
   /** 並存區域(中性契約):這個對話框開著時仍然可用的節點。傳了就自動非模態。 */
   persistentElements?: () => Element[]
 }
-const Dialog = ({ persistentElements, modal: modalProp, open: openProp, ...props }: DialogRootProps) => {
-  // 並存的由這裡記開關(沒傳 `open` 時):打開那一刻要先看底下有沒有別的對話框,Radix 自己記的外面讀不到。沒有並存區域的照舊交給 Radix(先掛內容、再通知 `onOpenChange`)
-  const [own, setOwn] = React.useState(!!props.defaultOpen)
+const Dialog = ({ persistentElements, modal: modalProp, open: openProp, defaultOpen, onOpenChange, ...props }: DialogRootProps) => {
+  // 開關一律由 DS 記:打開那一刻要先看底下有沒有別的對話框,Radix 自己記的外面讀不到;並存區域中途出現、不見也不換手(lib/overlay-open-state.ts)
+  const [open, setOpen] = useOpenState(openProp, defaultOpen, onOpenChange)
   // 照一般對話框開(`over`)的那一次一律 modal:並存區域只傳給 `DialogContent`、這裡寫 `modal={false}` 的也是,不然沒有遮罩
-  const seen = useCoexistOpen(openProp ?? own, persistentElements), modal = !!seen.over || (!seen.keep && (modalProp ?? true))
+  const seen = useCoexistOpen(open, persistentElements), modal = !seen.keep && (seen.over === 2 || (modalProp ?? true))
   return (
     <DialogRootContext.Provider value={{ ...seen, modal }}>
-      <DialogPrimitive.Root modal={modal} {...props} open={persistentElements || seen.keep ? seen.open : openProp} onOpenChange={(open) => { setOwn(open); props.onOpenChange?.(open) }} />
+      <DialogPrimitive.Root modal={modal} {...props} open={open} onOpenChange={setOpen} />
     </DialogRootContext.Provider>
   )
 }
@@ -221,8 +222,8 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: typeof CoexistenceMas
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
 >(({ className, width, height = 'fill', maxHeight, persistentElements: persistentElementsProp, portalContainer, maskContainer, children, style, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
-  const { keep, look, over, modal: modalCtx } = React.useContext(DialogRootContext)
-  const persistentElements = over ? undefined : persistentElementsProp ?? keep
+  const { keep, look, over, open, turn, modal: modalCtx } = React.useContext(DialogRootContext)
+  const persistentElements = over === 2 ? undefined : persistentElementsProp ?? keep
   const modal = !!modalCtx && !persistentElements
   // 關閉後焦點還給開啟者(2026-10-01 預設,待辦總帳 OE29):受控 `open`、沒有 DialogTrigger 開的對話框,Radix 沒有東西可還 → 焦點掉到 body。
   // 內容掛上時記下開啟者(住在選單裡的開啟者改記選單的觸發鈕),關閉時找不到 Radix 觸發點就由全 DS 一支 lib/overlay-focus-return.ts 還;
@@ -377,11 +378,11 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: typeof CoexistenceMas
   // 0.1.0-beta.154 把一張遮罩傳到宿主,宿主與本體之間有帶 transform 的容器(左側 App Bar 時的 Menu 浮層容器)就疊到本體上,BL-080)。
   // 沒傳 = 只有舞台那段(2026-11-28 前唯一的寫法,畫面一個位元不變)。
   return (
-    <DialogPortal container={(over === false && portalContainer) || undefined}>
+    <DialogPortal key={turn} container={(!over && portalContainer) || undefined}>
       {/* 並存(modal={false})時 Radix 不畫 Overlay;user 2026-09-08 問為何 modal 沒有遮罩 —— 它仍是 modal,
           宿主要被遮,只有保留節點挖洞。一般 modal 走 Radix 自己的 Overlay(z-50)。 */}
       {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(同一層 z-40、排在遮罩後面),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
-      {persistentElements && Mask ? <Mask ref={look} keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay />}
+      {persistentElements && Mask ? open && <Mask ref={look} keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay ref={look} />}
       {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 keptOverlayShard 註解);預設路徑直接渲染 Content,不多任何一層 */}
       {persistentElements ? (
         <RemoveScroll as={Slot} allowPinchZoom shards={[keptOverlayShard]}>
