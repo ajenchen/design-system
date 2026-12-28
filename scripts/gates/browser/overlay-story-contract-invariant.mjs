@@ -907,9 +907,10 @@ async function runRuntime({ mutateRow = null } = {}) {
         })
       })
       if (!tops || tops.some((top) => top == null)) fail('CircularProgress 原則頁「完成後換成結果」需要一對範例，各有一則可見的說明')
-      // 兩格一樣高時,靠下、置中對齊看起來相同,說明在同一條線上不算守住(HoverCard 那一列 2026-12-28 起就是這樣)。置中差的是高度差的一半,要大過下面的 0.5
+      // 兩格一樣高時,靠下、置中對齊看起來相同,說明在同一條線上不算守住(HoverCard 那一列 2026-12-28 起就是這樣)。置中差的是高度差的一半,要大過下面的 0.5。
+      // 對齊不改高度,所以弄壞那一趟也照看(CI 只跑 --selftest)
       const heights = await page.evaluate(() => [...document.querySelector('#storybook-root [data-example-completion]').children].map((group) => group.getBoundingClientRect().height))
-      if (!SELFTEST && Math.abs(heights[0] - heights[1]) <= 1) fail(`CircularProgress 原則「完成後換成結果」(${density}):兩個範例一樣高(${heights.map((h) => h.toFixed(1)).join(' / ')})—— R3 量不到對齊,要換一列高度不同的真範例`)
+      if (Math.abs(heights[0] - heights[1]) <= 1) fail(`CircularProgress 原則「完成後換成結果」(${density}):兩個範例一樣高(${heights.map((h) => h.toFixed(1)).join(' / ')})—— R3 量不到對齊,要換一列高度不同的真範例`)
       rec('R3', Math.abs(tops[0] - tops[1]) <= 0.5, `CircularProgress 原則「完成後換成結果」${density}:兩則說明上緣 ${tops.map((t) => t.toFixed(1)).join(' / ')}`)
     }
     await open('design-system-internal-hovercard-設計原則--usage-guidance')
