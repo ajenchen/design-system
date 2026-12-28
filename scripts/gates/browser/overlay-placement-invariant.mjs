@@ -2057,6 +2057,8 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
         while (content()) await frame()
         window.__scene({ ...x, top: 100 })
         while (!content()) await frame()
+        // 等這一格真的畫出來才讀:掛上之後的第一個 rAF 還沒跑尺寸通知,讀到的是沒畫過的半成品,而且看掛上的早晚會不同
+        await new Promise((drawn) => { const o = new IntersectionObserver(() => { o.disconnect(); drawn() }); o.observe(content()) })
         return { fresh: content() !== old, was, side: content().getAttribute('data-side-fallback') }
       } finally { Date.now = clock }
     }, { kind: 'scrolled', left: 180 })
@@ -2308,7 +2310,10 @@ async function runSidewaysChecks(page, settle) {
     // far = 觸發點離對側那一邊的視窗邊多遠;首選左側的左右對調
     await page.evaluate((x) => window.__scene(x), { kind: 'sideways', ...s, left: s.family === 'popover-left' ? room - s.far - aw : s.far })
     if (narrower) await resize()
-    if (s.closed) return null
+    if (s.closed) { // 等真的拿掉才算關:減少動態時也會多留一格(BL-1473),馬上再打開就成了「收到一半又打開」,那是 L-reopen-rejudges 量的
+      await page.waitForFunction((sel) => !document.querySelector(sel), PANEL, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`L-side-rejudges:${s.family} 沒有關掉`) })
+      return null
+    }
     await page.waitForFunction((n) => { const c = [...document.querySelectorAll('[data-radix-popper-content-wrapper] > *')]; if (c.length !== n) return false; c.forEach((x, i) => { if (i === n - 1) x.setAttribute('data-probe', 'content'); else x.removeAttribute('data-probe') }); return true }, s.family === 'submenu' ? 2 : 1, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${s.family} 沒有打開`) })
     await settle(PANEL)
     return page.evaluate(() => window.__beside())
