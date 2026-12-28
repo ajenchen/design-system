@@ -467,7 +467,7 @@ preserveSelectionOnFilter?: boolean   // default false
 - **`all`(反向)模式**:語意 = 「全部**符合當前 filter**的列 − excluded」→ filter 變動時 selection set 隨 filter **自然重算**(M 跟著變),`excluded` 保留不清(被 filter 掉的 excluded 列無害,回到該 filter 時仍排除);**不**套用上面的 include-mode 清除。consumer 計數用更新後的可選總數 M(consumer 自持)。
 - **opt-in `preserveSelectionOnFilter={true}`**(僅 include 模式)→ 給 productivity scope(使用者篩選後仍要對先前選的列做批次操作),保留 hidden selected;BulkActionBar 的 count 顯示選取總數(`selection.ids.length`,篩選後看不到的已選列也算,例:已選 5 列、篩選後看得到其中 3 列 → 「已選 5 項」),不另標被篩選隱藏幾個(`../BulkActionBar/bulk-action-bar.spec.md`「結構」Slot 的 count 區;那串字 0.1.0-beta.162 拿掉,依據在同檔「API」)
 - sort 套用 → selection 全保留(sort 不影響可見性,兩 mode 同)
-- **沒有變就不通知**【AI 推導 2026-12-28】:第一次畫出來、換資料後選的還是那幾列、已經全選再按 Ctrl+A,都不呼叫 `onSelectionChange`。`onColumnResize` 同一條:一次調整只呼叫一次,寬沒變(到了上限再按 `End`、已經剛好的寬再選「自動調整寬度」)不呼叫。閘 `scripts/gates/browser/control-value-invariant.mjs` once-*
+- **沒有變就不通知**【AI 推導 2026-12-28】:第一次畫出來、換資料後選的還是那幾列、已經全選再按 Ctrl+A,都不呼叫 `onSelectionChange`。`onColumnResize` 同一條:一次調整只呼叫一次,寬沒變(到了上限再按 `End`、已經剛好的寬再選「自動調整寬度」)不呼叫。閘 `scripts/gates/browser/no-change-no-notify-invariant.mjs` once-*
 
 ### 七、BulkActionBar 整合(inline composition canonical)
 

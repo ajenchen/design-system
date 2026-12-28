@@ -944,6 +944,7 @@
           "scripts/gates/browser/hidden-return-views-invariant.mjs",
           "scripts/gates/browser/i18n-en-us-labels-invariant.mjs",
           "scripts/gates/browser/modifier-keys-invariant.mjs",
+          "scripts/gates/browser/no-change-no-notify-invariant.mjs",
           "scripts/gates/browser/overlay-cover-anchor-invariant.mjs",
           "scripts/gates/browser/overlay-density-lock-invariant.mjs",
           "scripts/gates/browser/overlay-follow-anchor-invariant.mjs",
