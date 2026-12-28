@@ -51,7 +51,8 @@
  *   E2 從動畫結束到目標被卸載 / 隱藏,每一個 rAF 取樣都看不見(且至少取到一格,否則儀器失效)
  *   R0 前提:matchMedia('(prefers-reduced-motion: reduce)') 為真;開與關都完成(目標出現、之後被卸載或隱藏)
  *   R1 整個開 → 關的過程,目標元素上沒有任何開合動畫(overlay-enter / overlay-exit / collapsible-* / accordion-*)開始
- *   R3 (浮層)減少動態時收起後多留的那一格(overlay-hold,BL-1473)真的有,而且那一格已經看不見 —— 看得見就是閃一下
+ *   R3 (浮層)減少動態時收起後多留的那一格(overlay-hold,BL-1473)真的有,而且那一格已經看不見 —— 看得見就是閃一下。
+ *      成員寫了 `lingers: false`(名片)就反過來:關閉當下就拿掉,一格都不留(motion.spec.md「浮層收起後多留看不見的一格才卸載」)
  *   R2 (有箭頭的成員)開與關之間箭頭的角度確實換了(前提),而且箭頭上沒有任何旋轉過渡開始(transitionrun)
  *   E0 關閉後目標被卸載 / 隱藏之前,每個目標都播了收起動畫(收起動畫數 ≥ 成員宣告的 exits);沒播就卸載 = 紅(產品裁決)
  *   N0 前提:目標打開了,而且(有指定時)打開狀態就是要量的那一種(例 Tooltip `delayed-open`);一次都沒開過 = 儀器失效。
@@ -182,7 +183,7 @@ const MEMBERS = [
     ],
   },
   {
-    key: 'HoverCard', story: 'design-system-internal-hovercard-展示--link-preview', target: POPPER, exits: 1,
+    key: 'HoverCard', story: 'design-system-internal-hovercard-展示--link-preview', target: POPPER, exits: 1, lingers: false,
     // 鍵盤聚焦觸發點 → 等開啟延遲後打開(Radix HoverCard 聚焦即排程開啟)
     prepare: async (p) => { await p.locator('a[data-state]').first().focus() },
     close: (p) => p.keyboard.press('Escape'),
@@ -554,7 +555,10 @@ async function runMember(m, mode) {
     if (!closed) return instrument.push(`${tag} R0 關閉之後 8 秒內目標仍開著(開關沒完成)`)
     ck(`R1${tag} 減少動態:開與關都沒有播任何開合動畫`, rep.starts.length === 0,
       rep.starts.length ? rep.starts.map((s) => `${s.name}@${s.state}`).join(', ') : '0 個')
-    if (isOverlay(m)) {
+    if (m.lingers === false) {
+      const kept = [...rep.holds.map(() => 'overlay-hold'), ...rep.starts.filter((s) => s.state === 'closed').map((s) => s.name)]
+      ck(`R3${tag} 減少動態:關閉當下就拿掉,一格都不留`, kept.length === 0, kept.length ? `收起後還在播 ${kept.join(', ')}` : '0 格')
+    } else if (isOverlay(m)) {
       const seen = rep.holds.filter((v) => v.visible).length
       ck(`R3${tag} 減少動態:收起後多留的那一格已經看不見`, rep.holds.length >= m.exits && !seen, `${rep.holds.length} 格(應至少 ${m.exits}),看得見的 ${seen} 格`)
     }
