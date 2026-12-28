@@ -58,6 +58,7 @@
  *   O-mask-*               對話框 / 側板開著時按在遮罩上而沒關(右鍵、先問要不要放棄再留下來;裡面還開著小面板)→ 焦點留在對話框裡,不掉到頁面;
  *                          O-mask-agent* = AI 面板浮層的遮罩同一條(接著 Esc 關得掉);O-press-document = 對 document 派按下不丟例外;O-press-no-point = 派沒有座標的按下照樣算點外面;
  *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次;O-mask-coexist* = 並存對話框、產品擋住點外面(遮罩分兩段時的外段也量)
+ *   O-keep-trigger         打開並存對話框的那一顆在常駐區裡 → 在對話框裡按 Esc 照樣關得掉
  *   E-closing-<浮層>       對話框裡的那一層正在收起(收起動畫還在播,同一個工作裡派送,不靠時間)的那一刻按 Esc → 對話框關,不被正在收起的那一層吃掉;
  *                          submenu-all = 在子選單選一項,兩層選單一起在收;submenu = 只有子選單在收 → 關上一層選單、對話框留著 [E-closing 是對照]
  *   E-gone-<浮層>          同上,但產品把動畫關掉(`animation: none`;減少動態時 DS 多留看不見的一格,跟 E-closing 同一種):那一層當下卸掉,下面那一層要等下一次重繪才開始聽 → 這一下仍要關到對話框
@@ -1607,7 +1608,7 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/design-system/components/DropdownMenu/dropdown-menu'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogBody } from '@/design-system/components/Dialog/dialog'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetBody } from '@/design-system/components/Sheet/sheet'
 import { Popover, PopoverAnchor, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
 import { AgentPanel } from '@/design-system/components/AgentPanel/agent-panel'
@@ -1650,6 +1651,9 @@ const Swapped = ({ stack }: any) => { const [at, go] = React.useState(1); return
 const Steps = () => { const [n, go] = React.useState(1); return <Dialog key={n} open onOpenChange={() => {}}><DialogContent><DialogHeader><DialogTitle>{'第 ' + n + ' 步'}</DialogTitle></DialogHeader><DialogBody><button data-opens="" style={{ width: '100%', height: 400 }} onClick={() => { hear('第 ' + (n + 1) + ' 步')(); go(n + 1) }}>下一步</button></DialogBody></DialogContent></Dialog> }
 const Tour = () => { const [n, go] = React.useState(1); w.__step = n; return <Coachmark key={n} open onOpenChange={() => {}} title={'第 ' + n + ' 步'} description="照著做一次" step={{ current: n, total: 9 }} onNext={() => go(n + 1)} /> }
 const Aside = ({ children }: any) => { const keep = React.useRef<HTMLDivElement>(null); return <><div ref={keep}><button>AI 助理</button></div>{children(() => [keep.current!])}</> }
+// 打開並存對話框的那一顆(DialogTrigger)自己就在常駐區裡
+const KeptTrigger = () => { const keep = React.useRef<HTMLDivElement>(null), given = React.useCallback(() => [keep.current!], [])
+  return <Dialog persistentElements={given}><div ref={keep}><DialogTrigger asChild><button data-open="常駐">編輯任務</button></DialogTrigger><input aria-label="訊息" /></div><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /><Field /></DialogBody></DialogContent></Dialog> }
 // 並存的舞台:只佔畫面上半,左下角在它外面
 const Stage = ({ children }: any) => { const [el, set] = React.useState<HTMLDivElement | null>(null); return <><div ref={set} style={{ position: 'fixed', inset: '40px 0 50% 0', transform: 'translate(0)' }} />{el && children(el)}</> }
 const SCENES: any = {
@@ -1666,6 +1670,7 @@ const SCENES: any = {
   'dbl-beside': <Aside>{(keep: any) => <Stage>{(stage: any) => <Opener at={{ left: 20, bottom: 20 }}>{(open: any, setOpen: any) => <Dialog open={open} onOpenChange={setOpen} persistentElements={keep}><DialogContent portalContainer={stage}><DialogHeader><DialogTitle>新增事件</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Opener>}</Stage>}</Aside>,
   'mask-coexist': <Aside>{(keep: any) => <Dialog defaultOpen persistentElements={keep}><DialogContent onInteractOutside={(e) => e.preventDefault()}><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Aside>,
   'mask-coexist-outer': <Aside>{(keep: any) => <Stage>{(stage: any) => <Dialog defaultOpen persistentElements={keep}><DialogContent portalContainer={stage} maskContainer={null} onInteractOutside={(e) => e.preventDefault()}><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Stage>}</Aside>,
+  'keep-trigger': <KeptTrigger />,
   'mask-dialog': <Box><input aria-label="標題" /></Box>, 'mask-sheet': <Side><input aria-label="標題" /></Side>, 'mask-dirty': <Dirty><input aria-label="標題" /></Dirty>,
   'mask-blur': <Dialog open onOpenChange={hear('問要不要關')}><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" onBlur={hear('離開欄位')} /></DialogBody></DialogContent></Dialog>,
   // 宿主 700 寬、主畫面至少 560 → 面板成浮層
@@ -1821,6 +1826,15 @@ const OPEN_ROWS = [
   maskRow('O-mask-dirty', 'mask-dirty', '點遮罩先問要不要放棄,按 Esc 留下來', 1, { button: 'left', after: async (page) => { await page.waitForFunction(() => window.__openCount() === 2, null, { timeout: WAIT_CAP_MS }); await page.keyboard.press('Escape') } }),
   maskRow('O-mask-coexist', 'mask-coexist', '並存對話框開著、產品擋住點外面,點暗掉的地方', 1, { button: 'left', corner: 'bottom', shell: true }),
   maskRow('O-mask-coexist-outer', 'mask-coexist-outer', '同上,遮罩分兩段,在舞台外面那一段按右鍵', 1, { corner: 'bottom', shell: true }),
+  { id: 'O-keep-trigger', group: 'mask', show: 'keep-trigger', motion: 'no-preference', what: '打開並存對話框的那一顆在常駐區裡 → 焦點在對話框的欄位、下拉的那一顆上,按一下 Esc 都關掉對話框;焦點在常駐區時不關',
+    run: async ({ page, d }) => {
+      const got = [], left = async () => { await d.settle(); return page.evaluate(() => window.__openCount()) }
+      for (const [name, sel] of [['欄位', '[role="dialog"] input'], ['下拉', '[role="dialog"] [data-open="欄位"] [role="combobox"]'], ['常駐區', '[aria-label="訊息"]']]) {
+        if (!(await left())) { await page.locator('[data-open="常駐"]').click(); await page.locator('[role="dialog"]').waitFor({ timeout: WAIT_CAP_MS }) }
+        await d.settle(); await page.focus(sel); await page.keyboard.press('Escape'); got.push(`焦點在${name}:剩 ${await left()} 層`)
+      }
+      return [got.join() === '焦點在欄位:剩 0 層,焦點在下拉:剩 0 層,焦點在常駐區:剩 1 層', got.join('、')]
+    } },
   { id: 'O-mask-blur', group: 'mask', show: 'mask-blur', motion: 'no-preference', what: '點遮罩 → 先離開正在填的那一格(離開就存的先存),再問要不要關,各一次',
     run: async ({ page, d }) => {
       await d.settle()
@@ -1943,6 +1957,8 @@ const OPEN_ROWS = [
 ]
 const NOT_REJUDGED = (({ file, apply }) => ({ file, apply }))(MUTANTS.find((m) => m.id === 'esc-layers-not-rejudged'))
 const OPEN_MUTANTS = [
+  { id: 'keep-trigger-owns', group: 'mask', what: '打開它的那一顆在常駐區裡,就把這個對話框自己也當成常駐區開出來的浮層:裡面按 Esc 關不掉(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-keep-trigger'],
+    apply: (src) => replaceOnce(src, /!chain\.includes\(self!\) && /, '') },
   { id: 'mask-focus-lost', group: 'mask', what: '按在遮罩上照瀏覽器預設:焦點掉到頁面本身(修前)', file: 'lib/press-run.ts', red: ['O-mask-dialog', 'O-mask-sheet', 'O-mask-popover', 'O-mask-dirty', 'O-mask-coexist', 'O-mask-coexist-outer'],
     apply: (src) => replaceOnce(src, /if \(shell\)/, 'if (false)') },
   { id: 'mask-coexist-inert', group: 'mask', what: '並存對話框自己的遮罩也被停用,按下去穿過它打到頁面(修前)', file: 'lib/overlay-coexistence.ts', red: ['O-mask-coexist', 'O-mask-coexist-outer'],

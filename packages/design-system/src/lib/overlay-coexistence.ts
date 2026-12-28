@@ -490,6 +490,7 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
     const event = input instanceof Event ? input : null
     const node = event ? event.target : input
     if (!(node instanceof Node)) return false
+    const self = getSelf()
     const kept = givenOf(keep)
     // 祖先鏈:按下當時的傳遞路徑(由目標往外,同 parentElement 鏈的順序);沒有記錄(焦點事件、傳節點)= 此刻的祖先鏈。
     // 兩者都是邏輯路徑:經過遮罩宿主那段時接上舞台那段的祖先鏈(`logicalPath`,BL-218)
@@ -497,13 +498,13 @@ export function createPersistentGuard(keep: CoexistenceTargets, getSelf: () => E
     const chain: readonly Element[] = pressed ?? logicalPath(ancestorsOf(node instanceof Element ? node : node.parentElement))
     // (1) 保留節點在祖先鏈上 = 目標(按下當時)在保留節點子樹裡
     if (kept.some((el) => chain.includes(el))) return true
-    if (findKeptOverlay(chain, kept)) return true
+    // 打開本浮層的那一顆在保留區裡時,本浮層自己也是「保留區開出來的」→ 在它裡面的不算,不然裡面按 `Esc` 關不掉
+    if (!chain.includes(self!) && findKeptOverlay(chain, kept)) return true
     // (3)「疊在上面的」另一個 dialog —— 裝著本浮層的外層 dialog 不算(2026-11-03):`portalContainer` 指到另一個 dialog 裡面的容器時,
     // 外層 dialog 是本浮層的宿主,不是疊在上面的確認框;修前「自己以外的任何一個 dialog」連宿主也算,點宿主空白不關(與 SelectMenu
     // 「任何一個 popper 殼」同一個形狀;閘 scripts/gates/browser/overlay-nested-dismiss-invariant.mjs C 列)
     // 「最近的 dialog 祖先」從同一條祖先鏈找(= closest,但按下時已卸載的目標用按下當時的鏈)
     const other = chain.find((el) => el.getAttribute('role') === 'dialog')
-    const self = getSelf()
     return !!other && other !== self && !(self && other.contains(self))
   }
 }
