@@ -10,8 +10,8 @@ import { resolveDsImport } from './story-import-reach.mjs'
 
 const STORY = /\.stories\.tsx$/
 const HELPERS = 'packages/design-system/src/stories-helpers/'
-/** 元件 / patterns / tokens 資料夾裡 `_` 開頭的程式檔(共用小工具資料夾另有自己的檢查) */
-export const isPrivateFile = (path) => /^packages\/design-system\/src\/.*\/_[^/]+\.tsx?$/.test(path) && !path.startsWith(HELPERS) && !/\.(?:stories|test|d)\.tsx?$/.test(path)
+/** 元件 / patterns / tokens 資料夾裡 `_` 開頭的程式檔,或住在 `_` 開頭資料夾裡的(共用小工具資料夾另有自己的檢查) */
+export const isPrivateFile = (path) => /^packages\/design-system\/src\/.*\/_.+\.tsx?$/.test(path) && !path.startsWith(HELPERS) && !/\.(?:stories|test|d)\.tsx?$/.test(path)
 /** 沿著它繼續往下追的檔:`_` 檔與共用小工具。元件自己的程式不追(它用到的 `_` 檔是出貨程式) */
 const isFollowed = (path) => isPrivateFile(path) || path.startsWith(HELPERS)
 
@@ -53,10 +53,11 @@ export function storyPrivateFiles(tree, testOnlyRanges) {
   const follow = (path, hiddenRanges) => {
     const text = tree.read(path)
     if (typeof text !== 'string') { unresolved.push(`${path}(讀不到內容)`); return }
-    if (!/['"][^'"\n]*\/(?:_|stories-helpers\/)/.test(text)) return
+    // 先用字面篩一次再剖語法;共用小工具之間會用 `./x` 互相匯入,看不出來,一律剖
+    if (!path.startsWith(HELPERS) && !/['"`][^'"`\n]*\/(?:_|stories-helpers\/)/.test(text)) return
     for (const spec of usedImports(path, text, hiddenRanges)) {
       const hit = resolveDsImport(tree.has, path, spec)
-      if (hit === null) { if (/\/_[^/]+$/.test(spec)) unresolved.push(`${path} → ${spec}`); continue }
+      if (hit === null) { if (/\/_/.test(spec)) unresolved.push(`${path} → ${spec}`); continue }
       if (hit === undefined || !isFollowed(hit) || seen.has(hit)) continue
       seen.add(hit)
       follow(hit)
