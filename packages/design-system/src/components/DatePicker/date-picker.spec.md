@@ -118,7 +118,7 @@ Parser `parseDateInput(input, { allowTime, showSeconds, locale, formatOptions })
 - 只補年。兩個數字誰是月,跟框裡看到的同一個先後:年寫在最後的照完整日期(en-GB「15/7」);年寫在最前的看不出來,照這個語系只寫月和日時的先後(sv-SE 框裡是「2026-07-01」,「1/7」是 7 月 1 日);欄位自己只寫月和日的照它(`range-format.ts` `isDayFirstNoYear`)。補完跟打了完整日期走同一條路,沒有那一天(「2/30」、平年的「2/29」)、不可選的日子照樣標錯。
 - 只打一段(「5」)、只打年和月(「2026/05」)不補。不是西曆的語系(th-TH)不補:分不出打的是哪一種年。
 - 今年 = 使用者的裝置現在的年份,不看欄位原本是哪一年。
-- 例外:框裡沒寫出四位數的年(產品的 `formatOptions` / `format` 只寫月和日)而欄位原本有值 → 沿用原值那一年。補了今年畫面也看不出來,等於悄悄換掉年份【AI 推導】。
+- 例外:框裡沒寫出四位數的年(產品的 `formatOptions` / `format` 只寫月和日)而欄位原本有值 → 沿用原值那一年。補了今年畫面也看不出來,等於悄悄換掉年份【AI 推導】;user 2026-12-28 看過，答「都可以」。
 - 依據:user 2026-12-28「自動填的體驗比較好吧？」,提案「只打月和日，自動補今年;2/30 這種不存在的日子，還是標錯;代價:年底要填明年 1 月時，要自己打年份」,同日答「可以」。
 - 也補今年的:Excel「[first attempts to resolve the entry as a Day/Month entry in the current year](https://learn.microsoft.com/en-us/troubleshoot/microsoft-365-apps/excel/two-digit-year-numbers)」;Atlassian datetime-picker「[Missing date pieces are filled in with their current date values](https://unpkg.com/@atlaskit/locale@5.5.1/dist/es2019/internal/date-parser/normalize-date.js)」(年在前的語系例外,「7/15」讀不出);Kendo 在格式沒有年時[用現在的年](https://unpkg.com/@progress/kendo-intl@3.2.1/dist/es/dates/parse-date.js)。
 - 不補的:GOV.UK 年是獨立一格,漏填就提示「[must include a year](https://design-system.service.gov.uk/components/date-input/)」;Kendo 在格式有年時讀不出;Fluent UI v8 預設[直接交給瀏覽器](https://unpkg.com/@fluentui/react@8.125.11/lib/components/DatePicker/DatePicker.base.js),Chrome 會讀成 2001 年 —— 這正是不能交給瀏覽器補的原因。
