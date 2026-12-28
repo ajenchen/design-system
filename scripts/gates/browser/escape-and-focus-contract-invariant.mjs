@@ -8271,7 +8271,10 @@ async function runChecks(page, only, claim = () => true) {
     const before = await state()
     await d.press(key); await d.settle()
     openTip[`${name} ${key}`] = `${before} → ${await state()}`
-    await d.press('Escape'); await away()
+    // Esc 之後焦點回到欄位,提示又出來;滑鼠一下跳走時 Radix 還留著它,再動一下才收。等它真的收掉再量下一格:
+    // 不等的話,overTag 看到的是這一個舊的,它收掉、滑過的那一個要重新等 500 毫秒才出(Radix Tooltip 1.5.3 起;1.5.1 是馬上再出),中間那一刻讀到的是 0
+    await d.press('Escape'); await away(); await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 30)
+    await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('T-tag-tip-open:滑鼠移開之後提示沒收,下一格沒有乾淨的起點') })
   }
   // 按鍵之前提示沒出來 = 這一列紅,不是儀器失效:「標籤收不到滑鼠」那一種弄壞就是這樣(同 T-truncated-tag 的判法)
   needs(Object.values(openTip).every((seen) => seen.includes('、清單關 →')), 'T-tag-tip-open:按鍵之前清單已經開著', openTip)
