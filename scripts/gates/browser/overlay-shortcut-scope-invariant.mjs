@@ -18,7 +18,7 @@
  * @implements packages/design-system/src/components/FileItem/file-item.spec.md#Status ↔ Action hover-swap（passive → active affordance） 「那顆鈕留在原處(停用的樣子),焦點離開才收」
  * @implements packages/design-system/src/components/FileUpload/file-upload.spec.md#A11y 預設 「**產品傳的 `onKeyDown` / `onDragEnter` / `onDragLeave` / `onDragOver`**:先跑產品的,內建行為照跑(同 `onClick`)。」
  * @implements packages/design-system/src/components/Carousel/carousel.spec.md#減少動態 「系統設了「減少動態」時換張直接到位、不滑(箭頭、dots、方向鍵同一條;`motion.spec.md`)。」
- * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#互動規則 「直接輸入數字 + Enter 套用,小數四捨五入成整數(`12.5%` → 13);輸入非法值 blur 時還原為上一個有效值」
+ * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#互動規則 「直接輸入數字 + Enter 套用,小數四捨五入成整數(`12.5%` → 13);全形照 `../NumberInput/number-input.spec.md`「邊界案例」;輸入非法值 blur 時還原為上一個有效值」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「大圖與縮圖列的縮圖都墊」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「圖片載入後才墊,載入中不會先閃一塊白」
  * @implements packages/design-system/src/components/FileViewer/file-viewer.spec.md#ImageRenderer 規則 「**滑鼠滾一格約 3%**(原 10% 在連續滾動時跳幅過大)」
