@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:b8184100e3363da82ac05000a2e2fda9a42eda48f648ef5068b1eeb9b6292a07",
+      "hash": "sha256:22c3f4c1efcc5b834962ed91ed652bf85aa78c90549ef21d7c9219f346b06010",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:468f05cdd950d9e1a97c8b6f2809d2c03d27c30714949cb7af0a7baf0add2e1e",
+      "hash": "sha256:dbd25cf94fb0c258067cc632699ad7d6aaca70841b89900db71d33a0e682057b",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132576,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:75d6baed71205fcf12a0398abd1918ac06063c0569e26c12b4f98ecaca6b8282",
+  "inputDigest": "sha256:032242487e3dcbfa6458ba402887c5ae67bffd7fad75a3cbeb96905f02820b9c",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:a4b92f549ef7ac8aa3d501a2071bcb9b41c6b563f40b1a5f8bb6d80c14d28ead",
+  "snapshotDigest": "sha256:dc0981af89b024047a585e57be8f7a69127514bc7fa3b5b909fe8d448b70c8ef",
   "sources": [
     {
       "hash": "sha256:1b2291029458d541371be8d54613d087149edbeb7acaf1cb4a1b0c56797764f5",
@@ -1168,7 +1168,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 34,
-      "hash": "sha256:46e83bc00f62a2a866557f3863110b1c01bd987343fa8743aeb629dda666b6ee",
+      "hash": "sha256:1f1500cb78e0220fd5e9618d1b90331b3174f1c3476487e63f2cdf451639ab2e",
       "id": "design-system-migration-tools",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3264,12 +3264,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c35da973f1db89a3cf9fb8f2a4f93769938b588ab5d34a2994bdf75d6618e75a",
+      "hash": "sha256:7f6743bf0c619bafb1b0d0ffb2bf2119e5490dfbc5bb3ae72202216d16d0a05a",
       "id": "release-github-release-breaking-notes",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/tools/changes/ledger.mjs",
-      "size": 57093,
+      "size": 57584,
       "type": "file"
     },
     {
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 889,
-      "hash": "sha256:c29760aff4af1236b8bfaceb700ab0a2f017c32709abea1441d566e3520337c4",
+      "hash": "sha256:61a8d30c8e0969b7c941462f9441de820965f5ad9e7da4e227184c14bcb020c9",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
