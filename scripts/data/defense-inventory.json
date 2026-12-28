@@ -324,6 +324,7 @@
     "gate:scripts/gates/browser/coachmark-corner-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/color-scheme-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/combobox-single-path-invariant.mjs": "ui-render",
+    "gate:scripts/gates/browser/command-highlight-gone-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/composition-fidelity-visual-diff.mjs": "ui-render",
     "gate:scripts/gates/browser/context-menu-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/control-value-invariant.mjs": "ui-render",

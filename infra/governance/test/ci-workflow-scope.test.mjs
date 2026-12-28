@@ -241,7 +241,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     )
     const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps', ['a', 'b', 'c'])
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/visual-audit\.mjs /, 'b')
-    for (const alias of ['tag-field-inset', 'open-story', 'static-route-fallback', 'field-view-font-size', 'control-value', 'picker-open', 'field-group-columns']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    for (const alias of ['tag-field-inset', 'open-story', 'static-route-fallback', 'field-view-font-size', 'control-value', 'command-highlight-gone', 'picker-open', 'field-group-columns']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     for (const alias of ['radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
     // 快捷鍵作用域的對照組分兩片(c 格原本 CI 21.5 分,離 25 分上限太近):判定與第 0 片在 c、第 1 片在 a;三行各剛好一次,少一片 = 有對照組沒人跑。
     const shortcutScope = 'node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs'

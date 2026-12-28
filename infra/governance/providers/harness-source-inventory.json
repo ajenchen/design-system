@@ -935,6 +935,7 @@
         ],
         "totalTimeoutMs": 2400000,
         "members": [
+          "scripts/gates/browser/command-highlight-gone-invariant.mjs",
           "scripts/gates/browser/control-value-invariant.mjs",
           "scripts/gates/browser/drag-announcement-invariant.mjs",
           "scripts/gates/browser/field-group-columns-invariant.mjs",

@@ -95,6 +95,7 @@
     "test:overlay-header-actions": "node scripts/gates/browser/overlay-header-actions-invariant.mjs --selftest",
     "test:field-view-font-size": "node scripts/gates/browser/field-view-font-size-invariant.mjs --selftest",
     "test:control-value": "node scripts/gates/browser/control-value-invariant.mjs --selftest",
+    "test:command-highlight-gone": "node scripts/gates/browser/command-highlight-gone-invariant.mjs --selftest",
     "test:unit-test-dom": "node scripts/gates/browser/unit-test-dom-invariant.mjs --selftest",
     "test:hidden-return": "node scripts/gates/browser/hidden-return-invariant.mjs --selftest",
     "test:hidden-return-views": "node scripts/gates/browser/hidden-return-views-invariant.mjs --selftest",
