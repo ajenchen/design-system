@@ -136,7 +136,7 @@ const RadioGroup = /* @__PURE__ */ withStatics({ fieldLayout: 'block' }, /* @__P
   // 選中那一項的字(沒選 = 空值符號);檢視與 Field 裡的唯讀共用
   const selectedValue = resolvedValue || undefined
   const valueText = (rowClass?: string) => (
-    <span className={cn(rowClass, selectedValue ? 'text-foreground' : fieldEmptyColorClass(resolvedMode))}>
+    <span className={cn('wrap-anywhere', rowClass, selectedValue ? 'text-foreground' : fieldEmptyColorClass(resolvedMode))}>
       {selectedValue ? findSelectedRadioLabel(children, selectedValue) ?? <SelectedItemText selected={selectedValue}>{children}</SelectedItemText> : emptyDisplay}
     </span>
   )

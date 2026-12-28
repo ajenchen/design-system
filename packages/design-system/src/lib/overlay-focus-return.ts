@@ -509,7 +509,8 @@ export function useTriggerlessFocusReturn(modal: boolean): {
   // 只記在內容節點底下(弱引用),不用 `useRef`:叫用的元件收起後還掛著,拿著的話關掉的那一份、開啟它的那張表都收不回記憶體
   const record = (content: Element | null, opener: HTMLElement | null) => {
     if (!content) return
-    const chain = openerChainOf(opener ?? openerJustRemoved())
+    // 有觸發鈕就不猜:程式打開、焦點不在任何一顆上時,最近按的那一顆可能是上一頁的,猜了會蓋過觸發鈕(BL-1450)
+    const chain = openerChainOf(opener ?? (radixTriggerOf(content) ? null : openerJustRemoved()))
     inputAtOpen.set(content, getLastUserInput())
     for (const { el } of chain) rememberPlace(el)
     // 這次沒有開啟者 → 留著原本記的:對話框外包 `Suspense`、開著時整塊重新載入,焦點掉到頁面,內容放回來時 Radix 會再派一次打開(同一個節點)
