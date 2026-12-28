@@ -17,13 +17,6 @@
       "approvedAt": "2026-12-10T19:10:00+08:00"
     },
     {
-      "file": "dialog-long-content.png",
-      "reviewedAfterSha256": "c57386a52c00efad751d73fba61aaee063c8d889bef5766fbc3df87a617bb601",
-      "reviewedBeforeSha256": "38f18da60b49f6103093628110323f86c661a74e80a3cb0bc60b8a554e291cd2",
-      "userVerbatim": "可以改，但我現在快要沒額度了，你建議先發版還是收尾確保下一個 session 可以完美完整交接？然後若要收尾的話，也確保告訴 tt 有完整把待辦整理好準備交接，可以交接的話就給我交接指令",
-      "approvedAt": "2026-12-10T19:10:00+08:00"
-    },
-    {
       "file": "dropdownmenu-basic.png",
       "reviewedAfterSha256": "55d40eac07fadc9c87ea77479c0eb672a981d244855f864371d2b8a900c71f62",
       "reviewedBeforeSha256": "00d1e96db30a525848b64b9763bb93648bb60e94cd43f1bd530e714ceeba5117",
@@ -496,13 +489,6 @@
       "file": "datepicker-range-popover-open.png",
       "reviewedAfterSha256": "be5053ab176bf7185aa232c5a62bf0706c0e15c303aa25a85d4a6176621e8f6c",
       "reviewedBeforeSha256": "3205028a53899dfe3e4579ff669110b7f9a366299934b97b3c15a9b3d7eab94a",
-      "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
-      "approvedAt": "2026-12-26T21:50:22+08:00"
-    },
-    {
-      "file": "datepicker-show-time-range-popover-open.png",
-      "reviewedAfterSha256": "2afec91e4c59a61a431d2c4a9c53a1059651730c35161c750f01e4901b812012",
-      "reviewedBeforeSha256": "8b666a7c525ac99ecd400bf8bea3863c27ac8d3810190f24d9eac2b9a17febc8",
       "userVerbatim": "\"日期區間欄位的箭頭左右、結束日期到後面圖示，這三段從 12 改成 8，並放進 168，可以嗎？\"確定SSOT即可",
       "approvedAt": "2026-12-26T21:50:22+08:00"
     },
@@ -1014,6 +1000,30 @@
       "userVerbatim": "62張標準圖我都看過說沒問題就可以改",
       "approvedAt": "2026-12-28T14:52:16Z",
       "attributionCause": "一個檔名換成比較長的,看得到截斷(原因:範例改寫,tree-view.stories.tsx;提交 85d662dff、ffc02ad27、c31c1d5e1)"
+    },
+    {
+      "file": "dialog-long-content.png",
+      "reviewedAfterSha256": "d12a4e14ad3f4c18e6aed9d270e62633973aadf220ccbbe48f0060c296960c71",
+      "reviewedBeforeSha256": "c57386a52c00efad751d73fba61aaee063c8d889bef5766fbc3df87a617bb601",
+      "userVerbatim": "都可以改",
+      "approvedAt": "2026-12-28T15:22:28Z",
+      "attributionCause": "範例的字換了;每列圓形頭像最外圈那一圈像素略有不同,頭像與位置沒動(原因:浮層裡的捲動區自己一層,頁面忙時照樣捲得動,BL-1450,styles/base.css「浮層裡的捲動區」;範例改寫,dialog.stories.tsx)"
+    },
+    {
+      "file": "datepicker-show-time-popover-open.png",
+      "reviewedAfterSha256": "a7fe162747b5792260caa90dd87ac97e8afb3f01eaeb6576af4151730e1bff01",
+      "reviewedBeforeSha256": "7791d803f55e44717851812e68514814aa533a897a24edef6b948d7e7a64a87b",
+      "userVerbatim": "都可以改",
+      "approvedAt": "2026-12-28T15:22:28Z",
+      "attributionCause": "時間清單裡幾個數字的邊緣差 1 階(原因:浮層裡的捲動區自己一層,頁面忙時照樣捲得動,BL-1450,styles/base.css「浮層裡的捲動區」)"
+    },
+    {
+      "file": "datepicker-show-time-range-popover-open.png",
+      "reviewedAfterSha256": "5fe5f45c88522537962aa46630ab460b633f9b21e191cd80aca455f6b6ce72eb",
+      "reviewedBeforeSha256": "2afec91e4c59a61a431d2c4a9c53a1059651730c35161c750f01e4901b812012",
+      "userVerbatim": "都可以改",
+      "approvedAt": "2026-12-28T15:22:28Z",
+      "attributionCause": "時間清單裡幾個數字的邊緣差 1 階(原因:浮層裡的捲動區自己一層,頁面忙時照樣捲得動,BL-1450,styles/base.css「浮層裡的捲動區」)"
     }
   ]
 }
