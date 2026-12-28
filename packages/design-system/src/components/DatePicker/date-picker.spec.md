@@ -109,9 +109,19 @@ DatePicker 用**本 DS 自建的 DateGrid** + Popover,不用瀏覽器原生 `<in
 
 **認得哪些寫法**
 
-**欄位自己會寫的字,原樣打回去一定是同一天**(BL-1435):先找「哪一天寫出來就是這串字」(`range-format.ts` `parseShownDate`),日月誰在前、月份寫成字、星期、上下午都照 Intl,不逐語系列規則。例外:沒寫年或日的、月份只寫一個字母的(`J` 是 1、6 還是 7 月)讀不回來,標錯。年只寫兩位數時跟瀏覽器同一條:00–49 是 20xx、50–99 是 19xx。
+**欄位自己會寫的字,原樣打回去一定是同一天**(BL-1435):先找「哪一天寫出來就是這串字」(`range-format.ts` `parseShownDate`),日月誰在前、月份寫成字、星期、上下午都照 Intl,不逐語系列規則。例外:沒寫日的、月份只寫一個字母的(`J` 是 1、6 還是 7 月)讀不回來,標錯;沒寫年的補今年(下方)。年只寫兩位數時跟瀏覽器同一條:00–49 是 20xx、50–99 是 19xx。
 
-Parser `parseDateInput(input, { allowTime, showSeconds, locale, formatOptions })` 其餘接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「7/15」「5」「02/30/2026」這種缺一段或不存在的日子一律不合法,不讓瀏覽器自己補年或進位);
+Parser `parseDateInput(input, { allowTime, showSeconds, locale, formatOptions })` 其餘接 ISO YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD / YYYY年MM月DD日 + native `Date.parse` fallback(RFC 'Mar 12 2026';年、月、日三段要齊、讀回的要正是打的那一天,「5」「2026/05」「02/30/2026」這種認不出是哪一天或不存在的日子一律不合法,不讓瀏覽器自己補或進位);
+
+**只打月和日 → 補今年**(「7/15」「7月15日」「Jul 15」「15 July」,後面可以接時間「7/15 14:30」;`range-format.ts` `withThisYear`):按 `Enter` 或離開欄位,框裡馬上換成完整的日期,年補得對不對當場看得到。
+
+- 只補年。兩個數字誰是月照 `locale` 的先後(en-GB「15/7」);補完跟打了完整日期走同一條路,沒有那一天(「2/30」、平年的「2/29」)、不可選的日子照樣標錯。
+- 只打一段(「5」)、只打年和月(「2026/05」)不補。不是西曆的語系(th-TH)不補:分不出打的是哪一種年。
+- 今年 = 使用者的裝置現在的年份,不看欄位原本是哪一年。
+- 例外:框裡沒寫出四位數的年(產品的 `formatOptions` / `format` 只寫月和日)而欄位原本有值 → 沿用原值那一年。補了今年畫面也看不出來,等於悄悄換掉年份【AI 推導】。
+- 依據:user 2026-12-28「自動填的體驗比較好吧？」,提案「只打月和日，自動補今年;2/30 這種不存在的日子，還是標錯;代價:年底要填明年 1 月時，要自己打年份」,同日答「可以」。
+- 也補今年的:Excel「[first attempts to resolve the entry as a Day/Month entry in the current year](https://learn.microsoft.com/en-us/troubleshoot/microsoft-365-apps/excel/two-digit-year-numbers)」;Atlassian datetime-picker「[Missing date pieces are filled in with their current date values](https://unpkg.com/@atlaskit/locale@5.5.1/dist/es2019/internal/date-parser/normalize-date.js)」(年在前的語系例外,「7/15」讀不出);Kendo 在格式沒有年時[用現在的年](https://unpkg.com/@progress/kendo-intl@3.2.1/dist/es/dates/parse-date.js)。
+- 不補的:GOV.UK 年是獨立一格,漏填就提示「[must include a year](https://design-system.service.gov.uk/components/date-input/)」;Kendo 在格式有年時讀不出;Fluent UI v8 預設[直接交給瀏覽器](https://unpkg.com/@fluentui/react@8.125.11/lib/components/DatePicker/DatePicker.base.js),Chrome 會讀成 2001 年 —— 這正是不能交給瀏覽器補的原因。
 
 時間段可以是 24 小時 `HH:MM[:SS]`(照舊),或這個語系 12 小時制的上下午寫法(zh-TW「2026/07/05 下午2:30」、en-US「2:30 PM」,大小寫不分)—— 顯示跟語系之後(下方「格式化」)輸入框裡就是這種寫法,打回去必須認得;上下午的字從 Intl `formatToParts` 反推、不寫死任何語言,「下午13:00」、認不得的字一律不合法(`range-format.ts` `parseTimeText`,判定表 `scripts/tests/test-date-range-format.mjs` Q 列含三個語系 × 0–23 點的往返)【AI 推導 2026-11-26,DATE-TIME(定)的落地細節】。英文的 AM / PM 任何語系都收:en-CA 自己寫「p.m.」,打「2:30 pm」一樣讀得懂。
 
