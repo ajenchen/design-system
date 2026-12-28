@@ -1614,6 +1614,100 @@ try {
     },
     { deaf: true },
   )
+  // What the reader's own browser does with a wheel that this page never sees: it scrolls the
+  // layer under the canvas. That has to work every way, forever, and out of sight.
+  await test(
+    '畫布底下那一層接得住瀏覽器自己處理的滾輪，畫布不動，停手後回到中間',
+    async ({ page, pane, button }) => {
+      const field = page.locator('.uf-field')
+      const at = () => field.evaluate((el) => [el.scrollLeft, el.scrollTop])
+      const room = () =>
+        field.evaluate((el) => {
+          const [x, y] = [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]
+          return Math.min(el.scrollLeft, x - el.scrollLeft, el.scrollTop, y - el.scrollTop)
+        })
+      // Not one paint may show the canvas anywhere else.
+      await pane.evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        window.strayed = 0
+        const look = () => {
+          const r = el.getBoundingClientRect()
+          window.strayed = Math.max(
+            window.strayed,
+            ...[r.x - x, r.y - y, r.width - width, r.height - height].map(Math.abs),
+          )
+          requestAnimationFrame(look)
+        }
+        look()
+      })
+      await button('原尺寸').click()
+      const middle = await at()
+      assert(Math.min(...middle) >= 1000, '一開始就靠近邊緣 ' + middle)
+      const view = await pane.boundingBox()
+      await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2)
+      const home = () =>
+        page.waitForFunction(
+          (middle) => {
+            const el = document.querySelector('.uf-field')
+            return el.scrollLeft === middle[0] && el.scrollTop === middle[1]
+          },
+          middle,
+          { timeout: 4000 },
+        )
+      for (const key of ['', 'Meta'])
+        for (const [x, y] of [
+          [0, -120],
+          [0, 120],
+          [-120, 0],
+          [120, 0],
+        ]) {
+          if (key) await page.keyboard.down(key)
+          await page.mouse.wheel(x, y)
+          await page.waitForFunction(
+            ([left, top, x, y]) => {
+              const el = document.querySelector('.uf-field')
+              return x ? (el.scrollLeft - left) * x > 0 : (el.scrollTop - top) * y > 0
+            },
+            [...middle, x, y],
+            { timeout: 4000, polling: 'raf' },
+          ).catch(() => {
+            throw Error((key || '單獨') + '滾輪 ' + [x, y] + ' 沒有捲動底下那一層')
+          })
+          if (key) await page.keyboard.up(key)
+          await home().catch(async () => {
+            throw Error('停手後沒有回到中間，停在 ' + (await at()))
+          })
+        }
+      // A long turn one way must not run into the end. No wheel turns further between two paints.
+      let least = Infinity
+      for (let i = 0; i < 40; i++) {
+        await page.mouse.wheel(0, 300)
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+        least = Math.min(least, await room())
+      }
+      assert(least >= 600, '一直往同一邊轉會捲到底，只剩 ' + least + ' px')
+      await home()
+      assert((await page.evaluate(() => window.strayed)) < 0.5, '畫布跟著底下那一層移動')
+    },
+    { deaf: true },
+  )
+  await test('畫布底下那一層不佔鍵盤的停點，按中鍵也不讓瀏覽器自己捲', async ({ page, pane, button }) => {
+    await button('適合視窗').focus()
+    await page.keyboard.press('Tab')
+    assert(await pane.evaluate((el) => el === document.activeElement), '工具列之後的下一個停點不是畫布')
+    // On Windows a click of the wheel would start to scroll by itself and show a round icon.
+    await page.evaluate(() => {
+      window.pressed = []
+      for (const name of ['pointerdown', 'mousedown'])
+        window.addEventListener(name, (e) => setTimeout(() => window.pressed.push(name + ' ' + e.defaultPrevented)))
+    })
+    const view = await pane.boundingBox()
+    await page.mouse.click(view.x + view.width / 2, view.y + view.height / 2, { button: 'middle' })
+    // A press that is taken sends no mousedown after it.
+    assert.deepEqual(await page.evaluate(() => new Promise((done) => setTimeout(() => done(window.pressed), 50))), [
+      'pointerdown true',
+    ])
+  })
   await test('方向鍵移動畫布', async ({ page, pane, box }) => {
     await pane.focus()
     const a = await box()

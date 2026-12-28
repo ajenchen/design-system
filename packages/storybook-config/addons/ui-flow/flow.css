@@ -195,16 +195,37 @@ html:not([data-uf-pointer]) .uf-app :is(button, a, .uf-scroll):focus {
   content: '400%';
   visibility: hidden;
 }
-.uf-scroll {
+/* The layer under the canvas, see useField. It scrolls 4000px to every side, while the
+   canvas stays pinned to it and as large as it is. */
+.uf-field {
   z-index: 1;
   flex: 1;
+  min-height: 0;
   position: relative;
+  display: grid;
+  grid-template: calc(100% + 8000px) / calc(100% + 8000px);
+  overflow: auto;
+  overscroll-behavior: none;
+  overflow-anchor: none;
+  scrollbar-width: none;
+  touch-action: none;
+}
+.uf-field::-webkit-scrollbar {
+  display: none;
+}
+.uf-scroll {
+  position: sticky;
+  top: 0;
+  left: 0;
+  width: calc(100% - 8000px);
+  height: calc(100% - 8000px);
   /* Only the camera moves the plane. A browser can handle the wheel on its own
      before the page may cancel it. Left scrollable, the canvas would then slide
      by the full turn of the wheel while it zooms on the pointer. Focus and
      scripts can still reveal what lies outside. */
   overflow: hidden;
-  overscroll-behavior: none;
+  /* Anything else keeps a turn of the wheel from the layer under it. */
+  overscroll-behavior: auto;
   overflow-anchor: none;
   touch-action: none;
   -webkit-touch-callout: none;
@@ -809,9 +830,6 @@ html:not([data-uf-pointer]) .uf-action:focus {
 .uf-app,
 .uf-app * {
   box-sizing: border-box;
-}
-.uf-scroll {
-  min-height: 0;
 }
 .uf-journey:last-child {
   padding-bottom: var(--layout-space-bottom);
