@@ -6,6 +6,7 @@
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**只捲這個容器**(`scrollTo`),不用 `scrollIntoView`」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**上一次揭露之後使用者自己捲過 → 不捲**」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**被推之前整顆看得到、之後看不到** → 揭露;還整顆看得到 → 不動;使用者自己捲走、本來就看不到 → 不拉回來」
+ * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#選到就露出來 「**連點只算一下**」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Helpers 「含 `behavior: 'smooth'`(減少動態時改瞬間,同下方「選到就露出來」那一條)」
  * @implements packages/design-system/src/patterns/horizontal-overflow/horizontal-overflow.spec.md#Hook re-export 「執行中加減項目、變寬變窄都會重算;「…」鈕放在容器旁邊、有溢出才出現就好,不用登記,也不必替它留位。」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#Layout 「分到多寬就在那個寬裡換行、捲動、收進選單或截斷,不凸出外層」
@@ -20,6 +21,7 @@
  *   原始碼段(2026-12-22;`--source` 只跑這段):系統設「減少動態」時,分頁溢出箭頭翻頁、時間欄把選到的那格捲到中間、表單送出後捲到第一個錯誤,都直接到位;
  *         一般設定照樣平順地捲(對照)。--selftest 把三處各自還原成一律 smooth,必須剛好紅那一列。
  *         選中的被前面的項目推出去(同一段,BL-1320):五排都捲回中間、焦點不動;還整顆看得到、或使用者自己捲走的不動。
+ *         連點一項(同一段):五排都停在點的那一項,第二下落在捲過來的別項上也不改選。
  *         只換間距、每一項的尺寸都不變(同一段,BL-1316):輪播停的位置、捲不捲得動、工具列收起哪幾顆,都當場跟上。
  *         可以捲的一排照 useOverflowIndices 的「典型用法」擺(同一段,BL-1315、BL-1327):加到放不下「…」出現,拿到剛好放得下、變寬到剛好放得下「…」收掉;
  *         「…」出現之後才換容器的最大寬、「…」自己變寬、最大寬拿掉而現在的寬剛好沒變、項目外面包一層而其中一項變寬、只換間距或密度、外層正在縮放、捲動之後、只剩尾端留白超出去,也一樣。
@@ -1787,6 +1789,33 @@ const markScroller = async (page, inner, axis) => {
 }
 // 選中的被前面的項目推出去(BL-1320):五排各量一次。推 1 份仍整顆看得到、推 6 份一定推出去
 const PUSH_STRIPS = [['tabs-scroll', '[role="tab"]', 'aria-selected', 'true'], ['tabs-menu', '[role="tab"]', 'aria-selected', 'true'], ['chip-scroll', '[data-slot="chip"]', 'data-state', 'on'], ['chip-menu', '[data-slot="chip"]', 'data-state', 'on'], ['film', '[data-thumb-index]', 'aria-current', 'true']]
+// 連點最右邊看得到的那一項:第一下捲完之後滑鼠底下要真的換了,才算造出情境
+const twiceRow = { id: 'press-twice', group: 'press-twice', show: 'push-tabs-scroll', what: '連點一項 → 停在點的那一項,不會選到捲過來的別項', run: async ({ page, d }) => {
+  const seen = []
+  for (const [strip, item, attr, on] of PUSH_STRIPS) {
+    await page.setViewportSize({ width: strip === 'film' ? 390 : 1200, height: 800 })
+    await page.evaluate((show) => window.__show(show), `push-${strip}`)
+    await page.waitForSelector(`[data-overflow-scroller] ${item}[${attr}="${on}"]`)
+    await d.settle()
+    const all = `[data-overflow-scroller] ${item}`
+    const under = (x, y) => page.evaluate(([q, x, y]) => [...document.querySelectorAll(q)].indexOf(document.elementFromPoint(x, y)?.closest(q)), [all, x, y])
+    const chosen = () => page.evaluate(([q, a, v]) => [...document.querySelectorAll(q)].findIndex((el) => el.getAttribute(a) === v), [all, attr, on])
+    const box = await page.locator('[data-overflow-scroller]').boundingBox(), y = box.y + box.height / 2
+    let x = box.x + box.width - 1
+    const from = await chosen()
+    while (x > box.x && (await under(x, y)) <= from) x -= 8
+    const want = await under(x, y)
+    await page.mouse.click(x, y)
+    await d.settle()
+    const now = await under(x, y)
+    if (want <= from || now === want || now < 0) throw new InstrumentError(`${strip}:點第 ${want + 1} 項之後滑鼠底下是第 ${now + 1} 項,情境沒造出來`)
+    await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 })
+    await d.settle()
+    seen.push([strip, want, now, await chosen()])
+  }
+  const wrong = seen.filter(([, want, , got]) => got !== want)
+  return [seen.length === 5 && !wrong.length, (wrong.length ? wrong : seen).map(([strip, want, now, got]) => `${strip} 點第 ${want + 1} 項、第二下落在第 ${now + 1} 項,選中第 ${got + 1} 項`).join('、')]
+} }
 const pushRow = (id, what, { wheel = 0, push, stays, hold, motion }) => ({ motion, id, group: 'push', show: 'push-tabs-scroll', what: `選中的被前面的推走:${what}`, run: async ({ page, d }) => {
   const seen = []
   for (const [strip, item, attr, on] of PUSH_STRIPS) {
@@ -2436,6 +2465,7 @@ const MOTION_ROWS = [
     return [after <= before + 0.5, `每格 ${before} 次 → ${after} 次`]
   } },
   pushRow('push-out', '推出去了 → 一次捲回中間(一般動態設定下也不滑),焦點不動', { push: 6, motion: 'no-preference' }),
+  twiceRow,
   pushRow('push-near', '推了一點、還整顆看得到 → 不動', { push: 1, stays: true }),
   pushRow('push-left-alone', '使用者自己捲走之後 → 不拉回來', { wheel: -900, push: 6, stays: true }),
   pushRow('push-held', '按住的時候 → 不捲', { push: 6, stays: true, hold: true }),
@@ -2503,6 +2533,7 @@ const MOTION_MUTANTS = [
   { id: 'hide-panel-once', group: 'hide', what: '修前:只在掛上時量一次,那時關著、沒有東西可量', file: 'components/AgentPanel/agent-panel.tsx', red: ['hide-panel-open'], apply: (s) => replaceOnce(s, /(ro\?\.disconnect\(\)[^\n]*\}\n[^\n]*\n {4}\}, \[)open\]\)/, '$1])') },
   { id: 'hide-mask-watch-now', group: 'hide', what: '在尺寸通知裡掛上的暗幕當場就開始看', file: 'lib/overlay-coexistence.ts', red: ['hide-mask'], apply: (s) => replaceOnce(s, /const watching = requestAnimationFrame\(\(\) => \{([^}]+)\}\)/, 'const watching = 0; {$1}') },
   { id: 'hide-dialog-mask-piles', group: 'hide', what: '當場重算時沒有取消已經排著的那一格', file: 'lib/overlay-coexistence.ts', red: ['hide-dialog-mask-rate'], apply: (s) => replaceOnce(s, /cancelAnimationFrame\(frame\); flushSync\(compute\)/, 'flushSync(compute)') },
+  { id: 'press-twice-reselects', group: 'press-twice', what: '連點的第二下照樣選(修前:選到捲過來的別項)', file: REVEAL_FILE, red: ['press-twice'], apply: (s) => replaceOnce(s, /e\.detail > 1 && item !== pressed/, 'false') },
   { id: 'push-unwatched', group: 'push', what: '修前:只看容器自己的尺寸', file: REVEAL_FILE, red: ['push-out', 'push-release', 'push-still-seen'], apply: (s) => replaceOnce(s, /watchChildSizes\(scroller\.firstElementChild \?\? scroller,/, "watchChildSizes(document.createElement('i'),") },
   { id: 'push-always', group: 'push', what: '一變寬就置中,不管看不看得到', file: REVEAL_FILE, red: ['push-near'], apply: (s) => replaceOnce(s, /if \(readable\(now\)\) last = now/, 'if (!last) last = now') },
   { id: 'push-grabs-back', group: 'push', what: '推出去就捲回來,不看是不是使用者捲走的', file: REVEAL_FILE, red: ['push-left-alone'], apply: (s) => replaceOnce(s, /if \(seen \|\| !userScrolledSinceReveal\)/, 'if (true)') },

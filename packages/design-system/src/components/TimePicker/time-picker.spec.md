@@ -159,6 +159,7 @@ Panel 展開後的 column picker 結構(12 小時制,例 zh-TW;24 小時語系�
 - 寬度見「Panel 寬度」。**不放「:」**;欄與欄之間一條 `border-divider` 直線(最後一欄沒有)
 - Scrollable list 用 **`<ScrollArea>`**(跨 OS 捲軸一致),不 raw `overflow-y-auto`
 - **Scroll-into-view**:mount = `behavior:'auto'`(避閃爍),後續 `value` 變更 = `behavior:'smooth'`(讓選取移動保持可追蹤;系統設「減少動態」時直接到位)。SSOT 在 `time-columns.tsx` `TimeColumn` useEffect
+- **連點只算一下**:選中的那一格會捲到中間,滑鼠底下就換成別格;連點的第二下以後不選,所以雙擊 08 就是 08。次數用瀏覽器給的(`MouseEvent.detail`)。依據:微軟設計指引,使用者可能以為要雙擊的,雙擊當成一次單擊(出處見 `../TreeView/tree-view.spec.md`「連點保護」)【AI 推導】。閘 `scripts/gates/browser/picker-open-invariant.mjs` time-twice
 - 每 item **`h-field-sm`(28px @ md / 32px @ lg)對齊 DatePicker date cell**(跨 picker 視覺一致)
 - Panel 容器高 `h-[216px]`(含 footer);扣掉 footer,可捲動的列高約 163px(@ md,約可見 5–6 個 item)
 

@@ -286,7 +286,8 @@ function TimeColumn({ values, selected, disabledSet, label, onSelect, withDivide
               // 點選後把 DOM 焦點還給 listbox:tabIndex=-1 的 button 被點時會拿到焦點,接著用方向鍵,
               // 瀏覽器會把 :focus-visible 的外描邊畫在**那顆停留的舊按鈕**上(游標其實已經走了)。
               // 焦點回到 listbox,框就跟著 aria-activedescendant 走;程式化 focus 不會觸發 :focus-visible(滑鼠模態)。
-              onClick={() => { onSelect(v); listRef.current?.focus({ preventScroll: true }) }}
+              // 連點的第二下以後不選(time-picker.spec.md「連點只算一下」):選了這一格會捲到中間,滑鼠底下換成別格
+              onClick={(e) => { if (e.detail < 2) onSelect(v); listRef.current?.focus({ preventScroll: true }) }}
               className={cn(
                 'w-full h-field-sm text-body tabular-nums',
                 'flex items-center justify-center',

@@ -8,6 +8,7 @@
  * @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#A11y 預設 「**正在收起的那一層不算**,這一下交給下一層,不等收起動畫播完」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「Esc 與點外面只關最上面那一層;關掉後焦點回到下一層裡打開它的那一顆」
  * @implements packages/design-system/src/components/Dialog/dialog.spec.md#疊層(對話框再開對話框) 「每一層各有自己的遮罩,底下的層點不到、讀屏也讀不到;整頁直到最後一層關掉才恢復捲動」
+ * @implements packages/design-system/src/components/Dialog/dialog.spec.md#A11y 預設 「**連點的後半段不算點外面**」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#`Esc` 一次只關最內層 「控件與頁面自己的處理照樣只收到一次;不收 `Esc` 的浮層(固定在角落的導覽卡片、產品自己寫的)不算一層」
  * @gate-contract
  *   保證: 欄位的彈出層(Select / 可搜尋的 Select / Combobox 兩種搜尋位置 / PeoplePicker 單選與多選 / DatePicker / TimePicker / DropdownMenu)
@@ -51,6 +52,8 @@
  *   E-<宿主>-<欄位>-esc-at-open  彈出層剛掛上、宿主那一層還沒重繪的那一刻按 Esc(BL-300;同一個工作裡派送,不靠時間)→ 只關彈出層、宿主不關
  *   O-<宿主>-<浮層>        最上面那一層剛打開、頁面還在忙的那一刻用**真的按鍵**按 Esc(BL-1396;檔尾原始碼段)→ 只關那一層,產品的 onEscapeKeyDown 每一下只收到一次;
  *                          -twice = 連按兩下剛好關兩層;O-dirty-* = 上一層當場拿掉後馬上再按一下,下面那層問「要放棄修改?」,關掉後焦點回到原來那一顆;O-next-key-kept = 重派的那一下被頁面擋下,不吃掉使用者的下一個按鍵。真的按鍵不能省:瀏覽器在兩個監聽之間會讓 React 更新畫面,同一下被上下兩層各處理一次只有這樣量得到
+ *   O-dbl-*                滑鼠連點打開對話框 / 側板 / 並存對話框:第二下落在剛蓋上來的遮罩上 → 不關,焦點還在裡面;關掉前先問的,在遮罩上連點 → 詢問留著;
+ *                          隔久一點再按同一個位置 = 新的一串 → 照舊關 [O-dbl-later 是對照];連點次數用瀏覽器給的(`mousedown` 的 `detail`),不靠時間
  *   E-closing-<浮層>       對話框裡的那一層正在收起(收起動畫還在播,同一個工作裡派送,不靠時間)的那一刻按 Esc → 對話框關,不被正在收起的那一層吃掉;
  *                          submenu-all = 在子選單選一項,兩層選單一起在收;submenu = 只有子選單在收 → 關上一層選單、對話框留著 [E-closing 是對照]
  *   E-gone-<浮層>          同上,但減少動態:那一層沒有收起動畫、當下卸掉,下面那一層要等下一次重繪才開始聽 → 這一下仍要關到對話框
@@ -1622,7 +1625,14 @@ const Dirty = ({ children }: any) => { const [asking, setAsking] = React.useStat
 const Gone = () => { const [open, setOpen] = React.useState(false); return <><button data-open="確認" onClick={() => setOpen(true)}>刪除</button>{open && <Dialog open onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>刪除這一筆?</DialogTitle></DialogHeader><DialogBody>刪除後無法復原。</DialogBody></DialogContent></Dialog>}</> }
 // 裡面的控件宣告「這一下 Esc 我會用掉」、實際上沒有用 → 守門會把同一下重派一次
 const Unclaimed = () => <div onKeyDown={(e) => w.__heard.push(e.key)}><Dialog open><DialogContent><DialogHeader><DialogTitle>編輯任務</DialogTitle></DialogHeader><DialogBody><div data-escape-layer="subtree"><input data-open="欄位" aria-label="標題" /></div></DialogBody></DialogContent></Dialog></div>
+const Opener = ({ at, children }: any) => { const [open, setOpen] = React.useState(false); return <><button data-open="開" style={at && { position: 'fixed', ...at }} onClick={() => setOpen(true)}>新增事件</button>{children(open, setOpen)}</> }
+const Aside = ({ children }: any) => { const keep = React.useRef<HTMLDivElement>(null); return <><div ref={keep}><button>AI 助理</button></div>{children(() => [keep.current!])}</> }
 const SCENES: any = {
+  'dbl-dialog': <Opener>{(open: any, setOpen: any) => <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>新增事件</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Opener>,
+  'dbl-under': <Opener at={{ left: 560, top: 180, width: 80, height: 440 }}>{(open: any, setOpen: any) => <Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>新增事件</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /><p style={{ height: 400 }}>說明</p></DialogBody></DialogContent></Dialog>}</Opener>,
+  'dbl-sheet': <Opener>{(open: any, setOpen: any) => <Sheet open={open} onOpenChange={setOpen}><SheetContent><SheetHeader><SheetTitle>任務</SheetTitle></SheetHeader><SheetBody><input aria-label="標題" /></SheetBody></SheetContent></Sheet>}</Opener>,
+  'dbl-coexist': <Aside>{(keep: any) => <Opener>{(open: any, setOpen: any) => <Dialog open={open} onOpenChange={setOpen} persistentElements={keep}><DialogContent><DialogHeader><DialogTitle>新增事件</DialogTitle></DialogHeader><DialogBody><input aria-label="標題" /></DialogBody></DialogContent></Dialog>}</Opener>}</Aside>,
+  'dbl-dirty': <Dirty>標題</Dirty>,
   unclaimed: <Unclaimed />, 'dirty-menu': <Dirty><Menu /></Dirty>, 'dirty-gone': <Dirty><Gone /></Dirty>,
   'dialog-code-popover': <Box><ByCode>{(open: any, setOpen: any) => <Popover open={open} onOpenChange={setOpen}><PopoverTrigger asChild><button>篩選</button></PopoverTrigger><PopoverContent onEscapeKeyDown={hear('面板')}>負責人</PopoverContent></Popover>}</ByCode></Box>,
   menu: <Menu />, 'dialog-menu': <Box><Menu /></Box>, 'sheet-menu': <Side><Menu /></Side>, 'popover-menu': <Panel><Menu /></Panel>,
@@ -1702,7 +1712,32 @@ const focusRow = (id, scene, what, opener, label, motion) => ({
     return [at === label, `焦點在「${at}」`]
   },
 })
+/** 在 at 按一下,停一會兒再按同一個位置;again = 第二下瀏覽器給的連點次數(2 = 連點、1 = 隔久了的另一下)→ 剩 want 層;inside = 焦點還在最上面那一層原本的落點(有欄位 = 欄位) */
+const dblRow = (id, scene, what, want, { again = 2, inside = true } = {}) => ({
+  id, group: 'dbl', show: scene, motion: 'no-preference', what,
+  run: async ({ page, d }) => {
+    // 從按鈕打開;已經開著的(關掉前先問)按遮罩左上角
+    const at = await page.evaluate(() => { const r = document.querySelector('[data-open="開"]')?.getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : [20, 20] })
+    const before = await page.evaluate(() => window.__openCount())
+    await page.mouse.move(...at)
+    await page.mouse.down(); await page.mouse.up()
+    await page.waitForFunction((n) => window.__openCount() > n, before, { timeout: WAIT_CAP_MS })
+    await d.settle()
+    await page.mouse.down({ clickCount: again }); await page.mouse.up({ clickCount: again })
+    await page.waitForFunction((n) => window.__openCount() <= n, before, { timeout: CLOSE_GRACE_MS }).catch(() => {})
+    await d.settle()
+    const got = await page.evaluate(() => ({ left: window.__openCount(), inside: [...document.querySelectorAll('[role="dialog"][data-state="open"]')].at(-1)?.contains(document.activeElement) ?? false, field: document.activeElement.matches('input'), has: Boolean(document.querySelector('[role="dialog"] input')) }))
+    const kept = got.inside && (!got.has || got.field)
+    return [got.left === want && (!inside || kept), `剩 ${got.left} 層(要 ${want})${inside ? `,焦點${kept ? '在' : '不在'}原本的落點` : ''}`]
+  },
+})
 const OPEN_ROWS = [
+  dblRow('O-dbl-dialog', 'dbl-dialog', '連點按鈕打開對話框 → 對話框不關,焦點在標題欄', 1),
+  dblRow('O-dbl-under', 'dbl-under', '連點的按鈕剛好在對話框底下,第二下落在對話框的空白處 → 焦點還在標題欄', 1),
+  dblRow('O-dbl-sheet', 'dbl-sheet', '連點按鈕打開側板 → 側板不關,焦點在標題欄', 1),
+  dblRow('O-dbl-coexist', 'dbl-coexist', '連點按鈕打開並存對話框 → 對話框不關', 1, { inside: false }),
+  dblRow('O-dbl-dirty', 'dbl-dirty', '關掉前先問的對話框,在遮罩上連點 → 詢問留著,焦點在詢問裡', 2),
+  dblRow('O-dbl-later', 'dbl-dialog', '打開之後隔一陣子再按同一個位置 → 照舊關', 0, { again: 1, inside: false }),
   { id: 'O-next-key-kept', group: 'next', show: 'unclaimed', motion: 'no-preference', what: '頁面自己在 window 擋下重派的那一下 Esc → 使用者接著打的字,產品的鍵盤處理照樣收得到',
     run: async ({ page, d }) => {
       await page.evaluate(() => {
@@ -1740,7 +1775,16 @@ const OPEN_ROWS = [
   openRow('O-dialog-date', 'dialog-date', '對話框裡的日期剛打開就按 Esc', ['欄位'], []),
 ]
 const NOT_REJUDGED = (({ file, apply }) => ({ file, apply }))(MUTANTS.find((m) => m.id === 'esc-layers-not-rejudged'))
+const STRAY = /strayRepeat = event\.detail > 1 && event\.target !== runStart \? event\.target : null/
 const OPEN_MUTANTS = [
+  { id: 'dbl-not-known', group: 'dbl', what: '不認連點的後半段(修前:第二下落在遮罩上就關掉剛打開的)', file: 'lib/overlay-modal-mask.ts', red: ['O-dbl-dialog', 'O-dbl-under', 'O-dbl-sheet', 'O-dbl-coexist', 'O-dbl-dirty'],
+    apply: (src) => replaceOnce(src, STRAY, 'strayRepeat = null') },
+  { id: 'dbl-every-press', group: 'dbl', what: '不看連點次數,換了東西按的那一下都當成連點的後半段(打開之後按遮罩的第一下關不掉)', file: 'lib/overlay-modal-mask.ts', red: ['O-dbl-later'],
+    apply: (src) => replaceOnce(replaceOnce(src, /if \(event\.detail <= 1\) runStart/, 'if (!(runStart as Node | null)?.isConnected) runStart'), /strayRepeat = event\.detail > 1 && /, 'strayRepeat = ') },
+  { id: 'dbl-focus-lost', group: 'dbl', what: '沒關,但焦點照瀏覽器預設離開對話框(接著打的字全丟)', file: 'lib/overlay-modal-mask.ts', red: ['O-dbl-dialog', 'O-dbl-under', 'O-dbl-sheet', 'O-dbl-dirty'],
+    apply: (src) => replaceOnce(src, /layer\.contains\(runStart\)\)\) event\.preventDefault\(\)/, 'layer.contains(runStart))) void 0') },
+  { id: 'dbl-coexist-missed', group: 'dbl', what: '沒有遮罩標記的那幾種(並存、非 modal)不認連點', file: 'lib/toast-focus.ts', red: ['O-dbl-coexist'],
+    apply: (src) => replaceOnce(src, /\n {4}if \(isStrayRepeat\(event\.detail\.originalEvent\)\) return event\.preventDefault\(\)/, '') },
   { id: 'open-layers-not-rejudged', group: 'open', what: 'Esc 交給各層之前不請它們重判誰是最上層(修前:剛打開那一刻上下兩層同時在聽)', ...NOT_REJUDGED, red: OPEN_ROWS.filter((row) => row.group === 'open').map((row) => row.id) },
   { id: 'open-next-key-eaten', group: 'next', what: '只給浮層的那支一次性監聽不認是不是同一下', file: 'lib/overlay-escape.ts', red: ['O-next-key-kept'],
     apply: (src) => replaceOnce(src, /if \(again === event\) again\.stopPropagation\(\)/, 'again.stopPropagation()') },

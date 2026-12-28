@@ -28,6 +28,12 @@
  * 本檔只管指標(點得到、滑過暫停、點了不關 modal);鍵盤焦點那一件(modal 開著時 Alt+T 進得了 Toast)由 `lib/toast-focus.ts` `letKeyboardReachToastOverModal` 做;
  * 不被 `aria-hidden` 那一件,sonner 的 `<section aria-live>` 本來就被 Radix 用的 `aria-hidden` 套件略過(1.2.6 `dist/es2015/index.js`「we should not hide aria-live elements」)。
  *
+ * ── 連點的後半段不算「點外面」(2026-12-28)──────────────────────────
+ * 雙擊打開對話框的東西(行事曆的一天、一列、一顆鈕):第一下打開,第二下落在剛蓋上來的遮罩上 —— 修前被當成點外面,對話框閃一下就關,
+ * 接著打的字全丟。判準用瀏覽器自己的連點次數(`mousedown` 的 `detail`,含系統設定的時間與位置),不自訂毫秒:這一下是連點的第二下以後、
+ * 而那一串的第一下按在別的東西上 → 不關,焦點也不離開對話框。隔久一點或換位置再按 = 新的一串,照舊關;從這張遮罩上開始的連點也照舊關。
+ * 只管滑鼠:觸控的連點次數各家瀏覽器給的不一樣,照舊。規則與各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。
+ *
  * 使用者:`components/Dialog/dialog.tsx`(DialogOverlay / DialogContent)、`components/Sheet/sheet.tsx`(SheetOverlay / SheetContent)、
  * `components/FileViewer/file-viewer.tsx`(一般 modal 的遮罩與本體)。並存(`persistentElements`)走非 modal、沒有這個遮罩,不經這裡。
  * 沒有遮罩的非 modal Dialog / Sheet / FileViewer(並存、`modal={false}`)上「點通知不算點外面」由 `lib/toast-focus.ts` `withToastInteraction` 接。
@@ -53,12 +59,39 @@ export function pressedAboveModalMask(event: Event): boolean {
   return target.ownerDocument.elementsFromPoint?.(clientX, clientY).some((el) => el.hasAttribute(MODAL_MASK_ATTR))
 }
 
+/** 目前這一串連點的第一下按在哪 */
+let runStart: EventTarget | null = null
+/** 目前這一下是連點的後半段、而且落在跟第一下不同的東西上:它按在哪(不是 → null) */
+let strayRepeat: EventTarget | null = null
+
+function onMouseDown(event: MouseEvent) {
+  if (event.detail <= 1) runStart = event.target
+  strayRepeat = event.detail > 1 && event.target !== runStart ? event.target : null
+  // 焦點留在剛打開的那一層原本落點:這一下落在它的遮罩(焦點會掉到 body)或它自己的空白處(會移到外框)都不搬;第一下就在同一層裡的照瀏覽器預設
+  const layer = strayRepeat instanceof Element && strayRepeat.closest(`[${MODAL_MASK_ATTR}],[data-coexistence-mask],[role="dialog"]`)
+  if (layer && !(runStart instanceof Node && layer.contains(runStart))) event.preventDefault()
+}
+// 模組載入即掛:第一下按下時對話框還沒掛上,等它掛上才聽就漏掉了(同 hooks/use-input-modality.ts)
+if (typeof window !== 'undefined') window.addEventListener('mousedown', onMouseDown, { capture: true })
+
+/**
+ * 這個框外事件是連點的後半段(第一下按在別的東西上)→ 不算點外面。只在「點外面」的處理裡問:
+ * 左鍵的點外面 Radix 等到 click 才問(`@radix-ui/react-dialog` 1.3 `deferPointerDownOutside`),那時這一下的 mousedown 已經來過。
+ */
+export const isStrayRepeat = (event: Event): boolean =>
+  event.type === 'pointerdown' && (event as PointerEvent).pointerType === 'mouse' && (event as PointerEvent).button === 0 && event.target === strayRepeat
+
 type OutsidePressEvent = CustomEvent<{ originalEvent: PointerEvent }>
 
-/** 接 modal 內容的 `onPointerDownOutside`:使用端的先跑;沒擋、而且按在畫在遮罩上面的東西 → 不關 */
+/**
+ * 接 modal 內容的 `onPointerDownOutside`:連點的後半段 → 不關,也不交給使用端(那不是「點外面」);
+ * 其餘使用端的先跑;沒擋、而且按在畫在遮罩上面的東西 → 不關。
+ */
 export function withModalMaskOutsidePress(handler: ((event: OutsidePressEvent) => void) | undefined) {
   return (event: OutsidePressEvent) => {
+    const press = event.detail.originalEvent
+    if (isStrayRepeat(press)) return event.preventDefault()
     handler?.(event)
-    if (!event.defaultPrevented && pressedAboveModalMask(event.detail.originalEvent)) event.preventDefault()
+    if (!event.defaultPrevented && pressedAboveModalMask(press)) event.preventDefault()
   }
 }

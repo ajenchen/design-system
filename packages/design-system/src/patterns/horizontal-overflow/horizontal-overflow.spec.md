@@ -120,6 +120,7 @@ scope: "utility primitives module (use-overflow-items hooks: useScrollEdges + us
 - **置中與夾住**:目標捲動量 = 項目中心 − 可視寬 / 2,夾在 `[0, scrollWidth − clientWidth]`。夾住時項目落在靠那一端的半邊,該端沒有箭頭與淡出,因此仍完整可讀。
 - **遮擋**:置中時項目兩側各留出 `reserveArrowWidth + FADE_WIDTH`(scroll 模式 = 箭頭實際寬 + 16,md 44px、lg 48px;menu 模式 16px)以外的空間就完整可讀;項目比「可視寬 − 兩側遮擋」還寬時改把開頭對齊左側可讀邊(【AI 推導】邊界保護:置中會兩頭都被切,對齊開頭至少讀得到標籤開頭;DS 內目前沒有這麼寬的項目)。
 - **`prefers-reduced-motion: reduce`**:smooth 一律改瞬間。
+- **連點只算一下**:點到的那一項捲去中間,滑鼠底下就換成別項;連點的第二下以後落在別項上 → 不選它,焦點也不搬(同一項連點照舊)。次數用瀏覽器給的(`MouseEvent.detail`),鍵盤與 ⌄ 選單不受影響。理由與出處同 `../../components/TimePicker/time-picker.spec.md`「連點只算一下」【AI 推導】。
 - **只捲這個容器**(`scrollTo`),不用 `scrollIntoView`(後者會連帶捲動頁面與其他可捲動的祖先)。祖先在做縮放動畫(Dialog / FileViewer 進場)時,量到的寬度先換回版面像素再算。
 - **消費者宣告**:Chip `[data-slot="chip"]` + `data-state=on`;Tabs `[role="tab"]` + `aria-selected=true`;FileViewer 縮圖列 `[data-thumb-index]` + `aria-current=true`。項目沒有「選中」就不傳 `selectedAttribute`,只跟鍵盤焦點:篩選面板窄到要左右捲時,停到的控件沒有看得完整才捲進來(`../../components/DataTable/data-table.spec.md`「工具面板的寬度」)【AI 推導 2026-12-27】。`reserveArrowWidth` 與同一排 `buildFadeMask` 傳的值相同。
 - **閘**:`scripts/gates/browser/overflow-reveal-selected-invariant.mjs`(`npm run test:overflow-reveal-selected`)—— 五排 × 點半露的項目 / 方向鍵 / ⌄ 選單 / 縮放 / 被前面的推出去,剛動到的那一項中心在容器中心 ±2px(兩端夾住另判)且完整可讀;掛載那一次、新加入的已選項目、「捲過不搶回」用閘自己的夾具頁量。量測時機、自備幾何、對照組寫在該檔檔頭。

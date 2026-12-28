@@ -316,6 +316,16 @@ export function useRevealSelected<T extends HTMLElement>(
     if (whileHidden) { anchor = whileHidden; last = undefined; userScrolledSinceReveal = false }
     if (attrName) mo.observe(scroller, { attributes: true, attributeFilter: [attrName], subtree: true, childList: true })
 
+    // 連點只算一下(horizontal-overflow.spec.md「選到就露出來」):第一下把那一項捲走了,第二下底下已經是別項 → 不算點它
+    let pressed: Element | null = null
+    const onlyOnce = (e: MouseEvent) => {
+      const item = (e.target as Element).closest(itemSelector)
+      if (e.detail > 1 && item !== pressed) { e.preventDefault(); e.stopPropagation() }
+      else if (e.type === 'mousedown') pressed = item
+    }
+    const presses = attrName ? ['mousedown', 'click'] as const : []
+    presses.forEach((type) => scroller.addEventListener(type, onlyOnce, true))
+
     // 2. 鍵盤焦點移到項目上。滑鼠按著的那一下不算:點輸入框瀏覽器也判 :focus-visible
     const page = scroller.ownerDocument
     const onFocusIn = (e: FocusEvent) => {
@@ -362,6 +372,7 @@ export function useRevealSelected<T extends HTMLElement>(
       mo.disconnect()
       stopSizes()
       stopWaiting()
+      presses.forEach((type) => scroller.removeEventListener(type, onlyOnce, true))
       scroller.removeEventListener('focusin', onFocusIn)
       scroller.removeEventListener('wheel', markUserScroll)
       scroller.removeEventListener('touchstart', markUserScroll)

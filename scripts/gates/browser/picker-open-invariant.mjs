@@ -3,10 +3,12 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#單選 vs 多選 「打開之後才出現的,出現時反白補放到它、捲到看得見」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#選值控件的狀態 API 共同理由(Dim 26) 「用滑鼠、鍵盤或打字打開都通知一次,收起也一次;沒有真的開關就不通知」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#欄位內搜尋框的寬度 「欄位內搜尋框的最小寬 = **打的字的寬 + 插入點**,空的時候只剩插入點」
+ * @implements packages/design-system/src/components/TimePicker/time-picker.spec.md#Spacing + 結構(2026-04-21 canonical,2026-04-21 window width 修正) 「**連點只算一下**」
  * @gate-contract
  *   保證: 有浮層的欄位打開之後的樣子與通知。
  *        單選清單已選的那一項打開之後才出現(late-*:選項晚到、先到一部分、打開才重抓、值晚到):Enter / 空白 / Tab 都不改值、那一列看得見;使用者搬過反白、滑過選項、打過字就照他的。
  *        有浮層的欄位的開關通知(told-*:Select、Combobox、PeoplePicker、DatePicker、TimePicker):點、Enter、空白、↓、打字打開各恰一次「開」,Esc、選完、清除 × 收起各恰一次「關」,關著再按 Esc 不通知;日期、時間欄放在對話框裡,關著按 Esc 關的是對話框(told-*-dialog)。
+ *        時間清單連點一格(time-twice):第一下選中的那一格捲到中間,第二下落在別格上也不改選。
  *        Combobox 換行又在欄位內搜尋(wrap-caret):標籤剛好佔滿最後一列時,點進去看得到插入點(染紅後數像素),欄位高與不可搜尋時相同(不多一列)。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
@@ -59,8 +61,10 @@ const Late = ({ start = 0, value = 'v3', late = false, refetch = false, Kind = S
 }
 const DateField = () => <DatePicker aria-label="到貨日" value="2026-12-20" onChange={() => {}} onOpenChange={told} />
 const TimeField = () => <TimePicker aria-label="到貨時間" value="10:30" onChange={() => {}} onOpenChange={told} />
+const TimeTwice = () => { const [now, setNow] = React.useState('10:30'); return <><div data-now={now} /><TimePicker aria-label="到貨時間" value={now} onChange={(next: any) => setNow(next)} /></> }
 const InDialog = ({ children }: any) => <Dialog defaultOpen><DialogContent><DialogHeader><DialogTitle>修改出貨單</DialogTitle></DialogHeader><DialogBody>{children}</DialogBody></DialogContent></Dialog>
 const CASES: Record<string, () => any> = {
+  'time-twice': () => <TimeTwice />,
   'told-date': () => <DateField />, 'told-time': () => <TimeField />, 'told-date-dialog': () => <InDialog><DateField /></InDialog>, 'told-time-dialog': () => <InDialog><TimeField /></InDialog>,
   all: () => <Late />, part: () => <Late start={2} />, 'part-search': () => <Late start={2} searchable />, refetch: () => <Late start={5} refetch searchable />, value: () => <Late start={0} late />,
   person: () => <Late Kind={PeoplePicker} />, far: () => <Late value="v40" virtualScroll />,
@@ -148,6 +152,21 @@ const caretRow = { id: 'wrap-caret', group: 'wrap-caret', show: 'caret-md-1-sear
   }
   return [heights.length === 6 && wrong.length === 0, wrong.length ? wrong.join('、') : `6 種都看得到,高 ${heights.join('/')}`]
 } }
+/** 連點「時」清單裡的 08:第二下的連點次數照瀏覽器給 2;落在別格上才算造出情境 */
+const timeTwiceRow = { id: 'time-twice', group: 'time-twice', show: 'time-twice', what: '時間清單連點 08 → 就是 08,不會選到捲過來的那一格', run: async ({ page, d }) => {
+  await page.click(FIELD)
+  await d.settle()
+  const at = await page.locator('[role="listbox"] >> nth=0 >> [role="option"]').filter({ hasText: /^08$/ }).boundingBox()
+  const point = [at.x + at.width / 2, at.y + at.height / 2]
+  await page.mouse.click(...point)
+  await d.settle()
+  const under = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.textContent, point)
+  if (under === '08') throw new InstrumentError('第一下之後滑鼠底下還是 08,清單沒有捲,情境沒造出來')
+  await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 })
+  await d.settle()
+  const now = await page.getAttribute('[data-now]', 'data-now')
+  return [now === '08:30', `第二下落在 ${under},值 ${now}(要 08:30)`]
+} }
 const KEEPS = ['v3', 'v3']
 process.exitCode = await runSourceRows({
   name: 'menu-open', harness: MENU_HARNESS, selftest: SELFTEST, lanes: LANES, launch,
@@ -172,9 +191,11 @@ process.exitCode = await runSourceRows({
     toldRow('told-time', ['點', 'Enter', ' ', 'ArrowDown'], [], 'TimePicker 的開關通知'),
     toldInDialogRow('told-date-dialog', '對話框裡的 DatePicker 關著按 Esc → 關對話框、欄位不通知'),
     toldInDialogRow('told-time-dialog', '對話框裡的 TimePicker 關著按 Esc → 關對話框、欄位不通知'),
-    caretRow,
+    caretRow, timeTwiceRow,
   ],
   mutants: [
+    { id: 'time-twice-reselects', group: 'time-twice', what: '連點的第二下照樣選(修前:選到捲過來的那一格)', file: 'components/TimePicker/time-columns.tsx', red: ['time-twice'],
+      apply: (s) => replaceOnce(s, /if \(e\.detail < 2\) onSelect\(v\)/, 'onSelect(v)') },
     { id: 'late-selected-ignored', group: 'late-selected', what: '已選的那一項晚到時反白留在第一項(修前)', file: 'components/SelectMenu/select-menu.tsx', red: ['late-enter', 'late-space', 'late-tab', 'late-refetch', 'late-value', 'late-person', 'late-far', 'late-emptied', 'late-key-on-empty'],
       apply: (s) => replaceOnce(s, /value=\{lateSelected\.value\}/, '') },
     { id: 'late-over-moved', group: 'late-selected', what: '使用者搬過反白照樣補放', file: 'components/SelectMenu/select-menu-keyboard.ts', red: ['late-moved', 'late-hover'],
