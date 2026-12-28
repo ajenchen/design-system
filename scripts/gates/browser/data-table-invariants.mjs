@@ -435,13 +435,13 @@ const firstHalf = async () => {
   record('S1', '骨架底不用漸層 / 底圖畫(函式體沒有 gradient、backgroundImage)', !painted, painted ? `發現 ${painted[0]}` : '')
   record('S1', '骨架底的色條與列底線是虛線的實段(函式體有 strokeDasharray)', body.includes('strokeDasharray'))
   record('S1', "列底線的線寬 = 帶寬(函式體有 strokeWidth: '100cqw',帶宣告 containerType: 'inline-size')",
-    body.includes("strokeWidth: '100cqw'") && /data-row-shell-band=\{band\.key\}[\s\S]{0,400}containerType: 'inline-size'/u.test(src),
+    body.includes("strokeWidth: '100cqw'") && /data-row-shell-band=\{key\}[\s\S]{0,400}containerType: 'inline-size'/u.test(src),
     "缺 strokeWidth: '100cqw',或 [data-row-shell-band] 那個元素沒有宣告 containerType: 'inline-size'")
   // 結構(2026-12-19,BL-731;data-table.tsx 骨架底檔頭「結構上有三件事不能改」第 1 點):一帶只有一個 <svg>、線自己不帶 transform,
   // 隨格內距 token 變的位移只放在群組上(2026-12-20 起每種對齊一組:靠左 / 置右 / 系統欄有位移,置中沒有)。每條線各帶一個 transform、
   // 或每欄一個 <svg>,畫面一樣,但大步距捲動時每隔幾步整帶重畫(同機逐步量:每趟重畫的磚數是這個結構的兩倍多,證據「4-14」)。
   // 「一帶只有一個 <svg>」字串檢查分不出來,由下方 S1(畫面)量 DOM。
-  const bandMarkup = (src.match(/data-row-shell-band=\{band\.key\}[\s\S]*?<\/svg>/u) ?? [''])[0]
+  const bandMarkup = (src.match(/data-row-shell-band=\{key\}[\s\S]*?<\/svg>/u) ?? [''])[0]
   const lineTags = bandMarkup.match(/<line\b[^>]*>/gu) ?? []
   const shifts = body.match(/transform:/gu) ?? []
   const shiftGroups = ['data-left', 'system', 'data-right', 'short-left', 'short-right'].filter((k) => new RegExp(`\\['${k}', (?:'[^']+'|\`[^\`]+\`)\\]`, 'u').test(body))
