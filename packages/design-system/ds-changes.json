@@ -2768,6 +2768,7 @@
         {"paths":["packages/design-system/src/lib/overlay-description.ts"],"backlog":["BL-1450"],"reason":"DS 內部小檔(@internal):登記說明文字的那一步改成伺服器端先畫時不警告的寫法,對話框與側板的讀屏說明不變。"},
         {"paths":["packages/design-system/src/hooks/effects.ts"],"exports":["./hooks/effects","useLatest","useLayoutEffect"],"backlog":["BL-1450"],"reason":"useLatest(事件要讀的最新值,畫面換上時才寫)與 useLayoutEffect(伺服器端先畫時不跑也不警告的那一支)是 DS 內部用的(@internal):`./hooks/effects` 子路徑看得到,根出口不匯出。產品不需要用它。"},
         {"paths":["packages/design-system/src/lib/roving-group-entry.ts"],"backlog":["BL-1450"],"reason":"DS 內部小檔(@internal),產品拿不到:用鍵盤走進、走出一整組時停在哪一顆。"},
+        {"paths":["packages/design-system/src/lib/half-width.ts"],"backlog":["BL-1434"],"reason":"DS 內部小檔(@internal),產品拿不到:讀使用者打的數字、日期前,全形換半形。"},
         {"exports":["isPointerStill"],"backlog":["BL-1450"],"reason":"hooks/use-input-modality.ts 新增的內部判斷(滑鼠離開某一項的那一下,滑鼠其實沒動、是內容在它底下動),只給下拉選單用,讓左側的子選單變寬時不自己關掉;`./hooks/use-input-modality` 子路徑看得到、根出口不匯出(@internal)。產品不需要用它。"}
       ],
       "productAwaiting": [
