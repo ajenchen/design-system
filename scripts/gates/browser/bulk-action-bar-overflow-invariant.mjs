@@ -1236,7 +1236,7 @@ const MUTANTS = [
   { id: 'outer-unseen', what: '外層換了 class 照用記著的寬', file: HOOK, apply: (s) => replaceOnce(s, /if \(changed && used\.current\) used\.current\.still = null/, ''), redWhen: (id) => id === 'drag-outer' },
   { id: 'query-unseen', what: '放在容器查詢裡照用記著的寬', file: HOOK, apply: (s) => replaceOnce(s, / && !inQueryContainer\(container\)/, ''), redWhen: (id) => id === 'drag-outer' },
   { id: 'never-settles', what: '停手之後不再重量', file: HOOK, apply: (s) => replaceOnce(s, /settled = window\.setTimeout\(measure, SETTLED_MS\)/, ''), redWhen: (id) => id === 'drag-outer' },
-  { id: 'settles-too-soon', what: '停手的時間短過一步,手還在動就攤開重量', file: HOOK, apply: (s) => replaceOnce(s, /const SETTLED_MS = 150/, 'const SETTLED_MS = 10'), redWhen: (id) => id === 'drag-steady' },
+  { id: 'settles-too-soon', what: '停手的時間短過一步,手還在動就攤開重量', file: HOOK, apply: (s) => replaceOnce(s, /(?<=const SETTLED_MS = )150/, '10'), redWhen: (id) => id === 'drag-steady' },
   { id: 'no-watch', what: '沒註冊的子項變寬不重量', file: HOOK, apply: (s) => replaceOnce(s, /watch\(asIs, registered\)/, ''), redWhen: (id) => id === 'count-grows' },
   { id: 'away-keeps-width', what: '藏著、擠到寬 0 時留著舊的寬,回到同一個寬就不重量', file: HOOK, apply: (s) => replaceOnce(s, /(if \(contentW <= 0 && [^\n]+?\) \{) used\.current = null; /, '$1 '), redWhen: (id) => id === 'away' },
   { id: 'hug-shrinks', what: '收了就跟外層少要一點寬(0.1.0-beta.168 修前)', file: HOOK, apply: (s) => replaceOnce(s, /pad\(room\)/, 'pad(0)'), redWhen: (id) => ['hug-back', 'icon-hug'].includes(id) },
