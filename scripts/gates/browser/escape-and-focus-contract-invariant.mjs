@@ -2533,7 +2533,7 @@ const MUTANTS = [
     what: '按在哪裡只看按到的那一項現在還在不在這一層裡(選了就從清單移走的那一項已經不在 → 當成按在外面,焦點停在對話框外框)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-select-pick-in-dialog'],
-    apply: (src) => replaceOnce(src, /byPointer && \(pressedIn\(surface\) \|\|/, 'byPointer && ((last.target instanceof Node && !!surface?.contains(last.target)) ||'),
+    apply: (src) => replaceOnce(src, /\(\[surface, opener, target, strandedIn\]\.some\(pressedIn\)/, '((last.target instanceof Node && !!surface?.contains(last.target)) || [opener, target, strandedIn].some(pressedIn)'),
   },
   {
     id: 'return-focus-defer-parked',
@@ -3580,7 +3580,7 @@ const MUTANTS = [
     what: '打開選單的那一顆跟著被移除時,按它那一下當成按在外面(滑鼠打開分頁的「⋯」,還沒選那個分頁就被資料拿掉 → 焦點掉到頁面本身、內容空白)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-tab-removed'],
-    apply: (src) => replaceOnce(src, / \|\| pressedIn\(opener\)/, ''),
+    apply: (src) => replaceOnce(src, /\[surface, opener, target, strandedIn\]/, '[surface, target, strandedIn]'),
   },
   {
     id: 'tab-action-unowned',
