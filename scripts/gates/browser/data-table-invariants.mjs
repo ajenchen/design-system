@@ -126,8 +126,8 @@ process.on('uncaughtException', (error) => {
 // **不要讓 Playwright 藏捲軸**(2026-09-05 稽核 2-17 / 3-03 / 1-07 / 2-16 / 2-08 的共同根因):
 // headless 啟動時 Playwright 預設無條件帶 `--hide-scrollbars`
 // (node_modules/playwright-core/lib/server/chromium/chromium.js:288-291,playwright-core 1.59.1),
-// Blink 因此一條捲軸都不建 → gutter 恆 0 → 本檔所有「捲軸佔版面」分支(裝飾軌道 I17a/b、讓位帶 I13b、
-// thin 捲軸 I17e)在 CI 從沒被走到,把修法整段還原也全綠。拿掉這個預設參數後 Linux headless Chromium
+// Blink 因此一條捲軸都不建 → gutter 恆 0 → 本檔所有「捲軸佔版面」分支(水平捲軸的位置 I17a/b、讓位帶 I13b、
+// 捲軸寬 I17e)在 CI 從沒被走到,把修法整段還原也全綠。拿掉這個預設參數後 Linux headless Chromium
 // 就畫 classic 捲軸:Aura 主題預設 15px,`scrollbar-width: thin` 取 2/3 → 10px
 // (chromium/src `third_party/blink/renderer/core/scroll/scrollbar_theme_aura.cc`
 //  `kThinProportion = 2.f / 3.f`、`ScrollbarThickness()`)。
@@ -4285,24 +4285,21 @@ sentinelReport.forEach((r, i) => {
 
 /* ── I17:捲軸帶與釘選欄滾輪(2026-09-05)────────────────────────────────────────
  * 兩個都是實測抓到、而且都是「看起來有做、其實沒作用」的那一類:
- *   (a) 裝飾軌道原本掛在釘選面板**裡面** → `absolute; bottom:0` 解析到 padding box,而讓位用的
- *       border 在 padding box 外面 → 軌道畫在真捲軸上方 11px;面板又是捲動盒 → 一捲就飄。
- *       搬到不裁切也不捲動的外層之後兩個成因同時消失。
+ *   (a) 水平捲軸是表身下方一整條原生捲動元素,跨過釘選區;掛進會捲動的盒子裡,一捲就跟著跑掉。
  *   (b) 釘選欄是 `overflow:hidden`,滾輪事件在它身上什麼都不會發生 → 使用者把游標放在
  *       SKU / 名稱 / ⋮ 上滾輪,表格完全不動。轉發到 center body。
- * 滾輪那半(I17c/d)不依賴真捲軸;**軌道那半(I17a/b)需要 classic 捲軸環境** —— Playwright headless 預設
- * `--hide-scrollbars` 會讓 gutter 恆 0、軌道不渲染,先前這裡只印一行 ⏭ 靜默跳過,CI 從沒真的斷言過
+ * 滾輪那半(I17c/d)不依賴真捲軸;**捲軸那半(I17a/b/e)需要 classic 捲軸環境** —— Playwright headless 預設
+ * `--hide-scrollbars` 會讓 gutter 恆 0,先前這裡只印一行 ⏭ 靜默跳過,CI 從沒真的斷言過
  * (2026-09-05 稽核 2-17 / 3-03)。啟動處已拿掉該參數,CI 一定走得到;gutter = 0 只剩本機 overlay 捲軸機器。
  * 2026-09-27(M37):gutter = 0 那三條原本 `record(…, true)` 記成**通過**(「沒驗」被算進 ✓ All N pass)—— 改記進獨立的
  * 「未驗」帳本(不進通過數、不進失敗數,結尾單獨印);而在必需瀏覽器的 lane(GOVERNANCE_BROWSER_REQUIRED=1,CI)量到 gutter 0
  * 就是儀器壞了(--hide-scrollbars 又回來了之類),以 INSTRUMENT-FAIL 紅。
- * 順帶守缺陷 H(I17e):center body 的捲軸必須是 `scrollbar-width: thin`、佔位 < 15px —— 把從未生效的
- * `::-webkit-scrollbar` 客製加回去、或改回 `auto`,這裡就紅(Chromium Aura:預設 15 × 2/3 = 10)。
+ * 順帶守捲軸寬(I17e):Chromium 走瀏覽器原生寬(`scrollbar-width: auto`、佔位 ≥ 15px);改成 `thin`(10px)這裡就紅。
  */
 await loadStory(`${BASE}/iframe.html?id=design-system-components-datatable-展示--pinned-columns&viewMode=story`, '[data-datatable-panel="left"]')
 const scrollUxReport = await page.evaluate(async () => {
   // 2026-12-13 BL-011 第 2 步:水平捲軸改成表身下方一整條原生代理捲動元素([data-datatable-hscroll-proxy]),
-  // 裝飾軌道退場。I17a/b/e 改量代理:它就在表身捲動盒下緣、寬 = 表身寬 − 直捲軸寬(跨過釘選區不分段)、捲動後不飄、
+  // I17a/b/e 量的就是它:在表身捲動盒下緣、寬 = 表身寬 − 直捲軸寬(跨過釘選區不分段)、捲動後不飄、
   // 捲軸在 Chromium 走原生且佔位 ≥ 15px。滾輪那半:直向在釘選欄上是瀏覽器原生捲動(三區同一個捲動盒),
   // 合成事件不會觸發原生捲動,改由下方 Node 端以真滑鼠滾輪量(I17c);Shift+滾輪橫向仍是元件的 wheel 監聽,合成事件量得到(I17d)。
   const nextFrames = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r)) }
@@ -4410,9 +4407,8 @@ scrollUxReport.forEach((r, i) => {
     record('I17a', `表 ${i + 1}:水平捲軸是表身下方一整條(緊貼捲動盒下緣、寬 = 表身寬 − 直捲軸寬,gutter ${r.gutter}px)`, r.troughs > 0 && r.aligned,
       `代理 ${r.troughs} 條,幾何 ${JSON.stringify(r.geom)}(分段 / 掛錯層會差一個釘選寬或 gutter 的高度)`)
     record('I17b', `表 ${i + 1}:捲動後水平捲軸不飄`, r.stable, '掛在會捲動的盒子裡就會跟著跑掉')
-    // 2026-09-08 撤回缺陷 H 的「thin」主張:user 實測 GitHub 上的 main(Chromium 原生 auto)在 Windows Chrome 正常,
-    // 本分支把 Chromium 也改成 thin + 自訂色後中間區兩條捲軸各半看不到(AD27)。現行 SSOT = data-table.css:
-    // Chromium/Safari 原生(auto/auto)、Firefox thin;中間捲動區與裝飾槽吃同一組規則。這裡跑在 Chromium,故驗 auto。
+    // 寬照瀏覽器預設(只有 Firefox 用 thin),正本 = data-table.css;這裡跑在 Chromium,故驗 auto。
+    // 改成 thin 又撤回的經過 → governance/planning/2026-09-06-focus-and-drag-remediation.md「AD27」。
     record('I17e', `表 ${i + 1}:水平捲軸(代理)在 Chromium 走原生(scrollbar-width:auto,撤回缺陷 H 的 thin)`,
       r.scrollbarWidth === 'auto' && r.gutter >= 15,
       `computed scrollbar-width=${r.scrollbarWidth},gutter ${r.gutter}px(原生 Aura 15px;thin 會是 10)`)

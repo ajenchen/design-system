@@ -157,54 +157,17 @@
 }
 
 /* ────────────────────────────────────────────────────────────
-   DataTable scrollbar canonical(2026-09-04 改寫;原 2026-05-07 v15.13 的 webkit 客製整段移除)
+   DataTable 的捲軸:瀏覽器原生捲軸,不自己畫、不上色
    ────────────────────────────────────────────────────────────
-   **原始目標**(2026-05-07):Windows 原生 V scrollbar (~17px) 配上圓角 outer wrapper 會被圓角
-   裁掉一半;V/H 交叉的 corner 用瀏覽器預設灰,跟 table surface 不一致。做法是走
-   **原生捲軸 + CSS 客製**(不是 ScrollArea 的自繪 overlay 捲軸)—— 這條路線本身是對的,
-   AG Grid / MUI DataGrid / Polaris IndexTable 都是這一派。
-
-   **但那套 `::-webkit-scrollbar` 從來沒有生效過**(2026-09-04 逐條隔離實測):
-
-     ::-webkit-scrollbar:horizontal { height: 10px }   →  實際 15px(無效)
-     ::-webkit-scrollbar:vertical   { width: 10px }    →  實際 15px(無效)
-     ::-webkit-scrollbar            { width/height:10px } →  實際 10px(有效)
-
-   機制(2026-09-08 Codex R4 對 Blink 原始碼的訂正):Chromium 要先有**不帶方向偽類的根規則**
-   `::-webkit-scrollbar { … }` 才會建立 CustomScrollbar(`HasCustomScrollbarStyle()`);建立之後帶
-   `:horizontal` / `:vertical` 的尺寸規則其實可以生效(`custom_scrollbar.cc`)。舊 CSS 少了根規則,
-   所以整組尺寸都沒掛上;但 `::-webkit-scrollbar-corner` 走獨立路徑,不受此限 —— 「整套從沒生效」
-   是過度概括,精確說法是「尺寸沒生效、corner 有」。
-   2026-04-30 之所以拆成兩條偽類,是要躲「`display:block` 讓沒溢出的軸也冒出捲軸」——
-   但實測不帶偽類、且不寫 `display` 時**不會**誤顯(只有水平溢出時 v=0;完全不溢出時 0/0),
-   當初要躲的是 `display:block`,不是不帶偽類。所以那次修正躲掉了 bug,也順手把整組尺寸關掉了。
-   (ledger 缺陷 H 原本記載的「`@supports` 重新宣告標準屬性導致 Chrome 忽略偽元素」也是錯的 ——
-    把那個組合隔離重現出來是 10px,正常。)
-
-   **現在的選擇:只留 W3C 標準屬性,webkit 那一整套刪除。** 兩個可行修法各自的代價:
-   - 讓 webkit 那套真的生效(10px + themed track / thumb / corner / hover):控制最完整,
-     但 `::-webkit-scrollbar` 會**把 overlay 捲軸的機器強制變成佔版面的捲軸**(macOS 預設
-     「自動依滑鼠顯示」的使用者,會從沒有捲軸變成永遠留 10px)。為了 corner 與 hover 兩項
-     webkit-only 的加值,付這個代價不划算。
-   - 只留 `scrollbar-width: thin` + `scrollbar-color`(本段採用):W3C 標準、Firefox 也吃、
-     **不改變任何人現有的捲軸行為模式**(overlay 的還是 overlay、classic 的變細)。
-     實測 Chrome / macOS classic 由 15px → 11px。失去的是 corner 上色與 thumb hover
-     (Firefox 本來就沒有 hover,所以那是 webkit 專屬加值,不是既有承諾)。
+   寬照瀏覽器預設(Firefox 用 `thin`),顏色跟著 `color-scheme`。不寫 `::-webkit-scrollbar` 客製:它會讓平常不佔版面的捲軸變成佔版面。
+   試過細捲軸加自訂色又撤回的經過 → governance/planning/2026-09-06-focus-and-drag-remediation.md「AD27」;還沒結的捲軸問題 → data-table-known-defects.spec.md。
 
    **跟 ScrollArea 的關係**:機制上不可能共用 —— ScrollArea 是 Radix 自繪的 DOM 拇指(不吃版面寬),
    這裡是瀏覽器原生捲軸(吃版面寬),沒有共同的樣式表面。顏色也不共用:ScrollArea 吃 `--scrollbar-thumb` / `--scrollbar-thumb-hover`,
    這裡一律交給瀏覽器(`scrollbar-color: auto`,2026-12-23)。
 
-   實際寬度**不寫死在任何地方**:`measureScrollbarGutters` 每次量,所以 15 → 11 的變化
-   由量測自動流過去,補償邏輯不需要改。
+   實際寬度**不寫死在任何地方**:`measureScrollbarGutters` 每次量。
 */
-/* 2026-09-08 撤回 0374642a 對 Chromium 的改法(user 實測:GitHub 上的 main 在 Windows Chrome 正常,本分支同一支
-   範例的中間捲動區水平/垂直捲軸各有一半看不到、捲動明顯更慢;釘選面板下的裝飾槽反而正常)。
-   已確認的事實(本機 A/B,`git archive origin/main` 另建 storybook):main 在 Chromium 是 auto/auto(原生 15px),
-   0374642a 刪掉下方那段 `@supports` 重設,讓 Chromium 改吃 thin + 自訂色(11px)。這裡回復中央捲軸的既有設定,
-   裝飾槽(分支新增,main 沒有)共用同一組規則。**Windows 上「各半」的繪製/裁切機制與變慢的原因仍待 exact-version
-   實機驗證**(Codex R5 2026-09-08 以 Blink/cc 原始碼反證了我原本寫的「NativeThemeWin 內距 / 主執行緒重繪」推論,
-   已撤回;AD27 有兩組最小實機實驗清單)。上面 2026-09-04 那段「現在的選擇:只留 W3C 標準屬性」自此為歷史,不再是有效 CSS 的說明。 */
 /* 單盒結構(照 AG Grid 37.0.0):表身捲動盒([data-datatable-hscroll])直 / 橫都原生捲,但它自己的捲軸藏起來
    (AG `.ag-grid-viewport` 同一招:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L93-L117);
    使用者看得到的兩條捲軸是原生代理([data-datatable-hscroll-proxy] 橫、[data-datatable-vscroll-proxy] 直)。

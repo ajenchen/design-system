@@ -18,7 +18,7 @@
  *   2. 用不帶方向偽類的根規則 `::-webkit-scrollbar{width/height:N}` 建立佔版面的自繪捲軸
  *      (Chromium 在 `scrollbar-width`/`scrollbar-color` 非 auto 時忽略 webkit 規則,所以一併蓋回 auto);
  *   3. N = 17(Windows 傳統預設)與 11(`thin` = 2/3,Blink `kThinProportion = 2.f/3.f`),DPR 1 / 1.25 / 1.5;
- *   4. 另跑一組**原生 CSS**(DS 現行 `thin` + `scrollbar-color`、不強制任何 webkit 規則):Linux CI 的原生
+ *   4. 另跑一組**原生 CSS**(DS 現行:Chromium 走瀏覽器預設的寬與顏色,不強制任何 webkit 規則):Linux CI 的原生
  *      傳統捲軸會有厚度、macOS 覆蓋式為 0 → 後者明報「未覆蓋」而不是假綠。
  *
  * 斷言(每支 DataTable story、每個真的有溢出的捲動區,且在頂/中/底三個捲動位置各驗一次):

@@ -4585,23 +4585,7 @@ function DataTableInner<TData extends RowData>(
 
   /**
    * 橫捲軸是表身下方一整條代理,跨過左右釘選區(data-table.spec.md「捲軸(pinned header / column + scroll canonical)」)。
-   */
-  /**
-   * 缺陷 Q 的裝飾軌道 —— **必須掛在不裁切也不捲動的那一層**(= 凍結邊界線所在的那一層)。
-   *
-   * 2026-09-04 的第一版掛在釘選面板**裡面**,結果錯了兩件事(2026-09-05 逐像素實測):
-   * (a) `absolute; bottom:0` 解析到的是 **padding box**,而讓位用的那條 border 在 padding box
-   *     **外面** → 軌道畫在真捲軸上方 11px;
-   * (b) 面板是捲動盒(即使 `overflow:hidden` 也是),絕對定位子元素屬於可捲內容 → 往下捲 150px
-   *     軌道就跟著跑掉 150px。
-   * 搬到外層之後兩個成因同時消失:外層不裁切,`bottom:0` 就是三個面板底緣(含 border);
-   * 外層不捲動,軌道就不會飄。位置用 `--table-pinned-left-w` / `--table-pinned-right-w`,跟邊界線同一組變數、
-   * 跟面板寬同一個 state,不可能對不齊。
-   */
-  /*
-   * 2026-12-13 BL-011 第 2 步起,上面兩段(缺陷 Q 的透明讓位 border 與裝飾軌道)都已退場,留作沿革:
-   * 水平捲軸改成表身下方一整條原生代理捲動元素(`hProxyRef`),寬 = 捲動盒可視寬(左釘選 + 中間 + 右釘選),
-   * 本來就跨過釘選區、不分段 —— 不再需要在釘選區底下「讓位」或畫假的凹槽(對應 AG Grid 37.0.0 的
+   * 它本來就跨過釘選區,所以釘選欄底下不讓位、也不另外畫凹槽(2026-12-13 BL-011 第 2 步;對應 AG Grid 37.0.0 的
    * `.ag-body-horizontal-scroll`,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/fakeHScrollComp.ts#L11-L20)。
    */
 
