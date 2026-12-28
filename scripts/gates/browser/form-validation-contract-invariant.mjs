@@ -99,14 +99,14 @@
  *   R9-saved 存檔完成 → 焦點仍在送出鈕、aria-disabled="true"、原生 disabled=false(可聚焦的停用);
  *   R9-leave 接著 Tab → 焦點往下走、送出鈕回到原生 disabled;Shift+Tab 回不到它(離開 Tab 序);
  *   R4-saved 存檔後再改欄位按 Esc → 回到**剛存的值**,不是存檔前的舊值;
- * 送出成功的回饋(user 2026-10-01「送出成功跳提示」;harness 直接掛三則 story 原始碼):
+ * 送出成功的回饋(user 2026-10-01「送出成功跳提示」;兩張專案表單直接掛 story 原始碼,評分是本閘自己的 RatingForm):
  *   T-update / T-create / T-rating 送出成功後 Toaster 的 polite 朗讀區 = 該表的文案、有一則 [data-sonner-toast]、表單內沒有 role=status;
  *   T-update 另附對照:業務驗證擋下(名稱重複)時 polite 區不變、沒有 toast。
  *   T-create / T-rating / T-invite 另看送出之後表單收好了沒(同一份內容不能原樣留著再送一次):建立表單、分享名單的邀請欄 → 欄位清空;
  *   「邀請成員」對話框 → 關掉、焦點回開啟它的那一顆,再打開是空白的;評分 → 送出鈕收掉,焦點不掉到 <body>。
  *   兩張邀請的地址尾巴都多打一個空格,照樣寄得出去;邀請對話框沒填時停用,打錯 → 字在欄位下方、焦點回那一欄、沒有 Toast。
  *   評分用鍵盤送出(Tab 到送出鈕、按 Enter):焦點交給整張表單,表單不能操作,所以不畫焦點框(focus-canonical.md「問題一」;這一段掛上真的樣式量)。
- *   R-sole(2026-11-17,規格「Submit Button 狀態」第三列「需要填的欄位只有一個」;同一則 Rating story 原始碼,soleRequiredField
+ *   R-sole(2026-11-17,規格「Submit Button 狀態」第三列「需要填的欄位只有一個」;同一張評分表單,soleRequiredField
  *     `{ name: 'rating', emptyValue: 0 }`):剛掛上沒給分 →「送出評分」停用;給 3 星 → 可按(接著就是 T-rating 的送出)。
  *   T-email 步驟引導、Sheet「編輯成員詳情」、「表單驗證」的更新與建立表單:Email 沒填就送出 → 報必填;打錯 → 只有欄位下方那一則錯誤、瀏覽器自己的驗證沒有插手;地址尾巴多一個空格照樣送得出去;
  *   T-dialog / T-sheet(2026-10-07;放在浮層裡、送出成功就關的三則 story 原始碼:Dialog「表單」、Sheet「建立新專案」「編輯成員詳情」):
@@ -145,7 +145,7 @@
  * 欄位改過不掛 Esc 層 / 浮層守門不看標記 → R4-dialog / R4-one-layer / R4-saved(都是「對話框裡改過的欄位按 Esc」);
  * DialogContent 不記開啟者 → R-return;Button loading 走原生 disabled → R9-busy;Button 握著焦點時仍轉原生 disabled → R9-saved;
  * Button 焦點離開後不回原生 disabled → R9-leave;送出成功不重設基準 → R4-saved / R9-leave / R9-saved / T-sheet;可聚焦停用不擋 click → R9-busy;
- * 三則 story 各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
+ * 兩則 story 與評分表單各拿掉 toast() → T-update / T-create / T-rating(前兩則連帶 T-email);建立表單、邀請欄送出後不清空,邀請對話框送出後不關 / 空白也可按 / 不驗格式 / 不去頭尾空白 → T-create / T-invite;四處 Email 欄改回一般文字欄 / 表單沒寫 noValidate → T-email;兩張設定表單不驗、面板頁尾的「儲存」沒指到表單 → T-required;並排面板還焦點時拿到看不見的那顆筆 → T-panel-focus;專案設定存完就關 / 有頁尾 / 沒存就關不問 / 切頁丟掉修改 / 換過的角色沒留住 / 新增的成員沒進名單 → T-tabs;邀請欄讓瀏覽器先驗 / 不驗格式 / 空白也報錯 → T-format;評分送出後鈕還在、鈕收掉但焦點沒人接 / 表單多一圈焦點框 → T-rating;hook 不看 soleRequiredField(空白也可按 = 2026-11-17 前)→ R-sole。(「Esc 不看 Radix 已用掉」在 escape-and-focus-contract 量,理由見 MUTANTS 該處註解)
  * 字數超過上限連不能編輯的框也算 → R7-locked;送出不先清上一次的錯誤 → R8-stale;NumberInput 不去空白 → N-blank、只擋 NaN → N-finite、不認千分位、不認全形 → N-grouped、空字串不算沒有值 → N-empty;LinkInput 換值不清錯誤 → L-external;離開時借「正在編輯」等焦點 → L-late;
  * Field 的 id 每個控件都給 / 唯讀的人員選擇器不去領 / 拖放區的名稱指到 Field 的 id → G-one-id;不讓下一個接手 → G-takeover;照掛載先後認第一個 → G-first;不看自帶名稱 → G-own-name;蓋掉原生標籤 → G-own-label;格子也算 Field 的控件 → G-cell;浮層裡的也算(共用的那一層 / 懸浮卡各一種)→ G-popup;
  * 沒人聽時的通知丟掉 / 朗讀區一放進來就寫字 / 舊的朗讀區晚停聽 → T-early;純顯示時停聽 / 畫完才記新預設值 / 重設被取消也放回 / 被擋住往上傳就沒人補 → F-reset-*;照收 Radix 放回的值 / 不認 form 屬性 → F-reset-*(Checkbox、Switch、RadioGroup、Slider);
@@ -155,7 +155,7 @@
  *
  * ── 為什麼測 hook 本身、不測 story ──
  * 這支 hook 是 DS 表單驗證方法論的可執行層(form-validation.spec.md「可執行層」),DS 內的 CreateProjectForm /
- * UpdateProjectSettingsForm、Rating「包在 Field 內」與 WM 的 16 支表單全部經由它。錯誤清不掉、Escape 沒作用這兩個根因
+ * UpdateProjectSettingsForm 與 WM 的 16 支表單全部經由它。錯誤清不掉、Escape 沒作用這兩個根因
  * 在 story 上看得到,但 story 會隨範例改寫而變,而且要先建 storybook;這裡用 esbuild 把 hook **原始碼**連同一頁最小
  * harness 打成單一 IIFE、塞進空白頁跑 —— 測到的永遠是原始碼本身(不會因為忘了 build:lib 測到舊的),也不需要 storybook。
  * harness 刻意放兩張欄位同名的表(同 field.stories.tsx「表單驗證」那則的版面),R8 才量得到跨表單誤聚焦;再放兩區沒有 `<form>`、
@@ -232,7 +232,7 @@ const SHARD = (() => {
   return { k, n }
 })()
 
-// ─── 單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook)──────────
+// ─── 單一根因突變 + 一個乾淨對照(clean: true,expectRed 空 = 必須全綠)(--selftest;`file` 相對 packages/design-system/src,省略 = hook;`harness: true` = 改本閘自己的表單)──────────
 // 錨點找不到 = 原始碼改了、突變沒套上 → 儀器失效(不得讓「沒突變」看起來像「突變也綠」)。
 
 /**
@@ -826,7 +826,7 @@ const MUTANTS = [
   {
     id: 'toast-rating-removed',
     what: '評分送出成功不跳 Toast',
-    file: 'components/Rating/rating.stories.tsx',
+    harness: true,
     expectRed: ['T-rating'],
     apply: (src) => replaceOnce(src, /toast\(\{ variant: 'success', title: '評分已送出' \}\)/, 'void 0'),
   },
@@ -841,23 +841,30 @@ const MUTANTS = [
   {
     id: 'rating-submit-kept',
     what: '評分送出成功後送出鈕還在',
-    file: 'components/Rating/rating.stories.tsx',
+    harness: true,
     expectRed: ['T-rating'],
-    apply: (src) => replaceOnce(src, /\{!submitted && \(/, '{(true) && ('),
+    apply: (src) => replaceOnce(src, /\{!submitted && </, '{(true) && <'),
+  },
+  {
+    id: 'rating-ignores-field-readonly',
+    what: 'Rating 不看 Field 的 readonly(送出後還是一排可以點的星)',
+    file: 'components/Rating/rating.tsx',
+    expectRed: ['T-rating'],
+    apply: (src) => replaceOnce(src, /readOnlyProp \|\| resolvedMode === 'readonly' \|\| resolvedMode === 'view'/, 'readOnlyProp'),
   },
   {
     id: 'rating-focus-lost',
     what: '評分送出成功後送出鈕收掉,焦點沒人接(掉到 body)',
-    file: 'components/Rating/rating.stories.tsx',
+    harness: true,
     expectRed: ['T-rating'],
     apply: (src) => replaceOnce(src, /formRef\.current\?\.focus\(\)/, 'void 0'),
   },
   {
     id: 'rating-landing-ring',
     what: '評分用鍵盤送出後,整張表單外面多一圈焦點框',
-    file: 'components/Rating/rating.stories.tsx',
+    harness: true,
     expectRed: ['T-rating'],
-    apply: (src) => replaceOnce(src, / focus-visible:outline-none/, ''),
+    apply: (src) => replaceOnce(src, /className="focus-visible:outline-none" aria-label="為這次服務評分"/, 'aria-label="為這次服務評分"'),
   },
   {
     id: 'invite-row-kept-after-submit',
@@ -1114,7 +1121,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { Button } from '@/design-system/components/Button/button'
 import { NumberInput } from '@/design-system/components/NumberInput/number-input'
 import { LinkInput } from '@/design-system/components/LinkInput/link-input'
-import { Field, FieldLabel } from '@/design-system/components/Field/field'
+import { Field, FieldError, FieldLabel } from '@/design-system/components/Field/field'
 import { FieldInnerLayerProvider } from '@/design-system/components/Field/field-context'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
@@ -1135,7 +1142,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/design-system/compone
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/design-system/components/HoverCard/hover-card'
 import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
 import { FormValidation } from '@/design-system/components/Field/field.stories'
-import { InField } from '@/design-system/components/Rating/rating.stories'
 import { Default as InviteDialog, SidePanelInDialog, WithForm as DialogWithForm, WithTabsInHeader } from '@/design-system/components/Dialog/dialog.stories'
 import { CreateProjectRight, EditUserRight } from '@/design-system/components/Sheet/sheet.stories'
 import { Default as StepsForm } from '@/design-system/components/Steps/steps.stories'
@@ -1565,6 +1571,29 @@ new MutationObserver((records) => {
   if (written) window.__earlyTextAt ??= performance.now()
 }).observe(document.body, { childList: true, subtree: true })
 
+// 只有一個必填、送出後切唯讀的表單:沒給分不能送出 → 給分送出 → 跳 Toast、同一欄切唯讀、送出鈕收掉、焦點交給表單
+function RatingForm() {
+  const [submitted, setSubmitted] = React.useState(false)
+  const formRef = React.useRef(null)
+  React.useEffect(() => { if (submitted) formRef.current?.focus() }, [submitted])
+  const form = useFormValidation({
+    initialValues: { rating: 0 },
+    soleRequiredField: { name: 'rating', emptyValue: 0 },
+    validate: { rating: (v) => (v === 0 ? '請至少給 1 星' : undefined) },
+    onSubmit: () => { setSubmitted(true); toast({ variant: 'success', title: '評分已送出' }) },
+  })
+  return (
+    <form ref={formRef} tabIndex={submitted ? -1 : undefined} onSubmit={form.handleSubmit} className="focus-visible:outline-none" aria-label="為這次服務評分">
+      <Field required invalid={!!form.errors.rating} mode={submitted ? 'readonly' : 'edit'}>
+        <FieldLabel>整體滿意度</FieldLabel>
+        <Rating {...form.getInputProps('rating')} />
+        <FieldError>{form.errors.rating}</FieldError>
+      </Field>
+      {!submitted && <Button type="submit" variant="primary" disabled={form.submitDisabled}>送出評分</Button>}
+    </form>
+  )
+}
+
 function App({ mount, view }) {
   if (view.startsWith('form-reset-')) return <TooltipProvider><main data-mount={mount} data-view={view}><ResetForm kind={view.slice(11)} /><p>表單</p></main></TooltipProvider>
   if (view === 'shadow-reset') return <TooltipProvider><main data-mount={mount} data-view={view}><ShadowReset /></main></TooltipProvider>
@@ -1574,9 +1603,9 @@ function App({ mount, view }) {
   if (view === 'field-label') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldLabelClicks /></main></TooltipProvider>
   if (view === 'field-own-id') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldOwnIds /></main></TooltipProvider>
   if (view === 'field-group') return <TooltipProvider><main data-mount={mount} data-view={view}><FieldGroupPairs /></main></TooltipProvider>
-  // 送出成功 → Toast 的三列直接掛三則 story 的原始碼(field.stories / rating.stories 的 render),一次只掛一則(各自帶自己的 <Toaster />)
+  // 送出成功 → Toast:兩張專案表單直接掛 field.stories 的原始碼(自己帶 <Toaster />),評分用本閘自己的 RatingForm
   if (view === 'story-field') return <TooltipProvider><main data-mount={mount} data-view={view}>{FormValidation.render()}</main></TooltipProvider>
-  if (view === 'story-rating') return <TooltipProvider><main data-mount={mount} data-view={view}>{InField.render()}</main></TooltipProvider>
+  if (view === 'rating-form') return <TooltipProvider><main data-mount={mount} data-view={view}><Toaster /><RatingForm /></main></TooltipProvider>
   // 分享名單的邀請欄(那一則的 Toaster 在 story 外層,這裡補一個)、「邀請成員」對話框、有並排面板的任務類型設定、分頁的專案設定對話框
   if (view === 'story-invite-row') return <TooltipProvider><main data-mount={mount} data-view={view}><Toaster /><RowRemovalFocusOpen.render /></main></TooltipProvider>
   if (view === 'story-invite-dialog') return <TooltipProvider><main data-mount={mount} data-view={view}>{InviteDialog.render()}</main></TooltipProvider>
@@ -1619,7 +1648,7 @@ const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 
 /** `--hook=`:只換 hook 檔的內容(其餘照 SOURCE_ROOT);突變:只動它負責的那一個檔。 */
 function makeMutate(hookOverride, mutant) {
-  const target = mutant ? resolve(dsSourceDir(SOURCE_ROOT), mutant.file ?? HOOK_FILE) : null
+  const target = mutant && !mutant.harness ? resolve(dsSourceDir(SOURCE_ROOT), mutant.file ?? HOOK_FILE) : null
   let applied = false
   const mutate = (path, src) => {
     let out = src
@@ -1627,11 +1656,13 @@ function makeMutate(hookOverride, mutant) {
     if (mutant && path === target) { applied = true; out = mutant.apply(out) }
     return out
   }
+  mutate.harness = mutant?.harness ? mutant.apply(HARNESS) : HARNESS
+  if (mutant?.harness) applied = true
   mutate.assertApplied = () => { if (mutant && !applied) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變目標 ${mutant.file ?? HOOK_FILE} 沒被打包進 harness —— 突變沒套上`) }
   return mutate
 }
 async function bundle(mutate) {
-  return bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'form-validation-contract-harness.tsx', mutate })
+  return bundleDsHarness({ root: SOURCE_ROOT, harness: mutate?.harness ?? HARNESS, harnessName: 'form-validation-contract-harness.tsx', mutate })
 }
 
 // ─── 量具 ────────────────────────────────────────────────────────────────────
@@ -2472,7 +2503,7 @@ async function runChecks(page, mutant) {
     savedEsc.dialog && savedEsc.name === '產品路線圖 v2', savedEsc)
   await press(page, 'Escape')
 
-  // ═══ 送出成功 → Toast(三則 story 原始碼)═══
+  // ═══ 送出成功 → Toast ═══
   const tsnap = (formLabel) => page.evaluate((lbl) => ({
     polite: document.querySelector('[data-toast-live-region="polite"]')?.textContent ?? null,
     toasts: document.querySelectorAll('[data-sonner-toast]').length,
@@ -2506,14 +2537,14 @@ async function runChecks(page, mutant) {
   check('T-create', 'contract', '建立表單沒填就送出 → 兩欄都報必填;送出成功 → polite 朗讀區 =「專案已建立」、一則 Toast、表單內沒有 role=status、欄位清空',
     tCreate.polite === '專案已建立' && tCreate.toasts >= 1 && tCreate.statusInForm === 0 && tCreate.left.length === 0 && blankErrors.join() === '專案名稱必填,Email 必填', tCreate)
   const RATING = '為這次服務評分'
-  await view(page, 'story-rating', `form[aria-label="${RATING}"]`)
+  await view(page, 'rating-form', `form[aria-label="${RATING}"]`)
   // R-sole:需要填的只有評分 → 沒給分時送出鈕停用、給了分就可按(焦點不在鈕上 → 讀原生 disabled)
   const ratingSubmitState = () => page.$eval(`form[aria-label="${RATING}"] button[type="submit"]`, (b) => ({ disabled: b.disabled, ariaDisabled: b.getAttribute('aria-disabled') }))
   const soleBlank = await ratingSubmitState()
   await page.focus(`form[aria-label="${RATING}"] [role="slider"]`); await settle(page)
   await press(page, 'ArrowRight'); await press(page, 'ArrowRight'); await press(page, 'ArrowRight')
   const soleRated = await ratingSubmitState()
-  check('R-sole', 'contract', '需要填的欄位只有一個(Rating「包在 Field 內」,soleRequiredField):沒給分時「送出評分」停用,給 3 星後可按',
+  check('R-sole', 'contract', '需要填的欄位只有一個(評分,soleRequiredField):沒給分時「送出評分」停用,給 3 星後可按',
     soleBlank.disabled === true && soleRated.disabled === false && soleRated.ariaDisabled !== 'true', { soleBlank, soleRated })
   // 用鍵盤送出:瀏覽器這時會替程式落點畫焦點框,要掛上 DS 樣式才量得到有沒有
   const style = await page.addStyleTag({ content: STYLE })

@@ -218,18 +218,17 @@ check('突變:真檔 description-list 展示的 h3 標題改回 div → (c) 在�
   assert.deepEqual(keys(analyzeSource(HEADING_REAL, lines.join('\n'), instruments).hits), [`div-heading@${at}`])
 })
 
-const ratingNow = readFileSync(join(REPO, RATING_STORY), 'utf8')
-// 2026-11-17 起(規格第三列「需要填的欄位只有一個」)真檔的送出鈕接 hook 的 submitDisabled(soleRequiredField 算沒給分);
-// 突變仍是「手寫 rating === 0」—— 同樣是給分前停用,但不是 hook 算的 = 第二份規則,照紅
-const SUBMIT = '<Button type="submit" variant="primary" disabled={form.submitDisabled}>送出評分</Button>'
-check('突變:重建後的 Rating 把送出鈕改回手寫的「給分前停用」→ 在那一行紅;hook 自己的 submitDisabled(現行真檔)→ 不紅', () => {
-  const at = ratingNow.split('\n').findIndex((l) => l.includes(SUBMIT)) + 1
-  assert.ok(at > 0, `重建後的 Rating 找不到送出鈕 ${SUBMIT}(被改寫了?請更新本突變的錨點)`)
-  const reverted = ratingNow.replace(SUBMIT, '<Button type="submit" variant="primary" disabled={form.values.rating === 0}>送出評分</Button>')
-  const hits = analyzeSource(RATING_STORY, reverted, instruments).hits.filter((h) => h.rule === 'primary-submit-disabled')
-  assert.deepEqual(keys(hits), [`primary-submit-disabled@${at}`])
-  const hookState = ratingNow.replace(SUBMIT, '<Button type="submit" variant="primary" disabled={form.submitDisabled}>送出評分</Button>')
-  assert.deepEqual(analyzeSource(RATING_STORY, hookState, instruments).hits.filter((h) => h.rule === 'primary-submit-disabled'), [])
+// 需要填的欄位只有一個時,真檔的送出鈕接 hook 的 submitDisabled(soleRequiredField 算沒填);
+// 突變 = 手寫「沒填就停用」—— 同樣是填之前停用,但不是 hook 算的 = 第二份規則,照紅
+const SOLE_FORM_STORY = 'packages/design-system/src/components/Dialog/dialog.stories.tsx'
+const soleForm = readFileSync(join(REPO, SOLE_FORM_STORY), 'utf8')
+const SUBMIT = '<Button type="submit" form={formId} variant="primary" disabled={form.submitDisabled} loading={form.isSubmitting}>新增</Button>'
+check('突變:「新增成員」把送出鈕改成手寫的「選人前停用」→ 在那一行紅;hook 自己的 submitDisabled(現行真檔)→ 不紅', () => {
+  const at = soleForm.split('\n').findIndex((l) => l.includes(SUBMIT)) + 1
+  assert.ok(at > 0, `「新增成員」找不到送出鈕 ${SUBMIT}(被改寫了?請更新本突變的錨點)`)
+  const submitHits = (src) => analyzeSource(SOLE_FORM_STORY, src, instruments).hits.filter((h) => h.rule === 'primary-submit-disabled')
+  assert.deepEqual(keys(submitHits(soleForm.replace(SUBMIT, SUBMIT.replace('form.submitDisabled', 'form.values.people.length === 0')))), [`primary-submit-disabled@${at}`])
+  assert.deepEqual(submitHits(soleForm), [])
 })
 
 check('規則出處仍在(原句被改掉,閘的說明就會指錯地方)', () => {
