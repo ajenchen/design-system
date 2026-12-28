@@ -617,7 +617,7 @@ async function auditScenario(browser, scenario, opts = {}) {
             )
             const total = current.width * current.height
             const pct = (diffPixels / total) * 100
-            const largestBlock = largestDiffBlock(diffImg)
+            const largestBlock = largestDiffBlock(current, baseline, pixelmatch)
             diff = { diffPixels, total, pct: Number(pct.toFixed(3)), largestBlock, exceedBudget: pixelDiffExceedsBudget({ pct, largestBlock }) }
           } else {
             diff = { error: `dimension mismatch(current ${current.width}×${current.height} vs baseline ${baseline.width}×${baseline.height})` }

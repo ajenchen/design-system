@@ -15,14 +15,18 @@ export const PIXEL_DIFF_PCT_BUDGET = 0.5
 
 /**
  * 最大一塊相連的差異超過幾個像素,一樣算破預算。百分比是跟整張圖比:一個小元件整個換掉也佔不到 0.5%(16px 圖示換一個 ≈ 0.01%),只看百分比就放過。
- * 16 = 實測的空隙:165 張基準圖用同一版瀏覽器與字型重拍,沒改的 106 張(過了 pixelmatch 門檻後)都是 0 個;真的改到的最小一塊是 20 個(徽章數字往下 1px)。
+ * 16 = 實測的空隙:165 張基準圖用同一版瀏覽器與字型重拍兩次,兩次逐點相同(雜訊是 0);真的改到的最小一塊是 20 個(徽章數字往下 1px)。
  */
 export const PIXEL_DIFF_BLOCK_BUDGET = 16
+/** 找最大一塊時的顏色門檻(pixelmatch)。比百分比那條的 0.1 細:0.1 在白底上看不到比 #e8e8e8 淺的東西,骨架、滑過底色、停用底整塊不見也算沒差 */
+const BLOCK_COLOR_THRESHOLD = 0.03
 /** 相距幾 px 以內算同一塊(格子邊長):一行字的筆畫彼此不相連,逐點連會碎成一堆小塊 */
 const BLOCK_CELL_PX = 8
 
-/** pixelmatch 畫出來的差異圖(差異 = 純紅;反鋸齒是黃、沒變的是灰)→ 最大一塊有幾個差異像素 */
-export function largestDiffBlock({ data, width, height }) {
+/** 兩張同尺寸的 PNG 最大一塊相連的差異有幾個像素。`pixelmatch` 由呼叫端給(這支也被沒裝套件的 job 讀);它畫的差異圖:差異 = 純紅、反鋸齒是黃、沒變的是灰 */
+export function largestDiffBlock(before, after, pixelmatch) {
+  const { width, height } = before, data = new Uint8Array(width * height * 4)
+  pixelmatch(before.data, after.data, data, width, height, { threshold: BLOCK_COLOR_THRESHOLD })
   const cols = Math.ceil(width / BLOCK_CELL_PX), cells = new Map()
   for (let i = 0, n = width * height; i < n; i++) {
     if (data[i * 4] !== 255 || data[i * 4 + 1] !== 0 || data[i * 4 + 2] !== 0) continue

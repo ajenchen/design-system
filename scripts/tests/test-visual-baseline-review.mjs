@@ -433,13 +433,12 @@ test('visual-audit 兩個判定:穩定性與內容各看一半,合起來等於�
   assert.deepEqual(kinds('all'), [...kinds('stability'), ...kinds('content')].sort())
 })
 
-// 只看「佔整張幾 %」時,小元件整個換掉也佔不到 0.5%:165 張基準圖有 58 張跟畫面不同,只有 1 張紅。加看最大一塊相連的差異。
+// 只看「佔整張幾 %」時,小元件整個換掉也佔不到 0.5%:165 張基準圖有 62 張跟畫面不同,只有 1 張紅。加看最大一塊相連的差異。
 test('visual-audit 破預算:小元件整個換掉要紅,沒改、顏色只差一點、散落的零星點不紅', () => {
   const page = (paint) => { const p = new PNG({ width: 1440, height: 900 }); p.data.fill(255); paint?.((x, y, w, h, v = 0) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) p.data.fill(v, (j * 1440 + i) * 4, (j * 1440 + i) * 4 + 3) }); return p }
   const judge = (before, after) => {
-    const diff = new PNG({ width: 1440, height: 900 })
-    const pct = pixelmatch(before.data, after.data, diff.data, 1440, 900, { threshold: 0.1 }) / (1440 * 900) * 100
-    const largestBlock = largestDiffBlock(diff)
+    const pct = pixelmatch(before.data, after.data, null, 1440, 900, { threshold: 0.1 }) / (1440 * 900) * 100
+    const largestBlock = largestDiffBlock(before, after, pixelmatch)
     return { pct, largestBlock, red: pixelDiffExceedsBudget({ pct, largestBlock }), oldRed: pct > 0.5 }
   }
   const icon = page((box) => box(700, 400, 16, 16))
@@ -447,7 +446,9 @@ test('visual-audit 破預算:小元件整個換掉要紅,沒改、顏色只差�
   assert.deepEqual([swapped.red, swapped.oldRed], [true, false], '16px 圖示換一個:新判定紅、只看百分比不紅')
   assert.equal(swapped.largestBlock, 128)
   assert.equal(judge(icon, page((box) => box(700, 400, 16, 16))).largestBlock, 0, '沒改 → 0')
-  assert.equal(judge(icon, page((box) => box(700, 400, 16, 16, 12))).red, false, '顏色差 12 階在 pixelmatch 門檻下')
+  assert.equal(judge(icon, page((box) => box(700, 400, 16, 16, 6))).largestBlock, 0, '顏色差 6 階看不出來')
+  const bone = judge(page((box) => box(100, 600, 600, 30, 245)), page())
+  assert.deepEqual([bone.pct, bone.red], [0, true], '白底上一條 #f5f5f5 骨架整條不見:百分比那條的顏色門檻看不到,最大一塊要看到')
   // 一行字:每個字 6×2 = 12 點,字距 4px,彼此不相連也算同一塊;同樣 12 點、隔 40px 一個的零星點各算各的
   const glyphs = (step) => judge(page(), page((box) => { for (let k = 0; k < 10; k++) box(100 + k * step, 200, 6, 2) }))
   assert.deepEqual([glyphs(10).largestBlock, glyphs(10).red], [120, true], '換掉一行字')
