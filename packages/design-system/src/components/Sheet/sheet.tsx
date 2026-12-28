@@ -6,6 +6,7 @@ import { X as XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { TruncatedText } from "@/design-system/patterns/element-anatomy/truncated-text"
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
 import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
@@ -132,7 +133,7 @@ export const handleSheetOpenAutoFocus = (e: Event) => {
   focusWithoutTooltip(firstBodyTarget ?? firstFooterButton ?? firstOpenFocusTarget(content, '[data-sheet-body]', 'info') ?? content, { preventScroll: true })
 }
 
-const SheetContent = React.forwardRef<
+const SheetContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Content>,
   SheetContentProps
 >(({ side = "right", className, style, width, children, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, portalContainer, ...props }, ref) => {
@@ -201,7 +202,7 @@ const SheetContent = React.forwardRef<
       </SheetPrimitive.Content>
     </SheetPortal>
   )
-})
+}))
 SheetContent.displayName = SheetPrimitive.Content.displayName
 
 // ── SheetHeader:SurfaceHeader + Close X(對齊 DialogHeader canonical)──────────

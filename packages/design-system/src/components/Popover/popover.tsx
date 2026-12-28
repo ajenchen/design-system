@@ -14,6 +14,7 @@ import { Button } from "@/design-system/components/Button/button"
 import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETACHED, OVERLAY_VIEWPORT_MAX_WIDTH, OVERLAY_AVAILABLE_HEIGHT, OVERLAY_COVER_AVAILABLE_HEIGHT, OVERLAY_COVER_PLACEMENT, OVERLAY_PREFERRED_PLACEMENT, capHeight, coverAnchorHidden, coverAnchorPosition } from "@/design-system/tokens/elevation/overlay-geometry"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { canTakeFocus, keepsFocusOnPress, pointAtContent, useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
 import { isHandingBackToastFocus } from "@/design-system/lib/toast-focus"
@@ -371,7 +372,7 @@ function PageEdgeGuards() {
   return null
 }
 
-const PopoverContent = React.forwardRef<
+const createPopoverContent = (wrap: typeof outsideWhileOpen) => wrap(React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   PopoverContentProps
 >(({ className, style, width, minWidth, maxHeight, coverAnchor = false, side = OVERLAY_PREFERRED_PLACEMENT.popover.side, align = OVERLAY_PREFERRED_PLACEMENT.popover.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, onOpenAutoFocus, onCloseAutoFocus, onInteractOutside, onPointerDownOutside, onPointerDownCapture, onEscapeKeyDown, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy, children, ...props }, ref) => {
@@ -533,7 +534,11 @@ const PopoverContent = React.forwardRef<
       </PopoverPortal>
     </PopoverTitleContext.Provider>
   )
-})
+}))
+/** @internal 只給多選、下拉、日期、時間用:跟 `PopoverContent` 同一個主體,只是關掉後照樣收到三個「框外」回呼 —— 它們沒有把那三個開放給產品,自己也不靠它記東西 */
+export const PlainPopoverContent = /* @__PURE__ */ createPopoverContent((Content) => Content)
+PlainPopoverContent.displayName = PopoverPrimitive.Content.displayName
+const PopoverContent = /* @__PURE__ */ createPopoverContent(outsideWhileOpen)
 PopoverContent.displayName = PopoverPrimitive.Content.displayName
 
 interface PopoverSurfaceProps extends React.HTMLAttributes<HTMLDivElement> {

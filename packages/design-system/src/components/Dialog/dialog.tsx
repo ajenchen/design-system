@@ -19,6 +19,7 @@ import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
 import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
@@ -386,7 +387,7 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
     </DialogPortal>
   )
 })
-const DialogContent = /* @__PURE__ */ createDialogContent(useCoexistence, CoexistenceMask)
+const DialogContent = /* @__PURE__ */ outsideWhileOpen(/* @__PURE__ */ createDialogContent(useCoexistence, CoexistenceMask))
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const NO_COEXISTENCE: ReturnType<UseCoexist> = { insidePersistent: () => false, keptOverlayShard: { current: null } }

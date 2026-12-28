@@ -862,6 +862,7 @@ export type {
 //   - components/LinkInput:LinkInputViewEditAction
 //   - components/LinkInput:LinkInputViewOpenAction
 //   - components/LinkInput:isLinkInputValueLinkable
+//   - components/Popover:PlainPopoverContent
 //   - components/Popover:PopoverSurface
 //   - components/Select:PlainSelect
 //   - components/SelectMenu:PlainSelectMenu
@@ -978,6 +979,7 @@ export type {
 //   - lib/modal-parts.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/modifier-keys.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/named-component.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/outside-while-open.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overflow-judge.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-anchor-visibility.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-density.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)

@@ -14,6 +14,7 @@ import { OVERLAY_SIDE_OFFSET, OVERLAY_COLLISION_PADDING, OVERLAY_HIDE_WHEN_DETAC
 import { useRowSize, ICON_SIZE, type RowSize } from "@/design-system/patterns/element-anatomy/item-anatomy"
 import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
 import { skipModified } from "@/design-system/lib/modifier-keys"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
@@ -288,7 +289,7 @@ interface DropdownMenuContentProps
   virtualScroll?: boolean
 }
 
-const DropdownMenuContent = React.forwardRef<
+const DropdownMenuContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   DropdownMenuContentProps
 >(({ className, size = 'md', side = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.side, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align, minWidth, maxHeight, virtualScroll, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside, style, ...props }, ref) => {
@@ -355,7 +356,7 @@ const DropdownMenuContent = React.forwardRef<
     </DropdownMenuPrimitive.Content>
   </DropdownMenuPortal>
   )
-})
+}))
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 
 // ── SubContent ──

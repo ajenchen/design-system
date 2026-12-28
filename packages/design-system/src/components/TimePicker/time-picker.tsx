@@ -18,7 +18,7 @@ import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncate
 import { ValueTip, relayTip, type TipHandlers } from '@/design-system/components/Field/field-value-tip'
 import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
-import { Popover, PopoverTrigger, PopoverContent } from '@/design-system/components/Popover/popover'
+import { Popover, PopoverTrigger, PlainPopoverContent as PopoverContent } from '@/design-system/components/Popover/popover'
 import { FieldMenuAlignScope } from '@/design-system/lib/overlay-placement'
 import { OVERLAY_PREFERRED_PLACEMENT } from '@/design-system/tokens/elevation/overlay-geometry'
 import { useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'

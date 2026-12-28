@@ -1,6 +1,7 @@
 // code-quality-allow: file-size — composite 拼裝(Toolbar / ZoomInput / InfoPanel / Filmstrip + Dialog shell + renderer registry);拆檔會把 useState/useEffect/key handler 跨檔同步過於複雜
 import * as React from 'react'
 // 排在最前面:名片(HoverCard)也用這一支、比這裡早載入;照原來的位置,壓縮後這個入口多 0.3 kB
+import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
@@ -1041,7 +1042,7 @@ export interface FileViewerProps
 
 const ViewerPortal = createOverlayPortal(DialogPrimitive.Portal, ignoreHeldPress)
 
-const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
+const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElement, FileViewerProps>(function FileViewer({
   files,
   persistentElements,
   portalContainer,
@@ -1472,7 +1473,7 @@ const FileViewer = React.forwardRef<HTMLDivElement, FileViewerProps>(function Fi
       </ViewerPortal>
     </DialogPrimitive.Root>
   )
-})
+}))
 FileViewer.displayName = 'FileViewer'
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
