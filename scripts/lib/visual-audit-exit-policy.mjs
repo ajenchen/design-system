@@ -26,9 +26,12 @@ const BLOCK_COLOR_THRESHOLD = 0.015
 /** 相距幾 px 以內算同一塊(格子邊長):一行字的筆畫彼此不相連,逐點連會碎成一堆小塊 */
 const BLOCK_CELL_PX = 8
 
-/** 兩張同尺寸的 PNG 最大一塊相連的差異有幾個像素。`pixelmatch` 由呼叫端給(這支也被沒裝套件的 job 讀);它畫的差異圖:差異 = 純紅、反鋸齒是黃、沒變的是灰 */
-export function largestDiffBlock(before, after, pixelmatch) {
-  const { width, height } = before, data = new Uint8Array(width * height * 4)
+/**
+ * 兩張同尺寸的 PNG 最大一塊相連的差異有幾個像素。`pixelmatch` 由呼叫端給(這支也被沒裝套件的 job 讀);它畫的差異圖:差異 = 純紅、反鋸齒是黃、沒變的是灰。
+ * `data` 給了就畫進去(要存成差異圖的呼叫端用:很淡的那一塊也看得到)。
+ */
+export function largestDiffBlock(before, after, pixelmatch, data = new Uint8Array(before.width * before.height * 4)) {
+  const { width, height } = before
   pixelmatch(before.data, after.data, data, width, height, { threshold: BLOCK_COLOR_THRESHOLD })
   const cols = Math.ceil(width / BLOCK_CELL_PX), cells = new Map()
   for (let i = 0, n = width * height; i < n; i++) {
@@ -53,7 +56,7 @@ export function largestDiffBlock(before, after, pixelmatch) {
   return largest
 }
 
-/** visual-audit.mjs 的破預算 = 佔整張超過百分比,或最大一塊超過像素數。visual-baseline-diff-report.mjs 的分類仍只看百分比:它的 within-budget 一樣走得完換圖流程 */
+/** 破預算 = 佔整張超過百分比,或最大一塊超過像素數。visual-audit.mjs、歸因報告(visual-baseline-diff-report.mjs)與發版前審核頁(user-review-page.mjs)同一個判法 */
 export const pixelDiffExceedsBudget = ({ pct, largestBlock }, pctBudget = PIXEL_DIFF_PCT_BUDGET) => pct > pctBudget || largestBlock > PIXEL_DIFF_BLOCK_BUDGET
 
 /**

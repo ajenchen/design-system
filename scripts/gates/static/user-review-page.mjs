@@ -160,6 +160,7 @@ import { examplesKept } from '../../lib/example-kept.mjs'
 import { DOC_LAYOUT_MODULES, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
 import { decisionScope, pictureCommits } from '../../tools/apply-approved-baselines.mjs'
 import { PIXEL_DIFF_PCT_BUDGET, PIXELMATCH_THRESHOLD, CURATED, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
+import { largestDiffBlock, PIXEL_DIFF_BLOCK_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
 import pixelmatch from 'pixelmatch'
 import { PNG as PngImage } from 'pngjs'
 import {
@@ -1105,7 +1106,7 @@ function verifyImperceptible(candidate, ctx) {
     const d = ctx.diffShot(base, head, file)
     if (!d) return { ok: false, detail: `${file} 在其中一份量測裡沒有,或檔案與量測紀錄的 sha256 不符 —— 量不到` }
     if (d.verdict === 'dimension-mismatch') return { ok: false, detail: `${file} 前後尺寸不同,量不到` }
-    if (d.verdict === 'content-change') return { ok: false, detail: `${file} 像素差 ${d.pct}% > 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(scripts/gates/static/visual-baseline-diff-report.mjs PIXEL_DIFF_PCT_BUDGET)` }
+    if (d.verdict === 'content-change') return { ok: false, detail: `${file} ${overBudget(d)}(scripts/lib/visual-audit-exit-policy.mjs)` }
     worst = Math.max(worst, d.pct ?? 0)
   }
   // 狀態圖(滑過 / 點了 / 鍵盤聚焦)在範例框裡變了、靜止那張沒變 = 只在操作時有變,不套整張的門檻
@@ -1123,13 +1124,13 @@ function verifyImperceptible(candidate, ctx) {
   if (miss?.miss) return { ok: false, staticMiss: true, detail: `${miss.miss} —— 量不到不當成看不出` }
   if (miss?.unknown) return { ok: false, detail: `${miss.unknown} —— 量不到不當成看不出` }
   const states = shots.filter((s) => s.state).length
-  return { ok: true, detail: `同機量測 ${base.commit.slice(0, 8)}(上一個發布 tag)↔ ${head.commit.slice(0, 8)}:${shots.length} 張(含 ${states} 張滑過 / 點擊 / 鍵盤聚焦的狀態圖)都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%;PIXEL_DIFF_PCT_BUDGET,pixelmatch 0.1,與 visual-audit.mjs 同一個)${attributed ? `;另 ${attributed} 張的範例檔這版自己改了,不算共用層的證據` : ''}` }
+  return { ok: true, detail: `同機量測 ${base.commit.slice(0, 8)}(上一個發布 tag)↔ ${head.commit.slice(0, 8)}:${shots.length} 張(含 ${states} 張滑過 / 點擊 / 鍵盤聚焦的狀態圖)都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%、最大一塊 ≤ ${PIXEL_DIFF_BLOCK_BUDGET} 個像素(最大 ${worst}%;PIXEL_DIFF_PCT_BUDGET,pixelmatch 0.1,與 visual-audit.mjs 同一個)${attributed ? `;另 ${attributed} 張的範例檔這版自己改了,不算共用層的證據` : ''}` }
 }
 
 /**
  * 範例框逐塊比(純函式;兩張 PNG Buffer + 各自量到的框):框數或標籤不同 → 碰到;同一塊大小不同 → 碰到;
  * 同一塊在兩張圖裡都看得到的部分(各自從框的左上角算,吃得下上下位移 —— 說明字多一行、底下的範例整塊往下移不算範例變了)
- * 用 pixelmatch(PIXELMATCH_THRESHOLD,與 classifyDiff 同一個)比,有一個像素不同 → 碰到。框都是 null / 沒有框 → 量不到(null)。回 { touched: true | false | null, detail }
+ * 用 pixelmatch(PIXELMATCH_THRESHOLD,與 classifyDiff 同一個)比,有一個像素不同、或有一塊很淡的差異(largestDiffBlock)→ 碰到。框都是 null / 沒有框 → 量不到(null)。回 { touched: true | false | null, detail }
  */
 export function rootsTouched(baseBuf, baseRoots, headBuf, headRoots) {
   if (!baseBuf || !headBuf) return { touched: null, detail: '缺圖' }
@@ -1156,6 +1157,8 @@ export function rootsTouched(baseBuf, baseRoots, headBuf, headRoots) {
     PngImage.bitblt(B, cb, b.x + u0, b.y + v0, w, h, 0, 0)
     const n = pixelmatch(ca.data, cb.data, null, w, h, { threshold: PIXELMATCH_THRESHOLD })
     if (n > 0) return { touched: true, detail: `第 ${i + 1} 塊範例框裡 ${n} 個像素不同` }
+    const pale = largestDiffBlock(ca, cb, pixelmatch)
+    if (pale > PIXEL_DIFF_BLOCK_BUDGET) return { touched: true, detail: `第 ${i + 1} 塊範例框裡有一塊 ${pale} 個像素顏色淡一點或深一點` }
   }
   // 每一塊內容都一樣,但有一塊移了位置:往左右移(說明字推不出左右位移),或上下移而框外沒有任何差異(沒有說明字把它推下去)
   // → 範例本身的位置變了(例:浮層 collisionPadding 12 → 8,名片卡整塊往左 4 像素),算碰到,不當成「只有說明字變」(BL-446 核對第 5 點實例)
@@ -1238,8 +1241,11 @@ export function pngDiffOf(baseBuf, headBuf) {
   if (!baseBuf || !headBuf) return null
   const a = PngImage.sync.read(baseBuf)
   const c = classifyDiff(a, PngImage.sync.read(headBuf))
-  return { rebaked: !baseBuf.equals(headBuf), verdict: c.verdict, pct: c.pct, diffPixels: c.diffPixels, width: a.width, height: a.height, box: c.diff && c.diffPixels ? changedBox(c.diff) : null }
+  return { rebaked: !baseBuf.equals(headBuf), verdict: c.verdict, pct: c.pct, diffPixels: c.diffPixels, largestBlock: c.largestBlock, width: a.width, height: a.height, box: c.diff ? changedBox(c.diff) : null }
 }
+
+/** 破了哪一個門檻(content-change 才問):佔整張的百分比,或最大一塊 */
+const overBudget = (d) => d.pct > PIXEL_DIFF_PCT_BUDGET ? `像素差 ${d.pct}% > 門檻 ${PIXEL_DIFF_PCT_BUDGET}%` : `最大一塊差 ${d.largestBlock} 個像素 > 門檻 ${PIXEL_DIFF_BLOCK_BUDGET}`
 
 /** pixelmatch 差異圖裡標成差異色(預設 255,0,0;沒變的像素畫成灰階、反鋸齒畫成黃)的像素外框 { x, y, w, h };沒有 → null。 */
 export function changedBox(diff) {
@@ -1370,7 +1376,7 @@ export function pageFigures(items, ctx) {
       const worst = Math.max(0, ...judged.filter((s) => s.d && !s.trouble).map((s) => s.d.pct ?? 0))
       const within = judged.length - unmeasured.length
       none = within
-        ? `沒有圖:量到的 ${within} 張場景前後差異都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%(最大 ${worst}%)—— 改動不在這些靜態畫面上(互動 / 行為),看預覽站${lost ? `;${lost}` : ''}`
+        ? `沒有圖:量到的 ${within} 張場景前後差異都 ≤ 門檻 ${PIXEL_DIFF_PCT_BUDGET}%、最大一塊 ≤ ${PIXEL_DIFF_BLOCK_BUDGET} 個像素(最大 ${worst}%)—— 改動不在這些靜態畫面上(互動 / 行為),看預覽站${lost ? `;${lost}` : ''}`
         : `沒有圖:${lost}`
     }
     const f = { measured: measured.map((s) => s.file), shots: [], refs: [], omitted: [], elsewhere: [], troubled: measured.length ? troubled : [], textOnly, none, staticMiss }
@@ -1419,7 +1425,7 @@ export function shotTrouble(shot, ctx, pair) {
     if (!again) continue
     const d = ctx.diffShot(pair[side], again, shot.file)
     if (d && (d.verdict === 'content-change' || d.verdict === 'dimension-mismatch')) {
-      return { kind: 'unstable', detail: `量具不穩:${shot.file} 同一份${side === 'base' ? '上一個發布 tag' : ' head'}建置拍兩次${d.verdict === 'dimension-mismatch' ? '尺寸不同' : `差 ${d.pct}%(> 門檻 ${PIXEL_DIFF_PCT_BUDGET}%)`}—— 前後的差異分不出是畫面改了還是量具晃` }
+      return { kind: 'unstable', detail: `量具不穩:${shot.file} 同一份${side === 'base' ? '上一個發布 tag' : ' head'}建置拍兩次${d.verdict === 'dimension-mismatch' ? '尺寸不同' : overBudget(d)}—— 前後的差異分不出是畫面改了還是量具晃` }
     }
   }
   const l = shot.state?.labels
@@ -1925,7 +1931,8 @@ function measuredFigures(f, sameMachine, src, titleOf = () => '') {
     const when = STATE_WHEN[kind] ?? STATE_WHEN.hover
     const diff = s.verdict === 'dimension-mismatch' ? '改前改後的畫面大小不一樣,整張放上來'
       : s.stateOnly && s.verdict !== 'content-change' ? `靜止時這個範例前後一樣,${when}不一樣(變的地方很小,但只在${when}看得到)`
-        : `改前改後有 ${s.pct}% 的畫面不一樣(超過肉眼看得出來的門檻 ${PIXEL_DIFF_PCT_BUDGET}%)`
+        : s.pct > PIXEL_DIFF_PCT_BUDGET ? `改前改後有 ${s.pct}% 的畫面不一樣(超過肉眼看得出來的門檻 ${PIXEL_DIFF_PCT_BUDGET}%)`
+          : '改前改後有一小塊不一樣(佔整張很少)'
     // 狀態圖:列名 / 按鈕名可能是檔名(樹狀範例的「README.md」),圖說不寫名字,名字進出處
     const row = s.state ? Number(/-(\d+)$/.exec(s.state.key)?.[1] ?? 0) + 1 : null
     const how = !s.state ? '' : kind === 'click' ? '點了範例裡的一個按鈕或選項之後拍的(點了哪一個寫在出處):'
@@ -2319,7 +2326,7 @@ export function buildCards({ spec, readImage, items, version, base, head, repo, 
     const d = before ? pngDiffOf(before.buf, after.buf) : null
     // 產品的題目是同一處 1:1 裁的兩張,差別可以只是整片底色淡一階(pixelmatch 的容許值看不出來)→ 改比每個像素的值
     const faint = () => spec.product === true && !PngImage.sync.read(before.buf).data.equals(PngImage.sync.read(after.buf).data)
-    touched[file] = before ? d.verdict === 'dimension-mismatch' || d.diffPixels > 0 || faint() : null
+    touched[file] = before ? d.verdict === 'dimension-mismatch' || d.verdict === 'content-change' || d.diffPixels > 0 || faint() : null
     if (touched[file] === false) problems.push(`卡片「${c.id}」第 ${i + 1} 組圖前後一樣 —— 不放`)
     return [{ file, caption: s.caption, example: s.adapted && example.label ? `${example.label}，${s.adapted}` : example.label, beforeLabel: s.beforeLabel ?? (c.against ? `改之前(${c.against.label})` : undefined), afterLabel: s.afterLabel, pick: s.pick, screen: spec.product ? s.screen : undefined, width: s.width, after: { src: after.src }, ...(before ? { before: { src: before.src } } : {}) }]
   }) })
@@ -2781,8 +2788,13 @@ function selftest() {
     [B9, { id: B9, status: 'open', kind: 'user-directed', title: '只有問句', source: [{ date: '2026-12-07', quote: '這樣會不會像壞掉？選單也要停用嗎？', ref: '對話' }] }],
     [B4, { id: B4, status: 'done', source: [{ date: '2026-12-07', quote: '高度改成 28 就對了吧？你再研究一下', ref: '對話' }, { date: '2026-12-08', quote: '28 看起來對了', ref: '檢視頁 https://claude.ai/artifact/x' }] }],
   ])
-  // 同機量測夾具:200×200 白圖塗黑 n 個像素(門檻 0.5% = 200 像素)
-  const img = (n, size = 200) => { const p = new PngImage({ width: size, height: size }); p.data.fill(255); for (let i = 0; i < n; i++) { const k = i * 4; p.data[k] = p.data[k + 1] = p.data[k + 2] = 0 } return PngImage.sync.write(p) }
+  // 同機量測夾具:200×200 白圖塗黑 n 個像素(門檻 0.5% = 200 像素)。288 個以內兩點一組、隔 16px 散開:一塊都不超過,只有百分比在動
+  const img = (n, size = 200) => {
+    const p = new PngImage({ width: size, height: size }), wide = Math.floor(size / 16)
+    p.data.fill(255)
+    for (let i = 0; i < n; i++) { const g = i >> 1, at = n <= wide * wide * 2 ? (Math.floor(g / wide) * size + (g % wide)) * 16 + (i & 1) : i; p.data.fill(0, at * 4, at * 4 + 3) }
+    return PngImage.sync.write(p)
+  }
   const [BASE_SHA, HEAD_SHA, OLD_SHA] = ['b', 'e', 'f'].map((ch) => ch.repeat(40))
   const rec = (commit, buf, instrument = 'i'.repeat(64)) => ({ commit, instrument, read: (f) => (f === 'x.png' ? buf : null) })
   const SHOTS = [{ file: 'x.png', id: 'design-system-components-x--a', dir: 'packages/design-system/src/components/X', story: 'packages/design-system/src/components/X/x.stories.tsx' }]
@@ -3407,19 +3419,27 @@ function selftest() {
   })
   t('BL-329 範例檔改到元件:差異只在說明字(範例框前後一樣)→ 靜態圖拍不到、上頁;範例框裡拍到變化 → 照門檻;量不到框 → 上頁', () => {
     const roots = { 'x.png': ROOT }
-    const textOnly = exCtx(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }, roots), rec3(HEAD_SHA, { 'x.png': paint([[20, 20, 60, 4], COMP]) }, roots))
+    const textOnly = exCtx(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }, roots), rec3(HEAD_SHA, { 'x.png': paint([[20, 20, 54, 4], COMP]) }, roots))
     const miss = exJudge(textOnly)
-    eq(miss.verdict, 'show', '只有說明字變(40 像素,在門檻內)')
+    eq(miss.verdict, 'show', '只有說明字變(16 像素,在門檻內)')
     eq(miss.checks[0].detail.startsWith(STATIC_MISS) && miss.checks[0].staticMiss === true, true, '理由:靜態圖拍不到')
-    const inside = exCtx(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }, roots), rec3(HEAD_SHA, { 'x.png': paint([[20, 20, 60, 4], COMP, [100, 110, 5, 5]]) }, roots))
-    eq(exJudge(inside).verdict, 'skip', '範例框裡拍到 25 像素的變化(門檻內)= 看不出')
-    const noRoots = exCtx(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }), rec3(HEAD_SHA, { 'x.png': paint([[20, 20, 60, 4], COMP]) }))
+    const inside = exCtx(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }, roots), rec3(HEAD_SHA, { 'x.png': paint([[20, 20, 54, 4], COMP, [100, 110, 4, 4]]) }, roots))
+    eq(exJudge(inside).verdict, 'skip', '範例框裡拍到 16 像素的變化(門檻內)= 看不出')
+    const noRoots = exCtx(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]) }), rec3(HEAD_SHA, { 'x.png': paint([[20, 20, 54, 4], COMP]) }))
     eq(exJudge(noRoots).verdict, 'show', '量不到範例框')
     eq(/量不到範例框/.test(exJudge(noRoots).checks[0].detail), true, '理由:量不到範例框')
     // 對照組:範例檔沒改到元件(只改 <p> 說明字)→ 不要求拍到範例框裡的變化
     const prose = { id: `file:${STORY_X}`, type: 'file', path: STORY_X }
     const proseCtx = ctx({ readBase: (q) => (q === STORY_X ? 'export const A = () => <p>舊</p>\n' : null), readHead: (q) => (q === STORY_X ? 'export const A = () => <p>新</p>\n' : null), sameMachine: textOnly.sameMachine, touchShot: makeTouchDiffer() })
     eq(exJudge(proseCtx, prose).verdict, 'skip', '對照組:沒改到元件的範例檔照門檻')
+    // 小小一塊整個換掉、或很淡的一塊不見:佔整張都遠低於 0.5%,照樣上頁
+    for (const [name, box, tone] of [['25 像素的小圖示', [100, 110, 5, 5], 0], ['很淡的一塊(#f5f5f5)', [100, 110, 12, 12], 0xf5]]) {
+      const buf = paint([TEXT, COMP]), pg = PngImage.sync.read(buf), [x, y, w, h] = box
+      for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) pg.data.fill(tone, (yy * pg.width + xx) * 4, (yy * pg.width + xx) * 4 + 3)
+      const got = exJudge(exCtx(rec3(BASE_SHA, { 'x.png': buf }, roots), rec3(HEAD_SHA, { 'x.png': PngImage.sync.write(pg) }, roots)))
+      eq([got.verdict, /最大一塊差 \d+ 個像素/.test(got.checks[0].detail)], ['show', true], name)
+      eq(rootsTouched(buf, [ROOT].flat(), PngImage.sync.write(pg), [ROOT].flat()).touched, true, `${name}:範例框裡算碰到`)
+    }
   })
   t('BL-329 互動當下才畫得出來的樣子:hover / focus / active 變體與偽類、滑過 / 聚焦事件的增刪改才算;靜止樣子、同檔搬位置、註解不算', () => {
     const X = 'a.tsx'
@@ -3473,7 +3493,7 @@ function selftest() {
       const tsx = cands.filter((x) => x.path === TSX)
       return classify({ candidates: tsx, rows: rowsWith({ skip: 'imperceptible' }, [TSX]), ctx: c }).candidates[0]
     }
-    const plus = paint([TEXT, COMP, [110, 112, 5, 5]]) // 多一顆小鈕:25 像素,整張 0.06%
+    const plus = paint([TEXT, COMP, [110, 112, 4, 4]]) // 多一顆小鈕:16 像素,整張 0.04%
     const r = judge(plus)
     eq([r.verdict, /只在滑過時有變.*2026 Q4 路線圖/.test(r.checks[0].detail)], ['show', true], '多一顆小鈕(門檻內)')
     eq(/量不到/.test(judge(plus, null).checks[0].detail) && judge(plus, null).verdict === 'show', true, '靜止那張量不到框')
@@ -3508,7 +3528,7 @@ function selftest() {
     const swappedState = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP]) }, roots, states), rec3(HEAD_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP, [100, 110, 15, 15]]) }, roots, renamed))
     eq([swappedState.f.shots.length, swappedState.f.staticMiss?.kind ?? null, /^沒有圖:1 張圖不能拿來比/.test(swappedState.f.none ?? '')], [0, 'example', true], '點到不同的狀態圖不算拍到 → 靜態圖拍不到 + 不能拿來比')
     // 只在滑過時有變、整張差異在門檻內(161 BL-272「列上的操作」多一顆小鈕):那張狀態圖照放,圖說照實寫
-    const tiny = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP]) }, roots, states), rec3(HEAD_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP, [110, 112, 5, 5]]) }, roots, states))
+    const tiny = page(rec3(BASE_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP]) }, roots, states), rec3(HEAD_SHA, { 'x.png': paint([TEXT, COMP]), [STATE]: paint([TEXT, COMP, [110, 112, 4, 4]]) }, roots, states))
     eq(tiny.f.shots.map((x) => [x.file, x.verdict, x.stateOnly]), [[STATE, 'within-budget', true]], '門檻內的滑過狀態圖照放')
     eq(tiny.pg.html.includes('靜止時這個範例前後一樣,滑過時不一樣'), true, '圖說:只在滑過時看得到')
     eq(pageProblems(filled(tiny.pg.html), tiny.pg.manifest, { currentHead: HEAD40, readImage: rd(tiny.pg) }), [], '驗頁綠')
@@ -3802,7 +3822,7 @@ function selftest() {
     }
     // 重拍跟第一次不一樣(量具晃)→ 不放圖、none 寫量具不穩;看不出也不成立(量不到)
     const shaky = build({ again: other })
-    eq([shaky.f.shots.length, shaky.f.measured, /^沒有圖:1 張圖不能拿來比\(量具不穩 1 張\)—— 量具不穩:x--click-r0-9fec416c\.png 同一份 head建置拍兩次差/.test(shaky.f.none ?? '')], [0, [], true], '量具不穩:不放圖、寫理由')
+    eq([shaky.f.shots.length, shaky.f.measured, /^沒有圖:1 張圖不能拿來比\(量具不穩 1 張\)—— 量具不穩:x--click-r0-9fec416c\.png 同一份 head建置拍兩次(像素|最大一塊)差/.test(shaky.f.none ?? '')], [0, [], true], '量具不穩:不放圖、寫理由')
     eq([shaky.judged.verdict, /量具不穩/.test(shaky.judged.checks[0].detail)], ['show', true], '量具不穩 → 看不出不成立')
     eq(shaky.sm.sameMachine.repeats, { base: false, head: true }, 'manifest 照實記有沒有重拍')
     const shakyPage = renderPage({ version: '9.9.9', base: 'v9.9.8', head: HEAD40, repo: '/r', items: shaky.items, decisions: [], preview: '', ...shaky.sm })
