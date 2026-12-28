@@ -581,7 +581,7 @@ Panel 額外公開兩個正交控制(`DataTableFilterPanelProps`):`maxConditions
 ### Inline Edit — per-column opt-in
 
 `columnDef.meta.editable: boolean | (row) => boolean`(`true` / fn-true 才開)。怎麼送出與結束看編輯器:
-- **單行輸入**:Enter 或 blur = 結束編輯,有改才送出(`onCellCommit(rowId, colId, value)`),Esc = 取消。**換行欄**(標了 `meta.wrap: true` 的 string / title 欄,編輯器是 `Textarea`):Enter 換行、`Cmd/Ctrl+Enter` 或 blur 結束編輯、有改才送出,Esc = 取消。進編輯時游標在字的最後,換行欄跟單行一樣,看不到那一行就捲出來【AI 推導 2026-12-28】(`../InlineEdit/inline-edit.spec.md`「A11y 預設」進 edit 同一條)。
+- **單行輸入**:Enter 或 blur = 結束編輯,有改才送出(`onCellCommit(rowId, colId, value)`),Esc = 取消。**換行欄**(標了 `meta.wrap: true` 的 string / title 欄,編輯器是 `Textarea`):Enter 換行、`Cmd/Ctrl+Enter` 或 blur 結束編輯、有改才送出,Esc = 取消。進編輯時游標在字的最後,換行欄跟單行一樣;用鍵盤進編輯、看不到那一行就捲出來,用滑鼠點進來的不捲,打字才捲到游標【AI 推導 2026-12-28】(`../InlineEdit/inline-edit.spec.md`「A11y 預設」進 edit 同一條)。
 - **編輯中開、關分頁 / 列拖曳 / 欄位重排 → 先照舊的畫,編輯結束再換**(2026-12-26,`lib/use-held-while-editing.ts`):這三種會讓整張表重新掛上,當場換打到一半的字就不見、存成錯的值。沒有在編輯時當場換;換完鍵盤焦點留在同一筆的同一顆,在分頁列上的也留在同一顆(那一頁不在了 → 目前頁);那一筆在別頁、那一顆跟著收掉(關掉分頁、拖曳把手)才退到表格。
 - **正在編輯的那一列或那一欄不在表格裡了 = 取消編輯**【AI 推導 2026-12-28】(產品刪掉、篩掉、換頁、藏欄;捲出畫面不算):打到一半的字不送出,方向鍵、`Ctrl/Cmd+A` 馬上能用;那一列之後回來,編輯框不自己打開、不搶焦點。閘 `scripts/gates/browser/data-table-click-outside-invariant.mjs` E-row-gone-ends-edit。
 - **編輯到一半,那一格變成不能改 = 當場取消編輯**【AI 判斷 2026-12-28】(那一列鎖住、整欄或整張表變唯讀;看 `meta.editable`,每次資料或欄換了就重看):跟按 `Esc` 一樣,打到一半的字放棄、不替人送出,開著的名單或月曆收起,焦點照下方「編輯結束後焦點」。已經送出的(多選每勾一下、時間每選一欄)留著,所以存檔中不要把連續勾選的那一格設成不能改,名單會跟著收掉。能改了也不自己打開。同閘 E-locked-drops-draft-*。
