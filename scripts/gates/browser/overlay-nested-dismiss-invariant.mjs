@@ -60,7 +60,7 @@
  *                          O-mask-blur = 左鍵:先離開正在填的那一格、再問要不要關,各一次;O-mask-coexist* = 並存對話框、產品擋住點外面(遮罩分兩段時的外段也量)
  *   E-closing-<浮層>       對話框裡的那一層正在收起(收起動畫還在播,同一個工作裡派送,不靠時間)的那一刻按 Esc → 對話框關,不被正在收起的那一層吃掉;
  *                          submenu-all = 在子選單選一項,兩層選單一起在收;submenu = 只有子選單在收 → 關上一層選單、對話框留著 [E-closing 是對照]
- *   E-gone-<浮層>          同上,但減少動態:那一層沒有收起動畫、當下卸掉,下面那一層要等下一次重繪才開始聽 → 這一下仍要關到對話框
+ *   E-gone-<浮層>          同上,但產品把動畫關掉(`animation: none`;減少動態時 DS 多留看不見的一格,跟 E-closing 同一種):那一層當下卸掉,下面那一層要等下一次重繪才開始聽 → 這一下仍要關到對話框
  *   E-gone-select-in-<宿主>  同上,等著接手的那一層是 Popover / Sheet
  *   E-swap-<下>-<上>       按下面那一層的東西打開上面那一層:下面正在收、上面剛掛上的那一刻按 Esc → 上面那一層關(例:有提示的按鈕打開對話框)
  *   E-page-corner / -own   頁面用 Esc 開合一塊面板,旁邊開著不收 Esc 的浮層(固定在右下角的導覽卡片 / 產品自己寫的,兩種都有 role="dialog" + data-state="open")
@@ -91,7 +91,7 @@
  *   T-<寫法>-cover         三層、兩層、一層、全關,每一步各量一次:遮罩張數 = 層數、鋪滿視窗、淺深色都看得見;露出來的下面那一層按下去是最上面那張遮罩;
  *                          頁面與被蓋住的層 aria-hidden、最上面那一層沒有;滾輪在頁面與被蓋住的層上都捲不動,最上面那一層自己捲得動,全關之後頁面捲得動
  *                          寫法 = nested(一層寫在另一層裡;第一、三層用 DialogTrigger,第二層由產品自己的狀態打開;開著收起動畫)/
- *                          flat(三層並排寫在頁面上、都由產品的狀態打開;減少動態,關了當下就卸掉)
+ *                          flat(三層並排寫在頁面上、都由產品的狀態打開;減少動態,關了當下就看不見)
  *   2026-11-24 起 Popover 面板裡的 DatePicker / TimePicker 兩列(D-popover-date-* / D-popover-time-*)也是契約:它們同樣經 PopoverContent 的點外判斷,
  *   放寬成「任何一層」時一起壞(nesting-any-layer)。
  *   宿主:popover / dialog / sheet。欄位:select / select-search / combobox / combobox-trigger / people-single / people-multi / date / time / menu。
@@ -1058,7 +1058,7 @@ async function runChecks(page) {
   }
 
   // ── 正在收起的那一層不收 Esc(E-closing / E-swap;overlay-surface.spec.md「A11y 預設」)──
-  // 收起動畫真的在播才有「正在收起」(closing),所以這一段開著動態跑;gone = 減少動態,當下卸掉。Esc 都在狀態剛變的同一個工作裡派送(MutationObserver),不靠時間
+  // 收起動畫真的在播才有「正在收起」(closing),所以這一段開著動態跑;gone = 產品把動畫關掉,當下卸掉。Esc 都在狀態剛變的同一個工作裡派送(MutationObserver),不靠時間
   const topOpen = () => page.waitForFunction(() => {
     const top = window.__topLayer()
     return !!top && top.dataset.state !== 'closed' && top.getBoundingClientRect().width > 0
@@ -1088,6 +1088,7 @@ async function runChecks(page) {
     ...GONE_HOSTS.map((h) => ['gone', 'reduce', 'select', h]),
   ]) {
     await page.emulateMedia({ reducedMotion: motion })
+    const still = phase === 'gone' && await page.addStyleTag({ content: '* { animation: none !important }' })
     await sceneOf(host ?? 'closing', kind)
     await openTop(kind, host ? triggerOf(kind) : kind === 'select' || kind === 'date' ? '[data-kind] [role="combobox"]' : '[data-t]')
     const pressed = page.evaluate(([how, capMs]) => new Promise((done) => {
@@ -1107,7 +1108,7 @@ async function runChecks(page) {
     }), [kind, WAIT_CAP_MS])
     if (kind === 'hovercard') await parkPointer(page)
     if ((await pressed) !== (phase === 'closing')) throw new InstrumentError(`${kind}(${phase}):沒有等到「${phase === 'closing' ? '正在收起' : '當下卸掉'}」的那一刻(收起動畫${phase === 'closing' ? '沒播' : '還在播'}、或沒關)`)
-    const moment = phase === 'closing' ? '正在收起的那一刻' : '(減少動態)當下卸掉的那一刻'
+    const moment = phase === 'closing' ? '正在收起的那一刻' : '(沒有收起動畫)當下卸掉的那一刻'
     if (kind === 'submenu') {
       const seen = { menuClosed: await goneWithin('[data-menu-root]'), host: await hostOpen() }
       await pageHears(`E-${phase}-submenu`)
@@ -1120,6 +1121,7 @@ async function runChecks(page) {
       check(id, 'contract', `${host ?? '對話框'}裡的 ${kind} ${moment}按 Esc → ${host ?? '對話框'}關`, seen.hostClosed, seen)
     }
     await clearScene(kind)
+    if (still) await still.evaluate((el) => el.remove())
   }
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   for (const [low, up] of SWAPS) {
@@ -1713,9 +1715,11 @@ const openRow = (id, scene, what, opens, heard, presses = 1) => ({
   },
 })
 /** 改過的對話框裡再開一層,連按兩下 Esc(第一下關上層、第二下問要不要放棄),再按一下關掉詢問 → 焦點回到打開上層的那一顆,不掉到頁面 */
-const focusRow = (id, scene, what, opener, label, motion) => ({
+/** `off` = 產品把動畫關掉:選單當下就卸掉、焦點晚一步才還(減少動態時多留看不見的一格,焦點當下就還,量不到這個空檔) */
+const focusRow = (id, scene, what, opener, label, motion, off = false) => ({
   id, group: 'focus', show: scene, motion, what: `${what}連按兩下 Esc,再關掉「要放棄修改?」→ 焦點回到「${label}」`,
   run: async ({ page, d }) => {
+    const still = off && await page.addStyleTag({ content: '* { animation: none !important }' })
     await page.evaluate((name) => document.querySelector(`[data-open="${name}"]`).focus(), opener)
     await page.keyboard.press('Enter')
     await page.waitForFunction(() => window.__openCount() === 2, null, { timeout: WAIT_CAP_MS })
@@ -1734,6 +1738,7 @@ const focusRow = (id, scene, what, opener, label, motion) => ({
     await page.waitForFunction(() => window.__openCount() === 1, null, { timeout: CLOSE_GRACE_MS }).catch(() => {})
     await d.settle()
     const at = await page.evaluate(() => (document.activeElement === document.body ? '頁面本身' : document.activeElement.textContent.trim()))
+    if (still) await still.evaluate((el) => el.remove())
     return [at === label, `焦點在「${at}」`]
   },
 })
@@ -1858,7 +1863,7 @@ const OPEN_ROWS = [
       const heard = await page.evaluate(() => window.__heard.join(''))
       return [heard === 'ab', `打 ab,收到「${heard}」`]
     } },
-  focusRow('O-dirty-menu', 'dirty-menu', '減少動態:改過的對話框裡開著選單,', '選單', '更多', 'reduce'),
+  focusRow('O-dirty-menu', 'dirty-menu', '產品把動畫關掉:改過的對話框裡開著選單,', '選單', '更多', 'reduce', true),
   focusRow('O-dirty-gone', 'dirty-gone', '改過的對話框裡開著關掉就拿掉的確認框,', '確認', '刪除', 'no-preference'),
   openRow('O-menu-2', 'menu', '第二層選單剛打開就按 Esc', ['選單', '→'], ['第二層']),
   openRow('O-menu-3', 'menu', '第三層選單剛打開就按 Esc', ['選單', '→', '→'], ['第三層']),

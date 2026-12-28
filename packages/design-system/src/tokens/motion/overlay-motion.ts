@@ -49,7 +49,7 @@ const EASING =
   'not-data-[state=closed]:[--tw-ease:var(--motion-easing-enter)] data-[state=closed]:[--tw-ease:var(--motion-easing-exit)]'
 // 何時播:只在沒有要求減少動態時宣告進出場動畫(見檔頭「何時播」);打開的判準同上
 // 播的是 DS 自己那份只動 opacity / transform 的 keyframe(見檔頭「播哪一個 keyframe」)
-const ENTER_EXIT = 'motion-safe:not-data-[state=closed]:animate-overlay-enter motion-safe:data-[state=closed]:animate-overlay-exit'
+const ENTER_EXIT = 'motion-safe:not-data-[state=closed]:animate-overlay-enter motion-safe:data-[state=closed]:animate-overlay-exit data-[state=closed]:overlay-exit-hold'
 
 /** 輕量浮層(Tooltip / Popover / HoverCard / DropdownMenu)— 150ms */
 export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`

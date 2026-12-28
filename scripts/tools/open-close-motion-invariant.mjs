@@ -2,6 +2,7 @@
 /**
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「畫面照樣是直接消失:一關就透明而且 `visibility: hidden`(讀屏讀不到、點不到、拿不到焦點),沒有東西在動。」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「外框在 `--motion-duration-surface` 250ms 內從舊寬滑到新寬,曲線 `--motion-easing-standard`(兩頭緩:開始慢、中間快、結束慢),中心不動、左右同時長 / 收。只宣告在 `motion-safe:` 底下」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:開著的浮層換尺寸 「寬度不另外過渡(打開時不會從 0 寬長出來)」
@@ -50,6 +51,7 @@
  *   E2 從動畫結束到目標被卸載 / 隱藏,每一個 rAF 取樣都看不見(且至少取到一格,否則儀器失效)
  *   R0 前提:matchMedia('(prefers-reduced-motion: reduce)') 為真;開與關都完成(目標出現、之後被卸載或隱藏)
  *   R1 整個開 → 關的過程,目標元素上沒有任何開合動畫(overlay-enter / overlay-exit / collapsible-* / accordion-*)開始
+ *   R3 (浮層)減少動態時收起後多留的那一格(overlay-hold,BL-1473)真的有,而且那一格已經看不見 —— 看得見就是閃一下
  *   R2 (有箭頭的成員)開與關之間箭頭的角度確實換了(前提),而且箭頭上沒有任何旋轉過渡開始(transitionrun)
  *   E0 關閉後目標被卸載 / 隱藏之前,每個目標都播了收起動畫(收起動畫數 ≥ 成員宣告的 exits);沒播就卸載 = 紅(產品裁決)
  *   N0 前提:目標打開了,而且(有指定時)打開狀態就是要量的那一種(例 Tooltip `delayed-open`);一次都沒開過 = 儀器失效。
@@ -105,6 +107,7 @@ async function tagChevron(page, trigger) {
   await trigger.locator('svg').last().evaluate((el) => { el.setAttribute('data-motion-probe-chevron', ''); el.setAttribute('data-motion-probe-angle', getComputedStyle(el).rotate) })
   return trigger
 }
+const isOverlay = (m) => m.target === PORTALED || m.target === POPPER
 const MEMBERS = [
   {
     key: 'TreeView', story: 'design-system-components-treeview-展示--file-browser', target: '[data-tree-children]', exits: 1,
@@ -265,7 +268,7 @@ const INSTRUMENT = () => {
     const area = +(w * h).toFixed(1)
     return { gone: false, area, opacity: +opacity.toFixed(3), height: +r.height.toFixed(2), visible: area > 1 && opacity > 0.01 }
   }
-  const state = { armed: false, target: '', starts: [], ends: [], tracked: [], enters: [], chevronRuns: [], opened: [], lateTimers: [] }
+  const state = { armed: false, target: '', starts: [], ends: [], tracked: [], enters: [], holds: [], chevronRuns: [], opened: [], lateTimers: [] }
   window.__motionProbe = state
   const matches = (el) => !!state.target && el instanceof Element && el.matches(state.target)
   // 目標「曾經開過」的帳(2026-11-29,BL-076):開了又在下一次輪詢前被關掉 / 卸載,輪詢看不到 —— 那不是「沒打開」(儀器失效),
@@ -304,6 +307,7 @@ const INSTRUMENT = () => {
     }
   }
   orig.call(window, 'animationstart', (e) => {
+    if (state.armed && e.animationName === 'overlay-hold' && matches(e.target)) state.holds.push(visibility(e.target))
     if (!state.armed || !FAMILY.test(e.animationName) || !matches(e.target)) return
     const rec = { name: e.animationName, tag: e.target.tagName, state: e.target.getAttribute('data-state'), t: +performance.now().toFixed(1),
       timing: animTiming(e.target, e.animationName), chevron: chevronTiming() }
@@ -375,6 +379,7 @@ const INSTRUMENT = () => {
   window.__motionProbeReport = () => ({
     reduce: matchMedia('(prefers-reduced-motion: reduce)').matches,
     starts: state.starts,
+    holds: state.holds,
     ends: state.ends.map(({ el, ...rest }) => ({ ...rest, visibleSamples: rest.samples.filter((s) => s.visible).length, sampleCount: rest.samples.length, maxHeight: Math.max(0, ...rest.samples.map((s) => s.height)), maxOpacity: Math.max(0, ...rest.samples.map((s) => s.opacity)), samples: undefined })),
     // 進場:第一格 vs 現在(呼叫時已停下來)的樣子
     enters: state.enters.map(({ el, ...rest }) => ({ ...rest, rest: el.isConnected ? look(el) : null })),
@@ -549,6 +554,10 @@ async function runMember(m, mode) {
     if (!closed) return instrument.push(`${tag} R0 關閉之後 8 秒內目標仍開著(開關沒完成)`)
     ck(`R1${tag} 減少動態:開與關都沒有播任何開合動畫`, rep.starts.length === 0,
       rep.starts.length ? rep.starts.map((s) => `${s.name}@${s.state}`).join(', ') : '0 個')
+    if (isOverlay(m)) {
+      const seen = rep.holds.filter((v) => v.visible).length
+      ck(`R3${tag} 減少動態:收起後多留的那一格已經看不見`, rep.holds.length >= m.exits && !seen, `${rep.holds.length} 格(應至少 ${m.exits}),看得見的 ${seen} 格`)
+    }
     if (m.chevron) {
       // 關的那一下標記的箭頭:點之前(開著)與之後(關了)的角度必須不同,否則根本沒量到「換角度」
       const [angleOpen, angleClosed] = await page.evaluate(() => { const el = document.querySelector('[data-motion-probe-chevron]'); return el ? [el.getAttribute('data-motion-probe-angle'), getComputedStyle(el).rotate] : [null, null] })
@@ -716,7 +725,7 @@ const members = MEMBERS.filter((m) => !ONLY || m.key.includes(ONLY))
 if (SELFTEST) {
   const missed = []
   for (const m of members) {
-    const ids = ['E1', 'E2', 'R1', ...(m.chevron ? ['C1', 'R2'] : [])]
+    const ids = ['E1', 'E2', 'R1', ...(m.chevron ? ['C1', 'R2'] : []), ...(isOverlay(m) ? ['R3'] : [])]
     for (const id of ids) {
       const r = results.find((x) => x.名.startsWith(`${id}[${m.key}]`))
       if (!r || r.通過) missed.push(`${id}[${m.key}]`)
@@ -735,7 +744,7 @@ if (SELFTEST) {
       if (red < want) missed.push(`${id}[${RESIZE.key}](${red}/${want} 紅)`)
     }
   }
-  if (missed.length === 0) { console.log(`\n✓ selftest:舊形狀讓 ${members.length} 個成員的 E1 / E2 / R1 / N1(每種打開方式)全紅,有箭頭的成員 C1 / C2 / R2 也紅,換寬的 W1 / W1b / W2 / W3 也紅,量具會紅`); process.exit(0) }
+  if (missed.length === 0) { console.log(`\n✓ selftest:舊形狀讓 ${members.length} 個成員的 E1 / E2 / R1 / N1(每種打開方式)全紅,浮層的 R3、有箭頭的成員 C1 / C2 / R2 也紅,換寬的 W1 / W1b / W2 / W3 也紅,量具會紅`); process.exit(0) }
   console.log(`\n✗ selftest:${missed.join(', ')} 沒有紅 —— 那幾條量具沒在量它宣稱的東西,綠燈不能當證據`)
   process.exit(1)
 }

@@ -17,6 +17,8 @@
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit 「**正在編輯的那一列或那一欄不在表格裡了 = 取消編輯**」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit 「那一列之後回來,編輯框不自己打開、不搶焦點」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit 「**編輯到一半,那一格變成不能改 = 當場取消編輯**」
+// @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「焦點停在裡面的欄位時,那個欄位收到一次 `onBlur`;要求減少動態、不是 modal、產品自己接焦點時都一樣(AI 推導)。」
+// @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「React 對跟著內容一起拿掉的欄位不發 `onBlur`,「離開才檢查、才存」的欄位就不會跑。」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「出現或拿掉錯誤訊息 → 同一顆(鉛筆、勾選框)」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「→ 那一格自己,畫得出焦點框,離開後就不再是停靠點」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#A11y 預設 「格裡自己能停的東西(人員欄的大頭貼)不搶這一站」
@@ -1796,21 +1798,25 @@ function Focus({ sheet }: any) {
 }
 // 每一種浮層各一個,全部一直掛著;「確認框」由表格裡的按鈕打開,__freeTable(false) 把那張表拿掉
 const Open = React.forwardRef<HTMLButtonElement, any>(({ kind, ...p }, ref) => <button ref={ref} type="button" data-free={kind} {...p}>{kind}</button>)
-const Note = () => <Input aria-label="備註" defaultValue="" />
+const Note = () => <Input aria-label="備註" defaultValue="" onBlur={() => (window as any).__left?.push(1)} />
+// 欄位定義固定一份:每次重畫都換的話,格子裡那顆鈕會整個換掉(那是另一件事,這裡只量關閉那一刻)
+const EACH_COLS = cols({ 1: (c: any) => c.row.id === 'r0' ? <Open kind="確認框" onClick={() => (window as any).__openOne('確認框')} /> : null })
 function Each() {
   const [open, setOpen] = React.useState(''), [table, setTable] = React.useState(true), [, again] = React.useReducer((k: number) => k + 1, 0)
-  Object.assign(window, { __freeTable: setTable, __freeAgain: again })
+  Object.assign(window, { __freeTable: setTable, __freeAgain: again, __openOne: setOpen })
   const own = (kind: string) => ({ open: open === kind, onOpenChange: (on: boolean) => setOpen(on ? kind : '') }), opens = (kind: string) => <Open kind={kind} onClick={() => setOpen(kind)} />
   return <><button type="button" id="alive">空</button><div style={{ height: 260 }} />
     {opens('對話框')}<Dialog {...own('對話框')}><DialogContent height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Note /></DialogBody></DialogContent></Dialog>
     {opens('側板')}<Sheet {...own('側板')}><SheetContent><SheetHeader><SheetTitle>備註</SheetTitle></SheetHeader><SheetBody><Note /></SheetBody></SheetContent></Sheet>
     <Popover><PopoverTrigger asChild><Open kind="小面板" /></PopoverTrigger><PopoverContent aria-label="篩選"><Note /></PopoverContent></Popover>
     <Popover {...own('沒有觸發鈕的小面板')}><PopoverAnchor asChild>{opens('沒有觸發鈕的小面板')}</PopoverAnchor><PopoverContent aria-label="篩選"><Note /></PopoverContent></Popover>
-    <DropdownMenu><DropdownMenuTrigger asChild><Open kind="選單" /></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+    {opens('並存的對話框')}<Dialog modal={false} {...own('並存的對話框')}><DialogContent height="hug"><DialogHeader><DialogTitle>備註</DialogTitle></DialogHeader><DialogBody><Note /></DialogBody></DialogContent></Dialog>
+    <Popover><PopoverTrigger asChild><Open kind="自己接焦點的小面板" /></PopoverTrigger><PopoverContent aria-label="篩選" onCloseAutoFocus={(e: Event) => e.preventDefault()}><Note /></PopoverContent></Popover>
+    <DropdownMenu><DropdownMenuTrigger asChild><Open kind="選單" /></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={() => setOpen('對話框')}>複製</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
     <HoverCard openDelay={0} closeDelay={0}><HoverCardTrigger asChild><Open kind="名片" /></HoverCardTrigger><HoverCardContent>陳美玲</HoverCardContent></HoverCard>
     <div data-free="下拉選單" style={{ width: 160 }}><Select aria-label="狀態" options={[{ value: 'a', label: '進行中' }, { value: 'b', label: '已完成' }]} value={null} onChange={noop} onBlur={noop} /></div>
     <div data-free="日期" style={{ width: 160 }}><DatePicker aria-label="到期日" value={null} onChange={noop} /></div>
-    {table && <div data-free-table><T columns={cols({ 1: (c: any) => c.row.id === 'r0' ? opens('確認框') : null })} data={R3} /></div>}
+    {table && <div data-free-table><T columns={EACH_COLS} data={R3} /></div>}
     <Dialog {...own('確認框')}><DialogContent height="hug"><DialogHeader><DialogTitle>刪除這一列?</DialogTitle></DialogHeader><DialogBody><Note /></DialogBody></DialogContent></Dialog></>
 }
 // 分頁表外面那一層:同一種排法各畫一對,左邊有分頁、右邊沒有(沒有的那一張根本沒有那一層),位置與樣子要相同
@@ -2316,6 +2322,21 @@ const closeFrees = (open) => async ({ page, d }) => {
   if (!(await page.evaluate(() => !!window.__table?.options))) throw new InstrumentError('沒有拿著這張表的 table')
   return [!kept, kept ? `回收後還在:${kept}` : '回收後不在了']
 }
+// 每一種浮層各一個的那個案例(close-each):打開、關掉一種
+const LAYER = '[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper] > *'
+const spotOf = (page, sel) => page.evaluate((sel) => { const el = [...document.querySelectorAll(sel)].findLast((el) => el.checkVisibility({ visibilityProperty: true })), r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }, sel) // 不經 locator:它會拿著元素不放
+const showEach = async (page, d, motion) => {
+  await page.emulateMedia({ reducedMotion: motion }); await page.evaluate(() => window.__show('blank')); await d.settle()
+  await page.evaluate(() => window.__show('close-each')); await page.waitForFunction(() => !!document.querySelector('[data-free="確認框"]')); await d.settle()
+}
+const openEach = async (page, d, kind) => {
+  await page.mouse.move(...await spotOf(page, `[data-free="${kind}"]`)); if (kind !== '名片') { await page.mouse.down(); await page.mouse.up() }
+  await page.waitForFunction((sel) => !!document.querySelector(sel), LAYER).catch(() => { throw new InstrumentError(`${kind}沒有打開`) }); await d.settle()
+}
+const closeEach = async (page, d, kind) => {
+  if (kind === '名片') await page.mouse.move(2, 2); else await page.keyboard.press('Escape')
+  await page.waitForFunction((sel) => !document.querySelector(sel), LAYER).catch(() => { throw new InstrumentError(`${kind}沒有關掉`) }); await d.settle()
+}
 const SOURCE_ROWS = [
   // 一定排第一(整份名單的第一列,不只這一組):整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
   { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
@@ -2387,25 +2408,86 @@ const SOURCE_ROWS = [
       if (!item) throw new InstrumentError('選單沒有項目')
       return () => page.mouse.click(...item)
     }) },
-  { id: 'M-close-frees-each', group: 'close-each', show: 'blank', motion: 'no-preference', what: '元件一直掛著,浮層開了又關 → 關掉的那一份收得回來(對話框、側板、小面板、選單、名片、下拉選單、日期);從表格裡打開的確認框關掉、表格再拿掉 → 表格也收得回來(BL-1450)',
+  { id: 'M-close-frees-each', group: 'close-each', show: 'blank', what: '元件一直掛著,浮層開了又關 → 關掉的那一份收得回來(對話框、側板、小面板、選單、名片、下拉選單、日期);從表格裡打開的確認框關掉、表格再拿掉 → 表格也收得回來,減少動態時也一樣(BL-1450、BL-1473)',
     run: async ({ page, d }) => {
-      const cdp = await page.context().newCDPSession(page), kinds = ['對話框', '側板', '小面板', '沒有觸發鈕的小面板', '選單', '名片', '下拉選單', '日期', '確認框'], LAYER = '[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper] > *'
-      const spot = (sel) => page.evaluate((sel) => { const el = [...document.querySelectorAll(sel)].findLast((el) => el.checkVisibility({ visibilityProperty: true })), r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }, sel) // 不經 locator:它會拿著元素不放
-      await page.evaluate(() => window.__show('close-each')); await page.waitForFunction(() => !!document.querySelector('[data-free="確認框"]')); await d.settle(); await page.evaluate(() => { window.__freed = [] })
-      for (const kind of kinds) for (let k = 0; k < 2; k++) {
-        const at = await spot(`[data-free="${kind}"]`); await page.mouse.move(...at); if (kind !== '名片') { await page.mouse.down(); await page.mouse.up() }
-        await page.waitForFunction((sel) => !!document.querySelector(sel), LAYER).catch(() => { throw new InstrumentError(`${kind}沒有打開`) }); await d.settle()
-        await page.evaluate(([kind, sel]) => { for (const el of document.querySelectorAll(sel)) window.__freed.push([kind, new WeakRef(el)]) }, [kind, LAYER])
-        if (kind === '名片') await page.mouse.move(2, 2); else await page.keyboard.press('Escape')
-        await page.waitForFunction((sel) => !document.querySelector(sel), LAYER).catch(() => { throw new InstrumentError(`${kind}沒有關掉`) }); await d.settle()
-        await page.mouse.click(...await spot('#alive')); await d.settle()
+      const cdp = await page.context().newCDPSession(page), kinds = ['對話框', '側板', '小面板', '沒有觸發鈕的小面板', '選單', '名片', '下拉選單', '日期', '確認框'], left = []
+      // 減少動態時會留著的是最後關掉、焦點沒有被接走的那一份,所以只要量確認框,與排最後、自己接焦點的小面板
+      for (const [motion, some] of [['no-preference', kinds], ['reduce', ['確認框', '自己接焦點的小面板']]]) {
+        await showEach(page, d, motion); await page.evaluate(() => { window.__freed = [] })
+        for (const kind of some) for (let k = 0; k < 2; k++) {
+          await openEach(page, d, kind)
+          await page.evaluate(([kind, sel]) => { for (const el of document.querySelectorAll(sel)) window.__freed.push([kind, new WeakRef(el)]) }, [kind, LAYER])
+          await closeEach(page, d, kind)
+          await page.mouse.click(...await spotOf(page, '#alive')); await d.settle()
+        }
+        await page.evaluate(() => { window.__freed.push(['表格', new WeakRef(document.querySelector('[data-free-table'))]); window.__freeTable(false) }); await d.settle()
+        for (let i = 0; i < 3; i++) { await page.evaluate(() => window.__freeAgain()); await d.settle() } // React 自己留著上一次畫的那一份,到下一次重畫才放
+        await page.mouse.click(...await spotOf(page, '#alive')); await d.settle()
+        for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
+        const kept = await page.evaluate(() => { const left = {}; for (const [kind, ref] of window.__freed) if (ref.deref()) left[kind] = (left[kind] ?? 0) + 1; return Object.entries(left).map(([kind, n]) => `${kind} ${n} 份`).join('、') })
+        if (kept) left.push(`${motion === 'reduce' ? '減少動態' : '一般動態'}:${kept}`)
       }
-      await page.evaluate(() => { window.__freed.push(['表格', new WeakRef(document.querySelector('[data-free-table]'))]); window.__freeTable(false) }); await d.settle()
-      for (let i = 0; i < 3; i++) { await page.evaluate(() => window.__freeAgain()); await d.settle() } // React 自己留著上一次畫的那一份,到下一次重畫才放
-      await page.mouse.click(...await spot('#alive')); await d.settle()
-      for (let i = 0; i < 4; i++) await cdp.send('HeapProfiler.collectGarbage')
-      const kept = await page.evaluate(() => { const left = {}; for (const [kind, ref] of window.__freed) if (ref.deref()) left[kind] = (left[kind] ?? 0) + 1; return Object.entries(left).map(([kind, n]) => `${kind} ${n} 份`).join('、') })
-      return [!kept, kept ? `回收後還在:${kept}` : `${kinds.length} 種各開兩次、那張表,都不在了`]
+      return [!left.length, left.length ? `回收後還在:${left.join(';')}` : `${kinds.length} 種各開兩次、那張表,都不在了;減少動態時的確認框、自己接焦點的小面板與表也是`]
+    } },
+  { id: 'M-close-tells-left', group: 'close-each', show: 'blank', what: '焦點在浮層的輸入框裡就關掉 → 產品收到一次「離開」(onBlur),兩種動態一樣(BL-1473)',
+    run: async ({ page, d }) => {
+      const kinds = ['對話框', '側板', '小面板', '確認框', '並存的對話框', '自己接焦點的小面板'], wrong = []
+      for (const motion of ['no-preference', 'reduce']) {
+        await showEach(page, d, motion)
+        for (const kind of kinds) {
+          await openEach(page, d, kind)
+          if (!(await page.evaluate((sel) => document.activeElement?.matches('input') && !!document.activeElement.closest(sel), LAYER))) throw new InstrumentError(`${kind}:焦點不在輸入框裡`)
+          // 在關掉的那一刻就數(排在產品那一支觀察者後面):晚一點瀏覽器會自己把停用那一塊裡的焦點拿掉,有時也算一次
+          await page.evaluate((sel) => { window.__left = []; window.__soon = 0; const el = document.activeElement.closest(sel); new MutationObserver((_, o) => { o.disconnect(); window.__soon = window.__left.length }).observe(el, { attributes: true, attributeFilter: ['data-state'] }) }, LAYER)
+          await closeEach(page, d, kind)
+          const [soon, all] = await page.evaluate(() => { const got = [window.__soon, window.__left.length]; window.__left = null; return got })
+          if (soon !== 1 || all !== 1) wrong.push(`${motion === 'reduce' ? '減少動態' : '一般動態'} ${kind}:關的那一刻 ${soon} 次、關完 ${all} 次`)
+        }
+      }
+      return [!wrong.length, wrong.join(';') || `${kinds.length} 種在兩種動態下都是一次`]
+    } },
+  { id: 'M-close-still-hidden', group: 'close-each', show: 'blank', what: '減少動態時浮層收起後多留的那一格:讀屏讀不到、點不到、拿不到焦點;連續開關、關一個同時開另一個都不留兩份;產品把動畫全部關掉也照樣拿掉(BL-1473)',
+    run: async ({ page, d }) => {
+      const wrong = [], layers = () => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((el) => `${el.getAttribute('role')}:${el.getAttribute('aria-label') ?? el.querySelector('h2')?.textContent ?? ''}`).join('、') || '沒有', LAYER)
+      const css = await page.addStyleTag({ content: '[data-state="closed"] { animation-duration: 600ms !important }' }) // 那一格拉長才量得到
+      await showEach(page, d, 'reduce')
+      for (const kind of ['對話框', '側板', '小面板', '選單', '名片', '下拉選單', '日期', '確認框', '並存的對話框', '自己接焦點的小面板']) {
+        await openEach(page, d, kind)
+        const was = await page.evaluateHandle((sel) => [...document.querySelectorAll(sel)], LAYER)
+        if (kind === '名片') await page.mouse.move(2, 2); else await page.keyboard.press('Escape')
+        await page.waitForFunction((all) => all.every((el) => el.dataset.state === 'closed' || !el.dataset.state), was)
+        const got = await page.evaluate((all) => {
+          const kept = all.filter((el) => el.isConnected), out = []
+          for (const el of kept) {
+            const r = el.getBoundingClientRect(), inner = [el, ...el.querySelectorAll('*')]
+            if (inner.some((n) => n.checkVisibility({ visibilityProperty: true }))) out.push('讀得到')
+            if (document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).some((n) => n.closest('body > [data-state="closed"], [data-radix-popper-content-wrapper]'))) out.push('點得到') // 含遮罩
+            for (const n of inner) { n.focus?.(); if (el.contains(document.activeElement)) { out.push('拿得到焦點'); break } }
+          }
+          return [kept.length, out.join('、')]
+        }, was)
+        await was.dispose()
+        if (!got[0]) wrong.push(`${kind}:一關就拿掉,沒有多留那一格`)
+        else if (got[1]) wrong.push(`${kind}:${got[1]}`)
+        await page.waitForFunction((sel) => !document.querySelector(sel), LAYER); await page.mouse.click(...await spotOf(page, '#alive')); await d.settle()
+      }
+      await css.evaluate((el) => el.remove())
+      const flip = async (what, steps, want) => {
+        await page.evaluate(async (steps) => { for (const kind of steps) { window.__openOne(kind); await new Promise((r) => setTimeout(r)) } }, steps); await d.settle()
+        const now = await layers(); if (now !== want) wrong.push(`${what}:剩 ${now}(應為 ${want})`)
+      }
+      await flip('連續開關、停在開', ['對話框', '', '對話框', '', '對話框'], 'dialog:備註')
+      await flip('關這個同時開那個', ['側板', '確認框'], 'dialog:刪除這一列?')
+      await flip('連續開關、停在關', ['', '確認框', '', '確認框', ''], '沒有')
+      await openEach(page, d, '選單'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await d.settle()
+      if (await layers() !== 'dialog:備註') wrong.push(`從選單打開對話框:剩 ${await layers()}`)
+      await page.keyboard.press('Escape'); await d.settle()
+      const none = await page.addStyleTag({ content: '* { animation: none !important }' })
+      for (const kind of ['對話框', '小面板', '選單']) { await openEach(page, d, kind); await closeEach(page, d, kind) }
+      await none.evaluate((el) => el.remove())
+      await showEach(page, d, 'no-preference'); await flip('不是 modal 的收起到一半又打開', ['並存的對話框', '', '並存的對話框'], 'dialog:備註')
+      if (!(await page.evaluate((sel) => !!document.activeElement.closest(sel), LAYER))) wrong.push('不是 modal 的收起到一半又打開:焦點沒有回到裡面')
+      return [!wrong.length, wrong.join(';') || '10 種都讀不到、點不到、拿不到焦點;連續開關只留該留的那一個;動畫全關也拿掉']
     } },
   { id: 'M-close-frees-beside', group: 'close-beside', show: 'blank', what: '並存浮層關掉後元件還掛著、沒有再重畫,背後那一頁(有沒有播報區都算)換掉 → 那一頁收得回來(BL-1450)',
     run: async ({ page, d }) => {
@@ -3172,6 +3254,16 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /const record = \(content: Element \| null, opener/, 'const kept = React.useRef<unknown>(null)\n  $&'), /layerOpeners\.set\(content, chain\)/, '$&; kept.current = chain') },
   { id: 'closed-keeps-exit-node', group: 'close-each', what: '看收起那一刻的那一支直接拿著節點(修前)', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-each'],
     apply: (src) => replaceOnce(src, /new WeakSet<HTMLElement>\(\)/, 'new Set<HTMLElement>()') },
+  { id: 'closed-still-untold', group: 'close-each', what: '減少動態時不多留那一格(修前):內容當場拿掉,還焦點的那一步來不及,產品收不到 onBlur,React 也一直記著那個輸入框', file: 'tokens/motion/overlay-motion.ts', red: ['M-close-frees-each', 'M-close-tells-left', 'M-close-still-hidden'],
+    apply: (src) => replaceOnce(src, / data-\[state=closed\]:overlay-exit-hold/, '') },
+  { id: 'closed-late-untold', group: 'close-each', what: '不是 modal 的對話框關掉時不先離開(修前):焦點跟著內容一起拿掉', file: 'lib/overlay-focus-return.ts', red: ['M-close-tells-left', 'M-close-still-hidden'],
+    apply: (src) => replaceOnce(src, /if \(late\) return onState\(/, 'if (late) return void (') },
+  { id: 'closed-declined-untold', group: 'close-each', what: '產品擋掉還焦點時不先離開(修前):焦點跟著內容一起拿掉', file: 'lib/overlay-focus-return.ts', red: ['M-close-tells-left', 'M-close-still-hidden'],
+    apply: (src) => replaceOnce(src, /\n {8}leave\(\)\n/, '\n') },
+  { id: 'closed-reopen-left-out', group: 'close-each', what: '不是 modal 的對話框收起到一半又打開,焦點留在外面', file: 'lib/overlay-focus-return.ts', red: ['M-close-still-hidden'],
+    apply: (src) => replaceOnce(src, /\n {6}else landAgain\(\)\n/, '\n') },
+  { id: 'closed-hold-seen', group: 'close-each', what: '減少動態時多留的那一格看得見', css: '@keyframes overlay-hold { from, to { opacity: 1 } }', red: ['M-close-still-hidden'] },
+  { id: 'closed-hold-in-the-way', group: 'close-each', what: '那一格裡,錨定浮層外面那一層還擋著點擊', css: '[data-radix-popper-content-wrapper] { pointer-events: auto !important }', red: ['M-close-still-hidden'] },
   { id: 'closed-keeps-menu-node', group: 'close-each', what: '選單直接拿著這次掛上的節點(修前)', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', red: ['M-close-frees-each'],
     apply: (src) => replaceOnce(src, /new WeakSet<T>\(\)/, 'new Set<T>()') },
   { id: 'closed-keeps-press', group: 'close-each', what: '選單直接拿著最後處理過的那一下事件(修前)', file: 'lib/overlay-early-press.ts', red: ['M-close-frees-each'],
@@ -3462,7 +3554,7 @@ const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } :
 // 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分;第 1 片還有整支的基準,先算進去,不再分突變給它
 const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-smooth': 12 }
 const ROW_SECS = {
-  'G-click-after-overlay': 6, 'M-close-frees-each': 20, 'Q-hide-width-quiet': 7, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
+  'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'Q-hide-width-quiet': 7, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 31,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
   'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }

@@ -49,8 +49,8 @@
  *   R  開到第二層後,同一個工作裡送 → 開第三層、第三層一進 DOM 就送 Esc(= 主執行緒忙時兩鍵排在一起送進來)→ 剩 2 層、焦點「行動 App 改版」。
  *      dismissable-layer 1.2 起只有「上一次重繪時是最上層」的那一層掛 Esc 監聽,新的一層掛上後下面幾層要等重繪才拿掉;這一格把 Esc 釘在那段空檔裡
  *      (E 案的真按鍵落不落在空檔看機器快慢:CI 紅、本機綠;真按鍵一定落在空檔的那一種由 overlay-nested-dismiss 的 O-menu-* 守)。修法 lib/overlay-escape.ts rejudgeLayersOnEscape(BL-1396)
- *   L  反方向的空檔(減少動態):開到第二層後,同一段送鍵送 ← 收起第二層、它一離開 DOM 就送 Esc → 0 層、焦點「更多動作」。
- *      減少動態下子選單沒有收合動畫、← 當下卸載;dismissable-layer 1.2 的根那一層要等下一個工作的重繪才掛回 Esc 監聽,
+ *   L  反方向的空檔(產品把動畫關掉):開到第二層後,同一段送鍵送 ← 收起第二層、它一離開 DOM 就送 Esc → 0 層、焦點「更多動作」。
+ *      沒有收合動畫時,← 當下卸載(減少動態時 DS 多留看不見的一格,不會這樣;2026-12-28 BL-1473 前也是當下卸載);dismissable-layer 1.2 的根那一層要等下一個工作的重繪才掛回 Esc 監聽,
  *      空檔裡的 Esc 沒有任何一層收到、選單不關(0.1.0-beta.161 CI 開合動畫閘 R0「關閉之後 8 秒內目標仍開著」第 8 / 11 輪紅)。
  *      修法 lib/overlay-escape.ts rejudgeLayersOnEscape(所有浮層共用;2026-12-26 BL-1396)。
  *      dismissable-layer 1.3 起每一層都一直聽、按下時才認誰在最上面,沒有這段空檔:結果要求一樣,量具由「多開一層監聽有沒有變多」認是哪一種(BL-1436)
@@ -881,10 +881,11 @@ async function main() {
       return (await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId })).listeners.filter((l) => l.type === 'keydown' && l.useCapture).length
     } finally { await cdp.detach() }
   }
-  // L:減少動態下 ← 收起第二層、第二層一離開 DOM 就收到 Esc(= 主執行緒忙時 ← 與 Esc 兩鍵排在一起送進來)→ 主選單也關、焦點回觸發鈕
+  // L:產品把動畫關掉時,← 收起第二層、第二層一離開 DOM 就收到 Esc(= 主執行緒忙時 ← 與 Esc 兩鍵排在一起送進來)→ 主選單也關、焦點回觸發鈕
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await scenario('L', NESTED, TRIGGER, async () => {
     if (!(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) { rec('L', 'instrument', '前提:減少動態的模擬沒生效'); return }
+    await page.addStyleTag({ content: '* { animation: none !important }' }) // 減少動態時浮層會多留看不見的一格;產品自己關掉動畫才會當下卸載
     await page.locator(TRIGGER).first().focus()
     await page.keyboard.press('Enter')
     if (!(await waitActive('複製連結'))) { rec('L', 'instrument', '前提:開選單後焦點不在第一項'); return }
@@ -899,7 +900,7 @@ async function main() {
     // 有沒有空檔看監聽數,不看版本:多開一層監聽沒變多 = 只有最上層在聽,第二層收起後要等重繪才接回(有空檔);
     // 變多 = 每一層都一直聽、按下時才認誰在最上面(dismissable-layer 1.3 起),那就一定要有一層接到。兩種都要量到自己那一種才算數
     const everyLayerListens = (await keydownListeners()) > oneLayer
-    // 同一段送鍵:送 ←,第二層的節點一離開 DOM(MutationObserver;減少動態下子選單沒有收合動畫、當下卸載)就送 Esc。
+    // 同一段送鍵:送 ←,第二層的節點一離開 DOM(MutationObserver;沒有收合動畫,當下卸載)就送 Esc。
     // 此刻 dismissable-layer 1.2 的根那一層還沒掛回 Esc 監聽(要等下一個工作的重繪);真按鍵落不落在這段空檔看機器快慢
     // (CI 開合動畫閘 R0 第 8 / 11 輪紅、第 7 / 9 輪綠),這一格把它釘住。修法 lib/overlay-escape.ts rejudgeLayersOnEscape
     // 「這一下 Esc 有沒有任何一層 Radix 接到」在 document 的 capture 讀:Radix 各層的監聽都掛在這裡、比這一支早掛就先跑,接到就 preventDefault;
@@ -934,7 +935,7 @@ async function main() {
     const tookIt = everyLayerListens && !SELFTEST // 對照組在 window 攔下時誰都收不到
     const measured = atEsc?.n === 1 && atEsc.focus === '移動到' && atEsc.layerTookIt === tookIt
     const v = measured ? judgeEscStep({ openBefore: 1, openAfter, activeText: text, expectedText: '更多動作' }) : 'instrument'
-    rec(`L 減少動態:← 收起第二層、它一離開 DOM 就按 Esc(${everyLayerListens ? '這一版 Radix 每一層都一直聽,沒有空檔' : '落在沒有任何一層接 Esc 的空檔'};1 層 → 應剩 0 層,焦點「更多動作」)`, v,
+    rec(`L 沒有收合動畫:← 收起第二層、它一離開 DOM 就按 Esc(${everyLayerListens ? '這一版 Radix 每一層都一直聽,沒有空檔' : '落在沒有任何一層接 Esc 的空檔'};1 層 → 應剩 0 層,焦點「更多動作」)`, v,
       measured ? `剩 ${openAfter} 層,焦點「${text}」` : `送 Esc 時 DOM 裡的選單 ${atEsc?.n ?? '量不到'} 層、焦點「${atEsc?.focus ?? '量不到'}」、有一層接到 ${atEsc?.layerTookIt ?? '量不到'}(要 1 層、「移動到」、${tookIt ? '有' : '沒有'}一層接到)`)
   })
   await page.emulateMedia({ reducedMotion: null })

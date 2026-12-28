@@ -194,7 +194,7 @@
  *                      → Esc → 焦點回打開它的那一顆(選單項 → 選單的觸發鈕),再開再關一次也是(2026-12-26,BL-1367;修前與 0.1.0-beta.167 都掉到 body)
  *   F-menu-select      按鈕觸發的 SelectMenu,底部按鈕在同一刻收起選單、打開受控 Dialog → Esc → 焦點回觸發鈕(不是 body)
  *                      (2026-12-22:觸發鈕的 aria-controls 那一刻已經拿掉,只認它就找不到觸發鈕)
- *   F-menu-select-still 同上,使用者要求減少動態(沒有收起動畫,選單比對話框早一步拿掉、焦點已在 body)
+ *   F-menu-select-still 同上,產品把動畫關掉(沒有收起動畫,選單比對話框早一步拿掉、焦點已在 body)
  *   F-list-close-once-select / -tags  一般單選、標籤欄位(值不是別人畫的)用鍵盤打開再按 Esc → 清單收起的期間每一列只畫 1 次;焦點回到欄位不讓整份清單再畫一次(BL-1336)
  *   F-popover-titled   有標題的 Popover(標題在自己裡面、或名字用頁面上的標題)裡的按鈕打開受控 Dialog(Popover 跟著關)→ Esc → 焦點回 Popover 的觸發鈕(不是 body)
  *                      (2026-12-24:Popover 的 aria-labelledby 指到標題,被當成觸發鈕就找不到真的那一顆)
@@ -943,7 +943,7 @@ const MUTANTS = [
   },
   {
     id: 'opener-lost-with-layer',
-    what: '開啟者比對話框早一步拿掉時不往回找(減少動態時的選單、Alert 的動作、按了自己就不畫的按鈕:焦點已在 body,記不到開啟者)',
+    what: '開啟者比對話框早一步拿掉時不往回找(沒有收起動畫的選單、Alert 的動作、按了自己就不畫的按鈕:焦點已在 body,記不到開啟者)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-menu-select-still', 'F-opener-gone', 'F-alert-return', 'F-remove-same-dialog'],
     apply: (src) => replaceOnce(src, /opener \?\? \(canTakeFocus\(radixTriggerOf\(content\)\) \? null : openerJustRemoved\(\)\)/, 'opener'),
@@ -1495,7 +1495,7 @@ const MUTANTS = [
     what: `不是 modal 的那一種不記(${file})`,
     file,
     expectRed: ['F-remove-direct'],
-    apply: (src) => replaceOnce(src, /attachExitFocus\((\w+) && node\)/, 'if ($1) attachExitFocus(node)'),
+    apply: (src) => replaceOnce(src, /attachExitFocus\(node, !(\w+)\)/, 'if ($1) attachExitFocus(node)'),
   })),
   {
     id: 'tree-relay-registers-late',
@@ -2493,8 +2493,8 @@ const MUTANTS = [
     file: 'components/FileViewer/file-viewer.tsx',
     expectRed: ['N-esc-tab-modal'],
     // 錨點跟著 50bce1a3 改:先取出 `const attachExitFocus = exitFocus.ref` 再在 callback 裡呼叫(check:react-hooks 的 exhaustive-deps)
-    // 只拿掉關閉那一刻的還;沒走關閉、直接拿掉那一步(`false`)留著,那一步由 direct-unmount-viewer-modal-only 守
-    apply: (src) => replaceOnce(src, /attachExitFocus\(isModal && node\)/, 'attachExitFocus(false)'),
+    // 只拿掉關閉那一刻的還;沒走關閉、直接拿掉那一步(收到 null)留著,那一步由 direct-unmount-viewer-modal-only 守
+    apply: (src) => replaceOnce(src, /attachExitFocus\(node, !isModal\)/, 'attachExitFocus(null)'),
   },
   {
     id: 'modal-exit-keeps-aria-hidden',
@@ -5004,7 +5004,7 @@ function RelayRingScene() {
   )
 }
 // F-alert-return(2026-12-24):上面那條 Alert 按 × 或右側動作就不見;下面那張表從 ⋯ 選單底部的按鈕「收起選單 + 開對話框」,一打開焦點就在對話框裡 Alert 的按鈕上:
-// 按了移除那一列(stays = 只有 Alert 不見、對話框還開著;表格後面還有一顆按鈕:刪最後一列時,接力回上一列,不是跑到那一顆)。減少動態的使用者沒有收起動畫:選單當下拿掉、焦點已在 body,Alert 記不到從哪進來
+// 按了移除那一列(stays = 只有 Alert 不見、對話框還開著;表格後面還有一顆按鈕:刪最後一列時,接力回上一列,不是跑到那一顆)。沒有收起動畫時(產品把動畫關掉)選單當下拿掉、焦點已在 body,Alert 記不到從哪進來
 function AlertRowMenu({ name, onAsk }) {
   const [open, setOpen] = React.useState(false)
   return (
@@ -8138,7 +8138,7 @@ async function runChecks(page, only, claim = () => true) {
   })
 
   // ── F-menu-select / F-menu-select-still ──
-  // 兩種使用者各走一次:有收起動畫(對話框打開那一刻選單還在淡出 —— 注入一段收起動畫)、減少動態(沒有動畫,選單當下整個拿掉;本頁沒載 DS 樣式 = 這一種)
+  // 兩種使用者各走一次:有收起動畫(對話框打開那一刻選單還在淡出 —— 注入一段收起動畫)、產品把動畫關掉(選單當下整個拿掉;本頁沒載 DS 樣式 = 這一種)
   const closeDialogFromMenu = async (exitCss) => {
     const exitTag = exitCss ? await page.addStyleTag({ content: exitCss }) : null
     await scene('menuSelect')
@@ -8158,7 +8158,7 @@ async function runChecks(page, only, claim = () => true) {
   })
   await part(async () => {
   s = await closeDialogFromMenu(null)
-  check('F-menu-select-still', 'contract', '按鈕觸發的 SelectMenu 底部按鈕在同一刻收起選單、打開受控 Dialog(減少動態,選單當下拿掉)→ Esc 關閉後焦點回觸發鈕「來源」(修前 body)',
+  check('F-menu-select-still', 'contract', '按鈕觸發的 SelectMenu 底部按鈕在同一刻收起選單、打開受控 Dialog(沒有收起動畫,選單當下拿掉)→ Esc 關閉後焦點回觸發鈕「來源」(修前 body)',
     !s.dialog && s.active === 'BUTTON:來源', s)
   })
 
@@ -11371,7 +11371,7 @@ async function runChecks(page, only, claim = () => true) {
     deadName: await afterPersonCard('plain', 'data-card-act', away),
     hoverOnly: await afterPersonCard('name', null, away),
   }
-  // 減少動態:名片當場拿掉,沒有淡出
+  // 減少動態:名片一收起就看不見,沒有淡出
   await page.emulateMedia({ reducedMotion: 'reduce' })
   personCard.still = await afterPersonCard('name', 'data-card-act', esc)
   await page.emulateMedia({ reducedMotion: null })

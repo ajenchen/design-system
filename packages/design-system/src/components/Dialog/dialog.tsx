@@ -277,7 +277,7 @@ const DialogContent = React.forwardRef<
   // 還焦點的時機 = 關閉的那一刻,不等 250ms 收起動畫(keyboard-model-canonical.md「關了之後焦點去哪」;待辦總帳 R1b-FN1b):
   // 修前 Esc 之後在收起期間按 Tab,Tab 在淡出的對話框裡走掉、動畫一播完又被 Radix 拉回觸發點(Tab 被吃掉)。同一支 lib 也撤掉
   // 這次開啟加上的 aria-hidden(觸發點不再落在讀屏看不到的區域)、淡出中的內容 inert(lib/overlay-focus-return.ts useExitStartFocusReturn)。
-  // 關閉那一刻的還只接 Radix modal(下面傳 `false` = 只管「沒走關閉、直接拿掉」):並存(persistentElements,非 modal)的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),提早還會還進 inert 的區域 → 照舊卸載時還。
+  // 關閉那一刻的還只接 Radix modal(不是 modal 的只在這裡先離開):並存(persistentElements,非 modal)的宿主 inert 綁在內容卸載(lib/overlay-coexistence.ts),提早還會還進 inert 的區域 → 照舊卸載時還。
   // radixDefault = Radix modal 的預設(@radix-ui/react-dialog 1.1.15 dist/index.mjs DialogContentModal:`context.triggerRef.current?.focus()`)。
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: handleCloseAutoFocus,
@@ -289,7 +289,7 @@ const DialogContent = React.forwardRef<
   const attachExitFocus = exitFocus.ref
   const composedRef = useComposedRefs<HTMLDivElement>(React.useCallback((node: HTMLDivElement | null) => {
     setContentEl(node)
-    attachExitFocus(modal && node)
+    attachExitFocus(node, !modal)
   }, [modal, attachExitFocus]), ref)
 
   const content = (

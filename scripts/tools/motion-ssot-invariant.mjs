@@ -3,6 +3,8 @@
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「由 Radix `data-state`(open / closed)驅動的開合動畫,只有三份 SSOT 可以宣告」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**何時播 —— 只在 `motion-safe:` 底下宣告動畫**」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**怎麼收尾 —— 關閉後的樣子由 CSS 保持**」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「**減少動態時,浮層收起後多留看不見的一格才卸載**(`overlay-exit-hold`,BL-1473)」
+ * @implements packages/design-system/src/tokens/motion/motion.spec.md#開合動畫 「只宣告在 `motion-safe:` 時,要求減少動態的人根本沒有這個動畫,開與關照常完成。」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#展開箭頭跟它打開的東西同步 「**規則**:會跟著開合狀態旋轉的箭頭,旋轉的**時長與曲線**跟它打開的那個東西相同,兩者一起開始、一起停。」
  * @implements packages/design-system/src/tokens/motion/motion.spec.md#在畫面上變化:側欄收合 「**規則**:在畫面上開始、也在畫面上結束的尺寸變化,一律吃上一段那一顆兩頭緩曲線 `--motion-easing-standard`(開始慢、中間快、結束慢),時長照各自原本的值不變;只宣告在 `motion-safe:` 底下」
  * @gate-contract
@@ -12,6 +14,7 @@
  *         (M2)SSOT 裡宣告了關閉動畫的常數,一定帶「關閉狀態保持最後一格」(holdClosedEndState,待辦總帳 T6);
  *         (M3)DS 自己的 CSS 不重宣告 tw-animate-css 已有的同名 keyframe / animate-* 工具類(兩份宣告各寫各的值,待辦總帳 T8),
  *             沒有例外 —— 同名覆寫外掛的 enter / exit 會改到消費端自己寫的 `animate-in blur-in`(2026-12-13 規格核對抓到 343c3763 那版);
+ *         (M2b)浮層的 SSOT 常數在減少動態時多留一格才拿掉,那一格從頭到尾看不見(BL-1473);
  *         (M3b)DS 播的進出場動畫只動 opacity / transform(keyframes 有 filter,Chromium 不把動畫交給合成器,compositeFailed 4096;BL-481):
  *             motion.css 有自己那份 overlay-enter / overlay-exit,與外掛的 enter / exit 逐字相同、只少 filter(外掛改了其他值就比對不等 → 紅);
  *             它們的工具類(@utility animate-overlay-enter / -exit 的 animation)與外掛 --animate-in / -out 逐字相同、只換 keyframe 名;對外彙總檔有匯入 motion.css;
@@ -139,6 +142,9 @@ if (SELFTEST) {
   // M3b:(4)SSOT 常數播外掛那份;(5)AgentPanel 修前直接寫外掛的 animate-in(不是 data-state 動畫,M1b 管不到)
   motionTs.push({ path: '__selftest__/tokens/motion/plugin-keyframe.ts', text: "export const pluginKeyframeMotion = '[--tw-duration:var(--motion-duration-overlay)] motion-safe:not-data-[state=closed]:animate-in'" })
   codeFiles.push({ path: '__selftest__/agent-panel-before.tsx', text: 'const s = <div className="absolute z-[42] animate-in fade-in-0 duration-[var(--motion-duration-surface)] motion-reduce:animate-none" />' })
+  // M2b:多留的那一格是淡出(看得見);SSOT 常數沒有多留那一格(修前)
+  composite.push({ path: '__selftest__/hold-visible.css', tokens: composite[0].tokens, motion: motionCss.replace(/(@keyframes overlay-hold \{\s*)from, to/, '$1to') })
+  motionTs.push({ path: '__selftest__/tokens/motion/exit-without-hold.ts', text: "import { holdClosedEndState } from './closed-end-state'\nexport const exitWithoutHoldMotion = `[--tw-duration:var(--motion-duration-overlay)] motion-safe:data-[state=closed]:animate-overlay-exit ${holdClosedEndState}`" })
   // M4:SSOT 常數不綁時長(吃外掛預設)
   motionTs.push({ path: '__selftest__/tokens/motion/no-duration.ts', text: "import { holdClosedEndState } from './closed-end-state'\nexport const noDurationMotion = `motion-safe:data-[state=closed]:animate-collapsible-up ${holdClosedEndState}`" })
   // M5:規格寫錯毫秒數
@@ -262,6 +268,18 @@ const expand = (value, depth = 0) => depth > 5 ? value : value.replace(/\$\{(\w+
 const holdValue = consts.get('holdClosedEndState')
 const ssot = exported.map((e) => ({ ...e, raw: consts.get(e.name), value: expand(consts.get(e.name)) }))
   .filter((e) => /animate-/.test(e.value))
+
+// ── M2b ─────────────────────────────────────────────────────────────────────
+// 減少動態時浮層收起要多留看不見的一格(BL-1473):沒有它,Radix 當場把內容拿掉,欄位收不到 onBlur。那一格只准「一直看不見」:畫面上照樣是直接消失
+{
+  const bad = ssot.filter((e) => /:animate-overlay-exit(?![\w-])/.test(e.value) && !/(^|\s)data-\[state=closed\]:overlay-exit-hold(\s|$)/.test(e.value)).map((e) => `${e.path} ${e.name} 缺 data-[state=closed]:overlay-exit-hold`)
+  for (const c of composite) {
+    const css = c.motion.replace(/\/\*[\s\S]*?\*\//g, '')
+    if (norm(keyframesBody(css, 'overlay-hold') ?? '') !== 'from,to{opacity:0;visibility:hidden}') bad.push(`${c.path} @keyframes overlay-hold 不是「從頭到尾透明而且隱藏」`)
+    if (!/@utility\s+overlay-exit-hold\s*\{\s*@media \(prefers-reduced-motion: reduce\) \{\s*animation:\s*overlay-hold 1ms var\(--tw-animation-fill-mode, none\);\s*\}\s*\}/.test(css)) bad.push(`${c.path} overlay-exit-hold 要只在減少動態時、只留 1ms、保持最後一格`)
+  }
+  ck('M2b', bad.length === 0, '減少動態時,浮層收起後多留一格才拿掉,而且那一格從頭到尾看不見(BL-1473)', bad)
+}
 
 // ── M2 ──────────────────────────────────────────────────────────────────────
 {
@@ -672,12 +690,12 @@ if (instrument.length) {
 if (SELFTEST) {
   // 每一條都要紅在**注入的那一筆**上(__selftest__/…),不是紅在 repo 本來就有的問題上 —— 後者證明不了量具抓得到這個形狀
   // 同一條注入了好幾種舊形狀的,每一種都要點名到(只紅其中一種 = 另一種量具沒在量)
-  const REQUIRED = { M3: ['styles/base-before', 'tokens/motion/motion.css', 'tokens/motion/motion-343c3763'], M3b: ['motion-without-own-keyframes', 'own-keyframes-with-filter', 'own-animate-timing-drift', 'tokens/motion/plugin-keyframe', 'agent-panel-before'], M6a: ['tree-chevron-before', 'select-chevron-before', 'accordion-trigger-before'], M6b: ['tree-chevron-before', 'select-chevron-before'], M6c: ['accordion-trigger-before', 'sidebar-chevron-ancestor'], M6e: ['sidebar-chevron-wrong-set.tsx:1 用錯箭頭常數', 'unregistered-chevron.tsx:1 未登記', 'removed-chevron.tsx#removed 登記過期', 'line-registered.tsx:1 用行號登記', 'renamed-chevron.tsx#oldRow 登記過期', 'renamed-chevron.tsx:1 未登記'], M7: ['after-comment-mark-in-string.tsx:2 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:過渡沒有寫在 motion-safe:', 'carousel-dot-before.tsx:1 transition-[width]:曲線沒有寫', 'tokens/motion/indicator-150.ts disclosureIndicatorMotion 的曲線是 ease-out', 'progress-fill-before.tsx:1 transition-all:曲線沒有寫', 'progress-fill-before.tsx:1 transition-all:過渡沒有寫在 motion-safe:', 'arbitrary-all-before.tsx:1 motion-safe:[transition:all_200ms_ease-in-out]:曲線不是這顆', 'arbitrary-property-before.tsx:1 motion-safe:[transition-property:max-height]:曲線 ease-out', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':曲線不是這顆', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':inline style 的過渡寫不進 motion-safe:', 'styles/panel-before.css:2 transition: max-height 200ms ease:曲線不是這顆', 'styles/panel-before.css:2 transition: max-height 200ms ease:過渡沒有包在 @media', 'exempt-twice.tsx:2 transition-all:例外登記只涵蓋', 'exempt-no-basis.tsx 例外的依據不在'] }
-  const missed = ['M1a', 'M1b', 'M1c', 'M2', 'M3', 'M3b', 'M4', 'M5', 'M6a', 'M6b', 'M6c', 'M6d', 'M6e', 'M7', 'M8'].filter((id) => {
+  const REQUIRED = { M3: ['styles/base-before', 'tokens/motion/motion.css', 'tokens/motion/motion-343c3763'], M3b: ['motion-without-own-keyframes', 'own-keyframes-with-filter', 'own-animate-timing-drift', 'tokens/motion/plugin-keyframe', 'agent-panel-before'], M2b: ['hold-visible', 'tokens/motion/exit-without-hold'], M6a: ['tree-chevron-before', 'select-chevron-before', 'accordion-trigger-before'], M6b: ['tree-chevron-before', 'select-chevron-before'], M6c: ['accordion-trigger-before', 'sidebar-chevron-ancestor'], M6e: ['sidebar-chevron-wrong-set.tsx:1 用錯箭頭常數', 'unregistered-chevron.tsx:1 未登記', 'removed-chevron.tsx#removed 登記過期', 'line-registered.tsx:1 用行號登記', 'renamed-chevron.tsx#oldRow 登記過期', 'renamed-chevron.tsx:1 未登記'], M7: ['after-comment-mark-in-string.tsx:2 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:曲線 ease-linear', 'sidebar-width-before.tsx:1 transition-[width]:過渡沒有寫在 motion-safe:', 'carousel-dot-before.tsx:1 transition-[width]:曲線沒有寫', 'tokens/motion/indicator-150.ts disclosureIndicatorMotion 的曲線是 ease-out', 'progress-fill-before.tsx:1 transition-all:曲線沒有寫', 'progress-fill-before.tsx:1 transition-all:過渡沒有寫在 motion-safe:', 'arbitrary-all-before.tsx:1 motion-safe:[transition:all_200ms_ease-in-out]:曲線不是這顆', 'arbitrary-property-before.tsx:1 motion-safe:[transition-property:max-height]:曲線 ease-out', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':曲線不是這顆', 'inline-style-before.tsx:1 style transition: \'height 200ms ease\':inline style 的過渡寫不進 motion-safe:', 'styles/panel-before.css:2 transition: max-height 200ms ease:曲線不是這顆', 'styles/panel-before.css:2 transition: max-height 200ms ease:過渡沒有包在 @media', 'exempt-twice.tsx:2 transition-all:例外登記只涵蓋', 'exempt-no-basis.tsx 例外的依據不在'] }
+  const missed = ['M1a', 'M1b', 'M1c', 'M2', 'M2b', 'M3', 'M3b', 'M4', 'M5', 'M6a', 'M6b', 'M6c', 'M6d', 'M6e', 'M7', 'M8'].filter((id) => {
     const r = results.find((x) => x.id === id)
     return !r || r.ok || !r.detail.some((d) => d.includes('__selftest__/')) || (REQUIRED[id] ?? []).some((k) => !r.detail.some((d) => d.includes(`__selftest__/${k}`)))
   })
-  if (missed.length === 0) { console.log('\n✓ selftest:注入的舊形狀讓 M1a / M1b / M1c / M2 / M3 / M3b / M4 / M5 / M6a / M6b / M6c / M6d / M6e / M7 / M8 全紅,量具會紅'); process.exit(0) }
+  if (missed.length === 0) { console.log('\n✓ selftest:注入的舊形狀讓 M1a / M1b / M1c / M2 / M2b / M3 / M3b / M4 / M5 / M6a / M6b / M6c / M6d / M6e / M7 / M8 全紅,量具會紅'); process.exit(0) }
   console.log(`\n✗ selftest:${missed.join(', ')} 沒有紅 —— 那幾條量具沒在量它宣稱的東西`)
   process.exit(1)
 }
