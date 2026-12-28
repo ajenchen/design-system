@@ -96,7 +96,7 @@ Accordion 是**垂直堆疊、可收合的多區塊容器**——每個 item 由
 ## A11y 預設
 
 Radix Accordion 自動處理:
-- **鍵盤**：Tab 到 trigger → Enter/Space 切換;ArrowUp/Down 在 trigger 間移動
+- **鍵盤**：Tab 到 trigger → Enter/Space 切換;ArrowUp/Down 在 trigger 間移動。只有上下疊:收到 `orientation="horizontal"` 也當直的,排法與方向鍵都不變【AI 推導 2026-12-28】
 - **ARIA**：trigger `aria-expanded` / `aria-controls` 自動設置,content `role="region"` + `aria-labelledby`
 - **焦點**：收合時焦點停在 trigger,不會跳到隱藏 content 內
 

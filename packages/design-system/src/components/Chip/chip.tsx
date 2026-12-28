@@ -268,7 +268,8 @@ const ChipGroup = React.forwardRef<HTMLDivElement, ChipGroupProps>(
   ({ layout = 'wrap', className, children, labels: labelsProp, ...rest }, ref) => {
     // 群組不能用 <label for> 命名 → 放在 Field 裡時接 Field 的標籤;使用端自己給了名稱就不接(同 SegmentedControl / RadioGroup)
     const fieldLabelId = useOwnFieldLabelId()
-    const props = { ...rest, ...rovingGroup(rest), 'aria-labelledby': rest['aria-labelledby'] ?? (rest['aria-label'] ? undefined : fieldLabelId) }
+    // 只照 layout 排:orientation 不往下傳,傳了 Radix 只認一軸的方向鍵(chip.spec.md「A11y 預設」)
+    const props = { ...rest, ...rovingGroup(rest), orientation: undefined, 'aria-labelledby': rest['aria-labelledby'] ?? (rest['aria-label'] ? undefined : fieldLabelId) }
     // 只有 scroll / menu 有工具鈕;wrap 也照樣解析(hook 不能放在條件裡),不畫就不用
     const labels = useHorizontalOverflowLabels('chip', CHIP_GROUP_DEFAULT_LABELS, labelsProp)
     if (layout === 'scroll') {

@@ -26,7 +26,9 @@ import { disclosureMotion, disclosureIndicatorMotion } from '@/design-system/tok
  * 自組 toggle),Accordion 是「多個 item 可互斥或獨立收合」的 pattern。
  */
 
-const Accordion = AccordionPrimitive.Root
+/** 只有上下疊:收到 orientation="horizontal" 也當直的,↑ ↓ 才走得動(accordion.spec.md「A11y 預設」) */
+const Accordion: typeof AccordionPrimitive.Root = React.forwardRef((props, ref) => <AccordionPrimitive.Root {...props} ref={ref} orientation="vertical" />)
+Accordion.displayName = 'Accordion'
 
 /**
  * 標題列左右的焦點框位置(2026-11-27,E13 A「零位移補內距」;SSOT = accordion.spec.md「視覺規則」焦點框那一條)。

@@ -178,6 +178,7 @@ const SegmentedControl = React.forwardRef<
           className={cn(segmentedControlVariants({ width }), className)}
           {...props}
           {...rovingGroup(props)}
+          orientation={undefined} // 只有橫的:傳了 Radix 只認一軸的方向鍵(segmented-control.spec.md「A11y 預設」)
           aria-labelledby={labelledBy}
         >
           {children}
