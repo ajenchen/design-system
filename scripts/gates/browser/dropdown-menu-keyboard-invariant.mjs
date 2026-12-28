@@ -360,8 +360,8 @@ const LOAD_CASES = [
   { name: LOAD_MOVED, menu: '只變寬', load: [340], moved: true },
 ]
 // 上面那條不能連真的移開也擋掉。停在隔壁那一列 = 往子選單斜移的寬限區裡,Radix 不讓它反白,但滑鼠真的到過
-const MOVE_LEAVE = '停在隔壁那一列超過寬限時間,再直接離開選單 → 子選單關掉', MOVE_WHEEL = '滾輪把開著子選單的那一項捲走 → 子選單關掉', MOVE_UP = '從子選單的選項直接移到上一層的留白 → 那一項不再反白', MOVE_JUMP = '左側的子選單變寬後,滑鼠第一下就離開選單 → 子選單關掉'
-const MOVE_CASES = [{ name: MOVE_LEAVE, menu: '只變寬', move: 'leave' }, { name: MOVE_WHEEL, menu: '子選單', move: 'wheel' }, { name: MOVE_UP, menu: '只變寬', move: 'up' }, { name: MOVE_JUMP, menu: '只變寬', move: 'jump' }]
+const MOVE_LEAVE = '停在隔壁那一列超過寬限時間,再直接離開選單 → 子選單關掉', MOVE_WHEEL = '滾輪把開著子選單的那一項捲走 → 子選單關掉', MOVE_UP = '從子選單的選項直接移到上一層的留白 → 那一項不再反白', MOVE_JUMP = '左側的子選單變寬後,滑鼠第一下就離開選單 → 子選單關掉', MOVE_WHEEL_WIDE = '左側的子選單變寬後,滾輪把開著它的那一項捲走 → 子選單關掉'
+const MOVE_CASES = [{ name: MOVE_LEAVE, menu: '只變寬', move: 'leave' }, { name: MOVE_WHEEL, menu: '子選單', move: 'wheel' }, { name: MOVE_UP, menu: '只變寬', move: 'up' }, { name: MOVE_JUMP, menu: '只變寬', move: 'jump' }, { name: MOVE_WHEEL_WIDE, menu: '只變寬', move: 'wheel', wide: true }]
 const SHRINK_CASES = [
   { name: '下拉選單,一次矮 40 → 反白的還看得到', menu: '下拉', step: 40 },
   { name: '下拉選單,一次矮 400 → 反白的還看得到', menu: '下拉', step: 400 },
@@ -389,11 +389,12 @@ const SHRINK_MUTANTS = [
   { id: '子選單項的離開整個不理', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /return readOnceAs\(e, 'pointerType', 'mouse'\)/, 'return'), red: [SHRINK_QUICK] },
   { id: '子選單自己變寬也算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /layer = isPointerStill\(nativeEvent\) && menuOf/, 'layer = false && menuOf'), red: LOAD_CASES.map((c) => c.name) },
   { id: '沒反白的那一列一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!layer \|\| layer === menuOf\(row\)\) return false/, "if (!layer || layer === menuOf(row)) return nativeEvent.type === 'pointerout' && !row.matches('[data-highlighted]')"), red: [MOVE_LEAVE] },
-  { id: '滑鼠沒動就一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!layer \|\| layer === menuOf\(row\)\) return false/, "if (!layer || layer === menuOf(row)) return nativeEvent.type === 'pointerout' && isPointerStill(nativeEvent)"), red: [MOVE_WHEEL] },
+  { id: '滑鼠沒動就一律不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /if \(!layer \|\| layer === menuOf\(row\)\) return false/, "if (!layer || layer === menuOf(row)) return nativeEvent.type === 'pointerout' && isPointerStill(nativeEvent)"), red: [MOVE_WHEEL, MOVE_WHEEL_WIDE] },
   { id: '真的移到另一層也不算離開', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /layer = isPointerStill\(nativeEvent\) && menuOf/, 'layer = menuOf'), red: [MOVE_UP] },
   { id: '剛打開的那一拍不補看', file: 'components/DropdownMenu/dropdown-menu-keyboard.ts', apply: (src) => replaceOnce(src, /if \(now && now !== trigger.*\n/, '\n'), red: [SHRINK_GAP] },
-  { id: '版面又變了也補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, / \|\| isPointerStill\(out\)/, ''), red: [LOAD_MOVED] },
-  { id: '沒算離開的那一次不補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /  document\.addEventListener\('pointerout', next\)\n/, ''), red: [MOVE_JUMP] },
+  { id: '版面又變了也補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, / \|\| \(isPointerStill\(out\) && !menuOf\(out\.relatedTarget\)\)/, ''), red: [LOAD_MOVED] },
+  { id: '捲走的也當成版面又變了', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /isPointerStill\(out\) && !menuOf\(out\.relatedTarget\)/, 'isPointerStill(out)'), red: [MOVE_WHEEL_WIDE] },
+  { id: '沒算離開的那一次不補', file: 'components/DropdownMenu/dropdown-menu.tsx', apply: (src) => replaceOnce(src, /  document\.addEventListener\('pointerout', next\)\n/, ''), red: [MOVE_JUMP, MOVE_WHEEL_WIDE] },
 ]
 /** 每一種變矮各一列;`selftest` = 逐個弄壞重跑。自己開瀏覽器(要改視窗高) */
 export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle }) {
@@ -416,12 +417,12 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
         // 滑鼠先停好,選單才在它底下打開:不移動就不會搶反白、也不會打開子選單
         if (c.mouse) { const at = await sh.locator('[data-open]').boundingBox(); await sh.mouse.move(at.x + 30, at.y + at.height + 70) }
         if (c.move) {
-          if (c.move === 'wheel') await tall(300)
+          if (c.move === 'wheel') await tall(c.wide ? 180 : 300)
           await sh.locator('[data-open]').click(); await levels(1); await settle(sh, { frames: 10 }) // 開場動畫跑完才量位置
           const rows = sh.locator('[role="menuitem"]'), at = await rows.first().boundingBox(), next = await rows.nth(1).boundingBox()
           const lit = () => sh.evaluate(() => ({ open: document.querySelectorAll('[role="menu"][data-state="open"]').length, on: document.querySelector('[role="menuitem"][data-highlighted]')?.textContent ?? '沒有' }))
           // 最後一步往子選單的反方向(捲走那格的子選單在右側):不然 Radix 當成正往子選單移,自己就不收
-          for (const dx of c.move === 'wheel' ? [60, 20] : [20, 60]) await sh.mouse.move(at.x + dx, at.y + at.height - 4 - (dx === 60 ? 0 : 4))
+          for (const dx of c.move === 'wheel' && !c.wide ? [60, 20] : [20, 60]) await sh.mouse.move(at.x + dx, at.y + at.height - 4 - (dx === 60 ? 0 : 4))
           await levels(2); await settle(sh, { frames: 20 })
           if (c.move === 'leave' || c.move === 'up') await sh.mouse.move(at.x + 50, at.y + at.height / 2) // 先在這一列裡往子選單走一步:Radix 拿上一步的方向判是不是往子選單移
           if (c.move === 'leave') {
@@ -437,11 +438,11 @@ export async function runMenuShrink({ repo, selftest, rec, launchBrowser, settle
             if (seen.open !== 2 || seen.on !== (await inner.textContent())) throw new InstrumentError(`${c.name}:沒有移進子選單(反白「${seen.on}」)`)
             await sh.mouse.move(at.x + 60, at.y - 4)
             if (!(await sh.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[role="menu"]') === document.querySelector('[role="menu"]'), [at.x + 60, at.y - 4]))) throw new InstrumentError(`${c.name}:滑鼠沒有停在上一層選單裡`)
-          } else if (c.move === 'jump') {
+          } else if (c.move === 'jump' || c.wide) {
             await sh.evaluate(() => window.__load(340)); await settle(sh, { frames: 20 })
             // 搬回左邊之後瀏覽器沒重算,還以為滑鼠在子選單裡;不是這樣就沒量到
             if (!(await sh.evaluate(() => { const menu = document.querySelectorAll('[role="menu"][data-state="open"]'); return menu.length === 2 && !!menu[1].querySelector('[role="menuitem"]:hover') }))) throw new InstrumentError(`${c.name}:變寬後瀏覽器記的不是子選單`)
-            await sh.mouse.move(500, 650)
+            if (c.wide) await sh.mouse.wheel(0, 120); else await sh.mouse.move(500, 650)
           } else await sh.mouse.wheel(0, 120)
           await settle(sh, { frames: 20 })
           const { open, on } = await lit()
