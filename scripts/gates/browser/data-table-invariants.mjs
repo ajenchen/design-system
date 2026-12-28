@@ -8388,7 +8388,7 @@ function i61Measure(scope) {
  *   T5 只用選單「移到…」把子任務移到另一個任務底下;同一流程按「取消」不動(對照組)
  *   T6 「上層」下拉只列判斷回呼允許放在它底下任一位置(含放進去)的列、排除自己與子孫(兩張表、兩個來源,整串逐項比)
  *   T7 「上移 / 下移」:在最前 / 最後那一項停用、帶原因,另一項真的換位置並播報;DS 自動補的 ⋯ 只出現在能搬的列
- *   T8 「移到…」(模態對話框)開著、列的滑過狀態留著時,那一列的把手收起(data-table.spec.md「層級與並存」:被浮層擋住的樹 = inert 或 aria-hidden);
+ *   T8 「移到…」(模態對話框)開著、列又收到一次滑進時,那一列的把手收起(data-table.spec.md「層級與並存」:被浮層擋住的樹 = inert 或 aria-hidden);
  *      關掉對話框後同一顆把手畫回來(對照組)
  *   T9 樹狀搬移在虛擬捲動 + 左右釘選欄的表上(bl084 核對 M3;下游要件「虛擬捲動與左右釘選欄」):捲到中段把子任務放進另一個任務;
  *      指標停在左側 / 右側釘選欄那一格放開 = 同一列(各一條)。兩面對照在 test-data-table-invariants.mjs ㉘ (i)(j)
@@ -8778,10 +8778,10 @@ function i61Measure(scope) {
   }
 
   // T8(2026-12-04,BL-084;協調者看「移到…」截圖抓到把手露在遮罩下):對話框開著時被搬那一列的把手收起。
-  //   量測頁 subtask-move-dialog-open 的 play 用 userEvent 點 ⋯ → 移到…,不送離開事件 → 列的滑過狀態留著(= 觸控點列後開模態對話框;
+  //   指標一落到選單,列的滑過就熄(data-table.tsx `watchPointerOver`),所以量之前對那一列補送一次滑進;關掉對話框後指標又到了別處,再補一次(= 觸控點列後開模態對話框;
   //   真觸控的重現:hasTouch 點列 → 程式開「移到…」,修前把手 opacity 1)。修前只認 inert,模態對話框設的是 aria-hidden → 把手照畫、點不到。
   //   兩個前提先量(列仍算滑過、列在被擋住的樹裡),沒有 = 儀器失效,不准當成「沒畫把手」放行(M37 第八種:沒量到 ≠ 沒發生)。
-  //   對照組:同一頁按 Esc 關掉對話框 → 擋住解除、滑過狀態還在 → 同一顆把手畫回來(量具看得到畫著的把手;收起跟著「被擋住」走)。
+  //   對照組:同一頁按 Esc 關掉對話框 → 擋住解除、再滑進 → 同一顆把手畫回來(量具看得到畫著的把手;收起跟著「被擋住」走)。
   //   等的是條件本身(waitForFunction),不睡固定時間;把手淡入淡出的穩態 = computed opacity 正好 0 / 1。
   const t8State = () => page.evaluate(() => {
     const row = document.querySelector('[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-sortable-row-id="SHOP-103"]')
@@ -8794,28 +8794,31 @@ function i61Measure(scope) {
     const h = row ? document.querySelector(`[data-hover-row-index="${row.getAttribute('data-row-index')}"]`) : null
     return want === 'hidden' ? !h || getComputedStyle(h).opacity === '0' : !!h && getComputedStyle(h).opacity === '1'
   }, want, { timeout: 5000 }).then(() => true, () => false)
+  const t8Over = () => page.evaluate(() => document.querySelector('[data-data-table-outer] [data-datatable-panel="center"] [role="row"][data-sortable-row-id="SHOP-103"] [data-cell-id]')?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
   let t8Open = false
-  await tRun('T8', '「移到…」對話框開著(列的滑過狀態留著):被搬那一列「串接新版金流 API」的把手收起', async () => {
+  await tRun('T8', '「移到…」對話框開著、列收到滑進:被搬那一列「串接新版金流 API」的把手收起', async () => {
     // 先把真的滑鼠停到視窗右下角的空白處(這則範例的表在左上):前幾條留下的滑鼠位置若落在表上,換頁 / 遮罩蓋上來時瀏覽器會在那裡
-    // 補送滑過 / 離開事件,把 play 留下的滑過狀態換到別列 —— 第一次整支跑就是這樣紅在儀器失效(列已不算滑過),單獨跑的探針沒有前一條的滑鼠位置
+    // 補送滑過 / 離開事件,把下面補送的滑過狀態換到別列 —— 第一次整支跑就是這樣紅在儀器失效(列已不算滑過),單獨跑的探針沒有前一條的滑鼠位置
     const vp = page.viewportSize()
     await page.mouse.move(vp.width - 1, vp.height - 1)
     await tLoad('subtask-move-dialog-open', 'T8')
     await page.waitForSelector('[data-row-move-dialog]', { state: 'visible', timeout: 5000 })
     await settleAfterInteraction(page)
     t8Open = true
+    await t8Over()
     const pre = await t8State()
-    if (!pre.hovered) return { instrument: '對話框開著時列已不算滑過 —— 量不到「滑過狀態留著」這個情境(play 改成會送離開事件?)' }
+    if (!pre.hovered) return { instrument: '對話框開著時補送滑進,列仍不算滑過 —— 量不到這個情境' }
     if (!pre.blocked) return { instrument: '對話框開著時列不在 inert / aria-hidden 的樹裡 —— 對話框不再擋住表格,這條量不到' }
     const hid = await t8Wait('hidden')
     const s = await t8State()
     return { ok: hid, detail: `把手 opacity ${s.opacity ?? '(沒有把手)'};列滑過 ${s.hovered}、在被擋住的樹裡 ${s.blocked}` }
   })
-  await tRun('T8', '對照組|同一頁按 Esc 關掉對話框:擋住解除、滑過狀態還在 → 同一顆把手畫回來', async () => {
+  await tRun('T8', '對照組|同一頁按 Esc 關掉對話框:擋住解除、再滑進 → 同一顆把手畫回來', async () => {
     if (!t8Open) return { instrument: '上一條沒打開對話框,對照組沒有起點' }
     await page.keyboard.press('Escape')
     await page.waitForSelector('[data-row-move-dialog]', { state: 'hidden', timeout: 5000 })
     await settleAfterInteraction(page)
+    await t8Over()
     const shown = await t8Wait('shown')
     const s = await t8State()
     if (!s.hovered) return { instrument: '關掉對話框後列不算滑過了 —— 對照組量不到「同一顆把手畫回來」' }

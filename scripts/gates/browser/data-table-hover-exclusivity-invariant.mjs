@@ -93,13 +93,14 @@ const DATA = ROWS.map((r, i) => ({ ...r, note: i === 3 ? '這一列的說明很�
 const Same = ({ columns = SAME, data = DATA }: any) => <DataTable columns={columns} data={data} getRowId={(r: any) => r.id} pinnedLeftColumns={['title']} inlineEdit spreadsheetMode onCellCommit={() => {}} maxHeight="none" />
 const HOLDER = [...SAME, { id: 'inner', header: '子工單', size: 300, meta: { wrap: true }, cell: ({ row }: any) => (row.index === 1 ? <div id="same-inner"><Same /></div> : '—') }]
 const box = (id: string) => ({ id, style: { padding: '12px 24px', width: 480 } })
-createRoot(document.getElementById('root')!).render(<TooltipProvider><div {...box('one')}><Table /></div><div {...box('two')}><Table /></div><div {...box('opener')}><Table columns={OPENER} /></div><div {...box('nest')}><Table columns={NEST} /></div><div {...box('same')} style={{ padding: '12px 24px', width: 640 }}><Same columns={HOLDER} data={DATA.map((r) => ({ ...r, note: '短' }))} /></div><div {...box('edit')}><DataTable columns={SAME} data={ROWS} getRowId={(r: any) => r.id} pinnedLeftColumns={['title']} inlineEdit onCellCommit={() => {}} maxHeight="none" /></div></TooltipProvider>)
+createRoot(document.getElementById('root')!).render(<TooltipProvider><div {...box('one')}><Table /></div><div {...box('two')}><Table /></div><div {...box('opener')}><Table columns={OPENER} /></div><div {...box('nest')}><Table columns={NEST} /></div><div {...box('same')} style={{ padding: '12px 24px', width: 640 }}><Same columns={HOLDER} data={DATA.map((r) => ({ ...r, note: '短' }))} /></div><div {...box('edit')}><DataTable columns={SAME} data={ROWS} getRowId={(r: any) => r.id} pinnedLeftColumns={['title']} pinnedRightColumns={['note']} inlineEdit onCellCommit={() => {}} maxHeight="none" /></div></TooltipProvider>)
 `
 /** 同頁兩張表(檔頭同名段)。`broken` = 修前:只看列號,不看是哪一張表 */
 async function twoTables(broken) {
   const swap = (text, pairs) => pairs.reduce((out, [from, to]) => replaceOnce(out, from, to), text)
   const mutate = broken ? (file, src) => (file.endsWith('/DataTable/data-table.tsx') ? swap(src, [[/handle && overlayHost\?\.contains\(handle\)/, 'handle']])
-    : file.endsWith('/DataTable/lib/own-table.ts') ? swap(src, [[/el\.closest\(TABLE\) === table/, 'true'], [/:scope > \[data-datatable-panel\] > \* > \[data-row-index\]/, '[data-row-index]'], [/document\.addEventListener\('mouseover', over\)/, 'void over']]) : src) : undefined
+    : file.endsWith('/DataTable/lib/own-table.ts') ? swap(src, [[/el\.closest\(TABLE\) === table/, 'true'], [/:scope > \[data-datatable-panel\] > \* > \[data-row-index\]/, '[data-row-index]'], // 只有落在右釘選欄時才叫、而且晚到:移出表外留著,跳到右釘選欄把右邊剛標的清掉
+      [/document\.addEventListener\('pointerover', over\)/, `document.addEventListener('mouseover', (e) => (e.target as Element).closest('[data-datatable-panel="right"]') && over(e as PointerEvent))`]]) : src) : undefined
   const [css, code] = [await compileDsCss({ root: REPO, extraSources: [TWO_TABLES] }), await bundleDsHarness({ root: REPO, harness: TWO_TABLES, harnessName: 'two-tables.tsx', mutate })]
   const own = await launchBrowser() // 自己一個瀏覽器(同 data-table-scrollbar-color 的原始碼段)
   try {
@@ -140,7 +141,8 @@ async function twoTables(broken) {
     out.push({ name: '格子裡的表格,格號相同', what: '選取框畫在外層按下去的那一格', ok: frames.some(near), detail: `那一格 ${JSON.stringify(cell)};框 ${JSON.stringify(frames)}` })
     // 點格進編輯,文字換成輸入框;指標底下的元素被拆掉後緊接著離開整張表,瀏覽器不送滑出。跟瀏覽器補送滑進的時機搶先後,所以連做幾次,一次沒熄就算
     const text = await page.evaluate(() => { const c = document.querySelector('#edit [data-cell-id="r1:title"]').getBoundingClientRect(); return { x: c.x + 30, y: c.y + c.height / 2 } })
-    const stuck = { 列底色: 0, 釘選欄標記: 0 }, TIMES = 12
+    const right = await page.evaluate(() => { const c = document.querySelector('#edit [data-cell-id="r1:note"]').getBoundingClientRect(); return { x: c.x + c.width / 2, y: c.y + c.height / 2 } })
+    const stuck = { 列底色: 0, 釘選欄標記: 0, 跳到右釘選欄卻沒標: 0 }, TIMES = 12
     for (let i = 0; i < TIMES; i++) {
       await page.mouse.move(text.x, text.y); await untilSettled(page)
       await Promise.all([page.mouse.click(text.x, text.y), page.mouse.move(690, 1)]); await untilSettled(page)
@@ -148,9 +150,14 @@ async function twoTables(broken) {
       const on = await page.evaluate(() => ['[data-hovered]', '[data-pinned-pointer]'].map((s) => document.querySelector(`#edit ${s}`) != null))
       if (on[0]) stuck.列底色++
       if (on[1]) stuck.釘選欄標記++
-      await page.keyboard.press('Escape'); await page.mouse.move(text.x, text.y + 80); await page.mouse.move(690, 1); await untilSettled(page)
+      const reset = async () => { await page.keyboard.press('Escape'); await page.mouse.move(text.x, text.y + 80); await page.mouse.move(690, 1); await untilSettled(page) }
+      await reset()
+      await page.mouse.move(text.x, text.y); await untilSettled(page)
+      await Promise.all([page.mouse.click(text.x, text.y), page.mouse.move(right.x, right.y)]); await untilSettled(page)
+      if (!(await page.evaluate(() => document.querySelector('#edit [data-pinned-pointer]')))) stuck.跳到右釘選欄卻沒標++
+      await reset()
     }
-    out.push({ name: '點格進編輯後立刻離開', what: '列的底色熄掉,釘選欄的指標標記也拿掉', ok: !stuck.列底色 && !stuck.釘選欄標記, detail: `${TIMES} 次裡還留著 ${JSON.stringify(stuck)}` })
+    out.push({ name: '點格進編輯後立刻離開', what: '移出表外,列的底色與釘選欄的指標標記都拿掉;移到右釘選欄,指標標記還在', ok: Object.values(stuck).every((n) => !n), detail: `${TIMES} 次裡還留著 ${JSON.stringify(stuck)}` })
     return out
   } finally { await closeBrowserBetweenRounds(own) }
 }

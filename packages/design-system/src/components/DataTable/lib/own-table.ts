@@ -25,8 +25,9 @@ export const OWN_ROW = ':scope > [data-datatable-panel] > * > [data-row-index]'
 /**
  * 指標滑進任何元素就叫 `over`;回傳的函式拆掉監聽。
  * 指標底下的元素被換掉(點格進編輯、刪列、篩選)後緊接著離開,瀏覽器不送滑出,只有新到的元素收到滑進。寫在檔案層級,document 只拿著呼叫端給的那一支。
+ * 聽 `pointerover` 不聽 `mouseover`:它排在 `pointerenter` 前面。從左釘選欄跳到右釘選欄時,左邊要先清、右邊再標;反過來會把右邊剛標的清掉。
  */
-export function watchPointerOver(over: (e: MouseEvent) => unknown): () => void {
-  document.addEventListener('mouseover', over)
-  return () => document.removeEventListener('mouseover', over)
+export function watchPointerOver(over: (e: PointerEvent) => unknown): () => void {
+  document.addEventListener('pointerover', over)
+  return () => document.removeEventListener('pointerover', over)
 }
