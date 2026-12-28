@@ -83,20 +83,20 @@ function sameContent(a: unknown, b: unknown, depth = 0): boolean {
 
 type Heard = (...args: never[]) => void
 type Chart = React.ReactElement<{ onMouseEnter?: Heard; onMouseLeave?: Heard }> | undefined
-
-/** 滑鼠停在哪裡、底下是哪一個元素 */
-type Spot = Pick<MouseEvent, 'clientX' | 'clientY'> & { target: EventTarget | null }
+/** `last`:滑鼠停在圖上的位置;`left`:在哪個位置把提示交給了鍵盤。兩個一樣 = 滑鼠還沒再動,提示歸鍵盤。`on`:滑鼠底下是哪一塊(扇形、長條、點、梯形) */
+type Mouse = { ref: React.RefObject<HTMLDivElement | null>; last?: MouseEvent; left: MouseEvent | null; on?: Element | null; drawn: Chart }
 
 /** 自己送的事件的記號:真的 mouseout、keydown 的 `detail` 是 0 */
 const OWN = { bubbles: true, detail: -1 }
 
 /**
  * 替滑鼠送一次「進來」或「離開」。React 的 onMouseEnter、onMouseLeave 由「離開這一層、進到那一層」的 mouseout 算出來,只有圖表自己收到。
- * `under`:連滑鼠底下那一塊(扇形、點)也收到,圓餅、散佈這類的提示聽的是那一塊。
+ * `piece`:連滑鼠底下那一塊(扇形、點)也收到,圓餅、散佈這類的提示聽的是那一塊。
  */
-function sendMouse(host: HTMLElement | null, enter: boolean, { clientX, clientY }: Spot, under?: boolean) {
-  const plot = host?.querySelector('.recharts-wrapper'), around = plot?.parentElement
-  ;(enter ? around : plot)?.dispatchEvent(new MouseEvent('mouseout', { ...OWN, clientX, clientY, relatedTarget: under ? document.elementFromPoint?.(clientX, clientY) : enter ? plot : around }))
+function sendMouse({ ref, last }: Mouse, enter: boolean, piece?: boolean) {
+  const { clientX, clientY } = last!
+  const plot = ref.current?.querySelector('.recharts-wrapper'), around = plot?.parentElement
+  ;(enter ? around : plot)?.dispatchEvent(new MouseEvent('mouseout', { ...OWN, clientX, clientY, relatedTarget: piece ? document.elementFromPoint?.(clientX, clientY) : enter ? plot : around }))
 }
 
 /**
@@ -116,21 +116,32 @@ function press(tip: Element, key: 'Left' | 'Right' | '') {
  * - 滑鼠停著、換了資料:只在滑鼠進來、移動時算「停在第幾格」(`state/mouseEventsMiddleware.js`)。換完照最後的位置再送一次「滑鼠進來」;
  *   不送移動,產品的 `onMouseMove` 不會收到,在那裡換資料的(停在最右邊就載入更多)才不會自己一直換下去。
  * - 滑鼠停著、底下那一塊(散佈的點、`shared={false}` 的長條)被換成新的元素:換資料時會,散佈的動畫每一格都會。瀏覽器不替拿掉的元素送「離開」,
- *   新的不在滑鼠底下時就沒有人收掉提示,它一直寫拿掉的那一塊。那一塊不在頁面上了,就照同一個位置離開再進來。
+ *   底下變成空白時就沒有人收掉提示,它一直寫拿掉的那一塊。這時替它離開再進來。底下是另一塊的話瀏覽器自己會送「進來」,不能再多送:
+ *   產品在那裡存一個新物件、圖就重畫的,會一格重畫好幾次。
  * - 滑鼠停著、按左右鍵:滑鼠還在圖上就一律聽滑鼠(`state/selectors/combiners/combineTooltipInteractionState.js`)。替它送一次「滑鼠離開」;
  *   那一下沒有換格(已經在頭尾、焦點不在圖上)提示會整個不見,就再送「滑鼠進來」放回去。滑鼠真的再動,照舊聽滑鼠。
  * - 鍵盤停在某一筆、換了資料:第幾筆不變,標線的位置卻是按鍵那一刻存下來的(`state/keyboardEventsMiddleware.js`)。替它往旁邊走一格再走回來,位置由它自己重算。
  */
 function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: Chart, { onMouseOut, onKeyDown }: Pick<ChartContainerProps, 'onMouseOut' | 'onKeyDown'>) {
-  // `last`:滑鼠停在圖上的位置;`left`:在哪個位置把提示交給了鍵盤。兩個一樣 = 滑鼠還沒再動,提示歸鍵盤
-  const mouse = React.useRef<{ last?: Spot; left: Spot | null; drawn: Chart }>({ left: null, drawn: chart }).current
+  const mouse = React.useRef<Mouse>({ ref, left: null, drawn: chart }).current
   React.useEffect(() => {
     const host = ref.current!
-    const keep = (e: MouseEvent) => { if (mouse.last === mouse.left) sendMouse(host, true, e, true); mouse.last = e }
+    const keep = (e: MouseEvent) => { const back = mouse.last === mouse.left; mouse.last = e; if (back) sendMouse(mouse, true, true) }
+    // 圖動了、滑鼠沒動,瀏覽器也會送這一個。自己聽滑鼠進出的那一塊(扇形、長條、點、梯形)拿掉了、底下變成空白:替它離開再進來。
+    // 折線的圓點不算,它的提示看滑鼠在圖上的位置;環形長條的底色也不算,它不聽滑鼠
+    const over = (e: MouseEvent) => {
+      const was = mouse.on
+      mouse.on = (e.target as Element).closest('[class$=pie-sector],[class$=bar-sector],[class$=rectangle],[class$=symbol],[class$=trapezoid]')
+      if (!was || was.isConnected || mouse.on || mouse.last === mouse.left) return
+      mouse.last = e
+      sendMouse(mouse, false)
+      sendMouse(mouse, true)
+    }
     // 手指點開的提示沒有 mouseleave,碰到圖表外面才收(同 Recharts `chart/RechartsWrapper.js` releaseTap);不跟著忘掉,收掉的提示會自己跑回來
     const drop = (e: Event) => { if (e.target === host || !host.contains(e.target as Node)) mouse.last = undefined }
     const listen = (on: 'addEventListener' | 'removeEventListener') => {
       host[on]('mousemove', keep as EventListener)
+      host[on]('mouseover', over as EventListener)
       host[on]('mouseleave', drop)
       document[on]('pointerdown', drop, true)
       document[on]('pointermove', drop, true)
@@ -142,11 +153,6 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
       // 停在上面什麼都做不了;能用方向鍵看資料點的是外層圖表(`accessibilityLayer`)。不可操作的東西不該是停點(focus-canonical「問題一」)。
       // `rootTabIndex` 住在使用者自己寫的 `<Pie>` 上、圖表外框管不到,所以畫好之後改屬性
       host.querySelectorAll<SVGElement>('.recharts-pie[tabindex="0"]').forEach((pie) => { pie.tabIndex = -1 })
-      const at = mouse.last
-      if (!at || at === mouse.left || (at.target as Node | null)?.isConnected !== false) return
-      mouse.last = { clientX: at.clientX, clientY: at.clientY, target: document.elementFromPoint?.(at.clientX, at.clientY) }
-      sendMouse(host, false, at)
-      sendMouse(host, true, at, true)
     }
     redrawn()
     const observer = new MutationObserver(redrawn)
@@ -160,9 +166,9 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
     const was = mouse.drawn
     mouse.drawn = chart
     if (sameContent(was, chart)) return
-    if (mouse.last && mouse.last !== mouse.left) return sendMouse(ref.current, true, mouse.last)
+    if (mouse.last && mouse.last !== mouse.left) sendMouse(mouse, true)
     // 等這一輪畫完再走:新的資料要先寫進提示,才分得出那一步有沒有換格
-    queueMicrotask(() => {
+    else queueMicrotask(() => {
       const tip = ref.current?.querySelector('.recharts-tooltip-wrapper[style*="visibility: visible"]')
       if (!tip) return
       if (press(tip, 'Left')) press(tip, 'Right')
@@ -170,26 +176,25 @@ function useTooltipFollows(ref: React.RefObject<HTMLDivElement | null>, chart: C
       else {
         press(tip, '')
         // 兩邊都走不動,滑鼠又還在:提示其實不歸鍵盤(手指點開的由 Recharts 釘住,不理「滑鼠離開」),或只剩一筆。照滑鼠的位置重算
-        if (mouse.last) sendMouse(ref.current, true, mouse.last)
+        if (mouse.last) sendMouse(mouse, true)
       }
     })
   })
   // 自己送的那幾次,產品收不到:寫在圖表上的不交給它,也不傳到圖表外面。傳遞只能在外框這一層停:React 把同一次「進來」的每一層排在一起,
   // 在圖表那一層停掉,底下的扇形、點也收不到。桑基圖的參數比別的圖多,事件一律是最後一個
   const real = (heard?: Heard) => (...args: never[]) => {
-    const e: React.UIEvent = args[args.length - 1]
+    const [e]: React.UIEvent[] = args.slice(-1)
     if (e.detail >= 0) heard?.(...args)
     else if (e.currentTarget === ref.current) e.stopPropagation()
   }
   // 外框比圖表晚收到:Recharts 先換好鍵盤那一格,這裡才放掉滑鼠。按著 Alt、Ctrl、⌘ 的它不換格(瀏覽器的快捷鍵)。`/w[LR]/` = ArrowLeft、ArrowRight
   const byKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(e)
-    const host = ref.current!, at = mouse.last
-    if (!at || hasModifier(e) || !/w[LR]/.test(e.key)) return
-    flushSync(() => sendMouse(host, false, at))
-    const shown = host.querySelector('.recharts-tooltip-wrapper[style*="visibility: visible"]')
-    mouse.left = shown && at
-    if (!shown) sendMouse(host, true, at, true)
+    if (!mouse.last || hasModifier(e) || !/w[LR]/.test(e.key)) return
+    flushSync(() => sendMouse(mouse, false))
+    const shown = ref.current!.querySelector('.recharts-tooltip-wrapper[style*="visibility: visible"]')
+    mouse.left = shown && mouse.last
+    if (!shown) sendMouse(mouse, true, true)
   }
   const { onMouseEnter, onMouseLeave } = chart?.props ?? {}
   return {
@@ -286,9 +291,7 @@ const THEMES = { light: '', dark: '[data-theme=dark] ' } as const
  * 寫在樣式檔裡,沒有圖表的頁面也要付(4,500 個元素的表格拖一格 0.09 → 0.17ms)。前面都包在 `:where()` 裡:優先度比任何一個 class 低,產品用 class 給座標字顏色照樣蓋得過(0.1.0-beta.167 沒有這條規則,本來就是產品的)。
  */
 const AXIS_TEXT = `@layer utilities {
-:where(.chart-recharts) :where(.recharts-cartesian-axis-tick-value[style*="rgb(102, 102, 102)"]) > tspan,
-:where(.chart-recharts) :where(.recharts-polar-radius-axis-tick-value[style*="rgb(204, 204, 204)"]) > tspan,
-:where(.chart-recharts) :where(:not(.recharts-label-list) > [style*="rgb(128, 128, 128)"]) > tspan { fill: var(--fg-secondary) }
+:where(.chart-recharts) :where(.recharts-cartesian-axis-tick-value[style*="rgb(102, 102, 102)"], .recharts-polar-radius-axis-tick-value[style*="rgb(204, 204, 204)"], :not(.recharts-label-list) > [style*="rgb(128, 128, 128)"]) > tspan { fill: var(--fg-secondary) }
 }
 `
 
@@ -605,8 +608,7 @@ ChartLabelList.displayName = 'ChartLabelList'
 /** 這一項的設定。鍵名那一欄寫的是字串(每一筆自己的系列名)就用它;先看 Recharts 給的那一項,再看原始資料那一筆 */
 function getPayloadConfig(config: ChartConfig, item: { payload?: unknown }, key: string | number | undefined) {
   const at = key || 'value'
-  const name = [item[at as never], item.payload?.[at as never]].find((value) => typeof value === 'string') as string | undefined
-  return config[name ?? at] ?? config[at]
+  return config[[item[at as never], item.payload?.[at as never], at].find((value) => typeof value === 'string')!] ?? config[at]
 }
 
 // Story auto-compile metadata — Phase 1 mechanical migration(2026-04-24)
