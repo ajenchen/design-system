@@ -4,6 +4,8 @@
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#Collision canonical 「**線畫在哪裡,放開就換到哪裡;沒有線,放開就不換。**」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「提起句照這一趟怎麼提起的念:用鍵盤提起才教移動與放下的鍵;用指標提起,只念放開放下、Esc 取消(拖著的時候那些鍵沒有作用)。」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「後兩種只有指標拖曳,永遠是後者;`'grab'` 兩種都行,由呼叫端用 `pickedUpByPointer` 告訴它」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「一個 `DndContext` 只有一份操作說明:裡面有只能用指標拖的把手(DataTable 的列)時,那顆把手不掛操作說明。」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`draggable` prop 啟用後整列可拖(無 grip handle,整列就是把手),`PointerSensor` 移動超過 `lib/drag-visual.ts` 的 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳,區分 click / drag。」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「**落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見」
