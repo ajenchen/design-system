@@ -604,19 +604,19 @@ const InfoPanel = React.memo(function InfoPanel({
   const saved = file.description ?? ''
   const [draft, setDraft] = React.useState(saved)
   const [draftOf, setDraftOf] = React.useState(file.id)
-  // 換檔:畫的當下就換,不先用上一個檔的說明畫一次。變成唯讀:沒存的字當下放棄(Field/field-controls.spec.md「Mode — 表單三態」)
-  if (draftOf !== file.id || (readOnly && draft !== saved)) { setDraftOf(file.id); setDraft(saved) }
+  if (draftOf !== file.id) { setDraftOf(file.id); setDraft(saved) } // 換檔:畫的當下就換,不先用上一個檔的說明畫一次
   const inputRef = React.useRef<HTMLTextAreaElement>(null)
   // base = 上次換進框裡、或上次送出的說明;held = 使用者正在改時到的新說明還沒換進框裡(做法同 DatePicker 可打字的那一格)
   const sync = React.useRef({ id: file.id, base: saved, held: false })
 
-  // 存著的說明變了 → 框裡跟著換;同一個檔、使用者正在改時先不換,不然打到一半的字被晚存完的那一份蓋掉
+  // 存著的說明變了 → 框裡跟著換;同一個檔、使用者正在改時先不換,不然打到一半的字被晚存完的那一份蓋掉。
+  // 變成唯讀 → 沒存的字放棄,一樣換成存著的那一份(Field/field-controls.spec.md「Mode — 表單三態」)
   React.useEffect(() => {
     const { id, base } = sync.current
-    const typing = id === file.id && inputRef.current?.value !== base && document.activeElement === inputRef.current
+    const typing = !readOnly && id === file.id && inputRef.current?.value !== base && document.activeElement === inputRef.current
     sync.current = { id: file.id, base: typing ? base : saved, held: typing }
     if (!typing) setDraft(saved)
-  }, [file.id, saved])
+  }, [file.id, saved, readOnly])
 
   const dirty = !readOnly && draft !== saved
 

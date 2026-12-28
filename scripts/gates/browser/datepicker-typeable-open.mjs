@@ -336,6 +336,11 @@ const H_ROWS={
     await h.show({kind:'viewer',value:'合約正本'}); await h.d.press('i'); await h.d.focus(note); await h.d.type('改'); if(await text()==='合約正本') throw new InstrumentError('說明欄沒有改到,這一格沒量到')
     await lock({mode:'readonly'}); const locked=await text(); await lock({mode:undefined}); const back=await text(); await h.d.press('Tab'); const {calls}=await h.state()
     if(locked!=='合約正本'||back!=='合約正本'||calls.length) bad.push(`檢視器的說明變唯讀:鎖著時「${locked}」、恢復後「${back}」、送出 ${JSON.stringify(calls)}`)
+    // 焦點一直在框裡、說明換了兩次(一次在唯讀期間,或正在改時先換了才變唯讀):都跟著換,離開不送 —— 沒打字卻把前一份送出去會蓋掉新的
+    const put=async(v)=>{ await h.page.evaluate((x)=>window.__setValue(x),v); await h.d.settle() }
+    for(const order of ['唯讀期間換了','改到一半先換了、才變唯讀']){ await h.show({kind:'viewer',value:'甲'}); await h.d.press('i'); await h.d.focus(note); if(order!=='唯讀期間換了'){ await h.d.type('改'); await put('乙') }
+      await lock({mode:'readonly'}); if(order==='唯讀期間換了') await put('乙'); await lock({mode:undefined}); const first=await text(); await put('丙'); const second=await text(); await h.d.press('Tab'); const {calls}=await h.state()
+      if(first!=='乙'||second!=='丙'||calls.length) bad.push(`檢視器的說明${order}:恢復後「${first}」、再換一次「${second}」、離開送出 ${JSON.stringify(calls)},要「乙」「丙」、不送`) }
     return bad.join(';')||null }},
   'H-clear-focus':{title:'離開輸入框時框裡剛好清空(只剩空白、刪光):焦點停在 × 上、不掉到頁面,離開 × 才收;停在 × 上時停用再恢復,空欄沒有 ×',run:async(h)=>{
     const bad=[]; const at=()=>h.page.evaluate(()=>{ const e=document.activeElement; return {focus:e===document.body?'頁面':e.closest('[data-field-clear]')?'×':e.closest('#error-sample')?'下一格':e.id||e.tagName.toLowerCase(),clear:!!document.querySelector('#field [data-field-clear]')} })
@@ -492,7 +497,9 @@ const H_MUTANTS=[
   {title:'組字到一半被停用,之後一直當成組字中(修前)',file:H_DP,red:['H-lock-draft'],run:['H-typed-ok'],apply:(s)=>replaceOnce(s,/written: text, held: false, composing: false \}/,'written: text, held: false, composing: typedText.current.composing }')},
   {title:'數字欄變成不能編輯時,打的字留著(修前)',file:H_NI,red:['H-lock-draft'],run:[],apply:(s)=>replaceOnce(s,/    if \(draft !== null && resolvedMode !== 'edit'\) setDraft\(null\)\n/,'')},
   {title:'連結欄變成不能編輯時,打的字留著(修前)',file:H_LS,red:['H-lock-draft'],run:[],apply:(s)=>replaceOnce(s,/if \(isEditable && editing && /,'if (editing && ').replace('[value, editing, isEditable]','[value, editing]')},
-  {title:'檔案檢視器變唯讀時,沒存的說明留著(修前)',file:H_FV,red:['H-lock-draft'],run:[],apply:(s)=>replaceOnce(s,/ \|\| \(readOnly && draft !== saved\)/,'')},
+  {title:'檔案檢視器變唯讀時,沒存的說明留著(修前)',file:H_FV,red:['H-lock-draft'],run:[],apply:(s)=>replaceOnce(replaceOnce(s,/const typing = !readOnly && /,'const typing = '),/\[file\.id, saved, readOnly\]/,'[file.id, saved]')},
+  {title:'檔案檢視器變唯讀的當下不對回存著的說明,要等說明換了才對',file:H_FV,red:['H-lock-draft'],run:[],apply:(s)=>replaceOnce(s,/\[file\.id, saved, readOnly\]/,'[file.id, saved]')},
+  {title:'檔案檢視器唯讀時畫的當下換字、不記下換成哪一份(第一版的寫法:說明再換一次就把前一份送出去)',file:H_FV,red:['H-lock-draft'],run:[],apply:(s)=>replaceOnce(replaceOnce(replaceOnce(s,/const typing = !readOnly && /,'const typing = '),/\[file\.id, saved, readOnly\]/,'[file.id, saved]'),/if \(draftOf !== file\.id\)/,'if (draftOf !== file.id || (readOnly && draft !== saved))')},
   {title:'停用時不放掉 ×(恢復後空欄還畫著)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/    if \(clearHeld && !isEditable\) .*\n/,'')},
   {title:'× 收不掉(離開 × 之後還留著)',file:H_DP,red:['H-clear-focus'],run:['H-typed-shown'],apply:(s)=>replaceOnce(s,/setClearHeld\(!!clear\?\.contains\(document\.activeElement\)\)/,'void clear')},
   {title:'寬鬆解析沒有守門(缺一段的字照收)',file:H_DP,red:['H-typed-partial'],run:['H-typed-ok','H-unchanged'],apply:(s)=>replaceOnce(s,/const parsed = typedFallbackDate\([^\n]*\n/,'const parsed = isNaN(new Date(trimmed).getTime()) ? null : new Date(trimmed)\n')},

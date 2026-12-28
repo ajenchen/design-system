@@ -1144,7 +1144,7 @@ const MUTANTS = [
     what: 'FileViewer 的說明正在改時,晚到的值直接蓋掉(修前)',
     file: 'components/FileViewer/file-viewer.tsx',
     expectRed: ['E-viewer-description-late'],
-    apply: (src) => replaceOnce(src, /const typing = id === file\.id && .*\n/, 'const typing = false\n'),
+    apply: (src) => replaceOnce(src, /const typing = !readOnly && id === file\.id && .*\n/, 'const typing = false\n'),
   },
   {
     id: 'fileviewer-description-late-dropped',
