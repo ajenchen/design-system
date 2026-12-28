@@ -321,7 +321,7 @@ Calendar 的「+N」清單與事件詳情是 Radix 的浮層,照「一次只關�
 | 沒給 `disabledReason`,沒有焦點時被停用 | 照舊原生 `disabled`,Tab 跳過 |
 | 給了 `disabledReason` | 不管有沒有焦點都不轉原生,Tab 一直停得到(「一串裡停用、但說明原因的項目」);停用時外面多一層提示、整顆重新掛上,握著的焦點接回來 |
 
-- 前兩種改 `aria-disabled="true"` + `data-disabled-focusable` 並擋掉觸發(click 先 `preventDefault` + `stopPropagation`;`Enter` / 空白鍵合成的、表單隱含送出派來的 click 同一條)。全 DS 一處 = `lib/focusable-disabled.ts` `useFocusableDisabled`:Button、`ItemInlineActionButton`、`FieldLabelAction`、`RadioGroupItem`、`SegmentedControlItem`、Chip、`SidebarMenuButton`、`AccordionTrigger` 都用它。
+- 前兩種改 `aria-disabled="true"` + `data-disabled-focusable` 並擋掉觸發(click 先 `preventDefault` + `stopPropagation`;`Enter` / 空白鍵合成的、表單隱含送出派來的 click 同一條)。全 DS 一處 = `lib/focusable-disabled.ts` `useFocusableDisabled`:Button、`ItemInlineActionButton`、`FieldLabelAction`、`RadioGroupItem`、`SegmentedControlItem`、Chip、`SidebarMenuButton`、`AccordionTrigger`、DropdownMenu 的項目都用它。
 - **前兩種的長相與原生停用完全相同**,滑過 / 按住也一樣;給了 `disabledReason` 的長相見下一節。做法住 `styles/base.css` 的 `disabled:` 變體與 `button.tsx` `withoutAriaDisabledLook`。
 - 浮層開啟時的自動聚焦不落在忙碌鈕上。更新表單存檔後的比對基準住 `form-validation.spec.md`「Submit Button 狀態」。
 - **根因**:WHATWG「focus fixup rule」—— 握有焦點的元素被原生停用,焦點被重設到 `<body>`(<https://github.com/whatwg/html/blob/92f248013013096b5a780afffd8377fb9a6eba87/source#L123634-L123645>);隱含送出是派一個 click 給預設按鈕(<https://github.com/whatwg/html/blob/92f248013013096b5a780afffd8377fb9a6eba87/source#L64546-L64552>),所以在 click 上擋得住。

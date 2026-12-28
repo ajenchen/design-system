@@ -1,6 +1,5 @@
 /**
- * @internal — 選單開著時,焦點停著的那一項被拿掉(產品這時才藏起它、權限變了、按了不關選單的「移除」)→ 焦點接到哪(2026-12-27,BL-1450);
- * 沒被拿掉、只是變成停用 → 停在原處,方向鍵從那裡走。
+ * @internal — 選單開著時,焦點停著的那一項被拿掉(產品這時才藏起它、權限變了、按了不關選單的「移除」)→ 焦點接到哪(2026-12-27,BL-1450)。
  * 不進 barrel(只有 dropdown-menu-keyboard.ts 消費):主選單與子選單各掛一份,右鍵選單、工具列的「⋯」、分割按鈕、
  * 帳號選單的內容都是 DropdownMenuContent,一起生效。
  *
@@ -13,7 +12,6 @@
  * 鍵盤打開時再從第一項開始;這裡先接好,兩種選單落點一樣(觀察器在節點掛上時就建立,比 Radix 掛在 effect 裡的早收到)。
  */
 import { removalRelayTarget } from '@/design-system/lib/collection-removal-focus'
-import { hasModifier } from '@/design-system/lib/modifier-keys'
 import { canTakeFocus, handFocusTo, isFocusLost } from '@/design-system/lib/overlay-focus-return'
 
 /** 在哪一層選單裡:Radix 掛的內容根(子選單住在父選單的 DOM 裡,所以要一層一層認)。滑鼠離開整個視窗時 React 給的去處是 window,沒有 closest → undefined */
@@ -62,15 +60,6 @@ export function relayItemRemoval(menu: HTMLElement | null) {
     const target = removalRelayTarget([...stops.slice(0, at), null, ...stops.slice(at)], at, menu)
     if (target) handFocusTo(target)
   })
-  /** 停著的那一項後來變成停用:Radix 在停得到的裡面找不到「現在這一項」,↓ 變成第一項、↑ 變成最後一項 → 從它的位置往下、往上找,沒有就不動;選單傳了 `loop` 就從另一頭接著找 */
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (!held || event.target !== held || isStop(held) || !/^Arrow(Down|Up)$/.test(event.key) || hasModifier(event) || event.shiftKey) return
-    event.preventDefault() // Radix 看到就不再自己找
-    const rows = event.key === 'ArrowUp' ? list().reverse() : list()
-    const at = rows.indexOf(held)
-    rows.slice(at + 1).concat(menu.dataset.loop === 'true' ? rows.slice(0, at) : []).find((item) => isStop(item) && canTakeFocus(item))?.focus()
-  }
   menu.addEventListener('focusin', onFocusIn)
-  menu.addEventListener('keydown', onKeyDown)
   observer.observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] })
 }

@@ -712,7 +712,7 @@ const OLD_BEHAVIOUR_DISABLED_POINTER_JS = `(() => {
 })()`
 const CMDK_NAV = '[cmdk-item]:not([aria-disabled="true"]), [cmdk-item][data-disabled-reason]'
 // Radix:一般停用 = Radix disabled(data-disabled、方向鍵跳過);有原因的停用 = DS 掛的 aria-disabled + data-disabled + 原因的 aria-describedby
-//(DropdownMenu/dropdown-menu-disabled-reason.tsx `disabledReasonItemProps`;Radix 層 disabled=false,方向鍵停得到)
+//(DropdownMenu/dropdown-menu-disabled-reason.tsx `useDisabledItem`;Radix 層 disabled=false,方向鍵停得到)
 const RADIX_ITEM = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'
 const RADIX_NAV = '[role="menuitem"]:not([data-disabled]), [role="menuitemcheckbox"]:not([data-disabled]), [role="menuitemradio"]:not([data-disabled]), [role^="menuitem"][data-disabled][aria-describedby]'
 const DISABLED_TARGETS = [

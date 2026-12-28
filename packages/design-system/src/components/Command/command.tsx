@@ -708,7 +708,7 @@ const CommandItem = React.forwardRef<
       )}
       {...props}
       // 有原因的停用選項:consumer 自己傳的 aria-describedby 與原因的 id **合併**(上面 reason.itemProps 排在 {...props} 前面,
-      // 2026-12-01 前 consumer 一傳就把原因的 id 蓋掉、讀屏念不到原因;同 DropdownMenu disabledReasonItemProps 的接法,BL-096 規格核對 N3)
+      // 2026-12-01 前 consumer 一傳就把原因的 id 蓋掉、讀屏念不到原因;同 DropdownMenu useDisabledItem 的接法,BL-096 規格核對 N3)
       {...(reason.itemProps
         ? { 'aria-describedby': props['aria-describedby'] ? `${props['aria-describedby']} ${reason.itemProps['aria-describedby']}` : reason.itemProps['aria-describedby'] }
         : {})}

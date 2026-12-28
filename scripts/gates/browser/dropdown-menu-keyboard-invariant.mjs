@@ -26,7 +26,7 @@
  *       建置 = 新鎖檔、DS 還沒有 recoverUnhandledEscape 的 edc64ebd):6 輪 6 輪判紅(剩 1 層、焦點「移動到」),修後 6 輪 0 輪錯;
  *       W1 把開關改回可聚焦且在無障礙樹裡(= Switch 自己接點擊的舊寫法)、W2 點了列就送 Esc(= 選了就關)、W3 吞掉整列上的空白鍵 / Enter,三格都必須判紅;
  *       O1–O4 的對照組改的是 DS 原始碼(OWN_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
- *       RM 的對照組改的是 dropdown-menu-item-removal.ts(REMOVAL_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
+ *       RM 的對照組改的是 dropdown-menu-item-removal.ts,變成停用那一組改的是 dropdown-menu-disabled-reason.tsx(REMOVAL_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
  *       PR 的對照組改的是 dropdown-menu-keyboard.ts(PRESS_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
  *       story 開不起來或層數 / 焦點量不到 = INSTRUMENT-FAIL,不算通過也不算對照組抓到
  *       SH 的對照組改的是 dropdown-menu-rows.tsx(SHRINK_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
@@ -586,8 +586,10 @@ window.__show = (menu) => flushSync(() => root.render(<TooltipProvider key={++n}
 root.render(<p data-ready>空的</p>)
 `
 const REMOVAL_FILE = 'components/DropdownMenu/dropdown-menu-item-removal.ts'
+/** 停著的那一項變成停用:`useDisabledItem`(焦點留著的寫法在 lib/focusable-disabled.ts) */
+const HELD_FILE = 'components/DropdownMenu/dropdown-menu-disabled-reason.tsx'
 const RM_INLINE = '產品把 onOpenChange、ref 當場寫,重畫的同時拿掉那一項 → 下一項'
-const RM_OFF = { down: '停著的變停用,下一項也是、再下一項看不見,按 ↓ → 再往下找', up: '停著的變停用,上一項也是,按 ↑ → 再往上找', end: '停著的最後一項變停用,按 ↓ → 不動', sub: '子選單裡停著的變停用,按 ↓ → 子選單的下一項', shift: '停著的變停用,按 Shift+↓ → 不動(跟平常一樣)', loop: '傳了 loop,停著的最後一項變停用、第一項也是,按 ↓ → 繞回第二項', loopSub: '子選單傳了 loop,停著的第一項變停用,按 ↑ → 繞回最後一項' }
+const RM_OFF = { down: '停著的變停用,下一項也是、再下一項看不見,按 ↓ → 再往下找', up: '停著的變停用,上一項也是,按 ↑ → 再往上找', end: '停著的最後一項變停用,按 ↓ → 不動', sub: '子選單裡停著的變停用,按 ↓ → 子選單的下一項', shift: '停著的變停用,按 Shift+↓ → 不動(跟平常一樣)', loop: '傳了 loop,停著的最後一項變停用、第一項也是,按 ↓ → 繞回第二項', loopSub: '子選單傳了 loop,停著的第一項變停用,按 ↑ → 繞回最後一項', enter: '停著的變停用,按 Enter → 不選、選單不關' }
 /** 每一列:哪一種選單、怎麼走到那一項、產品改了什麼、焦點該在哪、再按 ↓(或 `press`)到哪 */
 const REMOVAL_CASES = [
   { name: '鍵盤停在中間那一項,被拿掉 → 下一項', menu: '一般', keys: ['ArrowDown', 'ArrowDown'], from: '複製連結', change: { 複製連結: '拿掉' }, to: '刪除檔案', down: '封存' },
@@ -613,6 +615,7 @@ const REMOVAL_CASES = [
   { off: true, name: RM_OFF.shift, menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '停用' }, to: '下載檔案', press: 'Shift+ArrowDown', down: '下載檔案' },
   { off: true, name: RM_OFF.loop, menu: '繞回', keys: ['End'], from: '封存', change: { 封存: '停用', 預覽: '停用' }, to: '封存', down: '下載檔案' },
   { off: true, name: RM_OFF.loopSub, menu: '子選單繞回', keys: ['ArrowRight'], from: '預覽', change: { 預覽: '停用' }, to: '預覽', press: 'ArrowUp', down: '封存' },
+  { off: true, name: RM_OFF.enter, menu: '一般', keys: ['ArrowDown'], from: '下載檔案', change: { 下載檔案: '停用' }, to: '下載檔案', press: 'Enter', down: '下載檔案' },
 ]
 /** 對照組:一次改回一個根因,該紅的剛好是 red 那幾列(REMOVAL_CASES 的 name)。`off` = 變成停用那一組,列與弄壞各跑各的:是兩段互不相干的程式,相乘只會變慢 */
 const REMOVAL_MUTANTS = [
@@ -624,13 +627,8 @@ const REMOVAL_MUTANTS = [
   { id: '不看行內樣式', apply: (src) => replaceOnce(src, /, 'style'\]/, ']'), red: ['那一項用行內樣式藏起來 → 下一項'] },
   { id: '只看有沒有盒子、不看 visibility', apply: (src) => replaceOnce(src, /canTakeFocus\(gone\)/, 'gone.getClientRects().length > 0'), red: ['那一項看不見但還佔位(visibility),下一項也是 → 再往後找'] },
   { id: 'ref 拆下就停看、再掛上重來', apply: (src) => replaceOnce(replaceOnce(src, /if \(!menu \|\| watched\.has\(menu\)\) return/, 'if (!menu) return stops.pop()?.()'), /  observer\.observe\(/, '  stops.push(() => observer.disconnect())\n  observer.observe(') + '\nconst stops: (() => void)[] = []\n', red: [RM_INLINE] },
-  { off: true, id: '停用之後照 Radix 找(修前)', apply: (src) => replaceOnce(src, /if \(!held \|\| event\.target !== held/, 'if (true || !held || event.target !== held'), red: [RM_OFF.down, RM_OFF.up, RM_OFF.end, RM_OFF.sub] }, // 傳了 loop 的兩列不在:Radix 跳去的頭、尾剛好就是繞回的那一項
-  { off: true, id: '往下找時停用的也算', apply: (src) => replaceOnce(src, /isStop\(item\) && canTakeFocus\(item\)/, 'canTakeFocus(item)'), red: [RM_OFF.down, RM_OFF.up, RM_OFF.loop] },
-  { off: true, id: '往下找時看不見的也算', apply: (src) => replaceOnce(src, /isStop\(item\) && canTakeFocus\(item\)/, 'isStop(item)'), red: [RM_OFF.down] },
-  { off: true, id: '↑ 也往下找', apply: (src) => replaceOnce(src, /event\.key === 'ArrowUp' \? list\(\)\.reverse\(\) : /, ''), red: [RM_OFF.up, RM_OFF.loopSub] },
-  { off: true, id: '傳了 loop 也不繞', apply: (src) => replaceOnce(src, /menu\.dataset\.loop === 'true'/, 'false'), red: [RM_OFF.loop, RM_OFF.loopSub] },
-  { off: true, id: '沒傳 loop 也繞', apply: (src) => replaceOnce(src, /menu\.dataset\.loop === 'true'/, 'true'), red: [RM_OFF.end] },
-  { off: true, id: '按著 Shift 也走', apply: (src) => replaceOnce(src, / \|\| event\.shiftKey\)/, ')'), red: [RM_OFF.shift] },
+  { off: true, file: HELD_FILE, id: '停用之後照 Radix 找(修前)', apply: (src) => replaceOnce(src, /!explained \}, ref\)/, '!explained }, ref, { enabled: false })'), red: [RM_OFF.down, RM_OFF.up, RM_OFF.end, RM_OFF.sub] }, // 傳了 loop 的兩列不在:Radix 跳去的頭、尾剛好就是繞回的那一項
+  { off: true, file: HELD_FILE, id: '停著的停用項按得下去', apply: (src) => replaceOnce(src, /\.\.\.held,/, '...held, onClick: undefined,'), red: [RM_OFF.enter] },
   { id: '子選單的項目算在上一層', apply: (src) => replaceOnce(src, /if \(menuOf\(target\) !== menu\) return/, ''), red: ['子選單裡的一項 → 子選單的下一項', '焦點在子選單裡,整個子選單被拿掉 → 上一層的下一項'] },
 ]
 
@@ -725,7 +723,7 @@ async function main() {
   // 建置存在、且不比被驗的原始碼舊:lib/launch-browser.mjs requireFreshStorybookBuild(全部瀏覽器閘同一份;2026-09-27,待辦總帳 C5)
   // dropdown-menu-keyboard.ts / lib/focus-after-trigger.ts:2026-09-26 從 dropdown-menu.tsx 拆出的鍵盤接線與共用落點計算,只改它們時也要擋住舊建置
   // context-menu.tsx:浮鈕的右鍵選單 2026-12-01 起經 ContextMenu(BL-077),F1–F3 量的是它
-  requireFreshStorybookBuild(root, ['packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu-item-removal.ts', 'packages/design-system/src/components/Menu/menu-item.tsx', 'packages/design-system/src/components/Chip/chip.tsx', 'packages/design-system/src/components/Chip/chip.stories.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu-keyboard.ts', 'packages/design-system/src/lib/focus-after-trigger.ts', 'packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx', 'packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx', 'packages/design-system/src/components/ContextMenu/context-menu.tsx'])
+  requireFreshStorybookBuild(root, ['packages/design-system/src/components/DropdownMenu/dropdown-menu.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu-item-removal.ts', 'packages/design-system/src/components/DropdownMenu/dropdown-menu-disabled-reason.tsx', 'packages/design-system/src/lib/focusable-disabled.ts', 'packages/design-system/src/components/Menu/menu-item.tsx', 'packages/design-system/src/components/Chip/chip.tsx', 'packages/design-system/src/components/Chip/chip.stories.tsx', 'packages/design-system/src/components/DropdownMenu/dropdown-menu-keyboard.ts', 'packages/design-system/src/lib/focus-after-trigger.ts', 'packages/design-system/src/components/DropdownMenu/dropdown-menu.stories.tsx', 'packages/design-system/src/components/AgentPanel/agent-panel-fab.tsx', 'packages/design-system/src/components/ContextMenu/context-menu.tsx'])
   const server = await startA11yStaticServer({ rootDirectory: root, defaultFile: 'iframe.html' })
   process.once('exit', (code) => { if (code && server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) })
   const browser = await launchBrowser(); const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -1290,7 +1288,7 @@ async function main() {
       return el === document.body || !el ? '頁面' : el.matches('[role="menu"]') ? '選單本身' : el.textContent
     }
     for (const mutant of SELFTEST ? REMOVAL_MUTANTS : [null]) {
-      const mutate = mutant && mutantFor(REPO, REMOVAL_FILE, mutant.apply)
+      const mutate = mutant && mutantFor(REPO, mutant.file ?? REMOVAL_FILE, mutant.apply)
       const code = await bundleDsHarness({ root: REPO, harness: REMOVAL_HARNESS, harnessName: 'dropdown-menu-item-removal-harness.tsx', mutate: mutate ?? undefined })
       mutate?.assertApplied()
       const mounted = await mountHarness(rm, code, '[data-ready]')
