@@ -958,6 +958,7 @@ export type {
 //   - lib/font-load.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/format-bytes.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/format-count.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/half-width.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/hug-room.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/ime-composition.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/in-step.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
