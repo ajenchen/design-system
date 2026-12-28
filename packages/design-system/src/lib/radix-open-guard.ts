@@ -38,19 +38,25 @@ export function hideFromRadixOpen(event: React.SyntheticEvent<HTMLElement>) {
 // 判法:pointerenter 排在 pointermove 之前,這時記著的還是上一個位置 —— 那一點現在就是這個觸發點 = 它是換到或露到滑鼠底下的,不是滑進來的。
 // 不比「座標有沒有變」:放開後手抖 1px 就不同,名片照樣自己開。不用外框比:頭像上疊著 ×,從 × 移回頭像是真的滑進來。
 // 只管最近一次動作是點擊或按鍵的時候;捲動把元素帶到滑鼠底下照舊算滑過(滾輪一動就不管,到下一次點擊或按鍵)。
-let pointer: { x: number; y: number } | null = null
-let acted = false
-if (typeof document !== 'undefined') {
-  const move = (e: PointerEvent) => { pointer = { x: e.clientX, y: e.clientY } }
+// 狀態由標成純呼叫的 trackPointer 回傳:只有名片讀它,只用提示的包打包時整段不帶。
+const last = /* @__PURE__ */ trackPointer()
+
+function trackPointer(): { pointer: { x: number; y: number } | null; acted: boolean } {
+  const state: ReturnType<typeof trackPointer> = { pointer: null, acted: false }
+  if (typeof document === 'undefined') return state
+  const move = (e: PointerEvent) => { state.pointer = { x: e.clientX, y: e.clientY } }
   document.addEventListener('pointermove', move, { capture: true, passive: true })
-  document.addEventListener('pointerdown', (e) => { move(e); acted = true }, true)
-  document.addEventListener('keydown', () => { acted = true }, true)
-  document.addEventListener('wheel', () => { acted = false }, { capture: true, passive: true })
+  document.addEventListener('pointerdown', (e) => { move(e); state.acted = true }, true)
+  document.addEventListener('keydown', () => { state.acted = true }, true)
+  document.addEventListener('wheel', () => { state.acted = false }, { capture: true, passive: true })
+  return state
 }
 
 /** @internal — 這一次滑入是不是「點擊或按鍵之後,觸發點換到(或露到)滑鼠底下」。觸控與筆的滑入 = 真的按上去,不算 */
-export const appearedUnderPointer = ({ pointerType, currentTarget }: React.PointerEvent): boolean =>
-  acted && pointerType === 'mouse' && !!pointer && currentTarget.contains(document.elementFromPoint?.(pointer.x, pointer.y))
+export function appearedUnderPointer({ pointerType, currentTarget }: React.PointerEvent): boolean {
+  const { pointer, acted } = last
+  return acted && pointerType === 'mouse' && !!pointer && currentTarget.contains(document.elementFromPoint?.(pointer.x, pointer.y))
+}
 
 const focusWithinEvents = new WeakMap<Event, Element>()
 /**
