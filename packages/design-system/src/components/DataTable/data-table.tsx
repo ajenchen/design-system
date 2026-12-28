@@ -3186,10 +3186,10 @@ function DataTableInner<TData extends RowData>(
     scrollStopRingRef.current?.toggleAttribute('data-visible', e.type !== 'blur' && stop.matches(':focus-visible') && !stop.hasAttribute(POINTER_FOCUS_ATTR))
   }, [])
   /**
-   * 點中間區的格(唯讀文字、格的空白)→ 焦點交給捲動區停點(規格核對 B-11,2026-12-14)。
+   * 點表身的格(唯讀文字、格的空白)→ 焦點交給捲動區停點(規格核對 B-11,2026-12-14)。
    * 起點版的中間捲動區本身是 Tab 停點、又是格的祖先,點下去瀏覽器就把焦點給它,之後按鍵時捲動區畫焦點框;
    * 單盒結構的停點是盒子裡的兄弟節點,點格時焦點落到 body,鍵盤照樣捲、卻看不出作用在哪。
-   * 只管中間 lane 的列(起點版的釘選面板不是停點);落在可聚焦元素(勾選框、連結、拖曳把手、編輯器)上的交給瀏覽器;
+   * 中間與釘選欄的列都管(釘選欄 2026-12-28 起:點釘選格跟點中間格之後,捲動鍵捲的都是這張表;表頭不管);落在可聚焦元素(勾選框、連結、拖曳把手、編輯器)上的交給瀏覽器;
    * **放開滑鼠才接手**(2026-12-23):按下時瀏覽器正在開始選字,那時把焦點移到別的元素,這一次拖曳就選不到字
    * (修前按下後 setTimeout 0 就交,捲得動的唯讀表整個不能拖選複製;起點版的停點是格的祖先,瀏覽器自己給焦點,沒有這件事)。
    * 放開時焦點落在停點的祖先(body、有勾選的表的根節點、Dialog 內容)才給停點(preventScroll),不搶格裡的控件或別處已拿到焦點的元素。
@@ -3202,7 +3202,7 @@ function DataTableInner<TData extends RowData>(
     const stop = scrollStopRef.current
     if (e.button !== 0 || e.defaultPrevented || !stop) return
     const target = e.target as Element
-    const lane = target.closest('[data-datatable-rows] [data-datatable-panel="center"]')
+    const lane = target.closest('[data-datatable-rows] [data-datatable-panel]')
     if (!lane) return
     // 只看**格裡面**的可聚焦元素(2026-12-14 再驗 M-2):`closest` 會一路找到表格外 —— 有勾選的表根節點本身 tabindex=0
     // (Dialog 內容、帶 tabindex 的容器同理),原本找到它就放手,焦點落在根節點、↓ / PageDown 不捲。起點版捲動區是格的祖先,
@@ -7427,11 +7427,10 @@ function DataTableInner<TData extends RowData>(
   // 單盒結構:Tab 停點(scrollStopRef)不是捲動盒本身(捲動盒裡還有表頭與列勾選框,停點放在它們之後才能維持 main 的 Tab 順序),
   // 所以聚焦捲動區時的方向鍵 / PageUp / PageDown / Home / End / 空白鍵由這裡代為捲動盒 —— 步距取瀏覽器原生的量級
   // (直向一格 = 一列高的量級 KEYBOARD_HSCROLL_PX;一頁 = 可視列區高扣一列,同瀏覽器「保留一點重疊」的翻頁)。
-  const rowsJump = useVirtual && rowsMayGrow
   const onScrollerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (enabled) skipRootOnShiftTab(e)
-    // 列高不一的虛擬捲動,Home / End 由外面的 jumpToEdge 做
-    if (e.target !== e.currentTarget || hasModifier(e) || (rowsJump && /^(Home|End)$/.test(e.key))) return
+    if (e.target !== e.currentTarget) return
+    jumpToEdge(e)
+    if (hasModifier(e)) return
     const cb = centerBodyRef.current
     if (!cb) return
     const [down, dir] = CELL_STEP[e.key] ?? [0, 0]
@@ -7443,24 +7442,26 @@ function DataTableInner<TData extends RowData>(
       return
     }
     const page = Math.max(KEYBOARD_HSCROLL_PX, cb.clientHeight - agHeaderH - KEYBOARD_HSCROLL_PX)
-    const maxY = cb.scrollHeight - cb.clientHeight
-    const dy = down * KEYBOARD_HSCROLL_PX || ({ PageDown: page, PageUp: -page, End: maxY, Home: -maxY, ' ': e.shiftKey ? -page : page }[e.key] ?? 0)
-    const y = Math.min(maxY, Math.max(0, cb.scrollTop + dy))
+    const dy = down * KEYBOARD_HSCROLL_PX || ({ PageDown: page, PageUp: -page, ' ': e.shiftKey ? -page : page }[e.key] ?? 0)
     // 已經到底(頂、最左、最右)就不攔:交給瀏覽器接著捲外面的頁面,跟聚焦在原生捲動區上一樣(beta.167)
-    if (!dy || Math.abs(y - cb.scrollTop) < 1) return
+    if (!dy || scrollerFrom(cb, 'y', dy) !== cb) return
     e.preventDefault()
-    cb.scrollTop = y
+    cb.scrollTop += dy
   }
   // 列高不一的虛擬捲動,往最上面、最下面的鍵直接到、不跑動畫。瀏覽器自己捲的話,一路經過的列第一次量到真高、位置跟著補,動畫停在半路;往下寫一次 `scrollTop`
   // 也不夠,底下那幾列量到真高後底又往下移 → 用虛擬化器捲到第一列、最後一列(focusCell 同一支):每一格照新的高再對一次,到位才停,使用者自己捲就停手。
   // 之後載入更多不會跟著往下跑(認的是按的當下那一列)。打字的地方、選單、格裡自己還捲得動的盒子各用自己的 Home / End
+  // 焦點在停點或表格最外層(`own`)時瀏覽器捲的不是這個盒子,每一種表都由這裡接;每列標準高的不必對第二次
+  const rowsJump = useVirtual && rowsMayGrow
   const jumpToEdge = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const from = e.target as Element, down = e.key === 'End' || (e.metaKey && e.key === 'ArrowDown')
     // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
-    if (!rowsJump || e.nativeEvent.defaultPrevented || e.shiftKey || e.altKey || !(down || e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')) || isTextEntryElement(from) || from.matches('[type="range"]')
-      || scrollerFrom(from, 'y', down ? 1 : -1) !== e.currentTarget) return
+    const box = centerBodyRef.current, own = from === e.currentTarget
+    if (!box || !(rowsJump || own) || e.nativeEvent.defaultPrevented || e.shiftKey || e.altKey || !(down || e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')) || isTextEntryElement(from) || from.matches('[type="range"]')
+      || scrollerFrom(own ? box : from, 'y', down ? 1 : -1) !== box) return
     e.preventDefault()
-    virtualizer.scrollToIndex(down ? rows.length - 1 : 0, { align: down ? 'end' : 'start' })
+    if (rowsJump) virtualizer.scrollToIndex(down ? rows.length - 1 : 0, { align: down ? 'end' : 'start' })
+    else box.scrollTop = down ? box.scrollHeight : 0
   }
 
   // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange;它的根不是 Tab 停點,BL-366)
@@ -7553,8 +7554,9 @@ function DataTableInner<TData extends RowData>(
       // Phase 9 Issue 12 fix(2026-05-10 codex 抓):**single tabIndex prop**,合併 selection
       // 跟 spreadsheet 兩 path。React 在 dup props 只 keep last 是 silent regression risk。
       tabIndex={enabled || spreadsheetMode ? 0 : undefined}
+      // 焦點就在最外層時,捲動鍵(End、Home、PageUp、PageDown、空白鍵)捲這張表;方向鍵不管(試算表移格,可勾選的表無作用)
       // 2026-05-10:`enabled || spreadsheetMode` — spreadsheet keyboard nav 跨 row-selection-disabled 場景也要 fire
-      onKeyDown={enabled || spreadsheetMode ? (e) => { pointerFocusGuard.onKeyDown(e); tableKeyboardHandler(e) } : undefined}
+      onKeyDown={enabled || spreadsheetMode ? (e) => { pointerFocusGuard.onKeyDown(e); tableKeyboardHandler(e); if (!e.defaultPrevented && (e.metaKey || !CELL_STEP[e.key])) onScrollerKeyDown(e) } : undefined}
       // 3f G-16:onFocus / onBlur 在下方各自的處理裡先呼叫
       onPointerDown={enabled || spreadsheetMode ? pointerFocusGuard.onPointerDown : undefined}
       // Esc 層宣告(2026-10-01;規則 keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」):此刻有格游標 / 列選取 → 根節點自己是一層
@@ -7775,7 +7777,7 @@ function DataTableInner<TData extends RowData>(
                 style={{ left: hasLeft ? leftWidth : 0, marginLeft: hasLeft ? leftWidth : 0 }}
                 onFocus={(e) => { pointerFocusGuard.onFocus(e); syncScrollStopRing(e) }}
                 onBlur={(e) => { pointerFocusGuard.onBlur(e); syncScrollStopRing(e) }}
-                onKeyDown={(e) => { pointerFocusGuard.onKeyDown(e); syncScrollStopRing(e); onScrollerKeyDown(e) }}
+                onKeyDown={(e) => { pointerFocusGuard.onKeyDown(e); syncScrollStopRing(e); if (enabled) skipRootOnShiftTab(e); onScrollerKeyDown(e) }}
               />
             )}
           </div>
