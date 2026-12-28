@@ -424,7 +424,7 @@ async function runColumns(page, css, mutate, only) {
 // ── (C9) 提起句照這一趟怎麼提起的念(見檔頭)──
 /** 每格:場景、拖哪一個、用鍵盤還是滑鼠、念的名字。滑鼠 → 不教任何鍵;鍵盤 → 教方向鍵、空白鍵、Enter */
 const PICKUP_ROWS = [
-  { id: 'row-mouse', what: '表格的列,滑鼠', scene: 'pickup-table', hover: '#stage [data-cell-id="row_0:task"]', at: '[data-row-drag-handle]', says: { zh: '列『確認需求』', en: 'row 確認需求' } },
+  { id: 'row-mouse', what: '表格的列,滑鼠', scene: 'pickup-table', hover: '#stage [data-cell-id="row_0:task"]', at: '[data-row-drag-handle][data-hover-row-index="0"]', says: { zh: '列『確認需求』', en: 'row 確認需求' } },
   { id: 'column-mouse', what: '表格的欄,滑鼠', scene: 'pickup-table', at: '#stage [role="columnheader"][data-column-id="owner"]', says: { zh: '欄位『owner』', en: 'column owner' } },
   { id: 'column-key', what: '表格的欄,鍵盤', scene: 'pickup-table', key: true, at: '#stage [role="columnheader"][data-column-id="owner"]', says: { zh: '欄位『owner』', en: 'column owner' } },
   { id: 'list-mouse', what: '可排序清單,滑鼠', scene: 'list', at: '#stage [data-sortable-list-handle]', says: { zh: '欄位『任務』', en: 'column 任務' } },
@@ -475,6 +475,9 @@ async function runPickup(page, css, mutate, only) {
         const box = await target.boundingBox()
         if (!box) throw new InstrumentError(`${row.id}:找不到要拖的東西`)
         const x = box.x + Math.min(box.width / 2, 40), y = box.y + box.height / 2
+        // 按下去的那一點要真的是它:滑過才出現的把手藏著時也有位置,點會落到底下的列
+        await target.evaluate((el, at) => { window.__grab = { el, ...at } }, { x, y })
+        await drive.waitFor(() => { const { el, x, y } = window.__grab; return el.contains(document.elementFromPoint(x, y)) }, `${row.id}:要拖的東西露出來、按得到`)
         await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 4, y + 12, { steps: 6 })
       }
       await drive.settle()
