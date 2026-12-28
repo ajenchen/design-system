@@ -470,7 +470,7 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 
 ## 選值控件的狀態 API 共同理由(Dim 26)
 
-**分開判斷誰保存選值、誰控制浮層。** 需要把值交給表單，並不表示表單也要接管開關。先分辨外層要持續指定狀態、只給初始值，還是只需要收到通知。收到變更通知本身不代表擁有狀態。
+**分開判斷誰保存選值、誰控制浮層。** 需要把值交給表單，並不表示表單也要接管開關。先分辨外層要持續指定狀態、只給初始值，還是只需要收到通知。收到變更通知本身不代表擁有狀態。NumberInput、LinkInput、InlineEdit、PeoplePicker 的值同樣由外層持有(沒有 `defaultValue`);前三個各自另外的理由寫在自己的規格。
 
 | 情境 | 選值 `value` | 浮層 `open` |
 |---|---|---|
@@ -478,8 +478,6 @@ Input / Textarea 開 `showCount` 時顯示字數(`../Input/input.spec.md`、`../
 | DatePicker.Range | 同上 | 只收 `defaultOpen`，兩端焦點與開關由控件協調 |
 | Select | 可由外層持有，也可用 `defaultValue` 初始化 | 同第一列 |
 | SelectMenu | 外層持有，回呼名為 `onValueChange` | 可傳 `open` 控制，也可只給 `defaultOpen`，兩種都能接 `onOpenChange` |
-
-NumberInput、LinkInput、InlineEdit、PeoplePicker 的值同樣由外層持有(沒有 `defaultValue`);前三個各自另外的理由寫在自己的規格。
 
 - **誰保存選值？** 只有外層持有時（controlled-only），表單或應用程式保存唯一的選取結果，控件只需管理搜尋、草稿等暫態，不用跟第二份選值雙向同步。這幾個控件的 `value` 與回呼在型別上都能省略，省略時仍然不提供 `defaultValue` 後備值。Select 的例外及兩種值同傳時的優先順序見 `../Select/select.spec.md`「Controlled / Uncontrolled dual-mode」。
 - **`onOpenChange` 什麼時候通知？** 用滑鼠、鍵盤或打字打開都通知一次,收起也一次;沒有真的開關就不通知,例:關著按 Esc。產品靠它在打開時才去抓選項,少一種打開法,用鍵盤的人就看到「沒有選項」。對照:Ant 跟現在不同才通知(`@rc-component/picker` 1.18.0 [`useDelayState.mjs` 第 18 行](https://unpkg.com/@rc-component/picker@1.18.0/es/PickerInput/hooks/useDelayState.mjs))、MUI X 開著才理 Esc(`@mui/x-date-pickers` 9.20.0 [`PickerPopper.mjs` 第 251 行](https://unpkg.com/@mui/x-date-pickers@9.20.0/internals/components/PickerPopper/PickerPopper.mjs))。閘 `scripts/gates/browser/picker-open-invariant.mjs` told 各列。
