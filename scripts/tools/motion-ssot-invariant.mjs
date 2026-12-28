@@ -272,7 +272,9 @@ const ssot = exported.map((e) => ({ ...e, raw: consts.get(e.name), value: expand
 // ── M2b ─────────────────────────────────────────────────────────────────────
 // 減少動態時浮層收起要多留看不見的一格(BL-1473):沒有它,Radix 當場把內容拿掉,欄位收不到 onBlur。那一格只准「一直看不見」:畫面上照樣是直接消失
 {
-  const bad = ssot.filter((e) => /:animate-overlay-exit(?![\w-])/.test(e.value) && !/(^|\s)data-\[state=closed\]:overlay-exit-hold(\s|$)/.test(e.value)).map((e) => `${e.path} ${e.name} 缺 data-[state=closed]:overlay-exit-hold`)
+  // 名片反過來:不准留(拿掉那一刻才還焦點,多留一格瀏覽器會先把焦點收走)
+  const wantsHold = (e) => e.name !== 'hoverCardMotion', hasHold = (e) => /(^|\s)data-\[state=closed\]:overlay-exit-hold(\s|$)/.test(e.value)
+  const bad = ssot.filter((e) => /:animate-overlay-exit(?![\w-])/.test(e.value) && wantsHold(e) !== hasHold(e)).map((e) => `${e.path} ${e.name} ${wantsHold(e) ? '缺' : '不該有'} data-[state=closed]:overlay-exit-hold`)
   for (const c of composite) {
     const css = c.motion.replace(/\/\*[\s\S]*?\*\//g, '')
     if (norm(keyframesBody(css, 'overlay-hold') ?? '') !== 'from,to{opacity:0;visibility:hidden}') bad.push(`${c.path} @keyframes overlay-hold 不是「從頭到尾透明而且隱藏」`)

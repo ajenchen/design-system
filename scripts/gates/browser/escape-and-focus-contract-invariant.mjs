@@ -9328,11 +9328,11 @@ async function runChecks(page, only, claim = () => true) {
   }
   const CLOSE = '[role="alert"] button[aria-label="關閉通知"]'
   const alerts = { '右側動作,整段換掉': await dismissAlert('[data-act="cta"]', false, 'here', 'alertSwap'), '×,之前那一顆停用了': await dismissAlert(CLOSE, false, 'off'), '×,之前那一顆不見了': await dismissAlert(CLOSE, false, 'gone'), '×': await dismissAlert(CLOSE), '×,滑鼠': await dismissAlert(CLOSE, true), '右側動作': await dismissAlert('[data-act="cta"]'), '對話框還開著': await pressInDialogAlert('alertStays'), '對話框還開著,先問過一次': await pressInDialogAlert('alertAsk'), '重試後移除一列': await afterRetry(), '重試後按 ×': await afterRetry(CLOSE) }
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  alerts['減少動態,移除一列'] = await pressInDialogAlert('alert')
-  await page.emulateMedia({ reducedMotion: null })
+  const noExit = await page.addStyleTag({ content: '* { animation: none !important }' }) // 產品把動畫關掉:選單當下拿掉(減少動態時多留看不見的一格,BL-1473)
+  alerts['沒有收起動畫,移除一列'] = await pressInDialogAlert('alert')
+  await noExit.evaluate((el) => el.remove())
   check('F-alert-return', 'contract', '按 Alert 的 ×、或按裡面讓它消失的動作 → 焦點回進 Alert 之前的那一顆,它停用了、不見了 → 它的下一站,跟 Alert 整段換掉 → 不搬;滑鼠的不畫框(修前都掉到 body);對話框一打開焦點就在它的按鈕上 → 按了只有 Alert 不見:焦點到對話框裡下一個接得住的(不停在外框、不跑到底下的頁面),進 Alert 之前的那一顆已經拿掉的也一樣;從它移除最後一列:照樣接到上一列的 ⋯,不是表格後面那一顆',
-    JSON.stringify(alerts) === JSON.stringify({ '右側動作,整段換掉': 'BODY', '×,之前那一顆停用了': 'DIV:姓名|框', '×,之前那一顆不見了': 'DIV:姓名|框', '×': 'BUTTON:上一步|框', '×,滑鼠': 'BUTTON:上一步', '右側動作': 'BUTTON:上一步|框', '對話框還開著': 'BUTTON:取消|框 → Esc → BUTTON:更多動作:陳大文|框', '對話框還開著,先問過一次': 'BUTTON:取消|框 → Esc → BUTTON:更多動作:陳大文|框', '重試後移除一列': 'BUTTON:更多動作:陳大文|框', '重試後按 ×': 'BUTTON:取消|框', '減少動態,移除一列': 'BUTTON:更多動作:陳大文|框' }), alerts)
+    JSON.stringify(alerts) === JSON.stringify({ '右側動作,整段換掉': 'BODY', '×,之前那一顆停用了': 'DIV:姓名|框', '×,之前那一顆不見了': 'DIV:姓名|框', '×': 'BUTTON:上一步|框', '×,滑鼠': 'BUTTON:上一步', '右側動作': 'BUTTON:上一步|框', '對話框還開著': 'BUTTON:取消|框 → Esc → BUTTON:更多動作:陳大文|框', '對話框還開著,先問過一次': 'BUTTON:取消|框 → Esc → BUTTON:更多動作:陳大文|框', '重試後移除一列': 'BUTTON:更多動作:陳大文|框', '重試後按 ×': 'BUTTON:取消|框', '沒有收起動畫,移除一列': 'BUTTON:更多動作:陳大文|框' }), alerts)
   })
 
   // ── F-return-loop(BL-1368)──

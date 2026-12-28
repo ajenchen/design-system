@@ -37,7 +37,7 @@
  * 原本是「動畫無條件宣告 + `motion-reduce:animate-none` 守衛」,守衛的權重 (0,1,0) 永遠輸給
  * 「open 時才進場」那條 class 的 (0,2,0)(屬性選擇器多一級),不論先後 —— 減少動態設定對全部浮層從來沒有生效過
  * (修前實測:Dialog / Sheet / FileViewer / Popover / HoverCard / DropdownMenu / Tooltip 在 reduce 下照播)。
- * 改成動畫只在 motion-safe 下存在,就沒有權重輸贏可比;reduce 下 Radix Presence 讀到 animation-name: none,當下卸載。
+ * 改成動畫只在 motion-safe 下存在,就沒有權重輸贏可比;reduce 下一關就看不見,多留一格才卸載(名片當下卸載;BL-1473)。
  *
  * **收尾(2026-10-07,待辦總帳 T6)**:關閉狀態保持收起動畫的最後一格(`closed-end-state.ts`),不靠 Radix Presence 的執行期補丁。
  *
@@ -49,13 +49,18 @@ const EASING =
   'not-data-[state=closed]:[--tw-ease:var(--motion-easing-enter)] data-[state=closed]:[--tw-ease:var(--motion-easing-exit)]'
 // 何時播:只在沒有要求減少動態時宣告進出場動畫(見檔頭「何時播」);打開的判準同上
 // 播的是 DS 自己那份只動 opacity / transform 的 keyframe(見檔頭「播哪一個 keyframe」)
-const ENTER_EXIT = 'motion-safe:not-data-[state=closed]:animate-overlay-enter motion-safe:data-[state=closed]:animate-overlay-exit data-[state=closed]:overlay-exit-hold'
+const ENTER_EXIT = 'motion-safe:not-data-[state=closed]:animate-overlay-enter motion-safe:data-[state=closed]:animate-overlay-exit'
+// 減少動態時多留看不見的一格,關閉那一刻才來得及還焦點(motion.css 的 overlay-exit-hold;motion.spec.md「何時播」;BL-1473)
+const EXIT_HOLD = 'data-[state=closed]:overlay-exit-hold'
 
-/** 輕量浮層(Tooltip / Popover / HoverCard / DropdownMenu)— 150ms */
-export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
+/** 名片(HoverCard)— 150ms。拿掉那一刻才還焦點,不多留那一格:瀏覽器會先把看不見的那一格裡的焦點收走,就還不回去了 */
+export const hoverCardMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
+
+/** 輕量浮層(Tooltip / Popover / DropdownMenu)— 150ms */
+export const overlayMotion = `${hoverCardMotion} ${EXIT_HOLD}`
 
 /** 模態面板(Dialog / Sheet / FileViewer,含各自的遮罩)— 250ms(面積大位移遠,慢一階) */
-export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
+export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${EXIT_HOLD} ${holdClosedEndState}`
 
 // ── 開著的模態面板換寬(2026-11-29,0.1.0-beta.155;BL-071,user 選甲,原話見 motion.spec.md「在畫面上變化」)──────────
 // 不是開合動畫(不看 data-state):對話框開著時 `width` 換檔,外框在 250ms 內從舊寬滑到新寬,中心不動(置中靠左右外距,
