@@ -38,7 +38,7 @@ import {
 } from './calendar-layout'
 import { CalendarMoreList, moreListProps } from './calendar-more-list'
 import { MonthEventPiece, eventListItem, type EventLook } from './calendar-event-piece'
-import { CALENDAR_OWN_CLICK, calendarSlotKey, cellAtPoint, inCellKeyTarget, nearestShownDay } from './calendar-grid-helpers'
+import { CALENDAR_OWN_CLICK, calendarSlotKey, cellAtPoint, dayWidgets, inCellKeyTarget, nearestShownDay } from './calendar-grid-helpers'
 import { DATE_BOX_LAYOUT, dayEvents } from './calendar-month-grid'
 import type { CalendarEvent, CalendarLabels } from './calendar-props'
 
@@ -134,19 +134,14 @@ export function TimeGridView(props: TimeGridViewProps) {
   const todayIso = format(todayMs, 'yyyy-MM-dd')
   // 一開始捲到 / 預設停靠的那一格(scrollTime "HH:mm";讀不懂就 07:00)
   const scrollSlot = React.useMemo(() => {
-    const match = /^(\d{1,2}):(\d{2})$/.exec(scrollTime) ?? /^(\d{1,2}):(\d{2})$/.exec(CALENDAR_DEFAULT_SCROLL_TIME)
-    const minutes = match ? Number(match[1]) * 60 + Number(match[2]) : 0
-    return Math.min(CALENDAR_SLOTS_PER_DAY - 1, Math.max(0, Math.floor(minutes / CALENDAR_SLOT_MINUTES)))
+    const [hour, minute] = (/^\d{1,2}:\d{2}$/.test(scrollTime) ? scrollTime : CALENDAR_DEFAULT_SCROLL_TIME).split(':').map(Number)
+    return Math.min(CALENDAR_SLOTS_PER_DAY - 1, Math.floor((hour * 60 + minute) / CALENDAR_SLOT_MINUTES))
   }, [scrollTime])
   const gridTemplateColumns = `max-content repeat(${days.length}, minmax(0, 1fr))`
 
   // 時間欄刻度:整點、Intl { hour: 'numeric' }(zh-TW「上午9時」);eventTimeFormat 指定的 12 / 24 一起套用(D8)【AI 推導】
-  const hourFormat = React.useMemo(() => {
-    const options: Intl.DateTimeFormatOptions = { hour: 'numeric' }
-    if (eventTimeFormat.hour12 !== undefined) options.hour12 = eventTimeFormat.hour12
-    if (eventTimeFormat.hourCycle !== undefined) options.hourCycle = eventTimeFormat.hourCycle
-    return new Intl.DateTimeFormat(locale, options)
-  }, [locale, eventTimeFormat.hour12, eventTimeFormat.hourCycle])
+  const { hour12, hourCycle } = eventTimeFormat
+  const hourFormat = React.useMemo(() => new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12, hourCycle }), [locale, hour12, hourCycle])
   const hourLabels = React.useMemo(() => Array.from({ length: 24 }, (_, hour) => hourFormat.format(new Date(2026, 0, 1, hour))), [hourFormat])
   // 最寬字只算看得見的刻度字:0 時不寫字【HOUR-LABEL-ON-LINE(定)】
   const sizerTexts = React.useMemo(() => [...new Set([...hourLabels.slice(1), labels.allDay])], [hourLabels, labels.allDay])
@@ -257,14 +252,9 @@ export function TimeGridView(props: TimeGridViewProps) {
   const widgetsOf = (iso: string, row: TimeRow): HTMLElement[] => {
     const grid = gridRef.current
     if (!grid || row === 'head') return []
-    if (row === 'allday') {
-      const tiles = Array.from(grid.querySelectorAll<HTMLElement>(`[data-calendar-tile][data-calendar-covers~="${iso}"]:not([data-calendar-start])`))
-        .sort((a, b) => Number(a.dataset.calendarLane) - Number(b.dataset.calendarLane))
-      const more = grid.querySelector<HTMLElement>(`[data-calendar-more="${iso}"]`)
-      return more ? [...tiles, more] : tiles
-    }
-    return Array.from(grid.querySelectorAll<HTMLElement>(`[data-calendar-tile][data-calendar-covers~="${iso}"][data-calendar-start], [data-calendar-more-day="${iso}"]`))
-      .sort((a, b) => Number(a.dataset.calendarStart) - Number(b.dataset.calendarStart) || Number(a.dataset.calendarLane) - Number(b.dataset.calendarLane))
+    return row === 'allday'
+      ? dayWidgets(grid, iso, ':not([data-calendar-start])')
+      : dayWidgets(grid, iso, `[data-calendar-start], [data-calendar-more-day="${iso}"]`, false)
   }
   const enterCell = (iso: string, row: TimeRow) => {
     const widgets = widgetsOf(iso, row)
@@ -507,8 +497,9 @@ export function TimeGridView(props: TimeGridViewProps) {
                   const iso = isos[col]
                   const from = slot * CALENDAR_SLOT_MINUTES
                   const layout = dayLayouts[col]
-                  const pieces = loading ? [] : layout.pieces.filter((piece) => piece.startMinute >= from && piece.startMinute < from + CALENDAR_SLOT_MINUTES)
-                  const mores = loading ? [] : layout.more.filter((m) => m.startMinute >= from && m.startMinute < from + CALENDAR_SLOT_MINUTES)
+                  const inSlot = (minute: number) => minute >= from && minute < from + CALENDAR_SLOT_MINUTES
+                  const pieces = loading ? [] : layout.pieces.filter((piece) => inSlot(piece.startMinute))
+                  const mores = loading ? [] : layout.more.filter((more) => inSlot(more.startMinute))
                   const isToday = iso === todayIso
                   const date = slotStart(day, slot)
                   // 一塊的上緣與高:四邊各離線 2【SLOT-29(定)】(calendar-views.spec.md「事件方塊」位置;算式只住 calendar-geometry.ts calendarTimeBlockBox)
@@ -599,7 +590,7 @@ export function TimeGridView(props: TimeGridViewProps) {
                         )
                       })}
                       {/* 現在時間線(D9):今天那一欄、現在的時刻;--info、粗 2;不擋點擊 */}
-                      {isToday && nowMinute >= from && nowMinute < from + CALENDAR_SLOT_MINUTES && (
+                      {isToday && inSlot(nowMinute) && (
                         <div
                           aria-hidden
                           data-calendar-now=""

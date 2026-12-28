@@ -46,10 +46,8 @@ const tierOf = (v: string | null): DensityTier | undefined => (v === "md" || v =
 /** 從某個元素往外找某一軸的檔位:同一個元素上明寫的單軸屬性勝過 data-density(與 CSS 寫法同一條規則)。 */
 export function resolveAxisTier(start: Element | null, axis: Axis): DensityTier | undefined {
   for (let el: Element | null = start; el; el = el.parentElement) {
-    const own = tierOf(el.getAttribute(axis))
-    if (own) return own
-    const both = tierOf(el.getAttribute("data-density"))
-    if (both) return both
+    const tier = tierOf(el.getAttribute(axis)) ?? tierOf(el.getAttribute("data-density"))
+    if (tier) return tier
   }
   return undefined
 }

@@ -55,7 +55,7 @@ const ENTER_EXIT = 'motion-safe:not-data-[state=closed]:animate-overlay-enter mo
 export const overlayMotion = `[--tw-duration:var(--motion-duration-overlay)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
 
 /** 模態面板(Dialog / Sheet / FileViewer,含各自的遮罩)— 250ms(面積大位移遠,慢一階) */
-export const surfaceMotion = `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`
+export const surfaceMotion = /* @__PURE__ */ (() => `[--tw-duration:var(--motion-duration-surface)] ${EASING} ${ENTER_EXIT} ${holdClosedEndState}`)()
 
 // ── 開著的模態面板換寬(2026-11-29,0.1.0-beta.155;BL-071,user 選甲,原話見 motion.spec.md「在畫面上變化」)──────────
 // 不是開合動畫(不看 data-state):對話框開著時 `width` 換檔,外框在 250ms 內從舊寬滑到新寬,中心不動(置中靠左右外距,

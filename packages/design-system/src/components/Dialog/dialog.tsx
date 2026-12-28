@@ -499,7 +499,7 @@ const DialogTitle = React.forwardRef<
 ))
 DialogTitle.displayName = DialogPrimitive.Title.displayName
 
-// 下面三個零件用 `named()`:分開寫一行 displayName 會讓只用對話框外框的入口(例:表格)也整支帶著它們
+// 下面兩個零件用 `named()`:分開寫一行 displayName 會讓只用對話框外框的入口(例:表格)也整支帶著它們
 const DialogDescription = ModalDescription
 
 // 標題字樣只有一份:DialogTitle(對話框標題列)與 DialogPaneTitle(欄內標頭)共用。標題列高度 = 標題行高 + 上下 tight,

@@ -33,7 +33,7 @@
  * 接著打的字全丟。判斷共用 `lib/press-run.ts`:這一下不關,焦點也不離開對話框;從這張遮罩上開始的連點照舊關。
  * 規則與各家對照住 `components/Dialog/dialog.spec.md`「A11y 預設」Overlay click。
  *
- * 使用者:`components/Dialog/dialog.tsx`(DialogOverlay / DialogContent)、`components/Sheet/sheet.tsx`(SheetOverlay / SheetContent)、
+ * 使用者:`lib/modal-parts.tsx`(DialogOverlay / SheetOverlay 共用的遮罩)、`components/Dialog/dialog.tsx`(DialogContent)、`components/Sheet/sheet.tsx`(SheetContent)、
  * `components/FileViewer/file-viewer.tsx`(一般 modal 的遮罩與本體)。並存(`persistentElements`)走非 modal、沒有這個遮罩,不經這裡。
  * 沒有遮罩的非 modal Dialog / Sheet / FileViewer(並存、`modal={false}`)上「點通知不算點外面」由 `lib/toast-focus.ts` `withToastInteraction` 接。
  * 閘:`scripts/gates/browser/layer-order-invariant.mjs` C3(modal 開著時 Toast 吃得到指標、真指標滑過暫停、點了對話框還開著、

@@ -317,7 +317,7 @@ export function verticalSide({ anchor, size: { tallest, now, drawn, edges }, sid
 }): 'top' | 'bottom' {
   const space = { top: anchor.top - sideOffset - padding - edges.top, bottom: edges.bottom - padding - (anchor.top + anchor.height + sideOffset) }
   if (staysOn(space[now as 'top'], drawn, tallest)) return now as 'top'
-  const opposite = side === 'top' ? 'bottom' : 'top'
+  const opposite = OVERLAY_OPPOSITE_SIDE[side] as 'top' | 'bottom'
   return space[side] >= Math.min(tallest, space[opposite]) ? side : opposite
 }
 
@@ -365,9 +365,9 @@ export interface OverlayClipEdges { left?: number; right?: number; top?: number;
 export function coverAnchorHidden(anchor: OverlayRect, viewport: OverlaySize, clips: ReadonlyArray<OverlayClipEdges>): boolean {
   const right = anchor.left + anchor.width
   const bottom = anchor.top + anchor.height
-  if (anchor.width === 0 && anchor.height === 0) return true
-  if (bottom <= 0 || right <= 0 || anchor.top >= viewport.height || anchor.left >= viewport.width) return true
-  return clips.some((c) =>
+  return (anchor.width === 0 && anchor.height === 0)
+    || bottom <= 0 || right <= 0 || anchor.top >= viewport.height || anchor.left >= viewport.width
+    || clips.some((c) =>
     (c.top != null && bottom <= c.top) || (c.bottom != null && anchor.top >= c.bottom)
     || (c.left != null && right <= c.left) || (c.right != null && anchor.left >= c.right))
 }

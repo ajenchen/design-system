@@ -72,6 +72,18 @@ export function nearestShownDay(date: Date, step: 1 | -1, isShown: (day: Date) =
   return day
 }
 
+/**
+ * 某一天的格內 widget(月格的一天、時間格的全天列與時間格共用):涵蓋那一天的事件段,`filter` 再縮小或加別的;先比開始、再比第幾道
+ *(月格與全天列的段沒有開始 = NaN,只比第幾道)。`moreLast` = 那一天的「+N」排最後;時間格的「+N」一塊一個,由 `filter` 選進來一起排、全天列那一顆不算。
+ */
+export function dayWidgets(grid: HTMLElement, iso: string, filter = '', moreLast = true): HTMLElement[] {
+  const start = (el: HTMLElement) => Number(el.dataset.calendarStart), lane = (el: HTMLElement) => Number(el.dataset.calendarLane)
+  const tiles = Array.from(grid.querySelectorAll<HTMLElement>(`[data-calendar-tile][data-calendar-covers~="${iso}"]${filter}`))
+    .sort((a, b) => start(a) - start(b) || lane(a) - lane(b))
+  const more = moreLast && grid.querySelector<HTMLElement>(`[data-calendar-more="${iso}"]`)
+  return more ? [...tiles, more] : tiles
+}
+
 // ── 指標底下是哪一格(滑鼠點長條時的「進格那一天」)───────────────────────────────────────────
 // 長條的 DOM 在它這一週第一個看得見的日子(calendar.spec.md「跨日長條」實作備註),所以「指標底下那一格」不能從 DOM 祖先找:
 // 用 document.elementsFromPoint 取指標所在點由上到下的元素,長條蓋在格子上、它底下第一個 gridcell 就是指標所在那一格。

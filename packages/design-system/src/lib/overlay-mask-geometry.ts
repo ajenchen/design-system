@@ -158,7 +158,7 @@ function holePaint(holes: readonly MaskHole[]): MaskPaint {
   }
   const layers = circles
   if (pieces.length > 0) layers.push({ image: SOLID, ...FULL, composite: 'subtract' }, ...pieces)
-  layers[layers.length - 1] = { ...layers[layers.length - 1], composite: 'add' }
+  layers[layers.length - 1].composite = 'add'
   const list = (key: keyof Layer) => layers.map((l) => l[key]).join(', ')
   return {
     maskImage: list('image'),

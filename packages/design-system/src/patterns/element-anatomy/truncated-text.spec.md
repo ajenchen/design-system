@@ -46,7 +46,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 
 **例外:Input 的唯讀與停用、Select、TimePicker 與 DatePicker(含區間)的編輯、日期區間的唯讀與停用、值由別人畫的欄位**(BL-1407、BL-1423、BL-1432、BL-1433、BL-1450)→ `../../components/Field/field-value-tip.tsx` 的 `ValueTip`:觸發點不包,提示掛在旁邊、放不下過才掛,觸發點因此也不會重掛。一頁幾百個欄位時,每個都包會讓打開與改值變慢;數字住該檔。
 
-**「靜默」包含不碰別的提示**【AI 推導:由上一句與 `../../components/Tooltip/tooltip.spec.md`「出現時機」的時間參數推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲。由 `tooltip.tsx` 的 `TooltipSuppressedContext` 保證(`open === false` 且沒傳 `onOpenChange` 才算);機械閘 `scripts/tools/open-close-motion-invariant.mjs` N0。
+**「靜默」包含不碰別的提示**【AI 推導:由上一句與 `../../components/Tooltip/tooltip.spec.md`「出現時機」的時間參數推出,user 沒有逐字講過】:滑過、聚焦都不進 Radix 的打開流程 —— 不關掉別處開著的提示(包著它的 Tooltip 也一樣)、不改全站的開啟延遲。由 `tooltip.tsx` 的 `suppressed` 保證(`open === false` 且沒傳 `onOpenChange` 才算);機械閘 `scripts/tools/open-close-motion-invariant.mjs` N0。
 
 **指標進到那段字之前不量截斷、不掛提示的觸發層**(2026-12-22;`TruncatedText` 經 `useTruncated` 的 `enabled`)【AI 推導,依同機實測】:表格首次渲染、篩選、排序、捲動會一次掛上幾百段字,而大多數字從來沒有人滑過。
 - 指標在那段字上動的那一下同步量完、掛好,之後照舊(字換了、寬度變了都重量),所以提示的長相、出現時機、讀屏內容都不變;觸控走同一條路。

@@ -307,7 +307,7 @@ export function CalendarMonthGrid(props: CalendarMonthGridProps) {
                   // 1 號畫面上寫「7月1日」(dayLabel)不影響這裡。載入中不念筆數(還沒載完的筆數不是事實;格陣另有 aria-busy)【AI 推導】。
                   const fullDate = formatters.fullDate.format(date)
                   // 這一天的 yyyy-MM-dd(同 data-calendar-day;「+N」與清單用它認是哪一天)
-                  const iso = format(date, 'yyyy-MM-dd')
+                  const iso = isos[colIdx]
                   const dayName = `${isToday ? labels.todayPrefix : ''}${loading ? fullDate : labels.day(fullDate, eventCount)}`
                   // 這一天的鍵盤停靠點屬性(roving tabindex):可點時掛在日期數字鈕上,唯讀時掛在格子本身。
                   // 兩處共用同一組屬性,只換掛的位置 —— handleGridKeyDown / moveFocusToDay 只認 data-calendar-day。

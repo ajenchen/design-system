@@ -130,13 +130,10 @@ export function tabStopFromTrigger(trigger: HTMLElement, backward: boolean, excl
   } else {
     // 觸發點本身不在 Tab 路上(例:tabindex=-1 的列上小按鈕)→ 跟瀏覽器一樣,以它在文件裡的位置為起點
     const flow = order.filter((el) => tabIndexOf(el) === 0)
-    target = backward
-      ? [...flow].reverse().find((el) => trigger.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING)
-      : flow.find((el) => trigger.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+    if (backward) flow.reverse()
+    target = flow.find((el) => trigger.compareDocumentPosition(el) & (backward ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING))
   }
-  if (target) return target
-  if (scope && order.length > 0) return backward ? order[order.length - 1] : order[0]
-  return null
+  return target ?? (scope && order[backward ? order.length - 1 : 0]) ?? null
 }
 
 const fitsNow = (text: Element | null): boolean => text !== null && text.scrollWidth <= text.clientWidth

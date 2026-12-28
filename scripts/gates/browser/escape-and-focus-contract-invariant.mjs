@@ -1724,7 +1724,7 @@ const MUTANTS = [
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['T-truncated-gap'],
     // 兩條路(提示活著、還壓著)各記一次焦點在誰身上
-    apply: (src) => [/\}\}/, /\},/].reduce((out, end) => replaceOnce(out, new RegExp(`el: event\\.target(, focusAt: now, lastAt: now \\}\\n\\s+\\}\\n\\s+${end.source})`), 'el: event.currentTarget$1'), src),
+    apply: (src) => [/\}\}/, /\},/].reduce((out, end) => replaceOnce(out, new RegExp(`noteFocus\\(event\\.target(\\)\\n\\s+${end.source})`), 'noteFocus(event.currentTarget$1'), src),
   },
   {
     id: 'truncated-placed-focus-missed',

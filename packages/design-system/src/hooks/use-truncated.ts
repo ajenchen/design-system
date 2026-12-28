@@ -26,19 +26,9 @@ const sharedROCallbacks = new WeakMap<Element, RoCallback>()
 
 // 全 DS 共用單一 ResizeObserver,dispatch 到 per-element callback(2026-04-22 DataTable D3 perf audit
 // 成果:10 col × 100 row = 1 RO 而非 1000)。element 卸載時 cleanup,singleton RO 本身不 disconnect。
-function getSharedRO(): ResizeObserver {
-  if (sharedRO) return sharedRO
-  sharedRO = new ResizeObserver((entries) => {
-    entries.forEach((e) => {
-      sharedROCallbacks.get(e.target)?.()
-    })
-  })
-  return sharedRO
-}
-
 function observeShared(el: Element, cb: RoCallback): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {} // 產品的單元測試沒有它:那裡沒有版面,不會被截
-  const obs = getSharedRO()
+  const obs = (sharedRO ??= new ResizeObserver((entries) => entries.forEach((e) => sharedROCallbacks.get(e.target)?.())))
   sharedROCallbacks.set(el, cb)
   obs.observe(el)
   return () => {

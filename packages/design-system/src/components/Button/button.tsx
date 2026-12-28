@@ -826,33 +826,22 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // 不建立獨立 TooltipProvider——依賴全域 Provider，
     // 這樣所有 tooltip 共享同一組 delay 參數和 warm-up 機制
     const hasVisibleLabel = children != null && children !== false && children !== ''
-    // 停用但說明原因:Tooltip 說原因;沒有字的鈕名稱本來就只在 Tooltip 裡,同一顆先寫名稱、下一行寫原因(同 SegmentedControl 只有圖示的停用項)
-    if (explained) {
-      const nameInTooltip = (resolvedIconOnly || !hasVisibleLabel) && typeof ariaLabel === 'string'
-      return (
-        <Tooltip>
-          <TooltipTrigger asChild>{buttonEl}</TooltipTrigger>
-          <TooltipContent>
-            {nameInTooltip ? (
-              <>
-                <span className="block">{ariaLabel}</span>
-                <span className="block">{disabledReason}</span>
-              </>
-            ) : disabledReason}
-          </TooltipContent>
-        </Tooltip>
-      )
-    }
-    if ((resolvedIconOnly || !hasVisibleLabel) && typeof ariaLabel === 'string' && !asChild) {
-      return (
-        <Tooltip>
-          <TooltipTrigger asChild>{buttonEl}</TooltipTrigger>
-          <TooltipContent>{ariaLabel}</TooltipContent>
-        </Tooltip>
-      )
-    }
-
-    return buttonEl
+    const nameInTooltip = (resolvedIconOnly || !hasVisibleLabel) && typeof ariaLabel === 'string' && !asChild
+    if (!explained && !nameInTooltip) return buttonEl
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>{buttonEl}</TooltipTrigger>
+        <TooltipContent>
+          {/* 停用但說明原因:Tooltip 說原因;沒有字的鈕名稱本來就只在 Tooltip 裡,同一顆先寫名稱、下一行寫原因(同 SegmentedControl 只有圖示的停用項) */}
+          {!explained ? ariaLabel : nameInTooltip ? (
+            <>
+              <span className="block">{ariaLabel}</span>
+              <span className="block">{disabledReason}</span>
+            </>
+          ) : disabledReason}
+        </TooltipContent>
+      </Tooltip>
+    )
   }
 )
 Button.displayName = 'Button'

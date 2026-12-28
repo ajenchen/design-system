@@ -350,16 +350,12 @@ export function layoutMonth<E extends CalendarLayoutEvent>(options: {
     for (const p of placements) {
       let runStart = -1
       for (let col = p.from; col <= p.to; col++) {
-        if (!isDrawn(col, p.lane)) {
-          if (runStart !== -1) emit(p, runStart, col - 1)
-          runStart = -1
-          continue
-        }
-        if (runStart !== -1 && !joinsPrevious[col]) {
+        const drawn = isDrawn(col, p.lane)
+        if (runStart !== -1 && !(drawn && joinsPrevious[col])) {
           emit(p, runStart, col - 1)
           runStart = -1
         }
-        if (runStart === -1) runStart = col
+        if (drawn && runStart === -1) runStart = col
       }
       if (runStart !== -1) emit(p, runStart, p.to)
     }
@@ -500,10 +496,12 @@ export function layoutTimeDay<E extends CalendarLayoutEvent>(options: {
 
   const pieces: CalendarTimePiece<E>[] = []
   const more: CalendarTimeMore<E>[] = []
+  const place = (seg: (typeof segs)[number], lanes: number, reserve: number) =>
+    pieces.push({ entry: seg.entry, startMinute: seg.start, endMinute: seg.end, lane: seg.lane, lanes, reserve, segment: seg.segment })
   for (const cluster of groupOverlapping(segs)) {
     const need = Math.max(...cluster.map((seg) => seg.lane)) + 1
     if (!(Number.isFinite(options.columnWidth)) || need <= fits(options.columnWidth)) {
-      for (const seg of cluster) pieces.push({ entry: seg.entry, startMinute: seg.start, endMinute: seg.end, lane: seg.lane, lanes: need, reserve: 0, segment: seg.segment })
+      for (const seg of cluster) place(seg, need, 0)
       continue
     }
     // 讓出的那一道寬 = 「+N」的內容寬;先用這一組最多可能收起的筆數估,算出上限後再用實際的「+N」重算,上限變大就再收一次(至多三輪,寬只會變窄)
@@ -521,7 +519,7 @@ export function layoutTimeDay<E extends CalendarLayoutEvent>(options: {
     }
     const lanes = Math.min(cap, need)
     for (const seg of cluster) {
-      if (seg.lane < cap) pieces.push({ entry: seg.entry, startMinute: seg.start, endMinute: seg.end, lane: seg.lane, lanes, reserve, segment: seg.segment })
+      if (seg.lane < cap) place(seg, lanes, reserve)
     }
     for (const group of groups) {
       more.push({

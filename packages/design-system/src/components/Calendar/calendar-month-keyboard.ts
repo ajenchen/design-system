@@ -9,7 +9,7 @@ import { addDays, addMonths, endOfWeek, format, isSameMonth, startOfDay, startOf
 import { hasModifier } from '@/design-system/lib/modifier-keys'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 import { parseEventDate } from './calendar-layout'
-import { cellAtPoint, inCellKeyTarget, nearestShownDay, shownDayNearToday } from './calendar-grid-helpers'
+import { cellAtPoint, dayWidgets, inCellKeyTarget, nearestShownDay, shownDayNearToday } from './calendar-grid-helpers'
 
 /**
  * 月格陣的鍵盤狀態與處理(Calendar 本體呼叫一次;週 / 日時間格的鍵盤在 ./calendar-time-grid.tsx TimeGridView 自己那一份)。
@@ -141,11 +141,7 @@ export function useCalendarMonthKeyboard({
   // 「+N」帶 data-calendar-more = 它那一天,不帶 data-calendar-covers —— 它不是一段事件,不算進格子的事件裡)。
   const widgetsOfDay = (iso: string | null) => {
     const grid = gridRef.current
-    if (!grid || iso === null) return []
-    const tiles = Array.from(grid.querySelectorAll<HTMLElement>(`[data-calendar-tile][data-calendar-covers~="${iso}"]`))
-      .sort((a, b) => Number(a.dataset.calendarLane) - Number(b.dataset.calendarLane))
-    const more = grid.querySelector<HTMLElement>(`[data-calendar-more="${iso}"]`)
-    return more ? [...tiles, more] : tiles
+    return grid && iso !== null ? dayWidgets(grid, iso) : []
   }
   // 某一天的日期停靠點(日期格可點 = 日期鈕、唯讀 = 格子本身;兩者都帶 data-calendar-day)
   const dayStopByIso = (iso: string) => gridRef.current?.querySelector<HTMLElement>(`[data-calendar-day="${iso}"]`) ?? null

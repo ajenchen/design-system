@@ -88,7 +88,7 @@ const DS = 'packages/design-system/src'
 requireFreshStorybookBuild(BUILD, [
   `${DS}/tokens/motion`, `${DS}/styles/base.css`, `${DS}/styles/tokens.css`, `${DS}/lib/utils.ts`,
   `${DS}/components/TreeView/tree-view.tsx`, `${DS}/components/Accordion/accordion.tsx`, `${DS}/components/AgentPanel/agent-panel.tsx`,
-  `${DS}/components/Dialog/dialog.tsx`, `${DS}/components/Dialog/dialog.stories.tsx`, `${DS}/components/Sheet/sheet.tsx`, `${DS}/components/FileViewer/file-viewer.tsx`,
+  `${DS}/components/Dialog/dialog.tsx`, `${DS}/components/Dialog/dialog.stories.tsx`, `${DS}/components/Sheet/sheet.tsx`, `${DS}/lib/modal-parts.tsx`, `${DS}/components/FileViewer/file-viewer.tsx`,
   `${DS}/components/Popover/popover.tsx`, `${DS}/components/Tooltip/tooltip.tsx`, `${DS}/components/HoverCard/hover-card.tsx`,
   `${DS}/components/DropdownMenu/dropdown-menu.tsx`, `${DS}/components/Select/select.tsx`,
 ])

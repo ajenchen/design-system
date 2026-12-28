@@ -171,7 +171,7 @@ function pageScrolls(doc: Document): boolean {
   const page = doc.scrollingElement
   if (!page) return false
   return (['x', 'y'] as const).some((axis) => {
-    return extentOf(page, axis) > 1 && [doc.documentElement, doc.body].every((el) => !/hidden|clip/.test(overflowOf(el, axis)))
+    return extentOf(page, axis) > 1 && [doc.documentElement, doc.body].every((el) => !/hidden|clip/.test(cssOf(el, 'overflow', axis)))
   })
 }
 
@@ -207,10 +207,10 @@ const reachable = (root: Element) => (['x', 'y'] as const).some((axis) => [1, -1
 
 /** 這個方向總共能捲多少 px */
 const extentOf = (el: Element, axis: Axis) => (axis === 'y' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth)
-const overflowOf = (el: Element, axis: Axis) => getComputedStyle(el)[axis === 'y' ? 'overflowY' : 'overflowX']
+const cssOf = (el: Element, property: 'overflow' | 'overscrollBehavior', axis: Axis) => getComputedStyle(el)[`${property}${axis === 'y' ? 'Y' : 'X'}`]
 
 function overflows(el: Element, axis: Axis): boolean {
-  return extentOf(el, axis) > 1 && /auto|scroll/.test(overflowOf(el, axis))
+  return extentOf(el, axis) > 1 && /auto|scroll/.test(cssOf(el, 'overflow', axis))
 }
 
 function canScroll(el: Element, axis: Axis, delta: number): boolean {
@@ -221,7 +221,7 @@ function canScroll(el: Element, axis: Axis, delta: number): boolean {
   return delta < 0 ? position > 1 : position < extent - 1
 }
 
-const containsOverscroll = (el: Element, axis: Axis) => getComputedStyle(el)[axis === 'y' ? 'overscrollBehaviorY' : 'overscrollBehaviorX'] !== 'auto'
+const containsOverscroll = (el: Element, axis: Axis) => cssOf(el, 'overscrollBehavior', axis) !== 'auto'
 
 /** 停在 ScrollArea 的捲軸上 = 停在它的 viewport 上:捲軸是 viewport 的兄弟,不是祖先 */
 const scrollerAt = (node: Element): Element => node.querySelector(':scope > [data-radix-scroll-area-viewport]') ?? node

@@ -16,7 +16,7 @@ export function matchesFocusVisible(el: Element): boolean {
 /**
  * @internal — HoverCard 的觸發點同一支(兩家 Radix Trigger 的 onFocus 同一個組法)。
  * 讓 Radix Trigger 的 onFocus / onPointerMove 這一次不開提示,而且對 Radix 來說整件事像沒發生(程式搬來的焦點不開提示,見 tooltip.tsx TooltipTrigger onFocus;
- * 壓住不開的提示,見同檔 TooltipSuppressedContext)。
+ * 壓住不開的提示,見同檔「壓住不開的提示完全靜默」)。
  * Radix 的 onFocus = composeEventHandlers(本元件的 onFocus, 開提示):本元件的 handler 一返回,它就讀**一次** event.defaultPrevented,
  * 是 true 就不呼叫 context.onOpen()(@radix-ui/primitive composeEventHandlers;react-tooltip 1.4.4 dist/index.mjs:209-211);
  * onPointerMove 同一個組法,true 就不呼叫 context.onTriggerEnter()(不排開啟計時器;dist/index.mjs:191-197)。

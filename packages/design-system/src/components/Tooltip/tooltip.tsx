@@ -86,7 +86,6 @@ function installScrollTracker() {
 }
 
 type FocusScrollGuard = { el: HTMLElement; focusAt: number; lastAt: number } | null
-const FocusScrollGuardContext = /* @__PURE__ */ React.createContext<React.MutableRefObject<FocusScrollGuard> | null>(null)
 
 // ── 說明跟觸發點的讀屏名稱同字時不掛描述(2026-11-28,tooltip.spec.md「A11y 預設」)──
 // Radix 在提示開著時一律替觸發點掛 aria-describedby = 提示的 id(react-tooltip 1.4.4 dist/index.mjs:187;consumer 自己傳的會跟它串在一起)。
@@ -100,8 +99,7 @@ const FocusScrollGuardContext = /* @__PURE__ */ React.createContext<React.Mutabl
 //   有 aria-label 才是 VisuallyHidden(1.4.4 dist/index.mjs:369)→ 先看內容本身是不是 role="tooltip",不是再找子層(TooltipContent compareWithTriggerName)。
 // - 拿掉描述:1.2.8 把 aria-describedby 寫在 consumer props 之前,傳 undefined 就蓋得掉;1.4.2 起先把它從 props 拿走、打開時自己接上提示 id
 //   (1.4.4 dist/index.mjs:172、187 concatAriaDescribedby)→ props 蓋不掉,改在「Radix 交給元素的 props」那一層換掉(TriggerElement)。
-type DescriptionEcho = { echoed: boolean; setEchoed: (echoed: boolean) => void }
-const TooltipDescriptionEchoContext = /* @__PURE__ */ React.createContext<DescriptionEcho | null>(null)
+// 狀態 = TooltipGroup 的 echoed
 
 // ── 壓住不開的提示完全靜默(2026-11-29,BL-076;truncated-text.spec.md「`open` 控制而非條件 wrap」:`open={false}` 時「tooltip 靜默」)──
 // 截斷提示一律「永遠 wrap、`open={isTruncated ? undefined : false}`」(Tag / ItemLabel / Select / DatePicker …)。沒截斷時 Radix 仍照常跑打開流程:
@@ -112,13 +110,13 @@ const TooltipDescriptionEchoContext = /* @__PURE__ */ React.createContext<Descri
 // 內容掛上之後 Tag 那顆才到期,它的 `tooltip.open` 把外層剛開的提示關掉(open-close-motion-invariant 的 delayed-open 在 CI 偶發「8 秒內找不到開著的目標」)。
 // 做法:`open === false` 且沒有 onOpenChange(= 沒有人能因為這次互動把它打開)時,觸發點的滑過與聚焦對 Radix 的打開流程隱形
 // (hideFromRadixOpen,同「程式搬來的焦點」那一套),不經 Provider、不派送事件。有 onOpenChange 的受控提示照 Radix 原樣(使用者要接手決定開不開)。
-const TooltipSuppressedContext = /* @__PURE__ */ React.createContext(false)
+// 狀態 = TooltipGroup 的 suppressed
 
 // ── 壓住不開的提示先不掛 Radix 的觸發點與內容(2026-12-13,BL-481 長清單打開效能)──
 // 截斷提示「永遠 wrap」(truncated-text.spec.md「`open` 控制而非條件 wrap」),選單 / 下拉的每一列標題都包一層:300 列打開時
 // 每列都掛上 Radix Trigger(PopperAnchor、兩層 Slot,掛上時再各 setState 一次)與 TooltipContent(Radix Portal + Presence、DS 的擺放 /
 // 密度 / 錨點可見度 hook),而它們在提示壓住時什麼都不畫、什麼都不做(滑過 / 聚焦本來就被 hideFromRadixOpen 擋掉)。
-// 做法:從一開始就壓住(`open === false` 且沒有 onOpenChange,同上方 TooltipSuppressedContext)的提示,這兩樣先不掛;
+// 做法:從一開始就壓住(`open === false` 且沒有 onOpenChange,同上方「壓住不開的提示完全靜默」)的提示,這兩樣先不掛;
 // 第一次不再壓住(例:字變成被截斷)起掛上、之後一直掛著(關閉動畫與之後的開關跟修前同一條路)。
 // 包著字的 span 一直由 TooltipTrigger 裡同一個 TriggerElement 畫,Radix Trigger 掛在它旁邊(TriggerBridge),span 不重掛(這條 canonical 要守的就是它);
 // 內容是觸發點的兄弟、不是祖先,掛不掛不影響 span。壓住的提示畫面上本來就沒有內容 → 畫面、span 的屬性與讀屏樹不變。
@@ -144,7 +142,7 @@ const TooltipLiveContext = /* @__PURE__ */ React.createContext(true)
 // 滑回字上時照常排。同側、真的在 DOM 裡面兩項同上。
 // 只在事件當下判,不訂閱外層的狀態:表格每一格都有截斷提示,外層開關不該讓它們重畫。
 type TooltipLayer = {
-  outer: TooltipLayer | null
+  outer: TooltipLayer | null | undefined
   /** 截斷提示(掛上時就壓著的那一種)才讓位 */
   yields: boolean
   suppressed: boolean
@@ -162,12 +160,19 @@ type TooltipLayer = {
   /** 取消排著的開啟(Radix 的計時器;TooltipTrigger 給) */
   cancelPending: (() => void) | null
 }
-/** 自己這一組(Root 給 Trigger / Content) */
-const TooltipLayerContext = /* @__PURE__ */ React.createContext<TooltipLayer | null>(null)
+/** 自己這一組(Root 給 Trigger / Content);不在 Tooltip 裡 = 空的 */
+type TooltipGroup = {
+  suppressed?: boolean
+  echoed?: boolean
+  setEchoed?: (echoed: boolean) => void
+  guardRef?: React.MutableRefObject<FocusScrollGuard>
+  layer?: TooltipLayer
+}
+const TooltipGroupContext = /* @__PURE__ */ React.createContext<TooltipGroup>({})
 /** 包在外面的那一組(TooltipTrigger 給它裡面的東西) */
-const OuterTooltipContext = /* @__PURE__ */ React.createContext<TooltipLayer | null>(null)
+const OuterTooltipContext = /* @__PURE__ */ React.createContext<TooltipLayer | null | undefined>(null)
 
-function yieldsToOuterTooltip(self: TooltipLayer | null, el: HTMLElement, by: "hover" | "focus"): boolean {
+function yieldsToOuterTooltip(self: TooltipLayer | null | undefined, el: HTMLElement, by: "hover" | "focus"): boolean {
   if (!self?.yields) return false
   for (let layer = self.outer; layer; layer = layer.outer) {
     const trigger = layer.trigger?.current
@@ -183,17 +188,17 @@ function yieldsToOuterTooltip(self: TooltipLayer | null, el: HTMLElement, by: "h
 
 /**
  * 取消排著的開啟時交給 Radix onPointerLeave 的假事件:Radix 讀到離開只清計時器(react-tooltip 1.4.4 dist/index.mjs onTriggerLeave)。
- * 不清的話,外層已經開了、裡面的計時器才到期,Radix 會派送 `tooltip.open` 把外層關掉(見上方 TooltipSuppressedContext)。
+ * 不清的話,外層已經開了、裡面的計時器才到期,Radix 會派送 `tooltip.open` 把外層關掉(見上方「壓住不開的提示完全靜默」)。
  */
 const CANCEL_PENDING_OPEN = {} as React.PointerEvent<HTMLButtonElement>
 
 /** 這一次滑過由裡面哪些提示接手(出在哪一側);裡面的 onPointerMove 先跑、外層的後跑,同一顆事件 */
 const hoverClaims = new WeakMap<Event, TooltipLayer["contentSide"][]>()
-function claimHover(self: TooltipLayer | null, event: React.PointerEvent<HTMLElement>) {
+function claimHover(self: TooltipLayer | null | undefined, event: React.PointerEvent<HTMLElement>) {
   if (!self || self.yields || self.contentSide === null) return
   hoverClaims.set(event.nativeEvent, [...(hoverClaims.get(event.nativeEvent) ?? []), self.contentSide])
 }
-function yieldsToInnerTooltip(self: TooltipLayer | null, event: React.PointerEvent<HTMLElement>): boolean {
+function yieldsToInnerTooltip(self: TooltipLayer | null | undefined, event: React.PointerEvent<HTMLElement>): boolean {
   if (!self?.yields || !hoverClaims.get(event.nativeEvent)?.includes(self.contentSide)) return false
   return event.target instanceof Node && event.currentTarget.contains(event.target)
 }
@@ -229,9 +234,8 @@ const Tooltip = ({
   const guardRef = React.useRef<FocusScrollGuard>(null)
   // 說明跟觸發點名稱同字(TooltipContent 比、TooltipTrigger 讀;見上方「說明跟觸發點的讀屏名稱同字時不掛描述」)
   const [echoed, setEchoed] = React.useState(false)
-  const descriptionEcho = React.useMemo(() => ({ echoed, setEchoed }), [echoed])
   React.useEffect(installScrollTracker, [])
-  // 壓住不開:受控為 false、而且沒有 onOpenChange 可以接手(見上方 TooltipSuppressedContext)
+  // 壓住不開:受控為 false、而且沒有 onOpenChange 可以接手(見上方「壓住不開的提示完全靜默」)
   const suppressed = openProp === false && onOpenChange === undefined
   // 截斷提示 = 掛上時就壓著的那一種(見上方「外層已經有自己的提示時,裡面的截斷提示讓位」);整個生命週期不換
   const outer = React.useContext(OuterTooltipContext)
@@ -273,28 +277,23 @@ const Tooltip = ({
   // Radix 的觸發點與內容:從一開始就壓住的先不掛,第一次不壓住起一直掛著(見上方 TooltipLiveContext;render 中設 state = React 的「由 props 推導」寫法)
   const [everLive, setEverLive] = React.useState(!suppressed)
   if (!suppressed && !everLive) setEverLive(true)
+  const group = React.useMemo(() => ({ suppressed, echoed, setEchoed, guardRef, layer }), [suppressed, echoed, layer])
   const insideProvider = React.useContext(InsideTooltipProviderContext)
 
   const tooltip = (
-    <FocusScrollGuardContext.Provider value={guardRef}>
-      <TooltipDescriptionEchoContext.Provider value={descriptionEcho}>
-        <TooltipSuppressedContext.Provider value={suppressed}>
-          <TooltipLiveContext.Provider value={everLive || !suppressed}>
-            <TooltipLayerContext.Provider value={layer}>
-              {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」),也從這裡拿觸發點比讀屏名稱 */}
-              <OverlayAnchorScope family="tooltip">
-                <TooltipPrimitive.Root
-                  delayDuration={delayDuration}
-                  open={open}
-                  onOpenChange={handleOpenChange}
-                  {...props}
-                />
-              </OverlayAnchorScope>
-            </TooltipLayerContext.Provider>
-          </TooltipLiveContext.Provider>
-        </TooltipSuppressedContext.Provider>
-      </TooltipDescriptionEchoContext.Provider>
-    </FocusScrollGuardContext.Provider>
+    <TooltipGroupContext.Provider value={group}>
+      <TooltipLiveContext.Provider value={everLive || !suppressed}>
+        {/* 觸發點登記處:Content 從觸發點那一區讀密度(lib/overlay-density.tsx;density.spec.md「浮層跟觸發點」),也從這裡拿觸發點比讀屏名稱 */}
+        <OverlayAnchorScope family="tooltip">
+          <TooltipPrimitive.Root
+            delayDuration={delayDuration}
+            open={open}
+            onOpenChange={handleOpenChange}
+            {...props}
+          />
+        </OverlayAnchorScope>
+      </TooltipLiveContext.Provider>
+    </TooltipGroupContext.Provider>
   )
   return insideProvider ? tooltip : <TooltipProvider>{tooltip}</TooltipProvider>
 }
@@ -357,7 +356,7 @@ function sameRelayValue(a: unknown, b: unknown): boolean {
   return aKeys.length === Object.keys(b).length && aKeys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && Object.is(a[key], b[key]))
 }
 function sameRelayed(prev: Relayed, attrs: RelayProps, handlerKeys: readonly string[]): boolean {
-  if (prev.handlerKeys.length !== handlerKeys.length || prev.handlerKeys.some((key, i) => key !== handlerKeys[i])) return false
+  if (prev.handlerKeys.join() !== handlerKeys.join()) return false
   const prevKeys = Object.keys(prev.attrs)
   const nextKeys = Object.keys(attrs)
   return prevKeys.length === nextKeys.length && nextKeys.every((key) => sameRelayValue(prev.attrs[key], attrs[key]))
@@ -400,18 +399,15 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Trigger>
 >(({ onFocus, onBlur, onPointerMove, onPointerLeave, asChild, children, ...props }, ref) => {
-  const guardRef = React.useContext(FocusScrollGuardContext)
-  const descriptionEcho = React.useContext(TooltipDescriptionEchoContext)
-  const suppressed = React.useContext(TooltipSuppressedContext)
+  const { suppressed, echoed, guardRef, layer } = React.useContext(TooltipGroupContext)
   const live = React.useContext(TooltipLiveContext)
-  const layer = React.useContext(TooltipLayerContext)
   const anchors = useOverlayAnchorRegistry("tooltip")
   if (layer) layer.trigger = anchors?.trigger ?? null
   // 掛上當下提示就活著 → 照修前直接包(見上方「掛上當下提示就活著的觸發點不走轉接」);只在掛上時決定一次,之後不換(換了 span 會重掛)
   const [mountedLive] = React.useState(live)
   const registerRef = useRegisterOverlayNode("tooltip", "trigger", ref)
   // 說明跟名稱同字 → 觸發點的 aria-describedby 只留 consumer 自己傳的(沒傳 = 不掛),拿掉 Radix 接上的提示 id(TriggerElement)
-  const describedBy = descriptionEcho?.echoed === true ? { value: props["aria-describedby"] } : undefined
+  const describedBy = echoed ? { value: props["aria-describedby"] } : undefined
 
   // span 與 Radix 之間的轉接(見上方註解)
   const nodeRef = React.useRef<HTMLElement | null>(null)
@@ -483,7 +479,7 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
       asChild
       onPointerMove={(event) => {
         onPointerMove?.(event)
-        // 壓住不開的提示:滑過不排開啟計時器(不經 Provider、不派送 tooltip.open,見上方 TooltipSuppressedContext)
+        // 壓住不開的提示:滑過不排開啟計時器(不經 Provider、不派送 tooltip.open,見上方「壓住不開的提示完全靜默」)
         // 外層的提示這一次也會開:截斷提示讓位,同樣不進 Radix 的打開流程(見上方「外層已經有自己的提示時…」)
         // 滑鼠落在裡面一顆有自己提示的按鈕上:這一次由它接手,外層的截斷提示讓位
         if (suppressed || yieldsToOuterTooltip(layer, event.currentTarget, "hover") || yieldsToInnerTooltip(layer, event)) hideFromRadixOpen(event)
@@ -507,7 +503,7 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
         // 只在 DS Tooltip 根底下(guardRef 有值)擋,範圍同 2026-11-26 上午的做法。
         // 鍵盤 Tab / Esc 關浮層還焦點 = :focus-visible → 照開;滑過由 Radix 的指標事件照開,不受這裡影響。
         // 世界級:React Aria useTooltipTrigger 聚焦時只在 isFocusVisible() 才顯示(https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/tooltip/useTooltipTrigger.ts#L118-L124)。
-        // 壓住不開的提示(suppressed)任何聚焦都不進 Radix 的打開流程(見上方 TooltipSuppressedContext)。
+        // 壓住不開的提示(suppressed)任何聚焦都不進 Radix 的打開流程(見上方「壓住不開的提示完全靜默」)。
         const focused = matchesFocusVisible(event.currentTarget) || (isMarkedFocusWithin(event) && !focusOpenedEvents.has(event.nativeEvent))
         if (guardRef && (suppressed || !focused || hoverFocusEvents.has(event.nativeEvent) || yieldsToOuterTooltip(layer, event.currentTarget, "focus"))) hideFromRadixOpen(event)
         else focusOpenedEvents.add(event.nativeEvent)
@@ -583,7 +579,7 @@ const TooltipContentImpl = /* @__PURE__ */ React.forwardRef<
   const { attrs: regionDensity, ref: densityRef } = useTriggerRegionDensity("tooltip", ref)
   // 說明跟觸發點名稱同字時不掛描述(見檔上方同名段落):內容掛上去的那一刻(callback ref)與每次重繪(內容換字)比一次
   const registry = useOverlayAnchorRegistry("tooltip")
-  const setEchoed = React.useContext(TooltipDescriptionEchoContext)?.setEchoed
+  const { setEchoed } = React.useContext(TooltipGroupContext)
   const contentNodeRef = React.useRef<HTMLDivElement | null>(null)
   const compareWithTriggerName = React.useCallback(() => {
     const node = contentNodeRef.current
@@ -688,7 +684,7 @@ const TooltipContent = /* @__PURE__ */ React.forwardRef<
 >(({ side = OVERLAY_PREFERRED_PLACEMENT.tooltip.side, align = OVERLAY_PREFERRED_PLACEMENT.tooltip.align, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, ...props }, ref) => {
   const live = React.useContext(TooltipLiveContext)
   // 有東西可說時出在哪一側(截斷提示讓不讓位要看,見檔上方「外層已經有自己的提示時…」);沒內容或這一層卸下 = null
-  const layer = React.useContext(TooltipLayerContext)
+  const { layer } = React.useContext(TooltipGroupContext)
   const contentSide = isEmptyTooltipContent(props.children) ? null : side
   useLayoutEffect(() => {
     if (!layer) return

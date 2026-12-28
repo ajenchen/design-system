@@ -14,7 +14,6 @@ import {
 } from './calendar-layout'
 import {
   createDetailAnchor,
-  type CalendarDetailAnchor,
   type CalendarEventDetail,
   type CalendarEventDetailEntry,
   type CalendarEventPatch,
@@ -34,6 +33,10 @@ export const agendaRowsAt = (grid: HTMLElement | null, opener: HTMLElement) => {
 /** 事件此刻在格子區裡可點的那一段 / 那一列 */
 export const eventPieceIn = (grid: HTMLElement | null, eventId: string) =>
   grid?.querySelector<HTMLElement>(`:is([data-calendar-tile], ${AGENDA_ROW})[data-calendar-event-id="${attrValue(eventId)}"]`) ?? null
+
+/** 詳情目標裡跟著「被點的那一個元素」走的部分:錨點、議程第幾列、在清單還是格陣(打開時與那個元素換新時各組一次) */
+const openerPart = (grid: HTMLElement | null, opener: HTMLElement, list: HTMLElement | null) =>
+  ({ opener, anchor: createDetailAnchor(opener, list), agendaRows: agendaRowsAt(grid, opener), host: list ? 'list' as const : 'grid' as const })
 
 /** 議程那一列不在了:下一列 → 上一列 → 議程本身(清空時;平常不可聚焦,只在這一下補 tabindex、離開就拿掉,同 DataTable 清空) */
 function agendaRelay(grid: HTMLElement | null, { rows, index }: ReturnType<typeof agendaRowsAt>): HTMLElement | null {
@@ -96,7 +99,7 @@ export function useCalendarEventDetail({
   //   anchor = 交給 PopoverAnchor 的虛擬錨點(換錨點 = 換物件,Radix 才重算);opener = 打開它的那一段 / 那一列(焦點歸還、維持滑過色);
   //   originIso = 打開時是哪一天(打開它的元素與事件新位置都不在時,焦點回這一天的停靠點);host = 從格陣或「+N」清單開的。
   //   originSlot / agendaRows = 週 / 日、議程檢視的同一個後備:那一格的停靠點 / 接力用的列。
-  type DetailTarget = { eventId: string; anchor: CalendarDetailAnchor; opener: HTMLElement; originIso: string | null; originSlot: string | null; agendaRows: ReturnType<typeof agendaRowsAt>; host: 'grid' | 'list' }
+  type DetailTarget = { eventId: string; originIso: string | null; originSlot: string | null } & ReturnType<typeof openerPart>
   const [detailTarget, setDetailTarget] = React.useState<DetailTarget | null>(null)
   // 關閉的那一刻 detailTarget 已是 null,焦點歸還與卸載時的提交(InlineEdit 卸載仍在編輯 = 提交)讀這一份最後的目標
   const lastDetailTargetRef = React.useRef<DetailTarget | null>(null)
@@ -121,7 +124,7 @@ export function useCalendarEventDetail({
     const covers = anchor.getAttribute('data-calendar-covers')?.split(' ') ?? []
     const entry = entryDayRef.current
     const iso = list ? list.getAttribute('data-calendar-more-list') : (entry !== null && covers.includes(entry) ? entry : covers[0] ?? null)
-    setDetailTarget({ eventId: event.id, anchor: createDetailAnchor(anchor, list), opener: anchor, originIso: iso, originSlot: originSlotOf(anchor, list, entrySlotRef.current), agendaRows: agendaRowsAt(gridRef.current, anchor), host: list ? 'list' : 'grid' })
+    setDetailTarget({ eventId: event.id, originIso: iso, originSlot: originSlotOf(anchor, list, entrySlotRef.current), ...openerPart(gridRef.current, anchor, list) })
   }
   const detailNormalized = detailTarget ? normalizedEvents.find((entry) => entry.event.id === detailTarget.eventId) ?? null : null
   // 時間欄的值依 start / end 字面 memo:同一筆沒改就是同一個陣列(InlineEdit 以參照比對草稿有沒有變,每次新陣列會被當成改過)
@@ -146,8 +149,7 @@ export function useCalendarEventDetail({
       : null
     const next = inList ?? eventPieceIn(gridRef.current, detailTarget.eventId)
     if (next) {
-      const list = next.closest<HTMLElement>('[data-calendar-more-list]')
-      setDetailTarget({ ...detailTarget, opener: next, anchor: createDetailAnchor(next, list), agendaRows: agendaRowsAt(gridRef.current, next), host: list ? 'list' : 'grid' })
+      setDetailTarget({ ...detailTarget, ...openerPart(gridRef.current, next, next.closest<HTMLElement>('[data-calendar-more-list]')) })
     }
   }, [detailTarget, detailNormalized, moreListDay, monthLayout, gridRef])
   const closeDetail = () => setDetailTarget(null)
