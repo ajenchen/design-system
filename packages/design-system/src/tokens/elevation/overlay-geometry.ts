@@ -260,39 +260,48 @@ export function frameSideOffset(triggerInset: number): number {
   return OVERLAY_SIDE_OFFSET + triggerInset
 }
 
+const horizontal = (side?: OverlaySide) => side !== 'top' && side !== 'bottom'
+
+/**
+ * 打開後不換邊(`elevation.spec.md`「擺放」的「打開後不換邊」;上下左右每一側都用這一支):內容比這次打開以來最大的一次(`longest`)小、
+ * 現在這一側的空間(`room`)又放得下 → 留著。上下側給高,左右側給寬。
+ */
+const staysOn = (room: number, length: number, longest: number) => length < longest && room >= length
+
 /**
  * 左右側浮層要不要改擺、改擺到哪(純函式)。回 `null` = 首選側或它的對側放得下 → 照 Radix(首選側放不下由碰撞翻到對側),畫面與改前相同。
  * 兩側都放不下:依序 **下方 → 上方**(align 跟著錨點在容器裡的位置,`anchorAlign`;`container` 不給 = 視窗);
  * 四側都放不下 → **空間最大的一側**,`sideOffset` 改成把浮層推回視窗內、離邊 `padding` 要的量(負值 = 蓋住錨點一部分;推回左右側時 align 照原本的)。
  * 放得下 = 浮層那一軸的長度 ≤ 錨點那一側到視窗邊的距離(扣 `sideOffset` 與 `padding`;同 floating-ui flip 的主軸溢出判法)。
  * `size.height` 要給**不受可用高限制時的高**(使用端自己給的 `maxHeight` 照算;左右側的高度上限是整個視窗高,上下側是那一側的可用高 —— 拿壓過的高判會永遠判「放得下」)。
- * `size.tallest` = 這次打開以來最高的一次,拿它判上下側放不放得下(四側都放不下、蓋著錨點的,內容變少也留在那裡);不給 = `size.height`。
- * `size.widest` = 判左右側放不放得下用的寬:已經改到上下側時是這次打開以來最寬的一次(內容變窄不換回左右側),不給 = `size.width`。
- * `size.now` = 現在開在上下哪一側:內容比 `tallest` 矮、那一側又放得下現在的內容 → 留在那裡(同 `verticalSide` 的 `now`)。
+ * `size.tallest` = 這次打開以來最高的一次,拿它判上下側放不放得下(四側都放不下、蓋著錨點的,內容變少也留在那裡)。
+ * `size.widest` = 這次打開以來最寬的一次:已經改到上下側時拿它判左右側放不放得下(內容變窄不換回左右側),否則拿 `size.width` 判。
+ * `size.now` = 現在開在哪一側,`staysOn` 拿它判。
+ *   在左右側留下的只回 `side` 與 `collisionPadding`:不是改擺,align 與間距照原樣。`collisionPadding` = 右邊收到錨點左緣,側邊被 Radix 鎖在右側的子選單拿它讓 Radix 翻到左側;
+ *   右邊給剛好的值、不給很大的數:Radix 寫在外殼上的可用寬跟著錨點變,錨點移動才會重判(子選單跟著選單一起走,位移本身不變)。
  * 規則住 `elevation.spec.md`「擺放」第 3 條(2026-12-08 BL-351 定、BL-352 搬過去並推到每個錨定浮層)。
  */
 export function sideFallbackPlacement({ anchor, size, viewport, side, align: preferredAlign, sideOffset, padding = OVERLAY_COLLISION_PADDING, container }: {
-  anchor: OverlayRect; size: OverlaySize & { tallest?: number; widest?: number; now?: OverlaySide }; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
-}): OverlayPlacement | null {
-  if (side !== 'left' && side !== 'right') return null
-  const right = anchor.left + anchor.width
-  const bottom = anchor.top + anchor.height
+  anchor: OverlayRect; size: OverlaySize & { tallest: number; widest: number; now?: OverlaySide }; viewport: OverlaySize; side: OverlaySide; align: OverlayAlign; sideOffset: number; padding?: number; container?: OverlayRect
+}): OverlayPlacement | { side: OverlaySide; collisionPadding: Partial<Record<OverlaySide, number>>; align?: undefined } | null {
+  if (!horizontal(side)) return null
   const space: Record<OverlaySide, number> = {
-    right: viewport.width - padding - (right + sideOffset),
+    right: viewport.width - padding - (anchor.left + anchor.width + sideOffset),
     left: anchor.left - sideOffset - padding,
-    bottom: viewport.height - padding - (bottom + sideOffset),
+    bottom: viewport.height - padding - (anchor.top + anchor.height + sideOffset),
     top: anchor.top - sideOffset - padding,
   }
-  const horizontal = (s: OverlaySide) => s === 'left' || s === 'right'
-  const fits = (s: OverlaySide) => space[s] >= (horizontal(s) ? size.widest ?? size.width : size.tallest ?? size.height)
+  const fits = (s: OverlaySide) => space[s] >= (horizontal(s) ? horizontal(size.now) ? size.width : size.widest : size.tallest)
   const opposite = OVERLAY_OPPOSITE_SIDE[side]
+  if (size.now === opposite && staysOn(space[opposite], size.width, size.widest)) return { side: opposite, collisionPadding: { top: padding, bottom: padding, right: viewport.width - anchor.left } }
   if (fits(side) || fits(opposite)) return null
   const align = anchorAlign(anchor, container ?? { left: 0, top: 0, ...viewport })
-  if (size.now && !horizontal(size.now) && size.height < (size.tallest ?? 0) && space[size.now] >= size.height) return { side: size.now, align, sideOffset }
+  if (!horizontal(size.now) && staysOn(space[size.now!], size.height, size.tallest)) return { side: size.now, align, sideOffset }
   for (const s of ['bottom', 'top'] as const) if (fits(s)) return { side: s, align, sideOffset }
   // 四側都放不下:空間最大的一側(同大照首選 → 對側 → 下 → 上),貼著那一側的視窗邊、離邊 padding(比視窗還大時已由高度上限 / 寬度夾限壓到視窗內)
   const best = ([side, opposite, 'bottom', 'top'] as const).reduce<OverlaySide>((a, s) => (space[s] > space[a] ? s : a), side)
-  const length = horizontal(best) ? Math.min(size.width, viewport.width - padding * 2) : Math.min(size.height, viewport.height - padding * 2)
+  const axis = horizontal(best) ? 'width' : 'height'
+  const length = Math.min(size[axis], viewport[axis] - padding * 2)
   // Radix 的位置:right x = 錨點右緣 + sideOffset;left x = 錨點左緣 − sideOffset − 寬;bottom / top 同理。往內取整(floor),不因小數超出邊距
   // `space` 已扣掉 sideOffset 與 padding:加回 sideOffset、再扣掉浮層的長,就是貼著 padding 時離錨點多遠(負的 = 壓在錨點上);內容變少之後放得下了,照 sideOffset 貼著錨點
   return { side: best, align: horizontal(best) ? preferredAlign : align, sideOffset: Math.min(sideOffset, Math.floor(space[best] + sideOffset - length)) }
@@ -301,13 +310,13 @@ export function sideFallbackPlacement({ anchor, size, viewport, side, align: pre
 /**
  * @internal 首選在上下側的浮層開在哪一側(純函式;`elevation.spec.md`「擺放」的「打開後不換邊」):首選側放得下 → 首選側;放不下 → 空間大的那一側,一樣大照首選
  * (同 floating-ui `flip` 的 `bestFit`)。`size.tallest` = 這次打開以來最高的一次、不受可用高限制,不是現在畫出來的高;`size.edges` = 看得到的視窗上下緣。
- * `size.now` / `size.drawn` = 現在開在哪一側、現在的內容多高:比 `tallest` 矮、那一側又放得下 → 不換(捲動頁面、改視窗大小時,篩短的清單不會跳到另一側)。
+ * `size.now` / `size.drawn` = 現在開在哪一側、現在的內容多高,`staysOn` 拿它判(捲動頁面、改視窗大小時,篩短的清單不會跳到另一側)。
  */
 export function verticalSide({ anchor, size: { tallest, now, drawn, edges }, side, sideOffset, padding = OVERLAY_COLLISION_PADDING }: {
   anchor: OverlayRect; size: { tallest: number; now?: OverlaySide; drawn: number; edges: { top: number; bottom: number } }; side: 'top' | 'bottom'; sideOffset: number; padding?: number
 }): 'top' | 'bottom' {
   const space = { top: anchor.top - sideOffset - padding - edges.top, bottom: edges.bottom - padding - (anchor.top + anchor.height + sideOffset) }
-  if (now && drawn < tallest && space[now as 'top'] >= drawn) return now as 'top'
+  if (staysOn(space[now as 'top'], drawn, tallest)) return now as 'top'
   const opposite = side === 'top' ? 'bottom' : 'top'
   return space[side] >= Math.min(tallest, space[opposite]) ? side : opposite
 }
@@ -326,7 +335,7 @@ export function lockedSideOffsets({ placement, locked, anchor, size, viewport, p
   const { side, align, sideOffset } = placement
   let x: number
   let y: number | null = null
-  if (side === 'left' || side === 'right') {
+  if (horizontal(side)) {
     x = side === 'right' ? right + sideOffset : anchor.left - sideOffset - size.width
   } else {
     const wanted = align === 'start' ? anchor.left : align === 'end' ? right - size.width : anchor.left + (anchor.width - size.width) / 2

@@ -233,14 +233,14 @@ const MUTANTS = [
     what: '拿掉整條改擺(sideFallbackPlacement 永遠回 null)= 修前:只剩 Radix 的翻對側',
     file: GEOMETRY,
     expectRed: ['V:R1', 'P:R1', 'N:R1', 'V:R2', 'P:R2', 'V:R3', 'P:R3', 'V:R4'],
-    apply: (src) => replaceOnce(src, /if \(side !== 'left' && side !== 'right'\) return null/, 'return null'),
+    apply: (src) => replaceOnce(src, /if \(!horizontal\(side\)\) return null/, 'return null'),
   },
   {
     id: 'push-preferred-side',
     what: '左右都放不下就把首選側推回視窗內(BL-351 原建議的寫法:會蓋住被點的那一段,不試上下)',
     file: GEOMETRY,
     expectRed: ['P:R1', 'N:R1', 'P:R2', 'P:R3'],
-    apply: (src) => replaceOnce(src, /(\n\s*)const align = anchorAlign\(anchor, container \?\? \{ left: 0, top: 0, \.\.\.viewport \}\)/, (m, nl) => `${nl}return { side, align: preferredAlign, sideOffset: Math.floor(side === 'right' ? viewport.width - padding - Math.min(size.width, viewport.width - padding * 2) - right : anchor.left - Math.min(size.width, viewport.width - padding * 2) - padding) }${m}`),
+    apply: (src) => replaceOnce(src, /(\n\s*)const align = anchorAlign\(anchor, container \?\? \{ left: 0, top: 0, \.\.\.viewport \}\)/, (m, nl) => `${nl}return { side, align: preferredAlign, sideOffset: Math.floor(side === 'right' ? viewport.width - padding - Math.min(size.width, viewport.width - padding * 2) - anchor.left - anchor.width : anchor.left - Math.min(size.width, viewport.width - padding * 2) - padding) }${m}`),
   },
   {
     id: 'push-no-padding',

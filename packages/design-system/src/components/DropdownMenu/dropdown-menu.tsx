@@ -355,10 +355,11 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       alignOffset={placement?.alignOffset ?? alignOffset}
       // 改擺時不讓 Radix 把對齊軸的位移夾在 SubTrigger 上下緣之間(預設 sticky="partial" = limitShift,`@radix-ui/react-popper` 1.4.1
       // dist/index.mjs:154):開在下方 / 上方時 alignOffset 會超出那個範圍,被夾就貼死 SubTrigger、少了 sideOffset 的間距。位置已整塊在視窗內
-      sticky={placement ? "always" : undefined}
+      sticky={placement?.fallbackSide ? "always" : undefined}
       avoidCollisions={avoidCollisions}
       // 碰撞邊距與主選單同一個值(2026-12-08 BL-352 前沒傳 = Radix 預設 0,子選單可以貼死視窗邊)
-      collisionPadding={collisionPadding}
+      // 留在左邊(打開後不換邊):side 被 Radix 鎖在右側,判定把右邊收到放不下,讓它照平常翻到左側
+      collisionPadding={placement?.collisionPadding ?? collisionPadding}
       data-side-fallback={placement?.fallbackSide}
       // 高度上限與捲動同主選單(2026-11-24;elevation.spec.md「浮層高度上限」):修前子選單沒有任何上限、也沒有 ScrollArea,
       // 比可用高還高時超出視窗被切掉而且捲不到。現在夾到可用高、超過就在 ScrollArea 裡捲;

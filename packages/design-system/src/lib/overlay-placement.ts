@@ -9,7 +9,8 @@
  * 1. **左右兩側都放不下**(`sideFallbackPlacement`;擺放第 3 條):side 是 left / right、沒關碰撞、collisionPadding 是數字時。
  *    side 被 Radix 鎖死的子選單(`lockedSide`)改交位移(`lockedSideOffsets`)。
  * 2. **欄位類選單的 align 跟著欄位位置**(`fieldMenuAlign`;擺放第 2 條):包在 `FieldMenuAlignScope` 裡的 PopoverContent(SelectMenu / DatePicker / TimePicker),與對齊觸發區的右鍵選單(ContextMenu 的 DropdownMenuContent)。
- * 3. **開在上方或下方的浮層,打開後內容變多變少**(`verticalSide`;擺放「打開後不換邊」):拿這次打開以來最高的一次判上下側,第 1 件改到上下側的也是;內容變少之後,現在這一側還放得下就不換。
+ * 3. **打開後內容變大變小**(擺放「打開後不換邊」;上下左右同一條,判式只有 `overlay-geometry.ts` 的 `staysOn` 一支):內容變小之後,現在這一側還放得下就不換。
+ *    上下側拿這次打開以來最高的一次重判(`verticalSide`),第 1 件改到上下側的也是;左右側拿現在的寬重判(`sideFallbackPlacement`)。
  *    只放寬上限、讓 Radix 自己重判也試過:內容變多時換得過去,變少時仍會跳到另一側。
  *
  * 何時判:內容掛上的那一刻(提交階段,畫出來之前 —— setState 在同一輪同步重繪)、Radix 每次重算位置(寫在 popper 外殼 style 上 —— 捲動、縮放視窗、
@@ -29,8 +30,8 @@ import {
   type OverlayAlign, type OverlayRect, type OverlaySide, type OverlaySize,
 } from "@/design-system/tokens/elevation/overlay-geometry"
 
-/** 交給 Radix 的擺法(只在要改的時候有值);`fallbackSide` = 左右都放不下時實際改到哪一側(內容掛 `data-side-fallback`) */
-export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAlign; sideOffset: number; alignOffset?: number; fallbackSide?: OverlaySide }
+/** 交給 Radix 的擺法(只在要改的時候有值);`fallbackSide` = 左右都放不下時實際改到哪一側(內容掛 `data-side-fallback`);`collisionPadding` = 側邊被鎖死的留在對側時用的 */
+export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAlign; sideOffset: number; collisionPadding?: Options['collisionPadding']; alignOffset?: number; fallbackSide?: OverlaySide }
 
 /**
  * 定位用的錨點:矩形 = Radix 定位用的那一個;元素 = 找容器用(沒有元素 = 容器是視窗);
@@ -113,10 +114,10 @@ function visibleEdgesOf(node: Element, viewport: OverlaySize): { top: number; bo
   return { top, bottom: top + (visual?.height ?? viewport.height) }
 }
 
-/** 這次打開以來的高。`pressed` = 上一次看的時候正被可用高壓著;`side` = 現在開在上下哪一側 */
+/** 這次打開以來的高。`pressed` = 上一次看的時候正被可用高壓著;`side` = DS 擺在哪一側(左右側交給 Radix 時沒有值)*/
 interface OpenHeight { anchor: Element | null; closing?: boolean; pressed?: boolean; tallest: number; widest: number; side?: OverlaySide }
 
-/** 量好的大小:`height` = 現在內容全部攤開的高(左右兩側都放不下才讀);`tallest` = 這次打開以來最高的一次;`widest` = 左右側放不放得下拿它判;`now` = 現在開在上下哪一側;`drawn` = 開在上下側時現在的內容多高(被可用高壓著 = 放不下,給無限大);`edges` = `visibleEdgesOf` */
+/** 量好的大小:`height` = 現在內容全部攤開的高(左右兩側都放不下才讀);`tallest` = 這次打開以來最高的一次;`widest` = 這次打開以來最寬的一次;`now` = 現在開在哪一側;`drawn` = 開在上下側時現在的內容多高(被可用高壓著 = 放不下,給無限大);`edges` = `visibleEdgesOf` */
 type MeasuredSize = OverlaySize & { tallest: number; widest: number; now?: OverlaySide; drawn: number; edges: { top: number; bottom: number } }
 
 /** 純判定(量好的值進、擺法出);null = 交給 Radix 的值原樣 */
@@ -127,12 +128,12 @@ export function resolvePlacement(o: Options, reference: OverlayReference, size: 
   const fallback = judgesSide(o)
     ? sideFallbackPlacement({ anchor: reference.rect, size, viewport, side: o.side, align, sideOffset: o.sideOffset, padding, container })
     : null
-  if (fallback) {
+  if (fallback?.align) {
     const placed = o.lockedSide ? { side: o.side, align: o.align, ...lockedSideOffsets({ placement: fallback, locked: o.lockedSide, anchor: reference.rect, size, viewport, padding }) } : fallback
     return { ...placed, fallbackSide: fallback.side }
   }
   const side = opensVertically(o) ? verticalSide({ anchor: reference.rect, size, side: o.side, sideOffset: o.sideOffset, padding }) : o.side
-  return align !== o.align || side !== o.side ? { side, align, sideOffset: o.sideOffset } : null
+  return fallback || align !== o.align || side !== o.side ? { side, align, sideOffset: o.sideOffset, ...fallback } : null
 }
 
 /**
@@ -185,15 +186,16 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
       if (placed) open.widest = Math.max(open.widest, width)
       next = resolvePlacement(o, reference, {
         width,
-        // 已經改到上下側 → 要不要回左右側拿最寬的一次判。拿現在的寬判,內容的寬跟著開在哪一側變時會來回換個不停,又都是同步換,整頁凍住
-        widest: open.side === "top" || open.side === "bottom" ? open.widest : width,
+        // 已經改到上下側 → 要不要回左右側拿它判。拿現在的寬判,內容的寬跟著開在哪一側變時會來回換個不停,又都是同步換,整頁凍住
+        widest: open.widest,
         get height() { return spread() },
         get tallest() { return opensVertically(o) ? open.tallest : remember(spread()) },
-        now: open.side,
+        // 左右側 DS 沒在擺 = 由 Radix 翻,翻到哪一側寫在內容上;讀當下的:記著上一次的,內容的寬跟著側別變時會被拉回去、來回換個不停
+        now: open.side ?? node.dataset.side as OverlaySide,
         drawn: open.pressed ? Infinity : node.offsetHeight,
         edges: visibleEdgesOf(node, viewport),
       }, viewport)
-      if (placed) open.side = next?.fallbackSide ?? next?.side ?? o.side
+      if (placed) open.side = next?.fallbackSide ?? next?.side ?? (opensVertically(o) ? o.side : undefined)
     }
     if (!ownCap) node?.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR) // 交回 Radix 擺 → 上限也交回
     const pace = paced.current
