@@ -460,7 +460,7 @@
  *                      (AppShell 範例 LayersInsideMenu 本身;修前兩份互相標成 aria-hidden)。CTRL-menu-side(並排)/ CTRL-menu-outside(寫在側欄外)對照
  *   L-menu-widen       開著 Dialog 時放寬到並排 → 換成版面上那一份畫,過程中從不同時開兩份
  *   L-rail-popover     細列上先開著的 Popover 被 Menu 浮層蓋住 → 照舊收起,Menu 收回後不再冒出來
- *   L-menu-viewer-coexist  並存的 FileViewer(旁邊留一區可用)放在側欄裡 → 被蓋住那一份不把檢視器設成 inert
+ *   L-menu-viewer-coexist  並存的 FileViewer(旁邊留一區可用)放在側欄裡 → 被蓋住那一份不當作開著:檢視器不被設成 inert,按一下 → 只換一次檔
  *   K-cmdb-modal       「這一下 ⌘B 由誰處理」(與 Esc 分層同一類:按鍵歸焦點所在那一層):頁面有可收合側欄、modal「工作區設定」對話框裡是不可收合的設定導覽,
  *                      焦點在導覽上按 ⌘B → 背景頁側欄不切換、不寫 sidebar_state、沒人攔(sidebar.spec.md「持久化與快捷鍵」;2026-11-26 產品 canary 回報 C13)
  *   K-cmdb-none-cookie 不可收合的側欄經 useSidebar().setOpen 開關 → 不寫 sidebar_state(同上)
@@ -2712,7 +2712,8 @@ function MenuViewerCoexistScene() {
       <AppShell mainMinWidth={600}
         sidebar={<Sidebar collapsible="icon"><SidebarContent>
           <SidebarMenu><SidebarMenuItem><SidebarMenuButton startIcon={Eye} onClick={() => setOpen(true)}>最近的附件</SidebarMenuButton></SidebarMenuItem></SidebarMenu>
-          <FileViewer open={open} onOpenChange={setOpen} persistentElements={keep} files={[{ id: 'f1', url: 'about:blank', name: '2026-Q3-合約.zip', mimeType: 'application/zip', size: 2048 }]} />
+          <FileViewer open={open} onOpenChange={setOpen} persistentElements={keep} onIndexChange={() => { window.__turns = (window.__turns ?? 0) + 1 }}
+            files={['2026-Q3-合約.zip', '2026-Q3-報價單.zip'].map((name) => ({ id: name, url: 'about:blank', name, mimeType: 'application/zip', size: 2048 }))} />
         </SidebarContent></Sidebar>}
       ><SidebarTrigger /></AppShell>
       <button ref={keepRef} type="button" className="fixed bottom-0 right-0">詢問助理</button>
@@ -9119,10 +9120,14 @@ async function runChecks(page, only, claim = () => true) {
     await scene('menuViewerCoexist')
     await openMenu(); await d.click(entry(MENU, '最近的附件'))
     const opened = await layerState()
+    // 焦點不在任何地方時,檢視器也收方向鍵:兩份都當作開著,按一下就換兩次
+    await page.evaluate(() => { window.__turns = 0; document.activeElement.blur() })
+    await page.keyboard.press('ArrowRight'); await d.settle()
+    const turns = await page.evaluate(() => window.__turns)
     await clearLayers()
-    return { opened }
+    return { opened, turns }
   })
-  check('L-menu-viewer-coexist', 'contract', 'Menu 浮層裡開出「旁邊留一區照常可用」的 FileViewer:檢視器自己不被設成 inert、焦點在裡面', readable(coexist.opened), coexist)
+  check('L-menu-viewer-coexist', 'contract', 'Menu 浮層裡開出「旁邊留一區照常可用」的 FileViewer:檢視器自己不被設成 inert、焦點在裡面;按一下 → 只換一次檔', readable(coexist.opened) && coexist.turns === 1, coexist)
   })
 
   await part(async () => {

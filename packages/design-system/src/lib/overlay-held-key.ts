@@ -42,6 +42,9 @@ const onKeyDown = (event: KeyboardEvent) => {
 // 整頁只掛這一個、不隨浮層增減:每一層各掛一個的話,只用滑鼠的人滑過提示就一直累積
 if (typeof window !== 'undefined') window.addEventListener('keydown', onKeyDown, true)
 
+/** 此刻掛著的每一層(遮罩與本體都算),照掛上的先後。並存的對話框用它分誰比自己晚打開(`lib/overlay-coexistence.ts`) */
+export const mountedLayers = (): Element[] => layers.map((ref) => ref.deref()).filter((el): el is Element => !!el?.isConnected)
+
 /** 浮層的內容元素掛上時呼叫(直接當 `ref` 用) */
 export function ignoreHeldPress(layer: Element | null): void {
   if (!layer) return

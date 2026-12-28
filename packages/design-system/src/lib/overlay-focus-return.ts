@@ -573,12 +573,15 @@ export function useTriggerlessFocusReturn(modal: boolean): {
       // 不在這裡清掉:modal 收起那一刻若沒還成,卸載時會再呼叫一次(useExitStartFocusReturn 的 (2));下一次開啟時 onOpenAutoFocus 會重記
       const content = layerOf(event)!
       const trigger = radixTriggerOf(content)
-      const options = { noTrigger: true, modal }
-      // 有觸發點、而且接得住焦點:Radix 自己會還,這裡只接手指標造成的收起(不畫鍵盤框);沒有、或停用了:一律由這裡還
       const own = triggerOverGuess.get(content)
-      returnFocusToOpener(event, trigger ?? (canTakeFocus(own) ? own : null) ?? recordedOpener(content), canTakeFocus(trigger) ? {} : options)
+      const opener = trigger ?? (canTakeFocus(own) ? own : null) ?? recordedOpener(content), atOpen = triggerAtOpen.get(content)
+      // 並存的那一層按自己的遮罩收起,而打開它的那一顆在另一個還開著的對話框裡 → 也還,不然焦點掉到頁面、下面那一層還開著。從頁面開的照舊不還(`dialog.spec.md`「A11y 預設」關閉後焦點)
+      const stacked = modal || getLastUserInput().path.some((at) => at.el.matches('[data-coexistence-mask]')) && [opener, atOpen].some((el) => el?.closest('[role="dialog"][data-state="open"]'))
+      const options = { noTrigger: true, modal: stacked }
+      // 有觸發點、而且接得住焦點:Radix 自己會還,這裡只接手指標造成的收起(不畫鍵盤框);沒有、或停用了:一律由這裡還
+      returnFocusToOpener(event, opener, canTakeFocus(trigger) ? {} : options)
       // 上面沒還出去 = 程式打開、焦點不在任何一顆上(沒記到開啟者,或猜的那一顆整塊都不在了)。Radix 1.3 起一關就拿掉觸發鈕的 `aria-controls`,認不出它 → 用打開那一刻記的,不然要等收起動畫播完才還(BL-1450)
-      if (!trigger) returnFocusToOpener(event, triggerAtOpen.get(content), options)
+      if (!trigger) returnFocusToOpener(event, atOpen, options)
     },
   }
 }
@@ -932,7 +935,7 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
         // 先 inert 再搬焦點(見上方說明:modal 的焦點鎖可能還掛著);inert 不會同步改 activeElement,下面的判斷照舊看得到焦點在內容裡
         node.inert = true
         if (hiddenBefore) {
-          revealed = Array.from(doc.querySelectorAll('[data-aria-hidden][aria-hidden="true"]'))
+          revealed = [...doc.querySelectorAll('[data-aria-hidden][aria-hidden="true"]')]
             .filter((el) => !hiddenBefore.has(el) && !node.contains(el))
           for (const el of revealed) el.removeAttribute('aria-hidden')
         }

@@ -387,7 +387,7 @@ export const MUTANTS = [
     // F-remove-direct 連帶:不知道它是從哪一列開出來的,記下焦點停在哪也接不到那一列
     // N-esc-tab-modal 連帶(BL-1450):「程式打開」那幾格,收起那一刻只剩打開時記下的觸發鈕認得出來
     expectRed: ['F-self-focus-return', 'F-menu-closes-side', 'F-remove-same-dialog', 'F-menu-select', 'F-menu-select-still', 'F-aside-return', 'F-opener-gone', 'F-remove-confirm', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-bulk-return', 'F-bulk-remove', 'F-alert-return', 'F-scroll-away', 'F-tab-removed', 'F-remove-direct', 'N-esc-tab-modal', 'F-hovercard-focus', 'F-hovercard-row-gone'],
-    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /recordedOpener\(content\), canTakeFocus/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain), canTakeFocus'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
+    apply: (src) => replaceOnce(replaceOnce(replaceOnce(src, /layerOpeners\.set\(content, chain\)/, 'Object.assign(content, { chain })'), /recordedOpener\(content\), atOpen/, 'openerNow((content as unknown as { chain?: OpenerChain } | null)?.chain), atOpen'), /\n {4}if \(trigger\) triggerAtOpen\.set\(node, trigger\)\n/, '\n'),
   },
   {
     id: 'opener-lost-with-layer',
@@ -3029,7 +3029,7 @@ export const MUTANTS = [
     what: '非 modal 浮層把通知當成點外面(2026-12-22 前:並存 Dialog / 非 modal Sheet / 並存 FileViewer 開著時點通知就關)',
     file: 'lib/toast-focus.ts',
     expectRed: ['F-toast-outside', 'F-toast-shortcut', 'F-toast-coexist-esc'],
-    apply: (src) => replaceOnce(src, /\(press\) => handingBack \|\| inToastList\(press\.target\)/, '() => false'),
+    apply: (src) => replaceOnce(src, /\(press: PointerEvent \| FocusEvent\) => handingBack \|\| inToastList\(press\.target\)/, '() => false'),
   },
   {
     id: 'create-single-stays-open',
@@ -3560,7 +3560,7 @@ export const MUTANTS = [
     what: 'FileViewer 在被蓋住的那一份裡照樣當作開著(整頁按鍵與 inert 各做兩次)',
     file: 'components/FileViewer/file-viewer.tsx',
     expectRed: ['L-menu-viewer-coexist'],
-    apply: (src) => replaceOnce(src, /const open = openState && !covered/, 'const open = openState'),
+    apply: (src) => replaceOnce(src, /useCoexistOpen\(openState && !covered, /, 'useCoexistOpen(openState, '),
   },
   {
     id: 'covered-ends-before-overlay-leaves',

@@ -7,7 +7,7 @@
  *
  * ── 消費的 SSOT ──
  * - 層級:`../../tokens/elevation/elevation.spec.md`「疊放順序」第 4 列並存 modal `z-40`(`../Dialog/dialog.spec.md`「並存」層級:
- *   並存遮罩 `z-30` < 並存 modal `z-40` < AI agent 浮層遮罩 `z-[42]` < AI agent 浮層 `z-[45]`)
+ *   舞台以外那段並存遮罩 `z-30` < 並存 modal 與它的遮罩 `z-40` < AI agent 浮層遮罩 `z-[42]` < AI agent 浮層 `z-[45]`)
  * - 版面:`./app-shell-context.ts` 的面板顯示方式與此刻寬度(`AppShellPanelsContext`;本檔不算任何版面數字)
  * - 並存契約:`../../lib/overlay-coexistence.ts`(`persistentElements` / `portalContainer` 與 Dialog、FileViewer 同名同義)
  */
@@ -68,7 +68,7 @@ export const AppShellAgentHost = React.forwardRef<HTMLDivElement, { children: Re
  *   並存遮罩分兩段(2026-11-29,BL-080):框裡那段跟本體同一個疊放脈絡、在本體之下蓋框;框以外的宿主由 `maskContainer`(並存的宿主)那一層的另一段蓋
  *   (含 AppShell 外的 App Bar),兩段都只替常駐節點挖洞(`../../lib/overlay-coexistence.ts` `CoexistenceMask`)。
  * - 框本身 `pointer-events:none`(平常不擋 Main / Menu / Right),傳進來的直接子節點(對話框與框裡那段遮罩)照常接指標。
- * - `z-40`:框自成疊放脈絡,裡面的本體在並存遮罩(`z-30`)之上、AI agent 浮層的遮罩(`z-[42]`,2026-12-03 BL-218)與面板(`z-[45]`)之下 ——
+ * - `z-40`:框自成疊放脈絡,整塊在框外那段並存遮罩(`z-30`)之上、AI agent 浮層的遮罩(`z-[42]`,2026-12-03 BL-218)與面板(`z-[45]`)之下 ——
  *   與傳送到 body 時的先後相同(閘 scripts/gates/browser/dialog-coexistence-invariant.mjs AS 段量層級;Menu 浮層容器帶 transform、框困在它的疊放脈絡裡時,
  *   本體仍在並存遮罩之上、被 AI agent 浮層的遮罩蓋住 —— AS3 / AS5 取像素)。
  */

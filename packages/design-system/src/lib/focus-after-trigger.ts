@@ -58,7 +58,7 @@ function tabIndexOf(el: HTMLElement): number {
 export function isTabbableElement(el: HTMLElement): boolean {
   if (tabIndexOf(el) < 0) return false
   // 有 summary 的 details:停的是 summary,不是 details 本身(tabbable `isDetailsWithSummary`,同上檔 #L292-L299)
-  if (el.tagName === 'DETAILS' && Array.from(el.children).some((c) => c.tagName === 'SUMMARY')) return false
+  if (el.tagName === 'DETAILS' && [...el.children].some((c) => c.tagName === 'SUMMARY')) return false
   if (el.matches(':disabled')) return false
   if (el instanceof HTMLInputElement && el.type === 'hidden') return false
   if (el.closest('[inert],[data-radix-focus-guard]')) return false
@@ -66,7 +66,7 @@ export function isTabbableElement(el: HTMLElement): boolean {
   if (getComputedStyle(el).visibility === 'hidden') return false
   // 同名單選鈕:有勾選的那顆才在 Tab 路上(全未勾時整組都算,往下落第一顆、往上落最後一顆 —— 瀏覽器行為)
   if (el instanceof HTMLInputElement && el.type === 'radio' && el.name && !el.checked) {
-    const group = Array.from(el.ownerDocument.getElementsByName(el.name))
+    const group = [...el.ownerDocument.getElementsByName(el.name)]
     if (group.some((n) => n instanceof HTMLInputElement && n.type === 'radio' && n.form === el.form && n.checked)) return false
   }
   return true
@@ -76,7 +76,7 @@ export function isTabbableElement(el: HTMLElement): boolean {
 export function tabbableOrder(scope: HTMLElement, exclude?: TabStopExclude): HTMLElement[] {
   // 0 排在所有正數後面(瀏覽器認得的 tabindex 最大 32767);同一個數字照文件順序(sort 是穩定的)
   const rank = (el: HTMLElement) => tabIndexOf(el) || 1e5
-  return Array.from(scope.querySelectorAll<HTMLElement>(TABBABLE_CANDIDATES))
+  return [...scope.querySelectorAll<HTMLElement>(TABBABLE_CANDIDATES)]
     .filter((el) => isTabbableElement(el) && !exclude?.(el))
     .sort((a, b) => rank(a) - rank(b))
 }
@@ -183,7 +183,7 @@ const seenOnOpen = (el: HTMLElement): boolean => {
 export function firstOpenFocusTarget(scope: HTMLElement, region: string | null, kind: 'control' | 'first' | 'button' | 'info' = 'control'): HTMLElement | null {
   const selector = `${region ?? ''} :is(${kind === 'button' ? kind : kind === 'info' ? OPEN_FOCUS_INFO : OPEN_FOCUS_CONTROLS.join(',')})`
   let first: HTMLElement | null = null
-  for (const el of Array.from(scope.querySelectorAll<HTMLElement>(selector))) {
+  for (const el of scope.querySelectorAll<HTMLElement>(selector)) {
     if (el.matches('[aria-disabled="true"],[data-dismiss]') || el.closest('[aria-hidden="true"]')) continue
     if (el.hasAttribute('cmdk-list') && !el.querySelector('[cmdk-item]:not([aria-disabled="true"])')) continue
     if (kind !== 'info' && el.matches(OPEN_FOCUS_INFO)) continue

@@ -7,7 +7,8 @@ import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { cn } from "@/design-system/lib/utils"
 import { named } from "@/design-system/lib/named-component"
-import { modalMaskProps } from "@/design-system/lib/overlay-modal-mask"
+import { useComposedRefs } from "@/design-system/lib/compose-refs"
+import { modalMaskProps, place } from "@/design-system/lib/overlay-modal-mask"
 import { useRegisterDescription } from "@/design-system/lib/overlay-description"
 import { surfaceMotion } from "@/design-system/tokens/motion/overlay-motion"
 
@@ -16,7 +17,7 @@ export const ModalOverlay = /* @__PURE__ */ named('DialogOverlay', /* @__PURE__ 
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
-    ref={ref}
+    ref={useComposedRefs(ref, place)}
     // 遮罩擋外部指標,畫在遮罩上面的(Toast、使用端疊在遮罩上的元素)照常可點:styles/base.css 認這個標記、不讓 body 變成點不到
     //(lib/overlay-modal-mask.ts;elevation.spec.md「疊放順序」「畫在遮罩上面的就能操作」,2026-12-16 BL-481)
     {...modalMaskProps}

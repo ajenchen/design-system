@@ -14,10 +14,11 @@ import { surfaceMotion, surfaceResizeMotion } from "@/design-system/tokens/motio
 import { useLatest } from '@/design-system/hooks/effects'
 import { useComposedRefs } from "@/design-system/lib/compose-refs"
 import { named } from "@/design-system/lib/named-component"
-import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard } from "@/design-system/lib/overlay-coexistence"
+import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard, useCoexistOpen } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
 import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { outsidePressGuard } from "@/design-system/lib/press-run"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { leaveBeforeRemoval, useExitStartFocusReturn, useTriggerlessFocusReturn } from "@/design-system/lib/overlay-focus-return"
@@ -54,21 +55,26 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 // Content 由 context 拿到保留集合。不再要求消費者同時改兩個地方(Content 的 opt-in 與
 // Root 的 modal 互相打架 —— 忘了 `modal={false}` 時 Radix 仍執行 hideOthers(content),
 // 保留區不會變可用;跨模型審查 2026-09-08 R3 指出)。FileViewer 已是同款自動推導。
-const DialogCoexistContext = React.createContext<(() => Element[]) | undefined>(undefined)
-// Content 要知道自己是不是 modal(關閉後還焦點:modal 按遮罩收起也還、非 modal 點外面不搶;lib/overlay-focus-return.ts)。
-// Radix 沒有把 modal 暴露給 Content,由 Root 經 context 交下去(並存 persistentElements 時為 false,同下方 Root 的推導)。
-const DialogModalContext = React.createContext<boolean>(true)
+//
+// Content 也要知道自己是不是 modal(關閉後還焦點:modal 按遮罩收起也還、非 modal 點外面不搶;lib/overlay-focus-return.ts)。
+// Radix 沒有把 modal 暴露給 Content,由 Root 經 context 交下去(並存 persistentElements 時為 false,同下方 Root 的推導;
+// 有傳卻還是 modal = 打開時底下已經有一般對話框,這一次照一般對話框開,lib/overlay-coexistence.ts `useCoexistOpen`)。
+const DialogRootContext = React.createContext<Partial<ReturnType<typeof useCoexistOpen>> & { modal?: boolean }>({})
 type DialogRootProps = React.ComponentProps<typeof DialogPrimitive.Root> & {
   /** 並存區域(中性契約):這個對話框開著時仍然可用的節點。傳了就自動非模態。 */
   persistentElements?: () => Element[]
 }
-const Dialog = ({ persistentElements, modal, ...props }: DialogRootProps) => (
-  <DialogCoexistContext.Provider value={persistentElements}>
-    <DialogModalContext.Provider value={persistentElements ? false : (modal ?? true)}>
-      <DialogPrimitive.Root modal={persistentElements ? false : modal} {...props} />
-    </DialogModalContext.Provider>
-  </DialogCoexistContext.Provider>
-)
+const Dialog = ({ persistentElements, modal: modalProp, open: openProp, ...props }: DialogRootProps) => {
+  // 並存的由這裡記開關(沒傳 `open` 時):打開那一刻要先看底下有沒有別的對話框,Radix 自己記的外面讀不到。沒有並存區域的照舊交給 Radix(先掛內容、再通知 `onOpenChange`)
+  const [own, setOwn] = React.useState(!!props.defaultOpen)
+  // 照一般對話框開(`over`)的那一次一律 modal:並存區域只傳給 `DialogContent`、這裡寫 `modal={false}` 的也是,不然沒有遮罩
+  const seen = useCoexistOpen(openProp ?? own, persistentElements), modal = !!seen.over || (!seen.keep && (modalProp ?? true))
+  return (
+    <DialogRootContext.Provider value={{ ...seen, modal }}>
+      <DialogPrimitive.Root modal={modal} {...props} open={persistentElements || seen.keep ? seen.open : openProp} onOpenChange={(open) => { setOwn(open); props.onOpenChange?.(open) }} />
+    </DialogRootContext.Provider>
+  )
+}
 Dialog.displayName = 'Dialog'
 const DialogTrigger = DialogPrimitive.Trigger
 const DialogPortal = createOverlayPortal(DialogPrimitive.Portal, ignoreHeldPress)
@@ -166,10 +172,9 @@ type UseCoexist = (persistentElements: DialogContentProps['persistentElements'],
 const useCoexistence: UseCoexist = (persistentElements, contentEl) => {
   // 並存:保留集合 = 這個 Content + 呼叫端指定的常駐區域。
   // 沒傳 persistentElements 時 keep 是 undefined,hook 直接 no-op,預設路徑一個位元不變。
+  // 還沒掛上的(`null`)由 lib/overlay-coexistence.ts 讀的時候濾掉。
   const keep = React.useMemo(
-    () => (persistentElements
-      ? () => [contentEl, ...persistentElements()].filter((el): el is Element => !!el)
-      : undefined),
+    () => persistentElements && (() => [contentEl as Element, ...persistentElements()]),
     [persistentElements, contentEl],
   )
   // 只在 **Content 真的掛著** 時抑制(contentEl 非 null)。用 `!!persistentElements` 的話,
@@ -211,13 +216,13 @@ const useCoexistence: UseCoexist = (persistentElements, contentEl) => {
   return { insidePersistent, keptOverlayShard }
 }
 
-const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<Pick<React.ComponentProps<typeof CoexistenceMask>, 'keep' | 'maskContainer'>> | null) => React.forwardRef<
+const createDialogContent = (useCoexist: UseCoexist, Mask: typeof CoexistenceMask | null) => React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
 >(({ className, width, height = 'fill', maxHeight, persistentElements: persistentElementsProp, portalContainer, maskContainer, children, style, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
-  const persistentElementsCtx = React.useContext(DialogCoexistContext)
-  const persistentElements = persistentElementsProp ?? persistentElementsCtx
-  const modal = React.useContext(DialogModalContext) && !persistentElementsProp
+  const { keep, look, over, modal: modalCtx } = React.useContext(DialogRootContext)
+  const persistentElements = over ? undefined : persistentElementsProp ?? keep
+  const modal = !!modalCtx && !persistentElements
   // 關閉後焦點還給開啟者(2026-10-01 預設,待辦總帳 OE29):受控 `open`、沒有 DialogTrigger 開的對話框,Radix 沒有東西可還 → 焦點掉到 body。
   // 內容掛上時記下開啟者(住在選單裡的開啟者改記選單的觸發鈕),關閉時找不到 Radix 觸發點就由全 DS 一支 lib/overlay-focus-return.ts 還;
   // consumer 自己接了 onOpenAutoFocus / onCloseAutoFocus 的(AgentPanel 改名 / 刪除對話框)照舊先跑、擋了預設就不接。
@@ -231,9 +236,7 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
   // state 一變 effect 就重跑,節點掛上的那一刻保留集合才完整。
   const [contentEl, setContentEl] = React.useState<HTMLDivElement | null>(null)
   const { insidePersistent, keptOverlayShard } = useCoexist(persistentElements, contentEl)
-  const keepOpen = (e: CustomEvent<{ originalEvent: Event }>) => {
-    if (insidePersistent(e.detail.originalEvent)) e.preventDefault()
-  }
+  const keepOpen = outsidePressGuard(insidePersistent)
 
   // 可用高 = MODAL_AVAILABLE_HEIGHT(tokens/elevation/overlay-geometry.ts;2026-11-24 從這裡搬過去,式子逐字不變):
   // 所在區塊高與 `100svh` 取小、再扣上下 inset。為什麼是 `svh` 不是 `vh`(行動裝置網址列收合時 `100vh` 大於實際可視高度,
@@ -312,7 +315,6 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
       data-dialog-height={height}
       onOpenAutoFocus={handleOpenAutoFocus}
       onCloseAutoFocus={exitFocus.onCloseAutoFocus}
-      onFocusOutside={keepOpen}
       className={cn(
         // 並存面(有 persistentElements)降到 z-40:AI agent 浮層時常駐區(AgentPanel 浮層 z-[45])要蓋在
         // **它**上面;沒有 URL 的一般確認框維持 z-50,必須蓋在常駐區上面(v14 條 A)。
@@ -350,10 +352,11 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
       {...descriptionPresence.descriptionPresenceProps}
       {...props}
       onFocusCapture={focusReturn.recordOnFocusEntry(props.onFocusCapture)}
+      onFocusOutside={keepOpen(props.onFocusOutside)}
       // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(lib/overlay-modal-mask.ts);使用端的 onPointerDownOutside 先跑。
-      // 並存與 modal={false} 不經這裡(沒有這個遮罩:按下的使用端先跑、常駐區接著由上方 keepOpen 判);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
-      {...(modal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) }
-        : { onPointerDownOutside: (e) => { props.onPointerDownOutside?.(e); keepOpen(e) }, onInteractOutside: withToastInteraction(props.onInteractOutside ?? keepOpen) })}
+      // 並存與 modal={false} 不經這裡(沒有這個遮罩,使用端的先跑、常駐區接著由上方 keepOpen 判);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
+      onPointerDownOutside={(modal ? withModalMaskOutsidePress : keepOpen)(props.onPointerDownOutside)}
+      onInteractOutside={modal ? props.onInteractOutside : withToastInteraction(keepOpen(props.onInteractOutside))}
       // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
       //(改過的欄位 / 就地編輯中 / 格游標 / 拖曳中)且在這一層裡面 → 留給控件、不關;並存時焦點在常駐區(第三個參數)→ 不是這一層的、不關;其餘照舊關閉
       {...withOverlayEscape(onEscapeKeyDown, () => contentEl, insidePersistent)}
@@ -373,11 +376,11 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: React.ComponentType<P
   // 0.1.0-beta.154 把一張遮罩傳到宿主,宿主與本體之間有帶 transform 的容器(左側 App Bar 時的 Menu 浮層容器)就疊到本體上,BL-080)。
   // 沒傳 = 只有舞台那段(2026-11-28 前唯一的寫法,畫面一個位元不變)。
   return (
-    <DialogPortal container={portalContainer ?? undefined}>
+    <DialogPortal container={(over === false && portalContainer) || undefined}>
       {/* 並存(modal={false})時 Radix 不畫 Overlay;user 2026-09-08 問為何 modal 沒有遮罩 —— 它仍是 modal,
           宿主要被遮,只有保留節點挖洞。一般 modal 走 Radix 自己的 Overlay(z-50)。 */}
-      {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(z-40 > z-30),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
-      {persistentElements && Mask ? <Mask keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay />}
+      {/* 洞只挖給常駐節點;Content 本來就在遮罩上層(同一層 z-40、排在遮罩後面),挖給它反而會留下開場動畫縮放中量到的錯位白框 */}
+      {persistentElements && Mask ? <Mask ref={look} keep={persistentElements} maskContainer={maskContainer} /> : <DialogOverlay />}
       {/* 並存:Content 當捲動鎖的根、常駐節點當 shards(理由與限制見上方 keptOverlayShard 註解);預設路徑直接渲染 Content,不多任何一層 */}
       {persistentElements ? (
         <RemoveScroll as={Slot} allowPinchZoom shards={[keptOverlayShard]}>
