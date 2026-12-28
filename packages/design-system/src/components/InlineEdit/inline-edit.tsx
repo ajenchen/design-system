@@ -36,7 +36,7 @@ import { Textarea } from '@/design-system/components/Textarea/textarea'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
 import { useFieldContext, useResolvedFieldSize, useRegisterFieldPreferredSize, useFieldEmptyDisplay, fieldEmptyColorClass, FieldSurfaceProvider } from '@/design-system/components/Field/field-context'
 import { fieldDisplayTextClass, fieldViewGeometry } from '@/design-system/components/Field/field-wrapper'
-import { editSettleKeyProps, isDraftChanged } from '@/design-system/components/Field/field-edit-keys'
+import { focusAtEnd, editSettleKeyProps, isDraftChanged } from '@/design-system/components/Field/field-edit-keys'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 import { tabbableOrder } from '@/design-system/lib/focus-after-trigger'
@@ -407,7 +407,7 @@ function InlineEditImpl<T = string>(
     // string-only 預設路徑;非 string 值必傳 renderEdit。
     const defaultEditNode = multiline ? (
       <Textarea
-        autoFocus
+        ref={focusAtEnd}
         mode="edit"
         // view 態高度由內容決定,edit 態必須同源,否則 read↔edit 之間跳高(DataTable cell 早就是
         // 內容驅動,standalone InlineEdit 原本卡在 rows=3)。consumer 要上限就傳 editMaxRows。

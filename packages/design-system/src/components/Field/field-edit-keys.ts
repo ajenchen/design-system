@@ -94,6 +94,15 @@ export function makeEditSettleKeyHandler(opts: EditSettleKeyOptions) {
  */
 export const isDraftChanged = <T>(draft: T, base: T, current: T) => draft !== base && draft !== current
 
+/**
+ * 多行編輯器進編輯(掛成 `ref`,取代 `autoFocus`):先把游標放到最後、再聚焦。瀏覽器自動聚焦時,單行的游標在最後、多行的在最前,
+ * 同一個動作接著打的字會插在不同地方。順序不能反:聚焦那一下瀏覽器才把游標捲進畫面,聚焦完才搬的話,設了最高行數的欄看不到游標。
+ */
+export const focusAtEnd = (el: HTMLTextAreaElement | null) => {
+  el?.setSelectionRange(el.value.length, el.value.length)
+  el?.focus()
+}
+
 export interface EditSettleKeyProps extends EscapeLayerProps {
   onKeyDown: (e: React.KeyboardEvent) => void
 }
