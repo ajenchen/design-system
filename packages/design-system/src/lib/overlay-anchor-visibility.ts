@@ -202,7 +202,7 @@ export const guardUnseenKeys: LayerKeyGuard = (event, node, anchor) => {
 
 const unmark = (node: HTMLElement) => { node.removeAttribute(HIDDEN); node.removeAttribute(SHOWN) }
 
-interface Settings { enabled: boolean; collisionPadding: CollisionPadding }
+interface Settings { enabled: boolean; collisionPadding: CollisionPadding; onAnchorGone?: () => void }
 
 function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: OverlayFamily, settings: () => Settings, guardKeys?: LayerKeyGuard): () => void {
   const parent = node.parentElement
@@ -260,6 +260,8 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
       box.dispatchEvent(new Event("resize"))
     }) : undefined
   }
+  /** 上一次判的時候頁面上真的有的那一顆(觸發鈕,或包著錨點的元素)。產品自己給的虛擬錨點不算:換目標時會先空一下 */
+  let held: Element | null = null
   const judge = () => {
     const { enabled, collisionPadding } = settings()
     const anchor = anchorOf(registry)
@@ -267,7 +269,16 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     const reference = placed = positionRectOf(registry, family)
     follow(anchor?.element ?? null)
     if (!enabled) { unmark(node); return }
-    if (!anchor) return
+    // 觸發鈕整個不見、浮層還開著:沒有東西可以指,收起來,焦點由關閉那一步接到它原來位置的下一站(keyboard-model-canonical.md「關了之後焦點去哪」)。
+    // 只是藏起來(`Suspense` 重新載入、`<Activity>`)時觸發鈕也量不到,但它還在文件裡、等一下會放回來 → 不收。
+    // 只叫一次;已經在收起的(選了「刪除」,那一列跟著不見)不叫:產品常在 `onOpenChange` 裡存檔、送出
+    if (!anchor) {
+      if (!held || held.isConnected) return
+      held = null
+      if (node.dataset.state !== "closed") settings().onAnchorGone?.()
+      return
+    }
+    held = registry.anchor.current ?? registry.trigger.current
     const viewport = viewportOf(node)
     const position = reference ?? anchor.rect
     const hidden = outsidePaddedViewport(position, viewport, collisionPadding)
@@ -296,13 +307,13 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
 
 /**
  * Content 用:回傳要掛在內容根元素上的 callback ref。`enabled` = 這一刻交給 Radix 的 `hideWhenDetached`(關著 = 不判、拿掉記號);
- * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它);`guardKeys` = 焦點進得去的浮層給 `guardUnseenKeys`。
+ * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它);`guardKeys` = 焦點進得去的浮層給 `guardUnseenKeys`;`onAnchorGone` = 觸發鈕整個不見時收起自己,同樣是焦點進得去的才給。
  * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點;overlay-density.tsx `useTriggerRegionDensity` 同一段說明)—— 同一個節點不重掛觀察者;
  * 收到 null 之後節點已不在文件裡(真的卸載)才拆。
  */
-export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean, collisionPadding: CollisionPadding, guardKeys?: LayerKeyGuard): (node: T | null) => void {
+export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean, collisionPadding: CollisionPadding, guardKeys?: LayerKeyGuard, onAnchorGone?: () => void): (node: T | null) => void {
   const registry = useOverlayAnchorRegistry(family)
-  const settingsRef = useLatest<Settings>({ enabled, collisionPadding })
+  const settingsRef = useLatest<Settings>({ enabled, collisionPadding, onAnchorGone })
   const watching = React.useRef<{ node: T; stop: () => void } | null>(null)
   React.useEffect(() => () => { watching.current?.stop(); watching.current = null }, [])
   // 開著的期間改成不判(例:PopoverContent 切到 coverAnchor)→ 當下拿掉記號,不等下一次捲動 / 定位

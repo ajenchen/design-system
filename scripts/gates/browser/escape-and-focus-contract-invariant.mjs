@@ -201,7 +201,7 @@
  *   F-popover-titled   有標題的 Popover(標題在自己裡面、或名字用頁面上的標題)裡的按鈕打開受控 Dialog(Popover 跟著關)→ Esc → 焦點回 Popover 的觸發鈕(不是 body)
  *                      (2026-12-24:Popover 的 aria-labelledby 指到標題,被當成觸發鈕就找不到真的那一顆)
  *   F-opener-gone      (2026-12-24)打開對話框 / 選單的那一顆在關掉時停用了、不見了,或按下那一刻就跟著消失 → 焦點到它原來位置的下一站,沒有才上一站(修前 body);
- *                      自己做的清單從列上的「⋯」、右鍵選單刪一列,選單跟著那一列一起不見的也算;選單開著、那一列被捲走的不算,焦點不自己跑去別列(2026-12-26,BL-1083);
+ *                      自己做的清單從列上的「⋯」、右鍵選單刪一列,選單跟著那一列一起不見的也算;選單開著、那一列捲到看不到才拿掉的不算,焦點不自己跑去別列(2026-12-26,BL-1083);
  *                      在外層對話框裡只在那裡面找;跟自己那一層一起消失的(Alert 裡的;對話框裡的按鈕關掉自己、同一下打開下一個)→ 進那一層之前的那一顆;
  *                      連頁面外殼一起換掉 → 不搬,不冒出「跳到主要內容」、側欄開關按得到;只換 `main` → 新內容的第一站
  *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列
@@ -258,6 +258,7 @@
  *                      頁面一打開就選好、第一下就用滑鼠按 → 當成從它服務的清單進來(表格、樹、產品自組清單),不認旁邊勾著的篩選,樹不自己捲
  *                      經過上方的擴選提示列才進來的一樣(提示列跟著一起消失);整塊放在對話框裡時,清單接好的焦點不被那一列再搬到對話框裡第一個控件
  *   F-bulk-landing-own (2026-12-28)批次動作做完,產品自己把焦點放到整塊搜尋結果上(那一塊也包著進來之前的勾選框)→ 留在那裡,不被搬回勾選框
+ *   F-more-gone        (2026-12-28,BL-1450)對話框裡「更多」選單 / 小面板開著,整份或只有打開它的那顆鈕不見 → 收起來,焦點到它原來位置的下一站;換成另一顆同樣的鈕、鈕自己重新載入 → 還開著;產品只收到一次關;
  *   F-scroll-away      (2026-12-26,BL-1234)列上的「⋯」開著選單 / Popover(有沒有觸發鈕都算)、或焦點只停在它上面時,把那一列捲走(虛擬捲動的表格、一般清單)→ 焦點還在原處、位置不變,
  *                      捲回來接著用、按 Esc 回「⋯」;看不到時按 Enter 不執行;資料重抓焦點還在、那一列被別人刪掉畫面不動;焦點已在別處的不搶
  *                      畫面動不動 = 正在看的那一列(資料的列)離表頭幾 px,不是捲動位置(2026-12-27,BL-1450:上面少一列,捲動位置本來就要跟著少一列的高)
@@ -585,7 +586,7 @@ const MUTANTS = [
     // F-datatable-person-landing:那一列的表格也放在對話框裡,名單收起、握著焦點的搜尋框卸載後焦點同樣停在對話框外框
     // F-opener-gone:「對話框裡的清單刪到空」(BL-1083)—— 從列上的 ⋯ 選單刪掉最後一列,觸發鈕跟著不見,對話框的焦點鎖先把焦點停在外框;不認外框 = 沒人接
     // F-bulk-remove 不連帶(BL-1368 起):對話框裡全部移除時,表格沒認出焦點掉了,也會替拿掉的那一列留落點(relayRemovedFocus),批次動作列收掉時問得到;兩處一起拿掉才會紅
-    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-opener-gone'],
+    expectRed: ['F-datatable-edit-in-dialog', 'F-datatable-person-landing', 'F-select-pick-in-dialog', 'F-opener-gone', 'F-more-gone'],
     apply: (src) => replaceOnce(src, /return !!host && now !== host && now\.contains\(host\)/, 'return false'),
   },
   {
@@ -838,14 +839,14 @@ const MUTANTS = [
     id: 'opener-gone-no-landing',
     what: '開啟者停用了、或不見了時不從它原來的位置找(2026-12-24 前的寫法:焦點掉到 body;BL-1031)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener'],
+    expectRed: ['F-opener-gone', 'F-covered-landing', 'F-inert-opener', 'F-more-gone'],
     apply: (src) => replaceOnce(src, /\n {4}\?\? \(opener && [^\n]+ \? landingNear\(opener\) : null\)\n/, '\n'),
   },
   {
     id: 'opener-gone-leaves-dialog',
     what: '開啟者在外層對話框裡停用時,到底下的整個頁面去找下一站(modal 的焦點鎖外面)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-alert-return', 'F-opener-gone'],
+    expectRed: ['F-alert-return', 'F-opener-gone', 'F-more-gone'],
     apply: (src) => replaceOnce(src, /const layer = home\.closest<HTMLElement>\(OVERLAY_SELECTOR\)/, 'const layer: HTMLElement | null = null'),
   },
   {
@@ -895,7 +896,7 @@ const MUTANTS = [
     what: '不見了的開啟者不記排在它前面的是誰,改給還在的那一塊裡第一個(自己做的清單刪掉中間一列,焦點跳回第一列)',
     file: 'lib/overlay-focus-return.ts',
     // F-return-loop 連帶(BL-1368):Alert 原來位置的下一站同樣由這裡找
-    expectRed: ['F-alert-return', 'F-opener-gone', 'F-return-loop'],
+    expectRed: ['F-alert-return', 'F-opener-gone', 'F-return-loop', 'F-more-gone'],
     apply: (src) => replaceOnce(src, /const after = opener\.isConnected \? opener : prev\?\.isConnected \? prev : null/, 'const after = opener.isConnected ? opener : null as Element | null; void prev'),
   },
   {
@@ -1306,7 +1307,7 @@ const MUTANTS = [
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     // F-remove-table-own 的第二步、「混合內容」範例的取消收藏、F-remove-ring-* 也從 ⋯ 選單移除,落點就是在選單關閉這一步交焦點 → 連帶紅
     // F-tab-removed 連帶:從分頁尾的「⋯」選單刪的兩格同一步
-    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-opener-gone', 'F-tab-removed'],
+    expectRed: ['F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-opener-gone', 'F-tab-removed', 'F-more-gone'],
     apply: (src) => replaceOnce(src, /returnFocusToOpener\(event, trigger, \{ noTrigger: [^}]+\}\)/, 'if (trigger?.isConnected) returnFocusToOpener(event, trigger)'),
   },
   {
@@ -1950,7 +1951,7 @@ const MUTANTS = [
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     // 其餘五列連帶(BL-1083):選單關閉時,登記過的移除接力也改由 returnFocusToOpener 用「打開它的那一顆」去問(修前選單自己問一次);
     // 不記得是哪一顆 = 連登記過的落點都問不到,從 ⋯ 選單移除的每一種都掉到 body。跟 menu-close-no-relay 同一組列
-    expectRed: ['F-opener-gone', 'F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-tab-removed'],
+    expectRed: ['F-opener-gone', 'F-remove-menu', 'F-remove-table-own', 'F-unfavorite-focus', 'F-remove-ring-mouse', 'F-remove-ring-key', 'F-tab-removed', 'F-more-gone'],
     apply: (src) => replaceOnce(src, / \?\? openedFromRef\.current\n/, ' ?? null\n'),
   },
   {
@@ -1962,24 +1963,45 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /noteLayerLeftOpen\(event\.currentTarget\)/, 'void 0'),
   },
   {
-    id: 'menu-own-delete-as-scrolled-away',
-    what: '產品在選項裡擋掉預設、自己刪那一列(不經選單的關閉)當成被捲走:焦點掉到 body',
+    id: 'menu-gone-as-scrolled-away',
+    what: '選單開著、沒有捲過,那一列就整個拿掉也當成被捲走:焦點掉到 body(BL-1450 修前)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    expectRed: ['F-opener-gone'],
-    apply: (src) => replaceOnce(src, /doc\.addEventListener\('menu\.itemSelect', onSelect, true\)/, ''),
+    expectRed: ['F-opener-gone', 'F-more-gone'],
+    apply: (src) => replaceOnce(src, /awayRef\.current = false\n {4}const doc/, 'awayRef.current = true\n    const doc'),
   },
   {
-    id: 'menu-closed-once-stays-closed',
-    what: '選單關過一次之後由程式打開,那一列被捲走當成有人要它關:焦點自己跑去下一列',
-    file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    expectRed: ['F-opener-gone'],
-    apply: (src) => replaceOnce(src, /closedRef\.current = false\n {4}const doc/, 'const doc'),
+    id: 'trigger-gone-layer-stays',
+    what: '選單 / 小面板開著,打開它的那顆鈕不見時不收:浮層看不到、還開著,焦點掉到 body(BL-1450 修前)',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-more-gone'],
+    apply: (src) => replaceOnce(src, /settings\(\)\.onAnchorGone\?\.\(\)/, 'void 0'),
+  },
+  {
+    id: 'hidden-with-layer-as-gone',
+    what: '觸發鈕只是被藏(Suspense 重新載入,只包它、或連浮層一起包)也當成不見:選單、小面板自己關了',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-more-gone', 'F-reload-return'],
+    apply: (src) => replaceOnce(src, /!held \|\| held\.isConnected/, '!held'),
+  },
+  {
+    id: 'gone-told-while-closing',
+    what: '選了「刪除」、選單正在收起時那顆鈕跟著不見,又叫一次關:產品的 onOpenChange(false) 收到兩次',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-more-gone'],
+    apply: (src) => replaceOnce(src, /if \(node\.dataset\.state !== "closed"\) settings/, 'settings'),
+  },
+  {
+    id: 'gone-told-each-time',
+    what: '那顆鈕不見之後,畫面每動一次就再叫一次關:產品的 onOpenChange(false) 收到好幾次',
+    file: 'lib/overlay-anchor-visibility.ts',
+    expectRed: ['F-more-gone'],
+    apply: (src) => replaceOnce(src, /held = null\n {6}if/, 'if'),
   },
   {
     id: 'menu-scroll-after-select-ignored',
-    what: '選過一項(選單留著)再把那一列捲走,仍當成刪掉:焦點自己跑去下一列',
+    what: '開著時不看捲動:那一列捲到看不到才拿掉,仍當成刪掉,焦點自己跑去下一列',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    expectRed: ['F-opener-gone'],
+    expectRed: ['F-opener-gone', 'F-scroll-away'],
     apply: (src) => replaceOnce(src, /doc\.addEventListener\('scroll', onScroll, true\)/, ''),
   },
   {
@@ -1987,20 +2009,20 @@ const MUTANTS = [
     what: '選了「刪除」、選單還開著時清單自己或旁邊那一塊捲了一下(那一列還看得到)也當成被捲走:那一列拿掉後焦點掉到 body',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     expectRed: ['F-opener-gone'],
-    apply: (src) => replaceOnce(src, /closedRef\.current = chosen && [^\n]*/, 'closedRef.current = false'),
+    apply: (src) => replaceOnce(src, /awayRef\.current = !opener [^\n]*/, 'awayRef.current = true'),
   },
   {
     id: 'menu-row-out-of-sight-as-removed',
     what: '選過一項,那一列在清單裡捲到看不到、被虛擬列表拿掉,也當成刪掉:焦點自己跑去別列',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
-    expectRed: ['F-opener-gone'],
-    apply: (src) => replaceOnce(src, / && !isOutOfSight\(opener\)/, ''),
+    expectRed: ['F-opener-gone', 'F-scroll-away'],
+    apply: (src) => replaceOnce(src, / \|\| isOutOfSight\(opener\)/, ''),
   },
   {
     id: 'menu-row-gone-forgets-place',
     what: '選單打開時不記觸發鈕原來排在哪(同一種情況,找不到下一站;BL-1083)',
     file: 'lib/overlay-focus-return.ts',
-    expectRed: ['F-opener-gone'],
+    expectRed: ['F-opener-gone', 'F-more-gone'],
     apply: (src) => replaceOnce(src, /rememberPlace\(openerOfLayer\(node\)\)/, ''),
   },
   // ── 批次動作列用完就不見(2026-12-24;bulk-action-bar.spec.md「本列消失時還焦點」)──
@@ -2584,7 +2606,7 @@ const MUTANTS = [
     what: '還焦點時「焦點被接走」只認 body(2026-12-04 前的寫法:modal 的 FocusScope 把焦點停在對話框外框 = 被當成接走,不還)',
     file: 'lib/overlay-focus-return.ts',
     // F-opener-gone:「對話框裡的清單刪到空」(BL-1083)同樣是對話框的焦點鎖先把焦點停在外框
-    expectRed: ['F-select-pick-in-dialog', 'F-opener-gone'],
+    expectRed: ['F-select-pick-in-dialog', 'F-opener-gone', 'F-more-gone'],
     apply: (src) => replaceOnce(src, /if \(active && !lost && !surface\?\.contains\(active\) && !strandedIn\) \{/, 'if (active && active !== doc.body && !surface?.contains(active) && !strandedIn) {'),
   },
   {
@@ -4669,13 +4691,14 @@ function PopoverOpensDialogScene({ heading }) {
 }
 // F-opener-gone(BL-1031):打開對話框的那一顆,關掉時停用了或不見了。how:disabled = 清空後自己停用;trigger = 同,用 DialogTrigger;late = 按過的那一顆先不見,之後才由程式打開 DialogTrigger 那一個;off = 觸發鈕停用著,按另一顆同一下拿掉自己又打開;removed = 清空後連同它那一格都不畫;
 // row = 產品自己做的清單(沒接移除接力)刪中間一列;rowmenu / rowctx = 同,刪除在每一列自己的「⋯」選單 / 右鍵選單裡(選單跟著那一列一起不見);listmenu = 對話框裡沒有搜尋框的清單,用「⋯」刪掉最後一列;pair = 清空後連排在它前面的那一顆也不畫;menu = 選單項清空、觸發鈕停用;boxed = 整塊放在外層對話框裡、後面沒有別的控件;vanish = 按了自己就不畫(對話框記不到開啟者);alert = Alert 的動作同一下關掉 Alert 又開對話框
-function OpenerGoneScene({ how }) {
+function OpenerGoneScene({ how: name }) {
+  const how = name.replace(/far$/, ''), far = how !== name || how === 'rowmenulist' // far = 清單會捲,那一列真的捲到看不到
   const [rows, setRows] = React.useState(how.startsWith('row') ? ['舊合約', '報價單', '保固書'] : how === 'listmenu' ? ['報價單'] : ['舊合約', '報價單'])
   const [asking, setAsking] = React.useState(false)
   const [outer, setOuter] = React.useState(false)
   const [failed, setFailed] = React.useState(true)
   if (how === 'boxed' || how === 'listmenu') window.__closeScene = () => setOuter(false)
-  if (how.startsWith('row')) window.__dropRow = () => setRows((all) => all.filter((r) => r !== '報價單')) // 虛擬列表把那一列捲走:選單還開著、沒有人要它關
+  if (how.startsWith('row')) window.__dropRow = () => setRows((all) => all.filter((r) => r !== '報價單')) // 選單還開著、沒有人要它關,那一列就整個拿掉
   const empty = rows.length === 0 || how === 'off'
   const ask = <Button data-act="clear" variant="tertiary" disabled={empty} onClick={() => setAsking(true)}>全部清空</Button>
   const dialog = (trigger) => (
@@ -4704,7 +4727,7 @@ function OpenerGoneScene({ how }) {
           : how === 'vanish' ? !asking && !empty && <span>{ask}</span>
           : how === 'pair' ? <>{!empty && <Button variant="tertiary">匯出</Button>}{!empty && ask}<Button variant="tertiary">說明</Button></>
           : how !== 'alert' && !how.startsWith('row') && ask}</div>
-      <ul {...(how === 'rowmenulist' && { 'data-act': 'scroller', style: { height: 60, overflowY: 'auto' } })}>{rows.map((r) => <li key={r}>{r}{how.startsWith('rowmenu') && more(r)}{how === 'rowctx' && byRightClick(r)}{how === 'row' && <Button size="xs" variant="tertiary" data-act={r === '報價單' ? 'clear' : undefined} onClick={() => setAsking(true)}>刪除{r}</Button>}</li>)}{how === 'rowmenulist' && <li style={{ height: 300 }}>以上是全部</li>}</ul>
+      <ul {...(far && { 'data-act': 'scroller', style: { height: 60, overflowY: 'auto' } })}>{rows.map((r) => <li key={r}>{r}{how.startsWith('rowmenu') && more(r)}{how === 'rowctx' && byRightClick(r)}{how === 'row' && <Button size="xs" variant="tertiary" data-act={r === '報價單' ? 'clear' : undefined} onClick={() => setAsking(true)}>刪除{r}</Button>}</li>)}{far && <li style={{ height: 300 }}>以上是全部</li>}</ul>
       {how !== 'boxed' && <Button variant="tertiary" data-act="add">新增項目</Button>}
       {how !== 'trigger' && how !== 'late' && how !== 'off' && how !== 'menu' && !/^row./.test(how) && dialog(false)}
       {how === 'rowmenukeep' && <div data-act="scroller" style={{ height: 60, overflowY: 'auto' }}><div style={{ height: 400 }}>很長的說明</div></div>}
@@ -4713,6 +4736,29 @@ function OpenerGoneScene({ how }) {
   return how !== 'boxed' && how !== 'listmenu' ? page : (
     <div><Button data-act="outer" onClick={() => setOuter(true)}>管理清單</Button>
       <Dialog open={outer} onOpenChange={setOuter}><DialogContent height="hug" width={560}><DialogHeader><DialogTitle>管理清單</DialogTitle></DialogHeader><DialogBody>{page}</DialogBody>{how === 'listmenu' && <DialogFooter><Button variant="tertiary">取消</Button><Button>儲存</Button></DialogFooter>}</DialogContent></Dialog></div>
+  )
+}
+// F-more-gone(BL-1450):對話框裡「更多」開著時,整份(all)或只有打開它的那顆鈕(trigger)不見;pick = 選了一項,鈕跟著不見;stay = 鈕不見、產品不肯關;
+// swap = 換成另一顆同樣的鈕、wait = 鈕自己重新載入(Suspense 只包它),都不算不見
+const MORE_NEVER = new Promise(() => {})
+function MoreName({ wait }) { if (wait) throw MORE_NEVER; return '更多' }
+function MoreGoneScene({ how }) {
+  const [on, setOn] = React.useState(true)
+  const [more, setMore] = React.useState(false)
+  const [part, kind] = how.split('-')
+  const [open, setOpen] = React.useState(true)
+  window.__moreGone = () => setOn(false)
+  React.useEffect(() => { window.__moreClosed = 0 }, [])
+  window.__closeScene = () => setOpen(false)
+  const [Root, Trigger, Content] = kind === 'popover' ? [Popover, PopoverTrigger, PopoverContent] : [DropdownMenu, DropdownMenuTrigger, DropdownMenuContent]
+  return (
+    <div><Button>頁面上的鈕</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent id="scene-dialog" height="hug" width={560}><DialogHeader><DialogTitle>管理清單</DialogTitle></DialogHeader><DialogBody>
+      <Button variant="tertiary">匯入</Button>
+      {(on || part !== 'all') && <Root open={more} onOpenChange={(next) => { if (!next) window.__moreClosed++; if (next || part !== 'stay') setMore(next) }}>
+        <React.Suspense fallback={<i>載入中</i>}>{(on || !['trigger', 'pick', 'stay'].includes(part)) && <Trigger asChild key={part === 'swap' && String(on)}><Button data-act="clear" variant="tertiary"><MoreName wait={part === 'wait' && !on} /></Button></Trigger>}</React.Suspense>
+        <Content aria-label="更多">{kind === 'popover' ? <Button data-act="confirm">匯出</Button> : <DropdownMenuItem data-act="confirm" onSelect={() => { if (part === 'pick') setOn(false) }}>匯出</DropdownMenuItem>}</Content></Root>}
+      <Button variant="tertiary">新增項目</Button>
+    </DialogBody></DialogContent></Dialog></div>
   )
 }
 // F-opener-gone:一個對話框的按鈕同一下關掉自己、打開下一個(建立專案 → 邀請成員 → 建好了);下一個記到的開啟者跟著前一個對話框一起不見。
@@ -6889,7 +6935,7 @@ const SCENES = {
   popoverOpensDialog: () => <PopoverOpensDialogScene />,
   ...Object.fromEntries(['dialog', 'sheet', 'popover'].flatMap((kind) => ['auto', 'effect'].map((how) => ['selfFocus-' + kind + '-' + how, () => <SelfFocusScene kind={kind} how={how} />]))),
   popoverNamedByHeading: () => <PopoverOpensDialogScene heading />,
-  ...Object.fromEntries(['disabled', 'trigger', 'removed', 'row', 'rowmenu', 'rowmenuown', 'rowmenukeep', 'rowmenulist', 'rowmenuagain', 'rowctx', 'listmenu', 'pair', 'menu', 'boxed', 'vanish', 'late', 'off', 'alert'].map((how) => ['openerGone-' + how, () => <OpenerGoneScene how={how} />])),
+  ...Object.fromEntries(['disabled', 'trigger', 'removed', 'row', 'rowmenu', 'rowmenuown', 'rowmenukeep', 'rowmenulist', 'rowmenuagain', 'rowctx', 'rowmenufar', 'rowmenuagainfar', 'rowctxfar', 'listmenu', 'pair', 'menu', 'boxed', 'vanish', 'late', 'off', 'alert'].map((how) => ['openerGone-' + how, () => <OpenerGoneScene how={how} />])),
   remove: () => <RemoveScene />,
   members: () => <MemberListScene />,
   rowMenu: () => <RowMenuScene />,
@@ -6925,6 +6971,7 @@ const SCENES = {
   bulkBarCards: () => <BulkBarScene list="cards" always preset={2} beside />,
   bulkBarTreeAll: () => <BulkBarScene list="tree" always preset />,
   bulkBarResults: () => <BulkResultsScene />,
+  ...Object.fromEntries(['all', 'trigger', 'pick', 'stay', 'swap', 'wait'].flatMap((part) => ['menu', 'popover'].map((kind) => ['moreGone-' + part + '-' + kind, () => <MoreGoneScene how={part + '-' + kind} />]))),
   'openerGone-page': () => <PageSceneInShell swap="shell" />,
   'openerGone-main': () => <PageSceneInShell swap="main" />,
   'openerGone-only': () => <PageSceneInShell />,
@@ -8355,17 +8402,17 @@ async function runChecks(page, only, claim = () => true) {
     await scene('openerGone-' + how)
     if (how === 'boxed' || how === 'listmenu') { await d.click('[data-act="outer"]'); await waitSel('[data-act="clear"]', '外層對話框沒開') }
     if (before) await d.focus(before)
-    if (how === 'rowctx' && mouse) await page.click('[data-act="clear"]', { button: 'right' })
-    else if (how === 'rowctx') { await d.focus('[data-act="clear"]'); await d.press('Shift+F10') }
+    if (how.startsWith('rowctx') && mouse) await page.click('[data-act="clear"]', { button: 'right' })
+    else if (how.startsWith('rowctx')) { await d.focus('[data-act="clear"]'); await d.press('Shift+F10') }
     else if (how === 'late') { await press('[data-act="gone"]'); await page.waitForSelector('[data-act="gone"]', { state: 'detached', timeout: WAIT_CAP_MS }); await d.settle(); await page.evaluate(() => window.__reopen()) }
     else await press(how === 'off' ? '[data-act="gone"]' : '[data-act="clear"]')
     await waitSel('[data-act="confirm"]', '按了之後沒開')
-    if (how === 'rowmenuagain') {
+    if (how.startsWith('rowmenuagain')) {
       await d.press('Escape'); await page.waitForSelector('[data-act="confirm"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('選單收不掉') })
       await page.evaluate(() => window.__reopen()); await waitSel('[data-act="confirm"]', '程式沒打開選單')
     }
-    if (how === 'rowmenukeep' || how === 'rowmenulist') {
-      await press('[data-act="confirm"]')
+    if (how === 'rowmenukeep' || how === 'rowmenulist') await press('[data-act="confirm"]')
+    if (how === 'rowmenukeep' || how === 'rowmenulist' || how.endsWith('far')) {
       await page.evaluate((by) => new Promise((done) => { const box = document.querySelector('[data-act="scroller"]'); box.addEventListener('scroll', () => done(), { once: true }); box.scrollTop = by }), by)
     }
     if (noLayout) await page.evaluate(() => { window.__clientRects = Element.prototype.getClientRects; Element.prototype.getClientRects = () => [] })
@@ -8402,7 +8449,7 @@ async function runChecks(page, only, claim = () => true) {
     '換開下一個 → 上一步 → Esc': await afterChain([one, back, esc(1)]), '換開兩次 → 完成,「新增專案」也停用了': await afterChain([one, two, three], { created: true }),
     '換到另一頁': await afterOpenerGone('page'), '換到另一頁,滑鼠': await afterOpenerGone('page', { mouse: true }), '外殼留著、只換 main': await afterOpenerGone('main'), '不見了,整頁只剩「跳到主要內容」': await afterOpenerGone('only'),
     '停用': await afterOpenerGone('disabled'), '停用,滑鼠': await afterOpenerGone('disabled', { mouse: true }), '停用,DialogTrigger': await afterOpenerGone('trigger'),
-    '不見了': await afterOpenerGone('removed'), '自己做的清單刪一列': await afterOpenerGone('row'), '從列上的選單刪一列': await afterOpenerGone('rowmenu'), '從列上的選單刪一列,滑鼠': await afterOpenerGone('rowmenu', { mouse: true }), '從右鍵選單刪一列': await afterOpenerGone('rowctx', { mouse: true }), '選單開著,那一列被捲走': await afterOpenerGone('rowmenu', { away: true }), '選項自己刪、不關選單': await afterOpenerGone('rowmenuown'), '選過一項,旁邊那一塊自己捲,那一列才拿掉': await afterOpenerGone('rowmenukeep', { away: true }), '選過一項,清單自己捲一下,那一列還看得到才拿掉': await afterOpenerGone('rowmenulist', { away: true, by: 8 }), '選過一項,那一列在清單裡捲到看不到才拿掉': await afterOpenerGone('rowmenulist', { away: true, by: 200 }), '關過一次、程式打開再捲走': await afterOpenerGone('rowmenuagain', { away: true }), '右鍵選單用鍵盤開著捲走': await afterOpenerGone('rowctx', { away: true }), '對話框裡的清單刪到空': await afterOpenerGone('listmenu'), '連前面那一顆一起不見': await afterOpenerGone('pair'), '停用,選單': await afterOpenerGone('menu'), '停用,在外層對話框裡': await afterOpenerGone('boxed'),
+    '不見了': await afterOpenerGone('removed'), '自己做的清單刪一列': await afterOpenerGone('row'), '從列上的選單刪一列': await afterOpenerGone('rowmenu'), '從列上的選單刪一列,滑鼠': await afterOpenerGone('rowmenu', { mouse: true }), '從右鍵選單刪一列': await afterOpenerGone('rowctx', { mouse: true }), '選單開著,那一列被捲走': await afterOpenerGone('rowmenufar', { away: true, by: 200 }), '選單開著,那一列還看得到就拿掉': await afterOpenerGone('rowmenu', { away: true }), '選單開著,清單自己捲一下,那一列還看得到就拿掉': await afterOpenerGone('rowmenufar', { away: true, by: 8 }), '選項自己刪、不關選單': await afterOpenerGone('rowmenuown'), '選過一項,旁邊那一塊自己捲,那一列才拿掉': await afterOpenerGone('rowmenukeep', { away: true }), '選過一項,清單自己捲一下,那一列還看得到才拿掉': await afterOpenerGone('rowmenulist', { away: true, by: 8 }), '選過一項,那一列在清單裡捲到看不到才拿掉': await afterOpenerGone('rowmenulist', { away: true, by: 200 }), '關過一次、程式打開再捲走': await afterOpenerGone('rowmenuagainfar', { away: true, by: 200 }), '右鍵選單用鍵盤開著捲走': await afterOpenerGone('rowctxfar', { away: true, by: 200 }), '右鍵選單用鍵盤開著,那一列還看得到就拿掉': await afterOpenerGone('rowctx', { away: true }), '對話框裡的清單刪到空': await afterOpenerGone('listmenu'), '連前面那一顆一起不見': await afterOpenerGone('pair'), '停用,選單': await afterOpenerGone('menu'), '停用,在外層對話框裡': await afterOpenerGone('boxed'),
     '按了自己就不畫': await afterOpenerGone('vanish'), '按了自己就不畫,取消後又畫回來': await afterOpenerGone('vanish', { cancel: true }), '同一下關掉 Alert': await afterOpenerGone('alert', { before: '[data-act="add"]', cancel: true }), '同一下關掉 Alert,滑鼠直接按': await afterOpenerGone('alert', { mouse: true, cancel: true }),
     '沒停用,量不到大小': await afterOpenerGone('boxed', { cancel: true, noLayout: true }),
     '按過的早就不見,程式打開,觸發鈕在': await afterOpenerGone('late', { cancel: true }), '按過的早就不見,程式打開,觸發鈕在,滑鼠': await afterOpenerGone('late', { cancel: true, mouse: true }), '觸發鈕停用,按的那顆同時不見': await afterOpenerGone('off', { cancel: true }), '觸發鈕停用,按的那顆同時不見,滑鼠': await afterOpenerGone('off', { cancel: true, mouse: true }),
@@ -8413,7 +8460,25 @@ async function runChecks(page, only, claim = () => true) {
   gone['減少動態,從列上的選單刪一列'] = await afterOpenerGone('rowmenu')
   await page.emulateMedia({ reducedMotion: null })
   check('F-opener-gone', 'contract', '打開對話框(或選單)的那一顆在關掉時停用了、不見了,或按下那一刻就跟著消失 → 焦點到它原來位置的下一站,沒有才上一站(同一個位置又畫回來的就是它;連前面那一顆一起不見、認不出位置 → 那一塊的第一站);在外層對話框裡只在那裡面找;跟自己那一層一起消失的(Alert 裡的、換開下一個的對話框)→ 進那一層之前的那一顆;連頁面外殼一起換掉 → 不搬,只換 main → 新內容的第一站;「跳到主要內容」不是落點;滑鼠的不畫框',
-    JSON.stringify(gone) === JSON.stringify({ '對話框換開下一個 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成': 'BUTTON:新增專案|框', '換開兩次 → 完成,滑鼠': 'BUTTON:新增專案', '換開下一個 → 上一步 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成,「新增專案」也停用了': 'BUTTON:說明|框', '換到另一頁': 'BODY,側欄開關按得到', '換到另一頁,滑鼠': 'BODY,側欄開關按得到', '外殼留著、只換 main': 'BUTTON:新增專案|框', '不見了,整頁只剩「跳到主要內容」': 'BODY', '停用': 'BUTTON:新增項目|框', '停用,滑鼠': 'BUTTON:新增項目', '停用,DialogTrigger': 'BUTTON:新增項目|框', '不見了': 'BUTTON:新增項目|框', '自己做的清單刪一列': 'BUTTON:刪除保固書|框', '從列上的選單刪一列': 'BUTTON:更多保固書|框', '從列上的選單刪一列,滑鼠': 'BUTTON:更多保固書', '從右鍵選單刪一列': 'BUTTON:預覽保固書', '選單開著,那一列被捲走': 'BODY', '選項自己刪、不關選單': 'BUTTON:更多保固書|框', '選過一項,旁邊那一塊自己捲,那一列才拿掉': 'BUTTON:更多保固書|框', '選過一項,清單自己捲一下,那一列還看得到才拿掉': 'BUTTON:更多保固書|框', '選過一項,那一列在清單裡捲到看不到才拿掉': 'BODY', '關過一次、程式打開再捲走': 'BODY', '右鍵選單用鍵盤開著捲走': 'BODY', '對話框裡的清單刪到空': 'BUTTON:取消|框', '連前面那一顆一起不見': 'BUTTON:匯入|框', '停用,選單': 'BUTTON:新增項目|框', '停用,在外層對話框裡': 'BUTTON:匯入|框', '按了自己就不畫': 'BUTTON:新增項目|框', '按了自己就不畫,取消後又畫回來': 'BUTTON:全部清空|框', '同一下關掉 Alert': 'BUTTON:新增項目|框', '同一下關掉 Alert,滑鼠直接按': 'BUTTON:匯入|框', '沒停用,量不到大小': 'BUTTON:全部清空|框', '按過的早就不見,程式打開,觸發鈕在': 'BUTTON:全部清空|框', '按過的早就不見,程式打開,觸發鈕在,滑鼠': 'BUTTON:全部清空|框', '觸發鈕停用,按的那顆同時不見': 'BUTTON:匯入|框', '觸發鈕停用,按的那顆同時不見,滑鼠': 'BUTTON:匯入|框', '減少動態,停用': 'BUTTON:新增項目|框', '減少動態,換開兩次 → 完成': 'BUTTON:新增專案|框', '減少動態,從列上的選單刪一列': 'BUTTON:更多保固書|框' }), gone)
+    JSON.stringify(gone) === JSON.stringify({ '對話框換開下一個 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成': 'BUTTON:新增專案|框', '換開兩次 → 完成,滑鼠': 'BUTTON:新增專案', '換開下一個 → 上一步 → Esc': 'BUTTON:新增專案|框', '換開兩次 → 完成,「新增專案」也停用了': 'BUTTON:說明|框', '換到另一頁': 'BODY,側欄開關按得到', '換到另一頁,滑鼠': 'BODY,側欄開關按得到', '外殼留著、只換 main': 'BUTTON:新增專案|框', '不見了,整頁只剩「跳到主要內容」': 'BODY', '停用': 'BUTTON:新增項目|框', '停用,滑鼠': 'BUTTON:新增項目', '停用,DialogTrigger': 'BUTTON:新增項目|框', '不見了': 'BUTTON:新增項目|框', '自己做的清單刪一列': 'BUTTON:刪除保固書|框', '從列上的選單刪一列': 'BUTTON:更多保固書|框', '從列上的選單刪一列,滑鼠': 'BUTTON:更多保固書', '從右鍵選單刪一列': 'BUTTON:預覽保固書', '選單開著,那一列被捲走': 'BODY', '選單開著,那一列還看得到就拿掉': 'BUTTON:更多保固書|框', '選單開著,清單自己捲一下,那一列還看得到就拿掉': 'BUTTON:更多保固書|框', '選項自己刪、不關選單': 'BUTTON:更多保固書|框', '選過一項,旁邊那一塊自己捲,那一列才拿掉': 'BUTTON:更多保固書|框', '選過一項,清單自己捲一下,那一列還看得到才拿掉': 'BUTTON:更多保固書|框', '選過一項,那一列在清單裡捲到看不到才拿掉': 'BODY', '關過一次、程式打開再捲走': 'BODY', '右鍵選單用鍵盤開著捲走': 'BODY', '右鍵選單用鍵盤開著,那一列還看得到就拿掉': 'BUTTON:預覽保固書|框', '對話框裡的清單刪到空': 'BUTTON:取消|框', '連前面那一顆一起不見': 'BUTTON:匯入|框', '停用,選單': 'BUTTON:新增項目|框', '停用,在外層對話框裡': 'BUTTON:匯入|框', '按了自己就不畫': 'BUTTON:新增項目|框', '按了自己就不畫,取消後又畫回來': 'BUTTON:全部清空|框', '同一下關掉 Alert': 'BUTTON:新增項目|框', '同一下關掉 Alert,滑鼠直接按': 'BUTTON:匯入|框', '沒停用,量不到大小': 'BUTTON:全部清空|框', '按過的早就不見,程式打開,觸發鈕在': 'BUTTON:全部清空|框', '按過的早就不見,程式打開,觸發鈕在,滑鼠': 'BUTTON:全部清空|框', '觸發鈕停用,按的那顆同時不見': 'BUTTON:匯入|框', '觸發鈕停用,按的那顆同時不見,滑鼠': 'BUTTON:匯入|框', '減少動態,停用': 'BUTTON:新增項目|框', '減少動態,換開兩次 → 完成': 'BUTTON:新增專案|框', '減少動態,從列上的選單刪一列': 'BUTTON:更多保固書|框' }), gone)
+  // ── F-more-gone(BL-1450;同一節):對話框裡「更多」開著,整份或只有打開它的那顆鈕不見 ──
+  const moreGone = {}
+  for (const how of ['all-menu', 'all-popover', 'trigger-menu', 'trigger-popover', 'pick-menu', 'stay-menu', 'stay-popover', 'swap-menu', 'swap-popover', 'wait-menu', 'wait-popover']) for (const mouse of [false, true]) {
+    await scene('moreGone-' + how)
+    if (mouse) await d.click('[data-act="clear"]'); else { await d.focus('[data-act="clear"]'); await d.press('Enter') }
+    await waitSel('[data-act="confirm"]', '按了「更多」沒開')
+    await d.settle()
+    if (how === 'pick-menu') { if (mouse) await d.click('[data-act="confirm"]'); else { await d.focus('[data-act="confirm"]'); await d.press('Enter') } } else await page.evaluate(() => window.__moreGone())
+    await d.settle()
+    for (let i = 0; i < 2; i++) { await page.evaluate(() => window.dispatchEvent(new Event('scroll'))); await d.settle() } // 畫面又動了兩次
+    await d.focusStable()
+    moreGone[`${how}${mouse ? ',滑鼠' : ''}`] = await page.evaluate(() => {
+      const now = document.activeElement, layer = document.querySelector('[data-act="confirm"]')?.closest('[data-state]')
+      return (layer && layer.getAttribute('data-state') === 'open' ? (now.closest('[data-state]') === layer || layer.contains(now) ? '還開著,焦點在裡面' : '還開著,焦點在 ' + window.__describe(now)) : window.__describe(now)) + ',叫關 ' + window.__moreClosed + ' 次'
+    })
+  }
+  check('F-more-gone', 'contract', '對話框裡「更多」選單 / 小面板開著,整份或只有打開它的那顆鈕不見 → 收起來,焦點到它原來位置的下一站(修前掉到頁面,只有鈕不見時浮層還開著、看不到);換成另一顆同樣的鈕、鈕自己重新載入 → 還開著;產品的 onOpenChange(false) 只收到一次(選了一項、鈕跟著不見也是)',
+    Object.entries(moreGone).every(([how, at]) => /^(swap|wait)/.test(how) ? /^還開著.*叫關 0 次$/.test(at) : how.startsWith('stay') ? /^還開著.*叫關 1 次$/.test(at) : at === `BUTTON:新增項目,叫關 ${how.startsWith('all') ? 0 : 1} 次`), moreGone)
   })
 
   await part(async () => {
