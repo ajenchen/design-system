@@ -511,10 +511,12 @@ function checkWiring(picker) {
   if (!/options\.formatOptions \?\? DATE_RANGE_DEFAULT_DATE_OPTIONS/.test(dateOnly) || /month: '2-digit'/.test(dateOnly)) bad.push('[W10] formatDate 的 Intl 預設沒讀 DATE_RANGE_DEFAULT_DATE_OPTIONS(另寫了一份字面)')
   const parse = functionBody(picker, 'parseDateInput') ?? ''
   if (!/parseTimeText\(timeText, opts\.locale, getDateTimeFormatter\)/.test(parse) || !/parseDateInput\(raw, \{ allowTime: showTime, showSeconds, locale: locale \?\? DEFAULT_DATE_LOCALE, formatOptions \}\)/.test(picker)) bad.push('[W11] 打字解析沒有帶語系呼叫 parseTimeText(輸入框顯示的上下午打不回去)')
-  // showTime 面板的 12 / 24(TIME-12H-PANEL):單日與 Range 都從欄位寫法算面板格式,面板(標題 + 欄)與佔位(寬)都拿到同一份
-  const panelFromField = (picker.match(/resolveTimePanelFormat\(locale \?\? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions\(true, showSeconds, formatOptions\), showSeconds, getDateTimeFormatter\)/g) ?? []).length
+  // showTime 面板的 12 / 24(TIME-12H-PANEL):欄位寫法 → 面板格式只在 useTimePanelFormat 算一次,單日與 Range 都叫它;面板(標題 + 欄)與佔位(寬)都拿到同一份
+  const panelResolved = (picker.match(/resolveTimePanelFormat\(/g) ?? []).length
+  const panelShared = /const useTimePanelFormat = \([^\n]*\) => React\.useMemo\(\n\s*\(\) => resolveTimePanelFormat\(locale \?\? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions\(true, showSeconds, formatOptions\), showSeconds, getDateTimeFormatter\),/.test(picker)
+  const panelFromField = (picker.match(/const timePanelFormat = useTimePanelFormat\(locale, showSeconds, formatOptions\)/g) ?? []).length
   const panelPassed = (picker.match(/panelFormat=\{timePanelFormat\}/g) ?? []).length
-  if (panelFromField !== 2 || panelPassed !== 4) bad.push(`[W12] 單日與 Range 沒有都從欄位寫法算面板格式、傳給面板與佔位(算 ${panelFromField} 處應 2;傳 ${panelPassed} 處應 4)`)
+  if (!panelShared || panelResolved !== 1 || panelFromField !== 2 || panelPassed !== 4) bad.push(`[W12] 單日與 Range 沒有都從欄位寫法算面板格式、傳給面板與佔位(useTimePanelFormat 照欄位寫法算 ${panelShared ? '是' : '否'};整檔算 ${panelResolved} 處應 1;叫它 ${panelFromField} 處應 2;傳 ${panelPassed} 處應 4)`)
   const side = functionBody(picker, 'TimePickerSidePanel') ?? ''
   const container = functionBody(picker, 'CalendarTimeContainer') ?? ''
   if (!/formatPanelTime\(value, panelFormat, getDateTimeFormatter\)/.test(side) || !/clock=\{panelFormat\.clock\}/.test(side)
@@ -670,7 +672,8 @@ const WIRING_MUTANTS = [
   ['帶時間的顯示改回接 24 小時 HH:MM(修正前)', (p) => p.replace('resolveDateRangeFormatOptions(true, showSeconds, options.formatOptions),\n  ).format(date)', 'resolveDateRangeFormatOptions(true, showSeconds, options.formatOptions),\n  ).format(date) + timePartsToString({ hours: 0, minutes: 0, seconds: 0 })'), /\[W9\]/],
   ['只有日期的 Intl 預設另寫字面', (p) => p.replace('options.formatOptions ?? DATE_RANGE_DEFAULT_DATE_OPTIONS', "options.formatOptions ?? { year: 'numeric', month: '2-digit', day: '2-digit' }"), /\[W10\]/],
   ['打字解析不帶語系', (p) => p.replace('parseDateInput(raw, { allowTime: showTime, showSeconds, locale: locale ?? DEFAULT_DATE_LOCALE, formatOptions })', "parseDateInput(raw, { allowTime: showTime, showSeconds, locale: 'zh-TW', formatOptions })"), /\[W11\]/],
-  ['單日面板不從欄位寫法算(另寫一份)', (p) => p.replace('resolveTimePanelFormat(locale ?? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), showSeconds, getDateTimeFormatter)', "resolveTimePanelFormat('zh-TW', {}, showSeconds, getDateTimeFormatter)"), /\[W12\]/],
+  ['共用的面板格式不從欄位寫法算(另寫一份)', (p) => p.replace('resolveTimePanelFormat(locale ?? DEFAULT_DATE_LOCALE, resolveDateRangeFormatOptions(true, showSeconds, formatOptions), showSeconds, getDateTimeFormatter)', "resolveTimePanelFormat('zh-TW', {}, showSeconds, getDateTimeFormatter)"), /\[W12\]/],
+  ['單日不叫共用的面板格式(自己另算一份)', (p) => p.replace('const timePanelFormat = useTimePanelFormat(locale, showSeconds, formatOptions)', "const timePanelFormat = resolveTimePanelFormat('zh-TW', {}, showSeconds, getDateTimeFormatter)"), /\[W12\]/],
   ['Range 的佔位沒拿到面板格式', (p) => p.replace('              panelFormat={timePanelFormat}\n              calendar={', '              calendar={'), /\[W12\]/],
   ['面板標題寫回 24 小時', (p) => p.replace('(formatPanelTime(value, panelFormat, getDateTimeFormatter) ?? timePartsToString(value, showSeconds))', 'timePartsToString(value, showSeconds)'), /\[W13\]/],
   ['面板佔位寬寫死兩檔(不看上下午欄)', (p) => p.replace('const panelWidth = timeColumnsWidthClass(showSeconds, panelFormat.clock)', "const panelWidth = showSeconds ? 'w-60' : 'w-40'"), /\[W13\]/],
