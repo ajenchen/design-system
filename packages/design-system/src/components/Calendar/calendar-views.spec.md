@@ -221,5 +221,6 @@
 
 > 本節由 `scripts/gates/static/add-reciprocal-pointers.mjs` 自動維護,列出在 SSOT 語境下指向本 spec 的其他 spec。若要手動補充,寫在本節之前。
 
+- `action-bar.spec.md`
 - `calendar-decision-ledger.spec.md`
 - `calendar.spec.md`

@@ -494,7 +494,7 @@ Tabs anatomy 採 DS 標準結構:
 - **不選的兩種**:當時一顆都不剩(整排清空再填回來,例:重新載入)、選中的那一顆還沒載入。
 - **產品在自己的 effect 裡才改選別頁**:最後照產品的,但會先通知一次隔壁。要省掉那一次,在拿掉它的同一次更新裡改 `value`。
 - **焦點**:分頁被拿掉時焦點在它、它的 `inlineAction`(「⋯」、「✕」)、它的內容,或從這些地方開的浮層裡 → 接到下一顆分頁,沒有下一顆就上一顆(`../../../ds-canonical/references/keyboard-model-canonical.md`「鍵盤移除接力」);在別處 → 不搶。晚一點才拿掉(等伺服器回應)也一樣,產品不用自己叫 `focusAfterCollectionRemoval`;同一刻拿掉而且叫了,就照它的落點。
-- **前例**:React Aria 的 `useTabListState` 在選中的那一顆從清單裡不見時也自己選別的、不看焦點([@react-stately/tabs 3.8.0 原始碼](https://unpkg.com/@react-stately/tabs@3.8.0/src/useTabListState.ts)第 43–52 行,註解「Ensure a tab is always selected (in case no selected key was specified or if selected item was deleted from collection)」)。不同的兩點:它選第一個能用的,這裡選隔壁(跟焦點接到同一顆);它受控時不替產品選,這裡會通知。
+- **前例**:React Aria([Tabs](https://react-aria.adobe.com/Tabs))的 `useTabListState` 在選中的那一顆從清單裡不見時也自己選別的、不看焦點([@react-stately/tabs 3.8.0 原始碼](https://unpkg.com/@react-stately/tabs@3.8.0/src/useTabListState.ts)第 43–52 行,註解「Ensure a tab is always selected (in case no selected key was specified or if selected item was deleted from collection)」)。不同的兩點:它選第一個能用的,這裡選隔壁(跟焦點接到同一顆);它受控時不替產品選,這裡會通知。
 
 **驗證**:Tabs 元件**自身結構** axe 0 critical(nested-interactive + aria-required-children 皆已修,2026-07-18 實測);逐一 activate 每個 trigger 後,其 `aria-controls` 必解析到同 value 的已掛載 `TabsContent` panel。
 **非-Tabs-結構例外**:story 內 demo 內容的 color-contrast / DataTable 巢狀(appshell story)非 Tabs 元件 own,屬各自 owner;trigger ↔ panel 的 IDREF 完整性則是 Tabs composition contract,不得列為外部例外。
