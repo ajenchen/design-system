@@ -2,7 +2,7 @@
   "_meta": {
     "purpose": "a11y baseline-diff gate — 現存 violation 與對比判不出的字(incomplete)快照;gate 只 fail 新增/增量(regression)。重建:npm run a11y:check -- --baseline-write(需先 build-storybook)",
     "generatedAt": "2026-12-26T07:26:19.895Z",
-    "stories": 1066,
+    "stories": 1070,
     "storyIds": [
       "apps-template-all-ds-components-portal--import-smoke",
       "apps-template-appshell-dashboard--default",
@@ -121,6 +121,8 @@
       "design-system-components-badge-設計規格--overview",
       "design-system-components-breadcrumb-展示--default",
       "design-system-components-breadcrumb-展示--integrate-router-link-auto-collapse",
+      "design-system-components-breadcrumb-展示--interactive-ellipsis",
+      "design-system-components-breadcrumb-展示--long-names",
       "design-system-components-breadcrumb-設計原則--usage-guidance",
       "design-system-components-breadcrumb-設計規格--accessibility",
       "design-system-components-breadcrumb-設計規格--color-matrix",
@@ -684,6 +686,7 @@
       "design-system-components-radiogroup-展示--modes",
       "design-system-components-radiogroup-展示--state-contract",
       "design-system-components-radiogroup-展示--vertical-group",
+      "design-system-components-radiogroup-展示--with-avatar",
       "design-system-components-radiogroup-設計原則--usage-guidance",
       "design-system-components-radiogroup-設計規格--accessibility",
       "design-system-components-radiogroup-設計規格--color-matrix",
@@ -956,6 +959,7 @@
       "design-system-internal-command-設計原則--usage-guidance",
       "design-system-internal-command-設計規格--accessibility",
       "design-system-internal-command-設計規格--overview",
+      "design-system-internal-dategrid-展示--inline",
       "design-system-internal-dategrid-展示--range",
       "design-system-internal-dategrid-展示--single",
       "design-system-internal-dategrid-設計原則--locale-rule",
@@ -1071,7 +1075,7 @@
       "design-system-tokens-uisize--overview",
       "design-system-tokens-uisize--product-alignment"
     ],
-    "storyIdsSha256": "3bdd35b532e747dd10f821e44d79f6dcd03300fe079c72efda90f3c04eb09843",
+    "storyIdsSha256": "48cd19577e24e1e46bb0284a15fbe1da89881c2e2173399f11e156b1e1aac72e",
     "fingerprints": 266,
     "linuxOnly": {
       "design-system-components-calendar-展示--team-week-view|color-contrast": "週檢視「宏達工業電話」事件方塊(data-calendar-event-id=w10)裡的時間字 <span data-calendar-time class=\"ms-[var(--calendar-gap)]\">上午9:30</span>:前景 #c36100(orange-7)/ 背景 #fff3e7(orange-1)/ 對比 3.82、14px normal —— 與同一則已登記的 6 個節點同一類(CAL154 登記的 U10:淺色淡底 + 第 7 階字;同一個方塊的外層字「宏達工業電話上午9:30」已是其中一個)。macOS 本機 axe 只計外層、不另計這個內層 span,Linux(CI)另計 —— 只有 Linux 量得到(原因推測是字寬,未在本機重現)。值 7 = dd6a92e4 的 CI 實測(run 46197925071,a11y 閘逐節點印出 7 個:黃 1、橙 4、綠 2,全是這一類)",
@@ -1649,6 +1653,7 @@
     "design-system-components-timepicker-設計規格--overview|color-contrast|shortTextContent": 3,
     "design-system-components-toast-展示--live-region-contract|color-contrast|bgOverlap": 2,
     "design-system-components-treeview-設計規格--accessibility|color-contrast|nonBmp": 4,
+    "design-system-internal-dategrid-展示--inline|color-contrast|shortTextContent": 1,
     "design-system-internal-dategrid-展示--range|color-contrast|pseudoContent": 14,
     "design-system-internal-dategrid-展示--single|color-contrast|shortTextContent": 1,
     "design-system-internal-dategrid-設計原則--locale-rule|color-contrast|shortTextContent": 3,
