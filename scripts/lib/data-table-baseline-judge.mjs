@@ -11,6 +11,7 @@
 /** @typedef {{ key: string, change: string, reason: string, measured?: Measured, evidence?: {base: string, candidate: string} }} Declaration */
 /** @typedef {{ attr: 'class' | 'style', pattern: string, replacement: string, moved?: 'to-parent', seenIn?: string, seenOn?: 'ci', change: string, reason: string }} Rewrite */
 /** @typedef {{ selector: string, seenIn?: string, change: string, reason: string }} AddedElement */
+/** @typedef {{ child: string, wrapper: string, seenIn?: string, change: string, reason: string }} UnwrappedElement */
 
 const ENTRY_KEYS = ['change', 'key', 'reason']
 
@@ -179,6 +180,46 @@ export function parseAdded(doc, label) {
 export function activeAdded(candidate, base) {
   const old = new Set((base ?? []).map((a) => `${a.selector}\u0000${a.change}`))
   return candidate.filter((a) => !old.has(`${a.selector}\u0000${a.change}`))
+}
+
+const UNWRAPPED_KEYS = ['change', 'child', 'reason', 'wrapper']
+
+/**
+ * 讀清單檔的 `unwrapped`(選填):**基準有、候選拿掉的空外層**(2026-12-28,BL-1418:每一列外面少一層)。
+ * 為什麼要有:跟 `added` 同一個理由,只是反過來 —— 少一層,後面每一個元素都錯開,每一張表都變成「有變」;逐則宣告等於整支不看。
+ * 比之前把基準的那一層拿掉,它的 style 原封不動接到裡面那一個的前面再逐字比,所以候選沒把位置搬過去、搬完數字不一樣,照樣算有變。
+ * `child` = 裡面那一個(一個 data 屬性);`wrapper` = 外層自己的 class,整串認(`^…$`)。拿掉的只能是空外層:`role="presentation"`、
+ * 裡面只有那一個元素、沒有自己的字、位置大小跟裡面那一個完全相同。量的時候逐個驗,不符的照樣排進去比(= 有變)。取差與過期規則同寫法替換。
+ * @param {unknown} doc
+ * @param {string} label
+ * @returns {UnwrappedElement[]}
+ */
+export function parseUnwrapped(doc, label) {
+  const list = doc && typeof doc === 'object' && !Array.isArray(doc) ? doc.unwrapped : undefined
+  if (list === undefined) return []
+  if (!Array.isArray(list)) throw new Error(`${label}:unwrapped 要是陣列`)
+  return list.map((entry, i) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`${label}:unwrapped[${i}] 要是物件`)
+    const keys = Object.keys(entry).sort()
+    if (JSON.stringify(keys.filter((k) => k !== 'seenIn')) !== JSON.stringify(UNWRAPPED_KEYS)) throw new Error(`${label}:unwrapped[${i}] 的欄位要正好是 ${UNWRAPPED_KEYS.join(' / ')}(可加 seenIn;收到 ${keys.join(' / ')})`)
+    for (const k of UNWRAPPED_KEYS) if (typeof entry[k] !== 'string' || entry[k].trim() === '') throw new Error(`${label}:unwrapped[${i}].${k} 要是非空字串`)
+    if (!/^\[data-[a-z0-9-]+\]$/.test(entry.child)) throw new Error(`${label}:unwrapped[${i}].child 只能是一個 data 屬性,指名到那一種元素`)
+    if (!/^\^.*\$$/.test(entry.wrapper)) throw new Error(`${label}:unwrapped[${i}].wrapper 要從 ^ 到 $,認整串 class`)
+    try { new RegExp(entry.wrapper) } catch (error) { throw new Error(`${label}:unwrapped[${i}].wrapper 不是合法的正規式(${error.message})`) }
+    return { ...entry }
+  })
+}
+
+/**
+ * 這一次生效的「拿掉的空外層」= 候選有、基準沒有的(以 child + wrapper + change 認)。
+ * @param {UnwrappedElement[]} candidate
+ * @param {UnwrappedElement[] | null} base
+ * @returns {UnwrappedElement[]}
+ */
+export function activeUnwrapped(candidate, base) {
+  const id = (u) => [u.child, u.wrapper, u.change].join('\u0000')
+  const old = new Set((base ?? []).map(id))
+  return candidate.filter((u) => !old.has(id(u)))
 }
 
 /**

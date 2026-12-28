@@ -5111,6 +5111,10 @@
    "kind": "record",
    "why": "DataTable 像素基準的改寫紀錄,不是欠債名單"
   },
+  "scripts/data/data-table-baseline-declared.json#unwrapped": {
+   "kind": "record",
+   "why": "DataTable 像素基準對位置時從基準拿掉的空外層,不是欠債名單"
+  },
   "scripts/data/exemption-expiry-baseline.json#byKind": {
    "kind": "record",
    "why": "這次掃到的分類計數(由檢查算出),不是另一份名單"

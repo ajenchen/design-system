@@ -14,9 +14,13 @@
  * 宣告清單 = scripts/data/data-table-baseline-declared.json(預設空);每一個會改畫面的 commit 連同理由一起加筆數:
  *   { "schemaVersion": 1, "entries": [ { "key": "<組>|<範例 id 或夾具標籤>", "change": "<哪一件,例:BL-168 (1)>", "reason": "<為什麼會變、變多少>", "measured": { … } } ],
  *     "rewrites": [ { "attr": "class" | "style", "pattern": "<正規式>", "replacement": "<基準的寫法>", "change": "…", "reason": "…" } ],
- *     "added": [ { "selector": "[data-…]" | "[aria-hidden].<class>", "change": "…", "reason": "…" } ] }
+ *     "added": [ { "selector": "[data-…]" | "[aria-hidden].<class>", "change": "…", "reason": "…" } ],
+ *     "unwrapped": [ { "child": "[data-…]", "wrapper": "^<外層整串 class 的正規式>$", "change": "…", "reason": "…" } ] }
  * rewrites(選填,2026-12-04)= 寫法換了、畫面不變的機械式替換:比 class / style 前先套在候選那一邊(加 "moved": "to-parent" = 那一段
- * 原封不動搬到爸爸身上,把基準的也搬過去再逐字比);added(選填,2026-12-26)= 候選新加、看不見的裝飾元素,對位置之前先略過,後面的元素才不會全部錯開一格。
+ * 原封不動搬到爸爸身上,把基準的也搬過去再逐字比);added(選填,2026-12-26)= 候選新加、看不見的裝飾元素,對位置之前先略過,後面的元素才不會全部錯開一格;
+ * unwrapped(選填,2026-12-28)= 反過來,候選拿掉的空外層:基準那一層先拿掉、它的 style 接到裡面那一個身上再逐字比。
+ * 這不是放寬:只認登記的那一種(整串 class、裡面只有那一個、沒有自己的字、位置大小完全相同),樣式沒搬過去、差 1px、多拿掉一層都照樣有變
+ * (對照組 ⑪–⑲),其他每一個元素與截圖照比。不登記的話每一張表都變成「有變」,只能逐則宣告,那幾則之後真的改壞反而看不到。
  * 每一條都寫 seenIn = 一定套得到它的那一則的鍵:CI 分六片跑,輪到那一則的那一片判得出「沒套到」(BL-1402);
  * 要 CI 的字型才套得到的再加 "seenOn": "ci"(別台印出來不判)。
  * measured = 那一則量到的數字(元素、位置、class、style 各幾筆不同,像素在哪一塊以內),跟這一次量到的不同就紅(BL-1403);照輸出目錄的
@@ -89,7 +93,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, MISSING_BUILD_MARKER, launchBrowser, openStory, prepareStableScreenshot, requireFreshStorybookBuild, untilSettled } from '../lib/launch-browser.mjs'
 import { installShiftedDate } from '../lib/shifted-date.mjs'
-import { activeAdded, activeDeclarations, activeRewrites, judgeBaselineRun, parseAdded, parseDeclarations, readExpectedChanges, parseRewrites, measuredOf, resolveBaseBuild } from '../lib/data-table-baseline-judge.mjs'
+import { activeAdded, activeDeclarations, activeRewrites, activeUnwrapped, judgeBaselineRun, parseAdded, parseDeclarations, readExpectedChanges, parseRewrites, parseUnwrapped, measuredOf, resolveBaseBuild } from '../lib/data-table-baseline-judge.mjs'
 import { printSelftestLine } from '../lib/gate-selftest-meta.mjs'
 import { inGitHubActions } from '../lib/visual-audit-annotations.mjs'
 import { splitNulPaths } from '../lib/git-nul-paths.mjs'
@@ -124,6 +128,8 @@ const REWRITES = { class: CLASS_MAP.map(([re, to]) => ({ re, to, id: null, hits:
 const MOVES = { class: [], style: [] }
 /** 候選新加的裝飾元素(added):對位置之前先略過 */
 let ADDED = []
+/** 候選拿掉的空外層(unwrapped):基準那一邊先拿掉那一層,它的 style 接到裡面那一個的前面 */
+let UNWRAPPED = []
 const DECLARED_FILE = 'scripts/data/data-table-baseline-declared.json'
 const evidenceOption = arg('require-evidence')
 if (evidenceOption !== null && evidenceOption !== true) {
@@ -156,12 +162,12 @@ function loadDeclared() {
   if (arg('expect')) {
     try {
       const doc = JSON.parse(readFileSync(resolve(arg('expect')), 'utf8'))
-      return { declared: readExpectedChanges(doc), rewrites: [], added: [] }
+      return { declared: readExpectedChanges(doc), rewrites: [], added: [], unwrapped: [] }
     } catch (error) { return fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}: --expect ${error.message}`) }
   }
   const file = resolve(arg('declared') ?? join(ROOT, DECLARED_FILE))
-  let candidate; let candidateRewrites; let candidateAdded
-  try { const doc = JSON.parse(readFileSync(file, 'utf8')); candidate = parseDeclarations(doc, file); candidateRewrites = parseRewrites(doc, file); candidateAdded = parseAdded(doc, file) } catch (error) { return fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:宣告清單讀不懂 —— ${error.message}`) }
+  let candidate; let candidateRewrites; let candidateAdded; let candidateUnwrapped
+  try { const doc = JSON.parse(readFileSync(file, 'utf8')); candidate = parseDeclarations(doc, file); candidateRewrites = parseRewrites(doc, file); candidateAdded = parseAdded(doc, file); candidateUnwrapped = parseUnwrapped(doc, file) } catch (error) { return fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:宣告清單讀不懂 —— ${error.message}`) }
   const baseRef = arg('declared-base') ?? mergeBase()
   // 基準那一份跟著改名走(lib/git-path-at-rev.mjs):BL-315 把清單從 scripts/ 搬進 scripts/data/,合併基底還在舊路徑 ——
   // 用新路徑讀不到就當「基準沒有這個檔 = 全部生效」,兩筆舊宣告同時生效、六片全紅(M37:搬走了 ≠ 新增)。
@@ -169,9 +175,9 @@ function loadDeclared() {
   let baseShown = null
   try { baseShown = readFileAtRev(baseRef, DECLARED_FILE, { root: ROOT }) } catch (error) { return fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:讀不到 ${baseRef} 那一份宣告清單 —— ${error.message}`) }
   const baseLabel = baseShown ? `${baseRef}:${baseShown.path}` : null
-  let base = null; let baseRewrites = null; let baseAdded = null
-  try { if (baseShown) { const doc = JSON.parse(baseShown.text); base = parseDeclarations(doc, baseLabel); baseRewrites = parseRewrites(doc, baseLabel); baseAdded = parseAdded(doc, baseLabel) } } catch (error) { return fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:基準那一份宣告清單讀不懂 —— ${error.message}`) }
-  try { return { declared: activeDeclarations(candidate, base), rewrites: activeRewrites(candidateRewrites, baseRewrites), added: activeAdded(candidateAdded, baseAdded) } } catch (error) { return fail(1, `✗ ${error.message}`) }
+  let base = null; let baseRewrites = null; let baseAdded = null; let baseUnwrapped = null
+  try { if (baseShown) { const doc = JSON.parse(baseShown.text); base = parseDeclarations(doc, baseLabel); baseRewrites = parseRewrites(doc, baseLabel); baseAdded = parseAdded(doc, baseLabel); baseUnwrapped = parseUnwrapped(doc, baseLabel) } } catch (error) { return fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}:基準那一份宣告清單讀不懂 —— ${error.message}`) }
+  try { return { declared: activeDeclarations(candidate, base), rewrites: activeRewrites(candidateRewrites, baseRewrites), added: activeAdded(candidateAdded, baseAdded), unwrapped: activeUnwrapped(candidateUnwrapped, baseUnwrapped) } } catch (error) { return fail(1, `✗ ${error.message}`) }
 }
 function changedStoryFiles() {
   try { return new Set(splitNulPaths(git('diff', '--name-only', '-z', mergeBase(), '--', '*.stories.tsx')).map((p) => `./${p}`)) } catch { return new Set() }
@@ -198,6 +204,7 @@ if (SELFTEST) {
   const W = (change = 'BL-168 (1)') => ({ attr: 'style', pattern: 'padding-top: x;', replacement: 'padding-block: x;', change, reason: '寫法換了、畫面不變' })
   const V = () => ({ attr: 'style', pattern: '^max-height: [^;]+;', replacement: '', moved: 'to-parent', change: 'BL-1237', reason: '上限搬到外面那一層' })
   const N = (change = 'BL-1209') => ({ selector: '[data-x]', change, reason: '新加的裝飾,不佔位' })
+  const U = (change = 'BL-1418') => ({ child: '[data-x]', wrapper: '^w-full$', change, reason: '少一層空外層' })
   const R = (key, status) => ({ key, status })
   const evidence = { base: '1'.repeat(64), candidate: '2'.repeat(64) }
   const expected = { changed: ['s|a'], evidence: { 's|a': evidence } }
@@ -248,7 +255,7 @@ if (SELFTEST) {
       && [{ geo: undefined }, { geo: -1 }, { pixels: 5 }, { pixels: { within: [1, 2, 3] } }].every((m) => throwsOf(() => parseDeclarations({ schemaVersion: 1, entries: [{ ...D('s|a'), measured: JSON.parse(JSON.stringify({ elements: '9', geo: 1, class: 2, style: 0, pixels: 0, ...m })) }] }, 't')))],
     ['清單檔理由空白 → 丟例外', throwsOf(() => parseDeclarations({ schemaVersion: 1, entries: [D('s|a', 'BL-168 (1)', ' ')] }, 't'))],
     ['清單檔沒有 schemaVersion → 丟例外', throwsOf(() => parseDeclarations({ entries: [] }, 't'))],
-    ['repo 裡的清單檔讀得懂', !throwsOf(() => { const doc = JSON.parse(readFileSync(join(ROOT, DECLARED_FILE), 'utf8')); parseDeclarations(doc, DECLARED_FILE); parseRewrites(doc, DECLARED_FILE); parseAdded(doc, DECLARED_FILE) })],
+    ['repo 裡的清單檔讀得懂', !throwsOf(() => { const doc = JSON.parse(readFileSync(join(ROOT, DECLARED_FILE), 'utf8')); parseDeclarations(doc, DECLARED_FILE); parseRewrites(doc, DECLARED_FILE); parseAdded(doc, DECLARED_FILE); parseUnwrapped(doc, DECLARED_FILE) })],
     // 寫法替換(rewrites)
     ['替換的 attr 不是 class / style → 丟例外', throwsOf(() => parseRewrites({ rewrites: [{ ...W(), attr: 'id' }] }, 't'))],
     ['替換的正規式寫錯 → 丟例外', throwsOf(() => parseRewrites({ rewrites: [{ ...W(), pattern: '(' }] }, 't'))],
@@ -262,6 +269,10 @@ if (SELFTEST) {
     ['新元素只認一個 data 屬性、或 [aria-hidden] 加一個 class:寫 div、*、只寫 class → 丟例外', ['div', '*', '[data-a] *', '.x', '[aria-hidden]', '[aria-hidden].x *'].every((selector) => throwsOf(() => parseAdded({ added: [{ ...N(), selector }] }, 't')))],
     ['新元素少理由 → 丟例外', throwsOf(() => parseAdded({ added: [{ ...N(), reason: ' ' }] }, 't'))],
     ['基準已有同一種新元素 → 不生效;換一件改動 → 生效', activeAdded([N(), N('BL-201')], [N()]).map((a) => a.change).join() === 'BL-201'],
+    // 拿掉的空外層(unwrapped)
+    ['沒有 unwrapped → 空', parseUnwrapped({ schemaVersion: 1, entries: [] }, 't').length === 0],
+    ['拿掉的外層:裡面那一個不是一個 data 屬性、class 沒認整串、正規式寫錯、少理由 → 丟例外', [{ child: 'div' }, { child: '[data-a] *' }, { wrapper: 'w-full' }, { wrapper: '^w-full' }, { wrapper: '^($' }, { reason: ' ' }].every((bad) => throwsOf(() => parseUnwrapped({ unwrapped: [{ ...U(), ...bad }] }, 't')))],
+    ['基準已有同一種拿掉的外層 → 不生效;換一件改動 → 生效', activeUnwrapped([U(), U('BL-201')], [U()]).map((u) => u.change).join() === 'BL-201'],
   ]
   // 寫法替換寫的那一則(seenIn);這一片 = s|a,全部 = s|a + s|b
   const seen = (seenIn, applied = [], fullScope = true, more = {}) => ({ planned: ['s|a'], universe: ['s|a', 's|b'], results: [{ ...R('s|a', 'same'), applied }], declared: new Set(), fullScope, rewrites: [{ id: 'w', seenIn, seenOn: 'ci' in more ? 'ci' : undefined }], ...more })
@@ -500,9 +511,17 @@ async function cleanSlate() {
   await cdp.send('Storage.clearDataForOrigin', { origin: server.origin, storageTypes: 'all' })
 }
 
-// 頁面端:每個元素的幾何(到 0.01px)、class、style;幾張表、幾列資料列。`skip` = 候選新加的裝飾元素(added),不進清單、各記幾個
-const signature = (skip) => page.evaluate((skip) => {
-  const geo = []; const cls = []; const sty = []; const up = []; const at = new Map(); const skipped = skip.map(() => 0)
+// 頁面端:每個元素的幾何(到 0.01px)、class、style;幾張表、幾列資料列。`skip` = 候選新加的裝飾元素(added),不進清單、各記幾個;
+// `drop` = 候選拿掉的空外層(unwrapped),量基準那一邊時不進清單、各記幾個,style 接到裡面那一個的前面
+const signature = (skip, drop) => page.evaluate(([skip, drop]) => {
+  const geo = []; const cls = []; const sty = []; const up = []; const at = new Map(); const skipped = skip.map(() => 0); const dropped = drop.map(() => 0); const carried = new Map()
+  /** 空外層:只管擺放、裡面只有那一個、沒有自己的字、位置大小跟裡面那一個相同;少一條就照樣排進去比 */
+  const isShell = (el, { child, wrapper }) => {
+    const kid = el.firstElementChild
+    if (el.getAttribute('role') !== 'presentation' || el.childElementCount !== 1 || !kid.matches(child) || !new RegExp(wrapper).test(el.getAttribute('class') ?? '')) return false
+    const [a, b] = [el, kid].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => v.toFixed(2)).join() })
+    return a === b && ![...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
+  }
   /** 新加的裝飾:對讀屏藏起來、裡面沒有東西、不佔位、同一個爸爸底下只有一個;少一條就照樣排進去比 */
   const isDecor = (el, selector) => {
     const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); const px = (v) => Number.parseFloat(v) || 0
@@ -514,16 +533,18 @@ const signature = (skip) => page.evaluate((skip) => {
     for (let el = root; el; el = walker.nextNode()) {
       const extra = skip.findIndex((selector) => el.matches(selector) && isDecor(el, selector))
       if (extra >= 0) { skipped[extra] += 1; continue }
+      const shell = drop.findIndex((d) => isShell(el, d))
+      if (shell >= 0) { dropped[shell] += 1; at.set(el, at.get(el.parentElement) ?? -1); carried.set(el.firstElementChild, el.getAttribute('style') ?? ''); continue }
       at.set(el, geo.length)
       up.push(at.get(el.parentElement) ?? -1)
       const r = el.getBoundingClientRect()
       geo.push(`${el.tagName}|${el.getAttribute('role') ?? ''}|${r.x.toFixed(2)},${r.y.toFixed(2)},${r.width.toFixed(2)},${r.height.toFixed(2)}`)
       cls.push(el.getAttribute('class') ?? '')
-      sty.push(el.getAttribute('style') ?? '')
+      sty.push(`${carried.get(el) ?? ''} ${el.getAttribute('style') ?? ''}`.trim())
     }
   }
-  return { geo, cls, sty, up, skipped, tables: document.querySelectorAll('[data-data-table-outer]').length, dataRows: document.querySelectorAll('[data-data-table-outer] [role="row"][data-row-index]').length }
-}, skip)
+  return { geo, cls, sty, up, skipped, dropped, tables: document.querySelectorAll('[data-data-table-outer]').length, dataRows: document.querySelectorAll('[data-data-table-outer] [role="row"][data-row-index]').length }
+}, [skip, drop])
 /** 開這一則(edit 組多一個點擊),回傳畫面上有幾張表。只開不拍:沒有表格的範例到這裡為止,不必走截圖前的穩定步驟 */
 async function open(side, it, inject) {
   await cleanSlate()
@@ -557,22 +578,22 @@ async function open(side, it, inject) {
   return page.evaluate(() => document.querySelectorAll('[data-data-table-outer]').length)
 }
 /** 對「現在開著的這一頁」取幾何簽章與整頁截圖 */
-async function capture(it, skip = []) {
+async function capture(it, { skip = [], drop = [] } = {}) {
   // 先把無限動畫停在第 0 毫秒、等靜止,再取幾何與截圖(轉圈圖示的相位不進簽章)
   await prepareStableScreenshot(page, { label: it.key })
-  const sig = await signature(skip)
+  const sig = await signature(skip, drop)
   const png = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' })
   return { sig, png }
 }
-async function load(side, it, inject, skip = []) {
+async function load(side, it, inject, lists) {
   await open(side, it, inject)
-  return capture(it, skip)
+  return capture(it, lists)
 }
 // Hash the measured geometry and decoded pixels. Ignore PNG metadata and reuse the decoded buffers.
 function evidenceFor(key, a, b) {
   const digest = side => {
     const image = side.image ?? PNG.sync.read(side.png)
-    return createHash('sha256').update(JSON.stringify([key, image.width, image.height, { ...side.sig, up: undefined, skipped: undefined }])).update(image.data).digest('hex')
+    return createHash('sha256').update(JSON.stringify([key, image.width, image.height, { ...side.sig, up: undefined, skipped: undefined, dropped: undefined }])).update(image.data).digest('hex')
   }
   return { base: digest(a), candidate: digest(b) }
 }
@@ -611,8 +632,8 @@ function moveUp(list, values, up) {
 }
 
 /** 比一則。回傳 { key, status: 'same' | 'changed' | 'no-table', … };開不了 / 量不到 → 丟例外(呼叫端重開瀏覽器再試一次) */
-async function compareOne(sideA, sideB, it, { injectB = null } = {}) {
-  const tablesA = await open(sideA, it, null)
+async function compareOne(sideA, sideB, it, { injectA = null, injectB = null } = {}) {
+  const tablesA = await open(sideA, it, injectA)
   if (!it.forced && tablesA === 0) {
     // 基準沒有表格:候選有才算(新加的表格 = 有變),兩邊都沒有就略過
     const tablesB = await open(sideB, it, null)
@@ -621,9 +642,10 @@ async function compareOne(sideA, sideB, it, { injectB = null } = {}) {
     const a0 = await load(sideA, it, null)
     return { key: it.key, status: 'changed', tables: `0 → ${tablesB}`, note: '候選多了表格', evidence: evidenceFor(it.key, a0, b0), shots: { a: a0.png, b: b0.png } }
   }
-  const a = await capture(it)
-  const b = await load(sideB, it, injectB, ADDED.map((n) => n.selector))
+  const a = await capture(it, { drop: UNWRAPPED.map(({ child, wrapper }) => ({ child, wrapper })) })
+  const b = await load(sideB, it, injectB, { skip: ADDED.map((n) => n.selector) })
   ADDED.forEach((n, i) => { n.hits += b.sig.skipped[i] })
+  UNWRAPPED.forEach((u, i) => { u.hits += a.sig.dropped[i] })
   const n = Math.min(a.sig.geo.length, b.sig.geo.length)
   const geo = []; const cls = []; const sty = []; const was = { cls: moveUp(MOVES.class, a.sig.cls, a.sig.up), sty: moveUp(MOVES.style, a.sig.sty, a.sig.up) }
   for (let i = 0; i < n; i++) {
@@ -632,7 +654,9 @@ async function compareOne(sideA, sideB, it, { injectB = null } = {}) {
     if (was.sty[i] !== mapAttr(REWRITES.style, b.sig.sty[i])) sty.push(`#${i} «${a.sig.sty[i].slice(0, 120)}» → «${b.sig.sty[i].slice(0, 120)}»`)
   }
   const px = pixelDiff(a, b)
-  const elements = a.sig.geo.length === b.sig.geo.length ? a.sig.geo.length : `${a.sig.geo.length} → ${b.sig.geo.length}`
+  // 元素數:基準照頁面上真的有幾個;候選把登記過的那幾層補回去算 —— 別件宣告記的數字才不會因為這一件全部要重抄
+  const shells = a.sig.dropped.reduce((sum, count) => sum + count, 0)
+  const elements = a.sig.geo.length === b.sig.geo.length ? a.sig.geo.length + shells : `${a.sig.geo.length + shells} → ${b.sig.geo.length + shells}`
   const changed = geo.length > 0 || cls.length > 0 || sty.length > 0 || px.diff !== 0 || a.sig.geo.length !== b.sig.geo.length
   return {
     key: it.key, status: changed ? 'changed' : 'same', tables: a.sig.tables, dataRows: a.sig.dataRows, elements,
@@ -643,7 +667,7 @@ async function compareOne(sideA, sideB, it, { injectB = null } = {}) {
   }
 }
 /** 生效的寫法替換與新元素(有 id 的) */
-const registered = () => [...REWRITES.class, ...REWRITES.style, ...MOVES.class, ...MOVES.style, ...ADDED].filter((w) => w.id)
+const registered = () => [...REWRITES.class, ...REWRITES.style, ...MOVES.class, ...MOVES.style, ...ADDED, ...UNWRAPPED].filter((w) => w.id)
 async function compareWithRetry(sideA, sideB, it, options) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const before = new Map(registered().map((w) => [w.id, w.hits]))
@@ -684,12 +708,18 @@ if (SELF_CHECK) {
     return { changed, errors: errors.length }
   }
   const aa = await run('① 同一份建置自己比自己(應 0 則有變)', sb, null)
-  const plus1 = await run('② 候選注入「每列 +1px」(應每一則都有變)', sb, '[data-data-table-outer] [role="row"][data-row-index]{margin-bottom:1px!important}')
+  // 列自己長高 1px,不用外距:虛擬捲動的列自己絕對定位,外距推不動任何東西(2026-12-28,BL-1418)
+  const plus1 = await run('② 候選注入「每列 +1px」(應每一則都有變)', sb, '[data-data-table-outer] [role="row"][data-row-index]{box-sizing:content-box!important;padding-bottom:1px!important}')
   const half = await run('③ 候選注入「格子內容下移 0.5px」(應每一則都有變)', sb, '[data-data-table-outer] [role="row"][data-row-index] > *{transform:translateY(0.5px)}')
-  // 「對位置」的兩種登記(added、moved):登記的那一種剛好對得起來,少符合一條就照樣有變。各拿一則量
+  // 「對位置」的三種登記(added、moved、unwrapped):登記的那一種剛好對得起來,少符合一條就照樣有變。各拿一則量
   const decor = (html) => new Function(`document.querySelector('[data-data-table-outer]').insertAdjacentHTML('afterbegin', ${JSON.stringify(html)})`)
   const cover = (less) => new Function(`const box = document.querySelector('[data-datatable-hscroll]'), up = box.parentElement, own = box.getAttribute('style'), [piece] = own.match(/--dt-cover-top: [^;]+;/)
     box.setAttribute('style', own.replace(piece, '').trim()); up.setAttribute('style', ((up.getAttribute('style') ?? '') + ' ' + piece.replace(/[\\d.]+/, (n) => n - ${less})).trim())`)
+  // 基準那一邊:每一列外面包一層空的(這一次的候選拿掉了它);`style` / `text` = 那一層多帶的東西
+  const ROWS = `document.querySelectorAll('[data-data-table-outer] [role="row"][data-row-index]')`
+  const shell = (style = '', text = '', layers = 1) => new Function(`for (const row of ${ROWS}) { let box = row; for (let i = 0; i < ${layers}; i++) { const inner = box; box = document.createElement('div'); box.setAttribute('role', 'presentation'); box.className = 'w-full'; if (${JSON.stringify(style)}) box.setAttribute('style', ${JSON.stringify(style)}); inner.replaceWith(box); box.append(inner) } box.append(${JSON.stringify(text)}) }`)
+  /** 候選那一邊:外層的那一段樣式寫在列自己身上 */
+  const onRow = (style) => new Function(`for (const row of ${ROWS}) row.setAttribute('style', (${JSON.stringify(style)} + ' ' + (row.getAttribute('style') ?? '')).trim())`)
   const HIDDEN = '<i aria-hidden="true" data-check-added="" style="position:absolute"></i>'
   const kinds = [
     ['④ 多一個裝飾元素、沒登記(應有變)', { inject: decor(HIDDEN) }, 1],
@@ -699,34 +729,45 @@ if (SELF_CHECK) {
     ['⑧ 登記了、但裡面有字(應有變)', { added: true, inject: decor(HIDDEN.replace('></i>', '>更多</i>')) }, 1],
     ['⑨ 一段樣式搬到爸爸身上、登記了(應 0)', { moved: true, inject: cover(0) }, 0],
     ['⑩ 搬過去的數字少 1px(應有變)', { moved: true, inject: cover(1) }, 1],
+    ['⑪ 少一層空外層、沒登記(應有變)', { injectA: shell() }, 1],
+    ['⑫ 少一層空外層、登記了(應 0)', { unwrapped: true, injectA: shell() }, 0],
+    ['⑬ 登記了、外層的樣式原封不動搬到裡面(應 0)', { unwrapped: true, injectA: shell('--check-top: 40px;'), inject: onRow('--check-top: 40px;') }, 0],
+    ['⑭ 登記了、但外層的樣式沒有搬到裡面(應有變)', { unwrapped: true, injectA: shell('--check-top: 40px;') }, 1],
+    ['⑮ 登記了、但搬過去的數字差 1px(應有變)', { unwrapped: true, injectA: shell('--check-top: 40px;'), inject: onRow('--check-top: 41px;') }, 1],
+    ['⑯ 登記了、但列的位置差 1px(應有變)', { unwrapped: true, injectA: shell('position: relative; top: 1px;'), inject: onRow('position: relative; top: 0px;') }, 1],
+    ['⑰ 登記了、但外層比裡面高 1px(應有變)', { unwrapped: true, injectA: shell('padding-bottom: 1px;') }, 1],
+    ['⑱ 登記了、但外層裡有自己的字(應有變)', { unwrapped: true, injectA: shell('', '更多') }, 1],
+    ['⑲ 登記了、但多拿掉一層(應有變)', { unwrapped: true, injectA: shell('', '', 2) }, 1],
   ]
   let kindsBad = 0
-  for (const [label, { added, moved, inject }, want] of kinds) {
+  for (const [label, { added, moved, unwrapped, inject, injectA }, want] of kinds) {
     ADDED = added ? [{ selector: '[data-check-added]', id: 'check', hits: 0 }] : []
     MOVES.style = moved ? [{ re: /--dt-cover-top: [^;]+;/, to: '', id: 'check', hits: 0 }] : []
-    const r = await compareWithRetry(sb, sb, sample[0], { injectB: inject })
+    UNWRAPPED = unwrapped ? [{ child: '[data-row-index]', wrapper: '^w-full$', id: 'check', hits: 0 }] : []
+    const r = await compareWithRetry(sb, sb, sample[0], { injectA, injectB: inject })
     const got = r.status === 'error' ? `量不到(${r.error})` : Number(r.status === 'changed')
     if (got !== want) kindsBad += 1
     console.log(`${got === want ? '✓' : '✗'} ${label}:${got}`)
   }
-  ADDED = []; MOVES.style = []
+  ADDED = []; MOVES.style = []; UNWRAPPED = []
   if (aa.errors || plus1.errors || half.errors) { console.error('✗ INSTRUMENT-FAIL:對照組有量不到的範例'); await finish(2) }
   const ok = aa.changed === 0 && plus1.changed === sample.length && half.changed === sample.length && kindsBad === 0
   console.log(ok ? `✅ 儀器對照組成立(${sample.length} 則)` : '✗ 儀器對照組不成立 —— 這支的結果不能當證據')
   await finish(ok ? 0 : 1)
 }
 
-const { declared, rewrites: declaredRewrites, added: declaredAdded } = loadDeclared()
+const { declared, rewrites: declaredRewrites, added: declaredAdded, unwrapped: declaredUnwrapped } = loadDeclared()
 const changesPath = join(OUT, 'changed.json')
 if (arg('expect') && resolve(arg('expect')) === changesPath) fail(2, `✗ ${INSTRUMENT_FAIL_MARKER}: --out 會覆蓋 --expect，請分開存放`)
 for (const w of declaredRewrites) (w.moved ? MOVES : REWRITES)[w.attr].push({ re: new RegExp(w.pattern, w.moved ? '' : 'g'), to: w.replacement, id: `${w.attr} /${w.pattern}/ → ${w.moved ? '搬到爸爸身上' : w.replacement}(${w.change})`, seenIn: w.seenIn, seenOn: w.seenOn, hits: 0 })
 ADDED = declaredAdded.map((n) => ({ selector: n.selector, id: `新元素 ${n.selector}(${n.change})`, seenIn: n.seenIn, hits: 0 }))
+UNWRAPPED = declaredUnwrapped.map((u) => ({ child: u.child, wrapper: u.wrapper, id: `拿掉的外層 ${u.child}(${u.change})`, seenIn: u.seenIn, hits: 0 }))
 const allItems = plan()
 const items = SHARD ? allItems.filter((_, i) => i % SHARD.n === SHARD.k) : allItems
 if (SHARD) console.log(`分片 ${SHARD.k}/${SHARD.n}:全部 ${allItems.length} 項裡這一片 ${items.length} 項`)
 if (items.length === 0) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:沒有任何要比的項目(--set / --only 把範圍篩空了)`); await finish(2) }
 mkdirSync(join(OUT, 'shots'), { recursive: true }); writeFileSync(join(OUT, 'result.jsonl'), '')
-console.log(`生效的宣告 ${declared.size} 則${declaredRewrites.length ? `、寫法替換 ${declaredRewrites.length} 條` : ''}${ADDED.length ? `、略過的新元素 ${ADDED.length} 種` : ''}${CHANGED_STORIES.size ? `;這次改過的範例檔 ${CHANGED_STORIES.size} 個併進候選` : ''}`)
+console.log(`生效的宣告 ${declared.size} 則${declaredRewrites.length ? `、寫法替換 ${declaredRewrites.length} 條` : ''}${ADDED.length ? `、略過的新元素 ${ADDED.length} 種` : ''}${UNWRAPPED.length ? `、拿掉的外層 ${UNWRAPPED.length} 種` : ''}${CHANGED_STORIES.size ? `;這次改過的範例檔 ${CHANGED_STORIES.size} 個併進候選` : ''}`)
 if (skippedChanged.size) console.log(`改過、但兩邊都載入不到表格程式的範例 ${skippedChanged.size} 則不開`)
 const totals = { planned: items.length, same: 0, changed: 0, noTable: 0, errors: 0 }
 const changed = new Map()

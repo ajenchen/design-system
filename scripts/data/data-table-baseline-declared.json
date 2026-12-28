@@ -2780,6 +2780,14 @@
       "seenIn": "edit|md|fixed|t_string",
       "change": "0.1.0-beta.168 BL-1450 改完變成不能改的那一格也畫得出焦點框",
       "reason": "資料表的格原本只有按得進編輯的才帶焦點框的 class;現在不是試算表模式的格都帶(data-table.tsx),改完一格變成不能改時,焦點留在那一格也看得到框(data-table.spec.md「編輯結束後焦點」)。沒有焦點時不畫,靜止畫面不變。只換沒有 cursor-pointer 的格;原本就帶焦點框的格都有 cursor-pointer,不受影響,少了照樣算有變"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(group/row flex )absolute left-0 w-full(?= items-)",
+      "replacement": "$1relative",
+      "seenIn": "stories|design-system-components-datatable-展示--row-auto-height",
+      "change": "0.1.0-beta.168 BL-1418 列自己定位,外面不另包一層",
+      "reason": "虛擬捲動的列原本由外層那個 div 絕對定位、列在裡面是 relative;現在列自己絕對定位(data-table.tsx)。位置寫在 style 的 top,由 unwrapped 那一條從外層接到列上逐字比,位置大小與截圖照比;不是虛擬捲動的列照舊 relative,不受影響"
     }
   ],
   "added": [
@@ -2788,6 +2796,15 @@
       "seenIn": "matrix|lg|fixed|lg|public",
       "change": "0.1.0-beta.168 BL-1209 右側固定欄底下墊一條同底色的",
       "reason": "右側固定欄那一整塊在縮放下有時少畫一個裝置像素,底下墊一條同底色的、露出來的就是它(data-table.tsx)。墊條對讀屏藏起來、裡面沒有東西、寬度用負的外距抵掉不佔位,表頭與表身各一條;略過它再對位置,其他元素與截圖照比"
+    }
+  ],
+  "unwrapped": [
+    {
+      "child": "[data-row-index]",
+      "wrapper": "^w-full(?: absolute left-0)?$",
+      "seenIn": "stories|design-system-components-datatable-展示--row-auto-height",
+      "change": "0.1.0-beta.168 BL-1418 列自己定位,外面不另包一層",
+      "reason": "每一列在每一區外面原本多包一層只管擺放的空 div,200 列、左右都釘的表就多 600 個元素;現在拿掉,列自己帶位置(data-table.tsx)。基準的那一層先拿掉、它的 style 接到列上再逐字比,其餘元素、位置大小與截圖照比"
     }
   ]
 }
