@@ -58,7 +58,7 @@
  *        對照組(外殼的地標焦點框平常看得見)量不到 = 紅,--selftest 車道也紅。
  *        S0h:放不下的分頁列(箭頭、⌄ 兩種)橫向滾 2 次,有任何一筆回主執行緒 → 紅;滾了沒動 = 儀器失效(紅);
  *        對照組(捲動區、箭頭各自拿掉那一層)任一個量不到 = 紅,--selftest 車道也紅。
- *        S0i:對話框、側板、選單、導覽卡、檢視器裡的捲動區(1 倍),手勢進行中把主執行緒卡住 0.6 秒,那段時間畫面一次都沒動 → 紅;沒得捲、最後沒捲到 = 儀器失效(紅);
+ *        S0i:對話框、側板、選單、導覽卡、檢視器裡的捲動區(1 倍;對話框與檢視器另加 1.25 倍),手勢進行中把主執行緒卡住 0.6 秒,那段時間畫面一次都沒動 → 紅;沒得捲、最後沒捲到 = 儀器失效(紅);
  *        對照組(拿掉捲動區那一層與底)還動得了 = 紅,--selftest 車道也紅。產品放進檢視器的捲動區被蓋上底色 → 紅;那一塊放不進去 = 儀器失效(紅);對照組(規則寫成檢視器裡全部)抓不到 = 紅,--selftest 車道也紅。
  *        S7:一列一列捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        對照組(每一步改骨架底的高度)量不到超標 = 紅,--selftest 車道也紅。
@@ -273,7 +273,7 @@ const hoverScrollStartProbe = async (page, frame, browser, { css = null } = {}) 
       begins += events.filter((e) => e.name === 'InputHandler::ScrollBegin').length
       mainHitTests += events.filter((e) => e.name === 'PostingHitTestToMainThread').length
     }
-    // 捲動盒自己要有不透明的純色底:透明底在一倍螢幕上不走合成器捲動,滾輪照樣要等主執行緒重畫(無頭瀏覽器看不到那一段,所以量決定它的輸入)
+    // 捲動盒自己要有不透明的純色底:透明底在螢幕倍率不到 1.5 時不走合成器捲動,滾輪照樣要等主執行緒重畫(無頭瀏覽器看不到那一段,所以量決定它的輸入)
     const ground = await frame.evaluate(() => {
       const box = document.querySelector('[data-datatable-hscroll]'), cs = getComputedStyle(box), c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
       c.fillStyle = cs.backgroundColor; c.fillRect(0, 0, 1, 1)
@@ -410,14 +410,14 @@ const rowScrollStart = async (page, browser, selector) => {
 
 // ── S0i 浮層裡的捲動區,頁面忙的時候照樣捲(overlay-surface.spec.md「Body overflow canonical」)──
 // 手勢先開始,再把主執行緒卡住,數卡住那段時間瀏覽器自己送出的畫面變了幾次。不看多快、只看有沒有:沒有自己一層時主執行緒一卡,一次都不會動。
-// 在 1 倍螢幕量:1.5 倍以上瀏覽器本來就給一層。對照組拿掉那一層,必須量到 0 次。
-// 第四格 = 視窗多高:壓到那一則的內容放不下;第五格 = 捲動區要先按哪一顆才出現(檢視器的資訊欄)
+// 倍率不到 1.5 才需要:1.5 倍以上瀏覽器本來就給一層。五種都量 1 倍;兩種做法(自己一層、不透明的底)各挑一種再量 1.25 倍(Windows 的 125%)。對照組拿掉那一層,必須量到 0 次。
+// 第四格 = 視窗多高:壓到那一則的內容放不下;第五格 = 捲動區要先按哪一顆才出現(檢視器的資訊欄);第六格 = 量哪幾種倍率(沒寫 = 1)
 const OVERLAY_STORIES = [
-  ['對話框', 'design-system-components-dialog-展示--long-content-open', '[data-dialog-body] > [data-radix-scroll-area-viewport]', 420],
+  ['對話框', 'design-system-components-dialog-展示--long-content-open', '[data-dialog-body] > [data-radix-scroll-area-viewport]', 420, null, [1, 1.25]],
   ['側板', 'design-system-components-sheet-展示--open-snapshot', '[data-sheet-body] > [data-radix-scroll-area-viewport]', 240],
   ['選單', 'design-system-components-dropdownmenu-展示--open-snapshot', '[role="menu"] [data-radix-scroll-area-viewport]', 140],
   ['導覽卡', 'design-system-components-coachmark-展示--long-content', '[data-coachmark-content] > [data-radix-scroll-area-viewport]', 420],
-  ['檢視器', 'design-system-components-fileviewer-展示--open-snapshot', '[data-file-scroll] > [data-radix-scroll-area-viewport]', 460, '[data-file-viewer] button[aria-label*="資訊"]'],
+  ['檢視器', 'design-system-components-fileviewer-展示--open-snapshot', '[data-file-scroll] > [data-radix-scroll-area-viewport]', 460, '[data-file-viewer] button[aria-label*="資訊"]', [1, 1.25]],
 ]
 // 產品放進檢視器的捲動區(檔案內容由產品註冊的元件畫;範例沒有這種,量的時候放一塊進去):底色是產品的,規則不准碰
 const PRODUCT_IN_VIEWER = 'design-system-components-fileviewer-展示--open-snapshot'
@@ -1126,7 +1126,7 @@ try {
         if (!ctrlOk) { failed++; controlBad++ }
         const solid = (g) => g.alpha === 255 && g.image === 'none'
         if (!solid(real.ground)) failed++
-        console.log(`${solid(real.ground) ? '✓' : '✗'} S0b 捲動盒自己有不透明的純色底:${real.ground.color}、背景圖 ${real.ground.image}(透明或漸層 = 一倍螢幕上每格滾輪都要等主執行緒重畫)`)
+        console.log(`${solid(real.ground) ? '✓' : '✗'} S0b 捲動盒自己有不透明的純色底:${real.ground.color}、背景圖 ${real.ground.image}(透明或漸層 = 螢幕倍率不到 1.5 時每格滾輪都要等主執行緒重畫)`)
         const bare = await hoverScrollStartProbe(page, frame, browser, { css: '[data-datatable-hscroll]{background:none !important}' })
         const bareOk = !bare.error && !solid(bare.ground)
         console.log(`${bareOk ? '✓' : '✗'} S0b 對照組(拿掉捲動盒的底):判定${bareOk ? '抓得到' : '抓不到'}`)
@@ -1218,7 +1218,7 @@ try {
           const real = await pageScrollStart(page, scaled, at)
           if (!real.measured) { instrument('S0e', `:螢幕倍率 ${scale}、${state}、${at.name}:滾了 2 次,動了 ${real.moved} 次、追蹤裡的捲動開始 ${real.begins} 次`); continue }
           const ok = real.mainHitTests === 0
-          if (!judgedAt(scale, at.name)) { console.log(`   S0e 螢幕倍率 ${scale}、${state}、${at.name}:回主執行緒 ${real.mainHitTests} 次(只印不判:透明底的捲動區在 1 倍螢幕上照舊會等)`); continue }
+          if (!judgedAt(scale, at.name)) { console.log(`   S0e 螢幕倍率 ${scale}、${state}、${at.name}:回主執行緒 ${real.mainHitTests} 次(只印不判:透明底的捲動區在螢幕倍率不到 1.5 時照舊會等)`); continue }
           if (!ok) failed++
           console.log(`${ok ? '✓' : '✗'} S0e 整頁組合、螢幕倍率 ${scale}、${state}、${at.name}:2 次捲動開始,回主執行緒問捲動目標 ${real.mainHitTests} 次(要 0)${ok ? '' : ';找蓋滿整塊、不接指標、平常看不見的框(focus-canonical.md「看不見的框圖層」)'}`)
         }
@@ -1307,8 +1307,9 @@ try {
     } finally { await closeBrowserBetweenRounds(row) }
   }
   // S0i:浮層裡的捲動區
-  for (const [name, story, selector, height, press] of OVERLAY_STORIES) {
-    const shell = await launchBrowser({ args: ['--force-device-scale-factor=1', `--window-size=900,${height}`] })
+  for (const [label, story, selector, height, press, scales = [1]] of OVERLAY_STORIES) for (const scale of scales) {
+    const name = scale === 1 ? label : `${label} ${scale} 倍`
+    const shell = await launchBrowser({ args: [`--force-device-scale-factor=${scale}`, `--window-size=900,${height}`] })
     try {
       const page = await (await shell.newContext({ viewport: null })).newPage()
       await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story`, { waitFor: press ?? selector, settleFrames: SETTLE_FRAMES, pendingTimers: true, notFound: server.notFound })

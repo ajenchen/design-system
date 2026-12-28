@@ -29,7 +29,7 @@
  *                    同樣兩種視窗,而且窄的那一種滑過截斷的字要出全文提示(item-anatomy.spec.md「單行截斷 → tooltip」)。
  *         (Calendar「+N」清單的半列上限 —— 標題列 + N 列 + 半列、上限寫在 PopoverContent 外殼上 —— 由 scripts/gates/browser/calendar-month-invariant.mjs
  *          ML-half 在真的月曆上量「捲在頂端時可見底邊切在第 N + 1 列的一半」,對照組 = maxHeight 不設;公式 halfRowCap 與本閘 L 列同一支。2026-11-26)
- *         每一格另外量定位外殼:1 倍螢幕上 computed `will-change` 是 transform(自己一層合成圖層;沒有這一層,1 倍螢幕上底下的捲動區可能捲不動)。
+ *         每一格另外量定位外殼:1 倍螢幕上 computed `will-change` 是 transform(自己一層合成圖層;沒有這一層,螢幕倍率不到 1.5 時底下的捲動區可能捲不動)。
  *         量的是夾具裡真的渲染出來的浮層(getComputedStyle + getBoundingClientRect),期望值由本檔照規格算、不 import 元件常數 ——
  *         讀元件常數就成了自己驗自己(同 dialog-width-invariant)。
  *   紅: 任一格上限或實際高不符(容差 0.5px / 1px)。
@@ -247,7 +247,7 @@ async function runAll(mutation = null) {
     }
     if (m.dpr !== 1) throw new StoryRenderInstrumentError({ storyId: `夾具 ${c.id}`, url: urlOf(c.q), kind: 'precondition', reason: `要在 1 倍螢幕量,實得 ${m.dpr}`, failedRequests: [] })
     const problems = []
-    if (m.layer !== 'transform') problems.push(`定位外殼的 will-change 是 ${m.layer}(應為 transform:沒有自己的圖層,1 倍螢幕上底下的捲動區可能捲不動)`)
+    if (m.layer !== 'transform') problems.push(`定位外殼的 will-change 是 ${m.layer}(應為 transform:沒有自己的圖層,螢幕倍率不到 1.5 時底下的捲動區可能捲不動)`)
     const cp = capPx(c.cap, m.rootFs)
     const want = cp == null ? m.avail : Math.min(m.avail, cp)
     if (!near(m.maxH, want, 0.5)) problems.push(`上限 ${m.maxHraw} ≠ ${want.toFixed(1)}px(可用高 ${m.avail}${cp == null ? '' : `、maxHeight ${cp}px`})`)

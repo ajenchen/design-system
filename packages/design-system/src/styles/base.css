@@ -112,7 +112,7 @@
 }
 
 /* 浮層的定位外殼自己一層合成圖層(規則與理由:`tokens/elevation/elevation.spec.md`「浮層開著時底下照常捲動」)。
- * floating-ui 只在 devicePixelRatio >= 1.5 時替外殼寫 `will-change: transform`;1 倍螢幕沒有,有圓角的浮層開著時底下的捲動區可能捲不動。
+ * floating-ui 只在 devicePixelRatio >= 1.5 時替外殼寫 `will-change: transform`;不到 1.5 時沒有,有圓角的浮層開著時底下的捲動區可能捲不動。
  * 外殼本來就有 transform,定位基準與疊放都不變。 */
 [data-radix-popper-content-wrapper] {
   will-change: transform;
