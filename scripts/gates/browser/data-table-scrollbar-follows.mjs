@@ -17,7 +17,7 @@
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { bundleDsHarness, compileDsCss } from '../../lib/ds-source-harness.mjs'
-import { launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const MIN_MOVES = 5
@@ -50,22 +50,23 @@ const measure = async (cell, broken) => {
   try {
     const page = await browser.newPage({ viewport: { width: 1000, height: 700 } })
     await page.setContent('<!doctype html><html data-theme="light"><body style="margin:0;padding:20px"><div id="root"></div></body></html>')
+    await installPendingTimerLedger(page, { currentDocument: true })
     await page.addStyleTag({ content: css + (cell.css ?? '') })
     if (broken) await page.evaluate(() => { delete window.ScrollTimeline })
     await page.addScriptTag({ content: code })
     await page.waitForSelector('[data-row-index]', { state: 'attached' })
-    await page.waitForTimeout(600)
+    await untilSettled(page, '打開表格')
     const at = await page.evaluate((look) => { const r = document.querySelector(look).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }, cell.look)
     // 整個表身太大:骨架只看中間一條(避開黏頂的表頭)
     const clip = cell.name === '墊底的骨架' ? { x: at.x + 100, y: at.y + 60, w: 60, h: at.h - 80 } : at
     const cdp = await page.context().newCDPSession(page), frames = []
     cdp.on('Page.screencastFrame', (f) => { frames.push([f.metadata.timestamp * 1000, f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) })
     await page.mouse.move(300, 300)
+    await untilSettled(page, '滑鼠進到內容')
     await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 })
-    await page.waitForTimeout(200)
     await page.evaluate(([from, hold]) => { setTimeout(() => { const t = Date.now(); window.__held = [t, t + hold]; while (Date.now() - t < hold); }, from) }, [HOLD_FROM, HOLD_MS])
     await cdp.send('Input.synthesizeScrollGesture', { x: 300, y: 300, [cell.axis === 'y' ? 'yDistance' : 'xDistance']: -3600, speed: 3000, preventFling: true, gestureSourceType: 'mouse' })
-    await page.waitForTimeout(500)
+    await untilSettled(page, '捲完')
     await cdp.send('Page.stopScreencast')
     const [from, to] = await page.evaluate(() => window.__held)
     // 卡住前送進去的那一張可能晚一點才送出:開頭讓 40ms

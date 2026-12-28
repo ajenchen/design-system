@@ -155,7 +155,7 @@ const FRAME_HOST_HTML = '<!doctype html><meta charset="utf-8"><style>body{margin
 const WHEEL_TICKS = 6
 // 對照組:把修掉的東西加回去(根節點圓角 + 裁切)。這一版瀏覽器若不再用這個事件名,對照組會量到 0 → 紅(儀器失效),不會默默放行
 const ROUNDED_CLIP_CSS = '[data-data-table-outer]{border-radius:4px !important;overflow:hidden !important}'
-// 第二個對照組:拿掉直的浮動捲軸自己那一層(data-table.css;2026-12-23)。捲動中兩條浮動捲軸都接指標,併成一層就蓋住整個捲動盒,第二下起每次捲動開始都回主執行緒
+// 第二個對照組:拿掉直的浮動捲軸自己那一層(data-table.css;2026-12-23)與帶它走的動畫(`NO_FOLLOW`)。捲動中兩條浮動捲軸都接指標,併成一層就蓋住整個捲動盒,第二下起每次捲動開始都回主執行緒
 // 外框那一圈自己的層(data-table.css `[data-data-table-outer]::after`)拿掉,小東西才併得進去;直捲軸、把手、直捲軸頂端那一塊三個對照組都要先拿掉它
 const RING_MERGED_CSS = '[data-data-table-outer]::after{will-change:auto !important}'
 // `overflow:hidden`:Chrome 159 起捲動盒一律自己一層,只拿掉 will-change 併不進去;不能捲才會併(147 兩種寫法都併)
@@ -171,8 +171,17 @@ const PRODUCT_OVERLAY = (on) => {
   el.style.cssText = 'position:absolute;right:32px;bottom:32px;width:48px;height:48px;z-index:10;background:#888'
   host.append(el)
 }
-const scrollStartProbe = async (page, browser, { css = null } = {}) => {
+// 捲動中的把手由捲動時間軸的動畫帶(lib/scrollbar-film.tsx;2026-12-28),動畫自己也給一層:只拿掉 will-change 弄不壞,動畫要一起拿掉
+const NO_FOLLOW = (off) => {
+  const proto = Element.prototype
+  if (!off) { proto.animate = window.__realAnimate; return }
+  window.__realAnimate = proto.animate
+  proto.animate = function (frames, options) { const run = window.__realAnimate.call(this, frames, options); if (options?.timeline) run.cancel(); return run }
+  for (const run of document.getAnimations()) if (run.timeline !== document.timeline) run.cancel()
+}
+const scrollStartProbe = async (page, browser, { css = null, follow = true } = {}) => {
   const style = css ? await page.addStyleTag({ content: css }) : null
+  if (!follow) await page.evaluate(NO_FOLLOW, true)
   let tracer = null; let events = []; let moved = 0
   try {
     const at = await page.evaluate(async () => {
@@ -194,6 +203,7 @@ const scrollStartProbe = async (page, browser, { css = null } = {}) => {
   } finally {
     if (tracer) events = await tracer.stop()
     if (style) await style.evaluate((n) => n.remove()).catch(() => {})
+    if (!follow) { await page.evaluate(NO_FOLLOW, false); await page.mouse.move(0, 0) } // 滑鼠離開表格,下一次進來才重新掛上
   }
   const count = (name) => events.filter((e) => e.name === name).length
   // 祖先鏈上帶「圓角 + 裁切」或 clip-path 的元素:只用來在紅的時候指名,不參與判定
@@ -1030,7 +1040,7 @@ try {
         const ctrlOk = !ctrl.error && ctrl.moved === WHEEL_TICKS && ctrl.mainHitTests > 0
         console.log(`${ctrlOk ? '✓' : '✗'} ${short} S0 對照組(根節點加回圓角裁切):回主執行緒 ${ctrl.error ?? ctrl.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
         if (!ctrlOk) { failed++; controlBad++ }
-        const merged = await scrollStartProbe(page, browser, { css: VPROXY_MERGED_CSS })
+        const merged = await scrollStartProbe(page, browser, { css: VPROXY_MERGED_CSS, follow: false })
         const mergedOk = !merged.error && merged.moved === WHEEL_TICKS && merged.mainHitTests > 0
         console.log(`${mergedOk ? '✓' : '✗'} ${short} S0 對照組(拿掉直的浮動捲軸自己那一層):回主執行緒 ${merged.error ?? merged.mainHitTests} 次(要 > 0;量不到 = 這條的綠燈不構成證據)`)
         if (!mergedOk) { failed++; controlBad++ }

@@ -3280,7 +3280,7 @@ const SOURCE_MUTANTS = [
   { id: 'stable-list-in-render', group: 'cells', what: '記住上一份清單時,被丟掉的那一遍重畫也記(修前)', file: DATA_TABLE, red: ['G-transition-one-call'],
     apply: (src) => replaceOnce(src, /useLayoutEffect\(\(\) => \{ ref\.current = kept \}\)/, 'ref.current = kept') },
   { id: 'loading-double-line', group: 'cells', what: '骨架的列底線畫到最後一個像素', file: DATA_TABLE, red: ['G-loading-bottom'],
-    apply: (src) => replaceOnce(src, /band\.key === 'loading' && bordered !== false \?/, "band.key === 'loading' && bordered === false ?") },
+    apply: (src) => replaceOnce(src, / loading && bordered !== false \?/, " loading && bordered === false ?") },
   { id: 'filter-arrow-darker', group: 'cells', what: '改提示字時連箭頭一起改', file: 'components/DataTable/data-table-filter-group.tsx', red: ['G-filter-arrows'],
     apply: (src) => replaceOnce(src, /text-fg-muted:not\(svg\)/, 'text-fg-muted') },
   { id: 'bar-asked-after', group: 'width', what: '直捲軸的總高改完才問它在不在原處:變矮時被瀏覽器夾低,當成有人在拖,再打開的下一格表身跳五六列(修前)', file: DATA_TABLE, red: ['Q-hide-dense-first'],

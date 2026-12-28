@@ -248,7 +248,7 @@ async function recordSkeletonBandDom(storyLabel) {
   const short = Number((src.match(/const SKELETON_BAR_SHORT = ([\d.]+)/u) ?? [])[1])
   const geom = shell && short ? { sysW: Number(shell[2]) * 4, ratio: Number(shell[4]) / Number(shell[5]), short } : null
   const dom = await page.evaluate((geom) => {
-    const out = { bands: 0, svgs: [], lineTransforms: 0, transformed: [], bars: 0, sysBars: 0, byAlign: {}, worstLeft: 0, worstWidth: 0, notes: [], cycles: 0, badCycle: [] }
+    const out = { bands: 0, svgs: [], lineTransforms: 0, transformed: [], movers: [], bars: 0, sysBars: 0, byAlign: {}, worstLeft: 0, worstWidth: 0, notes: [], cycles: 0, badCycle: [] }
     const cycles = {}
     // 這條線在第 r 列有沒有畫色條:列中線那一點落在虛線的實段裡
     const drawn = (l, r, pitch) => {
@@ -260,15 +260,16 @@ async function recordSkeletonBandDom(storyLabel) {
     for (const band of document.querySelectorAll('[data-row-shell-band]')) {
       out.bands++
       out.svgs.push(band.querySelectorAll('svg').length)
+      const bandKey = band.getAttribute('data-row-shell-band')
       const all = [...band.querySelectorAll('*')]
       out.transformed.push(all.filter((el) => getComputedStyle(el).transform !== 'none').length)
+      out.movers.push(...all.filter((el) => getComputedStyle(el).translate !== 'none' || el.getAnimations().length).map((el) => `${bandKey}/${el.tagName}`))
       out.lineTransforms += all.filter((el) => el.localName === 'line' && getComputedStyle(el).transform !== 'none').length
       const panel = band.closest('[data-datatable-panel]'); const side = panel?.getAttribute('data-datatable-panel')
       // 只對自己那張表的表頭(一頁好幾張表的範例,同一側的表頭不只一份)
       const heads = [...(band.closest('[data-data-table-outer]') ?? document).querySelectorAll(`[data-datatable-header-panel="${side}"] [role="columnheader"]`)].map((h) => h.getBoundingClientRect())
       const cell = panel?.querySelector(':is([role="cell"], [role="gridcell"])')
       const pad = cell ? parseFloat(getComputedStyle(cell).paddingLeft) : NaN
-      const bandKey = band.getAttribute('data-row-shell-band')
       const pitch = getComputedStyle(band.querySelector('svg > line')).strokeDasharray.split(/[ ,]+/u).reduce((a, b) => a + parseFloat(b), 0)
       const byCol = {}
       ;[...band.querySelectorAll('svg > g')].forEach((g, gi) => {
@@ -304,6 +305,9 @@ async function recordSkeletonBandDom(storyLabel) {
   record('S1', `${storyLabel}:骨架帶一帶只有一個 <svg>、線自己不帶 transform、帶裡有 transform 的元素最多五個(靠左 / 置右 / 系統欄,與短色條的靠左 / 置右)`,
     dom.bands > 0 && dom.svgs.every((n) => n === 1) && dom.lineTransforms === 0 && dom.transformed.every((n) => n <= 5),
     `帶 ${dom.bands} 條、每帶 <svg> 數 [${dom.svgs.join(',')}]、帶 transform 的線 ${dom.lineTransforms} 條、每帶有 transform 的元素 [${dom.transformed.join(',')}]`)
+  record('S1', `${storyLabel}:骨架帶裡跟著捲動移的,只准墊底那一帶(under)包著 <svg> 的那一層,一帶最多一個`,
+    dom.movers.every((m) => m === 'under/DIV') && dom.movers.length <= dom.bands,
+    `跟著捲動移的 [${dom.movers.join(',')}]`)
   record('S1', `${storyLabel}:骨架帶每根色條照所在群組的對齊落在欄裡(靠左 / 系統欄:左緣 = 欄左緣 + 格內距;置右:右緣 = 欄右緣 − 格內距;置中:中心 = 欄中心)、寬 = 規格的寬(差 ≤ 0.5px)`,
     !!geom && dom.bars > 0 && dom.notes.length === 0 && dom.worstLeft <= 0.5 && dom.worstWidth <= 0.5,
     `量到 ${dom.bars} 根(系統欄 ${dom.sysBars} 根;資料欄 ${JSON.stringify(dom.byAlign)})、對齊邊最大差 ${dom.worstLeft.toFixed(2)}px、寬最大差 ${dom.worstWidth.toFixed(2)}px${dom.notes.length ? ';' + dom.notes.slice(0, 3).join(';') : ''}`)

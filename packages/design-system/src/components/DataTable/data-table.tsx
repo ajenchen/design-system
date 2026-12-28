@@ -1286,7 +1286,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 //   - 那塊底左右各讓 1px —— 整層都不透明時,瀏覽器對沒畫好的磚直接填底色,不看底下有什麼。
 // 滑鼠停在內容上時,這一塊由捲動驅動的動畫跟著內容往上移(2026-12-28;lib/scrollbar-film.tsx):不動的話,前緣看到的骨架停在原地,手在捲、畫面卻像卡住。
 // 它因此比窗口多高一輪花樣(`SKELETON_CYCLE` 列),移滿一輪從頭來,列線與長短跟上面那幾帶對得上。
-// 帶裡的節點數 = 欄數 + 4(有置右 / 置中欄時各多一個群組;跟著捲的那幾帶另有一塊不透明的底,再多 1 個),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
+// 帶裡的節點數 = 欄數 + 5(有置右 / 置中欄時各多一個群組;跟著捲的那幾帶另有一塊不透明的底,再多 1 個),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
 // 捲動時的帶色條長短錯開(下方 `SKELETON_CYCLE`),每個資料欄多一條線、短的那幾條另成一到兩個群組。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何 = `Skeleton` 的
 // 高 12px、寬 `w-3/5`(系統欄 `h-4 w-4`)、列底線用 `--divider`(同真列的下分隔線:data-table.css `[role="row"][data-row-divider]`)、
@@ -1314,6 +1314,10 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 //   2. **列底線那條線的線寬要剛好等於帶寬**(帶宣告成容器、線寬 `100cqw`)。線寬寫成固定大值(20 萬 px)、列區 1,600 萬 px 高時
 //      每塊磚的光柵時間比漸層還貴。
 //   3. 「帶只當裁切窗、圖案放在位置不動的內層」沒有量得到的好處(重畫的磚數相同),所以用單純的結構(`<svg>` 直接鋪滿帶)。
+
+/** 給檢查讀的捲動狀態(`data-shell-state`,只有開了除錯旗標才寫) */
+const shellState = (S: { overscan: number; lead: number; trail: number; outrun: boolean; outrunNext: boolean; outran: number; costPeak: number; costPerRow: number; fixedCost: number }) =>
+  `overscan=${S.overscan} lead=${S.lead} trail=${S.trail} outrun=${S.outrunNext ? 1 : 0} outran=${S.outran + (S.outrunNext && !S.outrun ? 1 : 0)} costPeak=${S.costPeak.toFixed(1)} costPerRow=${S.costPerRow.toFixed(1)} fixed=${S.fixedCost.toFixed(1)}`
 
 /**
  * 2026-09-15 結案:user 回報:分支 hover 33ms、main 17ms(轉述)**不是程式碼造成的**。
@@ -3666,16 +3670,17 @@ function DataTableInner<TData extends RowData>(
     S.overscan = S.wide > 1 ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
     // 捲得比重畫快時不多掛(2026-12-17,BL-011;判定與理由在 lib/scroll-outrun.ts,規格 data-table-scroll-performance.spec.md「捲得比重畫快時不多掛」)。
     // 基準讀上一次**已提交**的狀態(`S.outrun`),這一次 render 只寫 `outrunNext`,commit 後才提升 —— 被丟棄的 render 不會把基準蓋掉。
+    const rolling = scrolling && useVirtual && activeDragId == null
+    const moved = renderOffsetPrev != null ? Math.abs(offsetNow - renderOffsetPrev) : 0
     S.outrunNext = nextScrollOutrun(S.outrun, {
-      scrolling: scrolling && useVirtual && activeDragId == null,
-      movedPx: renderOffsetPrev != null ? Math.abs(offsetNow - renderOffsetPrev) : 0,
+      scrolling: rolling,
+      movedPx: moved,
       viewportPx: viewportHeight,
       leadPx: SCROLL_LEAD_ROW_BUFFER * resolvedEstimate,
     })
     // 快滾時分批補列(BL-905;判定與選列在 lib/scroll-outrun.ts,規格「快滾時分批補列」)。這一次 render 只寫 …Next,commit 後才提升。
     {
       const elapsed = now - prevRenderStart
-      const moved = renderOffsetPrev != null ? Math.abs(offsetNow - renderOffsetPrev) : 0
       const sampled = S.wasScrolling && moved > 0 && elapsed > 4
       // 位置沒變的重畫不是樣本:分批中沿用上一次的速度;已經停住、或還沒進入分批就歸零
       S.speedNext = sampled ? moved / elapsed : S.batch && !S.batchStop ? S.speed : 0
@@ -3684,15 +3689,15 @@ function DataTableInner<TData extends RowData>(
       const batchOff = renderStats()?.noScrollBatch === true
       S.batchNext = nextScrollBatch(S.batch, {
         // 拖直捲軸時表格由主執行緒帶著走,列畫好才動,整窗重畫一定落在畫面上 —— 不分批
-        scrolling: scrolling && useVirtual && activeDragId == null && !S.batchStop && !batchOff && now - S.barDrivenAt > SCROLL_END_MS,
+        scrolling: rolling && !S.batchStop && !batchOff && now - S.barDrivenAt > SCROLL_END_MS,
         movedPx: sampled ? moved : 0, speed: S.speedNext, rowMs: S.rowMsNext, visibleRows: visibleRowCount, viewportPx: viewportHeight,
       })
       // 退出分批的那一次只畫看得到的,其餘等停捲那一次補
       if (S.batch && !S.batchNext && scrolling) S.outrunNext = true
     }
-    if (renderOffsetPrev != null && offsetNow !== renderOffsetPrev) S.aheadDir = offsetNow > renderOffsetPrev ? 1 : -1
+    if (moved) S.aheadDir = offsetNow > renderOffsetPrev! ? 1 : -1
     // rows identity 變了(排序 / 篩選 / 換資料)那一次不算捲動 commit(Codex R20 修法 A)
-    S.scrollCommit = useVirtual && activeDragId == null && S.lastRows === rows && scrolling
+    S.scrollCommit = rolling && S.lastRows === rows
     S.newFull = 0; S.fullNow = new Set()
   }
   /** 記下這一次畫了哪些列(三區同一列只記一次),以及其中上一次沒畫過的有幾列(newFull:分批補列與成本模型的輸入)。 */
@@ -7204,33 +7209,34 @@ function DataTableInner<TData extends RowData>(
       // 只有下帶不是從第 0 列開始,其餘共用一份
       const skeletonAt = (firstRow: number | null) => unmountedSkeletonStyle(cols, resolvedWidths, pitch, firstRow)
       const fromTop = skeletonAt(loadingBody ? null : 0)
-      const after = bands.some((b) => b.key === 'after') ? skeletonAt(rowVirtualItems[rowVirtualItems.length - 1].index + 1) : fromTop
-      const skeletonOf = (key: string) => (key === 'after' ? after : fromTop)
       // 載入中那一帶照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);
       // 捲動時的上帶 / 下帶不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
       // 捲動時的那幾帶(整條 / 上帶 / 下帶)裡先鋪一塊不透明的底,蓋住墊在下面的 `under`,兩份骨架不會疊在一起。那塊底左右各讓 1px:
       // 整層都不透明時,瀏覽器把還沒畫好的磚直接填成底色,看不到墊在下面的骨架;`under` 的列底線左右各短 2px,停住時不會從讓開的那 1px 露出來
-      return bands.map((band) => (
+      return bands.map(({ key, top, height, under = key === 'under', loading = key === 'loading' }: { key: string; top: number; height: number | string; under?: boolean; loading?: boolean }) => (
         <div
-          key={band.key}
+          key={key}
           aria-hidden="true"
-          data-row-shell-band={band.key}
-          className={cn(band.key === 'under' ? 'w-full overflow-clip' : 'absolute left-0 w-full', band.key === 'loading' && 'animate-pulse motion-reduce:animate-none')}
+          data-row-shell-band={key}
+          className={cn(under ? 'w-full overflow-clip' : 'absolute left-0 w-full', loading && 'animate-pulse motion-reduce:animate-none')}
           style={{
-            top: band.top, height: band.height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'],
-            ...(band.key === 'under' && { position: 'sticky', marginBottom: `-${band.height}px` }),
+            top, height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'],
+            ...(under && { position: 'sticky', marginBottom: `-${height}px` }),
           }}
         >
-          {band.key !== 'under' && band.key !== 'loading' && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
+          {!under && !loading && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
           {/* 載入中而且有外框:少畫最後 1px,最後一列的底線不貼著外框變兩條(同資料列「加框時最後一行底線去掉」) */}
-          <svg className="absolute inset-0 size-full" style={band.key === 'under' ? { height: `calc(100% + ${SKELETON_CYCLE * pitch}px)` } : band.key === 'loading' && bordered !== false ? { height: 'calc(100% - 1px)' } : undefined} shapeRendering="crispEdges">
-            <line x1="50%" x2="50%" y1="0" y2="100%" style={band.key === 'under' ? { ...fromTop.divider, strokeWidth: 'calc(100cqw - 4px)' } : fromTop.divider} />
-            {skeletonOf(band.key).groups.map((g) => (
-              <g key={g.key} data-skeleton-group={g.key} style={g.shift}>
-                {g.lines.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
-              </g>
-            ))}
-          </svg>
+          {/* 外面這一層給墊底那一帶跟著捲動移(lib/scrollbar-film.tsx):瀏覽器不肯自己帶 <svg> 的 `translate` */}
+          <div className="absolute inset-0" style={under ? { height: `calc(100% + ${SKELETON_CYCLE * pitch}px)` } : loading && bordered !== false ? { height: 'calc(100% - 1px)' } : undefined}>
+            <svg className="block size-full" shapeRendering="crispEdges">
+              <line x1="50%" x2="50%" y1="0" y2="100%" style={under ? { ...fromTop.divider, strokeWidth: 'calc(100cqw - 4px)' } : fromTop.divider} />
+              {(key === 'after' ? skeletonAt(rowVirtualItems[rowVirtualItems.length - 1].index + 1) : fromTop).groups.map((g) => (
+                <g key={g.key} data-skeleton-group={g.key} style={g.shift}>
+                  {g.lines.map((l, i) => <line key={i} x1={l.x} x2={l.x} y1="0" y2="100%" style={l.style} />)}
+                </g>
+              ))}
+            </svg>
+          </div>
         </div>
       ))
     }
@@ -7695,7 +7701,7 @@ function DataTableInner<TData extends RowData>(
            * 預設關閉:屬性變動會被 `data-table-scroll-cost.mjs` 的 R1 計數,不能無條件掛。
            */
           {...(typeof window !== 'undefined' && (window as unknown as { __DT_DEBUG_SHELL?: boolean }).__DT_DEBUG_SHELL
-            ? { 'data-shell-state': `overscan=${shellRef.current.overscan} lead=${shellRef.current.lead} trail=${shellRef.current.trail} outrun=${shellRef.current.outrunNext ? 1 : 0} outran=${shellRef.current.outran + (shellRef.current.outrunNext && !shellRef.current.outrun ? 1 : 0)} costPeak=${shellRef.current.costPeak.toFixed(1)} costPerRow=${shellRef.current.costPerRow.toFixed(1)} fixed=${shellRef.current.fixedCost.toFixed(1)}` }
+            ? { 'data-shell-state': shellState(shellRef.current) }
             : {})}
           // 捲動區的 Tab 停點不在這個盒子上(盒子裡依序是表頭與列,停點放盒子上會排在表頭控件之前),見下方 scrollStopRef。
           // Chrome 會自己把「裡面沒有可聚焦元素」的捲動盒排進 Tab 順序(https://developer.chrome.com/blog/keyboard-focusable-scrollers);
