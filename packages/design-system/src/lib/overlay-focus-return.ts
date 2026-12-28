@@ -669,10 +669,10 @@ export function returnFocusToOpener(event: Event, opener: HTMLElement | null | u
   //     那一層是從別處開的(頁面上的 ⋯ 選單關掉旁邊開著的說明)→ 它自己會還給它的開啟者,這一層不搶(2026-12-24;修前焦點跑到說明的開啟者)。
   const closingAround = active && active !== doc.body && !surface?.contains(active) ? active.closest(CLOSING_LAYER_SELECTOR) : null
   const strandedIn = closingAround && !returnsElsewhere(closingAround, surface, target) ? closingAround : null
-  // 打開之後沒有人再按過、由程式關的 → 沒有人按在外面
+  // 打開之後沒有人再按過、由程式關的 → 沒有人按在外面。最後按的是打開它的那一顆也一樣:那一顆跟著被移除時,`target` 已經換成接力的落點(分頁靠這一條;樹與資料表拿掉一列時自己另外接,2026-12-28 實測)
   // 按在從這一層開出來、已經拿掉的那一層裡(裡面的 ⋯ 選單把這一層關掉,選單先卸載)→ 也不算按在外面;焦點這時在 body,上面那一條看不出來
   const pressedLayer = byPointer && surface ? closedLayerOfLastInput(surface) : null
-  const pointerInside = byPointer && last.target instanceof Node && (!!surface?.contains(last.target) || target.contains(last.target) || !!strandedIn?.contains(last.target)
+  const pointerInside = byPointer && last.target instanceof Node && (!!surface?.contains(last.target) || !!opener?.contains(last.target) || target.contains(last.target) || !!strandedIn?.contains(last.target)
     || (!!surface && inputAtOpen.get(surface) === last)
     || (!!pressedLayer && !returnsElsewhere(pressedLayer, surface, target)))
   // (a) 焦點已被別的東西接走 → 不搶(沒有觸發點時還要擋掉 Radix / FocusScope 的預設,它會把焦點拉去別處)。
