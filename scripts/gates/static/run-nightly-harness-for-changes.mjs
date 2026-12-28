@@ -62,11 +62,14 @@
  *   紅:印 ::error 註解(哪一支 + 輸出最後 40 行)並 exit 1;量具出錯 exit 2。
  *
  * 用法:node scripts/gates/static/run-nightly-harness-for-changes.mjs [--base=<ref> | --files=a,b] [--shard=k/n] [--list] [--all]
- *   --shard=k/n 只跑挑到的第 k、k+n、k+2n… 支(CI matrix 分格;每格各自挑同一份、各跑各的,聯集 = 全部挑到的)
+ *       node scripts/gates/static/run-nightly-harness-for-changes.mjs --record=<CI 記錄檔>,<另一份>
+ *   --shard=k/n 只跑分到第 k 格的(CI matrix 分格;每格各自挑同一份、照同一份秒數平分,聯集 = 全部挑到的)。秒數 = scripts/data/nightly-harness-seconds.json
+ *     (CI 記錄讀回,重的先放、放進目前最輕的那一格;沒有紀錄的當 UNRECORDED_SECONDS)。以前照檔名輪流發,重的全落在同一格,那一格撞到 job 上限被取消(2026-12-28)。
+ *   --record 把 CI 記錄裡「OK [i/n] 路徑(幾秒…)」那幾行寫進秒數檔:同一支有好幾份記錄時取最久的,已經不是候選的拿掉;不跑測試
  *   --list 只列挑到哪幾支與理由,不跑;另列夜間整套哪幾段要重跑、哪幾段可以引用上一輪(nightlyPartsToRerun);--all 不看改動、候選全跑(量時間用,不給 CI 用)
  */
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -77,11 +80,15 @@ import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GATE_META_ENTRYPOINT, gateMetaCommandTargets } from '../../lib/script-placement.mjs'
 import { describeEscaped, runChild } from '../../lib/member-process.mjs'
+import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const INVENTORY = 'infra/governance/providers/harness-source-inventory.json'
 export const COVERAGE_BASELINE = 'scripts/data/audit-gate-meta-test-coverage.baseline.json'
 const CI_WORKFLOW = '.github/workflows/ci.yml'
+export const SECONDS = 'scripts/data/nightly-harness-seconds.json'
+/** 還沒有 CI 秒數的一支先當這麼久:2026-12-28 讀回的兩輪裡,除了最久的那一支,每一支都比它短 */
+export const UNRECORDED_SECONDS = 135
 const TAIL_LINES = 40
 
 /** ci.yml 每一行指令,npm 別名遞迴展開後接在後面(看得到別名實際跑哪支) */
@@ -285,6 +292,21 @@ export function parseShard(value) {
   return n >= 1 && k < n ? { k, n } : null
 }
 
+/** 挑到的每一支分到第幾格 → { shardOf: Map(候選 → 格號), load: 每格大約幾秒 };每一支剛好在一格裡 */
+export function nightlyHarnessShards(picked, n, seconds) {
+  const load = Array.from({ length: n }, () => 0)
+  return { shardOf: spreadBySeconds(picked, (c) => seconds[c.path] ?? UNRECORDED_SECONDS, load), load }
+}
+
+/** CI 記錄裡這支自己印的「OK   [3/20] 路徑(12.3s,exit 0)」→ 秒數檔的內容;沒過的、逾時的不算數 */
+export function recordSeconds(logs, seconds, candidates) {
+  const seen = {}
+  for (const [, path, value] of logs.join('\n').matchAll(/\bOK +\[\d+\/\d+\] (\S+?)\(([\d.]+)s,exit 0\)/g)) seen[path] = Math.max(seen[path] ?? 0, Number(value))
+  if (!Object.keys(seen).length) throw new Error('記錄裡沒有任何一行「OK [i/n] 路徑(幾秒,exit 0)」')
+  const all = { ...seconds, ...seen }, known = new Set(candidates.map((c) => c.path))
+  return Object.fromEntries(Object.keys(all).filter((path) => known.has(path)).sort().map((path) => [path, Math.max(1, Math.ceil(all[path]))]))
+}
+
 /** 改到的檔:--files / --base 覆寫;否則 PR = 合併基底..HEAD,HEAD 就在 origin/main 上 = HEAD^..HEAD */
 export function changedFilesForRun({ files = null, base = null, git }) {
   if (files) return { files: changedFiles({ files }), range: '--files' }
@@ -342,9 +364,9 @@ export async function runNightlyHarnessMember(candidate, { harnessEnv, removeHom
 
 if (isDirectRun(import.meta.url)) {
   const args = process.argv.slice(2)
-  const known = /^--(?:base|files|shard)=.+$|^--(?:list|all)$/
+  const known = /^--(?:base|files|shard|record)=.+$|^--(?:list|all)$/
   const bad = args.find((a) => !known.test(a))
-  if (bad) { console.error(`✗ run-nightly-harness-for-changes:不認得的參數「${bad}」(只收 --base=<ref> / --files=<a,b> / --shard=k/n / --list / --all)`); process.exit(2) }
+  if (bad) { console.error(`✗ run-nightly-harness-for-changes:不認得的參數「${bad}」(只收 --base=<ref> / --files=<a,b> / --shard=k/n / --record=<記錄檔> / --list / --all)`); process.exit(2) }
   const value = (name) => args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) ?? null
   const shard = value('--shard') === null ? { k: 0, n: 1 } : parseShard(value('--shard'))
   if (!shard) { console.error(`✗ run-nightly-harness-for-changes:--shard=${value('--shard')} 寫錯(要 k/n,0 ≤ k < n)`); process.exit(2) }
@@ -352,6 +374,7 @@ if (isDirectRun(import.meta.url)) {
   let candidates
   let remainder
   let range
+  let seconds
   try {
     const require = createRequire(join(ROOT, 'package.json'))
     const doc = require('yaml').parse(readFileSync(join(ROOT, CI_WORKFLOW), 'utf8'))
@@ -363,14 +386,23 @@ if (isDirectRun(import.meta.url)) {
     candidates = nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText })
     remainder = nightlyOnlyRemainder({ inventory, nightlyOnlyPairs, ciCommandText })
     if (!candidates.length) throw new Error('候選 0 支 —— inventory 或 ci.yml 讀法壞了(夜間 harness 不可能每支都已在 PR)')
+    const file = JSON.parse(readFileSync(join(ROOT, SECONDS), 'utf8'))
+    seconds = file.seconds
+    if (value('--record')) {
+      seconds = recordSeconds(value('--record').split(',').map((log) => readFileSync(resolve(log), 'utf8')), seconds, candidates)
+      writeFileSync(join(ROOT, SECONDS), `${JSON.stringify({ ...file, seconds }, null, 2)}\n`)
+      console.log(`秒數檔 ${SECONDS}:候選 ${candidates.length} 支裡有紀錄的 ${Object.keys(seconds).length} 支`)
+      process.exit(0)
+    }
     range = args.includes('--all') ? null : changedFilesForRun({ files: value('--files'), base: value('--base'), git })
   } catch (error) {
     console.error(`✗ run-nightly-harness-for-changes 量具失效:${error.message.split('\n')[0]}(沒挑到不是沒事)`)
     process.exit(2)
   }
   const all = range ? selectNightlyHarness(range.files, candidates) : candidates.map((c) => ({ ...c, hits: ['--all'] }))
-  const picked = all.filter((_, index) => index % shard.n === shard.k)
-  console.log(`夜間才跑的 harness 測試候選 ${candidates.length} 支;${range ? `改到的檔 ${range.files.length} 個(${range.range})` : '--all'} → 挑到 ${all.length} 支${shard.n > 1 ? `,第 ${shard.k}/${shard.n} 格跑其中 ${picked.length} 支` : ''}`)
+  const { shardOf, load } = nightlyHarnessShards(all, shard.n, seconds)
+  const picked = all.filter((c) => shardOf.get(c) === shard.k)
+  console.log(`夜間才跑的 harness 測試候選 ${candidates.length} 支;${range ? `改到的檔 ${range.files.length} 個(${range.range})` : '--all'} → 挑到 ${all.length} 支${shard.n > 1 ? `,第 ${shard.k}/${shard.n} 格跑其中 ${picked.length} 支` : ''},大約 ${Math.round(load[shard.k])} 秒`)
   for (const p of picked) console.log(`  ▸ ${p.path}〔${p.part}〕${range ? hitText(p) : ''}`)
   // 留夜間的被這次改動碰到(BL-743):PR 不跑它,紅了只在夜間看得到 —— 在 PR 上點名(::warning,不改結束碼);分格時只在第 0 格印,不重複
   const untouched = range ? selectNightlyHarness(range.files, remainder) : []

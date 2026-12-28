@@ -21,6 +21,7 @@
  */
 import { InstrumentError, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, resolveSourceRoot } from './ds-source-harness.mjs'
 import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger } from './launch-browser.mjs'
+import { spreadBySeconds } from './spread-by-seconds.mjs'
 
 /**
  * 做一個動作,逐格記下某個位置('left' = 畫面上的左緣,或 'scrollLeft' / 'scrollTop'),等它動過而且連續 12 格不變。
@@ -56,19 +57,9 @@ function rowSeconds(rows, secs) {
   if (gone.length) throw new InstrumentError(`分片用的秒數寫了不存在的列:${gone.join(' / ')}`)
   return (row) => secs[row.id] ?? 1
 }
-/** 重的先放、每次放進目前最輕的那一片(同 escape-and-focus-contract 的 shardOf)→ Map(東西 → 片號);每一個剛好在一片裡。`load` = 各片本來就要花的秒數 */
-function spread(items, weight, load) {
-  const picked = new Map()
-  for (const item of [...items].sort((a, b) => weight(b) - weight(a))) {
-    const k = load.indexOf(Math.min(...load))
-    load[k] += weight(item)
-    picked.set(item, k)
-  }
-  return picked
-}
 /** 判定那一趟:每一列分到第幾片 → Map(列 → 片號)。`ahead` = 各片在這一段以外要做的事幾秒 */
 export function sourceRowShards(rows, n, secs = {}, ahead = []) {
-  return spread(rows, rowSeconds(rows, secs), Array.from({ length: n }, (_, k) => ahead[k] ?? 0))
+  return spreadBySeconds(rows, rowSeconds(rows, secs), Array.from({ length: n }, (_, k) => ahead[k] ?? 0))
 }
 /**
  * 每個突變分到第幾片 → Map(突變 → 片號)。
@@ -77,7 +68,7 @@ export function sourceRowShards(rows, n, secs = {}, ahead = []) {
 export function sourceMutantShards(rows, mutants, n, secs = {}, ahead = []) {
   const secsOfRow = rowSeconds(rows, secs), secsOf = (list) => list.reduce((sum, row) => sum + secsOfRow(row), 0)
   const weight = (m) => 1 + secsOf(rows.filter((row) => row.group === m.group))
-  return spread(mutants, weight, Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0) + (ahead[k] ?? 0)))
+  return spreadBySeconds(mutants, weight, Array.from({ length: n }, (_, k) => (k === 0 ? secsOf(rows) : 0) + (ahead[k] ?? 0)))
 }
 
 export async function runSourceRows({ name, harness, rows, mutants, selftest, resolveFrom, reactMode = {}, viewport = { width: 1200, height: 800 }, route, styles, lanes = 1, shard = null, secs, ahead, launch = () => launchBrowserOrSkip({}, { hint: '原始碼段不需要 storybook 建置,只需要 Chromium' }) }) {

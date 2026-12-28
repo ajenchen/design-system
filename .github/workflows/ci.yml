@@ -3916,8 +3916,9 @@ jobs:
     # 手抄清單 / 夾具 / 釘住清單過期在 PR 就紅,不等合併後夜間(run 47644066896 紅 6 支,觸發全是前一版的改動)。
     # 候選、挑法、環境、留夜間清單(碰到只在第 0 格印 ::warning)、已知漏的方向見 scripts/gates/static/run-nightly-harness-for-changes.mjs 檔頭。
     # 界線(協調者判定,2026-12-08):守本檔「快、確定性」的範圍 —— 不裝 provider CLI、不跑 harness 執行器本身;需要 provider CLI 的與名字在 ci-workflow-scope 禁列的留夜間(NIGHTLY_ONLY)。
-    # 五格:2026-12-22 讀回 run 51036597044 挑到 109 支、三格時最長一格 16.9 分;單支最長 415 秒,再切也不會更短。
-    # 上限 25:最壞是一次挑到全部候選,合計上界約 46 分 + 每格準備約 4.5 分,要壓在 25 的 80% 以內(BL-046);一般 PR 挑到的少得多。
+    # 五格,照量過的秒數平分(scripts/data/nightly-harness-seconds.json,用 --record 從本 job 的記錄寫):以前照檔名輪流發,重的全落在同一格,
+    # 2026-12-28 那一格撞到 25 分被取消、最後三支沒跑,其他四格只花 6–9 分。最久的單支約 12 分,再切也不會更短。
+    # 上限 25:最壞是一次挑到全部候選,最重的一格 + 每格準備約 4.5 分要在 25 的七成以內 —— test-ci-steps-for-changes.mjs 照秒數檔算,放不下就紅。
     # 不在同一台機器上並行:有的測試會在 repo 裡寫暫存檔。
     name: Nightly harness tests touched by this change(${{ matrix.shard }})
     runs-on: ubuntu-24.04
