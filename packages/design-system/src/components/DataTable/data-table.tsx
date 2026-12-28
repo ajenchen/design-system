@@ -50,7 +50,7 @@ import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTr
 import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
-import { scrollFromOwner } from '@/design-system/lib/overlay-scroll-handoff'
+import { scrollFromOwner, scrollerFrom } from '@/design-system/lib/overlay-scroll-handoff'
 import { createPortal, flushSync } from 'react-dom'
 import { FieldInnerLayerProvider, FieldSurfaceSizeProvider, TableScrollProvider, useFieldContext, useTableIsScrolling } from '@/design-system/components/Field/field-context'
 import { cva, type VariantProps } from 'class-variance-authority'
@@ -7427,9 +7427,11 @@ function DataTableInner<TData extends RowData>(
   // 單盒結構:Tab 停點(scrollStopRef)不是捲動盒本身(捲動盒裡還有表頭與列勾選框,停點放在它們之後才能維持 main 的 Tab 順序),
   // 所以聚焦捲動區時的方向鍵 / PageUp / PageDown / Home / End / 空白鍵由這裡代為捲動盒 —— 步距取瀏覽器原生的量級
   // (直向一格 = 一列高的量級 KEYBOARD_HSCROLL_PX;一頁 = 可視列區高扣一列,同瀏覽器「保留一點重疊」的翻頁)。
+  const rowsJump = useVirtual && rowsMayGrow
   const onScrollerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (enabled) skipRootOnShiftTab(e)
-    if (e.target !== e.currentTarget || hasModifier(e)) return
+    // 列高不一的虛擬捲動,Home / End 由外面的 jumpToEdge 做
+    if (e.target !== e.currentTarget || hasModifier(e) || (rowsJump && /^(Home|End)$/.test(e.key))) return
     const cb = centerBodyRef.current
     if (!cb) return
     const [down, dir] = CELL_STEP[e.key] ?? [0, 0]
@@ -7449,15 +7451,16 @@ function DataTableInner<TData extends RowData>(
     e.preventDefault()
     cb.scrollTop = y
   }
-  // 焦點在表身別處(格裡的控件、勾選框)時往最上面的鍵是瀏覽器自己捲。列高不一的虛擬捲動,瀏覽器的動畫一路經過還沒量過的列,
-  // 上方的列量到真高、位置跟著補,動畫就停在半路(Chrome)→ 這一下直接到 0,同上面停點按 Home。打字的地方、選單、格裡自己捲過的盒子各用自己的 Home
-  const jumpToTop = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const box = e.currentTarget, from = e.target as Element
+  // 列高不一的虛擬捲動,往最上面、最下面的鍵直接到、不跑動畫。瀏覽器自己捲的話,一路經過的列第一次量到真高、位置跟著補,動畫停在半路;往下寫一次 `scrollTop`
+  // 也不夠,底下那幾列量到真高後底又往下移 → 用虛擬化器捲到第一列、最後一列(focusCell 同一支):每一格照新的高再對一次,到位才停,使用者自己捲就停手。
+  // 之後載入更多不會跟著往下跑(認的是按的當下那一列)。打字的地方、選單、格裡自己還捲得動的盒子各用自己的 Home / End
+  const jumpToEdge = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const from = e.target as Element, down = e.key === 'End' || (e.metaKey && e.key === 'ArrowDown')
     // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
-    if (!useVirtual || !rowsMayGrow || !box.scrollTop || e.nativeEvent.defaultPrevented || e.shiftKey || e.altKey || !(e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')) || isTextEntryElement(from) || from.matches('[type="range"]')) return
-    for (let el: Element | null = from; el !== box; el = el.parentElement) if (!el || el.scrollTop) return
+    if (!rowsJump || e.nativeEvent.defaultPrevented || e.shiftKey || e.altKey || !(down || e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')) || isTextEntryElement(from) || from.matches('[type="range"]')
+      || scrollerFrom(from, 'y', down ? 1 : -1) !== e.currentTarget) return
     e.preventDefault()
-    box.scrollTop = 0
+    virtualizer.scrollToIndex(down ? rows.length - 1 : 0, { align: down ? 'end' : 'start' })
   }
 
   // Single mode 用 RadioGroup wrap 整 table(Radix RadioGroup 用 context 傳遞 value/onValueChange;它的根不是 Tab 停點,BL-366)
@@ -7703,7 +7706,7 @@ function DataTableInner<TData extends RowData>(
             ...(editingLane && { [editingLane]: 0 }),
           }}
           onScroll={onCenterBodyScroll}
-          onKeyDown={(e) => { onBodyTabKey(e); jumpToTop(e) }}
+          onKeyDown={(e) => { onBodyTabKey(e); jumpToEdge(e) }}
         >
           {/* 缺陷 S 的寬度觀測點 —— 0 高、不佔版面、不進無障礙樹。欄間線判準已改吃
               `data-dt-last-col` attribute(缺陷 M),不再依 DOM 位置,放哪裡都不會影響它。 */}

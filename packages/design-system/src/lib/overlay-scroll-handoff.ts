@@ -245,7 +245,7 @@ function staysInside(target: Element, root: Element, axis: Axis): boolean {
 }
 
 /** 從 `start`(含)沿 DOM 祖先往外,第一個這個方向還捲得動的捲動區。整頁不算:那個由瀏覽器自己捲 */
-function scrollerFrom(start: Element, axis: Axis, delta: number): Element | null {
+export function scrollerFrom(start: Element, axis: Axis, delta: number): Element | null {
   const { body, documentElement } = start.ownerDocument
   for (let el: Element | null = start; delta && el && el !== body && el !== documentElement; el = el.parentElement) {
     if (!overflows(el, axis)) continue
