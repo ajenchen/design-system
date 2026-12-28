@@ -89,6 +89,7 @@ import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { heightsByRow, heldAmong, rowsDrawn, rowsStacked, scrollTopFor, scrollWithContent, standInForTop, useKeepPlace, type HeldRow } from './lib/keep-place'
 import { OWN_ROW, ownAll, ownCell, ownClosest, watchPointerOver } from './lib/own-table'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
+import { ScrollbarFilm } from './lib/scrollbar-film'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
 import { batchRowIndexes, nextRowCostMs, nextScrollBatch, nextScrollOutrun, trailingRowsToKeep } from './lib/scroll-outrun'
 import { canStartColumnFilter, resolveColumnName } from './lib/column-meta'
@@ -1283,7 +1284,8 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 // 這一塊不隨捲動換內容,永遠是畫好的,缺磚的地方看到的就是它。兩件事缺一不可(scroll-cost 閘 S7 各有一個弄壞的對照組):
 //   - 上面那幾帶裡先鋪一塊不透明的底(同 `.dtMountedGround`)—— 沒有的話兩份骨架會疊在一起;
 //   - 那塊底左右各讓 1px —— 整層都不透明時,瀏覽器對沒畫好的磚直接填底色,不看底下有什麼。
-// 不用捲動驅動的動畫(scroll-timeline)做同一件事:那種動畫會一直算「進行中」,等動畫結束的程式(lib/overlay-coexistence.ts)會被它卡住。
+// 滑鼠停在內容上時,這一塊由捲動驅動的動畫跟著內容往上移(2026-12-28;lib/scrollbar-film.tsx):不動的話,前緣看到的骨架停在原地,手在捲、畫面卻像卡住。
+// 它因此比窗口多高一輪花樣(`SKELETON_CYCLE` 列),移滿一輪從頭來,列線與長短跟上面那幾帶對得上。
 // 帶裡的節點數 = 欄數 + 4(有置右 / 置中欄時各多一個群組;跟著捲的那幾帶另有一塊不透明的底,再多 1 個),不隨高度增加(與上面被拆掉的 DOM 骨架不同)。
 // 捲動時的帶色條長短錯開(下方 `SKELETON_CYCLE`),每個資料欄多一條線、短的那幾條另成一到兩個群組。
 // 視覺消費既有 SSOT,不自創:bar 用 `--muted`(= `Skeleton` 的 `bg-muted`)、幾何 = `Skeleton` 的
@@ -3591,7 +3593,7 @@ function DataTableInner<TData extends RowData>(
     lastOffset: null as number | null, renderOffset: null as number | null, committedRenderOffset: null as number | null, committedRenderStart: 0, lastRows: null as unknown, renderStart: 0, scrollCommit: false, scrolling: false,
     newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
     batch: false, batchNext: false, batchStop: false, shown: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, barDrivenAt: -Infinity,
-    full: new Set<string>(), fullNow: new Set<string>(), wide: false,
+    full: new Set<string>(), fullNow: new Set<string>(), wide: 0,
   })
   const [, bumpShellTick] = React.useReducer((x: number) => x + 1, 0)
   // 虛擬化器實例(useVirtualizer 每次 render 回同一個實例):render 開始時要讀它當下的 isScrolling,實例在下面才建,先用 ref 拿上一輪的
@@ -3649,17 +3651,19 @@ function DataTableInner<TData extends RowData>(
     // 50ms 長工界線內」算付得起的列數,data-table-scroll-performance.spec.md「預掛緩衝」)在這個結構上兩面量測,中央區最長連續空白
     // 反而變長(同機 n=3 中位數 269 / 35ms),所以拿掉。`S.overscan` 就是實際套用的值:`data-shell-state` 的 overscan 欄位讀它,
     // 回報的與套用的是同一個數(M37)。
-    // **停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),一開始捲就放寬到 10**(2026-12-22):每側 10 列是給捲動用的,
+    // **停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),捲過才放寬到 10**(2026-12-22):每側 10 列是給捲動用的,
     // 而首次渲染、排序、篩選換掉整批列時,多掛的每一列都是當場要畫、要排版的成本(500 列範例 31 列對 25 列,篩選慢 1.20 倍)。
-    // 捲動的第一次重畫就把兩側補到 10,之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。
+    // 第一次捲動**停下的那一次重畫**才補(2026-12-28):跟起步擠在同一格,那一格要多畫 10 列,第一下就晚動。
+    // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 捲著還沒補、2 補滿。
     // 只看「換掉大半」不看 rows 身分:送出一格編輯、刪一列也會換身分,那時縮回去只會讓下一次捲動重掛同一批列。
-    if (scrolling) S.wide = true
+    if (scrolling) S.wide ||= 1
+    else if (S.wide === 1) S.wide = 2
     else if (S.wide && S.lastRows !== rows) {
       let kept = 0
       for (const r of rowVirtualItemsRef.current) if (S.full.has(rows[r.index]?.id)) kept += 1
-      if (kept * 2 < S.full.size) S.wide = false
+      if (kept * 2 < S.full.size) S.wide = 0
     }
-    S.overscan = S.wide ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
+    S.overscan = S.wide > 1 ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
     // 捲得比重畫快時不多掛(2026-12-17,BL-011;判定與理由在 lib/scroll-outrun.ts,規格 data-table-scroll-performance.spec.md「捲得比重畫快時不多掛」)。
     // 基準讀上一次**已提交**的狀態(`S.outrun`),這一次 render 只寫 `outrunNext`,commit 後才提升 —— 被丟棄的 render 不會把基準蓋掉。
     S.outrunNext = nextScrollOutrun(S.outrun, {
@@ -3741,7 +3745,7 @@ function DataTableInner<TData extends RowData>(
         batchRows: SCROLL_BATCH_ROWS, mounted: mountedRowIndexesRef.current, always,
       })
     }
-    const lead = !scrollingNow ? range.overscan : outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : Math.max(range.overscan, SCROLL_LEAD_ROW_BUFFER)
+    const lead = scrollingNow && outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : range.overscan
     const down = S.aheadDir >= 0
     const trailMax = scrollingNow && outrunNow ? 0 : range.overscan
     const trail = !scrollingNow ? trailMax : trailingRowsToKeep({
@@ -7211,7 +7215,7 @@ function DataTableInner<TData extends RowData>(
           key={band.key}
           aria-hidden="true"
           data-row-shell-band={band.key}
-          className={cn(band.key === 'under' ? 'w-full' : 'absolute left-0 w-full', band.key === 'loading' && 'animate-pulse motion-reduce:animate-none')}
+          className={cn(band.key === 'under' ? 'w-full overflow-clip' : 'absolute left-0 w-full', band.key === 'loading' && 'animate-pulse motion-reduce:animate-none')}
           style={{
             top: band.top, height: band.height, pointerEvents: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'],
             ...(band.key === 'under' && { position: 'sticky', marginBottom: `-${band.height}px` }),
@@ -7219,7 +7223,7 @@ function DataTableInner<TData extends RowData>(
         >
           {band.key !== 'under' && band.key !== 'loading' && <div className="dtMountedGround absolute inset-y-0 inset-x-px" />}
           {/* 載入中而且有外框:少畫最後 1px,最後一列的底線不貼著外框變兩條(同資料列「加框時最後一行底線去掉」) */}
-          <svg className="absolute inset-0 size-full" style={band.key === 'loading' && bordered !== false ? { height: 'calc(100% - 1px)' } : undefined} shapeRendering="crispEdges">
+          <svg className="absolute inset-0 size-full" style={band.key === 'under' ? { height: `calc(100% + ${SKELETON_CYCLE * pitch}px)` } : band.key === 'loading' && bordered !== false ? { height: 'calc(100% - 1px)' } : undefined} shapeRendering="crispEdges">
             <line x1="50%" x2="50%" y1="0" y2="100%" style={band.key === 'under' ? { ...fromTop.divider, strokeWidth: 'calc(100cqw - 4px)' } : fromTop.divider} />
             {skeletonOf(band.key).groups.map((g) => (
               <g key={g.key} data-skeleton-group={g.key} style={g.shift}>
@@ -7820,6 +7824,7 @@ function DataTableInner<TData extends RowData>(
             <div style={{ width: colsWidth, height: 1 }} />
           </div>
         )}
+        {hasHOverflow && <ScrollbarFilm axis="x" box={centerBodyRef} />}
         {/* 直 / 橫捲軸交會處(右下角那一小塊)= 一個空的原生捲動元素:兩軸都 `overflow: scroll`、大小正好是兩條捲軸的厚度,
             所以整塊就是瀏覽器自己畫的交會方塊 —— 顏色與軌道同一個主人(跟著 `color-scheme`),不另外上色
             (`../ScrollArea/scroll-area.spec.md`「邊界案例」;閘 scripts/gates/browser/data-table-scrollbar-color.mjs S2「交會方塊與軌道同色」)。
@@ -7855,6 +7860,7 @@ function DataTableInner<TData extends RowData>(
             >
               <div ref={vProxyContentRef} style={{ width: 1 }} />
             </div>
+            <ScrollbarFilm axis="y" box={centerBodyRef} />
           </div>
         )}
         {/* 捲動區的焦點框:位置同 main 的中間捲動區(表頭下緣到底、含佔版面的橫向代理捲軸,左右讓過釘選區);

@@ -365,7 +365,7 @@ function useMaskShape(selfRef: React.MutableRefObject<HTMLDivElement | null>, ke
       // 保留元素正在動畫 / 過渡(入口鈕拖放後 250ms 飛回家、貼邊形態過渡)時,洞要每幀跟著算到動畫結束;
       // 否則洞停在算的那一刻的位置(2026-09-09 user:「當我把 fab推到邊緣去變成小fab之後又再拖回原本的地方,會在遮罩上挖出另一個圓形的洞？」:
       // 實測洞心停在飛行途中 1364,766、鈕心已到 1387,847)。ResizeObserver / MutationObserver 都看不到位置過渡。
-      const animating = mountedOf(keep).some((el) => el.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running'))
+      const animating = mountedOf(keep).some((el) => el.getAnimations?.({ subtree: true }).some((a) => a.playState === 'running' && a.timeline === document.timeline)) // 捲動帶的動畫(DataTable 的捲軸)不會結束,不等
       if (animating) frame = requestAnimationFrame(compute)
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(compute) }

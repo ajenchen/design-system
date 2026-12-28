@@ -352,6 +352,7 @@
     "gate:scripts/gates/browser/data-table-scroll-cost.mjs": "ui-perf",
     "gate:scripts/gates/browser/data-table-scroll-perception.mjs": "ui-perf",
     "gate:scripts/gates/browser/data-table-scrollbar-color.mjs": "ui-render",
+    "gate:scripts/gates/browser/data-table-scrollbar-follows.mjs": "ui-perf",
     "gate:scripts/gates/browser/data-table-scrollbar-visibility.mjs": "ui-render",
     "gate:scripts/gates/browser/date-grid-header-invariant.mjs": "ui-render",
     "gate:scripts/gates/browser/datepicker-range-active-underline-invariant.mjs": "ui-render",

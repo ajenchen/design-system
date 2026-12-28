@@ -1138,6 +1138,9 @@ jobs:
           #「按每列成本自適應」的舊公式在新結構上兩面量測反而較差,2026-12-14 退場(檔名保留);驗哪幾條、對照組怎麼弄壞見腳本檔頭。
           node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs --selftest
           node scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs
+          # 主執行緒卡住 600 毫秒時,捲軸把手與墊底的骨架照樣跟著手走(數那段期間動了幾次,跟機器快慢無關);先對照組再判定。
+          node scripts/gates/browser/data-table-scrollbar-follows.mjs --selftest
+          node scripts/gates/browser/data-table-scrollbar-follows.mjs
           # 「內容到了沒」與「還看得見的淡出把手」要跟幀節奏分開判。
           node scripts/tests/gates/browser/test-data-table-scroll-perception.mjs --out=tmp/datatable-content-controls
           # ci-parallel: 3
