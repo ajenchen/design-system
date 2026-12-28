@@ -4516,8 +4516,10 @@ function OpenerGoneScene({ how }) {
   const page = how === 'listmenu' ? <CommandRoot label="文件"><CommandList><CommandGroup>{rows.map((r) => <CommandItem key={r} value={r} endContent={more(r)}>{r}</CommandItem>)}</CommandGroup></CommandList></CommandRoot> : (
     <div>
       {how === 'alert' && failed && <Alert variant="error" dismissible={false} title="沒有匯入成功" endContent={<Button size="xs" variant="tertiary" data-act="clear" onClick={() => { setFailed(false); setAsking(true) }}>看原因</Button>} />}
-      <div style={{ display: 'flex' }}><Button variant="tertiary">匯入</Button>
+      <div style={{ display: 'flex' }}>
+        {/* 排在最前面:猜它的話會落在「匯入」,跟觸發鈕分得開 */}
         {how === 'late' && failed && <Button variant="tertiary" data-act="gone" onClick={() => setFailed(false)}>前往清單</Button>}
+        <Button variant="tertiary">匯入</Button>
         {how === 'trigger' || how === 'late' ? dialog(true)
           : how === 'menu' ? <DropdownMenu><DropdownMenuTrigger asChild><Button data-act="clear" variant="tertiary" disabled={empty}>更多</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-act="confirm" onSelect={() => setRows([])}>全部清空</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
           : how === 'removed' ? !empty && <span>{ask}</span>
