@@ -2441,6 +2441,8 @@ interface ConsumerCellProps {
   /** 這一份列元素的記號:cell 讀了整張表就記一筆(lib/row-cache-key.ts 第 3 項) */
   reads: WholeTableReads
 }
+/** 字一樣就不重畫:拖外框時每一步整張表都重算欄寬,純文字的格子只有寬變,放不放得下由 `useTruncated` 自己看著那一格(2026-12-28 新增,BL-1439) */
+const CellText = React.memo(TruncatedText)
 function ConsumerCell({ render, context, truncate, reads }: ConsumerCellProps) {
   // 記號跟著列元素換、交給產品的 context 不跟著換:同一格重畫時 context 的身分跟以前一樣穩定
   const readsRef = React.useRef(reads)
@@ -2448,7 +2450,7 @@ function ConsumerCell({ render, context, truncate, reads }: ConsumerCellProps) {
   readsRef.current = reads
   const tracked = React.useMemo(() => trackCellContext(context as object, readsRef), [context])
   const out = runCellRenderer(render, tracked, reads) as React.ReactNode
-  if (truncate && (typeof out === 'string' || typeof out === 'number')) return <TruncatedText>{out}</TruncatedText>
+  if (truncate && (typeof out === 'string' || typeof out === 'number')) return <CellText>{out}</CellText>
   return <>{out}</>
 }
 
