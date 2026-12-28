@@ -3,6 +3,7 @@
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「外層帶原物那一區的主題與密度兩軸,拖影長相與修前就地渲染時相同」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#Collision canonical 「**線畫在哪裡,放開就換到哪裡;沒有線,放開就不換。**」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**無意圖不得 commit**：沒有合法 target、仍在 source、等價相鄰位置或未跨越 column midpoint」
+// @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「提起句照這一趟怎麼提起的念:用鍵盤提起才教移動與放下的鍵;用指標提起,只念放開放下、Esc 取消(拖著的時候那些鍵沒有作用)。」
 // @implements packages/design-system/ds-canonical/references/drag-canonical.md#共同 invariant 「**讀屏播報念名稱 + 位置;沒有名稱只念種類 + 位置;永不念內部 id**」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「`draggable` prop 啟用後整列可拖(無 grip handle,整列就是把手),`PointerSensor` 移動超過 `lib/drag-visual.ts` 的 `DRAG_ACTIVATION_DISTANCE_PX` 才算拖曳,區分 click / drag。」
 // @implements packages/design-system/src/components/TreeView/tree-view.spec.md#Drag and Drop 「**落點 = 指標底下、看得見的那一列**:被捲動容器裁掉的列不當落點(拖到容器外放開 = 不搬);指標不在任何一列上時看拖影蓋到哪一列,一樣要看得見」
@@ -53,6 +54,10 @@
 //        不看 storybook-static:DS 原始碼現場打包(scripts/lib/ds-source-harness.mjs)。同一趟帶對照組(SORTABLE_MUTANTS:感測器不給座標函式
 //        = 修前 dnd-kit 一下 25px、捲動時不擋瀏覽器預設、原位不算一格、鎖定的列也當落點)—— 各自必須紅,否則這一段的綠燈是零證據。
 //
+//   (C9) **提起句照這一趟怎麼提起的念**(2026-12-28;drag-canonical.md「共同 invariant」第 7 點):用滑鼠提起念「拖到要放的位置後放開」,用鍵盤提起才教方向鍵、空白鍵、Enter。
+//        修前用滑鼠拖列、欄、清單、樹都教鍵盤的鍵,拖著的時候那些鍵沒有作用;列的把手還掛著「按空白鍵或 Enter 提起」,按了沒有反應。
+//        量表格的列與欄、可排序清單、樹,中英各一次;同一趟帶對照組(PICKUP_MUTANTS),各自剛好紅它的格。同 C3b 用 DS 原始碼現場打包。
+//
 //   (C2b) **拖進另一個資料夾要念那個資料夾**(2026-12-03,BL-184):TreeView 最外層的一項拖進展開的資料夾,
 //        放下句 =「已移動項目『Settings』到『Docs』底下，第 3 項，共 3 項」(DragOutcome.destination 的 `{ parent }`;tree-view.tsx treeDropDestination;
 //        2026-12-06 BL-250 乙起與鍵盤移入 / 移出、DataTable 樹狀搬移同一句 movedToParent,修前念「到『Docs』」)。
@@ -84,6 +89,7 @@
 //      `--sortable-only [--root=<dir>]`:只跑 (C3b),不需要 storybook 建置(本機改 SortableList / lib/drag-sortable-list.ts 時用;
 //      範圍內最新依賴的 lane 用 `--root` 量那棵樹;CI 另跑完整的)
 //      `--columns-only [--root=<dir>]`:只跑 (C5b),同樣不需要 storybook 建置(本機改欄拖曳時用)
+//      `--pickup-only [--root=<dir>]`:只跑 (C9),同樣不需要 storybook 建置(本機改播報時用)
 
 import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -96,6 +102,9 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 import { SortableList, SortableListItem } from '@/design-system/components/SortableList/sortable-list'
+import { TreeItem, TreeView } from '@/design-system/components/TreeView/tree-view'
+import { I18nProvider } from '@/design-system/lib/i18n/i18n-context'
+import { EN_US_LABELS } from '@/design-system/lib/i18n/en-us'
 import * as tabsStories from '@/design-system/components/Tabs/tabs.stories'
 import * as tableStories from '@/design-system/components/DataTable/data-table.stories'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
@@ -147,6 +156,11 @@ const PINNED_LEFT = ['number', 'task']
 const NO_PINS = []
 const PINNED_ROWS = [{ number: 'T-1', task: '確認需求', owner: '陳小美', status: '進行中', due: '2026-12-31', priority: '高', hours: '8', team: '產品', updated: '2026-12-01', note: '待確認' }]
 function StoryScene({ story }) { return story.render() }
+// 提起句(C9):同一張表列、欄都能拖
+const PICKUP_ROWS = ['確認需求', '畫設計稿', '串接付款'].map((task, i) => ({ id: 'row_' + i, number: 'T-' + (i + 1), task, owner: '陳小美', status: '進行中', due: '2026-12-31' }))
+const PICKUP_COLUMNS = PINNED_TABLE_IDS.map((id) => ({ id, accessorKey: id, header: id, meta: { width: 160 } }))
+const rowIdOf = (row) => row.id, rowNameOf = (row) => row.original?.task ?? row.task
+const noop = () => {}
 const SCENES = {
   list: () => <Fields names={NAMES} />,
   locked: () => <Fields names={NAMES} locked={['編號']} />,
@@ -162,12 +176,17 @@ const SCENES = {
   'mid-both': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={['task']} initialEndPins={['status']} />,
   'pins-own-order': () => <SmallTable initial={PINNED_TABLE_IDS} initialPins={['status', 'number']} />,
   'wide-source': () => <div style={{ width: 1000 }}><SmallTable initial={PINNED_TABLE_IDS} initialPins={NO_PINS} widths={WIDE_FIRST} /></div>,
+  'pickup-table': () => <div style={{ paddingLeft: 40 }}><DataTable columns={PICKUP_COLUMNS} data={PICKUP_ROWS} getRowId={rowIdOf} getRowName={rowNameOf} enableRowDrag onRowReorder={noop} enableColumnReorder onColumnReorder={noop} /></div>,
+  'pickup-tree': () => <div style={{ width: 280 }}><TreeView aria-label="專案文件" draggable onDragEnd={noop}>{['需求', '設計', '上線'].map((name) => <TreeItem key={name} id={'node_' + name} label={name} />)}</TreeView></div>,
   wide: () => <div style={{ width: 600 }}><SmallTable initial={WIDE_TABLE_IDS} initialPins={NO_PINS} /></div>,
 }
 function Root() {
   const [scene, setScene] = React.useState(null)
+  const [english, setEnglish] = React.useState(false)
   window.__scene = setScene
-  return <main id="ready" style={{ minHeight: 1 }}>{scene ? <div id="stage" key={scene}>{SCENES[scene]()}</div> : null}</main>
+  window.__english = setEnglish
+  const stage = <main id="ready" style={{ minHeight: 1 }}>{scene ? <div id="stage" key={scene}>{SCENES[scene]()}</div> : null}</main>
+  return english ? <I18nProvider labels={EN_US_LABELS}>{stage}</I18nProvider> : stage
 }
 createRoot(document.getElementById('root')).render(<TooltipProvider><Root /></TooltipProvider>)
 `
@@ -400,8 +419,76 @@ async function runColumns(page, css, mutate, only) {
   } finally { dispose() }
   return results
 }
+// ── (C9) 提起句照這一趟怎麼提起的念(見檔頭)──
+/** 每格:場景、拖哪一個、用鍵盤還是滑鼠、念的名字。滑鼠 → 不教任何鍵;鍵盤 → 教方向鍵、空白鍵、Enter */
+const PICKUP_ROWS = [
+  { id: 'row-mouse', what: '表格的列,滑鼠', scene: 'pickup-table', hover: '#stage [data-cell-id="row_0:task"]', at: '[data-row-drag-handle]', says: { zh: '列『確認需求』', en: 'row 確認需求' } },
+  { id: 'column-mouse', what: '表格的欄,滑鼠', scene: 'pickup-table', at: '#stage [role="columnheader"][data-column-id="owner"]', says: { zh: '欄位『owner』', en: 'column owner' } },
+  { id: 'column-key', what: '表格的欄,鍵盤', scene: 'pickup-table', key: true, at: '#stage [role="columnheader"][data-column-id="owner"]', says: { zh: '欄位『owner』', en: 'column owner' } },
+  { id: 'list-mouse', what: '可排序清單,滑鼠', scene: 'list', at: '#stage [data-sortable-list-handle]', says: { zh: '欄位『任務』', en: 'column 任務' } },
+  { id: 'list-key', what: '可排序清單,鍵盤', scene: 'list', key: true, at: '#stage [data-sortable-list-handle]', says: { zh: '欄位『任務』', en: 'column 任務' } },
+  { id: 'tree-mouse', what: '樹,滑鼠', scene: 'pickup-tree', at: '#stage [role="row"]', says: { zh: '項目『需求』', en: 'item 需求' } },
+]
+const PICKUP_SENTENCE = {
+  zh: { mouse: (what) => `已提起${what}，拖到要放的位置後放開，按 Esc 取消`, key: (what) => `已提起${what}，用方向鍵移動，按空白鍵或 Enter 放下，按 Esc 取消` },
+  en: { mouse: (what) => `Picked up ${what}. Release to drop, or press Escape to cancel.`, key: (what) => `Picked up ${what}. Use the arrow keys to move, press Space or Enter to drop, or press Escape to cancel.` },
+}
+const TABLE_SOURCE = 'components/DataTable/data-table.tsx', LIST_SOURCE = 'components/SortableList/sortable-list.tsx', TREE_SOURCE = 'components/TreeView/tree-view.tsx'
+const pickupMutant = (file, find, replacement) => () => mutantFor(SORTABLE_ROOT, file, (src) => replaceOnce(src, find, replacement))
+const PICKUP_MUTANTS = [
+  { id: 'table-teaches-keys', what: '表格用滑鼠提起也教鍵盤的鍵(修前)', rows: ['row-mouse', 'column-mouse'], make: pickupMutant(TABLE_SOURCE, /pickedUpByPointer: \(\) => pointerDragRef\.current/, 'pickedUpByPointer: () => false') },
+  { id: 'table-never-teaches', what: '表格的欄用鍵盤提起也不教鍵', rows: ['column-key'], make: pickupMutant(TABLE_SOURCE, /pickedUpByPointer: \(\) => pointerDragRef\.current/, 'pickedUpByPointer: () => true') },
+  { id: 'list-teaches-keys', what: '清單用滑鼠提起也教鍵盤的鍵(修前)', rows: ['list-mouse'], make: pickupMutant(LIST_SOURCE, /pickedUpByPointer: \(\) => byPointerRef\.current/, 'pickedUpByPointer: () => false') },
+  { id: 'list-never-teaches', what: '清單用鍵盤提起也不教鍵', rows: ['list-key'], make: pickupMutant(LIST_SOURCE, /pickedUpByPointer: \(\) => byPointerRef\.current/, 'pickedUpByPointer: () => true') },
+  { id: 'tree-teaches-keys', what: '樹用滑鼠提起也教鍵盤的鍵(修前)', rows: ['tree-mouse'], make: pickupMutant(TREE_SOURCE, /kind: 'item', keyboard: 'none'/, "kind: 'item'") },
+  { id: 'row-handle-describes-keys', what: '列的把手掛著教鍵盤的操作說明(修前)', rows: ['row-mouse'], make: pickupMutant(TABLE_SOURCE, /, 'aria-describedby': undefined \}/, ' }') },
+]
+/** 跑指定的格,回 [{ id, what, got, want, pass }] */
+async function runPickup(page, css, mutate, only) {
+  const code = await bundleDsHarness({ root: SORTABLE_ROOT, harness: SORTABLE_HARNESS, harnessName: 'pickup-harness.tsx', mutate })
+  mutate?.assertApplied()
+  const { dispose } = await mountHarness(page, code, '#ready')
+  const drive = makeDriver(page)
+  const results = []
+  try {
+    await page.addStyleTag({ content: css })
+    for (const row of PICKUP_ROWS.filter((r) => !only || only.includes(r.id))) for (const lang of mutate ? ['zh'] : ['zh', 'en']) {
+      await page.evaluate((english) => { window.__scene(null); window.__english(english) }, lang === 'en')
+      await page.waitForSelector('#stage', { state: 'detached' })
+      await page.evaluate((scene) => window.__scene(scene), row.scene)
+      await page.waitForSelector('#stage', { timeout: 10_000 })
+      await drive.settle()
+      // 提起句之後很快就換成「移到…」:每一句都記
+      await page.evaluate(() => {
+        const region = document.querySelector('[data-drag-live-region]')
+        window.__said = []
+        new MutationObserver(() => window.__said.push(region.textContent)).observe(region, { childList: true, characterData: true, subtree: true })
+      })
+      if (row.hover) await page.hover(row.hover)
+      await drive.settle()
+      const target = page.locator(row.at).first()
+      // 把手上的操作說明:列的把手按鍵沒有反應,不能掛教鍵盤的那一份
+      const described = await target.evaluate((el) => (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? '').join(' '))
+      if (row.key) { await target.focus(); await drive.press('Space') } else {
+        const box = await target.boundingBox()
+        if (!box) throw new InstrumentError(`${row.id}:找不到要拖的東西`)
+        const x = box.x + Math.min(box.width / 2, 40), y = box.y + box.height / 2
+        await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 4, y + 12, { steps: 6 })
+      }
+      await drive.settle()
+      const said = (await page.evaluate(() => window.__said))[0] ?? null
+      if (!said) throw new InstrumentError(`${row.id}:沒有念任何一句,拖曳沒有啟動`)
+      await page.keyboard.press('Escape'); if (!row.key) await page.mouse.up()
+      await drive.settle()
+      const want = PICKUP_SENTENCE[lang][row.key ? 'key' : 'mouse'](row.says[lang])
+      const taught = row.id === 'row-mouse' && /空白鍵|Space/.test(described)
+      results.push({ ...row, what: `${row.what}(${lang === 'zh' ? '中文' : '英文'})`, got: `${said}${taught ? ` + 把手掛著「${described}」` : ''}`, want, pass: said === want && !taught })
+    }
+  } finally { dispose() }
+  return results
+}
 /** @returns {Promise<{ lines: string[], failed: number, instrument: string|null }>} */
-async function sourceBuiltChecks({ sortable, columns }) {
+async function sourceBuiltChecks({ sortable, columns, pickup }) {
   const lines = []
   let failed = 0
   // 自己開、自己關一個瀏覽器:`--single-process`(launch-browser.mjs SANDBOX_ARGS)下一個瀏覽器只開得起一個 context,
@@ -432,16 +519,29 @@ async function sourceBuiltChecks({ sortable, columns }) {
         lines.push(`${green.length ? '✗' : '✓'} C5b 對照組「${mutant.what}」→ ${mutant.rows.join(' / ')} 必須紅${green.length ? ` | 還是綠:${green.join(' / ')}` : ''}`)
       }
     }
+    if (pickup) {
+      for (const r of await runPickup(page, css, undefined)) {
+        if (!r.pass) failed++
+        lines.push(`${r.pass ? '✓' : '✗'} C9 ${r.what}提起 | 念「${r.got}」${r.pass ? '' : `(應「${r.want}」)`}`)
+      }
+      for (const mutant of PICKUP_MUTANTS) {
+        const red = (await runPickup(page, css, mutant.make())).filter((r) => !r.pass).map((r) => r.id)
+        const exact = red.join() === PICKUP_ROWS.map((r) => r.id).filter((id) => mutant.rows.includes(id)).join()
+        if (!exact) failed++
+        lines.push(`${exact ? '✓' : '✗'} C9 對照組「${mutant.what}」→ 只有 ${mutant.rows.join(' / ')} 紅${exact ? '' : ` | 實際紅:${red.join(' / ') || '沒有'}`}`)
+      }
+    }
     return { lines, failed, instrument: null }
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
     return { lines, failed, instrument: error.message }
   } finally { await closeBrowserBetweenRounds(browser) }
 }
-const onlyFlag = ['--sortable-only', '--columns-only'].find((flag) => process.argv.includes(flag))
+const ONLY_PARTS = { '--sortable-only': 'C3b', '--columns-only': 'C5b', '--pickup-only': 'C9' }
+const onlyFlag = Object.keys(ONLY_PARTS).find((flag) => process.argv.includes(flag))
 if (onlyFlag) {
-  const part = onlyFlag === '--sortable-only' ? 'C3b' : 'C5b'
-  const { lines, failed, instrument } = await sourceBuiltChecks({ sortable: part === 'C3b', columns: part === 'C5b' })
+  const part = ONLY_PARTS[onlyFlag]
+  const { lines, failed, instrument } = await sourceBuiltChecks({ sortable: part === 'C3b', columns: part === 'C5b', pickup: part === 'C9' })
   console.log(lines.join('\n'))
   if (instrument) console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER} ${part}:${instrument}`)
   console.log(failed || instrument ? `\n✗ ${part} ${failed} 項未通過` : `\n✓ ${part} 全部通過(${onlyFlag}:其餘各項沒有量)`)
@@ -472,7 +572,7 @@ const SETTLE_FRAMES = 10
 let instrumentFailure = null
 try {
   {
-    const sortable = await sourceBuiltChecks({ sortable: true, columns: true })
+    const sortable = await sourceBuiltChecks({ sortable: true, columns: true, pickup: true })
     out.push(...sortable.lines)
     fail += sortable.failed
     if (sortable.instrument) { fail++; out.push(`✗ ${INSTRUMENT_FAIL_MARKER} C3b / C5b:${sortable.instrument}`) }

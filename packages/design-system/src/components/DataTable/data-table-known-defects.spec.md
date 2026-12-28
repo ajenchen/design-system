@@ -131,7 +131,7 @@
 - **欄,用鍵盤排:可用。`KeyboardSensor` 不得移除。** 它的把手就是表頭格,落在別的表頭格矩形裡,找得到落點。
 - **(a) 不拖曳也做得到**([WCAG 2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)):列 ⋯ 選單的「上移 / 下移」「移到…」。做法住 `./data-table.spec.md` Row drag「點得到的替代路徑」;TreeView 的住 `../TreeView/tree-view.spec.md`「點得到的替代路徑」。
 - **(b) 列重排的鍵盤加速鍵:還沒做,研究中。** 卡在兩件事:表格沒有「目前在哪一列」的游標,勾選不能充當;TreeView 用的 `Cmd/Ctrl+Shift+方向鍵` 在表格類是「擴選」,不能直接沿用(`../../../ds-canonical/references/drag-canonical.md` invariant 6 / 7)。在那之前鍵盤走 (a)。
-- **拖曳播報(已有,不是待補)**:列與欄都走 `../../lib/drag-announcements.ts` `useDragAccessibility`,念名稱 + 位置、永不念內部 id(規則住 drag-canonical.md invariant 9)。這張表的位置怎麼數:欄 = 看得見的資料欄裡第幾欄;列 = 同一層第幾列。名稱:欄 = `headerName` 或字串標題;列 = 產品給的 `getRowName(row)`,沒給就用 `type: 'title'` 欄的值【AI 推導 2026-12-01】;都沒有時只念位置。
+- **拖曳播報(已有,不是待補)**:列與欄都走 `../../lib/drag-announcements.ts` `useDragAccessibility`,念名稱 + 位置、永不念內部 id(規則住 drag-canonical.md invariant 9)。用滑鼠提起(列只有這一種)念「拖到要放的位置後放開」,不教鍵;列的把手也不掛操作說明,那一份念的是欄頭能用的鍵(同檔 invariant 7)。這張表的位置怎麼數:欄 = 看得見的資料欄裡第幾欄;列 = 同一層第幾列。名稱:欄 = `headerName` 或字串標題;列 = 產品給的 `getRowName(row)`,沒給就用 `type: 'title'` 欄的值【AI 推導 2026-12-01】;都沒有時只念位置。
 
 ## 被引用(auto-maintained,Dim 3 reciprocal audit)
 

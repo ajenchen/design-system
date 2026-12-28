@@ -2212,7 +2212,8 @@ function RowDragHandle({ disabled, disabledReason, anyDragActive, hoverRowIndex,
         canDrag && dragHandleCursorClass,
       )}
       {...(canDrag ? stripKeyboardActivator(ctx.handleListeners) : {})}
-      {...(canDrag ? forwardDragActivatorAttributes(ctx.handleAttributes) : {})}
+      // 操作說明不掛:一個 DndContext 只有一份,念的是欄頭能用的鍵(空白鍵提起…),這顆把手按了沒有反應(2026-12-28)
+      {...(canDrag ? { ...forwardDragActivatorAttributes(ctx.handleAttributes), 'aria-describedby': undefined } : {})}
       // 2026-09-06:鍵盤啟動已拆(見 stripKeyboardActivator),留在 tab 順序只會是一個
       // 「看不見又按了沒反應」的死站點,故一律 -1。指標拖曳不受影響。
       // **必須放在兩個 spread 之後** —— dnd-kit 的 attributes 自帶 `tabIndex: 0`
@@ -3571,6 +3572,8 @@ function DataTableInner<TData extends RowData>(
     kind: (active) => (active.data?.current?.type === 'column' ? 'column' : 'row'),
     // 名稱 + 位置(BL-085);`describeDragItem` 宣告在 handleDragEnd 旁,只在拖曳事件裡呼叫(不在 render 中)
     describe: (item) => describeDragItem(item),
+    // 列只能用指標拖、欄兩種都行:照這一趟怎麼提起的念(handleDragStart 記,先於播報)
+    pickedUpByPointer: () => pointerDragRef.current,
     container: overlayHost,
   })
 

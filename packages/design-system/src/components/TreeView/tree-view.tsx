@@ -921,7 +921,8 @@ const TreeView = React.forwardRef<HTMLDivElement, TreeViewProps>(
       }
     })
     // 指標拖曳的播報走 polite 區域 + 操作說明(2026-09-27 OE10;先前交給 dnd-kit 寫死的 assertive 區域)
-    const drag = useDragAccessibility({ getOutcome: () => dragOutcomeRef.current, kind: 'item', describe: (item) => dragItemInfo(String(item.id)) })
+    // 只有指標拖曳走 dnd-kit(感測器只掛指標);鍵盤重排另有自己的操作說明與播報
+    const drag = useDragAccessibility({ getOutcome: () => dragOutcomeRef.current, kind: 'item', keyboard: 'none', describe: (item) => dragItemInfo(String(item.id)) })
 
     const handleDragEnd = React.useCallback((event: DragEndEvent) => {
       dragOutcomeRef.current = null

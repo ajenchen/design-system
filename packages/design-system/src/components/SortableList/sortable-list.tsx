@@ -111,8 +111,10 @@ export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
     const order = announceOrder ?? items
     // 播報「有沒有真的搬」:onDragEnd 開頭清空、真的搬了才設(lib/drag-announcements.ts 契約)
     const outcomeRef = React.useRef<DragOutcome | null>(null)
+    const byPointerRef = React.useRef(false)
     const drag = useDragAccessibility({
       getOutcome: () => outcomeRef.current,
+      pickedUpByPointer: () => byPointerRef.current,
       // 可排序清單:移過念「之前 / 之後」(BL-171)
       sortable: true,
       kind: itemKind,
@@ -166,7 +168,7 @@ export const SortableList = React.forwardRef<HTMLDivElement, SortableListProps>(
         {...props}
         {...(escapeLayerElement ? {} : drag.escapeLayer)}
       >
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(e) => { byPointerRef.current = 'clientX' in e.activatorEvent }} onDragEnd={handleDragEnd} accessibility={drag.accessibility}>
           {drag.liveRegion}
           <SortableContext items={items as string[]} strategy={verticalListSortingStrategy}>
             {/* 清單放在 Field 裡時,每一列的控件是那一列的、不是這個 Field 的(field.spec.md「一個 Field 放一組控件」) */}

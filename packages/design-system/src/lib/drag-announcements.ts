@@ -123,10 +123,10 @@ export interface DragAnnouncementLabels {
   kindItem: string
   /** 種類字:分頁列上的分頁(TabsList `enableReorder`) */
   kindTab: string
-  /** 提起(抓取模式 `keyboard: 'grab'`:指標或鍵盤都可能,句子教鍵盤的移動 / 放下鍵) */
+  /** 用鍵盤提起(抓取模式 `keyboard: 'grab'`):教移動與放下的鍵 */
   pickedUp: (args: { kind: string; name?: string }) => string
   /**
-   * 提起(`keyboard: 'tab-list'` / `'none'`:只有指標拖曳,鍵盤另走別的路)—— 只念放開放下、Esc 取消,不教抓取模式的鍵
+   * 用指標提起(`keyboard: 'tab-list'` / `'none'`,或這一趟 `pickedUpByPointer`)—— 只念放開放下、Esc 取消,不教抓取模式的鍵
    *(2026-12-01 規格核對:分頁列沒有 dnd-kit 鍵盤抓取模式,念「用方向鍵移動,按空白鍵或 Enter 放下」= 內容不實)
    */
   pickedUpPointer: (args: { kind: string; name?: string }) => string
@@ -195,7 +195,7 @@ type DragKeyboardMode = 'grab' | 'tab-list' | 'none'
 
 /**
  * 每一種 `keyboard` 念哪一句提起句、哪一段操作說明(唯一對照;`createDragAnnouncements` 與 `useDragAccessibility` 都查這張表)。
- * 只有抓取模式(`'grab'`)的提起句教鍵盤的移動 / 放下鍵;其餘兩種都只有指標拖曳,提起句只念放開放下、Esc 取消。
+ * 只有抓取模式(`'grab'`)用鍵盤提起時,提起句才教移動 / 放下鍵;其餘兩種都只有指標拖曳,提起句只念放開放下、Esc 取消。
  */
 const KEYBOARD_WORDING = {
   grab: { pickedUp: 'pickedUp', instructions: 'instructions' },
@@ -258,6 +258,11 @@ export interface DragAnnouncementArgs {
    * 後兩種的提起句都念 `pickedUpPointer`(只念放開放下、Esc 取消)。
    */
   keyboard?: DragKeyboardMode
+  /**
+   * 這一趟是不是用指標提起的(提起那一刻問一次;呼叫端在 DndContext 的 `onDragStart` 記:`'clientX' in event.activatorEvent`)。
+   * 是 → 提起句念 `pickedUpPointer`:用指標拖著時方向鍵、空白鍵、Enter 都沒有作用。操作說明不受影響。不傳 = 只看 `keyboard`。
+   */
+  pickedUpByPointer?: () => boolean
 }
 
 /** 位置 / 總數只收正整數(其他 = 算不出來,不念) */
@@ -289,14 +294,13 @@ function movedText(outcome: DragOutcome, labels: DragAnnouncementLabels): string
   return labels.moved({ ...base, destination: textOf(outcome.destination) })
 }
 
-export function createDragAnnouncements({ getOutcome, kind, describe, sortable = false, keyboard = 'grab', labels = DRAG_ANNOUNCEMENT_DEFAULT_LABELS }: DragAnnouncementArgs & { labels?: DragAnnouncementLabels }) {
+export function createDragAnnouncements({ getOutcome, kind, describe, sortable = false, keyboard = 'grab', pickedUpByPointer, labels = DRAG_ANNOUNCEMENT_DEFAULT_LABELS }: DragAnnouncementArgs & { labels?: DragAnnouncementLabels }) {
   const kindOf = (active: DragItemRef) => kindText(typeof kind === 'function' ? kind(active) : kind, labels)
   const info = (item: DragItemRef) => describe?.(item)
-  // 提起句照實際能用的操作念:分頁列(`'tab-list'`)與只有指標(`'none'`)沒有抓取模式 → 不教方向鍵 / 空白鍵 / Enter
-  const pickedUp = labels[KEYBOARD_WORDING[keyboard].pickedUp]
   return {
+    // 提起句照這一趟實際能用的操作念:用指標提起,或沒有抓取模式(`'tab-list'` / `'none'`)→ 不教方向鍵 / 空白鍵 / Enter
     onDragStart: ({ active }: { active: DragItemRef }) =>
-      pickedUp({ kind: kindOf(active), name: nameOf(info(active)) }),
+      labels[pickedUpByPointer?.() ? 'pickedUpPointer' : KEYBOARD_WORDING[keyboard].pickedUp]({ kind: kindOf(active), name: nameOf(info(active)) }),
     /** 回傳 undefined = 這一則不念(落點是被拖的那一項自己) */
     onDragOver: ({ active, over }: { active: DragItemRef; over: DragItemRef | null }): string | undefined => {
       if (!over) return labels.notOverTarget

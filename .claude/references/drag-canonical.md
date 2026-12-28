@@ -86,7 +86,8 @@ TreeView 與 DataTable 都用 `useDraggable` + `useDroppable` + `DragOverlay`,�
    | 只有指標拖曳(鍵盤不拖,同一個結果走項目自己的另一條路,例:看板卡片「⋯」選單裡的「移到…」) | 無拖曳鍵(感測器只掛指標) | 鍵盤 / 讀屏使用者經那條路完成同一個結果 | 產品看板(`useDragAccessibility({ keyboard: 'none' })`) | [Atlassian Pragmatic drag and drop](https://atlassian.design/components/pragmatic-drag-and-drop/accessibility-guidelines):每個可拖項目要有一顆按鈕,打開列出各種結果的選單 |
 
    操作說明跟著情境走:`useDragAccessibility({ keyboard })` 傳 `'grab'`(預設,教抓取模式的鍵)/ `'tab-list'`(教分頁列的鍵)/ `'none'`(只說指標怎麼拖,不教任何鍵);
-   後兩種的提起句只念放開放下、Esc 取消。字只有一份:`lib/drag-announcements.ts` `KEYBOARD_WORDING`。
+   提起句照這一趟怎麼提起的念:用鍵盤提起才教移動與放下的鍵;用指標提起,只念放開放下、Esc 取消(拖著的時候那些鍵沒有作用)。後兩種只有指標拖曳,永遠是後者;`'grab'` 兩種都行,由呼叫端用 `pickedUpByPointer` 告訴它【AI 判斷 2026-12-28】。
+   一個 `DndContext` 只有一份操作說明:裡面有只能用指標拖的把手(DataTable 的列)時,那顆把手不掛操作說明。字只有一份:`lib/drag-announcements.ts` `KEYBOARD_WORDING`。
    **分工**:鍵位判定(`lib/roving-list-keyboard.ts` `resolveRovingKey`,先判搬移、再判不帶修飾鍵的方向鍵)、每按即 commit 的語意、播報都在共用程式;元件只供給目前是哪一項、它的合法鄰居、寫回的回呼。
    TreeView 的 `planReorder` 與同層重排的播報句還是它私有的:第二個元件要用時,先搬進共用程式再消費,不得各寫一份。
 8. **拖曳中的 `Esc` 只取消拖曳,不關外層浮層、不動容器自己的 `Esc`**【AI 推導】(跨元件規則住 `keyboard-model-canonical.md`「焦點所在的控件自己那一層也算一層」表的「拖曳中」列)。取消之後才放開滑鼠的那一下也不算點擊(例:拖欄取消不會把表排序、拖樹狀清單的列取消不會選取它)。
