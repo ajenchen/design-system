@@ -12,7 +12,7 @@ import { Search } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogTitle } from "@/design-system/components/Dialog/dialog"
-import { MenuItem, MenuGroup, type MenuItemProps } from "@/design-system/components/Menu/menu-item"
+import { MenuItem, PlainMenuItem, MenuGroup, type MenuItemProps } from "@/design-system/components/Menu/menu-item"
 import { ICON_SIZE } from "@/design-system/tokens/uiSize/icon-size"
 import { ScrollArea } from "@/design-system/components/ScrollArea/scroll-area"
 import { OVERLAY_AVAILABLE_HEIGHT, OVERLAY_LIST_MAX_HEIGHT, capHeight } from "@/design-system/tokens/elevation/overlay-geometry"
@@ -532,7 +532,7 @@ const CommandEmpty = React.forwardRef<
   return (
     <CommandPrimitive.Empty ref={ref} className={cn(!isText && 'flex min-h-0 flex-col', className)} {...props} asChild={false}>
       {isText
-        ? <MenuGroup><MenuItem size={size} message>{String(children)}</MenuItem></MenuGroup>
+        ? <MenuGroup><PlainMenuItem size={size} message>{String(children)}</PlainMenuItem></MenuGroup>
         : <ScrollArea fillX className="min-h-0"><MenuGroup>{children}</MenuGroup></ScrollArea>}
     </CommandPrimitive.Empty>
   )
@@ -551,9 +551,9 @@ function CommandLoading({ label, size: sizeProp }: { label: string; size?: Comma
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   return (
-    <MenuItem size={size} message role="status" startContent={<ProgressRing sizePx={ICON_SIZE[size]} />}>
+    <PlainMenuItem size={size} message role="status" startContent={<ProgressRing sizePx={ICON_SIZE[size]} />}>
       {label}
-    </MenuItem>
+    </PlainMenuItem>
   )
 }
 
@@ -609,7 +609,7 @@ const CommandGroup = React.forwardRef<
       className,
     )}
     heading={typeof heading === 'string' || typeof heading === 'number'
-      ? <MenuItem size={rowSize} header>{heading}</MenuItem>
+      ? <PlainMenuItem size={rowSize} header>{heading}</PlainMenuItem>
       : heading}
     {...props}
   ><CommandOrderedContent>{children}</CommandOrderedContent></CommandPrimitive.Group>
@@ -653,14 +653,14 @@ export type CommandItemProps = React.ComponentPropsWithoutRef<typeof CommandPrim
  * 所以指令面板、inline 清單、下拉選單三種形態的每一列都長一樣。
  * 相容:SelectMenu 自己傳 `<MenuItem>` 當 children(它要管 checkbox/selected/renderLabel),這時不再包第二層。
  */
-const CommandItem = React.forwardRef<
+const createCommandItem = (Row: typeof MenuItem) => React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   CommandItemProps
 >(({ className, children, size: sizeProp, startIcon, startIconClassName, avatar, startContent, description, readingMode, labelEndContent, tag, descriptionLineEndContent, endContent, shortcut, selected, checkbox, checkboxColor, checked, disabled, disabledReason, ...props }, ref) => {
   const inherited = useRowSize('md')
   const size = sizeProp ?? inherited
   const cursorByKeyboard = useCursorMover() === 'keyboard'
-  const childIsMenuItem = React.isValidElement(children) && children.type === MenuItem
+  const childIsMenuItem = React.isValidElement(children) && children.type === Row
   const end = hasSlotContent(shortcut) ? <CommandShortcut>{shortcut}</CommandShortcut> : endContent
   // 有原因的停用選項(BL-003):cmdk 照樣當停用(aria-disabled、不掛選取),方向鍵停得到、Tooltip 與讀屏描述見 command-disabled-reason.tsx
   const reason = useExplainedDisabledOption(Boolean(disabled && disabledReason), disabledReason, ref)
@@ -716,7 +716,7 @@ const CommandItem = React.forwardRef<
       onPointerMoveCapture={(e) => { markPointerGrab(e); props.onPointerMoveCapture?.(e) }}
     >
       {reason.wrapVisual(childIsMenuItem ? children : (
-        <MenuItem
+        <Row
           role="presentation"
           size={size}
           startIcon={startIcon}
@@ -735,13 +735,17 @@ const CommandItem = React.forwardRef<
           className="w-full bg-transparent! hover:!bg-transparent"
         >
           {children}
-        </MenuItem>
+        </Row>
       ))}
     </CommandPrimitive.Item>
   )
 })
 
+const CommandItem = /* @__PURE__ */ createCommandItem(MenuItem)
 CommandItem.displayName = CommandPrimitive.Item.displayName
+
+/** @internal 選項從不帶頭像的清單用:同一個主體,列換成 `PlainMenuItem`(做法見 menu-item.tsx 的 createRow)。 */
+export const PlainCommandItem = /* @__PURE__ */ createCommandItem(PlainMenuItem)
 
 const CommandShortcut = ({
   className,

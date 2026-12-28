@@ -466,7 +466,8 @@ interface DropdownMenuItemProps
   selected?: boolean
 }
 
-// 主體只有一份,列由呼叫端給(同 menu-item.tsx 的 createRow):公開的給 `MenuItem`,DS 內部從不放頭像的選單給 `PlainMenuItem`
+// 主體只有一份,列由呼叫端給(同 menu-item.tsx 的 createRow):公開的給 `MenuItem`,DS 內部從不放頭像的選單給 `PlainMenuItem`。
+// 其餘四種列(勾選、單選、子選單、分組標題)本來就不收 `avatar`,直接用 `PlainMenuItem`
 const createItem = (Row: typeof MenuItem) => React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   DropdownMenuItemProps
@@ -582,7 +583,7 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
       onPointerMove={touchAsHoverTwice(props.onPointerMove)}
       onPointerLeave={touchAsHoverTwice(props.onPointerLeave, cursorByKeyboard)}
     >
-      <MenuItem
+      <PlainMenuItem
         size={size}
         startIcon={startIcon}
         startIconClassName={startIconClassName}
@@ -591,7 +592,7 @@ const DropdownMenuSubTrigger = /* @__PURE__ */ named('DropdownMenuSubTrigger', /
         {...DRAWN_ROW}
       >
         {children}
-      </MenuItem>
+      </PlainMenuItem>
     </DropdownMenuPrimitive.SubTrigger>
   )
 }))
@@ -667,7 +668,7 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
   const { item, row, explain, cursorByKeyboard } = useChoiceItem(props, ref)
   return explain(
     <DropdownMenuPrimitive.CheckboxItem checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
-      <MenuItem
+      <PlainMenuItem
         {...row}
         checkbox={indicator === 'checkbox'}
         switchIndicator={indicator === 'switch' && <SwitchIndicatorTrack size={row.size} checked={checked === true} />}
@@ -696,14 +697,14 @@ const DropdownMenuLabel = /* @__PURE__ */ named('DropdownMenuLabel', /* @__PURE_
       {...props}
       asChild={false}
     >
-      <MenuItem
+      <PlainMenuItem
         size={size}
         header
         role="presentation"
         className="pointer-events-none text-fg-secondary"
       >
         {children}
-      </MenuItem>
+      </PlainMenuItem>
     </DropdownMenuPrimitive.Label>
   )
 }))
@@ -747,7 +748,7 @@ const DropdownMenuRadioItem = /* @__PURE__ */ named('DropdownMenuRadioItem', /* 
   const { item, row, explain, cursorByKeyboard } = useChoiceItem(props, ref, 'data-[state=checked]:bg-neutral-selected data-[state=checked]:data-[highlighted]:bg-neutral-selected')
   return explain(
     <DropdownMenuPrimitive.RadioItem value={value} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
-      <MenuItem {...row} />
+      <PlainMenuItem {...row} />
     </DropdownMenuPrimitive.RadioItem>,
   )
 }))

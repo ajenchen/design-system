@@ -15,7 +15,7 @@
 // - spec: components/SelectMenu/select-menu-load-error.spec.md
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
-import { MenuItem } from '@/design-system/components/Menu/menu-item'
+import { PlainMenuItem } from '@/design-system/components/Menu/menu-item'
 import { Button } from '@/design-system/components/Button/button'
 import { useEmptyText } from '@/design-system/components/Command/command-empty-text'
 import { useSelectMenuText } from '@/design-system/components/SelectMenu/select-menu-text'
@@ -92,7 +92,7 @@ export function SelectMenuLoadError({ error, size }: { error: SelectMenuOptionsE
     }
   }, [])
   return (
-    <MenuItem size={size} message id={sentenceId}>
+    <PlainMenuItem size={size} message id={sentenceId}>
       {before}
       <Button
         ref={linkRef} variant="link" inline
@@ -105,6 +105,6 @@ export function SelectMenuLoadError({ error, size }: { error: SelectMenuOptionsE
         {retryLabel}
       </Button>
       {after}
-    </MenuItem>
+    </PlainMenuItem>
   )
 }

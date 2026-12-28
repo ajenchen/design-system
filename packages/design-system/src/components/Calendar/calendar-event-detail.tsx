@@ -9,7 +9,7 @@ import { Field, FieldGroup, FieldLabel } from '@/design-system/components/Field/
 import { Switch } from '@/design-system/components/Switch/switch'
 import { SingleDatePicker as DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { dateSegmentSlotOptions } from '@/design-system/components/DatePicker/range-format'
-import { Select, type SelectOption } from '@/design-system/components/Select/select'
+import { PlainSelect as Select, type SelectOption } from '@/design-system/components/Select/select'
 import { useFieldContext, type FieldSize } from '@/design-system/components/Field/field-context'
 import type { WeekStartsOn } from '@/design-system/lib/date-locale'
 import { CALENDAR_EVENT_DETAIL_WIDTH_PX, calendarDetailLabelMaxPx, calendarFontOf, calendarWidestTimePx } from './calendar-geometry'
