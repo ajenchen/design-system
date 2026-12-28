@@ -38,6 +38,7 @@
  *   P16 產品從外面換頁、筆數變少,握著焦點的頁碼不見了:焦點交給目前頁,不掉到 body。使用者自己點頁碼、按上一頁 / 下一頁:焦點留在按的那一顆;焦點在外面或已經離開:不搶(BL-1352)。
  *   P17 同一件事(P15)在捲動箭頭 / 選單鈕(Tabs、ChipGroup)、輪播圓點與月曆的「+N」上:切走再切回、一開始就藏著,畫出來的第一格就對;藏著的期間不重畫。
  *   P21 沒有尺寸通知的環境(產品的單元測試:`ResizeObserver` / `IntersectionObserver` / `matchMedia` / `document.fonts` 都沒有):掛得上、重畫、拆掉都不丟錯。
+ *      值由別人畫的欄位(下拉、人員、唯讀的日期區間)停上去才開始看尺寸,另外停上去各量一次。
  *      cmdk(打開的下拉)、Radix 的滑桿、輪播套件自己沒有就會丟,不在這一條裡。
  *   P22 露幾個照規格寫的數:分頁列由寬到窄依序只有 7 格、5 格、去掉頭尾這三種(「窄容器階梯」表);麵包屑 4 層以內全露,超過就只留第一層、⋯、目前位置,
  *      `items`、手寫子項、每一層用 Fragment 包三種寫法都一樣,跟容器多寬無關(breadcrumb.spec.md「自動折疊」)。
@@ -511,6 +512,8 @@ import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import * as DS from '@/design-system/index'
 const OPTIONS = [{ value: 'a', label: '進行中' }, { value: 'b', label: '待簽核' }], PEOPLE = [{ id: 'a', name: '王小明' }, { id: 'b', name: '陳小華' }], idle = () => {}
+// 值由別人畫的欄位,停上去或滑過才開始看尺寸:測試裡點它、Tab 到它就會走到,光是掛上走不到
+const Held = ({ children }) => { const ref = React.useRef(null); React.useEffect(() => { ref.current.querySelector('[role=combobox], [tabindex="0"]').focus(); if (!ref.current.contains(document.activeElement)) throw new Error('停不上去') }, []); return <div ref={ref}>{children}</div> }
 const PARTS = {
   輸入框: () => <DS.Input aria-label="單號" defaultValue="PO-1" />,
   唯讀的輸入框: () => <DS.Input mode="readonly" aria-label="單號" value="PO-1" />,
@@ -521,6 +524,10 @@ const PARTS = {
   日期: () => <DS.DatePicker aria-label="交期" />,
   時間: () => <DS.TimePicker aria-label="時間" />,
   人員: () => <DS.PeoplePicker aria-label="承辦" people={[]} options={[]} value={null} onChange={idle} />,
+  停在下拉上: () => <Held><DS.Select aria-label="狀態" options={OPTIONS} value="a" onChange={idle} /></Held>,
+  停在標籤下拉上: () => <Held><DS.Select display="tag" aria-label="狀態" options={OPTIONS} value="a" onChange={idle} /></Held>,
+  停在人員上: () => <Held><DS.PeoplePicker aria-label="承辦" people={PEOPLE} value={PEOPLE[0]} onChange={idle} /></Held>,
+  停在唯讀的日期區間上: () => <Held><DS.DatePickerRange mode="readonly" aria-label="檔期" value={['2026-06-10', '2026-06-20']} onChange={idle} /></Held>,
   選了人的多人欄位: () => <DS.PeoplePicker aria-label="參與" people={PEOPLE} value={PEOPLE} onChange={idle} />,
   標籤: () => <DS.Tag>進行中</DS.Tag>,
   提醒: () => <DS.Alert title="已儲存" />,
@@ -563,8 +570,8 @@ async function measureBare(page, mutate) {
 }
 const GUARD = / \|\| typeof ResizeObserver === 'undefined'/
 const BARE = [
-  ['截斷提示照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function observeShared[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['唯讀的輸入框', '下拉', '輸入式下拉', '日期', '時間', '人員', '標籤', '提醒', '選單', '捲動的標籤列']],
-  ['就地編輯照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function watchTruncateInside[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['就地編輯']],
+  ['截斷提示照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function observeShared[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['唯讀的輸入框', '輸入式下拉', '日期', '時間', '停在標籤下拉上', '標籤', '提醒', '選單', '捲動的標籤列']],
+  ['就地編輯與停上去才看的欄位照樣看尺寸(修前)', 'hooks/use-truncated.ts', (src) => replaceOnce(src, /(function watchTruncateInside[^\n]*\n)[^\n]*typeof ResizeObserver[^\n]*\n/, '$1'), ['就地編輯', '停在下拉上', '停在標籤下拉上', '停在人員上', '停在唯讀的日期區間上']],
   ['工具列照樣看尺寸(修前)', 'hooks/use-overflow-items.ts', (src) => replaceOnce(src, GUARD, ''), ['批次操作列']],
   ['表格的底照樣看尺寸(修前)', 'components/DataTable/lib/use-table-underlay.ts', (src) => replaceOnce(src, GUARD, ''), ['表格']],
   ['標籤列與頭像堆疊照樣看尺寸(修前)', 'lib/hug-room.ts', (src) => replaceOnce(src, /  if \(typeof ResizeObserver === 'undefined'\) return.*\n/, ''), ['輸入式下拉', '選了人的多人欄位']],
