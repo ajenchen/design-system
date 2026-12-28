@@ -3,7 +3,7 @@ import { extendTailwindMerge } from 'tailwind-merge'
 import { dsDevWarn } from './dev-warnings'
 
 // `[…]` 任意值。判的字串跟 tailwind-merge 的 `validators.isArbitraryValue` 一樣(它前面那一段 `標籤:` 是選填的);
-// 不取用它的 `validators`:那是一整包判斷函式,取一個就全部進每個元件的包,壓縮後多 220–280 位元組。
+// 不取用它的 `validators`:那是一整包判斷函式,取一個就全部進每個元件的包,壓縮後多約 200 位元組。
 const isArbitraryValue = (value: string) => /^\[.+\]$/.test(value)
 
 /**
